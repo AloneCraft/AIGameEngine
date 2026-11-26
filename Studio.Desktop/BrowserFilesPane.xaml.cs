@@ -1,0 +1,139 @@
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
+using AIGameEngine.Authoring;
+
+namespace AIGameEngine.Studio;
+
+public sealed partial class BrowserFilesPane:UserControl {
+    private Document? Current;
+    private string DisplayedText="";
+    private bool Initialized;
+    private bool Busy;
+
+    public BrowserFilesPane(){
+        this.InitializeComponent();
+        this.UpdateControls(false);
+        this.Loaded+=this.LoadFiles;
+    }
+
+    private async void LoadFiles(object Sender,RoutedEventArgs Args){
+        if(this.Initialized){return;}
+        this.Loaded-=this.LoadFiles;
+        await this.Run(async()=>{
+            await BrowserProjectStorage.Initialize();
+            await this.Refresh();
+            this.Initialized=true;
+            this.Status.Text="ブラウザーの作業フォルダーを開きました。";
+        });
+    }
+
+    private async void CreateFile(object Sender,RoutedEventArgs Args)=>await this.Run(async()=>{
+        await this.SavePending();
+        var Path=this.TargetPath.Text.Trim();
+        var Text=Path.EndsWith(".json",StringComparison.OrdinalIgnoreCase)?"{}\n":"";
+        this.Show(await BrowserProjectStorage.Save(Path,Text,null));
+        await this.Refresh();
+        this.Status.Text="作成しました。";
+    });
+
+    private async void ImportFile(object Sender,RoutedEventArgs Args)=>await this.Run(async()=>{
+        // ファイル選択はクリック直後のユーザー操作として実行する。
+        if(await BrowserProjectStorage.Pick() is not { } Pick){return;}
+        await this.SavePending();
+        var Path=this.TargetPath.Text.Trim();
+        this.Show(await BrowserProjectStorage.Save(Path.Length==0?Pick.Name:Path,Pick.Text,null));
+        await this.Refresh();
+        this.Status.Text="取り込みました。";
+    });
+
+    private async void ImportProjectFolder(object Sender,RoutedEventArgs Args)=>await this.Run(async()=>{
+        if(await BrowserProjectStorage.ImportProjectFolder() is not { } Result){return;}
+        this.PreviewModels.Clear();
+        await this.Refresh();
+        this.Status.Text=$"取り込み {Result.Added} · 既存 {Result.Existing} · 対象外 {Result.Skipped}";
+    });
+
+    private async void OpenFile(object Sender,RoutedEventArgs Args)=>await this.Run(async()=>{
+        if(this.Files.SelectedItem is not string Path){
+            this.Status.Text="一覧からファイルを選択してください。";
+            return;
+        }
+        await this.SavePending();
+        this.Show(await BrowserProjectStorage.Read(Path));
+        this.Status.Text="開きました。";
+    });
+
+    private async void SaveFile(object Sender,RoutedEventArgs Args)=>await this.Run(async()=>{
+        await this.SavePending();
+        this.Status.Text="保存しました。";
+    });
+
+    private async void ExportProject(object Sender,RoutedEventArgs Args)=>await this.Run(async()=>{
+        if(this.Current is not { } Doc||Doc.Path.IndexOf('/') is not (>0) || this.Editor.Text!=this.DisplayedText){
+            this.Status.Text="編集内容を保存してから、プロジェクトを ZIP に書き出してください。";
+            return;
+        }
+        var Project=Doc.Path[..Doc.Path.IndexOf('/')];
+        if(await BrowserProjectStorage.Export(Project,Percent=>this.Status.Text=$"ZIP を書き出しています · {Percent}%")){
+            this.Status.Text=Project+".zip を保存しました。";
+        }
+    });
+
+    private async void ReloadFile(object Sender,RoutedEventArgs Args)=>await this.Run(async()=>{
+        if(this.Current is not { } Doc){return;}
+        if(this.Editor.Text!=this.DisplayedText){
+            var Dialog=new ContentDialog{XamlRoot=this.XamlRoot,Title="編集内容を破棄して読み直しますか？",
+                PrimaryButtonText="読み直す",CloseButtonText="編集を続ける"};
+            if(await Dialog.ShowAsync()!=ContentDialogResult.Primary){return;}
+        }
+        this.Show(await BrowserProjectStorage.Read(Doc.Path));
+        this.PreviewModels.Clear();
+        this.Status.Text="再読込しました。";
+    });
+
+    private async Task SavePending(){
+        if(this.Current is not { } Doc||this.Editor.Text==this.DisplayedText){return;}
+        var Eol=Doc.Text.Contains("\r\n",StringComparison.Ordinal)?"\r\n":"\n";
+        var Saved=await BrowserProjectStorage.Save(Doc.Path,this.Editor.Text.ReplaceLineEndings(Eol),Doc.Revision);
+        this.Current=Saved;
+        this.DisplayedText=this.Editor.Text;
+    }
+
+    private void Show(Document Doc){
+        this.Current=Doc;
+        this.Editor.Text=Doc.Text;
+        this.DisplayedText=this.Editor.Text;
+        this.FileName.Text=Doc.Path;
+        this.SetSceneAvailable();
+    }
+
+    private async Task Refresh(){
+        this.Files.ItemsSource=await BrowserProjectStorage.List();
+        this.Files.SelectedItem=this.Current?.Path;
+    }
+
+    private void UpdateControls(bool Ready){
+        this.TargetPath.IsEnabled=Ready;
+        this.Create.IsEnabled=Ready;
+        this.Import.IsEnabled=Ready;
+        this.ImportFolder.IsEnabled=Ready;
+        this.Open.IsEnabled=Ready;
+        this.Files.IsEnabled=Ready;
+        this.Editor.IsReadOnly=!Ready||this.Current==null;
+        this.Save.IsEnabled=Ready&&this.Current!=null;
+        this.Reload.IsEnabled=Ready&&this.Current!=null;
+        this.AskAi.IsEnabled=Ready&&this.Current!=null;
+        this.ExportZip.IsEnabled=Ready&&this.Current?.Path.Contains('/')==true;
+        this.SceneMode.IsEnabled=Ready&&this.IsScene;
+        this.Preview.IsEnabled=Ready&&this.IsScene;
+    }
+
+    private async Task Run(Func<Task> Work){
+        if(this.Busy){return;}
+        this.Busy=true;
+        this.UpdateControls(false);
+        try{await Work();}
+        catch(Exception Error){this.Status.Text=Error.Message;}
+        finally{this.Busy=false;this.UpdateControls(this.Initialized);}
+    }
+}

@@ -1,0 +1,9 @@
+**/bin/
+**/obj/
+.artifacts/
+.vs/
+**/.cge/
+Games/
+**/*.user
+Templates/*/Assets/
+src/Entities/Generated/

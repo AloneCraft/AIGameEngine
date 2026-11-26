@@ -1,0 +1,50 @@
+<Project>
+  <Target Name="CgeValidateNumericProfile" BeforeTargets="PrepareForBuild;CgeGenerateNumericProfile">
+    <Error Condition="'$(CgeGameProject)' == 'true' and '$(CgeNumericMode)' != 'Fixed'" Text="Game projects require a fixed Logical coordinate profile. Set CgeNumericMode to Fixed." />
+    <Error Condition="'$(_CgeNumericVariant)' == 'true' and '$(CgeNumericProfileLateImport)' == 'true' and '$(CgeNumericProfileBeforeCommon)' != 'true'" Text="Numeric settings must be applied before Microsoft.Common targets. A custom CustomBeforeMicrosoftCommonTargets file must import CSharpGameEngine.NumericProfile.BeforeCommon.targets." />
+    <Error Condition="'$(CgeNumericMode)' != 'Fixed' and '$(CgeNumericMode)' != 'Float' and '$(CgeNumericMode)' != 'Double'" Text="CgeNumericMode must be Fixed, Float or Double." />
+    <CallTarget Targets="CgeValidateFixedNumericProfile" Condition="'$(CgeNumericMode)' == 'Fixed'" />
+  </Target>
+  <Target Name="CgeValidateFixedNumericProfile">
+    <Error Condition="'$(CgeNumericMode)' == 'Fixed' and '$(CgeFixedBits)' != '64' and '$(CgeFixedBits)' != '128' and '$(CgeFixedBits)' != '192'" Text="CgeFixedBits must be 64, 128 or 192." />
+    <Error Condition="'$(CgeNumericMode)' == 'Fixed' and !$([System.Text.RegularExpressions.Regex]::IsMatch('$(CgeFractionalBits)', '^\d{1,3}$'))" Text="CgeFractionalBits must be a nonnegative integer." />
+    <Error Condition="'$(CgeNumericMode)' == 'Fixed' and $(CgeFractionalBits) &gt; $([MSBuild]::Subtract($(CgeFixedBits),2))" Text="CgeFractionalBits must leave room for the sign and the value one (0 through CgeFixedBits - 2)." />
+  </Target>
+  <Target Name="CgeGenerateNumericProfile" BeforeTargets="CoreCompile" Condition="'$(_CgeCustomFixed)' == 'true' and '$(MSBuildProjectName)' == 'Numerics'">
+    <PropertyGroup>
+      <DefineConstants Condition="$(CgeFractionalBits) &lt; 32 or $(CgeFractionalBits) &gt; $([MSBuild]::Subtract($(CgeFixedBits),4))">$(DefineConstants);CGE_FIXED_EXTENDED_MATH</DefineConstants>
+      <_CgeNumericProfileFile>$(IntermediateOutputPath)NumericBuildProfile.g.cs</_CgeNumericProfileFile>
+      <_CgeNumericProfileSource>namespace CSharpGameEngine.Numerics%3B internal static class NumericBuildProfile { internal const int TotalBits = $(CgeFixedBits)%3B internal const int FractionalBits = $(CgeFractionalBits)%3B }</_CgeNumericProfileSource>
+    </PropertyGroup>
+    <WriteLinesToFile File="$(_CgeNumericProfileFile)" Lines="$(_CgeNumericProfileSource)" Overwrite="true" WriteOnlyWhenDifferent="true" Encoding="UTF-8" />
+    <ItemGroup>
+      <Compile Include="$(_CgeNumericProfileFile)" />
+      <FileWrites Include="$(_CgeNumericProfileFile)" />
+    </ItemGroup>
+  </Target>
+  <!--
+    A nondefault numeric setting travels to the references as global properties, so each builds its own variant. The default
+    (Fixed 128/64) travels as no properties at all: MSBuild tells builds apart by their global properties, and the solution builds
+    every project without them, so passing the default spelled out made a second build of the same project (Engine, Contracts,
+    CodeAnalysis, ...) into the same output directory, and the two collided ("used by another process"). A default reference also
+    drops numeric properties it inherited, for the same reason.
+  -->
+  <Target Name="CgePropagateNumericProfile" BeforeTargets="AssignProjectConfiguration;_GetAllRestoreProjectPathItems">
+    <ItemGroup Condition="'$(_CgeNumericVariant)' != 'true'">
+      <ProjectReference Update="@(ProjectReference)">
+        <GlobalPropertiesToRemove>%(ProjectReference.GlobalPropertiesToRemove);CgeNumericMode;CgeFixedBits;CgeFractionalBits;CgeNumericProfileId</GlobalPropertiesToRemove>
+      </ProjectReference>
+    </ItemGroup>
+    <ItemGroup Condition="'$(_CgeNumericVariant)' == 'true'">
+      <ProjectReference Update="@(ProjectReference)" Condition="'%(ProjectReference.OutputItemType)' != 'Analyzer'">
+        <AdditionalProperties>%(ProjectReference.AdditionalProperties);CgeNumericMode=$(CgeNumericMode);CgeFixedBits=$(CgeFixedBits);CgeFractionalBits=$(CgeFractionalBits)</AdditionalProperties>
+      </ProjectReference>
+      <ProjectReference Update="@(ProjectReference)" Condition="'%(ProjectReference.OutputItemType)' == 'Analyzer'">
+        <GlobalPropertiesToRemove>%(ProjectReference.GlobalPropertiesToRemove);CgeNumericMode;CgeFixedBits;CgeFractionalBits;CgeNumericProfileId</GlobalPropertiesToRemove>
+      </ProjectReference>
+    </ItemGroup>
+  </Target>
+  <Target Name="CgePrepareNumericProfileOutput" BeforeTargets="CoreCompile" Condition="'$(_CgeNumericVariant)' == 'true'">
+    <MakeDir Directories="$(IntermediateOutputPath);$(OutputPath);$(CompilerGeneratedFilesOutputPath)" />
+  </Target>
+</Project>

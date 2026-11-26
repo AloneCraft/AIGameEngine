@@ -1,0 +1,87 @@
+<Project>
+  <!--
+    The game's plugins (ADR-0079). Imported after the project file (by Directory.Build.targets in the repository and by
+    CSharpGameEngine.Sdk.targets from the package), so the project's CgePlugins property is known here; Game.props comes too early.
+    - Project plugins: every Plugins\<Name>\<Name>.plugin.props of the game. Placing the folder enables it.
+    - Engine plugins: every plugins\<Folder>\<Name>.plugin.props of the engine. Only those named in CgePlugins
+      (for example <CgePlugins>Vehicles</CgePlugins>) are enabled; each plugin's props decides from _CgePluginLocation.
+    - Package plugins: a NuGet package's build\<Id>.targets imports its own <Name>.plugin.props, which is always enabled.
+  -->
+  <PropertyGroup Condition="'$(CgeGameProject)' == 'true'">
+    <_CgePluginLocation>Project</_CgePluginLocation>
+  </PropertyGroup>
+  <Import Project="$(MSBuildProjectDirectory)\Plugins\*\*.plugin.props" Condition="'$(CgeGameProject)' == 'true'" />
+  <PropertyGroup Condition="'$(CgeGameProject)' == 'true'">
+    <_CgePluginLocation>Engine</_CgePluginLocation>
+  </PropertyGroup>
+  <Import Project="$(CgeEngineRoot)plugins\*\*.plugin.props" Condition="'$(CgeGameProject)' == 'true'" />
+  <PropertyGroup Condition="'$(CgeGameProject)' == 'true'">
+    <_CgePluginLocation>Package</_CgePluginLocation>
+  </PropertyGroup>
+
+  <!--
+    The paths the generator reads (ADR-0079). They reach it through the generated .editorconfig, whose reader cuts a value at '#' or
+    ';', so a game under C:\C#\ lost its ProjectDir. They are written with '#' as '?h' and ';' as '?s' ('?' cannot occur in a Windows
+    path; '%XX' would be unescaped by MSBuild itself). Computed when the .editorconfig is written, after every plugin (a package plugin's
+    targets may come after this file) has added itself to CgePluginRoots.
+  -->
+  <Target Name="CgeEncodeGeneratorPaths" BeforeTargets="GenerateMSBuildEditorConfigFileShouldRun" Condition="'$(CgeGameProject)' == 'true'">
+    <PropertyGroup>
+      <CgeProjectDirectory>$(MSBuildProjectDirectory.Replace('#','?h').Replace(';','?s'))\</CgeProjectDirectory>
+      <AigeTemplateDirectoryEncoded>$(AigeTemplateDirectory.Replace('#','?h').Replace(';','?s'))</AigeTemplateDirectoryEncoded>
+      <CgePluginRootsEncoded>$(CgePluginRoots.Replace('#','?h').Replace(';','?s'))</CgePluginRootsEncoded>
+    </PropertyGroup>
+  </Target>
+  <!-- Android workload props can append implicit usings after Game.props. Drop only those SDK items
+       before writing global usings, so Android.Widget.Button cannot collide with the game's input Button. -->
+  <Target Name="CgeRemoveAndroidImplicitUsings" BeforeTargets="GenerateGlobalUsings"
+          Condition="'$(CgeGameProject)' == 'true' and '$(CgePlatform)' == 'Android'">
+    <ItemGroup>
+      <Using Remove="@(Using->WithMetadataValue('Platform','Android'))" MatchOnMetadata="Platform" />
+    </ItemGroup>
+  </Target>
+  <!--
+    ADR-0101: the Android SDK gives every app an XML documentation file (Xamarin.Android.Bindings.Core.targets), which makes the
+    compiler check doc comments. The Windows build writes none, so shared runtime comments that name Windows-only types (crefs to
+    Win32Window) would fail only on Android. Drop the file before compiling so both builds check the same things.
+  -->
+  <Target Name="CgeDropAndroidDocumentationFile" BeforeTargets="CoreCompile" Condition="'$(CgeGameProject)' == 'true' and '$(CgePlatform)' == 'Android'">
+    <ItemGroup>
+      <DocFileItem Remove="@(DocFileItem)" />
+    </ItemGroup>
+    <PropertyGroup>
+      <DocumentationFile></DocumentationFile>
+    </PropertyGroup>
+  </Target>
+  <Target Name="CgeValidateSimulationTickRate" BeforeTargets="PrepareForBuild;CgeGenerateSimulationProfile"
+          Condition="'$(CgeGameProject)' == 'true' and '$(CgeSimulationTickRate)' != ''">
+    <Error Condition="!$([System.Text.RegularExpressions.Regex]::IsMatch('$(CgeSimulationTickRate)', '^[1-9][0-9]{0,9}$'))"
+           Text="CgeSimulationTickRate must be a positive integer (ticks per second)." />
+    <Error Condition="$(CgeSimulationTickRate) &gt; 2147483647"
+           Text="CgeSimulationTickRate exceeds the supported integer range." />
+  </Target>
+  <Target Name="CgeValidatePhysicsSubsteps" BeforeTargets="PrepareForBuild;CgeGenerateSimulationProfile"
+          Condition="'$(CgeGameProject)' == 'true' and '$(CgePhysicsSubsteps)' != ''">
+    <Error Condition="!$([System.Text.RegularExpressions.Regex]::IsMatch('$(CgePhysicsSubsteps)', '^(1|2|4|8|16|32|64)$'))"
+           Text="CgePhysicsSubsteps must be a power of two from 1 to 64." />
+  </Target>
+  <Target Name="CgeGenerateSimulationProfile" BeforeTargets="CoreCompile"
+          Condition="'$(CgeGameProject)' == 'true'">
+    <PropertyGroup>
+      <DefineConstants>$(DefineConstants);CGE_CONFIGURED_SIMULATION_RATE</DefineConstants>
+      <_CgeSimulationTickRate Condition="'$(CgeSimulationTickRate)' == ''">60</_CgeSimulationTickRate>
+      <_CgeSimulationTickRate Condition="'$(CgeSimulationTickRate)' != ''">$(CgeSimulationTickRate)</_CgeSimulationTickRate>
+      <_CgePhysicsSubsteps Condition="'$(CgePhysicsSubsteps)' == ''">1</_CgePhysicsSubsteps>
+      <_CgePhysicsSubsteps Condition="'$(CgePhysicsSubsteps)' != ''">$(CgePhysicsSubsteps)</_CgePhysicsSubsteps>
+      <_CgeSimulationProfileFile>$(IntermediateOutputPath)SimulationBuildProfile.g.cs</_CgeSimulationProfileFile>
+      <_CgeSimulationProfileSource>namespace CSharpGameEngine.Runtime.Simulation%3B internal static class SimulationBuildProfile { internal const int TickRate = $(_CgeSimulationTickRate)%3B internal const int PhysicsSubsteps = $(_CgePhysicsSubsteps)%3B }</_CgeSimulationProfileSource>
+    </PropertyGroup>
+    <WriteLinesToFile File="$(_CgeSimulationProfileFile)" Lines="$(_CgeSimulationProfileSource)" Overwrite="true" WriteOnlyWhenDifferent="true" Encoding="UTF-8" />
+    <ItemGroup>
+      <Compile Include="$(_CgeSimulationProfileFile)" />
+      <FileWrites Include="$(_CgeSimulationProfileFile)" />
+    </ItemGroup>
+  </Target>
+  <Import Project="$(MSBuildThisFileDirectory)CSharpGameEngine.ModelContent.targets" />
+  <Import Project="$(MSBuildThisFileDirectory)CSharpGameEngine.TileContent.targets" />
+</Project>

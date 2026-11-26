@@ -1,0 +1,9 @@
+<Project>
+  <ItemGroup>
+    <Using Include="Logical128" Alias="Logical" Condition="('$(CgeNumericMode)' == '' or '$(CgeNumericMode)' == 'Fixed') and ('$(CgeFixedBits)' == '' or '$(CgeFixedBits)' == '128')" />
+    <Using Include="Logical192" Alias="Logical" Condition="('$(CgeNumericMode)' == '' or '$(CgeNumericMode)' == 'Fixed') and '$(CgeFixedBits)' == '192'" />
+    <Using Include="Logical64" Alias="Logical" Condition="('$(CgeNumericMode)' == '' or '$(CgeNumericMode)' == 'Fixed') and '$(CgeFixedBits)' == '64'" />
+    <Using Include="LogicalFloat" Alias="Logical" Condition="'$(CgeNumericMode)' == 'Float'" />
+    <Using Include="LogicalDouble" Alias="Logical" Condition="'$(CgeNumericMode)' == 'Double'" />
+  </ItemGroup>
+</Project>

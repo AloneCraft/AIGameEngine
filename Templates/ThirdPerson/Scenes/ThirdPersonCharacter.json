@@ -1,0 +1,146 @@
+{
+  "$schema": "../.cge/scene.schema.json",
+  "schemaVersion": 3,
+  "namespace": "CgeThirdPerson.Scenes",
+  "className": "ThirdPersonCharacter",
+  "startupOrder": 2,
+  "root": {
+    "id": "b6f3a59a-51ec-52b8-9758-b42170f7a6b7",
+    "name": "BP_ThirdPersonCharacter",
+    "components": [
+      {
+        "type": "CSharpGameEngine.Entities.Transform",
+        "members": {
+          "Position": { "R": 9, "U": 0.92012604, "F": -11.1 },
+          "Rotation": { "EulerRuf": { "R": 0, "U": 0.25, "F": 0 } }
+        }
+      },
+      {
+        "type": "CSharpGameEngine.Runtime.Character.CharacterMotion",
+        "members": {
+          "CapsuleRadius": 0.35,
+          "CapsuleHalfHeight": 0.9,
+          "WalkSpeed": 6,
+          "MinAnalogWalkSpeed": 0.2,
+          "Acceleration": 15,
+          "Braking": 20,
+          "AirBraking": 15,
+          "GroundFriction": 8,
+          "BrakingFriction": 0,
+          "JumpSpeed": 5,
+          "AirControl": 0.35,
+          "AirControlBoostMultiplier": 2,
+          "AirControlBoostVelocityThreshold": 0.25,
+          "GravityScale": 1,
+          "StepHeight": 0.45,
+          "MaxSlope": 0.12434745,
+          "TurnRate": 1.3888889,
+          "FaceMovement": true
+        }
+      },
+      {
+        "type": "CSharpGameEngine.Runtime.Character.CharacterMotionState",
+        "members": {}
+      },
+      {
+        "type": "CSharpGameEngine.Runtime.Character.MoveIntent",
+        "members": {}
+      },
+      {
+        "type": "CSharpGameEngine.Runtime.Character.ViewAngles",
+        "members": {
+          "Yaw": 0.25
+        }
+      },
+      {
+        "type": "CSharpGameEngine.Runtime.Character.KillZ",
+        "members": {}
+      }
+    ],
+    "children": [
+      {
+        "id": "bc718b48-7c9a-5d10-9da7-31b2485d2a5d",
+        "name": "Mesh",
+        "components": [
+          {
+            "type": "CSharpGameEngine.Entities.Transform",
+            "members": {
+              "Position": { "R": 0, "U": -0.89, "F": 0 },
+              "Rotation": { "EulerRuf": { "R": 0, "U": 0.5, "F": 0 } }
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Animation.SkeletalMesh",
+            "members": {
+              "AssetPath": "Assets/Characters/Mannequins/SKM_Quinn_Simple.glb"
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Animation.Locomotion",
+            "members": {
+              "Idle": "Assets/Characters/Mannequins/Anims/MM_Idle.glb",
+              "Walk": "Assets/Characters/Mannequins/Anims/MF_Unarmed_Walk_Fwd.glb",
+              "WalkForwardRight": "Assets/Characters/Mannequins/Anims/MF_Unarmed_Walk_Fwd_Right.glb",
+              "WalkRight": "Assets/Characters/Mannequins/Anims/MF_Unarmed_Walk_Right.glb",
+              "WalkBackwardRight": "Assets/Characters/Mannequins/Anims/MF_Unarmed_Walk_Bwd_Right.glb",
+              "WalkBackward": "Assets/Characters/Mannequins/Anims/MF_Unarmed_Walk_Bwd.glb",
+              "WalkBackwardLeft": "Assets/Characters/Mannequins/Anims/MF_Unarmed_Walk_Bwd_Left.glb",
+              "WalkLeft": "Assets/Characters/Mannequins/Anims/MF_Unarmed_Walk_Left.glb",
+              "WalkForwardLeft": "Assets/Characters/Mannequins/Anims/MF_Unarmed_Walk_Fwd_Left.glb",
+              "Jog": "Assets/Characters/Mannequins/Anims/MF_Unarmed_Jog_Fwd.glb",
+              "JogForwardRight": "Assets/Characters/Mannequins/Anims/MF_Unarmed_Jog_Fwd_Right.glb",
+              "JogRight": "Assets/Characters/Mannequins/Anims/MF_Unarmed_Jog_Right.glb",
+              "JogBackwardRight": "Assets/Characters/Mannequins/Anims/MF_Unarmed_Jog_Bwd_Right.glb",
+              "JogBackward": "Assets/Characters/Mannequins/Anims/MF_Unarmed_Jog_Bwd.glb",
+              "JogBackwardLeft": "Assets/Characters/Mannequins/Anims/MF_Unarmed_Jog_Bwd_Left.glb",
+              "JogLeft": "Assets/Characters/Mannequins/Anims/MF_Unarmed_Jog_Left.glb",
+              "JogForwardLeft": "Assets/Characters/Mannequins/Anims/MF_Unarmed_Jog_Fwd_Left.glb",
+              "Jump": "Assets/Characters/Mannequins/Anims/MM_Jump.glb",
+              "Fall": "Assets/Characters/Mannequins/Anims/MM_Fall_Loop.glb",
+              "Land": "Assets/Characters/Mannequins/Anims/MM_Land.glb",
+              "WalkSpeed": 3,
+              "JogSpeed": 6
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Animation.FootIk",
+            "members": {}
+          }
+        ],
+        "children": []
+      },
+      {
+        "id": "f4f5e799-cf41-59c8-be52-232293ccfcb8",
+        "name": "FollowCamera",
+        "components": [
+          {
+            "type": "CSharpGameEngine.Entities.Transform",
+            "members": {}
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Character.OrbitCamera",
+            "members": {
+              "Pivot": { "R": 0, "U": 0.08492264, "F": 0 },
+              "Distance": 4,
+              "Radius": 0.12,
+              "Collide": true
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Windows.Camera",
+            "members": {
+              "Active": true,
+              "FovY": 0.16309864,
+              "FarZ": 1000
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Windows.AudioListener",
+            "members": {}
+          }
+        ],
+        "children": []
+      }
+    ]
+  }
+}

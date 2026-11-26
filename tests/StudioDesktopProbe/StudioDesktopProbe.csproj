@@ -1,0 +1,18 @@
+<Project Sdk="Uno.Sdk/7.0.22">
+  <PropertyGroup>
+    <TargetFramework>net10.0-desktop</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <CgeSkipEngineAnalyzerReference>true</CgeSkipEngineAnalyzerReference>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../Studio.Desktop/CSharpSession.cs" Link="CSharpSession.cs" />
+    <Compile Include="../../Studio.Desktop/CameraFlight.cs" Link="CameraFlight.cs" />
+    <Compile Include="../../Editor/SceneGizmo.cs" Link="SceneGizmo.cs" />
+    <Compile Include="../../src/Runtime/Portable/PortableInput.cs" Link="PortableInput.cs" />
+    <ProjectReference Include="../../Studio.Desktop/Studio.Desktop.csproj" />
+    <PackageReference Include="Uno.WinUI.Runtime.Headless" Version="7.0.65" />
+  </ItemGroup>
+  <Target Name="UseDesktopFrameworkLogging" AfterTargets="UnoImplicitPackages">
+    <ItemGroup><PackageReference Remove="Microsoft.Extensions.Logging.Console" /></ItemGroup>
+  </Target>
+</Project>

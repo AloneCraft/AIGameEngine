@@ -1,0 +1,470 @@
+{
+  "$schema": "../.cge/scene.schema.json",
+  "schemaVersion": 3,
+  "namespace": "CgeVehicle.Scenes",
+  "className": "SportsCar",
+  "startupOrder": 2,
+  "root": {
+    "id": "0a7c1e52-3b9d-4f60-8a14-5d2e9c7b6f31",
+    "name": "BP_VehicleAdvSportsCar",
+    "components": [
+      {
+        "type": "CSharpGameEngine.Entities.Transform",
+        "members": {
+          "Position": { "R": 44.5, "U": 1.02, "F": 0 },
+          "Rotation": { "EulerRuf": { "R": 0, "U": -0.5, "F": 0 } }
+        }
+      },
+      {
+        "type": "CSharpGameEngine.Runtime.Physics.Collider",
+        "members": {
+          "Shape": "Box",
+          "HalfExtents": { "R": 0.95, "U": 0.45, "F": 2.25 },
+          "Material": { "Friction": 0.7, "Restitution": 0 }
+        }
+      },
+      {
+        "type": "CSharpGameEngine.Runtime.Physics.RigidBody",
+        "members": {
+          "MotionType": "Dynamic",
+          "Mass": 1500,
+          "LinearDamping": 0.01,
+          "AngularDamping": 3
+        }
+      },
+      {
+        "type": "CSharpGameEngine.Runtime.Physics.PhysicsRotation",
+        "members": {}
+      },
+      {
+        "type": "CSharpGameEngine.Runtime.Physics.PhysicsVelocity",
+        "members": {}
+      },
+      {
+        "type": "CSharpGameEngine.Vehicles.Vehicle",
+        "members": {
+          "Wheels": [
+            { "Position": { "R": 0.9, "U": -0.2509, "F": 1.4196 }, "Axle": "Front" },
+            { "Position": { "R": -0.9, "U": -0.2509, "F": 1.4196 }, "Axle": "Front" },
+            { "Position": { "R": 0.9, "U": -0.2359, "F": -1.2224 }, "Axle": "Rear" },
+            { "Position": { "R": -0.9, "U": -0.2359, "F": -1.2224 }, "Axle": "Rear" }
+          ],
+          "ResetLift": 0.5,
+          "ResetPivot": { "R": 0, "U": -0.5009, "F": 0.0696 },
+          "FlipCheckSeconds": 3,
+          "FlippedUpDot": -0.2
+        }
+      },
+      {
+        "type": "CSharpGameEngine.Vehicles.VehicleState",
+        "members": {}
+      },
+      {
+        "type": "CSharpGameEngine.Vehicles.VehicleIntent",
+        "members": {}
+      },
+      {
+        "type": "CSharpGameEngine.Vehicles.VehicleCameraLook",
+        "members": {
+          "ReturnSpeed": 1
+        }
+      },
+      {
+        "type": "CSharpGameEngine.Runtime.Character.ViewAngles",
+        "members": {
+          "Yaw": 0.5,
+          "Pitch": 0
+        }
+      },
+      {
+        "type": "CSharpGameEngine.Runtime.Character.KillZ",
+        "members": {
+          "Height": -50
+        }
+      }
+    ],
+    "children": [
+      {
+        "id": "5e83b0d4-7a16-4c29-9f05-1b6a3d8e2c47",
+        "name": "Body",
+        "components": [
+          {
+            "type": "CSharpGameEngine.Entities.Transform",
+            "members": {
+              "Position": { "R": 0, "U": -0.5009, "F": 0.0696 },
+              "Rotation": { "EulerRuf": { "R": 0, "U": -0.25, "F": 0 } }
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Windows.StaticMesh",
+            "members": {
+              "AssetPath": "Assets/Vehicles/SportsCar/SM_SportsCar.glb"
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Windows.MeshEmissive",
+            "members": {
+              "Scale": 4
+            }
+          },
+          {
+            "type": "CgeVehicle.BrakeLights",
+            "members": {
+              "BrakingPower": 200,
+              "IdlePower": 4
+            }
+          }
+        ],
+        "children": []
+      },
+      {
+        "id": "c2d94a17-0e5b-4837-a6f1-8b3e7d1052a9",
+        "name": "Glass",
+        "components": [
+          {
+            "type": "CSharpGameEngine.Entities.Transform",
+            "members": {
+              "Position": { "R": 0, "U": -0.5009, "F": 0.0696 },
+              "Rotation": { "EulerRuf": { "R": 0, "U": -0.25, "F": 0 } }
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Windows.StaticMesh",
+            "members": {
+              "AssetPath": "Assets/Vehicles/SportsCar/SM_SportsCar_Glass.glb"
+            }
+          }
+        ],
+        "children": []
+      },
+      {
+        "id": "91f6e3a8-4d2c-4b70-85e9-3a7c0b1d6f52",
+        "name": "Wheel_FL",
+        "components": [
+          {
+            "type": "CSharpGameEngine.Entities.Transform",
+            "members": {
+              "Position": { "R": 0.9, "U": -0.2509, "F": 1.4196 },
+              "Rotation": { "EulerRuf": { "R": 0, "U": -0.25, "F": 0 } }
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Windows.StaticMesh",
+            "members": {
+              "AssetPath": "Assets/Vehicles/SportsCar/SM_SportsCar_Wheel.glb"
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Vehicles.VehicleWheelVisual",
+            "members": {
+              "Wheel": 0
+            }
+          }
+        ],
+        "children": []
+      },
+      {
+        "id": "3b8a5d62-9c07-4e14-b2f3-6d1e9a4c7058",
+        "name": "Wheel_FR",
+        "components": [
+          {
+            "type": "CSharpGameEngine.Entities.Transform",
+            "members": {
+              "Position": { "R": -0.9, "U": -0.2509, "F": 1.4196 },
+              "Rotation": { "EulerRuf": { "R": 0, "U": 0.25, "F": 0 } }
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Windows.StaticMesh",
+            "members": {
+              "AssetPath": "Assets/Vehicles/SportsCar/SM_SportsCar_Wheel.glb"
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Vehicles.VehicleWheelVisual",
+            "members": {
+              "Wheel": 1
+            }
+          }
+        ],
+        "children": []
+      },
+      {
+        "id": "e7142c90-5a3b-4d68-91c4-0f8b2e6a3d75",
+        "name": "Wheel_BL",
+        "components": [
+          {
+            "type": "CSharpGameEngine.Entities.Transform",
+            "members": {
+              "Position": { "R": 0.9, "U": -0.2359, "F": -1.2224 },
+              "Rotation": { "EulerRuf": { "R": 0, "U": -0.25, "F": 0 } }
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Windows.StaticMesh",
+            "members": {
+              "AssetPath": "Assets/Vehicles/SportsCar/SM_SportsCar_Wheel.glb"
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Vehicles.VehicleWheelVisual",
+            "members": {
+              "Wheel": 2
+            }
+          }
+        ],
+        "children": []
+      },
+      {
+        "id": "6d05f8b3-2e91-4a7c-8d46-b1a3c5e07f29",
+        "name": "Wheel_BR",
+        "components": [
+          {
+            "type": "CSharpGameEngine.Entities.Transform",
+            "members": {
+              "Position": { "R": -0.9, "U": -0.2359, "F": -1.2224 },
+              "Rotation": { "EulerRuf": { "R": 0, "U": 0.25, "F": 0 } }
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Windows.StaticMesh",
+            "members": {
+              "AssetPath": "Assets/Vehicles/SportsCar/SM_SportsCar_Wheel.glb"
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Vehicles.VehicleWheelVisual",
+            "members": {
+              "Wheel": 3
+            }
+          }
+        ],
+        "children": []
+      },
+      {
+        "id": "a4c7e019-8f35-4b2d-9e60-7d1b3f5a8c42",
+        "name": "BackCamera",
+        "components": [
+          {
+            "type": "CSharpGameEngine.Entities.Transform",
+            "members": {}
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Character.OrbitCamera",
+            "members": {
+              "Pivot": { "R": 0, "U": 0.2491, "F": 0.0696 },
+              "Distance": 3.8102005,
+              "Radius": 0.12,
+              "Collide": false,
+              "SocketOffset": { "R": 0, "U": 0.71798057, "F": 0 },
+              "Lag": 10,
+              "LagMaxDistance": 0.5,
+              "RotationLag": 2
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Windows.Camera",
+            "members": {
+              "Active": true,
+              "FovY": 0.21541722,
+              "FarZ": 1000
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Windows.AudioListener",
+            "members": {}
+          },
+          {
+            "type": "CgeVehicle.VehicleCameraSwitch",
+            "members": {}
+          }
+        ],
+        "children": []
+      },
+      {
+        "id": "4f2b8e61-7c3d-4a95-b0e8-2d6c9f1a3e57",
+        "name": "FrontCamera",
+        "components": [
+          {
+            "type": "CSharpGameEngine.Entities.Transform",
+            "members": {
+              "Position": { "R": 0, "U": 0.6991, "F": 0.3696 },
+              "Rotation": { "EulerRuf": { "R": 0, "U": 0, "F": 0 } }
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Windows.Camera",
+            "members": {
+              "Active": false,
+              "FovY": 0.16309864,
+              "FarZ": 1000
+            }
+          },
+          {
+            "type": "CgeVehicle.VehicleCameraSwitch",
+            "members": {}
+          }
+        ],
+        "children": []
+      },
+      {
+        "id": "8e6a1d24-5b9f-4c37-a2e0-7f3b9d4c1a68",
+        "name": "Headlight_L",
+        "components": [
+          {
+            "type": "CSharpGameEngine.Entities.Transform",
+            "members": {
+              "Position": { "R": 0.66847672, "U": 0.150041, "F": 2.0696 },
+              "Rotation": { "EulerRuf": { "R": 0, "U": 0.083333333, "F": 0 } }
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Lighting.SpotLight",
+            "members": {
+              "Color": { "R": 1, "G": 1, "B": 1 },
+              "Flux": { "Lumens": 3000 },
+              "Range": { "Meters": 163.84 },
+              "Cone": { "InnerFullAngle": 0.0001, "OuterFullAngle": 0.24444444 }
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Lighting.LightShadow",
+            "members": {}
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Lighting.LightVisibility",
+            "members": {
+              "Visible": false
+            }
+          },
+          {
+            "type": "CgeVehicle.HeadlightSwitch",
+            "members": {}
+          }
+        ],
+        "children": []
+      },
+      {
+        "id": "b1c9e37f-2a64-4d8b-95f1-0e7c3a6d2b49",
+        "name": "Headlight_R",
+        "components": [
+          {
+            "type": "CSharpGameEngine.Entities.Transform",
+            "members": {
+              "Position": { "R": -0.71954847, "U": 0.150041, "F": 2.0696 },
+              "Rotation": { "EulerRuf": { "R": 0, "U": -0.11111111, "F": 0 } }
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Lighting.SpotLight",
+            "members": {
+              "Color": { "R": 1, "G": 1, "B": 1 },
+              "Flux": { "Lumens": 3000 },
+              "Range": { "Meters": 163.84 },
+              "Cone": { "InnerFullAngle": 0.12493333, "OuterFullAngle": 0.27942222 }
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Lighting.LightShadow",
+            "members": {}
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Lighting.LightVisibility",
+            "members": {
+              "Visible": false
+            }
+          }
+        ],
+        "children": []
+      },
+      {
+        "id": "0ba571b2-93d5-481c-a431-b193ba71a89b",
+        "name": "Hud_SpeedValue",
+        "components": [
+          {
+            "type": "CSharpGameEngine.Runtime.Windows.ScreenText",
+            "members": {
+              "Text": "000",
+              "Font": "Fonts/Roboto-Regular.cgefont",
+              "Size": 40,
+              "Alignment": "Center",
+              "Anchor": "BottomRight",
+              "Pivot": "BottomCenter",
+              "OffsetX": -148,
+              "OffsetY": -66
+            }
+          },
+          {
+            "type": "CgeVehicle.SpeedReadout",
+            "members": {}
+          }
+        ],
+        "children": []
+      },
+      {
+        "id": "5cefba15-323b-4346-afb7-6fb0a6c0f93c",
+        "name": "Hud_SpeedLabel",
+        "components": [
+          {
+            "type": "CSharpGameEngine.Runtime.Windows.ScreenText",
+            "members": {
+              "Text": "Km/h",
+              "Font": "Fonts/Roboto-Light.cgefont",
+              "Size": 15,
+              "Alignment": "Center",
+              "Anchor": "BottomRight",
+              "Pivot": "BottomCenter",
+              "OffsetX": -148,
+              "OffsetY": -48
+            }
+          }
+        ],
+        "children": []
+      },
+      {
+        "id": "d33a7482-9cb3-44da-9d2e-8bc22c8e4b0d",
+        "name": "Hud_GearValue",
+        "components": [
+          {
+            "type": "CSharpGameEngine.Runtime.Windows.ScreenText",
+            "members": {
+              "Text": "N",
+              "Font": "Fonts/Roboto-Regular.cgefont",
+              "Size": 40,
+              "Alignment": "Center",
+              "Anchor": "BottomRight",
+              "Pivot": "BottomCenter",
+              "OffsetX": -295.5,
+              "OffsetY": -66
+            }
+          },
+          {
+            "type": "CgeVehicle.GearReadout",
+            "members": {}
+          }
+        ],
+        "children": []
+      },
+      {
+        "id": "9c151a1e-eff4-4e67-9c2d-72be2e3a4945",
+        "name": "Hud_GearLabel",
+        "components": [
+          {
+            "type": "CSharpGameEngine.Runtime.Windows.ScreenText",
+            "members": {
+              "Text": "Gear",
+              "Font": "Fonts/Roboto-Light.cgefont",
+              "Size": 15,
+              "Alignment": "Center",
+              "Anchor": "BottomRight",
+              "Pivot": "BottomCenter",
+              "OffsetX": -295.5,
+              "OffsetY": -48
+            }
+          }
+        ],
+        "children": []
+      }
+    ]
+  }
+}

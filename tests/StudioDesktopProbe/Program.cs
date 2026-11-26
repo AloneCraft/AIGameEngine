@@ -1,0 +1,333 @@
+using System.Runtime.InteropServices.WindowsRuntime;
+using AIGameEngine.Authoring;
+using AIGameEngine.Studio;
+using Microsoft.UI.Xaml.Automation.Peers;
+using Microsoft.UI.Xaml.Automation.Provider;
+using Microsoft.UI.Xaml.Controls.Primitives;
+using Microsoft.UI.Xaml.Media.Imaging;
+using SkiaSharp;
+using Uno.UI.Hosting;
+
+internal static class Program{
+    [STAThread]
+    private static int Main(string[] Args){
+        if(Args.Contains("--portable-input")){PortableInputProbe.Run();return 0;}
+        var Defaults=WorkspaceOptions.Parse([]);
+        var Engine=Defaults.Engine;
+        var Output=Directory.CreateDirectory(Path.Combine(Engine,".artifacts","verification","uno-"+Guid.NewGuid().ToString("N"))).FullName;
+        var NativeGpu=Args.Contains("--native-webgpu");
+        var Builder=UnoPlatformHostBuilder.Create();
+        if(NativeGpu){
+            Builder.GraphicsBackend(Uno.UI.Composition.WebGpu.WebGpuBackend.CreateGraphicsProvider()).UseWin32();
+        }else{
+            Builder.UseHeadless(Host=>Host.WithSize(1280,800));
+        }
+        if(Args.Contains("--viewport-fallback")){
+            Builder.App(()=>new ViewportFallbackProbe(Output,NativeGpu)).Build().Run();
+            return Environment.ExitCode;
+        }
+        var Options=Defaults with{Games=Path.Combine(Output,"Games")};
+        if(Args.Contains("--physics-diagnostics-ui")){
+            const string FixtureOption="--physics-fixture=";
+            const string TimingOption="--substep-timing=";
+            var Timing=Args.FirstOrDefault(A=>A.StartsWith(TimingOption,StringComparison.Ordinal))?[TimingOption.Length..];
+            if(Timing!=null&&Timing is not ("fixed" or "adaptive")){throw new ArgumentException(TimingOption);}
+            if(Args.FirstOrDefault(A=>A.StartsWith(FixtureOption,StringComparison.Ordinal)) is { } Fixture){
+                Options=Options with{Games=Path.GetFullPath(Fixture[FixtureOption.Length..])};
+            }else{
+                PhysicsDiagnosticsProbe.Prepare(Options);
+            }
+            Builder.App(()=>new PhysicsDiagnosticsProbe(Options,Output,NativeGpu,Timing)).Build().Run();
+            return Environment.ExitCode;
+        }
+        if(Args.Contains("--asset-window")){
+            var Source=Environment.GetEnvironmentVariable("STUDIO_ASSET_PROBE_SOURCE")
+                ??throw new ArgumentException("STUDIO_ASSET_PROBE_SOURCE を設定してください。");
+            const string Game="Asset Window Probe";
+            var Workspace=Options.Open();
+            Workspace.Create(Game,"TopDown");
+            var Asset=Workspace.ImportAssetAsync(Game,Source,default).GetAwaiter().GetResult();
+            var Mesh=Asset.Children.FirstOrDefault(Child=>Child is {Name:"Shared Instance",BlenderObject:not null,AssetPath:not null})
+                ??Asset.Children.First(Child=>Child.AssetPath!=null);
+            UnoPlatformHostBuilder.Create().App(()=>new AssetWindowProbe(Options,Game,Asset,Mesh))
+                .UseHeadless(Host=>Host.WithSize(1280,800)).Build().Run();
+            return Environment.ExitCode;
+        }
+        if(Args.Contains("--asset-reimport")){
+            const string Game=AssetReimportProbe.GameName;
+            var Workspace=Options.Open();
+            Workspace.Create(Game,"TopDown");
+            var Folder=Directory.CreateDirectory(Path.Combine(Output,"asset-source")).FullName;
+            var Source=Path.Combine(Folder,"probe.gltf");
+            AssetReimportProbe.WriteTriangle(Source,1,ReplaceLikeBlender:false);
+            var Asset=Workspace.ImportAssetAsync(Game,Source,default).GetAwaiter().GetResult();
+            var Mesh=Path.Combine(Workspace.GameDirectory(Game),Asset.Children.First(Child=>Child.AssetPath!=null).AssetPath!);
+            var Initial=Path.Combine(Output,"initial-mesh.glb");
+            File.Copy(Mesh,Initial);
+            // Studio を閉じている間の保存として、取り込みより新しい時刻で書き換える。
+            AssetReimportProbe.WriteTriangle(Source,2,ReplaceLikeBlender:false);
+            File.SetLastWriteTimeUtc(Source,DateTime.UtcNow.AddSeconds(5));
+            UnoPlatformHostBuilder.Create().App(()=>new AssetReimportProbe(Options,Source,Mesh,Initial))
+                .UseHeadless(Host=>Host.WithSize(1280,800)).Build().Run();
+            return Environment.ExitCode;
+        }
+        if(Args.Contains("--asset-references")){
+            const string Game=AssetReferenceProbe.GameName;
+            var Workspace=Options.Open();
+            Workspace.Create(Game,"TopDown");
+            var Folder=Directory.CreateDirectory(Path.Combine(Output,"asset-source")).FullName;
+            var Source=Path.Combine(Folder,"crate.gltf");
+            AssetReimportProbe.WriteTriangle(Source,1,ReplaceLikeBlender:false,MeshName:"Crate");
+            var Asset=Workspace.ImportAssetAsync(Game,Source,default).GetAwaiter().GetResult();
+            var Mesh=Asset.Children.Single(Child=>Child.Name=="Crate"&&Child.AssetPath!=null);
+            const string ScenePath="Scenes/Lvl_TopDown.json";
+            var Scene=Workspace.Read(Game,ScenePath);
+            var (Text,Id)=SceneEditing.AddImportedMesh(Scene,"Crate",Mesh.AssetPath!,Mesh.HasSkin,0,0,0);
+            Workspace.Save(Game,ScenePath,Text,Scene.Revision);
+            UnoPlatformHostBuilder.Create().App(()=>new AssetReferenceProbe(Options,Game,Source,ScenePath,Id))
+                .UseHeadless(Host=>Host.WithSize(1280,800)).Build().Run();
+            return Environment.ExitCode;
+        }
+        if(Args.Contains("--component-forms")){
+            ComponentFormsProbe.Prepare(Options.Open());
+            UnoPlatformHostBuilder.Create().App(()=>new ComponentFormsProbe(Options,Output))
+                .UseHeadless(Host=>Host.WithSize(1280,800)).Build().Run();
+            return Environment.ExitCode;
+        }
+        if(Args.Contains("--topdown-authoring")){TopDownAuthoringProbe.Run(Options);return 0;}
+        if(Args.Contains("--topdown-review-ui")||Args.Contains("--topdown-live-ai")){
+            Options.Open().Create("TopDown AI","TopDown");
+            var Captured=Args.FirstOrDefault(A=>A.StartsWith("--review-scene=",StringComparison.Ordinal))?["--review-scene=".Length..];
+            UnoPlatformHostBuilder.Create().App(()=>new TopDownReviewProbe(Options,Args.Contains("--topdown-live-ai"),Captured))
+                .UseHeadless(Host=>Host.WithSize(1280,800)).Build().Run();
+            return Environment.ExitCode;
+        }
+        if(Args.Contains("--topdown-ui")){
+            Options.Open().Create("TopDown UI","TopDown");
+            UnoPlatformHostBuilder.Create().App(()=>new TopDownSceneProbe(Options)).UseHeadless(Host=>Host.WithSize(1280,800)).Build().Run();
+            return Environment.ExitCode;
+        }
+        Options.Open().Create("Studio Test","ThirdPerson");
+        if(Args.Contains("--language")){LanguageProbe.Run(Options).GetAwaiter().GetResult();return 0;}
+        Options.Open().Save("Studio Test",Probe.FlowSourceFile,Probe.FlowSource,"new");
+        UnoPlatformHostBuilder.Create().App(()=>new Probe(Options,Output)).UseHeadless(Host=>Host.WithSize(1280,800)).Build().Run();
+        return Environment.ExitCode;
+    }
+}
+
+internal sealed class ViewportFallbackProbe(string Output,bool NativeGpu):Application{
+    private Window? Window;
+
+    protected override void OnLaunched(LaunchActivatedEventArgs Args){
+        this.Resources.MergedDictionaries.Add(new XamlControlsResources());
+        var Page=new ViewportCheckPage();
+        this.Window=new Window{Content=Page};
+        Page.Loaded+=async (_,_)=>{
+            try{
+                var Status=(TextBlock)Page.FindName("ViewportStatus");
+                if(NativeGpu){
+                    for(int Attempt=0;Attempt<100&&Status.Text.Contains("初期化しています");Attempt++){await Task.Delay(50);}
+                    if(!Status.Text.Contains("WASD",StringComparison.Ordinal)){throw new InvalidDataException(Status.Text);}
+                    File.WriteAllText(Path.Combine(Output,"viewport-webgpu.txt"),Status.Text);
+                    Console.WriteLine("Win32 で WebGPU ビューポートを初期化しました。 "+Output);
+                    return;
+                }
+                var Bitmap=new RenderTargetBitmap();
+                await RequireFallback();
+                var Tab=(ToggleButton)Page.FindName("ViewportTab");
+                var Invoke=(IToggleProvider)new ToggleButtonAutomationPeer(Tab);
+                Invoke.Toggle();
+                await Task.Yield();
+                var Surface=(Grid)Page.FindName("ViewportSurface");
+                if(Surface.Children.Count!=0){throw new InvalidDataException("ビューポートが閉じません。");}
+                Invoke.Toggle();
+                await Task.Yield();
+                if(Surface.Children.Count!=1){throw new InvalidDataException("ビューポートが再表示されません。");}
+                await RequireFallback();
+                File.WriteAllText(Path.Combine(Output,"viewport-fallback.txt"),Status.Text);
+                Console.WriteLine("Skia で WebGPU の利用不可表示とビューポートの再表示を確認しました。");
+
+                async Task RequireFallback(){
+                    await Bitmap.RenderAsync(Page);
+                    for(int Attempt=0;Attempt<100&&!Status.Text.Contains("初期化できません");Attempt++){await Task.Delay(50);}
+                    if(!Status.Text.Contains("初期化できません")){throw new InvalidDataException(Status.Text);}
+                }
+            }catch(Exception Error){Console.Error.WriteLine(Error);Environment.ExitCode=1;}
+            finally{this.Exit();}
+        };
+        this.Window.Activate();
+    }
+}
+
+internal sealed class Probe(WorkspaceOptions Options,string Output):Application{
+    internal const string FlowSourceFile="Source/FlowProbe.cs";
+    internal const string FlowSource="""
+        class FlowProbe
+        {
+            int Update(bool ready, int count)
+            {
+                if (ready)
+                {
+                    while (count > 0) { count--; }
+                }
+                else
+                {
+                    count++;
+                }
+                foreach (var item in new[] { 1, 2 }) { count += item; }
+                switch (count) { case 1: break; default: count--; break; }
+                var result = count switch { 0 => 10, _ => 20 };
+                return ready ? result : 0;
+            }
+        }
+        """;
+    private Window? TestWindow;
+    protected override void OnLaunched(LaunchActivatedEventArgs Args){
+        this.Resources.MergedDictionaries.Add(new XamlControlsResources());
+        var Page=new StudioPage(Options);
+        Page.Loaded+=async (_,_)=>{
+            try{await this.Check(Page);}
+            catch(Exception Error){Console.Error.WriteLine(Error);Environment.ExitCode=1;}
+            finally{Page.Stop();this.Exit();}
+        };
+        this.TestWindow=new Window{Content=Page};
+        this.TestWindow.Activate();
+    }
+    private async Task Check(StudioPage Page){
+        T Control<T>(string Name)where T:FrameworkElement=>(T)Page.FindName(Name);
+        Control<CheckBox>("Audio").IsChecked=false;
+        if(Control<Grid>("ViewportDock").Visibility!=Visibility.Visible||Control<Grid>("SceneDock").Visibility!=Visibility.Visible){
+            throw new InvalidDataException("初期画面でビューポートとシーン階層が表示されません。");
+        }
+        var Forward=CameraFlight.Step(FlightKeys.Forward,MathF.PI/2,.01f,5);
+        var Diagonal=CameraFlight.Step(FlightKeys.Forward|FlightKeys.Right,0,.01f,5);
+        var Opposed=CameraFlight.Step(FlightKeys.Forward|FlightKeys.Back,0,.01f,5);
+        if(MathF.Abs(Forward.X-.05f)>.0001f||MathF.Abs(Forward.Z)>.0001f
+            ||MathF.Abs(Diagonal.Length()-.05f)>.0001f||Opposed.LengthSquared()!=0){
+            throw new InvalidDataException("カメラ移動方向または斜め移動の速度が一致しません。");
+        }
+        var Files=Control<ListView>("Files");
+        var Search=Control<TextBox>("FileSearch");
+        Search.Text="FlowProbe.cs";await Task.Yield();
+        if(!Files.Items.Cast<string>().SequenceEqual([FlowSourceFile])){throw new InvalidDataException("ライブラリ検索による絞り込みに失敗しました。");}
+        Search.Text="";await Task.Yield();
+        var Name=Files.Items.Cast<string>().First(PathName=>PathName!=FlowSourceFile&&PathName.EndsWith(".cs",StringComparison.Ordinal));
+        Files.SelectedItem=Name;
+        if(Control<Grid>("SourceDock").Visibility!=Visibility.Visible){throw new InvalidDataException("ファイル選択でコードに切り替わりません。");}
+        if(Control<ListView>("Nodes").Items.Count==0){throw new InvalidDataException("コードを開くとシーン階層が消えます。");}
+        var ChatTab=(IToggleProvider)new ToggleButtonAutomationPeer(Control<ToggleButton>("ChatTab"));
+        ChatTab.Toggle();
+        if(Control<Grid>("ChatDock").Visibility!=Visibility.Visible){throw new InvalidDataException("AI チャットを開けません。");}
+        ChatTab.Toggle();
+        var Code=Control<TextBox>("Code");
+        var Workspace=Options.Open();
+        var Doc=Workspace.Read("Studio Test",Name);
+        if(Code.Text.ReplaceLineEndings("\n")!=Doc.Text.ReplaceLineEndings("\n")){throw new InvalidDataException($"選択されたソースが表示されません。{Name} {Code.Text.Length}/{Doc.Text.Length} {Control<TextBlock>("Status").Text}");}
+        var Edited=Doc.Text+"\n// studio probe\n";
+        Code.Text=Edited;
+        var Save=(IInvokeProvider)new ButtonAutomationPeer(Control<Button>("SaveButton"));
+        Save.Invoke();
+        await Task.Yield();
+        var Saved=Workspace.Read("Studio Test",Name);
+        if(Saved.Text.ReplaceLineEndings("\n")!=Edited.ReplaceLineEndings("\n")||!Control<TextBlock>("Status").Text.StartsWith("保存しました")){throw new InvalidDataException("保存完了の表示とディスクの内容が一致しません。 "+Control<TextBlock>("Status").Text);}
+        var External=Workspace.Save("Studio Test",Name,Saved.Text+"// external\n",Saved.Revision);
+        Code.Text+="// conflicting edit\n";
+        Save.Invoke();
+        await Task.Yield();
+        if(Workspace.Read("Studio Test",Name)!=External||!Control<TextBlock>("Status").Text.Contains("他の編集")){
+            throw new InvalidDataException("保存競合の通知またはファイル保護に失敗しました。");
+        }
+        Code.Text=Saved.Text;
+        Files.SelectedItem=FlowSourceFile;
+        Code.Select(Code.Text.IndexOf("if (ready)",StringComparison.Ordinal),0);
+        var FlowToggle=(IToggleProvider)new ToggleButtonAutomationPeer(Control<ToggleButton>("FlowToggle"));
+        FlowToggle.Toggle();
+        var FlowNodes=Control<StackPanel>("FlowNodes");
+        IEnumerable<Button> FlowButtons()=>FlowNodes.Children.OfType<Button>()
+            .Concat(FlowNodes.Children.OfType<Grid>().SelectMany(G=>G.Children.OfType<Button>()));
+        for(int Attempt=0;Attempt<100&&FlowButtons().Count()<3;Attempt++){await Task.Delay(30);}
+        var Else=FlowButtons().Single(B=>
+            Microsoft.UI.Xaml.Automation.AutomationProperties.GetName(B)=="false · else の本体");
+        ((IInvokeProvider)new ButtonAutomationPeer(Else)).Invoke();
+        await Task.Yield();
+        var ElseBody=Code.Text.IndexOf('{',Code.Text.IndexOf("else",StringComparison.Ordinal));
+        if(Code.SelectionStart!=ElseBody||Code.SelectionLength!=1){throw new InvalidDataException("分岐ノードから else の本体へ移動できません。");}
+        Code.Select(Code.Text.IndexOf("while",StringComparison.Ordinal),0);
+        await Task.Yield();
+        if(!FlowButtons().Any(B=>Microsoft.UI.Xaml.Automation.AutomationProperties.GetName(B)=="反復 ↺ 判定へ")){
+            throw new InvalidDataException("内側の while を選択できません。");
+        }
+        var EditedFlow=Code.Text.Replace("count > 0","count > 2",StringComparison.Ordinal);
+        Code.Text=EditedFlow;
+        Code.Select(Code.Text.IndexOf("while",StringComparison.Ordinal),0);
+        for(int Attempt=0;Attempt<100&&FlowNodes.Children.Count<4;Attempt++){await Task.Delay(30);}
+        if(!FlowButtons().Any(B=>Microsoft.UI.Xaml.Automation.AutomationProperties.GetName(B)=="while count > 2")
+            ||Workspace.Read("Studio Test",FlowSourceFile).Text!=FlowSource){
+            throw new InvalidDataException("未保存の条件式がフローに反映されません。");
+        }
+        async Task<string> SelectFlowTarget(string Start,string Label){
+            Code.Select(Code.Text.IndexOf(Start,StringComparison.Ordinal),0);
+            var Button=FlowButtons().Single(B=>Microsoft.UI.Xaml.Automation.AutomationProperties.GetName(B)==Label);
+            ((IInvokeProvider)new ButtonAutomationPeer(Button)).Invoke();
+            await Task.Yield();
+            return Code.Text.Substring(Code.SelectionStart,Code.SelectionLength);
+        }
+        if(await SelectFlowTarget("foreach","要素なし · ループの次へ")!="switch"
+            ||await SelectFlowTarget("switch (count)","case 1:")!="case 1:"
+            ||await SelectFlowTarget("switch {","_ → 20")!="20"
+            ||await SelectFlowTarget("? result","false · 0")!="0"){
+            throw new InvalidDataException("foreach、switch、条件演算子の分岐先が一致しません。");
+        }
+        Code.Select(Code.Text.IndexOf("if (ready)",StringComparison.Ordinal),0);
+        if(!FlowButtons().Any(B=>Microsoft.UI.Xaml.Automation.AutomationProperties.GetName(B)=="true · if の本体")){
+            throw new InvalidDataException("if の条件と分岐先を表示できません。");
+        }
+        Page.UpdateLayout();
+        for(int Attempt=0;Attempt<30&&FlowButtons().Any(B=>B.ActualHeight<=0);Attempt++){await Task.Delay(20);}
+        if(FlowButtons().Any(B=>B.ActualHeight<=0)){throw new InvalidDataException("分岐ノードを配置できません。");}
+        var FlowBitmap=new RenderTargetBitmap();
+        await FlowBitmap.RenderAsync(Page);
+        using(var FlowImage=SKImage.FromPixelCopy(new SKImageInfo(FlowBitmap.PixelWidth,FlowBitmap.PixelHeight,SKColorType.Bgra8888,SKAlphaType.Premul),
+            (await FlowBitmap.GetPixelsAsync()).ToArray())){
+            using var FlowPng=FlowImage.Encode(SKEncodedImageFormat.Png,100);
+            File.WriteAllBytes(Path.Combine(Output,"control-flow.png"),FlowPng.ToArray());
+        }
+        Console.WriteLine("if、while、foreach、switch 文・式、?: の表示と分岐先、未保存の条件式を確認しました。");
+        Code.Text=FlowSource;
+        FlowToggle.Toggle();
+        Files.SelectedItem=Files.Items.Cast<string>().First(PathName=>PathName.EndsWith(".json",StringComparison.Ordinal));
+        if(Control<Grid>("ViewportDock").Visibility!=Visibility.Visible){throw new InvalidDataException("シーンを開くとビューポートへ戻りません。");}
+        var Nodes=Control<ListView>("Nodes");
+        Nodes.SelectedIndex=1;
+        await Task.Delay(350);
+        var Row=(Grid)Nodes.SelectedItem;
+        var Outline=(Border)Row.Children[0];
+        var Selected=(SceneEntry)Row.Tag;
+        var Cards=Control<StackPanel>("ComponentCards");
+        if(Outline.Visibility!=Visibility.Visible||Math.Abs(Outline.Opacity-1)>.01||Control<TextBlock>("EntityTitle").Text!=Selected.Name||Cards.Children.Count==0){
+            throw new InvalidDataException("選択枠とインスペクターの対象が一致しません。");
+        }
+        var Transform=Cards.Children.Cast<Expander>().First(C=>C.Header?.ToString()=="Transform");
+        var Body=(StackPanel)Transform.Content;
+        var R=Body.Children.OfType<Grid>().SelectMany(Grid=>Grid.Children.OfType<TextBox>())
+            .Single(Input=>Microsoft.UI.Xaml.Automation.AutomationProperties.GetName(Input)=="Position.R");
+        var ScenePath=(string)Files.SelectedItem;
+        var Before=Workspace.Read("Studio Test",ScenePath);
+        R.Text="12.375";await Task.Yield();Save.Invoke();await Task.Yield();
+        var After=Workspace.Read("Studio Test",ScenePath);
+        var Data=SceneEditing.Inspect(After,Selected.Id);
+        var Component=Data["components"]!.AsArray().Single(C=>C!["type"]!.GetValue<string>().EndsWith(".Transform"));
+        if(Before.Revision==After.Revision||Component!["members"]!["Position"]!["R"]!.GetValue<decimal>()!=12.375m){
+            throw new InvalidDataException("インスペクターの位置変更が元の ECS Entity に保存されません。");
+        }
+        var Bitmap=new RenderTargetBitmap();
+        await Bitmap.RenderAsync(Page);
+        byte[] Pixels=(await Bitmap.GetPixelsAsync()).ToArray();
+        if(Bitmap.PixelWidth<600||Pixels.Distinct().Count()<30){throw new InvalidDataException("UI の描画結果が空です。");}
+        using var Image=SKImage.FromPixelCopy(new SKImageInfo(Bitmap.PixelWidth,Bitmap.PixelHeight,SKColorType.Bgra8888,SKAlphaType.Premul),Pixels);
+        using var Png=Image.Encode(SKEncodedImageFormat.Png,100);
+        var FileName=Path.Combine(Output,"studio.png");
+        File.WriteAllBytes(FileName,Png.ToArray());
+        Console.WriteLine("ファイル選択、保存成功、競合保護、選択枠、描画を確認しました。 "+FileName);
+    }
+}

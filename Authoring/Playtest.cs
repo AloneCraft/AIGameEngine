@@ -1,0 +1,39 @@
+using System.Diagnostics;
+using System.Globalization;
+using System.Text.Json;
+namespace AIGameEngine.Authoring;
+public sealed record PlaytestResult(string Screenshot,JsonElement Report);
+public static class Playtest {
+    public static string AssemblyPath(GameWorkspace Workspace,string Game){
+        var Debug=Path.Combine(Workspace.GameDirectory(Game),"bin","Debug");
+        var PathName=Path.Combine(Debug,"net10.0-windows10.0.19041","win-x64",Game+".dll");
+        if(!File.Exists(PathName)){PathName=Path.Combine(Debug,"net10.0-windows10.0.19041.0","win-x64",Game+".dll");}
+        return File.Exists(PathName)?PathName:throw new FileNotFoundException("ゲームをビルドしてください。",PathName);
+    }
+    public static async Task<PlaytestResult> Run(GameWorkspace Workspace,string Game,int Frames,string Input,CancellationToken Token){
+        if(Frames is <1 or >600){throw new ArgumentOutOfRangeException(nameof(Frames));}
+        if(!OperatingSystem.IsWindows()){throw new PlatformNotSupportedException("画像と物理精度を含むプレイテストには Windows の D3D12 WARP が必要です。");}
+        var Build=await Workspace.Build(Game,Token);
+        if(Build.ExitCode!=0){throw new InvalidOperationException(Build.Output);}
+        var Dll=AssemblyPath(Workspace,Game);
+        var Dir=Directory.CreateDirectory(Path.Combine(Workspace.GameDirectory(Game),".cge","playtests",Guid.NewGuid().ToString("N"))).FullName;
+        var Image=Path.Combine(Dir,"frame.png");var Report=Path.Combine(Dir,"report.json");
+        var Info=new ProcessStartInfo("dotnet"){WorkingDirectory=Path.GetDirectoryName(Dll)!,UseShellExecute=false,CreateNoWindow=true,RedirectStandardOutput=true,RedirectStandardError=true};
+        Info.ArgumentList.Add(Dll);
+        Info.Environment["CGE_AUTOMATION_FRAMES"]=Frames.ToString(CultureInfo.InvariantCulture);
+        Info.Environment["CGE_AUTOMATION_INPUT"]=Input;
+        Info.Environment["CGE_AUTOMATION_CURSOR"]="0.5,0.5";
+        Info.Environment["CGE_AUTOMATION_REPORT"]=Report;
+        Info.Environment["CGE_AUTOMATION_CAPTURE"]=Image;
+        Info.Environment["CGE_GRAPHICS_ADAPTER"]="warp";
+        using var Child=Process.Start(Info)!;
+        var Errors=Child.StandardError.ReadToEndAsync();var Output=Child.StandardOutput.ReadToEndAsync();
+        using var Limit=CancellationTokenSource.CreateLinkedTokenSource(Token);Limit.CancelAfter(TimeSpan.FromMinutes(5));
+        try{await Child.WaitForExitAsync(Limit.Token);}finally{if(!Child.HasExited){Child.Kill(true);await Child.WaitForExitAsync();}}
+        if(Child.ExitCode!=0||!File.Exists(Image)||!File.Exists(Report)){throw new IOException($"ゲームの実行結果を取得できません。{Child.ExitCode}\n{await Errors}\n{await Output}");}
+        using var Parsed=JsonDocument.Parse(await File.ReadAllTextAsync(Report,Token));
+        if(Parsed.RootElement.GetProperty("frames").GetInt32()!=Frames){throw new InvalidDataException("指定したフレーム数に達しませんでした。");}
+        if(Parsed.RootElement.GetProperty("d3d12Errors").GetInt32()!=0){throw new InvalidDataException("D3D12 がエラーを報告しました。 "+Report);}
+        return new(Image,Parsed.RootElement.Clone());
+    }
+}

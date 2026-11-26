@@ -1,0 +1,203 @@
+using System.Numerics;
+using System.Text.Json.Nodes;
+using CSharpGameEngine.Geometry;
+using CSharpGameEngine.Import.Gltf;
+using CSharpGameEngine.Rendering;
+
+namespace AIGameEngine.Studio;
+
+internal sealed partial record ScenePreviewGeometry {
+    internal static ScenePreviewGeometry Read(string Text,string GameDirectory,string? TemplateDirectory,CancellationToken Token)=>
+        Read(Text,AssetPath=>{
+            var PathName=FindAsset(GameDirectory,AssetPath)??FindAsset(TemplateDirectory,AssetPath);
+            return PathName!=null?GltfImporter.ImportScene(PathName).Scene:null;
+        },Token);
+
+    internal static ScenePreviewGeometry Read(string Text,Func<string,ImportedScene?> Resolve,CancellationToken Token){
+        var Scene=JsonNode.Parse(Text);
+        var Root=Scene?["root"]?.AsObject()??throw new InvalidDataException("シーンにルートがありません。");
+        var Models=new Dictionary<string,ImportedScene?>(StringComparer.Ordinal);
+        var Vertices=new List<float>();
+        var Nodes=new List<string>();
+        var Minimum=new Vector3(float.PositiveInfinity);
+        var Maximum=new Vector3(float.NegativeInfinity);
+        var Missing=0;
+        var LightDirection=Vector3.Normalize(new Vector3(.3f,.8f,-.5f));
+        var SunRadiance=new Vector3(.64f);
+        var SkyIntensity=1f;
+        var SkyTint=Vector3.One;
+        Vector3? AtmosphereRadiance=null;
+        var ExposureScale=1f;
+        var UseUnrealFilmic=false;
+        var HasSun=false;
+        float? ShadowBiasMeters=null;
+        void ReadLighting(JsonObject Node,Matrix4x4 Parent){
+            var Components=ComponentsOf(Node);
+            var World=WorldOf(Components,Parent);
+            foreach(var Component in Components){
+                var Members=Component["members"];
+                if((string?)Component["type"]=="CSharpGameEngine.Runtime.Lighting.SkyLight"){
+                    SkyIntensity=Math.Clamp((float?)Members?["Intensity"]??1,0,4);
+                }
+                if((string?)Component["type"]=="CSharpGameEngine.Runtime.Lighting.SkyAtmosphere"){
+                    var Rayleigh=new Vector3((float?)Members?["RayleighScatteringR"]??1,
+                        (float?)Members?["RayleighScatteringG"]??1,(float?)Members?["RayleighScatteringB"]??1);
+                    SkyTint=PreviewAtmosphere.SkyTint(Rayleigh);
+                    AtmosphereRadiance=PreviewAtmosphere.Radiance(Rayleigh,
+                        (float?)Members?["RayleighScatteringScale"]??.0331f,(float?)Members?["RayleighExponentialDistributionKm"]??8);
+                }
+                if((string?)Component["type"]=="CSharpGameEngine.Runtime.Lighting.PostProcessVolume"){
+                    bool IsManual=Members?["ExposureMethod"]?.ToString() is null or "Manual";
+                    ExposureScale=ExposureSettings.PreviewScale((float?)Members?["ExposureCompensation"]??0,
+                        IsManual?((float?)Members?["MinEv100"]??0):null);
+                    UseUnrealFilmic=((string?)Members?["ToneMapper"]??"UnrealFilmic")=="UnrealFilmic";
+                }
+                if(!HasSun&&(string?)Component["type"]=="CSharpGameEngine.Runtime.Lighting.DirectionalLight"){
+                    var Direction=Vector3.TransformNormal(-Vector3.UnitZ,World);
+                    if(Direction.LengthSquared()>0){
+                        LightDirection=Vector3.Normalize(Direction);
+                        var Color=(JsonObject?)Members?["Color"];
+                        var Lux=(float?)Members?["Illuminance"]?["Lux"]??6;
+                        // ランバート面から反射する放射輝度は、照度に拡散反射率を掛けて π で割る。
+                        SunRadiance=new Vector3((float?)Color?["R"]??1,(float?)Color?["G"]??1,(float?)Color?["B"]??1)*
+                            (MathF.Max(0,Lux)/MathF.PI);
+                        var Shadow=Components.FirstOrDefault(C=>(string?)C["type"]=="CSharpGameEngine.Runtime.Lighting.LightShadow");
+                        if(Shadow!=null){ShadowBiasMeters=MathF.Max(0,(float?)Shadow["members"]?["Bias"]?["Meters"]??.005f);}
+                        HasSun=true;
+                    }
+                }
+            }
+            if(Node["children"] is JsonArray Children){foreach(var Child in Children.OfType<JsonObject>()){ReadLighting(Child,World);}}
+        }
+        ReadLighting(Root,Matrix4x4.Identity);
+        SunRadiance*=ExposureScale;
+        var SkyRadiance=SkyTint*(.36f*SkyIntensity*ExposureScale);
+        AtmosphereRadiance*=ExposureScale;
+
+        void Add(IReadOnlyList<Vector3> Positions,IReadOnlyList<Vector3> Normals,IReadOnlyList<uint> Indices,
+            Matrix4x4 World,Vector3 Color,int NodeIndex,ImportedWorldGrid? Grid=null){
+            if(!Matrix4x4.Invert(World,out var Inverse)){return;}
+            var NormalMatrix=Matrix4x4.Transpose(Inverse);
+            foreach(var Index in Indices){
+                var Position=Vector3.Transform(Positions[(int)Index],World);
+                var Normal=Vector3.TransformNormal(Normals[(int)Index],NormalMatrix);
+                var Direct=Normal.LengthSquared()>0?MathF.Max(0,Vector3.Dot(Vector3.Normalize(Normal),LightDirection)):0;
+                Minimum=Vector3.Min(Minimum,Position);
+                Maximum=Vector3.Max(Maximum,Position);
+                Vertices.Add(Position.X);Vertices.Add(Position.Y);Vertices.Add(Position.Z);
+                Vertices.Add(Color.X);Vertices.Add(Color.Y);Vertices.Add(Color.Z);
+                Vertices.Add(NodeIndex);
+                var Main=Grid?.GridColor??Vector3.Zero;
+                var Sub=Grid?.SubGridColor??Vector3.Zero;
+                Vertices.Add(Grid?.GridSizeMeters??0);Vertices.Add(Grid?.SubGridDivisions??1);Vertices.Add(Grid?.WireHalfWidth??0);
+                Vertices.Add(Main.X);Vertices.Add(Main.Y);Vertices.Add(Main.Z);
+                Vertices.Add(Sub.X);Vertices.Add(Sub.Y);Vertices.Add(Sub.Z);
+                Vertices.Add(Direct);
+            }
+        }
+        ImportedScene? ReadModel(string AssetPath){
+            if(Models.TryGetValue(AssetPath,out var Cached)){return Cached;}
+            var Imported=Resolve(AssetPath);
+            Models.Add(AssetPath,Imported);
+            if(Imported==null){Missing++;}
+            return Imported;
+        }
+        void Visit(JsonObject Node,Matrix4x4 Parent){
+            Token.ThrowIfCancellationRequested();
+            var Components=ComponentsOf(Node);
+            var World=WorldOf(Components,Parent);
+            var Index=Nodes.Count;
+            Nodes.Add((string)Node["id"]!);
+            foreach(var Component in Components){
+                var Members=Component["members"];
+                switch((string?)Component["type"]){
+                    case "CSharpGameEngine.Runtime.Windows.StaticMesh":
+                    case "CSharpGameEngine.Runtime.Windows.SkeletalMesh":
+                    case "CSharpGameEngine.Runtime.Animation.SkeletalMesh":
+                        if((string?)Members?["AssetPath"] is { Length:>0 } AssetPath&&ReadModel(AssetPath) is { } Model){
+                            foreach(var Object in Model.Nodes){
+                                if(Object.MeshIndex is not { } MeshIndex){continue;}
+                                var Mesh=Model.Meshes[MeshIndex];
+                                var Material=Object.MaterialIndex is { } Slot?Model.Materials[Slot]:null;
+                                var Color=Material?.BaseColorFactor??Vector4.One;
+                                Add(Mesh.Positions,Mesh.Normals,Mesh.Indices,Object.WorldTransform*World,new(Color.X,Color.Y,Color.Z),Index,Material?.WorldGrid);
+                            }
+                        }
+                        break;
+                    case "CSharpGameEngine.Runtime.Windows.PrimitiveMesh":
+                        if(PrimitiveMesh((string?)Members?["Type"]) is { } Primitive){
+                            Add(Primitive.Positions,Primitive.Normals,Primitive.Indices,World,new(.6f),Index);
+                        }
+                        break;
+                }
+            }
+            if(Node["children"] is JsonArray Children){foreach(var Child in Children.OfType<JsonObject>()){Visit(Child,World);}}
+        }
+        Visit(Root,Matrix4x4.Identity);
+        if(Vertices.Count==0){return new([],Nodes.ToArray(),Vector3.Zero,1,Missing,LightDirection,SunRadiance,SkyRadiance,ShadowBiasMeters,AtmosphereRadiance,UseUnrealFilmic);}
+        return new(Vertices.ToArray(),Nodes.ToArray(),(Minimum+Maximum)*.5f,MathF.Max(1,(Maximum-Minimum).Length()*.5f),
+            Missing,LightDirection,SunRadiance,SkyRadiance,ShadowBiasMeters,AtmosphereRadiance,UseUnrealFilmic);
+    }
+
+    internal static IEnumerable<string> MeshAssets(string Text){
+        var Root=JsonNode.Parse(Text)?["root"]?.AsObject()??throw new InvalidDataException("シーンにルートがありません。");
+        return Visit(Root).Distinct(StringComparer.Ordinal);
+        static IEnumerable<string> Visit(JsonObject Node){
+            foreach(var Component in ComponentsOf(Node)){
+                if((string?)Component["type"] is "CSharpGameEngine.Runtime.Windows.StaticMesh" or "CSharpGameEngine.Runtime.Windows.SkeletalMesh" or "CSharpGameEngine.Runtime.Animation.SkeletalMesh"
+                    &&(string?)Component["members"]?["AssetPath"] is {Length:>0} Path){yield return Path;}
+            }
+            if(Node["children"] is JsonArray Children){
+                foreach(var Child in Children.OfType<JsonObject>()){
+                    foreach(var Path in Visit(Child)){yield return Path;}
+                }
+            }
+        }
+    }
+
+    private static JsonObject[] ComponentsOf(JsonObject Node)=>(Node["components"] as JsonArray??[]).OfType<JsonObject>().ToArray();
+    internal static Vector3 RelativeToSceneRoot(string Text,Vector3 Position){
+        var Root=JsonNode.Parse(Text)?["root"]?.AsObject()??throw new InvalidDataException("シーンにルートがありません。");
+        if(!Matrix4x4.Invert(WorldOf(ComponentsOf(Root),Matrix4x4.Identity),out var Inverse)){
+            throw new InvalidOperationException("シーンルートの変換を逆変換できません。");
+        }
+        return Vector3.Transform(Position,Inverse);
+    }
+
+    private static Matrix4x4 WorldOf(JsonObject[] Components,Matrix4x4 Parent){
+        var Transform=Components.FirstOrDefault(C=>(string?)C["type"]=="CSharpGameEngine.Entities.Transform")?["members"];
+        return Transform==null?Parent:
+            Matrix4x4.CreateScale(Vector(Transform["Scale"],Vector3.One))*
+            Matrix4x4.CreateFromQuaternion(Rotation(Transform["Rotation"]))*
+            Matrix4x4.CreateTranslation(Vector(Transform["Position"],Vector3.Zero))*Parent;
+    }
+
+    private static string? FindAsset(string? Root,string AssetPath){
+        if(Root==null||Path.IsPathRooted(AssetPath)||!AssetPath.EndsWith(".glb",StringComparison.OrdinalIgnoreCase)){return null;}
+        var Full=Path.GetFullPath(AssetPath,Root);
+        var Relative=Path.GetRelativePath(Root,Full);
+        return Relative!=".."&&!Relative.StartsWith(".."+Path.DirectorySeparatorChar,StringComparison.Ordinal)
+            &&!Path.IsPathRooted(Relative)&&File.Exists(Full)?Full:null;
+    }
+    private static Vector3 Vector(JsonNode? Value,Vector3 Default)=>Value is JsonObject Object
+        ?new((float?)Object["R"]??Default.X,(float?)Object["U"]??Default.Y,(float?)Object["F"]??Default.Z):Default;
+    private static Quaternion Rotation(JsonNode? Value){
+        if(Value is not JsonObject Object){return Quaternion.Identity;}
+        if(Object["EulerRuf"] is { } Euler){
+            var Angles=Vector(Euler,Vector3.Zero)*MathF.Tau;
+            return Quaternion.CreateFromYawPitchRoll(Angles.Y,Angles.X,Angles.Z);
+        }
+        return Quaternion.Normalize(new Quaternion(Vector(Object,Vector3.Zero),(float?)Object["W"]??1));
+    }
+    private static ProceduralMeshData? PrimitiveMesh(string? Shape)=>Shape switch {
+        null or "Plane"=>ProceduralMeshFactory.CreatePlane(1,1),
+        "Box"=>ProceduralMeshFactory.CreateBox(Vector3.One),
+        "Sphere"=>ProceduralMeshFactory.CreateSphere(.5f),
+        "Cylinder"=>ProceduralMeshFactory.CreateCylinder(.5f,2),
+        "Cone"=>ProceduralMeshFactory.CreateCone(.5f,2),
+        "Torus"=>ProceduralMeshFactory.CreateTorus(.35f,.15f),
+        "Disk"=>ProceduralMeshFactory.CreateDisk(.5f),
+        "Capsule"=>ProceduralMeshFactory.CreateCapsule(.5f,2),
+        _=>null
+    };
+}

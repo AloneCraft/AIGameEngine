@@ -1,0 +1,90 @@
+<Project>
+  <PropertyGroup Condition="'$(CgeGameProject)' == 'true'">
+    <CgeCompileModels Condition="'$(CgeCompileModels)' == ''">true</CgeCompileModels>
+    <!-- The model compiler is the content command of tools/Cge (Docs/refactoring-designs/20261117-command-tools-consolidation.md). -->
+    <CgeModelCompiler Condition="'$(CgeEngineMode)' == 'Package' and '$(CgeModelCompiler)' == ''">$(CgeEngineRoot)tools\Cge\Cge.dll</CgeModelCompiler>
+    <!-- The game build makes tools/Cge from three places (shader graphs, scene schema, model content). They pass the same properties,
+         so MSBuild builds it once per game build and reuses the result. Keep these the same in all three files. -->
+    <CgeToolBuildProperties Condition="'$(CgeToolBuildProperties)' == ''">Configuration=$(Configuration);Platform=AnyCPU</CgeToolBuildProperties>
+    <CgeToolRemoveProperties Condition="'$(CgeToolRemoveProperties)' == ''">CgeGameProject;CgeDepthMapping;RuntimeIdentifier;SelfContained;PublishDir;TargetFramework;TargetFrameworks;OutputPath;BaseOutputPath;IntermediateOutputPath;BaseIntermediateOutputPath;CgeNumericMode;CgeFixedBits;CgeFractionalBits;CgeNumericProfileId</CgeToolRemoveProperties>
+    <CgeModelCookCli Condition="'$(CgeEngineMode)' == 'Package' and '$(CgeModelCookCli)' == ''">$(CgeEngineRoot)tools\Cook\Cook.Cli.dll</CgeModelCookCli>
+    <CgeModelImportModule Condition="'$(CgeEngineMode)' == 'Package' and '$(CgeModelImportModule)' == ''">$(CgeEngineRoot)tools\ModelImport\Import.dll</CgeModelImportModule>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(CgeGameProject)' == 'true'">
+    <CgeModelSource Condition="'$(AigeTemplateDirectory)' != ''" Include="$(AigeTemplateDirectory)\Assets\**\*.glb;$(AigeTemplateDirectory)\Assets\**\*.gltf" Exclude="$(AigeTemplateDirectory)\Assets\Editor\**;$(MSBuildProjectDirectory)\Assets\**" />
+    <CgeModelSource Include="Assets\**\*.gltf;Assets\**\*.glb" Exclude="Assets\Editor\**" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(CgeGameProject)' == 'true' and '$(CgeCompileModels)' == 'true'">
+    <None Condition="'$(AigeTemplateDirectory)' != ''" Update="$(AigeTemplateDirectory)\Assets\**\*.gltf;$(AigeTemplateDirectory)\Assets\**\*.glb" CopyToOutputDirectory="Never" CopyToPublishDirectory="Never" />
+    <None Update="Assets\**\*.gltf;Assets\**\*.glb" CopyToOutputDirectory="Never" CopyToPublishDirectory="Never" />
+  </ItemGroup>
+  <Target Name="_CgeBuildModelTools" Condition="'$(CgeEngineMode)' == 'Source' and '$(DesignTimeBuild)' != 'true' and '$(CgeCompileModels)' == 'true'">
+    <ItemGroup>
+      <_CgeModelToolProject Include="$(CgeEngineRoot)tools\Cge\Cge.csproj;$(CgeEngineRoot)tools\Cook.Cli\Cook.Cli.csproj;$(CgeEngineRoot)src\Import\Import.csproj" />
+    </ItemGroup>
+    <MSBuild Projects="@(_CgeModelToolProject)" Targets="Restore" BuildInParallel="false"
+      Properties="$(CgeToolBuildProperties);MSBuildRestoreSessionId=$([System.Guid]::NewGuid())"
+      RemoveProperties="$(CgeToolRemoveProperties)" />
+    <MSBuild Projects="@(_CgeModelToolProject)" Targets="Build" BuildInParallel="false"
+      Properties="$(CgeToolBuildProperties)"
+      RemoveProperties="$(CgeToolRemoveProperties)">
+      <Output TaskParameter="TargetOutputs" ItemName="_CgeModelToolAssembly" />
+    </MSBuild>
+    <PropertyGroup>
+      <CgeModelCompiler>@(_CgeModelToolAssembly->WithMetadataValue('Filename','Cge')->'%(FullPath)')</CgeModelCompiler>
+      <CgeModelCookCli>@(_CgeModelToolAssembly->WithMetadataValue('Filename','Cook.Cli')->'%(FullPath)')</CgeModelCookCli>
+      <CgeModelImportModule>@(_CgeModelToolAssembly->WithMetadataValue('Filename','Import')->'%(FullPath)')</CgeModelImportModule>
+    </PropertyGroup>
+  </Target>
+  <Target Name="CgePrepareModels" BeforeTargets="AssignTargetPaths" DependsOnTargets="_CgeBuildModelTools"
+    Condition="'$(CgeGameProject)' == 'true' and '$(DesignTimeBuild)' != 'true' and '$(CgeCompileModels)' == 'true'">
+    <PropertyGroup>
+      <CgeModelCookDirectory Condition="'$(CgeModelCookDirectory)' == ''">$(MSBuildProjectDirectory)\obj\cge-content\models</CgeModelCookDirectory>
+      <CgeModelRuntimeDirectory Condition="'$(CgeModelRuntimeDirectory)' == ''">$(TargetDir)Content\Models</CgeModelRuntimeDirectory>
+      <CgeModelInputList>$([MSBuild]::NormalizePath('$(MSBuildProjectDirectory)','$(IntermediateOutputPath)','cge-models','inputs.txt'))</CgeModelInputList>
+      <CgeModelRuntimeFileList>$([MSBuild]::NormalizePath('$(MSBuildProjectDirectory)','$(IntermediateOutputPath)','cge-models','files.txt'))</CgeModelRuntimeFileList>
+    </PropertyGroup>
+    <Error Condition="!Exists('$(CgeModelCompiler)') or !Exists('$(CgeModelCookCli)') or !Exists('$(CgeModelImportModule)')" Text="CGE model production tools are missing from the selected engine installation." />
+    <MakeDir Directories="$([System.IO.Path]::GetDirectoryName('$(CgeModelInputList)'))" />
+    <WriteLinesToFile File="$(CgeModelInputList)" Lines="@(CgeModelSource->'%(FullPath)')" Encoding="UTF-8" Overwrite="true" WriteOnlyWhenDifferent="true" />
+    <Exec Command="dotnet &quot;$(CgeModelCompiler)&quot; content compile-project --project &quot;$(MSBuildProjectDirectory)&quot; --template-root &quot;$(AigeTemplateDirectory)&quot; --cook &quot;$(CgeModelCookCli)&quot; --module &quot;$(CgeModelImportModule)&quot; --resources-module &quot;$(CgeModelImportModule)&quot; --inputs &quot;$(CgeModelInputList)&quot; --out &quot;$(CgeModelCookDirectory)&quot; --copy-to &quot;$(CgeModelRuntimeDirectory)&quot; --file-list &quot;$(CgeModelRuntimeFileList)&quot;" StandardOutputImportance="Low" />
+    <ReadLinesFromFile File="$(CgeModelRuntimeFileList)"><Output TaskParameter="Lines" ItemName="CgeModelRuntimeFile" /></ReadLinesFromFile>
+    <ItemGroup>
+      <Content Include="@(CgeModelRuntimeFile)">
+        <Link>Content\Models\$([MSBuild]::MakeRelative('$(CgeModelRuntimeDirectory)','%(CgeModelRuntimeFile.Identity)'))</Link>
+        <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+        <CopyToPublishDirectory>Never</CopyToPublishDirectory>
+      </Content>
+    </ItemGroup>
+  </Target>
+  <!-- PortableScene loads Cge.Models.zip. Only desktop needs the loose model files in the publish directory. -->
+  <Target Name="_CgePublishModelFiles" BeforeTargets="ComputeFilesToPublish" DependsOnTargets="CgePrepareModels"
+    Condition="'$(CgeGameProject)' == 'true' and '$(DesignTimeBuild)' != 'true' and '$(CgeCompileModels)' == 'true' and '$(CgePlatform)' != 'Browser' and '$(CgePlatform)' != 'Android'">
+    <ItemGroup>
+      <ResolvedFileToPublish Include="@(CgeModelRuntimeFile)">
+        <RelativePath>Content\Models\$([MSBuild]::MakeRelative('$(CgeModelRuntimeDirectory)','%(CgeModelRuntimeFile.Identity)'))</RelativePath>
+        <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+      </ResolvedFileToPublish>
+    </ItemGroup>
+  </Target>
+  <Target Name="CgeEmbedPortableModels" BeforeTargets="AssignTargetPaths" DependsOnTargets="CgePrepareModels"
+          Condition="('$(CgePlatform)' == 'Android' or '$(CgePlatform)' == 'Browser') and '$(DesignTimeBuild)' != 'true'">
+    <PropertyGroup><_CgePortableArchive>$(IntermediateOutputPath)cge-models.zip</_CgePortableArchive></PropertyGroup>
+    <ZipDirectory Condition="Exists('$(CgeModelRuntimeDirectory)')" SourceDirectory="$(CgeModelRuntimeDirectory)" DestinationFile="$(_CgePortableArchive)" Overwrite="true" />
+    <ItemGroup><EmbeddedResource Condition="Exists('$(_CgePortableArchive)')" Include="$(_CgePortableArchive)" LogicalName="Cge.Models.zip" /></ItemGroup>
+  </Target>
+  <Target Name="CgeEmbedPortableAudio" BeforeTargets="AssignTargetPaths"
+          Condition="('$(CgePlatform)' == 'Android' or '$(CgePlatform)' == 'Browser') and '$(DesignTimeBuild)' != 'true'">
+    <ItemGroup>
+      <_CgeTemplateSound Include="$(AigeTemplateDirectory)\Assets\**\*.wav" Exclude="$(AigeTemplateDirectory)\Assets\Editor\**"
+                         Condition="'$(AigeTemplateDirectory)' != ''" />
+      <_CgeProjectSound Include="Assets\**\*.wav" Exclude="Assets\Editor\**" />
+      <_CgePortableSound Include="@(_CgeTemplateSound)"
+                         Condition="!Exists('$(MSBuildProjectDirectory)/Assets/%(_CgeTemplateSound.RecursiveDir)%(_CgeTemplateSound.Filename)%(_CgeTemplateSound.Extension)')" />
+      <_CgePortableSound Include="@(_CgeProjectSound)" />
+      <EmbeddedResource Include="@(_CgePortableSound)">
+        <LogicalName>Cge.Audio/Assets/$([System.String]::Copy('%(_CgePortableSound.RecursiveDir)').Replace('\','/'))%(_CgePortableSound.Filename)%(_CgePortableSound.Extension)</LogicalName>
+      </EmbeddedResource>
+    </ItemGroup>
+  </Target>
+</Project>

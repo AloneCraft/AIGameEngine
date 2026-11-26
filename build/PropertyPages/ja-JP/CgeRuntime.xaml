@@ -1,0 +1,19 @@
+<Rule Name="CgeRuntime" DisplayName="C# Game Engine" PageTemplate="generic" Order="500" xmlns="http://schemas.microsoft.com/build/2009/properties">
+  <Rule.DataSource>
+    <DataSource Persistence="ProjectFile" SourceOfDefaultValue="AfterContext" HasConfigurationCondition="False" />
+  </Rule.DataSource>
+  <Rule.Categories>
+    <Category Name="Numerics" DisplayName="位置とシミュレーション" />
+    <Category Name="Rendering" DisplayName="描画" />
+  </Rule.Categories>
+  <EnumProperty Name="CgeFixedBits" DisplayName="論理座標のビット数" Description="符号と小数部を含む固定小数点のビット数です。" Category="Numerics">
+    <EnumValue Name="64" DisplayName="64" />
+    <EnumValue Name="128" DisplayName="128" />
+    <EnumValue Name="192" DisplayName="192" />
+  </EnumProperty>
+  <IntProperty Name="CgeFractionalBits" DisplayName="小数に使うビット数" MinValue="0" MaxValue="190" Description="0から全体のビット数−2まで。省略時は全体の半分です。増やすと細かい値を表せますが、扱える範囲が小さくなります。" Category="Numerics">
+    <IntProperty.Metadata>
+      <NameValuePair Name="DependsOn" Value="CgeRuntime::CgeFixedBits" />
+    </IntProperty.Metadata>
+  </IntProperty>
+</Rule>

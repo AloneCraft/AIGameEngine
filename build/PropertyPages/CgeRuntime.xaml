@@ -1,0 +1,19 @@
+<Rule Name="CgeRuntime" DisplayName="C# Game Engine" PageTemplate="generic" Order="500" xmlns="http://schemas.microsoft.com/build/2009/properties">
+  <Rule.DataSource>
+    <DataSource Persistence="ProjectFile" SourceOfDefaultValue="AfterContext" HasConfigurationCondition="False" />
+  </Rule.DataSource>
+  <Rule.Categories>
+    <Category Name="Numerics" DisplayName="Position and simulation" />
+    <Category Name="Rendering" DisplayName="Rendering" />
+  </Rule.Categories>
+  <EnumProperty Name="CgeFixedBits" DisplayName="Logical coordinate bits" Description="Fixed-point storage size, including the sign and fractional part." Category="Numerics">
+    <EnumValue Name="64" DisplayName="64" />
+    <EnumValue Name="128" DisplayName="128" />
+    <EnumValue Name="192" DisplayName="192" />
+  </EnumProperty>
+  <IntProperty Name="CgeFractionalBits" DisplayName="Fractional bits" MinValue="0" MaxValue="190" Description="Use 0 through total bits minus 2. If not specified, half the total bits are used. More fractional bits reduce the available range." Category="Numerics">
+    <IntProperty.Metadata>
+      <NameValuePair Name="DependsOn" Value="CgeRuntime::CgeFixedBits" />
+    </IntProperty.Metadata>
+  </IntProperty>
+</Rule>

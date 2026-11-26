@@ -1,0 +1,48 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "AIGameEngine Studio",
+            "type": "coreclr",
+            "request": "launch",
+            "preLaunchTask": "Studio をビルド",
+            "program": "${workspaceFolder}/Studio.Desktop/bin/Debug/net10.0-desktop/Studio.Desktop.dll",
+            "cwd": "${workspaceFolder}",
+            "console": "internalConsole"
+        },
+        {
+            "name": "Studio · WebGPU ビューポート",
+            "type": "coreclr",
+            "request": "launch",
+            "preLaunchTask": "Studio をビルド",
+            "program": "${workspaceFolder}/Studio.Desktop/bin/Debug/net10.0-desktop/Studio.Desktop.dll",
+            "cwd": "${workspaceFolder}",
+            "args": ["--viewport-check"],
+            "console": "internalConsole"
+        },
+        {
+            "name": "TopDown (Windows)",
+            "type": "coreclr",
+            "request": "launch",
+            "preLaunchTask": "TopDown (Windows) をビルド",
+            "program": "${workspaceFolder}/Templates/TopDown/bin/Debug/net10.0-windows10.0.19041.0/win-x64/CgeTopDown.dll",
+            "cwd": "${workspaceFolder}/Templates/TopDown",
+            "console": "internalConsole"
+        },
+        {
+            "name": "Studio · WebAssembly (Edge)",
+            "type": "msedge",
+            "request": "launch",
+            "url": "http://localhost:5074",
+            "webRoot": "${workspaceFolder}/Studio.Desktop",
+            "inspectUri": "{wsProtocol}://{url.hostname}:{url.port}/_framework/debug/ws-proxy?browser={browserInspectUri}",
+            "preLaunchTask": "Studio WebAssembly をビルド",
+            "server": {
+                "runtimeExecutable": "dotnet",
+                "program": "run",
+                "args": ["--no-build", "-p:StudioBrowser=true", "-f", "net10.0-browserwasm", "--launch-profile", "Studio · WebAssembly"],
+                "cwd": "${workspaceFolder}/Studio.Desktop"
+            }
+        }
+    ]
+}

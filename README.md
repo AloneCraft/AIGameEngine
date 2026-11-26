@@ -1,0 +1,251 @@
+# AIGameEngine
+
+C# とシーン JSON をゲームのソースとして扱うエンジンです。Uno Platform のデスクトップエディターは Windows・macOS・Linux（X11）を対象とし、ゲーム作成、シーンと C# の編集、AI チャットを共通化しています。ゲームのビルドホストは Windows、実行先は Windows x64、Android ネイティブ、WebGPU 対応ブラウザーです。D3D12 の 3D 編集と MCP の画像付きプレイテストは Windows x64 で行います。ECS はゲームをコンパイルするときに Roslyn がアーキタイプ、ストレージ、システムの実行コードを生成します。
+
+## ビルドと起動
+
+Visual Studio では `AIGameEngine.slnx` を開き、起動対象「AIGameEngine Studio」を選んで `F5` を押します。プロジェクト単位で起動する場合は、`Studio.Desktop` をスタートアッププロジェクトに指定します。
+
+VS Code ではこのリポジトリのフォルダーを開き、実行構成「AIGameEngine Studio」を選んで `F5` を押します。Microsoft の C# 拡張機能がデバッガーを提供します。「ターミナル」→「タスクの実行」→「Studio を起動」からも実行できます。どちらも .NET 10 SDK でエディタープロジェクトを増分ビルドします。
+
+Windows 版 TopDown をデバッグする場合は、Visual Studio で [TopDown.slnx](Templates/TopDown/TopDown.slnx) を開き、起動プロファイル「TopDown (Windows)」を選んで `F5` を押します。VS Code ではエンジンのリポジトリを開き、実行構成「TopDown (Windows)」を選びます。どちらもエンジンのソースと TopDown をデバッグ構成でビルドします。素材は隣の `CSharpGameEngine/Templates/TopDown/Assets` から読み込みます。別の場所に置いている場合は、IDE を起動する環境の `AIGE_TEMPLATE_ASSETS` に `TopDown` を含むテンプレート一覧のフォルダーを指定します。
+
+.NET 10 SDK が入った環境で、ソリューションのルートから初回にエディターをビルドします。初回復元には NuGet が必要です。
+
+```sh
+dotnet build Studio.Desktop/Studio.Desktop.csproj -c Debug
+```
+
+以降はビルド済みエディターを直接起動します。次のコマンドは再コンパイルや復元を行いません。
+
+```sh
+dotnet Studio.Desktop/bin/Debug/net10.0-desktop/Studio.Desktop.dll
+```
+
+### 共通 WebGPU ビューポートの動作確認
+
+Visual Studio では `Studio.Desktop` を起動プロジェクトに指定し、起動プロファイル「Studio · WebGPU ビューポート」を選びます。VS Code の実行とデバッグでも同名の構成を選べます。コマンドラインでは以下を使います。
+
+```sh
+dotnet run --project Studio.Desktop/Studio.Desktop.csproj -- --viewport-check
+dotnet run --project Studio.Desktop/Studio.Desktop.csproj -p:StudioBrowser=true -f net10.0-browserwasm --launch-profile "Studio · WebAssembly"
+```
+
+WebAssembly 構成には .NET SDK の `wasm-tools` ワークロードが必要です。VS Code では「Studio · WebAssembly (Edge)」を選びます。Visual Studio では `StudioBrowser=true` を設定した環境でソリューションを開き、`net10.0-browserwasm` と起動プロファイル「Studio · WebAssembly」を選びます。WebGPU は localhost または HTTPS で利用します。
+
+リポジトリ内の TopDown をブラウザー向けに直接発行する場合は、`Platform=Browser` と素材フォルダーを指定します。この構成では .NET の WebAssembly SDK がゲームとランタイムを発行します。出力の `wwwroot` を localhost または HTTPS で配信します。
+
+```powershell
+dotnet publish Templates/TopDown/TopDown.csproj -c Release -p:Platform=Browser "-p:AigeTemplateDirectory=<TopDown の素材フォルダー>" -o .artifacts/topdown-browser
+```
+
+ブラウザーでプレイ中の描画性能を確認する場合は、Studio の実行先「ブラウザー · WebGPU AOT」を選びます。コマンドラインからは発行コマンドに `-p:RunAOTCompilation=true` を追加できます。AOT の発行では、実行時に使うコードを事前にコンパイルします。
+
+両方の起動構成が同じ Uno XAML と `WebGpuCanvasElement` を使用します。ビューポートをクリックして、WASD で前後左右、右ドラッグで視点、Q / E で下／上、Shift で加速します。「3D ビューポート」を閉じて再度開くと、描画領域へキーボードフォーカスが戻ります。Uno が WebGPU を初期化できない環境では Skia で画面を表示し、3D 描画の利用不可を通知します。
+
+デスクトップのメイン画面には左に検索できるライブラリ、中央にシーンビューポートとコード、右にシーン階層と ECS インスペクターを配置しています。ビューポートは選択したシーンの GLB とプリミティブを WebGPU で表示し、取り込み済みのワールドグリッドとシーンの指向性ライト・スカイライトをプレビューに使います。指向性ライトに `LightShadow` があると、シーンのメッシュを使って影を描画します。メッシュをクリックするかシーン階層で選び、左上の「移動」「回転」「拡縮」を選んで、表示された軸をドラッグします。軸の操作とインスペクターの変更は保存前にも表示されます。下部で AI チャットとビルドログを開けます。「ゲームシーンを開く」は選択したシーンを Windows の 3D 編集ウィンドウで起動します。
+
+ブラウザー版 Studio は、OPFS に作業ファイルを保存し、C#・JSON の編集、シーンの 3D 表示、インスペクター、ギズモを提供します。既定は .NET 10 です。`StudioDotNetVersion` で対象フレームワークを切り替えられます。`net11.0` でビルドする場合は .NET 11 SDK が選択される開発環境が必要です。
+
+ブラウザー版の「AI チャット」は、選択中のファイルと指示を配信元の AI エンドポイントに送ります。ローカルで使う場合は、配信プロセスに `OPENAI_API_KEY` と Structured Outputs 対応モデルを示す `AIGE_STUDIO_AI_MODEL` を設定し、ブラウザー版の発行済み `wwwroot` を指定して起動します。キーは配信プロセスが保持します。
+
+```powershell
+dotnet run --project Studio.Desktop/Studio.Desktop.csproj -- --serve-studio <wwwroot のパス>
+```
+
+`http://127.0.0.1:5128` で Studio を開きます。AI の提案は元のファイルと照合して差分を表示します。ブラウザー版とデスクトップ版のシーン差分では、Entity ID を照合し、同じノードの名前や親ノードの変更を要約に表示します。「作業中の内容に反映」で編集し、「保存」で OPFS に書き込みます。同じシーンの 3D プレビューを開いたことがある場合は、提案を反映するとプレビューも更新されます。ファイル画面から 3D ビューポートに切り替えると、更新したシーンを確認できます。ブラウザー版の AI は一度に開いている 1 ファイルを扱い、上限は UTF-8 で 256 KiB です。
+
+ブラウザー版では「フォルダーを取り込む」でプロジェクトのソース、素材、設定を OPFS にコピーできます。プロジェクト内のファイルを開き、編集内容を保存してから「ZIP を保存」を押すと、そのプロジェクトを書き出します。ZIP はストリームで直接ファイルに書き込み、保存先の選択に対応したブラウザーが必要です。ビルド出力、Git 履歴、マシン固有の素材参照は ZIP から除外します。
+
+デスクトップ版で「ZIP を開く」を押し、信頼できるプロジェクト ZIP のパスを指定すると、設定中のゲームフォルダーに展開します。ZIP 内の `.csproj` の名前でゲームが追加されます。同名のゲームがある場合は別のゲームフォルダーを指定して Studio を起動してください。素材ライブラリを設定済みの場合は同じテンプレートの素材を再接続します。必要に応じて「SDK 更新」を押し、実行先を選んでビルドします。
+
+同じ相対パスにプロジェクトとテンプレートの両方のモデルがある場合は、プロジェクトのモデルを優先します。プロジェクト側に `.meta` がなければテンプレート側のメタデータを使い、シーンで使うアセット ID を引き継ぎます。
+
+ゲーム作成にはエンジンのローカル SDK が必要です。Windows では次のコマンドで SDK と 3D 編集ホストを用意できます。別の OS でゲームを作成する場合は、同じリビジョンから作成した `.artifacts/packages` をエンジンルートに配置してください。
+
+```powershell
+dotnet pack packaging/Sdk/Sdk.csproj -c Release
+dotnet build Editor/Editor.csproj -c Debug
+```
+
+ThirdPerson、FirstPerson、TopDown、Vehicle からテンプレートを選び、ゲーム名を入力して「作成」を押します。ゲームは既定で `Games` 以下に生成されます。エディターの起動引数 `--games <フォルダー>` で変更できます。「3D 編集」は選択したゲームを Windows の D3D12 ホストで開きます。
+
+作成したゲーム自体をデバッグするときは、Visual Studio でゲーム名の `.slnx` を開くか、VS Code でゲームのフォルダーを開きます。VS Code のゲーム用構成は C# Dev Kit を使います。ゲーム名を選んで `F5` を押すと、そのゲームが起動対象になります。
+
+シーン階層で選択した行は短いアニメーションの後も輪郭が残ります。操作受付、選択、保存成功、失敗に別々の音を使います。画面下の「動き」と「操作音」で個別に切り替えられます。Linux の効果音は `paplay` または `aplay` を使用します。
+
+インスペクターでは、選択したオブジェクトの下に `Transform` などのコンポーネントが並びます。各見出しを開いてプロパティを編集し、「保存」でシーンに反映します。位置の R・U・F は個別に編集でき、数値の入力は固定小数点の精度を保ちます。シーン JSON とインスペクターは同じ Entity、コンポーネント型、メンバーを編集します。
+
+`Locomotion` はアニメーション割り当て表で編集します。待機、歩きと走りの8方向、ジャンプ、落下、着地の20欄が並び、シーンに書かれていない欄も表示します。各欄の候補は、同じ Entity の `SkeletalMesh` が取り込んだ骨格なら同じ元ファイルの、その骨格を動かすクリップです。設定済みのクリップファイルと同じフォルダーにある GLB も候補に出します。方向別の欄を空にすると、その歩き・走りの「前」のクリップを使います。必須の欄が空なら「（必須）」と表示します。`ParticleBurst` は項目ごとに日本語の名前と単位で編集します。シーンに書かれていない項目には実行側の既定値を薄く表示し、空欄のままなら書き込みません。個数の上限など範囲外の値は保存せず、理由を表示します。「別の値」は乱数シードを変えます。カード上部の「動きのプレビュー」は、粒子を横または上から描き、時刻のスライダーと「再生」で動きを確かめられます。欄を変えるとすぐ描き直します。放出方向・速さ・移動・大きさ・寿命の計算は `src/Runtime/Windows/ParticleSimulation.cs` にまとめてあり、ゲームのシステムと Studio のプレビューが同じ固定小数点の計算を使います。プレビューは毎秒 60 回の固定ティックと既定の精度（128 ビット）で計算するため、ゲームで固定ティック数や精度を変えた場合は細かな値が異なることがあります。どちらも変えた項目だけをシーンに書き込みます。項目名と既定値は実行側の部品の写しで、`AuthoringTests` がソースと照合します。
+
+TopDown を開くと最初に `Lvl_TopDown.json` を選択します。シーン階層の「床を追加」で箱形の床を置き、選択された床のインスペクターで「ボックス Collider を追加」を押します。位置と大きさは Transform で編集し、「保存」でシーンに反映します。
+
+### アセットをレベルに配置する
+
+デスクトップ版の左側で「アセット」を開き、「アセットを取り込む」で `.blend`、FBX、GLB、glTF のパスを指定します。Fab でダウンロードした素材も、取得したファイルの形式をそのまま指定します。`.blend` と FBX には Blender が必要です。PATH の `blender` または `AIGE_BLENDER` で指定した実行ファイルを使います。
+
+元ファイルを展開すると、含まれるメッシュ、スキン、アニメーション、マテリアル、画像などの子項目が表示されます。選んだ子項目の ID と元ファイルを確認でき、対応するメッシュや画像は「プレビュー」で表示できます。メッシュをビューポートの地表にドラッグするか、「原点に配置」を押し、シーンを保存します。ゲーム内の配置は既存の ECS Transform とメッシュコンポーネントで管理します。
+
+`.blend` の「オブジェクト」には、形状の有無を問わず元ファイルのオブジェクトを1件ずつ表示します。編集可能なオブジェクトを選び「Blender で編集」を押すと、元のファイルを開いてそのオブジェクトだけを選択します。Blender は開いたままで構いません。元のパスに保存するたびに Studio が再取り込みします。編集したオブジェクトの Studio ID は Blender のカスタムプロパティとして一緒に保存され、名前を変えても配置済みの参照を引き継ぎます。表示形状のあるオブジェクトは個別に配置できます。静的メッシュはオブジェクトのローカル形状を取り出し、レベル上の位置は Studio で指定します。カメラ・ライト・エンプティは一覧から元データを編集できます。外部ライブラリからリンクされたオブジェクトや、元ファイルのビュー層から選択できないオブジェクトには、一覧で編集できない理由を表示します。
+
+同じ元ファイルから取り込んだマテリアルを選び、シーンの Entity に適用すると、そのメッシュの素材を設定した GLB が作られます。アニメーションは同じ元ファイルの対応する骨格へ割り当てられます。設定済みの Locomotion がある場合は待機クリップを更新し、ない場合は選んだクリップを再生する設定を追加します。別の骨格への再割り当ては対象外です。
+
+アセット一覧のオブジェクトを配置したあと、レベルで該当する Entity を選ぶと、インスペクターの「Blender で元オブジェクトを編集」からも元ファイルを開けます。
+
+Geometry Nodes では結線、入力値、モディファイアのパラメーターを確認できます。出力へ直接つないだ、各軸2頂点の Cube には「生成寸法を変更」があり、R・U・F の寸法を指定してプレビューまたは配置できます。配置後のシーンにはローカル寸法を持つボックスが保存されます。それ以外のグラフは評価済みメッシュを使用します。手続き型マテリアルは元のノードと結線を表示し、描画には Blender が glTF PBR に変換できた部分を使用します。
+
+開いているゲームの元ファイルは、Studio から開いたかどうかに関係なく監視します。保存を検知すると、書き込みが落ち着いてから再取り込みします。続けて保存した場合は最後の内容を1回だけ取り込み、取り込み中に保存した場合は終了後にもう1回取り込みます。ゲームを開いたときは、Studio を閉じていた間に保存された元ファイルも取り込み直します。アセット一覧の元ファイル名の横に「読み取り中」「最新」「失敗」を表示します。失敗した場合は前回の取り込み結果を使い続けます。フォルダーを監視できない場所（存在しないフォルダーなど）では「自動反映なし」と表示し、Blender を閉じたときに内容が変わっていれば取り込みます。glTF の外部 `.bin` や画像だけを変えた場合は検知しないため、「元ファイルから再取り込み」を使ってください。
+
+「元ファイルから再取り込み」は、そのファイルの子メッシュを更新します。一意の名前を維持した子メッシュは既存の参照パスとアセット ID を再利用します。削除・改名された子メッシュの配置は、以前の GLB を参照し続けます。適用済みマテリアルの GLB も保存時点の内容を保持します。
+
+再取り込みの後、シーンが参照するメッシュやクリップが新しい取り込み結果にない場合は、元ファイル名の横に「確認待ち」と件数を表示します。シーンは自動では書き換えません。アセット一覧の確認欄で、参照ごとに置き換え先を選んで適用します。名前を変えたなどで新しく現れた候補が1つだけなら、それを最初から選んでおきます。スケルタルメッシュとアニメーションの参照にはスキンのあるメッシュだけを候補に出し、クリップ名は引き継ぎます。「変更しない」を選ぶと以前の GLB を使い続け、その参照は Studio を開いている間は再表示しません。適用時は開いているシーンの編集内容を保存してから、各シーンを読み直して書き換えます。検出後に同じ値が別の編集で変わっていた場合は書き換えません。クリップの候補は名前で選ぶため、そのクリップが対象の骨格を動かすかは確かめません。glTF の外部ファイルは元ファイルと同じフォルダー以下に置いてください。
+
+### Android ネイティブとブラウザー
+
+ゲームを作成して素材を接続し、Studio のビルド対象を選びます。Android は .NET for Android ワークロード、Android SDK、JDK が必要です。GLSurfaceView と OpenGL ES 3 で描画します。TopDown では地面をタップして移動します。一人称・三人称の操作では左側のドラッグで移動し、右側のドラッグで見回します。ブラウザー版は .NET WebAssembly で ECS を実行し、WebGPU と WGSL でフレームを描画します。TopDown では地面を左クリックし、見回しを使うゲームでは右クリックでマウスを捕捉します。
+
+Android の内部描画解像度は、描画間隔に応じて縦横50%から100%の範囲で調整します。画面上の表示範囲とタップ操作には端末のビューポート寸法を使います。
+
+Android と WebGPU のゲームでは、平行光の仮想シャドウマップに同じページ計画を使います。画面中央付近で実際にメッシュに当たった点を調べ、影の 1 テクセルが描画先の画素より粗いときには、その周辺に高密度のページを割り当てます。人物などの遮蔽物が動くと、移動前と移動後の両方で影のページを無効にします。細かいページを描き直す間は、現在の姿勢に対応する外側のページかステージ全体の影を表示します。Android では内部解像度が変わると、この密度を計算し直します。
+
+Windows の Studio で「実行」を押すと、編集中の内容を保存してから選択した対象で起動します。Android では USB デバッグで接続済みの端末または起動済みのエミュレーターにインストールして起動します。ブラウザーでは発行済みファイルを一時的にループバックアドレスで配信し、既定のブラウザーで開きます。Studio を閉じるとローカル配信も終了します。「ビルド」は成果物を作成します。
+
+ビルド対象で「Android · AOT」または「ブラウザー · WebGPU AOT」を選ぶと、ビルドと実行に Release AOT を使います。従来のビルドは各対象の「通常」から選べます。ブラウザーの AOT 発行には `wasm-tools` ワークロードが必要です。
+
+Android のビルドでは、プロジェクト名から生成する既定のアセンブリ名の空白や非 ASCII 文字をアンダースコアに置き換えます。プロジェクト名には空白や日本語を使えます。
+
+生成したゲームのディレクトリで次を実行できます。
+
+```powershell
+dotnet build -c Debug -p:Platform=Android
+dotnet publish -c Debug -p:Platform=Browser
+```
+
+AOT でビルドする場合は次を実行します。ブラウザー版には .NET SDK の `wasm-tools` ワークロードが必要です。
+
+```powershell
+dotnet build -c Release -p:Platform=Android -p:RunAOTCompilation=true -p:AndroidEnableProfiledAot=false
+dotnet publish -c Release -p:Platform=Browser -p:RunAOTCompilation=true
+```
+
+メモリ不足でブラウザー版の AOT 最適化が中断する場合は、並列度を抑え、ビットコードの最適化を `-O1` に指定して発行できます。
+
+```powershell
+dotnet publish -c Release -p:Platform=Browser -p:RunAOTCompilation=true -m:1 -p:BuildInParallel=false -p:DisableParallelAot=true -p:DisableParallelEmccCompile=true -p:WasmBitcodeCompileOptimizationFlag=-O1
+```
+
+Android の署名済み APK は通常ビルドでは `bin/Android/Debug`、AOT では `bin/Android/Release` 以下に生成されます。ブラウザー版は発行先の `wwwroot` 全体を HTTPS または localhost で配信します。両経路は論理座標からのカメラ相対変換、メッシュ、基本色、対数深度と対数 HDR カラーに対応します。スケルタルメッシュはバインドポーズで表示します。D3D12 固有の照明・影・ポストエフェクトの移植は未完了です。
+
+固定シミュレーションの既定値は 60 Hz です。ゲームの `.csproj` の `PropertyGroup` に `<CgeSimulationTickRate>120</CgeSimulationTickRate>` を追加するか、ビルド時に `-p:CgeSimulationTickRate=120` を渡すと 120 Hz になります。ゲームと物理キャッシュのベイクは同じ設定を使います。周期を変更したら、対応するビルドで物理キャッシュをベイクし直してください。
+
+剛体物理は `<CgePhysicsSubsteps>4</CgePhysicsSubsteps>` を指定すると、各固定ティックを4分割して解きます。指定できる値は 1、2、4、8、16、32、64 で、既定は 1 です。ECS の更新周期と物理イベントのティック番号は固定ティックのままです。分割数を変更した場合も、対応する設定で物理キャッシュを作り直します。
+
+参照座標枠を登録したあと、`Host.Physics.ConfigureFrameSubsteps(frame, 4)` でその枠を追加の物理領域として進められます。別の枠は異なる分割数を選べます。剛体へのコマンドは `Host.Physics.Commands(frame)` から送り、結果は `Host.GetPhysicsWorld(frame)` で読み取ります。各領域は同じ ECS ティックの終端で書き戻され、衝突は領域内で解決します。物理キャッシュは選択中の領域を記録し、その座標枠と分割数を照合します。
+
+固定された剛体座標枠の間で同じティックの状態を比較するときは、読み取った `PhysicsBodyState` を `TryExpressInFrame` で変換します。位置、姿勢、線速度・角速度、繰り越し中の力積を固定小数点のまま変換します。`Host.TryTransferRigidBody(entity, destination, out error)` は、ティックの合間に動的またはキネマティック剛体を同期済みの別領域へ移します。現在状態とリセット時の初期状態を変換し、ECS の座標枠も更新します。親子関係、接触中の拘束、予約済みコマンド、物理キャッシュ再生がある場合は、先にそれらの状態を解消する必要があります。重力を受ける剛体は両領域の上方向が一致する必要があります。
+
+Android とブラウザーには `Assets` 配下の WAV 効果音を同梱します。同じパスの WAV がプロジェクトにもある場合はプロジェクト側を使います。ブラウザーでは、ゲーム画面をクリックするかキーを押すと音声再生が有効になります。
+
+Android とブラウザーのゲーム描画にも、TopDown の素材に保存されたワールドグリッドの間隔・線幅・色を使います。カメラの論理座標をセル内に縮めてから描画へ渡すため、視点を移動してもグリッドはワールドに固定されます。
+
+両ターゲットはシーンの指向性ライトとスカイライトを使います。ライトの向きはシーン座標で解決するため、カメラを回してもステージ上で光が当たる向きは変わりません。
+
+既存の生成済みゲームで TopDown のタップ・クリック移動を利用する場合は、更新済み SDK をパッケージ化し、Studio で対象ゲームを開いて「SDK 更新」を押します。旧テンプレートから作った Windows 用プロジェクトには Android とブラウザーの構成も追加します。バージョンは `build/CSharpGameEngine.Version.props` の `AigeSdkVersion` で確認できます。
+
+素材の参照元は `--assets <フォルダー>` または環境変数 `AIGE_TEMPLATE_ASSETS` で指定します。初期候補は、このリポジトリの隣にある `CSharpGameEngine\Templates` です。各テンプレートの `Assets` にある素材は元の場所から読み込み、モデル・シェーダー等のビルド出力は生成したゲーム側に置きます。別の PC では「素材」で参照先を選び直してください。出典は各テンプレートの `THIRD_PARTY_NOTICES.md` に記載しています。
+
+TopDown の元レベルの衝突素材を用意するには、PythonScriptPlugin と EditorScriptingUtilities を有効にした UE の TopDown プロジェクトを `UnrealEditor-Cmd` で開きます。`AIGE_COLLISION_REPORT` に作業フォルダーの JSON パスを設定し、`-run=pythonscript` と `-script=<このリポジトリの tools/UnrealExport/export_topdown_collision.py の絶対パス>` で読み取ります。次に、その環境変数を解除してリポジトリのルートから実行します。
+
+```text
+python tools/UnrealExport/export_topdown_collision.py <衝突 JSON> Templates/TopDown <描画素材を接続している TopDown テンプレートフォルダー>
+```
+
+変換した素材は `Templates/TopDown/Assets` に保存されます。Studio の「作成」は衝突素材を新しいゲームにコピーし、`Lvl_TopDown` の該当コンポーネントに設定します。素材をまだ用意していない環境では既定の描画メッシュから衝突を生成します。
+
+## AI でゲームを編集する
+
+C# を開くとコード支援の操作が表示されます。入力中の補完と `Ctrl+Space`、引数ヒント、定義へ移動（`F12`）、使用箇所、リネーム（`F2`）、コード検査、修正候補を利用できます。候補は上下キーと Tab または Enter で選択します。リネームと修正は適用するファイルを表示し、取得時点から内容が変わった場合は変更を中止します。
+
+C# のツールバーで「制御フロー」をオンにすると、カーソル位置の条件と分岐先をコードの下に表示します。`if / else`、`for`、`foreach`、`while`、`do / while`、`switch` 文と式、条件演算子 `?:` に対応しています。入れ子ではカーソルを含む最も内側の分岐を表示します。ノードを選ぶと対応する箇所がコード上で選択されます。Roslyn が現在のテキストを構文解析するため、編集中の内容も保存前に確認できます。
+
+コード支援は同梱の Roslyn ベースの `csharp-ls` を必要時に起動し、選んだゲームだけを解析します。初回はゲームの依存関係を復元します。未保存の入力はメモリ上で解析し、シーンに切り替えたとき、ゲームを閉じたとき、終了時に言語サーバーを解放します。ゲームのコンパイルは「ビルド」やプレイテストから実行します。
+
+エディター内のチャットには、利用者がサインイン済みの Codex CLI を使います。`codex` が PATH から起動できる環境でゲームを開き、右側の入力欄から送信します。送信ごとに現在の保存内容からレビュー用の作業コピーを作り、開いているファイル、シーン、選択中のノードを指示に添えます。「AI の変更を確認」ではファイル行を選んで差分を表示し、適用するファイルにチェックを入れます。「選択したファイルに適用」で反映し、「却下」または Esc でレビューを閉じます。提案作成後に元ファイルのリビジョンが変わった場合は適用を中止します。選択したシーンに空または重複した Entity ID がある場合も、どのファイルにも書き込む前に適用を中止し、該当シーンのパスを表示します。
+
+> ThirdPerson のキャラクターの WalkSpeed を調べて、現在の値の 1.5 倍にして。ビルド結果も確認して。
+
+外部 MCP クライアントはローカル stdio サーバーへ接続します。プロジェクト単位の `.mcp.json` を読むクライアントでは、このリポジトリを作業ディレクトリとして開いてください。Codex CLI に登録する場合は、ソリューションのルートで次を実行します。
+
+```powershell
+codex mcp add aigameengine -- dotnet (Resolve-Path .\Mcp\bin\Debug\net10.0\Mcp.dll).Path --engine (Get-Location).Path --games (Join-Path (Get-Location) Games)
+```
+
+任意の作業ディレクトリから起動するクライアント向けに、この開発機での絶対パスの設定例も示します。
+
+```json
+{
+  "mcpServers": {
+    "aigameengine": {
+      "command": "dotnet",
+      "args": [
+        "G:\\GitHub\\AIGameEngine\\Mcp\\bin\\Debug\\net10.0\\Mcp.dll",
+        "--engine", "G:\\GitHub\\AIGameEngine",
+        "--games", "G:\\GitHub\\AIGameEngine\\Games",
+        "--assets", "G:\\GitHub\\CSharpGameEngine\\Templates"
+      ]
+    }
+  }
+}
+```
+
+| 作業 | MCP ツール |
+|---|---|
+| テンプレートとゲームを探す | `list_templates`、`list_games` |
+| ゲームを作成し、ファイルと素材の状態を取得する | `create_game`、`inspect_game`、`bind_assets` |
+| シーンを必要なノードだけ読み、コンポーネントの値を変える | `scene_outline`、`inspect_node`、`set_component_member` |
+| C# またはシーン JSON を編集する | `read_document`、`save_document` |
+| .NET SDK でコンパイルする | `build_game` |
+| 指定フレーム数だけゲームを非表示で実行し、描画画像と実行レポートを取得する | `playtest_game` |
+
+既存ドキュメントの保存には読込時に得た `revision` を渡します。新しい C# ファイルを作成する場合は `new` を指定します。シーンの一部を変更する AI は `scene_outline` から安定 ID とリビジョンを取得し、`set_component_member` に型名・メンバー名・JSON 値を渡せます。競合時は新しい内容を読み、変更を統合してから再保存します。
+
+`playtest_game` はゲーム自身の固定 tick、スクリプト入力、D3D12 の WARP 描画経路を使います。結果の PNG と JSON は、ゲームの `.cge/playtests` 以下に実行ごとに保存されます。コンパイル診断は `build_game` の終了コードと出力から確認できます。
+
+Windows デスクトップ版 Studio の AI チャットで「TopDown をプレイテストして物理精度と接触点を見せて」と依頼すると、実行レポートに `physicsPrecision` が含まれます。最終フレームで選択中の物理参照系、サブステップ数、ゲームが使う座標の保存形式と 1 m 地点の刻みを読み取れます。ボディの位置を1件と、ソルバーが保持する最大8組の非トリガー接触を採取し、参照系内の R・U・F と貫通量を十進文字列で保存します。キャラクターの接地探索のような単発の物理照会は、この接触数に含まれません。`positionMinusFloat32Metres` は元の座標から単精度へ往復した座標を引いた差で、往復できない軸は `null` です。接触のない物理領域では `contactSamples` は空です。個々の接触が使った演算形式とその選択理由は現行のマニフォールドに記録されないため、`contactKernelSelection` は `notRecorded` になります。
+
+## 描画と物理座標
+
+透視カメラは視点からの距離、Windows の正投影プレビューは近平面からの距離を対数深度にします。シーンの HDR カラーは RGB 各チャンネルを `log2(1 + 256 × radiance)` で符号化します。黒は 0、アルファと物理距離のバッファーは元の値です。照明の加算、ブルーム、トーンマッピングの入力は線形光に戻し、自動露出は物理輝度の log2 ヒストグラムで計算します。
+
+Windows、Android、WebGPU のシャドウマップは、光源の投影深度 `z` を `log2(1 + z)` で保存します。Windows は深度バイアスを投影深度に適用した後で比較値を対数化し、半影の計算では保存済みの深度を復号します。
+
+ECS の位置と物理演算は固定小数点の論理座標を使います。ゲーム側の型名は `Logical.Vector3` です。既定の Q64.64 は `global using Logical = Logical128;`、`-p:CgeFixedBits=192` は `Logical192` を使います。SDK が数値プロファイルに合わせて別名と参照アセンブリを選びます。ゲームプロジェクトのビルドは `CgeNumericMode=Fixed` と `CgeDepthMapping=Logarithmic` を要求します。
+
+`CSharpGameEngine.Numerics.Space<T>` は、Right、Up、Forward の論理座標を型 `T` で保持する値型の集合です。閉じた `Space<T>.Position` は `T` ごとに独立した ECS コンポーネントとして登録され、スナップショットにも型引数が記録されます。位置・回転・スケールをまとめて保存する場合は、`Space<T>.Transform` 一つを登録できます。`Engine<T>.TryGetPosition` はその Transform からも位置を読み出します。同じ型ファミリーの Transform と個別の位置・回転・スケールを同一のアーキタイプに登録すると、ビルド時に `SYSGEN045` が出ます。異なる座標精度の間では `Space<T>.ConvertTransform` などの明示変換を使います。変換結果は `Exact`、`Rounded`、`OutOfRange`、`NonFinite` のいずれかで、失敗時は構造体全体が `default` になります。既存のゲーム実行時の姿勢と物理は引き続き `Entities.Transform` と固定小数点プロファイルを使います。
+
+ゲームの `Entities.Transform` を登録した独立シミュレーションでは、`Engine<LogicalScalar>.TryGetPosition` でゲームと同じ固定小数点の位置を取得できます。一つのエンティティに `Entities.Transform` と `Space<LogicalScalar>` の `Position`、`Rotation`、`Scale`、`Transform` のいずれかを併置すると、同じ姿勢に二つの正本ができるため `SYSGEN045` を報告します。
+
+同じゲームの ECS スナップショットは、`Logical64`、`Logical128`、`Logical192` の間で復元できます。生成器がエンジンの `Logical.Vector3` を識別し、他のコンポーネント、保存メンバー、アーキタイプが一致するときに読み込みます。各座標は復元先で最近接偶数丸めし、ベクトルと四元数の長さの二乗は元の固定精度で照合してから再計算します。成功時の `EcsSnapshotRestoreResult.ValuesRounded` で、保留セルを含む保存済み数値が丸められたかを確認できます。保存値や再計算結果が範囲を超えた場合、対象ワールドへの変更を適用する前に失敗を返します。
+
+シーンの `StaticMeshCollider` に `CollisionMeshPath` を指定すると、描画とは別の GLB または glTF を衝突、ポインターのレイ照会、ナビメッシュ生成に使います。`Assets/` から始まるプロジェクト相対パスを指定し、描画モデルと同じローカル原点、軸、縮尺で作成します。項目が空のシーンと既存のシーンは、同じノードの `StaticMesh.AssetPath` を使います。
+
+球の接触と連続衝突判定では、論理空間の変位から `Space<T>.TryLengthAndDirection<TMath>` で長さと方向を求めます。微小な変位は最大成分を単位にしてから二乗し、方向も同じ単位で計算します。零変位の方向はゼロで、長さが型の範囲を超えると計算は失敗します。
+
+## テストの実行
+
+```powershell
+dotnet test "tests/ECSのテスト/ECSのテスト.csproj"
+dotnet test "tests/ECSのテスト/ECSのテスト.csproj" -p:CgeFixedBits=192
+dotnet test tests/AuthoringTests/AuthoringTests.csproj
+dotnet run --project tests/StudioDesktopProbe
+dotnet run --project tests/StudioDesktopProbe -- --language
+dotnet run --project tests/StudioDesktopProbe -- --asset-reimport
+dotnet run --project tests/StudioDesktopProbe -- --asset-references
+dotnet run --project tests/StudioDesktopProbe -- --component-forms
+python -B tests/mcp_smoke.py --assets G:\GitHub\CSharpGameEngine\Templates
+python -B tests/mcp_smoke.py --assets G:\GitHub\CSharpGameEngine\Templates --build --play
+```
+
+`AuthoringTests` は元ファイルの監視を、Blender と同じ一時ファイルからの置き換え保存で確かめます。`--asset-reimport` は Blender を使わずに glTF を書き換え、Studio を閉じていた間の保存と、開いている間の保存が自動で取り込まれることを画面から確かめます。`--asset-references` は配置済みのメッシュの名前を元ファイルで変え、確認待ちの表示、提案どおりの置き換え、「変更しない」の扱いを確かめます。`--component-forms` は割り当て表とパーティクルの欄で値を変え、変えた項目だけが保存されることと、範囲外の値を保存しないことを確かめます。プレビューの点が共通の計算と同じ時刻・並び順で描かれることも確かめます。`AuthoringTests` の `ParticleSimulation` は、共通にした計算が以前のゲーム側の式とビット単位で一致することを確かめます。
+
+MCP 試験は独立した保存先でサーバーを起動します。4種それぞれで新規作成、ファイル編集、古いリビジョンでの保存拒否、シーンのメンバー変更を確認します。`--build --play` を指定すると各ゲームをコンパイルし、実行レポートのフレーム数と PNG を検査します。

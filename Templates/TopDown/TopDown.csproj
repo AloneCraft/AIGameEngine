@@ -1,0 +1,23 @@
+<Project>
+  <Import Project="Sdk.props" Sdk="Microsoft.NET.Sdk.WebAssembly" Condition="'$(Platform)' == 'Browser'" />
+  <Import Project="Sdk.props" Sdk="Microsoft.NET.Sdk" Condition="'$(Platform)' != 'Browser'" />
+
+  <!--
+    UE5.8 TopDownテンプレートの移植。リポジトリ内ではSourceModeでビルド・検証する。名前空間CgeTopDownはテンプレート作成時にWizardが置換する。
+  -->
+  <PropertyGroup>
+    <AigeTemplateDirectory Condition="'$(AigeTemplateDirectory)' == '' and '$(AIGE_TEMPLATE_ASSETS)' != ''">$(AIGE_TEMPLATE_ASSETS)\TopDown</AigeTemplateDirectory>
+    <_TopDownSiblingTemplate>$(MSBuildThisFileDirectory)..\..\..\CSharpGameEngine\Templates\TopDown</_TopDownSiblingTemplate>
+    <AigeTemplateDirectory Condition="'$(AigeTemplateDirectory)' == '' and Exists('$(_TopDownSiblingTemplate)\Assets')">$([System.IO.Path]::GetFullPath('$(_TopDownSiblingTemplate)'))</AigeTemplateDirectory>
+  </PropertyGroup>
+  <Import Project="..\..\build\CSharpGameEngine.Game.props" />
+
+  <PropertyGroup>
+    <RootNamespace>CgeTopDown</RootNamespace>
+    <AssemblyName>CgeTopDown</AssemblyName>
+    <!-- The engine plugins this game uses (ADR-0079). Navigation bakes the level's navigation mesh at build time (M0106). -->
+    <CgePlugins>Navigation</CgePlugins>
+  </PropertyGroup>
+  <Import Project="Sdk.targets" Sdk="Microsoft.NET.Sdk.WebAssembly" Condition="'$(Platform)' == 'Browser'" />
+  <Import Project="Sdk.targets" Sdk="Microsoft.NET.Sdk" Condition="'$(Platform)' != 'Browser'" />
+</Project>

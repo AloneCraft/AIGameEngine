@@ -1,0 +1,8 @@
+[
+    {
+        "Name": "AIGameEngine Studio",
+        "Projects": [
+            { "Path": "Studio.Desktop\\Studio.Desktop.csproj", "Action": "Start" }
+        ]
+    }
+]

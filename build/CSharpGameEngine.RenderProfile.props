@@ -1,0 +1,15 @@
+<Project>
+  <PropertyGroup>
+    <CgeRenderProfileApplied>true</CgeRenderProfileApplied>
+    <CgeDepthMapping Condition="'$(CgeDepthMapping)' == ''">Logarithmic</CgeDepthMapping>
+    <_CgePropertyPageLocale Condition="'$(VSLang)' == '1041'">ja-JP\</_CgePropertyPageLocale>
+  </PropertyGroup>
+  <ItemGroup>
+    <PropertyPageSchema Include="$(MSBuildThisFileDirectory)PropertyPages\$(_CgePropertyPageLocale)CgeRuntime.xaml" Context="Project" />
+    <CompilerVisibleProperty Include="CgeDepthMapping" />
+    <AssemblyMetadata Include="CgeDepthMapping" Value="$(CgeDepthMapping)" />
+  </ItemGroup>
+  <Target Name="CgeValidateRenderProfile" BeforeTargets="PrepareForBuild">
+    <Error Condition="'$(CgeDepthMapping)' != 'Logarithmic'" Text="CgeDepthMapping must be Logarithmic." />
+  </Target>
+</Project>

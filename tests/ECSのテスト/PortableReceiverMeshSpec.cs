@@ -1,0 +1,60 @@
+using System.Numerics;
+using CSharpGameEngine.Runtime.Windows;
+
+namespace CSharpGameEngine.Tests;
+
+public sealed class PortableReceiverMeshSpec {
+    [Theory]
+    [InlineData(0)]
+    [InlineData(16)]
+    [InlineData(32)]
+    public void InterleavedIslandsKeepHolesAndChooseNearestVisibleTriangle(int IndexBits){
+        List<Vector3> Points=[];
+        // 複数の葉になるよう奥・手前の面を交互に、空間順とは異なる順で登録する。
+        for(int I=0;I<64;I++){
+            float X=4*((I*13)%32-16),Z=I<32?7:2;
+            Points.Add(new(X-1,-1,Z)); Points.Add(new(X,1,Z)); Points.Add(new(X+1,-1,Z));
+        }
+        // R16 は 32767 を越える頂点番号も参照できる。
+        int Offset=IndexBits==16?32768:0;
+        var Vertices=new float[(Offset+Points.Count)*6];
+        for(int I=0;I<Points.Count;I++){
+            int J=(Offset+I)*6; var P=Points[I];
+            Vertices[J]=P.X;Vertices[J+1]=P.Y;Vertices[J+2]=P.Z;
+        }
+        var Indices=Enumerable.Range(Offset,Points.Count).ToArray();
+        var Mesh=new PortableReceiverMesh(Vertices,IndexBits==16?Indices.Select(I=>unchecked((short)I)).ToArray():null,IndexBits==32?Indices:null);
+        Assert.True(Mesh.TryIntersect(Vector3.Zero,Vector3.UnitZ,.01f,100,null,out var First));
+        Assert.Equal(2,First);
+        Assert.True(Mesh.TryIntersect(Vector3.Zero,Vector3.UnitZ,3,7,null,out var Second));
+        Assert.Equal(7,Second);
+        Assert.False(Mesh.TryIntersect(new(2,0,0),Vector3.UnitZ,0,100,null,out _));
+        Assert.False(Mesh.TryIntersect(Vector3.Zero,Vector3.UnitZ,2.01f,6.99f,null,out _));
+    }
+    [Fact]
+    public void AFlattenedMirroredMeshStillReceivesLightOnBothFaces(){
+        float[] Vertices=[-1,-1,3,0,0,1, 1,-1,3,0,0,1, 0,1,3,0,0,1];
+        var Mesh=new PortableReceiverMesh(Vertices);
+        var Pose=Matrix4x4.CreateScale(-2,1,0)*Matrix4x4.CreateTranslation(0,0,5);
+        Assert.True(Mesh.TryIntersect(Vector3.Zero,Vector3.UnitZ,5,5,Pose,out var Front));
+        Assert.True(Mesh.TryIntersect(new(0,0,10),-Vector3.UnitZ,5,5,Pose,out var Back));
+        Assert.Equal(5,Front);
+        Assert.Equal(Front,Back);
+        Assert.False(Mesh.TryIntersect(Vector3.Zero,Vector3.UnitZ,0,100,Matrix4x4.CreateScale(0),out _));
+        Assert.False(new PortableReceiverMesh([]).TryIntersect(Vector3.Zero,Vector3.UnitZ,0,100,null,out _));
+    }
+
+    [Theory]
+    [InlineData(-90)]
+    [InlineData(90)]
+    public void SharedEdgesAndThinTrianglesKeepTheirDepthAtDifferentMeshScales(int Exponent){
+        float Width=MathF.ScaleB(1f,Exponent),Height=MathF.ScaleB(1f,Exponent-15);
+        // XYの代わりにYZに面を置き、X主軸の斜めレイが対角線上を正確に通るようにする。
+        float[] Vertices=[2,-Width,-Height,0,0,0, 2,Width,-Height,0,0,0, 2,Width,Height,0,0,0, 2,-Width,Height,0,0,0];
+        var Mesh=new PortableReceiverMesh(Vertices,null,[0,1,2,0,2,3]);
+        var D=new Vector3(1,MathF.ScaleB(Width,-96),0);
+        Assert.True(Mesh.TryIntersect(new(0,-2*D.Y,0),D,2,2,null,out float Hit));
+        Assert.Equal(2,Hit);
+        Assert.False(Mesh.TryIntersect(new(0,-2*D.Y,2*Height),D,0,3,null,out _));
+    }
+}

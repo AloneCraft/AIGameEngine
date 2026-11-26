@@ -1,0 +1,39 @@
+{
+    "version": "2.0.0",
+    "tasks": [
+        {
+            "label": "Studio をビルド",
+            "type": "process",
+            "command": "dotnet",
+            "args": ["build", "Studio.Desktop/Studio.Desktop.csproj", "-c", "Debug"],
+            "options": { "cwd": "${workspaceFolder}" },
+            "problemMatcher": "$msCompile",
+            "group": "build"
+        },
+        {
+            "label": "Studio を起動",
+            "type": "process",
+            "command": "dotnet",
+            "args": ["Studio.Desktop/bin/Debug/net10.0-desktop/Studio.Desktop.dll"],
+            "options": { "cwd": "${workspaceFolder}" },
+            "dependsOn": "Studio をビルド",
+            "problemMatcher": []
+        },
+        {
+            "label": "TopDown (Windows) をビルド",
+            "type": "process",
+            "command": "dotnet",
+            "args": ["build", "Templates/TopDown/TopDown.csproj", "-c", "Debug"],
+            "options": { "cwd": "${workspaceFolder}" },
+            "problemMatcher": "$msCompile"
+        },
+        {
+            "label": "Studio WebAssembly をビルド",
+            "type": "process",
+            "command": "dotnet",
+            "args": ["build", "Studio.Desktop/Studio.Desktop.csproj", "-p:StudioBrowser=true", "-f", "net10.0-browserwasm", "-c", "Debug"],
+            "options": { "cwd": "${workspaceFolder}" },
+            "problemMatcher": "$msCompile"
+        }
+    ]
+}
