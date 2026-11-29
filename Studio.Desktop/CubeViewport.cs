@@ -3,6 +3,8 @@ using System.Globalization;
 using System.Numerics;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Input;
+using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Media;
 using Silk.NET.Core.Native;
 using Silk.NET.WebGPU;
 using Uno.WinUI.Graphics3DWebGpu;
@@ -19,6 +21,7 @@ internal sealed unsafe class CubeViewport:WebGpuCanvasElement{
         struct Camera {
             angles: vec4f, position: vec4f, lightProjection: mat4x4f,
             sun: vec4f, sky: vec4f, atmosphere: vec4f,
+            dragTransform: mat4x4f, dragNodes: vec4f,
         }
         @group(0) @binding(0) var<uniform> camera: Camera;
         @group(0) @binding(1) var encodedScene: texture_2d<f32>;
@@ -54,7 +57,7 @@ internal sealed unsafe class CubeViewport:WebGpuCanvasElement{
         @vertex fn scene(@location(0) world:vec3f,@location(1) color:vec3f,@location(2) node:f32,
             @location(3) grid:vec3f,@location(4) mainColor:vec3f,@location(5) subColor:vec3f,@location(6) direct:f32,
             @location(7) gridPhase:vec3f) -> Vertex {
-            var result=project(world,color,0u);
+            var result=project(dragPosition(world,node),color,0u);
             result.grid=grid;
             result.mainColor=mainColor;
             result.subColor=subColor;
@@ -62,6 +65,12 @@ internal sealed unsafe class CubeViewport:WebGpuCanvasElement{
             result.direct=direct;
             result.gridPhase=gridPhase;
             return result;
+        }
+        fn dragPosition(world:vec3f,node:f32) -> vec3f {
+            if(node>=camera.dragNodes.x && node<camera.dragNodes.y) {
+                return (camera.dragTransform*vec4f(world,1)).xyz;
+            }
+            return world;
         }
         fn project(world:vec3f,color:vec3f,isGround:u32) -> Vertex {
             let p=world-camera.position.xyz;
@@ -179,8 +188,8 @@ internal sealed unsafe class CubeViewport:WebGpuCanvasElement{
             return clamp(fromAp1*restored,vec3f(0),vec3f(1));
         }
         fn shadowDepth(depth:f32) -> f32 { return log2(1+clamp(depth,0,1)); }
-        @vertex fn shadow_vs(@location(0) world:vec3f) -> @builtin(position) vec4f {
-            return camera.lightProjection*vec4f(world,1);
+        @vertex fn shadow_vs(@location(0) world:vec3f,@location(2) node:f32) -> @builtin(position) vec4f {
+            return camera.lightProjection*vec4f(dragPosition(world,node),1);
         }
         @fragment fn shadow_fs(@builtin(position) position:vec4f) -> @builtin(frag_depth) f32 {
             return shadowDepth(position.z);
@@ -208,7 +217,18 @@ internal sealed unsafe class CubeViewport:WebGpuCanvasElement{
     private Sampler* ShadowSampler;
     private bool ShadowDirty;
     private const uint ShadowSize=2048;
-    private const uint UniformSize=144;
+    private const uint UniformSize=224;
+    private sealed record DragPreview(int First,int End,Matrix4x4 Transform,long InputTick);
+    private volatile DragPreview ActivePreview=new(0,0,Matrix4x4.Identity,0);
+    private DragPreview? RenderedShadowPreview;
+    private long LastTracedGizmoInput;
+
+    internal void PreviewTransform(int First,int End,Matrix4x4 Transform,long InputTick=0){
+        var Current=this.ActivePreview;
+        if(Current.First==First&&Current.End==End&&Current.Transform==Transform){return;}
+        this.ActivePreview=new(First,End,Transform,InputTick);
+        this.Invalidate();
+    }
     private const uint SceneStride=ScenePreviewGeometry.VertexStride*sizeof(float);
     private ScenePreviewGeometry? SceneLighting;
     private float[]? SceneVertices,UploadedVertices;
@@ -228,6 +248,7 @@ internal sealed unsafe class CubeViewport:WebGpuCanvasElement{
 
     internal void ShowScene(float[]? Vertices,Vector3 Center,float Radius,bool Frame,ScenePreviewGeometry? Lighting=null){
         this.SceneVertices=Vertices;
+        this.PreviewTransform(0,0,Matrix4x4.Identity);
         this.SceneLighting=Lighting;
         this.ShadowDirty=true;
         if(Frame&&Vertices is {Length:>0}){
@@ -237,6 +258,12 @@ internal sealed unsafe class CubeViewport:WebGpuCanvasElement{
         this.Invalidate();
         this.ViewChanged?.Invoke();
     }
+    internal void TranslateCamera(Vector3 Delta){
+        if(Delta==Vector3.Zero){return;}
+        this.Position+=Delta;
+        this.Invalidate();
+    }
+
     internal void FrameScene(Vector3 Center,float Radius){
         this.Yaw=0;
         this.Pitch=.53f;
@@ -280,18 +307,22 @@ internal sealed unsafe class CubeViewport:WebGpuCanvasElement{
     internal Func<VirtualKey,bool>? KeyboardCommand { get;set; }
 
     public CubeViewport(){
+        var Surface=new Grid();
+        Surface.Children.Add(this);
+        // WebGPU の描画面全体を XAML のポインター入力領域にする。
+        Surface.Children.Add(new Border{Background=new SolidColorBrush(Microsoft.UI.Colors.Transparent)});
         this.InputHost=new ContentControl{
-            Content=this,IsTabStop=true,HorizontalContentAlignment=HorizontalAlignment.Stretch,VerticalContentAlignment=VerticalAlignment.Stretch,
+            Content=Surface,IsTabStop=true,HorizontalContentAlignment=HorizontalAlignment.Stretch,VerticalContentAlignment=VerticalAlignment.Stretch,
         };
         this.InputHost.PointerPressed+=(_,Args)=>{
             this.InputHost.Focus(FocusState.Pointer);
             if(OperatingSystem.IsBrowser()){return;}
-            var Point=Args.GetCurrentPoint(this);
+            var Point=Args.GetCurrentPoint(this.InputHost);
             if(Point.Properties.IsRightButtonPressed&&this.InputHost.CapturePointer(Args.Pointer)){this.Pointer=Point.Position;Args.Handled=true;}
         };
         this.InputHost.PointerMoved+=(_,Args)=>{
             if(this.Pointer is not Point From){return;}
-            var To=Args.GetCurrentPoint(this).Position;
+            var To=Args.GetCurrentPoint(this.InputHost).Position;
             this.Orbit((float)(To.X-From.X)*.006f,(float)(To.Y-From.Y)*.006f);
             this.Pointer=To;
         };
@@ -436,7 +467,9 @@ internal sealed unsafe class CubeViewport:WebGpuCanvasElement{
     private void InitShadow(WebGpuCanvasContext Context,ShaderModule* Module,VertexBufferLayout* VertexLayout){
         var Api=Context.Api;
         var PositionLayout=*VertexLayout;
-        PositionLayout.AttributeCount=1;
+        var PositionAndNode=stackalloc VertexAttribute[]{VertexLayout->Attributes[0],VertexLayout->Attributes[2]};
+        PositionLayout.Attributes=PositionAndNode;
+        PositionLayout.AttributeCount=2;
         fixed(byte* ShadowVertex="shadow_vs\0"u8,ShadowFragment="shadow_fs\0"u8){
             var Fragment=new FragmentState{Module=Module,EntryPoint=ShadowFragment};
             var Depth=new DepthStencilState{Format=TextureFormat.Depth24Plus,DepthWriteEnabled=true,DepthCompare=CompareFunction.Less};
@@ -550,6 +583,8 @@ internal sealed unsafe class CubeViewport:WebGpuCanvasElement{
         var HasShadow=Lighting?.ShadowBiasMeters is not null;
         var Bias=HasShadow?Lighting!.ShadowBiasMeters!.Value/(2.1f*Lighting.Radius):0;
         // System.Numerics の行ベクトル行列を WGSL の列順にそのまま渡す。
+        var Preview=this.ActivePreview;
+        var Drag=Preview.Transform;
         var Camera=stackalloc Vector4[]{
             new(this.Yaw,this.Pitch,(float)Width/Height,this.Animate?(float)Now*.55f:.42f),new(this.Position,this.SelectedNode),
             new(Projection.M11,Projection.M12,Projection.M13,Projection.M14),
@@ -558,13 +593,15 @@ internal sealed unsafe class CubeViewport:WebGpuCanvasElement{
             new(Projection.M41,Projection.M42,Projection.M43,Projection.M44),
             new(Lighting?.SunRadiance??new Vector3(.64f),Bias),new(Lighting?.SkyRadiance??new Vector3(.36f),HasShadow?1:0),
             new(Lighting?.AtmosphereRadiance??Vector3.Zero,Lighting?.UseUnrealFilmic==true?1:0),
+            new(Drag.M11,Drag.M12,Drag.M13,Drag.M14),new(Drag.M21,Drag.M22,Drag.M23,Drag.M24),
+            new(Drag.M31,Drag.M32,Drag.M33,Drag.M34),new(Drag.M41,Drag.M42,Drag.M43,Drag.M44),
+            new(Preview.First,Preview.End,0,0),
         };
         Api.QueueWriteBuffer(Context.Queue,this.Uniforms,0,Camera,UniformSize);
         var Encoder=Api.DeviceCreateCommandEncoder(Context.Device,null);
         try{
-            if(this.ShadowDirty&&HasShadow&&this.SceneBuffer!=null){
-                this.RenderShadow(Api,Encoder,this.SceneVertices!.Length/ScenePreviewGeometry.VertexStride);
-            }
+            var UpdateShadow=(this.ShadowDirty||this.RenderedShadowPreview!=Preview)&&HasShadow&&this.SceneBuffer!=null;
+            if(UpdateShadow){this.RenderShadow(Api,Encoder,this.SceneVertices!.Length/ScenePreviewGeometry.VertexStride);}
             var Color=new RenderPassColorAttachment{
                 View=this.EncodedSceneView,DepthSlice=uint.MaxValue,LoadOp=LoadOp.Clear,StoreOp=StoreOp.Store,
                 ClearValue=new Color(.10,.18,.24,0),
@@ -604,7 +641,15 @@ internal sealed unsafe class CubeViewport:WebGpuCanvasElement{
                 Api.RenderPassEncoderEnd(DisplayPass);
             }finally{Api.RenderPassEncoderRelease(DisplayPass);}
             var Commands=Api.CommandEncoderFinish(Encoder,null);
-            try{Api.QueueSubmit(Context.Queue,1,&Commands);this.ShadowDirty=false;}
+            try{
+                Api.QueueSubmit(Context.Queue,1,&Commands);
+                if(Preview.InputTick!=0&&Preview.InputTick!=this.LastTracedGizmoInput){
+                    this.LastTracedGizmoInput=Preview.InputTick;
+                    GizmoTiming.Log.Mark("gpu-submit",Preview.InputTick);
+                }
+                if(UpdateShadow){this.RenderedShadowPreview=Preview;}
+                this.ShadowDirty=false;
+            }
             finally{Api.CommandBufferRelease(Commands);}
         }finally{Api.CommandEncoderRelease(Encoder);}
         if(this.Animate||(this.Held&~FlightKeys.Fast)!=FlightKeys.None){this.Invalidate();}

@@ -32,6 +32,7 @@
     <ProjectReference Include="../Mcp/Mcp.csproj" ReferenceOutputAssembly="false" />
     <Compile Include="../Editor/CodexChat.cs" Link="CodexChat.cs" />
     <Compile Include="../Editor/SceneGizmo.cs" Link="SceneGizmo.cs" />
+    <Compile Include="../Editor/SceneGizmo.Lights.cs" Link="SceneGizmo.Lights.cs" />
     <!-- パーティクルのプレビューは実行側と同じ固定小数点の計算を使う。 -->
     <Compile Include="../src/Runtime/Windows/ParticleSimulation.cs" Link="Shared/ParticleSimulation.cs" />
     <Content Include="Sounds/*.wav" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
@@ -42,6 +43,7 @@
     <Compile Remove="App.xaml.cs;StudioPage*.cs;StudioAudio.cs;CSharpSession.cs;BrowserGamePreview.cs;BrowserStudioAi.cs;BrowserStudioPlaytest.cs" />
     <Compile Include="../Authoring/Document.cs;../Authoring/SceneEditing.cs;../Authoring/SceneEditing.DistanceJoints.cs;../Authoring/SceneEditing.Parts.cs;../Authoring/ChangeDescription.cs;../Authoring/GeometryBoxRule.cs;../Authoring/ComponentForms.cs" />
     <Compile Include="../Editor/SceneGizmo.cs" Link="SceneGizmo.cs" />
+    <Compile Include="../Editor/SceneGizmo.Lights.cs" Link="SceneGizmo.Lights.cs" />
     <Content Include="wwwroot/studio-storage.js;wwwroot/studio-archive.js" UnoDeploy="Root" />
     <ProjectReference Include="../src/Import/Import.csproj" />
     <TrimmerRootDescriptor Include="SharpGLTF.TrimmerRoots.xml" />

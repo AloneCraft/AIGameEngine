@@ -3,6 +3,7 @@ using System.Numerics;
 using AIGameEngine.Authoring;
 using Windows.ApplicationModel.DataTransfer;
 using Windows.Foundation;
+using Microsoft.UI.Xaml.Controls.Primitives;
 
 namespace AIGameEngine.Studio;
 
@@ -84,6 +85,12 @@ public sealed partial class StudioPage {
         if(((ComboBox)Sender).SelectedItem is not ComboBoxItem {Tag:string Size}||!int.TryParse(Size,out var Value)){return;}
         this.ContentTextSize=Value;
         if(this.Files==null||this.AssetLibrary==null){return;}
+        foreach(var Row in this.NavigationModeItems.Children.Concat(this.NavigationPanelItems.Children).OfType<ToggleButton>()){
+            if(Row.Content is StackPanel {Children:[_,TextBlock Label]}){
+                Label.FontSize=Value;
+                Label.LineHeight=Value;
+            }
+        }
         this.Files.FontSize=Value;
         this.FileSearch.FontSize=Value;
         this.AssetDetail.FontSize=Value;
@@ -376,7 +383,8 @@ public sealed partial class StudioPage {
             var ModelPath=this.Workspace.GameDirectory(Game);
             var (Text,_)=CreateAssetNode(new Document("preview.json","{\"root\":{\"id\":\"root\"}}",""),Asset,Vector3.Zero);
             var Token=this.Lifetime.Token;
-            var Geometry=await Task.Run(()=>ScenePreviewGeometry.Read(Text,ModelPath,null,Token),Token);
+            var Geometry=await Task.Run(()=>ScenePreviewGeometry.Read(Text,ModelPath,null,Token));
+            if(Geometry==null||Token.IsCancellationRequested){return;}
             if(Geometry.Vertices.Length==0){throw new InvalidDataException("描画できるメッシュがありません。");}
             var Preview=new CubeViewport{Animate=false,Width=420,Height=280};
             Preview.ShowScene(Geometry.Vertices,Geometry.Center,Geometry.Radius,true,Geometry);

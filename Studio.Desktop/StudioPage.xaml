@@ -32,10 +32,16 @@
             <Setter Property="Padding" Value="1"/><Setter Property="CornerRadius" Value="0"/>
         </Style>
         <Style x:Key="StudioNav" TargetType="ToggleButton">
-            <Setter Property="FontSize" Value="12"/><Setter Property="MinHeight" Value="30"/>
-            <Setter Property="Padding" Value="5,2"/><Setter Property="CornerRadius" Value="0"/>
+            <Setter Property="FontSize" Value="12"/><Setter Property="MinHeight" Value="0"/>
+            <Setter Property="Padding" Value="1"/><Setter Property="CornerRadius" Value="0"/>
             <Setter Property="Background" Value="Transparent"/><Setter Property="BorderThickness" Value="0"/>
             <Setter Property="HorizontalAlignment" Value="Stretch"/><Setter Property="HorizontalContentAlignment" Value="Left"/>
+        </Style>
+        <Style x:Key="StudioNavLabel" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="LineHeight" Value="12"/>
+            <Setter Property="LineStackingStrategy" Value="BlockLineHeight"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
         </Style>
         <Style x:Key="CompactListRow" TargetType="ListViewItem">
             <Setter Property="MinHeight" Value="22"/>
@@ -90,41 +96,41 @@
                 <Grid x:Name="NavigationRail" Background="#242424" Padding="2,3">
                     <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
                     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollMode="Disabled">
-                        <StackPanel Spacing="2">
+                        <StackPanel x:Name="NavigationModeItems" Spacing="2">
                             <ToggleButton x:Name="ViewportTab" Style="{StaticResource StudioNav}" Tag="Scene" Click="ShowViewport" IsChecked="True"
                                 AutomationProperties.Name="3D制作" ToolTipService.ToolTip="3D制作">
-                                <StackPanel Orientation="Horizontal" Spacing="7"><FontIcon Glyph="&#xE7B8;" FontSize="16"/><TextBlock Text="3D制作" VerticalAlignment="Center"/></StackPanel>
+                                <StackPanel Orientation="Horizontal" Spacing="1"><FontIcon Glyph="&#xE7B8;" FontSize="11" Height="12" VerticalAlignment="Center"/><TextBlock Text="3D制作" Style="{StaticResource StudioNavLabel}"/></StackPanel>
                             </ToggleButton>
                             <ToggleButton x:Name="SourceTab" Style="{StaticResource StudioNav}" Tag="Code" Click="ShowSource"
                                 AutomationProperties.Name="コード" ToolTipService.ToolTip="コード">
-                                <StackPanel Orientation="Horizontal" Spacing="7"><FontIcon Glyph="&#xE943;" FontSize="16"/><TextBlock Text="コード" VerticalAlignment="Center"/></StackPanel>
+                                <StackPanel Orientation="Horizontal" Spacing="1"><FontIcon Glyph="&#xE943;" FontSize="11" Height="12" VerticalAlignment="Center"/><TextBlock Text="コード" Style="{StaticResource StudioNavLabel}"/></StackPanel>
                             </ToggleButton>
                             <ToggleButton x:Name="SpecificationTab" Style="{StaticResource StudioNav}" Tag="Specification" Click="SelectStudioMode"
                                 AutomationProperties.Name="仕様" ToolTipService.ToolTip="仕様">
-                                <StackPanel Orientation="Horizontal" Spacing="7"><FontIcon Glyph="&#xE82D;" FontSize="16"/><TextBlock Text="仕様" VerticalAlignment="Center"/></StackPanel>
+                                <StackPanel Orientation="Horizontal" Spacing="1"><FontIcon Glyph="&#xE82D;" FontSize="11" Height="12" VerticalAlignment="Center"/><TextBlock Text="仕様" Style="{StaticResource StudioNavLabel}"/></StackPanel>
                             </ToggleButton>
                             <ToggleButton x:Name="AssetsTab" Style="{StaticResource StudioNav}" Tag="Assets" Click="SelectStudioMode"
                                 AutomationProperties.Name="アセット" ToolTipService.ToolTip="アセット">
-                                <StackPanel Orientation="Horizontal" Spacing="7"><FontIcon Glyph="&#xE80A;" FontSize="16"/><TextBlock Text="アセット" VerticalAlignment="Center"/></StackPanel>
+                                <StackPanel Orientation="Horizontal" Spacing="1"><FontIcon Glyph="&#xE80A;" FontSize="11" Height="12" VerticalAlignment="Center"/><TextBlock Text="アセット" Style="{StaticResource StudioNavLabel}"/></StackPanel>
                             </ToggleButton>
                             <ToggleButton x:Name="AiModeTab" Style="{StaticResource StudioNav}" Tag="Ai" Click="SelectStudioMode"
                                 AutomationProperties.Name="AI管理" ToolTipService.ToolTip="AI管理">
-                                <StackPanel Orientation="Horizontal" Spacing="7"><FontIcon Glyph="&#xE8BD;" FontSize="16"/><TextBlock Text="AI管理" VerticalAlignment="Center"/></StackPanel>
+                                <StackPanel Orientation="Horizontal" Spacing="1"><FontIcon Glyph="&#xE8BD;" FontSize="11" Height="12" VerticalAlignment="Center"/><TextBlock Text="AI管理" Style="{StaticResource StudioNavLabel}"/></StackPanel>
                             </ToggleButton>
                         </StackPanel>
                     </ScrollViewer>
-                    <StackPanel Grid.Row="1" Spacing="2">
+                    <StackPanel x:Name="NavigationPanelItems" Grid.Row="1" Spacing="2">
                         <ToggleButton x:Name="ProjectPanelToggle" Style="{StaticResource StudioNav}" Tag="Project" Click="ToggleStudioPanel" IsChecked="True"
                             AutomationProperties.Name="左パネル" ToolTipService.ToolTip="左パネル">
-                            <StackPanel Orientation="Horizontal" Spacing="7"><FontIcon Glyph="&#xE8B7;" FontSize="16"/><TextBlock Text="左パネル" VerticalAlignment="Center"/></StackPanel>
+                            <StackPanel Orientation="Horizontal" Spacing="1"><FontIcon Glyph="&#xE8B7;" FontSize="11" Height="12" VerticalAlignment="Center"/><TextBlock Text="左パネル" Style="{StaticResource StudioNavLabel}"/></StackPanel>
                         </ToggleButton>
                         <ToggleButton x:Name="DetailsPanelToggle" Style="{StaticResource StudioNav}" Tag="Details" Click="ToggleStudioPanel" IsChecked="True"
                             AutomationProperties.Name="右パネル" ToolTipService.ToolTip="右パネル">
-                            <StackPanel Orientation="Horizontal" Spacing="7"><FontIcon Glyph="&#xE890;" FontSize="16"/><TextBlock Text="右パネル" VerticalAlignment="Center"/></StackPanel>
+                            <StackPanel Orientation="Horizontal" Spacing="1"><FontIcon Glyph="&#xE890;" FontSize="11" Height="12" VerticalAlignment="Center"/><TextBlock Text="右パネル" Style="{StaticResource StudioNavLabel}"/></StackPanel>
                         </ToggleButton>
                         <ToggleButton x:Name="FocusModeToggle" Style="{StaticResource StudioNav}" Tag="Focus" Click="ToggleStudioPanel"
                             AutomationProperties.Name="集中表示" ToolTipService.ToolTip="集中表示">
-                            <StackPanel Orientation="Horizontal" Spacing="7"><FontIcon Glyph="&#xE740;" FontSize="16"/><TextBlock Text="集中表示" VerticalAlignment="Center"/></StackPanel>
+                            <StackPanel Orientation="Horizontal" Spacing="1"><FontIcon Glyph="&#xE740;" FontSize="11" Height="12" VerticalAlignment="Center"/><TextBlock Text="集中表示" Style="{StaticResource StudioNavLabel}"/></StackPanel>
                         </ToggleButton>
                     </StackPanel>
                 </Grid>
@@ -152,7 +158,7 @@
                                     <DataTemplate>
                                         <TextBlock Text="{Binding}" FontSize="{Binding FontSize, ElementName=Files}"
                                                    LineHeight="{Binding FontSize, ElementName=Files, Converter={StaticResource ProjectFileLineHeight}}"
-                                                   LineStackingStrategy="BlockLineHeight"
+                                                   LineStackingStrategy="BlockLineHeight" CharacterSpacing="-50"
                                                    TextTrimming="CharacterEllipsis" ToolTipService.ToolTip="{Binding}"/>
                                     </DataTemplate>
                                 </ListView.ItemTemplate>
@@ -185,7 +191,7 @@
                             <Grid x:Name="MainViewport" Background="#202529"/>
                             <Canvas x:Name="PhysicsViewportMarkers" IsHitTestVisible="False" Visibility="Collapsed"/>
                             <Canvas x:Name="GizmoCanvas" IsHitTestVisible="False"/>
-                            <Border HorizontalAlignment="Left" VerticalAlignment="Top" Background="#E6242424" Padding="5,3" Margin="8">
+                            <Border HorizontalAlignment="Left" VerticalAlignment="Top" Background="#E6242424" Padding="5,3" Margin="8" IsHitTestVisible="False">
                                 <StackPanel Spacing="2">
                                     <TextBlock x:Name="ViewportTitle" Text="シーンビューポート" FontSize="12" FontWeight="SemiBold"/>
                                     <TextBlock x:Name="SceneNotice" FontSize="12" TextWrapping="Wrap" MaxWidth="260"/>
@@ -197,15 +203,36 @@
                                     <TextBlock Text="R" Foreground="#FFA3A3"/><TextBlock Text="U" Foreground="#A4D6B3"/><TextBlock Text="F" Foreground="#A6CCF6"/>
                                 </StackPanel>
                             </Border>
-                            <Canvas>
-                                <Border x:Name="SelectionTools" Visibility="Collapsed" Background="#F0242424" BorderBrush="#505050" BorderThickness="1" Padding="2">
-                                    <StackPanel Orientation="Horizontal" Spacing="2">
-                                        <ToggleButton x:Name="MoveTool" Content="移動" Tag="Position" Click="SetGizmoMode" IsChecked="True"/>
-                                        <ToggleButton x:Name="RotateTool" Content="回転" Tag="Rotation" Click="SetGizmoMode"/>
-                                        <ToggleButton x:Name="ScaleTool" Content="拡縮" Tag="Scale" Click="SetGizmoMode"/>
-                                    </StackPanel>
-                                </Border>
-                            </Canvas>
+                            <Border x:Name="SelectionTools" Visibility="Collapsed" HorizontalAlignment="Center" VerticalAlignment="Top"
+                                Margin="8" Background="#F0242424" BorderBrush="#505050" BorderThickness="1" Padding="2">
+                                <StackPanel Orientation="Horizontal" Spacing="2">
+                                    <ToggleButton x:Name="MoveTool" Tag="Position" Click="SetGizmoMode" IsChecked="True" Width="28" Height="26"
+                                        AutomationProperties.Name="移動" ToolTipService.ToolTip="移動 (W)">
+                                        <Path Width="16" Height="16" Stroke="White" StrokeThickness="1.25"
+                                            Data="M8,1 L8,15 M1,8 L15,8 M5,4 L8,1 L11,4 M5,12 L8,15 L11,12 M4,5 L1,8 L4,11 M12,5 L15,8 L12,11"/>
+                                    </ToggleButton>
+                                    <ToggleButton x:Name="RotateTool" Tag="Rotation" Click="SetGizmoMode" Width="28" Height="26"
+                                        AutomationProperties.Name="回転" ToolTipService.ToolTip="回転 (E)">
+                                        <Path Width="16" Height="16" Stroke="White" StrokeThickness="1.25"
+                                            Data="M13,6 A5,5 0 1 0 13,11 M10,6 L13,6 L13,3"/>
+                                    </ToggleButton>
+                                    <ToggleButton x:Name="ScaleTool" Tag="Scale" Click="SetGizmoMode" Width="28" Height="26"
+                                        AutomationProperties.Name="拡縮" ToolTipService.ToolTip="拡縮 (R)">
+                                        <Path Width="16" Height="16" Stroke="White" StrokeThickness="1.25"
+                                            Data="M1,7 L1,15 L9,15 L9,7 Z M5,11 L14,2 M9,2 L14,2 L14,7"/>
+                                    </ToggleButton>
+                                    <ToggleButton x:Name="GizmoLocalSpace" Content="ローカル軸" Click="GizmoSettingsChanged"
+                                        ToolTipService.ToolTip="オフはワールド軸。拡縮はローカル軸"/>
+                                    <ToggleButton x:Name="GizmoSnap" Content="角度スナップ" IsChecked="True" Click="GizmoSettingsChanged"/>
+                                    <ComboBox x:Name="GizmoSnapStep" SelectedIndex="2" SelectionChanged="GizmoSettingsChanged"
+                                        AutomationProperties.Name="回転スナップ刻み">
+                                        <ComboBoxItem Content="1°" Tag="1"/><ComboBoxItem Content="5°" Tag="5"/>
+                                        <ComboBoxItem Content="10°" Tag="10"/><ComboBoxItem Content="15°" Tag="15"/>
+                                        <ComboBoxItem Content="30°" Tag="30"/><ComboBoxItem Content="45°" Tag="45"/>
+                                        <ComboBoxItem Content="90°" Tag="90"/>
+                                    </ComboBox>
+                                </StackPanel>
+                            </Border>
                             <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="8" Spacing="2">
                                 <Button x:Name="FrameSelectionButton" Content="対象に注目" IsEnabled="False" Click="FrameSelection"/>
                                 <Button Content="全体" Click="FrameScene"/>
@@ -213,9 +240,18 @@
                             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="8" Spacing="2">
                                 <CheckBox x:Name="PhysicsOverlayToggle" Content="接触点" Visibility="Collapsed" Checked="TogglePhysicsOverlay" Unchecked="TogglePhysicsOverlay"/>
                                 <Button x:Name="PhysicsDiagnosticsButton" Content="物理精度" Click="RunPhysicsDiagnostics"/>
-                                <Button Content="配置…" Click="OpenPlacement"/>
+                                <Button x:Name="ViewportPlacementButton" Content="配置…">
+                                    <Button.Flyout>
+                                        <MenuFlyout>
+                                            <MenuFlyoutItem Text="床（ボックス）を追加" Click="AddFloor"/>
+                                            <MenuFlyoutItem Text="パーティクルを追加" Click="AddParticleBurst"/>
+                                            <MenuFlyoutSeparator/>
+                                            <MenuFlyoutItem Text="素材から配置…" Click="OpenPlacement"/>
+                                        </MenuFlyout>
+                                    </Button.Flyout>
+                                </Button>
                             </StackPanel>
-                            <TextBlock x:Name="ViewportNotice" HorizontalAlignment="Center" VerticalAlignment="Center"
+                            <TextBlock x:Name="ViewportNotice" IsHitTestVisible="False" HorizontalAlignment="Center" VerticalAlignment="Center"
                                 Text="WebGPU を初期化しています…" TextWrapping="Wrap" Margin="16"/>
                         </Grid>
                         <Grid x:Name="SourceDock" Visibility="Collapsed" RowSpacing="6" Margin="6">

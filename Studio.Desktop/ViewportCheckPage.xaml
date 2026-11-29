@@ -10,12 +10,22 @@
         <TextBlock x:Name="ProbeTitle" Text="AIGameEngine Studio" FontSize="24" FontWeight="SemiBold"/>
         <StackPanel x:Name="ProbeTools" Grid.Row="1" Orientation="Horizontal" Spacing="8">
             <ToggleButton x:Name="ViewportTab" Content="3D ビューポート" IsChecked="True"/>
+            <StackPanel x:Name="WorkspaceTransformTools" Orientation="Horizontal" Spacing="2">
             <ComboBox x:Name="TransformMode" AutomationProperties.Name="ギズモの操作" SelectedIndex="0"
                       Visibility="Collapsed" SelectionChanged="ChangeTransformMode">
                 <ComboBoxItem Content="移動" Tag="Position"/>
                 <ComboBoxItem Content="回転" Tag="Rotation"/>
                 <ComboBoxItem Content="拡縮" Tag="Scale"/>
             </ComboBox>
+            <ToggleButton x:Name="WorkspaceLocal" Content="ローカル軸" Click="ChangeTransformMode"/>
+            <ToggleButton x:Name="WorkspaceSnap" Content="角度スナップ" IsChecked="True" Click="ChangeTransformMode"/>
+            <ComboBox x:Name="WorkspaceSnapStep" SelectedIndex="2" SelectionChanged="ChangeTransformMode"
+                      AutomationProperties.Name="回転スナップ刻み">
+                <ComboBoxItem Content="1°" Tag="1"/><ComboBoxItem Content="5°" Tag="5"/>
+                <ComboBoxItem Content="10°" Tag="10"/><ComboBoxItem Content="15°" Tag="15"/>
+                <ComboBoxItem Content="30°" Tag="30"/><ComboBoxItem Content="45°" Tag="45"/><ComboBoxItem Content="90°" Tag="90"/>
+            </ComboBox>
+            </StackPanel>
         </StackPanel>
         <Grid Grid.Row="2" x:Name="ViewportHost" Background="#202830">
             <Grid x:Name="ViewportSurface"/>

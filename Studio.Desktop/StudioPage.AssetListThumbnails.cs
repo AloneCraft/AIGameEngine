@@ -33,7 +33,7 @@ public sealed partial class StudioPage {
 
     private Button CreateAssetRow(string Game,AssetSource Source,ImportedAsset Asset,string Label){
         var Title=new TextBlock{Text=Label,FontSize=this.ContentTextSize,VerticalAlignment=VerticalAlignment.Center,
-            TextTrimming=TextTrimming.CharacterEllipsis};
+            CharacterSpacing=-50,TextTrimming=TextTrimming.CharacterEllipsis};
         var Row=new Button{Content=Title,CanDrag=CanPlace(Asset),MinHeight=0,Padding=new Thickness(6,0,6,0),FontSize=this.ContentTextSize,
             HorizontalAlignment=HorizontalAlignment.Stretch,HorizontalContentAlignment=HorizontalAlignment.Stretch};
         AutomationProperties.SetName(Row,Label);
@@ -42,7 +42,7 @@ public sealed partial class StudioPage {
         var Host=new ContentControl{Width=62,Height=32,IsHitTestVisible=false,
             HorizontalContentAlignment=HorizontalAlignment.Stretch,VerticalContentAlignment=VerticalAlignment.Stretch};
         AutomationProperties.SetHelpText(Host,"プレビューの読み込み待ち");
-        var Content=new Grid{ColumnSpacing=6};
+        var Content=new Grid{ColumnSpacing=1};
         Content.ColumnDefinitions.Add(new ColumnDefinition{Width=GridLength.Auto});
         Content.ColumnDefinitions.Add(new ColumnDefinition{Width=new GridLength(1,GridUnitType.Star)});
         Content.Children.Add(Host);
@@ -134,6 +134,7 @@ public sealed partial class StudioPage {
                     }
                 }else{
                     var Geometry=await ReadThumbnailMesh(Folder,Asset,Token);
+                    if(Geometry==null){return;}
                     if(Geometry.Vertices.Length>0&&!Token.IsCancellationRequested){View=new Viewbox{Child=MeshThumbnail(Geometry,96)};}
                 }
             }

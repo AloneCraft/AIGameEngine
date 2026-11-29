@@ -499,7 +499,7 @@ internal sealed class TopDownSceneProbe(WorkspaceOptions Options,bool Creation=f
         Console.WriteLine("Studio で TopDown の起動レベル選択、床・Collider の追加、保存を確認しました。");
     }
 
-    private static void CheckGizmo(){
+    internal static void CheckGizmo(){
         const string PreciseAxis="0.000000000123456789123456789";
         var Doc=new Document("Scenes/Gizmo.json",
             """{"root":{"id":"box","components":[{"type":"CSharpGameEngine.Entities.Transform","members":{"Position":{"R":0,"U":""" +
@@ -509,10 +509,23 @@ internal sealed class TopDownSceneProbe(WorkspaceOptions Options,bool Creation=f
             var Gizmo=new SceneGizmo(Doc,new DrawingSize(800,600),Camera){Mode=Mode};
             Gizmo.Select("box");
             var Axis=Gizmo.ScreenAxis(0)??throw new InvalidDataException("軸を表示できません。");
-            var Mid=(Axis.A+Axis.B)*.5f;
-            var Start=new DrawingPoint((int)Mid.X,(int)Mid.Y);
-            if(!Gizmo.TryBeginAxis(Start)){throw new InvalidDataException("移動軸が選ばれません。");}
-            var Edit=Gizmo.PointerUp(new DrawingPoint(Start.X+24,Start.Y))
+            var DragStart=Vector2.Lerp(Axis.A,Axis.B,.7f);
+            var DragDirection=Vector2.Normalize(Axis.B-Axis.A);
+            if(Mode=="Rotation"){
+                var Ring=Gizmo.ScreenRotationRing(2);
+                DragStart=Vector2.Lerp(Ring[5],Ring[6],.5f);
+                DragDirection=Vector2.Normalize(Ring[6]-Ring[5]);
+            }
+            var Start=new DrawingPoint((int)DragStart.X,(int)DragStart.Y);
+            var End=new DrawingPoint((int)(DragStart.X+24*DragDirection.X),(int)(DragStart.Y+24*DragDirection.Y));
+            if(!Gizmo.TryBeginAxis(Start)){throw new InvalidDataException("操作軸が選ばれません。");}
+            if(Gizmo.PointerMove(End)==Matrix4x4.Identity){throw new InvalidDataException("ドラッグ中の変換に変化がありません。");}
+            Gizmo.CancelDrag();
+            if(Gizmo.PointerMove(End)!=Matrix4x4.Identity||Gizmo.PointerUp(End)!=null){
+                throw new InvalidDataException("取り消したドラッグの変換が残っています。");
+            }
+            if(!Gizmo.TryBeginAxis(Start)){throw new InvalidDataException("再試行で操作軸が選ばれません。");}
+            var Edit=Gizmo.PointerUp(End)
                 ??throw new InvalidDataException("ドラッグの結果がありません。");
             var Updated=SceneEditing.SetTransform(Doc,Edit.Id,Edit.Member,Edit.Value);
             var Members=SceneEditing.Inspect(Doc with{Text=Updated},"box")["components"]![0]!["members"]!;
@@ -520,7 +533,51 @@ internal sealed class TopDownSceneProbe(WorkspaceOptions Options,bool Creation=f
                 throw new InvalidDataException("Transform の変更と未操作軸の精度を維持できませんでした。");
             }
         }
-        Console.WriteLine("ギズモによる移動・回転・拡縮と、未操作の軸の精度維持を確認しました。");
+        var Scaled=Doc with{Text=SceneEditing.SetTransform(Doc,"box","Scale",
+            System.Text.Json.JsonSerializer.SerializeToElement(new{R=2,U=1,F=4}))};
+        var Uniform=new SceneGizmo(Scaled,new DrawingSize(800,600),Camera){Mode="Scale"};
+        Uniform.Select("box");
+        var Pivot=Uniform.ScreenPivot??throw new InvalidDataException("中央ハンドルがありません。");
+        var Center=new DrawingPoint((int)MathF.Round(Pivot.X),(int)MathF.Round(Pivot.Y));
+        if(!Uniform.TryBeginAxis(Center)||Uniform.ActiveAxis!=3){throw new InvalidDataException("中央ハンドルが選ばれません。");}
+        var UniformEnd=new DrawingPoint(Center.X+50,Center.Y);
+        var Preview=Uniform.PointerMove(UniformEnd);
+        var Position=Uniform.SelectedPosition!.Value;
+        if(Vector3.Distance(Position,Vector3.Transform(Position,Preview))>1e-5f){
+            throw new InvalidDataException("一様拡縮でピボットが動きました。");
+        }
+        var Scale=Uniform.PointerUp(UniformEnd)?.Value??throw new InvalidDataException("一様拡縮の結果がありません。");
+        var Y=Scale.GetProperty("U").GetSingle();
+        if(Y<=1||MathF.Abs(Scale.GetProperty("R").GetSingle()-2*Y)>1e-5f
+            ||MathF.Abs(Scale.GetProperty("F").GetSingle()-4*Y)>1e-5f){
+            throw new InvalidDataException("一様拡縮で軸の比率が変わりました。");
+        }
+        var Rotate=new SceneGizmo(Doc,new DrawingSize(800,600),Camera){Mode="Rotation",RotationSnapDegrees=10};
+        Rotate.Select("box");
+        var Orbit=Rotate.ScreenRotationRing(2);
+        DrawingPoint Mouse(Vector2 P)=>new((int)MathF.Round(P.X),(int)MathF.Round(P.Y));
+        if(!Rotate.TryBeginAxis(Mouse(Orbit[6]))||Rotate.ActiveAxis!=2){throw new InvalidDataException("回転リングを選択できません。");}
+        for(var I=7;I<=60;I++){Rotate.PointerMove(Mouse(Orbit[I%48]));}
+        if(Rotate.AppliedAngle<MathF.Tau||Rotate.RotationSector().Length<3
+            ||MathF.Abs(MathF.IEEERemainder(Rotate.AppliedAngle*180/MathF.PI,10))>.01f){
+            throw new InvalidDataException("一周を超えた回転の角度、扇またはスナップが無効です。");
+        }
+        const string LightType="CSharpGameEngine.Runtime.Lighting.PointLight";
+        var LightDoc=Doc with{Text=Doc.Text.Replace("}]}}",
+            "},{\"type\":\""+LightType+"\",\"members\":{\"Range\":{\"Meters\":5}}}]}}",StringComparison.Ordinal)};
+        var Light=new SceneGizmo(LightDoc,new DrawingSize(800,600),Camera);
+        Light.Select("box");
+        var RangeGrip=Light.LightGuides().Single(Guide=>Guide.Label=="距離").Handle!.Value;
+        var Grip=Mouse(RangeGrip);
+        Light.UpdateLightHover(Grip);
+        if(!Light.TryBeginAxis(Grip)){throw new InvalidDataException("点光源の距離ハンドルを選べません。");}
+        var LightEdit=Light.PointerUp(new DrawingPoint(Grip.X+30,Grip.Y))
+            ??throw new InvalidDataException("ライトの距離が編集されません。");
+        var UpdatedLight=LightDoc with{Text=SceneGizmo.ApplyEdit(LightDoc,LightEdit.Id,LightEdit.Member,LightEdit.Value)};
+        var ActualRange=SceneEditing.Inspect(UpdatedLight,"box")["components"]!.AsArray()
+            .Single(Component=>(string?)Component?["type"]==LightType)!["members"]!["Range"]!["Meters"]!.GetValue<float>();
+        if(ActualRange<=5){throw new InvalidDataException("ライトの編集が ECS コンポーネントへ反映されません。");}
+        Console.WriteLine("移動・回転・拡縮、未操作軸の精度、ピボット固定、一周を超えるスナップ、点光源の距離編集を確認しました。");
     }
 
     private static void CheckSceneOrigin(){

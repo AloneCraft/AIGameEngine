@@ -1,10 +1,14 @@
+using System.Reflection;
 using System.Runtime.InteropServices.WindowsRuntime;
+using System.Numerics;
+using Windows.Foundation;
 using AIGameEngine.Authoring;
 using AIGameEngine.Studio;
 using Microsoft.UI.Xaml.Automation.Peers;
 using Microsoft.UI.Xaml.Automation.Provider;
 using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Media.Imaging;
+using Windows.UI.Input.Preview.Injection;
 using SkiaSharp;
 using Uno.UI.Hosting;
 
@@ -31,6 +35,17 @@ internal static class Program{
             return Environment.ExitCode;
         }
         var Options=Defaults with{Games=Path.Combine(Output,"Games")};
+        if(Args.Contains("--viewport-transform-check")){
+            TopDownSceneProbe.CheckGizmo();
+            TopDownNativeEditProbe.CheckCancellation();
+            return 0;
+        }
+        if(Args.Contains("--topdown-native-edit")){
+            if(!NativeGpu){throw new ArgumentException("--native-webgpu が必要です。");}
+            Options.Open().Create(TopDownNativeEditProbe.Game,"TopDown");
+            Builder.App(()=>new TopDownNativeEditProbe(Options,Output)).Build().Run();
+            return Environment.ExitCode;
+        }
         const string ReportOption="--physics-report-ui=";
         if(Args.FirstOrDefault(A=>A.StartsWith(ReportOption,StringComparison.Ordinal)) is { } Report){
             var ReportPath=Path.GetFullPath(Report[ReportOption.Length..]);
@@ -152,7 +167,11 @@ internal static class Program{
         if(LanguageUi){Options.Open().Save("Studio Test",Probe.LanguageSourceFile,Probe.LanguageSource,"new");}
         Options.Open().Save("Studio Test",Probe.FlowSourceFile,Probe.FlowSource,"new");
         Options.Open().Save("Studio Test","GameDesign.md","# Studio Probe\n","new");
-        UnoPlatformHostBuilder.Create().App(()=>new Probe(Options,Output,LanguageUi)).UseHeadless(Host=>Host.WithSize(1280,800)).Build().Run();
+        var ViewportPlacement=Args.Contains("--viewport-placement");
+        if(ViewportPlacement){Options.Open().Save("Studio Test",Probe.ViewportScene,
+            """{"root":{"id":"test-root","name":"Root","children":[],"components":[]}}""","new");}
+        UnoPlatformHostBuilder.Create().App(()=>new Probe(Options,Output,LanguageUi,Args.Contains("--project-list-density"),ViewportPlacement))
+            .UseHeadless(Host=>Host.WithSize(1280,800)).Build().Run();
         return Environment.ExitCode;
     }
 }
@@ -201,7 +220,8 @@ internal sealed class ViewportFallbackProbe(string Output,bool NativeGpu):Applic
     }
 }
 
-internal sealed class Probe(WorkspaceOptions Options,string Output,bool LanguageUi=false):Application{
+internal sealed class Probe(WorkspaceOptions Options,string Output,bool LanguageUi=false,bool ProjectListDensity=false,bool ViewportPlacement=false):Application{
+    internal const string ViewportScene="Scenes/ViewportProbe.json";
     internal const string LanguageSourceFile="Source/EditorAssist.cs";
     internal const string LanguageSource="class EditorAssist { int Count => 1; int Read() => this.Count; }";
     internal const string FlowSourceFile="Source/FlowProbe.cs";
@@ -230,12 +250,105 @@ internal sealed class Probe(WorkspaceOptions Options,string Output,bool Language
         this.Resources.MergedDictionaries.Add(new XamlControlsResources());
         var Page=new StudioPage(Options);
         Page.Loaded+=async (_,_)=>{
-            try{if(LanguageUi){await this.CheckLanguage(Page);}else{await this.Check(Page);}}
+            try{
+                if(ProjectListDensity||ViewportPlacement){
+                    if(ProjectListDensity){await CheckProjectListDensity(Page);}
+                    if(ViewportPlacement){await this.CheckViewportPlacement(Page);}
+                }
+                else if(LanguageUi){await this.CheckLanguage(Page);}
+                else{await this.Check(Page);}
+            }
             catch(Exception Error){Console.Error.WriteLine(Error);Environment.ExitCode=1;}
             finally{Page.Stop();this.Exit();}
         };
         this.TestWindow=new Window{Content=Page};
         this.TestWindow.Activate();
+    }
+
+    private static async Task CheckProjectListDensity(StudioPage Page){
+        await Task.Yield();
+        var Panel=(StackPanel)Page.FindName("GameProjectItems");
+        var FontSize=(ComboBox)Page.FindName("ContentFontSize");
+        var SceneTab=(ToggleButton)Page.FindName("ViewportTab");
+        var CodeTab=(ToggleButton)Page.FindName("SourceTab");
+        if(SceneTab.Content is not StackPanel Navigation||Navigation.Spacing!=1){
+            throw new InvalidDataException("左メニューのアイコンと名前の間隔が不正です。");
+        }
+        double? SmallHeight=null;
+        foreach(var Index in new[]{0,3}){
+            FontSize.SelectedIndex=Index;
+            await Task.Yield();
+            Page.UpdateLayout();
+            var Rows=Panel.Children.OfType<ToggleButton>().TakeLast(2).ToArray();
+            if(Rows.Length!=2||Rows[0].Content is not Grid Content||Content.Children[1] is not TextBlock Name){
+                throw new InvalidDataException("ゲームの一覧を測定できません。");
+            }
+            var Row=Rows[0];
+            var Height=Row.ActualHeight;
+            var Gap=Rows[1].TransformToVisual(Panel).TransformPoint(new(0,0)).Y
+                -Row.TransformToVisual(Panel).TransformPoint(new(0,Height)).Y;
+            var NavigationPanel=(StackPanel)SceneTab.Parent;
+            var NavGap=CodeTab.TransformToVisual(NavigationPanel).TransformPoint(new(0,0)).Y
+                -SceneTab.TransformToVisual(NavigationPanel).TransformPoint(new(0,SceneTab.ActualHeight)).Y;
+            if(Math.Abs(NavGap-2)>.01||Math.Abs(SceneTab.ActualHeight-Height)>1
+                ||((TextBlock)Navigation.Children[1]).FontSize!=Name.FontSize){
+                throw new InvalidDataException($"左メニューは行高 {SceneTab.ActualHeight:F2} px、間隔 {NavGap:F2} px。プロジェクトは行高 {Height:F2} px。");
+            }
+            if(Math.Abs(Gap-2)>.01||!Row.Padding.Equals(new Thickness(1))||Content.ColumnSpacing!=1
+                ||Name.CharacterSpacing!=-50||Name.ActualHeight<=0||Height<Name.ActualHeight+2-.01
+                ||(SmallHeight is null?Height>16:Height<=SmallHeight.Value)){
+                throw new InvalidDataException($"ゲーム一覧の余白が不正です。行高 {Height:F2} px、間隔 {Gap:F2} px。");
+            }
+            SmallHeight??=Height;
+            Console.WriteLine($"文字 {Name.FontSize:F0} px、行高 {Height:F2} px、左メニュー行高 {SceneTab.ActualHeight:F2} px、左右の行間 {Gap:F2} px、アイコンと名前の間隔 1 px、名前の字間 {Name.CharacterSpacing*Name.FontSize/1000:F2} px");
+        }
+    }
+
+    private async Task CheckViewportPlacement(StudioPage Page){
+        T Find<T>(string Name) where T:FrameworkElement=>(T)Page.FindName(Name);
+        Find<CheckBox>("Audio").IsChecked=false;
+        Find<ListView>("Files").SelectedItem=ViewportScene;
+        await Task.Yield();
+        var Button=Find<Button>("ViewportPlacementButton");
+        var Menu=(MenuFlyout)Button.Flyout;
+        var Opened=new TaskCompletionSource();
+        Menu.Opened+=(_,_)=>Opened.TrySetResult();
+        ((IInvokeProvider)new ButtonAutomationPeer(Button)).Invoke();
+        await Opened.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        var Place=Menu.Items.OfType<MenuFlyoutItem>().Single(Item=>Item.Text=="床（ボックス）を追加");
+        ((IInvokeProvider)new MenuFlyoutItemAutomationPeer(Place)).Invoke();
+        await Task.Yield();
+        var Nodes=Find<ListView>("Nodes");
+        var Floor=Nodes.Items.OfType<Grid>().Single(Row=>Row.Tag is SceneEntry {Name:"Floor"});
+        if(Nodes.SelectedItem!=Floor){throw new InvalidDataException("配置した床が選択されていません。");}
+        Nodes.SelectedIndex=0;
+
+        var Notice=Find<TextBlock>("SceneNotice");
+        for(var Attempt=0;Notice.Text.Length!=0&&Attempt<100;Attempt++){await Task.Delay(30);}
+        if(Notice.Text.Length!=0){throw new InvalidDataException("床のプレビュー: "+Notice.Text);}
+        Page.UpdateLayout();
+        const BindingFlags Internal=BindingFlags.Instance|BindingFlags.NonPublic;
+        var Viewport=typeof(StudioPage).GetField("NavigationPreview",Internal)!.GetValue(Page)!;
+        var Host=(ContentControl)Viewport.GetType().GetProperty("InputHost",Internal)!.GetValue(Viewport)!;
+        var Position=(Point?)Viewport.GetType().GetMethod("ProjectStagePoint",Internal)!.Invoke(Viewport,[Vector3.Zero])
+            ??throw new InvalidDataException("床の画面上の位置を求められません。");
+        var ScreenPosition=Host.TransformToVisual(null).TransformPoint(Position);
+        var Mouse=InputInjector.TryCreate()??throw new InvalidDataException("ヘッドレスのマウス入力を利用できません。");
+        Mouse.InjectMouseInput([
+            new(){DeltaX=(int)ScreenPosition.X,DeltaY=(int)ScreenPosition.Y,MouseOptions=InjectedInputMouseOptions.Move},
+            new(){MouseOptions=InjectedInputMouseOptions.LeftDown},
+            new(){MouseOptions=InjectedInputMouseOptions.LeftUp},
+        ]);
+        await Task.Yield();
+        if(Nodes.SelectedItem!=Floor||Find<TextBlock>("EntityTitle").Text!="Floor"){
+            throw new InvalidDataException("床の画面位置から階層とインスペクターを選択できません。");
+        }
+        ((IInvokeProvider)new ButtonAutomationPeer(Find<Button>("SaveButton"))).Invoke();
+        var Saved=Options.Open().Read("Studio Test",ViewportScene);
+        if(!SceneEditing.Outline(Saved).Any(Node=>Node.Id==((SceneEntry)Floor.Tag).Id)){
+            throw new InvalidDataException("配置した床がファイルに保存されていません。");
+        }
+        Console.WriteLine("ビューポートの配置メニューで床を追加し、画面位置から選び直して保存しました。");
     }
 
     private async Task CheckLanguage(StudioPage Page){

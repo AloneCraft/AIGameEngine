@@ -120,7 +120,7 @@ public sealed partial class BrowserFilesPane {
     }
 
     private void DisplayPreview(Document Draft,string? Id,bool OpenViewport){
-        var Geometry=ScenePreviewGeometry.Read(Draft.Text,Path=>this.PreviewModels.GetValueOrDefault(Path),CancellationToken.None);
+        var Geometry=ScenePreviewGeometry.Read(Draft.Text,Path=>this.PreviewModels.GetValueOrDefault(Path));
         this.PreviewReady?.Invoke(Draft,Geometry,Array.IndexOf(Geometry.Nodes,Id),OpenViewport);
         this.PreviewedScenePath=Draft.Path;
         if(OpenViewport){this.Status.Text=$"プレビュー · 未読み込みモデル {Geometry.MissingAssets}";}
@@ -132,7 +132,7 @@ public sealed partial class BrowserFilesPane {
             throw new IOException("作業中のシーンが変わりました。ファイル画面からプレビューを開き直してください。");
         }
         var Before=this.SceneDraft();
-        this.SetSceneDraft(Before,SceneEditing.SetTransform(Before,Id,Member,Value),Id);
+        this.SetSceneDraft(Before,AIGameEngine.Editor.SceneGizmo.ApplyEdit(Before,Id,Member,Value),Id);
         this.SelectFromViewport(Id);
         this.DisplayPreview(this.SceneDraft(),Id,OpenViewport:false);
     }

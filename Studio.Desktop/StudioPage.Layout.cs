@@ -32,6 +32,7 @@ public sealed partial class StudioPage{
     private void InitializeViewport(){
         AutomationProperties.SetName(this.NavigationPreview.InputHost,"シーンビューポート");
         this.NavigationPreview.KeyboardCommand=Key=>{
+            if(Key==Windows.System.VirtualKey.Escape&&this.CancelGizmoDrag()){return true;}
             if(this.ActiveNodeId==null){return false;}
             var Mode=this.TransformShortcuts.Resolve(Key);
             if(Mode==null){return false;}
@@ -39,15 +40,14 @@ public sealed partial class StudioPage{
             return true;
         };
         this.NavigationPreview.InputHost.PointerPressed+=(_,Args)=>{
-            var Point=Args.GetCurrentPoint(this.NavigationPreview);
-            if(!Point.Properties.IsLeftButtonPressed||this.SceneGeometry==null){return;}
+            var Point=Args.GetCurrentPoint(this.NavigationPreview.InputHost);
+            if(!Point.Properties.IsLeftButtonPressed){return;}
             if(this.BeginGizmoDrag(Args,Point.Position)){return;}
-            var Ray=this.NavigationPreview.PointerRay(Point.Position);
-            var Id=this.SceneGeometry.Pick(Ray.Origin,Ray.Direction,Ray.Near,Ray.Far);
-            if(Id!=null){this.Nodes.SelectedItem=this.Nodes.Items.OfType<Grid>().FirstOrDefault(Row=>((SceneEntry)Row.Tag).Id==Id);}
+            this.SelectViewportNode(Point.Position);
         };
+        this.NavigationPreview.InputHost.PointerMoved+=this.MoveGizmoDrag;
         this.NavigationPreview.InputHost.PointerReleased+=this.EndGizmoDrag;
-        this.NavigationPreview.InputHost.PointerCaptureLost+=(_,_)=>this.DragGizmo=null;
+        this.NavigationPreview.InputHost.PointerCaptureLost+=(_,_)=>this.CancelGizmoDrag();
         this.NavigationPreview.SizeChanged+=(_,_)=>this.DrawGizmo();
         this.NavigationPreview.ViewChanged+=()=>this.DispatcherQueue.TryEnqueue(this.DrawGizmo);
         this.NavigationPreview.RegisterPropertyChangedCallback(CubeViewport.IsWebGpuInitializedProperty,(_,_)=>{
@@ -58,6 +58,14 @@ public sealed partial class StudioPage{
         });
         this.SetViewportMode(true);
         this.WorkspaceGrid.SizeChanged+=(_,_)=>this.UpdatePanelWidths();
+    }
+
+    private void SelectViewportNode(Windows.Foundation.Point Position){
+        if(this.SceneGeometry is not { } Geometry){return;}
+        var Ray=this.NavigationPreview.PointerRay(Position);
+        if(Geometry.Pick(Ray.Origin,Ray.Direction,Ray.Near,Ray.Far) is not { } Id){return;}
+        var Match=this.Nodes.Items.OfType<Grid>().FirstOrDefault(Row=>Row.Tag is SceneEntry Node&&Node.Id==Id);
+        if(Match!=null){this.Nodes.SelectedItem=Match;}
     }
 
     private void ShowViewport(object Sender,RoutedEventArgs Args){
@@ -73,8 +81,8 @@ public sealed partial class StudioPage{
     }
 
     private async void RefreshSceneViewport(Document? Doc,bool Reload=false){
-        if(!Reload&&Doc==this.ViewportDocument){return;}
-        if(Reload||Doc!=this.ViewportDocument){this.ClearPhysicsOverlay();}
+        if(this.Lifetime.IsCancellationRequested||(!Reload&&Doc==this.ViewportDocument)){return;}
+        if(Reload||Doc!=this.ViewportDocument){this.CancelGizmoDrag();this.ClearPhysicsOverlay();}
         this.ViewportLoad?.Cancel();
         var Frame=Doc?.Path!=this.ViewportDocument?.Path||this.SceneGeometry?.Vertices.Length is null or 0;
         this.ViewportDocument=Doc;
@@ -98,8 +106,8 @@ public sealed partial class StudioPage{
         try{
             var Directory=this.Workspace.GameDirectory(Name);
             var Assets=this.Workspace.TemplateAssetDirectory(Name);
-            var Geometry=await Task.Run(()=>ScenePreviewGeometry.Read(Doc.Text,Directory,Assets,Load.Token),Load.Token);
-            Load.Token.ThrowIfCancellationRequested();
+            var Geometry=await Task.Run(()=>ScenePreviewGeometry.Read(Doc.Text,Directory,Assets,Load.Token));
+            if(Geometry==null||Load.IsCancellationRequested){return;}
             this.SceneGeometry=Geometry;
             this.NavigationPreview.ShowScene(Geometry.Vertices,Geometry.Center,Geometry.Radius,Frame,Geometry);
             this.HighlightSceneNode();
@@ -337,12 +345,24 @@ public sealed partial class StudioPage{
         void AddGroup(string Name,IEnumerable<string> Group,string Icon){
             var Rows=Group.ToArray();
             if(Rows.Length==0){return;}
-            Items.Add(new TextBlock{Text=Name,FontSize=this.ContentTextSize,Opacity=.8,
-                FontWeight=Microsoft.UI.Text.FontWeights.SemiBold,Margin=new Thickness(4,0,4,0)});
+            Items.Add(new TextBlock{Text=Name,FontSize=this.ContentTextSize,LineHeight=this.ContentTextSize,
+                LineStackingStrategy=LineStackingStrategy.BlockLineHeight,Opacity=.8,
+                FontWeight=Microsoft.UI.Text.FontWeights.SemiBold,Margin=new Thickness(1,0,1,0)});
             foreach(var PathName in Rows){
                 var Label=IsScenePath(PathName)?Path.GetFileNameWithoutExtension(PathName):Path.GetFileName(PathName);
-                var Row=new ToggleButton{Content=new TextBlock{Text=Icon+"  "+Label,TextTrimming=TextTrimming.CharacterEllipsis},
-                    Style=(Style)this.Resources["StudioNav"],FontSize=this.ContentTextSize,MinHeight=22,IsChecked=Selected==PathName,Tag=PathName};
+                var Content=new Grid{ColumnSpacing=1};
+                Content.ColumnDefinitions.Add(new ColumnDefinition{Width=GridLength.Auto});
+                Content.ColumnDefinitions.Add(new ColumnDefinition());
+                Content.Children.Add(new TextBlock{Text=Icon,FontSize=this.ContentTextSize,
+                    LineHeight=this.ContentTextSize,LineStackingStrategy=LineStackingStrategy.BlockLineHeight,VerticalAlignment=VerticalAlignment.Center});
+                var Title=new TextBlock{Text=Label,FontSize=this.ContentTextSize,VerticalAlignment=VerticalAlignment.Center,
+                    CharacterSpacing=-50,LineHeight=this.ContentTextSize,LineStackingStrategy=LineStackingStrategy.BlockLineHeight,
+                    TextTrimming=TextTrimming.CharacterEllipsis};
+                Grid.SetColumn(Title,1);
+                Content.Children.Add(Title);
+                var Row=new ToggleButton{Content=Content,Style=(Style)this.Resources["StudioNav"],FontSize=this.ContentTextSize,
+                    HorizontalContentAlignment=HorizontalAlignment.Stretch,
+                    IsChecked=Selected==PathName,Tag=PathName};
                 ToolTipService.SetToolTip(Row,PathName);
                 AutomationProperties.SetName(Row,Label);
                 Row.Click+=this.OpenGameProjectItem;

@@ -1,4 +1,6 @@
 using System.Text.Json;
+using System.Numerics;
+using Microsoft.UI.Xaml.Media;
 using AIGameEngine.Authoring;
 using AIGameEngine.Editor;
 using CSharpGameEngine.Contracts;
@@ -12,7 +14,10 @@ namespace AIGameEngine.Studio;
 public sealed partial class ViewportCheckPage {
     private SceneGizmo? CurrentWorkspaceGizmo;
     private readonly ViewportTransformShortcut TransformShortcuts=new();
-    private bool DraggingWorkspaceAxis;
+    private bool DraggingWorkspaceAxis,FirstWorkspaceDragInput;
+    private (DrawingPoint Point,bool Shift,long Tick)? PendingWorkspaceDrag;
+    private Vector3 WorkspaceDragDelta,WorkspaceCameraDelta;
+    private int WorkspaceDragFirst,WorkspaceDragEnd;
     private string? WorkspaceSelection;
     private string? WorkspaceGizmoMessage;
     internal event Action<Document,string,string,JsonElement>? WorkspaceTransformChanged;
@@ -20,7 +25,7 @@ public sealed partial class ViewportCheckPage {
     private void DrawWorkspaceGizmo(){
         if(this.WorkspaceAxes==null){return;}
         var CanDraw=this.ViewportOpen&&this.WorkspaceGeometry!=null&&this.Viewport.IsWebGpuInitialized==true;
-        this.TransformMode.Visibility=CanDraw?Visibility.Visible:Visibility.Collapsed;
+        this.WorkspaceTransformTools.Visibility=CanDraw?Visibility.Visible:Visibility.Collapsed;
         if(this.DraggingWorkspaceAxis){return;}
         SceneGizmoOverlay.Draw(this.WorkspaceAxes,CanDraw?this.RefreshWorkspaceGizmo():null);
     }
@@ -38,10 +43,13 @@ public sealed partial class ViewportCheckPage {
         Gizmo.Select(this.WorkspaceSelection);
         Gizmo.SetView(Camera,Size);
         Gizmo.Mode=(this.TransformMode.SelectedItem as ComboBoxItem)?.Tag as string??"Position";
+        Gizmo.LocalSpace=this.WorkspaceLocal.IsChecked==true;
+        Gizmo.RotationSnapDegrees=this.WorkspaceSnap.IsChecked==true&&this.WorkspaceSnapStep.SelectedItem is ComboBoxItem Item
+            ?float.Parse((string)Item.Tag,System.Globalization.CultureInfo.InvariantCulture):0;
         return Gizmo;
     }
 
-    private void ChangeTransformMode(object Sender,SelectionChangedEventArgs Args){
+    private void ChangeTransformMode(object Sender,RoutedEventArgs Args){
         this.CancelWorkspaceDrag();
         this.DrawWorkspaceGizmo();
     }
@@ -58,26 +66,80 @@ public sealed partial class ViewportCheckPage {
             // 軸を掴んでいる間は投影を固定する。
             this.Viewport.ClearInput();
             this.DraggingWorkspaceAxis=true;
+            this.FirstWorkspaceDragInput=true;
+            this.WorkspaceDragDelta=this.WorkspaceCameraDelta=Vector3.Zero;
+            (this.WorkspaceDragFirst,this.WorkspaceDragEnd)=Gizmo.NodeRange(this.WorkspaceScene!,this.WorkspaceGeometry!.Nodes);
+            CompositionTarget.Rendering+=this.RenderWorkspaceDrag;
             return true;
         }
         this.PickWorkspaceNode(X,Y);
         return false;
     }
 
-    internal void EndWorkspacePointer(double X,double Y){
-        if(!this.DraggingWorkspaceAxis||this.CurrentWorkspaceGizmo is not { } Gizmo||this.WorkspaceScene is not { } Doc){return;}
+    internal void HoverWorkspacePointer(double X,double Y){
+        if(this.ContainsViewportPoint(X,Y)&&this.CurrentWorkspaceGizmo?.UpdateLightHover(this.GizmoPoint(X,Y))==true){
+            this.DrawWorkspaceGizmo();
+        }
+    }
+
+    internal void MoveWorkspacePointer(double X,double Y,bool Shift){
+        if(!this.DraggingWorkspaceAxis){return;}
+        this.PendingWorkspaceDrag=(this.GizmoPoint(X,Y),Shift,GizmoTiming.Log.Input());
+        if(this.FirstWorkspaceDragInput){
+            this.FirstWorkspaceDragInput=false;
+            this.DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.High,()=>this.RenderWorkspaceDrag(null,this));
+        }
+    }
+
+    private void RenderWorkspaceDrag(object? Sender,object Args){
+        if(this.PendingWorkspaceDrag is not { } Input||this.CurrentWorkspaceGizmo is not { } Gizmo){return;}
+        this.PendingWorkspaceDrag=null;
+        GizmoTiming.Log.Mark("frame",Input.Tick);
+        var Preview=Gizmo.PointerMove(Input.Point);
+        GizmoTiming.Log.Mark("transform",Input.Tick);
+        var Delta=Gizmo.Mode=="Position"?Preview.Translation:Vector3.Zero;
+        if(Input.Shift){
+            var Step=Delta-this.WorkspaceDragDelta;
+            this.WorkspaceCameraDelta+=Step;
+            this.Viewport.TranslateCamera(Step);
+            Gizmo.DisplayOffset=-this.WorkspaceCameraDelta;
+        }
+        this.WorkspaceDragDelta=Delta;
+        this.Viewport.PreviewTransform(this.WorkspaceDragFirst,this.WorkspaceDragEnd,Preview,Input.Tick);
+        SceneGizmoOverlay.Draw(this.WorkspaceAxes,Gizmo);
+        GizmoTiming.Log.Mark("overlay",Input.Tick);
+    }
+
+    private void StopWorkspaceDragFrames(){
+        CompositionTarget.Rendering-=this.RenderWorkspaceDrag;
+        this.PendingWorkspaceDrag=null;
         this.DraggingWorkspaceAxis=false;
+    }
+
+    internal void EndWorkspacePointer(double X,double Y,bool Shift){
+        if(!this.DraggingWorkspaceAxis||this.CurrentWorkspaceGizmo is not { } Gizmo||this.WorkspaceScene is not { } Doc){return;}
+        this.MoveWorkspacePointer(X,Y,Shift);
+        this.RenderWorkspaceDrag(null,this);
+        this.StopWorkspaceDragFrames();
         try{
             if(Gizmo.PointerUp(this.GizmoPoint(X,Y)) is { } Edit){
                 this.WorkspaceTransformChanged?.Invoke(Doc,Edit.Id,Edit.Member,Edit.Value);
                 this.WorkspaceGizmoMessage="シーンに反映しました。ファイル画面から保存できます。";
             }
         }catch(Exception Error){this.WorkspaceGizmoMessage=Error.Message;}
+        this.Viewport.PreviewTransform(0,0,Matrix4x4.Identity);
         this.ShowStatus();
         this.DrawWorkspaceGizmo();
     }
 
-    internal void CancelWorkspaceDrag()=>this.DraggingWorkspaceAxis=false;
+    internal void CancelWorkspaceDrag(){
+        if(!this.DraggingWorkspaceAxis){return;}
+        this.StopWorkspaceDragFrames();
+        this.CurrentWorkspaceGizmo?.CancelDrag();
+        this.Viewport.TranslateCamera(-this.WorkspaceCameraDelta);
+        this.Viewport.PreviewTransform(0,0,Matrix4x4.Identity);
+        this.DrawWorkspaceGizmo();
+    }
 
     private DrawingPoint GizmoPoint(double X,double Y){
         var Origin=this.ViewportHost.TransformToVisual(null).TransformPoint(new Windows.Foundation.Point());

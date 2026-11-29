@@ -46,7 +46,15 @@ public sealed partial class App:Application{
         },true);
         ListenToDocument("pointermove",Pointer=>{
             using(Pointer){
-                if(!Looking||!Page.ViewportOpen){return;}
+                if(DragPointer==Pointer.GetPropertyAsInt32("pointerId")){
+                    Page.MoveWorkspacePointer(Pointer.GetPropertyAsDouble("clientX"),Pointer.GetPropertyAsDouble("clientY"),
+                        Pointer.GetPropertyAsBoolean("shiftKey"));
+                    return;
+                }
+                if(!Looking||!Page.ViewportOpen){
+                    if(Page.ViewportOpen){Page.HoverWorkspacePointer(Pointer.GetPropertyAsDouble("clientX"),Pointer.GetPropertyAsDouble("clientY"));}
+                    return;
+                }
                 Page.TurnViewport((float)Pointer.GetPropertyAsDouble("movementX"),(float)Pointer.GetPropertyAsDouble("movementY"));
             }
         },true);
@@ -55,7 +63,7 @@ public sealed partial class App:Application{
                 Looking=false;
                 if(DragPointer==Pointer.GetPropertyAsInt32("pointerId")){
                     DragPointer=null;
-                    Page.EndWorkspacePointer(Pointer.GetPropertyAsDouble("clientX"),Pointer.GetPropertyAsDouble("clientY"));
+                    Page.EndWorkspacePointer(Pointer.GetPropertyAsDouble("clientX"),Pointer.GetPropertyAsDouble("clientY"),Pointer.GetPropertyAsBoolean("shiftKey"));
                 }
             }
         },true);

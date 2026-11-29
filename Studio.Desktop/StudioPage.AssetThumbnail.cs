@@ -44,7 +44,7 @@ public sealed partial class StudioPage {
             }
             if(!CanPlace(Asset)){return;}
             var Geometry=await ReadThumbnailMesh(Folder,Asset,Token);
-            if(Version==this.ThumbnailVersion&&Geometry.Vertices.Length>0){this.AssetThumbnail.Content=MeshThumbnail(Geometry);}
+            if(Version==this.ThumbnailVersion&&Geometry is {Vertices.Length:>0}){this.AssetThumbnail.Content=MeshThumbnail(Geometry);}
         }catch(OperationCanceledException)when(Token.IsCancellationRequested){
         }catch(Exception Error){
             if(Version==this.ThumbnailVersion){this.AssetThumbnail.Content=new TextBlock{Text="プレビューを読み込めません: "+Error.Message,TextWrapping=TextWrapping.Wrap};}
@@ -61,10 +61,10 @@ public sealed partial class StudioPage {
         return Bitmap;
     }
 
-    private static Task<ScenePreviewGeometry> ReadThumbnailMesh(string Folder,ImportedAsset Asset,CancellationToken Token)=>Task.Run(()=>{
+    private static Task<ScenePreviewGeometry?> ReadThumbnailMesh(string Folder,ImportedAsset Asset,CancellationToken Token)=>Task.Run(()=>{
         var (Scene,_)=CreateAssetNode(new Document("preview.json","{\"root\":{\"id\":\"root\"}}",""),Asset,Vector3.Zero);
         return ScenePreviewGeometry.Read(Scene,Folder,null,Token);
-    },Token);
+    });
 
     private ThumbnailClip? ReadThumbnailClip(string Game,string Folder,AssetSource Source,ImportedAsset Asset,CancellationToken Token){
         foreach(var Mesh in Source.Children.Where(Item=>Item.HasSkin&&Item.AssetPath!=null).DistinctBy(Item=>Item.AssetPath)){

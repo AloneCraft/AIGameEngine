@@ -30,7 +30,7 @@ public sealed partial class ViewportCheckPage:Page{
         this.ProbeLayout.Padding=new Thickness(0);
         this.ProbeLayout.RowSpacing=0;
         this.ProbeLayout.Children.Remove(this.ViewportHost);
-        this.ProbeTools.Children.Remove(this.TransformMode);
+        this.ProbeTools.Children.Remove(this.WorkspaceTransformTools);
         this.ProbeTitle.Visibility=Visibility.Collapsed;
         this.ProbeTools.Visibility=Visibility.Collapsed;
         this.ViewportStatus.Visibility=Visibility.Collapsed;
@@ -38,7 +38,7 @@ public sealed partial class ViewportCheckPage:Page{
         Grid.SetRow(this.WorkspaceHost,0);
         Grid.SetRowSpan(this.WorkspaceHost,4);
         this.WorkspaceHost.Visibility=Visibility.Visible;
-        AttachViewport(this.ViewportHost,this.TransformMode,Visible=>this.ViewportTab.IsChecked=Visible,this.FrameWorkspace);
+        AttachViewport(this.ViewportHost,this.WorkspaceTransformTools,Visible=>this.ViewportTab.IsChecked=Visible,this.FrameWorkspace);
         this.ShowStatus();
     }
     private void FrameWorkspace(){

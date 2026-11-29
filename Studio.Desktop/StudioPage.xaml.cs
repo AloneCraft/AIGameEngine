@@ -244,7 +244,7 @@ public sealed partial class StudioPage:Page{
                 BorderThickness=new Thickness(1,0,0,0),Opacity=0,IsHitTestVisible=false};
             var Row=new Grid{Margin=new Thickness(Math.Min(Depth,7)*9,0,0,0),Tag=Node};
             Row.Children.Add(Outline);
-            Row.Children.Add(new TextBlock{Text=Node.Name,Margin=new Thickness(5,1),VerticalAlignment=VerticalAlignment.Center});
+            Row.Children.Add(new TextBlock{Text=Node.Name,CharacterSpacing=-50,Margin=new Thickness(5,1),VerticalAlignment=VerticalAlignment.Center});
             this.Nodes.Items.Add(Row);
         }
     }

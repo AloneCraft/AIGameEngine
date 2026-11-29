@@ -154,7 +154,7 @@ public sealed partial class BrowserFilesPane {
     private static ScenePreviewGeometry ReadContentGeometry(ImportedScene Scene){
         var (Sketch,_)=SceneEditing.AddImportedMesh(new Document("preview.json","{\"root\":{\"id\":\"root\"}}",""),
             "Preview","Preview.glb",false,0,0,0);
-        var Geometry=ScenePreviewGeometry.Read(Sketch,_=>Scene,CancellationToken.None);
+        var Geometry=ScenePreviewGeometry.Read(Sketch,_=>Scene);
         if(Geometry.Vertices.Length==0){throw new InvalidDataException("表示できるメッシュがありません。");}
         return Geometry;
     }
