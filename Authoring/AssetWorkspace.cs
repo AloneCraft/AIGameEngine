@@ -191,9 +191,15 @@ public sealed partial class GameWorkspace {
                 Extra=await ReadBlenderAssetAsync(SourcePath,ReadPath,Stage,Token).ConfigureAwait(false);
             }
             var RelativeFolder="Assets/Imported/"+SourceId;
+            var Manifest=Path.Combine(Destination,"source.json");
+            AssetSource? Prior=null;
+            if(Extension!=".wav"&&File.Exists(Manifest)){
+                if(!PathIsOrdinary(Destination)||!PathIsOrdinary(Manifest)){throw new IOException("アセット索引にリンクは使用できません。");}
+                Prior=JsonSerializer.Deserialize<AssetSource>(File.ReadAllText(Manifest));
+            }
             var Children=Extension==".wav"
                 ?new[]{await ImportAudioAsync(ReadPath,Stage,RelativeFolder,Token).ConfigureAwait(false)}
-                :AssetGltf.Read(ReadPath).WriteAssets(Stage,RelativeFolder,Token,Extra).ToArray();
+                :AssetGltf.Read(ReadPath).WriteAssets(Stage,RelativeFolder,Token,Extra,Prior).ToArray();
             var Catalog=new AssetSource(SourceId,SourcePath,Children);
             File.Delete(Path.Combine(Stage,"normalized.glb"));
             File.Delete(Path.Combine(Stage,"details.json"));

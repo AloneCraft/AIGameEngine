@@ -35,15 +35,20 @@ internal static class Program{
             return Environment.ExitCode;
         }
         var Options=Defaults with{Games=Path.Combine(Output,"Games")};
+        if(Args.Contains("--firstperson-course")){
+            Builder.App(()=>new FirstPersonCourseProbe(Options)).Build().Run();
+            return Environment.ExitCode;
+        }
         if(Args.Contains("--viewport-transform-check")){
             TopDownSceneProbe.CheckGizmo();
             TopDownNativeEditProbe.CheckCancellation();
             return 0;
         }
-        if(Args.Contains("--topdown-native-edit")){
+        if(Args.Contains("--topdown-native-edit")||Args.Contains("--firstperson-native-edit")){
             if(!NativeGpu){throw new ArgumentException("--native-webgpu が必要です。");}
-            Options.Open().Create(TopDownNativeEditProbe.Game,"TopDown");
-            Builder.App(()=>new TopDownNativeEditProbe(Options,Output)).Build().Run();
+            var Template=Args.Contains("--firstperson-native-edit")?"FirstPerson":"TopDown";
+            Options.Open().Create(Template+" Win32 Edit Probe",Template);
+            Builder.App(()=>new TopDownNativeEditProbe(Options,Output,Template)).Build().Run();
             return Environment.ExitCode;
         }
         const string ReportOption="--physics-report-ui=";
@@ -106,13 +111,20 @@ internal static class Program{
                 .UseHeadless(Host=>Host.WithSize(1280,800)).Build().Run();
             return Environment.ExitCode;
         }
+        if(Args.Contains("--asset-reference-reopen")){
+            var Reopen=WorkspaceOptions.Parse(Args);
+            var Source=Reopen.Open().ImportedAssets(AssetReferenceProbe.GameName).Single().Path;
+            Builder.App(()=>new AssetReferenceProbe(Reopen,AssetReferenceProbe.GameName,Source,Reopen:true)).Build().Run();
+            return Environment.ExitCode;
+        }
         if(Args.Contains("--asset-references")){
             const string Game=AssetReferenceProbe.GameName;
             var Workspace=Options.Open();
-            Workspace.Create(Game,"TopDown");
+            Workspace.Create(Game,"FirstPerson");
             var Folder=Directory.CreateDirectory(Path.Combine(Output,"asset-source")).FullName;
-            var Source=Path.Combine(Folder,"crate.gltf");
-            AssetReimportProbe.WriteTriangle(Source,1,ReplaceLikeBlender:false,MeshName:"Crate");
+            var Source=Path.Combine(Folder,"crate.glb");
+            Console.WriteLine("再起動確認の --games "+Options.Games);
+            AssetReferenceProbe.WriteMeshes(Source,"Crate","Marker");
             Workspace.ImportAssetAsync(Game,Source,default).GetAwaiter().GetResult();
             UnoPlatformHostBuilder.Create().App(()=>new AssetReferenceProbe(Options,Game,Source))
                 .UseHeadless(Host=>Host.WithSize(1280,800)).Build().Run();
@@ -132,7 +144,8 @@ internal static class Program{
                 .UseHeadless(Host=>Host.WithSize(1280,800)).Build().Run();
             return Environment.ExitCode;
         }
-        if(Args.Contains("--topdown-score-review-ui")){
+        if(Args.Contains("--topdown-score-review-ui")||Args.Contains("--firstperson-course-review-ui")){
+            if(Args.Contains("--firstperson-course-review-ui")){Environment.SetEnvironmentVariable("AIGE_TEST_FIRSTPERSON_COURSE_CHAT","1");}
             var ReviewOptions=WorkspaceOptions.Parse(Args);
             var Evidence=Args.ElementAt(Array.IndexOf(Args,"--evidence")+1);
             UnoPlatformHostBuilder.Create().App(()=>new TopDownScoreReviewProbe(ReviewOptions,Evidence))
@@ -142,6 +155,12 @@ internal static class Program{
         if(Args.Contains("--topdown-debug-ui")){
             var DebugOptions=WorkspaceOptions.Parse(Args);
             UnoPlatformHostBuilder.Create().App(()=>new TopDownDebuggerProbe(DebugOptions,Args.Contains("--edit-score"),Args.Contains("--stop-at-breakpoint")))
+                .UseHeadless(Host=>Host.WithSize(1280,800)).Build().Run();
+            return Environment.ExitCode;
+        }
+        if(Args.Contains("--firstperson-course-debug-ui")){
+            var DebugOptions=WorkspaceOptions.Parse(Args);
+            UnoPlatformHostBuilder.Create().App(()=>new FirstPersonCourseDebuggerProbe(DebugOptions))
                 .UseHeadless(Host=>Host.WithSize(1280,800)).Build().Run();
             return Environment.ExitCode;
         }
@@ -168,10 +187,10 @@ internal static class Program{
         Options.Open().Save("Studio Test",Probe.FlowSourceFile,Probe.FlowSource,"new");
         Options.Open().Save("Studio Test","GameDesign.md","# Studio Probe\n","new");
         var ViewportPlacement=Args.Contains("--viewport-placement");
-        if(ViewportPlacement){Options.Open().Save("Studio Test",Probe.ViewportScene,
+        var CoordinateFields=Args.Contains("--coordinate-fields");
+        if(ViewportPlacement||CoordinateFields){Options.Open().Save("Studio Test",Probe.ViewportScene,
             """{"root":{"id":"test-root","name":"Root","children":[],"components":[]}}""","new");}
-        UnoPlatformHostBuilder.Create().App(()=>new Probe(Options,Output,LanguageUi,Args.Contains("--project-list-density"),ViewportPlacement))
-            .UseHeadless(Host=>Host.WithSize(1280,800)).Build().Run();
+        Builder.App(()=>new Probe(Options,Output,LanguageUi,Args.Contains("--project-list-density"),ViewportPlacement,CoordinateFields)).Build().Run();
         return Environment.ExitCode;
     }
 }
@@ -220,7 +239,7 @@ internal sealed class ViewportFallbackProbe(string Output,bool NativeGpu):Applic
     }
 }
 
-internal sealed class Probe(WorkspaceOptions Options,string Output,bool LanguageUi=false,bool ProjectListDensity=false,bool ViewportPlacement=false):Application{
+internal sealed class Probe(WorkspaceOptions Options,string Output,bool LanguageUi=false,bool ProjectListDensity=false,bool ViewportPlacement=false,bool CoordinateFields=false):Application{
     internal const string ViewportScene="Scenes/ViewportProbe.json";
     internal const string LanguageSourceFile="Source/EditorAssist.cs";
     internal const string LanguageSource="class EditorAssist { int Count => 1; int Read() => this.Count; }";
@@ -251,7 +270,8 @@ internal sealed class Probe(WorkspaceOptions Options,string Output,bool Language
         var Page=new StudioPage(Options);
         Page.Loaded+=async (_,_)=>{
             try{
-                if(ProjectListDensity||ViewportPlacement){
+                if(CoordinateFields){await this.CheckCoordinates(Page);}
+                else if(ProjectListDensity||ViewportPlacement){
                     if(ProjectListDensity){await CheckProjectListDensity(Page);}
                     if(ViewportPlacement){await this.CheckViewportPlacement(Page);}
                 }
@@ -265,7 +285,7 @@ internal sealed class Probe(WorkspaceOptions Options,string Output,bool Language
         this.TestWindow.Activate();
     }
 
-    private static async Task CheckProjectListDensity(StudioPage Page){
+    private async Task CheckProjectListDensity(StudioPage Page){
         await Task.Yield();
         var Panel=(StackPanel)Page.FindName("GameProjectItems");
         var FontSize=(ComboBox)Page.FindName("ContentFontSize");
@@ -302,6 +322,19 @@ internal sealed class Probe(WorkspaceOptions Options,string Output,bool Language
             SmallHeight??=Height;
             Console.WriteLine($"文字 {Name.FontSize:F0} px、行高 {Height:F2} px、左メニュー行高 {SceneTab.ActualHeight:F2} px、左右の行間 {Gap:F2} px、アイコンと名前の間隔 1 px、名前の字間 {Name.CharacterSpacing*Name.FontSize/1000:F2} px");
         }
+        var Digits=(ComboBox)Page.FindName("CoordinateDigitsBox");
+        if(Digits.SelectedIndex!=2||Digits.Items.Count!=13){throw new InvalidDataException("座標の表示桁の初期値または選択範囲が不正です。");}
+        foreach(var Value in new[]{0,12}){
+            Digits.SelectedIndex=Value;
+            await Task.Yield();
+            var Reopened=new StudioPage(Options);
+            try{
+                if(((ComboBox)Reopened.FindName("CoordinateDigitsBox")).SelectedIndex!=Value){
+                    throw new InvalidDataException("再度開いた Studio で座標の表示桁が復元されません。");
+                }
+            }finally{Reopened.Stop();}
+        }
+        Console.WriteLine("座標の通常色は初期値2桁で、0桁と12桁の選択を新しい Studio 画面に復元しました。");
     }
 
     private async Task CheckViewportPlacement(StudioPage Page){
@@ -349,6 +382,79 @@ internal sealed class Probe(WorkspaceOptions Options,string Output,bool Language
             throw new InvalidDataException("配置した床がファイルに保存されていません。");
         }
         Console.WriteLine("ビューポートの配置メニューで床を追加し、画面位置から選び直して保存しました。");
+    }
+
+    private async Task CheckCoordinates(StudioPage Page){
+        T Find<T>(string name) where T:FrameworkElement=>(T)Page.FindName(name);
+        const string coordinate="-12.3456789012345678901234567890123456789";
+        var workspace=Options.Open();
+        var scene=workspace.Read("Studio Test",ViewportScene);
+        var (text,id)=SceneEditing.AddFloor(scene);
+        workspace.Save("Studio Test",ViewportScene,text,scene.Revision);
+        Find<ListView>("Files").SelectedItem=ViewportScene;
+        await Task.Yield();
+        var nodes=Find<ListView>("Nodes");
+        nodes.SelectedItem=nodes.Items.Cast<Grid>().Single(row=>((SceneEntry)row.Tag).Id==id);
+        (TextBox Input,TextBlock Display,TextBox[] OtherAxes) ReadFields(){
+            var card=Find<StackPanel>("ComponentCards").Children.OfType<Expander>().First(c=>Equals(c.Header,"Transform"));
+            card.IsExpanded=true;
+            Page.UpdateLayout();
+            var axes=((StackPanel)card.Content).Children.OfType<Grid>().First(g=>g.Children.OfType<Grid>().Count()==3);
+            var fields=axes.Children.OfType<Grid>().Select(axis=>(Grid)axis.Children[1]).ToArray();
+            return (fields[0].Children.OfType<TextBox>().Single(),fields[0].Children.OfType<TextBlock>().Single(),
+                fields.Skip(1).Select(field=>field.Children.OfType<TextBox>().Single()).ToArray());
+        }
+        var (input,display,otherAxes)=ReadFields();
+        if(input.TextAlignment!=TextAlignment.Right){throw new InvalidDataException("R の数値が右揃えになりません。");}
+        input.Focus(FocusState.Programmatic);
+        await Task.Yield();
+        if(display.Visibility!=Visibility.Collapsed){throw new InvalidDataException("編集時に表示レイヤーが残っています。");}
+        input.Text=coordinate;
+        Find<Button>("SaveButton").Focus(FocusState.Programmatic);
+        await Task.Yield();
+        var runs=display.Inlines.OfType<Microsoft.UI.Xaml.Documents.Run>().ToArray();
+        if(display.Visibility!=Visibility.Visible||runs[0].Text!="-12.34"||runs[1].Text!=coordinate[6..]||
+            runs[1].Foreground.Opacity>=1||input.Text!=coordinate){throw new InvalidDataException("表示境界または編集精度が一致しません。");}
+        var save=(IInvokeProvider)new ButtonAutomationPeer(Find<Button>("SaveButton"));
+        void CheckSavedAxes(string raw){
+            save.Invoke();
+            var saved=workspace.Read("Studio Test",ViewportScene);
+            var position=SceneEditing.Inspect(saved,id)["components"]!.AsArray().Single(c=>
+                ((string?)c?["type"])?.EndsWith(".Transform",StringComparison.Ordinal)==true)!["members"]!["Position"]!;
+            if(position["R"]!.ToJsonString()!=raw||position["U"]!.ToJsonString()!=otherAxes[0].Text||
+                position["F"]!.ToJsonString()!=otherAxes[1].Text){
+                throw new InvalidDataException("座標の精度または未編集の軸が保存時に変化しました: "+raw);
+            }
+            (input,display,otherAxes)=ReadFields();
+            runs=display.Inlines.OfType<Microsoft.UI.Xaml.Documents.Run>().ToArray();
+        }
+        foreach(var (raw,normal,tail) in new[]{
+            ("0","0.00",""),("1.2300","1.23","00"),("-0.000001","-0.00","0001"),
+            ("4503599627370497.01234567890123456789","4503599627370497.01","234567890123456789")
+        }){
+            input.Text=raw;
+            await Task.Yield();
+            if(runs[0].Text!=normal||runs[1].Text!=tail||input.Text!=raw){
+                throw new InvalidDataException("表示または元の座標が一致しません: "+raw);
+            }
+            CheckSavedAxes(raw);
+        }
+        input.Text="12.3456";
+        // Expander の展開アニメーションが終わったフレームを撮影する。
+        await Task.Delay(500);
+        Page.UpdateLayout();
+        var bitmap=new RenderTargetBitmap();
+        await bitmap.RenderAsync(Page);
+        byte[] pixels=(await bitmap.GetPixelsAsync()).ToArray();
+        if(!pixels.Any(channel=>channel!=0)){throw new InvalidDataException("座標の画面キャプチャが空です。");}
+        using var image=SKImage.FromPixelCopy(new SKImageInfo(bitmap.PixelWidth,bitmap.PixelHeight,SKColorType.Bgra8888,SKAlphaType.Premul),pixels);
+        using var png=image.Encode(SKEncodedImageFormat.Png,100);
+        var filename=Path.Combine(Output,"coordinate-fields.png");
+        File.WriteAllBytes(filename,png.ToArray());
+        Console.WriteLine(filename);
+        input.Text=coordinate;
+        CheckSavedAxes(coordinate);
+        Console.WriteLine("R の表示は -12.34 と薄い残余桁、編集時・保存後は全桁を保持しました。");
     }
 
     private async Task CheckLanguage(StudioPage Page){
@@ -571,7 +677,7 @@ internal sealed class Probe(WorkspaceOptions Options,string Output,bool Language
         }
         var Transform=Cards.Children.Cast<Expander>().First(C=>C.Header?.ToString()=="Transform");
         var Body=(StackPanel)Transform.Content;
-        var R=Body.Children.OfType<Grid>().SelectMany(Grid=>Grid.Children.OfType<Grid>()).SelectMany(Axis=>Axis.Children.OfType<TextBox>())
+        var R=Descendants(Body).OfType<TextBox>()
             .Single(Input=>Microsoft.UI.Xaml.Automation.AutomationProperties.GetName(Input)=="Position.R");
         foreach(var FontIndex in new[]{0,3}){
             Control<ComboBox>("ContentFontSize").SelectedIndex=FontIndex;

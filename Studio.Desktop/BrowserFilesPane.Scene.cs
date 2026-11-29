@@ -57,10 +57,12 @@ public sealed partial class BrowserFilesPane {
     private string? LastPreviewPath;
     private string? PreviewedScenePath;
     private string? PendingSelection;
+    private (Document Scene,string Id,System.Numerics.Vector3 Position)? PlacementSurface;
     internal event Action<Document,ScenePreviewGeometry,int,bool>? PreviewReady;
     internal event Action<string?>? PreviewSelectionChanged;
 
     private void SetSceneAvailable(){
+        this.PlacementSurface=null;
         this.SceneHistory.Open(null,this.IsScene?this.Current!.Path:null);
         this.UpdateSceneHistoryControls(this.Initialized&&!this.Busy);
         this.SceneMode.Visibility=this.IsScene?Visibility.Visible:Visibility.Collapsed;
@@ -137,7 +139,14 @@ public sealed partial class BrowserFilesPane {
         this.DisplayPreview(this.SceneDraft(),Id,OpenViewport:false);
     }
 
-    internal void SelectFromViewport(string Id){
+    internal void SurfacePicked(Document Scene,string? Id,System.Numerics.Vector3 Position){
+        this.PlacementSurface=null;
+        if(Id==null||this.Current?.Path!=Scene.Path||this.Editor.Text!=Scene.Text){return;}
+        this.SelectFromViewport(Id);
+        this.PlacementSurface=(Scene,Id,Position);
+    }
+
+    private void SelectFromViewport(string Id){
         if(this.Current?.Path!=this.LastPreviewPath){return;}
         this.PendingSelection=Id;
         if(this.SceneMode.IsChecked!=true){
@@ -208,21 +217,81 @@ public sealed partial class BrowserFilesPane {
 
     private void MemberSelected(object Sender,SelectionChangedEventArgs Args)=>this.ShowMember();
 
-    private void ShowMember(){
+    private sealed record NumericInput(string[] Path,JsonNode Original,TextBox Box,string OriginalText);
+    private readonly List<NumericInput> NumericInputs=[];
+
+    private void ShowMember(bool RetainInput=false){
         var Editable=this.MemberName is not null&&this.CurrentMembers!=null;
         this.MemberValue.IsReadOnly=!Editable;
         this.ApplyMember.IsEnabled=Editable;
-        this.MemberValue.Text=Editable?this.CurrentMembers![this.MemberName!]?.ToJsonString(new JsonSerializerOptions{WriteIndented=true})??"null":"";
+        var Value=Editable?this.CurrentMembers![this.MemberName!]:null;
+        var Edits=RetainInput?this.NumericInputs.Where(Input=>Input.Box.Text!=Input.OriginalText)
+            .ToDictionary(Input=>string.Join(".",Input.Path),Input=>Input.Box.Text):null;
+        this.NumericInputs.Clear();
+        this.NumericMemberFields.Children.Clear();
+        bool Coordinate=Editable&&StudioNumberFormat.IsCoordinateMember(this.MemberName!);
+        bool Numeric=Value!=null&&IsNumeric(Value,Coordinate);
+        this.NumericMemberFields.Visibility=Numeric?Visibility.Visible:Visibility.Collapsed;
+        this.MemberValue.Visibility=Numeric?Visibility.Collapsed:Visibility.Visible;
+        this.MemberValue.Text=Editable&&!Numeric?Value?.ToJsonString(new JsonSerializerOptions{WriteIndented=true})??"null":"";
+        if(Numeric){AddFields(Value!,[]);}
+
+        void AddFields(JsonNode Node,string[] Path){
+            if(Node is JsonObject Children){
+                foreach(var Child in Children){AddFields(Child.Value!,[..Path,Child.Key]);}
+                return;
+            }
+            var Raw=Node.GetValueKind()==JsonValueKind.String?Node.GetValue<string>():Node.ToJsonString();
+            var Key=string.Join(".",Path);
+            var Label=Path.Length==0?this.MemberName!:Key;
+            var Box=new TextBox{Text=Raw,TextAlignment=TextAlignment.Right,MinWidth=0,
+                Foreground=new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.Colors.White)};
+            Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(Box,Path.Length==0?Label:this.MemberName+"."+Key);
+            var Edited=Edits?.GetValueOrDefault(Key);
+            FrameworkElement Control=Coordinate?StudioCoordinateField.Create(Box,Edited??Raw,this.CoordinateDigits):Box;
+            this.NumericInputs.Add(new(Path,Node,Box,Raw));
+            // 表示桁数を変更しても、反映前の入力（編集中の符号や桁を含む）を保持する。
+            if(Edited!=null){Box.Text=Edited;}
+            var Row=new Grid{ColumnSpacing=2};
+            Row.ColumnDefinitions.Add(new(){Width=GridLength.Auto});
+            Row.ColumnDefinitions.Add(new(){Width=new GridLength(1,GridUnitType.Star)});
+            Row.Children.Add(new TextBlock{Text=Coordinate?Label+" (m)":Label,VerticalAlignment=VerticalAlignment.Center});
+            Grid.SetColumn(Control,1);
+            Row.Children.Add(Control);
+            this.NumericMemberFields.Children.Add(Row);
+        }
+
+        static bool IsNumeric(JsonNode Node,bool AllowText){
+            if(Node is JsonObject Map){return Map.Count>0&&Map.All(Entry=>Entry.Value!=null&&IsNumeric(Entry.Value,AllowText));}
+            if(Node.GetValueKind()==JsonValueKind.Number){return true;}
+            if(!AllowText||Node.GetValueKind()!=JsonValueKind.String){return false;}
+            try{return JsonNode.Parse(Node.GetValue<string>())?.GetValueKind()==JsonValueKind.Number;}
+            catch(JsonException){return false;}
+        }
     }
 
     private void ApplySceneMember(object Sender,RoutedEventArgs Args)=>this.EditScene(()=>{
         if(this.SelectedNode is not { } Node||this.ComponentType is not { } Type||this.MemberName is not { } Member){return;}
-        var Value=JsonNode.Parse(this.MemberValue.Text);
         var Previous=this.CurrentMembers![Member];
+        var Value=this.NumericInputs.Count==0?JsonNode.Parse(this.MemberValue.Text):Previous!.DeepClone();
+        foreach(var Input in this.NumericInputs){
+            if(Input.Box.Text==Input.OriginalText){continue;}
+            var Text=Input.Box.Text.Trim();
+            JsonNode? Number;
+            try{Number=JsonNode.Parse(Text);}
+            catch(JsonException){throw new InvalidDataException(Member+" には数値を入力してください。");}
+            if(Number?.GetValueKind()!=JsonValueKind.Number){throw new InvalidDataException(Member+" には数値を入力してください。");}
+            JsonNode NewValue=Input.Original.GetValueKind()==JsonValueKind.String?JsonValue.Create(Text)!:Number;
+            if(Input.Path.Length==0){Value=NewValue;continue;}
+            var Parent=Value!;
+            foreach(var Segment in Input.Path[..^1]){Parent=Parent[Segment]!;}
+            Parent[Input.Path[^1]]=NewValue;
+        }
         if(Previous!=null&&(Value==null||Previous.GetValueKind()!=Value.GetValueKind()
             &&!(Previous.GetValueKind() is JsonValueKind.True or JsonValueKind.False&&Value.GetValueKind() is JsonValueKind.True or JsonValueKind.False))){
             throw new InvalidDataException("プロパティと同じ種類の JSON 値を入力してください。");
         }
+        if(this.NumericInputs.Count>0?this.NumericInputs.All(Input=>Input.Box.Text==Input.OriginalText):JsonNode.DeepEquals(Previous,Value)){return;}
         var Before=this.SceneDraft();
         this.SetSceneDraft(Before,SceneEditing.EditMembers(Before,Node.Id,[new(Type,Member,Previous,Value)]),Node.Id);
         this.LoadHierarchy(Node.Id);
@@ -233,6 +302,15 @@ public sealed partial class BrowserFilesPane {
     private void AddSceneFloor(object Sender,RoutedEventArgs Args)=>this.EditScene(()=>{
         var Before=this.SceneDraft();
         var (Text,Id)=SceneEditing.AddFloor(Before);
+        this.SetSceneDraft(Before,Text,Id);
+        this.LoadHierarchy(Id);
+    });
+
+    private void AddSceneWall(object Sender,RoutedEventArgs Args)=>this.EditScene(()=>{
+        var Before=this.SceneDraft();
+        var Local=this.PlacementSurface is { } Hit&&Hit.Scene.Path==Before.Path&&Hit.Scene.Text==Before.Text&&Hit.Id==this.SelectedNode?.Id
+            ?ScenePreviewGeometry.RelativeToSceneRoot(Before.Text,Hit.Position):System.Numerics.Vector3.Zero;
+        var (Text,Id)=SceneEditing.AddWall(Before,(decimal)Local.X,(decimal)Local.Y,(decimal)Local.Z);
         this.SetSceneDraft(Before,Text,Id);
         this.LoadHierarchy(Id);
     });

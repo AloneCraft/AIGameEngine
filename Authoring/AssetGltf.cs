@@ -1,4 +1,5 @@
 using System.Buffers.Binary;
+using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 
@@ -100,9 +101,16 @@ internal sealed class AssetGltf(JsonObject Model,byte[] Binary){
         return Offset;
     }
 
-    internal IEnumerable<ImportedAsset> WriteAssets(string Stage,string Prefix,CancellationToken Token,ImportedAsset[] Extra){
+    internal IEnumerable<ImportedAsset> WriteAssets(string Stage,string Prefix,CancellationToken Token,ImportedAsset[] Extra,AssetSource? Prior){
         var Meshes=ArrayOf(Model,"meshes");
         var Nodes=ArrayOf(Model,"nodes");
+        static string? NameOf(JsonNode? Item)=>(string?)Item?["name"];
+        var MeshNameCounts=Meshes.Select(NameOf).OfType<string>().CountBy(Name=>Name,StringComparer.Ordinal)
+            .ToDictionary(StringComparer.Ordinal);
+        var UniqueNodeNames=Nodes.Select(NameOf).OfType<string>().CountBy(Name=>Name,StringComparer.Ordinal)
+            .Where(Pair=>Pair.Value==1&&!string.IsNullOrWhiteSpace(Pair.Key)).Select(Pair=>Pair.Key).ToHashSet(StringComparer.Ordinal);
+        var PriorMeshes=(Prior?.Children??[]).Where(Child=>Child.Kind=="メッシュ").ToLookup(Child=>Child.Name,StringComparer.Ordinal);
+        string? SourceRevision=null;
         var IsBlenderSource=Extra.Any(Item=>Item.BlenderObject!=null);
         var Names=new Dictionary<string,int>(StringComparer.Ordinal);
         long WrittenBytes=0;
@@ -119,6 +127,16 @@ internal sealed class AssetGltf(JsonObject Model,byte[] Binary){
                 var Id=GameWorkspace.AssetId(Key+":"+Duplicate);
                 if(Field=="meshes"){
                     var Uses=Nodes.Select((Node,NodeIndex)=>(Node,NodeIndex)).Where(Entry=>(int?)Entry.Node?["mesh"]==Index).ToArray();
+                    var PriorWithName=PriorMeshes[Name];
+                    if(NameOf(Item) is not {Length:>0} MeshName||MeshNameCounts[MeshName]>1||
+                        PriorWithName.Any(Child=>Child.Id!=Id)){
+                        var Anchors=Uses.Select(Entry=>NameOf(Entry.Node)).OfType<string>()
+                            .Where(UniqueNodeNames.Contains).Order(StringComparer.Ordinal).ToArray();
+                        // 識別できない変更は新しい子として提示し、既存配置と同じパスを上書きしない。
+                        var Identity=Anchors.Length>0?"nodes:"+JsonSerializer.Serialize(new{Name=NameOf(Item),Anchors})
+                            :"revision:"+(SourceRevision??=Revision())+":"+Index;
+                        Id=GameWorkspace.AssetId("gltf-mesh:"+Identity);
+                    }
                     var SkinIndices=Uses.Where(Entry=>Entry.Node!["skin"]!=null).Select(Entry=>(int)Entry.Node!["skin"]!).Distinct().ToArray();
                     if(Uses.Length==0){
                         yield return new(Id,Kind,Name,"シーン内のノードから参照されていません。");
@@ -163,6 +181,15 @@ internal sealed class AssetGltf(JsonObject Model,byte[] Binary){
             var Match=Matches[0];
             var PathName=WriteVariant(Item.Id,Match.Mesh!.Value,Match.Skin??-1,Match.Index);
             yield return Item with{AssetPath=PathName,HasSkin=Match.Skin!=null};
+        }
+
+        string Revision(){
+            using var Hash=SHA256.Create();
+            using var Stream=new CryptoStream(System.IO.Stream.Null,Hash,CryptoStreamMode.Write);
+            JsonSerializer.Serialize(Stream,Model);
+            Stream.Write(Binary);
+            Stream.FlushFinalBlock();
+            return Convert.ToHexString(Hash.Hash!);
         }
 
         string WriteVariant(string Id,int MeshIndex,int SkinIndex,int? SelectedNode){

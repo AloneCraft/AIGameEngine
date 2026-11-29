@@ -6,4 +6,9 @@
 Games/
 **/*.user
 Templates/*/Assets/
+!Templates/FirstPerson/Assets/
+Templates/FirstPerson/Assets/*
+!Templates/FirstPerson/Assets/Sounds/
+Templates/FirstPerson/Assets/Sounds/*
+!Templates/FirstPerson/Assets/Sounds/Checkpoint.wav
 src/Entities/Generated/

@@ -48,6 +48,7 @@ public sealed partial class StudioPage{
         this.NavigationPreview.InputHost.PointerMoved+=this.MoveGizmoDrag;
         this.NavigationPreview.InputHost.PointerReleased+=this.EndGizmoDrag;
         this.NavigationPreview.InputHost.PointerCaptureLost+=(_,_)=>this.CancelGizmoDrag();
+        this.NavigationPreview.InputHost.LostFocus+=(_,_)=>this.CancelGizmoDrag();
         this.NavigationPreview.SizeChanged+=(_,_)=>this.DrawGizmo();
         this.NavigationPreview.ViewChanged+=()=>this.DispatcherQueue.TryEnqueue(this.DrawGizmo);
         this.NavigationPreview.RegisterPropertyChangedCallback(CubeViewport.IsWebGpuInitializedProperty,(_,_)=>{
@@ -60,10 +61,14 @@ public sealed partial class StudioPage{
         this.WorkspaceGrid.SizeChanged+=(_,_)=>this.UpdatePanelWidths();
     }
 
+    private (ScenePreviewGeometry Geometry,string Id,System.Numerics.Vector3 Position)? PlacementHit;
     private void SelectViewportNode(Windows.Foundation.Point Position){
         if(this.SceneGeometry is not { } Geometry){return;}
         var Ray=this.NavigationPreview.PointerRay(Position);
-        if(Geometry.Pick(Ray.Origin,Ray.Direction,Ray.Near,Ray.Far) is not { } Id){return;}
+        this.PlacementHit=null;
+        if(Geometry.PickHit(Ray.Origin,Ray.Direction,Ray.Near,Ray.Far) is not { } Hit){return;}
+        var Id=Hit.Id;
+        this.PlacementHit=(Geometry,Id,Ray.Origin+Ray.Direction*Hit.Distance);
         var Match=this.Nodes.Items.OfType<Grid>().FirstOrDefault(Row=>Row.Tag is SceneEntry Node&&Node.Id==Id);
         if(Match!=null){this.Nodes.SelectedItem=Match;}
     }
@@ -82,6 +87,7 @@ public sealed partial class StudioPage{
 
     private async void RefreshSceneViewport(Document? Doc,bool Reload=false){
         if(this.Lifetime.IsCancellationRequested||(!Reload&&Doc==this.ViewportDocument)){return;}
+        this.PlacementHit=null;
         if(Reload||Doc!=this.ViewportDocument){this.CancelGizmoDrag();this.ClearPhysicsOverlay();}
         this.ViewportLoad?.Cancel();
         var Frame=Doc?.Path!=this.ViewportDocument?.Path||this.SceneGeometry?.Vertices.Length is null or 0;

@@ -1,5 +1,7 @@
 # AIGameEngine
 
+[機能文書の入口](Document/README.md)
+
 C# とシーン JSON をゲームのソースとして扱うエンジンです。Uno Platform のデスクトップエディターは Windows・macOS・Linux（X11）を対象とし、ゲーム作成、シーンと C# の編集、AI チャットを共通化しています。ゲームのビルドホストは Windows、実行先は Windows x64、Android ネイティブ、WebGPU 対応ブラウザーです。D3D12 の 3D 編集と MCP の画像付きプレイテストは Windows x64 で行います。ECS はゲームをコンパイルするときに Roslyn がアーキタイプ、ストレージ、システムの実行コードを生成します。
 
 ## ビルドと起動

@@ -1,3 +1,4 @@
+using System.Numerics;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Automation;
@@ -10,7 +11,7 @@ public sealed partial class ViewportCheckPage:Page{
     private ScenePreviewGeometry? WorkspaceGeometry;
     private Document? WorkspaceScene;
     private bool LastWebGpuInitializationFailed;
-    internal event Action<string>? WorkspaceNodePicked;
+    internal event Action<Document,string?,Vector3>? WorkspaceNodePicked;
     internal void ClearInput(){
         this.Viewport.ClearInput();
         this.CancelWorkspaceDrag();
@@ -64,12 +65,12 @@ public sealed partial class ViewportCheckPage:Page{
     }
 
     internal void PickWorkspaceNode(double X,double Y){
-        if(this.WorkspaceGeometry is not { } Geometry){return;}
+        if(this.WorkspaceGeometry is not { } Geometry||this.WorkspaceScene is not { } Scene){return;}
         var Origin=this.ViewportHost.TransformToVisual(null).TransformPoint(new Windows.Foundation.Point());
         var Ray=this.Viewport.PointerRay(new Windows.Foundation.Point(X-Origin.X,Y-Origin.Y));
-        var Selected=Geometry.Pick(Ray.Origin,Ray.Direction,Ray.Near,Ray.Far);
-        this.SelectWorkspaceNode(Selected);
-        if(Selected!=null){this.WorkspaceNodePicked?.Invoke(Selected);}
+        var Hit=Geometry.PickHit(Ray.Origin,Ray.Direction,Ray.Near,Ray.Far);
+        this.SelectWorkspaceNode(Hit?.Id);
+        this.WorkspaceNodePicked?.Invoke(Scene,Hit?.Id,Hit is { } Found?Ray.Origin+Found.Distance*Ray.Direction:default);
     }
     internal void SelectWorkspaceNode(string? Id){
         if(this.WorkspaceGeometry is not { } Geometry||Id==this.WorkspaceSelection){return;}

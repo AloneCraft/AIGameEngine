@@ -8,10 +8,20 @@ using ModelContextProtocol.Client;
 using ModelContextProtocol.Protocol;
 
 internal sealed class TopDownScoreReviewProbe(WorkspaceOptions Options,string Evidence):Application {
-    private const string Game="TopDown Pickup";
-    private const string Level="Scenes/Lvl_TopDown.json";
-    private const string Component="TopDown_Pickup.Pickup";
-    private const string Prompt="Gold Pickup の取得点を 25 から 40 に変更して。";
+    private static bool Course=>Environment.GetEnvironmentVariable("AIGE_TEST_FIRSTPERSON_COURSE_CHAT")=="1";
+    private static string Game=>Course?"FirstPerson Course":"TopDown Pickup";
+    private static string Level=>Course?"Scenes/Lvl_FirstPerson.json":"Scenes/Lvl_TopDown.json";
+    private static string Subject=>Course?"Checkpoint Course":"Gold Pickup";
+    private static string Member=>Course?"RequiredCount":"Points";
+    private static int Initial=>Course?2:25;
+    private static int AiValue=>Course?1:40;
+    private static int McpValue=>Course?1:35;
+    private static string Prompt=>Course?"出口に必要なチェックポイント数を 2 から 1 に変更して。":"Gold Pickup の取得点を 25 から 40 に変更して。";
+    private static (string Id,string Type) Target(Document Scene){
+        var Node=SceneEditing.Outline(Scene).Single(Entry=>Entry.Name==Subject);
+        var Type=SceneEditing.Inspect(Scene,Node.Id)["components"]!.AsArray().Single(Item=>Item?["members"]?[Member]!=null)!["type"]!.GetValue<string>();
+        return (Node.Id,Type);
+    }
     private Window? Window;
 
     internal static void RunCodexFixture(string[] Args){
@@ -25,9 +35,9 @@ internal sealed class TopDownScoreReviewProbe(WorkspaceOptions Options,string Ev
         }
         var Workspace=Stage.Open();
         var Starting=Workspace.Read(Game,Level);
-        var Gold=SceneEditing.Outline(Starting).Single(Node=>Node.Name=="Gold Pickup");
-        SceneEditing.SetMember(Workspace,Game,Level,Starting.Revision,Gold.Id,Component,"Points",JsonSerializer.SerializeToElement(40));
-        Console.WriteLine(JsonSerializer.Serialize(new{type="item.completed",item=new{type="agent_message",text="Gold Pickup の取得点を 40 にする変更を提案しました。"}}));
+        var TargetMember=Target(Starting);
+        SceneEditing.SetMember(Workspace,Game,Level,Starting.Revision,TargetMember.Id,TargetMember.Type,Member,JsonSerializer.SerializeToElement(AiValue));
+        Console.WriteLine(JsonSerializer.Serialize(new{type="item.completed",item=new{type="agent_message",text=$"{Subject} の {Member} を {AiValue} に変更する提案です。"}}));
     }
 
     protected override void OnLaunched(LaunchActivatedEventArgs Args){
@@ -47,29 +57,34 @@ internal sealed class TopDownScoreReviewProbe(WorkspaceOptions Options,string Ev
         void Click(string Name)=>((IInvokeProvider)new ButtonAutomationPeer(Find<Button>(Name))).Invoke();
         var Workspace=Options.Open();
         var Original=Workspace.Read(Game,Level);
-        var Gold=SceneEditing.Outline(Original).Single(Node=>Node.Name=="Gold Pickup");
+        var TargetMember=Target(Original);
         var ReviewLayer=Find<Grid>("ReviewLayer");
         Find<CheckBox>("Audio").IsChecked=false;
-        using var Timeout=new CancellationTokenSource(TimeSpan.FromMinutes(2));
+        var LiveChat=Course&&Environment.GetEnvironmentVariable("AIGE_TEST_LIVE_COURSE_CHAT")=="1";
+        using var Timeout=new CancellationTokenSource(TimeSpan.FromMinutes(LiveChat?10:2));
         Directory.CreateDirectory(Evidence);
 
         var Fixture=Path.Combine(AppContext.BaseDirectory,"StudioDesktopProbe.exe");
         if(!File.Exists(Fixture)){throw new FileNotFoundException("検証用の応答プロセスが見つかりません。",Fixture);}
-        Environment.SetEnvironmentVariable("AIGE_CODEX_EXECUTABLE",Fixture);
+        if(!LiveChat){Environment.SetEnvironmentVariable("AIGE_CODEX_EXECUTABLE",Fixture);}
         Environment.SetEnvironmentVariable("AIGE_TEST_TOPDOWN_SCORE_CHAT","1");
         ((IToggleProvider)new ToggleButtonAutomationPeer(Find<ToggleButton>("ChatTab"))).Toggle();
-        Find<TextBox>("Prompt").Text=Prompt;
+        Find<TextBox>("Prompt").Text=LiveChat?"出口の必要数を2から1にする変更を提案して":Prompt;
         Click("SendPromptButton");
-        await WaitUntil(()=>ReviewLayer.Visibility==Visibility.Visible);
-        CheckDiff("25 → 40");
+        await WaitUntil(()=>ReviewLayer.Visibility==Visibility.Visible,LiveChat?480:8);
+        if(LiveChat){
+            Console.WriteLine("Codex CLI の実応答を Studio のレビューに表示しました。");
+            Environment.SetEnvironmentVariable("AIGE_CODEX_EXECUTABLE",Fixture);
+        }
+        CheckDiff($"{Initial} → {AiValue}");
         CheckSaved(Original.Text);
         Click("ApplyReviewButton");
-        await WaitUntil(()=>Points()==40);
-        SaveEvidence("ai-applied",40);
+        await WaitUntil(()=>Points()==AiValue);
+        SaveEvidence("ai-applied",AiValue);
         Click("UndoAiButton");
         await WaitUntil(()=>Workspace.Read(Game,Level).Text==Original.Text);
         CheckSaved(Original.Text);
-        Console.WriteLine("AI review: 25 -> 40 -> 25");
+        Console.WriteLine($"AI review: {Initial} -> {AiValue} -> {Initial}");
 
         var Assembly=Path.Combine(AppContext.BaseDirectory,"Mcp.dll");
         await using var Client=await McpClient.CreateAsync(new StdioClientTransport(new(){
@@ -79,26 +94,26 @@ internal sealed class TopDownScoreReviewProbe(WorkspaceOptions Options,string Ev
         var Revision=Scene.GetProperty("revision").GetString();
         var Arguments=new Dictionary<string,object?>{
             ["name"]=Game,["revision"]=Revision,
-            ["edits"]=new[]{new SceneEditOperation("set_member",Id:Gold.Id,Component:Component,Member:"Points"){
-                Value=JsonSerializer.SerializeToElement(35)
+            ["edits"]=new[]{new SceneEditOperation("set_member",Id:TargetMember.Id,Component:TargetMember.Type,Member:Member){
+                Value=JsonSerializer.SerializeToElement(McpValue)
             }}
         };
         var Unchanged=await Call("studio_propose_scene",Arguments);
         if(Unchanged.GetProperty("revision").GetString()!=Revision){throw new IOException("MCP の提案が承認前に適用されました。");}
-        CheckDiff("25 → 35");
+        CheckDiff($"{Initial} → {McpValue}");
         CheckSaved(Original.Text);
         Click("RejectReviewButton");
         await WaitUntil(()=>ReviewLayer.Visibility==Visibility.Collapsed);
         CheckSaved(Original.Text);
 
         await Call("studio_propose_scene",Arguments);
-        CheckDiff("25 → 35");
+        CheckDiff($"{Initial} → {McpValue}");
         Click("ApplyReviewButton");
         await WaitUntil(()=>Find<Button>("UndoMcpButton").IsEnabled);
         CheckSaved(Original.Text);
         Click("SaveButton");
-        await WaitUntil(()=>Points()==35);
-        SaveEvidence("mcp-applied",35);
+        await WaitUntil(()=>Points()==McpValue);
+        SaveEvidence("mcp-applied",McpValue);
         var BeforeUndo=await Call("studio_inspect_scene",new(){["name"]=Game});
         Click("UndoMcpButton");
         await WaitUntil(()=>!Find<Button>("UndoMcpButton").IsEnabled);
@@ -108,11 +123,34 @@ internal sealed class TopDownScoreReviewProbe(WorkspaceOptions Options,string Ev
         }
         Click("SaveButton");
         await WaitUntil(()=>Workspace.Read(Game,Level).Text.ReplaceLineEndings("\n")==Original.Text.ReplaceLineEndings("\n"));
-        SaveEvidence("restored",25);
-        Console.WriteLine("MCP review: reject, then 25 -> 35 -> 25");
+        SaveEvidence("restored",Initial);
+        Console.WriteLine($"MCP review: reject, then {Initial} -> {McpValue} -> {Initial}");
+        if(Course){
+            var Baseline=Workspace.Read(Game,Level);
+            Arguments["revision"]=(await Call("studio_inspect_scene",new(){["name"]=Game})).GetProperty("revision").GetString();
+            await Call("studio_propose_scene",Arguments);
+            CheckDiff($"{Initial} → {McpValue}");
+            ChangeOnDisk(Baseline);
+            Click("ApplyReviewButton");
+            await WaitUntil(()=>Find<TextBlock>("Status").Text.Contains("変更され",StringComparison.Ordinal));
+            if(Find<Button>("UndoMcpButton").IsEnabled||Points()!=3){throw new InvalidDataException("MCP の競合が保持されません。");}
+            Workspace.Save(Game,Level,Baseline.Text,Workspace.Read(Game,Level).Revision);
+            Find<TextBox>("Prompt").Text=Prompt;
+            Click("SendPromptButton");
+            await WaitUntil(()=>ReviewLayer.Visibility==Visibility.Visible);
+            CheckDiff($"{Initial} → {AiValue}");
+            ChangeOnDisk(Workspace.Read(Game,Level));
+            Click("ApplyReviewButton");
+            await WaitUntil(()=>ReviewLayer.Visibility==Visibility.Collapsed&&Page.IsEnabled);
+            if(Points()!=3||Find<Button>("UndoAiButton").IsEnabled){throw new InvalidDataException("チャットの競合が保持されません。");}
+            Workspace.Save(Game,Level,Baseline.Text,Workspace.Read(Game,Level).Revision);
+            Console.WriteLine("AI・MCP ともに、確認中に外部で保存された値 3 を保持しました。");
+        }
 
-        int Points()=>SceneEditing.Inspect(Workspace.Read(Game,Level),Gold.Id)["components"]!.AsArray()
-            .Single(Node=>(string?)Node?["type"]==Component)!["members"]!["Points"]!.GetValue<int>();
+        void ChangeOnDisk(Document Before)=>SceneEditing.SetMember(Workspace,Game,Level,Before.Revision,TargetMember.Id,
+            TargetMember.Type,Member,JsonSerializer.SerializeToElement(3));
+        int Points()=>SceneEditing.Inspect(Workspace.Read(Game,Level),TargetMember.Id)["components"]!.AsArray()
+            .Single(Node=>(string?)Node?["type"]==TargetMember.Type)!["members"]![Member]!.GetValue<int>();
         void CheckSaved(string Text){
             if(Workspace.Read(Game,Level).Text!=Text){throw new IOException("元のシーンが予期せず変わりました。");}
         }
@@ -126,8 +164,8 @@ internal sealed class TopDownScoreReviewProbe(WorkspaceOptions Options,string Ev
             if(Points()!=Expected){throw new InvalidDataException("保存した取得点が一致しません。");}
             File.WriteAllText(Path.Combine(Evidence,Name+".scene.json"),Workspace.Read(Game,Level).Text);
         }
-        async Task WaitUntil(Func<bool> Ready){
-            var End=DateTime.UtcNow.AddSeconds(8);
+        async Task WaitUntil(Func<bool> Ready,int Seconds=8){
+            var End=DateTime.UtcNow.AddSeconds(Seconds);
             while(!Ready()){
                 if(DateTime.UtcNow>=End){throw new TimeoutException(Find<TextBlock>("Status").Text);}
                 await Task.Delay(50,Timeout.Token);

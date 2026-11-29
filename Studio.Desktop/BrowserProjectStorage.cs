@@ -7,6 +7,11 @@ using AIGameEngine.Authoring;
 namespace AIGameEngine.Studio;
 
 internal static partial class BrowserProjectStorage {
+    [JSImport("readCoordinateDigits","aigeStudioStorage")]
+    internal static partial Task<int> ReadCoordinateDigits();
+    [JSImport("writeCoordinateDigits","aigeStudioStorage")]
+    internal static partial Task WriteCoordinateDigits(int Digits);
+
     internal static async Task Initialize(){
         if(!OperatingSystem.IsBrowser()){throw new PlatformNotSupportedException("ブラウザーで作業フォルダーを開いてください。");}
         using var Page=JSHost.GlobalThis.GetPropertyAsJSObject("document");

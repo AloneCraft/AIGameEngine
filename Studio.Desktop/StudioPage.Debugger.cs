@@ -108,9 +108,30 @@ public sealed partial class StudioPage {
         try{
             var Reply=await Session.Request("evaluate",new{expression=Expression,frameId=Frame,context="watch"},this.Lifetime.Token);
             if(this.DebugSession==Session&&this.DebugFrame==Frame){
-                this.DebugValue.Text=Expression+" = "+Reply.GetProperty("body").GetProperty("result").GetString();
+                var Body=Reply.GetProperty("body");
+                var Value=Body.GetProperty("result").GetString()??"";
+                var Type=Body.TryGetProperty("type",out var TypeName)?TypeName.GetString():null;
+                bool Numeric=Type switch{
+                    "byte" or "sbyte" or "short" or "ushort" or "int" or "uint" or "long" or "ulong" or "nint" or "nuint" or "float" or "double" or "decimal"=>true,
+                    "System.Byte" or "System.SByte" or "System.Int16" or "System.UInt16" or "System.Int32" or "System.UInt32" or "System.Int64" or "System.UInt64" or "System.IntPtr" or "System.UIntPtr" or "System.Single" or "System.Double" or "System.Decimal"=>true,
+                    null or ""=>double.TryParse(Value,System.Globalization.NumberStyles.Float,System.Globalization.CultureInfo.InvariantCulture,out _),
+                    _=>false
+                };
+                this.DebugResultExpression.Text=Expression+" =";
+                Grid.SetColumn(this.DebugValue,1);
+                Grid.SetColumnSpan(this.DebugValue,1);
+                this.DebugValue.TextAlignment=Numeric?TextAlignment.Right:TextAlignment.Left;
+                this.DebugValue.Text=Value;
             }
-        }catch(Exception Error){if(this.DebugSession==Session){this.DebugValue.Text=Error.Message;}}
+        }catch(Exception Error){
+            if(this.DebugSession==Session&&this.DebugFrame==Frame){
+                this.DebugResultExpression.Text="";
+                Grid.SetColumn(this.DebugValue,0);
+                Grid.SetColumnSpan(this.DebugValue,2);
+                this.DebugValue.TextAlignment=TextAlignment.Left;
+                this.DebugValue.Text=Error.Message;
+            }
+        }
     }
 
     private async void ContinueDebug(object Sender,RoutedEventArgs Args){
@@ -143,6 +164,7 @@ public sealed partial class StudioPage {
         this.DebugFrame=null;
         this.DebugContinueButton.IsEnabled=false;
         this.DebugEvaluateButton.IsEnabled=false;
+        this.DebugResultExpression.Text="";
         this.DebugValue.Text="";
     }
 

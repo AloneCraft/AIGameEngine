@@ -14,7 +14,7 @@ public sealed partial class App:Application{
         var Workspace=new BrowserFilesPane();
         Workspace.PreviewReady+=Page.ShowWorkspaceScene;
         Workspace.PreviewSelectionChanged+=Page.SelectWorkspaceNode;
-        Page.WorkspaceNodePicked+=Workspace.SelectFromViewport;
+        Page.WorkspaceNodePicked+=Workspace.SurfacePicked;
         Page.WorkspaceTransformChanged+=Workspace.ApplyViewportTransform;
         Page.AttachWorkspace(Workspace,Workspace.AttachViewport,Workspace.ShowViewport,Workspace.SetViewportStatus);
         Page.Loaded+=(_,_)=>DismissLoader();

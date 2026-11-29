@@ -236,7 +236,7 @@ public sealed partial class StudioPage {
     private async void EditAssetDimensions(object Sender,RoutedEventArgs Args){
         try{
             if(this.SelectedAsset is not {Box:{ } Box} Asset||this.SelectedAssetSource is not { } Source){return;}
-            TextBox Field(string Axis,decimal Value)=>new(){Header=Axis,Text=Value.ToString(System.Globalization.CultureInfo.CurrentCulture)};
+            TextBox Field(string Axis,decimal Value)=>new(){Header=Axis,TextAlignment=TextAlignment.Right,Text=Value.ToString(System.Globalization.CultureInfo.CurrentCulture)};
             var R=Field("R · 幅",Box.R);var U=Field("U · 高さ",Box.U);var F=Field("F · 奥行",Box.F);
             var Fields=new StackPanel{Spacing=8};
             foreach(var FieldBox in new[]{R,U,F}){Fields.Children.Add(FieldBox);}

@@ -27,6 +27,7 @@ public sealed partial class StudioPage:Page{
         this.Options=Options;
         this.Workspace=Options.Open();
         this.InitializeComponent();
+        this.InitializeCoordinateDigits();
         this.InitializeViewport();
         this.TemplatesBox.ItemsSource=this.Workspace.Templates;
         this.TemplatesBox.SelectedIndex=0;

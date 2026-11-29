@@ -244,6 +244,7 @@
                                     <Button.Flyout>
                                         <MenuFlyout>
                                             <MenuFlyoutItem Text="床（ボックス）を追加" Click="AddFloor"/>
+                                            <MenuFlyoutItem Text="壁（ボックス）を追加" Click="AddWall"/>
                                             <MenuFlyoutItem Text="パーティクルを追加" Click="AddParticleBurst"/>
                                             <MenuFlyoutSeparator/>
                                             <MenuFlyoutItem Text="素材から配置…" Click="OpenPlacement"/>
@@ -297,7 +298,11 @@
                                     <Button x:Name="DebugContinueButton" Content="続行" Click="ContinueDebug" IsEnabled="False" Padding="1"/>
                                     <Button x:Name="DebugStopButton" Content="終了" Click="StopDebug" IsEnabled="False" Padding="1"/>
                                 </StackPanel>
-                                <TextBlock x:Name="DebugValue" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
+                                <Grid ColumnSpacing="2">
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                    <TextBlock x:Name="DebugResultExpression" TextWrapping="Wrap"/>
+                                    <TextBlock x:Name="DebugValue" Grid.Column="1" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
+                                </Grid>
                             </StackPanel>
                         </Grid>
                         <Grid x:Name="AssetWorkDock" Visibility="Collapsed" Margin="10">
@@ -442,6 +447,15 @@
                             <ComboBoxItem Content="文字 標準" Tag="14"/>
                             <ComboBoxItem Content="文字 大" Tag="18"/>
                             <ComboBoxItem Content="文字 特大" Tag="22"/>
+                        </ComboBox>
+                        <ComboBox x:Name="CoordinateDigitsBox" Header="座標の小数桁（通常色）"
+                                  HorizontalAlignment="Stretch" HorizontalContentAlignment="Right"
+                                  AutomationProperties.Name="座標を通常色で表示する小数桁数"
+                                  ToolTipService.ToolTip="残りの桁は薄く表示し、編集中は全桁を通常色で表示します。"
+                                  SelectionChanged="CoordinateDigitsChanged">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate><TextBlock Text="{Binding}" TextAlignment="Right"/></DataTemplate>
+                            </ComboBox.ItemTemplate>
                         </ComboBox>
                         <StackPanel Orientation="Horizontal" Spacing="6">
                             <CheckBox x:Name="Motion" Content="動き" IsChecked="True" MinWidth="0"/>

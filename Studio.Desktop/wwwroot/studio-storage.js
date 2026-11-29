@@ -17,6 +17,32 @@ const workspaceLock="aigameengine-studio-workspace";
 let zipImport;
 let previewAudioContext,previewAudioSource,previewAudioVersion=0;
 
+async function coordinatePreference(mode,operation){
+    const db=await new Promise((resolve,reject)=>{
+        const request=indexedDB.open("aigameengine-studio-preferences",1);
+        request.onupgradeneeded=()=>request.result.createObjectStore("settings");
+        request.onerror=()=>reject(request.error);
+        request.onsuccess=()=>resolve(request.result);
+    });
+    try{
+        return await new Promise((resolve,reject)=>{
+            const transaction=db.transaction("settings",mode);
+            const request=operation(transaction.objectStore("settings"));
+            transaction.oncomplete=()=>resolve(request.result);
+            transaction.onabort=()=>reject(transaction.error??request.error);
+        });
+    }finally{db.close();}
+}
+
+export async function readCoordinateDigits(){
+    const value=await coordinatePreference("readonly",store=>store.get("coordinateDigits"));
+    return Number.isInteger(value)?value:-1;
+}
+
+export async function writeCoordinateDigits(value){
+    await coordinatePreference("readwrite",store=>store.put(value,"coordinateDigits"));
+}
+
 function pathSegments(path,extension=textPath) {
     const segments=path.split("/");
     if(path.length>512 || segments.length>24 || segments.some(s=>!s || s==="." || s===".." || /[\\:\x00-\x1f]/u.test(s))

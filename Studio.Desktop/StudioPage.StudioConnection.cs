@@ -102,7 +102,8 @@ public sealed partial class StudioPage {
                     this.Status.Text="MCP の提案を却下しました";
                     return;
                 }
-                if(this.Game!=Game||this.LiveSceneRevision(this.ReadLiveScene())!=Revision){
+                if(this.Game!=Game||this.LiveSceneRevision(this.ReadLiveScene())!=Revision
+                    ||this.Workspace.Read(Game!,Scene.Path).Revision!=Scene.Revision){
                     throw new IOException("MCP の提案を確認している間にシーンが変更されました。");
                 }
                 this.ApplyExternalSceneEdit(Scene,Edits);

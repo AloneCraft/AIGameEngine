@@ -771,14 +771,15 @@ async function start() {
         pointer=null;
         api.Point(0,0,false,0);
     }
-    window.addEventListener("blur",()=>{
+    function releaseInput(){
         if(!active) return;
         for(const key of held) api.Key(key,false);
         held.clear();
         cancelPointer();
         clearGamepad();
-    });
-    document.addEventListener("visibilitychange",()=>{if(active&&document.hidden)clearGamepad();});
+    }
+    window.addEventListener("blur",releaseInput);
+    document.addEventListener("visibilitychange",()=>{if(document.hidden)releaseInput();});
     canvas.addEventListener("contextmenu",e=>e.preventDefault());
     canvas.addEventListener("pointerdown",e=>{
         if(!active||!e.isPrimary) return;

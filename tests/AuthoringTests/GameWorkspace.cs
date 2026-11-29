@@ -8,6 +8,48 @@ public sealed class GameWorkspace{
     private const string Game="Clip Game";
     private const string SourceId="0123456789abcdef01234567";
 
+    [Theory]
+    [InlineData("Shared",true)]
+    [InlineData(null,true)]
+    [InlineData(null,false)]
+    public async Task ReorderedMeshesProtectPlacedReferences(string? MeshName,bool NamedNodes){
+        var Root=Directory.CreateTempSubdirectory("aige-mesh-order-").FullName;
+        try{
+            var GameRoot=Directory.CreateDirectory(Path.Combine(Root,Game)).FullName;
+            File.WriteAllText(Path.Combine(GameRoot,"game.json"),"{}");
+            var Workspace=new Target(ComponentForms.RepositoryRoot(),Root,null);
+            var Source=Path.Combine(Root,"Objects.gltf");
+            async Task<Dictionary<string,string>> Import(params string[] Names){
+                await File.WriteAllTextAsync(Source,JsonSerializer.Serialize(new{
+                    asset=new{version="2.0"},scene=0,scenes=new[]{new{nodes=Enumerable.Range(0,Names.Length)}},
+                    nodes=Names.Select((Name,Index)=>new{name=NamedNodes?Name:null,mesh=Index}),
+                    meshes=Names.Select(Name=>new{name=MeshName,primitives=new[]{new{mode=Name=="Crate"?4:0,attributes=new{POSITION=0}}}}),
+                    buffers=new[]{new{byteLength=36,uri="data:application/octet-stream;base64,"+Convert.ToBase64String(new byte[36])}},
+                    bufferViews=new[]{new{buffer=0,byteLength=36}},
+                    accessors=new[]{new{bufferView=0,componentType=5126,count=3,type="VEC3",
+                        min=new[]{0,0,0},max=new[]{0,0,0}}}
+                }));
+                var Catalog=await Workspace.ImportAssetAsync(Game,Source,CancellationToken.None);
+                return Catalog.Children.Zip(Names).ToDictionary(Pair=>Pair.Second,Pair=>Pair.First.AssetPath!);
+            }
+            var Before=await Import("Crate","Marker");
+            var PlacedMesh=Path.Combine(GameRoot,Before["Crate"]);
+            var Original=await File.ReadAllBytesAsync(PlacedMesh);
+            var After=await Import("Marker","Crate");
+            if(!NamedNodes){
+                Assert.DoesNotContain(Before["Crate"],After.Values);
+                Assert.Equal(Original,await File.ReadAllBytesAsync(PlacedMesh));
+                return;
+            }
+            Assert.Equal(Before["Crate"],After["Crate"]);
+            Assert.Equal(Before["Marker"],After["Marker"]);
+            Assert.NotEqual(After["Crate"],After["Marker"]);
+            var Remaining=await Import("Marker");
+            Assert.Equal(After["Marker"],Remaining["Marker"]);
+            Assert.NotEqual(Before["Crate"],Remaining["Marker"]);
+        }finally{Directory.Delete(Root,true);}
+    }
+
     [Fact,Trait("Category","Unit")]public async Task ImportAudioKeepsReferenceAndLastValidData(){
         var Root=Directory.CreateTempSubdirectory("aige-audio-").FullName;
         try{

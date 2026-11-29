@@ -63,6 +63,12 @@
                                 <Button Content="ZIP を開く" Click="ImportProjectZip"/>
                                 <Button x:Name="ExportZip" Content="ZIP を保存" Click="ExportProject"/>
                                 <CheckBox x:Name="ThumbnailMotion" Content="一覧の動き" IsChecked="True" Checked="ThumbnailMotionChanged" Unchecked="ThumbnailMotionChanged"/>
+                                <ComboBox x:Name="CoordinatePrecision" Header="座標の小数桁（通常色）" HorizontalAlignment="Stretch"
+                                          HorizontalContentAlignment="Right" SelectionChanged="CoordinatePrecisionChanged">
+                                    <ComboBox.ItemContainerStyle>
+                                        <Style TargetType="ComboBoxItem"><Setter Property="HorizontalContentAlignment" Value="Right"/></Style>
+                                    </ComboBox.ItemContainerStyle>
+                                </ComboBox>
                 <ComboBox x:Name="ContentFontSize" AutomationProperties.Name="コンテンツの文字サイズ" SelectedIndex="1" SelectionChanged="ContentFontSizeChanged">
                     <ComboBoxItem Content="文字 小" Tag="12"/>
                     <ComboBoxItem Content="文字 標準" Tag="14"/>
@@ -193,6 +199,9 @@
                         <StackPanel Spacing="2">
                             <StackPanel Orientation="Horizontal" Spacing="2">
                                 <Button x:Name="AddFloor" Content="床を追加" Click="AddSceneFloor"/>
+                                <Button Content="壁を追加" Click="AddSceneWall"/>
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal" Spacing="2">
                                 <Button x:Name="AddParticleBurst" Content="パーティクルを追加" Click="AddSceneParticleBurst"/>
                                 <Button x:Name="SaveScenePartButton" Content="部品として保存" IsEnabled="False" Click="SaveScenePart"/>
                             </StackPanel>
@@ -213,6 +222,7 @@
                         <ComboBox Grid.Row="1" x:Name="Members" Header="プロパティ" HorizontalAlignment="Stretch" SelectionChanged="MemberSelected"/>
                         <TextBox Grid.Row="2" x:Name="MemberValue" Header="値（JSON）" AcceptsReturn="True"
                                  FontFamily="Consolas" ScrollViewer.VerticalScrollBarVisibility="Auto"/>
+                        <StackPanel Grid.Row="2" x:Name="NumericMemberFields" Visibility="Collapsed" Spacing="2"/>
                         <StackPanel Grid.Row="3" Spacing="2">
                             <StackPanel Spacing="2">
                                 <Button x:Name="ApplyMember" Content="値を反映" Click="ApplySceneMember"/>

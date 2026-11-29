@@ -12,7 +12,7 @@ public sealed partial class StudioPage {
         try{
             if(this.Game is not { } Game){throw new InvalidOperationException("先にゲームを開いてください。");}
             var LauncherPort=FabSocket.ReadLauncherPort();
-            var Port=new NumberBox{Header="ソケットポート",Value=this.FabPort??LauncherPort??DefaultFabPort,Minimum=1024,Maximum=65535};
+            var Port=new NumberBox{Header="ソケットポート",Value=this.FabPort??LauncherPort??DefaultFabPort,Minimum=1024,Maximum=65535,TextAlignment=TextAlignment.Right};
             var Panel=new StackPanel{Spacing=2};
             Panel.Children.Add(new HyperlinkButton{Content="Fab を開く",NavigateUri=new Uri("https://www.fab.com/")});
             Panel.Children.Add(new TextBlock{Text="Epic Games Launcher の Fab で Custom (socket port) を選び、同じポート番号を指定します。",TextWrapping=TextWrapping.Wrap});

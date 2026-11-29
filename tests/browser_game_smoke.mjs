@@ -3,12 +3,16 @@ import { createServer } from "node:http";
 import { mkdtemp, readFile, stat, writeFile } from "node:fs/promises";
 import { createReadStream } from "node:fs";
 import path from "node:path";
+import { createHash } from "node:crypto";
 import { setTimeout as delay } from "node:timers/promises";
+import {prepareBrowserScene,verifyBrowserScene} from "./browser_studio_scene.mjs";
 
 const [rootArg, browserExe, evidenceArg, mode = "game", ...options] = process.argv.slice(2);
-if (!rootArg || !browserExe || !evidenceArg) throw Error("Usage: node browser_game_smoke.mjs <published wwwroot> <Chromium executable> <evidence directory> [game|topdown|studio|studio-fallback] [--hardware] [--cross-frame-fixture] [--virtual-shadow-order] [--pickup [--standard-gamepad] [--touch-move]] [--fbx-playback] [--frame-profile] [--keyboard-move|--gamepad-drive]");
+if (!rootArg || !browserExe || !evidenceArg) throw Error("Usage: node browser_game_smoke.mjs <published wwwroot> <Chromium executable> <evidence directory> [game|topdown|studio|studio-fallback] [--hardware] [--cross-frame-fixture] [--virtual-shadow-order] [--pickup [--standard-gamepad] [--touch-move]] [--fbx-playback] [--frame-profile] [--keyboard-move [--switch-tab] [--checkpoint-course]|--gamepad-drive]");
 if (!["game", "topdown", "studio", "studio-fallback"].includes(mode)) throw Error("Expected game, topdown, studio or studio-fallback mode.");
 const fallback=mode==="studio-fallback";
+const editScene=options.includes("--edit-scene");
+if(editScene&&mode!=="studio")throw Error("--edit-scene requires studio mode.");
 const hardware=options.includes("--hardware");
 const crossFrame=options.includes("--cross-frame-fixture");
 const virtualShadowOrder=options.includes("--virtual-shadow-order");
@@ -18,10 +22,16 @@ const touchMove=options.includes("--touch-move");
 const fbxPlayback=options.includes("--fbx-playback");
 const frameProfile=options.includes("--frame-profile");
 const keyboardMove=options.includes("--keyboard-move");
+const switchTab=options.includes("--switch-tab");
+const checkpointCourse=options.includes("--checkpoint-course");
+const checkpointWav=options.find(option=>option.startsWith("--checkpoint-wav="))?.slice("--checkpoint-wav=".length);
 const gamepadDrive=options.includes("--gamepad-drive");
 const movement=keyboardMove||gamepadDrive;
 const emulatedGamepad=standardGamepad||gamepadDrive;
-if(options.some(option=>!["--hardware","--cross-frame-fixture","--virtual-shadow-order","--pickup","--standard-gamepad","--touch-move","--fbx-playback","--frame-profile","--keyboard-move","--gamepad-drive"].includes(option)))throw Error("Unknown browser smoke option.");
+if(options.some(option=>!option.startsWith("--checkpoint-wav=")&&!["--hardware","--cross-frame-fixture","--virtual-shadow-order","--pickup","--standard-gamepad","--touch-move","--fbx-playback","--frame-profile","--keyboard-move","--gamepad-drive","--switch-tab","--checkpoint-course","--edit-scene"].includes(option)))throw Error("Unknown browser smoke option.");
+if(checkpointWav&&!checkpointCourse)throw Error("--checkpoint-wav requires --checkpoint-course.");
+if(switchTab&&!keyboardMove)throw Error("--switch-tab requires --keyboard-move.");
+if(checkpointCourse&&!keyboardMove)throw Error("--checkpoint-course requires --keyboard-move.");
 if(movement&&(mode!=="game"||fbxPlayback||keyboardMove&&gamepadDrive))throw Error("Select one movement input in game mode without --fbx-playback.");
 if(frameProfile&&(mode!=="topdown"||pickup))throw Error("--frame-profile requires the TopDown movement test.");
 if(fbxPlayback&&mode!=="game")throw Error("--fbx-playback requires game mode with no movement input.");
@@ -47,8 +57,13 @@ const server = createServer(async (req, res) => {
             const advance="const bytes=api.Frame(Math.round(elapsed*1000));";
             if(!source.includes(packet)||!source.includes(advance))throw Error("The browser game frame entry point changed");
             const play="source.start();";
-            if(pickup&&!source.includes(play))throw Error("The browser audio entry point changed");
+            if((pickup||checkpointWav)&&!source.includes(play))throw Error("The browser audio entry point changed");
             let instrumented=pickup?source.replace(play,`${play} gameProbe.sounds.push({id,volume,pan});`):source;
+            if(checkpointWav)instrumented=source.replace(play,`${play}
+                gameProbe.sounds.push({id,volume,pan});
+                if(pcm)crypto.subtle.digest("SHA-256",new Uint8Array(pcm).slice()).then(bytes=>{
+                    (gameProbe.soundDigests??={})[id]=Array.from(new Uint8Array(bytes),x=>x.toString(16).padStart(2,"0")).join("");
+                });`);
             if(emulatedGamepad)instrumented=instrumented.replace("pollGamepad();",`pollGamepad();
                 gameProbe.padStatus={focus:document.hasFocus(),exported:typeof api.Gamepad,buttons:padSnapshot?.[0]??null,rightTrigger:padSnapshot?.[6]??null};`);
             if(frameProfile){
@@ -81,7 +96,22 @@ const server = createServer(async (req, res) => {
             `));
             return;
         }
-        createReadStream(file).on("error", () => res.destroy()).pipe(res);
+        let asset=file;
+        // Uno emits a gzip companion for each fingerprinted WebAssembly resource.
+        // Serve it with the original MIME type so Chromium verifies the decoded bytes.
+        if(path.extname(file)===".wasm"&&/(?:^|,\s*)gzip(?:,|\s*$)/i.test(req.headers["accept-encoding"]??"")){
+            res.setHeader("Vary","Accept-Encoding");
+            const gzip=await stat(file+".gz").catch(error=>{
+                if(error.code!=="ENOENT"){throw error;}
+                return null;
+            });
+            if(gzip?.isFile()){
+                asset=file+".gz";
+                res.setHeader("Content-Encoding","gzip");
+                res.setHeader("Content-Length",gzip.size);
+            }
+        }
+        createReadStream(asset).on("error", () => res.destroy()).pipe(res);
     } catch { res.writeHead(404).end(); }
 });
 await new Promise(r => server.listen(0, "127.0.0.1", r));
@@ -250,6 +280,7 @@ try {
                 return result;
             };
         }`});
+    if(editScene)await prepareBrowserScene(send);
     await send("Page.navigate",{url:origin+(frameProfile?"/?profile=ecs":"/")});
     const passed=state=>fallback
         ? state?.uiReady && state.meshDraws===0 && state.frames===0
@@ -272,6 +303,17 @@ try {
     }
     if(movement){
         const read=async expression=>(await send("Runtime.evaluate",{expression,returnByValue:true})).result.value;
+        if(checkpointCourse){
+            const initial=await read(`(() => {
+                const hud=document.querySelector("#screen-text");
+                gameProbe.hudHistory=[hud.textContent];
+                new MutationObserver(()=>{
+                    if(gameProbe.hudHistory.at(-1)!==hud.textContent)gameProbe.hudHistory.push(hud.textContent);
+                }).observe(hud,{subtree:true,childList:true,characterData:true});
+                return hud.textContent;
+            })()`);
+            if(!initial?.includes("Checkpoints 0/2"))throw Error("コースの開始 HUD を確認できません。 "+initial);
+        }
         const drawPositions=async()=>{
             const groups=Map.groupBy(await read("gameProbe.draws"),draw=>draw.mesh);
             return new Map([...groups].filter(([,items])=>items.length===1).map(([id,[draw]])=>[id,draw.position]));
@@ -303,6 +345,28 @@ try {
                 shift=matchingMove(shifts(start,await drawPositions()));
             }
             if(gamepadDrive)activeTrigger=await read("gameProbe.padStatus?.rightTrigger");
+            if(switchTab){
+                await read('gameProbe.visibility=[]; document.addEventListener("visibilitychange",()=>gameProbe.visibility.push(document.visibilityState)); true');
+                const current=pages.find(page=>page.type==="page").id;
+                const {targetId}=await send("Target.createTarget",{url:"about:blank"});
+                try{
+                    await send("Target.activateTarget",{targetId});
+                    for(let i=0;i<40&&!(await read("document.hidden"));i++)await delay(50);
+                    if(!(await read("document.hidden")))throw Error("ゲームのタブを非表示にできませんでした。");
+                    await send("Target.activateTarget",{targetId:current});
+                    for(let i=0;i<40&&(await read("document.hidden"));i++)await delay(50);
+                    const visibility=await read("gameProbe.visibility");
+                    if(!visibility.includes("hidden")||visibility.at(-1)!=="visible")throw Error("タブ復帰が観測できません。");
+                    await delay(500);
+                    const resumed=await drawPositions();
+                    const frame=await read("gameProbe.frames");
+                    await delay(500);
+                    const drift=matchingMove(shifts(resumed,await drawPositions()));
+                    const framesAfterResume=await read("gameProbe.frames")-frame;
+                    if(drift||framesAfterResume<=0)throw Error("復帰後の入力解除または描画継続を確認できません。 "+JSON.stringify({visibility,drift,framesAfterResume}));
+                    state.tabSwitch={visibility,framesAfterResume};
+                }finally{await send("Target.closeTarget",{targetId});}
+            }
         }finally{
             if(gamepadDrive)await trigger(0);
             else await send("Input.dispatchKeyEvent",{type:"keyUp",...key});
@@ -323,6 +387,61 @@ try {
                 throw Error("W did not move and stop the game camera: "+JSON.stringify({idle,shift,drift,input,errors,profile}));
             }
             state.keyboardMovement={...shift,horizontalDistance:length(shift)};
+        }
+        if(checkpointCourse){
+            const hud=()=>read('document.querySelector("#screen-text")?.textContent??""');
+            async function waitForCourse(text){
+                const timeout=Date.now()+30000;
+                while(Date.now()<timeout){
+                    if((await hud()).includes(text))return;
+                    await delay(50);
+                }
+                throw Error("コースの表示が切り替わりません。 "+text+" / "+await hud());
+            }
+            async function tap(letter){
+                const shortcut={key:letter,code:"Key"+letter.toUpperCase(),windowsVirtualKeyCode:letter.toUpperCase().charCodeAt(0)};
+                await send("Input.dispatchKeyEvent",{type:"rawKeyDown",...shortcut});
+                try{await delay(130);}finally{await send("Input.dispatchKeyEvent",{type:"keyUp",...shortcut});}
+            }
+            await send("Input.dispatchKeyEvent",{type:"rawKeyDown",...key});
+            try{await waitForCourse("Checkpoints 1/2");}
+            finally{await send("Input.dispatchKeyEvent",{type:"keyUp",...key});}
+            await tap("k");
+            await tap("n");
+            await waitForCourse("Checkpoints 0/2");
+            await tap("l");
+            await waitForCourse("Checkpoints 1/2");
+            await send("Input.dispatchKeyEvent",{type:"rawKeyDown",...key});
+            try{
+                await waitForCourse("Exit reached");
+            }finally{await send("Input.dispatchKeyEvent",{type:"keyUp",...key});}
+            const history=await read("gameProbe.hudHistory");
+            let from=0;
+            for(const expected of ["Checkpoints 0/2","Checkpoints 1/2","Checkpoints 2/2","Exit reached"]){
+                const index=history.findIndex((text,index)=>index>=from&&text.includes(expected));
+                if(index<0)throw Error("通過順を確認できません。 "+JSON.stringify(history));
+                from=index;
+            }
+            let checkpointAudio;
+            if(checkpointWav){
+                const wave=await readFile(checkpointWav);
+                if(wave.toString("ascii",0,4)!=="RIFF"||wave.toString("ascii",8,12)!=="WAVE")throw Error("Expected a WAV file.");
+                let pcm;
+                for(let offset=12;offset+8<=wave.length;){
+                    const size=wave.readUInt32LE(offset+4);
+                    if(offset+8+size>wave.length)throw Error("Truncated WAV chunk.");
+                    if(wave.toString("ascii",offset,offset+4)==="data"){pcm=wave.subarray(offset+8,offset+8+size);break;}
+                    offset+=8+size+(size%2);
+                }
+                if(!pcm?.length)throw Error("Missing WAV PCM data.");
+                const digest=createHash("sha256").update(pcm).digest("hex");
+                const starts=await read(`gameProbe.sounds.filter(sound=>gameProbe.soundDigests?.[sound.id]===${JSON.stringify(digest)}).length`);
+                if(starts!==2)throw Error("チェックポイント音の出力を確認できません。 "+JSON.stringify({starts,digest}));
+                checkpointAudio={starts,pcmSha256:digest};
+            }
+            await send("Page.reload");
+            await waitForCourse("Exit reached");
+            state.checkpointCourse={hudHistory:history,reloaded:await hud(),checkpointAudio};
         }
     }
     if(crossFrame){
@@ -540,7 +659,9 @@ try {
             state.gamepad={settings:padSettings,muted:padMuted,shiftedDraws:shifted,paused};
         }
     }
-    if(mode==="studio"){
+    if(editScene){
+        state.sceneEdit=await verifyBrowserScene(send,profile);
+    }else if(mode==="studio"){
         const markdown=await send("Runtime.evaluate",{awaitPromise:true,returnByValue:true,expression:`(async()=>{
             const files=await import("/studio-storage.js");
             const path="StudioProbe/GameDesign.md";

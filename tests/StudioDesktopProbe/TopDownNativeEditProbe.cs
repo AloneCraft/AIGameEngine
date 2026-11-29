@@ -12,16 +12,16 @@ using Microsoft.UI.Xaml.Media;
 using Windows.Foundation;
 using Windows.UI.Input.Preview.Injection;
 
-internal sealed class TopDownNativeEditProbe(WorkspaceOptions Options,string Output):Application{
-    internal const string Game="TopDown Win32 Edit Probe";
-    private const string Scene="Scenes/Lvl_TopDown.json";
+internal sealed class TopDownNativeEditProbe(WorkspaceOptions Options,string Output,string Template):Application{
+    private string Game=>Template+" Win32 Edit Probe";
+    private string Scene=>$"Scenes/Lvl_{Template}.json";
     private const BindingFlags Internal=BindingFlags.Instance|BindingFlags.NonPublic;
     private Window? Window;
 
     protected override void OnLaunched(LaunchActivatedEventArgs Args){
         this.Resources.MergedDictionaries.Add(new XamlControlsResources());
         var Page=new StudioPage(Options);
-        this.Window=new Window{Content=Page,Title="AIGameEngine Studio – TopDown Win32 Edit Probe"};
+        this.Window=new Window{Content=Page,Title="AIGameEngine Studio – "+this.Game};
         Page.Loaded+=async (_,_)=>{
             try{await this.Check(Page);}
             catch(Exception Error){Console.Error.WriteLine(Error);Environment.ExitCode=1;}
@@ -53,20 +53,63 @@ internal sealed class TopDownNativeEditProbe(WorkspaceOptions Options,string Out
         using var Timing=new GizmoEvents();
         var Mouse=InputInjector.TryCreate()??throw new InvalidOperationException("Win32 のアプリ内マウス入力を利用できません。");
         var Pointer=new Point();
-        var Candidate=(
-            from Row in Enumerable.Range(1,7)
-            from Column in Enumerable.Range(1,7)
-            let Point=new Point(Viewport.ActualWidth*Column/8,Viewport.ActualHeight*Row/8)
+        (Point Point,string? Id) FindMesh(Func<string,bool> Accept)=>(
+            from Row in Enumerable.Range(1,39).OrderBy(Value=>Math.Abs(Value-20))
+            from Column in Enumerable.Range(1,39).OrderBy(Value=>Math.Abs(Value-20))
+            let Point=new Point(Viewport.ActualWidth*Column/40,Viewport.ActualHeight*Row/40)
             let Ray=((Vector3 Origin,Vector3 Direction,float Near,float Far))PointerRay.Invoke(Viewport,[Point])!
             let Id=(string?)Pick.Invoke(Geometry,[Ray.Origin,Ray.Direction,Ray.Near,Ray.Far])
-            where Id!=null&&Existing.TryGetValue(Id,out var Node)&&
-                Node.Name.StartsWith("SM_",StringComparison.Ordinal)&&!Node.Name.Contains("Sky",StringComparison.OrdinalIgnoreCase)
+            where Id!=null&&Accept(Id)
             select (Point,Id)).FirstOrDefault();
+        var Candidate=FindMesh(Id=>Existing.TryGetValue(Id,out var Node)&&
+            (Template=="FirstPerson"?Node.Name.Contains("Floor",StringComparison.OrdinalIgnoreCase):
+            Node.Name.StartsWith("SM_",StringComparison.Ordinal)&&!Node.Name.Contains("Sky",StringComparison.OrdinalIgnoreCase)));
         if(Candidate.Id==null){throw new InvalidDataException("クリック検証用の既存メッシュが表示されていません。");}
         Move(new((float)Candidate.Point.X,(float)Candidate.Point.Y));
         Mouse.InjectMouseInput([new(){MouseOptions=InjectedInputMouseOptions.LeftDown},new(){MouseOptions=InjectedInputMouseOptions.LeftUp}]);
         await Until(()=>Field<string>("ActiveNodeId")==Candidate.Id,()=>"ビューポートのクリックで既存メッシュを選択できません。");
         var Name=Existing[Candidate.Id].Name;
+        if(Template=="FirstPerson"){
+            Console.WriteLine("床をクリック選択 "+Name);
+            var Placement=Find<Button>("ViewportPlacementButton");
+            var Flyout=(MenuFlyout)Placement.Flyout;
+            var Open=new TaskCompletionSource();
+            Flyout.Opened+=(_,_)=>Open.TrySetResult();
+            Click(Placement);
+            await Open.Task.WaitAsync(TimeSpan.FromSeconds(5));
+            var WallCommand=Flyout.Items.OfType<MenuFlyoutItem>().Single(Item=>Item.Text=="壁（ボックス）を追加");
+            ((IInvokeProvider)new MenuFlyoutItemAutomationPeer(WallCommand)).Invoke();
+            await Until(()=>Find<TextBlock>("EntityTitle").Text=="Wall"&&Field<object>("SceneGeometry") is {} Updated&&Updated!=Geometry,()=>"壁の配置または描画更新が完了しません。");
+            Geometry=Field<object>("SceneGeometry")!;
+            var WallId=Field<string>("ActiveNodeId")!;
+            var Floor=FindMesh(Id=>Id==Candidate.Id);
+            if(Floor.Id==null){throw new InvalidDataException("配置後の床が見つかりません。");}
+            Move(new((float)Floor.Point.X,(float)Floor.Point.Y));
+            Mouse.InjectMouseInput([new(){MouseOptions=InjectedInputMouseOptions.LeftDown},new(){MouseOptions=InjectedInputMouseOptions.LeftUp}]);
+            await Until(()=>Field<string>("ActiveNodeId")==Floor.Id,()=>"壁から床に選択を戻せません。");
+            Candidate=FindMesh(Id=>Id==WallId);
+            if(Candidate.Id==null){throw new InvalidDataException("配置した壁が視野内に見つかりません。");}
+            Move(new((float)Candidate.Point.X,(float)Candidate.Point.Y));
+            Mouse.InjectMouseInput([new(){MouseOptions=InjectedInputMouseOptions.LeftDown},new(){MouseOptions=InjectedInputMouseOptions.LeftUp}]);
+            await Until(()=>Field<string>("ActiveNodeId")==WallId,()=>"床から壁に選択できません。");
+            Click(Find<Button>("FrameSelectionButton"));
+            Page.UpdateLayout();
+            var Middle=new Vector2((float)Viewport.ActualWidth/2,(float)Viewport.ActualHeight/2);
+            Move(Middle);
+            Mouse.InjectMouseInput([new(){MouseOptions=InjectedInputMouseOptions.RightDown}]);
+            Move(Middle+new Vector2(30,0));
+            Mouse.InjectMouseInput([new(){MouseOptions=InjectedInputMouseOptions.RightUp}]);
+            Floor=FindMesh(Id=>Id==Floor.Id);
+            Candidate=FindMesh(Id=>Id==WallId);
+            if(Floor.Id==null||Candidate.Id==null){throw new InvalidDataException("視点変更後、床または壁が視野内にありません。");}
+            Move(new((float)Floor.Point.X,(float)Floor.Point.Y));
+            Mouse.InjectMouseInput([new(){MouseOptions=InjectedInputMouseOptions.LeftDown},new(){MouseOptions=InjectedInputMouseOptions.LeftUp}]);
+            await Until(()=>Field<string>("ActiveNodeId")==Floor.Id,()=>"別視点で床を選択できません。");
+            Move(new((float)Candidate.Point.X,(float)Candidate.Point.Y));
+            Mouse.InjectMouseInput([new(){MouseOptions=InjectedInputMouseOptions.LeftDown},new(){MouseOptions=InjectedInputMouseOptions.LeftUp}]);
+            await Until(()=>Field<string>("ActiveNodeId")==WallId,()=>"別視点で壁を選択できません。");
+            Name="Wall";
+        }
         Console.WriteLine($"クリック選択 {Name} ({Candidate.Id}) at {Candidate.Point}");
         var Gizmo=Field<object>("ViewGizmo")!;
         var ScreenAxis=Gizmo.GetType().GetMethod("ScreenAxis",Internal)!;
@@ -76,6 +119,19 @@ internal sealed class TopDownNativeEditProbe(WorkspaceOptions Options,string Out
         var Start=Vector2.Lerp(Axis.Item1,Axis.Item2,.82f);
         var End=Start+Direction*35;
         var DraftBefore=Editor.Text;
+        if(Template=="FirstPerson"){
+            Host.Focus(FocusState.Programmatic);
+            Move(Start);
+            Mouse.InjectMouseInput([new(){MouseOptions=InjectedInputMouseOptions.LeftDown}]);
+            Move(End);
+            await Until(()=>Field<object>("DragGizmo")!=null,()=>"フォーカス移動前のドラッグが開始しません。");
+            Find<Button>("ViewportPlacementButton").Focus(FocusState.Programmatic);
+            await Until(()=>Field<object>("DragGizmo")==null,()=>"フォーカス移動後もギズモがドラッグ状態です。");
+            Mouse.InjectMouseInput([new(){MouseOptions=InjectedInputMouseOptions.LeftUp}]);
+            if(Editor.Text!=DraftBefore){throw new InvalidDataException("フォーカスを失ったドラッグで座標を確定しました。");}
+            Host.Focus(FocusState.Programmatic);
+        }
+        await ObserveFrame("before");
         Move(Start);
         Mouse.InjectMouseInput([new(){MouseOptions=InjectedInputMouseOptions.LeftDown}]);
         Move(End);
@@ -87,12 +143,20 @@ internal sealed class TopDownNativeEditProbe(WorkspaceOptions Options,string Out
         if(Editor.Text!=DraftBefore||Workspace.Read(Game,Scene).Revision!=Before.Revision){throw new InvalidDataException("押下中にシーンの編集が確定しました。");}
         await Until(()=>Timing.Events.Any(Event=>Event.Phase=="gpu-submit"),
             ()=>"ドラッグ中の WebGPU 提出を記録できません。");
+        if(Template=="FirstPerson"){
+            var BeforeExit=Timing.Events.Count(Event=>Event.Phase=="gpu-submit");
+            Move(new(-8,End.Y));
+            await Until(()=>Timing.Events.Count(Event=>Event.Phase=="gpu-submit")>BeforeExit,
+                ()=>"ビューポート外でドラッグを維持できません。");
+            Move(End);
+        }
         for(var Index=1;Index<=6;Index++){
             var Submissions=Timing.Events.Count(Event=>Event.Phase=="gpu-submit");
             Move(End+Direction*Index*5);
             await Until(()=>Timing.Events.Count(Event=>Event.Phase=="gpu-submit")>Submissions,
                 ()=>"追加入力の WebGPU 提出を記録できません。");
         }
+        await ObserveFrame("held");
         foreach(var Submitted in Timing.Events.Where(Event=>Event.Phase=="gpu-submit")){
             var Phases=Timing.Events.Where(Event=>Event.Input==Submitted.Input)
                 .Select(Event=>$"{Event.Phase}={Stopwatch.GetElapsedTime(Event.Input,Event.Tick).TotalMilliseconds:F2} ms");
@@ -100,10 +164,14 @@ internal sealed class TopDownNativeEditProbe(WorkspaceOptions Options,string Out
         }
         Console.WriteLine("押下中に WebGPU プレビューが更新され、シーン編集は未確定です。");
         Mouse.InjectMouseInput([new(){MouseOptions=InjectedInputMouseOptions.LeftUp}]);
-        var BeforePosition=Position(Before,Candidate.Id);
+        var BeforePosition=Position(Before with{Text=DraftBefore},Candidate.Id);
         await Until(()=>Position(Before with{Text=Editor.Text},Candidate.Id)!=BeforePosition,()=>"移動ギズモのドラッグが座標に反映されません。");
         var Moved=Position(Before with{Text=Editor.Text},Candidate.Id);
         Console.WriteLine($"移動 {BeforePosition} -> {Moved}");
+        Click(Find<Button>("UndoSceneButton"));
+        await Until(()=>Position(Before with{Text=Editor.Text},Candidate.Id)==BeforePosition,()=>"移動を取り消せません。");
+        Click(Find<Button>("RedoSceneButton"));
+        await Until(()=>Position(Before with{Text=Editor.Text},Candidate.Id)==Moved,()=>"移動をやり直せません。");
 
         var Button=Find<Button>("ViewportPlacementButton");
         var Menu=(MenuFlyout)Button.Flyout;
@@ -147,6 +215,14 @@ internal sealed class TopDownNativeEditProbe(WorkspaceOptions Options,string Out
             var Y=(int)Math.Round(Target.Y);
             Mouse.InjectMouseInput([new(){DeltaX=X-(int)Pointer.X,DeltaY=Y-(int)Pointer.Y,MouseOptions=InjectedInputMouseOptions.Move}]);
             Pointer=new Point(X,Y);
+        }
+
+        async Task ObserveFrame(string Phase){
+            if(Environment.GetEnvironmentVariable("STUDIO_OBSERVE_GIZMO")!="1"){return;}
+            Console.WriteLine($"capture-frame {Phase}");
+            if(await Task.Run(Console.ReadLine).WaitAsync(TimeSpan.FromSeconds(30))!=Phase){
+                throw new InvalidDataException("画面観測の応答がありません: "+Phase);
+            }
         }
     }
 

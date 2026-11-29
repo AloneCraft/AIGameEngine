@@ -82,8 +82,8 @@ internal static class GameProjectGenerator {
             }
             var Destination=Path.Combine(ProjectDirectory,Relative);
             Directory.CreateDirectory(Path.GetDirectoryName(Destination)!);
-            if(Extension==".cs"
-                ||IsSceneFile(Segments)){
+            if(Extension==".cs"||IsSceneFile(Segments)
+                ||(Segments[0]=="Parts"&&Relative.EndsWith(".part.json",StringComparison.OrdinalIgnoreCase))){
                 System.IO.File.WriteAllText(Destination,System.IO.File.ReadAllText(File).Replace(SourceNamespace,RootNamespace),new UTF8Encoding(false));
             }
             else {

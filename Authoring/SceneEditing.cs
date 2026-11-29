@@ -76,19 +76,30 @@ public static partial class SceneEditing {
         return (Format(Scene),Id);
     }
     public static (string Text,string Id) AddFloor(Document Doc){
+        return AddBox(Doc,"Floor",-0.1m,4m,0.2m,4m);
+    }
+    public static (string Text,string Id) AddWall(Document Doc,decimal Right=0,decimal Up=0,decimal Forward=0){
+        return AddBox(Doc,"Wall",Up+1m,4m,2m,0.25m,WithCollider:true,PositionR:Right,PositionF:Forward);
+    }
+    private static (string Text,string Id) AddBox(Document Doc,string Name,decimal Height,decimal Right,decimal Up,decimal Forward,bool WithCollider=false,decimal PositionR=0,decimal PositionF=0){
         var Scene=Parse(Doc);
         var Root=Scene["root"]!.AsObject();
         var Children=(Root["children"]??=new JsonArray()).AsArray();
         var Id=Guid.NewGuid().ToString();
-        Children.Add((JsonNode)new JsonObject{
-            ["id"]=Id,
-            ["name"]="Floor",
-            ["components"]=new JsonArray(
+        var Components=new JsonArray(
                 Component("CSharpGameEngine.Entities.Transform",new(){
-                    ["Position"]=new JsonObject{["R"]=0,["U"]=-0.1,["F"]=0},
-                    ["Scale"]=new JsonObject{["R"]=4,["U"]=0.2,["F"]=4}
+                    ["Position"]=new JsonObject{["R"]=PositionR,["U"]=Height,["F"]=PositionF},
+                    ["Scale"]=new JsonObject{["R"]=Right,["U"]=Up,["F"]=Forward}
                 }),
-                Component("CSharpGameEngine.Runtime.Windows.PrimitiveMesh",new(){["Type"]="Box"})),
+                Component("CSharpGameEngine.Runtime.Windows.PrimitiveMesh",new(){["Type"]="Box"}));
+        if(WithCollider){
+            Components.Add((JsonNode)Component(PrimitiveColliderType,new(){
+                ["Shape"]="Box",["IsTrigger"]=false,
+                ["HalfExtents"]=new JsonObject{["R"]=Right/2,["U"]=Up/2,["F"]=Forward/2}
+            }));
+        }
+        Children.Add((JsonNode)new JsonObject{
+            ["id"]=Id,["name"]=Name,["components"]=Components,
             ["children"]=new JsonArray()
         });
         return (Format(Scene),Id);

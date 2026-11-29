@@ -1,0 +1,159 @@
+{
+  "version": 2,
+  "name": "Checkpoint Course",
+  "components": [
+    {
+      "type": "CSharpGameEngine.Entities.Transform",
+      "members": {}
+    },
+    {
+      "type": "CgeFirstPerson.CheckpointCourse",
+      "members": {
+        "RequiredCount": 2
+      }
+    },
+    {
+      "type": "CSharpGameEngine.Runtime.Windows.ScreenText",
+      "members": {
+        "Text": "Checkpoints 0/2",
+        "Size": 28,
+        "OffsetX": 24,
+        "OffsetY": 16
+      }
+    }
+  ],
+  "children": [
+    {
+      "name": "Checkpoint A",
+      "components": [
+        {
+          "type": "CSharpGameEngine.Entities.Transform",
+          "members": {
+            "Position": {
+              "R": 3,
+              "U": 1.5,
+              "F": 0
+            },
+            "Scale": {
+              "R": 0.65,
+              "U": 2.5,
+              "F": 0.65
+            }
+          }
+        },
+        {
+          "type": "CSharpGameEngine.Runtime.Windows.PrimitiveMesh",
+          "members": {
+            "Type": "Cylinder"
+          }
+        },
+        {
+          "type": "CSharpGameEngine.Runtime.Physics.Collider",
+          "members": {
+            "Shape": "Box",
+            "HalfExtents": {
+              "R": 0.85,
+              "U": 2,
+              "F": 0.85
+            },
+            "IsTrigger": true
+          }
+        },
+        {
+          "type": "CgeFirstPerson.Checkpoint",
+          "members": {
+            "Number": 1,
+            "SoundPath": "Assets/Sounds/Checkpoint.wav"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Checkpoint B",
+      "components": [
+        {
+          "type": "CSharpGameEngine.Entities.Transform",
+          "members": {
+            "Position": {
+              "R": 6,
+              "U": 1.5,
+              "F": 0
+            },
+            "Scale": {
+              "R": 0.65,
+              "U": 2.5,
+              "F": 0.65
+            }
+          }
+        },
+        {
+          "type": "CSharpGameEngine.Runtime.Windows.PrimitiveMesh",
+          "members": {
+            "Type": "Cylinder"
+          }
+        },
+        {
+          "type": "CSharpGameEngine.Runtime.Physics.Collider",
+          "members": {
+            "Shape": "Box",
+            "HalfExtents": {
+              "R": 0.85,
+              "U": 2,
+              "F": 0.85
+            },
+            "IsTrigger": true
+          }
+        },
+        {
+          "type": "CgeFirstPerson.Checkpoint",
+          "members": {
+            "Number": 2,
+            "SoundPath": "Assets/Sounds/Checkpoint.wav"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Exit",
+      "components": [
+        {
+          "type": "CSharpGameEngine.Entities.Transform",
+          "members": {
+            "Position": {
+              "R": 9,
+              "U": 1.5,
+              "F": 0
+            },
+            "Scale": {
+              "R": 0.4,
+              "U": 3,
+              "F": 3
+            }
+          }
+        },
+        {
+          "type": "CSharpGameEngine.Runtime.Windows.PrimitiveMesh",
+          "members": {
+            "Type": "Box"
+          }
+        },
+        {
+          "type": "CSharpGameEngine.Runtime.Physics.Collider",
+          "members": {
+            "Shape": "Box",
+            "HalfExtents": {
+              "R": 0.2,
+              "U": 1.5,
+              "F": 1.5
+            },
+            "IsTrigger": false
+          }
+        },
+        {
+          "type": "CgeFirstPerson.CourseExit",
+          "members": {}
+        }
+      ]
+    }
+  ]
+}

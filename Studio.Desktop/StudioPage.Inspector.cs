@@ -60,6 +60,13 @@ public sealed partial class StudioPage {
         var (Text,Id)=SceneEditing.AddFloor(Scene);
         this.ShowSceneEdit(Scene,Text,Id);
     });
+    private void AddWall(object Sender,RoutedEventArgs Args)=>this.Command(Sender,()=>{
+        var Scene=this.SceneForEdit();
+        var Local=this.PlacementHit is { } Hit&&ReferenceEquals(Hit.Geometry,this.SceneGeometry)&&Hit.Id==this.ActiveNodeId
+            ?ScenePreviewGeometry.RelativeToSceneRoot(Scene.Text,Hit.Position):System.Numerics.Vector3.Zero;
+        var (Text,Id)=SceneEditing.AddWall(Scene,(decimal)Local.X,(decimal)Local.Y,(decimal)Local.Z);
+        this.ShowSceneEdit(Scene,Text,Id);
+    });
     private void AddParticleBurst(object Sender,RoutedEventArgs Args)=>this.Command(Sender,()=>{
         var Scene=this.SceneForEdit();
         var (Text,Id)=SceneEditing.AddParticleBurst(Scene);
@@ -165,12 +172,17 @@ public sealed partial class StudioPage {
         }
     }
     private Func<JsonNode?> PropertyField(StackPanel Parent,string Name,JsonNode? Value){
-        if(Value is JsonObject Axes && Axes.Count==3 && new[]{"R","U","F"}.All(Key=>Axes[Key]?.GetValueKind()==JsonValueKind.Number)){
-            Parent.Children.Add(new TextBlock{Text=Name,FontWeight=Microsoft.UI.Text.FontWeights.SemiBold});
+        var Coordinate=StudioNumberFormat.IsCoordinateMember(Name);
+        if(Value is JsonObject Axes && Axes.Count==3 && new[]{"R","U","F"}.All(Key=>Axes[Key]?.GetValueKind()==JsonValueKind.Number||
+            (Coordinate&&Axes[Key]?.GetValueKind()==JsonValueKind.String))){
+            Parent.Children.Add(new TextBlock{Text=Coordinate?Name+" (m)":Name,FontWeight=Microsoft.UI.Text.FontWeights.SemiBold});
             var AxesRow=new Grid{ColumnSpacing=5};
             var Inputs=new Dictionary<string,TextBox>();
             foreach(var Key in new[]{"R","U","F"}){
-                var AxisInput=new TextBox{Text=Axes[Key]!.ToJsonString(),MinWidth=0};
+                var Original=Axes[Key]!;
+                var Raw=Original.GetValueKind()==JsonValueKind.String?Original.GetValue<string>():Original.ToJsonString();
+                var AxisInput=new TextBox{Text=Raw,TextAlignment=TextAlignment.Right,MinWidth=0};
+                FrameworkElement AxisControl=Coordinate?StudioCoordinateField.Create(AxisInput,Raw,this.CoordinateDigits):AxisInput;
                 AutomationProperties.SetName(AxisInput,Name+"."+Key);
                 var AxisLabel=new TextBlock{Text=Key,VerticalAlignment=VerticalAlignment.Center,FontSize=12,
                     Foreground=new Microsoft.UI.Xaml.Media.SolidColorBrush(Key switch{
@@ -181,8 +193,8 @@ public sealed partial class StudioPage {
                 var Axis=new Grid{ColumnSpacing=1};
                 Axis.ColumnDefinitions.Add(new(){Width=GridLength.Auto});
                 Axis.ColumnDefinitions.Add(new(){Width=new GridLength(1,GridUnitType.Star)});
-                Grid.SetColumn(AxisInput,1);
-                Axis.Children.Add(AxisLabel);Axis.Children.Add(AxisInput);
+                Grid.SetColumn(AxisControl,1);
+                Axis.Children.Add(AxisLabel);Axis.Children.Add(AxisControl);
                 Grid.SetColumn(Axis,AxesRow.ColumnDefinitions.Count);
                 AxesRow.ColumnDefinitions.Add(new(){Width=new GridLength(1,GridUnitType.Star)});
                 AxesRow.Children.Add(Axis);
@@ -192,7 +204,10 @@ public sealed partial class StudioPage {
             Parent.Children.Add(AxesRow);
             return ()=>{
                 var Result=new JsonObject();
-                foreach(var (Key,AxisInput) in Inputs){Result[Key]=ReadValue(Name+"."+Key,AxisInput.Text,JsonValueKind.Number);}
+                foreach(var (Key,AxisInput) in Inputs){
+                    var Parsed=ReadValue(Name+"."+Key,AxisInput.Text,JsonValueKind.Number);
+                    Result[Key]=Axes[Key]!.GetValueKind()==JsonValueKind.String?JsonValue.Create(AxisInput.Text):Parsed;
+                }
                 return Result;
             };
         }
@@ -220,21 +235,32 @@ public sealed partial class StudioPage {
         var Row=new Grid{ColumnSpacing=6};
         Row.ColumnDefinitions.Add(new(){Width=new GridLength(1,GridUnitType.Star)});
         Row.ColumnDefinitions.Add(new(){Width=new GridLength(1.4,GridUnitType.Star)});
-        var Label=new TextBlock{Text=Name,VerticalAlignment=VerticalAlignment.Center,TextWrapping=TextWrapping.Wrap};
+        var ScalarCoordinate=Coordinate&&(Kind==JsonValueKind.Number||
+            Kind==JsonValueKind.String&&IsNumericText(Text));
+        var Label=new TextBlock{Text=ScalarCoordinate?Name+" (m)":Name,VerticalAlignment=VerticalAlignment.Center,TextWrapping=TextWrapping.Wrap};
         var Input=new TextBox{Text=Text,MinWidth=42};AutomationProperties.SetLabeledBy(Input,Label);
-        Grid.SetColumn(Input,1);Row.Children.Add(Label);Row.Children.Add(Input);Parent.Children.Add(Row);
+        if(Kind==JsonValueKind.Number){Input.TextAlignment=TextAlignment.Right;}
+        FrameworkElement Control=ScalarCoordinate?StudioCoordinateField.Create(Input,Text,this.CoordinateDigits):Input;
+        Grid.SetColumn(Control,1);Row.Children.Add(Label);Row.Children.Add(Control);Parent.Children.Add(Row);
         this.WatchInspectorText(Input);
-        return ()=>ReadValue(Name,Input.Text,Kind);
+        return ()=>{
+            if(ScalarCoordinate&&Kind==JsonValueKind.String){ReadValue(Name,Input.Text,JsonValueKind.Number);}
+            return ReadValue(Name,Input.Text,Kind);
+        };
+    }
+    private static bool IsNumericText(string Text){
+        try{return JsonNode.Parse(Text)?.GetValueKind()==JsonValueKind.Number;}
+        catch(JsonException){return false;}
     }
     private void WatchInspectorText(TextBox Input){
         var Previous=Input.Text;
-        Input.TextChanged+=(_,_)=>{
-            // Uno may deliver the initial TextChanged after the handler is attached.
+        // 保存や選択変更と同じディスパッチ処理中でも、確定済みの Text を読み取れるようにする。
+        Input.RegisterPropertyChangedCallback(TextBox.TextProperty,(_,_)=>{
             var Current=Input.Text;
             if(Current==Previous){return;}
             Previous=Current;
             this.InspectorChanged();
-        };
+        });
     }
     private static JsonNode? ReadValue(string Name,string Text,JsonValueKind Kind){
         if(Kind==JsonValueKind.String){return JsonValue.Create(Text);}

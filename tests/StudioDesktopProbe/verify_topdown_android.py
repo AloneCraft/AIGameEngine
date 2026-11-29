@@ -1,6 +1,7 @@
 """Record a signed TopDown APK's Vulkan startup, play checkpoints, and cleanup."""
 
 import argparse
+from collections import Counter
 import hashlib
 import json
 from pathlib import Path
@@ -99,7 +100,7 @@ def verify(args, receipt):
     def launch(name):
         if not unlocked():
             raise RuntimeError("起動前に端末がロックされました。")
-        audio_option = ("--ez", "aige-audio-report", "true") if args.pickup_sound else ()
+        audio_option = ("--ez", "aige-audio-report", "true") if args.pickup_sound or args.firstperson_course else ()
         start = device("shell", "am", "start", "-W", "-n", f"{package}/{activity}", *audio_option, timeout=45)
         if "Status: ok" not in start:
             raise RuntimeError(f"起動に失敗しました。{start.strip()}")
@@ -132,6 +133,46 @@ def verify(args, receipt):
         first_pid = launch("first")
         width, height = capture("before-play")
         receipt["vulkanStartup"] = "Passed"
+        if args.firstperson_course:
+            scene = json.loads(args.firstperson_course.read_text(encoding="utf-8-sig"))
+            def markers(entity):
+                for component in entity.get("components", []):
+                    if component["type"].endswith(".Checkpoint"):
+                        yield component["members"]["SoundPath"]
+                for child in entity.get("children", []):
+                    yield from markers(child)
+            expected_sounds = Counter(markers(scene["root"]))
+            if sum(expected_sounds.values()) != 2:
+                raise RuntimeError("コースの2地点から取得音を特定できません。")
+            course_pids = {first_pid}
+            # 左半分の仮想スティックを前へ倒す。各操作後の実画面で進捗を照合する。
+            for index in range(1, 9):
+                require_foreground()
+                device("shell", "input", "swipe", str(width // 4), str(height * 3 // 4),
+                       str(width // 4), str(height // 4), "500")
+                capture(f"course-forward-{index}")
+                if index == 3:
+                    device("shell", "input", "keyevent", "KEYCODE_HOME")
+                    window = device("shell", "dumpsys", "window")
+                    if any(f" {package}/" in line for line in window.splitlines() if "mCurrentFocus=" in line):
+                        raise RuntimeError("ゲームがバックグラウンドに移行しませんでした。")
+                    resumed = device("shell", "am", "start", "-W", "-n", f"{package}/{activity}")
+                    if "Status: ok" not in resumed:
+                        raise RuntimeError("ゲームの復帰に失敗しました。")
+                    capture("course-after-resume")
+                    course_pids.add(device("shell", "pidof", package).strip())
+            receipt["courseScreenshots"] = "NeedsReview"
+            heard = Counter()
+            for pid in course_pids:
+                if not pid.isdecimal():
+                    raise RuntimeError("復帰後のゲームプロセスを識別できません。")
+                log = device("logcat", "-d", f"--pid={pid}", "-s", "AigeAudioReport:I")
+                args.evidence.joinpath(f"course-audio-{pid}.log").write_text(log, encoding="utf-8")
+                heard.update(path for value in re.findall(r"\bstage=started asset=(\S+)", log)
+                             if (path := unquote(value)) in expected_sounds)
+            receipt["courseAudio"] = dict(heard)
+            if heard != expected_sounds:
+                raise RuntimeError(f"各チェックポイントの取得音が1回ずつ鳴りませんでした。{heard}")
         checkpoints = [resolve_hold(coordinates, width, height) for coordinates in args.hold]
         if args.hold:
             receipt["playInput"] = {"width": width, "height": height, "holds": []}
@@ -213,7 +254,9 @@ def verify(args, receipt):
             receipt["cleanupError"] = str(error)
     if receipt["cleanup"] != "Passed":
         raise RuntimeError("検証アプリのアンインストールを確認できません。")
-    if not args.hold:
+    if args.firstperson_course:
+        receipt["status"] = "CourseScreenshotsAndCleanupPassed"
+    elif not args.hold:
         receipt["status"] = "StartupAndCleanupPassed"
     elif args.pickup_progress:
         receipt["status"] = "PickupProgressAndCleanupPassed"
@@ -231,9 +274,13 @@ def main():
     parser.add_argument("--pickup-sound", help="取得音を 2 回、再起動後は 0 回と照合するプロジェクト相対 WAV パス")
     parser.add_argument("--pickup-progress", action="store_true",
                         help="診断用 TopDown の結果画面、得点 35 と再起動後の取得済み状態を照合")
+    parser.add_argument("--firstperson-course", type=Path, metavar="SCENE",
+                        help="一人称コースを前進し、指定シーンの取得音と復帰時の実画面を確認")
     parser.add_argument("--hold", metavar=("X", "Y"), nargs=2, type=hold_coordinate,
                         action="append", default=[], help="長押しするピクセルまたは画面内の割合 (例: 27%% 54%%)")
     args = parser.parse_args()
+    if args.firstperson_course and (args.hold or args.pickup_sound or args.pickup_progress):
+        parser.error("一人称コースには TopDown 専用の取得操作を指定できません。")
     if (args.pickup_sound or args.pickup_progress) and not args.hold:
         parser.error("--pickup-sound と --pickup-progress には --hold が必要です。")
     args.evidence.mkdir(parents=True)

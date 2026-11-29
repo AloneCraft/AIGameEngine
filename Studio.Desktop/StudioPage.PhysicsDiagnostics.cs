@@ -17,7 +17,7 @@ public sealed partial class StudioPage {
     private async void RunPhysicsDiagnostics(object Sender,RoutedEventArgs Args){
         if(this.Game==null){this.Status.Text="ゲームを開いてください。";return;}
         try{
-            var Frames=new NumberBox{Header="計測フレーム数",Value=120,Minimum=1,Maximum=600,SmallChange=1};
+            var Frames=new NumberBox{Header="計測フレーム数",Value=120,Minimum=1,Maximum=600,SmallChange=1,TextAlignment=TextAlignment.Right};
             var Input=new TextBox{Header="入力シーケンス（任意）",PlaceholderText="W@1-8;Space@4-5",MaxLength=2000};
             var Request=new ContentDialog{
                 XamlRoot=this.XamlRoot,Title="物理精度のプレイテスト",PrimaryButtonText="計測",CloseButtonText="戻る",

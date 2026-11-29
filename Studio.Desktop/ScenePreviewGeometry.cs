@@ -18,7 +18,7 @@ internal sealed partial record ScenePreviewGeometry(float[] Vertices,string[] No
     internal Vector3? PickPosition(Vector3 Origin,Vector3 Direction,float Near,float Far)=>
         this.PickHit(Origin,Direction,Near,Far) is { } Hit?Origin+Direction*Hit.Distance:null;
 
-    private (string Id,float Distance)? PickHit(Vector3 Origin,Vector3 Direction,float Near,float Far){
+    internal (string Id,float Distance)? PickHit(Vector3 Origin,Vector3 Direction,float Near,float Far){
         var Nearest=Far;
         var Selected=-1;
         Vector3 Vertex(int Index)=>new(this.Vertices[Index],this.Vertices[Index+1],this.Vertices[Index+2]);

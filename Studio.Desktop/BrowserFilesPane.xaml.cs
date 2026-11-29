@@ -14,9 +14,12 @@ public sealed partial class BrowserFilesPane:UserControl {
     private string DisplayedText="";
     private bool Initialized;
     private bool Busy;
+    private int CoordinateDigits=StudioNumberFormat.DefaultDigits;
 
     public BrowserFilesPane(){
         this.InitializeComponent();
+        this.CoordinatePrecision.ItemsSource=Enumerable.Range(0,StudioNumberFormat.MaxDigits+1).ToArray();
+        this.CoordinatePrecision.SelectedItem=this.CoordinateDigits;
         this.UpdateControls(false);
         this.SizeChanged+=(_,_)=>this.UpdatePanels();
         this.Loaded+=this.LoadFiles;
@@ -27,10 +30,28 @@ public sealed partial class BrowserFilesPane:UserControl {
         this.Loaded-=this.LoadFiles;
         await this.Run(async()=>{
             await BrowserProjectStorage.Initialize();
+            string? PreferenceError=null;
+            try{
+                int Digits=await BrowserProjectStorage.ReadCoordinateDigits();
+                if(Digits is >=0 and <=StudioNumberFormat.MaxDigits){
+                    this.CoordinateDigits=Digits;
+                    this.CoordinatePrecision.SelectedItem=Digits;
+                }
+            }catch(Exception Error){PreferenceError="座標の表示設定を読み込めません。 "+Error.Message;}
             await this.Refresh();
             this.Initialized=true;
-            this.Status.Text="ブラウザーの作業フォルダーを開きました。";
+            this.Status.Text=PreferenceError??"ブラウザーの作業フォルダーを開きました。";
         });
+    }
+
+    private async void CoordinatePrecisionChanged(object Sender,SelectionChangedEventArgs Args){
+        if(!this.Initialized||((ComboBox)Sender).SelectedItem is not int Digits||this.CoordinateDigits==Digits){return;}
+        this.CoordinateDigits=Digits;
+        if(this.MemberName is {} Member&&StudioNumberFormat.IsCoordinateMember(Member)&&this.NumericInputs.Count>0){
+            this.ShowMember(RetainInput:true);
+        }
+        try{await BrowserProjectStorage.WriteCoordinateDigits(Digits);}
+        catch(Exception Error){this.Status.Text="座標の表示設定を保存できません。 "+Error.Message;}
     }
 
     private async void CreateFile(object Sender,RoutedEventArgs Args)=>await this.Run(async()=>{

@@ -25,15 +25,19 @@ public static partial class SceneEditing {
     public static (string Text,string Id) PlacePart(Document Scene,Document Part){
         var Data=ReadPart(Part);
         var Level=Parse(Scene);
-        var Id=Guid.NewGuid().ToString("D");
         var Root=Level["root"]!.AsObject();
-        (Root["children"]??=new JsonArray()).AsArray().Add((JsonNode)new JsonObject{
-            ["id"]=Id,
-            ["name"]=Data["name"]!.DeepClone(),
-            ["components"]=Data["components"]!.DeepClone(),
-            ["children"]=new JsonArray()
-        });
-        return (Format(Level),Id);
+        var Instance=Instantiate(Data);
+        (Root["children"]??=new JsonArray()).AsArray().Add((JsonNode)Instance);
+        return (Format(Level),(string)Instance["id"]!);
+    }
+
+    private static JsonObject Instantiate(JsonObject Data){
+        var Children=new JsonArray();
+        foreach(var Child in (Data["children"] as JsonArray??[]).OfType<JsonObject>()){
+            Children.Add((JsonNode)Instantiate(Child));
+        }
+        return new JsonObject{["id"]=Guid.NewGuid().ToString("D"),["name"]=Data["name"]!.DeepClone(),
+            ["components"]=Data["components"]!.DeepClone(),["children"]=Children};
     }
 
     private static JsonObject ReadPart(Document Part){
@@ -43,10 +47,24 @@ public static partial class SceneEditing {
     }
 
     private static void ValidatePart(JsonObject Part){
-        if(Part["version"] is not JsonValue Version||!Version.TryGetValue<int>(out var Value)||Value!=1||
-            Part["name"] is not JsonValue Name||!Name.TryGetValue<string>(out var Text)||string.IsNullOrWhiteSpace(Text)||
+        if(Part["version"] is not JsonValue Version||!Version.TryGetValue<int>(out var Value)||Value is not (1 or 2)){
+            throw new InvalidDataException("未知の部品バージョンです。");
+        }
+        ValidatePartNode(Part,Value==2);
+    }
+
+    private static bool ValidatePartNode(JsonObject Part,bool AllowChildren){
+        if(Part["name"] is not JsonValue Name||!Name.TryGetValue<string>(out var Text)||string.IsNullOrWhiteSpace(Text)||
             Part["components"] is not JsonArray Components){
             throw new InvalidDataException("部品ファイルの形式を確認してください。");
+        }
+        bool HasSpatialChild=false;
+        if(Part["children"] is not null){
+            if(!AllowChildren||Part["children"] is not JsonArray Children){throw new InvalidDataException("部品の子の形式を確認してください。");}
+            foreach(var Child in Children){
+                if(Child is not JsonObject Node){throw new InvalidDataException("部品の子は Entity で指定してください。");}
+                HasSpatialChild|=ValidatePartNode(Node,true);
+            }
         }
         var Types=new HashSet<string>(StringComparer.Ordinal);
         foreach(var Entry in Components){
@@ -59,5 +77,10 @@ public static partial class SceneEditing {
                 throw new InvalidDataException("別の Entity を参照するコンポーネントを持つ部品は配置できません。");
             }
         }
+        bool Spatial=Types.Contains("CSharpGameEngine.Entities.Transform");
+        if(HasSpatialChild&&!Spatial){
+            throw new InvalidDataException($"{Text}: 空間を持つ子 Entity の親には Transform が必要です。");
+        }
+        return Spatial;
     }
 }

@@ -120,6 +120,7 @@ public sealed partial class StudioPage {
                 var Default=Field.Default;
                 if(Default==""){Default="（なし）";}
                 var Input=new TextBox{Text=Shown,PlaceholderText="既定 "+Default,MinWidth=42};
+                if(Field.Kind!=ParticleFieldKind.Text){Input.TextAlignment=TextAlignment.Right;}
                 Input.TextChanged+=(_,_)=>{
                     this.InspectorChanged();
                     Refresh?.Invoke();
