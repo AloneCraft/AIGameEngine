@@ -131,7 +131,11 @@ internal sealed class StageSceneDataBuilder {
         var Root=ContentRoot.Directory;
         var SourceUri=Path.GetRelativePath(Root,FullPath).Replace('\\','/');
         using var Scene=(Portable
+#if CGE_PLATFORM_ANDROID || CGE_PLATFORM_BROWSER
+            ?PortableScene.OpenModelBundle(SourceUri)
+#else
             ?ModelAssetBundle.OpenPortableAsync(ContentRoot.ModelDirectory,SourceUri)
+#endif
             :ModelAssetBundle.OpenAsync(ContentRoot.ModelDirectory,SourceUri)).GetAwaiter().GetResult();
         return CreateTemplate(Scene);
 

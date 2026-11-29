@@ -7,6 +7,27 @@ public sealed class MovingShadowPageSpec {
     private readonly record struct DepthTile(Vector3 Low,Vector3 High);
 
     [Fact]
+    public void NewDetailPagesTakeTheBudgetBeforeDirtyOuterPages(){
+        var Window=new VirtualShadowPageWindow();
+        var Box=new VirtualShadowBounds(1,new(.1f,.1f,.9f),new(.4f,.5f,1),true,true);
+        void Draw(Vector3 DetailFocus)=>Window.Plan(default,Vector3.Zero,Vector3.UnitZ,75,.005f,[Box],5,DetailFocus,3);
+
+        Draw(new(4,4,0));
+        Assert.False(Window.HasPendingPages);
+        var Movement=new Vector3(.3f,0,0);
+        Box=Box with { Minimum=Box.Minimum+Movement,Maximum=Box.Maximum+Movement };
+        Draw(new(-4,-4,0));
+
+        Assert.Equal(12,Window.PagesToRender.Count);
+        Assert.All(Window.PagesToRender,Page=>Assert.Equal(3,Page.Key.Level));
+        Assert.Equal(12,Window.DetailPageSlots.ToArray().Count(Slot=>Slot>0));
+        Assert.True(Window.HasPendingPages);
+        Draw(new(-4,-4,0));
+        Assert.Contains(Window.PagesToRender,Page=>Page.Key.Level==5);
+        Assert.False(Window.HasPendingPages);
+    }
+
+    [Fact]
     public void OuterPageFallsBackToTheSceneMapUntilItsOriginalSlotIsUpdated(){
         var Window=new VirtualShadowPageWindow();
         var Box=new VirtualShadowBounds(1,new(-5,-1.2f,.9f),new(5,2.1f,1),true,true);
@@ -80,17 +101,21 @@ public sealed class MovingShadowPageSpec {
         Box=Box with { Minimum=Box.Minimum+Motion,Maximum=Box.Maximum+Motion };
         Draw();
         Assert.Equal(12,Window.PagesToRender.Count);
+        // 外側の更新が残っていても、先に詳細窓の新しい影を表示する。
+        Assert.Equal(3,Window.PagesToRender[0].Key.Level);
+        Assert.Equal(Window.PagesToRender.Select(Page=>Page.Key.Level).Order(),
+            Window.PagesToRender.Select(Page=>Page.Key.Level));
         Assert.True(Window.HasPendingPages);
         var OldPositionErrors=0;
         var NewPositionErrors=0;
-        var ViaOuter=0;
+        var ViaDetail=0;
         for(int Row=0;Row<16;Row++){
             foreach(var OldPosition in new[]{true,false}){
                 var Point=new Vector3(OldPosition?-.70f:.83f,(Row-7.5f)*.11f,0)-CameraOffset;
                 var Expected=!OldPosition;
                 var Detail=Sample(Point,Window.DetailPageSlots,VirtualShadowPageWindow.DetailSide,Window.DetailProjection);
                 var Outer=Sample(Point,Window.PageSlots,VirtualShadowPageWindow.Side,Window.Projection);
-                if(Detail is null&&Outer.HasValue){ViaOuter++;}
+                if(Detail.HasValue){ViaDetail++;}
                 // 外側の深度もブレンドやフォールバックで直接読まれる。同フレームの粗影をオラクルとする。
                 if((Outer.HasValue&&Outer!=Expected)||(Detail.HasValue&&Detail!=Expected)){
                     if(OldPosition){OldPositionErrors++;}else{NewPositionErrors++;}
@@ -99,7 +124,7 @@ public sealed class MovingShadowPageSpec {
         }
         Assert.True(OldPositionErrors==0&&NewPositionErrors==0,
             $"Old-position shadow errors: {OldPositionErrors}, new-position shadow errors: {NewPositionErrors}");
-        Assert.True(ViaOuter>0);
+        Assert.True(ViaDetail>0);
         var Drains=0;
         while(Window.HasPendingPages){
             Draw();

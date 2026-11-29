@@ -21,10 +21,30 @@ public sealed partial class ViewportCheckPage:Page{
     internal void TurnViewport(float X,float Y){
         if(!this.DraggingWorkspaceAxis){this.Viewport.Orbit(X*.006f,Y*.006f);}
     }
-    internal void AttachWorkspace(UIElement Pane){
+    private Action? OpenWorkspaceViewport;
+    private Action<string>? WorkspaceViewportStatus;
+    internal void AttachWorkspace(UIElement Pane,Action<UIElement,UIElement,Action<bool>,Action> AttachViewport,
+        Action OpenViewport,Action<string> SetStatus){
+        this.OpenWorkspaceViewport=OpenViewport;
+        this.WorkspaceViewportStatus=SetStatus;
+        this.ProbeLayout.Padding=new Thickness(0);
+        this.ProbeLayout.RowSpacing=0;
+        this.ProbeLayout.Children.Remove(this.ViewportHost);
+        this.ProbeTools.Children.Remove(this.TransformMode);
+        this.ProbeTitle.Visibility=Visibility.Collapsed;
+        this.ProbeTools.Visibility=Visibility.Collapsed;
+        this.ViewportStatus.Visibility=Visibility.Collapsed;
         this.WorkspaceHost.Content=Pane;
-        this.WorkspaceTab.Visibility=Visibility.Visible;
-        this.WorkspaceTab.Click+=(_,_)=>this.ViewportTab.IsChecked=false;
+        Grid.SetRow(this.WorkspaceHost,0);
+        Grid.SetRowSpan(this.WorkspaceHost,4);
+        this.WorkspaceHost.Visibility=Visibility.Visible;
+        AttachViewport(this.ViewportHost,this.TransformMode,Visible=>this.ViewportTab.IsChecked=Visible,this.FrameWorkspace);
+        this.ShowStatus();
+    }
+    private void FrameWorkspace(){
+        if(this.WorkspaceGeometry is { Vertices.Length:>0 } Geometry){
+            this.Viewport.FrameScene(Geometry.Center,Geometry.Radius);
+        }
     }
     internal void ShowWorkspaceScene(Document Doc,ScenePreviewGeometry Geometry,int SelectedIndex,bool OpenViewport){
         var Reframe=this.WorkspaceScene?.Path!=Doc.Path;
@@ -35,7 +55,10 @@ public sealed partial class ViewportCheckPage:Page{
         this.WorkspaceGizmoMessage=null;
         this.Viewport.ShowScene(Geometry.Vertices,Geometry.Center,Geometry.Radius,Reframe,Geometry);
         this.Viewport.HighlightNode(SelectedIndex);
-        if(OpenViewport){this.ViewportTab.IsChecked=true;}
+        if(OpenViewport){
+            if(this.OpenWorkspaceViewport is { } Open){Open();}
+            else{this.ViewportTab.IsChecked=true;}
+        }
         this.DrawWorkspaceGizmo();
         this.ShowStatus();
     }
@@ -44,10 +67,14 @@ public sealed partial class ViewportCheckPage:Page{
         if(this.WorkspaceGeometry is not { } Geometry){return;}
         var Origin=this.ViewportHost.TransformToVisual(null).TransformPoint(new Windows.Foundation.Point());
         var Ray=this.Viewport.PointerRay(new Windows.Foundation.Point(X-Origin.X,Y-Origin.Y));
-        var Selected=Geometry.Pick(Ray.Origin,Ray.Direction);
-        this.WorkspaceSelection=Selected;
-        this.Viewport.HighlightNode(Array.IndexOf(Geometry.Nodes,Selected));
+        var Selected=Geometry.Pick(Ray.Origin,Ray.Direction,Ray.Near,Ray.Far);
+        this.SelectWorkspaceNode(Selected);
         if(Selected!=null){this.WorkspaceNodePicked?.Invoke(Selected);}
+    }
+    internal void SelectWorkspaceNode(string? Id){
+        if(this.WorkspaceGeometry is not { } Geometry||Id==this.WorkspaceSelection){return;}
+        this.WorkspaceSelection=Id;
+        this.Viewport.HighlightNode(Array.IndexOf(Geometry.Nodes,Id));
         this.DrawWorkspaceGizmo();
     }
     internal bool ViewportOpen=>this.ViewportTab.IsChecked==true&&this.ViewportHost.IsLoaded;
@@ -87,20 +114,19 @@ public sealed partial class ViewportCheckPage:Page{
             _ when this.LastWebGpuInitializationFailed=>"WebGPU 3D 描画を初期化できません。編集画面の表示には Skia を使用できます。",
             _=>"WebGPU を初期化しています…",
         };
+        this.WorkspaceViewportStatus?.Invoke(this.ViewportStatus.Text);
     }
 
     private void ToggleViewport(object Sender,RoutedEventArgs Args){
         if(this.ViewportTab.IsChecked==true){
-            this.WorkspaceHost.Visibility=Visibility.Collapsed;
             this.ViewportHost.Visibility=Visibility.Visible;
-            this.ViewportSurface.Children.Add(this.Viewport.InputHost);
+            if(this.ViewportSurface.Children.Count==0){this.ViewportSurface.Children.Add(this.Viewport.InputHost);}
             this.Viewport.InputHost.Focus(FocusState.Programmatic);
         }else{
             this.CancelWorkspaceDrag();
             this.ViewportSurface.Children.Clear();
             if(this.WorkspaceHost.Content!=null){
                 this.ViewportHost.Visibility=Visibility.Collapsed;
-                this.WorkspaceHost.Visibility=Visibility.Visible;
             }
         }
         this.DrawWorkspaceGizmo();

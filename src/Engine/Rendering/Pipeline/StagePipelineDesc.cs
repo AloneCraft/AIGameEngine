@@ -90,26 +90,26 @@ public readonly record struct StagePipelineDesc(
     StageDepthTarget Depth,
     bool DepthTest,
     StageBlend Blend);
-/// <summary>Stage が使う PSO の一覧。L0 は起動時とシェーダー成果物の再読み込み時に、ここにあるものをすべて作る。</summary>
+/// <summary>Stage が使う PSO の契約。描画パスを初めて使うときに対応する PSO を作る。</summary>
 public static class StagePipelines {
     private static StagePipelineDesc Mesh(string PixelEntry,StageFillMode Fill=StageFillMode.Solid,string VertexEntry="VSMain",StageRenderTargets Targets=StageRenderTargets.SceneColorAndDistance,bool WriteSceneDistance=true)=>
         new(VertexEntry,PixelEntry,StageRootSignature.Main,StageInputLayout.Mesh,Fill,StagePrimitiveTopology.Triangle,Targets,WriteSceneDistance,DepthClip:false,StageDepthTarget.Scene,DepthTest:true,StageBlend.Opaque);
     private static StagePipelineDesc Overlay(StagePrimitiveTopology Topology)=>
         new("OverlayVSMain","OverlayPSMain",StageRootSignature.Main,StageInputLayout.OverlayColor,StageFillMode.Solid,Topology,StageRenderTargets.BackBuffer,WriteSceneDistance:true,DepthClip:true,StageDepthTarget.Scene,DepthTest:false,StageBlend.AlphaOver);
     /// <summary>照明済みの通常の描画。</summary>
-    public static StagePipelineDesc Lit{get;}=Mesh("PSMain");
+    public static StagePipelineDesc Lit{get;}=Mesh("PreviewPSMain");
     /// <summary>表示モード（アルベド・法線など）と選択の強調。</summary>
-    public static StagePipelineDesc Presentation{get;}=Mesh("PreviewPSMain");
+    public static StagePipelineDesc Presentation=>Lit;
     /// <summary>ワイヤーフレーム表示。</summary>
     public static StagePipelineDesc Wireframe{get;}=Mesh("PreviewPSMain",StageFillMode.Wireframe);
     /// <summary>カメラプレビュー（距離を書かない）。</summary>
-    public static StagePipelineDesc CameraPreview{get;}=Mesh("PreviewCleanPSMain",WriteSceneDistance:false);
+    public static StagePipelineDesc CameraPreview{get;}=Mesh("PreviewPSMain",WriteSceneDistance:false);
     /// <summary>カメラプレビューのワイヤーフレーム。</summary>
-    public static StagePipelineDesc CameraPreviewWireframe{get;}=Mesh("PreviewCleanPSMain",StageFillMode.Wireframe,WriteSceneDistance:false);
+    public static StagePipelineDesc CameraPreviewWireframe{get;}=Mesh("PreviewPSMain",StageFillMode.Wireframe,WriteSceneDistance:false);
     /// <summary>観察ビュー（距離を書かない）。</summary>
-    public static StagePipelineDesc Observer{get;}=Mesh("PreviewCleanPSMain",VertexEntry:"ObserverVSMain",WriteSceneDistance:false);
+    public static StagePipelineDesc Observer{get;}=Mesh("PreviewPSMain",VertexEntry:"ObserverVSMain",WriteSceneDistance:false);
     /// <summary>観察ビューのワイヤーフレーム。</summary>
-    public static StagePipelineDesc ObserverWireframe{get;}=Mesh("PreviewCleanPSMain",StageFillMode.Wireframe,VertexEntry:"ObserverVSMain",WriteSceneDistance:false);
+    public static StagePipelineDesc ObserverWireframe{get;}=Mesh("PreviewPSMain",StageFillMode.Wireframe,VertexEntry:"ObserverVSMain",WriteSceneDistance:false);
     /// <summary>Lumen の表面の前処理。</summary>
     public static StagePipelineDesc LumenSurface{get;}=Mesh("SurfacePrepassPSMain",Targets:StageRenderTargets.LumenSurface);
     /// <summary>Lumen のカード撮影。</summary>
@@ -155,7 +155,7 @@ public static class StagePipelines {
     public static StagePipelineDesc VirtualGeometryLumenCard{get;}=VirtualGeometryOf(LumenCard);
     /// <summary>影の、仮想ジオメトリの変種(主ビューで選んだ塊を描く)。</summary>
     public static StagePipelineDesc VirtualGeometryShadow{get;}=VirtualGeometryOf(Shadow);
-    /// <summary>作る PSO のすべて。重複は無い。</summary>
-    public static IReadOnlyList<StagePipelineDesc>All{get;}=[Lit,Presentation,Wireframe,CameraPreview,CameraPreviewWireframe,Observer,ObserverWireframe,LumenSurface,LumenCard,OverlayTriangles,OverlayLines,Shadow,PostProcess,Screen,VirtualGeometryLit,VirtualGeometryPresentation,VirtualGeometryWireframe,
+    /// <summary>利用可能な PSO の契約。重複は無い。</summary>
+    public static IReadOnlyList<StagePipelineDesc>All{get;}=[Lit,Wireframe,CameraPreview,CameraPreviewWireframe,Observer,ObserverWireframe,LumenSurface,LumenCard,OverlayTriangles,OverlayLines,Shadow,PostProcess,Screen,VirtualGeometryLit,VirtualGeometryWireframe,
         VirtualGeometryCameraPreview,VirtualGeometryCameraPreviewWireframe,VirtualGeometryLumenSurface,VirtualGeometryLumenCard,VirtualGeometryShadow];
 }

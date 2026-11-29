@@ -7,6 +7,10 @@ namespace CSharpGameEngine.Input;
 /// </summary>
 [AttributeUsage(AttributeTargets.Struct,AllowMultiple=false,Inherited=false)]
 public sealed class InputActionsAttribute:Attribute {
+    /// <summary>同じコントロールが複数の有効なマップにある場合の優先度。</summary>
+    public int Priority { get;set; }
+    /// <summary>ワールドが入力コンテキストを指定していない場合の初期状態。</summary>
+    public bool InitiallyActive { get;set; }=true;
 }
 /// <summary>キーボードのキー。値はWindowsの仮想キーコード(UEのキー名への変換はプラットフォーム層が行う)。</summary>
 public enum Key {

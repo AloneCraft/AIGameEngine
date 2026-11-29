@@ -13,7 +13,7 @@ public sealed partial class StudioPage {
 
     private async Task BuildForRun(string Name,string Target,bool Aot,bool LaunchAndroid,string? PublishDirectory=null){
         var Result=LaunchAndroid
-            ?await this.Workspace.DeployAndroid(Name,this.Lifetime.Token,Aot)
+            ?await this.Workspace.DeployAndroid(Name,this.Lifetime.Token,Aot,Vulkan:Target=="AndroidVulkan")
             :PublishDirectory!=null
                 ?await this.Workspace.PublishBrowserPreview(Name,PublishDirectory,this.Lifetime.Token,Aot)
                 :await this.Workspace.Build(Name,this.Lifetime.Token,Target,Aot);
@@ -27,15 +27,20 @@ public sealed partial class StudioPage {
         }
     }
 
-    private async void RunGame(object Sender,RoutedEventArgs Args)=>await this.Run(Sender,async Name=>{
+    private async void RunGame(object Sender,RoutedEventArgs Args)=>await this.Run(Sender,Name=>{
         var (Target,Aot)=this.SelectedTarget;
-        this.Status.Text=Target=="Android"?"Android 端末にインストールしています…":"実行用にビルドしています…";
+        return this.RunSelectedGame(Name,Target,Aot);
+    });
+
+    private async Task RunSelectedGame(string Name,string Target,bool Aot){
+        bool Android=Target is "Android" or "AndroidVulkan";
+        this.Status.Text=Android?"Android 端末にインストールしています…":"実行用にビルドしています…";
         if(Target=="Browser"&&this.BrowserPreview is { } Previous){
             this.BrowserPreview=null;
             await Previous.DisposeAsync();
         }
         var PublishDirectory=Target=="Browser"?Path.Combine(this.Workspace.GameDirectory(Name),".cge",Aot?"browser-preview-aot":"browser-preview"):null;
-        await this.BuildForRun(Name,Target,Aot,Target=="Android",PublishDirectory);
+        await this.BuildForRun(Name,Target,Aot,Android,PublishDirectory);
         if(Target=="Browser"){
             var Root=Path.Combine(PublishDirectory!,"wwwroot");
             var Preview=await BrowserGamePreview.Start(Root,this.Lifetime.Token);
@@ -55,8 +60,8 @@ public sealed partial class StudioPage {
             using var GameProcess=Process.Start(Info)??throw new IOException("ゲームを起動できません。");
             this.Status.Text="Windows ゲームを起動しました";
         }else{
-            this.Status.Text="Android 端末で起動しました";
+            this.Status.Text=Target=="AndroidVulkan"?"Android · Vulkan を起動しました":"Android 端末で起動しました";
         }
         this.Feedback("saved",this.StatusPanel);
-    });
+    }
 }

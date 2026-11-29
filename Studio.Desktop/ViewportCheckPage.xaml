@@ -2,15 +2,14 @@
       xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
       xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
       Background="#14191F" RequestedTheme="Dark">
-    <Grid Padding="24" RowSpacing="12">
+    <Grid x:Name="ProbeLayout" Padding="24" RowSpacing="12">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/><RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
-        <TextBlock Text="AIGameEngine Studio" FontSize="24" FontWeight="SemiBold"/>
-        <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="8">
+        <TextBlock x:Name="ProbeTitle" Text="AIGameEngine Studio" FontSize="24" FontWeight="SemiBold"/>
+        <StackPanel x:Name="ProbeTools" Grid.Row="1" Orientation="Horizontal" Spacing="8">
             <ToggleButton x:Name="ViewportTab" Content="3D ビューポート" IsChecked="True"/>
-            <Button x:Name="WorkspaceTab" Content="ファイル" Visibility="Collapsed"/>
             <ComboBox x:Name="TransformMode" AutomationProperties.Name="ギズモの操作" SelectedIndex="0"
                       Visibility="Collapsed" SelectionChanged="ChangeTransformMode">
                 <ComboBoxItem Content="移動" Tag="Position"/>

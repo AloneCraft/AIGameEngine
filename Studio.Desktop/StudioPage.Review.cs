@@ -6,6 +6,25 @@ namespace AIGameEngine.Studio;
 
 public sealed partial class StudioPage {
     private TaskCompletionSource<bool>? ReviewDecision;
+    private readonly Dictionary<string,(Document Before,string After)[]> AiUndo=new();
+
+    private void UpdateAiUndo(){
+        this.UndoAiButton.IsEnabled=this.Game is { } Game&&this.AiUndo.ContainsKey(this.Workspace.GameDirectory(Game));
+    }
+
+    private void UndoReviewedAiEdit(object Sender,RoutedEventArgs Args)=>this.Command(Sender,()=>{
+        if(this.Game is not { } Game){return;}
+        var Project=this.Workspace.GameDirectory(Game);
+        if(!this.AiUndo.TryGetValue(Project,out var Changes)){return;}
+        if(this.HasChanges||this.ExternalSceneDrafts.Keys.Any(Key=>Key.Game==Game)){
+            throw new IOException("未保存の編集を保存または破棄してから AI の変更を元に戻してください。");
+        }
+        this.Workspace.SaveChanges(Game,Changes);
+        this.AiUndo.Remove(Project);
+        this.UpdateAiUndo();
+        this.RefreshAiDocuments(Game,Changes.Select(Change=>this.Workspace.Read(Game,Change.Before.Path)).ToArray());
+        this.Status.Text="承認した AI の変更を元に戻しました";
+    });
 
     private void ApplyReview(object Sender,RoutedEventArgs Args)=>this.ReviewDecision?.TrySetResult(true);
     private void RejectReview(object Sender,RoutedEventArgs Args)=>this.ReviewDecision?.TrySetResult(false);

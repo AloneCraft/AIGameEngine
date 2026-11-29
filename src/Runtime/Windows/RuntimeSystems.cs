@@ -537,6 +537,7 @@ internal struct AmbientLightSync:ISystem {
         // マッパーによって白くなり、範囲を超える値も使用できない。
         if(Light.ColorR>=0f&&Light.ColorG>=0f&&Light.ColorB>=0f&&Light.Intensity>=0f
             &&float.IsFinite(Ambient.X)&&float.IsFinite(Ambient.Y)&&float.IsFinite(Ambient.Z)){
+            Host.Environment.AmbientLight=Ambient;
             Host.Renderer?.SetAmbientLight(Ambient);
         } else {
             Host.Environment.InvalidReason=nameof(AmbientLight);
@@ -573,6 +574,11 @@ internal struct EnvironmentCollect:ISystem {
         }
         Host.Environment.GlobalIllumination=Value;
         Host.Environment.GlobalIlluminationCenter=Matrix.Translation;
+#if CGE_PLATFORM_BROWSER
+        Host.Environment.CanSampleSurfaceSkyOcclusion=!string.IsNullOrEmpty(Value.SurfaceSkyOcclusionAsset)
+            &&RuntimeWorldTransform.TryResolveWorld(Entity,State.World,out _,out var Frame)==FixedTransformResolveStatus.Success
+            &&Frame==Host.CameraFrame;
+#endif
     }
     public void Update(ref VolumetricCloud Value,EngineHost Host,ref State State){
         Host.Environment.Clouds=Value;
@@ -611,7 +617,7 @@ internal struct PointLightSync:ISystem {
         if(!Light.Range.IsValid){Runtime.InvalidProperty="Range";return;}
         if(LightValidation.Hidden(Entity,State.World)){return;}
         var Shadow=LightValidation.Shadow(Entity,State.World);
-        if(Host.Renderer is { }Renderer){
+        {
             FixedTransformStatus Status=LightTransform.TryGetCameraRelativePose(
                 Entity,State.World,Host,out Vector3 Position,out _,out FixedTransformResolveStatus ResolveStatus);
             Runtime.LastTransformStatus=Status;
@@ -624,8 +630,12 @@ internal struct PointLightSync:ISystem {
             }
             var Submission=new PointLightSubmission(Runtime.LastCameraRelativePosition,Light.Color,Light.Flux,Light.Range,Shadow);
             if(!Submission.IsValid){Runtime.InvalidProperty="Submission";return;}
-            try{ Renderer.AddPointLight(Submission); }
+#if CGE_PLATFORM_BROWSER || CGE_PLATFORM_ANDROID
+            Host.PortableScene.AddPointLight(Submission);
+#else
+            try{ Host.Renderer?.AddPointLight(Submission); }
             catch(ArgumentException Error){ Runtime.InvalidProperty=Error is ArgumentOutOfRangeException RangeError?RangeError.ParamName??"Submission":"Submission"; }
+#endif
         }
     }
 }
@@ -642,7 +652,7 @@ internal struct SpotLightSync:ISystem {
         if(!Light.Cone.IsValid){Runtime.InvalidProperty="Cone";return;}
         if(LightValidation.Hidden(Entity,State.World)){return;}
         var Shadow=LightValidation.Shadow(Entity,State.World);
-        if(Host.Renderer is { }Renderer){
+        {
             FixedTransformStatus Status=LightTransform.TryGetCameraRelativePose(
                 Entity,State.World,Host,out Vector3 Position,out Vector3 Forward,out FixedTransformResolveStatus ResolveStatus);
             Runtime.LastTransformStatus=Status;
@@ -657,8 +667,12 @@ internal struct SpotLightSync:ISystem {
             }
             var Submission=new SpotLightSubmission(Runtime.LastCameraRelativePosition,Runtime.LastWorldForward,Light.Color,Light.Flux,Light.Range,Light.Cone,Shadow);
             if(!Submission.IsValid){Runtime.InvalidProperty="Submission";return;}
-            try{ Renderer.AddSpotLight(Submission); }
+#if CGE_PLATFORM_BROWSER || CGE_PLATFORM_ANDROID
+            Host.PortableScene.AddSpotLight(Submission);
+#else
+            try{ Host.Renderer?.AddSpotLight(Submission); }
             catch(ArgumentException Error){ Runtime.InvalidProperty=Error is ArgumentOutOfRangeException RangeError?RangeError.ParamName??"Submission":"Submission"; }
+#endif
         }
     }
 }
@@ -837,16 +851,25 @@ internal struct PrimitiveMeshBind:ISystem {
 [RunsAfter(typeof(CameraOriginSync))]
 #if CGE_PLATFORM_ANDROID || CGE_PLATFORM_BROWSER
 [RunsAfter(typeof(CSharpGameEngine.Runtime.Animation.SkeletalMeshSetup))]
+#if CGE_PLATFORM_BROWSER
+[RunsAfter(typeof(SkinnedMeshSync))]
+#endif
 #else
 [RunsBefore(typeof(TransformSync))]
 #endif
 internal struct SkeletalMeshBind:ISystem {
+#if CGE_PLATFORM_BROWSER
+    public void Update(Entity Entity,in SkeletalMesh Mesh,in SkeletalMeshRuntime Runtime,EngineHost Host){
+        Host.PortableScene.AddSkinnedModel(Entity,Mesh.AssetPath,Runtime.Palette,Host);
+    }
+#else
     public void Update(Entity Entity,ref Transform Transform,ref SkeletalMesh Mesh,EngineHost Host,ref State State){
         Host.Roster?.BindSkeletalMesh(Entity,in Transform,in Mesh,Host,ref State);
-#if CGE_PLATFORM_ANDROID || CGE_PLATFORM_BROWSER
+#if CGE_PLATFORM_ANDROID
         Host.PortableScene.AddModel(Entity,Mesh.AssetPath,Host);
 #endif
     }
+#endif
 }
 
 /// <summary>シーンに現在ルートだけが含まれる場合でも、生成された World の検索対象として Parent を登録する。RuntimeWorldTransform は、この API を通じて将来の任意の親変更も解決する。</summary>

@@ -123,6 +123,8 @@ public sealed unsafe partial class StageRenderer:IDisposable {
     private const uint LocalLightStride=96; // float4を6つ。StageシェーダーABIのLocalLightDataを参照。
     private const uint PointShadowProjectionStride=80; // float4x4とfloat4。StageシェーダーABIを参照。
     private const uint SpotShadowProjectionStride=80; // float4x4とfloat4。StageシェーダーABIを参照。
+    private const int LocalShadowPageCapacity=(MaxPointShadowProjections+MaxSpotShadowProjections)*LocalShadowPages.Count;
+    private const uint SpotShadowProjectionFrameBytes=SpotShadowProjectionStride*(MaxSpotShadowProjections+LocalShadowPageCapacity);
     private const uint AreaShadowMetadataStride=16; // float4を1つ。StageシェーダーABIを参照。
     private const uint AreaShadowProjectionStride=80; // float4x4とfloat4。StageシェーダーABIを参照。
     private const int PointShadowProjectionConstantSlotOffset=1+MaxSpotShadowProjections;
@@ -132,7 +134,7 @@ public sealed unsafe partial class StageRenderer:IDisposable {
     private const int CascadeShadowConstantSlotOffset=
         AreaShadowProjectionConstantSlotOffset+MaxAreaAndEmissiveShadowProjections;
     private const int ShadowAtlasProjectionConstantSlotCount=
-        CascadeShadowConstantSlotOffset+DirectionalShadowCascades.Count-1;
+        CascadeShadowConstantSlotOffset+DirectionalShadowCascades.Count-1+LocalShadowPageCapacity;
     private const uint ForwardPlusTileRecordUIntCount=1u+(uint)MaxLightsPerForwardPlusTile;
     private const uint ForwardPlusTileRecordStride=sizeof(uint)*ForwardPlusTileRecordUIntCount;
 
@@ -187,13 +189,13 @@ public sealed unsafe partial class StageRenderer:IDisposable {
         public Vector4 UpAndHalfHeight;
     }
 
-    /// <summary>Pointライトの各面に使う、行列とPhysicalShadowAtlasPlanのUV矩形レコード。StageシェーダーABIと一致する。</summary>
+    /// <summary>点光源の各面の行列と、共有仮想ページ表の開始レコード。</summary>
     private struct PointShadowProjectionGpuData {
         public Matrix4x4 ViewProjection;
         public Vector4 UvScaleOffset;
     }
 
-    /// <summary>行列とPhysicalShadowAtlasPlanのUV矩形レコード。StageシェーダーABIと一致する。</summary>
+    /// <summary>スポット光の行列とページ表の参照。スポット光の投影群に続くレコードに両ライトのページ UV 矩形を置く。</summary>
     private struct SpotShadowProjectionGpuData {
         public Matrix4x4 ViewProjection;
         public Vector4 UvScaleOffset;
@@ -234,17 +236,7 @@ public sealed unsafe partial class StageRenderer:IDisposable {
     private readonly ulong[]FenceValues=new ulong[FrameCount];
     private HANDLE FenceEvent;
     private ID3D12RootSignature*RootSignature;
-    private ID3D12PipelineState*PipelineState;
-    private ID3D12PipelineState*PresentationPipelineState;
-    private ID3D12PipelineState*WireframePipelineState;
-    private ID3D12PipelineState*CameraPreviewPipelineState;
-    private ID3D12PipelineState*CameraPreviewWireframePipelineState;
-    private ID3D12PipelineState*OverlayTrianglePipelineState;
-    private ID3D12PipelineState*OverlayLinePipelineState;
-    private ID3D12PipelineState*ObserverPipelineState;
-    private ID3D12PipelineState*ObserverWireframePipelineState;
     private ID3D12RootSignature*ShadowRootSignature;
-    private ID3D12PipelineState*ShadowPipelineState;
     private ID3D12RootSignature*PostProcessRootSignature;
     private StageAtmosphere?Atmosphere;
     private StageGlobalIllumination?GlobalIllumination;
@@ -284,16 +276,6 @@ public sealed unsafe partial class StageRenderer:IDisposable {
     private float CurrentCameraTanHalfFovY;
     private float CurrentCameraAspectRatio;
     private Vector3 AtmosphereSunIlluminance;
-    private ID3D12PipelineState*PostProcessPipelineState;
-    private byte[]ShadowVertexShaderBytecode=[];
-    private byte[]ShadowPixelShaderBytecode=[];
-    private byte[]FullscreenVertexShaderBytecode=[];
-    private byte[]PostProcessPixelShaderBytecode=[];
-    private byte[]PreviewPixelShaderBytecode=[];
-    private byte[]PreviewCleanPixelShaderBytecode=[];
-    private byte[]OverlayVertexShaderBytecode=[];
-    private byte[]OverlayPixelShaderBytecode=[];
-    private byte[]ObserverVertexShaderBytecode=[];
 
     // メッシュ単位（meshIndexでインデックス化）。
     private int MeshCount;
@@ -394,8 +376,6 @@ public sealed unsafe partial class StageRenderer:IDisposable {
     private int DirectionalShadowIndex=>this.Lights.DirectionalShadowIndex;
     private int LocalLightCount=>this.Lights.LocalLightCount;
     private int SpotShadowProjectionCount=>this.Lights.SpotShadowProjectionCount;
-    private readonly List<ShadowAtlasProjection>PointShadowAtlasProjections=[];
-    private readonly List<ShadowAtlasProjection>SpotShadowAtlasProjections=[];
     private readonly List<ShadowAtlasProjection>AreaShadowAtlasProjections=[];
     private int DroppedTileLightReferencesThisFrameValue;
 
@@ -697,14 +677,13 @@ public sealed unsafe partial class StageRenderer:IDisposable {
         if(ValidatedShaderPackage is null){
             this.LoadShaderArtifact(this.ShaderArtifactPath);
         } else {
-            this.ApplyShaderArtifact(ValidatedShaderPackage);
             this.CommitShaderArtifact(ValidatedShaderPackage);
         }
         this.CreateRootSignature();
         this.CreateShadowRootSignature();
         this.CreatePostProcessRootSignature();
         this.CreateScreenRootSignature();
-        _=this.UsePipelineStates(this.BuildPipelineStates());
+        this.WarmPipelineStates();
         this.ShaderArtifactMonitor=new ShaderArtifactMonitor(this.ShaderArtifactPath);
         this.CreateMeshBuffers(Meshes);
         this.CreateMaterialResources(Materials);
@@ -875,26 +854,7 @@ private void LoadShaderArtifact(string ShaderArtifactPath){
             this.ShaderArtifactDiagnostics=[Error];
             throw new InvalidOperationException($"Shader artifact load failed for '{ShaderArtifactPath}':{Environment.NewLine}{Error}");
         }
-        this.ApplyShaderArtifact(Package);
         this.CommitShaderArtifact(Package);
-    }
-    private void ApplyShaderArtifact(ShaderArtifactPackage Package){
-        this.VertexShaderBytecode=Package.GetBytecode("VSMain");
-        this.PixelShaderBytecode=Package.GetBytecode("PSMain");
-        this.PreviewPixelShaderBytecode=Package.GetBytecode("PreviewPSMain");
-        this.PreviewCleanPixelShaderBytecode=Package.GetBytecode("PreviewCleanPSMain");
-        this.OverlayVertexShaderBytecode=Package.GetBytecode("OverlayVSMain");
-        this.OverlayPixelShaderBytecode=Package.GetBytecode("OverlayPSMain");
-        this.FullscreenVertexShaderBytecode=Package.GetBytecode("FullscreenVS");
-        this.PostProcessPixelShaderBytecode=Package.GetBytecode("PostProcessPS");
-        this.ApplyScreenShaders(Package);
-        this.ShadowVertexShaderBytecode=Package.GetBytecode("VSShadowMain");
-        this.ShadowPixelShaderBytecode=Package.GetBytecode("ShadowPSMain");
-        this.ObserverVertexShaderBytecode=Package.GetBytecode("ObserverVSMain");
-        this.LumenSurfacePixelShaderBytecode=Package.GetBytecode("SurfacePrepassPSMain");
-        this.LumenCardPixelShaderBytecode=Package.GetBytecode("LumenCardPSMain");
-        this.VirtualGeometryVertexShaderBytecode=Package.GetBytecode(StagePipelines.VirtualGeometryVertexEntry);
-        this.VirtualGeometryShadowVertexShaderBytecode=Package.GetBytecode(StagePipelines.VirtualGeometryShadowVertexEntry);
     }
     private void CommitShaderArtifact(ShaderArtifactPackage Package){
         this.LastKnownGoodShaderPackage=Package;
@@ -910,59 +870,13 @@ private void LoadShaderArtifact(string ShaderArtifactPath){
             this.ShaderArtifactDiagnostics=[Error];
             return;
         }
-        var OldVertexShader=this.VertexShaderBytecode;
-        var OldPixelShader=this.PixelShaderBytecode;
-        var OldPreviewPixelShader=this.PreviewPixelShaderBytecode;
-        var OldPreviewCleanPixelShader=this.PreviewCleanPixelShaderBytecode;
-        var OldOverlayVertexShader=this.OverlayVertexShaderBytecode;
-        var OldOverlayPixelShader=this.OverlayPixelShaderBytecode;
-        var OldFullscreenVertexShader=this.FullscreenVertexShaderBytecode;
-        var OldPostProcessPixelShader=this.PostProcessPixelShaderBytecode;
-        var OldShadowVertexShader=this.ShadowVertexShaderBytecode;
-        var OldShadowPixelShader=this.ShadowPixelShaderBytecode;
-        var OldObserverVertexShader=this.ObserverVertexShaderBytecode;
-        var OldScreenVertexShader=this.ScreenVertexShaderBytecode;
-        var OldScreenPixelShader=this.ScreenPixelShaderBytecode;
-        var OldLumenSurfacePixelShader=this.LumenSurfacePixelShaderBytecode;
-        var OldLumenCardPixelShader=this.LumenCardPixelShaderBytecode;
-        var OldVirtualGeometryVertexShader=this.VirtualGeometryVertexShaderBytecode;
-        var OldVirtualGeometryShadowVertexShader=this.VirtualGeometryShadowVertexShaderBytecode;
         try{
-            this.ApplyShaderArtifact(Package);
-            var Created=this.BuildPipelineStates();
-            try{
-                this.WaitForGpuIdle();
-            }catch{
-                ReleasePipelineStates(Created);
-                throw;
-            }
-            ReleasePipelineStates(this.UsePipelineStates(Created));
+            this.ReloadPipelineStates(Package);
             this.CommitShaderArtifact(Package);
         }catch(Exception Exception){
-            this.VertexShaderBytecode=OldVertexShader;
-            this.PixelShaderBytecode=OldPixelShader;
-            this.PreviewPixelShaderBytecode=OldPreviewPixelShader;
-            this.PreviewCleanPixelShaderBytecode=OldPreviewCleanPixelShader;
-            this.OverlayVertexShaderBytecode=OldOverlayVertexShader;
-            this.OverlayPixelShaderBytecode=OldOverlayPixelShader;
-            this.FullscreenVertexShaderBytecode=OldFullscreenVertexShader;
-            this.PostProcessPixelShaderBytecode=OldPostProcessPixelShader;
-            this.ShadowVertexShaderBytecode=OldShadowVertexShader;
-            this.ShadowPixelShaderBytecode=OldShadowPixelShader;
-            this.ObserverVertexShaderBytecode=OldObserverVertexShader;
-            this.ScreenVertexShaderBytecode=OldScreenVertexShader;
-            this.ScreenPixelShaderBytecode=OldScreenPixelShader;
-            this.LumenSurfacePixelShaderBytecode=OldLumenSurfacePixelShader;
-            this.LumenCardPixelShaderBytecode=OldLumenCardPixelShader;
-            this.VirtualGeometryVertexShaderBytecode=OldVirtualGeometryVertexShader;
-            this.VirtualGeometryShadowVertexShaderBytecode=OldVirtualGeometryShadowVertexShader;
             this.ShaderArtifactDiagnostics=[Exception.Message];
         }
     }
-    private byte[]VertexShaderBytecode=[];
-    private byte[]VirtualGeometryVertexShaderBytecode=[];
-    private byte[]VirtualGeometryShadowVertexShaderBytecode=[];
-    private byte[]PixelShaderBytecode=[];
 
     private void CreateRootSignature(){
         D3D12_ROOT_PARAMETER FrameParam=new(){
@@ -1714,7 +1628,7 @@ private void LoadShaderArtifact(string ShaderArtifactPath){
         var LocalLightBufferSize=LocalLightStride*(uint)MaxLocalLights*FrameCount;
         this.CreateUploadBuffer(LocalLightBufferSize,out this.LocalLightsBuffer,out this.LocalLightsMapped,"creating the Forward+ local-light StructuredBuffer");
 
-        var SpotShadowProjectionBufferSize=SpotShadowProjectionStride*(uint)MaxSpotShadowProjections*FrameCount;
+        var SpotShadowProjectionBufferSize=SpotShadowProjectionFrameBytes*FrameCount;
         this.CreateUploadBuffer(SpotShadowProjectionBufferSize,out this.SpotShadowProjectionBuffer,
             out this.SpotShadowProjectionMapped,"creating the spot shadow-projection StructuredBuffer");
 
@@ -2009,7 +1923,7 @@ private void LoadShaderArtifact(string ShaderArtifactPath){
         this.CommandList->ClearDepthStencilView(Dsv,D3D12_CLEAR_FLAGS.D3D12_CLEAR_FLAG_DEPTH,1f,0,0,null);
         this.CommandList->OMSetRenderTargets(2,&NormalTarget,TRUE,&Dsv);
         // 既存のHDR割り当て領域を、ここでは作業用法線ストレージとして使う。色パスでクリアする。
-        this.BindMainPassState(this.LumenSurfacePipelineState);
+        this.BindMainPassState(this.ResolvePipelineState(StagePipelines.LumenSurface));
         // 利用側の有効領域は、再利用する全サイズターゲットの左上部分に配置する。
         D3D12_VIEWPORT Viewport=new(){ Width=Width,Height=Height,MinDepth=0f,MaxDepth=1f };
         RECT Scissor=new(){ right=Width,bottom=Height };
@@ -2125,7 +2039,7 @@ private void LoadShaderArtifact(string ShaderArtifactPath){
         var Source=this.FrameSlot(this.FrameIndex);
         var CaptureDepth=StageProbeCapture.Depth;
         GlobalIllumination.BeginCapture(this.CommandList);
-        this.BindMainPassState(this.PipelineState);
+        this.BindMainPassState(this.ResolvePipelineState(StagePipelines.Lit));
         this.CommandList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
         D3D12_VIEWPORT Viewport=new(){ Width=StageGlobalIllumination.CaptureResolution,Height=StageGlobalIllumination.CaptureResolution,MaxDepth=1f };
         RECT Scissor=new(){ right=StageGlobalIllumination.CaptureResolution,bottom=StageGlobalIllumination.CaptureResolution };
@@ -2159,7 +2073,7 @@ private void LoadShaderArtifact(string ShaderArtifactPath){
                 this.CommandList->ClearRenderTargetView(Rtv,(float*)&ClearColor,0,null);
                 this.CommandList->ClearDepthStencilView(Dsv,D3D12_CLEAR_FLAGS.D3D12_CLEAR_FLAG_DEPTH,1f,0,0,null);
                 this.CommandList->SetGraphicsRootConstantBufferView(0,GlobalIllumination.CaptureFrameAddress(this.FrameIndex,Capture));
-                this.DrawObjects(ExcludedObjectIndex:-1,StagePipelines.Lit,Proxy:true);
+                this.DrawObjects(ExcludedObjectIndex:-1,StagePipelines.Lit,Proxy:true,Flags:StageDrawFlags.LightingOnly);
             }
         }
         GlobalIllumination.RecordConvolution(this.CommandList,this.FrameIndex,Settings,this.Atmosphere!.ShBufferAddress,
@@ -2549,7 +2463,7 @@ private void LoadShaderArtifact(string ShaderArtifactPath){
 
     private byte*LocalLightsFrameSlot(uint FrameIndex)=>this.LocalLightsMapped+(FrameIndex*(LocalLightStride*(uint)MaxLocalLights));
 
-    private byte*SpotShadowProjectionFrameSlot(uint FrameIndex)=>this.SpotShadowProjectionMapped+(FrameIndex*(SpotShadowProjectionStride*(uint)MaxSpotShadowProjections));
+    private byte*SpotShadowProjectionFrameSlot(uint FrameIndex)=>this.SpotShadowProjectionMapped+FrameIndex*SpotShadowProjectionFrameBytes;
 
     private byte*PointShadowProjectionFrameSlot(uint FrameIndex)=>this.PointShadowProjectionMapped+(FrameIndex*(PointShadowProjectionStride*(uint)MaxPointShadowProjections));
 
@@ -2592,29 +2506,28 @@ private void LoadShaderArtifact(string ShaderArtifactPath){
     }
 
     /// <summary>
-    /// 唯一の割り当て元としてPhysicalShadowAtlasPlanを使う。選択したPointライトには、計画が所有する6面タイルを割り当てる。
-    /// 選択されたSpotおよびArea／Emissiveライトには、同じ計画内で一度の選択を通じて、中心投影タイルを各1つ割り当てる。
+    /// 点光源の6面とスポット光の中心投影から、共通の物理ページ置き場へ割り当てる。
+    /// 面光源の中心投影には PhysicalShadowAtlasPlan が選んだタイルを使う。
     /// </summary>
     private void PrepareLocalShadowAtlasProjections(uint FrameIndex){
-        this.PointShadowAtlasProjections.Clear();
-        this.SpotShadowAtlasProjections.Clear();
         this.AreaShadowAtlasProjections.Clear();
+        this.BeginLocalShadowPages(FrameIndex);
         foreach(var Shadow in this.Lights.ShadowAllocations){
             var Submission=this.Lights.SelectedLocals[Shadow.LocalIndex];
             switch(Shadow.Kind){
                 case StageLocalLightType.Point:
                     for(int FaceIndex=0;FaceIndex<MaxPointShadowProjections;FaceIndex++){
-                        ShadowAtlasTile PointTile=Shadow.Allocation.GetTile(FaceIndex);
-                        this.WritePointShadowProjection(FrameIndex,Shadow.ProjectionIndex+FaceIndex,this.Lights.PointFaceViewProjections[FaceIndex],PointTile);
-                        this.PointShadowAtlasProjections.Add(new ShadowAtlasProjection(PointTile,PointShadowProjectionConstantSlotOffset+Shadow.ProjectionIndex+FaceIndex));
+                        var ProjectionIndex=Shadow.ProjectionIndex+FaceIndex;
+                        var Projection=this.Lights.PointFaceViewProjections[FaceIndex];
+                        var PageTable=this.PlanLocalShadowPages(FrameIndex,Projection,MaxSpotShadowProjections+ProjectionIndex);
+                        this.WritePointShadowProjection(FrameIndex,ProjectionIndex,Projection,PageTable);
                     }
                     this.WritePointShadowMetadata(FrameIndex,Shadow.LocalIndex,Submission,Shadow.ProjectionIndex);
                     break;
                 case StageLocalLightType.Spot:
-                    ShadowAtlasTile Tile=Shadow.Allocation.GetTile(0);
-                    this.WriteSpotShadowProjection(FrameIndex,Shadow.ProjectionIndex,Shadow.ViewProjection,Tile);
+                    var SpotTable=this.PlanLocalShadowPages(FrameIndex,Shadow.ViewProjection,Shadow.ProjectionIndex);
+                    this.WriteSpotShadowProjection(FrameIndex,Shadow.ProjectionIndex,Shadow.ViewProjection,SpotTable);
                     this.WriteSpotShadowMetadata(FrameIndex,Shadow.LocalIndex,Submission,Shadow.ProjectionIndex);
-                    this.SpotShadowAtlasProjections.Add(new ShadowAtlasProjection(Tile,Shadow.ProjectionIndex+1)); // スロット0は方向光の投影用。
                     break;
                 case StageLocalLightType.Area:
                     ShadowAtlasTile AreaTile=Shadow.Allocation.GetTile(0);
@@ -2745,36 +2658,31 @@ private void LoadShaderArtifact(string ShaderArtifactPath){
     }
 
     private void WritePointShadowProjection(
-        uint FrameIndex,int ProjectionIndex,Matrix4x4 ViewProjection,in ShadowAtlasTile Tile){
+        uint FrameIndex,int ProjectionIndex,Matrix4x4 ViewProjection,Vector4 PageTable){
         if((uint)ProjectionIndex>=(uint)MaxPointShadowProjections){
             throw new ArgumentOutOfRangeException(nameof(ProjectionIndex));
         }
         PointShadowProjectionGpuData Data=new(){
             ViewProjection=ViewProjection,
-            UvScaleOffset=Tile.UvScaleOffset,
+            UvScaleOffset=PageTable,
         };
         byte*Destination=this.PointShadowProjectionFrameSlot(FrameIndex)
             +((uint)ProjectionIndex*PointShadowProjectionStride);
         Unsafe.CopyBlock(Destination,&Data,PointShadowProjectionStride);
-        Unsafe.CopyBlock(this.ShadowConstantsSlot(
-            FrameIndex,PointShadowProjectionConstantSlotOffset+ProjectionIndex),
-            &ViewProjection,(uint)sizeof(Matrix4x4));
     }
 
     private void WriteSpotShadowProjection(
-        uint FrameIndex,int ProjectionIndex,Matrix4x4 ViewProjection,in ShadowAtlasTile Tile){
+        uint FrameIndex,int ProjectionIndex,Matrix4x4 ViewProjection,Vector4 PageTable){
         if((uint)ProjectionIndex>=(uint)MaxSpotShadowProjections){
             throw new ArgumentOutOfRangeException(nameof(ProjectionIndex));
         }
         SpotShadowProjectionGpuData Data=new(){
             ViewProjection=ViewProjection,
-            UvScaleOffset=Tile.UvScaleOffset,
+            UvScaleOffset=PageTable,
         };
         byte*Destination=this.SpotShadowProjectionFrameSlot(FrameIndex)
             +((uint)ProjectionIndex*SpotShadowProjectionStride);
         Unsafe.CopyBlock(Destination,&Data,SpotShadowProjectionStride);
-        Unsafe.CopyBlock(this.ShadowConstantsSlot(FrameIndex,ProjectionIndex+1),
-            &ViewProjection,(uint)sizeof(Matrix4x4));
     }
 
 
@@ -2807,7 +2715,7 @@ private void LoadShaderArtifact(string ShaderArtifactPath){
         this.LocalLightsBuffer->GetGPUVirtualAddress()+(FrameIndex*(LocalLightStride*(uint)MaxLocalLights));
 
     private ulong GetSpotShadowProjectionAddress(uint FrameIndex)=>
-        this.SpotShadowProjectionBuffer->GetGPUVirtualAddress()+(FrameIndex*(SpotShadowProjectionStride*(uint)MaxSpotShadowProjections));
+        this.SpotShadowProjectionBuffer->GetGPUVirtualAddress()+FrameIndex*SpotShadowProjectionFrameBytes;
 
     private ulong GetPointShadowProjectionAddress(uint FrameIndex)=>
         this.PointShadowProjectionBuffer->GetGPUVirtualAddress()+(FrameIndex*(PointShadowProjectionStride*(uint)MaxPointShadowProjections));
@@ -2916,8 +2824,7 @@ private void LoadShaderArtifact(string ShaderArtifactPath){
 
     /// <summary>選択されたDirectionalとSpotの投影タイルを、1組のアトラス遷移内で描画する。</summary>
     private void RenderShadowAtlasProjections(){
-        if(this.DirectionalShadowIndex<0&&this.PointShadowAtlasProjections.Count==0
-            &&this.SpotShadowAtlasProjections.Count==0
+        if(this.DirectionalShadowIndex<0&&this.LocalShadowPageDraws.Count==0
             &&this.AreaShadowAtlasProjections.Count==0){
             return;
         }
@@ -2927,19 +2834,14 @@ private void LoadShaderArtifact(string ShaderArtifactPath){
         this.CommandList->OMSetRenderTargets(0,null,FALSE,&ShadowDsv);
         this.CommandList->SetGraphicsRootSignature(this.ShadowRootSignature);
         this.BindShadowInstanceTable();
-        this.CommandList->SetPipelineState(this.ShadowPipelineState);
+        this.CommandList->SetPipelineState(this.ResolvePipelineState(StagePipelines.Shadow));
         this.CommandList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
         if(this.DirectionalShadowIndex>=0){
             for(var Cascade=0;Cascade<DirectionalShadowCascades.Count;Cascade++){
                 this.RenderShadowAtlasProjection(new ShadowAtlasProjection(DirectionalShadowCascades.TileFor(Cascade),CascadeConstantSlot(Cascade)),ShadowDsv);
             }
         }
-        foreach(ShadowAtlasProjection Projection in this.PointShadowAtlasProjections){
-            this.RenderShadowAtlasProjection(Projection,ShadowDsv);
-        }
-        foreach(ShadowAtlasProjection Projection in this.SpotShadowAtlasProjections){
-            this.RenderShadowAtlasProjection(Projection,ShadowDsv);
-        }
+        this.RenderLocalShadowPages(ShadowDsv);
         foreach(ShadowAtlasProjection Projection in this.AreaShadowAtlasProjections){
             this.RenderShadowAtlasProjection(Projection,ShadowDsv);
         }
@@ -3001,7 +2903,7 @@ private void LoadShaderArtifact(string ShaderArtifactPath){
                 StrideInBytes=(uint)Stride,
             };
             this.CommandList->SetPipelineState(
-                this.OverlayTrianglePipelineState);
+                this.ResolvePipelineState(StagePipelines.OverlayTriangles));
             this.CommandList->IASetPrimitiveTopology(
                 D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
             this.CommandList->IASetVertexBuffers(0,1,&View);
@@ -3016,7 +2918,7 @@ private void LoadShaderArtifact(string ShaderArtifactPath){
                     (uint)(this.OverlayLineVertexCount*Stride)),
                 StrideInBytes=(uint)Stride,
             };
-            this.CommandList->SetPipelineState(this.OverlayLinePipelineState);
+            this.CommandList->SetPipelineState(this.ResolvePipelineState(StagePipelines.OverlayLines));
             this.CommandList->IASetPrimitiveTopology(
                 D3D_PRIMITIVE_TOPOLOGY_LINELIST);
             this.CommandList->IASetVertexBuffers(0,1,&View);
@@ -3025,7 +2927,7 @@ private void LoadShaderArtifact(string ShaderArtifactPath){
         }
         if(MarkerCount>0){
             // 各マーカーは、観測者ビューの定数（観測者のビュー投影）を使って、その観測者プレビュー内に描画する。
-            this.CommandList->SetPipelineState(this.OverlayLinePipelineState);
+            this.CommandList->SetPipelineState(this.ResolvePipelineState(StagePipelines.OverlayLines));
             this.CommandList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_LINELIST);
             for(int PreviewIndex=0;PreviewIndex<this.CameraPreviewCount;PreviewIndex++){
                 RenderCameraPreview Preview=this.EffectiveCameraPreviews[PreviewIndex];
@@ -3120,15 +3022,15 @@ private void LoadShaderArtifact(string ShaderArtifactPath){
     /// </summary>
     /// <param name="CountForTesting">主パスでは、間接描画で描いた物体の数を試験用に残す。</param>
     /// <param name="Proxy">主ビューと関係の無い視点（光のプローブの撮影）では、仮想ジオメトリのメッシュを代理メッシュ（根の段の塊）で描く。</param>
-    private void DrawObjects(int ExcludedObjectIndex,in StagePipelineDesc Desc,bool CountForTesting=false,bool Proxy=false,VirtualGeometryList List=VirtualGeometryList.Selected){
+    private void DrawObjects(int ExcludedObjectIndex,in StagePipelineDesc Desc,bool CountForTesting=false,bool Proxy=false,VirtualGeometryList List=VirtualGeometryList.Selected,StageDrawFlags Flags=StageDrawFlags.None){
         var VariantAvailable=this.VirtualGeometryPipelineFor(Desc)!=null;
         for(int ObjectIndex=0;ObjectIndex<this.ObjectCount;ObjectIndex++){
             if(ObjectIndex==ExcludedObjectIndex||!this.ObjectActive[ObjectIndex]||this.ObjectHiddenFromView[ObjectIndex]){ continue; }
             if(Proxy){
-                if(this.DrawVirtualGeometryProxy(ObjectIndex,Desc,VirtualGeometryVerticesRootParameter,StageDrawFlags.None)){ continue; }
+                if(this.DrawVirtualGeometryProxy(ObjectIndex,Desc,VirtualGeometryVerticesRootParameter,Flags)){ continue; }
             } else if(this.SkipsNormalDraw(ObjectIndex,VariantAvailable)){ continue; }
             int MeshIndex=this.ObjectMeshIndices[ObjectIndex];
-            this.SetDrawConstants(ObjectIndex);
+            this.SetDrawConstants(ObjectIndex,Flags);
             fixed(D3D12_VERTEX_BUFFER_VIEW*PVertexBufferView=
                 &this.VertexBufferViews[MeshIndex])
             fixed(D3D12_INDEX_BUFFER_VIEW*PIndexBufferView=
@@ -3140,7 +3042,7 @@ private void LoadShaderArtifact(string ShaderArtifactPath){
             }
         }
         if(Proxy){ return; }
-        var Drawn=this.DrawSelectedVirtualGeometry(Desc,VirtualGeometryVerticesRootParameter,ExcludedObjectIndex<0?null:Index=>Index!=ExcludedObjectIndex,List:List);
+        var Drawn=this.DrawSelectedVirtualGeometry(Desc,VirtualGeometryVerticesRootParameter,ExcludedObjectIndex<0?null:Index=>Index!=ExcludedObjectIndex,Flags,List);
         if(CountForTesting){ this.VirtualGeometryObjectsDrawnLastFrameForTesting=Drawn; }
     }
 
@@ -3176,7 +3078,7 @@ private void LoadShaderArtifact(string ShaderArtifactPath){
                     this.FrameIndex,PreviewIndex+1));
             this.CommandList->RSSetViewports(1,&Viewport);
             this.CommandList->RSSetScissorRects(1,&Rect);
-            this.DrawObjects(Preview.ExcludedObjectIndex,PipelineDesc);
+            this.DrawObjects(Preview.ExcludedObjectIndex,PipelineDesc,Flags:StageDrawFlags.SuppressSelectionTint);
         }
     }
 
@@ -3328,8 +3230,6 @@ private void LoadShaderArtifact(string ShaderArtifactPath){
         this.LumenActiveLastFrame=this.LumenActiveThisFrame;
 
         // 追加した光源はこのフレームだけ有効。光源のフレームは、表示を確かめた呼び出し側が閉じる（StageLightSubmissions.EndFrame）。
-        this.PointShadowAtlasProjections.Clear();
-        this.SpotShadowAtlasProjections.Clear();
         this.AreaShadowAtlasProjections.Clear();
         this.DroppedTileLightReferencesLastFrame=this.DroppedTileLightReferencesThisFrameValue;
         this.DroppedTileLightReferencesThisFrameValue=0;
@@ -3479,13 +3379,13 @@ private void LoadShaderArtifact(string ShaderArtifactPath){
         D3D12_CPU_DESCRIPTOR_HANDLE RtvHandle=new(this.RtvHeap->GetCPUDescriptorHandleForHeapStart(),(int)this.FrameIndex, this.RtvDescriptorSize);
         this.CommandList->OMSetRenderTargets(1,&RtvHandle,FALSE,null);
         this.CommandList->SetGraphicsRootSignature(this.PostProcessRootSignature);
-        this.CommandList->SetPipelineState(this.PostProcessPipelineState);
+        this.CommandList->SetPipelineState(this.ResolvePipelineState(StagePipelines.PostProcess));
         ID3D12DescriptorHeap*PostSrvHeap= this.HdrSrvHeap;
         this.CommandList->SetDescriptorHeaps(1,&PostSrvHeap);
         this.CommandList->SetGraphicsRootDescriptorTable(0, this.HdrSrvHeap->GetGPUDescriptorHandleForHeapStart());
         float*PostProcessConstants=stackalloc float[4]{
             this.EnvironmentSettings.ToneMapper==ToneMapper.UnrealFilmicSrgb?1f:0f,
-            this.EnvironmentSettings.BloomIntensity,0f,0f,
+            this.EnvironmentSettings.BloomIntensity,this.EnvironmentSettings.VignetteIntensity,0f,
         };
         this.CommandList->SetGraphicsRoot32BitConstants(1,4,PostProcessConstants,0);
         fixed(D3D12_VIEWPORT*PViewport=&this.Viewport)
@@ -3731,7 +3631,7 @@ private void LoadShaderArtifact(string ShaderArtifactPath){
             }
         }
 
-        this.ReleaseAllPipelineStates();
+        ReleasePipelineStates(this.PipelineStates);
         if(this.MainPassTimestampHeap!=null){
             _=this.MainPassTimestampHeap->Release();
             this.MainPassTimestampHeap=null;

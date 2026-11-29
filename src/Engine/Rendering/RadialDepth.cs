@@ -106,9 +106,11 @@ public readonly record struct RadialDepthProjection {
     public RadialConservativeDepth ConservativeDepthAt(float TangentViewDepth){
         var Tangent=float.IsNaN(TangentViewDepth)?this.NearZ:Math.Clamp(TangentViewDepth,this.NearZ,this.FrustumCornerDistance);
         var Slope=1f/(MathF.Log(2f)*(this.Curve.TransitionMeters+Tangent));
+        // 距離の二乗は単精度の範囲を超え得る。まず対数曲線の導関数を距離に掛ける。
+        var TangentSlope=Tangent*Slope;
         return new RadialConservativeDepth(
-            (this.Curve.G(Tangent)+Tangent*Slope)*this.InverseMaximumG*(1f-1f/4096f),
-            Tangent*Tangent*Slope*this.InverseMaximumG);
+            (this.Curve.G(Tangent)+TangentSlope)*this.InverseMaximumG*(1f-1f/4096f),
+            Tangent*(TangentSlope*this.InverseMaximumG));
     }
     /// <summary>透視投影のビュープロジェクション行列1つとして渡されたビューに対する、<see cref="CreateAuxiliaryProjection"/>。</summary>
     public Matrix4x4 CreateAuxiliaryViewProjection(in Matrix4x4 PerspectiveViewProjection){

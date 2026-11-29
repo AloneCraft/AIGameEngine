@@ -4,6 +4,10 @@ namespace AIGameEngine.Authoring;
 public sealed record SceneEntry(string Id,string? Parent,string Name);
 public sealed record SceneMemberEdit(string Component,string Member,JsonNode? Before,JsonNode? After);
 public static partial class SceneEditing {
+    private const string StaticMeshType="CSharpGameEngine.Runtime.Windows.StaticMesh";
+    private const string StaticMeshColliderType="CSharpGameEngine.Runtime.Physics.StaticMeshCollider";
+    private const string PrimitiveColliderType="CSharpGameEngine.Runtime.Physics.Collider";
+
     public static (string Text,string Id) AddGeneratedBox(Document Doc,string Name,GeometryBoxRule Size,decimal R,decimal U,decimal F){
         if(Size.R<=0||Size.U<=0||Size.F<=0){throw new ArgumentOutOfRangeException(nameof(Size),"寸法は正の値が必要です。");}
         var Scene=Parse(Doc);
@@ -90,19 +94,68 @@ public static partial class SceneEditing {
         return (Format(Scene),Id);
     }
 
+    public static (string Text,string Id) AddParticleBurst(Document Doc){
+        var Scene=Parse(Doc);
+        var Root=Scene["root"]!.AsObject();
+        var Children=(Root["children"]??=new JsonArray()).AsArray();
+        var Id=Guid.NewGuid().ToString();
+        Children.Add((JsonNode)new JsonObject{
+            ["id"]=Id,
+            ["name"]="Particle Burst",
+            ["components"]=new JsonArray(
+                Component("CSharpGameEngine.Entities.Transform",new(){
+                    ["Position"]=new JsonObject{["R"]=0,["U"]=1,["F"]=0}
+                }),
+                Component(ComponentForms.ParticleBurstType,new(){["Count"]=8,["Speed"]=2,["StartScale"]=0.15})),
+            ["children"]=new JsonArray()
+        });
+        return (Format(Scene),Id);
+    }
+
     public static string AddBoxCollider(Document Doc,string Id){
         var Scene=Parse(Doc);
         var Node=Find(Scene,Id);
         var Components=(Node["components"]??=new JsonArray()).AsArray();
-        const string Type="CSharpGameEngine.Runtime.Physics.Collider";
-        if(Components.OfType<JsonObject>().Any(C=>(string?)C["type"] is Type or "CSharpGameEngine.Runtime.Physics.StaticMeshCollider")){
+        if(Components.OfType<JsonObject>().Any(C=>(string?)C["type"] is PrimitiveColliderType or StaticMeshColliderType)){
             throw new InvalidOperationException("このノードには衝突形状がすでにあります。");
         }
-        Components.Add((JsonNode)Component(Type,new(){
+        Components.Add((JsonNode)Component(PrimitiveColliderType,new(){
             ["Shape"]="Box",
             ["HalfExtents"]=new JsonObject{["R"]=0.5,["U"]=0.5,["F"]=0.5},
             ["IsTrigger"]=false
         }));
+        return Format(Scene);
+    }
+
+    public static bool CanSetCollisionMesh(JsonObject Node)=>Node["components"] is JsonArray Components
+        &&Components.OfType<JsonObject>().Any(C=>(string?)C["type"]==StaticMeshType
+            &&(string?)C["members"]?["AssetPath"] is {Length:>0})
+        &&!Components.OfType<JsonObject>().Any(C=>(string?)C["type"]==PrimitiveColliderType);
+
+    public static JsonObject? StaticMeshColliderMembers(JsonObject Node)=>
+        (Node["components"] as JsonArray)?.OfType<JsonObject>()
+            .FirstOrDefault(C=>(string?)C["type"]==StaticMeshColliderType)?["members"] as JsonObject;
+
+    public static bool IsCollisionMeshAssetPath(string PathName)=>PathName.StartsWith("Assets/",StringComparison.Ordinal)
+        &&!PathName.Split('/').Any(Segment=>Segment is "" or "." or ".."
+            ||Segment.IndexOfAny(['\\',':','<','>','"','|','?','*'])>=0||Segment.Any(char.IsControl))
+        &&(PathName.EndsWith(".glb",StringComparison.OrdinalIgnoreCase)||PathName.EndsWith(".gltf",StringComparison.OrdinalIgnoreCase));
+
+    public static string SetCollisionMesh(Document Doc,string Id,string AssetPath){
+        if(AssetPath!=""&&!IsCollisionMeshAssetPath(AssetPath)){
+            throw new InvalidDataException("Assets 以下にある GLB または glTF を指定してください。");
+        }
+        var Scene=Parse(Doc);
+        var Node=Find(Scene,Id);
+        if(!CanSetCollisionMesh(Node)){throw new InvalidOperationException("静的メッシュがあり、ボックスなどの Collider がない Entity を選んでください。");}
+        var Components=Node["components"]!.AsArray();
+        var Collider=Components.OfType<JsonObject>().FirstOrDefault(C=>(string?)C["type"]==StaticMeshColliderType);
+        if(Collider==null){
+            if(AssetPath==""){throw new InvalidOperationException("描画メッシュを使うには、先に衝突メッシュを設定してください。");}
+            Components.Add((JsonNode)Component(StaticMeshColliderType,new(){["CollisionMeshPath"]=AssetPath}));
+        }else{
+            (Collider["members"]??=new JsonObject())["CollisionMeshPath"]=AssetPath;
+        }
         return Format(Scene);
     }
 

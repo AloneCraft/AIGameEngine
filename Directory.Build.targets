@@ -6,6 +6,12 @@
     <CompilerVisibleProperty Include="CgeEngineAssembly" />
     <CompilerVisibleProperty Include="CgeEnforceEnglishApi" />
   </ItemGroup>
+  <!-- ソース生成器はゲームの実行先ではなく、ビルドホストの Roslyn に読み込まれる。 -->
+  <ItemGroup>
+    <ProjectReference Update="@(ProjectReference->WithMetadataValue('OutputItemType','Analyzer'))">
+      <GlobalPropertiesToRemove>%(ProjectReference.GlobalPropertiesToRemove);RuntimeIdentifier;RuntimeIdentifiers;PlatformTarget;SelfContained;PublishSelfContained</GlobalPropertiesToRemove>
+    </ProjectReference>
+  </ItemGroup>
   <!-- Logical numeric formats are runtime-owned. Game projects receive the reference from
        build/CSharpGameEngine.Game.props; the listed engine/test compilations get it here, and the
        library itself is excluded to avoid a cycle. -->

@@ -21,6 +21,7 @@ internal static class TopDownAuthoringProbe {
         }
         Saved=VerifyHierarchyReview(Options,Workspace,Name,Saved,Id);
         VerifyInvalidSceneReview(Options,Workspace,Name,Saved,Id);
+        VerifyCollisionMesh(Workspace,Name,Saved,Id);
         var Character=Workspace.Read(Name,CharacterPath);
         var Player=SceneEditing.Outline(Character).First(Node=>SceneEditing.Inspect(Character,Node.Id)["components"]!.AsArray()
             .Any(C=>C?["members"]?["WalkSpeed"]!=null));
@@ -43,6 +44,40 @@ internal static class TopDownAuthoringProbe {
             return;
         }
         throw new InvalidDataException("古いリビジョンからの再適用を拒否できませんでした。");
+    }
+
+    private static void VerifyCollisionMesh(GameWorkspace Workspace,string Game,Document Scene,string FloorId){
+        const string Visual="Assets/Stage/Lvl_TopDown/SM_Cube.glb";
+        var Assets=Path.Combine(Workspace.GameDirectory(Game),"Assets","Stage","Lvl_TopDown","Collision");
+        var Paths=Directory.EnumerateFiles(Assets,"*.gltf")
+            .Select(File=>Path.GetRelativePath(Workspace.GameDirectory(Game),File).Replace('\\','/')).Take(2).ToArray();
+        if(Paths.Length!=2){throw new InvalidDataException("TopDown の衝突素材がありません。");}
+        var (Text,Id)=SceneEditing.AddImportedMesh(Scene,"Collision Mesh Probe",Visual,false,1,2,3);
+        var Draft=Scene with{Text=Text};
+        const string ColliderType="CSharpGameEngine.Runtime.Physics.StaticMeshCollider";
+        if(!SceneEditing.CanSetCollisionMesh(SceneEditing.Inspect(Draft,Id))
+            ||SceneEditing.CanSetCollisionMesh(SceneEditing.Inspect(Draft,FloorId))){
+            throw new InvalidDataException("衝突メッシュを設定できる Entity の判定が正しくありません。");
+        }
+        try{
+            SceneEditing.SetCollisionMesh(Draft,Id,"Assets/../outside.glb");
+            throw new InvalidOperationException("プロジェクト外の参照が通りました。");
+        }catch(InvalidDataException){}
+        Draft=Draft with{Text=SceneEditing.SetCollisionMesh(Draft,Id,Paths[0])};
+        Draft=Draft with{Text=SceneEditing.EditMembers(Draft,Id,[new(ColliderType,"Layer",null,JsonValue.Create(2))])};
+        Workspace.Save(Game,Scene.Path,SceneEditing.SetCollisionMesh(Draft,Id,Paths[1]),Scene.Revision);
+        var Reloaded=Workspace.Read(Game,Scene.Path);
+        var Node=SceneEditing.Inspect(Reloaded,Id);
+        var Members=SceneEditing.StaticMeshColliderMembers(Node);
+        if((string?)Members?["CollisionMeshPath"]!=Paths[1]||(int?)Members?["Layer"]!=2
+            ||!Node["components"]!.AsArray().Any(C=>(string?)C?["members"]?["AssetPath"]==Visual)){
+            throw new InvalidDataException("保存後に衝突メッシュ、Layer、描画メッシュの参照を確認できませんでした。");
+        }
+        Draft=Reloaded with{Text=SceneEditing.SetCollisionMesh(Reloaded,Id,"")};
+        if((string?)SceneEditing.StaticMeshColliderMembers(SceneEditing.Inspect(Draft,Id))?["CollisionMeshPath"]!=""){
+            throw new InvalidDataException("描画メッシュを使う設定に戻せませんでした。");
+        }
+        Console.WriteLine("衝突メッシュの追加・差し替え・保存、描画メッシュへの切り替えを確認しました。");
     }
 
     private static Document VerifyHierarchyReview(WorkspaceOptions Options,GameWorkspace Workspace,string Name,Document Level,string FloorId){

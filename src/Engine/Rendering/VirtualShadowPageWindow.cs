@@ -52,8 +52,8 @@ public sealed class VirtualShadowPageWindow {
         var DesiredWidth=MathF.Max(HalfSpan*.5f,VirtualShadowMapPlanner.PageWidthMeters(2));
         var DesiredLevel=(int)MathF.Ceiling(MathF.Log2(DesiredWidth/VirtualShadowMapPlanner.PageWidthMeters(0)));
         var Level=Math.Clamp(DesiredLevel,0,Math.Clamp(MaximumLevel,0,VirtualShadowMapPlanner.LevelCount-1));
-        var ParentLevel=Math.Min(Level+VirtualShadowMapPlanner.CoarseRequestLevels,VirtualShadowMapPlanner.LevelCount-1);
-        var Padding=new Vector3(2*Gutter*VirtualShadowMapPlanner.PageWidthMeters(ParentLevel)/PageTexels);
+        var PaddingLevel=Math.Min(Level+VirtualShadowMapPlanner.CoarseRequestLevels,VirtualShadowMapPlanner.LevelCount-1);
+        var Padding=new Vector3(2*Gutter*VirtualShadowMapPlanner.PageWidthMeters(PaddingLevel)/PageTexels);
         if(this.PaddedObjects.Length<Objects.Length){Array.Resize(ref this.PaddedObjects,Objects.Length);}
         for(var I=0;I<Objects.Length;I++){
             var Object=Objects[I];
@@ -74,9 +74,10 @@ public sealed class VirtualShadowPageWindow {
                 RequestCount+=DetailSlotCount;
             }
         }
-        this.Planner.Plan(Anchor,Focus,TowardLight,this.PaddedObjects.AsSpan(0,Objects.Length),this.Requests.AsSpan(0,RequestCount),Capacity,RenderBudget:12);
-        var Stats=this.Planner.Statistics;
-        this.HasPendingPages=Stats.Rendered+Stats.Reused<Stats.Requested;
+        // 二つの窓の外では通常のシャドウマップを参照する。
+        this.Planner.Plan(Anchor,Focus,TowardLight,this.PaddedObjects.AsSpan(0,Objects.Length),
+            this.Requests.AsSpan(0,RequestCount),Capacity,RenderBudget:12,IncludeCoarseFallback:false);
+        this.HasPendingPages=this.Planner.Statistics.Unavailable!=0;
         this.Projection=this.PublishWindow(Anchor,Outer,Side,this.Table);
         this.Bias=BiasMeters/VirtualShadowMapPlanner.DepthRangeMeters(Level);
         if(RequestCount>SlotCount){

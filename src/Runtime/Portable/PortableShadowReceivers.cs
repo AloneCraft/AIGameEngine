@@ -3,7 +3,7 @@ using System.Numerics;
 namespace CSharpGameEngine.Runtime.Windows;
 
 internal sealed class PortableShadowReceivers {
-    private readonly record struct Instance(int Id,PortableReceiverMesh Mesh,Matrix4x4 Pose,Matrix4x4 Inverse,bool Invertible);
+    private readonly record struct Instance(int Id,uint MeshRevision,PortableReceiverMesh Mesh,Matrix4x4 Pose,Matrix4x4 Inverse,bool Invertible);
     private Instance[] Instances=[];
     private PortableScene? Scene;
     private int Count;
@@ -13,9 +13,9 @@ internal sealed class PortableShadowReceivers {
         for(int I=0;I<Draws.Length;I++){
             var Draw=Draws[I];
             ref var Entry=ref this.Instances[I];
-            if(this.Scene==Scene&&I<this.Count&&Entry.Id==Draw.Mesh&&Entry.Pose==Draw.Pose){continue;}
+            if(this.Scene==Scene&&I<this.Count&&Entry.Id==Draw.Mesh&&Entry.MeshRevision==Draw.MeshRevision&&Entry.Pose==Draw.Pose){continue;}
             bool Invertible=Matrix4x4.Invert(Draw.Pose,out var Inverse);
-            Entry=new(Draw.Mesh,Scene.ReceiverMesh(Draw.Mesh),Draw.Pose,Inverse,Invertible);
+            Entry=new(Draw.Mesh,Draw.MeshRevision,Scene.ReceiverMesh(Draw.Mesh),Draw.Pose,Inverse,Invertible);
         }
         if(this.Count>Draws.Length){Array.Clear(this.Instances,Draws.Length,this.Count-Draws.Length);}
         this.Scene=Scene;

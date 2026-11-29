@@ -143,6 +143,23 @@ public sealed class ScreenUi {
     /// <summary>フォントまたは画像の読み込みで発生した問題。一種類につき一度だけ記録する。</summary>
     public IReadOnlyList<string>Diagnostics=>this.DiagnosticList;
 
+#if CGE_PLATFORM_ANDROID || CGE_PLATFORM_BROWSER
+    internal ScreenText[] PortableTexts { get;private set; }=[];
+    internal int PortableTextRevision { get;private set; }
+
+    internal bool PublishPortableText(){
+        var Changed=!this.Texts.SequenceEqual(this.PortableTexts);
+        if(Changed){
+            this.PortableTexts=this.Texts.ToArray();
+            this.PortableTextRevision++;
+        }
+        this.Elements.Clear();
+        this.Texts.Clear();
+        this.Images.Clear();
+        return Changed;
+    }
+#endif
+
     public void Add(in ScreenText Text){
         if(!Text.Visible||string.IsNullOrEmpty(Text.Text)){ return; }
         if(this.Elements.Count>=MaximumElements){ this.ReportOnce("The screen UI has more than "+MaximumElements+" elements; the rest are not drawn."); return; }

@@ -104,7 +104,7 @@ public sealed unsafe partial class StageRenderer {
         this.CommandList->ResourceBarrier(1,&ToWrite);
         this.CommandList->SetGraphicsRootSignature(this.ShadowRootSignature);
         this.BindShadowInstanceTable();
-        this.CommandList->SetPipelineState(this.ShadowPipelineState);
+        this.CommandList->SetPipelineState(this.ResolvePipelineState(StagePipelines.Shadow));
         this.CommandList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY.D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
         var VariantAvailable=this.VirtualGeometryPipelineFor(StagePipelines.Shadow)!=null;
         var Dsv=this.ShadowPageDsvHeap->GetCPUDescriptorHandleForHeapStart();

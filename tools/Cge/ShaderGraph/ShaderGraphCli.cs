@@ -16,10 +16,13 @@ internal static class ShaderGraphCli {
             return Arguments[0] switch {
                 "validate"=>Validate(Arguments),
                 "build"=>Build(Arguments),
+                "build-batch"=>BuildBatch(Arguments),
                 "build-compute"=>BuildCompute(Arguments),
+                "build-compute-batch"=>BuildComputeBatch(Arguments),
                 "build-distance-fields"=>BuildDistanceFields(Arguments),
                 "dump-hlsl"=>DumpHlsl(Arguments),
                 "publish"=>Publish(Arguments),
+                "publish-batch"=>PublishBatch(Arguments),
                 "extract-subgraph-internal"=>ExtractSubgraphInternal(Arguments),
                 "migrate-internal"=>MigrateInternal(Arguments),
                 _=>UnknownCommand(Arguments[0]),
@@ -43,60 +46,36 @@ internal static class ShaderGraphCli {
             WriteUsage();
             return 2;
         }
-        string SourcePath=Path.GetFullPath(Arguments[1]);
-        string ArtifactPath=Path.GetFullPath(Arguments[2]);
-        string Configuration=Arguments.Length==4?Arguments[3]:"Release";
+        return BuildComputeArtifact(Path.GetFullPath(Arguments[1]),Path.GetFullPath(Arguments[2]),Arguments.Length==4?Arguments[3]:"Release");
+    }
+    private static int BuildBatch(string[]Arguments)=>BuildBatch(Arguments,Compute:false);
+    private static int BuildComputeBatch(string[]Arguments)=>BuildBatch(Arguments,Compute:true);
+    private static int BuildBatch(string[]Arguments,bool Compute) {
+        if(Arguments.Length!=4) {
+            WriteUsage();
+            return 2;
+        }
+        var Sources=File.ReadAllLines(Arguments[1]).Select(Path.GetFullPath).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+        var OutputDirectory=Path.GetFullPath(Arguments[2]);
+        var Outputs=Sources.Select(Source=>Path.Combine(OutputDirectory,Path.GetFileNameWithoutExtension(Source)+".cgeshaderartifact")).ToArray();
+        if(Outputs.Distinct(StringComparer.OrdinalIgnoreCase).Count()!=Outputs.Length) {
+            throw new InvalidDataException("Shaders must have distinct filenames within the same output directory.");
+        }
+        var Status=new int[Sources.Length];
+        var FileWorkers=Math.Max(1,Math.Min(Sources.Length,ShaderWorkerCount));
+        var EntryWorkers=ShaderWorkerCount/FileWorkers;
+        Parallel.For(0,Sources.Length,new ParallelOptions{MaxDegreeOfParallelism=FileWorkers},Index=>{
+            Status[Index]=Compute
+                ?BuildComputeArtifact(Sources[Index],Outputs[Index],Arguments[3])
+                :BuildGraphArtifact(Sources[Index],Outputs[Index],Path.ChangeExtension(Outputs[Index],"generated.hlsl"),Arguments[3],EntryWorkers);
+        });
+        return Status.Any(Code=>Code!=0)?1:0;
+    }
+    private static int BuildComputeArtifact(string SourcePath,string ArtifactPath,string Configuration) {
         byte[]SourceBytes=File.ReadAllBytes(SourcePath);
         string SourceHash=Convert.ToHexString(SHA256.HashData(SourceBytes));
         const ShaderArtifactTargetKind Target=ShaderArtifactTargetKind.Compute;
-        string CompilerVersion="1.1.0-"+(string.Equals(Configuration,"Debug",StringComparison.OrdinalIgnoreCase)?"Debug":"Release");
-        if(CanReuseArtifact(ArtifactPath,Target,SourceHash,SourceHash,CompilerVersion)) {
-            Console.WriteLine($"up-to-date {ArtifactPath} {SourceHash}");
-            return 0;
-        }
-        List<ShaderArtifactEntry>Entries=[];
-        foreach(var Contract in ShaderArtifactAbi.GetEntries(Target)) {
-            var Compile=HlslCompiler.Compile(new HlslCompileRequest {
-                FilePath=SourcePath,
-                EntryPoint=Contract.LogicalName,
-                TargetProfile=Contract.Profile,
-                EnableDebugInfo=string.Equals(Configuration,"Debug",StringComparison.OrdinalIgnoreCase),
-            });
-            foreach(var Diagnostic in Compile.Diagnostics) { Console.Error.WriteLine(Diagnostic); }
-            if(!Compile.Success) { return 1; }
-            byte[]Reflection=JsonSerializer.SerializeToUtf8Bytes(new {
-                entry=Contract.LogicalName,
-                profile=Contract.Profile,
-                stage=Contract.Stage.ToString(),
-                abi=ShaderArtifactAbi.GetHash(Target),
-            });
-            Entries.Add(new ShaderArtifactEntry {
-                LogicalName=Contract.LogicalName,
-                Profile=Contract.Profile,
-                Stage=Contract.Stage,
-                Dxil=Compile.Bytecode,
-                Reflection=Reflection,
-                PsoKey=ComputePsoKey(Compile.Bytecode,ShaderArtifactAbi.GetHash(Target),Contract.LogicalName),
-            });
-        }
-        ShaderArtifactDocument Artifact=new() {
-            Target=Target,
-            AbiHash=ShaderArtifactAbi.GetHash(Target),
-            SemanticHash=SourceHash,
-            DependencyHash=SourceHash,
-            CompilerProvenance=new ShaderCompilerProvenance(
-                "ShaderGraph.Cli",CompilerVersion,"1.9.2607.13"),
-            Entries=Entries,
-        };
-        using MemoryStream Buffer=new();
-        ShaderArtifactSerializer.Write(Buffer,in Artifact,out string Error);
-        if(!string.IsNullOrEmpty(Error)) {
-            Console.Error.WriteLine(Error);
-            return 1;
-        }
-        WriteAtomicBytes(ArtifactPath,Buffer.ToArray());
-        Console.WriteLine($"built {ArtifactPath} {SourceHash}");
-        return 0;
+        return BuildArtifact(ArtifactPath,Target,SourceHash,SourceHash,SourcePath,SourceBytes,Configuration);
     }
     /// <summary>
     /// ADR-0078/M0110：1 つの glTF のメッシュ距離場をビルド時に作成する。シェーダー成果物と同様にゲーム開始前にジオメトリを準備するが、ライティングはベイクしない。インポーター順にメッシュ 1 つにつき 1 エントリを作る。スキニングのみで描画されるメッシュには距離場を作らない。同じファイルがある場合は変更しない。
@@ -158,13 +137,15 @@ internal static class ShaderGraphCli {
             return 2;
         }
         var GraphPath=Path.GetFullPath(Arguments[1]);
+        var ArtifactPath=Path.GetFullPath(Arguments[2]);
+        var HlslPath=Arguments.Length>=4?Path.GetFullPath(Arguments[3]):Path.ChangeExtension(ArtifactPath,"generated.hlsl");
+        return BuildGraphArtifact(GraphPath,ArtifactPath,HlslPath,Arguments.Length==5?Arguments[4]:"Release",ShaderWorkerCount);
+    }
+    private static int BuildGraphArtifact(string GraphPath,string ArtifactPath,string HlslPath,string Configuration,int EntryWorkers) {
         if(string.Equals(Path.GetExtension(GraphPath),".cgesubgraph",StringComparison.OrdinalIgnoreCase)) {
             Console.Error.WriteLine("Subgraph assets are validated but do not produce root shader artifacts. Use validate instead of build.");
             return 1;
         }
-        var ArtifactPath=Path.GetFullPath(Arguments[2]);
-        var HlslPath=Arguments.Length>=4?Path.GetFullPath(Arguments[3]):Path.ChangeExtension(ArtifactPath,"generated.hlsl");
-        var Configuration=Arguments.Length==5?Arguments[4]:"Release";
         var Resolved=ShaderGraphDependencyComposition.Resolve(GraphPath);
         var Document=Resolved.Composed;
         var Validation=ShaderGraphValidator.Validate(Document);
@@ -179,75 +160,150 @@ internal static class ShaderGraphCli {
         var Source=ComposeTargetSource(Target,Export.Hlsl);
         WriteAtomicText(HlslPath,Source);
         WriteAtomicText(HlslPath+".map.json",JsonSerializer.Serialize(Export.SourceMap,new JsonSerializerOptions { PropertyNamingPolicy=JsonNamingPolicy.CamelCase }));
-        var CompilerVersion="1.1.0-"+(string.Equals(Configuration,"Debug",StringComparison.OrdinalIgnoreCase)?"Debug":"Release");
-        if(CanReuseArtifact(ArtifactPath,Target,Resolved.SemanticHash,Resolved.DependencyHash,CompilerVersion)) {
-            Console.WriteLine($"up-to-date {ArtifactPath} {Resolved.DependencyHash}");
+        return BuildArtifact(ArtifactPath,Target,Resolved.SemanticHash,Resolved.DependencyHash,HlslPath,
+            Encoding.UTF8.GetBytes(Source),Configuration,Export.SourceMap,EntryWorkers);
+    }
+    private const string CompilerName="CSharpGameEngine.ShaderGraph.Cli";
+    private const string DxcVersion="1.9.2607.13";
+    private const string CompilerRecipe="1.3.0";
+    private static readonly Lazy<string>NativeCompilerFingerprint=new(GetNativeCompilerFingerprint);
+    private static int ShaderWorkerCount=>Math.Min(4,Environment.ProcessorCount);
+
+    private static int BuildArtifact(string ArtifactPath,ShaderArtifactTargetKind Target,string SemanticHash,string DependencyHash,
+        string SourcePath,byte[]Source,string Configuration,ShaderGraphSourceMap? SourceMap=null,int EntryWorkers=1) {
+        bool Debug=string.Equals(Configuration,"Debug",StringComparison.OrdinalIgnoreCase);
+        var Abi=ShaderArtifactAbi.GetHash(Target);
+        var SourceHash=Convert.ToHexString(SHA256.HashData(Source));
+        // Release では翻訳単位名を揃え、同じコードに別のファイル名が付いても DXIL を共有する。
+        var SourceName=Path.GetFileName(SourcePath);
+        var CompilerSourceName=Debug?SourceName:"CgeShader.hlsl";
+        var Identity=HashText($"{CompilerRecipe}:{DxcVersion}:{NativeCompilerFingerprint.Value}:{Debug}:{CompilerSourceName}:{SourceHash}");
+        var Provenance=new ShaderCompilerProvenance(CompilerName,CompilerRecipe+"-"+Identity,DxcVersion);
+        var Contracts=ShaderArtifactAbi.GetEntries(Target);
+        var Existing=ReadReusableArtifact(ArtifactPath,Target,Abi,Provenance,Contracts);
+        if(Existing is not null&&HasCurrentGraph(Existing)) {
+            Console.WriteLine($"up-to-date {ArtifactPath} {DependencyHash}");
             return 0;
         }
-        var Entries=new List<ShaderArtifactEntry>();
-        foreach(var Contract in ShaderArtifactAbi.GetEntries(Target)) {
-            var Compile=HlslCompiler.Compile(new HlslCompileRequest {
-                FilePath=HlslPath,
-                EntryPoint=Contract.LogicalName,
-                TargetProfile=Contract.Profile,
-                EnableDebugInfo=string.Equals(Configuration,"Debug",StringComparison.OrdinalIgnoreCase),
-            });
-            foreach(var Diagnostic in Compile.Diagnostics) {
-                var Mapping=Export.SourceMap.Entries.FirstOrDefault(Entry=>Diagnostic.Line>=Entry.StartLine&&Diagnostic.Line<=Entry.EndLine);
-                Console.Error.WriteLine(Mapping is null?Diagnostic.ToString():$"{Diagnostic} [node {Mapping.NodeId}]");
-            }
-            if(!Compile.Success) {
-                return 1;
-            }
-            var Reflection=JsonSerializer.SerializeToUtf8Bytes(new {
-                entry=Contract.LogicalName,
-                profile=Contract.Profile,
-                stage=Contract.Stage.ToString(),
-                abi=ShaderArtifactAbi.GetHash(Target),
-            });
-            Entries.Add(new ShaderArtifactEntry {
-                LogicalName=Contract.LogicalName,
-                Profile=Contract.Profile,
-                Stage=Contract.Stage,
-                Dxil=Compile.Bytecode,
-                Reflection=Reflection,
-                PsoKey=ComputePsoKey(Compile.Bytecode,ShaderArtifactAbi.GetHash(Target),Contract.LogicalName),
-            });
+
+        var CacheDirectory=Environment.GetEnvironmentVariable("CGE_SHADER_CACHE_DIRECTORY");
+        if(string.IsNullOrWhiteSpace(CacheDirectory)) {
+            return CompileAndWrite(null);
         }
-        var SemanticHash=Resolved.SemanticHash;
-        var Artifact=new ShaderArtifactDocument {
-            Target=Target,
-            AbiHash=ShaderArtifactAbi.GetHash(Target),
-            SemanticHash=SemanticHash,
-            DependencyHash=Resolved.DependencyHash,
-            CompilerProvenance=new ShaderCompilerProvenance("CSharpGameEngine.ShaderGraph.Cli",CompilerVersion,"1.9.2607.13"),
-            Entries=Entries,
-        };
-        using var Buffer=new MemoryStream();
-        ShaderArtifactSerializer.Write(Buffer,in Artifact,out var Error);
-        if(!string.IsNullOrEmpty(Error)) {
-            Console.Error.WriteLine(Error);
-            return 1;
-        }
-        WriteAtomicBytes(ArtifactPath,Buffer.ToArray());
-        Console.WriteLine($"built {ArtifactPath} {SemanticHash}");
-        return 0;
-    }
-    internal static bool CanReuseArtifact(string ArtifactPath,ShaderArtifactTargetKind Target,string SemanticHash,string DependencyHash,string CompilerVersion) {
-        if(!File.Exists(ArtifactPath)) { return false; }
+        // Graph identity belongs to the published artifact. DXC only sees the generated source and compile inputs.
+        var CacheKey=HashText($"compiled:{Target}:{Abi}:{Identity}");
+        var CachePath=Path.Combine(Path.GetFullPath(CacheDirectory),CacheKey+".cgeshaderartifact");
+        // Concurrent builds for different outputs can request the same cache entry.
+        using var CacheLock=new Mutex(false,"Local\\CgeShader-"+HashText(CachePath.ToUpperInvariant()));
+        try { CacheLock.WaitOne(); }
+        catch(AbandonedMutexException) { /* A terminated writer released ownership. Validate the completed file again. */ }
         try {
-            using var Stream=File.OpenRead(ArtifactPath);
-            if(!ShaderArtifactSerializer.TryRead(Stream,Target,ShaderArtifactAbi.GetHash(Target),out var Artifact,out _)||Artifact is null) { return false; }
-            var Contracts=ShaderArtifactAbi.GetEntries(Target);
-            return Artifact.SemanticHash==SemanticHash
-                &&Artifact.DependencyHash==DependencyHash
-                &&Artifact.CompilerProvenance.CompilerName=="CSharpGameEngine.ShaderGraph.Cli"
-                &&Artifact.CompilerProvenance.CompilerVersion==CompilerVersion
-                &&Artifact.CompilerProvenance.DxcVersion=="1.9.2607.13"
-                &&Artifact.Entries.Count==Contracts.Count
-                &&Contracts.All(Contract=>Artifact.Entries.Any(Entry=>Entry.LogicalName==Contract.LogicalName&&Entry.Profile==Contract.Profile&&Entry.Stage==Contract.Stage&&Entry.Dxil.Length>0));
-        } catch(IOException) { return false; }
+            var Cached=ReadReusableArtifact(CachePath,Target,Abi,Provenance,Contracts);
+            if(Cached is not null) {
+                var SameGraph=HasCurrentGraph(Cached);
+                Cached.SemanticHash=SemanticHash;
+                Cached.DependencyHash=DependencyHash;
+                if(!WriteArtifact(Cached,null)) { return 1; }
+                Console.WriteLine($"{(SameGraph?"cache-hit":"bytecode-cache-hit")} {ArtifactPath} {DependencyHash}");
+                return 0;
+            }
+            return CompileAndWrite(CachePath);
+        } finally {
+            CacheLock.ReleaseMutex();
+        }
+
+        bool HasCurrentGraph(ShaderArtifactDocument Artifact)=>
+            Artifact.SemanticHash==SemanticHash&&Artifact.DependencyHash==DependencyHash;
+
+        int CompileAndWrite(string? CacheOutput) {
+            var Results=new HlslCompileResult[Contracts.Count];
+            var Workers=Math.Min(Contracts.Count,EntryWorkers);
+            if(Workers==1) {
+                for(var Index=0;Index<Contracts.Count;Index++) { CompileEntry(Index); }
+            } else {
+                Parallel.For(0,Contracts.Count,new ParallelOptions { MaxDegreeOfParallelism=Workers },CompileEntry);
+            }
+            void CompileEntry(int Index) {
+                var Contract=Contracts[Index];
+                Results[Index]=HlslCompiler.Compile(new HlslCompileRequest {
+                    FilePath=SourcePath,
+                    EntryPoint=Contract.LogicalName,
+                    TargetProfile=Contract.Profile,
+                    EnableDebugInfo=Debug,
+                },Source,CompilerSourceName);
+            }
+
+            var Entries=new List<ShaderArtifactEntry>(Contracts.Count);
+            for(var Index=0;Index<Contracts.Count;Index++) {
+                var Contract=Contracts[Index];
+                var Compile=Results[Index];
+                foreach(var Diagnostic in Compile.Diagnostics) {
+                    var Mapping=SourceMap?.Entries.FirstOrDefault(Entry=>Diagnostic.Line>=Entry.StartLine&&Diagnostic.Line<=Entry.EndLine);
+                    Console.Error.WriteLine(Mapping is null?Diagnostic.ToString():$"{Diagnostic} [node {Mapping.NodeId}]");
+                }
+                if(!Compile.Success) { continue; }
+                var Reflection=JsonSerializer.SerializeToUtf8Bytes(new {
+                    entry=Contract.LogicalName,
+                    profile=Contract.Profile,
+                    stage=Contract.Stage.ToString(),
+                    abi=Abi,
+                });
+                Entries.Add(new ShaderArtifactEntry {
+                    LogicalName=Contract.LogicalName,
+                    Profile=Contract.Profile,
+                    Stage=Contract.Stage,
+                    Dxil=Compile.Bytecode,
+                    Reflection=Reflection,
+                    PsoKey=ComputePsoKey(Compile.Bytecode,Abi,Contract.LogicalName),
+                });
+            }
+            if(Entries.Count!=Contracts.Count) { return 1; }
+            var Artifact=new ShaderArtifactDocument {
+                Target=Target,
+                AbiHash=Abi,
+                SemanticHash=SemanticHash,
+                DependencyHash=DependencyHash,
+                CompilerProvenance=Provenance,
+                Entries=Entries,
+            };
+            if(!WriteArtifact(Artifact,CacheOutput)) { return 1; }
+            Console.WriteLine($"built {ArtifactPath} {DependencyHash} entries={Contracts.Count} workers={Workers}");
+            return 0;
+        }
+
+        bool WriteArtifact(ShaderArtifactDocument Artifact,string? CacheOutput) {
+            using var Buffer=new MemoryStream();
+            ShaderArtifactSerializer.Write(Buffer,in Artifact,out var Error);
+            if(!string.IsNullOrEmpty(Error)) {
+                Console.Error.WriteLine(Error);
+                return false;
+            }
+            var Bytes=Buffer.ToArray();
+            if(CacheOutput is not null) { WriteAtomicBytes(CacheOutput,Bytes); }
+            WriteAtomicBytes(ArtifactPath,Bytes);
+            return true;
+        }
     }
+    private static ShaderArtifactDocument? ReadReusableArtifact(string ArtifactPath,ShaderArtifactTargetKind Target,string Abi,
+        ShaderCompilerProvenance Provenance,IReadOnlyList<ShaderArtifactEntryContract> Contracts) {
+        if(!File.Exists(ArtifactPath)) { return null; }
+        try {
+            using var Stream=new FileStream(ArtifactPath,FileMode.Open,FileAccess.Read,FileShare.Read|FileShare.Delete);
+            if(!ShaderArtifactSerializer.TryRead(Stream,Target,Abi,out var Artifact,out _)||Artifact is null) { return null; }
+            return Artifact.CompilerProvenance.CompilerName==Provenance.CompilerName
+                &&Artifact.CompilerProvenance.CompilerVersion==Provenance.CompilerVersion
+                &&Artifact.CompilerProvenance.DxcVersion==Provenance.DxcVersion
+                &&Artifact.Entries.Count==Contracts.Count
+                &&Contracts.All(Contract=>Artifact.Entries.Any(Entry=>Entry.LogicalName==Contract.LogicalName&&Entry.Profile==Contract.Profile&&Entry.Stage==Contract.Stage&&Entry.Dxil.Length>0))
+                ?Artifact:null;
+        } catch(IOException) { return null; }
+    }
+    private static string GetNativeCompilerFingerprint() {
+        using var Compiler=File.OpenRead(Path.Combine(AppContext.BaseDirectory,"dxcompiler.dll"));
+        using var Validator=File.OpenRead(Path.Combine(AppContext.BaseDirectory,"dxil.dll"));
+        return Convert.ToHexString(SHA256.HashData(Compiler))+Convert.ToHexString(SHA256.HashData(Validator));
+    }
+    private static string HashText(string Value)=>Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(Value)));
     private static int DumpHlsl(string[]Arguments) {
         if(Arguments.Length<2||Arguments.Length>3) {
             WriteUsage();
@@ -302,11 +358,23 @@ internal static class ShaderGraphCli {
             WriteUsage();
             return 2;
         }
-        var SourcePath=Path.GetFullPath(Arguments[1]);
-        var OutputPath=Path.GetFullPath(Arguments[2]);
+        PublishArtifact(Path.GetFullPath(Arguments[1]),Path.GetFullPath(Arguments[2]));
+        return 0;
+    }
+    private static int PublishBatch(string[]Arguments) {
+        if(Arguments.Length!=3) {
+            WriteUsage();
+            return 2;
+        }
+        var OutputDirectory=Path.GetFullPath(Arguments[2]);
+        foreach(var Source in File.ReadLines(Arguments[1])) {
+            PublishArtifact(Path.GetFullPath(Source),Path.Combine(OutputDirectory,Path.GetFileName(Source)));
+        }
+        return 0;
+    }
+    private static void PublishArtifact(string SourcePath,string OutputPath) {
         WriteAtomicBytes(OutputPath,File.ReadAllBytes(SourcePath));
         Console.WriteLine($"published {OutputPath}");
-        return 0;
     }
     private static int MigrateInternal(string[]Arguments) {
         if(Arguments.Length!=4||!Enum.TryParse<ShaderGraphTargetKind>(Arguments[2],true,out var Target)||!Enum.IsDefined(Target)) {
@@ -384,10 +452,13 @@ internal static class ShaderGraphCli {
     private static void WriteUsage() {
         Console.Error.WriteLine("validate <graph>");
         Console.Error.WriteLine("build <graph> <artifact> [generated-hlsl] [Debug|Release]");
+        Console.Error.WriteLine("build-batch <source-list> <output-directory> <Debug|Release>");
         Console.Error.WriteLine("build-compute <hlsl> <artifact> [Debug|Release]");
+        Console.Error.WriteLine("build-compute-batch <source-list> <output-directory> <Debug|Release>");
         Console.Error.WriteLine("build-distance-fields <model-content-directory> <source-uri> <output.cgesdf>");
         Console.Error.WriteLine("dump-hlsl <graph> [output]");
         Console.Error.WriteLine("publish <artifact> <output>");
+        Console.Error.WriteLine("publish-batch <artifact-list> <output-directory>");
         Console.Error.WriteLine("extract-subgraph-internal <root-graph> <subgraph> <name> <indices>");
         Console.Error.WriteLine("migrate-internal <hlsl> <Stage> <graph>");
     }

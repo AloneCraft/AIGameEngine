@@ -5,6 +5,11 @@ using AIGameEngine.Authoring;
 namespace AIGameEngine.Studio;
 
 public sealed partial class BrowserFilesPane:UserControl {
+    private void ContentFontSizeChanged(object Sender,SelectionChangedEventArgs Args){
+        if(this.Files!=null&&((ComboBox)Sender).SelectedItem is ComboBoxItem{Tag:string Size}&&int.TryParse(Size,out var Value)){
+            this.Files.FontSize=Value;
+        }
+    }
     private Document? Current;
     private string DisplayedText="";
     private bool Initialized;
@@ -13,6 +18,7 @@ public sealed partial class BrowserFilesPane:UserControl {
     public BrowserFilesPane(){
         this.InitializeComponent();
         this.UpdateControls(false);
+        this.SizeChanged+=(_,_)=>this.UpdatePanels();
         this.Loaded+=this.LoadFiles;
     }
 
@@ -53,13 +59,31 @@ public sealed partial class BrowserFilesPane:UserControl {
         this.Status.Text=$"取り込み {Result.Added} · 既存 {Result.Existing} · 対象外 {Result.Skipped}";
     });
 
+    private async void ImportProjectZip(object Sender,RoutedEventArgs Args)=>await this.Run(async()=>{
+        try{
+            if(await BrowserProjectStorage.ImportProjectZip(Percent=>{
+                this.WorkspaceSettings.Hide();
+                this.CancelZip.Visibility=Visibility.Visible;
+                this.Status.Text=$"ZIP を取り込んでいます · {Percent}%";
+            }) is not { } Result){return;}
+            if(Result.Cancelled){this.Status.Text="ZIP の取り込みを中止しました。";return;}
+            this.PreviewModels.Clear();
+            await this.Refresh();
+            this.Status.Text=$"{Result.Project} を取り込みました · {Result.Added} ファイル";
+        }finally{this.CancelZip.Visibility=Visibility.Collapsed;}
+    });
+
+    private void CancelProjectZipImport(object Sender,RoutedEventArgs Args)=>BrowserProjectStorage.CancelZipImport();
+
     private async void OpenFile(object Sender,RoutedEventArgs Args)=>await this.Run(async()=>{
         if(this.Files.SelectedItem is not string Path){
             this.Status.Text="一覧からファイルを選択してください。";
             return;
         }
+        if(IsPreviewAsset(Path)){return;}
         await this.SavePending();
         this.Show(await BrowserProjectStorage.Read(Path));
+        await this.RefreshSceneParts();
         this.Status.Text="開きました。";
     });
 
@@ -69,17 +93,19 @@ public sealed partial class BrowserFilesPane:UserControl {
     });
 
     private async void ExportProject(object Sender,RoutedEventArgs Args)=>await this.Run(async()=>{
-        if(this.Current is not { } Doc||Doc.Path.IndexOf('/') is not (>0) || this.Editor.Text!=this.DisplayedText){
-            this.Status.Text="編集内容を保存してから、プロジェクトを ZIP に書き出してください。";
+        if(this.Current is not { } Doc||Doc.Path.IndexOf('/') is not (>0)){
+            this.Status.Text="ZIP に書き出すプロジェクトのファイルを開いてください。";
             return;
         }
         var Project=Doc.Path[..Doc.Path.IndexOf('/')];
-        if(await BrowserProjectStorage.Export(Project,Percent=>this.Status.Text=$"ZIP を書き出しています · {Percent}%")){
-            this.Status.Text=Project+".zip を保存しました。";
+        var Draft=this.Editor.Text==this.DisplayedText?null:Doc with {Text=this.TextForStorage(Doc)};
+        if(await BrowserProjectStorage.Export(Project,Draft,Percent=>this.Status.Text=$"ZIP を書き出しています · {Percent}%")){
+            this.Status.Text=Draft is null?Project+".zip を保存しました。":$"編集中の内容を含む {Project}.zip を保存しました。";
         }
     });
 
     private async void ReloadFile(object Sender,RoutedEventArgs Args)=>await this.Run(async()=>{
+        this.WorkspaceSettings.Hide();
         if(this.Current is not { } Doc){return;}
         if(this.Editor.Text!=this.DisplayedText){
             var Dialog=new ContentDialog{XamlRoot=this.XamlRoot,Title="編集内容を破棄して読み直しますか？",
@@ -88,28 +114,39 @@ public sealed partial class BrowserFilesPane:UserControl {
         }
         this.Show(await BrowserProjectStorage.Read(Doc.Path));
         this.PreviewModels.Clear();
+        await this.Refresh();
         this.Status.Text="再読込しました。";
     });
 
     private async Task SavePending(){
         if(this.Current is not { } Doc||this.Editor.Text==this.DisplayedText){return;}
-        var Eol=Doc.Text.Contains("\r\n",StringComparison.Ordinal)?"\r\n":"\n";
-        var Saved=await BrowserProjectStorage.Save(Doc.Path,this.Editor.Text.ReplaceLineEndings(Eol),Doc.Revision);
+        var Saved=await BrowserProjectStorage.Save(Doc.Path,this.TextForStorage(Doc),Doc.Revision);
+        if(this.PendingAiUndo is { } Pending&&Pending.Saved==Doc&&Pending.After==Saved.Text){
+            this.RecordAiUndo([Saved],[Pending.Before]);
+        }
+        this.PendingAiUndo=null;
         this.Current=Saved;
         this.DisplayedText=this.Editor.Text;
     }
 
+    private string TextForStorage(Document Doc)=>this.Editor.Text.ReplaceLineEndings(
+        Doc.Text.Contains("\r\n",StringComparison.Ordinal)?"\r\n":"\n");
+
     private void Show(Document Doc){
+        this.PendingAiUndo=null;
         this.Current=Doc;
         this.Editor.Text=Doc.Text;
         this.DisplayedText=this.Editor.Text;
-        this.FileName.Text=Doc.Path;
         this.SetSceneAvailable();
+        this.SetMode(IsSpecification(Doc.Path)?WorkspaceMode.Specification:WorkspaceMode.Files);
     }
 
     private async Task Refresh(){
-        this.Files.ItemsSource=await BrowserProjectStorage.List();
+        this.Paths=(await BrowserProjectStorage.List()).ToArray();
+        foreach(var Row in this.ContentThumbnails.Keys.ToArray()){this.SetThumbnailRow(Row);}
+        this.UpdateFileList();
         this.Files.SelectedItem=this.Current?.Path;
+        await this.RefreshSceneParts();
     }
 
     private void UpdateControls(bool Ready){
@@ -117,15 +154,25 @@ public sealed partial class BrowserFilesPane:UserControl {
         this.Create.IsEnabled=Ready;
         this.Import.IsEnabled=Ready;
         this.ImportFolder.IsEnabled=Ready;
-        this.Open.IsEnabled=Ready;
+        this.Open.IsEnabled=Ready&&this.Files.SelectedItem is string Path&&!IsPreviewAsset(Path);
+        this.ImportAsset.IsEnabled=Ready;
+        this.UpdatePlaceModelButton(Ready);
         this.Files.IsEnabled=Ready;
         this.Editor.IsReadOnly=!Ready||this.Current==null;
         this.Save.IsEnabled=Ready&&this.Current!=null;
         this.Reload.IsEnabled=Ready&&this.Current!=null;
         this.AskAi.IsEnabled=Ready&&this.Current!=null;
+        this.UndoAi.IsEnabled=Ready&&this.Current is { } UndoDoc&&AiProject(UndoDoc.Path) is { } Project&&this.AiUndoByProject.ContainsKey(Project);
+        this.AiFilePicker.IsEnabled=Ready&&this.Current is { } AiDoc&&IsAiProjectText(AiDoc.Path);
+        this.AiFileCount.Text=this.Current is { } CurrentFile?$"{1+this.AiCompanions(CurrentFile.Path).Length} ファイル":"";
         this.ExportZip.IsEnabled=Ready&&this.Current?.Path.Contains('/')==true;
+        this.RunWebGpu.IsEnabled=Ready&&this.Current?.Path.Contains('/')==true;
+        this.RunAndroid.IsEnabled=this.RunWebGpu.IsEnabled;
+        this.RunAndroidVulkan.IsEnabled=this.RunWebGpu.IsEnabled;
         this.SceneMode.IsEnabled=Ready&&this.IsScene;
         this.Preview.IsEnabled=Ready&&this.IsScene;
+        this.UpdateSceneHistoryControls(Ready);
+        this.UpdateScenePartControls(Ready);
     }
 
     private async Task Run(Func<Task> Work){

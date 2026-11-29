@@ -121,13 +121,17 @@ public enum StageDrawFlags:uint {
     None=0,
     /// <summary>物体のメッシュを、メッシュ自身の空間で描く（Lumen のカード撮影）。</summary>
     MeshSpace=1,
+    /// <summary>カメラのプレビューにエディターの選択色を重ねない。</summary>
+    SuppressSelectionTint=2,
+    /// <summary>通常の照明を使い、編集用の表示処理を省く。</summary>
+    LightingOnly=4,
 }
 /// <summary>描画ごとのルート定数（Stage シェーダーの <c>DrawCB</c>、b1）。</summary>
 [StructLayout(LayoutKind.Sequential)]
 public struct StageDrawConstants {
     /// <summary>描く物体の、物体の表での番号。</summary>
     public uint Instance;
-    /// <summary>表示モード（<see cref="RenderPresentationMode"/> の値）。表示用のエントリーだけが読む。</summary>
+    /// <summary>表示モード（<see cref="RenderPresentationMode"/> の値）。</summary>
     public uint PresentationMode;
     /// <summary><see cref="StageDrawFlags"/> の値。</summary>
     public uint Flags;

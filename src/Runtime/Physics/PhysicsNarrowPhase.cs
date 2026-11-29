@@ -1,4 +1,5 @@
 using CSharpGameEngine.Numerics;
+using Fixed128=CSharpGameEngine.Numerics.FixedScalar<CSharpGameEngine.Numerics.Q64_64>;
 
 namespace CSharpGameEngine.Runtime.Physics;
 
@@ -53,6 +54,8 @@ internal readonly struct PhysicsContactCandidate {
     internal uint FeatureId { get; }
     internal byte Count { get; }
     internal SphereContactArithmetic? SphereArithmetic { get;init; }
+    internal SphereContactPrecisionReason? SpherePrecisionReason { get;init; }
+    internal bool RetainHighSpherePrecision { get;init; }
     internal Logical.Vector3 Position=>this.Point0;
     internal LogicalScalar Penetration=>Max(this.Penetration0,Max(this.Penetration1,Max(this.Penetration2,this.Penetration3)));
     internal Logical.Vector3 GetPosition(int Index)=>Index switch {
@@ -90,6 +93,9 @@ internal sealed class PhysicsNarrowPhase {
     private static readonly LogicalScalar BoxMeshSpeculativeMargin=LogicalScalar.FromSingle(0.05f);
     // 接触の許容幅に、サポート写像による問い合わせ境界の丸め分を加える。
     private static readonly LogicalScalar TriangleCullSlack=TriangleHalfThickness+LogicalScalar.FromSingle(0.001f);
+#if !CGE_NUMERIC_FLOAT && !CGE_NUMERIC_DOUBLE && !CGE_FIXED_64
+    private static readonly LogicalScalar CapsuleBoundsMargin=LogicalScalar.FromRatio(1,1000);
+#endif
     private readonly List<int> TriangleCandidates=[];
     private struct MeshFace(PhysicsShapeAsset? Asset,int Triangle,Logical.Vector3 AB,Logical.Vector3 AC,Logical.Vector3 Normal) {
         internal readonly PhysicsShapeAsset? Asset=Asset;
@@ -97,7 +103,7 @@ internal sealed class PhysicsNarrowPhase {
         internal readonly Logical.Vector3 AB=AB;
         internal readonly Logical.Vector3 AC=AC;
         internal readonly Logical.Vector3 Normal=Normal;
-        internal TriangleEndpointProjection EndpointProjection;
+        private TriangleEndpointProjection EndpointProjection;
         private bool NormalComputed;
         private bool HasUnitNormal;
         private Logical.Vector3 UnitNormal;
@@ -105,8 +111,31 @@ internal sealed class PhysicsNarrowPhase {
         private Logical.Vector3 SegmentDirection;
         private SegmentEdge FirstEdge,SecondEdge,ThirdEdge;
 
+        internal Logical.Vector3 ClosestEndpoint(Logical.Vector3 Point,Logical.Vector3 A,Logical.Vector3 B,Logical.Vector3 C){
+#if CGE_BROWSER_ECS_PROFILING
+            using var Profile=Browser.BrowserFrameProfile.MeasureFloorDetail("FloorBisection.ClosestEndpoint");
+#endif
+#if !CGE_NUMERIC_FLOAT && !CGE_NUMERIC_DOUBLE
+            if(A.U==B.U&&A.U==C.U){
+                this.EndpointProjection.SetPoint(Point);
+                // 床と同じ高さの頂点では U の差は選択結果に影響しない。差の表現範囲は従来どおり検査する。
+                if(this.EndpointProjection.HasHorizontalResult&&LogicalScalar.TrySubtract(Point.U,A.U,out _)){
+                    return this.EndpointProjection.HorizontalResult;
+                }
+                var Result=ClosestPointOnTriangle(Point,A,B,C,this.AB,this.AC,ref this.EndpointProjection);
+                this.EndpointProjection.HorizontalResult=Result;
+                this.EndpointProjection.HasHorizontalResult=true;
+                return Result;
+            }
+#endif
+            return ClosestPointOnTriangle(Point,A,B,C,this.AB,this.AC,ref this.EndpointProjection);
+        }
+
         internal void CompareEdges(Logical.Vector3 P,Logical.Vector3 Direction,LogicalScalar LengthSquared,
             Logical.Vector3 A,Logical.Vector3 B,Logical.Vector3 C,ref LogicalScalar Best,ref Logical.Vector3 OnSegment,ref Logical.Vector3 OnTriangle){
+#if CGE_BROWSER_ECS_PROFILING
+            using var Profile=Browser.BrowserFrameProfile.MeasureFloorDetail("FloorBisection.ClosestEdges");
+#endif
             // 線分の向きと長さは端点差の全成分で照合する。点 P に依存する項は毎回評価する。
             if(!this.HasEdges||this.SegmentDirection!=Direction){
                 this.HasEdges=false;
@@ -148,10 +177,17 @@ internal sealed class PhysicsNarrowPhase {
         private LogicalScalar Forward;
         internal ProjectionVertices ValidVertices;
         internal HorizontalEdgeProducts FromA,FromB,FromC;
+#if !CGE_NUMERIC_FLOAT && !CGE_NUMERIC_DOUBLE
+        internal bool HasHorizontalResult;
+        internal Logical.Vector3 HorizontalResult;
+#endif
 
         internal void SetPoint(Logical.Vector3 Point){
             if(this.Right!=Point.R||this.Forward!=Point.F){
                 this.ValidVertices=ProjectionVertices.None;
+#if !CGE_NUMERIC_FLOAT && !CGE_NUMERIC_DOUBLE
+                this.HasHorizontalResult=false;
+#endif
                 this.Right=Point.R;
                 this.Forward=Point.F;
             }
@@ -712,6 +748,13 @@ internal sealed class PhysicsNarrowPhase {
             return OffsetBounds(PrimitiveProxy.Center,Primitive);
         }
         if(Shape.Asset is null){ throw new InvalidOperationException("Cooked shape asset is unavailable."); }
+        if(Shape.Collider.Shape==ColliderShape.StaticTriangleMesh&&Shape.Asset.Kind==PhysicsShapeAssetKind.StaticTriangleMesh
+            &&Shape.Position==default&&Shape.Rotation==LogicalQuaternion.Identity&&Shape.Collider.Center==default){
+            var Bounds=Shape.Asset.Bounds;
+            // 旧経路の負軸サポートでは最小値を符号反転する。表現できない境界では従来の検証経路を使う。
+            var Min=Bounds.Min;
+            if(Min.R!=LogicalScalar.MinValue&&Min.U!=LogicalScalar.MinValue&&Min.F!=LogicalScalar.MinValue){ return Bounds; }
+        }
         // アセットのサポート判定は全頂点を走査し、静的メッシュの境界も移動していないのにティックごとに複数回求める。
         // プロキシ中心からの6つのサポート点は、
         // アセット、回転、コライダー中心だけで決まり、平行移動は正確な加算なので、キャッシュした
@@ -1046,20 +1089,29 @@ internal sealed class PhysicsNarrowPhase {
     /// <paramref name="Mesh"/> 内で球またはカプセルが貫入している三角形をすべて返す。三角形順に並べ、法線は問い合わせ形状からメッシュへ向ける。床と壁の両方に接する場合など、
     /// キャラクター移動では最深の接触だけではなくすべてが必要になる。
     /// </summary>
-    internal int CollectMeshContacts(in PhysicsCollisionShape Query,in PhysicsCollisionShape Mesh,List<PhysicsContactCandidate> Results)=>
-        this.CollectMeshContacts(Query,Mesh,Results,true);
+    internal int CollectMeshContacts(in PhysicsCollisionShape Query,in PhysicsCollisionShape Mesh,List<PhysicsContactCandidate> Results){
+        if(Query.Collider.Shape is not (ColliderShape.Sphere or ColliderShape.Capsule)
+            ||Mesh.Asset is not { Kind:PhysicsShapeAssetKind.StaticTriangleMesh }){ return 0; }
+        return this.CollectMeshContacts(Query,this.CalculateBounds(Query),Mesh,Results,true);
+    }
 
     /// <param name="CullTriangles">
     /// 接触許容幅だけ拡大した問い合わせ境界と交差しない境界を持つ葉ノードの三角形を除外する。接触半径内の三角形には、掃引問い合わせ領域に含まれる点があるため、除外しても結果は変わらない。テストでは <see langword="false"/> と比較する。
     /// </param>
-    internal int CollectMeshContacts(in PhysicsCollisionShape Query,in PhysicsCollisionShape Mesh,List<PhysicsContactCandidate> Results,bool CullTriangles,
-        LogicalScalar? WalkableCos=null){
+    internal int CollectMeshContacts(in PhysicsCollisionShape Query,in PhysicsAabb WorldBounds,in PhysicsCollisionShape Mesh,
+        List<PhysicsContactCandidate> Results,bool CullTriangles,LogicalScalar? WalkableCos=null){
         if(Query.Collider.Shape is not (ColliderShape.Sphere or ColliderShape.Capsule)
             ||Mesh.Asset is not { Kind:PhysicsShapeAssetKind.StaticTriangleMesh } Asset){ return 0; }
-        PhysicsAabb WorldBounds=this.CalculateBounds(Query);
         if(!TryTransformBoundsToLocal(WorldBounds,Mesh.Position,Mesh.Rotation,out PhysicsAabb LocalBounds)){ return 0; }
         this.TriangleCandidates.Clear();
+#if CGE_BROWSER_ECS_PROFILING
+        long BvhStarted=Browser.BrowserFrameProfile.StartFloorDetail();
+#endif
         Asset.QueryTriangles(LocalBounds,this.TriangleCandidates);
+#if CGE_BROWSER_ECS_PROFILING
+        Browser.BrowserFrameProfile.RecordPhysicsDetail("FloorBisection.MeshBvh",BvhStarted);
+        long ContactsStarted=Browser.BrowserFrameProfile.StartFloorDetail();
+#endif
         Logical.Vector3 Slack=new(TriangleCullSlack,TriangleCullSlack,TriangleCullSlack);
         PhysicsAabb CullBounds=new(LocalBounds.Min-Slack,LocalBounds.Max+Slack);
         // 焼き込み済みのメッシュでは、接触で使う面法線を頂点から直接求められる。
@@ -1080,13 +1132,27 @@ internal sealed class PhysicsNarrowPhase {
                 :TryCapsuleTriangleContact(Query,Mesh,A,B,C,false,checked((uint)Triangle),ref CapsuleQuery,out Contact);
             if(Hit){ Results.Add(Contact); }
         }
+#if CGE_BROWSER_ECS_PROFILING
+        Browser.BrowserFrameProfile.RecordPhysicsDetail("FloorBisection.MeshContacts",ContactsStarted);
+#endif
         return Results.Count-Start;
     }
 
     /// <summary>床探索の区間で、歩行を支える接触が下方の水平面だけで決まるかを検査する。</summary>
     internal bool HasOnlyHorizontalSupport(in PhysicsCollisionShape Mesh,in PhysicsAabb SweptBounds,
         LogicalScalar HighestPlane,LogicalScalar WalkableCos){
-        if(Mesh.Rotation!=LogicalQuaternion.Identity||Mesh.Asset is not { Kind:PhysicsShapeAssetKind.StaticTriangleMesh } Asset){ return false; }
+        if(Mesh.Asset is not { Kind:PhysicsShapeAssetKind.StaticTriangleMesh } Asset){
+#if CGE_BROWSER_ECS_PROFILING
+            Browser.BrowserFrameProfile.RecordPhysicsEvent("FloorSupport.NonTriangleMesh");
+#endif
+            return false;
+        }
+        if(Mesh.Rotation!=LogicalQuaternion.Identity){
+#if CGE_BROWSER_ECS_PROFILING
+            Browser.BrowserFrameProfile.RecordPhysicsEvent("FloorSupport.RotatedMesh");
+#endif
+            return false;
+        }
         PhysicsAabb Local=new(SweptBounds.Min-Mesh.Position,SweptBounds.Max-Mesh.Position);
         this.TriangleCandidates.Clear();
         Asset.QueryTriangles(Local,this.TriangleCandidates);
@@ -1097,7 +1163,12 @@ internal sealed class PhysicsNarrowPhase {
             if(!TriangleTouches(Cull,A,B,C)){ continue; }
             if(A.U==B.U&&A.U==C.U&&A.U+Mesh.Position.U<HighestPlane){ continue; }
             // どちらを向けても歩行不可の面は、床の高さを変えない。
-            if(!this.IsTooSteep(Asset,Index,A,B,C,WalkableCos)){ return false; }
+            if(!this.IsTooSteep(Asset,Index,A,B,C,WalkableCos)){
+#if CGE_BROWSER_ECS_PROFILING
+                Browser.BrowserFrameProfile.RecordPhysicsEvent(A.U==B.U&&A.U==C.U?"FloorSupport.HorizontalFaceTooHigh":"FloorSupport.PossibleSlopedFace");
+#endif
+                return false;
+            }
         }
         return true;
     }
@@ -1122,7 +1193,8 @@ internal sealed class PhysicsNarrowPhase {
     /// <paramref name="Normal"/>は当たった三角形の面の法線で、光線に向いた側(ワールド)。メッシュの外接ボックスではなく三角形そのものに当たるので、
     /// 坂や穴のある形でも正確。
     /// </summary>
-    internal bool TryRaycastMesh(in PhysicsRay Ray,in PhysicsCollisionShape Mesh,out LogicalScalar Distance,out Logical.Vector3 Normal){
+    internal bool TryRaycastMesh(in PhysicsRay Ray,in PhysicsCollisionShape Mesh,
+        ref PhysicsShapeAsset.MeshRayFilter.DirectionCache DirectionCache,out LogicalScalar Distance,out Logical.Vector3 Normal){
         Distance=default;
         Normal=default;
         if(Mesh.Asset is not { Kind:PhysicsShapeAssetKind.StaticTriangleMesh } Asset){ return false; }
@@ -1133,8 +1205,16 @@ internal sealed class PhysicsNarrowPhase {
             new Logical.Vector3(Min3(Origin.R,End.R,End.R),Min3(Origin.U,End.U,End.U),Min3(Origin.F,End.F,End.F)),
             new Logical.Vector3(Max3(Origin.R,End.R,End.R),Max3(Origin.U,End.U,End.U),Max3(Origin.F,End.F,End.F)));
         this.TriangleCandidates.Clear();
-        var Filter=new PhysicsShapeAsset.MeshRayFilter(Origin,Direction,Ray.MaxDistance);
+#if CGE_BROWSER_ECS_PROFILING
+        var TraversalStarted=Browser.BrowserFrameProfile.StartPhysicsDetail();
+#endif
+        var Filter=new PhysicsShapeAsset.MeshRayFilter(Origin,Direction,Ray.MaxDistance,ref DirectionCache);
         Asset.QueryTriangles(Bounds,this.TriangleCandidates,Filter);
+#if CGE_BROWSER_ECS_PROFILING
+        Browser.BrowserFrameProfile.RecordPhysicsDetail("Raycast.MeshBvh",TraversalStarted);
+        Browser.BrowserFrameProfile.RecordPhysicsEvent("Raycast.TriangleCandidates",this.TriangleCandidates.Count);
+        var TrianglesStarted=Browser.BrowserFrameProfile.StartPhysicsDetail();
+#endif
         bool Found=false;
         LogicalScalar Best=Ray.MaxDistance;
         Logical.Vector3 BestNormal=default;
@@ -1160,12 +1240,15 @@ internal sealed class PhysicsNarrowPhase {
             Best=T;
             BestNormal=Logical.Vector3.Dot(Face,Direction)>LogicalScalar.Zero?-Face:Face;
         }
+#if CGE_BROWSER_ECS_PROFILING
+        Browser.BrowserFrameProfile.RecordPhysicsDetail("Raycast.Triangles",TrianglesStarted);
+#endif
         if(!Found||!Mesh.Rotation.TryRotate(BestNormal,out Normal)){ return false; }
         Distance=Best;
         return true;
     }
 
-    private static bool TriangleTouches(in PhysicsAabb Bounds,Logical.Vector3 A,Logical.Vector3 B,Logical.Vector3 C)=>
+    internal static bool TriangleTouches(in PhysicsAabb Bounds,Logical.Vector3 A,Logical.Vector3 B,Logical.Vector3 C)=>
         Max3(A.R,B.R,C.R)>=Bounds.Min.R&&Min3(A.R,B.R,C.R)<=Bounds.Max.R
         &&Max3(A.U,B.U,C.U)>=Bounds.Min.U&&Min3(A.U,B.U,C.U)<=Bounds.Max.U
         &&Max3(A.F,B.F,C.F)>=Bounds.Min.F&&Min3(A.F,B.F,C.F)<=Bounds.Max.F;
@@ -1188,6 +1271,9 @@ internal sealed class PhysicsNarrowPhase {
         internal Logical.Vector3 Top;
         internal bool HasShape;
         internal bool HasEndpoints;
+#if !CGE_NUMERIC_FLOAT && !CGE_NUMERIC_DOUBLE && !CGE_FIXED_64
+        internal LogicalScalar BoundsRadiusSquared;
+#endif
     }
 
     /// <summary>カプセルと三角形の接触を閉形式で求める。カプセルの線分と三角形の最近接点を使う。線分が三角形を貫通する場合は、カプセル中心側へ向く面法線に沿って押し出し、線分の両端がともに面の外へ出る深さを確保する。</summary>
@@ -1208,10 +1294,18 @@ internal sealed class PhysicsNarrowPhase {
         if(!Query.HasEndpoints){
             Query.Bottom=Query.Center-Query.Axis;
             Query.Top=Query.Center+Query.Axis;
+#if !CGE_NUMERIC_FLOAT && !CGE_NUMERIC_DOUBLE && !CGE_FIXED_64
+            if(Query.Radius>LogicalScalar.Zero&&LogicalScalar.TryAdd(Query.Radius,CapsuleBoundsMargin,out var PaddedRadius)){
+                LogicalScalar.TryMultiply(PaddedRadius,PaddedRadius,out Query.BoundsRadiusSquared);
+            }
+#endif
             Query.HasEndpoints=true;
         }
         var Bottom=Query.Bottom;
         var Top=Query.Top;
+#if !CGE_NUMERIC_FLOAT && !CGE_NUMERIC_DOUBLE && !CGE_FIXED_64
+        if(CapsuleTriangleBoundsSeparated(Bottom,Top,A,B,C,Query.BoundsRadiusSquared)){ return false; }
+#endif
         MeshFace Transformed=default;
 #if !CGE_NUMERIC_FLOAT && !CGE_NUMERIC_DOUBLE
         try{
@@ -1239,15 +1333,46 @@ internal sealed class PhysicsNarrowPhase {
 #endif
     }
 
+#if !CGE_NUMERIC_FLOAT && !CGE_NUMERIC_DOUBLE && !CGE_FIXED_64
+    // 軸線と三角形を包む箱の距離は、実際の形状間距離の下限。接触の許容幅と丸めの余裕を足した半径を
+    // 厳密に超えるときだけ省く。差や二乗を表せない場合は詳細判定へ進む。
+    private static bool CapsuleTriangleBoundsSeparated(in Logical.Vector3 Bottom,in Logical.Vector3 Top,
+        in Logical.Vector3 A,in Logical.Vector3 B,in Logical.Vector3 C,LogicalScalar RadiusSquared)=>
+        RadiusSquared>LogicalScalar.Zero
+        &&TrySquareBoundsGap(Bottom.R,Top.R,A.R,B.R,C.R,out var R)
+        &&TrySquareBoundsGap(Bottom.U,Top.U,A.U,B.U,C.U,out var U)
+        &&TrySquareBoundsGap(Bottom.F,Top.F,A.F,B.F,C.F,out var F)
+        &&LogicalScalar.TryAdd(R,U,out var RU)&&LogicalScalar.TryAdd(RU,F,out var Sum)&&Sum>RadiusSquared;
+
+    private static bool TrySquareBoundsGap(LogicalScalar Start,LogicalScalar End,
+        LogicalScalar A,LogicalScalar B,LogicalScalar C,out LogicalScalar Square){
+        Square=LogicalScalar.Zero;
+        var LineMin=Min(Start,End);
+        var LineMax=Max(Start,End);
+        var TriangleMin=Min3(A,B,C);
+        var TriangleMax=Max3(A,B,C);
+        if(LineMax<TriangleMin){
+            return LogicalScalar.TrySubtract(TriangleMin,LineMax,out var Gap)&&LogicalScalar.TryMultiply(Gap,Gap,out Square);
+        }
+        if(TriangleMax<LineMin){
+            return LogicalScalar.TrySubtract(LineMin,TriangleMax,out var Gap)&&LogicalScalar.TryMultiply(Gap,Gap,out Square);
+        }
+        return true;
+    }
+#endif
+
     private static bool TryCapsuleTerrainCandidate(Logical.Vector3 Bottom,Logical.Vector3 Top,Logical.Vector3 Center,
         Logical.Vector3 A,Logical.Vector3 B,Logical.Vector3 C,LogicalScalar Radius,bool MeshIsFirst,uint Feature,bool Crossing,
         Logical.Vector3 OnSegment,Logical.Vector3 OnTriangle,ref MeshFace Geometry,bool Wide,out PhysicsContactCandidate Contact){
+#if CGE_BROWSER_ECS_PROFILING
+        using var Profile=Browser.BrowserFrameProfile.MeasureFloorDetail("FloorBisection.ContactFinalize");
+#endif
         Contact=default;
         var Delta=OnTriangle-OnSegment;
         var UseFace=Crossing||Delta==Logical.Vector3.Zero;
         Logical.Vector3 Normal=default;
         LogicalScalar Penetration=default;
-        if(!UseFace&&!TrySpherePointContact(Delta,Radius,out Normal,out Penetration)){return false;}
+        if(!UseFace&&!TrySpherePointContact(Delta,Radius,out Normal,out Penetration,out _)){return false;}
         var SurfaceNormal=Wide?FaceToward(A,B,C,Center):
             Geometry.TryGetUnitNormal(out var UnitFace)?OrientFace(UnitFace,Center-A):Logical.Vector3.Zero;
         if(UseFace){
@@ -1281,6 +1406,9 @@ internal sealed class PhysicsNarrowPhase {
     private static bool ClosestSegmentTriangle(
         Logical.Vector3 P,Logical.Vector3 Q,Logical.Vector3 A,Logical.Vector3 B,Logical.Vector3 C,
         ref MeshFace Geometry,out Logical.Vector3 OnSegment,out Logical.Vector3 OnTriangle){
+#if CGE_BROWSER_ECS_PROFILING
+        using var Profile=Browser.BrowserFrameProfile.MeasureFloorDetail("FloorBisection.ClosestPoint");
+#endif
         var AB=Geometry.AB;
         var AC=Geometry.AC;
         var Face=Geometry.Normal;
@@ -1298,9 +1426,19 @@ internal sealed class PhysicsNarrowPhase {
             }
         }
         OnSegment=P;
-        OnTriangle=ClosestPointOnTriangle(P,A,B,C,AB,AC,ref Geometry.EndpointProjection);
+        OnTriangle=Geometry.ClosestEndpoint(P,A,B,C);
         LogicalScalar Best=(OnTriangle-OnSegment).LengthSquared;
-        Consider(Q,ClosestPointOnTriangle(Q,A,B,C,AB,AC,ref Geometry.EndpointProjection),ref Best,ref OnSegment,ref OnTriangle);
+        Consider(Q,Geometry.ClosestEndpoint(Q,A,B,C),ref Best,ref OnSegment,ref OnTriangle);
+#if !CGE_NUMERIC_FLOAT && !CGE_NUMERIC_DOUBLE
+        // 平面に近い端点の真上または真下に接触候補があれば、どの辺上の点でも距離を縮められない。
+        // 線分が平面をまたぐ場合や端からはみ出す場合は、引き続き各辺を調べる。
+        if(P.R==Q.R&&P.F==Q.F&&A.U==B.U&&A.U==C.U
+            &&OnSegment.R==OnTriangle.R&&OnSegment.F==OnTriangle.F
+            &&(A.U<=P.U&&A.U<=Q.U&&OnSegment.U==Min(P.U,Q.U)
+                ||A.U>=P.U&&A.U>=Q.U&&OnSegment.U==Max(P.U,Q.U))){
+            return false;
+        }
+#endif
         Logical.Vector3 D=Q-P;
         LogicalScalar LengthSquared=D.LengthSquared;
         Geometry.CompareEdges(P,D,LengthSquared,A,B,C,ref Best,ref OnSegment,ref OnTriangle);
@@ -1564,6 +1702,96 @@ internal sealed class PhysicsNarrowPhase {
         return this.TriangleCandidates;
     }
 
+    internal static bool TrySweepSphereBox(Logical.Vector3 Center,Logical.Vector3 Delta,LogicalScalar Radius,
+        in PhysicsCollisionShape Box,out LogicalScalar Time,out Logical.Vector3 Point,out Logical.Vector3 Normal){
+        Time=default;
+        Point=Normal=default;
+        if(!TryColliderCenter(Box,out var BoxCenter)){return false;}
+        var Inverse=Box.Rotation.Conjugate();
+        if(!Inverse.TryRotate(Center-BoxCenter,out var Start)||!Inverse.TryRotate(Delta,out var Step)
+            ||!TrySweepSphereLocalBox(Start,Step,Radius,Box.Collider.HalfExtents,out Time,out var Closest,out var Outward)
+            ||!Box.Rotation.TryRotate(Closest,out var Surface)||!Box.Rotation.TryRotate(Outward,out Normal)){return false;}
+        Point=BoxCenter+Surface;
+        return true;
+    }
+
+    internal static bool TrySweepSphereLocalBox(Logical.Vector3 Start,Logical.Vector3 Step,LogicalScalar Radius,Logical.Vector3 Half,
+        out LogicalScalar Time,out Logical.Vector3 Point,out Logical.Vector3 Normal){
+        Time=default;
+        Point=Normal=default;
+        var Closest=ClosestPointOnBox(Start,Half);
+        if(!TrySweepVector(Start-Closest,out var Gap,out var Outward)||Gap.IsZero){return false;}
+
+        if(Gap<=Radius){
+            if(Logical.Vector3.Dot(Step,Outward)>=LogicalScalar.Zero){return false;}
+        }else{
+            // 箱の面を横切る時刻で区切ると、球の中心と最近点との差は区間ごとに直線になる。
+            Span<LogicalScalar> Times=stackalloc LogicalScalar[8];
+            Times[0]=LogicalScalar.Zero;
+            Times[1]=LogicalScalar.One;
+            var Count=2;
+            var End=Start+Step;
+            AddBoundary(Times,ref Count,Start.R,End.R,Step.R,-Half.R);
+            AddBoundary(Times,ref Count,Start.R,End.R,Step.R, Half.R);
+            AddBoundary(Times,ref Count,Start.U,End.U,Step.U,-Half.U);
+            AddBoundary(Times,ref Count,Start.U,End.U,Step.U, Half.U);
+            AddBoundary(Times,ref Count,Start.F,End.F,Step.F,-Half.F);
+            AddBoundary(Times,ref Count,Start.F,End.F,Step.F, Half.F);
+            Times[..Count].Sort(static(A,B)=>A<B?-1:A>B?1:0);
+
+            var Offset=Start-Closest;
+            var Hit=false;
+            for(var Index=1;Index<Count;Index++){
+                var From=Times[Index-1];
+                var To=Times[Index];
+                if(From==To){continue;}
+                var AtEnd=Start+Step*To;
+                var EndOffset=AtEnd-ClosestPointOnBox(AtEnd,Half);
+                var Span=EndOffset-Offset;
+                if(TrySweepVector(Span,out var Length,out var Direction)&&!Length.IsZero
+                    &&TrySweepSphere(new(Offset,Direction,Length),Span,Radius,default,default,
+                        out var Travel,out var CandidateNormal,out var Tangent)&&!Tangent){
+                    Time=From+(To-From)*(Travel/Length);
+                    Closest=ClosestPointOnBox(Start+Step*Time,Half);
+                    Outward=CandidateNormal;
+                    Hit=true;
+                    break;
+                }
+                Offset=EndOffset;
+            }
+            if(!Hit){return false;}
+        }
+        Point=Closest;
+        Normal=Outward;
+        return true;
+
+        static void AddBoundary(Span<LogicalScalar> Times,ref int Count,LogicalScalar Start,LogicalScalar End,LogicalScalar Step,LogicalScalar Plane){
+            if(Plane>Min(Start,End)&&Plane<Max(Start,End)){Times[Count++]=(Plane-Start)/Step;}
+        }
+    }
+
+    private static Logical.Vector3 ClosestPointOnBox(Logical.Vector3 Local,Logical.Vector3 Half)=>new(
+        Clamp(Local.R,-Half.R,Half.R),Clamp(Local.U,-Half.U,Half.U),Clamp(Local.F,-Half.F,Half.F));
+
+    internal static bool TryBoxDistance(Logical.Vector3 Center,Logical.Vector3 Half,out LogicalScalar Distance,
+        out Logical.Vector3 Point,out Logical.Vector3 Normal){
+        Point=ClosestPointOnBox(Center,Half);
+        if(!TrySweepVector(Center-Point,out Distance,out Normal)){return false;}
+        if(Center==Point){
+            Normal=NearestBoxFace(Center,Half,out var Depth);
+            Point+=Normal*Depth;
+        }
+        return true;
+    }
+
+    private static Logical.Vector3 NearestBoxFace(Logical.Vector3 Local,Logical.Vector3 Half,out LogicalScalar Depth){
+        var FaceDistance=new Logical.Vector3(Half.R-Abs(Local.R),Half.U-Abs(Local.U),Half.F-Abs(Local.F));
+        Depth=Min(FaceDistance.R,Min(FaceDistance.U,FaceDistance.F));
+        if(Depth==FaceDistance.R){return Local.R>=LogicalScalar.Zero?Logical.Vector3.UnitR:-Logical.Vector3.UnitR;}
+        if(Depth==FaceDistance.U){return Local.U>=LogicalScalar.Zero?Logical.Vector3.UnitU:-Logical.Vector3.UnitU;}
+        return Local.F>=LogicalScalar.Zero?Logical.Vector3.UnitF:-Logical.Vector3.UnitF;
+    }
+
     internal bool TrySweepLinearTerrain(PhysicsShapeAsset Mesh,Logical.Vector3 Center,Logical.Vector3 Delta,LogicalScalar Radius,
         out LogicalScalar Time,out Logical.Vector3 Point,out Logical.Vector3 Normal){
         Time=default;
@@ -1695,18 +1923,22 @@ internal sealed class PhysicsNarrowPhase {
         var Feature=int.MaxValue;
         foreach(var Triangle in Triangles){
             Mesh.GetTriangle(Triangle,out var A,out var B,out var C);
-            var Closest=ClosestPointOnTriangle(Center,A,B,C);
-            var Delta=Center-Closest;
-            if(!Space<LogicalScalar>.TryLengthAndDirection<ProfileScalarMath>(new(Delta.R,Delta.U,Delta.F),out var Length,out var Unit)
+            if(!TryTriangleDistance(Center,A,B,C,out var Length,out var Closest,out var Normal)
                 ||Feature!=int.MaxValue&&(Length>Distance||Length==Distance&&Triangle>=Feature)){continue;}
-            var Normal=Length.IsZero?FaceToward(A,B,C,Center):new Logical.Vector3(Unit.R,Unit.U,Unit.F);
-            if(Normal==Logical.Vector3.Zero){continue;}
             Feature=Triangle;
             Distance=Length;
             Point=Closest;
             Outward=Normal;
         }
         return Feature!=int.MaxValue;
+    }
+
+    internal static bool TryTriangleDistance(Logical.Vector3 Center,Logical.Vector3 A,Logical.Vector3 B,Logical.Vector3 C,
+        out LogicalScalar Distance,out Logical.Vector3 Point,out Logical.Vector3 Outward){
+        Point=ClosestPointOnTriangle(Center,A,B,C);
+        if(!TrySweepVector(Center-Point,out Distance,out Outward)){return false;}
+        if(Distance.IsZero){Outward=FaceToward(A,B,C,Center);}
+        return Outward!=default;
     }
 
     internal static bool TrySweepSphere(in PhysicsRay CenterRay,Logical.Vector3 Displacement,LogicalScalar MovingRadius,
@@ -1844,6 +2076,11 @@ internal sealed class PhysicsNarrowPhase {
         out PhysicsContactCandidate Contact){
         Contact=default;
         if(!TryColliderCenter(First,out Logical.Vector3 FirstCenter)||!TryColliderCenter(Second,out Logical.Vector3 SecondCenter)){ return false; }
+        if(ProfileScalarMath.UsesQ96_96){
+            var Pair=CreateFixedSpherePair(FirstCenter,First.Collider.Radius,SecondCenter,Second.Collider.Radius);
+            var FixedStatus=FixedSphereContact.Evaluate(Pair,out var Result,out var Precision,out var FixedArithmetic,out var Reason);
+            return TryGetFixedSphereCandidate(FixedStatus,Result,Precision,FixedArithmetic,Reason,out Contact);
+        }
         var Status=Physics<LogicalScalar>.EvaluateSpheres<ProfileScalarMath>(
             new(FirstCenter.R,FirstCenter.U,FirstCenter.F),new(First.Collider.Radius),
             new(SecondCenter.R,SecondCenter.U,SecondCenter.F),new(Second.Collider.Radius),
@@ -1853,6 +2090,31 @@ internal sealed class PhysicsNarrowPhase {
             new(SphereContact.Point.R,SphereContact.Point.U,SphereContact.Point.F),
             new(SphereContact.Normal.R,SphereContact.Normal.U,SphereContact.Normal.F),SphereContact.Penetration,0){
                 SphereArithmetic=Arithmetic,
+                SpherePrecisionReason=Arithmetic==SphereContactArithmetic.Storage?SphereContactPrecisionReason.StorageProfile
+                    :SphereContactPrecisionReason.StorageNeedsWiderArithmetic,
+            };
+        return true;
+    }
+
+    internal static FixedSphereContact.Pair CreateFixedSpherePair(Logical.Vector3 First,LogicalScalar FirstRadius,
+        Logical.Vector3 Second,LogicalScalar SecondRadius)=>new(
+            new(ProfileScalarMath.ToQ96_96(First.R),ProfileScalarMath.ToQ96_96(First.U),ProfileScalarMath.ToQ96_96(First.F)),
+            new(ProfileScalarMath.ToQ96_96(FirstRadius)),
+            new(ProfileScalarMath.ToQ96_96(Second.R),ProfileScalarMath.ToQ96_96(Second.U),ProfileScalarMath.ToQ96_96(Second.F)),
+            new(ProfileScalarMath.ToQ96_96(SecondRadius)));
+
+    internal static bool TryGetFixedSphereCandidate(SphereContactStatus Status,
+        in Physics<FixedScalar<Q96_96>>.Contact Result,FixedSphereContactPrecision Precision,SphereContactArithmetic Arithmetic,
+        SphereContactPrecisionReason Reason,out PhysicsContactCandidate Contact){
+        Contact=default;
+        if(Status!=SphereContactStatus.Overlapping){return false;}
+        Contact=new PhysicsContactCandidate(
+            new(ProfileScalarMath.FromQ96_96(Result.Point.R),ProfileScalarMath.FromQ96_96(Result.Point.U),ProfileScalarMath.FromQ96_96(Result.Point.F)),
+            new(ProfileScalarMath.FromQ96_96(Result.Normal.R),ProfileScalarMath.FromQ96_96(Result.Normal.U),ProfileScalarMath.FromQ96_96(Result.Normal.F)),
+            ProfileScalarMath.FromQ96_96(Result.Penetration),0){
+                SphereArithmetic=Precision==FixedSphereContactPrecision.Q64_64?SphereContactArithmetic.LocalQ64_64:Arithmetic,
+                SpherePrecisionReason=Reason,
+                RetainHighSpherePrecision=Precision==FixedSphereContactPrecision.Q96_96,
             };
         return true;
     }
@@ -1864,32 +2126,80 @@ internal sealed class PhysicsNarrowPhase {
         if(!TryColliderCenter(Sphere,out Logical.Vector3 SphereCenter)||!TryColliderCenter(Box,out Logical.Vector3 BoxCenter)){ return false; }
         LogicalQuaternion Inverse=Box.Rotation.Conjugate();
         if(!Inverse.TryRotate(SphereCenter-BoxCenter,out Logical.Vector3 Local)){ return false; }
-        Logical.Vector3 Closest=new(
-            Clamp(Local.R,-Box.Collider.HalfExtents.R,Box.Collider.HalfExtents.R),
-            Clamp(Local.U,-Box.Collider.HalfExtents.U,Box.Collider.HalfExtents.U),
-            Clamp(Local.F,-Box.Collider.HalfExtents.F,Box.Collider.HalfExtents.F));
+        var Closest=ClosestPointOnBox(Local,Box.Collider.HalfExtents);
         Logical.Vector3 DeltaLocal=Closest-Local;
         Logical.Vector3 LocalNormal;
         LogicalScalar Penetration;
+        var Arithmetic=SphereContactArithmetic.Storage;
         if(DeltaLocal==Logical.Vector3.Zero){
-            Logical.Vector3 FaceDistance=new(
-                Box.Collider.HalfExtents.R-Abs(Local.R),
-                Box.Collider.HalfExtents.U-Abs(Local.U),
-                Box.Collider.HalfExtents.F-Abs(Local.F));
-            LocalNormal=FaceDistance.R<=FaceDistance.U&&FaceDistance.R<=FaceDistance.F
-                ?new Logical.Vector3(Local.R>=LogicalScalar.Zero?LogicalScalar.One:-LogicalScalar.One,0,0)
-                :FaceDistance.U<=FaceDistance.F
-                    ?new Logical.Vector3(0,Local.U>=LogicalScalar.Zero?LogicalScalar.One:-LogicalScalar.One,0)
-                    :new Logical.Vector3(0,0,Local.F>=LogicalScalar.Zero?LogicalScalar.One:-LogicalScalar.One);
-            var Depth=Min(FaceDistance.R,Min(FaceDistance.U,FaceDistance.F));
+            LocalNormal=NearestBoxFace(Local,Box.Collider.HalfExtents,out var Depth);
             if(!LogicalScalar.TryAdd(Sphere.Collider.Radius,Depth,out Penetration)){return false;}
             Closest=Local+LocalNormal*Depth;
         }
-        else if(!TrySpherePointContact(DeltaLocal,Sphere.Collider.Radius,out LocalNormal,out Penetration)){return false;}
+        else if(!TrySpherePointContact(DeltaLocal,Sphere.Collider.Radius,out LocalNormal,out Penetration,out Arithmetic)){return false;}
         if(!Box.Rotation.TryRotate(LocalNormal,out Logical.Vector3 Normal)
             ||!Box.Rotation.TryRotate(Closest,out Logical.Vector3 RotatedClosest)){ return false; }
         if(Reverse){ Normal=-Normal; }
-        Contact=new PhysicsContactCandidate(BoxCenter+RotatedClosest,Normal,Penetration,0);
+        Contact=new PhysicsContactCandidate(BoxCenter+RotatedClosest,Normal,Penetration,0){
+            SphereArithmetic=Arithmetic,
+            SpherePrecisionReason=SpherePointPrecisionReason(Arithmetic),
+        };
+        return true;
+    }
+
+    private static SphereContactPrecisionReason SpherePointPrecisionReason(SphereContactArithmetic Arithmetic)=>Arithmetic switch {
+        SphereContactArithmetic.LocalQ64_64=>SphereContactPrecisionReason.ExactLocalGeometry,
+        SphereContactArithmetic.WideFixed=>SphereContactPrecisionReason.StorageNeedsWiderArithmetic,
+        _=>SphereContactPrecisionReason.StorageProfile,
+    };
+
+    // 最近点までの差が1軸だけなら、距離はその成分の絶対値になる。
+    // 局所精度への変換に失敗した場合は、格納精度の距離判定に戻す。
+    private static bool TrySpherePointLocalAxis(Logical.Vector3 Delta,LogicalScalar Radius,
+        out Logical.Vector3 Normal,out LogicalScalar Penetration){
+        Normal=default;
+        Penetration=default;
+        LogicalScalar Offset;
+        Logical.Vector3 Axis;
+        if(Delta.U.IsZero&&Delta.F.IsZero){Offset=Delta.R;Axis=Logical.Vector3.UnitR;}
+        else if(Delta.R.IsZero&&Delta.F.IsZero){Offset=Delta.U;Axis=Logical.Vector3.UnitU;}
+        else if(Delta.R.IsZero&&Delta.U.IsZero){Offset=Delta.F;Axis=Logical.Vector3.UnitF;}
+        else{return false;}
+        if(!ProfileScalarMath.ToQ96_96(Offset).TryConvertExactly<Q64_64>(out var Distance)
+            ||!ProfileScalarMath.ToQ96_96(Radius).TryConvertExactly<Q64_64>(out var LocalRadius)){return false;}
+        bool Negative=Fixed128.Compare(Distance,Fixed128.Zero)<0;
+        if(Negative&&!Fixed128.TrySubtract(Fixed128.Zero,Distance,out Distance)){return false;}
+        if(Fixed128.Compare(Distance,LocalRadius)>=0){return true;}
+        if(!Fixed128.TrySubtract(LocalRadius,Distance,out var Depth)
+            ||!Depth.TryConvertExactly<Q96_96>(out var WideDepth)){return false;}
+        Normal=Negative?-Axis:Axis;
+        Penetration=ProfileScalarMath.FromQ96_96(WideDepth);
+        return true;
+    }
+
+    private static bool TrySpherePointLocalOblique(Logical.Vector3 Delta,LogicalScalar Radius,
+        out Logical.Vector3 Normal,out LogicalScalar Penetration){
+        Normal=default;
+        Penetration=default;
+        if(!ProfileScalarMath.ToQ96_96(Delta.R).TryConvertExactly<Q64_64>(out var R)
+            ||!ProfileScalarMath.ToQ96_96(Delta.U).TryConvertExactly<Q64_64>(out var U)
+            ||!ProfileScalarMath.ToQ96_96(Delta.F).TryConvertExactly<Q64_64>(out var F)
+            ||!ProfileScalarMath.ToQ96_96(Radius).TryConvertExactly<Q64_64>(out var LocalRadius)){return false;}
+        // 各成分の小数部が32ビット以内なら、その平方は64ビットの小数部で丸めずに表せる。
+        if((uint)(R.Raw.Low|U.Raw.Low|F.Raw.Low)!=0
+            ||!Fixed128.TryMultiply(R,R,out var RR)||!Fixed128.TryMultiply(U,U,out var UU)||!Fixed128.TryMultiply(F,F,out var FF)
+            ||!Fixed128.TryAdd(RR,UU,out var RU)||!Fixed128.TryAdd(RU,FF,out var Squared)
+            ||!Fixed128.TrySquareRoot(Squared,out var Distance)||Distance==Fixed128.Zero
+            ||(uint)Distance.Raw.Low!=0||!Fixed128.TryMultiply(Distance,Distance,out var Check)||Check!=Squared){
+            return false;
+        }
+        if(Fixed128.Compare(Distance,LocalRadius)>=0){return true;}
+        if(!Fixed128.TrySubtract(LocalRadius,Distance,out var Depth)
+            ||!Depth.TryConvertExactly<Q96_96>(out var WideDepth)
+            ||!Distance.TryConvertExactly<Q96_96>(out var WideDistance)){return false;}
+        // 正規化には丸めがあり得るので、法線は格納精度で求める。
+        Normal=Delta/ProfileScalarMath.FromQ96_96(WideDistance);
+        Penetration=ProfileScalarMath.FromQ96_96(WideDepth);
         return true;
     }
 
@@ -1898,9 +2208,15 @@ internal sealed class PhysicsNarrowPhase {
 
     // Delta は球の中心から形状上の最近点へ向く。最近点と中心が一致するときは呼び出し側で面を選ぶ。
     private static bool TrySpherePointContact(Logical.Vector3 Delta,LogicalScalar Radius,
-        out Logical.Vector3 Normal,out LogicalScalar Penetration){
+        out Logical.Vector3 Normal,out LogicalScalar Penetration,out SphereContactArithmetic Arithmetic){
         Normal=default;
         Penetration=default;
+        Arithmetic=SphereContactArithmetic.Storage;
+        if(ProfileScalarMath.UsesQ96_96&&(TrySpherePointLocalAxis(Delta,Radius,out Normal,out Penetration)
+            ||TrySpherePointLocalOblique(Delta,Radius,out Normal,out Penetration))){
+            Arithmetic=SphereContactArithmetic.LocalQ64_64;
+            return !Penetration.IsZero;
+        }
         if(LogicalScalar.TryMultiply(Delta.R,Delta.R,out var R)
             &&LogicalScalar.TryMultiply(Delta.U,Delta.U,out var U)
             &&LogicalScalar.TryMultiply(Delta.F,Delta.F,out var F)
@@ -1914,6 +2230,9 @@ internal sealed class PhysicsNarrowPhase {
                 return true;
             }
         }
+#if !CGE_NUMERIC_FLOAT && !CGE_NUMERIC_DOUBLE
+        Arithmetic=SphereContactArithmetic.WideFixed;
+#endif
         return TrySpherePointWideContact(Delta,Radius,out Normal,out Penetration);
     }
 
@@ -1960,16 +2279,21 @@ internal sealed class PhysicsNarrowPhase {
         Logical.Vector3 Normal;
         Logical.Vector3 SurfaceNormal;
         LogicalScalar Penetration;
+        var Arithmetic=SphereContactArithmetic.Storage;
         if(Delta==Logical.Vector3.Zero){
             SurfaceNormal=FaceToward(A,B,C,Center,out var OnPlane);
             if(SurfaceNormal==Logical.Vector3.Zero){return false;}
             Normal=OnPlane?SurfaceNormal:-SurfaceNormal;
             Penetration=Radius;
         }
-        else if(!TrySpherePointContact(Delta,Radius,out Normal,out Penetration)){return false;}
+        else if(!TrySpherePointContact(Delta,Radius,out Normal,out Penetration,out Arithmetic)){return false;}
         else {SurfaceNormal=FaceToward(A,B,C,Center);}
         if(MeshIsFirst){ Normal=-Normal; }
-        Contact=new PhysicsContactCandidate(Closest,Normal,Penetration,Feature) { SurfaceNormal=SurfaceNormal };
+        Contact=new PhysicsContactCandidate(Closest,Normal,Penetration,Feature) {
+            SurfaceNormal=SurfaceNormal,
+            SphereArithmetic=Arithmetic,
+            SpherePrecisionReason=SpherePointPrecisionReason(Arithmetic),
+        };
         return true;
     }
 
@@ -2282,6 +2606,11 @@ internal sealed class PhysicsNarrowPhase {
 
     private static bool TryTransformBoundsToLocal(
         in PhysicsAabb Bounds,Logical.Vector3 Position,LogicalQuaternion Rotation,out PhysicsAabb Local){
+        // 回転がなければ、変換後の最小・最大点は移動した最小・最大点に一致する。
+        if(Rotation==LogicalQuaternion.Identity){
+            Local=Position==Logical.Vector3.Zero?Bounds:new PhysicsAabb(Bounds.Min-Position,Bounds.Max-Position);
+            return true;
+        }
         LogicalQuaternion Inverse=Rotation.Conjugate();
         Span<Logical.Vector3> Corners=stackalloc Logical.Vector3[8];
         int Index=0;

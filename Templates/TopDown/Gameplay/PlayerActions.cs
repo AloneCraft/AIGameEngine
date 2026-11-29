@@ -6,6 +6,12 @@ namespace CgeTopDown;
 /// </summary>
 [InputActions]
 public partial struct PlayerActions {
+    /// <summary>R・F 方向へ直接移動する。WASD、矢印キー、ゲームパッドの左スティック。</summary>
+    [Keys(Up:Key.W,Down:Key.S,Left:Key.A,Right:Key.D)]
+    [Keys(Up:Key.Up,Down:Key.Down,Left:Key.Left,Right:Key.Right)]
+    [Gamepad(Pad.LeftStick)]
+    public Stick Move;
+
     /// <summary>目的地の指定。マウスの左ボタン。押している間は<c>Held</c>がtrueで、カーソルを追って歩き続ける。</summary>
     [Mouse(MouseButton.Left)]
     public Button SetDestination;

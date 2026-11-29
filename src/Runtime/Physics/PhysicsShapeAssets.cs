@@ -35,10 +35,34 @@ public sealed class PhysicsShapeAsset {
         private readonly Logical.Vector3 Reciprocal;
         private readonly LogicalScalar Distance;
 
-        internal MeshRayFilter(in Logical.Vector3 Origin,in Logical.Vector3 Direction,LogicalScalar Distance){
+        internal MeshRayFilter(in Logical.Vector3 Origin,in Logical.Vector3 Direction,LogicalScalar Distance,
+            ref DirectionCache Cache){
             this.Origin=Origin;
-            this.Reciprocal=new(Inverse(Direction.R),Inverse(Direction.U),Inverse(Direction.F));
+            this.Reciprocal=Cache.GetReciprocal(Direction);
             this.Distance=Distance;
+        }
+
+        // 1 回のワールド照会の間だけ保持し、同じローカル方向の除算を繰り返さない。
+        internal struct DirectionCache {
+            private Logical.Vector3 Direction;
+            private Logical.Vector3 Reciprocal;
+            private bool Initialized;
+#if CGE_BROWSER_ECS_PROFILING
+            internal int Reused { get;private set; }
+#endif
+
+            internal Logical.Vector3 GetReciprocal(in Logical.Vector3 Direction){
+                if(this.Initialized&&this.Direction==Direction){
+#if CGE_BROWSER_ECS_PROFILING
+                    this.Reused++;
+#endif
+                    return this.Reciprocal;
+                }
+                this.Direction=Direction;
+                this.Reciprocal=new(Inverse(Direction.R),Inverse(Direction.U),Inverse(Direction.F));
+                this.Initialized=true;
+                return this.Reciprocal;
+            }
         }
 
         internal bool IsActive=>this.Distance>LogicalScalar.Zero;
@@ -206,18 +230,42 @@ public sealed class PhysicsShapeAsset {
         if(Indices.Count==0||Indices.Count%3!=0){ throw new ArgumentException("Mesh indices must contain complete triangles.",nameof(Indices)); }
         Logical.Vector3[] VertexCopy=Vertices.ToArray();
         int[] IndexCopy=Indices.ToArray();
-        for(int Index=0;Index<IndexCopy.Length;Index++){
-            if((uint)IndexCopy[Index]>=(uint)VertexCopy.Length){ throw new ArgumentOutOfRangeException(nameof(Indices)); }
-        }
-        for(int Index=0;Index<IndexCopy.Length;Index+=3){
-            Logical.Vector3 A=VertexCopy[IndexCopy[Index]];
-            Logical.Vector3 B=VertexCopy[IndexCopy[Index+1]];
-            Logical.Vector3 C=VertexCopy[IndexCopy[Index+2]];
-            if(!TriangleGeometry.HasArea(A,B,C)){
-                throw new ArgumentException("Mesh triangles must not be degenerate.",nameof(Indices));
-            }
-        }
+        _=ValidateAndFilterTriangles(VertexCopy,IndexCopy,FilterDegenerate:false);
         return new PhysicsShapeAsset(Id,PhysicsShapeAssetKind.StaticTriangleMesh,VertexCopy,IndexCopy);
+    }
+
+    internal static bool TryCreatePlacedTriangleMesh(string Id,Logical.Vector3[] OwnedVertices,int[] SourceIndices,out PhysicsShapeAsset Asset){
+        ValidateId(Id);
+        if(SourceIndices.Length%3!=0){throw new ArgumentException("Mesh indices must contain complete triangles.",nameof(SourceIndices));}
+        var Indices=SourceIndices.ToArray();
+        var Count=ValidateAndFilterTriangles(OwnedVertices,Indices,FilterDegenerate:true);
+        if(Count==0){Asset=null!;return false;}
+        if(Count!=Indices.Length){Array.Resize(ref Indices,Count);}
+        Asset=new PhysicsShapeAsset(Id,PhysicsShapeAssetKind.StaticTriangleMesh,OwnedVertices,Indices);
+        return true;
+    }
+
+    private static int ValidateAndFilterTriangles(Logical.Vector3[] Vertices,int[] Indices,bool FilterDegenerate){
+        for(int Index=0;Index<Indices.Length;Index++){
+            if((uint)Indices[Index]>=(uint)Vertices.Length){ throw new ArgumentOutOfRangeException(nameof(Indices)); }
+        }
+        var Count=0;
+        for(int Index=0;Index<Indices.Length;Index+=3){
+            var A=Indices[Index];
+            var B=Indices[Index+1];
+            var C=Indices[Index+2];
+            if(!TriangleGeometry.HasArea(Vertices[A],Vertices[B],Vertices[C])){
+                if(!FilterDegenerate){throw new ArgumentException("Mesh triangles must not be degenerate.",nameof(Indices));}
+                continue;
+            }
+            if(Count!=Index){
+                Indices[Count]=A;
+                Indices[Count+1]=B;
+                Indices[Count+2]=C;
+            }
+            Count+=3;
+        }
+        return Count;
     }
 
     /// <summary><see cref="Support"/> が全頂点を走査した回数。定常状態の境界問い合わせが頂点配列を走査しないことをテストで確認する。</summary>
@@ -283,19 +331,21 @@ public sealed class PhysicsShapeAsset {
     }
 
     private static int BuildNode(Logical.Vector3[] Vertices,int[] Indices,Logical.Vector3[] Centers,int[] Triangles,int Start,int Count,List<MeshNode> Nodes){
-        PhysicsAabb Bounds=TriangleBounds(Vertices,Indices,Triangles[Start]);
-        Logical.Vector3 FirstCenter=Centers[Triangles[Start]];
-        PhysicsAabb CenterBounds=new(FirstCenter,FirstCenter);
-        for(int Index=1;Index<Count;Index++){
-            Bounds=Combine(Bounds,TriangleBounds(Vertices,Indices,Triangles[Start+Index]));
-            Logical.Vector3 Center=Centers[Triangles[Start+Index]];
-            CenterBounds=Combine(CenterBounds,new PhysicsAabb(Center,Center));
-        }
         int NodeIndex=Nodes.Count;
         Nodes.Add(default);
         if(Count<=4){
+            var Bounds=TriangleBounds(Vertices,Indices,Triangles[Start]);
+            for(int Index=1;Index<Count;Index++){
+                Bounds=Combine(Bounds,TriangleBounds(Vertices,Indices,Triangles[Start+Index]));
+            }
             Nodes[NodeIndex]=new MeshNode(Bounds,-1,-1,Start,Count);
             return NodeIndex;
+        }
+        var FirstCenter=Centers[Triangles[Start]];
+        PhysicsAabb CenterBounds=new(FirstCenter,FirstCenter);
+        for(int Index=1;Index<Count;Index++){
+            var Center=Centers[Triangles[Start+Index]];
+            CenterBounds=Combine(CenterBounds,new PhysicsAabb(Center,Center));
         }
         Logical.Vector3 Size=CenterBounds.Max-CenterBounds.Min;
         int Axis=Size.R>=Size.U&&Size.R>=Size.F?0:Size.U>=Size.F?1:2;
@@ -303,7 +353,7 @@ public sealed class PhysicsShapeAsset {
         int LeftCount=Count/2;
         int Left=BuildNode(Vertices,Indices,Centers,Triangles,Start,LeftCount,Nodes);
         int Right=BuildNode(Vertices,Indices,Centers,Triangles,Start+LeftCount,Count-LeftCount,Nodes);
-        Nodes[NodeIndex]=new MeshNode(Bounds,Left,Right,0,0);
+        Nodes[NodeIndex]=new MeshNode(Combine(Nodes[Left].Bounds,Nodes[Right].Bounds),Left,Right,0,0);
         return NodeIndex;
     }
 
@@ -428,6 +478,7 @@ public sealed class PhysicsShapeCatalog {
     }
 
     public bool TryGet(string Id,out PhysicsShapeAsset Asset)=>this.Assets.TryGetValue(Id,out Asset!);
+    internal void Remove(string Id)=>this.Assets.Remove(Id);
     internal void Clear()=>this.Assets.Clear();
 }
 

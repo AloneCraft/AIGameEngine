@@ -96,10 +96,9 @@ public static class StagePipelinePlanner {
             return Created;
         }
     }
-    /// <summary>主パスの PSO。ワイヤーフレームならワイヤーフレーム、照明以外の表示か選択があれば表示用、それ以外は照明済み。</summary>
+    /// <summary>主パスの PSO。塗りつぶしの表示モードと選択の強調は描画定数で切り替える。</summary>
     public static StagePipelineDesc SelectMainPipeline(in StageFrameInputs Inputs)=>
         Inputs.PresentationMode==RenderPresentationMode.Wireframe?StagePipelines.Wireframe
-        :Inputs.PresentationMode!=RenderPresentationMode.Lit||Inputs.HasSelection?StagePipelines.Presentation
         :StagePipelines.Lit;
     private static StagePipelinePlan Create(in StagePipelinePlanKey Key){
         var Inputs=Key.Inputs;

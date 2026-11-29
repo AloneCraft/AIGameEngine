@@ -54,7 +54,8 @@ internal static class SceneModelBridge {
             Children.Add(ToEmitNode(Child,AddSampleSpatialBounds));
         }
         var Path=new NodePath(Node.Path);
-        return new SceneEmitNode(BuildLocalName(Path),Path.ToDisplayString(),Node.Name,Components,Children.ToImmutable());
+        Guid.TryParse(Node.Id,out var NodeId);
+        return new SceneEmitNode(BuildLocalName(Path),Path.ToDisplayString(),Node.Name,NodeId,Components,Children.ToImmutable());
     }
 
     /// <summary>宣言済みコンポーネントと、生成処理が追加するコンポーネント。</summary>

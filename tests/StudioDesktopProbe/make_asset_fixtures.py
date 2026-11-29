@@ -3,7 +3,9 @@ from pathlib import Path
 
 import bpy
 
-root = Path(sys.argv[sys.argv.index("--") + 1])
+args = sys.argv[sys.argv.index("--") + 1:]
+root = Path(args[0])
+skin_size = float(args[1]) if len(args) > 1 else 1
 root.mkdir(parents=True, exist_ok=True)
 bpy.ops.wm.read_factory_settings(use_empty=True)
 
@@ -17,7 +19,7 @@ bone.location = (0, 0, 1)
 bone.keyframe_insert("location", frame=20)
 rig.animation_data.action.name = "Bounce"
 
-bpy.ops.mesh.primitive_cube_add(size=1)
+bpy.ops.mesh.primitive_cube_add(size=skin_size)
 skin = bpy.context.object
 skin.name = "Skin"
 skin.data.name = "SkinMesh"

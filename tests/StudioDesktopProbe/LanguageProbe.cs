@@ -19,7 +19,8 @@ internal static class LanguageProbe{
         await Client.Notify("textDocument/didOpen",new{textDocument=new{uri=Uri,languageId="csharp",version=1,text=Text}});
         async Task<JsonElement> Query(string Method,object Parameters)=>await Client.Request(Method,Parameters,Lifetime.Token);
         int At=Text.IndexOf("rover.Speed",StringComparison.Ordinal)+"rover.".Length;
-        var Results=await Query("textDocument/completion",new{textDocument=Id,position=CSharpSession.Position(Text,At)});
+        var Results=await Query("textDocument/completion",new{textDocument=Id,position=CSharpSession.Position(Text,At),
+            context=new{triggerKind=2,triggerCharacter="."}});
         var Items=Results.ValueKind==JsonValueKind.Array?Results:Results.GetProperty("items");
         if(!Items.EnumerateArray().Any(I=>I.GetProperty("label").GetString()=="Speed")){throw new InvalidDataException("メンバー補完に Speed がありません。");}
         var Logical=await Query("textDocument/completion",new{textDocument=Id,position=CSharpSession.Position(Text,Text.IndexOf("Logical.Vector3",StringComparison.Ordinal)+8)});

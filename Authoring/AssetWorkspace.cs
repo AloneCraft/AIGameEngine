@@ -3,12 +3,15 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using CSharpGameEngine.Audio;
 
 namespace AIGameEngine.Authoring;
 
 public sealed record BlenderObjectReference(string Name,string Type,string? Library,bool Editable);
 public sealed record ImportedAsset(string Id,string Kind,string Name,string Detail,string? AssetPath=null,bool HasSkin=false,
-    int SourceIndex=-1,GeometryBoxRule? Box=null,string? PreviewImage=null,BlenderObjectReference? BlenderObject=null);
+    int SourceIndex=-1,GeometryBoxRule? Box=null,string? PreviewImage=null,BlenderObjectReference? BlenderObject=null){
+    public const string AudioKind="オーディオ";
+}
 public sealed record AssetSource(string Id,string Path,ImportedAsset[] Children);
 public sealed record ClipChoice(string Value,string Label);
 
@@ -39,6 +42,16 @@ public sealed partial class GameWorkspace {
         var Image=Path.Combine(Folder,FileName);
         if(!PathIsOrdinary(Folder)||!PathIsOrdinary(Image)){throw new IOException("リンクした画像は開けません。");}
         return File.OpenRead(Image);
+    }
+
+    public string ResolveImportedAudio(string Game,AssetSource Source,ImportedAsset Item){
+        if(!ValidAssetId(Source.Id)||Item.Kind!=ImportedAsset.AudioKind||Item.AssetPath!=$"Assets/Imported/{Source.Id}/sound.wav"){
+            throw new InvalidDataException("WAV 素材の参照先が不正です。");
+        }
+        var Folder=Path.Combine(AssetImportDirectory(Game),Source.Id);
+        var FileName=Path.Combine(Folder,"sound.wav");
+        if(!PathIsOrdinary(Folder)||!PathIsOrdinary(FileName)){throw new IOException("リンクした WAV は開けません。");}
+        return FileName;
     }
     public string ResolveImportedIdleClip(string Game,AssetSource Source,ImportedAsset Clip,string MeshPath){
         var Prefix="Assets/Imported/"+Source.Id+"/";
@@ -112,19 +125,28 @@ public sealed partial class GameWorkspace {
         if(!PathIsOrdinary(Folder)||MeshPath!=Prefix+FileName||Path.GetExtension(FileName)!=".glb"){
             throw new IOException("素材の参照先が不正です。");
         }
-        var Input=Path.Combine(Folder,FileName);
+        var Materials=Source.Children.Where(Item=>Item.Kind=="マテリアル").Select(Item=>Item.Id).ToArray();
+        var Original=Source.Children.Select(Item=>Item.AssetPath).OfType<string>()
+            .Where(PathName=>PathName.StartsWith(Prefix,StringComparison.Ordinal)&&Path.GetExtension(PathName)==".glb")
+            .Select(PathName=>Path.GetFileName(PathName)).Distinct(StringComparer.Ordinal)
+            .FirstOrDefault(Name=>Name==FileName||Materials.Any(MaterialId=>MaterialVariantFileName(Name,MaterialId)==FileName));
+        var Input=Path.Combine(Folder,Original??FileName);
         if(!PathIsOrdinary(Input)){throw new IOException("リンクした素材には適用できません。");}
-        var Variant=AssetId(FileName+":"+Material.Id)+".glb";
+        var Variant=MaterialVariantFileName(Original??FileName,Material.Id);
         var Destination=Path.Combine(Folder,Variant);
         var Stage=Path.Combine(Folder,Guid.NewGuid().ToString("N")+".tmp");
         using var Lease=new FileStream(Path.Combine(Open(Game),".authoring.lock"),FileMode.OpenOrCreate,FileAccess.ReadWrite,FileShare.None);
         try{
-            AssetGltf.Read(Input).WriteMaterialVariant(Stage,Material.SourceIndex);
+            var Mesh=AssetGltf.Read(Input);
+            if(Original==null&&Mesh.UsesMaterial(Material.SourceIndex)){return MeshPath;}
+            Mesh.WriteMaterialVariant(Stage,Material.SourceIndex);
             File.Move(Stage,Destination,overwrite:true);
-            if(!File.Exists(Destination+".meta")){WriteAssetMetadata(Destination,Prefix+Variant);}
+            WriteAssetMetadata(Destination,Prefix+Variant);
         }finally{File.Delete(Stage);}
         return Prefix+Variant;
     }
+
+    internal static string MaterialVariantFileName(string MeshFileName,string MaterialId)=>AssetId(MeshFileName+":"+MaterialId)+".glb";
 
     public AssetSource[] ImportedAssets(string Game){
         var Root=AssetImportDirectory(Game);
@@ -153,8 +175,8 @@ public sealed partial class GameWorkspace {
     public async Task<AssetSource> ImportAssetAsync(string Game,string SourcePath,CancellationToken Token){
         SourcePath=Path.GetFullPath(SourcePath);
         var Extension=Path.GetExtension(SourcePath).ToLowerInvariant();
-        if(Extension is not (".glb" or ".gltf" or ".blend" or ".fbx")){
-            throw new InvalidDataException("対応形式は .blend、.fbx、.glb、.gltf です。");
+        if(Extension is not (".glb" or ".gltf" or ".blend" or ".fbx" or ".wav")){
+            throw new InvalidDataException("対応形式は .blend、.fbx、.glb、.gltf、.wav です。");
         }
         var Project=Open(Game);
         var Root=AssetImportDirectory(Game);
@@ -168,8 +190,10 @@ public sealed partial class GameWorkspace {
                 ReadPath=Path.Combine(Stage,"normalized.glb");
                 Extra=await ReadBlenderAssetAsync(SourcePath,ReadPath,Stage,Token).ConfigureAwait(false);
             }
-            var Model=AssetGltf.Read(ReadPath);
-            var Children=Model.WriteAssets(Stage,"Assets/Imported/"+SourceId,Token,Extra).ToArray();
+            var RelativeFolder="Assets/Imported/"+SourceId;
+            var Children=Extension==".wav"
+                ?new[]{await ImportAudioAsync(ReadPath,Stage,RelativeFolder,Token).ConfigureAwait(false)}
+                :AssetGltf.Read(ReadPath).WriteAssets(Stage,RelativeFolder,Token,Extra).ToArray();
             var Catalog=new AssetSource(SourceId,SourcePath,Children);
             File.Delete(Path.Combine(Stage,"normalized.glb"));
             File.Delete(Path.Combine(Stage,"details.json"));
@@ -180,11 +204,14 @@ public sealed partial class GameWorkspace {
             var Previous=Path.Combine(Project,".asset-backup-"+Guid.NewGuid().ToString("N"));
             if(Directory.Exists(Destination)){
                 if(!PathIsOrdinary(Destination)){throw new IOException("インポート先にリンクは使用できません。");}
+                RefreshMaterialVariants(Catalog,Destination,Stage,Token);
                 foreach(var Asset in Directory.EnumerateFiles(Destination).Where(PathIsOrdinary)
                     .Where(FileName=>FileName.EndsWith(".glb",StringComparison.OrdinalIgnoreCase)||
                         FileName.EndsWith(".glb.meta",StringComparison.OrdinalIgnoreCase))){
                     var Kept=Path.Combine(Stage,Path.GetFileName(Asset));
-                    if(Asset.EndsWith(".meta",StringComparison.OrdinalIgnoreCase)){File.Copy(Asset,Kept,overwrite:true);}
+                    if(Asset.EndsWith(".meta",StringComparison.OrdinalIgnoreCase)){
+                        WriteAssetMetadata(Kept[..^5],"Assets/Imported/"+SourceId+"/"+Path.GetFileName(Asset)[..^5],Asset);
+                    }
                     else if(!File.Exists(Kept)){File.Copy(Asset,Kept);}
                 }
                 Directory.Move(Destination,Previous);
@@ -201,6 +228,38 @@ public sealed partial class GameWorkspace {
         }
     }
 
+    private static void RefreshMaterialVariants(AssetSource Catalog,string Destination,string Stage,CancellationToken Token){
+        var Materials=Catalog.Children.Where(Item=>Item.Kind=="マテリアル"&&Item.SourceIndex>=0).ToArray();
+        if(Materials.Length==0){return;}
+        var Existing=Directory.EnumerateFiles(Destination,"*.glb").Where(PathIsOrdinary)
+            .Select(File=>Path.GetFileName(File)).Where(Name=>!File.Exists(Path.Combine(Stage,Name))).ToHashSet(StringComparer.Ordinal);
+        if(Existing.Count==0){return;}
+        var Meshes=Catalog.Children.Select(Item=>Item.AssetPath).OfType<string>().Where(Name=>Path.GetExtension(Name)==".glb")
+            .Select(Name=>Path.GetFileName(Name)).Distinct(StringComparer.Ordinal);
+        foreach(var MeshName in Meshes){
+            AssetGltf? Mesh=null;
+            foreach(var Material in Materials){
+                Token.ThrowIfCancellationRequested();
+                var Name=MaterialVariantFileName(MeshName,Material.Id);
+                if(!Existing.Remove(Name)){continue;}
+                Mesh??=AssetGltf.Read(Path.Combine(Stage,MeshName));
+                Mesh.WriteMaterialVariant(Path.Combine(Stage,Name),Material.SourceIndex);
+                if(Existing.Count==0){return;}
+            }
+        }
+    }
+
+    private static async Task<ImportedAsset> ImportAudioAsync(string Source,string Stage,string RelativeFolder,CancellationToken Token){
+        var Bytes=await File.ReadAllBytesAsync(Source,Token).ConfigureAwait(false);
+        if(!WavReader.TryRead(Bytes,out var Clip,out var Error)||Clip==null){
+            throw new InvalidDataException("WAV を読み込めません。 "+Error);
+        }
+        await File.WriteAllBytesAsync(Path.Combine(Stage,"sound.wav"),Bytes,Token).ConfigureAwait(false);
+        var Seconds=(double)Clip.Samples.Length/Clip.Channels/Clip.SampleRate;
+        var Detail=FormattableString.Invariant($"{Seconds:0.###} 秒 · {Clip.SampleRate} Hz · {Clip.Channels} ch");
+        return new(AssetId("sound"),ImportedAsset.AudioKind,Path.GetFileNameWithoutExtension(Source),Detail,RelativeFolder+"/sound.wav");
+    }
+
     private string AssetImportDirectory(string Game){
         var Assets=Path.Combine(Open(Game),"Assets");
         var Imported=Path.Combine(Assets,"Imported");
@@ -212,10 +271,18 @@ public sealed partial class GameWorkspace {
 
     internal static string AssetId(string Key)=>Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(Key)))[..24];
     private static bool ValidAssetId(string? Id)=>Id is {Length:24}&&Id.All(Uri.IsHexDigit);
-    internal static void WriteAssetMetadata(string FileName,string RelativePath){
+    internal static void WriteAssetMetadata(string FileName,string RelativePath,string? Previous=null){
         var Id=new Guid(SHA256.HashData(Encoding.UTF8.GetBytes(RelativePath)).AsSpan(0,16));
-        File.WriteAllText(FileName+".meta",JsonSerializer.Serialize(new{schemaVersion=1,assetId=Id,
-            sourceUri=RelativePath,importer="cge.gltf"}));
+        var Destination=FileName+".meta";
+        var Existing=new FileInfo(Previous??Destination);
+        var Legacy=JsonSerializer.Serialize(new{schemaVersion=1,assetId=Id,sourceUri=RelativePath,importer="cge.gltf"});
+        // 元ファイルからの再取り込みでは、旧 Studio が生成した既定メタデータだけを更新する。
+        if(Existing.Exists&&(Existing.Length!=Encoding.UTF8.GetByteCount(Legacy)||File.ReadAllText(Existing.FullName)!=Legacy)){
+            if(Previous!=null){File.Copy(Previous,Destination,overwrite:true);}
+            return;
+        }
+        File.WriteAllText(Destination,JsonSerializer.Serialize(new{schemaVersion=1,assetId=Id,
+            sourceUri=RelativePath,importer="cge.gltf",options=new Dictionary<string,string>()}));
     }
 
     private static ProcessStartInfo BlenderStartInfo()=>new(Environment.GetEnvironmentVariable("AIGE_BLENDER")??"blender"){

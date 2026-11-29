@@ -67,6 +67,7 @@ def main():
             send({"method": "notifications/initialized"})
             tools = {item["name"] for item in request("tools/list", {})["tools"]}
             assert {"scene_outline", "set_component_member", "save_document", "playtest_game", "add_floor", "add_box_collider"} <= tools
+            assert {"studio_open", "studio_inspect_scene", "studio_edit_scene", "studio_undo_scene", "studio_save_scene"} <= tools
             for template in args.template or ["ThirdPerson", "FirstPerson", "TopDown", "Vehicle"]:
                 name = "検証 " + template
                 if args.resume and (games / name / "game.json").is_file():

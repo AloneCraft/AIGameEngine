@@ -1,4 +1,5 @@
 using System.Security.Cryptography;
+using System.Buffers.Binary;
 using System.Runtime.CompilerServices;
 using System.Text;
 using CSharpGameEngine.Contracts;
@@ -14,6 +15,77 @@ public sealed class WorldSnapshotSpec {
     private static readonly PersistentEntityId EntityA=PersistentEntityId.Parse("40000000-0000-5000-8000-000000000001");
     private static readonly PersistentEntityId EntityB=PersistentEntityId.Parse("40000000-0000-5000-8000-000000000002");
     private static readonly string EventHash=Hash("events");
+
+    [Fact]
+    public void MessagePackRoundTripsAComponentAtTheMaximumJsonNestingDepth(){
+        const int Depth=64;
+        var Payload=Encoding.UTF8.GetBytes(new string('[',Depth)+"1"+new string(']',Depth));
+        var Entity=new EcsSnapshotEntityData(CellA,EntityA,Hash("archetype"),true,[new("component",true,Payload)]);
+        var Schema=Hash("schema");
+        var Artifact=EcsSnapshotArtifactCodec.Write(Schema,42,EventHash,[CellA],[Entity]);
+
+        Assert.True(EcsSnapshotArtifactCodec.TryRead(Artifact,Schema,out var Document,out var Error),Error.Message);
+        Assert.Equal(Payload,Assert.Single(Assert.Single(Document!.Entities).Components).Payload);
+    }
+
+    [Fact]
+    public void MessagePackStoresComponentMembersAndReadsVersion2Saves(){
+        World World=new();
+        World.AttachToCell(CellA,EntityA,World.Create(new Position{X=1f}));
+        var Artifact=World.CaptureSnapshot(42,EventHash);
+        Assert.Equal(3u,BinaryPrimitives.ReadUInt32LittleEndian(Artifact.AsSpan(8)));
+        Assert.True(EcsSnapshotArtifactCodec.TryRead(Artifact,World.SnapshotSchemaFingerprint,out var Document,out var Error),Error.Message);
+        var Expected=Assert.IsType<EcsSnapshotDocument>(Document);
+        var Saved=Assert.Single(Expected.Entities);
+        var Component=Assert.Single(Saved.Components);
+        var Reader=new MessagePack.MessagePackReader(Artifact.AsMemory(80));
+        Assert.Equal(5,Reader.ReadArrayHeader());
+        Assert.Equal(42ul,Reader.ReadUInt64());
+        Reader.Skip();Reader.Skip();Reader.Skip();
+        Assert.Equal(1,Reader.ReadArrayHeader());
+        Assert.Equal(5,Reader.ReadArrayHeader());
+        Reader.Skip();Reader.Skip();Reader.Skip();Reader.Skip();
+        Assert.Equal(1,Reader.ReadArrayHeader());
+        Assert.Equal(3,Reader.ReadArrayHeader());
+        Assert.Equal(Component.TypeId,Reader.ReadString());
+        Assert.True(Reader.ReadBoolean());
+        Assert.True(Reader.ReadMapHeader()>0);
+
+        using var Buffer=new MemoryStream();
+        using var Legacy=new BinaryWriter(Buffer,Encoding.UTF8,true);
+        void WriteText(string Value){var Bytes=Encoding.UTF8.GetBytes(Value);Legacy.Write((ushort)Bytes.Length);Legacy.Write(Bytes);}
+        Legacy.Write(42ul);
+        Legacy.Write(Convert.FromHexString(Expected.StateHash));
+        Legacy.Write(Convert.FromHexString(EventHash));
+        Legacy.Write(1);WriteText(CellA.ToString());
+        Legacy.Write(1);WriteText(CellA.ToString());WriteText(EntityA.ToString());
+        Legacy.Write(Convert.FromHexString(Saved.ArchetypeKey));Legacy.Write(Saved.Enabled);
+        Legacy.Write(1);WriteText(Component.TypeId);Legacy.Write(Component.Enabled);
+        Legacy.Write(Component.Payload.Length);Legacy.Write(Component.Payload);
+        Legacy.Flush();
+        var Payload=Buffer.ToArray();
+        var Version2=new byte[80+Payload.Length];
+        "CGECSNP1"u8.CopyTo(Version2);
+        BinaryPrimitives.WriteUInt32LittleEndian(Version2.AsSpan(8),2);
+        BinaryPrimitives.WriteInt32LittleEndian(Version2.AsSpan(12),Payload.Length);
+        Convert.FromHexString(Expected.SchemaFingerprint).CopyTo(Version2,16);
+        SHA256.HashData(Payload).CopyTo(Version2,48);
+        Payload.CopyTo(Version2,80);
+        Assert.True(World.RestoreSnapshot(Version2).Succeeded);
+        Assert.Equal(Artifact,World.CaptureSnapshot(42,EventHash));
+
+        var Wide=Encoding.UTF8.GetBytes("{\"Value\":340282366920938463463374607431768211455}");
+        var WideArtifact=EcsSnapshotArtifactCodec.Write(Expected.SchemaFingerprint,42,EventHash,[CellA],
+            [Saved with {Components=[Component with {Payload=Wide}]}]);
+        Assert.True(EcsSnapshotArtifactCodec.TryRead(WideArtifact,Expected.SchemaFingerprint,out var WideDocument,out Error),Error.Message);
+        Assert.Equal(Wide,Assert.Single(Assert.Single(WideDocument!.Entities).Components).Payload);
+
+        var InvalidPack=(byte[])Artifact.Clone();
+        InvalidPack[80]=0xc0; // nil はルート配列として認めない。
+        SHA256.HashData(InvalidPack.AsSpan(80)).CopyTo(InvalidPack,48);
+        Assert.False(EcsSnapshotArtifactCodec.TryRead(InvalidPack,Expected.SchemaFingerprint,out _,out Error));
+        Assert.Equal(EcsSnapshotErrorCode.InvalidPayload,Error.Code);
+    }
 
     [Fact]
     public void RestoreReportsRoundedSavedNumbersIncludingPendingCells(){
@@ -260,7 +332,7 @@ public sealed class WorldSnapshotSpec {
         Assert.True(EcsSnapshotArtifactCodec.TryRead(Snapshot,World.SnapshotSchemaFingerprint,out EcsSnapshotDocument?Document,out EcsSnapshotError ReadError),ReadError.Message);
         EcsSnapshotEntityData Saved=Assert.Single(Document!.Entities);
         EcsSnapshotComponentData PositionData=Assert.Single(Saved.Components);
-        var Invalid=Saved with{Components=[PositionData with{Payload=[0x01]}]};
+        var Invalid=Saved with{Components=[PositionData with{Payload="{}"u8.ToArray()}]};
         byte[]Forged=EcsSnapshotArtifactCodec.Write(World.SnapshotSchemaFingerprint,Document.Tick,Document.EventHash,Document.CapturedCells,[Invalid]);
         World.MoveArchetype(First,new Position{X=9f},ref State);
         World.PlaybackStructuralChanges(ref State);

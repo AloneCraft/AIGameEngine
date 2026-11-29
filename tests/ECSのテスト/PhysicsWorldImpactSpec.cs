@@ -1,3 +1,4 @@
+using CSharpGameEngine.Contracts;
 using CSharpGameEngine.Numerics;
 using CSharpGameEngine.Runtime.Physics;
 using CSharpGameEngine.Runtime.Simulation;
@@ -5,6 +6,193 @@ using CSharpGameEngine.Runtime.Simulation;
 namespace CSharpGameEngine.Entities.Tests;
 
 public sealed class PhysicsWorldImpactSpec {
+    [Fact]
+    public void AContinuousSphereContactKeepsPromotedPrecisionThroughContactRestore(){
+        if(!ProfileScalarMath.UsesQ96_96){return;}
+        var A=new Entity(1,1);
+        var B=new Entity(2,1);
+        var Tiny=LogicalScalar.One/LogicalScalar.FromInt64(1L<<40)/LogicalScalar.FromInt64(1L<<40);
+        var Trigger=Sphere(A,1,1,default,default) with {
+            RigidBody=null,Collider=new Collider{Shape=ColliderShape.Sphere,Radius=1,IsTrigger=true},
+        };
+        var Half=LogicalScalar.FromRatio(1,2);
+        var Radius=LogicalScalar.FromRatio(3,4);
+        var Mover=Sphere(B,Radius,1,new(1+Tiny,Half,Half),default);
+        var World=new DeterministicPhysicsWorld();
+        var Restored=new DeterministicPhysicsWorld();
+        foreach(var Instance in new[]{World,Restored}){
+            Assert.Equal(PhysicsUpdateStatus.Success,Instance.Upsert(Trigger));
+            Assert.Equal(PhysicsUpdateStatus.Success,Instance.Upsert(Mover));
+        }
+        World.Step(1,64);
+        List<DeterministicPhysicsWorld.CheckpointContact> Saved=[];
+        World.CollectCheckpointContacts(Saved,_=>true);
+        var SavedContact=Assert.Single(Saved);
+        Assert.True(SavedContact.RetainHighSpherePrecision);
+        Assert.True(Restored.CanRestoreCheckpointContact(SavedContact));
+        Restored.RestoreCheckpointContact(SavedContact);
+        Assert.Equal(SphereContactStatus.Overlapping,Physics<LogicalScalar>.EvaluateSpheres<ProfileScalarMath>(
+            default,new(1),new(1,Half,Half),new(Radius),out var ExpectedWide));
+
+        foreach(var Instance in new[]{World,Restored}){
+            Instance.Commands.SetVelocity(2,1,0,B,new(-Tiny*64,0,0),default);
+            Instance.Step(2,64);
+            Saved.Clear();
+            Instance.CollectCheckpointContacts(Saved,_=>true);
+            var Continuous=Assert.Single(Saved);
+            Assert.True(Continuous.RetainHighSpherePrecision);
+            Assert.Equal(new Logical.Vector3(ExpectedWide.Point.R,ExpectedWide.Point.U,ExpectedWide.Point.F),
+                Assert.Single(Assert.Single(Continuous.Patches).Points).Position);
+
+            Instance.Commands.SetVelocity(3,1,0,B,default,default);
+            for(ulong Tick=3;Tick<=16;Tick++){Instance.Step(Tick,64);}
+            Saved.Clear();
+            Instance.CollectCheckpointContacts(Saved,_=>true);
+            Assert.True(Assert.Single(Saved).RetainHighSpherePrecision);
+
+            Instance.Commands.SetVelocity(17,1,0,B,new(128,0,0),default);
+            Instance.Step(17,64);
+            Assert.Contains(Instance.Events,Event=>Event.Type==PhysicsEventType.TriggerEnd);
+            Instance.Commands.SetVelocity(18,1,0,B,new(-128,0,0),default);
+            Instance.Step(18,64);
+            Saved.Clear();
+            Instance.CollectCheckpointContacts(Saved,_=>true);
+            var Recontact=Assert.Single(Saved);
+            Assert.False(Recontact.RetainHighSpherePrecision);
+            Assert.NotEqual(new Logical.Vector3(ExpectedWide.Point.R,ExpectedWide.Point.U,ExpectedWide.Point.F),
+                Assert.Single(Assert.Single(Recontact.Patches).Points).Position);
+        }
+    }
+
+    [Fact]
+    public void ContinuousExactSphereContactReturnsToLocalPrecisionAtTheSameTickAfterRestore(){
+        if(!ProfileScalarMath.UsesQ96_96){return;}
+        var A=new Entity(1,1);
+        var B=new Entity(2,1);
+        var Tiny=LogicalScalar.One/LogicalScalar.FromInt64(1L<<40)/LogicalScalar.FromInt64(1L<<40);
+        var Trigger=Sphere(A,1,1,default,default) with {
+            RigidBody=null,Collider=new Collider{Shape=ColliderShape.Sphere,Radius=1,IsTrigger=true},
+        };
+        var Mover=Sphere(B,1,1,new(1+Tiny,0,0),default);
+        var World=new DeterministicPhysicsWorld();
+        var Restored=new DeterministicPhysicsWorld();
+        foreach(var Instance in new[]{World,Restored}){
+            Assert.Equal(PhysicsUpdateStatus.Success,Instance.Upsert(Trigger));
+            Assert.Equal(PhysicsUpdateStatus.Success,Instance.Upsert(Mover));
+        }
+        World.Step(1,64);
+        List<DeterministicPhysicsWorld.CheckpointContact> Saved=[];
+        World.CollectCheckpointContacts(Saved,_=>true);
+        var Promoted=Assert.Single(Saved);
+        Assert.True(Promoted.RetainHighSpherePrecision);
+        Assert.True(Restored.CanRestoreCheckpointContact(Promoted));
+        Restored.RestoreCheckpointContact(Promoted);
+
+        ulong? ExpectedDemotionTick=null;
+        foreach(var Instance in new[]{World,Restored}){
+            Instance.Commands.SetVelocity(2,1,0,B,new(-Tiny*64,0,0),default);
+            Instance.Step(2,64);
+            Instance.Commands.SetVelocity(3,1,0,B,default,default);
+            ulong? DemotionTick=null;
+            for(ulong Tick=2;Tick<=17;Tick++){
+                if(Tick>2){Instance.Step(Tick,64);}
+                Saved.Clear();
+                Instance.CollectCheckpointContacts(Saved,_=>true);
+                var Contact=Assert.Single(Saved);
+                if(Contact.RetainHighSpherePrecision){Assert.Null(DemotionTick);}
+                else{DemotionTick??=Tick;}
+                var Point=Assert.Single(Assert.Single(Contact.Patches).Points);
+                Assert.Equal(new Logical.Vector3(LogicalScalar.FromRatio(1,2),0,0),Point.Position);
+                Assert.Equal(Logical.Vector3.UnitR,Point.Normal);
+                Assert.Equal(LogicalScalar.One,Point.Penetration);
+                Assert.DoesNotContain(Instance.Events,Event=>Event.Type is PhysicsEventType.TriggerBegin or PhysicsEventType.TriggerEnd);
+            }
+            Assert.NotNull(DemotionTick);
+            ExpectedDemotionTick??=DemotionTick;
+            Assert.Equal(ExpectedDemotionTick,DemotionTick);
+            Instance.Commands.SetVelocity(18,1,0,B,new(Tiny*64,0,0),default);
+            Instance.Step(18,64);
+            Saved.Clear();
+            Instance.CollectCheckpointContacts(Saved,_=>true);
+            Assert.True(Assert.Single(Saved).RetainHighSpherePrecision);
+        }
+    }
+
+    [Fact]
+    public void DiscreteSphereContactUsesLocalArithmeticOnlyInTheQ96Profile(){
+        var UsesQ96=LogicalScalar.TotalBits==192&&LogicalScalar.FractionalBits==96;
+        var World=new DeterministicPhysicsWorld();
+        var A=new Entity(1,1);
+        var B=new Entity(2,1);
+        var Origin=UsesQ96?LogicalScalar.FromInt64(1L<<60)*1024:LogicalScalar.Zero;
+        Assert.Equal(PhysicsUpdateStatus.Success,World.Upsert(Sphere(A,1,1,new(Origin,0,0),default) with {RigidBody=null}));
+        Assert.Equal(PhysicsUpdateStatus.Success,World.Upsert(Sphere(B,1,1,new(Origin+1,0,0),default)));
+
+        World.Step(1,64);
+
+        List<PhysicsContactManifold> Contacts=[];
+        Assert.Equal(1,World.CollectContactManifolds(Contacts));
+        var Contact=Assert.Single(Contacts);
+        Assert.Equal(UsesQ96?SphereContactArithmetic.LocalQ64_64:SphereContactArithmetic.Storage,Contact.SphereArithmetic);
+        Assert.Equal(Logical.Vector3.UnitR,Assert.Single(Contact.Points).Normal);
+        Assert.Contains(World.Events,Event=>Event.Type==PhysicsEventType.ContactBegin);
+        Assert.DoesNotContain(World.Events,Event=>Event.Type==PhysicsEventType.Fault);
+    }
+
+    [Fact]
+    public void MixedPrecisionSpherePairsKeepContactOrderAcrossBatches(){
+        if(!ProfileScalarMath.UsesQ96_96){return;}
+        const int Groups=44;
+        var Far=LogicalScalar.FromInt64(1L<<60)*1024;
+        var Tiny=LogicalScalar.One/LogicalScalar.FromInt64(1L<<40)/LogicalScalar.FromInt64(1L<<40);
+        var Half=LogicalScalar.FromRatio(1,2);
+        var Descriptions=new List<PhysicsBodyDescription>();
+        for(int Index=0;Index<Groups*3;Index++){
+            var First=new Entity(Index*2+1,1);
+            var Second=new Entity(Index*2+2,1);
+            var Origin=new Logical.Vector3(Index*8,0,Far);
+            Descriptions.Add(Sphere(First,1,1,Origin,default) with {
+                RigidBody=null,Collider=new Collider{Shape=ColliderShape.Sphere,Radius=1,IsTrigger=true},
+            });
+            var Offset=(Index%3) switch {
+                0=>Logical.Vector3.UnitR,
+                1=>new Logical.Vector3(1+Tiny,Half,Half),
+                _=>new Logical.Vector3(2,0,0),
+            };
+            Descriptions.Add(Sphere(Second,1,1,Origin+Offset,default));
+        }
+
+        var Forward=new DeterministicPhysicsWorld();
+        var Reverse=new DeterministicPhysicsWorld();
+        for(int Index=0;Index<Descriptions.Count;Index++){
+            Assert.Equal(PhysicsUpdateStatus.Success,Forward.Upsert(Descriptions[Index]));
+            Assert.Equal(PhysicsUpdateStatus.Success,Reverse.Upsert(Descriptions[^(Index+1)]));
+        }
+
+        Forward.Step(1,64);
+        Reverse.Step(1,64);
+
+        Assert.Equal(Groups*2,Forward.Events.Count);
+        Assert.All(Forward.Events,Event=>Assert.Equal(PhysicsEventType.TriggerBegin,Event.Type));
+        Assert.Equal(Forward.Events.ToArray(),Reverse.Events.ToArray());
+        Assert.Equal(Forward.ComputeStateHash(),Reverse.ComputeStateHash());
+        List<DeterministicPhysicsWorld.CheckpointContact> Contacts=[];
+        Forward.CollectCheckpointContacts(Contacts,_=>true);
+        Assert.Equal(Groups*2,Contacts.Count);
+        for(int Index=0;Index<Contacts.Count;Index++){
+            var Group=Index/2;
+            var Wide=Index%2==1;
+            Assert.Equal((ulong)(Group*6+(Wide?3:1)),Contacts[Index].First);
+            Assert.Equal(Wide,Contacts[Index].RetainHighSpherePrecision);
+        }
+
+        Forward.Step(2,64);
+        Reverse.Step(2,64);
+        Assert.Empty(Forward.Events);
+        Assert.Empty(Reverse.Events);
+        Assert.Equal(Forward.ComputeStateHash(),Reverse.ComputeStateHash());
+    }
+
     [Theory]
     [InlineData(0,1)]
     [InlineData(16,1)]
@@ -37,6 +225,96 @@ public sealed class PhysicsWorldImpactSpec {
     }
 
     [Fact]
+    public void AdaptiveStepIncludesOnlyContinuousForcesScheduledForTheCurrentTick(){
+        var World=new DeterministicPhysicsWorld();
+        var Body=new Entity(1,1);
+        Assert.Equal(PhysicsUpdateStatus.Success,World.Upsert(Sphere(Body,1,1,default,default)));
+        World.Commands.Force(2,1,0,Body,new(2048,0,0));
+        World.Commands.Force(2,1,1,Body,new(2048,0,0));
+        World.Commands.Force(3,1,0,Body,new(8192,0,0));
+
+        Assert.Equal(1,World.StepAdaptive(1,64,1,8));
+        Assert.Equal(2,World.StepAdaptive(2,64,1,8));
+        Assert.True(World.TryGetBodyState(Body,out var State));
+        Assert.Equal(new Logical.Vector3(64,0,0),State.Velocity.Linear);
+        Assert.Equal(new Logical.Vector3(LogicalScalar.FromRatio(3,4),0,0),State.Position);
+        Assert.Equal(8,World.StepAdaptive(3,64,1,8));
+    }
+
+    [Theory]
+    [InlineData(64,1)]
+    [InlineData(2048,1)]
+    [InlineData(2049,2)]
+    [InlineData(8192,4)]
+    public void AdaptiveStepEstimatesTheTravelFromACenterOfMassForce(int Force,int Expected){
+        var Body=new Entity(1,1);
+        var Adaptive=new DeterministicPhysicsWorld();
+        var Fixed=new DeterministicPhysicsWorld();
+        foreach(var World in new[]{Adaptive,Fixed}){
+            Assert.Equal(PhysicsUpdateStatus.Success,World.Upsert(Sphere(Body,1,1,default,default)));
+            World.Commands.Force(1,1,0,Body,new(Force,0,0));
+        }
+        Assert.Equal(Expected,Adaptive.StepAdaptive(1,64,1,8));
+        Fixed.Step(1,64,Expected);
+        Assert.Equal(Fixed.ComputeStateHash(),Adaptive.ComputeStateHash());
+    }
+
+    [Fact]
+    public void AdaptiveStepAccountsForGravityWhenAForceWakesASleepingBody(){
+        var World=new DeterministicPhysicsWorld();
+        var Id=new Entity(1,1);
+        var Falling=Sphere(Id,LogicalScalar.FromRatio(1,10),1,default,default) with {
+            RigidBody=new RigidBody{Mass=1,GravityFactor=1,AllowSleep=true},
+        };
+        Assert.Equal(PhysicsUpdateStatus.Success,World.Upsert(Falling));
+        World.Commands.Sleep(1,1,0,Id);
+        World.Step(1,8);
+        Assert.True(World.TryGetBodyState(Id,out var Before));
+        Assert.True(Before.IsSleeping);
+        World.Commands.Force(2,1,0,Id,default);
+
+        Assert.Equal(4,World.StepAdaptive(2,8,1,8));
+        Assert.True(World.TryGetBodyState(Id,out var After));
+        Assert.False(After.IsSleeping);
+        Assert.True(After.Position.U<Before.Position.U);
+    }
+
+    [Theory]
+    [InlineData(64,1)]
+    [InlineData(2048,2)]
+    [InlineData(4096,4)]
+    [InlineData(8192,8)]
+    public void AdaptiveStepBoundsTorqueUsingTheSmallestPrincipalInertia(int Torque,int Expected){
+        var Id=new Entity(1,1);
+        var Description=PhysicsBodyDescription.CreateDynamicBox(Id,default,new(2,1,1),3) with {
+            RigidBody=new RigidBody{Mass=3,GravityFactor=0,AllowSleep=false},
+        };
+        var Adaptive=new DeterministicPhysicsWorld();
+        var Fixed=new DeterministicPhysicsWorld();
+        foreach(var World in new[]{Adaptive,Fixed}){
+            Assert.Equal(PhysicsUpdateStatus.Success,World.Upsert(Description));
+            World.Commands.Torque(1,1,0,Id,new(0,Torque,0));
+        }
+        Assert.Equal(Expected,Adaptive.StepAdaptive(1,64,1,8));
+        Fixed.Step(1,64,Expected);
+        Assert.Equal(Fixed.ComputeStateHash(),Adaptive.ComputeStateHash());
+        Assert.True(Adaptive.TryGetBodyState(Id,out var State));
+        Assert.True(State.Velocity.Angular.U>0);
+    }
+
+    [Fact]
+    public void AdaptiveStepRetainsTheUpperLimitForAForceWithAWorldApplicationPoint(){
+        var World=new DeterministicPhysicsWorld();
+        var Id=new Entity(1,1);
+        var Description=PhysicsBodyDescription.CreateDynamicBox(Id,default,Logical.Vector3.One,3) with {
+            RigidBody=new RigidBody{Mass=3,GravityFactor=0,AllowSleep=false},
+        };
+        Assert.Equal(PhysicsUpdateStatus.Success,World.Upsert(Description));
+        World.Commands.ForceAtPoint(1,1,0,Id,new(0,1,0),new(1,0,0));
+        Assert.Equal(8,World.StepAdaptive(1,64,1,8));
+    }
+
+    [Fact]
     public void AdaptiveStepIncludesFreeFallAndRotation(){
         var World=new DeterministicPhysicsWorld();
         var Falling=Sphere(new Entity(1,1),LogicalScalar.FromRatio(1,10),1,default,default)
@@ -52,6 +330,33 @@ public sealed class PhysicsWorldImpactSpec {
         };
         Assert.Equal(PhysicsUpdateStatus.Success,SpinningWorld.Upsert(Spinning));
         Assert.Equal(4,SpinningWorld.StepAdaptive(1,64,1,8));
+    }
+
+    [Theory]
+    [InlineData(false,64,0,8)]
+    [InlineData(false,-65,0,8)]
+    [InlineData(true,64,0,8)]
+    [InlineData(true,64,-64,1)]
+    public void AdaptiveStepUsesTheAssetsDistanceFromTheRotationPivot(bool Compound,int AssetRight,
+        int ColliderRight,int ExpectedSteps){
+        var World=new DeterministicPhysicsWorld();
+        PhysicsShapeAsset Hull(string Id,int Up)=>PhysicsShapeAsset.CreateConvex(Id,[
+            new(AssetRight,Up,0),new(AssetRight+1,Up,0),new(AssetRight,Up+1,0),new(AssetRight,Up,1),
+        ]);
+        var Primary=Hull("offset-hull",0);
+        var Asset=Compound?PhysicsShapeAsset.CreateCompound("offset-compound",[Primary,Hull("offset-child",1)]):Primary;
+        World.Shapes.Add(Asset);
+        var Body=Sphere(new Entity(1,1),1,1,default,default) with {
+            Collider=new Collider {
+                Shape=Compound?ColliderShape.Compound:ColliderShape.ConvexAsset,
+                Asset=Asset.Id,Center=new(ColliderRight,0,0),
+            },
+            Velocity=new PhysicsVelocity {Angular=new(0,1,0)},
+        };
+        Assert.Equal(PhysicsUpdateStatus.Success,World.Upsert(Body));
+
+        Assert.Equal(ExpectedSteps,World.StepAdaptive(1,64,1,8));
+        Assert.DoesNotContain(World.Events,Event=>Event.Type==PhysicsEventType.Fault);
     }
 
     [Fact]
@@ -237,6 +542,34 @@ public sealed class PhysicsWorldImpactSpec {
     }
 
     [Fact]
+    public void SphereTerrainFaceUsesExactLocalPrecisionAtALargeWorldOrigin(){
+        if(!ProfileScalarMath.UsesQ96_96){return;}
+        const string AssetId="local-precision-sphere-terrain";
+        var Origin=LogicalScalar.FromInt64(1L<<60)*1024;
+        var Support=PhysicsShapeAsset.CreateStaticTriangleMesh(AssetId,[default,new(0,0,4),new(4,0,0)],[0,1,2]);
+        var Terrain=new PhysicsCollisionShape(new Collider{Shape=ColliderShape.StaticTriangleMesh,Asset=AssetId},
+            new(Origin,0,0),LogicalQuaternion.Identity,Support);
+        var Quarter=LogicalScalar.FromRatio(1,4);
+        var Ball=new PhysicsCollisionShape(new Collider{Shape=ColliderShape.Sphere,Radius=1},
+            new(Origin+1,Quarter,1),LogicalQuaternion.Identity,null);
+        var Narrow=new PhysicsNarrowPhase();
+
+        Assert.True(Narrow.TryCreateContact(Ball,Terrain,out var Contact));
+        Assert.Equal(SphereContactArithmetic.LocalQ64_64,Contact.SphereArithmetic);
+        Assert.Equal(new Logical.Vector3(Origin+1,0,1),Contact.Position);
+        Assert.Equal(-Logical.Vector3.UnitU,Contact.Normal);
+        Assert.Equal(Logical.Vector3.UnitU,Contact.SurfaceNormal);
+        Assert.Equal(1+PhysicsNarrowPhase.TriangleHalfThickness-Quarter,Contact.Penetration);
+        Assert.True(Narrow.TryCreateContact(Terrain,Ball,out var Reversed));
+        Assert.Equal(Contact.SphereArithmetic,Reversed.SphereArithmetic);
+        Assert.Equal(Contact.Position,Reversed.Position);
+        Assert.Equal(-Contact.Normal,Reversed.Normal);
+        List<PhysicsContactCandidate> Queried=[];
+        Assert.Equal(1,Narrow.CollectMeshContacts(Ball,Terrain,Queried));
+        Assert.Equal(Contact.SphereArithmetic,Assert.Single(Queried).SphereArithmetic);
+    }
+
+    [Fact]
     public void SphereTerrainContactKeepsTheDistanceWhenItsSquareRoundsToZero(){
         const string AssetId="microscopic-sphere-support";
         Assert.True(ProfileScalarMath.TryCreateFixedInteger(WideFixedInteger.One,out var Quantum));
@@ -251,6 +584,7 @@ public sealed class PhysicsWorldImpactSpec {
         Assert.True(Narrow.TryCreateContact(Ball,Terrain,out var Contact));
         Assert.Equal(new Logical.Vector3(-1,0,-1),Contact.GetPosition(0));
         Assert.Equal(7*Quantum+PhysicsNarrowPhase.TriangleHalfThickness,Contact.Penetration);
+        Assert.Equal(SphereContactArithmetic.WideFixed,Contact.SphereArithmetic);
         Assert.Equal(-Logical.Vector3.UnitU,Contact.Normal);
         Assert.Equal(Logical.Vector3.UnitU,Contact.SurfaceNormal);
         Assert.Equal(1,Narrow.CollectMeshContacts(Ball,Terrain,Queried));
@@ -269,6 +603,7 @@ public sealed class PhysicsWorldImpactSpec {
 
         Assert.False(LogicalScalar.TryMultiply(Radius,Radius,out _));
         Assert.True(Narrow.TryCreateContact(Sphere,Box,out var Contact));
+        Assert.Equal(SphereContactArithmetic.WideFixed,Contact.SphereArithmetic);
         Assert.Equal(LogicalScalar.One,Contact.Penetration);
         Assert.Equal(new Logical.Vector3(Origin+1,0,0),Contact.GetPosition(0));
         Assert.Equal(-Logical.Vector3.UnitR,Contact.Normal);
@@ -276,6 +611,60 @@ public sealed class PhysicsWorldImpactSpec {
         Assert.Equal(Contact.Penetration,Reversed.Penetration);
         Assert.Equal(-Contact.Normal,Reversed.Normal);
         Assert.False(Narrow.TryCreateContact(Sphere with{Position=new(Origin+Radius+2,0,0)},Box,out _));
+    }
+
+    [Fact]
+    public void SphereBoxFaceUsesExactLocalPrecisionAtALargeWorldOrigin(){
+        if(!ProfileScalarMath.UsesQ96_96){return;}
+        var Origin=LogicalScalar.FromInt64(1L<<60)*1024;
+        var Box=new PhysicsCollisionShape(new Collider{Shape=ColliderShape.Box,HalfExtents=Logical.Vector3.One},
+            new(Origin,0,0),LogicalQuaternion.Identity,null);
+        var Sphere=new PhysicsCollisionShape(new Collider{Shape=ColliderShape.Sphere,Radius=1},
+            new(Origin+LogicalScalar.FromRatio(3,2),0,0),LogicalQuaternion.Identity,null);
+        var Narrow=new PhysicsNarrowPhase();
+        Assert.True(Narrow.TryCreateContact(Sphere,Box,out var Contact));
+        Assert.Equal(SphereContactArithmetic.LocalQ64_64,Contact.SphereArithmetic);
+        Assert.Equal(new Logical.Vector3(Origin+1,0,0),Contact.Position);
+        Assert.Equal(-Logical.Vector3.UnitR,Contact.Normal);
+        Assert.Equal(LogicalScalar.FromRatio(1,2),Contact.Penetration);
+        Assert.True(Narrow.TryCreateContact(Box,Sphere,out var Reversed));
+        Assert.Equal(Contact.SphereArithmetic,Reversed.SphereArithmetic);
+        Assert.Equal(Contact.Position,Reversed.Position);
+        Assert.Equal(-Contact.Normal,Reversed.Normal);
+        Assert.False(Narrow.TryCreateContact(Sphere with{Position=new(Origin+2,0,0)},Box,out _));
+        var Quarter=LogicalScalar.FromRatio(1,4);
+        Assert.True(Narrow.TryCreateContact(Sphere with{Position=new(Origin+1+Quarter,1+Quarter,0)},Box,out var Edge));
+        Assert.Equal(SphereContactArithmetic.Storage,Edge.SphereArithmetic);
+
+        var World=new DeterministicPhysicsWorld();
+        Assert.Equal(PhysicsUpdateStatus.Success,World.Upsert(
+            PhysicsBodyDescription.CreateStaticBox(new(1,1),Box.Position,Box.Collider.HalfExtents)));
+        var Mover=new PhysicsBodyDescription(new(2,1),2,Sphere.Collider,new RigidBody{GravityFactor=0,AllowSleep=false},
+            Sphere.Position,LogicalQuaternion.Identity,default);
+        Assert.Equal(PhysicsUpdateStatus.Success,World.Upsert(Mover));
+        World.Step(1,64);
+        List<PhysicsContactManifold> Contacts=[];
+        World.CollectContactManifolds(Contacts);
+        Assert.Equal(SphereContactArithmetic.LocalQ64_64,Assert.Single(Contacts).SphereArithmetic);
+
+    }
+
+    [Fact]
+    public void SphereBoxKeepsTheStoragePrecisionNormalWhenAnEdgeDistanceIsExactLocally(){
+        if(!ProfileScalarMath.UsesQ96_96){return;}
+        var Origin=LogicalScalar.FromInt64(1L<<60)*1024;
+        var Box=new PhysicsCollisionShape(new Collider{Shape=ColliderShape.Box,HalfExtents=Logical.Vector3.One},
+            new(Origin,0,0),LogicalQuaternion.Identity,null);
+        var Sphere=new PhysicsCollisionShape(new Collider{Shape=ColliderShape.Sphere,Radius=6},
+            new(Origin+4,5,0),LogicalQuaternion.Identity,null);
+        var Narrow=new PhysicsNarrowPhase();
+
+        Assert.True(Narrow.TryCreateContact(Sphere,Box,out var Contact));
+        Assert.Equal(SphereContactArithmetic.LocalQ64_64,Contact.SphereArithmetic);
+        Assert.Equal(new Logical.Vector3(-3,-4,0)/5,Contact.Normal);
+        Assert.Equal(new Logical.Vector3(Origin+1,1,0),Contact.Position);
+        Assert.Equal(LogicalScalar.One,Contact.Penetration);
+        Assert.False(Narrow.TryCreateContact(Sphere with{Collider=Sphere.Collider with{Radius=5}},Box,out _));
     }
 
     [Fact]
@@ -289,6 +678,7 @@ public sealed class PhysicsWorldImpactSpec {
         var Narrow=new PhysicsNarrowPhase();
 
         Assert.True(Narrow.TryCreateContact(Sphere,Box,out var Contact));
+        Assert.Equal(SphereContactArithmetic.WideFixed,Contact.SphereArithmetic);
         Assert.Equal(2*Quantum,Contact.Penetration);
         Assert.Equal(-Logical.Vector3.UnitR,Contact.Normal);
         Assert.False(Narrow.TryCreateContact(Sphere with{Position=new(1+Radius,1+Quantum,0)},Box,out _));
@@ -338,6 +728,41 @@ public sealed class PhysicsWorldImpactSpec {
         Assert.Equal(new Logical.Vector3(3,0,0),Moved.Velocity.Linear);
         Assert.Equal(2+LogicalScalar.FromRatio(3,64),Moved.Position.R);
     }
+
+#if !CGE_NUMERIC_FLOAT && !CGE_NUMERIC_DOUBLE
+    [Fact]
+    public void UnchangedStaticMeshSynchronizationDoesNotAllocate(){
+        const string AssetId="unchanged-floor";
+        var World=new DeterministicPhysicsWorld();
+        World.Shapes.Add(PhysicsShapeAsset.CreateStaticTriangleMesh(AssetId,[new(-2,0,-2),new(2,0,-2),new(0,0,2)],[0,1,2]));
+        var Description=new PhysicsBodyDescription(new Entity(1,1),1,new Collider { Shape=ColliderShape.StaticTriangleMesh,Asset=AssetId },
+            null,default,LogicalQuaternion.Identity,PhysicsVelocity.Zero);
+        Assert.Equal(PhysicsUpdateStatus.Success,World.Synchronize(Description));
+        Assert.Equal(PhysicsUpdateStatus.Success,World.Synchronize(Description));
+        var Before=GC.GetAllocatedBytesForCurrentThread();
+        var Status=PhysicsUpdateStatus.Success;
+        for(var Index=0;Index<256&&Status==PhysicsUpdateStatus.Success;Index++){
+            Status=World.Synchronize(Description);
+        }
+        var Allocated=GC.GetAllocatedBytesForCurrentThread()-Before;
+        Assert.Equal(PhysicsUpdateStatus.Success,Status);
+        Assert.Equal(0L,Allocated);
+
+        var Changed=Description.Collider;
+        Changed.Material.Friction=LogicalScalar.FromRatio(1,4);
+        Changed.Layer=new PhysicsLayer(1);
+        Assert.Equal(PhysicsUpdateStatus.Success,World.Synchronize(Description with { Collider=Changed }));
+        Assert.True(World.TryGetMaterial(Description.Entity,out var Material));
+        Assert.Equal(Changed.Material.Friction,Material.Friction);
+        List<PhysicsShapeContact> Contacts=[];
+        var Query=new Collider { Shape=ColliderShape.Sphere,Radius=1 };
+        var QueryPosition=new Logical.Vector3(0,LogicalScalar.FromRatio(1,2),0);
+        Assert.Equal(new PhysicsQueryResult(PhysicsQueryStatus.Success,0),World.CollectContacts(Query,QueryPosition,LogicalQuaternion.Identity,PhysicsLayerMask.FromLayer(0),Contacts));
+        Assert.Equal(new PhysicsQueryResult(PhysicsQueryStatus.Success,1),World.CollectContacts(Query,QueryPosition,LogicalQuaternion.Identity,PhysicsLayerMask.FromLayer(1),Contacts));
+        World.Shapes.Remove(AssetId);
+        Assert.Equal(PhysicsUpdateStatus.InvalidShape,World.Synchronize(Description with { Collider=Changed }));
+    }
+#endif
 
     [Fact]
     public void StaticMeshContactQueriesTrackPoseAndLayerChanges(){
@@ -457,8 +882,13 @@ public sealed class PhysicsWorldImpactSpec {
     [InlineData(false)]
     [InlineData(true)]
     public void IndependentStacksOnTheSameSupportMatchSerialResolution(bool KinematicSupport){
-        var Serial=new DeterministicPhysicsWorld(1);
-        var Scheduled=new DeterministicPhysicsWorld(4);
+        var Frame=ReferenceFrameId.Root;
+        using var SerialRegistry=new PhysicsDomainRegistry(Id=>Id==Frame);
+        var Serial=SerialRegistry.Get(Frame).MutableWorld;
+        SerialRegistry.ConfigureContactWorkers(1);
+        using var ScheduledRegistry=new PhysicsDomainRegistry(Id=>Id==Frame);
+        ScheduledRegistry.ConfigureContactWorkers(4);
+        var Scheduled=ScheduledRegistry.Get(Frame).MutableWorld;
         var FloorId=new Entity(1,1);
         var One=LogicalScalar.One;
         var Floor=Sphere(FloorId,One,One,new(0,-1,0),default) with {
@@ -479,7 +909,12 @@ public sealed class PhysicsWorldImpactSpec {
         for(ulong Tick=1;Tick<=5;Tick++){
             Serial.Step(Tick);
             Scheduled.Step(Tick);
-            if(Tick==1){ Assert.Equal(StackCount*2,Serial.Events.Count(Event=>Event.Type==PhysicsEventType.ContactBegin)); }
+            if(Tick==1){
+                Assert.Equal(StackCount*2,Serial.Events.Count(Event=>Event.Type==PhysicsEventType.ContactBegin));
+                Assert.Equal(new ContactSolveExecution(StackCount*2,null,1),Serial.LastContactSolve);
+                Assert.Equal(new ContactSolveExecution(StackCount*2,StackCount,4),Scheduled.LastContactSolve);
+                Assert.True(Scheduled.LastContactSolve!.Value.UsedParallelDispatch);
+            }
             Assert.Equal(Serial.Events.ToArray(),Scheduled.Events.ToArray());
             foreach(var Body in Bodies){
                 Assert.True(Serial.TryGetBodyState(Body.Entity,out var Expected));
@@ -618,19 +1053,134 @@ public sealed class PhysicsWorldImpactSpec {
     }
 
     [Theory]
-    [InlineData(6_371_000)]
-    [InlineData(695_700_000)]
-    public void LargeSphereCcdConservesTheLinearRecoilAtItsStorageResolution(long TargetRadiusMeters){
+    [InlineData(ColliderShape.Sphere)]
+    [InlineData(ColliderShape.StaticTriangleMesh)]
+    [InlineData(ColliderShape.Box)]
+    public void StaticImpactCanRedirectASphereIntoADynamicBodyInTheSameTick(ColliderShape Shape){
+        var World=new DeterministicPhysicsWorld();
+        var Ball=new Entity(1,1);
+        var Target=new Entity(2,1);
+        var Wall=new Entity(3,1);
+        var Static=Sphere(Wall,1,1,new(5,0,0),default) with{RigidBody=null};
+        if(Shape==ColliderShape.StaticTriangleMesh){
+            const string Asset="ccd-rebound-wall";
+            World.Shapes.Add(PhysicsShapeAsset.CreateStaticTriangleMesh(Asset,
+                [new(0,-8,-8),new(0,8,-8),new(0,-8,8),new(0,8,8)],[0,1,2,1,3,2]));
+            Static=Static with{Position=new(4,0,0),Collider=Static.Collider with{Shape=ColliderShape.StaticTriangleMesh,Asset=Asset}};
+        }else if(Shape==ColliderShape.Box){
+            var Half=LogicalScalar.FromRatio(1,2);
+            Static=Static with{Rotation=new(Half,Half,Half,Half),
+                Collider=Static.Collider with{Shape=ColliderShape.Box,HalfExtents=new(8,8,1)}};
+        }
+        var Shot=Sphere(Ball,1,1,new(2,0,0),new(1024,0,0)) with {
+            RigidBody=new RigidBody{Mass=1,GravityFactor=0,AllowSleep=false,Ccd=PhysicsCcdMode.ContinuousDynamic}
+        };
+        Assert.Equal(PhysicsUpdateStatus.Success,World.Upsert(Shot));
+        Assert.Equal(PhysicsUpdateStatus.Success,World.Upsert(Sphere(Target,1,3,new(-1,0,0),default)));
+        Assert.Equal(PhysicsUpdateStatus.Success,World.Upsert(Static));
+        World.Step(1,256);
+        Assert.True(World.TryGetBodyState(Ball,out var FinalBall));
+        Assert.True(World.TryGetBodyState(Target,out var FinalTarget));
+        var Tolerance=LogicalScalar.FromRatio(1,1000);
+        var Thickness=Shape==ColliderShape.StaticTriangleMesh?PhysicsNarrowPhase.TriangleHalfThickness:LogicalScalar.Zero;
+        AssertNear(FinalBall.Velocity.Linear.R,512,Tolerance);
+        AssertNear(FinalTarget.Velocity.Linear.R,-512,Tolerance);
+        AssertNear(FinalBall.Position.R,LogicalScalar.FromRatio(3,2)+Thickness,Tolerance);
+    }
+
+    [Theory]
+    [InlineData(PhysicsCcdMode.ContinuousStatic)]
+    [InlineData(PhysicsCcdMode.ContinuousDynamic)]
+    public void SweptSpherePassesTheEmptyCornerOfAStaticBox(PhysicsCcdMode Mode){
+        var World=new DeterministicPhysicsWorld();
+        var Ball=new Entity(1,1);
+        var Height=LogicalScalar.FromRatio(9,5);
+        var Shot=Sphere(Ball,1,1,new(-4,Height,Height),new(2048,0,0)) with {
+            RigidBody=new RigidBody{Mass=1,GravityFactor=0,AllowSleep=false,Ccd=Mode}
+        };
+        Assert.Equal(PhysicsUpdateStatus.Success,World.Upsert(Shot));
+        Assert.Equal(PhysicsUpdateStatus.Success,World.Upsert(new(new Entity(2,1),2,
+            new Collider{Shape=ColliderShape.Box,HalfExtents=new(1,1,1)},null,default,LogicalQuaternion.Identity,default)));
+        World.Step(1,256);
+        Assert.True(World.TryGetBodyState(Ball,out var State));
+        Assert.Equal(new Logical.Vector3(4,Height,Height),State.Position);
+        Assert.Equal(Shot.Velocity.Linear,State.Velocity.Linear);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void SweptSphereReflectsFromTheNormalOfAStaticBoxEdgeOrCorner(bool Corner){
+        var World=new DeterministicPhysicsWorld();
+        var Ball=new Entity(1,1);
+        var Normal=Corner?new Logical.Vector3(LogicalScalar.FromRatio(-2,3),LogicalScalar.FromRatio(2,3),LogicalScalar.FromRatio(1,3)):
+            new(LogicalScalar.FromRatio(-4,5),LogicalScalar.FromRatio(3,5),0);
+        var Start=new Logical.Vector3(-4,1+Normal.U,Corner?1+Normal.F:0);
+        var Shot=Sphere(Ball,1,1,Start,new(1024,0,0)) with {
+            RigidBody=new RigidBody{Mass=1,GravityFactor=0,AllowSleep=false,Ccd=PhysicsCcdMode.ContinuousDynamic}
+        };
+        Shot=Shot with{Collider=Shot.Collider with{Material=new PhysicsMaterial{Restitution=1,Friction=0}}};
+        Assert.Equal(PhysicsUpdateStatus.Success,World.Upsert(Shot));
+        Assert.Equal(PhysicsUpdateStatus.Success,World.Upsert(new(new Entity(2,1),2,
+            new Collider{Shape=ColliderShape.Box,HalfExtents=new(1,1,1),Material=Shot.Collider.Material},
+            null,default,LogicalQuaternion.Identity,default)));
+        World.Step(1,256);
+        Assert.True(World.TryGetBodyState(Ball,out var State));
+        var Incoming=Shot.Velocity.Linear;
+        var Expected=Incoming-Normal*(2*Logical.Vector3.Dot(Incoming,Normal));
+        var Tolerance=LogicalScalar.FromRatio(1,1000);
+        AssertNear(State.Velocity.Linear.R,Expected.R,Tolerance);
+        AssertNear(State.Velocity.Linear.U,Expected.U,Tolerance);
+        AssertNear(State.Velocity.Linear.F,Expected.F,Tolerance);
+    }
+
+    [Fact]
+    public void DynamicSphereCanHitTheSameBodyAgainAfterAnInterveningImpact(){
+        var World=new DeterministicPhysicsWorld();
+        var Ball=new Entity(1,1);
+        var Left=new Entity(2,1);
+        var Right=new Entity(3,1);
+        var Shot=Sphere(Ball,1,1,new(2,0,0),new(4096,0,0)) with {
+            RigidBody=new RigidBody{Mass=1,GravityFactor=0,AllowSleep=false,Ccd=PhysicsCcdMode.ContinuousDynamic}
+        };
+        Assert.Equal(PhysicsUpdateStatus.Success,World.Upsert(Shot));
+        Assert.Equal(PhysicsUpdateStatus.Success,World.Upsert(Sphere(Left,1,7,new(-1,0,0),default)));
+        Assert.Equal(PhysicsUpdateStatus.Success,World.Upsert(Sphere(Right,1,7,new(5,0,0),default)));
+        World.Step(1,256);
+        var Epsilon=LogicalScalar.FromRatio(1,1000);
+        Assert.True(World.TryGetBodyState(Ball,out var FinalBall));
+        Assert.True(World.TryGetBodyState(Left,out var FinalLeft));
+        Assert.True(World.TryGetBodyState(Right,out var FinalRight));
+        AssertNear(FinalBall.Velocity.Linear.R,64,Epsilon);
+        AssertNear(FinalBall.Position.R,LogicalScalar.FromRatio(375,64),Epsilon);
+        AssertNear(FinalLeft.Velocity.Linear.R,-768,Epsilon);
+        AssertNear(FinalRight.Velocity.Linear.R,1344,Epsilon);
+        AssertNear(FinalBall.Velocity.Linear.R+7*(FinalLeft.Velocity.Linear.R+FinalRight.Velocity.Linear.R),4096,Epsilon);
+    }
+
+    [Theory]
+    [InlineData(6_371_000,100,"0.0041",64,false)]
+    [InlineData(6_371_000,1_000,"0.0000041",64,false)]
+    [InlineData(6_371_000,1_000_000,"0.0000000000000041",128,false)]
+    [InlineData(6_371_000,1_000_000,"0.0000000000000041",128,true)]
+    [InlineData(6_371_000,1_000_000_000,"0.0000000000000000000000041",192,false)]
+    [InlineData(6_371_000,1_000_000_000,"0.0000000000000000000000041",192,true)]
+    [InlineData(695_700_000,100,"0.0041",64,false)]
+    public void LargeSphereCcdConservesTheLinearRecoilAtItsStorageResolution(long TargetRadiusMeters,
+        long DiameterDenominator,string BallMassKg,int MinimumMassBits,bool InitiallyOverlapping){
         var World=new DeterministicPhysicsWorld();
         var Planet=new Entity(1,1);
         var Ball=new Entity(2,1);
         var Radius=LogicalScalar.FromInt64(TargetRadiusMeters);
         var Origin=LogicalScalar.FromInt64(LogicalScalar.TotalBits==64?100_000_000:149_597_870_700);
-        var BallMass=LogicalScalar.FromRatio(41,10_000);
+        var BallMass=LogicalScalar.ParseInvariant(BallMassKg);
+        Assert.Equal(LogicalScalar.TotalBits>=MinimumMassBits,BallMass>LogicalScalar.Zero);
+        if(BallMass.IsZero){return;}
         var Mass=GiantMass();
-        var Small=LogicalScalar.FromRatio(1,200);
+        var Small=LogicalScalar.FromRatio(1,DiameterDenominator*2);
+        var InitialGap=InitiallyOverlapping?-Small/2:LogicalScalar.FromRatio(1,32);
         var Target=Sphere(Planet,Radius,Mass,new(Origin,0,0),default);
-        var Moving=Sphere(Ball,Small,BallMass,new(Origin+Radius+Small+LogicalScalar.FromRatio(1,32),0,0),new(-12,0,0)) with {
+        var Moving=Sphere(Ball,Small,BallMass,new(Origin+Radius+Small+InitialGap,0,0),new(-12,0,0)) with {
             RigidBody=new RigidBody{Mass=BallMass,Ccd=PhysicsCcdMode.ContinuousDynamic,GravityFactor=0,AllowSleep=false},
         };
         Assert.Equal(PhysicsUpdateStatus.Success,World.Upsert(Target));
@@ -641,9 +1191,74 @@ public sealed class PhysicsWorldImpactSpec {
         Assert.True(World.TryGetBodyState(Planet,out var TargetAfter));
         Assert.True(BallAfter.Velocity.Linear.R>11);
         var Event=Assert.Single(World.Events,E=>E.Type==PhysicsEventType.ContactBegin);
+        Assert.True(Event.Impulse>LogicalScalar.Zero);
         var Error=TargetAfter.Velocity.Linear.R*Mass+TargetAfter.DeferredLinearImpulse.R+Event.Impulse;
         AssertNear(Error,0,LogicalScalar.Zero);
         Assert.Equal(default,TargetAfter.Velocity.Angular);
+        List<PhysicsContactManifold> Manifolds=[];
+        Assert.Equal(1,World.CollectContactManifolds(Manifolds));
+        var Contact=Assert.Single(Assert.Single(Manifolds).Points);
+        Assert.Equal(new Logical.Vector3(Origin+Radius,0,0),Contact.Position);
+        Assert.Equal(Logical.Vector3.UnitR,Contact.Normal);
+        Assert.Equal(InitiallyOverlapping?-InitialGap:LogicalScalar.Zero,Contact.Penetration);
+    }
+
+    [Theory]
+    [InlineData("0",64)]                         // 原点
+    [InlineData("1000",64)]                      // 1 km
+    [InlineData("6371000",64)]                   // 地球半径
+    [InlineData("384400000",64)]                 // 地球・月間距離
+    [InlineData("149597870700",128)]              // 1 AU
+    [InlineData("9460730472580800",128)]          // 1 光年
+    [InlineData("946073047258080000000",192)]     // 10 万光年
+    [InlineData("440000000000000000000000000",192)] // 観測可能な宇宙の半径の規模
+    public void DynamicEarthCcdIsInvariantAtEveryRepresentableOrigin(string DistanceMeters,int MinimumBits){
+        var Fits=LogicalScalar.TryParseInvariant(DistanceMeters,out var Distance);
+        Assert.Equal(LogicalScalar.TotalBits>=MinimumBits,Fits);
+        if(!Fits){return;}
+
+        var Local=Impact(default);
+        foreach(var Offset in new Logical.Vector3[]{new(Distance,0,0),new(0,-Distance,0),new(0,0,Distance)}){
+            var Distant=Impact(Offset);
+            Assert.Equal(Local.Ball.Position,Distant.Ball.Position-Offset);
+            Assert.Equal(Local.Planet.Position,Distant.Planet.Position-Offset);
+            Assert.Equal(Local.Point.Position,Distant.Point.Position-Offset);
+            Assert.Equal(Local.Point.Normal,Distant.Point.Normal);
+            Assert.Equal(Local.Point.Penetration,Distant.Point.Penetration);
+            Assert.Equal(Local.Ball.Velocity,Distant.Ball.Velocity);
+            Assert.Equal(Local.Planet.Velocity,Distant.Planet.Velocity);
+            Assert.Equal(Local.Planet.DeferredLinearImpulse,Distant.Planet.DeferredLinearImpulse);
+            Assert.Equal(Local.Event.Impulse,Distant.Event.Impulse);
+        }
+
+        static (PhysicsBodyState Ball,PhysicsBodyState Planet,PhysicsContactPoint Point,PhysicsEvent Event)
+            Impact(Logical.Vector3 Origin){
+            var World=new DeterministicPhysicsWorld();
+            var Planet=new Entity(1,1);
+            var Ball=new Entity(2,1);
+            var Radius=LogicalScalar.FromInt64(6_371_000);
+            var Small=LogicalScalar.FromRatio(1,200);
+            var Mass=GiantMass();
+            var BallMass=LogicalScalar.FromRatio(41,10_000);
+            var InitialVelocity=new Logical.Vector3(-12,0,0);
+            var Start=Origin+new Logical.Vector3(Radius+Small+LogicalScalar.FromRatio(1,32),0,0);
+            Assert.Equal(PhysicsUpdateStatus.Success,World.Upsert(Sphere(Planet,Radius,Mass,Origin,default)));
+            Assert.Equal(PhysicsUpdateStatus.Success,World.Upsert(Sphere(Ball,Small,BallMass,Start,InitialVelocity) with {
+                RigidBody=new RigidBody{Mass=BallMass,Ccd=PhysicsCcdMode.ContinuousDynamic,GravityFactor=0,AllowSleep=false},
+            }));
+            World.Step(1,256);
+            Assert.DoesNotContain(World.Events,Item=>Item.Type==PhysicsEventType.Fault);
+            Assert.True(World.TryGetBodyState(Ball,out var BallAfter));
+            Assert.True(World.TryGetBodyState(Planet,out var PlanetAfter));
+            Assert.True(BallAfter.Velocity.Linear.R>11);
+            var Contact=Assert.Single(World.Events,Item=>Item.Type==PhysicsEventType.ContactBegin);
+            Assert.Equal(-Contact.Impulse,PlanetAfter.Velocity.Linear.R*Mass+PlanetAfter.DeferredLinearImpulse.R);
+            List<PhysicsContactManifold> Manifolds=[];
+            Assert.Equal(1,World.CollectContactManifolds(Manifolds));
+            var Point=Assert.Single(Assert.Single(Manifolds).Points);
+            Assert.Equal(Logical.Vector3.UnitR,Point.Normal);
+            return (BallAfter,PlanetAfter,Point,Contact);
+        }
     }
 
     [Fact]
@@ -663,6 +1278,143 @@ public sealed class PhysicsWorldImpactSpec {
         Assert.True(World.TryGetBodyState(Projectile,out var State));
         Assert.Equal(Start+Moving.Velocity.Linear*LogicalScalar.FromSingle(1f/60f),State.Position);
         Assert.Equal(Moving.Velocity,State.Velocity);
+    }
+
+    [Theory]
+    [InlineData(PhysicsCcdMode.ContinuousStatic,true,0,false,false,0,0,true)]
+    [InlineData(PhysicsCcdMode.ContinuousDynamic,true,0,false,false,0,0,true)]
+    [InlineData(PhysicsCcdMode.ContinuousStatic,false,0,false,false,0,0,false)]
+    [InlineData(PhysicsCcdMode.ContinuousDynamic,false,0,false,false,0,0,false)]
+    [InlineData(PhysicsCcdMode.ContinuousStatic,true,64,false,false,0,0,true)]
+    [InlineData(PhysicsCcdMode.ContinuousDynamic,false,64,false,false,0,0,false)]
+    [InlineData(PhysicsCcdMode.ContinuousStatic,true,0,true,false,0,0,false)]
+    [InlineData(PhysicsCcdMode.ContinuousStatic,true,0,false,true,0,0,true)]
+    [InlineData(PhysicsCcdMode.ContinuousDynamic,true,64,false,true,0,3,true)]
+    [InlineData(PhysicsCcdMode.ContinuousStatic,true,0,false,true,3,3,true)]
+    [InlineData(PhysicsCcdMode.ContinuousDynamic,true,0,false,true,4,4,false)]
+    [InlineData(PhysicsCcdMode.ContinuousStatic,false,0,false,true,0,0,false)]
+    [InlineData(PhysicsCcdMode.ContinuousStatic,true,0,true,true,0,0,false)]
+    public void OffsetSphereCcdSweepsTheRotationalArc(PhysicsCcdMode Mode,bool InArc,int Speed,bool Trigger,
+        bool Box,int UpEighths,int ForwardEighths,bool ExpectedImpact){
+        var World=new DeterministicPhysicsWorld();
+        var Radius=LogicalScalar.FromRatio(1,4);
+        var Pivot=new Logical.Vector3(100,0,0);
+        var Spin=new Logical.Vector3(0,0,LogicalScalar.ParseInvariant("804.2477193189871"));
+        var Body=Sphere(new Entity(2,1),Radius,1,Pivot,default) with{
+            Collider=new Collider{Shape=ColliderShape.Sphere,Radius=Radius,Center=new(2,0,0),
+                Material=new PhysicsMaterial{Restitution=1,Friction=0}},
+            RigidBody=new RigidBody{Mass=1,Ccd=Mode,GravityFactor=0,AllowSleep=false},
+            Velocity=new PhysicsVelocity{Linear=new(Speed,0,0),Angular=Spin},
+        };
+        var Target=Sphere(new Entity(1,1),Radius,1,Pivot+new Logical.Vector3(LogicalScalar.FromRatio(Speed,512),
+            (InArc?2:-2)+LogicalScalar.FromRatio(UpEighths,8),LogicalScalar.FromRatio(ForwardEighths,8)),default)
+            with{RigidBody=null};
+        if(Box){Target=Target with{Collider=Target.Collider with{Shape=ColliderShape.Box,HalfExtents=new(Radius,Radius,Radius)}};}
+        if(Trigger){Target=Target with{Collider=Target.Collider with{IsTrigger=true}};}
+        Assert.Equal(PhysicsUpdateStatus.Success,World.Upsert(Target));
+        Assert.Equal(PhysicsUpdateStatus.Success,World.Upsert(Body));
+        World.Step(1,256);
+
+        Assert.DoesNotContain(World.Events,Event=>Event.Type==PhysicsEventType.Fault);
+        Assert.True(World.TryGetBodyState(Body.Entity,out var After));
+        if(ExpectedImpact){
+            Assert.True(Assert.Single(World.Events,Event=>Event.Type==PhysicsEventType.ContactBegin).Impulse>0);
+            Assert.NotEqual(Body.Velocity.Linear,After.Velocity.Linear);
+            Assert.NotEqual(Spin,After.Velocity.Angular);
+        }else{
+            Assert.DoesNotContain(World.Events,Event=>Event.Type==PhysicsEventType.ContactBegin);
+            Assert.Equal(Pivot+new Logical.Vector3(LogicalScalar.FromRatio(Speed,256),0,0),After.Position);
+            Assert.Equal(Body.Velocity,After.Velocity);
+        }
+    }
+
+    [Theory]
+    [InlineData(PhysicsCcdMode.ContinuousStatic,0,false,true)]
+    [InlineData(PhysicsCcdMode.ContinuousDynamic,0,false,true)]
+    [InlineData(PhysicsCcdMode.ContinuousDynamic,4,false,false)]
+    [InlineData(PhysicsCcdMode.ContinuousStatic,0,true,false)]
+    public void OffsetSphereCcdSweepsTheRotationalArcAgainstTriangleMesh(PhysicsCcdMode Mode,int Forward,bool Trigger,bool ExpectHit){
+        const string AssetId="rotational-sweep";
+        var World=new DeterministicPhysicsWorld();
+        World.Shapes.Add(PhysicsShapeAsset.CreateStaticTriangleMesh(AssetId,[new(0,0,-2),new(3,0,-2),new(3,0,2)],[0,1,2]));
+        var Origin=new Logical.Vector3(100,20,-10);
+        var Floor=new PhysicsBodyDescription(new Entity(1,1),1,new Collider{Shape=ColliderShape.StaticTriangleMesh,Asset=AssetId,IsTrigger=Trigger},
+            null,Origin+new Logical.Vector3(0,LogicalScalar.FromRatio(3,2),0),LogicalQuaternion.Identity,default);
+        var Radius=LogicalScalar.FromRatio(1,4);
+        var Spin=new Logical.Vector3(0,0,LogicalScalar.ParseInvariant("804.2477193189871"));
+        var Ball=Sphere(new Entity(2,1),Radius,1,Origin+new Logical.Vector3(0,0,Forward),default) with{
+            Collider=new Collider{Shape=ColliderShape.Sphere,Radius=Radius,Center=new(2,0,0)},
+            RigidBody=new RigidBody{Mass=1,Ccd=Mode,GravityFactor=0,AllowSleep=false},
+            Velocity=new PhysicsVelocity{Angular=Spin},
+        };
+        Assert.Equal(PhysicsUpdateStatus.Success,World.Upsert(Floor));
+        Assert.Equal(PhysicsUpdateStatus.Success,World.Upsert(Ball));
+
+        World.Step(1,256);
+
+        Assert.DoesNotContain(World.Events,Event=>Event.Type==PhysicsEventType.Fault);
+        Assert.True(World.TryGetBodyState(Ball.Entity,out var After));
+        if(ExpectHit){
+            Assert.True(Assert.Single(World.Events,Event=>Event.Type==PhysicsEventType.ContactBegin).Impulse>0);
+            Assert.True(After.Velocity.Linear.U<0);
+            Assert.NotEqual(Spin,After.Velocity.Angular);
+        }else{
+            Assert.DoesNotContain(World.Events,Event=>Event.Type==PhysicsEventType.ContactBegin);
+            Assert.Equal(Ball.Position,After.Position);
+            Assert.Equal(Ball.Velocity,After.Velocity);
+        }
+    }
+
+    [Fact]
+    public void OffsetSphereCcdChecksTheRestOfAnArcAfterSeparatingFromTheSurface(){
+        var World=new DeterministicPhysicsWorld();
+        var Radius=LogicalScalar.FromRatio(1,4);
+        var Spin=new Logical.Vector3(0,0,LogicalScalar.ParseInvariant("1608.4954386379741"));
+        var Body=Sphere(new Entity(2,1),Radius,1,default,default) with{
+            Collider=new Collider{Shape=ColliderShape.Sphere,Radius=Radius,Center=new(2,0,0),
+                Material=new PhysicsMaterial{Restitution=1,Friction=0}},
+            RigidBody=new RigidBody{Mass=1,Ccd=PhysicsCcdMode.ContinuousStatic,GravityFactor=0,AllowSleep=false},
+            Velocity=new PhysicsVelocity{Angular=Spin},
+        };
+        var Target=Sphere(new Entity(1,1),Radius,1,new(2,LogicalScalar.FromRatio(-1,2),0),default) with{RigidBody=null};
+        Assert.Equal(PhysicsUpdateStatus.Success,World.Upsert(Target));
+        Assert.Equal(PhysicsUpdateStatus.Success,World.Upsert(Body));
+        World.Step(1,256);
+
+        Assert.DoesNotContain(World.Events,Event=>Event.Type==PhysicsEventType.Fault);
+        Assert.True(Assert.Single(World.Events,Event=>Event.Type==PhysicsEventType.ContactBegin).Impulse>0);
+    }
+
+    [Theory]
+    [InlineData(false,true)]
+    [InlineData(true,true)]
+    [InlineData(true,false)]
+    public void DynamicSphereCcdDetectsContactBetweenRotatingOffsetColliders(bool BothRotate,bool InArc){
+        var World=new DeterministicPhysicsWorld();
+        var Radius=LogicalScalar.FromRatio(1,4);
+        var Spin=new Logical.Vector3(0,0,LogicalScalar.ParseInvariant("804.2477193189871"));
+        var First=Sphere(new Entity(1,1),Radius,1,new(100,0,0),default);
+        var Second=Sphere(new Entity(2,1),Radius,1,new(100,(InArc?1:-1)*(BothRotate?4:2),0),default);
+        First=First with{Collider=First.Collider with{Center=new(2,0,0)},
+            RigidBody=First.RigidBody!.Value with{Ccd=PhysicsCcdMode.ContinuousDynamic},Velocity=new(){Angular=Spin}};
+        if(BothRotate){Second=Second with{Collider=Second.Collider with{Center=new(2,0,0)},Velocity=new(){Angular=-Spin}};}
+        Assert.Equal(PhysicsUpdateStatus.Success,World.Upsert(First));
+        Assert.Equal(PhysicsUpdateStatus.Success,World.Upsert(Second));
+        World.Step(1,256);
+
+        Assert.DoesNotContain(World.Events,Event=>Event.Type==PhysicsEventType.Fault);
+        Assert.True(World.TryGetBodyState(First.Entity,out var A));
+        Assert.True(World.TryGetBodyState(Second.Entity,out var B));
+        if(InArc){
+            Assert.True(Assert.Single(World.Events,Event=>Event.Type==PhysicsEventType.ContactBegin).Impulse>0);
+            Assert.NotEqual(default,A.Velocity.Linear);
+            Assert.Equal(default,A.Velocity.Linear+B.Velocity.Linear+A.DeferredLinearImpulse+B.DeferredLinearImpulse);
+            Assert.NotEqual(Spin,A.Velocity.Angular);
+        }else{
+            Assert.DoesNotContain(World.Events,Event=>Event.Type==PhysicsEventType.ContactBegin);
+            Assert.Equal(First.Velocity,A.Velocity);
+            Assert.Equal(Second.Velocity,B.Velocity);
+        }
     }
 
     [Theory]
@@ -787,7 +1539,6 @@ public sealed class PhysicsWorldImpactSpec {
         Assert.Equal(Zero,State.Velocity.Angular.R);
         Assert.True(State.Velocity.Angular.U>Zero);
         Assert.Equal(Strength*LogicalScalar.FromSingle(1f/60f),State.DeferredAngularImpulse.R);
-        Assert.Equal(Zero,State.DeferredAngularImpulse.U);
 
         using var Cache=new MemoryStream();
         var Identity=new SimulationCacheIdentity("physics",LogicalScalar.TotalBits.ToString(),60,"capsule",PhysicsCacheSerializer.SchemaVersion);
@@ -812,6 +1563,35 @@ public sealed class PhysicsWorldImpactSpec {
         }
     }
 
+    [Theory]
+    [InlineData(ColliderShape.Box)]
+    [InlineData(ColliderShape.Capsule)]
+    public void PrincipalAxisTorqueKeepsRemainderAfterChangingAngularVelocity(ColliderShape Shape){
+        var BodyId=new Entity(1,1);
+        var Quantum=LogicalScalar.FromSingle(MathF.ScaleB(1,-LogicalScalar.FractionalBits));
+        var Box=Shape==ColliderShape.Box;
+        LogicalScalar Mass=Box?3:10;
+        var Body=Sphere(BodyId,1,Mass,default,default) with {
+            Collider=Box?new Collider{Shape=Shape,HalfExtents=new(1,2,3)}
+                :new Collider{Shape=Shape,Radius=1,HalfHeight=1},
+        };
+        var CylinderMass=Mass*2/(2+LogicalScalar.FromSingle(4f/3f));
+        var Inertia=Box?Mass*LogicalScalar.FromRatio(1,3)*10
+            :CylinderMass/2+LogicalScalar.FromSingle(0.4f)*(Mass-CylinderMass);
+        var Impulse=(Box?15:6)*Quantum;
+        var World=new DeterministicPhysicsWorld();
+        Assert.Equal(PhysicsUpdateStatus.Success,World.Upsert(Body));
+        World.Commands.Torque(1,1,0,BodyId,Logical.Vector3.UnitU*Impulse);
+
+        World.Step(1,1);
+
+        Assert.DoesNotContain(World.Events,Event=>Event.Type==PhysicsEventType.Fault);
+        Assert.True(World.TryGetBodyState(BodyId,out var State));
+        Assert.True(State.Velocity.Angular.U>LogicalScalar.Zero);
+        Assert.NotEqual(LogicalScalar.Zero,State.DeferredAngularImpulse.U);
+        Assert.Equal(Impulse,State.Velocity.Angular.U*Inertia+State.DeferredAngularImpulse.U);
+    }
+
     [Fact]
     public void RotatedBoxKeepsTheAxisThatRoundsToZeroWhileAnotherAxisMoves(){
         var BodyId=new Entity(1,1);
@@ -834,7 +1614,6 @@ public sealed class PhysicsWorldImpactSpec {
             if(Tick<4){
                 Assert.Equal(Zero,State.Velocity.Angular.U);
                 Assert.True(State.DeferredAngularImpulse.U>Zero);
-                if(Tick==1){Assert.Equal(Zero,State.DeferredAngularImpulse.R);}
             }else{
                 Assert.True(State.Velocity.Angular.U>Zero);
             }
@@ -921,6 +1700,45 @@ public sealed class PhysicsWorldImpactSpec {
         Assert.True(PlanetState.DeferredLinearImpulse.R<LogicalScalar.Zero);
         Assert.True(ProjectileState.Velocity.Linear.R>LogicalScalar.FromInt64(9));
         Assert.DoesNotContain(World.Events,Event=>Event.Type==PhysicsEventType.Fault);
+    }
+
+    [Fact]
+    public void DiscreteSphereContactAccountsForTheImpulseOnBothBodies(){
+        var World=new DeterministicPhysicsWorld();
+        var First=new Entity(1,1);
+        var Second=new Entity(2,1);
+        Assert.Equal(PhysicsUpdateStatus.Success,World.Upsert(Sphere(First,1,3,default,new(1,0,0))));
+        Assert.Equal(PhysicsUpdateStatus.Success,World.Upsert(Sphere(Second,1,7,new(2,0,0),default)));
+
+        World.Step(1);
+
+        Assert.DoesNotContain(World.Events,Event=>Event.Type==PhysicsEventType.Fault);
+        var Contact=Assert.Single(World.Events,Event=>Event.Type==PhysicsEventType.ContactBegin);
+        Assert.True(Contact.Impulse>LogicalScalar.Zero);
+        Assert.True(World.TryGetBodyState(First,out var Left));
+        Assert.True(World.TryGetBodyState(Second,out var Right));
+        Assert.True(Left.Velocity.Linear.R<LogicalScalar.One);
+        Assert.True(Right.Velocity.Linear.R>LogicalScalar.Zero);
+        Assert.Equal(-Contact.Impulse,(Left.Velocity.Linear.R-1)*3+Left.DeferredLinearImpulse.R);
+        Assert.Equal(Contact.Impulse,Right.Velocity.Linear.R*7+Right.DeferredLinearImpulse.R);
+    }
+
+    [Fact]
+    public void ExplicitImpulseKeepsItsRemainderAfterARepresentableSpeedChange(){
+        var World=new DeterministicPhysicsWorld();
+        var Ball=new Entity(1,1);
+        var Quantum=LogicalScalar.FromSingle(MathF.ScaleB(1,-LogicalScalar.FractionalBits));
+        var Impulse=5*Quantum;
+        Assert.Equal(PhysicsUpdateStatus.Success,World.Upsert(Sphere(Ball,1,3,default,default)));
+        World.Commands.Impulse(1,1,0,Ball,new(Impulse,0,0));
+
+        World.Step(1);
+
+        Assert.DoesNotContain(World.Events,Event=>Event.Type==PhysicsEventType.Fault);
+        Assert.True(World.TryGetBodyState(Ball,out var State));
+        Assert.True(State.Velocity.Linear.R>LogicalScalar.Zero);
+        Assert.NotEqual(LogicalScalar.Zero,State.DeferredLinearImpulse.R);
+        Assert.Equal(Impulse,State.Velocity.Linear.R*3+State.DeferredLinearImpulse.R);
     }
 
     [Fact]
@@ -1135,6 +1953,33 @@ public sealed class PhysicsWorldImpactSpec {
     }
 
     [Fact]
+    public void FrictionOnASphereKeepsTheAngularImpulseRemainder(){
+        var World=new DeterministicPhysicsWorld();
+        var First=new Entity(1,1);
+        var Second=new Entity(2,1);
+        const int Radius=2;
+        // 0.4f は分母が 2^25 の値であり、この質量では慣性が整数になる。
+        const int Mass=1<<25;
+        var Step=LogicalScalar.FromRatio(1,64);
+        Assert.Equal(PhysicsUpdateStatus.Success,World.Upsert(Sphere(First,Radius,Mass,default,default)));
+        Assert.Equal(PhysicsUpdateStatus.Success,World.Upsert(Sphere(Second,1,7,
+            new(1+Step,-Step,0),new(-1,1,0))));
+
+        World.Step(1,64);
+
+        Assert.DoesNotContain(World.Events,Event=>Event.Type==PhysicsEventType.Fault);
+        Assert.True(World.TryGetBodyState(First,out var State));
+        List<PhysicsContactManifold> Contacts=[];
+        Assert.Equal(1,World.CollectContactManifolds(Contacts));
+        Assert.Equal(Logical.Vector3.UnitR,Assert.Single(Assert.Single(Contacts).Points).Position);
+        Assert.True(State.Velocity.Angular.F>LogicalScalar.Zero);
+        Assert.NotEqual(LogicalScalar.Zero,State.DeferredAngularImpulse.F);
+        var Inertia=LogicalScalar.FromSingle(0.4f)*Mass*Radius*Radius;
+        var LinearImpulse=State.Velocity.Linear.U*Mass+State.DeferredLinearImpulse.U;
+        Assert.Equal(LinearImpulse,State.Velocity.Angular.F*Inertia+State.DeferredAngularImpulse.F);
+    }
+
+    [Fact]
     public void LightMassDoesNotEraseTorqueOnAnExtremelyLargeSphere(){
         var (RadiusText,TorqueText,ExpectedText)=LogicalScalar.TotalBits switch {
             64=>("2000000000","1000000000","0.00001041667"),
@@ -1156,6 +2001,49 @@ public sealed class PhysicsWorldImpactSpec {
         var Tolerance=LogicalScalar.FromRatio(2,100);
         Assert.True(RelativeError>=-Tolerance&&RelativeError<=Tolerance,
             $"Angular velocity: {State.Velocity.Angular.U}; expected: {Expected}");
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    public void SphereTorqueUsesInertiaSmallerThanOneLogicalQuantum(int RadiusShift){
+        var World=new DeterministicPhysicsWorld();
+        var Ball=new Entity(1,1);
+        var FractionalBits=LogicalScalar.FractionalBits;
+        var Quantum=LogicalScalar.FromSingle(MathF.ScaleB(1,-FractionalBits));
+        var Radius=LogicalScalar.FromRatio(1,1L<<(FractionalBits/2+RadiusShift));
+        var Factor=LogicalScalar.FromSingle(0.4f);
+        Assert.Equal(LogicalScalar.Zero,Factor*Radius*Radius);
+        Assert.Equal(PhysicsUpdateStatus.Success,World.Upsert(Sphere(Ball,Radius,1,default,default)));
+        World.Commands.Torque(1,1,0,Ball,new(0,0,256*Quantum));
+        World.Step(1,256);
+        Assert.DoesNotContain(World.Events,Event=>Event.Type==PhysicsEventType.Fault);
+        Assert.True(World.TryGetBodyState(Ball,out var State));
+        AssertNear(State.Velocity.Angular.F,(1<<(RadiusShift*2))/Factor,Quantum);
+        Assert.Equal(default,State.DeferredAngularImpulse);
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(-1)]
+    public void SphereTorqueKeepsTheRoundingRemainderWhenItChangesAngularVelocity(int Sign){
+        var World=new DeterministicPhysicsWorld();
+        var Ball=new Entity(1,1);
+        var Quantum=LogicalScalar.FromSingle(MathF.ScaleB(1,-LogicalScalar.FractionalBits));
+        var Impulse=Sign*6*Quantum;
+        var Inertia=LogicalScalar.FromSingle(0.4f)*10;
+        Assert.Equal(PhysicsUpdateStatus.Success,World.Upsert(Sphere(Ball,1,10,default,default)));
+
+        for(ulong Tick=1;Tick<=2;Tick++){
+            World.Commands.Torque(Tick,1,0,Ball,new(Impulse,0,0));
+            World.Step(Tick,1);
+            Assert.DoesNotContain(World.Events,Event=>Event.Type==PhysicsEventType.Fault);
+            Assert.True(World.TryGetBodyState(Ball,out var State));
+            Assert.NotEqual(LogicalScalar.Zero,State.Velocity.Angular.R);
+            if(Tick==1){Assert.NotEqual(LogicalScalar.Zero,State.DeferredAngularImpulse.R);}
+            var AppliedMomentum=State.Velocity.Angular.R*Inertia;
+            Assert.Equal(Impulse*(int)Tick,AppliedMomentum+State.DeferredAngularImpulse.R);
+        }
     }
 
     private static LogicalScalar GiantMass()=>LogicalScalar.TotalBits switch {

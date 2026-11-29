@@ -17,6 +17,7 @@ internal sealed class SceneInstanceSlot {
     /// ゲームプレイ側が個別に破棄したEntityは死んだハンドルとして残るが、破棄は冪等なので問題ない。
     /// </summary>
     internal readonly ChunkBuffer<Entity>Entities=new();
+    internal Dictionary<Guid,Entity>? Nodes;
 }
 
 /// <summary>
@@ -86,6 +87,7 @@ internal sealed class SceneInstanceTable {
         Slot.Root=default;
         Slot.Definition=null;
         Slot.Entities.Clear();
+        Slot.Nodes?.Clear();
         this.FreeSlots.Push(Instance.Slot);
     }
 

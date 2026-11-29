@@ -5,7 +5,7 @@ using CSharpGameEngine.World;
 namespace CSharpGameEngine.Runtime.Physics;
 
 /// <summary>ホストが所有するソルバー状態。参照座標枠の領域1つにつき1つ。</summary>
-internal sealed class PhysicsDomainRuntime:IDisposable {
+internal sealed partial class PhysicsDomainRuntime:IDisposable {
     private readonly DeterministicPhysicsWorld WorldStorage=new();
     private readonly HashSet<Entity>SeenEntities=[];
     private readonly HashSet<Entity>ManagedTerrain=[];
@@ -25,9 +25,8 @@ internal sealed class PhysicsDomainRuntime:IDisposable {
     internal IReadOnlyPhysicsWorld World=>this.WorldStorage;
     internal PhysicsCommands Commands=>this.WorldStorage.Commands;
     internal DeterministicPhysicsWorld MutableWorld=>this.WorldStorage;
-    /// <summary>調理済み StaticMeshCollider の三角形。再生時に再利用できるよう、領域の存続中保持する。</summary>
-    internal StaticMeshCollisionCooker StaticMeshes { get; }=new();
-    internal StaticMeshColliderPlacements StaticMeshPlacements { get; }=new();
+    partial void RemoveStaticMeshPlacement(Entity Entity);
+    partial void ClearStaticMeshPlacements();
     internal PhysicsCachePlaybackState CacheState=>this.CachePlayer?.State??PhysicsCachePlaybackState.Stopped;
     internal bool IsManagedTerrain(Entity Entity)=>this.ManagedTerrain.Contains(Entity);
 
@@ -70,6 +69,7 @@ internal sealed class PhysicsDomainRuntime:IDisposable {
     internal void BeginSynchronization(){
         ObjectDisposedException.ThrowIf(this.Disposed,this);
         this.SeenEntities.Clear();
+        this.BeginDistanceJointSynchronization();
     }
 
     internal static ulong ResolveStableId(Entity Entity,CSharpGameEngine.Entities.World EcsWorld){
@@ -120,7 +120,7 @@ internal sealed class PhysicsDomainRuntime:IDisposable {
             return;
         }
         this.WorldStorage.Remove(Description.Entity);
-        this.StaticMeshPlacements.Remove(Description.Entity);
+        this.RemoveStaticMeshPlacement(Description.Entity);
         this.SyncFailures[Description.Entity]=Status switch {
             PhysicsUpdateStatus.InvalidMass=>PhysicsFaultType.InvalidMass,
             PhysicsUpdateStatus.NumericOverflow=>PhysicsFaultType.NumericOverflow,
@@ -132,12 +132,13 @@ internal sealed class PhysicsDomainRuntime:IDisposable {
     internal void ReportSyncFailure(Entity Entity,PhysicsFaultType Failure){
         ObjectDisposedException.ThrowIf(this.Disposed,this);
         if(!this.ManagedTerrain.Contains(Entity)){this.WorldStorage.Remove(Entity);}
-        this.StaticMeshPlacements.Remove(Entity);
+        this.RemoveStaticMeshPlacement(Entity);
         this.SyncFailures[Entity]=Failure;
     }
 
     internal void EndSynchronization(){
         ObjectDisposedException.ThrowIf(this.Disposed,this);
+        this.EndDistanceJointSynchronization();
         this.RemovalScratch.Clear();
         this.StateScratch.Clear();
         this.WorldStorage.CollectBodyStates(this.StateScratch);
@@ -146,7 +147,7 @@ internal sealed class PhysicsDomainRuntime:IDisposable {
         }
         foreach(Entity Entity in this.RemovalScratch){
             this.WorldStorage.Remove(Entity);
-            this.StaticMeshPlacements.Remove(Entity);
+            this.RemoveStaticMeshPlacement(Entity);
             this.SyncFailures.Remove(Entity);
         }
         this.RemovalScratch.Clear();
@@ -163,7 +164,7 @@ internal sealed class PhysicsDomainRuntime:IDisposable {
         this.RemovalScratch.Clear();
         this.StateScratch.Clear();
         this.SyncFailures.Clear();
-        this.StaticMeshPlacements.Clear();
+        this.ClearStaticMeshPlacements();
         this.CachePlayer?.Dispose();
         this.CachePlayer=null;
     }

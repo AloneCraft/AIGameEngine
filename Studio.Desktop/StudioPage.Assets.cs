@@ -17,7 +17,8 @@ public sealed partial class StudioPage {
     private readonly Dictionary<string,Expander> SourceHeaders=new(StringComparer.OrdinalIgnoreCase);
     private HashSet<string> UnwatchedSources=new(StringComparer.OrdinalIgnoreCase);
     private (AssetSource Source,ImportedAsset Asset)? SelectedEntityBlenderObject;
-    private static bool CanPlace(ImportedAsset Asset)=>Asset.AssetPath!=null||Asset.Box!=null;
+    private double ContentTextSize=12;
+    private static bool CanPlace(ImportedAsset Asset)=>Asset.Kind!=ImportedAsset.AudioKind&&(Asset.AssetPath!=null||Asset.Box!=null);
 
     /// <summary>
     /// 開いているゲームの元ファイルを監視対象にする。<paramref name="CheckStale"/> なら、Studio を閉じていた間に
@@ -73,35 +74,56 @@ public sealed partial class StudioPage {
     private void ToggleAssetLibrary(object Sender,RoutedEventArgs Args)=>this.Command(Sender,()=>{
         if(this.AssetLibrary==null||this.FileLibrary==null){return;}
         var Show=this.AssetLibraryToggle.IsChecked==true;
-        this.AssetLibrary.Visibility=Show?Visibility.Visible:Visibility.Collapsed;
-        this.FileLibrary.Visibility=Show?Visibility.Collapsed:Visibility.Visible;
+        this.AssetDetailsSelected=Show;
+        this.UpdateProjectTab();
         if(Show){this.RefreshAssetLibrary();}
+        else{this.ClearAssetThumbnail();this.ClearListThumbnails();}
     });
+
+    private void ContentFontSizeChanged(object Sender,SelectionChangedEventArgs Args){
+        if(((ComboBox)Sender).SelectedItem is not ComboBoxItem {Tag:string Size}||!int.TryParse(Size,out var Value)){return;}
+        this.ContentTextSize=Value;
+        if(this.Files==null||this.AssetLibrary==null){return;}
+        this.Files.FontSize=Value;
+        this.FileSearch.FontSize=Value;
+        this.AssetDetail.FontSize=Value;
+        this.Nodes.FontSize=Value;
+        this.RefreshGameProject(this.Files.Items.Cast<string>(),this.Current?.Path);
+        if(this.AssetLibraryToggle.IsChecked==true){this.RefreshAssetLibrary();}
+    }
 
     private void RefreshAssetLibrary(){
         var SelectedId=this.SelectedAsset?.Id;
         var SourceId=this.SelectedAssetSource?.Id;
+        this.ClearListThumbnails();
         this.AssetTree.Children.Clear();
+        this.ClearAssetThumbnail();
         this.SourceHeaders.Clear();
         this.SelectedAsset=null;
         this.SelectedAssetSource=null;
+        this.AssetWorkHint.Visibility=Visibility.Visible;
         this.AssetPreviewButton.IsEnabled=false;
         this.AssetPlaceButton.IsEnabled=false;
+        this.AssetAudioReferenceButton.Visibility=Visibility.Collapsed;
         this.AssetApplyButton.Visibility=Visibility.Collapsed;
         this.AssetDimensionsButton.Visibility=Visibility.Collapsed;
         this.AssetBlenderButton.Visibility=Visibility.Collapsed;
         this.AssetDetail.Text="";
         if(this.Game is not { } Game){return;}
+        var Query=this.FileSearch.Text.Trim();
         foreach(var Source in this.Workspace.ImportedAssets(Game)){
+            var MatchesSource=Path.GetFileName(Source.Path).Contains(Query,StringComparison.OrdinalIgnoreCase);
+            var Children=MatchesSource?Source.Children:Source.Children.Where(Asset=>
+                Asset.Name.Contains(Query,StringComparison.OrdinalIgnoreCase)||Asset.Kind.Contains(Query,StringComparison.OrdinalIgnoreCase)).ToArray();
+            if(!MatchesSource&&Children.Length==0){continue;}
             var Items=new StackPanel{Spacing=2};
             var Reload=new Button{Content="元ファイルから再取り込み",Tag=Source.Path};
             Reload.Click+=this.ReimportAssetSource;
             Items.Children.Add(Reload);
             var Objects=new StackPanel{Spacing=2};
-            foreach(var Asset in Source.Children){
+            foreach(var Asset in Children){
                 var Label=Asset.BlenderObject is { } Object?Asset.Name+" · "+Object.Type:Asset.Kind+" · "+Asset.Name;
-                var Row=new Button{Content=Label,CanDrag=CanPlace(Asset),
-                    HorizontalAlignment=HorizontalAlignment.Stretch,HorizontalContentAlignment=HorizontalAlignment.Left};
+                var Row=this.CreateAssetRow(Game,Source,Asset,Label);
                 Row.Click+=(_,_)=>this.SelectImportedAsset(Source,Asset);
                 Row.DragStarting+=(_,Args)=>{
                     if(!CanPlace(Asset)){Args.Cancel=true;return;}
@@ -125,20 +147,37 @@ public sealed partial class StudioPage {
             this.SourceHeaders[Source.Path]=Header;
             this.AssetTree.Children.Add(Header);
         }
+        this.QueueListThumbnails();
     }
 
     private void SelectImportedAsset(AssetSource Source,ImportedAsset Asset){
+        this.AssetDetailsSelected=true;
+        this.UpdateDetails();
+        this.AssetWorkHint.Visibility=Visibility.Collapsed;
         this.SelectedAsset=Asset;
         this.SelectedAssetSource=Source;
         this.AssetDetail.Text=$"{Asset.Kind} · {Asset.Name}\n{Source.Path}\nID: {Source.Id}/{Asset.Id}\n{Asset.Detail}";
-        this.AssetPreviewButton.IsEnabled=CanPlace(Asset)||Asset.PreviewImage!=null;
+        var IsAudio=Asset.Kind==ImportedAsset.AudioKind;
+        this.AssetPreviewButton.Content=IsAudio?"試聴":"拡大プレビュー";
+        this.AssetPreviewButton.IsEnabled=IsAudio||CanPlace(Asset)||Asset.PreviewImage!=null;
+        this.AssetAudioReferenceButton.Visibility=IsAudio?Visibility.Visible:Visibility.Collapsed;
         this.AssetPlaceButton.IsEnabled=CanPlace(Asset);
         this.AssetDimensionsButton.Visibility=Asset.Box!=null?Visibility.Visible:Visibility.Collapsed;
         this.AssetBlenderButton.Visibility=Asset.BlenderObject!=null?Visibility.Visible:Visibility.Collapsed;
         this.AssetBlenderButton.IsEnabled=Asset.BlenderObject is {Editable:true};
         this.AssetApplyButton.Content=Asset.Kind=="アニメーション"?"選択 Entity の待機に設定":"選択 Entity に適用";
         this.AssetApplyButton.Visibility=Asset.Kind is "アニメーション" or "マテリアル"?Visibility.Visible:Visibility.Collapsed;
+        this.LoadAssetThumbnail(Source,Asset);
     }
+
+    private void CopyAudioReference(object Sender,RoutedEventArgs Args)=>this.Command(Sender,()=>{
+        if(this.Game is not { } Game||this.SelectedAssetSource is not { } Source||this.SelectedAsset is not { } Asset){return;}
+        _=this.Workspace.ResolveImportedAudio(Game,Source,Asset);
+        var Data=new DataPackage();
+        Data.SetText($"new global::CSharpGameEngine.Authoring.SoundAsset(\"{Asset.AssetPath}\")");
+        Clipboard.SetContent(Data);
+        this.Status.Text="型付きの C# 音声参照をコピーしました。";
+    });
 
     /// <summary>
     /// 元の .blend を開いて対象を選択する。Blender の終了は待たず、保存は <see cref="SourceWatcher"/> が反映する。
@@ -218,7 +257,7 @@ public sealed partial class StudioPage {
     private async void ImportAssetSource(object Sender,RoutedEventArgs Args){
         try{
             if(this.Game==null){throw new InvalidOperationException("先にゲームを開いてください。");}
-            var PathBox=new TextBox{Header="元ファイルのパス",PlaceholderText=".blend / .fbx / .glb / .gltf"};
+            var PathBox=new TextBox{Header="元ファイルのパス",PlaceholderText=".blend / .fbx / .glb / .gltf / .wav"};
             var Panel=new StackPanel{Spacing=8};
             Panel.Children.Add(new TextBlock{Text="Blender や Fab から取得したファイルを指定します。",TextWrapping=TextWrapping.Wrap});
             Panel.Children.Add(PathBox);
@@ -286,11 +325,11 @@ public sealed partial class StudioPage {
         Args.Handled=true;
         this.Command(Sender,()=>{
             Point Point=Args.GetPosition(this.NavigationPreview.InputHost);
-            var (Origin,Direction)=this.NavigationPreview.PointerRay(Point);
-            var Hit=this.SceneGeometry?.PickPosition(Origin,Direction);
+            var (Origin,Direction,Near,Far)=this.NavigationPreview.PointerRay(Point);
+            var Hit=this.SceneGeometry?.PickPosition(Origin,Direction,Near,Far);
             if(Hit==null&&MathF.Abs(Direction.Y)>1e-6f){
                 var Distance=-Origin.Y/Direction.Y;
-                if(Distance>0){Hit=Origin+Distance*Direction;}
+                if(Distance>=Near&&Distance<Far){Hit=Origin+Distance*Direction;}
             }
             if(Hit is not { } Position){throw new InvalidOperationException("地表を指す位置へドロップしてください。");}
             this.PlaceAsset(Asset,Position);
@@ -316,6 +355,12 @@ public sealed partial class StudioPage {
     private async void PreviewSelectedAsset(object Sender,RoutedEventArgs Args){
         try{
             if(this.Game is not { } Game||this.SelectedAsset is not { } Asset){return;}
+            if(Asset.Kind==ImportedAsset.AudioKind&&this.SelectedAssetSource is { } AudioSource){
+                var FileName=this.Workspace.ResolveImportedAudio(Game,AudioSource,Asset);
+                if(!StudioAudio.PlayFile(FileName)){throw new IOException("WAV の試聴を開始できませんでした。");}
+                this.Status.Text=Asset.Name+" を試聴しています。";
+                return;
+            }
             if(Asset.PreviewImage!=null&&this.SelectedAssetSource is { } Source){
                 using var ImageStream=this.Workspace.OpenImportedImage(Game,Source,Asset);
                 using var RandomAccess=new Windows.Storage.Streams.InMemoryRandomAccessStream();

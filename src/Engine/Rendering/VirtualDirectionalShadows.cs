@@ -12,5 +12,12 @@ public readonly record struct DirectionalShadowSettings(DirectionalShadowMode Mo
 /// <summary>影を落とす物の包む箱（描画空間）。<see cref="Id"/> でフレームをまたいで比べる。</summary>
 public readonly record struct VirtualShadowBounds(int Id,Vector3 Minimum,Vector3 Maximum,bool Visible,bool CastsShadow,bool Deforming=false,int GeometryId=0,Matrix4x4 Transform=default);
 public readonly record struct VirtualShadowPageKey(int Level,int X,int Y);
-/// <summary>1 フレームの計画の数: 要求、置いてある、作った、作り直さずに使った、置けなかった、古くした。</summary>
-public readonly record struct VirtualShadowStatistics(int Requested,int Resident,int Rendered,int Reused,int Missing,int Invalidated);
+/// <summary>1 フレームの要求と、その要求に対するページ割り当て・更新の数。</summary>
+public readonly record struct VirtualShadowStatistics(int Requested,int Resident,int Rendered,int Reused,int Missing,int Invalidated) {
+    /// <summary>このフレームのページ表に有効な枠が設定された要求数。</summary>
+    public int Ready {get;init;}
+    /// <summary>枠は割り当て済みで、深度の更新を待っている要求数。</summary>
+    public int AwaitingRefresh=>this.Resident-this.Ready;
+    /// <summary>要求された段での深度が使えない要求数。</summary>
+    public int Unavailable=>this.Requested-this.Ready;
+}

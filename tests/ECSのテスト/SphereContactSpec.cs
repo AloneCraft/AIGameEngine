@@ -1,9 +1,122 @@
 using CSharpGameEngine.Numerics;
 using CSharpGameEngine.Runtime.Physics;
+using Fixed192=CSharpGameEngine.Numerics.FixedScalar<CSharpGameEngine.Numerics.Q96_96>;
 
 namespace CSharpGameEngine.Entities.Tests;
 
 public sealed class SphereContactSpec {
+    [Theory]
+    [InlineData(-1)]
+    [InlineData(1)]
+    public void AdaptiveContactChoosesPrecisionFromLocalGeometryAtAnOriginOutsideQ64Range(int Sign){
+        var Origin=Fixed192.FromInt64(Sign*(1L<<60))*Fixed192.FromInt64(1024);
+        var A=new Space<Fixed192>.Position(Origin,Origin,Origin);
+        var B=new Space<Fixed192>.Position(Origin+Fixed192.One,Origin,Origin);
+        Assert.Equal(SphereContactStatus.Overlapping,FixedSphereContact.Evaluate<Fixed192,Fixed192,Fixed192,Fixed192>(
+            A,new(Fixed192.One),B,new(Fixed192.One),out var Contact,out var Precision,out var Arithmetic));
+        Assert.Equal(FixedSphereContactPrecision.Q64_64,Precision);
+        Assert.Equal(SphereContactArithmetic.Storage,Arithmetic);
+        Assert.Equal(new Space<Fixed192>.Position(Origin+Fixed192.One/Fixed192.FromInt64(2),Origin,Origin),Contact.Point);
+        Assert.Equal(new Space<Fixed192>.Vector3(Fixed192.One,default,default),Contact.Normal);
+        Assert.Equal(Fixed192.One,Contact.Penetration);
+    }
+
+    [Fact]
+    public void AdaptiveContactFallsBackWhenEvenTheWideStoredCenterDeltaOverflows(){
+        var Span=Fixed192.FromInt64(1L<<60)*Fixed192.FromInt64(1L<<34);
+        var A=new Space<Fixed192>.Position(default(Fixed192)-Span,default,default);
+        var B=new Space<Fixed192>.Position(Span,default,default);
+        Assert.False(Fixed192.TrySubtract(B.R,A.R,out _));
+        Assert.Equal(SphereContactStatus.Separated,FixedSphereContact.Evaluate<Fixed192,Fixed192,Fixed192,Fixed192>(
+            A,new(Fixed192.One),B,new(Fixed192.One),out var Contact,out var Precision,out var Arithmetic));
+        Assert.Equal(FixedSphereContactPrecision.Q96_96,Precision);
+        Assert.Equal(SphereContactArithmetic.WideFixed,Arithmetic);
+        Assert.Equal(default,Contact);
+    }
+
+    [Fact]
+    public void AdaptiveFixedContactUsesQ64ForAnOrdinaryPairAndQ96AtTheBoundary(){
+        Assert.Equal(SphereContactStatus.Overlapping,
+            FixedSphereContact.Evaluate<float,double,FloatingCoordinateEncoding<float>,FloatingCoordinateEncoding<double>>(
+                default,new(1),new(1,0,0),new(1),out var Overlap,out var FirstPrecision,out var FirstArithmetic));
+        Assert.Equal(FixedSphereContactPrecision.Q64_64,FirstPrecision);
+        Assert.Equal(SphereContactArithmetic.Storage,FirstArithmetic);
+        Assert.Equal(Fixed192.One,Overlap.Penetration);
+        Assert.Equal(Fixed192.One/Fixed192.FromInt64(2),Overlap.Point.R);
+
+        Assert.Equal(SphereContactStatus.Touching,
+            FixedSphereContact.Evaluate<float,double,FloatingCoordinateEncoding<float>,FloatingCoordinateEncoding<double>>(
+                default,new(1),new(2,0,0),new(1),out var Contact,out var Precision,out var Arithmetic));
+        Assert.Equal(FixedSphereContactPrecision.Q96_96,Precision);
+        Assert.Equal(SphereContactArithmetic.WideFixed,Arithmetic);
+        Assert.Equal(Fixed192.One,Contact.Point.R);
+        Assert.Equal(default,Contact.Penetration);
+    }
+
+    [Fact]
+    public void AdaptiveFixedContactPromotesWithoutRoundingTheSourceGeometry(){
+        var Divisor=Fixed192.FromInt64(1L<<40);
+        var Depth=Fixed192.One/Divisor/Divisor;
+        var Center=new Space<Fixed192>.Position(Fixed192.FromInt64(2)-Depth,default,default);
+        Assert.Equal(SphereContactStatus.Overlapping,
+            FixedSphereContact.Evaluate<float,Fixed192,FloatingCoordinateEncoding<float>,Fixed192>(
+                default,new(1),Center,new(Fixed192.One),out var Contact,out var Precision,out _));
+        Assert.Equal(FixedSphereContactPrecision.Q96_96,Precision);
+        Assert.Equal(Depth,Contact.Penetration);
+    }
+
+    [Fact]
+    public void MixedPrecisionSpheresKeepATinyOverlapAtADistantOrigin(){
+        const float Earth=6_371_000;
+        const long Origin=1L<<40;
+        var Anchor=Fixed192.FromInt64(Origin);
+        var Radius=Fixed192.FromInt64(1)/Fixed192.FromInt64(200);
+        var Overlap=Fixed192.One/Fixed192.FromInt64(1L<<50);
+        var Large=new Space<float>.Position(Origin,0,0);
+        var Small=new Space<Fixed192>.Position(Anchor+Fixed192.FromInt64((long)Earth)+Radius-Overlap,default,default);
+        Assert.Equal(SphereContactStatus.Overlapping,
+            Physics<Fixed192>.EvaluateSpheresFrom<float,Fixed192,FloatingCoordinateEncoding<float>,Fixed192,Fixed192,Fixed192>(
+                Large,new(Earth),Small,new(Radius),out var Result,out _));
+        Assert.Equal(Overlap,Result.Penetration);
+        Assert.Equal(new Space<Fixed192>.Vector3(Fixed192.One,default,default),Result.Normal);
+        Assert.Equal(Anchor+Fixed192.FromInt64((long)Earth)-Overlap/Fixed192.FromInt64(2),Result.Point.R);
+        Assert.Equal(SphereContactStatus.Overlapping,
+            Physics<Fixed192>.EvaluateSpheresFrom<Fixed192,float,Fixed192,FloatingCoordinateEncoding<float>,Fixed192,Fixed192>(
+                Small,new(Radius),Large,new(Earth),out var Reverse,out _));
+        Assert.Equal(Result.Point,Reverse.Point);
+        Assert.Equal(Result.Penetration,Reverse.Penetration);
+        Assert.Equal(default(Fixed192)-Fixed192.One,Reverse.Normal.R);
+    }
+
+    [Fact]
+    public void MixedPrecisionRejectsAnInexactGeometryConversion(){
+        var Status=Physics<Fixed192>.EvaluateSpheresFrom<float,Fixed192,FloatingCoordinateEncoding<float>,Fixed192,Fixed192,Fixed192>(
+            default,new(float.Epsilon),default,new(Fixed192.One),out var Result,out _);
+        Assert.Equal(SphereContactStatus.InsufficientPrecision,Status);
+        Assert.Equal(default,Result);
+    }
+
+    [Fact]
+    public void FloatDoesNotReportOverlapWhenTheRoundedDiagonalIsShorter(){
+        const float Small=0.16421355307102203f;
+        // 保存された半径和の二乗は 2 - 118490767 / 4503599627370496。
+        var Status=Physics<float>.EvaluateSpheres<FloatingPointMath<float>>(
+            default,new(1.25f),new(1,1,0),new(Small),out _,out var Arithmetic);
+        Assert.Equal(SphereContactStatus.Separated,Status);
+        Assert.Equal(SphereContactArithmetic.WideBinary,Arithmetic);
+    }
+
+    [Fact]
+    public void DoubleDoesNotMissOverlapWhenTheRoundedDiagonalIsLonger(){
+        const double Small=0.16421356237309512;
+        // 保存された半径和の二乗は 2 + 253030651426819441 / 1298074214633706907132624082305024。
+        var Status=Physics<double>.EvaluateSpheres<FloatingPointMath<double>>(
+            default,new(1.25),new(1,1,0),new(Small),out var Contact,out var Arithmetic);
+        Assert.Equal(SphereContactStatus.Overlapping,Status);
+        Assert.Equal(SphereContactArithmetic.WideBinary,Arithmetic);
+        Assert.InRange(Contact.Penetration,6.8e-17,7.0e-17);
+    }
+
     [Fact]
     public void StoredTransverseDifferenceCanSeparateSpheresWhoseRoundedDistanceLooksTangent(){
         var Earth=LogicalScalar.FromInt64(6_371_000);
@@ -81,6 +194,99 @@ public sealed class SphereContactSpec {
             new(-3*Unit,4*Unit,0),new(2*Unit),out var Contact);
         Assert.Equal(SphereContactStatus.Touching,Status);
         Assert.Equal(new Space<float>.Vector3(-.6f,.8f,0),Contact.Normal);
+    }
+
+    [Fact]
+    public void SinglePrecisionUsesTheStoredCentresToDistinguishTheThreeSidesOfContact(){
+        var Tiny=MathF.ScaleB(1,-26);
+        Assert.Equal(SphereContactStatus.Separated,Physics<float>.EvaluateSpheres<FloatingPointMath<float>>(
+            new(-Tiny,0,0),new(1),new(2,0,0),new(1),out _));
+        Assert.Equal(SphereContactStatus.Separated,Physics<float>.EvaluateSpheres<FloatingPointMath<float>>(
+            default,new(1),new(2,Tiny,0),new(1),out _));
+        Assert.Equal(SphereContactStatus.Touching,Physics<float>.EvaluateSpheres<FloatingPointMath<float>>(
+            default,new(1),new(2,0,0),new(1),out _));
+        Assert.Equal(SphereContactStatus.Overlapping,Physics<float>.EvaluateSpheres<FloatingPointMath<float>>(
+            new(Tiny,0,0),new(1),new(2,0,0),new(1),out var Contact));
+        Assert.Equal(Tiny,Contact.Penetration);
+        Assert.Equal(1f,Contact.Normal.R);
+        Assert.Equal(SphereContactStatus.Overlapping,Physics<float>.EvaluateSpheres<FloatingPointMath<float>>(
+            new(float.Epsilon,0,0),new(1),new(2,0,0),new(1),out var Subnormal));
+        Assert.Equal(float.Epsilon,Subnormal.Penetration);
+    }
+
+    [Fact]
+    public void DoublePrecisionKeepsAnOverlapBelowTheSpacingOfTheCentreDistance(){
+        var Tiny=Math.ScaleB(1,-54);
+        Assert.Equal(SphereContactStatus.Overlapping,Physics<double>.EvaluateSpheres<FloatingPointMath<double>>(
+            new(Tiny,0,0),new(1),new(2,0,0),new(1),out var Contact));
+        Assert.Equal(Tiny,Contact.Penetration);
+        Assert.Equal(SphereContactStatus.Separated,Physics<double>.EvaluateSpheres<FloatingPointMath<double>>(
+            default,new(1),new(2,Tiny,0),new(1),out _));
+        Assert.Equal(SphereContactStatus.Overlapping,Physics<double>.EvaluateSpheres<FloatingPointMath<double>>(
+            new(double.Epsilon,0,0),new(1),new(2,0,0),new(1),out var Subnormal));
+        Assert.Equal(double.Epsilon,Subnormal.Penetration);
+    }
+
+    [Fact]
+    public void SinglePrecisionDistinguishesContactsWhoseCentreDistanceOverflows(){
+        var Centre=MathF.ScaleB(3f,126);
+        var Larger=MathF.BitIncrement(Centre);
+        var Smaller=MathF.BitDecrement(Centre);
+        var First=new Space<float>.Position(-Centre,0,0);
+        var Second=new Space<float>.Position(Centre,0,0);
+        Assert.Equal(SphereContactStatus.Separated,Physics<float>.EvaluateSpheres<FloatingPointMath<float>>(
+            First,new(Smaller),Second,new(Centre),out _));
+        Assert.Equal(SphereContactStatus.Touching,Physics<float>.EvaluateSpheres<FloatingPointMath<float>>(
+            First,new(Larger),Second,new(Smaller),out var Touch));
+        Assert.Equal(Larger-Centre,Touch.Point.R);
+        Assert.Equal(1f,Touch.Normal.R);
+        Assert.Equal(0f,Touch.Penetration);
+        Assert.Equal(SphereContactStatus.Overlapping,Physics<float>.EvaluateSpheres<FloatingPointMath<float>>(
+            First,new(Larger),Second,new(Centre),out var Overlap));
+        Assert.Equal((Larger-Centre)/2,Overlap.Point.R);
+        Assert.Equal(Larger-Centre,Overlap.Penetration);
+    }
+
+    [Fact]
+    public void DoublePrecisionUsesTheWidePathWhenOnlyTheNormOverflows(){
+        var Unit=Math.ScaleB(1d,1021);
+        var First=new Space<double>.Position(-2.625*Unit,-2*Unit,0);
+        var Second=new Space<double>.Position(2.625*Unit,5*Unit,0);
+        Assert.Equal(SphereContactStatus.Separated,Physics<double>.EvaluateSpheres<FloatingPointMath<double>>(
+            First,new(4*Unit),Second,new(4*Unit),out _));
+        Assert.Equal(SphereContactStatus.Touching,Physics<double>.EvaluateSpheres<FloatingPointMath<double>>(
+            First,new(5.25*Unit),Second,new(3.5*Unit),out var Touch));
+        Assert.Equal(new Space<double>.Vector3(.6d,.8d,0),Touch.Normal);
+        Assert.InRange(Touch.Point.R/Unit,.525d-1e-15,.525d+1e-15);
+        Assert.InRange(Touch.Point.U/Unit,2.2d-1e-15,2.2d+1e-15);
+        Assert.Equal(SphereContactStatus.Overlapping,Physics<double>.EvaluateSpheres<FloatingPointMath<double>>(
+            First,new(6.25*Unit),Second,new(3.5*Unit),out var Overlap));
+        Assert.Equal(Unit,Overlap.Penetration);
+
+        var Diagonal=new Space<double>.Position(6*Unit,6*Unit,0);
+        Assert.Equal(SphereContactStatus.Overlapping,Physics<double>.EvaluateSpheres<FloatingPointMath<double>>(
+            Diagonal,new(4*Unit),default,new(5*Unit),out var NonIntegralDistance));
+        var ExpectedDepth=9-Math.Sqrt(72);
+        var ExpectedPoint=3+.5*Math.Sqrt(.5);
+        Assert.InRange(NonIntegralDistance.Penetration/Unit,ExpectedDepth-1e-14,ExpectedDepth+1e-14);
+        Assert.InRange(NonIntegralDistance.Point.R/Unit,ExpectedPoint-1e-14,ExpectedPoint+1e-14);
+        Assert.InRange(NonIntegralDistance.Normal.R,-Math.Sqrt(.5)-1e-14,-Math.Sqrt(.5)+1e-14);
+
+        Assert.Equal(SphereContactStatus.OutOfRange,Physics<double>.EvaluateSpheres<FloatingPointMath<double>>(
+            default,new(double.MaxValue),default,new(double.MaxValue),out _));
+    }
+
+    [Fact]
+    public void WideBinaryContactPreservesBothEndsOfTheDoubleExponentRange(){
+        var Extreme=double.MaxValue;
+        var Tiny=double.Epsilon;
+        var First=new Space<double>.Position(-Extreme,0,Tiny);
+        Assert.Equal(SphereContactStatus.Touching,Physics<double>.EvaluateSpheres<FloatingPointMath<double>>(
+            First,new(Extreme),new(Extreme,0,Tiny),new(Extreme),out var Contact));
+        Assert.Equal(new Space<double>.Position(0,0,Tiny),Contact.Point);
+        Assert.Equal(new Space<double>.Vector3(1,0,0),Contact.Normal);
+        Assert.Equal(SphereContactStatus.Separated,Physics<double>.EvaluateSpheres<FloatingPointMath<double>>(
+            First,new(Extreme),new(Extreme,Tiny,Tiny),new(Extreme),out _));
     }
 
     [Fact]

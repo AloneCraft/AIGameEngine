@@ -1,8 +1,28 @@
 using Fixed192=CSharpGameEngine.Numerics.FixedScalar<CSharpGameEngine.Numerics.Q96_96>;
+using CSharpGameEngine.Contracts;
 
 namespace CSharpGameEngine.Entities.Tests;
 
 public sealed class GenericEngineSpec {
+    [Fact]
+    public void RenderingReadsEcsPositionsBeforeRoundingToSinglePrecision(){
+        using var Single=new Engine<float>();
+        using var Double=new Engine<double>();
+        using var Wide=new Engine<Fixed192>();
+        float LocalOrigin=1024f;
+        double DistantOrigin=Math.ScaleB(1d,41);
+        var FixedOrigin=Fixed192.FromInt64(1L<<60);
+        var FixedOffset=new Fixed192(new(1UL<<63,0,0));
+        var A=Single.World.Create(new Space<float>.Position(LocalOrigin+.125f,0f,0f));
+        var B=Double.World.Create(new Space<double>.Position(DistantOrigin+.125d,0d,0d));
+        var C=Wide.World.Create(new Space<Fixed192>.Position(FixedOrigin+FixedOffset,default,default));
+        Assert.True(Single.TryProjectPositionRelativeTo<FloatingPointMath<float>>(A,new(LocalOrigin,0f,0f),out var RelativeA));
+        Assert.True(Double.TryProjectPositionRelativeTo<FloatingPointMath<double>>(B,new(DistantOrigin,0d,0d),out var RelativeB));
+        Assert.True(Wide.TryProjectPositionRelativeTo<Fixed192>(C,new(FixedOrigin,default,default),out var RelativeC));
+        Assert.Equal(.125f,RelativeA.X);
+        Assert.Equal(.125f,RelativeB.X);
+        Assert.Equal(MathF.ScaleB(1f,-33),RelativeC.X);
+    }
     [Fact]
     public void StandaloneLogicalEngineReadsTheGamesAuthoritativeTransform(){
         using var Engine=new Engine<LogicalScalar>();
@@ -14,6 +34,21 @@ public sealed class GenericEngineSpec {
         Assert.Equal(R,Position.R);
         Assert.Equal(Pose.Position.U,Position.U);
         Assert.Equal(Pose.Position.F,Position.F);
+        var Frame=ReferenceFrameId.Parse("00000000-0000-5000-8000-000000000201");
+        Pose.Frame=Frame;
+        Assert.True(Engine.World.TrySetComponent(Entity,Pose));
+        Assert.True(Engine.TryGetTransform(Entity,out var Local,out var ReadFrame));
+        Assert.Equal(Frame,ReadFrame);
+        Assert.Equal(R,Local.Position.R);
+        Local.Position.F=LogicalScalar.FromInt64(-7);
+        Local.Rotation=new(0,1,0,0);
+        Local.Scale=new(2,3,4);
+        Assert.True(Engine.TrySetTransform(Entity,Local));
+        Assert.True(Engine.World.TryGetComponent(Entity,out Transform Updated));
+        Assert.Equal(Frame,Updated.Frame);
+        Assert.Equal(new Logical.Vector3(R,-LogicalScalar.One,-7),Updated.Position);
+        Assert.Equal(new LogicalQuaternion(0,1,0,0),Updated.Rotation);
+        Assert.Equal(new Logical.Vector3(2,3,4),Updated.Scale);
     }
 
     [Fact]
@@ -27,9 +62,24 @@ public sealed class GenericEngineSpec {
         Assert.True(Engine.TryGetPosition(Entity,out var After));
         Assert.Equal(Origin+1,After.R);
         Assert.Equal(-2L,After.U);
+        Assert.True(Engine.TryGetTransform(Entity,out var Packed,out var Frame));
+        Assert.Equal(ReferenceFrameId.Root,Frame);
+        Assert.Equal(Origin+1,Packed.Position.R);
+        Packed.Rotation=new(0,1,0,0);
+        Packed.Scale=new(3,4,5);
+        Assert.True(Engine.TrySetTransform(Entity,Packed));
+        Assert.True(Engine.World.TryGetComponent(Entity,out Space<long>.Transform Stored));
+        Assert.Equal(1L,Stored.Rotation.U);
+        Assert.Equal(5L,Stored.Scale.F);
         var Other=Engine.World.Create(new Space<double>.Position(10,0,0));
         Assert.False(Engine.TryGetPosition(Other,out var Missing));
         Assert.Equal(default,Missing);
+        Assert.False(Engine.TryGetTransform(Other,out var MissingTransform,out var MissingFrame));
+        Assert.Equal(default,MissingTransform);
+        Assert.Equal(default,MissingFrame);
+        Assert.False(Engine.TrySetTransform(Other,Packed));
+        Assert.True(Engine.World.TryGetComponent(Other,out Space<double>.Position Unchanged));
+        Assert.Equal(10d,Unchanged.R);
     }
 
     [Fact]

@@ -80,10 +80,29 @@ internal sealed class PortableReceiverMesh {
         return new(this.Vertices[Offset],this.Vertices[Offset+1],this.Vertices[Offset+2]);
     }
 
+    internal bool TryGetBounds(out Vector3 Min,out Vector3 Max){
+        if(this.Nodes.Length==0){Min=Max=default;return false;}
+        Min=this.Nodes[0].Min;
+        Max=this.Nodes[0].Max;
+        return true;
+    }
+
     // 逆行列を持たない配置でも、面積が残っていれば描画される。その場合だけ境界と三角形を視空間へ移す。
-    internal bool TryIntersect(Vector3 Origin,Vector3 Direction,float Near,float Far,Matrix4x4? Forward,out float Distance){
+    internal bool TryIntersect(Vector3 Origin,Vector3 Direction,float Near,float Far,Matrix4x4? Forward,out float Distance)=>
+        this.Intersect(Origin,Direction,Near,Far,Forward,false,false,out Distance,out _);
+
+    internal bool IntersectsAny(Vector3 Origin,Vector3 Direction,float Near,float Far,Matrix4x4? Forward)=>
+        this.Intersect(Origin,Direction,Near,Far,Forward,false,true,out _,out _);
+
+    internal bool TrySurface(Vector3 Origin,Vector3 Direction,float Near,float Far,Matrix4x4? Forward,
+        out float Distance,out Vector3 Normal)=>this.Intersect(Origin,Direction,Near,Far,Forward,true,false,out Distance,out Normal);
+
+    private bool Intersect(Vector3 Origin,Vector3 Direction,float Near,float Far,Matrix4x4? Forward,bool ReadNormal,bool StopAtFirst,
+        out float Distance,out Vector3 Normal){
         Distance=Far;
+        Normal=default;
         bool Found=false;
+        Vector3 EdgeAB=default,EdgeAC=default;
         for(int I=0;I<this.Nodes.Length;){
             var Node=this.Nodes[I];
             var Min=Node.Min;
@@ -103,13 +122,29 @@ internal sealed class PortableReceiverMesh {
                 int Index=this.Triangles[J]*3;
                 var A=this.Point(Index);var B=this.Point(Index+1);var C=this.Point(Index+2);
                 if(Forward is {} Model){A=Vector3.Transform(A,Model);B=Vector3.Transform(B,Model);C=Vector3.Transform(C,Model);}
-                if(TriangleDepth(Origin,Direction,A,B,C,Near,Distance,out float T)){Found=true;Distance=T;}
+                if(TriangleDepth(Origin,Direction,A,B,C,Near,Distance,out float T)){
+                    if(StopAtFirst){return true;}
+                    Found=true;
+                    Distance=T;
+                    if(ReadNormal){EdgeAB=B-A;EdgeAC=C-A;}
+                }
             }
             I++;
         }
+        if(Found&&ReadNormal){
+            var A=Vector3.Abs(EdgeAB);
+            var B=Vector3.Abs(EdgeAC);
+            float ScaleAB=MathF.Max(A.X,MathF.Max(A.Y,A.Z)),ScaleAC=MathF.Max(B.X,MathF.Max(B.Y,B.Z));
+            if(ScaleAB>0&&ScaleAC>0){
+                var Cross=Vector3.Cross(EdgeAB/ScaleAB,EdgeAC/ScaleAC);
+                var Abs=Vector3.Abs(Cross);
+                var Scale=MathF.Max(Abs.X,MathF.Max(Abs.Y,Abs.Z));
+                if(Scale>0&&float.IsFinite(Scale)){Normal=Vector3.Normalize(Cross/Scale);}
+            }
+        }
         return Found;
     }
-    private static bool InSlab(float Origin,float Direction,float Min,float Max,ref float Near,ref float Far){
+    internal static bool InSlab(float Origin,float Direction,float Min,float Max,ref float Near,ref float Far){
         if(Direction==0){return Origin>=Min&&Origin<=Max;}
         float A=RayParameter(Min,Origin,Direction),B=RayParameter(Max,Origin,Direction);
         // AABB は保守的に丸め、最終の near/far 判定は三角形上の交点に対して行う。

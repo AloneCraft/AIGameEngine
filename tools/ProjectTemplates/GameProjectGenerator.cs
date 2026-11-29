@@ -73,12 +73,11 @@ internal static class GameProjectGenerator {
             Segments.Length>1&&string.Equals(Segments[0],"Scenes",StringComparison.OrdinalIgnoreCase)
             &&Segments[Segments.Length-1].EndsWith(".json",StringComparison.OrdinalIgnoreCase);
         List<string>Created=[];
-        foreach(var File in Directory.EnumerateFiles(Source,"*",SearchOption.AllDirectories).OrderBy(static Item=>Item,StringComparer.OrdinalIgnoreCase)){
+        foreach(var File in EnumerateTemplateFiles(Source).OrderBy(static Item=>Item,StringComparer.OrdinalIgnoreCase)){
             var Relative=File.Substring(Source.Length+1);
             var Segments=Relative.Split(Path.DirectorySeparatorChar,Path.AltDirectorySeparatorChar);
             var Extension=Path.GetExtension(File).ToLowerInvariant();
-            if(Segments.Take(Segments.Length-1).Any(Segment=>SkippedDirectories.Contains(Segment,StringComparer.OrdinalIgnoreCase))
-                ||Extension is ".csproj" or ".sln" or ".slnx"){
+            if(Extension is ".csproj" or ".sln" or ".slnx"){
                 continue;
             }
             var Destination=Path.Combine(ProjectDirectory,Relative);
@@ -93,6 +92,14 @@ internal static class GameProjectGenerator {
             Created.Add(Destination);
         }
         return Created;
+    }
+
+    private static IEnumerable<string> EnumerateTemplateFiles(string DirectoryPath){
+        foreach(var File in Directory.EnumerateFiles(DirectoryPath)){yield return File;}
+        foreach(var Child in Directory.EnumerateDirectories(DirectoryPath)){
+            if(SkippedDirectories.Contains(Path.GetFileName(Child),StringComparer.OrdinalIgnoreCase)){continue;}
+            foreach(var File in EnumerateTemplateFiles(Child)){yield return File;}
+        }
     }
 
     /// <summary>
@@ -213,11 +220,26 @@ internal static class GameProjectGenerator {
         File.WriteAllText(Path.Combine(ProjectDirectory,"nuget.config"),NuGetConfig(FeedDirectory),new UTF8Encoding(false));
         var FileName=Path.GetFileName(ProjectPath);
         new XElement("Solution",new XElement("Configurations",new[]{"Any CPU","Android","Browser"}.Select(P=>new XElement("Platform",new XAttribute("Name",P)))),new XElement("Project",new XAttribute("Path",FileName))).Save(Path.Combine(ProjectDirectory,ProjectName+".slnx"));
+        EnsureWindowsLaunchProfile(ProjectDirectory,ProjectName);
         var EditorFolder=Directory.CreateDirectory(Path.Combine(ProjectDirectory,".vscode"));
         var Launch=new{version="0.2.0",configurations=new[]{new{name=ProjectName,type="dotnet",request="launch",projectPath="${workspaceFolder}/"+FileName}}};
         File.WriteAllText(Path.Combine(EditorFolder.FullName,"launch.json"),JsonSerializer.Serialize(Launch,new JsonSerializerOptions{WriteIndented=true}));
         File.WriteAllText(Path.Combine(EditorFolder.FullName,"extensions.json"),"""{"recommendations":["ms-dotnettools.csdevkit"]}""");
         return ProjectPath;
+    }
+
+    internal static void EnsureWindowsLaunchProfile(string ProjectDirectory,string ProjectName){
+        var PathName=Path.Combine(ProjectDirectory,"Properties","launchSettings.json");
+        if(File.Exists(PathName)){return;}
+        Directory.CreateDirectory(Path.GetDirectoryName(PathName)!);
+        var Profiles=new Dictionary<string,object>{[ProjectName+" (Windows)"]=new {commandName="Project"}};
+        var Temporary=PathName+"."+Guid.NewGuid().ToString("N");
+        try{
+            File.WriteAllText(Temporary,JsonSerializer.Serialize(new {profiles=Profiles},new JsonSerializerOptions{WriteIndented=true}));
+            File.Move(Temporary,PathName);
+        }catch(IOException)when(File.Exists(PathName)){
+            // IDE が作成した設定を優先する。
+        }finally{File.Delete(Temporary);}
     }
 
     private static string SecurityElementEscape(string Value)=>Value.Replace("&","&amp;").Replace("\"","&quot;").Replace("<","&lt;").Replace(">","&gt;");

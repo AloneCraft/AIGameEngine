@@ -2,6 +2,7 @@ using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using CSharpGameEngine.Contracts;
 using CSharpGameEngine.Rendering;
+using CSharpGameEngine.Rendering.Pipeline;
 using TerraFX.Interop.DirectX;
 using TerraFX.Interop.Windows;
 using static TerraFX.Interop.DirectX.D3D_PRIMITIVE_TOPOLOGY;
@@ -41,10 +42,7 @@ public sealed unsafe partial class StageRenderer {
         public float A;
     }
 
-    private byte[]ScreenVertexShaderBytecode=[];
-    private byte[]ScreenPixelShaderBytecode=[];
     private ID3D12RootSignature*ScreenRootSignature;
-    private ID3D12PipelineState*ScreenPipelineState;
     private ID3D12Resource*ScreenVertexBuffer;
     private byte*ScreenVertexMapped;
     private ID3D12DescriptorHeap*ScreenSrvHeap;
@@ -56,11 +54,6 @@ public sealed unsafe partial class StageRenderer {
 
     /// <summary>現在常駐している画面テクスチャ数（診断とテスト用）。</summary>
     public int ResidentScreenTextureCount=>this.ScreenTextures.Count;
-
-    private void ApplyScreenShaders(ShaderArtifactPackage Package){
-        this.ScreenVertexShaderBytecode=Package.GetBytecode("ScreenVSMain");
-        this.ScreenPixelShaderBytecode=Package.GetBytecode("ScreenPSMain");
-    }
 
     /// <summary>
     /// これから描画するフレームのスクリーンレイヤーを設定する。<paramref name="Vertices"/>は描画サーフェス上のピクセル座標（原点は左上）。
@@ -137,7 +130,7 @@ public sealed unsafe partial class StageRenderer {
         int BatchCount=this.ScreenBatchCount;
         this.ScreenBatchCount=0;
         this.CommandList->SetGraphicsRootSignature(this.ScreenRootSignature);
-        this.CommandList->SetPipelineState(this.ScreenPipelineState);
+        this.CommandList->SetPipelineState(this.ResolvePipelineState(StagePipelines.Screen));
         ID3D12DescriptorHeap*Heap=this.ScreenSrvHeap;
         this.CommandList->SetDescriptorHeaps(1,&Heap);
         fixed(D3D12_VIEWPORT*PViewport=&this.Viewport)

@@ -90,6 +90,10 @@ public sealed unsafe partial class StageRenderer {
     }
     /// <summary>次の描画が描く物体を渡す。主パスと影のどちらのルートシグネチャでも、同じ番号の引数に同じ形で置く。</summary>
     private void SetDrawConstants(int ObjectIndex,StageDrawFlags Flags=StageDrawFlags.None,uint ObjectNormalMap=0){
+        if(this.PresentationMode==RenderPresentationMode.Lit&&this.SelectedObjectCount==0
+            &&(Flags&StageDrawFlags.SuppressSelectionTint)==0){
+            Flags|=StageDrawFlags.LightingOnly;
+        }
         StageDrawConstants Draw=new(){ Instance=(uint)ObjectIndex,PresentationMode=(uint)this.PresentationMode,Flags=(uint)Flags,ObjectNormalMap=ObjectNormalMap };
         this.CommandList->SetGraphicsRoot32BitConstants(DrawConstantsRootParameter,DrawConstantCount,&Draw,0);
     }

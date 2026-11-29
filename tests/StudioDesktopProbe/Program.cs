@@ -11,6 +11,10 @@ using Uno.UI.Hosting;
 internal static class Program{
     [STAThread]
     private static int Main(string[] Args){
+        if(Args.Contains("exec")&&Environment.GetEnvironmentVariable("AIGE_TEST_TOPDOWN_SCORE_CHAT")=="1"){
+            TopDownScoreReviewProbe.RunCodexFixture(Args);
+            return 0;
+        }
         if(Args.Contains("--portable-input")){PortableInputProbe.Run();return 0;}
         var Defaults=WorkspaceOptions.Parse([]);
         var Engine=Defaults.Engine;
@@ -27,6 +31,12 @@ internal static class Program{
             return Environment.ExitCode;
         }
         var Options=Defaults with{Games=Path.Combine(Output,"Games")};
+        const string ReportOption="--physics-report-ui=";
+        if(Args.FirstOrDefault(A=>A.StartsWith(ReportOption,StringComparison.Ordinal)) is { } Report){
+            var ReportPath=Path.GetFullPath(Report[ReportOption.Length..]);
+            Builder.App(()=>new PhysicsDiagnosticsProbe(Options,Output,NativeGpu,ReportPath:ReportPath)).Build().Run();
+            return Environment.ExitCode;
+        }
         if(Args.Contains("--physics-diagnostics-ui")){
             const string FixtureOption="--physics-fixture=";
             const string TimingOption="--substep-timing=";
@@ -43,13 +53,23 @@ internal static class Program{
         if(Args.Contains("--asset-window")){
             var Source=Environment.GetEnvironmentVariable("STUDIO_ASSET_PROBE_SOURCE")
                 ??throw new ArgumentException("STUDIO_ASSET_PROBE_SOURCE を設定してください。");
+            var Update=Environment.GetEnvironmentVariable("STUDIO_ASSET_PROBE_UPDATE_FBX");
+            if(Update!=null){
+                if(!Path.GetExtension(Source).Equals(".fbx",StringComparison.OrdinalIgnoreCase)||
+                    !Path.GetExtension(Update).Equals(".fbx",StringComparison.OrdinalIgnoreCase)){
+                    throw new ArgumentException("FBX の再取り込み試験には元ファイルと更新版の FBX が必要です。");
+                }
+                var Copy=Path.Combine(Output,Path.GetFileName(Source));
+                File.Copy(Source,Copy);
+                Source=Copy;
+            }
             const string Game="Asset Window Probe";
             var Workspace=Options.Open();
             Workspace.Create(Game,"TopDown");
             var Asset=Workspace.ImportAssetAsync(Game,Source,default).GetAwaiter().GetResult();
             var Mesh=Asset.Children.FirstOrDefault(Child=>Child is {Name:"Shared Instance",BlenderObject:not null,AssetPath:not null})
                 ??Asset.Children.First(Child=>Child.AssetPath!=null);
-            UnoPlatformHostBuilder.Create().App(()=>new AssetWindowProbe(Options,Game,Asset,Mesh))
+            UnoPlatformHostBuilder.Create().App(()=>new AssetWindowProbe(Options,Game,Asset,Mesh,Update))
                 .UseHeadless(Host=>Host.WithSize(1280,800)).Build().Run();
             return Environment.ExitCode;
         }
@@ -78,13 +98,8 @@ internal static class Program{
             var Folder=Directory.CreateDirectory(Path.Combine(Output,"asset-source")).FullName;
             var Source=Path.Combine(Folder,"crate.gltf");
             AssetReimportProbe.WriteTriangle(Source,1,ReplaceLikeBlender:false,MeshName:"Crate");
-            var Asset=Workspace.ImportAssetAsync(Game,Source,default).GetAwaiter().GetResult();
-            var Mesh=Asset.Children.Single(Child=>Child.Name=="Crate"&&Child.AssetPath!=null);
-            const string ScenePath="Scenes/Lvl_TopDown.json";
-            var Scene=Workspace.Read(Game,ScenePath);
-            var (Text,Id)=SceneEditing.AddImportedMesh(Scene,"Crate",Mesh.AssetPath!,Mesh.HasSkin,0,0,0);
-            Workspace.Save(Game,ScenePath,Text,Scene.Revision);
-            UnoPlatformHostBuilder.Create().App(()=>new AssetReferenceProbe(Options,Game,Source,ScenePath,Id))
+            Workspace.ImportAssetAsync(Game,Source,default).GetAwaiter().GetResult();
+            UnoPlatformHostBuilder.Create().App(()=>new AssetReferenceProbe(Options,Game,Source))
                 .UseHeadless(Host=>Host.WithSize(1280,800)).Build().Run();
             return Environment.ExitCode;
         }
@@ -102,15 +117,42 @@ internal static class Program{
                 .UseHeadless(Host=>Host.WithSize(1280,800)).Build().Run();
             return Environment.ExitCode;
         }
-        if(Args.Contains("--topdown-ui")){
-            Options.Open().Create("TopDown UI","TopDown");
-            UnoPlatformHostBuilder.Create().App(()=>new TopDownSceneProbe(Options)).UseHeadless(Host=>Host.WithSize(1280,800)).Build().Run();
+        if(Args.Contains("--topdown-score-review-ui")){
+            var ReviewOptions=WorkspaceOptions.Parse(Args);
+            var Evidence=Args.ElementAt(Array.IndexOf(Args,"--evidence")+1);
+            UnoPlatformHostBuilder.Create().App(()=>new TopDownScoreReviewProbe(ReviewOptions,Evidence))
+                .UseHeadless(Host=>Host.WithSize(1280,800)).Build().Run();
+            return Environment.ExitCode;
+        }
+        if(Args.Contains("--topdown-debug-ui")){
+            var DebugOptions=WorkspaceOptions.Parse(Args);
+            UnoPlatformHostBuilder.Create().App(()=>new TopDownDebuggerProbe(DebugOptions,Args.Contains("--edit-score"),Args.Contains("--stop-at-breakpoint")))
+                .UseHeadless(Host=>Host.WithSize(1280,800)).Build().Run();
+            return Environment.ExitCode;
+        }
+        var CreationTemplate=Args.FirstOrDefault(Argument=>Argument is "--topdown-creation-ui" or "--topdown-pickup-ui" or "--topdown-camera-light-ui" or "--topdown-particle-ui" or "--thirdperson-creation-ui" or "--firstperson-creation-ui" or "--vehicle-creation-ui") switch{
+            "--firstperson-creation-ui"=>"FirstPerson",
+            "--thirdperson-creation-ui"=>"ThirdPerson",
+            "--vehicle-creation-ui"=>"Vehicle",
+            null=>null,
+            _=>"TopDown"
+        };
+        if(Args.Contains("--topdown-ui")||CreationTemplate!=null){
+            var Pickup=Args.Contains("--topdown-pickup-ui");
+            var Creation=CreationTemplate!=null;
+            if(!Creation){TopDownSceneProbe.Prepare(Options);}
+            var CameraLight=Args.Contains("--topdown-camera-light-ui");
+            var Particle=Args.Contains("--topdown-particle-ui");
+            UnoPlatformHostBuilder.Create().App(()=>new TopDownSceneProbe(Options,Creation,Pickup,CreationTemplate??"TopDown",CameraLight,Particle)).UseHeadless(Host=>Host.WithSize(1280,800)).Build().Run();
             return Environment.ExitCode;
         }
         Options.Open().Create("Studio Test","ThirdPerson");
         if(Args.Contains("--language")){LanguageProbe.Run(Options).GetAwaiter().GetResult();return 0;}
+        var LanguageUi=Args.Contains("--language-ui");
+        if(LanguageUi){Options.Open().Save("Studio Test",Probe.LanguageSourceFile,Probe.LanguageSource,"new");}
         Options.Open().Save("Studio Test",Probe.FlowSourceFile,Probe.FlowSource,"new");
-        UnoPlatformHostBuilder.Create().App(()=>new Probe(Options,Output)).UseHeadless(Host=>Host.WithSize(1280,800)).Build().Run();
+        Options.Open().Save("Studio Test","GameDesign.md","# Studio Probe\n","new");
+        UnoPlatformHostBuilder.Create().App(()=>new Probe(Options,Output,LanguageUi)).UseHeadless(Host=>Host.WithSize(1280,800)).Build().Run();
         return Environment.ExitCode;
     }
 }
@@ -159,7 +201,9 @@ internal sealed class ViewportFallbackProbe(string Output,bool NativeGpu):Applic
     }
 }
 
-internal sealed class Probe(WorkspaceOptions Options,string Output):Application{
+internal sealed class Probe(WorkspaceOptions Options,string Output,bool LanguageUi=false):Application{
+    internal const string LanguageSourceFile="Source/EditorAssist.cs";
+    internal const string LanguageSource="class EditorAssist { int Count => 1; int Read() => this.Count; }";
     internal const string FlowSourceFile="Source/FlowProbe.cs";
     internal const string FlowSource="""
         class FlowProbe
@@ -186,18 +230,69 @@ internal sealed class Probe(WorkspaceOptions Options,string Output):Application{
         this.Resources.MergedDictionaries.Add(new XamlControlsResources());
         var Page=new StudioPage(Options);
         Page.Loaded+=async (_,_)=>{
-            try{await this.Check(Page);}
+            try{if(LanguageUi){await this.CheckLanguage(Page);}else{await this.Check(Page);}}
             catch(Exception Error){Console.Error.WriteLine(Error);Environment.ExitCode=1;}
             finally{Page.Stop();this.Exit();}
         };
         this.TestWindow=new Window{Content=Page};
         this.TestWindow.Activate();
     }
+
+    private async Task CheckLanguage(StudioPage Page){
+        T Find<T>(string Name) where T:FrameworkElement=>(T)Page.FindName(Name);
+        Find<CheckBox>("Audio").IsChecked=false;
+        Find<ListView>("Files").SelectedItem=LanguageSourceFile;
+        await Task.Yield();
+        var Code=Find<TextBox>("Code");
+        var Suggestions=Find<ListView>("Suggestions");
+        var Status=Find<TextBlock>("Status");
+        if(Code.Text!=LanguageSource||Find<Grid>("SourceDock").Visibility!=Visibility.Visible){
+            throw new InvalidDataException("検証用の C# を開けません: "+Status.Text);
+        }
+        var Cursor=Code.Text.IndexOf("this.Count",StringComparison.Ordinal)+"this.".Length;
+        Code.Text=LanguageSource.Remove(Cursor,"Count".Length);
+        Code.Select(Cursor,0);
+        await WaitFor(()=>Suggestions.Visibility==Visibility.Visible&&Suggestions.Items.Any(Item=>Item.ToString()=="Count"),
+            "ピリオド直後に Count を補完できません");
+        Console.WriteLine("コード画面がピリオド直後に Count の補完候補を表示しました。");
+        Code.Text=LanguageSource.Replace("this.Count","this.MissingMember",StringComparison.Ordinal);
+        Code.Select(0,0);
+        await Task.Yield();
+        var Inspect=Find<StackPanel>("CodeTools").Children.OfType<Button>().Single(Button=>Equals(Button.Content,"検査"));
+        var Invoke=(IInvokeProvider)new ButtonAutomationPeer(Inspect);
+        Invoke.Invoke();
+        await WaitFor(()=>Suggestions.Visibility==Visibility.Visible&&Suggestions.Items.Any(Item=>
+            Item.ToString()!.Contains("MissingMember",StringComparison.Ordinal)),"未保存のエラーを表示できません");
+        if(Options.Open().Read("Studio Test",LanguageSourceFile).Text!=LanguageSource){
+            throw new InvalidDataException("検査によって未保存のコードがディスクに書き込まれました。");
+        }
+        Console.WriteLine("未保存コードの MissingMember を検査で表示しました。");
+
+        async Task WaitFor(Func<bool> Completed,string Error){
+            var Deadline=DateTime.UtcNow.AddMinutes(2);
+            while(!Completed()&&DateTime.UtcNow<Deadline){await Task.Delay(75);}
+            if(!Completed()){throw new InvalidDataException(Error+": "+Status.Text);}
+        }
+    }
+
     private async Task Check(StudioPage Page){
         T Control<T>(string Name)where T:FrameworkElement=>(T)Page.FindName(Name);
         Control<CheckBox>("Audio").IsChecked=false;
         if(Control<Grid>("ViewportDock").Visibility!=Visibility.Visible||Control<Grid>("SceneDock").Visibility!=Visibility.Visible){
-            throw new InvalidDataException("初期画面でビューポートとシーン階層が表示されません。");
+            throw new InvalidDataException("初期画面でビューポートと詳細パネルが表示されません。");
+        }
+        var Project=Control<Border>("ContentDock");
+        var Right=Control<Grid>("DetailsPanel");
+        if(Grid.GetColumn(Project)>=Grid.GetColumn(Right)||Control<ScrollViewer>("GameProject").Visibility!=Visibility.Visible){
+            throw new InvalidDataException("初期画面の左側にゲーム構造が表示されません。");
+        }
+        ((IInvokeProvider)new ButtonAutomationPeer(Control<Button>("CloseProjectButton"))).Invoke();
+        await Task.Yield();
+        if(Project.Visibility!=Visibility.Collapsed){throw new InvalidDataException("左パネルを閉じられません。");}
+        ((IInvokeProvider)new ButtonAutomationPeer(Control<Button>("ProjectSearchButton"))).Invoke();
+        await Task.Yield();
+        if(Project.Visibility!=Visibility.Visible||Right.Visibility!=Visibility.Visible){
+            throw new InvalidDataException("検索時に左右パネルの表示が不正です。");
         }
         var Forward=CameraFlight.Step(FlightKeys.Forward,MathF.PI/2,.01f,5);
         var Diagonal=CameraFlight.Step(FlightKeys.Forward|FlightKeys.Right,0,.01f,5);
@@ -208,6 +303,54 @@ internal sealed class Probe(WorkspaceOptions Options,string Output):Application{
         }
         var Files=Control<ListView>("Files");
         var Search=Control<TextBox>("FileSearch");
+        var Settings=(IInvokeProvider)new ButtonAutomationPeer(Control<Button>("StudioSettingsButton"));
+        Settings.Invoke();
+        await Task.Yield();
+        var Key=Control<PasswordBox>("AiApiKeyInput");
+        var ApplyKey=(IInvokeProvider)new ButtonAutomationPeer(Control<Button>("ApplyAiKeyButton"));
+        var ClearKey=Control<Button>("ClearAiKeyButton");
+        var Connection=Control<TextBlock>("AiConnectionStatus");
+        Key.Password="sk-test-fixture";
+        ApplyKey.Invoke();
+        await Task.Yield();
+        if(Key.Password.Length!=0||!ClearKey.IsEnabled||!Connection.Text.Contains("この起動中のみ",StringComparison.Ordinal)){
+            throw new InvalidDataException("API キーの設定後に入力欄または接続表示が正しく更新されません。");
+        }
+        ((IInvokeProvider)new ButtonAutomationPeer(ClearKey)).Invoke();
+        await Task.Yield();
+        if(ClearKey.IsEnabled||Connection.Text!="Codex CLI"){throw new InvalidDataException("API キーの設定を解除できません。");}
+        Settings.Invoke();
+        await Task.Yield();
+        var Library=Control<Grid>("FileLibrary");
+        var PreviousVisibility=Library.Visibility;
+        Library.Visibility=Visibility.Visible;
+        Files.ApplyTemplate();
+        Page.UpdateLayout();
+        for(var Attempt=0;Attempt<20&&Files.ContainerFromIndex(1)==null;Attempt++){
+            await Task.Delay(30);
+            Page.UpdateLayout();
+        }
+        var FontPicker=Control<ComboBox>("ContentFontSize");
+        foreach(var FontIndex in new[]{0,3}){
+            FontPicker.SelectedIndex=FontIndex;
+            Page.UpdateLayout();
+            if(Files.ContainerFromIndex(0) is not ListViewItem First||Files.ContainerFromIndex(1) is not ListViewItem Second){
+                throw new InvalidDataException($"ファイル一覧の先頭がレイアウトされません。項目数 {Files.Items.Count}、一覧の高さ {Files.ActualHeight:F2} px");
+            }
+            var Pitch=Second.TransformToVisual(Files).TransformPoint(new(0,0)).Y-First.TransformToVisual(Files).TransformPoint(new(0,0)).Y;
+            if(Math.Abs(Pitch-First.ActualHeight-2)>.01||FontIndex==0&&Math.Abs(Pitch-16)>.01){
+                throw new InvalidDataException($"ファイル一覧の行ピッチ {Pitch:F2} px、行間 {Pitch-First.ActualHeight:F2} px");
+            }
+            var Label=Descendants(First).OfType<TextBlock>().First(Text=>Text.Text==(string)Files.Items[0]);
+            if(Label.FontSize!=Files.FontSize){throw new InvalidDataException("ファイル名に文字サイズの設定が反映されません。");}
+            Console.WriteLine($"ファイル一覧の文字サイズ {Label.FontSize:F0} px、行ピッチ {Pitch:F2} px、行間 {Pitch-First.ActualHeight:F2} px");
+        }
+        FontPicker.SelectedIndex=0;
+        Library.Visibility=PreviousVisibility;
+        Files.SelectedItem="GameDesign.md";
+        if(Control<ToggleButton>("SpecificationTab").IsChecked!=true||Control<TextBox>("Code").Text.Trim()!="# Studio Probe"){
+            throw new InvalidDataException("Markdown を開くと仕様画面に切り替わりません。");
+        }
         Search.Text="FlowProbe.cs";await Task.Yield();
         if(!Files.Items.Cast<string>().SequenceEqual([FlowSourceFile])){throw new InvalidDataException("ライブラリ検索による絞り込みに失敗しました。");}
         Search.Text="";await Task.Yield();
@@ -218,6 +361,12 @@ internal sealed class Probe(WorkspaceOptions Options,string Output):Application{
         var ChatTab=(IToggleProvider)new ToggleButtonAutomationPeer(Control<ToggleButton>("ChatTab"));
         ChatTab.Toggle();
         if(Control<Grid>("ChatDock").Visibility!=Visibility.Visible){throw new InvalidDataException("AI チャットを開けません。");}
+        var Prompt=Control<TextBox>("Prompt");
+        Prompt.Text="未送信";
+        ChatTab.Toggle();
+        ChatTab.Toggle();
+        if(Prompt.Text!="未送信"){throw new InvalidDataException("AI タブを開き直すと下書きが失われます。");}
+        Prompt.Text="";
         ChatTab.Toggle();
         var Code=Control<TextBox>("Code");
         var Workspace=Options.Open();
@@ -309,8 +458,24 @@ internal sealed class Probe(WorkspaceOptions Options,string Output):Application{
         }
         var Transform=Cards.Children.Cast<Expander>().First(C=>C.Header?.ToString()=="Transform");
         var Body=(StackPanel)Transform.Content;
-        var R=Body.Children.OfType<Grid>().SelectMany(Grid=>Grid.Children.OfType<TextBox>())
+        var R=Body.Children.OfType<Grid>().SelectMany(Grid=>Grid.Children.OfType<Grid>()).SelectMany(Axis=>Axis.Children.OfType<TextBox>())
             .Single(Input=>Microsoft.UI.Xaml.Automation.AutomationProperties.GetName(Input)=="Position.R");
+        foreach(var FontIndex in new[]{0,3}){
+            Control<ComboBox>("ContentFontSize").SelectedIndex=FontIndex;
+            Page.UpdateLayout();
+            CheckRowGaps(Control<StackPanel>("GameProjectItems"));
+            CheckRowGaps(Cards);
+            CheckRowGaps(Body);
+        }
+        Control<ComboBox>("ContentFontSize").SelectedIndex=0;
+        if(!R.Padding.Equals(new Thickness(1))||!Search.Padding.Equals(new Thickness(1))){
+            throw new InvalidDataException("座標入力欄または検索欄の枠内余白が 1 px ではありません。");
+        }
+        Page.UpdateLayout();
+        var Header=Descendants(Transform).OfType<ToggleButton>().FirstOrDefault(Button=>Equals(Button.Content,Transform.Header));
+        if(Header==null||!Header.Padding.Equals(new Thickness(1))||Header.ActualHeight>=25||R.ActualHeight>=25){
+            throw new InvalidDataException($"既定の最小高が残っています。見出し {Header?.ActualHeight} px、座標入力欄 {R.ActualHeight} px。");
+        }
         var ScenePath=(string)Files.SelectedItem;
         var Before=Workspace.Read("Studio Test",ScenePath);
         R.Text="12.375";await Task.Yield();Save.Invoke();await Task.Yield();
@@ -329,5 +494,27 @@ internal sealed class Probe(WorkspaceOptions Options,string Output):Application{
         var FileName=Path.Combine(Output,"studio.png");
         File.WriteAllBytes(FileName,Png.ToArray());
         Console.WriteLine("ファイル選択、保存成功、競合保護、選択枠、描画を確認しました。 "+FileName);
+
+        static void CheckRowGaps(StackPanel Panel){
+            var Rows=Panel.Children.OfType<FrameworkElement>().Where(Row=>Row.Visibility==Visibility.Visible&&Row.ActualHeight>0).ToArray();
+            if(Rows.Length<2){throw new InvalidDataException(Panel.Name+" の行間を測定できません。");}
+            for(var Index=1;Index<Rows.Length;Index++){
+                var Before=Rows[Index-1];
+                var After=Rows[Index];
+                var Bottom=Before.TransformToVisual(Panel).TransformPoint(new(0,Before.ActualHeight)).Y;
+                var Top=After.TransformToVisual(Panel).TransformPoint(new(0,0)).Y;
+                if(Math.Abs(Top-Bottom-2)>.01){
+                    throw new InvalidDataException($"{Panel.Name} の行間が {Top-Bottom:F2} px です。");
+                }
+            }
+        }
+
+        static IEnumerable<DependencyObject> Descendants(DependencyObject Root){
+            for(var Index=0;Index<Microsoft.UI.Xaml.Media.VisualTreeHelper.GetChildrenCount(Root);Index++){
+                var Child=Microsoft.UI.Xaml.Media.VisualTreeHelper.GetChild(Root,Index);
+                yield return Child;
+                foreach(var Descendant in Descendants(Child)){yield return Descendant;}
+            }
+        }
     }
 }

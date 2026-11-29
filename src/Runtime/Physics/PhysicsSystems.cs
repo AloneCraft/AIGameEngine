@@ -36,7 +36,8 @@ internal struct PhysicsBodySync:ISystem {
             Host.Physics.Active.ReportSyncFailure(Entity,PhysicsFaultType.ReferenceFrameMismatch);
             return;
         }
-        if(RigidBody.MotionType==PhysicsMotionType.Dynamic&&State.World.TryGetComponent(Entity,out Parent Parent)&&State.World.IsAlive(Parent.Value)){
+        if(RigidBody.MotionType==PhysicsMotionType.Dynamic&&State.World.TryGetComponent(Entity,out Parent Parent)
+            &&State.World.IsAlive(Parent.Value)&&!IsIdentitySceneParent(Entity,Parent.Value,ref State.World)){
             Domain.ReportSyncFailure(Entity,PhysicsFaultType.InvalidHierarchy);
             return;
         }
@@ -55,11 +56,31 @@ internal struct PhysicsBodySync:ISystem {
     private static LogicalQuaternion ResolveRotation(Entity Entity,ref State State)=>
         State.World.TryGetComponent(Entity,out PhysicsRotation Rotation)?Rotation.Value:LogicalQuaternion.Identity;
 
+    private static bool IsIdentitySceneParent(Entity Body,Entity ParentEntity,ref CSharpGameEngine.Entities.World World){
+        // シーンの入れ物だけを許す。座標を持つ親の子では物理の書き戻しをローカル位置として扱えない。
+        var Scene=World.GetOwningScene(Body);
+        return !Scene.IsNone&&World.GetSceneRoot(Scene)==ParentEntity
+            &&!World.TryGetComponent(ParentEntity,out Transform _)
+            &&!World.TryGetComponent(ParentEntity,out Parent _);
+    }
+
+}
+
+[SystemPhase(SystemPhase.PhysicsSimulation)]
+[ExecuteInEditor(Realtime=true)]
+[RunsAfter(typeof(StaticMeshColliderSync))]
+internal struct PhysicsDistanceJointSync:ISystem {
+    public void Update(Entity Entity,in Transform Transform,in DistanceJoint Joint,IPhysicsHost Host,ref State State){
+        if(Host.Physics.TryGetSimulatedDomain(Transform.Frame,out var Domain)){
+            Domain.StageDistanceJoint(Entity,Joint,ref State.World);
+        }
+    }
 }
 
 /// <summary>実行中のゲームで物理ワールドをステップする。M0097：エディター側のワールドはシーンのボディを登録するだけで、時間を進めない。そのため物理デバッグ表示は Scene ビューが描画するオブジェクトに一致する。</summary>
 [SystemPhase(SystemPhase.PhysicsSimulation)]
 [ExecuteInEditor(Realtime=true)]
+[RunsAfter(typeof(PhysicsDistanceJointSync))]
 [RunsAfter(typeof(StaticMeshColliderSync))]
 internal struct PhysicsStep:IWorldSystem {
     public void Update(IPhysicsHost Host,ref State State){

@@ -186,6 +186,20 @@ public static class GltfImporter {
         return ImportScene(Model,Options);
     }
 
+    /// <summary>自己完結した GLB から形状・スキンとクリップを一度に読み込む。</summary>
+    public static (GltfSceneImportResult Scene,GltfAnimationImportResult Animations) ImportGlbAsset(Stream Source,GltfImportOptions? Options=null){
+        ArgumentNullException.ThrowIfNull(Source);
+        Options??=new GltfImportOptions();
+        Options.Validate();
+        ModelRoot Model;
+        try{Model=ModelRoot.ReadGLB(Source);}
+        catch(Exception Ex){
+            var Error=SceneFailed($"Failed to parse GLB: {Ex.Message}");
+            return (Error,GltfAnimationImportResult.Failed(Error.Diagnostics));
+        }
+        return (ImportScene(Model,Options),ImportAnimations(Model,[]));
+    }
+
     private static GltfSceneImportResult ImportScene(ModelRoot Model,GltfImportOptions Options){
         if(Model.DefaultScene is null){
             return SceneFailed("glTF file has no default scene.");
@@ -725,6 +739,10 @@ public static class GltfImporter {
         } catch(Exception Ex){
             return GltfAnimationImportResult.Failed([new GltfImportDiagnostic(GltfImportDiagnosticSeverity.Error,$"Failed to parse glTF file '{FullPath}': {Ex.Message}")]);
         }
+        return ImportAnimations(Model,Diagnostics);
+    }
+
+    private static GltfAnimationImportResult ImportAnimations(ModelRoot Model,List<GltfImportDiagnostic> Diagnostics){
         List<ImportedAnimationClip>Clips=[];
         foreach(var Animation in Model.LogicalAnimations){
             List<ImportedJointTrack>Tracks=[];

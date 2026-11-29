@@ -81,6 +81,7 @@ internal readonly struct SceneEmitNode(
         string LocalName,
         string PathDisplay,
         string?Name,
+        Guid NodeId,
         ImmutableArray<SceneEmitComponent>Components,
         ImmutableArray<SceneEmitNode>Children) : IEquatable<SceneEmitNode> {
     /// <summary>生成コードのローカル変数名(<c>Node</c>/<c>Node_0</c>/<c>Node_0_1</c>)。<c>NodePath</c>から機械的に導出する。</summary>
@@ -90,6 +91,7 @@ internal readonly struct SceneEmitNode(
     internal readonly string PathDisplay=PathDisplay;
 
     internal readonly string?Name=Name;
+    internal readonly Guid NodeId=NodeId;
 
     internal readonly ImmutableArray<SceneEmitComponent>Components=Components;
 
@@ -99,6 +101,7 @@ internal readonly struct SceneEmitNode(
         return string.Equals(this.LocalName,Other.LocalName,StringComparison.Ordinal)
             &&string.Equals(this.PathDisplay,Other.PathDisplay,StringComparison.Ordinal)
             &&string.Equals(this.Name,Other.Name,StringComparison.Ordinal)
+            &&this.NodeId==Other.NodeId
             &&SceneEmitEquality.SequenceEqual(this.Components,Other.Components)
             &&SceneEmitEquality.SequenceEqual(this.Children,Other.Children);
     }
@@ -108,7 +111,7 @@ internal readonly struct SceneEmitNode(
     public override int GetHashCode()=>SceneEmitEquality.Combine(
         SceneEmitEquality.OrdinalHash(this.LocalName),
         SceneEmitEquality.OrdinalHash(this.PathDisplay),
-        SceneEmitEquality.OrdinalHash(this.Name),
+        SceneEmitEquality.Combine(SceneEmitEquality.OrdinalHash(this.Name),this.NodeId.GetHashCode()),
         SceneEmitEquality.CombineHashCodes(this.Components),
         SceneEmitEquality.CombineHashCodes(this.Children));
 }

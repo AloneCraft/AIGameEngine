@@ -11,7 +11,8 @@ internal sealed class CodexChat {
         if(!File.Exists(Mcp)){throw new FileNotFoundException("MCP サーバーをビルドしてください。",Mcp);}
         var Args=new List<string>{Mcp,"--engine",Options.Engine,"--games",Options.Games};
         if(Options.Assets!=null){Args.AddRange(["--assets",Options.Assets]);}
-        var Info=new ProcessStartInfo(OperatingSystem.IsWindows()?"codex.exe":"codex"){
+        var Executable=Environment.GetEnvironmentVariable("AIGE_CODEX_EXECUTABLE");
+        var Info=new ProcessStartInfo(string.IsNullOrWhiteSpace(Executable)?OperatingSystem.IsWindows()?"codex.exe":"codex":Executable){
             WorkingDirectory=Path.Combine(Options.Games,Game),UseShellExecute=false,CreateNoWindow=true,
             RedirectStandardInput=true,RedirectStandardOutput=true,RedirectStandardError=true,
             StandardInputEncoding=new UTF8Encoding(false),StandardOutputEncoding=Encoding.UTF8,StandardErrorEncoding=Encoding.UTF8

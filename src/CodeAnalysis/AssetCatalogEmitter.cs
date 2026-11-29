@@ -21,7 +21,7 @@ internal static partial class AssetCatalogEmitter {
     internal static readonly DiagnosticDescriptor MissingAsset=new(
         id:"SCENE208",
         title:"A scene refers to an asset file that does not exist",
-        messageFormat:"The asset '{0}' is not a file of the project (Assets must hold a .wav, .glb, .gltf, .fbx, .png or .jpg with this path)",
+        messageFormat:"The asset '{0}' is not a supported file of the project with this path",
         category:"CSharpGameEngine.Entities.CodeGen",
         defaultSeverity:DiagnosticSeverity.Error,
         isEnabledByDefault:true);
@@ -81,6 +81,7 @@ internal static partial class AssetCatalogEmitter {
             ".glb" or ".gltf" or ".fbx"=>"ModelAsset",
             ".png" or ".jpg" or ".jpeg"=>"TextureAsset",
             ".cgefont"=>"FontAsset",
+            ".cgesky"=>SurfaceSkyKind,
             DataAssetExtension=>DataAssetKind,
             _=>null,
         };
@@ -89,6 +90,7 @@ internal static partial class AssetCatalogEmitter {
     /// <summary>データアセット (ADR-0079)：シーンコンポーネントと同様にコンパイルされる、<c>[DataAsset]</c> 型の値 1 つ。</summary>
     internal const string DataAssetExtension=".cgeasset";
     private const string DataAssetKind="DataAsset";
+    private const string SurfaceSkyKind="SurfaceSky";
 
     /// <summary>コンパイル内容に照らして読み取ったデータアセットファイル。その値を C# として表すか、カタログから除外する原因となる問題を表す。</summary>
     internal readonly struct DataAssetModel(string RelativePath,string?TypeFullyQualifiedName,string?Expression,ImmutableArray<Diagnostic>Diagnostics) {
@@ -116,6 +118,7 @@ internal static partial class AssetCatalogEmitter {
         }
         var Images=ReadImages(Context,ImageMetadata);
         var Root=new Folder("Assets");
+        AssetPaths=AssetPaths.Where(Path=>KindOf(Path)!=SurfaceSkyKind).ToImmutableArray();
         var Names=AssetCatalogLayout.Map(AssetPaths);
         foreach(var Path in AssetPaths.Distinct(StringComparer.Ordinal).OrderBy(static P=>P,StringComparer.Ordinal)){
             var Segments=Path.Split('/');
@@ -147,11 +150,22 @@ internal static partial class AssetCatalogEmitter {
             var Source=Text.ToString();
             foreach(Match Found in AssetPathPattern.Matches(Source)){
                 var Asset=Found.Groups[1].Value;
-                if(Known.Contains(Asset)){ continue; }
+                if(Known.Contains(Asset)||IsKnownClipSource(Asset,Known)){ continue; }
                 var Span=new TextSpan(Found.Groups[1].Index,Found.Groups[1].Length);
                 Context.ReportDiagnostic(Diagnostic.Create(MissingAsset,Location.Create(Path,Span,Text.Lines.GetLinePositionSpan(Span)),Asset));
             }
         }
+    }
+
+    private static bool IsKnownClipSource(string Asset,HashSet<string>Known){
+        // Animation references can select a named clip from a glTF file.
+        var Separator=Asset.IndexOf(':');
+        if(Separator<0||Separator==Asset.Length-1||Separator<Asset.LastIndexOf('/')||
+            Asset.IndexOf(':',Separator+1)>=0){ return false; }
+        var Source=Asset.Substring(0,Separator);
+        var Extension=System.IO.Path.GetExtension(Source);
+        return (Extension.Equals(".glb",StringComparison.OrdinalIgnoreCase)||
+            Extension.Equals(".gltf",StringComparison.OrdinalIgnoreCase))&&Known.Contains(Source);
     }
 
     private static void Write(Folder Node,int Depth,List<string>Lines,Dictionary<string,DataAssetModel>DataByPath,Dictionary<string,CSharpGameEngine.CodeAnalysis.ImageContract.ImageImportSettings>Images){

@@ -47,6 +47,8 @@ public struct SkyAtmosphere() {
     public float OtherTentTipAltitudeKm=25f;
     public float OtherTentWidthKm=30f;
     public float MultiScatteringFactor=1f;
+    /// <summary>多重散乱 LUT の角度積分を惑星の局所鉛直の上下2方向で近似する。</summary>
+    public bool UseVerticalMultiScatteringSamples;
     /// <summary>太陽円盤の全角直径（度数。UnrealのDirectionalLight Source Angle）。</summary>
     [Angle(AngleUnit.Degrees)]
     public float SunDiskAngleDegrees=0.5357f;
@@ -108,6 +110,9 @@ public struct PostProcessVolume() {
     public float ExposureCompensation=1f;
     public ToneMapperKind ToneMapper=ToneMapperKind.UnrealFilmic;
     public float BloomIntensity=0.675f;
+    /// <summary>画面中心から離れるほど光量を落とす周辺減光の強度。0 で無効。</summary>
+    public float VignetteIntensity;
+    internal readonly float DisplayVignette()=>float.IsFinite(this.VignetteIntensity)?Math.Clamp(this.VignetteIntensity,0f,1f):0f;
     /// <summary>間接光に対するスクリーン空間アンビエントオクルージョンの強度。0でオフ、1はUnrealの既定値0.5。</summary>
     public float AmbientOcclusionIntensity=0.5f;
     /// <summary>ワールド空間でのアンビエントオクルージョン半径（m、Unrealでは200 cm）。</summary>
@@ -178,6 +183,8 @@ public struct GlobalIlluminationVolume() {
     /// <summary>プローブ更新時に前回の結果を残す重み（0なら置き換え）。</summary>
     public float Hysteresis=0.5f;
     public float Intensity=1f;
+    /// <summary>ボリューム中心を原点としてベイクした天空遮蔽データ。WebGPU で使用する。</summary>
+    public string? SurfaceSkyOcclusionAsset;
 }
 /// <summary>
 /// ボリュームクラウド（ADR-0078/M0110）。UnrealのVolumetricCloudコンポーネントと既定クラウドマテリアル

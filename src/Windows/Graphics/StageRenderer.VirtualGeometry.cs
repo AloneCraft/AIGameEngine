@@ -194,9 +194,9 @@ public sealed unsafe partial class StageRenderer {
         return Resource;
     }
     /// <summary><paramref name="Desc"/> の仮想ジオメトリの版の PSO。版が無い（観察者の表示など）か、選択をまだ作っていなければ null（その描画は元のメッシュで描く）。</summary>
-    private ID3D12PipelineState*VirtualGeometryPipelineFor(in StagePipelineDesc Desc){
+    private StagePipelineDesc?VirtualGeometryPipelineFor(in StagePipelineDesc Desc){
         if(this.VirtualGeometrySelectionPipeline==null){ return null; }
-        return StagePipelines.VirtualGeometry(Desc) is{ }Variant?this.ResolvePipelineState(Variant):null;
+        return StagePipelines.VirtualGeometry(Desc);
     }
     /// <summary>
     /// 主ビューから見て描く塊を、仮想ジオメトリを持つ物体ごとに選ぶ（<see cref="StagePass.VirtualGeometrySelection"/>）。
@@ -204,7 +204,7 @@ public sealed unsafe partial class StageRenderer {
     /// </summary>
     private void RecordVirtualGeometrySelection(ref FrameRecording Recording){
         this.VirtualGeometryObjectsDrawnLastFrameForTesting=0;
-        if(this.VirtualGeometryMeshes.Length==0||StagePipelines.VirtualGeometry(Recording.MainPipelineDesc) is not{ }Variant||this.ResolvePipelineState(Variant)==null){
+        if(this.VirtualGeometryMeshes.Length==0||StagePipelines.VirtualGeometry(Recording.MainPipelineDesc) is null){
             this.ClearVirtualGeometrySelection();
             return;
         }
@@ -354,12 +354,11 @@ public sealed unsafe partial class StageRenderer {
     /// 1 つでも描いたら <paramref name="Desc"/> の PSO に戻して終わる。描いた物体の数を返す。ルートシグネチャ・描画先・視点は呼び出し側が設定済みであること。
     /// </summary>
     private int DrawSelectedVirtualGeometry(in StagePipelineDesc Desc,uint RootParameter,Func<int,bool>?Include,StageDrawFlags Flags=StageDrawFlags.None,VirtualGeometryList List=VirtualGeometryList.Selected){
-        var Pipeline=this.VirtualGeometryPipelineFor(Desc);
-        if(Pipeline==null){ return 0; }
+        if(this.VirtualGeometryPipelineFor(Desc) is not{ }Variant){ return 0; }
         var Drawn=0;
         for(var ObjectIndex=0;ObjectIndex<this.ObjectCount;ObjectIndex++){
             if(!this.DrawsWithVirtualGeometry(ObjectIndex)||Include is not null&&!Include(ObjectIndex)){ continue; }
-            if(Drawn==0){ this.CommandList->SetPipelineState(Pipeline); }
+            if(Drawn==0){ this.CommandList->SetPipelineState(this.ResolvePipelineState(Variant)); }
             ref var Object=ref this.VirtualGeometryObjects[ObjectIndex];
             ref var Mesh=ref this.VirtualGeometryMeshes[Object.MeshIndex];
             this.SetDrawConstants(ObjectIndex,Flags,Mesh.ObjectNormalMap);
@@ -384,10 +383,9 @@ public sealed unsafe partial class StageRenderer {
     private bool DrawVirtualGeometryProxy(int ObjectIndex,in StagePipelineDesc Desc,uint RootParameter,StageDrawFlags Flags){
         var MeshIndex=this.ObjectMeshIndices[ObjectIndex];
         if(!this.MeshHasVirtualGeometry(MeshIndex)){ return false; }
-        var Pipeline=this.VirtualGeometryPipelineFor(Desc);
-        if(Pipeline==null){ return false; }
+        if(this.VirtualGeometryPipelineFor(Desc) is not{ }Variant){ return false; }
         ref var Mesh=ref this.VirtualGeometryMeshes[MeshIndex];
-        this.CommandList->SetPipelineState(Pipeline);
+        this.CommandList->SetPipelineState(this.ResolvePipelineState(Variant));
         this.SetDrawConstants(ObjectIndex,Flags,Mesh.ObjectNormalMap);
         this.BindVirtualGeometry(RootParameter,Mesh,Mesh.ProxyClusters->GetGPUVirtualAddress());
         this.CommandList->ExecuteIndirect(this.VirtualGeometryCommandSignature,1,Mesh.ProxyArguments,0,null,0);

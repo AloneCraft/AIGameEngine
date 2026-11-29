@@ -1,27 +1,49 @@
 using Microsoft.UI.Xaml.Automation;
+using Microsoft.UI.Xaml.Controls.Primitives;
+using Microsoft.UI.Xaml.Input;
 using AIGameEngine.Authoring;
 
 namespace AIGameEngine.Studio;
 
 public sealed partial class StudioPage{
     private readonly CubeViewport NavigationPreview=new(){Animate=false};
+    private readonly ViewportTransformShortcut TransformShortcuts=new();
     private string[] LibraryFiles=[];
     private string? OpenScenePath;
     private Document? ViewportDocument;
     private ScenePreviewGeometry? SceneGeometry;
     private CancellationTokenSource? ViewportLoad;
+    private enum StudioMode { Scene, Code, Specification, Assets, Ai }
+    private enum DetailsTab { Details, Hierarchy, Ecs }
+    private StudioMode ActiveMode;
+    private DetailsTab ActiveDetails;
+    private bool FileProjectSelected;
+    private bool AssetDetailsSelected;
+    private bool UpdatingDetails;
+    private double ProjectWidth=236;
+    private double DetailsWidth=332;
+    private string? LastCodePath;
+    private string? LastSpecificationPath;
+    private readonly Dictionary<string,string> LastSceneNodes=new(StringComparer.Ordinal);
     private static bool IsScenePath(string PathName)=>PathName.StartsWith("Scenes/",StringComparison.OrdinalIgnoreCase)
         &&PathName.EndsWith(".json",StringComparison.OrdinalIgnoreCase);
     internal void ClearViewportInput()=>this.NavigationPreview.ClearInput();
 
     private void InitializeViewport(){
         AutomationProperties.SetName(this.NavigationPreview.InputHost,"シーンビューポート");
+        this.NavigationPreview.KeyboardCommand=Key=>{
+            if(this.ActiveNodeId==null){return false;}
+            var Mode=this.TransformShortcuts.Resolve(Key);
+            if(Mode==null){return false;}
+            this.SetGizmoMode(Mode.Value.Mode,Mode.Value.Label);
+            return true;
+        };
         this.NavigationPreview.InputHost.PointerPressed+=(_,Args)=>{
             var Point=Args.GetCurrentPoint(this.NavigationPreview);
             if(!Point.Properties.IsLeftButtonPressed||this.SceneGeometry==null){return;}
             if(this.BeginGizmoDrag(Args,Point.Position)){return;}
-            var (Origin,Direction)=this.NavigationPreview.PointerRay(Point.Position);
-            var Id=this.SceneGeometry.Pick(Origin,Direction);
+            var Ray=this.NavigationPreview.PointerRay(Point.Position);
+            var Id=this.SceneGeometry.Pick(Ray.Origin,Ray.Direction,Ray.Near,Ray.Far);
             if(Id!=null){this.Nodes.SelectedItem=this.Nodes.Items.OfType<Grid>().FirstOrDefault(Row=>((SceneEntry)Row.Tag).Id==Id);}
         };
         this.NavigationPreview.InputHost.PointerReleased+=this.EndGizmoDrag;
@@ -32,13 +54,15 @@ public sealed partial class StudioPage{
             this.ViewportNotice.Text=this.NavigationPreview.IsWebGpuInitialized==false
                 ?"WebGPU ビューポートを利用できません。":"WebGPU を初期化しています…";
             this.ViewportNotice.Visibility=this.NavigationPreview.IsWebGpuInitialized==true?Visibility.Collapsed:Visibility.Visible;
-            this.DrawPhysicsOverlay();
+            this.DrawGizmo();
         });
         this.SetViewportMode(true);
+        this.WorkspaceGrid.SizeChanged+=(_,_)=>this.UpdatePanelWidths();
     }
 
     private void ShowViewport(object Sender,RoutedEventArgs Args){
         this.Command(Sender,()=>{
+            if(this.OpenScenePath is { } ScenePath&&this.Current?.Path!=ScenePath){this.OpenProjectFile(ScenePath);}
             this.SetViewportMode(true);
             if(this.Current is { } Doc&&IsScenePath(Doc.Path)){
                 this.FlushInspector();
@@ -58,6 +82,7 @@ public sealed partial class StudioPage{
             this.SceneGeometry=null;
             this.NavigationPreview.ShowScene(null,default,1,false);
             this.ViewportTitle.Text="シーンビューポート";
+            this.UpdateWorkTab();
             this.SceneNotice.Text="";
             return;
         }
@@ -66,6 +91,7 @@ public sealed partial class StudioPage{
             this.NavigationPreview.ShowScene([],default,1,false);
         }
         this.ViewportTitle.Text=Path.GetFileNameWithoutExtension(Doc.Path);
+        this.UpdateWorkTab();
         this.SceneNotice.Text="シーンを読み込み中…";
         using var Load=CancellationTokenSource.CreateLinkedTokenSource(this.Lifetime.Token);
         this.ViewportLoad=Load;
@@ -93,40 +119,262 @@ public sealed partial class StudioPage{
     private void HighlightSceneNode(){
         this.NavigationPreview.HighlightNode(
             this.SceneGeometry is { } Geometry&&this.ActiveNodeId is { } Id?Array.IndexOf(Geometry.Nodes,Id):-1);
+        this.UpdateDetails();
         this.DrawGizmo();
     }
-    private void ShowSource(object Sender,RoutedEventArgs Args){
-        this.SetViewportMode(false);
+    private void ShowSource(object Sender,RoutedEventArgs Args)=>this.Command(Sender,()=>{
+        if(IsSpecificationPath(this.Current?.Path)||this.Current==null||IsScenePath(this.Current.Path)){
+            var CodePath=this.LastCodePath??this.LibraryFiles.FirstOrDefault(PathName=>PathName.EndsWith(".cs",StringComparison.OrdinalIgnoreCase));
+            if(CodePath!=null){this.OpenProjectFile(CodePath);}
+        }
+        this.SetStudioMode(StudioMode.Code);
+        this.ShowProjectFiles();
         this.Code.Focus(FocusState.Programmatic);
+    });
+    private void SetViewportMode(bool Show)=>this.SetStudioMode(Show?StudioMode.Scene:
+        IsSpecificationPath(this.Current?.Path)?StudioMode.Specification:StudioMode.Code);
+    private static bool IsSpecificationPath(string? PathName)=>PathName?.EndsWith(".md",StringComparison.OrdinalIgnoreCase)==true;
+
+    private void SetStudioMode(StudioMode Mode){
+        if(Mode!=StudioMode.Specification&&this.MermaidView!=null){this.CloseMermaidPreview();}
+        this.ActiveMode=Mode;
+        var Scene=Mode==StudioMode.Scene;
+        this.ViewportTab.IsChecked=Scene;
+        this.SourceTab.IsChecked=Mode==StudioMode.Code;
+        this.SpecificationTab.IsChecked=Mode==StudioMode.Specification;
+        this.AssetsTab.IsChecked=Mode==StudioMode.Assets;
+        this.AiModeTab.IsChecked=Mode==StudioMode.Ai;
+        this.ViewportDock.Visibility=VisibleWhen(Scene);
+        this.SourceDock.Visibility=VisibleWhen(Mode is StudioMode.Code or StudioMode.Specification);
+        this.AssetWorkDock.Visibility=VisibleWhen(Mode==StudioMode.Assets);
+        this.AiWorkDock.Visibility=VisibleWhen(Mode==StudioMode.Ai);
+        var NewThumbnailHost=Mode==StudioMode.Assets?this.ExpandedAssetThumbnailHost:this.AssetThumbnailHost;
+        if(this.AssetThumbnail.Parent is Panel OldThumbnailHost&&OldThumbnailHost!=NewThumbnailHost){
+            OldThumbnailHost.Children.Remove(this.AssetThumbnail);
+            NewThumbnailHost.Children.Add(this.AssetThumbnail);
+        }
+        this.PreviewButton.Visibility=VisibleWhen(Scene);
+        if(Scene&&this.MainViewport.Children.Count==0){this.MainViewport.Children.Add(this.NavigationPreview.InputHost);}
+        if(!Scene){
+            this.ClearViewportInput();
+            this.MainViewport.Children.Clear();
+        }
+        this.UpdateWorkTab();
+        this.UpdateDetails();
     }
-    private void SetViewportMode(bool Show){
-        this.ViewportTab.IsChecked=Show;
-        this.SourceTab.IsChecked=!Show;
-        this.ViewportDock.Visibility=Show?Visibility.Visible:Visibility.Collapsed;
-        this.SourceDock.Visibility=Show?Visibility.Collapsed:Visibility.Visible;
-        if(Show&&this.MainViewport.Children.Count==0){this.MainViewport.Children.Add(this.NavigationPreview.InputHost);}
-        if(!Show){this.MainViewport.Children.Clear();}
+
+    private void UpdateWorkTab()=>this.WorkTabTitle.Text=this.ActiveMode switch{
+        StudioMode.Scene=>this.ViewportTitle.Text,
+        StudioMode.Assets=>"アセット",
+        StudioMode.Ai=>"AI管理",
+        _=>this.Current?.Path??(this.ActiveMode==StudioMode.Specification?"仕様":"コード")
+    };
+
+    private void SelectStudioMode(object Sender,RoutedEventArgs Args)=>this.Command(Sender,()=>{
+        var Mode=Enum.Parse<StudioMode>((string)((ToggleButton)Sender).Tag);
+        this.SetStudioMode(Mode);
+        if(Mode==StudioMode.Ai){this.OpenAiPane(Sender,Args);}
+        if(Mode==StudioMode.Assets){
+            this.RevealPanel(this.ProjectPanelToggle);
+            this.AssetLibraryToggle.IsChecked=true;
+            this.ShowDetails(DetailsTab.Details);
+        }
+        if(Mode==StudioMode.Specification){
+            this.RevealPanel(this.ProjectPanelToggle);
+            this.FileProjectSelected=false;
+            this.AssetLibraryToggle.IsChecked=false;
+            this.UpdateProjectTab();
+            var DocumentPath=this.LastSpecificationPath??this.LibraryFiles.FirstOrDefault(PathName=>Path.GetFileName(PathName)=="GameDesign.md")
+                ??this.LibraryFiles.FirstOrDefault(IsSpecificationPath);
+            if(!IsSpecificationPath(this.Current?.Path)&&DocumentPath!=null){this.OpenProjectFile(DocumentPath);}
+        }
+    });
+
+    private void SelectDetailsTab(object Sender,RoutedEventArgs Args)=>
+        this.ShowDetails(Enum.Parse<DetailsTab>((string)((ToggleButton)Sender).Tag));
+
+    private void ShowDetails(DetailsTab Tab){
+        this.ActiveDetails=Tab;
+        this.ChatTab.IsChecked=false;
+        this.UpdateDetails();
+        this.RevealPanel(this.DetailsPanelToggle);
+    }
+
+    private void OpenAiPane(object Sender,RoutedEventArgs Args){
+        this.RevealPanel(this.DetailsPanelToggle);
+        this.ChatTab.IsChecked=true;
+        this.Prompt.Focus(FocusState.Programmatic);
     }
 
     private void ToggleChat(object Sender,RoutedEventArgs Args){
-        var Show=this.ChatTab.IsChecked==true;
-        this.ChatDock.Visibility=Show?Visibility.Visible:Visibility.Collapsed;
-        this.SceneDock.Visibility=Show?Visibility.Collapsed:Visibility.Visible;
-        if(Show){this.Prompt.Focus(FocusState.Programmatic);}
+        if(this.ChatDock==null||this.UpdatingDetails){return;}
+        this.UpdateDetails();
+        if(this.ChatTab.IsChecked==true){this.Prompt.Focus(FocusState.Programmatic);}
+    }
+
+    private void UpdateDetails(){
+        if(this.ChatDock==null){return;}
+        this.UpdatingDetails=true;
+        try{
+            var Chat=this.ChatTab.IsChecked==true;
+            var Hierarchy=this.ActiveDetails==DetailsTab.Hierarchy;
+            var Inspect=this.ActiveDetails==DetailsTab.Details;
+            var Asset=Inspect&&this.AssetLibraryToggle.IsChecked==true
+                &&(this.AssetDetailsSelected||this.ActiveMode==StudioMode.Assets);
+            this.InspectTab.IsChecked=!Chat&&Inspect;
+            this.HierarchyTab.IsChecked=!Chat&&Hierarchy;
+            this.EcsTab.IsChecked=!Chat&&!Inspect&&!Hierarchy;
+            this.ChatDock.Visibility=VisibleWhen(Chat);
+            this.AssetInspector.Visibility=VisibleWhen(!Chat&&Asset);
+            this.SceneDock.Visibility=VisibleWhen(!Chat&&!Asset);
+            this.HierarchyDock.Visibility=VisibleWhen(Hierarchy);
+            this.ComponentView.Visibility=VisibleWhen(!Hierarchy&&this.ActiveNodeId!=null);
+            this.EntityActions.Visibility=VisibleWhen(Inspect);
+            this.NoEntityNotice.Visibility=VisibleWhen(!Hierarchy&&this.ActiveNodeId==null);
+        }finally{this.UpdatingDetails=false;}
+    }
+
+    private static Visibility VisibleWhen(bool Show)=>Show?Visibility.Visible:Visibility.Collapsed;
+
+    private void RevealPanel(ToggleButton Panel){
+        this.FocusModeToggle.IsChecked=false;
+        Panel.IsChecked=true;
+        this.UpdatePanelWidths();
+    }
+    private void HideProjectPanel(object Sender,RoutedEventArgs Args){
+        this.ProjectPanelToggle.IsChecked=false;
+        this.UpdatePanelWidths();
+    }
+    private void HideDetailsPanel(object Sender,RoutedEventArgs Args){
+        this.DetailsPanelToggle.IsChecked=false;
+        this.UpdatePanelWidths();
+    }
+    private void ToggleStudioPanel(object Sender,RoutedEventArgs Args){
+        if(Sender!=this.FocusModeToggle&&this.FocusModeToggle.IsChecked==true){
+            this.RevealPanel((ToggleButton)Sender);
+            return;
+        }
+        this.UpdatePanelWidths();
+    }
+    private void UpdatePanelWidths(){
+        var Focus=this.FocusModeToggle.IsChecked==true;
+        var Project=!Focus&&this.ProjectPanelToggle.IsChecked==true;
+        var Details=!Focus&&this.DetailsPanelToggle.IsChecked==true;
+        var Available=Math.Max(0,this.WorkspaceGrid.ActualWidth-this.RailColumn.Width.Value-162);
+        var Desired=(Project?this.ProjectWidth:0)+(Details?this.DetailsWidth:0);
+        var Scale=this.WorkspaceGrid.ActualWidth<=0||Desired==0?1:Math.Min(1,Available/Desired);
+        this.ProjectColumn.Width=new(Project?Math.Max(128,this.ProjectWidth*Scale):0);
+        this.DetailsColumn.Width=new(Details?Math.Max(184,this.DetailsWidth*Scale):0);
+        this.ProjectGripColumn.Width=new(Project?4:0);
+        this.DetailsGripColumn.Width=new(Details?4:0);
+        this.ContentDock.Visibility=VisibleWhen(Project);
+        this.DetailsPanel.Visibility=VisibleWhen(Details);
+    }
+    private void ResizeRail(object Sender,DragDeltaEventArgs Args){
+        var Width=Math.Clamp(this.RailColumn.Width.Value+Args.HorizontalChange,36,150);
+        this.RailColumn.Width=new(Width);
+        foreach(var Button in new[]{this.ViewportTab,this.SourceTab,this.SpecificationTab,this.AssetsTab,this.AiModeTab,
+            this.ProjectPanelToggle,this.DetailsPanelToggle,this.FocusModeToggle}){
+            ((StackPanel)Button.Content).Children[1].Visibility=VisibleWhen(Width>=88);
+        }
+        this.UpdatePanelWidths();
+    }
+    private void ResizeProject(object Sender,DragDeltaEventArgs Args){
+        this.ProjectWidth=Math.Clamp(this.ProjectWidth+Args.HorizontalChange,150,450);
+        this.UpdatePanelWidths();
+    }
+    private void ResizeDetails(object Sender,DragDeltaEventArgs Args){
+        this.DetailsWidth=Math.Clamp(this.DetailsWidth-Args.HorizontalChange,210,520);
+        this.UpdatePanelWidths();
+    }
+    private void FocusProjectSearch(object Sender,RoutedEventArgs Args){
+        this.RevealPanel(this.ProjectPanelToggle);
+        this.FileSearch.Focus(FocusState.Programmatic);
+    }
+    private void ToggleSettings(object Sender,RoutedEventArgs Args){
+        if(this.SettingsDock.Visibility==Visibility.Visible){this.AiApiKeyInput.Password="";}
+        this.SettingsDock.Visibility=VisibleWhen(this.SettingsDock.Visibility==Visibility.Collapsed);
+    }
+    private void CloseSettingsFromBackdrop(object Sender,PointerRoutedEventArgs Args){
+        this.AiApiKeyInput.Password="";
+        this.SettingsDock.Visibility=Visibility.Collapsed;
+        Args.Handled=true;
+    }
+    private void OpenPlacement(object Sender,RoutedEventArgs Args){
+        this.RevealPanel(this.ProjectPanelToggle);
+        this.AssetLibraryToggle.IsChecked=true;
+        this.ShowDetails(DetailsTab.Details);
+    }
+    private void SelectProjectTab(object Sender,RoutedEventArgs Args){
+        this.FileProjectSelected=Sender==this.FileProjectTab;
+        this.AssetLibraryToggle.IsChecked=false;
+        this.UpdateProjectTab();
+    }
+    private void ShowProjectFiles(){
+        this.RevealPanel(this.ProjectPanelToggle);
+        this.FileProjectSelected=true;
+        this.AssetLibraryToggle.IsChecked=false;
+        this.UpdateProjectTab();
+    }
+    private void UpdateProjectTab(){
+        var Assets=this.AssetLibraryToggle.IsChecked==true;
+        this.GameProjectTab.IsChecked=!Assets&&!this.FileProjectSelected;
+        this.FileProjectTab.IsChecked=!Assets&&this.FileProjectSelected;
+        this.FileLibrary.Visibility=VisibleWhen(!Assets&&this.FileProjectSelected);
+        this.GameProject.Visibility=VisibleWhen(!Assets&&!this.FileProjectSelected);
+        this.AssetLibrary.Visibility=VisibleWhen(Assets);
+        this.AssetImportTools.Visibility=VisibleWhen(Assets);
+        this.UpdateDetails();
+    }
+    private void RefreshGameProject(IEnumerable<string> Paths,string? Selected){
+        if(this.GameProjectItems==null){return;}
+        var VisiblePaths=Paths.ToArray();
+        var Items=this.GameProjectItems.Children;
+        Items.Clear();
+        AddGroup("ゲーム概要",VisiblePaths.Where(IsSpecificationPath),"▤");
+        AddGroup("シーン",VisiblePaths.Where(IsScenePath),"◇");
+
+        void AddGroup(string Name,IEnumerable<string> Group,string Icon){
+            var Rows=Group.ToArray();
+            if(Rows.Length==0){return;}
+            Items.Add(new TextBlock{Text=Name,FontSize=this.ContentTextSize,Opacity=.8,
+                FontWeight=Microsoft.UI.Text.FontWeights.SemiBold,Margin=new Thickness(4,0,4,0)});
+            foreach(var PathName in Rows){
+                var Label=IsScenePath(PathName)?Path.GetFileNameWithoutExtension(PathName):Path.GetFileName(PathName);
+                var Row=new ToggleButton{Content=new TextBlock{Text=Icon+"  "+Label,TextTrimming=TextTrimming.CharacterEllipsis},
+                    Style=(Style)this.Resources["StudioNav"],FontSize=this.ContentTextSize,MinHeight=22,IsChecked=Selected==PathName,Tag=PathName};
+                ToolTipService.SetToolTip(Row,PathName);
+                AutomationProperties.SetName(Row,Label);
+                Row.Click+=this.OpenGameProjectItem;
+                Items.Add(Row);
+            }
+        }
+    }
+    private void OpenGameProjectItem(object Sender,RoutedEventArgs Args)=>this.Command(Sender,()=>{
+        try{this.OpenProjectFile((string)((ToggleButton)Sender).Tag);}
+        finally{this.UpdateGameProjectSelection();}
+    });
+    private void UpdateGameProjectSelection(){
+        foreach(var Row in this.GameProjectItems.Children.OfType<ToggleButton>()){
+            Row.IsChecked=(string)Row.Tag==this.Current?.Path;
+        }
     }
     private void ToggleLog(object Sender,RoutedEventArgs Args)=>
         this.Inspector.Visibility=this.LogTab.IsChecked==true?Visibility.Visible:Visibility.Collapsed;
     private void FilterFiles(object Sender,TextChangedEventArgs Args){
         if(this.Files!=null){this.ApplyFileFilter(this.Current?.Path);}
+        if(this.AssetTree!=null&&this.AssetLibraryToggle.IsChecked==true){this.RefreshAssetLibrary();}
     }
     private void ApplyFileFilter(string? Selected){
         var WasSwitching=this.Switching;
         this.Switching=true;
         try{
             var Query=this.FileSearch.Text.Trim();
-            this.Files.ItemsSource=Query.Length==0?this.LibraryFiles:
+            var Results=Query.Length==0?this.LibraryFiles:
                 this.LibraryFiles.Where(Name=>Name.Contains(Query,StringComparison.OrdinalIgnoreCase)).ToArray();
+            this.Files.ItemsSource=Results;
             this.Files.SelectedItem=Selected;
+            this.RefreshGameProject(Results,Selected);
         }finally{this.Switching=WasSwitching;}
     }
 }

@@ -284,7 +284,8 @@ internal static class FixedArithmetic {
         return true;
     }
     private static void Validate(ReadOnlySpan<ulong>Left,ReadOnlySpan<ulong>Right,Span<ulong>Destination,int FractionalBits,bool AllowWide=false){
-        if(Left.Length<1||Left.Length>(AllowWide?16:4)||Right.Length!=Left.Length||Destination.Length!=Left.Length){
+        var SupportedWidth=Left.Length>=1&&(Left.Length<=(AllowWide?16:4)||AllowWide&&Left.Length==WideBinaryInteger.WordCount);
+        if(!SupportedWidth||Right.Length!=Left.Length||Destination.Length!=Left.Length){
             throw new ArgumentException("Fixed operands and output must have matching supported widths.");
         }
         if(FractionalBits<0||FractionalBits>=Left.Length*64){ throw new ArgumentOutOfRangeException(nameof(FractionalBits)); }

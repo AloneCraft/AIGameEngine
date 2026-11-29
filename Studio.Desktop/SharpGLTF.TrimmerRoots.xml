@@ -1,0 +1,17 @@
+<linker>
+  <!-- ModelException finds these properties on JsonSerializable glTF values by reflection. -->
+  <assembly fullname="SharpGLTF.Core">
+    <type fullname="SharpGLTF.Schema2.LogicalChildOfRoot">
+      <property name="LogicalIndex" accessors="get" />
+    </type>
+    <type fullname="SharpGLTF.Schema2.MeshPrimitive">
+      <property name="LogicalIndex" accessors="get" />
+    </type>
+    <type fullname="SharpGLTF.Schema2.AnimationChannel">
+      <property name="LogicalIndex" accessors="get" />
+    </type>
+    <type fullname="SharpGLTF.Schema2.AnimationSampler">
+      <property name="LogicalIndex" accessors="get" />
+    </type>
+  </assembly>
+</linker>

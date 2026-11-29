@@ -86,7 +86,28 @@ internal sealed class TopDownReviewProbe(WorkspaceOptions Options,bool Live,stri
             Click(Find<Button>("ApplyReviewButton"));
             var Approved=await Selection.WaitAsync(TimeSpan.FromSeconds(10));
             if(Approved.Length!=1||Approved[0].Before.Path!=Character){throw new InvalidDataException("選択したファイルだけを承認できませんでした。");}
-            Review.Apply(Approved);
+            var OpenFile=typeof(StudioPage).GetMethod("OpenProjectFile",BindingFlags.NonPublic|BindingFlags.Instance)!;
+            var Apply=typeof(StudioPage).GetMethod("ApplyReviewedAiChanges",BindingFlags.NonPublic|BindingFlags.Instance)!;
+            var Nodes=Find<ListView>("Nodes");
+            OpenFile.Invoke(Page,[Character]);
+            Nodes.SelectedItem=Nodes.Items.OfType<Grid>().Single(Row=>((SceneEntry)Row.Tag).Id==Player.Id);
+            Apply.Invoke(Page,[Game,Review,Approved]);
+            if(Nodes.SelectedItem is not Grid {Tag:SceneEntry Selected}||Selected.Id!=Player.Id){
+                throw new InvalidDataException("AI の変更を承認すると、元の Entity 選択が失われました。");
+            }
+
+            OpenFile.Invoke(Page,[Code]);
+            using var BehindCode=new GameChangeReview(Options,Workspace,Game);
+            var BehindStage=BehindCode.Options.Open();
+            var Behind=BehindStage.Read(Game,Character);
+            using var Moved=JsonDocument.Parse("""{"R":1,"U":0,"F":0}""");
+            BehindStage.Save(Game,Character,SceneEditing.SetTransform(Behind,Player.Id,"Position",Moved.RootElement),Behind.Revision);
+            Apply.Invoke(Page,[Game,BehindCode,BehindCode.Changes()]);
+            var Viewport=typeof(StudioPage).GetField("ViewportDocument",BindingFlags.NonPublic|BindingFlags.Instance)!;
+            if((Document?)Viewport.GetValue(Page)!=Workspace.Read(Game,Character)||!Equals(Find<ListView>("Files").SelectedItem,Code)){
+                throw new InvalidDataException("コードを開いたまま、背景の 3D プレビューを最新のシーンへ更新できませんでした。");
+            }
+            Console.WriteLine("承認後の Entity 選択と、コード表示中の 3D プレビュー更新を確認しました。");
         }
         if(!Workspace.Read(Game,Character).Text.Contains("\"WalkSpeed\": 7",StringComparison.Ordinal)
             ||Workspace.Read(Game,Code)!=OldCode||Workspace.Read(Game,Level)!=SavedLevel){

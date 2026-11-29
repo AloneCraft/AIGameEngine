@@ -1,8 +1,10 @@
 using System.IO.Compression;
 using System.Numerics;
 using CSharpGameEngine.Authoring;
+using CSharpGameEngine.Content.Models;
 using CSharpGameEngine.Entities;
 using CSharpGameEngine.Rendering;
+using CSharpGameEngine.Rendering.Pipeline;
 using CSharpGameEngine.Runtime.Lighting;
 #if CGE_PLATFORM_ANDROID
 using MeshData=CSharpGameEngine.Runtime.Android.AndroidIndexedMesh;
@@ -12,29 +14,51 @@ using MeshData=float[];
 
 namespace CSharpGameEngine.Runtime.Windows;
 
-internal sealed record PortableDraw(int Mesh,Matrix4x4 Pose,Vector4 Color,Matrix4x4 GridPose,StageWorldGrid Grid,bool CastsShadow);
+internal sealed record PortableDraw(int Mesh,Matrix4x4 Pose,Vector4 Color,Matrix4x4 GridPose,StageWorldGrid Grid,bool CastsShadow,bool VisibleToCamera,
+    float Roughness,float Metallic,uint MeshRevision=0);
+internal readonly record struct PortableIndirectInput(GlobalIlluminationSettings Volume,Matrix4x4 EyeToWorld,Vector3 Toward,Vector3 Radiance);
 internal sealed record PortableFrame(PortableScene Scene,PortableDraw[] Draws,Camera Camera,Vector3 TowardLight,Vector3 Sun,Vector3 Ambient,Vector3 LowerAmbient,
     Vector3 WorldUp,Vector3 WorldRight,float? ShadowBiasMeters,Vector3? AtmosphereRadiance,bool UnrealFilmic,
     ExposureSettings? AutoExposure){
     internal PortableShadowView? ShadowView { get;init; }
     internal AmbientOcclusionSettings? AmbientOcclusion { get;init; }
+    internal float VignetteIntensity { get;init; }
+    internal StageLocalLight[] LocalLights { get;init; }=[];
+    internal StageLocalShadowAllocation[] LocalShadowAllocations { get;init; }=[];
+    internal Matrix4x4[] PointFaces { get;init; }=[];
+    internal float LocalExposure { get;init; }
+    internal PortableIndirectInput? IndirectInput { get;init; }
+#if CGE_PLATFORM_BROWSER
+    internal SkyAtmosphereSettings? Atmosphere { get;init; }
+    internal PhysicalHeightFogSettings? Fog { get;init; }
+    internal Vector3 AtmosphereSun { get;init; }
+    internal float AtmosphereAltitudeMeters { get;init; }
+    internal float AtmosphereExposure { get;init; }
+#endif
 }
 
-internal sealed class PortableScene {
-    private sealed record Part(int Mesh,Matrix4x4 Local,Vector4 Color,StageWorldGrid Grid=default);
+internal sealed partial class PortableScene {
+    private sealed record Part(int Mesh,Matrix4x4 Local,Vector4 Color,StageWorldGrid Grid=default,float Roughness=1f,float Metallic=0f);
     private readonly Dictionary<PrimitiveType,Part[]> Primitives=[];
     private readonly Dictionary<string,Part[]> Models=new(StringComparer.Ordinal);
     private readonly List<MeshData> Geometry=[];
     private readonly List<PortableReceiverMesh> Receivers=[];
 #if CGE_PLATFORM_BROWSER
     private readonly List<DirectionalShadowProjection.MeshBounds> Bounds=[];
+    private PortableIndirectLighting? Indirect;
+    internal ReadOnlySpan<Vector4> IndirectLightPacket=>this.Indirect is { } State?State.Packet:[];
+    internal int IndirectLightRevision { get;private set; }
+    internal PortableSurfaceSkyOcclusion SurfaceSkyOcclusion { get; }=new();
 #endif
     private readonly List<PortableDraw> Draws=[];
     private Matrix4x4 View=Matrix4x4.Identity;
     private Camera Camera=new();
     private DirectionalLightSubmission? DirectionalLight;
+    private (SkyAtmosphereSettings Atmosphere,float Altitude,Vector3 Direction,Vector3 Value)? DirectionalTransmittance;
+    private readonly StageLightSubmissions LocalLighting=new();
     internal float FovYRadians=>this.Camera.FovYRadians;
     internal PortableFrame? Latest { get;private set; }
+    private static (string Directory,ModelAssetBundle.PortableCatalog Catalog)? ModelCatalog;
     internal static void OpenContent(string Root){
         var Models=Path.Combine(Root,"Content","Models");
         Directory.CreateDirectory(Models);
@@ -47,7 +71,12 @@ internal sealed class PortableScene {
 #endif
         }
         ContentRoot.Use(Root);
+        ModelCatalog=(ContentRoot.ModelDirectory,new(ContentRoot.ModelDirectory));
     }
+    internal static Task<ModelAssetBundle>OpenModelBundle(string SourceUri)=>
+        ModelCatalog is { } Snapshot&&Snapshot.Directory==ContentRoot.ModelDirectory
+            ?Snapshot.Catalog.OpenAsync(SourceUri)
+            :ModelAssetBundle.OpenPortableAsync(ContentRoot.ModelDirectory,SourceUri);
 #if CGE_PLATFORM_BROWSER
     private static void ExtractBrowserModels(Stream Archive,string Models){
         using var Zip=new ZipArchive(Archive,ZipArchiveMode.Read,leaveOpen:true);
@@ -135,7 +164,8 @@ internal sealed class PortableScene {
             var Ids=Meshes.Select(M=>this.Store(M.Positions,M.Normals,M.Indices)).ToArray();
             Parts=Model.Objects.Select(O=>{
                 var Material=Materials[O.MaterialIndex];
-                return new Part(Ids[O.MeshIndex],O.LocalTransform,Material.BaseColorFactor,Material.WorldGrid??default);
+                return new Part(Ids[O.MeshIndex],O.LocalTransform,Material.BaseColorFactor,Material.WorldGrid??default,
+                    Material.RoughnessFactor,Material.MetallicFactor);
             }).ToArray();
             this.Models.Add(PathName,Parts);
         }
@@ -143,7 +173,15 @@ internal sealed class PortableScene {
     }
     private void Add(Entity Entity,EngineHost Host,Part[] Parts){
         if(RuntimeWorldTransform.TryGetCameraRelativeMatrix(Entity,Host.World,Host,out var Relative,out _)!=FixedTransformStatus.Success){return;}
-        var CastsShadow=!Host.World.TryGetComponent(Entity,out MeshVisibility Visibility)||Visibility.CastsShadow;
+        this.Add(Entity,Host,Parts,Relative);
+    }
+    private void Add(Entity Entity,EngineHost Host,Part[] Parts,Matrix4x4 Relative){
+        var HasVisibility=Host.World.TryGetComponent(Entity,out MeshVisibility Visibility);
+        var CastsShadow=!HasVisibility||Visibility.CastsShadow;
+        var VisibleToCamera=!HasVisibility||Visibility.VisibleToCamera;
+        if(!CastsShadow&&!VisibleToCamera){return;}
+        var FirstPerson=Host.World.TryGetComponent(Entity,out FirstPersonView View)
+            ?FirstPersonViewWarp.CameraSpaceMatrix(View):Matrix4x4.Identity;
         foreach(var P in Parts){
             var Pose=P.Local*Relative;
             var GridPose=Pose;
@@ -156,10 +194,18 @@ internal sealed class PortableScene {
                         EngineHost.ReduceToGridCell(Camera.M42,Cell),EngineHost.ReduceToGridCell(Camera.M43,Cell));
                 }else{Grid=default;}
             }
-            this.Draws.Add(new(P.Mesh,Pose*this.View,P.Color,GridPose,Grid,CastsShadow));
+            this.Draws.Add(new(P.Mesh,Pose*this.View*FirstPerson,P.Color,GridPose,Grid,CastsShadow,VisibleToCamera,P.Roughness,P.Metallic
+#if CGE_PLATFORM_BROWSER
+                ,this.SkinnedMeshRevisions.GetValueOrDefault(P.Mesh)
+#endif
+            ));
         }
     }
     internal void AddDirectionalLight(DirectionalLightSubmission Light)=>this.DirectionalLight??=Light;
+    internal void AddPointLight(PointLightSubmission Light)=>
+        this.LocalLighting.Submit(Light with{Position=Vector3.Transform(Light.Position,this.View)});
+    internal void AddSpotLight(SpotLightSubmission Light)=>
+        this.LocalLighting.Submit(Light with{Position=Vector3.Transform(Light.Position,this.View),Forward=Vector3.TransformNormal(Light.Forward,this.View)});
     internal PortableFrame Submit(EnvironmentCollection Environment,EngineHost Host){
         var Toward=Vector3.Normalize(new Vector3(.3f,.8f,-.5f));
         var Sun=new Vector3(.64f);
@@ -174,6 +220,17 @@ internal sealed class PortableScene {
         var Filmic=Post?.ToneMapper==ToneMapperKind.UnrealFilmic;
         if(Filmic&&this.DirectionalLight is { } AuthoredSun){
             Sun=new Vector3(AuthoredSun.Color.R,AuthoredSun.Color.G,AuthoredSun.Color.B)*(AuthoredSun.Illuminance.Lux/MathF.PI);
+        }
+        var PhysicalAtmosphere=Environment.BuildAtmosphere();
+        var CameraAltitude=Host.CameraFrameLocalOrigin.M42.TryToSingle(out var Altitude)?Altitude:0f;
+        if(this.DirectionalLight is { IsValid:true }&&PhysicalAtmosphere is { IsValid:true } SkyAtmosphere){
+            // Sky scattering takes the authored illuminance separately. Only surface lighting uses this attenuation.
+            if(this.DirectionalTransmittance is not { } Cached||Cached.Atmosphere!=SkyAtmosphere||
+                Cached.Altitude!=CameraAltitude||Cached.Direction!=Toward){
+                Cached=(SkyAtmosphere,CameraAltitude,Toward,AtmosphereTransmittance.Evaluate(SkyAtmosphere,CameraAltitude,Toward));
+                this.DirectionalTransmittance=Cached;
+            }
+            Sun*=Cached.Value;
         }
         var AmbientTint=Vector3.One;
         var GroundAlbedo=Vector3.Zero;
@@ -197,19 +254,81 @@ internal sealed class PortableScene {
                 LowerAmbient=UpperAmbient*GroundAlbedo+LowerRadiance*(Ambient*Exposure);
             }
         }
+        if(Environment.AmbientLight is { } AuthoredAmbient){
+            // 一様な環境光はスカイライトがある場合は両半球へ加え、単独なら既定値を置き換える。
+            var Flat=AuthoredAmbient*Exposure;
+            if(Environment.SkyLight is null){UpperAmbient=LowerAmbient=Flat;}
+            else{UpperAmbient+=Flat;LowerAmbient+=Flat;}
+        }
         ExposureSettings? Metering=Environment.Exposure() is { Mode:ExposureMode.AutoHistogram,IsValid:true } Settings?Settings:null;
         AmbientOcclusionSettings? Occlusion=null;
         if(Post is { AmbientOcclusionIntensity:>0 } OcclusionVolume){
             var Authored=new AmbientOcclusionSettings(OcclusionVolume.AmbientOcclusionIntensity,OcclusionVolume.AmbientOcclusionRadiusMeters);
             if(Authored.IsValid){Occlusion=Authored;}
         }
-        var Frame=new PortableFrame(this,this.Draws.ToArray(),this.Camera,Vector3.TransformNormal(Toward,this.View),Sun*Exposure,UpperAmbient,LowerAmbient,
+        var LocalProjection=Matrix4x4.CreatePerspectiveFieldOfViewLeftHanded(this.Camera.FovYRadians,1f,this.Camera.NearZ,this.Camera.FarZ);
+        this.LocalLighting.PlanLocal(LocalProjection,1,1,1,1,1);
+        this.LocalLighting.PlanLocalShadows(LocalProjection);
+        var Draws=this.Draws.ToArray();
+        PortableIndirectInput? IndirectInput=Environment.BuildGlobalIllumination() is { IsValid:true,Intensity:>0 } Volume
+            &&Draws.Length>0&&this.DirectionalLight is { IsValid:true }&&Sun!=Vector3.Zero
+            ?new(Volume,Matrix4x4.Transpose(this.View),Toward,Sun):null;
+        var Frame=new PortableFrame(this,Draws,this.Camera,Vector3.TransformNormal(Toward,this.View),Sun*Exposure,UpperAmbient,LowerAmbient,
             Vector3.TransformNormal(Vector3.UnitY,this.View),Vector3.TransformNormal(Vector3.UnitX,this.View),
             this.DirectionalLight?.Shadow?.Bias.Meters,AtmosphereRadiance,Filmic,Metering)
-            { ShadowView=PortableShadowView.Create(Host,Matrix4x4.Transpose(this.View),Toward),AmbientOcclusion=Occlusion };
+            { ShadowView=PortableShadowView.Create(Host,Matrix4x4.Transpose(this.View),Toward),AmbientOcclusion=Occlusion,
+                LocalLights=this.LocalLighting.SelectedLocals.ToArray(),LocalShadowAllocations=this.LocalLighting.ShadowAllocations.ToArray(),
+                PointFaces=this.LocalLighting.PointShadowProjectionCount==0?[]:this.LocalLighting.PointFaceViewProjections.ToArray(),LocalExposure=Exposure,
+                IndirectInput=IndirectInput,
+                VignetteIntensity=Post?.DisplayVignette()??0f,
+#if CGE_PLATFORM_BROWSER
+                Atmosphere=PhysicalAtmosphere,
+                Fog=Environment.BuildFog(),
+                AtmosphereSun=this.DirectionalLight is { IsValid:true } Solar
+                    ?new Vector3(Solar.Color.R,Solar.Color.G,Solar.Color.B)*Solar.Illuminance.Lux:Vector3.Zero,
+                AtmosphereAltitudeMeters=CameraAltitude,
+                AtmosphereExposure=Exposure,
+#endif
+            };
+#if CGE_PLATFORM_BROWSER
+        this.RetireSkinnedMeshes();
+        this.SurfaceSkyOcclusion.Select(Frame.IndirectInput.HasValue&&Environment.CanSampleSurfaceSkyOcclusion
+            ?Environment.GlobalIllumination?.SurfaceSkyOcclusionAsset:null);
+        if(Frame.IndirectInput is { } Input){
+            var Lighting=this.Indirect??=new();
+            int Previous=Lighting.PacketRevision;
+#if CGE_BROWSER_ECS_PROFILING
+            long Started=global::CSharpGameEngine.Runtime.Browser.BrowserFrameProfile.StartTiming();
+#endif
+            Frame.UpdateIndirect(Lighting,Input);
+#if CGE_BROWSER_ECS_PROFILING
+            if(Started!=0){global::CSharpGameEngine.Runtime.Browser.BrowserFrameProfile.RecordSystem("PortableScene.UpdateIndirect",Started);}
+#endif
+            if(Lighting.PacketRevision!=Previous){this.IndirectLightRevision++;}
+        }else if(this.Indirect!=null){
+            this.Indirect=null;
+            this.IndirectLightRevision++;
+        }
+#endif
         this.Latest=Frame;
         this.Draws.Clear();
+        this.LocalLighting.EndFrame();
         this.DirectionalLight=null;
         return Frame;
+    }
+
+}
+
+internal static class PortableIndirectFrame {
+    internal static void UpdateIndirect(this PortableFrame Frame,PortableIndirectLighting Lighting,in PortableIndirectInput Input){
+        var Volume=Input.Volume;
+        Lighting.Begin(Volume,Input.EyeToWorld,Frame.LocalExposure,Frame.Draws.Length);
+        for(int Index=0;Index<Frame.Draws.Length;Index++){
+            var Draw=Frame.Draws[Index];
+            var Pose=Draw.Pose*Input.EyeToWorld;
+            Pose.Translation-=Volume.Center;
+            Lighting.SetSurface(Index,new(Frame.Scene.ReceiverMesh(Draw.Mesh),Pose,new(Draw.Color.X,Draw.Color.Y,Draw.Color.Z),Draw.CastsShadow));
+        }
+        Lighting.Update(Volume with{Center=Vector3.Zero},Input.Toward,Input.Radiance,Frame.ShadowBiasMeters.HasValue);
     }
 }

@@ -14,6 +14,20 @@ public readonly record struct PhysicsAabb(Logical.Vector3 Min,Logical.Vector3 Ma
         new(Lower(this.Min.R,Margin),Lower(this.Min.U,Margin),Lower(this.Min.F,Margin)),
         new(Upper(this.Max.R,Margin),Upper(this.Max.U,Margin),Upper(this.Max.F,Margin)));
 
+    internal PhysicsAabb IncludeTranslationClamped(Logical.Vector3 Offset)=>new(
+        new(ExtendMin(this.Min.R,Offset.R),ExtendMin(this.Min.U,Offset.U),ExtendMin(this.Min.F,Offset.F)),
+        new(ExtendMax(this.Max.R,Offset.R),ExtendMax(this.Max.U,Offset.U),ExtendMax(this.Max.F,Offset.F)));
+
+    private static LogicalScalar ExtendMin(LogicalScalar Value,LogicalScalar Offset){
+        if(Offset>=LogicalScalar.Zero){return Value;}
+        return LogicalScalar.TryAdd(Value,Offset,out var Result)?Result:LogicalScalar.MinValue;
+    }
+
+    private static LogicalScalar ExtendMax(LogicalScalar Value,LogicalScalar Offset){
+        if(Offset<=LogicalScalar.Zero){return Value;}
+        return LogicalScalar.TryAdd(Value,Offset,out var Result)?Result:LogicalScalar.MaxValue;
+    }
+
     private static LogicalScalar Lower(LogicalScalar Value,LogicalScalar Margin)=>
         LogicalScalar.TrySubtract(Value,Margin,out var Result)?Result:LogicalScalar.MinValue;
 

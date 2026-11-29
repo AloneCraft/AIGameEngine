@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Globalization;
 using System.Numerics;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Input;
@@ -12,7 +13,9 @@ using GpuBuffer=Silk.NET.WebGPU.Buffer;
 namespace AIGameEngine.Studio;
 
 internal sealed unsafe class CubeViewport:WebGpuCanvasElement{
-    private const string Shader="""
+    internal const float NearClipDepth=.08f;
+    internal const float FarClipDepth=10000f;
+    private static readonly string Shader=$$"""
         struct Camera {
             angles: vec4f, position: vec4f, lightProjection: mat4x4f,
             sun: vec4f, sky: vec4f, atmosphere: vec4f,
@@ -24,7 +27,7 @@ internal sealed unsafe class CubeViewport:WebGpuCanvasElement{
         struct Vertex { @builtin(position) position: vec4f, @location(0) color: vec3f, @location(1) distance: f32,
             @location(2) world: vec3f, @location(3) @interpolate(flat) isGround: u32,
             @location(4) @interpolate(flat) grid: vec3f, @location(5) mainColor: vec3f, @location(6) subColor: vec3f,
-            @location(7) @interpolate(flat) selected: u32, @location(8) direct: f32 }
+            @location(7) @interpolate(flat) selected: u32, @location(8) direct: f32, @location(9) gridPhase: vec3f }
         const points = array<vec3f,8>(
             vec3f(-1,-1,-1), vec3f(1,-1,-1), vec3f(1,1,-1), vec3f(-1,1,-1),
             vec3f(-1,-1,1), vec3f(1,-1,1), vec3f(1,1,1), vec3f(-1,1,1));
@@ -49,13 +52,15 @@ internal sealed unsafe class CubeViewport:WebGpuCanvasElement{
             return project(world,color,u32(i>=36u));
         }
         @vertex fn scene(@location(0) world:vec3f,@location(1) color:vec3f,@location(2) node:f32,
-            @location(3) grid:vec3f,@location(4) mainColor:vec3f,@location(5) subColor:vec3f,@location(6) direct:f32) -> Vertex {
+            @location(3) grid:vec3f,@location(4) mainColor:vec3f,@location(5) subColor:vec3f,@location(6) direct:f32,
+            @location(7) gridPhase:vec3f) -> Vertex {
             var result=project(world,color,0u);
             result.grid=grid;
             result.mainColor=mainColor;
             result.subColor=subColor;
             result.selected=u32(abs(node-camera.position.w)<.25);
             result.direct=direct;
+            result.gridPhase=gridPhase;
             return result;
         }
         fn project(world:vec3f,color:vec3f,isGround:u32) -> Vertex {
@@ -66,8 +71,8 @@ internal sealed unsafe class CubeViewport:WebGpuCanvasElement{
             let tilt=cos(camera.angles.y); let tip=sin(camera.angles.y);
             let y=p.y*tilt+z*tip;
             let distance=z*tilt-p.y*tip;
-            return Vertex(vec4f(2*x/camera.angles.z,2*y,distance-.08,distance),color,distance,world,isGround,
-                vec3f(0),vec3f(0),vec3f(0),0u,0);
+            return Vertex(vec4f(2*x/camera.angles.z,2*y,distance-f32({{NearClipDepth.ToString("R",CultureInfo.InvariantCulture)}}),distance),color,distance,world,isGround,
+                vec3f(0),vec3f(0),vec3f(0),0u,0,vec3f(0));
         }
         fn gridLine(distance:vec2f,width:vec2f,halfLine:f32) -> f32 {
             let footprint=max(width,vec2f(.000001));
@@ -89,7 +94,7 @@ internal sealed unsafe class CubeViewport:WebGpuCanvasElement{
             let normal=abs(cross(dpdx(v.world),dpdy(v.world)));
             let scale=1/max(v.grid.x,.001);
             let divisions=max(v.grid.y,1);
-            let uv=v.world*scale;
+            let uv=(v.world+v.gridPhase)*scale;
             let width=fwidth(uv);
             let alongX=normal.x>=normal.y && normal.x>=normal.z;
             let alongY=normal.y>normal.x && normal.y>=normal.z;
@@ -118,7 +123,7 @@ internal sealed unsafe class CubeViewport:WebGpuCanvasElement{
             return encodePixel(color,v.distance);
         }
         fn encodePixel(color:vec3f,distance:f32) -> Pixel {
-            return Pixel(vec4f(log2(vec3f(1)+color),1),min(1,log2(1+max(0,distance))/log2(10001.0)));
+            return Pixel(vec4f(log2(vec3f(1)+color),1),min(1,log2(1+max(0,distance))/log2(1.+f32({{FarClipDepth.ToString("R",CultureInfo.InvariantCulture)}}))));
         }
         struct SkyVertex { @builtin(position) position:vec4f, @location(0) screen:vec2f }
         @vertex fn sky_vs(@builtin(vertex_index) i:u32) -> SkyVertex {
@@ -226,10 +231,16 @@ internal sealed unsafe class CubeViewport:WebGpuCanvasElement{
         this.SceneLighting=Lighting;
         this.ShadowDirty=true;
         if(Frame&&Vertices is {Length:>0}){
-            this.Yaw=0;
-            this.Pitch=.53f;
-            this.Position=Center+new Vector3(0,Radius*1.25f,-Radius*2.12f);
+            this.FrameScene(Center,Radius);
+            return;
         }
+        this.Invalidate();
+        this.ViewChanged?.Invoke();
+    }
+    internal void FrameScene(Vector3 Center,float Radius){
+        this.Yaw=0;
+        this.Pitch=.53f;
+        this.Position=Center+new Vector3(0,Radius*1.25f,-Radius*2.12f);
         this.Invalidate();
         this.ViewChanged?.Invoke();
     }
@@ -237,19 +248,21 @@ internal sealed unsafe class CubeViewport:WebGpuCanvasElement{
         this.SelectedNode=Index;
         this.Invalidate();
     }
-    internal (Vector3 Origin,Vector3 Direction) PointerRay(Point Point){
+    internal (Vector3 Origin,Vector3 Direction,float Near,float Far) PointerRay(Point Point){
         var (Right,Up,Forward)=this.ViewAxes();
         var Height=(float)Math.Max(1,this.ActualHeight);
-        return (this.Position,Vector3.Normalize(Forward+
-            Right*((float)(Point.X-this.ActualWidth*.5)/Height)+Up*((float)(this.ActualHeight*.5-Point.Y)/Height)));
+        var Direction=Vector3.Normalize(Forward+
+            Right*((float)(Point.X-this.ActualWidth*.5)/Height)+Up*((float)(this.ActualHeight*.5-Point.Y)/Height));
+        var DepthPerMeter=Vector3.Dot(Direction,Forward);
+        return (this.Position,Direction,NearClipDepth/DepthPerMeter,FarClipDepth/DepthPerMeter);
     }
 
-    internal Point? ProjectStagePoint(double R,double U,double F){
+    internal Point? ProjectStagePoint(Vector3 Position){
         if(this.ActualWidth<=0||this.ActualHeight<=0){return null;}
         var (Right,Up,Forward)=this.ViewAxes();
-        var Offset=new Vector3((float)(R-this.Position.X),(float)(U-this.Position.Y),(float)(F-this.Position.Z));
+        var Offset=Position-this.Position;
         var Depth=Vector3.Dot(Offset,Forward);
-        if(!float.IsFinite(Depth)||Depth<.08f){return null;}
+        if(!float.IsFinite(Depth)||Depth<NearClipDepth||Depth>=FarClipDepth){return null;}
         var X=this.ActualWidth*.5+Vector3.Dot(Offset,Right)/Depth*this.ActualHeight;
         var Y=this.ActualHeight*.5-Vector3.Dot(Offset,Up)/Depth*this.ActualHeight;
         return X>=0&&X<=this.ActualWidth&&Y>=0&&Y<=this.ActualHeight?new Point(X,Y):null;
@@ -263,6 +276,8 @@ internal sealed unsafe class CubeViewport:WebGpuCanvasElement{
         var Forward=new Vector3(Sin*Tilt,-Tip,Cos*Tilt);
         return (Right,Up,Forward);
     }
+
+    internal Func<VirtualKey,bool>? KeyboardCommand { get;set; }
 
     public CubeViewport(){
         this.InputHost=new ContentControl{
@@ -285,6 +300,7 @@ internal sealed unsafe class CubeViewport:WebGpuCanvasElement{
             if(this.Pointer!=null){this.InputHost.ReleasePointerCapture(Args.Pointer);}
         };
         this.InputHost.KeyDown+=(_,Args)=>{
+            if(this.Pointer==null&&this.KeyboardCommand?.Invoke(Args.Key)==true){Args.Handled=true;return;}
             var Movement=MovementKey(Args.Key);
             if(Movement!=FlightKeys.None){
                 if(!OperatingSystem.IsBrowser()){this.SetFlightKey(Movement,true);}
@@ -361,9 +377,10 @@ internal sealed unsafe class CubeViewport:WebGpuCanvasElement{
                 new(){Format=VertexFormat.Float32x3,Offset=28,ShaderLocation=3},
                 new(){Format=VertexFormat.Float32x3,Offset=40,ShaderLocation=4},
                 new(){Format=VertexFormat.Float32x3,Offset=52,ShaderLocation=5},
-                new(){Format=VertexFormat.Float32,Offset=64,ShaderLocation=6}
+                new(){Format=VertexFormat.Float32,Offset=64,ShaderLocation=6},
+                new(){Format=VertexFormat.Float32x3,Offset=68,ShaderLocation=7}
             };
-            var VertexLayout=new VertexBufferLayout{ArrayStride=SceneStride,StepMode=VertexStepMode.Vertex,Attributes=Attributes,AttributeCount=7};
+            var VertexLayout=new VertexBufferLayout{ArrayStride=SceneStride,StepMode=VertexStepMode.Vertex,Attributes=Attributes,AttributeCount=8};
             PipelineSpec.Vertex.EntryPoint=SceneName;
             PipelineSpec.Vertex.BufferCount=1;
             PipelineSpec.Vertex.Buffers=&VertexLayout;

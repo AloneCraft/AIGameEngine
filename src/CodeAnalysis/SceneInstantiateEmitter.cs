@@ -221,9 +221,10 @@ internal static class SceneInstantiateEmitter {
             Lines.Add($"        if (!World.CanAttachToCell(Cell, {Node.LocalName}Persistent)) throw new global::System.InvalidOperationException(\"Persistent entity identity is already active.\");");
             Lines.Add($"        {EntityFullyQualifiedName} {Node.LocalName} = World.AttachToCell(Cell, {Node.LocalName}Persistent, global::CSharpGameEngine.Entities.{ArchetypeInfo.Name}.Create(ref World, {Arguments}));");
         }else {
+            var NodeId=Node.NodeId==Guid.Empty?string.Empty:$", global::System.Guid.Parse(\"{Node.NodeId:D}\")";
             Lines.Add(Deferred
-                ?$"        {EntityFullyQualifiedName} {Node.LocalName} = World.AttachToSceneDeferred(Instance, World.CreateDeferred({DeferredArguments}));"
-                :$"        {EntityFullyQualifiedName} {Node.LocalName} = World.AttachToScene(Instance, global::CSharpGameEngine.Entities.{ArchetypeInfo.Name}.Create(ref World, {Arguments}));");
+                ?$"        {EntityFullyQualifiedName} {Node.LocalName} = World.AttachToSceneDeferred(Instance, World.CreateDeferred({DeferredArguments}){NodeId});"
+                :$"        {EntityFullyQualifiedName} {Node.LocalName} = World.AttachToScene(Instance, global::CSharpGameEngine.Entities.{ArchetypeInfo.Name}.Create(ref World, {Arguments}){NodeId});");
         }
 
         foreach(SceneEmitNode Child in Node.Children){

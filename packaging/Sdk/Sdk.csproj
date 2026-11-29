@@ -14,7 +14,8 @@
   -->
   <Import Project="..\..\build\CSharpGameEngine.Version.props" />
   <PropertyGroup>
-    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
+    <CgeWindowsPackageFramework>net10.0-windows10.0.19041.0</CgeWindowsPackageFramework>
+    <TargetFrameworks>net10.0;$(CgeWindowsPackageFramework)</TargetFrameworks>
     <CgeSkipEngineAnalyzerReference>true</CgeSkipEngineAnalyzerReference>
     <PackageId>AIGameEngine.Sdk</PackageId>
     <Version>$(AigeSdkVersion)</Version>
@@ -30,7 +31,8 @@
     <CgeRepositoryRoot>$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)..\..'))\</CgeRepositoryRoot>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="TerraFX.Interop.Windows" Version="10.0.26100.6" />
+    <PackageReference Include="TerraFX.Interop.Windows" Version="10.0.26100.6" Condition="'$(TargetFramework)' == '$(CgeWindowsPackageFramework)'" />
+    <PackageReference Include="MessagePack" Version="3.1.12" />
   </ItemGroup>
   <ItemGroup>
     <CgeEngineLibrary Include="$(CgeRepositoryRoot)src\Contracts\Contracts.csproj" />
@@ -103,7 +105,7 @@
       <_CgeModelImportDirectory>@(_CgeModelImport->'%(RootDir)%(Directory)')</_CgeModelImportDirectory>
     </PropertyGroup>
     <ItemGroup>
-      <None Include="@(_CgeEngineAssembly)" Condition="'%(_CgeEngineAssembly.Filename)' != 'Cooking'" Pack="true" PackagePath="lib\$(TargetFramework)\" />
+      <None Include="@(_CgeEngineAssembly)" Condition="'%(_CgeEngineAssembly.Filename)' != 'Cooking'" Pack="true" PackagePath="lib\$(CgeWindowsPackageFramework)\" />
       <None Include="@(_CgeEngineAssembly)" Condition="'%(_CgeEngineAssembly.Filename)' != 'Cooking' and '%(_CgeEngineAssembly.Filename)' != 'Windows'" Pack="true" PackagePath="lib\net10.0\" />
       <None Include="@(_CgeAnalyzerAssembly)" Pack="true" PackagePath="analyzers\dotnet\cs\" />
       <!-- With its runtimes\ folder (AssimpNet's native asset is listed in Cge.deps.json). Not Cook\ (packed as tools\Cook below) and not a

@@ -9,7 +9,8 @@ internal static class StageModelAssets {
     internal readonly record struct Placement(int MeshIndex,int MaterialIndex,Matrix4x4 LocalTransform);
     internal static Placement[]AppendStatic(ModelAssetBundle Bundle,List<StageMeshCreateInfo>Meshes,List<StageMaterialCreateInfo>Materials,
         MeshDistanceField?[]?Fields=null,bool Portable=false)=>Append(Bundle,Meshes,Materials,false,Fields,Portable).Placements;
-    internal static (Placement[]Placements,int[]Skinned)AppendSkeletal(ModelAssetBundle Bundle,List<StageMeshCreateInfo>Meshes,List<StageMaterialCreateInfo>Materials)=>Append(Bundle,Meshes,Materials,true,null,false);
+    internal static (Placement[]Placements,int[]Skinned)AppendSkeletal(ModelAssetBundle Bundle,List<StageMeshCreateInfo>Meshes,List<StageMaterialCreateInfo>Materials,
+        bool Portable=false)=>Append(Bundle,Meshes,Materials,true,null,Portable);
     private static (Placement[]Placements,int[]Skinned)Append(ModelAssetBundle Bundle,List<StageMeshCreateInfo>Meshes,List<StageMaterialCreateInfo>Materials,bool Skeletal,MeshDistanceField?[]?Fields,bool Portable){
         var Model=Bundle.Model;
         if(Skeletal&&Model.Skins.Length!=1){ throw new InvalidDataException("A skeletal model must have exactly one normalized skin."); }

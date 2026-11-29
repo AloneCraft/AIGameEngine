@@ -17,17 +17,20 @@ internal static class StudioAudio{
             LastClick=Now;
         }
         var PathName=Path.Combine(AppContext.BaseDirectory,"Sounds",Cue+".wav");
+        _=PlayFile(PathName);
+    }
+
+    internal static bool PlayFile(string PathName){
         if(OperatingSystem.IsWindows()){
-            PlaySound(PathName,0,0x20001|2);
-            return;
+            return PlaySound(PathName,0,0x20001|2);
         }
         Player??=FindPlayer();
-        if(Player.Length==0){return;}
+        if(Player.Length==0){return false;}
         var Info=new ProcessStartInfo(Player){UseShellExecute=false,CreateNoWindow=true};
         if(Path.GetFileName(Player)=="aplay"){Info.ArgumentList.Add("-q");}
         Info.ArgumentList.Add(PathName);
-        try{Process.Start(Info)?.Dispose();}
-        catch(Win32Exception Error){Debug.WriteLine(Error.Message);}
+        try{using var Playback=Process.Start(Info);return Playback!=null;}
+        catch(Win32Exception Error){Debug.WriteLine(Error.Message);return false;}
     }
     private static string FindPlayer(){
         if(OperatingSystem.IsMacOS()){return "/usr/bin/afplay";}

@@ -15,10 +15,11 @@ internal sealed class SceneGizmo {
     private Point Start;
     internal string Mode="Position";
     internal string? Selection=>this.Selected?.Id;
-    internal SceneGizmo(Document Doc,Size Size,RenderPreviewCamera Camera){
+    internal Vector3? SelectedPosition=>this.Selected?.World.Translation;
+    internal SceneGizmo(Document Doc,Size Size,RenderPreviewCamera Camera,bool RelativeToRoot=false){
         this.Camera=Camera;this.Size=Size;
         var Root=JsonNode.Parse(Doc.Text)!["root"]!.AsObject();
-        this.Visit(Root,"(root)",Matrix4x4.Identity);
+        this.Visit(Root,"(root)",Matrix4x4.Identity,RelativeToRoot);
     }
     private static Vector3 Vector(JsonNode? Value,Vector3 Default){
         if(Value is not JsonObject Obj){return Default;}
@@ -29,11 +30,12 @@ internal sealed class SceneGizmo {
         if(Obj["EulerRuf"] is {} Euler){var V=Vector(Euler,Vector3.Zero)*MathF.Tau;return Quaternion.CreateFromYawPitchRoll(V.Y,V.X,V.Z);}
         return Quaternion.Normalize(new Quaternion(Vector(Value,Vector3.Zero),(float?)Obj["W"]??1));
     }
-    private void Visit(JsonObject Node,string Path,Matrix4x4 Parent){
+    private void Visit(JsonObject Node,string Path,Matrix4x4 Parent,bool OmitTranslation=false){
         var Members=Node["components"]?.AsArray().OfType<JsonObject>().FirstOrDefault(c=>(string?)c["type"]=="CSharpGameEngine.Entities.Transform")?["members"]?.AsObject();
         var World=Parent;
         if(Members!=null){
-            World=Matrix4x4.CreateScale(Vector(Members["Scale"],Vector3.One))*Matrix4x4.CreateFromQuaternion(Rotation(Members["Rotation"]))*Matrix4x4.CreateTranslation(Vector(Members["Position"],Vector3.Zero))*Parent;
+            var Translation=OmitTranslation?Vector3.Zero:Vector(Members["Position"],Vector3.Zero);
+            World=Matrix4x4.CreateScale(Vector(Members["Scale"],Vector3.One))*Matrix4x4.CreateFromQuaternion(Rotation(Members["Rotation"]))*Matrix4x4.CreateTranslation(Translation)*Parent;
             this.Handles.Add(new((string)Node["id"]!,Path,Members,Parent,World));
         }
         if(Node["children"] is not JsonArray Children){return;}

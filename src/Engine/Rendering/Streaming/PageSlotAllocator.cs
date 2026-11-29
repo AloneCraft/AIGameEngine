@@ -97,11 +97,14 @@ public sealed class PageSlotAllocator {
         ArgumentOutOfRangeException.ThrowIfNegative(NewPageBudget);
         ArgumentNullException.ThrowIfNull(Allocations);
         ArgumentNullException.ThrowIfNull(Report);
+        // 要求順の前半で、新規ページが後半で使う常駐ページを追い出さないようにする。
+        foreach(var Key in Requests){
+            if(this.Slots.TryGetValue(Key,out var Resident)){this.SlotLastUsed[Resident]=Frame;}
+        }
         var Budget=NewPageBudget;
         foreach(var Key in Requests){
             Report.CountRequest();
-            if(this.Slots.TryGetValue(Key,out var Resident)){
-                this.SlotLastUsed[Resident]=Frame;
+            if(this.Slots.ContainsKey(Key)){
                 Report.CountResident();
                 continue;
             }

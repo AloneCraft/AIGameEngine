@@ -9,6 +9,8 @@ public struct ClickDestination {
     public Logical.Vector3 Point;
     /// <summary>クリックの下に地面を見つけたことがあるか(UEの<c>CachedDestination</c>は(0,0,0)で始まるが、ここは何も無いところへは歩かせない)。</summary>
     public bool Found;
+    /// <summary>前の入力で直接移動を指定し、その入力を解除したときに方向を消す必要がある。</summary>
+    public bool DirectMove;
 }
 /// <summary>
 /// BP_TopDownControllerの<c>IA_SetDestination_Click</c>に相当する。UEと同じく押している時間で二通りに分ける。
@@ -24,8 +26,22 @@ public struct ClickDestination {
 internal struct ClickToMove:ISystem {
     /// <summary><c>PressedThreshold</c>(秒)。これ未満で離したら短押し。ちょうどこの長さなら長押し(UEの<c>Less</c>は厳密な比較)。</summary>
     public const float PressedThreshold=0.5f;
-    public void Update(in PlayerActions Input,ref MoveIntent Intent,ref ClickDestination Cached,in Transform Body,Picking Picking,Spawner Spawner){
+    public void Update(in PlayerActions Input,ref MoveIntent Intent,ref ClickDestination Cached,in Transform Body,Picking Picking,Spawner Spawner,ref State State){
+        if(State.PlaybackState==SimulationPlaybackState.Paused){
+            Cached.Found=false;
+            return;
+        }
         var Click=Input.SetDestination;
+        if(Cached.DirectMove){
+            Intent.Direction=default;
+            Cached.DirectMove=false;
+        }
+        if(!Click.Pressed&&!Click.Held&&!Click.Released&&(Input.Move.X!=0||Input.Move.Y!=0)){
+            Intent.Stop();
+            Intent.Direction=new Logical.Vector3(LogicalScalar.FromSingle(Input.Move.X),LogicalScalar.Zero,LogicalScalar.FromSingle(Input.Move.Y));
+            Cached.DirectMove=true;
+            return;
+        }
         PickHit Hit=default;
         var Found=(Click.Pressed||Click.Held)&&Picking.TryPick(Input.Cursor,out Hit);
         if(Click.Pressed){

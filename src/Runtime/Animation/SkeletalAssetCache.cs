@@ -57,7 +57,7 @@ public static class SkeletalAssetCache {
 
     private static ModelAssetBundle OpenBundle(string SourceUri){
 #if CGE_PLATFORM_ANDROID || CGE_PLATFORM_BROWSER
-        return ModelAssetBundle.OpenPortableAsync(CSharpGameEngine.Entities.ContentRoot.ModelDirectory,SourceUri).GetAwaiter().GetResult();
+        return global::CSharpGameEngine.Runtime.Windows.PortableScene.OpenModelBundle(SourceUri).GetAwaiter().GetResult();
 #else
         return ModelAssetBundle.OpenAsync(CSharpGameEngine.Entities.ContentRoot.ModelDirectory,SourceUri).GetAwaiter().GetResult();
 #endif

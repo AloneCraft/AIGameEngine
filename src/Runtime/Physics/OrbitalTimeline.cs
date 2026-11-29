@@ -8,6 +8,8 @@ namespace CSharpGameEngine.Runtime.Physics;
 public readonly record struct OrbitalFrameSample(Logical.Vector3 Position,Logical.Vector3 Velocity,Logical.Vector3 Acceleration);
 public readonly record struct OrbitalFrameBinding(ReferenceFrameId Frame,int BodyIndex);
 public readonly record struct OrbitalPhysicalImpulse(int BodyIndex,LogicalScalar MassKg,Logical.Vector3 Impulse);
+internal readonly record struct OrbitalConservationSample(OrbitalStepStatus Status,ReferenceFrameId InertialRoot,
+    ulong PublishedTick,ulong IntegratedTick,int BodyCount,LogicalScalar MetresPerUnit,Orbit.OrbitalConservation Values);
 
 /// <summary>局所物理の整数ティックから軌道を読み取る。軌道の積分は指定した間隔で行う。</summary>
 public sealed partial class OrbitalTimeline {
@@ -54,6 +56,17 @@ public sealed partial class OrbitalTimeline {
     public ulong EndTick {get;private set;}
     internal int LocalTicksPerSecond {get;}
     internal int BodyCount=>this.Start.Bodies.Length;
+
+    internal OrbitalConservationSample ReadConservation(ReferenceFrameSnapshot Published){
+        // 補間途中の値や、まだ公開していない予測端点を積分済みの保存量として表示しない。
+        bool AtEnd=Published.Tick==this.EndTick;
+        ulong Tick=AtEnd?this.EndTick:this.StartTick;
+        Orbit.OrbitalConservation Values=default;
+        var Status=Published.Tick>=this.StartTick&&Published.Tick<=this.EndTick
+            ?Orbit.GetOrbitalConservation<ProfileScalarMath>((AtEnd?this.End:this.Start).Bodies,default,out Values)
+            :OrbitalStepStatus.OutsideRetainedInterval;
+        return new(Status,Published.Root,Published.Tick,Tick,this.BodyCount,this.MetresPerUnit,Values);
+    }
 
     private OrbitalTimeline(int Count,ulong Tick,int LocalTicksPerSecond,int StepTicks,LogicalScalar Seconds,LogicalScalar MetresPerUnit){
         this.StepTicks=StepTicks;

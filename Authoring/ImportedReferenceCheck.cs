@@ -22,7 +22,7 @@ public static class ImportedReferenceCheck{
         var Valid=Meshes.Select(Child=>Child.AssetPath!).ToHashSet(StringComparer.Ordinal);
         foreach(var Mesh in Meshes){
             foreach(var Material in Current.Children.Where(Child=>Child.Kind=="マテリアル")){
-                Valid.Add(Prefix+GameWorkspace.AssetId(Path.GetFileName(Mesh.AssetPath!)+":"+Material.Id)+".glb");
+                Valid.Add(Prefix+GameWorkspace.MaterialVariantFileName(Path.GetFileName(Mesh.AssetPath!),Material.Id));
             }
         }
         var Clips=Current.Children.Where(Child=>Child.Kind=="アニメーション").Select(Child=>Child.Name).ToHashSet(StringComparer.Ordinal);

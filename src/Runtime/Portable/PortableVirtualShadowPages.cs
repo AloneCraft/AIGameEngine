@@ -25,6 +25,7 @@ internal sealed class PortableVirtualShadowPages {
     private readonly List<PageDraw> PageDraws=[];
     private readonly List<int> CasterIndices=[];
     private VirtualShadowBounds[] Casters=[];
+    private uint[] CasterMeshRevisions=[];
     private DirectionalShadowProjection.MeshBounds[] MeshBounds=[];
     private int PreviousCount;
     private ReferenceFrameId? ReferenceFrame;
@@ -69,6 +70,7 @@ internal sealed class PortableVirtualShadowPages {
         if(this.Casters.Length<Frame.Draws.Length){
             Array.Resize(ref this.Casters,Frame.Draws.Length);
             Array.Resize(ref this.MeshBounds,Frame.Draws.Length);
+            Array.Resize(ref this.CasterMeshRevisions,Frame.Draws.Length);
         }
         for(var I=0;I<Frame.Draws.Length;I++){
             var Draw=Frame.Draws[I];
@@ -78,8 +80,10 @@ internal sealed class PortableVirtualShadowPages {
             var Center=Vector3.Transform(Box.Center,World);
             var Extent=ExtentIn(Box.Extent,World);
             var Before=this.Casters[I];
-            bool ShapeChanged=I<this.PreviousCount&&(Before.GeometryId!=Draw.Mesh||BasisChanged(Before.Transform,World));
+            bool ShapeChanged=I<this.PreviousCount&&(Before.GeometryId!=Draw.Mesh||BasisChanged(Before.Transform,World)
+                ||this.CasterMeshRevisions[I]!=Draw.MeshRevision);
             this.Casters[I]=new(I,Center-Extent,Center+Extent,true,Draw.CastsShadow,ShapeChanged,Draw.Mesh,World);
+            this.CasterMeshRevisions[I]=Draw.MeshRevision;
         }
         this.PreviousCount=Frame.Draws.Length;
         int? RequestedLevel=null;

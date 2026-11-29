@@ -10,31 +10,96 @@ namespace CSharpGameEngine.Runtime.Android;
     ConfigurationChanges=ConfigChanges.Orientation|ConfigChanges.ScreenSize|ConfigChanges.KeyboardHidden)]
 public sealed class GameActivity:Activity {
     private GLSurfaceView? Surface;
+    private View? InputSurface;
+    private ScreenTextView? ScreenText;
+    private SurfaceView? VulkanProbeView;
+    private AndroidVulkanSurfaceProbe? VulkanProbe;
     private float TouchX,TouchY;
     private bool Moving;
     private bool Pressed;
     protected override void OnCreate(Bundle? State){
         base.OnCreate(State);
+        AndroidGameAudio.ReportLocalPlayback=this.Intent?.GetBooleanExtra("aige-audio-report",false)==true;
+        bool VulkanProbeOnly=this.Intent?.GetBooleanExtra("aige-vulkan-probe",false)==true;
+        bool VulkanSingleFrame=this.Intent?.GetBooleanExtra("aige-vulkan-scene",false)==true;
+#if CGE_ANDROID_VULKAN_DEFAULT
+        bool VulkanLiveByDefault=!VulkanProbeOnly&&!VulkanSingleFrame;
+#else
+        const bool VulkanLiveByDefault=false;
+#endif
+        bool VulkanLive=this.Intent?.GetBooleanExtra("aige-vulkan-live",VulkanLiveByDefault)??VulkanLiveByDefault;
+        bool VulkanScene=VulkanLive||VulkanSingleFrame;
+        if(VulkanScene||VulkanProbeOnly){
+#if !CGE_ANDROID_VULKAN_SHADERS
+            if(VulkanScene){
+                global::Android.Util.Log.Error("AigeVulkanProbe","api=vulkan stage=failed The build does not include Vulkan scene shaders.");
+                this.Finish();
+                return;
+            }
+#endif
+            this.Window?.AddFlags(WindowManagerFlags.KeepScreenOn);
+            this.VulkanProbeView=new SurfaceView(this);
+            if(VulkanScene){PortableScene.OpenContent(Path.Combine(this.CacheDir!.AbsolutePath,"game"));}
+            this.VulkanProbe=new AndroidVulkanSurfaceProbe{
+                SceneView=VulkanScene?this.VulkanProbeView:null,Continuous=VulkanLive,
+                RenderScale=this.Intent?.GetIntExtra("aige-vulkan-scale",0)??0,
+                DirectionalShadows=this.Intent?.GetBooleanExtra("aige-vulkan-shadows",true)??true,
+                VirtualShadows=this.Intent?.GetBooleanExtra("aige-vulkan-virtual-shadows",true)??true,
+                LocalShadows=this.Intent?.GetBooleanExtra("aige-vulkan-local-shadows",true)??true,
+                LocalOcclusion=this.Intent?.GetIntExtra("aige-vulkan-local-occlusion",3)??3,
+                ReuseHdr=this.Intent?.GetBooleanExtra("aige-vulkan-reuse-hdr",true)??true,
+                MeasureGpu=this.Intent?.GetBooleanExtra("aige-gpu-timing",false)==true
+            };
+            this.VulkanProbeView.Holder!.AddCallback(this.VulkanProbe);
+            if(VulkanLive){this.ConnectInput(this.VulkanProbeView);}
+            if(VulkanLive){this.SetGameContent(this.VulkanProbeView);}
+            else{this.SetContentView(this.VulkanProbeView);}
+            return;
+        }
         AndroidFrameReport.PhysicsSystemTimingEnabled=this.Intent?.GetBooleanExtra("aige-system-profile",false)==true;
         AndroidFrameReport.PhaseTimingEnabled=AndroidFrameReport.PhysicsSystemTimingEnabled||this.Intent?.GetBooleanExtra("aige-phase-profile",false)==true;
-        AndroidFrameReport.Enabled=AndroidFrameReport.PhaseTimingEnabled||this.Intent?.GetBooleanExtra("aige-frame-report",false)==true;
+        AndroidFrameReport.RenderTimingEnabled=this.Intent?.GetBooleanExtra("aige-render-profile",false)==true;
+        AndroidFrameReport.Enabled=AndroidFrameReport.PhaseTimingEnabled||AndroidFrameReport.RenderTimingEnabled||this.Intent?.GetBooleanExtra("aige-frame-report",false)==true;
         AndroidFrameReport.GpuTimingEnabled=this.Intent?.GetBooleanExtra("aige-gpu-timing",false)==true;
         AndroidFrameReport.GpuSynchronizationEnabled=this.Intent?.GetBooleanExtra("aige-gpu-sync-timing",false)==true;
+        if(AndroidFrameReport.Enabled||AndroidFrameReport.GpuTimingEnabled||AndroidFrameReport.GpuSynchronizationEnabled){
+            this.Window?.AddFlags(WindowManagerFlags.KeepScreenOn);
+        }
         PortableScene.OpenContent(Path.Combine(this.CacheDir!.AbsolutePath,"game"));
         this.Surface=new GLSurfaceView(this);
         this.Surface.SetEGLContextClientVersion(3);
-        this.Surface.SetRenderer(new GameSurface());
-        this.Surface.Touch+=(_,Args)=>{
+        this.Surface.SetRenderer(new GameSurface {
+            VisibilityOverride=AndroidFrameReport.Enabled&&this.Intent?.HasExtra("aige-visibility-probe")==true
+                ?this.Intent.GetBooleanExtra("aige-visibility-probe",false):null,
+            CompareVisibility=AndroidFrameReport.Enabled&&this.Intent?.GetBooleanExtra("aige-visibility-compare",false)==true,
+        });
+        this.ConnectInput(this.Surface);
+        this.SetGameContent(this.Surface);
+    }
+    private void SetGameContent(View Scene){
+        var Root=new global::Android.Widget.FrameLayout(this);
+        Root.AddView(Scene,new global::Android.Widget.FrameLayout.LayoutParams(-1,-1));
+        this.ScreenText=new ScreenTextView(this);
+        Root.AddView(this.ScreenText,new global::Android.Widget.FrameLayout.LayoutParams(-1,-1));
+        AndroidGameHost.ScreenTextChanged+=this.RefreshScreenText;
+        this.SetContentView(Root);
+    }
+
+    private void RefreshScreenText()=>this.ScreenText?.PostInvalidate();
+
+    private void ConnectInput(View View){
+        this.InputSurface=View;
+        View.Touch+=(_,Args)=>{
             var E=Args.Event!;
             var X=E.GetX();var Y=E.GetY();
             if(E.ActionMasked==MotionEventActions.Down){
-                this.TouchX=X;this.TouchY=Y;this.Moving=X<this.Surface.Width/2;
+                this.TouchX=X;this.TouchY=Y;this.Moving=X<View.Width/2;
                 this.Pressed=true;
                 this.Point(X,Y,true);
             }
             if(E.ActionMasked==MotionEventActions.Move&&this.Pressed){
                 this.Point(X,Y);
-                if(this.Moving){float Radius=Math.Max(1,this.Surface.Height*.12f);AndroidGameHost.Input.Move(Math.Clamp((X-this.TouchX)/Radius,-1,1),Math.Clamp((this.TouchY-Y)/Radius,-1,1));}
+                if(this.Moving){float Radius=Math.Max(1,View.Height*.12f);AndroidGameHost.Input.Move(Math.Clamp((X-this.TouchX)/Radius,-1,1),Math.Clamp((this.TouchY-Y)/Radius,-1,1));}
                 else{AndroidGameHost.Input.Look(X-this.TouchX,Y-this.TouchY);this.TouchX=X;this.TouchY=Y;}
             }
             if(this.Pressed&&(E.ActionMasked is MotionEventActions.Cancel or MotionEventActions.Up||
@@ -43,10 +108,9 @@ public sealed class GameActivity:Activity {
             }
             Args.Handled=true;
         };
-        this.SetContentView(this.Surface);
     }
     private void Point(float X,float Y,bool? Down=null,bool Inside=true){
-        var Width=this.Surface!.Width;var Height=this.Surface.Height;
+        var Width=this.InputSurface!.Width;var Height=this.InputSurface.Height;
         AndroidGameHost.Input.Point(X/Math.Max(1,Width),Y/Math.Max(1,Height),Inside&&X>=0&&Y>=0&&X<Width&&Y<Height,Down);
     }
     private void Release(float X,float Y,bool Inside){
@@ -54,9 +118,30 @@ public sealed class GameActivity:Activity {
         this.Point(X,Y,false,Inside);
         AndroidGameHost.Input.Move(0,0);
     }
-    protected override void OnResume(){base.OnResume();this.Surface?.OnResume();AndroidGameHost.Start();}
+    protected override void OnResume(){
+        base.OnResume();
+        if(this.VulkanProbe!=null){
+            if(this.VulkanProbe.SceneView!=null){AndroidGameHost.Start();}
+            this.VulkanProbe.Resume();
+            return;
+        }
+        if(this.Surface==null){return;}
+        this.Surface.OnResume();AndroidGameHost.Start();
+    }
     protected override void OnPause(){
         if(this.Pressed){this.Release(0,0,false);}
-        AndroidGameHost.RequestClose();this.Surface?.OnPause();base.OnPause();
+        this.VulkanProbe?.Pause();
+        if(this.VulkanProbe?.SceneView!=null){AndroidGameHost.RequestClose();}
+        if(this.Surface!=null){AndroidGameHost.RequestClose();this.Surface.OnPause();}
+        base.OnPause();
+    }
+    protected override void OnDestroy(){
+        AndroidGameHost.ScreenTextChanged-=this.RefreshScreenText;
+        if(this.VulkanProbe!=null){
+            this.VulkanProbeView?.Holder?.RemoveCallback(this.VulkanProbe);
+            this.VulkanProbe.Close();
+            this.VulkanProbe.Dispose();
+        }
+        base.OnDestroy();
     }
 }

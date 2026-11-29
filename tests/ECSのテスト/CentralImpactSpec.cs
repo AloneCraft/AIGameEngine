@@ -1,9 +1,97 @@
 using CSharpGameEngine.Numerics;
 using CSharpGameEngine.Runtime.Physics;
+using PhysicsComponents=CSharpGameEngine.Components.Physics;
+using Fixed192=CSharpGameEngine.Numerics.FixedScalar<CSharpGameEngine.Numerics.Q96_96>;
 
 namespace CSharpGameEngine.Entities.Tests;
 
 public sealed class CentralImpactSpec {
+    [Fact]
+    public void ResidualMomentumCanDriveAContactBelowBothStoredSpeedQuanta(){
+        const double Cruise=1L<<55;
+        var FirstSpeed=new PhysicsComponents.Physics<float>.Velocity((float)Cruise,0,0);
+        var SecondSpeed=new PhysicsComponents.Physics<double>.Velocity(Cruise,0,0);
+        var FirstRest=new PhysicsComponents.Physics<double>.LinearImpulseRemainder(.25,0,0);
+        var SecondRest=default(PhysicsComponents.Physics<double>.LinearImpulseRemainder);
+        var Contact=new Physics<double>.Contact(default,new(1,0,0),0);
+        var FirstBody=new PhysicsComponents.Physics<float>.RigidBody(new(1));
+        var SecondBody=new PhysicsComponents.Physics<double>.RigidBody(new(1));
+
+        Assert.True(Physics<double>.TryApplyCentralImpactFrom<float,double,FloatingCoordinateEncoding<float>,
+            FloatingCoordinateEncoding<double>,FloatingCoordinateEncoding<double>,FloatingPointMath<double>>(
+                ref FirstSpeed,ref SecondSpeed,ref FirstRest,ref SecondRest,FirstBody,SecondBody,Contact,1,out var Impulse));
+        Assert.Equal(.25,Impulse);
+        Assert.Equal((float)Cruise,FirstSpeed.R);
+        Assert.Equal(Cruise,SecondSpeed.R);
+        Assert.Equal(default,FirstRest);
+        Assert.Equal(new PhysicsComponents.Physics<double>.LinearImpulseRemainder(.25,0,0),SecondRest);
+        Assert.False(Physics<double>.TryApplyCentralImpactFrom<float,double,FloatingCoordinateEncoding<float>,
+            FloatingCoordinateEncoding<double>,FloatingCoordinateEncoding<double>,FloatingPointMath<double>>(
+                ref FirstSpeed,ref SecondSpeed,ref FirstRest,ref SecondRest,FirstBody,SecondBody,Contact,1,out _));
+    }
+
+    [Fact]
+    public void ResidualMomentumCanShowThatApparentlyClosingBodiesAreAlreadySeparating(){
+        const float Cruise=1_073_741_824f;
+        var FirstSpeed=new PhysicsComponents.Physics<float>.Velocity(Cruise,0,0);
+        var SecondSpeed=new PhysicsComponents.Physics<double>.Velocity(Cruise-.25d,0,0);
+        var FirstRest=new PhysicsComponents.Physics<double>.LinearImpulseRemainder(-1,0,0);
+        var SecondRest=default(PhysicsComponents.Physics<double>.LinearImpulseRemainder);
+
+        Assert.False(Physics<double>.TryApplyCentralImpactFrom<float,double,FloatingCoordinateEncoding<float>,
+            FloatingCoordinateEncoding<double>,FloatingCoordinateEncoding<double>,FloatingPointMath<double>>(
+                ref FirstSpeed,ref SecondSpeed,ref FirstRest,ref SecondRest,new(new(1)),new(new(1)),
+                new(default,new(1,0,0),0),1,out var Impulse));
+        Assert.Equal(0d,Impulse);
+        Assert.Equal(Cruise,FirstSpeed.R);
+        Assert.Equal(Cruise-.25d,SecondSpeed.R);
+        Assert.Equal(new PhysicsComponents.Physics<double>.LinearImpulseRemainder(-1,0,0),FirstRest);
+        Assert.Equal(default,SecondRest);
+    }
+
+    [Fact]
+    public void MixedPrecisionContactAndResponsePreserveEqualAndOppositeMomentum(){
+        var Radius=Fixed192.One/Fixed192.FromInt64(200);
+        var EarthRadius=Fixed192.FromInt64(6_371_000);
+        var HalfRadius=Radius/Fixed192.FromInt64(2);
+        Assert.Equal(SphereContactStatus.Overlapping,
+            Physics<Fixed192>.EvaluateSpheresFrom<float,Fixed192,FloatingCoordinateEncoding<float>,Fixed192,Fixed192,Fixed192>(
+                default,new(6_371_000),new(EarthRadius+HalfRadius,default,default),new(Radius),out var Contact,out _));
+        var Planet=new PhysicsComponents.Physics<float>.RigidBody(new(float.ScaleB(1f,82)));
+        var BallMass=Fixed192.FromInt64(41)/Fixed192.FromInt64(10_000);
+        var Ball=new PhysicsComponents.Physics<Fixed192>.RigidBody(new(BallMass));
+        var PlanetSpeed=new PhysicsComponents.Physics<float>.Velocity(1_000f,0,0);
+        var Incoming=Fixed192.FromInt64(990);
+        var BallSpeed=new PhysicsComponents.Physics<Fixed192>.Velocity(Incoming,default,default);
+        var PlanetRest=default(PhysicsComponents.Physics<Fixed192>.LinearImpulseRemainder);
+        var BallRest=default(PhysicsComponents.Physics<Fixed192>.LinearImpulseRemainder);
+        Assert.True(Physics<Fixed192>.TryApplyCentralImpactFrom<float,Fixed192,FloatingCoordinateEncoding<float>,Fixed192,Fixed192,Fixed192>(
+            ref PlanetSpeed,ref BallSpeed,ref PlanetRest,ref BallRest,Planet,Ball,Contact,Fixed192.One,out var Impulse));
+        Assert.Equal(1_000f,PlanetSpeed.R);
+        Assert.Equal(default(Fixed192)-Impulse,PlanetRest.R);
+        Assert.Equal(Impulse,(BallSpeed.R-Incoming)*BallMass+BallRest.R);
+        Assert.True(Fixed192.Compare(BallSpeed.R,Fixed192.FromInt64(1_009))>0);
+    }
+
+    [Fact]
+    public void SecondVelocityOutOfRangeDoesNotCommitTheFirstSide(){
+        var FirstSpeed=new PhysicsComponents.Physics<double>.Velocity(float.MaxValue*2d,0,0);
+        var SecondSpeed=new PhysicsComponents.Physics<float>.Velocity(float.MaxValue,0,0);
+        var FirstRest=new PhysicsComponents.Physics<double>.LinearImpulseRemainder(0,.125,0);
+        var SecondRest=new PhysicsComponents.Physics<double>.LinearImpulseRemainder(0,-.125,0);
+        Assert.False(Physics<double>.TryApplyCentralImpactFrom<double,float,FloatingCoordinateEncoding<double>,
+            FloatingCoordinateEncoding<float>,FloatingCoordinateEncoding<double>,FloatingPointMath<double>>(
+                ref FirstSpeed,ref SecondSpeed,ref FirstRest,ref SecondRest,new(new(3)),new(new(1)),
+                new(default,new(1,0,0),0),1,out var Impulse));
+        Assert.Equal(float.MaxValue*2d,FirstSpeed.R);
+        Assert.Equal(0d,FirstSpeed.U);
+        Assert.Equal(float.MaxValue,SecondSpeed.R);
+        Assert.Equal(0f,SecondSpeed.U);
+        Assert.Equal(new PhysicsComponents.Physics<double>.LinearImpulseRemainder(0,.125,0),FirstRest);
+        Assert.Equal(new PhysicsComponents.Physics<double>.LinearImpulseRemainder(0,-.125,0),SecondRest);
+        Assert.Equal(0d,Impulse);
+    }
+
     [Fact]
     public void APlanetKeepsAReactionSmallerThanOneUlpOfItsExistingMomentum(){
         const double Planet=5.97e24;

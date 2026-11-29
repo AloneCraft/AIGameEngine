@@ -38,6 +38,7 @@
           "OtherTentTipAltitudeKm": 25,
           "OtherTentWidthKm": 30,
           "MultiScatteringFactor": 1,
+          "UseVerticalMultiScatteringSamples": true,
           "SunDiskAngle": 0.0020436111
         }
       },
@@ -74,6 +75,7 @@
           "ExposureCompensation": 1.25,
           "ToneMapper": "UnrealFilmic",
           "BloomIntensity": 0.675,
+          "VignetteIntensity": 0.4,
           "AmbientOcclusionIntensity": 0.5,
           "AmbientOcclusionRadiusMeters": 2
         }
@@ -682,7 +684,9 @@
           },
           {
             "type": "CSharpGameEngine.Runtime.Physics.StaticMeshCollider",
-            "members": {}
+            "members": {
+              "CollisionMeshPath": "Assets/Stage/Lvl_TopDown/Collision/SM_Cylinder.gltf"
+            }
           }
         ],
         "children": []

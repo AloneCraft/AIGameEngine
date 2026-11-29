@@ -169,11 +169,20 @@ public sealed class EngineHost:IDisposable,IPhysicsHost {
     internal void SubmitScreenUi(){
         ObjectDisposedException.ThrowIf(this.Disposed,this);
         this.ScreenLayerFingerprint=0;
+#if CGE_PLATFORM_ANDROID || CGE_PLATFORM_BROWSER
+        if(this.UiStorage is { } Portable&&Portable.PublishPortableText()){
+#if CGE_PLATFORM_ANDROID
+            global::CSharpGameEngine.Runtime.Android.AndroidGameHost.PublishScreenText(Portable.PortableTexts);
+#endif
+        }
+#else
+
         if(this.UiStorage is not { }Ui||this.Renderer is not { }Surface){ return; }
         if(Ui.Build(Surface.SurfaceWidth,Surface.SurfaceHeight,out var Vertices,out var Batches)){
             Surface.SetScreenLayer(Vertices,Batches);
             if(this.Automation is not null){ this.ScreenLayerFingerprint=ScreenUi.Fingerprint(Vertices); }
         }
+#endif
     }
     /// <summary>自動検証が読む、このフレームの画面レイヤーの頂点の指紋(UI が無いフレームは 0)。</summary>
     internal ulong ScreenLayerFingerprint { get;private set; }
@@ -197,12 +206,19 @@ public sealed class EngineHost:IDisposable,IPhysicsHost {
         }
     }
     /// <summary>
-    /// カメラからポインター(クライアント領域の割合)を通る光線を物理のフレームで返す。カメラが無い、カメラが物理と別の
-    /// 参照フレームにある、数値が収まらないときは false。
+    /// カメラからポインター(クライアント領域の割合)を通る光線を物理のフレームで返す。
     /// </summary>
     internal bool TryPointerRay(float X,float Y,out PhysicsRay Ray){
+        if(!this.TryCameraPointerRay(X,Y,out Ray)){return false;}
+        var PhysicsFrame=this.Physics.Frame;
+        if(this.CameraFrame==PhysicsFrame){return true;}
+        var CameraRay=Ray;
+        return CameraRay.TryExpressInFrame(this.FrameSnapshot,this.CameraFrame,PhysicsFrame,out Ray,out _);
+    }
+
+    internal bool TryCameraPointerRay(float X,float Y,out PhysicsRay Ray){
         Ray=default;
-        if(!this.HasCameraPose||this.CameraFrame!=this.Physics.Frame){ return false; }
+        if(!this.HasCameraPose){ return false; }
 #if CGE_PLATFORM_ANDROID || CGE_PLATFORM_BROWSER
         var Aspect=this.PortableControls.AspectRatio;
         var Fov=this.PortableScene.FovYRadians;
@@ -227,6 +243,13 @@ public sealed class EngineHost:IDisposable,IPhysicsHost {
 
     public EngineHost(){
         this.Physics=new PhysicsDomainRegistry(Frame=>this.FrameSnapshot.Contains(Frame)) {Substeps=PhysicsSubsteps};
+        this.Physics.ConfigureCrossFrameContacts(()=>this.FrameSnapshot);
+#if !CGE_PLATFORM_ANDROID && !CGE_PLATFORM_BROWSER
+        if(this.Automation?.ReportPath is not null){
+            this.Physics.EnableCrossFrameImpactCapture();
+            this.Physics.EnableSpherePrecisionCapture();
+        }
+#endif
     }
 
     private const string SubstepCacheDomainPrefix="physics-substeps-";
@@ -386,6 +409,21 @@ public sealed class EngineHost:IDisposable,IPhysicsHost {
         this.Input=Input??throw new ArgumentNullException(nameof(Input));
     }
 
+    public bool TryRebindInput(Core.InputContextId Context,Core.InputActionId Action,Core.InputControl Control,out string Error){
+        ObjectDisposedException.ThrowIf(this.Disposed,this);
+        return this.Input.TryRebind(Context,Action,Control,out Error);
+    }
+
+    public byte[] SaveInputBindings(){
+        ObjectDisposedException.ThrowIf(this.Disposed,this);
+        return InputBindingSettings.Save(this.Input);
+    }
+
+    public bool TryLoadInputBindings(ReadOnlyMemory<byte> Payload,out string Error){
+        ObjectDisposedException.ThrowIf(this.Disposed,this);
+        return InputBindingSettings.TryLoad(this.Input,Payload,out Error);
+    }
+
 #if !CGE_PLATFORM_ANDROID && !CGE_PLATFORM_BROWSER
     /// <summary>
     /// ホスト自身のウィンドウではなく、<paramref name="Handle"/>へ描画する。
@@ -443,9 +481,10 @@ public sealed class EngineHost:IDisposable,IPhysicsHost {
         return !CSharpGameEngine.Runtime.Android.AndroidGameHost.CloseRequested;
 #endif
 #else
-        if(this.ExternalSurface is not null){ return true; }
+        if(this.ExternalSurface is not null){this.Input.ProcessEvents([]);return true;}
         if(this.Window is null){
             this.EnsureWindow(App);
+            this.Input.ProcessEvents([]);
             return true;
         }
         var Window=this.Window;

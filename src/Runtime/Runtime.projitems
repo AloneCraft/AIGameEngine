@@ -15,12 +15,17 @@
     <Compile Include="$(MSBuildThisFileDirectory)Simulation\SimulationCache.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Physics\SphereContacts.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Physics\CentralImpact.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Physics\DistanceConstraint.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Physics\LinearBodyMotion.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Physics\AngularBodyMotion.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Physics\OrbitalGravity.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Physics\OrbitalTimeline.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Physics\OrbitalTimelineCheckpoint.cs" />
   </ItemGroup>
   <!-- 残りは物理・アニメーション・キャラクター・光・Windows の画面と音。CgeRuntimeSimulationOnly が true のプロジェクトには入れない。 -->
   <ItemGroup Condition="'$(CgeRuntimeSimulationOnly)' != 'true'">
+    <Compile Include="$(MSBuildThisFileDirectory)Input\InputContext.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Input\InputBindingSettings.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Physics\PhysicsComponents.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Physics\PhysicsContracts.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Physics\PhysicsAabb.cs" />
@@ -28,12 +33,15 @@
     <Compile Include="$(MSBuildThisFileDirectory)Physics\PhysicsNarrowPhase.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Physics\TriangleGeometry.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Physics\PhysicsWorldIntegration.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Physics\PhysicsWorldIntegration.DistanceJoints.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Physics\PhysicsDomainRegistry.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Physics\PhysicsTerrainRegion.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Physics\OrbitalSimulationCheckpoint.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Physics\PhysicsSystems.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Physics\StaticMeshCollision.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Physics\DeterministicAabbTree.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Physics\DeterministicPhysicsWorld.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Physics\DeterministicPhysicsWorld.DistanceJoints.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Physics\PhysicsCache.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Physics\PhysicsCooking.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Physics\PrefractureCooking.cs" />

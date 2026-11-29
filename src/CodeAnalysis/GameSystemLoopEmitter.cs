@@ -110,6 +110,9 @@ internal static class GameSystemLoopEmitter {
         Lines.Add("        if (State.PlaybackState == global::CSharpGameEngine.Entities.SimulationPlaybackState.Running) {");
         Lines.Add("            var Advance = Scheduler.Advance(ElapsedCounter, CounterFrequency);");
         Lines.Add("            Steps = Advance.Steps;");
+        Lines.Add("#if CGE_BROWSER_ECS_PROFILING");
+        Lines.Add("            global::CSharpGameEngine.Runtime.Browser.BrowserFrameProfile.RecordSchedule(Steps, Advance.BacklogSteps);");
+        Lines.Add("#endif");
         Lines.Add("#if CGE_PLATFORM_ANDROID");
         Lines.Add("            if (AndroidReport) PendingAndroidTicks = Advance.BacklogSteps > int.MaxValue ? int.MaxValue : (int)Advance.BacklogSteps;");
         Lines.Add("#endif");
@@ -138,6 +141,9 @@ internal static class GameSystemLoopEmitter {
         Lines.Add("    }");
 
         Lines.Add($"    private static void RunPhase(global::CSharpGameEngine.Entities.SystemPhase Phase, {BuildPhaseParameterList(Contexts)}) {{");
+        Lines.Add("#if CGE_BROWSER_ECS_PROFILING");
+        Lines.Add("        var BrowserPhaseStarted = global::CSharpGameEngine.Runtime.Browser.BrowserFrameProfile.StartTiming();");
+        Lines.Add("#endif");
         Lines.Add("#if CGE_PLATFORM_ANDROID");
         Lines.Add("        var AndroidPhaseStarted = global::CSharpGameEngine.Runtime.Android.AndroidFrameReport.PhaseTimingEnabled ? global::System.Diagnostics.Stopwatch.GetTimestamp() : 0;");
         Lines.Add("#endif");
@@ -148,6 +154,10 @@ internal static class GameSystemLoopEmitter {
             bool IsEditor=Binding.System.ExecuteInEditor;
             bool IsRealtime=Binding.System.RealtimeInEditor;
             Lines.Add($"        if (Phase == (global::CSharpGameEngine.Entities.SystemPhase){Binding.System.Phase} && (!EditorOnly || {Bool(IsEditor)}) && (!RealtimeOnly || {Bool(IsRealtime)})) {{");
+            Lines.Add("#if CGE_BROWSER_ECS_PROFILING");
+            Lines.Add("            var BrowserSystemStarted = global::CSharpGameEngine.Runtime.Browser.BrowserFrameProfile.StartTiming();");
+            Lines.Add("            try {");
+            Lines.Add("#endif");
             var ProfilePhysics=Binding.System.Phase==PhysicsSimulationPhase;
             if(ProfilePhysics){
                 Lines.Add("#if CGE_PLATFORM_ANDROID");
@@ -156,6 +166,11 @@ internal static class GameSystemLoopEmitter {
                 Lines.Add("#endif");
             }
             Lines.AddRange(BuildSystemDispatch(Binding,Registry,Contexts,ComponentIndexByType,FieldNameByComponentFqn,ContextNameByFqn,Plan));
+            Lines.Add("#if CGE_BROWSER_ECS_PROFILING");
+            Lines.Add("            } finally {");
+            Lines.Add($"                if (BrowserSystemStarted != 0) global::CSharpGameEngine.Runtime.Browser.BrowserFrameProfile.RecordSystem({Microsoft.CodeAnalysis.CSharp.SymbolDisplay.FormatLiteral(Binding.TypeReference,quote:true)}, BrowserSystemStarted);");
+            Lines.Add("            }");
+            Lines.Add("#endif");
             if(ProfilePhysics){
                 Lines.Add("#if CGE_PLATFORM_ANDROID");
                 Lines.Add("            } finally {");
@@ -167,6 +182,9 @@ internal static class GameSystemLoopEmitter {
         }
         Lines.Add("        } finally {");
         Lines.Add("            State.World.EndSystemExecution();");
+        Lines.Add("#if CGE_BROWSER_ECS_PROFILING");
+        Lines.Add("            if (BrowserPhaseStarted != 0) global::CSharpGameEngine.Runtime.Browser.BrowserFrameProfile.RecordPhase(Phase, BrowserPhaseStarted);");
+        Lines.Add("#endif");
         Lines.Add("#if CGE_PLATFORM_ANDROID");
         Lines.Add("            if (AndroidPhaseStarted != 0) global::CSharpGameEngine.Runtime.Android.AndroidFrameReport.RecordPhase(Phase, AndroidPhaseStarted);");
         Lines.Add("#endif");

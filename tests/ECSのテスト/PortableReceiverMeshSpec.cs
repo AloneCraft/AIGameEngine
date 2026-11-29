@@ -30,6 +30,10 @@ public sealed class PortableReceiverMeshSpec {
         Assert.Equal(7,Second);
         Assert.False(Mesh.TryIntersect(new(2,0,0),Vector3.UnitZ,0,100,null,out _));
         Assert.False(Mesh.TryIntersect(Vector3.Zero,Vector3.UnitZ,2.01f,6.99f,null,out _));
+        Assert.True(Mesh.IntersectsAny(Vector3.Zero,Vector3.UnitZ,.01f,100,null));
+        Assert.True(Mesh.IntersectsAny(Vector3.Zero,Vector3.UnitZ,3,7,null));
+        Assert.False(Mesh.IntersectsAny(new(2,0,0),Vector3.UnitZ,0,100,null));
+        Assert.False(Mesh.IntersectsAny(Vector3.Zero,Vector3.UnitZ,2.01f,6.99f,null));
     }
     [Fact]
     public void AFlattenedMirroredMeshStillReceivesLightOnBothFaces(){
@@ -40,6 +44,9 @@ public sealed class PortableReceiverMeshSpec {
         Assert.True(Mesh.TryIntersect(new(0,0,10),-Vector3.UnitZ,5,5,Pose,out var Back));
         Assert.Equal(5,Front);
         Assert.Equal(Front,Back);
+        Assert.True(Mesh.IntersectsAny(Vector3.Zero,Vector3.UnitZ,5,5,Pose));
+        Assert.True(Mesh.IntersectsAny(new(0,0,10),-Vector3.UnitZ,5,5,Pose));
+        Assert.False(Mesh.IntersectsAny(Vector3.Zero,Vector3.UnitZ,0,100,Matrix4x4.CreateScale(0)));
         Assert.False(Mesh.TryIntersect(Vector3.Zero,Vector3.UnitZ,0,100,Matrix4x4.CreateScale(0),out _));
         Assert.False(new PortableReceiverMesh([]).TryIntersect(Vector3.Zero,Vector3.UnitZ,0,100,null,out _));
     }

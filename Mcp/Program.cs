@@ -10,8 +10,10 @@ using System.Text.Json;
 var Builder=Host.CreateApplicationBuilder();
 Builder.Logging.ClearProviders();
 Builder.Logging.AddConsole(Options=>Options.LogToStandardErrorThreshold=LogLevel.Trace);
-Builder.Services.AddSingleton(WorkspaceOptions.Parse(args).Open());
-Builder.Services.AddMcpServer().WithStdioServerTransport().WithTools<GameTools>();
+Builder.Services.AddSingleton(WorkspaceOptions.Parse(args));
+Builder.Services.AddSingleton(Services=>Services.GetRequiredService<WorkspaceOptions>().Open());
+Builder.Services.AddSingleton(StudioLauncher.Parse(args));
+Builder.Services.AddMcpServer().WithStdioServerTransport().WithTools<GameTools>().WithTools<StudioTools>();
 await Builder.Build().RunAsync();
 
 [McpServerToolType]
@@ -31,7 +33,7 @@ internal sealed class GameTools(GameWorkspace Workspace) {
     [McpServerTool(Name="save_document"),Description("Save a C# or scene document. Supply the revision from read_document or 'new' for a new document.")]
     public Document SaveDocument(string name,string path,string text,string revision)=>Workspace.Save(name,path,text,revision);
     [McpServerTool(Name="build_game"),Description("Compile the game with the .NET SDK. Inspect ExitCode and Output for compiler and ECS generator diagnostics.")]
-    public Task<BuildResult> BuildGame(string name,CancellationToken token,[Description("Windows, Android (native APK), or Browser (WebGPU site).")]string target="Windows")=>Workspace.Build(name,token,target);
+    public Task<BuildResult> BuildGame(string name,CancellationToken token,[Description("Windows, Android (native APK), AndroidVulkan (Vulkan APK), or Browser (WebGPU site).")]string target="Windows")=>Workspace.Build(name,token,target);
     [McpServerTool(Name="playtest_game"),Description("Run a Windows WARP playtest. Return a PNG and a report with the game's physics storage profile, active reference frame, sampled contact positions and float32 conversion error. Input format: W@1-8;Space@4-5.")]
     public async Task<CallToolResult> PlaytestGame(string name,int frames=12,string input="",CancellationToken token=default){
         var Result=await Playtest.Run(Workspace,name,frames,input,token);

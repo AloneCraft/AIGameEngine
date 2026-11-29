@@ -57,6 +57,7 @@ public sealed partial class StudioPage{
         if(Args.ClickedItem is Choice Item){this.HideSuggestions();await this.GuardCode(Item.Pick);}
     }
     private async void CodeChanged(object Sender,TextChangedEventArgs Args){
+        if(this.IsLoaded){this.UpdateSceneHistoryButtons();}
         this.HideSuggestions();
         this.RefreshFlow();
         if(!this.CanAnalyze||!this.IsLoaded||!this.HasChanges){return;}
@@ -67,7 +68,8 @@ public sealed partial class StudioPage{
             if(Cursor<=0||Cursor>this.Code.Text.Length){return;}
             char Previous=this.Code.Text[Cursor-1];
             if(Previous is '(' or ','){await this.Signature(Pending.Token);}
-            else if(Previous=='.'||char.IsLetterOrDigit(Previous)||Previous=='_'){await this.Complete(Pending.Token);}
+            else if(Previous=='.'){await this.Complete(Pending.Token,".");}
+            else if(char.IsLetterOrDigit(Previous)||Previous=='_'){await this.Complete(Pending.Token);}
         }catch(OperationCanceledException){}
         catch(Exception Error){if(!Pending.IsCancellationRequested){this.Status.Text=Error.GetBaseException().Message;}}
         finally{if(this.CompletionPending==Pending){this.CompletionPending=null;}Pending.Dispose();}
@@ -90,9 +92,11 @@ public sealed partial class StudioPage{
         }
     }
     private async void CompleteCode(object Sender,RoutedEventArgs Args){this.HideSuggestions();await this.GuardCode(()=>this.Complete(this.Lifetime.Token));}
-    private async Task Complete(CancellationToken Token){
+    private async Task Complete(CancellationToken Token,string? TriggerCharacter=null){
         var C=await this.Context(Token);
-        var Response=await C.Server.Request("textDocument/completion",new{textDocument=new{uri=C.Uri},position=CSharpSession.Position(C.Text,C.Cursor)},Token);
+        var Response=await C.Server.Request("textDocument/completion",new{textDocument=new{uri=C.Uri},
+            position=CSharpSession.Position(C.Text,C.Cursor),
+            context=new{triggerKind=TriggerCharacter==null?1:2,triggerCharacter=TriggerCharacter}},Token);
         if(!this.Matches(C.Uri,C.Text)||this.Code.SelectionStart!=C.Cursor){return;}
         if(Response.ValueKind==JsonValueKind.Null){this.Present([]);return;}
         var Items=Response.ValueKind==JsonValueKind.Array?Response:Response.GetProperty("items");

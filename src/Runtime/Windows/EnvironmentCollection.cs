@@ -11,11 +11,15 @@ internal sealed class EnvironmentCollection {
     internal SkyAtmosphere?Atmosphere;
     internal DirectionalShadowRendering?DirectionalShadows;
     internal SkyLight?SkyLight;
+    internal Vector3? AmbientLight;
     internal PostProcessVolume?PostProcess;
     internal ExponentialHeightFog?Fog;
     internal GlobalIlluminationVolume?GlobalIllumination;
     /// <summary>このフレームの<see cref="GlobalIllumination"/>のカメラ相対中心。</summary>
     internal Vector3 GlobalIlluminationCenter;
+#if CGE_PLATFORM_BROWSER
+    internal bool CanSampleSurfaceSkyOcclusion;
+#endif
     internal VolumetricCloud?Clouds;
     internal SkySphere?SkySphere;
     /// <summary>このフレームの<see cref="SkySphere"/>のカメラ相対中心。</summary>
@@ -34,10 +38,14 @@ internal sealed class EnvironmentCollection {
         this.Atmosphere=null;
         this.DirectionalShadows=null;
         this.SkyLight=null;
+        this.AmbientLight=null;
         this.PostProcess=null;
         this.Fog=null;
         this.GlobalIllumination=null;
         this.GlobalIlluminationCenter=Vector3.Zero;
+#if CGE_PLATFORM_BROWSER
+        this.CanSampleSurfaceSkyOcclusion=false;
+#endif
         this.Clouds=null;
         this.SkySphere=null;
         this.SkySphereCenter=Vector3.Zero;
@@ -50,8 +58,7 @@ internal sealed class EnvironmentCollection {
         _=>ExposureSettings.Legacy,
     };
 
-    internal EnvironmentLightingSettings Build(){
-        SkyAtmosphereSettings?Atmosphere=this.Atmosphere is SkyAtmosphere A
+    internal SkyAtmosphereSettings? BuildAtmosphere()=>this.Atmosphere is SkyAtmosphere A
             ?new SkyAtmosphereSettings(
                 new Vector3(A.RayleighScatteringR,A.RayleighScatteringG,A.RayleighScatteringB)*A.RayleighScatteringScale,
                 A.RayleighExponentialDistributionKm,
@@ -60,24 +67,33 @@ internal sealed class EnvironmentCollection {
                 A.MieExponentialDistributionKm,A.MieAnisotropy,
                 new Vector3(A.OtherAbsorptionR,A.OtherAbsorptionG,A.OtherAbsorptionB)*A.OtherAbsorptionScale,
                 A.OtherTentTipAltitudeKm,A.OtherTentWidthKm,A.BottomRadiusKm,A.AtmosphereHeightKm,
-                new Vector3(A.GroundAlbedoR,A.GroundAlbedoG,A.GroundAlbedoB),A.MultiScatteringFactor)
+                new Vector3(A.GroundAlbedoR,A.GroundAlbedoG,A.GroundAlbedoB),A.MultiScatteringFactor){
+                    UseVerticalMultiScatteringSamples=A.UseVerticalMultiScatteringSamples,
+                }
             :null;
-        SkyLightSettings?Sky=Atmosphere is not null&&this.SkyLight is SkyLight S
-            ?new SkyLightSettings(S.Intensity,new Vector3(S.LowerHemisphereR,S.LowerHemisphereG,S.LowerHemisphereB))
-            :null;
-        PhysicalHeightFogSettings?Fog=this.Fog is ExponentialHeightFog F
+
+    internal PhysicalHeightFogSettings? BuildFog()=>this.Fog is ExponentialHeightFog F
             ?new PhysicalHeightFogSettings(F.FogDensity*0.1f,F.FogHeightFalloff*0.1f,F.FogHeight,
                 new Vector3(F.InscatteringLuminanceR,F.InscatteringLuminanceG,F.InscatteringLuminanceB),
                 F.SkyAtmosphereAmbientContributionScale,F.FogMaxOpacity)
             :null;
+
+    internal GlobalIlluminationSettings? BuildGlobalIllumination()=>this.GlobalIllumination is GlobalIlluminationVolume G
+        ?new GlobalIlluminationSettings(this.GlobalIlluminationCenter,new Vector3(G.HalfExtentX,G.HalfExtentY,G.HalfExtentZ),
+            G.ProbeSpacingMeters,G.ProbesPerFrame,G.Hysteresis,G.Intensity)
+        :null;
+
+    internal EnvironmentLightingSettings Build(){
+        var Atmosphere=this.BuildAtmosphere();
+        SkyLightSettings?Sky=Atmosphere is not null&&this.SkyLight is SkyLight S
+            ?new SkyLightSettings(S.Intensity,new Vector3(S.LowerHemisphereR,S.LowerHemisphereG,S.LowerHemisphereB))
+            :null;
+        var Fog=this.BuildFog();
         var Post=this.PostProcess;
         var ToneMapperValue=Post?.ToneMapper==ToneMapperKind.UnrealFilmic?ToneMapper.UnrealFilmicSrgb:ToneMapper.LegacyAces;
         var Bloom=Post?.BloomIntensity??EnvironmentLightingSettings.Legacy.BloomIntensity;
         var SunRadius=(this.Atmosphere?.SunDiskAngleDegrees??0.5357f)*MathF.PI/360f;
-        GlobalIlluminationSettings?GlobalIllumination=this.GlobalIllumination is GlobalIlluminationVolume G
-            ?new GlobalIlluminationSettings(this.GlobalIlluminationCenter,new Vector3(G.HalfExtentX,G.HalfExtentY,G.HalfExtentZ),
-                G.ProbeSpacingMeters,G.ProbesPerFrame,G.Hysteresis,G.Intensity)
-            :null;
+        var GlobalIllumination=this.BuildGlobalIllumination();
         AmbientOcclusionSettings?AmbientOcclusion=Post is PostProcessVolume Occlusion&&Occlusion.AmbientOcclusionIntensity>0f
             ?new AmbientOcclusionSettings(Occlusion.AmbientOcclusionIntensity,Occlusion.AmbientOcclusionRadiusMeters)
             :null;
@@ -111,7 +127,9 @@ internal sealed class EnvironmentCollection {
             Lumen=null;
         }
         var Shadows=this.DirectionalShadows is DirectionalShadowRendering Policy?new CSharpGameEngine.Rendering.DirectionalShadowSettings(Policy.Mode,Policy.PageBudget,Policy.Compare,Policy.SoftShadows,Policy.SourceAngularDiameterDegrees,Policy.MaximumSoftShadowRadiusMeters):(CSharpGameEngine.Rendering.DirectionalShadowSettings?)null;
-        return new EnvironmentLightingSettings(Atmosphere,Sky,Fog,this.Exposure(),ToneMapperValue,Bloom,SunRadius,GlobalIllumination,AmbientOcclusion,Clouds,Sphere,DistanceField,Lumen,Shadows);
+        return new EnvironmentLightingSettings(Atmosphere,Sky,Fog,this.Exposure(),ToneMapperValue,Bloom,SunRadius,GlobalIllumination,AmbientOcclusion,Clouds,Sphere,DistanceField,Lumen,Shadows){
+            VignetteIntensity=Post?.DisplayVignette()??0f,
+        };
     }
     /// <summary>
     /// PostProcessVolumeから取得するレンダラーのLumen設定（ADR-0078/M0111）。GIも反射もLumenを使わなければnull。

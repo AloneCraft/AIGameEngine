@@ -1,4 +1,5 @@
 using System.Numerics;
+using CSharpGameEngine.Contracts;
 using CSharpGameEngine.Entities;
 using CSharpGameEngine.Input;
 using CSharpGameEngine.Numerics;
@@ -14,6 +15,7 @@ public readonly record struct PickHit(Entity Entity,Logical.Vector3 Point,Logica
 public sealed class Picking {
     private readonly EngineHost Host;
     private readonly List<PhysicsRayHit>Hits=[];
+    private List<FramedPhysicsRayHit>? FramedHits;
     internal Picking(EngineHost Host){
         this.Host=Host;
     }
@@ -35,20 +37,42 @@ public sealed class Picking {
         return true;
     }
     /// <summary>
-    /// <paramref name="Pointer"/>の下の物を求める。ポインターが領域の外、カメラが無い、カメラと物理の座標系が違う、
-    /// 何にも当たらないときは false。コリジョンを持つ(<c>StaticMeshCollider</c>などの)物だけが当たる。
+    /// <paramref name="Pointer"/>の下にあるコライダーを調べ、選択中の物理フレームで位置と法線を返す。
+    /// カメラが別の座標枠にある場合は、その枠で作ったレイを物理フレームへ変換する。
     /// </summary>
     public bool TryPick(Pointer Pointer,out PickHit Hit){
         Hit=default;
         if(!Pointer.Inside||!this.Host.TryPointerRay(Pointer.X,Pointer.Y,out var Ray)){ return false; }
         this.Hits.Clear();
+#if CGE_BROWSER_ECS_PROFILING
+        var RayStarted=Browser.BrowserFrameProfile.StartPhysicsDetail();
+#endif
         var Result=this.Host.PhysicsWorld.Raycast(in Ray,PhysicsLayerMask.All,this.Hits);
+#if CGE_BROWSER_ECS_PROFILING
+        Browser.BrowserFrameProfile.RecordPhysicsDetail("Picking.PhysicsRaycast",RayStarted);
+#endif
         if(Result.Status!=PhysicsQueryStatus.Success||this.Hits.Count==0){ return false; }
         var Nearest=this.Hits[0];
         foreach(var Candidate in this.Hits){
             if(Candidate.Distance<Nearest.Distance){ Nearest=Candidate; }
         }
         Hit=new PickHit(Nearest.Entity,Nearest.Point,Nearest.Normal,Nearest.Distance.TryToSingle(out var Distance)?Distance:0f);
+        return true;
+    }
+
+    /// <summary>画面上の点から指定した物理領域を照会し、最も近いヒットをカメラの参照枠で返す。</summary>
+    public bool TryPickAcrossFrames(Pointer Pointer,ReadOnlySpan<ReferenceFrameId> TargetFrames,PhysicsLayerMask Layers,
+        out ReferenceFrameId RayFrame,out FramedPhysicsRayHit Hit){
+        RayFrame=default;
+        Hit=default;
+        if(!Pointer.Inside||!this.Host.TryCameraPointerRay(Pointer.X,Pointer.Y,out var Ray)){return false;}
+        var Hits=this.FramedHits??=[];
+        Hits.Clear();
+        var CameraFrame=this.Host.CameraFrame;
+        var Result=this.Host.Physics.RaycastAcrossFrames(this.Host.FrameSnapshot,CameraFrame,TargetFrames,Ray,Layers,Hits);
+        if(Result.Status!=PhysicsQueryStatus.Success||Hits.Count==0){return false;}
+        RayFrame=CameraFrame;
+        Hit=Hits[0];
         return true;
     }
 }

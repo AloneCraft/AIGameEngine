@@ -1,9 +1,33 @@
 using System.Buffers.Binary;
+using System.Numerics;
 using CSharpGameEngine.Content;
 using CSharpGameEngine.Content.Models;
 using CSharpGameEngine.Contracts;
 
 public sealed class ModelPayloadSpec {
+    [Fact]
+    public void VersionOneMeshPreservesAllVertexStreamsAndSkinWeights(){
+        var Positions=new Vector3[]{new(1,2,3),new(2,3,4),new(3,4,5)};
+        var Normals=new Vector3[]{Vector3.UnitY,Vector3.UnitY,Vector3.UnitY};
+        var Tangents=new Vector4[]{new(1,0,0,-1),new(0,1,0,1),new(1,0,1,-1)};
+        var Mesh=new ModelMeshData("任意ストリーム",[ ..Positions],[ ..Normals],[ ..Tangents],
+            [[new(0.125f,0.25f),new(0.25f,0.5f),new(0.5f,1)]],[[new(1,0.5f,0.25f,0.125f),Vector4.Zero,Vector4.One]],
+            [0,1,2],[new(0,3,0)],[0],
+            new([0,1,0,0,0,0,0,0, 1,0,0,0,0,0,0,0, 2,0,0,0,0,0,0,0],
+                [0.75f,0.25f,0,0,0,0,0,0, 1,0,0,0,0,0,0,0, 1,0,0,0,0,0,0,0]),
+            [new("形状", [1], [new(0,1,0)],[new(1,0,0)],[new(0,0,1)],0.25f,
+                [new(0.5f,[new(0,2,0)],[],[new(0,0,2)])])],
+            [new("DATA",2,[0,1,2,3,4,float.Epsilon])],new(Positions[0],Positions[2]));
+
+        var Bytes=ModelArtifactCodec.WriteMesh(Mesh);
+        var Decoded=ModelArtifactCodec.ReadMesh(Bytes);
+        Assert.Equal(Bytes,ModelArtifactCodec.WriteMesh(Decoded));
+        Assert.Equal(Mesh.Bounds,Decoded.Bounds);
+        Assert.Equal(Tangents[0],Decoded.Tangents[0]);
+        Assert.Equal(0.75f,Decoded.Influences!.Weights[0]);
+        Assert.Equal(float.Epsilon,Decoded.Custom[0].Values[^1]);
+    }
+
     [Fact]
     public void CanonicalClipRetainsItsExactFloatBitsThroughTheCodec(){
         var Clip=new ModelAnimationClipData("Jump",0,1.0000001f,60,0,[],[],[],[],null);
@@ -12,6 +36,35 @@ public sealed class ModelPayloadSpec {
 
         Assert.Equal(BitConverter.SingleToInt32Bits(Clip.EndSeconds),BitConverter.SingleToInt32Bits(Decoded.EndSeconds));
         Assert.Equal(Bytes,ModelArtifactCodec.WriteClip(Decoded));
+    }
+
+    [Fact]
+    public void VersionOneClipPreservesAllTrackKindsAndOptionalData(){
+        var Translation=new ModelKeys<Vector3>([0,1],[new(1,2,3),new(2,3,4)],ModelInterpolation.CubicSpline,
+            [new(1,0,0),default],[default,new(0,0,1)]);
+        var Rotation=new ModelKeys<Quaternion>([0,1],[Quaternion.Identity,new(0,1,0,0)],ModelInterpolation.Linear,[],[]);
+        var Weights=new ModelKeys<float>([0,1],[float.Epsilon,0.75f],ModelInterpolation.Step,[],[]);
+        var Clip=new ModelAnimationClipData("歩行",0,1,60,3,
+            [new("Root",0,Translation,Rotation,null),new("Foot",1,null,null,Translation)],
+            [new(2,1,Weights)],[new("Control",Weights)],[new(0.5f,"Step","右")],
+            new(0,Translation,Rotation));
+
+        var Bytes=ModelArtifactCodec.WriteClip(Clip);
+        var Decoded=ModelArtifactCodec.ReadClip(Bytes);
+
+        Assert.Equal(Bytes,ModelArtifactCodec.WriteClip(Decoded));
+        Assert.Equal(float.Epsilon,Decoded.Curves[0].Keys.Values[0]);
+        Assert.Null(Decoded.Tracks[0].Scale);
+        Assert.Equal("右",Decoded.Events[0].Payload);
+    }
+
+    [Theory]
+    [InlineData(12,2)]
+    [InlineData(13,0xff)]
+    public void ClipRejectsInvalidPresenceAndTruncatedCollections(int Offset,int Value){
+        var Bytes=ModelArtifactCodec.WriteClip(new("Idle",0,0,60,0,[],[],[],[],null));
+        Bytes[Offset]=(byte)Value;
+        Assert.Throws<InvalidDataException>(()=>ModelArtifactCodec.ReadClip(Bytes));
     }
 
     [Theory]
@@ -53,6 +106,42 @@ public sealed class ModelPayloadSpec {
             Envelope[^1]^=1;
             await File.WriteAllBytesAsync(FilePath,Envelope);
             await Assert.ThrowsAsync<InvalidDataException>(async()=>{await Reader.ReadAsync(Published.Address);});
+        }finally{
+            Root.Delete(true);
+        }
+    }
+
+    [Fact]
+    public async Task PortableCatalogSharesOnlyTheValidatedIndexForItsSession(){
+        var Root=Directory.CreateTempSubdirectory("aige-model-catalog-");
+        try {
+            const string SourceUri="Assets/Preview.glb";
+            var Key=new AssetKey(AssetId.Parse("00000000-0000-5000-8000-000000000001"),null);
+            var SourceHash=Hash256.Compute([1]);
+            var Provenance=new ArtifactProvenance("test",SourceUri,SourceHash,"test",SourceHash);
+            var Payload=ModelArtifactCodec.WriteModel(new("Preview",[],[],[],[],[],[],[],default));
+            var Artifact=new ContentArtifact(ContentArtifactKind.Model,Provenance,[],Payload);
+            var Envelope=ContentArtifactCodec.Write(Artifact);
+            var Published=await new ContentAddressedStore(Root.FullName).PublishAsync(Key,Envelope);
+            var Entry=new ModelContentEntry(SourceUri,Key.AssetId.ToString(),"Preview",Artifact.Kind,new AssetUri(Key).ToString(),
+                Artifact.ContentHash.ToString(),Published.Address.ToString(),Envelope.Length,false);
+            var IndexPath=Path.Combine(Root.FullName,"content-index.json");
+            await File.WriteAllBytesAsync(IndexPath,new ModelContentIndex([Entry]).Write());
+
+            var Catalog=new ModelAssetBundle.PortableCatalog(Root.FullName);
+            await using var First=await Catalog.OpenAsync(SourceUri);
+            await File.WriteAllTextAsync(IndexPath,"{}");
+            await using var Second=await Catalog.OpenAsync(SourceUri);
+
+            Assert.Same(First.Index,Second.Index);
+            Assert.Equal("Preview",Second.Model.Name);
+            var NewSession=new ModelAssetBundle.PortableCatalog(Root.FullName);
+            await Assert.ThrowsAsync<InvalidDataException>(()=>NewSession.OpenAsync(SourceUri));
+
+            var FilePath=Directory.EnumerateFiles(Root.FullName,"*.cgea",SearchOption.AllDirectories).Single();
+            Envelope[^1]^=1;
+            await File.WriteAllBytesAsync(FilePath,Envelope);
+            await Assert.ThrowsAsync<InvalidDataException>(()=>Catalog.OpenAsync(SourceUri));
         }finally{
             Root.Delete(true);
         }

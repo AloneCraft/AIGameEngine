@@ -1,6 +1,7 @@
 const max32=0xffffffff;
 const max16=0xffff;
 const utf8=new TextEncoder();
+const decodeName=new TextDecoder("utf-8",{fatal:true});
 const crcTable=Uint32Array.from({length:256},(_,value)=>{
     for(let bit=0;bit<8;bit++)value=(value>>>1)^((value&1)?0xedb88320:0);
     return value;
@@ -95,4 +96,66 @@ export async function writeZip(entries,destination,progress){
         await writer.abort(error).catch(()=>{});
         throw error;
     }finally{writer.releaseLock();}
+}
+
+async function view(blob,start,end){
+    return new DataView(await blob.slice(start,end).arrayBuffer());
+}
+
+export async function readZipEntries(zip){
+    const invalid=()=>new Error("ZIP の構造が不正か、この形式の ZIP には対応していません。");
+    if(zip.size<22||zip.size>=max32)throw invalid();
+    const tailStart=Math.max(0,zip.size-22-max16);
+    const tail=await view(zip,tailStart,zip.size);
+    let end=tail.byteLength-22;
+    for(;end>=0;end--){
+        if(tail.getUint32(end,true)===0x06054b50&&end+22+tail.getUint16(end+20,true)===tail.byteLength)break;
+    }
+    if(end<0)throw invalid();
+    const count=tail.getUint16(end+10,true);
+    const centralSize=tail.getUint32(end+12,true);
+    const start=tail.getUint32(end+16,true);
+    if(!count||count===max16||tail.getUint32(end+4,true)!==0||tail.getUint16(end+8,true)!==count
+        ||centralSize>48*1024*1024||start+centralSize!==tailStart+end)throw invalid();
+    const central=await view(zip,start,start+centralSize);
+    const entries=[];
+    let offset=0,total=0;
+    for(let index=0;index<count;index++){
+        if(offset+46>centralSize||central.getUint32(offset,true)!==0x02014b50)throw invalid();
+        const flags=central.getUint16(offset+8,true),method=central.getUint16(offset+10,true);
+        const crc=central.getUint32(offset+16,true),compressed=central.getUint32(offset+20,true);
+        const size=central.getUint32(offset+24,true),nameLength=central.getUint16(offset+28,true);
+        const next=offset+46+nameLength+central.getUint16(offset+30,true)+central.getUint16(offset+32,true);
+        const local=central.getUint32(offset+42,true);
+        if(next>centralSize||!nameLength||nameLength>2048||central.getUint16(offset+34,true)!==0
+            ||(flags&~0x080e)!==0||(method!==0&&method!==8)||(method===0&&compressed!==size)
+            ||(central.getUint32(offset+38,true)>>>16&0xf000)===0xa000||local+30+compressed>start)throw invalid();
+        const name=decodeName.decode(new Uint8Array(central.buffer,offset+46,nameLength));
+        if(size>max32-1-total||(size>1024*1024&&size/1000>compressed)){
+            throw new Error("ZIP は展開サイズまたは圧縮率の上限を超えています。");
+        }
+        total+=size;
+        entries.push({name,size,stream:async()=>{
+            const record=await view(zip,local,local+30);
+            const dataStart=local+30+nameLength+record.getUint16(28,true);
+            if(record.getUint32(0,true)!==0x04034b50||record.getUint16(6,true)!==flags
+                ||record.getUint16(8,true)!==method||record.getUint16(26,true)!==nameLength||dataStart+compressed>start
+                ||decodeName.decode(await zip.slice(local+30,local+30+nameLength).arrayBuffer())!==name)throw invalid();
+            let input=zip.slice(dataStart,dataStart+compressed).stream();
+            if(method===8)input=input.pipeThrough(new DecompressionStream("deflate-raw"));
+            let written=0,checksum=max32;
+            return input.pipeThrough(new TransformStream({
+                transform(chunk,controller){
+                    written+=chunk.length;
+                    if(written>size)throw invalid();
+                    for(const byte of chunk)checksum=crcTable[(checksum^byte)&255]^(checksum>>>8);
+                    controller.enqueue(chunk);
+                },
+                flush(){if(written!==size||((checksum^max32)>>>0)!==crc)throw invalid();}
+            }));
+        }});
+        offset=next;
+    }
+    if(offset!==centralSize)throw invalid();
+    return entries;
 }

@@ -1,7 +1,7 @@
-using System.Globalization;
 using System.Text.Json;
 using AIGameEngine.Authoring;
 using CSharpGameEngine.Contracts;
+using CSharpGameEngine.Numerics;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Ellipse=Microsoft.UI.Xaml.Shapes.Ellipse;
@@ -9,7 +9,7 @@ using Ellipse=Microsoft.UI.Xaml.Shapes.Ellipse;
 namespace AIGameEngine.Studio;
 
 public sealed partial class StudioPage {
-    private readonly List<(double R,double U,double F,Ellipse Marker)> PhysicsOverlayPoints=[];
+    private readonly List<(Logical.Vector3 Position,Ellipse Marker)> PhysicsOverlayPoints=[];
 
     private void LoadPhysicsOverlay(Document Scene,JsonElement Report){
         using var SceneJson=JsonDocument.Parse(Scene.Text);
@@ -27,7 +27,7 @@ public sealed partial class StudioPage {
                 if(!Point.TryGetProperty("positionMetres",out var Position)
                     ||!TryAxis(Position,"R",out var R)||!TryAxis(Position,"U",out var U)||!TryAxis(Position,"F",out var F)){continue;}
                 var Marker=CreatePhysicsMarker(Label,Color);
-                this.PhysicsOverlayPoints.Add((R,U,F,Marker));
+                this.PhysicsOverlayPoints.Add((new(R,U,F),Marker));
                 this.PhysicsViewportMarkers.Children.Add(Marker);
             }
         }
@@ -37,8 +37,8 @@ public sealed partial class StudioPage {
             this.DrawPhysicsOverlay();
         }
 
-        static bool TryAxis(JsonElement Position,string Axis,out double Value)=>
-            double.TryParse(ReportValue(Position,Axis),NumberStyles.Float,CultureInfo.InvariantCulture,out Value)&&double.IsFinite(Value);
+        static bool TryAxis(JsonElement Position,string Axis,out LogicalScalar Value)=>
+            LogicalScalar.TryParseInvariant(ReportValue(Position,Axis),out Value);
     }
 
     private void TogglePhysicsOverlay(object Sender,RoutedEventArgs Args)=>this.DrawPhysicsOverlay();
@@ -57,8 +57,9 @@ public sealed partial class StudioPage {
         var Enabled=this.PhysicsOverlayToggle.IsChecked==true&&this.SceneGeometry!=null;
         this.PhysicsViewportMarkers.Visibility=Enabled&&this.NavigationPreview.IsWebGpuInitialized==true?Visibility.Visible:Visibility.Collapsed;
         if(!Enabled){return;}
-        foreach(var (R,U,F,Marker) in this.PhysicsOverlayPoints){
-            if(this.NavigationPreview.ProjectStagePoint(R,U,F) is { } Screen){
+        foreach(var (Position,Marker) in this.PhysicsOverlayPoints){
+            if(this.SceneGeometry!.TryProjectPosition(Position,out var Relative)
+                &&this.NavigationPreview.ProjectStagePoint(Relative) is { } Screen){
                 Canvas.SetLeft(Marker,Screen.X-Marker.Width/2);
                 Canvas.SetTop(Marker,Screen.Y-Marker.Height/2);
                 Marker.Visibility=Visibility.Visible;

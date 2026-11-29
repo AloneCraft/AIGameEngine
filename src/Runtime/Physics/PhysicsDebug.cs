@@ -127,6 +127,7 @@ internal static partial class PhysicsDebugHub {
         Contacts=[.. Snapshot.Contacts.SelectMany(static Contact=>Contact.Points.Select(Point=>new PhysicsDebugContactDto {
             PairId=Contact.PairId,
             Arithmetic=Contact.SphereArithmetic?.ToString()??"Unrecorded",
+            PrecisionReason=Contact.SpherePrecisionReason?.ToString(),
             PositionR=ToSingle(Point.Position.R),PositionU=ToSingle(Point.Position.U),PositionF=ToSingle(Point.Position.F),
             NormalR=ToSingle(Point.Normal.R),NormalU=ToSingle(Point.Normal.U),NormalF=ToSingle(Point.Normal.F),
             Penetration=ToSingle(Point.Penetration),
@@ -143,6 +144,6 @@ internal static partial class PhysicsDebugHub {
     private sealed class PhysicsDebugResponse { public int Protocol { get;set; }public string Status { get;set; }="pending";public Guid WorldId { get;set; }public ulong Tick { get;set; }public PhysicsDebugBodyDto[] Bodies { get;set; }=[];public PhysicsDebugEventDto[] Events { get;set; }=[];public PhysicsDebugContactDto[] Contacts { get;set; }=[];public PhysicsDebugTreeNodeDto[] TreeNodes { get;set; }=[]; }
     private sealed class PhysicsDebugBodyDto { public int EntityId { get;set; }public ulong StableId { get;set; }public float MinR { get;set; }public float MinU { get;set; }public float MinF { get;set; }public float MaxR { get;set; }public float MaxU { get;set; }public float MaxF { get;set; }public float PositionR { get;set; }public float PositionU { get;set; }public float PositionF { get;set; }public float VelocityR { get;set; }public float VelocityU { get;set; }public float VelocityF { get;set; }public bool IsSleeping { get;set; }public string? MotionType { get;set; } }
     private sealed class PhysicsDebugEventDto { public ulong Tick { get;set; }public ulong PairId { get;set; }public string Type { get;set; }="";public int FirstEntityId { get;set; }public int SecondEntityId { get;set; } }
-    private sealed class PhysicsDebugContactDto { public ulong PairId { get;set; }public string Arithmetic { get;set; }="Unrecorded";public float PositionR { get;set; }public float PositionU { get;set; }public float PositionF { get;set; }public float NormalR { get;set; }public float NormalU { get;set; }public float NormalF { get;set; }public float Penetration { get;set; } }
+    private sealed class PhysicsDebugContactDto { public ulong PairId { get;set; }public string Arithmetic { get;set; }="Unrecorded";public string? PrecisionReason { get;set; }public float PositionR { get;set; }public float PositionU { get;set; }public float PositionF { get;set; }public float NormalR { get;set; }public float NormalU { get;set; }public float NormalF { get;set; }public float Penetration { get;set; } }
     private sealed class PhysicsDebugTreeNodeDto { public float MinR { get;set; }public float MinU { get;set; }public float MinF { get;set; }public float MaxR { get;set; }public float MaxU { get;set; }public float MaxF { get;set; }public int Depth { get;set; }public bool IsLeaf { get;set; }public ulong StableId { get;set; } }
 }

@@ -299,7 +299,7 @@ internal sealed unsafe class StageAtmosphere:IDisposable {
         var Sphere=Frame.SkySphere;
         Write(23,Sphere?.Center??Vector3.Zero,Sphere?.RadiusMeters??0f);
         Write(24,new Vector3(Frame.DepthMapping.X,Frame.DepthMapping.Y,Frame.DepthMapping.Z),0f);
-        Write(25,Frame.CameraPosition,0f);
+        Write(25,Frame.CameraPosition,Atmosphere.UseVerticalMultiScatteringSamples?1f:0f);
     }
     private void EnsurePipeline(){
         if(this.PipelineState!=null){

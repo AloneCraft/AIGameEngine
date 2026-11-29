@@ -40,6 +40,52 @@
       <Using Remove="@(Using->WithMetadataValue('Platform','Android'))" MatchOnMetadata="Platform" />
     </ItemGroup>
   </Target>
+  <Target Name="CgeValidateAndroidVulkan">
+    <Error Condition="'$(CgePlatform)' != 'Android' or '$(CgeAndroidVulkanShaders)' != 'true' or '$(CgeAndroidVulkanDefault)' != 'true'"
+           Text="Vulkan 版には Platform=Android、CgeAndroidVulkanShaders=true、CgeAndroidVulkanDefault=true が必要です。" />
+  </Target>
+  <Target Name="CgeBuildAndroidVulkan" DependsOnTargets="CgeValidateAndroidVulkan;Build" />
+  <Target Name="CgeRunAndroidVulkan" DependsOnTargets="CgeBuildAndroidVulkan;Run" />
+  <PropertyGroup Condition="'$(CgePlatform)' == 'Android' and '$(CgeAndroidVulkanShaders)' == 'true'">
+    <_CgeAndroidVulkanShaderSource>$(CgeEngineShaderRoot)AndroidVulkanScene.hlsl</_CgeAndroidVulkanShaderSource>
+    <_CgeAndroidVulkanShaderDirectory>$(IntermediateOutputPath)cge-vulkan/</_CgeAndroidVulkanShaderDirectory>
+    <_CgeAndroidVulkanShaderTargets>$(MSBuildThisFileFullPath)</_CgeAndroidVulkanShaderTargets>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(CgePlatform)' == 'Android' and '$(CgeAndroidVulkanShaders)' == 'true'">
+    <_CgeAndroidVulkanShader Include="SceneVertexMain" Entry="SceneVertexMain" Profile="vs_6_0" Options="-fvk-invert-y" />
+    <_CgeAndroidVulkanShader Include="SceneFragmentMain" Entry="SceneFragmentMain" Profile="ps_6_0" />
+    <_CgeAndroidVulkanShader Include="ShadowedSceneFragmentMain" Entry="ShadowedSceneFragmentMain" Profile="ps_6_0" />
+    <_CgeAndroidVulkanShader Include="ShadowVertexMain" Entry="ShadowVertexMain" Profile="vs_6_0" Options="-fvk-invert-y" />
+    <_CgeAndroidVulkanShader Include="ShadowFragmentMain" Entry="ShadowFragmentMain" Profile="ps_6_0" />
+    <_CgeAndroidVulkanShader Include="VirtualSceneFragmentMain" Entry="VirtualSceneFragmentMain" Profile="ps_6_0" />
+    <_CgeAndroidVulkanShader Include="VirtualShadowVertexMain" Entry="VirtualShadowVertexMain" Profile="vs_6_0" Options="-fvk-invert-y" />
+    <_CgeAndroidVulkanShader Include="AndroidVulkanLocalSceneFragment" Entry="LocalSceneFragmentMain" Profile="ps_6_0" />
+    <_CgeAndroidVulkanShader Include="AndroidVulkanVirtualLocalSceneFragment" Entry="VirtualLocalSceneFragmentMain" Profile="ps_6_0" />
+    <_CgeAndroidVulkanShader Include="DisplayVertexMain" Entry="DisplayVertexMain" Profile="vs_6_0" />
+    <_CgeAndroidVulkanShader Include="DisplayFragmentMain" Entry="DisplayFragmentMain" Profile="ps_6_0" />
+  </ItemGroup>
+  <Target Name="CgeResolveAndroidVulkanCompiler" Condition="'@(_CgeAndroidVulkanShader)' != ''">
+    <PropertyGroup>
+      <_CgeAndroidVulkanDxc>$(CgeAndroidVulkanDxcPath)</_CgeAndroidVulkanDxc>
+      <_CgeAndroidVulkanDxc Condition="'$(_CgeAndroidVulkanDxc)' == '' and '$(PkgMicrosoft_Direct3D_DXC)' != ''">$(PkgMicrosoft_Direct3D_DXC)/build/native/bin/x64/dxc.exe</_CgeAndroidVulkanDxc>
+    </PropertyGroup>
+    <Error Condition="!Exists('$(_CgeAndroidVulkanDxc)')" Text="Android Vulkan の SPIR-V コンパイルに使う DXC の実行ファイルを CgeAndroidVulkanDxcPath に指定してください。" />
+  </Target>
+  <Target Name="CgeCompileAndroidVulkanShaders" DependsOnTargets="CgeResolveAndroidVulkanCompiler"
+          Condition="'@(_CgeAndroidVulkanShader)' != '' and '$(DesignTimeBuild)' != 'true'"
+          Inputs="$(_CgeAndroidVulkanShaderSource);$(_CgeAndroidVulkanShaderTargets);$(_CgeAndroidVulkanDxc)"
+          Outputs="@(_CgeAndroidVulkanShader->'$(_CgeAndroidVulkanShaderDirectory)%(Identity).spv')">
+    <MakeDir Directories="$(_CgeAndroidVulkanShaderDirectory)" />
+    <Exec Command="&quot;$(_CgeAndroidVulkanDxc)&quot; -spirv -fspv-target-env=vulkan1.0 -WX %(_CgeAndroidVulkanShader.Options) -T %(_CgeAndroidVulkanShader.Profile) -E %(_CgeAndroidVulkanShader.Entry) -Fo &quot;$(_CgeAndroidVulkanShaderDirectory)%(_CgeAndroidVulkanShader.Identity).spv&quot; &quot;$(_CgeAndroidVulkanShaderSource)&quot;" />
+  </Target>
+  <Target Name="CgeEmbedAndroidVulkanShaders" BeforeTargets="AssignTargetPaths" DependsOnTargets="CgeCompileAndroidVulkanShaders"
+          Condition="'@(_CgeAndroidVulkanShader)' != '' and '$(DesignTimeBuild)' != 'true'">
+    <ItemGroup>
+      <EmbeddedResource Include="@(_CgeAndroidVulkanShader->'$(_CgeAndroidVulkanShaderDirectory)%(Identity).spv')">
+        <LogicalName>AIGameEngine.Vulkan.%(Filename).spv</LogicalName>
+      </EmbeddedResource>
+    </ItemGroup>
+  </Target>
   <!--
     ADR-0101: the Android SDK gives every app an XML documentation file (Xamarin.Android.Bindings.Core.targets), which makes the
     compiler check doc comments. The Windows build writes none, so shared runtime comments that name Windows-only types (crefs to

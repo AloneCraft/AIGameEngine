@@ -5,10 +5,12 @@ namespace AIGameEngine.Studio;
 
 public sealed partial class App:Application{
     private readonly WorkspaceOptions? Options;
+    private readonly string? InitialGame;
     private Window? StudioWindow;
 
-    internal App(WorkspaceOptions? Options=null){
+    internal App(WorkspaceOptions? Options=null,string? InitialGame=null){
         this.Options=Options;
+        this.InitialGame=InitialGame;
         this.InitializeComponent();
     }
 
@@ -20,7 +22,7 @@ public sealed partial class App:Application{
             this.StudioWindow.Activate();
             return;
         }
-        var Studio=new StudioPage(this.Options);
+        var Studio=new StudioPage(this.Options,this.InitialGame);
         this.StudioWindow=new Window{Title="AIGameEngine Studio",Content=Studio};
         this.StudioWindow.Activated+=(_,Args)=>{if(Args.WindowActivationState==WindowActivationState.Deactivated){Studio.ClearViewportInput();}};
         this.StudioWindow.AppWindow.Closing+=(_,Args)=>Args.Cancel=!Studio.TrySaveOnClose();

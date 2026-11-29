@@ -43,7 +43,7 @@ internal enum EntityCommandKind:byte {
     CellUnload,
 }
 
-internal readonly record struct EntityCommand(EntityCommandKind Kind,int MoveIndex,Entity Entity,SceneInstance Scene,WorldCellId Cell);
+internal readonly record struct EntityCommand(EntityCommandKind Kind,int MoveIndex,Entity Entity,SceneInstance Scene,WorldCellId Cell,Guid SceneNodeId=default);
 
 /// <summary>World内の構造変更コマンドを一元的に順序付けるストリーム。</summary>
 public sealed class EntityCommandBuffer {
@@ -73,7 +73,7 @@ public sealed class EntityCommandBuffer {
     internal void Create(int MoveIndex)=>this.Items.Add(new(EntityCommandKind.Create,MoveIndex,default,default,default));
     internal void Move(int MoveIndex)=>this.Items.Add(new(EntityCommandKind.Move,MoveIndex,default,default,default));
     internal void BeginScene(SceneInstance Scene)=>this.Items.Add(new(EntityCommandKind.SceneBegin,-1,default,Scene,default));
-    internal void AttachScene(SceneInstance Scene,Entity Entity)=>this.Items.Add(new(EntityCommandKind.SceneAttach,-1,Entity,Scene,default));
+    internal void AttachScene(SceneInstance Scene,Entity Entity,Guid NodeId)=>this.Items.Add(new(EntityCommandKind.SceneAttach,-1,Entity,Scene,default,NodeId));
     internal void EndScene(SceneInstance Scene,Entity Root)=>this.Items.Add(new(EntityCommandKind.SceneEnd,-1,Root,Scene,default));
     internal ref EntityCommand GetRefUnchecked(int Index)=>ref this.Items.GetRefUnchecked(Index);
     internal void BeginSystemExecution()=>this.SystemExecutionDepth=checked(this.SystemExecutionDepth+1);
@@ -343,7 +343,9 @@ public partial struct World {
     /// <c>World.AttachToScene(Instance, ArchetypeNN.Create(...))</c>と入れ子で書けるようにするため)。
     /// ゲームプレイが実行時に作ったEntityを後からSceneへ加えることもできる。
     /// </summary>
-    public Entity AttachToScene(SceneInstance Instance,Entity Entity){
+    public Entity AttachToScene(SceneInstance Instance,Entity Entity)=>this.AttachToScene(Instance,Entity,default);
+
+    public Entity AttachToScene(SceneInstance Instance,Entity Entity,Guid NodeId){
         this.AssertDirectStructuralMutationAllowed();
         if(this.SceneInstances.Resolve(Instance) is not { } Slot||!this.IsAlive(Entity)){
             return Entity;
@@ -353,14 +355,22 @@ public partial struct World {
         Location.Cell=default;
         Location.SceneSlot=Instance.Slot;
         Slot.Entities.Add(Entity);
+        if(NodeId!=Guid.Empty){
+            var Nodes=Slot.Nodes??=new();
+            if(!Nodes.TryAdd(NodeId,Entity)&&Nodes[NodeId]!=Entity){
+                Nodes[NodeId]=default;
+            }
+        }
         return Entity;
     }
 
-    public Entity AttachToSceneDeferred(SceneInstance Instance,Entity Entity){
+    public Entity AttachToSceneDeferred(SceneInstance Instance,Entity Entity)=>this.AttachToSceneDeferred(Instance,Entity,default);
+
+    public Entity AttachToSceneDeferred(SceneInstance Instance,Entity Entity,Guid NodeId){
         if(this.SceneInstances.ResolvePending(Instance)is null||(!this.IsAlive(Entity)&&!this.IsReserved(Entity))){
             throw new InvalidOperationException("A deferred scene attachment requires matching pending handles.");
         }
-        this.Commands.AttachScene(Instance,Entity);
+        this.Commands.AttachScene(Instance,Entity,NodeId);
         return Entity;
     }
 
@@ -399,6 +409,16 @@ public partial struct World {
             Entities[Index]=Slot.Entities.GetRefUnchecked(Index);
         }
         return Entities;
+    }
+
+    /// <summary>ノード ID を指定したシーンインスタンス内で解決する。</summary>
+    public bool TryResolveSceneNode(SceneInstance Instance,Guid NodeId,out Entity Entity){
+        if(this.SceneInstances.Resolve(Instance)?.Nodes is { } Nodes&&Nodes.TryGetValue(NodeId,out Entity)
+            &&this.IsAlive(Entity)&&this.GetOwningScene(Entity)==Instance){
+            return true;
+        }
+        Entity=default;
+        return false;
     }
 
     /// <summary>このEntityを生成したScene。Scene直属でなければ<see cref="SceneInstance.None"/>。</summary>
@@ -527,7 +547,7 @@ public partial struct World {
         switch(Command.Kind){
             case EntityCommandKind.Destroy:this.Destroy(Command.Entity);break;
             case EntityCommandKind.SceneBegin:this.SceneInstances.Activate(Command.Scene);break;
-            case EntityCommandKind.SceneAttach:this.AttachToScene(Command.Scene,Command.Entity);break;
+            case EntityCommandKind.SceneAttach:this.AttachToScene(Command.Scene,Command.Entity,Command.SceneNodeId);break;
             case EntityCommandKind.SceneEnd:this.EndSceneInstance(Command.Scene,Command.Entity);break;
             case EntityCommandKind.SceneUnload:this.UnloadScene(Command.Scene);break;
             case EntityCommandKind.CellUnload:this.UnloadCell(Command.Cell);break;

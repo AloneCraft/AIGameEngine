@@ -848,7 +848,30 @@ float ProjectedShadow(StructuredBuffer<ShadowProjectionData> projections, int in
     {
         return 1.0;
     }
-    return ComputeAtlasShadowProjected(projected, tileUv, projection.UvScaleOffset, bias);
+    const float4 pageTable = projection.UvScaleOffset;
+    if (pageTable.x >= 0.0)
+    {
+        return ComputeAtlasShadowProjected(projected, tileUv, pageTable, bias);
+    }
+    const float2 pageUv = tileUv * pageTable.y;
+    const uint2 page = uint2(pageUv);
+    const float4 rect = SpotShadowProjections[uint(pageTable.z) + page.y * uint(pageTable.y) + page.x].UvScaleOffset;
+    if (rect.x == 0.0) return 1.0;
+    const float2 atlasUv = rect.zw + frac(pageUv) * rect.xy;
+    uint width, height;
+    ShadowAtlas.GetDimensions(width, height);
+    const float2 texel = 1.0 / float2(width, height);
+    const float z = saturate(projected.z - max(bias, 0.0));
+    const float depth = max(z, log2(1.0 + z));
+    float visibility = 0.0;
+    [unroll] for (int y = -1; y <= 1; ++y)
+    {
+        [unroll] for (int x = -1; x <= 1; ++x)
+        {
+            visibility += ShadowAtlas.SampleCmpLevelZero(ShadowSampler, atlasUv + float2(x, y) * texel, depth);
+        }
+    }
+    return visibility / 9.0;
 }
 float DistanceAttenuation(float distance, float range)
 {

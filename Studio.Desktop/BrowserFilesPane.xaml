@@ -1,50 +1,211 @@
 <UserControl x:Class="AIGameEngine.Studio.BrowserFilesPane"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-    <Grid RowSpacing="10">
-        <Grid.RowDefinitions>
-            <RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/>
-        </Grid.RowDefinitions>
-        <Grid ColumnSpacing="8">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/>
-            </Grid.ColumnDefinitions>
-            <TextBox x:Name="TargetPath" PlaceholderText="TopDown/Scenes/Lvl_TopDown.json"
-                     AutomationProperties.Name="ファイルのパス"/>
-            <Button Grid.Column="1" x:Name="Create" Content="作成" Click="CreateFile"/>
-            <Button Grid.Column="2" x:Name="Import" Content="取り込む" Click="ImportFile"/>
-            <Button Grid.Column="3" x:Name="Save" Content="保存" Click="SaveFile"/>
-            <Button Grid.Column="4" x:Name="Reload" Content="再読込" Click="ReloadFile"/>
-            <Button Grid.Column="5" x:Name="ImportFolder" Content="フォルダーを取り込む" Click="ImportProjectFolder"/>
+    <UserControl.Resources>
+        <SolidColorBrush x:Key="ToggleButtonBackgroundChecked" Color="#40354F"/>
+        <SolidColorBrush x:Key="ToggleButtonForegroundChecked" Color="#E3D5FF"/>
+        <SolidColorBrush x:Key="ListViewItemBackgroundSelected" Color="#40354F"/>
+        <x:Double x:Key="TextControlThemeMinHeight">0</x:Double>
+        <Thickness x:Key="TextBoxTopHeaderMargin">0,0,0,2</Thickness>
+        <Thickness x:Key="ComboBoxTopHeaderMargin">0,0,0,2</Thickness>
+        <Style TargetType="Button">
+            <Setter Property="FontSize" Value="12"/><Setter Property="MinHeight" Value="0"/>
+            <Setter Property="Padding" Value="1"/><Setter Property="CornerRadius" Value="0"/>
+        </Style>
+        <Style TargetType="ToggleButton">
+            <Setter Property="FontSize" Value="12"/><Setter Property="MinHeight" Value="0"/>
+            <Setter Property="Padding" Value="1"/><Setter Property="CornerRadius" Value="0"/>
+        </Style>
+        <Style TargetType="TextBox">
+            <Setter Property="FontSize" Value="12"/><Setter Property="MinHeight" Value="0"/>
+            <Setter Property="Padding" Value="1"/><Setter Property="CornerRadius" Value="0"/>
+        </Style>
+        <Style TargetType="ComboBox">
+            <Setter Property="FontSize" Value="12"/><Setter Property="MinHeight" Value="0"/>
+            <Setter Property="Padding" Value="1"/><Setter Property="CornerRadius" Value="0"/>
+        </Style>
+        <Style x:Key="CompactBrowserListRow" TargetType="ListViewItem">
+            <Setter Property="MinHeight" Value="0"/>
+            <Setter Property="Padding" Value="6,0"/>
+            <Setter Property="Margin" Value="0,1"/>
+            <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+        </Style>
+    </UserControl.Resources>
+    <Grid Background="#191919" RequestedTheme="Dark">
+        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+        <Grid Background="#242424" Padding="4,3" ColumnSpacing="4">
+            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+            <StackPanel Orientation="Horizontal" Spacing="6">
+                <TextBlock Text="△" Foreground="#A78CDE" FontSize="16" VerticalAlignment="Center"/>
+                <TextBlock Text="AIGameEngine Studio" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                <TextBlock Text="ブラウザー作業領域" FontSize="12" Foreground="#BDBDBD" VerticalAlignment="Center"/>
+            </StackPanel>
+            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="3">
+                <Button Content="検索" Click="FocusSearch"/>
+                <Button x:Name="Save" Content="保存" Click="SaveFile"/>
+                <Button x:Name="RunWebGpu" Content="WebGPU で実行" Click="RunProject"/>
+                <Button x:Name="RunAndroidVulkan" Content="Android · Vulkan" Click="RunAndroidVulkanProject"/>
+                <Button x:Name="RunAndroid" Content="Android で実行" Click="RunAndroidProject"/>
+                <HyperlinkButton x:Name="PlaytestLink" Content="ゲームを開く" Visibility="Collapsed"/>
+                <Button x:Name="CancelZip" Content="ZIP 取り込みを中止" Visibility="Collapsed" Click="CancelProjectZipImport"/>
+                <Button AutomationProperties.Name="設定とファイル操作" ToolTipService.ToolTip="設定とファイル操作">
+                    <FontIcon Glyph="&#xE713;" FontSize="14"/>
+                    <Button.Flyout>
+                        <Flyout x:Name="WorkspaceSettings">
+                            <StackPanel Spacing="4" Width="240">
+                                <TextBox x:Name="TargetPath" PlaceholderText="TopDown/Scenes/Lvl_TopDown.json" AutomationProperties.Name="ファイルのパス"/>
+                                <StackPanel Orientation="Horizontal" Spacing="2">
+                                    <Button x:Name="Create" Content="作成" Click="CreateFile"/>
+                                    <Button x:Name="Import" Content="取り込む" Click="ImportFile"/>
+                                    <Button x:Name="Reload" Content="再読込" Click="ReloadFile"/>
+                                </StackPanel>
+                                <Button x:Name="ImportFolder" Content="フォルダーを取り込む" Click="ImportProjectFolder"/>
+                                <Button Content="ZIP を開く" Click="ImportProjectZip"/>
+                                <Button x:Name="ExportZip" Content="ZIP を保存" Click="ExportProject"/>
+                                <CheckBox x:Name="ThumbnailMotion" Content="一覧の動き" IsChecked="True" Checked="ThumbnailMotionChanged" Unchecked="ThumbnailMotionChanged"/>
+                <ComboBox x:Name="ContentFontSize" AutomationProperties.Name="コンテンツの文字サイズ" SelectedIndex="1" SelectionChanged="ContentFontSizeChanged">
+                    <ComboBoxItem Content="文字 小" Tag="12"/>
+                    <ComboBoxItem Content="文字 標準" Tag="14"/>
+                    <ComboBoxItem Content="文字 大" Tag="18"/>
+                    <ComboBoxItem Content="文字 特大" Tag="22"/>
+                </ComboBox>
+                            </StackPanel>
+                        </Flyout>
+                    </Button.Flyout>
+                </Button>
+            </StackPanel>
         </Grid>
-        <Grid Grid.Row="1" ColumnSpacing="10">
-            <Grid.ColumnDefinitions><ColumnDefinition Width="220"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-            <Grid>
+        <Grid Grid.Row="1" ColumnSpacing="4">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="108"/><ColumnDefinition x:Name="ProjectColumn" Width="236"/><ColumnDefinition Width="*"/>
+                <ColumnDefinition x:Name="DetailsColumn" Width="300"/>
+            </Grid.ColumnDefinitions>
+            <Grid Background="#242424" Padding="2,3">
                 <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-                <ListView x:Name="Files" AutomationProperties.Name="作業ファイル" SelectionMode="Single"/>
-                <Button Grid.Row="1" x:Name="Open" Content="選択したファイルを開く" Click="OpenFile"/>
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel x:Name="Modes" Spacing="2">
+                        <ToggleButton Tag="Scene" Click="SelectMode" MinHeight="30" IsChecked="True"
+                                      HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" AutomationProperties.Name="3D制作">
+                            <StackPanel Orientation="Horizontal" Spacing="7"><FontIcon Glyph="&#xE7B8;" FontSize="15"/><TextBlock Text="3D制作"/></StackPanel>
+                        </ToggleButton>
+                        <ToggleButton Tag="Files" Click="SelectMode" MinHeight="30"
+                                      HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" AutomationProperties.Name="コード">
+                            <StackPanel Orientation="Horizontal" Spacing="7"><FontIcon Glyph="&#xE943;" FontSize="15"/><TextBlock Text="コード"/></StackPanel>
+                        </ToggleButton>
+                        <ToggleButton Tag="Specification" Click="SelectMode" MinHeight="30"
+                                      HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" AutomationProperties.Name="仕様">
+                            <StackPanel Orientation="Horizontal" Spacing="7"><FontIcon Glyph="&#xE82D;" FontSize="15"/><TextBlock Text="仕様"/></StackPanel>
+                        </ToggleButton>
+                        <ToggleButton Tag="Assets" Click="SelectMode" MinHeight="30"
+                                      HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" AutomationProperties.Name="アセット">
+                            <StackPanel Orientation="Horizontal" Spacing="7"><FontIcon Glyph="&#xE80A;" FontSize="15"/><TextBlock Text="アセット"/></StackPanel>
+                        </ToggleButton>
+                        <ToggleButton Tag="Ai" Click="SelectMode" MinHeight="30"
+                                      HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" AutomationProperties.Name="AI管理">
+                            <StackPanel Orientation="Horizontal" Spacing="7"><FontIcon Glyph="&#xE8BD;" FontSize="15"/><TextBlock Text="AI管理"/></StackPanel>
+                        </ToggleButton>
+                    </StackPanel>
+                </ScrollViewer>
+                <StackPanel Grid.Row="1" Spacing="2">
+                    <ToggleButton x:Name="ProjectToggle" Content="左パネル" IsChecked="True" Click="TogglePanels"/>
+                    <ToggleButton x:Name="DetailsToggle" Content="右パネル" IsChecked="True" Click="TogglePanels"/>
+                    <ToggleButton x:Name="FocusToggle" Content="集中表示" Click="TogglePanels"/>
+                </StackPanel>
             </Grid>
-            <Grid Grid.Column="1" RowSpacing="6">
+            <Grid x:Name="ProjectPane" Grid.Column="1" Background="#242424" Padding="4,2" RowSpacing="2">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/><RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+                <TextBlock Text="プロジェクト" FontSize="13" FontWeight="SemiBold"/>
+                <StackPanel x:Name="ProjectTabs" Grid.Row="1" Orientation="Horizontal" Spacing="2">
+                    <ToggleButton Content="ゲーム" Tag="Game" IsChecked="True" Click="SelectProjectView"/>
+                    <ToggleButton Content="ファイル" Tag="Files" Click="SelectProjectView"/>
+                    <ToggleButton Content="素材" Tag="Assets" Click="SelectProjectView"/>
+                </StackPanel>
+                <TextBox x:Name="Search" Grid.Row="2" PlaceholderText="検索・フィルター…" TextChanged="FilterFiles"/>
+                <ListView x:Name="Files" Grid.Row="3" FontSize="12" AutomationProperties.Name="作業ファイル" SelectionChanged="ContentSelectionChanged"
+                          ItemContainerStyle="{StaticResource CompactBrowserListRow}" SelectionMode="Single">
+                    <ListView.ItemTemplate>
+                        <DataTemplate>
+                            <Grid ColumnSpacing="6" Loaded="ThumbnailRowLoaded" Unloaded="ThumbnailRowUnloaded" SizeChanged="ThumbnailRowSizeChanged"
+                                  DataContextChanged="ThumbnailRowChanged">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                <ContentControl Width="62" Height="28" Visibility="Collapsed" IsHitTestVisible="False"
+                                                HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"/>
+                                <TextBlock Grid.Column="1" Text="{Binding}" FontSize="{Binding FontSize, ElementName=Files}"
+                                           TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                            </Grid>
+                        </DataTemplate>
+                    </ListView.ItemTemplate>
+                </ListView>
+                <StackPanel Grid.Row="4" Spacing="2">
+                    <Button x:Name="Open" Content="選択したファイルを開く" Click="OpenFile"/>
+                    <StackPanel Orientation="Horizontal" Spacing="2">
+                        <Button x:Name="ImportAsset" Content="素材を取り込む" Click="ImportPreviewAsset"/>
+                        <HyperlinkButton Content="Fab" NavigateUri="https://www.fab.com/"/>
+                    </StackPanel>
+                </StackPanel>
+            </Grid>
+            <Grid Grid.Column="2">
                 <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
-                <Grid ColumnSpacing="8">
-                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                    <TextBlock x:Name="FileName" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
-                    <Button Grid.Column="1" x:Name="ExportZip" Content="ZIP を保存" Click="ExportProject"/>
-                    <Button Grid.Column="2" x:Name="AskAi" Content="AI チャット" Click="AskAboutFile"/>
-                    <ToggleButton Grid.Column="3" x:Name="SceneMode" Content="シーン編集" Visibility="Collapsed" Click="ToggleScene"/>
-                    <Button Grid.Column="4" x:Name="Preview" Content="3D でプレビュー" Visibility="Collapsed" Click="PreviewScene"/>
+                <Grid Background="#242424" Padding="4,2" ColumnSpacing="4">
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                    <Border Background="#40354F" HorizontalAlignment="Left" Padding="6,2">
+                        <TextBlock x:Name="FileName" Text="シーン" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" FontSize="12"/>
+                    </Border>
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="2">
+                        <Button x:Name="Preview" Content="3D でプレビュー" Visibility="Collapsed" Click="PreviewScene"/>
+                        <ContentControl x:Name="ViewportToolbar" Visibility="Collapsed"/>
+                        <Button x:Name="FrameAllButton" Content="全体" Click="FrameAll"/>
+                    </StackPanel>
                 </Grid>
-                <TextBox Grid.Row="1" x:Name="Editor" AcceptsReturn="True" TextWrapping="NoWrap"
+                <Grid Grid.Row="1" x:Name="ViewportDock" Background="#202529">
+                    <TextBlock x:Name="ViewportMessage" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="8" TextWrapping="Wrap" FontSize="12" IsHitTestVisible="False" AutomationProperties.LiveSetting="Polite"/>
+                </Grid>
+                <TextBox Grid.Row="1" x:Name="Editor" TextChanged="SceneEditorChanged" Visibility="Collapsed" AcceptsReturn="True" TextWrapping="NoWrap"
                          FontFamily="Consolas" ScrollViewer.HorizontalScrollBarVisibility="Auto" ScrollViewer.VerticalScrollBarVisibility="Auto"
+                         Foreground="#EEEEEE" Background="#1C1C1C"
                          AutomationProperties.Name="ファイルの内容"/>
-                <Grid Grid.Row="1" x:Name="ScenePanel" Visibility="Collapsed" ColumnSpacing="12">
-                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="2*"/></Grid.ColumnDefinitions>
-                    <Grid RowSpacing="6">
+                <TextBlock Grid.Row="1" x:Name="ModeMessage" Visibility="Collapsed" HorizontalAlignment="Center" VerticalAlignment="Center" TextWrapping="Wrap"/>
+            </Grid>
+            <Grid x:Name="DetailsPane" Grid.Column="3" Background="#242424" Padding="4,2" RowSpacing="2">
+                <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+                <StackPanel x:Name="DetailsTabs" Orientation="Horizontal" Spacing="2">
+                    <ToggleButton Content="詳細" Tag="Details" IsChecked="True" Click="SelectRightView"/>
+                    <ToggleButton Content="階層" Tag="Hierarchy" Click="SelectRightView"/>
+                    <ToggleButton Content="ECS" Tag="Ecs" Click="SelectRightView"/>
+                    <ToggleButton Content="AI" Tag="Ai" Click="SelectRightView"/>
+                </StackPanel>
+                <Grid Grid.Row="1">
+                    <Grid x:Name="ScenePanel" Visibility="Collapsed" RowSpacing="2">
                         <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
-                        <Button x:Name="AddFloor" Content="床を追加" Click="AddSceneFloor"/>
-                        <ListView Grid.Row="1" x:Name="SceneNodes" SelectionChanged="NodeSelected" AutomationProperties.Name="シーン階層"/>
+                        <StackPanel Orientation="Horizontal" Spacing="2">
+                            <ToggleButton x:Name="SceneMode" Content="シーン編集" Visibility="Collapsed" Click="ToggleScene"/>
+                            <Button x:Name="UndoScene" Content="元に戻す" AutomationProperties.Name="シーン編集を元に戻す"
+                                    Visibility="Collapsed" IsEnabled="False" Click="UndoSceneEdit"/>
+                            <Button x:Name="RedoScene" Content="やり直す" AutomationProperties.Name="シーン編集をやり直す"
+                                    Visibility="Collapsed" IsEnabled="False" Click="RedoSceneEdit"/>
+                        </StackPanel>
+                        <Grid x:Name="SceneFields" Grid.Row="1" Visibility="Collapsed">
+                    <Grid x:Name="HierarchyDock" Visibility="Collapsed" RowSpacing="2">
+                        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+                        <StackPanel Spacing="2">
+                            <StackPanel Orientation="Horizontal" Spacing="2">
+                                <Button x:Name="AddFloor" Content="床を追加" Click="AddSceneFloor"/>
+                                <Button x:Name="AddParticleBurst" Content="パーティクルを追加" Click="AddSceneParticleBurst"/>
+                                <Button x:Name="SaveScenePartButton" Content="部品として保存" IsEnabled="False" Click="SaveScenePart"/>
+                            </StackPanel>
+                            <Grid ColumnSpacing="2">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                <ComboBox x:Name="ScenePartsBox" HorizontalAlignment="Stretch" PlaceholderText="部品を選択"
+                                          AutomationProperties.Name="シーン部品" SelectionChanged="ScenePartSelected"/>
+                                <Button x:Name="PlaceScenePartButton" Grid.Column="1" Content="部品を配置" IsEnabled="False" Click="PlaceScenePart"/>
+                            </Grid>
+                        </StackPanel>
+                        <ListView Grid.Row="1" x:Name="SceneNodes" ItemContainerStyle="{StaticResource CompactBrowserListRow}" SelectionChanged="NodeSelected" AutomationProperties.Name="シーン階層"/>
                     </Grid>
-                    <Grid Grid.Column="1" RowSpacing="8">
+                    <Grid x:Name="EntityFields" RowSpacing="2">
                         <Grid.RowDefinitions>
                             <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/>
                         </Grid.RowDefinitions>
@@ -52,14 +213,63 @@
                         <ComboBox Grid.Row="1" x:Name="Members" Header="プロパティ" HorizontalAlignment="Stretch" SelectionChanged="MemberSelected"/>
                         <TextBox Grid.Row="2" x:Name="MemberValue" Header="値（JSON）" AcceptsReturn="True"
                                  FontFamily="Consolas" ScrollViewer.VerticalScrollBarVisibility="Auto"/>
-                        <StackPanel Grid.Row="3" Orientation="Horizontal" Spacing="8">
-                            <Button x:Name="ApplyMember" Content="値を反映" Click="ApplySceneMember"/>
-                            <Button x:Name="AddCollider" Content="ボックス Collider を追加" Click="AddSceneCollider"/>
+                        <StackPanel Grid.Row="3" Spacing="2">
+                            <StackPanel Spacing="2">
+                                <Button x:Name="ApplyMember" Content="値を反映" Click="ApplySceneMember"/>
+                                <Button x:Name="AddCollider" Content="ボックス Collider を追加" Click="AddSceneCollider"/>
+                            </StackPanel>
+                            <Button x:Name="SetCollisionMeshButton" Content="衝突メッシュを選択" IsEnabled="False" Click="ChooseSceneCollisionMesh"/>
+                            <Button x:Name="DistanceJointButton" Content="距離ジョイントを追加" IsEnabled="False" Click="ChooseSceneDistanceJointTarget"/>
                         </StackPanel>
                     </Grid>
+                        </Grid>
+                    </Grid>
+                    <ScrollViewer x:Name="AssetDetails" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
+                        <StackPanel Spacing="4">
+                <StackPanel x:Name="ContentPreviewPane" Visibility="Collapsed" Spacing="2">
+                    <TextBlock x:Name="ContentPreviewTitle" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                    <StackPanel Spacing="4">
+                        <StackPanel Spacing="2">
+                            <ContentControl x:Name="ContentPreview" AutomationProperties.Name="素材プレビュー"/>
+                            <TextBlock x:Name="ContentPreviewStatus" TextWrapping="Wrap" MaxLines="2"
+                                       AutomationProperties.LiveSetting="Polite"/>
+                        </StackPanel>
+                        <StackPanel x:Name="ContentClipTools" Spacing="2" Visibility="Collapsed">
+                            <ComboBox x:Name="ContentClip" AutomationProperties.Name="アニメーションクリップ"
+                                      HorizontalAlignment="Stretch" SelectionChanged="ChangeContentClip"/>
+                            <ToggleButton x:Name="ContentPlay" Content="一時停止" IsChecked="True"
+                                          Checked="ToggleContentPlayback" Unchecked="ToggleContentPlayback"/>
+                        </StackPanel>
+                        <StackPanel x:Name="ContentAudioTools" Spacing="2" Visibility="Collapsed">
+                            <StackPanel Orientation="Horizontal" Spacing="2">
+                                <Button Content="試聴" Click="PlayContentAudio"/>
+                                <Button Content="停止" Click="StopContentAudio"/>
+                            </StackPanel>
+                            <Button Content="C# 音声参照をコピー" Click="CopyContentAudioReference"/>
+                        </StackPanel>
+                    </StackPanel>
+                </StackPanel>
+                            <Button x:Name="PlaceModel" Content="シーンの原点に配置" Visibility="Collapsed" Click="PlaceContentModel"/>
+                        </StackPanel>
+                    </ScrollViewer>
+                    <Grid x:Name="AiPane" Visibility="Collapsed" RowSpacing="4">
+                        <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                        <TextBox x:Name="AiHistory" IsReadOnly="True" AcceptsReturn="True" TextWrapping="Wrap" AutomationProperties.Name="AI チャットの履歴"/>
+                        <TextBox x:Name="AiPrompt" Grid.Row="1" PlaceholderText="開いているファイルへの指示" AcceptsReturn="True"
+                                 MaxHeight="120" MaxLength="4000" TextWrapping="Wrap" AutomationProperties.Name="AI への指示"/>
+                        <StackPanel Grid.Row="2" Orientation="Horizontal" Spacing="2">
+                            <Button x:Name="AskAi" Content="送信" Click="AskAboutFile"/>
+                            <Button x:Name="AiFilePicker" Content="対象ファイル" Click="ChooseAiFiles"/>
+                            <Button x:Name="UndoAi" Content="AI 変更を元に戻す" Click="UndoAiChanges" IsEnabled="False"/>
+                            <TextBlock x:Name="AiFileCount" VerticalAlignment="Center" FontSize="12"/>
+                        </StackPanel>
+                    </Grid>
+                    <TextBlock x:Name="NoDetails" Text="ファイルまたはシーンを開いてください。" FontSize="12" Foreground="#BDBDBD" TextWrapping="Wrap"/>
                 </Grid>
             </Grid>
         </Grid>
-        <TextBlock Grid.Row="2" x:Name="Status" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
+        <Border Grid.Row="2" Background="#242424" Padding="5,3">
+            <TextBlock x:Name="Status" FontSize="11" TextWrapping="Wrap" MaxLines="2" AutomationProperties.LiveSetting="Polite"/>
+        </Border>
     </Grid>
 </UserControl>

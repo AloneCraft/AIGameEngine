@@ -28,7 +28,7 @@ cbuffer AtmosphereCB : register(b0)
     uint4 CloudUpdate;           // x = phase 0-15、y = 1 なら全 texel、z = panorama の幅、w = panorama の高さ
     float4 SkySphere;            // xyz = 中心（render space m）、w = 半径 m（0 = sky sphere なし）
     float4 SkySphereDepth;       // x = depth mapping（0 standard、1 radial）、y = radial transition T m、z = G = log2(1 + rMax / T)
-    float4 CameraPosition;       // xyz = カメラ（render space m）
+    float4 CameraPosition;       // xyz = カメラ（render space m）、w = 多重散乱の鉛直2方向近似
 };
 Texture2D<float4> TransmittanceLut : register(t0);
 Texture2D<float4> MultiScatteringLut : register(t1);
@@ -249,17 +249,22 @@ float3 ComputeMultiScattering(float viewHeight, float sunZenithCosAngle)
     float3 worldPos = float3(0.0, viewHeight, 0.0);
     float3 sunDir = normalize(float3(0.0, sunZenithCosAngle, -sqrt(saturate(1.0 - sunZenithCosAngle * sunZenithCosAngle))));
     const uint sqrtSampleCount = 8;
+    bool useVerticalSamples = CameraPosition.w != 0.0;
+    uint azimuthSamples = useVerticalSamples ? 1u : sqrtSampleCount;
+    uint zenithSamples = useVerticalSamples ? 2u : sqrtSampleCount;
     float3 multiScatteringAs1 = 0.0;
     float3 luminance = 0.0;
-    for (uint i = 0; i < sqrtSampleCount; i++)
+    for (uint i = 0; i < azimuthSamples; i++)
     {
-        for (uint j = 0; j < sqrtSampleCount; j++)
+        for (uint j = 0; j < zenithSamples; j++)
         {
             float randA = ((float)i + 0.5) / (float)sqrtSampleCount;
             float randB = ((float)j + 0.5) / (float)sqrtSampleCount;
             float theta = 2.0 * PI * randA;
             float phi = acos(1.0 - 2.0 * randB);
-            float3 worldDir = float3(cos(theta) * sin(phi), cos(phi), sin(theta) * sin(phi));
+            float3 worldDir = useVerticalSamples
+                ? float3(0.0, j == 0 ? 1.0 : -1.0, 0.0)
+                : float3(cos(theta) * sin(phi), cos(phi), sin(theta) * sin(phi));
             IntegrationResult r = IntegrateScatteredLuminance(worldPos, worldDir, sunDir, true, 20, false, false, 9000000.0);
             multiScatteringAs1 += r.MultiScatteringAs1;
             luminance += r.Luminance;
@@ -267,7 +272,7 @@ float3 ComputeMultiScattering(float viewHeight, float sunZenithCosAngle)
     }
     float sphereSolidAngle = 4.0 * PI;
     float isotropicPhase = 1.0 / sphereSolidAngle;
-    float sampleWeight = sphereSolidAngle / (float)(sqrtSampleCount * sqrtSampleCount);
+    float sampleWeight = sphereSolidAngle / (float)(azimuthSamples * zenithSamples);
     multiScatteringAs1 *= sampleWeight * isotropicPhase;
     luminance *= sampleWeight * isotropicPhase;
     float3 sumOfAllEvents = 1.0 / (1.0 - min(multiScatteringAs1, 0.999));

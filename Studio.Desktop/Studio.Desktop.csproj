@@ -9,7 +9,7 @@
     <ApplicationTitle>AIGameEngine Studio</ApplicationTitle>
     <ApplicationId>org.aigameengine.studio</ApplicationId>
     <CgeSkipEngineAnalyzerReference>true</CgeSkipEngineAnalyzerReference>
-    <UnoFeatures>Skia;WebGpu</UnoFeatures>
+    <UnoFeatures>Skia;WebGpu;WebView</UnoFeatures>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
   <PropertyGroup Condition="$(TargetFramework.EndsWith('-browserwasm'))">
@@ -21,6 +21,7 @@
   <ItemGroup Condition="'$(TargetPlatformIdentifier)' != 'browserwasm' and !$(TargetFramework.EndsWith('-browserwasm'))">
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="5.3.0" />
+    <PackageReference Include="ModelContextProtocol.Core" Version="1.2.0" />
     <PackageDownload Include="csharp-ls" Version="[0.28.0]" />
     <Content Include="csharp-ls.LICENSE" Link="language-server/LICENSE" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <Content Include="$(NuGetPackageRoot)csharp-ls/0.28.0/tools/net10.0/any/**/*"
@@ -32,18 +33,24 @@
     <Compile Include="../Editor/CodexChat.cs" Link="CodexChat.cs" />
     <Compile Include="../Editor/SceneGizmo.cs" Link="SceneGizmo.cs" />
     <!-- パーティクルのプレビューは実行側と同じ固定小数点の計算を使う。 -->
-    <ProjectReference Include="../src/Numerics/Numerics.csproj" />
     <Compile Include="../src/Runtime/Windows/ParticleSimulation.cs" Link="Shared/ParticleSimulation.cs" />
     <Content Include="Sounds/*.wav" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <EmbeddedResource Include="Mermaid/mermaid.min.js.gz" LogicalName="Studio.Mermaid" />
+    <Content Include="Mermaid/LICENSE" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
   <ItemGroup Condition="$(TargetFramework.EndsWith('-browserwasm'))">
-    <Compile Remove="App.xaml.cs;StudioPage*.cs;StudioAudio.cs;CSharpSession.cs;BrowserGamePreview.cs;BrowserStudioAi.cs" />
-    <Compile Include="../Authoring/Document.cs;../Authoring/SceneEditing.cs;../Authoring/ChangeDescription.cs;../Authoring/GeometryBoxRule.cs" />
+    <Compile Remove="App.xaml.cs;StudioPage*.cs;StudioAudio.cs;CSharpSession.cs;BrowserGamePreview.cs;BrowserStudioAi.cs;BrowserStudioPlaytest.cs" />
+    <Compile Include="../Authoring/Document.cs;../Authoring/SceneEditing.cs;../Authoring/SceneEditing.DistanceJoints.cs;../Authoring/SceneEditing.Parts.cs;../Authoring/ChangeDescription.cs;../Authoring/GeometryBoxRule.cs;../Authoring/ComponentForms.cs" />
     <Compile Include="../Editor/SceneGizmo.cs" Link="SceneGizmo.cs" />
     <Content Include="wwwroot/studio-storage.js;wwwroot/studio-archive.js" UnoDeploy="Root" />
     <ProjectReference Include="../src/Import/Import.csproj" />
+    <TrimmerRootDescriptor Include="SharpGLTF.TrimmerRoots.xml" />
+    <_ILLinkSuppressions Include="SharpGLTF.LinkAttributes.xml" />
   </ItemGroup>
-  <Import Project="../build/CSharpGameEngine.NumericProfile.Aliases.props" Condition="$(TargetFramework.EndsWith('-desktop'))" />
+  <ItemGroup>
+    <ProjectReference Include="../src/Numerics/Numerics.csproj" />
+  </ItemGroup>
+  <Import Project="../build/CSharpGameEngine.NumericProfile.Aliases.props" />
   <Target Name="UseDesktopFrameworkLogging" AfterTargets="UnoImplicitPackages" Condition="$(TargetFramework.EndsWith('-desktop'))">
     <!-- Microsoft.AspNetCore.App already supplies the console logger on desktop. -->
     <ItemGroup><PackageReference Remove="Microsoft.Extensions.Logging.Console" /></ItemGroup>

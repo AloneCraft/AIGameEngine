@@ -1,4 +1,5 @@
 using CSharpGameEngine.Numerics;
+using PhysicsComponents=CSharpGameEngine.Components.Physics;
 
 namespace CSharpGameEngine.Runtime.Physics;
 
@@ -17,6 +18,83 @@ public static partial class Physics<T> where T:unmanaged {
         in LinearMomentum First,in LinearMomentum Second,out CentralImpact Result)
         where TMath:struct,IScalarMath<T> {
         Result=default;
+        if(!TryComputeCentralImpulse<TMath>(FirstMass,SecondMass,ClosingSpeed,Restitution,Normal,out var Impulse,out var Directional)
+            ||!TMath.TrySubtract(TMath.Zero,Directional.R,out var OppositeR)
+            ||!TMath.TrySubtract(TMath.Zero,Directional.U,out var OppositeU)
+            ||!TMath.TrySubtract(TMath.Zero,Directional.F,out var OppositeF)
+            ||!TryAccumulate<TMath>(First,new(OppositeR,OppositeU,OppositeF),out var FirstResult)
+            ||!TryAccumulate<TMath>(Second,Directional,out var SecondResult)){
+            return false;
+        }
+        Result=new(FirstResult,SecondResult,Impulse);
+        return true;
+    }
+
+    /// <summary>接触の単位法線から摩擦のない中心衝突を解き、異なる格納型の速度と作業型の残差をまとめて更新する。</summary>
+    public static bool TryApplyCentralImpactFrom<TFirst,TSecond,TFirstEncoding,TSecondEncoding,TWorkEncoding,TWorkMath>(
+        ref PhysicsComponents.Physics<TFirst>.Velocity FirstVelocity,
+        ref PhysicsComponents.Physics<TSecond>.Velocity SecondVelocity,
+        ref PhysicsComponents.Physics<T>.LinearImpulseRemainder FirstRemainder,
+        ref PhysicsComponents.Physics<T>.LinearImpulseRemainder SecondRemainder,
+        in PhysicsComponents.Physics<TFirst>.RigidBody FirstBody,in PhysicsComponents.Physics<TSecond>.RigidBody SecondBody,
+        in Contact Contact,T Restitution,out T Impulse)
+        where TFirst:unmanaged where TSecond:unmanaged
+        where TFirstEncoding:struct,ICoordinateEncoding<TFirst>
+        where TSecondEncoding:struct,ICoordinateEncoding<TSecond>
+        where TWorkEncoding:struct,ICoordinateEncoding<T>
+        where TWorkMath:struct,IScalarMath<T> {
+        Impulse=default;
+        var Normal=Contact.Normal;
+        if(Space<TFirst>.ConvertScalar<T,TFirstEncoding,TWorkEncoding>(FirstBody.Mass.Value,out var FirstMass)!=CoordinateConversionStatus.Exact
+            ||Space<TSecond>.ConvertScalar<T,TSecondEncoding,TWorkEncoding>(SecondBody.Mass.Value,out var SecondMass)!=CoordinateConversionStatus.Exact
+            ||Space<TFirst>.ConvertVector<T,TFirstEncoding,TWorkEncoding>(new(FirstVelocity.R,FirstVelocity.U,FirstVelocity.F),out var A)!=CoordinateConversionStatus.Exact
+            ||Space<TSecond>.ConvertVector<T,TSecondEncoding,TWorkEncoding>(new(SecondVelocity.R,SecondVelocity.U,SecondVelocity.F),out var B)!=CoordinateConversionStatus.Exact
+            ||!TryClosingAxis<TWorkMath>(A.R,B.R,FirstRemainder.R,SecondRemainder.R,FirstMass,SecondMass,Normal.R,out var R)
+            ||!TryClosingAxis<TWorkMath>(A.U,B.U,FirstRemainder.U,SecondRemainder.U,FirstMass,SecondMass,Normal.U,out var U)
+            ||!TryClosingAxis<TWorkMath>(A.F,B.F,FirstRemainder.F,SecondRemainder.F,FirstMass,SecondMass,Normal.F,out var F)
+            ||!TWorkMath.TryAdd(R,U,out var RU)||!TWorkMath.TryAdd(RU,F,out var ClosingSpeed)
+            ||!TryComputeCentralImpulse<TWorkMath>(FirstMass,SecondMass,ClosingSpeed,Restitution,Normal,out var Magnitude,out var Directional)
+            ||!TWorkMath.TrySubtract(TWorkMath.Zero,Directional.R,out var OppositeR)
+            ||!TWorkMath.TrySubtract(TWorkMath.Zero,Directional.U,out var OppositeU)
+            ||!TWorkMath.TrySubtract(TWorkMath.Zero,Directional.F,out var OppositeF)){
+            return false;
+        }
+
+        var NextFirst=FirstVelocity;
+        var NextSecond=SecondVelocity;
+        var RemainingFirst=FirstRemainder;
+        var RemainingSecond=SecondRemainder;
+        if(!PhysicsComponents.Physics<TFirst>.TryApplyLinearImpulse<T,TWorkMath,TFirstEncoding,TWorkEncoding>(
+                ref NextFirst,ref RemainingFirst,FirstBody,new(OppositeR,OppositeU,OppositeF))
+            ||!PhysicsComponents.Physics<TSecond>.TryApplyLinearImpulse<T,TWorkMath,TSecondEncoding,TWorkEncoding>(
+                ref NextSecond,ref RemainingSecond,SecondBody,new(Directional.R,Directional.U,Directional.F))){
+            return false;
+        }
+        FirstVelocity=NextFirst;
+        SecondVelocity=NextSecond;
+        FirstRemainder=RemainingFirst;
+        SecondRemainder=RemainingSecond;
+        Impulse=Magnitude;
+        return true;
+    }
+
+    private static bool TryClosingAxis<TMath>(T First,T Second,T FirstRemainder,T SecondRemainder,
+        T FirstMass,T SecondMass,T Normal,out T Closing) where TMath:struct,IScalarMath<T> {
+        Closing=default;
+        // 大きな絶対速度へ補正を足すと、作業型でも微小な相対速度を失う。
+        return TMath.TrySubtract(First,Second,out var Difference)
+            &&TMath.TryDivide(FirstRemainder,FirstMass,out var FirstCorrection)
+            &&TMath.TryDivide(SecondRemainder,SecondMass,out var SecondCorrection)
+            &&TMath.TrySubtract(FirstCorrection,SecondCorrection,out var Correction)
+            &&TMath.TryAdd(Difference,Correction,out var Relative)
+            &&TMath.TryMultiply(Relative,Normal,out Closing);
+    }
+
+    private static bool TryComputeCentralImpulse<TMath>(T FirstMass,T SecondMass,T ClosingSpeed,T Restitution,
+        in Space<T>.Vector3 Normal,out T Impulse,out Space<T>.Vector3 Directional)
+        where TMath:struct,IScalarMath<T> {
+        Impulse=default;
+        Directional=default;
         var Zero=TMath.Zero;
         var One=TMath.One;
         if(!TMath.IsFinite(FirstMass)||!TMath.IsFinite(SecondMass)||!TMath.IsFinite(ClosingSpeed)||!TMath.IsFinite(Restitution)
@@ -25,26 +103,28 @@ public static partial class Physics<T> where T:unmanaged {
             return false;
         }
 
-        var FirstIsSmaller=TMath.Compare(FirstMass,SecondMass)<=0;
-        var Small=FirstIsSmaller?FirstMass:SecondMass;
-        var Large=FirstIsSmaller?SecondMass:FirstMass;
-        // Reduced mass = small / (1 + small / large). 質量の積も逆数も直接作らない。
-        if(!TMath.TryDivide(Small,Large,out var Ratio)||!TMath.TryAdd(One,Ratio,out var Denominator)
-            ||!TMath.TryDivide(Small,Denominator,out var ReducedMass)
+        if(!TryReducedMass<TMath>(FirstMass,SecondMass,out var ReducedMass)
             ||!TMath.TryMultiply(ReducedMass,ClosingSpeed,out var Inelastic)
-            ||!TMath.TryAdd(One,Restitution,out var Bounce)||!TMath.TryMultiply(Inelastic,Bounce,out var Impulse)
+            ||!TMath.TryAdd(One,Restitution,out var Bounce)||!TMath.TryMultiply(Inelastic,Bounce,out Impulse)
             ||TMath.Compare(Impulse,Zero)<=0
             ||!TMath.TryMultiply(Normal.R,Impulse,out var R)||!TMath.TryMultiply(Normal.U,Impulse,out var U)
             ||!TMath.TryMultiply(Normal.F,Impulse,out var F)
-            ||(TMath.Compare(R,Zero)==0&&TMath.Compare(U,Zero)==0&&TMath.Compare(F,Zero)==0)
-            ||!TMath.TrySubtract(Zero,R,out var OppositeR)||!TMath.TrySubtract(Zero,U,out var OppositeU)
-            ||!TMath.TrySubtract(Zero,F,out var OppositeF)
-            ||!TryAccumulate<TMath>(First,new(OppositeR,OppositeU,OppositeF),out var FirstResult)
-            ||!TryAccumulate<TMath>(Second,new(R,U,F),out var SecondResult)){
+            ||(TMath.Compare(R,Zero)==0&&TMath.Compare(U,Zero)==0&&TMath.Compare(F,Zero)==0)){
             return false;
         }
-        Result=new(FirstResult,SecondResult,Impulse);
+        Directional=new(R,U,F);
         return true;
+    }
+
+    private static bool TryReducedMass<TMath>(T First,T Second,out T ReducedMass)
+        where TMath:struct,IScalarMath<T>{
+        ReducedMass=default;
+        var FirstIsSmaller=TMath.Compare(First,Second)<=0;
+        var Small=FirstIsSmaller?First:Second;
+        var Large=FirstIsSmaller?Second:First;
+        // 質量の積や逆数の和を作らず、大小の比から換算質量を求める。
+        return TMath.TryDivide(Small,Large,out var Ratio)&&TMath.TryAdd(TMath.One,Ratio,out var Denominator)
+            &&TMath.TryDivide(Small,Denominator,out ReducedMass);
     }
 
     private static bool TryAccumulate<TMath>(in LinearMomentum Momentum,in Space<T>.Vector3 Impulse,out LinearMomentum Result)

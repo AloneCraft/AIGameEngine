@@ -13,9 +13,10 @@ public sealed partial class App:Application{
         var Page=new ViewportCheckPage();
         var Workspace=new BrowserFilesPane();
         Workspace.PreviewReady+=Page.ShowWorkspaceScene;
+        Workspace.PreviewSelectionChanged+=Page.SelectWorkspaceNode;
         Page.WorkspaceNodePicked+=Workspace.SelectFromViewport;
         Page.WorkspaceTransformChanged+=Workspace.ApplyViewportTransform;
-        Page.AttachWorkspace(Workspace);
+        Page.AttachWorkspace(Workspace,Workspace.AttachViewport,Workspace.ShowViewport,Workspace.SetViewportStatus);
         Page.Loaded+=(_,_)=>DismissLoader();
         this.StudioWindow=new Window{Content=Page};
         this.StudioWindow.Activated+=(_,Args)=>{if(Args.WindowActivationState==WindowActivationState.Deactivated){Page.ClearInput();}};
@@ -70,6 +71,13 @@ public sealed partial class App:Application{
                 if(Pressed&&(Event.GetPropertyAsBoolean("ctrlKey")||Event.GetPropertyAsBoolean("altKey")||Event.GetPropertyAsBoolean("metaKey"))){return;}
                 var Code=Event.GetPropertyAsString("code");
                 if(Pressed&&Code is "Tab" or "Escape"){ViewportActive=false;Looking=false;DragPointer=null;Page.ClearInput();return;}
+                if(Pressed&&!Looking){
+                    var Transform=Code switch{
+                        "KeyW"=>Windows.System.VirtualKey.W,"KeyE"=>Windows.System.VirtualKey.E,"KeyR"=>Windows.System.VirtualKey.R,
+                        _=>Windows.System.VirtualKey.None,
+                    };
+                    if(Transform!=Windows.System.VirtualKey.None&&Page.ApplyWorkspaceTransformShortcut(Transform)){PreventDefault(Event);return;}
+                }
                 var Movement=Code switch{
                     "KeyW"=>FlightKeys.Forward,"KeyS"=>FlightKeys.Back,"KeyA"=>FlightKeys.Left,"KeyD"=>FlightKeys.Right,
                     "KeyQ"=>FlightKeys.Down,"KeyE"=>FlightKeys.Up,"ShiftLeft" or "ShiftRight"=>FlightKeys.Fast,_=>FlightKeys.None,

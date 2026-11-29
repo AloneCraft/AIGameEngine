@@ -51,6 +51,11 @@ public static class FirstPersonViewWarp {
         }
         return MathF.Tan(View.DefaultFieldOfViewDegrees*MathF.PI/360f)/MathF.Tan(View.FieldOfViewDegrees*MathF.PI/360f);
     }
+    internal static Matrix4x4 CameraSpaceMatrix(in FirstPersonView View){
+        if(!(View.Scale>0f)||!float.IsFinite(View.Scale)){return Matrix4x4.Identity;}
+        var ScaledSpread=View.Scale*FirstPersonViewWarp.Spread(View);
+        return Matrix4x4.CreateScale(ScaledSpread,ScaledSpread,View.Scale);
+    }
     /// <summary>
     /// オブジェクトのカメラ相対ワールド行列の後に掛け、一人称プリミティブにする行ベクトル行列。
     /// カメラ座標系のxとyに<see cref="Spread"/>を掛け、すべての要素に<see cref="FirstPersonView.Scale"/>を掛けて視点周りにスケールする。
@@ -60,7 +65,6 @@ public static class FirstPersonViewWarp {
         if(!(View.Scale>0f)||!float.IsFinite(View.Scale)){
             return Matrix4x4.Identity;
         }
-        var Spread=FirstPersonViewWarp.Spread(View);
         var Eye=Camera.GetEyePosition();
         var Rotation=Camera.GetView();
         Rotation.M41=0f;
@@ -69,7 +73,7 @@ public static class FirstPersonViewWarp {
         if(!Matrix4x4.Invert(Rotation,out var Inverse)){
             return Matrix4x4.Identity;
         }
-        var Scale=Matrix4x4.CreateScale(View.Scale*Spread,View.Scale*Spread,View.Scale);
+        var Scale=FirstPersonViewWarp.CameraSpaceMatrix(View);
         return Matrix4x4.CreateTranslation(-Eye)*Rotation*Scale*Inverse*Matrix4x4.CreateTranslation(Eye);
     }
 }

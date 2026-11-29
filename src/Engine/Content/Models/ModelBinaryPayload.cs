@@ -45,10 +45,7 @@ internal static class ModelBinaryPayload {
             if(!ReadBoolean(Reader)){ Writer.WriteNullValue();return; }
         }
         if(Shape.Kind==ModelBinaryKind.Single){
-            var Number=Reader.ReadSingle();
-            if(!float.IsFinite(Number)){ throw new InvalidDataException("IMP102: nonfinite scalar."); }
-            if(BitConverter.SingleToInt32Bits(Number)==int.MinValue){ throw new InvalidDataException("Noncanonical negative zero."); }
-            Writer.WriteNumberValue(Number);return;
+            Writer.WriteNumberValue(ReadCanonicalSingle(Reader.ReadInt32()));return;
         }
         if(Shape.Kind==ModelBinaryKind.Int32){ Writer.WriteNumberValue(Reader.ReadInt32());return; }
         if(Shape.Kind==ModelBinaryKind.UInt32){ Writer.WriteNumberValue(Reader.ReadUInt32());return; }
@@ -75,7 +72,15 @@ internal static class ModelBinaryPayload {
         }
         Writer.WriteEndObject();
     }
-    private static bool ReadBoolean(BinaryReader Reader)=>Reader.ReadByte() switch { 0=>false,1=>true,_=>throw new InvalidDataException("Noncanonical boolean or presence marker.") };
+    private static bool ReadBoolean(BinaryReader Reader)=>ReadCanonicalBoolean(Reader.ReadByte());
+    internal static bool ReadCanonicalBoolean(byte Value)=>Value switch { 0=>false,1=>true,_=>throw new InvalidDataException("Noncanonical boolean or presence marker.") };
+    internal static float ReadCanonicalSingle(int Bits){
+        var Number=BitConverter.Int32BitsToSingle(Bits);
+        if(!float.IsFinite(Number)){ throw new InvalidDataException("IMP102: nonfinite scalar."); }
+        if(Bits==int.MinValue){ throw new InvalidDataException("Noncanonical negative zero."); }
+        return Number;
+    }
+    internal static string DecodeText(ReadOnlySpan<byte>Bytes)=>Utf8.GetString(Bytes);
     private static int ReadCount(BinaryReader Reader){
         var Count=Reader.ReadInt32();
         if(Count<0||Count>Reader.BaseStream.Length-Reader.BaseStream.Position){ throw new InvalidDataException("IMP803: invalid model collection or text length."); }
@@ -90,6 +95,6 @@ internal static class ModelBinaryPayload {
         var Count=ReadCount(Reader);
         var Bytes=Reader.ReadBytes(Count);
         if(Bytes.Length!=Count){ throw new EndOfStreamException(); }
-        return Utf8.GetString(Bytes);
+        return DecodeText(Bytes);
     }
 }

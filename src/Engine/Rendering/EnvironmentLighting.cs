@@ -19,6 +19,7 @@ public readonly record struct SkyAtmosphereSettings(
     float AtmosphereHeightKm,
     Vector3 GroundAlbedo,
     float MultiScatteringFactor){
+    public bool UseVerticalMultiScatteringSamples { get; init; }
     public static SkyAtmosphereSettings Earth=>new(
         new Vector3(0.175287f,0.409607f,1f)*0.0331f,8f,
         new Vector3(1f,1f,1f)*0.003996f,new Vector3(1f,1f,1f)*0.000444f,1.2f,0.8f,
@@ -112,6 +113,7 @@ public readonly record struct EnvironmentLightingSettings(
     LumenSettings?Lumen=null,
     CSharpGameEngine.Rendering.DirectionalShadowSettings?DirectionalShadows=null,
     PixelColor?Background=null){
+    public float VignetteIntensity { get; init; }
     public static EnvironmentLightingSettings Legacy=>new(null,null,null,ExposureSettings.Legacy,ToneMapper.LegacyAces,1.8f,0.00465f);
     public bool IsValid=>(this.Atmosphere is null||this.Atmosphere.Value.IsValid)
         &&(this.SkyLight is null||this.SkyLight.Value.IsValid)
@@ -124,6 +126,7 @@ public readonly record struct EnvironmentLightingSettings(
         &&(this.Lumen is null||this.Lumen.Value.IsValid)
         &&(this.DirectionalShadows is null||this.DirectionalShadows.Value.IsValid)
         &&this.Exposure.IsValid&&float.IsFinite(this.BloomIntensity)&&this.BloomIntensity>=0f
+        &&this.VignetteIntensity is >=0f and <=1f
         &&float.IsFinite(this.SunAngularRadiusRadians)&&this.SunAngularRadiusRadians>0f&&this.SunAngularRadiusRadians<0.5f;
 }
 /// <summary>
@@ -328,6 +331,8 @@ public readonly record struct GlobalIlluminationSettings(
     /// <summary>固定サイズの照度アトラスと距離アトラスのプローブ容量。</summary>
     public const int MaxProbeCount=4096;
     public const int MaxProbesPerFrame=64;
+    /// <summary>床面から最下層のプローブを離す距離。上向きの受光面はこの距離内で最下層を参照できる。</summary>
+    public const float FloorProbeClearanceMeters=.3f;
     public bool IsValid=>
         SkyAtmosphereSettings.IsFiniteNonNegative(this.HalfExtent)&&this.HalfExtent.X>0f&&this.HalfExtent.Y>0f&&this.HalfExtent.Z>0f
         &&float.IsFinite(this.Center.X)&&float.IsFinite(this.Center.Y)&&float.IsFinite(this.Center.Z)

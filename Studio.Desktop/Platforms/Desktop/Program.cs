@@ -16,7 +16,10 @@ internal static class Program{
             Builder.App(()=>new App());
         }else{
             var Options=AIGameEngine.Authoring.WorkspaceOptions.Parse(Args);
-            Builder.App(()=>new App(Options));
+            var GameIndex=Array.IndexOf(Args,"--game");
+            string? Game=null;
+            if(GameIndex>=0){Game=Args.ElementAtOrDefault(GameIndex+1)??throw new ArgumentException("--game");}
+            Builder.App(()=>new App(Options,Game));
         }
         Builder.UseX11().UseMacOS().UseWin32().Build().Run();
     }

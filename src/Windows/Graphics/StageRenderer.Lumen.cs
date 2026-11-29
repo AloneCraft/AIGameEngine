@@ -19,10 +19,6 @@ public sealed unsafe partial class StageRenderer {
     /// <summary>マテリアルディスクリプターの後に続く、Stageのt12～t17テーブル。GI照度、GI距離、アンビエントオクルージョン、露出、Lumen拡散、反射。</summary>
     private const int EnvironmentDescriptorCount=8;
     private StageLumen?Lumen;
-    private ID3D12PipelineState*LumenSurfacePipelineState;
-    private ID3D12PipelineState*LumenCardPipelineState;
-    private byte[]LumenSurfacePixelShaderBytecode=[];
-    private byte[]LumenCardPixelShaderBytecode=[];
     private int LumenDescriptorGeneration;
     private bool LumenActiveThisFrame;
     /// <summary>
@@ -68,7 +64,7 @@ public sealed unsafe partial class StageRenderer {
         SurfaceTargets[1]=Lumen.SurfaceRtv(1);
         var SurfaceDepth=Lumen.SurfaceDsv;
         this.CommandList->OMSetRenderTargets(2,SurfaceTargets,FALSE,&SurfaceDepth);
-        this.BindMainPassState(this.LumenSurfacePipelineState);
+        this.BindMainPassState(this.ResolvePipelineState(StagePipelines.LumenSurface));
         fixed(D3D12_VIEWPORT*PViewport=&this.Viewport)
         fixed(RECT*PScissorRect=&this.ScissorRect){
             this.CommandList->RSSetViewports(1,PViewport);
@@ -86,7 +82,7 @@ public sealed unsafe partial class StageRenderer {
             }
             var CardDepth=Lumen.CardDsv;
             this.CommandList->OMSetRenderTargets(3,CardTargets,FALSE,&CardDepth);
-            this.BindMainPassState(this.LumenCardPipelineState);
+            this.BindMainPassState(this.ResolvePipelineState(StagePipelines.LumenCard));
             var Source=this.FrameSlot(this.FrameIndex);
             for(var Index=0;Index<Lumen.CaptureCount;Index++){
                 var Capture=Lumen.CaptureAt(Index);

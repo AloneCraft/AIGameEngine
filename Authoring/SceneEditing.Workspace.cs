@@ -12,10 +12,14 @@ public static partial class SceneEditing {
         var Target=Components.OfType<JsonObject>().Single(c=>(string?)c["type"]==Component);
         var Members=Target["members"]?.AsObject()??throw new InvalidDataException("members が見つかりません。");
         ArgumentException.ThrowIfNullOrWhiteSpace(Member);
+        SetMemberValue(Members,Member,Value);
+        return Workspace.Save(Game,Path,Format(Scene),Revision);
+    }
+
+    private static void SetMemberValue(JsonObject Members,string Member,JsonElement Value){
         if(Value.ValueKind==JsonValueKind.String&&Members[Member]?.GetValueKind() is JsonValueKind.Number or JsonValueKind.True or JsonValueKind.False){
             throw new InvalidDataException(Member+" に JSON の数値または真偽値を指定してください。引用符は不要です。");
         }
         Members[Member]=JsonNode.Parse(Value.GetRawText());
-        return Workspace.Save(Game,Path,Format(Scene),Revision);
     }
 }

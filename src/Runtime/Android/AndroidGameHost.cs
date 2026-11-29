@@ -21,6 +21,13 @@ public static class AndroidGameHost {
     private static volatile bool CompletedStorage;
     internal static PortableInput Input { get; }=new();
     private static PortableFrame? PublishedFrame;
+    private static ScreenText[] PublishedText=[];
+    internal static ScreenText[] LatestText=>Volatile.Read(ref PublishedText);
+    internal static event Action? ScreenTextChanged;
+    internal static void PublishScreenText(ScreenText[] Text){
+        Volatile.Write(ref PublishedText,Text);
+        ScreenTextChanged?.Invoke();
+    }
     internal static PortableFrame? LatestFrame=>Volatile.Read(ref PublishedFrame);
     /// <summary>アプリの画面が閉じられ、ゲームのループに終わってほしいとき true。</summary>
     public static bool CloseRequested=>CloseRequestedStorage;
@@ -54,6 +61,7 @@ public static class AndroidGameHost {
             }
             Interlocked.Exchange(ref FrameCountStorage,0);
             Volatile.Write(ref PublishedFrame,null);
+            PublishScreenText([]);
             LastFrameMilliseconds=0;
             StartupFramePresentedAt=0;
             FailureStorage=null;

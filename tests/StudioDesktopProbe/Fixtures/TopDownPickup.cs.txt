@@ -1,0 +1,379 @@
+using System.Buffers;
+using MessagePack;
+using CSharpGameEngine.Input;
+using CSharpGameEngine.Authoring;
+using CSharpGameEngine.Entities;
+using CSharpGameEngine.Navigation;
+using CSharpGameEngine.Numerics;
+using CSharpGameEngine.Rendering;
+using CSharpGameEngine.Runtime.Character;
+using CSharpGameEngine.Runtime.Windows;
+
+namespace TopDown_Pickup;
+
+public struct Pickup {
+    public int Points;
+    public int Slot;
+    public bool Collected;
+}
+
+public struct PickupScore {
+    public int Points;
+    public uint CollectedMask;
+    public bool MutePickupSounds;
+    public PickupView View;
+    public PickupView ReturnView;
+}
+
+public enum PickupView {Title,Playing,Paused,Results,Settings}
+
+public struct PickupNpcDestination {
+    public Logical.Vector3 Position;
+    public bool Issued;
+}
+
+internal static class PickupTrace {
+#if CGE_PLATFORM_ANDROID
+    public static bool Enabled=>true;
+
+    public static void Record(string Event)=>global::Android.Util.Log.Info("AigePickupReport","TopDownPickup "+Event);
+#else
+    private static readonly string? Report=Environment.GetEnvironmentVariable("CGE_AUTOMATION_REPORT");
+    private static bool ReportedProcess;
+    public static bool Enabled=>!string.IsNullOrEmpty(Report);
+
+    public static void Record(string Event){
+        var Line="TopDownPickup "+Event;
+        Console.WriteLine(Line);
+        if(!Enabled){return;}
+        var PathName=Path.GetFullPath(Report+".pickup.log");
+        Directory.CreateDirectory(Path.GetDirectoryName(PathName)!);
+        if(!ReportedProcess){
+            File.WriteAllText(Report+".pid",Environment.ProcessId.ToString(System.Globalization.CultureInfo.InvariantCulture));
+            ReportedProcess=true;
+        }
+        File.AppendAllText(PathName,Line+Environment.NewLine);
+    }
+#endif
+}
+
+[SystemPhase(SystemPhase.FixedSimulation)]
+internal struct SendPickupNpc:ISystem {
+    public void Update(ref PickupNpcDestination Destination,ref MoveIntent Intent){
+        if(Destination.Issued){return;}
+        Intent.MoveTo(Destination.Position);
+        Destination.Issued=true;
+    }
+}
+
+[SystemPhase(SystemPhase.PostPhysics)]
+internal struct ObservePickupNpc:ISystem {
+    private bool Planned;
+    private bool Arrived;
+
+    public void Update(in PickupNpcDestination Destination,in MoveIntent Intent,in Transform Pose,in NavAgentState Navigation){
+        if(!PickupTrace.Enabled||!Destination.Issued){return;}
+        if(!this.Planned&&Navigation.Route is {IsPartial:false} Route&&Route.Points.Count>0){
+            this.Planned=true;
+            PickupTrace.Record($"npc-route points={Route.Points.Count}");
+        }
+        var R=Pose.Position.R-Destination.Position.R;
+        var F=Pose.Position.F-Destination.Position.F;
+        if(!this.Arrived&&this.Planned&&!Intent.HasDestination&&R*R+F*F<=LogicalScalar.FromRatio(1,16)){
+            this.Arrived=true;
+            PickupTrace.Record("npc-arrived");
+        }
+    }
+}
+
+[EngineService]
+public sealed class PickupPlayer {
+    public Entity Entity;
+}
+
+[SystemPhase(SystemPhase.PostPhysics)]
+internal struct FindPickupPlayer:ISystem {
+    public void Update(Entity Entity,in ClickDestination Controller,PickupPlayer Player){
+        Player.Entity=Entity;
+    }
+}
+
+[SystemPhase(SystemPhase.PostPhysics)]
+[RunsAfter(typeof(FindPickupPlayer))]
+internal struct CollectPickup:ISystem {
+    private static readonly LogicalScalar Range=LogicalScalar.FromInt64(1);
+    internal static readonly LogicalScalar BurstDuration=LogicalScalar.FromRatio(3,4);
+
+    public void Spawn(ref Transform Transform,ref ParticleBurst Burst,ref ParticleBurstRuntime Runtime,ref Lifetime Lifetime){}
+
+    public void Update(Entity Entity,ref Pickup Pickup,in Transform Pose,in Parent<PickupScore> Level,
+        PickupPlayer Player,PickupProgressFile Progress,Audio Audio,ref State State){
+        if(Pickup.Collected||Pickup.Points<=0||!State.World.TryGetComponent(Level.Entity,out PickupScore Score)){return;}
+        var Mask=Pickup.Slot is >=1 and <=32?1u<<(Pickup.Slot-1):0;
+        if(Mask!=0&&(Score.CollectedMask&Mask)!=0){
+            Pickup.Collected=true;
+            State.World.DestroyDeferred(Entity,ref State);
+            return;
+        }
+        if(Player.Entity.Generation==0||!State.World.TryGetComponent(Player.Entity,out Transform PlayerPose)
+            ||!InRange(PlayerPose,Pose)){return;}
+
+        Score.Points=checked(Score.Points+Pickup.Points);
+        Score.CollectedMask|=Mask;
+        if(!State.World.TrySetComponent(Level.Entity,Score)){return;}
+        Pickup.Collected=true;
+        State.World.DestroyDeferred(Entity,ref State);
+        Progress.Save(Score);
+        if(!Score.MutePickupSounds){Audio.PlayLocal(Assets.Sounds.Land);}
+        State.World.CreateDeferred(new Transform{Position=Pose.Position,Frame=Pose.Frame},
+            new ParticleBurst{Count=8,Lifetime=BurstDuration,Speed=3,Spread=2,Gravity=5,
+                StartScale=LogicalScalar.FromRatio(1,4),Seed=(uint)Pickup.Slot},
+            new ParticleBurstRuntime(),new Lifetime{Seconds=BurstDuration});
+        if(PickupTrace.Enabled){
+            PickupTrace.Record($"points={Pickup.Points} total={Score.Points}");
+        }
+    }
+
+    private static bool InRange(Transform Player,Transform Item)=>
+        Player.Frame==Item.Frame
+        &&WithinRange(Player.Position.R,Item.Position.R)
+        &&WithinRange(Player.Position.U,Item.Position.U)
+        &&WithinRange(Player.Position.F,Item.Position.F);
+
+    private static bool WithinRange(LogicalScalar A,LogicalScalar B)=>
+        LogicalScalar.TrySubtract(A,B,out var Delta)&&Delta>=-Range&&Delta<=Range;
+}
+
+[SystemPhase(SystemPhase.PostPhysics)]
+internal struct ObservePickupParticles:ISystem {
+    private Entity Sample;
+    private Logical.Vector3 InitialPosition;
+    private bool SeenMoving;
+
+    public void Update(Entity Entity,in Particle Particle,in PrimitiveMesh Mesh,in Transform Pose){
+        if(!PickupTrace.Enabled||this.SeenMoving||Particle.Duration!=CollectPickup.BurstDuration||Mesh.Type!=PrimitiveType.Sphere){return;}
+        if(this.Sample.Generation==0){this.Sample=Entity;this.InitialPosition=Pose.Position;return;}
+        if(!this.Sample.Equals(Entity)||this.InitialPosition==Pose.Position){return;}
+        this.SeenMoving=true;
+        PickupTrace.Record("pickup-particles-active");
+    }
+}
+
+[InputActions]
+public partial struct PickupControls {
+    [Keys(Key.Enter)]
+    [Gamepad(Pad.South)]
+    public Button Confirm;
+    [Keys(Key.F)]
+    [Gamepad(Pad.West)]
+    public Button Settings;
+    [Keys(Key.Escape)]
+    [Gamepad(Pad.Start)]
+    public Button Pause;
+    [Keys(Key.M)]
+    [Gamepad(Pad.North)]
+    public Button TogglePickupSound;
+}
+
+[SystemPhase(SystemPhase.FrameInput)]
+[RunsAfter(typeof(ClickToMove))]
+internal struct PickupSession:ISystem {
+    private const float MenuHoldSeconds=0.5f;
+    private bool Loaded;
+    private bool ResultShown;
+    private ulong? ResultAt;
+    private PickupView? PointerPressView;
+
+    public void Update(in PickupControls Controls,in PlayerActions Player,ref PickupScore Score,PickupProgressFile Progress,ref State State){
+        if(!this.Loaded){
+            this.Loaded=true;
+            if(Progress.TryLoad(out var Saved)){
+                Score=Saved;
+                if(PickupTrace.Enabled){
+                    PickupTrace.Record($"restored={Score.Points} mask={Score.CollectedMask} muted={Score.MutePickupSounds}");
+                }
+            }
+            this.ResultShown=(Score.CollectedMask&3)==3;
+            SetView(ref Score,PickupView.Title,ref State);
+        }
+        if(Controls.TogglePickupSound.Pressed){
+            ToggleSound(ref Score,Progress);
+        }
+        if(Controls.Settings.Pressed){
+            ToggleSettings(ref Score,ref State);
+            return;
+        }
+        if(Controls.Pause.Pressed){
+            switch(Score.View){
+                case PickupView.Playing: SetView(ref Score,PickupView.Paused,ref State);break;
+                case PickupView.Paused: SetView(ref Score,PickupView.Playing,ref State);break;
+                case PickupView.Settings: SetView(ref Score,Score.ReturnView,ref State);return;
+                default: return;
+            }
+            if(PickupTrace.Enabled){PickupTrace.Record($"playback={State.PlaybackState} tick={State.FixedTick}");}
+            return;
+        }
+        if(Player.SetDestination.Pressed){this.PointerPressView=Player.Cursor.Inside?Score.View:null;}
+        var MenuRelease=Player.SetDestination.Released&&Player.Cursor.Inside&&this.PointerPressView==Score.View
+            &&Score.View!=PickupView.Playing;
+        if(Player.SetDestination.Released){this.PointerPressView=null;}
+        var Tap=MenuRelease&&Player.SetDestination.ReleasedBefore(MenuHoldSeconds);
+        if(MenuRelease&&!Tap){ToggleSettings(ref Score,ref State);return;}
+        if(Tap&&Score.View==PickupView.Settings){ToggleSound(ref Score,Progress);return;}
+        if(Controls.Confirm.Pressed||Tap){
+            if(Score.View is PickupView.Title or PickupView.Results){SetView(ref Score,PickupView.Playing,ref State);}
+        }
+        if(Score.View!=PickupView.Playing||this.ResultShown||(Score.CollectedMask&3)!=3){return;}
+        this.ResultAt??=State.FixedTick+(ulong)State.FixedTickRate; // 取得粒子の寿命が終わってから結果を出す。
+        if(State.FixedTick<this.ResultAt.Value){return;}
+        this.ResultShown=true;
+        SetView(ref Score,PickupView.Results,ref State);
+    }
+
+    private static void ToggleSound(ref PickupScore Score,PickupProgressFile Progress){
+        Score.MutePickupSounds=!Score.MutePickupSounds;
+        Progress.Save(Score);
+    }
+
+    private static void ToggleSettings(ref PickupScore Score,ref State State){
+        if(Score.View==PickupView.Settings){SetView(ref Score,Score.ReturnView,ref State);return;}
+        Score.ReturnView=Score.View;
+        SetView(ref Score,PickupView.Settings,ref State);
+    }
+
+    private static void SetView(ref PickupScore Score,PickupView View,ref State State){
+        Score.View=View;
+        if(View==PickupView.Playing){State.ResumeSimulation();}
+        else{State.PauseSimulation();}
+        if(PickupTrace.Enabled){PickupTrace.Record($"view={View} tick={State.FixedTick} score={Score.Points} muted={Score.MutePickupSounds}");}
+    }
+}
+
+[SystemPhase(SystemPhase.FrameInput)]
+[RunsAfter(typeof(PickupSession))]
+internal struct UpdatePickupHud:ISystem {
+    private int? DisplayedPoints;
+    private PickupView DisplayedView;
+    private bool DisplayedMuted;
+
+    public void Update(in PickupScore Score,ref ScreenText Text){
+        if(this.DisplayedPoints==Score.Points&&this.DisplayedView==Score.View&&this.DisplayedMuted==Score.MutePickupSounds){return;}
+        this.DisplayedPoints=Score.Points;
+        this.DisplayedView=Score.View;
+        this.DisplayedMuted=Score.MutePickupSounds;
+        var Points=FormattableString.Invariant($"Score  {Score.Points}");
+        var Sound=Score.MutePickupSounds?"Pickup sound off (M / Y)":"Pickup sound on (M / Y)";
+        var Menu=Score.View is PickupView.Title or PickupView.Results or PickupView.Settings;
+        Text.Anchor=Text.Pivot=Menu?ScreenAnchor.Center:ScreenAnchor.TopLeft;
+        Text.Alignment=Menu?TextAlignment.Center:TextAlignment.Left;
+        Text.OffsetX=Menu?0:30;
+        Text.OffsetY=Menu?0:24;
+        Text.Text=Score.View switch{
+            PickupView.Title=>$"TopDown Pickup\n{Points}\nEnter / A / tap: Play\nF / X / hold: Settings",
+            PickupView.Results=>$"Results\n{Points}\nEnter / A / tap: Continue exploring\nF / X / hold: Settings",
+            PickupView.Settings=>$"Settings\n{Sound}\nTap: Toggle pickup sound\nF / X / Esc / Start / hold: Back",
+            PickupView.Paused=>$"{Points}\n{Sound}\nPaused\nEsc / Start: Resume    F / X / hold: Settings",
+            _=>$"{Points}\n{Sound}"
+        };
+    }
+}
+
+[EngineService]
+public sealed partial class PickupProgressFile {
+    private const int Version=2;
+#if CGE_PLATFORM_BROWSER
+    private const string SaveKey="topdown-pickup";
+    [System.Runtime.InteropServices.JavaScript.JSImport("globalThis.aigeGameReadSave")]
+    private static partial string? ReadBrowserSave(string Key);
+    [System.Runtime.InteropServices.JavaScript.JSImport("globalThis.aigeGameWriteSave")]
+    private static partial void WriteBrowserSave(string Key,string Value);
+#else
+    private readonly string? PathName=ResolvePath();
+#endif
+    private bool CanWrite=true;
+
+#if !CGE_PLATFORM_BROWSER
+    private static string? ResolvePath(){
+        if(Environment.GetEnvironmentVariable("TOPDOWN_PICKUP_SAVE") is {Length:>0} Override){
+            return Path.GetFullPath(Override);
+        }
+        if(Environment.GetEnvironmentVariable("CGE_AUTOMATION_REPORT")!=null){return null;}
+        var Local=Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+        return Local.Length==0?null:Path.Combine(Local,"AIGameEngine","TopDownPickup","progress.msgpack");
+    }
+#endif
+
+    public bool TryLoad(out PickupScore Score){
+        Score=default;
+        try{
+#if CGE_PLATFORM_BROWSER
+            var Encoded=ReadBrowserSave(SaveKey);
+            if(Encoded is null){return false;}
+            if(Encoded.Length>44){throw new InvalidDataException("Invalid pickup progress length.");}
+            var Payload=Convert.FromBase64String(Encoded);
+#else
+            if(this.PathName is not { } Source){return false;}
+            using var Input=File.OpenRead(Source);
+            if(Input.Length is <1 or >32){throw new InvalidDataException("Invalid pickup progress length.");}
+            var Payload=new byte[(int)Input.Length];
+            Input.ReadExactly(Payload);
+#endif
+            var Reader=new MessagePackReader(Payload.AsMemory());
+            var Fields=Reader.ReadArrayHeader();
+            var FileVersion=Reader.ReadInt32();
+            if((FileVersion,Fields) is not ((1,3) or (Version,4))){throw new InvalidDataException("Unknown pickup progress version.");}
+            var Points=Reader.ReadInt32();
+            var Mask=Reader.ReadUInt32();
+            var Muted=FileVersion==Version&&Reader.ReadBoolean();
+            if(!Reader.End||Points<0){throw new InvalidDataException("Invalid pickup progress.");}
+            Score=new PickupScore{Points=Points,CollectedMask=Mask,MutePickupSounds=Muted};
+            return true;
+#if CGE_PLATFORM_BROWSER
+        }catch(Exception Error)when(Error is FormatException or System.Runtime.InteropServices.JavaScript.JSException){
+            this.CanWrite=false;
+            Console.Error.WriteLine($"TopDownPickup load: {Error.Message}");
+            return false;
+#endif
+        }catch(FileNotFoundException){return false;}
+        catch(DirectoryNotFoundException){return false;}
+        catch(Exception Error)when(Error is IOException or InvalidDataException or UnauthorizedAccessException or MessagePackSerializationException or OverflowException){
+            this.CanWrite=false;
+            Console.Error.WriteLine($"TopDownPickup load: {Error.Message}");
+            return false;
+        }
+    }
+
+    public void Save(PickupScore Score){
+        if(!this.CanWrite){return;}
+        var Buffer=new ArrayBufferWriter<byte>();
+        var Writer=new MessagePackWriter(Buffer);
+        Writer.WriteArrayHeader(4);
+        Writer.Write(Version);
+        Writer.Write(Score.Points);
+        Writer.Write(Score.CollectedMask);
+        Writer.Write(Score.MutePickupSounds);
+        Writer.Flush();
+#if CGE_PLATFORM_BROWSER
+        try{WriteBrowserSave(SaveKey,Convert.ToBase64String(Buffer.WrittenSpan));}
+        catch(System.Runtime.InteropServices.JavaScript.JSException Error){Console.Error.WriteLine($"TopDownPickup save: {Error.Message}");}
+#else
+        if(this.PathName is not { } Destination){return;}
+        var Temporary=Destination+"."+Guid.NewGuid().ToString("N")+".tmp";
+        try{
+            Directory.CreateDirectory(Path.GetDirectoryName(Destination)!);
+            using(var Output=new FileStream(Temporary,FileMode.CreateNew,FileAccess.Write,FileShare.None)){
+                Output.Write(Buffer.WrittenSpan);
+                Output.Flush(flushToDisk:true);
+            }
+            File.Move(Temporary,Destination,overwrite:true);
+        }catch(Exception Error)when(Error is IOException or UnauthorizedAccessException){
+            Console.Error.WriteLine($"TopDownPickup save: {Error.Message}");
+        }finally{
+            try{File.Delete(Temporary);}
+            catch(Exception Error)when(Error is IOException or UnauthorizedAccessException){
+                Console.Error.WriteLine($"TopDownPickup cleanup: {Error.Message}");
+            }
+        }
+#endif
+    }
+}

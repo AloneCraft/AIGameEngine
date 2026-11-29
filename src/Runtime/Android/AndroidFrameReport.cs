@@ -7,6 +7,7 @@ namespace CSharpGameEngine.Runtime.Android;
 internal static class AndroidFrameReport {
     internal static bool Enabled;
     internal static bool PhaseTimingEnabled;
+    internal static bool RenderTimingEnabled;
     internal static bool PhysicsSystemTimingEnabled;
     internal static bool GpuTimingEnabled;
     internal static bool GpuSynchronizationEnabled;
@@ -17,6 +18,18 @@ internal static class AndroidFrameReport {
     private static int Backlog;
     private static long LastReport;
     private static int Displayed,NewScenes,VirtualPages,GeometryFrames,ToneMappedFrames,CulledDraws;
+    private static int RenderFrames,IndirectUpdates,IndirectUploads,IndirectUploadRows;
+    private static long RenderTicks,IndirectTicks,IndirectUploadTicks;
+
+    internal static void RecordRender(long Elapsed,long Indirect,long Upload){
+        RenderFrames++;
+        if(Indirect>0){IndirectUpdates++;}
+        if(Upload>0){IndirectUploads++;}
+        RenderTicks+=Elapsed;
+        IndirectTicks+=Indirect-Upload;
+        IndirectUploadTicks+=Upload;
+    }
+    internal static void RecordIndirectUploadRows(int Rows)=>IndirectUploadRows+=Rows;
 
     internal static void RecordSimulation(long Started,int Steps,int Pending){
         Interlocked.Add(ref FixedSteps,Steps);
@@ -61,6 +74,12 @@ internal static class AndroidFrameReport {
         if(PhaseTimingEnabled){
             global::Android.Util.Log.Info("AigePhaseProfile",
                 $"interval_ms={Interval*1000/Stopwatch.Frequency} frame_input_us={TakePhaseMicroseconds(SystemPhase.FrameInput)} fixed_simulation_us={TakePhaseMicroseconds(SystemPhase.FixedSimulation)} physics_simulation_us={TakePhaseMicroseconds(SystemPhase.PhysicsSimulation)} post_physics_us={TakePhaseMicroseconds(SystemPhase.PostPhysics)} presentation_us={TakePhaseMicroseconds(SystemPhase.Presentation)}");
+        }
+        if(RenderTimingEnabled){
+            global::Android.Util.Log.Info("AigeRenderProfile",
+                $"interval_ms={Interval*1000/Stopwatch.Frequency} frames={RenderFrames} indirect_updates={IndirectUpdates} indirect_uploads={IndirectUploads} indirect_upload_rows={IndirectUploadRows} callback_us={RenderTicks*1000000/Stopwatch.Frequency} indirect_cpu_us={IndirectTicks*1000000/Stopwatch.Frequency} indirect_upload_us={IndirectUploadTicks*1000000/Stopwatch.Frequency}");
+            RenderFrames=IndirectUpdates=IndirectUploads=IndirectUploadRows=0;
+            RenderTicks=IndirectTicks=IndirectUploadTicks=0;
         }
         if(PhysicsSystemTimingEnabled){
             foreach(var (Name,Counter) in PhysicsSystems){

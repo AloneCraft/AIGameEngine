@@ -25,14 +25,23 @@ public sealed record InputBinding(InputActionId ActionId,InputControl Control,IR
     public IReadOnlyList<InputControl>RequiredControls=>this.Chord??[];
     public IReadOnlyList<InputModifier>ValueModifiers=>this.Modifiers??[];
 }
-public sealed record InputContext(InputContextId Id,string Name,int Priority,IReadOnlyList<InputBinding>Bindings);
+public sealed record InputContext(InputContextId Id,string Name,int Priority,IReadOnlyList<InputBinding>Bindings) {
+    public bool InitiallyActive { get; init;}=true;
+}
+public readonly record struct InputBindingOverride(InputContextId Context,InputActionId Action,InputControl Control);
 public sealed class InputActionMap(IReadOnlyList<InputContext>Contexts,IReadOnlySet<InputActionId>?ReservedActions=null) {
     public IReadOnlyList<InputContext>Contexts { get;}=Contexts;
     public IReadOnlySet<InputActionId>ReservedActions { get;}=ReservedActions??new HashSet<InputActionId>();
 }
 public sealed class InputServer {
-    private readonly Dictionary<InputContextId,InputContext>Contexts;
+    private Dictionary<InputContextId,InputContext>Contexts;
+    private readonly Dictionary<InputContextId,InputContext>DefaultContexts;
+    private Dictionary<(InputContextId Context,InputActionId Action),InputControl>Overrides=[];
     private readonly HashSet<InputContextId>ActiveContexts=[];
+    private readonly HashSet<InputContextId>ConfiguredContexts=[];
+    private readonly Dictionary<InputContextId,bool>StagedWorldContexts=[];
+    private readonly HashSet<InputContextId>PreviousWorldContexts=[];
+    private MonotonicTimestamp LastEventTimestamp;
     private readonly Dictionary<(InputDeviceId DeviceId,InputControl Control),InputValue>ControlValues=[];
     private readonly Dictionary<InputActionId,(InputContextId ContextId,InputDeviceId DeviceId,InputValue RawValue,InputValue Value)>ActiveActions=[];
     private readonly HashSet<InputActionId>ReservedActions;
@@ -41,6 +50,7 @@ public sealed class InputServer {
     public InputServer(InputActionMap Map){
         ArgumentNullException.ThrowIfNull(Map);
         this.Contexts=Map.Contexts.ToDictionary(static Context=>Context.Id);
+        this.DefaultContexts=new(this.Contexts);
         this.ReservedActions=[.. Map.ReservedActions];
         if(this.Contexts.Count!=Map.Contexts.Count){ throw new ArgumentException("Input context IDs must be unique.",nameof(Map)); }
     }
@@ -127,6 +137,7 @@ public sealed class InputServer {
         float Y=0;
         foreach(var Binding in Context.Bindings){
             if(Binding.ActionId!=ActionId){ continue; }
+            if(this.ActiveContexts.Count>1&&this.ResolveContext(Binding.Control)?.Id!=Context.Id){continue;}
             if(!Binding.RequiredControls.All(Required=>this.ControlValues.Any(Pair=>Pair.Key.Control==Required&&!Pair.Value.IsZero))){ continue; }
             var Raw=IsRelative(Binding.Control)
                 ?this.RelativeFrame.GetValueOrDefault(Binding.Control)
@@ -144,7 +155,9 @@ public sealed class InputServer {
         this.FrameNumber++;
         this.Frame.Clear();
         this.RelativeFrame.Clear();
+        this.ApplyWorldContexts();
         foreach(var EventValue in Events.OrderBy(static Value=>Value.Timestamp.Ticks).ThenBy(static Value=>Value.DeviceId.ToString(),StringComparer.Ordinal).ThenBy(static Value=>Value.Sequence)){
+            if(EventValue.Timestamp>this.LastEventTimestamp){this.LastEventTimestamp=EventValue.Timestamp;}
             if(EventValue.Kind==InputEventKind.Disconnected){
                 this.ReleaseDevice(EventValue);
                 continue;
@@ -166,13 +179,42 @@ public sealed class InputServer {
     public void SetContextActive(InputContextId ContextId,bool Active,MonotonicTimestamp Timestamp){
         if(!this.Contexts.ContainsKey(ContextId)){ throw new KeyNotFoundException($"Unknown input context: {ContextId}"); }
         this.Frame.Clear();
+        if(Active){this.ConfiguredContexts.Add(ContextId);}else{this.ConfiguredContexts.Remove(ContextId);}
+        if(!this.PreviousWorldContexts.Contains(ContextId)){this.ChangeContextActive(ContextId,Active,Timestamp);}
+    }
+
+    /// <summary>次の入力フレームにワールドが指定する状態。同じコンテキストを要求する Entity が複数ある場合は一つでも有効なら有効とする。</summary>
+    public void StageWorldContext(string Name,bool Active){
+        InputContext? Match=null;
+        foreach(var Context in this.Contexts.Values){
+            if(!string.Equals(Context.Name,Name,StringComparison.Ordinal)){continue;}
+            if(Match!=null){throw new InvalidOperationException($"Input context name is ambiguous: {Name}");}
+            Match=Context;
+        }
+        if(Match==null){throw new KeyNotFoundException($"Unknown input context: {Name}");}
+        this.StagedWorldContexts[Match.Id]=Active||this.StagedWorldContexts.GetValueOrDefault(Match.Id);
+    }
+
+    private void ApplyWorldContexts(){
+        if(this.StagedWorldContexts.Count==0&&this.PreviousWorldContexts.Count==0){return;}
+        foreach(var Id in this.PreviousWorldContexts.Concat(this.StagedWorldContexts.Keys).Distinct().OrderBy(static Id=>Id.Value)){
+            var Active=this.StagedWorldContexts.TryGetValue(Id,out var Staged)?Staged:this.ConfiguredContexts.Contains(Id);
+            this.ChangeContextActive(Id,Active,this.LastEventTimestamp);
+        }
+        this.PreviousWorldContexts.Clear();
+        this.PreviousWorldContexts.UnionWith(this.StagedWorldContexts.Keys);
+        this.StagedWorldContexts.Clear();
+    }
+
+    private void ChangeContextActive(InputContextId ContextId,bool Active,MonotonicTimestamp Timestamp){
         if(Active){
             if(!this.ActiveContexts.Add(ContextId)){ return; }
             var Activated=this.Contexts[ContextId];
             foreach(var Pair in this.ActiveActions.OrderBy(static Pair=>Pair.Key.ToString(),StringComparer.Ordinal).ToArray()){
                 var Previous=this.Contexts[Pair.Value.ContextId];
                 var PreviousBinding=Previous.Bindings.FirstOrDefault(Binding=>Binding.ActionId==Pair.Key);
-                if(PreviousBinding is null||Previous.Priority>=Activated.Priority||!Activated.Bindings.Any(Binding=>Binding.Control==PreviousBinding.Control)){ continue; }
+                if(PreviousBinding is null||!Activated.Bindings.Any(Binding=>Binding.Control==PreviousBinding.Control)||
+                    this.ResolveContext(PreviousBinding.Control)?.Id!=ContextId){continue;}
                 this.Frame.Add(new InputActionValue(Timestamp,default,Pair.Value.DeviceId,0,Pair.Value.ContextId,Pair.Key,InputActionPhase.Canceled,Pair.Value.RawValue,InputValue.Zero,InputReleaseReason.ContextChanged));
                 this.ActiveActions.Remove(Pair.Key);
             }
@@ -184,22 +226,61 @@ public sealed class InputServer {
             this.ActiveActions.Remove(Pair.Key);
         }
     }
+    private InputContext? ResolveContext(InputControl Control)=>this.Contexts.Values
+        .Where(Context=>this.ActiveContexts.Contains(Context.Id)&&Context.Bindings.Any(Binding=>Binding.Control==Control||Binding.RequiredControls.Contains(Control)))
+        .OrderByDescending(static Context=>Context.Priority).ThenBy(static Context=>Context.Id.ToString(),StringComparer.Ordinal).FirstOrDefault();
     public bool TryRebind(InputContextId ContextId,InputActionId ActionId,InputControl Control,out string Error){
-        if(!this.Contexts.TryGetValue(ContextId,out var Context)){Error="Unknown input context.";return false;}
-        if(this.ReservedActions.Contains(ActionId)||Context.Bindings.Any(Binding=>Binding.ActionId==ActionId&&Binding.Reserved)){Error="The action is reserved.";return false;}
-        if(Context.Bindings.Any(Binding=>Binding.ActionId!=ActionId&&Binding.Control==Control)){Error="Input binding collision.";return false;}
-        var Bindings=Context.Bindings.Select(Binding=>Binding.ActionId==ActionId?Binding with { Control=Control }:Binding).ToArray();
-        if(!Bindings.Any(Binding=>Binding.ActionId==ActionId)){Error="Unknown input action.";return false;}
-        this.Contexts[ContextId]=Context with { Bindings=Bindings };
-        if(this.ActiveActions.Remove(ActionId,out var Active)){
-            this.Frame.Clear();
-            this.Frame.Add(new InputActionValue(default,default,Active.DeviceId,0,ContextId,ActionId,InputActionPhase.Canceled,Active.RawValue,InputValue.Zero,InputReleaseReason.Rebound));
+        var Updated=this.GetBindingOverrides().Where(Entry=>Entry.Context!=ContextId||Entry.Action!=ActionId)
+            .Append(new InputBindingOverride(ContextId,ActionId,Control));
+        return this.TryApplyBindingOverrides(Updated,out Error);
+    }
+
+    public InputBindingOverride[] GetBindingOverrides()=>this.Overrides
+        .OrderBy(static Entry=>Entry.Key.Context.Value).ThenBy(static Entry=>Entry.Key.Action.Value)
+        .Select(static Entry=>new InputBindingOverride(Entry.Key.Context,Entry.Key.Action,Entry.Value)).ToArray();
+
+    /// <summary>完全な設定を適用する。省略したアクションは宣言時の割り当てへ戻す。</summary>
+    public bool TryApplyBindingOverrides(IEnumerable<InputBindingOverride> Bindings,out string Error){
+        ArgumentNullException.ThrowIfNull(Bindings);
+        var Requested=new Dictionary<(InputContextId Context,InputActionId Action),InputControl>();
+        foreach(var Entry in Bindings){
+            if(!Entry.Control.IsValid||!Enum.IsDefined(Entry.Control.DeviceKind)||!Enum.IsDefined(Entry.Control.Kind)){
+                Error="Invalid input control.";return false;
+            }
+            if(!this.DefaultContexts.TryGetValue(Entry.Context,out var Context)){Error="Unknown input context.";return false;}
+            if(!Context.Bindings.Any(Binding=>Binding.ActionId==Entry.Action)){Error="Unknown input action.";return false;}
+            if(this.ReservedActions.Contains(Entry.Action)||Context.Bindings.Any(Binding=>Binding.ActionId==Entry.Action&&Binding.Reserved)){
+                Error="The action is reserved.";return false;
+            }
+            if(!Requested.TryAdd((Entry.Context,Entry.Action),Entry.Control)){Error="Repeated input binding override.";return false;}
         }
+        var Next=new Dictionary<InputContextId,InputContext>(this.DefaultContexts);
+        foreach(var Group in Requested.GroupBy(static Entry=>Entry.Key.Context)){
+            var Context=Next[Group.Key];
+            var Updated=Context.Bindings.Select(Binding=>Requested.TryGetValue((Group.Key,Binding.ActionId),out var Control)
+                ?Binding with { Control=Control }:Binding).ToArray();
+            foreach(var Entry in Group){
+                if(Updated.Any(Binding=>Binding.ActionId!=Entry.Key.Action&&Binding.Control==Entry.Value)){
+                    Error="Input binding collision.";return false;
+                }
+            }
+            Next[Group.Key]=Context with { Bindings=Updated };
+        }
+
+        foreach(var Active in this.ActiveActions.OrderBy(static Entry=>Entry.Key.Value).ToArray()){
+            var Key=(Active.Value.ContextId,Active.Key);
+            if(this.Overrides.GetValueOrDefault(Key)==Requested.GetValueOrDefault(Key)){continue;}
+            this.ActiveActions.Remove(Active.Key);
+            this.Frame.Add(new InputActionValue(this.LastEventTimestamp,default,Active.Value.DeviceId,0,Key.ContextId,Active.Key,
+                InputActionPhase.Canceled,Active.Value.RawValue,InputValue.Zero,InputReleaseReason.Rebound));
+        }
+        this.Contexts=Next;
+        this.Overrides=Requested;
         Error=string.Empty;
         return true;
     }
     private void Evaluate(InputEvent EventValue,InputValue Raw){
-        var Context=this.Contexts.Values.Where(Context=>this.ActiveContexts.Contains(Context.Id)&&Context.Bindings.Any(Binding=>Binding.Control==EventValue.Control||Binding.RequiredControls.Contains(EventValue.Control))).OrderByDescending(static Context=>Context.Priority).ThenBy(static Context=>Context.Id.ToString(),StringComparer.Ordinal).FirstOrDefault();
+        var Context=this.ResolveContext(EventValue.Control);
         if(Context is null){ return; }
         foreach(var Binding in Context.Bindings.Where(Binding=>Binding.Control==EventValue.Control||Binding.RequiredControls.Contains(EventValue.Control)).OrderBy(static Binding=>Binding.ActionId.ToString(),StringComparer.Ordinal)){
                 var BindingRaw=Binding.Control==EventValue.Control?Raw:this.ControlValues.Where(Pair=>Pair.Key.Control==Binding.Control).Select(static Pair=>Pair.Value).FirstOrDefault();

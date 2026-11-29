@@ -165,7 +165,10 @@ public sealed partial class GameWorkspace {
         this.DeployAndroid(Name,Token,Aot:false);
 
     public Task<BuildResult> DeployAndroid(string Name,CancellationToken Token,bool Aot)=>
-        this.InvokeSdk(Name,Token,"Android",LaunchAndroid:true,Aot:Aot);
+        this.DeployAndroid(Name,Token,Aot,Vulkan:false);
+
+    public Task<BuildResult> DeployAndroid(string Name,CancellationToken Token,bool Aot,bool Vulkan)=>
+        this.InvokeSdk(Name,Token,Vulkan?"AndroidVulkan":"Android",LaunchAndroid:true,Aot:Aot);
 
     public Task<BuildResult> PublishBrowserPreview(string Name,string Output,CancellationToken Token=default)=>
         this.PublishBrowserPreview(Name,Output,Token,Aot:false);
@@ -174,7 +177,9 @@ public sealed partial class GameWorkspace {
         this.InvokeSdk(Name,Token,"Browser",PublishDirectory:Output,Aot:Aot);
 
     private async Task<BuildResult> InvokeSdk(string Name,CancellationToken Token,string Target,bool LaunchAndroid=false,string? PublishDirectory=null,bool Aot=false){
-        if(Target is not ("Windows" or "Android" or "Browser")){throw new ArgumentException("Windows、Android、Browser からビルド対象を選んでください。",nameof(Target));}
+        bool Vulkan=Target=="AndroidVulkan";
+        if(Vulkan){Target="Android";}
+        if(Target is not ("Windows" or "Android" or "Browser")){throw new ArgumentException("Windows、Android、AndroidVulkan、Browser からビルド対象を選んでください。",nameof(Target));}
         if(Aot&&Target=="Windows"){throw new ArgumentException("AOT 構成は Android とブラウザーで利用できます。",nameof(Target));}
         if(!OperatingSystem.IsWindows()){throw new PlatformNotSupportedException("現在のゲーム SDK と D3D12 ランタイムのビルドには Windows が必要です。");}
         var Dir=this.Open(Name);
@@ -183,6 +188,7 @@ public sealed partial class GameWorkspace {
         using var Lease=OpenBuildLock(Path.Combine(Cache.FullName,"build.lock"));
         var Info=new ProcessStartInfo("dotnet"){WorkingDirectory=Dir,UseShellExecute=false,RedirectStandardOutput=true,RedirectStandardError=true,StandardOutputEncoding=Encoding.UTF8,StandardErrorEncoding=Encoding.UTF8,CreateNoWindow=true};
         Info.Environment["DOTNET_CLI_FORCE_UTF8_ENCODING"]="1";
+        Info.Environment.Remove("OPENAI_API_KEY");
         foreach(var Arg in new[]{Target=="Browser"?"publish":"build",Name+".csproj","--disable-build-servers","--nologo","--tl:off"}){Info.ArgumentList.Add(Arg);}
         if(Target!="Windows"){Info.ArgumentList.Add("-p:Platform="+Target);}
         if(Aot){
@@ -191,13 +197,22 @@ public sealed partial class GameWorkspace {
             Info.ArgumentList.Add("-p:RunAOTCompilation=true");
             if(Target=="Android"){Info.ArgumentList.Add("-p:AndroidEnableProfiledAot=false");}
         }
-        if(LaunchAndroid){Info.ArgumentList.Add("-t:Run");}
+        if(Vulkan){
+            Info.ArgumentList.Add("-p:CgeAndroidVulkanShaders=true");
+            Info.ArgumentList.Add("-p:CgeAndroidVulkanDefault=true");
+            Info.ArgumentList.Add(LaunchAndroid?"-t:CgeRunAndroidVulkan":"-t:CgeBuildAndroidVulkan");
+        }else if(LaunchAndroid){Info.ArgumentList.Add("-t:Run");}
         if(PublishDirectory!=null){Info.ArgumentList.Add("-o");Info.ArgumentList.Add(PublishDirectory);}
         using var Child=Process.Start(Info)??throw new IOException("dotnet を起動できません。");
         var Out=Child.StandardOutput.ReadToEndAsync();
         var Error=Child.StandardError.ReadToEndAsync();
         try{await Child.WaitForExitAsync(Token);}catch(OperationCanceledException){if(!Child.HasExited){Child.Kill(true);}await Child.WaitForExitAsync();throw;}
-        return new(Child.ExitCode,await Out+await Error);
+        var Output=await Out+await Error;
+        if(Vulkan&&Child.ExitCode!=0&&Output.Contains("MSB4057",StringComparison.Ordinal)&&
+            Output.Contains(LaunchAndroid?"CgeRunAndroidVulkan":"CgeBuildAndroidVulkan",StringComparison.Ordinal)){
+            Output="このゲームの SDK は Android · Vulkan に対応していません。Studio の設定から SDK を更新してください。"+Environment.NewLine+Output;
+        }
+        return new(Child.ExitCode,Output);
     }
     public void SaveRefactoring(string Name,IReadOnlyList<(Document Before,string After)> Changes){
         if(Changes.Any(C=>!C.Before.Path.EndsWith(".cs",StringComparison.OrdinalIgnoreCase))){
@@ -256,13 +271,15 @@ public sealed partial class GameWorkspace {
     }
     private static bool PathIsOrdinary(string Value)=>(File.GetAttributes(Value)&FileAttributes.ReparsePoint)==0;
     private static bool IsDocument(string Relative)=>Relative.EndsWith(".cs",StringComparison.OrdinalIgnoreCase)
+        ||Relative.EndsWith(".md",StringComparison.OrdinalIgnoreCase)
+        ||SceneEditing.IsPartPath(Relative)
         ||(Relative.StartsWith("Scenes/",StringComparison.OrdinalIgnoreCase)&&Relative.EndsWith(".json",StringComparison.OrdinalIgnoreCase));
     private string DocumentPath(string Name,string Relative){
         Relative=Relative.Replace('\\','/');
         var Parts=Relative.Split('/');
         if(!IsDocument(Relative)||Parts.Any(p=>p.Length==0||p.StartsWith('.')||p.TrimEnd(' ','.')!=p||p.IndexOfAny(Path.GetInvalidFileNameChars())>=0)
             ||new[]{"bin","obj","Assets","Generated"}.Contains(Parts[0],StringComparer.OrdinalIgnoreCase)){
-            throw new ArgumentException("ゲーム内の C# または Scenes 以下の JSON を指定してください。");
+            throw new ArgumentException("ゲーム内の C#、Markdown、シーン JSON、部品ファイルのいずれかを指定してください。");
         }
         var Current=this.Open(Name);
         foreach(var Part in Parts){

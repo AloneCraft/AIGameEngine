@@ -91,6 +91,156 @@ public static class TerrainCells {
         Result.Sort(static (A,B)=>A.Key.Face!=B.Key.Face?A.Key.Face.CompareTo(B.Key.Face):A.Key.Depth!=B.Key.Depth?A.Key.Depth.CompareTo(B.Key.Depth):A.Key.Y!=B.Key.Y?A.Key.Y.CompareTo(B.Key.Y):A.Key.X.CompareTo(B.Key.X));
         return Result;
     }
+
+    /// <summary>掃引などの領域に重なり得る最深セルを選ぶ。出力不足の場合は false と件数 0 を返す。</summary>
+    public static bool TrySelectCollisionCells(TerrainSettings Settings,Logical.Vector3 Minimum,Logical.Vector3 Maximum,
+        Span<TerrainCell> Destination,out int Count)=>
+        TrySelectCollisionCells(Settings,Minimum,Maximum,Destination,out Count,null);
+
+    /// <summary>同じ地形への逐次照会で、四分木のセル境界を固定容量で再利用する。</summary>
+    public sealed class CollisionBoundsCache {
+        private readonly TerrainSettings Settings;
+        private readonly Entry[] Entries;
+        private readonly record struct Entry(ulong Id,Logical.Vector3 Center,LogicalScalar Radius);
+
+        public CollisionBoundsCache(TerrainSettings Settings,int Capacity){
+            this.Settings=Settings??throw new ArgumentNullException(nameof(Settings));
+            ArgumentOutOfRangeException.ThrowIfNegativeOrZero(Capacity);
+            this.Entries=new Entry[Capacity];
+        }
+
+        public bool TrySelect(Logical.Vector3 Minimum,Logical.Vector3 Maximum,Span<TerrainCell> Destination,out int Count)=>
+            TrySelectCollisionCells(this.Settings,Minimum,Maximum,Destination,out Count,this);
+
+        internal (Logical.Vector3 Center,LogicalScalar Radius) GetBounds(TerrainCellKey Key,LogicalScalar Height){
+            // 深さの上限は20。0は未使用なので、キーのビット列に1を加える。
+            var Id=(((ulong)Key.Face<<45)|((ulong)Key.Depth<<40)|((ulong)Key.X<<20)|(uint)Key.Y)+1;
+            var Hash=unchecked(Id*0x9E3779B97F4A7C15UL);
+            ref var Entry=ref this.Entries[(int)((Hash>>32)%(uint)this.Entries.Length)];
+            if(Entry.Id!=Id){
+                var (Center,Radius)=CalculateCollisionBounds(this.Settings,Key,Height);
+                Entry=new(Id,Center,Radius);
+            }
+            return(Entry.Center,Entry.Radius);
+        }
+    }
+
+    private static bool TrySelectCollisionCells(TerrainSettings Settings,Logical.Vector3 Minimum,Logical.Vector3 Maximum,
+        Span<TerrainCell> Destination,out int Count,CollisionBoundsCache? Cache){
+        if(Settings.Validate() is { } Problem){throw new ArgumentException(Problem,nameof(Settings));}
+        if(Minimum.R>Maximum.R||Minimum.U>Maximum.U||Minimum.F>Maximum.F){throw new ArgumentException("The collision bounds are inverted.");}
+        Count=0;
+        Span<TerrainCellKey> Pending=stackalloc TerrainCellKey[6+3*Settings.MaximumDepth];
+        var PendingCount=0;
+        var Selected=0;
+        var Height=LogicalScalar.FromSingle(Settings.HeightRangeMeters);
+        Span<CollisionFaceRange> FaceRanges=stackalloc CollisionFaceRange[6];
+        if(Settings.Shape==TerrainShape.Sphere){
+            ProjectCollisionFaces(Settings,Minimum,Maximum,Height,FaceRanges);
+        }
+        for(var Face=Settings.FaceCount-1;Face>=0;Face--){Pending[PendingCount++]=new(Face,0,0,0);}
+        while(PendingCount>0){
+            var Key=Pending[--PendingCount];
+            if(Settings.Shape==TerrainShape.Sphere&&!FaceRanges[Key.Face].Overlaps(Key,Settings.MaximumDepth)){continue;}
+            var (Center,Bound)=Cache is null?CalculateCollisionBounds(Settings,Key,Height):Cache.GetBounds(Key,Height);
+            if(!Overlaps(Center.R,Minimum.R,Maximum.R,Bound)||!Overlaps(Center.U,Minimum.U,Maximum.U,Bound)
+                ||!Overlaps(Center.F,Minimum.F,Maximum.F,Bound)){continue;}
+            if(Key.Depth==Settings.MaximumDepth){
+                if(Selected==Destination.Length){Destination[..Selected].Clear();return false;}
+                Destination[Selected++]=new(Key,0);
+            }else{
+                for(var Child=3;Child>=0;Child--){
+                    Pending[PendingCount++]=new(Key.Face,Key.Depth+1,Key.X*2+(Child&1),Key.Y*2+(Child>>1));
+                }
+            }
+        }
+        Count=Selected;
+        return true;
+
+        static bool Within(LogicalScalar Upper,LogicalScalar Lower,LogicalScalar Reach)=>
+            Reach==LogicalScalar.MaxValue||LogicalScalar.TrySubtract(Upper,Lower,out var Gap)&&Gap<=Reach;
+        static bool Overlaps(LogicalScalar Center,LogicalScalar Min,LogicalScalar Max,LogicalScalar Reach)=>
+            Center<Min?Within(Min,Center,Reach):Center<=Max||Within(Center,Max,Reach);
+    }
+
+    private static (Logical.Vector3 Center,LogicalScalar Radius) CalculateCollisionBounds(
+        TerrainSettings Settings,TerrainCellKey Key,LogicalScalar Height){
+        var Step=Span(Settings,Key.Depth);
+        var Center=SurfacePoint(Settings,Key.Face,Key.X*Step+Step/2,Key.Y*Step+Step/2,0);
+        var SpanInMetres=Settings.SizeMeters/LogicalScalar.FromInt64(1L<<Key.Depth);
+        // 球面へ正規化する前のセルの対角半径は √2×SpanInMetres 以下。格子の正規化と高さを含めて包む。
+        var Bound=Settings.Shape==TerrainShape.Sphere?AddClamped(SpanInMetres,SpanInMetres):SpanInMetres;
+        return(Center,AddClamped(Bound,Height));
+
+        static LogicalScalar AddClamped(LogicalScalar Left,LogicalScalar Right)=>
+            LogicalScalar.TryAdd(Left,Right,out var Sum)?Sum:LogicalScalar.MaxValue;
+    }
+
+    private readonly record struct CollisionFaceRange(bool Available,bool Excluded,
+        LogicalScalar MinX,LogicalScalar MaxX,LogicalScalar MinY,LogicalScalar MaxY){
+        internal bool Overlaps(TerrainCellKey Key,int MaximumDepth){
+            if(!Available){return true;}
+            var Shift=MaximumDepth-Key.Depth;
+            return !Excluded&&MinX<=((Key.X+1)<<Shift)&&MaxX>=(Key.X<<Shift)
+                &&MinY<=((Key.Y+1)<<Shift)&&MaxY>=(Key.Y<<Shift);
+        }
+    }
+
+    private static void ProjectCollisionFaces(TerrainSettings Settings,Logical.Vector3 Minimum,Logical.Vector3 Maximum,
+        LogicalScalar Height,Span<CollisionFaceRange> Ranges){
+        Ranges.Clear();
+        // 半径が負になり得る高さや、中心からの差が範囲外の場合は従来の境界だけを使う。
+        if(Height>=Settings.SizeMeters||!LogicalScalar.TryAdd(Settings.SizeMeters,Height,out var Radius)){return;}
+        var Quantum=LogicalNumeric.PrecisionStep;
+        // 立方体方向の正規化と半径の乗算が、面の境界上の頂点を外側に丸める分を覆う。
+        var Margin=Radius*(8*Quantum)+4*Quantum;
+        if(!TrySubtract(Minimum,Settings.Origin,out var Min)||!TrySubtract(Maximum,Settings.Origin,out var Max)
+            ||!TrySubtract(Min,new(Margin,Margin,Margin),out Min)||!TrySubtract(Max,new(-Margin,-Margin,-Margin),out Max)){
+            return;
+        }
+        var HalfWidth=LogicalScalar.FromRatio(1L<<Settings.MaximumDepth,2);
+        var RatioMargin=2*Quantum;
+        for(var Face=0;Face<Faces.Length;Face++){
+            var Axis=Faces[Face];
+            if(!TryAxis(Min,Max,Axis.Nx,Axis.Ny,Axis.Nz,out var Near,out var Far)){continue;}
+            if(Far<0){Ranges[Face]=new(true,true,default,default,default,default);continue;}
+            if(!TryAxis(Min,Max,Axis.Ux,Axis.Uy,Axis.Uz,out var MinU,out var MaxU)
+                ||!TryAxis(Min,Max,Axis.Vx,Axis.Vy,Axis.Vz,out var MinV,out var MaxV)){
+                continue;
+            }
+            // 面に属する点では、接線成分の絶対値は法線成分を超えない。等号は共有辺を表す。
+            if(MinU>Far||MaxU<-Far||MinV>Far||MaxV<-Far){
+                Ranges[Face]=new(true,true,default,default,default,default);
+                continue;
+            }
+            if(Near<=0){continue;}
+            // u/n と v/n は半径によらず格子位置を表す。三角形もセルの四つの平面で囲まれる。
+            Ranges[Face]=new(true,false,Lower(MinU),Upper(MaxU),Lower(MinV),Upper(MaxV));
+
+            LogicalScalar Lower(LogicalScalar Value)=>(LogicalScalar.One+Ratio(Value,Value<0?Near:Far)-RatioMargin)*HalfWidth;
+            LogicalScalar Upper(LogicalScalar Value)=>(LogicalScalar.One+Ratio(Value,Value<0?Far:Near)+RatioMargin)*HalfWidth;
+        }
+
+        static LogicalScalar Ratio(LogicalScalar Value,LogicalScalar Normal)=>
+            Value>=Normal?LogicalScalar.One:Value<=-Normal?-LogicalScalar.One:Value/Normal;
+
+        static bool TrySubtract(Logical.Vector3 Left,Logical.Vector3 Right,out Logical.Vector3 Difference){
+            Difference=default;
+            if(!LogicalScalar.TrySubtract(Left.R,Right.R,out var R)||!LogicalScalar.TrySubtract(Left.U,Right.U,out var U)
+                ||!LogicalScalar.TrySubtract(Left.F,Right.F,out var F)){return false;}
+            Difference=new(R,U,F);
+            return true;
+        }
+
+        static bool TryAxis(Logical.Vector3 Min,Logical.Vector3 Max,int R,int U,int F,out LogicalScalar Lower,out LogicalScalar Upper){
+            Lower=R!=0?Min.R:U!=0?Min.U:Min.F;
+            Upper=R!=0?Max.R:U!=0?Max.U:Max.F;
+            if(R+U+F>0){return true;}
+            var UnflippedLower=Lower;
+            return LogicalScalar.TrySubtract(0,Upper,out Lower)&&LogicalScalar.TrySubtract(0,UnflippedLower,out Upper);
+        }
+    }
+
     private static IEnumerable<TerrainCellKey>Children(TerrainCellKey Key){
         for(var Index=0;Index<4;Index++){ yield return new(Key.Face,Key.Depth+1,Key.X*2+(Index&1),Key.Y*2+(Index>>1)); }
     }

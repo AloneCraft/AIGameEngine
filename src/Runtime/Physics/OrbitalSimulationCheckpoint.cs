@@ -14,6 +14,7 @@ public enum OrbitalSimulationRestoreStatus : byte {
 }
 
 public sealed partial class PhysicsDomainRegistry {
+    private static ReadOnlySpan<byte> ContactPrecisionCheckpointMagic=>"CGEOPS07"u8;
     private static ReadOnlySpan<byte> AdaptiveCheckpointMagic=>"CGEOPS06"u8;
     private static ReadOnlySpan<byte> SimulationCheckpointMagic=>"CGEOPS05"u8;
     private static ReadOnlySpan<byte> SleepCheckpointMagic=>"CGEOPS04"u8;
@@ -58,7 +59,8 @@ public sealed partial class PhysicsDomainRegistry {
         var Contacts=this.CaptureCheckpointContacts(State.World,Frames);
         int ContactBytes=Contacts.Sum(static Pair=>ContactHeaderSize+
             Pair.Contact.Patches.Sum(static Patch=>ContactPatchSize+Patch.Points.Length*ContactPointSize));
-        var Magic=DomainSubsteps.Any(static Entry=>Entry.Value.IsAdaptive)?AdaptiveCheckpointMagic:SimulationCheckpointMagic;
+        var Magic=Contacts.Any(static Pair=>Pair.Contact.RetainHighSpherePrecision)?ContactPrecisionCheckpointMagic
+            :DomainSubsteps.Any(static Entry=>Entry.Value.IsAdaptive)?AdaptiveCheckpointMagic:SimulationCheckpointMagic;
         byte[] Artifact=Allocate(Magic,checked(SimulationHeaderSize+4*sizeof(int)+Graph.Length+Orbit.Length+Ecs.Length
             +Update.Bindings.Length*BindingSize+DomainSubsteps.Length*DomainSize
             +BodyContinuations.Length*(RemainderSize+SleepStateSize)+Commands.Count*CommandSize+Dynamics.Count*DynamicsSize+ContactBytes),out var Data);
@@ -160,7 +162,7 @@ public sealed partial class PhysicsDomainRegistry {
         WriteId(ref Data,Pair.Frame.Value);
         BinaryPrimitives.WriteUInt64LittleEndian(Data,Pair.Contact.First);
         BinaryPrimitives.WriteUInt64LittleEndian(Data[8..],Pair.Contact.Second);
-        Data[16]=Pair.Contact.IsTrigger?(byte)1:(byte)0;
+        Data[16]=(byte)((Pair.Contact.IsTrigger?1:0)|(Pair.Contact.RetainHighSpherePrecision?2:0));
         Data[17]=(byte)Pair.Contact.Patches.Length;
         Data=Data[18..];
         foreach(var Patch in Pair.Contact.Patches){
@@ -248,12 +250,13 @@ public sealed partial class PhysicsDomainRegistry {
         Graph=null;
         if(this.OrbitalUpdate!=null||this.Domains.Count!=0||this.FrameSubsteps.Count!=0
             ||State.ExecutionMode!=EngineExecutionMode.Runtime){return OrbitalSimulationRestoreStatus.TargetAlreadyStarted;}
-        bool IncludesAdaptive=Artifact.StartsWith(AdaptiveCheckpointMagic);
+        bool IncludesContactPrecision=Artifact.StartsWith(ContactPrecisionCheckpointMagic);
+        bool IncludesAdaptive=IncludesContactPrecision||Artifact.StartsWith(AdaptiveCheckpointMagic);
         bool IncludesContacts=IncludesAdaptive||Artifact.StartsWith(SimulationCheckpointMagic);
         bool IncludesSleep=IncludesContacts||Artifact.StartsWith(SleepCheckpointMagic);
         bool IncludesCommands=IncludesSleep||Artifact.StartsWith(CommandCheckpointMagic);
         bool IncludesRemainders=IncludesCommands||Artifact.StartsWith(RemainderCheckpointMagic);
-        var Header=Open(Artifact,IncludesAdaptive?AdaptiveCheckpointMagic:IncludesContacts?SimulationCheckpointMagic:IncludesSleep?SleepCheckpointMagic:IncludesCommands?CommandCheckpointMagic:
+        var Header=Open(Artifact,IncludesContactPrecision?ContactPrecisionCheckpointMagic:IncludesAdaptive?AdaptiveCheckpointMagic:IncludesContacts?SimulationCheckpointMagic:IncludesSleep?SleepCheckpointMagic:IncludesCommands?CommandCheckpointMagic:
             IncludesRemainders?RemainderCheckpointMagic:PreviousSimulationCheckpointMagic,out var Data);
         if(Header==LogicalCheckpointStatus.NumericProfileMismatch){return OrbitalSimulationRestoreStatus.NumericProfileMismatch;}
         int AdditionalHeader=IncludesContacts?4*sizeof(int):IncludesSleep?3*sizeof(int):IncludesCommands?2*sizeof(int):IncludesRemainders?sizeof(int):0;
@@ -359,7 +362,7 @@ public sealed partial class PhysicsDomainRegistry {
         if(!TryReadCheckpointDynamics(Data,DynamicsCount,Active,Domains,out var Dynamics)){
             return OrbitalSimulationRestoreStatus.InvalidData;
         }
-        if(!TryReadCheckpointContacts(Data[(DynamicsCount*DynamicsSize)..],Active,Domains,out var Contacts)){
+        if(!TryReadCheckpointContacts(Data[(DynamicsCount*DynamicsSize)..],Active,Domains,IncludesContactPrecision,out var Contacts)){
             return OrbitalSimulationRestoreStatus.InvalidData;
         }
 
@@ -384,7 +387,7 @@ public sealed partial class PhysicsDomainRegistry {
     }
 
     private static bool TryReadCheckpointContacts(ReadOnlySpan<byte> Data,ReferenceFrameId Active,
-        IReadOnlyDictionary<ReferenceFrameId,SubstepRange> Domains,out CheckpointPair[] Contacts){
+        IReadOnlyDictionary<ReferenceFrameId,SubstepRange> Domains,bool IncludesContactPrecision,out CheckpointPair[] Contacts){
         Contacts=[];
         List<CheckpointPair> Parsed=[];
         (CSharpGameEngine.Core.StableId Frame,ulong First,ulong Second) Previous=default;
@@ -394,10 +397,10 @@ public sealed partial class PhysicsDomainRegistry {
                 var Frame=new ReferenceFrameId(ReadId(ref Data));
                 ulong First=BinaryPrimitives.ReadUInt64LittleEndian(Data);
                 ulong Second=BinaryPrimitives.ReadUInt64LittleEndian(Data[8..]);
-                byte Trigger=Data[16],PatchCount=Data[17];
+                byte PairFlags=Data[16],PatchCount=Data[17];
                 Data=Data[18..];
                 var Key=(Frame.Value,First,Second);
-                if((Frame!=Active&&!Domains.ContainsKey(Frame))||First==0||First>=Second||Trigger>1
+                if((Frame!=Active&&!Domains.ContainsKey(Frame))||First==0||First>=Second||PairFlags>(IncludesContactPrecision?3:1)
                     ||PatchCount is 0 or >PhysicsNarrowPhase.MaximumContactPatches
                     ||(Parsed.Count!=0&&Key.CompareTo(Previous)<=0)){return false;}
                 var Patches=new CheckpointPatch[PatchCount];
@@ -424,7 +427,7 @@ public sealed partial class PhysicsDomainRegistry {
                     }
                     Patches[Index]=new(Feature,new(Normal.R,Normal.U,Normal.F),Points);
                 }
-                Parsed.Add(new(Frame,new(First,Second,Trigger!=0,Patches)));
+                Parsed.Add(new(Frame,new(First,Second,(PairFlags&1)!=0,Patches,(PairFlags&2)!=0)));
                 Previous=Key;
             }
         }catch(InvalidDataException){return false;}

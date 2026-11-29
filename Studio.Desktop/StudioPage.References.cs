@@ -64,6 +64,8 @@ public sealed partial class StudioPage {
         Panel.Children.Add(new TextBlock{TextWrapping=TextWrapping.Wrap,
             Text="元ファイルから消えた素材をシーンが参照しています。置き換え先を選んでください。"});
         var Choices=new List<ComboBox>();
+        var DuplicateNames=Issues.GroupBy(Item=>(Item.Reference.Scene,Item.Reference.NodeName,Item.Reference.Component,Item.Reference.Member))
+            .Where(Group=>Group.Count()>1).Select(Group=>Group.Key).ToHashSet();
         foreach(var Issue in Issues){
             var Reference=Issue.Reference;
             var Member=Reference.Component[(Reference.Component.LastIndexOf('.')+1)..]+"."+Reference.Member;
@@ -72,11 +74,19 @@ public sealed partial class StudioPage {
             foreach(var Candidate in Issue.Candidates){Choice.Items.Add(Candidate.Label);}
             var Suggested=Array.FindIndex(Issue.Candidates,Candidate=>Candidate.Value==Issue.Suggested);
             Choice.SelectedIndex=Suggested+1;
-            AutomationProperties.SetName(Choice,"置き換え先 · "+Reference.NodeName+" · "+Member);
+            var Distinguish=DuplicateNames.Contains((Reference.Scene,Reference.NodeName,Reference.Component,Reference.Member));
+            var Label=Reference.NodeName+" · "+Member+(Distinguish?" · "+Reference.NodeId:"");
+            AutomationProperties.SetName(Choice,"置き換え先 · "+Label);
             Choices.Add(Choice);
             var Row=new StackPanel{Spacing=2};
             Row.Children.Add(new TextBlock{TextWrapping=TextWrapping.Wrap,IsTextSelectionEnabled=true,
-                Text=$"{Reference.Scene} · {Reference.NodeName} · {Member}{Environment.NewLine}{Issue.Problem}"});
+                Text=$"{Reference.Scene} · {Label}{Environment.NewLine}{Issue.Problem}"});
+            if(Distinguish){
+                var Locate=new Button{Content="シーンで選択"};
+                AutomationProperties.SetName(Locate,"シーンで選択 · "+Reference.NodeId);
+                Locate.Click+=(Sender,_)=>this.Command(Sender,()=>this.SelectReferenceNode(Reference));
+                Row.Children.Add(Locate);
+            }
             Row.Children.Add(Choice);
             Panel.Children.Add(Row);
         }
@@ -86,6 +96,14 @@ public sealed partial class StudioPage {
         Panel.Children.Add(Apply);
         return new Border{Child=Panel,Padding=new Thickness(8),CornerRadius=new CornerRadius(6),BorderThickness=new Thickness(1),
             BorderBrush=new Microsoft.UI.Xaml.Media.SolidColorBrush(Windows.UI.Color.FromArgb(255,230,180,80))};
+    }
+
+    private void SelectReferenceNode(ImportedReference Reference){
+        this.OpenProjectFile(Reference.Scene);
+        var Row=this.Nodes.Items.OfType<Grid>().FirstOrDefault(Item=>((SceneEntry)Item.Tag).Id==Reference.NodeId)
+            ??throw new InvalidDataException("参照元の Entity が見つかりません。");
+        this.Nodes.SelectedItem=Row;
+        this.Nodes.ScrollIntoView(Row);
     }
 
     private void ApplyReferenceChoices(string SourcePath,ImportedReferenceIssue[] Issues,IReadOnlyList<ComboBox> Choices){
@@ -101,18 +119,23 @@ public sealed partial class StudioPage {
             }
         }
         var Saved=ImportedReferenceCheck.Apply(this.Workspace,Game,Replacements);
-        if(this.Current is { } Current&&Saved.FirstOrDefault(Doc=>Doc.Path==Current.Path) is { } Reloaded){
-            var Inspected=this.ActiveNodeId;
-            this.Display(Reloaded);
-            if(Inspected!=null){this.Nodes.SelectedItem=this.Nodes.Items.Cast<Grid>().FirstOrDefault(Row=>((SceneEntry)Row.Tag).Id==Inspected);}
-        }else if(this.ViewportDocument is { } Viewport&&Saved.FirstOrDefault(Doc=>Doc.Path==Viewport.Path) is { } Changed){
-            this.RefreshSceneViewport(Changed,Reload:true);
-        }
+        this.RefreshSavedDocuments(Saved);
         var Sources=this.Workspace.ImportedAssets(Game).Where(Source=>string.Equals(Source.Path,SourcePath,StringComparison.OrdinalIgnoreCase));
         this.CheckImportedReferences(Game,Sources,null);
         if(!this.PendingReferences.ContainsKey(SourcePath)){this.SetSourceState(SourcePath,"最新");}
         this.RefreshAssetLibrary();
         this.Status.Text=$"{Replacements.Count} 件の参照を置き換えました · {Saved.Length} シーン";
         this.Feedback("saved",this.StatusPanel);
+    }
+
+    private void RefreshSavedDocuments(IReadOnlyList<Document> Saved){
+        if(this.Current is { } Current&&Saved.FirstOrDefault(Doc=>Doc.Path==Current.Path) is { } Reloaded){
+            var Inspected=this.ActiveNodeId;
+            this.Display(Reloaded);
+            if(Inspected!=null){this.Nodes.SelectedItem=this.Nodes.Items.OfType<Grid>().FirstOrDefault(Row=>((SceneEntry)Row.Tag).Id==Inspected);}
+        }
+        if(this.ViewportDocument is { } Viewport&&Saved.FirstOrDefault(Doc=>Doc.Path==Viewport.Path) is { } Changed&&Changed!=Viewport){
+            this.RefreshSceneViewport(Changed);
+        }
     }
 }

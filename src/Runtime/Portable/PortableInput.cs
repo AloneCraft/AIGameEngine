@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.Diagnostics;
+using System.Numerics;
 using CSharpGameEngine.Core;
 using CSharpGameEngine.Input;
 using CursorPoint=CSharpGameEngine.Input.Pointer;
@@ -11,6 +12,13 @@ internal sealed class PortableInput {
     private static readonly InputDeviceId Keyboard=new(StableId.Parse("e7054d75-5021-442b-9caa-ba08bfc47134"));
     private static readonly InputDeviceId Pointer=new(StableId.Parse("c0419c13-d89b-4fb1-95d9-3b9ebb05c081"));
     private static readonly InputDeviceId Stick=new(StableId.Parse("18b25662-43cd-4e04-8327-3801500f28e1"));
+    private static readonly InputDeviceId PhysicalPad=new(StableId.Parse("85936fdb-eb66-4c5f-baeb-4a7e14cbc5a6"));
+    private static readonly (int Index,string Code)[]StandardButtons=[
+        (0,"Gamepad_FaceButton_Bottom"),(1,"Gamepad_FaceButton_Right"),(2,"Gamepad_FaceButton_Left"),(3,"Gamepad_FaceButton_Top"),
+        (4,"Gamepad_LeftShoulder"),(5,"Gamepad_RightShoulder"),(8,"Gamepad_Special_Left"),(9,"Gamepad_Special_Right"),
+    ];
+    private int PadButtons;
+    private Vector2 PadLeft,PadRight,PadTriggers;
     private long Sequence;
     private float Aspect;
     internal float AspectRatio=>Volatile.Read(ref this.Aspect);
@@ -35,6 +43,32 @@ internal sealed class PortableInput {
         Enqueue(Stick,InputControls.GamepadLeftStick,InputEventKind.ValueChanged,new(X,Y));
         Enqueue(Stick,InputControls.GamepadLeftX,InputEventKind.ValueChanged,new(X,0));
         Enqueue(Stick,InputControls.GamepadLeftY,InputEventKind.ValueChanged,new(Y,0));
+    }
+    internal void Gamepad(int Buttons,float LeftX,float LeftY,float RightX,float RightY,float LeftTrigger,float RightTrigger){
+        var Changed=Buttons^this.PadButtons;
+        foreach(var (Index,Code) in StandardButtons){
+            var Bit=1<<Index;
+            if((Changed&Bit)==0){continue;}
+            var Pressed=(Buttons&Bit)!=0;
+            this.Enqueue(PhysicalPad,new(InputDeviceKind.Gamepad,Code),Pressed?InputEventKind.Pressed:InputEventKind.Released,
+                Pressed?InputValue.Pressed:InputValue.Zero);
+        }
+        this.PadButtons=Buttons;
+        this.RecordStick(ref this.PadLeft,new(LeftX,LeftY),InputControls.GamepadLeftStick,InputControls.GamepadLeftX,InputControls.GamepadLeftY);
+        this.RecordStick(ref this.PadRight,new(RightX,RightY),InputControls.GamepadRightStick,InputControls.GamepadRightX,InputControls.GamepadRightY);
+        this.RecordAxis(InputControls.GamepadLeftTrigger,this.PadTriggers.X,LeftTrigger);
+        this.RecordAxis(InputControls.GamepadRightTrigger,this.PadTriggers.Y,RightTrigger);
+        this.PadTriggers=new(LeftTrigger,RightTrigger);
+    }
+    private void RecordStick(ref Vector2 Previous,Vector2 Next,InputControl StickControl,InputControl X,InputControl Y){
+        if(Previous==Next){return;}
+        this.Enqueue(PhysicalPad,StickControl,InputEventKind.ValueChanged,new(Next.X,Next.Y));
+        this.RecordAxis(X,Previous.X,Next.X);
+        this.RecordAxis(Y,Previous.Y,Next.Y);
+        Previous=Next;
+    }
+    private void RecordAxis(InputControl Control,float Previous,float Next){
+        if(Previous!=Next){this.Enqueue(PhysicalPad,Control,InputEventKind.ValueChanged,new(Next,0));}
     }
     internal IEnumerable<InputEvent> Drain(){
         CursorPoint? ButtonPosition=null;

@@ -10,6 +10,7 @@ internal static class GameProjectUpgrade {
             new XElement("Import",new XAttribute("Project",".aige.local.props"),
                 new XAttribute("Condition","Exists('.aige.local.props')")));
         EnsurePlatformPaths(Props);
+        EnsureAndroidVulkanCompiler(Props);
         return Props+Environment.NewLine;
     }
 
@@ -31,7 +32,9 @@ internal static class GameProjectUpgrade {
         var Props=File.Exists(PropsPath)?XDocument.Load(PropsPath):new XDocument(new XElement("Project"));
         var SolutionPath=Path.Combine(Directory,Name+".slnx");
         var Solution=File.Exists(SolutionPath)?XDocument.Load(SolutionPath):null;
-        if(EnsurePlatformPaths(Props.Root!)){
+        bool PlatformPathsChanged=EnsurePlatformPaths(Props.Root!);
+        bool VulkanCompilerChanged=EnsureAndroidVulkanCompiler(Props.Root!,Root);
+        if(PlatformPathsChanged||VulkanCompilerChanged){
             Save(PropsPath,Props);
         }
         Save(ProjectPath,Project);
@@ -48,6 +51,20 @@ internal static class GameProjectUpgrade {
             }
             Save(SolutionPath,Solution);
         }
+        GameProjectGenerator.EnsureWindowsLaunchProfile(Directory,Name);
+    }
+
+    private static bool EnsureAndroidVulkanCompiler(XElement Props,XElement? Project=null){
+        const string PackageId="Microsoft.Direct3D.DXC";
+        var Packages=Props.Descendants("PackageReference").Concat(Project?.Descendants("PackageReference")??[]);
+        if(Packages.Any(P=>string.Equals((string?)P.Attribute("Include"),PackageId,StringComparison.OrdinalIgnoreCase))){
+            return false;
+        }
+        Props.Add(new XElement("ItemGroup",
+            new XAttribute("Condition","'$(Platform)' == 'Android' and '$(CgeAndroidVulkanShaders)' == 'true' and '$(CgeAndroidVulkanDxcPath)' == '' and $([MSBuild]::IsOSPlatform('Windows'))"),
+            new XElement("PackageReference",new XAttribute("Include",PackageId),new XAttribute("Version","1.9.2607.13"),
+                new XAttribute("PrivateAssets","all"),new XAttribute("ExcludeAssets","all"),new XAttribute("GeneratePathProperty","true"))));
+        return true;
     }
 
     private static bool EnsurePlatformPaths(XElement Props){

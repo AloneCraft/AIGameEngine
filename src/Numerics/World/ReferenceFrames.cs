@@ -82,10 +82,14 @@ public sealed class ReferenceFrameSnapshot {
         if(!this.TryBuildRelativePaths(Source,SourcePath,Target,TargetPath,out int SourceCommonIndex,out int TargetCommonIndex)){ return false; }
         var RelativePoint=Point;
         for(var Index=0;Index<SourceCommonIndex;Index++){
-            if(!this.Nodes[SourcePath[Index]].Pose.TryTransformPoint(RelativePoint,out RelativePoint)){ return false; }
+            if(!this.Nodes[SourcePath[Index]].Pose.TryTransformPoint(RelativePoint,out RelativePoint)){
+                return this.TryTransformWideRigid(Point,null,SourcePath[..SourceCommonIndex],TargetPath[..TargetCommonIndex],out Result,out _,out _);
+            }
         }
         for(var Index=TargetCommonIndex-1;Index>=0;Index--){
-            if(!this.Nodes[TargetPath[Index]].Pose.TryInverseTransformPoint(RelativePoint,out RelativePoint)){ return false; }
+            if(!this.Nodes[TargetPath[Index]].Pose.TryInverseTransformPoint(RelativePoint,out RelativePoint)){
+                return this.TryTransformWideRigid(Point,null,SourcePath[..SourceCommonIndex],TargetPath[..TargetCommonIndex],out Result,out _,out _);
+            }
         }
         Result=RelativePoint;
         return true;
@@ -97,53 +101,198 @@ public sealed class ReferenceFrameSnapshot {
         if(!this.TryBuildRelativePaths(Source,SourcePath,Target,TargetPath,out int SourceCommonIndex,out int TargetCommonIndex)){ return false; }
         var Relative=Affine;
         for(var Index=0;Index<SourceCommonIndex;Index++){
-            if(!TryApply(this.Nodes[SourcePath[Index]].Pose,Relative,false,out Relative)){ return false; }
+            if(!TryApply(this.Nodes[SourcePath[Index]].Pose,Relative,false,out Relative)){
+                return this.TryTransformWideAffine(Affine,SourcePath[..SourceCommonIndex],TargetPath[..TargetCommonIndex],default,out Result);
+            }
         }
         for(var Index=TargetCommonIndex-1;Index>=0;Index--){
-            if(!TryApply(this.Nodes[TargetPath[Index]].Pose,Relative,true,out Relative)){ return false; }
+            if(!TryApply(this.Nodes[TargetPath[Index]].Pose,Relative,true,out Relative)){
+                return this.TryTransformWideAffine(Affine,SourcePath[..SourceCommonIndex],TargetPath[..TargetCommonIndex],default,out Result);
+            }
         }
         Result=Relative;
         return true;
     }
 
+    /// <summary>並進だけの参照座標枠に対し、指定原点との差を取ったアフィン変換を固定小数点で求める。</summary>
+    public bool TryTransformTranslatedAffineRelativeTo(LogicalAffineTransform Affine,ReferenceFrameId Source,ReferenceFrameId Target,
+        Logical.Vector3 TargetOrigin,out LogicalAffineTransform Result){
+        Result=default;
+        Span<ReferenceFrameId> SourcePath=stackalloc ReferenceFrameId[ReferenceFrameGraph.MaximumDepth+1];
+        Span<ReferenceFrameId> TargetPath=stackalloc ReferenceFrameId[ReferenceFrameGraph.MaximumDepth+1];
+        return this.TryBuildRelativePaths(Source,SourcePath,Target,TargetPath,out var SourceCommon,out var TargetCommon)
+            &&this.TryTransformWideAffine(Affine,SourcePath[..SourceCommon],TargetPath[..TargetCommon],TargetOrigin,out Result);
+    }
+
+    /// <summary>並進枠間の相対変位を広い固定小数点で求め、描画境界で単精度の行列に変換する。</summary>
+    [ExternalNumericAdapter]
+    public bool TryProjectTranslatedAffineRelativeToSingle(LogicalAffineTransform Affine,ReferenceFrameId Source,ReferenceFrameId Target,
+        Logical.Vector3 TargetOrigin,out System.Numerics.Matrix4x4 Matrix){
+        Matrix=default;
+#if CGE_NUMERIC_FLOAT || CGE_NUMERIC_DOUBLE
+        return false;
+#else
+        Span<ReferenceFrameId> SourcePath=stackalloc ReferenceFrameId[ReferenceFrameGraph.MaximumDepth+1];
+        Span<ReferenceFrameId> TargetPath=stackalloc ReferenceFrameId[ReferenceFrameGraph.MaximumDepth+1];
+        if(!this.TryBuildRelativePaths(Source,SourcePath,Target,TargetPath,out var SourceCommon,out var TargetCommon)
+            ||!this.TryAccumulateWideTranslation(Affine.Translation,SourcePath[..SourceCommon],TargetPath[..TargetCommon],
+                TargetOrigin,out var Delta)
+            ||!Delta.R.TryToSingle(ProfileScalarMath.FixedFractionBits,out var R)
+            ||!Delta.U.TryToSingle(ProfileScalarMath.FixedFractionBits,out var U)
+            ||!Delta.F.TryToSingle(ProfileScalarMath.FixedFractionBits,out var F)){return false;}
+        return CSharpGameEngine.Rendering.Rendering<LogicalScalar>.TryCreateRelativeMatrix<ProfileScalarMath>(
+            Affine.ToAffine(),new(R,U,F),out Matrix);
+#endif
+    }
+
+    private bool TryTransformWideAffine(in LogicalAffineTransform Affine,ReadOnlySpan<ReferenceFrameId> SourceSteps,
+        ReadOnlySpan<ReferenceFrameId> TargetSteps,Logical.Vector3 Origin,out LogicalAffineTransform Result){
+        Result=default;
+        if(!this.TryTransformWideTranslation(Affine.Translation,SourceSteps,TargetSteps,out var Translation,Origin:Origin)){return false;}
+        Result=Affine with{Translation=Translation};
+        return true;
+    }
+
     /// <summary>固定された剛体座標枠の間で点を変換し、向きとベクトルの変換に使う相対回転も取得する。</summary>
     public bool TryTransformRigidPoint(Logical.Vector3 Point,ReferenceFrameId Source,ReferenceFrameId Target,
-        out Logical.Vector3 Position,out LogicalQuaternion Rotation){
+        out Logical.Vector3 Position,out LogicalQuaternion Rotation)=>
+        this.TryTransformRigidPointRelativeTo(Point,Source,Target,default,out Position,out Rotation);
+
+    /// <summary>位置を合成せず、剛体の参照枠間で方向ベクトルを変換する回転を取得する。</summary>
+    public bool TryGetRigidRotation(ReferenceFrameId Source,ReferenceFrameId Target,out LogicalQuaternion Rotation){
+        Rotation=default;
+        Span<ReferenceFrameId> SourcePath=stackalloc ReferenceFrameId[ReferenceFrameGraph.MaximumDepth+1];
+        Span<ReferenceFrameId> TargetPath=stackalloc ReferenceFrameId[ReferenceFrameGraph.MaximumDepth+1];
+        if(!this.TryBuildRelativePaths(Source,SourcePath,Target,TargetPath,out var SourceCommon,out var TargetCommon)){return false;}
+        var Relative=LogicalQuaternion.Identity;
+        for(var Index=0;Index<SourceCommon;Index++){
+            var Pose=this.Nodes[SourcePath[Index]].Pose;
+            if(Pose.Scale!=Logical.Vector3.One||!LogicalQuaternion.TryMultiply(Pose.Rotation,Relative,out Relative)){return false;}
+        }
+        for(var Index=TargetCommon-1;Index>=0;Index--){
+            var Pose=this.Nodes[TargetPath[Index]].Pose;
+            if(Pose.Scale!=Logical.Vector3.One||!LogicalQuaternion.TryMultiply(Pose.Rotation.Conjugate(),Relative,out Relative)){return false;}
+        }
+        return Relative.TryNormalize(out Rotation);
+    }
+
+    /// <summary>変換先の原点との差を保存型へ戻す前に取り、相対回転も返す。</summary>
+    public bool TryTransformRigidPointRelativeTo(Logical.Vector3 Point,ReferenceFrameId Source,ReferenceFrameId Target,
+        Logical.Vector3 TargetOrigin,out Logical.Vector3 Position,out LogicalQuaternion Rotation){
         Position=default;
         Rotation=default;
         Span<ReferenceFrameId>SourcePath=stackalloc ReferenceFrameId[ReferenceFrameGraph.MaximumDepth+1];
         Span<ReferenceFrameId>TargetPath=stackalloc ReferenceFrameId[ReferenceFrameGraph.MaximumDepth+1];
         if(!this.TryBuildRelativePaths(Source,SourcePath,Target,TargetPath,out int SourceCommonIndex,out int TargetCommonIndex)){ return false; }
+        var SourceSteps=SourcePath[..SourceCommonIndex];
+        var TargetSteps=TargetPath[..TargetCommonIndex];
+        return this.TryTransformRigidPoint(Point,SourceSteps,TargetSteps,TargetOrigin,out Position,out Rotation)
+            ||this.TryTransformWideRigid(Point,null,SourceSteps,TargetSteps,out Position,out Rotation,out _,TargetOrigin);
+    }
+
+    private bool TryTransformRigidPoint(Logical.Vector3 Point,ReadOnlySpan<ReferenceFrameId> SourceSteps,
+        ReadOnlySpan<ReferenceFrameId> TargetSteps,Logical.Vector3 TargetOrigin,out Logical.Vector3 Position,out LogicalQuaternion Rotation){
+        Position=default;
+        Rotation=default;
         var RelativePosition=Point;
         var RelativeRotation=LogicalQuaternion.Identity;
-        for(int Index=0;Index<SourceCommonIndex;Index++){
-            var Pose=this.Nodes[SourcePath[Index]].Pose;
+        foreach(var Frame in SourceSteps){
+            var Pose=this.Nodes[Frame].Pose;
             if(Pose.Scale!=Logical.Vector3.One
                 ||!Pose.TryTransformPoint(RelativePosition,out RelativePosition)
                 ||!LogicalQuaternion.TryMultiply(Pose.Rotation,RelativeRotation,out RelativeRotation)){ return false; }
         }
-        for(int Index=TargetCommonIndex-1;Index>=0;Index--){
-            var Pose=this.Nodes[TargetPath[Index]].Pose;
+        for(int Index=TargetSteps.Length-1;Index>=0;Index--){
+            var Pose=this.Nodes[TargetSteps[Index]].Pose;
             if(Pose.Scale!=Logical.Vector3.One
                 ||!Pose.TryInverseTransformPoint(RelativePosition,out RelativePosition)
                 ||!LogicalQuaternion.TryMultiply(Pose.Rotation.Conjugate(),RelativeRotation,out RelativeRotation)){ return false; }
         }
         if(!RelativeRotation.TryNormalize(out Rotation)){ return false; }
-        Position=RelativePosition;
+        try{Position=TargetOrigin==default?RelativePosition:RelativePosition-TargetOrigin;}
+        catch(OverflowException){return false;}
         return true;
     }
 
+    private bool TryTransformWideTranslation(Logical.Vector3 Point,ReadOnlySpan<ReferenceFrameId> SourceSteps,
+        ReadOnlySpan<ReferenceFrameId> TargetSteps,out Logical.Vector3 Result,Logical.Vector3 Origin){
+        Result=default;
+#if CGE_NUMERIC_FLOAT || CGE_NUMERIC_DOUBLE
+        return false;
+#else
+        if(!this.TryAccumulateWideTranslation(Point,SourceSteps,TargetSteps,Origin,out var Delta)
+            ||!ProfileScalarMath.TryCreateFixedInteger(Delta.R,out var Right)
+            ||!ProfileScalarMath.TryCreateFixedInteger(Delta.U,out var Up)
+            ||!ProfileScalarMath.TryCreateFixedInteger(Delta.F,out var Forward)){return false;}
+        Result=new(Right,Up,Forward);
+        return true;
+#endif
+    }
+
+#if !CGE_NUMERIC_FLOAT && !CGE_NUMERIC_DOUBLE
+    private bool TryAccumulateWideTranslation(Logical.Vector3 Point,ReadOnlySpan<ReferenceFrameId> SourceSteps,
+        ReadOnlySpan<ReferenceFrameId> TargetSteps,Logical.Vector3 Origin,out Space<WideFixedInteger>.Vector3 Delta){
+        Delta=default;
+        // 並進だけなら、共通の親における中間点が範囲外でも、最終的な差が表現できる。
+        var R=ProfileScalarMath.ReadFixedInteger(Point.R)-ProfileScalarMath.ReadFixedInteger(Origin.R);
+        var U=ProfileScalarMath.ReadFixedInteger(Point.U)-ProfileScalarMath.ReadFixedInteger(Origin.U);
+        var F=ProfileScalarMath.ReadFixedInteger(Point.F)-ProfileScalarMath.ReadFixedInteger(Origin.F);
+        foreach(var Frame in SourceSteps){
+            if(!Accumulate(Frame,false)){return false;}
+        }
+        foreach(var Frame in TargetSteps){
+            if(!Accumulate(Frame,true)){return false;}
+        }
+        Delta=new(R,U,F);
+        return true;
+
+        bool Accumulate(ReferenceFrameId Frame,bool Inverse){
+            var Node=this.Nodes[Frame];
+            if(Node.Pose.Rotation!=LogicalQuaternion.Identity||Node.Pose.Scale!=Logical.Vector3.One){return false;}
+            var Offset=Node.Pose.Position;
+            var RightDelta=ProfileScalarMath.ReadFixedInteger(Offset.R);
+            var UpDelta=ProfileScalarMath.ReadFixedInteger(Offset.U);
+            var ForwardDelta=ProfileScalarMath.ReadFixedInteger(Offset.F);
+            if(Inverse){
+                R-=RightDelta;
+                U-=UpDelta;
+                F-=ForwardDelta;
+            }else{
+                R+=RightDelta;
+                U+=UpDelta;
+                F+=ForwardDelta;
+            }
+            return true;
+        }
+    }
+#endif
+
     /// <summary>点と、その点における Source 相対の速度を、同じ時刻の Target 相対の位置と速度に変換する。</summary>
     public bool TryTransformRigidMotion(Logical.Vector3 Point,FrameMotion Motion,ReferenceFrameId Source,ReferenceFrameId Target,
-        out Logical.Vector3 Position,out LogicalQuaternion Rotation,out FrameMotion Velocity){
+        out Logical.Vector3 Position,out LogicalQuaternion Rotation,out FrameMotion Velocity)=>
+        this.TryTransformRigidMotionRelativeTo(Point,Motion,Source,Target,default,out Position,out Rotation,out Velocity);
+
+    /// <summary>変換先の原点からの位置差と、同じ軸で表した速度を取得する。</summary>
+    public bool TryTransformRigidMotionRelativeTo(Logical.Vector3 Point,FrameMotion Motion,ReferenceFrameId Source,ReferenceFrameId Target,
+        Logical.Vector3 TargetOrigin,out Logical.Vector3 Position,out LogicalQuaternion Rotation,out FrameMotion Velocity){
         Position=default;Rotation=default;Velocity=default;
         Span<ReferenceFrameId> SourcePath=stackalloc ReferenceFrameId[ReferenceFrameGraph.MaximumDepth+1];
         Span<ReferenceFrameId> TargetPath=stackalloc ReferenceFrameId[ReferenceFrameGraph.MaximumDepth+1];
         if(!this.TryBuildRelativePaths(Source,SourcePath,Target,TargetPath,out var SourceCommon,out var TargetCommon)){return false;}
+        var SourceSteps=SourcePath[..SourceCommon];
+        var TargetSteps=TargetPath[..TargetCommon];
+        return this.TryTransformRigidMotion(Point,Motion,SourceSteps,TargetSteps,TargetOrigin,out Position,out Rotation,out Velocity)
+            ||this.TryTransformWideRigid(Point,Motion,SourceSteps,TargetSteps,out Position,out Rotation,out Velocity,TargetOrigin);
+    }
+
+    private bool TryTransformRigidMotion(Logical.Vector3 Point,FrameMotion Motion,ReadOnlySpan<ReferenceFrameId> SourceSteps,
+        ReadOnlySpan<ReferenceFrameId> TargetSteps,Logical.Vector3 TargetOrigin,
+        out Logical.Vector3 Position,out LogicalQuaternion Rotation,out FrameMotion Velocity){
+        Position=default;Rotation=default;Velocity=default;
         var RelativeRotation=LogicalQuaternion.Identity;
         try{
-            for(var I=0;I<SourceCommon;I++){
-                var Node=this.Nodes[SourcePath[I]];
+            foreach(var Frame in SourceSteps){
+                var Node=this.Nodes[Frame];
                 var Pose=Node.Pose;
                 if(Pose.Scale!=Logical.Vector3.One||!Pose.Rotation.TryRotate(Point,out var Offset)
                     ||!Pose.Rotation.TryRotate(Motion.Linear,out var Linear)||!Pose.Rotation.TryRotate(Motion.Angular,out var Angular)
@@ -151,8 +300,8 @@ public sealed class ReferenceFrameSnapshot {
                 Point=Pose.Position+Offset;
                 Motion=new(Linear+Node.Motion.Linear+Logical.Vector3.Cross(Node.Motion.Angular,Offset),Angular+Node.Motion.Angular);
             }
-            for(var I=TargetCommon-1;I>=0;I--){
-                var Node=this.Nodes[TargetPath[I]];
+            for(var I=TargetSteps.Length-1;I>=0;I--){
+                var Node=this.Nodes[TargetSteps[I]];
                 var Pose=Node.Pose;
                 var Inverse=Pose.Rotation.Conjugate();
                 var Offset=Point-Pose.Position;
@@ -162,10 +311,143 @@ public sealed class ReferenceFrameSnapshot {
                     ||!LogicalQuaternion.TryMultiply(Inverse,RelativeRotation,out RelativeRotation)){return false;}
                 Motion=new(Linear,Angular);
             }
+            if(TargetOrigin!=default){Point-=TargetOrigin;}
         }catch(OverflowException){return false;}
         if(!RelativeRotation.TryNormalize(out Rotation)){return false;}
         Position=Point;Velocity=Motion;
         return true;
+    }
+
+    private bool TryTransformWideRigid(Logical.Vector3 Point,FrameMotion? Motion,ReadOnlySpan<ReferenceFrameId> SourceSteps,
+        ReadOnlySpan<ReferenceFrameId> TargetSteps,out Logical.Vector3 Position,out LogicalQuaternion Rotation,out FrameMotion Velocity,
+        Logical.Vector3 TargetOrigin=default){
+        Position=default;Rotation=default;Velocity=default;
+#if CGE_NUMERIC_FLOAT || CGE_NUMERIC_DOUBLE
+        return false;
+#else
+        var Relative=WideRigidVector.Read(Point);
+        var Linear=WideRigidVector.Read(Motion?.Linear??default);
+        var Angular=WideRigidVector.Read(Motion?.Angular??default);
+        var Orientation=LogicalQuaternion.Identity;
+        try{
+            foreach(var Frame in SourceSteps){
+                var Node=this.Nodes[Frame];
+                var Pose=Node.Pose;
+                if(Pose.Scale!=Logical.Vector3.One||!LogicalQuaternion.TryMultiply(Pose.Rotation,Orientation,out Orientation)){return false;}
+                var Offset=Relative.Rotate(Pose.Rotation);
+                Relative=Offset+WideRigidVector.Read(Pose.Position);
+                if(Motion.HasValue){
+                    var Spin=WideRigidVector.Read(Node.Motion.Angular);
+                    Linear=Linear.Rotate(Pose.Rotation)+WideRigidVector.Read(Node.Motion.Linear)+WideRigidVector.Cross(Spin,Offset);
+                    Angular=Angular.Rotate(Pose.Rotation)+Spin;
+                }
+            }
+            for(var Index=TargetSteps.Length-1;Index>=0;Index--){
+                var Node=this.Nodes[TargetSteps[Index]];
+                var Pose=Node.Pose;
+                var Inverse=Pose.Rotation.Conjugate();
+                if(Pose.Scale!=Logical.Vector3.One||!LogicalQuaternion.TryMultiply(Inverse,Orientation,out Orientation)){return false;}
+                var Offset=Relative-WideRigidVector.Read(Pose.Position);
+                Relative=Offset.Rotate(Inverse);
+                if(Motion.HasValue){
+                    var Spin=WideRigidVector.Read(Node.Motion.Angular);
+                    Linear=(Linear-WideRigidVector.Read(Node.Motion.Linear)-WideRigidVector.Cross(Spin,Offset)).Rotate(Inverse);
+                    Angular=(Angular-Spin).Rotate(Inverse);
+                }
+            }
+            if(TargetOrigin!=default){Relative-=WideRigidVector.Read(TargetOrigin);}
+        }catch(OverflowException){return false;}
+        if(!Relative.TryNarrow(out var FinalPosition)||!Orientation.TryNormalize(out var FinalRotation)
+            ||!Linear.TryNarrow(out var FinalLinear)||!Angular.TryNarrow(out var FinalAngular)){return false;}
+        Position=FinalPosition;
+        Rotation=FinalRotation;
+        Velocity=new(FinalLinear,FinalAngular);
+        return true;
+#endif
+    }
+
+#if !CGE_NUMERIC_FLOAT && !CGE_NUMERIC_DOUBLE
+    // Round the products on the same fixed-point grid as LogicalQuaternion, retaining the wider integer range.
+    private readonly record struct WideRigidVector(WideFixedInteger R,WideFixedInteger U,WideFixedInteger F){
+        internal static WideRigidVector Read(Logical.Vector3 Value)=>new(
+            ProfileScalarMath.ReadFixedInteger(Value.R),ProfileScalarMath.ReadFixedInteger(Value.U),ProfileScalarMath.ReadFixedInteger(Value.F));
+
+        internal bool TryNarrow(out Logical.Vector3 Result){
+            Result=default;
+            if(!ProfileScalarMath.TryCreateFixedInteger(this.R,out var R)||!ProfileScalarMath.TryCreateFixedInteger(this.U,out var U)
+                ||!ProfileScalarMath.TryCreateFixedInteger(this.F,out var F)){return false;}
+            Result=new(R,U,F);
+            return true;
+        }
+
+        public static WideRigidVector operator +(WideRigidVector A,WideRigidVector B)=>new(A.R+B.R,A.U+B.U,A.F+B.F);
+        public static WideRigidVector operator -(WideRigidVector A,WideRigidVector B)=>new(A.R-B.R,A.U-B.U,A.F-B.F);
+        private WideRigidVector Scale(WideFixedInteger Value)=>new(Product(this.R,Value),Product(this.U,Value),Product(this.F,Value));
+        private static WideFixedInteger Product(WideFixedInteger A,WideFixedInteger B)=>WideFixedInteger.MultiplyScaled(A,B,ProfileScalarMath.FixedFractionBits);
+        internal static WideRigidVector Cross(WideRigidVector A,WideRigidVector B)=>new(
+            Product(A.U,B.F)-Product(A.F,B.U),Product(A.F,B.R)-Product(A.R,B.F),Product(A.R,B.U)-Product(A.U,B.R));
+
+        internal WideRigidVector Rotate(LogicalQuaternion Rotation){
+            if(Rotation==LogicalQuaternion.Identity){return this;}
+            var Axis=Read(new(Rotation.R,Rotation.U,Rotation.F));
+            var W=ProfileScalarMath.ReadFixedInteger(Rotation.W);
+            // The vector and negated scalar of q*v, followed by multiplication by conjugate(q).
+            var Vector=this.Scale(W)+Cross(Axis,this);
+            var Dot=Product(Axis.R,this.R)+Product(Axis.U,this.U)+Product(Axis.F,this.F);
+            return Vector.Scale(W)+Axis.Scale(Dot)+Cross(Axis,Vector);
+        }
+    }
+#endif
+
+    /// <summary>共通祖先に対して軸が固定された二つの枠の相対並進加速度を、変換先の軸で取得する。</summary>
+    public bool TryGetRelativeFixedAxisAcceleration(ReferenceFrameId Source,ReferenceFrameId Target,out Logical.Vector3 Result){
+        Result=default;
+        Span<ReferenceFrameId> SourcePath=stackalloc ReferenceFrameId[ReferenceFrameGraph.MaximumDepth+1];
+        Span<ReferenceFrameId> TargetPath=stackalloc ReferenceFrameId[ReferenceFrameGraph.MaximumDepth+1];
+        if(!this.TryBuildRelativePaths(Source,SourcePath,Target,TargetPath,out var SourceCommon,out var TargetCommon)){return false;}
+        var SourceSteps=SourcePath[..SourceCommon];
+        var TargetSteps=TargetPath[..TargetCommon];
+        if(!HasFixedAxes(SourceSteps)||!HasFixedAxes(TargetSteps)){return false;}
+        try{
+            Logical.Vector3 Acceleration=default;
+            var Representable=true;
+            foreach(var Frame in SourceSteps){
+                var Node=this.Nodes[Frame];
+                if(!Node.Pose.Rotation.TryRotate(Acceleration,out Acceleration)){Representable=false;break;}
+                Acceleration+=Node.Acceleration.Linear;
+            }
+            for(var Index=TargetSteps.Length-1;Representable&&Index>=0;Index--){
+                var Node=this.Nodes[TargetSteps[Index]];
+                Representable=Node.Pose.Rotation.Conjugate().TryRotate(Acceleration-Node.Acceleration.Linear,out Acceleration);
+            }
+            if(Representable){Result=Acceleration;return true;}
+        }catch(OverflowException){
+            // 枝ごとの中間値が範囲を超えても、最終的な差分は表現できる場合がある。
+        }
+#if CGE_NUMERIC_FLOAT || CGE_NUMERIC_DOUBLE
+        return false;
+#else
+        try{
+            WideRigidVector Acceleration=default;
+            foreach(var Frame in SourceSteps){
+                var Node=this.Nodes[Frame];
+                Acceleration=Acceleration.Rotate(Node.Pose.Rotation)+WideRigidVector.Read(Node.Acceleration.Linear);
+            }
+            for(var Index=TargetSteps.Length-1;Index>=0;Index--){
+                var Node=this.Nodes[TargetSteps[Index]];
+                Acceleration=(Acceleration-WideRigidVector.Read(Node.Acceleration.Linear)).Rotate(Node.Pose.Rotation.Conjugate());
+            }
+            return Acceleration.TryNarrow(out Result);
+        }catch(OverflowException){return false;}
+#endif
+
+        bool HasFixedAxes(ReadOnlySpan<ReferenceFrameId> Steps){
+            foreach(var Frame in Steps){
+                var Node=this.Nodes[Frame];
+                if(Node.Pose.Scale!=Logical.Vector3.One||Node.Motion.Angular!=default||Node.Acceleration.Angular!=default){return false;}
+            }
+            return true;
+        }
     }
 
     /// <summary>ルートに対する枠の加速度と角速度を、物理計算に使う局所軸で取得する。</summary>
@@ -192,9 +474,12 @@ public sealed class ReferenceFrameSnapshot {
                     Node.Acceleration.Linear+LinearAcceleration+Logical.Vector3.Cross(Node.Acceleration.Angular,Offset)
                     +Logical.Vector3.Cross(Spin,AngularOffset)+Logical.Vector3.Cross(Spin,LinearVelocity)*2,
                     Node.Acceleration.Angular+AngularAcceleration+Logical.Vector3.Cross(Spin,Angular));
-                Velocity=Node.Motion.Linear+LinearVelocity+AngularOffset;
                 AngularVelocity=Spin+Angular;
-                Position=Pose.Position+Offset;
+                if(I<Count-2){
+                    // 上位枠の加速度を求めるまでの中間値。ルートでの絶対位置と線速度は不要。
+                    Position=Pose.Position+Offset;
+                    Velocity=Node.Motion.Linear+LinearVelocity+AngularOffset;
+                }
             }
         }catch(OverflowException){return false;}
         if(!Orientation.TryNormalize(out var Rotation)){return false;}

@@ -50,6 +50,15 @@ public struct WideFixedInteger:IComparable<WideFixedInteger> {
         }
     }
 
+    // 64/128/192 ビットの保存座標の差なら、符号付き 4 ワードに収まる。
+    [CSharpGameEngine.Contracts.ExternalNumericAdapter]
+    internal readonly bool TryToSingle(int FractionBits,out float Result){
+        ReadOnlySpan<ulong> Source=this.Words;
+        var Sign=unchecked((long)Source[3])<0?ulong.MaxValue:0UL;
+        if(Source[4..].ContainsAnyExcept(Sign)){Result=default;return false;}
+        return FixedArithmetic.TryToSingle(Source[..4],FractionBits,out Result);
+    }
+
     public readonly int CompareTo(WideFixedInteger Other){
         ReadOnlySpan<ulong> Left=this.Words;
         ReadOnlySpan<ulong> Right=Other.Words;
@@ -71,8 +80,11 @@ public struct WideFixedInteger:IComparable<WideFixedInteger> {
         return FixedArithmetic.TrySubtract(Left.Words,Right.Words,Result.Words)?Result:throw new OverflowException();
     }
     public static WideFixedInteger operator *(WideFixedInteger Left,WideFixedInteger Right){
+        return MultiplyScaled(Left,Right,0);
+    }
+    internal static WideFixedInteger MultiplyScaled(WideFixedInteger Left,WideFixedInteger Right,int FractionBits){
         WideFixedInteger Result=default;
-        return FixedArithmetic.TryMultiply(Left.Words,Right.Words,0,Result.Words)?Result:throw new OverflowException();
+        return FixedArithmetic.TryMultiply(Left.Words,Right.Words,FractionBits,Result.Words)?Result:throw new OverflowException();
     }
     public static WideFixedInteger operator <<(WideFixedInteger Value,int Bits)=>Value*PowerOfTwo(Bits);
 

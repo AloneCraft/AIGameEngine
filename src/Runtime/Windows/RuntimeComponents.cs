@@ -44,7 +44,7 @@ public struct Level {
     public string ShaderArtifactPath;
 }
 
-/// <summary>SkyLightをStageRendererの単純な環境光へ写像した宣言Component。</summary>
+/// <summary>面の向きに依存しない環境光の色と強度。</summary>
 [SceneComponentOrder(SceneComponentCategory.LightingEnvironment,0)]
 [SceneComponentIcon("Assets/Editor/ComponentIcons/AmbientLight.svg")]
 public struct AmbientLight {

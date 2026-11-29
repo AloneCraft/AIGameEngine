@@ -253,7 +253,8 @@ public sealed class RuntimeAutomation {
         }
         var Substeps=Host.Physics.GetSubstepRange(Frame);
         PlaytestPhysicsReport.Write(Writer,Frame,Substeps.Minimum,Substeps.Maximum,Domain?.MutableWorld,Project,
-            Entity=>Host.World.GetOwningSceneDefinition(Entity));
+            Entity=>Host.World.GetOwningSceneDefinition(Entity),Host.Physics.RecordedCrossFrameSphereImpacts,
+            Host.Physics.ReadOrbitalConservation(),Host.Physics.LastCrossFrameContactSolve);
         // カメラの基準座標系で表す、フレームごとのカメラ位置。表示フレームごとに1件。
         WritePositions(Writer,"cameraPositions",this.CameraPositions);
         // カメラの親（キャラクター）の位置。表示フレームごとに1件。カメラに親がなければnull（M0107）。
@@ -286,6 +287,9 @@ public sealed class RuntimeAutomation {
         Writer.WriteNumber("rendered",this.VirtualShadows.Rendered);
         Writer.WriteNumber("reused",this.VirtualShadows.Reused);
         Writer.WriteNumber("missingRequests",this.VirtualShadows.Missing);
+        Writer.WriteNumber("ready",this.VirtualShadows.Ready);
+        Writer.WriteNumber("awaitingRefresh",this.VirtualShadows.AwaitingRefresh);
+        Writer.WriteNumber("unavailableAtRequestedLevel",this.VirtualShadows.Unavailable);
         Writer.WriteNumber("invalidated",this.VirtualShadows.Invalidated);
         Writer.WriteEndObject();
         Writer.WriteStartArray("frameMilliseconds");

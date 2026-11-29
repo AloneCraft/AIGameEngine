@@ -84,6 +84,16 @@ internal static class StandaloneEngineEmitter {
             "        Position = default;",
             "        return false;",
             "    }",
+        ]);
+        EmitTransformAccess(Lines,CoordinateComponents,HasTransform);
+        Lines.AddRange([
+            "    /// <summary>Entity の位置と同じ参照座標系にある原点を引き、描画用に変換する。</summary>",
+            "    public bool TryProjectPositionRelativeTo<TMath>(Entity Entity, Space<T>.Position Origin, out global::System.Numerics.Vector3 Relative)",
+            "        where TMath : struct, IScalarMath<T> {",
+            "        Relative = default;",
+            "        return this.TryGetPosition(Entity, out var Position)",
+            "            && Space<T>.TryProjectRelativeToSingle<TMath>(Position, Origin, out Relative);",
+            "    }",
             "    public void Update(long ElapsedCounter, long CounterFrequency) {",
             "        global::System.ObjectDisposedException.ThrowIf(this.Disposed, this);",
             $"        GeneratedGameLoop.RunFrame(ref this.State, ref this.Systems, ref this.Scheduler, ElapsedCounter, CounterFrequency{HostArgument});",
@@ -133,6 +143,72 @@ internal static class StandaloneEngineEmitter {
         }
         Lines.Add("}");
         Context.AddSource("GameSystem.Engine.g.cs",SourceText.From(string.Join("\n",Lines),Encoding.UTF8));
+    }
+
+    private static void EmitTransformAccess(List<string> Lines,IEnumerable<GameSystemComponentInfo> Components,bool HasTransform){
+        const string FrameId="global::CSharpGameEngine.Contracts.ReferenceFrameId";
+        const string As="global::System.Runtime.CompilerServices.Unsafe.As";
+        var Packed=Components.Where(static Component=>Component.TypeFullyQualifiedName.EndsWith(">.Transform",StringComparison.Ordinal)).ToArray();
+        Lines.AddRange([
+            "    /// <summary>Entity が保持する型付き姿勢と、その座標枠を取得する。</summary>",
+            $"    public bool TryGetTransform(Entity Entity, out Space<T>.Transform Value, out {FrameId} Frame) {{",
+            "        ref var World = ref this.World;",
+        ]);
+        foreach(var Component in Packed){
+            var Type=Component.TypeFullyQualifiedName;
+            var Scalar=CoordinateScalar(Type);
+            Lines.AddRange([
+                $"        if (typeof(T) == typeof({Scalar}) && World.TryGetComponent(Entity, out {Type} Packed{Component.Index})) {{",
+                $"            Value = {As}<{Type}, Space<T>.Transform>(ref Packed{Component.Index});",
+                $"            Frame = {FrameId}.Root;",
+                "            return true;",
+                "        }",
+            ]);
+        }
+        if(HasTransform){
+            Lines.AddRange([
+                "        if (typeof(T) == typeof(LogicalScalar) && World.TryGetComponent(Entity, out Transform Pose)) {",
+                "            var Local = new Space<LogicalScalar>.Transform(new(Pose.Position.R, Pose.Position.U, Pose.Position.F),",
+                "                new(Pose.Rotation.R, Pose.Rotation.U, Pose.Rotation.F, Pose.Rotation.W), new(Pose.Scale.R, Pose.Scale.U, Pose.Scale.F));",
+                $"            Value = {As}<Space<LogicalScalar>.Transform, Space<T>.Transform>(ref Local);",
+                "            Frame = Pose.Frame;",
+                "            return true;",
+                "        }",
+            ]);
+        }
+        Lines.AddRange([
+            "        Value = default;",
+            "        Frame = default;",
+            "        return false;",
+            "    }",
+            "    /// <summary>Entity が保持する型付き姿勢を、既存の座標枠内で更新する。</summary>",
+            "    public bool TrySetTransform(Entity Entity, Space<T>.Transform Value) {",
+            "        ref var World = ref this.World;",
+        ]);
+        foreach(var Component in Packed){
+            var Type=Component.TypeFullyQualifiedName;
+            var Scalar=CoordinateScalar(Type);
+            Lines.AddRange([
+                $"        if (typeof(T) == typeof({Scalar}) && World.TrySetComponent(Entity, {As}<Space<T>.Transform, {Type}>(ref Value))) {{",
+                "            return true;",
+                "        }",
+            ]);
+        }
+        if(HasTransform){
+            Lines.AddRange([
+                "        if (typeof(T) == typeof(LogicalScalar) && World.TryGetComponent(Entity, out Transform Pose)) {",
+                $"            ref var Local = ref {As}<Space<T>.Transform, Space<LogicalScalar>.Transform>(ref Value);",
+                "            Pose.Position = new(Local.Position.R, Local.Position.U, Local.Position.F);",
+                "            Pose.Rotation = new(Local.Rotation.R, Local.Rotation.U, Local.Rotation.F, Local.Rotation.W);",
+                "            Pose.Scale = new(Local.Scale.R, Local.Scale.U, Local.Scale.F);",
+                "            return World.TrySetComponent(Entity, Pose);",
+                "        }",
+            ]);
+        }
+        Lines.AddRange([
+            "        return false;",
+            "    }",
+        ]);
     }
 
     private static string CoordinateScalar(string ComponentType){

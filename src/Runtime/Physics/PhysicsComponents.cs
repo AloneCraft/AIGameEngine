@@ -1,3 +1,4 @@
+using CSharpGameEngine.Contracts;
 using CSharpGameEngine.Entities;
 
 namespace CSharpGameEngine.Runtime.Physics;
@@ -85,6 +86,18 @@ public struct PhysicsVelocity {
     public Logical.Vector3 Linear;
     public Logical.Vector3 Angular;
     public static PhysicsVelocity Zero=>default;
+}
+
+/// <summary>この剛体と、永続 ID で指定した同一参照枠の剛体の距離ジョイント。</summary>
+[SceneComponentOrder(SceneComponentCategory.Spatial,26)]
+public struct DistanceJoint(){
+    public PersistentEntityId Target;
+    /// <summary>通常のシーンでは同じインスタンス内のノード GUID を指定する。</summary>
+    public string? TargetNodeId;
+    public Logical.Vector3 LocalOffset;
+    public Logical.Vector3 TargetOffset;
+    public LogicalScalar RestLength=LogicalScalar.One;
+    public LogicalScalar Stabilization=LogicalScalar.FromRatio(1,5);
 }
 
 public enum PhysicsCachePlaybackState:byte {

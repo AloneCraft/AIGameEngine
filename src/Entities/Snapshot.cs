@@ -203,9 +203,10 @@ public static class EcsSnapshotComponentCodec<T>where T:struct {
     private static string CanonicalTypeId(Type Type)=>Type.FullName??Type.Name;
 }
 
-public static class EcsSnapshotArtifactCodec {
+public static partial class EcsSnapshotArtifactCodec {
     private static readonly byte[]Magic=Encoding.ASCII.GetBytes("CGECSNP1");
-    private const uint Version=2;
+    private const uint LegacyVersion=2;
+    private const uint Version=3;
     private const int HeaderSize=80;
     private const int MaximumArtifactBytes=512*1024*1024;
     public static byte[]Write(string SchemaFingerprint,ulong Tick,string EventHash,IEnumerable<WorldCellId>CapturedCells,IEnumerable<EcsSnapshotEntityData>Entities){
@@ -218,16 +219,7 @@ public static class EcsSnapshotArtifactCodec {
         ValidateCanonical(Cells,OrderedEntities,CellSet);
         byte[]StateSection=WriteStateSection(Cells,OrderedEntities);
         string StateHash=Hash(StateSection);
-        byte[]Payload;
-        using(var Stream=new MemoryStream()){
-            using var Writer=new BinaryWriter(Stream,new UTF8Encoding(false),true);
-            Writer.Write(Tick);
-            Writer.Write(Convert.FromHexString(StateHash));
-            Writer.Write(Convert.FromHexString(EventHash));
-            Writer.Write(StateSection);
-            Writer.Flush();
-            Payload=Stream.ToArray();
-        }
+        byte[]Payload=WriteMessagePack(Tick,StateHash,EventHash,Cells,OrderedEntities);
         if(Payload.Length>MaximumArtifactBytes){ throw new InvalidOperationException("Snapshot artifact exceeds the maximum size."); }
         byte[]Result=new byte[checked(HeaderSize+Payload.Length)];
         Magic.CopyTo(Result,0);
@@ -238,20 +230,21 @@ public static class EcsSnapshotArtifactCodec {
         Payload.CopyTo(Result,HeaderSize);
         return Result;
     }
-    /// <summary>現在の版の Snapshot だけを読む。1.0 までセーブは互換を約束しないので、旧版は保存し直すよう案内して拒否する（ADR-0098 §5 の D）。</summary>
+    /// <summary>MessagePack 版と、直前のバイナリ版（バージョン 2）を読み込む。</summary>
     public static bool TryRead(ReadOnlySpan<byte>Artifact,string ExpectedSchema,out EcsSnapshotDocument?Document,out EcsSnapshotError Error){
         Document=null;
         if(Artifact.Length<HeaderSize||!Artifact[..Magic.Length].SequenceEqual(Magic)){ Error=Create(EcsSnapshotErrorCode.InvalidHeader,"Snapshot magic/header is invalid.");return false; }
         var FormatVersion=BinaryPrimitives.ReadUInt32LittleEndian(Artifact[8..]);
-        if(FormatVersion!=Version){ Error=Create(EcsSnapshotErrorCode.UnsupportedVersion,$"Snapshot version {FormatVersion} is unsupported; this engine reads only version {Version}. Save the world again with this engine version.");return false; }
+        if(FormatVersion is not (Version or LegacyVersion)){ Error=Create(EcsSnapshotErrorCode.UnsupportedVersion,$"Snapshot version {FormatVersion} is unsupported; this engine reads versions {LegacyVersion} and {Version}.");return false; }
         int PayloadLength=BinaryPrimitives.ReadInt32LittleEndian(Artifact[12..]);
-        if(PayloadLength<72||PayloadLength>MaximumArtifactBytes||Artifact.Length!=HeaderSize+PayloadLength){ Error=Create(EcsSnapshotErrorCode.InvalidLength,"Snapshot payload length is invalid.");return false; }
+        if(PayloadLength<(FormatVersion==LegacyVersion?72:1)||PayloadLength>MaximumArtifactBytes||Artifact.Length!=HeaderSize+PayloadLength){ Error=Create(EcsSnapshotErrorCode.InvalidLength,"Snapshot payload length is invalid.");return false; }
         string Schema=Convert.ToHexString(Artifact.Slice(16,32)).ToLowerInvariant();
         if(!string.Equals(Schema,ExpectedSchema,StringComparison.Ordinal)){ Error=Create(EcsSnapshotErrorCode.SchemaMismatch,$"Snapshot schema {Schema} does not match {ExpectedSchema}.");return false; }
         ReadOnlySpan<byte>Payload=Artifact[HeaderSize..];
         Span<byte>Checksum=stackalloc byte[32];
         SHA256.HashData(Payload,Checksum);
         if(!Checksum.SequenceEqual(Artifact.Slice(48,32))){ Error=Create(EcsSnapshotErrorCode.ChecksumMismatch,"Snapshot payload checksum is invalid.");return false; }
+        if(FormatVersion==Version){return TryReadMessagePack(Payload.ToArray(),Schema,out Document,out Error);}
         try {
             using var Stream=new MemoryStream(Payload.ToArray(),false);
             using var Reader=new BinaryReader(Stream,Encoding.UTF8,true);

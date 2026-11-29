@@ -6,7 +6,7 @@ namespace CSharpGameEngine.Runtime.Android;
 
 internal sealed unsafe class AndroidGpuFrameTiming {
     private const int TimeElapsed=0x88BF,GpuDisjoint=0x8FBB,CounterBits=0x8864,Result=0x8866,ResultAvailable=0x8867;
-    private const int Passes=3,Slots=4,SampleEvery=8;
+    private const int Passes=6,Slots=4,SampleEvery=8;
     private readonly delegate* unmanaged<uint,uint,void> Begin;
     private readonly delegate* unmanaged<uint,void> End;
     private readonly delegate* unmanaged<uint,uint,uint*,void> ReadAvailable;
@@ -18,13 +18,14 @@ internal sealed unsafe class AndroidGpuFrameTiming {
     private readonly int[] Value=[0];
     private readonly Sample[] Context=new Sample[Slots];
     private int Head,Pending,Frames,Writing=-1;
-    private int Active,Completed,Rejected;
-    private long StartedCpu;
-    internal enum Pass { Shadows,Geometry,Display }
+    private int Active,RecordedPasses,Submitted,Completed,Rejected,DisjointPolls,FullSkips,WaitingPolls;
+    private long StartedCpu,LastQueueReport=Stopwatch.GetTimestamp();
+    internal enum Pass { Shadows,ReceiverDepth,Occlusion,Geometry,VisibilityDepth,Display }
 
     private struct Sample {
         internal bool Invalid;
-        internal int Frame,Resolution,VirtualPages;
+        internal int Frame,Resolution,VirtualPages,PassMask;
+        internal bool Has(Pass Stage)=>(this.PassMask&(1<<(int)Stage))!=0;
     }
 
     [DllImport("libEGL.so",EntryPoint="eglGetProcAddress")]
@@ -66,22 +67,23 @@ internal sealed unsafe class AndroidGpuFrameTiming {
 
     internal void StartFrame(){
         this.Frames++;
+        this.RecordedPasses=0;
         if(this.Synchronous){
             if(this.Frames%SampleEvery==0){GL.GlFinish();this.Writing=0;}
             return;
         }
         GL.GlGetIntegerv(GpuDisjoint,this.Value,0);
         if(this.Value[0]!=0){
+            this.DisjointPolls++;
             for(var I=0;I<this.Pending;I++){this.Context[(this.Head+I)%Slots].Invalid=true;}
         }
         while(this.Pending>0){
             uint Available=0;
             this.ReadAvailable(this.Queries[this.Head*Passes+Passes-1],ResultAvailable,&Available);
-            if(Available==0){break;}
+            if(Available==0){this.WaitingPolls++;break;}
             var Sample=this.Context[this.Head];
             if(!Sample.Invalid){
-                var First=this.Head*Passes;
-                this.Report(Sample,First,this.ReadMicroseconds(First),this.ReadMicroseconds(First+1),this.ReadMicroseconds(First+2));
+                this.Report(Sample,this.Head);
                 this.Completed++;
             }else{this.Rejected++;}
             this.Head=(this.Head+1)%Slots;
@@ -90,14 +92,22 @@ internal sealed unsafe class AndroidGpuFrameTiming {
         if(this.Frames==120&&this.Completed==0){
             global::Android.Util.Log.Warn("AigeGpuReport",$"timer_no_samples pending={this.Pending} disjoint={this.Rejected} gl_error={GL.GlGetError()}");
         }
-        if(this.Frames%SampleEvery==0&&this.Pending<Slots){
-            this.Writing=(this.Head+this.Pending)%Slots;
+        if(this.Frames%SampleEvery==0){
+            if(this.Pending<Slots){this.Writing=(this.Head+this.Pending)%Slots;}
+            else{this.FullSkips++;}
+        }
+        var Now=Stopwatch.GetTimestamp();
+        if(Now-this.LastQueueReport>=Stopwatch.Frequency){
+            this.LastQueueReport=Now;
+            global::Android.Util.Log.Info("AigeGpuQueryQueue",
+                $"frame={this.Frames} submitted={this.Submitted} completed={this.Completed} disjoint_rejected={this.Rejected} disjoint_polls={this.DisjointPolls} full_skips={this.FullSkips} waiting_polls={this.WaitingPolls} pending={this.Pending}");
         }
     }
 
     internal void BeginPass(Pass Stage){
         if(this.Writing<0){return;}
         this.Active=this.Writing*Passes+(int)Stage;
+        this.RecordedPasses|=1<<(int)Stage;
         this.StartedCpu=Stopwatch.GetTimestamp();
         if(!this.Synchronous){this.Begin(TimeElapsed,this.Queries[this.Active]);}
     }
@@ -114,12 +124,13 @@ internal sealed unsafe class AndroidGpuFrameTiming {
 
     internal void FinishFrame(int Resolution,int Pages){
         if(this.Writing<0){return;}
-        var Sample=new Sample(){Frame=this.Frames,Resolution=Resolution,VirtualPages=Pages};
+        var Sample=new Sample(){Frame=this.Frames,Resolution=Resolution,VirtualPages=Pages,PassMask=this.RecordedPasses};
         if(this.Synchronous){
-            this.Report(Sample,0,(ulong)ToMicroseconds(this.SynchronizedTicks[0]),(ulong)ToMicroseconds(this.SynchronizedTicks[1]),(ulong)ToMicroseconds(this.SynchronizedTicks[2]));
+            this.Report(Sample,0);
         }else{
             this.Context[this.Writing]=Sample;
             this.Pending++;
+            this.Submitted++;
         }
         this.Writing=-1;
     }
@@ -131,8 +142,20 @@ internal sealed unsafe class AndroidGpuFrameTiming {
     }
     private static long ToMicroseconds(long Ticks)=>Ticks*1_000_000/Stopwatch.Frequency;
 
-    private void Report(Sample Sample,int First,ulong Shadow,ulong Geometry,ulong Display){
+    private void Report(Sample Sample,int Slot){
+        long Elapsed(Pass Stage)=>!Sample.Has(Stage)?0:this.Synchronous
+            ?ToMicroseconds(this.SynchronizedTicks[(int)Stage])
+            :(long)this.ReadMicroseconds(Slot*Passes+(int)Stage);
+        long Cpu(Pass Stage)=>Sample.Has(Stage)?ToMicroseconds(this.CpuTicks[Slot*Passes+(int)Stage]):0;
+        var Receiver=Elapsed(Pass.ReceiverDepth);
+        var Occlusion=Elapsed(Pass.Occlusion);
+        var Geometry=Elapsed(Pass.Geometry);
+        var Visibility=Elapsed(Pass.VisibilityDepth);
+        var ReceiverCpu=Cpu(Pass.ReceiverDepth);
+        var OcclusionCpu=Cpu(Pass.Occlusion);
+        var GeometryCpu=Cpu(Pass.Geometry);
+        var VisibilityCpu=Cpu(Pass.VisibilityDepth);
         global::Android.Util.Log.Info("AigeGpuReport",
-            $"frame={Sample.Frame} shadow_us={Shadow} geometry_us={Geometry} display_us={Display} shadow_cpu_us={ToMicroseconds(this.CpuTicks[First])} geometry_cpu_us={ToMicroseconds(this.CpuTicks[First+1])} display_cpu_us={ToMicroseconds(this.CpuTicks[First+2])} resolution_pct={Sample.Resolution} virtual_pages={Sample.VirtualPages} mode={(this.Synchronous?"sync":"query")}");
+            $"frame={Sample.Frame} shadow_us={Elapsed(Pass.Shadows)} geometry_us={Receiver+Occlusion+Geometry+Visibility} display_us={Elapsed(Pass.Display)} shadow_cpu_us={Cpu(Pass.Shadows)} geometry_cpu_us={ReceiverCpu+OcclusionCpu+GeometryCpu+VisibilityCpu} display_cpu_us={Cpu(Pass.Display)} receiver_depth_us={Receiver} occlusion_us={Occlusion} main_geometry_us={Geometry} visibility_depth_us={Visibility} receiver_depth_cpu_us={ReceiverCpu} occlusion_cpu_us={OcclusionCpu} main_geometry_cpu_us={GeometryCpu} visibility_depth_cpu_us={VisibilityCpu} pass_mask={Sample.PassMask} resolution_pct={Sample.Resolution} virtual_pages={Sample.VirtualPages} mode={(this.Synchronous?"sync":"query")}");
     }
 }

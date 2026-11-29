@@ -13,7 +13,9 @@ internal static class PlaytestPhysicsReport {
     private const int MaximumPairs=8;
 
     internal static void Write(Utf8JsonWriter Writer,ReferenceFrameId Frame,int MinimumSubsteps,int MaximumSubsteps,DeterministicPhysicsWorld? World,
-        Func<Logical.Vector3,Vector2?>? Project=null,Func<Entity,string?>? ResolveScene=null){
+        Func<Logical.Vector3,Vector2?>? Project=null,Func<Entity,string?>? ResolveScene=null,
+        IReadOnlyList<CrossFrameSphereImpactSample>? CrossFrameImpacts=null,OrbitalConservationSample? Orbit=null,
+        CrossFrameContactSolveExecution? CrossFrameSolve=null){
         Writer.WriteStartObject("physicsPrecision");
         Writer.WriteString("storageProfile",LogicalNumeric.ProfileId);
         Writer.WriteString("storageSelection","gameBuild");
@@ -39,11 +41,16 @@ internal static class PlaytestPhysicsReport {
         Writer.WriteEndObject();
         Writer.WriteBoolean("domainAvailable",World!=null);
         List<PhysicsContactManifold> Contacts=[];
-        World?.CollectContactManifolds(Contacts,MaximumPairs+1);
+        World?.CollectDiagnosticContactManifolds(Contacts,MaximumPairs+1);
         var Samples=Contacts.Take(MaximumPairs);
         Writer.WriteString("contactKernelSelection",Samples.Any(Contact=>Contact.SphereArithmetic.HasValue)?"perContact":"notRecorded");
         if(World!=null){
             Writer.WriteNumber("bodyCount",World.BodyCount);
+            if(World.LastContactSolve is { } Solve){
+                Writer.WriteStartObject("localContactSolver");
+                WriteContactSolve(Writer,Solve);
+                Writer.WriteEndObject();
+            }
             List<PhysicsDebugBody> Body=[];
             World.CollectDebugBodies(Body,1);
             if(Body.Count>0){
@@ -63,6 +70,12 @@ internal static class PlaytestPhysicsReport {
                 if(ResolveScene?.Invoke(Contact.First) is { } FirstScene){Writer.WriteString("firstSceneDefinition",FirstScene);}
                 if(ResolveScene?.Invoke(Contact.Second) is { } SecondScene){Writer.WriteString("secondSceneDefinition",SecondScene);}
                 Writer.WriteString("arithmetic",Contact.SphereArithmetic?.ToString()??"Unrecorded");
+                if(Contact.SpherePrecisionReason is { } Reason){Writer.WriteString("precisionReason",Reason.ToString());}
+                if(Contact.ConstraintIslandId is { } Island){
+                    Writer.WriteString("constraintIslandId",Island.ToString(CultureInfo.InvariantCulture));
+                }else{
+                    Writer.WriteNull("constraintIslandId");
+                }
                 Writer.WriteStartArray("points");
                 foreach(var Point in Contact.Points){
                     Writer.WriteStartObject();
@@ -81,7 +94,81 @@ internal static class PlaytestPhysicsReport {
             }
             Writer.WriteEndArray();
         }
+        if(World?.RecordedSpherePrecisionTransitions is { } Transitions){
+            Writer.WriteBoolean("spherePrecisionTransitionsTruncated",World.SpherePrecisionTransitionsTruncated);
+            Writer.WriteStartArray("spherePrecisionTransitions");
+            foreach(var Transition in Transitions){
+                Writer.WriteStartObject();
+                Writer.WriteNumber("tick",Transition.Tick);
+                Writer.WriteString("pairId",Transition.PairId.ToString("x16",CultureInfo.InvariantCulture));
+                Writer.WriteString("from",Transition.From.ToString());
+                Writer.WriteString("to",Transition.To.ToString());
+                Writer.WriteString("reason",Transition.Reason.ToString());
+                Writer.WriteEndObject();
+            }
+            Writer.WriteEndArray();
+        }
+        if(CrossFrameSolve is { } CrossFrame){
+            Writer.WriteStartObject("crossFrameContactSolver");
+            Writer.WriteNumber("tick",CrossFrame.Tick);
+            Writer.WriteNumber("coupledLocalConstraints",CrossFrame.CoupledLocalConstraints);
+            WriteContactSolve(Writer,CrossFrame.Solve);
+            Writer.WriteEndObject();
+        }
+        if(CrossFrameImpacts!=null){WriteCrossFrameImpacts(Writer,CrossFrameImpacts);}
+        if(Orbit is { } Sample){WriteOrbitalConservation(Writer,Sample);}
         Writer.WriteEndObject();
+    }
+
+    private static void WriteContactSolve(Utf8JsonWriter Writer,in ContactSolveExecution Solve){
+        Writer.WriteNumber("workerLimit",Solve.WorkerLimit);
+        Writer.WriteNumber("constraints",Solve.ConstraintCount);
+        if(Solve.IslandCount is { } Islands){Writer.WriteNumber("islands",Islands);}
+        else{Writer.WriteNull("islands");}
+        Writer.WriteString("dispatch",Solve.UsedParallelDispatch?"parallel":"serial");
+    }
+
+    private static void WriteOrbitalConservation(Utf8JsonWriter Writer,in OrbitalConservationSample Sample){
+        Writer.WriteStartObject("orbitalConservation");
+        Writer.WriteString("status",Sample.Status.ToString());
+        Writer.WriteString("inertialFrameId",Sample.InertialRoot.ToString());
+        Writer.WriteNumber("publishedTick",Sample.PublishedTick);
+        Writer.WriteNumber("integratedTick",Sample.IntegratedTick);
+        Writer.WriteNumber("bodyCount",Sample.BodyCount);
+        Writer.WriteString("metresPerLengthUnit",Sample.MetresPerUnit.ToStringInvariant());
+        if(Sample.Status==OrbitalStepStatus.Success){
+            var Values=Sample.Values;
+            WriteVector(Writer,"linearMomentum",new(Values.LinearMomentum.Primary.R,Values.LinearMomentum.Primary.U,Values.LinearMomentum.Primary.F));
+            WriteVector(Writer,"linearMomentumResidual",new(Values.LinearMomentum.Residual.R,Values.LinearMomentum.Residual.U,Values.LinearMomentum.Residual.F));
+            WriteVector(Writer,"angularMomentum",new(Values.AngularMomentum.R,Values.AngularMomentum.U,Values.AngularMomentum.F));
+            Writer.WriteString("kineticEnergy",Values.KineticEnergy.ToStringInvariant());
+            Writer.WriteString("potentialEnergy",Values.PotentialEnergy.ToStringInvariant());
+            Writer.WriteString("totalEnergy",Values.TotalEnergy.ToStringInvariant());
+        }
+        Writer.WriteEndObject();
+    }
+
+    private static void WriteCrossFrameImpacts(Utf8JsonWriter Writer,IReadOnlyList<CrossFrameSphereImpactSample> Samples){
+        const int Limit=PhysicsDomainRegistry.MaximumCrossFrameImpactSamples;
+        Writer.WriteBoolean("crossFrameSphereImpactsTruncated",Samples.Count>Limit);
+        Writer.WriteStartArray("crossFrameSphereImpacts");
+        foreach(var Sample in Samples.Take(Limit)){
+            Writer.WriteStartObject();
+            Writer.WriteNumber("tick",Sample.Tick);
+            Writer.WriteString("secondsIntoTick",Sample.Seconds.ToStringInvariant());
+            Writer.WriteString("firstFrameId",Sample.FirstFrame.ToString());
+            Writer.WriteString("secondFrameId",Sample.SecondFrame.ToString());
+            Writer.WriteNumber("firstEntityId",Sample.Contact.Pair.First.Entity.Id);
+            Writer.WriteNumber("secondEntityId",Sample.Contact.Pair.Second.Entity.Id);
+            WriteVector(Writer,"firstBodyOriginMetres",Sample.Contact.FirstBodyOrigin);
+            WriteVector(Writer,"offsetMetres",Sample.Contact.Offset);
+            WriteVector(Writer,"normal",Sample.Contact.Normal);
+            if(Sample.Penetration is { } Depth){Writer.WriteString("penetrationMetres",Depth.ToStringInvariant());}
+            else{Writer.WriteNull("penetrationMetres");}
+            Writer.WriteString("normalImpulseNewtonSeconds",Sample.NormalImpulse.ToStringInvariant());
+            Writer.WriteEndObject();
+        }
+        Writer.WriteEndArray();
     }
 
     internal static Vector2? ProjectContact(Vector3 CameraRelative,in RenderView View){
@@ -95,15 +182,19 @@ internal static class PlaytestPhysicsReport {
     }
 
     private static void WritePosition(Utf8JsonWriter Writer,Logical.Vector3 Position){
-        Writer.WriteStartObject("positionMetres");
-        Writer.WriteString("R",Position.R.ToStringInvariant());
-        Writer.WriteString("U",Position.U.ToStringInvariant());
-        Writer.WriteString("F",Position.F.ToStringInvariant());
-        Writer.WriteEndObject();
+        WriteVector(Writer,"positionMetres",Position);
         Writer.WriteStartObject("positionMinusFloat32Metres");
         WriteDifference(Writer,"R",Position.R);
         WriteDifference(Writer,"U",Position.U);
         WriteDifference(Writer,"F",Position.F);
+        Writer.WriteEndObject();
+    }
+
+    private static void WriteVector(Utf8JsonWriter Writer,string Name,Logical.Vector3 Value){
+        Writer.WriteStartObject(Name);
+        Writer.WriteString("R",Value.R.ToStringInvariant());
+        Writer.WriteString("U",Value.U.ToStringInvariant());
+        Writer.WriteString("F",Value.F.ToStringInvariant());
         Writer.WriteEndObject();
     }
 

@@ -1,9 +1,95 @@
 using System.Numerics;
 using CSharpGameEngine.Numerics;
+using Fixed192=CSharpGameEngine.Numerics.FixedScalar<CSharpGameEngine.Numerics.Q96_96>;
 
 namespace CSharpGameEngine.Entities.Tests;
 
 public sealed class GenericSpaceSpec {
+    [Fact]
+    public void RenderMatrixPreservesFractionalTranslationAndAffineBasis(){
+        var Origin=Fixed192.FromInt64(1L<<60);
+        var Offset=new Fixed192(new(1UL<<63,0,0));
+        var Two=Fixed192.FromInt64(2);
+        var Three=Fixed192.FromInt64(3);
+        var Four=Fixed192.FromInt64(4);
+        var Pose=new Space<Fixed192>.AffineTransform(new(Two,default,default),new(Three,Four,default),
+            new(default,default,Two),new(Origin+Offset,Origin-Offset,Origin));
+        Assert.True(CSharpGameEngine.Rendering.Rendering<Fixed192>.TryCreateCameraRelativeMatrix<Fixed192>(
+            Pose,new(Origin,Origin,Origin),out var Matrix));
+        Assert.Equal(new Matrix4x4(2,0,0,0,3,4,0,0,0,0,2,0,MathF.ScaleB(1f,-33),-MathF.ScaleB(1f,-33),0,1),Matrix);
+
+        var InvalidBasis=new Space<double>.AffineTransform(new(1,0,0),new(0,double.MaxValue,0),new(0,0,1),default);
+        Assert.False(CSharpGameEngine.Rendering.Rendering<double>.TryCreateCameraRelativeMatrix<FloatingPointMath<double>>(
+            InvalidBasis,default,out var Rejected));
+        Assert.Equal(default,Rejected);
+    }
+
+    [Fact]
+    public void TypedAffineTransformsComposeScaleRotationAndTranslation(){
+        Check<float,FloatingPointMath<float>>(static Value=>Value);
+        Check<double,FloatingPointMath<double>>(static Value=>Value);
+        Check<Fixed192,Fixed192>(static Value=>Fixed192.FromInt64(Value));
+
+        static void Check<T,TMath>(Func<int,T> Number) where T:unmanaged where TMath:struct,IScalarMath<T> {
+            var Zero=Number(0);
+            var First=new Space<T>.Transform(new(Number(10),Number(3),Number(-1)),
+                new(Zero,Number(2),Zero,Zero),new(Number(2),Number(3),Number(-4)));
+            var Second=new Space<T>.Transform(new(Number(1),Number(2),Number(3)),
+                new(Zero,Zero,Zero,Number(1)),new(Number(3),Number(-1),Number(2)));
+            Assert.True(Space<T>.TryCreateAffineTransform<TMath>(First,out var A));
+            Assert.True(Space<T>.TryCreateAffineTransform<TMath>(Second,out var B));
+            var Point=new Space<T>.Position(Number(1),Number(2),Number(3));
+            var Direction=new Space<T>.Vector3(Point.R,Point.U,Point.F);
+            Assert.True(A.TryTransformVector<TMath>(Direction,out Direction));
+            Assert.Equal(new Space<T>.Vector3(Number(-2),Number(6),Number(12)),Direction);
+            Assert.True(A.TryTransformPoint<TMath>(Point,out var Sequential));
+            Assert.True(B.TryTransformPoint<TMath>(Sequential,out Sequential));
+            Assert.True(A.TryThen<TMath>(B,out B));
+            Assert.True(B.TryTransformPoint<TMath>(Point,out Point));
+            Assert.Equal(new Space<T>.Position(Number(25),Number(-7),Number(25)),Point);
+            Assert.Equal(Sequential,Point);
+        }
+    }
+
+    [Fact]
+    public void AffineTransformRejectsNonFiniteInputAndDoesNotPublishAnOverflowingPoint(){
+        var Pose=new Space<double>.Transform(new(double.PositiveInfinity,0,0),new(0,0,0,1),new(1,1,1));
+        Assert.False(Space<double>.TryCreateAffineTransform<FloatingPointMath<double>>(Pose,out var Affine));
+        Assert.Equal(default,Affine);
+        Pose.Position=new(double.MaxValue,0,0);
+        Assert.True(Space<double>.TryCreateAffineTransform<FloatingPointMath<double>>(Pose,out Affine));
+        Assert.False(Affine.TryTransformPoint<FloatingPointMath<double>>(new(double.MaxValue,2,3),out var Point));
+        Assert.Equal(default,Point);
+    }
+
+#if !CGE_NUMERIC_FLOAT && !CGE_NUMERIC_DOUBLE
+    [Fact]
+    public void GameProfileProjectsOppositeStorageEndpoints(){
+        var Point=new Space<LogicalScalar>.Position(LogicalScalar.MaxValue,LogicalScalar.MinValue,LogicalScalar.One);
+        var Origin=new Space<LogicalScalar>.Position(LogicalScalar.MinValue,LogicalScalar.MaxValue,default);
+        Assert.True(Space<LogicalScalar>.TryProjectRelativeToSingle<ProfileScalarMath>(Point,Origin,out var Relative));
+        var Magnitude=MathF.ScaleB(1f,LogicalScalar.TotalBits-LogicalScalar.FractionalBits);
+        Assert.Equal(new System.Numerics.Vector3(Magnitude,-Magnitude,1f),Relative);
+    }
+#endif
+
+    [Fact]
+    public void RenderingDifferenceCanExceedEitherFixedPointEndpoint(){
+        var Maximum=new Fixed192(new(ulong.MaxValue,ulong.MaxValue,long.MaxValue));
+        var Minimum=new Fixed192(new(0,0,long.MinValue));
+        var Point=new Space<Fixed192>.Position(Maximum,Minimum,Fixed192.One);
+        var Origin=new Space<Fixed192>.Position(Minimum,Maximum,default);
+        Assert.False(Space<Fixed192>.TryRelativeTo<Fixed192>(Point,Origin,out _));
+        Assert.True(Space<Fixed192>.TryProjectRelativeToSingle<Fixed192>(Point,Origin,out var Relative));
+        Assert.Equal(new System.Numerics.Vector3(MathF.ScaleB(1f,96),-MathF.ScaleB(1f,96),1f),Relative);
+    }
+
+    [Fact]
+    public void RenderingDifferenceRejectsNonfiniteSinglePrecisionWithoutPartialOutput(){
+        Assert.False(Space<double>.TryProjectRelativeToSingle<FloatingPointMath<double>>(
+            new(1d,double.MaxValue,0d),default,out var Relative));
+        Assert.Equal(default,Relative);
+    }
     [Fact]
     public void FixedScalarsShareStandardArithmeticConstraintsWithFloatingPoint(){
         Assert.Equal(7f,Evaluate(4f,2f,1f));

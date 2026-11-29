@@ -2,11 +2,14 @@ using System.Numerics;
 using System.Text.Json.Nodes;
 using CSharpGameEngine.Geometry;
 using CSharpGameEngine.Import.Gltf;
+using CSharpGameEngine.Numerics;
 using CSharpGameEngine.Rendering;
 
 namespace AIGameEngine.Studio;
 
 internal sealed partial record ScenePreviewGeometry {
+    internal Logical.Vector3 SceneOrigin { get; private init; }
+
     internal static ScenePreviewGeometry Read(string Text,string GameDirectory,string? TemplateDirectory,CancellationToken Token)=>
         Read(Text,AssetPath=>{
             var PathName=FindAsset(GameDirectory,AssetPath)??FindAsset(TemplateDirectory,AssetPath);
@@ -16,6 +19,7 @@ internal sealed partial record ScenePreviewGeometry {
     internal static ScenePreviewGeometry Read(string Text,Func<string,ImportedScene?> Resolve,CancellationToken Token){
         var Scene=JsonNode.Parse(Text);
         var Root=Scene?["root"]?.AsObject()??throw new InvalidDataException("シーンにルートがありません。");
+        var Origin=ReadSceneOrigin(TransformOf(ComponentsOf(Root))?["Position"]);
         var Models=new Dictionary<string,ImportedScene?>(StringComparer.Ordinal);
         var Vertices=new List<float>();
         var Nodes=new List<string>();
@@ -31,9 +35,9 @@ internal sealed partial record ScenePreviewGeometry {
         var UseUnrealFilmic=false;
         var HasSun=false;
         float? ShadowBiasMeters=null;
-        void ReadLighting(JsonObject Node,Matrix4x4 Parent){
+        void ReadLighting(JsonObject Node,Matrix4x4 Parent,bool IsRoot=false){
             var Components=ComponentsOf(Node);
-            var World=WorldOf(Components,Parent);
+            var World=WorldOf(Components,Parent,IsRoot);
             foreach(var Component in Components){
                 var Members=Component["members"];
                 if((string?)Component["type"]=="CSharpGameEngine.Runtime.Lighting.SkyLight"){
@@ -69,7 +73,7 @@ internal sealed partial record ScenePreviewGeometry {
             }
             if(Node["children"] is JsonArray Children){foreach(var Child in Children.OfType<JsonObject>()){ReadLighting(Child,World);}}
         }
-        ReadLighting(Root,Matrix4x4.Identity);
+        ReadLighting(Root,Matrix4x4.Identity,IsRoot:true);
         SunRadiance*=ExposureScale;
         var SkyRadiance=SkyTint*(.36f*SkyIntensity*ExposureScale);
         AtmosphereRadiance*=ExposureScale;
@@ -78,6 +82,7 @@ internal sealed partial record ScenePreviewGeometry {
             Matrix4x4 World,Vector3 Color,int NodeIndex,ImportedWorldGrid? Grid=null){
             if(!Matrix4x4.Invert(World,out var Inverse)){return;}
             var NormalMatrix=Matrix4x4.Transpose(Inverse);
+            var Phase=Grid is { GridSizeMeters:>0 } GridMaterial?GridPhase(Origin,MathF.Max(GridMaterial.GridSizeMeters,.001f)):Vector3.Zero;
             foreach(var Index in Indices){
                 var Position=Vector3.Transform(Positions[(int)Index],World);
                 var Normal=Vector3.TransformNormal(Normals[(int)Index],NormalMatrix);
@@ -93,6 +98,7 @@ internal sealed partial record ScenePreviewGeometry {
                 Vertices.Add(Main.X);Vertices.Add(Main.Y);Vertices.Add(Main.Z);
                 Vertices.Add(Sub.X);Vertices.Add(Sub.Y);Vertices.Add(Sub.Z);
                 Vertices.Add(Direct);
+                Vertices.Add(Phase.X);Vertices.Add(Phase.Y);Vertices.Add(Phase.Z);
             }
         }
         ImportedScene? ReadModel(string AssetPath){
@@ -102,10 +108,10 @@ internal sealed partial record ScenePreviewGeometry {
             if(Imported==null){Missing++;}
             return Imported;
         }
-        void Visit(JsonObject Node,Matrix4x4 Parent){
+        void Visit(JsonObject Node,Matrix4x4 Parent,bool IsRoot=false){
             Token.ThrowIfCancellationRequested();
             var Components=ComponentsOf(Node);
-            var World=WorldOf(Components,Parent);
+            var World=WorldOf(Components,Parent,IsRoot);
             var Index=Nodes.Count;
             Nodes.Add((string)Node["id"]!);
             foreach(var Component in Components){
@@ -133,10 +139,10 @@ internal sealed partial record ScenePreviewGeometry {
             }
             if(Node["children"] is JsonArray Children){foreach(var Child in Children.OfType<JsonObject>()){Visit(Child,World);}}
         }
-        Visit(Root,Matrix4x4.Identity);
-        if(Vertices.Count==0){return new([],Nodes.ToArray(),Vector3.Zero,1,Missing,LightDirection,SunRadiance,SkyRadiance,ShadowBiasMeters,AtmosphereRadiance,UseUnrealFilmic);}
+        Visit(Root,Matrix4x4.Identity,IsRoot:true);
+        if(Vertices.Count==0){return new([],Nodes.ToArray(),Vector3.Zero,1,Missing,LightDirection,SunRadiance,SkyRadiance,ShadowBiasMeters,AtmosphereRadiance,UseUnrealFilmic){SceneOrigin=Origin};}
         return new(Vertices.ToArray(),Nodes.ToArray(),(Minimum+Maximum)*.5f,MathF.Max(1,(Maximum-Minimum).Length()*.5f),
-            Missing,LightDirection,SunRadiance,SkyRadiance,ShadowBiasMeters,AtmosphereRadiance,UseUnrealFilmic);
+            Missing,LightDirection,SunRadiance,SkyRadiance,ShadowBiasMeters,AtmosphereRadiance,UseUnrealFilmic){SceneOrigin=Origin};
     }
 
     internal static IEnumerable<string> MeshAssets(string Text){
@@ -158,18 +164,45 @@ internal sealed partial record ScenePreviewGeometry {
     private static JsonObject[] ComponentsOf(JsonObject Node)=>(Node["components"] as JsonArray??[]).OfType<JsonObject>().ToArray();
     internal static Vector3 RelativeToSceneRoot(string Text,Vector3 Position){
         var Root=JsonNode.Parse(Text)?["root"]?.AsObject()??throw new InvalidDataException("シーンにルートがありません。");
-        if(!Matrix4x4.Invert(WorldOf(ComponentsOf(Root),Matrix4x4.Identity),out var Inverse)){
+        if(!Matrix4x4.Invert(WorldOf(ComponentsOf(Root),Matrix4x4.Identity,IsRoot:true),out var Inverse)){
             throw new InvalidOperationException("シーンルートの変換を逆変換できません。");
         }
         return Vector3.Transform(Position,Inverse);
     }
 
-    private static Matrix4x4 WorldOf(JsonObject[] Components,Matrix4x4 Parent){
-        var Transform=Components.FirstOrDefault(C=>(string?)C["type"]=="CSharpGameEngine.Entities.Transform")?["members"];
+    private static JsonNode? TransformOf(JsonObject[] Components)=>
+        Components.FirstOrDefault(C=>(string?)C["type"]=="CSharpGameEngine.Entities.Transform")?["members"];
+
+    private static Matrix4x4 WorldOf(JsonObject[] Components,Matrix4x4 Parent,bool IsRoot){
+        var Transform=TransformOf(Components);
         return Transform==null?Parent:
             Matrix4x4.CreateScale(Vector(Transform["Scale"],Vector3.One))*
             Matrix4x4.CreateFromQuaternion(Rotation(Transform["Rotation"]))*
-            Matrix4x4.CreateTranslation(Vector(Transform["Position"],Vector3.Zero))*Parent;
+            Matrix4x4.CreateTranslation(IsRoot?Vector3.Zero:Vector(Transform["Position"],Vector3.Zero))*Parent;
+    }
+
+    private static Logical.Vector3 ReadSceneOrigin(JsonNode? Position){
+        LogicalScalar Axis(string Name){
+            var Value=(Position as JsonObject)?[Name];
+            if(Value==null){return default;}
+            if(LogicalScalar.TryParseInvariant(Value.ToString(),out var Parsed)){return Parsed;}
+            throw new InvalidDataException($"シーンルートの {Name} 座標を論理座標に変換できません。");
+        }
+        return new(Axis("R"),Axis("U"),Axis("F"));
+    }
+
+    internal bool TryProjectPosition(Logical.Vector3 Position,out Vector3 Relative){
+        Relative=default;
+        var Origin=this.SceneOrigin;
+        return LogicalScalar.TrySubtract(Position.R,Origin.R,out var R)
+            &&LogicalScalar.TrySubtract(Position.U,Origin.U,out var U)
+            &&LogicalScalar.TrySubtract(Position.F,Origin.F,out var F)
+            &&new Logical.Vector3(R,U,F).TryToSingle(out Relative);
+    }
+
+    private static Vector3 GridPhase(Logical.Vector3 Origin,float Spacing){
+        if(!LogicalScalar.TryFromSingle(Spacing,out var Period)||Period.IsZero){return default;}
+        return new Logical.Vector3(Origin.R%Period,Origin.U%Period,Origin.F%Period).TryToSingle(out var Phase)?Phase:default;
     }
 
     private static string? FindAsset(string? Root,string AssetPath){

@@ -20,6 +20,16 @@ public sealed class Audio {
     public int DroppedRequests { get;private set;}
     /// <summary>鳴らし終えた(または捨てた)要求の数。</summary>
     public int FlushedRequests { get;private set;}
+    /// <summary>起動やシーン読み込み中に、最初に使うクリップを読み込む。Windows では再生デバイスも準備する。音は再生しない。</summary>
+    public void Prepare(ReadOnlySpan<SoundAsset> Sounds){
+        var Loaded=false;
+        foreach(var Sound in Sounds){
+            Loaded|=this.Load(Sound.Path) is not null;
+        }
+#if !CGE_PLATFORM_ANDROID && !CGE_PLATFORM_BROWSER
+        if(Loaded){ this.Host.EnsureAudioDevice(); }
+#endif
+    }
     /// <summary>
     /// <paramref name="Source"/>(Entity)の位置から鳴らす。リスナーとの距離で音量が下がり、左右に振られる。
     /// <paramref name="Sound"/>は型付きの参照(<c>Assets.Sounds.Jump</c>。<c>Assets/Sounds/Jump.wav</c>)。モデルや画像は渡せない。
@@ -47,7 +57,13 @@ public sealed class Audio {
                 Gain*=Mix.Attenuation;
                 Pan=Mix.Pan;
             }
+#if CGE_PLATFORM_ANDROID
+            if(this.Host.PlayOneShot(Clip,Gain,Pan)&&Value.Local&&global::CSharpGameEngine.Runtime.Android.AndroidGameAudio.ReportLocalPlayback){
+                global::Android.Util.Log.Info("AigeAudioReport",$"stage=started asset={Uri.EscapeDataString(Value.Sound.Replace('\\','/'))}");
+            }
+#else
             this.Host.PlayOneShot(Clip,Gain,Pan);
+#endif
         }
         this.Pending.Clear();
     }

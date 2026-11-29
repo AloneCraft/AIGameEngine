@@ -5,16 +5,18 @@ using Microsoft.AspNetCore.StaticFiles;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.FileProviders;
 using Microsoft.Extensions.Hosting;
+using Microsoft.AspNetCore.Http;
 
 namespace AIGameEngine.Studio;
 
-internal sealed class BrowserGamePreview(WebApplication Host,string Url,PhysicalFileProvider Files):IAsyncDisposable {
+internal sealed class BrowserGamePreview(WebApplication Host,string Url,PhysicalFileProvider Files,BrowserStudioPlaytest? Playtest):IAsyncDisposable {
     internal string Url{get;}=Url;
 
-    internal static async Task<BrowserGamePreview> Start(string Root,CancellationToken Token,bool ServeStudio=false,int Port=0){
+    internal static async Task<BrowserGamePreview> Start(string Root,CancellationToken Token,bool ServeStudio=false,int Port=0,string? ProjectPath=null){
         if(!File.Exists(Path.Combine(Root,"index.html"))){throw new FileNotFoundException("発行したブラウザー版の index.html が見つかりません。",Root);}
         var Files=new PhysicalFileProvider(Root);
         WebApplication? Host=null;
+        BrowserStudioPlaytest? Playtest=null;
         try{
             var Types=new FileExtensionContentTypeProvider();
             Types.Mappings[".wasm"]="application/wasm";
@@ -24,16 +26,31 @@ internal sealed class BrowserGamePreview(WebApplication Host,string Url,Physical
             Builder.WebHost.ConfigureKestrel(Server=>Server.Listen(IPAddress.Loopback,Port));
             Builder.Services.Configure<HostOptions>(Options=>Options.ShutdownTimeout=TimeSpan.FromSeconds(2));
             Host=Builder.Build();
-            if(ServeStudio){BrowserStudioAi.Map(Host);}
-            Host.UseDefaultFiles(new DefaultFilesOptions{FileProvider=Files});
-            Host.UseStaticFiles(new StaticFileOptions{
-                FileProvider=Files,ContentTypeProvider=Types,ServeUnknownFileTypes=true,
-                OnPrepareResponse=Response=>Response.Context.Response.Headers["Cache-Control"]="no-store"
-            });
+            if(ServeStudio){
+                BrowserStudioAi.Map(Host);
+                Playtest=new(Host);
+            }
+            void UseFiles(IApplicationBuilder App){
+                App.UseDefaultFiles(new DefaultFilesOptions{FileProvider=Files});
+                App.UseStaticFiles(new StaticFileOptions{
+                    FileProvider=Files,ContentTypeProvider=Types,ServeUnknownFileTypes=true,
+                    OnPrepareResponse=Response=>Response.Context.Response.Headers["Cache-Control"]="no-store"
+                });
+            }
+            if(ProjectPath==null){UseFiles(Host);}
+            else{
+                Host.Use(async (Context,Next)=>{
+                    if(Context.Request.Host.Host!="127.0.0.1"){Context.Response.StatusCode=404;return;}
+                    await Next(Context);
+                });
+                Host.Map(new PathString(ProjectPath),UseFiles);
+            }
             await Host.StartAsync(Token);
-            return new(Host,Host.Urls.Single(),Files);
+            var Url=Host.Urls.Single()+(ProjectPath==null?"":ProjectPath+"/");
+            return new(Host,Url,Files,Playtest);
         }catch{
             if(Host!=null){await Host.DisposeAsync();}
+            if(Playtest!=null){await Playtest.DisposeAsync();}
             Files.Dispose();
             throw;
         }
@@ -42,8 +59,11 @@ internal sealed class BrowserGamePreview(WebApplication Host,string Url,Physical
     public async ValueTask DisposeAsync(){
         try{await Host.StopAsync().ConfigureAwait(false);}
         finally{
-            await Host.DisposeAsync().ConfigureAwait(false);
-            Files.Dispose();
+            try{await Host.DisposeAsync().ConfigureAwait(false);}
+            finally{
+                try{if(Playtest!=null){await Playtest.DisposeAsync().ConfigureAwait(false);}}
+                finally{Files.Dispose();}
+            }
         }
     }
 }

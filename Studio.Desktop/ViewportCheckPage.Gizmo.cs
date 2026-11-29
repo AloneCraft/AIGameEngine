@@ -11,6 +11,7 @@ namespace AIGameEngine.Studio;
 
 public sealed partial class ViewportCheckPage {
     private SceneGizmo? CurrentWorkspaceGizmo;
+    private readonly ViewportTransformShortcut TransformShortcuts=new();
     private bool DraggingWorkspaceAxis;
     private string? WorkspaceSelection;
     private string? WorkspaceGizmoMessage;
@@ -30,10 +31,10 @@ public sealed partial class ViewportCheckPage {
         var (Eye,Rotation)=this.Viewport.ViewPose;
         var Camera=new RenderPreviewCamera{
             Position=[Eye.X,Eye.Y,Eye.Z],Rotation=[Rotation.X,Rotation.Y,Rotation.Z,Rotation.W],
-            FovYRadians=2*MathF.Atan(.5f),NearZ=.04f,FarZ=10000,
+            FovYRadians=2*MathF.Atan(.5f),NearZ=CubeViewport.NearClipDepth,FarZ=CubeViewport.FarClipDepth,
         };
         var Size=new DrawingSize((int)this.ViewportHost.ActualWidth,(int)this.ViewportHost.ActualHeight);
-        var Gizmo=this.CurrentWorkspaceGizmo??=new SceneGizmo(Doc,Size,Camera);
+        var Gizmo=this.CurrentWorkspaceGizmo??=new SceneGizmo(Doc,Size,Camera,RelativeToRoot:true);
         Gizmo.Select(this.WorkspaceSelection);
         Gizmo.SetView(Camera,Size);
         Gizmo.Mode=(this.TransformMode.SelectedItem as ComboBoxItem)?.Tag as string??"Position";
@@ -43,6 +44,12 @@ public sealed partial class ViewportCheckPage {
     private void ChangeTransformMode(object Sender,SelectionChangedEventArgs Args){
         this.CancelWorkspaceDrag();
         this.DrawWorkspaceGizmo();
+    }
+
+    internal bool ApplyWorkspaceTransformShortcut(Windows.System.VirtualKey Key){
+        if(this.WorkspaceSelection==null||this.DraggingWorkspaceAxis||this.TransformShortcuts.Resolve(Key) is not { } Command){return false;}
+        this.TransformMode.SelectedItem=this.TransformMode.Items.OfType<ComboBoxItem>().Single(Item=>Equals(Item.Tag,Command.Mode));
+        return true;
     }
 
     internal bool BeginWorkspacePointer(double X,double Y){

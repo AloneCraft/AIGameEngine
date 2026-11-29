@@ -12,7 +12,8 @@ using Microsoft.UI.Xaml.Media.Imaging;
 using SkiaSharp;
 using Ellipse=Microsoft.UI.Xaml.Shapes.Ellipse;
 
-internal sealed class PhysicsDiagnosticsProbe(WorkspaceOptions Options,string Output,bool NativeGpu,string? ExpectedSubstepMode=null):Application {
+internal sealed class PhysicsDiagnosticsProbe(WorkspaceOptions Options,string Output,bool NativeGpu,string? ExpectedSubstepMode=null,
+    string? ReportPath=null):Application {
     private const string Game="PhysicsProbe";
     private Window? Window;
 
@@ -60,11 +61,115 @@ internal sealed class PhysicsDiagnosticsProbe(WorkspaceOptions Options,string Ou
         var Page=new StudioPage(Options);
         this.Window=new Window{Content=Page};
         Page.Loaded+=async (_,_)=>{
-            try{await Check(Page);}
+            try{
+                if(ReportPath==null){await Check(Page);}
+                else{await CheckReport(Page,ReportPath);}
+            }
             catch(Exception Error){Console.Error.WriteLine(Error);Environment.ExitCode=1;}
             finally{Page.Stop();this.Exit();}
         };
         this.Window.Activate();
+    }
+
+    private async Task CheckReport(StudioPage Page,string ReportFile){
+        using var Document=JsonDocument.Parse(File.ReadAllText(ReportFile));
+        var Precision=Document.RootElement.GetProperty("physicsPrecision");
+        var Impacts=Precision.TryGetProperty("crossFrameSphereImpacts",out var Found)?Found.EnumerateArray().ToArray():[];
+        var HasOrbit=Precision.TryGetProperty("orbitalConservation",out var Orbit);
+        var HasCrossSolver=Precision.TryGetProperty("crossFrameContactSolver",out var CrossSolver);
+        var Transitions=Precision.TryGetProperty("spherePrecisionTransitions",out var History)
+            ?History.EnumerateArray().ToArray():[];
+        if(Impacts.Length==0&&!HasOrbit&&Transitions.Length==0&&!HasCrossSolver){
+            throw new InvalidDataException("衝突、拘束ソルバー、精度切り替え、軌道の記録がありません。");
+        }
+        var Build=typeof(StudioPage).GetMethod("BuildPhysicsDiagnostics",BindingFlags.Instance|BindingFlags.NonPublic)
+            ??throw new MissingMethodException(nameof(StudioPage),"BuildPhysicsDiagnostics");
+        var Result=new PlaytestResult(Path.ChangeExtension(ReportFile,".png"),Document.RootElement);
+        var Content=await (Task<ScrollViewer>)Build.Invoke(Page,[Result])!;
+        var Dialog=new ContentDialog{XamlRoot=Page.XamlRoot,Title="物理精度",Content=Content,CloseButtonText="閉じる"};
+        var Open=Dialog.ShowAsync();
+        using var Deadline=new CancellationTokenSource(TimeSpan.FromSeconds(30));
+        var Close=await WaitFor(()=>Popups(Page).OfType<Button>().FirstOrDefault(B=>Equals(B.Content,"閉じる")),Deadline.Token);
+        await WaitFor(()=>Popups(Page).OfType<TextBlock>().FirstOrDefault(Row=>
+            HasOrbit?Row.Text=="軌道の保存量":Transitions.Length>0?Row.Text=="球接触の精度切り替え"
+                :HasCrossSolver?Row.Text.Contains(" · 領域間拘束 ",StringComparison.Ordinal)
+                :Row.Text.StartsWith("座標系をまたぐ球の衝突",StringComparison.Ordinal)),Deadline.Token);
+        var Rows=Popups(Page).OfType<TextBlock>().ToArray();
+        if(HasCrossSolver){
+            var Tick=CrossSolver.GetProperty("tick").GetUInt64();
+            var Constraints=CrossSolver.GetProperty("constraints").GetInt32();
+            var Coupled=CrossSolver.GetProperty("coupledLocalConstraints").GetInt32();
+            var Dispatch=CrossSolver.GetProperty("dispatch").GetString()=="parallel"?"並列":"直列";
+            var WorkerLimit=CrossSolver.GetProperty("workerLimit").GetInt32();
+            var Islands=CrossSolver.GetProperty("islands").GetInt32();
+            var Summary=$"ティック {Tick} · 領域間拘束 {Constraints} 件 · 連成した領域内拘束 {Coupled} 件";
+            var Execution=$"{Dispatch} · ワーカー上限 {WorkerLimit} · 拘束グループ {Islands}";
+            var Index=Array.FindIndex(Rows,Row=>Row.Text==Summary);
+            if(Index<0||Index+1>=Rows.Length||Rows[Index+1].Text!=Execution){
+                throw new InvalidDataException("Studio の領域間ソルバー表示がレポートと一致しません。");
+            }
+        }
+        foreach(var Impact in Impacts){
+            var Tick=Impact.GetProperty("tick").GetUInt64();
+            var Header=Rows.FirstOrDefault(Row=>Row.Text.StartsWith($"座標系をまたぐ球の衝突 · ティック {Tick} + ",StringComparison.Ordinal));
+            var First=Impact.GetProperty("firstEntityId").GetInt32();
+            var Second=Impact.GetProperty("secondEntityId").GetInt32();
+            var Depth=Impact.GetProperty("penetrationMetres").GetString()??"—";
+            var Impulse=Impact.GetProperty("normalImpulseNewtonSeconds").GetString();
+            var Frames=$"{Impact.GetProperty("firstFrameId").GetString()} → {Impact.GetProperty("secondFrameId").GetString()}";
+            if(Header==null||VisualTreeHelper.GetParent(Header) is not StackPanel{Spacing:2}
+                ||!Rows.Any(Row=>Row.Text==$"Entity {First} / {Second} · 貫入 {Depth} m · 法線力積 {Impulse} N·s")
+                ||!Rows.Any(Row=>Row.Text==Frames)){
+                throw new InvalidDataException("Studio の表示が衝突レポートと一致しません。 "
+                    +string.Join(" / ",Rows.Select(Row=>Row.Text)));
+            }
+        }
+        if(HasOrbit){
+            string Field(string Name)=>Orbit.GetProperty(Name).ToString();
+            string AxisValues(string Name){
+                var Value=Orbit.GetProperty(Name);
+                return $"R {Value.GetProperty("R")} · U {Value.GetProperty("U")} · F {Value.GetProperty("F")}";
+            }
+            var Expected=new[]{
+                $"積分ティック {Field("integratedTick")} · 公開ティック {Field("publishedTick")} · {Field("bodyCount")} 天体",
+                $"慣性座標系 {Field("inertialFrameId")} · 軌道の長さ1単位 = {Field("metresPerLengthUnit")} m",
+                "直線運動量 "+AxisValues("linearMomentum"),
+                "直線運動量の残差 "+AxisValues("linearMomentumResidual"),
+                "角運動量 "+AxisValues("angularMomentum"),
+                $"全エネルギー {Field("totalEnergy")} · 運動 {Field("kineticEnergy")} · 重力ポテンシャル {Field("potentialEnergy")}",
+            };
+            if(Field("status")!="Success"||Expected.Any(Text=>!Rows.Any(Row=>Row.Text==Text))){
+                throw new InvalidDataException("Studio の表示が軌道の保存量と一致しません。");
+            }
+        }
+        foreach(var Transition in Transitions){
+            var Tick=Transition.GetProperty("tick").GetUInt64();
+            var Pair=Transition.GetProperty("pairId").GetString();
+            var From=Transition.GetProperty("from").GetString();
+            var To=Transition.GetProperty("to").GetString();
+            var Reason=Transition.GetProperty("reason").GetString() switch {
+                "LocalGeometryNotExact"=>"相対位置または半径を正確に変換できなかったため高精度で判定",
+                "LocalResultUncertain"=>"局所精度で判定を確定できなかったため高精度で再計算",
+                "ReturnedToLocalPrecision"=>"両精度の接触結果が一致したため局所精度に復帰",
+                _=>throw new InvalidDataException("対象外の精度切り替え理由です。"),
+            };
+            var Header=Array.FindIndex(Rows,Row=>Row.Text==$"ティック {Tick} · 接触 {Pair} · {From} → {To}");
+            if(Header<0||Header+1>=Rows.Length||Rows[Header+1].Text!=Reason){
+                throw new InvalidDataException($"Studio の精度切り替え表示がティック {Tick} のレポートと一致しません。");
+            }
+        }
+        if(!Popups(Page).OfType<Image>().Any(Image=>Image.Source!=null)){
+            throw new InvalidDataException("プレイテストの画像が表示されません。");
+        }
+        var EvidenceName=HasCrossSolver?"cross-frame-solver-ui.json":
+            Transitions.Length>0?"sphere-precision-history-ui.json":
+            HasOrbit?"orbital-physics-ui.json":"cross-frame-physics-ui.json";
+        File.WriteAllText(Path.Combine(Output,EvidenceName),JsonSerializer.Serialize(new{
+            ReportFile,Impacts=Impacts.Length,Transitions=Transitions.Length,Rows=Rows.Select(Row=>Row.Text).ToArray(),
+        }));
+        Click(Close);
+        await Open;
+        Console.WriteLine($"Studio の物理診断を確認しました。衝突 {Impacts.Length} 件、軌道 {HasOrbit}。 {Output}");
     }
 
     private async Task Check(StudioPage Page){
@@ -92,6 +197,17 @@ internal sealed class PhysicsDiagnosticsProbe(WorkspaceOptions Options,string Ou
         var Physics=Run.GetProperty("physicsPrecision");
         string[] TimingRows=ExpectedSubstepMode==null?[]:CheckSubstepTiming(Page,Physics,ExpectedSubstepMode);
         var Contacts=Physics.GetProperty("contactSamples").EnumerateArray().ToArray();
+        var ExpectedIslands=Contacts
+            .Where(Contact=>Contact.TryGetProperty("constraintIslandId",out var Id)&&Id.ValueKind==JsonValueKind.String)
+            .Select(Contact=>"拘束グループ "+Contact.GetProperty("constraintIslandId").GetString())
+            .Order(StringComparer.Ordinal).ToArray();
+        var IslandLabels=Popups(Page).OfType<TextBlock>()
+            .Where(Text=>Text.Text.StartsWith("拘束グループ ",StringComparison.Ordinal)).ToArray();
+        var IslandRows=IslandLabels.Select(Text=>Text.Text).Order(StringComparer.Ordinal).ToArray();
+        if(ExpectedIslands.Length==0||!IslandRows.SequenceEqual(ExpectedIslands)||
+            IslandLabels.Any(Label=>VisualTreeHelper.GetParent(Label) is not StackPanel{Spacing:2})){
+            throw new InvalidDataException("拘束グループの表示または行間が診断レポートと一致しません。 "+Report);
+        }
         var Points=Contacts.SelectMany(C=>C.GetProperty("points").EnumerateArray()).ToArray();
         var Markers=Popups(Page).OfType<Ellipse>().Select(AutomationProperties.GetName)
             .Where(Name=>Name.StartsWith("接触位置 · ",StringComparison.Ordinal)).ToArray();
@@ -127,7 +243,7 @@ internal sealed class PhysicsDiagnosticsProbe(WorkspaceOptions Options,string Ou
             throw new InvalidDataException("シーン変更後も以前の接触が残っています。");
         }
         File.WriteAllText(Path.Combine(Output,"physics-diagnostics.json"),JsonSerializer.Serialize(new {
-            Report,Rows,TimingRows,Markers,Status=ResultStatus,EditorOverlayPoints=Prepared,EditorProjectedPoints=Projected,
+            Report,Rows,TimingRows,IslandRows,Markers,Status=ResultStatus,EditorOverlayPoints=Prepared,EditorProjectedPoints=Projected,
             NativeWebGpu=NativeGpu,OtherSceneCleared=true,
         }));
         Console.WriteLine($"接触ラベル {Rows.Length} 件と画像上のマーカー {Markers.Length} 件を確認しました。 {Output}");

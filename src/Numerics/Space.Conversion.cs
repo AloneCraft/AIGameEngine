@@ -8,6 +8,17 @@ public enum CoordinateConversionStatus {
 }
 
 public static partial class Space<T> where T:unmanaged {
+    /// <summary>長さや半径など、単一の数値を共通形式で変換し、丸めや失敗を報告する。</summary>
+    public static CoordinateConversionStatus ConvertScalar<TDestination,TSourceEncoding,TDestinationEncoding>(
+        T Source,out TDestination Result)
+        where TDestination:unmanaged
+        where TSourceEncoding:struct,ICoordinateEncoding<T>
+        where TDestinationEncoding:struct,ICoordinateEncoding<TDestination> {
+        var Converter=new Conversion<TDestination,TSourceEncoding,TDestinationEncoding>();
+        var Converted=Converter.Scalar(Source);
+        return Converter.Complete(Converted,out Result);
+    }
+
     /// <summary>論理位置の成分を変換し、丸めや失敗を報告する。失敗時の結果は default。</summary>
     public static CoordinateConversionStatus ConvertPosition<TDestination,TSourceEncoding,TDestinationEncoding>(
         Position Source,out Space<TDestination>.Position Result)
@@ -105,7 +116,7 @@ public static partial class Space<T> where T:unmanaged {
             return Status;
         }
 
-        private TDestination Scalar(T Value){
+        internal TDestination Scalar(T Value){
             if(Status==CoordinateConversionStatus.NonFinite){return default;}
             // 元の値に非有限成分があれば、他の成分の範囲超過より優先して報告する。
             if(!TSourceEncoding.TryEncode(Value,out var Bytes)){

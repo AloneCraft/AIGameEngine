@@ -22,6 +22,13 @@ public readonly record struct FixedScalar<TFormat>(TFormat Raw):
     public static bool IsFinite(FixedScalar<TFormat> Value)=>true;
     public static int FixedFractionBits=>FractionalBits;
 
+    [CSharpGameEngine.Contracts.ExternalNumericAdapter]
+    public static bool TryToSingle(FixedScalar<TFormat> Value,out float Result){
+        Span<ulong> Source=stackalloc ulong[Words];
+        Value.Raw.CopyWords(Source);
+        return FixedArithmetic.TryToSingle(Source,FractionalBits,out Result);
+    }
+
     public static WideFixedInteger ReadFixedInteger(FixedScalar<TFormat> Value){
         Span<ulong> Source=stackalloc ulong[Words];
         Value.Raw.CopyWords(Source);
@@ -45,6 +52,25 @@ public readonly record struct FixedScalar<TFormat>(TFormat Raw):
         Span<ulong> Output=stackalloc ulong[Words];
         return FixedArithmetic.TryRescale(Source,0,FractionalBits,Output)
             ?new(TFormat.FromWords(Output)):throw new OverflowException();
+    }
+
+    /// <summary>範囲や小数部を失わずに別の固定小数点形式へ変換できる場合だけ成功する。</summary>
+    public bool TryConvertExactly<TDestination>(out FixedScalar<TDestination> Result)
+        where TDestination:unmanaged,IFixedCoordinateFormat<TDestination> {
+        Result=default;
+        Span<ulong> Source=stackalloc ulong[Words];
+        this.Raw.CopyWords(Source);
+        var Fraction=FixedScalar<TDestination>.FractionalBits;
+        Span<ulong> Target=stackalloc ulong[FixedScalar<TDestination>.TotalBits/64];
+        if(!FixedArithmetic.TryRescale(Source,FractionalBits,Fraction,Target)){return false;}
+        if(Fraction<FractionalBits){
+            Span<ulong> RoundTrip=stackalloc ulong[Words];
+            if(!FixedArithmetic.TryRescale(Target,Fraction,FractionalBits,RoundTrip)||!Source.SequenceEqual(RoundTrip)){
+                return false;
+            }
+        }
+        Result=new(TDestination.FromWords(Target));
+        return true;
     }
 
     public static bool TryAdd(FixedScalar<TFormat> Left,FixedScalar<TFormat> Right,out FixedScalar<TFormat> Result){
@@ -109,6 +135,24 @@ public readonly record struct FixedScalar<TFormat>(TFormat Raw):
         Span<ulong> Output=stackalloc ulong[Words];
         if(!FixedArithmetic.TrySquareRoot(Source,FractionalBits,Output)){return false;}
         Result=new(TFormat.FromWords(Output));
+        return true;
+    }
+
+    /// <summary>ビルドプロファイルと独立したラジアン角の正弦・余弦を求める。</summary>
+    public static bool TrySinCos(FixedScalar<TFormat> Angle,out FixedScalar<TFormat> Sin,out FixedScalar<TFormat> Cos){
+        Sin=default;
+        Cos=default;
+        Span<ulong> Input=stackalloc ulong[Words];
+        Angle.Raw.CopyWords(Input);
+        if(!WideAngleScalar<FixedAnglePrecision<TFormat>>.TryImport(Input,FractionalBits,out var WorkingAngle)
+            ||!FixedAngleMath<WideAngleScalar<FixedAnglePrecision<TFormat>>>.TrySinCos(WorkingAngle,out var Sine,out var Cosine)){
+            return false;
+        }
+        Span<ulong> SineWords=stackalloc ulong[Words];
+        Span<ulong> CosineWords=stackalloc ulong[Words];
+        if(!Sine.TryExport(FractionalBits,SineWords)||!Cosine.TryExport(FractionalBits,CosineWords)){return false;}
+        Sin=new(TFormat.FromWords(SineWords));
+        Cos=new(TFormat.FromWords(CosineWords));
         return true;
     }
 

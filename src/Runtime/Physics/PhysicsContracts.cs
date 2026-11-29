@@ -7,15 +7,77 @@ namespace CSharpGameEngine.Runtime.Physics;
 
 public readonly record struct PhysicsRay(Logical.Vector3 Origin,Logical.Vector3 Direction,LogicalScalar MaxDistance) {
     public PhysicsRay(Logical.Vector3 Origin,Logical.Vector3 Direction,int MaxDistance):this(Origin,Direction,LogicalScalar.FromInt64(MaxDistance)){}
+
+    internal bool TryExpressInFrame(ReferenceFrameSnapshot Frames,ReferenceFrameId Source,ReferenceFrameId Target,
+        out PhysicsRay Ray,out LogicalQuaternion Rotation){
+        Ray=default;
+        Rotation=default;
+        if(!Frames.TryTransformRigidPoint(this.Origin,Source,Target,out var LocalOrigin,out var LocalRotation)
+            ||!LocalRotation.TryRotate(this.Direction,out var LocalDirection)){return false;}
+        Ray=new(LocalOrigin,LocalDirection,this.MaxDistance);
+        Rotation=LocalRotation;
+        return true;
+    }
+
+    internal PhysicsQueryResult RaycastInFrame(ReferenceFrameSnapshot Frames,ReferenceFrameId RayFrame,ReferenceFrameId TargetFrame,
+        IReadOnlyPhysicsWorld? TargetWorld,PhysicsLayerMask Layers,List<PhysicsRayHit> Results){
+        if(!Frames.Contains(RayFrame)||!Frames.Contains(TargetFrame)||this.MaxDistance<LogicalScalar.Zero){
+            return new(PhysicsQueryStatus.InvalidInput,0);
+        }
+        var Start=Results.Count;
+        try{
+            if(this.Direction.LengthSquared.IsZero){return new(PhysicsQueryStatus.InvalidInput,0);}
+            if(RayFrame==TargetFrame){
+                return TargetWorld?.Raycast(this,Layers,Results)??new(PhysicsQueryStatus.Success,0);
+            }
+            if(!this.TryExpressInFrame(Frames,RayFrame,TargetFrame,out var Query,out var Rotation)){
+                return new(PhysicsQueryStatus.ReferenceFrameTransformFailed,0);
+            }
+            if(TargetWorld is null){return new(PhysicsQueryStatus.Success,0);}
+            var Result=TargetWorld.Raycast(Query,Layers,Results);
+            if(Result.Status!=PhysicsQueryStatus.Success){return Result;}
+            var ToRayFrame=Rotation.Conjugate();
+            for(var Index=Start;Index<Results.Count;Index++){
+                var Hit=Results[Index];
+                // 剛体変換ではレイの距離パラメーターが共通なので、元の式から位置を復元する。
+                if(!ToRayFrame.TryRotate(Hit.Normal,out var Normal)){throw new OverflowException();}
+                Results[Index]=Hit with{Point=this.Origin+this.Direction*Hit.Distance,Normal=Normal};
+            }
+            return Result;
+        }catch(OverflowException){
+            Results.RemoveRange(Start,Results.Count-Start);
+            return new(PhysicsQueryStatus.NumericOverflow,0);
+        }
+    }
 }
 
 public readonly record struct PhysicsRayHit(Entity Entity,ulong StableId,LogicalScalar Distance,Logical.Vector3 Point,Logical.Vector3 Normal);
+/// <summary>ヒットしたコライダーの所属枠と、レイの枠で表されたヒット。</summary>
+public readonly record struct FramedPhysicsRayHit(ReferenceFrameId ColliderFrame,PhysicsRayHit Hit);
 public readonly record struct PhysicsOverlapHit(Entity Entity,ulong StableId);
+/// <summary>指定された二つの物理領域における広域判定の候補。ID はそれぞれの領域内で一意。</summary>
+public readonly record struct PhysicsContactCandidatePair(PhysicsOverlapHit First,PhysicsOverlapHit Second);
+/// <summary>二領域の接触点。オフセットと法線は第一領域の軸で表し、法線は第一ボディから第二ボディを向く。</summary>
+public readonly record struct PhysicsCrossFrameContact(
+    PhysicsContactCandidatePair Pair,Logical.Vector3 FirstBodyOrigin,Logical.Vector3 Offset,Logical.Vector3 Normal,
+    LogicalScalar Penetration,uint FeatureId,bool IsTrigger);
+/// <summary>球同士の接触時刻。時刻は移動区間内の比率、法線は第一領域の軸で第一球から第二球を向く。</summary>
+public readonly record struct PhysicsCrossFrameSphereImpact(LogicalScalar Fraction,Logical.Vector3 Normal);
+internal readonly record struct CrossFrameSphereImpactSample(ulong Tick,LogicalScalar Seconds,ReferenceFrameId FirstFrame,
+    ReferenceFrameId SecondFrame,PhysicsCrossFrameContact Contact,LogicalScalar? Penetration,LogicalScalar NormalImpulse);
 /// <summary>
 /// 問い合わせ形状がボディに貫入している箇所。<see cref="Normal"/> は問い合わせ形状からボディへ向く。<see cref="SurfaceNormal"/> は接触面自体の外向き法線（
 /// 問い合わせ形状側を向く三角形の面法線で、辺や角では接触法線と異なる）。
 /// </summary>
-public readonly record struct PhysicsShapeContact(Entity Entity,ulong StableId,Logical.Vector3 Point,Logical.Vector3 Normal,LogicalScalar Penetration,Logical.Vector3 SurfaceNormal);
+public readonly record struct PhysicsShapeContact(Entity Entity,ulong StableId,Logical.Vector3 Point,Logical.Vector3 Normal,LogicalScalar Penetration,Logical.Vector3 SurfaceNormal)
+#if CGE_BROWSER_ECS_PROFILING
+{
+    internal string? SourceCollider { get; init; }
+    internal uint? SourceTriangle { get; init; }
+}
+#else
+;
+#endif
 public readonly record struct PhysicsSweepHit(Entity Entity,ulong StableId,LogicalScalar Distance,Logical.Vector3 Point,Logical.Vector3 Normal);
 public readonly record struct PhysicsContactPoint(
     Logical.Vector3 Position,Logical.Vector3 Normal,LogicalScalar Penetration,
@@ -24,12 +86,16 @@ public readonly record struct PhysicsContactManifold(
     ulong PairId,Entity First,Entity Second,IReadOnlyList<PhysicsContactPoint> Points) {
     /// <summary>直接の球同士の狭域判定で確定した演算経路。出所が記録されていない接触は null。</summary>
     public SphereContactArithmetic? SphereArithmetic { get;init; }
+    /// <summary>球同士の狭域判定で演算精度を選んだ理由。選択を記録していない接触は null。</summary>
+    public SphereContactPrecisionReason? SpherePrecisionReason { get;init; }
+    internal ulong? ConstraintIslandId { get;init; }
 }
 
 public enum PhysicsQueryStatus:byte {
     Success,
     InvalidInput,
     NumericOverflow,
+    ReferenceFrameTransformFailed,
 }
 
 public readonly record struct PhysicsQueryResult(PhysicsQueryStatus Status,int AddedCount);
@@ -40,6 +106,7 @@ public enum PhysicsUpdateStatus:byte {
     InvalidMass,
     InvalidShape,
     NumericOverflow,
+    CapacityExceeded,
 }
 
 public enum PhysicsFaultType:ushort {

@@ -104,6 +104,26 @@ internal sealed class DeterministicAabbTree {
         return Count;
     }
 
+    internal void VisitPairs(DeterministicAabbTree Other,Func<PhysicsAabb,PhysicsAabb> Project,Action<ulong,ulong> VisitPair)=>
+        this.VisitPairs(Other,Project,static Bounds=>Bounds,VisitPair);
+
+    internal void VisitPairs(DeterministicAabbTree Other,Func<PhysicsAabb,PhysicsAabb> ProjectFirst,
+        Func<PhysicsAabb,PhysicsAabb> ProjectSecond,Action<ulong,ulong> VisitPair){
+        if(this.Root is { } First&&Other.Root is { } Second){Visit(First,ProjectFirst(First.Bounds),Second,ProjectSecond(Second.Bounds));}
+
+        void Visit(Node Left,in PhysicsAabb ProjectedLeft,Node Right,in PhysicsAabb ProjectedRight){
+            if(!ProjectedLeft.Intersects(ProjectedRight)){return;}
+            if(Left.IsLeaf&&Right.IsLeaf){VisitPair(Left.StableId,Right.StableId);return;}
+            if(Left.Height>=Right.Height){
+                Visit(Left.Left!,ProjectFirst(Left.Left!.Bounds),Right,ProjectedRight);
+                Visit(Left.Right!,ProjectFirst(Left.Right!.Bounds),Right,ProjectedRight);
+            }else{
+                Visit(Left,ProjectedLeft,Right.Left!,ProjectSecond(Right.Left!.Bounds));
+                Visit(Left,ProjectedLeft,Right.Right!,ProjectSecond(Right.Right!.Bounds));
+            }
+        }
+    }
+
     private static void SortResults(List<ulong>Results,int Start,int Count){
         Span<ulong>Values=System.Runtime.InteropServices.CollectionsMarshal.AsSpan(Results).Slice(Start,Count);
         for(int Root=Count/2-1;Root>=0;Root--){ SiftDown(Values,Root,Count); }

@@ -5,6 +5,7 @@ using CSharpGameEngine.Audio;
 namespace CSharpGameEngine.Runtime.Android;
 
 internal sealed class AndroidGameAudio:IDisposable {
+    internal static bool ReportLocalPlayback{get;set;}
     private readonly List<(AudioTrack Track,long Until)> Voices=[];
     private const int VoiceLimit=16;
 

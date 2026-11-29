@@ -14,6 +14,27 @@ public static partial class Space<T> where T:unmanaged {
         return true;
     }
 
+    /// <summary>同じ参照座標系の位置を減算してから、描画用の単精度ベクトルへ変換する。</summary>
+    [CSharpGameEngine.Contracts.ExternalNumericAdapter]
+    public static bool TryProjectRelativeToSingle<TMath>(Position Point,Position Origin,out System.Numerics.Vector3 Relative)
+        where TMath:struct,IScalarMath<T> {
+        Relative=default;
+        if(!TryProjectAxis<TMath>(Point.R,Origin.R,out var R)
+            ||!TryProjectAxis<TMath>(Point.U,Origin.U,out var U)
+            ||!TryProjectAxis<TMath>(Point.F,Origin.F,out var F)){return false;}
+        Relative=new(R,U,F);
+        return true;
+    }
+
+    [CSharpGameEngine.Contracts.ExternalNumericAdapter]
+    private static bool TryProjectAxis<TMath>(T Point,T Origin,out float Result) where TMath:struct,IScalarMath<T> {
+        if(TMath.TrySubtract(Point,Origin,out var Delta)){return TMath.TryToSingle(Delta,out Result);}
+        Result=default;
+        if(TMath.FixedFractionBits<0){return false;}
+        var WideDelta=TMath.ReadFixedInteger(Point)-TMath.ReadFixedInteger(Origin);
+        return WideDelta.TryToSingle(TMath.FixedFractionBits,out Result);
+    }
+
     public struct Position(T R,T U,T F) {
         public T R=R;
         public T U=U;

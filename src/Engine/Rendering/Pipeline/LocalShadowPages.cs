@@ -1,0 +1,41 @@
+using System.Numerics;
+
+namespace CSharpGameEngine.Rendering.Pipeline;
+
+/// <summary>点光源のキューブ面とスポットライトの投影面に共通のページ格子。</summary>
+public static class LocalShadowPages {
+    public const int Side=8;
+    public const int Count=Side*Side;
+    public const int PhysicalSize=PhysicalShadowAtlasPlan.TileSizePixels/Side;
+    public const int Gutter=2;
+    public const int Interior=PhysicalSize-2*Gutter;
+    private const float GuardScale=(float)(Side*Interior)/(Side*Interior+2*Gutter);
+    public static Matrix4x4 FaceGuardBand { get; }=Matrix4x4.CreateScale(GuardScale,GuardScale,1f);
+
+    public static Matrix4x4 ProjectionForPage(Matrix4x4 ViewProjection,int Page)=>ViewProjection*CropForPage(Page);
+    public static Matrix4x4 CropForPage(int Page){
+        var Scale=(float)(Side*Interior)/PhysicalSize;
+        var CenterX=(2f*(Page%Side)+1f)/Side-1f;
+        var CenterY=1f-(2f*(Page/Side)+1f)/Side;
+        // 透視除算の前に xy のみを切り出す。投影深度と w は元の面と共通。
+        var Crop=Matrix4x4.CreateScale(Scale,Scale,1f);
+        Crop.M41=-CenterX*Scale;
+        Crop.M42=-CenterY*Scale;
+        return Crop;
+    }
+
+    public static ShadowAtlasTile PhysicalTile(ShadowAtlasTile Face,int Slot)=>new(
+        Face.Index,Face.X+(Slot%Side)*PhysicalSize,Face.Y+(Slot/Side)*PhysicalSize,PhysicalSize,PhysicalSize);
+
+    public static bool Intersects(Vector3 Minimum,Vector3 Maximum,in Matrix4x4 Projection){
+        var AllOutside=63;
+        for(var I=0;I<8;I++){
+            var P=Vector4.Transform(new Vector4((I&1)==0?Minimum.X:Maximum.X,(I&2)==0?Minimum.Y:Maximum.Y,
+                (I&4)==0?Minimum.Z:Maximum.Z,1f),Projection);
+            AllOutside&=(P.X< -P.W?1:0)|(P.X>P.W?2:0)|(P.Y< -P.W?4:0)|(P.Y>P.W?8:0)
+                |(P.Z<0f?16:0)|(P.Z>P.W?32:0);
+            if(AllOutside==0){return true;}
+        }
+        return false;
+    }
+}

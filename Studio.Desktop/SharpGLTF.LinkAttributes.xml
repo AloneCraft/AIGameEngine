@@ -1,0 +1,36 @@
+<linker>
+  <!-- SharpGLTF.Core 1.0.6, https://github.com/vpenades/SharpGLTF/issues/306.
+       Recheck these annotations when upgrading the dependency. -->
+  <assembly fullname="SharpGLTF.Core">
+    <type fullname="SharpGLTF.Schema2.ExtraProperties">
+      <method name="get_Extras">
+        <attribute fullname="System.Diagnostics.CodeAnalysis.UnconditionalSuppressMessageAttribute">
+          <argument>Trimming</argument><argument>IL2026</argument>
+          <property name="Justification">The getter returns a JsonNode. The warning originates in unused generic JSON APIs rooted by DynamicDependency(All).</property>
+        </attribute>
+      </method>
+    </type>
+    <type fullname="SharpGLTF.IO.UnknownNode">
+      <field name="_Properties">
+        <attribute fullname="System.Diagnostics.CodeAnalysis.UnconditionalSuppressMessageAttribute">
+          <argument>Trimming</argument><argument>IL2026</argument>
+          <property name="Justification">The dictionary stores parsed JsonNode values. The warning originates in unused generics rooted by DynamicDependency(All).</property>
+        </attribute>
+      </field>
+      <method name="DeserializeProperty">
+        <attribute fullname="System.Diagnostics.CodeAnalysis.UnconditionalSuppressMessageAttribute">
+          <argument>Trimming</argument><argument>IL2026</argument>
+          <property name="Justification">This method parses directly into JsonNode. The warning originates in unused generics rooted by DynamicDependency(All).</property>
+        </attribute>
+      </method>
+    </type>
+    <type fullname="SharpGLTF.Validation.ModelException">
+      <method name="_CreateBaseMessage">
+        <attribute fullname="System.Diagnostics.CodeAnalysis.UnconditionalSuppressMessageAttribute">
+          <argument>Trimming</argument><argument>IL2075</argument>
+          <property name="Justification">SharpGLTF.TrimmerRoots.xml preserves LogicalIndex metadata and getters on the glTF schema types.</property>
+        </attribute>
+      </method>
+    </type>
+  </assembly>
+</linker>

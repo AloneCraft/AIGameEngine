@@ -1,5 +1,6 @@
 using System.Numerics;
 using CSharpGameEngine.Content.Tiles;
+using CSharpGameEngine.Numerics;
 namespace CSharpGameEngine.World.Terrain;
 /// <summary>
 /// 地形の層の 1 枚（ADR-0100 決定 7、M0135）。点（球は向き、平面は中心からの (x, 0, z)）と、その点の高さ（メートル）と傾き（0 = 平ら、1 = 垂直）から、

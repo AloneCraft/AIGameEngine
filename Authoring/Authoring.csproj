@@ -1,5 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup><TargetFramework>net10.0</TargetFramework><CgeSkipEngineAnalyzerReference>true</CgeSkipEngineAnalyzerReference></PropertyGroup>
   <ItemGroup><Compile Include="../tools/ProjectTemplates/GameProjectGenerator.cs" Link="GameProjectGenerator.cs" /></ItemGroup>
+  <ItemGroup><ProjectReference Include="../src/Engine/Engine.csproj" /></ItemGroup>
   <ItemGroup><InternalsVisibleTo Include="AuthoringTests" /></ItemGroup>
 </Project>

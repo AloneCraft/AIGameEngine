@@ -10,6 +10,85 @@ public static partial class Physics<T> where T:unmanaged {
     /// <summary>同じ慣性系に属する天体。重力パラメーターは GM、運動量は GM × 速度。</summary>
     public readonly record struct OrbitalBody(ulong Id,T GravityParameter,Space<T>.Position Position,LinearMomentum ScaledMomentum);
 
+    /// <summary>慣性系で測った保存量。質量に G を掛けた GM を使うため、各値も物理量に G を掛けた値になる。</summary>
+    public readonly record struct OrbitalConservation(LinearMomentum LinearMomentum,Space<T>.Vector3 AngularMomentum,
+        T KineticEnergy,T PotentialEnergy,T TotalEnergy);
+
+    /// <summary>指定した慣性系の原点まわりの角運動量と、全運動量・エネルギーを調べる。積分状態は更新しない。</summary>
+    public static OrbitalStepStatus GetOrbitalConservation<TMath>(ReadOnlySpan<OrbitalBody> Bodies,Space<T>.Position Origin,
+        out OrbitalConservation Conservation) where TMath:struct,IScalarMath<T> {
+        Conservation=default;
+        if(Bodies.IsEmpty||!ValidOrbitalBodies<TMath>(Bodies)||!IsFinitePosition<TMath>(Origin)){
+            return OrbitalStepStatus.InvalidInput;
+        }
+        if(!TMath.TryAdd(TMath.One,TMath.One,out var Two)){return OrbitalStepStatus.OutOfRange;}
+        LinearMomentum Linear=default,Angular=default;
+        T Kinetic=TMath.Zero,Potential=TMath.Zero;
+        for(int I=0;I<Bodies.Length;I++){
+            ref readonly var Body=ref Bodies[I];
+            var Primary=Body.ScaledMomentum.Primary;
+            var Residual=Body.ScaledMomentum.Residual;
+            if(!TryAccumulate<TMath>(Linear,Primary,out var LinearMain)
+                ||!TryAccumulate<TMath>(LinearMain,Residual,out Linear)
+                ||!Space<T>.TryRelativeTo<TMath>(Body.Position,Origin,out var Offset)
+                ||!TryOrbitalCross<TMath>(Offset,Primary,out var AngularMain)
+                ||!TryOrbitalCross<TMath>(Offset,Residual,out var AngularResidual)
+                ||!TryAccumulate<TMath>(Angular,AngularMain,out var PartialAngular)
+                ||!TryAccumulate<TMath>(PartialAngular,AngularResidual,out Angular)
+                ||!TryGetOrbitalVelocity<TMath>(Body,out var Velocity)
+                ||!TryOrbitalDot<TMath>(Primary,Velocity,out var PowerMain)
+                ||!TryOrbitalDot<TMath>(Residual,Velocity,out var PowerResidual)
+                ||!TMath.TryAdd(PowerMain,PowerResidual,out var TwiceKinetic)
+                ||!TMath.TryDivide(TwiceKinetic,Two,out var BodyKinetic)
+                ||!TMath.TryAdd(Kinetic,BodyKinetic,out Kinetic)){
+                return OrbitalStepStatus.OutOfRange;
+            }
+            for(int J=I+1;J<Bodies.Length;J++){
+                ref readonly var Other=ref Bodies[J];
+                var Status=GetOrbitalSeparation<TMath>(Body,Other,out var Distance,out _);
+                if(Status!=OrbitalStepStatus.Success){return Status;}
+                var Small=TMath.Compare(Body.GravityParameter,Other.GravityParameter)<0?Body.GravityParameter:Other.GravityParameter;
+                var Large=TMath.Compare(Body.GravityParameter,Other.GravityParameter)<0?Other.GravityParameter:Body.GravityParameter;
+                if(!TMath.TryDivide(Large,Distance,out var Ratio)
+                    ||!TMath.TryMultiply(Ratio,Small,out var Magnitude)
+                    ||!TMath.TrySubtract(Potential,Magnitude,out Potential)){return OrbitalStepStatus.OutOfRange;}
+                if(TMath.Compare(Magnitude,TMath.Zero)==0){return OrbitalStepStatus.InsufficientPrecision;}
+            }
+        }
+        if(!TMath.TryAdd(Kinetic,Potential,out var Total)
+            ||!TMath.TryAdd(Angular.Primary.R,Angular.Residual.R,out var R)
+            ||!TMath.TryAdd(Angular.Primary.U,Angular.Residual.U,out var U)
+            ||!TMath.TryAdd(Angular.Primary.F,Angular.Residual.F,out var F)){
+            return OrbitalStepStatus.OutOfRange;
+        }
+        Conservation=new(Linear,new(R,U,F),Kinetic,Potential,Total);
+        return OrbitalStepStatus.Success;
+    }
+
+    private static bool TryOrbitalCross<TMath>(in Space<T>.Vector3 A,in Space<T>.Vector3 B,out Space<T>.Vector3 Result)
+        where TMath:struct,IScalarMath<T> {
+        Result=default;
+        if(!TryOrbitalDifferenceOfProducts<TMath>(A.U,B.F,A.F,B.U,out var R)
+            ||!TryOrbitalDifferenceOfProducts<TMath>(A.F,B.R,A.R,B.F,out var U)
+            ||!TryOrbitalDifferenceOfProducts<TMath>(A.R,B.U,A.U,B.R,out var F)){return false;}
+        Result=new(R,U,F);
+        return true;
+    }
+
+    private static bool TryOrbitalDifferenceOfProducts<TMath>(T A,T B,T C,T D,out T Result)
+        where TMath:struct,IScalarMath<T> {
+        Result=default;
+        return TMath.TryMultiply(A,B,out var First)&&TMath.TryMultiply(C,D,out var Second)
+            &&TMath.TrySubtract(First,Second,out Result);
+    }
+
+    private static bool TryOrbitalDot<TMath>(in Space<T>.Vector3 A,in Space<T>.Vector3 B,out T Result)
+        where TMath:struct,IScalarMath<T> {
+        Result=default;
+        return TMath.TryMultiply(A.R,B.R,out var R)&&TMath.TryMultiply(A.U,B.U,out var U)
+            &&TMath.TryMultiply(A.F,B.F,out var F)&&TMath.TryAdd(R,U,out var RU)&&TMath.TryAdd(RU,F,out Result);
+    }
+
     /// <summary>相互重力を kick–drift–kick で1回進める。天体 ID は昇順。距離・時間・重力パラメーターは一貫した単位を使う。</summary>
     public static OrbitalStepStatus StepOrbitalGravity<TMath>(Span<OrbitalBody> Bodies,T Seconds,Span<OrbitalBody> Scratch)
         where TMath:struct,IScalarMath<T> {

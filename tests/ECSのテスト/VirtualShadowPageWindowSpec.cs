@@ -1,9 +1,53 @@
 using System.Numerics;
 using CSharpGameEngine.Rendering;
+using CSharpGameEngine.Rendering.Pipeline;
 
 namespace CSharpGameEngine.Entities.Tests;
 
 public sealed class VirtualShadowPageWindowSpec {
+    [Fact]
+    public void ColdPortableWindowRendersOnlyPagesPublishedToItsTwoShaderTables(){
+        var Window=new VirtualShadowPageWindow();
+        Window.Plan(default,Vector3.Zero,Vector3.UnitY,75,.001f,[],10,Vector3.Zero,8);
+
+        var Published=Window.PageSlots.ToArray().Concat(Window.DetailPageSlots.ToArray()).Where(Slot=>Slot!=0).ToHashSet();
+        Assert.Equal(VirtualShadowPageWindow.SlotCount+VirtualShadowPageWindow.DetailSlotCount,Published.Count);
+        Assert.Equal(Published.Count,Window.PagesToRender.Count);
+        Assert.All(Window.PagesToRender,Page=>Assert.Contains(Page.PhysicalIndex+1,Published));
+        Assert.False(Window.HasPendingPages);
+    }
+
+    [Fact]
+    public void FullPageTableStillPublishesACoarseFallback(){
+        var Planner=new VirtualShadowMapPlanner();
+        Planner.Plan(default,Vector3.Zero,Vector3.UnitY,[],[new(0,0,0)],2);
+
+        Assert.Collection(Planner.PagesToRender,
+            Coarse=>Assert.Equal(VirtualShadowMapPlanner.CoarseRequestLevels,Coarse.Key.Level),
+            Fine=>Assert.Equal(0,Fine.Key.Level));
+        Assert.Equal(2,Planner.Statistics.Ready);
+    }
+
+    [Fact]
+    public void LocalPerspectivePagesPreserveDepthAndMeetInsideTheGutter(){
+        var Projection=Matrix4x4.CreatePerspectiveFieldOfView(MathF.PI/2f,1f,.1f,20f);
+        var Left=LocalShadowPages.ProjectionForPage(Projection,0);
+        var Right=LocalShadowPages.ProjectionForPage(Projection,1);
+        var Boundary=new Vector4(-1.5f,1.75f,-2f,1f);
+        var Original=Vector4.Transform(Boundary,Projection);
+        var A=Vector4.Transform(Boundary,Left);
+        var B=Vector4.Transform(Boundary,Right);
+        var Inner=(float)LocalShadowPages.Interior/LocalShadowPages.PhysicalSize;
+        Assert.InRange(MathF.Abs(A.X/A.W-Inner),0f,1e-6f);
+        Assert.InRange(MathF.Abs(B.X/B.W+Inner),0f,1e-6f);
+        Assert.Equal(Original.Z,A.Z);
+        Assert.Equal(Original.W,A.W);
+        Assert.Equal(Original.Z,B.Z);
+        Assert.Equal(Original.W,B.W);
+        Assert.Equal(ShadowAtlasTile.FromIndex(1).X+PhysicalShadowAtlasPlan.TileSizePixels-LocalShadowPages.PhysicalSize,
+            LocalShadowPages.PhysicalTile(ShadowAtlasTile.FromIndex(1),LocalShadowPages.Count-1).X);
+    }
+
     [Fact]
     public void WideViewKeepsDetailPagesFinerThanTheSceneMap(){
         const float CoarseTexelMeters=.04f;
@@ -26,6 +70,46 @@ public sealed class VirtualShadowPageWindowSpec {
     private static float TexelWidth(in Matrix4x4 Projection)=>
         2/(new Vector3(Projection.M11,Projection.M21,Projection.M31).Length()*
             VirtualShadowPageWindow.Side*VirtualShadowPageWindow.PageTexels);
+
+    [Fact]
+    public void MovedCasterDoesNotExposeStalePagesWhileUpdatesArePending(){
+        const float HalfWidth=.12f;
+        var Window=new VirtualShadowPageWindow();
+        var RenderedCenters=new float[VirtualShadowPageWindow.Capacity];
+        var Pending=false;
+        var Samples=0;
+        for(int Frame=0;Frame<17;Frame++){
+            float Center=(Math.Min(Frame,12)-6)*.08f;
+            VirtualShadowBounds[] Casters=[new(1,new(Center-HalfWidth,0,-HalfWidth),new(Center+HalfWidth,1.8f,HalfWidth),true,true)];
+            Window.Plan(default,Vector3.Zero,Vector3.UnitY,1f,.001f,Casters,10,Vector3.Zero,1);
+            Pending|=Window.HasPendingPages;
+            foreach(var Page in Window.PagesToRender){ RenderedCenters[Page.PhysicalIndex]=Center; }
+
+            // The caster and light define the expected ground shadow at each receiver.
+            // Skip tile gutters, where the shader blends adjacent representations.
+            for(int I=-35;I<=35;I++){
+                var Receiver=new Vector3(I*.0237f+.0019f,0,.0143f);
+                int Slot=Window.DetailBias>=0?SlotAt(Window.DetailProjection,Window.DetailPageSlots,VirtualShadowPageWindow.DetailSide,Receiver):0;
+                if(Slot==0){ Slot=SlotAt(Window.Projection,Window.PageSlots,VirtualShadowPageWindow.Side,Receiver); }
+                if(Slot==0){ continue; }
+                bool CurrentShadow=MathF.Abs(Receiver.X-Center)<HalfWidth;
+                bool CachedShadow=MathF.Abs(Receiver.X-RenderedCenters[Slot-1])<HalfWidth;
+                Assert.True(CurrentShadow==CachedShadow,$"Frame {Frame}, receiver {Receiver}, physical slot {Slot}");
+                Samples++;
+            }
+        }
+        Assert.True(Pending);
+        Assert.True(Samples>0);
+    }
+
+    private static int SlotAt(in Matrix4x4 Projection,ReadOnlySpan<int> Slots,int Side,Vector3 Receiver){
+        var Clip=Vector3.Transform(Receiver,Projection);
+        float X=(Clip.X*.5f+.5f)*Side,Y=(Clip.Y*.5f+.5f)*Side;
+        if(X<0||Y<0||X>=Side||Y>=Side||Clip.Z<0||Clip.Z>1){ return 0; }
+        float InTileX=X-(int)X,InTileY=Y-(int)Y;
+        if(InTileX<.02f||InTileX>.98f||InTileY<.02f||InTileY>.98f){ return 0; }
+        return Slots[(int)Y*Side+(int)X];
+    }
 
     [Fact]
     public void FocusedPagesShareTheAtlasAndKeepTheOriginalOuterProjection(){

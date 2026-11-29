@@ -61,16 +61,15 @@ public readonly struct FixedAffineTransform {
 
     public static FixedTransformStatus TryFromTransform(
         in Transform Transform,out FixedAffineTransform Matrix){
-        if(!Transform.Rotation.TryNormalize(out _)){
-            Matrix=default;
-            return FixedTransformStatus.NonInvertible;
+        if(LogicalAffineTransform.TryCreateTrs(Transform.Position,Transform.Rotation,Transform.Scale,out var Logical)){
+            Matrix=new FixedAffineTransform(Logical);
+            return FixedTransformStatus.Success;
         }
-        if(!LogicalAffineTransform.TryCreateTrs(Transform.Position,Transform.Rotation,Transform.Scale,out var Logical)){
-            Matrix=default;
-            return FixedTransformStatus.NumericOverflow;
-        }
-        Matrix=new FixedAffineTransform(Logical);
-        return FixedTransformStatus.Success;
+        // TRS の生成が失敗した場合だけ、回転と他の数値エラーを区別する。
+        Matrix=default;
+        return Transform.Rotation.TryNormalize(out _)
+            ?FixedTransformStatus.NumericOverflow
+            :FixedTransformStatus.NonInvertible;
     }
 
     public static FixedTransformStatus TryMultiply(
@@ -99,26 +98,8 @@ public readonly struct FixedAffineTransform {
     /// </summary>
     public FixedTransformStatus TryToCameraRelativeMatrix(
         in FixedAffineTransform CameraWorld,out Matrix4x4 Matrix){
-        var ObjectPosition=this.Value.Translation;
-        var CameraPosition=CameraWorld.Value.Translation;
-        if(!Space<LogicalScalar>.TryRelativeTo<ProfileScalarMath>(
-            new(ObjectPosition.R,ObjectPosition.U,ObjectPosition.F),new(CameraPosition.R,CameraPosition.U,CameraPosition.F),out var Relative)){
-            Matrix=default;
-            return FixedTransformStatus.NumericOverflow;
-        }
-        if(!this.Value.RAxis.TryToSingle(out Vector3 RAxis)
-            ||!this.Value.UAxis.TryToSingle(out Vector3 UAxis)
-            ||!this.Value.FAxis.TryToSingle(out Vector3 FAxis)
-            ||!Relative.R.TryToSingle(out float M41)||!Relative.U.TryToSingle(out float M42)||!Relative.F.TryToSingle(out float M43)){
-            Matrix=default;
-            return FixedTransformStatus.FloatConversionOverflow;
-        }
-        Matrix=new Matrix4x4(
-            RAxis.X,RAxis.Y,RAxis.Z,0f,
-            UAxis.X,UAxis.Y,UAxis.Z,0f,
-            FAxis.X,FAxis.Y,FAxis.Z,0f,
-            M41,M42,M43,1f);
-        return FixedTransformStatus.Success;
+        return this.Value.TryCreateCameraRelativeMatrix(CameraWorld.Value.Translation,out Matrix)
+            ?FixedTransformStatus.Success:FixedTransformStatus.FloatConversionOverflow;
     }
 
     /// <summary>

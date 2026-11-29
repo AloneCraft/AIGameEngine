@@ -18,6 +18,17 @@ public sealed class ModelAssetBundle:IDisposable,IAsyncDisposable {
     public ImmutableArray<ModelMeshData>Meshes{get;private set;}=[];
     public ImmutableArray<ModelSkeletonData>Skeletons{get;private set;}=[];
     public ImmutableArray<ModelAnimationClipData>Clips{get;private set;}=[];
+    /// <summary>展開済みの配布コンテンツから、セッション内で検証済み索引を共有してモデルを開く。</summary>
+    public sealed class PortableCatalog {
+        internal readonly string Root;
+        internal readonly Lazy<ModelContentIndex> Snapshot;
+        public PortableCatalog(string ContentDirectory){
+            this.Root=Path.GetFullPath(ContentDirectory);
+            this.Snapshot=new(()=>ReadIndexAsync(this.Root,CancellationToken.None).GetAwaiter().GetResult());
+        }
+        public Task<ModelAssetBundle>OpenAsync(string SourceUri,CancellationToken CancellationToken=default)=>
+            OpenCoreAsync(this.Root,SourceUri,Portable:true,CancellationToken,this);
+    }
     public static Task<ModelAssetBundle>OpenAsync(string ContentDirectory,string SourceUri,CancellationToken CancellationToken=default)=>
         OpenCoreAsync(ContentDirectory,SourceUri,Portable:false,CancellationToken);
 
@@ -25,12 +36,20 @@ public sealed class ModelAssetBundle:IDisposable,IAsyncDisposable {
     public static Task<ModelAssetBundle>OpenPortableAsync(string ContentDirectory,string SourceUri,CancellationToken CancellationToken=default)=>
         OpenCoreAsync(ContentDirectory,SourceUri,Portable:true,CancellationToken);
 
-    private static async Task<ModelAssetBundle>OpenCoreAsync(string ContentDirectory,string SourceUri,bool Portable,CancellationToken CancellationToken){
-        var Root=Path.GetFullPath(ContentDirectory);var IndexPath=Path.Combine(Root,"content-index.json");
+    private static async Task<ModelContentIndex>ReadIndexAsync(string Root,CancellationToken CancellationToken){
+        var IndexPath=Path.Combine(Root,"content-index.json");
         if(new FileInfo(IndexPath).Length>16*1024*1024){ throw new InvalidDataException("Model content index exceeds its bound."); }
         CancellationToken.ThrowIfCancellationRequested();
         var IndexBytes=OperatingSystem.IsBrowser()?File.ReadAllBytes(IndexPath):await File.ReadAllBytesAsync(IndexPath,CancellationToken).ConfigureAwait(false);
-        var Index=ModelContentIndex.Read(IndexBytes);
+        return ModelContentIndex.Read(IndexBytes);
+    }
+
+    private static async Task<ModelAssetBundle>OpenCoreAsync(string ContentDirectory,string SourceUri,bool Portable,
+        CancellationToken CancellationToken,PortableCatalog? Catalog=null){
+        var Root=Path.GetFullPath(ContentDirectory);
+        CancellationToken.ThrowIfCancellationRequested();
+        var Index=Catalog?.Snapshot.Value??await ReadIndexAsync(Root,CancellationToken).ConfigureAwait(false);
+        CancellationToken.ThrowIfCancellationRequested();
         AssetArtifactReference ModelReference;
         try { ModelReference=Index.Resolve(SourceUri,ContentArtifactKind.Model); }
         catch(KeyNotFoundException Error){ throw new FileNotFoundException("Published model was not found: "+SourceUri,SourceUri,Error); }

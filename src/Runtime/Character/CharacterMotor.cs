@@ -1,4 +1,9 @@
 using CSharpGameEngine.Runtime.Physics;
+#if ANDROID
+using CharacterPhysicsProfile=CSharpGameEngine.Runtime.Android.AndroidFrameReport;
+#elif CGE_BROWSER_ECS_PROFILING
+using CharacterPhysicsProfile=CSharpGameEngine.Runtime.Browser.BrowserFrameProfile;
+#endif
 namespace CSharpGameEngine.Runtime.Character;
 /// <summary>
 /// 決定的な物理ワールドに対して<see cref="LogicalScalar"/>で実行する、キネマティックなキャラクター移動の固定ティック1回分（ADR-0067）。
@@ -237,15 +242,15 @@ public sealed class CharacterMotor {
     /// 壁は無視するため、段差の端も上から検出できる（端に立つ）。カプセルが既に床へめり込んでいる場合は、真上へ持ち上げて抜け出す。
     /// </summary>
     private bool TryFindFloor(Logical.Vector3 Position,LogicalScalar Distance,out LogicalScalar Height,out LogicalScalar FloorPoint){
-#if ANDROID
-        var FloorStarted=Android.AndroidFrameReport.StartPhysicsDetail();
+#if ANDROID || CGE_BROWSER_ECS_PROFILING
+        var FloorStarted=CharacterPhysicsProfile.StartPhysicsDetail();
         try {
 #endif
         return this.FindFloor(Position,Distance,out Height,out FloorPoint);
-#if ANDROID
+#if ANDROID || CGE_BROWSER_ECS_PROFILING
         }
         finally {
-            Android.AndroidFrameReport.RecordPhysicsDetail("CharacterMotor.Floor",FloorStarted);
+            CharacterPhysicsProfile.RecordPhysicsDetail("CharacterMotor.Floor",FloorStarted);
         }
 #endif
     }
@@ -298,8 +303,11 @@ public sealed class CharacterMotor {
             return true;
         }
 #endif
-#if ANDROID
-        var BisectionStarted=Android.AndroidFrameReport.StartPhysicsDetail();
+#if ANDROID || CGE_BROWSER_ECS_PROFILING
+        var BisectionStarted=CharacterPhysicsProfile.StartPhysicsDetail();
+#endif
+#if CGE_BROWSER_ECS_PROFILING
+        using var FloorProfile=Browser.BrowserFrameProfile.MeasureFloorBisection();
 #endif
         for(var Iteration=0;Iteration<FloorBisections;Iteration++){
             var Middle=(Free+Touching)*Half;
@@ -311,8 +319,8 @@ public sealed class CharacterMotor {
                 Free=Middle;
             }
         }
-#if ANDROID
-        Android.AndroidFrameReport.RecordPhysicsDetail("CharacterMotor.FloorBisection",BisectionStarted);
+#if ANDROID || CGE_BROWSER_ECS_PROFILING
+        CharacterPhysicsProfile.RecordPhysicsDetail("CharacterMotor.FloorBisection",BisectionStarted);
 #endif
         Height=Free;
         return true;
@@ -330,20 +338,42 @@ public sealed class CharacterMotor {
                 break;
             }
         }
-        if(!HasHorizontalContact){ return false; }
+        if(!HasHorizontalContact){
+#if CGE_BROWSER_ECS_PROFILING
+            Browser.BrowserFrameProfile.RecordPhysicsEvent("FloorShortcut.NoHorizontalContact");
+            foreach(var Contact in this.Contacts){
+                if(Contact.Point.U==Floor&&this.Supports(Contact)){
+                    Browser.BrowserFrameProfile.RecordFloorContact(Contact);
+                }
+            }
+#endif
+            return false;
+        }
         // 区間全体で下端が床より十分高いとき、接触法線の上向き成分がしきい値付近にならない。
         // 下方の水平面だけなら、上下の接触判定が切り替わる区間を通常の照会2回で確定できる。
         if(!LogicalScalar.TrySubtract(Touching,this.Capsule.HalfHeight,out var LowestAxis)
             ||!LogicalScalar.TrySubtract(LowestAxis,Radius*Half,out var HighestPlane)
             ||Floor>=HighestPlane
             ||!LogicalScalar.TryAdd(Floor,this.Capsule.HalfHeight,out var AxisAtFloor)
-            ||!LogicalScalar.TryAdd(AxisAtFloor,Radius,out var NominalSurface)
-            ||!this.World.HasOnlyHorizontalFloor(this.Capsule,Position,Free,Touching,HighestPlane,this.WalkableCos,this.Settings.CollidesWith)){
+            ||!LogicalScalar.TryAdd(AxisAtFloor,Radius,out var NominalSurface)){
+#if CGE_BROWSER_ECS_PROFILING
+            Browser.BrowserFrameProfile.RecordPhysicsEvent("FloorShortcut.UnsafeHeightInterval");
+#endif
             return false;
         }
-        if(this.CheckHorizontalFloor(Position,Free,Touching,NominalSurface,out Height,out VerifiedFloor)){ return true; }
-        return LogicalScalar.TryAdd(NominalSurface,PhysicsNarrowPhase.TriangleHalfThickness,out var ContactSurface)
-            &&this.CheckHorizontalFloor(Position,Free,Touching,ContactSurface,out Height,out VerifiedFloor);
+        if(!this.World.HasOnlyHorizontalFloor(this.Capsule,Position,Free,Touching,HighestPlane,this.WalkableCos,this.Settings.CollidesWith)){
+#if CGE_BROWSER_ECS_PROFILING
+            Browser.BrowserFrameProfile.RecordPhysicsEvent("FloorShortcut.SupportNotProven");
+#endif
+            return false;
+        }
+        var Verified=this.CheckHorizontalFloor(Position,Free,Touching,NominalSurface,out Height,out VerifiedFloor)
+            ||LogicalScalar.TryAdd(NominalSurface,PhysicsNarrowPhase.TriangleHalfThickness,out var ContactSurface)
+                &&this.CheckHorizontalFloor(Position,Free,Touching,ContactSurface,out Height,out VerifiedFloor);
+#if CGE_BROWSER_ECS_PROFILING
+        Browser.BrowserFrameProfile.RecordPhysicsEvent(Verified?"FloorShortcut.Accepted":"FloorShortcut.BoundaryVerificationFailed");
+#endif
+        return Verified;
     }
     private bool CheckHorizontalFloor(Logical.Vector3 Position,LogicalScalar Free,LogicalScalar Touching,
         LogicalScalar Threshold,out LogicalScalar Height,out LogicalScalar VerifiedFloor){
@@ -382,16 +412,16 @@ public sealed class CharacterMotor {
             return this.Contacts.Count;
         }
         this.Contacts.Clear();
-#if ANDROID
-        var ContactStarted=Android.AndroidFrameReport.StartPhysicsDetail();
+#if ANDROID || CGE_BROWSER_ECS_PROFILING
+        var ContactStarted=CharacterPhysicsProfile.StartPhysicsDetail();
         try {
 #endif
             this.World.CollectContacts(this.Capsule,Position,LogicalQuaternion.Identity,this.Settings.CollidesWith,this.Contacts,
                 SupportOnly?this.WalkableCos:null);
-#if ANDROID
+#if ANDROID || CGE_BROWSER_ECS_PROFILING
         }
         finally {
-            Android.AndroidFrameReport.RecordPhysicsDetail(SupportOnly?"CharacterMotor.SupportContacts":"CharacterMotor.FullContacts",ContactStarted);
+            CharacterPhysicsProfile.RecordPhysicsDetail(SupportOnly?"CharacterMotor.SupportContacts":"CharacterMotor.FullContacts",ContactStarted);
         }
 #endif
         this.LastContactSupportOnly=SupportOnly;

@@ -223,6 +223,9 @@ internal sealed class AssetGltf(JsonObject Model,byte[] Binary){
         return FileName;
     }
 
+    internal bool UsesMaterial(int Index)=>ArrayOf(Model,"meshes").OfType<JsonObject>()
+        .SelectMany(Mesh=>ArrayOf(Mesh,"primitives").OfType<JsonObject>()).All(Primitive=>(int?)Primitive["material"]==Index);
+
     internal void WriteMaterialVariant(string Output,int Index){
         if(Index<0||Index>=ArrayOf(Model,"materials").Count){throw new InvalidDataException("マテリアルが見つかりません。");}
         foreach(var Mesh in ArrayOf(Model,"meshes").OfType<JsonObject>()){

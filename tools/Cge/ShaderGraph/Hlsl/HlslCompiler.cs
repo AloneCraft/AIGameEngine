@@ -17,7 +17,7 @@ public static class HlslCompiler {
         @"^(?<file>[^:\r\n]+):(?<line>\d+):(?<column>\d+):\s*(?<severity>error|warning|note)\s*:\s*(?<message>.*)$",
         RegexOptions.Compiled|RegexOptions.Multiline);
 
-    public static unsafe HlslCompileResult Compile(HlslCompileRequest Request){
+    public static HlslCompileResult Compile(HlslCompileRequest Request){
         ArgumentNullException.ThrowIfNull(Request);
 
         var FullPath=Path.GetFullPath(Request.FilePath);
@@ -29,7 +29,12 @@ public static class HlslCompiler {
         } catch(Exception Ex) when (Ex is IOException or UnauthorizedAccessException){
             return HlslCompileResult.Failed([new HlslDiagnostic(SourceName,0,0,HlslDiagnosticSeverity.Error, $"Could not read shader source: {Ex.Message}")]);
         }
+        return Compile(Request,SourceBytes);
+    }
 
+    internal static unsafe HlslCompileResult Compile(HlslCompileRequest Request,ReadOnlySpan<byte>SourceBytes,string?CompilerSourceName=null){
+        var SourceName=Path.GetFileName(Request.FilePath);
+        CompilerSourceName??=SourceName;
         IDxcUtils*Utils=null;
         IDxcCompiler3*Compiler=null;
         IDxcResult*Result=null;
@@ -39,7 +44,7 @@ public static class HlslCompiler {
             Utils=CreateDxcInstance<IDxcUtils>(CLSID.CLSID_DxcUtils,SourceName,"DxcCreateInstance(CLSID_DxcUtils)");
             Compiler=CreateDxcInstance<IDxcCompiler3>(CLSID.CLSID_DxcCompiler,SourceName,"DxcCreateInstance(CLSID_DxcCompiler)");
 
-            List<string>ArgStrings=BuildArguments(Request,SourceName);
+            List<string>ArgStrings=BuildArguments(Request,CompilerSourceName);
             NativeArgs=new nint[ArgStrings.Count];
             for(var I=0;I<ArgStrings.Count;I++){
                 NativeArgs[I]=Marshal.StringToHGlobalUni(ArgStrings[I]);
@@ -69,7 +74,7 @@ public static class HlslCompiler {
                 }
             }
 
-            List<HlslDiagnostic>Diagnostics=ReadDiagnostics(Result,SourceName);
+            List<HlslDiagnostic>Diagnostics=ReadDiagnostics(Result,SourceName,CompilerSourceName);
 
             HRESULT Status;
             _=Result->GetStatus(&Status);
@@ -152,7 +157,7 @@ public static class HlslCompiler {
         return Args;
     }
 
-    private static unsafe List<HlslDiagnostic>ReadDiagnostics(IDxcResult*Result,string SourceName){
+    private static unsafe List<HlslDiagnostic>ReadDiagnostics(IDxcResult*Result,string SourceName,string CompilerSourceName){
         List<HlslDiagnostic>Diagnostics=[];
 
         if(!Result->HasOutput(DXC_OUT_ERRORS)){
@@ -175,7 +180,7 @@ public static class HlslCompiler {
             MatchCollection Matches=DiagnosticLinePattern.Matches(Text);
 
             if(Matches.Count==0){
-                Diagnostics.Add(new HlslDiagnostic(SourceName,0,0,HlslDiagnosticSeverity.Error,Text.Trim()));
+                Diagnostics.Add(new HlslDiagnostic(SourceName,0,0,HlslDiagnosticSeverity.Error,Text.Replace(CompilerSourceName,SourceName,StringComparison.Ordinal).Trim()));
                 return Diagnostics;
             }
 
@@ -186,8 +191,9 @@ public static class HlslCompiler {
                     _ =>HlslDiagnosticSeverity.Info,
                 };
 
+                var DiagnosticSource=Match.Groups["file"].Value;
                 Diagnostics.Add(new HlslDiagnostic(
-                    Match.Groups["file"].Value,
+                    DiagnosticSource==CompilerSourceName?SourceName:DiagnosticSource,
                     int.Parse(Match.Groups["line"].Value),
                     int.Parse(Match.Groups["column"].Value),
                     Severity,

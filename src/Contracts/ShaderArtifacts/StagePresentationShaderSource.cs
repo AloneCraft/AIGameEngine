@@ -2,13 +2,14 @@ namespace CSharpGameEngine.ShaderArtifacts;
 
 /// <summary>
 /// DXC の前にすべての Stage 翻訳単位へ追加する、エンジン所有のプレゼンテーション用エントリー。Stage のリソースレイアウトを共有し、ハッシュ化された ABI の一部となる。実行時にこの
-/// ソースをコンパイルすることはない。表示モードは描画ごとの定数 DrawPresentationMode、選択ウェイトは物体の表の SelectionWeight にある。出荷用 Stage エントリーでは、この2つを意図的に
-/// 無視する。Stage グラフがビュー深度と、頂点／ピクセル間の単一インターフェースを所有する（ADR-0084）。Lumen エントリー（M0111）は PSMain と同じマテリアル入力を使い、
+/// ソースをコンパイルすることはない。通常表示と編集用の表示では同じ画素エントリーを使い、描画定数で表示モードを切り替える。
+/// Stage グラフがビュー深度と、頂点／ピクセル間の単一インターフェースを所有する（ADR-0084）。Lumen エントリー（M0111）は PSMain と同じマテリアル入力を使い、
 /// サーフェス前処理とサーフェスキャッシュのカードを書き込む。
 /// </summary>
 public static class StagePresentationShaderSource {
     public const string SceneEncoding="""
 float EncodeOrthographicDepth(float deviceDepth);
+float ComputeLocalShadowPaged(float3 projected, float2 uv, float4 pageTable, float shadowBias);
 
 float EncodeShadowDepth(float deviceDepth)
 {
@@ -33,6 +34,28 @@ float3 DecodeSceneColor(float3 encoded)
 #line 1
 """;
     public const string Source="""
+
+float ComputeLocalShadowPaged(float3 projected, float2 uv, float4 pageTable, float shadowBias)
+{
+    const float2 pageUv = uv * pageTable.y;
+    const uint2 page = uint2(pageUv);
+    const float4 rect = SpotShadowProjections[uint(pageTable.z) + page.y * uint(pageTable.y) + page.x].UvScaleOffset;
+    if (rect.x == 0.0) return 1.0;
+    const float2 atlasUv = rect.zw + frac(pageUv) * rect.xy;
+    uint width, height;
+    ShadowAtlas.GetDimensions(width, height);
+    const float2 texel = 1.0 / float2(width, height);
+    const float depth = EncodeShadowDepth(projected.z - max(shadowBias, 0.0));
+    float visibility = 0.0;
+    [unroll] for (int y = -1; y <= 1; ++y)
+    {
+        [unroll] for (int x = -1; x <= 1; ++x)
+        {
+            visibility += ShadowAtlas.SampleCmpLevelZero(ShadowSampler, atlasUv + float2(x, y) * texel, depth);
+        }
+    }
+    return visibility / 9.0;
+}
 
 float ShadowPSMain(noperspective centroid float4 position : SV_Position) : SV_DepthGreaterEqual
 {
@@ -61,47 +84,49 @@ struct OverlayVertexOutput
 
 static const float3 PreviewSelectionTint = float3(0.6, 0.35, 0.05);
 
-float4 PreviewSurfacePSMain(VertexOutput input)
+float4 PreviewSurfaceColor(VertexOutput input, uint renderMode)
 {
     MaterialData material = Materials[Instances[input.Instance].Material];
-    float renderMode = float(DrawPresentationMode);
-    if (renderMode > 0.5 && renderMode < 1.5)
+    if (renderMode == 1u)
     {
         float3 baseColor = MaterialTextures[NonUniformResourceIndex(material.Textures.x)].Sample(LinearSampler, input.Uv).rgb * material.BaseColorFactor.rgb;
         return float4(saturate(baseColor), 1.0);
     }
-    if (renderMode >= 1.5 && renderMode < 2.5)
-    {
-        float3 vertexNormal = normalize(input.Normal);
-        float3 tangent = normalize(input.Tangent.xyz - vertexNormal * dot(vertexNormal, input.Tangent.xyz));
-        float3 bitangent = cross(vertexNormal, tangent) * input.Tangent.w;
-        float3x3 tbn = float3x3(tangent, bitangent, vertexNormal);
-        float3 normalSampleTs = normalize(MaterialTextures[NonUniformResourceIndex(material.Textures.y)].Sample(LinearSampler, input.Uv).rgb * 2.0 - 1.0);
-        float3 normalWs = normalize(mul(normalSampleTs, tbn));
-        return float4(saturate(normalWs * 0.5 + 0.5), 1.0);
-    }
-    float4 encoded = PSMain(input).Color;
-    return float4(DecodeSceneColor(encoded.rgb), encoded.a);
+    float3 vertexNormal = normalize(input.Normal);
+    float3 tangent = normalize(input.Tangent.xyz - vertexNormal * dot(vertexNormal, input.Tangent.xyz));
+    float3 bitangent = cross(vertexNormal, tangent) * input.Tangent.w;
+    float3x3 tbn = float3x3(tangent, bitangent, vertexNormal);
+    float3 normalSampleTs = normalize(MaterialTextures[NonUniformResourceIndex(material.Textures.y)].Sample(LinearSampler, input.Uv).rgb * 2.0 - 1.0);
+    float3 normalWs = normalize(mul(normalSampleTs, tbn));
+    return float4(saturate(normalWs * 0.5 + 0.5), 1.0);
 }
 
 StagePixelOutput PreviewPSMain(VertexOutput input)
 {
-    if (DepthEncoding0.x == 1.0 && IsBeyondRadialFarPlane(input.WorldPosition))
+    const bool lightingOnly = (DrawFlags & 4u) != 0u;
+    const uint renderMode = DrawPresentationMode;
+    float4 surface;
+    [branch] if (!lightingOnly && (renderMode == 1u || renderMode == 2u))
     {
-        discard;
+        if (DepthEncoding0.x == 1.0 && IsBeyondRadialFarPlane(input.WorldPosition))
+        {
+            discard;
+        }
+        surface = PreviewSurfaceColor(input, renderMode);
     }
-    float4 surface = PreviewSurfacePSMain(input);
-    float selectionWeight = Instances[input.Instance].SelectionWeight;
-    return CompleteStageSurface(input, float4(saturate(surface.rgb + selectionWeight * PreviewSelectionTint), surface.a));
-}
-
-StagePixelOutput PreviewCleanPSMain(VertexOutput input)
-{
-    if (DepthEncoding0.x == 1.0 && IsBeyondRadialFarPlane(input.WorldPosition))
+    else
     {
-        discard;
+        StagePixelOutput lit = PSMain(input);
+        [branch] if (lightingOnly) return lit;
+        surface = float4(DecodeSceneColor(lit.Color.rgb), lit.Color.a);
     }
-    return CompleteStageSurface(input, PreviewSurfacePSMain(input));
+    // StageDrawFlags.SuppressSelectionTint is uniform for the whole draw.
+    [branch] if ((DrawFlags & 2u) == 0u)
+    {
+        float selectionWeight = Instances[input.Instance].SelectionWeight;
+        surface.rgb = saturate(surface.rgb + selectionWeight * PreviewSelectionTint);
+    }
+    return CompleteStageSurface(input, surface);
 }
 
 // 仮想ジオメトリ(ADR-0100 決定 3、M0130)。1 インスタンスが塊 1 つ、頂点の番号が塊の中の三角形の角。塊の三角形が 128 枚より少ないとき、余った頂点は塊の最後の頂点に

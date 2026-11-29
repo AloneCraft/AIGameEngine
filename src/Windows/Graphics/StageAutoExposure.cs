@@ -123,7 +123,9 @@ internal sealed unsafe class StageAutoExposure:IDisposable {
         Values[0]=(uint)Width;
         Values[1]=(uint)Height;
         Values[2]=Pass;
-        Values[3]=0;
+        // 全画素が同じビンに入っても、固定小数点の総和を uint の範囲に収める。
+        ulong PixelCount=(ulong)Values[0]*Values[1];
+        Values[3]=(uint)Math.Min(255UL,uint.MaxValue/Math.Max(1UL,PixelCount));
         Floats[4]=MinLog2Luminance;
         Floats[5]=1f/BinWidth;
         Floats[6]=DeltaSeconds;
@@ -206,7 +208,7 @@ internal sealed unsafe class StageAutoExposure:IDisposable {
             "ID3D12Device::CreateDescriptorHeap","creating the auto exposure descriptor heap");
         this.DescriptorHeap=DescriptorHeap;
         this.DescriptorSize=this.Device.Device->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV);
-        this.Bins=this.CreateBuffer(BinCount*sizeof(uint),D3D12_RESOURCE_STATE_UNORDERED_ACCESS,"creating the luminance histogram bins");
+        this.Bins=this.CreateBuffer(BinCount*2*sizeof(uint),D3D12_RESOURCE_STATE_UNORDERED_ACCESS,"creating the luminance histogram bins");
     }
     private ID3D12Resource*CreateBuffer(ulong Size,D3D12_RESOURCE_STATES State,string Context){
         D3D12_HEAP_PROPERTIES Heap=new(D3D12_HEAP_TYPE_DEFAULT);

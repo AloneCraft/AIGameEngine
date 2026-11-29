@@ -87,9 +87,24 @@
     <PlatformTarget>AnyCPU</PlatformTarget>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
+  <PropertyGroup Condition="'$(CgePlatform)' == 'Browser' and '$(CgeBrowserEcsProfiling)' == 'true'">
+    <DefineConstants>$(DefineConstants);CGE_BROWSER_ECS_PROFILING</DefineConstants>
+  </PropertyGroup>
 
   <Import Project="$(MSBuildThisFileDirectory)CSharpGameEngine.Version.props" />
   <Import Project="$(CgeEngineSourceRoot)Runtime\Runtime.projitems" Label="Shared" />
+
+  <ItemGroup Condition="'$(CgeEngineMode)' == 'Source' and '$(CgePlatform)' == 'Android' and '$(CgeAndroidVulkanShaders)' == 'true' and '$(CgeAndroidVulkanDxcPath)' == '' and $([MSBuild]::IsOSPlatform('Windows'))">
+    <PackageReference Include="Microsoft.Direct3D.DXC" Version="1.9.2607.13" PrivateAssets="all" ExcludeAssets="all" GeneratePathProperty="true" />
+  </ItemGroup>
+  <PropertyGroup Condition="'$(CgePlatform)' == 'Android' and '$(CgeAndroidVulkanShaders)' == 'true'">
+    <DefineConstants>$(DefineConstants);CGE_ANDROID_VULKAN_SHADERS</DefineConstants>
+    <DefineConstants Condition="'$(CgeAndroidVulkanDefault)' == 'true'">$(DefineConstants);CGE_ANDROID_VULKAN_DEFAULT</DefineConstants>
+  </PropertyGroup>
+
+  <ItemGroup Condition="'$(CgeEngineMode)' == 'Source'">
+    <PackageReference Include="MessagePack" Version="3.1.12" />
+  </ItemGroup>
 
   <ItemGroup>
     <!-- World/Stateはpartial structで、GameSystemGeneratorが同じコンパイル内で完成させる(ADR-0033)。 -->

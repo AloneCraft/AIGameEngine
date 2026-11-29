@@ -70,7 +70,7 @@ public sealed partial class StudioPage {
         Picture.Children.Add(Image);
         Picture.Children.Add(Markers);
         var Panel=new StackPanel{
-            Spacing=8,
+            Spacing=2,
             Children={Picture},
         };
         if(!Result.Report.TryGetProperty("physicsPrecision",out var Precision)||Precision.ValueKind!=JsonValueKind.Object){
@@ -95,6 +95,19 @@ public sealed partial class StudioPage {
                     Panel.Children.Add(PhysicsText("実行した刻みの記録はありません。"));
                 }
             }
+            if(Precision.TryGetProperty("localContactSolver",out var Solver)&&Solver.ValueKind==JsonValueKind.Object){
+                var Dispatch=ReportValue(Solver,"dispatch")=="parallel"?"並列":"直列";
+                var Summary=$"最終サブステップの領域内拘束 {ReportValue(Solver,"constraints")} 件 · {Dispatch} · ワーカー上限 {ReportValue(Solver,"workerLimit")}";
+                if(Solver.TryGetProperty("islands",out var Islands)&&Islands.ValueKind==JsonValueKind.Number){
+                    Summary+=$" · 拘束グループ {ReportValue(Solver,"islands")}";
+                }
+                Panel.Children.Add(PhysicsText(Summary));
+            }
+            if(Precision.TryGetProperty("crossFrameContactSolver",out var CrossSolver)&&CrossSolver.ValueKind==JsonValueKind.Object){
+                var Dispatch=ReportValue(CrossSolver,"dispatch")=="parallel"?"並列":"直列";
+                Panel.Children.Add(PhysicsText($"ティック {ReportValue(CrossSolver,"tick")} · 領域間拘束 {ReportValue(CrossSolver,"constraints")} 件 · 連成した領域内拘束 {ReportValue(CrossSolver,"coupledLocalConstraints")} 件"));
+                Panel.Children.Add(PhysicsText($"{Dispatch} · ワーカー上限 {ReportValue(CrossSolver,"workerLimit")} · 拘束グループ {ReportValue(CrossSolver,"islands")}"));
+            }
             if(Precision.TryGetProperty("domainAvailable",out var HasDomain)&&HasDomain.ValueKind==JsonValueKind.False){
                 Panel.Children.Add(PhysicsText("このフレームに物理ワールドがありません。"));
             }else if(Precision.TryGetProperty("contactSamples",out var Samples)&&Samples.ValueKind==JsonValueKind.Array&&Samples.GetArrayLength()>0){
@@ -103,6 +116,12 @@ public sealed partial class StudioPage {
                     var Line=PhysicsText($"Entity {ReportValue(Contact,"firstEntityId")} / {ReportValue(Contact,"secondEntityId")} · {Label}");
                     Line.Foreground=new SolidColorBrush(Color);
                     Panel.Children.Add(Line);
+                    var Reason=PhysicsPrecisionReasonLabel(ReportValue(Contact,"precisionReason"));
+                    if(Reason!=null){Panel.Children.Add(PhysicsText(Reason));}
+                    var Island=ReportValue(Contact,"constraintIslandId");
+                    if(Island!="—"){
+                        Panel.Children.Add(PhysicsText($"拘束グループ {Island}"));
+                    }
                     if(Contact.TryGetProperty("points",out var Points)&&Points.ValueKind==JsonValueKind.Array&&Points.GetArrayLength()>0){
                         var Point=Points[0];
                         var Count=Points.GetArrayLength().ToString(CultureInfo.InvariantCulture);
@@ -116,10 +135,68 @@ public sealed partial class StudioPage {
                     Panel.Children.Add(PhysicsText("さらに接触があります。元の JSON レポートに表示上限が適用されています。"));
                 }
             }else{
-                Panel.Children.Add(PhysicsText("このフレームに接触の記録がありません。"));
+                Panel.Children.Add(PhysicsText("このフレームに同一座標系内の接触の記録がありません。"));
+            }
+            if(Precision.TryGetProperty("spherePrecisionTransitions",out var Transitions)
+                &&Transitions.ValueKind==JsonValueKind.Array&&Transitions.GetArrayLength()>0){
+                Panel.Children.Add(PhysicsText("球接触の精度切り替え"));
+                foreach(var Transition in Transitions.EnumerateArray()){
+                    Panel.Children.Add(PhysicsText($"ティック {ReportValue(Transition,"tick")} · 接触 {ReportValue(Transition,"pairId")} · {ReportValue(Transition,"from")} → {ReportValue(Transition,"to")}"));
+                    if(PhysicsPrecisionReasonLabel(ReportValue(Transition,"reason")) is { } Reason){
+                        Panel.Children.Add(PhysicsText(Reason));
+                    }
+                }
+                if(Precision.TryGetProperty("spherePrecisionTransitionsTruncated",out var HistoryTruncated)&&HistoryTruncated.ValueKind==JsonValueKind.True){
+                    Panel.Children.Add(PhysicsText("直近16件を表示しています。"));
+                }
+            }
+            if(Precision.TryGetProperty("crossFrameSphereImpacts",out var Impacts)&&Impacts.ValueKind==JsonValueKind.Array){
+                foreach(var Impact in Impacts.EnumerateArray()){
+                    Panel.Children.Add(PhysicsText($"座標系をまたぐ球の衝突 · ティック {ReportValue(Impact,"tick")} + {FormatPhysicsDuration(Impact,"secondsIntoTick")}"));
+                    Panel.Children.Add(PhysicsText($"Entity {ReportValue(Impact,"firstEntityId")} / {ReportValue(Impact,"secondEntityId")} · 貫入 {ReportValue(Impact,"penetrationMetres")} m · 法線力積 {ReportValue(Impact,"normalImpulseNewtonSeconds")} N·s"));
+                    Panel.Children.Add(PhysicsText($"{ReportValue(Impact,"firstFrameId")} → {ReportValue(Impact,"secondFrameId")}"));
+                }
+                if(Precision.TryGetProperty("crossFrameSphereImpactsTruncated",out var Truncated)&&Truncated.ValueKind==JsonValueKind.True){
+                    Panel.Children.Add(PhysicsText("座標系をまたぐ球の衝突は先頭8件を記録しました。"));
+                }
+            }
+            if(Precision.TryGetProperty("orbitalConservation",out var Orbit)&&Orbit.ValueKind==JsonValueKind.Object){
+                this.AddOrbitalConservation(Panel,Orbit);
             }
         }
         return new ScrollViewer{Content=Panel,MaxHeight=470,VerticalScrollBarVisibility=ScrollBarVisibility.Auto};
+    }
+
+    private static string? PhysicsPrecisionReasonLabel(string Reason)=>Reason switch {
+        "StorageProfile"=>"格納精度で判定",
+        "StorageNeedsWiderArithmetic"=>"格納精度のままでは中間計算を確定できなかったため昇格",
+        "ExactLocalGeometry"=>"相対位置と半径を正確に変換できたため局所精度で判定",
+        "LocalGeometryNotExact"=>"相対位置または半径を正確に変換できなかったため高精度で判定",
+        "LocalResultUncertain"=>"局所精度で判定を確定できなかったため高精度で再計算",
+        "RetainedHighPrecision"=>"接触が継続しているため前回の高精度を維持",
+        "ReturnedToLocalPrecision"=>"両精度の接触結果が一致したため局所精度に復帰",
+        _=>null,
+    };
+
+    private void AddOrbitalConservation(StackPanel Panel,JsonElement Orbit){
+        Panel.Children.Add(this.PhysicsText("軌道の保存量"));
+        var Status=ReportValue(Orbit,"status");
+        if(Status!="Success"){
+            Panel.Children.Add(this.PhysicsText($"保存量を計測できませんでした · {Status}"));
+            return;
+        }
+        Panel.Children.Add(this.PhysicsText($"積分ティック {ReportValue(Orbit,"integratedTick")} · 公開ティック {ReportValue(Orbit,"publishedTick")} · {ReportValue(Orbit,"bodyCount")} 天体"));
+        Panel.Children.Add(this.PhysicsText($"慣性座標系 {ReportValue(Orbit,"inertialFrameId")} · 軌道の長さ1単位 = {ReportValue(Orbit,"metresPerLengthUnit")} m"));
+        Panel.Children.Add(this.PhysicsText("運動量とエネルギーは物理量に重力定数 G を掛けた値です。"));
+        Panel.Children.Add(this.PhysicsText("直線運動量 "+Vector("linearMomentum")));
+        Panel.Children.Add(this.PhysicsText("直線運動量の残差 "+Vector("linearMomentumResidual")));
+        Panel.Children.Add(this.PhysicsText("角運動量 "+Vector("angularMomentum")));
+        Panel.Children.Add(this.PhysicsText($"全エネルギー {ReportValue(Orbit,"totalEnergy")} · 運動 {ReportValue(Orbit,"kineticEnergy")} · 重力ポテンシャル {ReportValue(Orbit,"potentialEnergy")}"));
+
+        string Vector(string Name){
+            if(!Orbit.TryGetProperty(Name,out var Value)||Value.ValueKind!=JsonValueKind.Object){return "—";}
+            return $"R {ReportValue(Value,"R")} · U {ReportValue(Value,"U")} · F {ReportValue(Value,"F")}";
+        }
     }
 
     private static void AddPhysicsMarker(Canvas Markers,double Width,double Height,JsonElement Sample,string Label,Windows.UI.Color Color){
@@ -154,7 +231,9 @@ public sealed partial class StudioPage {
         _=>("演算経路未記録",Colors.LightGray),
     };
 
-    private static TextBlock PhysicsText(string Text)=>new(){Text=Text,TextWrapping=TextWrapping.Wrap,IsTextSelectionEnabled=true};
+    private TextBlock PhysicsText(string Text)=>new(){
+        Text=Text,FontSize=this.ContentTextSize,TextWrapping=TextWrapping.Wrap,IsTextSelectionEnabled=true,
+    };
 
     private static string FormatPhysicsDuration(JsonElement Report,string Name)=>
         double.TryParse(ReportValue(Report,Name),NumberStyles.Float,CultureInfo.InvariantCulture,out var Seconds)&&double.IsFinite(Seconds)

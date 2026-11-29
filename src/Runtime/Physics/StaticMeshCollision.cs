@@ -1,4 +1,3 @@
-using System.Numerics;
 using System.Security.Cryptography;
 using System.Text;
 using CSharpGameEngine.Contracts;
@@ -7,6 +6,16 @@ using CSharpGameEngine.Content.Models;
 using CSharpGameEngine.Runtime.Windows;
 using EcsWorld=CSharpGameEngine.Entities.World;
 namespace CSharpGameEngine.Runtime.Physics;
+
+internal sealed partial class PhysicsDomainRuntime {
+    /// <summary>調理済みの三角形は領域内で再利用する。</summary>
+    internal StaticMeshCollisionCooker StaticMeshes { get; }=new();
+    internal StaticMeshColliderPlacements StaticMeshPlacements { get; }=new();
+
+    partial void RemoveStaticMeshPlacement(Entity Entity)=>this.StaticMeshPlacements.Remove(Entity);
+    partial void ClearStaticMeshPlacements()=>this.StaticMeshPlacements.Clear();
+}
+
 /// <summary>
 /// <see cref="StaticMesh"/> ノードの三角形メッシュを使って衝突させる（ADR-0067）。<see cref="CollisionMeshPath"/> を指定すると、衝突用に書き出した別のメッシュを使う。
 /// 三角形はアセットとワールド配置ごとに一度調理し、ノードのワールド変換全体（スケールを含む）を反映して、静的三角形メッシュのボディとして登録する。同じ Entity に
@@ -99,7 +108,7 @@ internal sealed class StaticMeshColliderPlacements {
 }
 /// <summary>StaticMesh の三角形を取り込み、ワールド配置済み三角形メッシュの形状アセットに調理する。</summary>
 internal sealed class StaticMeshCollisionCooker {
-    private readonly Dictionary<string,(Vector3[]Positions,int[]Indices)>Imported=new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string,(Logical.Vector3[]Positions,int[]Indices)>Imported=new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string,string>ShapeIdByPlacement=[];
     private readonly Dictionary<(string AssetPath,LogicalAffineTransform World),string>ShapeIdByTransform=[];
     /// <summary>
@@ -125,39 +134,28 @@ internal sealed class StaticMeshCollisionCooker {
         if(this.ShapeIdByPlacement.TryGetValue(Placement,out Id!)){
             return true;
         }
-        if(!this.TryImport(FullPath,out var Positions,out var Indices,out Error)){
+        if(!this.TryImport(AssetPath,FullPath,out var Positions,out var Indices,out Error)){
             return false;
         }
         Logical.Vector3[]Vertices=new Logical.Vector3[Positions.Length];
         for(var Index=0;Index<Positions.Length;Index++){
-            var Local=Positions[Index];
-            if(!LogicalScalar.TryFromSingle(Local.X,out var R)||!LogicalScalar.TryFromSingle(Local.Y,out var U)||!LogicalScalar.TryFromSingle(Local.Z,out var F)
-                ||!World.TryTransformPoint(new Logical.Vector3(R,U,F),out Vertices[Index])){
+            if(!World.TryTransformPoint(Positions[Index],out Vertices[Index])){
                 Error=$"StaticMesh '{AssetPath}' does not fit the logical coordinate range at this placement.";
                 return false;
             }
         }
-        List<int>Kept=new(Indices.Length);
-        for(var Index=0;Index<Indices.Length;Index+=3){
-            var A=Vertices[Indices[Index]];
-            if(TriangleGeometry.HasArea(A,Vertices[Indices[Index+1]],Vertices[Indices[Index+2]])){
-                Kept.Add(Indices[Index]);
-                Kept.Add(Indices[Index+1]);
-                Kept.Add(Indices[Index+2]);
-            }
-        }
-        if(Kept.Count==0){
-            Error=$"StaticMesh '{AssetPath}' has no non-degenerate triangle.";
-            return false;
-        }
         Id="static-mesh:"+Path.GetFileName(FullPath)+":"+Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(Placement)),0,8);
         if(!Shapes.TryGet(Id,out _)){
-            Shapes.Add(PhysicsShapeAsset.CreateStaticTriangleMesh(Id,Vertices,Kept));
+            if(!PhysicsShapeAsset.TryCreatePlacedTriangleMesh(Id,Vertices,Indices,out var Shape)){
+                Error=$"StaticMesh '{AssetPath}' has no non-degenerate triangle.";
+                return false;
+            }
+            Shapes.Add(Shape);
         }
         this.ShapeIdByPlacement[Placement]=Id;
         return true;
     }
-    private bool TryImport(string FullPath,out Vector3[]Positions,out int[]Indices,out string Error){
+    private bool TryImport(string AssetPath,string FullPath,out Logical.Vector3[]Positions,out int[]Indices,out string Error){
         Error=string.Empty;
         if(this.Imported.TryGetValue(FullPath,out var Cached)){
             (Positions,Indices)=Cached;
@@ -168,11 +166,23 @@ internal sealed class StaticMeshCollisionCooker {
         try {
             var Root=ContentRoot.Directory;var SourceUri=Path.GetRelativePath(Root,FullPath).Replace('\\','/');
 #if CGE_PLATFORM_ANDROID || CGE_PLATFORM_BROWSER
-            using var Bundle=ModelAssetBundle.OpenPortableAsync(ContentRoot.ModelDirectory,SourceUri).GetAwaiter().GetResult();
+            using var Bundle=PortableScene.OpenModelBundle(SourceUri).GetAwaiter().GetResult();
 #else
             using var Bundle=ModelAssetBundle.OpenAsync(ContentRoot.ModelDirectory,SourceUri).GetAwaiter().GetResult();
 #endif
-            var Geometry=ModelGeometry.FlattenStatic(Bundle);Positions=[..Geometry.Positions];Indices=[..Geometry.Indices];
+            var Geometry=ModelGeometry.FlattenStatic(Bundle);
+            var LocalPositions=Geometry.Positions;
+            var Converted=new Logical.Vector3[LocalPositions.Length];
+            for(var Index=0;Index<Converted.Length;Index++){
+                var Local=LocalPositions[Index];
+                if(!LogicalScalar.TryFromSingle(Local.X,out var R)||!LogicalScalar.TryFromSingle(Local.Y,out var U)||!LogicalScalar.TryFromSingle(Local.Z,out var F)){
+                    Error=$"StaticMesh '{AssetPath}' does not fit the logical coordinate range at this placement.";
+                    return false;
+                }
+                Converted[Index]=new(R,U,F);
+            }
+            Positions=Converted;
+            Indices=[..Geometry.Indices];
         }catch(Exception Failure)when(Failure is IOException or InvalidDataException or ArgumentException or KeyNotFoundException or InvalidOperationException){
             Error=$"StaticMesh '{FullPath}' saved geometry could not be loaded: {Failure.Message}";return false;
         }

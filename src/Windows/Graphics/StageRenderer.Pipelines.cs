@@ -8,17 +8,22 @@ using static TerraFX.Interop.DirectX.DXGI_FORMAT;
 using static TerraFX.Interop.Windows.Windows;
 namespace CSharpGameEngine.Graphics.D3D12;
 /// <summary>
-/// PSO のキャッシュ（ADR-0087 §1-4）。L4 の <see cref="StagePipelineDesc"/> を値で比べるキーにし、D3D12 の PSO を作るだけを受け持つ。
-/// どの PSO を作るかは <see cref="StagePipelines.All"/> が決め、描画のコードは解決済みの PSO のフィールドを使う。
+/// Stage の描画契約をキーに、同じデバイスとルート署名で使う PSO を再利用する。
 /// </summary>
 public sealed unsafe partial class StageRenderer {
-    private Dictionary<StagePipelineDesc,nint>PipelineStates=new();
-    /// <summary><see cref="StagePipelines.All"/> をすべて作る。途中で失敗したら作ったものを解放して例外を投げ、今のキャッシュは変えない。</summary>
-    private Dictionary<StagePipelineDesc,nint>BuildPipelineStates(){
+    private readonly Dictionary<StagePipelineDesc,nint>PipelineStates=new();
+    private static readonly StagePipelineDesc[]InitialPipelines=[StagePipelines.Lit,StagePipelines.Shadow,StagePipelines.PostProcess];
+    private void WarmPipelineStates(){
+        foreach(var Pair in this.BuildPipelineStates(InitialPipelines,this.LastKnownGoodShaderPackage!)){
+            this.PipelineStates.Add(Pair.Key,Pair.Value);
+        }
+    }
+    /// <summary>途中で失敗したら作ったものを解放し、使用中の PSO は保持する。</summary>
+    private Dictionary<StagePipelineDesc,nint>BuildPipelineStates(IEnumerable<StagePipelineDesc>Descriptors,ShaderArtifactPackage Package){
         var Created=new Dictionary<StagePipelineDesc,nint>();
         try{
-            foreach(var Desc in StagePipelines.All){
-                Created.Add(Desc,(nint)this.CreatePipelineState(Desc));
+            foreach(var Desc in Descriptors){
+                Created.Add(Desc,(nint)this.CreatePipelineState(Desc,Package));
             }
             return Created;
         }catch{
@@ -26,58 +31,41 @@ public sealed unsafe partial class StageRenderer {
             throw;
         }
     }
-    /// <summary>新しいキャッシュを使い始め、描画が使う PSO のフィールドをそこから取り直す。前のキャッシュを返す（呼び出し側が GPU の完了後に解放する）。</summary>
-    private Dictionary<StagePipelineDesc,nint>UsePipelineStates(Dictionary<StagePipelineDesc,nint>Next){
-        var Previous=this.PipelineStates;
-        this.PipelineStates=Next;
-        this.PipelineState=this.ResolvePipelineState(StagePipelines.Lit);
-        this.PresentationPipelineState=this.ResolvePipelineState(StagePipelines.Presentation);
-        this.WireframePipelineState=this.ResolvePipelineState(StagePipelines.Wireframe);
-        this.CameraPreviewPipelineState=this.ResolvePipelineState(StagePipelines.CameraPreview);
-        this.CameraPreviewWireframePipelineState=this.ResolvePipelineState(StagePipelines.CameraPreviewWireframe);
-        this.ObserverPipelineState=this.ResolvePipelineState(StagePipelines.Observer);
-        this.ObserverWireframePipelineState=this.ResolvePipelineState(StagePipelines.ObserverWireframe);
-        this.LumenSurfacePipelineState=this.ResolvePipelineState(StagePipelines.LumenSurface);
-        this.LumenCardPipelineState=this.ResolvePipelineState(StagePipelines.LumenCard);
-        this.OverlayTrianglePipelineState=this.ResolvePipelineState(StagePipelines.OverlayTriangles);
-        this.OverlayLinePipelineState=this.ResolvePipelineState(StagePipelines.OverlayLines);
-        this.ShadowPipelineState=this.ResolvePipelineState(StagePipelines.Shadow);
-        this.PostProcessPipelineState=this.ResolvePipelineState(StagePipelines.PostProcess);
-        this.ScreenPipelineState=this.ResolvePipelineState(StagePipelines.Screen);
-        return Previous;
+    private void ReloadPipelineStates(ShaderArtifactPackage Package){
+        var Previous=this.LastKnownGoodShaderPackage!;
+        var ChangedEntries=Package.Document.Entries
+            .Where(Entry=>!Entry.Dxil.AsSpan().SequenceEqual(Previous.GetBytecode(Entry.LogicalName)))
+            .Select(Entry=>Entry.LogicalName)
+            .ToHashSet(StringComparer.Ordinal);
+        var Changed=this.PipelineStates.Keys.Where(Desc=>ChangedEntries.Contains(Desc.VertexEntry)
+            ||(Desc.PixelEntry is{ }Pixel&&ChangedEntries.Contains(Pixel))).ToArray();
+        if(Changed.Length==0){ return; }
+        var Created=this.BuildPipelineStates(Changed,Package);
+        try{
+            this.WaitForGpuIdle();
+        }catch{
+            ReleasePipelineStates(Created);
+            throw;
+        }
+        foreach(var Pair in Created){
+            var Retired=(ID3D12PipelineState*)this.PipelineStates[Pair.Key];
+            this.PipelineStates[Pair.Key]=Pair.Value;
+            _=Retired->Release();
+        }
     }
-    private ID3D12PipelineState*ResolvePipelineState(in StagePipelineDesc Desc)=>
-        this.PipelineStates.TryGetValue(Desc,out var Pipeline)?(ID3D12PipelineState*)Pipeline:null;
+    private ID3D12PipelineState*ResolvePipelineState(in StagePipelineDesc Desc){
+        if(!this.PipelineStates.TryGetValue(Desc,out var Pipeline)){
+            Pipeline=(nint)this.CreatePipelineState(Desc,this.LastKnownGoodShaderPackage!);
+            this.PipelineStates.Add(Desc,Pipeline);
+        }
+        return (ID3D12PipelineState*)Pipeline;
+    }
     private static void ReleasePipelineStates(Dictionary<StagePipelineDesc,nint>Pipelines){
         foreach(var Pipeline in Pipelines.Values){
             _=((ID3D12PipelineState*)Pipeline)->Release();
         }
         Pipelines.Clear();
     }
-    /// <summary>キャッシュのすべての PSO を解放し、フィールドを空にする（破棄のとき）。</summary>
-    private void ReleaseAllPipelineStates(){
-        ReleasePipelineStates(this.UsePipelineStates(new Dictionary<StagePipelineDesc,nint>()));
-    }
-    private byte[]BytecodeFor(string Entry)=>Entry switch{
-        "VSMain"=>this.VertexShaderBytecode,
-        "PSMain"=>this.PixelShaderBytecode,
-        "PreviewPSMain"=>this.PreviewPixelShaderBytecode,
-        "PreviewCleanPSMain"=>this.PreviewCleanPixelShaderBytecode,
-        "ObserverVSMain"=>this.ObserverVertexShaderBytecode,
-        "SurfacePrepassPSMain"=>this.LumenSurfacePixelShaderBytecode,
-        "LumenCardPSMain"=>this.LumenCardPixelShaderBytecode,
-        StagePipelines.VirtualGeometryVertexEntry=>this.VirtualGeometryVertexShaderBytecode,
-        StagePipelines.VirtualGeometryShadowVertexEntry=>this.VirtualGeometryShadowVertexShaderBytecode,
-        "OverlayVSMain"=>this.OverlayVertexShaderBytecode,
-        "OverlayPSMain"=>this.OverlayPixelShaderBytecode,
-        "VSShadowMain"=>this.ShadowVertexShaderBytecode,
-        "ShadowPSMain"=>this.ShadowPixelShaderBytecode,
-        "FullscreenVS"=>this.FullscreenVertexShaderBytecode,
-        "PostProcessPS"=>this.PostProcessPixelShaderBytecode,
-        "ScreenVSMain"=>this.ScreenVertexShaderBytecode,
-        "ScreenPSMain"=>this.ScreenPixelShaderBytecode,
-        _=>throw new ArgumentOutOfRangeException(nameof(Entry),Entry,"The Stage shader artifact has no such entry."),
-    };
     private ID3D12RootSignature*RootSignatureFor(StageRootSignature Signature)=>Signature switch{
         StageRootSignature.Main=>this.RootSignature,
         StageRootSignature.Shadow=>this.ShadowRootSignature,
@@ -86,9 +74,9 @@ public sealed unsafe partial class StageRenderer {
         _=>throw new ArgumentOutOfRangeException(nameof(Signature)),
     };
     /// <summary>1 つの PSO を作る。設定は、値の各項目を D3D12 の設定へそのまま写したもの。</summary>
-    private ID3D12PipelineState*CreatePipelineState(in StagePipelineDesc Desc){
-        var VertexShader=this.BytecodeFor(Desc.VertexEntry);
-        var PixelShader=Desc.PixelEntry is null?[]:this.BytecodeFor(Desc.PixelEntry);
+    private ID3D12PipelineState*CreatePipelineState(in StagePipelineDesc Desc,ShaderArtifactPackage Package){
+        var VertexShader=Package.GetBytecode(Desc.VertexEntry);
+        var PixelShader=Desc.PixelEntry is null?[]:Package.GetBytecode(Desc.PixelEntry);
         fixed(byte*PPosition="POSITION\0"u8)
         fixed(byte*PNormal="NORMAL\0"u8)
         fixed(byte*PTangent="TANGENT\0"u8)

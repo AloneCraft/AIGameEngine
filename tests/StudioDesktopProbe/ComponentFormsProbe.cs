@@ -150,6 +150,20 @@ internal sealed class ComponentFormsProbe(WorkspaceOptions Options,string Output
                 }
                 Console.WriteLine("パーティクルのカードで変えた速さ・個数・重力・形状・シードだけを保存しました。");
 
+                var BeforePlacement=Workspace.Read(GameName,ScenePath);
+                ((IInvokeProvider)new ButtonAutomationPeer(Find<Button>("AddParticleBurstButton"))).Invoke();
+                await Task.Yield();
+                var Placed=(SceneEntry)((Grid)Nodes.SelectedItem!).Tag;
+                if(Placed.Name!="Particle Burst"||Workspace.Read(GameName,ScenePath).Revision!=BeforePlacement.Revision){
+                    throw new InvalidDataException("配置したパーティクルを選択した状態のシーン下書きになりませんでした。");
+                }
+                Save();
+                await Task.Yield();
+                if((int?)Members(Placed.Id,ComponentForms.ParticleBurstType)["Count"]!=8){
+                    throw new InvalidDataException("配置したパーティクルがシーンに保存されませんでした。");
+                }
+                Console.WriteLine("シーン階層からパーティクルを追加し、選択して保存しました。");
+
                 // 範囲外の値は保存しない。
                 await Select("Burst");
                 var Before=Workspace.Read(GameName,ScenePath);

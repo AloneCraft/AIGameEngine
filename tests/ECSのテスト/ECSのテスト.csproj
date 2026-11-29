@@ -9,6 +9,7 @@
 
   <ItemGroup>
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
+    <PackageReference Include="MessagePack" Version="3.1.12" />
     <PackageReference Include="xunit" Version="2.9.3" />
     <PackageReference Include="xunit.runner.visualstudio" Version="3.1.4" />
   </ItemGroup>
@@ -37,10 +38,19 @@
   <Import Project="..\..\src\Runtime\Runtime.projitems" Label="Shared" />
 
   <ItemGroup>
+    <Compile Include="../../src/Runtime/Input/InputBindingSettings.cs" Link="Input/InputBindingSettings.cs" />
     <Compile Include="../../src/Runtime/Portable/PortableReceiverMesh.cs" Link="Rendering/PortableReceiverMesh.cs" />
+    <Compile Include="../../src/Runtime/Portable/PortableIndirectLighting.cs" Link="Rendering/PortableIndirectLighting.cs" />
+    <Compile Include="../../src/Runtime/Portable/PortableProbeInstanceTree.cs" Link="Rendering/PortableProbeInstanceTree.cs" />
     <Compile Include="../../src/Runtime/Windows/PlaytestPhysicsReport.cs" Link="Diagnostics/PlaytestPhysicsReport.cs" />
     <Compile Include="../../src/Runtime/Physics/TriangleGeometry.cs" Link="Physics/TriangleGeometry.cs" />
-    <Compile Include="../../src/Runtime/Physics/DeterministicPhysicsWorld.cs;../../src/Runtime/Physics/DeterministicAabbTree.cs;../../src/Runtime/Physics/PhysicsAabb.cs;../../src/Runtime/Physics/PhysicsCache.cs;../../src/Runtime/Physics/PhysicsComponents.cs;../../src/Runtime/Physics/PhysicsContracts.cs;../../src/Runtime/Physics/PhysicsDebug.cs;../../src/Runtime/Physics/PhysicsNarrowPhase.cs;../../src/Runtime/Physics/PhysicsShapeAssets.cs" Link="Physics/%(Filename)%(Extension)" />
+    <Compile Include="../../src/Runtime/Physics/PhysicsDomainRegistry.cs;../../src/Runtime/Physics/PhysicsWorldIntegration.cs;../../src/Runtime/Physics/PhysicsWorldIntegration.DistanceJoints.cs;../../src/Runtime/Physics/PhysicsTerrainRegion.cs" Link="Physics/%(Filename)%(Extension)" />
+    <Compile Include="../../src/Runtime/Physics/OrbitalSimulationCheckpoint.cs" Link="Physics/OrbitalSimulationCheckpoint.cs" />
+    <Compile Include="../../src/Runtime/Physics/DeterministicPhysicsWorld.cs;../../src/Runtime/Physics/DeterministicPhysicsWorld.DistanceJoints.cs;../../src/Runtime/Physics/DeterministicAabbTree.cs;../../src/Runtime/Physics/PhysicsAabb.cs;../../src/Runtime/Physics/PhysicsCache.cs;../../src/Runtime/Physics/PhysicsComponents.cs;../../src/Runtime/Physics/PhysicsContracts.cs;../../src/Runtime/Physics/PhysicsDebug.cs;../../src/Runtime/Physics/PhysicsNarrowPhase.cs;../../src/Runtime/Physics/PhysicsShapeAssets.cs" Link="Physics/%(Filename)%(Extension)" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <AdditionalFiles Include="Scenes/DistanceJointSceneFixture.json" />
   </ItemGroup>
 
   <Import Project="../../build/CSharpGameEngine.NumericProfile.Aliases.props" />
