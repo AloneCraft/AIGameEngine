@@ -37,6 +37,8 @@
     <IsPackable>false</IsPackable>
     <EmitCompilerGeneratedFiles>true</EmitCompilerGeneratedFiles>
     <CompilerGeneratedFilesOutputPath Condition="'$(CompilerGeneratedFilesOutputPath)' == ''">$(BaseIntermediateOutputPath)Generated</CompilerGeneratedFilesOutputPath>
+    <!-- Keep generated inspector metadata beside outputs from the same compilation. -->
+    <CompilerGeneratedFilesOutputPath Condition="'$(CgePlatform)' != 'Windows' or ('$(Configuration)' != '' and '$(Configuration)' != 'Debug')">$(CompilerGeneratedFilesOutputPath)/$(CgePlatform)-$(Configuration)-aot$(RunAOTCompilation)-vk$(CgeAndroidVulkanDefault)</CompilerGeneratedFilesOutputPath>
     <CgeIncludeDefaultStageShaders Condition="'$(CgeIncludeDefaultStageShaders)' == ''">$(_CgeWindowsDefault)</CgeIncludeDefaultStageShaders>
     <CgeCopyAssets Condition="'$(CgeCopyAssets)' == ''">$(_CgeWindowsDefault)</CgeCopyAssets>
     <CgeIncludeDefaultFonts Condition="'$(CgeIncludeDefaultFonts)' == ''">$(_CgeWindowsDefault)</CgeIncludeDefaultFonts>
@@ -51,6 +53,12 @@
     <DefaultItemExcludes>$(DefaultItemExcludes);Plugins\**</DefaultItemExcludes>
   </PropertyGroup>
 
+  <Target Name="CgeCopyInspectorSystems" AfterTargets="Build" Condition="'$(CgeStudioIndexFlavor)' != ''">
+    <PropertyGroup>
+      <_InspectorIndex>$(CompilerGeneratedFilesOutputPath)/CodeAnalysis/CSharpGameEngine.CodeAnalysis.GameSystemGenerator/InspectorSystems.g.cs</_InspectorIndex>
+    </PropertyGroup>
+    <Copy Condition="Exists('$(_InspectorIndex)')" SourceFiles="$(_InspectorIndex)" DestinationFiles="$(MSBuildProjectDirectory)/.cge/inspector/$(CgeStudioIndexFlavor).index" />
+  </Target>
   <PropertyGroup>
     <Platforms>AnyCPU;x64</Platforms>
     <Platforms Condition="$(CgeTargetPlatforms.Contains('Android'))">AnyCPU;x64;Android</Platforms>

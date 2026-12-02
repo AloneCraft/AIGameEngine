@@ -243,6 +243,7 @@ public sealed class GameSystemGenerator:IIncrementalGenerator {
                 Spc.ReportDiagnostic(Diagnostic);
             }
 
+            SystemUsageEmitter.Emit(Spc,Registry,Source.Sources.RuntimeComponentPairs);
             GameSystemTypesEmitter.Emit(Spc,Registry);
             GameSystemWorldEmitter.Emit(Spc,Registry);
             GameSystemSnapshotEmitter.Emit(Spc,Registry,Source.Schemas);

@@ -190,6 +190,9 @@ public sealed partial class GameWorkspace {
         Info.Environment["DOTNET_CLI_FORCE_UTF8_ENCODING"]="1";
         Info.Environment.Remove("OPENAI_API_KEY");
         foreach(var Arg in new[]{Target=="Browser"?"publish":"build",Name+".csproj","--disable-build-servers","--nologo","--tl:off"}){Info.ArgumentList.Add(Arg);}
+        var IndexFlavor=(Vulkan?"AndroidVulkan":Target)+(Aot?"Aot":"");
+        File.Delete(Path.Combine(Directory.CreateDirectory(Path.Combine(Cache.FullName,"inspector")).FullName,IndexFlavor+".index"));
+        Info.ArgumentList.Add("-p:CgeStudioIndexFlavor="+IndexFlavor);
         if(Target!="Windows"){Info.ArgumentList.Add("-p:Platform="+Target);}
         if(Aot){
             Info.ArgumentList.Add("-c");

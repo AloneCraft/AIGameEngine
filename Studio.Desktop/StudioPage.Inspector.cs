@@ -14,6 +14,9 @@ public sealed partial class StudioPage {
     private bool ChangingNode;
     private int InspectorPreviewVersion;
     private void ClearInspector(){
+        this.SystemUsageCards.Clear();
+        this.UsageNode=null;
+        this.UsageParent=null;
         this.InspectorPreviewVersion++;
         this.StopParticlePreview();
         this.ActiveNodeId=null;this.InspectorDirty=false;this.Fields.Clear();this.ComponentCards.Children.Clear();this.EntityTitle.Text="";
@@ -161,8 +164,16 @@ public sealed partial class StudioPage {
                         this.Fields.Add(new(Type,Pair.Key,Pair.Value,Read));
                     }
                 }
+                var Usage=new InspectorExpander{Padding=new Thickness(1),HorizontalContentAlignment=HorizontalAlignment.Stretch};
+                this.SystemUsageCards.Add((Type,Usage));
                 if(Body.Children.Count==0){Body.Children.Add(new TextBlock{Text="設定項目なし",Opacity=.7});}
+                Body.Children.Add(Usage);
             }
+            this.UsageNode=Data;
+            this.UsageHasParent=Node.Parent!=null;
+            this.UsageParent=Node.Parent is {} parentId?SceneEditing.Inspect(this.Current with{Text=this.Code.Text},parentId):null;
+            this.UsageParentHasParent=this.Nodes.Items.OfType<Grid>().Any(r=>r.Tag is SceneEntry e && e.Id==Node.Parent && e.Parent!=null);
+            this.RefreshSystemUsage(force:true);
             this.Feedback("select",this.SelectedOutline);
         }catch(Exception Error){
             this.ChangingNode=true;

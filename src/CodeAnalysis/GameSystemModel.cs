@@ -109,7 +109,9 @@ internal readonly struct GameSystemMethodModel(
         ImmutableArray<GameSystemResourceParameterModel>Resources=default,
         ImmutableArray<GameSystemServiceParameterModel>Services=default,
         ImmutableArray<GameSystemEventParameterModel>EventReads=default,
-        ImmutableArray<GameSystemEventParameterModel>EventWrites=default) {
+        ImmutableArray<GameSystemEventParameterModel>EventWrites=default,
+        string? InspectorDeclaration=null) {
+    internal readonly string? InspectorDeclaration=InspectorDeclaration;
     internal readonly GameSystemMethodRole Role=Role;
     internal readonly bool HasLeadingEntityParameter=HasLeadingEntityParameter;
     internal readonly ImmutableArray<GameSystemComponentParameterModel>Components=Components;

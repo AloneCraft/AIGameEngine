@@ -488,7 +488,7 @@ internal static class GameSystemAnalyzer {
         }
 
         return new GameSystemMethodModel(Role,HasLeadingEntity,[.. Components],[.. Contexts],[.. CallOrder],GetDeclarationPosition(Method),
-            ReturnsBool:Role==GameSystemMethodRole.Dispatch&&!Method.ReturnsVoid,[.. Relations],[.. Resources],[.. Services],[.. EventReads],[.. EventWrites]);
+            ReturnsBool:Role==GameSystemMethodRole.Dispatch&&!Method.ReturnsVoid,[.. Relations],[.. Resources],[.. Services],[.. EventReads],[.. EventWrites],InspectorDeclaration: SystemUsageEmitter.Declaration(Method));
     }
 
     private static string TypeFqn(IParameterSymbol Parameter)=>

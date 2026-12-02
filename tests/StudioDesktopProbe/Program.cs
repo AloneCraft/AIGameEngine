@@ -35,6 +35,11 @@ internal static class Program{
             return Environment.ExitCode;
         }
         var Options=Defaults with{Games=Path.Combine(Output,"Games")};
+        if(Args.Contains("--inspector-systems")){
+            var probe=SystemUsageProbe.Prepare(Options,Args.FirstOrDefault(a=>a.StartsWith("--system-index="))?["--system-index=".Length..]);
+            Builder.App(()=>new SystemUsageProbe(Options,probe)).Build().Run();
+            return Environment.ExitCode;
+        }
         if(Args.Contains("--firstperson-course")){
             Builder.App(()=>new FirstPersonCourseProbe(Options)).Build().Run();
             return Environment.ExitCode;
