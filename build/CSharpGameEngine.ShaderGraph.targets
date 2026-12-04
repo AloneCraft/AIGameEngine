@@ -1,10 +1,10 @@
 <Project>
   <PropertyGroup>
     <!-- The shader compiler is the shader-graph command of tools/Cge (Docs/refactoring-designs/20261117-command-tools-consolidation.md). -->
-    <CgeShaderGraphCliProject>$(MSBuildThisFileDirectory)..\tools\Cge\Cge.csproj</CgeShaderGraphCliProject>
+    <CgeShaderGraphCliProject>$(MSBuildThisFileDirectory)../AIGameEngine.Cge/AIGameEngine.Cge.csproj</CgeShaderGraphCliProject>
     <!-- PackageMode (ADR-0065) predefines the Cge executable shipped in the SDK package; SourceMode builds it from the repository
          and BuildCgeShaderGraphCli replaces this with the path the build produced (an artifacts path moves it). -->
-    <CgeShaderGraphCliExe Condition="'$(CgeShaderGraphCliExe)' == ''">$(MSBuildThisFileDirectory)..\tools\Cge\bin\$(Configuration)\net10.0\Cge.exe</CgeShaderGraphCliExe>
+    <CgeShaderGraphCliExe Condition="'$(CgeShaderGraphCliExe)' == ''">$(MSBuildThisFileDirectory)../AIGameEngine.Cge/bin/$(Configuration)/net10.0/AIGameEngine.Cge.exe</CgeShaderGraphCliExe>
     <!-- The game build makes tools/Cge from three places (shader graphs, scene schema, model content). They pass the same properties,
          so MSBuild builds it once per game build and reuses the result. Keep these the same in all three files. -->
     <CgeToolBuildProperties Condition="'$(CgeToolBuildProperties)' == ''">Configuration=$(Configuration);Platform=AnyCPU</CgeToolBuildProperties>
@@ -35,7 +35,7 @@
       <_CgeShaderCompilerDirectory>$([System.IO.Path]::GetDirectoryName('$(CgeShaderGraphCliExe)'))</_CgeShaderCompilerDirectory>
     </PropertyGroup>
     <ItemGroup>
-      <_CgeShaderCompilerInput Include="$(CgeShaderGraphCliExe);$(_CgeShaderCompilerDirectory)/Cge.dll;$(_CgeShaderCompilerDirectory)/Contracts.dll;$(_CgeShaderCompilerDirectory)/dxcompiler.dll;$(_CgeShaderCompilerDirectory)/dxil.dll" />
+      <_CgeShaderCompilerInput Include="$(CgeShaderGraphCliExe);$(_CgeShaderCompilerDirectory)/AIGameEngine.Cge.dll;$(_CgeShaderCompilerDirectory)/AIGameEngine.Contracts.dll;$(_CgeShaderCompilerDirectory)/dxcompiler.dll;$(_CgeShaderCompilerDirectory)/dxil.dll" />
     </ItemGroup>
   </Target>
   <Target Name="CompileCgeComputeShaders" BeforeTargets="PrepareForBuild" DependsOnTargets="ResolveCgeShaderCompilerInputs" Condition="'@(CgeComputeShader)' != ''" Inputs="@(CgeComputeShader);@(_CgeShaderCompilerInput)" Outputs="@(CgeComputeShader->'$(CgeShaderGraphIntermediateDirectory)%(Filename).cgeshaderartifact')">

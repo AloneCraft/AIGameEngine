@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <Platforms>x64</Platforms>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="TerraFX.Interop.Windows" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../AIGameEngine.Engine/AIGameEngine.Engine.csproj" />
+    <ProjectReference Include="../AIGameEngine.Contracts/AIGameEngine.Contracts.csproj" />
+    <Compile Include="../AIGameEngine.Entities/SceneComponentIconAttribute.cs" Link="Entities/SceneComponentIconAttribute.cs" />
+    <Compile Include="../AIGameEngine.Entities/SceneComponentOrderAttribute.cs" Link="Entities/SceneComponentOrderAttribute.cs" />
+  </ItemGroup>
+  <ItemGroup>
+  </ItemGroup>
+</Project>

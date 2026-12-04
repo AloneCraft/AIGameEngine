@@ -10,7 +10,6 @@
     <CgeGameProject>true</CgeGameProject>
     <CgeEngineMode Condition="'$(CgeEngineMode)' == ''">Source</CgeEngineMode>
     <CgeEngineRoot Condition="'$(CgeEngineRoot)' == ''">$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)..'))\</CgeEngineRoot>
-    <CgeEngineSourceRoot Condition="'$(CgeEngineSourceRoot)' == ''">$(CgeEngineRoot)src\</CgeEngineSourceRoot>
     <CgeEngineShaderRoot Condition="'$(CgeEngineShaderRoot)' == ''">$(CgeEngineRoot)assets\Shaders\</CgeEngineShaderRoot>
     <!-- Microsoft.NET.Sdk.propsがOutputType=Library/Platforms=AnyCPUを先に既定するため、条件なしで設定する。 -->
     <OutputType>Exe</OutputType>
@@ -100,7 +99,7 @@
   </PropertyGroup>
 
   <Import Project="$(MSBuildThisFileDirectory)CSharpGameEngine.Version.props" />
-  <Import Project="$(CgeEngineSourceRoot)Runtime\Runtime.projitems" Label="Shared" />
+  <Import Project="$(CgeEngineRoot)AIGameEngine.Runtime/AIGameEngine.Runtime.projitems" Label="Shared" />
 
   <ItemGroup Condition="'$(CgeEngineMode)' == 'Source' and '$(CgePlatform)' == 'Android' and '$(CgeAndroidVulkanShaders)' == 'true' and '$(CgeAndroidVulkanDxcPath)' == '' and $([MSBuild]::IsOSPlatform('Windows'))">
     <PackageReference Include="Microsoft.Direct3D.DXC" Version="1.9.2607.13" PrivateAssets="all" ExcludeAssets="all" GeneratePathProperty="true" />
@@ -116,10 +115,10 @@
 
   <ItemGroup>
     <!-- World/Stateはpartial structで、GameSystemGeneratorが同じコンパイル内で完成させる(ADR-0033)。 -->
-    <Compile Include="$(CgeEngineSourceRoot)Entities\*.cs" Link="Entities\%(Filename)%(Extension)" />
-    <!-- Windows.dll carries these two attributes; on Android (ADR-0101), which does not reference it, the game compiles them. -->
-    <Compile Remove="$(CgeEngineSourceRoot)Entities\SceneComponentIconAttribute.cs" Condition="'$(CgePlatform)' == 'Windows'" />
-    <Compile Remove="$(CgeEngineSourceRoot)Entities\SceneComponentOrderAttribute.cs" Condition="'$(CgePlatform)' == 'Windows'" />
+    <Compile Include="$(CgeEngineRoot)AIGameEngine.Entities/*.cs" Link="Entities\%(Filename)%(Extension)" />
+    <!-- AIGameEngine.Windows.dll carries these two attributes; on Android (ADR-0101), which does not reference it, the game compiles them. -->
+    <Compile Remove="$(CgeEngineRoot)AIGameEngine.Entities/SceneComponentIconAttribute.cs" Condition="'$(CgePlatform)' == 'Windows'" />
+    <Compile Remove="$(CgeEngineRoot)AIGameEngine.Entities/SceneComponentOrderAttribute.cs" Condition="'$(CgePlatform)' == 'Windows'" />
     <Compile Remove="Generated\**\*.cs" />
     <!-- ADR-0070: scene documents are the *.json files under Scenes (SceneFiles), compiled to C# by
          GameSystemGenerator in the same build. The generator finds them with ProjectDir. -->
@@ -142,10 +141,10 @@
   </ItemGroup>
 
   <ItemGroup Condition="'$(CgeEngineMode)' == 'Source'">
-    <ProjectReference Include="$(CgeEngineSourceRoot)Contracts\Contracts.csproj" />
-    <ProjectReference Include="$(CgeEngineSourceRoot)Windows\Windows.csproj" Condition="'$(CgePlatform)' == 'Windows'" />
-    <ProjectReference Include="$(CgeEngineSourceRoot)Engine\Engine.csproj" />
-    <ProjectReference Include="$(CgeEngineSourceRoot)Numerics\Numerics.csproj" />
+    <ProjectReference Include="$(CgeEngineRoot)AIGameEngine.Contracts/AIGameEngine.Contracts.csproj" />
+    <ProjectReference Include="$(CgeEngineRoot)AIGameEngine.Windows/AIGameEngine.Windows.csproj" Condition="'$(CgePlatform)' == 'Windows'" />
+    <ProjectReference Include="$(CgeEngineRoot)AIGameEngine.Engine/AIGameEngine.Engine.csproj" />
+    <ProjectReference Include="$(CgeEngineRoot)AIGameEngine.Numerics/AIGameEngine.Numerics.csproj" />
   </ItemGroup>
 
   <ItemGroup Condition="'$(CgeIncludeDefaultStageShaders)' == 'true'">

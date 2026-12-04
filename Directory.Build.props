@@ -15,20 +15,16 @@
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <LangVersion>14</LangVersion>
   </PropertyGroup>
-  <!-- Classify projects by folder, not by name: projects under tests/ are tests, and the other engine
-       folders build engine assemblies. The analyzers read CgeEngineAssembly (ADR-0099).
-       ルート直下に平置きしたプロジェクトは名前の接尾語で分ける（.Tests・.Kit は試験、.Tool は開発用の道具）。 -->
+  <!-- プロジェクトの役割は名前で決める（.Tests・.Kit は試験、.Tool は開発用の道具）。
+       エンジン本体のアセンブリは下の一覧。The analyzers read CgeEngineAssembly (ADR-0099). -->
   <PropertyGroup>
-    <_CgeRepositoryRelativeDirectory>$([MSBuild]::MakeRelative('$(MSBuildThisFileDirectory)','$(MSBuildProjectDirectory)').Replace('\','/'))/</_CgeRepositoryRelativeDirectory>
-    <CgeTestProject Condition="'$(CgeTestProject)' == '' and ($(_CgeRepositoryRelativeDirectory.StartsWith('tests/')) or $(MSBuildProjectName.EndsWith('.Tests')) or $(MSBuildProjectName.EndsWith('.Kit')))">true</CgeTestProject>
+    <_AigeEngineAssemblies>;AIGameEngine.Contracts;AIGameEngine.Engine;AIGameEngine.Entities;AIGameEngine.Numerics;AIGameEngine.Windows;AIGameEngine.CodeAnalysis;AIGameEngine.Cooking;AIGameEngine.Import;AIGameEngine.Cge;AIGameEngine.Cook.Cli;AIGameEngine.Bridge.Hosting;AIGameEngine.EditorPreview.Host;AIGameEngine.Navigation.Cook;AIGameEngine.Destruction.Cook;</_AigeEngineAssemblies>
+    <CgeTestProject Condition="'$(CgeTestProject)' == '' and ($(MSBuildProjectName.EndsWith('.Tests')) or $(MSBuildProjectName.EndsWith('.Kit')))">true</CgeTestProject>
     <CgeSkipEngineAnalyzerReference Condition="'$(CgeSkipEngineAnalyzerReference)' == '' and $(MSBuildProjectName.EndsWith('.Tool'))">true</CgeSkipEngineAnalyzerReference>
-    <CgeEngineAssembly Condition="'$(CgeEngineAssembly)' == '' and '$(CgeTestProject)' != 'true' and ($(_CgeRepositoryRelativeDirectory.StartsWith('src/')) or $(_CgeRepositoryRelativeDirectory.StartsWith('tools/')) or $(_CgeRepositoryRelativeDirectory.StartsWith('plugins/')) or $(_CgeRepositoryRelativeDirectory.StartsWith('stages/')))">true</CgeEngineAssembly>
-    <!-- Project and DLL names carry no CSharpGameEngine. prefix, but the namespaces keep it (ADR-0099).
-         The default namespace also names embedded resources, so it stays CSharpGameEngine.<project>. -->
-    <RootNamespace Condition="'$(RootNamespace)' == '' and '$(CgeEngineAssembly)' == 'true' and !$(MSBuildProjectName.StartsWith('CSharpGameEngine.'))">CSharpGameEngine.$(MSBuildProjectName)</RootNamespace>
+    <CgeEngineAssembly Condition="'$(CgeEngineAssembly)' == '' and $(_AigeEngineAssemblies.Contains(';$(MSBuildProjectName);'))">true</CgeEngineAssembly>
     <!-- NAME001: names users read are English (ADR-0099). Checked in the engine's own projects and in the games kept in
          this repository, which compile the engine's runtime source; tests and users' own games are not checked. -->
-    <CgeEnforceEnglishApi Condition="'$(CgeEnforceEnglishApi)' == '' and ('$(CgeEngineAssembly)' == 'true' or $(_CgeRepositoryRelativeDirectory.StartsWith('Templates/')) or $(_CgeRepositoryRelativeDirectory.StartsWith('samples/')) or $(_CgeRepositoryRelativeDirectory.StartsWith('UserEcsProject/')))">true</CgeEnforceEnglishApi>
+    <CgeEnforceEnglishApi Condition="'$(CgeEnforceEnglishApi)' == '' and ('$(CgeEngineAssembly)' == 'true' or '$(AigeGameTemplate)' == 'true')">true</CgeEnforceEnglishApi>
   </PropertyGroup>
   <!-- 名前が .Tests で終わるプロジェクトには、テスト用の設定を自動で付ける。 -->
   <PropertyGroup Condition="$(MSBuildProjectName.EndsWith('.Tests'))">

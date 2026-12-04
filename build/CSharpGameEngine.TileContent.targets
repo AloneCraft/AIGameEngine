@@ -8,17 +8,17 @@
     The compiler reads the source a band of rows at a time, so the source may be larger than memory.
   -->
   <PropertyGroup Condition="'$(CgeGameProject)' == 'true'">
-    <CgeTileCompiler Condition="'$(CgeEngineMode)' == 'Package' and '$(CgeTileCompiler)' == ''">$(CgeEngineRoot)tools\Cge\Cge.dll</CgeTileCompiler>
+    <CgeTileCompiler Condition="'$(CgeEngineMode)' == 'Package' and '$(CgeTileCompiler)' == ''">$(CgeEngineRoot)tools\Cge\AIGameEngine.Cge.dll</CgeTileCompiler>
     <CgeToolBuildProperties Condition="'$(CgeToolBuildProperties)' == ''">Configuration=$(Configuration);Platform=AnyCPU</CgeToolBuildProperties>
     <CgeToolRemoveProperties Condition="'$(CgeToolRemoveProperties)' == ''">CgeGameProject;CgeDepthMapping;RuntimeIdentifier;SelfContained;PublishDir;TargetFramework;TargetFrameworks;OutputPath;BaseOutputPath;IntermediateOutputPath;BaseIntermediateOutputPath;CgeNumericMode;CgeFixedBits;CgeFractionalBits;CgeNumericProfileId</CgeToolRemoveProperties>
   </PropertyGroup>
   <Target Name="_CgeBuildTileTools" Condition="'$(CgeEngineMode)' == 'Source' and '$(DesignTimeBuild)' != 'true' and '@(CgeTileSource)' != ''">
-    <MSBuild Projects="$(CgeEngineRoot)tools\Cge\Cge.csproj" Targets="Build" BuildInParallel="false"
+    <MSBuild Projects="$(CgeEngineRoot)AIGameEngine.Cge/AIGameEngine.Cge.csproj" Targets="Build" BuildInParallel="false"
       Properties="$(CgeToolBuildProperties)" RemoveProperties="$(CgeToolRemoveProperties)">
       <Output TaskParameter="TargetOutputs" ItemName="_CgeTileToolAssembly" />
     </MSBuild>
     <PropertyGroup>
-      <CgeTileCompiler>@(_CgeTileToolAssembly->WithMetadataValue('Filename','Cge')->'%(FullPath)')</CgeTileCompiler>
+      <CgeTileCompiler>@(_CgeTileToolAssembly->WithMetadataValue('Filename','AIGameEngine.Cge')->'%(FullPath)')</CgeTileCompiler>
     </PropertyGroup>
   </Target>
   <Target Name="_CgeTileOutputs" Condition="'$(CgeGameProject)' == 'true' and '@(CgeTileSource)' != ''">

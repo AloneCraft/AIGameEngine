@@ -15,6 +15,20 @@ public sealed class 設定{
     public string ひな形文書{get;init;}="";
     public IReadOnlyList<string>ひな形ファイル{get;init;}=new List<string>();
     public IReadOnlyList<string>除外フォルダー{get;init;}=new List<string>{"bin","obj",".git",".vs","Work","TestResults","node_modules","BenchmarkDotNet.Artifacts"};
+    public IReadOnlyDictionary<string,プロジェクト別設定>プロジェクト別{get;init;}=new Dictionary<string,プロジェクト別設定>();
+    public IReadOnlyList<台帳の追加項目>台帳の追加{get;init;}=new List<台帳の追加項目>();
+    /// <summary>VS Code の launch.json に、プロジェクトごとの構成の後ろへそのまま足す構成。</summary>
+    public IReadOnlyList<JsonElement>追加の起動構成{get;init;}=new List<JsonElement>();
+    /// <summary>VS Code の tasks.json に、既定のタスクの後ろへそのまま足すタスク。</summary>
+    public IReadOnlyList<JsonElement>追加のタスク{get;init;}=new List<JsonElement>();
+    /// <summary>Visual Studio の slnLaunch に、プロジェクトごとの項目の後ろへそのまま足す項目。</summary>
+    public IReadOnlyList<JsonElement>追加の複数起動{get;init;}=new List<JsonElement>();
+    public プロジェクト別設定?別設定(string プロジェクト名){
+        if(this.プロジェクト別.TryGetValue(プロジェクト名,out var 値)){
+            return 値;
+        }
+        return null;
+    }
     public static 設定 読み込む(string ルート){
         var パス=Path.Combine(ルート,"DevEnv.Tool","devenv.json");
         if(!File.Exists(パス)){

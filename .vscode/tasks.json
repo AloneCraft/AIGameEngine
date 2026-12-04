@@ -1,47 +1,190 @@
 {
-    "version": "2.0.0",
-    "tasks": [
-        {
-            "label": "Studio をビルド",
-            "type": "process",
-            "command": "dotnet",
-            "args": ["build", "Studio.Desktop/Studio.Desktop.csproj", "-c", "Debug"],
-            "options": { "cwd": "${workspaceFolder}" },
-            "problemMatcher": "$msCompile",
-            "group": "build"
-        },
-        {
-            "label": "Studio を起動",
-            "type": "process",
-            "command": "dotnet",
-            "args": ["Studio.Desktop/bin/Debug/net10.0-desktop/Studio.Desktop.dll"],
-            "options": { "cwd": "${workspaceFolder}" },
-            "dependsOn": "Studio をビルド",
-            "problemMatcher": []
-        },
-        {
-            "label": "TopDown (Windows) をビルド",
-            "type": "process",
-            "command": "dotnet",
-            "args": ["build", "Templates/TopDown/TopDown.csproj", "-c", "Debug"],
-            "options": { "cwd": "${workspaceFolder}" },
-            "problemMatcher": "$msCompile"
-        },
-        {
-            "label": "ThirdPerson (Windows) をビルド",
-            "type": "process",
-            "command": "dotnet",
-            "args": ["build", "Templates/ThirdPerson/ThirdPerson.csproj", "-c", "Debug"],
-            "options": { "cwd": "${workspaceFolder}" },
-            "problemMatcher": "$msCompile"
-        },
-        {
-            "label": "Studio WebAssembly をビルド",
-            "type": "process",
-            "command": "dotnet",
-            "args": ["build", "Studio.Desktop/Studio.Desktop.csproj", "-p:StudioBrowser=true", "-f", "net10.0-browserwasm", "-c", "Debug"],
-            "options": { "cwd": "${workspaceFolder}" },
-            "problemMatcher": "$msCompile"
-        }
-    ]
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "build AIGameEngine.Cge",
+      "type": "process",
+      "command": "dotnet",
+      "args": [
+        "build",
+        "${workspaceFolder}/AIGameEngine.Cge/AIGameEngine.Cge.csproj",
+        "-c",
+        "Debug"
+      ],
+      "problemMatcher": "$msCompile"
+    },
+    {
+      "label": "build AIGameEngine.Cook.Cli",
+      "type": "process",
+      "command": "dotnet",
+      "args": [
+        "build",
+        "${workspaceFolder}/AIGameEngine.Cook.Cli/AIGameEngine.Cook.Cli.csproj",
+        "-c",
+        "Debug"
+      ],
+      "problemMatcher": "$msCompile"
+    },
+    {
+      "label": "build AIGameEngine.Editor",
+      "type": "process",
+      "command": "dotnet",
+      "args": [
+        "build",
+        "${workspaceFolder}/AIGameEngine.Editor/AIGameEngine.Editor.csproj",
+        "-c",
+        "Debug"
+      ],
+      "problemMatcher": "$msCompile"
+    },
+    {
+      "label": "build AIGameEngine.EditorPreview.Host",
+      "type": "process",
+      "command": "dotnet",
+      "args": [
+        "build",
+        "${workspaceFolder}/AIGameEngine.EditorPreview.Host/AIGameEngine.EditorPreview.Host.csproj",
+        "-c",
+        "Debug"
+      ],
+      "problemMatcher": "$msCompile"
+    },
+    {
+      "label": "build AIGameEngine.Mcp",
+      "type": "process",
+      "command": "dotnet",
+      "args": [
+        "build",
+        "${workspaceFolder}/AIGameEngine.Mcp/AIGameEngine.Mcp.csproj",
+        "-c",
+        "Debug"
+      ],
+      "problemMatcher": "$msCompile"
+    },
+    {
+      "label": "build AIGameEngine.Studio",
+      "type": "process",
+      "command": "dotnet",
+      "args": [
+        "build",
+        "${workspaceFolder}/AIGameEngine.Studio/AIGameEngine.Studio.csproj",
+        "-c",
+        "Debug"
+      ],
+      "problemMatcher": "$msCompile"
+    },
+    {
+      "label": "テスト",
+      "type": "process",
+      "command": "dotnet",
+      "args": [
+        "test",
+        "${workspaceFolder}/AIGameEngine.slnx",
+        "--settings",
+        "${workspaceFolder}/test.runsettings"
+      ],
+      "problemMatcher": "$msCompile"
+    },
+    {
+      "label": "書式を検査",
+      "type": "process",
+      "command": "dotnet",
+      "args": [
+        "run",
+        "--project",
+        "${workspaceFolder}/CodeStyle.Tool",
+        "--",
+        "check"
+      ],
+      "problemMatcher": []
+    },
+    {
+      "label": "書式を整形",
+      "type": "process",
+      "command": "dotnet",
+      "args": [
+        "run",
+        "--project",
+        "${workspaceFolder}/CodeStyle.Tool",
+        "--",
+        "fix"
+      ],
+      "problemMatcher": []
+    },
+    {
+      "label": "開発環境を検査",
+      "type": "process",
+      "command": "dotnet",
+      "args": [
+        "run",
+        "--project",
+        "${workspaceFolder}/DevEnv.Tool",
+        "--",
+        "check"
+      ],
+      "problemMatcher": []
+    },
+    {
+      "label": "開発環境を同期",
+      "type": "process",
+      "command": "dotnet",
+      "args": [
+        "run",
+        "--project",
+        "${workspaceFolder}/DevEnv.Tool",
+        "--",
+        "sync"
+      ],
+      "problemMatcher": []
+    },
+    {
+      "label": "Studio を起動",
+      "type": "process",
+      "command": "dotnet",
+      "args": [
+        "${workspaceFolder}/AIGameEngine.Studio/bin/Debug/net10.0-desktop/AIGameEngine.Studio.dll"
+      ],
+      "dependsOn": "build AIGameEngine.Studio",
+      "problemMatcher": []
+    },
+    {
+      "label": "Studio WebAssembly をビルド",
+      "type": "process",
+      "command": "dotnet",
+      "args": [
+        "build",
+        "${workspaceFolder}/AIGameEngine.Studio/AIGameEngine.Studio.csproj",
+        "-p:StudioBrowser=true",
+        "-f",
+        "net10.0-browserwasm",
+        "-c",
+        "Debug"
+      ],
+      "problemMatcher": "$msCompile"
+    },
+    {
+      "label": "TopDown (Windows) をビルド",
+      "type": "process",
+      "command": "dotnet",
+      "args": [
+        "build",
+        "${workspaceFolder}/Templates/TopDown/TopDown.csproj",
+        "-c",
+        "Debug"
+      ],
+      "problemMatcher": "$msCompile"
+    },
+    {
+      "label": "ThirdPerson (Windows) をビルド",
+      "type": "process",
+      "command": "dotnet",
+      "args": [
+        "build",
+        "${workspaceFolder}/Templates/ThirdPerson/ThirdPerson.csproj",
+        "-c",
+        "Debug"
+      ],
+      "problemMatcher": "$msCompile"
+    }
+  ]
 }

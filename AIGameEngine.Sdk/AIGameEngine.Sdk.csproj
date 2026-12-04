@@ -1,0 +1,134 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    The engine SDK package (ADR-0065). A game project references only this package: its layout mirrors
+    the repository (build/, src/, assets/Shaders/, tools/), so build/CSharpGameEngine.Game.props applies
+    the same conventions in PackageMode as in SourceMode. The package carries:
+    - build/: CSharpGameEngine.Sdk.props/.targets (NuGet entry points), Game.props and ShaderGraph.targets;
+    - lib/: the engine libraries a game compiles against;
+    - analyzers/: the ECS source generator and analyzers;
+    - src/: the shared runtime sources the generator completes inside each game (ADR-0033);
+    - assets/Shaders/: the default Stage shader graph and compute shaders;
+    - tools/Cge/: the shader compiler, scene schema writer and model compiler the build invokes (Cge shader-graph, scene-schema, content);
+    - plugins/: the engine plugins (ADR-0079), enabled per game with CgePlugins.
+    External libraries are NuGet dependencies of this package.
+  -->
+  <Import Project="../build/CSharpGameEngine.Version.props" />
+  <PropertyGroup>
+    <CgeWindowsPackageFramework>net10.0-windows10.0.19041.0</CgeWindowsPackageFramework>
+    <TargetFramework></TargetFramework>
+    <TargetFrameworks>net10.0;$(CgeWindowsPackageFramework)</TargetFrameworks>
+    <IsPackable>true</IsPackable>
+    <CgeSkipEngineAnalyzerReference>true</CgeSkipEngineAnalyzerReference>
+    <PackageId>AIGameEngine.Sdk</PackageId>
+    <Version>$(AigeSdkVersion)</Version>
+    <Authors>CSharpGameEngine</Authors>
+    <Description>C# Game Engine SDK: runtime libraries, ECS source generator, shared runtime sources, default shaders and the shader compiler for game projects.</Description>
+    <PackageTags>gamedev;ecs;direct3d12</PackageTags>
+    <IncludeBuildOutput>false</IncludeBuildOutput>
+    <IncludeSymbols>false</IncludeSymbols>
+    <EnableDefaultItems>false</EnableDefaultItems>
+    <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
+    <NoWarn>$(NoWarn);NU5100;NU5128;NU5127</NoWarn>
+    <PackageOutputPath>$(MSBuildThisFileDirectory)../.artifacts/packages/</PackageOutputPath>
+    <CgeRepositoryRoot>$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)..'))/</CgeRepositoryRoot>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="TerraFX.Interop.Windows" Condition="'$(TargetFramework)' == '$(CgeWindowsPackageFramework)'" />
+    <PackageReference Include="MessagePack" />
+  </ItemGroup>
+  <ItemGroup>
+    <CgeEngineLibrary Include="$(CgeRepositoryRoot)AIGameEngine.Contracts/AIGameEngine.Contracts.csproj" />
+    <CgeEngineLibrary Include="$(CgeRepositoryRoot)AIGameEngine.Windows/AIGameEngine.Windows.csproj" />
+    <CgeEngineLibrary Include="$(CgeRepositoryRoot)AIGameEngine.Engine/AIGameEngine.Engine.csproj" />
+    <CgeEngineLibrary Include="$(CgeRepositoryRoot)AIGameEngine.Numerics/AIGameEngine.Numerics.csproj" />
+    <!-- ADR-0079: build the Cook contract for the tool host; it is excluded from runtime lib below. -->
+    <CgeEngineLibrary Include="$(CgeRepositoryRoot)AIGameEngine.Cooking/AIGameEngine.Cooking.csproj" />
+    <None Include="build/AIGameEngine.Sdk.props;build/AIGameEngine.Sdk.targets" Pack="true" PackagePath="build/" />
+    <None Include="build/CSharpGameEngine.Sdk.NumericProfiles.targets;build/CSharpGameEngine.ProfileLibrary.csproj.in" Pack="true" PackagePath="build/" />
+    <None Include="$(CgeRepositoryRoot)build/CSharpGameEngine.NumericProfile.*" Pack="true" PackagePath="build/" />
+    <None Include="$(CgeRepositoryRoot)build/CSharpGameEngine.RenderProfile.props" Pack="true" PackagePath="build/" />
+    <None Include="$(CgeRepositoryRoot)build/CSharpGameEngine.ModelContent.targets" Pack="true" PackagePath="build/" />
+    <None Include="$(CgeRepositoryRoot)build/CSharpGameEngine.TileContent.targets" Pack="true" PackagePath="build/" />
+    <None Include="$(CgeRepositoryRoot)build/PropertyPages/**/*.xaml" Pack="true" PackagePath="build/PropertyPages/" />
+    <None Include="$(CgeRepositoryRoot)AIGameEngine.Numerics/**/*.cs" Exclude="$(CgeRepositoryRoot)AIGameEngine.Numerics/bin/**;$(CgeRepositoryRoot)AIGameEngine.Numerics/obj/**" Pack="true" PackagePath="AIGameEngine.Numerics/" />
+    <None Include="$(CgeRepositoryRoot)build/CSharpGameEngine.Game.props;$(CgeRepositoryRoot)build/CSharpGameEngine.Game.targets;$(CgeRepositoryRoot)build/CSharpGameEngine.Version.props;$(CgeRepositoryRoot)build/CSharpGameEngine.ShaderGraph.targets;$(CgeRepositoryRoot)build/CSharpGameEngine.SceneSchema.targets" Pack="true" PackagePath="build/" />
+    <!-- Evaluation-time wildcards: NuGet keeps each file's RecursiveDir under PackagePath. Inside a target, an unqualified %(RecursiveDir) batched
+         over the other None items and packed copies under their folders (src\<module>\win-x64\ in 0.1.15). -->
+    <!-- エンジンのプラグイン（ADR-0079）。パッケージの中もリポジトリと同じく、プラグインごとに AIGameEngine.<名前>/ に置く。
+         Cook モジュールのソースは、数値プロファイルを変えたゲームが作り直すために載せる（CSharpGameEngine.ProfileLibrary.csproj.in）。 -->
+    <None Include="$(CgeRepositoryRoot)AIGameEngine.Navigation/**/*" Exclude="$(CgeRepositoryRoot)AIGameEngine.Navigation/bin/**;$(CgeRepositoryRoot)AIGameEngine.Navigation/obj/**" Pack="true" PackagePath="AIGameEngine.Navigation/" />
+    <None Include="$(CgeRepositoryRoot)AIGameEngine.Vehicles/**/*" Exclude="$(CgeRepositoryRoot)AIGameEngine.Vehicles/bin/**;$(CgeRepositoryRoot)AIGameEngine.Vehicles/obj/**" Pack="true" PackagePath="AIGameEngine.Vehicles/" />
+    <None Include="$(CgeRepositoryRoot)AIGameEngine.Destruction/**/*" Exclude="$(CgeRepositoryRoot)AIGameEngine.Destruction/bin/**;$(CgeRepositoryRoot)AIGameEngine.Destruction/obj/**" Pack="true" PackagePath="AIGameEngine.Destruction/" />
+    <None Include="$(CgeRepositoryRoot)AIGameEngine.Navigation.Cook/*.cs" Pack="true" PackagePath="AIGameEngine.Navigation.Cook/" />
+    <None Include="$(CgeRepositoryRoot)AIGameEngine.Destruction.Cook/*.cs" Pack="true" PackagePath="AIGameEngine.Destruction.Cook/" />
+    <None Include="$(CgeRepositoryRoot)AIGameEngine.Entities/*.cs" Pack="true" PackagePath="AIGameEngine.Entities/" />
+    <None Include="$(CgeRepositoryRoot)AIGameEngine.Runtime/**/*" Exclude="$(CgeRepositoryRoot)AIGameEngine.Runtime/**/bin/**;$(CgeRepositoryRoot)AIGameEngine.Runtime/**/obj/**" Pack="true" PackagePath="AIGameEngine.Runtime/" />
+    <None Include="$(CgeRepositoryRoot)assets/Fonts/*" Pack="true" PackagePath="assets/Fonts/" />
+    <None Include="$(CgeRepositoryRoot)assets/Shaders/*.cgeshadergraph;$(CgeRepositoryRoot)assets/Shaders/*.cgesubgraph;$(CgeRepositoryRoot)assets/Shaders/*.hlsl;$(CgeRepositoryRoot)assets/Shaders/*.hlsli" Pack="true" PackagePath="assets/Shaders/" />
+  </ItemGroup>
+  <!-- Builds the engine libraries, the analyzer and the shader compiler, then adds their outputs to the package. -->
+  <!-- These builds use the solution's own properties, so they join the solution's builds instead of making second builds into the
+       same outputs, which can collide ("used by another process"). The package carries the default numeric setting (Fixed 128/64),
+       a build with no numeric properties; PackageOutputPath and NoBuild belong to the pack of this project only (the VSIX packs it
+       with them, tools/VSExtension/VSExtension.csproj). -->
+  <PropertyGroup>
+    <CgePayloadRemoveProperties>CgeNumericMode;CgeFixedBits;CgeFractionalBits;CgeNumericProfileId;PackageOutputPath;NoBuild;BuildingInsideVisualStudio</CgePayloadRemoveProperties>
+  </PropertyGroup>
+  <Target Name="CgeCollectEnginePayload" BeforeTargets="_GetPackageFiles">
+    <MSBuild Projects="@(CgeEngineLibrary)" Targets="Build" Properties="Configuration=$(Configuration)" RemoveProperties="$(CgePayloadRemoveProperties)">
+      <Output TaskParameter="TargetOutputs" ItemName="_CgeEngineAssembly" />
+    </MSBuild>
+    <MSBuild Projects="$(CgeRepositoryRoot)AIGameEngine.CodeAnalysis/AIGameEngine.CodeAnalysis.csproj" Targets="Build" Properties="Configuration=$(Configuration)" RemoveProperties="$(CgePayloadRemoveProperties)">
+      <Output TaskParameter="TargetOutputs" ItemName="_CgeAnalyzerAssembly" />
+    </MSBuild>
+    <MSBuild Projects="$(CgeRepositoryRoot)AIGameEngine.Cook.Cli/AIGameEngine.Cook.Cli.csproj" Targets="Build" Properties="Configuration=$(Configuration)" RemoveProperties="$(CgePayloadRemoveProperties)">
+      <Output TaskParameter="TargetOutputs" ItemName="_CgeCookCli" />
+    </MSBuild>
+    <MSBuild Projects="$(CgeRepositoryRoot)AIGameEngine.Cge/AIGameEngine.Cge.csproj;$(CgeRepositoryRoot)AIGameEngine.Import/AIGameEngine.Import.csproj" Targets="Restore" BuildInParallel="false"
+      Properties="Configuration=$(Configuration);MSBuildRestoreSessionId=$([System.Guid]::NewGuid())" RemoveProperties="$(CgePayloadRemoveProperties)" />
+    <!-- tools\Cge: the shader-graph, scene-schema and content commands the game build runs (Sdk.props, ModelContent.targets). -->
+    <MSBuild Projects="$(CgeRepositoryRoot)AIGameEngine.Cge/AIGameEngine.Cge.csproj" Targets="Build"
+      Properties="Configuration=$(Configuration)" RemoveProperties="$(CgePayloadRemoveProperties)">
+      <Output TaskParameter="TargetOutputs" ItemName="_CgeTool" />
+    </MSBuild>
+    <MSBuild Projects="$(CgeRepositoryRoot)AIGameEngine.Import/AIGameEngine.Import.csproj" Targets="Build"
+      Properties="Configuration=$(Configuration)" RemoveProperties="$(CgePayloadRemoveProperties)">
+      <Output TaskParameter="TargetOutputs" ItemName="_CgeModelImport" />
+    </MSBuild>
+    <!-- ADR-0079/M0106: the Navigation plugin's Cook module, built here and carried next to the plugin's sources (Navigation.plugin.items runs it from Cook\lib). -->
+    <MSBuild Projects="$(CgeRepositoryRoot)AIGameEngine.Navigation.Cook/AIGameEngine.Navigation.Cook.csproj" Targets="Restore" Properties="Configuration=$(Configuration);MSBuildRestoreSessionId=$([System.Guid]::NewGuid())" RemoveProperties="$(CgePayloadRemoveProperties)" BuildInParallel="false" />
+    <MSBuild Projects="$(CgeRepositoryRoot)AIGameEngine.Navigation.Cook/AIGameEngine.Navigation.Cook.csproj" Targets="Build" Properties="Configuration=$(Configuration)" RemoveProperties="$(CgePayloadRemoveProperties)">
+      <Output TaskParameter="TargetOutputs" ItemName="_CgeNavigationCookModule" />
+    </MSBuild>
+    <!-- ADR-0078/M0113: the Destruction plugin's Cook module (the fracture cooker), the same way. -->
+    <MSBuild Projects="$(CgeRepositoryRoot)AIGameEngine.Destruction.Cook/AIGameEngine.Destruction.Cook.csproj" Targets="Restore" Properties="Configuration=$(Configuration);MSBuildRestoreSessionId=$([System.Guid]::NewGuid())" RemoveProperties="$(CgePayloadRemoveProperties)" BuildInParallel="false" />
+    <MSBuild Projects="$(CgeRepositoryRoot)AIGameEngine.Destruction.Cook/AIGameEngine.Destruction.Cook.csproj" Targets="Build" Properties="Configuration=$(Configuration)" RemoveProperties="$(CgePayloadRemoveProperties)">
+      <Output TaskParameter="TargetOutputs" ItemName="_CgeDestructionCookModule" />
+    </MSBuild>
+    <PropertyGroup>
+      <_CgeNavigationCookDirectory>@(_CgeNavigationCookModule->'%(RootDir)%(Directory)')</_CgeNavigationCookDirectory>
+      <_CgeDestructionCookDirectory>@(_CgeDestructionCookModule->'%(RootDir)%(Directory)')</_CgeDestructionCookDirectory>
+      <_CgeCookCliDirectory>@(_CgeCookCli->'%(RootDir)%(Directory)')</_CgeCookCliDirectory>
+      <_CgeToolDirectory>@(_CgeTool->'%(RootDir)%(Directory)')</_CgeToolDirectory>
+      <_CgeModelImportDirectory>@(_CgeModelImport->'%(RootDir)%(Directory)')</_CgeModelImportDirectory>
+    </PropertyGroup>
+    <ItemGroup>
+      <None Include="@(_CgeEngineAssembly)" Condition="'%(_CgeEngineAssembly.Filename)' != 'AIGameEngine.Cooking'" Pack="true" PackagePath="lib/$(CgeWindowsPackageFramework)/" />
+      <None Include="@(_CgeEngineAssembly)" Condition="'%(_CgeEngineAssembly.Filename)' != 'AIGameEngine.Cooking' and '%(_CgeEngineAssembly.Filename)' != 'AIGameEngine.Windows'" Pack="true" PackagePath="lib/net10.0/" />
+      <None Include="@(_CgeAnalyzerAssembly)" Pack="true" PackagePath="analyzers/dotnet/cs/" />
+      <!-- With its runtimes\ folder (AssimpNet's native asset is listed in AIGameEngine.Cge.deps.json). Not Cook\ (packed as tools\Cook below) and not a
+           win-x64\ copy an x64 test run of the solution can leave below the output folder. -->
+      <None Include="$(_CgeToolDirectory)**/*" Exclude="$(_CgeToolDirectory)**/*.pdb;$(_CgeToolDirectory)Cook/**;$(_CgeToolDirectory)win-x64/**" Pack="true" PackagePath="tools/Cge/" />
+      <!-- The Cook module with its dependencies (the host shares CSharpGameEngine.Cooking with it, so that one is left out). -->
+      <None Include="$(_CgeNavigationCookDirectory)*" Exclude="$(_CgeNavigationCookDirectory)*.pdb;$(_CgeNavigationCookDirectory)AIGameEngine.Cooking.dll" Pack="true" PackagePath="AIGameEngine.Navigation.Cook/lib/" />
+      <None Include="$(_CgeDestructionCookDirectory)*" Exclude="$(_CgeDestructionCookDirectory)*.pdb;$(_CgeDestructionCookDirectory)AIGameEngine.Cooking.dll" Pack="true" PackagePath="AIGameEngine.Destruction.Cook/lib/" />
+      <!-- ADR-0079: runs a plugin's Cook module in its own process (top level only, for the same reason as above). -->
+      <None Include="$(_CgeCookCliDirectory)*" Exclude="$(_CgeCookCliDirectory)*.pdb" Pack="true" PackagePath="tools/Cook/" />
+      <None Include="$(_CgeModelImportDirectory)*" Exclude="$(_CgeModelImportDirectory)*.pdb" Pack="true" PackagePath="tools/ModelImport/" />
+      <None Include="$(_CgeModelImportDirectory)runtimes/**/*" Exclude="$(_CgeModelImportDirectory)runtimes/**/*.pdb" Pack="true" PackagePath="tools/ModelImport/runtimes/" />
+    </ItemGroup>
+  </Target>
+  <Target Name="AigeRecordInstalledSdk" AfterTargets="Pack" Condition="Exists('$(PackageOutputPath)/$(PackageId).$(PackageVersion).nupkg')">
+    <WriteLinesToFile File="$(PackageOutputPath)/active-sdk.txt" Lines="$(PackageVersion)" Overwrite="true" WriteOnlyWhenDifferent="true" />
+  </Target>
+</Project>

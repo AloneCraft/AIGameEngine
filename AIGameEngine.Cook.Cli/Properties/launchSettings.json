@@ -1,0 +1,7 @@
+{
+  "profiles": {
+    "AIGameEngine.Cook.Cli": {
+      "commandName": "Project"
+    }
+  }
+}

@@ -17,5 +17,84 @@
   "構成ツール": "DevEnv.Tool",
   "ひな形文書": "",
   "ひな形ファイル": [],
-  "除外フォルダー": ["bin", "obj", ".git", ".vs", "Work", "TestResults", "node_modules", "BenchmarkDotNet.Artifacts", "Templates", "Games", ".artifacts", ".wrangler", ".cge"]
+  "除外フォルダー": ["bin", "obj", ".git", ".vs", "Work", "TestResults", "node_modules", "BenchmarkDotNet.Artifacts", "Templates", "Games", ".artifacts", ".wrangler", ".cge"],
+  "プロジェクト別": {
+    "AIGameEngine.Windows": {"台帳のプラットフォーム": "x64"},
+    "AIGameEngine.EditorPreview.Host": {
+      "台帳のプラットフォーム": "x64",
+      "起動ファイル": "bin/x64/Debug/net10.0-windows10.0.19041.0/AIGameEngine.EditorPreview.Host.dll"
+    },
+    "AIGameEngine.Studio": {
+      "起動ファイル": "bin/Debug/net10.0-desktop/AIGameEngine.Studio.dll",
+      "追加の起動プロファイル": {
+        "Studio · WebGPU ビューポート": {"commandName": "Project", "commandLineArgs": "--viewport-check"},
+        "Studio · WebAssembly": {
+          "commandName": "Project",
+          "launchBrowser": true,
+          "applicationUrl": "http://localhost:5074",
+          "inspectUri": "{wsProtocol}://{url.hostname}:{url.port}/_framework/debug/ws-proxy?browser={browserInspectUri}"
+        }
+      }
+    }
+  },
+  "台帳の追加": [
+    {"パス": "Templates/FirstPerson/FirstPerson.csproj", "ビルドするか": false},
+    {"パス": "Templates/ThirdPerson/ThirdPerson.csproj", "ビルドするか": false},
+    {"パス": "Templates/TopDown/TopDown.csproj", "ビルドするか": false},
+    {"パス": "Templates/Vehicle/Vehicle.csproj", "ビルドするか": false}
+  ],
+  "追加の起動構成": [
+    {
+      "name": "Studio · WebGPU ビューポート",
+      "type": "coreclr",
+      "request": "launch",
+      "preLaunchTask": "build AIGameEngine.Studio",
+      "program": "${workspaceFolder}/AIGameEngine.Studio/bin/Debug/net10.0-desktop/AIGameEngine.Studio.dll",
+      "args": ["--viewport-check"],
+      "cwd": "${workspaceFolder}/AIGameEngine.Studio",
+      "console": "integratedTerminal"
+    },
+    {
+      "name": "Studio · WebAssembly (Edge)",
+      "type": "msedge",
+      "request": "launch",
+      "url": "http://localhost:5074",
+      "webRoot": "${workspaceFolder}/AIGameEngine.Studio",
+      "inspectUri": "{wsProtocol}://{url.hostname}:{url.port}/_framework/debug/ws-proxy?browser={browserInspectUri}",
+      "preLaunchTask": "Studio WebAssembly をビルド",
+      "server": {
+        "runtimeExecutable": "dotnet",
+        "program": "run",
+        "args": ["--no-build", "-p:StudioBrowser=true", "-f", "net10.0-browserwasm", "--launch-profile", "Studio · WebAssembly"],
+        "cwd": "${workspaceFolder}/AIGameEngine.Studio"
+      }
+    },
+    {
+      "name": "TopDown (Windows)",
+      "type": "coreclr",
+      "request": "launch",
+      "preLaunchTask": "TopDown (Windows) をビルド",
+      "program": "${workspaceFolder}/Templates/TopDown/bin/Debug/net10.0-windows10.0.19041.0/win-x64/CgeTopDown.dll",
+      "cwd": "${workspaceFolder}/Templates/TopDown",
+      "console": "integratedTerminal"
+    },
+    {
+      "name": "ThirdPerson (Windows)",
+      "type": "coreclr",
+      "request": "launch",
+      "preLaunchTask": "ThirdPerson (Windows) をビルド",
+      "program": "${workspaceFolder}/Templates/ThirdPerson/bin/Debug/net10.0-windows10.0.19041.0/win-x64/CgeThirdPerson.dll",
+      "cwd": "${workspaceFolder}/Templates/ThirdPerson",
+      "console": "integratedTerminal"
+    }
+  ],
+  "追加のタスク": [
+    {"label": "Studio を起動", "type": "process", "command": "dotnet", "args": ["${workspaceFolder}/AIGameEngine.Studio/bin/Debug/net10.0-desktop/AIGameEngine.Studio.dll"], "dependsOn": "build AIGameEngine.Studio", "problemMatcher": []},
+    {"label": "Studio WebAssembly をビルド", "type": "process", "command": "dotnet", "args": ["build", "${workspaceFolder}/AIGameEngine.Studio/AIGameEngine.Studio.csproj", "-p:StudioBrowser=true", "-f", "net10.0-browserwasm", "-c", "Debug"], "problemMatcher": "$msCompile"},
+    {"label": "TopDown (Windows) をビルド", "type": "process", "command": "dotnet", "args": ["build", "${workspaceFolder}/Templates/TopDown/TopDown.csproj", "-c", "Debug"], "problemMatcher": "$msCompile"},
+    {"label": "ThirdPerson (Windows) をビルド", "type": "process", "command": "dotnet", "args": ["build", "${workspaceFolder}/Templates/ThirdPerson/ThirdPerson.csproj", "-c", "Debug"], "problemMatcher": "$msCompile"}
+  ],
+  "追加の複数起動": [
+    {"Name": "ThirdPerson (Windows)", "Projects": [{"Path": "Templates\\ThirdPerson\\ThirdPerson.csproj", "Action": "Start"}]}
+  ]
 }

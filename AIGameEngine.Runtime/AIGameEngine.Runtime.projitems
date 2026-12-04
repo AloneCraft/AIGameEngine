@@ -1,0 +1,186 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="15.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <PropertyGroup>
+    <MSBuildAllProjects Condition="'$(MSBuildVersion)' == '' Or '$(MSBuildVersion)' &lt; '16.0'">$(MSBuildAllProjects);$(MSBuildThisFileFullPath)</MSBuildAllProjects>
+    <HasSharedItems>true</HasSharedItems>
+    <SharedGUID>{37707867-1453-44b9-bd3d-bf54cd7ffcae}</SharedGUID>
+  </PropertyGroup>
+  <PropertyGroup Label="Configuration">
+    <Import_RootNamespace>CSharpGameEngine.Runtime</Import_RootNamespace>
+  </PropertyGroup>
+  <!-- ゲームにソースのまま取り込む実行時の部品。ファイルは部品ごとのフォルダーに置き、名前空間は CSharpGameEngine.Runtime.<部品> のまま。 -->
+  <!-- Simulation は、確かめ用の場面(stages)、Entities の試験、速さの計測からも単独で使う。 -->
+  <ItemGroup>
+    <Compile Include="$(MSBuildThisFileDirectory)Simulation/SimulationMessages.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Simulation/SimulationCache.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Physics/SphereContacts.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Physics/CentralImpact.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Physics/DistanceConstraint.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Physics/LinearBodyMotion.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Physics/AngularBodyMotion.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Physics/OrbitalGravity.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Physics/OrbitalTimeline.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Physics/OrbitalTimelineCheckpoint.cs" />
+  </ItemGroup>
+  <!-- 残りは物理・アニメーション・キャラクター・光・Windows の画面と音。CgeRuntimeSimulationOnly が true のプロジェクトには入れない。 -->
+  <ItemGroup Condition="'$(CgeRuntimeSimulationOnly)' != 'true'">
+    <Compile Include="$(MSBuildThisFileDirectory)Input/InputContext.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Input/InputBindingSettings.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Physics/PhysicsComponents.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Physics/PhysicsContracts.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Physics/PhysicsAabb.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Physics/PhysicsShapeAssets.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Physics/PhysicsNarrowPhase.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Physics/TriangleGeometry.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Physics/PhysicsWorldIntegration.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Physics/PhysicsWorldIntegration.DistanceJoints.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Physics/PhysicsDomainRegistry.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Physics/PhysicsTerrainRegion.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Physics/OrbitalSimulationCheckpoint.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Physics/PhysicsSystems.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Physics/StaticMeshCollision.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Physics/DeterministicAabbTree.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Physics/DeterministicPhysicsWorld.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Physics/DeterministicPhysicsWorld.DistanceJoints.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Physics/PhysicsCache.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Physics/PhysicsCooking.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Physics/PrefractureCooking.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Physics/RuntimePlaneCut.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Physics/RuntimeMeshSurfaceCut.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Physics/RuntimeMeshSolidCut.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Physics/DeterministicPhysicsWorld.PlaneCut.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Physics/FractureSolver.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Physics/PhysicsDebug.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Animation/AnimationClip.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Animation/BlendSpace2D.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Animation/FirstPersonRig.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Animation/FootIk.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Animation/PoseBlending.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Animation/TwoBoneIk.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Animation/AnimationComponents.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Animation/AnimationSystems.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Animation/LocomotionStateMachine.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Animation/SkeletalAssetCache.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Animation/Skeleton.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Animation/HumanoidRetargeting.cs" />
+    <Using Include="CSharpGameEngine.Runtime.Animation" />
+    <Compile Include="$(MSBuildThisFileDirectory)Character/CharacterComponents.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Character/CharacterEvents.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Character/CharacterMotor.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Character/CharacterSystems.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Character/FootIkSystems.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Character/LocomotionObserver.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Character/PlayerCamera.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Character/PlayerCameraComponents.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Character/Respawn.cs" />
+    <Using Include="CSharpGameEngine.Runtime.Character" />
+    <None Include="$(MSBuildThisFileDirectory)Lighting/Assets/Editor/ComponentIcons/DirectionalLight.svg" />
+    <None Include="$(MSBuildThisFileDirectory)Lighting/Assets/Editor/ComponentIcons/PointLight.svg" />
+    <None Include="$(MSBuildThisFileDirectory)Lighting/Assets/Editor/ComponentIcons/SpotLight.svg" />
+    <None Include="$(MSBuildThisFileDirectory)Lighting/Assets/Editor/ComponentIcons/RectAreaLight.svg" />
+    <None Include="$(MSBuildThisFileDirectory)Lighting/Assets/Editor/ComponentIcons/LightShadow.svg" />
+    <None Include="$(MSBuildThisFileDirectory)Lighting/Assets/Editor/ComponentIcons/SkyAtmosphere.svg" />
+    <None Include="$(MSBuildThisFileDirectory)Lighting/Assets/Editor/ComponentIcons/SkyLight.svg" />
+    <None Include="$(MSBuildThisFileDirectory)Lighting/Assets/Editor/ComponentIcons/PostProcessVolume.svg" />
+    <None Include="$(MSBuildThisFileDirectory)Lighting/Assets/Editor/ComponentIcons/ExponentialHeightFog.svg" />
+    <None Include="$(MSBuildThisFileDirectory)Lighting/Assets/Editor/ComponentIcons/GlobalIlluminationVolume.svg" />
+    <None Include="$(MSBuildThisFileDirectory)Lighting/Assets/Editor/ComponentIcons/VolumetricCloud.svg" />
+    <None Include="$(MSBuildThisFileDirectory)Lighting/Assets/Editor/ComponentIcons/SkySphere.svg" />
+    <None Include="$(MSBuildThisFileDirectory)Lighting/Assets/Editor/ComponentIcons/GlobalDistanceField.svg" />
+    <Compile Include="$(MSBuildThisFileDirectory)Lighting/LightComponents.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Lighting/EnvironmentComponents.cs" />
+    <Using Include="CSharpGameEngine.Runtime.Lighting" />
+    <Using Include="CSharpGameEngine.Lighting" />
+    <Compile Include="$(MSBuildThisFileDirectory)Windows/EngineHost.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Windows/Camera.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Windows/PrimitiveMesh.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Windows/Metaball.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Windows/PrimitiveType.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Windows/PrimitiveRoster.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Windows/Audio.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Windows/Picking.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Windows/Hud.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Windows/DoorInteraction.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Windows/ScreenUi.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Windows/RuntimeComponents.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Windows/FirstPersonView.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Windows/VirtualObject.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Windows/Terrain.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Windows/StageSceneDataBuilder.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Windows/StageModelAssets.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Windows/RenderRoster.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Windows/FragmentMesh.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Windows/RuntimeCutVisualGeometry.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Windows/RuntimeCutVisualGeometry.Solid.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Windows/Spawner.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Windows/Lifetime.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Windows/ParticleBurst.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Windows/ParticleSimulation.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Windows/RuntimeWorldTransform.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Windows/RuntimeSystems.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Windows/RuntimeAutomation.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Windows/PlaytestPhysicsReport.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Windows/EnvironmentCollection.cs" />
+    <None Include="$(MSBuildThisFileDirectory)Windows/Assets/Editor/ComponentIcons/AmbientLight.svg" />
+    <None Include="$(MSBuildThisFileDirectory)Windows/Assets/Editor/ComponentIcons/Camera.svg" />
+    <None Include="$(MSBuildThisFileDirectory)Windows/Assets/Editor/ComponentIcons/PrimitiveMesh.svg" />
+    <None Include="$(MSBuildThisFileDirectory)Windows/Assets/Editor/ComponentIcons/AppHost.svg" />
+    <None Include="$(MSBuildThisFileDirectory)Windows/Assets/Editor/ComponentIcons/AudioListener.svg" />
+    <None Include="$(MSBuildThisFileDirectory)Windows/Assets/Editor/ComponentIcons/AudioSource.svg" />
+    <None Include="$(MSBuildThisFileDirectory)Windows/Assets/Editor/ComponentIcons/HeightFog.svg" />
+    <None Include="$(MSBuildThisFileDirectory)Windows/Assets/Editor/ComponentIcons/Level.svg" />
+    <None Include="$(MSBuildThisFileDirectory)Windows/Assets/Editor/ComponentIcons/PlayerStart.svg" />
+    <None Include="$(MSBuildThisFileDirectory)Windows/Assets/Editor/ComponentIcons/Renderable.svg" />
+    <None Include="$(MSBuildThisFileDirectory)Windows/Assets/Editor/ComponentIcons/ScreenImage.svg" />
+    <None Include="$(MSBuildThisFileDirectory)Windows/Assets/Editor/ComponentIcons/ScreenText.svg" />
+  </ItemGroup>
+  <!-- ADR-0101 段階1：Android で生成済み Main を動かす画面。Android を対象にしたビルド(Game.props の CgePlatform)にだけ入れる。 -->
+  <ItemGroup Condition="'$(CgeRuntimeSimulationOnly)' != 'true' and '$(CgePlatform)' == 'Android'">
+    <Compile Include="$(MSBuildThisFileDirectory)Android/AdaptiveRenderResolution.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Android/AndroidFilmicCurve.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Android/AndroidFrameReport.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Android/AndroidGameAudio.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Android/AndroidGameHost.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Android/AndroidGpuFrameTiming.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Android/AndroidIndexedMesh.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Android/AndroidSkinMesh.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Android/AndroidViewCull.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Android/AndroidVulkanSurfaceProbe.BaseColor.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Android/AndroidVulkanSurfaceProbe.Descriptors.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Android/AndroidVulkanSurfaceProbe.Draw.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Android/AndroidVulkanSurfaceProbe.FrameData.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Android/AndroidVulkanSurfaceProbe.GpuTiming.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Android/AndroidVulkanSurfaceProbe.Live.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Android/AndroidVulkanSurfaceProbe.LocalShadows.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Android/AndroidVulkanSurfaceProbe.Pipeline.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Android/AndroidVulkanSurfaceProbe.Presentation.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Android/AndroidVulkanSurfaceProbe.Resources.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Android/AndroidVulkanSurfaceProbe.Shaders.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Android/AndroidVulkanSurfaceProbe.VirtualShadows.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Android/AndroidVulkanSurfaceProbe.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Android/GameActivity.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Android/GameSurface.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Android/ScreenTextView.cs" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(CgePlatform)' == 'Android' or '$(CgePlatform)' == 'Browser'">
+    <Compile Include="$(MSBuildThisFileDirectory)Portable/DirectionalShadowProjection.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Portable/PortableIndirectLighting.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Portable/PortableInput.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Portable/PortableLocalShadowPages.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Portable/PortableProbeInstanceTree.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Portable/PortableReceiverMesh.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Portable/PortableScene.AndroidSkinning.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Portable/PortableScene.BrowserBaseColor.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Portable/PortableScene.BrowserSkinning.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Portable/PortableScene.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Portable/PortableShadowReceivers.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Portable/PortableSurfaceSkyOcclusion.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Portable/PortableVirtualShadowPages.cs" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(CgePlatform)' == 'Browser'">
+    <Compile Include="$(MSBuildThisFileDirectory)Browser/BrowserFrameProfile.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Browser/BrowserGame.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Browser/BrowserGameAudio.cs" />
+    <Content Include="$(MSBuildThisFileDirectory)Browser/wwwroot/*" Link="wwwroot/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

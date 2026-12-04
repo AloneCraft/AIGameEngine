@@ -1,0 +1,7 @@
+{
+  "profiles": {
+    "AIGameEngine.EditorPreview.Host": {
+      "commandName": "Project"
+    }
+  }
+}

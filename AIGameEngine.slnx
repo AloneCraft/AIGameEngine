@@ -1,49 +1,52 @@
 <Solution>
-  <Folder Name="/Shared Items/">
-    <File Path="src/Runtime/Runtime.projitems" />
-    <File Path="plugins/Vehicles/Runtime/Vehicles.Runtime.projitems" />
-    <File Path="plugins/Navigation/Runtime/Navigation.Runtime.projitems" />
-    <File Path="plugins/Destruction/Runtime/Destruction.Runtime.projitems" />
-  </Folder>
-  <Project Path="Authoring/Authoring.csproj" />
+  <Project Path="AIGameEngine.Authoring/AIGameEngine.Authoring.csproj" />
+  <Project Path="AIGameEngine.Authoring.Tests/AIGameEngine.Authoring.Tests.csproj" />
+  <Project Path="AIGameEngine.Bridge.Hosting/AIGameEngine.Bridge.Hosting.csproj" />
+  <Project Path="AIGameEngine.Cge/AIGameEngine.Cge.csproj" />
+  <Project Path="AIGameEngine.CodeAnalysis/AIGameEngine.CodeAnalysis.csproj" />
+  <Project Path="AIGameEngine.Contracts/AIGameEngine.Contracts.csproj" />
+  <Project Path="AIGameEngine.Cook.Cli/AIGameEngine.Cook.Cli.csproj" />
+  <Project Path="AIGameEngine.Cooking/AIGameEngine.Cooking.csproj" />
+  <Project Path="AIGameEngine.Destruction/AIGameEngine.Destruction.shproj" />
+  <Project Path="AIGameEngine.Destruction.Cook/AIGameEngine.Destruction.Cook.csproj" />
+  <Project Path="AIGameEngine.Editor/AIGameEngine.Editor.csproj" />
+  <Project Path="AIGameEngine.Editor.Probe/AIGameEngine.Editor.Probe.csproj" />
+  <Project Path="AIGameEngine.EditorPreview.Host/AIGameEngine.EditorPreview.Host.csproj">
+    <Platform Project="x64" />
+  </Project>
+  <Project Path="AIGameEngine.Engine/AIGameEngine.Engine.csproj" />
+  <Project Path="AIGameEngine.Entities/AIGameEngine.Entities.csproj" />
+  <Project Path="AIGameEngine.Entities.Tests/AIGameEngine.Entities.Tests.csproj" />
+  <Project Path="AIGameEngine.Imaging/AIGameEngine.Imaging.shproj" />
+  <Project Path="AIGameEngine.Import/AIGameEngine.Import.csproj" />
+  <Project Path="AIGameEngine.Mcp/AIGameEngine.Mcp.csproj" />
+  <Project Path="AIGameEngine.Navigation/AIGameEngine.Navigation.shproj" />
+  <Project Path="AIGameEngine.Navigation.Cook/AIGameEngine.Navigation.Cook.csproj" />
+  <Project Path="AIGameEngine.Numerics/AIGameEngine.Numerics.csproj" />
+  <Project Path="AIGameEngine.Runtime/AIGameEngine.Runtime.shproj" />
+  <Project Path="AIGameEngine.SceneModel/AIGameEngine.SceneModel.shproj" />
+  <Project Path="AIGameEngine.Sdk/AIGameEngine.Sdk.csproj" />
+  <Project Path="AIGameEngine.Studio/AIGameEngine.Studio.csproj" />
+  <Project Path="AIGameEngine.Studio.Probe/AIGameEngine.Studio.Probe.csproj" />
+  <Project Path="AIGameEngine.Vehicles/AIGameEngine.Vehicles.shproj" />
+  <Project Path="AIGameEngine.Windows/AIGameEngine.Windows.csproj">
+    <Platform Project="x64" />
+  </Project>
   <Project Path="CodeStyle.Tool/CodeStyle.Tool.csproj" />
   <Project Path="CodeStyle.Tool.Tests/CodeStyle.Tool.Tests.csproj" />
   <Project Path="DevEnv.Tool/DevEnv.Tool.csproj" />
   <Project Path="DevEnv.Tool.Tests/DevEnv.Tool.Tests.csproj" />
   <Project Path="Tests.Kit/Tests.Kit.csproj" />
-  <Project Path="Editor/Editor.csproj" />
-  <Project Path="Studio.Desktop/Studio.Desktop.csproj" />
-  <Project Path="tests/StudioProbe/StudioProbe.csproj" />
-  <Project Path="tests/StudioDesktopProbe/StudioDesktopProbe.csproj" />
-  <Project Path="Mcp/Mcp.csproj" />
-  <Project Path="packaging/Sdk/Sdk.csproj" />
-  <Project Path="plugins/Destruction/Cook/Destruction.Cook.csproj" />
-  <Project Path="plugins/Destruction/Runtime/Destruction.Runtime.shproj" />
-  <Project Path="plugins/Navigation/Cook/Navigation.Cook.csproj" />
-  <Project Path="plugins/Navigation/Runtime/Navigation.Runtime.shproj" />
-  <Project Path="plugins/Vehicles/Runtime/Vehicles.Runtime.shproj" />
-  <Project Path="src/CodeAnalysis/CodeAnalysis.csproj" />
-  <Project Path="src/Contracts/Contracts.csproj" />
-  <Project Path="src/Cooking/Cooking.csproj" />
-  <Project Path="src/Engine/Engine.csproj" />
-  <Project Path="src/Entities/Entities.csproj" />
-  <Project Path="src/Import/Import.csproj" />
-  <Project Path="src/Numerics/Numerics.csproj" />
-  <Project Path="src/Runtime/Runtime.shproj" />
-  <Project Path="src/Windows/Windows.csproj">
-    <Platform Project="x64" />
+  <Project Path="Templates/FirstPerson/FirstPerson.csproj">
+    <Build Project="false" />
   </Project>
-  <Project Path="Templates/FirstPerson/FirstPerson.csproj"><Build Project="false" /></Project>
-  <Project Path="Templates/ThirdPerson/ThirdPerson.csproj"><Build Project="false" /></Project>
-  <Project Path="Templates/TopDown/TopDown.csproj"><Build Project="false" /></Project>
-  <Project Path="Templates/Vehicle/Vehicle.csproj"><Build Project="false" /></Project>
-  <Project Path="tests/AuthoringTests/AuthoringTests.csproj" />
-  <Project Path="tests/ECSのテスト/ECSのテスト.csproj" />
-  <Project Path="tools/Bridge.Hosting/Bridge.Hosting.csproj" />
-  <Project Path="tools/Cge/Cge.csproj" />
-  <Project Path="tools/Cook.Cli/Cook.Cli.csproj" />
-  <Project Path="tools/EditorPreview.Host/EditorPreview.Host.csproj">
-    <Platform Project="x64" />
+  <Project Path="Templates/ThirdPerson/ThirdPerson.csproj">
+    <Build Project="false" />
+  </Project>
+  <Project Path="Templates/TopDown/TopDown.csproj">
+    <Build Project="false" />
+  </Project>
+  <Project Path="Templates/Vehicle/Vehicle.csproj">
+    <Build Project="false" />
   </Project>
 </Solution>
-

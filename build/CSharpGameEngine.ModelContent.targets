@@ -2,13 +2,13 @@
   <PropertyGroup Condition="'$(CgeGameProject)' == 'true'">
     <CgeCompileModels Condition="'$(CgeCompileModels)' == ''">true</CgeCompileModels>
     <!-- The model compiler is the content command of tools/Cge (Docs/refactoring-designs/20261117-command-tools-consolidation.md). -->
-    <CgeModelCompiler Condition="'$(CgeEngineMode)' == 'Package' and '$(CgeModelCompiler)' == ''">$(CgeEngineRoot)tools\Cge\Cge.dll</CgeModelCompiler>
+    <CgeModelCompiler Condition="'$(CgeEngineMode)' == 'Package' and '$(CgeModelCompiler)' == ''">$(CgeEngineRoot)tools\Cge\AIGameEngine.Cge.dll</CgeModelCompiler>
     <!-- The game build makes tools/Cge from three places (shader graphs, scene schema, model content). They pass the same properties,
          so MSBuild builds it once per game build and reuses the result. Keep these the same in all three files. -->
     <CgeToolBuildProperties Condition="'$(CgeToolBuildProperties)' == ''">Configuration=$(Configuration);Platform=AnyCPU</CgeToolBuildProperties>
     <CgeToolRemoveProperties Condition="'$(CgeToolRemoveProperties)' == ''">CgeGameProject;CgeDepthMapping;RuntimeIdentifier;SelfContained;PublishDir;TargetFramework;TargetFrameworks;OutputPath;BaseOutputPath;IntermediateOutputPath;BaseIntermediateOutputPath;CgeNumericMode;CgeFixedBits;CgeFractionalBits;CgeNumericProfileId</CgeToolRemoveProperties>
-    <CgeModelCookCli Condition="'$(CgeEngineMode)' == 'Package' and '$(CgeModelCookCli)' == ''">$(CgeEngineRoot)tools\Cook\Cook.Cli.dll</CgeModelCookCli>
-    <CgeModelImportModule Condition="'$(CgeEngineMode)' == 'Package' and '$(CgeModelImportModule)' == ''">$(CgeEngineRoot)tools\ModelImport\Import.dll</CgeModelImportModule>
+    <CgeModelCookCli Condition="'$(CgeEngineMode)' == 'Package' and '$(CgeModelCookCli)' == ''">$(CgeEngineRoot)tools\Cook\AIGameEngine.Cook.Cli.dll</CgeModelCookCli>
+    <CgeModelImportModule Condition="'$(CgeEngineMode)' == 'Package' and '$(CgeModelImportModule)' == ''">$(CgeEngineRoot)tools\ModelImport\AIGameEngine.Import.dll</CgeModelImportModule>
   </PropertyGroup>
   <ItemGroup Condition="'$(CgeGameProject)' == 'true'">
     <CgeModelSource Condition="'$(AigeTemplateDirectory)' != ''" Include="$(AigeTemplateDirectory)\Assets\**\*.glb;$(AigeTemplateDirectory)\Assets\**\*.gltf" Exclude="$(AigeTemplateDirectory)\Assets\Editor\**;$(MSBuildProjectDirectory)\Assets\**" />
@@ -20,8 +20,8 @@
   </ItemGroup>
   <Target Name="_CgeBuildModelTools" Condition="'$(CgeEngineMode)' == 'Source' and '$(DesignTimeBuild)' != 'true' and ('$(CgeCompileModels)' == 'true' or (('$(CgePlatform)' == 'Browser' or '$(CgePlatform)' == 'Android') and '$(CgeModelRuntimeDirectory)' != ''))">
     <ItemGroup>
-      <_CgeModelToolProject Include="$(CgeEngineRoot)tools\Cge\Cge.csproj" />
-      <_CgeModelToolProject Include="$(CgeEngineRoot)tools\Cook.Cli\Cook.Cli.csproj;$(CgeEngineRoot)src\Import\Import.csproj" Condition="'$(CgeCompileModels)' == 'true'" />
+      <_CgeModelToolProject Include="$(CgeEngineRoot)AIGameEngine.Cge/AIGameEngine.Cge.csproj" />
+      <_CgeModelToolProject Include="$(CgeEngineRoot)AIGameEngine.Cook.Cli/AIGameEngine.Cook.Cli.csproj;$(CgeEngineRoot)AIGameEngine.Import/AIGameEngine.Import.csproj" Condition="'$(CgeCompileModels)' == 'true'" />
     </ItemGroup>
     <MSBuild Projects="@(_CgeModelToolProject)" Targets="Restore" BuildInParallel="false"
       Properties="$(CgeToolBuildProperties);MSBuildRestoreSessionId=$([System.Guid]::NewGuid())"
@@ -32,9 +32,9 @@
       <Output TaskParameter="TargetOutputs" ItemName="_CgeModelToolAssembly" />
     </MSBuild>
     <PropertyGroup>
-      <CgeModelCompiler>@(_CgeModelToolAssembly->WithMetadataValue('Filename','Cge')->'%(FullPath)')</CgeModelCompiler>
-      <CgeModelCookCli>@(_CgeModelToolAssembly->WithMetadataValue('Filename','Cook.Cli')->'%(FullPath)')</CgeModelCookCli>
-      <CgeModelImportModule>@(_CgeModelToolAssembly->WithMetadataValue('Filename','Import')->'%(FullPath)')</CgeModelImportModule>
+      <CgeModelCompiler>@(_CgeModelToolAssembly->WithMetadataValue('Filename','AIGameEngine.Cge')->'%(FullPath)')</CgeModelCompiler>
+      <CgeModelCookCli>@(_CgeModelToolAssembly->WithMetadataValue('Filename','AIGameEngine.Cook.Cli')->'%(FullPath)')</CgeModelCookCli>
+      <CgeModelImportModule>@(_CgeModelToolAssembly->WithMetadataValue('Filename','AIGameEngine.Import')->'%(FullPath)')</CgeModelImportModule>
     </PropertyGroup>
   </Target>
   <Target Name="CgePrepareModels" BeforeTargets="AssignTargetPaths" DependsOnTargets="_CgeBuildModelTools"

@@ -1,0 +1,58 @@
+<Project>
+  <PropertyGroup>
+    <ImportDirectoryBuildProps>false</ImportDirectoryBuildProps>
+    <ImportDirectoryBuildTargets>false</ImportDirectoryBuildTargets>
+    <MSBuildProjectExtensionsPath>$(MSBuildProjectDirectory)\obj\</MSBuildProjectExtensionsPath>
+  </PropertyGroup>
+  <Import Project="Sdk.props" Sdk="Microsoft.NET.Sdk" />
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <LangVersion>14</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <Deterministic>true</Deterministic>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <IsPackable>false</IsPackable>
+    <EnableDynamicLoading>true</EnableDynamicLoading>
+    <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
+    <CgeNumericProfileLateImport>false</CgeNumericProfileLateImport>
+    <CgeEngineAssembly>true</CgeEngineAssembly>
+    <_CgeSdkLib>$(CgeEngineRoot)lib\net10.0-windows10.0.19041.0\</_CgeSdkLib>
+    <_CgeSdkCook Condition="'$(MSBuildProjectName)' == 'AIGameEngine.Navigation.Cook' or '$(MSBuildProjectName)' == 'AIGameEngine.Destruction.Cook'">true</_CgeSdkCook>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="AIGameEngine.Contracts" HintPath="$(_CgeSdkLib)AIGameEngine.Contracts.dll" />
+    <Analyzer Include="$(CgeEngineRoot)analyzers\dotnet\cs\AIGameEngine.CodeAnalysis.dll" />
+    <CompilerVisibleProperty Include="CgeEngineAssembly" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(MSBuildProjectName)' == 'AIGameEngine.Numerics'">
+    <Compile Include="$(CgeEngineRoot)AIGameEngine.Numerics/**/*.cs" />
+    <Reference Include="AIGameEngine.Engine" HintPath="$(_CgeSdkLib)AIGameEngine.Engine.dll" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(_CgeSdkCook)' == 'true'">
+    <Reference Include="AIGameEngine.Cooking" HintPath="$(CgeEngineRoot)tools\Cook\AIGameEngine.Cooking.dll" />
+    <Reference Include="AIGameEngine.Import" HintPath="$(CgeEngineRoot)tools\ModelImport\AIGameEngine.Import.dll" />
+    <Reference Include="AIGameEngine.Engine" HintPath="$(_CgeSdkLib)AIGameEngine.Engine.dll" />
+    <ProjectReference Include="..\AIGameEngine.Numerics\AIGameEngine.Numerics.csproj" />
+    <PackageReference Include="SharpGLTF.Core" Version="1.0.6" />
+    <PackageReference Include="StbImageSharp" Version="2.30.16" />
+    <PackageReference Include="AssimpNet" Version="4.1.0" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(MSBuildProjectName)' == 'AIGameEngine.Navigation.Cook'">
+    <Compile Include="$(CgeEngineRoot)AIGameEngine.Navigation.Cook/*.cs" />
+    <Compile Include="$(CgeEngineRoot)AIGameEngine.Navigation/NavMesh.cs;$(CgeEngineRoot)AIGameEngine.Navigation/NavMesh.Query.cs;$(CgeEngineRoot)AIGameEngine.Navigation/NavigationDefaults.cs" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(MSBuildProjectName)' == 'AIGameEngine.Destruction.Cook'">
+    <Compile Include="$(CgeEngineRoot)AIGameEngine.Destruction.Cook/*.cs" />
+    <Compile Include="$(CgeEngineRoot)AIGameEngine.Destruction/DestructionDefaults.cs" />
+    <Compile Include="$(CgeEngineRoot)AIGameEngine.Runtime/Physics/PhysicsShapeAssets.cs;$(CgeEngineRoot)AIGameEngine.Runtime/Physics/PhysicsCooking.cs;$(CgeEngineRoot)AIGameEngine.Runtime/Physics/PrefractureCooking.cs;$(CgeEngineRoot)AIGameEngine.Runtime/Physics/PhysicsAabb.cs" />
+    <Using Include="CSharpGameEngine.Numerics" />
+  </ItemGroup>
+  <Import Project="$(CgeEngineRoot)build\CSharpGameEngine.NumericProfile.props" />
+  <ItemGroup Condition="'$(MSBuildProjectName)' == 'AIGameEngine.Numerics' and '$(_CgeNumericVariant)' == 'true'">
+    <Compile Remove="$(CgeEngineRoot)AIGameEngine.Numerics/LogicalScalar.cs" />
+  </ItemGroup>
+  <Import Project="Sdk.targets" Sdk="Microsoft.NET.Sdk" />
+  <Import Project="$(CgeEngineRoot)build\CSharpGameEngine.NumericProfile.targets" />
+</Project>

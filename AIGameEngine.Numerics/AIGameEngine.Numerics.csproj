@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <LangVersion>14</LangVersion>
+    <AllowUnsafeBlocks>false</AllowUnsafeBlocks>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- AngleAttribute (ADR-0074) marks the Euler constructor's parameter as an angle. -->
+    <ProjectReference Include="../AIGameEngine.Contracts/AIGameEngine.Contracts.csproj" />
+    <!-- World/ (旧 World プロジェクト。2026-11-16 にまとめた) はセルの成果物を Content の形で読む。 -->
+    <ProjectReference Include="../AIGameEngine.Engine/AIGameEngine.Engine.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+  </ItemGroup>
+  <Import Project="../build/CSharpGameEngine.NumericProfile.props" />
+  <Import Project="../build/CSharpGameEngine.NumericProfile.targets" />
+</Project>

@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="15.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <PropertyGroup>
+    <MSBuildAllProjects Condition="'$(MSBuildVersion)' == '' Or '$(MSBuildVersion)' &lt; '16.0'">$(MSBuildAllProjects);$(MSBuildThisFileFullPath)</MSBuildAllProjects>
+    <HasSharedItems>true</HasSharedItems>
+    <SharedGUID>{bb86c172-21de-43c6-aebf-481a69eec436}</SharedGUID>
+  </PropertyGroup>
+  <PropertyGroup Label="Configuration">
+    <Import_RootNamespace>AIGameEngine.SceneModel</Import_RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="$(MSBuildThisFileDirectory)AssetCatalogLayout.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Json/SceneFiles.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Json/SceneJson.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Json/SceneJsonAngles.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Json/SceneJsonConverter.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Json/SceneJsonDecimal.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Json/SceneJsonDesignerSource.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Json/SceneJsonDiagnostics.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Json/SceneJsonFixedAngles.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Json/SceneJsonFixedValue.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Json/SceneJsonNodeLocator.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Json/SceneJsonReader.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Json/SceneJsonSceneAnalyzer.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Json/SceneJsonSchemaBuilder.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Json/SceneJsonTextMerge.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Json/SceneJsonWriter.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)LightComponentContract.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)LightValueContract.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)NodePath.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)SceneComponent.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)SceneComponentMember.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)SceneComponentOrdering.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)SceneDeclarationAnalyzer.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)SceneDslDiagnostics.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)SceneDslWellKnownNames.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)SceneEmitExpressionWriter.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)SceneModel.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)SceneModelStructuralSignature.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)SceneNode.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)SceneSourceLocation.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)SceneTypePredicates.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)SceneValue.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)SceneValueReader.cs" />
+  </ItemGroup>
+</Project>

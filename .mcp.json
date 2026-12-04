@@ -2,7 +2,7 @@
   "mcpServers": {
     "aigameengine": {
       "command": "dotnet",
-      "args": ["Mcp/bin/Debug/net10.0/Mcp.dll", "--engine", ".", "--games", "Games"]
+      "args": ["AIGameEngine.Mcp/bin/Debug/net10.0/AIGameEngine.Mcp.dll", "--engine", ".", "--games", "Games"]
     }
   }
 }

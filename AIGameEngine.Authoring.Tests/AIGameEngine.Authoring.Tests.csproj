@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+
+  <ItemGroup>
+    <PackageReference Include="MessagePack" />
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="../AIGameEngine.Studio/SceneEditHistory.cs" Link="Studio/SceneEditHistory.cs" />
+    <ProjectReference Include="../AIGameEngine.Authoring/AIGameEngine.Authoring.csproj" />
+    <!-- 実行側と Studio が共有するパーティクルの計算を、書き換え前の計算と照合する。 -->
+    <ProjectReference Include="../AIGameEngine.Numerics/AIGameEngine.Numerics.csproj" />
+    <Using Include="CSharpGameEngine.Numerics" />
+    <Compile Include="../AIGameEngine.Runtime/Windows/ParticleSimulation.cs" Link="Shared/ParticleSimulation.cs" />
+    <Compile Include="../Templates/FirstPerson/Gameplay/CheckpointProgress.cs" Link="FirstPerson/CheckpointProgress.cs" />
+    <Compile Include="../Templates/FirstPerson/Gameplay/CourseProgressStore.cs" Link="FirstPerson/CourseProgressStore.cs" />
+  </ItemGroup>
+  <Import Project="../build/CSharpGameEngine.NumericProfile.Aliases.props" />
+</Project>

@@ -137,6 +137,25 @@ public sealed class 開発環境{
             Assert.Equal(new[]{"DEV001"},リポジトリ.規則ID一覧());
             Assert.Equal(new[]{".vscode/launch.json"},対象.同期(リポジトリ.ルート));
         }
+        {
+            //既定で表せない構成は devenv.json に書く（台帳のプラットフォーム、台帳にだけ載せるプロジェクト、起動ファイル、追加の起動構成・タスク・複数起動・起動プロファイル）
+            var 追加リポジトリ=開発環境.準備("extra");
+            追加リポジトリ.書き込む("DevEnv.Tool/devenv.json",試験文字列.行("{","\"ルート直下の許可名\":[\"AIGameEngine.slnx\",\"AIGameEngine.slnLaunch\",\"Directory.Build.props\",\"Directory.Packages.props\",\".vscode\",\"DevEnv.Tool\"],","\"プロジェクト別\":{\"AIGameEngine.App\":{\"台帳のプラットフォーム\":\"x64\",\"起動ファイル\":\"bin/x64/Debug/net10.0/AIGameEngine.App.dll\",\"追加の起動プロファイル\":{\"追加のプロファイル\":{\"commandName\":\"Project\"}}}},","\"台帳の追加\":[{\"パス\":\"Templates/Game/Game.csproj\",\"ビルドするか\":false}],","\"追加の起動構成\":[{\"name\":\"追加の構成\",\"type\":\"coreclr\"}],","\"追加のタスク\":[{\"label\":\"追加のタスク\"}],","\"追加の複数起動\":[{\"Name\":\"追加の複数起動\"}]","}"));
+            対象.同期(追加リポジトリ.ルート);
+            var 台帳=System.Xml.Linq.XDocument.Load(Path.Combine(追加リポジトリ.ルート,"AIGameEngine.slnx"));
+            var アプリ=台帳.Root!.Elements("Project").Single(子=>(string?)子.Attribute("Path")=="AIGameEngine.App/AIGameEngine.App.csproj");
+            Assert.Equal("x64",(string)アプリ.Element("Platform")!.Attribute("Project")!);
+            var ひな形=台帳.Root!.Elements("Project").Last();
+            Assert.Equal("Templates/Game/Game.csproj",(string)ひな形.Attribute("Path")!);
+            Assert.Equal("false",(string)ひな形.Element("Build")!.Attribute("Project")!);
+            var 起動設定=File.ReadAllText(Path.Combine(追加リポジトリ.ルート,".vscode","launch.json"));
+            Assert.Contains("${workspaceFolder}/AIGameEngine.App/bin/x64/Debug/net10.0/AIGameEngine.App.dll",起動設定);
+            Assert.Contains("\"name\": \"追加の構成\"",起動設定);
+            Assert.Contains("\"label\": \"追加のタスク\"",File.ReadAllText(Path.Combine(追加リポジトリ.ルート,".vscode","tasks.json")));
+            Assert.Contains("\"Name\": \"追加の複数起動\"",File.ReadAllText(Path.Combine(追加リポジトリ.ルート,"AIGameEngine.slnLaunch")));
+            Assert.Contains("\"追加のプロファイル\"",File.ReadAllText(Path.Combine(追加リポジトリ.ルート,"AIGameEngine.App","Properties","launchSettings.json")));
+            Assert.Empty(追加リポジトリ.規則ID一覧());
+        }
     }
     [Fact,Trait("Category","External")]public void フックを有効にする(){
         var ルート=試験パス.空のフォルダーを作る(nameof(開発環境),nameof(フックを有効にする));

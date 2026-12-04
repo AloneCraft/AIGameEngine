@@ -1,14 +1,71 @@
 [
-    {
-        "Name": "AIGameEngine Studio",
-        "Projects": [
-            { "Path": "Studio.Desktop\\Studio.Desktop.csproj", "Action": "Start" }
-        ]
-    },
-    {
-        "Name": "ThirdPerson (Windows)",
-        "Projects": [
-            { "Path": "Templates\\ThirdPerson\\ThirdPerson.csproj", "Action": "Start" }
-        ]
-    }
+  {
+    "Name": "AIGameEngine.Cge",
+    "Projects": [
+      {
+        "Path": "AIGameEngine.Cge\\AIGameEngine.Cge.csproj",
+        "Action": "Start",
+        "DebugTarget": "AIGameEngine.Cge"
+      }
+    ]
+  },
+  {
+    "Name": "AIGameEngine.Cook.Cli",
+    "Projects": [
+      {
+        "Path": "AIGameEngine.Cook.Cli\\AIGameEngine.Cook.Cli.csproj",
+        "Action": "Start",
+        "DebugTarget": "AIGameEngine.Cook.Cli"
+      }
+    ]
+  },
+  {
+    "Name": "AIGameEngine.Editor",
+    "Projects": [
+      {
+        "Path": "AIGameEngine.Editor\\AIGameEngine.Editor.csproj",
+        "Action": "Start",
+        "DebugTarget": "AIGameEngine.Editor"
+      }
+    ]
+  },
+  {
+    "Name": "AIGameEngine.EditorPreview.Host",
+    "Projects": [
+      {
+        "Path": "AIGameEngine.EditorPreview.Host\\AIGameEngine.EditorPreview.Host.csproj",
+        "Action": "Start",
+        "DebugTarget": "AIGameEngine.EditorPreview.Host"
+      }
+    ]
+  },
+  {
+    "Name": "AIGameEngine.Mcp",
+    "Projects": [
+      {
+        "Path": "AIGameEngine.Mcp\\AIGameEngine.Mcp.csproj",
+        "Action": "Start",
+        "DebugTarget": "AIGameEngine.Mcp"
+      }
+    ]
+  },
+  {
+    "Name": "AIGameEngine.Studio",
+    "Projects": [
+      {
+        "Path": "AIGameEngine.Studio\\AIGameEngine.Studio.csproj",
+        "Action": "Start",
+        "DebugTarget": "AIGameEngine.Studio"
+      }
+    ]
+  },
+  {
+    "Name": "ThirdPerson (Windows)",
+    "Projects": [
+      {
+        "Path": "Templates\\ThirdPerson\\ThirdPerson.csproj",
+        "Action": "Start"
+      }
+    ]
+  }
 ]

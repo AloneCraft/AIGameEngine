@@ -7,10 +7,10 @@
   -->
   <PropertyGroup>
     <!-- The schema is written by the scene-schema command of tools/Cge (Docs/refactoring-designs/20261117-command-tools-consolidation.md). -->
-    <CgeSceneSchemaCliProject>$(MSBuildThisFileDirectory)..\tools\Cge\Cge.csproj</CgeSceneSchemaCliProject>
+    <CgeSceneSchemaCliProject>$(MSBuildThisFileDirectory)../AIGameEngine.Cge/AIGameEngine.Cge.csproj</CgeSceneSchemaCliProject>
     <!-- PackageMode (ADR-0065) predefines the Cge assembly shipped in the SDK package; SourceMode builds it from the repository
          and BuildCgeSceneSchemaCli replaces this with the path the build produced (an artifacts path moves it). -->
-    <CgeSceneSchemaCli Condition="'$(CgeSceneSchemaCli)' == ''">$(MSBuildThisFileDirectory)..\tools\Cge\bin\$(Configuration)\net10.0\Cge.dll</CgeSceneSchemaCli>
+    <CgeSceneSchemaCli Condition="'$(CgeSceneSchemaCli)' == ''">$(MSBuildThisFileDirectory)../AIGameEngine.Cge/bin/$(Configuration)/net10.0/AIGameEngine.Cge.dll</CgeSceneSchemaCli>
     <!-- The game build makes tools/Cge from three places (shader graphs, scene schema, model content). They pass the same properties,
          so MSBuild builds it once per game build and reuses the result. Keep these the same in all four files (with ShaderGraph,
          ModelContent and TileContent). The tool is the default numeric setting: the game's numeric properties are removed rather than

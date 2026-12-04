@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    The Cook module of the Destruction engine plugin (ADR-0079/M0113): an IAssetCooker that cuts every Destructible of a scene into a prefracture
+    (Assets/Destruction/<FractureAsset>.cgefracture). Cook.Cli loads this DLL in its own process; the build runs it before the game is
+    copied (Destruction.plugin.items), and the SDK package carries the built output next to this folder's sources.
+    The Voronoi cooker and the artifact format are the engine's ECS-free physics sources (Runtime.Physics), compiled here too, so the writer and the
+    game's reader are the same code.
+  -->
+  <PropertyGroup>
+    <CgeNumericProfileProject>true</CgeNumericProfileProject>
+    <TargetFramework>net10.0</TargetFramework>
+    <IsPackable>false</IsPackable>
+    <!-- The Cook host resolves the module's dependencies from its .deps.json, next to the DLL. -->
+    <EnableDynamicLoading>true</EnableDynamicLoading>
+    <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../AIGameEngine.Runtime/Physics/PhysicsShapeAssets.cs;../AIGameEngine.Runtime/Physics/PhysicsCooking.cs;../AIGameEngine.Runtime/Physics/PrefractureCooking.cs;../AIGameEngine.Runtime/Physics/PhysicsAabb.cs" Link="Physics/%(Filename)%(Extension)" />
+    <Compile Include="../AIGameEngine.Destruction/DestructionDefaults.cs" Link="Runtime/DestructionDefaults.cs" />
+    <Compile Include="../AIGameEngine.Runtime/Physics/TriangleGeometry.cs" Link="Physics/TriangleGeometry.cs" />
+    <Using Include="CSharpGameEngine.Numerics" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../AIGameEngine.Cooking/AIGameEngine.Cooking.csproj" />
+    <ProjectReference Include="../AIGameEngine.Numerics/AIGameEngine.Numerics.csproj" />
+    <ProjectReference Include="../AIGameEngine.Import/AIGameEngine.Import.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+  </ItemGroup>
+</Project>

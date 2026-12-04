@@ -1,57 +1,135 @@
 {
-    "version": "0.2.0",
-    "configurations": [
-        {
-            "name": "AIGameEngine Studio",
-            "type": "coreclr",
-            "request": "launch",
-            "preLaunchTask": "Studio をビルド",
-            "program": "${workspaceFolder}/Studio.Desktop/bin/Debug/net10.0-desktop/Studio.Desktop.dll",
-            "cwd": "${workspaceFolder}",
-            "console": "internalConsole"
-        },
-        {
-            "name": "Studio · WebGPU ビューポート",
-            "type": "coreclr",
-            "request": "launch",
-            "preLaunchTask": "Studio をビルド",
-            "program": "${workspaceFolder}/Studio.Desktop/bin/Debug/net10.0-desktop/Studio.Desktop.dll",
-            "cwd": "${workspaceFolder}",
-            "args": ["--viewport-check"],
-            "console": "internalConsole"
-        },
-        {
-            "name": "TopDown (Windows)",
-            "type": "coreclr",
-            "request": "launch",
-            "preLaunchTask": "TopDown (Windows) をビルド",
-            "program": "${workspaceFolder}/Templates/TopDown/bin/Debug/net10.0-windows10.0.19041.0/win-x64/CgeTopDown.dll",
-            "cwd": "${workspaceFolder}/Templates/TopDown",
-            "console": "internalConsole"
-        },
-        {
-            "name": "ThirdPerson (Windows)",
-            "type": "coreclr",
-            "request": "launch",
-            "preLaunchTask": "ThirdPerson (Windows) をビルド",
-            "program": "${workspaceFolder}/Templates/ThirdPerson/bin/Debug/net10.0-windows10.0.19041.0/win-x64/CgeThirdPerson.dll",
-            "cwd": "${workspaceFolder}/Templates/ThirdPerson",
-            "console": "internalConsole"
-        },
-        {
-            "name": "Studio · WebAssembly (Edge)",
-            "type": "msedge",
-            "request": "launch",
-            "url": "http://localhost:5074",
-            "webRoot": "${workspaceFolder}/Studio.Desktop",
-            "inspectUri": "{wsProtocol}://{url.hostname}:{url.port}/_framework/debug/ws-proxy?browser={browserInspectUri}",
-            "preLaunchTask": "Studio WebAssembly をビルド",
-            "server": {
-                "runtimeExecutable": "dotnet",
-                "program": "run",
-                "args": ["--no-build", "-p:StudioBrowser=true", "-f", "net10.0-browserwasm", "--launch-profile", "Studio · WebAssembly"],
-                "cwd": "${workspaceFolder}/Studio.Desktop"
-            }
-        }
-    ]
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "AIGameEngine.Cge",
+      "type": "coreclr",
+      "request": "launch",
+      "preLaunchTask": "build AIGameEngine.Cge",
+      "program": "${workspaceFolder}/AIGameEngine.Cge/bin/Debug/net10.0/AIGameEngine.Cge.dll",
+      "args": [],
+      "cwd": "${workspaceFolder}/AIGameEngine.Cge",
+      "console": "integratedTerminal",
+      "presentation": {
+        "order": 1
+      }
+    },
+    {
+      "name": "AIGameEngine.Cook.Cli",
+      "type": "coreclr",
+      "request": "launch",
+      "preLaunchTask": "build AIGameEngine.Cook.Cli",
+      "program": "${workspaceFolder}/AIGameEngine.Cook.Cli/bin/Debug/net10.0/AIGameEngine.Cook.Cli.dll",
+      "args": [],
+      "cwd": "${workspaceFolder}/AIGameEngine.Cook.Cli",
+      "console": "integratedTerminal",
+      "presentation": {
+        "order": 2
+      }
+    },
+    {
+      "name": "AIGameEngine.Editor",
+      "type": "coreclr",
+      "request": "launch",
+      "preLaunchTask": "build AIGameEngine.Editor",
+      "program": "${workspaceFolder}/AIGameEngine.Editor/bin/Debug/net10.0-windows10.0.19041.0/AIGameEngine.Editor.dll",
+      "args": [],
+      "cwd": "${workspaceFolder}/AIGameEngine.Editor",
+      "console": "integratedTerminal",
+      "presentation": {
+        "order": 3
+      }
+    },
+    {
+      "name": "AIGameEngine.EditorPreview.Host",
+      "type": "coreclr",
+      "request": "launch",
+      "preLaunchTask": "build AIGameEngine.EditorPreview.Host",
+      "program": "${workspaceFolder}/AIGameEngine.EditorPreview.Host/bin/x64/Debug/net10.0-windows10.0.19041.0/AIGameEngine.EditorPreview.Host.dll",
+      "args": [],
+      "cwd": "${workspaceFolder}/AIGameEngine.EditorPreview.Host",
+      "console": "integratedTerminal",
+      "presentation": {
+        "order": 4
+      }
+    },
+    {
+      "name": "AIGameEngine.Mcp",
+      "type": "coreclr",
+      "request": "launch",
+      "preLaunchTask": "build AIGameEngine.Mcp",
+      "program": "${workspaceFolder}/AIGameEngine.Mcp/bin/Debug/net10.0/AIGameEngine.Mcp.dll",
+      "args": [],
+      "cwd": "${workspaceFolder}/AIGameEngine.Mcp",
+      "console": "integratedTerminal",
+      "presentation": {
+        "order": 5
+      }
+    },
+    {
+      "name": "AIGameEngine.Studio",
+      "type": "coreclr",
+      "request": "launch",
+      "preLaunchTask": "build AIGameEngine.Studio",
+      "program": "${workspaceFolder}/AIGameEngine.Studio/bin/Debug/net10.0-desktop/AIGameEngine.Studio.dll",
+      "args": [],
+      "cwd": "${workspaceFolder}/AIGameEngine.Studio",
+      "console": "integratedTerminal",
+      "presentation": {
+        "order": 6
+      }
+    },
+    {
+      "name": "Studio · WebGPU ビューポート",
+      "type": "coreclr",
+      "request": "launch",
+      "preLaunchTask": "build AIGameEngine.Studio",
+      "program": "${workspaceFolder}/AIGameEngine.Studio/bin/Debug/net10.0-desktop/AIGameEngine.Studio.dll",
+      "args": [
+        "--viewport-check"
+      ],
+      "cwd": "${workspaceFolder}/AIGameEngine.Studio",
+      "console": "integratedTerminal"
+    },
+    {
+      "name": "Studio · WebAssembly (Edge)",
+      "type": "msedge",
+      "request": "launch",
+      "url": "http://localhost:5074",
+      "webRoot": "${workspaceFolder}/AIGameEngine.Studio",
+      "inspectUri": "{wsProtocol}://{url.hostname}:{url.port}/_framework/debug/ws-proxy?browser={browserInspectUri}",
+      "preLaunchTask": "Studio WebAssembly をビルド",
+      "server": {
+        "runtimeExecutable": "dotnet",
+        "program": "run",
+        "args": [
+          "--no-build",
+          "-p:StudioBrowser=true",
+          "-f",
+          "net10.0-browserwasm",
+          "--launch-profile",
+          "Studio · WebAssembly"
+        ],
+        "cwd": "${workspaceFolder}/AIGameEngine.Studio"
+      }
+    },
+    {
+      "name": "TopDown (Windows)",
+      "type": "coreclr",
+      "request": "launch",
+      "preLaunchTask": "TopDown (Windows) をビルド",
+      "program": "${workspaceFolder}/Templates/TopDown/bin/Debug/net10.0-windows10.0.19041.0/win-x64/CgeTopDown.dll",
+      "cwd": "${workspaceFolder}/Templates/TopDown",
+      "console": "integratedTerminal"
+    },
+    {
+      "name": "ThirdPerson (Windows)",
+      "type": "coreclr",
+      "request": "launch",
+      "preLaunchTask": "ThirdPerson (Windows) をビルド",
+      "program": "${workspaceFolder}/Templates/ThirdPerson/bin/Debug/net10.0-windows10.0.19041.0/win-x64/CgeThirdPerson.dll",
+      "cwd": "${workspaceFolder}/Templates/ThirdPerson",
+      "console": "integratedTerminal"
+    }
+  ]
 }

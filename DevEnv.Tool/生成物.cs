@@ -16,8 +16,8 @@ internal static class 生成物{
             }
         }
         var 結果=new List<生成ファイル>();
-        結果.Add(new 生成ファイル(設定値.ソリューション,生成物.台帳を作る(プロジェクト一覧)));
-        結果.Add(new 生成ファイル(Path.GetFileNameWithoutExtension(設定値.ソリューション)+".slnLaunch",生成物.複数起動設定(起動可能)));
+        結果.Add(new 生成ファイル(設定値.ソリューション,生成物.台帳を作る(設定値,プロジェクト一覧)));
+        結果.Add(new 生成ファイル(Path.GetFileNameWithoutExtension(設定値.ソリューション)+".slnLaunch",生成物.複数起動設定(設定値,起動可能)));
         結果.Add(new 生成ファイル(".vscode/launch.json",生成物.VSCode起動設定(ルート,設定値,起動可能,共通)));
         結果.Add(new 生成ファイル(".vscode/tasks.json",生成物.VSCodeタスク(設定値,起動可能)));
         foreach(var プロジェクト in 起動可能){
@@ -25,18 +25,35 @@ internal static class 生成物{
         }
         return 結果;
     }
-    /// <summary>フォルダーは作らず、プロジェクトだけをプロジェクト名の順に並べる（AIGameEngine.Core が AIGameEngine.Core.Tests より先になる）。</summary>
-    private static string 台帳を作る(List<プロジェクト項目>プロジェクト一覧){
+    /// <summary>フォルダーは作らず、プロジェクトだけをプロジェクト名の順に並べる（AIGameEngine.Core が AIGameEngine.Core.Tests より先になる）。
+    /// devenv.json の 台帳の追加 は、その後ろに書いた順で並べる。</summary>
+    private static string 台帳を作る(設定 設定値,List<プロジェクト項目>プロジェクト一覧){
         var ビルダー=new StringBuilder();
         ビルダー.Append("<Solution>\n");
         foreach(var プロジェクト in プロジェクト一覧.OrderBy(項目=>項目.名前,StringComparer.Ordinal)){
-            ビルダー.Append("  <Project Path=\"").Append(プロジェクト.相対パス).Append("\" />\n");
+            var プラットフォーム=設定値.別設定(プロジェクト.名前)?.台帳のプラットフォーム;
+            if(プラットフォーム is null){
+                ビルダー.Append("  <Project Path=\"").Append(プロジェクト.相対パス).Append("\" />\n");
+            }else{
+                ビルダー.Append("  <Project Path=\"").Append(プロジェクト.相対パス).Append("\">\n");
+                ビルダー.Append("    <Platform Project=\"").Append(プラットフォーム).Append("\" />\n");
+                ビルダー.Append("  </Project>\n");
+            }
+        }
+        foreach(var 追加 in 設定値.台帳の追加){
+            if(追加.ビルドするか){
+                ビルダー.Append("  <Project Path=\"").Append(追加.パス).Append("\" />\n");
+            }else{
+                ビルダー.Append("  <Project Path=\"").Append(追加.パス).Append("\">\n");
+                ビルダー.Append("    <Build Project=\"false\" />\n");
+                ビルダー.Append("  </Project>\n");
+            }
         }
         ビルダー.Append("</Solution>\n");
         return ビルダー.ToString();
     }
     /// <summary>Visual Studio の「複数のスタートアップ プロジェクト」。区切りは Visual Studio が書く形式（\）に合わせる。</summary>
-    private static string 複数起動設定(List<プロジェクト項目>起動可能){
+    private static string 複数起動設定(設定 設定値,List<プロジェクト項目>起動可能){
         return 生成物.JSONにする(ライター=>{
             ライター.WriteStartArray();
             foreach(var プロジェクト in 起動可能){
@@ -50,6 +67,9 @@ internal static class 生成物{
                 ライター.WriteEndObject();
                 ライター.WriteEndArray();
                 ライター.WriteEndObject();
+            }
+            foreach(var 追加 in 設定値.追加の複数起動){
+                追加.WriteTo(ライター);
             }
             ライター.WriteEndArray();
         });
@@ -67,7 +87,11 @@ internal static class 生成物{
                 ライター.WriteString("type","coreclr");
                 ライター.WriteString("request","launch");
                 ライター.WriteString("preLaunchTask","build "+プロジェクト.名前);
-                ライター.WriteString("program","${workspaceFolder}/"+プロジェクト.相対フォルダー+"/bin/Debug/"+フレームワーク+"/"+プロジェクト.名前+".dll");
+                var 起動ファイル=設定値.別設定(プロジェクト.名前)?.起動ファイル;
+                if(起動ファイル is null){
+                    起動ファイル="bin/Debug/"+フレームワーク+"/"+プロジェクト.名前+".dll";
+                }
+                ライター.WriteString("program","${workspaceFolder}/"+プロジェクト.相対フォルダー+"/"+起動ファイル);
                 ライター.WriteStartArray("args");
                 foreach(var 引数値 in 生成物.引数一覧(設定値,プロジェクト)){
                     ライター.WriteStringValue(引数値);
@@ -80,6 +104,9 @@ internal static class 生成物{
                 ライター.WriteEndObject();
                 ライター.WriteEndObject();
                 順番++;
+            }
+            foreach(var 追加 in 設定値.追加の起動構成){
+                追加.WriteTo(ライター);
             }
             ライター.WriteEndArray();
             ライター.WriteEndObject();
@@ -98,6 +125,9 @@ internal static class 生成物{
             生成物.タスク(ライター,"書式を整形","run",new[]{"--project","${workspaceFolder}/"+設定値.書式ツール,"--","fix"},null);
             生成物.タスク(ライター,"開発環境を検査","run",new[]{"--project","${workspaceFolder}/"+設定値.構成ツール,"--","check"},null);
             生成物.タスク(ライター,"開発環境を同期","run",new[]{"--project","${workspaceFolder}/"+設定値.構成ツール,"--","sync"},null);
+            foreach(var 追加 in 設定値.追加のタスク){
+                追加.WriteTo(ライター);
+            }
             ライター.WriteEndArray();
             ライター.WriteEndObject();
         });
@@ -132,6 +162,13 @@ internal static class 生成物{
                 ライター.WriteString("commandLineArgs",string.Join(" ",引数一覧));
             }
             ライター.WriteEndObject();
+            var 別設定=設定値.別設定(プロジェクト.名前);
+            if(別設定 is not null){
+                foreach(var 組 in 別設定.追加の起動プロファイル){
+                    ライター.WritePropertyName(組.Key);
+                    組.Value.WriteTo(ライター);
+                }
+            }
             ライター.WriteEndObject();
             ライター.WriteEndObject();
         });
