@@ -30,6 +30,15 @@
             "console": "internalConsole"
         },
         {
+            "name": "ThirdPerson (Windows)",
+            "type": "coreclr",
+            "request": "launch",
+            "preLaunchTask": "ThirdPerson (Windows) をビルド",
+            "program": "${workspaceFolder}/Templates/ThirdPerson/bin/Debug/net10.0-windows10.0.19041.0/win-x64/CgeThirdPerson.dll",
+            "cwd": "${workspaceFolder}/Templates/ThirdPerson",
+            "console": "internalConsole"
+        },
+        {
             "name": "Studio · WebAssembly (Edge)",
             "type": "msedge",
             "request": "launch",

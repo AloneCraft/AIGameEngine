@@ -245,7 +245,10 @@
                                         <MenuFlyout>
                                             <MenuFlyoutItem Text="床（ボックス）を追加" Click="AddFloor"/>
                                             <MenuFlyoutItem Text="壁（ボックス）を追加" Click="AddWall"/>
+                                            <MenuFlyoutItem Text="スイッチと扉を追加" Click="AddSwitchCourse"/>
                                             <MenuFlyoutItem Text="パーティクルを追加" Click="AddParticleBurst"/>
+                                            <MenuFlyoutItem Text="メタボールを追加" Click="AddMetaball"/>
+                                            <MenuFlyoutItem Text="太陽と空" Click="AddSunAndSky"/>
                                             <MenuFlyoutSeparator/>
                                             <MenuFlyoutItem Text="素材から配置…" Click="OpenPlacement"/>
                                         </MenuFlyout>
@@ -354,6 +357,9 @@
                                     <TextBlock x:Name="EntityTitle" FontSize="13" FontWeight="SemiBold" TextWrapping="Wrap"/>
                                     <StackPanel x:Name="EntityActions" Spacing="2">
                                         <Button x:Name="AddBoxColliderButton" Content="ボックス Collider を追加" IsEnabled="False" Click="AddBoxCollider"/>
+                                        <TextBlock x:Name="DoorTargetStatus" Visibility="Collapsed" TextWrapping="Wrap"/>
+                                        <Button x:Name="DoorTargetButton" Content="対象の扉を選択" Visibility="Collapsed" Click="ChooseDoorTarget"/>
+                                        <Button x:Name="AddImpactFractureButton" Content="衝突破壊を追加" Visibility="Collapsed" Click="AddImpactFracture"/>
                                         <Button x:Name="SetCollisionMeshButton" Content="衝突メッシュを選択" IsEnabled="False" Click="ChooseCollisionMesh"/>
                                         <Button x:Name="DistanceJointButton" Content="距離ジョイントを追加" IsEnabled="False" Click="ChooseDistanceJointTarget"/>
                                         <Button x:Name="EntityBlenderButton" Content="Blender で元オブジェクトを編集"
@@ -370,16 +376,29 @@
                                 <StackPanel Spacing="2">
                                     <Grid x:Name="AssetThumbnailHost"><ContentControl x:Name="AssetThumbnail"/></Grid>
                                     <TextBlock x:Name="AssetDetail" TextWrapping="Wrap" IsTextSelectionEnabled="True"/>
+                                    <StackPanel x:Name="AssetVrmExportForm" Spacing="2" Visibility="Collapsed">
+                                        <TextBox x:Name="AssetVrmOutput" Header="VRM の出力先" TextChanged="UpdateVrmExportForm"/>
+                                        <StackPanel x:Name="AssetVrmMetadata" Spacing="2">
+                                            <TextBox x:Name="AssetVrmName" Header="アバター名" TextChanged="UpdateVrmExportForm"/>
+                                            <TextBox x:Name="AssetVrmAuthor" Header="作者" TextChanged="UpdateVrmExportForm"/>
+                                        </StackPanel>
+                                        <StackPanel Orientation="Horizontal" Spacing="2">
+                                            <Button x:Name="AssetVrmSave" Content="書き出す" Click="ExportSelectedVrmAvatar"/>
+                                            <Button Content="戻る" Click="HideVrmExportForm"/>
+                                        </StackPanel>
+                                    </StackPanel>
                                 </StackPanel>
                             </ScrollViewer>
                             <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" MaxHeight="154">
                                 <StackPanel Spacing="2">
                                     <Button x:Name="AssetPreviewButton" Content="拡大プレビュー" Click="PreviewSelectedAsset" IsEnabled="False"/>
                                     <Button x:Name="AssetAudioReferenceButton" Content="C# 音声参照をコピー" Click="CopyAudioReference" Visibility="Collapsed"/>
-                                    <Button x:Name="AssetPlaceButton" Content="原点に配置" Click="PlaceSelectedAsset" IsEnabled="False"/>
+                                    <Button x:Name="AssetPlaceButton" Content="レベルに配置" Click="PlaceSelectedAsset" IsEnabled="False"
+                                            ToolTipService.ToolTip="ビューポートで選択した面に配置します。面を選んでいない場合はシーンの原点に配置します。"/>
                                     <Button x:Name="AssetApplyButton" Content="選択 Entity に適用" Click="ApplySelectedAsset" Visibility="Collapsed"/>
                                     <Button x:Name="AssetDimensionsButton" Content="生成寸法を変更" Click="EditAssetDimensions" Visibility="Collapsed"/>
                                     <Button x:Name="AssetBlenderButton" Content="Blender で編集" Click="EditBlenderObject" Visibility="Collapsed"/>
+                                    <Button x:Name="AssetVrmExportButton" Content="VRM 1.0 に書き出す…" Click="ShowVrmExportForm" Visibility="Collapsed"/>
                                 </StackPanel>
                             </ScrollViewer>
                         </Grid>
@@ -388,9 +407,16 @@
                             <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
                             <TextBox x:Name="History" AutomationProperties.Name="AI チャットの履歴" IsReadOnly="True" AcceptsReturn="True" TextWrapping="Wrap"/>
                             <TextBox x:Name="Prompt" Grid.Row="1" AutomationProperties.Name="AI への指示" PlaceholderText="このゲームへの指示" AcceptsReturn="True" MaxHeight="120" TextWrapping="Wrap"/>
-                            <StackPanel Grid.Row="2" Orientation="Horizontal" Spacing="4">
-                                <Button x:Name="SendPromptButton" Content="送信" Click="SendPrompt"/>
-                                <Button Content="AI 接続" Click="OpenAiConnection"/>
+                            <StackPanel Grid.Row="2" Spacing="2">
+                                <StackPanel Orientation="Horizontal" Spacing="2">
+                                    <Button x:Name="ProposeAiSceneButton" Content="シーンのプランを作成" Click="ProposeAiScene"/>
+                                    <Button x:Name="DiscussAiDesignButton" Content="企画・仕様の相談" Click="DiscussAiDesign"/>
+                                    <Button x:Name="CancelAiSceneButton" Content="取消" Click="CancelAiScene" IsEnabled="False"/>
+                                </StackPanel>
+                                <StackPanel Orientation="Horizontal" Spacing="2">
+                                    <Button x:Name="SendPromptButton" Content="ファイル変更を提案" Click="SendPrompt"/>
+                                    <Button Content="AI 接続" Click="OpenAiConnection"/>
+                                </StackPanel>
                             </StackPanel>
                         </Grid>
                     </Grid>

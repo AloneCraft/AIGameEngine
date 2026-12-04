@@ -90,12 +90,16 @@ public sealed partial class StudioPage:Page{
         this.Feedback("error",this.StatusPanel);
     }
     private void CreateGame(object Sender,RoutedEventArgs Args)=>this.Command(Sender,()=>{
-        this.SavePending();
-        var Created=this.Workspace.Create(this.GameName.Text,(string)this.TemplatesBox.SelectedItem);
-        this.GamesBox.ItemsSource=this.Workspace.Games();
-        this.GamesBox.SelectedItem=Created.Name;
+        this.CreateProject(this.GameName.Text,(string)this.TemplatesBox.SelectedItem);
         this.GameName.Text="";
     });
+
+    private void CreateProject(string Name,string Template){
+        this.SavePending();
+        var Created=this.Workspace.Create(Name,Template);
+        this.GamesBox.ItemsSource=this.Workspace.Games();
+        this.GamesBox.SelectedItem=Created.Name;
+    }
 
     private async void ImportGameArchive(object Sender,RoutedEventArgs Args){
         this.SettingsDock.Visibility=Visibility.Collapsed;
@@ -226,13 +230,12 @@ public sealed partial class StudioPage:Page{
         this.RefreshFlow();
         this.DisplayedText=this.Code.Text;
         this.Code.IsReadOnly=Doc==null;
-        this.UpdateWorkTab();
         this.UpdateGameProjectSelection();
         if(this.SelectedOutline!=null){this.SelectedOutline.Visibility=Visibility.Collapsed;}
         this.SelectedOutline=null;
         this.ClearInspector();
         this.SetSceneHistoryScope(Doc?.Path);
-        this.UpdateSceneHistoryButtons();
+        this.UpdateDocumentState();
         if(Doc==null){this.Nodes.Items.Clear();this.RefreshSceneViewport(null);return;}
         if(!IsScenePath(Doc.Path)){this.Nodes.SelectedItem=null;return;}
         this.OpenScenePath=Doc.Path;

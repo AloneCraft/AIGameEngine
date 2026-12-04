@@ -14,12 +14,112 @@ public sealed partial class StudioPage {
 
     /// <summary>専用の表を持つ部品なら表を作って true を返す。表に含まれないメンバーは汎用の欄で表示する。</summary>
     private bool AddComponentForm(StackPanel Body,string Type,JsonObject Members,JsonObject Node){
+        if(Type is SceneEditing.SlidingDoorType or SceneEditing.DoorSwitchType){
+            this.AddDoorInteractionForm(Body,Type,Members);
+            return true;
+        }
+        if(Type==SceneEditing.ImpactFractureType){
+            var ImpactDefaults=SceneEditing.ImpactFractureDefaults();
+            ImpactDefaults["BreakDepth"]=1;
+            var UsesModelMaterials=SceneEditing.ImpactFractureModelPath(Node) is not null;
+            foreach(var Key in ImpactDefaults.Select(Pair=>Pair.Key).Concat(Members.Select(Pair=>Pair.Key)).Distinct(StringComparer.Ordinal)){
+                if(UsesModelMaterials&&Key is "OuterColorR" or "OuterColorG" or "OuterColorB"){continue;}
+                var Original=Members[Key];
+                var Initial=Original??ImpactDefaults[Key];
+                var Label=Key switch{
+                    "MinimumImpulse"=>"しきい値 (N·s)","Density"=>"密度 (kg/m³)","BreakDepth"=>"破壊段数",
+                    "OuterColorR"=>"外面 R","OuterColorG"=>"外面 G","OuterColorB"=>"外面 B",
+                    "InteriorColorR"=>"断面 R","InteriorColorG"=>"断面 G","InteriorColorB"=>"断面 B",
+                    _=>Key
+                };
+                var Read=this.PropertyField(Body,Key,Initial,Label);
+                this.Fields.Add(new(Type,Key,Original,()=>{
+                    var Updated=Read();
+                    if(Key=="BreakDepth"&&!JsonNode.DeepEquals(Updated,Initial)){
+                        if(!int.TryParse(Updated?.ToString(),NumberStyles.Integer,CultureInfo.InvariantCulture,out var Depth)||
+                            Depth<1||Depth>SceneEditing.MaximumImpactBreakDepth){
+                            throw new InvalidDataException($"破壊段数は1から{SceneEditing.MaximumImpactBreakDepth}の整数を入力してください。");
+                        }
+                        return JsonValue.Create(Depth);
+                    }
+                    if(ImpactDefaults.ContainsKey(Key)&&!JsonNode.DeepEquals(Updated,Initial)&&
+                        (!decimal.TryParse(Updated?.ToString(),NumberStyles.Float,CultureInfo.InvariantCulture,out var Number)||
+                            (Key is "MinimumImpulse" or "Density"?Number<=0:Number<0||Number>1))){
+                        throw new InvalidDataException(Label+(Key is "MinimumImpulse" or "Density"?" に正の値を入力してください。":" に0から1の値を入力してください。"));
+                    }
+                    return Original is null&&JsonNode.DeepEquals(Updated,Initial)?null:Updated;
+                }));
+            }
+            return true;
+        }
+        if(Type is ComponentForms.MetaballSurfaceType or ComponentForms.MetaballEmitterType){
+            var Surface=Type==ComponentForms.MetaballSurfaceType;
+            var BallDefaults=Surface?new JsonObject{["Threshold"]=.3f,["Resolution"]=28}:new JsonObject{["Radius"]=1,["Strength"]=1};
+            foreach(var Key in BallDefaults.Select(Pair=>Pair.Key).Concat(Members.Select(Pair=>Pair.Key)).Distinct(StringComparer.Ordinal)){
+                var Original=Members[Key];
+                var Initial=Original??BallDefaults[Key];
+                var Read=this.PropertyField(Body,Key,Initial);
+                this.Fields.Add(new(Type,Key,Original,()=>{
+                    var Updated=Read();
+                    return Original is null&&JsonNode.DeepEquals(Updated,Initial)?null:Updated;
+                }));
+            }
+            if(Surface){
+                var Add=new Button{Content="発生源を追加"};
+                Add.Click+=(Sender,_)=>this.Command(Sender,()=>{
+                    var Scene=this.SceneForEdit();
+                    var (Text,Id)=SceneEditing.AddMetaballEmitter(Scene,(string)Node["id"]!);
+                    this.ShowSceneEdit(Scene,Text,Id);
+                });
+                Body.Children.Add(Add);
+            }
+            return true;
+        }
+        if(SceneEditing.EnvironmentEditorDefaults(Type) is { } Defaults){
+            foreach(var Key in Defaults.Select(P=>P.Key).Concat(Members.Select(P=>P.Key)).Distinct(StringComparer.Ordinal)){
+                var Original=Members[Key];
+                var Initial=Original??Defaults[Key];
+                if(Type==SceneEditing.SunPositionType&&Key=="Mode"){
+                    var Modes=new[]{"Manual","Geographic"};
+                    var Box=new ComboBox{ItemsSource=new[]{"手動","日時・場所"},SelectedIndex=Initial?.ToString()=="Geographic"?1:0};
+                    AutomationProperties.SetName(Box,"太陽の操作モード");
+                    Body.Children.Add(Box);
+                    Box.SelectionChanged+=(_,_)=>this.InspectorChanged();
+                    this.Fields.Add(new(Type,Key,Original,()=>JsonValue.Create(Modes[Math.Max(0,Box.SelectedIndex)])));
+                    if(Box.SelectedIndex==1){
+                        var Manual=new Button{Content="手動で調整"};
+                        Manual.Click+=(Sender,_)=>this.Command(Sender,()=>{
+                            var Scene=this.SceneForEdit();
+                            var Id=(string)Node["id"]!;
+                            var Solar=SceneEditing.Inspect(Scene,Id)["components"]!.AsArray().OfType<JsonObject>()
+                                .Single(Item=>(string?)Item["type"]==Type);
+                            if(!SceneEditing.TryReadSunAngles(Solar["members"],out var Angles)){
+                                throw new InvalidDataException("太陽の日時・場所を確認してください。");
+                            }
+                            var Value=System.Text.Json.JsonSerializer.SerializeToElement(new{
+                                Mode="Manual",Angles.AzimuthDegrees,Angles.ElevationDegrees,
+                            });
+                            this.ShowSceneEdit(Scene,AIGameEngine.Editor.SceneGizmo.ApplyEdit(Scene,Id,Type+"/Direction",Value),Id);
+                        });
+                        Body.Children.Add(Manual);
+                    }
+                }else{
+                    var Read=this.PropertyField(Body,Key,Initial);
+                    this.Fields.Add(new(Type,Key,Original,()=>{
+                        var Updated=Read();
+                        return Original==null&&JsonNode.DeepEquals(Updated,Initial)?null:Updated;
+                    }));
+                }
+            }
+            return true;
+        }
         HashSet<string> Covered;
         if(Type==ComponentForms.LocomotionType){
             var Mesh=(Node["components"] as JsonArray??[]).OfType<JsonObject>()
                 .FirstOrDefault(Component=>(string?)Component["type"]==ComponentForms.SkeletalMeshType);
             this.LocomotionForm(Body,Type,Members,(string?)Mesh?["members"]?["AssetPath"]);
-            Covered=ComponentForms.LocomotionSlots.Select(Slot=>Slot.Member).ToHashSet(StringComparer.Ordinal);
+            Covered=ComponentForms.LocomotionSlots.Select(Slot=>Slot.Member)
+                .Concat(ComponentForms.LocomotionPlaybackFields.Select(Field=>Field.Member)).ToHashSet(StringComparer.Ordinal);
         }else if(Type==ComponentForms.ParticleBurstType){
             this.ParticleForm(Body,Type,Members);
             Covered=ComponentForms.ParticleFields.Select(Field=>Field.Member).ToHashSet(StringComparer.Ordinal);
@@ -35,6 +135,16 @@ public sealed partial class StudioPage {
 
     private void LocomotionForm(StackPanel Body,string Type,JsonObject Members,string? MeshPath){
         var Slots=ComponentForms.LocomotionSlots;
+        Body.Children.Add(new TextBlock{Text="再生と切替",FontWeight=Microsoft.UI.Text.FontWeights.SemiBold});
+        foreach(var Field in ComponentForms.LocomotionPlaybackFields){
+            var Original=Members[Field.Member];
+            var Initial=Original??Field.DefaultValue();
+            var Read=this.PropertyField(Body,Field.Member,Initial,Field.Label);
+            this.Fields.Add(new(Type,Field.Member,Original,()=>{
+                var Updated=Read();
+                return Original==null&&JsonNode.DeepEquals(Updated,Initial)?null:Updated;
+            }));
+        }
         ClipChoice[] Clips=[];
         if(this.Game is { } Game){
             try{

@@ -15,6 +15,10 @@ using Uno.UI.Hosting;
 internal static class Program{
     [STAThread]
     private static int Main(string[] Args){
+        if(Args.Contains("exec")&&Environment.GetEnvironmentVariable("AIGE_TEST_SCENE_PLAN_CHAT")=="1"){
+            AiScenePlanProbe.RunCodexFixture();
+            return 0;
+        }
         if(Args.Contains("exec")&&Environment.GetEnvironmentVariable("AIGE_TEST_TOPDOWN_SCORE_CHAT")=="1"){
             TopDownScoreReviewProbe.RunCodexFixture(Args);
             return 0;
@@ -35,9 +39,36 @@ internal static class Program{
             return Environment.ExitCode;
         }
         var Options=Defaults with{Games=Path.Combine(Output,"Games")};
+        if(Args.Contains("--ai-scene-plan")||Args.Contains("--ai-scene-plan-play")||Args.Contains("--ai-design-chat")){
+            Builder.App(()=>new AiScenePlanProbe(Options,Args.Contains("--ai-scene-plan-play"),Args.Contains("--ai-design-chat"))).Build().Run();
+            return Environment.ExitCode;
+        }
+        if(Args.Contains("--impact-fracture-studio")){
+            Builder.App(()=>new ImpactFractureStudioProbe(Options)).Build().Run();
+            return Environment.ExitCode;
+        }
         if(Args.Contains("--inspector-systems")){
             var probe=SystemUsageProbe.Prepare(Options,Args.FirstOrDefault(a=>a.StartsWith("--system-index="))?["--system-index=".Length..]);
             Builder.App(()=>new SystemUsageProbe(Options,probe)).Build().Run();
+            return Environment.ExitCode;
+        }
+        if(Args.Contains("--asset-search-ux")){
+            AssetSearchProbe.Prepare(Options,Output);
+            Builder.App(()=>new AssetSearchProbe(Options,Output)).Build().Run();
+            return Environment.ExitCode;
+        }
+        const string ReleaseCourseOption="--release-asset-course=";
+        if(Args.FirstOrDefault(Argument=>Argument.StartsWith(ReleaseCourseOption,StringComparison.Ordinal)) is { } ReleaseCourse){
+            var Replacement=Environment.GetEnvironmentVariable("STUDIO_RELEASE_ASSET")
+                ??throw new ArgumentException("公開用素材のパスを STUDIO_RELEASE_ASSET に指定してください。");
+            Options=Options with{Games=Path.GetFullPath(ReleaseCourse[ReleaseCourseOption.Length..])};
+            Builder.App(()=>new CourseReleaseAssetProbe(Options,Replacement,Args.Contains("--reopen"),Args.Contains("--play"))).Build().Run();
+            return Environment.ExitCode;
+        }
+        const string SwitchCourseOption="--switch-course=";
+        if(Args.FirstOrDefault(Argument=>Argument.StartsWith(SwitchCourseOption,StringComparison.Ordinal)) is { } SwitchCourse){
+            Options=Options with{Games=Path.GetFullPath(SwitchCourse[SwitchCourseOption.Length..])};
+            Builder.App(()=>new SwitchCourseProbe(Options,Args.Contains("--play"))).Build().Run();
             return Environment.ExitCode;
         }
         if(Args.Contains("--firstperson-course")){
@@ -48,6 +79,18 @@ internal static class Program{
             TopDownSceneProbe.CheckGizmo();
             TopDownNativeEditProbe.CheckCancellation();
             return 0;
+        }
+        if(Args.Contains("--sun-and-plane-check")){
+            SunAndPlaneProbe.Run();
+            return 0;
+        }
+        const string AssetEditOption="--asset-native-edit=";
+        if(Args.FirstOrDefault(Arg=>Arg.StartsWith(AssetEditOption,StringComparison.Ordinal)) is { } AssetEdit){
+            if(!NativeGpu){throw new ArgumentException("--native-webgpu が必要です。");}
+            Options=Options with{Games=Path.GetFullPath(AssetEdit[AssetEditOption.Length..])};
+            var SourceName=Args.FirstOrDefault(Arg=>Arg.StartsWith("--asset-source=",StringComparison.Ordinal))?["--asset-source=".Length..]??"Replacement.gltf";
+            Builder.App(()=>new TopDownNativeEditProbe(Options,Output,"FirstPerson",ImportedSource:SourceName)).Build().Run();
+            return Environment.ExitCode;
         }
         if(Args.Contains("--topdown-native-edit")||Args.Contains("--firstperson-native-edit")){
             if(!NativeGpu){throw new ArgumentException("--native-webgpu が必要です。");}
@@ -75,7 +118,45 @@ internal static class Program{
             Builder.App(()=>new PhysicsDiagnosticsProbe(Options,Output,NativeGpu,Timing)).Build().Run();
             return Environment.ExitCode;
         }
-        if(Args.Contains("--asset-window")){
+        const string StarterCourseOption="--starter-assets-course=";
+        if(Args.FirstOrDefault(Argument=>Argument.StartsWith(StarterCourseOption,StringComparison.Ordinal)) is { } StarterCourse){
+            Options=Options with{Games=Path.GetFullPath(StarterCourse[StarterCourseOption.Length..])};
+            const string Game="FirstPerson Course";
+            var Workspace=Options.Open();
+            _=Workspace.Inspect(Game);
+            if(!Workspace.Games().Contains("Starter Assets Probe")){Workspace.Create("Starter Assets Probe","TopDown");}
+            Builder.App(()=>new StarterAssetsProbe(Options,Game,Course:true)).Build().Run();
+            return Environment.ExitCode;
+        }
+        const string FabCourseOption="--fab-course=";
+        if(Args.FirstOrDefault(Argument=>Argument.StartsWith(FabCourseOption,StringComparison.Ordinal)) is { } FabCourse){
+            Options=Options with{Games=Path.GetFullPath(FabCourse[FabCourseOption.Length..])};
+            var Source=Environment.GetEnvironmentVariable("STUDIO_ASSET_PROBE_SOURCE")
+                ??throw new ArgumentException("実際に取得した Fab ファイルを STUDIO_ASSET_PROBE_SOURCE に指定してください。");
+            Builder.App(()=>new StarterAssetsProbe(Options,"FirstPerson Course",FabSource:Path.GetFullPath(Source))).Build().Run();
+            return Environment.ExitCode;
+        }
+        const string BlenderCourseOption="--blender-course=";
+        if(Args.FirstOrDefault(Argument=>Argument.StartsWith(BlenderCourseOption,StringComparison.Ordinal)) is { } BlenderCourse){
+            Options=Options with{Games=Path.GetFullPath(BlenderCourse[BlenderCourseOption.Length..])};
+            var Source=Environment.GetEnvironmentVariable("STUDIO_ASSET_PROBE_SOURCE")
+                ??throw new ArgumentException("作業用 .blend を STUDIO_ASSET_PROBE_SOURCE に指定してください。");
+            Builder.App(()=>new StarterAssetsProbe(Options,"FirstPerson Course",BlenderSource:Path.GetFullPath(Source))).Build().Run();
+            return Environment.ExitCode;
+        }
+        const string MediaCourseOption="--media-course=";
+        if(Args.FirstOrDefault(Argument=>Argument.StartsWith(MediaCourseOption,StringComparison.Ordinal)) is { } MediaCourse){
+            Options=Options with{Games=Path.GetFullPath(MediaCourse[MediaCourseOption.Length..])};
+            Builder.App(()=>new StarterAssetsProbe(Options,"FirstPerson Course",Media:true)).Build().Run();
+            return Environment.ExitCode;
+        }
+        if(Args.Contains("--starter-assets")){
+            const string Game="Starter Assets Probe";
+            Options.Open().Create(Game,"TopDown");
+            Builder.App(()=>new StarterAssetsProbe(Options,Game)).Build().Run();
+            return Environment.ExitCode;
+        }
+        if(Args.Contains("--asset-window")||Args.Contains("--vrm-export")){
             var Source=Environment.GetEnvironmentVariable("STUDIO_ASSET_PROBE_SOURCE")
                 ??throw new ArgumentException("STUDIO_ASSET_PROBE_SOURCE を設定してください。");
             var Update=Environment.GetEnvironmentVariable("STUDIO_ASSET_PROBE_UPDATE_FBX");
@@ -94,7 +175,7 @@ internal static class Program{
             var Asset=Workspace.ImportAssetAsync(Game,Source,default).GetAwaiter().GetResult();
             var Mesh=Asset.Children.FirstOrDefault(Child=>Child is {Name:"Shared Instance",BlenderObject:not null,AssetPath:not null})
                 ??Asset.Children.First(Child=>Child.AssetPath!=null);
-            UnoPlatformHostBuilder.Create().App(()=>new AssetWindowProbe(Options,Game,Asset,Mesh,Update))
+            UnoPlatformHostBuilder.Create().App(()=>new AssetWindowProbe(Options,Game,Asset,Mesh,Update,Args.Contains("--vrm-export")))
                 .UseHeadless(Host=>Host.WithSize(1280,800)).Build().Run();
             return Environment.ExitCode;
         }

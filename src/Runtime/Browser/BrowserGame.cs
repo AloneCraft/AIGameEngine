@@ -61,7 +61,7 @@ public static partial class BrowserGame {
         var Frame=Primary?.Advance(Microseconds);
         if(Frame==null){return [];}
         const int HeaderSize=29;
-        const int DrawStride=51;
+        const int DrawStride=52;
         var Data=new float[HeaderSize+DrawStride*Frame.Draws.Length];
         Data[0]=Frame.Camera.FovYRadians;Data[1]=Frame.Camera.NearZ;Data[2]=Frame.Camera.FarZ;
         Data[3]=Frame.TowardLight.X;Data[4]=Frame.TowardLight.Y;Data[5]=Frame.TowardLight.Z;
@@ -91,6 +91,7 @@ public static partial class BrowserGame {
             Data[I++]=(Draw.CastsShadow?1:0)|(Draw.VisibleToCamera?0:2);
             Data[I++]=BitConverter.UInt32BitsToSingle(Draw.MeshRevision);
             Data[I++]=Frame.Scene.SkinSourceIndex(Draw.Mesh)+1;
+            Data[I++]=Draw.BaseColorTexture;
         }
         return MemoryMarshal.AsBytes(Data.AsSpan()).ToArray();
     }
@@ -139,7 +140,8 @@ public static partial class BrowserGame {
         var Altitude=MathF.Max(1f,Frame.AtmosphereAltitudeMeters);
         var Fog=Frame.Fog is { IsValid:true } Physical?Physical:default;
         var FogColor=Fog.InscatteringLuminance;
-        Span<float> Values=stackalloc float[36] {
+        var Cloud=Frame.Clouds is { IsValid:true } Config?Config:default;
+        Span<float> Values=stackalloc float[52] {
             Sky.BottomRadiusKm,Sky.AtmosphereHeightKm,Altitude*.001f,Sky.MultiScatteringFactor,
             Rayleigh.X,Rayleigh.Y,Rayleigh.Z,Sky.RayleighScaleHeightKm,
             Mie.X,Mie.Y,Mie.Z,Sky.MieScaleHeightKm,
@@ -149,6 +151,11 @@ public static partial class BrowserGame {
             Sun.X,Sun.Y,Sun.Z,Sky.UseVerticalMultiScatteringSamples?1f:0f,
             Fog.RayOriginTerms(Altitude),Fog.HeightFalloffPerMeter,Fog.MaxOpacity,Fog.SkyAtmosphereContributionScale,
             FogColor.X,FogColor.Y,FogColor.Z,Frame.AtmosphereExposure,
+            Cloud.LayerBottomAltitudeKm,Cloud.LayerHeightKm,Cloud.DensityPerMeter,Cloud.Coverage,
+            Cloud.TracingStartMaxDistanceKm,Cloud.TracingMaxDistanceKm,Cloud.LayoutScaleKm,Cloud.StopTracingTransmittanceThreshold,
+            Cloud.CameraPositionKm.X-Cloud.WindOffsetKm.X,Cloud.CameraPositionKm.Y-Cloud.WindOffsetKm.Y,
+            Cloud.PhaseG,Cloud.MultiScatteringContribution,
+            Cloud.Albedo.X,Cloud.Albedo.Y,Cloud.Albedo.Z,Cloud.SkyLightBottomOcclusion,
         };
         return MemoryMarshal.AsBytes(Values).ToArray();
     }
@@ -172,6 +179,10 @@ public static partial class BrowserGame {
         Primary?.Controls.Point(X,Y,Inside,Button<0?null:Button!=0);
     [JSExport]
     public static byte[] Mesh(int Index)=>Primary?.Mesh(Index)??[];
+    [JSExport]
+    public static byte[] MeshBaseColorUvs(int Index)=>Primary?.MeshBaseColorUvs(Index)??[];
+    [JSExport]
+    public static byte[] BaseColorTexture(int Id,int MaximumDimension)=>Primary?.BaseColorTexture(Id,MaximumDimension)??[];
     [JSExport]
     public static byte[] SkinVertices(int Source)=>Primary?.SkinVertices(Source)??[];
     [JSExport]
@@ -287,6 +298,8 @@ internal sealed class BrowserGameSession:IDisposable {
     }
 
     internal byte[] Mesh(int Index)=>MemoryMarshal.AsBytes(this.Host.PortableScene.Mesh(Index).AsSpan()).ToArray();
+    internal byte[] MeshBaseColorUvs(int Index)=>this.Host.PortableScene.MeshBaseColorUvs(Index);
+    internal byte[] BaseColorTexture(int Id,int MaximumDimension)=>this.Host.PortableScene.BaseColorTextureBytes(Id,MaximumDimension);
     internal byte[] SkinVertices(int Source)=>this.Host.PortableScene.SkinVertices(Source);
     internal byte[] SkinPose(int Mesh)=>this.Host.PortableScene.SkinPose(Mesh);
     internal byte[] IndirectLight()=>MemoryMarshal.AsBytes(this.Host.PortableScene.IndirectLightPacket).ToArray();

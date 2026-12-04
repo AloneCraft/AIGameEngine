@@ -1,6 +1,7 @@
 using System.Text;
 using System.Text.Json;
 using System.Security.Cryptography;
+using CSharpGameEngine.Geometry;
 
 namespace CSharpGameEngine.Runtime.Physics;
 
@@ -21,13 +22,6 @@ public sealed class FractureMesh {
     public const byte OuterSlot=0;
     /// <summary>ボロノイ分割面（元形状の内側、UE の interior material）にある三角形の材質スロット。</summary>
     public const byte InteriorSlot=1;
-    private struct EdgeUse {
-        internal int Count;
-        internal int OrientationBalance;
-        internal int FirstTriangle;
-        internal int SecondTriangle;
-    }
-
     private readonly Logical.Vector3[]VertexStorage;
     private readonly int[]IndexStorage;
     private readonly byte[]SlotStorage;
@@ -68,85 +62,9 @@ public sealed class FractureMesh {
         return this.TryGetTopologyError(out _);
     }
 
-    internal bool TryGetTopologyError(out string Error){
-        Dictionary<(int First,int Second),EdgeUse>Edges=[];
-        bool[]Referenced=new bool[this.VertexStorage.Length];
-        int TriangleCount=this.IndexStorage.Length/3;
-        for(int Index=0;Index<this.IndexStorage.Length;Index+=3){
-            int A=this.IndexStorage[Index];
-            int B=this.IndexStorage[Index+1];
-            int C=this.IndexStorage[Index+2];
-            if(A==B||B==C||C==A){
-                Error=$"triangle {Index/3} is degenerate ({A},{B},{C})";
-                return false;
-            }
-            if(Logical.Vector3.Cross(
-                this.VertexStorage[B]-this.VertexStorage[A],
-                this.VertexStorage[C]-this.VertexStorage[A]).LengthSquared.IsZero){
-                Error=$"triangle {Index/3} has zero area";
-                return false;
-            }
-            Referenced[A]=true;
-            Referenced[B]=true;
-            Referenced[C]=true;
-            int Triangle=Index/3;
-            AddEdge(Edges,A,B,Triangle);
-            AddEdge(Edges,B,C,Triangle);
-            AddEdge(Edges,C,A,Triangle);
-        }
-        for(int Index=0;Index<Referenced.Length;Index++){
-            if(Referenced[Index]){ continue; }
-            Error=$"vertex {Index} is not referenced";
-            return false;
-        }
-        int[]Parents=new int[TriangleCount];
-        for(int Index=0;Index<Parents.Length;Index++){ Parents[Index]=Index; }
-        foreach(KeyValuePair<(int First,int Second),EdgeUse>Edge in Edges){
-            EdgeUse Use=Edge.Value;
-            if(Use.Count!=2){
-                Error=$"edge ({Edge.Key.First},{Edge.Key.Second}) is shared {Use.Count} time(s)";
-                return false;
-            }
-            if(Use.OrientationBalance!=0){
-                Error=$"edge ({Edge.Key.First},{Edge.Key.Second}) has inconsistent winding";
-                return false;
-            }
-            Union(Parents,Use.FirstTriangle,Use.SecondTriangle);
-        }
-        int Root=Find(Parents,0);
-        for(int Triangle=1;Triangle<Parents.Length;Triangle++){
-            if(Find(Parents,Triangle)==Root){ continue; }
-            Error=$"triangle {Triangle} belongs to a disconnected shell";
-            return false;
-        }
-        Error=Edges.Count==0?"the mesh has no edges":string.Empty;
-        return Edges.Count>0;
-    }
-
-    private static void AddEdge(
-        Dictionary<(int First,int Second),EdgeUse>Edges,int First,int Second,int Triangle){
-        (int First,int Second)Key=First<Second?(First,Second):(Second,First);
-        Edges.TryGetValue(Key,out EdgeUse Use);
-        if(Use.Count==0){ Use.FirstTriangle=Triangle; }
-        else if(Use.Count==1){ Use.SecondTriangle=Triangle; }
-        Use.Count++;
-        Use.OrientationBalance+=First<Second?1:-1;
-        Edges[Key]=Use;
-    }
-
-    private static int Find(int[]Parents,int Value){
-        while(Parents[Value]!=Value){
-            Parents[Value]=Parents[Parents[Value]];
-            Value=Parents[Value];
-        }
-        return Value;
-    }
-
-    private static void Union(int[]Parents,int First,int Second){
-        int FirstRoot=Find(Parents,First);
-        int SecondRoot=Find(Parents,Second);
-        if(FirstRoot!=SecondRoot){ Parents[SecondRoot]=FirstRoot; }
-    }
+    internal bool TryGetTopologyError(out string Error)=>ClosedTriangleTopology.TryValidate(
+        this.VertexStorage.Length,this.IndexStorage,(A,B,C)=>!Logical.Vector3.Cross(
+            this.VertexStorage[B]-this.VertexStorage[A],this.VertexStorage[C]-this.VertexStorage[A]).LengthSquared.IsZero,out Error);
 }
 
 /// <summary>
@@ -473,7 +391,7 @@ public static class PrefractureArtifactCooker {
             Path.GetDirectoryName(Path.GetFullPath(Child))?.TrimEnd(Path.DirectorySeparatorChar));
 }
 
-public static class PrefractureCooker {
+public static partial class PrefractureCooker {
     private static readonly LogicalScalar GeometryTolerance=LogicalScalar.FromSingle(0.00001f);
     private static readonly LogicalScalar GeometryToleranceSquared=GeometryTolerance*GeometryTolerance;
     private static readonly LogicalScalar Two=LogicalScalar.FromInt64(2);
@@ -487,7 +405,8 @@ public static class PrefractureCooker {
     private sealed class PolygonFace(List<Logical.Vector3>Vertices,int Neighbor) {
         internal List<Logical.Vector3>Vertices{get;}=Vertices;
         internal int Neighbor{get;}=Neighbor;
-        internal PolygonFace Clone()=>new([..this.Vertices],this.Neighbor);
+        internal bool IsInterior{get;set;}=Neighbor>=0;
+        internal PolygonFace Clone()=>new([..this.Vertices],this.Neighbor){IsInterior=this.IsInterior};
     }
     private sealed record Cell(
         FractureFragment Fragment,FractureMesh Mesh,PhysicsShapeAsset Collision,
@@ -709,7 +628,7 @@ public static class PrefractureCooker {
                 PreviousInside=CurrentInside;
             }
             CleanPolygon(Output);
-            if(Output.Count>=3){ Clipped.Add(new PolygonFace(Output,Face.Neighbor)); }
+            if(Output.Count>=3){ Clipped.Add(new PolygonFace(Output,Face.Neighbor){IsInterior=Face.IsInterior}); }
         }
         CapArea=LogicalScalar.Zero;
         if(Clipped.Count==0){
@@ -833,7 +752,7 @@ public static class PrefractureCooker {
                 NeighborAreas.TryGetValue(Face.Neighbor,out var Existing);
                 NeighborAreas[Face.Neighbor]=Existing+FaceArea;
             }
-            var Slot=Face.Neighbor>=0?FractureMesh.InteriorSlot:FractureMesh.OuterSlot;
+            var Slot=Face.IsInterior?FractureMesh.InteriorSlot:FractureMesh.OuterSlot;
             int First=GetVertexIndex(WorldVertices,Face.Vertices[0]);
             for(int Index=1;Index<Face.Vertices.Count-1;Index++){
                 int Second=GetVertexIndex(WorldVertices,Face.Vertices[Index]);

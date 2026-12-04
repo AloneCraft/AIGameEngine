@@ -89,6 +89,32 @@ internal sealed class ComponentFormsProbe(WorkspaceOptions Options,string Output
                 }
                 Console.WriteLine("割り当て表で選んだ方向別クリップだけを保存し、空の欄と数値の項目は変えませんでした。");
 
+                var Rate=Named<TextBox>("再生倍率");
+                var Loop=Named<CheckBox>("待機を繰り返す");
+                if(Rate.Text!="1"||Rate.TextAlignment!=TextAlignment.Right||Loop.IsChecked!=true||
+                    Motion.ContainsKey("PlaybackRate")||Motion.ContainsKey("LoopIdle")){
+                    throw new InvalidDataException("再生設定の既定値か数値の配置が一致しません。");
+                }
+                Rate.Text="2";
+                Loop.IsChecked=false;
+                Named<TextBox>("待機 → 移動（秒）").Text="0.45";
+                Named<TextBox>("移動 → 待機（秒）").Text="0";
+                Save();
+                await Task.Yield();
+                Motion=Members("hero","CSharpGameEngine.Runtime.Animation.Locomotion");
+                if((int?)Motion["PlaybackRate"]!=2||(bool?)Motion["LoopIdle"]!=false||
+                    (decimal?)Motion["IdleToMoveSeconds"]!=.45m||(int?)Motion["MoveToIdleSeconds"]!=0||
+                    (string?)Motion["WalkRight"]!="Assets/ProbeAnims/Run.glb"){
+                    throw new InvalidDataException("再生設定または既存のクリップ参照を保存できません。 "+Motion.ToJsonString());
+                }
+                await Select("Burst");
+                await Select("Hero");
+                if(Named<TextBox>("再生倍率").Text!="2"||Named<CheckBox>("待機を繰り返す").IsChecked!=false||
+                    Named<TextBox>("待機 → 移動（秒）").Text!="0.45"||Named<TextBox>("移動 → 待機（秒）").Text!="0"){
+                    throw new InvalidDataException("保存した再生設定が再選択後に一致しません。");
+                }
+                Console.WriteLine("再生倍率、待機の繰り返し、往復の切替時間を保存し、再選択で同じ値を確認しました。");
+
                 // パーティクル: シーンにない項目を既定値付きで表示し、変えた項目だけを保存する。
                 await Select("Burst");
                 var Speed=Named<TextBox>("速さ（m/s）");

@@ -74,7 +74,7 @@ internal sealed class PortableVirtualShadowPages {
         }
         for(var I=0;I<Frame.Draws.Length;I++){
             var Draw=Frame.Draws[I];
-            var Box=this.MeshBounds[I]=Frame.Scene.MeshBounds(Draw.Mesh);
+            var Box=this.MeshBounds[I]=Frame.Scene.MeshBounds(Draw);
             Depth=MathF.Min(Depth,FocusDepth(Draw.Pose,Box,Frame.Camera.NearZ,MathF.Min(Depth,Frame.Camera.FarZ)));
             var World=Draw.Pose*View.ViewToWorld;
             var Center=Vector3.Transform(Box.Center,World);

@@ -21,7 +21,8 @@ internal sealed unsafe class CubeViewport:WebGpuCanvasElement{
         struct Camera {
             angles: vec4f, position: vec4f, lightProjection: mat4x4f,
             sun: vec4f, sky: vec4f, atmosphere: vec4f,
-            dragTransform: mat4x4f, dragNodes: vec4f,
+            dragTransform: mat4x4f, dragNodes: vec4f, towardSun: vec4f, fog: vec4f, fogColor: vec4f,
+            cloudLayer: vec4f, cloudTrace: vec4f, cloudOrigin: vec4f, cloudAlbedo: vec4f,
         }
         @group(0) @binding(0) var<uniform> camera: Camera;
         @group(0) @binding(1) var encodedScene: texture_2d<f32>;
@@ -30,7 +31,7 @@ internal sealed unsafe class CubeViewport:WebGpuCanvasElement{
         struct Vertex { @builtin(position) position: vec4f, @location(0) color: vec3f, @location(1) distance: f32,
             @location(2) world: vec3f, @location(3) @interpolate(flat) isGround: u32,
             @location(4) @interpolate(flat) grid: vec3f, @location(5) mainColor: vec3f, @location(6) subColor: vec3f,
-            @location(7) @interpolate(flat) selected: u32, @location(8) direct: f32, @location(9) gridPhase: vec3f }
+            @location(7) @interpolate(flat) selected: u32, @location(8) normal: vec3f, @location(9) gridPhase: vec3f }
         const points = array<vec3f,8>(
             vec3f(-1,-1,-1), vec3f(1,-1,-1), vec3f(1,1,-1), vec3f(-1,1,-1),
             vec3f(-1,-1,1), vec3f(1,-1,1), vec3f(1,1,1), vec3f(-1,1,1));
@@ -40,7 +41,7 @@ internal sealed unsafe class CubeViewport:WebGpuCanvasElement{
         const colors = array<vec3f,6>(
             vec3f(.08,.55,.42), vec3f(.13,.41,.65), vec3f(.68,.25,.12),
             vec3f(.58,.37,.12), vec3f(.14,.28,.40), vec3f(.23,.78,.58));
-        const floor = array<vec2f,6>(vec2f(-50,-50),vec2f(50,-50),vec2f(50,50),vec2f(-50,-50),vec2f(50,50),vec2f(-50,50));
+        const floorTiles = array<vec2f,6>(vec2f(-50,-50),vec2f(50,-50),vec2f(50,50),vec2f(-50,-50),vec2f(50,50),vec2f(-50,50));
         @vertex fn vs(@builtin(vertex_index) i:u32) -> Vertex {
             var world: vec3f;
             var color = vec3f(.12,.17,.21);
@@ -50,19 +51,26 @@ internal sealed unsafe class CubeViewport:WebGpuCanvasElement{
                 world=vec3f(point.x*c+point.z*s,point.y+1,point.z*c-point.x*s);
                 color=colors[i/6u];
             } else {
-                let tile=floor[i-36u]; world=vec3f(tile.x,0,tile.y);
+                let tile=floorTiles[i-36u]; world=vec3f(tile.x,0,tile.y);
             }
             return project(world,color,u32(i>=36u));
         }
         @vertex fn scene(@location(0) world:vec3f,@location(1) color:vec3f,@location(2) node:f32,
-            @location(3) grid:vec3f,@location(4) mainColor:vec3f,@location(5) subColor:vec3f,@location(6) direct:f32,
+            @location(3) grid:vec3f,@location(4) mainColor:vec3f,@location(5) subColor:vec3f,@location(6) normal:vec3f,
             @location(7) gridPhase:vec3f) -> Vertex {
             var result=project(dragPosition(world,node),color,0u);
             result.grid=grid;
             result.mainColor=mainColor;
             result.subColor=subColor;
             result.selected=u32(abs(node-camera.position.w)<.25);
-            result.direct=direct;
+            result.normal=normal;
+            if(node>=camera.dragNodes.x && node<camera.dragNodes.y) {
+                let a=camera.dragTransform[0].xyz;
+                let b=camera.dragTransform[1].xyz;
+                let c=camera.dragTransform[2].xyz;
+                let cofactor=mat3x3f(cross(b,c),cross(c,a),cross(a,b));
+                result.normal=(cofactor*normal)*sign(dot(a,cross(b,c)));
+            }
             result.gridPhase=gridPhase;
             return result;
         }
@@ -81,7 +89,7 @@ internal sealed unsafe class CubeViewport:WebGpuCanvasElement{
             let y=p.y*tilt+z*tip;
             let distance=z*tilt-p.y*tip;
             return Vertex(vec4f(2*x/camera.angles.z,2*y,distance-f32({{NearClipDepth.ToString("R",CultureInfo.InvariantCulture)}}),distance),color,distance,world,isGround,
-                vec3f(0),vec3f(0),vec3f(0),0u,0,vec3f(0));
+                vec3f(0),vec3f(0),vec3f(0),0u,vec3f(0),vec3f(0));
         }
         fn gridLine(distance:vec2f,width:vec2f,halfLine:f32) -> f32 {
             let footprint=max(width,vec2f(.000001));
@@ -127,9 +135,19 @@ internal sealed unsafe class CubeViewport:WebGpuCanvasElement{
                 let bias=max(camera.sun.w,texelDepthSpan);
                 visibility=textureSampleCompareLevel(shadowMap,shadowSampler,shadowUv,shadowDepth(projected.z-bias));
             }
-            var color=albedo*(camera.sky.xyz+camera.sun.xyz*v.direct*visibility);
+            let direct=max(0,dot(v.normal,camera.towardSun.xyz)*inverseSqrt(max(dot(v.normal,v.normal),1e-12)));
+            var color=albedo*(camera.sky.xyz+camera.sun.xyz*direct*visibility);
+            color=applyFog(color,v.world-camera.position.xyz);
             color=select(color,mix(color,vec3f(.05,.8,1),.43),v.selected!=0u);
             return encodePixel(color,v.distance);
+        }
+        fn applyFog(radiance:vec3f,ray:vec3f) -> vec3f {
+            if(camera.fog.x<=0.){return radiance;}
+            let falloff=max(-127.,camera.fog.y*ray.y);
+            var integral=.69314718;
+            if(abs(falloff)>1e-4){integral=(1.-exp2(-falloff))/falloff;}
+            let transmittance=max(1.-camera.fog.z,exp2(-camera.fog.x*integral*length(ray)));
+            return mix(camera.fogColor.xyz,radiance,transmittance);
         }
         fn encodePixel(color:vec3f,distance:f32) -> Pixel {
             return Pixel(vec4f(log2(vec3f(1)+color),1),min(1,log2(1+max(0,distance))/log2(1.+f32({{FarClipDepth.ToString("R",CultureInfo.InvariantCulture)}}))));
@@ -142,7 +160,19 @@ internal sealed unsafe class CubeViewport:WebGpuCanvasElement{
         @fragment fn sky_fs(v:SkyVertex) -> @location(0) vec4f {
             let ray=v.screen*vec2f(camera.angles.z*.5,.5);
             let falloff=1/(1+dot(ray,ray));
-            return vec4f(log2(vec3f(1)+camera.atmosphere.xyz*falloff),0);
+            let yaw= camera.angles.x;
+            let pitch=camera.angles.y;
+            let right=vec3f(cos(yaw),0,-sin(yaw));
+            let forward=vec3f(sin(yaw)*cos(pitch),-sin(pitch),cos(yaw)*cos(pitch));
+            let up=cross(forward,right);
+            let view=normalize(forward+right*ray.x+up*ray.y);
+            let SunDot=dot(view,camera.towardSun.xyz);
+            let disk=smoothstep(.999985,.999992,SunDot)*step(0,camera.towardSun.y)*camera.towardSun.w;
+            let background=camera.atmosphere.xyz*falloff+camera.sun.xyz*disk;
+            let clouds=traceCloudLayer(view,background,camera.fog.w,camera.towardSun.y,SunDot,camera.sun.xyz*3.14159265,
+                camera.sky.xyz,camera.cloudLayer,camera.cloudTrace,camera.cloudOrigin,camera.cloudAlbedo);
+            let radiance=applyFog(clouds,view*1000000.);
+            return vec4f(log2(vec3f(1)+radiance),0);
         }
         @fragment fn display_fs(@builtin(position) position:vec4f) -> @location(0) vec4f {
             let encoded=textureLoad(encodedScene,vec2i(position.xy),0);
@@ -217,7 +247,13 @@ internal sealed unsafe class CubeViewport:WebGpuCanvasElement{
     private Sampler* ShadowSampler;
     private bool ShadowDirty;
     private const uint ShadowSize=2048;
-    private const uint UniformSize=224;
+    private const uint UniformSize=336;
+    private static readonly Lazy<string> CloudShader=new(()=>{
+        using var Stream=typeof(CubeViewport).Assembly.GetManifestResourceStream("Studio.VolumetricCloud.wgsl")
+            ??throw new InvalidOperationException("雲のシェーダーを読み込めません。");
+        using var Reader=new StreamReader(Stream);
+        return Reader.ReadToEnd();
+    });
     private sealed record DragPreview(int First,int End,Matrix4x4 Transform,long InputTick);
     private volatile DragPreview ActivePreview=new(0,0,Matrix4x4.Identity,0);
     private DragPreview? RenderedShadowPreview;
@@ -231,6 +267,7 @@ internal sealed unsafe class CubeViewport:WebGpuCanvasElement{
     }
     private const uint SceneStride=ScenePreviewGeometry.VertexStride*sizeof(float);
     private ScenePreviewGeometry? SceneLighting;
+    private ScenePreviewGeometry? PreviewLighting;
     private float[]? SceneVertices,UploadedVertices;
     private int SelectedNode=-1;
     private Texture* Depth;
@@ -250,6 +287,7 @@ internal sealed unsafe class CubeViewport:WebGpuCanvasElement{
         this.SceneVertices=Vertices;
         this.PreviewTransform(0,0,Matrix4x4.Identity);
         this.SceneLighting=Lighting;
+        this.PreviewLighting=null;
         this.ShadowDirty=true;
         if(Frame&&Vertices is {Length:>0}){
             this.FrameScene(Center,Radius);
@@ -261,6 +299,17 @@ internal sealed unsafe class CubeViewport:WebGpuCanvasElement{
     internal void TranslateCamera(Vector3 Delta){
         if(Delta==Vector3.Zero){return;}
         this.Position+=Delta;
+        this.Invalidate();
+    }
+    internal void PreviewSun(Vector3? TowardSun){
+        if(TowardSun is { } Direction&&this.SceneLighting is { } Scene){
+            if(this.PreviewLighting?.TowardLight==Direction){return;}
+            this.PreviewLighting=Scene with { TowardLight=Direction };
+        }else{
+            if(this.PreviewLighting==null){return;}
+            this.PreviewLighting=null;
+        }
+        this.ShadowDirty=true;
         this.Invalidate();
     }
 
@@ -383,7 +432,7 @@ internal sealed unsafe class CubeViewport:WebGpuCanvasElement{
 
     protected override void Init(WebGpuCanvasContext Context){
         var Api=Context.Api;
-        var Source=SilkMarshal.StringToPtr(Shader);
+        var Source=SilkMarshal.StringToPtr(Shader+"\n"+CloudShader.Value);
         byte* VertexName=stackalloc byte[]{(byte)'v',(byte)'s',0};
         byte* SceneName=stackalloc byte[]{(byte)'s',(byte)'c',(byte)'e',(byte)'n',(byte)'e',0};
         byte* FragmentName=stackalloc byte[]{(byte)'f',(byte)'s',0};
@@ -408,7 +457,7 @@ internal sealed unsafe class CubeViewport:WebGpuCanvasElement{
                 new(){Format=VertexFormat.Float32x3,Offset=28,ShaderLocation=3},
                 new(){Format=VertexFormat.Float32x3,Offset=40,ShaderLocation=4},
                 new(){Format=VertexFormat.Float32x3,Offset=52,ShaderLocation=5},
-                new(){Format=VertexFormat.Float32,Offset=64,ShaderLocation=6},
+                new(){Format=VertexFormat.Float32x3,Offset=80,ShaderLocation=6},
                 new(){Format=VertexFormat.Float32x3,Offset=68,ShaderLocation=7}
             };
             var VertexLayout=new VertexBufferLayout{ArrayStride=SceneStride,StepMode=VertexStepMode.Vertex,Attributes=Attributes,AttributeCount=8};
@@ -578,24 +627,52 @@ internal sealed unsafe class CubeViewport:WebGpuCanvasElement{
         var Move=CameraFlight.Step(this.Held,this.Yaw,(float)(Now-this.PreviousFrame),3.2f);
         this.Position+=Move;
         this.PreviousFrame=Now;
-        var Lighting=this.SceneLighting;
+        var Lighting=this.PreviewLighting??this.SceneLighting;
         var Projection=Lighting?.ShadowProjection()??Matrix4x4.Identity;
         var HasShadow=Lighting?.ShadowBiasMeters is not null;
         var Bias=HasShadow?Lighting!.ShadowBiasMeters!.Value/(2.1f*Lighting.Radius):0;
         // System.Numerics の行ベクトル行列を WGSL の列順にそのまま渡す。
         var Preview=this.ActivePreview;
         var Drag=Preview.Transform;
+        var Sun=Lighting?.SunRadiance??new Vector3(.64f);
+        if(Lighting is { ExplicitSun:true,TowardLight.Y:<0 }){Sun=Vector3.Zero;}
+        var WorldOrigin=Lighting?.SceneOrigin;
+        var Altitude=(WorldOrigin is { } Origin&&Origin.U.TryToSingle(out var U)?U:0)+this.Position.Y;
+        var FogSettings=new Vector4(0,0,0,Altitude*.001f);
+        var FogColor=Vector4.Zero;
+        if(Lighting?.HeightFog is { DensityPerMeter:>0,MaxOpacity:>0 } Fog){
+            var Density=MathF.Min(float.MaxValue,Fog.RayOriginTerms(Altitude));
+            FogSettings=new(Density,Fog.HeightFalloffPerMeter,Fog.MaxOpacity,Altitude*.001f);
+            FogColor=new(Fog.InscatteringLuminance*Lighting.Exposure+
+                Lighting.SkyRadiance*Fog.SkyAtmosphereContributionScale,0);
+        }
+        var CloudLayer=Vector4.Zero;
+        var CloudTrace=Vector4.Zero;
+        var CloudOrigin=Vector4.Zero;
+        var CloudAlbedo=Vector4.Zero;
+        if(Lighting?.Clouds is { } Cloud&&WorldOrigin is { } Root){
+            var R=Root.R.TryToSingle(out var WorldR)?WorldR:0;
+            var F=Root.F.TryToSingle(out var WorldF)?WorldF:0;
+            var Horizontal=new Vector2(R+this.Position.X,F+this.Position.Z)*.001f-Lighting.CloudWind*(float)Now;
+            CloudLayer=new(Cloud.LayerBottomAltitudeKm,Cloud.LayerHeightKm,Cloud.DensityPerMeter,Cloud.Coverage);
+            CloudTrace=new(Cloud.TracingStartMaxDistanceKm,Cloud.TracingMaxDistanceKm,Cloud.LayoutScaleKm,Cloud.StopTracingTransmittanceThreshold);
+            CloudOrigin=new(Horizontal,Cloud.PhaseG,Cloud.MultiScatteringContribution);
+            CloudAlbedo=new(Cloud.Albedo,Cloud.SkyLightBottomOcclusion);
+        }
         var Camera=stackalloc Vector4[]{
             new(this.Yaw,this.Pitch,(float)Width/Height,this.Animate?(float)Now*.55f:.42f),new(this.Position,this.SelectedNode),
             new(Projection.M11,Projection.M12,Projection.M13,Projection.M14),
             new(Projection.M21,Projection.M22,Projection.M23,Projection.M24),
             new(Projection.M31,Projection.M32,Projection.M33,Projection.M34),
             new(Projection.M41,Projection.M42,Projection.M43,Projection.M44),
-            new(Lighting?.SunRadiance??new Vector3(.64f),Bias),new(Lighting?.SkyRadiance??new Vector3(.36f),HasShadow?1:0),
+            new(Sun,Bias),new(Lighting?.SkyRadiance??new Vector3(.36f),HasShadow?1:0),
             new(Lighting?.AtmosphereRadiance??Vector3.Zero,Lighting?.UseUnrealFilmic==true?1:0),
             new(Drag.M11,Drag.M12,Drag.M13,Drag.M14),new(Drag.M21,Drag.M22,Drag.M23,Drag.M24),
             new(Drag.M31,Drag.M32,Drag.M33,Drag.M34),new(Drag.M41,Drag.M42,Drag.M43,Drag.M44),
             new(Preview.First,Preview.End,0,0),
+            new(Lighting?.TowardLight??Vector3.Normalize(new Vector3(.3f,.8f,-.5f)),Lighting is { ExplicitSun:true,AtmosphereRadiance:not null }?1:0),
+            FogSettings,FogColor,
+            CloudLayer,CloudTrace,CloudOrigin,CloudAlbedo,
         };
         Api.QueueWriteBuffer(Context.Queue,this.Uniforms,0,Camera,UniformSize);
         var Encoder=Api.DeviceCreateCommandEncoder(Context.Device,null);

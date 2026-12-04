@@ -5,9 +5,22 @@ namespace CSharpGameEngine.Runtime.Android;
 
 internal sealed partial class AndroidVulkanSurfaceProbe {
     private static unsafe partial class Vulkan {
-        private const uint UniformDescriptor=6,StorageDescriptor=7,SampledImageDescriptor=2;
-        private sealed class DrawDescriptors(nint Device,ulong Pool,ulong[] Sets):IDisposable {
+        private const uint SamplerDescriptor=0,UniformDescriptor=6,StorageDescriptor=7,SampledImageDescriptor=2;
+        private sealed class DrawDescriptors(nint Device,ulong Pool,ulong[] Sets,int SceneCount):IDisposable {
+            private readonly ulong[] BaseColorViews=new ulong[SceneCount];
             internal ulong[] Sets { get; }=Sets;
+            internal void BindBaseColor(int Draw,ulong View,ulong Sampler){
+                ulong Previous=this.BaseColorViews[Draw];
+                if(Previous==View){return;}
+                ulong Set=this.Sets[Draw];
+                if(Previous==0){
+                    var Image=new DescriptorImage{Sampler=Sampler};
+                    var Write=new DescriptorWrite{Type=35,Set=Set,Binding=BaseColorSamplerBinding,Count=1,Kind=SamplerDescriptor,Image=&Image};
+                    vkUpdateDescriptorSets(Device,1,&Write,0,0);
+                }
+                UpdateSampledImage(Device,Set,BaseColorImageBinding,View);
+                this.BaseColorViews[Draw]=View;
+            }
             public void Dispose()=>vkDestroyDescriptorPool(Device,Pool,0);
         }
 
@@ -25,12 +38,13 @@ internal sealed partial class AndroidVulkanSurfaceProbe {
             if(Shadows){Layouts.AsSpan(DrawCount,DrawCount).Fill(ShadowLayout);}
             Layouts[^1]=DisplayLayout;
             var Sets=new ulong[Layouts.Length];
-            DescriptorPoolSize* Sizes=stackalloc DescriptorPoolSize[3]{
+            DescriptorPoolSize* Sizes=stackalloc DescriptorPoolSize[4]{
                 new(){Kind=UniformDescriptor,Count=(uint)UniformCount+(Virtual?SceneCount:0)},
-                new(){Kind=SampledImageDescriptor,Count=1+(Shadows?SceneCount:0)+(Virtual?SceneCount:0)+(Local?SceneCount:0)},
+                new(){Kind=SampledImageDescriptor,Count=1+SceneCount+(Shadows?SceneCount:0)+(Virtual?SceneCount:0)+(Local?SceneCount:0)},
+                new(){Kind=SamplerDescriptor,Count=SceneCount},
                 new(){Kind=StorageDescriptor,Count=SceneCount}
             };
-            var Info=new DescriptorPoolInfo{Type=33,MaxSets=(uint)Layouts.Length,Count=Local?3u:2u,Sizes=Sizes};
+            var Info=new DescriptorPoolInfo{Type=33,MaxSets=(uint)Layouts.Length,Count=Local?4u:3u,Sizes=Sizes};
             ulong Pool=0;
             Check(vkCreateDescriptorPool(Device,&Info,0,&Pool),"vkCreateDescriptorPool");
             try{
@@ -65,7 +79,7 @@ internal sealed partial class AndroidVulkanSurfaceProbe {
                     }
                 }
                 UpdateDisplayDescriptor(Device,Sets[^1],HdrView);
-                return new(Device,Pool,Sets);
+                return new(Device,Pool,Sets,DrawCount);
             }catch{
                 vkDestroyDescriptorPool(Device,Pool,0);
                 throw;

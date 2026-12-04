@@ -2,6 +2,32 @@ using CSharpGameEngine.Rendering;
 using CSharpGameEngine.Contracts;
 using CSharpGameEngine.Entities;
 namespace CSharpGameEngine.Runtime.Lighting;
+public enum SunControlMode { Manual, Geographic }
+
+[SceneComponentOrder(SceneComponentCategory.LightingEnvironment,11)]
+[SceneComponentIcon("Assets/Editor/ComponentIcons/DirectionalLight.svg")]
+public struct SunPosition() {
+    public SunControlMode Mode;
+    public float AzimuthDegrees;
+    public float ElevationDegrees=45;
+    public int Year=2026;
+    public int Month=6;
+    public int Day=21;
+    public float LocalHour=12;
+    public int UtcOffsetMinutes;
+    public float LatitudeDegrees;
+    public float LongitudeDegrees;
+    public float NorthDegrees;
+
+    public readonly bool TryResolve(out SolarAngles Angles){
+        if(this.Mode==SunControlMode.Geographic){
+            return SolarPosition.TryCalculate(this.Year,this.Month,this.Day,this.LocalHour,this.UtcOffsetMinutes,
+                this.LatitudeDegrees,this.LongitudeDegrees,this.NorthDegrees,out Angles);
+        }
+        Angles=new(this.AzimuthDegrees,this.ElevationDegrees);
+        return this.Mode==SunControlMode.Manual&&Angles.IsValid;
+    }
+}
 /// <summary>ディレクショナルシャドウのバックエンド方針。各ライトが要求する影は引き続きLightShadowが所有する。</summary>
 [SceneComponentOrder(SceneComponentCategory.LightingEnvironment,70)]
 public struct DirectionalShadowRendering() {
@@ -15,7 +41,7 @@ public struct DirectionalShadowRendering() {
 /// <summary>
 /// 物理ベースの空大気（ADR-0069）。単位と既定値はUnreal EngineのSkyAtmosphereコンポーネントに合わせる
 ///（キロメートル、1キロメートルあたりの係数、地球プリセット）ため、インポート値の変換は不要。
-/// 最も明るいディレクショナルライトを太陽として扱う。その照度が大気圏上端の値となり、レンダラーは大気の透過率を掛けて減衰させる。
+/// 明示した太陽、または既存シーンでは最も明るいディレクショナルライトの照度を大気圏上端の値として使う。
 /// </summary>
 [SceneComponentOrder(SceneComponentCategory.LightingEnvironment,60)]
 [SceneComponentIcon("Assets/Editor/ComponentIcons/SkyAtmosphere.svg")]

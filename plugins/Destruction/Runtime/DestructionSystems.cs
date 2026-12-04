@@ -7,6 +7,10 @@ namespace CSharpGameEngine.Destruction;
 /// <summary>実行時に破壊プラグインが作成する Entity（描画用破片、分離破片のボディ、固定破片のボディ）を登録する（ADR-0078/M0113）。アーキタイプは固定集合なので、ここで宣言する。</summary>
 internal struct DestructionShapes:ISystem {
     public void Spawn(ref Transform Transform,ref FragmentMesh Mesh,ref DestructibleFragment Fragment){}
+    public void Spawn(ref Transform Transform,ref Collider Collider,ref RigidBody Body,ref PhysicsRotation Rotation,
+        ref PhysicsVelocity Velocity,ref FragmentMesh Mesh,ref MeshVisibility Visibility){}
+    public void Spawn(ref Transform Transform,ref Collider Collider,ref RigidBody Body,ref PhysicsRotation Rotation,
+        ref PhysicsVelocity Velocity,ref FragmentMesh Mesh,ref MeshVisibility Visibility,ref ImpactFracture Fracture){}
     public void Spawn(ref Transform Transform,ref Collider Collider,ref RigidBody Body,ref PhysicsRotation Rotation,ref PhysicsVelocity Velocity,ref PhysicsStableId StableId,ref DestructiblePiece Piece){}
     public void Spawn(ref Transform Transform,ref Collider Collider,ref PhysicsRotation Rotation,ref PhysicsStableId StableId,ref DestructiblePiece Piece){}
 }
@@ -72,8 +76,9 @@ internal struct StrainFieldApply:ISystem {
 [RunsAfter(typeof(DestructionImpacts))]
 internal struct DestructionStep:IWorldSystem {
     public void Update(Destruction Destruction,IPhysicsHost Host,ref State State){
-        if(State.ExecutionMode!=EngineExecutionMode.Runtime||Destruction.Count==0){ return; }
-        Destruction.Step(Host,ref State);
+        if(State.ExecutionMode!=EngineExecutionMode.Runtime){ return; }
+        Destruction.CollectRuntimeCuts(ref State.World);
+        if(Destruction.Count!=0){ Destruction.Step(Host,ref State); }
     }
 }
 /// <summary>すべての <see cref="ForceField"/> の周囲にある移動中のボディを押す（フィールドの有効期間中、各ボディにつき一度）。力は次のティックに適用する。</summary>

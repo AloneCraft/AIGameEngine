@@ -14,7 +14,22 @@ public readonly record struct ModelLocalTransform(Vector3 Translation,Quaternion
     public Matrix4x4 ToMatrix()=>Matrix4x4.CreateScale(this.Scale)*Matrix4x4.CreateFromQuaternion(this.Rotation)*Matrix4x4.CreateTranslation(this.Translation);
 }
 public sealed record ModelNodeData(string Name,int ParentIndex,ModelLocalTransform Local,int MeshIndex,ImmutableArray<int>MaterialSlots,int SkinIndex,uint Flags);
-public sealed record ModelSkinData(string Name,int SkeletonIndex,ImmutableArray<int>JointMap,ImmutableArray<Matrix4x4>InverseBindMatrices,Matrix4x4 BindShape);
+public sealed record ModelSkinData(string Name,int SkeletonIndex,ImmutableArray<int>JointMap,ImmutableArray<Matrix4x4>InverseBindMatrices,Matrix4x4 BindShape) {
+    /// <summary>頂点のスキン番号を描画パレットへ写す。同じ関節に異なる逆バインドがある場合は末尾に別の枠を割り当てる。</summary>
+    public (int[] Indices,int Count) PaletteLayout(int JointCount){
+        var Indices=new int[this.JointMap.Length];
+        var Assigned=new bool[JointCount];
+        int Count=JointCount;
+        for(int Slot=0;Slot<Indices.Length;Slot++){
+            int Joint=this.JointMap[Slot];
+            if((uint)Joint>=(uint)JointCount){throw new InvalidDataException("Skin references an invalid skeleton joint.");}
+            Indices[Slot]=Assigned[Joint]?Count++:Joint;
+            Assigned[Joint]=true;
+        }
+        if(Count>65535){throw new InvalidDataException("Skin palette exceeds 65535 entries.");}
+        return (Indices,Count);
+    }
+}
 public sealed record ModelRuntimeBlock(string Schema,ImmutableArray<byte>Payload);
 public readonly record struct ModelOriginOffset(Int128 X,Int128 Y,Int128 Z);
 public sealed record ModelData(string Name,ImmutableArray<ModelNodeData>Nodes,ImmutableArray<ModelReference>Meshes,ImmutableArray<ModelReference>Materials,ImmutableArray<ModelReference>Skeletons,ImmutableArray<ModelSkinData>Skins,ImmutableArray<ModelAvatarData>Avatars,ImmutableArray<ModelRuntimeBlock>RuntimeBlocks,ModelOriginOffset Origin);

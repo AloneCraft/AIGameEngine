@@ -73,7 +73,7 @@ internal sealed partial class AndroidVulkanSurfaceProbe {
             }
 
             internal void Record(nint Command,ReadOnlySpan<LiveDraw> Draws,ReadOnlySpan<ulong> ShadowSets,
-                Dictionary<AndroidIndexedMesh,LiveMesh> Meshes){
+                Dictionary<object,LiveMesh> Meshes){
                 if(!this.Initialized){InitializeShadowAtlas(Command,this.Atlas.Image);}
                 if(!this.Planned||this.Pages.Packet.Length==0){return;}
                 var Packed=MemoryMarshal.Cast<byte,float>(this.Pages.Packet.AsSpan());

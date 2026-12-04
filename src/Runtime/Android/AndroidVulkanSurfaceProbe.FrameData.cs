@@ -7,9 +7,9 @@ namespace CSharpGameEngine.Runtime.Android;
 
 internal sealed partial class AndroidVulkanSurfaceProbe {
     private static unsafe partial class Vulkan {
-        private sealed record FrameDrawData(float[] Vertices,uint[] Indices,SceneUniform[] Uniforms,DrawRange[] Draws);
+        private sealed record FrameDrawData(float[] Vertices,Vector2[] Uvs,uint[] Indices,SceneUniform[] Uniforms,DrawRange[] Draws,AndroidBaseColor?[] BaseColors);
         private readonly record struct DrawRange(uint FirstIndex,uint IndexCount,int BaseVertex);
-        private readonly record struct LiveDraw(AndroidIndexedMesh Mesh,SceneUniform Uniform,bool Visible,bool CastsShadow,int Source);
+        private readonly record struct LiveDraw(object MeshIdentity,AndroidIndexedMesh Mesh,SceneUniform Uniform,bool Visible,bool CastsShadow,int Source);
 
         [StructLayout(LayoutKind.Sequential)]
         private readonly struct SceneUniform {
@@ -17,9 +17,12 @@ internal sealed partial class AndroidVulkanSurfaceProbe {
             internal readonly Vector4 Lens,Albedo,TowardLight,DirectLight,AmbientLight;
             internal readonly Matrix4x4 EyeToShadow;
             internal readonly Vector4 ShadowSettings;
+            internal readonly Vector4 HeightFog,HeightFogColor;
+            internal readonly Vector4 SkyRight,SkyColor,SkySun,CloudLayer,CloudTrace,CloudOrigin,CloudAlbedo;
 
             internal SceneUniform(in Matrix4x4 ModelToEye,in Matrix4x4 NormalToEye,Vector4 Lens,Vector4 Albedo,
-                Vector4 TowardLight,Vector4 DirectLight,Vector4 AmbientLight,in Matrix4x4 EyeToShadow,float ShadowBias){
+                Vector4 TowardLight,Vector4 DirectLight,Vector4 AmbientLight,in Matrix4x4 EyeToShadow,float ShadowBias,
+                Vector4 HeightFog,Vector4 HeightFogColor,PortableFrame Frame,bool HasBaseColor){
                 this.ModelToEye=ModelToEye;
                 this.NormalToEye=NormalToEye;
                 this.Lens=Lens;
@@ -28,7 +31,20 @@ internal sealed partial class AndroidVulkanSurfaceProbe {
                 this.DirectLight=DirectLight;
                 this.AmbientLight=AmbientLight;
                 this.EyeToShadow=EyeToShadow;
-                this.ShadowSettings=new(ShadowBias,0,0,0);
+                this.ShadowSettings=new(ShadowBias,HasBaseColor?1:0,0,0);
+                this.HeightFog=HeightFog;
+                this.HeightFogColor=HeightFogColor;
+                this.SkyRight=new(Frame.WorldRight,Frame.AtmosphereAltitudeMeters*.001f);
+                this.SkyColor=new(Frame.AtmosphereRadiance??Vector3.Zero,Frame.AtmosphereRadiance.HasValue?1:0);
+                this.SkySun=new(Frame.AtmosphereSun*Frame.AtmosphereExposure,Frame.Atmosphere is { IsValid:true }?1:0);
+                if(Frame.Clouds is { IsValid:true } Cloud){
+                    this.CloudLayer=new(Cloud.LayerBottomAltitudeKm,Cloud.LayerHeightKm,Cloud.DensityPerMeter,Cloud.Coverage);
+                    this.CloudTrace=new(Cloud.TracingStartMaxDistanceKm,Cloud.TracingMaxDistanceKm,Cloud.LayoutScaleKm,Cloud.StopTracingTransmittanceThreshold);
+                    this.CloudOrigin=new(Cloud.CameraPositionKm-Cloud.WindOffsetKm,Cloud.PhaseG,Cloud.MultiScatteringContribution);
+                    this.CloudAlbedo=new(Cloud.Albedo,Cloud.SkyLightBottomOcclusion);
+                }else{
+                    this.CloudLayer=this.CloudTrace=this.CloudOrigin=this.CloudAlbedo=Vector4.Zero;
+                }
             }
         }
 
@@ -37,6 +53,8 @@ internal sealed partial class AndroidVulkanSurfaceProbe {
             var LiveDraws=CreateLiveDraws(Frame,Width,Height);
             var Vertices=new List<float>();
             var Indices=new List<uint>();
+            var Uvs=new List<Vector2>();
+            var BaseColors=new AndroidBaseColor?[LiveDraws.Length];
             var Uniforms=new SceneUniform[LiveDraws.Length];
             var Draws=new DrawRange[LiveDraws.Length];
             var MeshRanges=new Dictionary<AndroidIndexedMesh,DrawRange>(ReferenceEqualityComparer.Instance);
@@ -46,6 +64,7 @@ internal sealed partial class AndroidVulkanSurfaceProbe {
                 if(!MeshRanges.TryGetValue(Mesh,out var Range)){
                     Range=new((uint)Indices.Count,(uint)MeshIndexCount(Mesh),Vertices.Count/VertexComponents);
                     Vertices.AddRange(Mesh.Vertices);
+                    Uvs.AddRange(new Vector2[Mesh.Vertices.Length/VertexComponents]);
                     if(Mesh.Indices16 is { } Indices16){
                         foreach(short Index in Indices16){Indices.Add(unchecked((ushort)Index));}
                     }else if(Mesh.Indices32 is { } Indices32){
@@ -55,9 +74,13 @@ internal sealed partial class AndroidVulkanSurfaceProbe {
                 }
                 Draws[I]=Range;
                 Uniforms[I]=LiveDraws[I].Uniform;
+                if(Frame.Draws[LiveDraws[I].Source].BaseColor is { } BaseColor){
+                    BaseColors[I]=BaseColor;
+                    for(int Vertex=0;Vertex<BaseColor.Uvs.Count;Vertex++){Uvs[Range.BaseVertex+Vertex]=BaseColor.Uvs[Vertex];}
+                }
             }
 
-            return new(Vertices.ToArray(),Indices.ToArray(),Uniforms,Draws);
+            return new(Vertices.ToArray(),Uvs.ToArray(),Indices.ToArray(),Uniforms,Draws,BaseColors);
         }
 
         private static LiveDraw[] CreateLiveDraws(PortableFrame Frame,uint Width,uint Height,
@@ -67,21 +90,29 @@ internal sealed partial class AndroidVulkanSurfaceProbe {
             float LensY=1/MathF.Tan(Frame.Camera.FovYRadians/2);
             float LensX=LensY*Height/Width;
             var Lens=new Vector4(LensX,LensY,Frame.Camera.NearZ,Frame.Camera.FarZ);
-            var TowardLight=new Vector4(Frame.TowardLight,0);
-            var DirectLight=new Vector4(Frame.Sun,0);
-            var AmbientLight=new Vector4(Frame.Ambient,0);
+            var TowardLight=new Vector4(Frame.TowardLight,Frame.WorldUp.X);
+            var DirectLight=new Vector4(Frame.Sun,Frame.WorldUp.Y);
+            var AmbientLight=new Vector4(Frame.Ambient,Frame.WorldUp.Z);
+            var HeightFog=Vector4.Zero;
+            var HeightFogColor=Vector4.Zero;
+            if(Frame.Fog is { IsValid:true,DensityPerMeter:>0,MaxOpacity:>0 } Fog){
+                HeightFog=new(MathF.Min(float.MaxValue,Fog.RayOriginTerms(Frame.AtmosphereAltitudeMeters)),
+                    Fog.HeightFalloffPerMeter,Fog.MaxOpacity,0);
+                HeightFogColor=new(Fog.InscatteringLuminance*Frame.AtmosphereExposure+
+                    Frame.Ambient*Fog.SkyAtmosphereContributionScale,0);
+            }
             var Draws=new LiveDraw[Frame.Draws.Length];
             int Count=0;
 
             for(int Source=0;Source<Frame.Draws.Length;Source++){
                 var Draw=Frame.Draws[Source];
-                var Mesh=Frame.Scene.Mesh(Draw.Mesh);
+                var Mesh=Frame.Scene.AndroidGeometry(Draw);
                 if(MeshIndexCount(Mesh)==0){continue;}
                 bool Visible=Draw.VisibleToCamera&&!AndroidViewCull.Outside(Draw.Pose,Mesh.Bounds,LensX,LensY,Lens.Z);
                 bool CastsShadow=ShadowBias>=0&&Draw.CastsShadow;
                 if(!Visible&&!CastsShadow&&!(IncludeLocalCasters&&Draw.CastsShadow)){continue;}
-                Draws[Count++]=new(Mesh,new(Draw.Pose,CreateNormalToEye(Draw.Pose),Lens,Draw.Color,TowardLight,DirectLight,AmbientLight,
-                    EyeToShadow,ShadowBias),Visible,CastsShadow,Source);
+                Draws[Count++]=new((object?)Draw.SkinPose?.MeshIdentity??Mesh,Mesh,new(Draw.Pose,CreateNormalToEye(Draw.Pose),Lens,Draw.Color,TowardLight,DirectLight,AmbientLight,
+                    EyeToShadow,ShadowBias,HeightFog,HeightFogColor,Frame,Draw.BaseColor!=null),Visible,CastsShadow,Source);
             }
 
             Array.Resize(ref Draws,Count);

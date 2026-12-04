@@ -72,6 +72,7 @@ public sealed class EngineHost:IDisposable,IPhysicsHost {
     private (int MaterialIndex,LogicalScalar CellMeters)[]WorldGridMaterials=[];
     /// <summary>ADR-0078/M0105：レベル読み込み後、レンダラーのオブジェクトをEntitiesに同期させる。<see cref="LevelLoad"/>がレンダラーを構築するまではnull。</summary>
     internal RenderRoster?Roster { get;set;}
+    internal MetaballDrawing Metaballs { get; }=new();
     private readonly RenderCameraPreview[]RadialObserverPreviews=new RenderCameraPreview[RenderCameraPreview.MaximumCount];
     private int RadialObserverPreviewCount;
     private bool RadialObserverPreviewsSubmitted;
@@ -694,6 +695,7 @@ public sealed class EngineHost:IDisposable,IPhysicsHost {
             this.Automation?.RecordPresented(Renderer,this.AutomationCameraPosition(),this,this.Sound.FlushedRequests,this.AudioDevice?.OneShotsStarted??0,this.ScreenLayerFingerprint,this.AutomationFocusPosition);
         }
 #else
+        this.UpdateCloudFrame();
         var Frame=this.PortableScene.Submit(this.Environment,this);
         this.Environment.Reset();
 #if CGE_PLATFORM_ANDROID
@@ -717,12 +719,16 @@ public sealed class EngineHost:IDisposable,IPhysicsHost {
         this.HasCameraPose&&this.CameraFrameLocalOrigin.M41.TryToSingle(out var R)&&this.CameraFrameLocalOrigin.M42.TryToSingle(out var U)&&this.CameraFrameLocalOrigin.M43.TryToSingle(out var F)
             ?new Vector3(R,U,F):null;
 
-    private void SubmitEnvironment(RenderServer Renderer){
-        var Collected=this.Environment;
+    private void UpdateCloudFrame(){
         if(this.HasCameraPose&&this.CameraFrameLocalOrigin.M41.TryToSingle(out var CameraR)&&this.CameraFrameLocalOrigin.M43.TryToSingle(out var CameraF)){
-            Collected.CameraHorizontalMeters=new Vector2(CameraR,CameraF);
+            this.Environment.CameraHorizontalMeters=new Vector2(CameraR,CameraF);
         }
-        Collected.CloudSeconds=this.CloudClock.Seconds;
+        this.Environment.CloudSeconds=this.CloudClock.Seconds;
+    }
+
+    private void SubmitEnvironment(RenderServer Renderer){
+        this.UpdateCloudFrame();
+        var Collected=this.Environment;
         // M0110：グローバル距離場のボクセルはワールドグリッドに配置する。カメラを描画空間の原点とする。
         if(Collected.DistanceField is { }Field&&this.HasCameraPose
             &&WorldVoxelGrid.TryLocate(this.CameraFrameLocalOrigin.M41,Field.VoxelSizeMeters,out var VoxelR,out var RemainderR)

@@ -24,6 +24,32 @@ public sealed class FirstPersonCourse {
         Assert.Throws<InvalidDataException>(()=>global::AIGameEngine.Authoring.SceneEditing.PlacePart(Scene,
             Part with{Text=Part.Text.Replace("Test.Marker","CSharpGameEngine.Entities.Transform",StringComparison.Ordinal)}));
     }
+    [Fact]
+    public void CapturedPartsRemapReferencesBetweenTheirOwnChildren(){
+        var Scene=new Document("Scenes/Room.json","""
+            {"root":{"id":"root","name":"Room","children":[{"id":"group","name":"Puzzle","components":[],"children":[
+                {"id":"switch","name":"Switch","components":[{"type":"Test.Switch","members":{"TargetNodeId":"door"}}]},
+                {"id":"door","name":"Door","components":[]}
+            ]}]}}
+            ""","r0");
+        var Text=global::AIGameEngine.Authoring.SceneEditing.CapturePart(Scene,"group");
+        var Part=new Document("Parts/Puzzle.part.json",Text,"p0");
+        var First=global::AIGameEngine.Authoring.SceneEditing.PlacePart(Scene,Part);
+        var Second=global::AIGameEngine.Authoring.SceneEditing.PlacePart(Scene with{Text=First.Text},Part);
+        var Level=Scene with{Text=Second.Text};
+        var Nodes=global::AIGameEngine.Authoring.SceneEditing.Outline(Level);
+        AssertLink(First.Id);
+        AssertLink(Second.Id);
+        Assert.Throws<InvalidDataException>(()=>global::AIGameEngine.Authoring.SceneEditing.CapturePart(Scene,"switch"));
+
+        void AssertLink(string Group){
+            var Door=Assert.Single(Nodes,Node=>Node.Parent==Group&&Node.Name=="Door");
+            var Switch=Assert.Single(Nodes,Node=>Node.Parent==Group&&Node.Name=="Switch");
+            Assert.NotEqual("door",Door.Id);
+            Assert.Equal(Door.Id,(string?)global::AIGameEngine.Authoring.SceneEditing.Inspect(Level,Switch.Id)["components"]![0]!["members"]!["TargetNodeId"]);
+        }
+    }
+
     [Theory]
     [InlineData(1,2)]
     [InlineData(2,1)]

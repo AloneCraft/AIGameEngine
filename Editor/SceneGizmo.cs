@@ -13,6 +13,7 @@ internal sealed partial class SceneGizmo {
     private Size Size;
     private Handle? Selected;
     private int Axis=-1;
+    private int HoverAxis=-1;
     private Point Start;
     private float StartAngle, LastAngle, RawAngle;
     private bool ProjectedRotation;
@@ -26,6 +27,7 @@ internal sealed partial class SceneGizmo {
     internal string? Selection=>this.Selected?.Id;
     internal Vector3? SelectedPosition=>this.Selected is { } H?Vector3.Transform(H.World.Translation,this.PreviewTransform):null;
     internal int ActiveAxis=>this.Axis;
+    internal int HighlightedAxis=>this.Axis>=0?this.Axis:this.HoverAxis;
     internal SceneGizmo(Document Doc,Size Size,RenderPreviewCamera Camera,bool RelativeToRoot=false){
         this.Camera=Camera;this.Size=Size;
         var Root=JsonNode.Parse(Doc.Text)!["root"]!.AsObject();
@@ -95,25 +97,11 @@ internal sealed partial class SceneGizmo {
     }
     internal bool TryBeginAxis(Point P,bool IncludeLights=true){
         this.CancelDrag();this.Start=P;var Cursor=new Vector2(P.X,P.Y);
-        if(this.Selected is {} H&&this.Project(H.World.Translation) is {} Origin){
-            if(this.Mode=="Scale"&&Vector2.Distance(Cursor,Origin)<=9){this.Axis=3;return true;}
-            if(IncludeLights&&this.HoveredLight!=null&&this.TryBeginLight(Cursor)){return true;}
-            var Best=10f;
-            for(var I=0;I<3;I++){
-                if(this.Mode=="Rotation"){
-                    var Ring=this.ScreenRotationRing(I);
-                    for(var Index=1;Index<Ring.Length;Index++){Consider(Ring[Index-1],Ring[Index],I,Index-1);}
-                }else if(this.Project(this.Tip(H,I)) is { } Tip){Consider(Origin,Tip,I);}
-            }
-
-            void Consider(Vector2 A,Vector2 B,int Axis,int Segment=0){
-                var Delta=B-A;if(Delta.LengthSquared()<1){return;}
-                var Fraction=Math.Clamp(Vector2.Dot(Cursor-A,Delta)/Delta.LengthSquared(),0,1);
-                var Distance=Vector2.Distance(Cursor,A+Fraction*Delta);
-                if(Distance>=Best){return;}
-                Best=Distance;this.Axis=Axis;
-                this.StartAngle=(Segment+Fraction)*MathF.Tau/48;
-            }
+        if(IncludeLights&&this.TryBeginSun(Cursor,Shortcut:false)){return true;}
+        (this.Axis,this.StartAngle)=this.PickTransform(Cursor);
+        if(this.Axis!=3&&IncludeLights&&this.HoveredLight!=null&&this.TryBeginLight(Cursor)){
+            this.Axis=-1;
+            return true;
         }
         if(this.Axis>=0&&this.Mode=="Rotation"){
             var Angle=this.PlaneAngle(Cursor);
@@ -121,6 +109,79 @@ internal sealed partial class SceneGizmo {
             this.StartAngle=this.LastAngle=Angle??this.StartAngle;
         }
         return this.Axis>=0||(IncludeLights&&this.TryBeginLight(Cursor));
+    }
+
+    internal bool UpdateTransformHover(Point P){
+        var Next=this.PickTransform(new Vector2(P.X,P.Y)).Axis;
+        if(Next==this.HoverAxis){return false;}
+        this.HoverAxis=Next;
+        return true;
+    }
+
+    private (int Axis,float Angle) PickTransform(Vector2 Cursor){
+        if(this.ScreenPivot is not { } Origin){return (-1,0);}
+        if(this.Mode!="Rotation"){
+            var Offset=Cursor-Origin;
+            if(MathF.Abs(Offset.X)<=7&&MathF.Abs(Offset.Y)<=7){return (3,0);}
+            var BestPlane=-1;
+            var BestDepth=float.PositiveInfinity;
+            for(var I=0;I<3;I++){
+                var Plane=this.ScreenPlane(I);
+                if(Plane.Length!=4||!InsidePlane(Cursor,Plane)){continue;}
+                var H=this.Selected!;
+                var (First,Second)=PlaneAxes(I);
+                var Center=H.World.Translation+.345f*(this.Tip(H,First)+this.Tip(H,Second)-2*H.World.Translation);
+                var Depth=Vector3.DistanceSquared(Center,this.Eye);
+                if(Depth<BestDepth){BestDepth=Depth;BestPlane=I;}
+            }
+            if(BestPlane>=0){return (4+BestPlane,0);}
+        }
+        var Best=this.Mode=="Rotation"?8f:7f;
+        var Axis=-1;
+        var Angle=0f;
+        for(var I=0;I<3;I++){
+            if(this.Mode=="Rotation"){
+                var Ring=this.ScreenRotationRing(I);
+                for(var Index=1;Index<Ring.Length;Index++){Consider(Ring[Index-1],Ring[Index],I,Index-1);}
+            }else if(this.ScreenAxis(I) is { } Segment){Consider(Segment.A,Segment.B,I);}
+        }
+        return (Axis,Angle);
+
+        void Consider(Vector2 A,Vector2 B,int Candidate,int Segment=0){
+            var Delta=B-A;
+            if(Delta.LengthSquared()<1){return;}
+            var Fraction=Math.Clamp(Vector2.Dot(Cursor-A,Delta)/Delta.LengthSquared(),0,1);
+            var Distance=Vector2.Distance(Cursor,A+Fraction*Delta);
+            if(Distance>=Best){return;}
+            Best=Distance;
+            Axis=Candidate;
+            Angle=(Segment+Fraction)*MathF.Tau/48;
+        }
+    }
+
+    private static float Cross(Vector2 A,Vector2 B)=>A.X*B.Y-A.Y*B.X;
+    private static bool InsidePlane(Vector2 Cursor,Vector2[] Plane){
+        var Positive=false;
+        var Negative=false;
+        for(var I=0;I<Plane.Length;I++){
+            var Side=Cross(Plane[(I+1)%Plane.Length]-Plane[I],Cursor-Plane[I]);
+            Positive|=Side>0;
+            Negative|=Side<0;
+        }
+        return !(Positive&&Negative);
+    }
+
+    internal static (int First,int Second) PlaneAxes(int Index)=>(Index,(Index+1)%3);
+    internal Vector2[] ScreenPlane(int Index){
+        if(this.Selected is not { } H||this.SelectedPosition is not { } Position){return [];}
+        var (First,Second)=PlaneAxes(Index);
+        var A=(this.Tip(H,First)-H.World.Translation)*.46f;
+        var B=(this.Tip(H,Second)-H.World.Translation)*.46f;
+        var P=Position+this.DisplayOffset;
+        if(this.Project(P+A*.5f+B*.5f) is not { } Near||this.Project(P+A+B*.5f) is not { } Right
+            ||this.Project(P+A+B) is not { } Far||this.Project(P+A*.5f+B) is not { } Left
+            ||MathF.Abs(Cross(Right-Near,Left-Near))<18){return [];}
+        return [Near,Right,Far,Left];
     }
     internal (Vector2 A,Vector2 B)? ScreenAxis(int Index)=>
         this.Selected is { } H&&this.SelectedPosition is { } Pivot&&this.Project(Pivot+this.DisplayOffset) is { } Origin
@@ -192,18 +253,20 @@ internal sealed partial class SceneGizmo {
         this.Axis=-1;
         this.LightDrag=null;
         this.LightPreview=null;
+        this.DragSunStart=null;
+        this.SunPreview=null;
         this.RawAngle=this.AppliedAngle=0;
         this.DisplayOffset=Vector3.Zero;
         this.PreviewTransform=Matrix4x4.Identity;
     }
 
     internal Matrix4x4 PointerMove(Point P){
-        this.LightPreview=this.EvaluateLight(P);
+        this.LightPreview=this.EvaluateSun(P)??this.EvaluateLight(P);
         this.PreviewTransform=this.EvaluateDrag(P,Commit:false)?.Preview??Matrix4x4.Identity;
         return this.PreviewTransform;
     }
     internal (string Id,string Member,JsonElement Value)? PointerUp(Point P){
-        var Light=this.EvaluateLight(P);
+        var Light=this.EvaluateSun(P)??this.EvaluateLight(P);
         var Result=this.EvaluateDrag(P,Commit:true);
         this.CancelDrag();
         return Light is { } LightEdit?(this.Selected!.Id,LightEdit.Key,JsonValueElement(LightEdit.Value)):
@@ -229,22 +292,34 @@ internal sealed partial class SceneGizmo {
             var Q=Quaternion.Normalize(Quaternion.CreateFromAxisAngle(AxisInParent,this.AppliedAngle)*Rotation);
             if(Commit){Value=JsonValueElement(new JsonObject{["R"]=Q.X,["U"]=Q.Y,["F"]=Q.Z,["W"]=Q.W});}
             Preview=PreviewLinear(H,Scale,Q);
-        }else if(I==3){
-            if(Drag.LengthSquared()<4){return null;}
-            var Factor=MathF.Exp(Math.Clamp((Drag.X-Drag.Y)*.008f,-8,8));
-            Scale*=Factor;
+        }else if(this.Mode=="Scale"&&I>=3){
+            if(Commit&&Drag.LengthSquared()<4){return null;}
+            var Amount=Drag.X-Drag.Y;
+            var Mask=Vector3.One;
+            if(I>=4){
+                var (First,Second)=PlaneAxes(I-4);
+                if(this.Project(this.Tip(H,First)) is not { } B||this.Project(this.Tip(H,Second)) is not { } C){return null;}
+                var Direction=(B+C)*.5f-A;
+                if(Direction.LengthSquared()<1){return null;}
+                Amount=Vector2.Dot(Drag,Vector2.Normalize(Direction));
+                Mask=Unit(First)+Unit(Second);
+            }
+            var Factor=MathF.Exp(Math.Clamp(Amount*.008f,-8,8));
+            Scale*=Vector3.One+Mask*(Factor-1);
             if(Commit){Value=JsonValueElement(new JsonObject{["R"]=Scale.X,["U"]=Scale.Y,["F"]=Scale.Z});}
             Preview=PreviewLinear(H,Scale,Rotation);
         }else{
-            if(this.Project(this.Tip(H,I)) is not {} B||Drag.LengthSquared()<4||(B-A).LengthSquared()<4){return null;}
-            var Amount=Vector2.Dot(Drag,Vector2.Normalize(B-A));
+            if(Commit&&Drag.LengthSquared()<4){return null;}
             if(this.Mode=="Scale"){
+                if(this.Project(this.Tip(H,I)) is not {} B||(B-A).LengthSquared()<4){return null;}
+                var Amount=Vector2.Dot(Drag,Vector2.Normalize(B-A));
                 Scale+=Unit(I)*(Amount*.01f);
                 if(Commit){Value=JsonValueElement(new JsonObject{["R"]=Scale.X,["U"]=Scale.Y,["F"]=Scale.Z});}
                 Preview=PreviewLinear(H,Scale,Rotation);
             }else{
                 if(!Matrix4x4.Invert(H.Parent,out var Inverse)){return null;}
-                var WorldDelta=this.WorldAxis(H,I)*(Amount*Vector3.Distance(H.World.Translation,this.Tip(H,I))/Vector2.Distance(A,B));
+                var WorldDelta=this.TranslationDelta(H,I,A,Cursor,Drag);
+                if(Commit&&WorldDelta==Vector3.Zero){return null;}
                 Preview=Matrix4x4.CreateTranslation(WorldDelta);
                 if(!Commit){return (H.Id,this.Mode,Value,Preview);}
                 var Delta=Vector3.TransformNormal(WorldDelta,Inverse);
@@ -263,6 +338,35 @@ internal sealed partial class SceneGizmo {
             }
         }
         return (H.Id,this.Mode,Value,Preview);
+    }
+
+    private Vector3 TranslationDelta(Handle H,int Index,Vector2 Pivot,Vector2 Cursor,Vector2 Drag){
+        if(Index<3){
+            var Tip=this.Tip(H,Index);
+            if(this.Project(Tip) is not { } ScreenTip||(ScreenTip-Pivot).LengthSquared()<4){return Vector3.Zero;}
+            var Direction=ScreenTip-Pivot;
+            return (Tip-H.World.Translation)*(Vector2.Dot(Drag,Direction)/Direction.LengthSquared());
+        }
+        var Normal=Vector3.Transform(Vector3.UnitZ,this.Orientation);
+        if(Index>=4){
+            var (First,Second)=PlaneAxes(Index-4);
+            Normal=Vector3.Cross(this.WorldAxis(H,First),this.WorldAxis(H,Second));
+        }
+        var StartPoint=Intersect(Cursor-Drag);
+        var EndPoint=Intersect(Cursor);
+        if(StartPoint is not { } Start||EndPoint is not { } End){return Vector3.Zero;}
+        var Delta=End-Start;
+        return Delta-Vector3.Dot(Delta,Normal)*Normal;
+
+        Vector3? Intersect(Vector2 Screen){
+            var Pixels=this.Size.Height/(2*MathF.Tan(this.Camera.FovYRadians/2));
+            var Ray=Vector3.Transform(new Vector3((Screen.X-this.Size.Width*.5f)/Pixels,
+                (this.Size.Height*.5f-Screen.Y)/Pixels,1),this.Orientation);
+            var Denominator=Vector3.Dot(Ray,Normal);
+            if(MathF.Abs(Denominator)<.02f){return null;}
+            var Distance=Vector3.Dot(H.World.Translation-this.Eye,Normal)/Denominator;
+            return Distance>0?this.Eye+Distance*Ray:null;
+        }
     }
     private static Matrix4x4 PreviewLinear(Handle Handle,Vector3 Scale,Quaternion Rotation){
         if(!Matrix4x4.Invert(Handle.World,out var Before)){return Matrix4x4.Identity;}

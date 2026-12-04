@@ -60,7 +60,7 @@ public sealed partial class ViewportCheckPage {
         return true;
     }
 
-    internal bool BeginWorkspacePointer(double X,double Y){
+    internal bool BeginWorkspacePointer(double X,double Y,bool SelectOnMiss=true){
         var Gizmo=this.RefreshWorkspaceGizmo();
         if(Gizmo!=null&&Gizmo.TryBeginAxis(this.GizmoPoint(X,Y))){
             // 軸を掴んでいる間は投影を固定する。
@@ -72,13 +72,14 @@ public sealed partial class ViewportCheckPage {
             CompositionTarget.Rendering+=this.RenderWorkspaceDrag;
             return true;
         }
-        this.PickWorkspaceNode(X,Y);
+        if(SelectOnMiss){this.PickWorkspaceNode(X,Y);}
         return false;
     }
 
     internal void HoverWorkspacePointer(double X,double Y){
-        if(this.ContainsViewportPoint(X,Y)&&this.CurrentWorkspaceGizmo?.UpdateLightHover(this.GizmoPoint(X,Y))==true){
-            this.DrawWorkspaceGizmo();
+        if(this.CurrentWorkspaceGizmo is { } Gizmo&&this.ContainsViewportPoint(X,Y)){
+            var Point=this.GizmoPoint(X,Y);
+            if(Gizmo.UpdateLightHover(Point)|Gizmo.UpdateTransformHover(Point)){this.DrawWorkspaceGizmo();}
         }
     }
 
@@ -96,6 +97,7 @@ public sealed partial class ViewportCheckPage {
         this.PendingWorkspaceDrag=null;
         GizmoTiming.Log.Mark("frame",Input.Tick);
         var Preview=Gizmo.PointerMove(Input.Point);
+        this.Viewport.PreviewSun(Gizmo.SunPreview?.TowardSun());
         GizmoTiming.Log.Mark("transform",Input.Tick);
         var Delta=Gizmo.Mode=="Position"?Preview.Translation:Vector3.Zero;
         if(Input.Shift){
@@ -128,6 +130,7 @@ public sealed partial class ViewportCheckPage {
             }
         }catch(Exception Error){this.WorkspaceGizmoMessage=Error.Message;}
         this.Viewport.PreviewTransform(0,0,Matrix4x4.Identity);
+        this.Viewport.PreviewSun(null);
         this.ShowStatus();
         this.DrawWorkspaceGizmo();
     }
@@ -136,6 +139,7 @@ public sealed partial class ViewportCheckPage {
         if(!this.DraggingWorkspaceAxis){return;}
         this.StopWorkspaceDragFrames();
         this.CurrentWorkspaceGizmo?.CancelDrag();
+        this.Viewport.PreviewSun(null);
         this.Viewport.TranslateCamera(-this.WorkspaceCameraDelta);
         this.Viewport.PreviewTransform(0,0,Matrix4x4.Identity);
         this.DrawWorkspaceGizmo();

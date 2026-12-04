@@ -4,5 +4,11 @@
         "Projects": [
             { "Path": "Studio.Desktop\\Studio.Desktop.csproj", "Action": "Start" }
         ]
+    },
+    {
+        "Name": "ThirdPerson (Windows)",
+        "Projects": [
+            { "Path": "Templates\\ThirdPerson\\ThirdPerson.csproj", "Action": "Start" }
+        ]
     }
 ]

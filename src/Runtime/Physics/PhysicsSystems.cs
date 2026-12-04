@@ -1,6 +1,44 @@
 using CSharpGameEngine.Entities;
+using CSharpGameEngine.Numerics;
+using CSharpGameEngine.Runtime.Windows;
 
 namespace CSharpGameEngine.Runtime.Physics;
+
+/// <summary>階層付き静的ボックスとトリガーが共有する、参照フレーム内の形状。</summary>
+internal readonly record struct BoxColliderPose(Logical.Vector3 Center,LogicalQuaternion Rotation,Logical.Vector3 Half) {
+    internal static bool TryResolve(CSharpGameEngine.Entities.World World,Entity Volume,in Collider Collider,out BoxColliderPose Box){
+        Box=default;
+        if(Collider.Shape!=ColliderShape.Box||
+            RuntimeWorldTransform.TryResolveWorld(Volume,World,out var Resolved)!=FixedTransformResolveStatus.Success||
+            !Resolved.Logical.TryTransformPoint(Collider.Center,out var Center)){
+            return false;
+        }
+
+        var Rotation=LogicalQuaternion.Identity;
+        var Scale=LogicalScalar.One;
+        var Current=Volume;
+        while(true){
+            if(!RuntimeWorldTransform.TryGetLocalTransform(Current,World,out var Local,out _)
+                ||Local.Scale.R<=0||Local.Scale.R!=Local.Scale.U||Local.Scale.R!=Local.Scale.F
+                ||!LogicalScalar.TryMultiply(Scale,Local.Scale.R,out Scale)
+                ||!Local.Rotation.TryNormalize(out var LocalRotation)
+                ||!LogicalQuaternion.TryMultiply(LocalRotation,Rotation,out Rotation)){
+                return false;
+            }
+            if(!World.TryGetComponent(Current,out Parent Parent)){break;}
+            Current=Parent.Value;
+        }
+
+        if(!Rotation.TryNormalize(out Rotation)||
+            !LogicalScalar.TryMultiply(Collider.HalfExtents.R,Scale,out var R)||
+            !LogicalScalar.TryMultiply(Collider.HalfExtents.U,Scale,out var U)||
+            !LogicalScalar.TryMultiply(Collider.HalfExtents.F,Scale,out var F)||R<=0||U<=0||F<=0){
+            return false;
+        }
+        Box=new(Center,Rotation,new(R,U,F));
+        return true;
+    }
+}
 
 [SystemPhase(SystemPhase.PhysicsSimulation)]
 [ExecuteInEditor(Realtime=true)]
@@ -24,6 +62,18 @@ internal struct PhysicsBodySync:ISystem {
             return;
         }
         if(State.World.TryGetComponent(Entity,out RigidBody _)){ return; }
+        if(Collider.FollowTransformHierarchy){
+            if(!BoxColliderPose.TryResolve(State.World,Entity,Collider,out var Box)){
+                Domain.ReportSyncFailure(Entity,PhysicsFaultType.InvalidHierarchy);
+                return;
+            }
+            Collider WorldCollider=Collider;
+            WorldCollider.Center=Logical.Vector3.Zero;
+            WorldCollider.HalfExtents=Box.Half;
+            Domain.ApplyBody(new(Entity,PhysicsDomainRuntime.ResolveStableId(Entity,State.World),WorldCollider,null,
+                Box.Center,Box.Rotation,PhysicsVelocity.Zero));
+            return;
+        }
         var Position=Transform.Position;
         PhysicsBodyDescription Description=new(
             Entity,PhysicsDomainRuntime.ResolveStableId(Entity,State.World),Collider,null,

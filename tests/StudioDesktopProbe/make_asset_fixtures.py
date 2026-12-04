@@ -54,12 +54,18 @@ procedural.name = "Procedural"
 procedural.data.name = "ProceduralMesh"
 graph = bpy.data.node_groups.new("Box Geometry", "GeometryNodeTree")
 graph.interface.new_socket(name="Geometry", in_out="OUTPUT", socket_type="NodeSocketGeometry")
+detail = graph.interface.new_socket(name="Detail", in_out="INPUT", socket_type="NodeSocketFloat")
+detail.default_value = 0.75
 cube = graph.nodes.new("GeometryNodeMeshCube")
 cube.inputs["Size"].default_value = (2, 4, 3)
 output = graph.nodes.new("NodeGroupOutput")
 graph.links.new(cube.outputs["Mesh"], output.inputs["Geometry"])
 modifier = procedural.modifiers.new("Cube Generator", "NODES")
 modifier.node_group = graph
+if hasattr(modifier, "properties"):
+    getattr(modifier.properties.inputs, detail.identifier).value = 2.5
+else:
+    modifier[detail.identifier] = 2.5
 noise_material = bpy.data.materials.new("Noise Fabric")
 noise_material.use_nodes = True
 shader_tree = noise_material.node_tree

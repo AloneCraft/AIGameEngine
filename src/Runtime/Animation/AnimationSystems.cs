@@ -1,7 +1,7 @@
 using System.Numerics;
 using CSharpGameEngine.Entities;
 namespace CSharpGameEngine.Runtime.Animation;
-/// <summary>各 SkeletalMesh のスケルトンを読み込み、単位パレットのバインド姿勢で開始する。</summary>
+/// <summary>各 SkeletalMesh のスケルトンを読み込み、モデルが指定した初期姿勢のスキニング行列を作る。</summary>
 [SystemPhase(SystemPhase.Presentation)]
 internal struct SkeletalMeshSetup:ISystem {
     public void Update(ref SkeletalMesh Mesh,ref SkeletalMeshRuntime Runtime,ref State State){
@@ -10,8 +10,9 @@ internal struct SkeletalMeshSetup:ISystem {
         }
         try {
             var Skeleton=SkeletalAssetCache.Skeleton(Mesh.AssetPath??string.Empty);
-            Runtime.Palette=[.. Enumerable.Repeat(Matrix4x4.Identity,Skeleton.JointCount)];
+            Runtime.Palette=new Matrix4x4[Skeleton.PaletteCount];
             Runtime.Model=new Matrix4x4[Skeleton.JointCount];
+            Skeleton.ComputePalette(Skeleton.Rest,Runtime.Model,Runtime.Palette);
             Runtime.Skeleton=Skeleton;
         }
         catch(Exception Ex) when(Ex is InvalidDataException or IOException or ArgumentException or UnauthorizedAccessException){
@@ -40,7 +41,8 @@ internal struct LocomotionAnimation:ISystem {
                 }
                 var Clips=new LocomotionClips(SkeletalAssetCache.Clip(Animator.Idle,Skeleton),Walk,Jog,
                     SkeletalAssetCache.Clip(Animator.Jump,Skeleton),SkeletalAssetCache.Clip(Animator.Fall,Skeleton),SkeletalAssetCache.Clip(Animator.Land,Skeleton));
-                Runtime.Machine=new LocomotionStateMachine(Skeleton,Clips,Animator.WalkSpeed,Animator.JogSpeed,Animator.BlendWeightSpeed);
+                var Playback=new LocomotionPlayback(Animator.PlaybackRate,Animator.LoopIdle,Animator.IdleToMoveSeconds,Animator.MoveToIdleSeconds);
+                Runtime.Machine=new LocomotionStateMachine(Skeleton,Clips,Animator.WalkSpeed,Animator.JogSpeed,Animator.BlendWeightSpeed,Playback);
                 Runtime.Pose=new JointPose[Skeleton.JointCount];
             }
             catch(Exception Ex) when(Ex is InvalidDataException or IOException or ArgumentException or UnauthorizedAccessException){

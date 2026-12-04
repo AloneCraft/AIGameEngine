@@ -2,21 +2,23 @@ using System.Numerics;
 using CSharpGameEngine.Content;
 using CSharpGameEngine.Content.Models;
 using CSharpGameEngine.Content.VirtualGeometry;
+using CSharpGameEngine.Contracts;
 using CSharpGameEngine.Rendering;
 using CSharpGameEngine.Rendering.Pipeline;
 namespace CSharpGameEngine.Runtime.Windows;
 internal static class StageModelAssets {
     internal readonly record struct Placement(int MeshIndex,int MaterialIndex,Matrix4x4 LocalTransform);
     internal static Placement[]AppendStatic(ModelAssetBundle Bundle,List<StageMeshCreateInfo>Meshes,List<StageMaterialCreateInfo>Materials,
-        MeshDistanceField?[]?Fields=null,bool Portable=false)=>Append(Bundle,Meshes,Materials,false,Fields,Portable).Placements;
+        MeshDistanceField?[]?Fields=null,bool Portable=false,bool PortableBaseColor=false)=>
+        Append(Bundle,Meshes,Materials,false,Fields,Portable,PortableBaseColor).Placements;
     internal static (Placement[]Placements,int[]Skinned)AppendSkeletal(ModelAssetBundle Bundle,List<StageMeshCreateInfo>Meshes,List<StageMaterialCreateInfo>Materials,
         bool Portable=false)=>Append(Bundle,Meshes,Materials,true,null,Portable);
-    private static (Placement[]Placements,int[]Skinned)Append(ModelAssetBundle Bundle,List<StageMeshCreateInfo>Meshes,List<StageMaterialCreateInfo>Materials,bool Skeletal,MeshDistanceField?[]?Fields,bool Portable){
+    private static (Placement[]Placements,int[]Skinned)Append(ModelAssetBundle Bundle,List<StageMeshCreateInfo>Meshes,List<StageMaterialCreateInfo>Materials,bool Skeletal,MeshDistanceField?[]?Fields,bool Portable,bool PortableBaseColor=false){
         var Model=Bundle.Model;
         if(Skeletal&&Model.Skins.Length!=1){ throw new InvalidDataException("A skeletal model must have exactly one normalized skin."); }
         if(Fields is not null&&Fields.Length!=Bundle.Meshes.Length){ throw new ArgumentException("Distance field count differs from the model mesh count.",nameof(Fields)); }
         var MaterialOffset=Materials.Count;
-        AppendMaterials(Bundle,Materials,Portable);
+        AppendMaterials(Bundle,Materials,Portable,PortableBaseColor);
         var World=new Matrix4x4[Model.Nodes.Length];
         var Geometry=new Dictionary<(int Mesh,int Submesh,int Skin),int>();
         // 取り込みで作った仮想ジオメトリ（M0130）。スキニングするメッシュには作らないので、静的なモデルだけが持つ。
@@ -38,13 +40,14 @@ internal static class StageModelAssets {
                     if(SkinIndex>=0){
                         if(Mesh.Influences is not{}Influences){ throw new InvalidDataException("A skinned model mesh has no joint and weight streams."); }
                         var Binding=Model.Skins[SkinIndex];var Skeleton=Bundle.Skeletons[Binding.SkeletonIndex];
+                        var (PaletteIndices,PaletteCount)=Binding.PaletteLayout(Skeleton.JointNames.Length);
                         var Joints=new ushort[Influences.JointIndices.Length];
                         for(var Index=0;Index<Joints.Length;Index++){
                             var Source=Influences.JointIndices[Index];
                             if(Source>=Binding.JointMap.Length){ throw new InvalidDataException("A mesh influence is absent from its skin joint map."); }
-                            Joints[Index]=checked((ushort)Binding.JointMap[Source]);
+                            Joints[Index]=checked((ushort)PaletteIndices[Source]);
                         }
-                        Skin=new(){JointCount=Skeleton.JointNames.Length,JointIndices=Joints,Weights=Influences.Weights};
+                        Skin=new(){JointCount=PaletteCount,JointIndices=Joints,Weights=Influences.Weights};
                     }
                     MeshIndex=Meshes.Count;Geometry.Add(Key,MeshIndex);
                     Meshes.Add(new(){Positions=Mesh.Positions,Normals=Mesh.Normals,Tangents=Mesh.Tangents,Uvs=Mesh.TextureCoordinates[0],
@@ -78,14 +81,23 @@ internal static class StageModelAssets {
         return new(){ Vertices=Vertices,Indices=Mesh.Indices,Clusters=Clusters,Groups=Groups,
             ObjectNormalMap=Mesh.NormalMap is{ }NormalMap?RenderArtifactCodec.CreateProceduralTexture(Mesh.NormalMapSize,Mesh.NormalMapSize,NormalMap):null };
     }
-    private static void AppendMaterials(ModelAssetBundle Bundle,List<StageMaterialCreateInfo>Materials,bool Portable){
+    private static void AppendMaterials(ModelAssetBundle Bundle,List<StageMaterialCreateInfo>Materials,bool Portable,bool PortableBaseColor){
         if(Portable){
+            Dictionary<AssetArtifactReference,RenderTextureResource>? Textures=PortableBaseColor?new():null;
+            RenderMaterialCatalog? TextureCatalog=PortableBaseColor?new():null;
             foreach(var Reference in Bundle.Model.Materials){
                 var Bytes=Bundle.ReadEnvelopeAsync(Reference).AsTask().GetAwaiter().GetResult();
                 var Material=RenderArtifactCodec.ReadMaterialDefinition(Bytes.Span);
+                RenderTextureResource? BaseColor=null;
+                if(TextureCatalog is not null&&Textures is not null&&!Textures.TryGetValue(Material.BaseColorTexture,out BaseColor)){
+                    var Texture=Bundle.ReadEnvelopeAsync(ModelReference.From(Material.BaseColorTexture)).AsTask().GetAwaiter().GetResult();
+                    BaseColor=TextureCatalog.RegisterTexture(Material.BaseColorTexture.Key,Texture.Span);
+                    Textures.Add(Material.BaseColorTexture,BaseColor);
+                }
                 Materials.Add(new(){BaseColorFactor=Material.BaseColorFactor,RoughnessFactor=Material.RoughnessFactor,
                     MetallicFactor=Material.MetallicFactor,EmissiveNits=Material.EmissiveNits,
-                    EmissiveTextureLuminanceScale=Material.EmissiveTextureLuminanceScale,WorldGrid=Material.WorldGrid});
+                    EmissiveTextureLuminanceScale=Material.EmissiveTextureLuminanceScale,WorldGrid=Material.WorldGrid,
+                    BaseColorTexture=BaseColor});
             }
             return;
         }

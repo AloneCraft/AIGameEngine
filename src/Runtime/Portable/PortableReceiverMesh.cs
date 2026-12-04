@@ -44,6 +44,17 @@ internal sealed class PortableReceiverMesh {
         this.Build(0,0,LeafCount);
     }
 
+    private PortableReceiverMesh(float[] Vertices,PortableReceiverMesh Topology){
+        this.Vertices=Vertices;
+        this.Indices16=Topology.Indices16;
+        this.Indices32=Topology.Indices32;
+        this.Triangles=Topology.Triangles;
+        this.Nodes=new Node[Topology.Nodes.Length];
+        if(this.Nodes.Length!=0){this.Build(0,0,(this.Nodes.Length+1)/2);}
+    }
+
+    internal PortableReceiverMesh Refit(float[] Vertices)=>new(Vertices,this);
+
     private static uint MortonAxis(float Position,float Size){
         uint Bits=Size>0?(uint)Math.Clamp(Position/Size*1023,0,1023):0;
         Bits=(Bits|(Bits<<16))&0x030000ff;

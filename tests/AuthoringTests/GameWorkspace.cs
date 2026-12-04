@@ -8,6 +8,38 @@ public sealed class GameWorkspace{
     private const string Game="Clip Game";
     private const string SourceId="0123456789abcdef01234567";
 
+    [Fact]
+    public async Task ReplacementRetainsRegistrationAcrossReopenAndRejectsConflicts(){
+        var Root=Directory.CreateTempSubdirectory("aige-replace-").FullName;
+        try{
+            var Project=Directory.CreateDirectory(Path.Combine(Root,Game)).FullName;
+            File.WriteAllText(Path.Combine(Project,"game.json"),"{}");
+            Target Open()=>new(ComponentForms.RepositoryRoot(),Root,null);
+            var Workspace=Open();
+            var Old=Path.Combine(Root,"test.wav");
+            var New=Path.Combine(Root,"release.wav");
+            File.WriteAllBytes(Old,AudioFile(160));
+            var Before=await Workspace.ImportAssetAsync(Game,Old,default);
+            File.WriteAllText(New,"broken");
+            await Assert.ThrowsAsync<InvalidDataException>(()=>Workspace.ReplaceAssetSourceAsync(Game,Before,New,default));
+            Assert.Equal(Old,Assert.Single(Workspace.ImportedAssets(Game)).Path);
+            File.WriteAllBytes(New,AudioFile(320));
+            var After=await Workspace.ReplaceAssetSourceAsync(Game,Before,New,default);
+            Assert.Equal(Before.Id,After.Id);
+            var Child=Assert.Single(After.Children);
+            Assert.Equal(Assert.Single(Before.Children).AssetPath,Child.AssetPath);
+            Assert.Equal(AudioFile(320),File.ReadAllBytes(Workspace.ResolveImportedAudio(Game,After,Child)));
+            Workspace=Open();
+            Assert.Equal(Before.Id,(await Workspace.ImportAssetAsync(Game,New,default)).Id);
+            await Assert.ThrowsAsync<IOException>(()=>Workspace.ReplaceAssetSourceAsync(Game,Before,Old,default));
+            var Separate=await Workspace.ImportAssetAsync(Game,Old,default);
+            Assert.NotEqual(After.Id,Separate.Id);
+            await Assert.ThrowsAsync<InvalidOperationException>(()=>Workspace.ReplaceAssetSourceAsync(Game,Separate,New,default));
+            Assert.Equal(Separate.Id,(await Workspace.ImportAssetAsync(Game,Old,default)).Id);
+            Assert.Equal(2,Workspace.ImportedAssets(Game).Length);
+        }finally{Directory.Delete(Root,true);}
+    }
+
     [Theory]
     [InlineData("Shared",true)]
     [InlineData(null,true)]
@@ -79,14 +111,15 @@ public sealed class GameWorkspace{
             Assert.Equal(SecondBytes,await File.ReadAllBytesAsync(PathName));
         }finally{Directory.Delete(Root,true);}
 
-        static byte[] AudioFile(int Frames){
-            using var Buffer=new MemoryStream();
-            using var Wave=new BinaryWriter(Buffer);
-            Wave.Write("RIFF"u8);Wave.Write(36+Frames*2);Wave.Write("WAVEfmt "u8);Wave.Write(16);
-            Wave.Write((short)1);Wave.Write((short)1);Wave.Write(8000);Wave.Write(16000);Wave.Write((short)2);Wave.Write((short)16);
-            Wave.Write("data"u8);Wave.Write(Frames*2);Wave.Write(new byte[Frames*2]);
-            return Buffer.ToArray();
-        }
+    }
+
+    private static byte[] AudioFile(int Frames){
+        using var Buffer=new MemoryStream();
+        using var Wave=new BinaryWriter(Buffer);
+        Wave.Write("RIFF"u8);Wave.Write(36+Frames*2);Wave.Write("WAVEfmt "u8);Wave.Write(16);
+        Wave.Write((short)1);Wave.Write((short)1);Wave.Write(8000);Wave.Write(16000);Wave.Write((short)2);Wave.Write((short)16);
+        Wave.Write("data"u8);Wave.Write(Frames*2);Wave.Write(new byte[Frames*2]);
+        return Buffer.ToArray();
     }
 
     [Fact,Trait("Category","Unit")]public void LaunchProfilesForGenerationAndUpgrade(){

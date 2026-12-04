@@ -8,7 +8,7 @@ internal sealed partial class AndroidVulkanSurfaceProbe {
     private static unsafe partial class Vulkan {
         private const int HdrFormat=97,LogDepthFormat=124;
         private const uint ColorAttachmentLayout=2,DepthAttachmentLayout=3,ShaderReadLayout=5;
-        private enum PassKind { Scene,ShadowedScene,VirtualScene,LocalScene,VirtualLocalScene,DirectionalShadow,VirtualShadow,Display }
+        private enum PassKind { Scene,ShadowedScene,VirtualScene,LocalScene,VirtualLocalScene,DirectionalShadow,VirtualShadow,Display,Sky }
 
         private static void VerifyAttachmentFormats(nint Physical){
             vkGetPhysicalDeviceFormatProperties(Physical,HdrFormat,out var Hdr);
@@ -34,8 +34,9 @@ internal sealed partial class AndroidVulkanSurfaceProbe {
         }
 
         private sealed class GraphicsPass(nint Device):IDisposable {
-            internal ulong Resources,Layout,RenderPass,Pipeline;
+            internal ulong Resources,Layout,RenderPass,Pipeline,SkyPipeline;
             public void Dispose(){
+                if(SkyPipeline!=0){vkDestroyPipeline(Device,SkyPipeline,0);SkyPipeline=0;}
                 if(Pipeline!=0){vkDestroyPipeline(Device,Pipeline,0);Pipeline=0;}
                 if(RenderPass!=0){vkDestroyRenderPass(Device,RenderPass,0);RenderPass=0;}
                 if(Layout!=0){vkDestroyPipelineLayout(Device,Layout,0);Layout=0;}
@@ -77,7 +78,7 @@ internal sealed partial class AndroidVulkanSurfaceProbe {
                 Fragment=LoadShaderModule(Device,FragmentEntry,FragmentResource);
                 const uint SampledImage=2,UniformBuffer=6,StorageBuffer=7;
                 const uint FragmentStage=16,GeometryStages=17;
-                DescriptorBinding* ResourcesInfo=stackalloc DescriptorBinding[6];
+                DescriptorBinding* ResourcesInfo=stackalloc DescriptorBinding[8];
                 uint DescriptorCount=0;
                 ResourcesInfo[DescriptorCount++]=new(){Binding=Geometry?0u:1u,Kind=Geometry?UniformBuffer:SampledImage,
                     Count=1,Stages=Geometry?GeometryStages:FragmentStage};
@@ -92,6 +93,10 @@ internal sealed partial class AndroidVulkanSurfaceProbe {
                     ResourcesInfo[DescriptorCount++]=new(){Binding=5,Kind=StorageBuffer,Count=1,Stages=FragmentStage};
                     ResourcesInfo[DescriptorCount++]=new(){Binding=6,Kind=SampledImage,Count=1,Stages=FragmentStage};
                 }
+                if(Kind is not (PassKind.Display or PassKind.DirectionalShadow or PassKind.VirtualShadow)){
+                    ResourcesInfo[DescriptorCount++]=new(){Binding=BaseColorImageBinding,Kind=SampledImage,Count=1,Stages=FragmentStage};
+                    ResourcesInfo[DescriptorCount++]=new(){Binding=BaseColorSamplerBinding,Kind=SamplerDescriptor,Count=1,Stages=FragmentStage};
+                }
                 var Descriptor=new DescriptorLayoutInfo{Type=32,Count=DescriptorCount,Bindings=ResourcesInfo};
                 ulong Resources=0;
                 Check(vkCreateDescriptorSetLayout(Device,&Descriptor,0,&Resources),"vkCreateDescriptorSetLayout");
@@ -105,7 +110,7 @@ internal sealed partial class AndroidVulkanSurfaceProbe {
                 Check(vkCreatePipelineLayout(Device,&LayoutInfo,0,&Layout),"vkCreatePipelineLayout");
                 Pass.Layout=Layout;
                 Pass.RenderPass=CreateRenderPass(Device,ColorFormat,Kind);
-                CreateGraphicsPipeline(Device,Pass,Vertex,Fragment,VertexEntry,FragmentEntry,Kind);
+                Pass.Pipeline=CreateGraphicsPipeline(Device,Pass,Vertex,Fragment,VertexEntry,FragmentEntry,Kind);
                 return Pass;
             }catch{
                 Pass.Dispose();
@@ -156,39 +161,59 @@ internal sealed partial class AndroidVulkanSurfaceProbe {
             return Result;
         }
 
-        private static void CreateGraphicsPipeline(nint Device,GraphicsPass Pass,ulong Vertex,ulong Fragment,
+        private static ulong CreateGraphicsPipeline(nint Device,GraphicsPass Pass,ulong Vertex,ulong Fragment,
             string VertexEntry,string FragmentEntry,PassKind Kind){
-            bool Geometry=Kind!=PassKind.Display;
+            bool Geometry=Kind is not (PassKind.Display or PassKind.Sky);
             bool DepthOnly=Kind is PassKind.DirectionalShadow or PassKind.VirtualShadow;
             fixed(byte* VertexName=Encoding.UTF8.GetBytes(VertexEntry+"\0"),FragmentName=Encoding.UTF8.GetBytes(FragmentEntry+"\0")){
                 ShaderStage* Stages=stackalloc ShaderStage[2]{
                     new(){Type=18,Stage=1,Module=Vertex,Name=VertexName},
                     new(){Type=18,Stage=16,Module=Fragment,Name=FragmentName}
                 };
-                var Binding=new VertexBinding{Stride=6*sizeof(float)};
-                const uint Float3Format=106;
-                VertexAttribute* Attributes=stackalloc VertexAttribute[2]{
-                    new(){Location=0,Format=Float3Format},
-                    new(){Location=1,Format=Float3Format,Offset=3*sizeof(float)}
+                VertexBinding* Bindings=stackalloc VertexBinding[2]{
+                    new(){Stride=6*sizeof(float)},new(){Binding=1,Stride=2*sizeof(float)}
                 };
-                var Inputs=new VertexInput{Type=19,BindingCount=Geometry?1u:0u,Bindings=Geometry?&Binding:null,
-                    AttributeCount=Geometry?2u:0u,Attributes=Geometry?Attributes:null};
+                const uint Float2Format=103,Float3Format=106;
+                VertexAttribute* Attributes=stackalloc VertexAttribute[3]{
+                    new(){Location=0,Format=Float3Format},
+                    new(){Location=1,Format=Float3Format,Offset=3*sizeof(float)},
+                    new(){Location=2,Binding=1,Format=Float2Format}
+                };
+                var Inputs=new VertexInput{Type=19,BindingCount=Geometry?(DepthOnly?1u:2u):0u,Bindings=Geometry?Bindings:null,
+                    AttributeCount=Geometry?(DepthOnly?2u:3u):0u,Attributes=Geometry?Attributes:null};
                 var Assembly=new InputAssembly{Type=20,Topology=3};
                 var Viewport=new ViewportState{Type=22,ViewportCount=1,ScissorCount=1};
                 var Raster=new RasterState{Type=23,LineWidth=1};
                 var Samples=new MultisampleState{Type=24,Samples=1};
                 var Depth=new DepthState{Type=25,Test=1,Write=1,Comparison=1,MaxBounds=1};
+                if(Kind==PassKind.Sky){Depth.Write=0;Depth.Comparison=2;}
                 var BlendAttachment=new ColorBlendAttachment{WriteMask=15};
                 var Color=new ColorBlendState{Type=26,Count=DepthOnly?0u:1u,Attachments=DepthOnly?null:&BlendAttachment};
                 uint* DynamicStates=stackalloc uint[2]{0,1};
                 var Dynamic=new DynamicState{Type=27,Count=2,States=DynamicStates};
                 var Info=new GraphicsPipelineCreateInfo{Type=28,StageCount=2,Stages=Stages,Inputs=&Inputs,Assembly=&Assembly,
-                    Viewport=&Viewport,Raster=&Raster,Samples=&Samples,Depth=Geometry?&Depth:null,Color=&Color,Dynamic=&Dynamic,
+                    Viewport=&Viewport,Raster=&Raster,Samples=&Samples,Depth=Kind!=PassKind.Display?&Depth:null,Color=&Color,Dynamic=&Dynamic,
                     Layout=Pass.Layout,RenderPass=Pass.RenderPass,BaseIndex=-1};
                 ulong Result=0;
                 int Status=vkCreateGraphicsPipelines(Device,0,1,&Info,0,&Result);
-                Pass.Pipeline=Result;
-                Check(Status,"vkCreateGraphicsPipelines");
+                if(Status!=0){
+                    if(Result!=0){vkDestroyPipeline(Device,Result,0);}
+                    Check(Status,"vkCreateGraphicsPipelines");
+                }
+                return Result;
+            }
+        }
+
+        private static void PrepareSky(nint Device,GraphicsPass Pass){
+            if(Pass.SkyPipeline!=0){return;}
+            ulong Vertex=0,Fragment=0;
+            try{
+                Vertex=LoadShaderModule(Device,"SkyVertexMain");
+                Fragment=LoadShaderModule(Device,"SkyFragmentMain");
+                Pass.SkyPipeline=CreateGraphicsPipeline(Device,Pass,Vertex,Fragment,"SkyVertexMain","SkyFragmentMain",PassKind.Sky);
+            }finally{
+                if(Fragment!=0){vkDestroyShaderModule(Device,Fragment,0);}
+                if(Vertex!=0){vkDestroyShaderModule(Device,Vertex,0);}
             }
         }
 

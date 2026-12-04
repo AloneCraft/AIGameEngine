@@ -8,16 +8,30 @@ public static partial class SceneEditing {
 
     public static string CapturePart(Document Scene,string Id){
         var Node=Inspect(Scene,Id);
-        if(Node.Parent is not JsonArray||Node["children"] is JsonArray {Count:>0}){
-            throw new InvalidDataException("部品には子を持たない Entity を選んでください。");
+        if(Node.Parent is not JsonArray){
+            throw new InvalidDataException("シーンのルートより下の Entity を選んでください。");
         }
+        bool Hierarchy=Node["children"] is JsonArray {Count:>0};
+        var Part=CaptureNode(Node,Hierarchy);
+        Part["version"]=Hierarchy?2:1;
+        ValidatePart(Part);
+        return Format(Part);
+    }
+
+    private static JsonObject CaptureNode(JsonObject Node,bool Hierarchy){
         var Part=new JsonObject{
-            ["version"]=1,
             ["name"]=Node["name"]?.DeepClone(),
             ["components"]=Node["components"]?.DeepClone()??new JsonArray()
         };
-        ValidatePart(Part);
-        return Format(Part);
+        if(Hierarchy){
+            Part["id"]=Node["id"]?.DeepClone();
+            var Children=new JsonArray();
+            foreach(var Child in (Node["children"] as JsonArray??[]).OfType<JsonObject>()){
+                Children.Add((JsonNode)CaptureNode(Child,true));
+            }
+            Part["children"]=Children;
+        }
+        return Part;
     }
 
     public static string PartName(Document Part)=>(string)ReadPart(Part)["name"]!;
@@ -26,18 +40,26 @@ public static partial class SceneEditing {
         var Data=ReadPart(Part);
         var Level=Parse(Scene);
         var Root=Level["root"]!.AsObject();
-        var Instance=Instantiate(Data);
+        var Ids=Walk(Data).Where(Entry=>Entry.Node["id"]!=null).ToDictionary(
+            Entry=>(string)Entry.Node["id"]!,_=>Guid.NewGuid().ToString("D"),StringComparer.Ordinal);
+        var Instance=Instantiate(Data,Ids);
         (Root["children"]??=new JsonArray()).AsArray().Add((JsonNode)Instance);
         return (Format(Level),(string)Instance["id"]!);
     }
 
-    private static JsonObject Instantiate(JsonObject Data){
+    private static JsonObject Instantiate(JsonObject Data,IReadOnlyDictionary<string,string> Ids){
         var Children=new JsonArray();
         foreach(var Child in (Data["children"] as JsonArray??[]).OfType<JsonObject>()){
-            Children.Add((JsonNode)Instantiate(Child));
+            Children.Add((JsonNode)Instantiate(Child,Ids));
         }
-        return new JsonObject{["id"]=Guid.NewGuid().ToString("D"),["name"]=Data["name"]!.DeepClone(),
-            ["components"]=Data["components"]!.DeepClone(),["children"]=Children};
+        var Components=Data["components"]!.DeepClone().AsArray();
+        foreach(var Component in Components.OfType<JsonObject>()){
+            if(Component["members"] is JsonObject Members&&Members["TargetNodeId"] is JsonValue Target){
+                Members["TargetNodeId"]=Ids[Target.GetValue<string>()];
+            }
+        }
+        var Id=(string?)Data["id"] is { } OldId?Ids[OldId]:Guid.NewGuid().ToString("D");
+        return new JsonObject{["id"]=Id,["name"]=Data["name"]!.DeepClone(),["components"]=Components,["children"]=Children};
     }
 
     private static JsonObject ReadPart(Document Part){
@@ -50,20 +72,32 @@ public static partial class SceneEditing {
         if(Part["version"] is not JsonValue Version||!Version.TryGetValue<int>(out var Value)||Value is not (1 or 2)){
             throw new InvalidDataException("未知の部品バージョンです。");
         }
-        ValidatePartNode(Part,Value==2);
+        var Ids=new HashSet<string>(StringComparer.Ordinal);
+        List<(string Owner,string Target)> References=[];
+        ValidatePartNode(Part,Value==2,Ids,References);
+        foreach(var (Owner,Target) in References){
+            if(!Ids.Contains(Target)){
+                throw new InvalidDataException($"{Owner}: TargetNodeId が部品の外を参照しています。 {Target}");
+            }
+        }
     }
 
-    private static bool ValidatePartNode(JsonObject Part,bool AllowChildren){
+    private static bool ValidatePartNode(JsonObject Part,bool AllowChildren,HashSet<string> Ids,
+        List<(string Owner,string Target)> References){
         if(Part["name"] is not JsonValue Name||!Name.TryGetValue<string>(out var Text)||string.IsNullOrWhiteSpace(Text)||
             Part["components"] is not JsonArray Components){
             throw new InvalidDataException("部品ファイルの形式を確認してください。");
+        }
+        if(Part["id"] is {} Id&&(Id is not JsonValue Key||!Key.TryGetValue<string>(out var LocalId)
+            ||string.IsNullOrWhiteSpace(LocalId)||!Ids.Add(LocalId))){
+            throw new InvalidDataException($"{Text}: 部品に無効または重複した Entity ID があります。");
         }
         bool HasSpatialChild=false;
         if(Part["children"] is not null){
             if(!AllowChildren||Part["children"] is not JsonArray Children){throw new InvalidDataException("部品の子の形式を確認してください。");}
             foreach(var Child in Children){
                 if(Child is not JsonObject Node){throw new InvalidDataException("部品の子は Entity で指定してください。");}
-                HasSpatialChild|=ValidatePartNode(Node,true);
+                HasSpatialChild|=ValidatePartNode(Node,true,Ids,References);
             }
         }
         var Types=new HashSet<string>(StringComparer.Ordinal);
@@ -73,8 +107,12 @@ public static partial class SceneEditing {
                 Component["members"] is not (null or JsonObject)){
                 throw new InvalidDataException("部品のコンポーネントの形式を確認してください。");
             }
-            if(Component["members"] is JsonObject Members&&Members.ContainsKey("TargetNodeId")){
-                throw new InvalidDataException("別の Entity を参照するコンポーネントを持つ部品は配置できません。");
+            if(Component["members"] is JsonObject Members&&Members.TryGetPropertyValue("TargetNodeId",out var Member)){
+                if(!AllowChildren||Member is not JsonValue Target||!Target.TryGetValue<string>(out var TargetId)
+                    ||string.IsNullOrWhiteSpace(TargetId)){
+                    throw new InvalidDataException($"{Text}: 部品内の有効な TargetNodeId が必要です。");
+                }
+                References.Add((Text,TargetId));
             }
         }
         bool Spatial=Types.Contains("CSharpGameEngine.Entities.Transform");

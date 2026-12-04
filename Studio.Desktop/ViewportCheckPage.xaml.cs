@@ -111,7 +111,7 @@ public sealed partial class ViewportCheckPage:Page{
         this.ViewportStatus.Text=this.ViewportTab.IsChecked!=true
             ?this.WorkspaceHost.Content==null?"3D ビューポートを閉じています":""
             :Initialized switch{
-            true=>Summary+(this.WorkspaceGizmoMessage??"WASD で移動 · 右ドラッグで視点 · Q / E で昇降 · Shift で加速"),
+            true=>Summary+(this.WorkspaceGizmoMessage??"WASD で移動 · 右ドラッグ／タッチドラッグで視点 · タップで選択 · Q / E で昇降 · Shift で加速"),
             _ when this.LastWebGpuInitializationFailed=>"WebGPU 3D 描画を初期化できません。編集画面の表示には Skia を使用できます。",
             _=>"WebGPU を初期化しています…",
         };

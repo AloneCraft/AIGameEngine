@@ -94,7 +94,10 @@ public sealed record InterchangeRootMotion(int NodeIndex,InterchangeKeys<Vector3
 [Flags] public enum InterchangeClipFlags:byte { None=0,Loop=1,Additive=2,Humanoid=4 }
 public sealed record InterchangeAnimationClip(string Name,float StartSeconds,float EndSeconds,float SourceFramesPerSecond,InterchangeClipFlags Flags,ImmutableArray<InterchangeTransformTrack>Transforms,ImmutableArray<InterchangeMorphWeightTrack>MorphWeights,ImmutableArray<InterchangePropertyTrack>Properties,ImmutableArray<InterchangeCurve>Curves,ImmutableArray<InterchangeAnimationEvent>Events,InterchangeRootMotion?RootMotion);
 public readonly record struct InterchangeHumanBone(HumanoidBone Bone,int JointIndex);
-public sealed record InterchangeAvatar(int SkeletonIndex,int RootNode,ImmutableArray<InterchangeHumanBone>Bones,ReferencePoseKind SourcePose,ImmutableArray<Quaternion>RestToReference,float HipsHeightMeters,string MappingSource,ImmutableArray<InterchangeProperty>SourceLimits);
+public sealed record InterchangeAvatar(int SkeletonIndex,int RootNode,ImmutableArray<InterchangeHumanBone>Bones,ReferencePoseKind SourcePose,ImmutableArray<Quaternion>RestToReference,float HipsHeightMeters,string MappingSource,ImmutableArray<InterchangeProperty>SourceLimits) {
+    public const string Vrm1MappingSource="VRMC_vrm 1.0";
+    public const string UnityMappingSource="Unity Humanoid Avatar";
+}
 public sealed record InterchangeRig(ImmutableArray<InterchangeAvatar>Avatars);
 public sealed record InterchangeCamera(string Name,bool Orthographic,float NearMeters,float?FarMeters,float VerticalFieldOfViewTurns,float AspectRatio,float OrthographicHeightMeters);
 public enum InterchangeLightKind:byte { Directional,Point,Spot }

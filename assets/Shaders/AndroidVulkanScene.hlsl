@@ -3,11 +3,17 @@ struct SceneObject {
     row_major float4x4 NormalToEye;
     float4 Lens;           // X/Y の投影倍率、近面、対数深度の遠面
     float4 Albedo;
-    float4 TowardLight;
-    float4 DirectLight;
-    float4 AmbientLight;
+    float4 TowardLight;    // w: ビュー空間のワールド上方向 X
+    float4 DirectLight;    // w: ビュー空間のワールド上方向 Y
+    float4 AmbientLight;   // w: ビュー空間のワールド上方向 Z
     row_major float4x4 EyeToShadow;
-    float4 ShadowSettings; // X は正規化バイアス。負なら無効。
+    float4 ShadowSettings; // x: 正規化バイアス、負ならシャドウ無効。y: ベースカラー画像の有無。
+    float4 HeightFog;      // 原点の密度、下端からの減衰、最大不透明度
+    float4 HeightFogColor;
+    float4 SkyRight;       // xyz: ビュー空間の R 軸、w: カメラ高度 (km)
+    float4 SkyColor;
+    float4 SkySun;
+    float4 CloudLayer, CloudTrace, CloudOrigin, CloudAlbedo;
 };
 
 [[vk::binding(0, 0)]] ConstantBuffer<SceneObject> Object;
@@ -32,23 +38,28 @@ struct VirtualPageData {
 // PortableLocalShadowPages.Packet の長さフィールドを除いた float4 レコード。
 [[vk::binding(5, 0)]] StructuredBuffer<float4> LocalLightPacket;
 [[vk::binding(6, 0)]] Texture2D<float> LocalShadowAtlas;
+[[vk::binding(8, 0)]] Texture2D<float4> BaseColorImage;
+[[vk::binding(9, 0)]] SamplerState BaseColorSampler;
 [[vk::push_constant]] ConstantBuffer<VirtualPageData> VirtualPage;
 
 struct SceneVertex {
     [[vk::location(0)]] float3 Position : POSITION;
     [[vk::location(1)]] float3 Normal : NORMAL;
+    [[vk::location(2)]] float2 Uv : TEXCOORD0;
 };
 
 struct SceneFragment {
     float4 Clip : SV_Position;
     [[vk::location(0)]] float3 Eye : TEXCOORD0;
     [[vk::location(1)]] float3 Normal : TEXCOORD1;
+    [[vk::location(2)]] float2 Uv : TEXCOORD2;
 };
 
 SceneFragment SceneVertexMain(SceneVertex input) {
     SceneFragment output;
     output.Eye = mul(float4(input.Position, 1.0), Object.ModelToEye).xyz;
     output.Normal = mul(float4(input.Normal, 0.0), Object.NormalToEye).xyz;
+    output.Uv = input.Uv;
     output.Clip = float4(output.Eye.xy * Object.Lens.xy, output.Eye.z - Object.Lens.z, output.Eye.z);
     return output;
 }
@@ -245,6 +256,19 @@ float3 LocalIrradiance(float3 eye, float3 eyeDx, float3 eyeDy, float3 normal) {
     return result;
 }
 
+float3 WorldUpInView() {
+    return float3(Object.TowardLight.w, Object.DirectLight.w, Object.AmbientLight.w);
+}
+
+float3 ApplyHeightFog(float3 radiance, float verticalDistance, float distance) {
+    if (Object.HeightFog.x <= 0.0) return radiance;
+    float falloff = max(-127.0, Object.HeightFog.y * verticalDistance);
+    float integral = 0.69314718;
+    if (abs(falloff) > 1e-4) integral = (1.0 - exp2(-falloff)) / falloff;
+    float transmission = max(1.0 - Object.HeightFog.z, exp2(-Object.HeightFog.x * integral * distance));
+    return lerp(Object.HeightFogColor.rgb, radiance, transmission);
+}
+
 ScenePixel ShadeScene(SceneFragment input, float visibility, float3 localIrradiance) {
     float3 magnitude = abs(input.Eye);
     float largest = max(magnitude.x, max(magnitude.y, magnitude.z));
@@ -253,7 +277,12 @@ ScenePixel ShadeScene(SceneFragment input, float visibility, float3 localIrradia
     clip(Object.Lens.w - radius);
 
     float cosine = saturate(dot(normalize(input.Normal), Object.TowardLight.xyz));
-    float3 radiance = max(0.0, Object.Albedo.rgb * (Object.AmbientLight.rgb + cosine * visibility * Object.DirectLight.rgb + localIrradiance));
+    float3 albedo = Object.Albedo.rgb;
+    [branch] if (Object.ShadowSettings.y > 0.5) {
+        albedo *= BaseColorImage.Sample(BaseColorSampler, input.Uv).rgb;
+    }
+    float3 radiance = max(0.0, albedo * (Object.AmbientLight.rgb + cosine * visibility * Object.DirectLight.rgb + localIrradiance));
+    radiance = ApplyHeightFog(radiance, dot(input.Eye, WorldUpInView()), radius);
     ScenePixel output;
     output.Depth = log2(1.0 + radius) / log2(1.0 + Object.Lens.w);
     output.Color = float4(log2(1.0 + 256.0 * radiance), 1.0);
@@ -335,6 +364,79 @@ DisplayFragment DisplayVertexMain(uint vertex : SV_VertexID) {
     // 正の Vulkan ビューポートではクリップ座標の Y=-1 が画像の先頭行に対応する。
     output.UV = corner;
     return output;
+}
+
+DisplayFragment SkyVertexMain(uint vertex : SV_VertexID) {
+    DisplayFragment output = DisplayVertexMain(vertex);
+    output.Clip.z = 1.0;
+    return output;
+}
+
+float CloudHash(float3 cell) {
+    uint3 bits = asuint((int3)cell);
+    uint h = bits.x * 1597334677u ^ bits.y * 3812015801u ^ bits.z * 2798796415u;
+    h = (h ^ (h >> 16u)) * 2246822519u;
+    return (h >> 8u) * (1.0 / 16777216.0);
+}
+
+float CloudNoise(float3 samplePosition) {
+    float3 cell = floor(samplePosition), f = frac(samplePosition);
+    float3 w = f * f * (3.0 - 2.0 * f);
+    float nearLayer = lerp(lerp(CloudHash(cell), CloudHash(cell + float3(1,0,0)), w.x),
+                           lerp(CloudHash(cell + float3(0,1,0)), CloudHash(cell + float3(1,1,0)), w.x), w.y);
+    float farLayer = lerp(lerp(CloudHash(cell + float3(0,0,1)), CloudHash(cell + float3(1,0,1)), w.x),
+                          lerp(CloudHash(cell + float3(0,1,1)), CloudHash(cell + float3(1,1,1)), w.x), w.y);
+    return lerp(nearLayer, farLayer, w.z);
+}
+
+float3 TraceCloud(float3 ray, float3 background, float cosine, float sunUp) {
+    float4 layer = Object.CloudLayer, trace = Object.CloudTrace;
+    if (layer.z <= 0.0 || abs(ray.y) < 1e-4) return background;
+    float altitude = Object.SkyRight.w;
+    float2 roots = (float2(layer.x, layer.x + layer.y) - altitude) / ray.y;
+    float start = max(0.0, min(roots.x, roots.y));
+    float end = min(max(roots.x, roots.y), start + trace.y);
+    if (end <= start || start > trace.x) return background;
+    float stepKm = (end - start) / 8.0;
+    float3 origin = float3(Object.CloudOrigin.x, altitude, Object.CloudOrigin.y);
+    float g = Object.CloudOrigin.z;
+    float phase = (1.0 - g * g) / pow(max(0.01, 1.0 + g * g - 2.0 * g * cosine), 1.5);
+    float3 sunlight = Object.SkySun.rgb * max(0.0, sunUp) * (0.018 + 0.025 * phase);
+    float3 ambient = Object.AmbientLight.rgb * (0.5 + Object.CloudOrigin.w);
+    float3 scattered = 0.0;
+    float transmission = 1.0;
+    [loop] for (uint i = 0; i < 8; i++) {
+        float3 p = origin + ray * (start + (i + 0.5) * stepKm);
+        float height = saturate((p.y - layer.x) / layer.y);
+        float body = smoothstep(0.0, 0.2, height) * (1.0 - smoothstep(0.6, 1.0, height));
+        float noise = CloudNoise(p * (12.0 / trace.z) * float3(1,3,1));
+        float density = max(0.0, noise - (0.5 - layer.w * 0.5)) * body * layer.z;
+        float opacity = 1.0 - exp(-1000.0 * stepKm * density);
+        float3 light = sunlight * (0.25 + 0.75 * height) + ambient * (1.0 - Object.CloudAlbedo.w * (1.0 - height));
+        scattered += transmission * opacity * Object.CloudAlbedo.rgb * light;
+        transmission *= 1.0 - opacity;
+        if (transmission <= trace.w) break;
+    }
+    return background * transmission + scattered;
+}
+
+[earlydepthstencil]
+float4 SkyFragmentMain(DisplayFragment input) : SV_Target0 {
+    float2 screen = (2.0 * input.UV - 1.0) * float2(1.0, -1.0);
+    float3 view = normalize(float3(screen / Object.Lens.xy, 1.0));
+    float3 up = WorldUpInView(), right = Object.SkyRight.xyz;
+    float3 ray = float3(dot(view, right), dot(view, up), dot(view, cross(right, up)));
+    float sunUp = dot(up, Object.TowardLight.xyz);
+    float cosine = dot(view, Object.TowardLight.xyz);
+    float horizon = exp(-5.0 * abs(ray.y));
+    float daylight = smoothstep(-0.16, 0.08, sunUp);
+    float3 sky = Object.SkyColor.rgb * lerp(0.025, 1.0, daylight) * lerp(0.65, 1.55, horizon);
+    float disk = smoothstep(0.999985, 0.999992, cosine) * step(0.0, sunUp) * step(0.0, ray.y);
+    float aureole = pow(max(0.0, cosine), 12.0) * horizon * (1.0 - smoothstep(0.05, 0.35, sunUp));
+    sky += Object.SkySun.rgb * (disk + daylight * aureole * float3(0.015, 0.005, 0.001));
+    sky = TraceCloud(ray, sky, cosine, sunUp);
+    sky = ApplyHeightFog(sky, ray.y * 1e6, 1e6);
+    return float4(log2(1.0 + 256.0 * max(0.0, sky)), 0.0);
 }
 
 // LogHdr は RGBA16F、表示先は sRGB 形式を使用する。

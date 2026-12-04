@@ -36,18 +36,18 @@
          second build into the same outputs, which can collide with the solution's ("used by another process"). -->
     <MSBuild Condition="'@(CgeNavigationScene)' != ''" Projects="$(CgeEngineRoot)tools\Cook.Cli\Cook.Cli.csproj" Targets="Restore"
              Properties="Configuration=$(Configuration);Platform=AnyCPU;$(CgeNumericBuildProperties);MSBuildRestoreSessionId=$([System.Guid]::NewGuid())"
-             RemoveProperties="RuntimeIdentifier;SelfContained;PublishDir" BuildInParallel="false" />
+             RemoveProperties="RuntimeIdentifier;SelfContained;PublishDir;TargetFramework;TargetFrameworks" BuildInParallel="false" />
     <MSBuild Condition="'@(CgeNavigationScene)' != ''" Projects="$(CgeEngineRoot)tools\Cook.Cli\Cook.Cli.csproj" Targets="Build"
              Properties="Configuration=$(Configuration);Platform=AnyCPU;$(CgeNumericBuildProperties)"
-             RemoveProperties="RuntimeIdentifier;SelfContained;PublishDir" BuildInParallel="false">
+             RemoveProperties="RuntimeIdentifier;SelfContained;PublishDir;TargetFramework;TargetFrameworks" BuildInParallel="false">
       <Output TaskParameter="TargetOutputs" ItemName="_CgeNavigationCookCliAssembly" />
     </MSBuild>
     <MSBuild Condition="'@(CgeNavigationScene)' != ''" Projects="$(CgeNavigationCookProject)" Targets="Restore"
              Properties="Configuration=$(Configuration);Platform=AnyCPU;$(CgeNumericBuildProperties);MSBuildRestoreSessionId=$([System.Guid]::NewGuid())"
-             RemoveProperties="RuntimeIdentifier;SelfContained;PublishDir" BuildInParallel="false" />
+             RemoveProperties="RuntimeIdentifier;SelfContained;PublishDir;TargetFramework;TargetFrameworks" BuildInParallel="false" />
     <MSBuild Condition="'@(CgeNavigationScene)' != ''" Projects="$(CgeNavigationCookProject)" Targets="Build"
              Properties="Configuration=$(Configuration);Platform=AnyCPU;$(CgeNumericBuildProperties)"
-             RemoveProperties="RuntimeIdentifier;SelfContained;PublishDir" BuildInParallel="false">
+             RemoveProperties="RuntimeIdentifier;SelfContained;PublishDir;TargetFramework;TargetFrameworks" BuildInParallel="false">
       <Output TaskParameter="TargetOutputs" ItemName="_CgeNavigationCookModuleAssembly" />
     </MSBuild>
     <PropertyGroup Condition="'@(CgeNavigationScene)' != ''">

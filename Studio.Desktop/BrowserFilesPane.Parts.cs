@@ -8,8 +8,7 @@ namespace AIGameEngine.Studio;
 
 public sealed partial class BrowserFilesPane {
     private void UpdateScenePartControls(bool Ready){
-        this.SaveScenePartButton.IsEnabled=Ready&&this.IsScene&&this.SelectedNode?.Parent!=null&&
-            this.NodeComponents is { } Node&&Node["children"] is not JsonArray {Count:>0};
+        this.SaveScenePartButton.IsEnabled=Ready&&this.IsScene&&this.SelectedNode?.Parent!=null&&this.NodeComponents!=null;
         this.ScenePartsBox.IsEnabled=Ready&&this.IsScene;
         this.PlaceScenePartButton.IsEnabled=Ready&&this.IsScene&&this.ScenePartsBox.SelectedItem!=null;
     }

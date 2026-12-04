@@ -9,7 +9,8 @@ namespace AIGameEngine.Authoring;
 
 public sealed record BlenderObjectReference(string Name,string Type,string? Library,bool Editable);
 public sealed record ImportedAsset(string Id,string Kind,string Name,string Detail,string? AssetPath=null,bool HasSkin=false,
-    int SourceIndex=-1,GeometryBoxRule? Box=null,string? PreviewImage=null,BlenderObjectReference? BlenderObject=null){
+    int SourceIndex=-1,GeometryBoxRule? Box=null,string? PreviewImage=null,BlenderObjectReference? BlenderObject=null,
+    string? AnimationModelPath=null){
     public const string AudioKind="オーディオ";
 }
 public sealed record AssetSource(string Id,string Path,ImportedAsset[] Children);
@@ -55,18 +56,33 @@ public sealed partial class GameWorkspace {
     }
     public string ResolveImportedIdleClip(string Game,AssetSource Source,ImportedAsset Clip,string MeshPath){
         var Prefix="Assets/Imported/"+Source.Id+"/";
-        var FileName=Path.GetFileName(MeshPath);
-        if(!ValidAssetId(Source.Id)||Clip.Kind!="アニメーション"||MeshPath!=Prefix+FileName||
-            Path.GetExtension(FileName)!=".glb"||Clip.Name.IndexOfAny([':', '/', '\\'])>=0){
-            throw new InvalidOperationException("同じ元ファイルから取り込んだ骨格と、名前付きのアニメーションを選んでください。");
+        if(!ValidAssetId(Source.Id)||Clip.Kind!="アニメーション"||Clip.Name.IndexOfAny([':', '/', '\\'])>=0){
+            throw new InvalidOperationException("名前付きのアニメーションを選んでください。");
         }
-        var Folder=Path.Combine(AssetImportDirectory(Game),Source.Id);
-        var Input=Path.Combine(Folder,FileName);
-        if(!PathIsOrdinary(Folder)||!PathIsOrdinary(Input)){throw new IOException("リンクした素材には適用できません。");}
-        if(!AssetGltf.Read(Input).AnimatesMesh(Clip.Name)){
-            throw new InvalidOperationException("このクリップで動くボーンが骨格にないか、クリップ名が重複しています。");
+        var Target=ReadImportedModel(MeshPath);
+        if(MeshPath.StartsWith(Prefix,StringComparison.Ordinal)&&Target.AnimatesMesh(Clip.Name)){
+            return MeshPath+":"+Clip.Name;
         }
-        return MeshPath+":"+Clip.Name;
+        var Motion=Clip.AnimationModelPath;
+        if(Target.HasSkinnedMesh&&Target.HasHumanoidMapping&&
+            Motion==Prefix+AssetId("humanoid-clips")+".glb"){
+            var Donor=ReadImportedModel(Motion);
+            if(Donor.HasHumanoidMapping&&Donor.HasAnimation(Clip.Name)){return Motion+":"+Clip.Name;}
+        }
+        throw new InvalidOperationException("クリップと対象モデルの骨格を対応付けられません。");
+
+        AssetGltf ReadImportedModel(string Reference){
+            var Parts=Reference.Split('/');
+            if(Parts.Length!=4||Parts[0]!="Assets"||Parts[1]!="Imported"||!ValidAssetId(Parts[2])||
+                Parts[3]!=Path.GetFileName(Parts[3])||!Parts[3].EndsWith(".glb",StringComparison.Ordinal)||
+                Parts[3].IndexOfAny(Path.GetInvalidFileNameChars())>=0){
+                throw new InvalidOperationException("アセット一覧から取り込んだモデルを選んでください。");
+            }
+            var Folder=Path.Combine(AssetImportDirectory(Game),Parts[2]);
+            var FileName=Path.Combine(Folder,Parts[3]);
+            if(!PathIsOrdinary(Folder)||!PathIsOrdinary(FileName)){throw new IOException("リンクした素材には適用できません。");}
+            return AssetGltf.Read(FileName);
+        }
     }
 
     /// <summary>
@@ -172,15 +188,34 @@ public sealed partial class GameWorkspace {
         return File.Exists(Manifest)&&File.GetLastWriteTimeUtc(Source.Path)>File.GetLastWriteTimeUtc(Manifest);
     }
 
-    public async Task<AssetSource> ImportAssetAsync(string Game,string SourcePath,CancellationToken Token){
+    public Task<AssetSource> ImportAssetAsync(string Game,string SourcePath,CancellationToken Token)=>
+        ImportAssetAsync(Game,SourcePath,null,Token);
+
+    public Task<AssetSource> ReplaceAssetSourceAsync(string Game,AssetSource Previous,string SourcePath,CancellationToken Token)=>
+        ImportAssetAsync(Game,SourcePath,Previous,Token);
+
+    private async Task<AssetSource> ImportAssetAsync(string Game,string SourcePath,AssetSource? Replace,CancellationToken Token){
         SourcePath=Path.GetFullPath(SourcePath);
         var Extension=Path.GetExtension(SourcePath).ToLowerInvariant();
-        if(Extension is not (".glb" or ".gltf" or ".blend" or ".fbx" or ".wav")){
-            throw new InvalidDataException("対応形式は .blend、.fbx、.glb、.gltf、.wav です。");
+        if(Extension is not (".glb" or ".gltf" or ".blend" or ".fbx" or ".vrm" or ".wav")){
+            throw new InvalidDataException("対応形式は .blend、.fbx、.glb、.gltf、.vrm、.wav です。");
         }
         var Project=Open(Game);
         var Root=AssetImportDirectory(Game);
-        var SourceId=AssetId(OperatingSystem.IsWindows()?SourcePath.ToUpperInvariant():SourcePath);
+        var PathComparison=OperatingSystem.IsWindows()?StringComparison.OrdinalIgnoreCase:StringComparison.Ordinal;
+        var Sources=ImportedAssets(Game);
+        var Existing=Sources.FirstOrDefault(Item=>Item.Path.Equals(SourcePath,PathComparison));
+        if(Replace!=null){
+            if(!Sources.Any(Item=>Item.Id==Replace.Id&&Item.Path.Equals(Replace.Path,PathComparison))){
+                throw new IOException("元ファイルの登録先が変更されています。素材一覧を更新してください。");
+            }
+            if(Existing!=null&&Existing.Id!=Replace.Id){
+                throw new InvalidOperationException("このファイルは別の素材として登録済みです。 "+SourcePath);
+            }
+        }
+        var Registered=Replace??Existing;
+        var SourceId=Registered?.Id??AssetId(OperatingSystem.IsWindows()?SourcePath.ToUpperInvariant():SourcePath);
+        if(Registered==null&&Sources.Any(Item=>Item.Id==SourceId)){SourceId=AssetId(Guid.NewGuid().ToString("N"));}
         var Destination=Path.Combine(Root,SourceId);
         var Stage=Directory.CreateDirectory(Path.Combine(Project,".asset-import-"+Guid.NewGuid().ToString("N"))).FullName;
         try{
@@ -193,9 +228,14 @@ public sealed partial class GameWorkspace {
             var RelativeFolder="Assets/Imported/"+SourceId;
             var Manifest=Path.Combine(Destination,"source.json");
             AssetSource? Prior=null;
-            if(Extension!=".wav"&&File.Exists(Manifest)){
+            string? PriorJson=null;
+            if(File.Exists(Manifest)){
                 if(!PathIsOrdinary(Destination)||!PathIsOrdinary(Manifest)){throw new IOException("アセット索引にリンクは使用できません。");}
-                Prior=JsonSerializer.Deserialize<AssetSource>(File.ReadAllText(Manifest));
+                PriorJson=File.ReadAllText(Manifest);
+                Prior=JsonSerializer.Deserialize<AssetSource>(PriorJson);
+            }
+            if(Registered?.Id!=Prior?.Id||!string.Equals(Registered?.Path,Prior?.Path,PathComparison)){
+                throw new IOException("取り込み中に素材の登録が変わりました。素材一覧を更新してください。");
             }
             var Children=Extension==".wav"
                 ?new[]{await ImportAudioAsync(ReadPath,Stage,RelativeFolder,Token).ConfigureAwait(false)}
@@ -207,6 +247,10 @@ public sealed partial class GameWorkspace {
             Directory.CreateDirectory(Root);
             using var Lease=new FileStream(Path.Combine(Project,".authoring.lock"),FileMode.OpenOrCreate,FileAccess.ReadWrite,FileShare.None);
             Token.ThrowIfCancellationRequested();
+            if((File.Exists(Manifest)?File.ReadAllText(Manifest):null)!=PriorJson||
+                ImportedAssets(Game).Any(Item=>Item.Id!=SourceId&&Item.Path.Equals(SourcePath,PathComparison))){
+                throw new IOException("取り込み中に素材の登録が変わりました。素材一覧を更新してください。");
+            }
             var Previous=Path.Combine(Project,".asset-backup-"+Guid.NewGuid().ToString("N"));
             if(Directory.Exists(Destination)){
                 if(!PathIsOrdinary(Destination)){throw new IOException("インポート先にリンクは使用できません。");}

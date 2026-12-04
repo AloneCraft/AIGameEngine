@@ -87,6 +87,12 @@ internal sealed class TopDownScoreReviewProbe(WorkspaceOptions Options,string Ev
         Console.WriteLine($"AI review: {Initial} -> {AiValue} -> {Initial}");
 
         var Assembly=Path.Combine(AppContext.BaseDirectory,"Mcp.dll");
+        if(!File.Exists(Assembly)){
+            var Configuration=typeof(TopDownScoreReviewProbe).Assembly.GetCustomAttributes(false)
+                .OfType<System.Reflection.AssemblyConfigurationAttribute>().Single().Configuration;
+            Assembly=Path.Combine(Options.Engine,"Mcp","bin",Configuration,"net10.0","Mcp.dll");
+        }
+        if(!File.Exists(Assembly)){throw new FileNotFoundException("MCP サーバーをビルドしてください。",Assembly);}
         await using var Client=await McpClient.CreateAsync(new StdioClientTransport(new(){
             Name="aigameengine-score-review",Command="dotnet",Arguments=[Assembly,"--engine",Options.Engine,"--games",Options.Games]
         }),cancellationToken:Timeout.Token);
@@ -134,7 +140,34 @@ internal sealed class TopDownScoreReviewProbe(WorkspaceOptions Options,string Ev
             Click("ApplyReviewButton");
             await WaitUntil(()=>Find<TextBlock>("Status").Text.Contains("変更され",StringComparison.Ordinal));
             if(Find<Button>("UndoMcpButton").IsEnabled||Points()!=3){throw new InvalidDataException("MCP の競合が保持されません。");}
+            var Conflict=Find<TextBlock>("Status").Text;
+            Console.WriteLine("MCP conflict: "+Conflict);
+            if(!Conflict.Contains(Level,StringComparison.Ordinal)||!Conflict.Contains("再読込",StringComparison.Ordinal)){
+                throw new InvalidDataException("競合したシーンと再読込の操作が画面に表示されません。");
+            }
+            ReloadFromSettings();
+            Arguments["revision"]=(await Call("studio_inspect_scene",new(){["name"]=Game})).GetProperty("revision").GetString();
+            await Call("studio_propose_scene",Arguments);
+            CheckDiff($"3 → {McpValue}");
+            Click("ApplyReviewButton");
+            await WaitUntil(()=>Find<Button>("UndoMcpButton").IsEnabled);
+            if(Points()!=3){throw new InvalidDataException("再提案が明示保存前に書き込まれました。");}
+            Click("SaveButton");
+            await WaitUntil(()=>Points()==McpValue);
+            var Expected=SceneEditing.ApplyBatch(Baseline,[new SceneEditOperation("set_member",Id:TargetMember.Id,
+                Component:TargetMember.Type,Member:Member){Value=JsonSerializer.SerializeToElement(McpValue)}]);
+            if(!System.Text.Json.Nodes.JsonNode.DeepEquals(System.Text.Json.Nodes.JsonNode.Parse(Expected),
+                System.Text.Json.Nodes.JsonNode.Parse(Workspace.Read(Game,Level).Text))){
+                throw new InvalidDataException("再提案で出口の必要数以外にも差分が発生しました。");
+            }
+            SaveEvidence("recovered",McpValue);
+            Click("UndoMcpButton");
+            await WaitUntil(()=>!Find<Button>("UndoMcpButton").IsEnabled);
+            Click("SaveButton");
+            await WaitUntil(()=>Points()==3);
+            Console.WriteLine("MCP conflict recovery: reload -> review 3 to 1 -> save 1 -> undo and save 3");
             Workspace.Save(Game,Level,Baseline.Text,Workspace.Read(Game,Level).Revision);
+            ReloadFromSettings();
             Find<TextBox>("Prompt").Text=Prompt;
             Click("SendPromptButton");
             await WaitUntil(()=>ReviewLayer.Visibility==Visibility.Visible);
@@ -147,6 +180,12 @@ internal sealed class TopDownScoreReviewProbe(WorkspaceOptions Options,string Ev
             Console.WriteLine("AI・MCP ともに、確認中に外部で保存された値 3 を保持しました。");
         }
 
+        void ReloadFromSettings(){
+            Click("StudioSettingsButton");
+            var Panel=(StackPanel)Find<ScrollViewer>("SettingsScroll").Content;
+            var Reload=Panel.Children.OfType<Button>().Single(Button=>Equals(Button.Content,"再読込"));
+            ((IInvokeProvider)new ButtonAutomationPeer(Reload)).Invoke();
+        }
         void ChangeOnDisk(Document Before)=>SceneEditing.SetMember(Workspace,Game,Level,Before.Revision,TargetMember.Id,
             TargetMember.Type,Member,JsonSerializer.SerializeToElement(3));
         int Points()=>SceneEditing.Inspect(Workspace.Read(Game,Level),TargetMember.Id)["components"]!.AsArray()

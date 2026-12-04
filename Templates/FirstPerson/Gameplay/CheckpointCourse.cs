@@ -29,6 +29,7 @@ public sealed class CoursePlayer {
     public Entity Entity;
     public Transform Spawn;
     public bool ResetPosition;
+    public bool ReachedExitThisRun;
 }
 
 [SystemPhase(SystemPhase.PostPhysics)]
@@ -70,7 +71,10 @@ internal struct OperateCourseExit:ISystem {
             !CheckpointCourse.Inside(Body.Position.F,Pose.Position.F,LogicalScalar.FromRatio(3,2))||
             !CheckpointCourse.Inside(Body.Position.U,Pose.Position.U-LogicalScalar.FromInt64(5),LogicalScalar.FromInt64(2))){return;}
         Course.Finished=true;
-        if(State.World.TrySetComponent(Parent.Entity,Course)){Store.Save(Course);}
+        if(State.World.TrySetComponent(Parent.Entity,Course)){
+            Player.ReachedExitThisRun=true;
+            Store.Save(Course);
+        }
     }
 }
 
@@ -80,10 +84,15 @@ internal struct CourseSession:ISystem {
     private (int Mask,int Required,bool Finished,string? Error)? Displayed;
     public void Update(in CourseActions Actions,ref CheckpointCourse Course,ref ScreenText Hud,CoursePlayer Player,CourseProgressStore Store){
         if(!Started||Actions.Continue.Pressed){
-            if(Store.Load(ref Course)){Player.ResetPosition=true;}
+            if(Store.Load(ref Course)){Player.ResetPosition=true;Player.ReachedExitThisRun=false;}
             Started=true;
         }
-        if(Actions.NewGame.Pressed){Course.CollectedMask=0;Course.Finished=false;Player.ResetPosition=true;}
+        if(Actions.NewGame.Pressed){
+            Course.CollectedMask=0;
+            Course.Finished=false;
+            Player.ResetPosition=true;
+            Player.ReachedExitThisRun=false;
+        }
         if(Actions.Save.Pressed){Store.Save(Course);}
         var Current=(Course.CollectedMask,Course.RequiredCount,Course.Finished,Store.Error);
         if(Displayed==Current){return;}

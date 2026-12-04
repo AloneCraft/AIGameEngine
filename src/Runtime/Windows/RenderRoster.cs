@@ -74,6 +74,7 @@ internal sealed class RenderRoster {
             ||World.TryGetComponent(Source,out FragmentMesh _));
     private readonly Dictionary<(string Path,int Fragment),StageSceneDataBuilder.AssetObject[]>FragmentObjects=new();
     private readonly Dictionary<(Vector3 Outer,Vector3 Interior),(int Outer,int Interior)>FragmentMaterials=new();
+    private readonly Dictionary<StageMaterialCreateInfo,int>CutVisualMaterials=new();
     /// <summary>
     /// ADR-0078/M0113：<see cref="FragmentMesh"/>を持つEntityにオブジェクトを割り当てる。破片の外側と切断面の三角形を2つのメッシュとして扱う
     ///（アセット内の各破片につき一度作成）。色の組ごとに単色マテリアルを2つ用意する。アセットを読み込めない場合は一度だけ報告し、描画しない。
@@ -84,37 +85,69 @@ internal sealed class RenderRoster {
         var FullPath=ContentRoot.Resolve(Mesh.AssetPath);
         if(this.FailedAssets.Contains(FullPath)){ return; }
         if(!this.FragmentObjects.TryGetValue((FullPath,Mesh.Fragment),out var Objects)){
-            if(!PrefractureAssetCache.TryGet(FullPath,out var Asset,out var Error)){
-                this.Fail(FullPath,Error);
-                return;
-            }
-            if((uint)Mesh.Fragment>=(uint)Asset.Fragments.Count){
-                var Key=$"{FullPath}#{Mesh.Fragment}";
-                if(!this.FailedAssets.Contains(Key)){ this.Fail(Key,$"The prefracture asset '{FullPath}' has no fragment {Mesh.Fragment}."); }
-                return;
-            }
-            if(!this.FragmentMaterials.TryGetValue((Mesh.OuterColor,Mesh.InteriorColor),out var Materials)){
-                if(Renderer.FreeMaterialSlots<2){
-                    this.Fail(FullPath,"The renderer has no room for the materials of a fragment.");
-                    return;
-                }
-                StageMaterialCreateInfo Outer=new(){ BaseColorFactor=new Vector4(Mesh.OuterColor,1f),RoughnessFactor=0.8f,MetallicFactor=0f };
-                StageMaterialCreateInfo Interior=new(){ BaseColorFactor=new Vector4(Mesh.InteriorColor,1f),RoughnessFactor=0.95f,MetallicFactor=0f };
-                Materials=(Renderer.AddMaterial(Outer),Renderer.AddMaterial(Interior));
-                this.MaterialEmission.Add(EmissionOf(Outer));
-                this.MaterialEmission.Add(EmissionOf(Interior));
-                this.FragmentMaterials.Add((Mesh.OuterColor,Mesh.InteriorColor),Materials);
-            }
-            List<StageSceneDataBuilder.AssetObject>Made=[];
-            foreach(var Slot in (ReadOnlySpan<byte>)[FractureMesh.OuterSlot,FractureMesh.InteriorSlot]){
-                if(FragmentMeshBuilder.Build(Asset,Mesh.Fragment,Slot) is not { }Part){ continue; }
-                var MeshIndex=Renderer.AddMesh(Part);
-                Made.Add(new StageSceneDataBuilder.AssetObject(MeshIndex,Slot==FractureMesh.OuterSlot?Materials.Outer:Materials.Interior,Matrix4x4.Identity));
-            }
-            Objects=[.. Made];
+            if(RuntimeCutVisualCache.Find(FullPath,Mesh.Fragment) is { } Visuals){
+                if(!this.TryBuildCutVisuals(FullPath,Visuals,Renderer,Host,out Objects)){return;}
+            }else if(!this.TryBuildFractureMesh(FullPath,Mesh,Renderer,out Objects)){return;}
             this.FragmentObjects.Add((FullPath,Mesh.Fragment),Objects);
         }
         this.BindObjects(Source,in Transform,Objects,Renderer,Host,ref State);
+    }
+
+    private bool TryBuildCutVisuals(string Path,IReadOnlyList<CutVisualPart> Visuals,RenderServer Renderer,EngineHost Host,
+        out StageSceneDataBuilder.AssetObject[] Objects){
+        Objects=[];
+        var Missing=Visuals.Select(Visual=>Visual.Material).Distinct().Where(Material=>!this.CutVisualMaterials.ContainsKey(Material)).ToArray();
+        if(Renderer.FreeMaterialSlots<Missing.Length){
+            this.Fail(Path,"The renderer has no room for the materials of a cut mesh.");
+            return false;
+        }
+        var First=Renderer.MaterialCount;
+        foreach(var Material in Missing){
+            this.CutVisualMaterials.Add(Material,Renderer.AddMaterial(Material));
+            this.MaterialEmission.Add(EmissionOf(Material));
+        }
+        Host.AppendWorldGridMaterials(First,Missing);
+        Objects=[..Visuals.Select(Visual=>{
+            var Mesh=Renderer.AddMesh(Visual.Mesh);
+            var Material=this.CutVisualMaterials[Visual.Material];
+            this.NoteEmissiveMesh(Mesh,Material,Visual.Mesh);
+            return new StageSceneDataBuilder.AssetObject(Mesh,Material,Visual.Local);
+        })];
+        return true;
+    }
+
+    private bool TryBuildFractureMesh(string FullPath,in FragmentMesh Mesh,RenderServer Renderer,
+        out StageSceneDataBuilder.AssetObject[] Objects){
+        Objects=[];
+        if(!PrefractureAssetCache.TryGet(FullPath,out var Asset,out var Error)){
+            this.Fail(FullPath,Error);
+            return false;
+        }
+        if((uint)Mesh.Fragment>=(uint)Asset.Fragments.Count){
+            var Key=$"{FullPath}#{Mesh.Fragment}";
+            if(!this.FailedAssets.Contains(Key)){ this.Fail(Key,$"The prefracture asset '{FullPath}' has no fragment {Mesh.Fragment}."); }
+            return false;
+        }
+        if(!this.FragmentMaterials.TryGetValue((Mesh.OuterColor,Mesh.InteriorColor),out var Materials)){
+            if(Renderer.FreeMaterialSlots<2){
+                this.Fail(FullPath,"The renderer has no room for the materials of a fragment.");
+                return false;
+            }
+            StageMaterialCreateInfo Outer=new(){ BaseColorFactor=new Vector4(Mesh.OuterColor,1f),RoughnessFactor=0.8f,MetallicFactor=0f };
+            StageMaterialCreateInfo Interior=new(){ BaseColorFactor=new Vector4(Mesh.InteriorColor,1f),RoughnessFactor=0.95f,MetallicFactor=0f };
+            Materials=(Renderer.AddMaterial(Outer),Renderer.AddMaterial(Interior));
+            this.MaterialEmission.Add(EmissionOf(Outer));
+            this.MaterialEmission.Add(EmissionOf(Interior));
+            this.FragmentMaterials.Add((Mesh.OuterColor,Mesh.InteriorColor),Materials);
+        }
+        List<StageSceneDataBuilder.AssetObject>Made=[];
+        foreach(var Slot in (ReadOnlySpan<byte>)[FractureMesh.OuterSlot,FractureMesh.InteriorSlot]){
+            if(FragmentMeshBuilder.Build(Asset,Mesh.Fragment,Slot) is not { }Part){ continue; }
+            var MeshIndex=Renderer.AddMesh(Part);
+            Made.Add(new StageSceneDataBuilder.AssetObject(MeshIndex,Slot==FractureMesh.OuterSlot?Materials.Outer:Materials.Interior,Matrix4x4.Identity));
+        }
+        Objects=[.. Made];
+        return true;
     }
     private void NoteEmissiveMesh(int MeshIndex,int MaterialIndex,StageMeshCreateInfo Mesh){
         if(IsEmissive(this.MaterialEmission[MaterialIndex].Nits)&&HasLightPatchShape(Mesh)){

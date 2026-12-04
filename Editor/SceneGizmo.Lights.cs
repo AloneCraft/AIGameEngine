@@ -3,6 +3,7 @@ using System.Numerics;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using AIGameEngine.Authoring;
+using CSharpGameEngine.Rendering;
 
 namespace AIGameEngine.Editor;
 
@@ -22,8 +23,18 @@ internal sealed partial class SceneGizmo{
     private LightHandle? LightDrag;
     private LightHandle? HoveredLight;
     private (string Key,JsonObject Value)? LightPreview;
+    private SolarAngles? DragSunStart;
+    private bool HoverSun;
+    internal SolarAngles? SunPreview { get; private set; }
+    private const string SunEdit=SceneEditing.SunPositionType+"/Direction";
 
     internal static string ApplyEdit(Document Doc,string Id,string Member,JsonElement Value){
+        if(Member==SunEdit){
+            var Members=SceneEditing.Inspect(Doc,Id)["components"]!.AsArray().OfType<JsonObject>()
+                .Single(Item=>(string?)Item["type"]==SceneEditing.SunPositionType)["members"];
+            return SceneEditing.EditMembers(Doc,Id,new[]{"Mode","AzimuthDegrees","ElevationDegrees"}
+                .Select(Key=>new SceneMemberEdit(SceneEditing.SunPositionType,Key,Members?[Key],JsonNode.Parse(Value.GetProperty(Key).GetRawText()))));
+        }
         var Parts=Member.Split('/');
         if(Parts.Length==1){return SceneEditing.SetTransform(Doc,Id,Member,Value);}
         if(Parts.Length!=2||!LightComponents.Any(Component=>Component.Type==Parts[0])||Parts[1] is not ("Range" or "Cone")){
@@ -36,10 +47,47 @@ internal sealed partial class SceneGizmo{
 
     internal LightGuide[] LightGuides()=>this.BuildLightGuides(out _);
 
+    private JsonObject? SelectedSun=>this.Selected?.Node["components"]?.AsArray().OfType<JsonObject>()
+        .FirstOrDefault(Component=>(string?)Component["type"]==SceneEditing.SunPositionType);
+
+    private bool TryBeginSun(Vector2 Cursor,bool Shortcut){
+        if(this.SelectedSun is not { } Sun||!SceneEditing.TryReadSunAngles(Sun["members"],out var Angles)){return false;}
+        if(!Shortcut&&(Sun["members"]?["Mode"]?.ToString()=="Geographic"
+            ||this.ProjectSunMarker(Angles) is not { } Point||Vector2.DistanceSquared(Cursor,Point)>100)){
+            return false;
+        }
+        this.DragSunStart=Angles;
+        return true;
+    }
+
+    internal bool BeginSolarShortcut(Point Point){
+        this.CancelDrag();
+        this.Start=Point;
+        return this.TryBeginSun(new Vector2(Point.X,Point.Y),Shortcut:true);
+    }
+
+    private Vector2? ProjectSunMarker(SolarAngles Angles)=>this.SelectedPosition is { } Position
+        ?this.Project(Position+Angles.TowardSun()*this.SunGuideRadius(Position)):null;
+
+    private float SunGuideRadius(Vector3 Position)=>Math.Clamp(Vector3.Distance(Position,this.Eye)*.23f,.6f,25);
+
+    private (string Key,JsonObject Value)? EvaluateSun(Point Location){
+        this.SunPreview=null;
+        if(this.DragSunStart is not { } Start||Location==this.Start){return null;}
+        var Angles=new SolarAngles(SolarAngles.Wrap(Start.AzimuthDegrees+(Location.X-this.Start.X)*.6f),
+            Math.Clamp(Start.ElevationDegrees-(Location.Y-this.Start.Y)*.6f,-90,90));
+        this.SunPreview=Angles;
+        return (SunEdit,new(){["Mode"]="Manual",["AzimuthDegrees"]=Angles.AzimuthDegrees,["ElevationDegrees"]=Angles.ElevationDegrees});
+    }
+
     internal bool UpdateLightHover(Point Point){
         var Next=this.LightDrag??this.PickLight(new Vector2(Point.X,Point.Y));
-        if(Next==this.HoveredLight){return false;}
+        var Hover=this.SelectedSun is { } Sun&&Sun["members"]?["Mode"]?.ToString()!="Geographic"
+            &&SceneEditing.TryReadSunAngles(Sun["members"],out var Angles)&&this.ProjectSunMarker(Angles) is { } Marker
+            &&Vector2.DistanceSquared(new Vector2(Point.X,Point.Y),Marker)<=100;
+        if(Next==this.HoveredLight&&Hover==this.HoverSun){return false;}
         this.HoveredLight=Next;
+        this.HoverSun=Hover;
         return true;
     }
 
@@ -58,12 +106,31 @@ internal sealed partial class SceneGizmo{
             Up=Vector3.Normalize(Vector3.TransformNormal(Up,this.PreviewTransform));
         }
         var WidgetSize=Math.Clamp(Vector3.Distance(Origin,this.Eye)*.15f,.5f,100);
+        if(this.SelectedSun is { } Solar&&SceneEditing.TryReadSunAngles(Solar["members"],out var SavedSun)){
+            var Angles=this.SunPreview??SavedSun;
+            var Radius=this.SunGuideRadius(Origin);
+            Ring(Origin,Vector3.UnitX*Radius,Vector3.UnitZ*Radius);
+            var Azimuth=(new SolarAngles(Angles.AzimuthDegrees,0)).TowardSun();
+            var Arc=new Vector3[33];
+            for(var I=0;I<Arc.Length;I++){
+                var Angle=(I/(Arc.Length-1f)-.5f)*MathF.PI;
+                Arc[I]=Origin+Radius*(Azimuth*MathF.Cos(Angle)+Vector3.UnitY*MathF.Sin(Angle));
+            }
+            Add(Arc);
+            var Tip=Origin+Angles.TowardSun()*Radius;
+            Add([Origin,Tip]);
+            if(this.ProjectSunMarker(Angles) is { } Marker){
+                Result.Add(new([],Marker,$"太陽  方位 {Angles.AzimuthDegrees:0.#}°  高度 {Angles.ElevationDegrees:0.#}°",
+                    this.DragSunStart!=null||this.HoverSun));
+            }
+        }
         foreach(var Component in H.Node["components"]!.AsArray().OfType<JsonObject>()){
             var Definition=LightComponents.FirstOrDefault(Item=>Item.Type==(string?)Component["type"]);
             if(Definition==null){continue;}
             var Values=Component["members"];
             var Range=Read("Range","Meters",10);
             if(Definition.Shape==LightShape.Direction){
+                if(this.SelectedSun!=null){continue;}
                 var Tip=Origin+Forward*WidgetSize*1.6f;
                 Add([Origin,Tip,Tip-Forward*WidgetSize*.25f+Right*WidgetSize*.12f]);
                 Add([Tip,Tip-Forward*WidgetSize*.25f-Right*WidgetSize*.12f]);

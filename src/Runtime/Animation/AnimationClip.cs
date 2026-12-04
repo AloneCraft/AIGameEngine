@@ -9,19 +9,26 @@ public sealed class AnimationClip {
     private readonly record struct Track(ModelKeys<Vector3>?Translation,ModelKeys<Quaternion>?Rotation,ModelKeys<Vector3>?Scale);
     private readonly (int Joint,Track Track)[]Tracks;
     private readonly float StartSeconds;
-    private AnimationClip(string Name,float Start,float Duration,(int Joint,Track Track)[]Tracks){
+    private readonly HumanoidRetargeting? Retargeting;
+    private AnimationClip(string Name,float Start,float Duration,(int Joint,Track Track)[]Tracks,HumanoidRetargeting? Retargeting=null){
         this.Name=Name;
         this.DurationSeconds=Duration;
         this.StartSeconds=Start;
         this.Tracks=Tracks;
+        this.Retargeting=Retargeting;
     }
     public string Name { get; }
     public float DurationSeconds { get; }
-    public int BoundTrackCount=>this.Tracks.Length;
+    public int BoundTrackCount=>this.Retargeting?.BoundTrackCount??this.Tracks.Length;
     public static AnimationClip Bind(ModelAnimationClipData Clip,Skeleton Skeleton){
         ArgumentNullException.ThrowIfNull(Clip);ArgumentNullException.ThrowIfNull(Skeleton);
         if(!float.IsFinite(Clip.StartSeconds)||!float.IsFinite(Clip.EndSeconds)||Clip.EndSeconds<Clip.StartSeconds){ throw new InvalidDataException("Animation clip time range is invalid."); }
         return new(Clip.Name,Clip.StartSeconds,Clip.EndSeconds-Clip.StartSeconds,[..Clip.Tracks.Select(Value=>(Skeleton.IndexOf(Value.JointName),new Track(Value.Translation,Value.Rotation,Value.Scale))).Where(static Pair=>Pair.Item1>=0)]);
+    }
+    internal static AnimationClip BindHumanoid(ModelAnimationClipData Clip,Skeleton Source,Skeleton Target){
+        var Bound=Bind(Clip,Source);
+        var Retargeting=new HumanoidRetargeting(Source,Target,Bound);
+        return new(Clip.Name,Clip.StartSeconds,Bound.DurationSeconds,[],Retargeting);
     }
     /// <summary><paramref name="Loop"/> が有効なら <paramref name="Time"/> をクリップ内に折り返す。無効なら両端の範囲に収める。</summary>
     public float ClipTime(float Time,bool Loop){
@@ -35,6 +42,7 @@ public sealed class AnimationClip {
         return Wrapped<0f?Wrapped+this.DurationSeconds:Wrapped;
     }
     public void Sample(Skeleton Skeleton,float Time,bool Loop,Span<JointPose>Pose){
+        if(this.Retargeting is { } Retargeting){Retargeting.Sample(Skeleton,Time,Loop,Pose);return;}
         Skeleton.Rest.CopyTo(Pose);
         var Local=this.StartSeconds+this.ClipTime(Time,Loop);
         foreach(var (Joint,Track) in this.Tracks){

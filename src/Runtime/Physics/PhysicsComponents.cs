@@ -53,6 +53,8 @@ public struct Collider() {
     public PhysicsLayerMask CollidesWith = PhysicsLayerMask.All;
     public string? Asset;
     public bool IsTrigger;
+    /// <summary>静的ボックスを ECS の親子変換に追従させる。正の一様スケールに対応する。</summary>
+    public bool FollowTransformHierarchy;
 }
 
 [SceneComponentOrder(SceneComponentCategory.Spatial,21)]

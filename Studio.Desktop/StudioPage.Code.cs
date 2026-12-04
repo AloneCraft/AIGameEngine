@@ -57,7 +57,7 @@ public sealed partial class StudioPage{
         if(Args.ClickedItem is Choice Item){this.HideSuggestions();await this.GuardCode(Item.Pick);}
     }
     private async void CodeChanged(object Sender,TextChangedEventArgs Args){
-        if(this.IsLoaded){this.UpdateSceneHistoryButtons();}
+        if(this.IsLoaded){this.UpdateDocumentState();}
         this.HideSuggestions();
         this.RefreshFlow();
         if(!this.CanAnalyze||!this.IsLoaded||!this.HasChanges){return;}

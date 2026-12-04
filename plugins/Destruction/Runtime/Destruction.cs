@@ -9,7 +9,7 @@ namespace CSharpGameEngine.Destruction;
 /// すべての処理を破壊可能オブジェクトの物理安定 ID 順に行うため、毎回同じ実行結果になる。
 /// </summary>
 [EngineService]
-public sealed class Destruction {
+public sealed partial class Destruction {
     internal sealed class Instance(Entity Root,ulong RootStableId,string AssetPath,FractureState State,Destructible Settings,Collider Collider,bool Dynamic,RigidBody Body) {
         internal readonly Entity Root=Root;
         internal readonly ulong RootStableId=RootStableId;

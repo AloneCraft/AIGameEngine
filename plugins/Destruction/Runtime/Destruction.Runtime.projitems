@@ -6,6 +6,8 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="$(MSBuildThisFileDirectory)Destruction.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Destruction.PlaneCut.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)ImpactFracture.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)DestructionComponents.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)DestructionDefaults.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)DestructionSystems.cs" />

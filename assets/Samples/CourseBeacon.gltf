@@ -1,0 +1,94 @@
+{
+  "asset": {
+    "version": "2.0",
+    "generator": "AIGameEngine Studio"
+  },
+  "scene": 0,
+  "scenes": [
+    {
+      "nodes": [
+        0
+      ]
+    }
+  ],
+  "nodes": [
+    {
+      "name": "Course Beacon",
+      "mesh": 0
+    }
+  ],
+  "meshes": [
+    {
+      "name": "Triangle",
+      "primitives": [
+        {
+          "attributes": {
+            "POSITION": 0,
+            "NORMAL": 1
+          },
+          "material": 0
+        }
+      ]
+    }
+  ],
+  "materials": [
+    {
+      "name": "Amber",
+      "doubleSided": true,
+      "pbrMetallicRoughness": {
+        "baseColorFactor": [
+          1,
+          0.32,
+          0.025,
+          1
+        ],
+        "metallicFactor": 0.1,
+        "roughnessFactor": 0.65
+      }
+    }
+  ],
+  "buffers": [
+    {
+      "uri": "data:application/octet-stream;base64,AAAAAAAAAAAAAAAAexSuvpqZGT97FK6+exSuPpqZGT97FK6+exSuvpqZGT97FK6+H4Xrvs3M7D8fheu+exSuPpqZGT97FK6+exSuPpqZGT97FK6+H4Xrvs3M7D8fheu+H4XrPs3M7D8fheu+H4Xrvs3M7D8fheu+AAAAADMzQ0AAAAAAH4XrPs3M7D8fheu+AAAAAAAAAAAAAAAAexSuPpqZGT97FK6+exSuPpqZGT97FK4+exSuPpqZGT97FK6+H4XrPs3M7D8fheu+exSuPpqZGT97FK4+exSuPpqZGT97FK4+H4XrPs3M7D8fheu+H4XrPs3M7D8fhes+H4XrPs3M7D8fheu+AAAAADMzQ0AAAAAAH4XrPs3M7D8fhes+AAAAAAAAAAAAAAAAexSuPpqZGT97FK4+exSuvpqZGT97FK4+exSuPpqZGT97FK4+H4XrPs3M7D8fhes+exSuvpqZGT97FK4+exSuvpqZGT97FK4+H4XrPs3M7D8fhes+H4Xrvs3M7D8fhes+H4XrPs3M7D8fhes+AAAAADMzQ0AAAAAAH4Xrvs3M7D8fhes+AAAAAAAAAAAAAAAAexSuvpqZGT97FK4+exSuvpqZGT97FK6+exSuvpqZGT97FK4+H4Xrvs3M7D8fhes+exSuvpqZGT97FK6+exSuvpqZGT97FK6+H4Xrvs3M7D8fhes+H4Xrvs3M7D8fheu+H4Xrvs3M7D8fhes+AAAAADMzQ0AAAAAAH4Xrvs3M7D8fheu+AAAAACVs/L7GuV6/AAAAACVs/L7GuV6/AAAAACVs/L7GuV6/AAAAAFC1w70V1H6/AAAAAFC1w70V1H6/AAAAAFC1w70V1H6/AAAAAFC1w70V1H6/AAAAAFC1w70V1H6/AAAAAFC1w70V1H6/AAAAAGRDtz78CW+/AAAAAGRDtz78CW+/AAAAAGRDtz78CW+/xrlePyVs/L4AAAAAxrlePyVs/L4AAAAAxrlePyVs/L4AAAAAFdR+P1C1w70AAAAAFdR+P1C1w70AAAAAFdR+P1C1w70AAAAAFdR+P1C1w70AAAAAFdR+P1C1w70AAAAAFdR+P1C1w70AAAAA/AlvP2RDtz4AAACA/AlvP2RDtz4AAACA/AlvP2RDtz4AAACAAAAAACVs/L7GuV4/AAAAACVs/L7GuV4/AAAAACVs/L7GuV4/AAAAAFC1w70V1H4/AAAAAFC1w70V1H4/AAAAAFC1w70V1H4/AAAAAFC1w70V1H4/AAAAAFC1w70V1H4/AAAAAFC1w70V1H4/AAAAAGRDtz78CW8/AAAAAGRDtz78CW8/AAAAAGRDtz78CW8/xrlevyVs/L4AAAAAxrlevyVs/L4AAAAAxrlevyVs/L4AAAAAFdR+v1C1w70AAACAFdR+v1C1w70AAACAFdR+v1C1w70AAACAFdR+v1C1w70AAAAAFdR+v1C1w70AAAAAFdR+v1C1w70AAAAA/Alvv2RDtz4AAAAA/Alvv2RDtz4AAAAA/Alvv2RDtz4AAAAA",
+      "byteLength": 1152
+    }
+  ],
+  "bufferViews": [
+    {
+      "buffer": 0,
+      "byteOffset": 0,
+      "byteLength": 576,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 576,
+      "byteLength": 576,
+      "target": 34962
+    }
+  ],
+  "accessors": [
+    {
+      "bufferView": 0,
+      "componentType": 5126,
+      "count": 48,
+      "type": "VEC3",
+      "min": [
+        -0.46,
+        0,
+        -0.46
+      ],
+      "max": [
+        0.46,
+        3.05,
+        0.46
+      ]
+    },
+    {
+      "bufferView": 1,
+      "componentType": 5126,
+      "count": 48,
+      "type": "VEC3"
+    }
+  ]
+}

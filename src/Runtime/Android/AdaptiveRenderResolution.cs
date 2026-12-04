@@ -15,6 +15,9 @@ internal sealed class AdaptiveRenderResolution {
     internal int Percent=>Scales[this.Level];
     internal int Scale(int Pixels)=>Math.Max(1,(int)((long)Pixels*this.Percent/100));
 
+    // A completed 3D render measures work even when it takes longer than the callback sampling limit.
+    internal bool ObserveCompletedRender(long Microseconds)=>this.Observe(Math.Min(Microseconds,MaximumSampleMicroseconds));
+
     internal bool Observe(long Microseconds){
         if(Microseconds<=0||Microseconds>MaximumSampleMicroseconds){
             this.ResetSamples();

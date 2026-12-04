@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <Project ToolsVersion="15.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <PropertyGroup>
     <MSBuildAllProjects Condition="'$(MSBuildVersion)' == '' Or '$(MSBuildVersion)' &lt; '16.0'">$(MSBuildAllProjects);$(MSBuildThisFileFullPath)</MSBuildAllProjects>
@@ -45,6 +45,10 @@
     <Compile Include="$(MSBuildThisFileDirectory)Physics\PhysicsCache.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Physics\PhysicsCooking.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Physics\PrefractureCooking.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Physics\RuntimePlaneCut.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Physics\RuntimeMeshSurfaceCut.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Physics\RuntimeMeshSolidCut.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Physics\DeterministicPhysicsWorld.PlaneCut.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Physics\FractureSolver.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Physics\PhysicsDebug.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Animation\AnimationClip.cs" />
@@ -58,6 +62,7 @@
     <Compile Include="$(MSBuildThisFileDirectory)Animation\LocomotionStateMachine.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Animation\SkeletalAssetCache.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Animation\Skeleton.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Animation\HumanoidRetargeting.cs" />
     <Using Include="CSharpGameEngine.Runtime.Animation" />
     <Compile Include="$(MSBuildThisFileDirectory)Character\CharacterComponents.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Character\CharacterEvents.cs" />
@@ -89,11 +94,13 @@
     <Compile Include="$(MSBuildThisFileDirectory)Windows\EngineHost.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Windows\Camera.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Windows\PrimitiveMesh.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Windows\Metaball.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Windows\PrimitiveType.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Windows\PrimitiveRoster.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Windows\Audio.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Windows\Picking.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Windows\Hud.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Windows\DoorInteraction.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Windows\ScreenUi.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Windows\RuntimeComponents.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Windows\FirstPersonView.cs" />
@@ -103,6 +110,8 @@
     <Compile Include="$(MSBuildThisFileDirectory)Windows\StageModelAssets.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Windows\RenderRoster.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Windows\FragmentMesh.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Windows\RuntimeCutVisualGeometry.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Windows\RuntimeCutVisualGeometry.Solid.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Windows\Spawner.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Windows\Lifetime.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Windows\ParticleBurst.cs" />

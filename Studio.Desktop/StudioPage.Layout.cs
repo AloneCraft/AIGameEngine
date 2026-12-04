@@ -7,6 +7,9 @@ namespace AIGameEngine.Studio;
 
 public sealed partial class StudioPage{
     private readonly CubeViewport NavigationPreview=new(){Animate=false};
+    private Microsoft.UI.Xaml.Input.Pointer? TouchOrbitPointer;
+    private Windows.Foundation.Point TouchOrbitStart,TouchOrbitLast;
+    private bool TouchOrbiting;
     private readonly ViewportTransformShortcut TransformShortcuts=new();
     private string[] LibraryFiles=[];
     private string? OpenScenePath;
@@ -27,28 +30,61 @@ public sealed partial class StudioPage{
     private readonly Dictionary<string,string> LastSceneNodes=new(StringComparer.Ordinal);
     private static bool IsScenePath(string PathName)=>PathName.StartsWith("Scenes/",StringComparison.OrdinalIgnoreCase)
         &&PathName.EndsWith(".json",StringComparison.OrdinalIgnoreCase);
-    internal void ClearViewportInput()=>this.NavigationPreview.ClearInput();
+    internal void ClearViewportInput(){
+        this.TouchOrbitPointer=null;
+        this.TouchOrbiting=false;
+        this.NavigationPreview.ClearInput();
+    }
 
     private void InitializeViewport(){
         AutomationProperties.SetName(this.NavigationPreview.InputHost,"シーンビューポート");
         this.NavigationPreview.KeyboardCommand=Key=>{
             if(Key==Windows.System.VirtualKey.Escape&&this.CancelGizmoDrag()){return true;}
+            if(Key==Windows.System.VirtualKey.L
+                &&(Microsoft.UI.Input.InputKeyboardSource.GetKeyStateForCurrentThread(Windows.System.VirtualKey.RightControl)
+                    &Windows.UI.Core.CoreVirtualKeyStates.Down)!=0){return this.BeginSolarShortcut();}
             if(this.ActiveNodeId==null){return false;}
             var Mode=this.TransformShortcuts.Resolve(Key);
             if(Mode==null){return false;}
             this.SetGizmoMode(Mode.Value.Mode,Mode.Value.Label);
             return true;
         };
+        this.NavigationPreview.InputHost.KeyUp+=(_,Args)=>{
+            if(Args.Key is Windows.System.VirtualKey.L or Windows.System.VirtualKey.RightControl or Windows.System.VirtualKey.Control){
+                this.FinishSolarShortcut();
+            }
+        };
         this.NavigationPreview.InputHost.PointerPressed+=(_,Args)=>{
             var Point=Args.GetCurrentPoint(this.NavigationPreview.InputHost);
+            if(Args.Pointer.PointerDeviceType==Microsoft.UI.Input.PointerDeviceType.Touch){
+                if(this.SolarShortcut||this.BeginGizmoDrag(Args,Point.Position)){return;}
+                this.TouchOrbitPointer=Args.Pointer;
+                this.TouchOrbitStart=this.TouchOrbitLast=Point.Position;
+                this.TouchOrbiting=false;
+                if(!this.NavigationPreview.InputHost.CapturePointer(Args.Pointer)){
+                    this.TouchOrbitPointer=null;
+                    this.SelectViewportNode(Point.Position);
+                }
+                Args.Handled=true;
+                return;
+            }
             if(!Point.Properties.IsLeftButtonPressed){return;}
+            if(this.SolarShortcut){return;}
             if(this.BeginGizmoDrag(Args,Point.Position)){return;}
             this.SelectViewportNode(Point.Position);
         };
-        this.NavigationPreview.InputHost.PointerMoved+=this.MoveGizmoDrag;
-        this.NavigationPreview.InputHost.PointerReleased+=this.EndGizmoDrag;
-        this.NavigationPreview.InputHost.PointerCaptureLost+=(_,_)=>this.CancelGizmoDrag();
-        this.NavigationPreview.InputHost.LostFocus+=(_,_)=>this.CancelGizmoDrag();
+        this.NavigationPreview.InputHost.PointerMoved+=this.MoveViewportPointer;
+        this.NavigationPreview.InputHost.PointerReleased+=this.EndViewportPointer;
+        this.NavigationPreview.InputHost.PointerCaptureLost+=(_,_)=>{
+            this.TouchOrbitPointer=null;
+            this.TouchOrbiting=false;
+            this.CancelGizmoDrag();
+        };
+        this.NavigationPreview.InputHost.LostFocus+=(_,_)=>{
+            this.TouchOrbitPointer=null;
+            this.TouchOrbiting=false;
+            this.CancelGizmoDrag();
+        };
         this.NavigationPreview.SizeChanged+=(_,_)=>this.DrawGizmo();
         this.NavigationPreview.ViewChanged+=()=>this.DispatcherQueue.TryEnqueue(this.DrawGizmo);
         this.NavigationPreview.RegisterPropertyChangedCallback(CubeViewport.IsWebGpuInitializedProperty,(_,_)=>{
@@ -61,7 +97,42 @@ public sealed partial class StudioPage{
         this.WorkspaceGrid.SizeChanged+=(_,_)=>this.UpdatePanelWidths();
     }
 
+    private void MoveViewportPointer(object Sender,PointerRoutedEventArgs Args){
+        if(this.TouchOrbitPointer?.PointerId==Args.Pointer.PointerId){
+            var Position=Args.GetCurrentPoint(this.NavigationPreview.InputHost).Position;
+            if(!this.TouchOrbiting){
+                var X=Position.X-this.TouchOrbitStart.X;
+                var Y=Position.Y-this.TouchOrbitStart.Y;
+                if(X*X+Y*Y<36){this.TouchOrbitLast=Position;return;}
+                this.TouchOrbiting=true;
+            }
+            var DeltaX=Position.X-this.TouchOrbitLast.X;
+            var DeltaY=Position.Y-this.TouchOrbitLast.Y;
+            this.NavigationPreview.Orbit((float)-DeltaX*.006f,(float)DeltaY*.006f);
+            this.TouchOrbitLast=Position;
+            Args.Handled=true;
+            return;
+        }
+        this.MoveGizmoDrag(Sender,Args);
+    }
+
+    private void EndViewportPointer(object Sender,PointerRoutedEventArgs Args){
+        if(this.TouchOrbitPointer?.PointerId==Args.Pointer.PointerId){
+            var Position=Args.GetCurrentPoint(this.NavigationPreview.InputHost).Position;
+            if(!this.TouchOrbiting){this.SelectViewportNode(Position);}
+            this.TouchOrbitPointer=null;
+            this.TouchOrbiting=false;
+            this.NavigationPreview.InputHost.ReleasePointerCapture(Args.Pointer);
+            Args.Handled=true;
+            return;
+        }
+        this.EndGizmoDrag(Sender,Args);
+    }
+
     private (ScenePreviewGeometry Geometry,string Id,System.Numerics.Vector3 Position)? PlacementHit;
+    private System.Numerics.Vector3? SelectedSurfacePosition=>
+        this.PlacementHit is { } Hit&&ReferenceEquals(Hit.Geometry,this.SceneGeometry)&&Hit.Id==this.ActiveNodeId
+            ?Hit.Position:null;
     private void SelectViewportNode(Windows.Foundation.Point Position){
         if(this.SceneGeometry is not { } Geometry){return;}
         var Ray=this.NavigationPreview.PointerRay(Position);
@@ -177,12 +248,15 @@ public sealed partial class StudioPage{
         this.UpdateDetails();
     }
 
-    private void UpdateWorkTab()=>this.WorkTabTitle.Text=this.ActiveMode switch{
-        StudioMode.Scene=>this.ViewportTitle.Text,
-        StudioMode.Assets=>"アセット",
-        StudioMode.Ai=>"AI管理",
-        _=>this.Current?.Path??(this.ActiveMode==StudioMode.Specification?"仕様":"コード")
-    };
+    private void UpdateWorkTab(){
+        var Title=this.ActiveMode switch{
+            StudioMode.Scene=>this.ViewportTitle.Text,
+            StudioMode.Assets=>"アセット",
+            StudioMode.Ai=>"AI管理",
+            _=>this.Current?.Path??(this.ActiveMode==StudioMode.Specification?"仕様":"コード")
+        };
+        this.WorkTabTitle.Text=this.HasChanges?$"未保存 · {Title}":Title;
+    }
 
     private void SelectStudioMode(object Sender,RoutedEventArgs Args)=>this.Command(Sender,()=>{
         var Mode=Enum.Parse<StudioMode>((string)((ToggleButton)Sender).Tag);

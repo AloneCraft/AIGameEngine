@@ -34,7 +34,7 @@ public sealed partial class StudioPage {
     private Button CreateAssetRow(string Game,AssetSource Source,ImportedAsset Asset,string Label){
         var Title=new TextBlock{Text=Label,FontSize=this.ContentTextSize,VerticalAlignment=VerticalAlignment.Center,
             CharacterSpacing=-50,TextTrimming=TextTrimming.CharacterEllipsis};
-        var Row=new Button{Content=Title,CanDrag=CanPlace(Asset),MinHeight=0,Padding=new Thickness(6,0,6,0),FontSize=this.ContentTextSize,
+        var Row=new Button{Content=Title,CanDrag=CanPlace(Asset),MinHeight=0,Padding=new Thickness(1),FontSize=this.ContentTextSize,
             HorizontalAlignment=HorizontalAlignment.Stretch,HorizontalContentAlignment=HorizontalAlignment.Stretch};
         AutomationProperties.SetName(Row,Label);
         ToolTipService.SetToolTip(Row,Label);

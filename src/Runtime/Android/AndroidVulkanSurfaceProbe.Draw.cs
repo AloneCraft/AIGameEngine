@@ -1,6 +1,7 @@
 #if CGE_ANDROID_VULKAN_SHADERS
 using System.Runtime.InteropServices;
 using CSharpGameEngine.Runtime.Windows;
+using CSharpGameEngine.Rendering;
 
 namespace CSharpGameEngine.Runtime.Android;
 
@@ -15,12 +16,16 @@ internal sealed partial class AndroidVulkanSurfaceProbe {
             var Data=CreateFrameDrawData(Frame,Size.Width,Size.Height);
             if(Data.Draws.Length==0){throw new InvalidOperationException("The game frame has no indexed Vulkan draws.");}
             using var Scene=CreatePass(Device,HdrFormat,true);
+            if(Frame.AtmosphereRadiance.HasValue){PrepareSky(Device,Scene);}
             using var Display=CreatePass(Device,Format,false);
             using var Hdr=CreateImage(Physical,Device,Size.Width,Size.Height,HdrFormat,ColorAttachmentUsage|4u|1u,ColorAspect);
             using var Depth=CreateImage(Physical,Device,Size.Width,Size.Height,LogDepthFormat,32u|1u,DepthAspect);
             using var Target=CreateFramebuffer(Device,Scene.RenderPass,Size.Width,Size.Height,[Hdr.View,Depth.View]);
             var Vertices=MemoryMarshal.AsBytes(Data.Vertices.AsSpan());
             var Indices=MemoryMarshal.AsBytes(Data.Indices.AsSpan());
+            var Uvs=MemoryMarshal.AsBytes(Data.Uvs.AsSpan());
+            using var UvBuffer=CreateBuffer(Physical,Device,(ulong)Uvs.Length,128);
+            UvBuffer.Write(Uvs);
             using var VertexBuffer=CreateBuffer(Physical,Device,(ulong)Vertices.Length,128);
             using var IndexBuffer=CreateBuffer(Physical,Device,(ulong)Indices.Length,64);
             VertexBuffer.Write(Vertices);
@@ -33,8 +38,13 @@ internal sealed partial class AndroidVulkanSurfaceProbe {
             }
             using var UniformBuffer=CreateBuffer(Physical,Device,(ulong)UniformBytes.Length,16);
             UniformBuffer.Write(UniformBytes);
+            using var BaseColors=new BaseColorImages(Physical,Device);
             using var Descriptors=CreateDrawDescriptors(Device,Scene.Resources,Display.Resources,UniformBuffer.Handle,
                 (uint)UniformSize,Data.Draws.Length,Hdr.View);
+            for(int I=0;I<Data.Draws.Length;I++){
+                ulong View=BaseColors.View(Data.BaseColors[I]?.Texture??RenderMaterialDefaults.White);
+                Descriptors.BindBaseColor(I,View,BaseColors.Sampler);
+            }
             int Pixels=checked((int)(Size.Width*Size.Height));
             int HdrBytes=checked(Pixels*8),DepthBytes=checked(Pixels*2);
             using var HdrReadback=CreateBuffer(Physical,Device,(ulong)HdrBytes,2);
@@ -46,8 +56,9 @@ internal sealed partial class AndroidVulkanSurfaceProbe {
                     Windows[I].Target=CreateFramebuffer(Device,Display.RenderPass,Size.Width,Size.Height,[Windows[I].View.Handle]);
                 }
                 uint Index=PresentImage(Device,Family,Swapchain,Images,(Command,ImageIndex,_)=>{
+                    BaseColors.RecordUploads(Command);
                     RecordDraws(Command,Size,Scene,Target.Handle,Display,Windows[ImageIndex].Target.Handle,
-                        VertexBuffer.Handle,IndexBuffer.Handle,Data.Draws,Descriptors.Sets);
+                        VertexBuffer.Handle,UvBuffer.Handle,IndexBuffer.Handle,Data.Draws,Descriptors.Sets,SceneBackground(Frame));
                     RecordReadback(Command,Size,Hdr.Image,Depth.Image,HdrReadback.Handle,DepthReadback.Handle);
                 });
                 ReportReadback(Data,HdrReadback.Read(HdrBytes),DepthReadback.Read(DepthBytes));
@@ -58,11 +69,13 @@ internal sealed partial class AndroidVulkanSurfaceProbe {
         }
 
         private static void RecordDraws(nint Command,Extent2 Size,GraphicsPass Scene,ulong SceneTarget,
-            GraphicsPass Display,ulong DisplayTarget,ulong Vertices,ulong Indices,DrawRange[] Draws,ulong[] Descriptors){
-            ClearColor* Clear=stackalloc ClearColor[2]{new(),new(){Red=1}};
+            GraphicsPass Display,ulong DisplayTarget,ulong Vertices,ulong Uvs,ulong Indices,DrawRange[] Draws,ulong[] Descriptors,
+            ClearColor Background){
+            ClearColor* Clear=stackalloc ClearColor[2]{Background,new(){Red=1}};
             BeginDrawPass(Command,Size,Scene,SceneTarget,Clear,2);
             ulong Offset=0;
             vkCmdBindVertexBuffers(Command,0,1,&Vertices,&Offset);
+            vkCmdBindVertexBuffers(Command,1,1,&Uvs,&Offset);
             vkCmdBindIndexBuffer(Command,Indices,0,1);
             for(int I=0;I<Draws.Length;I++){
                 ulong Set=Descriptors[I];
@@ -70,8 +83,16 @@ internal sealed partial class AndroidVulkanSurfaceProbe {
                 vkCmdBindDescriptorSets(Command,0,Scene.Layout,0,1,&Set,0,0);
                 vkCmdDrawIndexed(Command,Draw.IndexCount,1,Draw.FirstIndex,Draw.BaseVertex,0);
             }
+            if(Scene.SkyPipeline!=0){RecordSky(Command,Scene,Descriptors[0]);}
             vkCmdEndRenderPass(Command);
             RecordDisplayPass(Command,Size,Display,DisplayTarget,Descriptors[^1]);
+        }
+
+        private static ClearColor SceneBackground(PortableFrame Frame){
+            if(Frame.AtmosphereRadiance is not { } Sky){return default;}
+            // HDR アタッチメントにはメッシュと同じ log2(1 + 256 * radiance) で書く。
+            return new(){Red=Encode(Sky.X),Green=Encode(Sky.Y),Blue=Encode(Sky.Z)};
+            static float Encode(float Channel)=>MathF.Log2(1+256*MathF.Max(Channel,0));
         }
 
         private static void BeginDrawPass(nint Command,Extent2 Size,GraphicsPass Pass,ulong Target,ClearColor* Clears,uint Count){
@@ -90,6 +111,12 @@ internal sealed partial class AndroidVulkanSurfaceProbe {
             vkCmdBindDescriptorSets(Command,0,Display.Layout,0,1,&DisplaySet,0,0);
             vkCmdDraw(Command,3,1,0,0);
             vkCmdEndRenderPass(Command);
+        }
+
+        private static void RecordSky(nint Command,GraphicsPass Scene,ulong Set){
+            vkCmdBindPipeline(Command,0,Scene.SkyPipeline);
+            vkCmdBindDescriptorSets(Command,0,Scene.Layout,0,1,&Set,0,0);
+            vkCmdDraw(Command,3,1,0,0);
         }
 
         private static void RecordReadback(nint Command,Extent2 Size,ulong Hdr,ulong Depth,ulong HdrBuffer,ulong DepthBuffer){

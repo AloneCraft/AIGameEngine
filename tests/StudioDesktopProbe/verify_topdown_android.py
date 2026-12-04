@@ -97,6 +97,26 @@ def verify(args, receipt):
         args.evidence.joinpath(f"{name}.png").write_bytes(png)
         return struct.unpack(">II", png[16:24])
 
+    def vulkan_log(pid):
+        return device("logcat", "-d", f"--pid={pid}", "-s", "AigeVulkanProbe:I", "AigeVulkanLive:I")
+
+    def wait_for_vulkan(name, pid, prior_presentations=0):
+        log_path = args.evidence / f"{name}-vulkan.log"
+        if not pid.isdecimal():
+            raise RuntimeError("検証アプリのプロセスを特定できません。")
+        deadline = time.monotonic() + 45
+        while time.monotonic() < deadline:
+            log = vulkan_log(pid)
+            log_path.write_text(log, encoding="utf-8")
+            if "stage=failed" in log:
+                raise RuntimeError(f"Vulkan のエラーを検出しました。{log_path}")
+            sessions = log.split("api=vulkan stage=presented")
+            presented = (int(count) for count in re.findall(r"\bpresented=(\d+)\b", sessions[-1]))
+            if len(sessions) - 1 > prior_presentations and any(count >= 2 for count in presented):
+                return pid
+            time.sleep(0.5)
+        raise RuntimeError(f"Vulkan の連続描画を確認できません。{log_path}")
+
     def launch(name):
         if not unlocked():
             raise RuntimeError("起動前に端末がロックされました。")
@@ -104,21 +124,7 @@ def verify(args, receipt):
         start = device("shell", "am", "start", "-W", "-n", f"{package}/{activity}", *audio_option, timeout=45)
         if "Status: ok" not in start:
             raise RuntimeError(f"起動に失敗しました。{start.strip()}")
-        log_path = args.evidence / f"{name}-vulkan.log"
-        pid = device("shell", "pidof", package).strip()
-        if not pid.isdecimal():
-            raise RuntimeError("検証アプリのプロセスを特定できません。")
-        deadline = time.monotonic() + 45
-        while time.monotonic() < deadline:
-            log = device("logcat", "-d", f"--pid={pid}", "-s", "AigeVulkanProbe:I", "AigeVulkanLive:I")
-            log_path.write_text(log, encoding="utf-8")
-            if "stage=failed" in log:
-                raise RuntimeError(f"Vulkan のエラーを検出しました。{log_path}")
-            presented = (int(count) for count in re.findall(r"\bpresented=(\d+)\b", log))
-            if "api=vulkan stage=presented" in log and any(count >= 2 for count in presented):
-                return pid
-            time.sleep(0.5)
-        raise RuntimeError(f"Vulkan の連続描画を確認できません。{log_path}")
+        return wait_for_vulkan(name, device("shell", "pidof", package).strip())
 
     if installed("-u"):
         raise RuntimeError("同じパッケージが端末に存在します。上書きせず終了します。")
@@ -144,14 +150,28 @@ def verify(args, receipt):
             expected_sounds = Counter(markers(scene["root"]))
             if sum(expected_sounds.values()) != 2:
                 raise RuntimeError("コースの2地点から取得音を特定できません。")
-            course_pids = {first_pid}
+            course_pid = first_pid
+            audio_lines = {}
+
+            def capture_course_audio(pid):
+                if not pid.isdecimal():
+                    raise RuntimeError("復帰後のゲームプロセスを識別できません。")
+                # 操作直後のログを残す。端末のリングバッファは後続の描画・GC ログで上書きされることがある。
+                log = device("logcat", "-d", f"--pid={pid}", "-v", "threadtime", "-v", "usec",
+                             "-s", "AigeAudioReport:I")
+                lines = audio_lines.setdefault(pid, {})
+                lines.update(dict.fromkeys(line for line in log.splitlines() if "AigeAudioReport:" in line))
+                args.evidence.joinpath(f"course-audio-{pid}.log").write_text(
+                    "\n".join(lines) + "\n", encoding="utf-8")
             # 左半分の仮想スティックを前へ倒す。各操作後の実画面で進捗を照合する。
             for index in range(1, 9):
                 require_foreground()
                 device("shell", "input", "swipe", str(width // 4), str(height * 3 // 4),
                        str(width // 4), str(height // 4), "500")
+                capture_course_audio(course_pid)
                 capture(f"course-forward-{index}")
                 if index == 3:
+                    presentations = vulkan_log(course_pid).count("api=vulkan stage=presented")
                     device("shell", "input", "keyevent", "KEYCODE_HOME")
                     window = device("shell", "dumpsys", "window")
                     if any(f" {package}/" in line for line in window.splitlines() if "mCurrentFocus=" in line):
@@ -160,16 +180,27 @@ def verify(args, receipt):
                     if "Status: ok" not in resumed:
                         raise RuntimeError("ゲームの復帰に失敗しました。")
                     capture("course-after-resume")
-                    course_pids.add(device("shell", "pidof", package).strip())
+                    resumed_pid = device("shell", "pidof", package).strip()
+                    if resumed_pid != course_pid:
+                        raise RuntimeError("復帰時にゲームのプロセスが入れ替わりました。")
+                    wait_for_vulkan("resumed", resumed_pid, presentations)
+                    capture("course-after-resume-presented")
+                    if args.resume_look:
+                        capture("resume-look-still")
+                        y = height // 2
+                        start_x, end_x = width * 7 // 10, width * 85 // 100
+                        for label, left, right in (("turned", start_x, end_x), ("returned", end_x, start_x)):
+                            require_foreground()
+                            device("shell", "input", "swipe", str(left), str(y), str(right), str(y), "400")
+                            capture(f"resume-look-{label}")
+                        receipt["resumeLook"] = {"startX": start_x, "endX": end_x, "y": y,
+                                                 "durationMs": 400, "screenshots": "NeedsReview"}
+                    capture_course_audio(course_pid)
             receipt["courseScreenshots"] = "NeedsReview"
-            heard = Counter()
-            for pid in course_pids:
-                if not pid.isdecimal():
-                    raise RuntimeError("復帰後のゲームプロセスを識別できません。")
-                log = device("logcat", "-d", f"--pid={pid}", "-s", "AigeAudioReport:I")
-                args.evidence.joinpath(f"course-audio-{pid}.log").write_text(log, encoding="utf-8")
-                heard.update(path for value in re.findall(r"\bstage=started asset=(\S+)", log)
-                             if (path := unquote(value)) in expected_sounds)
+            capture_course_audio(course_pid)
+            heard = Counter(path for lines in audio_lines.values() for line in lines
+                            for value in re.findall(r"\bstage=started asset=(\S+)", line)
+                            if (path := unquote(value)) in expected_sounds)
             receipt["courseAudio"] = dict(heard)
             if heard != expected_sounds:
                 raise RuntimeError(f"各チェックポイントの取得音が1回ずつ鳴りませんでした。{heard}")
@@ -226,6 +257,13 @@ def verify(args, receipt):
             require_progress(restarted_pid, "restarted", restored)
             receipt["pickupHudAndSave"] = "Passed"
         capture("after-restart")
+        if args.inspect_spawn:
+            # スポーン地点にある素材を、ゲーム内で後退して正面から撮影する。
+            for index in range(1, 4):
+                require_foreground()
+                x = str(width // 4)
+                device("shell", "input", "swipe", x, str(height // 2), x, str(height * 3 // 4), "500")
+                capture(f"spawn-from-behind-{index}")
         receipt["checkpointCapture"] = "Passed"
         if args.pickup_sound:
             restart_starts = pickup_starts(restarted_pid, "restarted")
@@ -276,9 +314,15 @@ def main():
                         help="診断用 TopDown の結果画面、得点 35 と再起動後の取得済み状態を照合")
     parser.add_argument("--firstperson-course", type=Path, metavar="SCENE",
                         help="一人称コースを前進し、指定シーンの取得音と復帰時の実画面を確認")
+    parser.add_argument("--resume-look", action="store_true",
+                        help="一人称コースのホーム復帰後、右側のスワイプ前後と戻した視界を撮影")
+    parser.add_argument("--inspect-spawn", action="store_true",
+                        help="一人称コースの再起動後に後退し、スポーン地点の配置をゲーム画面で確認")
     parser.add_argument("--hold", metavar=("X", "Y"), nargs=2, type=hold_coordinate,
                         action="append", default=[], help="長押しするピクセルまたは画面内の割合 (例: 27%% 54%%)")
     args = parser.parse_args()
+    if (args.resume_look or args.inspect_spawn) and not args.firstperson_course:
+        parser.error("--resume-look と --inspect-spawn には --firstperson-course が必要です。")
     if args.firstperson_course and (args.hold or args.pickup_sound or args.pickup_progress):
         parser.error("一人称コースには TopDown 専用の取得操作を指定できません。")
     if (args.pickup_sound or args.pickup_progress) and not args.hold:

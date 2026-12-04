@@ -10,8 +10,15 @@ using System.Net.Sockets;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 
-internal sealed class AssetWindowProbe(WorkspaceOptions Options,string Game,AssetSource Imported,ImportedAsset Mesh,string? FbxUpdate):Application {
+internal sealed partial class AssetWindowProbe(WorkspaceOptions Options,string Game,AssetSource Imported,ImportedAsset Mesh,string? FbxUpdate,bool VrmExport=false):Application {
     private Window? Window;
+    private static IEnumerable<DependencyObject> AssetPopupDescendants(DependencyObject? Node){
+        if(Node==null){yield break;}
+        yield return Node;
+        for(var Index=0;Index<VisualTreeHelper.GetChildrenCount(Node);Index++){
+            foreach(var Child in AssetPopupDescendants(VisualTreeHelper.GetChild(Node,Index))){yield return Child;}
+        }
+    }
 
     protected override void OnLaunched(LaunchActivatedEventArgs Args){
         this.Resources.MergedDictionaries.Add(new XamlControlsResources());
@@ -51,6 +58,7 @@ internal sealed class AssetWindowProbe(WorkspaceOptions Options,string Game,Asse
                 var Source=Tree.Children.OfType<Expander>().Single();
                 Source.IsExpanded=false;
                 Source.IsExpanded=true;
+                if(VrmExport){await this.VerifyVrmExport(Page,(StackPanel)Source.Content);return;}
                 if(Mesh.Kind==ImportedAsset.AudioKind){
                     var AudioRow=((StackPanel)Source.Content).Children.OfType<Button>()
                         .Single(Button=>Named(Button,Mesh.Kind+" · "+Mesh.Name));
@@ -215,13 +223,28 @@ internal sealed class AssetWindowProbe(WorkspaceOptions Options,string Game,Asse
                 if(FbxUpdate!=null){
                     Click(Clip!);
                     Click(Find<Button>("AssetApplyButton"));
+                    ContentDialog? Assignment=null;
+                    for(var Attempt=0;Attempt<100&&Assignment==null;Attempt++){
+                        await Task.Delay(50);
+                        Assignment=VisualTreeHelper.GetOpenPopupsForXamlRoot(Page.XamlRoot)
+                            .SelectMany(Popup=>AssetPopupDescendants(Popup.Child)).OfType<ContentDialog>()
+                            .FirstOrDefault(Dialog=>Equals(Dialog.Title,ClipAsset!.Name+" を割り当て"));
+                    }
+                    if(Assignment?.Content is not ComboBox MotionChoice){
+                        throw new InvalidDataException("アニメーションの割り当て先を選ぶ画面が開きません。");
+                    }
+                    MotionChoice.SelectedIndex=Array.FindIndex(ComponentForms.LocomotionSlots.ToArray(),Slot=>Slot.Member=="WalkLeft");
+                    Click(AssetPopupDescendants(Assignment).OfType<Button>().Single(Button=>Equals(Button.Content,"割り当て")));
+                    for(var Attempt=0;Attempt<100&&VisualTreeHelper.GetOpenPopupsForXamlRoot(Page.XamlRoot)
+                        .SelectMany(Popup=>AssetPopupDescendants(Popup.Child)).Contains(Assignment);Attempt++){await Task.Delay(50);}
                     Click(Find<Button>("SaveButton"));
                     await Task.Yield();
                     Saved=Workspace.Read(Game,Scene.Path);
                     var Components=SceneEditing.Inspect(Saved,Added.Id)["components"]!.AsArray();
                     var Locomotion=Components.Single(Component=>(string?)Component?["type"]==
                         "CSharpGameEngine.Runtime.Animation.Locomotion");
-                    if((string?)Locomotion?["members"]?["Idle"]!=PathName+":"+ClipAsset!.Name){
+                    if((string?)Locomotion?["members"]?["Idle"]!=PathName+":"+ClipAsset!.Name||
+                        (string?)Locomotion?["members"]?["WalkLeft"]!=PathName+":"+ClipAsset.Name){
                         throw new InvalidDataException("FBX のクリップを配置済みの骨格に割り当てられません。");
                     }
                     var MeshFile=Path.Combine(Workspace.GameDirectory(Game),PathName);

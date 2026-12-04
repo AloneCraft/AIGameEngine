@@ -63,6 +63,8 @@
     <_CgeAndroidVulkanShader Include="AndroidVulkanVirtualLocalSceneFragment" Entry="VirtualLocalSceneFragmentMain" Profile="ps_6_0" />
     <_CgeAndroidVulkanShader Include="DisplayVertexMain" Entry="DisplayVertexMain" Profile="vs_6_0" />
     <_CgeAndroidVulkanShader Include="DisplayFragmentMain" Entry="DisplayFragmentMain" Profile="ps_6_0" />
+    <_CgeAndroidVulkanShader Include="SkyVertexMain" Entry="SkyVertexMain" Profile="vs_6_0" />
+    <_CgeAndroidVulkanShader Include="SkyFragmentMain" Entry="SkyFragmentMain" Profile="ps_6_0" />
   </ItemGroup>
   <Target Name="CgeResolveAndroidVulkanCompiler" Condition="'@(_CgeAndroidVulkanShader)' != ''">
     <PropertyGroup>

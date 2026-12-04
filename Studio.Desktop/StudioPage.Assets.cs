@@ -16,6 +16,7 @@ public sealed partial class StudioPage {
     private AssetSourceWatcher? SourceWatcher;
     private readonly Dictionary<string,string> SourceStates=new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string,Expander> SourceHeaders=new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string,string> SourceLabels=new(StringComparer.Ordinal);
     private HashSet<string> UnwatchedSources=new(StringComparer.OrdinalIgnoreCase);
     private (AssetSource Source,ImportedAsset Asset)? SelectedEntityBlenderObject;
     private double ContentTextSize=12;
@@ -45,7 +46,7 @@ public sealed partial class StudioPage {
         var Done=new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var Queued=this.DispatcherQueue.TryEnqueue(async ()=>{
             try{
-                await this.ImportAssetPath(PathName);
+                await this.ImportAssetPath(PathName,RegisteredOnly:true);
                 Done.SetResult();
             }catch(Exception Error){
                 Done.SetException(Error);
@@ -66,7 +67,7 @@ public sealed partial class StudioPage {
     }
 
     private string SourceHeader(string PathName){
-        var Header=Path.GetFileName(PathName);
+        var Header=this.SourceLabels.GetValueOrDefault(PathName)??Path.GetFileName(PathName);
         if(this.SourceStates.TryGetValue(PathName,out var State)){Header+=" · "+State;}
         if(this.UnwatchedSources.Contains(PathName)){Header+=" · 自動反映なし";}
         return Header;
@@ -115,11 +116,24 @@ public sealed partial class StudioPage {
         this.AssetApplyButton.Visibility=Visibility.Collapsed;
         this.AssetDimensionsButton.Visibility=Visibility.Collapsed;
         this.AssetBlenderButton.Visibility=Visibility.Collapsed;
+        this.AssetVrmExportButton.Visibility=Visibility.Collapsed;
+        this.AssetVrmExportForm.Visibility=Visibility.Collapsed;
         this.AssetDetail.Text="";
-        if(this.Game is not { } Game){return;}
         var Query=this.FileSearch.Text.Trim();
-        foreach(var Source in this.Workspace.ImportedAssets(Game)){
-            var MatchesSource=Path.GetFileName(Source.Path).Contains(Query,StringComparison.OrdinalIgnoreCase);
+        this.AddStarterAssetRows(Query);
+        var Game=this.Game;
+        var Sources=Game==null?[]:this.Workspace.ImportedAssets(Game);
+        this.SourceLabels.Clear();
+        foreach(var Group in Sources.GroupBy(Source=>Path.GetFileName(Source.Path),StringComparer.OrdinalIgnoreCase).Where(Group=>Group.Count()>1)){
+            var Common=Path.GetDirectoryName(Group.First().Path);
+            while(Common!=null&&Group.Any(Source=>Path.GetRelativePath(Common,Source.Path).Split(Path.DirectorySeparatorChar)[0]==".."||
+                Path.IsPathRooted(Path.GetRelativePath(Common,Source.Path)))){
+                Common=Path.GetDirectoryName(Common);
+            }
+            foreach(var Source in Group){this.SourceLabels[Source.Path]=Common==null?Source.Path:Path.GetRelativePath(Common,Source.Path);}
+        }
+        foreach(var Source in Sources){
+            var MatchesSource=(this.SourceLabels.GetValueOrDefault(Source.Path)??Path.GetFileName(Source.Path)).Contains(Query,StringComparison.OrdinalIgnoreCase);
             var Children=MatchesSource?Source.Children:Source.Children.Where(Asset=>
                 Asset.Name.Contains(Query,StringComparison.OrdinalIgnoreCase)||Asset.Kind.Contains(Query,StringComparison.OrdinalIgnoreCase)).ToArray();
             if(!MatchesSource&&Children.Length==0){continue;}
@@ -127,10 +141,13 @@ public sealed partial class StudioPage {
             var Reload=new Button{Content="元ファイルから再取り込み",Tag=Source.Path};
             Reload.Click+=this.ReimportAssetSource;
             Items.Children.Add(Reload);
+            var Replace=new Button{Content="差し替え元を選ぶ"};
+            Replace.Click+=(_,_)=>this.ChooseReplacement(Source);
+            Items.Children.Add(Replace);
             var Objects=new StackPanel{Spacing=2};
             foreach(var Asset in Children){
                 var Label=Asset.BlenderObject is { } Object?Asset.Name+" · "+Object.Type:Asset.Kind+" · "+Asset.Name;
-                var Row=this.CreateAssetRow(Game,Source,Asset,Label);
+                var Row=this.CreateAssetRow(Game!,Source,Asset,Label);
                 Row.Click+=(_,_)=>this.SelectImportedAsset(Source,Asset);
                 Row.DragStarting+=(_,Args)=>{
                     if(!CanPlace(Asset)){Args.Cancel=true;return;}
@@ -149,10 +166,17 @@ public sealed partial class StudioPage {
                     HorizontalContentAlignment=HorizontalAlignment.Stretch});
             }
             if(this.ReferenceReview(Source) is { } Review){Items.Children.Insert(1,Review);}
-            var Header=new Expander{Header=this.SourceHeader(Source.Path),Content=Items,
+            var Header=new Expander{Header=this.SourceHeader(Source.Path),Content=Items,FontSize=this.ContentTextSize,
                 IsExpanded=true,HorizontalAlignment=HorizontalAlignment.Stretch,HorizontalContentAlignment=HorizontalAlignment.Stretch};
+            ToolTipService.SetToolTip(Header,Source.Path);
             this.SourceHeaders[Source.Path]=Header;
             this.AssetTree.Children.Add(Header);
+        }
+        if(Query.Length>0&&this.AssetTree.Children.Count==0){
+            this.AssetTree.Children.Add(new TextBlock{Text="一致する素材がありません。",FontSize=this.ContentTextSize,TextWrapping=TextWrapping.Wrap});
+            var Clear=new Button{Content="検索を解除",FontSize=this.ContentTextSize};
+            Clear.Click+=(_,_)=>{this.FileSearch.Text="";this.FileSearch.Focus(FocusState.Programmatic);};
+            this.AssetTree.Children.Add(Clear);
         }
         this.QueueListThumbnails();
     }
@@ -172,9 +196,62 @@ public sealed partial class StudioPage {
         this.AssetDimensionsButton.Visibility=Asset.Box!=null?Visibility.Visible:Visibility.Collapsed;
         this.AssetBlenderButton.Visibility=Asset.BlenderObject!=null?Visibility.Visible:Visibility.Collapsed;
         this.AssetBlenderButton.IsEnabled=Asset.BlenderObject is {Editable:true};
-        this.AssetApplyButton.Content=Asset.Kind=="アニメーション"?"選択 Entity の待機に設定":"選択 Entity に適用";
+        this.AssetVrmExportButton.Visibility=GameWorkspace.CanExportVrmAvatar(Source,Asset)?Visibility.Visible:Visibility.Collapsed;
+        this.AssetVrmExportForm.Visibility=Visibility.Collapsed;
+        this.AssetApplyButton.Content=Asset.Kind=="アニメーション"?"選択 Entity のアニメーションに割り当て…":"選択 Entity に適用";
         this.AssetApplyButton.Visibility=Asset.Kind is "アニメーション" or "マテリアル"?Visibility.Visible:Visibility.Collapsed;
         this.LoadAssetThumbnail(Source,Asset);
+    }
+
+    private void ShowVrmExportForm(object Sender,RoutedEventArgs Args)=>this.Command(Sender,()=>{
+        if(this.Game is not {} Game||this.SelectedAssetSource is not {} Source||this.SelectedAsset is not {} Asset||
+            !GameWorkspace.CanExportVrmAvatar(Source,Asset)){return;}
+        var Name=Path.GetFileNameWithoutExtension(Source.Path);
+        this.AssetVrmMetadata.Visibility=GameWorkspace.VrmExportNeedsMetadata(Asset)?Visibility.Visible:Visibility.Collapsed;
+        this.AssetVrmOutput.Text=Path.Combine(this.Workspace.GameDirectory(Game),"Exports",Name+".vrm");
+        this.AssetVrmName.Text=Name;
+        this.AssetVrmAuthor.Text="";
+        this.AssetVrmExportForm.Visibility=Visibility.Visible;
+        this.UpdateVrmExportForm();
+        this.AssetVrmOutput.StartBringIntoView();
+    });
+
+    private void HideVrmExportForm(object Sender,RoutedEventArgs Args)=>this.AssetVrmExportForm.Visibility=Visibility.Collapsed;
+
+    private void UpdateVrmExportForm(object? Sender=null,TextChangedEventArgs? Args=null){
+        if(this.AssetVrmSave is not {} Save){return;}
+        Save.IsEnabled=this.AssetVrmExportForm.IsHitTestVisible&&!string.IsNullOrWhiteSpace(this.AssetVrmOutput.Text)&&
+            (this.AssetVrmMetadata.Visibility==Visibility.Collapsed||
+            (!string.IsNullOrWhiteSpace(this.AssetVrmName.Text)&&!string.IsNullOrWhiteSpace(this.AssetVrmAuthor.Text)));
+    }
+
+    private async void ExportSelectedVrmAvatar(object Sender,RoutedEventArgs Args){
+        if(this.Game is not {} Game||this.SelectedAssetSource is not {} Source||this.SelectedAsset is not {} Asset||
+            !GameWorkspace.CanExportVrmAvatar(Source,Asset)){return;}
+        var Token=this.Lifetime.Token;
+        var Destination=this.AssetVrmOutput.Text.Trim().Trim('"');
+        var Metadata=GameWorkspace.VrmExportNeedsMetadata(Asset)
+            ?new VrmAvatarMetadata(this.AssetVrmName.Text.Trim(),this.AssetVrmAuthor.Text.Trim()):null;
+        this.AssetVrmExportForm.IsHitTestVisible=false;
+        this.AssetVrmSave.IsEnabled=false;
+        try{
+            await this.ImportGate.WaitAsync(Token);
+            try{
+                if(this.Game!=Game){return;}
+                await Task.Run(()=>this.Workspace.ExportVrmAvatar(Game,Source,Asset,Destination,Metadata,Token),Token);
+            }finally{this.ImportGate.Release();}
+            if(this.Game==Game){
+                this.Status.Text=$"{Path.GetFileName(Destination)} を書き出しました。";
+                if(this.SelectedAssetSource==Source&&this.SelectedAsset==Asset){
+                    this.AssetVrmExportForm.Visibility=Visibility.Collapsed;
+                }
+            }
+        }catch(OperationCanceledException)when(Token.IsCancellationRequested){
+        }catch(Exception Error){this.ShowError(Error);}
+        finally{
+            this.AssetVrmExportForm.IsHitTestVisible=true;
+            this.UpdateVrmExportForm();
+        }
     }
 
     private void CopyAudioReference(object Sender,RoutedEventArgs Args)=>this.Command(Sender,()=>{
@@ -251,20 +328,41 @@ public sealed partial class StudioPage {
         }catch(Exception Error){this.ShowError(Error);}
     }
 
-    private void ApplySelectedAsset(object Sender,RoutedEventArgs Args)=>this.Command(Sender,()=>{
-        if(this.Game is not { } Game||this.SelectedAssetSource is not { } Source||this.SelectedAsset is not { } Asset){return;}
-        if(this.ActiveNodeId is not { } Entity){throw new InvalidOperationException("シーンで適用先の Entity を選んでください。");}
-        var Scene=this.SceneForEdit();
-        var IsAnimation=Asset.Kind=="アニメーション";
-        this.ShowSceneEdit(Scene,SceneEditing.ApplyImportedAsset(Scene,Entity,PathName=>IsAnimation
-            ?this.Workspace.ResolveImportedIdleClip(Game,Source,Asset,PathName)
-            :this.Workspace.ApplyImportedMaterial(Game,Source,Asset,PathName),IsAnimation),Entity);
-    });
+    private async void ApplySelectedAsset(object Sender,RoutedEventArgs Args){
+        try{
+            this.Feedback("click",(FrameworkElement)Sender);
+            if(this.Game is not { } Game||this.SelectedAssetSource is not { } Source||this.SelectedAsset is not { } Asset){return;}
+            if(this.ActiveNodeId is not { } Entity){throw new InvalidOperationException("シーンで適用先の Entity を選んでください。");}
+            var Scene=this.SceneForEdit();
+            if(Asset.Kind!="アニメーション"){
+                this.ShowSceneEdit(Scene,SceneEditing.ApplyImportedAsset(Scene,Entity,
+                    PathName=>this.Workspace.ApplyImportedMaterial(Game,Source,Asset,PathName),Animation:false),Entity);
+                return;
+            }
+
+            var Slots=ComponentForms.LocomotionSlots.ToArray();
+            var Choice=new ComboBox{
+                Header="動作",ItemsSource=Slots.Select(Slot=>Slot.Label).ToArray(),SelectedIndex=0,
+                HorizontalAlignment=HorizontalAlignment.Stretch
+            };
+            var Dialog=new ContentDialog{
+                XamlRoot=this.XamlRoot,Title=Asset.Name+" を割り当て",Content=Choice,
+                PrimaryButtonText="割り当て",CloseButtonText="戻る",DefaultButton=ContentDialogButton.Primary
+            };
+            if(await Dialog.ShowAsync()!=ContentDialogResult.Primary||Choice.SelectedIndex<0){return;}
+            if(this.Game!=Game||this.ActiveNodeId!=Entity||this.SceneForEdit()!=Scene){
+                throw new InvalidOperationException("編集中のシーンまたは選択が変わりました。アニメーションを再度選んでください。");
+            }
+            this.ShowSceneEdit(Scene,SceneEditing.ApplyImportedAsset(Scene,Entity,
+                PathName=>this.Workspace.ResolveImportedIdleClip(Game,Source,Asset,PathName),Animation:true,
+                AnimationSlot:Slots[Choice.SelectedIndex].Member),Entity);
+        }catch(Exception Error){this.ShowError(Error);}
+    }
 
     private async void ImportAssetSource(object Sender,RoutedEventArgs Args){
         try{
             if(this.Game==null){throw new InvalidOperationException("先にゲームを開いてください。");}
-            var PathBox=new TextBox{Header="元ファイルのパス",PlaceholderText=".blend / .fbx / .glb / .gltf / .wav"};
+            var PathBox=new TextBox{Header="元ファイルのパス",PlaceholderText=".blend / .fbx / .glb / .gltf / .vrm / .wav"};
             var Panel=new StackPanel{Spacing=8};
             Panel.Children.Add(new TextBlock{Text="Blender や Fab から取得したファイルを指定します。",TextWrapping=TextWrapping.Wrap});
             Panel.Children.Add(PathBox);
@@ -276,32 +374,55 @@ public sealed partial class StudioPage {
     }
 
     private async void ReimportAssetSource(object Sender,RoutedEventArgs Args){
-        try{await this.ImportAssetPath((string)((Button)Sender).Tag);}
+        try{await this.ImportAssetPath((string)((Button)Sender).Tag,RegisteredOnly:true);}
         catch(Exception Error){this.ShowError(Error);}
+    }
+
+    private async void ChooseReplacement(AssetSource Source){
+        var Game=this.Game;
+        try{
+            var PathBox=new TextBox{Header="新しい元ファイルのパス"};
+            var Panel=new StackPanel{Spacing=2};
+            Panel.Children.Add(new TextBlock{Text=Source.Path,TextWrapping=TextWrapping.Wrap});
+            Panel.Children.Add(PathBox);
+            var Dialog=new ContentDialog{Title="素材の差し替え",Content=Panel,XamlRoot=this.XamlRoot,
+                PrimaryButtonText="差し替える",CloseButtonText="戻る",IsPrimaryButtonEnabled=false};
+            PathBox.TextChanged+=(_,_)=>Dialog.IsPrimaryButtonEnabled=!string.IsNullOrWhiteSpace(PathBox.Text);
+            if(await Dialog.ShowAsync()==ContentDialogResult.Primary&&this.Game==Game){
+                await this.ImportAssetPath(PathBox.Text.Trim().Trim('"'),Replace:Source);
+            }
+        }catch(Exception Error){this.ShowError(Error);}
     }
 
     /// <summary>
     /// 元ファイルを取り込む。手動と自動の取り込みは1件ずつ順に実行し、重なった依頼も捨てない。
     /// 失敗した場合は前回の取り込み結果を残し、その元ファイルを「失敗」と表示する。
     /// </summary>
-    private async Task ImportAssetPath(string PathName){
+    private async Task ImportAssetPath(string PathName,bool SelectResult=false,AssetSource? Replace=null,bool RegisteredOnly=false){
         if(this.Game is not { } Game){return;}
         var Token=this.Lifetime.Token;
         var Key=Path.GetFullPath(PathName);
         await this.ImportGate.WaitAsync(Token);
         try{
             if(this.Game!=Game){return;}
-            this.SetSourceState(Key,"読み取り中");
+            var Previous=Replace??this.Workspace.ImportedAssets(Game).FirstOrDefault(Item=>string.Equals(Item.Path,Key,
+                OperatingSystem.IsWindows()?StringComparison.OrdinalIgnoreCase:StringComparison.Ordinal));
+            if(RegisteredOnly&&Previous==null){return;}
+            this.SetSourceState(Previous?.Path??Key,"読み取り中");
             this.Status.Text=Path.GetFileName(Key)+" を読み取っています…";
-            var Previous=this.Workspace.ImportedAssets(Game).FirstOrDefault(Item=>string.Equals(Item.Path,Key,StringComparison.OrdinalIgnoreCase));
             AssetSource Source;
             try{
-                Source=await Task.Run(()=>this.Workspace.ImportAssetAsync(Game,Key,Token),Token);
+                Source=await Task.Run(()=>Previous==null?this.Workspace.ImportAssetAsync(Game,Key,Token):
+                    this.Workspace.ReplaceAssetSourceAsync(Game,Previous,Key,Token),Token);
             }catch(OperationCanceledException)when(Token.IsCancellationRequested){
                 throw;
-            }catch{
-                this.SetSourceState(Key,"失敗");
-                throw;
+            }catch(Exception Error){
+                this.SetSourceState(Previous?.Path??Key,"失敗");
+                throw new IOException(Path.GetFileName(Key)+" の取り込みに失敗しました。"+Environment.NewLine+Error.Message,Error);
+            }
+            if(Previous!=null&&Previous.Path!=Source.Path){
+                this.SourceStates.Remove(Previous.Path);
+                this.PendingReferences.Remove(Previous.Path);
             }
             this.SetSourceState(Source.Path,"最新");
             if(this.Game!=Game){return;}
@@ -310,6 +431,9 @@ public sealed partial class StudioPage {
             if(Previous!=null){Before[Source.Path]=Previous;}
             this.CheckImportedReferences(Game,[Source],Before);
             this.RefreshAssetLibrary();
+            if(SelectResult&&this.AssetLibraryToggle.IsChecked==true&&Source.Children.FirstOrDefault(CanPlace) is { } Result){
+                this.SelectImportedAsset(Source,Result);
+            }
             if(this.SelectedEntityBlenderObject is { } Object){this.InspectEntityBlenderObject(Object.Asset.AssetPath);}
             this.Status.Text=$"{Path.GetFileName(Source.Path)} · {Source.Children.Length} 件";
             if(this.PendingReferences.TryGetValue(Source.Path,out var Issues)){
@@ -344,7 +468,7 @@ public sealed partial class StudioPage {
     }
 
     private void PlaceSelectedAsset(object Sender,RoutedEventArgs Args)=>this.Command(Sender,()=>{
-        if(this.SelectedAsset is { } Asset&&CanPlace(Asset)){this.PlaceAsset(Asset,Vector3.Zero);}
+        if(this.SelectedAsset is { } Asset&&CanPlace(Asset)){this.PlaceAsset(Asset,this.SelectedSurfacePosition??Vector3.Zero);}
     });
 
     private void PlaceAsset(ImportedAsset Asset,Vector3 Position){

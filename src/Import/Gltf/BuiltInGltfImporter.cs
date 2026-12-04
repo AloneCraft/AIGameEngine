@@ -7,9 +7,9 @@ using SharpGLTF.Schema2;
 namespace CSharpGameEngine.Import.Gltf;
 public sealed partial class BuiltInGltfImporter:IAssetImporter {
     internal const string Identity="cge.gltf";
-    public ImporterDescriptor Descriptor=>new(Identity,1,"glTF 2.0",[".gltf",".glb"],100,"CSharpGameEngine",ImporterIsolation.PerImport,ImporterDeterminism.Deterministic,
-        ImportCapabilities.Mesh|ImportCapabilities.Scene|ImportCapabilities.Materials|ImportCapabilities.Skin|ImportCapabilities.Animation,[],[],[]);
-    public ImportSniffResult Sniff(ImportSniffRequest Request)=>Path.GetExtension(Request.SourcePath).ToLowerInvariant() is ".gltf" or ".glb"?ImportSniffResult.Definite:ImportSniffResult.Rejected;
+    public ImporterDescriptor Descriptor=>new(Identity,3,"glTF 2.0 / VRM 1.0",[".gltf",".glb",".vrm"],100,"CSharpGameEngine",ImporterIsolation.PerImport,ImporterDeterminism.Deterministic,
+        ImportCapabilities.Mesh|ImportCapabilities.Scene|ImportCapabilities.Materials|ImportCapabilities.Skin|ImportCapabilities.Animation|ImportCapabilities.Humanoid,[],[],[]);
+    public ImportSniffResult Sniff(ImportSniffRequest Request)=>Path.GetExtension(Request.SourcePath).ToLowerInvariant() is ".gltf" or ".glb" or ".vrm"?ImportSniffResult.Definite:ImportSniffResult.Rejected;
     public ValueTask<ImportResult>ImportAsync(ImportRequest Request,IImportContext Context,CancellationToken CancellationToken){
         var Directory=Path.GetDirectoryName(Request.SourceUri)??string.Empty;
         var Reader=ReadContext.Create(Resource=>{
@@ -26,7 +26,13 @@ public sealed partial class BuiltInGltfImporter:IAssetImporter {
             }
             return new ArraySegment<byte>(Bytes.ToArray());
         });
+        bool IsVrm=string.Equals(Path.GetExtension(Request.SourceUri),".vrm",StringComparison.OrdinalIgnoreCase);
+        string? VrmJson=null;
+        // Studio が生成した GLB にも VRM の対応表が残る。SharpGLTF が取り出した JSON を使う。
+        Reader.JsonPreprocessor=Json=>VrmJson=Json;
         var Model=Reader.ReadSchema2(Path.GetFileName(Request.SourceUri));
+        IsVrm|=Model.ExtensionsUsed.Contains("VRMC_vrm",StringComparer.Ordinal);
+        var Vrm=IsVrm?ReadVrmExtension(VrmJson):default;
         var Materials=ReadMaterials(Model,Context,Request.SourceUri);
         var Meshes=ImmutableArray.CreateBuilder<InterchangeMesh>();
         var MeshIndices=new Dictionary<MeshPrimitive,int>();
@@ -79,10 +85,14 @@ public sealed partial class BuiltInGltfImporter:IAssetImporter {
             if(Render){ foreach(var Child in Source.VisualChildren){ AddNode(Child,Index,true); } }
         }
         var (Skeletons,Skins)=ReadSkins(Model,NodeMap);
+        var Humanoid=IsVrm?Vrm:ReadUnityHumanoid(VrmJson);
+        var MappingSource=IsVrm?InterchangeAvatar.Vrm1MappingSource:InterchangeAvatar.UnityMappingSource;
+        var Rig=Humanoid.ValueKind!=System.Text.Json.JsonValueKind.Undefined
+            ?new InterchangeRig([ReadHumanoidAvatar(Humanoid,Model,NodeMap,ref Skeletons,ref Skins,MappingSource)]):new InterchangeRig([]);
         return ValueTask.FromResult(new ImportResult(new InterchangeDocument {
             Space=new(InterchangeSpaceState.Source,SourceConvention.Gltf,1f,AssetFacing.Unknown,ReferencePoseKind.Unknown,UvOrigin.TopLeft,default,"glTF 2.0 source coordinates"),
             Nodes=Nodes.ToImmutable(),Meshes=Meshes.ToImmutable(),Materials=Materials,
-            Skeletons=Skeletons,Skins=Skins,Clips=ReadClips(Model,NodeMap,Context,Request.SourceUri),
+            Skeletons=Skeletons,Skins=Skins,Clips=ReadClips(Model,NodeMap,Context,Request.SourceUri),Rig=Rig,
             Images=[..Model.LogicalImages.Select(static Image=>new InterchangeImage(Image.Name??string.Empty,Image.Content.MimeType,[..Image.Content.Content.Span]))],
             Textures=[..Model.LogicalTextures.Select(static Texture=>new InterchangeTexture(Texture.Name??string.Empty,Texture.PrimaryImage.LogicalIndex,new(10497,10497,9987,9729)))]
         }));

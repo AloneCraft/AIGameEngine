@@ -8,7 +8,7 @@ import { setTimeout as delay } from "node:timers/promises";
 import {prepareBrowserScene,verifyBrowserScene} from "./browser_studio_scene.mjs";
 
 const [rootArg, browserExe, evidenceArg, mode = "game", ...options] = process.argv.slice(2);
-if (!rootArg || !browserExe || !evidenceArg) throw Error("Usage: node browser_game_smoke.mjs <published wwwroot> <Chromium executable> <evidence directory> [game|topdown|studio|studio-fallback] [--hardware] [--cross-frame-fixture] [--virtual-shadow-order] [--pickup [--standard-gamepad] [--touch-move]] [--fbx-playback] [--frame-profile] [--keyboard-move [--switch-tab] [--checkpoint-course]|--gamepad-drive]");
+if (!rootArg || !browserExe || !evidenceArg) throw Error("Usage: node browser_game_smoke.mjs <published wwwroot> <Chromium executable> <evidence directory> [game|topdown|studio|studio-fallback] [--hardware] [--cross-frame-fixture] [--virtual-shadow-order] [--pickup [--standard-gamepad] [--touch-move]] [--fbx-playback] [--frame-profile] [--keyboard-move [--switch-tab] [--checkpoint-course [--mesh-shape=triangles:sha256]]|--gamepad-drive]");
 if (!["game", "topdown", "studio", "studio-fallback"].includes(mode)) throw Error("Expected game, topdown, studio or studio-fallback mode.");
 const fallback=mode==="studio-fallback";
 const editScene=options.includes("--edit-scene");
@@ -24,11 +24,21 @@ const frameProfile=options.includes("--frame-profile");
 const keyboardMove=options.includes("--keyboard-move");
 const switchTab=options.includes("--switch-tab");
 const checkpointCourse=options.includes("--checkpoint-course");
+const shapeOption=options.find(option=>option.startsWith("--mesh-shape="))?.slice("--mesh-shape=".length);
+const shape=shapeOption?.match(/^([1-9]\d*):([a-f0-9]{64})$/);
+if(shapeOption!==undefined&&(!shape||!checkpointCourse||!Number.isSafeInteger(Number(shape[1])))){
+    throw Error("--mesh-shape requires --checkpoint-course and triangle-count:sha256.");
+}
 const checkpointWav=options.find(option=>option.startsWith("--checkpoint-wav="))?.slice("--checkpoint-wav=".length);
+const checkpointWavStartsOption=options.find(option=>option.startsWith("--checkpoint-wav-starts="));
+const checkpointWavStarts=checkpointWavStartsOption===undefined?2:Number(checkpointWavStartsOption.slice("--checkpoint-wav-starts=".length));
+if(checkpointWavStartsOption!==undefined&&(!checkpointWav||!Number.isSafeInteger(checkpointWavStarts)||checkpointWavStarts<1)){
+    throw Error("--checkpoint-wav-starts requires --checkpoint-wav and a positive integer.");
+}
 const gamepadDrive=options.includes("--gamepad-drive");
 const movement=keyboardMove||gamepadDrive;
 const emulatedGamepad=standardGamepad||gamepadDrive;
-if(options.some(option=>!option.startsWith("--checkpoint-wav=")&&!["--hardware","--cross-frame-fixture","--virtual-shadow-order","--pickup","--standard-gamepad","--touch-move","--fbx-playback","--frame-profile","--keyboard-move","--gamepad-drive","--switch-tab","--checkpoint-course","--edit-scene"].includes(option)))throw Error("Unknown browser smoke option.");
+if(options.some(option=>!option.startsWith("--checkpoint-wav=")&&!option.startsWith("--checkpoint-wav-starts=")&&!option.startsWith("--mesh-shape=")&&!["--hardware","--cross-frame-fixture","--virtual-shadow-order","--pickup","--standard-gamepad","--touch-move","--fbx-playback","--frame-profile","--keyboard-move","--gamepad-drive","--switch-tab","--checkpoint-course","--edit-scene"].includes(option)))throw Error("Unknown browser smoke option.");
 if(checkpointWav&&!checkpointCourse)throw Error("--checkpoint-wav requires --checkpoint-course.");
 if(switchTab&&!keyboardMove)throw Error("--switch-tab requires --keyboard-move.");
 if(checkpointCourse&&!keyboardMove)throw Error("--checkpoint-course requires --keyboard-move.");
@@ -64,6 +74,24 @@ const server = createServer(async (req, res) => {
                 if(pcm)crypto.subtle.digest("SHA-256",new Uint8Array(pcm).slice()).then(bytes=>{
                     (gameProbe.soundDigests??={})[id]=Array.from(new Uint8Array(bytes),x=>x.toString(16).padStart(2,"0")).join("");
                 });`);
+            if(shape){
+                const readMesh="const data=api.Mesh(id);";
+                const geometryPass=instrumented.indexOf("pass.setPipeline(geometry);");
+                const draw=instrumented.indexOf("pass.draw(mesh.count);",geometryPass);
+                if(!instrumented.includes(readMesh)||geometryPass<0||draw<0)throw Error("Static mesh draw entry changed");
+                instrumented=instrumented.slice(0,draw)+`
+                    if(gameProbe.meshGeometry?.[frame[i]]){
+                        (gameProbe.meshInstances??={})[instance]={id:frame[i],cameraRelative:Array.from(frame.subarray(i+13,i+16))};
+                    }
+                `+instrumented.slice(draw);
+                instrumented=instrumented.replace(readMesh,readMesh+`
+                    if(data.byteLength===${Number(shape[1])}*3*24){
+                        const floats=new Float32Array(data.buffer,data.byteOffset,data.byteLength/4), points=[];
+                        for(let vertex=0;vertex<floats.length;vertex+=6)points.push(Array.from(floats.subarray(vertex,vertex+3)));
+                        (gameProbe.meshGeometry??={})[id]=points;
+                    }
+                `);
+            }
             if(emulatedGamepad)instrumented=instrumented.replace("pollGamepad();",`pollGamepad();
                 gameProbe.padStatus={focus:document.hasFocus(),exported:typeof api.Gamepad,buttons:padSnapshot?.[0]??null,rightTrigger:padSnapshot?.[6]??null};`);
             if(frameProfile){
@@ -88,6 +116,7 @@ const server = createServer(async (req, res) => {
                     advanceMilliseconds:performance.now()-advanceStart});
             `);
             res.end(instrumented.replace(packet,packet+`
+                ${shape?"gameProbe.meshInstances={};":""}
                 window.gameProbe.draws=[];
                 for(let i=headerSize;i+drawStride<=frame.length;i+=drawStride){
                     window.gameProbe.draws.push({mesh:frame[i],position:[frame[i+13],frame[i+14],frame[i+15]]
@@ -303,6 +332,28 @@ try {
     }
     if(movement){
         const read=async expression=>(await send("Runtime.evaluate",{expression,returnByValue:true})).result.value;
+        function matchingMeshPlacements(points,instances){
+            // Compare the positions actually sent to WebGPU to the cooked mesh's unordered triangles.
+            const compare=(a,b)=>{for(let i=0;i<a.length;i++){if(a[i]!==b[i])return a[i]-b[i];}return 0;};
+            const matches=[];
+            for(const [id,vertices] of Object.entries(points)){
+                const triangles=[];
+                for(let i=0;i<vertices.length;i+=3)triangles.push(vertices.slice(i,i+3).sort(compare).flat());
+                const coordinates=triangles.sort(compare).flat(), bytes=Buffer.alloc(coordinates.length*4);
+                coordinates.forEach((value,i)=>bytes.writeFloatLE(value===0?0:value,i*4));
+                if(createHash("sha256").update(bytes).digest("hex")===shape[2])matches.push(Number(id));
+            }
+            return Object.values(instances).filter(instance=>matches.includes(instance.id));
+        }
+        if(shape){
+            const placements=matchingMeshPlacements(state.meshGeometry??{},state.meshInstances??{});
+            if(!placements.length)throw Error("The expected static mesh was not drawn in the WebGPU geometry pass");
+            state.verifiedMesh={triangleCount:Number(shape[1]),sha256:shape[2],placements};
+            delete state.meshGeometry;
+            delete state.meshInstances;
+            const image=await send("Page.captureScreenshot",{format:"png"});
+            await writeFile(path.join(profile,"course-start.png"),Buffer.from(image.data,"base64"));
+        }
         if(checkpointCourse){
             const initial=await read(`(() => {
                 const hud=document.querySelector("#screen-text");
@@ -436,12 +487,38 @@ try {
                 if(!pcm?.length)throw Error("Missing WAV PCM data.");
                 const digest=createHash("sha256").update(pcm).digest("hex");
                 const starts=await read(`gameProbe.sounds.filter(sound=>gameProbe.soundDigests?.[sound.id]===${JSON.stringify(digest)}).length`);
-                if(starts!==2)throw Error("チェックポイント音の出力を確認できません。 "+JSON.stringify({starts,digest}));
+                if(starts!==checkpointWavStarts)throw Error("チェックポイント音の出力を確認できません。 "+JSON.stringify({starts,digest,expected:checkpointWavStarts}));
                 checkpointAudio={starts,pcmSha256:digest};
             }
             await send("Page.reload");
             await waitForCourse("Exit reached");
             state.checkpointCourse={hudHistory:history,reloaded:await hud(),checkpointAudio};
+            if(shape){
+                // 既存の配置はスポーン位置の足元にある。通常の入力で下がり、一人称の腕の横から撮影する。
+                await tap("n");
+                await waitForCourse("Checkpoints 0/2");
+                async function moveForInspection(letter, targetDistance){
+                    const code="Key"+letter.toUpperCase(), args={key:letter,code,windowsVirtualKeyCode:letter.toUpperCase().charCodeAt(0)};
+                    const before=await drawPositions();
+                    await send("Input.dispatchKeyEvent",{type:"rawKeyDown",...args});
+                    try{
+                        for(let sample=0;sample<40;sample++){
+                            await delay(75);
+                            const moved=matchingMove(shifts(before,await drawPositions()));
+                            if(moved&&length(moved)>=targetDistance)break;
+                        }
+                    }finally{await send("Input.dispatchKeyEvent",{type:"keyUp",...args});}
+                }
+                await moveForInspection("s",4);
+                await moveForInspection("a",1.3);
+                await delay(200);
+                const observed=await read("({geometry:gameProbe.meshGeometry, instances:gameProbe.meshInstances})");
+                state.verifiedMesh.inspection=matchingMeshPlacements(observed.geometry,observed.instances);
+                const inspection=await send("Page.captureScreenshot",{format:"png"});
+                await writeFile(path.join(profile,"mesh-inspection.png"),Buffer.from(inspection.data,"base64"));
+                await tap("l");
+                await waitForCourse("Exit reached");
+            }
         }
     }
     if(crossFrame){

@@ -8,6 +8,8 @@ internal static class ContentCommand {
         ConsoleCancelEventHandler Cancel=(_,Event)=>{ Event.Cancel=true;Stop.Cancel(); };
         Console.CancelKeyPress+=Cancel;
         try {
+            if(Arguments.FirstOrDefault()=="pack-models"){ return await PortableModelArchive.RunAsync(Arguments,Stop.Token); }
+            if(Arguments.FirstOrDefault()=="verify-mesh-replacement"){ return await MeshReplacementVerification.RunAsync(Arguments,Stop.Token); }
             var ImportExit=await ModelImportCommands.TryRunAsync(Arguments,Stop.Token);
             if(ImportExit is{ }Exit){ return Exit; }
         } finally { Console.CancelKeyPress-=Cancel; }
@@ -21,6 +23,8 @@ internal static class ContentCommand {
         }
         Console.Error.WriteLine("Usage: Cge content recover <cas-root> <state-file>");
         Console.Error.WriteLine(TileCommands.Usage);
+        Console.Error.WriteLine("       "+PortableModelArchive.Usage);
+        Console.Error.WriteLine("       "+MeshReplacementVerification.Usage);
         Console.Error.WriteLine("       inspect <file.cgex> | explain <source> --cook <Cook.Cli.dll> --module <module.dll>");
         Console.Error.WriteLine("       import-ir <source> --project <directory> --cook <Cook.Cli.dll> --module <module.dll> --out <file.cgex> [--importer <identity>] [--asset <guid>] [--option <name=value>] [--verify]");
         return 2;

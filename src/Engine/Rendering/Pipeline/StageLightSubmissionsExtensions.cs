@@ -66,7 +66,10 @@ public static class StageLightSubmissionsExtensions {
         Value.Validate();
         var Color=new Vector3(Value.Color.R,Value.Color.G,Value.Color.B);
         var Shadow=Value.Shadow;
-        Lights.AddPhysicalDirectionalLight(Value.Forward,Color,Value.Illuminance.Lux,Shadow.HasValue,Shadow?.Priority??0,Shadow?.Bias.Meters??0f);
+        var Bias=Shadow?.Bias.Meters??0f;
+        ValidateShadowSettings(Bias);
+        Lights.AddDirectionalLightTowardLight(-NormalizeForward(Value.Forward),Color,Value.Illuminance.Lux,
+            Shadow.HasValue,Shadow?.Priority??0,Bias,Value.IsAtmosphereSun);
     }
     /// <summary>型付きの点光源の追加。</summary>
     public static void Submit(this StageLightSubmissions Lights,in PointLightSubmission Value){

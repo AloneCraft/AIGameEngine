@@ -1,5 +1,6 @@
 using System.Numerics;
 using System.Text.Json.Nodes;
+using AIGameEngine.Authoring;
 using CSharpGameEngine.Geometry;
 using CSharpGameEngine.Import.Gltf;
 using CSharpGameEngine.Numerics;
@@ -38,11 +39,17 @@ internal sealed partial record ScenePreviewGeometry {
         var ExposureScale=1f;
         var UseUnrealFilmic=false;
         var HasSun=false;
+        var HasExplicitSun=false;
+        PhysicalHeightFogSettings? HeightFog=null;
+        VolumetricCloudSettings? Clouds=null;
+        var CloudWind=Vector2.Zero;
         float? ShadowBiasMeters=null;
         void ReadLighting(JsonObject Node,Matrix4x4 Parent,bool IsRoot=false){
             if(Token.IsCancellationRequested){return;}
             var Components=ComponentsOf(Node);
             var World=WorldOf(Components,Parent,IsRoot);
+            var Solar=Components.FirstOrDefault(C=>(string?)C["type"]==SceneEditing.SunPositionType);
+            var ExplicitSun=Solar!=null;
             foreach(var Component in Components){
                 var Members=Component["members"];
                 if((string?)Component["type"]=="CSharpGameEngine.Runtime.Lighting.SkyLight"){
@@ -61,8 +68,49 @@ internal sealed partial record ScenePreviewGeometry {
                         IsManual?((float?)Members?["MinEv100"]??0):null);
                     UseUnrealFilmic=((string?)Members?["ToneMapper"]??"UnrealFilmic")=="UnrealFilmic";
                 }
-                if(!HasSun&&(string?)Component["type"]=="CSharpGameEngine.Runtime.Lighting.DirectionalLight"){
+                if((string?)Component["type"]=="CSharpGameEngine.Runtime.Lighting.ExponentialHeightFog"){
+                    var Candidate=new PhysicalHeightFogSettings(((float?)Members?["FogDensity"]??.02f)*.1f,
+                        ((float?)Members?["FogHeightFalloff"]??.2f)*.1f,(float?)Members?["FogHeight"]??0,
+                        new Vector3((float?)Members?["InscatteringLuminanceR"]??0,(float?)Members?["InscatteringLuminanceG"]??0,
+                            (float?)Members?["InscatteringLuminanceB"]??0),
+                        (float?)Members?["SkyAtmosphereAmbientContributionScale"]??1,(float?)Members?["FogMaxOpacity"]??1);
+                    if(Candidate.IsValid){HeightFog=Candidate;}
+                }
+                if((string?)Component["type"]=="CSharpGameEngine.Runtime.Lighting.VolumetricCloud"){
+                    var Default=VolumetricCloudSettings.Unreal;
+                    var Candidate=Default with {
+                        LayerBottomAltitudeKm=Read("LayerBottomAltitudeKm",Default.LayerBottomAltitudeKm),
+                        LayerHeightKm=Read("LayerHeightKm",Default.LayerHeightKm),
+                        TracingStartMaxDistanceKm=Read("TracingStartMaxDistanceKm",Default.TracingStartMaxDistanceKm),
+                        TracingMaxDistanceKm=Read("TracingMaxDistanceKm",Default.TracingMaxDistanceKm),
+                        DensityPerMeter=Read("Density",Default.DensityPerMeter),
+                        Coverage=Read("Coverage",Default.Coverage),
+                        LayoutScaleKm=Read("LayoutScaleKm",Default.LayoutScaleKm),
+                        Albedo=new(Read("AlbedoR",Default.Albedo.X),Read("AlbedoG",Default.Albedo.Y),Read("AlbedoB",Default.Albedo.Z)),
+                        PhaseG=Read("PhaseG",Default.PhaseG),
+                        MultiScatteringContribution=Read("MultiScatteringContribution",Default.MultiScatteringContribution),
+                        SkyLightBottomOcclusion=Read("SkyLightCloudBottomOcclusion",Default.SkyLightBottomOcclusion),
+                        StopTracingTransmittanceThreshold=Read("StopTracingTransmittanceThreshold",Default.StopTracingTransmittanceThreshold),
+                    };
+                    if(Candidate.IsValid){
+                        Clouds=Candidate;
+                        var Radians=Read("WindDirectionDegrees",45)*MathF.PI/180;
+                        var Speed=Read("WindSpeedMetersPerSecond",10);
+                        if(float.IsFinite(Radians)&&float.IsFinite(Speed)){
+                            CloudWind=new Vector2(MathF.Sin(Radians),MathF.Cos(Radians))*(Speed*.001f);
+                        }
+                    }
+                    float Read(string Key,float Fallback)=>(float?)Members?[Key]??Fallback;
+                }
+                if((!HasSun||ExplicitSun&&!HasExplicitSun)
+                    &&(string?)Component["type"]=="CSharpGameEngine.Runtime.Lighting.DirectionalLight"){
+                    if(Components.Any(C=>(string?)C["type"]=="CSharpGameEngine.Runtime.Lighting.LightVisibility"
+                        &&(bool?)C["members"]?["Visible"]==false)){continue;}
                     var Direction=Vector3.TransformNormal(-Vector3.UnitZ,World);
+                    if(ExplicitSun){
+                        if(!SceneEditing.TryReadSunAngles(Solar!["members"],out var Angles)){continue;}
+                        Direction=Angles.TowardSun();
+                    }
                     if(Direction.LengthSquared()>0){
                         LightDirection=Vector3.Normalize(Direction);
                         var Color=(JsonObject?)Members?["Color"];
@@ -71,8 +119,9 @@ internal sealed partial record ScenePreviewGeometry {
                         SunRadiance=new Vector3((float?)Color?["R"]??1,(float?)Color?["G"]??1,(float?)Color?["B"]??1)*
                             (MathF.Max(0,Lux)/MathF.PI);
                         var Shadow=Components.FirstOrDefault(C=>(string?)C["type"]=="CSharpGameEngine.Runtime.Lighting.LightShadow");
-                        if(Shadow!=null){ShadowBiasMeters=MathF.Max(0,(float?)Shadow["members"]?["Bias"]?["Meters"]??.005f);}
+                        ShadowBiasMeters=Shadow==null?null:MathF.Max(0,(float?)Shadow["members"]?["Bias"]?["Meters"]??.005f);
                         HasSun=true;
+                        HasExplicitSun=ExplicitSun;
                     }
                 }
             }
@@ -93,7 +142,8 @@ internal sealed partial record ScenePreviewGeometry {
                 if(Token.IsCancellationRequested){return;}
                 var Position=Vector3.Transform(Positions[(int)Index],World);
                 var Normal=Vector3.TransformNormal(Normals[(int)Index],NormalMatrix);
-                var Direct=Normal.LengthSquared()>0?MathF.Max(0,Vector3.Dot(Vector3.Normalize(Normal),LightDirection)):0;
+                Normal=Normal.LengthSquared()>0?Vector3.Normalize(Normal):Vector3.Zero;
+                var Direct=MathF.Max(0,Vector3.Dot(Normal,LightDirection));
                 Minimum=Vector3.Min(Minimum,Position);
                 Maximum=Vector3.Max(Maximum,Position);
                 Vertices.Add(Position.X);Vertices.Add(Position.Y);Vertices.Add(Position.Z);
@@ -106,6 +156,7 @@ internal sealed partial record ScenePreviewGeometry {
                 Vertices.Add(Sub.X);Vertices.Add(Sub.Y);Vertices.Add(Sub.Z);
                 Vertices.Add(Direct);
                 Vertices.Add(Phase.X);Vertices.Add(Phase.Y);Vertices.Add(Phase.Z);
+                Vertices.Add(Normal.X);Vertices.Add(Normal.Y);Vertices.Add(Normal.Z);
             }
         }
         ImportedScene? ReadModel(string AssetPath){
@@ -144,15 +195,35 @@ internal sealed partial record ScenePreviewGeometry {
                             Add(Primitive.Positions,Primitive.Normals,Primitive.Indices,World,new(.6f),Index);
                         }
                         break;
+                    case "CSharpGameEngine.Runtime.Windows.MetaballSurface":
+                        var Sources=new List<MetaballSource>();
+                        if(Node["children"] is JsonArray Emitters){
+                            foreach(var Child in Emitters.OfType<JsonObject>()){
+                                var ChildComponents=ComponentsOf(Child);
+                                var Emitter=ChildComponents.FirstOrDefault(Value=>(string?)Value["type"]=="CSharpGameEngine.Runtime.Windows.MetaballEmitter");
+                                if(Emitter is null){continue;}
+                                var Settings=Emitter["members"];
+                                Sources.Add(new(Vector(TransformOf(ChildComponents)?["Position"],Vector3.Zero),
+                                    (float?)Settings?["Radius"]??1f,(float?)Settings?["Strength"]??1f));
+                            }
+                        }
+                        var Metaball=MetaballMesher.Build(System.Runtime.InteropServices.CollectionsMarshal.AsSpan(Sources),
+                            (float?)Members?["Threshold"]??.3f,(int?)Members?["Resolution"]??28);
+                        if(Metaball.Indices.Length>0){
+                            Add(Metaball.Positions,Metaball.Normals,Metaball.Indices,World,new(.08f,.55f,.43f),Index);
+                        }
+                        break;
                 }
             }
             if(Node["children"] is JsonArray Children){foreach(var Child in Children.OfType<JsonObject>()){Visit(Child,World);}}
         }
         Visit(Root,Matrix4x4.Identity,IsRoot:true);
         if(Token.IsCancellationRequested){return null;}
-        if(Vertices.Count==0){return new([],Nodes.ToArray(),Vector3.Zero,1,Missing,LightDirection,SunRadiance,SkyRadiance,ShadowBiasMeters,AtmosphereRadiance,UseUnrealFilmic){SceneOrigin=Origin};}
-        return new(Vertices.ToArray(),Nodes.ToArray(),(Minimum+Maximum)*.5f,MathF.Max(1,(Maximum-Minimum).Length()*.5f),
-            Missing,LightDirection,SunRadiance,SkyRadiance,ShadowBiasMeters,AtmosphereRadiance,UseUnrealFilmic){SceneOrigin=Origin};
+        var (Center,Radius)=Vertices.Count==0?(Vector3.Zero,1f):((Minimum+Maximum)*.5f,MathF.Max(1,(Maximum-Minimum).Length()*.5f));
+        return new(Vertices.ToArray(),Nodes.ToArray(),Center,Radius,Missing,
+            LightDirection,SunRadiance,SkyRadiance,ShadowBiasMeters,AtmosphereRadiance,UseUnrealFilmic){
+            SceneOrigin=Origin,HeightFog=HeightFog,Exposure=ExposureScale,ExplicitSun=HasExplicitSun,Clouds=Clouds,CloudWind=CloudWind,
+        };
     }
 
     internal static IEnumerable<string> MeshAssets(string Text){
@@ -215,8 +286,9 @@ internal sealed partial record ScenePreviewGeometry {
         return new Logical.Vector3(Origin.R%Period,Origin.U%Period,Origin.F%Period).TryToSingle(out var Phase)?Phase:default;
     }
 
-    private static string? FindAsset(string? Root,string AssetPath){
-        if(Root==null||Path.IsPathRooted(AssetPath)||!AssetPath.EndsWith(".glb",StringComparison.OrdinalIgnoreCase)){return null;}
+    internal static string? FindAsset(string? Root,string AssetPath){
+        if(Root==null||Path.IsPathRooted(AssetPath)||
+            !AssetPath.EndsWith(".glb",StringComparison.OrdinalIgnoreCase)&&!AssetPath.EndsWith(".gltf",StringComparison.OrdinalIgnoreCase)){return null;}
         var Full=Path.GetFullPath(AssetPath,Root);
         var Relative=Path.GetRelativePath(Root,Full);
         return Relative!=".."&&!Relative.StartsWith(".."+Path.DirectorySeparatorChar,StringComparison.Ordinal)

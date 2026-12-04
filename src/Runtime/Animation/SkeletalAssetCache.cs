@@ -31,7 +31,10 @@ public static class SkeletalAssetCache {
         var FullPath=ResolvePath(AssetPath);var Key=CacheKey(FullPath);var Bundle=Asset(AssetPath);
         lock(Gate){
             if(!Skeletons.TryGetValue(Key,out var Cached)){
-                var Skin=Bundle.Model.Skins[0];Cached=Animation.Skeleton.FromModel(Bundle.Skeletons[Skin.SkeletonIndex],Skin);Skeletons.Add(Key,Cached);
+                var Skin=Bundle.Model.Skins[0];
+                var Avatar=Bundle.Model.Avatars.FirstOrDefault(Value=>Value.SkeletonIndex==Skin.SkeletonIndex);
+                Cached=Animation.Skeleton.FromModel(Bundle.Skeletons[Skin.SkeletonIndex],Skin,Avatar);
+                Skeletons.Add(Key,Cached);
             }
             return Cached;
         }
@@ -49,10 +52,20 @@ public static class SkeletalAssetCache {
             using var Bundle=OpenBundle(SourceUri);
             var Data=Selector is null?Bundle.Clips.FirstOrDefault():Bundle.Clips.SingleOrDefault(Value=>Value.Name==Selector);
             if(Data is null){ throw new InvalidDataException("The saved animation model has no selected clip."); }
-            var Bound=AnimationClip.Bind(Data,Skeleton);
+            var Bound=Skeletons.TryGetValue(Key,out var SameAsset)&&ReferenceEquals(SameAsset,Skeleton)
+                ?AnimationClip.Bind(Data,Skeleton):BindClip(Data,Bundle,Skeleton);
             if(Bound.BoundTrackCount==0){ throw new InvalidDataException("The saved animation clip animates none of the skeleton joints."); }
             Clips.Add((Key,Selector,Skeleton),Bound);return Bound;
         }
+    }
+
+    internal static AnimationClip BindClip(ModelAnimationClipData Data,ModelAssetBundle Bundle,Skeleton Target){
+        if(Target.Humanoid is { } TargetRoles&&Animation.Skeleton.MotionSource(Bundle) is {Humanoid:{ } SourceRoles} Source){
+            bool SameNames=TargetRoles.All(Pair=>SourceRoles.TryGetValue(Pair.Key,out int Joint)&&
+                Target.JointNames[Pair.Value]==Source.JointNames[Joint]);
+            if(!SameNames||Source.HasExplicitHumanoid||Target.HasExplicitHumanoid){return AnimationClip.BindHumanoid(Data,Source,Target);}
+        }
+        return AnimationClip.Bind(Data,Target);
     }
 
     private static ModelAssetBundle OpenBundle(string SourceUri){

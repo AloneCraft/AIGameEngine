@@ -1,7 +1,26 @@
+using System.Globalization;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+
 namespace AIGameEngine.Authoring;
 
 /// <summary>移動アニメーションの1つの枠。<see cref="Required"/> でない枠は空なら前進クリップを使う。</summary>
 public sealed record LocomotionSlot(string Member,string Label,bool Required);
+public sealed record LocomotionPlaybackField(string Member,string Label,string DefaultJson,bool StrictlyPositive=false){
+    public JsonNode DefaultValue()=>JsonNode.Parse(this.DefaultJson)!;
+
+    internal void Validate(JsonNode? Value){
+        if(this.DefaultJson=="true"){
+            if(Value?.GetValueKind() is JsonValueKind.True or JsonValueKind.False){return;}
+            throw new InvalidDataException(this.Label+"にはオンまたはオフを指定してください。");
+        }
+        if(Value?.GetValueKind()==JsonValueKind.Number&&float.TryParse(Value.ToJsonString(),NumberStyles.Float,
+            CultureInfo.InvariantCulture,out var Number)&&float.IsFinite(Number)&&(this.StrictlyPositive?Number>0: Number>=0)){
+            return;
+        }
+        throw new InvalidDataException(this.Label+(this.StrictlyPositive?"は 0 より大きい数値を入力してください。":"は 0 以上の数値を入力してください。"));
+    }
+}
 
 /// <summary>インスペクターで編集するパーティクルの1項目。<see cref="Default"/> はシーンに値がないときに実行側が使う値。</summary>
 public sealed record ParticleField(string Member,string Label,ParticleFieldKind Kind,string Default,decimal? Minimum=null,decimal? Maximum=null);
@@ -16,9 +35,17 @@ public static class ComponentForms{
     public const string LocomotionType="CSharpGameEngine.Runtime.Animation.Locomotion";
     public const string SkeletalMeshType="CSharpGameEngine.Runtime.Animation.SkeletalMesh";
     public const string ParticleBurstType="CSharpGameEngine.Runtime.Windows.ParticleBurst";
+    public const string MetaballSurfaceType="CSharpGameEngine.Runtime.Windows.MetaballSurface";
+    public const string MetaballEmitterType="CSharpGameEngine.Runtime.Windows.MetaballEmitter";
 
     /// <summary><c>Locomotion</c> のクリップ欄。方向の並びは前から時計回り。</summary>
     public static IReadOnlyList<LocomotionSlot> LocomotionSlots{get;}=CreateLocomotionSlots();
+    public static IReadOnlyList<LocomotionPlaybackField> LocomotionPlaybackFields{get;}=[
+        new("PlaybackRate","再生倍率","1",StrictlyPositive:true),
+        new("LoopIdle","待機を繰り返す","true"),
+        new("IdleToMoveSeconds","待機 → 移動（秒）","0.2"),
+        new("MoveToIdleSeconds","移動 → 待機（秒）","0.3"),
+    ];
 
     /// <summary><c>ParticleBurst</c> の項目と実行側の既定値。</summary>
     public static IReadOnlyList<ParticleField> ParticleFields{get;}=[

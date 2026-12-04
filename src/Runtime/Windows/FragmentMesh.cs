@@ -1,8 +1,17 @@
 using System.Numerics;
+using System.Collections.Concurrent;
 using CSharpGameEngine.Entities;
 using CSharpGameEngine.Rendering;
 using CSharpGameEngine.Runtime.Physics;
 namespace CSharpGameEngine.Runtime.Windows;
+internal static class RuntimeCutVisualCache {
+    private static readonly ConcurrentDictionary<string,CutVisualPart[][]> Entries=new(StringComparer.Ordinal);
+
+    internal static IReadOnlyList<CutVisualPart>? Find(string Path,int Fragment)=>
+        Entries.TryGetValue(Path,out var Meshes)&&(uint)Fragment<(uint)Meshes.Length?Meshes[Fragment]:null;
+    internal static void Register(string Path,CutVisualPart[][] Meshes)=>Entries[Path]=Meshes;
+    internal static void Forget(string Path)=>Entries.TryRemove(Path,out _);
+}
 /// <summary>
 /// ベイク済みの事前破砕アセットに含まれる破片を描画する（ADR-0078/M0113）。破片はメッシュの一部で、破片自身のEntityの
 /// <see cref="Transform"/>（中心位置と、乗っているボディの回転）に従って配置する。Destructionプラグインが破片ごとにEntityを作成して移動させ、
@@ -24,7 +33,11 @@ public struct FragmentMesh {
 [RunsBefore(typeof(TransformSync))]
 internal struct FragmentMeshBind:ISystem {
     public void Update(Entity Entity,ref Transform Transform,ref FragmentMesh Mesh,EngineHost Host,ref State State){
+#if CGE_PLATFORM_ANDROID || CGE_PLATFORM_BROWSER
+        Host.PortableScene.AddFragment(Entity,Mesh,Host);
+#else
         Host.Roster?.BindFragmentMesh(Entity,in Transform,in Mesh,Host,ref State);
+#endif
     }
 }
 /// <summary>破片のレンダラーメッシュ。破片のローカル座標系にある、単一マテリアルスロットのフラットシェーディング三角形。</summary>

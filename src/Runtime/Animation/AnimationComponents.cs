@@ -50,6 +50,12 @@ public struct Locomotion() {
     public float JogSpeed=6f;
     /// <summary>ブレンドスペースで目標重みに近づく速度（1秒あたり、UE の TargetWeightInterpolationSpeedPerSec）。</summary>
     public float BlendWeightSpeed=LocomotionStateMachine.WeightInterpolationSpeed;
+    /// <summary>クリップの再生倍率。移動速度とクロスフェードの時間には影響しない。</summary>
+    public float PlaybackRate=1f;
+    /// <summary>待機中にクリップを繰り返す。無効なら末尾の姿勢を維持する。</summary>
+    public bool LoopIdle=true;
+    public float IdleToMoveSeconds=.2f;
+    public float MoveToIdleSeconds=.3f;
     /// <summary>このフレームの水平移動速度（m/s）。</summary>
     public float Speed=0f;
     /// <summary>ボディの前方から速度方向までの符号付き角度（度、−180～180）。Right クリップが進む側（+F を向いているときの +R 側）を正とする。</summary>

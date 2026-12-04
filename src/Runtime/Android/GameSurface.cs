@@ -25,7 +25,7 @@ internal sealed class GameSurface:Java.Lang.Object,GLSurfaceView.IRenderer {
     private const int IndirectDataWidth=256;
     private const int IndirectDataRows=(PortableIndirectLighting.HeaderVectors+
         GlobalIlluminationSettings.MaxProbeCount*PortableIndirectLighting.VectorsPerProbe+IndirectDataWidth-1)/IndirectDataWidth;
-    private readonly record struct MeshBuffers(int VertexArray,int VertexBuffer,int IndexBuffer,int IndexCount,int IndexType,DirectionalShadowProjection.MeshBounds Bounds) {
+    private readonly record struct MeshBuffers(int VertexArray,int VertexBuffer,int IndexBuffer,int IndexCount,int IndexType,DirectionalShadowProjection.MeshBounds Bounds,uint Revision) {
         internal void Draw(){
             GL3.GlBindVertexArray(this.VertexArray);
             GL.GlDrawElements(GL.GlTriangles,this.IndexCount,this.IndexType,0);
@@ -46,7 +46,9 @@ internal sealed class GameSurface:Java.Lang.Object,GLSurfaceView.IRenderer {
             return new(YZ*Sign,Vector3.Cross(Z,X)*Sign,Vector3.Cross(X,Y)*Sign);
         }
     }
-    private readonly Dictionary<int,MeshBuffers> Buffers=[];
+    private readonly Dictionary<object,MeshBuffers> Buffers=new(ReferenceEqualityComparer.Instance);
+    private readonly HashSet<object> ActiveSkins=new(ReferenceEqualityComparer.Instance);
+    private readonly List<object> StaleSkins=[];
     private readonly List<(PortableDraw Draw,MeshBuffers Buffer,NormalBasis Normal)> VisibleDraws=[];
     private readonly float[] MatrixData=new float[16];
     private readonly float[] NormalData=new float[9];
@@ -959,7 +961,7 @@ internal sealed class GameSurface:Java.Lang.Object,GLSurfaceView.IRenderer {
             // AO の深度描画と本描画は同じ視錐台を使うため、可視判定とメッシュ探索を共有する。
             var Near=Frame.Camera.NearZ;
             foreach(var Draw in Frame.Draws){
-                var Buffer=this.Buffers[Draw.Mesh];
+                var Buffer=this.Buffers[Frame.Scene.AndroidMeshIdentity(Draw)];
                 if(Draw.VisibleToCamera&&!AndroidViewCull.Outside(Draw.Pose,Buffer.Bounds,X,Y,Near)){
                     this.VisibleDraws.Add((Draw,Buffer,NormalBasis.FromPose(Draw.Pose)));
                 }
@@ -1046,7 +1048,7 @@ internal sealed class GameSurface:Java.Lang.Object,GLSurfaceView.IRenderer {
                     (D,B,Normal)=this.VisibleDraws[Index];
                 }else{
                     D=Frame.Draws[Index];
-                    B=this.Buffers[D.Mesh];
+                    B=this.Buffers[Frame.Scene.AndroidMeshIdentity(D)];
                     if(!D.VisibleToCamera||AndroidViewCull.Outside(D.Pose,B.Bounds,X,Y,C.NearZ)){Culled++;continue;}
                     Normal=NormalBasis.FromPose(D.Pose);
                 }
@@ -1258,12 +1260,26 @@ internal sealed class GameSurface:Java.Lang.Object,GLSurfaceView.IRenderer {
         var Projection=new DirectionalShadowProjection(Frame.TowardLight,Frame.WorldUp,Frame.WorldRight);
         var HasCaster=false;
         foreach(var Draw in Frame.Draws){
-            if(!this.Buffers.TryGetValue(Draw.Mesh,out var Mesh)){
-                this.Buffers[Draw.Mesh]=Mesh=UploadMesh(Frame.Scene.Mesh(Draw.Mesh));
+            var Identity=Frame.Scene.AndroidMeshIdentity(Draw);
+            if(Identity is AndroidSkinMesh or PortableProceduralMesh){this.ActiveSkins.Add(Identity);}
+            if(!this.Buffers.TryGetValue(Identity,out var Mesh)){
+                this.Buffers[Identity]=Mesh=UploadMesh(Frame.Scene.AndroidGeometry(Draw),Draw.MeshRevision);
+            }else if(Mesh.Revision!=Draw.MeshRevision){
+                var Geometry=Frame.Scene.AndroidGeometry(Draw);
+                UploadVertices(Mesh.VertexBuffer,Geometry,GL.GlDynamicDraw);
+                this.Buffers[Identity]=Mesh=Mesh with{Bounds=Geometry.Bounds,Revision=Draw.MeshRevision};
             }
             if(Frame.ShadowBiasMeters.HasValue){Projection.Include(Draw.Pose,Mesh.Bounds);}
             HasCaster|=Draw.CastsShadow;
         }
+        foreach(var Identity in this.Buffers.Keys){
+            if((Identity is AndroidSkinMesh or PortableProceduralMesh)&&!this.ActiveSkins.Contains(Identity)){this.StaleSkins.Add(Identity);}
+        }
+        foreach(var Identity in this.StaleSkins){
+            if(this.Buffers.Remove(Identity,out var Stale)){Stale.Delete();}
+        }
+        this.StaleSkins.Clear();
+        this.ActiveSkins.Clear();
         this.NormalizedShadowBias=-1;
         if(HasCaster&&Frame.ShadowBiasMeters is { } Bias){
             var (Matrix,NormalizedBias)=Projection.Finish(Bias);
@@ -1335,24 +1351,27 @@ internal sealed class GameSurface:Java.Lang.Object,GLSurfaceView.IRenderer {
         if(Previous==null||Previous.Draws.Length!=Frame.Draws.Length){return false;}
         for(var I=0;I<Frame.Draws.Length;I++){
             var A=Previous.Draws[I];var B=Frame.Draws[I];
-            if(A.CastsShadow!=B.CastsShadow||B.CastsShadow&&(A.Mesh!=B.Mesh||A.Pose!=B.Pose)){return false;}
+            if(A.CastsShadow!=B.CastsShadow||B.CastsShadow&&(A.Mesh!=B.Mesh||A.Pose!=B.Pose||A.MeshRevision!=B.MeshRevision)){return false;}
         }
         return true;
     }
-    private static MeshBuffers UploadMesh(AndroidIndexedMesh Mesh){
-        int[] Array=[0];
-        GL3.GlGenVertexArrays(1,Array,0);
-        GL3.GlBindVertexArray(Array[0]);
-        int[] Ids=[0,0];
-        GL.GlGenBuffers(2,Ids,0);
-        GL.GlBindBuffer(GL.GlArrayBuffer,Ids[0]);
+    private static void UploadVertices(int Buffer,AndroidIndexedMesh Mesh,int Usage){
+        GL.GlBindBuffer(GL.GlArrayBuffer,Buffer);
         int VertexBytes=checked(Mesh.Vertices.Length*sizeof(float));
         using var Bytes=ByteBuffer.AllocateDirect(VertexBytes)!;
         Bytes.Order(ByteOrder.NativeOrder()!);
         using var Floats=Bytes.AsFloatBuffer()!;
         Floats.Put(Mesh.Vertices);
         Floats.Position(0);
-        GL.GlBufferData(GL.GlArrayBuffer,VertexBytes,Floats,GL.GlStaticDraw);
+        GL.GlBufferData(GL.GlArrayBuffer,VertexBytes,Floats,Usage);
+    }
+    private static MeshBuffers UploadMesh(AndroidIndexedMesh Mesh,uint Revision){
+        int[] Array=[0];
+        GL3.GlGenVertexArrays(1,Array,0);
+        GL3.GlBindVertexArray(Array[0]);
+        int[] Ids=[0,0];
+        GL.GlGenBuffers(2,Ids,0);
+        UploadVertices(Ids[0],Mesh,Revision==0?GL.GlStaticDraw:GL.GlDynamicDraw);
         GL.GlEnableVertexAttribArray(0);
         GL.GlEnableVertexAttribArray(1);
         GL.GlVertexAttribPointer(0,3,GL.GlFloat,false,24,0);
@@ -1367,7 +1386,7 @@ internal sealed class GameSurface:Java.Lang.Object,GLSurfaceView.IRenderer {
             Buffer.Put(Indices16);
             Buffer.Position(0);
             GL.GlBufferData(GL.GlElementArrayBuffer,Size,Buffer,GL.GlStaticDraw);
-            return new(Array[0],Ids[0],Ids[1],Indices16.Length,GL.GlUnsignedShort,Mesh.Bounds);
+            return new(Array[0],Ids[0],Ids[1],Indices16.Length,GL.GlUnsignedShort,Mesh.Bounds,Revision);
         }
 
         var Indices32=Mesh.Indices32!;
@@ -1378,7 +1397,7 @@ internal sealed class GameSurface:Java.Lang.Object,GLSurfaceView.IRenderer {
         Buffer32.Put(Indices32);
         Buffer32.Position(0);
         GL.GlBufferData(GL.GlElementArrayBuffer,Size32,Buffer32,GL.GlStaticDraw);
-        return new(Array[0],Ids[0],Ids[1],Indices32.Length,GL.GlUnsignedInt,Mesh.Bounds);
+        return new(Array[0],Ids[0],Ids[1],Indices32.Length,GL.GlUnsignedInt,Mesh.Bounds,Revision);
     }
     private void RenderShadow(PortableFrame Frame){
         GL.GlActiveTexture(GL.GlTexture1);GL.GlBindTexture(GL.GlTexture2d,0);GL.GlActiveTexture(GL.GlTexture0);
@@ -1410,7 +1429,7 @@ internal sealed class GameSurface:Java.Lang.Object,GLSurfaceView.IRenderer {
     }
     private void DrawShadowCaster(PortableDraw Draw){
         this.SubmitMatrix(this.ShadowModel,Draw.Pose);
-        this.Buffers[Draw.Mesh].Draw();
+        this.Buffers[this.Scene!.AndroidMeshIdentity(Draw)].Draw();
     }
     private void SubmitMatrix(int Location,in Matrix4x4 M){
         var Data=this.MatrixData;

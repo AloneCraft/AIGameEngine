@@ -42,6 +42,9 @@
   <ItemGroup Condition="$(TargetFramework.EndsWith('-browserwasm'))">
     <Compile Remove="App.xaml.cs;StudioPage*.cs;StudioAudio.cs;CSharpSession.cs;BrowserGamePreview.cs;BrowserStudioAi.cs;BrowserStudioPlaytest.cs" />
     <Compile Include="../Authoring/Document.cs;../Authoring/SceneEditing.cs;../Authoring/SceneEditing.DistanceJoints.cs;../Authoring/SceneEditing.Parts.cs;../Authoring/ChangeDescription.cs;../Authoring/GeometryBoxRule.cs;../Authoring/ComponentForms.cs" />
+    <Compile Include="../Authoring/SceneEditing.Sun.cs" />
+    <Compile Include="../Authoring/SceneEditing.Metaballs.cs" />
+    <Compile Include="../Authoring/SceneEditing.ImpactFracture.cs" />
     <Compile Include="../Editor/SceneGizmo.cs" Link="SceneGizmo.cs" />
     <Compile Include="../Editor/SceneGizmo.Lights.cs" Link="SceneGizmo.Lights.cs" />
     <Content Include="wwwroot/studio-storage.js;wwwroot/studio-archive.js" UnoDeploy="Root" />
@@ -50,6 +53,7 @@
     <_ILLinkSuppressions Include="SharpGLTF.LinkAttributes.xml" />
   </ItemGroup>
   <ItemGroup>
+    <EmbeddedResource Include="../src/Runtime/Browser/wwwroot/volumetric-cloud.wgsl" LogicalName="Studio.VolumetricCloud.wgsl" />
     <ProjectReference Include="../src/Numerics/Numerics.csproj" />
   </ItemGroup>
   <Import Project="../build/CSharpGameEngine.NumericProfile.Aliases.props" />

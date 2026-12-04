@@ -5,7 +5,12 @@ namespace AIGameEngine.Studio;
 internal sealed partial record ScenePreviewGeometry(float[] Vertices,string[] Nodes,Vector3 Center,float Radius,int MissingAssets,
     Vector3 TowardLight,Vector3 SunRadiance,Vector3 SkyRadiance,float? ShadowBiasMeters,Vector3? AtmosphereRadiance,
     bool UseUnrealFilmic) {
-    internal const int VertexStride=20;
+    internal const int VertexStride=23;
+    internal CSharpGameEngine.Rendering.PhysicalHeightFogSettings? HeightFog { get; init; }
+    internal CSharpGameEngine.Rendering.VolumetricCloudSettings? Clouds { get; init; }
+    internal Vector2 CloudWind { get; init; }
+    internal float Exposure { get; init; }=1;
+    internal bool ExplicitSun { get; init; }
 
     internal Matrix4x4 ShadowProjection(){
         var Up=MathF.Abs(Vector3.Dot(this.TowardLight,Vector3.UnitY))>.95f?Vector3.UnitZ:Vector3.UnitY;

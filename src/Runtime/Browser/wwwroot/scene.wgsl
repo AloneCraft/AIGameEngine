@@ -24,6 +24,10 @@ struct GeometryFog { settings:vec4f, colorAndExposure:vec4f }
 @group(2) @binding(3) var<storage,read> geometrySkyAmbient:array<vec4f,1>;
 @group(2) @binding(4) var<storage,read> indirectLight:array<vec4f>;
 @group(2) @binding(5) var<storage,read> surfaceSkyAtlas:array<vec4f>;
+// UV を分けて、スキニングと影の頂点バッファを同じ形式のまま共有する。
+@group(3) @binding(0) var<storage,read> baseColorUvs:array<vec2f>;
+@group(3) @binding(1) var baseColorTexture:texture_2d<f32>;
+@group(3) @binding(2) var baseColorSampler:sampler;
 fn indirectIllumination(eye:vec3f,normal:vec3f) -> vec4f {
     let settings=indirectLight[4];
     if(settings.w<=0.||dot(normal,normal)==0.){return vec4f(0,0,0,1);}
@@ -170,6 +174,7 @@ fn localIrradiance(eye:vec3f,eyeDx:vec3f,eyeDy:vec3f,normal:vec3f) -> vec3f {
 struct Raster {
     @builtin(position) clip:vec4f, @location(0) eye:vec3f, @location(2) gridPoint:vec3f,
     @location(3) coarse:vec3f, @location(4) fine:vec3f, @location(5) detail:vec3f, @location(6) normal:vec3f,
+    @location(7) uv:vec2f,
 }
 fn transformNormal(pose:mat4x4f,normal:vec3f) -> vec3f {
     let x=pose[0].xyz;
@@ -182,13 +187,13 @@ fn transformNormal(pose:mat4x4f,normal:vec3f) -> vec3f {
     if(magnitude==0.) { return vec3f(0.); }
     return transformed*(select(1.,-1.,dot(x,yz)<0.)/magnitude);
 }
-@vertex fn vertex(@location(0) point: vec3f, @location(1) normal: vec3f) -> Raster {
+@vertex fn vertex(@location(0) point: vec3f, @location(1) normal: vec3f,@builtin(vertex_index) index:u32) -> Raster {
     let eye=(obj.pose*vec4f(point,1)).xyz;
     let n=transformNormal(obj.pose,normal);
     return Raster(vec4f(eye.xy*obj.lens.xy,eye.z-obj.lens.z,eye.z),eye,
         (obj.gridPose*vec4f(point,1)).xyz,
         (shadow.eyeToLight*vec4f(eye,1)).xyz,(virtualShadow.eyeToWindow*vec4f(eye,1)).xyz,
-        (virtualShadow.eyeToDetail*vec4f(eye,1)).xyz,n);
+        (virtualShadow.eyeToDetail*vec4f(eye,1)).xyz,n,baseColorUvs[min(index,arrayLength(&baseColorUvs)-1u)]);
 }
 fn sceneRadius(eye:vec3f) -> f32 {
     let largest=max(max(abs(eye.x),abs(eye.y)),abs(eye.z));
@@ -319,6 +324,11 @@ fn directionalResponse(base:vec3f,normal:vec3f,eye:vec3f,towardLight:vec3f,nDotL
 }
 @fragment fn fragment(input:Raster) -> Pixel {
     var color=obj.color.rgb;
+    let uvDx=dpdx(input.uv);
+    let uvDy=dpdy(input.uv);
+    if(arrayLength(&baseColorUvs)>1u){
+        color*=textureSampleGrad(baseColorTexture,baseColorSampler,input.uv,uvDx,uvDy).rgb;
+    }
     // The grid flag is uniform for the draw, so derivatives stay in uniform control flow.
     if(obj.grid.x>0){
         let point=input.gridPoint/max(obj.grid.x,.001);
@@ -397,7 +407,7 @@ fn directionalResponse(base:vec3f,normal:vec3f,eye:vec3f,towardLight:vec3f,nDotL
     return Pixel(vec4f(log2(vec3f(1)+256.*max(radiance,vec3f(0))),1),z);
 }
 @group(0) @binding(1) var hdr:texture_2d<f32>;
-struct EnvironmentData { atmosphere: vec4f, display: vec4f, optics: vec4f, worldUp: vec4f, towardSun: vec4f }
+struct EnvironmentData { atmosphere: vec4f, display: vec4f, optics: vec4f, worldUp: vec4f, towardSun: vec4f, worldRight: vec4f }
 @group(0) @binding(2) var<uniform> environment:EnvironmentData;
 @group(0) @binding(3) var<storage,read> displayExposure:vec4f;
 struct ExposureMetering {
@@ -511,6 +521,7 @@ fn heightFogTransmission(fog:vec4f, rayFalloff:f32, distance:f32) -> f32 {
         let horizontalLength=length(viewHorizontal)*length(sunHorizontal);
         let azimuthCos=dot(viewHorizontal,sunHorizontal)/max(horizontalLength,1e-6);
         radiance=sampleSkyView(up,azimuthCos);
+        radiance=cloudRadiance(direction,radiance);
         var remaining=1.;
         if(skySettings.fog.x>0.){remaining=heightFogTransmission(skySettings.fog,skySettings.fog.y*up*1e6,1e6);}
         radiance=mix(skySettings.fogColorAndExposure.rgb+skyAmbient[0].rgb*skySettings.fog.w,radiance,remaining);
@@ -522,6 +533,7 @@ fn heightFogTransmission(fog:vec4f, rayFalloff:f32, distance:f32) -> f32 {
 struct SkySettings {
     planet:vec4f, rayleigh:vec4f, mie:vec4f, absorption:vec4f, ozone:vec4f,
     ground:vec4f, sun:vec4f, fog:vec4f, fogColorAndExposure:vec4f,
+    cloudLayer:vec4f, cloudTrace:vec4f, cloudOrigin:vec4f, cloudAlbedo:vec4f,
 }
 @group(0) @binding(7) var<uniform> skySettings:SkySettings;
 @group(0) @binding(8) var<storage,read_write> skyMultiple:array<vec4f,33>;
@@ -533,6 +545,15 @@ struct SkySettings {
 const SKY_PI=3.14159265;
 const SKY_WIDTH=64u;
 const SKY_HEIGHT=48u;
+
+fn cloudRadiance(eye:vec3f,background:vec3f) -> vec3f {
+    let right=environment.worldRight.xyz;
+    let up=environment.worldUp.xyz;
+    let ray=vec3f(dot(right,eye),dot(up,eye),dot(cross(right,up),eye));
+    return traceCloudLayer(ray,background,skySettings.planet.z,environment.towardSun.w,
+        dot(eye,environment.towardSun.xyz),skySettings.sun.rgb,skyAmbient[0].rgb,
+        skySettings.cloudLayer,skySettings.cloudTrace,skySettings.cloudOrigin,skySettings.cloudAlbedo);
+}
 
 struct Air { rayleigh:vec3f, mie:vec3f, extinction:vec3f }
 fn airAt(position:vec3f) -> Air {

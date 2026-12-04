@@ -24,6 +24,7 @@ internal static class SceneGizmoOverlay {
         private readonly SolidColorBrush LightBrush=new(Microsoft.UI.Colors.Khaki);
         private readonly Line[] Lines=[new(),new(),new()];
         private readonly Polygon[] Arrows=[new(),new(),new()];
+        private readonly Polygon[] Planes=[new(),new(),new()];
         private readonly Rectangle[] Ends=[new(),new(),new()];
         private readonly Polyline[] Rings=[new(),new(),new()];
         private readonly Rectangle Center=new(){Width=12,Height=12,Fill=new SolidColorBrush(Microsoft.UI.Colors.White)};
@@ -33,10 +34,16 @@ internal static class SceneGizmoOverlay {
         private readonly TextBlock Angle=new(){Foreground=new SolidColorBrush(Microsoft.UI.Colors.White),FontSize=13};
         private readonly SolidColorBrush[] Brushes=Colors.Select(Color=>new SolidColorBrush(Color)).ToArray();
         private readonly SolidColorBrush Active=new(Microsoft.UI.Colors.Gold);
+        private readonly SolidColorBrush White=new(Microsoft.UI.Colors.White);
+        private readonly SolidColorBrush PlaneActive=new(Color.FromArgb(150,255,215,0));
+        private readonly SolidColorBrush[] PlaneFills=[
+            new(Color.FromArgb(72,245,175,95)),new(Color.FromArgb(72,91,213,215)),new(Color.FromArgb(72,196,138,248)),
+        ];
 
         internal Visuals(Canvas Target){
             Target.Children.Add(this.Lights);
             Target.Children.Add(this.Sector);
+            foreach(var Plane in this.Planes){Target.Children.Add(Plane);}
             for(var I=0;I<3;I++){
                 this.Lines[I].StrokeThickness=this.Rings[I].StrokeThickness=2;
                 this.Ends[I].Width=this.Ends[I].Height=8;
@@ -51,7 +58,16 @@ internal static class SceneGizmoOverlay {
             var Rotation=Gizmo?.Mode=="Rotation";
             var Scale=Gizmo?.Mode=="Scale";
             for(var I=0;I<3;I++){
-                var Brush=Gizmo?.ActiveAxis==I?this.Active:this.Brushes[I];
+                var Selected=Gizmo?.HighlightedAxis;
+                var PlaneSelected=Selected is >=4?SceneGizmo.PlaneAxes(Selected.Value-4):(-1,-1);
+                var Brush=Selected==I||PlaneSelected.Item1==I||PlaneSelected.Item2==I?this.Active:this.Brushes[I];
+                var Plane=Rotation?[]:Gizmo?.ScreenPlane(I)??[];
+                this.Planes[I].Visibility=Visible(Plane.Length==4);
+                if(Plane.Length==4){
+                    this.Planes[I].Fill=Selected==4+I?this.PlaneActive:this.PlaneFills[I];
+                    this.Planes[I].Stroke=Selected==4+I?this.Active:this.Brushes[I];
+                    SetPoints(this.Planes[I].Points,Plane);
+                }
                 var Ring=Rotation?Gizmo!.ScreenRotationRing(I):[];
                 var ShowRing=Ring.Length>1;
                 this.Rings[I].Visibility=Visible(ShowRing);
@@ -78,8 +94,10 @@ internal static class SceneGizmoOverlay {
                 }
             }
             var Pivot=Gizmo?.ScreenPivot;
-            this.Center.Visibility=Visible(Scale&&Pivot!=null);
-            if(Scale&&Pivot is { } Middle){Place(this.Center,Middle,6);}
+            this.Center.Visibility=Visible(!Rotation&&Pivot!=null);
+            this.Center.Fill=Gizmo?.HighlightedAxis==3?this.Active:this.White;
+            this.Center.RadiusX=this.Center.RadiusY=Scale?0:6;
+            if(!Rotation&&Pivot is { } Middle){Place(this.Center,Middle,6);}
             var Points=Gizmo?.RotationSector()??[];
             var Radii=Gizmo?.RotationRadii()??[];
             this.Sector.Visibility=this.Angle.Visibility=this.Radii.Visibility=Visible(Points.Length>2&&Radii.Length==3);

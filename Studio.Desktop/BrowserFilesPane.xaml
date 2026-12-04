@@ -200,10 +200,15 @@
                             <StackPanel Orientation="Horizontal" Spacing="2">
                                 <Button x:Name="AddFloor" Content="床を追加" Click="AddSceneFloor"/>
                                 <Button Content="壁を追加" Click="AddSceneWall"/>
+                                <Button Content="太陽と空" Click="AddSceneSunAndSky"/>
                             </StackPanel>
                             <StackPanel Orientation="Horizontal" Spacing="2">
                                 <Button x:Name="AddParticleBurst" Content="パーティクルを追加" Click="AddSceneParticleBurst"/>
                                 <Button x:Name="SaveScenePartButton" Content="部品として保存" IsEnabled="False" Click="SaveScenePart"/>
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal" Spacing="2">
+                                <Button Content="メタボールを追加" Click="AddSceneMetaball"/>
+                                <Button x:Name="AddMetaballEmitterButton" Content="発生源を追加" IsEnabled="False" Click="AddSceneMetaballEmitter"/>
                             </StackPanel>
                             <Grid ColumnSpacing="2">
                                 <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
@@ -226,6 +231,7 @@
                         <StackPanel Grid.Row="3" Spacing="2">
                             <StackPanel Spacing="2">
                                 <Button x:Name="ApplyMember" Content="値を反映" Click="ApplySceneMember"/>
+                                <Button x:Name="ManualSunButton" Content="手動で調整" Visibility="Collapsed" Click="SwitchSunToManual"/>
                                 <Button x:Name="AddCollider" Content="ボックス Collider を追加" Click="AddSceneCollider"/>
                             </StackPanel>
                             <Button x:Name="SetCollisionMeshButton" Content="衝突メッシュを選択" IsEnabled="False" Click="ChooseSceneCollisionMesh"/>

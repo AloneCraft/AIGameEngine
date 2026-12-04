@@ -122,7 +122,7 @@ def main():
         data = graph(tree)
         data["instances"] = [
             {"object": obj.name, "modifier": modifier.name,
-             "parameters": {key: value_property(modifier[key]) for key in modifier.keys()}}
+             "parameters": modifier_parameters(modifier, tree)}
             for obj in bpy.data.objects for modifier in obj.modifiers
             if modifier.type == "NODES" and modifier.node_group == tree
         ]
@@ -155,6 +155,23 @@ def main():
                              export_animations=True, export_skins=True, export_cameras=False)
     Path(details).write_text(json.dumps(entries, ensure_ascii=False), encoding="utf-8")
 
+
+def modifier_parameters(modifier, tree):
+    # Blender 5.2 stores per-modifier values in RNA, older versions in IDProperties.
+    properties = getattr(modifier, "properties", None)
+    if properties is None:
+        return {key: value_property(modifier[key]) for key in modifier.keys()}
+    result = {}
+    for socket in tree.interface.items_tree:
+        if socket.item_type != "SOCKET" or socket.in_out not in {"INPUT", "BOTH"}:
+            continue
+        setting = getattr(properties.inputs, socket.identifier, None)
+        if hasattr(setting, "value"):
+            result[socket.identifier] = value_property(setting.value)
+        if getattr(setting, "type", None) == "ATTRIBUTE":
+            result[socket.identifier + "_use_attribute"] = True
+            result[socket.identifier + "_attribute_name"] = setting.attribute_name
+    return result
 
 def value_property(item):
     if isinstance(item, bpy.types.ID):

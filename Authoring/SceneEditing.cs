@@ -31,7 +31,10 @@ public static partial class SceneEditing {
         return (Format(Scene),Id);
     }
 
-    public static string ApplyImportedAsset(Document Doc,string Id,Func<string,string> Resolve,bool Animation){
+    public static string ApplyImportedAsset(Document Doc,string Id,Func<string,string> Resolve,bool Animation,string AnimationSlot="Idle"){
+        if(Animation&&!ComponentForms.LocomotionSlots.Any(Slot=>Slot.Member==AnimationSlot)){
+            throw new ArgumentException("不明なアニメーション設定欄です。",nameof(AnimationSlot));
+        }
         var Scene=Parse(Doc);
         var Node=Find(Scene,Id);
         var Components=(Node["components"] as JsonArray??[]).OfType<JsonObject>().ToArray();
@@ -41,18 +44,20 @@ public static partial class SceneEditing {
             throw new InvalidOperationException(Animation?"選択中の Entity にスケルタルメッシュが必要です。":"選択中の Entity にメッシュが必要です。");
         }
         if(Animation){
-            var Motion=Components.FirstOrDefault(C=>(string?)C["type"]=="CSharpGameEngine.Runtime.Animation.Locomotion");
+            var Motion=Components.FirstOrDefault(C=>(string?)C["type"]==ComponentForms.LocomotionType);
             if(Motion==null){
                 var Clip=Resolve(Path);
-                Node["components"]!.AsArray().Add((JsonNode)Component("CSharpGameEngine.Runtime.Animation.Locomotion",new(){
-                    ["Idle"]=Clip,["Walk"]=Clip,["Jog"]=Clip,["Jump"]=Clip,["Fall"]=Clip,["Land"]=Clip
-                }));
-            }else{
-                if(Motion["members"] is not JsonObject MotionMembers||
-                    new[]{"Walk","Jog","Jump","Fall","Land"}.Any(Name=>string.IsNullOrWhiteSpace((string?)MotionMembers[Name]))){
-                    throw new InvalidOperationException("この Entity の Locomotion に未設定の動作があります。");
+                var Members=new JsonObject();
+                foreach(var Slot in ComponentForms.LocomotionSlots.Where(Slot=>Slot.Required)){
+                    Members[Slot.Member]=Clip;
                 }
-                MotionMembers["Idle"]=Resolve(Path);
+                Members[AnimationSlot]=Clip;
+                Node["components"]!.AsArray().Add((JsonNode)Component(ComponentForms.LocomotionType,Members));
+            }else{
+                if(Motion["members"] is not JsonObject MotionMembers){
+                    throw new InvalidOperationException("この Entity のアニメーション設定を読み取れません。");
+                }
+                MotionMembers[AnimationSlot]=Resolve(Path);
             }
         }else{Mesh!["members"]!["AssetPath"]=Resolve(Path);}
         return Format(Scene);
@@ -160,6 +165,10 @@ public static partial class SceneEditing {
         var Node=Find(Scene,Id);
         if(!CanSetCollisionMesh(Node)){throw new InvalidOperationException("静的メッシュがあり、ボックスなどの Collider がない Entity を選んでください。");}
         var Components=Node["components"]!.AsArray();
+        if(AssetPath!=""&&AssetPath!=ImpactFractureModelPath(Node)&&
+            Components.OfType<JsonObject>().Any(Part=>(string?)Part["type"]==ImpactFractureType)){
+            throw new InvalidOperationException("衝突破壊を使うモデルでは、表示と同じメッシュを衝突形状に指定してください。");
+        }
         var Collider=Components.OfType<JsonObject>().FirstOrDefault(C=>(string?)C["type"]==StaticMeshColliderType);
         if(Collider==null){
             if(AssetPath==""){throw new InvalidOperationException("描画メッシュを使うには、先に衝突メッシュを設定してください。");}
@@ -230,6 +239,13 @@ public static partial class SceneEditing {
                 throw new IOException(Edit.Component+"."+Edit.Member+" はシーン編集で変更されています。");
             }
             if(!Present&&Edit.After==null){continue;}
+            if(Edit.Component==ComponentForms.LocomotionType){
+                ComponentForms.LocomotionPlaybackFields.FirstOrDefault(Field=>Field.Member==Edit.Member)?.Validate(Edit.After);
+            }
+            if(Edit.Component==ImpactFractureType&&Edit.Member=="BreakDepth"&&Edit.After is not null&&
+                (Edit.After is not JsonValue Depth||!Depth.TryGetValue<int>(out var Steps)||Steps<1||Steps>MaximumImpactBreakDepth)){
+                throw new InvalidDataException($"破壊段数は1から{MaximumImpactBreakDepth}の整数を入力してください。");
+            }
             Members[Edit.Member]=Edit.After?.DeepClone();
         }
         return Format(Scene);

@@ -38,10 +38,21 @@ internal sealed class FirstPersonCourseProbe(WorkspaceOptions Defaults):Applicat
         await Task.Yield();
         var Parts=Find<ComboBox>("ScenePartsBox");
         Parts.SelectedItem=Parts.Items.OfType<ComboBoxItem>().Single(Item=>Equals(Item.Content,"Checkpoint Course"));
+        var Original=Workspace.Read(Game,PathName);
+        CheckSaveState("初期",false);
         Click(Find<Button>("PlaceScenePartButton"));
         await Task.Yield();
+        CheckSaveState("配置",true);
+        Click(Find<Button>("UndoSceneButton"));
+        await Task.Yield();
+        CheckSaveState("保存時点へ Undo",false);
+        Click(Find<Button>("RedoSceneButton"));
+        await Task.Yield();
+        CheckSaveState("Redo",true);
+        if(Workspace.Read(Game,PathName)!=Original){throw new InvalidDataException("配置の確定前に保存先が変わりました。");}
         Click(Find<Button>("SaveButton"));
         await Task.Yield();
+        CheckSaveState("保存",false);
         var Saved=Workspace.Read(Game,PathName);
         var Nodes=SceneEditing.Outline(Saved);
         var Course=Nodes.Single(Node=>Node.Name=="Checkpoint Course");
@@ -65,7 +76,12 @@ internal sealed class FirstPersonCourseProbe(WorkspaceOptions Defaults):Applicat
         var Card=Find<StackPanel>("ComponentCards").Children.OfType<Expander>().Single(C=>Equals(C.Header,"Checkpoint"));
         Card.IsExpanded=true;
         var Field=((StackPanel)Card.Content).Children.OfType<Grid>().Single(Row=>Row.Children.OfType<TextBlock>().Any(Label=>Label.Text=="SoundPath"));
-        Field.Children.OfType<TextBox>().Single().Text=Clip.AssetPath!;
+        var SoundInput=Field.Children.OfType<TextBox>().Single();
+        SoundInput.Text="Assets/";
+        await Task.Yield();
+        CheckSaveState("インスペクターに入力中",true);
+        if(Workspace.Read(Game,PathName)!=Saved){throw new InvalidDataException("入力中に保存先が変わりました。");}
+        SoundInput.Text=Clip.AssetPath!;
         Click(Find<Button>("SaveButton"));
         await Task.Yield();
         Saved=Workspace.Read(Game,PathName);
@@ -78,7 +94,19 @@ internal sealed class FirstPersonCourseProbe(WorkspaceOptions Defaults):Applicat
         Click(Command("再読込"));
         for(int Attempt=0;Attempt<100&&Find<TextBlock>("Status").Text!="再読込しました";Attempt++){await Task.Delay(50);}
         if(Find<TextBlock>("Status").Text!="再読込しました"||Workspace.Read(Game,PathName)!=Saved){throw new InvalidDataException("コース再読込失敗");}
+        CheckSaveState("再読込",false);
         Console.WriteLine("Studio の作成・部品配置・保存・再読込を確認しました。 "+Workspace.GameDirectory(Game));
+
+        void CheckSaveState(string Operation,bool Dirty){
+            var Title=Find<TextBlock>("WorkTabTitle").Text;
+            Console.WriteLine($"{Operation}: {Title}");
+            if(Title.StartsWith("未保存",StringComparison.Ordinal)!=Dirty){
+                var Editor=Find<TextBox>("Code").Text;
+                var SavedText=Workspace.Read(Game,PathName).Text;
+                throw new InvalidDataException($"{Operation} 後のタブに正しい保存状態が表示されません。"+
+                    $"編集欄と保存先は {Editor.Length}/{SavedText.Length} 文字、改行正規化後の一致 {Editor.ReplaceLineEndings("\n")==SavedText.ReplaceLineEndings("\n")}。");
+            }
+        }
     }
     private static IEnumerable<DependencyObject> Descendants(DependencyObject Root){
         for(var Index=0;Index<VisualTreeHelper.GetChildrenCount(Root);Index++){

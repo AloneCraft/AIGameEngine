@@ -6,6 +6,23 @@ namespace AIGameEngine.Authoring.Tests;
 public sealed class SceneEditing{
     private const string Type="CSharpGameEngine.Runtime.Animation.Locomotion";
 
+    [Fact,Trait("Category","Unit")]
+    public void MetaballPlacementKeepsEmitterParentsAndDistinctIdentitiesOnReload(){
+        var Scene=new Document("Scenes/Lvl.json",
+            """{"root":{"id":"root","children":[{"id":"keep","name":"Existing"}]}}""","r1");
+        var Placement=Target.AddMetaball(Scene);
+        var Extra=Target.AddMetaballEmitter(Scene with{Text=Placement.Text},Placement.Id);
+        var Reloaded=Scene with{Text=Extra.Text};
+        var Owner=Target.Inspect(Reloaded,Placement.Id);
+        var Emitters=Owner["children"]!.AsArray();
+        Assert.Equal(3,Emitters.Count);
+        Assert.Equal(3,Emitters.Select(Emitter=>(string?)Emitter?["id"]).Distinct(StringComparer.Ordinal).Count());
+        Assert.Equal(Extra.Id,(string?)Emitters[2]?["id"]);
+        Assert.Equal(new[]{-.4m,.4m,0},Emitters.Select(Emitter=>(decimal)Emitter!["components"]![0]!["members"]!["Position"]!["R"]!));
+        Assert.Equal("Existing",(string?)Target.Inspect(Reloaded,"keep")["name"]);
+        Assert.Throws<InvalidOperationException>(()=>Target.AddMetaballEmitter(Reloaded,"keep"));
+    }
+
     [Fact,Trait("Category","Unit")]public void AddParticleBurstPreservesExistingNodesAndCreatesDistinctEmitters(){
         var Scene=new Document("Scenes/Lvl.json",
             """{"root":{"id":"root","children":[{"id":"existing","name":"Existing"}]}}""","r1");

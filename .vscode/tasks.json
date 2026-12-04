@@ -28,6 +28,14 @@
             "problemMatcher": "$msCompile"
         },
         {
+            "label": "ThirdPerson (Windows) をビルド",
+            "type": "process",
+            "command": "dotnet",
+            "args": ["build", "Templates/ThirdPerson/ThirdPerson.csproj", "-c", "Debug"],
+            "options": { "cwd": "${workspaceFolder}" },
+            "problemMatcher": "$msCompile"
+        },
+        {
             "label": "Studio WebAssembly をビルド",
             "type": "process",
             "command": "dotnet",

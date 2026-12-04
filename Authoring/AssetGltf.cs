@@ -2,10 +2,11 @@ using System.Buffers.Binary;
 using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using CSharpGameEngine.Contracts;
 
 namespace AIGameEngine.Authoring;
 
-internal sealed class AssetGltf(JsonObject Model,byte[] Binary){
+internal sealed partial class AssetGltf(JsonObject Model,byte[] Binary){
     private const uint Magic=0x46546C67,JsonChunk=0x4E4F534A,BinaryChunk=0x004E4942;
     private const int MaxSize=256*1024*1024;
     private static JsonArray ArrayOf(JsonObject Document,string Name)=>Document[Name] as JsonArray??[];
@@ -13,13 +14,16 @@ internal sealed class AssetGltf(JsonObject Model,byte[] Binary){
     internal static AssetGltf Read(string PathName){
         if(new FileInfo(PathName).Length>MaxSize){throw new InvalidDataException("モデルが 256 MiB を超えています。");}
         var Data=File.ReadAllBytes(PathName);
+        var Extension=Path.GetExtension(PathName);
+        var IsVrm=Extension.Equals(".vrm",StringComparison.OrdinalIgnoreCase);
         JsonObject Model;
         byte[] OriginalBinary=[];
-        if(Path.GetExtension(PathName).Equals(".glb",StringComparison.OrdinalIgnoreCase)){
+        if(IsVrm||Extension.Equals(".glb",StringComparison.OrdinalIgnoreCase)){
             if(Data.Length<20||Word(Data,0)!=Magic||Word(Data,4)!=2||Word(Data,8)!=Data.Length||Word(Data,16)!=JsonChunk){
                 throw new InvalidDataException("有効な GLB 2.0 ファイルが必要です。");
             }
             var End=checked(20+(int)Word(Data,12));
+            if(End>Data.Length){throw new InvalidDataException("GLB の JSON チャンクが不正です。");}
             Model=JsonNode.Parse(Data.AsSpan(20,End-20))!.AsObject();
             if(End<Data.Length){
                 if(Data.Length-End<8||Word(Data,End+4)!=BinaryChunk||Word(Data,End)!=Data.Length-End-8){
@@ -31,6 +35,10 @@ internal sealed class AssetGltf(JsonObject Model,byte[] Binary){
             Model=JsonNode.Parse(Data)!.AsObject();
         }
         if((string?)Model["asset"]?["version"]!="2.0"){throw new InvalidDataException("glTF 2.0 のみ読み込めます。");}
+        if(IsVrm&&((string?)Model["extensions"]?["VRMC_vrm"]?["specVersion"]!="1.0"||
+            !ArrayOf(Model,"extensionsUsed").Any(Name=>(string?)Name=="VRMC_vrm"))){
+            throw new InvalidDataException("VRM 1.0 のアバターが必要です。");
+        }
         using var Combined=new MemoryStream();
         var Buffers=ArrayOf(Model,"buffers");
         var Offsets=new int[Buffers.Count];
@@ -61,7 +69,9 @@ internal sealed class AssetGltf(JsonObject Model,byte[] Binary){
         }
         if(Views.Count>0&&Model["bufferViews"]==null){Model["bufferViews"]=Views;}
         if(Combined.Length>0){Model["buffers"]=new JsonArray(new JsonObject{["byteLength"]=Combined.Length});}
-        return new AssetGltf(Model,Combined.ToArray());
+        var Asset=new AssetGltf(Model,Combined.ToArray());
+        if(!IsVrm&&Model["extensions"]?["VRMC_vrm"] is null){Asset.IncludeUnityAvatar(PathName);}
+        return Asset;
 
         void Remap(JsonObject View){
             var Index=(int)View["buffer"]!;
@@ -114,6 +124,19 @@ internal sealed class AssetGltf(JsonObject Model,byte[] Binary){
         var IsBlenderSource=Extra.Any(Item=>Item.BlenderObject!=null);
         var Names=new Dictionary<string,int>(StringComparer.Ordinal);
         long WrittenBytes=0;
+        string? MotionPath=null;
+        bool PublishHumanoidMotion=ArrayOf(Model,"animations").Count>0&&this.HasHumanoidMapping;
+        if(Model["extensions"]?["VRMC_vrm"] is JsonObject Avatar){
+            Token.ThrowIfCancellationRequested();
+            var Id=GameWorkspace.AssetId("vrm-avatar");
+            var Name=(string?)Avatar["meta"]?["name"];
+            var PathName=WriteModel(Id,Model);
+            yield return new(Id,"メッシュ",string.IsNullOrWhiteSpace(Name)?"VRM アバター":Name,"VRM 1.0 · アバター全体",PathName,true);
+        }else if(this.HasSkinnedMesh&&this.FindAvatarBones() is not null){
+            Token.ThrowIfCancellationRequested();
+            var Id=GameWorkspace.AssetId("humanoid-avatar");
+            yield return new(Id,"メッシュ","人型アバター","アバター全体 · VRM 書き出し候補",WriteModel(Id,Model),true);
+        }
         foreach(var (Field,Kind) in new[]{("meshes","メッシュ"),("skins","スキン"),("animations","アニメーション"),
             ("materials","マテリアル"),("textures","テクスチャ"),("images","画像")}){
             var Data=ArrayOf(Model,Field);
@@ -163,7 +186,11 @@ internal sealed class AssetGltf(JsonObject Model,byte[] Binary){
                         _=>Item["pbrMetallicRoughness"]?.ToJsonString()??"glTF マテリアル"
                     };
                     var ImageIndex=Field=="images"?Index:Field=="textures"?(int?)Item["source"]??-1:-1;
-                    yield return new(Id,Kind,Name,Detail,SourceIndex:Index,PreviewImage:WriteImage(Stage,ImageIndex));
+                    if(Field=="animations"&&PublishHumanoidMotion){
+                        MotionPath??=WriteModel(GameWorkspace.AssetId("humanoid-clips"),Model);
+                    }
+                    yield return new(Id,Kind,Name,Detail,SourceIndex:Index,PreviewImage:WriteImage(Stage,ImageIndex),
+                        AnimationModelPath:Field=="animations"?MotionPath:null);
                 }
             }
         }
@@ -221,13 +248,29 @@ internal sealed class AssetGltf(JsonObject Model,byte[] Binary){
                 }
             }
             Single["meshes"]=new JsonArray(Meshes[MeshIndex]!.DeepClone());
+            // アバター全体のメタデータと、部品だけを配置する GLB を分ける。
+            if(Single["extras"] is JsonObject RootExtras&&RootExtras.Remove(HumanoidBones.UnityGltfExtras)&&RootExtras.Count==0){
+                Single.Remove("extras");
+            }
+            if(Single["extensions"] is JsonObject Extensions&&Extensions.Remove("VRMC_vrm")&&Extensions.Count==0){
+                Single.Remove("extensions");
+            }
+            foreach(var Field in new[]{"extensionsUsed","extensionsRequired"}){
+                if(Single[Field] is not JsonArray Items){continue;}
+                for(int Index=Items.Count-1;Index>=0;Index--){if((string?)Items[Index]=="VRMC_vrm"){Items.RemoveAt(Index);}}
+                if(Items.Count==0){Single.Remove(Field);}
+            }
+            return WriteModel(Id,Single);
+        }
+
+        string WriteModel(string Id,JsonObject Content){
             if(WrittenBytes+Binary.Length>1024L*1024*1024){
                 throw new InvalidDataException("子メッシュの生成データが 1 GiB を超えます。元ファイルを分割してください。");
             }
             var FileName=Id+".glb";
             var PathName=Prefix+"/"+FileName;
             var Output=Path.Combine(Stage,FileName);
-            WriteGlb(Output,Single);
+            WriteGlb(Output,Content);
             GameWorkspace.WriteAssetMetadata(Output,PathName);
             WrittenBytes+=new FileInfo(Output).Length;
             return PathName;
@@ -270,6 +313,13 @@ internal sealed class AssetGltf(JsonObject Model,byte[] Binary){
         var Joints=UsedSkins.SelectMany(Index=>ArrayOf(Skins[Index]!.AsObject(),"joints")).Select(Joint=>(int)Joint!).ToHashSet();
         return ArrayOf(Clips[0],"channels").Any(Channel=>(int?)Channel?["target"]?["node"] is int Node&&Joints.Contains(Node));
     }
+
+    internal bool HasHumanoidMapping=>Model["extensions"]?["VRMC_vrm"]?["humanoid"] is JsonObject||this.UnityAvatar is not null||
+        HumanoidBones.FindUnrealMannequin(ArrayOf(Model,"nodes").Select(Node=>(string?)Node?["name"]??string.Empty).ToArray()) is not null;
+
+    internal bool HasSkinnedMesh=>ArrayOf(Model,"nodes").Any(Node=>Node?["mesh"] is not null&&Node["skin"] is not null);
+
+    internal bool HasAnimation(string Name)=>ArrayOf(Model,"animations").Count(Clip=>(string?)Clip?["name"]==Name)==1;
 
     private void WriteGlb(string PathName,JsonObject Document){
         var Json=JsonSerializer.SerializeToUtf8Bytes(Document);

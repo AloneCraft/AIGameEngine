@@ -35,11 +35,14 @@ dotnet run --project Studio.Desktop/Studio.Desktop.csproj -p:StudioBrowser=true 
 
 WebAssembly 構成には .NET SDK の `wasm-tools` ワークロードが必要です。VS Code では「Studio · WebAssembly (Edge)」を選びます。Visual Studio では `StudioBrowser=true` を設定した環境でソリューションを開き、`net10.0-browserwasm` と起動プロファイル「Studio · WebAssembly」を選びます。WebGPU は localhost または HTTPS で利用します。
 
-リポジトリ内の TopDown をブラウザー向けに直接発行する場合は、`Platform=Browser` と素材フォルダーを指定します。この構成では .NET の WebAssembly SDK がゲームとランタイムを発行します。出力の `wwwroot` を localhost または HTTPS で配信します。
+リポジトリ内の TopDown または ThirdPerson をブラウザー向けに直接発行する場合は、`Platform=Browser` と素材フォルダーを指定します。この構成では .NET の WebAssembly SDK がゲームとランタイムを発行します。出力の `wwwroot` を localhost または HTTPS で配信します。
 
 ```powershell
 dotnet publish Templates/TopDown/TopDown.csproj -c Release -p:Platform=Browser "-p:AigeTemplateDirectory=<TopDown の素材フォルダー>" -o .artifacts/topdown-browser
+dotnet publish Templates/ThirdPerson/ThirdPerson.csproj -c Release -p:Platform=Browser "-p:AigeTemplateDirectory=<ThirdPerson の素材フォルダー>" -o .artifacts/thirdperson-browser
 ```
+
+Windows 版 ThirdPerson のデバッグでは、Visual Studio または Visual Studio Code で「ThirdPerson (Windows)」を選び、F5 で実行します。テンプレート素材は `AIGE_TEMPLATE_ASSETS` から選ぶか、同じ親フォルダーにある `CSharpGameEngine/Templates/ThirdPerson` を利用します。
 
 WebGPU ゲームの ECS を計測する場合は、発行コマンドに `-p:CgeBrowserEcsProfiling=true` を追加し、URL に `?profile=ecs` を付けます。ブラウザーコンソールで `aigeEcsProfile()` を呼ぶと、前回の呼び出し以降のフレーム数・固定ティック数、最後の未処理ティック数、各フェーズとシステムの累積時間（µs）が得られます。`physicsDetails` にはキャラクターの床探索、二分探索、接触照会の累積時間と呼び出し回数が入ります。`physicsEvents` は水平面向けの床探索を適用した回数と、二分探索に戻った理由を記録します。`floorContacts` には、水平面として扱えなかった支持接触のコライダー、三角形番号、論理座標の高さと面法線の例が入ります。フェーズとシステムの時間は内包する処理を含み、床探索と接触照会にも重複があります。通常の発行では WebGPU の計測コードをコンパイルしません。
 

@@ -1,18 +1,26 @@
-<Project Sdk="Microsoft.NET.Sdk">
+<Project>
+  <Import Project="Sdk.props" Sdk="Microsoft.NET.Sdk.WebAssembly" Condition="'$(Platform)' == 'Browser'" />
+  <Import Project="Sdk.props" Sdk="Microsoft.NET.Sdk" Condition="'$(Platform)' != 'Browser'" />
 
   <!--
     UE5.8 ThirdPersonテンプレートの移植(ADR-0068)。このプロジェクトがVS新規プロジェクトテンプレートの原本であり、
     リポジトリ内ではSourceModeでビルド・検証する。名前空間CgeThirdPersonはテンプレート作成時にWizardが置換する。
   -->
   <!-- ADR-0101 段階1：Android 向けにもビルドできるようにする。Game.props より前に書く。
-       ソリューションのプラットフォームを Android にしたときだけ Android 向けを作り、それ以外では Windows 向けだけを作る。 -->
+       Android と Browser は選択した場合にビルドし、既定では Windows 向けをビルドする。 -->
   <PropertyGroup>
-    <CgeTargetPlatforms>Windows;Android</CgeTargetPlatforms>
+    <CgeTargetPlatforms>Windows;Android;Browser</CgeTargetPlatforms>
+    <AigeTemplateDirectory Condition="'$(AigeTemplateDirectory)' == '' and '$(AIGE_TEMPLATE_ASSETS)' != ''">$(AIGE_TEMPLATE_ASSETS)\ThirdPerson</AigeTemplateDirectory>
+    <_ThirdPersonSiblingTemplate>$(MSBuildThisFileDirectory)..\..\..\CSharpGameEngine\Templates\ThirdPerson</_ThirdPersonSiblingTemplate>
+    <AigeTemplateDirectory Condition="'$(AigeTemplateDirectory)' == '' and Exists('$(_ThirdPersonSiblingTemplate)\Assets')">$([System.IO.Path]::GetFullPath('$(_ThirdPersonSiblingTemplate)'))</AigeTemplateDirectory>
   </PropertyGroup>
   <Import Project="..\..\build\CSharpGameEngine.Game.props" />
 
   <PropertyGroup>
     <RootNamespace>CgeThirdPerson</RootNamespace>
     <AssemblyName>CgeThirdPerson</AssemblyName>
+    <Platforms>AnyCPU;x64;Android;Browser</Platforms>
   </PropertyGroup>
+  <Import Project="Sdk.targets" Sdk="Microsoft.NET.Sdk.WebAssembly" Condition="'$(Platform)' == 'Browser'" />
+  <Import Project="Sdk.targets" Sdk="Microsoft.NET.Sdk" Condition="'$(Platform)' != 'Browser'" />
 </Project>

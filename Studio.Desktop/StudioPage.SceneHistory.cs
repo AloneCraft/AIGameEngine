@@ -12,7 +12,8 @@ public sealed partial class StudioPage {
         this.SceneHistory.Record(Before.Text,After,this.ActiveNodeId,Selection);
     }
 
-    private void UpdateSceneHistoryButtons(){
+    private void UpdateDocumentState(){
+        this.UpdateWorkTab();
         var Scene=this.Current is { } Doc&&IsScenePath(Doc.Path);
         this.UndoSceneButton.IsEnabled=Scene&&(this.InspectorDirty||this.SceneHistory.CanUndo(this.Code.Text));
         this.RedoSceneButton.IsEnabled=Scene&&!this.InspectorDirty&&this.SceneHistory.CanRedo(this.Code.Text);
@@ -24,7 +25,7 @@ public sealed partial class StudioPage {
     private void ReplaySceneEdit(bool Redo){
         if(this.Current is not { } Scene||!IsScenePath(Scene.Path)){return;}
         this.FlushInspector();
-        if(this.SceneHistory.Move(this.Code.Text,Redo) is not { } Draft){this.UpdateSceneHistoryButtons();return;}
+        if(this.SceneHistory.Move(this.Code.Text,Redo) is not { } Draft){this.UpdateDocumentState();return;}
         this.ShowSceneDraft(Scene,Draft.Text,Draft.Selection);
         this.Status.Text=Redo?"シーン編集をやり直しました":"シーン編集を元に戻しました";
     }

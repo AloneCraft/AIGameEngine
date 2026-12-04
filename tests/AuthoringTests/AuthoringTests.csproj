@@ -18,6 +18,7 @@
 
   <ItemGroup>
     <Using Include="Xunit" />
+    <Compile Include="..\..\Studio.Desktop\SceneEditHistory.cs" Link="Studio\SceneEditHistory.cs" />
     <ProjectReference Include="..\..\Authoring\Authoring.csproj" />
     <!-- 実行側と Studio が共有するパーティクルの計算を、書き換え前の計算と照合する。 -->
     <ProjectReference Include="..\..\src\Numerics\Numerics.csproj" />

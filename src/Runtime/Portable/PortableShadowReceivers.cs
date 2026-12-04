@@ -15,7 +15,7 @@ internal sealed class PortableShadowReceivers {
             ref var Entry=ref this.Instances[I];
             if(this.Scene==Scene&&I<this.Count&&Entry.Id==Draw.Mesh&&Entry.MeshRevision==Draw.MeshRevision&&Entry.Pose==Draw.Pose){continue;}
             bool Invertible=Matrix4x4.Invert(Draw.Pose,out var Inverse);
-            Entry=new(Draw.Mesh,Draw.MeshRevision,Scene.ReceiverMesh(Draw.Mesh),Draw.Pose,Inverse,Invertible);
+            Entry=new(Draw.Mesh,Draw.MeshRevision,Scene.ReceiverMesh(Draw),Draw.Pose,Inverse,Invertible);
         }
         if(this.Count>Draws.Length){Array.Clear(this.Instances,Draws.Length,this.Count-Draws.Length);}
         this.Scene=Scene;

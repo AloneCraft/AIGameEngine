@@ -178,6 +178,8 @@ public static class ModelImportPipeline {
     }
     private static void ValidateBind(InterchangeDocument Document,Action<ImportSeverity,string,string>Report){
         if(InterchangeValidator.Validate(Document,true).Any(D=>D.Severity==ImportSeverity.Error)){ return; }
+        // VRM の初期姿勢はメッシュのバインド姿勢と異なることがある。描画も逆バインドと現在姿勢を別々に使う。
+        bool PosedAvatar=Document.Rig.Avatars.Any(Avatar=>Avatar.MappingSource==InterchangeAvatar.Vrm1MappingSource);
         var World=new Matrix4x4[Document.Nodes.Length];
         for(var Index=0;Index<World.Length;Index++){
             var Node=Document.Nodes[Index];
@@ -188,6 +190,13 @@ public static class ModelImportPipeline {
             var Skeleton=Document.Skeletons[Skin.SkeletonIndex];
             for(var Joint=0;Joint<Skin.JointMap.Length;Joint++){
                 var Palette=Skin.InverseBindMatrices[Joint]*World[Skeleton.JointNodes[Skin.JointMap[Joint]]];
+                if(PosedAvatar){
+                    if(!Matrix4x4.Invert(Palette,out var Inverse)||!float.IsFinite(Inverse.GetDeterminant())){
+                        Report(ImportSeverity.Error,"IMP105",$"Skin '{Skin.Name}' joint {Joint} has an invalid initial skinning matrix.");
+                        break;
+                    }
+                    continue;
+                }
                 var Error=0f;
                 for(var Row=0;Row<4;Row++){ for(var Column=0;Column<4;Column++){ Error=MathF.Max(Error,MathF.Abs(Palette[Row,Column]-(Row==Column?1f:0f))); } }
                 if(Error>1e-4f){ Report(ImportSeverity.Error,"IMP105",$"Skin '{Skin.Name}' joint {Joint} rest palette differs from identity ({Error}).");break; }
@@ -206,31 +215,63 @@ public static class ModelImportPipeline {
             return Document;
         }
         var Union=Skeletons.SelectMany(Skeleton=>Skeleton.JointNodes).Distinct().Order().ToArray();
-        if(Union.Length>65535||Document.Rig.Avatars.Length>0){
-            Report(ImportSeverity.Error,"IMP160","Skin union exceeds the joint limit or needs avatar remapping outside v1.");
+        if(Union.Length>65535){
+            Report(ImportSeverity.Error,"IMP160","Skin union exceeds the joint limit.");
             return Document;
         }
         var UnionIndex=Union.Select((Node,Index)=>(Node,Index)).ToDictionary(Pair=>Pair.Node,Pair=>Pair.Index);
-        var InverseBind=new Dictionary<int,Matrix4x4>();
+        var Avatars=ImmutableArray.CreateBuilder<InterchangeAvatar>(Document.Rig.Avatars.Length);
+        foreach(var Avatar in Document.Rig.Avatars){
+            var Original=Document.Skeletons[Avatar.SkeletonIndex].JointNodes;
+            if(!SkeletonIndices.Contains(Avatar.SkeletonIndex)||
+                (!Avatar.RestToReference.IsEmpty&&Avatar.RestToReference.Length!=Original.Length)){
+                Report(ImportSeverity.Error,"IMP160","Avatar skeleton or reference pose is incompatible with the merged skins.");
+                return Document;
+            }
+            var Reference=Avatar.RestToReference;
+            if(!Reference.IsEmpty){
+                var Converted=new Quaternion[Union.Length];
+                Array.Fill(Converted,Quaternion.Identity);
+                for(int Index=0;Index<Original.Length;Index++){Converted[UnionIndex[Original[Index]]]=Reference[Index];}
+                Reference=[..Converted];
+            }
+            Avatars.Add(Avatar with {
+                SkeletonIndex=0,RestToReference=Reference,
+                Bones=[..Avatar.Bones.Select(Bone=>Bone with {JointIndex=UnionIndex[Original[Bone.JointIndex]]})]
+            });
+        }
+        bool AllowDistinctBinds=Document.Rig.Avatars.Any(Avatar=>Avatar.MappingSource==InterchangeAvatar.Vrm1MappingSource);
+        var BindJoints=Enumerable.Range(0,Union.Length).ToList();
+        var InverseBind=Enumerable.Repeat(Matrix4x4.Identity,Union.Length).ToList();
+        var Assigned=new Dictionary<int,List<int>>();
         var Mappings=new List<int[]>();
         foreach(var Skin in Document.Skins){
             var Skeleton=Document.Skeletons[Skin.SkeletonIndex];
             var Map=new int[Skin.JointMap.Length];
             for(var Joint=0;Joint<Map.Length;Joint++){
                 var Node=Skeleton.JointNodes[Skin.JointMap[Joint]];
-                Map[Joint]=UnionIndex[Node];
+                int UnifiedJoint=UnionIndex[Node];
                 var Matrix=Skin.InverseBindMatrices[Joint];
-                if(InverseBind.TryGetValue(Node,out var Existing)){
-                    for(var Row=0;Row<4;Row++){
-                        for(var Column=0;Column<4;Column++){
-                            if(MathF.Abs(Existing[Row,Column]-Matrix[Row,Column])>1e-4f){
-                                Report(ImportSeverity.Error,"IMP160",$"Skins disagree on the inverse bind for node {Node}.");
-                                return Document;
-                            }
-                        }
-                    }
+                if(!Assigned.TryGetValue(UnifiedJoint,out var BindSlots)){
+                    Assigned.Add(UnifiedJoint,[UnifiedJoint]);
+                    InverseBind[UnifiedJoint]=Matrix;
+                    Map[Joint]=UnifiedJoint;
+                    continue;
                 }
-                else { InverseBind.Add(Node,Matrix); }
+                int Existing=BindSlots.FindIndex(Index=>AllowDistinctBinds?InverseBind[Index]==Matrix:BindMatricesAgree(InverseBind[Index],Matrix));
+                int Slot;
+                if(Existing>=0){Slot=BindSlots[Existing];}
+                else{
+                    if(!AllowDistinctBinds||BindJoints.Count>=65535){
+                        Report(ImportSeverity.Error,"IMP160",$"Skins disagree on the inverse bind for node {Node} or exceed the palette limit.");
+                        return Document;
+                    }
+                    Slot=BindJoints.Count;
+                    BindJoints.Add(UnifiedJoint);
+                    InverseBind.Add(Matrix);
+                    BindSlots.Add(Slot);
+                }
+                Map[Joint]=Slot;
             }
             Mappings.Add(Map);
         }
@@ -257,9 +298,17 @@ public static class ModelImportPipeline {
             return Index<0?Flags:Flags|Skeleton.JointFlags[Index];
         })).ToImmutableArray();
         return Document with {
-            Nodes=[..Nodes],Meshes=Meshes.ToImmutable(),
+            Nodes=[..Nodes],Meshes=Meshes.ToImmutable(),Rig=Document.Rig with {Avatars=Avatars.MoveToImmutable()},
             Skeletons=[new(Skeletons[0].Name,[..Union],JointFlags,Skeletons[0].RootParentNode)],
-            Skins=[new(Document.Skins[0].Name,0,[..Enumerable.Range(0,Union.Length)],[..Union.Select(Node=>InverseBind.GetValueOrDefault(Node,Matrix4x4.Identity))],Matrix4x4.Identity,InterchangeSkinningMethod.LinearBlend)]
+            Skins=[new(Document.Skins[0].Name,0,[..BindJoints],[..InverseBind],Matrix4x4.Identity,InterchangeSkinningMethod.LinearBlend)]
         };
+    }
+    private static bool BindMatricesAgree(Matrix4x4 Left,Matrix4x4 Right){
+        for(int Row=0;Row<4;Row++){
+            for(int Column=0;Column<4;Column++){
+                if(MathF.Abs(Left[Row,Column]-Right[Row,Column])>1e-4f){return false;}
+            }
+        }
+        return true;
     }
 }

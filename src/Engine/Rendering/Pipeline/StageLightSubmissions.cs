@@ -9,13 +9,14 @@ public enum StageLocalLightType {
 /// <summary>方向光の提出。直接照明は影の優先度と別に順位付けする。<see cref="DirectionTowardLight"/> は面から光源へ向かう向き。</summary>
 public readonly struct StageDirectionalLight(
     Vector3 DirectionTowardLight,Vector3 ColorTimesIntensity,bool CastsShadows,
-    int ShadowPriority,float ShadowBiasMeters,int StableSubmissionOrder) {
+    int ShadowPriority,float ShadowBiasMeters,int StableSubmissionOrder,bool IsAtmosphereSun=false) {
     public Vector3 DirectionTowardLight { get; }=DirectionTowardLight;
     public Vector3 ColorTimesIntensity { get; }=ColorTimesIntensity;
     public bool CastsShadows { get; }=CastsShadows;
     public int ShadowPriority { get; }=ShadowPriority;
     public float ShadowBiasMeters { get; }=ShadowBiasMeters;
     public int StableSubmissionOrder { get; }=StableSubmissionOrder;
+    public bool IsAtmosphereSun { get; }=IsAtmosphereSun;
 }
 /// <summary>局所光（点・スポット・面）の提出。フレームのカメラが決まってから一度だけ順位を決める。</summary>
 public readonly struct StageLocalLight(
@@ -159,7 +160,7 @@ public sealed class StageLightSubmissions {
         this.PersistAcrossFrames=true;
     }
     /// <summary>このフレームに方向光を 1 つ追加する。直接照明の上限を超えたら、画面への寄与の大きい 4 灯を残し、同じなら提出順。</summary>
-    public void AddDirectionalLightTowardLight(Vector3 DirectionTowardLight,Vector3 Color,float Intensity,bool CastsShadows=true,int ShadowPriority=0,float ShadowBiasMeters=0.0015f){
+    public void AddDirectionalLightTowardLight(Vector3 DirectionTowardLight,Vector3 Color,float Intensity,bool CastsShadows=true,int ShadowPriority=0,float ShadowBiasMeters=0.0015f,bool IsAtmosphereSun=false){
         if(!float.IsFinite(ShadowBiasMeters)||ShadowBiasMeters<0f){
             throw new ArgumentOutOfRangeException(nameof(ShadowBiasMeters));
         }
@@ -167,7 +168,7 @@ public sealed class StageLightSubmissions {
             this.BeginDirectionalSubmission();
         }
         this.PersistAcrossFrames=false;
-        this.Directionals.Add(new StageDirectionalLight(DirectionTowardLight,Color*Intensity,CastsShadows,ShadowPriority,ShadowBiasMeters,this.Directionals.Count));
+        this.Directionals.Add(new StageDirectionalLight(DirectionTowardLight,Color*Intensity,CastsShadows,ShadowPriority,ShadowBiasMeters,this.Directionals.Count,IsAtmosphereSun));
     }
     private void BeginDirectionalSubmission(){
         this.ExplicitThisFrame=true;
@@ -270,6 +271,11 @@ public sealed class StageLightSubmissions {
         this.DirectionalShadowCandidates.Clear();
         if(this.DirectionalLightCount>0){
             this.Sun=this.Directionals[Ranked[0].Index];
+            foreach(var Submitted in this.Directionals){
+                if(!Submitted.IsAtmosphereSun){continue;}
+                this.Sun=Submitted;
+                break;
+            }
         }
         for(int Index=0;Index<this.DirectionalLightCount;Index++){
             var Submission=this.Directionals[Ranked[Index].Index];

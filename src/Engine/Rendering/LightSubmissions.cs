@@ -8,6 +8,7 @@ internal static class LightSubmissionValidation {
     internal static bool Shadow(LightShadowSettings? Value)=>!Value.HasValue||Value.Value.IsValid;
 }
 public readonly record struct DirectionalLightSubmission(Vector3 Forward,LinearLightColor Color,Illuminance Illuminance,LightShadowSettings? Shadow=null) {
+    public bool IsAtmosphereSun { get; init; }
     public bool IsValid=>LightSubmissionValidation.Direction(this.Forward)&&this.Color.IsValid&&this.Illuminance.IsValid&&LightSubmissionValidation.Shadow(this.Shadow);
     public void Validate(){if(!this.IsValid){throw new ArgumentException("Invalid DirectionalLightSubmission values.");}}
 }

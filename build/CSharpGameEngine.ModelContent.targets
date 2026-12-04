@@ -18,9 +18,10 @@
     <None Condition="'$(AigeTemplateDirectory)' != ''" Update="$(AigeTemplateDirectory)\Assets\**\*.gltf;$(AigeTemplateDirectory)\Assets\**\*.glb" CopyToOutputDirectory="Never" CopyToPublishDirectory="Never" />
     <None Update="Assets\**\*.gltf;Assets\**\*.glb" CopyToOutputDirectory="Never" CopyToPublishDirectory="Never" />
   </ItemGroup>
-  <Target Name="_CgeBuildModelTools" Condition="'$(CgeEngineMode)' == 'Source' and '$(DesignTimeBuild)' != 'true' and '$(CgeCompileModels)' == 'true'">
+  <Target Name="_CgeBuildModelTools" Condition="'$(CgeEngineMode)' == 'Source' and '$(DesignTimeBuild)' != 'true' and ('$(CgeCompileModels)' == 'true' or (('$(CgePlatform)' == 'Browser' or '$(CgePlatform)' == 'Android') and '$(CgeModelRuntimeDirectory)' != ''))">
     <ItemGroup>
-      <_CgeModelToolProject Include="$(CgeEngineRoot)tools\Cge\Cge.csproj;$(CgeEngineRoot)tools\Cook.Cli\Cook.Cli.csproj;$(CgeEngineRoot)src\Import\Import.csproj" />
+      <_CgeModelToolProject Include="$(CgeEngineRoot)tools\Cge\Cge.csproj" />
+      <_CgeModelToolProject Include="$(CgeEngineRoot)tools\Cook.Cli\Cook.Cli.csproj;$(CgeEngineRoot)src\Import\Import.csproj" Condition="'$(CgeCompileModels)' == 'true'" />
     </ItemGroup>
     <MSBuild Projects="@(_CgeModelToolProject)" Targets="Restore" BuildInParallel="false"
       Properties="$(CgeToolBuildProperties);MSBuildRestoreSessionId=$([System.Guid]::NewGuid())"
@@ -67,12 +68,12 @@
       </ResolvedFileToPublish>
     </ItemGroup>
   </Target>
-  <Target Name="CgeEmbedPortableModels" BeforeTargets="AssignTargetPaths" DependsOnTargets="CgePrepareModels"
+  <Target Name="CgeEmbedPortableModels" BeforeTargets="AssignTargetPaths" DependsOnTargets="CgePrepareModels;_CgeBuildModelTools"
           Condition="('$(CgePlatform)' == 'Android' or '$(CgePlatform)' == 'Browser') and '$(DesignTimeBuild)' != 'true'">
     <PropertyGroup><_CgePortableArchive>$(IntermediateOutputPath)cge-models.zip</_CgePortableArchive></PropertyGroup>
     <Error Condition="'$(CgeModelRuntimeDirectory)' != '' and !Exists('$(CgeModelRuntimeDirectory)/content-index.json')"
            Text="Portable model content has no content-index.json in '$(CgeModelRuntimeDirectory)'. Compile the project models or supply the directory containing the compiled model bundle." />
-    <ZipDirectory Condition="'$(CgeModelRuntimeDirectory)' != ''" SourceDirectory="$(CgeModelRuntimeDirectory)" DestinationFile="$(_CgePortableArchive)" Overwrite="true" />
+    <Exec Condition="'$(CgeModelRuntimeDirectory)' != ''" Command="dotnet &quot;$(CgeModelCompiler)&quot; content pack-models &quot;$(CgeModelRuntimeDirectory)&quot; &quot;$(_CgePortableArchive)&quot;" />
     <ItemGroup><EmbeddedResource Condition="'$(CgeModelRuntimeDirectory)' != ''" Include="$(_CgePortableArchive)" LogicalName="Cge.Models.zip" /></ItemGroup>
   </Target>
   <Target Name="CgeEmbedPortableAudio" BeforeTargets="AssignTargetPaths"

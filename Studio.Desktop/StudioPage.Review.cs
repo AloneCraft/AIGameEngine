@@ -53,16 +53,22 @@ public sealed partial class StudioPage {
             Row.Checked+=UpdateSelection;
             Row.Unchecked+=UpdateSelection;
         }
+        return await this.ConfirmReview(new StackPanel{Spacing=8,Children={Files,Diff}},"選択したファイルに適用")
+            ?Changes.Where((_,Index)=>Rows[Index].IsChecked==true).ToArray()
+            :[];
+    }
+
+    private async Task<bool> ConfirmReview(FrameworkElement Body,string ApplyLabel){
+        if(this.ReviewDecision!=null){throw new InvalidOperationException("Studio で別の変更を確認中です。");}
         var Decision=new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
         this.ReviewDecision=Decision;
-        this.ReviewContent.Child=new StackPanel{Spacing=8,Children={Files,Diff}};
+        this.ReviewContent.Child=Body;
+        this.ApplyReviewButton.Content=ApplyLabel;
         this.ApplyReviewButton.IsEnabled=true;
         this.ReviewLayer.Visibility=Visibility.Visible;
         try{
             this.RejectReviewButton.Focus(FocusState.Programmatic);
-            return await Decision.Task.WaitAsync(this.Lifetime.Token)
-                ?Changes.Where((_,Index)=>Rows[Index].IsChecked==true).ToArray()
-                :[];
+            return await Decision.Task.WaitAsync(this.Lifetime.Token);
         }finally{
             this.ReviewDecision=null;
             this.ReviewLayer.Visibility=Visibility.Collapsed;

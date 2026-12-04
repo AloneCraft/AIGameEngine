@@ -3,10 +3,13 @@ using System.Numerics;
 using CSharpGameEngine.Authoring;
 using CSharpGameEngine.Content.Models;
 using CSharpGameEngine.Entities;
+using CSharpGameEngine.Geometry;
 using CSharpGameEngine.Rendering;
 using CSharpGameEngine.Rendering.Pipeline;
 using CSharpGameEngine.Runtime.Lighting;
+using CSharpGameEngine.Runtime.Physics;
 #if CGE_PLATFORM_ANDROID
+using CSharpGameEngine.Runtime.Android;
 using MeshData=CSharpGameEngine.Runtime.Android.AndroidIndexedMesh;
 #else
 using MeshData=float[];
@@ -15,7 +18,23 @@ using MeshData=float[];
 namespace CSharpGameEngine.Runtime.Windows;
 
 internal sealed record PortableDraw(int Mesh,Matrix4x4 Pose,Vector4 Color,Matrix4x4 GridPose,StageWorldGrid Grid,bool CastsShadow,bool VisibleToCamera,
-    float Roughness,float Metallic,uint MeshRevision=0);
+    float Roughness,float Metallic,uint MeshRevision=0){
+#if CGE_PLATFORM_ANDROID
+    internal AndroidSkinMesh.Pose? SkinPose { get;init; }
+    internal PortableProceduralMesh? Procedural { get;init; }
+#if CGE_ANDROID_VULKAN_SHADERS
+    internal AndroidBaseColor? BaseColor { get;init; }
+#endif
+#elif CGE_PLATFORM_BROWSER
+    internal int BaseColorTexture { get;init; }
+#endif
+}
+#if CGE_PLATFORM_ANDROID
+internal sealed record PortableProceduralMesh(AndroidIndexedMesh Geometry,PortableReceiverMesh Receiver);
+#if CGE_ANDROID_VULKAN_SHADERS
+internal sealed record AndroidBaseColor(IReadOnlyList<Vector2> Uvs,RenderTextureResource Texture);
+#endif
+#endif
 internal readonly record struct PortableIndirectInput(GlobalIlluminationSettings Volume,Matrix4x4 EyeToWorld,Vector3 Toward,Vector3 Radiance);
 internal sealed record PortableFrame(PortableScene Scene,PortableDraw[] Draws,Camera Camera,Vector3 TowardLight,Vector3 Sun,Vector3 Ambient,Vector3 LowerAmbient,
     Vector3 WorldUp,Vector3 WorldRight,float? ShadowBiasMeters,Vector3? AtmosphereRadiance,bool UnrealFilmic,
@@ -28,21 +47,31 @@ internal sealed record PortableFrame(PortableScene Scene,PortableDraw[] Draws,Ca
     internal Matrix4x4[] PointFaces { get;init; }=[];
     internal float LocalExposure { get;init; }
     internal PortableIndirectInput? IndirectInput { get;init; }
-#if CGE_PLATFORM_BROWSER
-    internal SkyAtmosphereSettings? Atmosphere { get;init; }
     internal PhysicalHeightFogSettings? Fog { get;init; }
-    internal Vector3 AtmosphereSun { get;init; }
     internal float AtmosphereAltitudeMeters { get;init; }
     internal float AtmosphereExposure { get;init; }
-#endif
+    internal SkyAtmosphereSettings? Atmosphere { get;init; }
+    internal VolumetricCloudSettings? Clouds { get;init; }
+    internal Vector3 AtmosphereSun { get;init; }
 }
 
 internal sealed partial class PortableScene {
-    private sealed record Part(int Mesh,Matrix4x4 Local,Vector4 Color,StageWorldGrid Grid=default,float Roughness=1f,float Metallic=0f);
+    private sealed record Part(int Mesh,Matrix4x4 Local,Vector4 Color,StageWorldGrid Grid=default,float Roughness=1f,float Metallic=0f,uint Revision=0){
+#if CGE_PLATFORM_BROWSER
+        internal int BaseColorTexture { get;init; }
+#elif CGE_ANDROID_VULKAN_SHADERS
+        internal AndroidBaseColor? BaseColor { get;init; }
+#endif
+    }
     private readonly Dictionary<PrimitiveType,Part[]> Primitives=[];
     private readonly Dictionary<string,Part[]> Models=new(StringComparer.Ordinal);
+    private readonly Dictionary<(string Path,int Fragment,Vector3 Outer,Vector3 Interior),Part[]> Fragments=[];
     private readonly List<MeshData> Geometry=[];
     private readonly List<PortableReceiverMesh> Receivers=[];
+    private uint ProceduralRevision;
+#if CGE_PLATFORM_ANDROID
+    private readonly Dictionary<int,PortableProceduralMesh> ProceduralMeshes=[];
+#endif
 #if CGE_PLATFORM_BROWSER
     private readonly List<DirectionalShadowProjection.MeshBounds> Bounds=[];
     private PortableIndirectLighting? Indirect;
@@ -101,6 +130,23 @@ internal sealed partial class PortableScene {
 #endif
     internal MeshData Mesh(int Index){lock(this.Geometry){return this.Geometry[Index];}}
     internal PortableReceiverMesh ReceiverMesh(int Index){lock(this.Geometry){return this.Receivers[Index];}}
+    internal PortableReceiverMesh ReceiverMesh(PortableDraw Draw){
+#if CGE_PLATFORM_ANDROID
+        if(Draw.Procedural is { } Generated){return Generated.Receiver;}
+        var BindReceiver=this.ReceiverMesh(Draw.Mesh);
+        if(Draw.SkinPose is { } Pose){return BindReceiver.Refit(Pose.Geometry.Vertices);}
+        return BindReceiver;
+#else
+        return this.ReceiverMesh(Draw.Mesh);
+#endif
+    }
+    internal DirectionalShadowProjection.MeshBounds MeshBounds(PortableDraw Draw){
+#if CGE_PLATFORM_ANDROID
+        if(Draw.Procedural is { } Generated){return Generated.Geometry.Bounds;}
+        if(Draw.SkinPose is { } Pose){return Pose.Geometry.Bounds;}
+#endif
+        return this.MeshBounds(Draw.Mesh);
+    }
     internal DirectionalShadowProjection.MeshBounds MeshBounds(int Index){
 #if CGE_PLATFORM_ANDROID
         return this.Mesh(Index).Bounds;
@@ -108,7 +154,7 @@ internal sealed partial class PortableScene {
         lock(this.Geometry){return this.Bounds[Index];}
 #endif
     }
-    private int Store(IReadOnlyList<Vector3> Positions,IReadOnlyList<Vector3> Normals,IReadOnlyList<uint> Indices){
+    private int Store(IReadOnlyList<Vector3> Positions,IReadOnlyList<Vector3> Normals,IReadOnlyList<uint> Indices,int Replace=-1){
 #if CGE_PLATFORM_ANDROID
         var Data=MeshData.Create(Positions,Normals,Indices);
         var Receiver=new PortableReceiverMesh(Data.Vertices,Data.Indices16,Data.Indices32);
@@ -127,6 +173,14 @@ internal sealed partial class PortableScene {
         var Receiver=new PortableReceiverMesh(Data);
 #endif
         lock(this.Geometry){
+            if(Replace>=0){
+                this.Geometry[Replace]=Data;
+                this.Receivers[Replace]=Receiver;
+#if CGE_PLATFORM_BROWSER
+                this.Bounds[Replace]=new((Minimum+Maximum)*.5f,(Maximum-Minimum)*.5f);
+#endif
+                return Replace;
+            }
             this.Geometry.Add(Data);
             this.Receivers.Add(Receiver);
 #if CGE_PLATFORM_BROWSER
@@ -135,6 +189,17 @@ internal sealed partial class PortableScene {
             return this.Geometry.Count-1;
         }
     }
+    internal int UpdateMetaball(in ProceduralMeshData Mesh,int Slot,out uint Revision){
+        var Index=this.Store(Mesh.Positions,Mesh.Normals,Mesh.Indices,Slot);
+        Revision=unchecked(++this.ProceduralRevision);
+        if(Revision==0){Revision=++this.ProceduralRevision;}
+#if CGE_PLATFORM_ANDROID
+        this.ProceduralMeshes[Index]=new(this.Mesh(Index),this.ReceiverMesh(Index));
+#endif
+        return Index;
+    }
+    internal void AddMetaball(Entity Entity,EngineHost Host,int Slot,uint Revision)=>
+        this.Add(Entity,Host,[new(Slot,Matrix4x4.Identity,new(.08f,.55f,.43f,1),Roughness:.42f,Revision:Revision)]);
     internal void SetCamera(in FixedAffineTransform World,Camera Camera){
         if(World.TryGetCameraBasis(out var Forward,out var Up)!=FixedTransformStatus.Success){return;}
         Forward=Vector3.Normalize(Forward);
@@ -154,28 +219,69 @@ internal sealed partial class PortableScene {
         if(string.IsNullOrEmpty(PathName)){return;}
         this.Add(Entity,Host,this.GetModel(PathName));
     }
+    internal void AddFragment(Entity Entity,in FragmentMesh Fragment,EngineHost Host){
+        if(string.IsNullOrEmpty(Fragment.AssetPath)){return;}
+        var Path=ContentRoot.Resolve(Fragment.AssetPath);
+        var Key=(Path,Fragment.Fragment,Fragment.OuterColor,Fragment.InteriorColor);
+        if(!this.Fragments.TryGetValue(Key,out var Parts)){
+            if(RuntimeCutVisualCache.Find(Path,Fragment.Fragment) is { } Visuals){
+                Parts=[..Visuals.Select(Visual=>this.CreateModelPart(Visual.Mesh,Visual.Material,Visual.Local,
+                    this.Store(Visual.Mesh.Positions,Visual.Mesh.Normals,Visual.Mesh.Indices)))];
+            }else{
+                if(!PrefractureAssetCache.TryGet(Path,out var Asset,out _)||(uint)Fragment.Fragment>=(uint)Asset.Meshes.Count){return;}
+                List<Part>Built=[];
+                foreach(byte Slot in (ReadOnlySpan<byte>)[FractureMesh.OuterSlot,FractureMesh.InteriorSlot]){
+                    if(FragmentMeshBuilder.Build(Asset,Fragment.Fragment,Slot) is not { } Mesh){continue;}
+                    var Color=Slot==FractureMesh.OuterSlot?Fragment.OuterColor:Fragment.InteriorColor;
+                    Built.Add(new(this.Store(Mesh.Positions,Mesh.Normals,Mesh.Indices),Matrix4x4.Identity,new(Color,1),
+                        Roughness:Slot==FractureMesh.OuterSlot?.8f:.95f));
+                }
+                Parts=[..Built];
+            }
+            this.Fragments.Add(Key,Parts);
+        }
+        this.Add(Entity,Host,Parts);
+    }
     internal void PrepareModel(ModelAsset Asset){
         if(!string.IsNullOrEmpty(Asset.Path)){this.GetModel(Asset.Path);}
     }
     private Part[] GetModel(string PathName){
         if(!this.Models.TryGetValue(PathName,out var Parts)){
             var Meshes=new List<StageMeshCreateInfo>();var Materials=new List<StageMaterialCreateInfo>();
-            var Model=StageSceneDataBuilder.LoadAsset(ContentRoot.Resolve(PathName),Meshes,Materials,Portable:true);
+            var Model=StageSceneDataBuilder.LoadAsset(ContentRoot.Resolve(PathName),Meshes,Materials,Portable:true
+#if CGE_PLATFORM_BROWSER || CGE_ANDROID_VULKAN_SHADERS
+                ,PortableBaseColor:true
+#endif
+            );
             var Ids=Meshes.Select(M=>this.Store(M.Positions,M.Normals,M.Indices)).ToArray();
-            Parts=Model.Objects.Select(O=>{
-                var Material=Materials[O.MaterialIndex];
-                return new Part(Ids[O.MeshIndex],O.LocalTransform,Material.BaseColorFactor,Material.WorldGrid??default,
-                    Material.RoughnessFactor,Material.MetallicFactor);
-            }).ToArray();
+            Parts=Model.Objects.Select(O=>this.CreateModelPart(Meshes[O.MeshIndex],Materials[O.MaterialIndex],
+                O.LocalTransform,Ids[O.MeshIndex])).ToArray();
             this.Models.Add(PathName,Parts);
         }
         return Parts;
+    }
+    private Part CreateModelPart(in StageMeshCreateInfo Mesh,in StageMaterialCreateInfo Material,Matrix4x4 Local,int Id){
+        var Part=new Part(Id,Local,Material.BaseColorFactor,Material.WorldGrid??default,Material.RoughnessFactor,Material.MetallicFactor);
+#if CGE_PLATFORM_BROWSER
+        if(Material.BaseColorTexture is { } Texture){
+            return Part with{BaseColorTexture=this.RegisterBaseColor(Id,Mesh,Texture)};
+        }
+#elif CGE_ANDROID_VULKAN_SHADERS
+        if(Material.BaseColorTexture is { } Texture&&!ReferenceEquals(Texture,RenderMaterialDefaults.White)){
+            return Part with{BaseColor=new(Mesh.Uvs,Texture)};
+        }
+#endif
+        return Part;
     }
     private void Add(Entity Entity,EngineHost Host,Part[] Parts){
         if(RuntimeWorldTransform.TryGetCameraRelativeMatrix(Entity,Host.World,Host,out var Relative,out _)!=FixedTransformStatus.Success){return;}
         this.Add(Entity,Host,Parts,Relative);
     }
-    private void Add(Entity Entity,EngineHost Host,Part[] Parts,Matrix4x4 Relative){
+    private void Add(Entity Entity,EngineHost Host,Part[] Parts,Matrix4x4 Relative
+#if CGE_PLATFORM_ANDROID
+        ,AndroidSkinInstance? SkinInstance=null,Matrix4x4[]? Palette=null
+#endif
+        ){
         var HasVisibility=Host.World.TryGetComponent(Entity,out MeshVisibility Visibility);
         var CastsShadow=!HasVisibility||Visibility.CastsShadow;
         var VisibleToCamera=!HasVisibility||Visibility.VisibleToCamera;
@@ -194,14 +300,32 @@ internal sealed partial class PortableScene {
                         EngineHost.ReduceToGridCell(Camera.M42,Cell),EngineHost.ReduceToGridCell(Camera.M43,Cell));
                 }else{Grid=default;}
             }
+#if CGE_PLATFORM_ANDROID
+            var SkinPose=Palette!=null&&SkinInstance!=null&&SkinInstance.Meshes.TryGetValue(P.Mesh,out var Skin)
+                ?Skin.Capture(Palette,this.NextAndroidSkinRevision()):null;
+            this.Draws.Add(new(P.Mesh,Pose*this.View*FirstPerson,P.Color,GridPose,Grid,CastsShadow,VisibleToCamera,
+                P.Roughness,P.Metallic,SkinPose?.MeshRevision??P.Revision){
+                SkinPose=SkinPose,Procedural=P.Revision==0?null:this.ProceduralMeshes[P.Mesh]
+#if CGE_ANDROID_VULKAN_SHADERS
+                ,BaseColor=P.BaseColor
+#endif
+            });
+#else
             this.Draws.Add(new(P.Mesh,Pose*this.View*FirstPerson,P.Color,GridPose,Grid,CastsShadow,VisibleToCamera,P.Roughness,P.Metallic
 #if CGE_PLATFORM_BROWSER
-                ,this.SkinnedMeshRevisions.GetValueOrDefault(P.Mesh)
-#endif
+                ,P.Revision!=0?P.Revision:this.SkinnedMeshRevisions.GetValueOrDefault(P.Mesh)
+            ){BaseColorTexture=P.BaseColorTexture});
+#else
             ));
+#endif
+#endif
         }
     }
-    internal void AddDirectionalLight(DirectionalLightSubmission Light)=>this.DirectionalLight??=Light;
+    internal void AddDirectionalLight(DirectionalLightSubmission Light){
+        if(this.DirectionalLight is not { } Previous||Light.IsAtmosphereSun&&!Previous.IsAtmosphereSun){
+            this.DirectionalLight=Light;
+        }
+    }
     internal void AddPointLight(PointLightSubmission Light)=>
         this.LocalLighting.Submit(Light with{Position=Vector3.Transform(Light.Position,this.View)});
     internal void AddSpotLight(SpotLightSubmission Light)=>
@@ -281,15 +405,18 @@ internal sealed partial class PortableScene {
                 PointFaces=this.LocalLighting.PointShadowProjectionCount==0?[]:this.LocalLighting.PointFaceViewProjections.ToArray(),LocalExposure=Exposure,
                 IndirectInput=IndirectInput,
                 VignetteIntensity=Post?.DisplayVignette()??0f,
-#if CGE_PLATFORM_BROWSER
-                Atmosphere=PhysicalAtmosphere,
                 Fog=Environment.BuildFog(),
-                AtmosphereSun=this.DirectionalLight is { IsValid:true } Solar
-                    ?new Vector3(Solar.Color.R,Solar.Color.G,Solar.Color.B)*Solar.Illuminance.Lux:Vector3.Zero,
                 AtmosphereAltitudeMeters=CameraAltitude,
                 AtmosphereExposure=Exposure,
-#endif
+                Atmosphere=PhysicalAtmosphere,
+                Clouds=Environment.Clouds is { } Clouds
+                    ?EnvironmentCollection.ToCloudSettings(Clouds,Environment.CameraHorizontalMeters,Environment.CloudSeconds):null,
+                AtmosphereSun=this.DirectionalLight is { IsValid:true } Solar
+                    ?new Vector3(Solar.Color.R,Solar.Color.G,Solar.Color.B)*Solar.Illuminance.Lux:Vector3.Zero,
             };
+#if CGE_PLATFORM_ANDROID
+        this.RetireAndroidSkins();
+#endif
 #if CGE_PLATFORM_BROWSER
         this.RetireSkinnedMeshes();
         this.SurfaceSkyOcclusion.Select(Frame.IndirectInput.HasValue&&Environment.CanSampleSurfaceSkyOcclusion
@@ -327,7 +454,7 @@ internal static class PortableIndirectFrame {
             var Draw=Frame.Draws[Index];
             var Pose=Draw.Pose*Input.EyeToWorld;
             Pose.Translation-=Volume.Center;
-            Lighting.SetSurface(Index,new(Frame.Scene.ReceiverMesh(Draw.Mesh),Pose,new(Draw.Color.X,Draw.Color.Y,Draw.Color.Z),Draw.CastsShadow));
+            Lighting.SetSurface(Index,new(Frame.Scene.ReceiverMesh(Draw),Pose,new(Draw.Color.X,Draw.Color.Y,Draw.Color.Z),Draw.CastsShadow));
         }
         Lighting.Update(Volume with{Center=Vector3.Zero},Input.Toward,Input.Radiance,Frame.ShadowBiasMeters.HasValue);
     }

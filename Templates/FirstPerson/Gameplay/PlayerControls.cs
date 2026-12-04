@@ -7,11 +7,14 @@ namespace CgeFirstPerson;
 /// (体の向きは、体のメッシュの影と、アニメーションの向きの角度を決める。カメラの向きは視点そのもので、体の向きとは別)。
 /// </summary>
 internal struct PlayerControls:ISystem {
-    public void Update(in PlayerActions Input,ref ViewAngles View,ref MoveIntent Intent,ref Transform Body){
+    public void Update(in PlayerActions Input,ref ViewAngles View,ref MoveIntent Intent,ref Transform Body,CoursePlayer Course){
         View.Turn(Input.Look);
-        Intent.Direction=View.Planar(Input.Move);
-        if(Input.Jump.Pressed){
-            Intent.Jump();
+        if(Course.ReachedExitThisRun){
+            Intent.Stop();
+            Intent.JumpRequested=false;
+        }else{
+            Intent.Direction=View.Planar(Input.Move);
+            if(Input.Jump.Pressed){Intent.Jump();}
         }
         Body.Rotation=PlayerControl.YawRotation(View);
     }

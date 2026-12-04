@@ -75,7 +75,7 @@ internal sealed partial class AndroidVulkanSurfaceProbe {
             }
 
             internal void Record(nint Command,ReadOnlySpan<LiveDraw> Draws,ReadOnlySpan<ulong> ShadowSets,
-                Dictionary<AndroidIndexedMesh,LiveMesh> Meshes){
+                Dictionary<object,LiveMesh> Meshes){
                 if(!this.Initialized){InitializeShadowAtlas(Command,this.Atlas.Image);}
                 if(!this.Planned||this.Pages.DirtyPages.IsEmpty){return;}
                 PrepareShadowDrawSlots(ref this.DrawSlots,this.Previous!.Draws.Length,Draws);
@@ -151,9 +151,9 @@ internal sealed partial class AndroidVulkanSurfaceProbe {
         }
 
         private static void RecordShadowCaster(nint Command,GraphicsPass Pass,int Index,ReadOnlySpan<LiveDraw> Draws,
-            ReadOnlySpan<ulong> ShadowSets,Dictionary<AndroidIndexedMesh,LiveMesh> Meshes,ref LiveMesh? Bound){
+            ReadOnlySpan<ulong> ShadowSets,Dictionary<object,LiveMesh> Meshes,ref LiveMesh? Bound){
             if(Index<0){return;}
-            var Mesh=Meshes[Draws[Index].Mesh];
+            var Mesh=Meshes[Draws[Index].MeshIdentity];
             if(!ReferenceEquals(Mesh,Bound)){
                 ulong Vertex=Mesh.Vertex.Handle,Offset=0;
                 vkCmdBindVertexBuffers(Command,0,1,&Vertex,&Offset);

@@ -28,15 +28,16 @@ export async function prepareBrowserScene(send){
                 if(buffer.label==="aige-camera"){
                     window.sceneSelected=new DataView(source,at,32).getFloat32(28,true);
                 }
-                if(buffer.size===72*80){
-                    const vertices=new Float32Array(source,at,72*20);
+                const stride=23;
+                if(buffer.size===72*stride*4){
+                    const vertices=new Float32Array(source,at,72*stride);
                     const center=[0,0,0];
-                    for(let i=36*20;i<vertices.length;i+=20){
+                    for(let i=36*stride;i<vertices.length;i+=stride){
                         for(let axis=0;axis<3;axis++)center[axis]+=vertices[i+axis]/36;
                     }
                     window.sceneWallCenter=center;
                 }
-                if(buffer.size===36*80||buffer.size===72*80)window.sceneGeometryUploaded=true;
+                if(buffer.size===36*stride*4||buffer.size===72*stride*4)window.sceneGeometryUploaded=true;
                 return write.call(this,buffer,offset,data,start,...rest);
             };
         }

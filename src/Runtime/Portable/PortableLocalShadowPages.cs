@@ -94,7 +94,7 @@ internal sealed class PortableLocalShadowPages {
         for(var I=0;I<Frame.Draws.Length;I++){
             var Draw=Frame.Draws[I];
             if(!Draw.CastsShadow){continue;}
-            var Box=Frame.Scene.MeshBounds(Draw.Mesh);
+            var Box=Frame.Scene.MeshBounds(Draw);
             this.Casters.Add((I,Box.Center-Box.Extent,Box.Center+Box.Extent,Draw.Pose));
         }
         var Slot=0;

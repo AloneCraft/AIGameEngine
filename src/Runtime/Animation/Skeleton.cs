@@ -1,5 +1,6 @@
 using System.Numerics;
 using CSharpGameEngine.Content.Models;
+using CSharpGameEngine.Contracts;
 namespace CSharpGameEngine.Runtime.Animation;
 /// <summary>ジョイントのローカル変換。ブレンドでは平行移動とスケールをlerpし、回転を短い方の弧に沿ってnlerpする。</summary>
 public struct JointPose {
@@ -28,13 +29,17 @@ public sealed class Skeleton {
     private readonly int[]EvaluationOrder;
     private readonly JointPose[]RestPose;
     private readonly Matrix4x4[]InverseBind;
+    private readonly int[]ExtraPaletteJoints;
     private readonly Matrix4x4 Root;
-    private Skeleton(string[]Names,int[]Parents,JointPose[]Rest,Matrix4x4[]InverseBind,Matrix4x4 Root){
+    private Skeleton(string[]Names,int[]Parents,JointPose[]Rest,Matrix4x4[]InverseBind,int[]ExtraPaletteJoints,Matrix4x4 Root,ModelAvatarData? Avatar){
         this.JointNames=Names;
         this.Parents=Parents;
         this.RestPose=Rest;
         this.InverseBind=InverseBind;
+        this.ExtraPaletteJoints=ExtraPaletteJoints;
         this.Root=Root;
+        this.HasExplicitHumanoid=Avatar is not null;
+        this.Humanoid=Avatar is null?HumanoidBones.FindUnrealMannequin(Names):Avatar.Bones.ToDictionary(Bone=>Bone.Bone,Bone=>Bone.JointIndex);
         this.IndexByName=[];
         for(var Joint=0;Joint<Names.Length;Joint++){
             this.IndexByName.TryAdd(Names[Joint],Joint);
@@ -43,6 +48,9 @@ public sealed class Skeleton {
     }
     public IReadOnlyList<string>JointNames { get; }
     public int JointCount=>this.JointNames.Count;
+    public int PaletteCount=>this.InverseBind.Length;
+    internal IReadOnlyDictionary<HumanoidBone,int>? Humanoid { get; }
+    internal bool HasExplicitHumanoid { get; }
     public ReadOnlySpan<JointPose>Rest=>this.RestPose;
     public int ParentOf(int Joint)=>this.Parents[Joint];
     /// <summary>ルートジョイントが配置される変換（スキンのスケルトン変換）。</summary>
@@ -50,19 +58,38 @@ public sealed class Skeleton {
     /// <summary>すべての親がその子より前に来る順序で並べたジョイント。</summary>
     public ReadOnlySpan<int>ParentsFirstOrder=>this.EvaluationOrder;
     public int IndexOf(string Name)=>this.IndexByName.TryGetValue(Name,out var Index)?Index:-1;
-    public static Skeleton FromModel(ModelSkeletonData Data,ModelSkinData Skin){
+    public static Skeleton FromModel(ModelSkeletonData Data,ModelSkinData Skin)=>FromModel(Data,Skin,null);
+
+    internal static Skeleton FromModel(ModelSkeletonData Data,ModelSkinData Skin,ModelAvatarData? Avatar){
         ArgumentNullException.ThrowIfNull(Data);ArgumentNullException.ThrowIfNull(Skin);
         if(Data.Rest.Length!=Data.JointNames.Length||Data.ParentIndices.Length!=Data.JointNames.Length){ throw new InvalidDataException("Skeleton joint names, parents and rest transforms differ in length."); }
         if(Skin.JointMap.Length!=Skin.InverseBindMatrices.Length){ throw new InvalidDataException("Skin joint map and inverse bind matrices differ in length."); }
         var Rest=Data.Rest.Select(static Value=>new JointPose {Translation=Value.Translation,Rotation=Value.Rotation,Scale=Value.Scale}).ToArray();
-        var Inverse=Enumerable.Repeat(Matrix4x4.Identity,Data.JointNames.Length).ToArray();
-        var Assigned=new HashSet<int>();
-        for(var Joint=0;Joint<Skin.JointMap.Length;Joint++){
-            var Index=Skin.JointMap[Joint];
-            if(Index<0||Index>=Inverse.Length||!Assigned.Add(Index)){ throw new InvalidDataException("Skin has invalid or duplicate skeleton joint indices."); }
-            Inverse[Index]=Skin.InverseBindMatrices[Joint];
+        var JointCount=Data.JointNames.Length;
+        var (Indices,Count)=Skin.PaletteLayout(JointCount);
+        var Inverse=Enumerable.Repeat(Matrix4x4.Identity,Count).ToArray();
+        var Extra=new int[Count-JointCount];
+        for(int Slot=0;Slot<Indices.Length;Slot++){
+            int Index=Indices[Slot];
+            Inverse[Index]=Skin.InverseBindMatrices[Slot];
+            if(Index>=JointCount){Extra[Index-JointCount]=Skin.JointMap[Slot];}
         }
-        return new([..Data.JointNames],[..Data.ParentIndices],Rest,Inverse,Data.RootTransform);
+        return new([..Data.JointNames],[..Data.ParentIndices],Rest,Inverse,Extra,Data.RootTransform,Avatar);
+    }
+
+    internal static Skeleton? MotionSource(ModelAssetBundle Bundle){
+        var Avatar=Bundle.Model.Avatars.Length==1?Bundle.Model.Avatars[0]:null;
+        if(Avatar is not null){
+            var Data=Bundle.Skeletons[Avatar.SkeletonIndex];
+            return FromModel(Data,new("",Avatar.SkeletonIndex,[],[],Matrix4x4.Identity),Avatar);
+        }
+        var Nodes=Bundle.Model.Nodes;
+        var Names=Nodes.Select(Node=>Node.Name).ToArray();
+        if(HumanoidBones.FindUnrealMannequin(Names) is null){return null;}
+        var Rest=Nodes.Select(Node=>new JointPose{
+            Translation=Node.Local.Translation,Rotation=Node.Local.Rotation,Scale=Node.Local.Scale
+        }).ToArray();
+        return new(Names,[..Nodes.Select(Node=>Node.ParentIndex)],Rest,[],[],Matrix4x4.Identity,null);
     }
     /// <summary><paramref name="Local"/>の各ジョイントのモデル行列を書き込む（逆バインドを含まないスキニングパレット）。</summary>
     public void ComputeModel(ReadOnlySpan<JointPose>Local,Span<Matrix4x4>Model){
@@ -76,13 +103,18 @@ public sealed class Skeleton {
     }
     /// <summary><paramref name="Local"/>の各ジョイントのモデル行列とスキニング行列を書き込む。</summary>
     public void ComputePalette(ReadOnlySpan<JointPose>Local,Span<Matrix4x4>Model,Span<Matrix4x4>Palette){
-        if(Local.Length<this.JointCount||Model.Length<this.JointCount||Palette.Length<this.JointCount){
-            throw new ArgumentException($"The skeleton has {this.JointCount} joints.");
+        if(Local.Length<this.JointCount||Model.Length<this.JointCount||Palette.Length<this.PaletteCount){
+            throw new ArgumentException($"The skeleton has {this.JointCount} joints and {this.PaletteCount} skinning matrices.");
         }
         foreach(var Joint in this.EvaluationOrder){
             var Parent=this.Parents[Joint];
             Model[Joint]=Local[Joint].ToMatrix()*(Parent<0?this.Root:Model[Parent]);
             Palette[Joint]=this.InverseBind[Joint]*Model[Joint];
+        }
+        int JointCount=this.JointCount;
+        for(int Index=0;Index<this.ExtraPaletteJoints.Length;Index++){
+            int Slot=JointCount+Index;
+            Palette[Slot]=this.InverseBind[Slot]*Model[this.ExtraPaletteJoints[Index]];
         }
     }
     /// <summary>各親がその子より前に来る順序で並べたジョイントインデックス。循環がある場合は例外をスローする。</summary>

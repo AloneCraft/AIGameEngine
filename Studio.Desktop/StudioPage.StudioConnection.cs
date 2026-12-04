@@ -102,9 +102,11 @@ public sealed partial class StudioPage {
                     this.Status.Text="MCP の提案を却下しました";
                     return;
                 }
-                if(this.Game!=Game||this.LiveSceneRevision(this.ReadLiveScene())!=Revision
-                    ||this.Workspace.Read(Game!,Scene.Path).Revision!=Scene.Revision){
-                    throw new IOException("MCP の提案を確認している間にシーンが変更されました。");
+                if(this.Game!=Game||this.LiveSceneRevision(this.ReadLiveScene())!=Revision){
+                    throw new IOException($"{Scene.Path} の編集中の状態が変更されました。現在のシーンを確認して再提案してください。");
+                }
+                if(this.Workspace.Read(Game!,Scene.Path).Revision!=Scene.Revision){
+                    throw new IOException($"{Scene.Path} の保存内容が変更されました。編集中の内容を確認し、「設定とプロジェクト操作」の「再読込」で最新のシーンを開いてから再提案してください。");
                 }
                 this.ApplyExternalSceneEdit(Scene,Edits);
                 this.Status.Text="MCP の提案を下書きに適用しました。保存して確定してください。";

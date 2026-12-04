@@ -12,6 +12,7 @@ public sealed class GameActivity:Activity {
     private GLSurfaceView? Surface;
     private View? InputSurface;
     private ScreenTextView? ScreenText;
+    private global::Android.Widget.Button? InteractionButton;
     private SurfaceView? VulkanProbeView;
     private AndroidVulkanSurfaceProbe? VulkanProbe;
     private float TouchX,TouchY;
@@ -20,6 +21,7 @@ public sealed class GameActivity:Activity {
     protected override void OnCreate(Bundle? State){
         base.OnCreate(State);
         AndroidGameAudio.ReportLocalPlayback=this.Intent?.GetBooleanExtra("aige-audio-report",false)==true;
+        AndroidGameHost.ReportCharacterPosition=this.Intent?.GetBooleanExtra("aige-ecs-position",false)==true;
         bool VulkanProbeOnly=this.Intent?.GetBooleanExtra("aige-vulkan-probe",false)==true;
         bool VulkanSingleFrame=this.Intent?.GetBooleanExtra("aige-vulkan-scene",false)==true;
 #if CGE_ANDROID_VULKAN_DEFAULT
@@ -81,11 +83,32 @@ public sealed class GameActivity:Activity {
         Root.AddView(Scene,new global::Android.Widget.FrameLayout.LayoutParams(-1,-1));
         this.ScreenText=new ScreenTextView(this);
         Root.AddView(this.ScreenText,new global::Android.Widget.FrameLayout.LayoutParams(-1,-1));
+        var Action=new global::Android.Widget.Button(this){Text="Interact",Visibility=ViewStates.Gone};
+        Action.Click+=(_,_)=>{
+            if(!AndroidGameHost.InteractionAvailable){return;}
+            const int InteractKey=(int)CSharpGameEngine.Input.Key.E;
+            AndroidGameHost.Input.Key(InteractKey,true);
+            AndroidGameHost.Input.Key(InteractKey,false);
+        };
+        var Margin=(int)(16*(this.Resources?.DisplayMetrics?.Density??1));
+        var Placement=new global::Android.Widget.FrameLayout.LayoutParams(-2,-2,GravityFlags.Bottom|GravityFlags.End){
+            BottomMargin=Margin,RightMargin=Margin
+        };
+        Root.AddView(Action,Placement);
+        this.InteractionButton=Action;
+        AndroidGameHost.InteractionChanged+=this.RefreshInteraction;
+        this.RefreshInteraction();
         AndroidGameHost.ScreenTextChanged+=this.RefreshScreenText;
         this.SetContentView(Root);
     }
 
     private void RefreshScreenText()=>this.ScreenText?.PostInvalidate();
+
+    private void RefreshInteraction(){
+        if(this.InteractionButton is { } Action){
+            Action.Post(()=>Action.Visibility=AndroidGameHost.InteractionAvailable?ViewStates.Visible:ViewStates.Gone);
+        }
+    }
 
     private void ConnectInput(View View){
         this.InputSurface=View;
@@ -130,14 +153,16 @@ public sealed class GameActivity:Activity {
     }
     protected override void OnPause(){
         if(this.Pressed){this.Release(0,0,false);}
+        if(this.VulkanProbe?.SceneView!=null){AndroidGameHost.Pause();}
         this.VulkanProbe?.Pause();
-        if(this.VulkanProbe?.SceneView!=null){AndroidGameHost.RequestClose();}
         if(this.Surface!=null){AndroidGameHost.RequestClose();this.Surface.OnPause();}
         base.OnPause();
     }
     protected override void OnDestroy(){
         AndroidGameHost.ScreenTextChanged-=this.RefreshScreenText;
+        AndroidGameHost.InteractionChanged-=this.RefreshInteraction;
         if(this.VulkanProbe!=null){
+            if(this.VulkanProbe.SceneView!=null){AndroidGameHost.RequestClose();}
             this.VulkanProbeView?.Holder?.RemoveCallback(this.VulkanProbe);
             this.VulkanProbe.Close();
             this.VulkanProbe.Dispose();

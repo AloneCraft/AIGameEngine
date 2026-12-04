@@ -4,6 +4,30 @@ using CSharpGameEngine.ProjectTemplates;
 namespace AIGameEngine.Authoring;
 
 internal static class GameProjectUpgrade {
+    internal static bool EnableDestruction(string ProjectPath){
+        var Project=XDocument.Load(ProjectPath,LoadOptions.PreserveWhitespace);
+        var Root=Project.Root??throw new InvalidDataException("プロジェクトの形式を確認してください。");
+        var Fields=Root.Descendants("CgePlugins").ToArray();
+        if(Fields.Length>1||Fields.Any(Field=>Field.Parent?.Name!="PropertyGroup"||Field.Parent.Parent!=Root||
+            Field.HasAttributes||Field.Parent.HasAttributes)){
+            throw new InvalidDataException("構成ごとにプラグインを設定するプロジェクトでは、対象の CgePlugins に Destruction を追加してください。");
+        }
+        var Field=Fields.SingleOrDefault();
+        var Current=Field?.Value.Trim()??"";
+        if(Current.Split(';',StringSplitOptions.TrimEntries).Contains("Destruction",StringComparer.Ordinal)){return false;}
+        if(Field is null){
+            var Group=new XElement("PropertyGroup",new XText("\n    "),new XElement("CgePlugins","Destruction"),new XText("\n  "));
+            // The SDK's targets read this property during their import.
+            var Before=Root.Elements("Import").FirstOrDefault(Import=>(string?)Import.Attribute("Project")=="Sdk.targets");
+            if(Before is null){Root.Add(new XText("\n  "),Group,new XText("\n"));}
+            else{Before.AddBeforeSelf(Group,new XText("\n  "));}
+        }else{
+            Field.Value=Current.Length==0?"Destruction":Current.TrimEnd(';')+";Destruction";
+        }
+        Save(ProjectPath,Project);
+        return true;
+    }
+
     internal static string CreateBuildProps(){
         var Props=new XElement("Project",
             new XElement("PropertyGroup",new XElement("AigeNeedsTemplate",true)),

@@ -428,9 +428,16 @@ internal struct CameraOriginSync:ISystem {
             // M0107：カメラが属するキャラクターを自動化レポートに含める（追従が遅れるカメラでは現在位置が分からない）。
             Host.AutomationFocusPosition=null;
             if(State.World.TryGetComponent(Entity,out Parent Hanger)
-                &&RuntimeWorldTransform.TryResolveWorld(Hanger.Value,State.World,out FixedAffineTransform HangerWorld,out _)==FixedTransformResolveStatus.Success
-                &&HangerWorld.M41.TryToSingle(out var HangerR)&&HangerWorld.M42.TryToSingle(out var HangerU)&&HangerWorld.M43.TryToSingle(out var HangerF)){
-                Host.AutomationFocusPosition=new Vector3(HangerR,HangerU,HangerF);
+                &&RuntimeWorldTransform.TryResolveWorld(Hanger.Value,State.World,out FixedAffineTransform HangerWorld,out var HangerFrame)==FixedTransformResolveStatus.Success){
+#if CGE_PLATFORM_ANDROID
+                if(global::CSharpGameEngine.Runtime.Android.AndroidGameHost.ReportCharacterPosition
+                    &&State.World.TryGetComponent(Hanger.Value,out CSharpGameEngine.Runtime.Character.CharacterMotionState _)){
+                    global::CSharpGameEngine.Runtime.Android.AndroidGameHost.ObserveCharacter(Hanger.Value,HangerFrame,HangerWorld.Logical.Translation);
+                }
+#endif
+                if(HangerWorld.M41.TryToSingle(out var HangerR)&&HangerWorld.M42.TryToSingle(out var HangerU)&&HangerWorld.M43.TryToSingle(out var HangerF)){
+                    Host.AutomationFocusPosition=new Vector3(HangerR,HangerU,HangerF);
+                }
             }
         }
     }
@@ -496,8 +503,22 @@ internal static class RadialObserverView {
 
 [SystemPhase(SystemPhase.Presentation)]
 [RunsAfter(typeof(CameraOriginSync))]
+internal struct SolarDirectionSync:ISystem {
+    public void Update(in SunPosition Solar,ref DirectionalLightRuntime Runtime){
+        Runtime.HasAuthoredSun=true;
+        Runtime.AuthoredTowardSun=Solar.TryResolve(out var Angles)?Angles.TowardSun():null;
+    }
+}
+
+[SystemPhase(SystemPhase.Presentation)]
+[RunsAfter(typeof(CameraOriginSync))]
+[RunsAfter(typeof(SolarDirectionSync))]
 internal struct DirectionalLightSync:ISystem {
     public void Update(Entity Entity,ref DirectionalLight Light,ref DirectionalLightRuntime Runtime,EngineHost Host,ref State State){
+        var IsSun=Runtime.HasAuthoredSun;
+        var TowardSun=Runtime.AuthoredTowardSun;
+        Runtime.HasAuthoredSun=false;
+        Runtime.AuthoredTowardSun=null;
         Runtime.InvalidProperty=LightValidation.SceneFailure(Entity,State.World);
         if(Runtime.InvalidProperty is not null){return;}
         if(!Light.Color.IsValid){Runtime.InvalidProperty="Color";return;}
@@ -517,7 +538,12 @@ internal struct DirectionalLightSync:ISystem {
         }else if(!Runtime.HasLastWorldForward){
             return;
         }
-        var Submission=new DirectionalLightSubmission(Runtime.LastWorldForward,Light.Color,Light.Illuminance,Shadow);
+        var EffectiveForward=Runtime.LastWorldForward;
+        if(IsSun){
+            if(TowardSun is not { } Direction){Runtime.InvalidProperty=nameof(SunPosition);return;}
+            EffectiveForward=-Direction;
+        }
+        var Submission=new DirectionalLightSubmission(EffectiveForward,Light.Color,Light.Illuminance,Shadow){IsAtmosphereSun=IsSun};
         if(!Submission.IsValid){Runtime.InvalidProperty="Submission";return;}
 #if CGE_PLATFORM_ANDROID || CGE_PLATFORM_BROWSER
         Host.PortableScene.AddDirectionalLight(Submission);
@@ -851,23 +877,18 @@ internal struct PrimitiveMeshBind:ISystem {
 [RunsAfter(typeof(CameraOriginSync))]
 #if CGE_PLATFORM_ANDROID || CGE_PLATFORM_BROWSER
 [RunsAfter(typeof(CSharpGameEngine.Runtime.Animation.SkeletalMeshSetup))]
-#if CGE_PLATFORM_BROWSER
 [RunsAfter(typeof(SkinnedMeshSync))]
-#endif
 #else
 [RunsBefore(typeof(TransformSync))]
 #endif
 internal struct SkeletalMeshBind:ISystem {
-#if CGE_PLATFORM_BROWSER
+#if CGE_PLATFORM_ANDROID || CGE_PLATFORM_BROWSER
     public void Update(Entity Entity,in SkeletalMesh Mesh,in SkeletalMeshRuntime Runtime,EngineHost Host){
         Host.PortableScene.AddSkinnedModel(Entity,Mesh.AssetPath,Runtime.Palette,Host);
     }
 #else
     public void Update(Entity Entity,ref Transform Transform,ref SkeletalMesh Mesh,EngineHost Host,ref State State){
         Host.Roster?.BindSkeletalMesh(Entity,in Transform,in Mesh,Host,ref State);
-#if CGE_PLATFORM_ANDROID
-        Host.PortableScene.AddModel(Entity,Mesh.AssetPath,Host);
-#endif
     }
 #endif
 }

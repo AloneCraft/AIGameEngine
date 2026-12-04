@@ -25,6 +25,8 @@ public sealed partial class GameWorkspace {
     public string? AssetRoot { get; }
     public string? TemplateAssetDirectory(string Name)=>TemplateAssets.SourceDirectory(this.Open(Name));
     public IReadOnlyList<string> Templates=>GameProjectGenerator.TemplateNames;
+    public string TemplateStartupScene(string Template)=>this.Templates.Contains(Template)
+        ?GameProjectGenerator.StartupSceneOf(Template):throw new ArgumentException("未知のテンプレートです。",nameof(Template));
     public GameWorkspace(string EngineRoot,string GamesRoot,string? AssetRoot){
         this.EngineRoot=Path.GetFullPath(EngineRoot);
         this.GamesRoot=Path.GetFullPath(GamesRoot);
@@ -89,6 +91,15 @@ public sealed partial class GameWorkspace {
         using var EditLease=new FileStream(Path.Combine(Directory,".authoring.lock"),FileMode.OpenOrCreate,FileAccess.ReadWrite,FileShare.None);
         GameProjectUpgrade.Apply(Directory,Name,Version);
         return Version;
+    }
+    public bool EnableDestruction(string Name){
+        var Directory=this.Open(Name);
+        var Cache=System.IO.Directory.CreateDirectory(Path.Combine(Directory,".cge"));
+        using var BuildLease=OpenBuildLock(Path.Combine(Cache.FullName,"build.lock"));
+        using var EditLease=new FileStream(Path.Combine(Directory,".authoring.lock"),FileMode.OpenOrCreate,FileAccess.ReadWrite,FileShare.None);
+        var ProjectPath=Path.Combine(Directory,Name+".csproj");
+        if(!PathIsOrdinary(ProjectPath)){throw new IOException("プロジェクトファイルのリンク先は変更できません。");}
+        return GameProjectUpgrade.EnableDestruction(ProjectPath);
     }
     public void BindAssets(string Name){
         var Dir=this.Open(Name);

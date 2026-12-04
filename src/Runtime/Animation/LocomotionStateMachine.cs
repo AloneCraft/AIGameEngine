@@ -17,6 +17,7 @@ public enum LocomotionMoveState:byte {
 /// <param name="IsFalling">移動モードが落下中。</param>
 /// <param name="VerticalSpeed">上向き速度。Jump状態へ入るには<see cref="LocomotionStateMachine.JumpVerticalSpeed"/>を超える必要がある。</param>
 public readonly record struct LocomotionInput(float GroundSpeed,float Direction,bool ShouldMove,bool IsFalling,float VerticalSpeed);
+internal readonly record struct LocomotionPlayback(float Rate,bool LoopIdle,float IdleToMoveSeconds,float MoveToIdleSeconds);
 /// <summary>
 /// 1つのスケルトンにバインドされた移動グラフのクリップ。Idle、Jump、Fallループ、Land、および8方向の歩行／ジョギング
 ///（<see cref="LocomotionDirection"/>でインデックス化）。
@@ -68,6 +69,7 @@ public sealed class LocomotionStateMachine {
     public const float WeightInterpolationSpeed=5f;
     private readonly Skeleton Skeleton;
     private readonly LocomotionClips Clips;
+    private readonly LocomotionPlayback Playback;
     private readonly BlendSpace2D BlendSpace;
     private readonly AnimationClip[]SampleClips;
     private readonly PoseMixer Mixer;
@@ -81,7 +83,10 @@ public sealed class LocomotionStateMachine {
     private readonly Dictionary<AnimationClip,float>ClipWeights=new();
     private float IdleTime;
     private float Phase;
-    public LocomotionStateMachine(Skeleton Skeleton,LocomotionClips Clips,float WalkSpeed,float JogSpeed,float InterpolationSpeed=WeightInterpolationSpeed){
+    public LocomotionStateMachine(Skeleton Skeleton,LocomotionClips Clips,float WalkSpeed,float JogSpeed,float InterpolationSpeed=WeightInterpolationSpeed):
+        this(Skeleton,Clips,WalkSpeed,JogSpeed,InterpolationSpeed,new(1f,true,IdleToMoveBlendSeconds,MoveToIdleBlendSeconds)){}
+
+    internal LocomotionStateMachine(Skeleton Skeleton,LocomotionClips Clips,float WalkSpeed,float JogSpeed,float InterpolationSpeed,LocomotionPlayback Playback){
         ArgumentNullException.ThrowIfNull(Skeleton);
         ArgumentNullException.ThrowIfNull(Clips);
         if(!(WalkSpeed>0f)||!(JogSpeed>WalkSpeed)||!float.IsFinite(JogSpeed)){
@@ -90,8 +95,14 @@ public sealed class LocomotionStateMachine {
         if(Clips.Walk is not{ Length:LocomotionDirection.Count }||Clips.Jog is not{ Length:LocomotionDirection.Count }){
             throw new ArgumentException($"The walk and jog clips need {LocomotionDirection.Count} directions each.",nameof(Clips));
         }
+        if(!float.IsFinite(Playback.Rate)||Playback.Rate<=0f||
+            !float.IsFinite(Playback.IdleToMoveSeconds)||Playback.IdleToMoveSeconds<0f||
+            !float.IsFinite(Playback.MoveToIdleSeconds)||Playback.MoveToIdleSeconds<0f){
+            throw new ArgumentOutOfRangeException(nameof(Playback),"The playback rate must be positive and transition durations must be non-negative and finite.");
+        }
         this.Skeleton=Skeleton;
         this.Clips=Clips;
+        this.Playback=Playback;
         this.WalkSpeed=WalkSpeed;
         this.JogSpeed=JogSpeed;
         var Directions=new float[9];
@@ -141,6 +152,7 @@ public sealed class LocomotionStateMachine {
         if(this.NextState(Input) is{ } Next&&Next.State!=this.State){
             this.State=Next.State;
             this.StateTime=0f;
+            if(this.State==LocomotionState.Locomotion&&!this.Playback.LoopIdle&&!Input.ShouldMove){this.IdleTime=0f;}
             this.MainFade.Start(Next.BlendSeconds);
         }
         if(this.State==LocomotionState.Locomotion){
@@ -163,7 +175,7 @@ public sealed class LocomotionStateMachine {
                 if(!Falling){
                     return new Transition(LocomotionState.Land,ToLandBlendSeconds);
                 }
-                return this.Clips.Jump.DurationSeconds-(this.StateTime+JumpStartSeconds)<=JumpToFallSeconds?new Transition(LocomotionState.Fall,JumpToFallSeconds):null;
+                return this.Clips.Jump.DurationSeconds-(this.StateTime*this.Playback.Rate+JumpStartSeconds)<=JumpToFallSeconds?new Transition(LocomotionState.Fall,JumpToFallSeconds):null;
             case LocomotionState.Fall:
                 return Falling?null:new Transition(LocomotionState.Land,ToLandBlendSeconds);
             case LocomotionState.Land:
@@ -173,7 +185,7 @@ public sealed class LocomotionStateMachine {
                 if(Input.ShouldMove){
                     return new Transition(LocomotionState.Locomotion,LandToMoveBlendSeconds);
                 }
-                return this.Clips.Land.DurationSeconds-this.StateTime<=LandToLocomotionSeconds?new Transition(LocomotionState.Locomotion,LandToLocomotionSeconds):null;
+                return this.Clips.Land.DurationSeconds-this.StateTime*this.Playback.Rate<=LandToLocomotionSeconds?new Transition(LocomotionState.Locomotion,LandToLocomotionSeconds):null;
             default:
                 return null;
         }
@@ -187,11 +199,12 @@ public sealed class LocomotionStateMachine {
                 // ブレンド空間プレイヤーは入るたびに初期化する。ウェイトは前回実行時の値ではなく、最初のクエリの値から始める。
                 this.BlendSpace.Reset();
             }
-            this.MoveFade.Start(Wanted==LocomotionMoveState.Move?IdleToMoveBlendSeconds:MoveToIdleBlendSeconds);
+            if(Wanted==LocomotionMoveState.Idle&&!this.Playback.LoopIdle){this.IdleTime=0f;}
+            this.MoveFade.Start(Wanted==LocomotionMoveState.Move?this.Playback.IdleToMoveSeconds:this.Playback.MoveToIdleSeconds);
         }
-        this.IdleTime+=DeltaSeconds;
+        this.IdleTime+=DeltaSeconds*this.Playback.Rate;
         if(this.MoveState==LocomotionMoveState.Idle){
-            this.Clips.Idle.Sample(this.Skeleton,this.IdleTime,true,this.IdlePose);
+            this.Clips.Idle.Sample(this.Skeleton,this.IdleTime,this.Playback.LoopIdle,this.IdlePose);
             this.MoveFade.Apply(DeltaSeconds,this.IdlePose,Output[..Count]);
             return;
         }
@@ -199,15 +212,16 @@ public sealed class LocomotionStateMachine {
         this.MoveFade.Apply(DeltaSeconds,this.MovePose,Output[..Count]);
     }
     private void EvaluateAirOrLand(Span<JointPose>Pose){
+        var ClipTime=this.StateTime*this.Playback.Rate;
         switch(this.State){
             case LocomotionState.Jump:
-                this.Clips.Jump.Sample(this.Skeleton,this.StateTime+JumpStartSeconds,false,Pose);
+                this.Clips.Jump.Sample(this.Skeleton,ClipTime+JumpStartSeconds,false,Pose);
                 break;
             case LocomotionState.Fall:
-                this.Clips.Fall.Sample(this.Skeleton,this.StateTime,true,Pose);
+                this.Clips.Fall.Sample(this.Skeleton,ClipTime,true,Pose);
                 break;
             default:
-                this.Clips.Land.Sample(this.Skeleton,this.StateTime,false,Pose);
+                this.Clips.Land.Sample(this.Skeleton,ClipTime,false,Pose);
                 break;
         }
     }
@@ -216,7 +230,7 @@ public sealed class LocomotionStateMachine {
         this.BlendSpace.Update(DeltaSeconds,Direction,Speed);
         var Length=this.GatherClipWeights();
         if(Length>0f){
-            this.Phase=(this.Phase+(DeltaSeconds/Length))%1f;
+            this.Phase=(this.Phase+(DeltaSeconds*this.Playback.Rate/Length))%1f;
         }
         this.MixClips(Pose);
     }

@@ -224,6 +224,8 @@ public struct LevelRuntime:IRuntimeComponent<Level> {
 
 /// <summary>DirectionalLightSyncが毎フレーム書き込む先。LevelLoadがレンダラー生成時に埋める。</summary>
 public struct DirectionalLightRuntime:IRuntimeComponent<DirectionalLight> {
+    internal bool HasAuthoredSun;
+    internal Vector3? AuthoredTowardSun;
     public string?InvalidProperty;
     public Vector3 LastWorldForward;
     public bool HasLastWorldForward;
