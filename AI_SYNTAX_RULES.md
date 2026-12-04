@@ -67,6 +67,7 @@ class A:IDisposable{
 
 ## Project And Solution Registration
 
+- パッケージの版は `Directory.Packages.props` だけに書き、`.csproj` の `PackageReference` には書かない（DevEnv.Tool の DEV004）。例外は `DevEnv.Tool/devenv.json` の `版の上書きの例外` に、プロジェクト・パッケージ・理由を名指しした組だけを `VersionOverride` で許す。現在の例外は `AIGameEngine.CodeAnalysis` の `Microsoft.CodeAnalysis.CSharp` 4.14.0 の1件で、理由は、ソース生成器と解析器は読み込む側のコンパイラーより新しい Roslyn を使えないため。
 - 新しい `.csproj`/`.shproj` を作成または追加するときは、同じ変更の中で必ずソリューションファイル(`.sln`/`.slnx`)にも登録してください。登録を後回しにしないでください。
 - `.slnx` へは、既存の `<Folder>` 分類規約(例: テストプロジェクトは `/Tests/` フォルダ配下)に従って `<Project Path="..."/>` を追加してください。レガシー `.sln` へは `dotnet sln add <path>` を使い、GUID を手書きしないでください。
 - プロジェクト追加後は、リポジトリ全体の `*.csproj`/`*.shproj` を列挙し、ソリューションファイル内の `<Project Path>`(または `.sln` のプロジェクトエントリ)と突合して差分ゼロであることを確認してください。

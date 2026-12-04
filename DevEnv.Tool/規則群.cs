@@ -33,7 +33,9 @@ internal static class 規則群{
                 if(設定値.禁止プロパティ.Contains(名前)){
                     違反一覧.Add(new 違反(プロジェクト.相対パス,"DEV004",名前+" は書きません（ファイル名がそのまま使われます）。"));
                 }
-                if(名前=="PackageReference"&&(要素.Attribute("Version")is not null||要素.Attribute("VersionOverride")is not null||要素.Element("Version")is not null)){
+                var 例外の上書きか=要素.Attribute("Version")is null&&要素.Element("Version")is null&&要素.Attribute("VersionOverride")is not null&&
+                    設定値.版の上書きの例外.Any(例外=>例外.プロジェクト==プロジェクト.名前&&例外.パッケージ==(string?)要素.Attribute("Include")&&例外.理由.Trim().Length>0);
+                if(名前=="PackageReference"&&!例外の上書きか&&(要素.Attribute("Version")is not null||要素.Attribute("VersionOverride")is not null||要素.Element("Version")is not null)){
                     違反一覧.Add(new 違反(プロジェクト.相対パス,"DEV004","PackageReference に版を書きません。版は Directory.Packages.props に書きます。"));
                 }
                 if(要素.Parent is not null&&要素.Parent.Name.LocalName=="PropertyGroup"&&共通.TryGetValue(名前,out var 共通値)&&要素.Value.Trim()==共通値){

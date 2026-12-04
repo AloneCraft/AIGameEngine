@@ -17,6 +17,8 @@ public sealed class 設定{
     public IReadOnlyList<string>除外フォルダー{get;init;}=new List<string>{"bin","obj",".git",".vs","Work","TestResults","node_modules","BenchmarkDotNet.Artifacts"};
     public IReadOnlyDictionary<string,プロジェクト別設定>プロジェクト別{get;init;}=new Dictionary<string,プロジェクト別設定>();
     public IReadOnlyList<台帳の追加項目>台帳の追加{get;init;}=new List<台帳の追加項目>();
+    /// <summary>DEV004 の例外として VersionOverride を許す参照。名指しした組だけを許し、Version 属性はどの組でも許さない。</summary>
+    public IReadOnlyList<版の上書きの例外>版の上書きの例外{get;init;}=new List<版の上書きの例外>();
     /// <summary>VS Code の launch.json に、プロジェクトごとの構成の後ろへそのまま足す構成。</summary>
     public IReadOnlyList<JsonElement>追加の起動構成{get;init;}=new List<JsonElement>();
     /// <summary>VS Code の tasks.json に、既定のタスクの後ろへそのまま足すタスク。</summary>

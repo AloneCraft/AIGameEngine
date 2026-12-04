@@ -33,6 +33,15 @@ public sealed class 開発環境{
             Assert.Equal(4,対象.検査(リポジトリ.ルート).Count);
         }
         {
+            //devenv.json で名指しした組の VersionOverride だけを許す。別のパッケージと Version 属性は違反のまま（DEV004）
+            var リポジトリ=開発環境.準備("version-override");
+            リポジトリ.書き込む("DevEnv.Tool/devenv.json","{\"ルート直下の許可名\":[\"AIGameEngine.slnx\",\"AIGameEngine.slnLaunch\",\"Directory.Build.props\",\"Directory.Packages.props\",\".vscode\",\"DevEnv.Tool\"],\"起動引数\":{\"AIGameEngine.App\":[\"add\",\"1\",\"2\"]},\"版の上書きの例外\":[{\"プロジェクト\":\"AIGameEngine.Core\",\"パッケージ\":\"Roslyn\",\"理由\":\"コンパイラーより新しくできない\"}]}\n");
+            リポジトリ.書き込む("AIGameEngine.Core/AIGameEngine.Core.csproj",試験文字列.行("<Project Sdk=\"Microsoft.NET.Sdk\">","  <ItemGroup>","    <PackageReference Include=\"Roslyn\" VersionOverride=\"4.14.0\" />","  </ItemGroup>","</Project>"));
+            Assert.Empty(対象.検査(リポジトリ.ルート));
+            リポジトリ.書き込む("AIGameEngine.Core/AIGameEngine.Core.csproj",試験文字列.行("<Project Sdk=\"Microsoft.NET.Sdk\">","  <ItemGroup>","    <PackageReference Include=\"Roslyn\" VersionOverride=\"4.14.0\" />","    <PackageReference Include=\"Other\" VersionOverride=\"1.0.0\" />","    <PackageReference Include=\"Roslyn\" Version=\"4.14.0\" />","  </ItemGroup>","</Project>"));
+            Assert.Equal(2,対象.検査(リポジトリ.ルート).Count(違反値=>違反値.規則=="DEV004"));
+        }
+        {
             //共有プロジェクトは、projitems が対で、GUID が一致し、ファイルを1つずつ載せる（DEV005）
             var リポジトリ=開発環境.準備("shared");
             リポジトリ.書き込む("Common.Shared/Common.Shared.shproj",開発環境.共有プロジェクト定義("{11111111-1111-1111-1111-111111111111}"));

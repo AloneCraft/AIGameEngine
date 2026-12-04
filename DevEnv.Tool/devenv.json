@@ -43,6 +43,9 @@
     {"パス": "Templates/TopDown/TopDown.csproj", "ビルドするか": false},
     {"パス": "Templates/Vehicle/Vehicle.csproj", "ビルドするか": false}
   ],
+  "版の上書きの例外": [
+    {"プロジェクト": "AIGameEngine.CodeAnalysis", "パッケージ": "Microsoft.CodeAnalysis.CSharp", "理由": "ソース生成器と解析器は、読み込む側のコンパイラーより新しい Roslyn を使えない。古い SDK や Visual Studio でもゲームをビルドできるよう 4.14.0 に留める。"}
+  ],
   "追加の起動構成": [
     {
       "name": "Studio · WebGPU ビューポート",
