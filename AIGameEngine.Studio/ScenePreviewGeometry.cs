@@ -16,8 +16,13 @@ internal sealed partial record ScenePreviewGeometry(float[]Vertices,string[]Node
         return View*Matrix4x4.CreateOrthographic(2*Extent,2*Extent,0,2*Extent);
     }
     internal string?Pick(Vector3 Origin,Vector3 Direction,float Near,float Far)=>this.PickHit(Origin,Direction,Near,Far)?.Id;
-    internal Vector3?PickPosition(Vector3 Origin,Vector3 Direction,float Near,float Far)=>
-        this.PickHit(Origin,Direction,Near,Far)is{}Hit?Origin+Direction*Hit.Distance:null;
+    internal Vector3?PickPosition(Vector3 Origin,Vector3 Direction,float Near,float Far){
+        if(this.PickHit(Origin,Direction,Near,Far)is{}Hit){
+            return Origin+Direction*Hit.Distance;
+        }else{
+            return null;
+        }
+    }
     internal(string Id,float Distance)?PickHit(Vector3 Origin,Vector3 Direction,float Near,float Far){
         var Nearest=Far;
         var Selected=-1;
@@ -36,6 +41,10 @@ internal sealed partial record ScenePreviewGeometry(float[]Vertices,string[]Node
             var Distance=Vector3.Dot(C,Q)/Determinant;
             if(Distance>=Near&&Distance<Nearest){Nearest=Distance;Selected=(int)this.Vertices[I+6];}
         }
-        return Selected>=0?(this.Nodes[Selected],Nearest):null;
+        if(Selected>=0){
+            return(this.Nodes[Selected],Nearest);
+        }else{
+            return null;
+        }
     }
 }

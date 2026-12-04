@@ -107,7 +107,11 @@ public sealed partial class BrowserFilesPane:UserControl{
         var Project=Doc.Path[..Doc.Path.IndexOf('/')];
         var Draft=this.Editor.Text==this.DisplayedText?null:Doc with{Text=this.TextForStorage(Doc)};
         if(await BrowserProjectStorage.Export(Project,Draft,Percent=>this.Status.Text=$"ZIP を書き出しています · {Percent}%")){
-            this.Status.Text=Draft is null?Project+".zip を保存しました。":$"編集中の内容を含む {Project}.zip を保存しました。";
+            if(Draft is null){
+                this.Status.Text=Project+".zip を保存しました。";
+            }else{
+                this.Status.Text=$"編集中の内容を含む {Project}.zip を保存しました。";
+            }
         }
     });
     private async void ReloadFile(object Sender,RoutedEventArgs Args)=>await this.Run(async()=>{
@@ -165,7 +169,11 @@ public sealed partial class BrowserFilesPane:UserControl{
         this.AskAi.IsEnabled=Ready&&this.Current!=null;
         this.UndoAi.IsEnabled=Ready&&this.Current is{}UndoDoc&&AiProject(UndoDoc.Path)is{}Project&&this.AiUndoByProject.ContainsKey(Project);
         this.AiFilePicker.IsEnabled=Ready&&this.Current is{}AiDoc&&IsAiProjectText(AiDoc.Path);
-        this.AiFileCount.Text=this.Current is{}CurrentFile?$"{1+this.AiCompanions(CurrentFile.Path).Length} ファイル":"";
+        if(this.Current is{}CurrentFile){
+            this.AiFileCount.Text=$"{1+this.AiCompanions(CurrentFile.Path).Length} ファイル";
+        }else{
+            this.AiFileCount.Text="";
+        }
         this.ExportZip.IsEnabled=Ready&&this.Current?.Path.Contains('/')==true;
         this.RunWebGpu.IsEnabled=Ready&&this.Current?.Path.Contains('/')==true;
         this.RunAndroid.IsEnabled=this.RunWebGpu.IsEnabled;

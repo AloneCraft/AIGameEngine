@@ -103,7 +103,11 @@ internal static class ThirdPersonGameplayEmitter{
     /// <summary>度数で表した Unreal 相対 yaw に対する、キャラクター基準のメッシュのエンジン yaw。</summary>
     internal static float MeshYawRadians(float UnrealYawDegrees){
         var Degrees=(UnrealYawDegrees-90f)%360f;
-        Degrees=Degrees>180f?Degrees-360f:Degrees<=-180f?Degrees+360f:Degrees;
+        if(Degrees>180f){
+            Degrees=Degrees-360f;
+        }else if(Degrees<=-180f){
+            Degrees=Degrees+360f;
+        }
         return Degrees*MathF.PI/180f;
     }
     private static string ClipMember(ThirdPersonCharacterManifest Character,string Name)=>

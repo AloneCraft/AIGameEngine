@@ -40,7 +40,13 @@ public static partial class BrowserGame{
         Writer.WriteEndArray();
         Writer.Flush();
         return Encoding.UTF8.GetString(Output.WrittenSpan);
-        static float Level(float Value)=>float.IsFinite(Value)?Math.Clamp(Value,0,1):0;
+        static float Level(float Value){
+            if(float.IsFinite(Value)){
+                return Math.Clamp(Value,0,1);
+            }else{
+                return 0;
+            }
+        }
     }
     [JSExport]
     public static void Start(){
@@ -61,7 +67,11 @@ public static partial class BrowserGame{
         var Data=new float[HeaderSize+DrawStride*Frame.Draws.Length];
         Data[0]=Frame.Camera.FovYRadians;Data[1]=Frame.Camera.NearZ;Data[2]=Frame.Camera.FarZ;
         Data[3]=Frame.TowardLight.X;Data[4]=Frame.TowardLight.Y;Data[5]=Frame.TowardLight.Z;
-        Data[6]=Frame.AutoExposure.HasValue?1:0;
+        if(Frame.AutoExposure.HasValue){
+            Data[6]=1;
+        }else{
+            Data[6]=0;
+        }
         Data[7]=Frame.Sun.X;Data[8]=Frame.Sun.Y;Data[9]=Frame.Sun.Z;
         Data[10]=Frame.ShadowBiasMeters??-1f;
         Data[11]=Frame.WorldUp.X;Data[12]=Frame.WorldUp.Y;Data[13]=Frame.WorldUp.Z;
@@ -70,7 +80,11 @@ public static partial class BrowserGame{
         if(Frame.AtmosphereRadiance is{}Atmosphere){
             Data[20]=Atmosphere.X;Data[21]=Atmosphere.Y;Data[22]=Atmosphere.Z;Data[23]=1;
         }
-        Data[24]=Frame.UnrealFilmic?1:0;
+        if(Frame.UnrealFilmic){
+            Data[24]=1;
+        }else{
+            Data[24]=0;
+        }
         Data[25]=Frame.LowerAmbient.X;Data[26]=Frame.LowerAmbient.Y;Data[27]=Frame.LowerAmbient.Z;
         Data[28]=Frame.VignetteIntensity;
         int I=HeaderSize;
@@ -310,7 +324,12 @@ internal sealed class BrowserGameSession:IDisposable{
         const int DetailMatrixOffset=SlotOffset+VirtualShadowPageWindow.SlotCount;
         const int DetailSlotOffset=DetailMatrixOffset+16;
         bool WithDetail=Width>0&&Height>0;
-        int HeaderSize=WithDetail?DetailSlotOffset+VirtualShadowPageWindow.DetailSlotCount:DetailMatrixOffset;
+        int HeaderSize;
+        if(WithDetail){
+            HeaderSize=DetailSlotOffset+VirtualShadowPageWindow.DetailSlotCount;
+        }else{
+            HeaderSize=DetailMatrixOffset;
+        }
         var Header=Writer.GetSpan(HeaderSize)[..HeaderSize];
         Header.Clear();
         MemoryMarshal.Cast<float,Matrix4x4>(Header[..16])[0]=this.VirtualShadows.WindowProjection;

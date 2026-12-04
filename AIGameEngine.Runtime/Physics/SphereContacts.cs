@@ -165,8 +165,11 @@ public static partial class Physics<T>where T:unmanaged{
         }
         if(!Space<T>.TryRelativeTo<TMath>(SecondCenter,FirstCenter,out var Delta)
             ||!Space<T>.TryLengthAndDirection<TMath>(Delta,out var Distance,out var Normal)){
-            return AllowWide?EvaluateWideSpheres<TMath>(FirstCenter,First,SecondCenter,Second,out Result,out Arithmetic)
-                :SphereContactStatus.InsufficientPrecision;
+            if(AllowWide){
+                return EvaluateWideSpheres<TMath>(FirstCenter,First,SecondCenter,Second,out Result,out Arithmetic);
+            }else{
+                return SphereContactStatus.InsufficientPrecision;
+            }
         }
         var FirstIsLarger=TMath.Compare(First.Radius,Second.Radius)>=0;
         var Large=FirstIsLarger?First.Radius:Second.Radius;
@@ -174,8 +177,11 @@ public static partial class Physics<T>where T:unmanaged{
         // 大きな半径との距離差を先に求め、小さな半径を加算時の丸めで失わない。
         if(!TMath.TrySubtract(Distance,Large,out var Gap)
             ||NeedsWideComparison<TMath>(Distance,Gap,Small)){
-            return AllowWide?EvaluateWideSpheres<TMath>(FirstCenter,First,SecondCenter,Second,out Result,out Arithmetic)
-                :SphereContactStatus.InsufficientPrecision;
+            if(AllowWide){
+                return EvaluateWideSpheres<TMath>(FirstCenter,First,SecondCenter,Second,out Result,out Arithmetic);
+            }else{
+                return SphereContactStatus.InsufficientPrecision;
+            }
         }
         var DistanceSpacing=TMath.SpacingAt(Distance);
         if(IsContactIndeterminate<TMath>(FirstCenter,SecondCenter,Normal,DistanceSpacing,Large,Small,Gap)){
@@ -194,10 +200,17 @@ public static partial class Physics<T>where T:unmanaged{
         if(Ordering>0){return SphereContactStatus.Separated;}
         if(!TMath.TrySubtract(Small,Gap,out var Penetration)
             ||!TryContact<TMath>(FirstCenter,First.Radius,Normal,Distance,Penetration,out Result)){
-            return AllowWide?EvaluateWideSpheres<TMath>(FirstCenter,First,SecondCenter,Second,out Result,out Arithmetic)
-                :SphereContactStatus.InsufficientPrecision;
+            if(AllowWide){
+                return EvaluateWideSpheres<TMath>(FirstCenter,First,SecondCenter,Second,out Result,out Arithmetic);
+            }else{
+                return SphereContactStatus.InsufficientPrecision;
+            }
         }
-        return Ordering==0?SphereContactStatus.Touching:SphereContactStatus.Overlapping;
+        if(Ordering==0){
+            return SphereContactStatus.Touching;
+        }else{
+            return SphereContactStatus.Overlapping;
+        }
     }
     private static bool TryEvaluateBinarySpheres<TMath>(in Space<T>.Position First,T FirstRadius,
         in Space<T>.Position Second,T SecondRadius,out Contact Result,out SphereContactStatus Status)
@@ -244,10 +257,19 @@ public static partial class Physics<T>where T:unmanaged{
             ||!TryBinaryContactAxis<TMath>(AU+BU,U,RadiusDifference,Root,CommonExponent,Guard,out var PointU,out var NormalU)
             ||!TryBinaryContactAxis<TMath>(AF+BF,F,RadiusDifference,Root,CommonExponent,Guard,out var PointF,out var NormalF)){return true;}
         Result=new(new(PointR,PointU,PointF),new(NormalR,NormalU,NormalF),Penetration);
-        Status=Touching?SphereContactStatus.Touching:SphereContactStatus.Overlapping;
+        if(Touching){
+            Status=SphereContactStatus.Touching;
+        }else{
+            Status=SphereContactStatus.Overlapping;
+        }
         return true;
-        static WideBinaryInteger Align((long Significand,int Exponent)Part,int Exponent)=>
-            Part.Significand==0?WideBinaryInteger.Zero:WideBinaryInteger.FromInt64(Part.Significand)<<(Part.Exponent-Exponent);
+        static WideBinaryInteger Align((long Significand,int Exponent)Part,int Exponent){
+            if(Part.Significand==0){
+                return WideBinaryInteger.Zero;
+            }else{
+                return WideBinaryInteger.FromInt64(Part.Significand)<<(Part.Exponent-Exponent);
+            }
+        }
     }
     private static bool TryBinaryContactAxis<TMath>(WideBinaryInteger CentreSum,WideBinaryInteger Delta,
         WideBinaryInteger RadiusDifference,WideBinaryInteger Root,int Exponent,int Guard,out T Point,out T Normal)
@@ -329,7 +351,11 @@ public static partial class Physics<T>where T:unmanaged{
             return SphereContactStatus.OutOfRange;
         }
         Result=new(new(PointR,PointU,PointF),new(NormalR,NormalU,NormalF),Penetration);
-        return Touching?SphereContactStatus.Touching:SphereContactStatus.Overlapping;
+        if(Touching){
+            return SphereContactStatus.Touching;
+        }else{
+            return SphereContactStatus.Overlapping;
+        }
     }
     private static bool TryWideContactAxis<TMath>(WideFixedInteger Center,WideFixedInteger Delta,WideFixedInteger RadiusDifference,
         WideFixedInteger Root,int Fraction,int GuardBits,out T Position,out T Direction)where TMath:struct,IScalarMath<T>{
@@ -356,9 +382,19 @@ public static partial class Physics<T>where T:unmanaged{
     private static T ProjectedSpacing<TMath>(T First,T Second,T Direction)where TMath:struct,IScalarMath<T>{
         var Spacing=Max<TMath>(TMath.SpacingAt(First),TMath.SpacingAt(Second));
         if(TMath.Compare(Direction,TMath.Zero)<0&&!TMath.TrySubtract(TMath.Zero,Direction,out Direction)){return Spacing;}
-        return TMath.TryMultiply(Spacing,Direction,out var Projected)?Projected:Spacing;
+        if(TMath.TryMultiply(Spacing,Direction,out var Projected)){
+            return Projected;
+        }else{
+            return Spacing;
+        }
     }
-    private static T Max<TMath>(T Left,T Right)where TMath:struct,IScalarMath<T> =>TMath.Compare(Left,Right)>=0?Left:Right;
+    private static T Max<TMath>(T Left,T Right)where TMath:struct,IScalarMath<T>{
+        if(TMath.Compare(Left,Right)>=0){
+            return Left;
+        }else{
+            return Right;
+        }
+    }
     private static bool IsFinitePosition<TMath>(in Space<T>.Position Position)where TMath:struct,IScalarMath<T> =>
         TMath.IsFinite(Position.R)&&TMath.IsFinite(Position.U)&&TMath.IsFinite(Position.F);
     private static bool TryContact<TMath>(

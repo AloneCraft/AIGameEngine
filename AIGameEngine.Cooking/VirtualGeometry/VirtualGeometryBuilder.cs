@@ -66,7 +66,13 @@ public static class VirtualGeometryBuilder{
             Result[Index]=Result[Index]with{Position=QuadricSimplifier.CanonicalPosition(Q)};
         }
         return Result;
-        static float Axis(float Value,float Minimum,float Size,float Levels)=>Size<=1e-20f?Minimum:Minimum+MathF.Round(Math.Clamp((Value-Minimum)/Size,0f,1f)*Levels)/Levels*Size;
+        static float Axis(float Value,float Minimum,float Size,float Levels){
+            if(Size<=1e-20f){
+                return Minimum;
+            }else{
+                return Minimum+MathF.Round(Math.Clamp((Value-Minimum)/Size,0f,1f)*Levels)/Levels*Size;
+            }
+        }
     }
     private static(Vector3 Minimum,Vector3 Maximum)Bounds(ReadOnlySpan<VirtualGeometryVertex>Vertices){
         var Minimum=new Vector3(float.PositiveInfinity);
@@ -295,7 +301,11 @@ public static class VirtualGeometryBuilder{
             var Axis=Extent.X>=Extent.Y&&Extent.X>=Extent.Z?0:Extent.Y>=Extent.Z?1:2;
             Array.Sort(Order,First,Count,Comparer<int>.Create((A,B)=>{
                 var Result=Centroids[A][Axis].CompareTo(Centroids[B][Axis]);
-                return Result!=0?Result:A.CompareTo(B);
+                if(Result!=0){
+                    return Result;
+                }else{
+                    return A.CompareTo(B);
+                }
             }));
             var LeftLeaves=Leaves/2;
             var LeftCount=Math.Clamp((int)(((long)Count*LeftLeaves*2+Leaves)/(2L*Leaves)),1,Count-1);
@@ -307,7 +317,11 @@ public static class VirtualGeometryBuilder{
             for(var Index=0;Index<Keyed.Length;Index++){Keyed[Index]=(this.Morton(this.Clusters[Play[Index]].BoundsCentre),Play[Index]);}
             Array.Sort(Keyed,static(Left,Right)=>{
                 var Result=Left.Morton.CompareTo(Right.Morton);
-                return Result!=0?Result:Left.Cluster.CompareTo(Right.Cluster);
+                if(Result!=0){
+                    return Result;
+                }else{
+                    return Left.Cluster.CompareTo(Right.Cluster);
+                }
             });
             return[..Keyed.Select(static Entry=>Entry.Cluster)];
         }

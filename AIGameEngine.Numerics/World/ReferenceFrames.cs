@@ -60,7 +60,13 @@ public sealed class ReferenceFrameSnapshot{
     public ulong Version{get;}
     public int Count=>this.Nodes.Count;
     public bool Contains(ReferenceFrameId Frame)=>this.Nodes.ContainsKey(Frame);
-    public FramePose GetPose(ReferenceFrameId Frame)=>this.Nodes.TryGetValue(Frame,out var Node)?Node.Pose:throw new KeyNotFoundException($"Unknown reference frame: {Frame}");
+    public FramePose GetPose(ReferenceFrameId Frame){
+        if(this.Nodes.TryGetValue(Frame,out var Node)){
+            return Node.Pose;
+        }else{
+            throw new KeyNotFoundException($"Unknown reference frame: {Frame}");
+        }
+    }
     /// <summary>枠自身の速度と加速度を、直接の親の軸で取得する。</summary>
     public bool TryGetLocalKinematics(ReferenceFrameId Frame,out FrameMotion Motion,out FrameAcceleration Acceleration){
         var Found=this.Nodes.TryGetValue(Frame,out var Node);
@@ -201,7 +207,11 @@ public sealed class ReferenceFrameSnapshot{
                 ||!LogicalQuaternion.TryMultiply(Pose.Rotation.Conjugate(),RelativeRotation,out RelativeRotation)){return false;}
         }
         if(!RelativeRotation.TryNormalize(out Rotation)){return false;}
-        try{Position=TargetOrigin==default?RelativePosition:RelativePosition-TargetOrigin;}catch(OverflowException){return false;}
+        try{if(TargetOrigin==default){
+            Position=RelativePosition;
+        }else{
+            Position=RelativePosition-TargetOrigin;
+        }}catch(OverflowException){return false;}
         return true;
     }
     private bool TryTransformWideTranslation(Logical.Vector3 Point,ReadOnlySpan<ReferenceFrameId>SourceSteps,

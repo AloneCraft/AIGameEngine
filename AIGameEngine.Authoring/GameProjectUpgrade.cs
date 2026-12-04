@@ -18,7 +18,11 @@ internal static class GameProjectUpgrade{
             var Before=Root.Elements("Import").FirstOrDefault(Import=>(string?)Import.Attribute("Project")=="Sdk.targets");
             if(Before is null){Root.Add(new XText("\n  "),Group,new XText("\n"));}else{Before.AddBeforeSelf(Group,new XText("\n  "));}
         }else{
-            Field.Value=Current.Length==0?"Destruction":Current.TrimEnd(';')+";Destruction";
+            if(Current.Length==0){
+                Field.Value="Destruction";
+            }else{
+                Field.Value=Current.TrimEnd(';')+";Destruction";
+            }
         }
         Save(ProjectPath,Project);
         return true;

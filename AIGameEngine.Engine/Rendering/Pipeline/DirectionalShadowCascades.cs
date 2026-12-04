@@ -93,6 +93,10 @@ public static class DirectionalShadowCascades{
     }
     private static Vector3 SafeNormalize(Vector3 Value,Vector3 Fallback){
         var Length=Value.Length();
-        return Length>1e-6f&&float.IsFinite(Length)?Value/Length:Fallback;
+        if(Length>1e-6f&&float.IsFinite(Length)){
+            return Value/Length;
+        }else{
+            return Fallback;
+        }
     }
 }

@@ -323,16 +323,28 @@ private static void ResetCollectionProperties(IEnumerable<HLSLSyntaxNode>Instanc
     private static string GetDisplayName(HLSLSyntaxNode Node){
         var Type=Node.GetType();
         var Identifier=Type.GetProperties(BindingFlags.Public|BindingFlags.Instance).FirstOrDefault(Property=>Property.PropertyType==typeof(IdentifierNode))?.GetValue(Node)as IdentifierNode;
-        return Identifier is null?Type.Name:Type.Name+": "+Identifier.GetPrettyPrintedCode();
+        if(Identifier is null){
+            return Type.Name;
+        }else{
+            return Type.Name+": "+Identifier.GetPrettyPrintedCode();
+        }
     }
     private static string RemoveIndex(string Port){
         var Bracket=Port.IndexOf('[');
-        return Bracket<0?Port:Port.Substring(0,Bracket);
+        if(Bracket<0){
+            return Port;
+        }else{
+            return Port.Substring(0,Bracket);
+        }
     }
     private static int ParseIndex(string Port){
         var Open=Port.IndexOf('[');
         var Close=Port.IndexOf(']');
-        return Open>=0&&Close>Open&&int.TryParse(Port.Substring(Open+1,Close-Open-1),NumberStyles.None,CultureInfo.InvariantCulture,out var Index)?Index:0;
+        if(Open>=0&&Close>Open&&int.TryParse(Port.Substring(Open+1,Close-Open-1),NumberStyles.None,CultureInfo.InvariantCulture,out var Index)){
+            return Index;
+        }else{
+            return 0;
+        }
     }
     private sealed class ReferenceComparer:IEqualityComparer<HLSLSyntaxNode>{
         public static readonly ReferenceComparer Instance=new();

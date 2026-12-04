@@ -59,8 +59,13 @@ internal sealed partial class SceneGizmo{
         this.Start=Point;
         return this.TryBeginSun(new Vector2(Point.X,Point.Y),Shortcut:true);
     }
-    private Vector2?ProjectSunMarker(SolarAngles Angles)=>this.SelectedPosition is{}Position
-        ?this.Project(Position+Angles.TowardSun()*this.SunGuideRadius(Position)):null;
+    private Vector2?ProjectSunMarker(SolarAngles Angles){
+        if(this.SelectedPosition is{}Position){
+            return this.Project(Position+Angles.TowardSun()*this.SunGuideRadius(Position));
+        }else{
+            return null;
+        }
+    }
     private float SunGuideRadius(Vector3 Position)=>Math.Clamp(Vector3.Distance(Position,this.Eye)*.23f,.6f,25);
     private(string Key,JsonObject Value)?EvaluateSun(Point Location){
         this.SunPreview=null;

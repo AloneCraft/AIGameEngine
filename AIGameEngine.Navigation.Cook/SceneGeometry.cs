@@ -138,8 +138,13 @@ internal sealed class SceneGeometry{
         }
         return true;
     }
-    private static string?ReadStringMember(JsonElement Members,string Name)=>
-        Members.ValueKind==JsonValueKind.Object&&Members.TryGetProperty(Name,out var Value)&&Value.ValueKind==JsonValueKind.String?Value.GetString():null;
+    private static string?ReadStringMember(JsonElement Members,string Name){
+        if(Members.ValueKind==JsonValueKind.Object&&Members.TryGetProperty(Name,out var Value)&&Value.ValueKind==JsonValueKind.String){
+            return Value.GetString();
+        }else{
+            return null;
+        }
+    }
     private static bool TryReadTransform(JsonElement Members,out LogicalAffineTransform Local){
         Local=LogicalAffineTransform.Identity;
         if(Members.ValueKind!=JsonValueKind.Object){return true;}
@@ -228,8 +233,20 @@ internal sealed class SceneGeometry{
         this.Volumes.Add(new NavVolume(Id,Scene,Low,High,new NavMeshSettings(Radius,Height,Climb,Slope,CellSize,CellHeight)));
         return true;
     }
-    private static LogicalScalar Smaller(LogicalScalar A,LogicalScalar B)=>A<B?A:B;
-    private static LogicalScalar Larger(LogicalScalar A,LogicalScalar B)=>A>B?A:B;
+    private static LogicalScalar Smaller(LogicalScalar A,LogicalScalar B){
+        if(A<B){
+            return A;
+        }else{
+            return B;
+        }
+    }
+    private static LogicalScalar Larger(LogicalScalar A,LogicalScalar B){
+        if(A>B){
+            return A;
+        }else{
+            return B;
+        }
+    }
     /// <summary>ファイル名になるので、英数字と <c>-_.</c> だけ。</summary>
     internal static bool IsValidId(string Id)=>Id.Length is>0 and<=64&&Id.All(static Character=>char.IsAsciiLetterOrDigit(Character)||Character is'-'or'_'or'.')&&Id[0]!='.';
     private bool TryAddMesh(string AssetPath,LogicalAffineTransform World,string Scene,string Name,out string Error){
@@ -303,7 +320,12 @@ internal sealed class SceneGeometry{
             var FaceCenter=(Local[Face[0]]+Local[Face[1]]+Local[Face[2]]+Local[Face[3]])/LogicalScalar.FromInt64(4);
             var Normal=Logical.Vector3.Cross(Local[Face[1]]-Local[Face[0]],Local[Face[2]]-Local[Face[0]]);
             var Reverse=(Logical.Vector3.Dot(Normal,FaceCenter-Center)<LogicalScalar.Zero)!=Mirrored;
-            int[]Order=Reverse?[Face[0],Face[3],Face[2],Face[1]]:Face;
+            int[]Order;
+            if(Reverse){
+                Order=[Face[0],Face[3],Face[2],Face[1]];
+            }else{
+                Order=Face;
+            }
             this.Triangles.Add(new NavTriangle(Corners[Order[0]],Corners[Order[1]],Corners[Order[2]]));
             this.Triangles.Add(new NavTriangle(Corners[Order[0]],Corners[Order[2]],Corners[Order[3]]));
         }

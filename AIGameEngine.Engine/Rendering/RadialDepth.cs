@@ -15,7 +15,11 @@ public readonly record struct RadialDepthCurve{
     public static RadialDepthCurve Default=>new(DefaultTransitionMeters);
     public static bool IsValidTransition(float TransitionMeters)=>float.IsFinite(TransitionMeters)&&TransitionMeters>0f;
     public static bool TryCreate(float TransitionMeters,out RadialDepthCurve Curve){
-        Curve=IsValidTransition(TransitionMeters)?new RadialDepthCurve(TransitionMeters):default;
+        if(IsValidTransition(TransitionMeters)){
+            Curve=new RadialDepthCurve(TransitionMeters);
+        }else{
+            Curve=default;
+        }
         return Curve.TransitionMeters>0f;
     }
     /// <summary>メートル単位の非負距離についての <c>log2(1 + r / T)</c>。</summary>

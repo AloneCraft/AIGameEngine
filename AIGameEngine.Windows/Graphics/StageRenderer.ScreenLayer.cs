@@ -151,7 +151,11 @@ public sealed unsafe partial class StageRenderer{
             if(Batch.VertexCount==0){continue;}
             this.Device!.Device->CreateShaderResourceView(this.ScreenBatchResources[Index],&SrvDesc,new D3D12_CPU_DESCRIPTOR_HANDLE(CpuStart,FirstDescriptor+Index,this.SrvDescriptorSize));
             this.CommandList->SetGraphicsRootDescriptorTable(0,new D3D12_GPU_DESCRIPTOR_HANDLE(GpuStart,FirstDescriptor+Index,this.SrvDescriptorSize));
-            Constants[0]=Batch.Shading==RenderScreenShading.DistanceField?1f:0f;
+            if(Batch.Shading==RenderScreenShading.DistanceField){
+                Constants[0]=1f;
+            }else{
+                Constants[0]=0f;
+            }
             Constants[1]=0f;
             Constants[2]=0f;
             Constants[3]=0f;

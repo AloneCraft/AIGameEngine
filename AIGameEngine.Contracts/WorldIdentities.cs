@@ -77,9 +77,13 @@ public readonly struct AssetKey(AssetId AssetId,SubAssetId?SubAssetId):IEquatabl
     public AssetId AssetId{get;}=AssetId;
     public SubAssetId?SubAssetId{get;}=SubAssetId;
     public bool IsValid=>this.AssetId.IsValid&&(!this.SubAssetId.HasValue||this.SubAssetId.Value.IsValid);
-    public override string ToString()=>this.SubAssetId is{}Sub
-        ?this.AssetId+"/"+Sub
-        :this.AssetId.ToString();
+    public override string ToString(){
+        if(this.SubAssetId is{}Sub){
+            return this.AssetId+"/"+Sub;
+        }else{
+            return this.AssetId.ToString();
+        }
+    }
     public bool Equals(AssetKey Other)=>this.AssetId==Other.AssetId&&this.SubAssetId==Other.SubAssetId;
     public override bool Equals(object?Object)=>Object is AssetKey Other&&this.Equals(Other);
     public override int GetHashCode(){
@@ -88,8 +92,16 @@ public readonly struct AssetKey(AssetId AssetId,SubAssetId?SubAssetId):IEquatabl
     public int CompareTo(AssetKey Other){
         int Asset=string.CompareOrdinal(this.AssetId.ToString(),Other.AssetId.ToString());
         if(Asset!=0){return Asset;}
-        if(!this.SubAssetId.HasValue){return Other.SubAssetId.HasValue?-1:0;}
-        return Other.SubAssetId.HasValue?this.SubAssetId.Value.CompareTo(Other.SubAssetId.Value):1;
+        if(!this.SubAssetId.HasValue){if(Other.SubAssetId.HasValue){
+            return-1;
+        }else{
+            return 0;
+        }}
+        if(Other.SubAssetId.HasValue){
+            return this.SubAssetId.Value.CompareTo(Other.SubAssetId.Value);
+        }else{
+            return 1;
+        }
     }
     public static bool operator==(AssetKey Left,AssetKey Right)=>Left.Equals(Right);
     public static bool operator!=(AssetKey Left,AssetKey Right)=>!Left.Equals(Right);

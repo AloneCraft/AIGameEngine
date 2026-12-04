@@ -34,7 +34,11 @@ public static class LocomotionObserver{
         var Delta=MathF.Acos(Math.Clamp(Forward,-1f,1f))*180f/MathF.PI;
         // Rightクリップが移動する側は（R、F）座標で（FacingF, -FacingR）。向きが+Fなら+R方向。
         var Right=(FacingF*VelocityR)-(FacingR*VelocityF);
-        return Right<0f?-Delta:Delta;
+        if(Right<0f){
+            return-Delta;
+        }else{
+            return Delta;
+        }
     }
     /// <summary>ボディの移動、意図、回転から、<paramref name="Animator"/>へこのフレームの入力を書き込む。</summary>
     public static void Observe(ref Locomotion Animator,in CharacterMotionState Motion,in MoveIntent Intent,in CharacterMotion Settings,in Transform Body){
@@ -49,7 +53,11 @@ public static class LocomotionObserver{
         var Facing=CharacterMotor.FacingOf(Body.Rotation);
         if(Facing.R.TryToSingle(out var FacingR)&&Facing.F.TryToSingle(out var FacingF)){
             var Direction=CalculateDirection(R,F,FacingR,FacingF);
-            Animator.Direction=Settings.FaceMovement?Math.Clamp(Direction,-OrientedDirectionLimit,OrientedDirectionLimit):Direction;
+            if(Settings.FaceMovement){
+                Animator.Direction=Math.Clamp(Direction,-OrientedDirectionLimit,OrientedDirectionLimit);
+            }else{
+                Animator.Direction=Direction;
+            }
         }
         var Pushed=!Intent.Direction.R.IsZero||!Intent.Direction.F.IsZero;
         Animator.ShouldMove=Speed>MovingSpeed&&Pushed;

@@ -65,7 +65,11 @@ public sealed class ContentPbrMaterialIr{
             throw new ArgumentException("Base color factor must be finite.",nameof(BaseColorFactor));
         }
         this.BaseColorFactor=BaseColorFactor;
-        this.BaseColorTexture=BaseColorTexture is null?null:ImmutableArray.Create(BaseColorTexture);
+        if(BaseColorTexture is null){
+            this.BaseColorTexture=null;
+        }else{
+            this.BaseColorTexture=ImmutableArray.Create(BaseColorTexture);
+        }
     }
     public Vector4 BaseColorFactor{get;}
     public ImmutableArray<byte>?BaseColorTexture{get;}

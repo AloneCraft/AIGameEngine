@@ -28,7 +28,13 @@ public sealed class AssetSelector{
     public string Path{get;}
     public SubAssetKind Kind{get;}
     public string?Name{get;}
-    public override string ToString()=>this.Name is null?this.Path:this.Path+":"+Uri.EscapeDataString(this.Name);
+    public override string ToString(){
+        if(this.Name is null){
+            return this.Path;
+        }else{
+            return this.Path+":"+Uri.EscapeDataString(this.Name);
+        }
+    }
     public static AssetSelector Parse(string Value,SubAssetKind Kind){
         if(Value is null){throw new ArgumentNullException(nameof(Value));}
         var Separator=Value.IndexOf(':',Value.Length>=2&&Value[1]==':'?2:0);

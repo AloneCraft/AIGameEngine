@@ -49,10 +49,19 @@ public static class VirtualShadowReceiverPixels{
             return true;
         }
         Vector3?NearestDelta(int X,int Y,int StepX,int StepY,Vector3 Center){
-            Vector3?Forward=TryPosition(X+StepX,Y+StepY,out var Next)?Vector3.Cross(Next-Center,Light):null;
+            Vector3?Forward;
+            if(TryPosition(X+StepX,Y+StepY,out var Next)){
+                Forward=Vector3.Cross(Next-Center,Light);
+            }else{
+                Forward=null;
+            }
             if(!TryPosition(X-StepX,Y-StepY,out var Previous)){return Forward;}
             var Backward=Vector3.Cross(Center-Previous,Light);
-            return Forward is{}Candidate&&Candidate.LengthSquared()<Backward.LengthSquared()?Candidate:Backward;
+            if(Forward is{}Candidate&&Candidate.LengthSquared()<Backward.LengthSquared()){
+                return Candidate;
+            }else{
+                return Backward;
+            }
         }
     }
 }

@@ -64,7 +64,11 @@ internal static class ImportWorker{
         }
         var Result=new ImportWorkerResult(OutputPath is not null,OutputPath,Context is null?[]:[..Context.ReadSet.Order(StringComparer.Ordinal)],[..Diagnostics.Take(256)]);
         await WriteAtomicAsync(ResultPath,JsonSerializer.SerializeToUtf8Bytes(Result),CancellationToken.None);
-        return Result.Success?0:1;
+        if(Result.Success){
+            return 0;
+        }else{
+            return 1;
+        }
     }
     internal static void AddDiagnostic(List<ImportDiagnostic>Diagnostics,ImportDiagnostic Diagnostic){
         if(Diagnostics.Count<256){Diagnostics.Add(Diagnostic);}else if(Diagnostic.Severity==ImportSeverity.Error){

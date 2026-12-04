@@ -156,5 +156,11 @@ internal static class SceneJsonNumbers{
         return Value.ToString(null,CultureInfo.InvariantCulture);
     }
     /// <summary>"G" は "1E-05" を出力する場合があるが、JSON では有効。"-0" は "0" にして、値ごとに表記を1つへ統一する。</summary>
-    private static string Normalize(string Text)=>Text=="-0"?"0":Text;
+    private static string Normalize(string Text){
+        if(Text=="-0"){
+            return"0";
+        }else{
+            return Text;
+        }
+    }
 }

@@ -17,9 +17,17 @@ internal sealed class LightValueContract{
     private bool Positive{get;}
     internal string TypeName=>"global::AIGameEngine.Contracts.Lighting."+this.Name;
     /// <summary>診断のために <see cref="Validate"/> が要求する条件。</summary>
-    internal string Requirement=>this.Name=="SpotConeAngles"
-        ?"positive angles with the inner one at most the outer one and the outer one at most 180 degrees"
-        :this.Positive?"finite positive values":"finite non-negative values";
+    internal string Requirement{
+        get{
+            if(this.Name=="SpotConeAngles"){
+                return"positive angles with the inner one at most the outer one and the outer one at most 180 degrees";
+            }else if(this.Positive){
+                return"finite positive values";
+            }else{
+                return"finite non-negative values";
+            }
+        }
+    }
     private static readonly LightValueContract[]All={
         new("LuminousFlux","lm",new[]{"Lumens"},false),
         new("Illuminance","lux",new[]{"Lux"},false),

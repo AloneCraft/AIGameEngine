@@ -88,7 +88,11 @@ public sealed class VirtualShadowPageWindow{
         var FullTable=this.Planner.PageTable;
         for(var I=0;I<Keys.Length;I++){
             var Index=this.Planner.TableIndex(Keys[I]);
-            Slots[I]=Index<0?0:(int)FullTable[Index];
+            if(Index<0){
+                Slots[I]=0;
+            }else{
+                Slots[I]=(int)FullTable[Index];
+            }
         }
         var Start=Keys[0];
         return this.Planner.RangeProjection(Anchor,Start.Level,Start.X,Start.Y,Size);

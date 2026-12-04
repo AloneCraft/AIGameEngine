@@ -47,7 +47,11 @@ internal static class SceneJsonTextMerge{
         }
         var Merged=Builder.ToString();
         try{
-            return SameValue(SceneJsonReader.Parse(Merged),New)?Merged:NewText;
+            if(SameValue(SceneJsonReader.Parse(Merged),New)){
+                return Merged;
+            }else{
+                return NewText;
+            }
         }catch(SceneJsonException){
             return NewText;
         }
@@ -258,7 +262,11 @@ internal static class SceneJsonTextMerge{
         }
         var Dot=Mantissa.IndexOf('.');
         var Digits=Dot<0?Mantissa:Mantissa.Remove(Dot,1);
-        Exponent+=Dot<0?Mantissa.Length:Dot;
+        if(Dot<0){
+            Exponent+=Mantissa.Length;
+        }else{
+            Exponent+=Dot;
+        }
         var Leading=0;
         while(Leading<Digits.Length&&Digits[Leading]=='0'){
             Leading++;

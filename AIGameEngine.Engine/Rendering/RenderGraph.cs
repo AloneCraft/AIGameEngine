@@ -333,9 +333,11 @@ public sealed class RenderGraphBuilder{
         RenderQueue[]Queues=new RenderQueue[this.Resources.Count];
         bool[]HasQueue=new bool[this.Resources.Count];
         for(int Resource=0;Resource<this.Resources.Count;Resource++){
-            States[Resource]=this.Resources[Resource].Imported
-                ?RenderResourceState.External
-                :RenderResourceState.Undefined;
+            if(this.Resources[Resource].Imported){
+                States[Resource]=RenderResourceState.External;
+            }else{
+                States[Resource]=RenderResourceState.Undefined;
+            }
         }
         List<RenderTransitionPlan>Transitions=[];
         foreach(int PassIndex in ExecutionOrder){
@@ -348,7 +350,12 @@ public sealed class RenderGraphBuilder{
                     _=>throw new ArgumentOutOfRangeException(),
                 };
                 int Resource=Use.Resource;
-                RenderQueue SourceQueue=HasQueue[Resource]?Queues[Resource]:Pass.Queue;
+                RenderQueue SourceQueue;
+                if(HasQueue[Resource]){
+                    SourceQueue=Queues[Resource];
+                }else{
+                    SourceQueue=Pass.Queue;
+                }
                 bool OwnershipTransfer=HasQueue[Resource]&&SourceQueue!=Pass.Queue;
                 if(States[Resource]!=After||OwnershipTransfer){
                     Transitions.Add(new RenderTransitionPlan(

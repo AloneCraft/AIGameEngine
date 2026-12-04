@@ -66,7 +66,11 @@ public sealed partial class Destruction{
         foreach(var Instance in this.Instances.Values){
             if(Instance.Root!=Root){continue;}
             if(Piece==0&&Instance.State.IsWhole){return Root;}
-            return Instance.Bodies.TryGetValue(Piece,out var Body)?Body:default;
+            if(Instance.Bodies.TryGetValue(Piece,out var Body)){
+                return Body;
+            }else{
+                return default;
+            }
         }
         return default;
     }
@@ -411,10 +415,20 @@ public sealed partial class Destruction{
         return false;
     }
     /// <summary>ボディの描画とシミュレーションに使う回転。<c>PhysicsRotation</c> があればその値、なければ Transform の回転。</summary>
-    internal static LogicalQuaternion CurrentRotation(Entity Entity,AIGameEngine.Entities.World World,LogicalQuaternion Fallback)=>
-        World.TryGetComponent(Entity,out PhysicsRotation Rotation)?Rotation.Value:Fallback;
-    internal static Logical.Vector3 Rotate(LogicalQuaternion Rotation,Logical.Vector3 Value)=>
-        Rotation.TryRotate(Value,out var Result)?Result:throw new OverflowException("A destructible's pose does not fit the logical range.");
+    internal static LogicalQuaternion CurrentRotation(Entity Entity,AIGameEngine.Entities.World World,LogicalQuaternion Fallback){
+        if(World.TryGetComponent(Entity,out PhysicsRotation Rotation)){
+            return Rotation.Value;
+        }else{
+            return Fallback;
+        }
+    }
+    internal static Logical.Vector3 Rotate(LogicalQuaternion Rotation,Logical.Vector3 Value){
+        if(Rotation.TryRotate(Value,out var Result)){
+            return Result;
+        }else{
+            throw new OverflowException("A destructible's pose does not fit the logical range.");
+        }
+    }
     private void Fail(ref DestructibleState Runtime,string Problem){
         Runtime.Problem=Problem;
         Console.Error.WriteLine("CGE-DESTRUCTION "+Problem);

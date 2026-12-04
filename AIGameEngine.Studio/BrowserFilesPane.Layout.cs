@@ -100,7 +100,13 @@ public sealed partial class BrowserFilesPane{
         this.Files.SelectedItem=Selected;
     }
     private static bool IsSpecification(string PathName)=>PathName.EndsWith(".md",StringComparison.OrdinalIgnoreCase);
-    private static Visibility VisibleWhen(bool Show)=>Show?Visibility.Visible:Visibility.Collapsed;
+    private static Visibility VisibleWhen(bool Show){
+        if(Show){
+            return Visibility.Visible;
+        }else{
+            return Visibility.Collapsed;
+        }
+    }
     private void CheckTab(Panel Tabs,string Key){
         foreach(var Tab in Tabs.Children.OfType<ToggleButton>()){Tab.IsChecked=(string)Tab.Tag==Key;}
     }
@@ -132,7 +138,11 @@ public sealed partial class BrowserFilesPane{
         this.HierarchyDock.Visibility=VisibleWhen(this.RightTab==RightView.Hierarchy);
         this.EntityFields.Visibility=VisibleWhen(this.RightTab!=RightView.Hierarchy);
         this.NoDetails.Visibility=VisibleWhen(!Chat&&!Asset&&!Scene);
-        this.NoDetails.Text=this.Current==null?"ファイルまたはシーンを開いてください。":this.Current.Path;
+        if(this.Current==null){
+            this.NoDetails.Text="ファイルまたはシーンを開いてください。";
+        }else{
+            this.NoDetails.Text=this.Current.Path;
+        }
     }
     private void TogglePanels(object Sender,RoutedEventArgs Args)=>this.UpdatePanels();
     private void FocusSearch(object Sender,RoutedEventArgs Args){

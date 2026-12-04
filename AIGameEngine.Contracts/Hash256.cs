@@ -81,7 +81,11 @@ public readonly struct Hash256:IEquatable<Hash256>,IComparable<Hash256>{
         Result=this.B.CompareTo(Other.B);
         if(Result!=0){return Result;}
         Result=this.C.CompareTo(Other.C);
-        return Result!=0?Result:this.D.CompareTo(Other.D);
+        if(Result!=0){
+            return Result;
+        }else{
+            return this.D.CompareTo(Other.D);
+        }
     }
     public static bool operator==(Hash256 Left,Hash256 Right)=>Left.Equals(Right);
     public static bool operator!=(Hash256 Left,Hash256 Right)=>!Left.Equals(Right);

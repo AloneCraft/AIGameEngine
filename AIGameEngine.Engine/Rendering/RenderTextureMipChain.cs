@@ -114,7 +114,11 @@ public sealed class RenderTextureMipChain{
         var Wide=new ushort[Rgba8Pixels.Length];
         for(var Index=0;Index<Rgba8Pixels.Length;Index++){
             var Value=Rgba8Pixels[Index];
-            Wide[Index]=Srgb&&(Index&3)!=3?SrgbToLinear16[Value]:(ushort)(Value*257);
+            if(Srgb&&(Index&3)!=3){
+                Wide[Index]=SrgbToLinear16[Value];
+            }else{
+                Wide[Index]=(ushort)(Value*257);
+            }
         }
         var SourceWidth=Width;
         var SourceHeight=Height;
@@ -124,7 +128,11 @@ public sealed class RenderTextureMipChain{
             var Reduced=Reduce(Wide,SourceWidth,SourceHeight,TargetWidth,TargetHeight);
             var Bytes=new byte[Reduced.Length];
             for(var Index=0;Index<Reduced.Length;Index++){
-                Bytes[Index]=Srgb&&(Index&3)!=3?EncodeSrgb(Reduced[Index]):(byte)((Reduced[Index]*255+32767)/65535);
+                if(Srgb&&(Index&3)!=3){
+                    Bytes[Index]=EncodeSrgb(Reduced[Index]);
+                }else{
+                    Bytes[Index]=(byte)((Reduced[Index]*255+32767)/65535);
+                }
             }
             Levels[Level]=new RenderTextureMipLevel(TargetWidth,TargetHeight,Bytes);
             Wide=Reduced;

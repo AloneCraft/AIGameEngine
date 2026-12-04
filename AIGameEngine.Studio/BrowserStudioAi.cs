@@ -46,8 +46,11 @@ internal static class BrowserStudioAi{
         Context.Response.Headers.CacheControl="no-store";
         if(!IsStudioRequest(Context.Request)){return Results.StatusCode(403);}
         var(Key,_)=ReadConfiguration();
-        return string.IsNullOrWhiteSpace(Key)
-            ?Results.StatusCode(503):Results.NoContent();
+        if(string.IsNullOrWhiteSpace(Key)){
+            return Results.StatusCode(503);
+        }else{
+            return Results.NoContent();
+        }
     }
     private static bool IsStudioRequest(HttpRequest Request)=>
         Request.Host.Host=="127.0.0.1"&&Request.Headers["X-Aige-Studio"]=="proposal";

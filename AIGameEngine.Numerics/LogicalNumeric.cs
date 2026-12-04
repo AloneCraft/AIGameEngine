@@ -14,7 +14,15 @@ public static class LogicalNumeric{
 #endif
         }
     }
-    public static string CacheProfileId=>ProfileId=="fixed-128-64"?"LogicalScalar-Q64.64":ProfileId;
+    public static string CacheProfileId{
+        get{
+            if(ProfileId=="fixed-128-64"){
+                return"LogicalScalar-Q64.64";
+            }else{
+                return ProfileId;
+            }
+        }
+    }
     public static LogicalScalar PrecisionStep{
         get{
 #if CGE_NUMERIC_FLOAT || CGE_NUMERIC_DOUBLE
@@ -29,10 +37,26 @@ public static class LogicalNumeric{
         var Scaled=ScaleByRatio(PrecisionStep,Steps,1);
         var Value=Minimum>Scaled?Minimum:Scaled;
         var Maximum=LogicalScalar.FromRatio(1,8);
-        return Value>Maximum?Maximum:Value;
+        if(Value>Maximum){
+            return Maximum;
+        }else{
+            return Value;
+        }
     }
-    public static long FloorToInt64(LogicalScalar Value)=>TryScaledFloorQuotient(Value,LogicalScalar.One,1,out var Result)?Result:throw new OverflowException();
-    public static long FloorQuotient(LogicalScalar Value,LogicalScalar Divisor,long Scale=1)=>TryScaledFloorQuotient(Value,Divisor,Scale,out var Result)?Result:throw new OverflowException();
+    public static long FloorToInt64(LogicalScalar Value){
+        if(TryScaledFloorQuotient(Value,LogicalScalar.One,1,out var Result)){
+            return Result;
+        }else{
+            throw new OverflowException();
+        }
+    }
+    public static long FloorQuotient(LogicalScalar Value,LogicalScalar Divisor,long Scale=1){
+        if(TryScaledFloorQuotient(Value,Divisor,Scale,out var Result)){
+            return Result;
+        }else{
+            throw new OverflowException();
+        }
+    }
     public static long FloorQuotientClamped(LogicalScalar Value,LogicalScalar Divisor,long Scale=1){
         if(!(Divisor>LogicalScalar.Zero)){throw new ArgumentOutOfRangeException(nameof(Divisor));}
 #if CGE_NUMERIC_FLOAT || CGE_NUMERIC_DOUBLE
@@ -61,7 +85,13 @@ public static class LogicalNumeric{
         var Rest=Value%Divisor;if(Rest<LogicalScalar.Zero){Rest+=Divisor;}
         Remainder=Rest;return true;
     }
-    public static LogicalScalar ScaleByRatio(LogicalScalar Value,long Numerator,long Denominator)=>TryScaleByRatio(Value,Numerator,Denominator,out var Result)?Result:throw new OverflowException();
+    public static LogicalScalar ScaleByRatio(LogicalScalar Value,long Numerator,long Denominator){
+        if(TryScaleByRatio(Value,Numerator,Denominator,out var Result)){
+            return Result;
+        }else{
+            throw new OverflowException();
+        }
+    }
     public static bool TryScaleByRatio(LogicalScalar Value,long Numerator,long Denominator,out LogicalScalar Result){
         Result=default;if(Denominator==0){return false;}
 #if CGE_NUMERIC_FLOAT || CGE_NUMERIC_DOUBLE

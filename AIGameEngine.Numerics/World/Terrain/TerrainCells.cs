@@ -18,7 +18,15 @@ public enum TerrainShape{
 /// <param name="HeightRangeMeters">高さの最大の振れ（包む球の余裕）。</param>
 /// <param name="PixelThreshold">頂点の間隔がこの画素より大きいマスは分ける。</param>
 public sealed record TerrainSettings(TerrainShape Shape,Logical.Vector3 Origin,LogicalScalar SizeMeters,int GridQuads=16,int MaximumDepth=12,float HeightRangeMeters=1000f,float PixelThreshold=8f){
-    public int FaceCount=>this.Shape==TerrainShape.Sphere?6:1;
+    public int FaceCount{
+        get{
+            if(this.Shape==TerrainShape.Sphere){
+                return 6;
+            }else{
+                return 1;
+            }
+        }
+    }
     /// <summary>格子の一辺の頂点の間隔の数（いちばん深い段で）。</summary>
     public long LatticeSize=>(long)this.GridQuads<<this.MaximumDepth;
     public string?Validate(){
@@ -26,7 +34,11 @@ public sealed record TerrainSettings(TerrainShape Shape,Logical.Vector3 Origin,L
         if(this.MaximumDepth<0||this.MaximumDepth>20){return"The maximum depth must lie between 0 and 20.";}
         if(this.SizeMeters<=LogicalScalar.Zero){return"The size must be positive.";}
         if(!(this.HeightRangeMeters>=0f)||!float.IsFinite(this.HeightRangeMeters)){return"The height range must be finite and not negative.";}
-        return this.PixelThreshold>0f&&float.IsFinite(this.PixelThreshold)?null:"The pixel threshold must be finite and positive.";
+        if(this.PixelThreshold>0f&&float.IsFinite(this.PixelThreshold)){
+            return null;
+        }else{
+            return"The pixel threshold must be finite and positive.";
+        }
     }
 }
 /// <summary>マス 1 つ（面、深さ、面の中の x と y）。</summary>
@@ -152,8 +164,13 @@ public static class TerrainCells{
         return true;
         static bool Within(LogicalScalar Upper,LogicalScalar Lower,LogicalScalar Reach)=>
             Reach==LogicalScalar.MaxValue||LogicalScalar.TrySubtract(Upper,Lower,out var Gap)&&Gap<=Reach;
-        static bool Overlaps(LogicalScalar Center,LogicalScalar Min,LogicalScalar Max,LogicalScalar Reach)=>
-            Center<Min?Within(Min,Center,Reach):Center<=Max||Within(Center,Max,Reach);
+        static bool Overlaps(LogicalScalar Center,LogicalScalar Min,LogicalScalar Max,LogicalScalar Reach){
+            if(Center<Min){
+                return Within(Min,Center,Reach);
+            }else{
+                return Center<=Max||Within(Center,Max,Reach);
+            }
+        }
     }
     private static(Logical.Vector3 Center,LogicalScalar Radius)CalculateCollisionBounds(
         TerrainSettings Settings,TerrainCellKey Key,LogicalScalar Height){
@@ -163,8 +180,13 @@ public static class TerrainCells{
         // 球面へ正規化する前のセルの対角半径は √2×SpanInMetres 以下。格子の正規化と高さを含めて包む。
         var Bound=Settings.Shape==TerrainShape.Sphere?AddClamped(SpanInMetres,SpanInMetres):SpanInMetres;
         return(Center,AddClamped(Bound,Height));
-        static LogicalScalar AddClamped(LogicalScalar Left,LogicalScalar Right)=>
-            LogicalScalar.TryAdd(Left,Right,out var Sum)?Sum:LogicalScalar.MaxValue;
+        static LogicalScalar AddClamped(LogicalScalar Left,LogicalScalar Right){
+            if(LogicalScalar.TryAdd(Left,Right,out var Sum)){
+                return Sum;
+            }else{
+                return LogicalScalar.MaxValue;
+            }
+        }
     }
     private readonly record struct CollisionFaceRange(bool Available,bool Excluded,
         LogicalScalar MinX,LogicalScalar MaxX,LogicalScalar MinY,LogicalScalar MaxY){
@@ -208,8 +230,15 @@ public static class TerrainCells{
             LogicalScalar Lower(LogicalScalar Value)=>(LogicalScalar.One+Ratio(Value,Value<0?Near:Far)-RatioMargin)*HalfWidth;
             LogicalScalar Upper(LogicalScalar Value)=>(LogicalScalar.One+Ratio(Value,Value<0?Far:Near)+RatioMargin)*HalfWidth;
         }
-        static LogicalScalar Ratio(LogicalScalar Value,LogicalScalar Normal)=>
-            Value>=Normal?LogicalScalar.One:Value<=-Normal?-LogicalScalar.One:Value/Normal;
+        static LogicalScalar Ratio(LogicalScalar Value,LogicalScalar Normal){
+            if(Value>=Normal){
+                return LogicalScalar.One;
+            }else if(Value<=-Normal){
+                return-LogicalScalar.One;
+            }else{
+                return Value/Normal;
+            }
+        }
         static bool TrySubtract(Logical.Vector3 Left,Logical.Vector3 Right,out Logical.Vector3 Difference){
             Difference=default;
             if(!LogicalScalar.TrySubtract(Left.R,Right.R,out var R)||!LogicalScalar.TrySubtract(Left.U,Right.U,out var U)
@@ -218,8 +247,20 @@ public static class TerrainCells{
             return true;
         }
         static bool TryAxis(Logical.Vector3 Min,Logical.Vector3 Max,int R,int U,int F,out LogicalScalar Lower,out LogicalScalar Upper){
-            Lower=R!=0?Min.R:U!=0?Min.U:Min.F;
-            Upper=R!=0?Max.R:U!=0?Max.U:Max.F;
+            if(R!=0){
+                Lower=Min.R;
+            }else if(U!=0){
+                Lower=Min.U;
+            }else{
+                Lower=Min.F;
+            }
+            if(R!=0){
+                Upper=Max.R;
+            }else if(U!=0){
+                Upper=Max.U;
+            }else{
+                Upper=Max.F;
+            }
             if(R+U+F>0){return true;}
             var UnflippedLower=Lower;
             return LogicalScalar.TrySubtract(0,Upper,out Lower)&&LogicalScalar.TrySubtract(0,UnflippedLower,out Upper);
@@ -314,7 +355,13 @@ public static class TerrainCells{
     /// <summary>
     /// 格子の点の名前（同じ点なら面をまたいでも同じ）。球は立方体の表面の整数の点、平面は (I, J, 0)。試験で、隣のマスと共有する頂点を見つけるのに使う。
     /// </summary>
-    public static(long X,long Y,long Z)LatticePoint(TerrainSettings Settings,int Face,long I,long J)=>Settings.Shape==TerrainShape.Sphere?CubePoint(Face,I,J,Settings.LatticeSize):(I,J,0);
+    public static(long X,long Y,long Z)LatticePoint(TerrainSettings Settings,int Face,long I,long J){
+        if(Settings.Shape==TerrainShape.Sphere){
+            return CubePoint(Face,I,J,Settings.LatticeSize);
+        }else{
+            return(I,J,0);
+        }
+    }
     /// <summary>面 <paramref name="Face"/> の格子の分数の位置 (I, J) の、立方体の表面の点（float、正規化する前）。仮想テクスチャのテクセルの向きに使う。</summary>
     public static Vector3 CubeDirection(int Face,float I,float J,long Size){
         var F=Faces[Face];

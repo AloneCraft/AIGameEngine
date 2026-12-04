@@ -137,7 +137,13 @@ public struct PostProcessVolume(){
     public float BloomIntensity=0.675f;
     /// <summary>画面中心から離れるほど光量を落とす周辺減光の強度。0 で無効。</summary>
     public float VignetteIntensity;
-    internal readonly float DisplayVignette()=>float.IsFinite(this.VignetteIntensity)?Math.Clamp(this.VignetteIntensity,0f,1f):0f;
+    internal readonly float DisplayVignette(){
+        if(float.IsFinite(this.VignetteIntensity)){
+            return Math.Clamp(this.VignetteIntensity,0f,1f);
+        }else{
+            return 0f;
+        }
+    }
     /// <summary>間接光に対するスクリーン空間アンビエントオクルージョンの強度。0でオフ、1はUnrealの既定値0.5。</summary>
     public float AmbientOcclusionIntensity=0.5f;
     /// <summary>ワールド空間でのアンビエントオクルージョン半径（m、Unrealでは200 cm）。</summary>

@@ -65,8 +65,16 @@ internal static class SceneJsonFixedValue{
         return Text;
     }
     private static bool TryProfile(ITypeSymbol Type,out int Bits,out int Fraction){
-        Bits=Type.GetMembers("TotalBits").OfType<IFieldSymbol>().FirstOrDefault()?.ConstantValue is int B?B:0;
-        Fraction=Type.GetMembers("FractionalBits").OfType<IFieldSymbol>().FirstOrDefault()?.ConstantValue is int F?F:-1;
+        if(Type.GetMembers("TotalBits").OfType<IFieldSymbol>().FirstOrDefault()?.ConstantValue is int B){
+            Bits=B;
+        }else{
+            Bits=0;
+        }
+        if(Type.GetMembers("FractionalBits").OfType<IFieldSymbol>().FirstOrDefault()?.ConstantValue is int F){
+            Fraction=F;
+        }else{
+            Fraction=-1;
+        }
         return IsProfile(Bits,Fraction);
     }
     internal static bool TryExpression(ITypeSymbol Type,string Text,out string Expression,out string Error)=>TryExpression(Type,Text,out Expression,out Error,out _);

@@ -280,10 +280,18 @@ public static class RenderVisibility{
         }
         if(Candidate>PriorLod){
             float Exit=Lods[Instance.LodStart+PriorLod].MaximumDistance*(1f+Hysteresis);
-            return Distance<=Exit?PriorLod:Candidate;
+            if(Distance<=Exit){
+                return PriorLod;
+            }else{
+                return Candidate;
+            }
         }
         float Enter=Lods[Instance.LodStart+Candidate].MaximumDistance*(1f-Hysteresis);
-        return Distance>=Enter?PriorLod:Candidate;
+        if(Distance>=Enter){
+            return PriorLod;
+        }else{
+            return Candidate;
+        }
     }
     private static bool SameBatch(
         in VisibleRenderInstance Left,in VisibleRenderInstance Right)=>
@@ -297,7 +305,11 @@ public static class RenderVisibility{
         Result=Left.Material.CompareTo(Right.Material);
         if(Result!=0){return Result;}
         Result=Left.LodIndex.CompareTo(Right.LodIndex);
-        return Result!=0?Result:Left.InstanceId.CompareTo(Right.InstanceId);
+        if(Result!=0){
+            return Result;
+        }else{
+            return Left.InstanceId.CompareTo(Right.InstanceId);
+        }
     }
     private static void HeapSort(
         ReadOnlySpan<VisibleRenderInstance>Visible,Span<int>Order){

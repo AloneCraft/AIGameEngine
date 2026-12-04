@@ -77,7 +77,11 @@ public sealed class VirtualShadowMapPlanner{
         var Short=MathF.Min(AlongX,AlongY);
         var Long=MathF.Max(AlongX,AlongY);
         var Footprint=float.IsFinite(Long)?MathF.Max(Short,Long*0.5f):Short;
-        return float.IsFinite(Footprint)?MathF.Max(Footprint,LowerBound):LowerBound;
+        if(float.IsFinite(Footprint)){
+            return MathF.Max(Footprint,LowerBound);
+        }else{
+            return LowerBound;
+        }
     }
     /// <summary>
     /// <see cref="Footprint"/> と <see cref="LevelForFootprint"/> のシェーダー側の写し。計算シェーダーは取り込みを使えないので、使うシェーダーはこの文字列を
@@ -211,7 +215,14 @@ int VirtualShadowLevelForFootprint(float footprintMeters)
                 if(this.TableIndex(Parent)>=0){Wanted.Add(Parent);}
             }
         }
-        int FinestLevel=Wanted.Count==0?LevelCount-1:(IncludeCoarseFallback?Wanted.Max.Level:Wanted.Min.Level);
+        int FinestLevel;
+        if(Wanted.Count==0){
+            FinestLevel=LevelCount-1;
+        }else if(IncludeCoarseFallback){
+            FinestLevel=Wanted.Max.Level;
+        }else{
+            FinestLevel=Wanted.Min.Level;
+        }
         // 一時的に画面外へ出た細かいページも、戻ってきたときに古い深度を公開しない。
         foreach(var Packed in this.Allocator!.Resident.Keys){
             FinestLevel=Math.Min(FinestLevel,(int)(Packed>>60));
@@ -236,10 +247,22 @@ int VirtualShadowLevelForFootprint(float footprintMeters)
             }
         }
         bool RebuildWindow=Missing*2>Wanted.Count;
-        int Budget=RebuildWindow?Missing:RenderBudget;
+        int Budget;
+        if(RebuildWindow){
+            Budget=Missing;
+        }else{
+            Budget=RenderBudget;
+        }
         // 全域マップがあるときは要求順の先頭から、描画が必要なページだけで予算を数える。
         // 単独の仮想階層では、常駐済みページの再描画枠を先に確保する。
-        int NewPageBudget=RebuildWindow?Missing:IncludeCoarseFallback?Math.Max(0,RenderBudget-DirtyResident):NewWithinBudget;
+        int NewPageBudget;
+        if(RebuildWindow){
+            NewPageBudget=Missing;
+        }else if(IncludeCoarseFallback){
+            NewPageBudget=Math.Max(0,RenderBudget-DirtyResident);
+        }else{
+            NewPageBudget=NewWithinBudget;
+        }
         this.Allocations.Clear();
         this.Allocator!.Update(this.Frame,Keys,NewPageBudget,this.Allocations,this.Report);
         foreach(var Allocation in this.Allocations){

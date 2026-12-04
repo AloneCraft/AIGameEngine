@@ -21,7 +21,11 @@ public sealed partial class StudioPage{
         this.FlowPending?.Cancel();
         if(this.FlowPanel==null||this.FlowToggle==null){return;}
         var Visible=this.CanAnalyze&&this.FlowToggle.IsChecked==true;
-        this.FlowPanel.Visibility=Visible?Visibility.Visible:Visibility.Collapsed;
+        if(Visible){
+            this.FlowPanel.Visibility=Visibility.Visible;
+        }else{
+            this.FlowPanel.Visibility=Visibility.Collapsed;
+        }
         if(!Visible){
             this.FlowNodes.Children.Clear();
             this.FlowRoot=null;
@@ -46,7 +50,11 @@ public sealed partial class StudioPage{
             this.FlowSource=Source;
             this.FlowNodes.Children.Clear();
             var View=FindFlow(Root,Position);
-            this.FlowStatus.Text=View==null?"制御文の近くにカーソルを置いてください。":"制御フロー · ノードを選んでコードへ移動";
+            if(View==null){
+                this.FlowStatus.Text="制御文の近くにカーソルを置いてください。";
+            }else{
+                this.FlowStatus.Text="制御フロー · ノードを選んでコードへ移動";
+            }
             if(View==null){return;}
             this.FlowNodes.Children.Add(this.FlowButton(View.Entry,Source,true));
             var Paths=View.Paths.ToArray();

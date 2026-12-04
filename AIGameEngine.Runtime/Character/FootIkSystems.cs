@@ -74,7 +74,11 @@ internal struct FootIkUpdate:ISystem{
                 Nearest=Candidate;
             }
         }
-        return(Nearest.Point.U-World.Logical.Translation.U).TryToSingle(out var Height)?Height:null;
+        if((Nearest.Point.U-World.Logical.Translation.U).TryToSingle(out var Height)){
+            return Height;
+        }else{
+            return null;
+        }
     }
 }
 /// <summary>

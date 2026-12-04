@@ -37,7 +37,11 @@ internal static partial class AssetCatalogEmitter{
             var Root=TemplateDirectory!.Replace('\\','/').TrimEnd('/')+"/";
             if(Path.StartsWith(Root+"Assets/",StringComparison.OrdinalIgnoreCase)){
                 var Asset=Path.Substring(Root.Length);
-                return KindOf(Asset)is not null?Asset:null;
+                if(KindOf(Asset)is not null){
+                    return Asset;
+                }else{
+                    return null;
+                }
             }
         }
         if(PluginRoots is not null){
@@ -46,7 +50,11 @@ internal static partial class AssetCatalogEmitter{
                 if(!PluginRootPath.EndsWith("/",StringComparison.Ordinal)){PluginRootPath+="/";}
                 if(!Path.StartsWith(PluginRootPath+"Assets/",StringComparison.OrdinalIgnoreCase)){continue;}
                 var PluginRelative=SceneFiles.PluginsFolderName+"/"+Plugin.Name+"/"+Path.Substring(PluginRootPath.Length);
-                return KindOf(PluginRelative)is not null?PluginRelative:null;
+                if(KindOf(PluginRelative)is not null){
+                    return PluginRelative;
+                }else{
+                    return null;
+                }
             }
         }
         string Relative;
@@ -60,7 +68,11 @@ internal static partial class AssetCatalogEmitter{
             if(At<0){return null;}
             Relative=Path.Substring(At+1);
         }
-        return(Relative.StartsWith("Assets/",StringComparison.Ordinal)||IsProjectPluginAsset(Relative))&&KindOf(Relative)is not null?Relative:null;
+        if((Relative.StartsWith("Assets/",StringComparison.Ordinal)||IsProjectPluginAsset(Relative))&&KindOf(Relative)is not null){
+            return Relative;
+        }else{
+            return null;
+        }
     }
     /// <summary><c>Plugins/&lt;名前&gt;/Assets/…</c>：プロジェクトプラグインのアセット。</summary>
     private static bool IsProjectPluginAsset(string Relative){
@@ -113,9 +125,12 @@ internal static partial class AssetCatalogEmitter{
             var Segments=Path.Split('/');
             var Current=Root;
             // Assets/Sounds/Jump.wav → Assets.Sounds.Jump。Plugins/Vehicles/Assets/Car.glb → Assets.Plugins.Vehicles.Car (ADR-0079)。
-            IEnumerable<string>Folders=IsProjectPluginAsset(Path)
-                ?[Segments[0],Segments[1],.. Segments.Skip(3).Take(Segments.Length-4)]
-                :Segments.Skip(1).Take(Segments.Length-2);
+            IEnumerable<string>Folders;
+            if(IsProjectPluginAsset(Path)){
+                Folders=[Segments[0],Segments[1],.. Segments.Skip(3).Take(Segments.Length-4)];
+            }else{
+                Folders=Segments.Skip(1).Take(Segments.Length-2);
+            }
             foreach(var Folder in Folders){
                 Current=Current.Child(Folder);
             }

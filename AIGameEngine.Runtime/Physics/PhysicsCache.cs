@@ -187,13 +187,21 @@ public static class PhysicsCacheSerializer{
     internal static bool IsCanonicalBreak(in PhysicsBondBreak Break)=>Break.RootStableId!=0&&Break.Bond>=0&&Break.Strain>=LogicalScalar.Zero;
     internal static int CompareBreaks(in PhysicsBondBreak Left,in PhysicsBondBreak Right){
         int Result=Left.RootStableId.CompareTo(Right.RootStableId);
-        return Result!=0?Result:Left.Bond.CompareTo(Right.Bond);
+        if(Result!=0){
+            return Result;
+        }else{
+            return Left.Bond.CompareTo(Right.Bond);
+        }
     }
     internal static void WriteBreak(BinaryWriter Writer,in PhysicsBondBreak Break){Writer.Write(Break.RootStableId);Writer.Write(Break.Bond);WriteScalar(Writer,Break.Strain);}
     internal static bool IsCanonicalStrain(in PhysicsBondStrain Strain)=>Strain.RootStableId!=0&&Strain.Bond>=0&&Strain.Strain>LogicalScalar.Zero;
     internal static int CompareStrains(in PhysicsBondStrain Left,in PhysicsBondStrain Right){
         int Result=Left.RootStableId.CompareTo(Right.RootStableId);
-        return Result!=0?Result:Left.Bond.CompareTo(Right.Bond);
+        if(Result!=0){
+            return Result;
+        }else{
+            return Left.Bond.CompareTo(Right.Bond);
+        }
     }
     internal static void WriteStrain(BinaryWriter Writer,in PhysicsBondStrain Strain){Writer.Write(Strain.RootStableId);Writer.Write(Strain.Bond);WriteScalar(Writer,Strain.Strain);}
     internal static bool IsCanonicalBody(in PhysicsBodyState Body)=>
@@ -227,7 +235,12 @@ public static class PhysicsCacheSerializer{
     }
     private static PhysicsBodyState ReadBody(BinaryReader Reader){
         Entity Entity=ReadEntity(Reader);ulong StableId=Reader.ReadUInt64();
-        PhysicsMotionType?MotionType=Reader.ReadBoolean()?(PhysicsMotionType)Reader.ReadByte():null;
+        PhysicsMotionType?MotionType;
+        if(Reader.ReadBoolean()){
+            MotionType=(PhysicsMotionType)Reader.ReadByte();
+        }else{
+            MotionType=null;
+        }
         Logical.Vector3 Position=ReadVector(Reader);LogicalQuaternion Rotation=ReadQuaternion(Reader);
         PhysicsVelocity Velocity=new(){Linear=ReadVector(Reader),Angular=ReadVector(Reader)};
         return new PhysicsBodyState(Entity,StableId,MotionType,Position,Rotation,Velocity,Reader.ReadBoolean(),Reader.ReadUInt16()){
@@ -245,7 +258,11 @@ public static class PhysicsCacheSerializer{
     private static void WriteEntity(BinaryWriter Writer,Entity Entity){Writer.Write(Entity.Index);Writer.Write(Entity.Generation);}
     private static Entity ReadEntity(BinaryReader Reader)=>new(Reader.ReadInt32(),Reader.ReadUInt32());
     private static void WriteScalar(BinaryWriter Writer,LogicalScalar Value){Span<byte>Bytes=stackalloc byte[LogicalScalar.SerializedSize];Value.WriteLittleEndian(Bytes);Writer.Write(Bytes);}
-    private static LogicalScalar ReadScalar(BinaryReader Reader){Span<byte>Bytes=stackalloc byte[LogicalScalar.SerializedSize];Reader.ReadExactly(Bytes);return LogicalScalar.TryReadLittleEndian(Bytes,out var Value)?Value:throw new InvalidDataException();}
+    private static LogicalScalar ReadScalar(BinaryReader Reader){Span<byte>Bytes=stackalloc byte[LogicalScalar.SerializedSize];Reader.ReadExactly(Bytes);if(LogicalScalar.TryReadLittleEndian(Bytes,out var Value)){
+        return Value;
+    }else{
+        throw new InvalidDataException();
+    }}
     private static void WriteVector(BinaryWriter Writer,in Logical.Vector3 Value){WriteScalar(Writer,Value.R);WriteScalar(Writer,Value.U);WriteScalar(Writer,Value.F);}
     private static Logical.Vector3 ReadVector(BinaryReader Reader)=>new(ReadScalar(Reader),ReadScalar(Reader),ReadScalar(Reader));
     private static void WriteQuaternion(BinaryWriter Writer,in LogicalQuaternion Value){WriteScalar(Writer,Value.R);WriteScalar(Writer,Value.U);WriteScalar(Writer,Value.F);WriteScalar(Writer,Value.W);}

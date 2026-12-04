@@ -55,7 +55,11 @@ public static class RenderPreviewSkeletalValidation{
         if(Error is not null){return Error;}
         Error=ValidateModel(Asset.MeshModel,Asset.MeshPath);if(Error is not null){return Error;}
         if(!string.IsNullOrEmpty(Asset.AnimationPath)){return ValidateModel(Asset.AnimationModel,Asset.AnimationPath);}
-        return Asset.AnimationModel is null?null:"An animation model reference requires its source identity.";
+        if(Asset.AnimationModel is null){
+            return null;
+        }else{
+            return"An animation model reference requires its source identity.";
+        }
     }
     public static string?ValidateModel(RenderPreviewModelSource?Source,string ExpectedPath){
         if(Source is null){return"A prepared model reference is required.";}
@@ -82,11 +86,19 @@ public static class RenderPreviewSkeletalValidation{
         return null;
     }
     internal static string?ValidatePath(string?Path,string Name,bool required){
-        if(string.IsNullOrEmpty(Path)){return required?Name+" is required.":null;}
+        if(string.IsNullOrEmpty(Path)){if(required){
+            return Name+" is required.";
+        }else{
+            return null;
+        }}
         if(Path!.Length>RenderPreviewAssetSource.MaximumPathLength||Path.IndexOf('\0')>=0){return Name+" is invalid.";}
         bool Rooted=Path.Length>=3&&Path[1]==':'&&(Path[2]=='\\'||Path[2]=='/')||Path.StartsWith("\\\\",System.StringComparison.Ordinal);
         if(!Rooted){return Name+" must be an absolute path.";}
         bool Gltf=Path.EndsWith(".glb",System.StringComparison.OrdinalIgnoreCase)||Path.EndsWith(".gltf",System.StringComparison.OrdinalIgnoreCase);
-        return Gltf?null:Name+" must be a .glb or .gltf file.";
+        if(Gltf){
+            return null;
+        }else{
+            return Name+" must be a .glb or .gltf file.";
+        }
     }
 }

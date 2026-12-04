@@ -220,19 +220,28 @@ public sealed class RenderPreviewRenderSession:IRenderPreviewSession{
         Skeletal=null;
         StaticAsset=null;
         bool EmptyScene=Scene.Objects.Length==0&&Scene.Asset is null&&string.IsNullOrEmpty(Scene.StaticAssetPath);
-        StageMeshCreateInfo[]Meshes=EmptyScene
-            ?[CreateEmptySentinelMesh()]
-            :new StageMeshCreateInfo[Scene.Meshes.Length];
-        StageMaterialCreateInfo[]Materials=EmptyScene
-            ?[new StageMaterialCreateInfo{
+        StageMeshCreateInfo[]Meshes;
+        if(EmptyScene){
+            Meshes=[CreateEmptySentinelMesh()];
+        }else{
+            Meshes=new StageMeshCreateInfo[Scene.Meshes.Length];
+        }
+        StageMaterialCreateInfo[]Materials;
+        if(EmptyScene){
+            Materials=[new StageMaterialCreateInfo{
                 BaseColorFactor=Vector4.Zero,
                 RoughnessFactor=1f,
                 MetallicFactor=0f,
-            }]
-            :new StageMaterialCreateInfo[Scene.Materials.Length];
-        StageObjectCreateInfo[]Objects=EmptyScene
-            ?[new StageObjectCreateInfo{MeshIndex=0,MaterialIndex=0}]
-            :new StageObjectCreateInfo[Scene.Objects.Length];
+            }];
+        }else{
+            Materials=new StageMaterialCreateInfo[Scene.Materials.Length];
+        }
+        StageObjectCreateInfo[]Objects;
+        if(EmptyScene){
+            Objects=[new StageObjectCreateInfo{MeshIndex=0,MaterialIndex=0}];
+        }else{
+            Objects=new StageObjectCreateInfo[Scene.Objects.Length];
+        }
         if(!EmptyScene){
             for(int Index=0;Index<Meshes.Length;Index++){
                 Meshes[Index]=ConvertMesh(Scene.Meshes[Index]);
@@ -264,9 +273,11 @@ public sealed class RenderPreviewRenderSession:IRenderPreviewSession{
             // 明示分の後ろへ、ホストが読み込んだスケルタルアセットのメッシュ・マテリアル・オブジェクトを足す（ADR-0090）。
             List<StageMeshCreateInfo>MeshList=[.. Meshes];
             List<StageMaterialCreateInfo>MaterialList=[.. Materials];
-            Skeletal=Reusable is not null&&Reusable.Matches(Asset)
-                ?Reusable.AppendTo(MeshList,MaterialList)
-                :RenderPreviewSkeletalAsset.Load(Asset,MeshList,MaterialList);
+            if(Reusable is not null&&Reusable.Matches(Asset)){
+                Skeletal=Reusable.AppendTo(MeshList,MaterialList);
+            }else{
+                Skeletal=RenderPreviewSkeletalAsset.Load(Asset,MeshList,MaterialList);
+            }
             List<StageObjectCreateInfo>ObjectList=[.. Objects];
             foreach(var Placement in Skeletal.ObjectPlacements){
                 ObjectList.Add(new StageObjectCreateInfo{MeshIndex=Placement.MeshIndex,MaterialIndex=Placement.MaterialIndex});
@@ -278,9 +289,11 @@ public sealed class RenderPreviewRenderSession:IRenderPreviewSession{
         if(!string.IsNullOrEmpty(Scene.StaticAssetPath)){
             List<StageMeshCreateInfo>MeshList=[.. Meshes];
             List<StageMaterialCreateInfo>MaterialList=[.. Materials];
-            StaticAsset=ReusableStatic is not null&&ReusableStatic.Matches(Scene.StaticModel)
-                ?ReusableStatic.AppendTo(MeshList,MaterialList)
-                :RenderPreviewStaticAsset.Load(Scene.StaticModel,MeshList,MaterialList);
+            if(ReusableStatic is not null&&ReusableStatic.Matches(Scene.StaticModel)){
+                StaticAsset=ReusableStatic.AppendTo(MeshList,MaterialList);
+            }else{
+                StaticAsset=RenderPreviewStaticAsset.Load(Scene.StaticModel,MeshList,MaterialList);
+            }
             List<StageObjectCreateInfo>ObjectList=[.. Objects];
             foreach(var Placement in StaticAsset.ObjectPlacements){
                 ObjectList.Add(new StageObjectCreateInfo{MeshIndex=Placement.MeshIndex,MaterialIndex=Placement.MaterialIndex});
@@ -363,7 +376,12 @@ public sealed class RenderPreviewRenderSession:IRenderPreviewSession{
             Positions[Index]=Vector3From(Source.Positions,Index);
             Vector3 Normal=Vector3From(Source.Normals,Index);
             Normals[Index]=Normal;
-            Vector3 Axis=MathF.Abs(Normal.Y)<0.999f?Vector3.UnitY:Vector3.UnitX;
+            Vector3 Axis;
+            if(MathF.Abs(Normal.Y)<0.999f){
+                Axis=Vector3.UnitY;
+            }else{
+                Axis=Vector3.UnitX;
+            }
             Vector3 Tangent=Vector3.Normalize(Vector3.Cross(Axis,Normal));
             Tangents[Index]=new Vector4(Tangent,1f);
         }

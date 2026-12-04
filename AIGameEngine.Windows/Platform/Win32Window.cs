@@ -258,7 +258,11 @@ public sealed unsafe class Win32Window:IDisposable{
                     // SYSKEYはDefWindowProcWへ渡す必要がある（Alt+F4、システムメニューなど）。通常の
                     // WM_KEYDOWNは、既定のテキスト入力やアクセラレーター動作を維持する必要がないゲームウィンドウのため、
                     // すべて処理済みとして消費する。
-                    return Msg==WM_SYSKEYDOWN?DefWindowProcW(Hwnd,Msg,WParam,LParam):0;
+                    if(Msg==WM_SYSKEYDOWN){
+                        return DefWindowProcW(Hwnd,Msg,WParam,LParam);
+                    }else{
+                        return 0;
+                    }
                 }
             case WM_KEYUP:
             case WM_SYSKEYUP:{
@@ -266,7 +270,11 @@ public sealed unsafe class Win32Window:IDisposable{
                     if(!this.IgnoreDeviceInput){
                         this.InputAdapter.RecordKey(VirtualKeyCode,false);
                     }
-                    return Msg==WM_SYSKEYUP?DefWindowProcW(Hwnd,Msg,WParam,LParam):0;
+                    if(Msg==WM_SYSKEYUP){
+                        return DefWindowProcW(Hwnd,Msg,WParam,LParam);
+                    }else{
+                        return 0;
+                    }
                 }
             case WM_KILLFOCUS:
                 // 別ウィンドウが入力フォーカスを持っている間、キー状態は確実に追跡できない。Alt+Tab中に押したキーが復帰後も「押しっぱなし」にならないよう、

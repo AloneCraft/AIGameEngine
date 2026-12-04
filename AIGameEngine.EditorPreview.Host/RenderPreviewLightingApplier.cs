@@ -50,7 +50,13 @@ internal static class RenderPreviewLightingApplier{
             Server.AddSpotLight(new SpotLightSubmission(ToVector(Source.Position),Vector3.Normalize(ToVector(Source.Forward)),Color(Source.Color),new LuminousFlux(Source.FluxLumens),new LightRange(Source.RangeMeters),new SpotConeAngles(Source.InnerConeDegrees,Source.OuterConeDegrees),Shadow(Source.CastsShadows,Source.ShadowPriority,Source.ShadowBiasMeters)));
         }
     }
-    private static LightShadowSettings?Shadow(bool Casts,int Priority,float BiasMeters)=>Casts?new LightShadowSettings(Priority,new ShadowBias(BiasMeters)):null;
+    private static LightShadowSettings?Shadow(bool Casts,int Priority,float BiasMeters){
+        if(Casts){
+            return new LightShadowSettings(Priority,new ShadowBias(BiasMeters));
+        }else{
+            return null;
+        }
+    }
     private static LinearLightColor Color(float[]Values)=>new(Values[0],Values[1],Values[2]);
     private static Vector3 ToVector(float[]Values)=>new(Values[0],Values[1],Values[2]);
     private static byte ToByte(float Display)=>(byte)MathF.Round(Math.Min(Math.Max(Display,0f),1f)*255f);

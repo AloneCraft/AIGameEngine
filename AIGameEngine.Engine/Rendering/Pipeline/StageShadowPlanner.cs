@@ -21,7 +21,12 @@ public static class StageShadowPlanner{
             return false;
         }
         Vector3 Forward=Vector3.Normalize(Direction);
-        Vector3 Up=MathF.Abs(Vector3.Dot(Forward,Vector3.UnitY))>0.99f?Vector3.UnitX:Vector3.UnitY;
+        Vector3 Up;
+        if(MathF.Abs(Vector3.Dot(Forward,Vector3.UnitY))>0.99f){
+            Up=Vector3.UnitX;
+        }else{
+            Up=Vector3.UnitY;
+        }
         float OuterHalfAngleRadians=MathF.Acos(Math.Clamp(OuterConeCos,-1f,1f));
         float FieldOfView=Math.Clamp(OuterHalfAngleRadians*2f,0.01f,MathF.PI-0.01f);
         float NearZ=Math.Clamp(Range*0.005f,0.01f,0.1f);

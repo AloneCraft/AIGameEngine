@@ -44,8 +44,11 @@ public readonly record struct FixedScalar<TFormat>(TFormat Raw):
     public static FixedScalar<TFormat>FromInt64(long Value){
         Span<ulong>Source=stackalloc ulong[1]{unchecked((ulong)Value)};
         Span<ulong>Output=stackalloc ulong[Words];
-        return FixedArithmetic.TryRescale(Source,0,FractionalBits,Output)
-            ?new(TFormat.FromWords(Output)):throw new OverflowException();
+        if(FixedArithmetic.TryRescale(Source,0,FractionalBits,Output)){
+            return new(TFormat.FromWords(Output));
+        }else{
+            throw new OverflowException();
+        }
     }
     /// <summary>範囲や小数部を失わずに別の固定小数点形式へ変換できる場合だけ成功する。</summary>
     public bool TryConvertExactly<TDestination>(out FixedScalar<TDestination>Result)
@@ -89,12 +92,27 @@ public readonly record struct FixedScalar<TFormat>(TFormat Raw):
         TryBinary(Left,Right,Operation.Multiply,out Result);
     public static bool TryDivide(FixedScalar<TFormat>Left,FixedScalar<TFormat>Right,out FixedScalar<TFormat>Result)=>
         TryBinary(Left,Right,Operation.Divide,out Result);
-    public static FixedScalar<TFormat>operator+(FixedScalar<TFormat>Left,FixedScalar<TFormat>Right)=>
-        TryAdd(Left,Right,out var Result)?Result:throw new OverflowException();
-    public static FixedScalar<TFormat>operator-(FixedScalar<TFormat>Left,FixedScalar<TFormat>Right)=>
-        TrySubtract(Left,Right,out var Result)?Result:throw new OverflowException();
-    public static FixedScalar<TFormat>operator*(FixedScalar<TFormat>Left,FixedScalar<TFormat>Right)=>
-        TryMultiply(Left,Right,out var Result)?Result:throw new OverflowException();
+    public static FixedScalar<TFormat>operator+(FixedScalar<TFormat>Left,FixedScalar<TFormat>Right){
+        if(TryAdd(Left,Right,out var Result)){
+            return Result;
+        }else{
+            throw new OverflowException();
+        }
+    }
+    public static FixedScalar<TFormat>operator-(FixedScalar<TFormat>Left,FixedScalar<TFormat>Right){
+        if(TrySubtract(Left,Right,out var Result)){
+            return Result;
+        }else{
+            throw new OverflowException();
+        }
+    }
+    public static FixedScalar<TFormat>operator*(FixedScalar<TFormat>Left,FixedScalar<TFormat>Right){
+        if(TryMultiply(Left,Right,out var Result)){
+            return Result;
+        }else{
+            throw new OverflowException();
+        }
+    }
     public static FixedScalar<TFormat>operator/(FixedScalar<TFormat>Left,FixedScalar<TFormat>Right){
         if(TryDivide(Left,Right,out var Result)){return Result;}
         if(Compare(Right,Zero)==0){throw new DivideByZeroException();}

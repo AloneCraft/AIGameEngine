@@ -132,7 +132,11 @@ public sealed unsafe class GraphicsDevice:IDisposable{
     }
     private static int QueryResourceBindingTier(ID3D12Device*Device){
         D3D12_FEATURE_DATA_D3D12_OPTIONS Options=default;
-        return Device->CheckFeatureSupport(D3D12_FEATURE.D3D12_FEATURE_D3D12_OPTIONS,&Options,(uint)sizeof(D3D12_FEATURE_DATA_D3D12_OPTIONS)).SUCCEEDED?(int)Options.ResourceBindingTier:0;
+        if(Device->CheckFeatureSupport(D3D12_FEATURE.D3D12_FEATURE_D3D12_OPTIONS,&Options,(uint)sizeof(D3D12_FEATURE_DATA_D3D12_OPTIONS)).SUCCEEDED){
+            return(int)Options.ResourceBindingTier;
+        }else{
+            return 0;
+        }
     }
     private void EnableDebugLayer(bool EnableGpuBasedValidation){
         ID3D12Debug1*DebugController;

@@ -19,7 +19,12 @@ internal sealed class PortableSurfaceSkyOcclusion {
                 this.Cached=[];
             }
         }
-        byte[] Next=string.IsNullOrEmpty(Path)?Array.Empty<byte>():this.Cached;
+        byte[] Next;
+        if(string.IsNullOrEmpty(Path)){
+            Next=Array.Empty<byte>();
+        }else{
+            Next=this.Cached;
+        }
         if(ReferenceEquals(this.Packet,Next)){return;}
         this.Packet=Next;
         this.Revision++;

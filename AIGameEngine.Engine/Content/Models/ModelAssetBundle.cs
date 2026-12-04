@@ -100,9 +100,13 @@ public sealed class ModelAssetBundle:IDisposable,IAsyncDisposable{
         if(!this.Manifest.TryResolve(Reference.Key,out var Entry)||Entry is null||Entry.Reference!=Reference){throw new InvalidDataException("Model payload reference differs from its declared dependency closure.");}
         return Entry;
     }
-    private Hash256 ResolveAddress(AssetArtifactReference Reference)=>
-        !this.PortableReferences.IsDefault&&this.PortableReferences.Contains(Reference)&&this.Index.TryResolve(Reference,out var Address)
-            ?Address:this.RequireReference(Reference).Address;
+    private Hash256 ResolveAddress(AssetArtifactReference Reference){
+        if(!this.PortableReferences.IsDefault&&this.PortableReferences.Contains(Reference)&&this.Index.TryResolve(Reference,out var Address)){
+            return Address;
+        }else{
+            return this.RequireReference(Reference).Address;
+        }
+    }
     private delegate T PayloadReader<T>(ReadOnlySpan<byte>Bytes);
     private async Task<T>RetainAsync<T>(AssetArtifactReference Reference,ContentArtifactKind Kind,PayloadReader<T>Decode,CancellationToken CancellationToken)where T:notnull{
         if(this.Store is null){

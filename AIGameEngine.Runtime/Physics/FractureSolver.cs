@@ -60,7 +60,11 @@ public readonly record struct FractureSettings(LogicalScalar ClusterStrengthScal
     public static LogicalScalar RetentionFor(LogicalScalar DecayPerSecond,int TicksPerSecond){
         if(DecayPerSecond<LogicalScalar.Zero||TicksPerSecond<=0){throw new ArgumentOutOfRangeException(nameof(DecayPerSecond),"The strain decay must be zero or more and the tick rate positive.");}
         var Kept=LogicalScalar.One-DecayPerSecond/LogicalScalar.FromInt64(TicksPerSecond);
-        return Kept<LogicalScalar.Zero?LogicalScalar.Zero:Kept;
+        if(Kept<LogicalScalar.Zero){
+            return LogicalScalar.Zero;
+        }else{
+            return Kept;
+        }
     }
 }
 /// <summary>ステップ中に切れたボンドと、それを切ったひずみ（内部ひずみとこのティックのひずみの合計）。</summary>
@@ -186,7 +190,13 @@ public sealed class FractureState{
     public IEnumerable<FracturePiece>Pieces=>this.LivePieces.Values;
     public int PieceCount=>this.LivePieces.Count;
     /// <summary>この破片を含む生存中の破片。破片が削除済みなら null。</summary>
-    public FracturePiece?PieceOf(int Fragment)=>this.LivePieces.TryGetValue(this.PieceOfFragment[Fragment],out var Piece)?Piece:null;
+    public FracturePiece?PieceOf(int Fragment){
+        if(this.LivePieces.TryGetValue(this.PieceOfFragment[Fragment],out var Piece)){
+            return Piece;
+        }else{
+            return null;
+        }
+    }
     public bool TryGetPiece(int Id,out FracturePiece Piece)=>this.LivePieces.TryGetValue(Id,out Piece!);
     /// <summary>
     /// 元形状の座標枠にある点を含む、<paramref name="Piece"/> の破片。ボロノイサイトが最も近い破片を選ぶ（調理済みの破片はサイトのセルと完全に一致する）。バージョン1のアセットには
@@ -351,7 +361,11 @@ public sealed class FractureState{
                 Began.Add(Child);
             }
         }
-        return Ended.Count==0?FractureStep.None:new FractureStep(Ended,Began);
+        if(Ended.Count==0){
+            return FractureStep.None;
+        }else{
+            return new FractureStep(Ended,Began);
+        }
     }
     /// <summary>破片を削除する（寿命切れ、または破片数の上限到達）。その破片には以後ひずみを加えず、どの破片にも属さない状態にする。</summary>
     public bool Remove(int PieceId)=>this.LivePieces.Remove(PieceId);

@@ -100,7 +100,11 @@ public sealed partial class BrowserFilesPane{
     });
     private void UpdatePlaceModelButton(bool Ready){
         var CanPlace=this.IsScene&&this.Files.SelectedItem is string Path&&Path.EndsWith(".glb",StringComparison.OrdinalIgnoreCase);
-        this.PlaceModel.Visibility=CanPlace?Visibility.Visible:Visibility.Collapsed;
+        if(CanPlace){
+            this.PlaceModel.Visibility=Visibility.Visible;
+        }else{
+            this.PlaceModel.Visibility=Visibility.Collapsed;
+        }
         this.PlaceModel.IsEnabled=CanPlace&&Ready;
     }
     private async void PlaceContentModel(object Sender,RoutedEventArgs Args)=>await this.Run(async()=>{
@@ -167,7 +171,11 @@ public sealed partial class BrowserFilesPane{
     }
     private void ToggleContentPlayback(object Sender,RoutedEventArgs Args){
         var Button=(ToggleButton)Sender;
-        Button.Content=Button.IsChecked==true?"一時停止":"再生";
+        if(Button.IsChecked==true){
+            Button.Content="一時停止";
+        }else{
+            Button.Content="再生";
+        }
         this.UpdateContentPlayback();
     }
     private void UpdateContentPlayback(){

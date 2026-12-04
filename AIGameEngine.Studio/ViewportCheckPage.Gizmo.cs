@@ -22,7 +22,11 @@ public sealed partial class ViewportCheckPage{
     private void DrawWorkspaceGizmo(){
         if(this.WorkspaceAxes==null){return;}
         var CanDraw=this.ViewportOpen&&this.WorkspaceGeometry!=null&&this.Viewport.IsWebGpuInitialized==true;
-        this.WorkspaceTransformTools.Visibility=CanDraw?Visibility.Visible:Visibility.Collapsed;
+        if(CanDraw){
+            this.WorkspaceTransformTools.Visibility=Visibility.Visible;
+        }else{
+            this.WorkspaceTransformTools.Visibility=Visibility.Collapsed;
+        }
         if(this.DraggingWorkspaceAxis){return;}
         SceneGizmoOverlay.Draw(this.WorkspaceAxes,CanDraw?this.RefreshWorkspaceGizmo():null);
     }
@@ -40,8 +44,11 @@ public sealed partial class ViewportCheckPage{
         Gizmo.SetView(Camera,Size);
         Gizmo.Mode=(this.TransformMode.SelectedItem as ComboBoxItem)?.Tag as string??"Position";
         Gizmo.LocalSpace=this.WorkspaceLocal.IsChecked==true;
-        Gizmo.RotationSnapDegrees=this.WorkspaceSnap.IsChecked==true&&this.WorkspaceSnapStep.SelectedItem is ComboBoxItem Item
-            ?float.Parse((string)Item.Tag,System.Globalization.CultureInfo.InvariantCulture):0;
+        if(this.WorkspaceSnap.IsChecked==true&&this.WorkspaceSnapStep.SelectedItem is ComboBoxItem Item){
+            Gizmo.RotationSnapDegrees=float.Parse((string)Item.Tag,System.Globalization.CultureInfo.InvariantCulture);
+        }else{
+            Gizmo.RotationSnapDegrees=0;
+        }
         return Gizmo;
     }
     private void ChangeTransformMode(object Sender,RoutedEventArgs Args){

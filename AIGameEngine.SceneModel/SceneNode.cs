@@ -37,7 +37,15 @@ internal sealed class SceneNode(
     /// <summary><c>Children = [ … ]</c>の<c>[ … ]</c>。子ノード追加時の挿入先。</summary>
     internal SceneSourceLocation?ChildrenListLocation{get;}=ChildrenListLocation;
     /// <summary>UI表示用。<c>Name</c>が無いノードもHierarchyでは何か表示する必要がある。</summary>
-    internal string DisplayName=>this.Name is{Length:>0}Value?Value:this.Path.ToDisplayString();
+    internal string DisplayName{
+        get{
+            if(this.Name is{Length:>0}Value){
+                return Value;
+            }else{
+                return this.Path.ToDisplayString();
+            }
+        }
+    }
     internal SceneComponent?FindComponent(string TypeFullyQualifiedName){
         foreach(var Component in this.Components){
             if(string.Equals(Component.TypeFullyQualifiedName,TypeFullyQualifiedName,StringComparison.Ordinal)){

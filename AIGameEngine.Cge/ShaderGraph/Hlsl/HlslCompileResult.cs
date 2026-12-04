@@ -13,10 +13,13 @@ public sealed class HlslCompileResult{
     /// <summary>実際のコンパイルで得た DXC_OUT_REFLECTION データ。成果物エントリのメタデータとは別。</summary>
     public byte[]DxcReflection{get;}
     public IReadOnlyList<HlslDiagnostic>Diagnostics{get;}
-    public static HlslCompileResult Succeeded(byte[]Bytecode,IReadOnlyList<HlslDiagnostic>Diagnostics,byte[]?DxcReflection=null)=>
-        Bytecode.Length==0
-            ?throw new ArgumentException("A successful compile result must carry non-empty bytecode.",nameof(Bytecode))
-            :new HlslCompileResult(true,Bytecode,Diagnostics,DxcReflection);
+    public static HlslCompileResult Succeeded(byte[]Bytecode,IReadOnlyList<HlslDiagnostic>Diagnostics,byte[]?DxcReflection=null){
+        if(Bytecode.Length==0){
+            throw new ArgumentException("A successful compile result must carry non-empty bytecode.",nameof(Bytecode));
+        }else{
+            return new HlslCompileResult(true,Bytecode,Diagnostics,DxcReflection);
+        }
+    }
     public static HlslCompileResult Failed(IReadOnlyList<HlslDiagnostic>Diagnostics)=>
         new(false,EmptyBytecode,Diagnostics);
 }

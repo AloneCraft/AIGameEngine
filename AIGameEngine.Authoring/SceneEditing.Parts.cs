@@ -10,7 +10,11 @@ public static partial class SceneEditing{
         }
         bool Hierarchy=Node["children"]is JsonArray{Count:>0};
         var Part=CaptureNode(Node,Hierarchy);
-        Part["version"]=Hierarchy?2:1;
+        if(Hierarchy){
+            Part["version"]=2;
+        }else{
+            Part["version"]=1;
+        }
         ValidatePart(Part);
         return Format(Part);
     }

@@ -81,7 +81,11 @@ internal static class FixedAngleMath<T>where T:struct,IFixedMathScalar<T>{
         if(!T.TryDivide(Steep?AbsoluteX:AbsoluteY,Steep?AbsoluteY:AbsoluteX,out var Ratio)||!TryAtanUnit(Ratio,out var Base)){return false;}
         if(Steep){Base=HalfPi-Base;}
         if(X<T.Zero){Base=Pi-Base;}
-        Angle=Y<T.Zero?-Base:Base;
+        if(Y<T.Zero){
+            Angle=-Base;
+        }else{
+            Angle=Base;
+        }
         return true;
     }
     /// <summary>0 ≤ value ≤ 1 における atan(<paramref name="Value"/>)。</summary>
@@ -108,7 +112,11 @@ internal static class FixedAngleMath<T>where T:struct,IFixedMathScalar<T>{
         var Terms=new T[T.FractionalPrecision<=64?17:(T.FractionalPrecision+15)/4];
         for(var Index=0;Index<Terms.Length;Index++){
             var Term=Reciprocal(2*Index+1);
-            Terms[Index]=Index%2==0?Term:-Term;
+            if(Index%2==0){
+                Terms[Index]=Term;
+            }else{
+                Terms[Index]=-Term;
+            }
         }
         return Terms;
     }
@@ -149,7 +157,17 @@ internal static class FixedAngleMath<T>where T:struct,IFixedMathScalar<T>{
     }
     private static T PositiveResidue(T Value,T Modulus){
         var Residue=Value%Modulus;
-        return Residue<T.Zero?Residue+Modulus:Residue;
+        if(Residue<T.Zero){
+            return Residue+Modulus;
+        }else{
+            return Residue;
+        }
     }
-    private static T AddModulo(T Left,T Right,T Modulus)=>Left>=Modulus-Right?Left-(Modulus-Right):Left+Right;
+    private static T AddModulo(T Left,T Right,T Modulus){
+        if(Left>=Modulus-Right){
+            return Left-(Modulus-Right);
+        }else{
+            return Left+Right;
+        }
+    }
 }

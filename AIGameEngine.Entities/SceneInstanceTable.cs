@@ -48,12 +48,20 @@ internal sealed class SceneInstanceTable{
             return null;
         }
         SceneInstanceSlot Slot=this.Slots[Instance.Slot];
-        return Slot.Alive&&Slot.Version==Instance.Version?Slot:null;
+        if(Slot.Alive&&Slot.Version==Instance.Version){
+            return Slot;
+        }else{
+            return null;
+        }
     }
     internal SceneInstanceSlot?ResolvePending(SceneInstance Instance){
         if((uint)Instance.Slot>=(uint)this.Slots.Count){return null;}
         SceneInstanceSlot Slot=this.Slots[Instance.Slot];
-        return(Slot.Alive||Slot.Reserved)&&Slot.Version==Instance.Version?Slot:null;
+        if((Slot.Alive||Slot.Reserved)&&Slot.Version==Instance.Version){
+            return Slot;
+        }else{
+            return null;
+        }
     }
     internal void Activate(SceneInstance Instance){
         if(this.ResolvePending(Instance)is not{}Slot||!Slot.Reserved){
@@ -81,6 +89,10 @@ internal sealed class SceneInstanceTable{
             return SceneInstance.None;
         }
         SceneInstanceSlot Slot=this.Slots[SlotIndex];
-        return Slot.Alive?new SceneInstance(SlotIndex,Slot.Version):SceneInstance.None;
+        if(Slot.Alive){
+            return new SceneInstance(SlotIndex,Slot.Version);
+        }else{
+            return SceneInstance.None;
+        }
     }
 }

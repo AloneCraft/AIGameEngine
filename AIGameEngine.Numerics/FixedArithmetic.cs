@@ -11,7 +11,11 @@ internal static class FixedArithmetic{
             if(Subtract){
                 var Subtrahend=(UInt128)Right[Index]+Carry;
                 Value[Index]=unchecked(Left[Index]-(ulong)Subtrahend);
-                Carry=Subtrahend>Left[Index]?1UL:0UL;
+                if(Subtrahend>Left[Index]){
+                    Carry=1UL;
+                }else{
+                    Carry=0UL;
+                }
             }else{
                 var Sum=(UInt128)Left[Index]+Right[Index]+Carry;
                 Value[Index]=(ulong)Sum;
@@ -162,7 +166,15 @@ internal static class FixedArithmetic{
         if(Negative&&HasRemainder){Q++;}
         var Limit=Negative?(UInt128)long.MaxValue+1:(UInt128)long.MaxValue;
         if(Q>Limit){return false;}
-        Result=Negative?(Q==(UInt128)long.MaxValue+1?long.MinValue:-(long)Q):(long)Q;return true;
+        if(Negative){
+            if(Q==(UInt128)long.MaxValue+1){
+                Result=long.MinValue;
+            }else{
+                Result=-(long)Q;
+            }
+        }else{
+            Result=(long)Q;
+        }return true;
     }
     internal static bool TryRescale(ReadOnlySpan<ulong>Source,int SourceFractionalBits,int TargetFractionalBits,Span<ulong>Destination){
         if(Source.Length is<1 or>4||Destination.Length is<1 or>4){throw new ArgumentException("Fixed storage must be 64 through 256 bits.");}
@@ -329,7 +341,11 @@ internal static class FixedArithmetic{
             var Subtrahend=(UInt128)Right[Index]+Borrow;
             var Digit=Left[Index];
             Left[Index]=unchecked(Digit-(ulong)Subtrahend);
-            Borrow=Subtrahend>Digit?1UL:0UL;
+            if(Subtrahend>Digit){
+                Borrow=1UL;
+            }else{
+                Borrow=0UL;
+            }
         }
     }
     private static void ShiftSmall(Span<ulong>Value,int Shift){

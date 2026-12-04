@@ -142,9 +142,11 @@ public struct RenderCamera{
     /// </summary>
     public readonly Vector3 GetUp(){
         Vector3 Forward=this.GetForward();
-        return TryNormalizeOrientation(Forward,this.Up,out _,out Vector3 Up)
-            ?Up
-            :GetFallbackUp(Forward);
+        if(TryNormalizeOrientation(Forward,this.Up,out _,out Vector3 Up)){
+            return Up;
+        }else{
+            return GetFallbackUp(Forward);
+        }
     }
     /// <summary>
     /// 解決済み Transform の基底をこのカメラに適用する。<paramref name="Forward"/> は Transform のローカル +Z 方向、
@@ -191,7 +193,12 @@ public struct RenderCamera{
         return true;
     }
     private static Vector3 GetFallbackUp(Vector3 Forward){
-        Vector3 Reference=MathF.Abs(Forward.Y)<0.999f?Vector3.UnitY:Vector3.UnitZ;
+        Vector3 Reference;
+        if(MathF.Abs(Forward.Y)<0.999f){
+            Reference=Vector3.UnitY;
+        }else{
+            Reference=Vector3.UnitZ;
+        }
         Vector3 Orthogonal=Reference-(Forward*Vector3.Dot(Reference,Forward));
         return Vector3.Normalize(Orthogonal);
     }

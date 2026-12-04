@@ -33,8 +33,11 @@ internal sealed class PortableProbeInstanceTree{
         this.Rebuild=true;
     }
     internal void Set(int Index,PortableReceiverMesh Mesh,Matrix4x4 Inverse,bool Invertible){
-        this.InstanceBounds[Index]=Invertible&&Mesh.TryGetBounds(out var Min,out var Max)
-            ?Project(Min,Max,Inverse):Empty;
+        if(Invertible&&Mesh.TryGetBounds(out var Min,out var Max)){
+            this.InstanceBounds[Index]=Project(Min,Max,Inverse);
+        }else{
+            this.InstanceBounds[Index]=Empty;
+        }
         this.Dirty=true;
     }
     private static Bounds Project(Vector3 Min,Vector3 Max,Matrix4x4 Inverse){
@@ -69,7 +72,11 @@ internal sealed class PortableProbeInstanceTree{
         }else if(this.Dirty){
             for(int Index=this.Nodes[0].End-1;Index>=0;Index--){
                 ref var Node=ref this.Nodes[Index];
-                Node.Box=Node.Count!=0?this.Union(Node.First,Node.Count):Merge(this.Nodes[Index+1].Box,this.Nodes[this.Nodes[Index+1].End].Box);
+                if(Node.Count!=0){
+                    Node.Box=this.Union(Node.First,Node.Count);
+                }else{
+                    Node.Box=Merge(this.Nodes[Index+1].Box,this.Nodes[this.Nodes[Index+1].End].Box);
+                }
             }
         }
         this.Rebuild=this.Dirty=false;
@@ -78,13 +85,24 @@ internal sealed class PortableProbeInstanceTree{
         var Box=this.Union(First,Count);
         var Extent=Box.Max-Box.Min;
         if(Count<=LeafSize){this.Nodes[Index]=new(Box,Index+1,First,Count);return Index+1;}
-        int Axis=Extent.X>=Extent.Y&&Extent.X>=Extent.Z?0:Extent.Y>=Extent.Z?1:2;
+        int Axis;
+        if(Extent.X>=Extent.Y&&Extent.X>=Extent.Z){
+            Axis=0;
+        }else if(Extent.Y>=Extent.Z){
+            Axis=1;
+        }else{
+            Axis=2;
+        }
         Array.Sort(this.Order,First,Count,Comparer<int>.Create((A,B)=>{
             var Left=this.InstanceBounds[A];var Right=this.InstanceBounds[B];
             var X=Left.Valid?Left.Min[Axis]+Left.Max[Axis]:0;
             var Y=Right.Valid?Right.Min[Axis]+Right.Max[Axis]:0;
             int Order=X.CompareTo(Y);
-            return Order!=0?Order:A.CompareTo(B);
+            if(Order!=0){
+                return Order;
+            }else{
+                return A.CompareTo(B);
+            }
         }));
         int Half=Count/2;
         int RightIndex=this.Build(Index+1,First,Half);

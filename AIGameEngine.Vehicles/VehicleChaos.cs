@@ -20,12 +20,50 @@ public static class VehicleChaos{
     public static readonly LogicalScalar SmallNumber=LogicalScalar.ParseInvariant("0.00000001");
     /// <summary>UE の KINDA_SMALL_NUMBER(1e-4)。</summary>
     public static readonly LogicalScalar KindaSmallNumber=LogicalScalar.ParseInvariant("0.0001");
-    public static LogicalScalar Abs(LogicalScalar Value)=>Value<LogicalScalar.Zero?-Value:Value;
-    public static LogicalScalar Min(LogicalScalar Left,LogicalScalar Right)=>Left<Right?Left:Right;
-    public static LogicalScalar Max(LogicalScalar Left,LogicalScalar Right)=>Left>Right?Left:Right;
-    public static LogicalScalar Clamp(LogicalScalar Value,LogicalScalar Minimum,LogicalScalar Maximum)=>Value<Minimum?Minimum:Value>Maximum?Maximum:Value;
-    public static LogicalScalar Sqrt(LogicalScalar Value)=>LogicalScalar.TrySquareRoot(Max(Value,LogicalScalar.Zero),out var Result)?Result:throw new OverflowException();
-    public static LogicalScalar Atan2(LogicalScalar Y,LogicalScalar X)=>LogicalMath.TryAtan2(Y,X,out var Result)?Result:throw new OverflowException();
+    public static LogicalScalar Abs(LogicalScalar Value){
+        if(Value<LogicalScalar.Zero){
+            return-Value;
+        }else{
+            return Value;
+        }
+    }
+    public static LogicalScalar Min(LogicalScalar Left,LogicalScalar Right){
+        if(Left<Right){
+            return Left;
+        }else{
+            return Right;
+        }
+    }
+    public static LogicalScalar Max(LogicalScalar Left,LogicalScalar Right){
+        if(Left>Right){
+            return Left;
+        }else{
+            return Right;
+        }
+    }
+    public static LogicalScalar Clamp(LogicalScalar Value,LogicalScalar Minimum,LogicalScalar Maximum){
+        if(Value<Minimum){
+            return Minimum;
+        }else if(Value>Maximum){
+            return Maximum;
+        }else{
+            return Value;
+        }
+    }
+    public static LogicalScalar Sqrt(LogicalScalar Value){
+        if(LogicalScalar.TrySquareRoot(Max(Value,LogicalScalar.Zero),out var Result)){
+            return Result;
+        }else{
+            throw new OverflowException();
+        }
+    }
+    public static LogicalScalar Atan2(LogicalScalar Y,LogicalScalar X){
+        if(LogicalMath.TryAtan2(Y,X,out var Result)){
+            return Result;
+        }else{
+            throw new OverflowException();
+        }
+    }
     public static void SinCos(LogicalScalar Radians,out LogicalScalar Sin,out LogicalScalar Cos){
         if(!LogicalMath.TrySinCos(Radians,out Sin,out Cos)){throw new OverflowException();}
     }
@@ -38,7 +76,11 @@ public static class VehicleChaos{
             if(Time<Next.Time){
                 var Previous=Keys[Index-1];
                 var Span=Next.Time-Previous.Time;
-                return Span<=LogicalScalar.Zero?Next.Value:Previous.Value+(Next.Value-Previous.Value)*((Time-Previous.Time)/Span);
+                if(Span<=LogicalScalar.Zero){
+                    return Next.Value;
+                }else{
+                    return Previous.Value+(Next.Value-Previous.Value)*((Time-Previous.Time)/Span);
+                }
             }
         }
         return Keys[^1].Value;
@@ -51,7 +93,11 @@ public static class VehicleChaos{
             if(!Found||Key.Value>Result){Result=Key.Value;}
             Found=true;
         }
-        return Found&&Result>LogicalScalar.Zero?Result:LogicalScalar.One;
+        if(Found&&Result>LogicalScalar.Zero){
+            return Result;
+        }else{
+            return LogicalScalar.One;
+        }
     }
     /// <summary>
     /// UE が設定を物理へ渡すときの標本(FillEngineSetup・FillSteeringSetup): 0 から <paramref name="MaximumTime"/> を 20 等分した 21 点で、値を最大値で割る。
@@ -99,14 +145,26 @@ public static class VehicleChaos{
         return Current+Clamp(Delta,-MaximumDelta,MaximumDelta);
     }
     /// <summary>UE の CalcControlFunction(線形か、符号を保った二乗)。</summary>
-    public static LogicalScalar ControlFunction(in VehicleInputRate Rate,LogicalScalar Value)=>Rate.Curve==VehicleInputCurve.Squared
-        ?(Value<LogicalScalar.Zero?-(Value*Value):Value*Value)
-        :Value;
+    public static LogicalScalar ControlFunction(in VehicleInputRate Rate,LogicalScalar Value){
+        if(Rate.Curve==VehicleInputCurve.Squared){
+            if(Value<LogicalScalar.Zero){
+                return-(Value*Value);
+            }else{
+                return Value*Value;
+            }
+        }else{
+            return Value;
+        }
+    }
     /// <summary>UE の FVehicleUtility::CalculateSlipAngle: 横の速さが 0.05 cm/s を超えるときだけ |atan2(横, 前)| を 0 から π/2 に折り返した角(rad)。</summary>
     public static LogicalScalar SlipAngle(LogicalScalar Lateral,LogicalScalar Longitudinal){
         if(Abs(Lateral)<=LateralSpeedThreshold){return LogicalScalar.Zero;}
         var Value=Abs(Atan2(Lateral,Longitudinal));
-        return Value>LogicalMath.HalfPi?LogicalMath.Pi-Value:Value;
+        if(Value>LogicalMath.HalfPi){
+            return LogicalMath.Pi-Value;
+        }else{
+            return Value;
+        }
     }
     private static readonly LogicalScalar LateralSpeedThreshold=LogicalScalar.ParseInvariant("0.0005");
     /// <summary>
@@ -212,7 +270,11 @@ public sealed class VehicleAckermann{
     public LogicalScalar SteeringAngle(LogicalScalar Input,LogicalScalar MaximumSteerDegrees,LogicalScalar WheelSide){
         this.Angles(-Input,out var Left,out var Right);
         var Angle=WheelSide<LogicalScalar.Zero?-Left:Right;
-        return this.MaximumAngle.IsZero?LogicalScalar.Zero:Angle*(MaximumSteerDegrees/this.MaximumAngle);
+        if(this.MaximumAngle.IsZero){
+            return LogicalScalar.Zero;
+        }else{
+            return Angle*(MaximumSteerDegrees/this.MaximumAngle);
+        }
     }
     private LogicalScalar LinkAngle(bool Flip,LogicalScalar Input){
         if(Flip){Input=-Input;}
@@ -336,8 +398,16 @@ public sealed class VehicleTuning{
         this.HasEngine=Setup.Engine.TorqueCurve.Length>0;
         this.TorqueSamples=VehicleChaos.Sample(Setup.Engine.TorqueCurve,Setup.Engine.MaxRpm);
         var SteeringKeys=Setup.Steering.SteeringCurve;
-        this.SteeringCurveMaximum=SteeringKeys.Length>0?SteeringKeys[^1].Time:LogicalScalar.Zero;
-        this.SteeringSamples=SteeringKeys.Length>0?VehicleChaos.Sample(SteeringKeys,this.SteeringCurveMaximum):[LogicalScalar.One];
+        if(SteeringKeys.Length>0){
+            this.SteeringCurveMaximum=SteeringKeys[^1].Time;
+        }else{
+            this.SteeringCurveMaximum=LogicalScalar.Zero;
+        }
+        if(SteeringKeys.Length>0){
+            this.SteeringSamples=VehicleChaos.Sample(SteeringKeys,this.SteeringCurveMaximum);
+        }else{
+            this.SteeringSamples=[LogicalScalar.One];
+        }
         var Hundred=LogicalScalar.FromInt64(100);
         this.Ackermann=new VehicleAckermann(MaximumSide*LogicalScalar.FromInt64(2)*Hundred,MaximumForward*LogicalScalar.FromInt64(2)*Hundred);
         var Area=Setup.ChassisWidth*Setup.ChassisHeight;

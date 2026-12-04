@@ -23,7 +23,11 @@ public sealed record ModelSkinData(string Name,int SkeletonIndex,ImmutableArray<
         for(int Slot=0;Slot<Indices.Length;Slot++){
             int Joint=this.JointMap[Slot];
             if((uint)Joint>=(uint)JointCount){throw new InvalidDataException("Skin references an invalid skeleton joint.");}
-            Indices[Slot]=Assigned[Joint]?Count++:Joint;
+            if(Assigned[Joint]){
+                Indices[Slot]=Count++;
+            }else{
+                Indices[Slot]=Joint;
+            }
             Assigned[Joint]=true;
         }
         if(Count>65535){throw new InvalidDataException("Skin palette exceeds 65535 entries.");}

@@ -347,9 +347,19 @@ public sealed class PhysicsReferenceFrameSpec{
         var Shape=new Collider{Shape=Round?ColliderShape.Sphere:ColliderShape.Box,Radius=1,HalfExtents=new(1,1,1),Material=Material};
         if(Motion==3){Shape.Center=new(4,0,0);}
         var Surface=new Entity(2,1);
-        Logical.Vector3 SurfacePosition=Motion==0?new(5,0,0):default;
+        Logical.Vector3 SurfacePosition;
+        if(Motion==0){
+            SurfacePosition=new(5,0,0);
+        }else{
+            SurfacePosition=default;
+        }
         var SurfaceVelocity=new PhysicsVelocity{Linear=Kinematic&&Motion==0?new(3,0,0):default};
-        RigidBody?SurfaceBody=Kinematic?new RigidBody{Mass=1,MotionType=PhysicsMotionType.Kinematic}:null;
+        RigidBody?SurfaceBody;
+        if(Kinematic){
+            SurfaceBody=new RigidBody{Mass=1,MotionType=PhysicsMotionType.Kinematic};
+        }else{
+            SurfaceBody=null;
+        }
         Registry.Get(Target).ApplyBody(new(Surface,2,Shape,SurfaceBody,SurfacePosition,LogicalQuaternion.Identity,SurfaceVelocity));
         var Start=Motion switch{0=>new Logical.Vector3(2,0,0),1=>new(-4,Height,Height),3=>new(3,3,0),_=>default};
         var Ball=new Entity(1,1);
@@ -450,7 +460,12 @@ public sealed class PhysicsReferenceFrameSpec{
         Registry.Get(Root).ApplyBody(new(Ball,1,new Collider{Shape=ColliderShape.Sphere,Radius=1,Material=Material},
             new RigidBody{Mass=1,GravityFactor=0,AllowSleep=false,Ccd=PhysicsCcdMode.ContinuousStatic},
             Turn?new(3,3,0):default,LogicalQuaternion.Identity,default));
-        Logical.Vector3 Destination=Turn?default:new(5,0,0);
+        Logical.Vector3 Destination;
+        if(Turn){
+            Destination=default;
+        }else{
+            Destination=new(5,0,0);
+        }
         var Rotation=LogicalQuaternion.Identity;
         var Angle=LogicalScalar.FromRatio(1_570_796,1_000_000);
         if(Turn){Assert.True(LogicalQuaternion.TryCreateAxisAngle(Logical.Vector3.UnitF,Angle,out Rotation));}
@@ -912,7 +927,12 @@ public sealed class PhysicsReferenceFrameSpec{
             }
             var FloorPosition=Shape==ColliderShape.Box?new Logical.Vector3(0,LogicalScalar.FromRatio(-1,2),0):default;
             var FloorVelocity=new PhysicsVelocity{Linear=Kinematic?Logical.Vector3.UnitU:default};
-            RigidBody?FloorBody=Kinematic?new RigidBody{Mass=1,MotionType=PhysicsMotionType.Kinematic}:null;
+            RigidBody?FloorBody;
+            if(Kinematic){
+                FloorBody=new RigidBody{Mass=1,MotionType=PhysicsMotionType.Kinematic};
+            }else{
+                FloorBody=null;
+            }
             FloorDomain.ApplyBody(new(Floor,1,new Collider{
                 Shape=Shape,HalfExtents=new(8,LogicalScalar.FromRatio(1,2),4),Radius=4,
                 Asset=Shape==ColliderShape.StaticTriangleMesh?MeshId:null
@@ -921,8 +941,18 @@ public sealed class PhysicsReferenceFrameSpec{
             var Moving=new RigidBody{Mass=1,GravityFactor=0,AllowSleep=false,Ccd=PhysicsCcdMode.Discrete};
             var CenterInBallFrame=FloorInRoot?-2:2;
             var Height=Shape==ColliderShape.Sphere?4:1;
-            Logical.Vector3 FirstVelocity=Shape==ColliderShape.Sphere?new(3,-4,0):new(0,-1,0);
-            Logical.Vector3 SecondVelocity=Shape==ColliderShape.Sphere?new(-6,-8,0):new(0,-2,0);
+            Logical.Vector3 FirstVelocity;
+            if(Shape==ColliderShape.Sphere){
+                FirstVelocity=new(3,-4,0);
+            }else{
+                FirstVelocity=new(0,-1,0);
+            }
+            Logical.Vector3 SecondVelocity;
+            if(Shape==ColliderShape.Sphere){
+                SecondVelocity=new(-6,-8,0);
+            }else{
+                SecondVelocity=new(0,-2,0);
+            }
             var BallDomain=Registry.Get(BallFrame);
             Assert.Equal(Workers,BallDomain.MutableWorld.ContactWorkerLimit);
             Assert.Equal(Workers,FloorDomain.MutableWorld.ContactWorkerLimit);

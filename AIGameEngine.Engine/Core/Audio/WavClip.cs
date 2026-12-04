@@ -87,7 +87,13 @@ public static class WavReader{
         Clip=new PcmClip(Samples,SampleRate,Channels);
         return true;
     }
-    private static short FromFloat(float Value)=>float.IsFinite(Value)?(short)Math.Clamp((int)MathF.Round(Value*32767f),short.MinValue,short.MaxValue):(short)0;
+    private static short FromFloat(float Value){
+        if(float.IsFinite(Value)){
+            return(short)Math.Clamp((int)MathF.Round(Value*32767f),short.MinValue,short.MaxValue);
+        }else{
+            return(short)0;
+        }
+    }
     private static bool Matches(ReadOnlySpan<byte>Data,int Offset,string Tag){
         if(Offset+4>Data.Length){return false;}
         for(var Index=0;Index<4;Index++){

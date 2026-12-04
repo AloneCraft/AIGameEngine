@@ -117,7 +117,11 @@ internal sealed unsafe class StageGlobalIllumination:IDisposable{
         for(var Index=0;Index<Count;Index++){
             var Probe=(this.Cursor+Index)%ProbeCount;
             this.ScheduledProbes[Index]=Probe;
-            this.ScheduledHysteresis[Index]=this.Captured[Probe]?Settings.Hysteresis:0f;
+            if(this.Captured[Probe]){
+                this.ScheduledHysteresis[Index]=Settings.Hysteresis;
+            }else{
+                this.ScheduledHysteresis[Index]=0f;
+            }
             this.Captured[Probe]=true;
         }
         this.Cursor=(this.Cursor+Count)%ProbeCount;
@@ -247,12 +251,20 @@ internal sealed unsafe class StageGlobalIllumination:IDisposable{
         Integers[77]=(uint)Tile.IrradianceY;
         Integers[78]=(uint)Tile.DistanceX;
         Integers[79]=(uint)Tile.DistanceY;
-        Target[80]=SkyLightEnabled?1f:0f;
+        if(SkyLightEnabled){
+            Target[80]=1f;
+        }else{
+            Target[80]=0f;
+        }
         Target[81]=SkyDistance;
         Target[82]=0f;
         Target[83]=0f;
         Integers[84]=(uint)(Index*6);
-        Integers[85]=Clear?1u:0u;
+        if(Clear){
+            Integers[85]=1u;
+        }else{
+            Integers[85]=0u;
+        }
         Integers[86]=0;
         Integers[87]=0;
         return this.ConstantsBuffer->GetGPUVirtualAddress()+Slot*ConstantsStride;

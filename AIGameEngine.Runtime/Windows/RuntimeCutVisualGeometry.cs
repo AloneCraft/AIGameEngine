@@ -149,7 +149,11 @@ internal static partial class RuntimeCutVisualGeometry{
         return Count;
         float Distance(Vector3 Position,Face Face){
             var Value=SignedDistance(Position,Face);
-            return MathF.Abs(Value)<=Tolerance?0:Value;
+            if(MathF.Abs(Value)<=Tolerance){
+                return 0;
+            }else{
+                return Value;
+            }
         }
     }
     private static float SignedDistance(Vector3 Position,Face Face)=>Vector3.Dot(Position-Face.Origin,Face.Normal);
@@ -169,7 +173,11 @@ internal static partial class RuntimeCutVisualGeometry{
     }
     private static Vector3 Normalize(Vector3 Value,Vector3 Fallback){
         var Length=Value.LengthSquared();
-        return float.IsFinite(Length)&&Length>1e-20f?Value/MathF.Sqrt(Length):Fallback;
+        if(float.IsFinite(Length)&&Length>1e-20f){
+            return Value/MathF.Sqrt(Length);
+        }else{
+            return Fallback;
+        }
     }
     private static Vector3 TangentOf(Vector3 Normal)=>Vector3.Normalize(Vector3.Cross(
         MathF.Abs(Normal.Y)<.9f?Vector3.UnitY:Vector3.UnitZ,Normal));

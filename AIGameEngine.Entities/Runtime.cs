@@ -127,13 +127,21 @@ public partial struct State(World World){
     public float FixedDeltaSeconds=>1f/this.FixedTickRate;
     /// <summary>呼び出し側（ゲームループ。固定ティックスケジューラーと同じカウンターを使う）が計測したフレーム。</summary>
     internal void SetFrameDelta(long ElapsedCounter,long CounterFrequency){
-        this.FrameDeltaSeconds=CounterFrequency>0&&ElapsedCounter>0?(float)ElapsedCounter/CounterFrequency:0f;
+        if(CounterFrequency>0&&ElapsedCounter>0){
+            this.FrameDeltaSeconds=(float)ElapsedCounter/CounterFrequency;
+        }else{
+            this.FrameDeltaSeconds=0f;
+        }
         this.LastFrameTimestamp=System.Diagnostics.Stopwatch.GetTimestamp();
     }
     /// <summary>前フレームからの経過時間で計測するフレーム（エディターが独自のクロックで駆動するエディターフレーム）。最初の値は0。</summary>
     internal void MeasureFrameDelta(){
         var Now=System.Diagnostics.Stopwatch.GetTimestamp();
-        this.FrameDeltaSeconds=this.LastFrameTimestamp==0?0f:(float)(Now-this.LastFrameTimestamp)/System.Diagnostics.Stopwatch.Frequency;
+        if(this.LastFrameTimestamp==0){
+            this.FrameDeltaSeconds=0f;
+        }else{
+            this.FrameDeltaSeconds=(float)(Now-this.LastFrameTimestamp)/System.Diagnostics.Stopwatch.Frequency;
+        }
         this.LastFrameTimestamp=Now;
     }
     public SystemPhase Phase=>this.Timing.Phase;
@@ -225,8 +233,13 @@ public partial struct World{
         if(this.RuntimeState.ChangeVersion==0){this.RuntimeState.ChangeVersion=1;}
         return new ChangeVersion(this.RuntimeState.ChangeVersion);
     }
-    internal uint GetSnapshotRevision(Entity Entity)=>this.IsAlive(Entity)
-        ?this.EntityArchetypeIndices.GetRefUnchecked(Entity.Index).SnapshotRevision:0;
+    internal uint GetSnapshotRevision(Entity Entity){
+        if(this.IsAlive(Entity)){
+            return this.EntityArchetypeIndices.GetRefUnchecked(Entity.Index).SnapshotRevision;
+        }else{
+            return 0;
+        }
+    }
     internal Entity AllocateEntity(Archetype Archetype,int ArchetypeIndex){
         this.AssertDirectStructuralMutationAllowed();
         Entity Entity;
@@ -344,7 +357,11 @@ public partial struct World{
         return this.SceneInstances.Resolve(Instance)is not null;
     }
     public Entity GetSceneRoot(SceneInstance Instance){
-        return this.SceneInstances.Resolve(Instance)is{}Slot?Slot.Root:default;
+        if(this.SceneInstances.Resolve(Instance)is{}Slot){
+            return Slot.Root;
+        }else{
+            return default;
+        }
     }
     /// <summary>
     /// このシーンインスタンスが追加したエンティティを、追加順で並べた一覧。
@@ -428,8 +445,20 @@ public partial struct World{
         Owned.Add(Entity);
         return Entity;
     }
-    public WorldCellId GetOwningCell(Entity Entity)=>this.IsAlive(Entity)?this.EntityArchetypeIndices.GetRefUnchecked(Entity.Id).Cell:default;
-    public PersistentEntityId GetPersistentEntityId(Entity Entity)=>this.IsAlive(Entity)?this.EntityArchetypeIndices.GetRefUnchecked(Entity.Id).Persistent:default;
+    public WorldCellId GetOwningCell(Entity Entity){
+        if(this.IsAlive(Entity)){
+            return this.EntityArchetypeIndices.GetRefUnchecked(Entity.Id).Cell;
+        }else{
+            return default;
+        }
+    }
+    public PersistentEntityId GetPersistentEntityId(Entity Entity){
+        if(this.IsAlive(Entity)){
+            return this.EntityArchetypeIndices.GetRefUnchecked(Entity.Id).Persistent;
+        }else{
+            return default;
+        }
+    }
     public bool TryResolve(PersistentEntityId Persistent,out Entity Entity){
         if(Persistent.IsValid&&this.PersistentEntities.TryGetValue(Persistent,out Entity)&&this.IsAlive(Entity)){
             return true;

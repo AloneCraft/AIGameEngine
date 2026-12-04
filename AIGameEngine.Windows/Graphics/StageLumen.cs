@@ -250,7 +250,11 @@ internal sealed unsafe class StageLumen:IDisposable{
         var PreviousViewProjection=Matrix4x4.CreateTranslation(OriginDelta)*this.PreviousViewProjection;
         var PreviousCamera=this.PreviousCameraPosition-OriginDelta;
         var HistoryUsable=this.HistoryValid&&float.IsFinite(OriginDelta.X)&&float.IsFinite(OriginDelta.Y)&&float.IsFinite(OriginDelta.Z);
-        this.HistoryFrames=HistoryUsable?this.HistoryFrames+1:0;
+        if(HistoryUsable){
+            this.HistoryFrames=this.HistoryFrames+1;
+        }else{
+            this.HistoryFrames=0;
+        }
         // オブジェクト。
         if(this.Objects.Length<ObjectCount){
             Array.Resize(ref this.Objects,Math.Max(ObjectCount,this.Objects.Length*2));
@@ -428,7 +432,12 @@ internal sealed unsafe class StageLumen:IDisposable{
         var GridOrigin=new Vector2(MathF.Floor(Input.CameraPosition.X/GridCellMeters)*GridCellMeters-GridSide*GridCellMeters*0.5f,
             MathF.Floor(Input.CameraPosition.Z/GridCellMeters)*GridCellMeters-GridSide*GridCellMeters*0.5f);
         Array.Clear(this.CellCounts);
-        Span<(int X0,int Z0,int X1,int Z1)>Ranges=this.Records.Count<=1024?stackalloc(int,int,int,int)[this.Records.Count]:new(int,int,int,int)[this.Records.Count];
+        scoped Span<(int X0,int Z0,int X1,int Z1)>Ranges;
+        if(this.Records.Count<=1024){
+            Ranges=stackalloc(int,int,int,int)[this.Records.Count];
+        }else{
+            Ranges=new(int,int,int,int)[this.Records.Count];
+        }
         for(var RecordIndex=0;RecordIndex<this.Records.Count;RecordIndex++){
             var ObjectIndex=this.Records[RecordIndex];
             ref var State=ref this.Objects[ObjectIndex];
@@ -879,7 +888,13 @@ internal sealed unsafe class StageLumen:IDisposable{
         var Tier=Plan.Tier;
         var Integers=(uint*)Target;
         Integers[0]=Pass;
-        Integers[1]=Pass==PassVisualize?this.VisualizeMode:Pass==PassCardLighting?(uint)Plan.CardTiles:(uint)Plan.CacheProbes;
+        if(Pass==PassVisualize){
+            Integers[1]=this.VisualizeMode;
+        }else if(Pass==PassCardLighting){
+            Integers[1]=(uint)Plan.CardTiles;
+        }else{
+            Integers[1]=(uint)Plan.CacheProbes;
+        }
         Integers[2]=Input.FrameNumber;
         Integers[3]=Flags;
         Integers[4]=(uint)Input.Width;
@@ -955,7 +970,15 @@ internal sealed unsafe class StageLumen:IDisposable{
         }
     }
     /// <summary>前フレームの手動露出。シーンカラー履歴はこの値で描画されている。</summary>
-    private float PreviousExposureForHistory=>this.Plan.SceneColorValid?this.PlanPreviousExposure:0f;
+    private float PreviousExposureForHistory{
+        get{
+            if(this.Plan.SceneColorValid){
+                return this.PlanPreviousExposure;
+            }else{
+                return 0f;
+            }
+        }
+    }
     private float PlanPreviousExposure;
     private static float Halton(uint Index,uint Base){
         var Fraction=1f;
@@ -1447,7 +1470,13 @@ internal sealed unsafe class StageLumen:IDisposable{
             this.Buffer=Owner.CreateUploadBuffer((ulong)this.BytesPerFrame*Owner.FrameCount,out this.Mapped);
         }
         internal readonly byte*Slot(uint FrameIndex)=>this.Mapped+FrameIndex*(uint)this.BytesPerFrame;
-        internal readonly ulong Address(uint FrameIndex,ID3D12Resource*Fallback)=>this.Buffer!=null?this.Buffer->GetGPUVirtualAddress()+FrameIndex*(ulong)this.BytesPerFrame:Fallback->GetGPUVirtualAddress();
+        internal readonly ulong Address(uint FrameIndex,ID3D12Resource*Fallback){
+            if(this.Buffer!=null){
+                return this.Buffer->GetGPUVirtualAddress()+FrameIndex*(ulong)this.BytesPerFrame;
+            }else{
+                return Fallback->GetGPUVirtualAddress();
+            }
+        }
         internal void Release(){
             if(this.Buffer!=null){
                 this.Buffer->Unmap(0,null);

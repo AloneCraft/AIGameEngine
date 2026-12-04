@@ -67,7 +67,11 @@ public sealed class FootIkPose{
         }
         this.TraceTop=Settings.TraceTop;
         this.TraceForward=Settings.TraceForward;
-        this.InterpolationSpeed=float.IsFinite(Settings.InterpolationSpeed)?Math.Max(Settings.InterpolationSpeed,0f):0f;
+        if(float.IsFinite(Settings.InterpolationSpeed)){
+            this.InterpolationSpeed=Math.Max(Settings.InterpolationSpeed,0f);
+        }else{
+            this.InterpolationSpeed=0f;
+        }
     }
     /// <summary>地面からの足の平滑化済み垂直オフセット（m）。正の値で足を持ち上げる。</summary>
     public float FootOffset(int Side)=>this.Current[Side];
@@ -96,11 +100,23 @@ public sealed class FootIkPose{
     /// 地面の高さ（メッシュ原点基準、上向きが正）は、レイが何も検出しなかった場合nullとなり、目標値も0になる。
     /// </summary>
     public void Update(float DeltaSeconds,bool Trace,float?LeftGround,float?RightGround){
-        this.Target[Left]=Trace&&LeftGround is{}L&&float.IsFinite(L)?L:0f;
-        this.Target[Right]=Trace&&RightGround is{}R&&float.IsFinite(R)?R:0f;
+        if(Trace&&LeftGround is{}L&&float.IsFinite(L)){
+            this.Target[Left]=L;
+        }else{
+            this.Target[Left]=0f;
+        }
+        if(Trace&&RightGround is{}R&&float.IsFinite(R)){
+            this.Target[Right]=R;
+        }else{
+            this.Target[Right]=0f;
+        }
         var Step=this.InterpolationSpeed>0f?Math.Clamp((float.IsFinite(DeltaSeconds)?Math.Max(DeltaSeconds,0f):0f)*this.InterpolationSpeed,0f,1f):1f;
         for(var Side=0;Side<2;Side++){
-            this.Current[Side]=this.Initialized?this.Current[Side]+((this.Target[Side]-this.Current[Side])*Step):this.Target[Side];
+            if(this.Initialized){
+                this.Current[Side]=this.Current[Side]+((this.Target[Side]-this.Current[Side])*Step);
+            }else{
+                this.Current[Side]=this.Target[Side];
+            }
         }
         this.Initialized=true;
         this.PelvisCurrent=MathF.Min(this.Current[Left],this.Current[Right]);
@@ -124,7 +140,11 @@ public sealed class FootIkPose{
             var BallJoint=this.Joints[(Side*4)+Ball];
             var Toes=BallJoint>=0?Model[BallJoint].Translation-Ankle:Vector3.UnitZ;
             Toes.Y=0f;
-            Bends[Side]=Toes.LengthSquared()>1e-8f?Vector3.Normalize(Toes):Vector3.UnitZ;
+            if(Toes.LengthSquared()>1e-8f){
+                Bends[Side]=Vector3.Normalize(Toes);
+            }else{
+                Bends[Side]=Vector3.UnitZ;
+            }
         }
         // 骨盤：骨盤の親座標系で表したモデル空間の移動量。
         var Parent=this.Skeleton.ParentOf(this.PelvisJoint);
@@ -143,5 +163,11 @@ public sealed class FootIkPose{
         }
         return Joint;
     }
-    private static int FindOptional(Skeleton Skeleton,string Name)=>string.IsNullOrEmpty(Name)?-1:Skeleton.IndexOf(Name);
+    private static int FindOptional(Skeleton Skeleton,string Name){
+        if(string.IsNullOrEmpty(Name)){
+            return-1;
+        }else{
+            return Skeleton.IndexOf(Name);
+        }
+    }
 }

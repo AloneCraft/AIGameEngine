@@ -35,7 +35,11 @@ public sealed class VirtualObjectSelector{
                 return"The enter pixels must be positive, finite and strictly increasing.";
             }
         }
-        return Hysteresis>=1f&&float.IsFinite(Hysteresis)?null:"The hysteresis must be finite and at least one.";
+        if(Hysteresis>=1f&&float.IsFinite(Hysteresis)){
+            return null;
+        }else{
+            return"The hysteresis must be finite and at least one.";
+        }
     }
     /// <summary>ヒステリシスなしの段（状態を持たない。初回と診断用）。NaN と負は 0 として扱う。</summary>
     public static int Ideal(ReadOnlySpan<float>Enter,float Pixels){
@@ -65,8 +69,16 @@ public sealed class VirtualObjectSelector{
     /// </summary>
     /// <returns>描く段。</returns>
     public static int Step(ReadOnlySpan<float>Enter,float Hysteresis,float Pixels,int Current,bool Started,uint ReadyMask,out int Desired){
-        Desired=Started?Select(Enter,Hysteresis,Pixels,Current):Ideal(Enter,Pixels);
-        Current=Started?Math.Clamp(Current,0,Enter.Length):0;
+        if(Started){
+            Desired=Select(Enter,Hysteresis,Pixels,Current);
+        }else{
+            Desired=Ideal(Enter,Pixels);
+        }
+        if(Started){
+            Current=Math.Clamp(Current,0,Enter.Length);
+        }else{
+            Current=0;
+        }
         if(Desired>Current||!Started){
             for(var Level=Desired;Level>Current;Level--){
                 if(IsReady(ReadyMask,Level)){return Level;}
@@ -79,5 +91,11 @@ public sealed class VirtualObjectSelector{
         return Current;
     }
     private static bool IsReady(uint ReadyMask,int Level)=>Level==0||(ReadyMask&(1u<<Level))!=0;
-    private static float Clean(float Pixels)=>float.IsNaN(Pixels)||Pixels<0f?0f:Pixels;
+    private static float Clean(float Pixels){
+        if(float.IsNaN(Pixels)||Pixels<0f){
+            return 0f;
+        }else{
+            return Pixels;
+        }
+    }
 }

@@ -96,7 +96,11 @@ public sealed class WorldCellSpatialIndex{
             var Distance=LeftDistance.CompareTo(RightDistance);
             if(Distance!=0){return Distance;}
             var Level=LeftLevel.CompareTo(RightLevel);
-            return Level!=0?Level:LeftId.CompareTo(RightId);
+            if(Level!=0){
+                return Level;
+            }else{
+                return LeftId.CompareTo(RightId);
+            }
         }
         private static bool TryDistance(Logical.Vector3 Minimum,Logical.Vector3 Maximum,Logical.Vector3 Point,LogicalScalar Radius,out LogicalScalar Distance){
             Distance=LogicalScalar.Zero;
@@ -125,7 +129,11 @@ public sealed class WorldCellSpatialIndex{
                 if(Left is null){return-1;}
                 if(Right is null){return 1;}
                 var Comparison=Get(Left.Center,Axis).CompareTo(Get(Right.Center,Axis));
-                return Comparison!=0?Comparison:Left.Id.CompareTo(Right.Id);
+                if(Comparison!=0){
+                    return Comparison;
+                }else{
+                    return Left.Id.CompareTo(Right.Id);
+                }
             }
             private static LogicalScalar Get(Logical.Vector3 Value,int Axis)=>Axis switch{0=>Value.R,1=>Value.U,_=>Value.F};
         }

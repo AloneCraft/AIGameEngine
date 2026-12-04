@@ -72,7 +72,11 @@ public sealed class InputServer{
         var Delta=float.IsFinite(DeltaSeconds)&&DeltaSeconds>0?DeltaSeconds:0;
         var Result=0f;
         if(Released){
-            Result=Clock.Active?Clock.Seconds+Delta:0;
+            if(Clock.Active){
+                Result=Clock.Seconds+Delta;
+            }else{
+                Result=0;
+            }
             Clock.Active=false;
             Clock.Seconds=0;
         }

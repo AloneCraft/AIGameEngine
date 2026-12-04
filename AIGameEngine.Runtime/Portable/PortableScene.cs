@@ -74,7 +74,15 @@ internal sealed partial class PortableScene{
 #if CGE_PLATFORM_BROWSER
     private readonly List<DirectionalShadowProjection.MeshBounds> Bounds=[];
     private PortableIndirectLighting? Indirect;
-    internal ReadOnlySpan<Vector4> IndirectLightPacket=>this.Indirect is { } State?State.Packet:[];
+    internal ReadOnlySpan<Vector4> IndirectLightPacket{
+        get{
+            if(this.Indirect is { } State){
+                return State.Packet;
+            }else{
+                return [];
+            }
+        }
+    }
     internal int IndirectLightRevision { get;private set; }
     internal PortableSurfaceSkyOcclusion SurfaceSkyOcclusion { get; }=new();
 #endif
@@ -101,10 +109,13 @@ internal sealed partial class PortableScene{
         ContentRoot.Use(Root);
         ModelCatalog=(ContentRoot.ModelDirectory,new(ContentRoot.ModelDirectory));
     }
-    internal static Task<ModelAssetBundle>OpenModelBundle(string SourceUri)=>
-        ModelCatalog is{}Snapshot&&Snapshot.Directory==ContentRoot.ModelDirectory
-            ?Snapshot.Catalog.OpenAsync(SourceUri)
-            :ModelAssetBundle.OpenPortableAsync(ContentRoot.ModelDirectory,SourceUri);
+    internal static Task<ModelAssetBundle>OpenModelBundle(string SourceUri){
+        if(ModelCatalog is{}Snapshot&&Snapshot.Directory==ContentRoot.ModelDirectory){
+            return Snapshot.Catalog.OpenAsync(SourceUri);
+        }else{
+            return ModelAssetBundle.OpenPortableAsync(ContentRoot.ModelDirectory,SourceUri);
+        }
+    }
 #if CGE_PLATFORM_BROWSER
     private static void ExtractBrowserModels(Stream Archive,string Models){
         using var Zip=new ZipArchive(Archive,ZipArchiveMode.Read,leaveOpen:true);
@@ -381,7 +392,12 @@ internal sealed partial class PortableScene{
             var Flat=AuthoredAmbient*Exposure;
             if(Environment.SkyLight is null){UpperAmbient=LowerAmbient=Flat;}else{UpperAmbient+=Flat;LowerAmbient+=Flat;}
         }
-        ExposureSettings?Metering=Environment.Exposure()is{Mode:ExposureMode.AutoHistogram,IsValid:true}Settings?Settings:null;
+        ExposureSettings?Metering;
+        if(Environment.Exposure()is{Mode:ExposureMode.AutoHistogram,IsValid:true}Settings){
+            Metering=Settings;
+        }else{
+            Metering=null;
+        }
         AmbientOcclusionSettings?Occlusion=null;
         if(Post is{AmbientOcclusionIntensity:>0}OcclusionVolume){
             var Authored=new AmbientOcclusionSettings(OcclusionVolume.AmbientOcclusionIntensity,OcclusionVolume.AmbientOcclusionRadiusMeters);
@@ -391,9 +407,13 @@ internal sealed partial class PortableScene{
         this.LocalLighting.PlanLocal(LocalProjection,1,1,1,1,1);
         this.LocalLighting.PlanLocalShadows(LocalProjection);
         var Draws=this.Draws.ToArray();
-        PortableIndirectInput?IndirectInput=Environment.BuildGlobalIllumination()is{IsValid:true,Intensity:>0}Volume
-            &&Draws.Length>0&&this.DirectionalLight is{IsValid:true}&&Sun!=Vector3.Zero
-            ?new(Volume,Matrix4x4.Transpose(this.View),Toward,Sun):null;
+        PortableIndirectInput?IndirectInput;
+        if(Environment.BuildGlobalIllumination()is{IsValid:true,Intensity:>0}Volume
+            &&Draws.Length>0&&this.DirectionalLight is{IsValid:true}&&Sun!=Vector3.Zero){
+            IndirectInput=new(Volume,Matrix4x4.Transpose(this.View),Toward,Sun);
+        }else{
+            IndirectInput=null;
+        }
         var Frame=new PortableFrame(this,Draws,this.Camera,Vector3.TransformNormal(Toward,this.View),Sun*Exposure,UpperAmbient,LowerAmbient,
             Vector3.TransformNormal(Vector3.UnitY,this.View),Vector3.TransformNormal(Vector3.UnitX,this.View),
             this.DirectionalLight?.Shadow?.Bias.Meters,AtmosphereRadiance,Filmic,Metering){ShadowView=PortableShadowView.Create(Host,Matrix4x4.Transpose(this.View),Toward),AmbientOcclusion=Occlusion,

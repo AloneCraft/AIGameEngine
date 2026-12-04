@@ -45,6 +45,10 @@ internal static class TemplateAssets{
     }
     internal static string?SourceDirectory(string Game){
         var PathName=Path.Combine(Game,LocalFile);
-        return File.Exists(PathName)?XDocument.Load(PathName).Descendants("AigeTemplateDirectory").SingleOrDefault()?.Value:null;
+        if(File.Exists(PathName)){
+            return XDocument.Load(PathName).Descendants("AigeTemplateDirectory").SingleOrDefault()?.Value;
+        }else{
+            return null;
+        }
     }
 }

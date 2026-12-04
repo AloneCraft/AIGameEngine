@@ -142,8 +142,11 @@ public static partial class Physics<T>where T:unmanaged{
             if(OrbitalVectorIsZero<TMath>(Term)){return OrbitalStepStatus.InsufficientPrecision;}
             Sum=Next;
         }
-        return TryGetOrbitalVelocity<TMath>(new(0,TMath.One,default,Sum),out Acceleration)
-            ?OrbitalStepStatus.Success:OrbitalStepStatus.OutOfRange;
+        if(TryGetOrbitalVelocity<TMath>(new(0,TMath.One,default,Sum),out Acceleration)){
+            return OrbitalStepStatus.Success;
+        }else{
+            return OrbitalStepStatus.OutOfRange;
+        }
     }
     private static OrbitalStepStatus KickOrbitalBodies<TMath>(Span<OrbitalBody>Bodies,T Half)
         where TMath:struct,IScalarMath<T>{
@@ -179,7 +182,11 @@ public static partial class Physics<T>where T:unmanaged{
         Direction=default;
         if(!Space<T>.TryRelativeTo<TMath>(Second.Position,First.Position,out var Delta)
             ||!Space<T>.TryLengthAndDirection<TMath>(Delta,out Distance,out Direction)){return OrbitalStepStatus.OutOfRange;}
-        return TMath.Compare(Distance,TMath.Zero)==0?OrbitalStepStatus.CoincidentBodies:OrbitalStepStatus.Success;
+        if(TMath.Compare(Distance,TMath.Zero)==0){
+            return OrbitalStepStatus.CoincidentBodies;
+        }else{
+            return OrbitalStepStatus.Success;
+        }
     }
     private static bool ValidOrbitalBodies<TMath>(ReadOnlySpan<OrbitalBody>Bodies)where TMath:struct,IScalarMath<T>{
         ulong Previous=0;

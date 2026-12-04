@@ -85,9 +85,16 @@ public sealed partial class StudioPage{
         this.NavigationPreview.SizeChanged+=(_,_)=>this.DrawGizmo();
         this.NavigationPreview.ViewChanged+=()=>this.DispatcherQueue.TryEnqueue(this.DrawGizmo);
         this.NavigationPreview.RegisterPropertyChangedCallback(CubeViewport.IsWebGpuInitializedProperty,(_,_)=>{
-            this.ViewportNotice.Text=this.NavigationPreview.IsWebGpuInitialized==false
-                ?"WebGPU ビューポートを利用できません。":"WebGPU を初期化しています…";
-            this.ViewportNotice.Visibility=this.NavigationPreview.IsWebGpuInitialized==true?Visibility.Collapsed:Visibility.Visible;
+            if(this.NavigationPreview.IsWebGpuInitialized==false){
+                this.ViewportNotice.Text="WebGPU ビューポートを利用できません。";
+            }else{
+                this.ViewportNotice.Text="WebGPU を初期化しています…";
+            }
+            if(this.NavigationPreview.IsWebGpuInitialized==true){
+                this.ViewportNotice.Visibility=Visibility.Collapsed;
+            }else{
+                this.ViewportNotice.Visibility=Visibility.Visible;
+            }
             this.DrawGizmo();
         });
         this.SetViewportMode(true);
@@ -124,9 +131,15 @@ public sealed partial class StudioPage{
         this.EndGizmoDrag(Sender,Args);
     }
     private(ScenePreviewGeometry Geometry,string Id,System.Numerics.Vector3 Position)?PlacementHit;
-    private System.Numerics.Vector3?SelectedSurfacePosition=>
-        this.PlacementHit is{}Hit&&ReferenceEquals(Hit.Geometry,this.SceneGeometry)&&Hit.Id==this.ActiveNodeId
-            ?Hit.Position:null;
+    private System.Numerics.Vector3?SelectedSurfacePosition{
+        get{
+            if(this.PlacementHit is{}Hit&&ReferenceEquals(Hit.Geometry,this.SceneGeometry)&&Hit.Id==this.ActiveNodeId){
+                return Hit.Position;
+            }else{
+                return null;
+            }
+        }
+    }
     private void SelectViewportNode(Windows.Foundation.Point Position){
         if(this.SceneGeometry is not{}Geometry){return;}
         var Ray=this.NavigationPreview.PointerRay(Position);
@@ -180,8 +193,13 @@ public sealed partial class StudioPage{
             this.SceneGeometry=Geometry;
             this.NavigationPreview.ShowScene(Geometry.Vertices,Geometry.Center,Geometry.Radius,Frame,Geometry);
             this.HighlightSceneNode();
-            this.SceneNotice.Text=Geometry.MissingAssets>0?$"読み込めないモデル {Geometry.MissingAssets} 件":
-                Geometry.Vertices.Length==0?"描画できるメッシュがありません":"";
+            if(Geometry.MissingAssets>0){
+                this.SceneNotice.Text=$"読み込めないモデル {Geometry.MissingAssets} 件";
+            }else if(Geometry.Vertices.Length==0){
+                this.SceneNotice.Text="描画できるメッシュがありません";
+            }else{
+                this.SceneNotice.Text="";
+            }
         }catch(OperationCanceledException)when(Load.IsCancellationRequested){}catch(Exception Error){
             if(!Load.IsCancellationRequested){
                 this.ViewportDocument=null;
@@ -243,7 +261,11 @@ public sealed partial class StudioPage{
             StudioMode.Ai=>"AI管理",
             _=>this.Current?.Path??(this.ActiveMode==StudioMode.Specification?"仕様":"コード")
         };
-        this.WorkTabTitle.Text=this.HasChanges?$"未保存 · {Title}":Title;
+        if(this.HasChanges){
+            this.WorkTabTitle.Text=$"未保存 · {Title}";
+        }else{
+            this.WorkTabTitle.Text=Title;
+        }
     }
     private void SelectStudioMode(object Sender,RoutedEventArgs Args)=>this.Command(Sender,()=>{
         var Mode=Enum.Parse<StudioMode>((string)((ToggleButton)Sender).Tag);
@@ -303,7 +325,13 @@ public sealed partial class StudioPage{
             this.NoEntityNotice.Visibility=VisibleWhen(!Hierarchy&&this.ActiveNodeId==null);
         }finally{this.UpdatingDetails=false;}
     }
-    private static Visibility VisibleWhen(bool Show)=>Show?Visibility.Visible:Visibility.Collapsed;
+    private static Visibility VisibleWhen(bool Show){
+        if(Show){
+            return Visibility.Visible;
+        }else{
+            return Visibility.Collapsed;
+        }
+    }
     private void RevealPanel(ToggleButton Panel){
         this.FocusModeToggle.IsChecked=false;
         Panel.IsChecked=true;

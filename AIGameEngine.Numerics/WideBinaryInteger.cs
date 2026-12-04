@@ -10,7 +10,17 @@ public struct WideBinaryInteger{
     private WordBuffer Words;
     public static WideBinaryInteger Zero=>default;
     public static WideBinaryInteger One=>FromInt64(1);
-    public readonly int Sign=>unchecked((long)this.Words[WordCount-1])<0?-1:(this.IsZero?0:1);
+    public readonly int Sign{
+        get{
+            if(unchecked((long)this.Words[WordCount-1])<0){
+                return-1;
+            }else if(this.IsZero){
+                return 0;
+            }else{
+                return 1;
+            }
+        }
+    }
     public readonly bool IsZero=>((ReadOnlySpan<ulong>)this.Words).IndexOfAnyExcept(0UL)<0;
     public static WideBinaryInteger FromInt64(long Value){
         WideBinaryInteger Result=default;
@@ -35,15 +45,27 @@ public struct WideBinaryInteger{
     }
     public static WideBinaryInteger operator+(WideBinaryInteger Left,WideBinaryInteger Right){
         WideBinaryInteger Result=default;
-        return FixedArithmetic.TryAdd(Left.Words,Right.Words,Result.Words)?Result:throw new OverflowException();
+        if(FixedArithmetic.TryAdd(Left.Words,Right.Words,Result.Words)){
+            return Result;
+        }else{
+            throw new OverflowException();
+        }
     }
     public static WideBinaryInteger operator-(WideBinaryInteger Left,WideBinaryInteger Right){
         WideBinaryInteger Result=default;
-        return FixedArithmetic.TrySubtract(Left.Words,Right.Words,Result.Words)?Result:throw new OverflowException();
+        if(FixedArithmetic.TrySubtract(Left.Words,Right.Words,Result.Words)){
+            return Result;
+        }else{
+            throw new OverflowException();
+        }
     }
     public static WideBinaryInteger operator*(WideBinaryInteger Left,WideBinaryInteger Right){
         WideBinaryInteger Result=default;
-        return FixedArithmetic.TryMultiply(Left.Words,Right.Words,0,Result.Words)?Result:throw new OverflowException();
+        if(FixedArithmetic.TryMultiply(Left.Words,Right.Words,0,Result.Words)){
+            return Result;
+        }else{
+            throw new OverflowException();
+        }
     }
     public static WideBinaryInteger operator<<(WideBinaryInteger Value,int Shift){
         if((uint)Shift>=WordCount*64-1){throw new ArgumentOutOfRangeException(nameof(Shift));}
@@ -53,10 +75,18 @@ public struct WideBinaryInteger{
     }
     public static WideBinaryInteger Divide(WideBinaryInteger Numerator,WideBinaryInteger Denominator,int FractionalBits){
         WideBinaryInteger Result=default;
-        return FixedArithmetic.TryDivide(Numerator.Words,Denominator.Words,FractionalBits,Result.Words)?Result:throw new OverflowException();
+        if(FixedArithmetic.TryDivide(Numerator.Words,Denominator.Words,FractionalBits,Result.Words)){
+            return Result;
+        }else{
+            throw new OverflowException();
+        }
     }
     public static WideBinaryInteger SquareRoot(WideBinaryInteger Squared,int FractionalBits){
         WideBinaryInteger Result=default;
-        return FixedArithmetic.TrySquareRoot(Squared.Words,FractionalBits,Result.Words)?Result:throw new OverflowException();
+        if(FixedArithmetic.TrySquareRoot(Squared.Words,FractionalBits,Result.Words)){
+            return Result;
+        }else{
+            throw new OverflowException();
+        }
     }
 }

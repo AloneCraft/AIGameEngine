@@ -28,7 +28,11 @@ internal sealed class SceneEditHistory{
         var Change=From[^1];
         From.RemoveAt(From.Count-1);
         To.Add(Change);
-        return Forward?Change.After:Change.Before;
+        if(Forward){
+            return Change.After;
+        }else{
+            return Change.Before;
+        }
     }
     private static bool SameText(string Left,string Right)=>Left==Right||Left.ReplaceLineEndings("\n")==Right.ReplaceLineEndings("\n");
 }

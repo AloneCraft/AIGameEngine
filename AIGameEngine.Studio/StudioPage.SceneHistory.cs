@@ -20,6 +20,10 @@ public sealed partial class StudioPage{
         this.FlushInspector();
         if(this.SceneHistory.Move(this.Code.Text,Redo)is not{}Draft){this.UpdateDocumentState();return;}
         this.ShowSceneDraft(Scene,Draft.Text,Draft.Selection);
-        this.Status.Text=Redo?"シーン編集をやり直しました":"シーン編集を元に戻しました";
+        if(Redo){
+            this.Status.Text="シーン編集をやり直しました";
+        }else{
+            this.Status.Text="シーン編集を元に戻しました";
+        }
     }
 }

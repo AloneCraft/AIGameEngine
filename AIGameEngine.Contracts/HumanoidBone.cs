@@ -33,7 +33,11 @@ public static class HumanoidBones{
             if(Result.ContainsKey(Role)){Ambiguous.Add(Role);}else{Result.Add(Role,Joint);}
         }
         foreach(var Role in Ambiguous){Result.Remove(Role);}
-        return Required.All(Result.ContainsKey)?Result:null;
+        if(Required.All(Result.ContainsKey)){
+            return Result;
+        }else{
+            return null;
+        }
     }
     private static readonly Dictionary<string,HumanoidBone>UnrealRoles=CreateUnrealRoles();
     private static Dictionary<string,HumanoidBone>CreateUnrealRoles(){

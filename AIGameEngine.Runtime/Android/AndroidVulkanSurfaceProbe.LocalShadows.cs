@@ -29,7 +29,11 @@ internal sealed partial class AndroidVulkanSurfaceProbe {
             internal bool HasCasters=>this.PointLights!=0||this.SpotLights!=0;
 
             internal LocalAtlasState(nint Physical,nint Device,int Occlusion){
-                this.Occlusion=Occlusion is >=0 and <=3?Occlusion:3;
+                if(Occlusion is >=0 and <=3){
+                    this.Occlusion=Occlusion;
+                }else{
+                    this.Occlusion=3;
+                }
                 this.Pass=CreateVirtualShadowPass(Device);
                 try{
                     this.Atlas=CreateImage(Physical,Device,Extent.Width,Extent.Height,LogDepthFormat,32u|4u,DepthAspect);

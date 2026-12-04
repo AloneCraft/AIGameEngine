@@ -39,7 +39,11 @@ public sealed class AnimationClip{
             return Math.Clamp(Time,0f,this.DurationSeconds);
         }
         var Wrapped=Time%this.DurationSeconds;
-        return Wrapped<0f?Wrapped+this.DurationSeconds:Wrapped;
+        if(Wrapped<0f){
+            return Wrapped+this.DurationSeconds;
+        }else{
+            return Wrapped;
+        }
     }
     public void Sample(Skeleton Skeleton,float Time,bool Loop,Span<JointPose>Pose){
         if(this.Retargeting is{}Retargeting){Retargeting.Sample(Skeleton,Time,Loop,Pose);return;}
@@ -84,10 +88,18 @@ public sealed class AnimationClip{
     }
     private static Vector3 SampleVector(ModelKeys<Vector3>Keys,float Time){
         var(Index,Fraction)=Locate(Keys,Time);
-        return Fraction<=0f?Keys.Values[Index]:Vector3.Lerp(Keys.Values[Index],Keys.Values[Index+1],Fraction);
+        if(Fraction<=0f){
+            return Keys.Values[Index];
+        }else{
+            return Vector3.Lerp(Keys.Values[Index],Keys.Values[Index+1],Fraction);
+        }
     }
     private static Quaternion SampleRotation(ModelKeys<Quaternion>Keys,float Time){
         var(Index,Fraction)=Locate(Keys,Time);
-        return Fraction<=0f?Keys.Values[Index]:Quaternion.Slerp(Keys.Values[Index],Keys.Values[Index+1],Fraction);
+        if(Fraction<=0f){
+            return Keys.Values[Index];
+        }else{
+            return Quaternion.Slerp(Keys.Values[Index],Keys.Values[Index+1],Fraction);
+        }
     }
 }

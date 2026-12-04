@@ -28,8 +28,13 @@ internal sealed class FirstPersonCourseDebuggerProbe(WorkspaceOptions Options):A
         var PreviousSaveDirectory=Environment.GetEnvironmentVariable("CGE_GAME_SAVE_DIRECTORY");
         const string Assignment="Course.Finished=true;";
         const string Stop="if(State.World.TrySetComponent(Parent.Entity,Course)){";
-        int Anchor(string Text,string Needle)=>Text.IndexOf(Needle,StringComparison.Ordinal)is>=0 and var Offset
-            ?Offset:throw new InvalidDataException("チェックポイントの C# が見つかりません。 "+Needle);
+        int Anchor(string Text,string Needle){
+            if(Text.IndexOf(Needle,StringComparison.Ordinal)is>=0 and var Offset){
+                return Offset;
+            }else{
+                throw new InvalidDataException("チェックポイントの C# が見つかりません。 "+Needle);
+            }
+        }
         var Member=Anchor(Original,Assignment)+"Course.".Length;
         var Location=Find<TextBlock>("DebugLocation");
         var Value=Find<TextBlock>("DebugValue");

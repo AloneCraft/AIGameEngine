@@ -627,8 +627,11 @@ internal sealed class GameSurface:Java.Lang.Object,GLSurfaceView.IRenderer{
         if(AndroidFrameReport.Enabled||AndroidFrameReport.GpuTimingEnabled||AndroidFrameReport.GpuSynchronizationEnabled){
             global::Android.Util.Log.Info("AigeGraphicsBackend",$"api=gles version={GL.GlGetString(GL.GlVersion)} renderer={GL.GlGetString(GL.GlRenderer)}");
         }
-        this.GpuTiming=AndroidFrameReport.GpuTimingEnabled||AndroidFrameReport.GpuSynchronizationEnabled
-            ?AndroidGpuFrameTiming.Create(AndroidFrameReport.GpuSynchronizationEnabled):null;
+        if(AndroidFrameReport.GpuTimingEnabled||AndroidFrameReport.GpuSynchronizationEnabled){
+            this.GpuTiming=AndroidGpuFrameTiming.Create(AndroidFrameReport.GpuSynchronizationEnabled);
+        }else{
+            this.GpuTiming=null;
+        }
         this.Buffers.Clear();this.Framebuffer=this.Color=this.Depth=0;
         this.ComparedGeometryFrames=0;
         this.VisibilityTexture=this.VisibilityFramebuffer=this.VisibilityWidth=this.VisibilityHeight=0;
@@ -784,7 +787,12 @@ internal sealed class GameSurface:Java.Lang.Object,GLSurfaceView.IRenderer{
         }
         GL.GlBindTexture(GL.GlTexture2d,this.Color);
         GL.GlTexImage2D(GL.GlTexture2d,0,GL.GlRgba,Width,Height,0,GL.GlRgba,GL.GlUnsignedByte,null);
-        int Filter=this.Resolution.Percent==100?GL.GlNearest:GL.GlLinear;
+        int Filter;
+        if(this.Resolution.Percent==100){
+            Filter=GL.GlNearest;
+        }else{
+            Filter=GL.GlLinear;
+        }
         GL.GlTexParameteri(GL.GlTexture2d,GL.GlTextureMinFilter,Filter);GL.GlTexParameteri(GL.GlTexture2d,GL.GlTextureMagFilter,Filter);
         GL.GlTexParameteri(GL.GlTexture2d,GL.GlTextureWrapS,GL.GlClampToEdge);
         GL.GlTexParameteri(GL.GlTexture2d,GL.GlTextureWrapT,GL.GlClampToEdge);
@@ -867,7 +875,12 @@ internal sealed class GameSurface:Java.Lang.Object,GLSurfaceView.IRenderer{
         bool ToneMapped=this.Present(Frame,Reuse,Mode);
         Timing?.EndPass();
         if(Report||Timing!=null){
-            int Pages=!Reuse&&PrepareShadows&&this.NormalizedShadowBias>=0&&this.VirtualShadows.Ready?this.VirtualShadows.DirtyPages.Length:0;
+            int Pages;
+            if(!Reuse&&PrepareShadows&&this.NormalizedShadowBias>=0&&this.VirtualShadows.Ready){
+                Pages=this.VirtualShadows.DirtyPages.Length;
+            }else{
+                Pages=0;
+            }
             Timing?.FinishFrame(this.Resolution.Percent,Pages);
             if(RenderStarted!=0){AndroidFrameReport.RecordRender(Stopwatch.GetTimestamp()-RenderStarted,IndirectElapsed,IndirectUploadElapsed);}
             if(Report){AndroidFrameReport.RecordDisplay(NewScene,Pages,this.Resolution.Percent,!Reuse,ToneMapped,Culled);}
@@ -949,8 +962,18 @@ internal sealed class GameSurface:Java.Lang.Object,GLSurfaceView.IRenderer{
     private int DrawGeometry(PortableFrame?Frame,AndroidGpuFrameTiming?Timing,bool Visibility){
         this.VisibleDraws.Clear();
         int Culled=0;
-        float HalfFov=Frame is null?0:MathF.Tan(Frame.Camera.FovYRadians/2);
-        float Y=Frame is null?0:1/HalfFov;
+        float HalfFov;
+        if(Frame is null){
+            HalfFov=0;
+        }else{
+            HalfFov=MathF.Tan(Frame.Camera.FovYRadians/2);
+        }
+        float Y;
+        if(Frame is null){
+            Y=0;
+        }else{
+            Y=1/HalfFov;
+        }
         float X=Y*this.Height/this.Width;
         var Occlusion=Frame?.AmbientOcclusion;
         bool UseVisibleList=Frame is not null&&(Occlusion.HasValue||Visibility);

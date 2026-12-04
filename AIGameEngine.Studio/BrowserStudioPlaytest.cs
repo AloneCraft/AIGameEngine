@@ -26,8 +26,15 @@ internal sealed class BrowserStudioPlaytest:IAsyncDisposable{
         Context.Response.Headers.CacheControl="no-store";
         return Context.Request.Host.Host=="127.0.0.1"&&Context.Request.Headers["X-Aige-Studio"]=="playtest";
     }
-    private static IResult CheckAvailability(HttpContext Context)=>!IsLocalStudio(Context)?Results.StatusCode(403)
-        :OperatingSystem.IsWindows()?Results.NoContent():Results.StatusCode(503);
+    private static IResult CheckAvailability(HttpContext Context){
+        if(!IsLocalStudio(Context)){
+            return Results.StatusCode(403);
+        }else if(OperatingSystem.IsWindows()){
+            return Results.NoContent();
+        }else{
+            return Results.StatusCode(503);
+        }
+    }
     private async Task<IResult>Publish(HttpContext Context){
         var Request=Context.Request;
         if(!IsLocalStudio(Context)||Request.Headers.Origin.ToString()!=$"http://{Request.Host}"){return Results.StatusCode(403);}

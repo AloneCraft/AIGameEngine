@@ -69,7 +69,11 @@ public sealed class VirtualObjectReadiness{
         if((uint)Level>=VirtualObjectSelector.MaximumLevels){return;}
         var Bit=1u<<Level;
         this.Reports.TryGetValue(Owner,out var Report);
-        this.Reports[Owner]=Ready?(Report.Ready|Bit,Report.NotReady):(Report.Ready,Report.NotReady|Bit);
+        if(Ready){
+            this.Reports[Owner]=(Report.Ready|Bit,Report.NotReady);
+        }else{
+            this.Reports[Owner]=(Report.Ready,Report.NotReady|Bit);
+        }
     }
     /// <summary>親 <paramref name="Owner"/> の段の準備（ビット i が段 i）を受け取り、報告を消す。</summary>
     internal uint Take(Entity Owner){

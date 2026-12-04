@@ -13,7 +13,13 @@ public static class ModelImportPipeline{
     /// </summary>
     public static InterchangeDocument ApplyDeclaredLicense(InterchangeDocument Document,IReadOnlyDictionary<string,string>Options){
         if(!Options.TryGetValue(ImportOptions.LicenseKind,out var Kind)||string.IsNullOrWhiteSpace(Kind)||Kind=="Unknown"){return Document;}
-        string Value(string Name)=>Options.TryGetValue(Name,out var Text)?Text:string.Empty;
+        string Value(string Name){
+            if(Options.TryGetValue(Name,out var Text)){
+                return Text;
+            }else{
+                return string.Empty;
+            }
+        }
         ImmutableArray<string>Restrictions=[..Value(ImportOptions.LicenseRestrictions).Split(',',StringSplitOptions.TrimEntries|StringSplitOptions.RemoveEmptyEntries)];
         var License=new InterchangeLicense(Kind,Value(ImportOptions.LicenseConfirmed)=="true",Value(ImportOptions.LicenseCredit),Value(ImportOptions.LicenseSourceUrl),Restrictions);
         return Document with{Provenance=Document.Provenance with{License=License}};
@@ -72,12 +78,26 @@ public static class ModelImportPipeline{
         Vector3 Position(Vector3 Value)=>ConventionConversion<TSource,UnityCoordinateConvention>.Vector(Value)*Unit;
         Vector3 Direction(Vector3 Value)=>ConventionConversion<TSource,UnityCoordinateConvention>.Vector(Value);
         Quaternion Rotation(Quaternion Value)=>ConventionConversion<TSource,UnityCoordinateConvention>.Rotation(Value);
-        Quaternion RestRotation(Quaternion Value){var Q=Rotation(Value);return Q.W<0f?new(-Q.X,-Q.Y,-Q.Z,-Q.W):Q;}
+        Quaternion RestRotation(Quaternion Value){var Q=Rotation(Value);if(Q.W<0f){
+            return new(-Q.X,-Q.Y,-Q.Z,-Q.W);
+        }else{
+            return Q;
+        }}
         Matrix4x4 Matrix(Matrix4x4 Value){var M=ConventionConversion<TSource,UnityCoordinateConvention>.Matrix(Value);M.Translation*=Unit;return M;}
-        Vector4 Tangent(Vector4 Value){var T=ConventionConversion<TSource,UnityCoordinateConvention>.Tangent(Value);return FlipUv?new(T.X,T.Y,T.Z,-T.W):T;}
-        InterchangeTextureRef?Uv(InterchangeTextureRef?Value)=>Value is not{}Ref||!FlipUv?Value:Ref with{Transform=Ref.Transform with{
+        Vector4 Tangent(Vector4 Value){var T=ConventionConversion<TSource,UnityCoordinateConvention>.Tangent(Value);if(FlipUv){
+            return new(T.X,T.Y,T.Z,-T.W);
+        }else{
+            return T;
+        }}
+        InterchangeTextureRef?Uv(InterchangeTextureRef?Value){
+            if(Value is not{}Ref||!FlipUv){
+                return Value;
+            }else{
+                return Ref with{Transform=Ref.Transform with{
             Offset=new(Ref.Transform.Offset.X-MathF.Sin(Ref.Transform.Rotation)*Ref.Transform.Scale.Y,1f-Ref.Transform.Offset.Y-MathF.Cos(Ref.Transform.Rotation)*Ref.Transform.Scale.Y),Rotation=-Ref.Transform.Rotation
         }};
+            }
+        }
         return Document with{
             Space=Document.Space with{State=InterchangeSpaceState.Engine,Convention=SourceConvention.Unity,MetersPerUnit=1f,UvOrigin=UvOrigin.TopLeft},
             Nodes=[..Document.Nodes.Select(Node=>Node with{Local=Node.Local with{Translation=Position(Node.Local.Translation),Rotation=RestRotation(Node.Local.Rotation),Scale=ConventionConversion<TSource,UnityCoordinateConvention>.Scale(Node.Local.Scale)}})],
@@ -110,9 +130,15 @@ public static class ModelImportPipeline{
             Lights=[..Document.Lights.Select(Light=>Light with{RangeMeters=Light.RangeMeters*Unit})]
         };
     }
-    private static InterchangeKeys<T>?Map<T>(InterchangeKeys<T>?Keys,Func<T,T>Convert)where T:struct=>Keys is null?null:Keys with{
+    private static InterchangeKeys<T>?Map<T>(InterchangeKeys<T>?Keys,Func<T,T>Convert)where T:struct{
+        if(Keys is null){
+            return null;
+        }else{
+            return Keys with{
         Values=[..Keys.Values.Select(Convert)],Interpolation=Keys.Interpolation==InterchangeInterpolation.CubicSpline?InterchangeInterpolation.Linear:Keys.Interpolation,InTangents=[],OutTangents=[]
     };
+        }
+    }
     private static InterchangeKeys<Quaternion>?Hemisphere(InterchangeKeys<Quaternion>?Keys){
         if(Keys is null){return null;}
         var Values=Keys.Values.ToArray();
@@ -287,7 +313,11 @@ public static class ModelImportPipeline{
         }
         var JointFlags=Union.Select(Node=>Skeletons.Aggregate(InterchangeJointFlags.None,(Flags,Skeleton)=>{
             var Index=Skeleton.JointNodes.IndexOf(Node);
-            return Index<0?Flags:Flags|Skeleton.JointFlags[Index];
+            if(Index<0){
+                return Flags;
+            }else{
+                return Flags|Skeleton.JointFlags[Index];
+            }
         })).ToImmutableArray();
         return Document with{
             Nodes=[..Nodes],Meshes=Meshes.ToImmutable(),Rig=Document.Rig with{Avatars=Avatars.MoveToImmutable()},

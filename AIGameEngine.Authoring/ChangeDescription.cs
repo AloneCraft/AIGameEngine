@@ -34,10 +34,22 @@ public static class ChangeDescription{
             if(!Old.ContainsKey(Id)){yield return NodeName(Next.Node,Id)+" を追加";}
         }
     }
-    private static string NodeName(JsonObject Node,string Id)=>
-        Node["name"]is JsonValue Value&&Value.TryGetValue<string>(out var Name)?Name:Id;
-    private static string ParentName(Dictionary<string,(JsonObject Node,string?Parent)>Nodes,string?Id)=>
-        Id==null?"親なし":Nodes.TryGetValue(Id,out var Parent)?NodeName(Parent.Node,Id):Id;
+    private static string NodeName(JsonObject Node,string Id){
+        if(Node["name"]is JsonValue Value&&Value.TryGetValue<string>(out var Name)){
+            return Name;
+        }else{
+            return Id;
+        }
+    }
+    private static string ParentName(Dictionary<string,(JsonObject Node,string?Parent)>Nodes,string?Id){
+        if(Id==null){
+            return"親なし";
+        }else if(Nodes.TryGetValue(Id,out var Parent)){
+            return NodeName(Parent.Node,Id);
+        }else{
+            return Id;
+        }
+    }
     private static Dictionary<string,(JsonObject Node,string?Parent)>ReadSceneNodes(string Text){
         var Nodes=new Dictionary<string,(JsonObject Node,string?Parent)>(StringComparer.Ordinal);
         try{

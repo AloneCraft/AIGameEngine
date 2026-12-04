@@ -84,7 +84,11 @@ public static partial class SceneEditing{
             }else if(Value is JsonObject Rotation){
                 Local=Quaternion.Normalize(new Quaternion(ReadAxes(Rotation),(float?)Rotation["W"]??1));
             }
-            return Node.Parent?.Parent is JsonObject Parent?Quaternion.Normalize(WorldRotation(Parent)*Local):Local;
+            if(Node.Parent?.Parent is JsonObject Parent){
+                return Quaternion.Normalize(WorldRotation(Parent)*Local);
+            }else{
+                return Local;
+            }
         }
         static Vector3 ReadAxes(JsonNode Node)=>new((float?)Node["R"]??0,(float?)Node["U"]??0,(float?)Node["F"]??0);
     }

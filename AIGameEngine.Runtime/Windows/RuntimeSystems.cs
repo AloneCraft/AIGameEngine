@@ -85,8 +85,13 @@ internal static class LightValidation{
     }
     /// <summary>ノードの<see cref="LightVisibility"/>によってライトが非表示になっている。通常どおり検査するが、描画には送信しない。</summary>
     internal static bool Hidden(Entity Entity,EcsWorld World)=>World.TryGetComponent(Entity,out LightVisibility Visibility)&&!Visibility.Visible;
-    internal static LightShadowSettings?Shadow(Entity Entity,EcsWorld World)=>
-        World.TryGetComponent(Entity,out LightShadow Value)?new LightShadowSettings(Value.Priority,Value.Bias):null;
+    internal static LightShadowSettings?Shadow(Entity Entity,EcsWorld World){
+        if(World.TryGetComponent(Entity,out LightShadow Value)){
+            return new LightShadowSettings(Value.Priority,Value.Bias);
+        }else{
+            return null;
+        }
+    }
 }
 // ADR-0073：[SystemOrder]の下でPresentationシステムが持っていた順序を、1つのチェーンとして維持する。
 // OrbitCameraUpdate、ここで宣言されたシステムの順、アニメーションシステム、SkinnedMeshSync、
@@ -142,8 +147,16 @@ internal struct LevelLoad:ISystem{
         }
         View.ExposureEv100=SceneCamera.ExposureEv100;
         View.RadialTransitionMeters=SceneCamera.RadialTransitionMeters;
-        View.NearZ=Editor is{}RadialEditor?MathF.Min(RadialEditor.NearZ,SceneCamera.NearZ):SceneCamera.NearZ;
-        View.FarZ=Editor is{}WideEditor?MathF.Max(WideEditor.FarZ,SceneCamera.FarZ):SceneCamera.FarZ;
+        if(Editor is{}RadialEditor){
+            View.NearZ=MathF.Min(RadialEditor.NearZ,SceneCamera.NearZ);
+        }else{
+            View.NearZ=SceneCamera.NearZ;
+        }
+        if(Editor is{}WideEditor){
+            View.FarZ=MathF.Max(WideEditor.FarZ,SceneCamera.FarZ);
+        }else{
+            View.FarZ=SceneCamera.FarZ;
+        }
     }
     /// <summary>
     /// <paramref name="Renderer"/> が結果を使用できない場合を除き、<paramref name="View"/> に投影（
@@ -476,7 +489,11 @@ internal static class RadialObserverView{
 internal struct SolarDirectionSync:ISystem{
     public void Update(in SunPosition Solar,ref DirectionalLightRuntime Runtime){
         Runtime.HasAuthoredSun=true;
-        Runtime.AuthoredTowardSun=Solar.TryResolve(out var Angles)?Angles.TowardSun():null;
+        if(Solar.TryResolve(out var Angles)){
+            Runtime.AuthoredTowardSun=Angles.TowardSun();
+        }else{
+            Runtime.AuthoredTowardSun=null;
+        }
     }
 }
 [SystemPhase(SystemPhase.Presentation)]
@@ -517,7 +534,11 @@ internal struct DirectionalLightSync:ISystem{
 #if CGE_PLATFORM_ANDROID || CGE_PLATFORM_BROWSER
         Host.PortableScene.AddDirectionalLight(Submission);
 #else
-        try{Renderer.AddDirectionalLight(Submission);}catch(ArgumentException Error){Runtime.InvalidProperty=Error is ArgumentOutOfRangeException RangeError?RangeError.ParamName??"Submission":"Submission";}
+        try{Renderer.AddDirectionalLight(Submission);}catch(ArgumentException Error){if(Error is ArgumentOutOfRangeException RangeError){
+            Runtime.InvalidProperty=RangeError.ParamName??"Submission";
+        }else{
+            Runtime.InvalidProperty="Submission";
+        }}
 #endif
     }
 }
@@ -623,7 +644,11 @@ internal struct PointLightSync:ISystem{
 #if CGE_PLATFORM_BROWSER || CGE_PLATFORM_ANDROID
             Host.PortableScene.AddPointLight(Submission);
 #else
-            try{Host.Renderer?.AddPointLight(Submission);}catch(ArgumentException Error){Runtime.InvalidProperty=Error is ArgumentOutOfRangeException RangeError?RangeError.ParamName??"Submission":"Submission";}
+            try{Host.Renderer?.AddPointLight(Submission);}catch(ArgumentException Error){if(Error is ArgumentOutOfRangeException RangeError){
+                Runtime.InvalidProperty=RangeError.ParamName??"Submission";
+            }else{
+                Runtime.InvalidProperty="Submission";
+            }}
 #endif
         }
     }
@@ -658,7 +683,11 @@ internal struct SpotLightSync:ISystem{
 #if CGE_PLATFORM_BROWSER || CGE_PLATFORM_ANDROID
             Host.PortableScene.AddSpotLight(Submission);
 #else
-            try{Host.Renderer?.AddSpotLight(Submission);}catch(ArgumentException Error){Runtime.InvalidProperty=Error is ArgumentOutOfRangeException RangeError?RangeError.ParamName??"Submission":"Submission";}
+            try{Host.Renderer?.AddSpotLight(Submission);}catch(ArgumentException Error){if(Error is ArgumentOutOfRangeException RangeError){
+                Runtime.InvalidProperty=RangeError.ParamName??"Submission";
+            }else{
+                Runtime.InvalidProperty="Submission";
+            }}
 #endif
         }
     }
@@ -691,7 +720,11 @@ internal struct RectAreaLightSync:ISystem{
             }
             var Submission=new RectAreaLightSubmission(Runtime.LastCameraRelativePosition,Runtime.LastWorldForward,Runtime.LastWorldUp,Light.Color,Light.Luminance,Light.Size,Light.Range,Shadow);
             if(!Submission.IsValid){Runtime.InvalidProperty="Submission";return;}
-            try{Renderer.AddRectAreaLight(Submission);}catch(ArgumentException Error){Runtime.InvalidProperty=Error is ArgumentOutOfRangeException RangeError?RangeError.ParamName??"Submission":"Submission";}
+            try{Renderer.AddRectAreaLight(Submission);}catch(ArgumentException Error){if(Error is ArgumentOutOfRangeException RangeError){
+                Runtime.InvalidProperty=RangeError.ParamName??"Submission";
+            }else{
+                Runtime.InvalidProperty="Submission";
+            }}
         }
     }
 }
@@ -710,7 +743,12 @@ internal struct TransformSync:ISystem{
             return;
         }
         if(Host.Renderer is{}Renderer){
-            Entity SourceEntity=Renderable.HasSourceEntity?Renderable.SourceEntity:Entity;
+            Entity SourceEntity;
+            if(Renderable.HasSourceEntity){
+                SourceEntity=Renderable.SourceEntity;
+            }else{
+                SourceEntity=Entity;
+            }
             FixedTransformStatus Status=RuntimeWorldTransform.TryGetCameraRelativeMatrix(
                 SourceEntity,State.World,Host,out Matrix4x4 CameraRelativeWorld,
                 out FixedTransformResolveStatus ResolveStatus);
@@ -722,9 +760,12 @@ internal struct TransformSync:ISystem{
             }else if(!Renderable.HasLastCameraRelativeWorld){
                 return;
             }
-            Matrix4x4 Local=Renderable.HasMeshLocalTransform
-                ?Renderable.MeshLocalTransform
-                :Matrix4x4.Identity;
+            Matrix4x4 Local;
+            if(Renderable.HasMeshLocalTransform){
+                Local=Renderable.MeshLocalTransform;
+            }else{
+                Local=Matrix4x4.Identity;
+            }
             var World=Local*Renderable.LastCameraRelativeWorld;
             // ADR-0078/M0107：一人称メッシュは専用の視野角とスケールで描画する。メッシュをカメラの映像から除外することもできる。
             // または影の外にする。これらのコンポーネントを持つメッシュだけが処理コストを負担する。
@@ -771,7 +812,12 @@ internal struct EmissiveMeshLightSync:ISystem{
             return;
         }
         if(Host.Renderer is{}Renderer){
-            Entity SourceEntity=Lighting.HasSourceEntity?Lighting.SourceEntity:Entity;
+            Entity SourceEntity;
+            if(Lighting.HasSourceEntity){
+                SourceEntity=Lighting.SourceEntity;
+            }else{
+                SourceEntity=Entity;
+            }
             FixedTransformStatus Status=RuntimeWorldTransform.TryGetCameraRelativeMatrix(
                 SourceEntity,State.World,Host,out Matrix4x4 CameraRelativeWorld,
                 out FixedTransformResolveStatus ResolveStatus);

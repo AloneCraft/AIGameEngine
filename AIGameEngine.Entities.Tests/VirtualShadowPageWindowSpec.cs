@@ -73,7 +73,12 @@ public sealed class VirtualShadowPageWindowSpec{
             // Skip tile gutters, where the shader blends adjacent representations.
             for(int I=-35;I<=35;I++){
                 var Receiver=new Vector3(I*.0237f+.0019f,0,.0143f);
-                int Slot=Window.DetailBias>=0?SlotAt(Window.DetailProjection,Window.DetailPageSlots,VirtualShadowPageWindow.DetailSide,Receiver):0;
+                int Slot;
+                if(Window.DetailBias>=0){
+                    Slot=SlotAt(Window.DetailProjection,Window.DetailPageSlots,VirtualShadowPageWindow.DetailSide,Receiver);
+                }else{
+                    Slot=0;
+                }
                 if(Slot==0){Slot=SlotAt(Window.Projection,Window.PageSlots,VirtualShadowPageWindow.Side,Receiver);}
                 if(Slot==0){continue;}
                 bool CurrentShadow=MathF.Abs(Receiver.X-Center)<HalfWidth;

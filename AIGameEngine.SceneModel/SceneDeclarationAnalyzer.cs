@@ -110,9 +110,11 @@ internal static class SceneDeclarationAnalyzer{
         return(false,0);
     }
     internal static string ComputeClassFullyQualifiedName(INamedTypeSymbol ClassSymbol){
-        return ClassSymbol.ContainingNamespace.IsGlobalNamespace
-            ?ClassSymbol.Name
-            :$"{ClassSymbol.ContainingNamespace.ToDisplayString()}.{ClassSymbol.Name}";
+        if(ClassSymbol.ContainingNamespace.IsGlobalNamespace){
+            return ClassSymbol.Name;
+        }else{
+            return$"{ClassSymbol.ContainingNamespace.ToDisplayString()}.{ClassSymbol.Name}";
+        }
     }
     private static TypeDeclarationSyntax?GetFirstDeclaration(INamedTypeSymbol ClassSymbol,CancellationToken CancellationToken){
         TypeDeclarationSyntax?FirstDeclaration=null;

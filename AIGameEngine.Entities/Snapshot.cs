@@ -62,9 +62,21 @@ internal static class EcsSnapshotValueCodec{
         Precision?.CompareValue(Source,Value);
         Writer.WriteStringValue(Value);
     }
-    internal static float ReadSingle(JsonElement Element)=>NumericValueCodec.TryReadSingle(ReadNumber(Element),out var Result)?Result:throw new JsonException("Snapshot number is outside the selected range.");
+    internal static float ReadSingle(JsonElement Element){
+        if(NumericValueCodec.TryReadSingle(ReadNumber(Element),out var Result)){
+            return Result;
+        }else{
+            throw new JsonException("Snapshot number is outside the selected range.");
+        }
+    }
     [ExternalNumericAdapter]
-    internal static double ReadDouble(JsonElement Element)=>NumericValueCodec.TryReadDouble(ReadNumber(Element),out var Result)?Result:throw new JsonException("Snapshot number is outside the selected range.");
+    internal static double ReadDouble(JsonElement Element){
+        if(NumericValueCodec.TryReadDouble(ReadNumber(Element),out var Result)){
+            return Result;
+        }else{
+            throw new JsonException("Snapshot number is outside the selected range.");
+        }
+    }
     internal static void AssertNumber(JsonElement Element,string Expected){
         if(Element.ValueKind!=JsonValueKind.Number||!string.Equals(Element.GetRawText(),Expected,StringComparison.Ordinal)){throw new JsonException("Snapshot number is not canonical.");}
     }
@@ -427,7 +439,12 @@ internal sealed class ConstructedValueJsonConverter<T>(ConstructedValueShape Sha
         var Values=new object?[Shape.Properties.Length];
         var Seen=new bool[Values.Length];
         while(Reader.Read()&&Reader.TokenType!=JsonTokenType.EndObject){
-            string?Name=Reader.TokenType==JsonTokenType.PropertyName?Reader.GetString():null;
+            string?Name;
+            if(Reader.TokenType==JsonTokenType.PropertyName){
+                Name=Reader.GetString();
+            }else{
+                Name=null;
+            }
             int Index=Array.FindIndex(Shape.Properties,Property=>Property.Name==Name);
             if(Index<0||Seen[Index]){throw new JsonException($"{typeof(T).FullName} has no member {Name} or repeats it.");}
             Reader.Read();

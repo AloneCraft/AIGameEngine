@@ -58,7 +58,11 @@ public sealed record TerrainCellMesh(TerrainCellKey Key,Logical.Vector3 Anchor,V
                 // 外向き（球は中心から、平面は上）へそろえる。
                 var Outward=Settings.Shape==TerrainShape.Sphere?Positions[Index]+LocalOf(Anchor-Settings.Origin):Vector3.UnitY;
                 if(Vector3.Dot(Normal,Outward)<0f){Normal=-Normal;}
-                Normals[Index]=Normal.LengthSquared()>0f?Vector3.Normalize(Normal):Vector3.UnitY;
+                if(Normal.LengthSquared()>0f){
+                    Normals[Index]=Vector3.Normalize(Normal);
+                }else{
+                    Normals[Index]=Vector3.UnitY;
+                }
                 Uvs[Index]=new Vector2((float)A/N,(float)B/N);
             }
         }
@@ -114,6 +118,10 @@ public sealed class TilePyramidHeightField(TilePyramid Pyramid,int Level=0,float
         var Width=Header.LevelWidth(this.Level);
         var Height=Header.LevelHeight(this.Level);
         var Value=Pyramid.SampleBilinear(this.Level,U*Width,V*Height);
-        return float.IsNaN(Value)?0f:Value*Scale;
+        if(float.IsNaN(Value)){
+            return 0f;
+        }else{
+            return Value*Scale;
+        }
     }
 }

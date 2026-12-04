@@ -20,7 +20,15 @@ public sealed unsafe partial class StageRenderer{
     public float CascadedShadowGpuMilliseconds{get;private set;}
     public float VirtualShadowGpuMilliseconds{get;private set;}
     /// <summary>このフレームの仮想シャドウの計画の統計（仮想シャドウを使わなかったフレームは 0）。</summary>
-    public VirtualShadowStatistics VirtualShadowStatistics=>this.ShadowMapPlannedThisFrame?this.ShadowMapPlanner.Statistics:default;
+    public VirtualShadowStatistics VirtualShadowStatistics{
+        get{
+            if(this.ShadowMapPlannedThisFrame){
+                return this.ShadowMapPlanner.Statistics;
+            }else{
+                return default;
+            }
+        }
+    }
     public DirectionalShadowSettings DirectionalShadows=>this.ShadowSettings;
     private DirectionalShadowSettings ShadowSettings=>this.EnvironmentSettings.DirectionalShadows??new(DirectionalShadowMode.Cascaded);
     private void CreateVirtualShadows(){

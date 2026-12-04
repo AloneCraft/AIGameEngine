@@ -129,10 +129,22 @@ internal sealed unsafe class AndroidGpuFrameTiming{
     }
     private static long ToMicroseconds(long Ticks)=>Ticks*1_000_000/Stopwatch.Frequency;
     private void Report(Sample Sample,int Slot){
-        long Elapsed(Pass Stage)=>!Sample.Has(Stage)?0:this.Synchronous
-            ?ToMicroseconds(this.SynchronizedTicks[(int)Stage])
-            :(long)this.ReadMicroseconds(Slot*Passes+(int)Stage);
-        long Cpu(Pass Stage)=>Sample.Has(Stage)?ToMicroseconds(this.CpuTicks[Slot*Passes+(int)Stage]):0;
+        long Elapsed(Pass Stage){
+            if(!Sample.Has(Stage)){
+                return 0;
+            }else if(this.Synchronous){
+                return ToMicroseconds(this.SynchronizedTicks[(int)Stage]);
+            }else{
+                return(long)this.ReadMicroseconds(Slot*Passes+(int)Stage);
+            }
+        }
+        long Cpu(Pass Stage){
+            if(Sample.Has(Stage)){
+                return ToMicroseconds(this.CpuTicks[Slot*Passes+(int)Stage]);
+            }else{
+                return 0;
+            }
+        }
         var Receiver=Elapsed(Pass.ReceiverDepth);
         var Occlusion=Elapsed(Pass.Occlusion);
         var Geometry=Elapsed(Pass.Geometry);

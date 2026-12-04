@@ -138,7 +138,12 @@ public static class FbxImporter{
         return FbxImportResult.Succeeded(ImportedMesh,Diagnostics);
     }
     private static FbxImportResult Failed(string Message,IReadOnlyList<FbxImportDiagnostic>?Extra=null){
-        List<FbxImportDiagnostic>All=Extra is null?[]:[.. Extra];
+        List<FbxImportDiagnostic>All;
+        if(Extra is null){
+            All=[];
+        }else{
+            All=[.. Extra];
+        }
         All.Add(new FbxImportDiagnostic(FbxImportDiagnosticSeverity.Error,Message));
         return FbxImportResult.Failed(All);
     }

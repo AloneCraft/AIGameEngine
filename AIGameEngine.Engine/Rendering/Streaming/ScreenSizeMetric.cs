@@ -39,8 +39,13 @@ public readonly record struct ScreenSizeMetric{
     /// 距離 <paramref name="DistanceMeters"/> にある長さ <paramref name="SizeMeters"/> の物が、画面で何画素になるか。
     /// 仮想ジオメトリの塊の誤差（メートル）を画素の誤差にするときにも使う。
     /// </summary>
-    public float ProjectedPixels(float SizeMeters,float DistanceMeters)=>
-        this.IsOrthographic?SizeMeters*this.PixelsPerMeter:SizeMeters*this.PixelsPerMeter/MathF.Max(DistanceMeters,this.MinimumDistanceMeters);
+    public float ProjectedPixels(float SizeMeters,float DistanceMeters){
+        if(this.IsOrthographic){
+            return SizeMeters*this.PixelsPerMeter;
+        }else{
+            return SizeMeters*this.PixelsPerMeter/MathF.Max(DistanceMeters,this.MinimumDistanceMeters);
+        }
+    }
     /// <summary>
     /// 球（中心はカメラから見た相対の位置）の直径が、画面で何画素になるか。距離は球の表面のいちばん近い所までで測るので、どの向きから見ても小さく見積もらない。
     /// </summary>

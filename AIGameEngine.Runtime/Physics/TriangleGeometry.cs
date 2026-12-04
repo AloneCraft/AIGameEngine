@@ -70,7 +70,11 @@ internal static class TriangleGeometry{
         }
         // 座標と重みは、最終座標を除算するまで元の整数精度を維持する。
         var Sum=VA+VB+VC;
-        return Sum.IsZero?First:(First*VA+Second*VB+Third*VC).RoundedQuotient(Sum);
+        if(Sum.IsZero){
+            return First;
+        }else{
+            return(First*VA+Second*VB+Third*VC).RoundedQuotient(Sum);
+        }
     }
     internal static bool WideClosestSegment(in Logical.Vector3 SegmentStart,in Logical.Vector3 SegmentEnd,
         in Logical.Vector3 A,in Logical.Vector3 B,in Logical.Vector3 C,out Logical.Vector3 OnSegment,out Logical.Vector3 OnTriangle){
@@ -165,10 +169,19 @@ internal static class TriangleGeometry{
     }
     private static RawPoint ClampBlend(RawPoint First,RawPoint Second,WideFixedInteger Weight,WideFixedInteger Sum){
         if(Sum.IsZero||Weight.CompareTo(default)<=0){return First;}
-        return Weight.CompareTo(Sum)>=0?Second:Blend(First,Second,Weight,Sum);
+        if(Weight.CompareTo(Sum)>=0){
+            return Second;
+        }else{
+            return Blend(First,Second,Weight,Sum);
+        }
     }
-    private static RawPoint Blend(RawPoint First,RawPoint Second,WideFixedInteger Weight,WideFixedInteger Sum)=>
-        Sum.IsZero?First:(First*(Sum-Weight)+Second*Weight).RoundedQuotient(Sum);
+    private static RawPoint Blend(RawPoint First,RawPoint Second,WideFixedInteger Weight,WideFixedInteger Sum){
+        if(Sum.IsZero){
+            return First;
+        }else{
+            return(First*(Sum-Weight)+Second*Weight).RoundedQuotient(Sum);
+        }
+    }
     private readonly record struct RawPoint(WideFixedInteger R,WideFixedInteger U,WideFixedInteger F){
         internal RawPoint(in Logical.Vector3 Point):this(ProfileScalarMath.ReadFixedInteger(Point.R),
             ProfileScalarMath.ReadFixedInteger(Point.U),ProfileScalarMath.ReadFixedInteger(Point.F)){}
@@ -176,8 +189,13 @@ internal static class TriangleGeometry{
         internal RawPoint RoundedQuotient(WideFixedInteger Divisor)=>
             new(WideFixedInteger.Divide(this.R,Divisor,0),WideFixedInteger.Divide(this.U,Divisor,0),WideFixedInteger.Divide(this.F,Divisor,0));
         internal Logical.Vector3 ToLogical()=>new(ToLogical(this.R),ToLogical(this.U),ToLogical(this.F));
-        private static LogicalScalar ToLogical(WideFixedInteger Integer)=>
-            ProfileScalarMath.TryCreateFixedInteger(Integer,out var Result)?Result:throw new OverflowException();
+        private static LogicalScalar ToLogical(WideFixedInteger Integer){
+            if(ProfileScalarMath.TryCreateFixedInteger(Integer,out var Result)){
+                return Result;
+            }else{
+                throw new OverflowException();
+            }
+        }
         internal static WideFixedInteger Dot(RawPoint Left,RawPoint Right)=>Left.R*Right.R+Left.U*Right.U+Left.F*Right.F;
         internal static RawPoint Cross(RawPoint Left,RawPoint Right)=>
             new(Left.U*Right.F-Left.F*Right.U,Left.F*Right.R-Left.R*Right.F,Left.R*Right.U-Left.U*Right.R);

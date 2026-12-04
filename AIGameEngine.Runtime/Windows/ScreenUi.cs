@@ -311,8 +311,17 @@ public sealed class ScreenUi{
         return Hash;
     }
     private static byte[]?ReadBesideTheGame(string Path){
-        string Full=System.IO.Path.IsPathRooted(Path)?Path:System.IO.Path.Combine(AppContext.BaseDirectory,Path);
-        return File.Exists(Full)?File.ReadAllBytes(Full):null;
+        string Full;
+        if(System.IO.Path.IsPathRooted(Path)){
+            Full=Path;
+        }else{
+            Full=System.IO.Path.Combine(AppContext.BaseDirectory,Path);
+        }
+        if(File.Exists(Full)){
+            return File.ReadAllBytes(Full);
+        }else{
+            return null;
+        }
     }
     private static bool IsFinite(params ReadOnlySpan<float>Values){
         foreach(float Value in Values){

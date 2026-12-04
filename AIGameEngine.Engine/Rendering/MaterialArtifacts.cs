@@ -13,8 +13,18 @@ public readonly record struct RenderMaterialArtifactDefinition(
 public sealed class RenderTextureResource{
     private readonly byte[]PixelsStorage;
     internal RenderTextureResource(Hash256 ContentHash,int Width,int Height,byte[]Pixels,TextureOutputData?Prepared=null){
-        this.ImportedMipChain=Prepared is null?null:RenderTextureMipChain.FromImported(Prepared);
-        this.PreparedColorSpace=Prepared is null?null:Prepared.Srgb?RenderTextureColorSpace.Srgb:RenderTextureColorSpace.Linear;
+        if(Prepared is null){
+            this.ImportedMipChain=null;
+        }else{
+            this.ImportedMipChain=RenderTextureMipChain.FromImported(Prepared);
+        }
+        if(Prepared is null){
+            this.PreparedColorSpace=null;
+        }else if(Prepared.Srgb){
+            this.PreparedColorSpace=RenderTextureColorSpace.Srgb;
+        }else{
+            this.PreparedColorSpace=RenderTextureColorSpace.Linear;
+        }
         this.ContentHash=ContentHash;
         this.Width=Width;
         this.Height=Height;
@@ -41,7 +51,15 @@ public sealed class RenderTextureResource{
     /// <summary>書き換えられる画像か（<see cref="CreateDynamic"/>）。</summary>
     public bool IsDynamic{get;}
     /// <summary>描画器が使うミップの鎖。取り込みで作った鎖か、書き換えられる画像なら今の中身の段 0 だけ。どちらでもなければ null（描画器が作る）。</summary>
-    public RenderTextureMipChain?PreparedMipChain=>this.IsDynamic?RenderTextureMipChain.TopLevelOnly(this):this.ImportedMipChain;
+    public RenderTextureMipChain?PreparedMipChain{
+        get{
+            if(this.IsDynamic){
+                return RenderTextureMipChain.TopLevelOnly(this);
+            }else{
+                return this.ImportedMipChain;
+            }
+        }
+    }
     public RenderTextureColorSpace?PreparedColorSpace{get;}
     /// <summary>書き換えられる画像の、(X, Y) から幅 × 高さの RGBA8 を書く。</summary>
     internal void WriteRegion(int X,int Y,int RegionWidth,int RegionHeight,ReadOnlySpan<byte>Rgba8){
@@ -248,7 +266,12 @@ public static class RenderArtifactCodec{
         }
         var HasGrid=Payload.Length==MaterialPayloadSize+WorldGridSize;
         var SlotStart=MaterialHeaderSize+(HasGrid?WorldGridSize:0);
-        StageWorldGrid?Grid=HasGrid?new(ReadSingle(Payload.Slice(48,4)),BinaryPrimitives.ReadInt32LittleEndian(Payload.Slice(52,4)),ReadSingle(Payload.Slice(56,4)),ReadVector3(Payload.Slice(60,12)),ReadVector3(Payload.Slice(72,12)),BinaryPrimitives.ReadUInt16LittleEndian(Payload.Slice(6,2))==3):null;
+        StageWorldGrid?Grid;
+        if(HasGrid){
+            Grid=new(ReadSingle(Payload.Slice(48,4)),BinaryPrimitives.ReadInt32LittleEndian(Payload.Slice(52,4)),ReadSingle(Payload.Slice(56,4)),ReadVector3(Payload.Slice(60,12)),ReadVector3(Payload.Slice(72,12)),BinaryPrimitives.ReadUInt16LittleEndian(Payload.Slice(6,2))==3);
+        }else{
+            Grid=null;
+        }
         AssetKey[]Keys=new AssetKey[TextureSlotCount];
         for(int Index=0;Index<Keys.Length;Index++){
             if(!CanonicalAssetKeyCodec.TryRead(

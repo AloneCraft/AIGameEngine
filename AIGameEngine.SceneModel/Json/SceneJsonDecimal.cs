@@ -22,7 +22,15 @@ internal static class SceneJsonDecimal{
     internal static string?Shortest(double Value,int FirstDigits,int LastDigits,bool PositionalOnly,Func<double,bool>ReadsBack,int NotationDigits=0){
         var Bits=BitConverter.DoubleToInt64Bits(Value);
         var Negative=Bits<0;
-        if(Value==0d){return ReadsBack(Value)?(Negative?"-0":"0"):null;}
+        if(Value==0d){if(ReadsBack(Value)){
+            if(Negative){
+                return"-0";
+            }else{
+                return"0";
+            }
+        }else{
+            return null;
+        }}
         Decompose(Bits,out var Mantissa,out var Exponent);
         var Magnitude=DecimalExponent(Mantissa,Exponent);
         for(var Digits=FirstDigits;Digits<=LastDigits;Digits++){
@@ -45,8 +53,16 @@ internal static class SceneJsonDecimal{
     private static void Decompose(long Bits,out BigInteger Mantissa,out int Exponent){
         var Biased=(int)((Bits>>52)&0x7FF);
         var Fraction=Bits&0xFFFFFFFFFFFFFL;
-        Mantissa=Biased==0?Fraction:Fraction|(1L<<52);
-        Exponent=Biased==0?-1074:Biased-1075;
+        if(Biased==0){
+            Mantissa=Fraction;
+        }else{
+            Mantissa=Fraction|(1L<<52);
+        }
+        if(Biased==0){
+            Exponent=-1074;
+        }else{
+            Exponent=Biased-1075;
+        }
     }
     /// <summary>K は 10^K &lt;= <paramref name="Mantissa"/> × 2^<paramref name="Exponent"/> &lt; 10^(K+1) を満たす整数。</summary>
 #if CGE_NUMERIC_ADAPTER
@@ -126,7 +142,11 @@ internal static class SceneJsonDecimal{
         // Parse は0以外の仮数を必要とする。ゼロは符号にかかわらずゼロへ戻る。
         switch(Value){
             case float Single:return RoundsToSingle(Negative,Significand,Power,Single);
-            case double Double:return Significand.IsZero?Double==0d:Parse(Negative,Significand,Power)==Double;
+            case double Double:if(Significand.IsZero){
+                return Double==0d;
+            }else{
+                return Parse(Negative,Significand,Power)==Double;
+            }
             case decimal Exact:return decimal.TryParse(Text,NumberStyles.Float,CultureInfo.InvariantCulture,out var Read)&&Read==Exact;
             case sbyte or byte or short or ushort or int or uint or long or ulong:
                 return Power>=0&&(Negative?-Significand:Significand)*BigInteger.Pow(10,Power)
@@ -160,7 +180,11 @@ internal static class SceneJsonDecimal{
         var Bits=BitConverter.ToInt32(BitConverter.GetBytes(Single),0);
         var Next=BitConverter.ToSingle(BitConverter.GetBytes(Single>0f==Direction>0?Bits+1:Bits-1),0);
         // 最大の float を超えた場合、その次の値は1つ前の値と同じ距離だけ離れる。
-        return float.IsInfinity(Next)?2d*Single-Neighbour(Single,-Direction):Next;
+        if(float.IsInfinity(Next)){
+            return 2d*Single-Neighbour(Single,-Direction);
+        }else{
+            return Next;
+        }
     }
     /// <summary>±<paramref name="Significand"/> × 10^<paramref name="Power"/> と有限値 <paramref name="Bound"/> を正確に比較する。</summary>
 #if CGE_NUMERIC_ADAPTER
@@ -193,7 +217,11 @@ internal static class SceneJsonDecimal{
         var Half=(Remainder<<1).CompareTo(Denominator);
         if(Half>0||Half==0&&!Mantissa.IsEven){Mantissa+=BigInteger.One;}
         if(Mantissa==BigInteger.One<<53){Mantissa>>=1;Exponent++;}
-        if(Exponent>971){return Negative?double.NegativeInfinity:double.PositiveInfinity;}
+        if(Exponent>971){if(Negative){
+            return double.NegativeInfinity;
+        }else{
+            return double.PositiveInfinity;
+        }}
         var Bits=Mantissa<BigInteger.One<<52?(long)Mantissa:((long)(Exponent+1075)<<52)|((long)Mantissa&0xFFFFFFFFFFFFFL);
         return BitConverter.Int64BitsToDouble(Negative?Bits|long.MinValue:Bits);
     }

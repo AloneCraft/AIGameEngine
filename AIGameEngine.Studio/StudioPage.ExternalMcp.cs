@@ -171,7 +171,11 @@ public sealed partial class StudioPage{
             var Result=await Connection.CallToolAsync(Tool.Name,Parameters,cancellationToken:DialogLifetime.Token);
             Output.Text=JsonSerializer.Serialize(Result,McpDisplayJson);
             Output.Visibility=Visibility.Visible;
-            Status.Text=Result.IsError==true?"ツールがエラーを返しました。":"実行が完了しました。";
+            if(Result.IsError==true){
+                Status.Text="ツールがエラーを返しました。";
+            }else{
+                Status.Text="実行が完了しました。";
+            }
         });
         try{
             Reload();

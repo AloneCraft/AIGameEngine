@@ -62,7 +62,11 @@ public sealed partial class StudioPage{
         this.Current=Saved;
         this.DisplayedText=SavedDisplay;
         this.SetViewportMode(true);
-        this.Nodes.SelectedItem=Id==null?null:this.Nodes.Items.Cast<Grid>().FirstOrDefault(R=>((SceneEntry)R.Tag).Id==Id);
+        if(Id==null){
+            this.Nodes.SelectedItem=null;
+        }else{
+            this.Nodes.SelectedItem=this.Nodes.Items.Cast<Grid>().FirstOrDefault(R=>((SceneEntry)R.Tag).Id==Id);
+        }
         this.UpdateDocumentState();
         this.Status.Text="シーンを編集しました · "+Scene.Path;
     }
@@ -140,7 +144,11 @@ public sealed partial class StudioPage{
             }
             var Enabled=this.Workspace.EnableDestruction(Game);
             this.ShowSceneEdit(Scene,Edited,Id);
-            this.Status.Text=Enabled?"衝突破壊を追加しました。ゲームで Destruction を有効にしました。":"衝突破壊を追加しました。";
+            if(Enabled){
+                this.Status.Text="衝突破壊を追加しました。ゲームで Destruction を有効にしました。";
+            }else{
+                this.Status.Text="衝突破壊を追加しました。";
+            }
         }catch(OperationCanceledException)when(this.Lifetime.IsCancellationRequested){
         }catch(Exception Error){this.ShowError(Error);}finally{Button.IsEnabled=true;}
     }
@@ -202,20 +210,31 @@ public sealed partial class StudioPage{
             this.HighlightSceneNode();
             this.AddBoxColliderButton.IsEnabled=true;
             var Root=this.Nodes.Items.OfType<Grid>().FirstOrDefault(Item=>Item.Tag is SceneEntry{Parent:null})?.Tag as SceneEntry;
-            this.AddImpactFractureButton.Visibility=Root!=null&&Node.Parent==Root.Id&&
-                SceneEditing.CanAddImpactFracture(Data,SceneEditing.Inspect(this.Current with{Text=this.Code.Text},Root.Id))
-                ?Visibility.Visible:Visibility.Collapsed;
+            if(Root!=null&&Node.Parent==Root.Id&&
+                SceneEditing.CanAddImpactFracture(Data,SceneEditing.Inspect(this.Current with{Text=this.Code.Text},Root.Id))){
+                this.AddImpactFractureButton.Visibility=Visibility.Visible;
+            }else{
+                this.AddImpactFractureButton.Visibility=Visibility.Collapsed;
+            }
             if(SceneEditing.HasDoorLink(Data)){
                 var TargetId=SceneEditing.DoorTargetId(Data);
                 var Target=SceneEditing.DoorTargets(this.Current with{Text=this.Code.Text}).FirstOrDefault(Door=>Door.Id==TargetId);
-                this.DoorTargetStatus.Text=Target is null?$"{Node.Name} の TargetNodeId が解決できません。 {TargetId}":Target.Name;
+                if(Target is null){
+                    this.DoorTargetStatus.Text=$"{Node.Name} の TargetNodeId が解決できません。 {TargetId}";
+                }else{
+                    this.DoorTargetStatus.Text=Target.Name;
+                }
                 this.DoorTargetStatus.Visibility=Visibility.Visible;
                 this.DoorTargetButton.Visibility=Visibility.Visible;
             }
             this.SaveScenePartButton.IsEnabled=Node.Parent!=null;
             this.SetCollisionMeshButton.IsEnabled=SceneEditing.CanSetCollisionMesh(Data);
             this.DistanceJointButton.IsEnabled=SceneEditing.DistanceJointTargets(this.Current with{Text=this.Code.Text},Node.Id).Length!=0;
-            this.DistanceJointButton.Content=SceneEditing.HasDistanceJoint(Data)?"ジョイントの接続先を変更":"距離ジョイントを追加";
+            if(SceneEditing.HasDistanceJoint(Data)){
+                this.DistanceJointButton.Content="ジョイントの接続先を変更";
+            }else{
+                this.DistanceJointButton.Content="距離ジョイントを追加";
+            }
             var Mesh=(Data["components"]as JsonArray??[]).OfType<JsonObject>().FirstOrDefault(C=>
                 (string?)C["type"]is"AIGameEngine.Runtime.Windows.StaticMesh"or"AIGameEngine.Runtime.Animation.SkeletalMesh");
             this.InspectEntityBlenderObject((string?)Mesh?["members"]?["AssetPath"]);
@@ -246,7 +265,11 @@ public sealed partial class StudioPage{
             }
             this.UsageNode=Data;
             this.UsageHasParent=Node.Parent!=null;
-            this.UsageParent=Node.Parent is{}parentId?SceneEditing.Inspect(this.Current with{Text=this.Code.Text},parentId):null;
+            if(Node.Parent is{}parentId){
+                this.UsageParent=SceneEditing.Inspect(this.Current with{Text=this.Code.Text},parentId);
+            }else{
+                this.UsageParent=null;
+            }
             this.UsageParentHasParent=this.Nodes.Items.OfType<Grid>().Any(r=>r.Tag is SceneEntry e&&e.Id==Node.Parent&&e.Parent!=null);
             this.RefreshSystemUsage(force:true);
             this.Feedback("select",this.SelectedOutline);
@@ -267,7 +290,12 @@ public sealed partial class StudioPage{
                 var Original=Axes[Key]!;
                 var Raw=Original.GetValueKind()==JsonValueKind.String?Original.GetValue<string>():Original.ToJsonString();
                 var AxisInput=new TextBox{Text=Raw,TextAlignment=TextAlignment.Right,MinWidth=0};
-                FrameworkElement AxisControl=Coordinate?StudioCoordinateField.Create(AxisInput,Raw,this.CoordinateDigits):AxisInput;
+                FrameworkElement AxisControl;
+                if(Coordinate){
+                    AxisControl=StudioCoordinateField.Create(AxisInput,Raw,this.CoordinateDigits);
+                }else{
+                    AxisControl=AxisInput;
+                }
                 AutomationProperties.SetName(AxisInput,Name+"."+Key);
                 var AxisLabel=new TextBlock{Text=Key,VerticalAlignment=VerticalAlignment.Center,FontSize=12,
                     Foreground=new Microsoft.UI.Xaml.Media.SolidColorBrush(Key switch{
@@ -291,7 +319,11 @@ public sealed partial class StudioPage{
                 var Result=new JsonObject();
                 foreach(var(Key,AxisInput)in Inputs){
                     var Parsed=ReadValue(Name+"."+Key,AxisInput.Text,JsonValueKind.Number);
-                    Result[Key]=Axes[Key]!.GetValueKind()==JsonValueKind.String?JsonValue.Create(AxisInput.Text):Parsed;
+                    if(Axes[Key]!.GetValueKind()==JsonValueKind.String){
+                        Result[Key]=JsonValue.Create(AxisInput.Text);
+                    }else{
+                        Result[Key]=Parsed;
+                    }
                 }
                 return Result;
             };
@@ -327,7 +359,12 @@ public sealed partial class StudioPage{
         var Input=new TextBox{Text=Text,MinWidth=42};AutomationProperties.SetLabeledBy(Input,Label);
         if(DisplayName!=null){AutomationProperties.SetName(Input,DisplayName);}
         if(Kind==JsonValueKind.Number){Input.TextAlignment=TextAlignment.Right;}
-        FrameworkElement Control=ScalarCoordinate?StudioCoordinateField.Create(Input,Text,this.CoordinateDigits):Input;
+        FrameworkElement Control;
+        if(ScalarCoordinate){
+            Control=StudioCoordinateField.Create(Input,Text,this.CoordinateDigits);
+        }else{
+            Control=Input;
+        }
         Grid.SetColumn(Control,1);Row.Children.Add(Label);Row.Children.Add(Control);Parent.Children.Add(Row);
         this.WatchInspectorText(Input);
         return()=>{
@@ -376,7 +413,11 @@ public sealed partial class StudioPage{
             var Next=F.Read();
             if(!JsonNode.DeepEquals(F.Original,Next)){Edits.Add(new(F.Type,F.Name,F.Original,Next));}
         }
-        return Edits.Count>0?SceneEditing.EditMembers(Doc with{Text=this.Code.Text},Id,Edits):this.Code.Text;
+        if(Edits.Count>0){
+            return SceneEditing.EditMembers(Doc with{Text=this.Code.Text},Id,Edits);
+        }else{
+            return this.Code.Text;
+        }
     }
     private void FlushInspector(){
         if(!this.InspectorDirty||this.Current is not{}Doc||this.ActiveNodeId is not{}Id){return;}

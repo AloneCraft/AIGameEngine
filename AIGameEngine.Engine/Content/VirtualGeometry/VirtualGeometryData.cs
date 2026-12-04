@@ -49,7 +49,11 @@ public sealed record VirtualGeometryMesh(VirtualGeometryVertex[]Vertices,uint[]I
             }
         }
         var Sizes=new float[this.Groups.Length];
-        for(var Group=0;Group<Sizes.Length;Group++){Sizes[Group]=Counts[Group]==0?0f:Sums[Group]/Counts[Group];}
+        for(var Group=0;Group<Sizes.Length;Group++){if(Counts[Group]==0){
+            Sizes[Group]=0f;
+        }else{
+            Sizes[Group]=Sums[Group]/Counts[Group];
+        }}
         // 段の低い順に、子の値を親へ渡す（親の段は子より必ず高い）。
         foreach(var Group in Enumerable.Range(0,this.Groups.Length).OrderBy(Group=>this.Groups[Group].Level)){
             foreach(var Cluster in this.Clusters){

@@ -38,17 +38,23 @@ public static class AudioSpatializer{
             return false;
         }
         float Distance=MathF.Sqrt(DistanceSquared);
-        float Attenuation=Distance<=Parameters.MinimumDistance
-            ?1f
-            :Distance>=Parameters.MaximumDistance
-                ?0f
-                :1f-(Distance-Parameters.MinimumDistance)
+        float Attenuation;
+        if(Distance<=Parameters.MinimumDistance){
+            Attenuation=1f;
+        }else if(Distance>=Parameters.MaximumDistance){
+            Attenuation=0f;
+        }else{
+            Attenuation=1f-(Distance-Parameters.MinimumDistance)
                     /(Parameters.MaximumDistance-Parameters.MinimumDistance);
+        }
         float HorizontalSquared=ListenerLocalPosition.X*ListenerLocalPosition.X
             +ListenerLocalPosition.Z*ListenerLocalPosition.Z;
-        float Pan=HorizontalSquared<=1e-12f
-            ?0f
-            :Math.Clamp(ListenerLocalPosition.X/MathF.Sqrt(HorizontalSquared),-1f,1f);
+        float Pan;
+        if(HorizontalSquared<=1e-12f){
+            Pan=0f;
+        }else{
+            Pan=Math.Clamp(ListenerLocalPosition.X/MathF.Sqrt(HorizontalSquared),-1f,1f);
+        }
         Mix=new AudioSpatialMix(Attenuation,Pan,Distance);
         return true;
     }

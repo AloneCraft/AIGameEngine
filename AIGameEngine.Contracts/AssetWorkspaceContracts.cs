@@ -18,12 +18,23 @@ public sealed class AssetWorkspaceItem{
     public AssetWorkspaceState State{get;set;}
     public ImageImportSettings?ImageSettings{get;set;}
     public string AssetId{get;set;}=string.Empty;
-    public AssetKey?GetKey()=>Contracts.AssetId.TryParse(this.AssetId,out var Identity)?new AssetKey(Identity,null):null;
-    public AssetWorkspaceCapabilities GetCapabilities()=>this.State==AssetWorkspaceState.MissingSource?AssetWorkspaceCapabilities.Inspect:
-        AssetWorkspaceCapabilities.Open|AssetWorkspaceCapabilities.Inspect|AssetWorkspaceCapabilities.Duplicate
+    public AssetKey?GetKey(){
+        if(Contracts.AssetId.TryParse(this.AssetId,out var Identity)){
+            return new AssetKey(Identity,null);
+        }else{
+            return null;
+        }
+    }
+    public AssetWorkspaceCapabilities GetCapabilities(){
+        if(this.State==AssetWorkspaceState.MissingSource){
+            return AssetWorkspaceCapabilities.Inspect;
+        }else{
+            return AssetWorkspaceCapabilities.Open|AssetWorkspaceCapabilities.Inspect|AssetWorkspaceCapabilities.Duplicate
         |(this.Source.ReadOnly?AssetWorkspaceCapabilities.None:AssetWorkspaceCapabilities.Edit|AssetWorkspaceCapabilities.Organize
             |((this.Kind==AssetWorkspaceKind.Model||ImageImportSettings.Supports(this.Source.SourcePath))&&this.State==AssetWorkspaceState.MissingMetadata?AssetWorkspaceCapabilities.RegisterMetadata:AssetWorkspaceCapabilities.None)
             |(this.Kind==AssetWorkspaceKind.Model&&this.State==AssetWorkspaceState.InvalidMetadata?AssetWorkspaceCapabilities.ConvertLegacyMetadata:AssetWorkspaceCapabilities.None));
+        }
+    }
     public string MetadataSha256{get;set;}=string.Empty;
     public string Diagnostic{get;set;}=string.Empty;
     public long SourceLength{get;set;}

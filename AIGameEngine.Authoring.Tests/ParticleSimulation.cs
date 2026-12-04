@@ -148,7 +148,13 @@ public sealed class ParticleSimulation{
     /// <summary>書き換え前の実行側の式。比較のため元の書き方のまま残す。</summary>
     private static class Before{
         internal static LogicalScalar Step(int TickRate)=>LogicalScalar.One/LogicalScalar.FromInt64(TickRate);
-        internal static LogicalScalar Duration(LogicalScalar Lifetime)=>Lifetime>LogicalScalar.Zero?Lifetime:LogicalScalar.Zero;
+        internal static LogicalScalar Duration(LogicalScalar Lifetime){
+            if(Lifetime>LogicalScalar.Zero){
+                return Lifetime;
+            }else{
+                return LogicalScalar.Zero;
+            }
+        }
         internal static Logical.Vector3 Velocity(ref Random Random,LogicalScalar BurstSpeed,LogicalScalar SpeedJitter,LogicalScalar Spread){
             var Direction=Random.Direction(Spread);
             var Speed=BurstSpeed*(LogicalScalar.One+SpeedJitter*Random.Signed());
@@ -160,7 +166,11 @@ public sealed class ParticleSimulation{
         }
         internal static LogicalScalar Scale(LogicalScalar StartScale,LogicalScalar EndScale,LogicalScalar Seconds,LogicalScalar Duration){
             var Age=Duration>LogicalScalar.Zero?LogicalScalar.One-Seconds/Duration:LogicalScalar.One;
-            Age=Age<LogicalScalar.Zero?LogicalScalar.Zero:Age>LogicalScalar.One?LogicalScalar.One:Age;
+            if(Age<LogicalScalar.Zero){
+                Age=LogicalScalar.Zero;
+            }else if(Age>LogicalScalar.One){
+                Age=LogicalScalar.One;
+            }
             return StartScale+(EndScale-StartScale)*Age;
         }
         internal static bool CountDown(ref LogicalScalar Seconds,LogicalScalar Step){
@@ -189,7 +199,11 @@ public sealed class ParticleSimulation{
                     F=this.Signed();
                 }while(R*R+F*F>LogicalScalar.One);
                 var Lean=new Logical.Vector3(R*Spread,LogicalScalar.One,F*Spread);
-                return Lean.TryNormalize(out var Unit)?Unit:Logical.Vector3.UnitU;
+                if(Lean.TryNormalize(out var Unit)){
+                    return Unit;
+                }else{
+                    return Logical.Vector3.UnitU;
+                }
             }
         }
     }

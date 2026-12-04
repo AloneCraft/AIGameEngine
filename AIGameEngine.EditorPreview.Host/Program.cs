@@ -8,7 +8,12 @@ if(parentProcessText is not null
         ||parsedParentProcessId<=0)){
     return;
 }
-int?parentProcessId=parentProcessText is null?null:parsedParentProcessId;
+int?parentProcessId;
+if(parentProcessText is null){
+    parentProcessId=null;
+}else{
+    parentProcessId=parsedParentProcessId;
+}
 using var hostCancellation=new CancellationTokenSource();
 using ParentProcessLifetime?parentLifetime=ParentProcessLifetime.Attach(
     parentProcessId,hostCancellation);

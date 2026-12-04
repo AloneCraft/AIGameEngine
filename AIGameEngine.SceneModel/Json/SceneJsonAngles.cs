@@ -56,7 +56,11 @@ internal static class SceneJsonAngles{
         foreach(var Word in UnitWords){
             if(Name.Length>Word.Length&&Name.EndsWith(Word,StringComparison.Ordinal)){
                 var Key=Name.Substring(0,Name.Length-Word.Length);
-                return IsTaken(Key)?Name:Key;
+                if(IsTaken(Key)){
+                    return Name;
+                }else{
+                    return Key;
+                }
             }
         }
         return Name;
@@ -65,8 +69,15 @@ internal static class SceneJsonAngles{
     internal static bool IsNumber(string?Text)=>
         Text is{Length:>0}&&float.TryParse(Text,NumberStyles.Float,CultureInfo.InvariantCulture,out var Value)&&!float.IsInfinity(Value)&&!float.IsNaN(Value);
     /// <summary>属性のコンストラクター引数が示す単位（列挙値の基底値）。</summary>
-    internal static SceneAngleUnit?UnitFromArgument(object?Argument)=>
-        Argument is null?null:System.Convert.ToInt32(Argument,CultureInfo.InvariantCulture)==1?SceneAngleUnit.Degrees:SceneAngleUnit.Radians;
+    internal static SceneAngleUnit?UnitFromArgument(object?Argument){
+        if(Argument is null){
+            return null;
+        }else if(System.Convert.ToInt32(Argument,CultureInfo.InvariantCulture)==1){
+            return SceneAngleUnit.Degrees;
+        }else{
+            return SceneAngleUnit.Radians;
+        }
+    }
     // 数値ポリシー（NUM001）では制作時の浮動小数点変換を明示的な境界として扱う。
 #if CGE_NUMERIC_ADAPTER
     [AIGameEngine.Contracts.ExternalNumericAdapter]
@@ -97,7 +108,11 @@ internal static class SceneJsonAngles{
         // 扱う（SceneJsonDecimal）。VSIX とツールで同じテキストを書き込める。値の積は Multiply で求める。
         var Positional=Math.Abs(Quotient)>=1e-4&&Math.Abs(Quotient)<1e15;
         var Text=SceneJsonDecimal.Shortest(Quotient,1,17,Positional,Parsed=>(float)(Parsed*Scale)==Value);
-        if(Text is not null){return Text=="-0"?"0":Text;}
+        if(Text is not null){if(Text=="-0"){
+            return"0";
+        }else{
+            return Text;
+        }}
         // Quotient の値へ戻せるテキストはない。Quotient 自身の最短表記は、"R" が出力する形式になる。
         return SceneJsonDecimal.Shortest(Quotient,1,17,false,Parsed=>Parsed==Quotient,NotationDigits:15)!;
     }
@@ -116,6 +131,10 @@ internal static class SceneJsonAngles{
         var Positional=Math.Abs(Quotient)>=1e-4&&Math.Abs(Quotient)<1e15;
         var Text=SceneJsonDecimal.Shortest(Quotient,1,17,Positional,Parsed=>Parsed*Scale==Value)
             ??SceneJsonDecimal.Shortest(Quotient,1,17,false,Parsed=>Parsed==Quotient,NotationDigits:15)!;
-        return Text=="-0"?"0":Text;
+        if(Text=="-0"){
+            return"0";
+        }else{
+            return Text;
+        }
     }
 }

@@ -57,9 +57,11 @@ public sealed class AudioDeviceServer:IDisposable{
         this.Mode=AudioBackendMode.None;
         this.ReleaseEngine();
         bool HardwareReady=this.Initialize(IsRecovery:true);
-        Recovery=this.State==AudioDeviceState.Ready
-            ?this.Mixer.RecoverVoices(Events)
-            :default;
+        if(this.State==AudioDeviceState.Ready){
+            Recovery=this.Mixer.RecoverVoices(Events);
+        }else{
+            Recovery=default;
+        }
         this.LastRecovery=Recovery;
         return HardwareReady;
     }
@@ -82,12 +84,16 @@ public sealed class AudioDeviceServer:IDisposable{
             this.Engine=default;
             this.HasEngine=false;
             this.LastFailure=Exception.Message;
-            this.Mode=this.AllowSilentFallback
-                ?AudioBackendMode.Silent
-                :AudioBackendMode.None;
-            this.State=this.AllowSilentFallback
-                ?AudioDeviceState.Ready
-                :AudioDeviceState.Faulted;
+            if(this.AllowSilentFallback){
+                this.Mode=AudioBackendMode.Silent;
+            }else{
+                this.Mode=AudioBackendMode.None;
+            }
+            if(this.AllowSilentFallback){
+                this.State=AudioDeviceState.Ready;
+            }else{
+                this.State=AudioDeviceState.Faulted;
+            }
             if(this.AllowSilentFallback){
                 this.Generation=checked(this.Generation+1);
             }

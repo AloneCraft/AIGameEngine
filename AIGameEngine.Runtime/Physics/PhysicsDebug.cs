@@ -77,9 +77,11 @@ internal static partial class PhysicsDebugHub{
         if(Request.Command=="snapshot"){
             Interlocked.Exchange(ref SnapshotRequested,1);
             PhysicsDebugSnapshot?Snapshot=Resolve(Request.WorldId);
-            Response=Snapshot is null
-                ?new PhysicsDebugResponse{Protocol=ProtocolVersion,Status="pending"}
-                :ToResponse(Snapshot);
+            if(Snapshot is null){
+                Response=new PhysicsDebugResponse{Protocol=ProtocolVersion,Status="pending"};
+            }else{
+                Response=ToResponse(Snapshot);
+            }
         }else{
             // M0097：デバッグ用パイプは読み取り専用。エディターからシミュレーションを駆動しない。
             Response=new PhysicsDebugResponse{Protocol=ProtocolVersion,Status="unsupported command"};
@@ -125,7 +127,13 @@ internal static partial class PhysicsDebugHub{
             Depth=Node.Depth,IsLeaf=Node.IsLeaf,StableId=Node.StableId,
         })],
     };
-    private static float ToSingle(LogicalScalar Value)=>Value.TryToSingle(out var Result)?Result:throw new InvalidDataException("Physics debug value exceeds the float wire contract.");
+    private static float ToSingle(LogicalScalar Value){
+        if(Value.TryToSingle(out var Result)){
+            return Result;
+        }else{
+            throw new InvalidDataException("Physics debug value exceeds the float wire contract.");
+        }
+    }
     private sealed class PhysicsDebugRequest{public int Protocol{get;set;}=ProtocolVersion;public string?Command{get;set;}public string?WorldId{get;set;}}
     private sealed class PhysicsDebugResponse{public int Protocol{get;set;}public string Status{get;set;}="pending";public Guid WorldId{get;set;}public ulong Tick{get;set;}public PhysicsDebugBodyDto[]Bodies{get;set;}=[];public PhysicsDebugEventDto[]Events{get;set;}=[];public PhysicsDebugContactDto[]Contacts{get;set;}=[];public PhysicsDebugTreeNodeDto[]TreeNodes{get;set;}=[];}
     private sealed class PhysicsDebugBodyDto{public int EntityId{get;set;}public ulong StableId{get;set;}public float MinR{get;set;}public float MinU{get;set;}public float MinF{get;set;}public float MaxR{get;set;}public float MaxU{get;set;}public float MaxF{get;set;}public float PositionR{get;set;}public float PositionU{get;set;}public float PositionF{get;set;}public float VelocityR{get;set;}public float VelocityU{get;set;}public float VelocityF{get;set;}public bool IsSleeping{get;set;}public string?MotionType{get;set;}}

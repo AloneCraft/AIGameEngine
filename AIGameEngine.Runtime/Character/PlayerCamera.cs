@@ -10,7 +10,13 @@ public static class PlayerControl{
     public static void AddLook(ref ViewAngles Controller,float YawDegrees,float PitchDegrees){
         if(float.IsFinite(YawDegrees)){
             var Yaw=(Controller.YawDegrees-YawDegrees)%360f;
-            Controller.YawDegrees=Yaw>=180f?Yaw-360f:Yaw<-180f?Yaw+360f:Yaw;
+            if(Yaw>=180f){
+                Controller.YawDegrees=Yaw-360f;
+            }else if(Yaw<-180f){
+                Controller.YawDegrees=Yaw+360f;
+            }else{
+                Controller.YawDegrees=Yaw;
+            }
         }
         if(float.IsFinite(PitchDegrees)){
             // Math.Clampは最小値が最大値を超えると例外をスローする。シーンで上下限が逆に指定されていても、範囲の指定として扱う。
@@ -26,7 +32,11 @@ public static class PlayerControl{
     public static LogicalQuaternion YawRotation(in ViewAngles Controller){
         var HalfYaw=Controller.YawDegrees*MathF.PI/360f;
         var Yaw=new LogicalQuaternion(LogicalScalar.Zero,LogicalScalar.FromSingle(MathF.Sin(HalfYaw)),LogicalScalar.Zero,LogicalScalar.FromSingle(MathF.Cos(HalfYaw)));
-        return Yaw.TryNormalize(out var Result)?Result:LogicalQuaternion.Identity;
+        if(Yaw.TryNormalize(out var Result)){
+            return Result;
+        }else{
+            return LogicalQuaternion.Identity;
+        }
     }
     /// <summary>+Fを制御方向へ向けるワールド回転。+RまわりのPitchを適用した後、+UまわりのYawを適用する。</summary>
     public static LogicalQuaternion ControlRotation(in ViewAngles Controller){
@@ -35,7 +45,11 @@ public static class PlayerControl{
         // +Rまわりの正回転では+Fが-U方向を向くため、上を見る角度は負になる。
         var Yaw=new LogicalQuaternion(LogicalScalar.Zero,LogicalScalar.FromSingle(MathF.Sin(HalfYaw)),LogicalScalar.Zero,LogicalScalar.FromSingle(MathF.Cos(HalfYaw)));
         var Pitch=new LogicalQuaternion(LogicalScalar.FromSingle(-MathF.Sin(HalfPitch)),LogicalScalar.Zero,LogicalScalar.Zero,LogicalScalar.FromSingle(MathF.Cos(HalfPitch)));
-        return LogicalQuaternion.TryMultiply(Yaw,Pitch,out var Product)&&Product.TryNormalize(out var Result)?Result:LogicalQuaternion.Identity;
+        if(LogicalQuaternion.TryMultiply(Yaw,Pitch,out var Product)&&Product.TryNormalize(out var Result)){
+            return Result;
+        }else{
+            return LogicalQuaternion.Identity;
+        }
     }
     /// <summary>
     /// 制御Yawを基準にした2D移動入力（Xが右、Yが前方）に対応する、ワールド空間の水平移動方向。

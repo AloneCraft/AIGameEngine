@@ -156,7 +156,15 @@ public static class MeshDistanceFieldBuilder{
         var RowsU=Resolution[U];
         var RowsV=Resolution[V];
         var Hits=new List<float>?[RowsU*RowsV];
-        float Component(Vector3 Value,int Index)=>Index==0?Value.X:Index==1?Value.Y:Value.Z;
+        float Component(Vector3 Value,int Index){
+            if(Index==0){
+                return Value.X;
+            }else if(Index==1){
+                return Value.Y;
+            }else{
+                return Value.Z;
+            }
+        }
         var OriginU=Component(BoundsMin,U);
         var OriginV=Component(BoundsMin,V);
         var NudgeU=VoxelSize*0.000713f;
@@ -252,11 +260,21 @@ public static class MeshDistanceFieldBuilder{
             var Axis=Extent.X>=Extent.Y&&Extent.X>=Extent.Z?0:Extent.Y>=Extent.Z?1:2;
             float Key(int Triangle){
                 var Centroid=Source[Triangle].Centroid;
-                return Axis==0?Centroid.X:Axis==1?Centroid.Y:Centroid.Z;
+                if(Axis==0){
+                    return Centroid.X;
+                }else if(Axis==1){
+                    return Centroid.Y;
+                }else{
+                    return Centroid.Z;
+                }
             }
             Array.Sort(Order,Start,End-Start,Comparer<int>.Create((Left,Right)=>{
                 var Compared=Key(Left).CompareTo(Key(Right));
-                return Compared!=0?Compared:Left.CompareTo(Right);
+                if(Compared!=0){
+                    return Compared;
+                }else{
+                    return Left.CompareTo(Right);
+                }
             }));
             var Middle=(Start+End)/2;
             var LeftChild=this.Build(Source,Order,Start,Middle);

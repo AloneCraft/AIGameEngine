@@ -109,7 +109,11 @@ public sealed class VirtualGeometryResidency{
     /// <summary>置いている塊 <paramref name="Cluster"/> の索引の枠と頂点の区画。置いていなければ false。</summary>
     public bool TryGetPlacement(int Cluster,out int Slot,out ReadOnlySpan<int>Blocks){
         Slot=this.ClusterSlot[Cluster];
-        Blocks=Slot<0?default:this.ClusterBlocks[Cluster];
+        if(Slot<0){
+            Blocks=default;
+        }else{
+            Blocks=this.ClusterBlocks[Cluster];
+        }
         return Slot>=0;
     }
     /// <summary>
@@ -303,7 +307,11 @@ public sealed class VirtualGeometryResidency{
     /// <summary>準備済みを、使う側（上）から先に求める。入力の無い葉のまとまりは細かくできないので、準備済みにしない。</summary>
     private void RecomputeReady(){
         var State=new sbyte[this.GroupCount];
-        for(var Group=0;Group<this.GroupCount;Group++){this.ReadyFlags[Group]=this.IsReady(Group,State)?1u:0u;}
+        for(var Group=0;Group<this.GroupCount;Group++){if(this.IsReady(Group,State)){
+            this.ReadyFlags[Group]=1u;
+        }else{
+            this.ReadyFlags[Group]=0u;
+        }}
     }
     private bool IsReady(int Group,sbyte[]State){
         if(State[Group]!=0){return State[Group]>0;}

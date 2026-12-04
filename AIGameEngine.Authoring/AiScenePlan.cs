@@ -37,7 +37,15 @@ public static partial class SceneEditing{
         }
         var Nodes=Entries.OrderBy(Entry=>{
             var Id=(string)Entry.Node["id"]!;
-            return Id==Selected?0:Mentioned.Contains(Id)?1:ContextParents.Contains(Id)?2:3;
+            if(Id==Selected){
+                return 0;
+            }else if(Mentioned.Contains(Id)){
+                return 1;
+            }else if(ContextParents.Contains(Id)){
+                return 2;
+            }else{
+                return 3;
+            }
         }).Take(NodeLimit).Select(Entry=>new{
             id=(string?)Entry.Node["id"],parent=Entry.Parent,name=(string?)Entry.Node["name"],
             components=(Entry.Node["components"]as JsonArray)?.OfType<JsonObject>().Select(Part=>new{
@@ -108,7 +116,13 @@ public static partial class SceneEditing{
                 }
             }
             void Update(string Text)=>Draft=Draft with{Text=Text};
-            (decimal R,decimal U,decimal F)Position()=>Step.TryGetProperty("position",out var Value)?AiVector(Value):default;
+            (decimal R,decimal U,decimal F)Position(){
+                if(Step.TryGetProperty("position",out var Value)){
+                    return AiVector(Value);
+                }else{
+                    return default;
+                }
+            }
             switch(Op){
                 case"create_entity":{
                     AiFields(Step,"op","name","ref","position","size");

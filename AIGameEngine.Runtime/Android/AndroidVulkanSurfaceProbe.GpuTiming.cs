@@ -27,7 +27,12 @@ internal sealed partial class AndroidVulkanSurfaceProbe {
                 vkGetPhysicalDeviceQueueFamilyProperties(Physical,&Count,null);
                 var Families=new QueueProperties[checked((int)Count)];
                 fixed(QueueProperties* Data=Families){vkGetPhysicalDeviceQueueFamilyProperties(Physical,&Count,Data);}
-                uint Bits=Family<Count?Families[Family].TimestampBits:0;
+                uint Bits;
+                if(Family<Count){
+                    Bits=Families[Family].TimestampBits;
+                }else{
+                    Bits=0;
+                }
                 if(Bits is 0 or >64){
                     global::Android.Util.Log.Info(Tag,$"supported=false timestamp_valid_bits={Bits}");
                     return null;

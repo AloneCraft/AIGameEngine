@@ -75,7 +75,11 @@ public static class ImageOutputCompiler{
                 if(Settings.FlipGreen){Result[I+1]=(byte)(255-Result[I+1]);}Normalize(Result,I);
             }else if(Settings.Usage==TextureUsage.Packed){
                 var Ao=Channel(Pixels,I,Settings.OcclusionChannel);var Roughness=Channel(Pixels,I,Settings.RoughnessChannel);var Metallic=Channel(Pixels,I,Settings.MetallicChannel);
-                Result[I]=Ao;Result[I+1]=Settings.InvertRoughness?(byte)(255-Roughness):Roughness;Result[I+2]=Metallic;Result[I+3]=255;
+                Result[I]=Ao;if(Settings.InvertRoughness){
+                    Result[I+1]=(byte)(255-Roughness);
+                }else{
+                    Result[I+1]=Roughness;
+                }Result[I+2]=Metallic;Result[I+3]=255;
             }else if(Settings.Usage is TextureUsage.Metallic or TextureUsage.Roughness or TextureUsage.AmbientOcclusion){
                 var Value=Channel(Pixels,I,Settings.Channel);if(Settings.Usage==TextureUsage.Roughness&&Settings.InvertRoughness){Value=(byte)(255-Value);}
                 Result[I]=Value;Result[I+1]=Value;Result[I+2]=Value;Result[I+3]=255;
@@ -91,7 +95,11 @@ public static class ImageOutputCompiler{
     };
     private static void Normalize(byte[]Pixels,int I){
         var Normal=new Vector3(Pixels[I],Pixels[I+1],Pixels[I+2])/127.5f-Vector3.One;
-        Normal=Normal.LengthSquared()<0.0001f?Vector3.UnitZ:Vector3.Normalize(Normal);
+        if(Normal.LengthSquared()<0.0001f){
+            Normal=Vector3.UnitZ;
+        }else{
+            Normal=Vector3.Normalize(Normal);
+        }
         for(var C=0;C<3;C++){Pixels[I+C]=(byte)Math.Clamp((int)MathF.Round((Normal[C]+1f)*127.5f),0,255);}
     }
     private static string Publish(string Root,string Source,byte[]Bytes,AssetAuthoringResult Snapshot,ImageImportSettings Settings,byte[]Pixels,int Width,int Height){

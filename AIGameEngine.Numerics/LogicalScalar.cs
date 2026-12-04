@@ -20,7 +20,13 @@ public readonly struct LogicalScalar(Int128 Raw):IComparable<LogicalScalar>,IEqu
     public static bool TryMultiplyInteger(LogicalScalar Value,long Factor,out LogicalScalar Result)=>TryMultiply(Value,FromInt64(Factor),out Result);
     static int IFixedMathScalar<LogicalScalar>.FractionalPrecision=>FractionalBits;
     static bool IFixedMathScalar<LogicalScalar>.TryDivideInteger(LogicalScalar Value,long Divisor,out LogicalScalar Result)=>TryDivide(Value,FromInt64(Divisor),out Result);
-    public static LogicalScalar FromSingle(float Value)=>TryFromSingle(Value,out var Result)?Result:throw new OverflowException();
+    public static LogicalScalar FromSingle(float Value){
+        if(TryFromSingle(Value,out var Result)){
+            return Result;
+        }else{
+            throw new OverflowException();
+        }
+    }
     public static bool TryFromSingle(float Value,out LogicalScalar Result){
         Result=default;
         var Bits=BitConverter.SingleToUInt32Bits(Value);
@@ -43,7 +49,13 @@ public readonly struct LogicalScalar(Int128 Raw):IComparable<LogicalScalar>,IEqu
         Value=MathF.ScaleB((float)this.Raw,-FractionalBits);
         return float.IsFinite(Value);
     }
-    public static LogicalScalar ParseInvariant(string Text)=>TryParseInvariant(Text,out var Result)?Result:throw new FormatException();
+    public static LogicalScalar ParseInvariant(string Text){
+        if(TryParseInvariant(Text,out var Result)){
+            return Result;
+        }else{
+            throw new FormatException();
+        }
+    }
     public static bool TryParseInvariant(string?Text,out LogicalScalar Result){
         Result=default;
         if(string.IsNullOrWhiteSpace(Text)){return false;}
@@ -68,7 +80,12 @@ public readonly struct LogicalScalar(Int128 Raw):IComparable<LogicalScalar>,IEqu
             IntegerMagnitude=IntegerMagnitude*10+Digit;
         }
         if(FractionPart.Length>4096){return false;}
-        Span<byte>Digits=FractionPart.Length<=256?stackalloc byte[FractionPart.Length]:new byte[FractionPart.Length];
+        scoped Span<byte>Digits;
+        if(FractionPart.Length<=256){
+            Digits=stackalloc byte[FractionPart.Length];
+        }else{
+            Digits=new byte[FractionPart.Length];
+        }
         for(var Index=0;Index<FractionPart.Length;Index++){
             var Character=FractionPart[Index];
             if(Character<'0'||Character>'9'){return false;}
@@ -148,7 +165,15 @@ public readonly struct LogicalScalar(Int128 Raw):IComparable<LogicalScalar>,IEqu
         }
         var Maximum=Negative?(UInt128)long.MaxValue+1:(UInt128)long.MaxValue;
         if(Magnitude>Maximum){return false;}
-        RawValue=Negative?(Magnitude==(UInt128)long.MaxValue+1?long.MinValue:-(long)Magnitude):(long)Magnitude;
+        if(Negative){
+            if(Magnitude==(UInt128)long.MaxValue+1){
+                RawValue=long.MinValue;
+            }else{
+                RawValue=-(long)Magnitude;
+            }
+        }else{
+            RawValue=(long)Magnitude;
+        }
         return true;
     }
     public static bool TryFromScaledInt64(long RawValue,int SourceFractionalBits,out LogicalScalar Result){
@@ -255,12 +280,50 @@ public readonly struct LogicalScalar(Int128 Raw):IComparable<LogicalScalar>,IEqu
     public bool Equals(LogicalScalar Other)=>this.Raw==Other.Raw;
     public override bool Equals(object?Object)=>Object is LogicalScalar Other&&this.Equals(Other);
     public override int GetHashCode()=>this.Raw.GetHashCode();
-    public static LogicalScalar operator+(LogicalScalar Left,LogicalScalar Right)=>TryAdd(Left,Right,out var Result)?Result:throw new OverflowException();
-    public static LogicalScalar operator-(LogicalScalar Left,LogicalScalar Right)=>TrySubtract(Left,Right,out var Result)?Result:throw new OverflowException();
-    public static LogicalScalar operator-(LogicalScalar Value)=>Value.Raw==Int128.MinValue?throw new OverflowException():new LogicalScalar(-Value.Raw);
-    public static LogicalScalar operator*(LogicalScalar Left,LogicalScalar Right)=>TryMultiply(Left,Right,out var Result)?Result:throw new OverflowException();
-    public static LogicalScalar operator/(LogicalScalar Left,LogicalScalar Right)=>TryDivide(Left,Right,out var Result)?Result:Right.IsZero?throw new DivideByZeroException():throw new OverflowException();
-    public static LogicalScalar operator%(LogicalScalar Left,LogicalScalar Right)=>Right.Raw==-1?Zero:new(Left.Raw%Right.Raw);
+    public static LogicalScalar operator+(LogicalScalar Left,LogicalScalar Right){
+        if(TryAdd(Left,Right,out var Result)){
+            return Result;
+        }else{
+            throw new OverflowException();
+        }
+    }
+    public static LogicalScalar operator-(LogicalScalar Left,LogicalScalar Right){
+        if(TrySubtract(Left,Right,out var Result)){
+            return Result;
+        }else{
+            throw new OverflowException();
+        }
+    }
+    public static LogicalScalar operator-(LogicalScalar Value){
+        if(Value.Raw==Int128.MinValue){
+            throw new OverflowException();
+        }else{
+            return new LogicalScalar(-Value.Raw);
+        }
+    }
+    public static LogicalScalar operator*(LogicalScalar Left,LogicalScalar Right){
+        if(TryMultiply(Left,Right,out var Result)){
+            return Result;
+        }else{
+            throw new OverflowException();
+        }
+    }
+    public static LogicalScalar operator/(LogicalScalar Left,LogicalScalar Right){
+        if(TryDivide(Left,Right,out var Result)){
+            return Result;
+        }else if(Right.IsZero){
+            throw new DivideByZeroException();
+        }else{
+            throw new OverflowException();
+        }
+    }
+    public static LogicalScalar operator%(LogicalScalar Left,LogicalScalar Right){
+        if(Right.Raw==-1){
+            return Zero;
+        }else{
+            return new(Left.Raw%Right.Raw);
+        }
+    }
     public static implicit operator LogicalScalar(int Value)=>FromInt64(Value);
     public static implicit operator LogicalScalar(long Value)=>FromInt64(Value);
     public static implicit operator LogicalScalar(float Value)=>FromSingle(Value);
@@ -284,7 +347,11 @@ public readonly struct LogicalScalar(Int128 Raw):IComparable<LogicalScalar>,IEqu
         if(Shift>128){return 0;}
         if(Shift==128){
             var Half=(UInt128)1<<127;
-            return Value>Half?1u:0u;
+            if(Value>Half){
+                return 1u;
+            }else{
+                return 0u;
+            }
         }
         var Quotient=Value>>Shift;
         var Mask=((UInt128)1<<Shift)-1;
@@ -293,12 +360,22 @@ public readonly struct LogicalScalar(Int128 Raw):IComparable<LogicalScalar>,IEqu
         if(Remainder>HalfValue||(Remainder==HalfValue&&(Quotient&1)!=0)){Quotient++;}
         return Quotient;
     }
-    private static UInt128 GetMagnitude(Int128 Value)=>Value<0?unchecked((UInt128)(-(Value+1)))+1:(UInt128)Value;
+    private static UInt128 GetMagnitude(Int128 Value){
+        if(Value<0){
+            return unchecked((UInt128)(-(Value+1)))+1;
+        }else{
+            return(UInt128)Value;
+        }
+    }
     private static bool TryCreateSigned(UInt128 Magnitude,bool Negative,out LogicalScalar Result){
         Result=default;
         if(Negative){
             if(Magnitude>SignMagnitude){return false;}
-            Result=Magnitude==SignMagnitude?new LogicalScalar(Int128.MinValue):new LogicalScalar(-(Int128)Magnitude);
+            if(Magnitude==SignMagnitude){
+                Result=new LogicalScalar(Int128.MinValue);
+            }else{
+                Result=new LogicalScalar(-(Int128)Magnitude);
+            }
             return true;
         }
         if(Magnitude>(UInt128)Int128.MaxValue){return false;}
@@ -357,8 +434,16 @@ public readonly struct LogicalScalar(Int128 Raw):IComparable<LogicalScalar>,IEqu
         Span<ulong>Digits=stackalloc ulong[4];
         Digits[0]=0;
         Digits[1]=NumeratorLow<<Shift;
-        Digits[2]=Shift==0?NumeratorHigh:(NumeratorHigh<<Shift)|(NumeratorLow>>(64-Shift));
-        Digits[3]=Shift==0?0:NumeratorHigh>>(64-Shift);
+        if(Shift==0){
+            Digits[2]=NumeratorHigh;
+        }else{
+            Digits[2]=(NumeratorHigh<<Shift)|(NumeratorLow>>(64-Shift));
+        }
+        if(Shift==0){
+            Digits[3]=0;
+        }else{
+            Digits[3]=NumeratorHigh>>(64-Shift);
+        }
         Quotient=0;
         for(var Index=1;Index>=0;Index--){
             var Top=((UInt128)Digits[Index+2]<<64)|Digits[Index+1];
@@ -418,7 +503,11 @@ public readonly struct LogicalScalar(Int128 Raw):IComparable<LogicalScalar>,IEqu
     }
     private static UInt128 NumeratorBit(UInt128 Magnitude,int Bit){
         var SourceBit=Bit-64;
-        return SourceBit is>=0 and<128?(Magnitude>>SourceBit)&1:0;
+        if(SourceBit is>=0 and<128){
+            return(Magnitude>>SourceBit)&1;
+        }else{
+            return 0;
+        }
     }
     /// <summary>64×64ビットの部分積4つから得る256ビット全体の積。<see cref="MultiplyUnsignedLimbwise"/> はこの実装を基準にする。</summary>
     internal static(ulong L0,ulong L1,ulong L2,ulong L3)MultiplyUnsignedLimbs(UInt128 Left,UInt128 Right){
@@ -475,7 +564,11 @@ public readonly struct LogicalScalar(Int128 Raw):IComparable<LogicalScalar>,IEqu
             Comparison=this.L2.CompareTo(Other.L2);
             if(Comparison!=0){return Comparison;}
             Comparison=this.L1.CompareTo(Other.L1);
-            return Comparison!=0?Comparison:this.L0.CompareTo(Other.L0);
+            if(Comparison!=0){
+                return Comparison;
+            }else{
+                return this.L0.CompareTo(Other.L0);
+            }
         }
         public static UInt256 Subtract(UInt256 Left,UInt256 Right){
             var Borrow=0u;

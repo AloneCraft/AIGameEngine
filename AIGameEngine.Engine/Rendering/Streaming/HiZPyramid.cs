@@ -28,7 +28,11 @@ public static class HiZPyramid{
         var Sizes=LevelSizes(ScreenWidth,ScreenHeight);
         var Levels=new float[Sizes.Length][];
         var Source=new float[Distances.Length];
-        for(var Index=0;Index<Source.Length;Index++){Source[Index]=Distances[Index]>0f?Distances[Index]:float.PositiveInfinity;}
+        for(var Index=0;Index<Source.Length;Index++){if(Distances[Index]>0f){
+            Source[Index]=Distances[Index];
+        }else{
+            Source[Index]=float.PositiveInfinity;
+        }}
         var SourceWidth=ScreenWidth;
         var SourceHeight=ScreenHeight;
         for(var Level=0;Level<Sizes.Length;Level++){

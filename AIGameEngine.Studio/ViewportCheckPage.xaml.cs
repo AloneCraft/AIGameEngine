@@ -50,7 +50,11 @@ public sealed partial class ViewportCheckPage:Page{
         this.WorkspaceGeometry=Geometry;
         this.WorkspaceScene=Doc;
         this.CurrentWorkspaceGizmo=null;
-        this.WorkspaceSelection=SelectedIndex>=0?Geometry.Nodes[SelectedIndex]:null;
+        if(SelectedIndex>=0){
+            this.WorkspaceSelection=Geometry.Nodes[SelectedIndex];
+        }else{
+            this.WorkspaceSelection=null;
+        }
         this.WorkspaceGizmoMessage=null;
         this.Viewport.ShowScene(Geometry.Vertices,Geometry.Center,Geometry.Radius,Reframe,Geometry);
         this.Viewport.HighlightNode(SelectedIndex);
@@ -102,13 +106,19 @@ public sealed partial class ViewportCheckPage:Page{
         var Summary=this.WorkspaceGeometry is{}Geometry
             ?$"{this.WorkspaceScene?.Path} · {Geometry.Vertices.Length/ScenePreviewGeometry.VertexStride/3:N0} 三角形 · 未読み込みモデル {Geometry.MissingAssets}\n"
             :"";
-        this.ViewportStatus.Text=this.ViewportTab.IsChecked!=true
-            ?this.WorkspaceHost.Content==null?"3D ビューポートを閉じています":""
-            :Initialized switch{
+        if(this.ViewportTab.IsChecked!=true){
+            if(this.WorkspaceHost.Content==null){
+                this.ViewportStatus.Text="3D ビューポートを閉じています";
+            }else{
+                this.ViewportStatus.Text="";
+            }
+        }else{
+            this.ViewportStatus.Text=Initialized switch{
             true=>Summary+(this.WorkspaceGizmoMessage??"WASD で移動 · 右ドラッグ／タッチドラッグで視点 · タップで選択 · Q / E で昇降 · Shift で加速"),
             _ when this.LastWebGpuInitializationFailed=>"WebGPU 3D 描画を初期化できません。編集画面の表示には Skia を使用できます。",
             _=>"WebGPU を初期化しています…",
         };
+        }
         this.WorkspaceViewportStatus?.Invoke(this.ViewportStatus.Text);
     }
     private void ToggleViewport(object Sender,RoutedEventArgs Args){

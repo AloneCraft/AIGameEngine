@@ -48,7 +48,11 @@ public sealed class RenderPreviewRuntimeSession:IRenderPreviewSession{
     public Guid EditorSpatialWorldId{
         get{
             lock(this.Gate){
-                return!this.Disposed&&this.EditorSpatialWorldIdMethod is{}Method&&Invoke(Method,[])is Guid Id?Id:Guid.Empty;
+                if(!this.Disposed&&this.EditorSpatialWorldIdMethod is{}Method&&Invoke(Method,[])is Guid Id){
+                    return Id;
+                }else{
+                    return Guid.Empty;
+                }
             }
         }
     }
@@ -331,11 +335,19 @@ public sealed class RenderPreviewRuntimeSession:IRenderPreviewSession{
     private sealed class GameLoadContext(string Directory):AssemblyLoadContext("CSharpGameEngine.RuntimeView",isCollectible:true){
         protected override Assembly?Load(AssemblyName Name){
             string Candidate=Path.Combine(Directory,Name.Name+".dll");
-            return File.Exists(Candidate)?this.LoadFromAssemblyPath(Candidate):null;
+            if(File.Exists(Candidate)){
+                return this.LoadFromAssemblyPath(Candidate);
+            }else{
+                return null;
+            }
         }
         protected override nint LoadUnmanagedDll(string UnmanagedDllName){
             string Candidate=Path.Combine(Directory,UnmanagedDllName.EndsWith(".dll",StringComparison.OrdinalIgnoreCase)?UnmanagedDllName:UnmanagedDllName+".dll");
-            return File.Exists(Candidate)?this.LoadUnmanagedDllFromPath(Candidate):0;
+            if(File.Exists(Candidate)){
+                return this.LoadUnmanagedDllFromPath(Candidate);
+            }else{
+                return 0;
+            }
         }
     }
 }

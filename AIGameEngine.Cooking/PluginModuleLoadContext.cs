@@ -13,7 +13,17 @@ public sealed class PluginModuleLoadContext:AssemblyLoadContext{
     }
     protected override Assembly?Load(AssemblyName Name){
         if(Name.Name is{}Identity&&Shared.TryGetValue(Identity,out var Assembly)){return Assembly;}
-        return this.Resolver.ResolveAssemblyToPath(Name)is{}Path?this.LoadFromAssemblyPath(Path):null;
+        if(this.Resolver.ResolveAssemblyToPath(Name)is{}Path){
+            return this.LoadFromAssemblyPath(Path);
+        }else{
+            return null;
+        }
     }
-    protected override IntPtr LoadUnmanagedDll(string Name)=>this.Resolver.ResolveUnmanagedDllToPath(Name)is{}Path?this.LoadUnmanagedDllFromPath(Path):IntPtr.Zero;
+    protected override IntPtr LoadUnmanagedDll(string Name){
+        if(this.Resolver.ResolveUnmanagedDllToPath(Name)is{}Path){
+            return this.LoadUnmanagedDllFromPath(Path);
+        }else{
+            return IntPtr.Zero;
+        }
+    }
 }

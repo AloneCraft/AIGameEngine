@@ -47,7 +47,11 @@ internal static class MeshReplacementVerification{
             }
             var passed=indexedShape==expectedShape&&oldFiles.Count==0;
             Console.WriteLine(JsonSerializer.Serialize(new{passed,sourceUri=args[2],address=location.ToString(),beforeShape,expectedShape,indexedShape,expectedTriangles=expected.Indices.Length/3,meshCount,oldFiles}));
-            return passed?0:1;
+            if(passed){
+                return 0;
+            }else{
+                return 1;
+            }
         }catch(Exception error)when(error is IOException or UnauthorizedAccessException or InvalidDataException or KeyNotFoundException or ArgumentException){
             Console.Error.WriteLine(error.Message);
             return 1;

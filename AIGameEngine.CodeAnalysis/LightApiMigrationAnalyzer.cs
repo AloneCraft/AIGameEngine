@@ -114,9 +114,11 @@ public sealed class LightApiMigrationAnalyzer:DiagnosticAnalyzer{
             return true;
         }
         if(IsDirection(MemberName)){
-            Guidance=LightName=="DirectionalLight"&&MemberName.StartsWith("DirectionTowardLight",StringComparison.Ordinal)
-                ?"Invert the old toward-light vector and set Transform.Rotation so local +Z is the light travel direction."
-                :"Set Transform.Rotation so local +Z is the light travel direction.";
+            if(LightName=="DirectionalLight"&&MemberName.StartsWith("DirectionTowardLight",StringComparison.Ordinal)){
+                Guidance="Invert the old toward-light vector and set Transform.Rotation so local +Z is the light travel direction.";
+            }else{
+                Guidance="Set Transform.Rotation so local +Z is the light travel direction.";
+            }
             return true;
         }
         if(MemberName is"CastsShadows"or"ShadowPriority"or"ShadowBiasMeters"){

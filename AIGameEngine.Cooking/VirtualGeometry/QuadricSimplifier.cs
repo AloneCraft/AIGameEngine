@@ -70,7 +70,11 @@ public static class QuadricSimplifier{
             var Result=Left.Cost.CompareTo(Right.Cost);
             if(Result!=0){return Result;}
             Result=Left.From.CompareTo(Right.From);
-            return Result!=0?Result:Left.To.CompareTo(Right.To);
+            if(Result!=0){
+                return Result;
+            }else{
+                return Left.To.CompareTo(Right.To);
+            }
         }
     }
     private sealed class SimplifierState{
@@ -141,7 +145,11 @@ public static class QuadricSimplifier{
         private(Vector3 Normal,float Area)FaceNormal(int A,int B,int C){
             var Cross=Vector3.Cross(this.Positions[B]-this.Positions[A],this.Positions[C]-this.Positions[A]);
             var Length=Cross.Length();
-            return Length>0f?(Cross*(1f/Length),Length*0.5f):(Cross,0f);
+            if(Length>0f){
+                return(Cross*(1f/Length),Length*0.5f);
+            }else{
+                return(Cross,0f);
+            }
         }
         /// <summary>1 枚の三角形だけが使う辺(開いた縁)に、辺を含み面に垂直な面を足す。縁の頂点が縁から外れる縮約の誤差を大きくする。</summary>
         private void AddBoundaryPlanes(){
@@ -272,7 +280,11 @@ public static class QuadricSimplifier{
                 var Moved=new int[3];
                 for(var Corner=0;Corner<3;Corner++){
                     var Position=this.Pos(Triangle,Corner);
-                    Moved[Corner]=Position==From?To:Position;
+                    if(Position==From){
+                        Moved[Corner]=To;
+                    }else{
+                        Moved[Corner]=Position;
+                    }
                 }
                 var(NewNormal,NewArea)=this.FaceNormal(Moved[0],Moved[1],Moved[2]);
                 if(NewArea<=0f||Vector3.Dot(OldNormal,NewNormal)<MinimumNormalAgreement){return false;}

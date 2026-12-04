@@ -14,8 +14,12 @@ internal static partial class RuntimeWorldTransform{
         if(Frames.TryTransformAffine(ObjectWorld.Logical,ObjectFrame,CameraFrame,out var ObjectInCameraFrame)){
             return FixedAffineTransform.FromLogical(ObjectInCameraFrame).TryToCameraRelativeMatrix(CameraWorld,out Matrix);
         }
-        return Frames.TryProjectTranslatedAffineRelativeToSingle(ObjectWorld.Logical,ObjectFrame,CameraFrame,
-            CameraWorld.Logical.Translation,out Matrix)?FixedTransformStatus.Success:FixedTransformStatus.NumericOverflow;
+        if(Frames.TryProjectTranslatedAffineRelativeToSingle(ObjectWorld.Logical,ObjectFrame,CameraFrame,
+            CameraWorld.Logical.Translation,out Matrix)){
+            return FixedTransformStatus.Success;
+        }else{
+            return FixedTransformStatus.NumericOverflow;
+        }
     }
     /// <summary>Entity の固定小数点による完全なワールド変換を解決し、完全な固定小数点カメラワールド原点を差し引いた後、相対アフィン行列を一度だけ float に変換する。</summary>
     public static FixedTransformStatus TryGetCameraRelativeMatrix(

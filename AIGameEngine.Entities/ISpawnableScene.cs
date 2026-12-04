@@ -38,6 +38,10 @@ public static class SceneStableIds{
         var Hash=14695981039346656037UL;
         Hash=(Hash^Definition)*1099511628211UL;
         Hash=(Hash^(ulong)(uint)Ordinal)*1099511628211UL;
-        return Hash==0?1UL:Hash;
+        if(Hash==0){
+            return 1UL;
+        }else{
+            return Hash;
+        }
     }
 }

@@ -425,8 +425,12 @@ public sealed class RenderServer:IDisposable{
             Replacement.LumenVisualization=this.LumenVisualizationValue;
             this.AppliedShaderPackage=ShaderPackage;
             this.FenceBase=CompletedFence;
-            RenderFrameState RecoveryFrame=
-                !this.PendingFrame.IsEmpty?this.PendingFrame:this.CompletedFrame;
+            RenderFrameState RecoveryFrame;
+            if(!this.PendingFrame.IsEmpty){
+                RecoveryFrame=this.PendingFrame;
+            }else{
+                RecoveryFrame=this.CompletedFrame;
+            }
             bool CompletesPendingFrame=!this.PendingFrame.IsEmpty;
             // 新しいバックエンドと同じく、光源も空から始めて記録を再生する（作り直す前と同じ動き）。
             this.Lights=new StageLightSubmissions();

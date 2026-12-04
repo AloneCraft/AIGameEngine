@@ -83,9 +83,21 @@ public sealed class TerrainStreaming:IDisposable{
     internal const int AtlasSize=4096;
     private readonly Dictionary<Entity,State>States=[];
     /// <summary>試験用: 地形の Entity の、いま描いているマス。</summary>
-    internal IReadOnlyCollection<TerrainCell>ResidentCellsForTesting(Entity Entity)=>this.States.TryGetValue(Entity,out var Found)?Found.Resident.Keys:[];
+    internal IReadOnlyCollection<TerrainCell>ResidentCellsForTesting(Entity Entity){
+        if(this.States.TryGetValue(Entity,out var Found)){
+            return Found.Resident.Keys;
+        }else{
+            return[];
+        }
+    }
     /// <summary>試験用: 地形の Entity が使っている枠の数（メッシュと物の組）。</summary>
-    internal int SlotCountForTesting(Entity Entity)=>this.States.TryGetValue(Entity,out var Found)?Found.Slots.Count:0;
+    internal int SlotCountForTesting(Entity Entity){
+        if(this.States.TryGetValue(Entity,out var Found)){
+            return Found.Slots.Count;
+        }else{
+            return 0;
+        }
+    }
     internal void Update(Entity Entity,in Terrain Settings,ref TerrainRuntime Runtime,Logical.Vector3 Centre,Logical.Vector3 Camera,ScreenSizeMetric Metric,RenderServer Renderer){
         if(!this.States.TryGetValue(Entity,out var State)){this.States[Entity]=State=new State();}
         if(!ReferenceEquals(State.Renderer,Renderer)){
@@ -229,7 +241,11 @@ public sealed class TerrainStreaming:IDisposable{
         Runtime.Cells=State.Resident.Count;
         Runtime.Built=Built;
         Runtime.Pending=Pending;
-        Runtime.DeepestLevel=Cells.Count>0?Cells.Max(static Cell=>Cell.Key.Depth):0;
+        if(Cells.Count>0){
+            Runtime.DeepestLevel=Cells.Max(static Cell=>Cell.Key.Depth);
+        }else{
+            Runtime.DeepestLevel=0;
+        }
         if(Runtime.Failure!=TerrainFailure.NoRenderer){Runtime.Failure=TerrainFailure.None;}
     }
     /// <summary><paramref name="Coarse"/> が <paramref name="Fine"/> を覆うか（同じ面で、深さが浅いか同じ）。</summary>

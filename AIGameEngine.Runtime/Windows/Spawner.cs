@@ -19,8 +19,13 @@ public sealed class Spawner{
     private readonly record struct Request(Place Place,Logical.Vector3 Position,LogicalQuaternion Rotation,bool HasRotation);
     private static class Placer<TScene>where TScene:ISpawnableScene{
         internal static readonly Place Run=Instantiate;
-        private static SceneInstance Instantiate(ref EcsWorld World,Logical.Vector3 Position,LogicalQuaternion Rotation,bool HasRotation)=>
-            HasRotation?TScene.InstantiateDeferredAt(ref World,Position,Rotation):TScene.InstantiateDeferredAt(ref World,Position);
+        private static SceneInstance Instantiate(ref EcsWorld World,Logical.Vector3 Position,LogicalQuaternion Rotation,bool HasRotation){
+            if(HasRotation){
+                return TScene.InstantiateDeferredAt(ref World,Position,Rotation);
+            }else{
+                return TScene.InstantiateDeferredAt(ref World,Position);
+            }
+        }
     }
     private readonly List<Request>Pending=[];
     /// <summary>フレーム末尾の処理を待つ Scene の数。</summary>

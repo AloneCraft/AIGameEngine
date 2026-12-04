@@ -94,8 +94,13 @@ internal struct PhysicsBodySync:ISystem{
             Position,ResolveRotation(Entity,ref State),Velocity);
         Domain.ApplyBody(Description,State.World.GetSnapshotRevision(Entity));
     }
-    private static LogicalQuaternion ResolveRotation(Entity Entity,ref State State)=>
-        State.World.TryGetComponent(Entity,out PhysicsRotation Rotation)?Rotation.Value:LogicalQuaternion.Identity;
+    private static LogicalQuaternion ResolveRotation(Entity Entity,ref State State){
+        if(State.World.TryGetComponent(Entity,out PhysicsRotation Rotation)){
+            return Rotation.Value;
+        }else{
+            return LogicalQuaternion.Identity;
+        }
+    }
     private static bool IsIdentitySceneParent(Entity Body,Entity ParentEntity,ref AIGameEngine.Entities.World World){
         // シーンの入れ物だけを許す。座標を持つ親の子では物理の書き戻しをローカル位置として扱えない。
         var Scene=World.GetOwningScene(Body);

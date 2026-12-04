@@ -144,7 +144,11 @@ public sealed class LocomotionStateMachine{
             throw new ArgumentException($"The pose needs {this.Skeleton.JointCount} joints.",nameof(Pose));
         }
         var Count=this.Skeleton.JointCount;
-        DeltaSeconds=float.IsFinite(DeltaSeconds)?Math.Max(DeltaSeconds,0f):0f;
+        if(float.IsFinite(DeltaSeconds)){
+            DeltaSeconds=Math.Max(DeltaSeconds,0f);
+        }else{
+            DeltaSeconds=0f;
+        }
         var Speed=float.IsFinite(Input.GroundSpeed)?Math.Max(Input.GroundSpeed,0f):0f;
         var Direction=float.IsFinite(Input.Direction)?Input.Direction:0f;
         this.StateTime+=DeltaSeconds;
@@ -168,14 +172,26 @@ public sealed class LocomotionStateMachine{
         var Airborne=new Transition(Input.VerticalSpeed>JumpVerticalSpeed?LocomotionState.Jump:LocomotionState.Fall,Input.VerticalSpeed>JumpVerticalSpeed?ToJumpBlendSeconds:ToFallBlendSeconds);
         switch(this.State){
             case LocomotionState.Locomotion:
-                return Falling?Airborne:null;
+                if(Falling){
+                    return Airborne;
+                }else{
+                    return null;
+                }
             case LocomotionState.Jump:
                 if(!Falling){
                     return new Transition(LocomotionState.Land,ToLandBlendSeconds);
                 }
-                return this.Clips.Jump.DurationSeconds-(this.StateTime*this.Playback.Rate+JumpStartSeconds)<=JumpToFallSeconds?new Transition(LocomotionState.Fall,JumpToFallSeconds):null;
+                if(this.Clips.Jump.DurationSeconds-(this.StateTime*this.Playback.Rate+JumpStartSeconds)<=JumpToFallSeconds){
+                    return new Transition(LocomotionState.Fall,JumpToFallSeconds);
+                }else{
+                    return null;
+                }
             case LocomotionState.Fall:
-                return Falling?null:new Transition(LocomotionState.Land,ToLandBlendSeconds);
+                if(Falling){
+                    return null;
+                }else{
+                    return new Transition(LocomotionState.Land,ToLandBlendSeconds);
+                }
             case LocomotionState.Land:
                 if(Falling){
                     return Airborne;
@@ -183,7 +199,11 @@ public sealed class LocomotionStateMachine{
                 if(Input.ShouldMove){
                     return new Transition(LocomotionState.Locomotion,LandToMoveBlendSeconds);
                 }
-                return this.Clips.Land.DurationSeconds-this.StateTime*this.Playback.Rate<=LandToLocomotionSeconds?new Transition(LocomotionState.Locomotion,LandToLocomotionSeconds):null;
+                if(this.Clips.Land.DurationSeconds-this.StateTime*this.Playback.Rate<=LandToLocomotionSeconds){
+                    return new Transition(LocomotionState.Locomotion,LandToLocomotionSeconds);
+                }else{
+                    return null;
+                }
             default:
                 return null;
         }

@@ -159,8 +159,13 @@ internal sealed partial class AssetGltf{
         StraightenArm(HumanoidBone.LeftUpperArm,HumanoidBone.LeftLowerArm,HumanoidBone.LeftHand,Axis);
         StraightenArm(HumanoidBone.RightUpperArm,HumanoidBone.RightLowerArm,HumanoidBone.RightHand,-Axis);
         Vector3 Segment(HumanoidBone From,HumanoidBone To)=>Position(To)-Position(From);
-        static float Alignment(Vector3 Segment,Vector3 Axis)=>
-            Segment.LengthSquared()>1e-10f?Vector3.Dot(Vector3.Normalize(Segment),Axis):float.NaN;
+        static float Alignment(Vector3 Segment,Vector3 Axis){
+            if(Segment.LengthSquared()>1e-10f){
+                return Vector3.Dot(Vector3.Normalize(Segment),Axis);
+            }else{
+                return float.NaN;
+            }
+        }
         void StraightenArm(HumanoidBone Upper,HumanoidBone Lower,HumanoidBone Hand,Vector3 Outward){
             const float NearHorizontal=.9659258f;
             float UpperAlignment=Alignment(Segment(Upper,Lower),Outward);
@@ -226,8 +231,13 @@ internal sealed partial class AssetGltf{
             }
             return Matrix;
         }
-        static Vector3 Vector(JsonNode?Value,Vector3 Default)=>Value is JsonArray Parts&&Parts.Count==3
-            ?new((float)Parts[0]!,(float)Parts[1]!,(float)Parts[2]!):Default;
+        static Vector3 Vector(JsonNode?Value,Vector3 Default){
+            if(Value is JsonArray Parts&&Parts.Count==3){
+                return new((float)Parts[0]!,(float)Parts[1]!,(float)Parts[2]!);
+            }else{
+                return Default;
+            }
+        }
         var Scale=Vector(Node["scale"],Vector3.One);
         if(!PositiveScale(Scale)){throw new InvalidDataException("VRM の人型ボーンには正の拡縮値が必要です。");}
         var Rotation=Node["rotation"]is JsonArray R&&R.Count==4

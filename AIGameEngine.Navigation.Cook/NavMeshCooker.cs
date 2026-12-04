@@ -44,6 +44,18 @@ public sealed class NavMeshCooker:IAssetCooker{
         }
         return new CookResult(true,Outputs,Messages);
     }
-    private static LogicalScalar Smaller(LogicalScalar A,LogicalScalar B)=>A<B?A:B;
-    private static LogicalScalar Larger(LogicalScalar A,LogicalScalar B)=>A>B?A:B;
+    private static LogicalScalar Smaller(LogicalScalar A,LogicalScalar B){
+        if(A<B){
+            return A;
+        }else{
+            return B;
+        }
+    }
+    private static LogicalScalar Larger(LogicalScalar A,LogicalScalar B){
+        if(A>B){
+            return A;
+        }else{
+            return B;
+        }
+    }
 }

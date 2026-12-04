@@ -316,7 +316,11 @@ public sealed class RuntimeAssetStore:IAsyncDisposable{
             if(Entry.RetainCount!=0){return Task.CompletedTask;}
             Entry.EvictionScheduled=true;
             this.TypedEntries.Remove(Entry.Key);
-            Value=Entry.HasDecodedValue?Entry.DecodedValue:null;
+            if(Entry.HasDecodedValue){
+                Value=Entry.DecodedValue;
+            }else{
+                Value=null;
+            }
             Entry.DecodedValue=null;
             Entry.HasDecodedValue=false;
         }

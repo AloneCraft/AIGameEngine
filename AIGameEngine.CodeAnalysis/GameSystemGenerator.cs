@@ -46,7 +46,11 @@ public sealed class GameSystemGenerator:IIncrementalGenerator{
         var Transform=Compilation.GetTypeByMetadataName(StandaloneEngineEmitter.GameTransformMetadataName);
         var Vector=Transform?.GetMembers("Position").OfType<IFieldSymbol>().FirstOrDefault()?.Type;
         var Scalar=Vector?.GetMembers("R").OfType<IPropertySymbol>().FirstOrDefault()?.Type;
-        return Scalar is null?null:StandaloneEngineEmitter.SpacePrefix+Scalar.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)+">.";
+        if(Scalar is null){
+            return null;
+        }else{
+            return StandaloneEngineEmitter.SpacePrefix+Scalar.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)+">.";
+        }
     }
     public void Initialize(IncrementalGeneratorInitializationContext Context){
         var Candidates=Context.SyntaxProvider.CreateSyntaxProvider(
@@ -162,7 +166,11 @@ public sealed class GameSystemGenerator:IIncrementalGenerator{
             List<SceneEmitModel>ValidSceneDeclarations=[.. Source.Sources.SceneDeclarations.Where(static S=>S.CanEmit)];
             ValidSceneDeclarations.Sort(static(A,B)=>{
                 var ByFile=string.CompareOrdinal(A.FilePath,B.FilePath);
-                return ByFile!=0?ByFile:A.DeclarationPosition.CompareTo(B.DeclarationPosition);
+                if(ByFile!=0){
+                    return ByFile;
+                }else{
+                    return A.DeclarationPosition.CompareTo(B.DeclarationPosition);
+                }
             });
             // シーンファイル 2 つで同じクラスを宣言する（ファイルをコピーした場合など）ときは、パス順で最初のものだけをビルドする。
             // 後から出現するファイルには SceneJsonDslAnalyzer が SCENE207 を報告する。同じシーンを 2 回追加するとヒント名が重複して例外になり、
@@ -244,6 +252,10 @@ public sealed class GameSystemGenerator:IIncrementalGenerator{
         if(Symbol.TypeKind==TypeKind.Interface){return null;}
         var ImplementsISystem=Symbol.AllInterfaces.Any(static I=>
             I.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)==GameSystemAnalyzer.SystemInterfaceFullyQualifiedName);
-        return ImplementsISystem?GameSystemAnalyzer.Analyze(Symbol):null;
+        if(ImplementsISystem){
+            return GameSystemAnalyzer.Analyze(Symbol);
+        }else{
+            return null;
+        }
     }
 }

@@ -94,7 +94,13 @@ internal sealed unsafe class StageSkinning:IDisposable{
         }
         return(Min,Max);
     }
-    internal int JointCount(int MeshIndex)=>this.MeshesByIndex.TryGetValue(MeshIndex,out var Mesh)?Mesh.JointCount:0;
+    internal int JointCount(int MeshIndex){
+        if(this.MeshesByIndex.TryGetValue(MeshIndex,out var Mesh)){
+            return Mesh.JointCount;
+        }else{
+            return 0;
+        }
+    }
     /// <summary>次に記録するフレーム以降で使用するパレットを置き換える。余分な行列は無視し、不足する行列には前回の値を維持する。</summary>
     internal void SetPalette(int MeshIndex,ReadOnlySpan<Matrix4x4>Palette){
         if(!this.MeshesByIndex.TryGetValue(MeshIndex,out var Mesh)){

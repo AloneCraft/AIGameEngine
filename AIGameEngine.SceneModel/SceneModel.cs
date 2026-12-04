@@ -49,7 +49,15 @@ internal sealed class SceneModel(
         }
     }
     /// <summary>ノードの総数。生成コードの<c>BeginSceneInstance</c>へ渡す容量ヒントになる。</summary>
-    internal int TotalNodeCount=>this.Root is{}Node?CountNodes(Node):0;
+    internal int TotalNodeCount{
+        get{
+            if(this.Root is{}Node){
+                return CountNodes(Node);
+            }else{
+                return 0;
+            }
+        }
+    }
     /// <summary>編集後の選択復元に使う。存在しないパスなら<c>null</c>。</summary>
     internal SceneNode?FindNode(NodePath Path){
         if(this.Root is not{}Current){

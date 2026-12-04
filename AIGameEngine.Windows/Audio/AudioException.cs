@@ -9,6 +9,10 @@ public sealed class AudioException:Exception{
     public string Api{get;}
     private static string FormatMessage(string Api,int Hresult,string Context,string?Subject){
         var Message=$"{Api} failed while {Context}. HRESULT=0x{Hresult:X8} ({Hresult})";
-        return Subject is null?Message:$"{Message} [{Subject}]";
+        if(Subject is null){
+            return Message;
+        }else{
+            return$"{Message} [{Subject}]";
+        }
     }
 }

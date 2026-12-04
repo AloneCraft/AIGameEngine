@@ -8,14 +8,78 @@ using ModelContextProtocol.Client;
 using ModelContextProtocol.Protocol;
 internal sealed class TopDownScoreReviewProbe(WorkspaceOptions Options,string Evidence):Application{
     private static bool Course=>Environment.GetEnvironmentVariable("AIGE_TEST_FIRSTPERSON_COURSE_CHAT")=="1";
-    private static string Game=>Course?"FirstPerson Course":"TopDown Pickup";
-    private static string Level=>Course?"Scenes/Lvl_FirstPerson.json":"Scenes/Lvl_TopDown.json";
-    private static string Subject=>Course?"Checkpoint Course":"Gold Pickup";
-    private static string Member=>Course?"RequiredCount":"Points";
-    private static int Initial=>Course?2:25;
-    private static int AiValue=>Course?1:40;
-    private static int McpValue=>Course?1:35;
-    private static string Prompt=>Course?"出口に必要なチェックポイント数を 2 から 1 に変更して。":"Gold Pickup の取得点を 25 から 40 に変更して。";
+    private static string Game{
+        get{
+            if(Course){
+                return"FirstPerson Course";
+            }else{
+                return"TopDown Pickup";
+            }
+        }
+    }
+    private static string Level{
+        get{
+            if(Course){
+                return"Scenes/Lvl_FirstPerson.json";
+            }else{
+                return"Scenes/Lvl_TopDown.json";
+            }
+        }
+    }
+    private static string Subject{
+        get{
+            if(Course){
+                return"Checkpoint Course";
+            }else{
+                return"Gold Pickup";
+            }
+        }
+    }
+    private static string Member{
+        get{
+            if(Course){
+                return"RequiredCount";
+            }else{
+                return"Points";
+            }
+        }
+    }
+    private static int Initial{
+        get{
+            if(Course){
+                return 2;
+            }else{
+                return 25;
+            }
+        }
+    }
+    private static int AiValue{
+        get{
+            if(Course){
+                return 1;
+            }else{
+                return 40;
+            }
+        }
+    }
+    private static int McpValue{
+        get{
+            if(Course){
+                return 1;
+            }else{
+                return 35;
+            }
+        }
+    }
+    private static string Prompt{
+        get{
+            if(Course){
+                return"出口に必要なチェックポイント数を 2 から 1 に変更して。";
+            }else{
+                return"Gold Pickup の取得点を 25 から 40 に変更して。";
+            }
+        }
+    }
     private static(string Id,string Type)Target(Document Scene){
         var Node=SceneEditing.Outline(Scene).Single(Entry=>Entry.Name==Subject);
         var Type=SceneEditing.Inspect(Scene,Node.Id)["components"]!.AsArray().Single(Item=>Item?["members"]?[Member]!=null)!["type"]!.GetValue<string>();

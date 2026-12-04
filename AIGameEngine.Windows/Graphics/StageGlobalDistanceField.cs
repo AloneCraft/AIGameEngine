@@ -97,9 +97,25 @@ internal sealed unsafe class StageGlobalDistanceField:IDisposable{
         return true;
     }
     /// <summary><see cref="Update"/> 後のメッシュ記録（各32バイト。GlobalDistanceField.hlsl の MeshRecord を参照）。更新前は0。</summary>
-    internal ulong MeshRecordAddress=>this.MeshRecordBuffer!=null?this.MeshRecordBuffer->GetGPUVirtualAddress():0;
+    internal ulong MeshRecordAddress{
+        get{
+            if(this.MeshRecordBuffer!=null){
+                return this.MeshRecordBuffer->GetGPUVirtualAddress();
+            }else{
+                return 0;
+            }
+        }
+    }
     /// <summary><see cref="Update"/> 後のメッシュ距離（半精度浮動小数点数。ワード単位で読み取る）。更新前は0。</summary>
-    internal ulong MeshDistanceAddress=>this.MeshDistanceBuffer!=null?this.MeshDistanceBuffer->GetGPUVirtualAddress():0;
+    internal ulong MeshDistanceAddress{
+        get{
+            if(this.MeshDistanceBuffer!=null){
+                return this.MeshDistanceBuffer->GetGPUVirtualAddress();
+            }else{
+                return 0;
+            }
+        }
+    }
     /// <summary>レンダラーメッシュ1つの距離場を登録する（持たない場合は null）。次の <see cref="Update"/> 以降に使用する。</summary>
     internal void SetMesh(int MeshIndex,MeshDistanceField?Field){
         while(this.MeshEntries.Count<=MeshIndex){
@@ -423,11 +439,19 @@ internal sealed unsafe class StageGlobalDistanceField:IDisposable{
         MathF.Min(new Vector3(Matrix.M21,Matrix.M22,Matrix.M23).Length(),new Vector3(Matrix.M31,Matrix.M32,Matrix.M33).Length()));
     internal static long FloorDivide(long Value,long Divisor){
         var Quotient=Value/Divisor;
-        return Value%Divisor<0?Quotient-1:Quotient;
+        if(Value%Divisor<0){
+            return Quotient-1;
+        }else{
+            return Quotient;
+        }
     }
     internal static long PositiveModulo(long Value,long Divisor){
         var Remainder=Value%Divisor;
-        return Remainder<0?Remainder+Divisor:Remainder;
+        if(Remainder<0){
+            return Remainder+Divisor;
+        }else{
+            return Remainder;
+        }
     }
     private void CreateLevels((float VoxelSize,int Count,int Resolution)Wanted){
         this.ReleaseLevels();
@@ -719,7 +743,13 @@ internal sealed unsafe class StageGlobalDistanceField:IDisposable{
             this.Buffer=Owner.CreateUploadBuffer((ulong)this.BytesPerFrame*this.Frames,out this.Mapped);
         }
         internal readonly byte*Slot(uint FrameIndex)=>this.Mapped+FrameIndex*(uint)this.BytesPerFrame;
-        internal readonly ulong Address(uint FrameIndex,ID3D12Resource*Fallback)=>this.Buffer!=null?this.Buffer->GetGPUVirtualAddress()+FrameIndex*(ulong)this.BytesPerFrame:Fallback->GetGPUVirtualAddress();
+        internal readonly ulong Address(uint FrameIndex,ID3D12Resource*Fallback){
+            if(this.Buffer!=null){
+                return this.Buffer->GetGPUVirtualAddress()+FrameIndex*(ulong)this.BytesPerFrame;
+            }else{
+                return Fallback->GetGPUVirtualAddress();
+            }
+        }
         internal void Release(){
             if(this.Buffer!=null){
                 this.Buffer->Unmap(0,null);

@@ -47,7 +47,13 @@ public static class RuntimeMeshSolidCut{
         Point=Contact+Inward*((Start+End)/2);
         return true;
     }
-    private static LogicalScalar Abs(LogicalScalar Value)=>Value<LogicalScalar.Zero?-Value:Value;
+    private static LogicalScalar Abs(LogicalScalar Value){
+        if(Value<LogicalScalar.Zero){
+            return-Value;
+        }else{
+            return Value;
+        }
+    }
     /// <summary>三角形で囲まれた形状を切り、各片の重心、質量、衝突形状を作る。</summary>
     public static bool TryCut(PhysicsShapeAsset Source,string CutId,Logical.Vector3 Point,Logical.Vector3 Normal,
         LogicalScalar Density,out MeshSolidCut?Result,out string Error)=>
@@ -124,7 +130,11 @@ public static class RuntimeMeshSolidCut{
             foreach(var Subcell in Split.Negative){Pending.Enqueue(Subcell);}
             foreach(var Subcell in Split.Positive){Pending.Enqueue(Subcell);}
         }
-        Collision=Shapes.Count==1?Shapes[0]:PhysicsShapeAsset.CreateCompound(Id,Shapes);
+        if(Shapes.Count==1){
+            Collision=Shapes[0];
+        }else{
+            Collision=PhysicsShapeAsset.CreateCompound(Id,Shapes);
+        }
         return true;
     }
     private static bool TrySplitCell(FractureMesh Mesh,out bool Convex,out MeshSurfaceCut?Split){

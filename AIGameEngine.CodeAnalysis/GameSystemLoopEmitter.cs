@@ -496,7 +496,25 @@ internal static class GameSystemLoopEmitter{
         Parameters.AddRange(Contexts.Select(static Context=>$"{(Context.IsReferenceType?string.Empty:"in ")}{Context.TypeFullyQualifiedName} {Context.ParameterName}"));
         return string.Join(", ",Parameters);
     }
-    private static string BuildContextParameterSuffix(List<ContextBinding>Contexts)=>Contexts.Count==0?string.Empty:", "+string.Join(", ",Contexts.Select(static Context=>$"{(Context.IsReferenceType?string.Empty:"in ")}{Context.TypeFullyQualifiedName} {Context.ParameterName}"));
-    private static string BuildContextArgumentSuffix(List<ContextBinding>Contexts)=>Contexts.Count==0?string.Empty:", "+string.Join(", ",Contexts.Select(static Context=>$"{(Context.IsReferenceType?string.Empty:"in ")}{Context.ParameterName}"));
-    private static string Bool(bool Value)=>Value?"true":"false";
+    private static string BuildContextParameterSuffix(List<ContextBinding>Contexts){
+        if(Contexts.Count==0){
+            return string.Empty;
+        }else{
+            return", "+string.Join(", ",Contexts.Select(static Context=>$"{(Context.IsReferenceType?string.Empty:"in ")}{Context.TypeFullyQualifiedName} {Context.ParameterName}"));
+        }
+    }
+    private static string BuildContextArgumentSuffix(List<ContextBinding>Contexts){
+        if(Contexts.Count==0){
+            return string.Empty;
+        }else{
+            return", "+string.Join(", ",Contexts.Select(static Context=>$"{(Context.IsReferenceType?string.Empty:"in ")}{Context.ParameterName}"));
+        }
+    }
+    private static string Bool(bool Value){
+        if(Value){
+            return"true";
+        }else{
+            return"false";
+        }
+    }
 }

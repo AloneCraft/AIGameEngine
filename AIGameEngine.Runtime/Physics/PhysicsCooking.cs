@@ -54,10 +54,12 @@ public static class PhysicsShapeCooker{
         string ArtifactPath=Path.Combine(FinalDirectory,ArtifactFileName);
         string ManifestPath=Path.Combine(FinalDirectory,ManifestFileName);
         if(Directory.Exists(FinalDirectory)){
-            return ValidateExisting(FinalDirectory,Input.AssetGuid,Key,Asset.Fingerprint)
-                ?new PhysicsCookResult(true,true,Key,ArtifactPath,ManifestPath,string.Empty)
-                :new PhysicsCookResult(false,false,Key,ArtifactPath,ManifestPath,
+            if(ValidateExisting(FinalDirectory,Input.AssetGuid,Key,Asset.Fingerprint)){
+                return new PhysicsCookResult(true,true,Key,ArtifactPath,ManifestPath,string.Empty);
+            }else{
+                return new PhysicsCookResult(false,false,Key,ArtifactPath,ManifestPath,
                     "The existing physics artifact does not match its immutable cooking identity.");
+            }
         }
         string Parent=Path.GetDirectoryName(FinalDirectory)
             ??throw new InvalidOperationException("Physics artifact directory has no parent.");
@@ -79,10 +81,12 @@ public static class PhysicsShapeCooker{
             try{
                 Directory.Move(Temporary,FinalDirectory);
             }catch(IOException)when(Directory.Exists(FinalDirectory)){
-                return ValidateExisting(FinalDirectory,Input.AssetGuid,Key,Asset.Fingerprint)
-                    ?new PhysicsCookResult(true,true,Key,ArtifactPath,ManifestPath,string.Empty)
-                    :new PhysicsCookResult(false,false,Key,ArtifactPath,ManifestPath,
+                if(ValidateExisting(FinalDirectory,Input.AssetGuid,Key,Asset.Fingerprint)){
+                    return new PhysicsCookResult(true,true,Key,ArtifactPath,ManifestPath,string.Empty);
+                }else{
+                    return new PhysicsCookResult(false,false,Key,ArtifactPath,ManifestPath,
                         "A concurrent cook published different content for the same immutable key.");
+                }
             }
             return new PhysicsCookResult(true,false,Key,ArtifactPath,ManifestPath,string.Empty);
         }catch(Exception Exception)when(Exception is IOException or UnauthorizedAccessException or InvalidDataException){
@@ -138,10 +142,13 @@ public static class PhysicsShapeCooker{
         }
         Stream.Flush(true);
     }
-    private static string ReadString(JsonElement Root,string Name)=>
-        Root.TryGetProperty(Name,out JsonElement Value)&&Value.ValueKind==JsonValueKind.String
-            ?Value.GetString()??throw new InvalidDataException()
-            :throw new InvalidDataException();
+    private static string ReadString(JsonElement Root,string Name){
+        if(Root.TryGetProperty(Name,out JsonElement Value)&&Value.ValueKind==JsonValueKind.String){
+            return Value.GetString()??throw new InvalidDataException();
+        }else{
+            throw new InvalidDataException();
+        }
+    }
     private static bool IsDirectChild(string Parent,string Child)=>
         StringComparer.OrdinalIgnoreCase.Equals(
             Path.GetFullPath(Parent).TrimEnd(Path.DirectorySeparatorChar),
@@ -182,13 +189,41 @@ public sealed class PrefractureAsset{
     /// </summary>
     public IReadOnlyList<IReadOnlyList<int>>SubClusters{get;init;}=[];
     /// <summary><see cref="Clusters"/> に記載されたクラスター数（クラスターがない場合は破片数）。</summary>
-    public int ClusterCount=>this.Clusters.Count==0?this.Fragments.Count:this.Clusters.Max()+1;
+    public int ClusterCount{
+        get{
+            if(this.Clusters.Count==0){
+                return this.Fragments.Count;
+            }else{
+                return this.Clusters.Max()+1;
+            }
+        }
+    }
     /// <summary>アセット内のクラスター階層の段数。クラスターなしなら0、<see cref="Clusters"/> のみなら1、<see cref="SubClusters"/> があればそれより大きい。</summary>
-    public int ClusterLevelCount=>this.Clusters.Count==0?0:1+this.SubClusters.Count;
+    public int ClusterLevelCount{
+        get{
+            if(this.Clusters.Count==0){
+                return 0;
+            }else{
+                return 1+this.SubClusters.Count;
+            }
+        }
+    }
     /// <summary>アセットにクラスターがない場合は <paramref name="Fragment"/> 自身、それ以外はその破片が属するクラスター。</summary>
-    public int ClusterOf(int Fragment)=>this.Clusters.Count==0?Fragment:this.Clusters[Fragment];
+    public int ClusterOf(int Fragment){
+        if(this.Clusters.Count==0){
+            return Fragment;
+        }else{
+            return this.Clusters[Fragment];
+        }
+    }
     /// <summary><paramref name="Level"/> における <paramref name="Fragment"/> のクラスター。0 は <see cref="Clusters"/> を表す。</summary>
-    public int ClusterOf(int Fragment,int Level)=>Level==0?this.ClusterOf(Fragment):this.SubClusters[Level-1][Fragment];
+    public int ClusterOf(int Fragment,int Level){
+        if(Level==0){
+            return this.ClusterOf(Fragment);
+        }else{
+            return this.SubClusters[Level-1][Fragment];
+        }
+    }
     /// <summary>
     /// クラスター階層を上から何段たどると、2つの破片が同じクラスターになるか（M0124）。最上位の別々のクラスターに属する破片、またはクラスターのないアセットでは0。最下位クラスターを共有する破片では
     /// <see cref="ClusterLevelCount"/> となる。実行時のボンド強度は、ボンド自体の強度にクラスター強度倍率をこの値の累乗で掛けたもの。外側のクラスターから先に分離する。

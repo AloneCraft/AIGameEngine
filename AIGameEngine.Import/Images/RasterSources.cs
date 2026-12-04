@@ -95,8 +95,20 @@ public sealed class RawRasterSource:IRasterSource{
             if(Key.Equals("END_OBJECT",StringComparison.OrdinalIgnoreCase)&&InImage){InImage=false;continue;}
             if(InImage||Key.Equals("RECORD_BYTES",StringComparison.OrdinalIgnoreCase)){Values[Key]=Value;}
         }
-        static int Integer(Dictionary<string,string>Values,string Key,int Default)=>Values.TryGetValue(Key,out var Text)&&int.TryParse(Text.Split(' ')[0],NumberStyles.Integer,CultureInfo.InvariantCulture,out var Value)?Value:Default;
-        static float Number(Dictionary<string,string>Values,string Key,float Default)=>Values.TryGetValue(Key,out var Text)&&float.TryParse(Text.Split(' ')[0],NumberStyles.Float,CultureInfo.InvariantCulture,out var Value)?Value:Default;
+        static int Integer(Dictionary<string,string>Values,string Key,int Default){
+            if(Values.TryGetValue(Key,out var Text)&&int.TryParse(Text.Split(' ')[0],NumberStyles.Integer,CultureInfo.InvariantCulture,out var Value)){
+                return Value;
+            }else{
+                return Default;
+            }
+        }
+        static float Number(Dictionary<string,string>Values,string Key,float Default){
+            if(Values.TryGetValue(Key,out var Text)&&float.TryParse(Text.Split(' ')[0],NumberStyles.Float,CultureInfo.InvariantCulture,out var Value)){
+                return Value;
+            }else{
+                return Default;
+            }
+        }
         var Width=Integer(Values,"LINE_SAMPLES",0);
         var Height=Integer(Values,"LINES",0);
         var Bands=Integer(Values,"BANDS",1);
@@ -133,7 +145,12 @@ public sealed class RawRasterSource:IRasterSource{
                 Header=(Record-1)*RecordBytes;
             }
         }
-        float?NoData=Values.ContainsKey("MISSING_CONSTANT")?Number(Values,"MISSING_CONSTANT",0f)*Number(Values,"SCALING_FACTOR",1f)+Number(Values,"OFFSET",0f):null;
+        float?NoData;
+        if(Values.ContainsKey("MISSING_CONSTANT")){
+            NoData=Number(Values,"MISSING_CONSTANT",0f)*Number(Values,"SCALING_FACTOR",1f)+Number(Values,"OFFSET",0f);
+        }else{
+            NoData=null;
+        }
         Values.TryGetValue("UNIT",out var Unit);
         return new RawRasterDescription(Width,Height,Bands,Type,Little,Number(Values,"SCALING_FACTOR",1f),Number(Values,"OFFSET",0f),Header,NoData,Unit?.Trim('<','>')??string.Empty);
     }
@@ -207,7 +224,13 @@ public sealed class TiffRasterSource:IRasterSource{
             if(Magic!=42&&!Big){throw new InvalidDataException($"'{Path}' is not a TIFF file.");}
             var Directory=Big?(long)this.U64(Head[8..]):this.U32(Head[4..]);
             var Tags=this.ReadDirectory(Directory,Big);
-            long Tag(int Id,long Default=-1)=>Tags.TryGetValue(Id,out var Values)&&Values.Length>0?Values[0]:Default;
+            long Tag(int Id,long Default=-1){
+                if(Tags.TryGetValue(Id,out var Values)&&Values.Length>0){
+                    return Values[0];
+                }else{
+                    return Default;
+                }
+            }
             this.Width=checked((int)Tag(256));
             this.Height=checked((int)Tag(257));
             this.Channels=checked((int)Tag(277,1));
@@ -231,8 +254,16 @@ public sealed class TiffRasterSource:IRasterSource{
             if(this.Compression is not(1 or 5 or 8 or 32946)){throw new NotSupportedException($"TIFF compression {this.Compression} is not supported (none, LZW and Deflate are).");}
             if(this.Predictor is not(1 or 2)){throw new NotSupportedException($"TIFF predictor {this.Predictor} is not supported.");}
             this.Tiled=Tags.ContainsKey(322);
-            this.ChunkWidth=this.Tiled?checked((int)Tag(322)):this.Width;
-            this.ChunkHeight=this.Tiled?checked((int)Tag(323)):checked((int)Math.Min(Tag(278,this.Height),this.Height));
+            if(this.Tiled){
+                this.ChunkWidth=checked((int)Tag(322));
+            }else{
+                this.ChunkWidth=this.Width;
+            }
+            if(this.Tiled){
+                this.ChunkHeight=checked((int)Tag(323));
+            }else{
+                this.ChunkHeight=checked((int)Math.Min(Tag(278,this.Height),this.Height));
+            }
             this.ChunkOffsets=Tags[this.Tiled?324:273];
             this.ChunkBytes=Tags[this.Tiled?325:279];
             if(this.NoDataText is{}NoDataText&&float.TryParse(NoDataText,NumberStyles.Float,CultureInfo.InvariantCulture,out var NoDataValue)){this.NoData=NoDataValue*Scale+Offset;}
@@ -376,9 +407,27 @@ public sealed class TiffRasterSource:IRasterSource{
         }
         return Result;
     }
-    private ushort U16(ReadOnlySpan<byte>Bytes)=>this.Little?BinaryPrimitives.ReadUInt16LittleEndian(Bytes):BinaryPrimitives.ReadUInt16BigEndian(Bytes);
-    private uint U32(ReadOnlySpan<byte>Bytes)=>this.Little?BinaryPrimitives.ReadUInt32LittleEndian(Bytes):BinaryPrimitives.ReadUInt32BigEndian(Bytes);
-    private ulong U64(ReadOnlySpan<byte>Bytes)=>this.Little?BinaryPrimitives.ReadUInt64LittleEndian(Bytes):BinaryPrimitives.ReadUInt64BigEndian(Bytes);
+    private ushort U16(ReadOnlySpan<byte>Bytes){
+        if(this.Little){
+            return BinaryPrimitives.ReadUInt16LittleEndian(Bytes);
+        }else{
+            return BinaryPrimitives.ReadUInt16BigEndian(Bytes);
+        }
+    }
+    private uint U32(ReadOnlySpan<byte>Bytes){
+        if(this.Little){
+            return BinaryPrimitives.ReadUInt32LittleEndian(Bytes);
+        }else{
+            return BinaryPrimitives.ReadUInt32BigEndian(Bytes);
+        }
+    }
+    private ulong U64(ReadOnlySpan<byte>Bytes){
+        if(this.Little){
+            return BinaryPrimitives.ReadUInt64LittleEndian(Bytes);
+        }else{
+            return BinaryPrimitives.ReadUInt64BigEndian(Bytes);
+        }
+    }
     public void Dispose()=>this.Stream.Dispose();
 }
 /// <summary>TIFF の LZW（MSB が先、9〜12 ビットの符号、256 = 表を空に、257 = 終わり。符号の長さは表が 511・1023・2047 で 1 つ早く伸びる）。</summary>

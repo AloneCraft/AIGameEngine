@@ -10,7 +10,11 @@ public static class CanonicalAssetKeyCodec{
         byte[]AssetText=Encoding.ASCII.GetBytes(Key.AssetId.ToString());
         if(AssetText.Length!=36){throw new InvalidOperationException("Canonical AssetId text must contain 36 bytes.");}
         AssetText.CopyTo(Bytes.Slice(0,36));
-        Bytes[36]=Key.SubAssetId.HasValue?(byte)1:(byte)0;
+        if(Key.SubAssetId.HasValue){
+            Bytes[36]=(byte)1;
+        }else{
+            Bytes[36]=(byte)0;
+        }
         Bytes.Slice(37,32).Clear();
         if(Key.SubAssetId is{}Sub){Sub.Value.ToByteArray().CopyTo(Bytes.Slice(37,32));}
     }

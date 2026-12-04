@@ -20,11 +20,19 @@ public sealed class AssetThumbnailRequest{
     public static string?Validate(AssetThumbnailRequest Request){
         if(Request is null||Request.ProtocolVersion!=CurrentVersion){return"Unsupported thumbnail protocol.";}
         if((Request.Scene is null)==string.IsNullOrWhiteSpace(Request.ImagePath)){return"Exactly one image or geometry scene is required.";}
-        if(Request.Scene is null){return Request.MaxEdge is<MinimumImageEdge or>MaximumImageEdge?"Image preview edge is out of range.":null;}
+        if(Request.Scene is null){if(Request.MaxEdge is<MinimumImageEdge or>MaximumImageEdge){
+            return"Image preview edge is out of range.";
+        }else{
+            return null;
+        }}
         if(Request.MaxEdge is not(DefaultEdge or InspectorEdge)){return"Unsupported geometry preview size.";}
         if(Request.Scene.Objects is not{Length:>0}){return"Thumbnail geometry is unavailable.";}
         var SceneError=RenderPreviewHostProtocol.Validate(new(){RequestId=Guid.NewGuid(),SessionId=Guid.NewGuid(),Sequence=1,Command=RenderPreviewHostCommand.Open,SurfaceHandle=1,Width=Request.MaxEdge,Height=Request.MaxEdge,ShaderArtifactPath=Request.ShaderArtifactPath,Scene=Request.Scene});
         if(SceneError is not null){return SceneError;}
-        return Request.Lighting is null?null:RenderPreviewLightingValidation.Validate(Request.Lighting);
+        if(Request.Lighting is null){
+            return null;
+        }else{
+            return RenderPreviewLightingValidation.Validate(Request.Lighting);
+        }
     }
 }

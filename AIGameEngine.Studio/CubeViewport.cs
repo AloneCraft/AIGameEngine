@@ -334,7 +334,11 @@ internal sealed unsafe class CubeViewport:WebGpuCanvasElement{
         if(!float.IsFinite(Depth)||Depth<NearClipDepth||Depth>=FarClipDepth){return null;}
         var X=this.ActualWidth*.5+Vector3.Dot(Offset,Right)/Depth*this.ActualHeight;
         var Y=this.ActualHeight*.5-Vector3.Dot(Offset,Up)/Depth*this.ActualHeight;
-        return X>=0&&X<=this.ActualWidth&&Y>=0&&Y<=this.ActualHeight?new Point(X,Y):null;
+        if(X>=0&&X<=this.ActualWidth&&Y>=0&&Y<=this.ActualHeight){
+            return new Point(X,Y);
+        }else{
+            return null;
+        }
     }
     private(Vector3 Right,Vector3 Up,Vector3 Forward)ViewAxes(){
         var Sin=MathF.Sin(this.Yaw);var Cos=MathF.Cos(this.Yaw);

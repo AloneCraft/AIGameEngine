@@ -140,5 +140,11 @@ public static class ModelArtifactPreparation{
         return new(Key,Artifact.Kind,Name,Envelope,new(Key,Artifact.ContentHash),ContentArtifactCodec.ComputeAddress(Envelope),[..Artifact.Dependencies.Select(D=>D.Key)]);
     }
     private static ModelLocalTransform Pose(InterchangeTransform T)=>new(T.Translation,T.Rotation,T.Scale);
-    private static ModelKeys<T>?Keys<T>(InterchangeKeys<T>?K)where T:struct=>K is null?null:new(K.Times,K.Values,(ModelInterpolation)K.Interpolation,K.InTangents,K.OutTangents);
+    private static ModelKeys<T>?Keys<T>(InterchangeKeys<T>?K)where T:struct{
+        if(K is null){
+            return null;
+        }else{
+            return new(K.Times,K.Values,(ModelInterpolation)K.Interpolation,K.InTangents,K.OutTangents);
+        }
+    }
 }

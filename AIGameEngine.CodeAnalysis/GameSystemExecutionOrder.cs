@@ -30,7 +30,11 @@ internal static class GameSystemExecutionOrder{
             }
             SortedSet<int>Ready=new(Comparer<int>.Create((Left,Right)=>{
                 var ByName=string.CompareOrdinal(Nodes[Left].ClassFullyQualifiedName,Nodes[Right].ClassFullyQualifiedName);
-                return ByName!=0?ByName:Left.CompareTo(Right);
+                if(ByName!=0){
+                    return ByName;
+                }else{
+                    return Left.CompareTo(Right);
+                }
             }));
             for(var Index=0;Index<Nodes.Length;Index++){
                 if(Pending[Index]==0){Ready.Add(Index);}

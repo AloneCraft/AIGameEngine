@@ -31,11 +31,19 @@ internal static class Program{
             case"content":return await AIGameEngine.Cge.Content.ContentCommand.RunAsync(Rest);
             case"fbx":return await AIGameEngine.Cge.Fbx.FbxCommand.RunAsync(Rest);
             // font と shader-graph は Windows の機能(GDI+、DXC)を使う。対象は net10.0 なので、ここで確かめてから呼ぶ。
-            case"font":return OperatingSystem.IsWindowsVersionAtLeast(6,1)?AIGameEngine.Cge.FontBaker.FontBakerCommand.Run(Rest):WindowsOnly(Arguments[0]);
+            case"font":if(OperatingSystem.IsWindowsVersionAtLeast(6,1)){
+                return AIGameEngine.Cge.FontBaker.FontBakerCommand.Run(Rest);
+            }else{
+                return WindowsOnly(Arguments[0]);
+            }
             case"gltf":return await AIGameEngine.Cge.Gltf.GltfCommand.RunAsync(Rest);
             case"primitive":return await AIGameEngine.Cge.Primitive.PrimitiveCommand.RunAsync(Rest);
             case"scene-schema":return AIGameEngine.Cge.SceneSchema.Program.Run(Rest);
-            case"shader-graph":return OperatingSystem.IsWindowsVersionAtLeast(6,1)?AIGameEngine.Cge.ShaderGraph.ShaderGraphCli.Run(Rest):WindowsOnly(Arguments[0]);
+            case"shader-graph":if(OperatingSystem.IsWindowsVersionAtLeast(6,1)){
+                return AIGameEngine.Cge.ShaderGraph.ShaderGraphCli.Run(Rest);
+            }else{
+                return WindowsOnly(Arguments[0]);
+            }
             case"unreal":return AIGameEngine.Cge.Unreal.UnrealCommand.Run(Rest);
             default:
                 Console.Error.WriteLine($"Unknown command: {Arguments[0]}");

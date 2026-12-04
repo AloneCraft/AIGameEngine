@@ -65,11 +65,17 @@ internal static class ShaderGraphCli{
         var FileWorkers=Math.Max(1,Math.Min(Sources.Length,ShaderWorkerCount));
         var EntryWorkers=ShaderWorkerCount/FileWorkers;
         Parallel.For(0,Sources.Length,new ParallelOptions{MaxDegreeOfParallelism=FileWorkers},Index=>{
-            Status[Index]=Compute
-                ?BuildComputeArtifact(Sources[Index],Outputs[Index],Arguments[3])
-                :BuildGraphArtifact(Sources[Index],Outputs[Index],Path.ChangeExtension(Outputs[Index],"generated.hlsl"),Arguments[3],EntryWorkers);
+            if(Compute){
+                Status[Index]=BuildComputeArtifact(Sources[Index],Outputs[Index],Arguments[3]);
+            }else{
+                Status[Index]=BuildGraphArtifact(Sources[Index],Outputs[Index],Path.ChangeExtension(Outputs[Index],"generated.hlsl"),Arguments[3],EntryWorkers);
+            }
         });
-        return Status.Any(Code=>Code!=0)?1:0;
+        if(Status.Any(Code=>Code!=0)){
+            return 1;
+        }else{
+            return 0;
+        }
     }
     private static int BuildComputeArtifact(string SourcePath,string ArtifactPath,string Configuration){
         byte[]SourceBytes=File.ReadAllBytes(SourcePath);
@@ -100,7 +106,11 @@ internal static class ShaderGraphCli{
             AIGameEngine.Engine.Rendering.MeshDistanceField?Field=null;
             if(!Skinned.Contains(Index)){
                 try{
-                    Field=Index<Previous.Count&&Previous[Index].MeshHash==Hash&&Previous[Index].Field is{}Cached?Cached:AIGameEngine.Engine.Rendering.MeshDistanceFieldBuilder.Build(Mesh.Positions,Mesh.Indices);
+                    if(Index<Previous.Count&&Previous[Index].MeshHash==Hash&&Previous[Index].Field is{}Cached){
+                        Field=Cached;
+                    }else{
+                        Field=AIGameEngine.Engine.Rendering.MeshDistanceFieldBuilder.Build(Mesh.Positions,Mesh.Indices);
+                    }
                 }catch(ArgumentException Error){
                     Console.Error.WriteLine($"{SourcePath}: error MSDF002: mesh {Index}: {Error.Message}");
                     return 1;
@@ -283,12 +293,15 @@ internal static class ShaderGraphCli{
         try{
             using var Stream=new FileStream(ArtifactPath,FileMode.Open,FileAccess.Read,FileShare.Read|FileShare.Delete);
             if(!ShaderArtifactSerializer.TryRead(Stream,Target,Abi,out var Artifact,out _)||Artifact is null){return null;}
-            return Artifact.CompilerProvenance.CompilerName==Provenance.CompilerName
+            if(Artifact.CompilerProvenance.CompilerName==Provenance.CompilerName
                 &&Artifact.CompilerProvenance.CompilerVersion==Provenance.CompilerVersion
                 &&Artifact.CompilerProvenance.DxcVersion==Provenance.DxcVersion
                 &&Artifact.Entries.Count==Contracts.Count
-                &&Contracts.All(Contract=>Artifact.Entries.Any(Entry=>Entry.LogicalName==Contract.LogicalName&&Entry.Profile==Contract.Profile&&Entry.Stage==Contract.Stage&&Entry.Dxil.Length>0))
-                ?Artifact:null;
+                &&Contracts.All(Contract=>Artifact.Entries.Any(Entry=>Entry.LogicalName==Contract.LogicalName&&Entry.Profile==Contract.Profile&&Entry.Stage==Contract.Stage&&Entry.Dxil.Length>0))){
+                return Artifact;
+            }else{
+                return null;
+            }
         }catch(IOException){return null;}
     }
     private static string GetNativeCompilerFingerprint(){
@@ -312,10 +325,13 @@ internal static class ShaderGraphCli{
         }
         return 0;
     }
-    private static string ComposeTargetSource(ShaderArtifactTargetKind Target,string Source)=>
-        Target==ShaderArtifactTargetKind.Stage
-            ?StagePresentationShaderSource.SceneEncoding+"\n"+Source+StagePresentationShaderSource.Source
-            :Source;
+    private static string ComposeTargetSource(ShaderArtifactTargetKind Target,string Source){
+        if(Target==ShaderArtifactTargetKind.Stage){
+            return StagePresentationShaderSource.SceneEncoding+"\n"+Source+StagePresentationShaderSource.Source;
+        }else{
+            return Source;
+        }
+    }
     private static int ExtractSubgraphInternal(string[]Arguments){
         if(Arguments.Length!=5){
             WriteUsage();

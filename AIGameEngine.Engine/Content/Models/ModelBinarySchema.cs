@@ -8,7 +8,13 @@ internal sealed record ModelBinaryShape(ModelBinaryKind Kind,bool HasPresence,Ty
 /// <summary>モデルv1の閉じた型一覧。項目の記述とアクセサーはJSONソース生成器が構築し、実行時の型探索は行わない。</summary>
 internal static class ModelBinarySchema{
     private static readonly IReadOnlyDictionary<Type,ModelBinaryShape>Shapes=Create();
-    internal static ModelBinaryShape Get(Type Type)=>Shapes.TryGetValue(Type,out var Shape)?Shape:throw new InvalidDataException($"Unsupported model schema type: {Type}.");
+    internal static ModelBinaryShape Get(Type Type){
+        if(Shapes.TryGetValue(Type,out var Shape)){
+            return Shape;
+        }else{
+            throw new InvalidDataException($"Unsupported model schema type: {Type}.");
+        }
+    }
     private static IReadOnlyDictionary<Type,ModelBinaryShape>Create(){
         var Result=new Dictionary<Type,ModelBinaryShape>();
         Scalar<float>(ModelBinaryKind.Single);Scalar<int>(ModelBinaryKind.Int32);Scalar<uint>(ModelBinaryKind.UInt32);

@@ -24,6 +24,10 @@ internal static class DistanceJointPicker{
             List.SelectedItem=Filtered.FirstOrDefault(Node=>Node==Selected);
         };
         List.SelectionChanged+=(_,_)=>Dialog.IsPrimaryButtonEnabled=List.SelectedItem!=null;
-        return await Dialog.ShowAsync()==ContentDialogResult.Primary&&List.SelectedItem is SceneEntry Item?Item.Id:null;
+        if(await Dialog.ShowAsync()==ContentDialogResult.Primary&&List.SelectedItem is SceneEntry Item){
+            return Item.Id;
+        }else{
+            return null;
+        }
     }
 }

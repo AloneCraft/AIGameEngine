@@ -250,12 +250,18 @@ public sealed class EngineHost:IDisposable,IPhysicsHost{
             var Frame=this.Physics.Frame;
             var Substeps=this.Physics.GetSubstepRange(Frame);
             if(Substeps.IsAdaptive){
-                return Frame==ReferenceFrameId.Root
-                    ?FormattableString.Invariant($"{SubstepCacheDomainPrefix}adaptive-{Substeps.Minimum}-{Substeps.Maximum}")
-                    :FormattableString.Invariant($"{FrameCacheDomainPrefix}{Frame}-substeps-adaptive-{Substeps.Minimum}-{Substeps.Maximum}");
+                if(Frame==ReferenceFrameId.Root){
+                    return FormattableString.Invariant($"{SubstepCacheDomainPrefix}adaptive-{Substeps.Minimum}-{Substeps.Maximum}");
+                }else{
+                    return FormattableString.Invariant($"{FrameCacheDomainPrefix}{Frame}-substeps-adaptive-{Substeps.Minimum}-{Substeps.Maximum}");
+                }
             }
             if(Frame==ReferenceFrameId.Root){
-                return Substeps.Minimum==1?"physics":FormattableString.Invariant($"{SubstepCacheDomainPrefix}{Substeps.Minimum}");
+                if(Substeps.Minimum==1){
+                    return"physics";
+                }else{
+                    return FormattableString.Invariant($"{SubstepCacheDomainPrefix}{Substeps.Minimum}");
+                }
             }
             return FormattableString.Invariant($"{FrameCacheDomainPrefix}{Frame}-substeps-{Substeps.Minimum}");
         }
@@ -664,9 +670,13 @@ public sealed class EngineHost:IDisposable,IPhysicsHost{
     internal void SubmitCamera(in RenderCamera Camera){
         this.Renderer?.SetCamera(Camera);
     }
-    private Vector3?AutomationCameraPosition()=>
-        this.HasCameraPose&&this.CameraFrameLocalOrigin.M41.TryToSingle(out var R)&&this.CameraFrameLocalOrigin.M42.TryToSingle(out var U)&&this.CameraFrameLocalOrigin.M43.TryToSingle(out var F)
-            ?new Vector3(R,U,F):null;
+    private Vector3?AutomationCameraPosition(){
+        if(this.HasCameraPose&&this.CameraFrameLocalOrigin.M41.TryToSingle(out var R)&&this.CameraFrameLocalOrigin.M42.TryToSingle(out var U)&&this.CameraFrameLocalOrigin.M43.TryToSingle(out var F)){
+            return new Vector3(R,U,F);
+        }else{
+            return null;
+        }
+    }
     private void UpdateCloudFrame(){
         if(this.HasCameraPose&&this.CameraFrameLocalOrigin.M41.TryToSingle(out var CameraR)&&this.CameraFrameLocalOrigin.M43.TryToSingle(out var CameraF)){
             this.Environment.CameraHorizontalMeters=new Vector2(CameraR,CameraF);

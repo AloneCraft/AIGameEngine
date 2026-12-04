@@ -7,12 +7,22 @@ internal static class ModelGeometryPass{
         var V=Mesh.Vertices;
         if(V.Normals.IsEmpty){
             var Map=Mesh.Indices.Select(I=>(int)I).ToArray();
-            ImmutableArray<T>Remap<T>(ImmutableArray<T>Values)=>Values.IsEmpty?[]:[..Map.Select(I=>Values[I])];
+            ImmutableArray<T>Remap<T>(ImmutableArray<T>Values){
+                if(Values.IsEmpty){
+                    return[];
+                }else{
+                    return[..Map.Select(I=>Values[I])];
+                }
+            }
             var Positions=Remap(V.Positions);
             var Normals=new Vector3[Map.Length];
             for(var Index=0;Index<Map.Length;Index+=3){
                 var N=Vector3.Cross(Positions[Index+1]-Positions[Index],Positions[Index+2]-Positions[Index]);
-                N=N.LengthSquared()>1e-12f?Vector3.Normalize(N):Vector3.UnitY;
+                if(N.LengthSquared()>1e-12f){
+                    N=Vector3.Normalize(N);
+                }else{
+                    N=Vector3.UnitY;
+                }
                 Normals[Index]=N;Normals[Index+1]=N;Normals[Index+2]=N;
             }
             InterchangeInfluences?Influences=null;
@@ -25,7 +35,13 @@ internal static class ModelGeometryPass{
                 Indices=[..Enumerable.Range(0,Map.Length).Select(I=>(uint)I)],
                 MorphTargets=[..Mesh.MorphTargets.Select(M=>{
                     var Sparse=M.SparseVertices.Select((Vertex,Index)=>(Vertex,Index)).ToDictionary(P=>P.Vertex,P=>P.Index);
-                    ImmutableArray<Vector3>Deltas(ImmutableArray<Vector3>Values)=>Values.IsEmpty?[]:[..Map.Select(Vertex=>M.SparseVertices.IsEmpty?Values[Vertex]:Sparse.TryGetValue(Vertex,out var Index)?Values[Index]:Vector3.Zero)];
+                    ImmutableArray<Vector3>Deltas(ImmutableArray<Vector3>Values){
+                        if(Values.IsEmpty){
+                            return[];
+                        }else{
+                            return[..Map.Select(Vertex=>M.SparseVertices.IsEmpty?Values[Vertex]:Sparse.TryGetValue(Vertex,out var Index)?Values[Index]:Vector3.Zero)];
+                        }
+                    }
                     return M with{SparseVertices=[],PositionDeltas=Deltas(M.PositionDeltas),NormalDeltas=Deltas(M.NormalDeltas),TangentDeltas=Deltas(M.TangentDeltas),
                         InBetweens=[..M.InBetweens.Select(B=>B with{PositionDeltas=Deltas(B.PositionDeltas),NormalDeltas=Deltas(B.NormalDeltas),TangentDeltas=Deltas(B.TangentDeltas)})]};
                 })]

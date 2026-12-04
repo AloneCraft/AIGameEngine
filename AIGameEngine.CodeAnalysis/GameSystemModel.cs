@@ -169,8 +169,24 @@ internal readonly struct GameSystemResult(
     /// <summary>診断の位置と、起動シーンの合成Systemの出所を示すソース上の位置。実行順序には使わない(ADR-0073)。</summary>
     internal readonly string FilePath=FilePath;
     internal readonly int DeclarationPosition=DeclarationPosition;
-    internal string ClassFullyQualifiedName=>this.Namespace is null?this.ClassName:$"{this.Namespace}.{this.ClassName}";
-    internal string GlobalQualifiedName=>this.Namespace is null?$"global::{this.ClassName}":$"global::{this.Namespace}.{this.ClassName}";
+    internal string ClassFullyQualifiedName{
+        get{
+            if(this.Namespace is null){
+                return this.ClassName;
+            }else{
+                return$"{this.Namespace}.{this.ClassName}";
+            }
+        }
+    }
+    internal string GlobalQualifiedName{
+        get{
+            if(this.Namespace is null){
+                return$"global::{this.ClassName}";
+            }else{
+                return$"global::{this.Namespace}.{this.ClassName}";
+            }
+        }
+    }
 }
 /// <summary>コンパイル全体で発見された1つのComponent型に、初出順で割り当てられたグローバルインデックス。</summary>
 internal readonly struct GameSystemComponentInfo(int Index,string TypeFullyQualifiedName,string FieldName){

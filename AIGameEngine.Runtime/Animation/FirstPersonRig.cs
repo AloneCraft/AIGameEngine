@@ -64,10 +64,22 @@ public sealed class FirstPersonRig{
         this.Arms=[Find(Skeleton,Settings.UpperArmLeft),Find(Skeleton,Settings.UpperArmRight)];
         this.RestModel=new Matrix4x4[Skeleton.JointCount];
         Skeleton.ComputeModel(Skeleton.Rest,this.RestModel);
-        this.BodyOffset=Settings.BodyOffset.TryToSingle(out var Offset)?Offset:Vector3.Zero;
-        this.SpineWeight=float.IsFinite(Settings.SpineWeight)?Math.Clamp(Settings.SpineWeight,0f,1f):0f;
+        if(Settings.BodyOffset.TryToSingle(out var Offset)){
+            this.BodyOffset=Offset;
+        }else{
+            this.BodyOffset=Vector3.Zero;
+        }
+        if(float.IsFinite(Settings.SpineWeight)){
+            this.SpineWeight=Math.Clamp(Settings.SpineWeight,0f,1f);
+        }else{
+            this.SpineWeight=0f;
+        }
         this.Iterations=Math.Max(Settings.Iterations,0);
-        this.Precision=float.IsFinite(Settings.Precision)?Math.Max(Settings.Precision,1e-6f):0.01f;
+        if(float.IsFinite(Settings.Precision)){
+            this.Precision=Math.Max(Settings.Precision,1e-6f);
+        }else{
+            this.Precision=0.01f;
+        }
         this.Moved=new bool[Skeleton.JointCount];
     }
     /// <summary>

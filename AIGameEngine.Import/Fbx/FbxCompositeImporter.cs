@@ -84,7 +84,13 @@ public static class FbxCompositeImporter{
         for(var I=0;I<SourceNodes.Count;I++){
             var Node=SourceNodes[I];NewIndex[I]=Nodes.Count;
             var Mesh=Settings.Meshes&&Node.MeshCount>0?Node.MeshIndices[0]:-1;
-            ImmutableArray<int>Slots(int M)=>M<0||!Settings.Materials||Scene.Meshes[M].MaterialIndex<0||Scene.Meshes[M].MaterialIndex>=Scene.MaterialCount?[]:[Scene.Meshes[M].MaterialIndex];
+            ImmutableArray<int>Slots(int M){
+                if(M<0||!Settings.Materials||Scene.Meshes[M].MaterialIndex<0||Scene.Meshes[M].MaterialIndex>=Scene.MaterialCount){
+                    return[];
+                }else{
+                    return[Scene.Meshes[M].MaterialIndex];
+                }
+            }
             Nodes.Add(new(Names[I],Parents[I]<0?-1:NewIndex[Parents[I]],Local(Node),Mesh,Slots(Mesh),SkinByMesh.TryGetValue(Mesh,out var Skin)?Skin:-1,0));
             if(Settings.Meshes){foreach(var Extra in Node.MeshIndices.Skip(1)){Nodes.Add(new(Names[I]+"/@mesh:"+Extra,NewIndex[I],new(Vector3.Zero,Quaternion.Identity,Vector3.One),Extra,Slots(Extra),SkinByMesh.TryGetValue(Extra,out var ExtraSkin)?ExtraSkin:-1,0));}}
         }
@@ -97,7 +103,11 @@ public static class FbxCompositeImporter{
                     var Target=NodeIndex(Channel.NodeName);
                     ModelKeys<Vector3>?VectorKeys(IEnumerable<A.VectorKey>Values,bool Translate){
                         var Keys=Values.GroupBy(K=>(float)(K.Time/Rate)).Select(G=>G.Last()).OrderBy(K=>K.Time).ToArray();
-                        return Keys.Length==0?null:new([..Keys.Select(K=>(float)(K.Time/Rate))],[..Keys.Select(K=>Translate?Position(K.Value):new Vector3(K.Value.X,K.Value.Y,K.Value.Z))],ModelInterpolation.Linear,[],[]);
+                        if(Keys.Length==0){
+                            return null;
+                        }else{
+                            return new([..Keys.Select(K=>(float)(K.Time/Rate))],[..Keys.Select(K=>Translate?Position(K.Value):new Vector3(K.Value.X,K.Value.Y,K.Value.Z))],ModelInterpolation.Linear,[],[]);
+                        }
                     }
                     var RotationKeys=Channel.RotationKeys.GroupBy(K=>(float)(K.Time/Rate)).Select(G=>G.Last()).OrderBy(K=>K.Time).ToArray();
                     return new ModelTransformTrack(Names[Target],NewIndex[Target],VectorKeys(Channel.PositionKeys,true),RotationKeys.Length==0?null:new([..RotationKeys.Select(K=>(float)(K.Time/Rate))],[..RotationKeys.Select(K=>Rotation(K.Value))],ModelInterpolation.Linear,[],[]),VectorKeys(Channel.ScalingKeys,false));

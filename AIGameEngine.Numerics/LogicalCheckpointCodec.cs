@@ -55,6 +55,10 @@ public static class LogicalCheckpointCodec{
     public static StableId ReadId(ref ReadOnlySpan<byte>Data){
         var Value=new Guid(Data[..IdSize],bigEndian:true);
         Data=Data[IdSize..];
-        return Value==Guid.Empty?default:StableId.Parse(Value.ToString("D"));
+        if(Value==Guid.Empty){
+            return default;
+        }else{
+            return StableId.Parse(Value.ToString("D"));
+        }
     }
 }

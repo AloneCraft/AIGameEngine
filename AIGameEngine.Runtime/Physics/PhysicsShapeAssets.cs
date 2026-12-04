@@ -64,9 +64,14 @@ public sealed class PhysicsShapeAsset{
                 &&Clip(Bounds.Min.U,Bounds.Max.U,this.Origin.U,this.Reciprocal.U,ref Near,ref Far)
                 &&Clip(Bounds.Min.F,Bounds.Max.F,this.Origin.F,this.Reciprocal.F,ref Near,ref Far);
         }
-        private static LogicalScalar Inverse(LogicalScalar Direction)=>
-            (Direction<=-MinimumDirection||Direction>=MinimumDirection)
-            &&LogicalScalar.TryDivide(LogicalScalar.One,Direction,out LogicalScalar Value)?Value:LogicalScalar.Zero;
+        private static LogicalScalar Inverse(LogicalScalar Direction){
+            if((Direction<=-MinimumDirection||Direction>=MinimumDirection)
+            &&LogicalScalar.TryDivide(LogicalScalar.One,Direction,out LogicalScalar Value)){
+                return Value;
+            }else{
+                return LogicalScalar.Zero;
+            }
+        }
         private static bool Clip(LogicalScalar Min,LogicalScalar Max,LogicalScalar Origin,LogicalScalar Reciprocal,
             ref LogicalScalar Near,ref LogicalScalar Far){
             // 平行に近い軸や表現範囲外の中間値では、この軸で候補を除外しない。
@@ -199,7 +204,13 @@ public sealed class PhysicsShapeAsset{
         }
         return true;
     }
-    private static LogicalScalar Abs(LogicalScalar Value)=>Value<LogicalScalar.Zero?-Value:Value;
+    private static LogicalScalar Abs(LogicalScalar Value){
+        if(Value<LogicalScalar.Zero){
+            return-Value;
+        }else{
+            return Value;
+        }
+    }
     public static PhysicsShapeAsset CreateStaticTriangleMesh(string Id,IReadOnlyList<Logical.Vector3>Vertices,IReadOnlyList<int>Indices){
         ValidateId(Id);
         ArgumentNullException.ThrowIfNull(Vertices);
@@ -317,7 +328,14 @@ public sealed class PhysicsShapeAsset{
             CenterBounds=Combine(CenterBounds,new PhysicsAabb(Center,Center));
         }
         Logical.Vector3 Size=CenterBounds.Max-CenterBounds.Min;
-        int Axis=Size.R>=Size.U&&Size.R>=Size.F?0:Size.U>=Size.F?1:2;
+        int Axis;
+        if(Size.R>=Size.U&&Size.R>=Size.F){
+            Axis=0;
+        }else if(Size.U>=Size.F){
+            Axis=1;
+        }else{
+            Axis=2;
+        }
         Array.Sort(Triangles,Start,Count,new TriangleCenterComparer(Centers,Axis));
         int LeftCount=Count/2;
         int Left=BuildNode(Vertices,Indices,Centers,Triangles,Start,LeftCount,Nodes);
@@ -384,8 +402,20 @@ public sealed class PhysicsShapeAsset{
         foreach(Logical.Vector3 Vertex in Vertices){Unique.Add(Vertex);}
         if(Unique.Count<Minimum){throw new ArgumentException("The asset does not contain enough distinct vertices.",nameof(Vertices));}
     }
-    private static LogicalScalar Min(LogicalScalar Left,LogicalScalar Right)=>Left<Right?Left:Right;
-    private static LogicalScalar Max(LogicalScalar Left,LogicalScalar Right)=>Left>Right?Left:Right;
+    private static LogicalScalar Min(LogicalScalar Left,LogicalScalar Right){
+        if(Left<Right){
+            return Left;
+        }else{
+            return Right;
+        }
+    }
+    private static LogicalScalar Max(LogicalScalar Left,LogicalScalar Right){
+        if(Left>Right){
+            return Left;
+        }else{
+            return Right;
+        }
+    }
     private sealed class TriangleCenterComparer(Logical.Vector3[]Centers,int Axis):IComparer<int>{
         public int Compare(int Left,int Right){
             Logical.Vector3 LeftCenter=Centers[Left];
@@ -395,7 +425,11 @@ public sealed class PhysicsShapeAsset{
                 1=>LeftCenter.U.CompareTo(RightCenter.U),
                 _=>LeftCenter.F.CompareTo(RightCenter.F),
             };
-            return Result!=0?Result:Left.CompareTo(Right);
+            if(Result!=0){
+                return Result;
+            }else{
+                return Left.CompareTo(Right);
+            }
         }
     }
     private ref struct ValueListBuilder<T>(Span<T>InitialBuffer){
@@ -490,7 +524,11 @@ public static class PhysicsShapeArtifact{
     }
     private static int ReadCount(BinaryReader Reader){
         int Count=Reader.ReadInt32();
-        return Count is>=0 and<=MaximumElementCount?Count:throw new InvalidDataException();
+        if(Count is>=0 and<=MaximumElementCount){
+            return Count;
+        }else{
+            throw new InvalidDataException();
+        }
     }
     private static void WriteString(BinaryWriter Writer,string Value){
         byte[]Bytes=Encoding.UTF8.GetBytes(Value);
@@ -508,5 +546,9 @@ public static class PhysicsShapeArtifact{
     private static void WriteVector(BinaryWriter Writer,in Logical.Vector3 Value){WriteScalar(Writer,Value.R);WriteScalar(Writer,Value.U);WriteScalar(Writer,Value.F);}
     private static Logical.Vector3 ReadVector(BinaryReader Reader)=>new(ReadScalar(Reader),ReadScalar(Reader),ReadScalar(Reader));
     private static void WriteScalar(BinaryWriter Writer,LogicalScalar Value){Span<byte>Bytes=stackalloc byte[LogicalScalar.SerializedSize];Value.WriteLittleEndian(Bytes);Writer.Write(Bytes);}
-    private static LogicalScalar ReadScalar(BinaryReader Reader){Span<byte>Bytes=stackalloc byte[LogicalScalar.SerializedSize];Reader.ReadExactly(Bytes);return LogicalScalar.TryReadLittleEndian(Bytes,out var Value)?Value:throw new InvalidDataException();}
+    private static LogicalScalar ReadScalar(BinaryReader Reader){Span<byte>Bytes=stackalloc byte[LogicalScalar.SerializedSize];Reader.ReadExactly(Bytes);if(LogicalScalar.TryReadLittleEndian(Bytes,out var Value)){
+        return Value;
+    }else{
+        throw new InvalidDataException();
+    }}
 }

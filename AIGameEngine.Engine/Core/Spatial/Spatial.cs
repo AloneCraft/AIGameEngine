@@ -18,6 +18,10 @@ public static class Spatial<TConvention>
     /// </summary>
     public static RufVector RightFromUpForward(in RufVector Up,in RufVector Forward){
         RufVector RawCross=Cross(Up,Forward);
-        return TConvention.Handedness==CoordinateHandedness.LeftHanded?RawCross:-RawCross;
+        if(TConvention.Handedness==CoordinateHandedness.LeftHanded){
+            return RawCross;
+        }else{
+            return-RawCross;
+        }
     }
 }

@@ -223,9 +223,12 @@ public sealed partial class PhysicsDomainRegistry{
         return Continuations.ToArray();
     }
     private Dictionary<ReferenceFrameId,FrameDynamics>CaptureCheckpointDynamics(ReferenceFrameSnapshot Frames){
-        Dictionary<ReferenceFrameId,FrameDynamics>Dynamics=this.PendingCheckpointDynamics is{}Pending
-            ?Pending.Where(Entry=>Frames.Contains(Entry.Key)).ToDictionary(static Entry=>Entry.Key,static Entry=>Entry.Value)
-            :[];
+        Dictionary<ReferenceFrameId,FrameDynamics>Dynamics;
+        if(this.PendingCheckpointDynamics is{}Pending){
+            Dynamics=Pending.Where(Entry=>Frames.Contains(Entry.Key)).ToDictionary(static Entry=>Entry.Key,static Entry=>Entry.Value);
+        }else{
+            Dynamics=[];
+        }
         foreach(var(Frame,Domain)in this.Domains){
             if(this.IsCheckpointDomain(Domain,Frames)
                 &&Domain.MutableWorld.ConfiguredFrameDynamics is{}Value){Dynamics.Add(Frame,Value);}
@@ -247,7 +250,18 @@ public sealed partial class PhysicsDomainRegistry{
         var Header=Open(Artifact,IncludesContactPrecision?ContactPrecisionCheckpointMagic:IncludesAdaptive?AdaptiveCheckpointMagic:IncludesContacts?SimulationCheckpointMagic:IncludesSleep?SleepCheckpointMagic:IncludesCommands?CommandCheckpointMagic:
             IncludesRemainders?RemainderCheckpointMagic:PreviousSimulationCheckpointMagic,out var Data);
         if(Header==LogicalCheckpointStatus.NumericProfileMismatch){return OrbitalSimulationRestoreStatus.NumericProfileMismatch;}
-        int AdditionalHeader=IncludesContacts?4*sizeof(int):IncludesSleep?3*sizeof(int):IncludesCommands?2*sizeof(int):IncludesRemainders?sizeof(int):0;
+        int AdditionalHeader;
+        if(IncludesContacts){
+            AdditionalHeader=4*sizeof(int);
+        }else if(IncludesSleep){
+            AdditionalHeader=3*sizeof(int);
+        }else if(IncludesCommands){
+            AdditionalHeader=2*sizeof(int);
+        }else if(IncludesRemainders){
+            AdditionalHeader=sizeof(int);
+        }else{
+            AdditionalHeader=0;
+        }
         if(Header!=LogicalCheckpointStatus.Success||Data.Length<SimulationHeaderSize+AdditionalHeader){return OrbitalSimulationRestoreStatus.InvalidData;}
         var Active=new ReferenceFrameId(ReadId(ref Data));
         int Substeps=BinaryPrimitives.ReadInt32LittleEndian(Data);
@@ -256,10 +270,30 @@ public sealed partial class PhysicsDomainRegistry{
         int EcsSize=BinaryPrimitives.ReadInt32LittleEndian(Data[12..]);
         int BindingCount=BinaryPrimitives.ReadInt32LittleEndian(Data[16..]);
         int DomainCount=BinaryPrimitives.ReadInt32LittleEndian(Data[20..]);
-        int RemainderCount=IncludesRemainders?BinaryPrimitives.ReadInt32LittleEndian(Data[24..]):0;
-        int CommandCount=IncludesCommands?BinaryPrimitives.ReadInt32LittleEndian(Data[28..]):0;
-        int DynamicsCount=IncludesSleep?BinaryPrimitives.ReadInt32LittleEndian(Data[32..]):0;
-        int ContactBytes=IncludesContacts?BinaryPrimitives.ReadInt32LittleEndian(Data[36..]):0;
+        int RemainderCount;
+        if(IncludesRemainders){
+            RemainderCount=BinaryPrimitives.ReadInt32LittleEndian(Data[24..]);
+        }else{
+            RemainderCount=0;
+        }
+        int CommandCount;
+        if(IncludesCommands){
+            CommandCount=BinaryPrimitives.ReadInt32LittleEndian(Data[28..]);
+        }else{
+            CommandCount=0;
+        }
+        int DynamicsCount;
+        if(IncludesSleep){
+            DynamicsCount=BinaryPrimitives.ReadInt32LittleEndian(Data[32..]);
+        }else{
+            DynamicsCount=0;
+        }
+        int ContactBytes;
+        if(IncludesContacts){
+            ContactBytes=BinaryPrimitives.ReadInt32LittleEndian(Data[36..]);
+        }else{
+            ContactBytes=0;
+        }
         Data=Data[(24+AdditionalHeader)..];
         if(GraphSize<=0||OrbitSize<=0||EcsSize<=0||BindingCount<=0||DomainCount<0||RemainderCount<0||CommandCount<0||DynamicsCount<0||ContactBytes<0
             ||Data.Length!=(long)GraphSize+OrbitSize+EcsSize+(long)BindingCount*BindingSize+(long)DomainCount*DomainSize

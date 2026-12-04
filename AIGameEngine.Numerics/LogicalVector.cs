@@ -38,8 +38,13 @@ public readonly record struct LogicalQuaternion(LogicalScalar R,LogicalScalar U,
             ||!TryMultiply(YawPitch,Roll,out var Candidate)){return false;}
         return Candidate.TryNormalize(out Result);
     }
-    public static LogicalQuaternion FromEulerRuf(Logical.Vector3 Euler)=>
-        TryFromEulerRuf(Euler,out var Result)?Result:throw new OverflowException("Euler rotation cannot be represented as a normalized LogicalQuaternion.");
+    public static LogicalQuaternion FromEulerRuf(Logical.Vector3 Euler){
+        if(TryFromEulerRuf(Euler,out var Result)){
+            return Result;
+        }else{
+            throw new OverflowException("Euler rotation cannot be represented as a normalized LogicalQuaternion.");
+        }
+    }
     public static bool TryMultiply(LogicalQuaternion Left,LogicalQuaternion Right,out LogicalQuaternion Result){
         Result=default;
         if(!LogicalScalar.TryMultiply(Left.W,Right.R,out var Wr)||!LogicalScalar.TryMultiply(Left.R,Right.W,out var Rw)

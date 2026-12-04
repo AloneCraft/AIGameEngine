@@ -97,8 +97,13 @@ internal sealed class StaticMeshColliderPlacements{
     }
     internal void Remove(Entity Entity)=>this.ByEntity.Remove(Entity);
     internal void Clear()=>this.ByEntity.Clear();
-    private static Entity?ReadParent(Entity Entity,EcsWorld EcsWorld)=>
-        EcsWorld.TryGetComponent(Entity,out Parent Parent)?Parent.Value:null;
+    private static Entity?ReadParent(Entity Entity,EcsWorld EcsWorld){
+        if(EcsWorld.TryGetComponent(Entity,out Parent Parent)){
+            return Parent.Value;
+        }else{
+            return null;
+        }
+    }
 }
 /// <summary>StaticMesh の三角形を取り込み、ワールド配置済み三角形メッシュの形状アセットに調理する。</summary>
 internal sealed class StaticMeshCollisionCooker{

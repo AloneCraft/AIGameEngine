@@ -100,7 +100,11 @@ public static partial class Space<T>where T:unmanaged{
         internal Space<TDestination>.Ray Convert(Ray Value)=>new(Convert(Value.Origin),Convert(Value.Direction));
         internal Space<TDestination>.Aabb Convert(Aabb Value)=>new(Convert(Value.Min),Convert(Value.Max));
         internal readonly CoordinateConversionStatus Complete<TShape>(TShape Converted,out TShape Result)where TShape:unmanaged{
-            Result=Status is CoordinateConversionStatus.Exact or CoordinateConversionStatus.Rounded?Converted:default;
+            if(Status is CoordinateConversionStatus.Exact or CoordinateConversionStatus.Rounded){
+                Result=Converted;
+            }else{
+                Result=default;
+            }
             return Status;
         }
         internal TDestination Scalar(T Value){

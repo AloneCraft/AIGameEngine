@@ -54,13 +54,21 @@ public readonly struct FloatingPointMath<T>:IScalarMath<T>where T:unmanaged,IFlo
     [AIGameEngine.Contracts.ExternalNumericAdapter]
     public static bool TryToSingle(T Value,out float Result){
         var Projected=float.CreateTruncating(Value);
-        Result=float.IsFinite(Projected)?Projected:default;
+        if(float.IsFinite(Projected)){
+            Result=Projected;
+        }else{
+            Result=default;
+        }
         return float.IsFinite(Projected);
     }
     public static T SpacingAt(T Value){
         var Magnitude=T.Abs(Value);
         var Next=T.BitIncrement(Magnitude);
-        return T.IsFinite(Next)?Next-Magnitude:Magnitude-T.BitDecrement(Magnitude);
+        if(T.IsFinite(Next)){
+            return Next-Magnitude;
+        }else{
+            return Magnitude-T.BitDecrement(Magnitude);
+        }
     }
     public static bool TryReadBinaryParts(T Value,out long Significand,out int Exponent){
         Significand=default;Exponent=default;
@@ -78,7 +86,11 @@ public readonly struct FloatingPointMath<T>:IScalarMath<T>where T:unmanaged,IFlo
     private static bool SupportsBinaryParts()=>typeof(T)==typeof(float)||typeof(T)==typeof(double);
     private static bool TryFinite(T Value,out T Result){
         var Finite=T.IsFinite(Value);
-        Result=Finite?Value:default;
+        if(Finite){
+            Result=Value;
+        }else{
+            Result=default;
+        }
         return Finite;
     }
 }

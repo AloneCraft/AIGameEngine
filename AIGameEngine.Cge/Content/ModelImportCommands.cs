@@ -95,7 +95,11 @@ internal static class ModelImportCommands{
                 var Compiled=await new ModelContentCompiler(new ContentAddressedStore(ContentRoot),Path.Combine(Cache,"model-state.json"),Path.Combine(ContentRoot,"content-index.json")).CompileAsync([new(AssetId,SourceUri,_=>Task.FromResult(Prepared))],CancellationToken);
                 foreach(var Diagnostic in Compiled.Diagnostics){Console.Error.WriteLine(Diagnostic);}
                 Console.WriteLine(JsonSerializer.Serialize(new{Schema="cge-model-compile/1",Compiled.Succeeded,Entries=Compiled.Index.Entries.Length,Rebuilt=Compiled.Compilation?.Rebuilt.Length,Reused=Compiled.Compilation?.Reused.Length}));
-                return Compiled.Succeeded?0:1;
+                if(Compiled.Succeeded){
+                    return 0;
+                }else{
+                    return 1;
+                }
             }
             var Destination=Path.GetFullPath(Output);
             if(string.Equals(Destination,FullSource,StringComparison.OrdinalIgnoreCase)){throw new InvalidDataException("IMP006: output cannot replace its source.");}

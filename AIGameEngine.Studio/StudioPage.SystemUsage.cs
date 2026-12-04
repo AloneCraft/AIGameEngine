@@ -60,7 +60,11 @@ public sealed partial class StudioPage{
         var parentTypes=this.EffectiveTypes(this.UsageParent,this.UsageParentHasParent);
         foreach(var(type,view)in this.SystemUsageCards){
             var methods=this.SystemMethods?[type].ToArray();
-            view.Header=methods==null?"使用するシステム":$"使用するシステム（{methods.Length}）";
+            if(methods==null){
+                view.Header="使用するシステム";
+            }else{
+                view.Header=$"使用するシステム（{methods.Length}）";
+            }
             var body=new StackPanel{Spacing=2};
             view.Content=body;
             if(methods==null||methods.Length==0){

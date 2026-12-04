@@ -16,7 +16,11 @@ internal sealed class PortableReceiverMesh{
         int Count=(Indices16?.Length??Indices32?.Length??Vertices.Length/6)/3;
         this.Triangles=new int[Count];
         var LeafCount=(Count+LeafSize-1)/LeafSize;
-        this.Nodes=LeafCount==0?[]:new Node[checked(LeafCount*2-1)];
+        if(LeafCount==0){
+            this.Nodes=[];
+        }else{
+            this.Nodes=new Node[checked(LeafCount*2-1)];
+        }
         if(Count==0){return;}
         for(int I=0;I<Count;I++){this.Triangles[I]=I;}
         if(LeafCount>1){
@@ -50,7 +54,12 @@ internal sealed class PortableReceiverMesh{
     }
     internal PortableReceiverMesh Refit(float[]Vertices)=>new(Vertices,this);
     private static uint MortonAxis(float Position,float Size){
-        uint Bits=Size>0?(uint)Math.Clamp(Position/Size*1023,0,1023):0;
+        uint Bits;
+        if(Size>0){
+            Bits=(uint)Math.Clamp(Position/Size*1023,0,1023);
+        }else{
+            Bits=0;
+        }
         Bits=(Bits|(Bits<<16))&0x030000ff;
         Bits=(Bits|(Bits<<8))&0x0300f00f;
         Bits=(Bits|(Bits<<4))&0x030c30c3;
@@ -80,7 +89,14 @@ internal sealed class PortableReceiverMesh{
         return End;
     }
     private Vector3 Point(int Corner){
-        int Index=this.Indices16!=null?(ushort)this.Indices16[Corner]:this.Indices32!=null?this.Indices32[Corner]:Corner;
+        int Index;
+        if(this.Indices16!=null){
+            Index=(ushort)this.Indices16[Corner];
+        }else if(this.Indices32!=null){
+            Index=this.Indices32[Corner];
+        }else{
+            Index=Corner;
+        }
         int Offset=Index*6;
         return new(this.Vertices[Offset],this.Vertices[Offset+1],this.Vertices[Offset+2]);
     }
@@ -154,13 +170,28 @@ internal sealed class PortableReceiverMesh{
     }
     private static float RayParameter(float Value,float Origin,float Direction){
         float Delta=Value-Origin;
-        return float.IsFinite(Delta)?Delta/Direction:(Value*.5f-Origin*.5f)/(Direction*.5f);
+        if(float.IsFinite(Delta)){
+            return Delta/Direction;
+        }else{
+            return(Value*.5f-Origin*.5f)/(Direction*.5f);
+        }
     }
     private static bool TriangleDepth(Vector3 O,Vector3 D,Vector3 A,Vector3 B,Vector3 C,float Near,float Far,out float T){
         // 光線の主軸に沿って投影する。同じ頂点の投影は隣接面でも同じなので、共有辺は両面で逆符号になる。
         T=0;
         var Abs=Vector3.Abs(D);
-        int Z=Abs.X>Abs.Y?(Abs.X>Abs.Z?0:2):(Abs.Y>Abs.Z?1:2);
+        int Z;
+        if(Abs.X>Abs.Y){
+            if(Abs.X>Abs.Z){
+                Z=0;
+            }else{
+                Z=2;
+            }
+        }else if(Abs.Y>Abs.Z){
+            Z=1;
+        }else{
+            Z=2;
+        }
         if(D[Z]==0){return false;}
         int X=(Z+1)%3,Y=(Z+2)%3;
         float Sx=D[X]/D[Z],Sy=D[Y]/D[Z];
@@ -178,7 +209,12 @@ internal sealed class PortableReceiverMesh{
         float Sum=Wa+Wb+Wc;
         if(Sum==0){return false;}
         float Ta=RayParameter(A[Z],O[Z],D[Z]),Tb=RayParameter(B[Z],O[Z],D[Z]),Tc=RayParameter(C[Z],O[Z],D[Z]);
-        float Hit=Ta==Tb&&Ta==Tc?Ta:(Wa*Ta+Wb*Tb+Wc*Tc)/Sum;
+        float Hit;
+        if(Ta==Tb&&Ta==Tc){
+            Hit=Ta;
+        }else{
+            Hit=(Wa*Ta+Wb*Tb+Wc*Tc)/Sum;
+        }
         if(!(Hit>=Near&&Hit<=Far&&float.IsFinite(Hit))){return false;}
         T=Hit;return true;
     }

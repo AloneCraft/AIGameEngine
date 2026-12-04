@@ -61,6 +61,10 @@ public static partial class SceneEditing{
             ||!Items.Any(C=>(string?)C["type"]is PrimitiveColliderType or StaticMeshColliderType)){return null;}
         var Body=Items.FirstOrDefault(C=>(string?)C["type"]==PhysicsBodyType);
         if(Body==null){return false;}
-        return(string?)Body["members"]?["MotionType"]is null or"Dynamic"?true:null;
+        if((string?)Body["members"]?["MotionType"]is null or"Dynamic"){
+            return true;
+        }else{
+            return null;
+        }
     }
 }

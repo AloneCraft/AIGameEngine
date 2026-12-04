@@ -96,7 +96,12 @@ public sealed class PhysicsTerrainRegion:IDisposable{
             return PhysicsUpdateStatus.InvalidInput;
         }
         this.RefreshReactionFrames(Frames);
-        FrameDynamics?Snapshot=Frames.TryGetFrameDynamics(this.Frame,out var Dynamics)?Dynamics:null;
+        FrameDynamics?Snapshot;
+        if(Frames.TryGetFrameDynamics(this.Frame,out var Dynamics)){
+            Snapshot=Dynamics;
+        }else{
+            Snapshot=null;
+        }
         var Domain=this.Registry.Get(this.Frame);
         var World=Domain.MutableWorld;
         var Commands=CommandTick is{}Tick&&Bodies.Length>0
@@ -118,8 +123,11 @@ public sealed class PhysicsTerrainRegion:IDisposable{
                     if(Face!=0){return Face;}
                     var DifferentX=A.Key.X^B.Key.X;
                     var DifferentY=A.Key.Y^B.Key.Y;
-                    return System.Numerics.BitOperations.LeadingZeroCount((uint)DifferentX)<System.Numerics.BitOperations.LeadingZeroCount((uint)DifferentY)
-                        ?A.Key.X.CompareTo(B.Key.X):A.Key.Y.CompareTo(B.Key.Y);
+                    if(System.Numerics.BitOperations.LeadingZeroCount((uint)DifferentX)<System.Numerics.BitOperations.LeadingZeroCount((uint)DifferentY)){
+                        return A.Key.X.CompareTo(B.Key.X);
+                    }else{
+                        return A.Key.Y.CompareTo(B.Key.Y);
+                    }
                 });
             }
             return this.ApplySelection(Frames,Domain);
@@ -135,7 +143,11 @@ public sealed class PhysicsTerrainRegion:IDisposable{
         if(!Frames.Contains(this.Frame)){return PhysicsUpdateStatus.InvalidInput;}
         this.RefreshReactionFrames(Frames);
         try{
-            return this.Select(Minimum,Maximum)?this.ApplySelection(Frames,this.Registry.Get(this.Frame)):PhysicsUpdateStatus.CapacityExceeded;
+            if(this.Select(Minimum,Maximum)){
+                return this.ApplySelection(Frames,this.Registry.Get(this.Frame));
+            }else{
+                return PhysicsUpdateStatus.CapacityExceeded;
+            }
         }finally{
             this.Wanted.Clear();
             this.OrderedSelection.Clear();

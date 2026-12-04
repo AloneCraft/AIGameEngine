@@ -62,9 +62,11 @@ public readonly struct FixedAffineTransform{
         }
         // TRS の生成が失敗した場合だけ、回転と他の数値エラーを区別する。
         Matrix=default;
-        return Transform.Rotation.TryNormalize(out _)
-            ?FixedTransformStatus.NumericOverflow
-            :FixedTransformStatus.NonInvertible;
+        if(Transform.Rotation.TryNormalize(out _)){
+            return FixedTransformStatus.NumericOverflow;
+        }else{
+            return FixedTransformStatus.NonInvertible;
+        }
     }
     public static FixedTransformStatus TryMultiply(
         in FixedAffineTransform Left,in FixedAffineTransform Right,out FixedAffineTransform Result){
@@ -90,8 +92,11 @@ public readonly struct FixedAffineTransform{
     /// </summary>
     public FixedTransformStatus TryToCameraRelativeMatrix(
         in FixedAffineTransform CameraWorld,out Matrix4x4 Matrix){
-        return this.Value.TryCreateCameraRelativeMatrix(CameraWorld.Value.Translation,out Matrix)
-            ?FixedTransformStatus.Success:FixedTransformStatus.FloatConversionOverflow;
+        if(this.Value.TryCreateCameraRelativeMatrix(CameraWorld.Value.Translation,out Matrix)){
+            return FixedTransformStatus.Success;
+        }else{
+            return FixedTransformStatus.FloatConversionOverflow;
+        }
     }
     /// <summary>
     /// Transformのローカル+Z（前方）軸とローカル+Y（上方）軸について、解決済みのワールド方向を取り出す。

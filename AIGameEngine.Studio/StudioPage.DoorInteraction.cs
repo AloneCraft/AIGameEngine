@@ -53,10 +53,25 @@ public sealed partial class StudioPage{
     private async Task ShowDoorClipPreview(bool Right,double Travel,int Duration,int Passage){
         const int Width=320,Height=160;
         var Canvas=new Canvas{Width=Width,Height=Height,Clip=new RectangleGeometry{Rect=new Windows.Foundation.Rect(0,0,Width,Height)}};
-        double PanelWidth=Right?Math.Min(76,280/(1+Travel/2.6)):76;
-        double PanelHeight=Right?76:Math.Min(76,144/(1+Travel/2.2));
+        double PanelWidth;
+        if(Right){
+            PanelWidth=Math.Min(76,280/(1+Travel/2.6));
+        }else{
+            PanelWidth=76;
+        }
+        double PanelHeight;
+        if(Right){
+            PanelHeight=76;
+        }else{
+            PanelHeight=Math.Min(76,144/(1+Travel/2.2));
+        }
         double X=Right?18:122,Y=Height-PanelHeight-12;
-        double Path=Right?PanelWidth*Travel/2.6:PanelHeight*Travel/2.2;
+        double Path;
+        if(Right){
+            Path=PanelWidth*Travel/2.6;
+        }else{
+            Path=PanelHeight*Travel/2.2;
+        }
         var Opening=new Border{Width=PanelWidth,Height=PanelHeight,BorderThickness=new Thickness(1),
             BorderBrush=new SolidColorBrush(Microsoft.UI.Colors.Gray)};
         var Panel=new Border{Width=PanelWidth,Height=PanelHeight,Background=new SolidColorBrush(Microsoft.UI.Colors.SteelBlue)};

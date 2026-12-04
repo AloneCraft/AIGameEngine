@@ -67,8 +67,13 @@ public sealed partial class PhysicsDomainRegistry(Func<ReferenceFrameId,bool>IsA
         internal ExceptionDispatchInfo?Failure;
     }
     private OrbitalFixedUpdate?OrbitalUpdate;
-    internal OrbitalConservationSample?ReadOrbitalConservation()=>this.OrbitalUpdate is{}Orbit
-        ?Orbit.Timeline.ReadConservation(Orbit.Snapshot):null;
+    internal OrbitalConservationSample?ReadOrbitalConservation(){
+        if(this.OrbitalUpdate is{}Orbit){
+            return Orbit.Timeline.ReadConservation(Orbit.Snapshot);
+        }else{
+            return null;
+        }
+    }
     private CheckpointBody[]PendingBodyContinuations=[];
     private CheckpointPair[]PendingContactContinuations=[];
     private Dictionary<ReferenceFrameId,List<PhysicsCommand>>?PendingCheckpointCommands;
@@ -116,7 +121,11 @@ public sealed partial class PhysicsDomainRegistry(Func<ReferenceFrameId,bool>IsA
     private static readonly IComparer<PhysicsContactCandidatePair>ContactCandidatePairOrder=
         Comparer<PhysicsContactCandidatePair>.Create(static(A,B)=>{
             var First=A.First.StableId.CompareTo(B.First.StableId);
-            return First!=0?First:A.Second.StableId.CompareTo(B.Second.StableId);
+            if(First!=0){
+                return First;
+            }else{
+                return A.Second.StableId.CompareTo(B.Second.StableId);
+            }
         });
     /// <summary>指定した二領域の現在の形状から接触点を取得する。変換や狭域判定で失敗したときは結果を追加しない。</summary>
     public PhysicsQueryResult CollectDiscreteContactsAcrossFrames(ReferenceFrameSnapshot Frames,ReferenceFrameId FirstFrame,
@@ -169,8 +178,20 @@ public sealed partial class PhysicsDomainRegistry(Func<ReferenceFrameId,bool>IsA
         }
         // Even at Q32.32, this covers over 65,000 quanta across the bounded frame path.
         return new PhysicsAabb(Min,Max).ExpandClamped(LogicalScalar.FromRatio(1,65_536));
-        static LogicalScalar Lower(LogicalScalar A,LogicalScalar B)=>A<B?A:B;
-        static LogicalScalar Upper(LogicalScalar A,LogicalScalar B)=>A>B?A:B;
+        static LogicalScalar Lower(LogicalScalar A,LogicalScalar B){
+            if(A<B){
+                return A;
+            }else{
+                return B;
+            }
+        }
+        static LogicalScalar Upper(LogicalScalar A,LogicalScalar B){
+            if(A>B){
+                return A;
+            }else{
+                return B;
+            }
+        }
 #endif
     }
     /// <summary>指定した領域のコライダーを調べ、位置と法線をレイの座標枠の軸で返す。</summary>
@@ -212,7 +233,11 @@ public sealed partial class PhysicsDomainRegistry(Func<ReferenceFrameId,bool>IsA
         var Distance=A.Hit.Distance.CompareTo(B.Hit.Distance);
         if(Distance!=0){return Distance;}
         var Frame=A.ColliderFrame.Value.CompareTo(B.ColliderFrame.Value);
-        return Frame!=0?Frame:A.Hit.StableId.CompareTo(B.Hit.StableId);
+        if(Frame!=0){
+            return Frame;
+        }else{
+            return A.Hit.StableId.CompareTo(B.Hit.StableId);
+        }
     });
     /// <summary>指定した座標枠の物理コマンド。</summary>
     public PhysicsCommands Commands(ReferenceFrameId Frame)=>this.Get(Frame).Commands;
@@ -415,8 +440,13 @@ public sealed partial class PhysicsDomainRegistry(Func<ReferenceFrameId,bool>IsA
         }
         this.FrameSubsteps[Frame]=Substeps;
     }
-    internal SubstepRange GetSubstepRange(ReferenceFrameId Frame)=>
-        this.FrameSubsteps.TryGetValue(Frame,out var Range)?Range:new(this.Substeps,this.Substeps);
+    internal SubstepRange GetSubstepRange(ReferenceFrameId Frame){
+        if(this.FrameSubsteps.TryGetValue(Frame,out var Range)){
+            return Range;
+        }else{
+            return new(this.Substeps,this.Substeps);
+        }
+    }
     internal int GetSubsteps(ReferenceFrameId Frame)=>this.GetSubstepRange(Frame).Minimum;
     /// <summary>ライブ領域間で動的剛体の接触を解く。領域間の球 CCD ではサブステップ中、離散接触では固定ティック末尾の姿勢を参照する。</summary>
     public void ConfigureCrossFrameContacts(Func<ReferenceFrameSnapshot>?Snapshot)=>
@@ -425,7 +455,11 @@ public sealed partial class PhysicsDomainRegistry(Func<ReferenceFrameId,bool>IsA
     public void ConfigureContactWorkers(int MaximumWorkers){
         ObjectDisposedException.ThrowIf(this.Disposed,this);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaximumWorkers);
-        this.ContactWorkerLimit=OperatingSystem.IsBrowser()?1:MaximumWorkers;
+        if(OperatingSystem.IsBrowser()){
+            this.ContactWorkerLimit=1;
+        }else{
+            this.ContactWorkerLimit=MaximumWorkers;
+        }
         this.CrossFrameWorkers=this.ContactWorkerLimit;
         foreach(var Domain in this.Domains.Values){Domain.MutableWorld.ConfigureContactWorkers(this.ContactWorkerLimit);}
     }
@@ -434,7 +468,11 @@ public sealed partial class PhysicsDomainRegistry(Func<ReferenceFrameId,bool>IsA
         ObjectDisposedException.ThrowIf(this.Disposed,this);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaximumWorkers);
         this.CrossFrameContactSnapshot=Snapshot;
-        this.CrossFrameWorkers=OperatingSystem.IsBrowser()?1:MaximumWorkers;
+        if(OperatingSystem.IsBrowser()){
+            this.CrossFrameWorkers=1;
+        }else{
+            this.CrossFrameWorkers=MaximumWorkers;
+        }
     }
     internal void BeginSynchronization(){
         var Selected=this.Active;

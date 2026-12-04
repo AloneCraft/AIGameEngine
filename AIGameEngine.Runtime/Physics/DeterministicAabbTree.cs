@@ -147,10 +147,19 @@ internal sealed class DeterministicAabbTree{
             }else if(RightCost<LeftCost){
                 Sibling=Right;
             }else{
-                Sibling=Left.MinimumStableId<=Right.MinimumStableId?Left:Right;
+                if(Left.MinimumStableId<=Right.MinimumStableId){
+                    Sibling=Left;
+                }else{
+                    Sibling=Right;
+                }
             }
         }
-        Node Parent=this.FreeBranches.TryPop(out Node?Reused)?Reused:new Node();
+        Node Parent;
+        if(this.FreeBranches.TryPop(out Node?Reused)){
+            Parent=Reused;
+        }else{
+            Parent=new Node();
+        }
         this.ReplaceSubtree(Sibling,Parent);
         Parent.Left=Sibling;
         Parent.Right=Leaf;
@@ -166,7 +175,12 @@ internal sealed class DeterministicAabbTree{
             return;
         }
         Node Parent=Leaf.Parent!;
-        Node Sibling=ReferenceEquals(Parent.Left,Leaf)?Parent.Right!:Parent.Left!;
+        Node Sibling;
+        if(ReferenceEquals(Parent.Left,Leaf)){
+            Sibling=Parent.Right!;
+        }else{
+            Sibling=Parent.Left!;
+        }
         Node?GrandParent=Parent.Parent;
         this.ReplaceSubtree(Parent,Sibling);
         this.RefitAndBalance(GrandParent);
@@ -238,6 +252,18 @@ internal sealed class DeterministicAabbTree{
         // 面積は挿入先を選ぶための指標。検索に使う境界は Combine が座標ごとに保持する。
         return LogicalScalar.MaxValue;
     }
-    private static LogicalScalar Min(LogicalScalar Left,LogicalScalar Right)=>Left<Right?Left:Right;
-    private static LogicalScalar Max(LogicalScalar Left,LogicalScalar Right)=>Left>Right?Left:Right;
+    private static LogicalScalar Min(LogicalScalar Left,LogicalScalar Right){
+        if(Left<Right){
+            return Left;
+        }else{
+            return Right;
+        }
+    }
+    private static LogicalScalar Max(LogicalScalar Left,LogicalScalar Right){
+        if(Left>Right){
+            return Left;
+        }else{
+            return Right;
+        }
+    }
 }

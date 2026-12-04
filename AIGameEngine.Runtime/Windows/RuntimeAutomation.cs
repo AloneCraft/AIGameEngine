@@ -176,7 +176,11 @@ public sealed class RuntimeAutomation{
     internal(float X,float Y)?ScriptedCursor{get;}=ParseCursor(Environment.GetEnvironmentVariable(CursorVariable));
     private static(float X,float Y)?ParseCursor(string?Text){
         var Parts=(Text??string.Empty).Split(',',StringSplitOptions.TrimEntries);
-        return Parts.Length==2&&float.TryParse(Parts[0],NumberStyles.Float,CultureInfo.InvariantCulture,out var X)&&float.TryParse(Parts[1],NumberStyles.Float,CultureInfo.InvariantCulture,out var Y)?(X,Y):null;
+        if(Parts.Length==2&&float.TryParse(Parts[0],NumberStyles.Float,CultureInfo.InvariantCulture,out var X)&&float.TryParse(Parts[1],NumberStyles.Float,CultureInfo.InvariantCulture,out var Y)){
+            return(X,Y);
+        }else{
+            return null;
+        }
     }
     internal bool CapturesNextFrame=>this.CapturePath is not null&&this.PresentedFrames+1==this.ExitAfterFrames;
     internal void RecordPresented(RenderServer Renderer,Vector3?CameraPosition,EngineHost Host,int AudioRequests=0,int AudioStarted=0,ulong ScreenLayerFingerprint=0,Vector3?FocusPosition=null){
@@ -358,7 +362,11 @@ public sealed class RuntimeAutomation{
         foreach(var Value in Data){
             Crc^=Value;
             for(var Bit=0;Bit<8;Bit++){
-                Crc=(Crc&1)!=0?(Crc>>1)^0xEDB88320u:Crc>>1;
+                if((Crc&1)!=0){
+                    Crc=(Crc>>1)^0xEDB88320u;
+                }else{
+                    Crc=Crc>>1;
+                }
             }
         }
         return Crc;

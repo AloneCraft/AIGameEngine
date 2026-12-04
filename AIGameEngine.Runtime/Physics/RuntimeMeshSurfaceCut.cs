@@ -141,7 +141,13 @@ public static class RuntimeMeshSurfaceCut{
             for(var Index=1;Index+1<Count;Index++){Side.Add(new(Output[0],Output[Index],Output[Index+1],Slot,Source));}
         }
     }
-    private static(int,int)Key(int A,int B)=>A<B?(A,B):(B,A);
+    private static(int,int)Key(int A,int B){
+        if(A<B){
+            return(A,B);
+        }else{
+            return(B,A);
+        }
+    }
     private static bool TryBuildEdges(IReadOnlyList<Triangle>Triangles,out Dictionary<(int,int),Edge>Result){
         Dictionary<(int,int),Edge>Edges=[];
         Result=Edges;
@@ -279,9 +285,21 @@ public static class RuntimeMeshSurfaceCut{
         var R=Absolute(Normal.R);
         var U=Absolute(Normal.U);
         var F=Absolute(Normal.F);
-        return R>=U&&R>=F?0:U>=F?1:2;
+        if(R>=U&&R>=F){
+            return 0;
+        }else if(U>=F){
+            return 1;
+        }else{
+            return 2;
+        }
     }
-    private static LogicalScalar Absolute(LogicalScalar Value)=>Value<LogicalScalar.Zero?-Value:Value;
+    private static LogicalScalar Absolute(LogicalScalar Value){
+        if(Value<LogicalScalar.Zero){
+            return-Value;
+        }else{
+            return Value;
+        }
+    }
     private static LogicalScalar Component(Logical.Vector3 Value,int Axis)=>Axis switch{0=>Value.R,1=>Value.U,_=>Value.F};
     private static Point2 Project(Logical.Vector3 Value,int Drop)=>Drop switch{0=>new(Value.U,Value.F),1=>new(Value.F,Value.R),_=>new(Value.R,Value.U)};
 }

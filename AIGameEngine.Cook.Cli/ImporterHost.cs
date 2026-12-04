@@ -55,7 +55,11 @@ internal sealed class ImporterHost:IDisposable{
         Document=await this.ProcessAsync(Document,ModelProcessorStage.BeforeWrite,Context,CancellationToken);
         var Validation=ModelImportPipeline.ValidateEngine(Document);
         foreach(var Diagnostic in Validation){Context.Report(Diagnostic);}
-        return Validation.Any(D=>D.Severity==ImportSeverity.Error)?null:Document;
+        if(Validation.Any(D=>D.Severity==ImportSeverity.Error)){
+            return null;
+        }else{
+            return Document;
+        }
     }
     private async ValueTask<InterchangeDocument>ProcessAsync(InterchangeDocument Document,ModelProcessorStage Stage,IProcessContext Context,CancellationToken CancellationToken){
         foreach(var Processor in this.Processors.Where(Processor=>Processor.Descriptor.Stage==Stage).OrderBy(Processor=>Processor.Descriptor.Order).ThenBy(Processor=>Processor.Descriptor.Identity,StringComparer.Ordinal)){

@@ -242,7 +242,13 @@ public static class AssetFileMutationService{
             &&File.Exists(Path.Combine(Recovery,"metadata.before"))){File.Copy(Path.Combine(Recovery,"metadata.before"),Sidecar(Original.Source),false);}
         File.WriteAllText(Path.Combine(Recovery,"state"),"Undone");
     }
-    private static string Sidecar(string Source)=>string.IsNullOrEmpty(Source)?string.Empty:Source+".meta";
+    private static string Sidecar(string Source){
+        if(string.IsNullOrEmpty(Source)){
+            return string.Empty;
+        }else{
+            return Source+".meta";
+        }
+    }
     private static string Hash(string PathValue){
         if(string.IsNullOrEmpty(PathValue)||!File.Exists(PathValue)){return string.Empty;}
         using var Stream=File.Open(PathValue,FileMode.Open,FileAccess.Read,FileShare.Read);

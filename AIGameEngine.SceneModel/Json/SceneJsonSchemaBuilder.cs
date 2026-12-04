@@ -126,10 +126,13 @@ internal static class SceneJsonSchemaBuilder{
         return SceneJsonOut.Object().Add("$ref",SceneJsonOut.String("#/definitions/"+Key));
     }
     /// <summary>ADR-0074：C# の単位にかかわらず、角度メンバーの値はドキュメント内で回転数。</summary>
-    private static string AngleNote(ISymbol Symbol)=>
-        SceneJsonSceneAnalyzer.AngleUnitOf(Symbol)is{}Unit
-            ?"Angle in turns (1 = one full rotation; the C# member "+Symbol.Name+" is in "+(Unit==SceneAngleUnit.Radians?"radians":"degrees")+"). "
-            :string.Empty;
+    private static string AngleNote(ISymbol Symbol){
+        if(SceneJsonSceneAnalyzer.AngleUnitOf(Symbol)is{}Unit){
+            return"Angle in turns (1 = one full rotation; the C# member "+Symbol.Name+" is in "+(Unit==SceneAngleUnit.Radians?"radians":"degrees")+"). ";
+        }else{
+            return string.Empty;
+        }
+    }
     private static IEnumerable<(string Name,ITypeSymbol Type,ISymbol Symbol)>SettableMembers(INamedTypeSymbol Type){
         for(ITypeSymbol?Current=Type;Current is not null&&Current.SpecialType!=SpecialType.System_ValueType&&Current.SpecialType!=SpecialType.System_Object;Current=Current.BaseType){
             foreach(var Member in Current.GetMembers()){
@@ -165,23 +168,35 @@ internal static class SceneJsonSchemaBuilder{
         }
         // ビルドが拒否する値（SCENE203）はどのスキーマにも一致しないため、入力中のエディターにもビルドと同じ警告が表示される。
         if(Type is IArrayTypeSymbol Array){
-            return Array.Rank>1
-                ?Unwritable("A multidimensional array cannot be written in scene JSON.")
-                :SceneJsonOut.Object().Add("type",SceneJsonOut.String("array")).Add("items",ValueSchema(Array.ElementType,Compilation,Definitions,Defined));
+            if(Array.Rank>1){
+                return Unwritable("A multidimensional array cannot be written in scene JSON.");
+            }else{
+                return SceneJsonOut.Object().Add("type",SceneJsonOut.String("array")).Add("items",ValueSchema(Array.ElementType,Compilation,Definitions,Defined));
+            }
         }
         if(Type.SpecialType==SpecialType.None&&CollectionElement(Type,Compilation)is{}Element){
-            return SceneJsonSceneAnalyzer.IsCollectionExpressionTarget(Type,Element,Compilation)
-                ?SceneJsonOut.Object().Add("type",SceneJsonOut.String("array")).Add("items",ValueSchema(Element,Compilation,Definitions,Defined))
-                :Unwritable("This collection type cannot be created from a list of elements.");
+            if(SceneJsonSceneAnalyzer.IsCollectionExpressionTarget(Type,Element,Compilation)){
+                return SceneJsonOut.Object().Add("type",SceneJsonOut.String("array")).Add("items",ValueSchema(Element,Compilation,Definitions,Defined));
+            }else{
+                return Unwritable("This collection type cannot be created from a list of elements.");
+            }
         }
         if(Type is INamedTypeSymbol{IsTupleType:true}){return Unwritable("A tuple cannot be written in scene JSON.");}
         if(Type is INamedTypeSymbol{IsAbstract:true,TypeKind:TypeKind.Class}){return Unwritable("An abstract type cannot be created.");}
         var AcceptsNumber=Compilation.ClassifyConversion(Compilation.GetSpecialType(SpecialType.System_Single),Type).IsImplicit;
         if(Type is INamedTypeSymbol Named&&Named.TypeKind is TypeKind.Struct or TypeKind.Class&&Named.SpecialType==SpecialType.None){
             var Object=Reference(Named,Compilation,Definitions,Defined);
-            return AcceptsNumber?SceneJsonOut.Object().Add("anyOf",SceneJsonOut.Array().Add(Typed("number")).Add(Object)):Object;
+            if(AcceptsNumber){
+                return SceneJsonOut.Object().Add("anyOf",SceneJsonOut.Array().Add(Typed("number")).Add(Object));
+            }else{
+                return Object;
+            }
         }
-        return AcceptsNumber?Typed("number"):SceneJsonOut.Object();
+        if(AcceptsNumber){
+            return Typed("number");
+        }else{
+            return SceneJsonOut.Object();
+        }
     }
     /// <summary>スキーマ内のどの値にも一致しない理由。エディター警告に表示する。</summary>
     private static SceneJsonOut Unwritable(string Reason)=>Described(SceneJsonOut.Object().Add("not",SceneJsonOut.Object()),Reason);

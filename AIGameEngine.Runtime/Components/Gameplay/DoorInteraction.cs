@@ -76,7 +76,11 @@ internal static class DoorInteraction{
         var(Right,Up,Forward)=Local;
         var Half=Box.Half;
         if(Right<-Half.R||Right>Half.R||Up<-Half.U||Up>Half.U||Forward<-Half.F||Forward>Half.F){return false;}
-        Distance=Right<0?-Right:Right;
+        if(Right<0){
+            Distance=-Right;
+        }else{
+            Distance=Right;
+        }
         var Height=Up<0?-Up:Up;
         var Depth=Forward<0?-Forward:Forward;
         if(Height>Distance){Distance=Height;}
@@ -174,6 +178,14 @@ internal struct DescribeDoorSwitch:ISystem{
             return;
         }
         Text.Visible=Exit.Reached||Door.Requested||Frame.Door==DoorEntity;
-        Text.Text=Exit.Reached?"Exit reached":Door.Passable?"Door open: go to the exit":Door.Requested?"Opening door...":Near;
+        if(Exit.Reached){
+            Text.Text="Exit reached";
+        }else if(Door.Passable){
+            Text.Text="Door open: go to the exit";
+        }else if(Door.Requested){
+            Text.Text="Opening door...";
+        }else{
+            Text.Text=Near;
+        }
     }
 }

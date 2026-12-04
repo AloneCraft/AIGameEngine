@@ -89,6 +89,10 @@ internal static class SnapshotShapeBuilder{
         }
         if(Type.ContainingType is{}Parent){return TypeId(Parent,IncludeTypeArguments,ProfileVector)+"+"+Name;}
         var Namespace=Type.ContainingNamespace is{IsGlobalNamespace:false}Owner?Owner.ToDisplayString():null;
-        return string.IsNullOrEmpty(Namespace)?Name:Namespace+"."+Name;
+        if(string.IsNullOrEmpty(Namespace)){
+            return Name;
+        }else{
+            return Namespace+"."+Name;
+        }
     }
 }

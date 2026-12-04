@@ -37,7 +37,13 @@ internal static class AndroidFrameReport{
     }
     private static long TakePhaseMicroseconds(SystemPhase Phase)=>
         Interlocked.Exchange(ref PhaseCounters[(int)Phase],0)*1000000/Stopwatch.Frequency;
-    internal static long StartPhysicsDetail()=>PhysicsSystemTimingEnabled?Stopwatch.GetTimestamp():0;
+    internal static long StartPhysicsDetail(){
+        if(PhysicsSystemTimingEnabled){
+            return Stopwatch.GetTimestamp();
+        }else{
+            return 0;
+        }
+    }
     internal static void RecordPhysicsDetail(string Name,long Started){
         if(Started!=0){RecordPhysicsSystem(Name,Started);}
     }

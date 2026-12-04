@@ -42,7 +42,11 @@ public sealed partial class BrowserFilesPane{
         var Row=(Grid)Sender;
         if(Row.Children.Count==0){return;}
         if(Row.IsLoaded){this.SetThumbnailRow(Row);}else if(Row.Children[0]is ContentControl Host){
-            Host.Visibility=Args.NewValue is string Path&&IsVisualAsset(Path)?Visibility.Visible:Visibility.Collapsed;
+            if(Args.NewValue is string Path&&IsVisualAsset(Path)){
+                Host.Visibility=Visibility.Visible;
+            }else{
+                Host.Visibility=Visibility.Collapsed;
+            }
         }
     }
     private void ThumbnailRowSizeChanged(object Sender,SizeChangedEventArgs Args)=>this.QueueContentThumbnails();
@@ -52,7 +56,11 @@ public sealed partial class BrowserFilesPane{
         Host.Content=null;
         ToolTipService.SetToolTip(Host,null);
         bool Preview=Row.DataContext is string Path&&IsVisualAsset(Path);
-        Host.Visibility=Preview?Visibility.Visible:Visibility.Collapsed;
+        if(Preview){
+            Host.Visibility=Visibility.Visible;
+        }else{
+            Host.Visibility=Visibility.Collapsed;
+        }
         if(Preview){this.ContentThumbnails.Add(Row,new(Host,(string)Row.DataContext));}
         this.QueueContentThumbnails();
     }
@@ -65,8 +73,11 @@ public sealed partial class BrowserFilesPane{
         });
     }
     private void UpdateContentThumbnails(){
-        this.VisibleThumbnails=this.ContentWorkspaceVisible&&this.ThumbnailScroll is{ActualHeight:>0}Scroll
-            ?this.ContentThumbnails.Where(Pair=>IsVisible(Pair.Key,Scroll)).Select(Pair=>Pair.Value).ToArray():[];
+        if(this.ContentWorkspaceVisible&&this.ThumbnailScroll is{ActualHeight:>0}Scroll){
+            this.VisibleThumbnails=this.ContentThumbnails.Where(Pair=>IsVisible(Pair.Key,Scroll)).Select(Pair=>Pair.Value).ToArray();
+        }else{
+            this.VisibleThumbnails=[];
+        }
         if(this.ThumbnailMotion?.IsChecked==true&&this.VisibleThumbnails.Any(Thumbnail=>Thumbnail.Draw!=null&&Thumbnail.Duration>0)){
             if(this.ThumbnailPlayback==null){
                 this.ThumbnailPlayback=this.DispatcherQueue.CreateTimer();

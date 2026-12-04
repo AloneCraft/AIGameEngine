@@ -29,7 +29,13 @@ public readonly record struct Vector3(LogicalScalar R,LogicalScalar U,LogicalSca
         Result=default;
         return false;
     }
-    public Vector3 Normalize()=>this.TryNormalize(out var Result)?Result:throw new InvalidOperationException("The vector cannot be normalized.");
+    public Vector3 Normalize(){
+        if(this.TryNormalize(out var Result)){
+            return Result;
+        }else{
+            throw new InvalidOperationException("The vector cannot be normalized.");
+        }
+    }
     public bool TryToSingle(out System.Numerics.Vector3 Result){
         Result=default;
         if(!this.R.TryToSingle(out var R)||!this.U.TryToSingle(out var U)||!this.F.TryToSingle(out var F)){return false;}

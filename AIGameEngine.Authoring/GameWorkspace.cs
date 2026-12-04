@@ -21,12 +21,21 @@ public sealed partial class GameWorkspace{
     public string?AssetRoot{get;}
     public string?TemplateAssetDirectory(string Name)=>TemplateAssets.SourceDirectory(this.Open(Name));
     public IReadOnlyList<string>Templates=>GameProjectGenerator.TemplateNames;
-    public string TemplateStartupScene(string Template)=>this.Templates.Contains(Template)
-        ?GameProjectGenerator.StartupSceneOf(Template):throw new ArgumentException("未知のテンプレートです。",nameof(Template));
+    public string TemplateStartupScene(string Template){
+        if(this.Templates.Contains(Template)){
+            return GameProjectGenerator.StartupSceneOf(Template);
+        }else{
+            throw new ArgumentException("未知のテンプレートです。",nameof(Template));
+        }
+    }
     public GameWorkspace(string EngineRoot,string GamesRoot,string?AssetRoot){
         this.EngineRoot=Path.GetFullPath(EngineRoot);
         this.GamesRoot=Path.GetFullPath(GamesRoot);
-        this.AssetRoot=AssetRoot is null?null:Path.GetFullPath(AssetRoot);
+        if(AssetRoot is null){
+            this.AssetRoot=null;
+        }else{
+            this.AssetRoot=Path.GetFullPath(AssetRoot);
+        }
         if(!File.Exists(Path.Combine(this.EngineRoot,"AIGameEngine.slnx"))){
             throw new DirectoryNotFoundException("AIGameEngine.slnx のあるエンジンフォルダーを指定してください。");
         }
@@ -267,7 +276,11 @@ public sealed partial class GameWorkspace{
     private static string TemplateOf(string Dir){
         using var Manifest=JsonDocument.Parse(File.ReadAllText(Path.Combine(Dir,"game.json")));
         var Name=Manifest.RootElement.GetProperty("template").GetString();
-        return GameProjectGenerator.TemplateNames.Contains(Name)?Name!:throw new IOException("ゲームのテンプレートが不明です。");
+        if(GameProjectGenerator.TemplateNames.Contains(Name)){
+            return Name!;
+        }else{
+            throw new IOException("ゲームのテンプレートが不明です。");
+        }
     }
     private static bool PathIsOrdinary(string Value)=>(File.GetAttributes(Value)&FileAttributes.ReparsePoint)==0;
     private static bool IsDocument(string Relative)=>Relative.EndsWith(".cs",StringComparison.OrdinalIgnoreCase)

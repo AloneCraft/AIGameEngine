@@ -95,7 +95,11 @@ internal static class SkinnedAssetPreview{
     internal static bool HasCompatibleSkin(ImportedScene Scene,ImportedAnimationClip Clip)=>FindSkin(Scene,Clip)>=0;
     internal static ThumbnailClip?PrepareThumbnailClip(ImportedScene Scene,ImportedAnimationClip Clip){
         var Index=FindSkin(Scene,Clip);
-        return Index<0?null:new(Scene.Skins[Index],Clip,ReadThumbnailSurface(Scene,Index));
+        if(Index<0){
+            return null;
+        }else{
+            return new(Scene.Skins[Index],Clip,ReadThumbnailSurface(Scene,Index));
+        }
     }
     private static int FindSkin(ImportedScene Scene,ImportedAnimationClip Clip){
         for(var Index=0;Index<Scene.Skins.Count;Index++){

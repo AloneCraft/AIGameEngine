@@ -138,7 +138,13 @@ public sealed class RotatingFramePhysicsSpec(ITestOutputHelper Output){
         Assert.True(Frames.TryGetFrameDynamics(MovingFrame,out var Dynamics));
         double Double(LogicalScalar Value)=>double.Parse(Value.ToStringInvariant(),System.Globalization.CultureInfo.InvariantCulture);
         var Expected=-Double(Axis)*Math.Pow(Double(MeanMotion)*60*TimeScale,2)/Math.Pow(1-Double(Eccentricity),2);
-        double Limit=LogicalScalar.TotalBits==64?1e-8:1e-10;
+        double Limit;
+        var 精度=LogicalScalar.TotalBits;
+        if(精度==64){
+            Limit=1e-8;
+        }else{
+            Limit=1e-10;
+        }
         Assert.InRange(Double(Dynamics.Acceleration.Linear.R),Expected-Limit,Expected+Limit);
         Assert.Equal(LogicalScalar.Zero,Dynamics.Acceleration.Linear.U);
         Assert.Equal(LogicalScalar.Zero,Dynamics.Acceleration.Linear.F);
@@ -146,10 +152,20 @@ public sealed class RotatingFramePhysicsSpec(ITestOutputHelper Output){
     }
     private static Logical.Vector3 FarOrigin()=>new(LogicalScalar.FromInt64(LogicalScalar.TotalBits==64?100_000_000:149_597_870_700),0,0);
     private static LogicalScalar MaxComponent(Logical.Vector3 Value){
-        static LogicalScalar Abs(LogicalScalar X)=>X<0?-X:X;
+        static LogicalScalar Abs(LogicalScalar X){
+            if(X<0){
+                return-X;
+            }else{
+                return X;
+            }
+        }
         var R=Abs(Value.R);var U=Abs(Value.U);var F=Abs(Value.F);
         var Largest=R>U?R:U;
-        return Largest>F?Largest:F;
+        if(Largest>F){
+            return Largest;
+        }else{
+            return F;
+        }
     }
     private static void Close(Logical.Vector3 Difference,LogicalScalar Limit){
         Assert.True(Difference.R>=-Limit&&Difference.R<=Limit&&Difference.U>=-Limit&&Difference.U<=Limit&&

@@ -102,7 +102,15 @@ public sealed unsafe partial class StageRenderer{
         return(Values,Sizes[Level].Width,Sizes[Level].Height);
     }
     /// <summary>試験用: 最後に作った Hi-Z の段の数（作っていなければ 0）。</summary>
-    internal int HiZLevelCountForTesting=>this.HiZ?.Result==null?0:this.HiZ.LevelCount;
+    internal int HiZLevelCountForTesting{
+        get{
+            if(this.HiZ?.Result==null){
+                return 0;
+            }else{
+                return this.HiZ.LevelCount;
+            }
+        }
+    }
     /// <summary>試験用: 物体ごとに、最後のフレームの主パスの 1 パス目と 2 パス目で描いた塊の数（遮蔽を使わなかった物体は (-1, -1)）。GPU の完了を待って読む。</summary>
     internal(int First,int Second)[]ReadVirtualGeometryPassCountsForTesting(){
         this.ThrowIfDisposed();

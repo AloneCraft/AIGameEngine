@@ -66,7 +66,13 @@ internal readonly struct PhysicsContactCandidate{
             Points[0],Count>1?Points[1]:default,Count>2?Points[2]:default,Count>3?Points[3]:default,
             Penetrations[0],Count>1?Penetrations[1]:default,Count>2?Penetrations[2]:default,Count>3?Penetrations[3]:default);
     }
-    private static LogicalScalar Max(LogicalScalar Left,LogicalScalar Right)=>Left>Right?Left:Right;
+    private static LogicalScalar Max(LogicalScalar Left,LogicalScalar Right){
+        if(Left>Right){
+            return Left;
+        }else{
+            return Right;
+        }
+    }
 }
 /// <summary>サポート写像を使う凸形状の狭域判定。メッシュは調理済み BVH を使って問い合わせる。</summary>
 internal sealed class PhysicsNarrowPhase{
@@ -441,7 +447,11 @@ internal sealed class PhysicsNarrowPhase{
     private PolytopeFrame?Frame(in PhysicsCollisionShape Shape,bool First,PolytopeFrame?Taken=null){
         PolytopeFrame Frame;
         if(Shape.Collider.Shape==ColliderShape.Box){
-            Frame=First?this.FirstBoxFrame:this.SecondBoxFrame;
+            if(First){
+                Frame=this.FirstBoxFrame;
+            }else{
+                Frame=this.SecondBoxFrame;
+            }
             if(Frame.Valid&&Frame.Position==Shape.Position&&Frame.Rotation==Shape.Rotation&&Frame.ColliderCenter==Shape.Collider.Center&&Frame.HalfExtents==Shape.Collider.HalfExtents){return Frame;}
         }else{
             var Asset=Shape.Asset!;
@@ -465,7 +475,11 @@ internal sealed class PhysicsNarrowPhase{
             var Distance=(Frame.Corners[Index]-Center).LengthSquared;
             if(Distance>Reach){Reach=Distance;}
         }
-        Frame.Radius=LogicalScalar.TrySquareRoot(Reach,out var Radius)?Radius:LogicalScalar.MaxValue;
+        if(LogicalScalar.TrySquareRoot(Reach,out var Radius)){
+            Frame.Radius=Radius;
+        }else{
+            Frame.Radius=LogicalScalar.MaxValue;
+        }
         Frame.Position=Shape.Position;
         Frame.Rotation=Shape.Rotation;
         Frame.ColliderCenter=Shape.Collider.Center;
@@ -771,9 +785,13 @@ internal sealed class PhysicsNarrowPhase{
                 continue;
             }
             ShapeProxy TriangleProxy=new(Mesh.Position,Mesh.Rotation,A,B,C);
-            bool Hit=MeshIsFirst
-                ?TryConvexContact(TriangleProxy,ConvexProxy,checked((uint)Triangle),out PhysicsContactCandidate Candidate)
-                :TryConvexContact(ConvexProxy,TriangleProxy,checked((uint)Triangle),out Candidate);
+            bool Hit;
+            PhysicsContactCandidate Candidate;
+            if(MeshIsFirst){
+                Hit=TryConvexContact(TriangleProxy,ConvexProxy,checked((uint)Triangle),out Candidate);
+            }else{
+                Hit=TryConvexContact(ConvexProxy,TriangleProxy,checked((uint)Triangle),out Candidate);
+            }
             if(Hit&&(!Found||Candidate.Penetration>Best.Penetration)){
                 Best=Candidate;
                 Found=true;
@@ -1066,9 +1084,13 @@ internal sealed class PhysicsNarrowPhase{
                 &&this.IsTooSteep(Asset,Triangle,A,B,C,MinimumSupport)){
                 continue;
             }
-            bool Hit=Query.Collider.Shape==ColliderShape.Sphere
-                ?TrySphereTriangleContact(Query,Mesh,A,B,C,false,checked((uint)Triangle),out PhysicsContactCandidate Contact)
-                :TryCapsuleTriangleContact(Query,Mesh,A,B,C,false,checked((uint)Triangle),ref CapsuleQuery,out Contact);
+            bool Hit;
+            PhysicsContactCandidate Contact;
+            if(Query.Collider.Shape==ColliderShape.Sphere){
+                Hit=TrySphereTriangleContact(Query,Mesh,A,B,C,false,checked((uint)Triangle),out Contact);
+            }else{
+                Hit=TryCapsuleTriangleContact(Query,Mesh,A,B,C,false,checked((uint)Triangle),ref CapsuleQuery,out Contact);
+            }
             if(Hit){Results.Add(Contact);}
         }
 #if CGE_BROWSER_ECS_PROFILING
@@ -1173,7 +1195,11 @@ internal sealed class PhysicsNarrowPhase{
             if(!Face.TryNormalize(out Face)){continue;}
             Found=true;
             Best=T;
-            BestNormal=Logical.Vector3.Dot(Face,Direction)>LogicalScalar.Zero?-Face:Face;
+            if(Logical.Vector3.Dot(Face,Direction)>LogicalScalar.Zero){
+                BestNormal=-Face;
+            }else{
+                BestNormal=Face;
+            }
         }
 #if CGE_BROWSER_ECS_PROFILING
         Browser.BrowserFrameProfile.RecordPhysicsDetail("Raycast.Triangles",TrianglesStarted);
@@ -1187,12 +1213,30 @@ internal sealed class PhysicsNarrowPhase{
         &&Max3(A.U,B.U,C.U)>=Bounds.Min.U&&Min3(A.U,B.U,C.U)<=Bounds.Max.U
         &&Max3(A.F,B.F,C.F)>=Bounds.Min.F&&Min3(A.F,B.F,C.F)<=Bounds.Max.F;
     private static LogicalScalar Max3(LogicalScalar A,LogicalScalar B,LogicalScalar C){
-        LogicalScalar Result=A>B?A:B;
-        return Result>C?Result:C;
+        LogicalScalar Result;
+        if(A>B){
+            Result=A;
+        }else{
+            Result=B;
+        }
+        if(Result>C){
+            return Result;
+        }else{
+            return C;
+        }
     }
     private static LogicalScalar Min3(LogicalScalar A,LogicalScalar B,LogicalScalar C){
-        LogicalScalar Result=A<B?A:B;
-        return Result<C?Result:C;
+        LogicalScalar Result;
+        if(A<B){
+            Result=A;
+        }else{
+            Result=B;
+        }
+        if(Result<C){
+            return Result;
+        }else{
+            return C;
+        }
     }
     private struct CapsuleTriangleQuery{
         internal LogicalScalar Radius;
@@ -1407,7 +1451,11 @@ internal sealed class PhysicsNarrowPhase{
             }else{
                 LogicalScalar Bd=Edge.DirectionDot;
                 LogicalScalar Denominator=Edge.Denominator;
-                S=Denominator.IsZero?LogicalScalar.Zero:ClampSegmentRatio(Bd*F-Cd*E,Denominator);
+                if(Denominator.IsZero){
+                    S=LogicalScalar.Zero;
+                }else{
+                    S=ClampSegmentRatio(Bd*F-Cd*E,Denominator);
+                }
                 T=(Bd*S+F)/E;
                 if(T<LogicalScalar.Zero){
                     T=LogicalScalar.Zero;
@@ -1430,7 +1478,13 @@ internal sealed class PhysicsNarrowPhase{
         }
 #endif
         var Value=Numerator/Denominator;
-        return Value<LogicalScalar.Zero?LogicalScalar.Zero:Value>LogicalScalar.One?LogicalScalar.One:Value;
+        if(Value<LogicalScalar.Zero){
+            return LogicalScalar.Zero;
+        }else if(Value>LogicalScalar.One){
+            return LogicalScalar.One;
+        }else{
+            return Value;
+        }
     }
     private static bool TryBoxBoxContact(
         in PhysicsCollisionShape First,in PhysicsCollisionShape Second,
@@ -1480,16 +1534,55 @@ internal sealed class PhysicsNarrowPhase{
         }
         bool ReferenceIsFirst=Feature<3;
         int ReferenceAxis=checked((int)(Feature%3));
-        Span<Logical.Vector3>ReferenceAxes=ReferenceIsFirst?FirstAxes:SecondAxes;
-        Span<Logical.Vector3>IncidentAxes=ReferenceIsFirst?SecondAxes:FirstAxes;
-        Logical.Vector3 ReferenceCenter=ReferenceIsFirst?FirstCenter:SecondCenter;
-        Logical.Vector3 IncidentCenter=ReferenceIsFirst?SecondCenter:FirstCenter;
-        Logical.Vector3 ReferenceExtents=ReferenceIsFirst?First.Collider.HalfExtents:Second.Collider.HalfExtents;
-        Logical.Vector3 IncidentExtents=ReferenceIsFirst?Second.Collider.HalfExtents:First.Collider.HalfExtents;
-        Logical.Vector3 ReferenceNormal=ReferenceIsFirst?Normal:-Normal;
+        Span<Logical.Vector3>ReferenceAxes;
+        if(ReferenceIsFirst){
+            ReferenceAxes=FirstAxes;
+        }else{
+            ReferenceAxes=SecondAxes;
+        }
+        Span<Logical.Vector3>IncidentAxes;
+        if(ReferenceIsFirst){
+            IncidentAxes=SecondAxes;
+        }else{
+            IncidentAxes=FirstAxes;
+        }
+        Logical.Vector3 ReferenceCenter;
+        if(ReferenceIsFirst){
+            ReferenceCenter=FirstCenter;
+        }else{
+            ReferenceCenter=SecondCenter;
+        }
+        Logical.Vector3 IncidentCenter;
+        if(ReferenceIsFirst){
+            IncidentCenter=SecondCenter;
+        }else{
+            IncidentCenter=FirstCenter;
+        }
+        Logical.Vector3 ReferenceExtents;
+        if(ReferenceIsFirst){
+            ReferenceExtents=First.Collider.HalfExtents;
+        }else{
+            ReferenceExtents=Second.Collider.HalfExtents;
+        }
+        Logical.Vector3 IncidentExtents;
+        if(ReferenceIsFirst){
+            IncidentExtents=Second.Collider.HalfExtents;
+        }else{
+            IncidentExtents=First.Collider.HalfExtents;
+        }
+        Logical.Vector3 ReferenceNormal;
+        if(ReferenceIsFirst){
+            ReferenceNormal=Normal;
+        }else{
+            ReferenceNormal=-Normal;
+        }
         LogicalScalar ReferenceExtent=GetAxis(ReferenceExtents,ReferenceAxis);
-        LogicalScalar ReferenceSign=Logical.Vector3.Dot(ReferenceAxes[ReferenceAxis],ReferenceNormal)>=LogicalScalar.Zero
-            ?LogicalScalar.One:-LogicalScalar.One;
+        LogicalScalar ReferenceSign;
+        if(Logical.Vector3.Dot(ReferenceAxes[ReferenceAxis],ReferenceNormal)>=LogicalScalar.Zero){
+            ReferenceSign=LogicalScalar.One;
+        }else{
+            ReferenceSign=-LogicalScalar.One;
+        }
         Logical.Vector3 ReferenceFaceCenter=ReferenceCenter+ReferenceAxes[ReferenceAxis]*(ReferenceExtent*ReferenceSign);
         int IncidentAxis=0;
         LogicalScalar Alignment=Abs(Logical.Vector3.Dot(IncidentAxes[0],ReferenceNormal));
@@ -1497,8 +1590,12 @@ internal sealed class PhysicsNarrowPhase{
             LogicalScalar Candidate=Abs(Logical.Vector3.Dot(IncidentAxes[Axis],ReferenceNormal));
             if(Candidate>Alignment){Alignment=Candidate;IncidentAxis=Axis;}
         }
-        LogicalScalar IncidentSign=Logical.Vector3.Dot(IncidentAxes[IncidentAxis],ReferenceNormal)>LogicalScalar.Zero
-            ?-LogicalScalar.One:LogicalScalar.One;
+        LogicalScalar IncidentSign;
+        if(Logical.Vector3.Dot(IncidentAxes[IncidentAxis],ReferenceNormal)>LogicalScalar.Zero){
+            IncidentSign=-LogicalScalar.One;
+        }else{
+            IncidentSign=LogicalScalar.One;
+        }
         Logical.Vector3 IncidentFaceCenter=IncidentCenter
             +IncidentAxes[IncidentAxis]*(GetAxis(IncidentExtents,IncidentAxis)*IncidentSign);
         int IncidentSide0=(IncidentAxis+1)%3;
@@ -1686,9 +1783,21 @@ internal sealed class PhysicsNarrowPhase{
     private static Logical.Vector3 NearestBoxFace(Logical.Vector3 Local,Logical.Vector3 Half,out LogicalScalar Depth){
         var FaceDistance=new Logical.Vector3(Half.R-Abs(Local.R),Half.U-Abs(Local.U),Half.F-Abs(Local.F));
         Depth=Min(FaceDistance.R,Min(FaceDistance.U,FaceDistance.F));
-        if(Depth==FaceDistance.R){return Local.R>=LogicalScalar.Zero?Logical.Vector3.UnitR:-Logical.Vector3.UnitR;}
-        if(Depth==FaceDistance.U){return Local.U>=LogicalScalar.Zero?Logical.Vector3.UnitU:-Logical.Vector3.UnitU;}
-        return Local.F>=LogicalScalar.Zero?Logical.Vector3.UnitF:-Logical.Vector3.UnitF;
+        if(Depth==FaceDistance.R){if(Local.R>=LogicalScalar.Zero){
+            return Logical.Vector3.UnitR;
+        }else{
+            return-Logical.Vector3.UnitR;
+        }}
+        if(Depth==FaceDistance.U){if(Local.U>=LogicalScalar.Zero){
+            return Logical.Vector3.UnitU;
+        }else{
+            return-Logical.Vector3.UnitU;
+        }}
+        if(Local.F>=LogicalScalar.Zero){
+            return Logical.Vector3.UnitF;
+        }else{
+            return-Logical.Vector3.UnitF;
+        }
     }
     internal bool TrySweepLinearTerrain(PhysicsShapeAsset Mesh,Logical.Vector3 Center,Logical.Vector3 Delta,LogicalScalar Radius,
         out LogicalScalar Time,out Logical.Vector3 Point,out Logical.Vector3 Normal){
@@ -2039,7 +2148,11 @@ internal sealed class PhysicsNarrowPhase{
         if(Fixed128.Compare(Distance,LocalRadius)>=0){return true;}
         if(!Fixed128.TrySubtract(LocalRadius,Distance,out var Depth)
             ||!Depth.TryConvertExactly<Q96_96>(out var WideDepth)){return false;}
-        Normal=Negative?-Axis:Axis;
+        if(Negative){
+            Normal=-Axis;
+        }else{
+            Normal=Axis;
+        }
         Penetration=ProfileScalarMath.FromQ96_96(WideDepth);
         return true;
     }
@@ -2145,7 +2258,11 @@ internal sealed class PhysicsNarrowPhase{
         if(Delta==Logical.Vector3.Zero){
             SurfaceNormal=FaceToward(A,B,C,Center,out var OnPlane);
             if(SurfaceNormal==Logical.Vector3.Zero){return false;}
-            Normal=OnPlane?SurfaceNormal:-SurfaceNormal;
+            if(OnPlane){
+                Normal=SurfaceNormal;
+            }else{
+                Normal=-SurfaceNormal;
+            }
             Penetration=Radius;
         }else if(!TrySpherePointContact(Delta,Radius,out Normal,out Penetration,out Arithmetic)){return false;}else{SurfaceNormal=FaceToward(A,B,C,Center);}
         if(MeshIsFirst){Normal=-Normal;}
@@ -2167,13 +2284,22 @@ internal sealed class PhysicsNarrowPhase{
             if(!Logical.Vector3.Cross(B-A,C-A).TryNormalize(out Logical.Vector3 Face)){return Logical.Vector3.Zero;}
             var Side=Logical.Vector3.Dot(Face,Point-A);
             OnPlane=Side.IsZero;
-            return Side<LogicalScalar.Zero?-Face:Face;
+            if(Side<LogicalScalar.Zero){
+                return-Face;
+            }else{
+                return Face;
+            }
 #if !CGE_NUMERIC_FLOAT && !CGE_NUMERIC_DOUBLE
         }catch(OverflowException){return TriangleGeometry.WideFaceToward(A,B,C,Point,out OnPlane);}
 #endif
     }
-    private static Logical.Vector3 OrientFace(Logical.Vector3 UnitFace,Logical.Vector3 Offset)=>
-        Logical.Vector3.Dot(UnitFace,Offset)>=LogicalScalar.Zero?UnitFace:-UnitFace;
+    private static Logical.Vector3 OrientFace(Logical.Vector3 UnitFace,Logical.Vector3 Offset){
+        if(Logical.Vector3.Dot(UnitFace,Offset)>=LogicalScalar.Zero){
+            return UnitFace;
+        }else{
+            return-UnitFace;
+        }
+    }
     private static Logical.Vector3 ClosestPointOnTriangle(
         Logical.Vector3 Point,Logical.Vector3 A,Logical.Vector3 B,Logical.Vector3 C){
 #if !CGE_NUMERIC_FLOAT && !CGE_NUMERIC_DOUBLE
@@ -2446,7 +2572,11 @@ internal sealed class PhysicsNarrowPhase{
         in PhysicsAabb Bounds,Logical.Vector3 Position,LogicalQuaternion Rotation,out PhysicsAabb Local){
         // 回転がなければ、変換後の最小・最大点は移動した最小・最大点に一致する。
         if(Rotation==LogicalQuaternion.Identity){
-            Local=Position==Logical.Vector3.Zero?Bounds:new PhysicsAabb(Bounds.Min-Position,Bounds.Max-Position);
+            if(Position==Logical.Vector3.Zero){
+                Local=Bounds;
+            }else{
+                Local=new PhysicsAabb(Bounds.Min-Position,Bounds.Max-Position);
+            }
             return true;
         }
         LogicalQuaternion Inverse=Rotation.Conjugate();
@@ -2475,16 +2605,51 @@ internal sealed class PhysicsNarrowPhase{
     }
     private static bool IsConvex(ColliderShape Shape)=>Shape is ColliderShape.Box or ColliderShape.Sphere or ColliderShape.Capsule or ColliderShape.ConvexAsset;
     private static Logical.Vector3 ChoosePerpendicular(Logical.Vector3 Value){
-        Logical.Vector3 Axis=Abs(Value.R)<=Abs(Value.U)&&Abs(Value.R)<=Abs(Value.F)
-            ?Logical.Vector3.UnitR:Abs(Value.U)<=Abs(Value.F)?Logical.Vector3.UnitU:Logical.Vector3.UnitF;
+        Logical.Vector3 Axis;
+        if(Abs(Value.R)<=Abs(Value.U)&&Abs(Value.R)<=Abs(Value.F)){
+            Axis=Logical.Vector3.UnitR;
+        }else if(Abs(Value.U)<=Abs(Value.F)){
+            Axis=Logical.Vector3.UnitU;
+        }else{
+            Axis=Logical.Vector3.UnitF;
+        }
         Logical.Vector3 Result=Logical.Vector3.Cross(Value,Axis);
-        return Result.LengthSquared.IsZero?Logical.Vector3.UnitR:Result;
+        if(Result.LengthSquared.IsZero){
+            return Logical.Vector3.UnitR;
+        }else{
+            return Result;
+        }
     }
-    private static LogicalScalar Abs(LogicalScalar Value)=>Value<LogicalScalar.Zero?-Value:Value;
-    private static LogicalScalar Min(LogicalScalar Left,LogicalScalar Right)=>Left<Right?Left:Right;
-    private static LogicalScalar Max(LogicalScalar Left,LogicalScalar Right)=>Left>Right?Left:Right;
-    private static LogicalScalar Clamp(LogicalScalar Value,LogicalScalar Minimum,LogicalScalar Maximum)=>
-        Value<Minimum?Minimum:Value>Maximum?Maximum:Value;
+    private static LogicalScalar Abs(LogicalScalar Value){
+        if(Value<LogicalScalar.Zero){
+            return-Value;
+        }else{
+            return Value;
+        }
+    }
+    private static LogicalScalar Min(LogicalScalar Left,LogicalScalar Right){
+        if(Left<Right){
+            return Left;
+        }else{
+            return Right;
+        }
+    }
+    private static LogicalScalar Max(LogicalScalar Left,LogicalScalar Right){
+        if(Left>Right){
+            return Left;
+        }else{
+            return Right;
+        }
+    }
+    private static LogicalScalar Clamp(LogicalScalar Value,LogicalScalar Minimum,LogicalScalar Maximum){
+        if(Value<Minimum){
+            return Minimum;
+        }else if(Value>Maximum){
+            return Maximum;
+        }else{
+            return Value;
+        }
+    }
     private readonly struct ShapeProxy{
         private readonly Collider Collider;
         private readonly LogicalQuaternion Rotation;
@@ -2517,7 +2682,11 @@ internal sealed class PhysicsNarrowPhase{
             this.TriangleB=B;
             this.TriangleC=C;
             Logical.Vector3 Normal=Logical.Vector3.Cross(B-A,C-A);
-            this.TriangleNormal=Normal.TryNormalize(out Logical.Vector3 Unit)?Unit:Logical.Vector3.UnitU;
+            if(Normal.TryNormalize(out Logical.Vector3 Unit)){
+                this.TriangleNormal=Unit;
+            }else{
+                this.TriangleNormal=Logical.Vector3.UnitU;
+            }
             this.IsTriangle=true;
         }
         internal Logical.Vector3 Center{get;}
@@ -2529,7 +2698,13 @@ internal sealed class PhysicsNarrowPhase{
                 LogicalScalar ADot=Logical.Vector3.Dot(this.TriangleA,LocalDirection);
                 LogicalScalar BDot=Logical.Vector3.Dot(this.TriangleB,LocalDirection);
                 LogicalScalar CDot=Logical.Vector3.Dot(this.TriangleC,LocalDirection);
-                Local=ADot>=BDot&&ADot>=CDot?this.TriangleA:BDot>=CDot?this.TriangleB:this.TriangleC;
+                if(ADot>=BDot&&ADot>=CDot){
+                    Local=this.TriangleA;
+                }else if(BDot>=CDot){
+                    Local=this.TriangleB;
+                }else{
+                    Local=this.TriangleC;
+                }
                 Local+=this.TriangleNormal*(Logical.Vector3.Dot(this.TriangleNormal,LocalDirection)>=LogicalScalar.Zero?TriangleHalfThickness:-TriangleHalfThickness);
             }else{
                 Local=this.Collider.Shape switch{
@@ -2552,6 +2727,12 @@ internal sealed class PhysicsNarrowPhase{
             if(!this.Rotation.TryRotate(Local,out Logical.Vector3 Rotated)){throw new OverflowException();}
             return this.Center+Rotated;
         }
-        private static Logical.Vector3 NormalizeOrAxis(Logical.Vector3 Value)=>Value.TryNormalize(out Logical.Vector3 Unit)?Unit:Logical.Vector3.UnitR;
+        private static Logical.Vector3 NormalizeOrAxis(Logical.Vector3 Value){
+            if(Value.TryNormalize(out Logical.Vector3 Unit)){
+                return Unit;
+            }else{
+                return Logical.Vector3.UnitR;
+            }
+        }
     }
 }

@@ -155,7 +155,11 @@ public sealed class Win32DashboardPanel:IDisposable{
         _=SelectObject(Dc,Old);Y+=Height;return(LeftResult>0?1:0)+(RightResult>0?1:0);
     }
     private static int Draw(nint Dc,string Text,int X,ref int Y,int Width,int Height,nint Font,uint Color){
-        _=SetBkMode(Dc,1);_=SetTextColor(Dc,Color);var Old=SelectObject(Dc,Font);var Rect=new NativeRect(X,Y,X+Width,Y+Height);var Result=DrawText(Dc,Text,-1,ref Rect,DtLeft|DtSingleLine|DtNoPrefix);_=SelectObject(Dc,Old);Y+=Height;return Result>0?1:0;
+        _=SetBkMode(Dc,1);_=SetTextColor(Dc,Color);var Old=SelectObject(Dc,Font);var Rect=new NativeRect(X,Y,X+Width,Y+Height);var Result=DrawText(Dc,Text,-1,ref Rect,DtLeft|DtSingleLine|DtNoPrefix);_=SelectObject(Dc,Old);Y+=Height;if(Result>0){
+            return 1;
+        }else{
+            return 0;
+        }
     }
     private static void Fill(nint Dc,NativeRect Rect,uint Color){var Brush=CreateSolidBrush(Color);try{_=FillRect(Dc,ref Rect,Brush);}finally{_=DeleteObject(Brush);}}
     private static uint Rgb(byte Red,byte Green,byte Blue)=>(uint)(Red|(Green<<8)|(Blue<<16));

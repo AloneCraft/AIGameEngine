@@ -79,8 +79,11 @@ public sealed partial class StudioPage{
             this.ViewGizmo.SetView(Camera,Size);
             this.ViewGizmo.Mode=this.GizmoMode;
             this.ViewGizmo.LocalSpace=this.GizmoLocalSpace.IsChecked==true;
-            this.ViewGizmo.RotationSnapDegrees=this.GizmoSnap.IsChecked==true&&this.GizmoSnapStep.SelectedItem is ComboBoxItem Item
-                ?float.Parse((string)Item.Tag,System.Globalization.CultureInfo.InvariantCulture):0;
+            if(this.GizmoSnap.IsChecked==true&&this.GizmoSnapStep.SelectedItem is ComboBoxItem Item){
+                this.ViewGizmo.RotationSnapDegrees=float.Parse((string)Item.Tag,System.Globalization.CultureInfo.InvariantCulture);
+            }else{
+                this.ViewGizmo.RotationSnapDegrees=0;
+            }
             this.ViewGizmo.Select(this.ActiveNodeId);
         }
         return this.ViewGizmo;

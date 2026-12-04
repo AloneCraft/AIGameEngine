@@ -66,7 +66,11 @@ internal static class SceneJsonFixedAngles{
         var Negative=Numerator.Sign<0;
         var Quotient=BigInteger.DivRem(BigInteger.Abs(Numerator),Denominator,out var Remainder);
         if(Remainder*2>Denominator||Remainder*2==Denominator&&!Quotient.IsEven){Quotient++;}
-        return Negative?-Quotient:Quotient;
+        if(Negative){
+            return-Quotient;
+        }else{
+            return Quotient;
+        }
     }
 #if CGE_NUMERIC_ADAPTER
     [AIGameEngine.Contracts.ExternalNumericAdapter]
@@ -89,6 +93,10 @@ internal static class SceneJsonFixedAngles{
             if(Text.Length<=Scale){Text=new string('0',Scale+1-Text.Length)+Text;}
             Text=Text.Insert(Text.Length-Scale,".").TrimEnd('0').TrimEnd('.');
         }
-        return Negative?"-"+Text:Text;
+        if(Negative){
+            return"-"+Text;
+        }else{
+            return Text;
+        }
     }
 }

@@ -221,10 +221,19 @@ public sealed partial class StudioPage{
     private TextBlock PhysicsText(string Text)=>new(){
         Text=Text,FontSize=this.ContentTextSize,TextWrapping=TextWrapping.Wrap,IsTextSelectionEnabled=true,
     };
-    private static string FormatPhysicsDuration(JsonElement Report,string Name)=>
-        double.TryParse(ReportValue(Report,Name),NumberStyles.Float,CultureInfo.InvariantCulture,out var Seconds)&&double.IsFinite(Seconds)
-            ?(Seconds*1000).ToString("G6",CultureInfo.InvariantCulture)+" ms":"—";
-    private static string ReportValue(JsonElement Report,string Name)=>
-        Report.ValueKind==JsonValueKind.Object&&Report.TryGetProperty(Name,out var Value)&&
-        Value.ValueKind is JsonValueKind.String or JsonValueKind.Number?Value.ToString():"—";
+    private static string FormatPhysicsDuration(JsonElement Report,string Name){
+        if(double.TryParse(ReportValue(Report,Name),NumberStyles.Float,CultureInfo.InvariantCulture,out var Seconds)&&double.IsFinite(Seconds)){
+            return(Seconds*1000).ToString("G6",CultureInfo.InvariantCulture)+" ms";
+        }else{
+            return"—";
+        }
+    }
+    private static string ReportValue(JsonElement Report,string Name){
+        if(Report.ValueKind==JsonValueKind.Object&&Report.TryGetProperty(Name,out var Value)&&
+        Value.ValueKind is JsonValueKind.String or JsonValueKind.Number){
+            return Value.ToString();
+        }else{
+            return"—";
+        }
+    }
 }

@@ -85,7 +85,11 @@ public static class MetaballMesher{
                 }
             }
         }
-        return Indices.Count==0?Empty:new(){Positions=[..Positions],Normals=[..Normals],Indices=[..Indices]};
+        if(Indices.Count==0){
+            return Empty;
+        }else{
+            return new(){Positions=[..Positions],Normals=[..Normals],Indices=[..Indices]};
+        }
         Vector3 Position(int Index)=>Minimum+new Vector3(Index%XCount,(Index%ZStride)/XCount,Index/ZStride)*Step;
         uint Vertex(int InsideSample,int OutsideSample){
             var Edge=InsideSample<OutsideSample?(InsideSample,OutsideSample):(OutsideSample,InsideSample);

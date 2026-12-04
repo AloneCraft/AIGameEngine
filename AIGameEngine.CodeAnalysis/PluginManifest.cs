@@ -139,10 +139,22 @@ internal readonly struct PluginVersion:IComparable<PluginVersion>{
         if(Result==0){Result=this.Minor.CompareTo(Other.Minor);}
         if(Result==0){Result=this.Patch.CompareTo(Other.Patch);}
         if(Result==0){Result=this.Revision.CompareTo(Other.Revision);}
-        return Result!=0?Result:ComparePrerelease(this.Prerelease,Other.Prerelease);
+        if(Result!=0){
+            return Result;
+        }else{
+            return ComparePrerelease(this.Prerelease,Other.Prerelease);
+        }
     }
     private static int ComparePrerelease(string?Left,string?Right){
-        if(Left is null||Right is null){return Left is null?(Right is null?0:1):-1;}
+        if(Left is null||Right is null){if(Left is null){
+            if(Right is null){
+                return 0;
+            }else{
+                return 1;
+            }
+        }else{
+            return-1;
+        }}
         var LeftParts=Left.Split('.');
         var RightParts=Right.Split('.');
         for(var Index=0;Index<Math.Min(LeftParts.Length,RightParts.Length);Index++){
@@ -155,12 +167,20 @@ internal readonly struct PluginVersion:IComparable<PluginVersion>{
     private static int CompareIdentifier(string Left,string Right){
         var LeftNumeric=Left.All(char.IsDigit);
         var RightNumeric=Right.All(char.IsDigit);
-        if(LeftNumeric!=RightNumeric){return LeftNumeric?-1:1;}
+        if(LeftNumeric!=RightNumeric){if(LeftNumeric){
+            return-1;
+        }else{
+            return 1;
+        }}
         if(!LeftNumeric){return string.CompareOrdinal(Left,Right);}
         var LeftDigits=Left.TrimStart('0');
         var RightDigits=Right.TrimStart('0');
         var Length=LeftDigits.Length.CompareTo(RightDigits.Length);
-        return Length!=0?Length:string.CompareOrdinal(LeftDigits,RightDigits);
+        if(Length!=0){
+            return Length;
+        }else{
+            return string.CompareOrdinal(LeftDigits,RightDigits);
+        }
     }
     public override string ToString()=>(this.Revision!=0?$"{this.Major}.{this.Minor}.{this.Patch}.{this.Revision}":$"{this.Major}.{this.Minor}.{this.Patch}")
         +(this.Prerelease is null?string.Empty:"-"+this.Prerelease);

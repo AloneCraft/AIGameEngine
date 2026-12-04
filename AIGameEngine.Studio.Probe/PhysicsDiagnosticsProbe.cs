@@ -186,7 +186,12 @@ internal sealed class PhysicsDiagnosticsProbe(WorkspaceOptions Options,string Ou
             throw new InvalidDataException("WARP の実行結果が条件を満たしません。");
         }
         var Physics=Run.GetProperty("physicsPrecision");
-        string[]TimingRows=ExpectedSubstepMode==null?[]:CheckSubstepTiming(Page,Physics,ExpectedSubstepMode);
+        string[]TimingRows;
+        if(ExpectedSubstepMode==null){
+            TimingRows=[];
+        }else{
+            TimingRows=CheckSubstepTiming(Page,Physics,ExpectedSubstepMode);
+        }
         var Contacts=Physics.GetProperty("contactSamples").EnumerateArray().ToArray();
         var ExpectedIslands=Contacts
             .Where(Contact=>Contact.TryGetProperty("constraintIslandId",out var Id)&&Id.ValueKind==JsonValueKind.String)

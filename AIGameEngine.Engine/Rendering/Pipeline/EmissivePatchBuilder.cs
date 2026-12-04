@@ -53,13 +53,19 @@ public static class EmissivePatchBuilder{
             NormalSum+=Triangle.Forward*Triangle.Area;
             CenterSum+=((Triangle.A+Triangle.B+Triangle.C)/3f)*Triangle.Area;
         }
-        Vector3 Forward=NormalSum.LengthSquared()>MinimumAreaSquareMeters
-            ?Vector3.Normalize(NormalSum)
-            :Triangles[Start].Forward;
+        Vector3 Forward;
+        if(NormalSum.LengthSquared()>MinimumAreaSquareMeters){
+            Forward=Vector3.Normalize(NormalSum);
+        }else{
+            Forward=Triangles[Start].Forward;
+        }
         Vector3 Center=CenterSum/TotalArea;
-        Vector3 Reference=MathF.Abs(Vector3.Dot(Forward,Vector3.UnitY))>0.99f
-            ?Vector3.UnitX
-            :Vector3.UnitY;
+        Vector3 Reference;
+        if(MathF.Abs(Vector3.Dot(Forward,Vector3.UnitY))>0.99f){
+            Reference=Vector3.UnitX;
+        }else{
+            Reference=Vector3.UnitY;
+        }
         Vector3 Right=Vector3.Normalize(Vector3.Cross(Reference,Forward));
         Vector3 Up=Vector3.Normalize(Vector3.Cross(Forward,Right));
         float MinimumRight=float.PositiveInfinity;
@@ -129,13 +135,21 @@ public static class EmissivePatchBuilder{
             Result=CompareVector(Left.Centroid,Right.Centroid);
             if(Result!=0)return Result;
             Result=Left.Area.CompareTo(Right.Area);
-            return Result!=0?Result:Left.OriginalIndex.CompareTo(Right.OriginalIndex);
+            if(Result!=0){
+                return Result;
+            }else{
+                return Left.OriginalIndex.CompareTo(Right.OriginalIndex);
+            }
         }
         private static int CompareVector(Vector3 Left,Vector3 Right){
             int Result=Left.X.CompareTo(Right.X);
             if(Result!=0)return Result;
             Result=Left.Y.CompareTo(Right.Y);
-            return Result!=0?Result:Left.Z.CompareTo(Right.Z);
+            if(Result!=0){
+                return Result;
+            }else{
+                return Left.Z.CompareTo(Right.Z);
+            }
         }
     }
 }

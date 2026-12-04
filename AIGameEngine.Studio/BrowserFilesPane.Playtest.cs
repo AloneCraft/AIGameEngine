@@ -29,7 +29,11 @@ public sealed partial class BrowserFilesPane{
                 ?$"{Target} 版をビルドしています…":$"実行用のプロジェクトを準備しています · {Percent}%"));
         var Result=Reply.RootElement;
         if(AndroidTarget!=null&&Result.TryGetProperty("launched",out var Launched)&&Launched.ValueKind==JsonValueKind.True){
-            this.Status.Text=AndroidTarget=="android-vulkan"?"Android · Vulkan を端末で起動しました。":"Android 端末で起動しました。";
+            if(AndroidTarget=="android-vulkan"){
+                this.Status.Text="Android · Vulkan を端末で起動しました。";
+            }else{
+                this.Status.Text="Android 端末で起動しました。";
+            }
             return;
         }
         if(AndroidTarget==null&&Result.TryGetProperty("url",out var Url)&&Uri.TryCreate(Url.GetString(),UriKind.Absolute,out var Preview)

@@ -63,26 +63,46 @@ public struct WideFixedInteger:IComparable<WideFixedInteger>{
     }
     public static WideFixedInteger operator+(WideFixedInteger Left,WideFixedInteger Right){
         WideFixedInteger Result=default;
-        return FixedArithmetic.TryAdd(Left.Words,Right.Words,Result.Words)?Result:throw new OverflowException();
+        if(FixedArithmetic.TryAdd(Left.Words,Right.Words,Result.Words)){
+            return Result;
+        }else{
+            throw new OverflowException();
+        }
     }
     public static WideFixedInteger operator-(WideFixedInteger Left,WideFixedInteger Right){
         WideFixedInteger Result=default;
-        return FixedArithmetic.TrySubtract(Left.Words,Right.Words,Result.Words)?Result:throw new OverflowException();
+        if(FixedArithmetic.TrySubtract(Left.Words,Right.Words,Result.Words)){
+            return Result;
+        }else{
+            throw new OverflowException();
+        }
     }
     public static WideFixedInteger operator*(WideFixedInteger Left,WideFixedInteger Right){
         return MultiplyScaled(Left,Right,0);
     }
     internal static WideFixedInteger MultiplyScaled(WideFixedInteger Left,WideFixedInteger Right,int FractionBits){
         WideFixedInteger Result=default;
-        return FixedArithmetic.TryMultiply(Left.Words,Right.Words,FractionBits,Result.Words)?Result:throw new OverflowException();
+        if(FixedArithmetic.TryMultiply(Left.Words,Right.Words,FractionBits,Result.Words)){
+            return Result;
+        }else{
+            throw new OverflowException();
+        }
     }
     public static WideFixedInteger operator<<(WideFixedInteger Value,int Bits)=>Value*PowerOfTwo(Bits);
     public static WideFixedInteger Divide(WideFixedInteger Numerator,WideFixedInteger Denominator,int FractionBits){
         WideFixedInteger Result=default;
-        return FixedArithmetic.TryDivide(Numerator.Words,Denominator.Words,FractionBits,Result.Words)?Result:throw new OverflowException();
+        if(FixedArithmetic.TryDivide(Numerator.Words,Denominator.Words,FractionBits,Result.Words)){
+            return Result;
+        }else{
+            throw new OverflowException();
+        }
     }
     public static WideFixedInteger SquareRoot(WideFixedInteger Value,int FractionBits){
         WideFixedInteger Result=default;
-        return FixedArithmetic.TrySquareRoot(Value.Words,FractionBits,Result.Words)?Result:throw new OverflowException();
+        if(FixedArithmetic.TrySquareRoot(Value.Words,FractionBits,Result.Words)){
+            return Result;
+        }else{
+            throw new OverflowException();
+        }
     }
 }

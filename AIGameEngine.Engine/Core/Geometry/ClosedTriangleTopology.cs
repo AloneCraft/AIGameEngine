@@ -61,7 +61,11 @@ public static class ClosedTriangleTopology{
             Edges.TryGetValue(Key,out var Use);
             if(Use.Count==0){Use.FirstTriangle=Triangle;}else if(Use.Count==1){Use.SecondTriangle=Triangle;}
             Use.Count++;
-            Use.Orientation+=From<To?1:-1;
+            if(From<To){
+                Use.Orientation+=1;
+            }else{
+                Use.Orientation+=-1;
+            }
             Edges[Key]=Use;
         }
         int Find(int Index){

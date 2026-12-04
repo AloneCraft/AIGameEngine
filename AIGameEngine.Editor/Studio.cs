@@ -224,20 +224,32 @@ internal sealed class Studio:Form{
         if(this.Busy||!this.SaveDirty()){return;}
         this.ClosePreview();this.StopPlayer();this.Current=null;this.Game=this.Workspace.Inspect(Name);this.Offset=0;this.Nodes=[];
         this.Chat=new();this.Messages.Clear();this.Transcript.LoadValue("");this.Prompt.LoadValue("");this.OpenTabs.Clear();this.Code.LoadValue("");
-        this.Status=this.Game.AssetsAvailable?Name:"素材の場所を指定してください。";
+        if(this.Game.AssetsAvailable){
+            this.Status=Name;
+        }else{
+            this.Status="素材の場所を指定してください。";
+        }
         var Scene=this.Game.Files.FirstOrDefault(p=>p.StartsWith("Scenes/Lvl_",StringComparison.Ordinal));
         if(Scene!=null){this.OpenDocument(Scene);}this.Invalidate();
     }
     private void OpenDocument(string PathName){
         if(this.Game==null||this.Busy||!this.SaveDirty()){return;}this.ClosePreview();var Doc=this.Workspace.Read(this.Game.Name,PathName);
-        this.Current=Doc;this.Code.LoadValue(Doc.Text);this.Nodes=PathName.EndsWith(".json")?SceneEditing.Outline(Doc):[];
+        this.Current=Doc;this.Code.LoadValue(Doc.Text);if(PathName.EndsWith(".json")){
+            this.Nodes=SceneEditing.Outline(Doc);
+        }else{
+            this.Nodes=[];
+        }
         this.SelectedNode=null;this.OpenTabs.Remove(PathName);this.OpenTabs.Add(PathName);this.Code.Focus();this.Invalidate();
     }
     private void ReloadClean(){
         if(this.Current==null||this.Game==null){return;}
         var Doc=this.Workspace.Read(this.Game.Name,this.Current.Path);
         if(Doc.Revision!=this.Current.Revision){
-            this.Current=Doc;this.Code.LoadValue(Doc.Text);this.Nodes=Doc.Path.EndsWith(".json")?SceneEditing.Outline(Doc):[];this.Status="外部で保存した変更を読み込みました。";
+            this.Current=Doc;this.Code.LoadValue(Doc.Text);if(Doc.Path.EndsWith(".json")){
+                this.Nodes=SceneEditing.Outline(Doc);
+            }else{
+                this.Nodes=[];
+            }this.Status="外部で保存した変更を読み込みました。";
             if(this.Preview!=null){
                 var Updated=this.Preview.ReplaceScene(new RenderPreviewScene{Camera=this.Camera},Doc.Text);
                 if(Updated.BuildRequired){this.Status="シーン構造が変わりました。3D ビューを開き直すと再ビルドします。";this.ClosePreview();}else{this.RefreshGizmo();}
@@ -283,7 +295,11 @@ internal sealed class Studio:Form{
     }
     private async Task<bool>Compile(){
         if(this.Game==null||!this.SaveDirty()){return false;}this.ClosePreview();this.StopPlayer();this.Status="コンパイル中…";this.Invalidate();
-        var Result=await this.Workspace.Build(this.Game.Name,this.ActiveToken);this.Log(Result.Output);this.Status=Result.ExitCode==0?"ビルド成功":"ビルド失敗";
+        var Result=await this.Workspace.Build(this.Game.Name,this.ActiveToken);this.Log(Result.Output);if(Result.ExitCode==0){
+            this.Status="ビルド成功";
+        }else{
+            this.Status="ビルド失敗";
+        }
         if(Result.ExitCode!=0&&Regex.Match(Result.Output,@"(?m)^(.+?\.cs)\((\d+),(\d+)\):\s*error")is{Success:true}Hit){
             var PathName=Path.GetRelativePath(this.Workspace.GameDirectory(this.Game.Name),Hit.Groups[1].Value).Replace('\\','/');
             if(this.Game.Files.Contains(PathName)){this.Current=this.Workspace.Read(this.Game.Name,PathName);this.Code.LoadValue(this.Current.Text);this.Code.GoTo(int.Parse(Hit.Groups[2].Value)-1,int.Parse(Hit.Groups[3].Value)-1);this.Nodes=[];}
@@ -347,7 +363,11 @@ internal sealed class Studio:Form{
         var Ok=new Button{Text="決定",DialogResult=DialogResult.OK};var Cancel=new Button{Text="取消",DialogResult=DialogResult.Cancel};
         Actions.Controls.AddRange([Ok,Cancel]);Dialog.Controls.Add(Input);Dialog.Controls.Add(Actions);Dialog.CancelButton=Cancel;
         if(!Multiline){Dialog.KeyDown+=(_,e)=>{if(e.KeyCode==Keys.Enter){e.SuppressKeyPress=true;Dialog.DialogResult=DialogResult.OK;}};}
-        return Dialog.ShowDialog()==DialogResult.OK?Input.Value:null;
+        if(Dialog.ShowDialog()==DialogResult.OK){
+            return Input.Value;
+        }else{
+            return null;
+        }
     }
     protected override bool ProcessCmdKey(ref Message Msg,Keys Key){
         if(Key==(Keys.Control|Keys.S)){this.SaveDirty();return true;}

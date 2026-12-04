@@ -54,10 +54,20 @@ public static class TerrainTileAddress{
 }
 /// <summary>sRGB とリニアの変換。</summary>
 public static class TerrainColor{
-    public static float SrgbToLinear(float Value)=>Value<=0.04045f?Value/12.92f:MathF.Pow((Value+0.055f)/1.055f,2.4f);
+    public static float SrgbToLinear(float Value){
+        if(Value<=0.04045f){
+            return Value/12.92f;
+        }else{
+            return MathF.Pow((Value+0.055f)/1.055f,2.4f);
+        }
+    }
     public static float LinearToSrgb(float Value){
         Value=Math.Clamp(Value,0f,1f);
-        return Value<=0.0031308f?Value*12.92f:1.055f*MathF.Pow(Value,1f/2.4f)-0.055f;
+        if(Value<=0.0031308f){
+            return Value*12.92f;
+        }else{
+            return 1.055f*MathF.Pow(Value,1f/2.4f)-0.055f;
+        }
     }
 }
 /// <summary>

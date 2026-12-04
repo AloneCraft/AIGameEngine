@@ -55,10 +55,13 @@ public sealed class RenderDeviceUnavailableException:InvalidOperationException{
     public RenderDeviceState State{get;}
     public RenderDeviceFailure?Failure{get;}
     private static string CreateMessage(
-        RenderDeviceState State,RenderDeviceFailure?Failure)=>
-        Failure is{}Value
-            ?$"The render device is {State}: {Value.Kind} (0x{Value.NativeCode:X8}): {Value.Message}"
-            :$"The render device is {State} and cannot accept frame submission.";
+        RenderDeviceState State,RenderDeviceFailure?Failure){
+        if(Failure is{}Value){
+            return$"The render device is {State}: {Value.Kind} (0x{Value.NativeCode:X8}): {Value.Message}";
+        }else{
+            return$"The render device is {State} and cannot accept frame submission.";
+        }
+    }
 }
 /// <summary>レンダーデバイスの利用可能状態を示す、プロバイダーに依存しない単一の正本。1つの所有者が自身のレンダースレッド上で状態遷移を進め、ネイティブバックエンドは世代を実装するだけ。</summary>
 public sealed class RenderDeviceLifecycle:IDisposable{

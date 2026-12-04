@@ -122,17 +122,29 @@ public sealed class TilePyramid:IDisposable{
                 Weight+=W;
             }
         }
-        return Weight>0f?Sum/Weight:float.NaN;
+        if(Weight>0f){
+            return Sum/Weight;
+        }else{
+            return float.NaN;
+        }
     }
     /// <summary>段 <paramref name="Level"/> の 1 画素（外は端、正距円筒は東西に回り込む）。値が無い所は NaN。</summary>
     public float Texel(int Level,int X,int Y,int Width,int Height,int Channel=0){
-        X=this.Header.Projection==TileProjection.Equirectangular?((X%Width)+Width)%Width:Math.Clamp(X,0,Width-1);
+        if(this.Header.Projection==TileProjection.Equirectangular){
+            X=((X%Width)+Width)%Width;
+        }else{
+            X=Math.Clamp(X,0,Width-1);
+        }
         Y=Math.Clamp(Y,0,Height-1);
         var Size=this.Header.TileSize;
         var Tile=this.ReadTile(new TileKey(Level,X/Size,Y/Size));
         if(Tile is null){return float.NaN;}
         var Value=Tile[((Y%Size)*Size+X%Size)*this.Header.Channels+Channel];
-        return this.Header.NoData is{}NoData&&Value==NoData?float.NaN:Value;
+        if(this.Header.NoData is{}NoData&&Value==NoData){
+            return float.NaN;
+        }else{
+            return Value;
+        }
     }
     internal static float[]DecodeTile(byte[]Compressed,int Samples,TileSampleEncoding Encoding){
         var Bytes=Samples*BytesPerSample(Encoding);

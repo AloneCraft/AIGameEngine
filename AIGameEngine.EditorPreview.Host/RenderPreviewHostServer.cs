@@ -9,10 +9,13 @@ public static class RenderPreviewHostServer{
     public static Task RunAsync(string PipeName,CancellationToken CancellationToken=default)=>
         RunAsync(PipeName,Open,CancellationToken);
     /// <summary>Open 要求が求めた場合はランタイムビュー (ADR-0070 B1)、そうでなければシーンプレビュー。</summary>
-    public static IRenderPreviewSession Open(RenderPreviewHostRequest Request)=>
-        Request.RuntimeView is null
-            ?RenderPreviewRenderSession.Open(Request)
-            :RenderPreviewRuntimeSession.Open(Request);
+    public static IRenderPreviewSession Open(RenderPreviewHostRequest Request){
+        if(Request.RuntimeView is null){
+            return RenderPreviewRenderSession.Open(Request);
+        }else{
+            return RenderPreviewRuntimeSession.Open(Request);
+        }
+    }
     public static Task RunAsync(
         string PipeName,Func<RenderPreviewHostRequest,IRenderPreviewSession>Factory,
         CancellationToken CancellationToken=default)=>

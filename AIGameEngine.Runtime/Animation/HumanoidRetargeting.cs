@@ -39,7 +39,11 @@ internal sealed class HumanoidRetargeting{
         this.TargetHipsRest=ModelPosition(Target,Target.Rest,this.TargetHips);
         float From=LegHeight(Source,SourceRoles,this.SourceHipsRest);
         float To=LegHeight(Target,TargetRoles,this.TargetHipsRest);
-        this.HeightRatio=From>1e-5f&&To>1e-5f?To/From:1f;
+        if(From>1e-5f&&To>1e-5f){
+            this.HeightRatio=To/From;
+        }else{
+            this.HeightRatio=1f;
+        }
     }
     internal int BoundTrackCount=>this.Clip.BoundTrackCount;
     // クリップは複数 Entity で共有されるため、姿勢の作業領域は呼び出しごとに借りる。
@@ -74,9 +78,13 @@ internal sealed class HumanoidRetargeting{
             ArrayPool<JointPose>.Shared.Return(SourceBuffer);
         }
     }
-    private static Quaternion RootRotation(Skeleton Skeleton)=>
-        Matrix4x4.Decompose(Skeleton.RootTransform,out _,out var Rotation,out _)?Quaternion.Normalize(Rotation):
+    private static Quaternion RootRotation(Skeleton Skeleton){
+        if(Matrix4x4.Decompose(Skeleton.RootTransform,out _,out var Rotation,out _)){
+            return Quaternion.Normalize(Rotation);
+        }else{
             throw new InvalidDataException("The humanoid model root has an invalid transform.");
+        }
+    }
     private static void WorldRotations(Skeleton Skeleton,ReadOnlySpan<JointPose>Pose,Quaternion Root,Span<Quaternion>World){
         foreach(int Joint in Skeleton.ParentsFirstOrder){
             int Parent=Skeleton.ParentOf(Joint);

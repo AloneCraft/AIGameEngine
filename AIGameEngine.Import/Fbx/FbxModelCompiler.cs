@@ -57,7 +57,11 @@ public static class FbxModelCompiler{
             }
             var TextureCache=new Dictionary<string,AssetArtifactReference>(StringComparer.Ordinal);
             AssetArtifactReference Texture(string?Name,TextureUsage Usage){
-                if(Name is null){return Usage==TextureUsage.Normal?Flat:White;}
+                if(Name is null){if(Usage==TextureUsage.Normal){
+                    return Flat;
+                }else{
+                    return White;
+                }}
                 var CacheKey=Name+":"+ImageOutputSettings.Token(Usage);if(TextureCache.TryGetValue(CacheKey,out var Existing)){return Existing;}
                 byte[]Encoded;int Width;int Height;byte[]Pixels;
                 if(Name.StartsWith('*')){

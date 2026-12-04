@@ -37,10 +37,20 @@ public static class GltfImporter{
         }
         Vector3[]RawPositions=[.. PositionAccessor.AsVector3Array()];
         Accessor?NormalAccessor=Primitive.GetVertexAccessor("NORMAL");
-        Vector3[]?RawNormals=NormalAccessor is null?null:[.. NormalAccessor.AsVector3Array()];
+        Vector3[]?RawNormals;
+        if(NormalAccessor is null){
+            RawNormals=null;
+        }else{
+            RawNormals=[.. NormalAccessor.AsVector3Array()];
+        }
         var NormalsUsable=RawNormals is not null&&RawNormals.Length==RawPositions.Length;
         Accessor?UvAccessor=Primitive.GetVertexAccessor("TEXCOORD_0");
-        Vector2[]?RawUvs=UvAccessor is null?null:[.. UvAccessor.AsVector2Array()];
+        Vector2[]?RawUvs;
+        if(UvAccessor is null){
+            RawUvs=null;
+        }else{
+            RawUvs=[.. UvAccessor.AsVector2Array()];
+        }
         var UvsUsable=RawUvs is not null&&RawUvs.Length==RawPositions.Length;
         Material?Material=Primitive.Material;
         MaterialChannel?BaseColorChannel=Material?.FindChannel("BaseColor");
@@ -63,7 +73,11 @@ public static class GltfImporter{
         if(NormalsUsable){
             Positions=RawPositions;
             Normals=RawNormals!;
-            Uvs=UvsUsable?RawUvs!:new Vector2[RawPositions.Length];
+            if(UvsUsable){
+                Uvs=RawUvs!;
+            }else{
+                Uvs=new Vector2[RawPositions.Length];
+            }
             Indices=new uint[Triangles.Count*3];
             for(var I=0;I<Triangles.Count;I++){
                 Indices[(I*3)+0]=(uint)Triangles[I].A;
@@ -87,9 +101,12 @@ public static class GltfImporter{
                 Vector3 Pb=RawPositions[B];
                 Vector3 Pc=RawPositions[C];
                 Vector3 FaceNormalUnnormalized=Vector3.Cross(Pb-Pa,Pc-Pa);
-                Vector3 FaceNormal=FaceNormalUnnormalized.LengthSquared()>1e-12f
-                    ?Vector3.Normalize(FaceNormalUnnormalized)
-                    :Vector3.UnitY;
+                Vector3 FaceNormal;
+                if(FaceNormalUnnormalized.LengthSquared()>1e-12f){
+                    FaceNormal=Vector3.Normalize(FaceNormalUnnormalized);
+                }else{
+                    FaceNormal=Vector3.UnitY;
+                }
                 var BaseIndex=I*3;
                 Positions[BaseIndex+0]=Pa;
                 Positions[BaseIndex+1]=Pb;
@@ -97,9 +114,21 @@ public static class GltfImporter{
                 Normals[BaseIndex+0]=FaceNormal;
                 Normals[BaseIndex+1]=FaceNormal;
                 Normals[BaseIndex+2]=FaceNormal;
-                Uvs[BaseIndex+0]=UvsUsable?RawUvs![A]:Vector2.Zero;
-                Uvs[BaseIndex+1]=UvsUsable?RawUvs![B]:Vector2.Zero;
-                Uvs[BaseIndex+2]=UvsUsable?RawUvs![C]:Vector2.Zero;
+                if(UvsUsable){
+                    Uvs[BaseIndex+0]=RawUvs![A];
+                }else{
+                    Uvs[BaseIndex+0]=Vector2.Zero;
+                }
+                if(UvsUsable){
+                    Uvs[BaseIndex+1]=RawUvs![B];
+                }else{
+                    Uvs[BaseIndex+1]=Vector2.Zero;
+                }
+                if(UvsUsable){
+                    Uvs[BaseIndex+2]=RawUvs![C];
+                }else{
+                    Uvs[BaseIndex+2]=Vector2.Zero;
+                }
                 Indices[BaseIndex+0]=(uint)(BaseIndex+0);
                 Indices[BaseIndex+1]=(uint)(BaseIndex+1);
                 Indices[BaseIndex+2]=(uint)(BaseIndex+2);
@@ -290,9 +319,12 @@ public static class GltfImporter{
         MaterialChannel?MetallicRoughnessChannel=Material.FindChannel("MetallicRoughness");
         MaterialChannel?EmissiveChannel=Material.FindChannel("Emissive");
         var Context=$"material '{Material.Name??"(unnamed)"}'";
-        Vector3 EmissiveFactor=EmissiveChannel is{Color:var EmissiveColor}
-            ?new Vector3(EmissiveColor.X,EmissiveColor.Y,EmissiveColor.Z)
-            :Vector3.Zero;
+        Vector3 EmissiveFactor;
+        if(EmissiveChannel is{Color:var EmissiveColor}){
+            EmissiveFactor=new Vector3(EmissiveColor.X,EmissiveColor.Y,EmissiveColor.Z);
+        }else{
+            EmissiveFactor=Vector3.Zero;
+        }
         var EmissiveStrength=EmissiveChannel?.GetFactor("EmissiveStrength")??1f;
         byte[]?EmissiveTextureBytes=ExtractTextureBytes(EmissiveChannel,Diagnostics,Context);
         float EmissiveTextureLuminanceScale=EmissiveTextureLuminance.CalculateOrIdentity(EmissiveTextureBytes);
@@ -377,10 +409,13 @@ public static class GltfImporter{
         }
         return Transform;
     }
-    private static GltfUvTransform?ToUvTransform(MaterialChannel Channel)=>
-        Channel.TextureTransform is TextureTransform Transform
-            ?new GltfUvTransform(Transform.Offset,Transform.Scale,Transform.Rotation)
-            :null;
+    private static GltfUvTransform?ToUvTransform(MaterialChannel Channel){
+        if(Channel.TextureTransform is TextureTransform Transform){
+            return new GltfUvTransform(Transform.Offset,Transform.Scale,Transform.Rotation);
+        }else{
+            return null;
+        }
+    }
     private static void ApplyUvTransform(Vector2[]?Uvs,bool UvsUsable,GltfUvTransform?Transform){
         if(!UvsUsable||Uvs is null||Transform is not GltfUvTransform Value){
             return;
@@ -407,7 +442,12 @@ public static class GltfImporter{
     }
     private static ImportedLight ImportLight(PunctualLight Light){
         var Color=new LinearLightColor(Light.Color.X,Light.Color.Y,Light.Color.Z);
-        LightRange?Range=Light.Range is float Distance&&float.IsFinite(Distance)?new LightRange(Distance):null;
+        LightRange?Range;
+        if(Light.Range is float Distance&&float.IsFinite(Distance)){
+            Range=new LightRange(Distance);
+        }else{
+            Range=null;
+        }
         return Light.LightType switch{
             PunctualLightType.Directional=>new ImportedDirectionalLight(Color,new Illuminance(Light.Intensity)),
             PunctualLightType.Point=>new ImportedPointLight(Color,new LuminousIntensity(Light.Intensity),Range),
@@ -427,10 +467,20 @@ public static class GltfImporter{
         }
         Vector3[]RawPositions=[.. PositionAccessor.AsVector3Array()];
         Accessor?NormalAccessor=Primitive.GetVertexAccessor("NORMAL");
-        Vector3[]?RawNormals=NormalAccessor is null?null:[.. NormalAccessor.AsVector3Array()];
+        Vector3[]?RawNormals;
+        if(NormalAccessor is null){
+            RawNormals=null;
+        }else{
+            RawNormals=[.. NormalAccessor.AsVector3Array()];
+        }
         var NormalsUsable=RawNormals is not null&&RawNormals.Length==RawPositions.Length;
         Accessor?UvAccessor=Primitive.GetVertexAccessor("TEXCOORD_0");
-        Vector2[]?RawUvs=UvAccessor is null?null:[.. UvAccessor.AsVector2Array()];
+        Vector2[]?RawUvs;
+        if(UvAccessor is null){
+            RawUvs=null;
+        }else{
+            RawUvs=[.. UvAccessor.AsVector2Array()];
+        }
         var UvsUsable=RawUvs is not null&&RawUvs.Length==RawPositions.Length;
         List<(int A,int B,int C)>Triangles=[.. Primitive.GetTriangleIndices()];
         if(Triangles.Count==0){
@@ -451,7 +501,11 @@ public static class GltfImporter{
         if(NormalsUsable){
             Positions=RawPositions;
             Normals=RawNormals!;
-            Uvs=UvsUsable?RawUvs!:new Vector2[RawPositions.Length];
+            if(UvsUsable){
+                Uvs=RawUvs!;
+            }else{
+                Uvs=new Vector2[RawPositions.Length];
+            }
             Indices=new uint[Triangles.Count*3];
             SourceVertices=[.. Enumerable.Range(0,RawPositions.Length)];
             for(var I=0;I<Triangles.Count;I++){
@@ -475,9 +529,12 @@ public static class GltfImporter{
                 Vector3 Pb=RawPositions[B];
                 Vector3 Pc=RawPositions[C];
                 Vector3 FaceNormalUnnormalized=Vector3.Cross(Pb-Pa,Pc-Pa);
-                Vector3 FaceNormal=FaceNormalUnnormalized.LengthSquared()>1e-12f
-                    ?Vector3.Normalize(FaceNormalUnnormalized)
-                    :Vector3.UnitY;
+                Vector3 FaceNormal;
+                if(FaceNormalUnnormalized.LengthSquared()>1e-12f){
+                    FaceNormal=Vector3.Normalize(FaceNormalUnnormalized);
+                }else{
+                    FaceNormal=Vector3.UnitY;
+                }
                 var BaseIndex=I*3;
                 Positions[BaseIndex+0]=Pa;
                 Positions[BaseIndex+1]=Pb;
@@ -485,9 +542,21 @@ public static class GltfImporter{
                 Normals[BaseIndex+0]=FaceNormal;
                 Normals[BaseIndex+1]=FaceNormal;
                 Normals[BaseIndex+2]=FaceNormal;
-                Uvs[BaseIndex+0]=UvsUsable?RawUvs![A]:Vector2.Zero;
-                Uvs[BaseIndex+1]=UvsUsable?RawUvs![B]:Vector2.Zero;
-                Uvs[BaseIndex+2]=UvsUsable?RawUvs![C]:Vector2.Zero;
+                if(UvsUsable){
+                    Uvs[BaseIndex+0]=RawUvs![A];
+                }else{
+                    Uvs[BaseIndex+0]=Vector2.Zero;
+                }
+                if(UvsUsable){
+                    Uvs[BaseIndex+1]=RawUvs![B];
+                }else{
+                    Uvs[BaseIndex+1]=Vector2.Zero;
+                }
+                if(UvsUsable){
+                    Uvs[BaseIndex+2]=RawUvs![C];
+                }else{
+                    Uvs[BaseIndex+2]=Vector2.Zero;
+                }
                 Indices[BaseIndex+0]=(uint)(BaseIndex+0);
                 Indices[BaseIndex+1]=(uint)(BaseIndex+1);
                 Indices[BaseIndex+2]=(uint)(BaseIndex+2);
@@ -504,7 +573,12 @@ public static class GltfImporter{
         }
         GltfAxisConversion.FlipTriangleWinding(Indices);
         Accessor?TangentAccessor=Primitive.GetVertexAccessor("TANGENT");
-        Vector4[]?RawTangents=TangentAccessor is null?null:[.. TangentAccessor.AsVector4Array()];
+        Vector4[]?RawTangents;
+        if(TangentAccessor is null){
+            RawTangents=null;
+        }else{
+            RawTangents=[.. TangentAccessor.AsVector4Array()];
+        }
         Vector4[]Tangents;
         if(RawTangents is not null&&RawTangents.Length==Positions.Length&&UvTransform?.PreservesTangentFrame!=false){
             // ソースで指定されたTANGENTアクセサーはglTF空間のデータなので、明示的に変換する。
@@ -613,7 +687,11 @@ public static class GltfImporter{
         for(var Index=0;Index<Count;Index++){
             var Joint=Joints[Index];
             Names[Index]=Joint.Name??$"joint{Index}";
-            Parents[Index]=Joint.VisualParent is{}Parent&&IndexByNode.TryGetValue(Parent,out var ParentIndex)?ParentIndex:-1;
+            if(Joint.VisualParent is{}Parent&&IndexByNode.TryGetValue(Parent,out var ParentIndex)){
+                Parents[Index]=ParentIndex;
+            }else{
+                Parents[Index]=-1;
+            }
             if(Parents[Index]<0){
                 if(RootParentSet&&!ReferenceEquals(RootParent,Joint.VisualParent)){
                     Diagnostics.Add(new GltfImportDiagnostic(GltfImportDiagnosticSeverity.Warning,$"Skin '{Skin.Name}': root joints have different parents; the first root's parent places the skeleton."));
@@ -680,7 +758,13 @@ public static class GltfImporter{
         }
         return GltfAnimationImportResult.Succeeded(Clips,Diagnostics);
     }
-    private static float LastTime<T>(ImportedKeys<T>?Keys)where T:struct=>Keys is{Times.Count:>0}?Keys.Times[^1]:0f;
+    private static float LastTime<T>(ImportedKeys<T>?Keys)where T:struct{
+        if(Keys is{Times.Count:>0}){
+            return Keys.Times[^1];
+        }else{
+            return 0f;
+        }
+    }
     private static ImportedKeys<T>?ToKeys<T>(IAnimationSampler<T>?Sampler,Func<T,T>Convert,List<GltfImportDiagnostic>Diagnostics,string?Clip)where T:struct{
         if(Sampler is null){
             return null;
@@ -732,16 +816,24 @@ public static class GltfImporter{
             Vector3 N=Normals[I];
             Vector3 T=Tan[I];
             Vector3 Orthogonalized=T-(N*Vector3.Dot(N,T));
-            Vector3 SafeTangent=Orthogonalized.LengthSquared()>1e-12f
-                ?Vector3.Normalize(Orthogonalized)
-                :ArbitraryTangentFor(N);
+            Vector3 SafeTangent;
+            if(Orthogonalized.LengthSquared()>1e-12f){
+                SafeTangent=Vector3.Normalize(Orthogonalized);
+            }else{
+                SafeTangent=ArbitraryTangentFor(N);
+            }
             var Handedness=Vector3.Dot(Vector3.Cross(N,SafeTangent),Bitan[I])<0f?-1f:1f;
             Result[I]=new Vector4(SafeTangent,Handedness);
         }
         return Result;
     }
     private static Vector3 ArbitraryTangentFor(Vector3 Normal){
-        Vector3 Reference=MathF.Abs(Normal.Y)<0.99f?Vector3.UnitY:Vector3.UnitX;
+        Vector3 Reference;
+        if(MathF.Abs(Normal.Y)<0.99f){
+            Reference=Vector3.UnitY;
+        }else{
+            Reference=Vector3.UnitX;
+        }
         return Vector3.Normalize(Vector3.Cross(Reference,Normal));
     }
 }

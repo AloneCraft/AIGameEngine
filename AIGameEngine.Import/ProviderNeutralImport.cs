@@ -51,10 +51,12 @@ public static class ProviderNeutralImport{
     private static ContentMeshImportResult EnsureFailed(
         IEnumerable<ContentImportDiagnostic>Diagnostics,string Provider){
         ContentImportDiagnostic[]Values=Diagnostics.ToArray();
-        return Values.Any(static Diagnostic=>Diagnostic.Severity==ContentImportDiagnosticSeverity.Error)
-            ?ContentMeshImportResult.Failed(Values)
-            :ContentMeshImportResult.Failed(Values.Append(new ContentImportDiagnostic(
+        if(Values.Any(static Diagnostic=>Diagnostic.Severity==ContentImportDiagnosticSeverity.Error)){
+            return ContentMeshImportResult.Failed(Values);
+        }else{
+            return ContentMeshImportResult.Failed(Values.Append(new ContentImportDiagnostic(
                 ContentImportDiagnosticSeverity.Error,Provider,"provider-import","Provider import failed without an error diagnostic.")));
+        }
     }
     private static ContentImportDiagnosticSeverity Map(Gltf.GltfImportDiagnosticSeverity Severity)=>Severity switch{
         Gltf.GltfImportDiagnosticSeverity.Info=>ContentImportDiagnosticSeverity.Info,

@@ -97,9 +97,13 @@ public static class StagePipelinePlanner{
         }
     }
     /// <summary>主パスの PSO。塗りつぶしの表示モードと選択の強調は描画定数で切り替える。</summary>
-    public static StagePipelineDesc SelectMainPipeline(in StageFrameInputs Inputs)=>
-        Inputs.PresentationMode==RenderPresentationMode.Wireframe?StagePipelines.Wireframe
-        :StagePipelines.Lit;
+    public static StagePipelineDesc SelectMainPipeline(in StageFrameInputs Inputs){
+        if(Inputs.PresentationMode==RenderPresentationMode.Wireframe){
+            return StagePipelines.Wireframe;
+        }else{
+            return StagePipelines.Lit;
+        }
+    }
     private static StagePipelinePlan Create(in StagePipelinePlanKey Key){
         var Inputs=Key.Inputs;
         List<StagePass>Passes=[

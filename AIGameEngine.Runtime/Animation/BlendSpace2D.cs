@@ -43,8 +43,16 @@ public sealed class BlendSpace2D{
             throw new ArgumentException($"The blend space has {this.SampleCount} samples.",nameof(Weights));
         }
         Weights[..this.SampleCount].Clear();
-        X=float.IsFinite(X)?Math.Clamp(X,this.XValues[0],this.XValues[^1]):this.XValues[0];
-        Y=float.IsFinite(Y)?Math.Clamp(Y,this.YValues[0],this.YValues[^1]):this.YValues[0];
+        if(float.IsFinite(X)){
+            X=Math.Clamp(X,this.XValues[0],this.XValues[^1]);
+        }else{
+            X=this.XValues[0];
+        }
+        if(float.IsFinite(Y)){
+            Y=Math.Clamp(Y,this.YValues[0],this.YValues[^1]);
+        }else{
+            Y=this.YValues[0];
+        }
         var Column=Cell(this.XValues,X);
         var Row=Cell(this.YValues,Y);
         var X0=this.XValues[Column];
@@ -96,7 +104,11 @@ public sealed class BlendSpace2D{
         for(var Index=0;Index<this.Smoothed.Length;Index++){
             var Moved=this.Smoothed[Index]+((this.Target[Index]-this.Smoothed[Index])*Step);
             // UE の FInterpTo は値が近づくと停止する。ほぼ到達済みの重みを到達済みとみなして、遷移を完了させる。
-            this.Smoothed[Index]=MathF.Abs(this.Target[Index]-Moved)<=1e-4f?this.Target[Index]:Moved;
+            if(MathF.Abs(this.Target[Index]-Moved)<=1e-4f){
+                this.Smoothed[Index]=this.Target[Index];
+            }else{
+                this.Smoothed[Index]=Moved;
+            }
             Total+=this.Smoothed[Index];
         }
         if(!(Total>1e-6f)){

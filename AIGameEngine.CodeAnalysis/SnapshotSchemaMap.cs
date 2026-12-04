@@ -13,16 +13,52 @@ internal readonly struct SnapshotSchemaMap(Dictionary<string,string>Expressions,
     internal readonly bool SnapshotRequired=SnapshotRequired;
     internal readonly string?ProfileVectorName=ProfileVectorName;
     private readonly Dictionary<string,string>ProfileExpressions=ProfileExpressions;
-    internal string?ProfileExpression(string Type)=>this.ProfileExpressions.TryGetValue(Type,out var Expression)?Expression:null;
+    internal string?ProfileExpression(string Type){
+        if(this.ProfileExpressions.TryGetValue(Type,out var Expression)){
+            return Expression;
+        }else{
+            return null;
+        }
+    }
     private readonly string Key=ProfileVectorName+"\n"+SnapshotRequired+"\n"+string.Join("\n",Expressions.Concat(Writers).Concat(Readers).Concat(ProfileExpressions).OrderBy(static Pair=>Pair.Key,StringComparer.Ordinal).Select(static Pair=>Pair.Key+"="+Pair.Value));
-    internal string?Reader(string Type)=>this.Readers.TryGetValue(Type,out var Body)?Body:null;
-    internal string?Writer(string Type)=>this.Writers.TryGetValue(Type,out var Body)?Body:null;
-    internal string Get(string Type)=>this.Expressions.TryGetValue(Type,out var Expression)?Expression:
-        "new global::AIGameEngine.Entities.EcsSnapshotComponentDescriptor("+SymbolDisplay.FormatLiteral(this.TypeId(Type),true)+", false, \"unsupported\")";
-    internal string TypeId(string Type)=>this.TypeIds.TryGetValue(Type,out var Id)?Id:Type.Replace("global::",string.Empty);
+    internal string?Reader(string Type){
+        if(this.Readers.TryGetValue(Type,out var Body)){
+            return Body;
+        }else{
+            return null;
+        }
+    }
+    internal string?Writer(string Type){
+        if(this.Writers.TryGetValue(Type,out var Body)){
+            return Body;
+        }else{
+            return null;
+        }
+    }
+    internal string Get(string Type){
+        if(this.Expressions.TryGetValue(Type,out var Expression)){
+            return Expression;
+        }else{
+            return"new global::AIGameEngine.Entities.EcsSnapshotComponentDescriptor("+SymbolDisplay.FormatLiteral(this.TypeId(Type),true)+", false, \"unsupported\")";
+        }
+    }
+    internal string TypeId(string Type){
+        if(this.TypeIds.TryGetValue(Type,out var Id)){
+            return Id;
+        }else{
+            return Type.Replace("global::",string.Empty);
+        }
+    }
     internal bool IsTransient(string Type)=>this.TransientTypes.Contains(Type);
-    internal string?Issue(string Type)=>!this.Expressions.ContainsKey(Type)?"its saved structure could not be resolved"
-        :!this.IsTransient(Type)&&(!this.Writers.ContainsKey(Type)||!this.Readers.ContainsKey(Type))?"its members or JSON rules need an explicit static codec":null;
+    internal string?Issue(string Type){
+        if(!this.Expressions.ContainsKey(Type)){
+            return"its saved structure could not be resolved";
+        }else if(!this.IsTransient(Type)&&(!this.Writers.ContainsKey(Type)||!this.Readers.ContainsKey(Type))){
+            return"its members or JSON rules need an explicit static codec";
+        }else{
+            return null;
+        }
+    }
     public bool Equals(SnapshotSchemaMap Other)=>this.Key==Other.Key;
     public override bool Equals(object?Other)=>Other is SnapshotSchemaMap Map&&this.Equals(Map);
     public override int GetHashCode()=>StringComparer.Ordinal.GetHashCode(this.Key);

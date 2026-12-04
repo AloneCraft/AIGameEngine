@@ -123,8 +123,16 @@ public sealed unsafe partial class StageRenderer{
                 PsoDesc.PS=new D3D12_SHADER_BYTECODE{pShaderBytecode=PPixelShader,BytecodeLength=(nuint)PixelShader.Length};
             }
             PsoDesc.RasterizerState.CullMode=D3D12_CULL_MODE_NONE;
-            PsoDesc.RasterizerState.FillMode=Desc.Fill==StageFillMode.Wireframe?D3D12_FILL_MODE.D3D12_FILL_MODE_WIREFRAME:D3D12_FILL_MODE.D3D12_FILL_MODE_SOLID;
-            PsoDesc.RasterizerState.DepthClipEnable=Desc.DepthClip?TRUE:FALSE;
+            if(Desc.Fill==StageFillMode.Wireframe){
+                PsoDesc.RasterizerState.FillMode=D3D12_FILL_MODE.D3D12_FILL_MODE_WIREFRAME;
+            }else{
+                PsoDesc.RasterizerState.FillMode=D3D12_FILL_MODE.D3D12_FILL_MODE_SOLID;
+            }
+            if(Desc.DepthClip){
+                PsoDesc.RasterizerState.DepthClipEnable=TRUE;
+            }else{
+                PsoDesc.RasterizerState.DepthClipEnable=FALSE;
+            }
             switch(Desc.Targets){
                 case StageRenderTargets.SceneColorAndDistance:
                     PsoDesc.NumRenderTargets=2;

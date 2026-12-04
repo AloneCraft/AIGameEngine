@@ -35,7 +35,11 @@ internal sealed partial class StarterAssetsProbe(WorkspaceOptions Options,string
                 Find<CheckBox>("Audio").IsChecked=false;
                 var Files=Find<ListView>("Files");
                 Find<ToggleButton>("FileProjectTab").IsChecked=true;
-                Files.SelectedItem=Course?"Gameplay/CheckpointCourse.cs":"Scenes/CursorMarker.json";
+                if(Course){
+                    Files.SelectedItem="Gameplay/CheckpointCourse.cs";
+                }else{
+                    Files.SelectedItem="Scenes/CursorMarker.json";
+                }
                 var Toggle=Find<ToggleButton>("AssetLibraryToggle");
                 ((IToggleProvider)new ToggleButtonAutomationPeer(Toggle)).Toggle();
                 await Task.Yield();

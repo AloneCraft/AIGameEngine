@@ -207,7 +207,11 @@ public sealed partial class StudioPage:Page{
         this.Current=Doc;
         this.UpdateExternalUndo();
         if(Doc==null||!Doc.Path.EndsWith(".cs",StringComparison.OrdinalIgnoreCase)){this.CloseLanguage();}
-        this.CodeTools.Visibility=Doc?.Path.EndsWith(".cs",StringComparison.OrdinalIgnoreCase)==true?Visibility.Visible:Visibility.Collapsed;
+        if(Doc?.Path.EndsWith(".cs",StringComparison.OrdinalIgnoreCase)==true){
+            this.CodeTools.Visibility=Visibility.Visible;
+        }else{
+            this.CodeTools.Visibility=Visibility.Collapsed;
+        }
         this.Code.Text=Doc?.Text??"";
         this.RefreshFlow();
         this.DisplayedText=this.Code.Text;
@@ -225,7 +229,12 @@ public sealed partial class StudioPage:Page{
         this.Nodes.Items.Clear();
         var Depths=new Dictionary<string,int>();
         foreach(var Node in SceneEditing.Outline(Doc)){
-            int Depth=Node.Parent==null?0:Depths[Node.Parent]+1;
+            int Depth;
+            if(Node.Parent==null){
+                Depth=0;
+            }else{
+                Depth=Depths[Node.Parent]+1;
+            }
             Depths[Node.Id]=Depth;
             var Outline=new Border{BorderBrush=new SolidColorBrush(Color.FromArgb(255,167,140,222)),
                 BorderThickness=new Thickness(1,0,0,0),Opacity=0,IsHitTestVisible=false};

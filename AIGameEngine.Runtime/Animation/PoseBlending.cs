@@ -90,13 +90,25 @@ public sealed class PoseFade{
     public void Start(float DurationSeconds){
         this.Last.CopyTo(this.Source,0);
         this.Elapsed=0f;
-        this.Duration=float.IsFinite(DurationSeconds)?Math.Max(DurationSeconds,0f):0f;
+        if(float.IsFinite(DurationSeconds)){
+            this.Duration=Math.Max(DurationSeconds,0f);
+        }else{
+            this.Duration=0f;
+        }
         this.Active=this.Duration>0f;
-        this.Weight=this.Active?0f:1f;
+        if(this.Active){
+            this.Weight=0f;
+        }else{
+            this.Weight=1f;
+        }
     }
     public void Apply(float DeltaSeconds,ReadOnlySpan<JointPose>Target,Span<JointPose>Output){
         if(this.Active){
-            this.Elapsed+=float.IsFinite(DeltaSeconds)?Math.Max(DeltaSeconds,0f):0f;
+            if(float.IsFinite(DeltaSeconds)){
+                this.Elapsed+=Math.Max(DeltaSeconds,0f);
+            }else{
+                this.Elapsed+=0f;
+            }
             var Fraction=Math.Clamp(this.Elapsed/this.Duration,0f,1f);
             this.Weight=Cubic(Fraction);
             JointPose.Blend(this.Source,Target,this.Weight,Output);

@@ -139,7 +139,11 @@ public sealed class KeplerFramePoseProvider{
         return true;
     }
     private static bool TrySolveEccentricAnomaly(LogicalScalar MeanAnomaly,LogicalScalar Eccentricity,out LogicalScalar EccentricAnomaly,out bool Converged){
-        EccentricAnomaly=Eccentricity<HighEccentricityThreshold?MeanAnomaly:LogicalMath.Pi;
+        if(Eccentricity<HighEccentricityThreshold){
+            EccentricAnomaly=MeanAnomaly;
+        }else{
+            EccentricAnomaly=LogicalMath.Pi;
+        }
         Converged=false;
         for(var Iteration=0;Iteration<MaximumSolverIterations;Iteration++){
             if(!LogicalMath.TrySinCos(EccentricAnomaly,out var Sin,out var Cos)

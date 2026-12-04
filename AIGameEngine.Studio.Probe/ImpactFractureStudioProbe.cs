@@ -66,9 +66,21 @@ internal sealed class ImpactFractureStudioProbe(WorkspaceOptions Options):Applic
                 Control is Grid Layer?Layer.Children.OfType<TextBox>().FirstOrDefault():null).OfType<TextBox>()
             .Where(Field=>AutomationProperties.GetName(Field).StartsWith("Position.",StringComparison.Ordinal))
             .ToDictionary(Field=>AutomationProperties.GetName(Field));
-        Position["Position.R"].Text=Source is null?"10":"11";
-        Position["Position.U"].Text=Source is null?"1.1":"1.2";
-        Position["Position.F"].Text=Source is null?"-8":"-10";
+        if(Source is null){
+            Position["Position.R"].Text="10";
+        }else{
+            Position["Position.R"].Text="11";
+        }
+        if(Source is null){
+            Position["Position.U"].Text="1.1";
+        }else{
+            Position["Position.U"].Text="1.2";
+        }
+        if(Source is null){
+            Position["Position.F"].Text="-8";
+        }else{
+            Position["Position.F"].Text="-10";
+        }
         Click(Action);
         for(var Attempt=0;Attempt<150&&!Action.IsEnabled;Attempt++){await Task.Delay(25);}
         if(!Action.IsEnabled){throw new TimeoutException(Status.Text);}

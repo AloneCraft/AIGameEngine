@@ -29,6 +29,10 @@ internal static class CollisionMeshPicker{
             List.SelectedItem=Filtered.FirstOrDefault(Item=>Item==Selected);
         };
         List.SelectionChanged+=(_,_)=>Dialog.IsPrimaryButtonEnabled=List.SelectedItem!=null;
-        return await Dialog.ShowAsync()==ContentDialogResult.Primary&&List.SelectedItem is Choice Item?Item.Path:null;
+        if(await Dialog.ShowAsync()==ContentDialogResult.Primary&&List.SelectedItem is Choice Item){
+            return Item.Path;
+        }else{
+            return null;
+        }
     }
 }

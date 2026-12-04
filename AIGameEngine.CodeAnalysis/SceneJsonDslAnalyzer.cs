@@ -83,10 +83,15 @@ public sealed class SceneJsonDslAnalyzer:DiagnosticAnalyzer{
     internal static bool IsSceneFile(string Path,AnalyzerConfigOptions GlobalOptions)=>
         ProjectDirectoryOf(GlobalOptions)is{}ProjectDirectory
         &&SceneFiles.IsScene(Path,ProjectDirectory,PluginRootsOf(GlobalOptions));
-    internal static string?ProjectDirectoryOf(AnalyzerConfigOptions GlobalOptions)=>
-        GlobalOptions.TryGetValue(EncodedProjectDirectoryProperty,out var Encoded)&&Encoded.Length>0?GeneratorPath.Decode(Encoded)
-        :GlobalOptions.TryGetValue(ProjectDirectoryProperty,out var ProjectDirectory)?ProjectDirectory
-        :null;
+    internal static string?ProjectDirectoryOf(AnalyzerConfigOptions GlobalOptions){
+        if(GlobalOptions.TryGetValue(EncodedProjectDirectoryProperty,out var Encoded)&&Encoded.Length>0){
+            return GeneratorPath.Decode(Encoded);
+        }else if(GlobalOptions.TryGetValue(ProjectDirectoryProperty,out var ProjectDirectory)){
+            return ProjectDirectory;
+        }else{
+            return null;
+        }
+    }
     internal static IReadOnlyList<PluginRoot>PluginRootsOf(AnalyzerConfigOptions GlobalOptions)=>
         PluginRoot.Parse(GlobalOptions.TryGetValue(PluginRootsProperty,out var Value)?Value:null);
     internal static Location Locate(string Path,SourceText Text,int Start,int End){

@@ -30,5 +30,11 @@ internal sealed class ScreenTextView(Context Context):View(Context){
         if(Disposing){this.Brush.Dispose();}
         base.Dispose(Disposing);
     }
-    private static int Channel(float Value)=>float.IsFinite(Value)?(int)MathF.Round(Math.Clamp(Value,0,1)*255):0;
+    private static int Channel(float Value){
+        if(float.IsFinite(Value)){
+            return(int)MathF.Round(Math.Clamp(Value,0,1)*255);
+        }else{
+            return 0;
+        }
+    }
 }

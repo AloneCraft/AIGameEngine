@@ -14,9 +14,11 @@ public sealed partial class StudioPage{
         }
         this.AddStarterAssetGroup("テンプレートレベル",Templates);
         var Folder=Environment.GetEnvironmentVariable("AIGE_STUDIO_LOCAL_ASSETS");
-        Folder=string.IsNullOrWhiteSpace(Folder)
-            ?Path.Combine(this.Workspace.EngineRoot,".artifacts","local-studio-assets")
-            :Path.GetFullPath(Folder);
+        if(string.IsNullOrWhiteSpace(Folder)){
+            Folder=Path.Combine(this.Workspace.EngineRoot,".artifacts","local-studio-assets");
+        }else{
+            Folder=Path.GetFullPath(Folder);
+        }
         if(!Directory.Exists(Folder)){return;}
         var Local=new StackPanel{Spacing=2};
         foreach(var File in new DirectoryInfo(Folder).EnumerateFiles().OrderBy(File=>File.Name,StringComparer.OrdinalIgnoreCase)){

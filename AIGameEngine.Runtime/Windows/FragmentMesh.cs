@@ -10,8 +10,13 @@ using AIGameEngine.Runtime.Portable;
 namespace AIGameEngine.Runtime.Windows;
 internal static class RuntimeCutVisualCache{
     private static readonly ConcurrentDictionary<string,CutVisualPart[][]>Entries=new(StringComparer.Ordinal);
-    internal static IReadOnlyList<CutVisualPart>?Find(string Path,int Fragment)=>
-        Entries.TryGetValue(Path,out var Meshes)&&(uint)Fragment<(uint)Meshes.Length?Meshes[Fragment]:null;
+    internal static IReadOnlyList<CutVisualPart>?Find(string Path,int Fragment){
+        if(Entries.TryGetValue(Path,out var Meshes)&&(uint)Fragment<(uint)Meshes.Length){
+            return Meshes[Fragment];
+        }else{
+            return null;
+        }
+    }
     internal static void Register(string Path,CutVisualPart[][]Meshes)=>Entries[Path]=Meshes;
     internal static void Forget(string Path)=>Entries.TryRemove(Path,out _);
 }
@@ -78,9 +83,21 @@ internal static class FragmentMeshBuilder{
         if(Indices.Count==0){return null;}
         return new StageMeshCreateInfo{Positions=Positions,Normals=Normals,Tangents=Tangents,Uvs=Uvs,Indices=Indices};
     }
-    private static Vector3 ToVector(Logical.Vector3 Value)=>Value.TryToSingle(out var Result)?Result:throw new OverflowException("A fragment vertex does not fit a float.");
+    private static Vector3 ToVector(Logical.Vector3 Value){
+        if(Value.TryToSingle(out var Result)){
+            return Result;
+        }else{
+            throw new OverflowException("A fragment vertex does not fit a float.");
+        }
+    }
     private static Vector2 BoxProjection(Vector3 Point,Vector3 Normal){
         var Absolute=Vector3.Abs(Normal);
-        return Absolute.X>=Absolute.Y&&Absolute.X>=Absolute.Z?new Vector2(Point.Z,Point.Y):Absolute.Y>=Absolute.Z?new Vector2(Point.X,Point.Z):new Vector2(Point.X,Point.Y);
+        if(Absolute.X>=Absolute.Y&&Absolute.X>=Absolute.Z){
+            return new Vector2(Point.Z,Point.Y);
+        }else if(Absolute.Y>=Absolute.Z){
+            return new Vector2(Point.X,Point.Z);
+        }else{
+            return new Vector2(Point.X,Point.Y);
+        }
     }
 }

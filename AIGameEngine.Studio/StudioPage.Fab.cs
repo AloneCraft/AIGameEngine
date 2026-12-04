@@ -20,7 +20,11 @@ public sealed partial class StudioPage{
             switch(await Connect.ShowAsync()){
             case ContentDialogResult.Primary:
                 var SelectedPort=(int)Port.Value;
-                this.FabPort=SelectedPort==(LauncherPort??DefaultFabPort)?null:SelectedPort;
+                if(SelectedPort==(LauncherPort??DefaultFabPort)){
+                    this.FabPort=null;
+                }else{
+                    this.FabPort=SelectedPort;
+                }
                 var Paths=await this.ReceiveFabExport(SelectedPort);
                 if(Paths==null){return;}
                 if(Paths.Length==0){throw new InvalidDataException("Fab のデータに .blend、.fbx、.glb、.gltf のファイル参照がありません。Fab で書き出し形式を確認してください。");}

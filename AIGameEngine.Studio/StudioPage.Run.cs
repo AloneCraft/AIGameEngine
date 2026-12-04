@@ -29,7 +29,11 @@ public sealed partial class StudioPage{
     });
     private async Task RunSelectedGame(string Name,string Target,bool Aot){
         bool Android=Target is"Android"or"AndroidVulkan";
-        this.Status.Text=Android?"Android 端末にインストールしています…":"実行用にビルドしています…";
+        if(Android){
+            this.Status.Text="Android 端末にインストールしています…";
+        }else{
+            this.Status.Text="実行用にビルドしています…";
+        }
         if(Target=="Browser"&&this.BrowserPreview is{}Previous){
             this.BrowserPreview=null;
             await Previous.DisposeAsync();
@@ -55,7 +59,11 @@ public sealed partial class StudioPage{
             using var GameProcess=Process.Start(Info)??throw new IOException("ゲームを起動できません。");
             this.Status.Text="Windows ゲームを起動しました";
         }else{
-            this.Status.Text=Target=="AndroidVulkan"?"Android · Vulkan を起動しました":"Android 端末で起動しました";
+            if(Target=="AndroidVulkan"){
+                this.Status.Text="Android · Vulkan を起動しました";
+            }else{
+                this.Status.Text="Android 端末で起動しました";
+            }
         }
         this.Feedback("saved",this.StatusPanel);
     }

@@ -201,7 +201,11 @@ internal static class ShaderGraphDependencyComposition{
     private static int ParseIndex(string Port){
         var Open=Port.IndexOf('[');
         var Close=Port.IndexOf(']');
-        return Open>=0&&Close>Open&&int.TryParse(Port.Substring(Open+1,Close-Open-1),out var Index)?Index:-1;
+        if(Open>=0&&Close>Open&&int.TryParse(Port.Substring(Open+1,Close-Open-1),out var Index)){
+            return Index;
+        }else{
+            return-1;
+        }
     }
     private static string NormalizePath(string PathValue)=>PathValue.Replace('\\','/');
     private static string Hash(string Value){

@@ -60,9 +60,13 @@ public static class UnrealLightSceneEmitter{
         float Roll=MathF.Atan2(2f*(Rotation.W*Rotation.Z+Rotation.X*Rotation.Y),1f-2f*(Rotation.X*Rotation.X+Rotation.Z*Rotation.Z));
         return new Vector3(Pitch,Yaw,Roll);
     }
-    private static string FormatFloat(float Value)=>Value==0f
-        ?"0f"
-        :Value.ToString("R",CultureInfo.InvariantCulture)+"f";
+    private static string FormatFloat(float Value){
+        if(Value==0f){
+            return"0f";
+        }else{
+            return Value.ToString("R",CultureInfo.InvariantCulture)+"f";
+        }
+    }
     private static void ValidateFiniteNonZero(Vector3 Value,string ParameterName){
         if(!float.IsFinite(Value.X)||!float.IsFinite(Value.Y)||!float.IsFinite(Value.Z)||Value.LengthSquared()<=1e-12f){
             throw new ArgumentOutOfRangeException(ParameterName,"The light direction must be finite and non-zero.");

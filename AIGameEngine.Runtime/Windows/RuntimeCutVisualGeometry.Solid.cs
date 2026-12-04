@@ -89,11 +89,22 @@ internal static partial class RuntimeCutVisualGeometry{
                     }
                 }
             }
-            return Ambiguous?-1:Best;
+            if(Ambiguous){
+                return-1;
+            }else{
+                return Best;
+            }
         }
     }
-    private static(int,int,int)Cycle(int A,int B,int C)=>
-        A<=B&&A<=C?(A,B,C):B<=C?(B,C,A):(C,A,B);
+    private static(int,int,int)Cycle(int A,int B,int C){
+        if(A<=B&&A<=C){
+            return(A,B,C);
+        }else if(B<=C){
+            return(B,C,A);
+        }else{
+            return(C,A,B);
+        }
+    }
     private static bool TryBuildSolidPiece(IReadOnlyList<CutVisualPart>Visuals,MappedTriangle[]Map,PlaneCutPiece Piece,
         int[]Sources,StageMaterialCreateInfo CapMaterial,out CutVisualPart[]Parts){
         Parts=[];

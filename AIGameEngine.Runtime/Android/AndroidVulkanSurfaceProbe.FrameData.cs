@@ -128,7 +128,12 @@ internal sealed partial class AndroidVulkanSurfaceProbe {
             var Z=new Vector3(Pose.M31,Pose.M32,Pose.M33);
             var CrossYZ=Vector3.Cross(Y,Z);
             // GLES と同じ余因子基底を使う。正規化する法線には行列式の絶対値が不要。
-            float Sign=Vector3.Dot(X,CrossYZ)<0?-1f:1f;
+            float Sign;
+            if(Vector3.Dot(X,CrossYZ)<0){
+                Sign=-1f;
+            }else{
+                Sign=1f;
+            }
             var NormalX=CrossYZ*Sign;
             var NormalY=Vector3.Cross(Z,X)*Sign;
             var NormalZ=Vector3.Cross(X,Y)*Sign;

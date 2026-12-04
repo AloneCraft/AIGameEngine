@@ -39,7 +39,11 @@ internal static class AssetCatalogLayout{
     internal static string Identifier(string Raw){
         var Builder=new StringBuilder();foreach(var Character in Raw){Builder.Append(char.IsLetterOrDigit(Character)||Character=='_'?Character:'_');}
         if(Builder.Length==0||char.IsDigit(Builder[0])){Builder.Insert(0,'_');}
-        var Text=Builder.ToString();return SyntaxFacts.GetKeywordKind(Text)!=SyntaxKind.None?"@"+Text:Text;
+        var Text=Builder.ToString();if(SyntaxFacts.GetKeywordKind(Text)!=SyntaxKind.None){
+            return"@"+Text;
+        }else{
+            return Text;
+        }
     }
     private sealed class Folder(string Name){
         internal string Name{get;}=Name;

@@ -2,8 +2,13 @@ namespace AIGameEngine.Engine.Core;
 public readonly struct SourceLocation(string?FilePath,int Line,int Column):IEquatable<SourceLocation>{
     public static SourceLocation Unknown{get;}=new(null,0,0);
     public string?FilePath{get;}=NormalizeFilePath(FilePath);
-    private static string?NormalizeFilePath(string?FilePath)=>
-        string.IsNullOrWhiteSpace(FilePath)?null:FilePath;
+    private static string?NormalizeFilePath(string?FilePath){
+        if(string.IsNullOrWhiteSpace(FilePath)){
+            return null;
+        }else{
+            return FilePath;
+        }
+    }
     /// <summary>
     /// 1始まりの行番号。Unknown のときは 0。
     /// </summary>

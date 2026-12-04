@@ -30,7 +30,11 @@ public sealed class FractureMesh{
         }
         this.VertexStorage=Vertices.ToArray();
         this.IndexStorage=Indices.ToArray();
-        this.SlotStorage=Slots is null?new byte[this.IndexStorage.Length/3]:Slots.ToArray();
+        if(Slots is null){
+            this.SlotStorage=new byte[this.IndexStorage.Length/3];
+        }else{
+            this.SlotStorage=Slots.ToArray();
+        }
         if(this.SlotStorage.Length!=this.IndexStorage.Length/3||this.SlotStorage.Any(static Slot=>Slot>InteriorSlot)){
             throw new ArgumentException("A fracture mesh needs one known material slot per triangle.",nameof(Slots));
         }
@@ -204,7 +208,11 @@ public static class PrefractureArtifact{
     }
     private static int ReadCount(BinaryReader Reader,int Minimum,int Maximum){
         int Count=Reader.ReadInt32();
-        return Count>=Minimum&&Count<=Maximum?Count:throw new InvalidDataException();
+        if(Count>=Minimum&&Count<=Maximum){
+            return Count;
+        }else{
+            throw new InvalidDataException();
+        }
     }
     private static string ReadString(BinaryReader Reader){
         int Length=Reader.Read7BitEncodedInt();
@@ -228,8 +236,11 @@ public static class PrefractureArtifact{
     private static LogicalScalar ReadScalar(BinaryReader Reader){
         Span<byte>Bytes=stackalloc byte[LogicalScalar.SerializedSize];
         Reader.ReadExactly(Bytes);
-        return LogicalScalar.TryReadLittleEndian(Bytes,out LogicalScalar Value)
-            ?Value:throw new InvalidDataException();
+        if(LogicalScalar.TryReadLittleEndian(Bytes,out LogicalScalar Value)){
+            return Value;
+        }else{
+            throw new InvalidDataException();
+        }
     }
 }
 public static class PrefractureArtifactCooker{
@@ -248,10 +259,12 @@ public static class PrefractureArtifactCooker{
         string ArtifactPath=Path.Combine(FinalDirectory,ArtifactFileName);
         string ManifestPath=Path.Combine(FinalDirectory,ManifestFileName);
         if(Directory.Exists(FinalDirectory)){
-            return ValidateExisting(FinalDirectory,Input.AssetGuid,Key,Asset)
-                ?new PhysicsCookResult(true,true,Key,ArtifactPath,ManifestPath,string.Empty)
-                :new PhysicsCookResult(false,false,Key,ArtifactPath,ManifestPath,
+            if(ValidateExisting(FinalDirectory,Input.AssetGuid,Key,Asset)){
+                return new PhysicsCookResult(true,true,Key,ArtifactPath,ManifestPath,string.Empty);
+            }else{
+                return new PhysicsCookResult(false,false,Key,ArtifactPath,ManifestPath,
                     "The existing prefracture artifact does not match its immutable cooking identity.");
+            }
         }
         string Parent=Path.GetDirectoryName(FinalDirectory)
             ??throw new InvalidOperationException("Prefracture artifact directory has no parent.");
@@ -273,10 +286,12 @@ public static class PrefractureArtifactCooker{
                     "The staged prefracture artifact failed canonical validation.");
             }
             try{Directory.Move(Temporary,FinalDirectory);}catch(IOException)when(Directory.Exists(FinalDirectory)){
-                return ValidateExisting(FinalDirectory,Input.AssetGuid,Key,Asset)
-                    ?new PhysicsCookResult(true,true,Key,ArtifactPath,ManifestPath,string.Empty)
-                    :new PhysicsCookResult(false,false,Key,ArtifactPath,ManifestPath,
+                if(ValidateExisting(FinalDirectory,Input.AssetGuid,Key,Asset)){
+                    return new PhysicsCookResult(true,true,Key,ArtifactPath,ManifestPath,string.Empty);
+                }else{
+                    return new PhysicsCookResult(false,false,Key,ArtifactPath,ManifestPath,
                         "A concurrent prefracture cook published different content for the same immutable key.");
+                }
             }
             return new PhysicsCookResult(true,false,Key,ArtifactPath,ManifestPath,string.Empty);
         }catch(Exception Exception)when(Exception is IOException or UnauthorizedAccessException or InvalidDataException){
@@ -347,13 +362,20 @@ public static class PrefractureArtifactCooker{
         using FileStream Stream=File.OpenRead(PathValue);
         return Convert.ToHexString(SHA256.HashData(Stream)).ToLowerInvariant();
     }
-    private static string ReadString(JsonElement Root,string Name)=>
-        Root.TryGetProperty(Name,out JsonElement Value)&&Value.ValueKind==JsonValueKind.String
-            ?Value.GetString()??throw new InvalidDataException()
-            :throw new InvalidDataException();
-    private static int ReadInt32(JsonElement Root,string Name)=>
-        Root.TryGetProperty(Name,out JsonElement Value)&&Value.TryGetInt32(out int Result)
-            ?Result:throw new InvalidDataException();
+    private static string ReadString(JsonElement Root,string Name){
+        if(Root.TryGetProperty(Name,out JsonElement Value)&&Value.ValueKind==JsonValueKind.String){
+            return Value.GetString()??throw new InvalidDataException();
+        }else{
+            throw new InvalidDataException();
+        }
+    }
+    private static int ReadInt32(JsonElement Root,string Name){
+        if(Root.TryGetProperty(Name,out JsonElement Value)&&Value.TryGetInt32(out int Result)){
+            return Result;
+        }else{
+            throw new InvalidDataException();
+        }
+    }
     private static bool IsDirectChild(string Parent,string Child)=>
         StringComparer.OrdinalIgnoreCase.Equals(
             Path.GetFullPath(Parent).TrimEnd(Path.DirectorySeparatorChar),
@@ -541,7 +563,12 @@ public static partial class PrefractureCooker{
     private static void AddGeometricEdge(
         Dictionary<(Logical.Vector3 First,Logical.Vector3 Second),int>Edges,
         Logical.Vector3 First,Logical.Vector3 Second){
-        (Logical.Vector3 First,Logical.Vector3 Second)Key=Compare(First,Second)<=0?(First,Second):(Second,First);
+        (Logical.Vector3 First,Logical.Vector3 Second)Key;
+        if(Compare(First,Second)<=0){
+            Key=(First,Second);
+        }else{
+            Key=(Second,First);
+        }
         Edges.TryGetValue(Key,out int Count);
         Edges[Key]=Count+1;
     }
@@ -673,9 +700,17 @@ public static partial class PrefractureCooker{
         LogicalScalar RightU=Logical.Vector3.Dot(RightDelta,AxisU);
         bool LeftUpper=LeftU>LogicalScalar.Zero||LeftU.IsZero&&LeftR>=LogicalScalar.Zero;
         bool RightUpper=RightU>LogicalScalar.Zero||RightU.IsZero&&RightR>=LogicalScalar.Zero;
-        if(LeftUpper!=RightUpper){return LeftUpper?-1:1;}
+        if(LeftUpper!=RightUpper){if(LeftUpper){
+            return-1;
+        }else{
+            return 1;
+        }}
         LogicalScalar Cross=LeftR*RightU-LeftU*RightR;
-        if(!Cross.IsZero){return Cross>LogicalScalar.Zero?-1:1;}
+        if(!Cross.IsZero){if(Cross>LogicalScalar.Zero){
+            return-1;
+        }else{
+            return 1;
+        }}
         return LeftDelta.LengthSquared.CompareTo(RightDelta.LengthSquared);
     }
     private static LogicalScalar CalculateArea(IReadOnlyList<Logical.Vector3>Vertices,Logical.Vector3 Normal){
@@ -760,7 +795,11 @@ public static partial class PrefractureCooker{
         for(var Index=0;Index<Vertices.Count;Index++){
             AreaVector+=Logical.Vector3.Cross(Vertices[Index],Vertices[(Index+1)%Vertices.Count]);
         }
-        return LogicalScalar.TrySquareRoot(AreaVector.LengthSquared,out var Length)?Length/Two:LogicalScalar.Zero;
+        if(LogicalScalar.TrySquareRoot(AreaVector.LengthSquared,out var Length)){
+            return Length/Two;
+        }else{
+            return LogicalScalar.Zero;
+        }
     }
     /// <summary>
     /// クラスター階層（M0124）。レベル0では、要求された数に応じてすべての破片を <see cref="BuildClusters"/> でまとめる。各下位レベルでは、上位レベルの各クラスターを、その
@@ -929,7 +968,17 @@ public static partial class PrefractureCooker{
         int Result=Left.R.CompareTo(Right.R);
         if(Result!=0){return Result;}
         Result=Left.U.CompareTo(Right.U);
-        return Result!=0?Result:Left.F.CompareTo(Right.F);
+        if(Result!=0){
+            return Result;
+        }else{
+            return Left.F.CompareTo(Right.F);
+        }
     }
-    private static LogicalScalar Abs(LogicalScalar Value)=>Value<LogicalScalar.Zero?-Value:Value;
+    private static LogicalScalar Abs(LogicalScalar Value){
+        if(Value<LogicalScalar.Zero){
+            return-Value;
+        }else{
+            return Value;
+        }
+    }
 }

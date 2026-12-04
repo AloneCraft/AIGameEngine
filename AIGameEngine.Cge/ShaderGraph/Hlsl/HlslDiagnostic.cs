@@ -10,8 +10,11 @@ public sealed record HlslDiagnostic(
     int Column,
     HlslDiagnosticSeverity Severity,
     string Message){
-    public override string ToString()=>
-        this.Line>0
-            ?$"{this.FileName}({this.Line},{this.Column}): {this.Severity}: {this.Message}"
-            :$"{this.FileName}: {this.Severity}: {this.Message}";
+    public override string ToString(){
+        if(this.Line>0){
+            return$"{this.FileName}({this.Line},{this.Column}): {this.Severity}: {this.Message}";
+        }else{
+            return$"{this.FileName}: {this.Severity}: {this.Message}";
+        }
+    }
 }

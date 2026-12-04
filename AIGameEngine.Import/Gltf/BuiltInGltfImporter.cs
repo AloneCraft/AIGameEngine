@@ -9,7 +9,13 @@ public sealed partial class BuiltInGltfImporter:IAssetImporter{
     internal const string Identity="cge.gltf";
     public ImporterDescriptor Descriptor=>new(Identity,3,"glTF 2.0 / VRM 1.0",[".gltf",".glb",".vrm"],100,"CSharpGameEngine",ImporterIsolation.PerImport,ImporterDeterminism.Deterministic,
         ImportCapabilities.Mesh|ImportCapabilities.Scene|ImportCapabilities.Materials|ImportCapabilities.Skin|ImportCapabilities.Animation|ImportCapabilities.Humanoid,[],[],[]);
-    public ImportSniffResult Sniff(ImportSniffRequest Request)=>Path.GetExtension(Request.SourcePath).ToLowerInvariant()is".gltf"or".glb"or".vrm"?ImportSniffResult.Definite:ImportSniffResult.Rejected;
+    public ImportSniffResult Sniff(ImportSniffRequest Request){
+        if(Path.GetExtension(Request.SourcePath).ToLowerInvariant()is".gltf"or".glb"or".vrm"){
+            return ImportSniffResult.Definite;
+        }else{
+            return ImportSniffResult.Rejected;
+        }
+    }
     public ValueTask<ImportResult>ImportAsync(ImportRequest Request,IImportContext Context,CancellationToken CancellationToken){
         var Directory=Path.GetDirectoryName(Request.SourceUri)??string.Empty;
         var Reader=ReadContext.Create(Resource=>{
@@ -73,7 +79,12 @@ public sealed partial class BuiltInGltfImporter:IAssetImporter{
             if(!Matrix4x4.Decompose(Source.LocalMatrix,out var Scale,out var Rotation,out var Translation)){throw new InvalidDataException("IMP101: a glTF node transform cannot be represented as translation, rotation and scale.");}
             var Index=Nodes.Count;
             NodeMap.Add(Source,Index);
-            IReadOnlyList<MeshPrimitive>?Primitives=Render?Source.Mesh?.Primitives.Where(MeshIndices.ContainsKey).ToArray():null;
+            IReadOnlyList<MeshPrimitive>?Primitives;
+            if(Render){
+                Primitives=Source.Mesh?.Primitives.Where(MeshIndices.ContainsKey).ToArray();
+            }else{
+                Primitives=null;
+            }
             var Single=Primitives?.Count==1?Primitives[0]:null;
             Nodes.Add(new(Source.Name??string.Empty,Parent,new(Translation,Rotation,Scale,InheritMode.Normal),Single is null?-1:MeshIndices[Single],Single is null?[]:[Single.Material?.LogicalIndex??Model.LogicalMaterials.Count],Single is null?-1:Source.Skin?.LogicalIndex??-1,-1,-1,InterchangeNodeFlags.None,[],[]));
             if(Primitives is{Count:>1}){
@@ -99,7 +110,13 @@ public sealed partial class BuiltInGltfImporter:IAssetImporter{
     }
     /// <summary>The channels the runtime material samples (occlusion comes from the metallic-roughness texture).</summary>
     private static readonly string[]MappedChannels=["BaseColor","Normal","MetallicRoughness","Emissive"];
-    private static GltfUvTransform?TransformOf(MaterialChannel Channel)=>Channel.TextureTransform is{}Value?new(Value.Offset,Value.Scale,Value.Rotation):null;
+    private static GltfUvTransform?TransformOf(MaterialChannel Channel){
+        if(Channel.TextureTransform is{}Value){
+            return new(Value.Offset,Value.Scale,Value.Rotation);
+        }else{
+            return null;
+        }
+    }
     /// <summary>
     /// The KHR_texture_transform baked into UV0: the first mapped channel's. The other channels keep the rest of their own mapping as
     /// <see cref="RelativeTransform"/>, which resource preparation bakes into their pixels.

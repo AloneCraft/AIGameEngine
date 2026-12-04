@@ -353,7 +353,11 @@ internal sealed class TopDownSceneProbe(WorkspaceOptions Options,bool Creation=f
                 .Single(MemberValue=>MemberValue!=null);
             if(NestedMember!=null){SavedMember=SavedMember![NestedMember];}
             if(!JsonNode.DeepEquals(JsonNode.Parse(Value),SavedMember)){throw new InvalidDataException(Member+" の保存値が一致しません。 "+Status.Text);}
-            Files.SelectedItem=Path==Scene?"Scenes/TopDownCharacter.json":Scene;
+            if(Path==Scene){
+                Files.SelectedItem="Scenes/TopDownCharacter.json";
+            }else{
+                Files.SelectedItem=Scene;
+            }
             await Task.Yield();
             Files.SelectedItem=Path;
             await Task.Yield();

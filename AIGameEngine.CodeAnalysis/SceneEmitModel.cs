@@ -41,7 +41,13 @@ internal static class SceneEmitEquality{
             return Hash;
         }
     }
-    internal static int OrdinalHash(string?Value)=>Value is null?0:StringComparer.Ordinal.GetHashCode(Value);
+    internal static int OrdinalHash(string?Value){
+        if(Value is null){
+            return 0;
+        }else{
+            return StringComparer.Ordinal.GetHashCode(Value);
+        }
+    }
 }
 /// <summary>ノード1つに載る Component 1つ。生成に必要な情報だけを文字列で持つ。</summary>
 internal readonly struct SceneEmitComponent(string TypeFullyQualifiedName,string EmitExpressionText):IEquatable<SceneEmitComponent>{
@@ -123,9 +129,15 @@ internal readonly struct SceneEmitModel(
     internal readonly string FilePath=FilePath;
     /// <summary>決定論的な整列キー。<c>Collect()</c>の順序に依存しないため。</summary>
     internal readonly int DeclarationPosition=DeclarationPosition;
-    internal string GlobalQualifiedName=>this.Namespace is null
-        ?$"global::{this.ClassName}"
-        :$"global::{this.Namespace}.{this.ClassName}";
+    internal string GlobalQualifiedName{
+        get{
+            if(this.Namespace is null){
+                return$"global::{this.ClassName}";
+            }else{
+                return$"global::{this.Namespace}.{this.ClassName}";
+            }
+        }
+    }
     /// <summary>生成可能か。診断があるか根ノードが取れなかったSceneは何も出さない。</summary>
     internal bool CanEmit=>!this.HasErrors&&this.Root is not null;
     public bool Equals(SceneEmitModel Other){

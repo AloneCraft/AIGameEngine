@@ -81,7 +81,11 @@ public sealed class CharacterMotor{
         if(!Rotation.TryRotate(Logical.Vector3.UnitF,out var Forward)){
             return Logical.Vector3.UnitF;
         }
-        return new Logical.Vector3(Forward.R,LogicalScalar.Zero,Forward.F).TryNormalize(out var Facing)?Facing:Logical.Vector3.UnitF;
+        if(new Logical.Vector3(Forward.R,LogicalScalar.Zero,Forward.F).TryNormalize(out var Facing)){
+            return Facing;
+        }else{
+            return Logical.Vector3.UnitF;
+        }
     }
     private void Configure(in CharacterMotion Settings){
         this.Settings=Settings;
@@ -116,14 +120,22 @@ public sealed class CharacterMotor{
                 return Logical.Vector3.Zero;
             }
             var Braked=Velocity+(Velocity*(-BrakingFriction)-Velocity/Speed*BrakingDeceleration)*DeltaSeconds;
-            return Logical.Vector3.Dot(Braked,Velocity)<=LogicalScalar.Zero?Logical.Vector3.Zero:Braked;
+            if(Logical.Vector3.Dot(Braked,Velocity)<=LogicalScalar.Zero){
+                return Logical.Vector3.Zero;
+            }else{
+                return Braked;
+            }
         }
         var CurrentSpeed=Length(Velocity);
         var Turn=Min(DeltaSeconds*Friction,LogicalScalar.One);
         Velocity-=(Velocity-Direction*CurrentSpeed)*Turn;
         Velocity+=Direction*(Acceleration*DeltaSeconds);
         var NewSpeed=Length(Velocity);
-        return NewSpeed>MaxSpeed?Velocity/NewSpeed*MaxSpeed:Velocity;
+        if(NewSpeed>MaxSpeed){
+            return Velocity/NewSpeed*MaxSpeed;
+        }else{
+            return Velocity;
+        }
     }
     private void Move(ref Logical.Vector3 Position,ref CharacterMotionState State,LogicalScalar DeltaSeconds){
         var Origin=Position;
@@ -438,15 +450,45 @@ public sealed class CharacterMotor{
             Perpendicular=new Logical.Vector3(Facing.F,LogicalScalar.Zero,-Facing.R);
         }
         var Rotated=Facing*StepCos+Perpendicular*StepSin;
-        return Rotated.TryNormalize(out var Result)?Result:Target;
+        if(Rotated.TryNormalize(out var Result)){
+            return Result;
+        }else{
+            return Target;
+        }
     }
     private static LogicalScalar HorizontalDistanceSquared(Logical.Vector3 Left,Logical.Vector3 Right){
         var R=Left.R-Right.R;
         var F=Left.F-Right.F;
         return R*R+F*F;
     }
-    private static LogicalScalar Length(Logical.Vector3 Value)=>LogicalScalar.TrySquareRoot(Value.LengthSquared,out var Result)?Result:LogicalScalar.Zero;
-    private static LogicalScalar Min(LogicalScalar Left,LogicalScalar Right)=>Left<Right?Left:Right;
-    private static LogicalScalar Max(LogicalScalar Left,LogicalScalar Right)=>Left>Right?Left:Right;
-    private static LogicalScalar Clamp(LogicalScalar Value,LogicalScalar Low,LogicalScalar High)=>Value<Low?Low:Value>High?High:Value;
+    private static LogicalScalar Length(Logical.Vector3 Value){
+        if(LogicalScalar.TrySquareRoot(Value.LengthSquared,out var Result)){
+            return Result;
+        }else{
+            return LogicalScalar.Zero;
+        }
+    }
+    private static LogicalScalar Min(LogicalScalar Left,LogicalScalar Right){
+        if(Left<Right){
+            return Left;
+        }else{
+            return Right;
+        }
+    }
+    private static LogicalScalar Max(LogicalScalar Left,LogicalScalar Right){
+        if(Left>Right){
+            return Left;
+        }else{
+            return Right;
+        }
+    }
+    private static LogicalScalar Clamp(LogicalScalar Value,LogicalScalar Low,LogicalScalar High){
+        if(Value<Low){
+            return Low;
+        }else if(Value>High){
+            return High;
+        }else{
+            return Value;
+        }
+    }
 }

@@ -42,7 +42,11 @@ internal sealed class SceneRuntimeComponentMap{
         List<SceneRuntimeComponentPair>Sorted=[..Pairs];
         Sorted.Sort(static(A,B)=>{
             var ByAuthored=string.CompareOrdinal(A.AuthoredFullyQualifiedName,B.AuthoredFullyQualifiedName);
-            return ByAuthored!=0?ByAuthored:string.CompareOrdinal(A.RuntimeFullyQualifiedName,B.RuntimeFullyQualifiedName);
+            if(ByAuthored!=0){
+                return ByAuthored;
+            }else{
+                return string.CompareOrdinal(A.RuntimeFullyQualifiedName,B.RuntimeFullyQualifiedName);
+            }
         });
         Dictionary<string,string>Result=[];
         HashSet<string>Conflicted=[];
@@ -67,8 +71,13 @@ internal sealed class SceneRuntimeComponentMap{
         return new SceneRuntimeComponentMap(Result);
     }
     /// <summary>随伴する実行時Componentの完全修飾名。無ければ<see langword="null"/>。</summary>
-    internal string?TryGetRuntimeComponent(string AuthoredFullyQualifiedName)=>
-        this.RuntimeByAuthored.TryGetValue(AuthoredFullyQualifiedName,out string?Runtime)?Runtime:null;
+    internal string?TryGetRuntimeComponent(string AuthoredFullyQualifiedName){
+        if(this.RuntimeByAuthored.TryGetValue(AuthoredFullyQualifiedName,out string?Runtime)){
+            return Runtime;
+        }else{
+            return null;
+        }
+    }
 }
 /// <summary>
 /// <c>IRuntimeComponent&lt;TAuthored&gt;</c>を実装するstructを構文候補から拾い、
@@ -83,11 +92,13 @@ internal static class SceneRuntimeComponentCollector{
             ||Context.SemanticModel.GetDeclaredSymbol(Declaration)is not INamedTypeSymbol Type){
             return null;
         }
-        return SceneTypePredicates.TryGetAuthoredComponentType(Type,Context.SemanticModel.Compilation,out var Authored)
-            ?new SceneRuntimeComponentPair(
+        if(SceneTypePredicates.TryGetAuthoredComponentType(Type,Context.SemanticModel.Compilation,out var Authored)){
+            return new SceneRuntimeComponentPair(
                 SceneTypePredicates.ToFullyQualifiedName(Authored),
                 SceneTypePredicates.ToFullyQualifiedName(Type),
-                Declaration.Identifier.GetLocation())
-            :null;
+                Declaration.Identifier.GetLocation());
+        }else{
+            return null;
+        }
     }
 }

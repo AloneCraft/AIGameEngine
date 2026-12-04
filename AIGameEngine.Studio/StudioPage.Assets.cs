@@ -119,7 +119,11 @@ public sealed partial class StudioPage{
                 Path.IsPathRooted(Path.GetRelativePath(Common,Source.Path)))){
                 Common=Path.GetDirectoryName(Common);
             }
-            foreach(var Source in Group){this.SourceLabels[Source.Path]=Common==null?Source.Path:Path.GetRelativePath(Common,Source.Path);}
+            foreach(var Source in Group){if(Common==null){
+                this.SourceLabels[Source.Path]=Source.Path;
+            }else{
+                this.SourceLabels[Source.Path]=Path.GetRelativePath(Common,Source.Path);
+            }}
         }
         foreach(var Source in Sources){
             var MatchesSource=(this.SourceLabels.GetValueOrDefault(Source.Path)??Path.GetFileName(Source.Path)).Contains(Query,StringComparison.OrdinalIgnoreCase);
@@ -177,24 +181,56 @@ public sealed partial class StudioPage{
         this.SelectedAssetSource=Source;
         this.AssetDetail.Text=$"{Asset.Kind} · {Asset.Name}\n{Source.Path}\nID: {Source.Id}/{Asset.Id}\n{Asset.Detail}";
         var IsAudio=Asset.Kind==ImportedAsset.AudioKind;
-        this.AssetPreviewButton.Content=IsAudio?"試聴":"拡大プレビュー";
+        if(IsAudio){
+            this.AssetPreviewButton.Content="試聴";
+        }else{
+            this.AssetPreviewButton.Content="拡大プレビュー";
+        }
         this.AssetPreviewButton.IsEnabled=IsAudio||CanPlace(Asset)||Asset.PreviewImage!=null;
-        this.AssetAudioReferenceButton.Visibility=IsAudio?Visibility.Visible:Visibility.Collapsed;
+        if(IsAudio){
+            this.AssetAudioReferenceButton.Visibility=Visibility.Visible;
+        }else{
+            this.AssetAudioReferenceButton.Visibility=Visibility.Collapsed;
+        }
         this.AssetPlaceButton.IsEnabled=CanPlace(Asset);
-        this.AssetDimensionsButton.Visibility=Asset.Box!=null?Visibility.Visible:Visibility.Collapsed;
-        this.AssetBlenderButton.Visibility=Asset.BlenderObject!=null?Visibility.Visible:Visibility.Collapsed;
+        if(Asset.Box!=null){
+            this.AssetDimensionsButton.Visibility=Visibility.Visible;
+        }else{
+            this.AssetDimensionsButton.Visibility=Visibility.Collapsed;
+        }
+        if(Asset.BlenderObject!=null){
+            this.AssetBlenderButton.Visibility=Visibility.Visible;
+        }else{
+            this.AssetBlenderButton.Visibility=Visibility.Collapsed;
+        }
         this.AssetBlenderButton.IsEnabled=Asset.BlenderObject is{Editable:true};
-        this.AssetVrmExportButton.Visibility=GameWorkspace.CanExportVrmAvatar(Source,Asset)?Visibility.Visible:Visibility.Collapsed;
+        if(GameWorkspace.CanExportVrmAvatar(Source,Asset)){
+            this.AssetVrmExportButton.Visibility=Visibility.Visible;
+        }else{
+            this.AssetVrmExportButton.Visibility=Visibility.Collapsed;
+        }
         this.AssetVrmExportForm.Visibility=Visibility.Collapsed;
-        this.AssetApplyButton.Content=Asset.Kind=="アニメーション"?"選択 Entity のアニメーションに割り当て…":"選択 Entity に適用";
-        this.AssetApplyButton.Visibility=Asset.Kind is"アニメーション"or"マテリアル"?Visibility.Visible:Visibility.Collapsed;
+        if(Asset.Kind=="アニメーション"){
+            this.AssetApplyButton.Content="選択 Entity のアニメーションに割り当て…";
+        }else{
+            this.AssetApplyButton.Content="選択 Entity に適用";
+        }
+        if(Asset.Kind is"アニメーション"or"マテリアル"){
+            this.AssetApplyButton.Visibility=Visibility.Visible;
+        }else{
+            this.AssetApplyButton.Visibility=Visibility.Collapsed;
+        }
         this.LoadAssetThumbnail(Source,Asset);
     }
     private void ShowVrmExportForm(object Sender,RoutedEventArgs Args)=>this.Command(Sender,()=>{
         if(this.Game is not{}Game||this.SelectedAssetSource is not{}Source||this.SelectedAsset is not{}Asset||
             !GameWorkspace.CanExportVrmAvatar(Source,Asset)){return;}
         var Name=Path.GetFileNameWithoutExtension(Source.Path);
-        this.AssetVrmMetadata.Visibility=GameWorkspace.VrmExportNeedsMetadata(Asset)?Visibility.Visible:Visibility.Collapsed;
+        if(GameWorkspace.VrmExportNeedsMetadata(Asset)){
+            this.AssetVrmMetadata.Visibility=Visibility.Visible;
+        }else{
+            this.AssetVrmMetadata.Visibility=Visibility.Collapsed;
+        }
         this.AssetVrmOutput.Text=Path.Combine(this.Workspace.GameDirectory(Game),"Exports",Name+".vrm");
         this.AssetVrmName.Text=Name;
         this.AssetVrmAuthor.Text="";
@@ -279,7 +315,11 @@ public sealed partial class StudioPage{
                 break;
             }
         }
-        this.EntityBlenderButton.Visibility=this.SelectedEntityBlenderObject!=null?Visibility.Visible:Visibility.Collapsed;
+        if(this.SelectedEntityBlenderObject!=null){
+            this.EntityBlenderButton.Visibility=Visibility.Visible;
+        }else{
+            this.EntityBlenderButton.Visibility=Visibility.Collapsed;
+        }
         this.EntityBlenderButton.IsEnabled=this.SelectedEntityBlenderObject!=null;
     }
     private void EditEntityBlenderObject(object Sender,RoutedEventArgs Args){
@@ -443,10 +483,13 @@ public sealed partial class StudioPage{
         var(Text,Id)=CreateAssetNode(Scene,Asset,Local);
         this.ShowSceneEdit(Scene,Text,Id);
     }
-    private static(string Text,string Id)CreateAssetNode(Document Scene,ImportedAsset Asset,Vector3 Local)=>
-        Asset.Box is{}Size
-            ?SceneEditing.AddGeneratedBox(Scene,Asset.Name,Size,(decimal)Local.X,(decimal)Local.Y,(decimal)Local.Z)
-            :SceneEditing.AddImportedMesh(Scene,Asset.Name,Asset.AssetPath!,Asset.HasSkin,(decimal)Local.X,(decimal)Local.Y,(decimal)Local.Z);
+    private static(string Text,string Id)CreateAssetNode(Document Scene,ImportedAsset Asset,Vector3 Local){
+        if(Asset.Box is{}Size){
+            return SceneEditing.AddGeneratedBox(Scene,Asset.Name,Size,(decimal)Local.X,(decimal)Local.Y,(decimal)Local.Z);
+        }else{
+            return SceneEditing.AddImportedMesh(Scene,Asset.Name,Asset.AssetPath!,Asset.HasSkin,(decimal)Local.X,(decimal)Local.Y,(decimal)Local.Z);
+        }
+    }
     private async void PreviewSelectedAsset(object Sender,RoutedEventArgs Args){
         try{
             if(this.Game is not{}Game||this.SelectedAsset is not{}Asset){return;}

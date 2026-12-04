@@ -129,6 +129,10 @@ public sealed unsafe partial class StageRenderer{
     /// <summary>試験用: メッシュ <paramref name="MeshIndex"/> で置いているページの数と、ページの総数。</summary>
     internal(int Resident,int Total)VirtualGeometryResidentPagesForTesting(int MeshIndex){
         var Residency=this.VirtualGeometryMeshes[MeshIndex].Residency;
-        return Residency is null?(0,this.VirtualGeometryMeshes[MeshIndex].GroupCount):(Residency.ResidentPageCount,Residency.GroupCount);
+        if(Residency is null){
+            return(0,this.VirtualGeometryMeshes[MeshIndex].GroupCount);
+        }else{
+            return(Residency.ResidentPageCount,Residency.GroupCount);
+        }
     }
 }

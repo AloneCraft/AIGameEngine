@@ -28,15 +28,19 @@ internal static class SceneJsonRuntimeValues{
     private sealed record Reading(Func<string,object>?ParseLogicalScalar=null);
     private static object?Create(Type Type,SceneJsonValue Value,string Where,Reading Reading,SceneAngleUnit?Unit){
         if(Value.Kind==SceneJsonKind.Null){
-            return!Type.IsValueType||Nullable.GetUnderlyingType(Type)is not null
-                ?null
-                :throw Mismatch(Where,Type,"null is only valid for reference and nullable types");
+            if(!Type.IsValueType||Nullable.GetUnderlyingType(Type)is not null){
+                return null;
+            }else{
+                throw Mismatch(Where,Type,"null is only valid for reference and nullable types");
+            }
         }
         if(Nullable.GetUnderlyingType(Type)is{}Underlying){return Create(Underlying,Value,Where,Reading,Unit);}
         if(Type.IsEnum){
-            return Value.Kind==SceneJsonKind.String&&Enum.GetNames(Type).Contains(Value.Text,StringComparer.Ordinal)
-                ?Enum.Parse(Type,Value.Text!)
-                :throw Mismatch(Where,Type,"an enum value is written as the member name string");
+            if(Value.Kind==SceneJsonKind.String&&Enum.GetNames(Type).Contains(Value.Text,StringComparer.Ordinal)){
+                return Enum.Parse(Type,Value.Text!);
+            }else{
+                throw Mismatch(Where,Type,"an enum value is written as the member name string");
+            }
         }
         if(Type==typeof(bool)){
             return Value.Kind switch{
@@ -46,13 +50,19 @@ internal static class SceneJsonRuntimeValues{
             };
         }
         if(Type==typeof(string)){
-            return Value.Kind==SceneJsonKind.String?Value.Text!:throw Mismatch(Where,Type,"expected a string");
+            if(Value.Kind==SceneJsonKind.String){
+                return Value.Text!;
+            }else{
+                throw Mismatch(Where,Type,"expected a string");
+            }
         }
         if(Value.Kind==SceneJsonKind.Number){
             // 回転数の角度はメンバーの単位へ変換し、残りの数値処理規則はそのまま適用する。
-            return Unit is{}AngleUnit&&SceneJsonAngles.IsNumber(Value.Text)
-                ?Number(Type,AngleText(Type,Value.Text!,AngleUnit,Where),Where,Reading)
-                :Number(Type,Value.Text!,Where,Reading);
+            if(Unit is{}AngleUnit&&SceneJsonAngles.IsNumber(Value.Text)){
+                return Number(Type,AngleText(Type,Value.Text!,AngleUnit,Where),Where,Reading);
+            }else{
+                return Number(Type,Value.Text!,Where,Reading);
+            }
         }
         if(Value.Kind==SceneJsonKind.Array){return Collection(Type,Value,Where,Reading,Unit);}
         if(Value.Kind==SceneJsonKind.Object&&(Type.IsValueType||Type.IsClass)){return Object(Type,Value,Where,Reading,Unit);}
@@ -78,11 +88,19 @@ internal static class SceneJsonRuntimeValues{
         if(Type.FullName=="AIGameEngine.Numerics.LogicalScalar"){
             var Bits=Type.GetField("TotalBits",BindingFlags.Public|BindingFlags.Static)?.GetRawConstantValue()is int TotalBits?TotalBits:0;
             var Fraction=Type.GetField("FractionalBits",BindingFlags.Public|BindingFlags.Static)?.GetRawConstantValue()is int FractionalBits?FractionalBits:-1;
-            return SceneJsonFixedAngles.TryTurnsToFixedText(Turns,Unit,Bits,Fraction,out var Fixed)?Fixed:throw Mismatch(Where,Type,"the angle is beyond the selected fixed range");
+            if(SceneJsonFixedAngles.TryTurnsToFixedText(Turns,Unit,Bits,Fraction,out var Fixed)){
+                return Fixed;
+            }else{
+                throw Mismatch(Where,Type,"the angle is beyond the selected fixed range");
+            }
         }
         if(Type==typeof(double)){
             var Converted=SceneJsonAngles.FromTurnsDouble(double.Parse(Turns,RealStyles,CultureInfo.InvariantCulture),Unit);
-            return double.IsFinite(Converted)?Converted.ToString("R",CultureInfo.InvariantCulture):throw Mismatch(Where,Type,"the angle is beyond the range of double");
+            if(double.IsFinite(Converted)){
+                return Converted.ToString("R",CultureInfo.InvariantCulture);
+            }else{
+                throw Mismatch(Where,Type,"the angle is beyond the range of double");
+            }
         }
         return SceneJsonAngles.FromTurns(Turns,Unit).ToString("R",CultureInfo.InvariantCulture);
     }
@@ -99,9 +117,11 @@ internal static class SceneJsonRuntimeValues{
         // 実数はジェネレーターが出力するリテラルと同様に読み込む。指数表記も使える（Convert は decimal に対してそれを拒否する）。また、
         // 型の範囲を超える数値はビルドエラー (SCENE203) であり、.NET の解析では無限大になる。
         if(Type==typeof(float)){
-            return float.TryParse(Text,RealStyles,Culture,out var Single)&&float.IsFinite(Single)
-                ?Single
-                :throw Mismatch(Where,Type,"the number is beyond the range of float");
+            if(float.TryParse(Text,RealStyles,Culture,out var Single)&&float.IsFinite(Single)){
+                return Single;
+            }else{
+                throw Mismatch(Where,Type,"the number is beyond the range of float");
+            }
         }
         if(Type.GetTypeCode(Type)is TypeCode.Double or TypeCode.Decimal){
             return Real(Type,Text)??throw Mismatch(Where,Type,"the number is beyond the range of "+Type.Name);
@@ -117,9 +137,11 @@ internal static class SceneJsonRuntimeValues{
         // float（または float から得られる、より広い実数型）からの暗黙変換が適用される。object または
         // インターフェイス型（IComparable）のメンバーではボックス化し、それ以外では型自身の変換を使う。
         if(Type.IsAssignableFrom(typeof(float))){
-            return float.TryParse(Text,RealStyles,Culture,out var Boxed)&&float.IsFinite(Boxed)
-                ?Boxed
-                :throw Mismatch(Where,Type,"the number is beyond the range of float");
+            if(float.TryParse(Text,RealStyles,Culture,out var Boxed)&&float.IsFinite(Boxed)){
+                return Boxed;
+            }else{
+                throw Mismatch(Where,Type,"the number is beyond the range of float");
+            }
         }
         foreach(var Conversion in Type.GetMethods(BindingFlags.Public|BindingFlags.Static)){
             if(Conversion.Name=="op_Implicit"&&Conversion.ReturnType==Type
@@ -138,9 +160,17 @@ internal static class SceneJsonRuntimeValues{
 #endif
     private static object?Real(Type Type,string Text){
         if(Type.GetTypeCode(Type)==TypeCode.Decimal){
-            return decimal.TryParse(Text,RealStyles,CultureInfo.InvariantCulture,out var Decimal)?Decimal:null;
+            if(decimal.TryParse(Text,RealStyles,CultureInfo.InvariantCulture,out var Decimal)){
+                return Decimal;
+            }else{
+                return null;
+            }
         }
-        return double.TryParse(Text,RealStyles,CultureInfo.InvariantCulture,out var Double)&&double.IsFinite(Double)?Double:null;
+        if(double.TryParse(Text,RealStyles,CultureInfo.InvariantCulture,out var Double)&&double.IsFinite(Double)){
+            return Double;
+        }else{
+            return null;
+        }
     }
     private static object Collection(Type Type,SceneJsonValue Value,string Where,Reading Reading,SceneAngleUnit?Unit){
         var Element=Type.IsArray?Type.GetElementType():ElementType(Type);
@@ -187,10 +217,15 @@ internal static class SceneJsonRuntimeValues{
             &&Method.GetParameters()is[{}First,..]&&First.ParameterType.IsAssignableFrom(Element)
             &&Method.GetParameters().Skip(1).All(static Parameter=>Parameter.IsOptional));
     /// <summary><c>[CollectionBuilder]</c> 属性が指定するビルダー型。ゲーム自身の読み込み規則に合わせ、名前で照合する。</summary>
-    private static Type?CollectionBuilder(Type Type)=>
-        (Type.IsGenericType?Type.GetGenericTypeDefinition():Type).CustomAttributes
+    private static Type?CollectionBuilder(Type Type){
+        if((Type.IsGenericType?Type.GetGenericTypeDefinition():Type).CustomAttributes
             .FirstOrDefault(static Attribute=>Attribute.AttributeType.FullName=="System.Runtime.CompilerServices.CollectionBuilderAttribute")
-            ?.ConstructorArguments is[{Value:Type Builder},..]?Builder:null;
+            ?.ConstructorArguments is[{Value:Type Builder},..]){
+            return Builder;
+        }else{
+            return null;
+        }
+    }
     private static Type?ElementType(Type Type)=>
         Type.GetInterfaces().Prepend(Type)
             .FirstOrDefault(static Interface=>Interface.IsGenericType&&Interface.GetGenericTypeDefinition()==typeof(IEnumerable<>))
@@ -267,7 +302,11 @@ internal static class SceneJsonRuntimeValues{
                 BestCount=Count;
             }
         }
-        return BestCount>0?Best:null;
+        if(BestCount>0){
+            return Best;
+        }else{
+            return null;
+        }
     }
     /// <summary>キーが示す設定可能なメンバー。C# 名、または角度なら単位語を除いたキーで指定する。</summary>
     private static MemberInfo?FindSettableMember(Type Type,string Name){
@@ -281,13 +320,22 @@ internal static class SceneJsonRuntimeValues{
     }
     private static MemberInfo?FindSettableMemberNamed(Type Type,string Name){
         if(Type.GetField(Name,BindingFlags.Public|BindingFlags.Instance)is{IsInitOnly:false,IsLiteral:false}Field){return Field;}
-        return Type.GetProperty(Name,BindingFlags.Public|BindingFlags.Instance)is{SetMethod.IsPublic:true}Property?Property:null;
+        if(Type.GetProperty(Name,BindingFlags.Public|BindingFlags.Instance)is{SetMethod.IsPublic:true}Property){
+            return Property;
+        }else{
+            return null;
+        }
     }
     /// <summary>ジェネレーターの規則に従う、メンバーまたはコンストラクターパラメーターのキー (<c>SceneJsonSceneAnalyzer.KeyOf</c>)。</summary>
-    private static string KeyOf(Type Type,string Name,IEnumerable<CustomAttributeData>Attributes)=>
-        AngleUnitOf(Attributes)is null?Name:SceneJsonAngles.KeyFor(Name,Key=>
+    private static string KeyOf(Type Type,string Name,IEnumerable<CustomAttributeData>Attributes){
+        if(AngleUnitOf(Attributes)is null){
+            return Name;
+        }else{
+            return SceneJsonAngles.KeyFor(Name,Key=>
             Type.GetMember(Key,BindingFlags.Public|BindingFlags.NonPublic|BindingFlags.Instance|BindingFlags.Static).Length>0
             ||Type.GetConstructors(BindingFlags.Public|BindingFlags.Instance).Any(Constructor=>Constructor.GetParameters().Any(Parameter=>Parameter.Name==Key)));
+        }
+    }
     /// <summary>C# の名前の角度キー（例 <c>YawDegrees</c>）。生成器と同じく読まず、単位語を省いたキーを求める（ADR-0098 §5 規則 2）。</summary>
     private static InvalidOperationException RetiredAngleKey(string Where,Type Type,string Name,string Key)=>
         Mismatch(Where,Type,$"the angle key '{Name}' is no longer read; write it as '{Key}'");

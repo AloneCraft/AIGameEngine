@@ -279,7 +279,11 @@ internal sealed unsafe class StageAtmosphere:IDisposable{
         Pass4[0]=Pass;
         Pass4[1]=Width;
         Pass4[2]=Height;
-        Pass4[3]=UseExposureState?1u:0u;
+        if(UseExposureState){
+            Pass4[3]=1u;
+        }else{
+            Pass4[3]=0u;
+        }
         // M0110：雲のあるフレームでは雲の目標を設定する（雲がない場合はゼロにするため、合成とスカイライトが雲を読み飛ばす）。スカイスフィアも設定する。
         var Clouds=Frame.Clouds;
         var Bottom=Atmosphere.BottomRadiusKm;
@@ -293,7 +297,11 @@ internal sealed unsafe class StageAtmosphere:IDisposable{
         Write(21,new Vector3(CameraKm.X,CameraKm.Y,WindKm.X),WindKm.Y);
         var Update=(uint*)(Target+88);
         Update[0]=CloudPhase;
-        Update[1]=CloudEverything?1u:0u;
+        if(CloudEverything){
+            Update[1]=1u;
+        }else{
+            Update[1]=0u;
+        }
         Update[2]=(uint)this.CloudPanoramaWidth;
         Update[3]=(uint)this.CloudPanoramaHeight;
         var Sphere=Frame.SkySphere;

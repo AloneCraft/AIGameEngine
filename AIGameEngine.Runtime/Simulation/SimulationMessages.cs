@@ -16,7 +16,11 @@ public sealed class SimulationCommandBuffer<T>{
                 int Result=Left.TargetTick.CompareTo(Right.TargetTick);
                 if(Result!=0){return Result;}
                 Result=Left.SourceStableId.CompareTo(Right.SourceStableId);
-                return Result!=0?Result:Left.Sequence.CompareTo(Right.Sequence);
+                if(Result!=0){
+                    return Result;
+                }else{
+                    return Left.Sequence.CompareTo(Right.Sequence);
+                }
             });
         }
         int RemoveCount=0;
@@ -43,7 +47,11 @@ public static class SimulationEventOrder{
             Result=Left.DomainId.CompareTo(Right.DomainId);
             if(Result!=0){return Result;}
             Result=Left.PairId.CompareTo(Right.PairId);
-            return Result!=0?Result:Left.Type.CompareTo(Right.Type);
+            if(Result!=0){
+                return Result;
+            }else{
+                return Left.Type.CompareTo(Right.Type);
+            }
         });
     }
 }

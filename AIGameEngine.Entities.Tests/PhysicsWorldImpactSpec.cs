@@ -1302,7 +1302,12 @@ public sealed class PhysicsWorldImpactSpec{
         var BodyId=new Entity(1,1);
         var Quantum=LogicalScalar.FromSingle(MathF.ScaleB(1,-LogicalScalar.FractionalBits));
         var Box=Shape==ColliderShape.Box;
-        LogicalScalar Mass=Box?3:10;
+        LogicalScalar Mass;
+        if(Box){
+            Mass=3;
+        }else{
+            Mass=10;
+        }
         var Body=Sphere(BodyId,1,Mass,default,default)with{
             Collider=Box?new Collider{Shape=Shape,HalfExtents=new(1,2,3)}
                 :new Collider{Shape=Shape,Radius=1,HalfHeight=1},

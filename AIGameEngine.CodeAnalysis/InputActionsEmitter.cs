@@ -260,8 +260,20 @@ internal static class InputActionsEmitter{
             string Key(int Code)=>$"new {Core}.InputControl({Core}.InputDeviceKind.Keyboard, {Adapter}.KeyCode(0x{Code:X2}))";
             string Negate="new "+Input+".InputNegateModifier()";
             string Swizzle="new "+Input+".InputSwizzleModifier()";
-            string[]InvertItems(PadBinding Pad)=>Pad.Invert?new[]{Negate}:Array.Empty<string>();
-            string Modifiers(params string[]Items)=>Items.Length==0?string.Empty:$", Modifiers: new {Input}.InputModifier[] {{ {string.Join(", ",Items)} }}";
+            string[]InvertItems(PadBinding Pad){
+                if(Pad.Invert){
+                    return new[]{Negate};
+                }else{
+                    return Array.Empty<string>();
+                }
+            }
+            string Modifiers(params string[]Items){
+                if(Items.Length==0){
+                    return string.Empty;
+                }else{
+                    return$", Modifiers: new {Input}.InputModifier[] {{ {string.Join(", ",Items)} }}";
+                }
+            }
             string PadButtonCode(string Pad)=>Pad switch{"South"=>"Gamepad_FaceButton_Bottom","East"=>"Gamepad_FaceButton_Right","West"=>"Gamepad_FaceButton_Left","LeftShoulder"=>"Gamepad_LeftShoulder","RightShoulder"=>"Gamepad_RightShoulder","Back"=>"Gamepad_Special_Left","Start"=>"Gamepad_Special_Right",_=>"Gamepad_FaceButton_Top"};
             string PadButton(PadBinding Pad)=>$"new {Core}.InputControl({Core}.InputDeviceKind.Gamepad, \"{PadButtonCode(Pad.Pad)}\")";
             if(this.Kind==FieldKind.Stick){

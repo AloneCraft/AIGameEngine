@@ -55,7 +55,11 @@ public sealed partial class BrowserFilesPane{
         this.PlacementSurface=null;
         this.SceneHistory.Open(null,this.IsScene?this.Current!.Path:null);
         this.UpdateSceneHistoryControls(this.Initialized&&!this.Busy);
-        this.SceneMode.Visibility=this.IsScene?Visibility.Visible:Visibility.Collapsed;
+        if(this.IsScene){
+            this.SceneMode.Visibility=Visibility.Visible;
+        }else{
+            this.SceneMode.Visibility=Visibility.Collapsed;
+        }
         this.Preview.Visibility=this.SceneMode.Visibility;
         this.UpdatePlaceModelButton(this.Initialized&&!this.Busy);
         this.PendingSelection=null;
@@ -104,7 +108,11 @@ public sealed partial class BrowserFilesPane{
     private static string SceneProjectPrefix(string Path){
         var Segments=Path.Split('/');
         var Scenes=Array.FindLastIndex(Segments,Name=>Name.Equals("Scenes",StringComparison.OrdinalIgnoreCase));
-        return Scenes>0?string.Join('/',Segments.Take(Scenes))+"/":"";
+        if(Scenes>0){
+            return string.Join('/',Segments.Take(Scenes))+"/";
+        }else{
+            return"";
+        }
     }
     private void DisplayPreview(Document Draft,string?Id,bool OpenViewport){
         var Geometry=ScenePreviewGeometry.Read(Draft.Text,Path=>this.PreviewModels.GetValueOrDefault(Path));
@@ -167,12 +175,19 @@ public sealed partial class BrowserFilesPane{
         this.SetCollisionMeshButton.IsEnabled=false;
         this.ManualSunButton.Visibility=Visibility.Collapsed;
         try{
-            this.NodeComponents=this.SelectedNode is{}Node?SceneEditing.Inspect(this.SceneDraft(),Node.Id):null;
+            if(this.SelectedNode is{}Node){
+                this.NodeComponents=SceneEditing.Inspect(this.SceneDraft(),Node.Id);
+            }else{
+                this.NodeComponents=null;
+            }
             this.AddCollider.IsEnabled=this.SelectedNode!=null;
             this.SetCollisionMeshButton.IsEnabled=this.NodeComponents is{}Data&&SceneEditing.CanSetCollisionMesh(Data);
             this.DistanceJointButton.IsEnabled=this.SelectedNode is{}Owner&&SceneEditing.DistanceJointTargets(this.SceneDraft(),Owner.Id).Length!=0;
-            this.DistanceJointButton.Content=this.NodeComponents is{}JointOwner&&SceneEditing.HasDistanceJoint(JointOwner)
-                ?"ジョイントの接続先を変更":"距離ジョイントを追加";
+            if(this.NodeComponents is{}JointOwner&&SceneEditing.HasDistanceJoint(JointOwner)){
+                this.DistanceJointButton.Content="ジョイントの接続先を変更";
+            }else{
+                this.DistanceJointButton.Content="距離ジョイントを追加";
+            }
             if(this.NodeComponents?["components"]is JsonArray Items){
                 foreach(var Item in Items.OfType<JsonObject>()){
                     if((string?)Item["type"]==SceneEditing.SunPositionType&&Item["members"]?["Mode"]?.ToString()=="Geographic"){
@@ -239,9 +254,21 @@ public sealed partial class BrowserFilesPane{
         this.NumericMemberFields.Children.Clear();
         bool Coordinate=Editable&&StudioNumberFormat.IsCoordinateMember(this.MemberName!);
         bool Numeric=Value!=null&&IsNumeric(Value,Coordinate);
-        this.NumericMemberFields.Visibility=Numeric?Visibility.Visible:Visibility.Collapsed;
-        this.MemberValue.Visibility=Numeric?Visibility.Collapsed:Visibility.Visible;
-        this.MemberValue.Text=Editable&&!Numeric?Value?.ToJsonString(new JsonSerializerOptions{WriteIndented=true})??"null":"";
+        if(Numeric){
+            this.NumericMemberFields.Visibility=Visibility.Visible;
+        }else{
+            this.NumericMemberFields.Visibility=Visibility.Collapsed;
+        }
+        if(Numeric){
+            this.MemberValue.Visibility=Visibility.Collapsed;
+        }else{
+            this.MemberValue.Visibility=Visibility.Visible;
+        }
+        if(Editable&&!Numeric){
+            this.MemberValue.Text=Value?.ToJsonString(new JsonSerializerOptions{WriteIndented=true})??"null";
+        }else{
+            this.MemberValue.Text="";
+        }
         if(Numeric){AddFields(Value!,[]);}
         void AddFields(JsonNode Node,string[]Path){
             if(Node is JsonObject Children){
@@ -255,7 +282,12 @@ public sealed partial class BrowserFilesPane{
                 Foreground=new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.Colors.White)};
             Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(Box,Path.Length==0?Label:this.MemberName+"."+Key);
             var Edited=Edits?.GetValueOrDefault(Key);
-            FrameworkElement Control=Coordinate?StudioCoordinateField.Create(Box,Edited??Raw,this.CoordinateDigits):Box;
+            FrameworkElement Control;
+            if(Coordinate){
+                Control=StudioCoordinateField.Create(Box,Edited??Raw,this.CoordinateDigits);
+            }else{
+                Control=Box;
+            }
             this.NumericInputs.Add(new(Path,Node,Box,Raw));
             // 表示桁数を変更しても、反映前の入力（編集中の符号や桁を含む）を保持する。
             if(Edited!=null){Box.Text=Edited;}
@@ -274,8 +306,13 @@ public sealed partial class BrowserFilesPane{
             try{return JsonNode.Parse(Node.GetValue<string>())?.GetValueKind()==JsonValueKind.Number;}catch(JsonException){return false;}
         }
     }
-    private JsonNode?PlaybackDefault(string Member)=>this.ComponentType==ComponentForms.LocomotionType
-        ?ComponentForms.LocomotionPlaybackFields.FirstOrDefault(Field=>Field.Member==Member)?.DefaultValue():null;
+    private JsonNode?PlaybackDefault(string Member){
+        if(this.ComponentType==ComponentForms.LocomotionType){
+            return ComponentForms.LocomotionPlaybackFields.FirstOrDefault(Field=>Field.Member==Member)?.DefaultValue();
+        }else{
+            return null;
+        }
+    }
     private void ApplySceneMember(object Sender,RoutedEventArgs Args)=>this.EditScene(()=>{
         if(this.SelectedNode is not{}Node||this.ComponentType is not{}Type||this.MemberName is not{}Member){return;}
         var Previous=this.CurrentMembers![Member];
@@ -287,7 +324,12 @@ public sealed partial class BrowserFilesPane{
             JsonNode?Number;
             try{Number=JsonNode.Parse(Text);}catch(JsonException){throw new InvalidDataException(Member+" には数値を入力してください。");}
             if(Number?.GetValueKind()!=JsonValueKind.Number){throw new InvalidDataException(Member+" には数値を入力してください。");}
-            JsonNode NewValue=Input.Original.GetValueKind()==JsonValueKind.String?JsonValue.Create(Text)!:Number;
+            JsonNode NewValue;
+            if(Input.Original.GetValueKind()==JsonValueKind.String){
+                NewValue=JsonValue.Create(Text)!;
+            }else{
+                NewValue=Number;
+            }
             if(Input.Path.Length==0){Value=NewValue;continue;}
             var Parent=Value!;
             foreach(var Segment in Input.Path[..^1]){Parent=Parent[Segment]!;}

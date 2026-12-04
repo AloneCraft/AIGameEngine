@@ -48,7 +48,11 @@ public sealed partial class StudioPage{
     private void DrawPhysicsOverlay(){
         if(this.PhysicsOverlayPoints.Count==0){return;}
         var Enabled=this.PhysicsOverlayToggle.IsChecked==true&&this.SceneGeometry!=null;
-        this.PhysicsViewportMarkers.Visibility=Enabled&&this.NavigationPreview.IsWebGpuInitialized==true?Visibility.Visible:Visibility.Collapsed;
+        if(Enabled&&this.NavigationPreview.IsWebGpuInitialized==true){
+            this.PhysicsViewportMarkers.Visibility=Visibility.Visible;
+        }else{
+            this.PhysicsViewportMarkers.Visibility=Visibility.Collapsed;
+        }
         if(!Enabled){return;}
         foreach(var(Position,Marker)in this.PhysicsOverlayPoints){
             if(this.SceneGeometry!.TryProjectPosition(Position,out var Relative)

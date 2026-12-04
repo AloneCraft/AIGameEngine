@@ -44,8 +44,16 @@ public sealed partial class StudioPage{
     }
     private void Present(IEnumerable<Choice>Values){
         var Items=Values.ToArray();
-        this.Suggestions.ItemsSource=Items;this.Suggestions.SelectedIndex=Items.Length==0?-1:0;
-        this.Suggestions.Visibility=Items.Length==0?Visibility.Collapsed:Visibility.Visible;
+        this.Suggestions.ItemsSource=Items;if(Items.Length==0){
+            this.Suggestions.SelectedIndex=-1;
+        }else{
+            this.Suggestions.SelectedIndex=0;
+        }
+        if(Items.Length==0){
+            this.Suggestions.Visibility=Visibility.Collapsed;
+        }else{
+            this.Suggestions.Visibility=Visibility.Visible;
+        }
         if(Items.Length==0){this.Status.Text="該当する候補はありません。";}
     }
     private async void ChooseSuggestion(object Sender,ItemClickEventArgs Args){
@@ -74,7 +82,12 @@ public sealed partial class StudioPage{
         if(Args.Key==VirtualKey.Escape){Args.Handled=true;this.HideSuggestions();}
         if(Args.Key is VirtualKey.Down or VirtualKey.Up){
             Args.Handled=true;
-            int Direction=Args.Key==VirtualKey.Down?1:-1;
+            int Direction;
+            if(Args.Key==VirtualKey.Down){
+                Direction=1;
+            }else{
+                Direction=-1;
+            }
             this.Suggestions.SelectedIndex=Math.Clamp(this.Suggestions.SelectedIndex+Direction,0,this.Suggestions.Items.Count-1);
             this.Suggestions.ScrollIntoView(this.Suggestions.SelectedItem);
         }
@@ -103,7 +116,11 @@ public sealed partial class StudioPage{
                 var Replacement=Item.TryGetProperty("insertText",out var Insert)?Insert.GetString()!:I.GetProperty("label").GetString()!;
                 var Range=JsonSerializer.SerializeToElement(new{start=CSharpSession.Position(C.Text,Start),end=CSharpSession.Position(C.Text,C.Cursor)});
                 if(Item.TryGetProperty("textEdit",out var Edit)){
-                    Range=Edit.TryGetProperty("range",out var Standard)?Standard:Edit.GetProperty("replace");Replacement=Edit.GetProperty("newText").GetString()!;
+                    if(Edit.TryGetProperty("range",out var Standard)){
+                        Range=Standard;
+                    }else{
+                        Range=Edit.GetProperty("replace");
+                    }Replacement=Edit.GetProperty("newText").GetString()!;
                 }
                 var Changes=new List<JsonElement>{JsonSerializer.SerializeToElement(new{range=Range,newText=Replacement})};
                 var Caret=CSharpSession.Offset(C.Text,Range.GetProperty("start"))+Replacement.Length;

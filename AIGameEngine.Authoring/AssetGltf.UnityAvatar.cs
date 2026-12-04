@@ -2,8 +2,15 @@ using System.Text.Json.Nodes;
 using AIGameEngine.Contracts;
 namespace AIGameEngine.Authoring;
 internal sealed partial class AssetGltf{
-    private JsonObject?UnityAvatar=>
-        Model["extras"]is JsonObject Extras?Extras[HumanoidBones.UnityGltfExtras]as JsonObject:null;
+    private JsonObject?UnityAvatar{
+        get{
+            if(Model["extras"]is JsonObject Extras){
+                return Extras[HumanoidBones.UnityGltfExtras]as JsonObject;
+            }else{
+                return null;
+            }
+        }
+    }
     private void IncludeUnityAvatar(string PathName){
         var Companion=PathName+".unity-avatar.json";
         if(File.Exists(Companion)){
@@ -70,6 +77,10 @@ internal sealed partial class AssetGltf{
             "RightThumbIntermediate"=>nameof(HumanoidBone.RightThumbProximal),
             _=>Name
         };
-        return Enum.TryParse<HumanoidBone>(Name,out var Role)&&Name==Role.ToString()?Role:null;
+        if(Enum.TryParse<HumanoidBone>(Name,out var Role)&&Name==Role.ToString()){
+            return Role;
+        }else{
+            return null;
+        }
     }
 }

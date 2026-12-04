@@ -39,7 +39,11 @@ public sealed class Skeleton{
         this.ExtraPaletteJoints=ExtraPaletteJoints;
         this.Root=Root;
         this.HasExplicitHumanoid=Avatar is not null;
-        this.Humanoid=Avatar is null?HumanoidBones.FindUnrealMannequin(Names):Avatar.Bones.ToDictionary(Bone=>Bone.Bone,Bone=>Bone.JointIndex);
+        if(Avatar is null){
+            this.Humanoid=HumanoidBones.FindUnrealMannequin(Names);
+        }else{
+            this.Humanoid=Avatar.Bones.ToDictionary(Bone=>Bone.Bone,Bone=>Bone.JointIndex);
+        }
         this.IndexByName=[];
         for(var Joint=0;Joint<Names.Length;Joint++){
             this.IndexByName.TryAdd(Names[Joint],Joint);
@@ -57,7 +61,13 @@ public sealed class Skeleton{
     public Matrix4x4 RootTransform=>this.Root;
     /// <summary>すべての親がその子より前に来る順序で並べたジョイント。</summary>
     public ReadOnlySpan<int>ParentsFirstOrder=>this.EvaluationOrder;
-    public int IndexOf(string Name)=>this.IndexByName.TryGetValue(Name,out var Index)?Index:-1;
+    public int IndexOf(string Name){
+        if(this.IndexByName.TryGetValue(Name,out var Index)){
+            return Index;
+        }else{
+            return-1;
+        }
+    }
     public static Skeleton FromModel(ModelSkeletonData Data,ModelSkinData Skin)=>FromModel(Data,Skin,null);
     internal static Skeleton FromModel(ModelSkeletonData Data,ModelSkinData Skin,ModelAvatarData?Avatar){
         ArgumentNullException.ThrowIfNull(Data);ArgumentNullException.ThrowIfNull(Skin);

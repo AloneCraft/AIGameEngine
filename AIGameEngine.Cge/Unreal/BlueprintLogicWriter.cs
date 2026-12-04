@@ -72,7 +72,13 @@ public static class BlueprintLogicWriter{
             Builder.Append(Indent).Append(Key).Append(" = ").Append(Trim(Value)).Append('\n');
         }
     }
-    private static string Trim(string Value)=>Value.Length>MaxValueLength?Value[..MaxValueLength]+" …":Value;
+    private static string Trim(string Value){
+        if(Value.Length>MaxValueLength){
+            return Value[..MaxValueLength]+" …";
+        }else{
+            return Value;
+        }
+    }
     private static void WriteGraph(StringBuilder Builder,T3dObject Graph){
         Builder.Append("\n## ").Append(Graph.Class).Append(' ').Append(Graph.Name).Append(" (").Append(Graph.Path).Append(")\n");
         var Nodes=Graph.Children.Where(static Child=>Child.Pins.Count>0||Child.Class.Contains("Comment",StringComparison.Ordinal)).ToList();
@@ -113,7 +119,11 @@ public static class BlueprintLogicWriter{
     /// <summary>入口が渡すデータのピン(入力の値、関数の引数など)。</summary>
     private static string EntryOutputs(T3dObject Entry){
         var Outputs=Entry.Pins.Where(static Pin=>Pin.IsOutput&&!Pin.IsExec&&!Pin.Hidden).Select(static Pin=>Pin.Name).ToList();
-        return Outputs.Count==0?string.Empty:" ("+string.Join(", ",Outputs)+")";
+        if(Outputs.Count==0){
+            return string.Empty;
+        }else{
+            return" ("+string.Join(", ",Outputs)+")";
+        }
     }
     private static void WriteStateMachine(StringBuilder Builder,T3dObject Graph,GraphContext Context){
         var States=Graph.Children.Where(static Child=>Child.Class is"AnimStateNode"or"AnimStateConduitNode"or"AnimStateAliasNode").ToList();
@@ -151,7 +161,11 @@ public static class BlueprintLogicWriter{
             return"alias "+Alias;
         }
         var Bound=State.Property("BoundGraph");
-        return Bound.Length>0?T3dDocument.ShortName(Bound):State.Name;
+        if(Bound.Length>0){
+            return T3dDocument.ShortName(Bound);
+        }else{
+            return State.Name;
+        }
     }
     /// <summary>アニメーションのグラフ: 出力(Root・StateResult)から入力のポーズへさかのぼり、各ノードの設定(Node=…)を添える。</summary>
     private static void WritePoseTree(StringBuilder Builder,List<T3dObject>Nodes,GraphContext Context){
@@ -198,7 +212,13 @@ public static class BlueprintLogicWriter{
         }
     }
     private sealed class GraphContext(Dictionary<string,T3dObject>ByName){
-        public T3dObject?Node(string Name)=>ByName.TryGetValue(Name,out var Node)?Node:null;
+        public T3dObject?Node(string Name){
+            if(ByName.TryGetValue(Name,out var Node)){
+                return Node;
+            }else{
+                return null;
+            }
+        }
         public string Label(T3dObject Node){
             string Short(string Key)=>T3dDocument.ShortName(Node.Property(Key));
             switch(Node.Class){
@@ -293,7 +313,11 @@ public static class BlueprintLogicWriter{
         }
         private static string MacroName(string Reference){
             var Fields=T3dDocument.ParseStruct(Reference);
-            return Fields.TryGetValue("MacroGraph",out var Graph)?T3dDocument.ShortName(Graph):"?";
+            if(Fields.TryGetValue("MacroGraph",out var Graph)){
+                return T3dDocument.ShortName(Graph);
+            }else{
+                return"?";
+            }
         }
         private static bool IsPure(T3dObject Node)=>!Node.Pins.Any(static Pin=>Pin.IsExec);
         private static bool IsBranching(T3dObject Node)=>Node.Pins.Count(static Pin=>Pin.IsExec&&Pin.IsOutput)>1;
@@ -364,7 +388,11 @@ public static class BlueprintLogicWriter{
         }
         private string Target(T3dObject Node){
             var Self=Node.Pins.FirstOrDefault(static Pin=>Pin.Name=="self"&&!Pin.IsOutput);
-            return Self is not null&&Self.Links.Count>0?this.Expression(Self,1)+".":string.Empty;
+            if(Self is not null&&Self.Links.Count>0){
+                return this.Expression(Self,1)+".";
+            }else{
+                return string.Empty;
+            }
         }
         public string Arguments(T3dObject Node,int Depth){
             var Parts=new List<string>();
@@ -409,7 +437,11 @@ public static class BlueprintLogicWriter{
             }
             var Outputs=Source.Pins.Count(static Candidate=>Candidate.IsOutput&&!Candidate.Hidden);
             var Call=this.Target(Source)+this.Label(Source)+this.Arguments(Source,Depth);
-            return Outputs>1?Call+"."+PinName:Call;
+            if(Outputs>1){
+                return Call+"."+PinName;
+            }else{
+                return Call;
+            }
         }
     }
 }

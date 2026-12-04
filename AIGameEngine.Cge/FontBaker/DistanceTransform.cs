@@ -8,7 +8,11 @@ internal static class DistanceTransform{
     internal static float[]SquaredDistanceToSet(bool[]Set,int Width,int Height){
         if(Set.Length!=Width*Height){throw new ArgumentException("The mask must be width × height.",nameof(Set));}
         float[]Grid=new float[Set.Length];
-        for(int Index=0;Index<Grid.Length;Index++){Grid[Index]=Set[Index]?0f:Infinity;}
+        for(int Index=0;Index<Grid.Length;Index++){if(Set[Index]){
+            Grid[Index]=0f;
+        }else{
+            Grid[Index]=Infinity;
+        }}
         int Longest=Math.Max(Width,Height);
         float[]Column=new float[Longest];
         float[]Output=new float[Longest];
@@ -36,9 +40,11 @@ internal static class DistanceTransform{
         float[]ToOutside=SquaredDistanceToSet(Outside,Width,Height);
         float[]Result=new float[Inside.Length];
         for(int Index=0;Index<Result.Length;Index++){
-            Result[Index]=Inside[Index]
-                ?MathF.Min(MathF.Sqrt(ToOutside[Index]),1e6f)-0.5f
-                :-(MathF.Min(MathF.Sqrt(ToInside[Index]),1e6f)-0.5f);
+            if(Inside[Index]){
+                Result[Index]=MathF.Min(MathF.Sqrt(ToOutside[Index]),1e6f)-0.5f;
+            }else{
+                Result[Index]=-(MathF.Min(MathF.Sqrt(ToInside[Index]),1e6f)-0.5f);
+            }
         }
         return Result;
     }

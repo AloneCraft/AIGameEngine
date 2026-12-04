@@ -13,7 +13,11 @@ internal static class ModelClipSplitter{
             T Sample(float Time){
                 if(Time<=Keys.Times[0]){return Keys.Values[0];}
                 for(var I=1;I<Keys.Times.Length;I++){
-                    if(Time<=Keys.Times[I]){return Keys.Interpolation==ModelInterpolation.Step?Keys.Values[I-1]:Blend(Keys.Values[I-1],Keys.Values[I],(Time-Keys.Times[I-1])/(Keys.Times[I]-Keys.Times[I-1]));}
+                    if(Time<=Keys.Times[I]){if(Keys.Interpolation==ModelInterpolation.Step){
+                        return Keys.Values[I-1];
+                    }else{
+                        return Blend(Keys.Values[I-1],Keys.Values[I],(Time-Keys.Times[I-1])/(Keys.Times[I]-Keys.Times[I-1]));
+                    }}
                 }
                 return Keys.Values[^1];
             }

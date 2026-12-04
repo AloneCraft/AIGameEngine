@@ -398,7 +398,15 @@ public sealed unsafe partial class StageRenderer:IDisposable{
     public int DistanceFieldMeshCount=>this.GlobalDistanceField?.MeshesWithFields??0;
     /// <summary>直近フレームのグローバル距離場にあるオブジェクト数（距離場がなければ0）。</summary>
     public int DistanceFieldObjectCount=>this.GlobalDistanceField?.LastFieldObjects??0;
-    internal ulong CompletedFence=>this.Fence==null?0:this.Fence->GetCompletedValue();
+    internal ulong CompletedFence{
+        get{
+            if(this.Fence==null){
+                return 0;
+            }else{
+                return this.Fence->GetCompletedValue();
+            }
+        }
+    }
     public PixelReadbackResult?LastCapturedFrame{get;private set;}
     internal ShaderArtifactPackage LastKnownGoodShaderArtifact=>
         this.LastKnownGoodShaderPackage
@@ -1254,9 +1262,11 @@ private void LoadShaderArtifact(string ShaderArtifactPath){
         this.MaterialMetallicFactors[I]=Material.MetallicFactor;
         this.MaterialWorldGrids[I]=Material.WorldGrid;
         this.MaterialWorldGridAnchors[I]=Vector3.Zero;
-        this.MaterialEmissiveNits[I]=Material.EmissiveNits!=Vector3.Zero
-            ?Material.EmissiveNits
-            :Material.EmissiveFactor*GltfImportEmissiveDefaultNits;
+        if(Material.EmissiveNits!=Vector3.Zero){
+            this.MaterialEmissiveNits[I]=Material.EmissiveNits;
+        }else{
+            this.MaterialEmissiveNits[I]=Material.EmissiveFactor*GltfImportEmissiveDefaultNits;
+        }
         // スロット0（ベースカラー）と3（発光）はsRGB色。1（法線）と2（metallic-roughness）はリニアデータ。
         // ミップの平均方法も色空間で決まる（M0110）。
         // 見え方は材質のどの欄で使うかで決まる。基本色と発光は sRGB、法線と metallic・粗さはそのままの値。
@@ -1542,7 +1552,15 @@ private void LoadShaderArtifact(string ShaderArtifactPath){
         this.RetainedViewSource=Source;
     }
     /// <summary>ビューの元を解決するときの幅。影の比較表示では左右に分けるので半分。</summary>
-    private int ViewSourceWidth=>this.ShadowSettings.Compare?Math.Max(1,this.Width/2):this.Width;
+    private int ViewSourceWidth{
+        get{
+            if(this.ShadowSettings.Compare){
+                return Math.Max(1,this.Width/2);
+            }else{
+                return this.Width;
+            }
+        }
+    }
     /// <summary>描画面の大きさ（試験の補助が、ビューの元を使わない行列のビューを解決するため）。</summary>
     internal(int Width,int Height)SurfaceSize=>(this.Width,this.Height);
     /// <summary>現在のフレームスロットに、検証済みのメインビューをアップロードする。</summary>
@@ -1569,8 +1587,15 @@ private void LoadShaderArtifact(string ShaderArtifactPath){
     /// 空の方向と太陽カスケードに使う、逆行列可能な投影行列。対数透視投影では物理的な遠クリップ面によって元の行列がfloatで特異になる場合があるため、
     /// 補助クリップ範囲を使う。
     /// </summary>
-    private Matrix4x4 InvertibleViewProjection=>
-        this.CurrentViewDepth.Encoding==RenderDepthEncoding.Logarithmic?this.CurrentAuxiliaryViewProjection:this.CurrentViewProjection;
+    private Matrix4x4 InvertibleViewProjection{
+        get{
+            if(this.CurrentViewDepth.Encoding==RenderDepthEncoding.Logarithmic){
+                return this.CurrentAuxiliaryViewProjection;
+            }else{
+                return this.CurrentViewProjection;
+            }
+        }
+    }
     private void WriteViewDepth(uint FrameIndex){
         var Depth=this.CurrentViewDepth;
         var DepthEncoding0=Depth.Packet0;
@@ -1662,10 +1687,13 @@ private void LoadShaderArtifact(string ShaderArtifactPath){
         }
         this.MaterialWorldGridAnchors[MaterialIndex]=Anchor;
     }
-    private Vector3 AttenuateForAtmosphere(Vector3 DirectionTowardLight,Vector3 ColorTimesIntensity)=>
-        this.EnvironmentSettings.Atmosphere is SkyAtmosphereSettings Atmosphere
-            ?ColorTimesIntensity*AtmosphereTransmittance.Evaluate(Atmosphere,this.CameraAltitudeMeters,DirectionTowardLight)
-            :ColorTimesIntensity;
+    private Vector3 AttenuateForAtmosphere(Vector3 DirectionTowardLight,Vector3 ColorTimesIntensity){
+        if(this.EnvironmentSettings.Atmosphere is SkyAtmosphereSettings Atmosphere){
+            return ColorTimesIntensity*AtmosphereTransmittance.Evaluate(Atmosphere,this.CameraAltitudeMeters,DirectionTowardLight);
+        }else{
+            return ColorTimesIntensity;
+        }
+    }
     private void RecordAtmosphereSun(Vector3 DirectionTowardLight,Vector3 ColorTimesIntensity){
         this.AtmosphereSunDirection=Vector3.Normalize(DirectionTowardLight);
         this.AtmosphereSunIlluminance=ColorTimesIntensity;
@@ -1687,13 +1715,25 @@ private void LoadShaderArtifact(string ShaderArtifactPath){
                 this.CameraAltitudeMeters,this.CurrentExposureScale(),Inverse,
                 Settings.Clouds,Settings.SkySphere,DepthMapping,this.CurrentCameraPosition);
             this.Atmosphere!.Update(this.CommandList,FrameIndex,this.CurrentAtmosphereFrame);
-            SkyLightEnabled=Settings.SkyLight is null?0f:1f;
+            if(Settings.SkyLight is null){
+                SkyLightEnabled=0f;
+            }else{
+                SkyLightEnabled=1f;
+            }
         }
         Vector4 SkyLightParams=new(SkyLightEnabled,Settings.Fog is null?0f:1f,this.CameraAltitudeMeters,0f);
-        Vector4 FogParams=Settings.Fog is PhysicalHeightFogSettings Fog
-            ?new(Fog.RayOriginTerms(this.CameraAltitudeMeters),Fog.HeightFalloffPerMeter,1f-Fog.MaxOpacity,Fog.SkyAtmosphereContributionScale)
-            :Vector4.Zero;
-        Vector4 FogColor=Settings.Fog is PhysicalHeightFogSettings ColoredFog?new(ColoredFog.InscatteringLuminance,0f):Vector4.Zero;
+        Vector4 FogParams;
+        if(Settings.Fog is PhysicalHeightFogSettings Fog){
+            FogParams=new(Fog.RayOriginTerms(this.CameraAltitudeMeters),Fog.HeightFalloffPerMeter,1f-Fog.MaxOpacity,Fog.SkyAtmosphereContributionScale);
+        }else{
+            FogParams=Vector4.Zero;
+        }
+        Vector4 FogColor;
+        if(Settings.Fog is PhysicalHeightFogSettings ColoredFog){
+            FogColor=new(ColoredFog.InscatteringLuminance,0f);
+        }else{
+            FogColor=Vector4.Zero;
+        }
         var Slot=this.FrameSlot(FrameIndex);
         Unsafe.CopyBlock(Slot+FrameSkyLightParamsOffset,&SkyLightParams,(uint)sizeof(Vector4));
         Unsafe.CopyBlock(Slot+FramePhysicalFogParamsOffset,&FogParams,(uint)sizeof(Vector4));
@@ -2201,7 +2241,13 @@ private void LoadShaderArtifact(string ShaderArtifactPath){
         }
         Unsafe.CopyBlock(Slot+FrameCascadeDepthRangesOffset,&DepthRanges,(uint)sizeof(Vector4));
     }
-    private static int CascadeConstantSlot(int Cascade)=>Cascade==0?0:CascadeShadowConstantSlotOffset+Cascade-1;
+    private static int CascadeConstantSlot(int Cascade){
+        if(Cascade==0){
+            return 0;
+        }else{
+            return CascadeShadowConstantSlotOffset+Cascade-1;
+        }
+    }
     private byte*ShadowConstantsSlot(uint FrameIndex,int Slot){
         if((uint)Slot>=(uint)ShadowAtlasProjectionConstantSlotCount){
             throw new ArgumentOutOfRangeException(nameof(Slot));
@@ -2806,7 +2852,11 @@ private void LoadShaderArtifact(string ShaderArtifactPath){
         this.WaitForGpuIdle();
         Span<ulong>Stamps=stackalloc ulong[2];
         if(!this.MainPassTimestampReadback.TryRead(this.LastTimedFrameIndex,Stamps)){return 0f;}
-        return Stamps[1]>=Stamps[0]?(Stamps[1]-Stamps[0])*1000f/this.MainPassTimestampFrequency:0f;
+        if(Stamps[1]>=Stamps[0]){
+            return(Stamps[1]-Stamps[0])*1000f/this.MainPassTimestampFrequency;
+        }else{
+            return 0f;
+        }
     }
     /// <summary>テスト専用のメイン深度バッファのコピー。GPU完了後に読み取る（行優先、width x height）。</summary>
     internal float[]ReadDepthForTesting(){

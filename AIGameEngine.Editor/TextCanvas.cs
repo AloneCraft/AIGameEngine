@@ -20,7 +20,13 @@ internal sealed class TextCanvas:Control{
     }
     private int LineHeight=>this.Font.Height+3;
     private static readonly TextFormatFlags Flags=TextFormatFlags.NoPadding|TextFormatFlags.NoPrefix|TextFormatFlags.SingleLine;
-    private int WidthOf(string S)=>S.Length==0?0:TextRenderer.MeasureText(S,this.Font,Size.Empty,Flags).Width;
+    private int WidthOf(string S){
+        if(S.Length==0){
+            return 0;
+        }else{
+            return TextRenderer.MeasureText(S,this.Font,Size.Empty,Flags).Width;
+        }
+    }
     private(int Row,int Start)Position(){
         var Start=this.Caret==0?0:this.Buffer.LastIndexOf('\n',this.Caret-1)+1;
         return(this.Buffer.AsSpan(0,Start).Count('\n'),Start);

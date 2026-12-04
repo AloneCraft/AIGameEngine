@@ -53,7 +53,13 @@ public sealed class T3dDocument{
         }
         return Document;
     }
-    public T3dObject?Find(string Path)=>this.ByPath.TryGetValue(Path,out var Object)?Object:null;
+    public T3dObject?Find(string Path){
+        if(this.ByPath.TryGetValue(Path,out var Object)){
+            return Object;
+        }else{
+            return null;
+        }
+    }
     private readonly record struct Header(string Class,string Name,string Path);
     /// <summary>「Begin Object [Class=C] Name="N" ExportPath="/Script/M.C'/Game/…:Outer.N'"」の、クラスの短い名前・名前・パス。</summary>
     private static Header ParseHeader(string Line){
@@ -80,7 +86,11 @@ public sealed class T3dDocument{
         }
         Start+=Key.Length;
         var End=Line.IndexOf('"',Start);
-        return End<0?Line[Start..]:Line[Start..End];
+        if(End<0){
+            return Line[Start..];
+        }else{
+            return Line[Start..End];
+        }
     }
     /// <summary>「/Script/Engine.Blueprint」のような完全なクラス名から「Blueprint」を取る。</summary>
     public static string ShortName(string Value){
@@ -95,7 +105,11 @@ public sealed class T3dDocument{
         if(Cut<0){
             Cut=Text.LastIndexOf('/');
         }
-        return Cut>=0?Text[(Cut+1)..]:Text;
+        if(Cut>=0){
+            return Text[(Cut+1)..];
+        }else{
+            return Text;
+        }
     }
     /// <summary>
     /// 「(A=1,B=(C="x,y"),D=2)」の最上位のKeyとValueを読む。括弧と引用符の中のコンマでは区切らない。
@@ -154,7 +168,13 @@ public sealed class T3dObject(string Name,string Path,T3dObject?Parent){
     public IReadOnlyList<T3dObject>Children=>this.ChildList;
     public IReadOnlyList<T3dPin>Pins=>this.PinList;
     public IReadOnlyDictionary<string,string>Properties=>this.PropertyMap;
-    public string Property(string Key)=>this.PropertyMap.TryGetValue(Key,out var Value)?Value:string.Empty;
+    public string Property(string Key){
+        if(this.PropertyMap.TryGetValue(Key,out var Value)){
+            return Value;
+        }else{
+            return string.Empty;
+        }
+    }
     public T3dPin?FindPin(string Id)=>this.PinList.FirstOrDefault(Pin=>Pin.Id==Id);
     public override string ToString()=>$"{this.Class} {this.Name}";
 }
@@ -172,7 +192,13 @@ public sealed class T3dPin{
     public bool IsExec=>this.Category=="exec";
     internal static T3dPin Parse(T3dObject Owner,string Text){
         var Fields=T3dDocument.ParseStruct(Text);
-        string Get(string Key)=>Fields.TryGetValue(Key,out var Value)?Value.Trim('"'):string.Empty;
+        string Get(string Key){
+            if(Fields.TryGetValue(Key,out var Value)){
+                return Value.Trim('"');
+            }else{
+                return string.Empty;
+            }
+        }
         var Links=new List<(string,string)>();
         if(Fields.TryGetValue("LinkedTo",out var Linked)&&Linked.Length>=2){
             foreach(var Part in T3dDocument.SplitTopLevel(Linked.Trim()[1..^1])){

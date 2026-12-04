@@ -194,7 +194,11 @@ public sealed class WorldCellRuntime{
     public WorldCellSnapshot Current=>Volatile.Read(ref this.CurrentSnapshot);
     public bool HasPendingTransition{get{lock(this.Gate){return this.PendingTransition is not null;}}}
     public WorldCellStatus GetStatus(WorldCellId Cell){
-        lock(this.Gate){return this.Statuses.TryGetValue(Cell,out var Status)?Status:throw new KeyNotFoundException($"Unknown world cell: {Cell}");}
+        lock(this.Gate){if(this.Statuses.TryGetValue(Cell,out var Status)){
+            return Status;
+        }else{
+            throw new KeyNotFoundException($"Unknown world cell: {Cell}");
+        }}
     }
     internal bool TryBeginLoad(WorldCellId Cell,out WorldCellOperationError Error){
         lock(this.Gate){

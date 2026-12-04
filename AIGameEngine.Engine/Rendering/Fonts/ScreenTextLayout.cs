@@ -94,9 +94,19 @@ public static class ScreenTextLayout{
             if(Rune.Value=='\r'||Line!=LineIndex){continue;}
             Width+=AdvanceOf(Font,Rune.Value)*Size;
         }
-        return Line==LineIndex?Width:0f;
+        if(Line==LineIndex){
+            return Width;
+        }else{
+            return 0f;
+        }
     }
-    private static float AdvanceOf(FontAtlas Font,int CodePoint)=>TryGlyph(Font,CodePoint,out FontGlyph Glyph)?Glyph.Advance:0f;
+    private static float AdvanceOf(FontAtlas Font,int CodePoint){
+        if(TryGlyph(Font,CodePoint,out FontGlyph Glyph)){
+            return Glyph.Advance;
+        }else{
+            return 0f;
+        }
+    }
     private static bool TryGlyph(FontAtlas Font,int CodePoint,out FontGlyph Glyph)=>
         Font.TryGetGlyph(CodePoint,out Glyph)||Font.TryGetGlyph(Fallback,out Glyph);
 }

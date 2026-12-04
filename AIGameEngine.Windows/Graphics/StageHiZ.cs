@@ -45,7 +45,15 @@ internal sealed unsafe class StageHiZ:IDisposable{
     /// <summary>段の重なり（全段、計算シェーダーから読める状態）。まだ作っていなければ null。</summary>
     internal ID3D12Resource*Result=>this.Pyramid;
     /// <summary>段 0 の大きさ。</summary>
-    internal(int Width,int Height)BaseSize=>this.Sizes.Length==0?(0,0):this.Sizes[0];
+    internal(int Width,int Height)BaseSize{
+        get{
+            if(this.Sizes.Length==0){
+                return(0,0);
+            }else{
+                return this.Sizes[0];
+            }
+        }
+    }
     /// <summary>全段の SRV を持つ記述子の置き場。<see cref="AllLevelsTable"/> を使う前に計算のコマンドへ設定する。</summary>
     internal ID3D12DescriptorHeap*Heap=>this.DescriptorHeap;
     /// <summary>全段の SRV（記述子の表 1 つ分）。</summary>
@@ -75,7 +83,11 @@ internal sealed unsafe class StageHiZ:IDisposable{
             Constants[1]=(uint)SourceHeight;
             Constants[2]=(uint)Width;
             Constants[3]=(uint)Height;
-            Constants[4]=Level==0?1u:0u;
+            if(Level==0){
+                Constants[4]=1u;
+            }else{
+                Constants[4]=0u;
+            }
             CommandList->SetComputeRoot32BitConstants(0,ConstantCount,Constants,0);
             CommandList->SetComputeRootDescriptorTable(1,new D3D12_GPU_DESCRIPTOR_HANDLE(Start,Level==0?0:Level,this.DescriptorSize));
             CommandList->SetComputeRootDescriptorTable(2,new D3D12_GPU_DESCRIPTOR_HANDLE(Start,1+this.Sizes.Length+Level,this.DescriptorSize));

@@ -17,7 +17,11 @@ public static class NumericValueCodec{
             Digits=Digits.PadLeft(Scale+1,'0');
             Digits=Digits.Insert(Digits.Length-Scale,".").TrimEnd('0').TrimEnd('.');
         }
-        return Signed.Sign<0?"-"+Digits:Digits;
+        if(Signed.Sign<0){
+            return"-"+Digits;
+        }else{
+            return Digits;
+        }
     }
     /// <summary>保存用の正規10進表現を、丸めずに共通数値へ戻す。読み先の数値型には依存しない。</summary>
     [ExternalNumericAdapter]
@@ -106,7 +110,11 @@ public static class NumericValueCodec{
         if(Exponent!=0){Magnitude|=BigInteger.One<<MantissaBits;}
         var Power=(Exponent==0?1-Bias:Exponent-Bias)-MantissaBits;
         if((Bits>>(MantissaBits+ExponentBits))!=0){Magnitude=-Magnitude;}
-        return Power>0?Encode(Magnitude<<Power,0):Encode(Magnitude,-Power);
+        if(Power>0){
+            return Encode(Magnitude<<Power,0);
+        }else{
+            return Encode(Magnitude,-Power);
+        }
     }
     /// <summary>失敗時は Destination を変更しない。丸めは最近接・偶数。</summary>
     [ExternalNumericAdapter]
@@ -166,7 +174,11 @@ public static class NumericValueCodec{
         var Quotient=Value>>Shift;
         var Remainder=Value-(Quotient<<Shift);
         var Half=BigInteger.One<<(Shift-1);
-        return Remainder>Half||Remainder==Half&&!Quotient.IsEven?Quotient+1:Quotient;
+        if(Remainder>Half||Remainder==Half&&!Quotient.IsEven){
+            return Quotient+1;
+        }else{
+            return Quotient;
+        }
     }
     [ExternalNumericAdapter]
     private static byte[]Encode(BigInteger Signed,int Scale){
@@ -181,7 +193,11 @@ public static class NumericValueCodec{
         if(IntegerBytes.Length>MaximumIntegerBytes||Scale>MaximumFractionBits){throw new ArgumentOutOfRangeException(nameof(Signed));}
         var Result=new byte[HeaderSize+IntegerBytes.Length+FractionLength];
         "CGN1"u8.CopyTo(Result);
-        Result[4]=Negative?(byte)1:(byte)0;
+        if(Negative){
+            Result[4]=(byte)1;
+        }else{
+            Result[4]=(byte)0;
+        }
         BinaryPrimitives.WriteUInt16LittleEndian(Result.AsSpan(5),(ushort)Scale);
         BinaryPrimitives.WriteUInt16LittleEndian(Result.AsSpan(7),(ushort)IntegerBytes.Length);
         IntegerBytes.CopyTo(Result,HeaderSize);

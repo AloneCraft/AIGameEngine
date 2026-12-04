@@ -69,7 +69,11 @@ internal ref partial struct ModelPayloadReader{
         if(Count==0){return[];}
         var Values=ImmutableArray.CreateBuilder<T>(MinimumBytes==1?Math.Min(Count,256):Count);
         for(var Index=0;Index<Count;Index++){Values.Add(ReadElement(ref this));}
-        return Values.Count==Values.Capacity?Values.MoveToImmutable():Values.ToImmutable();
+        if(Values.Count==Values.Capacity){
+            return Values.MoveToImmutable();
+        }else{
+            return Values.ToImmutable();
+        }
     }
     private string ReadText(){
         if(!this.ReadPresence()){return null!;}

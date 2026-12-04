@@ -87,7 +87,11 @@ public sealed class Win32InputEventAdapter{
     }
     private static ushort ApplyButton(ushort Buttons,string Code,bool Down){
         foreach(var(ButtonCode,Mask)in InjectableButtons){
-            if(ButtonCode==Code){return Down?(ushort)(Buttons|Mask):(ushort)(Buttons&~Mask);}
+            if(ButtonCode==Code){if(Down){
+                return(ushort)(Buttons|Mask);
+            }else{
+                return(ushort)(Buttons&~Mask);
+            }}
         }
         throw new ArgumentException($"'{Code}' is not a scripted gamepad control.",nameof(Code));
     }

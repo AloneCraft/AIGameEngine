@@ -44,7 +44,11 @@ public sealed partial class StudioPage{
                             (Key is"MinimumImpulse"or"Density"?Number<=0:Number<0||Number>1))){
                         throw new InvalidDataException(Label+(Key is"MinimumImpulse"or"Density"?" に正の値を入力してください。":" に0から1の値を入力してください。"));
                     }
-                    return Original is null&&JsonNode.DeepEquals(Updated,Initial)?null:Updated;
+                    if(Original is null&&JsonNode.DeepEquals(Updated,Initial)){
+                        return null;
+                    }else{
+                        return Updated;
+                    }
                 }));
             }
             return true;
@@ -58,7 +62,11 @@ public sealed partial class StudioPage{
                 var Read=this.PropertyField(Body,Key,Initial);
                 this.Fields.Add(new(Type,Key,Original,()=>{
                     var Updated=Read();
-                    return Original is null&&JsonNode.DeepEquals(Updated,Initial)?null:Updated;
+                    if(Original is null&&JsonNode.DeepEquals(Updated,Initial)){
+                        return null;
+                    }else{
+                        return Updated;
+                    }
                 }));
             }
             if(Surface){
@@ -104,7 +112,11 @@ public sealed partial class StudioPage{
                     var Read=this.PropertyField(Body,Key,Initial);
                     this.Fields.Add(new(Type,Key,Original,()=>{
                         var Updated=Read();
-                        return Original==null&&JsonNode.DeepEquals(Updated,Initial)?null:Updated;
+                        if(Original==null&&JsonNode.DeepEquals(Updated,Initial)){
+                            return null;
+                        }else{
+                            return Updated;
+                        }
                     }));
                 }
             }
@@ -138,7 +150,11 @@ public sealed partial class StudioPage{
             var Read=this.PropertyField(Body,Field.Member,Initial,Field.Label);
             this.Fields.Add(new(Type,Field.Member,Original,()=>{
                 var Updated=Read();
-                return Original==null&&JsonNode.DeepEquals(Updated,Initial)?null:Updated;
+                if(Original==null&&JsonNode.DeepEquals(Updated,Initial)){
+                    return null;
+                }else{
+                    return Updated;
+                }
             }));
         }
         ClipChoice[]Clips=[];

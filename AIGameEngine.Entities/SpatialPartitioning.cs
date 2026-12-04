@@ -25,7 +25,13 @@ public readonly struct SpatialLayerMask(ulong Value){
     public static SpatialLayerMask None=>default;
     public static SpatialLayerMask All=>new(ulong.MaxValue);
     public static SpatialLayerMask FromLayer(SpatialLayer Layer)=>new(1UL<<Layer.Value);
-    public static SpatialLayerMask FromLayer(int Layer)=>Layer is>=0 and<64?new(1UL<<Layer):throw new ArgumentOutOfRangeException(nameof(Layer));
+    public static SpatialLayerMask FromLayer(int Layer){
+        if(Layer is>=0 and<64){
+            return new(1UL<<Layer);
+        }else{
+            throw new ArgumentOutOfRangeException(nameof(Layer));
+        }
+    }
     public bool Contains(SpatialLayer Layer)=>(this.Value&(1UL<<Layer.Value))!=0;
     public static SpatialLayerMask operator|(SpatialLayerMask Left,SpatialLayerMask Right)=>new(Left.Value|Right.Value);
 }
@@ -406,9 +412,30 @@ public sealed class EntityLooseOctree:IEntitySpatialIndex{
     }
     private bool TryExpandRoot(in SpatialAabb Bounds){
         Node Previous=this.Root!;
-        LogicalScalar ShiftR=Bounds.Min.R<Previous.TightBounds.Min.R?-Previous.HalfExtent:Bounds.Max.R>Previous.TightBounds.Max.R?Previous.HalfExtent:LogicalScalar.Zero;
-        LogicalScalar ShiftU=Bounds.Min.U<Previous.TightBounds.Min.U?-Previous.HalfExtent:Bounds.Max.U>Previous.TightBounds.Max.U?Previous.HalfExtent:LogicalScalar.Zero;
-        LogicalScalar ShiftF=Bounds.Min.F<Previous.TightBounds.Min.F?-Previous.HalfExtent:Bounds.Max.F>Previous.TightBounds.Max.F?Previous.HalfExtent:LogicalScalar.Zero;
+        LogicalScalar ShiftR;
+        if(Bounds.Min.R<Previous.TightBounds.Min.R){
+            ShiftR=-Previous.HalfExtent;
+        }else if(Bounds.Max.R>Previous.TightBounds.Max.R){
+            ShiftR=Previous.HalfExtent;
+        }else{
+            ShiftR=LogicalScalar.Zero;
+        }
+        LogicalScalar ShiftU;
+        if(Bounds.Min.U<Previous.TightBounds.Min.U){
+            ShiftU=-Previous.HalfExtent;
+        }else if(Bounds.Max.U>Previous.TightBounds.Max.U){
+            ShiftU=Previous.HalfExtent;
+        }else{
+            ShiftU=LogicalScalar.Zero;
+        }
+        LogicalScalar ShiftF;
+        if(Bounds.Min.F<Previous.TightBounds.Min.F){
+            ShiftF=-Previous.HalfExtent;
+        }else if(Bounds.Max.F>Previous.TightBounds.Max.F){
+            ShiftF=Previous.HalfExtent;
+        }else{
+            ShiftF=LogicalScalar.Zero;
+        }
         if(!LogicalScalar.TryAdd(Previous.Center.R,ShiftR,out LogicalScalar CenterR)
             ||!LogicalScalar.TryAdd(Previous.Center.U,ShiftU,out LogicalScalar CenterU)
             ||!LogicalScalar.TryAdd(Previous.Center.F,ShiftF,out LogicalScalar CenterF)
@@ -466,9 +493,24 @@ public sealed class EntityLooseOctree:IEntitySpatialIndex{
             return false;
         }
         for(int Index=0;Index<8;Index++){
-            LogicalScalar OffsetR=(Index&1)==0?-ChildHalf:ChildHalf;
-            LogicalScalar OffsetU=(Index&2)==0?-ChildHalf:ChildHalf;
-            LogicalScalar OffsetF=(Index&4)==0?-ChildHalf:ChildHalf;
+            LogicalScalar OffsetR;
+            if((Index&1)==0){
+                OffsetR=-ChildHalf;
+            }else{
+                OffsetR=ChildHalf;
+            }
+            LogicalScalar OffsetU;
+            if((Index&2)==0){
+                OffsetU=-ChildHalf;
+            }else{
+                OffsetU=ChildHalf;
+            }
+            LogicalScalar OffsetF;
+            if((Index&4)==0){
+                OffsetF=-ChildHalf;
+            }else{
+                OffsetF=ChildHalf;
+            }
             if(!LogicalScalar.TryAdd(Parent.Center.R,OffsetR,out LogicalScalar CenterR)
                 ||!LogicalScalar.TryAdd(Parent.Center.U,OffsetU,out LogicalScalar CenterU)
                 ||!LogicalScalar.TryAdd(Parent.Center.F,OffsetF,out LogicalScalar CenterF)
@@ -575,8 +617,18 @@ public sealed class EntityLooseOctree:IEntitySpatialIndex{
             ||!LogicalScalar.TryDivide(MaxOffset,Direction,out LogicalScalar Second)){
             return false;
         }
-        LogicalScalar AxisNear=First<Second?First:Second;
-        LogicalScalar AxisFar=First<Second?Second:First;
+        LogicalScalar AxisNear;
+        if(First<Second){
+            AxisNear=First;
+        }else{
+            AxisNear=Second;
+        }
+        LogicalScalar AxisFar;
+        if(First<Second){
+            AxisFar=Second;
+        }else{
+            AxisFar=First;
+        }
         if(AxisNear>Near){
             Near=AxisNear;
         }
@@ -585,6 +637,20 @@ public sealed class EntityLooseOctree:IEntitySpatialIndex{
         }
         return Far>=Near;
     }
-    private static LogicalScalar Clamp(LogicalScalar Value,LogicalScalar Min,LogicalScalar Max)=>Value<Min?Min:Value>Max?Max:Value;
-    private static LogicalScalar Max(LogicalScalar Left,LogicalScalar Right)=>Left>Right?Left:Right;
+    private static LogicalScalar Clamp(LogicalScalar Value,LogicalScalar Min,LogicalScalar Max){
+        if(Value<Min){
+            return Min;
+        }else if(Value>Max){
+            return Max;
+        }else{
+            return Value;
+        }
+    }
+    private static LogicalScalar Max(LogicalScalar Left,LogicalScalar Right){
+        if(Left>Right){
+            return Left;
+        }else{
+            return Right;
+        }
+    }
 }

@@ -206,8 +206,20 @@ internal static class NavMeshBuilder{
             }
             return NearCount;
         }
-        private static LogicalScalar Smaller(LogicalScalar A,LogicalScalar B)=>A<B?A:B;
-        private static LogicalScalar Larger(LogicalScalar A,LogicalScalar B)=>A>B?A:B;
+        private static LogicalScalar Smaller(LogicalScalar A,LogicalScalar B){
+            if(A<B){
+                return A;
+            }else{
+                return B;
+            }
+        }
+        private static LogicalScalar Larger(LogicalScalar A,LogicalScalar B){
+            if(A>B){
+                return A;
+            }else{
+                return B;
+            }
+        }
         /// <summary>柱に span を足す。重なる span は1つにまとめ、上端が登れる段差以内なら歩ける印を引き継ぐ(Recast の rcAddSpan)。</summary>
         private void AddSpan(int X,int Z,int Bottom,int Top,int Area,int Up,int Down){
             var Index=X+Z*this.Width;
@@ -301,7 +313,11 @@ internal static class NavMeshBuilder{
                             if(Neighbour is null){continue;}
                             for(var Other=0;Other<Neighbour.Count;Other++){
                                 NeighbourBottom=Neighbour[Other].Max;
-                                NeighbourTop=Other+1<Neighbour.Count?Neighbour[Other+1].Min:TopLimit;
+                                if(Other+1<Neighbour.Count){
+                                    NeighbourTop=Neighbour[Other+1].Min;
+                                }else{
+                                    NeighbourTop=TopLimit;
+                                }
                                 if(Math.Min(Top,NeighbourTop)-Math.Max(Bottom,NeighbourBottom)>this.WalkableHeight){
                                     LowestNeighbour=Math.Min(LowestNeighbour,NeighbourBottom-Bottom);
                                     if(Math.Abs(NeighbourBottom-Bottom)<=this.WalkableClimb){
@@ -525,7 +541,11 @@ internal static class NavMeshBuilder{
             var Found=this.PolygonOfSpan[Other];
             if(Found<0||Found==Polygon){return-1;}
             var Rectangle=Polygons[Found];
-            return(Right?Rectangle.MinX:Rectangle.MinZ)==BorderLine?Found:-1;
+            if((Right?Rectangle.MinX:Rectangle.MinZ)==BorderLine){
+                return Found;
+            }else{
+                return-1;
+            }
         }
     }
 }

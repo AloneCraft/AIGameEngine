@@ -21,13 +21,37 @@ internal sealed partial class SceneGizmo{
     internal bool LocalSpace{get;set;}
     internal float RotationSnapDegrees{get;set;}=10;
     internal float AppliedAngle{get;private set;}
-    internal Vector2?ScreenPivot=>this.SelectedPosition is{}Pivot?this.Project(Pivot+this.DisplayOffset):null;
+    internal Vector2?ScreenPivot{
+        get{
+            if(this.SelectedPosition is{}Pivot){
+                return this.Project(Pivot+this.DisplayOffset);
+            }else{
+                return null;
+            }
+        }
+    }
     private Matrix4x4 PreviewTransform=Matrix4x4.Identity;
     internal string Mode="Position";
     internal string?Selection=>this.Selected?.Id;
-    internal Vector3?SelectedPosition=>this.Selected is{}H?Vector3.Transform(H.World.Translation,this.PreviewTransform):null;
+    internal Vector3?SelectedPosition{
+        get{
+            if(this.Selected is{}H){
+                return Vector3.Transform(H.World.Translation,this.PreviewTransform);
+            }else{
+                return null;
+            }
+        }
+    }
     internal int ActiveAxis=>this.Axis;
-    internal int HighlightedAxis=>this.Axis>=0?this.Axis:this.HoverAxis;
+    internal int HighlightedAxis{
+        get{
+            if(this.Axis>=0){
+                return this.Axis;
+            }else{
+                return this.HoverAxis;
+            }
+        }
+    }
     internal SceneGizmo(Document Doc,Size Size,RenderPreviewCamera Camera,bool RelativeToRoot=false){
         this.Camera=Camera;this.Size=Size;
         var Root=JsonNode.Parse(Doc.Text)!["root"]!.AsObject();
@@ -69,9 +93,22 @@ internal sealed partial class SceneGizmo{
         if(Direction.LengthSquared()<1e-8f){return H.World.Translation;}
         return H.World.Translation+Vector3.Normalize(Direction)*Math.Clamp(Vector3.Distance(H.World.Translation,this.Eye)*.12f,.4f,10);
     }
-    private static Vector3 Unit(int Axis)=>Axis==0?Vector3.UnitX:Axis==1?Vector3.UnitY:Vector3.UnitZ;
-    private Vector3 WorldAxis(Handle H,int Axis)=>this.LocalSpace||this.Mode=="Scale"
-        ?Vector3.Transform(Unit(Axis),H.WorldRotation):Unit(Axis);
+    private static Vector3 Unit(int Axis){
+        if(Axis==0){
+            return Vector3.UnitX;
+        }else if(Axis==1){
+            return Vector3.UnitY;
+        }else{
+            return Vector3.UnitZ;
+        }
+    }
+    private Vector3 WorldAxis(Handle H,int Axis){
+        if(this.LocalSpace||this.Mode=="Scale"){
+            return Vector3.Transform(Unit(Axis),H.WorldRotation);
+        }else{
+            return Unit(Axis);
+        }
+    }
     internal void Select(string?Id){this.Selected=this.Handles.FirstOrDefault(h=>h.Id==Id);}
     internal(int First,int End)NodeRange(Document Scene,string[]Nodes){
         if(this.Selection is not{}Id){return(0,0);}
@@ -176,9 +213,14 @@ internal sealed partial class SceneGizmo{
             ||MathF.Abs(Cross(Right-Near,Left-Near))<18){return[];}
         return[Near,Right,Far,Left];
     }
-    internal(Vector2 A,Vector2 B)?ScreenAxis(int Index)=>
-        this.Selected is{}H&&this.SelectedPosition is{}Pivot&&this.Project(Pivot+this.DisplayOffset)is{}Origin
-        &&this.Project(this.Tip(H,Index)+Pivot-H.World.Translation+this.DisplayOffset)is{}End?(Origin,End):null;
+    internal(Vector2 A,Vector2 B)?ScreenAxis(int Index){
+        if(this.Selected is{}H&&this.SelectedPosition is{}Pivot&&this.Project(Pivot+this.DisplayOffset)is{}Origin
+        &&this.Project(this.Tip(H,Index)+Pivot-H.World.Translation+this.DisplayOffset)is{}End){
+            return(Origin,End);
+        }else{
+            return null;
+        }
+    }
     private(Vector3 A,Vector3 B,Vector3 Normal)RingBasis(Handle Handle,int Axis){
         var Normal=this.WorldAxis(Handle,Axis);
         var Radius=Vector3.Distance(Handle.World.Translation,this.Tip(Handle,Axis))*.84f;
@@ -194,7 +236,11 @@ internal sealed partial class SceneGizmo{
     internal Vector2[]RotationRadii(){
         if(this.Mode!="Rotation"||this.Axis<0||this.ScreenPivot is not{}Pivot||this.AppliedAngle==0){return[];}
         var Ends=this.RingArc(this.Axis,this.StartAngle,this.AppliedAngle,this.DisplayOffset);
-        return Ends.Length==0?[]:[Ends[0],Pivot,Ends[^1]];
+        if(Ends.Length==0){
+            return[];
+        }else{
+            return[Ends[0],Pivot,Ends[^1]];
+        }
     }
     private Vector2[]RingArc(int Axis,float Start,float Sweep,Vector3 DisplayOffset){
         if(this.Selected is not{}Handle||this.SelectedPosition is not{}Pivot){return[];}
@@ -218,7 +264,11 @@ internal sealed partial class SceneGizmo{
         var Distance=Vector3.Dot(H.World.Translation-this.Eye,Normal)/Denominator;
         if(Distance<=0){return null;}
         var Radial=this.Eye+Distance*Ray-H.World.Translation;
-        return Radial.LengthSquared()<1e-6f?null:MathF.Atan2(Vector3.Dot(Radial,B),Vector3.Dot(Radial,A));
+        if(Radial.LengthSquared()<1e-6f){
+            return null;
+        }else{
+            return MathF.Atan2(Vector3.Dot(Radial,B),Vector3.Dot(Radial,A));
+        }
     }
     private float ProjectedAngle(Vector2 Cursor){
         var Ring=this.RingArc(this.Axis,0,MathF.Tau,Vector3.Zero);
@@ -254,8 +304,13 @@ internal sealed partial class SceneGizmo{
         var Light=this.EvaluateSun(P)??this.EvaluateLight(P);
         var Result=this.EvaluateDrag(P,Commit:true);
         this.CancelDrag();
-        return Light is{}LightEdit?(this.Selected!.Id,LightEdit.Key,JsonValueElement(LightEdit.Value)):
-            Result is{}Edit?(Edit.Id,Edit.Member,Edit.Value):null;
+        if(Light is{}LightEdit){
+            return(this.Selected!.Id,LightEdit.Key,JsonValueElement(LightEdit.Value));
+        }else if(Result is{}Edit){
+            return(Edit.Id,Edit.Member,Edit.Value);
+        }else{
+            return null;
+        }
     }
     private(string Id,string Member,JsonElement Value,Matrix4x4 Preview)?EvaluateDrag(Point P,bool Commit){
         var I=this.Axis;
@@ -271,7 +326,11 @@ internal sealed partial class SceneGizmo{
             this.RawAngle+=MathF.IEEERemainder(Angle-this.LastAngle,MathF.Tau);
             this.LastAngle=Angle;
             var Step=this.RotationSnapDegrees*MathF.PI/180;
-            this.AppliedAngle=Step>0?MathF.Round(this.RawAngle/Step,MidpointRounding.AwayFromZero)*Step:this.RawAngle;
+            if(Step>0){
+                this.AppliedAngle=MathF.Round(this.RawAngle/Step,MidpointRounding.AwayFromZero)*Step;
+            }else{
+                this.AppliedAngle=this.RawAngle;
+            }
             if(MathF.Abs(this.AppliedAngle)<1e-5f){return null;}
             var AxisInParent=Vector3.Transform(this.WorldAxis(H,I),Quaternion.Inverse(H.ParentRotation));
             var Q=Quaternion.Normalize(Quaternion.CreateFromAxisAngle(AxisInParent,this.AppliedAngle)*Rotation);
@@ -347,7 +406,11 @@ internal sealed partial class SceneGizmo{
             var Denominator=Vector3.Dot(Ray,Normal);
             if(MathF.Abs(Denominator)<.02f){return null;}
             var Distance=Vector3.Dot(H.World.Translation-this.Eye,Normal)/Denominator;
-            return Distance>0?this.Eye+Distance*Ray:null;
+            if(Distance>0){
+                return this.Eye+Distance*Ray;
+            }else{
+                return null;
+            }
         }
     }
     private static Matrix4x4 PreviewLinear(Handle Handle,Vector3 Scale,Quaternion Rotation){

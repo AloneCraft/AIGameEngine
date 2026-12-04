@@ -121,7 +121,11 @@ internal static class GameSystemIndexAssigner{
         foreach(var TypeFqn in ComponentTypesByIndex){
             if(TypeFqn.IndexOf('<')>=0){continue;}
             var SimpleName=ExtractSimpleTypeName(TypeFqn);
-            SimpleNameCounts[SimpleName]=SimpleNameCounts.TryGetValue(SimpleName,out var Count)?Count+1:1;
+            if(SimpleNameCounts.TryGetValue(SimpleName,out var Count)){
+                SimpleNameCounts[SimpleName]=Count+1;
+            }else{
+                SimpleNameCounts[SimpleName]=1;
+            }
         }
         Dictionary<string,string>TypeByFieldName=new(StringComparer.Ordinal);
         var Builder=ImmutableArray.CreateBuilder<GameSystemComponentInfo>(ComponentTypesByIndex.Count);
@@ -156,6 +160,10 @@ internal static class GameSystemIndexAssigner{
             ?TypeFullyQualifiedName.Substring(GlobalPrefix.Length)
             :TypeFullyQualifiedName;
         var LastDot=Value.LastIndexOf('.');
-        return LastDot>=0?Value.Substring(LastDot+1):Value;
+        if(LastDot>=0){
+            return Value.Substring(LastDot+1);
+        }else{
+            return Value;
+        }
     }
 }

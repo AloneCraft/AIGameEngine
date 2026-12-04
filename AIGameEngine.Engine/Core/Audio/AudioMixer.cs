@@ -307,9 +307,12 @@ public sealed class AudioMixer:IDisposable{
                 float Gain=Voice.Gain*BusGain;
                 float Pan=Math.Clamp(Voice.Pan+BusPan,-1f,1f);
                 if(this.Format.ChannelCount==1){
-                    float Sample=Voice.Clip.Format.ChannelCount==1
-                        ?Voice.Clip.GetSample(Voice.Cursor,0)
-                        :(Voice.Clip.GetSample(Voice.Cursor,0)+Voice.Clip.GetSample(Voice.Cursor,1))*0.5f;
+                    float Sample;
+                    if(Voice.Clip.Format.ChannelCount==1){
+                        Sample=Voice.Clip.GetSample(Voice.Cursor,0);
+                    }else{
+                        Sample=(Voice.Clip.GetSample(Voice.Cursor,0)+Voice.Clip.GetSample(Voice.Cursor,1))*0.5f;
+                    }
                     Left+=Sample*Gain;
                 }else if(Voice.Clip.Format.ChannelCount==1){
                     float Sample=Voice.Clip.GetSample(Voice.Cursor,0)*Gain;

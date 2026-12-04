@@ -242,7 +242,13 @@ public sealed class WorldCellStreamingService:IAsyncDisposable{
             return null;
         }catch(Exception Exception){return Exception.Message;}
     }
-    private static string AppendCleanupError(string Message,string?CleanupError)=>CleanupError is null?Message:string.Concat(Message," Cleanup: ",CleanupError);
+    private static string AppendCleanupError(string Message,string?CleanupError){
+        if(CleanupError is null){
+            return Message;
+        }else{
+            return string.Concat(Message," Cleanup: ",CleanupError);
+        }
+    }
     private WorldCellStreamingResult Fail(WorldCellStreamingErrorCode Code,WorldCellId Cell,string Message)=>new(this.Runtime.Current,new WorldCellStreamingError(Code,Cell,Message));
     private sealed class CellLoadResult{
         private CellLoadResult(LoadedWorldCell?Cell,WorldCellStreamingErrorCode ErrorCode,WorldCellFaultCode FaultCode,string Message){this.Cell=Cell;this.ErrorCode=ErrorCode;this.FaultCode=FaultCode;this.Message=Message;}

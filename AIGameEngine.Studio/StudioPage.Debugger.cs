@@ -113,7 +113,11 @@ public sealed partial class StudioPage{
                 this.DebugResultExpression.Text=Expression+" =";
                 Grid.SetColumn(this.DebugValue,1);
                 Grid.SetColumnSpan(this.DebugValue,1);
-                this.DebugValue.TextAlignment=Numeric?TextAlignment.Right:TextAlignment.Left;
+                if(Numeric){
+                    this.DebugValue.TextAlignment=TextAlignment.Right;
+                }else{
+                    this.DebugValue.TextAlignment=TextAlignment.Left;
+                }
                 this.DebugValue.Text=Value;
             }
         }catch(Exception Error){

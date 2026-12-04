@@ -70,7 +70,12 @@ public static partial class SceneEditing{
     private static decimal?AxisNumber(JsonNode?Vector,string Axis,decimal Default){
         if(Vector is null){return Default;}
         if(Vector is not JsonObject Object){return null;}
-        return Object[Axis]is not{}Value?Default:
-            decimal.TryParse(Value.ToString(),NumberStyles.Float,CultureInfo.InvariantCulture,out var Number)?Number:null;
+        if(Object[Axis]is not{}Value){
+            return Default;
+        }else if(decimal.TryParse(Value.ToString(),NumberStyles.Float,CultureInfo.InvariantCulture,out var Number)){
+            return Number;
+        }else{
+            return null;
+        }
     }
 }

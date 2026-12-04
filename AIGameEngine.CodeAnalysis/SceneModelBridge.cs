@@ -25,7 +25,12 @@ internal static class SceneModelBridge{
         }
         var Scene=SceneJsonSceneAnalyzer.Analyze(Text.ToString(),Compilation);
         var AddSampleSpatialBounds=string.Equals(Scene.Namespace,"UserEcsProject.Scenes",StringComparison.Ordinal);
-        SceneEmitNode?Root=Scene.Root is{}JsonRoot?ToEmitNode(JsonRoot,AddSampleSpatialBounds):null;
+        SceneEmitNode?Root;
+        if(Scene.Root is{}JsonRoot){
+            Root=ToEmitNode(JsonRoot,AddSampleSpatialBounds);
+        }else{
+            Root=null;
+        }
         return new SceneEmitModel(
             Scene.Namespace,
             Scene.ClassName,

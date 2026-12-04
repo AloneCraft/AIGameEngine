@@ -47,12 +47,28 @@ public sealed partial class NavMesh{
             }
         }
         this.BucketPolygons=new int[Lists.Length][];
-        for(var Index=0;Index<Lists.Length;Index++){this.BucketPolygons[Index]=Lists[Index]is{}List?[.. List]:[];}
+        for(var Index=0;Index<Lists.Length;Index++){if(Lists[Index]is{}List){
+            this.BucketPolygons[Index]=[.. List];
+        }else{
+            this.BucketPolygons[Index]=[];
+        }}
         // 段の高さを、水平のサブ単位に直した値(整数)。床の高さの差を、水平の距離と同じ物差しで測るために使う。
-        this.HeightSubUnitsPerStep=LogicalScalar.TryDivide(this.CellHeight*LogicalScalar.FromInt64(SubUnits),this.CellSize,out var Ratio)&&Ratio.TryToScaledInt64(0,out var Rounded)?(int)Math.Clamp(Rounded,1,SubUnits*64):1;
-        this.VerticalRangeSteps=LogicalScalar.TryDivide(this.Settings.AgentHeight,this.CellHeight,out var Steps)&&Steps.TryToScaledInt64(0,out var StepCount)?(int)Math.Clamp(StepCount+1,1,1_000_000):1;
+        if(LogicalScalar.TryDivide(this.CellHeight*LogicalScalar.FromInt64(SubUnits),this.CellSize,out var Ratio)&&Ratio.TryToScaledInt64(0,out var Rounded)){
+            this.HeightSubUnitsPerStep=(int)Math.Clamp(Rounded,1,SubUnits*64);
+        }else{
+            this.HeightSubUnitsPerStep=1;
+        }
+        if(LogicalScalar.TryDivide(this.Settings.AgentHeight,this.CellHeight,out var Steps)&&Steps.TryToScaledInt64(0,out var StepCount)){
+            this.VerticalRangeSteps=(int)Math.Clamp(StepCount+1,1,1_000_000);
+        }else{
+            this.VerticalRangeSteps=1;
+        }
         var Radius=this.Settings.AgentRadius*LogicalScalar.FromInt64(2)+this.CellSize;
-        this.ProjectionRadiusSubUnits=LogicalScalar.TryDivide(Radius*LogicalScalar.FromInt64(SubUnits),this.CellSize,out var Cells)&&Cells.TryToScaledInt64(0,out var CellCount)?(int)Math.Clamp(CellCount+1,SubUnits,SubUnits*256):SubUnits;
+        if(LogicalScalar.TryDivide(Radius*LogicalScalar.FromInt64(SubUnits),this.CellSize,out var Cells)&&Cells.TryToScaledInt64(0,out var CellCount)){
+            this.ProjectionRadiusSubUnits=(int)Math.Clamp(CellCount+1,SubUnits,SubUnits*256);
+        }else{
+            this.ProjectionRadiusSubUnits=SubUnits;
+        }
     }
     /// <summary>世界の座標を、原点からのサブ単位(切り捨て)にする。</summary>
     private long ToSubUnits(LogicalScalar Value,LogicalScalar OriginValue){
@@ -253,7 +269,11 @@ public sealed partial class NavMesh{
         var Run=Mirrored-From;
         if(Run!=0){Along=FromAlong+(ToAlong-FromAlong)*(Line-From)/Run;}
         Along=Math.Clamp(Along,Low,High);
-        return Vertical?(Line,Along):(Along,Line);
+        if(Vertical){
+            return(Line,Along);
+        }else{
+            return(Along,Line);
+        }
     }
     private(long X,long Z)Clamp(int Polygon,long X,long Z){
         var Rectangle=this.PolygonArray[Polygon];

@@ -75,16 +75,27 @@ internal static partial class BrowserProjectStorage{
         if(Result==null){return null;}
         using var Data=JsonDocument.Parse(Result);
         var Summary=Data.RootElement;
-        return Summary.TryGetProperty("cancelled",out _)?("",0,true)
-            :(Summary.GetProperty("project").GetString()!,Summary.GetProperty("added").GetInt32(),false);
+        if(Summary.TryGetProperty("cancelled",out _)){
+            return("",0,true);
+        }else{
+            return(Summary.GetProperty("project").GetString()!,Summary.GetProperty("added").GetInt32(),false);
+        }
     }
     internal static async Task<byte[]?>ReadModel(string Path,bool Thumbnail=false){
         using var Asset=await ReadGlb(Path,Thumbnail);
-        return Asset!=null?GlbBytes(Asset):null;
+        if(Asset!=null){
+            return GlbBytes(Asset);
+        }else{
+            return null;
+        }
     }
     internal static async Task<byte[]?>ReadImage(string Path){
         using var Asset=await ReadPreviewImage(Path);
-        return Asset!=null?GlbBytes(Asset):null;
+        if(Asset!=null){
+            return GlbBytes(Asset);
+        }else{
+            return null;
+        }
     }
     [JSImport("importPreviewFile","aigeStudioStorage")]
     internal static partial Task<string?>ImportPreviewFile(string Path,string?Project);

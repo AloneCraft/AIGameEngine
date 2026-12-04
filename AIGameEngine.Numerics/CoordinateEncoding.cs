@@ -15,8 +15,11 @@ public readonly struct FloatingCoordinateEncoding<T>:ICoordinateEncoding<T>where
         RequireSupportedType();
         Bytes=[];
         if(!T.IsFinite(Value)){return false;}
-        Bytes=typeof(T)==typeof(float)?NumericValueCodec.WriteSingle(float.CreateChecked(Value))
-            :NumericValueCodec.WriteDouble(double.CreateChecked(Value));
+        if(typeof(T)==typeof(float)){
+            Bytes=NumericValueCodec.WriteSingle(float.CreateChecked(Value));
+        }else{
+            Bytes=NumericValueCodec.WriteDouble(double.CreateChecked(Value));
+        }
         return true;
     }
     [ExternalNumericAdapter]
@@ -42,7 +45,11 @@ public readonly struct FloatingCoordinateEncoding<T>:ICoordinateEncoding<T>where
 /// <summary>ゲームのビルドで選択した固定小数点プロファイルを使う。</summary>
 public readonly struct ProfileCoordinateEncoding:ICoordinateEncoding<LogicalScalar>{
     public static bool TryEncode(LogicalScalar Value,out byte[]Bytes){
-        Bytes=ProfileScalarMath.IsFinite(Value)?Value.ToCanonicalBytes():[];
+        if(ProfileScalarMath.IsFinite(Value)){
+            Bytes=Value.ToCanonicalBytes();
+        }else{
+            Bytes=[];
+        }
         return Bytes.Length!=0;
     }
     public static bool TryDecode(ReadOnlySpan<byte>Bytes,out LogicalScalar Value)=>LogicalScalar.TryReadCanonical(Bytes,out Value);

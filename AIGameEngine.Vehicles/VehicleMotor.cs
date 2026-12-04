@@ -265,7 +265,11 @@ public sealed class VehicleMotor{
             var TransmissionTorque=EngineThrottle*Tuning.EngineTorqueAt(State.EngineRpm)*Tuning.GearRatio(State.Gear)*Setup.Transmission.Efficiency;
             if(WheelSpeedRpm>Setup.Engine.MaxRpm){TransmissionTorque=LogicalScalar.Zero;}
             for(var Index=0;Index<Count;Index++){
-                Wheels[Index].DriveTorque=Tuning.EngineEnabled[Index]?TransmissionTorque*Tuning.TorqueRatio[Index]:LogicalScalar.Zero;
+                if(Tuning.EngineEnabled[Index]){
+                    Wheels[Index].DriveTorque=TransmissionTorque*Tuning.TorqueRatio[Index];
+                }else{
+                    Wheels[Index].DriveTorque=LogicalScalar.Zero;
+                }
             }
         }else{
             for(var Index=0;Index<Count;Index++){Wheels[Index].DriveTorque=LogicalScalar.Zero;}
@@ -328,10 +332,26 @@ public sealed class VehicleMotor{
         for(var Index=0;Index<Count;Index++){
             if(!WheelForce[Index].LengthSquared.IsZero){this.World.Commands.ForceAtPoint(Tick,Source,Sequence++,Body,WheelForce[Index],WheelWorld[Index]);}
         }
-        State.Wheel0=Count>0?Wheels[0]:default;
-        State.Wheel1=Count>1?Wheels[1]:default;
-        State.Wheel2=Count>2?Wheels[2]:default;
-        State.Wheel3=Count>3?Wheels[3]:default;
+        if(Count>0){
+            State.Wheel0=Wheels[0];
+        }else{
+            State.Wheel0=default;
+        }
+        if(Count>1){
+            State.Wheel1=Wheels[1];
+        }else{
+            State.Wheel1=default;
+        }
+        if(Count>2){
+            State.Wheel2=Wheels[2];
+        }else{
+            State.Wheel2=default;
+        }
+        if(Count>3){
+            State.Wheel3=Wheels[3];
+        }else{
+            State.Wheel3=default;
+        }
     }
     /// <summary>UE の FSimpleEngineSim::SetEngineRPM と Simulate。ギアが入っていなければ自由に回り、入っていれば車輪から決まる回転へ近づく。アイドルより下がらない。</summary>
     private void SimulateEngine(VehicleTuning Tuning,ref VehicleState State,bool FreeRunning,LogicalScalar EngineRpmFromWheels,LogicalScalar EngineThrottle,LogicalScalar DeltaSeconds){
@@ -452,6 +472,18 @@ public sealed class VehicleMotor{
         }
         return false;
     }
-    private static LogicalScalar Unit(float Value)=>float.IsFinite(Value)?LogicalScalar.FromSingle(Math.Clamp(Value,0f,1f)):LogicalScalar.Zero;
-    private static LogicalScalar Signed(float Value)=>float.IsFinite(Value)?LogicalScalar.FromSingle(Math.Clamp(Value,-1f,1f)):LogicalScalar.Zero;
+    private static LogicalScalar Unit(float Value){
+        if(float.IsFinite(Value)){
+            return LogicalScalar.FromSingle(Math.Clamp(Value,0f,1f));
+        }else{
+            return LogicalScalar.Zero;
+        }
+    }
+    private static LogicalScalar Signed(float Value){
+        if(float.IsFinite(Value)){
+            return LogicalScalar.FromSingle(Math.Clamp(Value,-1f,1f));
+        }else{
+            return LogicalScalar.Zero;
+        }
+    }
 }

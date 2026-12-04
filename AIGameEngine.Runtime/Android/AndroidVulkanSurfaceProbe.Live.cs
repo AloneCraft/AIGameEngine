@@ -51,7 +51,11 @@ internal sealed partial class AndroidVulkanSurfaceProbe {
                 this.Physical=Physical;
                 this.Device=Device;
                 this.Size=Size;
-                this.FixedScale=RenderScale==0?0:Math.Clamp(RenderScale,50,100);
+                if(RenderScale==0){
+                    this.FixedScale=0;
+                }else{
+                    this.FixedScale=Math.Clamp(RenderScale,50,100);
+                }
                 this.ReuseHdr=ReuseHdr;
                 this.Windows=new (ImageViewResource,FramebufferResource)[Images.Length];
                 this.BaseColors=new(Physical,Device);
@@ -155,7 +159,11 @@ internal sealed partial class AndroidVulkanSurfaceProbe {
                 if(RedrawShadow){
                     this.ShadowReady=true;
                     this.LastShadowProjection=Projection;
-                    this.LastShadowFrame=Bias>=0?Frame:null;
+                    if(Bias>=0){
+                        this.LastShadowFrame=Frame;
+                    }else{
+                        this.LastShadowFrame=null;
+                    }
                     this.ShadowUpdates++;
                     this.LastCasterCount=0;
                     foreach(var Draw in Draws){if(Draw.CastsShadow){this.LastCasterCount++;}}
@@ -208,7 +216,11 @@ internal sealed partial class AndroidVulkanSurfaceProbe {
                 var X=new Vector3(Projection.M11,Projection.M21,Projection.M31).Length();
                 var Y=new Vector3(Projection.M12,Projection.M22,Projection.M32).Length();
                 float Scale=MathF.Max(X,Y);
-                return Scale>0?2/(ShadowSize.Width*Scale):0;
+                if(Scale>0){
+                    return 2/(ShadowSize.Width*Scale);
+                }else{
+                    return 0;
+                }
             }
 
             private (Matrix4x4 Projection,float Bias) PrepareDirectionalShadow(PortableFrame Frame){
@@ -221,7 +233,11 @@ internal sealed partial class AndroidVulkanSurfaceProbe {
                     Projection.Include(Draw.Pose,Mesh.Bounds);
                     HasCaster|=Draw.CastsShadow;
                 }
-                return HasCaster?Projection.Finish(Bias):(default,-1);
+                if(HasCaster){
+                    return Projection.Finish(Bias);
+                }else{
+                    return (default,-1);
+                }
             }
 
             private static bool SameShadowCasters(PortableFrame? Before,PortableFrame After){
@@ -397,7 +413,11 @@ internal sealed partial class AndroidVulkanSurfaceProbe {
                 var Indices=Mesh.Indices16!=null?MemoryMarshal.AsBytes(Mesh.Indices16.AsSpan())
                     :MemoryMarshal.AsBytes(Mesh.Indices32.AsSpan());
                 this.Count=(uint)(Mesh.Indices16?.Length??Mesh.Indices32!.Length);
-                this.IndexType=Mesh.Indices16!=null?0u:1u;
+                if(Mesh.Indices16!=null){
+                    this.IndexType=0u;
+                }else{
+                    this.IndexType=1u;
+                }
                 this.Vertex=CreateBuffer(Physical,Device,(ulong)Vertices.Length,128);
                 try{
                     this.Vertex.Write(Vertices);

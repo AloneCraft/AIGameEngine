@@ -13,7 +13,11 @@ public static class SkeletalAssetCache{
     }
     internal static TResult?UseLoadedAsset<TResult>(string FullPath,Func<ModelAssetBundle,TResult>Use)where TResult:class{
         var Key=CacheKey(FullPath);
-        lock(Gate){return Assets.TryGetValue(Key,out var Cached)?Use(Cached):null;}
+        lock(Gate){if(Assets.TryGetValue(Key,out var Cached)){
+            return Use(Cached);
+        }else{
+            return null;
+        }}
     }
     public static ModelAssetBundle Asset(string AssetPath){
         var FullPath=ResolvePath(AssetPath);

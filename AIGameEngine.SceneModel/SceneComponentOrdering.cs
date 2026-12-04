@@ -15,7 +15,11 @@ internal readonly struct SceneComponentOrderKey(int Category,int Order,string Fu
             return CategoryComparison;
         }
         var OrderComparison=this.Order.CompareTo(Other.Order);
-        return OrderComparison!=0?OrderComparison:StringComparer.Ordinal.Compare(this.FullyQualifiedName,Other.FullyQualifiedName);
+        if(OrderComparison!=0){
+            return OrderComparison;
+        }else{
+            return StringComparer.Ordinal.Compare(this.FullyQualifiedName,Other.FullyQualifiedName);
+        }
     }
 }
 /// <summary>Scene Componentの順序を属性付き・未注釈の双方で同じ規則へ正規化する。</summary>

@@ -73,7 +73,12 @@ internal sealed partial class PortableScene {
             int Slot=Part.Mesh;
             if(this.SkinSources.ContainsKey(Slot)){
                 if(!Geometry.TryGetValue(Slot,out var Skin)){
-                    int SkinSlot=this.FreeSkinSlots.TryPop(out var Reused)?Reused:this.Geometry.Count;
+                    int SkinSlot;
+                    if(this.FreeSkinSlots.TryPop(out var Reused)){
+                        SkinSlot=Reused;
+                    }else{
+                        SkinSlot=this.Geometry.Count;
+                    }
                     if(SkinSlot==this.Geometry.Count){
                         this.Geometry.Add([]);this.Receivers.Add(this.Receivers[Slot]);this.Bounds.Add(default);
                     }else{
@@ -139,12 +144,22 @@ internal sealed partial class PortableScene {
             Min=Vector3.Min(Min,Center-Extent);
             Max=Vector3.Max(Max,Center+Extent);
         }
-        this.Bounds[Geometry.Slot]=Min.X<=Max.X?new((Min+Max)*.5f,(Max-Min)*.5f):default;
+        if(Min.X<=Max.X){
+            this.Bounds[Geometry.Slot]=new((Min+Max)*.5f,(Max-Min)*.5f);
+        }else{
+            this.Bounds[Geometry.Slot]=default;
+        }
         if(++this.SkinRevision==0){this.SkinRevision++;}
         this.SkinnedMeshRevisions[Geometry.Slot]=this.SkinRevision;
     }
 
-    internal int SkinSourceIndex(int Slot)=>this.SkinSlots.TryGetValue(Slot,out var Skin)?Skin.Source:-1;
+    internal int SkinSourceIndex(int Slot){
+        if(this.SkinSlots.TryGetValue(Slot,out var Skin)){
+            return Skin.Source;
+        }else{
+            return -1;
+        }
+    }
     internal byte[] SkinVertices(int Source)=>this.SkinSources[Source].Vertices;
     internal byte[] SkinPose(int Slot){
         var Matrices=this.SkinSlots[Slot].Instance.PreviousPalette!;

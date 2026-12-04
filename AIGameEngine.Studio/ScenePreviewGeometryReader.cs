@@ -11,7 +11,11 @@ internal sealed partial record ScenePreviewGeometry{
     internal static ScenePreviewGeometry?Read(string Text,string GameDirectory,string?TemplateDirectory,CancellationToken Token)=>
         Read(Text,AssetPath=>{
             var PathName=FindAsset(GameDirectory,AssetPath)??FindAsset(TemplateDirectory,AssetPath);
-            return PathName!=null?GltfImporter.ImportScene(PathName).Scene:null;
+            if(PathName!=null){
+                return GltfImporter.ImportScene(PathName).Scene;
+            }else{
+                return null;
+            }
         },Token);
     internal static ScenePreviewGeometry Read(string Text,Func<string,ImportedScene?>Resolve)=>
         Read(Text,Resolve,CancellationToken.None)!;
@@ -114,7 +118,11 @@ internal sealed partial record ScenePreviewGeometry{
                         SunRadiance=new Vector3((float?)Color?["R"]??1,(float?)Color?["G"]??1,(float?)Color?["B"]??1)*
                             (MathF.Max(0,Lux)/MathF.PI);
                         var Shadow=Components.FirstOrDefault(C=>(string?)C["type"]=="AIGameEngine.Runtime.Lighting.LightShadow");
-                        ShadowBiasMeters=Shadow==null?null:MathF.Max(0,(float?)Shadow["members"]?["Bias"]?["Meters"]??.005f);
+                        if(Shadow==null){
+                            ShadowBiasMeters=null;
+                        }else{
+                            ShadowBiasMeters=MathF.Max(0,(float?)Shadow["members"]?["Bias"]?["Meters"]??.005f);
+                        }
                         HasSun=true;
                         HasExplicitSun=ExplicitSun;
                     }
@@ -136,7 +144,11 @@ internal sealed partial record ScenePreviewGeometry{
                 if(Token.IsCancellationRequested){return;}
                 var Position=Vector3.Transform(Positions[(int)Index],World);
                 var Normal=Vector3.TransformNormal(Normals[(int)Index],NormalMatrix);
-                Normal=Normal.LengthSquared()>0?Vector3.Normalize(Normal):Vector3.Zero;
+                if(Normal.LengthSquared()>0){
+                    Normal=Vector3.Normalize(Normal);
+                }else{
+                    Normal=Vector3.Zero;
+                }
                 var Direct=MathF.Max(0,Vector3.Dot(Normal,LightDirection));
                 Minimum=Vector3.Min(Minimum,Position);
                 Maximum=Vector3.Max(Maximum,Position);
@@ -246,10 +258,13 @@ internal sealed partial record ScenePreviewGeometry{
         Components.FirstOrDefault(C=>(string?)C["type"]=="AIGameEngine.Entities.Transform")?["members"];
     private static Matrix4x4 WorldOf(JsonObject[]Components,Matrix4x4 Parent,bool IsRoot){
         var Transform=TransformOf(Components);
-        return Transform==null?Parent:
-            Matrix4x4.CreateScale(Vector(Transform["Scale"],Vector3.One))*
+        if(Transform==null){
+            return Parent;
+        }else{
+            return Matrix4x4.CreateScale(Vector(Transform["Scale"],Vector3.One))*
             Matrix4x4.CreateFromQuaternion(Rotation(Transform["Rotation"]))*
             Matrix4x4.CreateTranslation(IsRoot?Vector3.Zero:Vector(Transform["Position"],Vector3.Zero))*Parent;
+        }
     }
     private static Logical.Vector3 ReadSceneOrigin(JsonNode?Position){
         LogicalScalar Axis(string Name){
@@ -270,18 +285,31 @@ internal sealed partial record ScenePreviewGeometry{
     }
     private static Vector3 GridPhase(Logical.Vector3 Origin,float Spacing){
         if(!LogicalScalar.TryFromSingle(Spacing,out var Period)||Period.IsZero){return default;}
-        return new Logical.Vector3(Origin.R%Period,Origin.U%Period,Origin.F%Period).TryToSingle(out var Phase)?Phase:default;
+        if(new Logical.Vector3(Origin.R%Period,Origin.U%Period,Origin.F%Period).TryToSingle(out var Phase)){
+            return Phase;
+        }else{
+            return default;
+        }
     }
     internal static string?FindAsset(string?Root,string AssetPath){
         if(Root==null||Path.IsPathRooted(AssetPath)||
             !AssetPath.EndsWith(".glb",StringComparison.OrdinalIgnoreCase)&&!AssetPath.EndsWith(".gltf",StringComparison.OrdinalIgnoreCase)){return null;}
         var Full=Path.GetFullPath(AssetPath,Root);
         var Relative=Path.GetRelativePath(Root,Full);
-        return Relative!=".."&&!Relative.StartsWith(".."+Path.DirectorySeparatorChar,StringComparison.Ordinal)
-            &&!Path.IsPathRooted(Relative)&&File.Exists(Full)?Full:null;
+        if(Relative!=".."&&!Relative.StartsWith(".."+Path.DirectorySeparatorChar,StringComparison.Ordinal)
+            &&!Path.IsPathRooted(Relative)&&File.Exists(Full)){
+            return Full;
+        }else{
+            return null;
+        }
     }
-    private static Vector3 Vector(JsonNode?Value,Vector3 Default)=>Value is JsonObject Object
-        ?new((float?)Object["R"]??Default.X,(float?)Object["U"]??Default.Y,(float?)Object["F"]??Default.Z):Default;
+    private static Vector3 Vector(JsonNode?Value,Vector3 Default){
+        if(Value is JsonObject Object){
+            return new((float?)Object["R"]??Default.X,(float?)Object["U"]??Default.Y,(float?)Object["F"]??Default.Z);
+        }else{
+            return Default;
+        }
+    }
     private static Quaternion Rotation(JsonNode?Value){
         if(Value is not JsonObject Object){return Quaternion.Identity;}
         if(Object["EulerRuf"]is{}Euler){

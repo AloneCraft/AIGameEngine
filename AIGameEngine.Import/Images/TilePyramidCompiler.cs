@@ -123,7 +123,11 @@ public static class TilePyramidCompiler{
                     Sum+=Value;
                     Count++;
                 }
-                Result[X*Channels+Channel]=Count>0?Sum/Count:NoData??float.NaN;
+                if(Count>0){
+                    Result[X*Channels+Channel]=Sum/Count;
+                }else{
+                    Result[X*Channels+Channel]=NoData??float.NaN;
+                }
             }
         }
         State.PendingRow=null;

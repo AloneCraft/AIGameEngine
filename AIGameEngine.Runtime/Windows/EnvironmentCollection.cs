@@ -57,8 +57,9 @@ internal sealed class EnvironmentCollection{
         PostProcessVolume{ExposureMethod:ExposureMethod.AutoHistogram}P=>new(ExposureMode.AutoHistogram,P.MinEv100,P.ExposureCompensation,P.MaxEv100,P.AutoExposureSpeedUp,P.AutoExposureSpeedDown),
         _=>ExposureSettings.Legacy,
     };
-    internal SkyAtmosphereSettings?BuildAtmosphere()=>this.Atmosphere is SkyAtmosphere A
-            ?new SkyAtmosphereSettings(
+    internal SkyAtmosphereSettings?BuildAtmosphere(){
+        if(this.Atmosphere is SkyAtmosphere A){
+            return new SkyAtmosphereSettings(
                 new Vector3(A.RayleighScatteringR,A.RayleighScatteringG,A.RayleighScatteringB)*A.RayleighScatteringScale,
                 A.RayleighExponentialDistributionKm,
                 new Vector3(A.MieScatteringR,A.MieScatteringG,A.MieScatteringB)*A.MieScatteringScale,
@@ -68,31 +69,48 @@ internal sealed class EnvironmentCollection{
                 A.OtherTentTipAltitudeKm,A.OtherTentWidthKm,A.BottomRadiusKm,A.AtmosphereHeightKm,
                 new Vector3(A.GroundAlbedoR,A.GroundAlbedoG,A.GroundAlbedoB),A.MultiScatteringFactor){
                     UseVerticalMultiScatteringSamples=A.UseVerticalMultiScatteringSamples,
-                }
-            :null;
-    internal PhysicalHeightFogSettings?BuildFog()=>this.Fog is ExponentialHeightFog F
-            ?new PhysicalHeightFogSettings(F.FogDensity*0.1f,F.FogHeightFalloff*0.1f,F.FogHeight,
+                };
+        }else{
+            return null;
+        }
+    }
+    internal PhysicalHeightFogSettings?BuildFog(){
+        if(this.Fog is ExponentialHeightFog F){
+            return new PhysicalHeightFogSettings(F.FogDensity*0.1f,F.FogHeightFalloff*0.1f,F.FogHeight,
                 new Vector3(F.InscatteringLuminanceR,F.InscatteringLuminanceG,F.InscatteringLuminanceB),
-                F.SkyAtmosphereAmbientContributionScale,F.FogMaxOpacity)
-            :null;
-    internal GlobalIlluminationSettings?BuildGlobalIllumination()=>this.GlobalIllumination is GlobalIlluminationVolume G
-        ?new GlobalIlluminationSettings(this.GlobalIlluminationCenter,new Vector3(G.HalfExtentX,G.HalfExtentY,G.HalfExtentZ),
-            G.ProbeSpacingMeters,G.ProbesPerFrame,G.Hysteresis,G.Intensity)
-        :null;
+                F.SkyAtmosphereAmbientContributionScale,F.FogMaxOpacity);
+        }else{
+            return null;
+        }
+    }
+    internal GlobalIlluminationSettings?BuildGlobalIllumination(){
+        if(this.GlobalIllumination is GlobalIlluminationVolume G){
+            return new GlobalIlluminationSettings(this.GlobalIlluminationCenter,new Vector3(G.HalfExtentX,G.HalfExtentY,G.HalfExtentZ),
+            G.ProbeSpacingMeters,G.ProbesPerFrame,G.Hysteresis,G.Intensity);
+        }else{
+            return null;
+        }
+    }
     internal EnvironmentLightingSettings Build(){
         var Atmosphere=this.BuildAtmosphere();
-        SkyLightSettings?Sky=Atmosphere is not null&&this.SkyLight is SkyLight S
-            ?new SkyLightSettings(S.Intensity,new Vector3(S.LowerHemisphereR,S.LowerHemisphereG,S.LowerHemisphereB))
-            :null;
+        SkyLightSettings?Sky;
+        if(Atmosphere is not null&&this.SkyLight is SkyLight S){
+            Sky=new SkyLightSettings(S.Intensity,new Vector3(S.LowerHemisphereR,S.LowerHemisphereG,S.LowerHemisphereB));
+        }else{
+            Sky=null;
+        }
         var Fog=this.BuildFog();
         var Post=this.PostProcess;
         var ToneMapperValue=Post?.ToneMapper==ToneMapperKind.UnrealFilmic?ToneMapper.UnrealFilmicSrgb:ToneMapper.LegacyAces;
         var Bloom=Post?.BloomIntensity??EnvironmentLightingSettings.Legacy.BloomIntensity;
         var SunRadius=(this.Atmosphere?.SunDiskAngleDegrees??0.5357f)*MathF.PI/360f;
         var GlobalIllumination=this.BuildGlobalIllumination();
-        AmbientOcclusionSettings?AmbientOcclusion=Post is PostProcessVolume Occlusion&&Occlusion.AmbientOcclusionIntensity>0f
-            ?new AmbientOcclusionSettings(Occlusion.AmbientOcclusionIntensity,Occlusion.AmbientOcclusionRadiusMeters)
-            :null;
+        AmbientOcclusionSettings?AmbientOcclusion;
+        if(Post is PostProcessVolume Occlusion&&Occlusion.AmbientOcclusionIntensity>0f){
+            AmbientOcclusion=new AmbientOcclusionSettings(Occlusion.AmbientOcclusionIntensity,Occlusion.AmbientOcclusionRadiusMeters);
+        }else{
+            AmbientOcclusion=null;
+        }
         if(GlobalIllumination is{IsValid:false}){
             // プローブボリュームが大きすぎる、または不正な場合はGIだけを無効にする。空と露出は維持する。
             this.InvalidReason="GlobalIlluminationVolume";
@@ -104,14 +122,22 @@ internal sealed class EnvironmentCollection{
             this.InvalidReason=nameof(VolumetricCloud);
             Clouds=null;
         }
-        SkySphereSettings?Sphere=this.SkySphere is SkySphere Dome?new SkySphereSettings(this.SkySphereCenter,Dome.RadiusMeters):null;
+        SkySphereSettings?Sphere;
+        if(this.SkySphere is SkySphere Dome){
+            Sphere=new SkySphereSettings(this.SkySphereCenter,Dome.RadiusMeters);
+        }else{
+            Sphere=null;
+        }
         if(Sphere is{IsValid:false}){
             this.InvalidReason=nameof(SkySphere);
             Sphere=null;
         }
-        GlobalDistanceFieldSettings?DistanceField=this.DistanceField is GlobalDistanceField Field
-            ?new GlobalDistanceFieldSettings(Field.VoxelSizeMeters,Field.ClipmapCount,Field.Resolution,this.DistanceFieldOriginVoxel,this.DistanceFieldOriginRemainder)
-            :null;
+        GlobalDistanceFieldSettings?DistanceField;
+        if(this.DistanceField is GlobalDistanceField Field){
+            DistanceField=new GlobalDistanceFieldSettings(Field.VoxelSizeMeters,Field.ClipmapCount,Field.Resolution,this.DistanceFieldOriginVoxel,this.DistanceFieldOriginRemainder);
+        }else{
+            DistanceField=null;
+        }
         if(DistanceField is{IsValid:false}){
             this.InvalidReason=nameof(GlobalDistanceField);
             DistanceField=null;
@@ -182,12 +208,24 @@ internal struct EnvironmentClock{
     internal void Advance(long ElapsedCounter,long CounterFrequency){
         if(ElapsedCounter<=0||CounterFrequency<=0){return;}
         if(CounterFrequency!=this.Frequency){
-            this.RemainderCounter=this.Frequency>0?this.RemainderCounter*CounterFrequency/this.Frequency:0;
+            if(this.Frequency>0){
+                this.RemainderCounter=this.RemainderCounter*CounterFrequency/this.Frequency;
+            }else{
+                this.RemainderCounter=0;
+            }
             this.Frequency=CounterFrequency;
         }
         this.RemainderCounter+=ElapsedCounter;
         this.WholeSeconds+=this.RemainderCounter/CounterFrequency;
         this.RemainderCounter%=CounterFrequency;
     }
-    internal readonly float Seconds=>this.Frequency>0?this.WholeSeconds+(float)this.RemainderCounter/this.Frequency:this.WholeSeconds;
+    internal readonly float Seconds{
+        get{
+            if(this.Frequency>0){
+                return this.WholeSeconds+(float)this.RemainderCounter/this.Frequency;
+            }else{
+                return this.WholeSeconds;
+            }
+        }
+    }
 }

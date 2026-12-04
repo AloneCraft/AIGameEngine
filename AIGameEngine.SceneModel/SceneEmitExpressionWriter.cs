@@ -49,16 +49,22 @@ internal static class SceneEmitExpressionWriter{
     /// 生成コードが呼び出し先の型推論に依存しないようにするため。
     /// </summary>
     internal static string WriteArrayCreation(string ElementTypeFullyQualifiedName,IReadOnlyList<string>Elements){
-        return Elements.Count==0
-            ?$"new {ElementTypeFullyQualifiedName}[0]"
-            :$"new {ElementTypeFullyQualifiedName}[] {{ {string.Join(", ",Elements)} }}";
+        if(Elements.Count==0){
+            return$"new {ElementTypeFullyQualifiedName}[0]";
+        }else{
+            return$"new {ElementTypeFullyQualifiedName}[] {{ {string.Join(", ",Elements)} }}";
+        }
     }
     internal static string WriteInvocation(string MethodFullyQualifiedName,IReadOnlyList<string>Arguments){
         return$"{MethodFullyQualifiedName}({string.Join(", ",Arguments)})";
     }
     /// <summary>名前付き引数を保存する(<c>new Vector3(y: 1)</c>のように順序が位置と一致しない場合があるため)。</summary>
     internal static string WriteArgument(string?ArgumentName,string ValueExpression){
-        return ArgumentName is null?ValueExpression:$"{ArgumentName}: {ValueExpression}";
+        if(ArgumentName is null){
+            return ValueExpression;
+        }else{
+            return$"{ArgumentName}: {ValueExpression}";
+        }
     }
     /// <summary>
     /// 定数値をC#リテラルへ整形する。<b>浮動小数点には必ず接尾辞を付ける</b> — <c>float</c>フィールドへ
@@ -71,7 +77,11 @@ internal static class SceneEmitExpressionWriter{
             case null:
                 return"null";
             case bool BoolValue:
-                return BoolValue?"true":"false";
+                if(BoolValue){
+                    return"true";
+                }else{
+                    return"false";
+                }
             case string StringValue:
                 return SymbolDisplay.FormatLiteral(StringValue,quote:true);
             case char CharValue:

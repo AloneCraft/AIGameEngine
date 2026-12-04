@@ -153,9 +153,12 @@ internal static unsafe class D3D12ComputeReadback{
                 &Description,D3D_ROOT_SIGNATURE_VERSION.D3D_ROOT_SIGNATURE_VERSION_1,
                 &Signature,&Errors);
             if(Result.FAILED){
-                string Detail=Errors!=null
-                    ?new string((sbyte*)Errors->GetBufferPointer())
-                    :"(no error blob)";
+                string Detail;
+                if(Errors!=null){
+                    Detail=new string((sbyte*)Errors->GetBufferPointer());
+                }else{
+                    Detail="(no error blob)";
+                }
                 throw new D3D12Exception(
                     "D3D12SerializeRootSignature",Result.Value,
                     "serializing the compute root signature",Detail);

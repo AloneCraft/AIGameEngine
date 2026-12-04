@@ -17,7 +17,11 @@ internal static class Program{
             var Calls=new List<string>();var Chat=new CodexChat();
             var Answer=Chat.Send(Options,Args[1],"MCP の list_templates を1回使い、テンプレート名だけを列挙してください。ファイルは読み書きしないでください。",Timeout.Token,new Observer(Calls)).GetAwaiter().GetResult();
             Console.WriteLine(Answer);
-            return Calls.Any(s=>s.Contains("list_templates"))&&Options.Open().Templates.All(t=>Answer.Contains(t,StringComparison.Ordinal))?0:1;
+            if(Calls.Any(s=>s.Contains("list_templates"))&&Options.Open().Templates.All(t=>Answer.Contains(t,StringComparison.Ordinal))){
+                return 0;
+            }else{
+                return 1;
+            }
         }
         throw new ArgumentException("不明な試験です。");
     }

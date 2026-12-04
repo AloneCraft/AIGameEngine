@@ -36,7 +36,11 @@ public sealed class FixedTickScheduler{
         this.IsClamped=AttemptedSteps>this.ConfiguredMaximumStepsPerFrame;
         var ShouldReportOverrun=this.IsClamped&&!this.WasClamped;
         this.WasClamped=this.IsClamped;
-        this.InterpolationAlpha=this.AccumulatedNumerator>=CounterFrequency?1f:(float)this.AccumulatedNumerator/CounterFrequency;
+        if(this.AccumulatedNumerator>=CounterFrequency){
+            this.InterpolationAlpha=1f;
+        }else{
+            this.InterpolationAlpha=(float)this.AccumulatedNumerator/CounterFrequency;
+        }
         return new FixedTickAdvanceResult(Steps,AttemptedSteps,this.IsClamped,ShouldReportOverrun,this.AccumulatedNumerator/CounterFrequency,this.InterpolationAlpha,FixedTickOverrunPolicy.RetainBacklog);
     }
     public void Reset(){

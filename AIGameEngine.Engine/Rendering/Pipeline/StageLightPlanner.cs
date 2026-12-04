@@ -29,7 +29,11 @@ public static class StageLightPlanner{
             return MathF.Min(float.MaxValue,Luminance*Range*Range);
         }
         float Contribution=Luminance*Range*Range/MathF.Max(Depth*Depth,1e-4f);
-        return float.IsFinite(Contribution)?Contribution:float.MaxValue;
+        if(float.IsFinite(Contribution)){
+            return Contribution;
+        }else{
+            return float.MaxValue;
+        }
     }
     /// <summary>方向光の画面上の寄与の見積もり。最も明るい色の成分。</summary>
     public static float DirectionalScreenContribution(Vector3 ColorTimesIntensity){
@@ -46,12 +50,20 @@ public static class StageLightPlanner{
             return Priority;
         }
         int Contribution=Right.ScreenContribution.CompareTo(Left.ScreenContribution);
-        return Contribution!=0?Contribution:Left.StableSubmissionOrder.CompareTo(Right.StableSubmissionOrder);
+        if(Contribution!=0){
+            return Contribution;
+        }else{
+            return Left.StableSubmissionOrder.CompareTo(Right.StableSubmissionOrder);
+        }
     }
     /// <summary>方向光の順。直接光の選択では影の優先度を見ない。寄与の大きい順、提出の早い順。</summary>
     public static int CompareDirectional(StageLightRank Left,StageLightRank Right){
         int Contribution=Right.ScreenContribution.CompareTo(Left.ScreenContribution);
-        return Contribution!=0?Contribution:Left.StableSubmissionOrder.CompareTo(Right.StableSubmissionOrder);
+        if(Contribution!=0){
+            return Contribution;
+        }else{
+            return Left.StableSubmissionOrder.CompareTo(Right.StableSubmissionOrder);
+        }
     }
     /// <summary>局所光を使う順に並べる。並べた後の先頭から上限までを使う。</summary>
     public static void SortLocal(Span<StageLightRank>Ranks)=>Ranks.Sort(CompareLocal);

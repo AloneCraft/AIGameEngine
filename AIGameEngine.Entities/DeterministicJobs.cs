@@ -19,7 +19,11 @@ public readonly record struct DeterministicJobKey(
         Result=this.PartitionId.CompareTo(Other.PartitionId);
         if(Result!=0){return Result;}
         Result=this.WorkerLocalSequence.CompareTo(Other.WorkerLocalSequence);
-        return Result!=0?Result:this.CommandSequence.CompareTo(Other.CommandSequence);
+        if(Result!=0){
+            return Result;
+        }else{
+            return this.CommandSequence.CompareTo(Other.CommandSequence);
+        }
     }
 }
 public readonly record struct DeterministicJobEvent<TEvent>(DeterministicJobKey Key,TEvent Value)where TEvent:unmanaged;

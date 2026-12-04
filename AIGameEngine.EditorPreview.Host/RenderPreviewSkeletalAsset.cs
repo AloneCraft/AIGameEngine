@@ -117,7 +117,12 @@ internal sealed class RenderPreviewSkeletalAsset{
         for(int Joint=0;Joint<this.Skeleton.JointCount;Joint++){
             int Parent=this.Skeleton.ParentOf(Joint);
             if(Parent<0){continue;}
-            Vector4 Color=Joint==Selected||Parent==Selected?SelectedBoneColor:BoneColor;
+            Vector4 Color;
+            if(Joint==Selected||Parent==Selected){
+                Color=SelectedBoneColor;
+            }else{
+                Color=BoneColor;
+            }
             BoneLines.Add(new RenderOverlayVertex(this.Model[Parent].Translation,Color));
             BoneLines.Add(new RenderOverlayVertex(this.Model[Joint].Translation,Color));
         }

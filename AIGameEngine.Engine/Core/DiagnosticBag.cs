@@ -13,9 +13,11 @@ public sealed class DiagnosticBag:IReadOnlyCollection<Diagnostic>{
         }
     }
     public IEnumerator<Diagnostic>GetEnumerator(){
-        return this.Items is null
-            ?((IEnumerable<Diagnostic>)Array.Empty<Diagnostic>()).GetEnumerator()
-            :this.Items.GetEnumerator();
+        if(this.Items is null){
+            return((IEnumerable<Diagnostic>)Array.Empty<Diagnostic>()).GetEnumerator();
+        }else{
+            return this.Items.GetEnumerator();
+        }
     }
     IEnumerator IEnumerable.GetEnumerator()=>this.GetEnumerator();
 }

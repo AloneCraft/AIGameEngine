@@ -8,7 +8,11 @@ public static class Playtest{
         var Debug=Path.Combine(Workspace.GameDirectory(Game),"bin","Debug");
         var PathName=Path.Combine(Debug,"net10.0-windows10.0.19041","win-x64",Game+".dll");
         if(!File.Exists(PathName)){PathName=Path.Combine(Debug,"net10.0-windows10.0.19041.0","win-x64",Game+".dll");}
-        return File.Exists(PathName)?PathName:throw new FileNotFoundException("ゲームをビルドしてください。",PathName);
+        if(File.Exists(PathName)){
+            return PathName;
+        }else{
+            throw new FileNotFoundException("ゲームをビルドしてください。",PathName);
+        }
     }
     public static async Task<PlaytestResult>Run(GameWorkspace Workspace,string Game,int Frames,string Input,CancellationToken Token){
         if(Frames is<1 or>600){throw new ArgumentOutOfRangeException(nameof(Frames));}

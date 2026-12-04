@@ -5,7 +5,11 @@ public sealed record WorkspaceOptions(string Engine,string Games,string?Assets){
         while(DirectoryInfo!=null&&!File.Exists(Path.Combine(DirectoryInfo.FullName,"AIGameEngine.slnx"))){DirectoryInfo=DirectoryInfo.Parent;}
         string?Read(string Key){
             var Index=Array.IndexOf(Args,Key);
-            return Index<0?null:Path.GetFullPath(Args.ElementAtOrDefault(Index+1)??throw new ArgumentException(Key));
+            if(Index<0){
+                return null;
+            }else{
+                return Path.GetFullPath(Args.ElementAtOrDefault(Index+1)??throw new ArgumentException(Key));
+            }
         }
         var Engine=Read("--engine")??DirectoryInfo?.FullName??Directory.GetCurrentDirectory();
         var Games=Read("--games")??Path.Combine(Engine,"Games");

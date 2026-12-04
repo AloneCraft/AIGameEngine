@@ -106,8 +106,18 @@ internal sealed partial class AndroidVulkanSurfaceProbe {
                 long Now=Stopwatch.GetTimestamp();
                 if(this.ReportStart==0){this.ReportStart=Now;}
                 if(Now-this.ReportStart<Stopwatch.Frequency){return;}
-                int Window=this.Pages.Ready?this.Pages.Slots.Count(static Slot=>Slot>0):0;
-                int Detail=this.Pages.Ready?this.Pages.DetailSlots.Count(static Slot=>Slot>0):0;
+                int Window;
+                if(this.Pages.Ready){
+                    Window=this.Pages.Slots.Count(static Slot=>Slot>0);
+                }else{
+                    Window=0;
+                }
+                int Detail;
+                if(this.Pages.Ready){
+                    Detail=this.Pages.DetailSlots.Count(static Slot=>Slot>0);
+                }else{
+                    Detail=0;
+                }
                 global::Android.Util.Log.Info("AigeVulkanVirtual",
                     $"tiles={this.SubmittedTiles} detail_tiles={this.DetailTiles} resident={Window} detail_resident={Detail} atlas={AtlasExtent.Width}");
                 this.SubmittedTiles=this.DetailTiles=0;

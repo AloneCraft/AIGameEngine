@@ -476,7 +476,11 @@ public static class ShaderGraphEmitter{
         if(Edge is null){
             return new TypedValue{Type=FallbackType,Expression=GetDefaultValue(FallbackType)};
         }
-        return ValueMap.TryGetValue((Edge.FromNodeId,Edge.FromPort),out var Value)?Value:new TypedValue{Type=FallbackType,Expression=GetDefaultValue(FallbackType)};
+        if(ValueMap.TryGetValue((Edge.FromNodeId,Edge.FromPort),out var Value)){
+            return Value;
+        }else{
+            return new TypedValue{Type=FallbackType,Expression=GetDefaultValue(FallbackType)};
+        }
     }
     private static string BuildLiteral(ShaderGraphValueType Type,string?ValueText){
         return Type switch{

@@ -217,6 +217,10 @@ internal static class SceneInstantiateEmitter{
             Hash=(Hash^(byte)Character)*1099511628211UL;
             Hash=(Hash^(byte)(Character>>8))*1099511628211UL;
         }
-        return Hash==0?1UL:Hash;
+        if(Hash==0){
+            return 1UL;
+        }else{
+            return Hash;
+        }
     }
 }

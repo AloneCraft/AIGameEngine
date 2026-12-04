@@ -57,7 +57,11 @@ public readonly struct RufQuaternion(float R,float U,float F,float W):IEquatable
             return Up.Normalize();
         }
         var ForwardParallelToCanonicalUp=MathF.Abs(RufVector.Dot(NormalizedForward,RufVector.Up))>ParallelThreshold;
-        return ForwardParallelToCanonicalUp?RufVector.Right:RufVector.Up;
+        if(ForwardParallelToCanonicalUp){
+            return RufVector.Right;
+        }else{
+            return RufVector.Up;
+        }
     }
     private Quaternion ToSystemQuaternion()=>new(this.R,this.U,this.F,this.W);
     private static RufQuaternion FromSystemQuaternion(Quaternion Q)=>new(Q.X,Q.Y,Q.Z,Q.W);

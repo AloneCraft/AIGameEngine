@@ -15,14 +15,32 @@ public readonly record struct PhysicsAabb(Logical.Vector3 Min,Logical.Vector3 Ma
         new(ExtendMax(this.Max.R,Offset.R),ExtendMax(this.Max.U,Offset.U),ExtendMax(this.Max.F,Offset.F)));
     private static LogicalScalar ExtendMin(LogicalScalar Value,LogicalScalar Offset){
         if(Offset>=LogicalScalar.Zero){return Value;}
-        return LogicalScalar.TryAdd(Value,Offset,out var Result)?Result:LogicalScalar.MinValue;
+        if(LogicalScalar.TryAdd(Value,Offset,out var Result)){
+            return Result;
+        }else{
+            return LogicalScalar.MinValue;
+        }
     }
     private static LogicalScalar ExtendMax(LogicalScalar Value,LogicalScalar Offset){
         if(Offset<=LogicalScalar.Zero){return Value;}
-        return LogicalScalar.TryAdd(Value,Offset,out var Result)?Result:LogicalScalar.MaxValue;
+        if(LogicalScalar.TryAdd(Value,Offset,out var Result)){
+            return Result;
+        }else{
+            return LogicalScalar.MaxValue;
+        }
     }
-    private static LogicalScalar Lower(LogicalScalar Value,LogicalScalar Margin)=>
-        LogicalScalar.TrySubtract(Value,Margin,out var Result)?Result:LogicalScalar.MinValue;
-    private static LogicalScalar Upper(LogicalScalar Value,LogicalScalar Margin)=>
-        LogicalScalar.TryAdd(Value,Margin,out var Result)?Result:LogicalScalar.MaxValue;
+    private static LogicalScalar Lower(LogicalScalar Value,LogicalScalar Margin){
+        if(LogicalScalar.TrySubtract(Value,Margin,out var Result)){
+            return Result;
+        }else{
+            return LogicalScalar.MinValue;
+        }
+    }
+    private static LogicalScalar Upper(LogicalScalar Value,LogicalScalar Margin){
+        if(LogicalScalar.TryAdd(Value,Margin,out var Result)){
+            return Result;
+        }else{
+            return LogicalScalar.MaxValue;
+        }
+    }
 }

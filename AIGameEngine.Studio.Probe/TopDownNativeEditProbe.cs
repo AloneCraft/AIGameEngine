@@ -14,7 +14,15 @@ using Microsoft.UI.Xaml.Media;
 using Windows.Foundation;
 using Windows.UI.Input.Preview.Injection;
 internal sealed class TopDownNativeEditProbe(WorkspaceOptions Options,string Output,string Template,string?ImportedSource=null):Application{
-    private string Game=>ImportedSource==null?Template+" Win32 Edit Probe":"FirstPerson Course";
+    private string Game{
+        get{
+            if(ImportedSource==null){
+                return Template+" Win32 Edit Probe";
+            }else{
+                return"FirstPerson Course";
+            }
+        }
+    }
     private string Scene=>$"Scenes/Lvl_{Template}.json";
     private const BindingFlags Internal=BindingFlags.Instance|BindingFlags.NonPublic;
     private Window?Window;

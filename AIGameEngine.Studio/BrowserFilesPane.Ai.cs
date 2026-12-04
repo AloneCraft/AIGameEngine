@@ -15,9 +15,19 @@ public sealed partial class BrowserFilesPane{
     private(Document Saved,string Before,string After)?PendingAiUndo;
     private static string?AiProject(string Path){
         var Separator=Path.IndexOf('/');
-        return Separator>0?Path[..Separator]:null;
+        if(Separator>0){
+            return Path[..Separator];
+        }else{
+            return null;
+        }
     }
-    private string TextBeforeAi(Document Saved)=>this.Editor.Text==this.DisplayedText?Saved.Text:this.TextForStorage(Saved);
+    private string TextBeforeAi(Document Saved){
+        if(this.Editor.Text==this.DisplayedText){
+            return Saved.Text;
+        }else{
+            return this.TextForStorage(Saved);
+        }
+    }
     private void RecordAiUndo(Document[]Updated,IReadOnlyList<string>Originals){
         if(Updated.Length==0||AiProject(Updated[0].Path)is not{}Project){return;}
         this.AiUndoByProject[Project]=Updated.Select((File,Index)=>(File,Originals[Index])).ToArray();

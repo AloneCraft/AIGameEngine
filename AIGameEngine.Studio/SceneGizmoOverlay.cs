@@ -57,8 +57,16 @@ internal static class SceneGizmoOverlay{
                 var Plane=Rotation?[]:Gizmo?.ScreenPlane(I)??[];
                 this.Planes[I].Visibility=Visible(Plane.Length==4);
                 if(Plane.Length==4){
-                    this.Planes[I].Fill=Selected==4+I?this.PlaneActive:this.PlaneFills[I];
-                    this.Planes[I].Stroke=Selected==4+I?this.Active:this.Brushes[I];
+                    if(Selected==4+I){
+                        this.Planes[I].Fill=this.PlaneActive;
+                    }else{
+                        this.Planes[I].Fill=this.PlaneFills[I];
+                    }
+                    if(Selected==4+I){
+                        this.Planes[I].Stroke=this.Active;
+                    }else{
+                        this.Planes[I].Stroke=this.Brushes[I];
+                    }
                     SetPoints(this.Planes[I].Points,Plane);
                 }
                 var Ring=Rotation?Gizmo!.ScreenRotationRing(I):[];
@@ -88,7 +96,11 @@ internal static class SceneGizmoOverlay{
             }
             var Pivot=Gizmo?.ScreenPivot;
             this.Center.Visibility=Visible(!Rotation&&Pivot!=null);
-            this.Center.Fill=Gizmo?.HighlightedAxis==3?this.Active:this.White;
+            if(Gizmo?.HighlightedAxis==3){
+                this.Center.Fill=this.Active;
+            }else{
+                this.Center.Fill=this.White;
+            }
             this.Center.RadiusX=this.Center.RadiusY=Scale?0:6;
             if(!Rotation&&Pivot is{}Middle){Place(this.Center,Middle,6);}
             var Points=Gizmo?.RotationSector()??[];
@@ -111,7 +123,11 @@ internal static class SceneGizmoOverlay{
                         this.LightHandles.Add(Label);this.Lights.Children.Add(Label);
                     }
                     var Handle=this.LightHandles[HandleCount++];
-                    Handle.Foreground=Guide.Highlighted?this.Active:this.LightBrush;
+                    if(Guide.Highlighted){
+                        Handle.Foreground=this.Active;
+                    }else{
+                        Handle.Foreground=this.LightBrush;
+                    }
                     Handle.Text="◆ "+Guide.Label;
                     Place(Handle,Position-new Vector2(4,7),0);
                     Handle.Visibility=Visibility.Visible;
@@ -128,7 +144,13 @@ internal static class SceneGizmoOverlay{
             for(var I=LineCount;I<this.LightLines.Count;I++){this.LightLines[I].Visibility=Visibility.Collapsed;}
             for(var I=HandleCount;I<this.LightHandles.Count;I++){this.LightHandles[I].Visibility=Visibility.Collapsed;}
         }
-        private static Visibility Visible(bool Show)=>Show?Visibility.Visible:Visibility.Collapsed;
+        private static Visibility Visible(bool Show){
+            if(Show){
+                return Visibility.Visible;
+            }else{
+                return Visibility.Collapsed;
+            }
+        }
         private static void Place(FrameworkElement Element,Vector2 Position,float Half){
             Canvas.SetLeft(Element,Position.X-Half);Canvas.SetTop(Element,Position.Y-Half);
         }

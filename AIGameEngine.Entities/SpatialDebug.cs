@@ -126,9 +126,12 @@ internal static partial class SpatialDebugHub{
                 Interlocked.Exchange(ref LastRequestTicks,DateTime.UtcNow.Ticks);
                 CaptureRequestedSnapshots(Request.WorldId);
                 SpatialDebugSnapshot?Snapshot=ResolveSnapshot(Request.WorldId);
-                SpatialDebugResponse Response=Snapshot is null
-                    ?new SpatialDebugResponse{Protocol=ProtocolVersion,Status="unavailable",WorldId=Guid.Empty,Sequence=0,Truncated=false,Nodes=[]}
-                    :new SpatialDebugResponse{Protocol=ProtocolVersion,Status="ok",WorldId=Snapshot.WorldId,Sequence=Snapshot.Sequence,Truncated=Snapshot.Truncated,Nodes=[.. Snapshot.Nodes]};
+                SpatialDebugResponse Response;
+                if(Snapshot is null){
+                    Response=new SpatialDebugResponse{Protocol=ProtocolVersion,Status="unavailable",WorldId=Guid.Empty,Sequence=0,Truncated=false,Nodes=[]};
+                }else{
+                    Response=new SpatialDebugResponse{Protocol=ProtocolVersion,Status="ok",WorldId=Snapshot.WorldId,Sequence=Snapshot.Sequence,Truncated=Snapshot.Truncated,Nodes=[.. Snapshot.Nodes]};
+                }
                 byte[]ResponsePayload=JsonSerializer.SerializeToUtf8Bytes(Response,SpatialDebugJsonContext.Default.SpatialDebugResponse);
                 await Pipe.WriteAsync(BitConverter.GetBytes(ResponsePayload.Length),0,4).ConfigureAwait(false);
                 await Pipe.WriteAsync(ResponsePayload,0,ResponsePayload.Length).ConfigureAwait(false);

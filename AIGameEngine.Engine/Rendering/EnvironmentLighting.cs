@@ -69,15 +69,23 @@ public readonly record struct ExposureSettings(ExposureMode Mode,float Ev100,flo
             ||(float.IsFinite(this.MaxEv100)&&this.MaxEv100>=this.Ev100
                 &&float.IsFinite(this.SpeedUp)&&this.SpeedUp>0f&&float.IsFinite(this.SpeedDown)&&this.SpeedDown>0f));
     /// <summary>トーンマッピング前にシーン輝度へ適用する線形乗数。ヒストグラム方式は最小 EV100 から開始する。</summary>
-    public float Scale(float CameraEv100)=>this.Mode==ExposureMode.Legacy
-        ?PhysicalLightUnits.Ev100ToExposureScale(CameraEv100)
-        :this.PhysicalScale(this.Ev100);
+    public float Scale(float CameraEv100){
+        if(this.Mode==ExposureMode.Legacy){
+            return PhysicalLightUnits.Ev100ToExposureScale(CameraEv100);
+        }else{
+            return this.PhysicalScale(this.Ev100);
+        }
+    }
     /// <summary>露出補正の係数：2^Compensation / (1.2 * 2^EV100)。</summary>
     public float PhysicalScale(float MeteredEv100)=>MathF.Pow(2f,this.Compensation)/(1.2f*MathF.Pow(2f,MeteredEv100));
     /// <summary>測光を行わない軽量描画の露出。手動露出では補正量から固定 EV100 を引く。</summary>
     public static float PreviewScale(float Compensation,float?ManualEv100){
         float Stops=Compensation-(ManualEv100??0f);
-        return float.IsFinite(Stops)?MathF.Pow(2f,Math.Clamp(Stops,-8f,8f)):1f;
+        if(float.IsFinite(Stops)){
+            return MathF.Pow(2f,Math.Clamp(Stops,-8f,8f));
+        }else{
+            return 1f;
+        }
     }
 }
 /// <summary>Unreal Engine 方式の指数高さフォグ。レイに沿ったフォグ量 Density * 2^(-Falloff * (height - FogHeight)) を解析式で積分する。各値はメートル単位で表す。</summary>
@@ -256,7 +264,13 @@ public readonly record struct RenderScalability(ScalabilityLevel GlobalIlluminat
     public static RenderScalability Epic=>new(ScalabilityLevel.Epic,ScalabilityLevel.Epic);
     public static RenderScalability High=>new(ScalabilityLevel.High,ScalabilityLevel.High);
     public static RenderScalability Medium=>new(ScalabilityLevel.Medium,ScalabilityLevel.Medium);
-    public static RenderScalability DefaultFor(bool IsWarp)=>IsWarp?Medium:High;
+    public static RenderScalability DefaultFor(bool IsWarp){
+        if(IsWarp){
+            return Medium;
+        }else{
+            return High;
+        }
+    }
     public bool AllowsLumenGlobalIllumination=>this.GlobalIllumination>=ScalabilityLevel.High;
     /// <summary>Lumen の反射には Lumen GI も必要（粗い反射ローブとレイの失敗時に GI のプローブを参照する）。</summary>
     public bool AllowsLumenReflections=>this.AllowsLumenGlobalIllumination&&this.Reflections>=ScalabilityLevel.High;
@@ -361,7 +375,11 @@ public readonly record struct GlobalIlluminationSettings(
     }
     private static int AxisCount(float HalfExtent,float Spacing){
         var Count=MathF.Floor(2f*HalfExtent/Spacing)+1f;
-        return float.IsFinite(Count)?(int)Math.Clamp(Count,2f,MaxProbeCount):MaxProbeCount+1;
+        if(float.IsFinite(Count)){
+            return(int)Math.Clamp(Count,2f,MaxProbeCount);
+        }else{
+            return MaxProbeCount+1;
+        }
     }
     private static long ProbeCountFor(Vector3 HalfExtent,float Spacing)=>
         (long)AxisCount(HalfExtent.X,Spacing)*AxisCount(HalfExtent.Y,Spacing)*AxisCount(HalfExtent.Z,Spacing);
@@ -416,6 +434,10 @@ public static class AtmosphereTransmittance{
         if(T0<0f&&T1<0f){
             return-1f;
         }
-        return T0<0f?MathF.Max(0f,T1):MathF.Max(0f,T0);
+        if(T0<0f){
+            return MathF.Max(0f,T1);
+        }else{
+            return MathF.Max(0f,T0);
+        }
     }
 }

@@ -134,11 +134,19 @@ public readonly record struct PhysicsEvent(ulong Tick,ulong PairId,PhysicsEventT
         Result=CompareEntity(Left.Second,Right.Second);
         if(Result!=0){return Result;}
         Result=Left.Fault.CompareTo(Right.Fault);
-        return Result!=0?Result:Left.Impulse.CompareTo(Right.Impulse);
+        if(Result!=0){
+            return Result;
+        }else{
+            return Left.Impulse.CompareTo(Right.Impulse);
+        }
     }
     private static int CompareEntity(Entity Left,Entity Right){
         var Result=Left.Id.CompareTo(Right.Id);
-        return Result!=0?Result:Left.Generation.CompareTo(Right.Generation);
+        if(Result!=0){
+            return Result;
+        }else{
+            return Left.Generation.CompareTo(Right.Generation);
+        }
     }
 }
 public readonly record struct PhysicsBodyState(

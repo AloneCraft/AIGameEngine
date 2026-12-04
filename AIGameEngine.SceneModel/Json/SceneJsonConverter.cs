@@ -113,7 +113,11 @@ internal static class SceneJsonConverter{
                 return DefaultValue(Value.Type,Where,Problems);
             case SceneValueKind.ObjectCreation:{
                 var Inline=ObjectValue(Value.Type,Value.Arguments,Value.Members,Value.ReferencedSymbol,Where,Problems,Unit);
-                return Inline.Properties!.Count==0?SceneJsonOut.Object():RebuildInline(Inline);
+                if(Inline.Properties!.Count==0){
+                    return SceneJsonOut.Object();
+                }else{
+                    return RebuildInline(Inline);
+                }
             }
             case SceneValueKind.Collection:{
                 var Array=SceneJsonOut.Array();
@@ -145,9 +149,11 @@ internal static class SceneJsonConverter{
                 if(Unit is{}DoubleUnit&&Value.ConstantValue is double DoubleAngle&&!double.IsNaN(DoubleAngle)&&!double.IsInfinity(DoubleAngle)){
                     return SceneJsonOut.Number(SceneJsonAngles.FormatTurns(DoubleAngle,DoubleUnit));
                 }
-                return Unit is{}AngleUnit&&Value.ConstantValue is float Angle&&!float.IsNaN(Angle)&&!float.IsInfinity(Angle)
-                    ?SceneJsonOut.Number(SceneJsonAngles.FormatTurns(Angle,AngleUnit))
-                    :Constant(Value.ConstantValue,Where,Problems);
+                if(Unit is{}AngleUnit&&Value.ConstantValue is float Angle&&!float.IsNaN(Angle)&&!float.IsInfinity(Angle)){
+                    return SceneJsonOut.Number(SceneJsonAngles.FormatTurns(Angle,AngleUnit));
+                }else{
+                    return Constant(Value.ConstantValue,Where,Problems);
+                }
         }
         Problems.Add($"{Where}: '{Value.SourceExpressionText}' ({Value.Kind}) has no JSON form; write the value itself.");
         return SceneJsonOut.Null();
@@ -184,7 +190,11 @@ internal static class SceneJsonConverter{
             case SpecialType.System_Decimal:
                 return SceneJsonOut.Number("0");
         }
-        return Type.IsValueType?SceneJsonOut.Object():SceneJsonOut.Null();
+        if(Type.IsValueType){
+            return SceneJsonOut.Object();
+        }else{
+            return SceneJsonOut.Null();
+        }
     }
     /// <summary><see cref="Constant"/> が C# 定数を JSON として出力できるか（char と有限でない数値は表現形式がない）。</summary>
     internal static bool HasJsonForm(object?Value)=>Value switch{
@@ -203,7 +213,11 @@ internal static class SceneJsonConverter{
         // 元のテキストから読み込んでいないリテラル（正しく丸めない .NET Framework で編集値を解析した場合など）は、
         // 再読込時に一致しない場合がある。その場合は値のテキストを
         var Text=Value.SourceExpressionText.TrimEnd('f','F','d','D','m','M','u','U','l','L');
-        return SceneJsonReader.IsNumber(Text)&&SceneJsonDecimal.ReadsBack(Text,Value.ConstantValue)?Text:null;
+        if(SceneJsonReader.IsNumber(Text)&&SceneJsonDecimal.ReadsBack(Text,Value.ConstantValue)){
+            return Text;
+        }else{
+            return null;
+        }
     }
     private static SceneJsonOut Constant(object?Value,string Where,List<string>Problems){
         switch(Value){

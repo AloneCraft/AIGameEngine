@@ -47,7 +47,12 @@ internal sealed class PortableIndirectLighting{
         var Scale=Vector3.One/Volume.GridSpacing;
         var Grid=EyeToWorld*Matrix4x4.CreateTranslation(-Volume.GridOrigin)*Matrix4x4.CreateScale(Scale);
         var Far=2*Volume.HalfExtent.Length();
-        float Strength=float.IsFinite(Far)&&Far>RayNear?Exposure*Volume.Intensity:0;
+        float Strength;
+        if(float.IsFinite(Far)&&Far>RayNear){
+            Strength=Exposure*Volume.Intensity;
+        }else{
+            Strength=0;
+        }
         Span<Vector4>Header=stackalloc Vector4[HeaderVectors]{
             new(Grid.M11,Grid.M12,Grid.M13,Grid.M14),new(Grid.M21,Grid.M22,Grid.M23,Grid.M24),
             new(Grid.M31,Grid.M32,Grid.M33,Grid.M34),new(Grid.M41,Grid.M42,Grid.M43,Grid.M44),
@@ -80,7 +85,11 @@ internal sealed class PortableIndirectLighting{
             Invertible=Matrix4x4.Invert(Value.Pose,out Inverse);
             for(int Ray=0;Ray<Directions.Length;Ray++){
                 var Direction=Directions[Ray];
-                this.LocalProbeDirections[Index*Directions.Length+Ray]=Invertible?Vector3.TransformNormal(Direction,Inverse):Direction;
+                if(Invertible){
+                    this.LocalProbeDirections[Index*Directions.Length+Ray]=Vector3.TransformNormal(Direction,Inverse);
+                }else{
+                    this.LocalProbeDirections[Index*Directions.Length+Ray]=Direction;
+                }
             }
         }
         if(Instance.Surface.Mesh!=Value.Mesh||Instance.Surface.Pose!=Value.Pose){
@@ -110,7 +119,11 @@ internal sealed class PortableIndirectLighting{
         if(Shadows){
             for(int Surface=0;Surface<this.SurfaceCount;Surface++){
                 ref readonly var Entry=ref this.Instances[Surface];
-                this.LocalShadowDirections[Surface]=Entry.Invertible?Vector3.TransformNormal(TowardLight,Entry.Inverse):TowardLight;
+                if(Entry.Invertible){
+                    this.LocalShadowDirections[Surface]=Vector3.TransformNormal(TowardLight,Entry.Inverse);
+                }else{
+                    this.LocalShadowDirections[Surface]=TowardLight;
+                }
             }
         }
         for(int Step=0;Step<Refresh;Step++){
@@ -120,7 +133,11 @@ internal sealed class PortableIndirectLighting{
             // 同じプローブの全方向でレイの原点を共有する。
             for(int Surface=0;Surface<this.SurfaceCount;Surface++){
                 ref readonly var Entry=ref this.Instances[Surface];
-                this.LocalProbeOrigins[Surface]=Entry.Invertible?Vector3.Transform(Position,Entry.Inverse):Position;
+                if(Entry.Invertible){
+                    this.LocalProbeOrigins[Surface]=Vector3.Transform(Position,Entry.Inverse);
+                }else{
+                    this.LocalProbeOrigins[Surface]=Position;
+                }
             }
             Vector3 Sum=default,AlongX=default,AlongY=default,AlongZ=default;
             float Occluded=0;
@@ -141,12 +158,21 @@ internal sealed class PortableIndirectLighting{
             // 直交する一次成分をランバート反射のカーネルで積分する。
             const float Mean=1f/14,FirstMoment=2f/14;
             var Probe=this.Data.AsSpan(HeaderVectors+Index*VectorsPerProbe,VectorsPerProbe);
-            float History=Probe[0].W>=1?Volume.Hysteresis:0;
+            float History;
+            if(Probe[0].W>=1){
+                History=Volume.Hysteresis;
+            }else{
+                History=0;
+            }
             var Settled=Blend(ref Probe[0],new(Sum*Mean,1+Occluded*Mean),History)
                 &Blend(ref Probe[1],new(AlongX*FirstMoment,OcclusionDirection.X*FirstMoment),History)
                 &Blend(ref Probe[2],new(AlongY*FirstMoment,OcclusionDirection.Y*FirstMoment),History)
                 &Blend(ref Probe[3],new(AlongZ*FirstMoment,OcclusionDirection.Z*FirstMoment),History);
-            this.SettledProbes=Settled?Math.Min(this.SettledProbes+1,Count):0;
+            if(Settled){
+                this.SettledProbes=Math.Min(this.SettledProbes+1,Count);
+            }else{
+                this.SettledProbes=0;
+            }
         }
     }
     private static bool Blend(ref Vector4 Value,Vector4 Target,float History){

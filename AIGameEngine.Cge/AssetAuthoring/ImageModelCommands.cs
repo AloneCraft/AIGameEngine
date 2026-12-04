@@ -18,14 +18,22 @@ internal static class ImageModelCommands{
                     var Snapshot=AssetAuthoringService.Execute(new(){RequestId=Guid.NewGuid(),RepositoryRoot=Root,SourcePath=File});
                     var Result=ImageOutputCompiler.Execute(new(){RequestId=Guid.NewGuid(),Root=Root,SourcePath=File,ImageCommand=4,TargetUsage=TextureUsage.Color,ExpectedMetadataHash=Snapshot.MetadataSha256});
                     Console.WriteLine(JsonSerializer.Serialize(Result));Success&=Result.Success;
-                }return Success?0:1;
+                }if(Success){
+                    return 0;
+                }else{
+                    return 1;
+                }
             }
             if(Args[0]=="image"){
                 var Settings=Args.Length==5?JsonSerializer.Deserialize<ImageImportSettings>(File.ReadAllBytes(Args[4])):null;
                 var Snapshot=AssetAuthoringService.Execute(new(){RequestId=Guid.NewGuid(),RepositoryRoot=Root,SourcePath=Source});
                 var Command=Args[1]switch{"inspect"=>1,"register"=>4,"import"=>3,"apply"=>2,_=>throw new ArgumentException("Unknown image command.")};
                 var Result=ImageOutputCompiler.Execute(new(){RequestId=Guid.NewGuid(),Root=Root,SourcePath=Source,ImageCommand=Command,Settings=Settings,ExpectedMetadataHash=Snapshot.MetadataSha256});
-                Console.WriteLine(JsonSerializer.Serialize(Result));return Result.Success?0:1;
+                Console.WriteLine(JsonSerializer.Serialize(Result));if(Result.Success){
+                    return 0;
+                }else{
+                    return 1;
+                }
             }
             if(Args[1]=="apply"){
                 if(Args.Length!=5){throw new ArgumentException("model apply requires settings.json.");}
@@ -49,7 +57,11 @@ internal static class ImageModelCommands{
                 }
             }
             var Model=FbxModelCompiler.Execute(new(){RequestId=Guid.NewGuid(),Root=Root,SourcePath=Source,ModelCommand=Args[1]switch{"inspect"=>1,"import"or"register"or"apply"=>2,_=>throw new ArgumentException("Unknown model command.")}});
-            Console.WriteLine(JsonSerializer.Serialize(Model));return Model.Success?0:1;
+            Console.WriteLine(JsonSerializer.Serialize(Model));if(Model.Success){
+                return 0;
+            }else{
+                return 1;
+            }
         }catch(Exception Error)when(Error is IOException or InvalidDataException or ArgumentException or JsonException or UnauthorizedAccessException){Console.Error.WriteLine(Error.Message);return 1;}
     }
 }

@@ -62,7 +62,12 @@ internal sealed class EcsSnapshotProfileValues(int Bits){
         return Result;
     }
     internal LogicalScalar ReadSquaredLength(JsonElement Element,bool Quaternion){
-        string[]Names=Quaternion?["R","U","F","W"]:["R","U","F"];
+        string[]Names;
+        if(Quaternion){
+            Names=["R","U","F","W"];
+        }else{
+            Names=["R","U","F"];
+        }
         var Components=new Dyadic[Names.Length];
         var Result=LogicalScalar.Zero;
         for(var Index=0;Index<Names.Length;Index++){

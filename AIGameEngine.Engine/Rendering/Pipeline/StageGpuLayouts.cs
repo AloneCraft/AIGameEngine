@@ -110,7 +110,11 @@ public struct StageMaterialData{
             Data.WorldGridParams=new(Grid.GridSizeMeters,Grid.SubGridDivisions,Grid.WireHalfWidth,0f);
             Data.WorldGridColor=new(Grid.GridColor,0f);
             Data.WorldSubGridColor=new(Grid.SubGridColor,0f);
-            Data.WorldGridAnchor=Grid.AnchorToObject?new(0f,0f,0f,1f):new(WorldGridAnchor,0f);
+            if(Grid.AnchorToObject){
+                Data.WorldGridAnchor=new(0f,0f,0f,1f);
+            }else{
+                Data.WorldGridAnchor=new(WorldGridAnchor,0f);
+            }
         }
         return Data;
     }

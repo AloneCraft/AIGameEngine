@@ -87,7 +87,13 @@ public struct Locomotion(){
         LocomotionDirection.ForwardLeft=>Pick(this.JogForwardLeft,this.Jog),
         _=>this.Jog??string.Empty,
     };
-    private static string Pick(string?Named,string?Forward)=>string.IsNullOrEmpty(Named)?Forward??string.Empty:Named;
+    private static string Pick(string?Named,string?Forward){
+        if(string.IsNullOrEmpty(Named)){
+            return Forward??string.Empty;
+        }else{
+            return Named;
+        }
+    }
 }
 public struct LocomotionRuntime:IRuntimeComponent<Locomotion>{
     public LocomotionStateMachine?Machine;

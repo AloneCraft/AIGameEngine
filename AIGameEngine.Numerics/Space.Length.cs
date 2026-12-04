@@ -3,7 +3,11 @@ public static partial class Space<T>where T:unmanaged{
     /// <summary>論理ベクトルの長さを保存型の精度で求める。</summary>
     public static bool TryLength<TMath>(in Vector3 Value,out T Length)where TMath:struct,IScalarMath<T>{
         var Success=Measure<TMath>(Value,out var Magnitude,out _,out _);
-        Length=Success?Magnitude:default;
+        if(Success){
+            Length=Magnitude;
+        }else{
+            Length=default;
+        }
         return Success;
     }
     /// <summary>零ベクトルの長さと方向はどちらもゼロ。非有限または範囲外なら false。</summary>

@@ -10,8 +10,20 @@ public sealed class PlanetTerrainContactSpec(ITestOutputHelper Output){
         public float Height(System.Numerics.Vector3 Direction)=>3f+250_000f*Direction.X;
     }
     private static void InRange(LogicalScalar Value,LogicalScalar Minimum,LogicalScalar Maximum)=>Assert.True(Value>=Minimum&&Value<=Maximum,$"{Value} expected within [{Minimum}, {Maximum}]");
-    private static LogicalScalar Abs(LogicalScalar Value)=>Value<0?-Value:Value;
-    private static LogicalScalar Max(LogicalScalar First,LogicalScalar Second)=>First>Second?First:Second;
+    private static LogicalScalar Abs(LogicalScalar Value){
+        if(Value<0){
+            return-Value;
+        }else{
+            return Value;
+        }
+    }
+    private static LogicalScalar Max(LogicalScalar First,LogicalScalar Second){
+        if(First>Second){
+            return First;
+        }else{
+            return Second;
+        }
+    }
     private static LogicalScalar MaxComponent(Logical.Vector3 V)=>Max(Abs(V.R),Max(Abs(V.U),Abs(V.F)));
     [Theory][InlineData(false,false)][InlineData(false,true)][InlineData(true,false)][InlineData(true,true)]public void LinearTerrainSweepSeparatesCloseMissesFromEdgeAndVertexImpacts(bool Vertex,bool Hit){
         var Root=ReferenceFrameId.Root;
@@ -1019,7 +1031,12 @@ public sealed class PlanetTerrainContactSpec(ITestOutputHelper Output){
         Assert.Equal(PhysicsUpdateStatus.Success,Region.SynchronizeForBody(Initial,Ball,LogicalScalar.FromRatio(1,Rate)));
         Assert.Equal(4,Region.ActiveCellCount);
         var Samples=Heights.Calls;
-        Entity[]Focus=ExceedCapacity?[Ball,Other]:[Ball];
+        Entity[]Focus;
+        if(ExceedCapacity){
+            Focus=[Ball,Other];
+        }else{
+            Focus=[Ball];
+        }
         Region.AttachToFixedStep(()=>Graph.Current,()=>Focus);
         Graph.SetPose(FloorFrame,FramePose.Identity with{Rotation=new(1,0,0,0)});
         Assert.True(Graph.TryCommit(2,out _,out Error),Error.Message);

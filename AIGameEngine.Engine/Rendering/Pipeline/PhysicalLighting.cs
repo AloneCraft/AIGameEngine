@@ -209,7 +209,11 @@ public static class PhysicalLightBudget{
                 Best=Index;
             }
         }
-        return Best<0?-1:Candidates[Best].StableSubmissionOrder;
+        if(Best<0){
+            return-1;
+        }else{
+            return Candidates[Best].StableSubmissionOrder;
+        }
     }
     private static bool ShadowRanksBefore(in PhysicalLightCandidate Left,in PhysicalLightCandidate Right){
         if(Left.ShadowPriority!=Right.ShadowPriority){return Left.ShadowPriority>Right.ShadowPriority;}

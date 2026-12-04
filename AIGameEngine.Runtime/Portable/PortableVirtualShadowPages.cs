@@ -145,9 +145,13 @@ internal sealed class PortableVirtualShadowPages{
         if(!Matrix4x4.Invert(Pose,out var Inverse)){return float.PositiveInfinity;}
         var Origin=Inverse.Translation-Box.Center;
         var Forward=new Vector3(Inverse.M31,Inverse.M32,Inverse.M33);
-        return ClipAxis(Origin.X,Forward.X,Box.Extent.X,ref Start,ref End)
+        if(ClipAxis(Origin.X,Forward.X,Box.Extent.X,ref Start,ref End)
             &&ClipAxis(Origin.Y,Forward.Y,Box.Extent.Y,ref Start,ref End)
-            &&ClipAxis(Origin.Z,Forward.Z,Box.Extent.Z,ref Start,ref End)?Start:float.PositiveInfinity;
+            &&ClipAxis(Origin.Z,Forward.Z,Box.Extent.Z,ref Start,ref End)){
+            return Start;
+        }else{
+            return float.PositiveInfinity;
+        }
     }
     private static bool ClipAxis(float Origin,float Direction,float Extent,ref float Start,ref float End){
         if(MathF.Abs(Direction)<1e-9f){return MathF.Abs(Origin)<=Extent;}

@@ -40,7 +40,11 @@ internal readonly struct WideAngleScalar<TPrecision>(ulong Low,ulong Middle1,ulo
         Span<ulong>A=stackalloc ulong[4];Integer(Numerator,A);
         Span<ulong>B=stackalloc ulong[4];Integer(Denominator,B);
         Span<ulong>Output=stackalloc ulong[4];
-        return FixedArithmetic.TryDivide(A,B,Precision,Output)?FromDigits(Output):throw new OverflowException();
+        if(FixedArithmetic.TryDivide(A,B,Precision,Output)){
+            return FromDigits(Output);
+        }else{
+            throw new OverflowException();
+        }
     }
     internal static bool TryImport(ReadOnlySpan<ulong>Words,int FractionalBits,out WideAngleScalar<TPrecision>Result){
         Result=default;
@@ -88,12 +92,42 @@ internal readonly struct WideAngleScalar<TPrecision>(ulong Low,ulong Middle1,ulo
         if(!Success){return false;}
         Result=FromDigits(Output);return true;
     }
-    public static WideAngleScalar<TPrecision>operator+(WideAngleScalar<TPrecision>Left,WideAngleScalar<TPrecision>Right)=>TryAdd(Left,Right,out var Result)?Result:throw new OverflowException();
-    public static WideAngleScalar<TPrecision>operator-(WideAngleScalar<TPrecision>Left,WideAngleScalar<TPrecision>Right)=>TrySubtract(Left,Right,out var Result)?Result:throw new OverflowException();
+    public static WideAngleScalar<TPrecision>operator+(WideAngleScalar<TPrecision>Left,WideAngleScalar<TPrecision>Right){
+        if(TryAdd(Left,Right,out var Result)){
+            return Result;
+        }else{
+            throw new OverflowException();
+        }
+    }
+    public static WideAngleScalar<TPrecision>operator-(WideAngleScalar<TPrecision>Left,WideAngleScalar<TPrecision>Right){
+        if(TrySubtract(Left,Right,out var Result)){
+            return Result;
+        }else{
+            throw new OverflowException();
+        }
+    }
     public static WideAngleScalar<TPrecision>operator-(WideAngleScalar<TPrecision>Value)=>Zero-Value;
-    public static WideAngleScalar<TPrecision>operator*(WideAngleScalar<TPrecision>Left,WideAngleScalar<TPrecision>Right)=>TryMultiply(Left,Right,out var Result)?Result:throw new OverflowException();
-    public static WideAngleScalar<TPrecision>operator/(WideAngleScalar<TPrecision>Left,WideAngleScalar<TPrecision>Right)=>TryDivide(Left,Right,out var Result)?Result:throw new OverflowException();
-    public static WideAngleScalar<TPrecision>operator%(WideAngleScalar<TPrecision>Left,WideAngleScalar<TPrecision>Right)=>TryBinary(Left,Right,4,out var Result)?Result:throw new DivideByZeroException();
+    public static WideAngleScalar<TPrecision>operator*(WideAngleScalar<TPrecision>Left,WideAngleScalar<TPrecision>Right){
+        if(TryMultiply(Left,Right,out var Result)){
+            return Result;
+        }else{
+            throw new OverflowException();
+        }
+    }
+    public static WideAngleScalar<TPrecision>operator/(WideAngleScalar<TPrecision>Left,WideAngleScalar<TPrecision>Right){
+        if(TryDivide(Left,Right,out var Result)){
+            return Result;
+        }else{
+            throw new OverflowException();
+        }
+    }
+    public static WideAngleScalar<TPrecision>operator%(WideAngleScalar<TPrecision>Left,WideAngleScalar<TPrecision>Right){
+        if(TryBinary(Left,Right,4,out var Result)){
+            return Result;
+        }else{
+            throw new DivideByZeroException();
+        }
+    }
     public static bool operator==(WideAngleScalar<TPrecision>Left,WideAngleScalar<TPrecision>Right)=>Left.Low==Right.Low&&Left.Middle1==Right.Middle1&&Left.Middle2==Right.Middle2&&Left.High==Right.High;
     public static bool operator!=(WideAngleScalar<TPrecision>Left,WideAngleScalar<TPrecision>Right)=>!(Left==Right);
     public static bool operator<(WideAngleScalar<TPrecision>Left,WideAngleScalar<TPrecision>Right)=>Left.CompareTo(Right)<0;

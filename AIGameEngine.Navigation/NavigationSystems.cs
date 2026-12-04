@@ -41,7 +41,11 @@ internal struct NavigationSteering:ISystem{
             Walk.Goal=Goal;
             Walk.Origin=Feet;
             Walk.Next=0;
-            Walk.Route=Navigator.TryFindRoute(Feet,Goal,out var Route)?Route:null;
+            if(Navigator.TryFindRoute(Feet,Goal,out var Route)){
+                Walk.Route=Route;
+            }else{
+                Walk.Route=null;
+            }
         }
         if(Walk.Route is not{}Current||Current.Points.Count==0){
             Intent.HasWaypoint=false;
@@ -64,7 +68,11 @@ internal struct NavigationSteering:ISystem{
         var Offset=new Logical.Vector3(Feet.R-From.R,LogicalScalar.Zero,Feet.F-From.F);
         var Length=Along.LengthSquared;
         var Fraction=Length.IsZero?LogicalScalar.Zero:Logical.Vector3.Dot(Offset,Along)/Length;
-        Fraction=Fraction<LogicalScalar.Zero?LogicalScalar.Zero:Fraction>LogicalScalar.One?LogicalScalar.One:Fraction;
+        if(Fraction<LogicalScalar.Zero){
+            Fraction=LogicalScalar.Zero;
+        }else if(Fraction>LogicalScalar.One){
+            Fraction=LogicalScalar.One;
+        }
         var Closest=Along*Fraction;
         return(Offset-Closest).LengthSquared>Agent.ReplanDistance*Agent.ReplanDistance;
     }

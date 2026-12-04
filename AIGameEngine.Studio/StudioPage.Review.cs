@@ -47,9 +47,11 @@ public sealed partial class StudioPage{
             Row.Checked+=UpdateSelection;
             Row.Unchecked+=UpdateSelection;
         }
-        return await this.ConfirmReview(new StackPanel{Spacing=8,Children={Files,Diff}},"選択したファイルに適用")
-            ?Changes.Where((_,Index)=>Rows[Index].IsChecked==true).ToArray()
-            :[];
+        if(await this.ConfirmReview(new StackPanel{Spacing=8,Children={Files,Diff}},"選択したファイルに適用")){
+            return Changes.Where((_,Index)=>Rows[Index].IsChecked==true).ToArray();
+        }else{
+            return[];
+        }
     }
     private async Task<bool>ConfirmReview(FrameworkElement Body,string ApplyLabel){
         if(this.ReviewDecision!=null){throw new InvalidOperationException("Studio で別の変更を確認中です。");}

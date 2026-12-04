@@ -107,6 +107,10 @@ public sealed partial class StudioPage{
     private void AppendAiSceneHistory(string Message){
         const int Limit=64_000;
         var Text=this.History.Text+"\n\n"+Message;
-        this.History.Text=Text.Length<=Limit?Text:Text[^Limit..];
+        if(Text.Length<=Limit){
+            this.History.Text=Text;
+        }else{
+            this.History.Text=Text[^Limit..];
+        }
     }
 }

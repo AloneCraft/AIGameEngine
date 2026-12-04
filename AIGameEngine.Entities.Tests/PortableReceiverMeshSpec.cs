@@ -10,7 +10,12 @@ public sealed class PortableReceiverMeshSpec{
             Points.Add(new(X-1,-1,Z));Points.Add(new(X,1,Z));Points.Add(new(X+1,-1,Z));
         }
         // R16 は 32767 を越える頂点番号も参照できる。
-        int Offset=IndexBits==16?32768:0;
+        int Offset;
+        if(IndexBits==16){
+            Offset=32768;
+        }else{
+            Offset=0;
+        }
         var Vertices=new float[(Offset+Points.Count)*6];
         for(int I=0;I<Points.Count;I++){
             int J=(Offset+I)*6;var P=Points[I];

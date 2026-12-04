@@ -117,7 +117,11 @@ public struct MoveIntent{
         var HasDistance=LogicalScalar.TrySquareRoot(Planar.LengthSquared,out var Distance);
         if(Passing){
             // 通過点: 最高速度のまま向ける。重なったときは向きを持たない(次の tick に置く側が次の点へ進める)。
-            this.Direction=HasDistance&&!Distance.IsZero?Planar/Distance:default;
+            if(HasDistance&&!Distance.IsZero){
+                this.Direction=Planar/Distance;
+            }else{
+                this.Direction=default;
+            }
             return;
         }
         if(!HasDistance||Distance<=ArrivalRadius){
@@ -128,7 +132,11 @@ public struct MoveIntent{
         var FixedRamp=this.HasWaypoint&&this.WaypointIsEnd&&Settings.FixedPathBrakingDistance>LogicalScalar.Zero;
         var Ramp=FixedRamp?Settings.FixedPathBrakingDistance:Settings.Braking>LogicalScalar.Zero?Settings.WalkSpeed*Settings.WalkSpeed/(Settings.Braking*LogicalScalar.FromInt64(2)):LogicalScalar.One;
         var Scale=Ramp>LogicalScalar.Zero?Distance/Ramp:LogicalScalar.One;
-        Scale=Scale<SlowestApproach?SlowestApproach:Scale>LogicalScalar.One?LogicalScalar.One:Scale;
+        if(Scale<SlowestApproach){
+            Scale=SlowestApproach;
+        }else if(Scale>LogicalScalar.One){
+            Scale=LogicalScalar.One;
+        }
         this.Direction=Planar/Distance*Scale;
     }
 }

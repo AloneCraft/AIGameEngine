@@ -231,8 +231,11 @@ internal sealed partial class AndroidVulkanSurfaceProbe:Java.Lang.Object,ISurfac
                             HasPendingShadowPages=()=>Live.HasPendingShadowPages;
                             ImageIndex=Render(Frame);
                         }else{
-                            ImageIndex=Frame!=null?PresentScene(Physical,Device,Family,Format.Format,Extent,Swapchain,ImageHandles,Frame)
-                                :PresentClear(Device,Family,Swapchain,ImageHandles);
+                            if(Frame!=null){
+                                ImageIndex=PresentScene(Physical,Device,Family,Format.Format,Extent,Swapchain,ImageHandles,Frame);
+                            }else{
+                                ImageIndex=PresentClear(Device,Family,Swapchain,ImageHandles);
+                            }
                         }
 #else
                         uint ImageIndex=PresentClear(Device,Family,Swapchain,ImageHandles);
@@ -279,8 +282,13 @@ internal sealed partial class AndroidVulkanSurfaceProbe:Java.Lang.Object,ISurfac
         private static nint DeviceFunction(nint Device,ReadOnlySpan<byte>Name){
             fixed(byte*Utf8=Name){return Require(vkGetDeviceProcAddr(Device,Utf8),Name);}
         }
-        private static nint Require(nint Address,ReadOnlySpan<byte>Name)=>Address!=0?Address:
-            throw new InvalidOperationException(System.Text.Encoding.UTF8.GetString(Name[..^1])+" is unavailable.");
+        private static nint Require(nint Address,ReadOnlySpan<byte>Name){
+            if(Address!=0){
+                return Address;
+            }else{
+                throw new InvalidOperationException(System.Text.Encoding.UTF8.GetString(Name[..^1])+" is unavailable.");
+            }
+        }
         private static void Check(int Status,string Call){
             if(Status!=0){throw new InvalidOperationException($"{Call} returned VkResult {Status}.");}
         }

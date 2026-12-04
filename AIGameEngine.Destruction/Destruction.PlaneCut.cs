@@ -196,9 +196,11 @@ public sealed partial class Destruction{
         var Rotation=new PhysicsRotation{Value=Piece.Rotation};
         var Mesh=new FragmentMesh{AssetPath=Path,Fragment=Index,OuterColor=OuterColor,InteriorColor=CutColor};
         var Rigid=Piece.RigidBody!.Value;
-        return FragmentSettings is{}Impact
-            ?State.World.CreateDeferred(Placement,Piece.Collider,Rigid,Rotation,Piece.Velocity,Mesh,Visibility,Impact)
-            :State.World.CreateDeferred(Placement,Piece.Collider,Rigid,Rotation,Piece.Velocity,Mesh,Visibility);
+        if(FragmentSettings is{}Impact){
+            return State.World.CreateDeferred(Placement,Piece.Collider,Rigid,Rotation,Piece.Velocity,Mesh,Visibility,Impact);
+        }else{
+            return State.World.CreateDeferred(Placement,Piece.Collider,Rigid,Rotation,Piece.Velocity,Mesh,Visibility);
+        }
     }
     internal void CollectRuntimeCuts(ref AIGameEngine.Entities.World World){
         var StateWorld=World;

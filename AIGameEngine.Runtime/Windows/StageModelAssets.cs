@@ -83,8 +83,18 @@ internal static class StageModelAssets{
     }
     private static void AppendMaterials(ModelAssetBundle Bundle,List<StageMaterialCreateInfo>Materials,bool Portable,bool PortableBaseColor){
         if(Portable){
-            Dictionary<AssetArtifactReference,RenderTextureResource>?Textures=PortableBaseColor?new():null;
-            RenderMaterialCatalog?TextureCatalog=PortableBaseColor?new():null;
+            Dictionary<AssetArtifactReference,RenderTextureResource>?Textures;
+            if(PortableBaseColor){
+                Textures=new();
+            }else{
+                Textures=null;
+            }
+            RenderMaterialCatalog?TextureCatalog;
+            if(PortableBaseColor){
+                TextureCatalog=new();
+            }else{
+                TextureCatalog=null;
+            }
             foreach(var Reference in Bundle.Model.Materials){
                 var Bytes=Bundle.ReadEnvelopeAsync(Reference).AsTask().GetAwaiter().GetResult();
                 var Material=RenderArtifactCodec.ReadMaterialDefinition(Bytes.Span);

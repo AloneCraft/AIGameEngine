@@ -52,7 +52,12 @@ public sealed partial class OrbitalTimeline{
     internal OrbitalConservationSample ReadConservation(ReferenceFrameSnapshot Published){
         // 補間途中の値や、まだ公開していない予測端点を積分済みの保存量として表示しない。
         bool AtEnd=Published.Tick==this.EndTick;
-        ulong Tick=AtEnd?this.EndTick:this.StartTick;
+        ulong Tick;
+        if(AtEnd){
+            Tick=this.EndTick;
+        }else{
+            Tick=this.StartTick;
+        }
         Orbit.OrbitalConservation Values=default;
         var Status=Published.Tick>=this.StartTick&&Published.Tick<=this.EndTick
             ?Orbit.GetOrbitalConservation<ProfileScalarMath>((AtEnd?this.End:this.Start).Bodies,default,out Values)
@@ -105,7 +110,11 @@ public sealed partial class OrbitalTimeline{
         Sample=default;
         if((uint)BodyIndex>=(uint)this.Start.Samples.Length){return OrbitalStepStatus.InvalidInput;}
         var Status=this.AdvanceWindow(Tick);
-        return Status==OrbitalStepStatus.Success?this.ReadSample(Tick,BodyIndex,out Sample):Status;
+        if(Status==OrbitalStepStatus.Success){
+            return this.ReadSample(Tick,BodyIndex,out Sample);
+        }else{
+            return Status;
+        }
     }
     /// <summary>保存範囲内で時刻順に、軌道の親慣性系の kg·m/s を適用する。同じ天体の力積は呼び出し側で合計する。</summary>
     public OrbitalStepStatus ApplyPhysicalImpulses(ulong Tick,ReadOnlySpan<OrbitalPhysicalImpulse>Impulses){

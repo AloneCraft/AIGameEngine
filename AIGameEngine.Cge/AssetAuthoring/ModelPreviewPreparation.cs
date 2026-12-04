@@ -10,9 +10,14 @@ internal static class ModelPreviewPreparation{
             if(Request.RequestId==Guid.Empty||Request.PreviewSourcePaths is null||Request.PreviewSourcePaths.Length>16){throw new ArgumentException("Invalid model preview preparation request.");}
             var Root=Path.GetFullPath(Request.Root);var Selected=Request.PreviewSourcePaths.Append(Request.SourcePath).Where(static PathValue=>!string.IsNullOrWhiteSpace(PathValue)).Select(Path.GetFullPath).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
             var Assets=Path.Combine(Root,"Assets");
-            string[]Sources=Directory.Exists(Assets)?Directory.EnumerateFiles(Assets,"*",new EnumerationOptions{RecurseSubdirectories=true,AttributesToSkip=FileAttributes.ReparsePoint})
+            string[]Sources;
+            if(Directory.Exists(Assets)){
+                Sources=Directory.EnumerateFiles(Assets,"*",new EnumerationOptions{RecurseSubdirectories=true,AttributesToSkip=FileAttributes.ReparsePoint})
                 .Where(static PathValue=>Path.GetExtension(PathValue).ToLowerInvariant()is".glb"or".gltf")
-                .Where(PathValue=>!Path.GetRelativePath(Assets,PathValue).Replace('\\','/').StartsWith("Editor/",StringComparison.OrdinalIgnoreCase)).ToArray():[];
+                .Where(PathValue=>!Path.GetRelativePath(Assets,PathValue).Replace('\\','/').StartsWith("Editor/",StringComparison.OrdinalIgnoreCase)).ToArray();
+            }else{
+                Sources=[];
+            }
             Sources=[..Sources.Concat(Selected).Distinct(StringComparer.OrdinalIgnoreCase)];
             var Content=Path.Combine(Root,"obj","cge-content","models");
             var Tool=Path.Combine(AppContext.BaseDirectory,"Cook","AIGameEngine.Cook.Cli.dll");var Module=Path.Combine(AppContext.BaseDirectory,"AIGameEngine.Import.dll");

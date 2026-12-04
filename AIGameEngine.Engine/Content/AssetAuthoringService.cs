@@ -54,7 +54,12 @@ public static class AssetAuthoringService{
     }
     private static AssetAuthoringResult?TrySave(AssetAuthoringRequest Request,AuthoringContext Context){
         bool Exists=File.Exists(Context.MetadataPath);
-        string ActualHash=Exists?ComputeSha256(ReadBoundedMetadata(Context.MetadataPath)):string.Empty;
+        string ActualHash;
+        if(Exists){
+            ActualHash=ComputeSha256(ReadBoundedMetadata(Context.MetadataPath));
+        }else{
+            ActualHash=string.Empty;
+        }
         if(ActualHash!=Request.ExpectedMetadataSha256){return Rejected(Request.RequestId,"ASSET_METADATA_CONFLICT","Metadata changed after it was inspected; refresh before saving.",Context.MetadataPath);}
         if(!AssetId.TryParse(Request.AssetId,out AssetId Asset)||!Asset.IsValid){return Rejected(Request.RequestId,"ASSET_ID_INVALID","AssetId is invalid.",Context.MetadataPath);}
         if(Request.Importer!=Context.Importer){return Rejected(Request.RequestId,"ASSET_IMPORTER_INVALID",$"Importer must be {Context.Importer}.",Context.MetadataPath);}

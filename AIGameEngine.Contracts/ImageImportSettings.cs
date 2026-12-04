@@ -23,7 +23,13 @@ public sealed class ImageOutputSettings{
     public bool InvertRoughness{get;set;}
     public bool IsSrgb=>this.Kind==ImageOutputKind.Texture&&this.Usage is TextureUsage.Color or TextureUsage.Emission;
     public static ImageOutputSettings For(TextureUsage Usage)=>new(){Key=Token(Usage),Name=Usage.ToString(),Usage=Usage};
-    public static string Token(TextureUsage Usage)=>Usage==TextureUsage.AmbientOcclusion?"ao":Usage.ToString().ToLowerInvariant();
+    public static string Token(TextureUsage Usage){
+        if(Usage==TextureUsage.AmbientOcclusion){
+            return"ao";
+        }else{
+            return Usage.ToString().ToLowerInvariant();
+        }
+    }
 }
 public sealed class ImageImportSettings{
     public const string Importer="cge.image";
@@ -44,7 +50,11 @@ public sealed class ImageImportSettings{
         var Output=ImageOutputSettings.For(Usage);
         Output.FlipGreen=Usage==TextureUsage.Normal&&NormalConvention&&Last=="dx";
         if(Usage==TextureUsage.Packed){
-            Output.Key=Last is"orm"or"arm"or"mra"?Last:"packed";
+            if(Last is"orm"or"arm"or"mra"){
+                Output.Key=Last;
+            }else{
+                Output.Key="packed";
+            }
             Output.Name=Output.Key.ToUpperInvariant();
             if(Last is"orm"or"arm"){Output.OcclusionChannel="r";Output.RoughnessChannel="g";Output.MetallicChannel="b";}
             if(Last=="mra"){Output.OcclusionChannel="b";Output.RoughnessChannel="g";Output.MetallicChannel="r";}
@@ -94,7 +104,11 @@ public sealed class ImageImportSettings{
         for(var Index=0;Index<32;Index++){
             var Prefix="image.outputs."+Index.ToString(CultureInfo.InvariantCulture)+".";
             if(!Values.TryGetValue(Prefix+"key",out var Key)){break;}
-            string Read(string Name,string Fallback){Consumed.Add(Prefix+Name);return Values.TryGetValue(Prefix+Name,out var Value)?Value:Fallback;}
+            string Read(string Name,string Fallback){Consumed.Add(Prefix+Name);if(Values.TryGetValue(Prefix+Name,out var Value)){
+                return Value;
+            }else{
+                return Fallback;
+            }}
             bool ReadBool(string Name,bool Fallback){var Value=Read(Name,Fallback?"true":"false");return Value switch{"true"=>true,"false"=>false,_=>throw new ArgumentException("IMAGE_OPTION: invalid boolean "+Name)};}
             var Kind=Read("kind","texture")switch{"texture"=>ImageOutputKind.Texture,"image"=>ImageOutputKind.Image,_=>throw new ArgumentException("IMAGE_KIND: unknown output kind.")};
             var UsageToken=Read("usage","color");

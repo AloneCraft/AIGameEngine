@@ -17,8 +17,13 @@ internal static class EmissiveTextureLuminance{
     /// <summary>
     /// 対応PNGの線形Rec.709輝度の平均を返す。テクスチャがない場合、またはこのアセンブリで安全にデコードできない形式の場合は1。
     /// </summary>
-    public static float CalculateOrIdentity(byte[]?EncodedBytes)=>
-        TryCalculatePng(EncodedBytes,out float Luminance)?Luminance:1f;
+    public static float CalculateOrIdentity(byte[]?EncodedBytes){
+        if(TryCalculatePng(EncodedBytes,out float Luminance)){
+            return Luminance;
+        }else{
+            return 1f;
+        }
+    }
     internal static bool TryCalculatePng(byte[]?EncodedBytes,out float Luminance){
         Luminance=1f;
         if(EncodedBytes is null||EncodedBytes.Length<PngSignatureLength
@@ -227,15 +232,21 @@ internal static class EmissiveTextureLuminance{
         int LeftDistance=Math.Abs(Predictor-Left);
         int AboveDistance=Math.Abs(Predictor-Above);
         int UpperLeftDistance=Math.Abs(Predictor-UpperLeft);
-        return LeftDistance<=AboveDistance&&LeftDistance<=UpperLeftDistance
-            ?Left
-            :AboveDistance<=UpperLeftDistance?Above:UpperLeft;
+        if(LeftDistance<=AboveDistance&&LeftDistance<=UpperLeftDistance){
+            return Left;
+        }else if(AboveDistance<=UpperLeftDistance){
+            return Above;
+        }else{
+            return UpperLeft;
+        }
     }
     private static float SrgbToLinear(byte Value){
         float Srgb=Value/255f;
-        return Srgb<=0.04045f
-            ?Srgb/12.92f
-            :MathF.Pow((Srgb+0.055f)/1.055f,2.4f);
+        if(Srgb<=0.04045f){
+            return Srgb/12.92f;
+        }else{
+            return MathF.Pow((Srgb+0.055f)/1.055f,2.4f);
+        }
     }
     private static bool HasPngSignature(IReadOnlyList<byte>Bytes)=>
         Bytes[0]==137&&Bytes[1]==80&&Bytes[2]==78&&Bytes[3]==71

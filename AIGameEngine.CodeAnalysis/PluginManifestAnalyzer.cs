@@ -64,7 +64,12 @@ public sealed class PluginManifestAnalyzer:DiagnosticAnalyzer{
         Context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.None);
         Context.RegisterCompilationStartAction(static CompilationStart=>{
             CompilationStart.Options.AnalyzerConfigOptionsProvider.GlobalOptions.TryGetValue(EngineVersionProperty,out var EngineVersionText);
-            PluginVersion?EngineVersion=PluginVersion.TryParse(EngineVersionText,out var Parsed)?Parsed:null;
+            PluginVersion?EngineVersion;
+            if(PluginVersion.TryParse(EngineVersionText,out var Parsed)){
+                EngineVersion=Parsed;
+            }else{
+                EngineVersion=null;
+            }
             ConcurrentBag<(PluginManifest Manifest,string Path,SourceText Text)>Manifests=[];
             CompilationStart.RegisterAdditionalFileAction(FileContext=>{
                 var File=FileContext.AdditionalFile;

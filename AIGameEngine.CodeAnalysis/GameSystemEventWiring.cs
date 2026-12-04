@@ -63,9 +63,19 @@ internal static class GameSystemEventWiring{
         }
         return Result.ToImmutable();
     }
-    private static string PhaseName(int Phase)=>Phase>=0&&Phase<PhaseNames.Length?PhaseNames[Phase]:Phase.ToString();
+    private static string PhaseName(int Phase){
+        if(Phase>=0&&Phase<PhaseNames.Length){
+            return PhaseNames[Phase];
+        }else{
+            return Phase.ToString();
+        }
+    }
     private static string ExtractSimpleTypeName(string Fqn){
         var Dot=Fqn.LastIndexOf('.');
-        return Dot<0?Fqn:Fqn.Substring(Dot+1);
+        if(Dot<0){
+            return Fqn;
+        }else{
+            return Fqn.Substring(Dot+1);
+        }
     }
 }
