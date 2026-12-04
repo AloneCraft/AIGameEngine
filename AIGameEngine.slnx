@@ -6,6 +6,11 @@
     <File Path="plugins/Destruction/Runtime/Destruction.Runtime.projitems" />
   </Folder>
   <Project Path="Authoring/Authoring.csproj" />
+  <Project Path="CodeStyle.Tool/CodeStyle.Tool.csproj" />
+  <Project Path="CodeStyle.Tool.Tests/CodeStyle.Tool.Tests.csproj" />
+  <Project Path="DevEnv.Tool/DevEnv.Tool.csproj" />
+  <Project Path="DevEnv.Tool.Tests/DevEnv.Tool.Tests.csproj" />
+  <Project Path="Tests.Kit/Tests.Kit.csproj" />
   <Project Path="Editor/Editor.csproj" />
   <Project Path="Studio.Desktop/Studio.Desktop.csproj" />
   <Project Path="tests/StudioProbe/StudioProbe.csproj" />

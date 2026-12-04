@@ -20,8 +20,8 @@
 
   <ItemGroup>
     <!-- Gltf/: fully managed, no native DLL (ADR-0004 §1). -->
-    <PackageReference Include="StbImageSharp" Version="2.30.16" />
-    <PackageReference Include="SharpGLTF.Core" Version="1.0.6" />
+    <PackageReference Include="StbImageSharp" />
+    <PackageReference Include="SharpGLTF.Core" />
     <!-- Fbx/: No pure-C# FBX library with mesh-level access exists (verified when ADR-0009 was
          written): FbxParser (NuGet, zero deps) only exposes FBX's raw json/xml-like node tree,
          requiring hand-written interpretation of Geometry/Vertices/PolygonVertexIndex nodes for
@@ -36,7 +36,7 @@
          glTF importer also resolve AssimpNet's MANAGED assembly. The native assimp.dll is only
          copied when the consumer sets a RuntimeIdentifier and is only loaded when FbxImporter
          actually runs, so tools/Cge deliberately still sets none. -->
-    <PackageReference Include="AssimpNet" Version="4.1.0" />
+    <PackageReference Include="AssimpNet" />
   </ItemGroup>
 
   <ItemGroup>

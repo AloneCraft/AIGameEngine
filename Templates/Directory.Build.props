@@ -1,0 +1,8 @@
+<Project>
+  <!-- ゲームのひな形はルートの共通設定を受け継ぐが、対象フレームワークと版の管理はゲーム側（build/CSharpGameEngine.Game.props）が決める。
+       Studio が展開した利用者のゲームはこのファイルを持たず、自分の Directory.Build.props を使う。 -->
+  <PropertyGroup>
+    <AigeGameTemplate>true</AigeGameTemplate>
+  </PropertyGroup>
+  <Import Project="../Directory.Build.props" />
+</Project>

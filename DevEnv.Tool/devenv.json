@@ -1,0 +1,21 @@
+{
+  "ソリューション": "AIGameEngine.slnx",
+  "起動対象の役割": ["AIGameEngine", "Samples", "Benchmark"],
+  "起動引数": {},
+  "ルート直下の許可名": [
+    ".editorconfig", ".git", ".gitattributes", ".githooks", ".github", ".gitignore", ".mcp.json", ".vs", ".vscode",
+    "AGENTS.md", "AIGameEngine.slnLaunch", "AIGameEngine.slnx", "AI_SYNTAX_RULES.md", "CLAUDE.md",
+    "Directory.Build.props", "Directory.Build.targets", "Directory.Packages.props", "Document", "Games", "README.md",
+    "SOLUTION_RULES.md", "Scripts", "THIRD_PARTY_NOTICES.md", "Templates", "Work", "assets", "build",
+    "global.json", "nuget.config", "test.runsettings"
+  ],
+  "共通プロパティ": ["TargetFramework", "Nullable", "ImplicitUsings", "TreatWarningsAsErrors"],
+  "禁止プロパティ": ["AssemblyName", "RootNamespace"],
+  "役割の接尾語": {".Tests": "Tests", ".Kit": "Tests", ".Tool": "tools", ".Probe": "Probe", ".Benchmark": "Benchmark", ".Sample": "Samples"},
+  "既定の役割": "AIGameEngine",
+  "書式ツール": "CodeStyle.Tool",
+  "構成ツール": "DevEnv.Tool",
+  "ひな形文書": "",
+  "ひな形ファイル": [],
+  "除外フォルダー": ["bin", "obj", ".git", ".vs", "Work", "TestResults", "node_modules", "BenchmarkDotNet.Artifacts", "Templates", "Games", ".artifacts", ".wrangler", ".cge"]
+}

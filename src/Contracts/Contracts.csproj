@@ -5,6 +5,6 @@
   </PropertyGroup>
   <ItemGroup>
     <!-- The shader graph document (ShaderGraph/, formerly its own library) reads and writes JSON. -->
-    <PackageReference Include="System.Text.Json" Version="8.0.5" />
+    <PackageReference Include="System.Text.Json" />
   </ItemGroup>
 </Project>

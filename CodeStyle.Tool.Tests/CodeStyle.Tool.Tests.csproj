@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../CodeStyle.Tool/CodeStyle.Tool.csproj" />
+  </ItemGroup>
+</Project>

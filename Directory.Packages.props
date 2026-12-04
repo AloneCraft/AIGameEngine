@@ -1,0 +1,28 @@
+<Project>
+  <!-- パッケージの版はこのファイルだけに書く。csproj の PackageReference には版を書かない。浮動版（1.* など）は使わない。
+       ゲーム（ひな形と Games の利用者のゲーム）は build/CSharpGameEngine.Game.props が版を書くので、一元管理の対象から外す。
+       RepoRoot はルートの Directory.Build.props が決めるので、それを受け継がない利用者のゲームでは空になる。 -->
+  <PropertyGroup>
+    <ManagePackageVersionsCentrally Condition="'$(RepoRoot)' != '' and '$(AigeGameTemplate)' != 'true'">true</ManagePackageVersionsCentrally>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageVersion Include="AssimpNet" Version="4.1.0" />
+    <PackageVersion Include="MessagePack" Version="3.1.12" />
+    <PackageVersion Include="Microsoft.CodeAnalysis.Analyzers" Version="4.14.0" />
+    <PackageVersion Include="Microsoft.CodeAnalysis.CSharp" Version="5.3.0" />
+    <PackageVersion Include="Microsoft.Direct3D.DXC" Version="1.9.2607.13" />
+    <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
+    <PackageVersion Include="ModelContextProtocol" Version="1.2.0" />
+    <PackageVersion Include="ModelContextProtocol.Core" Version="1.2.0" />
+    <PackageVersion Include="SharpGLTF.Core" Version="1.0.6" />
+    <PackageVersion Include="SharpGLTF.Toolkit" Version="1.0.6" />
+    <PackageVersion Include="StbImageSharp" Version="2.30.16" />
+    <PackageVersion Include="System.Drawing.Common" Version="10.0.0" />
+    <PackageVersion Include="System.Text.Json" Version="8.0.5" />
+    <PackageVersion Include="TerraFX.Interop.Windows" Version="10.0.26100.6" />
+    <PackageVersion Include="UnityShaderParser" Version="0.10.0" />
+    <PackageVersion Include="Uno.WinUI.Runtime.Headless" Version="7.0.65" />
+    <PackageVersion Include="xunit" Version="2.9.3" />
+    <PackageVersion Include="xunit.runner.visualstudio" Version="3.1.4" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,6 @@
+{
+  "日本語命名の対象外プロジェクト": [],
+  "日本語命名の許可名": ["Program", "Main", "args", "Dispose", "Initialize"],
+  "試験分類": ["Unit", "Integration", "External"],
+  "除外フォルダー": ["bin", "obj", ".git", ".vs", "Work", "TestResults", "node_modules", "BenchmarkDotNet.Artifacts", "Templates", "Games", ".artifacts", ".wrangler", ".cge"]
+}

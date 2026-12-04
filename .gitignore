@@ -5,6 +5,9 @@
 **/.cge/
 Games/
 **/*.user
+TestResults/
+# 実行時に作るデータは Work/ だけに置く（git 管理外）
+/Work/
 Templates/*/Assets/
 !Templates/FirstPerson/Assets/
 Templates/FirstPerson/Assets/*

@@ -11,7 +11,7 @@
     <Compile Include="../../Editor/SceneGizmo.Lights.cs" Link="SceneGizmo.Lights.cs" />
     <Compile Include="../../src/Runtime/Portable/PortableInput.cs" Link="PortableInput.cs" />
     <ProjectReference Include="../../Studio.Desktop/Studio.Desktop.csproj" />
-    <PackageReference Include="Uno.WinUI.Runtime.Headless" Version="7.0.65" />
+    <PackageReference Include="Uno.WinUI.Runtime.Headless" />
   </ItemGroup>
   <Target Name="UseDesktopFrameworkLogging" AfterTargets="UnoImplicitPackages">
     <ItemGroup><PackageReference Remove="Microsoft.Extensions.Logging.Console" /></ItemGroup>

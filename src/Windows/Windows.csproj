@@ -7,7 +7,7 @@
     <Platforms>x64</Platforms>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="TerraFX.Interop.Windows" Version="10.0.26100.6" />
+    <PackageReference Include="TerraFX.Interop.Windows" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../Engine/Engine.csproj" />

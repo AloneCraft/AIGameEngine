@@ -25,13 +25,13 @@
   </ItemGroup>
   <ItemGroup>
     <!-- shader-graph -->
-    <PackageReference Include="TerraFX.Interop.Windows" Version="10.0.26100.6" />
-    <PackageReference Include="Microsoft.Direct3D.DXC" Version="1.9.2607.13" GeneratePathProperty="true" ExcludeAssets="build" />
-    <PackageReference Include="UnityShaderParser" Version="0.10.0" />
+    <PackageReference Include="TerraFX.Interop.Windows" />
+    <PackageReference Include="Microsoft.Direct3D.DXC" GeneratePathProperty="true" ExcludeAssets="build" />
+    <PackageReference Include="UnityShaderParser" />
     <!-- font -->
-    <PackageReference Include="System.Drawing.Common" Version="10.0.0" />
+    <PackageReference Include="System.Drawing.Common" />
     <!-- primitive: builds a GLB in memory. -->
-    <PackageReference Include="SharpGLTF.Toolkit" Version="1.0.6" />
+    <PackageReference Include="SharpGLTF.Toolkit" />
   </ItemGroup>
   <ItemGroup>
     <None Include="$(PkgMicrosoft_Direct3D_DXC)/build/native/bin/x64/dxcompiler.dll" Link="dxcompiler.dll" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" Visible="false" />

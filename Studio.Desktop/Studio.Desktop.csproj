@@ -2,6 +2,7 @@
   <PropertyGroup>
     <StudioDotNetVersion Condition="'$(StudioDotNetVersion)' == ''">net10.0</StudioDotNetVersion>
     <TargetFramework Condition="'$(StudioBrowser)' != 'true'">$(StudioDotNetVersion)-desktop</TargetFramework>
+    <TargetFramework Condition="'$(StudioBrowser)' == 'true'"></TargetFramework>
     <TargetFrameworks Condition="'$(StudioBrowser)' == 'true'">$(StudioDotNetVersion)-desktop;$(StudioDotNetVersion)-browserwasm</TargetFrameworks>
     <UnoSingleProject>true</UnoSingleProject>
     <OutputType>Exe</OutputType>
@@ -20,8 +21,8 @@
   </PropertyGroup>
   <ItemGroup Condition="'$(TargetPlatformIdentifier)' != 'browserwasm' and !$(TargetFramework.EndsWith('-browserwasm'))">
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
-    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="5.3.0" />
-    <PackageReference Include="ModelContextProtocol.Core" Version="1.2.0" />
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" />
+    <PackageReference Include="ModelContextProtocol.Core" />
     <PackageDownload Include="csharp-ls" Version="[0.28.0]" />
     <Content Include="csharp-ls.LICENSE" Link="language-server/LICENSE" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <Content Include="$(NuGetPackageRoot)csharp-ls/0.28.0/tools/net10.0/any/**/*"
