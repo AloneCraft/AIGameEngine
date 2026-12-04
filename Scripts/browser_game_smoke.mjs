@@ -24,6 +24,8 @@ const frameProfile=options.includes("--frame-profile");
 const keyboardMove=options.includes("--keyboard-move");
 const switchTab=options.includes("--switch-tab");
 const checkpointCourse=options.includes("--checkpoint-course");
+// 固定カメラの照合用に、合格した時点の画面を final.png として残す。
+const captureFinal=options.includes("--capture");
 const shapeOption=options.find(option=>option.startsWith("--mesh-shape="))?.slice("--mesh-shape=".length);
 const shape=shapeOption?.match(/^([1-9]\d*):([a-f0-9]{64})$/);
 if(shapeOption!==undefined&&(!shape||!checkpointCourse||!Number.isSafeInteger(Number(shape[1])))){
@@ -38,7 +40,7 @@ if(checkpointWavStartsOption!==undefined&&(!checkpointWav||!Number.isSafeInteger
 const gamepadDrive=options.includes("--gamepad-drive");
 const movement=keyboardMove||gamepadDrive;
 const emulatedGamepad=standardGamepad||gamepadDrive;
-if(options.some(option=>!option.startsWith("--checkpoint-wav=")&&!option.startsWith("--checkpoint-wav-starts=")&&!option.startsWith("--mesh-shape=")&&!["--hardware","--cross-frame-fixture","--virtual-shadow-order","--pickup","--standard-gamepad","--touch-move","--fbx-playback","--frame-profile","--keyboard-move","--gamepad-drive","--switch-tab","--checkpoint-course","--edit-scene"].includes(option)))throw Error("Unknown browser smoke option.");
+if(options.some(option=>!option.startsWith("--checkpoint-wav=")&&!option.startsWith("--checkpoint-wav-starts=")&&!option.startsWith("--mesh-shape=")&&!["--hardware","--cross-frame-fixture","--virtual-shadow-order","--pickup","--standard-gamepad","--touch-move","--fbx-playback","--frame-profile","--keyboard-move","--gamepad-drive","--switch-tab","--checkpoint-course","--edit-scene","--capture"].includes(option)))throw Error("Unknown browser smoke option.");
 if(checkpointWav&&!checkpointCourse)throw Error("--checkpoint-wav requires --checkpoint-course.");
 if(switchTab&&!keyboardMove)throw Error("--switch-tab requires --keyboard-move.");
 if(checkpointCourse&&!keyboardMove)throw Error("--checkpoint-course requires --keyboard-move.");
@@ -327,6 +329,10 @@ try {
         if(passed(state))break;
     }
     if(!passed(state))throw Error("The rendered output did not pass: "+JSON.stringify({mode,state,errors,consoleErrors}));
+    if(captureFinal){
+        const final=await send("Page.captureScreenshot",{format:"png"});
+        await writeFile(path.join(profile,"final.png"),Buffer.from(final.data,"base64"));
+    }
     if(hardware&&(!state.adapter?.vendor||state.adapter.fallback!==false)){
         throw Error("A hardware WebGPU adapter was not verified: "+JSON.stringify(state.adapter));
     }
