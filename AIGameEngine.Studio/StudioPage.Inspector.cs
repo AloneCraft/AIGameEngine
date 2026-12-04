@@ -87,7 +87,9 @@ public sealed partial class StudioPage {
     });
     private void AddMetaball(object Sender,RoutedEventArgs Args)=>this.Command(Sender,()=>{
         var Scene=this.SceneForEdit();
-        var (Text,Id)=SceneEditing.AddMetaball(Scene);
+        var Local=this.SelectedSurfacePosition is { } Position
+            ?ScenePreviewGeometry.RelativeToSceneRoot(Scene.Text,Position):System.Numerics.Vector3.Zero;
+        var (Text,Id)=SceneEditing.AddMetaball(Scene,(decimal)Local.X,(decimal)Local.Y,(decimal)Local.Z);
         this.ShowSceneEdit(Scene,Text,Id);
     });
     private void AddBoxCollider(object Sender,RoutedEventArgs Args)=>this.Command(Sender,()=>{

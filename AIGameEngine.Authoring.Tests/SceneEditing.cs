@@ -21,6 +21,12 @@ public sealed class SceneEditing{
         Assert.Equal(new[]{-.4m,.4m,0},Emitters.Select(Emitter=>(decimal)Emitter!["components"]![0]!["members"]!["Position"]!["R"]!));
         Assert.Equal("Existing",(string?)Target.Inspect(Reloaded,"keep")["name"]);
         Assert.Throws<InvalidOperationException>(()=>Target.AddMetaballEmitter(Reloaded,"keep"));
+        {
+            //ビューで選んだ面の上に置く。原点はプレイヤーの出現位置と重なり、置いた表面が隠れる。
+            var OnSurface=Target.AddMetaball(Scene,4m,0.5m,-3m);
+            var Position=Target.Inspect(Scene with{Text=OnSurface.Text},OnSurface.Id)["components"]![0]!["members"]!["Position"]!;
+            Assert.Equal(new[]{4m,1.5m,-3m},new[]{(decimal)Position["R"]!,(decimal)Position["U"]!,(decimal)Position["F"]!});
+        }
     }
 
     [Fact,Trait("Category","Unit")]public void AddParticleBurstPreservesExistingNodesAndCreatesDistinctEmitters(){

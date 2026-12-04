@@ -47,6 +47,10 @@ internal static class Program{
             Builder.App(()=>new ImpactFractureStudioProbe(Options)).Build().Run();
             return Environment.ExitCode;
         }
+        if(Args.Contains("--metaball-studio")){
+            Builder.App(()=>new MetaballStudioProbe(Options)).Build().Run();
+            return Environment.ExitCode;
+        }
         if(Args.Contains("--inspector-systems")){
             var probe=SystemUsageProbe.Prepare(Options,Args.FirstOrDefault(a=>a.StartsWith("--system-index="))?["--system-index=".Length..]);
             Builder.App(()=>new SystemUsageProbe(Options,probe)).Build().Run();
