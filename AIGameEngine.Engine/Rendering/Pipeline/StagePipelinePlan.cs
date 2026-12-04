@@ -3,7 +3,7 @@ namespace AIGameEngine.Engine.Rendering.Pipeline;
 /// Stage の 1 フレームのパス（ADR-0087 §1-4）。L0 の実行器は <see cref="StagePipelinePlan.Passes"/> の順に記録する。
 /// 各パスの中の「準備ができていなければ何もしない」判定（Lumen が使えるか、スキニングするメッシュがあるかなど）は実行器が持つ。
 /// </summary>
-public enum StagePass {
+public enum StagePass{
     /// <summary>スキニングの compute。</summary>
     Skinning,
     /// <summary>物体の表と材質の表を、このフレームの値で書く（ADR-0100 決定 2）。物体を描くどのパスよりも前。</summary>
@@ -65,32 +65,32 @@ public readonly record struct StageFrameInputs(RenderPresentationMode Presentati
 /// <param name="Capture">検証用にフレームを読み戻すか。</param>
 public readonly record struct StagePipelinePlanKey(StageFrameInputs Inputs,bool Capture);
 /// <summary>1 フレームで実行するパスの列と、主パスの PSO。</summary>
-public sealed class StagePipelinePlan {
+public sealed class StagePipelinePlan{
     internal StagePipelinePlan(StagePipelinePlanKey Key,StagePass[]Passes,StagePipelineDesc MainPipeline,RenderGraph Graph){
         this.Key=Key;
         this.Passes=Passes;
         this.MainPipeline=MainPipeline;
         this.Graph=Graph;
     }
-    public StagePipelinePlanKey Key { get; }
+    public StagePipelinePlanKey Key{get;}
     /// <summary>実行する順のパス。</summary>
-    public IReadOnlyList<StagePass>Passes { get; }
+    public IReadOnlyList<StagePass>Passes{get;}
     /// <summary>主パスと、主パスの後に戻す束縛の PSO。</summary>
-    public StagePipelineDesc MainPipeline { get; }
+    public StagePipelineDesc MainPipeline{get;}
     /// <summary>パスが読み書きする資源を宣言して検証したグラフ（診断用）。</summary>
-    public RenderGraph Graph { get; }
+    public RenderGraph Graph{get;}
 }
 /// <summary>
 /// Stage のフレーム計画を作る（ADR-0087 §1-4 の StagePipelinePlanner）。M0120 の移行で、L0 の <c>StageRenderer.RenderFrame</c> が持っていた
 /// パスの順と、主パスの PSO の選び方を移した。計画はキーごとに作り直さずに使い回す。
 /// </summary>
-public static class StagePipelinePlanner {
+public static class StagePipelinePlanner{
     private static readonly Lock Gate=new();
     private static readonly Dictionary<StagePipelinePlanKey,StagePipelinePlan>Cache=[];
     /// <summary>キーの計画を返す。同じキーなら同じインスタンス。</summary>
     public static StagePipelinePlan Build(in StagePipelinePlanKey Key){
         lock(Gate){
-            if(Cache.TryGetValue(Key,out var Cached)){ return Cached; }
+            if(Cache.TryGetValue(Key,out var Cached)){return Cached;}
             var Created=Create(Key);
             Cache.Add(Key,Created);
             return Created;
@@ -117,8 +117,8 @@ public static class StagePipelinePlanner {
             StagePass.AmbientOcclusion,
             Inputs.ShadowComparison?StagePass.ShadowComparison:StagePass.MainPass,
         ];
-        if(Inputs.Atmosphere){ Passes.Add(StagePass.SkyComposite); }
-        if(Inputs.AutoExposure){ Passes.Add(StagePass.ExposureMetering); }
+        if(Inputs.Atmosphere){Passes.Add(StagePass.SkyComposite);}
+        if(Inputs.AutoExposure){Passes.Add(StagePass.ExposureMetering);}
         Passes.AddRange([
             StagePass.LumenSceneCopy,
             StagePass.RestoreMainBindings,
@@ -153,7 +153,7 @@ public static class StagePipelinePlanner {
                     case StagePass.AutoExposureInitialize:
                     case StagePass.ExposureMetering:
                         Setup.ReadWrite(Exposure);
-                        if(Pass==StagePass.ExposureMetering){ Setup.Read(HdrColor); }
+                        if(Pass==StagePass.ExposureMetering){Setup.Read(HdrColor);}
                         break;
                     case StagePass.Lumen:
                         Setup.ReadWrite(LumenHistory);
@@ -189,7 +189,7 @@ public static class StagePipelinePlanner {
                         Setup.ReadWrite(BackBuffer);
                         break;
                 }
-                if(Previous is{ }Before){ Setup.DependsOn(Before); }
+                if(Previous is{}Before){Setup.DependsOn(Before);}
             });
             Previous=Handle;
         }

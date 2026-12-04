@@ -1,7 +1,5 @@
 using Microsoft.CodeAnalysis;
-
 namespace AIGameEngine.SceneModel;
-
 /// <summary>
 /// Scene DSLの診断定義(ADR-0040)。IDは<c>SCENE1##</c>、カテゴリは<c>AIGameEngine.Entities.CodeGen</c>
 /// に統一する(既存規約)。ルートのTreatWarningsAsErrors=trueによりSeverityに関わらずビルドは失敗するため、
@@ -19,9 +17,8 @@ namespace AIGameEngine.SceneModel;
 /// <c>AIGameEngine.CodeAnalysis/AnalyzerReleases.Unshipped.md</c>で一元管理する。
 /// </para>
 /// </summary>
-internal static class SceneDslDiagnostics {
+internal static class SceneDslDiagnostics{
     private const string Category="CSharpGameEngine.Entities.CodeGen";
-
     internal static readonly DiagnosticDescriptor SceneMustBeNonGenericPartialClass=new(
         id:"SCENE100",
         title:"An IScene implementation must be a non-generic partial class",
@@ -29,7 +26,6 @@ internal static class SceneDslDiagnostics {
         category:Category,
         defaultSeverity:DiagnosticSeverity.Error,
         isEnabledByDefault:true);
-
     internal static readonly DiagnosticDescriptor RootPropertyMustBeExpressionBodied=new(
         id:"SCENE101",
         title:"IScene.Root must be an expression-bodied or single-return get-only property",
@@ -37,7 +33,6 @@ internal static class SceneDslDiagnostics {
         category:Category,
         defaultSeverity:DiagnosticSeverity.Error,
         isEnabledByDefault:true);
-
     internal static readonly DiagnosticDescriptor SceneMustNotDeclareConstructor=new(
         id:"SCENE102",
         title:"A scene definition class must not declare an instance constructor",
@@ -45,7 +40,6 @@ internal static class SceneDslDiagnostics {
         category:Category,
         defaultSeverity:DiagnosticSeverity.Error,
         isEnabledByDefault:true);
-
     internal static readonly DiagnosticDescriptor RootMustBeNodeCreation=new(
         id:"SCENE103",
         title:"IScene.Root must be a Node object-creation expression",
@@ -53,7 +47,6 @@ internal static class SceneDslDiagnostics {
         category:Category,
         defaultSeverity:DiagnosticSeverity.Error,
         isEnabledByDefault:true);
-
     internal static readonly DiagnosticDescriptor UnknownNodeMember=new(
         id:"SCENE104",
         title:"A Node initializer may only assign Name, Components and Children",
@@ -61,7 +54,6 @@ internal static class SceneDslDiagnostics {
         category:Category,
         defaultSeverity:DiagnosticSeverity.Error,
         isEnabledByDefault:true);
-
     internal static readonly DiagnosticDescriptor NodeNameMustBeConstantString=new(
         id:"SCENE105",
         title:"Node.Name must be a compile-time constant string",
@@ -69,7 +61,6 @@ internal static class SceneDslDiagnostics {
         category:Category,
         defaultSeverity:DiagnosticSeverity.Error,
         isEnabledByDefault:true);
-
     internal static readonly DiagnosticDescriptor MemberMustBeCollectionExpression=new(
         id:"SCENE106",
         title:"Node.Components and Node.Children must be collection expressions",
@@ -77,7 +68,6 @@ internal static class SceneDslDiagnostics {
         category:Category,
         defaultSeverity:DiagnosticSeverity.Error,
         isEnabledByDefault:true);
-
     internal static readonly DiagnosticDescriptor ComponentMustBeStructCreation=new(
         id:"SCENE107",
         title:"A Components element must create a non-nullable component struct",
@@ -85,7 +75,6 @@ internal static class SceneDslDiagnostics {
         category:Category,
         defaultSeverity:DiagnosticSeverity.Error,
         isEnabledByDefault:true);
-
     internal static readonly DiagnosticDescriptor DuplicateComponentType=new(
         id:"SCENE108",
         title:"A node must not declare the same component type twice",
@@ -93,7 +82,6 @@ internal static class SceneDslDiagnostics {
         category:Category,
         defaultSeverity:DiagnosticSeverity.Error,
         isEnabledByDefault:true);
-
     internal static readonly DiagnosticDescriptor ChildMustBeNodeCreation=new(
         id:"SCENE109",
         title:"A Children element must be a Node object-creation expression",
@@ -101,7 +89,6 @@ internal static class SceneDslDiagnostics {
         category:Category,
         defaultSeverity:DiagnosticSeverity.Error,
         isEnabledByDefault:true);
-
     internal static readonly DiagnosticDescriptor UnsupportedExpression=new(
         id:"SCENE110",
         title:"Unsupported expression in the Scene DSL",
@@ -109,7 +96,6 @@ internal static class SceneDslDiagnostics {
         category:Category,
         defaultSeverity:DiagnosticSeverity.Error,
         isEnabledByDefault:true);
-
     internal static readonly DiagnosticDescriptor MethodInvocationRequiresSceneFactory=new(
         id:"SCENE111",
         title:"Method invocations in the Scene DSL require [SceneFactory]",
@@ -117,7 +103,6 @@ internal static class SceneDslDiagnostics {
         category:Category,
         defaultSeverity:DiagnosticSeverity.Error,
         isEnabledByDefault:true);
-
     internal static readonly DiagnosticDescriptor MemberAccessRequiresSceneAssets=new(
         id:"SCENE112",
         title:"Member references in the Scene DSL require [SceneAssets]",
@@ -125,7 +110,6 @@ internal static class SceneDslDiagnostics {
         category:Category,
         defaultSeverity:DiagnosticSeverity.Error,
         isEnabledByDefault:true);
-
     internal static readonly DiagnosticDescriptor InvalidSceneFactoryTarget=new(
         id:"SCENE113",
         title:"A [SceneFactory] method must be static and take Scene DSL values",
@@ -133,7 +117,6 @@ internal static class SceneDslDiagnostics {
         category:Category,
         defaultSeverity:DiagnosticSeverity.Error,
         isEnabledByDefault:true);
-
     internal static readonly DiagnosticDescriptor SceneDslTypeUsedOutsideDeclaration=new(
         id:"SCENE114",
         title:"Scene DSL types must not be referenced outside a scene declaration",
@@ -141,7 +124,6 @@ internal static class SceneDslDiagnostics {
         category:Category,
         defaultSeverity:DiagnosticSeverity.Error,
         isEnabledByDefault:true);
-
     internal static readonly DiagnosticDescriptor ReservedComponentType=new(
         id:"SCENE115",
         title:"Reserved component types must not be declared explicitly",
@@ -149,7 +131,6 @@ internal static class SceneDslDiagnostics {
         category:Category,
         defaultSeverity:DiagnosticSeverity.Error,
         isEnabledByDefault:true);
-
     internal static readonly DiagnosticDescriptor SceneMustNotBeNested=new(
         id:"SCENE116",
         title:"A scene definition class must not be nested",
@@ -157,7 +138,6 @@ internal static class SceneDslDiagnostics {
         category:Category,
         defaultSeverity:DiagnosticSeverity.Error,
         isEnabledByDefault:true);
-
     internal static readonly DiagnosticDescriptor StartupSceneMustImplementIScene=new(
         id:"SCENE117",
         title:"[StartupScene] can only be applied to an IScene implementation",
@@ -165,7 +145,6 @@ internal static class SceneDslDiagnostics {
         category:Category,
         defaultSeverity:DiagnosticSeverity.Error,
         isEnabledByDefault:true);
-
     /// <summary>
     /// 唯一、コンパイル全体を見ないと判定できない規則。<c>CompilationEnd</c>タグが必要で(RS1037)、
     /// その代償としてIDEでは「ソリューション全体の解析」を有効にしないとスクイグルが出ない。
@@ -181,7 +160,6 @@ internal static class SceneDslDiagnostics {
         description:null,
         helpLinkUri:null,
         WellKnownDiagnosticTags.CompilationEnd);
-
     /// <summary>
     /// <c>SceneDslAnalyzer.SupportedDiagnostics</c>が返す全ルール。ここに追加し忘れると
     /// 「報告したのにIDEへ出ない」という追跡困難な状態になるため、descriptorの定義と同じファイルに置く。
@@ -200,7 +178,6 @@ internal static class SceneDslDiagnostics {
         category:Category,
         defaultSeverity:DiagnosticSeverity.Error,
         isEnabledByDefault:true);
-
     internal static readonly DiagnosticDescriptor[]All=[
         SceneMustBeNonGenericPartialClass,
         RootPropertyMustBeExpressionBodied,

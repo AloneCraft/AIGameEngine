@@ -15,7 +15,7 @@ namespace AIGameEngine.Runtime.Windows;
 /// 同じアセットを使う次のEntityで再利用するため、何度再出現させてもレンダラーが増え続けない。
 /// 追従対象外の変更は、既に描画中のEntityに対する<see cref="StaticMesh.AssetPath"/>の変更。
 /// </summary>
-internal sealed class RenderRoster {
+internal sealed class RenderRoster{
     private readonly Dictionary<string,StageSceneDataBuilder.AssetTemplate>StaticAssets;
     private readonly Dictionary<PrimitiveType,int>PrimitiveMeshes;
     private int PrimitiveMaterial;
@@ -49,9 +49,9 @@ internal sealed class RenderRoster {
     /// <summary>Entityのバインド時に発生した問題（アセットの読み込み失敗、空き領域不足など）。ログとテスト用に1行ずつ記録する。</summary>
     internal IReadOnlyList<string>Diagnostics=>this.DiagnosticList;
     /// <summary>レンダラーの余裕がなく、追加できなかったオブジェクト数。</summary>
-    internal int DroppedObjects { get;private set;}
+    internal int DroppedObjects{get;private set;}
     internal bool IsBound(Entity Source)=>this.Bound.Contains(Source);
-    internal static (Vector3 Nits,float LuminanceScale)EmissionOf(in StageMaterialCreateInfo Material)=>(
+    internal static(Vector3 Nits,float LuminanceScale)EmissionOf(in StageMaterialCreateInfo Material)=>(
         Material.EmissiveNits!=Vector3.Zero?Material.EmissiveNits:Material.EmissiveFactor*100f,
         Material.EmissiveTextureLuminanceScale);
     internal static bool IsEmissive(Vector3 Nits)=>Nits.X>0f||Nits.Y>0f||Nits.Z>0f;
@@ -81,21 +81,20 @@ internal sealed class RenderRoster {
     ///（アセット内の各破片につき一度作成）。色の組ごとに単色マテリアルを2つ用意する。アセットを読み込めない場合は一度だけ報告し、描画しない。
     /// </summary>
     internal void BindFragmentMesh(Entity Source,in Transform Transform,in FragmentMesh Mesh,EngineHost Host,ref State State){
-        if(this.Bound.Contains(Source)||Host.Renderer is not{ }Renderer){ return; }
-        if(string.IsNullOrEmpty(Mesh.AssetPath)){ return; }
+        if(this.Bound.Contains(Source)||Host.Renderer is not{}Renderer){return;}
+        if(string.IsNullOrEmpty(Mesh.AssetPath)){return;}
         var FullPath=ContentRoot.Resolve(Mesh.AssetPath);
-        if(this.FailedAssets.Contains(FullPath)){ return; }
+        if(this.FailedAssets.Contains(FullPath)){return;}
         if(!this.FragmentObjects.TryGetValue((FullPath,Mesh.Fragment),out var Objects)){
-            if(RuntimeCutVisualCache.Find(FullPath,Mesh.Fragment) is { } Visuals){
+            if(RuntimeCutVisualCache.Find(FullPath,Mesh.Fragment)is{}Visuals){
                 if(!this.TryBuildCutVisuals(FullPath,Visuals,Renderer,Host,out Objects)){return;}
             }else if(!this.TryBuildFractureMesh(FullPath,Mesh,Renderer,out Objects)){return;}
             this.FragmentObjects.Add((FullPath,Mesh.Fragment),Objects);
         }
         this.BindObjects(Source,in Transform,Objects,Renderer,Host,ref State);
     }
-
-    private bool TryBuildCutVisuals(string Path,IReadOnlyList<CutVisualPart> Visuals,RenderServer Renderer,EngineHost Host,
-        out StageSceneDataBuilder.AssetObject[] Objects){
+    private bool TryBuildCutVisuals(string Path,IReadOnlyList<CutVisualPart>Visuals,RenderServer Renderer,EngineHost Host,
+        out StageSceneDataBuilder.AssetObject[]Objects){
         Objects=[];
         var Missing=Visuals.Select(Visual=>Visual.Material).Distinct().Where(Material=>!this.CutVisualMaterials.ContainsKey(Material)).ToArray();
         if(Renderer.FreeMaterialSlots<Missing.Length){
@@ -116,9 +115,8 @@ internal sealed class RenderRoster {
         })];
         return true;
     }
-
     private bool TryBuildFractureMesh(string FullPath,in FragmentMesh Mesh,RenderServer Renderer,
-        out StageSceneDataBuilder.AssetObject[] Objects){
+        out StageSceneDataBuilder.AssetObject[]Objects){
         Objects=[];
         if(!PrefractureAssetCache.TryGet(FullPath,out var Asset,out var Error)){
             this.Fail(FullPath,Error);
@@ -126,7 +124,7 @@ internal sealed class RenderRoster {
         }
         if((uint)Mesh.Fragment>=(uint)Asset.Fragments.Count){
             var Key=$"{FullPath}#{Mesh.Fragment}";
-            if(!this.FailedAssets.Contains(Key)){ this.Fail(Key,$"The prefracture asset '{FullPath}' has no fragment {Mesh.Fragment}."); }
+            if(!this.FailedAssets.Contains(Key)){this.Fail(Key,$"The prefracture asset '{FullPath}' has no fragment {Mesh.Fragment}.");}
             return false;
         }
         if(!this.FragmentMaterials.TryGetValue((Mesh.OuterColor,Mesh.InteriorColor),out var Materials)){
@@ -134,16 +132,16 @@ internal sealed class RenderRoster {
                 this.Fail(FullPath,"The renderer has no room for the materials of a fragment.");
                 return false;
             }
-            StageMaterialCreateInfo Outer=new(){ BaseColorFactor=new Vector4(Mesh.OuterColor,1f),RoughnessFactor=0.8f,MetallicFactor=0f };
-            StageMaterialCreateInfo Interior=new(){ BaseColorFactor=new Vector4(Mesh.InteriorColor,1f),RoughnessFactor=0.95f,MetallicFactor=0f };
+            StageMaterialCreateInfo Outer=new(){BaseColorFactor=new Vector4(Mesh.OuterColor,1f),RoughnessFactor=0.8f,MetallicFactor=0f};
+            StageMaterialCreateInfo Interior=new(){BaseColorFactor=new Vector4(Mesh.InteriorColor,1f),RoughnessFactor=0.95f,MetallicFactor=0f};
             Materials=(Renderer.AddMaterial(Outer),Renderer.AddMaterial(Interior));
             this.MaterialEmission.Add(EmissionOf(Outer));
             this.MaterialEmission.Add(EmissionOf(Interior));
             this.FragmentMaterials.Add((Mesh.OuterColor,Mesh.InteriorColor),Materials);
         }
         List<StageSceneDataBuilder.AssetObject>Made=[];
-        foreach(var Slot in (ReadOnlySpan<byte>)[FractureMesh.OuterSlot,FractureMesh.InteriorSlot]){
-            if(FragmentMeshBuilder.Build(Asset,Mesh.Fragment,Slot) is not { }Part){ continue; }
+        foreach(var Slot in(ReadOnlySpan<byte>)[FractureMesh.OuterSlot,FractureMesh.InteriorSlot]){
+            if(FragmentMeshBuilder.Build(Asset,Mesh.Fragment,Slot)is not{}Part){continue;}
             var MeshIndex=Renderer.AddMesh(Part);
             Made.Add(new StageSceneDataBuilder.AssetObject(MeshIndex,Slot==FractureMesh.OuterSlot?Materials.Outer:Materials.Interior,Matrix4x4.Identity));
         }
@@ -174,18 +172,18 @@ internal sealed class RenderRoster {
         LastWorldResolveStatus=ResolveStatus,
     };
     internal void BindStaticMesh(Entity Source,in Transform Transform,in StaticMesh Mesh,EngineHost Host,ref State State){
-        if(this.Bound.Contains(Source)||Host.Renderer is not{ }Renderer){ return; }
+        if(this.Bound.Contains(Source)||Host.Renderer is not{}Renderer){return;}
         if(string.IsNullOrEmpty(Mesh.AssetPath)){
             this.Fail(string.Empty,$"A StaticMesh on {Source} names no asset.");
             return;
         }
         var FullPath=ContentRoot.Resolve(Mesh.AssetPath);
-        if(!this.TryGetStaticAsset(FullPath,Renderer,Host,out var Asset)){ return; }
+        if(!this.TryGetStaticAsset(FullPath,Renderer,Host,out var Asset)){return;}
         this.BindObjects(Source,in Transform,Asset.Objects,Renderer,Host,ref State);
     }
     internal void BindPrimitiveMesh(Entity Source,in Transform Transform,in PrimitiveMesh Mesh,EngineHost Host,ref State State){
-        if(this.Bound.Contains(Source)||Host.Renderer is not{ }Renderer){ return; }
-        if(!this.TryGetPrimitive(Mesh.Type,Renderer,out var MeshIndex,out var MaterialIndex)){ return; }
+        if(this.Bound.Contains(Source)||Host.Renderer is not{}Renderer){return;}
+        if(!this.TryGetPrimitive(Mesh.Type,Renderer,out var MeshIndex,out var MaterialIndex)){return;}
         this.BindObjects(Source,in Transform,[new StageSceneDataBuilder.AssetObject(MeshIndex,MaterialIndex,Matrix4x4.Identity)],Renderer,Host,ref State);
     }
     /// <summary>
@@ -193,7 +191,7 @@ internal sealed class RenderRoster {
     /// 過去に同じアセットのEntityが返却したメッシュ／マテリアルのコピーを使うか、新しいコピーを作ってレンダラーへ追加する。
     /// </summary>
     internal void BindSkeletalMesh(Entity Source,in Transform Transform,in AIGameEngine.Runtime.Animation.SkeletalMesh Mesh,EngineHost Host,ref State State){
-        if(this.Bound.Contains(Source)||Host.Renderer is not{ }Renderer){ return; }
+        if(this.Bound.Contains(Source)||Host.Renderer is not{}Renderer){return;}
         if(string.IsNullOrEmpty(Mesh.AssetPath)){
             // フレームごとではなく、Entityごとに一度だけ通知する。
             var NoAsset=$"skeletal-without-asset:{Source}";
@@ -203,15 +201,15 @@ internal sealed class RenderRoster {
             return;
         }
         var FullPath=AIGameEngine.Runtime.Animation.SkeletalAssetCache.ResolvePath(Mesh.AssetPath);
-        if(this.FailedAssets.Contains(FullPath)){ return; }
+        if(this.FailedAssets.Contains(FullPath)){return;}
         var Reused=this.FreeSkeletal.TryGetValue(FullPath,out var Pool)&&Pool.Count>0;
         StageSceneDataBuilder.SkeletalInstance?Instance;
         if(Reused){
             Instance=Pool![^1];
             Pool.RemoveAt(Pool.Count-1);
-        } else {
+        }else{
             Instance=this.AddSkeletalInstance(FullPath,Mesh.AssetPath,Renderer,Host);
-            if(Instance is null){ return; }
+            if(Instance is null){return;}
         }
         this.BindObjects(Source,in Transform,Instance.Template.Objects,Renderer,Host,ref State);
         if(!this.Bound.Contains(Source)){
@@ -222,7 +220,7 @@ internal sealed class RenderRoster {
             Pool.Add(Instance);
             return;
         }
-        this.SkeletalOwners[Source]=Instance with { Entity=Source };
+        this.SkeletalOwners[Source]=Instance with{Entity=Source};
         Host.RegisterSkinnedMeshes(Source,Instance.SkinnedMeshIndices);
         if(Reused){
             // コピーには前の所有者の姿勢が残っているため、アニメーターが書き込むまではバインド姿勢から新しいEntityを開始する。
@@ -238,9 +236,9 @@ internal sealed class RenderRoster {
         List<StageMaterialCreateInfo>Materials=[];
         StageSceneDataBuilder.AssetTemplate Template;
         int[]Skinned;
-        try {
+        try{
             (Template,Skinned)=StageSceneDataBuilder.LoadSkeletalAsset(AssetPath,Meshes,Materials);
-        } catch(Exception Error) when(Error is InvalidOperationException or InvalidDataException or IOException or ArgumentException or UnauthorizedAccessException){
+        }catch(Exception Error)when(Error is InvalidOperationException or InvalidDataException or IOException or ArgumentException or UnauthorizedAccessException){
             this.Fail(FullPath,Error.Message);
             return null;
         }
@@ -266,7 +264,7 @@ internal sealed class RenderRoster {
     }
     /// <summary><paramref name="Source"/>のオブジェクト1つの描画を停止する。後からEntityにメッシュが追加された場合は、再びバインドできる。</summary>
     internal void Release(Entity Source,int ObjectIndex,EngineHost Host){
-        if(ObjectIndex>=0&&Host.Renderer is{ } Renderer){
+        if(ObjectIndex>=0&&Host.Renderer is{}Renderer){
             Renderer.RemoveObject(ObjectIndex);
         }
         Host.UnregisterRenderObject(Source,ObjectIndex);
@@ -283,7 +281,7 @@ internal sealed class RenderRoster {
     }
     private void BindObjects(Entity Source,in Transform Transform,ReadOnlySpan<StageSceneDataBuilder.AssetObject>Objects,RenderServer Renderer,EngineHost Host,ref State State){
         // 描画領域がないとオブジェクトはカメラ位置に描画されてしまうため、次のフレームにEntityを再試行する。
-        if(RuntimeWorldTransform.TryGetCameraRelativeMatrix(Source,State.World,Host,out var CameraRelative,out var ResolveStatus)!=FixedTransformStatus.Success){ return; }
+        if(RuntimeWorldTransform.TryGetCameraRelativeMatrix(Source,State.World,Host,out var CameraRelative,out var ResolveStatus)!=FixedTransformStatus.Success){return;}
         var Added=0;
         foreach(var Object in Objects){
             var Index=Renderer.AddObject(Object.MeshIndex,Object.MaterialIndex);
@@ -297,7 +295,7 @@ internal sealed class RenderRoster {
             }
             Renderer.SetObjectTransform(Index,Object.LocalTransform*CameraRelative);
             Host.RegisterRenderObject(Source,Index);
-            State.World.CreateDeferred(Transform,new Renderable {
+            State.World.CreateDeferred(Transform,new Renderable{
                 ObjectIndex=Index,
                 SourceEntity=Source,
                 HasSourceEntity=true,
@@ -314,17 +312,17 @@ internal sealed class RenderRoster {
             }
             Added++;
         }
-        if(Added>0){ this.Bound.Add(Source); }
+        if(Added>0){this.Bound.Add(Source);}
     }
     private bool TryGetStaticAsset(string FullPath,RenderServer Renderer,EngineHost Host,out StageSceneDataBuilder.AssetTemplate Asset){
-        if(this.StaticAssets.TryGetValue(FullPath,out Asset!)){ return true; }
-        if(this.FailedAssets.Contains(FullPath)){ return false; }
+        if(this.StaticAssets.TryGetValue(FullPath,out Asset!)){return true;}
+        if(this.FailedAssets.Contains(FullPath)){return false;}
         List<StageMeshCreateInfo>Meshes=[];
         List<StageMaterialCreateInfo>Materials=[];
         StageSceneDataBuilder.AssetTemplate Loaded;
-        try {
+        try{
             Loaded=StageSceneDataBuilder.LoadAsset(FullPath,Meshes,Materials);
-        } catch(Exception Error) when(Error is InvalidOperationException or InvalidDataException or IOException){
+        }catch(Exception Error)when(Error is InvalidOperationException or InvalidDataException or IOException){
             this.Fail(FullPath,Error.Message);
             return false;
         }
@@ -355,14 +353,14 @@ internal sealed class RenderRoster {
     }
     private bool TryGetPrimitive(PrimitiveType Type,RenderServer Renderer,out int MeshIndex,out int MaterialIndex){
         MaterialIndex=this.PrimitiveMaterial;
-        if(this.PrimitiveMeshes.TryGetValue(Type,out MeshIndex)&&MaterialIndex>=0){ return true; }
+        if(this.PrimitiveMeshes.TryGetValue(Type,out MeshIndex)&&MaterialIndex>=0){return true;}
         var Key="primitive:"+Type;
-        if(this.FailedAssets.Contains(Key)){ return false; }
+        if(this.FailedAssets.Contains(Key)){return false;}
         if(!Enum.IsDefined(Type)){
             this.Fail(Key,$"The PrimitiveMesh type {(int)Type} is not a known primitive.");
             return false;
         }
-        var (Meshes,Materials,_)=PrimitiveRoster.Build([Type],0,0);
+        var(Meshes,Materials,_)=PrimitiveRoster.Build([Type],0,0);
         if(MaterialIndex<0){
             if(Renderer.FreeMaterialSlots<1){
                 this.Fail(Key,"The renderer has no room for the primitive material.");

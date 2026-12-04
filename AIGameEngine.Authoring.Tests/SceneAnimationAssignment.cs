@@ -1,12 +1,9 @@
 using System.Text.Json.Nodes;
 using SceneCommands=AIGameEngine.Authoring.SceneEditing;
 using SceneForms=AIGameEngine.Authoring.ComponentForms;
-
 namespace AIGameEngine.Authoring.Tests;
-
-public sealed class SceneAnimationAssignment {
-    [Fact]
-    public void ImportedClipUpdatesOnlyTheSelectedMovementSlot(){
+public sealed class SceneAnimationAssignment{
+    [Fact]public void ImportedClipUpdatesOnlyTheSelectedMovementSlot(){
         var Scene=new Document("Scenes/Hero.json","""
             {
               "root": {
@@ -26,16 +23,14 @@ public sealed class SceneAnimationAssignment {
             ""","test");
         var Updated=SceneCommands.ApplyImportedAsset(Scene,"hero",Path=>Path+":SideStep",
             Animation:true,AnimationSlot:"WalkLeft");
-        var Node=SceneCommands.Inspect(Scene with { Text=Updated },"hero");
+        var Node=SceneCommands.Inspect(Scene with{Text=Updated},"hero");
         var Motion=Node["components"]!.AsArray().OfType<JsonObject>()
             .Single(Item=>(string?)Item["type"]==SceneForms.LocomotionType)["members"]!;
         Assert.Equal("Assets/Hero.glb:SideStep",(string?)Motion["WalkLeft"]);
         Assert.Equal("Assets/Hero.glb:Idle",(string?)Motion["Idle"]);
         Assert.Equal("Assets/Hero.glb:Walk",(string?)Motion["Walk"]);
     }
-
-    [Fact]
-    public void PlaybackEditsKeepClipReferencesAndRejectInvalidValues(){
+    [Fact]public void PlaybackEditsKeepClipReferencesAndRejectInvalidValues(){
         var Scene=new Document("Scenes/Hero.json","""
             {"root":{"id":"hero","name":"Hero","children":[],"components":[
                 {"type":"AIGameEngine.Runtime.Animation.Locomotion","members":{"Idle":"Assets/Hero.glb:Idle"}}

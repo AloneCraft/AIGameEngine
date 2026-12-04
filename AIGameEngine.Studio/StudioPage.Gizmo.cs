@@ -9,36 +9,31 @@ using Microsoft.UI.Xaml.Input;
 using Windows.Foundation;
 using DrawingPoint=System.Drawing.Point;
 using DrawingSize=System.Drawing.Size;
-
 namespace AIGameEngine.Studio;
-
-public sealed partial class StudioPage {
+public sealed partial class StudioPage{
     private string GizmoMode="Position";
-    private SceneGizmo? DragGizmo;
-    private Microsoft.UI.Xaml.Input.Pointer? GizmoPointer;
+    private SceneGizmo?DragGizmo;
+    private Microsoft.UI.Xaml.Input.Pointer?GizmoPointer;
     private int DragFirst,DragEnd;
-    private DrawingPoint? PendingGizmoPoint;
+    private DrawingPoint?PendingGizmoPoint;
     private bool PendingGizmoShift,FirstGizmoInput;
     private long PendingGizmoInputTick;
     private Vector3 PreviousDragDelta,CameraDragDelta;
-    private SceneGizmo? ViewGizmo;
-    private Document? GizmoDocument;
-    private DrawingPoint? LastViewportPointer;
+    private SceneGizmo?ViewGizmo;
+    private Document?GizmoDocument;
+    private DrawingPoint?LastViewportPointer;
     private bool SolarShortcut;
-
     private void AddSunAndSky(object Sender,RoutedEventArgs Args)=>this.Command(Sender,()=>{
         var Scene=this.SceneForEdit();
-        var (Text,Id)=SceneEditing.AddSunAndSky(Scene,this.ActiveNodeId);
-        if(Text!=Scene.Text){this.ShowSceneEdit(Scene,Text,Id);}
-        else if(this.Nodes.Items.OfType<Grid>().FirstOrDefault(Row=>Row.Tag is SceneEntry Node&&Node.Id==Id) is { } Row){
+        var(Text,Id)=SceneEditing.AddSunAndSky(Scene,this.ActiveNodeId);
+        if(Text!=Scene.Text){this.ShowSceneEdit(Scene,Text,Id);}else if(this.Nodes.Items.OfType<Grid>().FirstOrDefault(Row=>Row.Tag is SceneEntry Node&&Node.Id==Id)is{}Row){
             this.Nodes.SelectedItem=Row;
         }
     });
-
     private bool BeginSolarShortcut(){
         if(this.SolarShortcut){return true;}
-        if(this.DragGizmo!=null||this.LastViewportPointer is not { } Point
-            ||this.CreateGizmo(this.ViewportDocument) is not { } Gizmo||!Gizmo.BeginSolarShortcut(Point)){return false;}
+        if(this.DragGizmo!=null||this.LastViewportPointer is not{}Point
+            ||this.CreateGizmo(this.ViewportDocument)is not{}Gizmo||!Gizmo.BeginSolarShortcut(Point)){return false;}
         this.DragGizmo=Gizmo;
         this.SolarShortcut=true;
         this.DragFirst=this.DragEnd=0;
@@ -47,21 +42,18 @@ public sealed partial class StudioPage {
         CompositionTarget.Rendering+=this.RenderGizmoDrag;
         return true;
     }
-
     private void FinishSolarShortcut(){
-        if(!this.SolarShortcut||this.DragGizmo is not { } Gizmo){return;}
+        if(!this.SolarShortcut||this.DragGizmo is not{}Gizmo){return;}
         this.RenderGizmoDrag(null,this);
         this.StopGizmoFrames();
         this.DragGizmo=null;
         this.SolarShortcut=false;
         this.CompleteGizmoEdit(this,Gizmo,this.LastViewportPointer.GetValueOrDefault());
     }
-
     private void SetGizmoMode(object Sender,RoutedEventArgs Args)=>this.Command(Sender,()=>{
         var Button=(ToggleButton)Sender;
         this.SetGizmoMode((string)Button.Tag,Microsoft.UI.Xaml.Automation.AutomationProperties.GetName(Button));
     });
-
     private void SetGizmoMode(string Mode,string Label){
         this.CancelGizmoDrag();
         this.GizmoMode=Mode;
@@ -71,10 +63,9 @@ public sealed partial class StudioPage {
         this.Status.Text=Label+" · 軸をドラッグ";
         this.DrawGizmo();
     }
-
-    private SceneGizmo? CreateGizmo(Document? Document){
+    private SceneGizmo?CreateGizmo(Document?Document){
         if(Document==null||this.ActiveNodeId==null||this.NavigationPreview.ActualWidth<=0||this.NavigationPreview.ActualHeight<=0){return null;}
-        var (Eye,Rotation)=this.NavigationPreview.ViewPose;
+        var(Eye,Rotation)=this.NavigationPreview.ViewPose;
         var Camera=new RenderPreviewCamera{
             Position=[Eye.X,Eye.Y,Eye.Z],Rotation=[Rotation.X,Rotation.Y,Rotation.Z,Rotation.W],
             FovYRadians=2*MathF.Atan(.5f),NearZ=CubeViewport.NearClipDepth,FarZ=CubeViewport.FarClipDepth,
@@ -94,7 +85,6 @@ public sealed partial class StudioPage {
         }
         return this.ViewGizmo;
     }
-
     private void DrawGizmo(){
         this.DrawPhysicsOverlay();
         var Gizmo=this.SceneGeometry==null||this.NavigationPreview.IsWebGpuInitialized!=true?null:this.CreateGizmo(this.ViewportDocument);
@@ -102,22 +92,19 @@ public sealed partial class StudioPage {
         this.FrameSelectionButton.IsEnabled=Gizmo?.SelectedPosition!=null;
         this.SelectionTools.Visibility=VisibleWhen(this.SceneGeometry!=null);
     }
-
     private void FrameSelection(object Sender,RoutedEventArgs Args)=>this.Command(Sender,()=>{
-        if(this.ViewGizmo?.SelectedPosition is not { } Position||this.SceneGeometry is not { } Scene){return;}
+        if(this.ViewGizmo?.SelectedPosition is not{}Position||this.SceneGeometry is not{}Scene){return;}
         var Radius=Math.Clamp(Scene.Radius*.12f,.75f,8);
         this.NavigationPreview.FrameScene(Position,Radius);
     });
-
     private void FrameScene(object Sender,RoutedEventArgs Args)=>this.Command(Sender,()=>{
-        if(this.SceneGeometry is { Vertices.Length:>0 } Scene){this.NavigationPreview.FrameScene(Scene.Center,Scene.Radius);}
+        if(this.SceneGeometry is{Vertices.Length:>0}Scene){this.NavigationPreview.FrameScene(Scene.Center,Scene.Radius);}
     });
-
     private bool BeginGizmoDrag(PointerRoutedEventArgs Args,Point Position){
         try{
             var Gizmo=this.CreateGizmo(this.ViewportDocument);
-            if(Gizmo==null||this.ViewportDocument is not { } Scene||this.SceneGeometry is not { } Geometry
-                ||Gizmo.Selection is not { } Id
+            if(Gizmo==null||this.ViewportDocument is not{}Scene||this.SceneGeometry is not{}Geometry
+                ||Gizmo.Selection is not{}Id
                 ||!Gizmo.TryBeginAxis(new DrawingPoint((int)Position.X,(int)Position.Y))){return false;}
             if(!this.NavigationPreview.InputHost.CapturePointer(Args.Pointer)){Gizmo.CancelDrag();return false;}
             this.GizmoPointer=Args.Pointer;
@@ -131,13 +118,12 @@ public sealed partial class StudioPage {
             return true;
         }catch(Exception Error){this.ShowError(Error);return false;}
     }
-
     private void MoveGizmoDrag(object Sender,PointerRoutedEventArgs Args){
         var Point=Args.GetCurrentPoint(this.NavigationPreview.InputHost).Position;
         var Position=new DrawingPoint((int)Point.X,(int)Point.Y);
         this.LastViewportPointer=Position;
         if(this.DragGizmo==null){
-            if(this.ViewGizmo is { } View&&(View.UpdateLightHover(Position)|View.UpdateTransformHover(Position))){this.DrawGizmo();}
+            if(this.ViewGizmo is{}View&&(View.UpdateLightHover(Position)|View.UpdateTransformHover(Position))){this.DrawGizmo();}
             return;
         }
         if(!this.SolarShortcut&&Args.Pointer.PointerId!=this.GizmoPointer?.PointerId){return;}
@@ -153,15 +139,13 @@ public sealed partial class StudioPage {
         }
         Args.Handled=true;
     }
-
     private void GizmoSettingsChanged(object Sender,RoutedEventArgs Args){
         if(this.GizmoCanvas==null){return;}
         this.CancelGizmoDrag();
         this.DrawGizmo();
     }
-
-    private void RenderGizmoDrag(object? Sender,object Args){
-        if(this.PendingGizmoPoint is not { } Point||this.DragGizmo is not { } Gizmo){return;}
+    private void RenderGizmoDrag(object?Sender,object Args){
+        if(this.PendingGizmoPoint is not{}Point||this.DragGizmo is not{}Gizmo){return;}
         this.PendingGizmoPoint=null;
         GizmoTiming.Log.Mark("frame",this.PendingGizmoInputTick);
         var Preview=Gizmo.PointerMove(Point);
@@ -179,14 +163,12 @@ public sealed partial class StudioPage {
         SceneGizmoOverlay.Draw(this.GizmoCanvas,Gizmo);
         GizmoTiming.Log.Mark("overlay",this.PendingGizmoInputTick);
     }
-
     private void StopGizmoFrames(){
         CompositionTarget.Rendering-=this.RenderGizmoDrag;
         this.PendingGizmoPoint=null;
     }
-
     private bool CancelGizmoDrag(){
-        if(this.DragGizmo is not { } Gizmo){return false;}
+        if(this.DragGizmo is not{}Gizmo){return false;}
         this.DragGizmo=null;
         this.SolarShortcut=false;
         var Pointer=this.GizmoPointer;
@@ -200,9 +182,8 @@ public sealed partial class StudioPage {
         this.DrawGizmo();
         return true;
     }
-
     private void EndGizmoDrag(object Sender,PointerRoutedEventArgs Args){
-        if(this.DragGizmo is not { } Gizmo||Args.Pointer.PointerId!=this.GizmoPointer?.PointerId){return;}
+        if(this.DragGizmo is not{}Gizmo||Args.Pointer.PointerId!=this.GizmoPointer?.PointerId){return;}
         var Point=Args.GetCurrentPoint(this.NavigationPreview.InputHost).Position;
         this.PendingGizmoInputTick=GizmoTiming.Log.Input();
         this.PendingGizmoPoint=new((int)Point.X,(int)Point.Y);
@@ -215,11 +196,10 @@ public sealed partial class StudioPage {
         Args.Handled=true;
         this.CompleteGizmoEdit(Sender,Gizmo,new DrawingPoint((int)Point.X,(int)Point.Y));
     }
-
     private void CompleteGizmoEdit(object Sender,SceneGizmo Gizmo,DrawingPoint Point){
         var Committed=false;
         this.Command(Sender,()=>{
-            if(Gizmo.PointerUp(Point) is not { } Edit){return;}
+            if(Gizmo.PointerUp(Point)is not{}Edit){return;}
             var Scene=this.SceneForEdit();
             this.ShowSceneEdit(Scene,SceneGizmo.ApplyEdit(Scene,Edit.Id,Edit.Member,Edit.Value),Edit.Id);
             Committed=true;

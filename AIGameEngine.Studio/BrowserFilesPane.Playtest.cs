@@ -3,16 +3,13 @@ using System.Text.Json;
 using System.Text.RegularExpressions;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
-
 namespace AIGameEngine.Studio;
-
-public sealed partial class BrowserFilesPane {
+public sealed partial class BrowserFilesPane{
     private async void RunProject(object Sender,RoutedEventArgs Args)=>await this.RunProject(null);
     private async void RunAndroidProject(object Sender,RoutedEventArgs Args)=>await this.RunProject("android");
     private async void RunAndroidVulkanProject(object Sender,RoutedEventArgs Args)=>await this.RunProject("android-vulkan");
-
-    private Task RunProject(string? AndroidTarget)=>this.Run(async()=>{
-        if(this.Current is not { } Current){return;}
+    private Task RunProject(string?AndroidTarget)=>this.Run(async()=>{
+        if(this.Current is not{}Current){return;}
         int Split=Current.Path.IndexOf('/');
         if(Split<=0){return;}
         if(!OperatingSystem.IsBrowser()){throw new PlatformNotSupportedException("ブラウザー版 Studio を開いてください。");}
@@ -24,7 +21,7 @@ public sealed partial class BrowserFilesPane {
             this.PlaytestLink.NavigateUri=null;
         }
         await this.SavePending();
-        var Target=AndroidTarget switch {"android"=>"Android","android-vulkan"=>"Android · Vulkan",_=>"WebGPU"};
+        var Target=AndroidTarget switch{"android"=>"Android","android-vulkan"=>"Android · Vulkan",_=>"WebGPU"};
         var Endpoint=new Uri(BaseUri,AndroidTarget==null?".aige/studio/playtest":".aige/studio/playtest?target="+AndroidTarget);
         this.Status.Text="実行用のプロジェクトを準備しています…";
         using var Reply=JsonDocument.Parse(await BrowserProjectStorage.PlaytestProject(Current.Path[..Split],
@@ -54,25 +51,23 @@ public sealed partial class BrowserFilesPane {
             Height=250,Text=BuildLog};
         this.Status.Text=$"{Target} 版の実行に失敗しました。";
         var Dialog=new ContentDialog{XamlRoot=this.XamlRoot,Title=$"{Target} ビルドログ",Content=Log,CloseButtonText="閉じる"};
-        if(Source is { }){Dialog.PrimaryButtonText="エラー箇所を開く";}
-        if(await Dialog.ShowAsync()==ContentDialogResult.Primary&&Source is { } Location){
+        if(Source is{}){Dialog.PrimaryButtonText="エラー箇所を開く";}
+        if(await Dialog.ShowAsync()==ContentDialogResult.Primary&&Source is{}Location){
             this.Show(await BrowserProjectStorage.Read(Location.Path));
             this.SelectBuildError(Location.Line,Location.Column);
         }
     });
-
-    private (string Path,int Line,int Column)? FindBuildErrorSource(string Project,IEnumerable<string> Errors){
+    private(string Path,int Line,int Column)?FindBuildErrorSource(string Project,IEnumerable<string>Errors){
         foreach(var Error in Errors){
             var Match=Regex.Match(Error,@"^(?<path>.+\.cs)\((?<line>\d+),(?<column>\d+)\):\s+error\s+",
                 RegexOptions.IgnoreCase|RegexOptions.CultureInvariant);
             if(!Match.Success||!int.TryParse(Match.Groups["line"].Value,out var Line)||
                 !int.TryParse(Match.Groups["column"].Value,out var Column)||Line<1||Column<1){continue;}
             var PathName=Project+"/"+Match.Groups["path"].Value.Replace('\\','/');
-            if(this.Paths.Contains(PathName,StringComparer.Ordinal)){return (PathName,Line,Column);}
+            if(this.Paths.Contains(PathName,StringComparer.Ordinal)){return(PathName,Line,Column);}
         }
         return null;
     }
-
     private void SelectBuildError(int Line,int Column){
         var Text=this.Editor.Text;
         var Start=0;

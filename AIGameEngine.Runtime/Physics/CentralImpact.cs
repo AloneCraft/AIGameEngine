@@ -1,14 +1,10 @@
 using AIGameEngine.Numerics;
 using PhysicsComponents=AIGameEngine.Runtime.Components.Physics;
-
 namespace AIGameEngine.Runtime.Physics;
-
-public static partial class Physics<T> where T:unmanaged {
+public static partial class Physics<T>where T:unmanaged{
     /// <summary>運動量の各成分を主値と残差の和で保持する。</summary>
     public readonly record struct LinearMomentum(Space<T>.Vector3 Primary,Space<T>.Vector3 Residual);
-
     public readonly record struct CentralImpact(LinearMomentum First,LinearMomentum Second,T Impulse);
-
     /// <summary>
     /// 二球の中心を結ぶ単位法線と正の接近速度から、摩擦のない衝突を解く。
     /// <paramref name="Normal"/> は第1球から第2球へ向ける。成功時は作用と反作用を対で返す。
@@ -16,7 +12,7 @@ public static partial class Physics<T> where T:unmanaged {
     public static bool TrySolveCentralImpact<TMath>(
         T FirstMass,T SecondMass,T ClosingSpeed,T Restitution,in Space<T>.Vector3 Normal,
         in LinearMomentum First,in LinearMomentum Second,out CentralImpact Result)
-        where TMath:struct,IScalarMath<T> {
+        where TMath:struct,IScalarMath<T>{
         Result=default;
         if(!TryComputeCentralImpulse<TMath>(FirstMass,SecondMass,ClosingSpeed,Restitution,Normal,out var Impulse,out var Directional)
             ||!TMath.TrySubtract(TMath.Zero,Directional.R,out var OppositeR)
@@ -29,7 +25,6 @@ public static partial class Physics<T> where T:unmanaged {
         Result=new(FirstResult,SecondResult,Impulse);
         return true;
     }
-
     /// <summary>接触の単位法線から摩擦のない中心衝突を解き、異なる格納型の速度と作業型の残差をまとめて更新する。</summary>
     public static bool TryApplyCentralImpactFrom<TFirst,TSecond,TFirstEncoding,TSecondEncoding,TWorkEncoding,TWorkMath>(
         ref PhysicsComponents.Physics<TFirst>.Velocity FirstVelocity,
@@ -42,7 +37,7 @@ public static partial class Physics<T> where T:unmanaged {
         where TFirstEncoding:struct,ICoordinateEncoding<TFirst>
         where TSecondEncoding:struct,ICoordinateEncoding<TSecond>
         where TWorkEncoding:struct,ICoordinateEncoding<T>
-        where TWorkMath:struct,IScalarMath<T> {
+        where TWorkMath:struct,IScalarMath<T>{
         Impulse=default;
         var Normal=Contact.Normal;
         if(Space<TFirst>.ConvertScalar<T,TFirstEncoding,TWorkEncoding>(FirstBody.Mass.Value,out var FirstMass)!=CoordinateConversionStatus.Exact
@@ -59,7 +54,6 @@ public static partial class Physics<T> where T:unmanaged {
             ||!TWorkMath.TrySubtract(TWorkMath.Zero,Directional.F,out var OppositeF)){
             return false;
         }
-
         var NextFirst=FirstVelocity;
         var NextSecond=SecondVelocity;
         var RemainingFirst=FirstRemainder;
@@ -77,9 +71,8 @@ public static partial class Physics<T> where T:unmanaged {
         Impulse=Magnitude;
         return true;
     }
-
     private static bool TryClosingAxis<TMath>(T First,T Second,T FirstRemainder,T SecondRemainder,
-        T FirstMass,T SecondMass,T Normal,out T Closing) where TMath:struct,IScalarMath<T> {
+        T FirstMass,T SecondMass,T Normal,out T Closing)where TMath:struct,IScalarMath<T>{
         Closing=default;
         // 大きな絶対速度へ補正を足すと、作業型でも微小な相対速度を失う。
         return TMath.TrySubtract(First,Second,out var Difference)
@@ -89,10 +82,9 @@ public static partial class Physics<T> where T:unmanaged {
             &&TMath.TryAdd(Difference,Correction,out var Relative)
             &&TMath.TryMultiply(Relative,Normal,out Closing);
     }
-
     private static bool TryComputeCentralImpulse<TMath>(T FirstMass,T SecondMass,T ClosingSpeed,T Restitution,
         in Space<T>.Vector3 Normal,out T Impulse,out Space<T>.Vector3 Directional)
-        where TMath:struct,IScalarMath<T> {
+        where TMath:struct,IScalarMath<T>{
         Impulse=default;
         Directional=default;
         var Zero=TMath.Zero;
@@ -102,7 +94,6 @@ public static partial class Physics<T> where T:unmanaged {
             ||TMath.Compare(ClosingSpeed,Zero)<=0||TMath.Compare(Restitution,Zero)<0||TMath.Compare(Restitution,One)>0){
             return false;
         }
-
         if(!TryReducedMass<TMath>(FirstMass,SecondMass,out var ReducedMass)
             ||!TMath.TryMultiply(ReducedMass,ClosingSpeed,out var Inelastic)
             ||!TMath.TryAdd(One,Restitution,out var Bounce)||!TMath.TryMultiply(Inelastic,Bounce,out Impulse)
@@ -115,7 +106,6 @@ public static partial class Physics<T> where T:unmanaged {
         Directional=new(R,U,F);
         return true;
     }
-
     private static bool TryReducedMass<TMath>(T First,T Second,out T ReducedMass)
         where TMath:struct,IScalarMath<T>{
         ReducedMass=default;
@@ -126,9 +116,8 @@ public static partial class Physics<T> where T:unmanaged {
         return TMath.TryDivide(Small,Large,out var Ratio)&&TMath.TryAdd(TMath.One,Ratio,out var Denominator)
             &&TMath.TryDivide(Small,Denominator,out ReducedMass);
     }
-
     private static bool TryAccumulate<TMath>(in LinearMomentum Momentum,in Space<T>.Vector3 Impulse,out LinearMomentum Result)
-        where TMath:struct,IScalarMath<T> {
+        where TMath:struct,IScalarMath<T>{
         Result=default;
         if(!TryAccumulateAxis<TMath>(Momentum.Primary.R,Momentum.Residual.R,Impulse.R,out var R,out var RemainderR)
             ||!TryAccumulateAxis<TMath>(Momentum.Primary.U,Momentum.Residual.U,Impulse.U,out var U,out var RemainderU)
@@ -138,19 +127,17 @@ public static partial class Physics<T> where T:unmanaged {
         Result=new(new(R,U,F),new(RemainderR,RemainderU,RemainderF));
         return true;
     }
-
     private static bool TryAccumulateAxis<TMath>(T Primary,T Residual,T Impulse,out T Sum,out T Remainder)
-        where TMath:struct,IScalarMath<T> {
+        where TMath:struct,IScalarMath<T>{
         Sum=default;
         Remainder=default;
         return TrySumWithError<TMath>(Primary,Impulse,out var Rounded,out var Error)
             &&TMath.TryAdd(Residual,Error,out var Correction)
             &&TrySumWithError<TMath>(Rounded,Correction,out Sum,out Remainder);
     }
-
     // TwoSum は浮動小数点の加算で失われた項を復元する。範囲内の固定小数点の加算では誤差はゼロ。
     private static bool TrySumWithError<TMath>(T Left,T Right,out T Sum,out T Error)
-        where TMath:struct,IScalarMath<T> {
+        where TMath:struct,IScalarMath<T>{
         Error=default;
         return TMath.TryAdd(Left,Right,out Sum)&&TMath.TrySubtract(Sum,Left,out var RightPart)
             &&TMath.TrySubtract(Sum,RightPart,out var LeftPart)

@@ -1,13 +1,10 @@
 namespace AIGameEngine.Authoring;
-
-public sealed partial class GameWorkspace {
+public sealed partial class GameWorkspace{
     public static bool CanExportVrmAvatar(AssetSource Source,ImportedAsset Item)=>
         ValidAssetId(Source.Id)&&Item.HasSkin&&Item.AssetPath==$"Assets/Imported/{Source.Id}/{Item.Id}.glb"&&
         (Item.Id==AssetId("vrm-avatar")||Item.Id==AssetId("humanoid-avatar"));
-
     public static bool VrmExportNeedsMetadata(ImportedAsset Item)=>Item.Id!=AssetId("vrm-avatar");
-
-    public void ExportVrmAvatar(string Game,AssetSource Source,ImportedAsset Item,string Output,VrmAvatarMetadata? Metadata,
+    public void ExportVrmAvatar(string Game,AssetSource Source,ImportedAsset Item,string Output,VrmAvatarMetadata?Metadata,
         CancellationToken Token=default){
         if(!CanExportVrmAvatar(Source,Item)){throw new InvalidOperationException("アセット一覧からアバター全体を選択してください。");}
         Output=Path.GetFullPath(Output);
@@ -27,7 +24,7 @@ public sealed partial class GameWorkspace {
         Token.ThrowIfCancellationRequested();
         var Destination=Directory.CreateDirectory(Path.GetDirectoryName(Output)!).FullName;
         var Pending=Path.Combine(Destination,".vrm-export-"+Guid.NewGuid().ToString("N")+".tmp");
-        try {
+        try{
             AssetGltf.Read(Input).WriteVrm(Pending,Metadata);
             Token.ThrowIfCancellationRequested();
             File.Move(Pending,Output);

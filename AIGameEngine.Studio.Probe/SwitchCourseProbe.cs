@@ -4,10 +4,8 @@ using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Automation.Peers;
 using Microsoft.UI.Xaml.Automation.Provider;
 using Microsoft.UI.Xaml.Media;
-
-internal sealed class SwitchCourseProbe(WorkspaceOptions Options,bool Play):Application {
-    private Window? Window;
-
+internal sealed class SwitchCourseProbe(WorkspaceOptions Options,bool Play):Application{
+    private Window?Window;
     protected override void OnLaunched(LaunchActivatedEventArgs Args){
         this.Resources.MergedDictionaries.Add(new XamlControlsResources());
         var Workspace=Options.Open();
@@ -17,7 +15,7 @@ internal sealed class SwitchCourseProbe(WorkspaceOptions Options,bool Play):Appl
         if(!Reopen){Workspace.Create(Game,"ThirdPerson");}
         var Page=new StudioPage(Options,Game);
         this.Window=new Window{Content=Page};
-        Page.Loaded+=async (_,_)=>{
+        Page.Loaded+=async(_,_)=>{
             try{
                 if(!Reopen){await Author(Page,Workspace,Game,Path);}
                 await Configure(Page,Workspace,Game,Path);
@@ -35,7 +33,6 @@ internal sealed class SwitchCourseProbe(WorkspaceOptions Options,bool Play):Appl
         };
         this.Window.Activate();
     }
-
     private static async Task RunCourse(StudioPage Page){
         var Report=Environment.GetEnvironmentVariable("CGE_AUTOMATION_REPORT");
         if(string.IsNullOrWhiteSpace(Report)||File.Exists(Report)){
@@ -50,21 +47,19 @@ internal sealed class SwitchCourseProbe(WorkspaceOptions Options,bool Play):Appl
         if(Status.Text!="Windows ゲームを起動しました"){
             throw new InvalidOperationException(Status.Text+"\n"+((TextBox)Page.FindName("Inspector")).Text);
         }
-        System.Text.Json.Nodes.JsonNode? Runtime=null;
+        System.Text.Json.Nodes.JsonNode?Runtime=null;
         while(Runtime==null){
-            try{Runtime=System.Text.Json.Nodes.JsonNode.Parse(await File.ReadAllTextAsync(Report,Timeout.Token));}
-            catch(IOException){await Task.Delay(100,Timeout.Token);}
+            try{Runtime=System.Text.Json.Nodes.JsonNode.Parse(await File.ReadAllTextAsync(Report,Timeout.Token));}catch(IOException){await Task.Delay(100,Timeout.Token);}
         }
         var Positions=Runtime["focusPositions"]!.AsArray();
         var FinalForward=Positions.LastOrDefault()?[2]?.GetValue<double>();
-        if(Runtime["d3d12Errors"]?.GetValue<int>()!=0||FinalForward is null or <=-5.5){
+        if(Runtime["d3d12Errors"]?.GetValue<int>()!=0||FinalForward is null or<=-5.5){
             throw new InvalidDataException("Studio から起動したゲームで出口まで通れませんでした。");
         }
         Console.WriteLine("PLAY Studio の実行から起動し、扉の先まで移動しました。");
     }
-
     private static async Task InspectInteractions(StudioPage Page,Document Scene){
-        T Find<T>(string Name) where T:FrameworkElement=>(T)Page.FindName(Name);
+        T Find<T>(string Name)where T:FrameworkElement=>(T)Page.FindName(Name);
         static void Click(Button Button)=>((IInvokeProvider)new ButtonAutomationPeer(Button)).Invoke();
         var Hierarchy=Find<ListView>("Nodes");
         var Nodes=SceneEditing.Outline(Scene);
@@ -88,7 +83,6 @@ internal sealed class SwitchCourseProbe(WorkspaceOptions Options,bool Play):Appl
         Scrub.Value=51;
         if(!Result.Text.Contains("通過可",StringComparison.Ordinal)){throw new InvalidDataException(Result.Text);}
         Preview.Hide();
-
         DoorFields.Children.OfType<ComboBox>().Single().SelectedIndex=1;
         DoorFields.Children.OfType<Grid>().Single(Row=>Row.Children.OfType<TextBlock>()
             .Any(Label=>Label.Text=="通過を許可する進行率 (%)")).Children.OfType<TextBox>().Single().Text="50";
@@ -115,7 +109,6 @@ internal sealed class SwitchCourseProbe(WorkspaceOptions Options,bool Play):Appl
             throw new InvalidDataException("The edited clip did not preview rightward travel and the new passage tick.");
         }
         Preview.Hide();
-
         await Select(Switch.Id);
         var SwitchFields=(StackPanel)Cards.Children.OfType<Expander>().Single(Card=>Equals(Card.Header,"DoorSwitch")).Content;
         SwitchFields.Children.OfType<ComboBox>().Single().SelectedIndex=1;
@@ -155,7 +148,6 @@ internal sealed class SwitchCourseProbe(WorkspaceOptions Options,bool Play):Appl
                 +$"Status: {Find<TextBlock>("Status").Text}.");
         }
         await Select(Door.Id);
-
         Editor.Text=SceneEditing.ApplyBatch(Scene,[new("delete",Id:Door.Id)]);
         await Task.Yield();
         await Select(Switch.Id);
@@ -165,15 +157,13 @@ internal sealed class SwitchCourseProbe(WorkspaceOptions Options,bool Play):Appl
         }
         Editor.Text=Scene.Text;
         Console.WriteLine("INSPECTED clip, activation, range and target edits, clip thresholds, and deleted target diagnostic");
-
         System.Text.Json.Nodes.JsonNode Members(string Id,string Type)=>SceneEditing.Inspect(Scene with{Text=Editor.Text},Id)
             ["components"]!.AsArray().Single(Component=>Component?["type"]?.ToString()==Type)!["members"]!;
-
         async Task Select(string Id){
             Hierarchy.SelectedItem=Hierarchy.Items.OfType<Grid>().Single(Row=>((SceneEntry)Row.Tag).Id==Id);
             await Task.Yield();
         }
-        async Task<ContentDialog> Dialog(string Title){
+        async Task<ContentDialog>Dialog(string Title){
             for(var Attempt=0;Attempt<60;Attempt++){
                 var Match=VisualTreeHelper.GetOpenPopupsForXamlRoot(Page.XamlRoot)
                     .SelectMany(Popup=>Descendants(Popup.Child)).OfType<ContentDialog>().FirstOrDefault(Control=>Equals(Control.Title,Title));
@@ -182,16 +172,15 @@ internal sealed class SwitchCourseProbe(WorkspaceOptions Options,bool Play):Appl
             }
             throw new InvalidDataException(Title+" did not open.");
         }
-        static IEnumerable<DependencyObject> Descendants(DependencyObject Parent){
+        static IEnumerable<DependencyObject>Descendants(DependencyObject Parent){
             yield return Parent;
             for(var Index=0;Index<VisualTreeHelper.GetChildrenCount(Parent);Index++){
                 foreach(var Child in Descendants(VisualTreeHelper.GetChild(Parent,Index))){yield return Child;}
             }
         }
     }
-
     private static async Task Author(StudioPage Page,GameWorkspace Workspace,string Game,string ScenePath){
-        T Find<T>(string Name) where T:FrameworkElement=>(T)Page.FindName(Name);
+        T Find<T>(string Name)where T:FrameworkElement=>(T)Page.FindName(Name);
         static void Click(Button Button)=>((IInvokeProvider)new ButtonAutomationPeer(Button)).Invoke();
         var Original=Workspace.Read(Game,ScenePath);
         var Placement=Find<Button>("ViewportPlacementButton");
@@ -203,7 +192,6 @@ internal sealed class SwitchCourseProbe(WorkspaceOptions Options,bool Play):Appl
         var Add=Menu.Items.OfType<MenuFlyoutItem>().Single(Item=>Item.Text=="スイッチと扉を追加");
         ((IInvokeProvider)new MenuFlyoutItemAutomationPeer(Add)).Invoke();
         await Task.Yield();
-
         var Source=SceneEditing.Outline(Original with{Text=Find<TextBox>("Code").Text})
             .Single(Node=>Node.Name=="Switch and door");
         var Nodes=Find<ListView>("Nodes");
@@ -227,13 +215,12 @@ internal sealed class SwitchCourseProbe(WorkspaceOptions Options,bool Play):Appl
         Click(Find<Button>("SaveButton"));
         await Task.Yield();
     }
-
     private static async Task Configure(StudioPage Page,GameWorkspace Workspace,string Game,string Path){
         var Template=Workspace.TemplateAssetDirectory(Game)??Workspace.GameDirectory(Game);
         if(!File.Exists(System.IO.Path.Combine(Template,"Assets/Sounds/Land.wav"))){
             throw new InvalidDataException("The ThirdPerson template's local sound was not copied.");
         }
-        T Find<T>(string Name) where T:FrameworkElement=>(T)Page.FindName(Name);
+        T Find<T>(string Name)where T:FrameworkElement=>(T)Page.FindName(Name);
         var Saved=Workspace.Read(Game,Path);
         var Nodes=SceneEditing.Outline(Saved);
         var Courses=Nodes.Where(Node=>Node.Name=="Switch and door").ToArray();
@@ -260,7 +247,6 @@ internal sealed class SwitchCourseProbe(WorkspaceOptions Options,bool Play):Appl
             ||GroupPositions.Any(Position=>Position?["F"]?.ToString()!="-7.5")){
             throw new InvalidDataException("The two courses were not saved at different positions.");
         }
-
         async Task Select(string Id){
             var Hierarchy=Find<ListView>("Nodes");
             Hierarchy.SelectedItem=Hierarchy.Items.OfType<Grid>().Single(Row=>((SceneEntry)Row.Tag).Id==Id);
@@ -277,7 +263,6 @@ internal sealed class SwitchCourseProbe(WorkspaceOptions Options,bool Play):Appl
                     Control is Grid Layer?Layer.Children.OfType<TextBox>().FirstOrDefault():null).OfType<TextBox>()
                 .Single(Field=>AutomationProperties.GetName(Field)==Name);
     }
-
     private static void Verify(Document Scene){
         var Nodes=SceneEditing.Outline(Scene);
         var Courses=Nodes.Where(Node=>Node.Name=="Switch and door").ToArray();

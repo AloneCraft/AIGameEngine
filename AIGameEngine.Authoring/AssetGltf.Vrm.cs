@@ -2,18 +2,14 @@ using System.Numerics;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using AIGameEngine.Contracts;
-
 namespace AIGameEngine.Authoring;
-
 public sealed record VrmAvatarMetadata(string Name,string Author);
-
-internal sealed partial class AssetGltf {
+internal sealed partial class AssetGltf{
     private const string VrmExtension="VRMC_vrm";
-    private static readonly string[] RoleNames=Enum.GetValues<HumanoidBone>()
+    private static readonly string[]RoleNames=Enum.GetValues<HumanoidBone>()
         .Select(Role=>JsonNamingPolicy.CamelCase.ConvertName(Role.ToString())).ToArray();
-
-    internal void WriteVrm(string Output,VrmAvatarMetadata? Metadata){
-        if(Model["extensions"]?[VrmExtension] is JsonObject Existing){
+    internal void WriteVrm(string Output,VrmAvatarMetadata?Metadata){
+        if(Model["extensions"]?[VrmExtension]is JsonObject Existing){
             if((string?)Existing["specVersion"]!="1.0"||!ArrayOf(Model,"extensionsUsed").Any(Entry=>(string?)Entry==VrmExtension)){
                 throw new InvalidDataException("VRM 1.0 の拡張情報を確認できません。");
             }
@@ -27,9 +23,9 @@ internal sealed partial class AssetGltf {
         var Bones=this.FindAvatarBones()??throw new InvalidDataException("VRM に必要な人型ボーンをすべて対応付けられません。");
         OrientAvatar(Export,Bones);
         var Mapping=new JsonObject();
-        foreach(var (Role,Index) in Bones.OrderBy(Pair=>Pair.Key)){Mapping[RoleNames[(int)Role]]=new JsonObject{["node"]=Index};}
+        foreach(var(Role,Index)in Bones.OrderBy(Pair=>Pair.Key)){Mapping[RoleNames[(int)Role]]=new JsonObject{["node"]=Index};}
         var Extensions=(Export["extensions"]??=new JsonObject()).AsObject();
-        Extensions[VrmExtension]=new JsonObject {
+        Extensions[VrmExtension]=new JsonObject{
             ["specVersion"]="1.0",
             ["meta"]=new JsonObject{["name"]=Metadata.Name.Trim(),["authors"]=new JsonArray(Metadata.Author.Trim()),
                 ["licenseUrl"]="https://vrm.dev/licenses/1.0/"},
@@ -38,26 +34,25 @@ internal sealed partial class AssetGltf {
         var Used=(Export["extensionsUsed"]??=new JsonArray()).AsArray();
         if(!Used.Any(Entry=>(string?)Entry==VrmExtension)){Used.Add(VrmExtension);}
         Export.Remove("animations");
-        if(Export["extras"] is JsonObject Extras&&Extras.Remove(HumanoidBones.UnityGltfExtras)&&Extras.Count==0){Export.Remove("extras");}
+        if(Export["extras"]is JsonObject Extras&&Extras.Remove(HumanoidBones.UnityGltfExtras)&&Extras.Count==0){Export.Remove("extras");}
         this.WriteGlb(Output,Export);
     }
-
-    private Dictionary<HumanoidBone,int>? FindAvatarBones(){
+    private Dictionary<HumanoidBone,int>?FindAvatarBones(){
         var Nodes=ArrayOf(Model,"nodes");
         var Skins=ArrayOf(Model,"skins");
         var Scenes=ArrayOf(Model,"scenes");
         var ActiveScene=(int?)Model["scene"]??0;
-        if((uint)ActiveScene>=(uint)Scenes.Count||Scenes[ActiveScene] is not JsonObject Scene){return null;}
+        if((uint)ActiveScene>=(uint)Scenes.Count||Scenes[ActiveScene]is not JsonObject Scene){return null;}
         var ActiveNodes=Descendants(ArrayOf(Scene,"nodes").Select(Node=>(int)Node!));
         var ActiveSkins=ActiveNodes.Select(Index=>Nodes[Index]).OfType<JsonObject>()
-            .Where(Node=>Node["mesh"] is not null)
+            .Where(Node=>Node["mesh"]is not null)
             .Select(Node=>(int?)Node["skin"]).OfType<int>()
             .Where(Skin=>(uint)Skin<(uint)Skins.Count).Distinct();
-        Dictionary<HumanoidBone,int>? Result=null;
+        Dictionary<HumanoidBone,int>?Result=null;
         var Explicit=this.ReadUnityAvatarBones();
-        List<HashSet<int>> SplitSkinJoints=[];
+        List<HashSet<int>>SplitSkinJoints=[];
         foreach(var SkinIndex in ActiveSkins.Order()){
-            if(Skins[SkinIndex] is not JsonObject Skin){continue;}
+            if(Skins[SkinIndex]is not JsonObject Skin){continue;}
             var Joints=ArrayOf(Skin,"joints").Select(Joint=>(int)Joint!).Where(ActiveNodes.Contains).ToHashSet();
             if(Explicit is not null){
                 if(Explicit.Values.All(Joints.Contains)){return Explicit;}
@@ -65,8 +60,8 @@ internal sealed partial class AssetGltf {
                 continue;
             }
             if(Joints.Count<HumanoidBones.Required.Count){continue;}
-            Dictionary<HumanoidBone,int> Mapped=[];
-            HashSet<HumanoidBone> Ambiguous=[];
+            Dictionary<HumanoidBone,int>Mapped=[];
+            HashSet<HumanoidBone>Ambiguous=[];
             var Names=new string[Nodes.Count];
             foreach(var Joint in Joints){
                 var Name=(string?)Nodes[Joint]?["name"]??"";
@@ -79,7 +74,7 @@ internal sealed partial class AssetGltf {
                 HumanoidBones.FindUnrealMannequin(Names.Select(Name=>Name??"").ToArray());
             if(Candidate is null){continue;}
             if(Result is null){Result=new(Candidate);continue;}
-            foreach(var (Role,Index) in Candidate){
+            foreach(var(Role,Index)in Candidate){
                 if(!Result.TryAdd(Role,Index)&&Result[Role]!=Index){return null;}
             }
         }
@@ -90,19 +85,17 @@ internal sealed partial class AssetGltf {
                 Explicit.Values.All(Node=>Rig.Contains(Node)&&Covered.Contains(Node))){return Explicit;}
         }
         return Result;
-
-        HashSet<int> Descendants(IEnumerable<int> Starts){
+        HashSet<int>Descendants(IEnumerable<int>Starts){
             var Pending=new Stack<int>(Starts);
-            HashSet<int> Visited=[];
+            HashSet<int>Visited=[];
             while(Pending.TryPop(out var Index)){
-                if((uint)Index>=(uint)Nodes.Count||Nodes[Index] is not JsonObject Node||!Visited.Add(Index)){continue;}
+                if((uint)Index>=(uint)Nodes.Count||Nodes[Index]is not JsonObject Node||!Visited.Add(Index)){continue;}
                 foreach(var Child in ArrayOf(Node,"children")){Pending.Push((int)Child!);}
             }
             return Visited;
         }
     }
-
-    private static void OrientAvatar(JsonObject Document,IReadOnlyDictionary<HumanoidBone,int> Bones){
+    private static void OrientAvatar(JsonObject Document,IReadOnlyDictionary<HumanoidBone,int>Bones){
         var Nodes=ArrayOf(Document,"nodes");
         var Parents=Enumerable.Repeat(-1,Nodes.Count).ToArray();
         for(int Node=0;Node<Nodes.Count;Node++){
@@ -119,13 +112,13 @@ internal sealed partial class AssetGltf {
         var Roots=ArrayOf(Scene,"nodes");
         var RootIds=Roots.Select(Value=>(int)Value!).ToHashSet();
         var ByNode=Bones.ToDictionary(Pair=>Pair.Value,Pair=>Pair.Key);
-        Dictionary<int,Matrix4x4> LocalTransforms=[];
-        foreach(var (Role,Index) in Bones){
+        Dictionary<int,Matrix4x4>LocalTransforms=[];
+        foreach(var(Role,Index)in Bones){
             var Expected=ParentRole(Role);
-            if((Role==HumanoidBone.UpperChest||IsLaterFingerJoint(Role))&&Expected is {} Required&&!Bones.ContainsKey(Required)){
+            if((Role==HumanoidBone.UpperChest||IsLaterFingerJoint(Role))&&Expected is{}Required&&!Bones.ContainsKey(Required)){
                 throw new InvalidDataException($"人型ボーン {Role} には {Required} が必要です。");
             }
-            while(Expected is { } Parent&&!Bones.ContainsKey(Parent)){Expected=ParentRole(Parent);}
+            while(Expected is{}Parent&&!Bones.ContainsKey(Parent)){Expected=ParentRole(Parent);}
             var FoundParent=false;
             var Current=Index;
             ReadLocal(Current);
@@ -143,7 +136,6 @@ internal sealed partial class AssetGltf {
                 throw new InvalidDataException($"人型ボーン {Role} の階層が、出力する glTF シーンにありません。");
             }
         }
-
         Matrix4x4 WorldTransform(int Index){
             var Transform=Matrix4x4.Identity;
             for(;Index>=0;Index=Parents[Index]){Transform*=LocalTransforms[Index];}
@@ -166,11 +158,9 @@ internal sealed partial class AssetGltf {
         }
         StraightenArm(HumanoidBone.LeftUpperArm,HumanoidBone.LeftLowerArm,HumanoidBone.LeftHand,Axis);
         StraightenArm(HumanoidBone.RightUpperArm,HumanoidBone.RightLowerArm,HumanoidBone.RightHand,-Axis);
-
         Vector3 Segment(HumanoidBone From,HumanoidBone To)=>Position(To)-Position(From);
         static float Alignment(Vector3 Segment,Vector3 Axis)=>
             Segment.LengthSquared()>1e-10f?Vector3.Dot(Vector3.Normalize(Segment),Axis):float.NaN;
-
         void StraightenArm(HumanoidBone Upper,HumanoidBone Lower,HumanoidBone Hand,Vector3 Outward){
             const float NearHorizontal=.9659258f;
             float UpperAlignment=Alignment(Segment(Upper,Lower),Outward);
@@ -185,7 +175,6 @@ internal sealed partial class AssetGltf {
                 throw new InvalidDataException($"人型ボーン {Upper} を T ポーズに補正できません。");
             }
         }
-
         void RotateBone(HumanoidBone Bone,HumanoidBone Tip,Vector3 Outward){
             int Index=Bones[Bone];
             var Old=LocalTransforms[Index];
@@ -201,7 +190,7 @@ internal sealed partial class AssetGltf {
             }
             Delta=Quaternion.Normalize(Delta);
             var Node=Nodes[Index]!.AsObject();
-            if(Node["matrix"] is not null){
+            if(Node["matrix"]is not null){
                 var Adjusted=Old*Matrix4x4.CreateFromQuaternion(Delta);
                 Adjusted.Translation=Old.Translation;
                 Node["matrix"]=new JsonArray(
@@ -221,16 +210,15 @@ internal sealed partial class AssetGltf {
         if(MathF.Abs(Yaw)>1e-5f){
             var Turn=Quaternion.CreateFromAxisAngle(Vector3.UnitY,Yaw);
             var Root=Nodes.Count;
-            Nodes.Add((JsonNode)new JsonObject {["name"]="VRM Orientation",
+            Nodes.Add((JsonNode)new JsonObject{["name"]="VRM Orientation",
                 ["rotation"]=new JsonArray(Turn.X,Turn.Y,Turn.Z,Turn.W),["children"]=Roots.DeepClone()});
             Active["nodes"]=new JsonArray((JsonNode?)JsonValue.Create(Root));
         }
         Document["scenes"]=new JsonArray(Active);
         Document["scene"]=0;
     }
-
     private static Matrix4x4 Local(JsonObject Node){
-        if(Node["matrix"] is JsonArray Values&&Values.Count==16){
+        if(Node["matrix"]is JsonArray Values&&Values.Count==16){
             float At(int Index)=>(float)Values[Index]!;
             var Matrix=new Matrix4x4(At(0),At(1),At(2),At(3),At(4),At(5),At(6),At(7),At(8),At(9),At(10),At(11),At(12),At(13),At(14),At(15));
             if(!Matrix4x4.Decompose(Matrix,out var S,out _,out _)||!PositiveScale(S)){
@@ -238,21 +226,18 @@ internal sealed partial class AssetGltf {
             }
             return Matrix;
         }
-        static Vector3 Vector(JsonNode? Value,Vector3 Default)=>Value is JsonArray Parts&&Parts.Count==3
-            ?new((float)Parts[0]!, (float)Parts[1]!, (float)Parts[2]!):Default;
+        static Vector3 Vector(JsonNode?Value,Vector3 Default)=>Value is JsonArray Parts&&Parts.Count==3
+            ?new((float)Parts[0]!,(float)Parts[1]!,(float)Parts[2]!):Default;
         var Scale=Vector(Node["scale"],Vector3.One);
         if(!PositiveScale(Scale)){throw new InvalidDataException("VRM の人型ボーンには正の拡縮値が必要です。");}
-        var Rotation=Node["rotation"] is JsonArray R&&R.Count==4
-            ?new Quaternion((float)R[0]!, (float)R[1]!, (float)R[2]!, (float)R[3]!):Quaternion.Identity;
+        var Rotation=Node["rotation"]is JsonArray R&&R.Count==4
+            ?new Quaternion((float)R[0]!,(float)R[1]!,(float)R[2]!,(float)R[3]!):Quaternion.Identity;
         return Matrix4x4.CreateScale(Scale)*Matrix4x4.CreateFromQuaternion(Rotation)*Matrix4x4.CreateTranslation(Vector(Node["translation"],Vector3.Zero));
     }
-
     private static bool PositiveScale(Vector3 Scale)=>Scale.X>0&&Scale.Y>0&&Scale.Z>0&&float.IsFinite(Scale.LengthSquared());
-
     private static bool IsLaterFingerJoint(HumanoidBone Role)=>Role>=HumanoidBone.LeftThumbMetacarpal&&
         ((int)Role-(int)HumanoidBone.LeftThumbMetacarpal)%3!=0;
-
-    private static HumanoidBone? ParentRole(HumanoidBone Role)=>Role switch{
+    private static HumanoidBone?ParentRole(HumanoidBone Role)=>Role switch{
         HumanoidBone.Hips=>null,
         HumanoidBone.Spine or HumanoidBone.LeftUpperLeg or HumanoidBone.RightUpperLeg=>HumanoidBone.Hips,
         HumanoidBone.Chest=>HumanoidBone.Spine,HumanoidBone.UpperChest=>HumanoidBone.Chest,

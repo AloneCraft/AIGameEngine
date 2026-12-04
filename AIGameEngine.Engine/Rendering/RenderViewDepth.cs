@@ -1,13 +1,13 @@
 using System.Numerics;
 namespace AIGameEngine.Engine.Rendering;
 /// <summary>ビューの投影が指定する深度符号化方式。</summary>
-public enum RenderDepthEncoding:byte {
+public enum RenderDepthEncoding:byte{
     OrthographicLogarithmic=0,
     Logarithmic=1,
     Observer=2,
 }
 /// <summary>検証済みの L4 深度パケット。透視投影は視点からの距離、正投影は近平面からの距離を対数化する。</summary>
-public readonly record struct RenderViewDepth {
+public readonly record struct RenderViewDepth{
     private RenderViewDepth(RenderDepthEncoding Encoding,RadialDepthProjection Projection,Vector4 Packet0,Vector4 Packet1){
         this.Encoding=Encoding;
         this.Projection=Projection;
@@ -15,11 +15,11 @@ public readonly record struct RenderViewDepth {
         this.Packet1=Packet1;
         this.IsValid=true;
     }
-    public bool IsValid { get; }
-    public RenderDepthEncoding Encoding { get; }
-    public RadialDepthProjection Projection { get; }
-    public Vector4 Packet0 { get; }
-    public Vector4 Packet1 { get; }
+    public bool IsValid{get;}
+    public RenderDepthEncoding Encoding{get;}
+    public RadialDepthProjection Projection{get;}
+    public Vector4 Packet0{get;}
+    public Vector4 Packet1{get;}
     public static RenderViewDepth ForPerspective(in RadialDepthProjection Projection,bool ConservativeRasterDepth=true){
         ValidateProjection(Projection);
         return new(RenderDepthEncoding.Logarithmic,Projection,LogarithmicPacket(RenderDepthEncoding.Logarithmic,Projection),new Vector4(0f,0f,0f,ConservativeRasterDepth?1f:0f));

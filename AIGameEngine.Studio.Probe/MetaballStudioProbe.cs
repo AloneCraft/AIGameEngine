@@ -4,7 +4,6 @@ using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Automation.Peers;
 using Microsoft.UI.Xaml.Automation.Provider;
 using System.Text.Json.Nodes;
-
 internal sealed class MetaballStudioProbe(WorkspaceOptions Options):Application{
     protected override void OnLaunched(LaunchActivatedEventArgs Args){
         this.Resources.MergedDictionaries.Add(new XamlControlsResources());
@@ -13,16 +12,13 @@ internal sealed class MetaballStudioProbe(WorkspaceOptions Options):Application{
         Workspace.Create(Game,"TopDown");
         var Page=new StudioPage(Options,Game);
         var Window=new Window{Content=Page};
-        Page.Loaded+=async (_,_)=>{
-            try{await Verify(Page,Workspace,Game);}
-            catch(Exception Error){Console.Error.WriteLine(Error);Environment.ExitCode=1;}
-            finally{Page.Stop();this.Exit();}
+        Page.Loaded+=async(_,_)=>{
+            try{await Verify(Page,Workspace,Game);}catch(Exception Error){Console.Error.WriteLine(Error);Environment.ExitCode=1;}finally{Page.Stop();this.Exit();}
         };
         Window.Activate();
     }
-
     private static async Task Verify(StudioPage Page,GameWorkspace Workspace,string Game){
-        T Find<T>(string Name) where T:FrameworkElement=>(T)Page.FindName(Name);
+        T Find<T>(string Name)where T:FrameworkElement=>(T)Page.FindName(Name);
         static void Click(Button Control)=>((IInvokeProvider)new ButtonAutomationPeer(Control)).Invoke();
         var Status=Find<TextBlock>("Status");
         var Code=Find<TextBox>("Code");
@@ -31,19 +27,19 @@ internal sealed class MetaballStudioProbe(WorkspaceOptions Options):Application{
         Find<CheckBox>("Audio").IsChecked=false;
         //ビューで面を1点選ぶ。クリックと同じ処理を、画面なしで中央付近の点から順に試す。
         const System.Reflection.BindingFlags 非公開=System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic;
-        object? 非公開の値(string Name)=>typeof(StudioPage).GetField(Name,非公開)?.GetValue(Page)??typeof(StudioPage).GetProperty(Name,非公開)?.GetValue(Page);
+        object?非公開の値(string Name)=>typeof(StudioPage).GetField(Name,非公開)?.GetValue(Page)??typeof(StudioPage).GetProperty(Name,非公開)?.GetValue(Page);
         for(var 回数=0;回数<600&&非公開の値("SceneGeometry")==null;回数++){await Task.Delay(50);}
         if(非公開の値("SceneGeometry")==null){throw new TimeoutException("シーンの形状が用意されません。 "+Status.Text);}
         var ビュー=(FrameworkElement)非公開の値("NavigationPreview")!;
         var 面を選ぶ=typeof(StudioPage).GetMethod("SelectViewportNode",非公開)!;
-        System.Numerics.Vector3? 選んだ点=null;
-        foreach(var (行,列) in from 行 in Enumerable.Range(1,19).OrderBy(Value=>Math.Abs(Value-12))
-                from 列 in Enumerable.Range(1,19).OrderBy(Value=>Math.Abs(Value-6)) select (行,列)){
+        System.Numerics.Vector3?選んだ点=null;
+        foreach(var(行,列)in from 行 in Enumerable.Range(1,19).OrderBy(Value=>Math.Abs(Value-12))
+                from 列 in Enumerable.Range(1,19).OrderBy(Value=>Math.Abs(Value-6))select(行,列)){
             面を選ぶ.Invoke(Page,[new Windows.Foundation.Point(Math.Max(ビュー.ActualWidth,1280)*列/20,Math.Max(ビュー.ActualHeight,800)*行/20)]);
             await Task.Yield();
-            if(非公開の値("SelectedSurfacePosition") is System.Numerics.Vector3 点&&MathF.Abs(点.X)+MathF.Abs(点.Z) is >2 and <8){選んだ点=点;break;}
+            if(非公開の値("SelectedSurfacePosition")is System.Numerics.Vector3 点&&MathF.Abs(点.X)+MathF.Abs(点.Z)is>2 and<8){選んだ点=点;break;}
         }
-        if(選んだ点 is not { } 面の点){throw new InvalidDataException("ビューで原点から 2〜8 m の面を選べません。");}
+        if(選んだ点 is not{}面の点){throw new InvalidDataException("ビューで原点から 2〜8 m の面を選べません。");}
         var 置く位置=(System.Numerics.Vector3)typeof(StudioPage).Assembly.GetType("AIGameEngine.Studio.ScenePreviewGeometry")!
             .GetMethod("RelativeToSceneRoot",System.Reflection.BindingFlags.Static|System.Reflection.BindingFlags.NonPublic)!.Invoke(null,[Code.Text,面の点])!;
         var Place=Find<Button>("ViewportPlacementButton");
@@ -84,7 +80,7 @@ internal sealed class MetaballStudioProbe(WorkspaceOptions Options):Application{
                 throw new InvalidDataException(場面+"の表面と発生源が異なります。");
             }
             var Transform=Member(Scene,新しい発生源,"AIGameEngine.Entities.Transform");
-            if((decimal?)Transform?["Position"]?["R"]!=1.5m||Member(Scene,新しい発生源,ComponentForms.MetaballEmitterType) is null){
+            if((decimal?)Transform?["Position"]?["R"]!=1.5m||Member(Scene,新しい発生源,ComponentForms.MetaballEmitterType)is null){
                 throw new InvalidDataException(場面+"の発生源の位置が異なります。 "+Transform?.ToJsonString());
             }
         }
@@ -105,10 +101,9 @@ internal sealed class MetaballStudioProbe(WorkspaceOptions Options):Application{
         Console.WriteLine("Studio のメタボールの追加・発生源の追加・位置の編集・保存・Undo/Redo・再読込を確認しました。");
         Console.WriteLine("PROJECT "+Workspace.GameDirectory(Game));
     }
-
-    private static IEnumerable<DependencyObject> Descendants(DependencyObject Root){
+    private static IEnumerable<DependencyObject>Descendants(DependencyObject Root){
         yield return Root;
-        IEnumerable<object?> Next=Root switch{
+        IEnumerable<object?>Next=Root switch{
             Panel Container=>Container.Children,
             Expander Card=>[Card.Content],
             ContentControl Control=>[Control.Content],
@@ -119,9 +114,9 @@ internal sealed class MetaballStudioProbe(WorkspaceOptions Options):Application{
             foreach(var Found in Descendants(Child)){yield return Found;}
         }
     }
-    private static List<JsonNode> Children(Document Scene,string Id)=>
+    private static List<JsonNode>Children(Document Scene,string Id)=>
         SceneEditing.Inspect(Scene,Id)["children"]?.AsArray().OfType<JsonNode>().ToList()??[];
-    private static JsonNode? Member(Document Scene,string Id,string Type)=>
+    private static JsonNode?Member(Document Scene,string Id,string Type)=>
         SceneEditing.Inspect(Scene,Id)["components"]!.AsArray().SingleOrDefault(Node=>(string?)Node?["type"]==Type)?["members"];
     private static bool Has(Document Scene,string Id,string Type)=>
         SceneEditing.Inspect(Scene,Id)["components"]!.AsArray().Any(Node=>(string?)Node?["type"]==Type);

@@ -1,14 +1,12 @@
 using System.IO.Compression;
-
 namespace AIGameEngine.Import.Gltf;
-
 /// <summary>
 /// glTFの発光テクスチャから、直接照明に使う決定的なスカラー値を計算する。
 /// glTFのカラー画像はsRGBなので、対応するPNGサンプルを線形化してからRec.709輝度を平均する。
 /// クロスプラットフォームのImportアセンブリに画像デコーダー依存を追加しないため、画像がない、または非対応形式の場合は、
 /// スケールを恒等値のままにしてマテリアルの係数／強度による結果を維持する。
 /// </summary>
-internal static class EmissiveTextureLuminance {
+internal static class EmissiveTextureLuminance{
     private const int PngSignatureLength=8;
     private const int MaximumPixels=16*1024*1024;
     private const int MaximumCompressedBytes=64*1024*1024;
@@ -16,23 +14,20 @@ internal static class EmissiveTextureLuminance {
     private const uint Idat=0x49444154;
     private const uint Iend=0x49454e44;
     private const uint Plte=0x504c5445;
-
     /// <summary>
     /// 対応PNGの線形Rec.709輝度の平均を返す。テクスチャがない場合、またはこのアセンブリで安全にデコードできない形式の場合は1。
     /// </summary>
     public static float CalculateOrIdentity(byte[]?EncodedBytes)=>
         TryCalculatePng(EncodedBytes,out float Luminance)?Luminance:1f;
-
     internal static bool TryCalculatePng(byte[]?EncodedBytes,out float Luminance){
         Luminance=1f;
         if(EncodedBytes is null||EncodedBytes.Length<PngSignatureLength
             ||!HasPngSignature(EncodedBytes)){
             return false;
         }
-
-        try {
+        try{
             return TryCalculatePngCore(EncodedBytes,out Luminance);
-        } catch(Exception Exception) when(Exception is ArgumentException
+        }catch(Exception Exception)when(Exception is ArgumentException
             ||Exception is InvalidDataException
             ||Exception is IOException
             ||Exception is OverflowException){
@@ -40,7 +35,6 @@ internal static class EmissiveTextureLuminance {
             return false;
         }
     }
-
     private static bool TryCalculatePngCore(byte[]EncodedBytes,out float Luminance){
         Luminance=1f;
         var Offset=PngSignatureLength;
@@ -51,12 +45,10 @@ internal static class EmissiveTextureLuminance {
         byte ColorType=0;
         byte[]?Palette=null;
         List<byte>Compressed=[];
-
         while(Offset<EncodedBytes.Length){
             if(EncodedBytes.Length-Offset<12){
                 return false;
             }
-
             uint RawLength=ReadUInt32BigEndian(EncodedBytes,Offset);
             if(RawLength>int.MaxValue){
                 return false;
@@ -68,11 +60,9 @@ internal static class EmissiveTextureLuminance {
                 return false;
             }
             Offset=DataOffset+Length+4; // データとCRC。デコード済みのバイト列を正本として扱う。
-
             if(!HasHeader&&Type!=Ihdr){
                 return false;
             }
-
             if(Type==Ihdr){
                 if(HasHeader||Length!=13){
                     return false;
@@ -96,17 +86,17 @@ internal static class EmissiveTextureLuminance {
                     return false;
                 }
                 HasHeader=true;
-            } else if(Type==Plte){
+            }else if(Type==Plte){
                 if(!HasHeader||Length==0||Length%3!=0||Length>256*3){
                     return false;
                 }
                 Palette=EncodedBytes.AsSpan(DataOffset,Length).ToArray();
-            } else if(Type==Idat){
+            }else if(Type==Idat){
                 if(!HasHeader||Length>MaximumCompressedBytes-Compressed.Count){
                     return false;
                 }
                 Compressed.AddRange(EncodedBytes.AsSpan(DataOffset,Length).ToArray());
-            } else if(Type==Iend){
+            }else if(Type==Iend){
                 if(Length!=0){
                     return false;
                 }
@@ -114,12 +104,10 @@ internal static class EmissiveTextureLuminance {
                 break;
             }
         }
-
         if(!HasHeader||!HasEnd||Compressed.Count==0||(ColorType==3&&Palette is null)){
             return false;
         }
-
-        int BytesPerPixel=ColorType switch {
+        int BytesPerPixel=ColorType switch{
             0=>1, // グレースケール
             2=>3, // RGB
             3=>1, // インデックス付きRGB
@@ -132,7 +120,6 @@ internal static class EmissiveTextureLuminance {
         if(DecodedLength>MaximumPixels*5){
             return false;
         }
-
         byte[]Decoded=new byte[DecodedLength];
         using(var CompressedStream=new MemoryStream(Compressed.ToArray(),writable:false))
         using(var Inflater=new ZLibStream(CompressedStream,CompressionMode.Decompress)){
@@ -145,7 +132,6 @@ internal static class EmissiveTextureLuminance {
                 Written+=Read;
             }
         }
-
         byte[]PreviousRow=new byte[RowBytes];
         byte[]CurrentRow=new byte[RowBytes];
         float Sum=0f;
@@ -156,7 +142,6 @@ internal static class EmissiveTextureLuminance {
             if(!TryUnfilter(Decoded[ScanlineOffset],CurrentRow,PreviousRow,BytesPerPixel)){
                 return false;
             }
-
             for(var Column=0;Column<Width;Column++){
                 if(!TryGetSrgb(CurrentRow,Column*BytesPerPixel,ColorType,Palette,out byte Red,out byte Green,out byte Blue)){
                     return false;
@@ -167,11 +152,9 @@ internal static class EmissiveTextureLuminance {
             }
             (PreviousRow,CurrentRow)=(CurrentRow,PreviousRow);
         }
-
         Luminance=Math.Clamp(Sum/((float)Width*Height),0f,1f);
         return true;
     }
-
     private static bool TryGetSrgb(
         ReadOnlySpan<byte>Row,
         int Offset,
@@ -204,11 +187,9 @@ internal static class EmissiveTextureLuminance {
                 Blue=Palette[PaletteOffset+2];
                 return true;
         }
-
         Red=Green=Blue=0;
         return false;
     }
-
     private static bool TryUnfilter(byte Filter,Span<byte>Current,ReadOnlySpan<byte>Previous,int BytesPerPixel){
         switch(Filter){
             case 0:
@@ -241,7 +222,6 @@ internal static class EmissiveTextureLuminance {
                 return false;
         }
     }
-
     private static int Paeth(int Left,int Above,int UpperLeft){
         int Predictor=Left+Above-UpperLeft;
         int LeftDistance=Math.Abs(Predictor-Left);
@@ -251,18 +231,15 @@ internal static class EmissiveTextureLuminance {
             ?Left
             :AboveDistance<=UpperLeftDistance?Above:UpperLeft;
     }
-
     private static float SrgbToLinear(byte Value){
         float Srgb=Value/255f;
         return Srgb<=0.04045f
             ?Srgb/12.92f
             :MathF.Pow((Srgb+0.055f)/1.055f,2.4f);
     }
-
     private static bool HasPngSignature(IReadOnlyList<byte>Bytes)=>
         Bytes[0]==137&&Bytes[1]==80&&Bytes[2]==78&&Bytes[3]==71
         &&Bytes[4]==13&&Bytes[5]==10&&Bytes[6]==26&&Bytes[7]==10;
-
     private static uint ReadUInt32BigEndian(IReadOnlyList<byte>Bytes,int Offset)=>
         ((uint)Bytes[Offset]<<24)|((uint)Bytes[Offset+1]<<16)|((uint)Bytes[Offset+2]<<8)|Bytes[Offset+3];
 }

@@ -5,13 +5,11 @@ using System.Linq;
 using System.Text;
 using System.Text.Json;
 using System.Xml.Linq;
-
 namespace AIGameEngine.Authoring;
-
 /// <summary>
 /// テンプレートのソースプロジェクト (Templates/ThirdPerson) を、CSharpGameEngine.Sdk パッケージからビルドするゲームプロジェクトに変換する (ADR-0065、ADR-0068)。Visual Studio のプロジェクトテンプレートウィザードとパッケージのエンドツーエンド Stage が共有するため、どちらも同じプロジェクトを作成する。Visual Studio テンプレートだけは ReadMe.md を追加する。このファイルがあることで VSSDK がテンプレートのプロジェクトファイルをアーカイブする (ADR-0068)。テンプレートソースは通常のコンパイル可能なプロジェクトとして維持し、その名前空間 (<see cref="NamespaceOf"/>、ThirdPerson では <c>CgeThirdPerson</c>) はテンプレートトークンではなく、ここで置換する。
 /// </summary>
-internal static class GameProjectGenerator {
+internal static class GameProjectGenerator{
     internal const string DefaultTemplate="ThirdPerson";
     internal const string TemplateNamespace="Cge"+DefaultTemplate;
     internal const string SdkPackageId="AIGameEngine.Sdk";
@@ -22,13 +20,12 @@ internal static class GameProjectGenerator {
     /// <summary>テンプレートソースで宣言され、<see cref="CopySources"/> が置換する名前空間：<c>Cge&lt;name&gt;</c>。</summary>
     internal static string NamespaceOf(string TemplateName)=>"Cge"+TemplateName;
     /// <summary><paramref name="TemplateName"/> からプロジェクトを作成した後、ウィザードが開くレベル。</summary>
-    internal static string StartupSceneOf(string TemplateName)=>TemplateName switch {
+    internal static string StartupSceneOf(string TemplateName)=>TemplateName switch{
         "Vehicle"=>"Scenes/Lvl_VehicleBasic.json",
         _=>"Scenes/Lvl_"+TemplateName+".json",
     };
     // .cge には、各ビルドがそのプロジェクト用に書き出すシーンスキーマが格納される (ADR-0070)。
     private static readonly string[]SkippedDirectories=["bin","obj",".vs",".cge"];
-
     /// <summary>
     /// C# の予約語：名前空間には使用できない（<c>namespace event.Gameplay;</c> は解析できない）。このファイルを共有する Feature Runner は Roslyn を参照しないため、一覧をここに記述する。
     /// </summary>
@@ -40,7 +37,6 @@ internal static class GameProjectGenerator {
         "sealed","short","sizeof","stackalloc","static","string","struct","switch","this","throw","true","try","typeof",
         "uint","ulong","unchecked","unsafe","ushort","using","virtual","void","volatile","while",
     };
-
     /// <summary>
     /// <paramref name="ProjectName"/> に対する C# 識別子。Visual Studio が $safeprojectname$ を生成する方法に従う。予約語の場合は先頭にアンダースコアを付け、テンプレートの名前空間を正しく解析できるようにする。
     /// </summary>
@@ -50,14 +46,13 @@ internal static class GameProjectGenerator {
             Builder.Append(char.IsLetterOrDigit(Character)||Character=='_'?Character:'_');
         }
         if(Builder.Length==0){
-            return "Game";
+            return"Game";
         }
         if(char.IsDigit(Builder[0])||ReservedKeywords.Contains(Builder.ToString())){
             Builder.Insert(0,'_');
         }
         return Builder.ToString();
     }
-
     /// <summary>
     /// テンプレートソースを <paramref name="ProjectDirectory"/> にコピーする。ビルド出力、プロジェクト、ソリューションは除外し、C# ソースとシーン JSON ドキュメント内のテンプレート名前空間（<c>namespace</c> とゲーム型名）を置換する。
     /// 作成したファイルを返す。
@@ -77,7 +72,7 @@ internal static class GameProjectGenerator {
             var Relative=File.Substring(Source.Length+1);
             var Segments=Relative.Split(Path.DirectorySeparatorChar,Path.AltDirectorySeparatorChar);
             var Extension=Path.GetExtension(File).ToLowerInvariant();
-            if(Extension is ".csproj" or ".sln" or ".slnx"){
+            if(Extension is".csproj"or".sln"or".slnx"){
                 continue;
             }
             var Destination=Path.Combine(ProjectDirectory,Relative);
@@ -85,23 +80,20 @@ internal static class GameProjectGenerator {
             if(Extension==".cs"||IsSceneFile(Segments)
                 ||(Segments[0]=="Parts"&&Relative.EndsWith(".part.json",StringComparison.OrdinalIgnoreCase))){
                 System.IO.File.WriteAllText(Destination,System.IO.File.ReadAllText(File).Replace(SourceNamespace,RootNamespace),new UTF8Encoding(false));
-            }
-            else {
+            }else{
                 System.IO.File.Copy(File,Destination,true);
             }
             Created.Add(Destination);
         }
         return Created;
     }
-
-    private static IEnumerable<string> EnumerateTemplateFiles(string DirectoryPath){
+    private static IEnumerable<string>EnumerateTemplateFiles(string DirectoryPath){
         foreach(var File in Directory.EnumerateFiles(DirectoryPath)){yield return File;}
         foreach(var Child in Directory.EnumerateDirectories(DirectoryPath)){
             if(SkippedDirectories.Contains(Path.GetFileName(Child),StringComparer.OrdinalIgnoreCase)){continue;}
             foreach(var File in EnumerateTemplateFiles(Child)){yield return File;}
         }
     }
-
     /// <summary>
     /// ゲームプロジェクトファイル：Game.props の規約は SDK パッケージから提供される。構成の一覧は復元前から宣言し、初回のパッケージ読み込みで CPS の構成数が変わらないようにする。
     /// テンプレートが使うエンジンプラグイン（<paramref name="Plugins"/>、テンプレートの <c>CgePlugins</c>、ADR-0079）も引き継ぐ。
@@ -129,7 +121,6 @@ internal static class GameProjectGenerator {
         +"  <Import Project=\"Sdk.targets\" Sdk=\"Microsoft.NET.Sdk.WebAssembly\" Condition=\"'$(Platform)' == 'Browser'\" />\r\n"
         +"  <Import Project=\"Sdk.targets\" Sdk=\"Microsoft.NET.Sdk\" Condition=\"'$(Platform)' != 'Browser'\" />\r\n"
         +"</Project>\r\n";
-
     /// <summary>
     /// テンプレートのソースプロジェクトで有効にするエンジンプラグイン：そのプロジェクト自身の <c>&lt;CgePlugins&gt;</c> の値、または空 (ADR-0079)。生成プロジェクトとテンプレートが同じゲームをビルドするため、これを記述する場所はテンプレート自身のプロジェクトファイルだけである。
     /// </summary>
@@ -138,13 +129,12 @@ internal static class GameProjectGenerator {
             var Text=File.ReadAllText(ProjectPath);
             const string Open="<CgePlugins>";
             var Start=Text.IndexOf(Open,StringComparison.Ordinal);
-            if(Start<0){ continue; }
+            if(Start<0){continue;}
             var End=Text.IndexOf("</CgePlugins>",Start,StringComparison.Ordinal);
-            if(End>Start){ return Text.Substring(Start+Open.Length,End-Start-Open.Length).Trim(); }
+            if(End>Start){return Text.Substring(Start+Open.Length,End-Start-Open.Length).Trim();}
         }
         return string.Empty;
     }
-
     /// <summary>ローカルのエンジンパッケージフィードをユーザーの設定済みフィードに追加する（エンジンの依存関係は引き続きそちらから取得する）。</summary>
     internal static string NuGetConfig(string FeedDirectory)=>
         "<?xml version=\"1.0\" encoding=\"utf-8\"?>\r\n"
@@ -153,11 +143,9 @@ internal static class GameProjectGenerator {
         +"    <add key=\"CSharpGameEngine\" value=\""+SecurityElementEscape(FeedDirectory)+"\" />\r\n"
         +"  </packageSources>\r\n"
         +"</configuration>\r\n";
-
     /// <summary>復元時に拡張機能が <paramref name="EngineVersion"/> のエンジンパッケージを展開する場所。</summary>
     internal static string DefaultFeedDirectory(string EngineVersion)=>
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"CSharpGameEngine","packages",EngineVersion);
-
     /// <summary><c>CSharpGameEngine.Sdk.&lt;version&gt;.nupkg</c> というファイル名に含まれるエンジンバージョン。</summary>
     internal static string VersionOfPackage(string PackagePath){
         var Name=Path.GetFileNameWithoutExtension(PackagePath);
@@ -167,7 +155,6 @@ internal static class GameProjectGenerator {
         }
         return Name.Substring(Prefix.Length);
     }
-
     /// <summary>同一のファイルが存在しない場合、<paramref name="PackagePath"/> を <paramref name="FeedDirectory"/> にコピーする。</summary>
     internal static void PublishToFeed(string PackagePath,string FeedDirectory){
         Directory.CreateDirectory(FeedDirectory);
@@ -177,7 +164,6 @@ internal static class GameProjectGenerator {
         }
         File.Copy(PackagePath,Destination,true);
     }
-
     /// <summary>
     /// バイト単位で一致することを確認する。パッケージの再ビルド後もバージョンは維持され (ADR-0065)、新しくビルドしたパッケージが以前のものと同じ長さになる場合もある。
     /// </summary>
@@ -209,7 +195,6 @@ internal static class GameProjectGenerator {
             }
         }
     }
-
     /// <summary>ソース、<c>&lt;ProjectName&gt;.csproj</c>、<c>nuget.config</c> を含む完全なゲームプロジェクトを作成する。</summary>
     internal static string Generate(string TemplateDirectory,string ProjectDirectory,string ProjectName,string EngineVersion,string FeedDirectory,string TemplateName=DefaultTemplate){
         var RootNamespace=SafeIdentifier(ProjectName);
@@ -227,20 +212,18 @@ internal static class GameProjectGenerator {
         File.WriteAllText(Path.Combine(EditorFolder.FullName,"extensions.json"),"""{"recommendations":["ms-dotnettools.csdevkit"]}""");
         return ProjectPath;
     }
-
     internal static void EnsureWindowsLaunchProfile(string ProjectDirectory,string ProjectName){
         var PathName=Path.Combine(ProjectDirectory,"Properties","launchSettings.json");
         if(File.Exists(PathName)){return;}
         Directory.CreateDirectory(Path.GetDirectoryName(PathName)!);
-        var Profiles=new Dictionary<string,object>{[ProjectName+" (Windows)"]=new {commandName="Project"}};
+        var Profiles=new Dictionary<string,object>{[ProjectName+" (Windows)"]=new{commandName="Project"}};
         var Temporary=PathName+"."+Guid.NewGuid().ToString("N");
         try{
-            File.WriteAllText(Temporary,JsonSerializer.Serialize(new {profiles=Profiles},new JsonSerializerOptions{WriteIndented=true}));
+            File.WriteAllText(Temporary,JsonSerializer.Serialize(new{profiles=Profiles},new JsonSerializerOptions{WriteIndented=true}));
             File.Move(Temporary,PathName);
         }catch(IOException)when(File.Exists(PathName)){
             // IDE が作成した設定を優先する。
         }finally{File.Delete(Temporary);}
     }
-
     private static string SecurityElementEscape(string Value)=>Value.Replace("&","&amp;").Replace("\"","&quot;").Replace("<","&lt;").Replace(">","&gt;");
 }

@@ -9,7 +9,7 @@ namespace AIGameEngine.Runtime.Character;
 /// 移動処理はカメラ相対の方向を作るため、このYawを読む。
 /// </summary>
 [SceneComponentOrder(SceneComponentCategory.Gameplay,13)]
-public struct ViewAngles() {
+public struct ViewAngles(){
     [Angle(AngleUnit.Degrees)]
     public float YawDegrees=0f;
     [Angle(AngleUnit.Degrees)]
@@ -28,7 +28,7 @@ public struct ViewAngles() {
 /// UnrealのbUsePawnControlRotationを有効にしたSpringArmComponentと同様、ピボットからスイープするプローブ球で障害物に応じてアームを短くする。
 /// </summary>
 [SceneComponentOrder(SceneComponentCategory.Camera,1)]
-public struct OrbitCamera() {
+public struct OrbitCamera(){
     /// <summary>親のローカル座標系でのピボット位置（Unrealのスプリングアーム相対位置）。</summary>
     public Logical.Vector3 Pivot=Logical.Vector3.Zero;
     public LogicalScalar Distance=LogicalScalar.FromSingle(3f);
@@ -50,7 +50,7 @@ public struct OrbitCamera() {
     public LogicalScalar RotationLag=LogicalScalar.Zero;
 }
 /// <summary>前フレームからラグのあるスプリングアームが保持する値（<see cref="OrbitCamera.Lag"/>、<see cref="OrbitCamera.RotationLag"/>）。スナップショットには含めない。</summary>
-public struct OrbitCameraRuntime:IRuntimeComponent<OrbitCamera> {
+public struct OrbitCameraRuntime:IRuntimeComponent<OrbitCamera>{
     public Logical.Vector3 Pivot;
     public System.Numerics.Quaternion Rotation;
     public bool HasPrevious;

@@ -2,13 +2,10 @@ using System.IO.Compression;
 using AIGameEngine.Engine.Content;
 using AIGameEngine.Engine.Content.Models;
 using AIGameEngine.Contracts;
-
 namespace AIGameEngine.Cge.Content;
-
-internal static class PortableModelArchive {
+internal static class PortableModelArchive{
     internal const string Usage="pack-models <compiled-model-directory> <archive.zip>";
-
-    internal static async Task<int> RunAsync(string[] arguments,CancellationToken token){
+    internal static async Task<int>RunAsync(string[]arguments,CancellationToken token){
         if(arguments.Length!=3){Console.Error.WriteLine(Usage);return 2;}
         var directory=Path.GetFullPath(arguments[1]);
         var output=Path.GetFullPath(arguments[2]);
@@ -37,8 +34,7 @@ internal static class PortableModelArchive {
             if(File.Exists(temporary)){File.Delete(temporary);}
         }
     }
-
-    private static async Task WriteEntry(ZipArchive archive,string path,ReadOnlyMemory<byte> content,CancellationToken token){
+    private static async Task WriteEntry(ZipArchive archive,string path,ReadOnlyMemory<byte>content,CancellationToken token){
         var entry=archive.CreateEntry(path,CompressionLevel.Optimal);
         entry.LastWriteTime=new DateTimeOffset(1980,1,1,0,0,0,TimeSpan.Zero);
         using var stream=entry.Open();

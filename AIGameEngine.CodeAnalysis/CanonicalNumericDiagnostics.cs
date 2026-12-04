@@ -1,7 +1,7 @@
 using System.Collections.Immutable;
 using Microsoft.CodeAnalysis;
 namespace AIGameEngine.CodeAnalysis;
-internal static class CanonicalNumericDiagnostics {
+internal static class CanonicalNumericDiagnostics{
     private const string Category="CSharpGameEngine.Numerics";
     internal static readonly DiagnosticDescriptor ForbiddenNumericType=new(
         id:"NUM001",
@@ -11,5 +11,5 @@ internal static class CanonicalNumericDiagnostics {
         defaultSeverity:DiagnosticSeverity.Error,
         isEnabledByDefault:true,
         description:"Double is available when the project selects Double. Decimal and BigInteger remain restricted to external adapter signatures and independent test oracles.");
-    internal static ImmutableArray<DiagnosticDescriptor> All=>[ForbiddenNumericType];
+    internal static ImmutableArray<DiagnosticDescriptor>All=>[ForbiddenNumericType];
 }

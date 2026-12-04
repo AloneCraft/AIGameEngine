@@ -9,7 +9,7 @@ namespace AIGameEngine.Navigation;
 /// その<see cref="Id"/>のナビメッシュを読む(<see cref="Navigator"/>)。既定値は UE5.8 の TopDown テンプレートの RecastNavMesh の値(<see cref="NavigationDefaults"/>)。
 /// </summary>
 [SceneComponentOrder(SceneComponentCategory.Gameplay,30)]
-public struct NavMeshBounds() {
+public struct NavMeshBounds(){
     /// <summary>ナビメッシュの名前。ファイル名(英数字と <c>-_.</c>)になる。</summary>
     public string Id=NavigationDefaults.Id;
     /// <summary>領域の半分の大きさ(m、拡縮の前)。</summary>
@@ -29,7 +29,7 @@ public struct NavMeshBounds() {
     public LogicalScalar CellHeight=NavigationDefaults.CellHeight;
 }
 /// <summary>領域を読み込んだ結果。<see cref="NavMeshBounds"/>に随伴する。</summary>
-public struct NavMeshBoundsRuntime:IRuntimeComponent<NavMeshBounds> {
+public struct NavMeshBoundsRuntime:IRuntimeComponent<NavMeshBounds>{
     /// <summary>読み込みを試みた(成功でも失敗でも)。</summary>
     public bool Attempted;
     /// <summary>ナビメッシュが読まれて、経路探索に使える。</summary>
@@ -43,7 +43,7 @@ public struct NavMeshBoundsRuntime:IRuntimeComponent<NavMeshBounds> {
 /// ナビメッシュが読まれていない、または出発点がナビメッシュの外なら、従来どおり目的地へ直線で歩く。
 /// </summary>
 [SceneComponentOrder(SceneComponentCategory.Gameplay,31)]
-public struct NavAgent() {
+public struct NavAgent(){
     /// <summary>途中の経由点に、水平にこの距離(m)まで近づいたら、着いたとみなして次へ進む。</summary>
     public LogicalScalar WaypointRadius=LogicalScalar.FromRatio(3,10);
     /// <summary>経路の線(出発点から次の経由点まで)から水平にこの距離(m)以上離れたら、経路を探し直す。</summary>
@@ -52,7 +52,7 @@ public struct NavAgent() {
     public LogicalScalar GoalTolerance=LogicalScalar.FromRatio(1,4);
 }
 /// <summary>歩いている経路。実行時の状態で、スナップショットには入らない(巻き戻したあとは、目的地が残っていれば探し直す)。</summary>
-public struct NavAgentState:IRuntimeComponent<NavAgent> {
+public struct NavAgentState:IRuntimeComponent<NavAgent>{
     /// <summary>今の経路。ナビメッシュが無いか、出発点が外のときは null(直線で歩く)。</summary>
     public NavRoute?Route;
     /// <summary>次に向かう<see cref="NavRoute.Points"/>の番号。</summary>

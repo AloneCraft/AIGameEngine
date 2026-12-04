@@ -1,17 +1,14 @@
 using System.Text.Json;
 using Connection=AIGameEngine.Authoring.StudioConnection;
 using Target=AIGameEngine.Authoring.SceneEditing;
-
 namespace AIGameEngine.Authoring.Tests;
-
-public sealed class StudioConnection {
-    [Fact]
-    public async Task SendAsync(){
+public sealed class StudioConnection{
+    [Fact]public async Task SendAsync(){
         var Project=Path.Combine(Path.GetTempPath(),Guid.NewGuid().ToString("N"));
         using var Lifetime=new CancellationTokenSource(TimeSpan.FromSeconds(10));
         var Server=Connection.ListenAsync(Project,(Request,_)=>{
             var Revision=Request.Revision!;
-            if(Request.Edits is { } Edits){Revision=Edits[0].Value.GetRawText();}
+            if(Request.Edits is{}Edits){Revision=Edits[0].Value.GetRawText();}
             return Task.FromResult(new StudioResponse(new("Scenes/World.json",Revision,null,[],null),null));
         },Lifetime.Token);
         try{
@@ -30,9 +27,7 @@ public sealed class StudioConnection {
             await Server;
         }
     }
-
-    [Fact]
-    public void ApplyBatch(){
+    [Fact]public void ApplyBatch(){
         const string Child="e5634005-b191-49ca-8e9f-1c4f6b41665a";
         const string Copy="54207f40-a7fe-457f-9321-9ef834d90cac";
         var Original=new Document("Scenes/World.json","""{"root":{"id":"root","name":"World"}}""","r1");

@@ -3,13 +3,11 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using System.Xml.Linq;
-
 namespace AIGameEngine.Authoring;
-
-public sealed record GameInfo(string Name,string Template,string[] Files,bool AssetsAvailable);
+public sealed record GameInfo(string Name,string Template,string[]Files,bool AssetsAvailable);
 public sealed record CompilerDiagnostic(string File,int Line,int Column,string Severity,string Code,string Message);
-public sealed record BuildResult(int ExitCode,string Output) {
-    public CompilerDiagnostic[] Diagnostics {
+public sealed record BuildResult(int ExitCode,string Output){
+    public CompilerDiagnostic[]Diagnostics{
         get{
             var Pattern=@"^(?<file>.+?)\((?<line>\d+),(?<col>\d+)(?:,\d+,\d+)?\):\s*(?<severity>error|warning)\s+(?<code>[A-Z]+\d+):\s*(?<message>.+?)(?:\s+\[[^\]]+\])?\r?$";
             return System.Text.RegularExpressions.Regex.Matches(this.Output,Pattern,System.Text.RegularExpressions.RegexOptions.Multiline)
@@ -17,16 +15,15 @@ public sealed record BuildResult(int ExitCode,string Output) {
         }
     }
 }
-
-public sealed partial class GameWorkspace {
-    public string EngineRoot { get; }
-    public string GamesRoot { get; }
-    public string? AssetRoot { get; }
-    public string? TemplateAssetDirectory(string Name)=>TemplateAssets.SourceDirectory(this.Open(Name));
-    public IReadOnlyList<string> Templates=>GameProjectGenerator.TemplateNames;
+public sealed partial class GameWorkspace{
+    public string EngineRoot{get;}
+    public string GamesRoot{get;}
+    public string?AssetRoot{get;}
+    public string?TemplateAssetDirectory(string Name)=>TemplateAssets.SourceDirectory(this.Open(Name));
+    public IReadOnlyList<string>Templates=>GameProjectGenerator.TemplateNames;
     public string TemplateStartupScene(string Template)=>this.Templates.Contains(Template)
         ?GameProjectGenerator.StartupSceneOf(Template):throw new ArgumentException("未知のテンプレートです。",nameof(Template));
-    public GameWorkspace(string EngineRoot,string GamesRoot,string? AssetRoot){
+    public GameWorkspace(string EngineRoot,string GamesRoot,string?AssetRoot){
         this.EngineRoot=Path.GetFullPath(EngineRoot);
         this.GamesRoot=Path.GetFullPath(GamesRoot);
         this.AssetRoot=AssetRoot is null?null:Path.GetFullPath(AssetRoot);
@@ -35,7 +32,7 @@ public sealed partial class GameWorkspace {
         }
         Directory.CreateDirectory(this.GamesRoot);
     }
-    public string[] Games()=>Directory.EnumerateDirectories(this.GamesRoot)
+    public string[]Games()=>Directory.EnumerateDirectories(this.GamesRoot)
         .Where(PathIsOrdinary).Where(p=>File.Exists(Path.Combine(p,"game.json")))
         .Select(p=>Path.GetFileName(p)).Where(n=>!n.StartsWith('.')).Order().ToArray();
     public string GameDirectory(string Name){
@@ -63,7 +60,7 @@ public sealed partial class GameWorkspace {
             File.WriteAllText(Path.Combine(Stage,"Directory.Build.props"),GameProjectUpgrade.CreateBuildProps());
             File.WriteAllText(Path.Combine(Stage,"Directory.Build.targets"),"<Project />");
             File.WriteAllText(Path.Combine(Stage,".gitignore"),"bin/\nobj/\n.cge/\n.aige.local.props\n.authoring.lock\n");
-            File.WriteAllText(Path.Combine(Stage,"game.json"),JsonSerializer.Serialize(new { template=Template }));
+            File.WriteAllText(Path.Combine(Stage,"game.json"),JsonSerializer.Serialize(new{template=Template}));
             File.Delete(Path.Combine(Stage,"nuget.config"));
             TemplateAssets.Configure(Stage,this.EngineRoot,this.AssetRoot==null?null:Path.Combine(this.AssetRoot,Template));
             Directory.Move(Stage,Destination);
@@ -107,7 +104,7 @@ public sealed partial class GameWorkspace {
         if(!Directory.Exists(Path.Combine(Template,"Assets"))){throw new DirectoryNotFoundException(Template);}
         TemplateAssets.Configure(Dir,this.EngineRoot,Template);
     }
-    public GameInfo ImportArchive(Stream Archive,CancellationToken Token=default,IProgress<int>? Progress=null){
+    public GameInfo ImportArchive(Stream Archive,CancellationToken Token=default,IProgress<int>?Progress=null){
         var Stage=Path.GetFullPath(Path.Combine(this.GamesRoot,".importing-"+Guid.NewGuid().ToString("N")));
         if(Path.GetDirectoryName(Stage)!=Path.TrimEndingDirectorySeparator(this.GamesRoot)){throw new IOException("展開先を作成できません。");}
         Directory.CreateDirectory(Stage);
@@ -134,7 +131,7 @@ public sealed partial class GameWorkspace {
             foreach(var PathName in Directory.EnumerateFileSystemEntries(Folder)){
                 if(!PathIsOrdinary(PathName)){continue;}
                 if(Directory.Exists(PathName)){
-                    if(Path.GetFileName(PathName) is "bin" or "obj" or "Assets" or "Generated"||Path.GetFileName(PathName).StartsWith('.')){continue;}
+                    if(Path.GetFileName(PathName)is"bin"or"obj"or"Assets"or"Generated"||Path.GetFileName(PathName).StartsWith('.')){continue;}
                     Visit(PathName);
                 }else{
                     var Relative=Path.GetRelativePath(Dir,PathName).Replace('\\','/');
@@ -165,31 +162,24 @@ public sealed partial class GameWorkspace {
         }finally{File.Delete(Temporary);}
         return this.Read(Name,Relative);
     }
-    public Task<BuildResult> Build(string Name,CancellationToken Token=default,string Target="Windows")=>
+    public Task<BuildResult>Build(string Name,CancellationToken Token=default,string Target="Windows")=>
         this.Build(Name,Token,Target,Aot:false);
-
-    public Task<BuildResult> Build(string Name,CancellationToken Token,string Target,bool Aot)=>
+    public Task<BuildResult>Build(string Name,CancellationToken Token,string Target,bool Aot)=>
         this.InvokeSdk(Name,Token,Target,Aot:Aot);
-
-    public Task<BuildResult> DeployAndroid(string Name,CancellationToken Token=default)=>
+    public Task<BuildResult>DeployAndroid(string Name,CancellationToken Token=default)=>
         this.DeployAndroid(Name,Token,Aot:false);
-
-    public Task<BuildResult> DeployAndroid(string Name,CancellationToken Token,bool Aot)=>
+    public Task<BuildResult>DeployAndroid(string Name,CancellationToken Token,bool Aot)=>
         this.DeployAndroid(Name,Token,Aot,Vulkan:false);
-
-    public Task<BuildResult> DeployAndroid(string Name,CancellationToken Token,bool Aot,bool Vulkan)=>
+    public Task<BuildResult>DeployAndroid(string Name,CancellationToken Token,bool Aot,bool Vulkan)=>
         this.InvokeSdk(Name,Token,Vulkan?"AndroidVulkan":"Android",LaunchAndroid:true,Aot:Aot);
-
-    public Task<BuildResult> PublishBrowserPreview(string Name,string Output,CancellationToken Token=default)=>
+    public Task<BuildResult>PublishBrowserPreview(string Name,string Output,CancellationToken Token=default)=>
         this.PublishBrowserPreview(Name,Output,Token,Aot:false);
-
-    public Task<BuildResult> PublishBrowserPreview(string Name,string Output,CancellationToken Token,bool Aot)=>
+    public Task<BuildResult>PublishBrowserPreview(string Name,string Output,CancellationToken Token,bool Aot)=>
         this.InvokeSdk(Name,Token,"Browser",PublishDirectory:Output,Aot:Aot);
-
-    private async Task<BuildResult> InvokeSdk(string Name,CancellationToken Token,string Target,bool LaunchAndroid=false,string? PublishDirectory=null,bool Aot=false){
+    private async Task<BuildResult>InvokeSdk(string Name,CancellationToken Token,string Target,bool LaunchAndroid=false,string?PublishDirectory=null,bool Aot=false){
         bool Vulkan=Target=="AndroidVulkan";
         if(Vulkan){Target="Android";}
-        if(Target is not ("Windows" or "Android" or "Browser")){throw new ArgumentException("Windows、Android、AndroidVulkan、Browser からビルド対象を選んでください。",nameof(Target));}
+        if(Target is not("Windows"or"Android"or"Browser")){throw new ArgumentException("Windows、Android、AndroidVulkan、Browser からビルド対象を選んでください。",nameof(Target));}
         if(Aot&&Target=="Windows"){throw new ArgumentException("AOT 構成は Android とブラウザーで利用できます。",nameof(Target));}
         if(!OperatingSystem.IsWindows()){throw new PlatformNotSupportedException("現在のゲーム SDK と D3D12 ランタイムのビルドには Windows が必要です。");}
         var Dir=this.Open(Name);
@@ -227,15 +217,15 @@ public sealed partial class GameWorkspace {
         }
         return new(Child.ExitCode,Output);
     }
-    public void SaveRefactoring(string Name,IReadOnlyList<(Document Before,string After)> Changes){
+    public void SaveRefactoring(string Name,IReadOnlyList<(Document Before,string After)>Changes){
         if(Changes.Any(C=>!C.Before.Path.EndsWith(".cs",StringComparison.OrdinalIgnoreCase))){
             throw new IOException("リファクタリングの対象は C# ファイルです。");
         }
         this.SaveChanges(Name,Changes);
     }
-    public void SaveChanges(string Name,IReadOnlyList<(Document Before,string After)> Changes){
+    public void SaveChanges(string Name,IReadOnlyList<(Document Before,string After)>Changes){
         using var Lease=new FileStream(Path.Combine(this.Open(Name),".authoring.lock"),FileMode.OpenOrCreate,FileAccess.ReadWrite,FileShare.None);
-        var Staged=new List<(string Path,string Temp,string? Backup)>();
+        var Staged=new List<(string Path,string Temp,string?Backup)>();
         int Applied=0;
         try{
             var Paths=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -252,15 +242,13 @@ public sealed partial class GameWorkspace {
                 File.WriteAllText(Temp,Change.After,new UTF8Encoding(false));
             }
             foreach(var FileEdit in Staged){
-                if(FileEdit.Backup==null){File.Move(FileEdit.Temp,FileEdit.Path);}
-                else{File.Replace(FileEdit.Temp,FileEdit.Path,FileEdit.Backup);}
+                if(FileEdit.Backup==null){File.Move(FileEdit.Temp,FileEdit.Path);}else{File.Replace(FileEdit.Temp,FileEdit.Path,FileEdit.Backup);}
                 Applied++;
             }
         }catch{
             for(var Index=Applied-1;Index>=0;Index--){
                 var Edit=Staged[Index];
-                if(Edit.Backup==null){File.Delete(Edit.Path);}
-                else{File.Move(Edit.Backup,Edit.Path,true);}
+                if(Edit.Backup==null){File.Delete(Edit.Path);}else{File.Move(Edit.Backup,Edit.Path,true);}
             }
             throw;
         }finally{
@@ -269,8 +257,7 @@ public sealed partial class GameWorkspace {
         foreach(var FileEdit in Staged){if(FileEdit.Backup!=null){File.Delete(FileEdit.Backup);}}
     }
     private static FileStream OpenBuildLock(string PathName){
-        try{return new FileStream(PathName,FileMode.OpenOrCreate,FileAccess.ReadWrite,FileShare.None);}
-        catch(IOException E)when((E.HResult&0xffff) is 32 or 33){throw new IOException("このゲームは別のクライアントがビルド中です。",E);}
+        try{return new FileStream(PathName,FileMode.OpenOrCreate,FileAccess.ReadWrite,FileShare.None);}catch(IOException E)when((E.HResult&0xffff)is 32 or 33){throw new IOException("このゲームは別のクライアントがビルド中です。",E);}
     }
     private string Open(string Name){
         var Dir=this.GameDirectory(Name);

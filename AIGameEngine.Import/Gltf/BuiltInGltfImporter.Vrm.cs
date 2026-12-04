@@ -4,13 +4,11 @@ using System.Text.Json;
 using AIGameEngine.Contracts;
 using AIGameEngine.Cooking.Interchange;
 using SharpGLTF.Schema2;
-
 namespace AIGameEngine.Import.Gltf;
-public sealed partial class BuiltInGltfImporter {
+public sealed partial class BuiltInGltfImporter{
     private static readonly Dictionary<string,HumanoidBone>VrmBoneRoles=Enum.GetValues<HumanoidBone>()
         .ToDictionary(Bone=>JsonNamingPolicy.CamelCase.ConvertName(Bone.ToString()),StringComparer.Ordinal);
-
-    private static JsonElement ReadVrmExtension(string? Json){
+    private static JsonElement ReadVrmExtension(string?Json){
         if(Json is null){throw new InvalidDataException("IMP161: VRM 1.0 requires a glTF JSON chunk.");}
         using var Document=JsonDocument.Parse(Json);
         if(!Document.RootElement.TryGetProperty("extensions",out var Extensions)||Extensions.ValueKind!=JsonValueKind.Object||
@@ -20,8 +18,7 @@ public sealed partial class BuiltInGltfImporter {
         }
         return Extension.Clone();
     }
-
-    private static JsonElement ReadUnityHumanoid(string? Json){
+    private static JsonElement ReadUnityHumanoid(string?Json){
         if(Json is null){return default;}
         using var Document=JsonDocument.Parse(Json);
         if(!Document.RootElement.TryGetProperty("extras",out var Extras)||Extras.ValueKind!=JsonValueKind.Object||
@@ -32,7 +29,6 @@ public sealed partial class BuiltInGltfImporter {
         }
         return Humanoid.Clone();
     }
-
     private static InterchangeAvatar ReadHumanoidAvatar(JsonElement Source,ModelRoot Model,IReadOnlyDictionary<Node,int>NodeMap,
         ref ImmutableArray<InterchangeSkeleton>Skeletons,ref ImmutableArray<InterchangeSkin>Skins,string MappingSource){
         if(Source.ValueKind!=JsonValueKind.Object||!Source.TryGetProperty("humanoid",out var Humanoid)||Humanoid.ValueKind!=JsonValueKind.Object||
@@ -54,7 +50,6 @@ public sealed partial class BuiltInGltfImporter {
         }
         var Missing=HumanoidBones.Required.Where(Role=>!ByRole.ContainsKey(Role)).ToArray();
         if(Missing.Length!=0){throw new InvalidDataException($"IMP161: {MappingSource} mapping is missing {string.Join(", ",Missing)}.");}
-
         var Hips=ByRole[HumanoidBone.Hips];
         var LeftFoot=ByRole[HumanoidBone.LeftFoot];
         var RightFoot=ByRole[HumanoidBone.RightFoot];
@@ -66,7 +61,7 @@ public sealed partial class BuiltInGltfImporter {
             if(ByRole.Values.Any(Node=>!JointByNode.ContainsKey(NodeMap[Node]))){continue;}
             return CreateAvatar(Index,Skeleton,JointByNode);
         }
-        if(TryShareAvatarSkeleton(NodeMap,ByRole,Hips,Skeletons,Skins) is { } Shared){
+        if(TryShareAvatarSkeleton(NodeMap,ByRole,Hips,Skeletons,Skins)is{}Shared){
             Skeletons=[Shared.Skeleton];
             Skins=Shared.Skins;
             var JointByNode=Shared.Skeleton.JointNodes.Select((Node,Joint)=>(Node,Joint))
@@ -74,36 +69,32 @@ public sealed partial class BuiltInGltfImporter {
             return CreateAvatar(0,Shared.Skeleton,JointByNode);
         }
         throw new InvalidDataException($"IMP161: {MappingSource} bones are not covered by skins from the same glTF rig.");
-
-        InterchangeAvatar CreateAvatar(int Index,InterchangeSkeleton Skeleton,IReadOnlyDictionary<int,int> JointByNode){
+        InterchangeAvatar CreateAvatar(int Index,InterchangeSkeleton Skeleton,IReadOnlyDictionary<int,int>JointByNode){
             var Root=Hips;
-            while(Root.VisualParent is { } Parent&&JointByNode.ContainsKey(NodeMap[Parent])){Root=Parent;}
+            while(Root.VisualParent is{}Parent&&JointByNode.ContainsKey(NodeMap[Parent])){Root=Parent;}
             return new(Index,NodeMap[Root],[..ByRole.Select(Pair=>new InterchangeHumanBone(Pair.Key,JointByNode[NodeMap[Pair.Value]]))],
                 ReferencePoseKind.Unknown,[..Enumerable.Repeat(Quaternion.Identity,Skeleton.JointNodes.Length)],HipsHeight,MappingSource,[]);
         }
     }
-
-    private static (InterchangeSkeleton Skeleton,ImmutableArray<InterchangeSkin> Skins)? TryShareAvatarSkeleton(
-        IReadOnlyDictionary<Node,int> NodeMap,IReadOnlyDictionary<HumanoidBone,Node> Roles,Node Hips,
-        ImmutableArray<InterchangeSkeleton> Skeletons,ImmutableArray<InterchangeSkin> Skins){
+    private static(InterchangeSkeleton Skeleton,ImmutableArray<InterchangeSkin>Skins)?TryShareAvatarSkeleton(
+        IReadOnlyDictionary<Node,int>NodeMap,IReadOnlyDictionary<HumanoidBone,Node>Roles,Node Hips,
+        ImmutableArray<InterchangeSkeleton>Skeletons,ImmutableArray<InterchangeSkin>Skins){
         if(Skins.Length<2){return null;}
         var Included=Skeletons.SelectMany(Skeleton=>Skeleton.JointNodes).ToHashSet();
         bool IsInRig(Node Node,Node Root){
-            for(Node? Current=Node;Current is not null;Current=Current.VisualParent){
+            for(Node?Current=Node;Current is not null;Current=Current.VisualParent){
                 if(Current==Root){return true;}
             }
             return false;
         }
         if(Roles.Values.Any(Bone=>!Included.Contains(NodeMap[Bone])||!IsInRig(Bone,Hips))){return null;}
-
         var Root=Hips;
-        while(Root.VisualParent is { } Parent&&Included.Contains(NodeMap[Parent])){Root=Parent;}
+        while(Root.VisualParent is{}Parent&&Included.Contains(NodeMap[Parent])){Root=Parent;}
         var ByIndex=NodeMap.ToDictionary(Pair=>Pair.Value,Pair=>Pair.Key);
         if(Included.Any(Index=>!IsInRig(ByIndex[Index],Root))||
             Skins.Any(Skin=>!Skin.JointMap.Any(Joint=>IsInRig(ByIndex[Skeletons[Skin.SkeletonIndex].JointNodes[Joint]],Hips)))){
             return null;
         }
-
         // 衣装だけが参照するスキンでは、中間の親が個別のスキンのジョイント集合に入らない場合がある。
         var Boundary=Root.VisualParent;
         var RigNodes=new HashSet<int>(Included);
@@ -118,7 +109,7 @@ public sealed partial class BuiltInGltfImporter {
         var Flags=Ordered.Select(Index=>(Deform.Contains(Index)?InterchangeJointFlags.Deform:InterchangeJointFlags.Helper)|
             (ByIndex[Index].VisualChildren.Any(Child=>RigNodes.Contains(NodeMap[Child]))?InterchangeJointFlags.None:InterchangeJointFlags.Leaf));
         var Shared=new InterchangeSkeleton(Root.Name??"Humanoid",Ordered,[..Flags],Boundary is null?-1:NodeMap[Boundary]);
-        return (Shared,[..Skins.Select(Skin=>Skin with {SkeletonIndex=0,JointMap=
+        return(Shared,[..Skins.Select(Skin=>Skin with{SkeletonIndex=0,JointMap=
             [..Skin.JointMap.Select(Joint=>JointMap[Skeletons[Skin.SkeletonIndex].JointNodes[Joint]])]})]);
     }
 }

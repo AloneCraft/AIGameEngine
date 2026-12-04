@@ -5,22 +5,18 @@ using Microsoft.CodeAnalysis.Text;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Media;
 using Windows.UI;
-
 namespace AIGameEngine.Studio;
-
 public sealed partial class StudioPage{
-    private sealed record FlowTarget(string Label,TextSpan? Span);
-    private sealed record FlowView(FlowTarget Entry,IEnumerable<FlowTarget> Paths,bool Fork=false);
-    private CancellationTokenSource? FlowPending;
+    private sealed record FlowTarget(string Label,TextSpan?Span);
+    private sealed record FlowView(FlowTarget Entry,IEnumerable<FlowTarget>Paths,bool Fork=false);
+    private CancellationTokenSource?FlowPending;
     private bool SelectingFlowTarget;
-    private string? FlowSource;
-    private SyntaxNode? FlowRoot;
-
+    private string?FlowSource;
+    private SyntaxNode?FlowRoot;
     private void ToggleFlow(object Sender,RoutedEventArgs Args)=>this.RefreshFlow();
     private void FlowSelectionChanged(object Sender,RoutedEventArgs Args){
         if(!this.SelectingFlowTarget){this.RefreshFlow();}
     }
-
     private async void RefreshFlow(){
         this.FlowPending?.Cancel();
         if(this.FlowPanel==null||this.FlowToggle==null){return;}
@@ -60,12 +56,9 @@ public sealed partial class StudioPage{
             }else{
                 foreach(var Target in Paths){this.FlowNodes.Children.Add(this.FlowButton(Target,Source,false));}
             }
-        }catch(OperationCanceledException){}
-        catch(Exception Error){this.FlowStatus.Text=Error.GetBaseException().Message;}
-        finally{if(this.FlowPending==Pending){this.FlowPending=null;}}
+        }catch(OperationCanceledException){}catch(Exception Error){this.FlowStatus.Text=Error.GetBaseException().Message;}finally{if(this.FlowPending==Pending){this.FlowPending=null;}}
     }
-
-    private void ShowBranches(IEnumerable<FlowTarget> Paths,string Source){
+    private void ShowBranches(IEnumerable<FlowTarget>Paths,string Source){
         var Stroke=new SolidColorBrush(Color.FromArgb(255,117,194,244));
         var Connectors=new Grid{Height=15};
         for(int Column=0;Column<4;Column++){Connectors.ColumnDefinitions.Add(new(){Width=new GridLength(1,GridUnitType.Star)});}
@@ -77,7 +70,6 @@ public sealed partial class StudioPage{
         Grid.SetColumnSpan(Fork,2);
         Connectors.Children.Add(Fork);
         this.FlowNodes.Children.Add(Connectors);
-
         var Row=new Grid{ColumnSpacing=8};
         foreach(var Target in Paths){
             var Button=this.FlowButton(Target,Source,false);
@@ -88,21 +80,20 @@ public sealed partial class StudioPage{
         }
         this.FlowNodes.Children.Add(Row);
     }
-
     private Button FlowButton(FlowTarget Target,string Source,bool Entry){
         var Label=new TextBlock{
             Text=(Entry?"◇  ":"↳  ")+Target.Label,TextWrapping=TextWrapping.Wrap,
             MaxLines=2,TextTrimming=TextTrimming.CharacterEllipsis,
         };
         var Button=new Button{
-            Content=Label,IsEnabled=Target.Span is {Length:>0},
+            Content=Label,IsEnabled=Target.Span is{Length:>0},
             HorizontalAlignment=HorizontalAlignment.Stretch,HorizontalContentAlignment=HorizontalAlignment.Left,
             Margin=new Thickness(Entry?0:18,0,0,0),
             BorderBrush=new SolidColorBrush(Entry?Color.FromArgb(255,117,194,244):Color.FromArgb(255,83,119,145)),
         };
         AutomationProperties.SetName(Button,Target.Label);
         Button.Click+=(_,_)=>{
-            if(this.Code.Text!=Source||Target.Span is not { } Span){return;}
+            if(this.Code.Text!=Source||Target.Span is not{}Span){return;}
             this.SelectingFlowTarget=true;
             try{
                 this.Code.Focus(FocusState.Programmatic);
@@ -111,8 +102,7 @@ public sealed partial class StudioPage{
         };
         return Button;
     }
-
-    private static FlowView? FindFlow(SyntaxNode Root,int Position){
+    private static FlowView?FindFlow(SyntaxNode Root,int Position){
         if(Root.FullSpan.IsEmpty){return null;}
         var Token=Root.FindToken(Math.Clamp(Position,0,Root.FullSpan.End-1));
         var Node=Token.Parent?.AncestorsAndSelf().FirstOrDefault(S=>
@@ -128,13 +118,13 @@ public sealed partial class StudioPage{
         return Node switch{
             IfStatementSyntax If=>new(Condition("if",If.Condition),
                 [Body("true · if の本体",If.Statement),
-                    If.Else is { } Else?Body("false · else の本体",Else.Statement):Next("false · if の次へ")],Fork:true),
+                    If.Else is{}Else?Body("false · else の本体",Else.Statement):Next("false · if の次へ")],Fork:true),
             ConditionalExpressionSyntax Conditional=>new(Condition("?:",Conditional.Condition),
                 [Condition("true ·",Conditional.WhenTrue),Condition("false ·",Conditional.WhenFalse)],Fork:true),
             WhileStatementSyntax While=>Loop(Condition("while",While.Condition),While.Statement,"true · ループ本体","false · ループの次へ"),
             DoStatementSyntax Do=>new(new("do · 最初に本体",Do.DoKeyword.Span),
                 [Body("本体",Do.Statement),Condition("while",Do.Condition),Body("true ↺ 本体へ",Do.Statement),Next("false · ループの次へ")]),
-            ForStatementSyntax For when For.Condition is { } Test=>Loop(Condition("for",Test),For.Statement,"true · ループ本体","false · ループの次へ"),
+            ForStatementSyntax For when For.Condition is{}Test=>Loop(Condition("for",Test),For.Statement,"true · ループ本体","false · ループの次へ"),
             ForStatementSyntax For=>new(new("for · 条件式なし",For.ForKeyword.Span),
                 [Body("ループ本体",For.Statement),new("反復 ↺ 本体へ",For.Statement.GetFirstToken().Span)]),
             CommonForEachStatementSyntax Each=>new(Condition("foreach",Each.Expression),
@@ -145,7 +135,7 @@ public sealed partial class StudioPage{
                     .Concat(Switch.Sections.Any(S=>S.Labels.Any(L=>L is DefaultSwitchLabelSyntax))?[]:[Next("一致なし · switch の次へ")]),
                 Fork:Switch.Sections.Sum(S=>S.Labels.Count)==2&&Switch.Sections.Any(S=>S.Labels.Any(L=>L is DefaultSwitchLabelSyntax))),
             SwitchExpressionSyntax Switch=>new(Condition("switch",Switch.GoverningExpression),
-                Switch.Arms.Select(Arm=>new FlowTarget(Arm.Pattern+(Arm.WhenClause is { } When?" "+When:"")+" → "+Arm.Expression,Arm.Expression.Span)),
+                Switch.Arms.Select(Arm=>new FlowTarget(Arm.Pattern+(Arm.WhenClause is{}When?" "+When:"")+" → "+Arm.Expression,Arm.Expression.Span)),
                 Fork:Switch.Arms.Count==2),
             _=>null,
         };

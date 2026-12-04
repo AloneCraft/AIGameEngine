@@ -1,11 +1,8 @@
 using Fixed192=AIGameEngine.Numerics.FixedScalar<AIGameEngine.Numerics.Q96_96>;
 using AIGameEngine.Contracts;
-
 namespace AIGameEngine.Entities.Tests;
-
-public sealed class GenericEngineSpec {
-    [Fact]
-    public void RenderingReadsEcsPositionsBeforeRoundingToSinglePrecision(){
+public sealed class GenericEngineSpec{
+    [Fact]public void RenderingReadsEcsPositionsBeforeRoundingToSinglePrecision(){
         using var Single=new Engine<float>();
         using var Double=new Engine<double>();
         using var Wide=new Engine<Fixed192>();
@@ -23,11 +20,10 @@ public sealed class GenericEngineSpec {
         Assert.Equal(.125f,RelativeB.X);
         Assert.Equal(MathF.ScaleB(1f,-33),RelativeC.X);
     }
-    [Fact]
-    public void StandaloneLogicalEngineReadsTheGamesAuthoritativeTransform(){
+    [Fact]public void StandaloneLogicalEngineReadsTheGamesAuthoritativeTransform(){
         using var Engine=new Engine<LogicalScalar>();
         var R=LogicalScalar.FromInt64(1L<<26)+LogicalScalar.FromRatio(1,65536);
-        var Pose=new Transform {Position=new(R,-LogicalScalar.One,LogicalScalar.One)};
+        var Pose=new Transform{Position=new(R,-LogicalScalar.One,LogicalScalar.One)};
         var Entity=Engine.World.Create(Pose);
         Engine.Update(1,60);
         Assert.True(Engine.TryGetPosition(Entity,out var Position));
@@ -50,9 +46,7 @@ public sealed class GenericEngineSpec {
         Assert.Equal(new LogicalQuaternion(0,1,0,0),Updated.Rotation);
         Assert.Equal(new Logical.Vector3(2,3,4),Updated.Scale);
     }
-
-    [Fact]
-    public void PackedTransformSuppliesPositionWithoutASeparatePositionComponent(){
+    [Fact]public void PackedTransformSuppliesPositionWithoutASeparatePositionComponent(){
         using var Engine=new Engine<long>();
         var Origin=(1L<<60)+1;
         var Entity=Engine.World.Create(new Space<long>.Transform(new(Origin,-2,3),new(0,0,0,1),new(2,2,2)));
@@ -81,16 +75,13 @@ public sealed class GenericEngineSpec {
         Assert.True(Engine.World.TryGetComponent(Other,out Space<double>.Position Unchanged));
         Assert.Equal(10d,Unchanged.R);
     }
-
-    [Fact]
-    public void EnginesAdvanceTheirOwnWorldAndRetainIndependentSystemState(){
+    [Fact]public void EnginesAdvanceTheirOwnWorldAndRetainIndependentSystemState(){
         using var Single=new Engine<float>();
         using var Double=new Engine<double>(120);
         using var Wide=new Engine<Fixed192>(30);
         var SingleEntity=Single.World.Create(new Space<float>.Position());
         var DoubleEntity=Double.World.Create(new Space<double>.Position(10d,0,0));
         var WideEntity=Wide.World.Create(new Space<Fixed192>.Position(Fixed192.FromInt64(1L<<56),default,default));
-
         Single.Update(1,120);
         Double.Update(1,120);
         Wide.Update(4,120);
@@ -101,7 +92,6 @@ public sealed class GenericEngineSpec {
         Assert.Equal(11d,DoublePosition.R);
         Assert.True(Wide.TryGetPosition(WideEntity,out var WidePosition));
         Assert.Equal(new Fixed192(new(1,0,1L<<24)),WidePosition.R);
-
         Double.PauseSimulation();
         Double.Update(1,120);
         Single.Update(1,120);
@@ -109,7 +99,6 @@ public sealed class GenericEngineSpec {
         Assert.Equal(1UL,Double.FixedTick);
         Assert.True(Single.TryGetPosition(SingleEntity,out var SinglePosition));
         Assert.Equal(1f,SinglePosition.R);
-
         Wide.Dispose();
         Double.ResumeSimulation();
         Double.Update(1,120);
@@ -119,29 +108,23 @@ public sealed class GenericEngineSpec {
         Assert.Throws<ObjectDisposedException>(()=>Wide.Update(4,120));
     }
 }
-
 [RunsAfter(typeof(SnapshotSpaceSpawn))]
 [SystemPhase(SystemPhase.FixedSimulation)]
-internal struct GenericEnginePositionSystem:ISystem {
+internal struct GenericEnginePositionSystem:ISystem{
     private int DoubleUpdates;
-
     public void Spawn(ref Transform Pose){}
-
     public bool Update(Entity Entity,ref Space<long>.Transform Transform,ref State State){
         Transform.Position.R++;
         return true;
     }
-
     public bool Update(Entity Entity,ref Space<float>.Position Position,ref State State){
         Position.R+=1f;
         return true;
     }
-
     public bool Update(Entity Entity,ref Space<double>.Position Position,ref State State){
         Position.R+=++this.DoubleUpdates;
         return true;
     }
-
     public bool Update(Entity Entity,ref Space<Fixed192>.Position Position,ref State State){
         if(Fixed192.TryAdd(Position.R,new(new(1,0,0)),out var Value)){Position.R=Value;}
         return true;

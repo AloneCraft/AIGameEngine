@@ -2,9 +2,7 @@ using System.Collections.Immutable;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
-
 namespace AIGameEngine.SceneModel;
-
 /// <summary>
 /// Scene DSLで許可される値式の<b>唯一の実装</b>。判定は<b>whitelist(default-deny)</b>であり、
 /// <see cref="Read"/>が認識する形以外はすべてSCENE110/111/112になる(ADR-0040)。
@@ -24,34 +22,28 @@ namespace AIGameEngine.SceneModel;
 internal sealed class SceneValueReader(
     SemanticModel SemanticModel,
     ImmutableArray<Diagnostic>.Builder Diagnostics,
-    CancellationToken CancellationToken) {
+    CancellationToken CancellationToken){
     private readonly SemanticModel SemanticModel=SemanticModel;
     private readonly ImmutableArray<Diagnostic>.Builder Diagnostics=Diagnostics;
     private readonly CancellationToken CancellationToken=CancellationToken;
-
     internal SceneValue Read(ExpressionSyntax Expression,int Depth){
         this.CancellationToken.ThrowIfCancellationRequested();
-
         if(Depth>SceneDslWellKnownNames.MaxRecursionDepth){
             this.ReportUnsupported(Expression,"nesting depth limit");
             return SceneValue.Unsupported(Expression.ToString(),SceneSourceLocation.FromNode(Expression));
         }
-
         // 1) 入力途中。診断は出さない(R2)。
         if(Expression.IsMissing){
             return SceneValue.Unsupported(Expression.ToString(),SceneSourceLocation.FromNode(Expression));
         }
-
         var Info=this.SemanticModel.GetTypeInfo(Expression,this.CancellationToken);
         var ResolvedType=Info.Type??Info.ConvertedType;
-
         switch(Expression){
             // 2) default / default(T) による既定値
             case LiteralExpressionSyntax DefaultLiteral when DefaultLiteral.IsKind(SyntaxKind.DefaultLiteralExpression):
                 return this.Create(SceneValueKind.Default,Expression,ResolvedType,ConstantValue:null,ReferencedSymbol:null,"default");
             case DefaultExpressionSyntax:
                 return this.Create(SceneValueKind.Default,Expression,ResolvedType,ConstantValue:null,ReferencedSymbol:null,"default");
-
             // 3) リテラル。トークンテキストをそのまま出して接尾辞(1.5f)・基数(0x1F)・区切り(1_000)を保存する。
             //    参照型への null は null! で出す。生成ファイルは #nullable enable なので、null 許容でない参照型への null は
             //    CS8625 の警告になる(警告をエラーにするプロジェクトではビルドが止まる)。この式は null 許容の文脈の外で
@@ -63,11 +55,10 @@ internal sealed class SceneValueReader(
                     ResolvedType,
                     this.SemanticModel.GetConstantValue(Expression,this.CancellationToken).Value,
                     ReferencedSymbol:null,
-                    Literal.IsKind(SyntaxKind.NullLiteralExpression)&&ResolvedType is { IsReferenceType:true }?"null!":Literal.Token.Text);
-
+                    Literal.IsKind(SyntaxKind.NullLiteralExpression)&&ResolvedType is{IsReferenceType:true}?"null!":Literal.Token.Text);
             // 3b) null!。シーン JSON は参照型の null をこう書く(上と同じ理由)。null のリテラルとして読み、Inspector に出す
             //     元の式は null にする(定数式として読むと、null の文字列メンバーが読み取り専用になる)。
-            case PostfixUnaryExpressionSyntax { Operand:LiteralExpressionSyntax NullLiteral } Suppressed
+            case PostfixUnaryExpressionSyntax{Operand:LiteralExpressionSyntax NullLiteral}Suppressed
                 when Suppressed.IsKind(SyntaxKind.SuppressNullableWarningExpression)&&NullLiteral.IsKind(SyntaxKind.NullLiteralExpression):
                 return new SceneValue(
                     SceneValueKind.Literal,
@@ -80,9 +71,8 @@ internal sealed class SceneValueReader(
                     "null!",
                     NullLiteral.Token.Text,
                     SceneSourceLocation.FromNode(Expression));
-
             // 4) 符号付きリテラル(-1.5f)。GetConstantValueでも取れるが、接尾辞を保存するためこちらで扱う。
-            case PrefixUnaryExpressionSyntax { Operand:LiteralExpressionSyntax SignedLiteral } Prefix
+            case PrefixUnaryExpressionSyntax{Operand:LiteralExpressionSyntax SignedLiteral}Prefix
                 when Prefix.IsKind(SyntaxKind.UnaryMinusExpression)||Prefix.IsKind(SyntaxKind.UnaryPlusExpression):
                 return this.Create(
                     SceneValueKind.Literal,
@@ -91,11 +81,10 @@ internal sealed class SceneValueReader(
                     this.SemanticModel.GetConstantValue(Expression,this.CancellationToken).Value,
                     ReferencedSymbol:null,
                     Prefix.OperatorToken.Text+SignedLiteral.Token.Text);
-
             // 4b) 整数のリテラルを整数型へキャストしたもの((byte)(200)、(long)(-5))。シーン JSON は int 以外の整数を
             //     この形で書く(型が決まらない文脈で別のオーバーロードを選ばないため)。リテラルと同じく編集でき、
             //     書き出す式はキャストのまま、Inspector に出す元の式はリテラルの部分にする。
-            case CastExpressionSyntax Cast when IntegerCastLiteral(Cast) is { }LiteralText:
+            case CastExpressionSyntax Cast when IntegerCastLiteral(Cast)is{}LiteralText:
                 return new SceneValue(
                     SceneValueKind.Literal,
                     ResolvedType,
@@ -107,28 +96,22 @@ internal sealed class SceneValueReader(
                     Cast.ToString(),
                     LiteralText,
                     SceneSourceLocation.FromNode(Expression));
-
             case ObjectCreationExpressionSyntax:
             case ImplicitObjectCreationExpressionSyntax:
                 return this.ReadObjectCreation(Expression,ResolvedType,Depth);
-
             case CollectionExpressionSyntax:
             case ArrayCreationExpressionSyntax:
             case ImplicitArrayCreationExpressionSyntax:
                 return this.ReadCollection(Expression,ResolvedType,Depth);
-
             case InvocationExpressionSyntax Invocation:
                 return this.ReadInvocation(Invocation,ResolvedType,Depth);
-
             case MemberAccessExpressionSyntax:
             case IdentifierNameSyntax:
                 return this.ReadMemberReference(Expression,ResolvedType,Depth);
         }
-
         // 5) 上記の形に当てはまらないが、コンパイル時定数として畳み込める式
         //    (12f*MathF.PI/180f、$"{Const} - Stage"、nameof(X)、const参照)。
         var Constant=this.SemanticModel.GetConstantValue(Expression,this.CancellationToken);
-
         if(Constant.HasValue){
             return this.Create(
                 SceneValueKind.ConstantExpression,
@@ -138,16 +121,13 @@ internal sealed class SceneValueReader(
                 ReferencedSymbol:null,
                 SceneEmitExpressionWriter.WriteConstant(Constant.Value));
         }
-
         // 6) whitelist外。型が未解決なら入力途中なので黙る(R2)。
         if(SceneTypePredicates.IsUnresolved(ResolvedType)){
             return SceneValue.Unsupported(Expression.ToString(),SceneSourceLocation.FromNode(Expression));
         }
-
         this.ReportUnsupported(Expression,Expression.Kind().ToString());
         return SceneValue.Unsupported(Expression.ToString(),SceneSourceLocation.FromNode(Expression));
     }
-
     /// <summary>
     /// <c>new Vector3(0, 0, 0)</c> / <c>new Transform { Position = … }</c> / <c>new(…)</c>。
     /// 値型に限定する — 参照型の生成を許すとVSIXが値を静的に評価できず、Componentから参照型を排除する
@@ -157,19 +137,15 @@ internal sealed class SceneValueReader(
         if(SceneTypePredicates.IsUnresolved(ResolvedType)){
             return SceneValue.Unsupported(Expression.ToString(),SceneSourceLocation.FromNode(Expression));
         }
-
         if(ResolvedType!.TypeKind!=TypeKind.Struct&&ResolvedType.TypeKind!=TypeKind.Enum){
             this.ReportUnsupported(Expression,"reference type construction");
             return SceneValue.Unsupported(Expression.ToString(),SceneSourceLocation.FromNode(Expression));
         }
-
         var Creation=(BaseObjectCreationExpressionSyntax)Expression;
         (var Arguments,var ArgumentTexts)=this.ReadArguments(Creation.ArgumentList,Depth);
         (var Members,var MemberTexts)=this.ReadInitializer(Creation.Initializer,Depth);
-
         var TypeText=SceneEmitExpressionWriter.WriteTypeReference(ResolvedType);
         var EmitText=SceneEmitExpressionWriter.WriteObjectCreation(TypeText,ArgumentTexts,MemberTexts);
-
         return new SceneValue(
             SceneValueKind.ObjectCreation,
             ResolvedType,
@@ -182,21 +158,18 @@ internal sealed class SceneValueReader(
             Expression.ToString(),
             SceneSourceLocation.FromNode(Expression));
     }
-
     private SceneValue ReadCollection(ExpressionSyntax Expression,ITypeSymbol?ResolvedType,int Depth){
         // `new bool[3]` のような「サイズ指定だけで初期化子が無い配列生成」は要素を静的に確定できない。
         // 黙って空配列として扱うと、書いた内容と生成される内容が食い違うため明示的に弾く。
-        if(Expression is ArrayCreationExpressionSyntax { Initializer:null }){
+        if(Expression is ArrayCreationExpressionSyntax{Initializer:null}){
             this.ReportUnsupported(Expression,"array creation without an initializer");
             return SceneValue.Unsupported(Expression.ToString(),SceneSourceLocation.FromNode(Expression));
         }
-
         // コレクション式 [ … ] はターゲット型付けなので Type が null になる。ConvertedType が唯一の手がかり。
         if(ResolvedType is not IArrayTypeSymbol){
             if(SceneTypePredicates.IsUnresolved(ResolvedType)){
                 return SceneValue.Unsupported(Expression.ToString(),SceneSourceLocation.FromNode(Expression));
             }
-
             // ADR-0070：Scene JSON の配列は、スキーマと JSON アナライザーが許可する List<T> などの IEnumerable<T> 型の
             // コレクションメンバーに、配列要素と同様に読み取るコレクション式で値を設定する。コレクション
             // 初期化子や実行時に構築されるコレクションは、依然としてコンパイル時には決定できない。
@@ -205,20 +178,16 @@ internal sealed class SceneValueReader(
                 return SceneValue.Unsupported(Expression.ToString(),SceneSourceLocation.FromNode(Expression));
             }
         }
-
         var Elements=ImmutableArray.CreateBuilder<SceneValue>();
         List<string>ElementTexts=[];
-
         foreach(var Element in EnumerateCollectionElements(Expression)){
             var Value=this.Read(Element,Depth+1);
             Elements.Add(Value);
             ElementTexts.Add(Value.EmitExpressionText);
         }
-
         var EmitText=ResolvedType is IArrayTypeSymbol ArrayType
             ?SceneEmitExpressionWriter.WriteArrayCreation(SceneEmitExpressionWriter.WriteTypeReference(ArrayType.ElementType),ElementTexts)
             :"["+string.Join(", ",ElementTexts)+"]";
-
         return new SceneValue(
             SceneValueKind.Collection,
             ResolvedType,
@@ -231,12 +200,10 @@ internal sealed class SceneValueReader(
             Expression.ToString(),
             SceneSourceLocation.FromNode(Expression));
     }
-
     /// <summary><c>[SceneFactory]</c>を付けた静的メソッドの呼び出しだけを許可する。</summary>
     private SceneValue ReadInvocation(InvocationExpressionSyntax Invocation,ITypeSymbol?ResolvedType,int Depth){
         // 呼び出しの形をしていてもコンパイル時定数になるもの(nameof(...)、const引数の畳み込み)が先。
         var Constant=this.SemanticModel.GetConstantValue(Invocation,this.CancellationToken);
-
         if(Constant.HasValue){
             return this.Create(
                 SceneValueKind.ConstantExpression,
@@ -246,7 +213,6 @@ internal sealed class SceneValueReader(
                 ReferencedSymbol:null,
                 SceneEmitExpressionWriter.WriteConstant(Constant.Value));
         }
-
         var Symbol=this.SemanticModel.GetSymbolInfo(Invocation,this.CancellationToken).Symbol;
         if(Symbol is IMethodSymbol{IsStatic:true,Name:"ParseInvariant",Parameters.Length:1}Numeric
             &&SceneTypePredicates.ToFullyQualifiedName(Numeric.ContainingType)=="global::AIGameEngine.Numerics.LogicalScalar"
@@ -261,19 +227,15 @@ internal sealed class SceneValueReader(
             if(SceneTypePredicates.IsUnresolved(ResolvedType)){
                 return SceneValue.Unsupported(Invocation.ToString(),SceneSourceLocation.FromNode(Invocation));
             }
-
             this.Report(SceneDslDiagnostics.MethodInvocationRequiresSceneFactory,Invocation,Invocation.ToString());
             return SceneValue.Unsupported(Invocation.ToString(),SceneSourceLocation.FromNode(Invocation));
         }
-
         if(!Method.IsStatic){
             this.Report(SceneDslDiagnostics.InvalidSceneFactoryTarget,Invocation,Method.Name);
             return SceneValue.Unsupported(Invocation.ToString(),SceneSourceLocation.FromNode(Invocation));
         }
-
         (var Arguments,var ArgumentTexts)=this.ReadArguments(Invocation.ArgumentList,Depth);
         var EmitText=SceneEmitExpressionWriter.WriteInvocation(SceneEmitExpressionWriter.WriteSymbolReference(Method),ArgumentTexts);
-
         return new SceneValue(
             SceneValueKind.FactoryCall,
             ResolvedType,
@@ -286,7 +248,6 @@ internal sealed class SceneValueReader(
             Invocation.ToString(),
             SceneSourceLocation.FromNode(Invocation));
     }
-
     /// <summary>
     /// enumメンバー参照(<c>PrimitiveType.Cube</c>)と、<c>[SceneAssets]</c>クラスの静的メンバー参照
     /// (<c>Assets.Floor</c>)だけを許可する。
@@ -298,9 +259,8 @@ internal sealed class SceneValueReader(
     /// </summary>
     private SceneValue ReadMemberReference(ExpressionSyntax Expression,ITypeSymbol?ResolvedType,int Depth){
         var Symbol=this.SemanticModel.GetSymbolInfo(Expression,this.CancellationToken);
-
-        if(Symbol.Symbol is IFieldSymbol { IsConst:true } EnumField
-            &&EnumField.ContainingType is { TypeKind:TypeKind.Enum }){
+        if(Symbol.Symbol is IFieldSymbol{IsConst:true}EnumField
+            &&EnumField.ContainingType is{TypeKind:TypeKind.Enum}){
             return this.Create(
                 SceneValueKind.EnumMember,
                 Expression,
@@ -309,9 +269,8 @@ internal sealed class SceneValueReader(
                 EnumField,
                 SceneEmitExpressionWriter.WriteSymbolReference(EnumField));
         }
-
-        if(Symbol.Symbol is { IsStatic:true } StaticMember
-            &&StaticMember.ContainingType is { } Container
+        if(Symbol.Symbol is{IsStatic:true}StaticMember
+            &&StaticMember.ContainingType is{}Container
             &&SceneTypePredicates.HasAttribute(Container,SceneDslWellKnownNames.SceneAssetsAttributeMetadataName)
             &&IsReadOnlyMember(StaticMember)){
             // [SceneAssets] の const string は、Source Generator ではシンボル参照のまま
@@ -326,10 +285,8 @@ internal sealed class SceneValueReader(
                 StaticMember,
                 SceneEmitExpressionWriter.WriteSymbolReference(StaticMember));
         }
-
         // const参照や static readonly の定数畳み込みはここで拾う。
         var Constant=this.SemanticModel.GetConstantValue(Expression,this.CancellationToken);
-
         if(Constant.HasValue){
             return this.Create(
                 SceneValueKind.ConstantExpression,
@@ -339,47 +296,37 @@ internal sealed class SceneValueReader(
                 ReferencedSymbol:null,
                 SceneEmitExpressionWriter.WriteConstant(Constant.Value));
         }
-
         if(SceneTypePredicates.IsUnresolved(ResolvedType)||Symbol.Symbol is null){
             return SceneValue.Unsupported(Expression.ToString(),SceneSourceLocation.FromNode(Expression));
         }
-
         this.Report(SceneDslDiagnostics.MemberAccessRequiresSceneAssets,Expression,Expression.ToString());
         return SceneValue.Unsupported(Expression.ToString(),SceneSourceLocation.FromNode(Expression));
     }
-
-    private (ImmutableArray<SceneValue>Values,List<string>Texts)ReadArguments(ArgumentListSyntax?ArgumentList,int Depth){
+    private(ImmutableArray<SceneValue>Values,List<string>Texts)ReadArguments(ArgumentListSyntax?ArgumentList,int Depth){
         var Values=ImmutableArray.CreateBuilder<SceneValue>();
         List<string>Texts=[];
-
         if(ArgumentList is null){
-            return (Values.ToImmutable(),Texts);
+            return(Values.ToImmutable(),Texts);
         }
-
         foreach(var Argument in ArgumentList.Arguments){
             var Value=this.Read(Argument.Expression,Depth+1);
             Values.Add(Value);
             Texts.Add(SceneEmitExpressionWriter.WriteArgument(Argument.NameColon?.Name.Identifier.Text,Value.EmitExpressionText));
         }
-
-        return (Values.ToImmutable(),Texts);
+        return(Values.ToImmutable(),Texts);
     }
-
     /// <summary>オブジェクト初期化子の<c>Member = value</c>だけを受理する。コレクション初期化子はSCENE110。</summary>
-    private (ImmutableArray<SceneComponentMember>Members,List<string>Texts)ReadInitializer(InitializerExpressionSyntax?Initializer,int Depth){
+    private(ImmutableArray<SceneComponentMember>Members,List<string>Texts)ReadInitializer(InitializerExpressionSyntax?Initializer,int Depth){
         var Members=ImmutableArray.CreateBuilder<SceneComponentMember>();
         List<string>Texts=[];
-
         if(Initializer is null){
-            return (Members.ToImmutable(),Texts);
+            return(Members.ToImmutable(),Texts);
         }
-
         foreach(var Element in Initializer.Expressions){
-            if(Element is not AssignmentExpressionSyntax { Left:IdentifierNameSyntax MemberName } Assignment){
+            if(Element is not AssignmentExpressionSyntax{Left:IdentifierNameSyntax MemberName}Assignment){
                 this.ReportUnsupported(Element,Element.Kind().ToString());
                 continue;
             }
-
             var Value=this.Read(Assignment.Right,Depth+1);
             Members.Add(new SceneComponentMember(
                 MemberName.Identifier.Text,
@@ -388,10 +335,8 @@ internal sealed class SceneValueReader(
                 SceneSourceLocation.FromNode(Assignment)));
             Texts.Add(SceneEmitExpressionWriter.WriteMemberAssignment(MemberName.Identifier.Text,Value.EmitExpressionText));
         }
-
-        return (Members.ToImmutable(),Texts);
+        return(Members.ToImmutable(),Texts);
     }
-
     /// <summary><c>[ … ]</c> / <c>new[] { … }</c> / <c>new T[] { … }</c>の3形から要素式を取り出す。</summary>
     internal static IEnumerable<ExpressionSyntax>EnumerateCollectionElements(ExpressionSyntax Expression){
         switch(Expression){
@@ -400,27 +345,23 @@ internal sealed class SceneValueReader(
                     // スプレッド要素(..source)は静的に確定できないため、式として渡してSCENE110に落とす。
                     if(Element is ExpressionElementSyntax ExpressionElement){
                         yield return ExpressionElement.Expression;
-                    } else if(Element is SpreadElementSyntax Spread){
+                    }else if(Element is SpreadElementSyntax Spread){
                         yield return Spread.Expression;
                     }
                 }
-
                 break;
-            case ArrayCreationExpressionSyntax { Initializer:{ } ArrayInitializer }:
+            case ArrayCreationExpressionSyntax{Initializer:{}ArrayInitializer}:
                 foreach(var Element in ArrayInitializer.Expressions){
                     yield return Element;
                 }
-
                 break;
             case ImplicitArrayCreationExpressionSyntax ImplicitArray:
                 foreach(var Element in ImplicitArray.Initializer.Expressions){
                     yield return Element;
                 }
-
                 break;
         }
     }
-
     /// <summary>
     /// <c>(byte)(200)</c> や <c>(long)-5</c> のように整数型へキャストした(符号付き)整数リテラルなら、そのリテラルの
     /// テキスト。それ以外は null。
@@ -434,32 +375,29 @@ internal sealed class SceneValueReader(
             return null;
         }
         var Inner=Cast.Expression;
-        while(Inner is ParenthesizedExpressionSyntax Parenthesized){ Inner=Parenthesized.Expression; }
-        return Inner switch {
+        while(Inner is ParenthesizedExpressionSyntax Parenthesized){Inner=Parenthesized.Expression;}
+        return Inner switch{
             LiteralExpressionSyntax Literal when Literal.IsKind(SyntaxKind.NumericLiteralExpression)=>Literal.Token.Text,
-            PrefixUnaryExpressionSyntax { Operand:LiteralExpressionSyntax Literal } Prefix
+            PrefixUnaryExpressionSyntax{Operand:LiteralExpressionSyntax Literal}Prefix
                 when Literal.IsKind(SyntaxKind.NumericLiteralExpression)
                     &&(Prefix.IsKind(SyntaxKind.UnaryMinusExpression)||Prefix.IsKind(SyntaxKind.UnaryPlusExpression))
                 =>Prefix.OperatorToken.Text+Literal.Token.Text,
             _=>null,
         };
     }
-
     /// <summary>この式が<see cref="EnumerateCollectionElements"/>で要素を取り出せる形かどうか。</summary>
     internal static bool IsCollectionLike(ExpressionSyntax Expression){
         return Expression is CollectionExpressionSyntax
             or ArrayCreationExpressionSyntax
             or ImplicitArrayCreationExpressionSyntax;
     }
-
     private static bool IsReadOnlyMember(ISymbol Symbol){
-        return Symbol switch {
+        return Symbol switch{
             IFieldSymbol Field=>Field.IsReadOnly||Field.IsConst,
             IPropertySymbol Property=>Property.SetMethod is null&&Property.GetMethod is not null,
             _=>false,
         };
     }
-
     private SceneValue Create(
         SceneValueKind Kind,
         ExpressionSyntax Expression,
@@ -479,11 +417,9 @@ internal sealed class SceneValueReader(
             Expression.ToString(),
             SceneSourceLocation.FromNode(Expression));
     }
-
     private void ReportUnsupported(SyntaxNode Node,string KindDescription){
         this.Report(SceneDslDiagnostics.UnsupportedExpression,Node,Node.ToString(),KindDescription);
     }
-
     private void Report(DiagnosticDescriptor Descriptor,SyntaxNode Node,params object?[]Arguments){
         this.Diagnostics.Add(Diagnostic.Create(Descriptor,Node.GetLocation(),Arguments));
     }

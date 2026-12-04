@@ -3,16 +3,14 @@ using System.IO;
 using System.Text;
 using UnityEditor;
 using UnityEngine;
-
-namespace AIGameEngine.UnityEditorTools {
-    public static class ExportHumanoidAvatar {
+namespace AIGameEngine.UnityEditorTools{
+    public static class ExportHumanoidAvatar{
         [Serializable]
-        private sealed class Companion {
+        private sealed class Companion{
             public int version=1;
             public string avatarName;
-            public Bone[] bones;
-            public RestBone[] reference;
-
+            public Bone[]bones;
+            public RestBone[]reference;
             public Companion(Avatar avatar){
                 avatarName=avatar.name;
                 var description=avatar.humanDescription;
@@ -20,9 +18,8 @@ namespace AIGameEngine.UnityEditorTools {
                 reference=Array.ConvertAll(description.skeleton,bone=>new RestBone(bone));
             }
         }
-
         [Serializable]
-        private sealed class Bone {
+        private sealed class Bone{
             public string humanName;
             public string boneName;
             public bool useDefaultLimits;
@@ -30,7 +27,6 @@ namespace AIGameEngine.UnityEditorTools {
             public Vector3 max;
             public Vector3 center;
             public float axisLength;
-
             public Bone(HumanBone bone){
                 humanName=bone.humanName;
                 boneName=bone.boneName;
@@ -41,14 +37,12 @@ namespace AIGameEngine.UnityEditorTools {
                 axisLength=bone.limit.axisLength;
             }
         }
-
         [Serializable]
-        private sealed class RestBone {
+        private sealed class RestBone{
             public string name;
             public Vector3 position;
             public Quaternion rotation;
             public Vector3 scale;
-
             public RestBone(SkeletonBone bone){
                 name=bone.name;
                 position=bone.position;
@@ -56,10 +50,8 @@ namespace AIGameEngine.UnityEditorTools {
                 scale=bone.scale;
             }
         }
-
         [MenuItem("Assets/AIGameEngine/Export Humanoid Avatar…",true)]
-        private static bool CanExport()=>GetAvatar() is Avatar avatar&&avatar.isValid&&avatar.isHuman;
-
+        private static bool CanExport()=>GetAvatar()is Avatar avatar&&avatar.isValid&&avatar.isHuman;
         [MenuItem("Assets/AIGameEngine/Export Humanoid Avatar…")]
         private static void ChooseModel(){
             var avatar=GetAvatar();
@@ -71,10 +63,8 @@ namespace AIGameEngine.UnityEditorTools {
                 Debug.Log("AIGameEngine Unity Avatar: "+companion);
             }
         }
-
         private static Avatar GetAvatar()=>Selection.activeObject as Avatar??
             (Selection.activeObject as GameObject)?.GetComponentInChildren<Animator>(true)?.avatar;
-
         public static string Write(Avatar avatar,string modelPath){
             if(avatar==null||!avatar.isValid||!avatar.isHuman){
                 throw new ArgumentException("有効な Unity Humanoid Avatar を選択してください。",nameof(avatar));
@@ -93,8 +83,7 @@ namespace AIGameEngine.UnityEditorTools {
             var pending=output+"."+Guid.NewGuid().ToString("N")+".tmp";
             try{
                 File.WriteAllText(pending,JsonUtility.ToJson(description,true),new UTF8Encoding(false));
-                if(File.Exists(output)){File.Replace(pending,output,null);}
-                else{File.Move(pending,output);}
+                if(File.Exists(output)){File.Replace(pending,output,null);}else{File.Move(pending,output);}
                 return output;
             }finally{File.Delete(pending);}
         }

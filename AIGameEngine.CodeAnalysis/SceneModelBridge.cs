@@ -2,9 +2,7 @@ using System.Collections.Immutable;
 using AIGameEngine.SceneModel;
 using AIGameEngine.SceneModel.Json;
 using Microsoft.CodeAnalysis;
-
 namespace AIGameEngine.CodeAnalysis;
-
 /// <summary>
 /// シーンJSON文書から<see cref="SceneEmitModel"/>を生成する（ADR-0070）。シーン解析とコード生成の間にある唯一の境界。
 ///
@@ -18,35 +16,33 @@ namespace AIGameEngine.CodeAnalysis;
 /// 判定にのみ使う（<see cref="SceneEmitModel.HasErrors"/>）。
 /// </para>
 /// </summary>
-internal static class SceneModelBridge {
+internal static class SceneModelBridge{
     /// <summary>ADR-0070：シーンJSON文書。エンジンプロジェクト外、またはテキストがない場合は<c>null</c>。</summary>
     internal static SceneEmitModel?TryAnalyzeJson(AdditionalText File,Compilation Compilation,CancellationToken CancellationToken){
-        if(Compilation.GetTypeByMetadataName(SceneDslWellKnownNames.SceneInterfaceMetadataName) is null
-            ||File.GetText(CancellationToken) is not { }Text){
+        if(Compilation.GetTypeByMetadataName(SceneDslWellKnownNames.SceneInterfaceMetadataName)is null
+            ||File.GetText(CancellationToken)is not{}Text){
             return null;
         }
         var Scene=SceneJsonSceneAnalyzer.Analyze(Text.ToString(),Compilation);
         var AddSampleSpatialBounds=string.Equals(Scene.Namespace,"UserEcsProject.Scenes",StringComparison.Ordinal);
-        SceneEmitNode?Root=Scene.Root is { }JsonRoot?ToEmitNode(JsonRoot,AddSampleSpatialBounds):null;
+        SceneEmitNode?Root=Scene.Root is{}JsonRoot?ToEmitNode(JsonRoot,AddSampleSpatialBounds):null;
         return new SceneEmitModel(
             Scene.Namespace,
             Scene.ClassName,
             Scene.Namespace is null?Scene.ClassName:Scene.Namespace+"."+Scene.ClassName,
             Root,
-            Root is { }Emitted?CountNodes(Emitted):0,
+            Root is{}Emitted?CountNodes(Emitted):0,
             Scene.StartupOrder.HasValue,
             Scene.StartupOrder??0,
             Scene.HasErrors,
             File.Path,
             DeclarationPosition:0);
     }
-
     private static int CountNodes(SceneEmitNode Node){
         var Count=1;
-        foreach(var Child in Node.Children){ Count+=CountNodes(Child); }
+        foreach(var Child in Node.Children){Count+=CountNodes(Child);}
         return Count;
     }
-
     private static SceneEmitNode ToEmitNode(SceneJsonNode Node,bool AddSampleSpatialBounds){
         var Components=WithGeneratedComponents(Node.Components.Select(static Component=>new SceneEmitComponent(Component.TypeFullyQualifiedName,Component.EmitExpressionText)),AddSampleSpatialBounds);
         var Children=ImmutableArray.CreateBuilder<SceneEmitNode>(Node.Children.Length);
@@ -57,11 +53,9 @@ internal static class SceneModelBridge {
         Guid.TryParse(Node.Id,out var NodeId);
         return new SceneEmitNode(BuildLocalName(Path),Path.ToDisplayString(),Node.Name,NodeId,Components,Children.ToImmutable());
     }
-
     /// <summary>宣言済みコンポーネントと、生成処理が追加するコンポーネント。</summary>
     private static ImmutableArray<SceneEmitComponent>WithGeneratedComponents(IEnumerable<SceneEmitComponent>Declared,bool AddSampleSpatialBounds){
         var Components=ImmutableArray.CreateBuilder<SceneEmitComponent>();
-
         bool HasTransform=false;
         bool HasRenderableMesh=false;
         bool HasSpatialBounds=false;
@@ -72,7 +66,6 @@ internal static class SceneModelBridge {
                 ||string.Equals(Component.TypeFullyQualifiedName,"global::AIGameEngine.Runtime.Windows.PrimitiveMesh",StringComparison.Ordinal);
             HasSpatialBounds|=string.Equals(Component.TypeFullyQualifiedName,"global::AIGameEngine.Entities.SpatialBounds",StringComparison.Ordinal);
         }
-
         // サンプル実行ファイルは、生成時にレンダリング可能なSceneノードをグローバルインデックスへ登録する。
         // 生成するコンポーネントは明示的かつ決定的である。実行時のメッシュ境界を推測して追加することはない。
         if(AddSampleSpatialBounds&&HasTransform&&HasRenderableMesh&&!HasSpatialBounds){
@@ -80,19 +73,16 @@ internal static class SceneModelBridge {
                 "global::AIGameEngine.Entities.SpatialBounds",
                 "global::AIGameEngine.Entities.SpatialBounds.UnitCube"));
         }
-
         return Components.ToImmutable();
     }
-
     /// <summary>
     /// <c>NodePath</c>から生成コードのローカル変数名を作る(<c>Node</c>/<c>Node_0</c>/<c>Node_0_1</c>)。
     /// <c>Name</c>を使わないのは、識別子である保証がまったく無いため(省略可能で、空白も日本語も入る)。
     /// </summary>
     internal static string BuildLocalName(NodePath Path){
         if(Path.IsRoot){
-            return "Node";
+            return"Node";
         }
-
-        return "Node_"+string.Join("_",Path.Indices);
+        return"Node_"+string.Join("_",Path.Indices);
     }
 }

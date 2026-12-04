@@ -1,13 +1,10 @@
 using System.Runtime.CompilerServices;
 using AIGameEngine.Numerics;
 using PhysicsComponents=AIGameEngine.Runtime.Components.Physics;
-
 namespace AIGameEngine.Runtime.Physics;
-
-public static partial class Physics<T> where T:unmanaged {
+public static partial class Physics<T>where T:unmanaged{
     /// <summary>二剛体の中心間距離を保つ拘束。Stabilization は1ステップで補正する距離誤差の割合。</summary>
     public readonly record struct DistanceConstraint(T RestLength,T Stabilization);
-
     /// <summary>同じ参照座標系の動的剛体に対する速度拘束。位置は変更せず、第2剛体へ適用した軸方向の力積を返す。</summary>
     public static bool TryApplyDistanceConstraint<TMath>(
         ref PhysicsComponents.Physics<T>.Velocity FirstVelocity,ref PhysicsComponents.Physics<T>.Velocity SecondVelocity,
@@ -63,34 +60,29 @@ public static partial class Physics<T> where T:unmanaged {
         ImpulseOnSecond=Impulse;
         return true;
     }
-
     public readonly record struct DistanceAnchor(Space<T>.Position Center,Space<T>.Rotation Rotation,
         Space<T>.Vector3 LocalOffset,PhysicsComponents.Physics<T>.RigidBody Body,PhysicsComponents.Physics<T>.PrincipalInertia Inertia){
         /// <summary>参照座標系に固定する。固定側には質量と慣性の設定が不要。</summary>
-        public bool IsFixed { get; init; }
+        public bool IsFixed{get;init;}
     }
-
     public readonly record struct DistanceAnchorMotion(PhysicsComponents.Physics<T>.Velocity Linear,
         PhysicsComponents.Physics<T>.AngularVelocity Angular,PhysicsComponents.Physics<T>.LinearImpulseRemainder LinearRemainder,
         PhysicsComponents.Physics<T>.AngularImpulseRemainder AngularRemainder);
-
     /// <summary>固定ステップの開始時点における剛体の姿勢と物理特性。</summary>
     public readonly record struct DistanceConstraintBody(Space<T>.Position Center,Space<T>.Rotation Rotation,
         PhysicsComponents.Physics<T>.RigidBody Body,PhysicsComponents.Physics<T>.PrincipalInertia Inertia,bool IsFixed=false){
         internal DistanceAnchor AtOffset(Space<T>.Vector3 Offset)=>new(Center,Rotation,Offset,Body,Inertia){IsFixed=this.IsFixed};
     }
-
     /// <summary>拘束の両端は剛体の添字で参照し、接続点を各剛体の主慣性軸で指定する。</summary>
     public readonly record struct DistanceConstraintLink(ulong StableId,int FirstIndex,int SecondIndex,
         Space<T>.Vector3 FirstOffset,Space<T>.Vector3 SecondOffset,DistanceConstraint Constraint);
-
     /// <summary>
     /// 拘束を安定 ID の昇順で反復し、隣接する拘束間で速度を共有する。
     /// 作業領域は運動状態と重ねず、全反復が成功したときだけ運動状態へ書き戻す。
     /// </summary>
-    public static bool TrySolveDistanceConstraints<TMath>(ReadOnlySpan<DistanceConstraintBody> Bodies,
-        Span<DistanceAnchorMotion> Motion,ReadOnlySpan<DistanceConstraintLink> Links,
-        Span<DistanceAnchorMotion> WorkingMotion,T Seconds,int Iterations)
+    public static bool TrySolveDistanceConstraints<TMath>(ReadOnlySpan<DistanceConstraintBody>Bodies,
+        Span<DistanceAnchorMotion>Motion,ReadOnlySpan<DistanceConstraintLink>Links,
+        Span<DistanceAnchorMotion>WorkingMotion,T Seconds,int Iterations)
         where TMath:struct,IScalarMath<T>{
         if(Bodies.Length!=Motion.Length||WorkingMotion.Length<Motion.Length||WorkingMotion.Overlaps(Motion)
             ||Iterations<=0||!TMath.IsFinite(Seconds)||TMath.Compare(Seconds,TMath.Zero)<=0){
@@ -105,7 +97,6 @@ public static partial class Physics<T> where T:unmanaged {
             }
         }
         if(Links.IsEmpty){return true;}
-
         var Working=WorkingMotion[..Motion.Length];
         Motion.CopyTo(Working);
         for(var Iteration=0;Iteration<Iterations;Iteration++){
@@ -121,7 +112,6 @@ public static partial class Physics<T> where T:unmanaged {
         Working.CopyTo(Motion);
         return true;
     }
-
     /// <summary>主慣性軸のローカルアンカーを結ぶ距離拘束。第2アンカーへ作用する軸方向の力積を返し、固定側の状態は保持する。</summary>
     public static bool TryApplyAnchoredDistanceConstraint<TMath>(ref DistanceAnchorMotion FirstMotion,ref DistanceAnchorMotion SecondMotion,
         in DistanceAnchor First,in DistanceAnchor Second,in DistanceConstraint Constraint,T Seconds,out T ImpulseOnSecond)
@@ -165,7 +155,6 @@ public static partial class Physics<T> where T:unmanaged {
             ||!TMath.TryAdd(LinearClosing,AngularClosing,out var Closing)
             ||!TMath.TrySubtract(Closing,TargetClosing,out var Change)){return false;}
         if(TMath.Compare(Change,Zero)==0){return true;}
-
         // J M^-1 J^T のうち並進項は換算質量の逆数。質量の逆数を直接作らずに解く。
         var Reduced=First.IsFixed?SecondMass:FirstMass;
         if((!First.IsFixed&&!Second.IsFixed&&!TryReducedMass<TMath>(FirstMass,SecondMass,out Reduced))
@@ -187,7 +176,6 @@ public static partial class Physics<T> where T:unmanaged {
         ImpulseOnSecond=Impulse;
         return true;
     }
-
     private static bool TryReferenceOffset<TMath>(in DistanceAnchor Anchor,out Space<T>.Vector3 Offset)
         where TMath:struct,IScalarMath<T>{
         var One=TMath.One;
@@ -195,12 +183,10 @@ public static partial class Physics<T> where T:unmanaged {
         return Space<T>.TryCreateAffineTransform<TMath>(new(default,Anchor.Rotation,new(One,One,One)),out var Pose)
             &&Pose.TryTransformVector<TMath>(Anchor.LocalOffset,out Offset);
     }
-
-    private static bool TryAnchorOffsetAxis<TMath>(T Delta,T ArmA,T ArmB,out T Offset) where TMath:struct,IScalarMath<T>{
+    private static bool TryAnchorOffsetAxis<TMath>(T Delta,T ArmA,T ArmB,out T Offset)where TMath:struct,IScalarMath<T>{
         Offset=default;
         return TMath.TrySubtract(ArmB,ArmA,out var Difference)&&TMath.TryAdd(Delta,Difference,out Offset);
     }
-
     private static bool TryAnchorAngularTerms<TMath>(in DistanceAnchorMotion Motion,in DistanceAnchor Anchor,in Space<T>.Vector3 Arm,
         in PhysicsComponents.Physics<T>.LinearImpulse Axis,out T Closing,out T Compliance)
         where TMath:struct,IScalarMath<T>{
@@ -220,16 +206,14 @@ public static partial class Physics<T> where T:unmanaged {
             &&TryAngularDot<TMath>(AxisSpeed,Jacobian,out Compliance)
             &&TMath.Compare(Compliance,TMath.Zero)>=0;
     }
-
     private static bool TryAngularDot<TMath>(in PhysicsComponents.Physics<T>.AngularVelocity Speed,
-        in PhysicsComponents.Physics<T>.AngularImpulse Jacobian,out T Dot) where TMath:struct,IScalarMath<T>{
+        in PhysicsComponents.Physics<T>.AngularImpulse Jacobian,out T Dot)where TMath:struct,IScalarMath<T>{
         Dot=default;
         return TMath.TryMultiply(Speed.R,Jacobian.R,out var R)&&TMath.TryMultiply(Speed.U,Jacobian.U,out var U)
             &&TMath.TryMultiply(Speed.F,Jacobian.F,out var F)&&TMath.TryAdd(R,U,out var RU)&&TMath.TryAdd(RU,F,out Dot);
     }
-
     private static bool TryApplyAnchorImpulse<TMath>(in DistanceAnchorMotion Motion,in DistanceAnchor Anchor,in Space<T>.Vector3 Arm,
-        in PhysicsComponents.Physics<T>.LinearImpulse Impulse,out DistanceAnchorMotion Result) where TMath:struct,IScalarMath<T>{
+        in PhysicsComponents.Physics<T>.LinearImpulse Impulse,out DistanceAnchorMotion Result)where TMath:struct,IScalarMath<T>{
         Result=Motion;
         if(Anchor.IsFixed){return true;}
         var Linear=Motion.Linear;

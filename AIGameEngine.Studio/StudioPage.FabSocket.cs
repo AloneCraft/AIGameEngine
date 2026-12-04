@@ -1,13 +1,10 @@
 using System.Net;
 using System.Net.Sockets;
 using System.Text.Json;
-
 namespace AIGameEngine.Studio;
-
-internal static class FabSocket {
+internal static class FabSocket{
     private const int MaxPayloadBytes=1_048_576;
-
-    internal static int? ReadLauncherPort(){
+    internal static int?ReadLauncherPort(){
         string Folder;
         if(OperatingSystem.IsWindows()){
             Folder=Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
@@ -19,8 +16,7 @@ internal static class FabSocket {
         if(string.IsNullOrEmpty(Folder)){return null;}
         return ReadLauncherPort(Path.Combine(Folder,"FabPlugins","settings_v1.json"));
     }
-
-    internal static int? ReadLauncherPort(string SettingsPath){
+    internal static int?ReadLauncherPort(string SettingsPath){
         try{
             using var Stream=File.Open(SettingsPath,FileMode.Open,FileAccess.Read,FileShare.ReadWrite|FileShare.Delete);
             using var Document=JsonDocument.Parse(Stream);
@@ -28,7 +24,7 @@ internal static class FabSocket {
                 &&Document.RootElement.TryGetProperty("plugins",out var Plugins)&&Plugins.ValueKind==JsonValueKind.Object
                 &&Plugins.TryGetProperty("socketExport",out var Socket)&&Socket.ValueKind==JsonValueKind.Object
                 &&Socket.TryGetProperty("port",out var Port)&&Port.ValueKind==JsonValueKind.Number
-                &&Port.TryGetInt32(out int Number)&&Number is >=1024 and <=65535){
+                &&Port.TryGetInt32(out int Number)&&Number is>=1024 and<=65535){
                 return Number;
             }
         }catch(IOException){
@@ -37,21 +33,18 @@ internal static class FabSocket {
         }
         return null;
     }
-
     internal static TcpListener Listen(int Port){
         var Listener=new TcpListener(IPAddress.Loopback,Port);
         Listener.Start(backlog:1);
         return Listener;
     }
-
-    internal static async Task<string[]> ReceiveAsync(TcpListener Listener,CancellationToken Token){
+    internal static async Task<string[]>ReceiveAsync(TcpListener Listener,CancellationToken Token){
         while(true){
             using var Client=await Listener.AcceptTcpClientAsync(Token).ConfigureAwait(false);
-            if(await ReadExportAsync(Client,Token).ConfigureAwait(false) is { } Paths){return Paths;}
+            if(await ReadExportAsync(Client,Token).ConfigureAwait(false)is{}Paths){return Paths;}
         }
     }
-
-    private static async Task<string[]?> ReadExportAsync(TcpClient Client,CancellationToken Token){
+    private static async Task<string[]?>ReadExportAsync(TcpClient Client,CancellationToken Token){
         using var ReadTimeout=CancellationTokenSource.CreateLinkedTokenSource(Token);
         ReadTimeout.CancelAfter(TimeSpan.FromSeconds(15));
         using var Stream=Client.GetStream();
@@ -81,17 +74,15 @@ internal static class FabSocket {
         if(Length==0){return null;}
         throw new InvalidDataException("Fab の送信データが空、不完全、または 1 MiB を超えています。");
     }
-
     internal static bool IsModel(string PathName)=>
-        Path.GetExtension(PathName).ToLowerInvariant() is ".blend" or ".fbx" or ".glb" or ".gltf";
-
-    private static bool TryReadPaths(ReadOnlySpan<byte> Payload,out string[] Paths){
+        Path.GetExtension(PathName).ToLowerInvariant()is".blend"or".fbx"or".glb"or".gltf";
+    private static bool TryReadPaths(ReadOnlySpan<byte>Payload,out string[]Paths){
         Paths=[];
         if(Payload.Length<3){return false;}
         if(Payload.StartsWith(new byte[]{0xef,0xbb,0xbf})){Payload=Payload[3..];}
         var Reader=new Utf8JsonReader(Payload,isFinalBlock:false,state:default);
         if(!Reader.Read()){return false;}
-        if(Reader.TokenType is not (JsonTokenType.StartArray or JsonTokenType.StartObject)){throw new JsonException();}
+        if(Reader.TokenType is not(JsonTokenType.StartArray or JsonTokenType.StartObject)){throw new JsonException();}
         if(!JsonDocument.TryParseValue(ref Reader,out var Document)){return false;}
         using(Document){
             var Models=new HashSet<string>(OperatingSystem.IsWindows()?StringComparer.OrdinalIgnoreCase:StringComparer.Ordinal);
@@ -100,8 +91,7 @@ internal static class FabSocket {
         }
         return true;
     }
-
-    private static void CollectModels(JsonElement Value,string? Folder,HashSet<string> Models){
+    private static void CollectModels(JsonElement Value,string?Folder,HashSet<string>Models){
         switch(Value.ValueKind){
         case JsonValueKind.Object:
             foreach(var Property in Value.EnumerateObject()){
@@ -132,7 +122,6 @@ internal static class FabSocket {
             break;
         }
     }
-
     private static bool IsLocalAbsolutePath(string PathName)=>
         Path.IsPathFullyQualified(PathName)&&PathName.IndexOfAny(Path.GetInvalidPathChars())<0
         &&!PathName.StartsWith("//",StringComparison.Ordinal)&&!PathName.StartsWith(@"\\",StringComparison.Ordinal);

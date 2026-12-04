@@ -3,7 +3,7 @@ using System.IO.Compression;
 using System.Text;
 namespace AIGameEngine.Engine.Content.Tiles;
 /// <summary>タイルの値の詰め方。</summary>
-public enum TileSampleEncoding:byte {
+public enum TileSampleEncoding:byte{
     /// <summary>32 ビットの浮動小数（標高など）。</summary>
     Float32=0,
     /// <summary>0〜1 を 16 ビットに（色）。</summary>
@@ -12,7 +12,7 @@ public enum TileSampleEncoding:byte {
     UNorm8=2,
 }
 /// <summary>画像の並べ方（地図の投影）。</summary>
-public enum TileProjection:byte {
+public enum TileProjection:byte{
     /// <summary>平らな面（x と y がそのまま位置）。</summary>
     Planar=0,
     /// <summary>経緯度の等間隔（正距円筒）。列は西から東、行は北から南。画素の中心で登録。</summary>
@@ -23,7 +23,7 @@ public enum TileProjection:byte {
 /// <see cref="West"/>〜<see cref="South"/> は正距円筒なら度（画素の外の縁）、平らなら位置の範囲（メートル）。
 /// </summary>
 public sealed record TilePyramidHeader(int Width,int Height,int Channels,int TileSize,int LevelCount,TileSampleEncoding Encoding,TileProjection Projection,
-    float West,float East,float North,float South,float?NoData,string Unit) {
+    float West,float East,float North,float South,float?NoData,string Unit){
     public int LevelWidth(int Level)=>Math.Max(1,(int)(((long)this.Width+(1L<<Level)-1)>>Level));
     public int LevelHeight(int Level)=>Math.Max(1,(int)(((long)this.Height+(1L<<Level)-1)>>Level));
     public int TilesAcross(int Level)=>(this.LevelWidth(Level)+this.TileSize-1)/this.TileSize;
@@ -39,7 +39,7 @@ public readonly record struct TileKey(int Level,int X,int Y);
 /// </list>
 /// 同じ入力から同じバイト列になる（前処理の約束）。
 /// </summary>
-public sealed class TilePyramid:IDisposable {
+public sealed class TilePyramid:IDisposable{
     public const string IndexExtension=".cgetiles";
     public const string PackExtension=".cgetilepack";
     public const int FormatVersion=1;
@@ -53,16 +53,16 @@ public sealed class TilePyramid:IDisposable {
         this.Index=Index;
         this.Pack=Pack;
     }
-    public TilePyramidHeader Header { get; }
+    public TilePyramidHeader Header{get;}
     public int TileCount=>this.Index.Count;
     /// <summary>覚えておくタイルの数（使っていないのが最も古いものから捨てる）。</summary>
-    public int CacheCapacity { get;set; }=256;
+    public int CacheCapacity{get;set;}=256;
     /// <summary>索引のパスから開く（まとめファイルは同じ名前で拡張子が <see cref="PackExtension"/>）。</summary>
     public static TilePyramid Open(string IndexPath){
         using var Reader=new BinaryReader(File.OpenRead(IndexPath),Encoding.UTF8);
-        if(!Reader.ReadBytes(8).AsSpan().SequenceEqual(Magic)){ throw new InvalidDataException($"'{IndexPath}' is not a tile pyramid index."); }
+        if(!Reader.ReadBytes(8).AsSpan().SequenceEqual(Magic)){throw new InvalidDataException($"'{IndexPath}' is not a tile pyramid index.");}
         var Version=Reader.ReadInt32();
-        if(Version!=FormatVersion){ throw new InvalidDataException($"'{IndexPath}' has tile pyramid version {Version}; {FormatVersion} is read."); }
+        if(Version!=FormatVersion){throw new InvalidDataException($"'{IndexPath}' has tile pyramid version {Version}; {FormatVersion} is read.");}
         var Header=ReadHeader(Reader);
         var Count=Reader.ReadInt32();
         var Index=new Dictionary<TileKey,(long,int)>(Count);
@@ -81,7 +81,7 @@ public sealed class TilePyramid:IDisposable {
             this.CacheOrder.AddLast(Key);
             return Cached;
         }
-        if(!this.Index.TryGetValue(Key,out var Where)){ return null; }
+        if(!this.Index.TryGetValue(Key,out var Where)){return null;}
         var Compressed=new byte[Where.Length];
         lock(this.Pack){
             this.Pack.Position=Where.Offset;
@@ -115,9 +115,9 @@ public sealed class TilePyramid:IDisposable {
         for(var Dy=0;Dy<2;Dy++){
             for(var Dx=0;Dx<2;Dx++){
                 var W=(Dx==0?1f-Tx:Tx)*(Dy==0?1f-Ty:Ty);
-                if(W<=0f){ continue; }
+                if(W<=0f){continue;}
                 var Value=this.Texel(Level,X0+Dx,Y0+Dy,Width,Height,Channel);
-                if(float.IsNaN(Value)){ continue; }
+                if(float.IsNaN(Value)){continue;}
                 Sum+=Value*W;
                 Weight+=W;
             }
@@ -130,9 +130,9 @@ public sealed class TilePyramid:IDisposable {
         Y=Math.Clamp(Y,0,Height-1);
         var Size=this.Header.TileSize;
         var Tile=this.ReadTile(new TileKey(Level,X/Size,Y/Size));
-        if(Tile is null){ return float.NaN; }
+        if(Tile is null){return float.NaN;}
         var Value=Tile[((Y%Size)*Size+X%Size)*this.Header.Channels+Channel];
-        return this.Header.NoData is{ }NoData&&Value==NoData?float.NaN:Value;
+        return this.Header.NoData is{}NoData&&Value==NoData?float.NaN:Value;
     }
     internal static float[]DecodeTile(byte[]Compressed,int Samples,TileSampleEncoding Encoding){
         var Bytes=Samples*BytesPerSample(Encoding);
@@ -142,7 +142,7 @@ public sealed class TilePyramid:IDisposable {
         }
         var Result=new float[Samples];
         for(var Index=0;Index<Samples;Index++){
-            Result[Index]=Encoding switch {
+            Result[Index]=Encoding switch{
                 TileSampleEncoding.Float32=>BinaryPrimitives.ReadSingleLittleEndian(Raw.AsSpan(Index*4)),
                 TileSampleEncoding.UNorm16=>BinaryPrimitives.ReadUInt16LittleEndian(Raw.AsSpan(Index*2))/65535f,
                 _=>Raw[Index]/255f,
@@ -166,7 +166,7 @@ public sealed class TilePyramid:IDisposable {
         }
         return Output.ToArray();
     }
-    public static int BytesPerSample(TileSampleEncoding Encoding)=>Encoding switch { TileSampleEncoding.Float32=>4,TileSampleEncoding.UNorm16=>2,_=>1 };
+    public static int BytesPerSample(TileSampleEncoding Encoding)=>Encoding switch{TileSampleEncoding.Float32=>4,TileSampleEncoding.UNorm16=>2,_=>1};
     /// <summary>索引を書く（前処理が使う）。<paramref name="Entries"/> はキーの順に並べて渡す。</summary>
     public static void WriteIndex(string IndexPath,TilePyramidHeader Header,IReadOnlyList<(TileKey Key,long Offset,int Length)>Entries){
         using var Writer=new BinaryWriter(File.Create(IndexPath),Encoding.UTF8);
@@ -187,7 +187,7 @@ public sealed class TilePyramid:IDisposable {
         Writer.Write(Header.NoData??0f);
         Writer.Write(Header.Unit);
         Writer.Write(Entries.Count);
-        foreach(var (Key,Offset,Length) in Entries){
+        foreach(var(Key,Offset,Length)in Entries){
             Writer.Write(Key.Level);
             Writer.Write(Key.X);
             Writer.Write(Key.Y);
@@ -210,7 +210,7 @@ public sealed class TilePyramid:IDisposable {
         var HasNoData=Reader.ReadBoolean();
         var NoData=Reader.ReadSingle();
         var Unit=Reader.ReadString();
-        if(Width<=0||Height<=0||Channels<=0||TileSize<=0||Levels<=0){ throw new InvalidDataException("The tile pyramid header is invalid."); }
+        if(Width<=0||Height<=0||Channels<=0||TileSize<=0||Levels<=0){throw new InvalidDataException("The tile pyramid header is invalid.");}
         return new TilePyramidHeader(Width,Height,Channels,TileSize,Levels,Encoding,Projection,West,East,North,South,HasNoData?NoData:null,Unit);
     }
     public void Dispose()=>this.Pack.Dispose();

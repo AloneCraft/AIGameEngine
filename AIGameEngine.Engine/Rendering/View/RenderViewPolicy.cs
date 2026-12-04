@@ -1,7 +1,7 @@
 using System.Numerics;
 namespace AIGameEngine.Engine.Rendering.View;
 /// <summary>L5 投影方針。ビューの投影に対応する対数深度を選ぶ。</summary>
-public static class RenderViewPolicy {
+public static class RenderViewPolicy{
     public static RenderViewSource FromCameraSource(in RenderCamera Camera,float AspectRatioOverride=0f)=>
         RenderViewSource.Perspective(Camera.GetView(),Camera.GetEyePosition(),
             new(Camera.FovYRadians,Camera.NearZ,Camera.FarZ,Camera.RadialTransitionMeters),Camera.ExposureEv100,AspectRatioOverride);

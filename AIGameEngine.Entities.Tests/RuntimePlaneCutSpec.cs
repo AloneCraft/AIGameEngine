@@ -1,11 +1,8 @@
 using AIGameEngine.Entities;
 using AIGameEngine.Runtime.Physics;
-
 namespace AIGameEngine.Entities.Tests;
-
-public sealed class RuntimePlaneCutSpec {
-    [Fact]
-    public void DifferentImpactPositionsProduceDifferentPlanesAndMirroredFractures(){
+public sealed class RuntimePlaneCutSpec{
+    [Fact]public void DifferentImpactPositionsProduceDifferentPlanesAndMirroredFractures(){
         var Left=BreakAt(-1);
         var Right=BreakAt(1);
         Assert.True(Left.Cut.Negative.Fragment.Mass>Left.Cut.Positive.Fragment.Mass);
@@ -14,8 +11,7 @@ public sealed class RuntimePlaneCutSpec {
         Assert.Equal(Left.Cut.Positive.Fragment.Mass,Right.Cut.Positive.Fragment.Mass);
         Assert.True(Left.Cut.Positive.Fragment.LocalCenter.R<LogicalScalar.Zero);
         Assert.True(Right.Cut.Positive.Fragment.LocalCenter.R>LogicalScalar.Zero);
-
-        static (PlaneCutResult Cut,Logical.Vector3 Normal) BreakAt(int Side){
+        static(PlaneCutResult Cut,Logical.Vector3 Normal)BreakAt(int Side){
             var World=new DeterministicPhysicsWorld();
             var Wall=new Entity(1,1);
             var Center=new Logical.Vector3(100,100,100);
@@ -23,12 +19,10 @@ public sealed class RuntimePlaneCutSpec {
             Assert.Equal(PhysicsUpdateStatus.Success,World.Upsert(PhysicsBodyDescription.CreateStaticBox(Wall,Center,new(2,1,Half))));
             Assert.True(World.TryBuildImpactCutPlane(Wall,Center+new Logical.Vector3(Side,0,-Half),-Logical.Vector3.UnitF,out var Point,out var Normal));
             Assert.True(World.TryCutConvexBody(Wall,new(2,1),new(3,1),Point,Normal,1,out var Cut,out var Error),Error);
-            return (Cut!,Normal);
+            return(Cut!,Normal);
         }
     }
-
-    [Fact]
-    public void ImpactSeparationAddsNoNetMomentumAndMovesThePartsApart(){
+    [Fact]public void ImpactSeparationAddsNoNetMomentumAndMovesThePartsApart(){
         var World=new DeterministicPhysicsWorld();
         var Wall=new Entity(1,1);
         Assert.Equal(PhysicsUpdateStatus.Success,World.Upsert(PhysicsBodyDescription.CreateStaticBox(Wall,default,new(1,1,1))));
@@ -39,14 +33,11 @@ public sealed class RuntimePlaneCutSpec {
         Assert.Equal(Logical.Vector3.Zero,Left*Cut.Negative.RigidBody!.Value.Mass+Right*Cut.Positive.RigidBody!.Value.Mass);
         Assert.Equal(new Logical.Vector3(2,0,0),Right-Left);
     }
-
-    [Fact]
-    public void RecutKeepsAnEarlierCutSurfaceInTheInteriorMaterialSlot(){
+    [Fact]public void RecutKeepsAnEarlierCutSurfaceInTheInteriorMaterialSlot(){
         Assert.True(PrefractureCooker.TryCutBox(new(1,1,1),"first",default,Logical.Vector3.UnitR,1,out var First,out var Error),Error);
         var Source=First!.Positive;
         Assert.True(PrefractureCooker.TryCutConvex(Source.Collision,"second",default,Logical.Vector3.UnitF,1,
             out var Second,out Error,Source.Mesh),Error);
-
         foreach(var Piece in new[]{Second!.Negative,Second.Positive}){
             var Mesh=Piece.Mesh;
             var OldFace=0;
@@ -71,9 +62,7 @@ public sealed class RuntimePlaneCutSpec {
             Assert.Equal(2,NewFace);
         }
     }
-
-    [Fact]
-    public void SplitBoxProducesCappedBodiesThatCollideAndCanBeCutAgain(){
+    [Fact]public void SplitBoxProducesCappedBodiesThatCollideAndCanBeCutAgain(){
         var World=new DeterministicPhysicsWorld();
         var Source=new Entity(1,1);
         var Negative=new Entity(2,1);
@@ -82,7 +71,6 @@ public sealed class RuntimePlaneCutSpec {
         var Center=new Logical.Vector3(0,3,0);
         Assert.Equal(PhysicsUpdateStatus.Success,World.Upsert(PhysicsBodyDescription.CreateStaticBox(Source,Center,new(1,1,1))));
         Assert.Equal(PhysicsUpdateStatus.Success,World.Upsert(PhysicsBodyDescription.CreateStaticBox(Floor,new(0,-1,0),new(10,1,10))));
-
         Assert.True(World.TryCutConvexBody(Source,Negative,Positive,Center,Logical.Vector3.UnitR,1,out var Cut,out var Error),Error);
         Assert.False(World.TryGetBodyState(Source,out _));
         Assert.Equal(3,World.BodyCount);
@@ -94,7 +82,6 @@ public sealed class RuntimePlaneCutSpec {
         var Half=LogicalScalar.FromRatio(1,2);
         Assert.Equal(new Logical.Vector3(-Half,3,0),Left.Position);
         Assert.Equal(new Logical.Vector3(Half,3,0),Right.Position);
-
         var Contacted=new HashSet<Entity>();
         for(ulong Tick=1;Tick<=200;Tick++){
             World.Step(Tick,64);
@@ -111,14 +98,12 @@ public sealed class RuntimePlaneCutSpec {
         Assert.False(World.TryGetBodyState(Positive,out _));
         Assert.Equal(4,World.BodyCount);
     }
-
-    [Fact]
-    public void TangentCutOrOccupiedDestinationPreservesTheSourceAndShapeCatalog(){
+    [Fact]public void TangentCutOrOccupiedDestinationPreservesTheSourceAndShapeCatalog(){
         var World=new DeterministicPhysicsWorld();
         var Source=new Entity(1,1);
         var Occupied=new Entity(2,1);
-        var Body=PhysicsBodyDescription.CreateDynamicBox(Source,new(5,3,2),new(1,1,1),7) with {
-            Velocity=new PhysicsVelocity {Linear=new(1,0,2),Angular=new(0,0,1)}
+        var Body=PhysicsBodyDescription.CreateDynamicBox(Source,new(5,3,2),new(1,1,1),7)with{
+            Velocity=new PhysicsVelocity{Linear=new(1,0,2),Angular=new(0,0,1)}
         };
         Assert.Equal(PhysicsUpdateStatus.Success,World.Upsert(Body));
         Assert.Equal(PhysicsUpdateStatus.Success,World.Upsert(PhysicsBodyDescription.CreateStaticBox(Occupied,default,new(1,1,1))));
@@ -131,7 +116,6 @@ public sealed class RuntimePlaneCutSpec {
         Assert.Equal(Before,After);
         Assert.Equal(2,World.BodyCount);
         Assert.Equal(0,World.Shapes.Count);
-
         Assert.True(World.TryCutConvexBody(Source,new(3,1),new(4,1),Body.Position,Logical.Vector3.UnitR,1,out _,out var Error),Error);
         Assert.True(World.TryGetBodyState(new(4,1),out var Fragment));
         Assert.Equal(Body.Velocity.Linear+Logical.Vector3.Cross(Body.Velocity.Angular,Fragment.Position-Body.Position),Fragment.Velocity.Linear);

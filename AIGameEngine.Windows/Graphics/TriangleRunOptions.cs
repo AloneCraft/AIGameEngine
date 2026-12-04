@@ -1,33 +1,21 @@
 namespace AIGameEngine.Windows.Graphics;
-
-public sealed class TriangleRunOptions {
-    public int?Frames { get; init;}
-
-    public int Width { get; init;}=1280;
-
-    public int Height { get; init;}=720;
-
-    public bool Hidden { get; init;}
-
-    public bool UseWarp { get; init;}
-
-    public bool EnableDebugLayer { get; init;}
-
-    public bool EnableGpuValidation { get; init;}
-
-    public bool Verify { get; init;}
+public sealed class TriangleRunOptions{
+    public int?Frames{get;init;}
+    public int Width{get;init;}=1280;
+    public int Height{get;init;}=720;
+    public bool Hidden{get;init;}
+    public bool UseWarp{get;init;}
+    public bool EnableDebugLayer{get;init;}
+    public bool EnableGpuValidation{get;init;}
+    public bool Verify{get;init;}
 }
-
 public sealed record TriangleOptionsParseResult(bool Success,TriangleRunOptions?Options,string?Error){
     public static TriangleOptionsParseResult Ok(TriangleRunOptions Options)=>new(true,Options,null);
-
     public static TriangleOptionsParseResult Fail(string Error)=>new(false,null,Error);
 }
-
-public static class TriangleOptionsParser {
+public static class TriangleOptionsParser{
     public static TriangleOptionsParseResult Parse(IReadOnlyList<string>Args){
         ArgumentNullException.ThrowIfNull(Args);
-
         int?Frames=null;
         var Width=1280;
         var Height=720;
@@ -36,11 +24,10 @@ public static class TriangleOptionsParser {
         var EnableDebugLayer=false;
         var EnableGpuValidation=false;
         var Verify=false;
-
         for(var I=0;I<Args.Count;I++){
             var Arg=Args[I];
             switch(Arg){
-                case "--frames":{
+                case"--frames":{
                         if(!TryReadIntValue(Args,ref I,out var Value)){
                             return TriangleOptionsParseResult.Fail("--frames requires an integer value.");
                         }
@@ -50,8 +37,7 @@ public static class TriangleOptionsParser {
                         Frames=Value;
                         break;
                     }
-
-                case "--width":{
+                case"--width":{
                         if(!TryReadIntValue(Args,ref I,out var Value)){
                             return TriangleOptionsParseResult.Fail("--width requires an integer value.");
                         }
@@ -61,8 +47,7 @@ public static class TriangleOptionsParser {
                         Width=Value;
                         break;
                     }
-
-                case "--height":{
+                case"--height":{
                         if(!TryReadIntValue(Args,ref I,out var Value)){
                             return TriangleOptionsParseResult.Fail("--height requires an integer value.");
                         }
@@ -72,32 +57,25 @@ public static class TriangleOptionsParser {
                         Height=Value;
                         break;
                     }
-
-                case "--hidden":
+                case"--hidden":
                     Hidden=true;
                     break;
-
-                case "--warp":
+                case"--warp":
                     UseWarp=true;
                     break;
-
-                case "--debug-layer":
+                case"--debug-layer":
                     EnableDebugLayer=true;
                     break;
-
-                case "--gpu-validation":
+                case"--gpu-validation":
                     EnableGpuValidation=true;
                     break;
-
-                case "--verify":
+                case"--verify":
                     Verify=true;
                     break;
-
                 default:
                     return TriangleOptionsParseResult.Fail($"Unknown option: {Arg}");
             }
         }
-
         TriangleRunOptions Options=new(){
             Frames=Frames,
             Width=Width,
@@ -108,16 +86,13 @@ public static class TriangleOptionsParser {
             EnableGpuValidation=EnableGpuValidation,
             Verify=Verify,
         };
-
         return TriangleOptionsParseResult.Ok(Options);
     }
-
     private static bool TryReadIntValue(IReadOnlyList<string>Args,ref int Index,out int Value){
         if(Index+1>=Args.Count||!int.TryParse(Args[Index+1],out Value)){
             Value=0;
             return false;
         }
-
         Index++;
         return true;
     }

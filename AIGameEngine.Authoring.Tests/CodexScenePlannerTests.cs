@@ -1,11 +1,8 @@
 using System.Diagnostics;
 using System.Text;
-
 namespace AIGameEngine.Authoring.Tests;
-
-public sealed class CodexScenePlannerTests {
-    [Fact,Trait("Category","Unit")]
-    public async Task StreamsDiagnosticsAndReturnsOnlyFinalAgentMessage(){
+public sealed class CodexScenePlannerTests{
+    [Fact,Trait("Category","Unit")]public async Task StreamsDiagnosticsAndReturnsOnlyFinalAgentMessage(){
         var Diagnostics=new CaptureProgress();
         var Child=Fixture(
             """
@@ -24,9 +21,7 @@ public sealed class CodexScenePlannerTests {
         Assert.Equal("a plan",Answer);
         Assert.Contains(Diagnostics.Messages,Line=>Line.Contains("診断",StringComparison.Ordinal));
     }
-
-    [Fact,Trait("Category","Unit")]
-    public async Task ReportsNonzeroExitAndDoesNotExposeRawStderr(){
+    [Fact,Trait("Category","Unit")]public async Task ReportsNonzeroExitAndDoesNotExposeRawStderr(){
         var Child=Fixture("[void][Console]::In.ReadToEnd(); [Console]::Error.WriteLine('fixture-secret'); exit 7",
             "cat >/dev/null; echo fixture-secret >&2; exit 7");
         var Failure=await Assert.ThrowsAsync<IOException>(()=>CodexScenePlanner.RunAsync(
@@ -34,17 +29,13 @@ public sealed class CodexScenePlannerTests {
         Assert.Contains("7",Failure.Message);
         Assert.DoesNotContain("fixture-secret",Failure.Message);
     }
-
-    [Fact,Trait("Category","Unit")]
-    public async Task RejectsProposalFromAToolUsingRun(){
+    [Fact,Trait("Category","Unit")]public async Task RejectsProposalFromAToolUsingRun(){
         const string Event="""{"type":"item.started","item":{"type":"command_execution"}}""";
         var Child=Fixture($"[void][Console]::In.ReadToEnd(); [Console]::WriteLine('{Event}')",$"cat >/dev/null; echo '{Event}'");
         await Assert.ThrowsAsync<InvalidDataException>(()=>CodexScenePlanner.RunAsync(
             Child,"request",TimeSpan.FromSeconds(15),null,CancellationToken.None));
     }
-
-    [Fact,Trait("Category","Unit")]
-    public async Task DistinguishesDeadlineFromCallerCancellation(){
+    [Fact,Trait("Category","Unit")]public async Task DistinguishesDeadlineFromCallerCancellation(){
         var Deadline=Fixture("[void][Console]::In.ReadToEnd(); Start-Sleep -Seconds 30","cat >/dev/null; sleep 30");
         await Assert.ThrowsAsync<TimeoutException>(()=>CodexScenePlanner.RunAsync(
             Deadline,"request",TimeSpan.FromMilliseconds(250),null,CancellationToken.None));
@@ -53,7 +44,6 @@ public sealed class CodexScenePlannerTests {
         await Assert.ThrowsAnyAsync<OperationCanceledException>(()=>CodexScenePlanner.RunAsync(
             Cancelled,"request",TimeSpan.FromSeconds(15),null,Cancel.Token));
     }
-
     private static ProcessStartInfo Fixture(string PowerShell,string Unix){
         var Win=OperatingSystem.IsWindows();
         var Info=new ProcessStartInfo(Win?"powershell.exe":"/bin/sh"){
@@ -69,9 +59,8 @@ public sealed class CodexScenePlannerTests {
         }
         return Info;
     }
-
-    private sealed class CaptureProgress:IProgress<string> {
-        public System.Collections.Concurrent.ConcurrentQueue<string> Messages{get;}=new();
+    private sealed class CaptureProgress:IProgress<string>{
+        public System.Collections.Concurrent.ConcurrentQueue<string>Messages{get;}=new();
         public void Report(string Message)=>this.Messages.Enqueue(Message);
     }
 }

@@ -2,8 +2,7 @@ using System.Buffers.Binary;
 using System.Collections.Immutable;
 using System.Numerics;
 namespace AIGameEngine.Engine.Content.Models;
-
-internal ref partial struct ModelPayloadReader {
+internal ref partial struct ModelPayloadReader{
     internal static ModelMeshData ReadMesh(ReadOnlySpan<byte>Payload){
         var Reader=new ModelPayloadReader(Payload);
         Reader.RequireObject();
@@ -24,19 +23,16 @@ internal ref partial struct ModelPayloadReader {
         if(!Reader.Remaining.IsEmpty){throw new InvalidDataException("Trailing model payload data.");}
         return new(Name,Positions,Normals,Tangents,TextureCoordinates,Colors,Indices,Submeshes,DefaultMaterials,Influences,Morphs,Custom,Bounds);
     }
-
     private static ModelCustomStream ReadCustomStream(ref ModelPayloadReader Reader){
         Reader.RequireObject();
         var Components=Reader.ReadInt32();
         var Semantic=Reader.ReadText();
         return new(Semantic,Components,Reader.ReadArray(ReadScalar,sizeof(float)));
     }
-
     private ModelSkinInfluences ReadInfluences(){
         var Joints=this.ReadArray(ReadUShort,sizeof(ushort));
         return new(Joints,this.ReadArray(ReadScalar,sizeof(float)));
     }
-
     private static ModelMorphTarget ReadMorph(ref ModelPayloadReader Reader){
         Reader.RequireObject();
         var DefaultWeight=Reader.ReadSingle();
@@ -48,7 +44,6 @@ internal ref partial struct ModelPayloadReader {
         var Tangents=Reader.ReadArray(ReadVector,3*sizeof(float));
         return new(Name,Sparse,Positions,Normals,Tangents,DefaultWeight,InBetweens);
     }
-
     private static ModelMorphInBetween ReadInBetween(ref ModelPayloadReader Reader){
         Reader.RequireObject();
         var Normals=Reader.ReadArray(ReadVector,3*sizeof(float));
@@ -56,10 +51,9 @@ internal ref partial struct ModelPayloadReader {
         var Tangents=Reader.ReadArray(ReadVector,3*sizeof(float));
         return new(Reader.ReadSingle(),Positions,Normals,Tangents);
     }
-
     private static ModelSubmesh ReadSubmesh(ref ModelPayloadReader Reader)=>new(Reader.ReadInt32(),Reader.ReadInt32(),Reader.ReadInt32());
-    private static ImmutableArray<Vector4> ReadColors(ref ModelPayloadReader Reader)=>Reader.ReadArray(ReadVector4,4*sizeof(float));
-    private static ImmutableArray<Vector2> ReadCoordinates(ref ModelPayloadReader Reader)=>Reader.ReadArray(ReadVector2,2*sizeof(float));
+    private static ImmutableArray<Vector4>ReadColors(ref ModelPayloadReader Reader)=>Reader.ReadArray(ReadVector4,4*sizeof(float));
+    private static ImmutableArray<Vector2>ReadCoordinates(ref ModelPayloadReader Reader)=>Reader.ReadArray(ReadVector2,2*sizeof(float));
     private static int ReadInt(ref ModelPayloadReader Reader)=>Reader.ReadInt32();
     private static uint ReadUInt(ref ModelPayloadReader Reader)=>BinaryPrimitives.ReadUInt32LittleEndian(Reader.Take(sizeof(uint)));
     private static ushort ReadUShort(ref ModelPayloadReader Reader)=>BinaryPrimitives.ReadUInt16LittleEndian(Reader.Take(sizeof(ushort)));

@@ -3,12 +3,9 @@ using System.Text.Json;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
-
 namespace AIGameEngine.Authoring.Tests;
-
-public sealed class HistoricalWatchProbe {
-    [Fact]
-    public void ReadsOriginalValuesAtRepeatedSourceLocations(){
+public sealed class HistoricalWatchProbe{
+    [Fact]public void ReadsOriginalValuesAtRepeatedSourceLocations(){
         const string Source="""
             public sealed class Enemy {
                 public int Hp { get; set; } = 80;
@@ -49,7 +46,6 @@ public sealed class HistoricalWatchProbe {
         using var Image=new MemoryStream();
         var Emit=Compilation.Emit(Image);
         Assert.True(Emit.Success,string.Join(Environment.NewLine,Emit.Diagnostics));
-
         var Game=Assembly.Load(Image.ToArray()).GetType("Game")!;
         Game.GetMethod("Run")!.Invoke(null,null);
         var Records=(List<string>)Game.GetField("Records")!.GetValue(null)!;
@@ -64,8 +60,7 @@ public sealed class HistoricalWatchProbe {
         Assert.Equal(70,Match.GetProperty("target").GetProperty("Hp").GetInt32());
         Assert.Equal(-929,DamageEntries[3].GetProperty("target").GetProperty("Hp").GetInt32());
     }
-
-    private static BlockSyntax Trace(ExpressionStatementSyntax Statement,int Line,string[] Variables){
+    private static BlockSyntax Trace(ExpressionStatementSyntax Statement,int Line,string[]Variables){
         StatementSyntax Capture(string Phase){
             var Fields=new List<string>{$"Line = {Line}",$"Phase = \"{Phase}\""};
             Fields.AddRange(Variables);

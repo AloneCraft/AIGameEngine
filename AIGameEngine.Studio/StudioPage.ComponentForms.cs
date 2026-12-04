@@ -2,16 +2,13 @@ using System.Globalization;
 using System.Text.Json.Nodes;
 using AIGameEngine.Authoring;
 using Microsoft.UI.Xaml.Automation;
-
 namespace AIGameEngine.Studio;
-
 /// <summary>
 /// 移動アニメーションとパーティクルの専用インスペクター。シーンに書かれていない項目も既定値付きで並べ、
 /// 変更した項目だけを他のインスペクターと同じ編集経路（<see cref="SceneEditing.EditMembers"/>）で書き込む。
 /// </summary>
-public sealed partial class StudioPage {
+public sealed partial class StudioPage{
     private sealed record ClipOption(string Value,string Label);
-
     /// <summary>専用の表を持つ部品なら表を作って true を返す。表に含まれないメンバーは汎用の欄で表示する。</summary>
     private bool AddComponentForm(StackPanel Body,string Type,JsonObject Members,JsonObject Node){
         if(Type is SceneEditing.SlidingDoorType or SceneEditing.DoorSwitchType){
@@ -21,9 +18,9 @@ public sealed partial class StudioPage {
         if(Type==SceneEditing.ImpactFractureType){
             var ImpactDefaults=SceneEditing.ImpactFractureDefaults();
             ImpactDefaults["BreakDepth"]=1;
-            var UsesModelMaterials=SceneEditing.ImpactFractureModelPath(Node) is not null;
+            var UsesModelMaterials=SceneEditing.ImpactFractureModelPath(Node)is not null;
             foreach(var Key in ImpactDefaults.Select(Pair=>Pair.Key).Concat(Members.Select(Pair=>Pair.Key)).Distinct(StringComparer.Ordinal)){
-                if(UsesModelMaterials&&Key is "OuterColorR" or "OuterColorG" or "OuterColorB"){continue;}
+                if(UsesModelMaterials&&Key is"OuterColorR"or"OuterColorG"or"OuterColorB"){continue;}
                 var Original=Members[Key];
                 var Initial=Original??ImpactDefaults[Key];
                 var Label=Key switch{
@@ -44,8 +41,8 @@ public sealed partial class StudioPage {
                     }
                     if(ImpactDefaults.ContainsKey(Key)&&!JsonNode.DeepEquals(Updated,Initial)&&
                         (!decimal.TryParse(Updated?.ToString(),NumberStyles.Float,CultureInfo.InvariantCulture,out var Number)||
-                            (Key is "MinimumImpulse" or "Density"?Number<=0:Number<0||Number>1))){
-                        throw new InvalidDataException(Label+(Key is "MinimumImpulse" or "Density"?" に正の値を入力してください。":" に0から1の値を入力してください。"));
+                            (Key is"MinimumImpulse"or"Density"?Number<=0:Number<0||Number>1))){
+                        throw new InvalidDataException(Label+(Key is"MinimumImpulse"or"Density"?" に正の値を入力してください。":" に0から1の値を入力してください。"));
                     }
                     return Original is null&&JsonNode.DeepEquals(Updated,Initial)?null:Updated;
                 }));
@@ -68,14 +65,14 @@ public sealed partial class StudioPage {
                 var Add=new Button{Content="発生源を追加"};
                 Add.Click+=(Sender,_)=>this.Command(Sender,()=>{
                     var Scene=this.SceneForEdit();
-                    var (Text,Id)=SceneEditing.AddMetaballEmitter(Scene,(string)Node["id"]!);
+                    var(Text,Id)=SceneEditing.AddMetaballEmitter(Scene,(string)Node["id"]!);
                     this.ShowSceneEdit(Scene,Text,Id);
                 });
                 Body.Children.Add(Add);
             }
             return true;
         }
-        if(SceneEditing.EnvironmentEditorDefaults(Type) is { } Defaults){
+        if(SceneEditing.EnvironmentEditorDefaults(Type)is{}Defaults){
             foreach(var Key in Defaults.Select(P=>P.Key).Concat(Members.Select(P=>P.Key)).Distinct(StringComparer.Ordinal)){
                 var Original=Members[Key];
                 var Initial=Original??Defaults[Key];
@@ -113,9 +110,9 @@ public sealed partial class StudioPage {
             }
             return true;
         }
-        HashSet<string> Covered;
+        HashSet<string>Covered;
         if(Type==ComponentForms.LocomotionType){
-            var Mesh=(Node["components"] as JsonArray??[]).OfType<JsonObject>()
+            var Mesh=(Node["components"]as JsonArray??[]).OfType<JsonObject>()
                 .FirstOrDefault(Component=>(string?)Component["type"]==ComponentForms.SkeletalMeshType);
             this.LocomotionForm(Body,Type,Members,(string?)Mesh?["members"]?["AssetPath"]);
             Covered=ComponentForms.LocomotionSlots.Select(Slot=>Slot.Member)
@@ -132,8 +129,7 @@ public sealed partial class StudioPage {
         }
         return true;
     }
-
-    private void LocomotionForm(StackPanel Body,string Type,JsonObject Members,string? MeshPath){
+    private void LocomotionForm(StackPanel Body,string Type,JsonObject Members,string?MeshPath){
         var Slots=ComponentForms.LocomotionSlots;
         Body.Children.Add(new TextBlock{Text="再生と切替",FontWeight=Microsoft.UI.Text.FontWeights.SemiBold});
         foreach(var Field in ComponentForms.LocomotionPlaybackFields){
@@ -145,8 +141,8 @@ public sealed partial class StudioPage {
                 return Original==null&&JsonNode.DeepEquals(Updated,Initial)?null:Updated;
             }));
         }
-        ClipChoice[] Clips=[];
-        if(this.Game is { } Game){
+        ClipChoice[]Clips=[];
+        if(this.Game is{}Game){
             try{
                 Clips=this.Workspace.AnimationClipChoices(Game,MeshPath,Slots.Select(Slot=>(string?)Members[Slot.Member]??""));
             }catch(Exception Error)when(Error is IOException or InvalidDataException or UnauthorizedAccessException or System.Text.Json.JsonException){
@@ -196,7 +192,6 @@ public sealed partial class StudioPage {
             }));
         }
     }
-
     private void ParticleForm(StackPanel Body,string Type,JsonObject Members){
         Body.Children.Add(new TextBlock{Opacity=.75,TextWrapping=TextWrapping.Wrap,
             Text="ノードの位置から一度だけ放出します。各粒子は寿命の間に、開始時から終了時の大きさへ一定の割合で変わります。同じシードなら毎回同じ飛び方になります。"});
@@ -204,12 +199,12 @@ public sealed partial class StudioPage {
         var PreviewArea=new StackPanel{Spacing=6};
         Body.Children.Add(PreviewArea);
         var Readers=new Dictionary<string,Func<JsonNode?>>(StringComparer.Ordinal);
-        Action? Refresh=null;
+        Action?Refresh=null;
         foreach(var Field in ComponentForms.ParticleFields){
             Members.TryGetPropertyValue(Field.Member,out var Original);
             var Label=new TextBlock{Text=Field.Label,VerticalAlignment=VerticalAlignment.Center,TextWrapping=TextWrapping.Wrap};
             FrameworkElement Editor;
-            Func<JsonNode?> Read;
+            Func<JsonNode?>Read;
             if(Field.Kind==ParticleFieldKind.Shape){
                 var Shapes=ComponentForms.PrimitiveShapes.ToList();
                 var Box=new ComboBox{HorizontalAlignment=HorizontalAlignment.Stretch,ItemsSource=Shapes};
@@ -270,9 +265,8 @@ public sealed partial class StudioPage {
             return Node.ToJsonString();
         }));
     }
-
     /// <summary>空欄は変更なし（シーンにない項目は実行側の既定値のまま）として扱う。</summary>
-    private static JsonNode? ReadParticleField(ParticleField Field,JsonNode? Original,string Text){
+    private static JsonNode?ReadParticleField(ParticleField Field,JsonNode?Original,string Text){
         Text=Text.Trim();
         if(Text==""){return Original;}
         if(Field.Kind==ParticleFieldKind.Text){return JsonValue.Create(Text);}
@@ -281,9 +275,9 @@ public sealed partial class StudioPage {
         }
         var Whole=Field.Kind is ParticleFieldKind.Integer or ParticleFieldKind.Seed;
         if(Whole&&decimal.Truncate(Value)!=Value){throw new InvalidDataException(Field.Label+" には整数を入力してください。");}
-        if(Field.Minimum is { } Minimum&&Value<Minimum||Field.Maximum is { } Maximum&&Value>Maximum){
+        if(Field.Minimum is{}Minimum&&Value<Minimum||Field.Maximum is{}Maximum&&Value>Maximum){
             var Range=$"{Field.Minimum} 以上";
-            if(Field.Maximum is { } Upper){Range=$"{Field.Minimum}〜{Upper}";}
+            if(Field.Maximum is{}Upper){Range=$"{Field.Minimum}〜{Upper}";}
             throw new InvalidDataException($"{Field.Label}は {Range} にしてください。");
         }
         if(Whole){return JsonValue.Create((long)Value);}

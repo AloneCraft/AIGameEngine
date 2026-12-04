@@ -1,8 +1,6 @@
 using System.Numerics;
-
 namespace AIGameEngine.Engine.Core.Audio;
-
-public readonly record struct AudioSpatialParameters {
+public readonly record struct AudioSpatialParameters{
     public AudioSpatialParameters(float MinimumDistance,float MaximumDistance){
         if(!float.IsFinite(MinimumDistance)||MinimumDistance<0f){
             throw new ArgumentOutOfRangeException(nameof(MinimumDistance));
@@ -13,18 +11,16 @@ public readonly record struct AudioSpatialParameters {
         this.MinimumDistance=MinimumDistance;
         this.MaximumDistance=MaximumDistance;
     }
-    public float MinimumDistance { get; }
-    public float MaximumDistance { get; }
+    public float MinimumDistance{get;}
+    public float MaximumDistance{get;}
     public static AudioSpatialParameters Default=>new(1f,100f);
 }
-
 public readonly record struct AudioSpatialMix(float Attenuation,float Pan,float Distance);
-
 /// <summary>
 /// リスナー基準のローカル座標に変換済みのfloat位置を、移植可能なステレオミックスパラメーターへ変換する。
 /// 惑星／フレームの合成は上流で固定小数点のまま行う。この境界では絶対座標系のfloatワールド座標を受け取らず、生成もしない。
 /// </summary>
-public static class AudioSpatializer {
+public static class AudioSpatializer{
     public static bool TryCalculate(Vector3 ListenerLocalPosition,
         in AudioSpatialParameters Parameters,out AudioSpatialMix Mix){
         if(!float.IsFinite(ListenerLocalPosition.X)||!float.IsFinite(ListenerLocalPosition.Y)

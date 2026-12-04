@@ -5,8 +5,7 @@ using AIGameEngine.Studio;
 using Microsoft.UI.Xaml.Automation.Peers;
 using Microsoft.UI.Xaml.Automation.Provider;
 using Microsoft.UI.Xaml.Controls.Primitives;
-
-internal sealed class AiScenePlanProbe(WorkspaceOptions Options,bool Play=false,bool Design=false):Application {
+internal sealed class AiScenePlanProbe(WorkspaceOptions Options,bool Play=false,bool Design=false):Application{
     private const string Game="AI Scene Plan";
     private const string PartPath="Parts/DoorCourse.part.json";
     private const string Marker="AI Probe Marker";
@@ -19,8 +18,7 @@ internal sealed class AiScenePlanProbe(WorkspaceOptions Options,bool Play=false,
         "出口条件について確認質問を一つだけしてください。";
     private const string DesignAnswer="出口は扉を1枚開ければ到達でクリアです。確定した1分の制約を含め、"+
         "幅優先の設計、2人の担当と最初のプレイテストを日本語で300文字以内にまとめてください。";
-    private Window? Window;
-
+    private Window?Window;
     internal static void RunCodexFixture(){
         Console.InputEncoding=Encoding.UTF8;
         var Request=Console.In.ReadToEnd();
@@ -58,7 +56,6 @@ internal sealed class AiScenePlanProbe(WorkspaceOptions Options,bool Play=false,
             """;
         Console.WriteLine(JsonSerializer.Serialize(new{type="item.completed",item=new{type="agent_message",text=Plan}}));
     }
-
     protected override void OnLaunched(LaunchActivatedEventArgs Args){
         this.Resources.MergedDictionaries.Add(new XamlControlsResources());
         var Workspace=Options.Open();
@@ -71,22 +68,17 @@ internal sealed class AiScenePlanProbe(WorkspaceOptions Options,bool Play=false,
             var Part=SceneEditing.CapturePart(Original with{Text=Source.Text},Source.Id);
             Workspace.Save(Game,PartPath,Part,"new");
         }
-
         var Page=new StudioPage(Options,Game);
         this.Window=new Window{Content=Page};
-        Page.Loaded+=async (_,_)=>{
+        Page.Loaded+=async(_,_)=>{
             try{
-                if(Design){await this.CheckDesign(Page,Workspace,Original);}
-                else{await this.Check(Page,Workspace,Original);}
-            }
-            catch(Exception Error){Console.Error.WriteLine(Error);Environment.ExitCode=1;}
-            finally{Page.Stop();this.Exit();}
+                if(Design){await this.CheckDesign(Page,Workspace,Original);}else{await this.Check(Page,Workspace,Original);}
+            }catch(Exception Error){Console.Error.WriteLine(Error);Environment.ExitCode=1;}finally{Page.Stop();this.Exit();}
         };
         this.Window.Activate();
     }
-
     private async Task Check(StudioPage Page,GameWorkspace Workspace,Document Original){
-        T Find<T>(string Name) where T:FrameworkElement=>(T)Page.FindName(Name);
+        T Find<T>(string Name)where T:FrameworkElement=>(T)Page.FindName(Name);
         static void Invoke(Button Button)=>((IInvokeProvider)new ButtonAutomationPeer(Button)).Invoke();
         void Click(string Name)=>Invoke(Find<Button>(Name));
         var ReviewLayer=Find<Grid>("ReviewLayer");
@@ -99,7 +91,6 @@ internal sealed class AiScenePlanProbe(WorkspaceOptions Options,bool Play=false,
         Find<CheckBox>("Audio").IsChecked=false;
         ((IToggleProvider)new ToggleButtonAutomationPeer(Find<ToggleButton>("ChatTab"))).Toggle();
         await Wait(()=>Draft()==Baseline&&Find<Grid>("ChatDock").Visibility==Visibility.Visible);
-
         async Task Propose(){
             Find<TextBox>("Prompt").Text=Play?PlayPrompt:Prompt;
             Click("ProposeAiSceneButton");
@@ -111,12 +102,10 @@ internal sealed class AiScenePlanProbe(WorkspaceOptions Options,bool Play=false,
                 throw new InvalidDataException("レビューに実際の操作が表示されていないか、承認前にシーンが変わりました。");
             }
         }
-
         await Propose();
         Click("RejectReviewButton");
         await Wait(()=>ReviewLayer.Visibility==Visibility.Collapsed&&Find<Button>("ProposeAiSceneButton").IsEnabled);
         if(Draft()!=Baseline){throw new InvalidDataException("却下した変更が適用されました。");}
-
         await Propose();
         Click("ApplyReviewButton");
         await Wait(()=>ReviewLayer.Visibility==Visibility.Collapsed&&Find<Button>("UndoSceneButton").IsEnabled);
@@ -129,14 +118,12 @@ internal sealed class AiScenePlanProbe(WorkspaceOptions Options,bool Play=false,
         if(Workspace.Read(Game,Original.Path).Revision!=Original.Revision){
             throw new InvalidDataException("プラン適用時にディスク上のシーンが変わりました。");
         }
-
         Click("UndoSceneButton");
         await Wait(()=>Draft()==Baseline&&Find<Button>("RedoSceneButton").IsEnabled);
         if(Find<Button>("UndoSceneButton").IsEnabled){throw new InvalidDataException("AI プランが複数の履歴に分割されています。");}
         Click("RedoSceneButton");
         await Wait(()=>Draft()==Applied);
         Verify(Original with{Text=Draft()});
-
         Click("SaveButton");
         await Wait(()=>Workspace.Read(Game,Original.Path).Text.ReplaceLineEndings("\n")==Applied);
         Click("StudioSettingsButton");
@@ -151,23 +138,21 @@ internal sealed class AiScenePlanProbe(WorkspaceOptions Options,bool Play=false,
             var Focus=Result.Report.GetProperty("focusPositions").EnumerateArray()
                 .Where(Point=>Point.ValueKind==JsonValueKind.Array).ToArray();
             if(!Result.Report.GetProperty("isWarp").GetBoolean()||Focus.Length==0||
-                !Focus.Any(Point=>Point[2].GetDouble() < -8.5)||
-                !Focus.Any(Point=>Math.Abs(Point[0].GetDouble()-9)<.5&&Point[2].GetDouble() > -5.5)){
+                !Focus.Any(Point=>Point[2].GetDouble()<-8.5)||
+                !Focus.Any(Point=>Math.Abs(Point[0].GetDouble()-9)<.5&&Point[2].GetDouble()>-5.5)){
                 throw new InvalidDataException("プレイヤーが扉を通過しませんでした。 "+Result.Screenshot);
             }
             Console.WriteLine($"PASS WARP: scripted player movement crossed the AI-authored door. {Result.Screenshot}");
         }
-
-        async Task Wait(Func<bool> Condition){
+        async Task Wait(Func<bool>Condition){
             while(!Condition()){
                 if(Deadline.IsCancellationRequested){throw new TimeoutException(Status.Text);}
                 await Task.Delay(25);
             }
         }
     }
-
     private async Task CheckDesign(StudioPage Page,GameWorkspace Workspace,Document Original){
-        T Find<T>(string Name) where T:FrameworkElement=>(T)Page.FindName(Name);
+        T Find<T>(string Name)where T:FrameworkElement=>(T)Page.FindName(Name);
         var Live=this.ConfigureCli();
         Find<CheckBox>("Audio").IsChecked=false;
         ((IToggleProvider)new ToggleButtonAutomationPeer(Find<ToggleButton>("ChatTab"))).Toggle();
@@ -185,8 +170,7 @@ internal sealed class AiScenePlanProbe(WorkspaceOptions Options,bool Play=false,
             throw new InvalidDataException("相談の制約、担当、またはシーンの状態が一致しません。\n"+First+"\n"+Second);
         }
         Console.WriteLine($"PASS Studio design ({(Live?"official CLI":"CLI fixture")}): follow-up, stated constraints and roles.\n{First}\n{Second}");
-
-        async Task<string> Send(string Request){
+        async Task<string>Send(string Request){
             var Previous=History.Text.Length;
             PromptBox.Text=Request;
             ((IInvokeProvider)new ButtonAutomationPeer(Button)).Invoke();
@@ -198,7 +182,6 @@ internal sealed class AiScenePlanProbe(WorkspaceOptions Options,bool Play=false,
             return Response[(Response.LastIndexOf("AI　",StringComparison.Ordinal)+2)..];
         }
     }
-
     private bool ConfigureCli(){
         var Live=Environment.GetEnvironmentVariable("AIGE_TEST_LIVE_SCENE_PLAN")=="1";
         if(!Live){
@@ -211,7 +194,6 @@ internal sealed class AiScenePlanProbe(WorkspaceOptions Options,bool Play=false,
         Environment.SetEnvironmentVariable("AIGE_CODEX_WORKING_DIRECTORY",Options.Games);
         return Live;
     }
-
     private void Verify(Document Scene){
         var Nodes=SceneEditing.Outline(Scene);
         var MarkerNode=Nodes.Single(Node=>Node.Name==Marker);

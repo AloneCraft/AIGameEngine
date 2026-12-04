@@ -1,5 +1,4 @@
 namespace AIGameEngine.Entities;
-
 /// <summary>
 /// このクラス内の<c>[SceneEntity]</c>プロパティを起動時Entityの宣言として<c>GameSystemGenerator</c>が
 /// 認識する。手書きの<c>GameStartup : ISystem</c>(<c>Bootstrap.Done</c>判定 + <c>State.World.Create</c>)を
@@ -11,7 +10,7 @@ namespace AIGameEngine.Entities;
 /// </para>
 /// </summary>
 [AttributeUsage(AttributeTargets.Class,AllowMultiple=false,Inherited=false)]
-public sealed class StartupSceneAttribute:Attribute {
+public sealed class StartupSceneAttribute:Attribute{
     /// <summary>起動シーン同士の順序(シーン JSON の<c>startupOrder</c>)。小さいほうが先に動く。</summary>
-    public int Order { get; init;}
+    public int Order{get;init;}
 }

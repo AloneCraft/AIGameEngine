@@ -9,8 +9,8 @@ namespace AIGameEngine.Destruction;
 /// すべての処理を破壊可能オブジェクトの物理安定 ID 順に行うため、毎回同じ実行結果になる。
 /// </summary>
 [EngineService]
-public sealed partial class Destruction {
-    internal sealed class Instance(Entity Root,ulong RootStableId,string AssetPath,FractureState State,Destructible Settings,Collider Collider,bool Dynamic,RigidBody Body) {
+public sealed partial class Destruction{
+    internal sealed class Instance(Entity Root,ulong RootStableId,string AssetPath,FractureState State,Destructible Settings,Collider Collider,bool Dynamic,RigidBody Body){
         internal readonly Entity Root=Root;
         internal readonly ulong RootStableId=RootStableId;
         internal readonly string AssetPath=AssetPath;
@@ -57,15 +57,15 @@ public sealed partial class Destruction {
     /// <summary>破壊可能オブジェクトの破片を描画する Entity。削除後は <see cref="Entity"/> の既定値。</summary>
     public Entity FragmentEntity(Entity Root,int Fragment){
         foreach(var Instance in this.Instances.Values){
-            if(Instance.Root==Root&&(uint)Fragment<(uint)Instance.Visuals.Length){ return Instance.Visuals[Fragment]; }
+            if(Instance.Root==Root&&(uint)Fragment<(uint)Instance.Visuals.Length){return Instance.Visuals[Fragment];}
         }
         return default;
     }
     /// <summary>生存中の破片のボディ（オブジェクトが全体の間は、破壊可能オブジェクト自体）。</summary>
     public Entity PieceBody(Entity Root,int Piece){
         foreach(var Instance in this.Instances.Values){
-            if(Instance.Root!=Root){ continue; }
-            if(Piece==0&&Instance.State.IsWhole){ return Root; }
+            if(Instance.Root!=Root){continue;}
+            if(Piece==0&&Instance.State.IsWhole){return Root;}
             return Instance.Bodies.TryGetValue(Piece,out var Body)?Body:default;
         }
         return default;
@@ -77,18 +77,18 @@ public sealed partial class Destruction {
     /// <paramref name="Strain"/>（N·s）を加える（UE の External Strain field）。この固定ティックの破壊処理で解決する。
     /// </summary>
     public void ApplyStrain(Logical.Vector3 Center,LogicalScalar Radius,LogicalScalar Strain){
-        if(Radius>LogicalScalar.Zero&&Strain>LogicalScalar.Zero){ this.PendingStrain.Add((Center,Radius,Strain)); }
+        if(Radius>LogicalScalar.Zero&&Strain>LogicalScalar.Zero){this.PendingStrain.Add((Center,Radius,Strain));}
     }
     /// <summary>破壊可能オブジェクト（または破片のボディ）をワールド座標上の点で力積（N·s）により叩く。その位置の破片と隣接破片にひずみを加える。衝撃なので、結合の内部ひずみにも加算する（M0124）。</summary>
     public void ApplyImpulse(Entity Body,Logical.Vector3 Point,LogicalScalar Impulse){
-        if(Impulse>LogicalScalar.Zero&&this.Owners.ContainsKey(Body)){ this.PendingImpulses.Add((Body,Point,Impulse)); }
+        if(Impulse>LogicalScalar.Zero&&this.Owners.ContainsKey(Body)){this.PendingImpulses.Add((Body,Point,Impulse));}
     }
     /// <summary>
     /// キャラクターによる衝撃（<see cref="DestructionImpact"/>、M0124）：衝撃が発生するのは、キャラクターがそのボディに触れ始めたティックだけ。押し続けても、そのティック分
     /// のひずみだけを加える。継続する接触と同じ扱いで、箱にもたれ続けても毎ティック摩耗させない。
     /// </summary>
     internal void ApplyCharacterImpulse(Entity Character,Entity Body,Logical.Vector3 Point,LogicalScalar Impulse,ulong Tick){
-        if(Impulse<=LogicalScalar.Zero||!this.Owners.ContainsKey(Body)){ return; }
+        if(Impulse<=LogicalScalar.Zero||!this.Owners.ContainsKey(Body)){return;}
         var Began=!(this.CharacterTouches.TryGetValue((Character,Body),out var Last)&&Last+1>=Tick);
         this.CharacterTouches[(Character,Body)]=Tick;
         this.PendingHits.Add((Body,Point,Impulse,Began));
@@ -121,12 +121,11 @@ public sealed partial class Destruction {
         }
         var Dynamic=State.World.TryGetComponent(Root,out RigidBody Body)&&Body.MotionType==PhysicsMotionType.Dynamic;
         FractureState Fracture;
-        try {
+        try{
             var Retention=FractureSettings.RetentionFor(Settings.StrainDecay,State.FixedTickRate>0?State.FixedTickRate:60);
             Fracture=new FractureState(Asset,new FractureSettings(
                 Settings.ClusterStrengthScale,Settings.DamagePropagation,Settings.Anchor==DestructibleAnchor.Bottom&&!Dynamic,Retention));
-        }
-        catch(ArgumentOutOfRangeException Exception){
+        }catch(ArgumentOutOfRangeException Exception){
             this.Fail(ref Runtime,$"DST003: The Destructible of {Root} has unusable settings: {Exception.Message}");
             return;
         }
@@ -142,9 +141,9 @@ public sealed partial class Destruction {
         for(var Fragment=0;Fragment<Asset.Fragments.Count;Fragment++){
             var Offset=Asset.Fragments[Fragment].LocalCenter;
             Instance.Visuals[Fragment]=State.World.CreateDeferred(
-                new Transform { Frame=Transform.Frame,Position=Transform.Position+Rotate(Rotation,Offset),Rotation=Rotation,Scale=Logical.Vector3.One },
-                new FragmentMesh { AssetPath=Path,Fragment=Fragment,OuterColor=Settings.OuterColor,InteriorColor=Settings.InteriorColor },
-                new DestructibleFragment { Root=Root,Fragment=Fragment,Body=Root,Offset=Offset });
+                new Transform{Frame=Transform.Frame,Position=Transform.Position+Rotate(Rotation,Offset),Rotation=Rotation,Scale=Logical.Vector3.One},
+                new FragmentMesh{AssetPath=Path,Fragment=Fragment,OuterColor=Settings.OuterColor,InteriorColor=Settings.InteriorColor},
+                new DestructibleFragment{Root=Root,Fragment=Fragment,Body=Root,Offset=Offset});
         }
         Runtime.Loaded=true;
         Runtime.Fragments=Asset.Fragments.Count;
@@ -163,32 +162,32 @@ public sealed partial class Destruction {
         var Tick=State.FixedTick;
         var Playback=Domain.CacheState==PhysicsCachePlaybackState.Playing;
         this.Ended.Clear();
-        foreach(var (Id,Instance) in this.Instances){
-            if(!State.World.IsAlive(Instance.Root)){ this.Ended.Add(Id); }
+        foreach(var(Id,Instance)in this.Instances){
+            if(!State.World.IsAlive(Instance.Root)){this.Ended.Add(Id);}
         }
-        foreach(var Id in this.Ended){ this.Unload(this.Instances[Id],ref State); }
+        foreach(var Id in this.Ended){this.Unload(this.Instances[Id],ref State);}
         if(!Playback){
             this.Manifolds.Clear();
             World.CollectContactManifolds(this.Manifolds);
             this.BeganPairs.Clear();
             foreach(var Event in World.Events){
-                if(Event.Type==PhysicsEventType.ContactBegin){ this.BeganPairs.Add(Event.PairId); }
+                if(Event.Type==PhysicsEventType.ContactBegin){this.BeganPairs.Add(Event.PairId);}
             }
             foreach(var Manifold in this.Manifolds){
                 var Impact=this.BeganPairs.Contains(Manifold.PairId);
-                foreach(var Side in (ReadOnlySpan<Entity>)[Manifold.First,Manifold.Second]){
-                    if(!this.Owners.TryGetValue(Side,out var Owner)){ continue; }
-                    foreach(var Point in Manifold.Points){ this.AddImpulse(Owner.Instance,Owner.Piece,Side,Point.Position,Point.AccumulatedNormalImpulse,Impact,World,ref State); }
+                foreach(var Side in(ReadOnlySpan<Entity>)[Manifold.First,Manifold.Second]){
+                    if(!this.Owners.TryGetValue(Side,out var Owner)){continue;}
+                    foreach(var Point in Manifold.Points){this.AddImpulse(Owner.Instance,Owner.Piece,Side,Point.Position,Point.AccumulatedNormalImpulse,Impact,World,ref State);}
                 }
             }
-            foreach(var (Body,Point,Impulse) in this.PendingImpulses){
-                if(this.Owners.TryGetValue(Body,out var Owner)){ this.AddImpulse(Owner.Instance,Owner.Piece,Body,Point,Impulse,true,World,ref State); }
+            foreach(var(Body,Point,Impulse)in this.PendingImpulses){
+                if(this.Owners.TryGetValue(Body,out var Owner)){this.AddImpulse(Owner.Instance,Owner.Piece,Body,Point,Impulse,true,World,ref State);}
             }
-            foreach(var (Body,Point,Impulse,Lasting) in this.PendingHits){
-                if(this.Owners.TryGetValue(Body,out var Owner)){ this.AddImpulse(Owner.Instance,Owner.Piece,Body,Point,Impulse,Lasting,World,ref State); }
+            foreach(var(Body,Point,Impulse,Lasting)in this.PendingHits){
+                if(this.Owners.TryGetValue(Body,out var Owner)){this.AddImpulse(Owner.Instance,Owner.Piece,Body,Point,Impulse,Lasting,World,ref State);}
             }
-            foreach(var (Center,Radius,Strain) in this.PendingStrain){
-                foreach(var Instance in this.Instances.Values){ this.AddStrainSphere(Instance,Center,Radius,Strain,World,ref State); }
+            foreach(var(Center,Radius,Strain)in this.PendingStrain){
+                foreach(var Instance in this.Instances.Values){this.AddStrainSphere(Instance,Center,Radius,Strain,World,ref State);}
             }
         }
         this.PendingImpulses.Clear();
@@ -196,31 +195,30 @@ public sealed partial class Destruction {
         this.PendingStrain.Clear();
         // このティックに更新されなかった接触は終了している。
         this.StaleTouches.Clear();
-        foreach(var (Key,Last) in this.CharacterTouches){
-            if(Last<Tick){ this.StaleTouches.Add(Key); }
+        foreach(var(Key,Last)in this.CharacterTouches){
+            if(Last<Tick){this.StaleTouches.Add(Key);}
         }
-        foreach(var Key in this.StaleTouches){ this.CharacterTouches.Remove(Key); }
+        foreach(var Key in this.StaleTouches){this.CharacterTouches.Remove(Key);}
         foreach(var Instance in this.Instances.Values){
             FractureStep Result;
             if(Playback){
                 this.RecordedBonds.Clear();
                 foreach(var Break in World.BondBreaks){
-                    if(Break.RootStableId==Instance.RootStableId){ this.RecordedBonds.Add(Break.Bond); }
+                    if(Break.RootStableId==Instance.RootStableId){this.RecordedBonds.Add(Break.Bond);}
                 }
                 this.RecordedStrains.Clear();
                 foreach(var Strain in World.BondStrains){
-                    if(Strain.RootStableId==Instance.RootStableId){ this.RecordedStrains.Add(new FractureBondStrain(Strain.Bond,Strain.Strain)); }
+                    if(Strain.RootStableId==Instance.RootStableId){this.RecordedStrains.Add(new FractureBondStrain(Strain.Bond,Strain.Strain));}
                 }
                 Result=Instance.State.Replay(this.RecordedBonds,this.RecordedStrains);
-            }
-            else {
+            }else{
                 this.Breaks.Clear();
                 this.Raised.Clear();
                 Result=Instance.State.Resolve(this.Breaks,this.Raised);
-                foreach(var Break in this.Breaks){ World.ReportBondBreak(Tick,Instance.Root,Instance.RootStableId,Break.Bond,Break.Strain); }
-                foreach(var Strain in this.Raised){ World.ReportBondStrain(Instance.RootStableId,Strain.Bond,Strain.Strain); }
+                foreach(var Break in this.Breaks){World.ReportBondBreak(Tick,Instance.Root,Instance.RootStableId,Break.Bond,Break.Strain);}
+                foreach(var Strain in this.Raised){World.ReportBondStrain(Instance.RootStableId,Strain.Bond,Strain.Strain);}
             }
-            if(Result.Changed){ this.Split(Instance,Result,World,Tick,ref State); }
+            if(Result.Changed){this.Split(Instance,Result,World,Tick,ref State);}
             this.Expire(Instance,Tick,ref State);
             if(State.World.TryGetComponent(Instance.Root,out DestructibleState Runtime)){
                 Runtime.Broken=!Instance.State.IsWhole;
@@ -233,7 +231,7 @@ public sealed partial class Destruction {
     }
     /// <summary>フィールドの範囲内で動く各ボディを一度だけ外向きに押す（<see cref="ForceField"/>）。力積はボディの質量とフィールド速度の積で、距離に応じて弱まり、次のティックに適用される。</summary>
     internal void Push(Entity Field,Logical.Vector3 Center,in ForceField Settings,ref ForceFieldState Runtime,IPhysicsHost Host,ref State State){
-        if(Settings.Radius<=LogicalScalar.Zero||Settings.Speed<=LogicalScalar.Zero){ return; }
+        if(Settings.Radius<=LogicalScalar.Zero||Settings.Speed<=LogicalScalar.Zero){return;}
         var Domain=Host.Physics.Active;
         if(!this.Pushed.TryGetValue(Field,out var Done)){
             Done=[];
@@ -244,11 +242,11 @@ public sealed partial class Destruction {
         Domain.World.Overlap(new PhysicsAabb(Center-Reach,Center+Reach),PhysicsLayerMask.All,Hits);
         Hits.Sort(static(Left,Right)=>Left.StableId.CompareTo(Right.StableId));
         foreach(var Hit in Hits){
-            if(Done.Contains(Hit.StableId)||!Domain.World.TryGetBodyState(Hit.Entity,out var Body)||Body.MotionType!=PhysicsMotionType.Dynamic){ continue; }
-            if(!State.World.TryGetComponent(Hit.Entity,out RigidBody Rigid)){ continue; }
+            if(Done.Contains(Hit.StableId)||!Domain.World.TryGetBodyState(Hit.Entity,out var Body)||Body.MotionType!=PhysicsMotionType.Dynamic){continue;}
+            if(!State.World.TryGetComponent(Hit.Entity,out RigidBody Rigid)){continue;}
             var Away=Body.Position-Center;
             var DistanceSquared=Away.LengthSquared;
-            if(DistanceSquared>Settings.Radius*Settings.Radius||!LogicalScalar.TrySquareRoot(DistanceSquared,out var Distance)){ continue; }
+            if(DistanceSquared>Settings.Radius*Settings.Radius||!LogicalScalar.TrySquareRoot(DistanceSquared,out var Distance)){continue;}
             var Direction=Away.TryNormalize(out var Unit)?Unit:Logical.Vector3.UnitU;
             var Speed=Settings.Speed*(LogicalScalar.One-Distance/Settings.Radius);
             Done.Add(Hit.StableId);
@@ -261,8 +259,8 @@ public sealed partial class Destruction {
     private static ulong FieldSource(Entity Field)=>(1UL<<62)|(ulong)(uint)Field.Index;
     /// <summary>ワールド座標上のボディ（破壊可能オブジェクト自体、または破片）への点力積を、その点を含む破片に適用する。<paramref name="Lasting"/> の場合は衝撃として内部ひずみにも加える。</summary>
     private void AddImpulse(Instance Instance,int Piece,Entity Body,Logical.Vector3 Point,LogicalScalar Impulse,bool Lasting,DeterministicPhysicsWorld World,ref State State){
-        if(Impulse<=LogicalScalar.Zero||!Instance.State.TryGetPiece(Piece,out var Owner)){ return; }
-        if(!TryPose(Instance,Owner,Body,World,ref State,out var Position,out var Rotation)){ return; }
+        if(Impulse<=LogicalScalar.Zero||!Instance.State.TryGetPiece(Piece,out var Owner)){return;}
+        if(!TryPose(Instance,Owner,Body,World,ref State,out var Position,out var Rotation)){return;}
         var Local=Rotate(Rotation.Conjugate(),Point-Position)+(Owner.IsWhole?Logical.Vector3.Zero:Owner.Center);
         Instance.State.AddImpulse(Instance.State.FragmentAt(Local,Owner),Impulse,Lasting);
     }
@@ -271,15 +269,15 @@ public sealed partial class Destruction {
         var Asset=Instance.State.Asset;
         var Half=LogicalScalar.One/LogicalScalar.FromInt64(2);
         for(var Bond=0;Bond<Asset.Bonds.Count;Bond++){
-            if(Instance.State.IsBondBroken(Bond)){ continue; }
+            if(Instance.State.IsBondBroken(Bond)){continue;}
             var Pair=Asset.Bonds[Bond];
-            if(Instance.State.PieceOf(Pair.FirstFragment) is not { }Piece){ continue; }
+            if(Instance.State.PieceOf(Pair.FirstFragment)is not{}Piece){continue;}
             var Body=Piece.IsWhole?Instance.Root:Instance.Bodies.GetValueOrDefault(Piece.Id);
-            if(!TryPose(Instance,Piece,Body,World,ref State,out var Position,out var Rotation)){ continue; }
+            if(!TryPose(Instance,Piece,Body,World,ref State,out var Position,out var Rotation)){continue;}
             var Middle=(Asset.Fragments[Pair.FirstFragment].LocalCenter+Asset.Fragments[Pair.SecondFragment].LocalCenter)*Half;
             var WorldMiddle=Position+Rotate(Rotation,Middle-(Piece.IsWhole?Logical.Vector3.Zero:Piece.Center));
             var DistanceSquared=(WorldMiddle-Center).LengthSquared;
-            if(DistanceSquared>Radius*Radius||!LogicalScalar.TrySquareRoot(DistanceSquared,out var Distance)){ continue; }
+            if(DistanceSquared>Radius*Radius||!LogicalScalar.TrySquareRoot(DistanceSquared,out var Distance)){continue;}
             Instance.State.AddStrain(Bond,Strain*(LogicalScalar.One-Distance/Radius));
         }
     }
@@ -300,12 +298,11 @@ public sealed partial class Destruction {
             if(Piece.IsWhole){
                 State.World.SetComponentEnabled(Instance.Root,EcsComponentType.Collider,false);
                 this.Owners.Remove(Instance.Root);
-            }
-            else {
+            }else{
                 this.Owners.Remove(Body);
                 Instance.Bodies.Remove(Piece.Id);
                 Instance.Loose.RemoveAll(Entry=>Entry.Piece==Piece.Id);
-                if(State.World.IsAlive(Body)){ State.World.DestroyDeferred(Body,ref State); }
+                if(State.World.IsAlive(Body)){State.World.DestroyDeferred(Body,ref State);}
             }
         }
         State.World.TryGetComponent(Instance.Root,out Transform RootTransform);
@@ -322,42 +319,41 @@ public sealed partial class Destruction {
                 this.RemovePiece(Instance,Piece.Id,ref State);
                 continue;
             }
-            var (OldPosition,Rotation,OldVelocity,Origin)=Old[Piece.Parent];
+            var(OldPosition,Rotation,OldVelocity,Origin)=Old[Piece.Parent];
             var Position=OldPosition+Rotate(Rotation,Piece.Center-Origin);
-            var Velocity=new PhysicsVelocity {
+            var Velocity=new PhysicsVelocity{
                 Linear=OldVelocity.Linear+Logical.Vector3.Cross(OldVelocity.Angular,Position-OldPosition),
                 Angular=OldVelocity.Angular,
             };
             var Shape=Instance.State.ShapeOf(Piece);
             World.Shapes.Add(Shape);
-            var Collider=Instance.Collider with {
+            var Collider=Instance.Collider with{
                 Shape=Shape.Kind==PhysicsShapeAssetKind.Compound?ColliderShape.Compound:ColliderShape.ConvexAsset,
                 Asset=Shape.Id,
                 Center=Logical.Vector3.Zero,
                 IsTrigger=false,
             };
-            var Placement=new Transform { Frame=RootTransform.Frame,Position=Position,Rotation=Rotation,Scale=Logical.Vector3.One };
-            var StableId=new PhysicsStableId { Value=PieceStableId(Instance.RootStableId,Piece.Id) };
-            var Tag=new DestructiblePiece { Root=Instance.Root,Piece=Piece.Id };
+            var Placement=new Transform{Frame=RootTransform.Frame,Position=Position,Rotation=Rotation,Scale=Logical.Vector3.One};
+            var StableId=new PhysicsStableId{Value=PieceStableId(Instance.RootStableId,Piece.Id)};
+            var Tag=new DestructiblePiece{Root=Instance.Root,Piece=Piece.Id};
             Entity Body;
             if(Piece.Anchored){
-                Body=State.World.CreateDeferred(Placement,Collider,new PhysicsRotation { Value=Rotation },StableId,Tag);
-            }
-            else {
-                var Rigid=new RigidBody {
+                Body=State.World.CreateDeferred(Placement,Collider,new PhysicsRotation{Value=Rotation},StableId,Tag);
+            }else{
+                var Rigid=new RigidBody{
                     MotionType=PhysicsMotionType.Dynamic,Mass=Piece.Mass,AllowSleep=true,
                     GravityFactor=Instance.Dynamic?Instance.Body.GravityFactor:LogicalScalar.One,
                     LinearDamping=Instance.Dynamic?Instance.Body.LinearDamping:LogicalScalar.Zero,
                     AngularDamping=Instance.Dynamic?Instance.Body.AngularDamping:LogicalScalar.Zero,
                 };
-                Body=State.World.CreateDeferred(Placement,Collider,Rigid,new PhysicsRotation { Value=Rotation },Velocity,StableId,Tag);
+                Body=State.World.CreateDeferred(Placement,Collider,Rigid,new PhysicsRotation{Value=Rotation},Velocity,StableId,Tag);
                 Instance.Loose.Add((Piece.Id,Tick));
             }
             Instance.Bodies[Piece.Id]=Body;
             this.Owners[Body]=(Instance,Piece.Id);
             foreach(var Fragment in Piece.Fragments){
                 var Visual=Instance.Visuals[Fragment];
-                if(!State.World.TryGetComponent(Visual,out DestructibleFragment Follow)){ continue; }
+                if(!State.World.TryGetComponent(Visual,out DestructibleFragment Follow)){continue;}
                 Follow.Body=Body;
                 Follow.Offset=Instance.State.Asset.Fragments[Fragment].LocalCenter-Piece.Center;
                 State.World.TrySetComponent(Visual,in Follow);
@@ -372,29 +368,29 @@ public sealed partial class Destruction {
         if(Instance.Settings.FragmentLifetime>LogicalScalar.Zero&&State.FixedTickRate>0){
             // 寿命を整数ティック数に換算する（最も近い値に丸め、最低1）。
             var LifetimeTicks=(Instance.Settings.FragmentLifetime*LogicalScalar.FromInt64(State.FixedTickRate)).TryToScaledInt64(0,out var Whole)?(ulong)Math.Max(1L,Whole):ulong.MaxValue/2;
-            while(Instance.Loose.Count>0&&Tick>=Instance.Loose[0].Tick+LifetimeTicks){ this.RemovePiece(Instance,Instance.Loose[0].Piece,ref State); }
+            while(Instance.Loose.Count>0&&Tick>=Instance.Loose[0].Tick+LifetimeTicks){this.RemovePiece(Instance,Instance.Loose[0].Piece,ref State);}
         }
         if(Instance.Settings.FragmentBudget>0){
-            while(Instance.Loose.Count>Instance.Settings.FragmentBudget){ this.RemovePiece(Instance,Instance.Loose[0].Piece,ref State); }
+            while(Instance.Loose.Count>Instance.Settings.FragmentBudget){this.RemovePiece(Instance,Instance.Loose[0].Piece,ref State);}
         }
     }
     private void RemovePiece(Instance Instance,int PieceId,ref State State){
         Instance.Loose.RemoveAll(Entry=>Entry.Piece==PieceId);
-        if(!Instance.State.TryGetPiece(PieceId,out var Piece)){ return; }
+        if(!Instance.State.TryGetPiece(PieceId,out var Piece)){return;}
         foreach(var Fragment in Piece.Fragments){
             var Visual=Instance.Visuals[Fragment];
-            if(State.World.IsAlive(Visual)){ State.World.DestroyDeferred(Visual,ref State); }
+            if(State.World.IsAlive(Visual)){State.World.DestroyDeferred(Visual,ref State);}
             Instance.Visuals[Fragment]=default;
         }
         if(Instance.Bodies.Remove(PieceId,out var Body)){
             this.Owners.Remove(Body);
-            if(State.World.IsAlive(Body)){ State.World.DestroyDeferred(Body,ref State); }
+            if(State.World.IsAlive(Body)){State.World.DestroyDeferred(Body,ref State);}
         }
         Instance.State.Remove(PieceId);
     }
     /// <summary>Entity が消えた破壊可能オブジェクト（シーンがアンロードされた状態）。状態を破棄し、<c>DestructionOrphans</c> が関連 Entity を削除する。</summary>
     private void Unload(Instance Instance,ref State State){
-        foreach(var Body in Instance.Bodies.Values){ this.Owners.Remove(Body); }
+        foreach(var Body in Instance.Bodies.Values){this.Owners.Remove(Body);}
         this.Owners.Remove(Instance.Root);
         this.Instances.Remove(Instance.RootStableId);
     }

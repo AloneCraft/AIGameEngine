@@ -1,16 +1,13 @@
 using System.Diagnostics;
-
 namespace AIGameEngine.Bridge.Hosting;
-
 /// <summary>
 /// このプロセスを起動したプロセスが終了したときにトークンをキャンセルする。Visual Studio 拡張機能のヘルパープロセス（プレビューホスト、常駐ブリッジ）は拡張機能のインストールフォルダーから実行されるため、Visual Studio 終了後もプロセスが残ると、次回配置時にフォルダーがロックされる。親とともに終了させる。
 /// 親がすでに終了しているか、状態を監視できない場合は直ちにキャンセルする。
 /// </summary>
-public sealed class ParentProcessLifetime:IDisposable {
+public sealed class ParentProcessLifetime:IDisposable{
     private readonly Process Parent;
     private readonly CancellationTokenSource Cancellation;
     private bool Disposed;
-
     private ParentProcessLifetime(Process Parent,CancellationTokenSource Cancellation){
         this.Parent=Parent;
         this.Cancellation=Cancellation;
@@ -20,7 +17,6 @@ public sealed class ParentProcessLifetime:IDisposable {
             this.Cancellation.Cancel();
         }
     }
-
     /// <summary><paramref name="ParentProcessId"/> が null の場合は null（監視対象なし）。</summary>
     public static ParentProcessLifetime?Attach(int?ParentProcessId,CancellationTokenSource Cancellation){
         ArgumentNullException.ThrowIfNull(Cancellation);
@@ -37,7 +33,6 @@ public sealed class ParentProcessLifetime:IDisposable {
             return null;
         }
     }
-
     public void Dispose(){
         if(this.Disposed){
             return;
@@ -46,6 +41,5 @@ public sealed class ParentProcessLifetime:IDisposable {
         this.Parent.Exited-=this.OnParentExited;
         this.Parent.Dispose();
     }
-
     private void OnParentExited(object?Sender,EventArgs Args)=>this.Cancellation.Cancel();
 }

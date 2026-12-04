@@ -1,11 +1,8 @@
 using System.Numerics;
-
 namespace AIGameEngine.Engine.Rendering;
-
 /// <summary>非正規化ビュー光線上で、可視な最前面までの軸方向の距離を返す。</summary>
 public delegate bool VirtualShadowDepthProbe(Vector3 ViewRay,float NearZ,float FarZ,out float DepthZ);
-
-public static class VirtualShadowReceiverPixels {
+public static class VirtualShadowReceiverPixels{
     /// <summary>描画先の中央に最も近い標本の受影点と、隣接画素の光平面上の足跡を求める。奥行き範囲は描画と同じ軸方向の near と球状の far。</summary>
     public static bool TrySelect(int Width,int Height,float Aspect,float FovY,float NearZ,float FarZ,Vector3 TowardLight,
         VirtualShadowDepthProbe Probe,out Vector3 Position,out float Footprint,out int Level,bool PositiveForward=true){
@@ -17,7 +14,7 @@ public static class VirtualShadowReceiverPixels {
             ||!float.IsFinite(TowardLight.LengthSquared())||TowardLight.LengthSquared()<1e-12f){return false;}
         var Light=Vector3.Normalize(TowardLight);
         var Tan=MathF.Tan(FovY*.5f);
-        ReadOnlySpan<(float X,float Y)> Samples=[(.5f,.5f),(.25f,.5f),(.75f,.5f),(.5f,.25f),(.5f,.75f),
+        ReadOnlySpan<(float X,float Y)>Samples=[(.5f,.5f),(.25f,.5f),(.75f,.5f),(.5f,.25f),(.5f,.75f),
             (.25f,.25f),(.75f,.25f),(.25f,.75f),(.75f,.75f)];
         foreach(var Sample in Samples){
             var X=(int)(Sample.X*Width);
@@ -42,7 +39,6 @@ public static class VirtualShadowReceiverPixels {
             return true;
         }
         return false;
-
         bool TryPosition(int X,int Y,out Vector3 Point){
             Point=default;
             if((uint)X>=(uint)Width||(uint)Y>=(uint)Height){return false;}
@@ -52,11 +48,11 @@ public static class VirtualShadowReceiverPixels {
             Point=Ray*Depth;
             return true;
         }
-        Vector3? NearestDelta(int X,int Y,int StepX,int StepY,Vector3 Center){
-            Vector3? Forward=TryPosition(X+StepX,Y+StepY,out var Next)?Vector3.Cross(Next-Center,Light):null;
+        Vector3?NearestDelta(int X,int Y,int StepX,int StepY,Vector3 Center){
+            Vector3?Forward=TryPosition(X+StepX,Y+StepY,out var Next)?Vector3.Cross(Next-Center,Light):null;
             if(!TryPosition(X-StepX,Y-StepY,out var Previous)){return Forward;}
             var Backward=Vector3.Cross(Center-Previous,Light);
-            return Forward is { } Candidate&&Candidate.LengthSquared()<Backward.LengthSquared()?Candidate:Backward;
+            return Forward is{}Candidate&&Candidate.LengthSquared()<Backward.LengthSquared()?Candidate:Backward;
         }
     }
 }

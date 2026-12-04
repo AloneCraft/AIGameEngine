@@ -6,5 +6,5 @@ namespace AIGameEngine.Engine.Core.Authoring;
 /// アセットはデータだけを持ち、処理は持たない。
 /// </summary>
 [AttributeUsage(AttributeTargets.Struct|AttributeTargets.Class,AllowMultiple=false,Inherited=false)]
-public sealed class DataAssetAttribute:Attribute {
+public sealed class DataAssetAttribute:Attribute{
 }

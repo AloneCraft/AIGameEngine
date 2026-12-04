@@ -22,7 +22,7 @@ namespace AIGameEngine.Windows.Graphics;
 /// バッファをマップすると、デバッグレイヤーの下でデバイスが失われたためである。ルートシグネチャはホストが所有する：0 = ルート定数16個 b0、1 = SRV テーブル t0（HDR 色）、2 =
 /// ルート UAV u0（ビン）、3 = ルート UAV u1（状態）。
 /// </summary>
-internal sealed unsafe class StageAutoExposure:IDisposable {
+internal sealed unsafe class StageAutoExposure:IDisposable{
     internal const string ArtifactFileName="LuminanceHistogram.cgeshaderartifact";
     internal const int BinCount=64;
     internal const float MinLog2Luminance=-16f;
@@ -147,7 +147,7 @@ internal sealed unsafe class StageAutoExposure:IDisposable {
         ID3D12Resource*Readback=null;
         ID3D12Fence*Fence=null;
         HANDLE Event=HANDLE.NULL;
-        try {
+        try{
             D3D12Diagnostics.EnsureSuccess(this.Device.Device->CreateCommandAllocator(D3D12_COMMAND_LIST_TYPE.D3D12_COMMAND_LIST_TYPE_DIRECT,__uuidof<ID3D12CommandAllocator>(),(void**)&Allocator),"CreateCommandAllocator","exposure readback");
             D3D12Diagnostics.EnsureSuccess(this.Device.Device->CreateCommandList(0,D3D12_COMMAND_LIST_TYPE.D3D12_COMMAND_LIST_TYPE_DIRECT,Allocator,null,__uuidof<ID3D12GraphicsCommandList>(),(void**)&List),"CreateCommandList","exposure readback");
             D3D12_HEAP_PROPERTIES Heap=new(D3D12_HEAP_TYPE_READBACK);
@@ -169,18 +169,18 @@ internal sealed unsafe class StageAutoExposure:IDisposable {
                 _=WaitForSingleObjectEx(Event,INFINITE,FALSE);
             }
             Vector4*Mapped;
-            D3D12_RANGE Range=new(){ Begin=0,End=StateBytes };
+            D3D12_RANGE Range=new(){Begin=0,End=StateBytes};
             D3D12Diagnostics.EnsureSuccess(Readback->Map(0,&Range,(void**)&Mapped),"Map","exposure readback");
             var Result=*Mapped;
             D3D12_RANGE NoWrite=new();
             Readback->Unmap(0,&NoWrite);
             return Result;
-        } finally {
-            if(Event!=HANDLE.NULL){ _=CloseHandle(Event); }
-            if(Fence!=null){ _=Fence->Release(); }
-            if(Readback!=null){ _=Readback->Release(); }
-            if(List!=null){ _=List->Release(); }
-            if(Allocator!=null){ _=Allocator->Release(); }
+        }finally{
+            if(Event!=HANDLE.NULL){_=CloseHandle(Event);}
+            if(Fence!=null){_=Fence->Release();}
+            if(Readback!=null){_=Readback->Release();}
+            if(List!=null){_=List->Release();}
+            if(Allocator!=null){_=Allocator->Release();}
         }
     }
     private void EnsurePipeline(){
@@ -195,14 +195,14 @@ internal sealed unsafe class StageAutoExposure:IDisposable {
         fixed(byte*Code=Bytecode){
             D3D12_COMPUTE_PIPELINE_STATE_DESC Desc=new(){
                 pRootSignature=this.RootSignature,
-                CS=new D3D12_SHADER_BYTECODE { pShaderBytecode=Code,BytecodeLength=(nuint)Bytecode.Length },
+                CS=new D3D12_SHADER_BYTECODE{pShaderBytecode=Code,BytecodeLength=(nuint)Bytecode.Length},
             };
             ID3D12PipelineState*Pipeline;
             D3D12Diagnostics.EnsureSuccess(this.Device.Device->CreateComputePipelineState(&Desc,__uuidof<ID3D12PipelineState>(),(void**)&Pipeline),
                 "ID3D12Device::CreateComputePipelineState","creating the auto exposure pipeline");
             this.PipelineState=Pipeline;
         }
-        D3D12_DESCRIPTOR_HEAP_DESC HeapDesc=new(){ Type=D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV,NumDescriptors=this.FrameCount,Flags=D3D12_DESCRIPTOR_HEAP_FLAG_SHADER_VISIBLE };
+        D3D12_DESCRIPTOR_HEAP_DESC HeapDesc=new(){Type=D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV,NumDescriptors=this.FrameCount,Flags=D3D12_DESCRIPTOR_HEAP_FLAG_SHADER_VISIBLE};
         ID3D12DescriptorHeap*DescriptorHeap;
         D3D12Diagnostics.EnsureSuccess(this.Device.Device->CreateDescriptorHeap(&HeapDesc,__uuidof<ID3D12DescriptorHeap>(),(void**)&DescriptorHeap),
             "ID3D12Device::CreateDescriptorHeap","creating the auto exposure descriptor heap");
@@ -219,29 +219,29 @@ internal sealed unsafe class StageAutoExposure:IDisposable {
         return Resource;
     }
     private ID3D12RootSignature*CreateRootSignature(){
-        D3D12_DESCRIPTOR_RANGE SrvRange=new(){ RangeType=D3D12_DESCRIPTOR_RANGE_TYPE_SRV,NumDescriptors=1,BaseShaderRegister=0 };
+        D3D12_DESCRIPTOR_RANGE SrvRange=new(){RangeType=D3D12_DESCRIPTOR_RANGE_TYPE_SRV,NumDescriptors=1,BaseShaderRegister=0};
         D3D12_ROOT_PARAMETER*Parameters=stackalloc D3D12_ROOT_PARAMETER[4];
-        Parameters[0]=new D3D12_ROOT_PARAMETER { ParameterType=D3D12_ROOT_PARAMETER_TYPE_32BIT_CONSTANTS,ShaderVisibility=D3D12_SHADER_VISIBILITY_ALL };
-        Parameters[0].Constants=new D3D12_ROOT_CONSTANTS { ShaderRegister=0,Num32BitValues=16 };
-        Parameters[1]=new D3D12_ROOT_PARAMETER { ParameterType=D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE,ShaderVisibility=D3D12_SHADER_VISIBILITY_ALL };
-        Parameters[1].DescriptorTable=new D3D12_ROOT_DESCRIPTOR_TABLE { NumDescriptorRanges=1,pDescriptorRanges=&SrvRange };
-        Parameters[2]=new D3D12_ROOT_PARAMETER { ParameterType=D3D12_ROOT_PARAMETER_TYPE_UAV,ShaderVisibility=D3D12_SHADER_VISIBILITY_ALL };
-        Parameters[2].Descriptor=new D3D12_ROOT_DESCRIPTOR { ShaderRegister=0 };
-        Parameters[3]=new D3D12_ROOT_PARAMETER { ParameterType=D3D12_ROOT_PARAMETER_TYPE_UAV,ShaderVisibility=D3D12_SHADER_VISIBILITY_ALL };
-        Parameters[3].Descriptor=new D3D12_ROOT_DESCRIPTOR { ShaderRegister=1 };
-        D3D12_ROOT_SIGNATURE_DESC Desc=new(){ NumParameters=4,pParameters=Parameters };
+        Parameters[0]=new D3D12_ROOT_PARAMETER{ParameterType=D3D12_ROOT_PARAMETER_TYPE_32BIT_CONSTANTS,ShaderVisibility=D3D12_SHADER_VISIBILITY_ALL};
+        Parameters[0].Constants=new D3D12_ROOT_CONSTANTS{ShaderRegister=0,Num32BitValues=16};
+        Parameters[1]=new D3D12_ROOT_PARAMETER{ParameterType=D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE,ShaderVisibility=D3D12_SHADER_VISIBILITY_ALL};
+        Parameters[1].DescriptorTable=new D3D12_ROOT_DESCRIPTOR_TABLE{NumDescriptorRanges=1,pDescriptorRanges=&SrvRange};
+        Parameters[2]=new D3D12_ROOT_PARAMETER{ParameterType=D3D12_ROOT_PARAMETER_TYPE_UAV,ShaderVisibility=D3D12_SHADER_VISIBILITY_ALL};
+        Parameters[2].Descriptor=new D3D12_ROOT_DESCRIPTOR{ShaderRegister=0};
+        Parameters[3]=new D3D12_ROOT_PARAMETER{ParameterType=D3D12_ROOT_PARAMETER_TYPE_UAV,ShaderVisibility=D3D12_SHADER_VISIBILITY_ALL};
+        Parameters[3].Descriptor=new D3D12_ROOT_DESCRIPTOR{ShaderRegister=1};
+        D3D12_ROOT_SIGNATURE_DESC Desc=new(){NumParameters=4,pParameters=Parameters};
         ID3DBlob*Signature=null;
         ID3DBlob*Error=null;
-        try {
+        try{
             D3D12Diagnostics.EnsureSuccess(D3D12SerializeRootSignature(&Desc,D3D_ROOT_SIGNATURE_VERSION.D3D_ROOT_SIGNATURE_VERSION_1,&Signature,&Error),
                 "D3D12SerializeRootSignature","serializing the auto exposure root signature");
             ID3D12RootSignature*Result;
             D3D12Diagnostics.EnsureSuccess(this.Device.Device->CreateRootSignature(0,Signature->GetBufferPointer(),Signature->GetBufferSize(),__uuidof<ID3D12RootSignature>(),(void**)&Result),
                 "ID3D12Device::CreateRootSignature","creating the auto exposure root signature");
             return Result;
-        } finally {
-            if(Signature!=null){ _=Signature->Release(); }
-            if(Error!=null){ _=Error->Release(); }
+        }finally{
+            if(Signature!=null){_=Signature->Release();}
+            if(Error!=null){_=Error->Release();}
         }
     }
     public void Dispose(){
@@ -249,10 +249,10 @@ internal sealed unsafe class StageAutoExposure:IDisposable {
             return;
         }
         this.Disposed=true;
-        if(this.State!=null){ _=this.State->Release(); }
-        if(this.Bins!=null){ _=this.Bins->Release(); }
-        if(this.PipelineState!=null){ _=this.PipelineState->Release(); }
-        if(this.RootSignature!=null){ _=this.RootSignature->Release(); }
-        if(this.DescriptorHeap!=null){ _=this.DescriptorHeap->Release(); }
+        if(this.State!=null){_=this.State->Release();}
+        if(this.Bins!=null){_=this.Bins->Release();}
+        if(this.PipelineState!=null){_=this.PipelineState->Release();}
+        if(this.RootSignature!=null){_=this.RootSignature->Release();}
+        if(this.DescriptorHeap!=null){_=this.DescriptorHeap->Release();}
     }
 }

@@ -2,12 +2,10 @@ using System.Numerics;
 using AIGameEngine.Entities;
 using AIGameEngine.Runtime.Physics;
 using AIGameEngine.Runtime.Windows;
-
 namespace AIGameEngine.Destruction;
-
 /// <summary>接触開始時の力積がしきい値に達したとき、実際の衝突位置から切断面を決める。</summary>
 [SceneComponentOrder(SceneComponentCategory.Spatial,23)]
-public struct ImpactFracture() {
+public struct ImpactFracture(){
     public const int MaximumBreakDepth=3;
     /// <summary>元の物体から数えた衝突破壊の段数。1 では初回の破壊だけを行う。</summary>
     public int BreakDepth=1;
@@ -22,10 +20,9 @@ public struct ImpactFracture() {
     public float InteriorColorG=.21f;
     public float InteriorColorB=.09f;
 }
-
 [SystemPhase(SystemPhase.PhysicsSimulation)]
 [RunsAfter(typeof(PhysicsStep))]
-internal struct ImpactFractureUpdate:ISystem {
+internal struct ImpactFractureUpdate:ISystem{
     public void Update(Entity Entity,in Transform Transform,in ImpactFracture Settings,
         Destruction Destruction,IPhysicsHost Host,ref State State){
         if(State.ExecutionMode==EngineExecutionMode.Runtime){
@@ -33,16 +30,14 @@ internal struct ImpactFractureUpdate:ISystem {
         }
     }
 }
-
-public sealed partial class Destruction {
+public sealed partial class Destruction{
     private readonly record struct FractureContact(ulong Pair,Logical.Vector3 Point,Logical.Vector3 Outward,
         LogicalScalar Impulse,LogicalScalar Penetration);
     private ulong ImpactTick;
-    private readonly HashSet<DeterministicPhysicsWorld> ImpactWorlds=[];
-    private readonly HashSet<ulong> StartedImpactPairs=[];
-    private readonly Dictionary<Entity,FractureContact> ImpactContacts=[];
-    private readonly List<PhysicsContactManifold> ImpactManifolds=[];
-
+    private readonly HashSet<DeterministicPhysicsWorld>ImpactWorlds=[];
+    private readonly HashSet<ulong>StartedImpactPairs=[];
+    private readonly Dictionary<Entity,FractureContact>ImpactContacts=[];
+    private readonly List<PhysicsContactManifold>ImpactManifolds=[];
     internal bool TryFractureAtContact(Entity Body,in Transform Pose,in ImpactFracture Settings,IPhysicsHost Host,ref State State){
         if(Settings.MinimumImpulse<=LogicalScalar.Zero||Settings.Density<=LogicalScalar.Zero||
             !Host.Physics.TryGetSimulatedDomain(Pose.Frame,out var Domain)||Domain.CacheState==PhysicsCachePlaybackState.Playing){
@@ -58,7 +53,7 @@ public sealed partial class Destruction {
         if(!this.ImpactContacts.TryGetValue(Body,out var Contact)||Contact.Impulse<Settings.MinimumImpulse){return false;}
         var Outer=new Vector3(Settings.OuterColorR,Settings.OuterColorG,Settings.OuterColorB);
         var Interior=new Vector3(Settings.InteriorColorR,Settings.InteriorColorG,Settings.InteriorColorB);
-        ImpactFracture? FragmentSettings=null;
+        ImpactFracture?FragmentSettings=null;
         if(Settings.BreakDepth>1){
             var Next=Settings;
             Next.BreakDepth=Math.Min(Next.BreakDepth,ImpactFracture.MaximumBreakDepth)-1;
@@ -76,7 +71,6 @@ public sealed partial class Destruction {
         return World.TryBuildImpactCutPlane(Body,Contact.Point,Contact.Outward,out var Point,out var Normal)&&
             this.TryCut(Body,Point,Normal,Settings.Density,Outer,Interior,Host,ref State,out _,out _,out _,Contact.Impulse,FragmentSettings);
     }
-
     private void IndexFractureContacts(DeterministicPhysicsWorld World,AIGameEngine.Entities.World Entities){
         this.StartedImpactPairs.Clear();
         foreach(var Event in World.Events){
@@ -90,7 +84,7 @@ public sealed partial class Destruction {
             // 切った直後に隣り合う破片同士の接触を、独立した衝突として扱わない。
             if(Entities.TryGetComponent(Face.First,out FragmentMesh First)&&
                 Entities.TryGetComponent(Face.Second,out FragmentMesh Second)&&
-                First.AssetPath is { } Path&&Path.StartsWith(RuntimeCutAssetPrefix,StringComparison.Ordinal)&&
+                First.AssetPath is{}Path&&Path.StartsWith(RuntimeCutAssetPrefix,StringComparison.Ordinal)&&
                 Path==Second.AssetPath){continue;}
             LogicalScalar Total=LogicalScalar.Zero;
             PhysicsContactPoint Strongest=default;
@@ -105,7 +99,6 @@ public sealed partial class Destruction {
             this.RecordFractureContact(Face.Second,new(Face.PairId,Strongest.Position,-Strongest.Normal,Total,Strongest.Penetration));
         }
     }
-
     private void RecordFractureContact(Entity Body,FractureContact Candidate){
         if(!this.ImpactContacts.TryGetValue(Body,out var Previous)||Candidate.Impulse>Previous.Impulse||
             Candidate.Impulse==Previous.Impulse&&Candidate.Pair<Previous.Pair){

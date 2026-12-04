@@ -11,7 +11,7 @@ namespace AIGameEngine.Runtime.Windows;
 /// 乱数には<see cref="Seed"/>を使うため、同じバーストは毎回同じ見た目になる。
 /// </summary>
 [SceneComponentOrder(SceneComponentCategory.Rendering,30)]
-public struct ParticleBurst() {
+public struct ParticleBurst(){
     /// <summary><see cref="Count"/>の上限。これを超える値を指定すると、この数だけ放出する。</summary>
     public const int MaxCount=ParticleSimulation.MaxCount;
     /// <summary>1つのパーティクルのメッシュ。ゲームのAssets配下のパス（<c>.glb</c>）、または空なら<see cref="Shape"/>の<see cref="PrimitiveMesh"/>。</summary>
@@ -38,11 +38,11 @@ public struct ParticleBurst() {
     public uint Seed=1u;
 }
 /// <summary><see cref="ParticleBurst"/>が一度発生済みかどうか。一度だけ発生する。</summary>
-public struct ParticleBurstRuntime:IRuntimeComponent<ParticleBurst> {
+public struct ParticleBurstRuntime:IRuntimeComponent<ParticleBurst>{
     public bool Emitted;
 }
 /// <summary><see cref="ParticleBurst"/>に属するパーティクル1つ。位置とサイズはEntityの<see cref="Transform"/>、経過時間は<see cref="Lifetime"/>で表す。</summary>
-public struct Particle {
+public struct Particle{
     public Logical.Vector3 Velocity;
     public LogicalScalar Gravity;
     public LogicalScalar StartScale;
@@ -51,17 +51,17 @@ public struct Particle {
     public LogicalScalar Duration;
 }
 /// <summary>バーストが作成する形状を登録する。メッシュアセット由来とプリミティブ由来の各パーティクル。</summary>
-internal struct ParticleShapes:ISystem {
+internal struct ParticleShapes:ISystem{
     public void Spawn(ref Transform Transform,ref StaticMesh Mesh,ref Particle Particle,ref Lifetime Lifetime){}
     public void Spawn(ref Transform Transform,ref PrimitiveMesh Mesh,ref Particle Particle,ref Lifetime Lifetime){}
 }
 /// <summary>ADR-0078/M0105：まだ発生していないすべての<see cref="ParticleBurst"/>を、ノードのワールド位置から発生させる。</summary>
 [SystemPhase(SystemPhase.FixedSimulation)]
-internal struct ParticleBurstEmit:ISystem {
+internal struct ParticleBurstEmit:ISystem{
     public void Update(Entity Entity,ref Transform Transform,ref ParticleBurst Burst,ref ParticleBurstRuntime Runtime,ref State State){
-        if(Runtime.Emitted){ return; }
+        if(Runtime.Emitted){return;}
         // 親の姿勢をまだ解決できないノードは、次のティックでもう一度試す。
-        if(RuntimeWorldTransform.TryResolveWorld(Entity,State.World,out var World)!=FixedTransformResolveStatus.Success){ return; }
+        if(RuntimeWorldTransform.TryResolveWorld(Entity,State.World,out var World)!=FixedTransformResolveStatus.Success){return;}
         Runtime.Emitted=true;
         var Origin=new Logical.Vector3(World.M41,World.M42,World.M43);
         var Count=ParticleSimulation.ClampCount(Burst.Count);
@@ -69,23 +69,23 @@ internal struct ParticleBurstEmit:ISystem {
         var Random=new ParticleRandom(Burst.Seed);
         for(var Index=0;Index<Count;Index++){
             var Velocity=ParticleSimulation.Launch(ref Random,Burst.Speed,Burst.SpeedJitter,Burst.Spread);
-            var Placed=new Transform {
+            var Placed=new Transform{
                 Frame=Transform.Frame,
                 Position=Origin,
                 Scale=new Logical.Vector3(Burst.StartScale,Burst.StartScale,Burst.StartScale),
             };
-            var Particle=new Particle {
+            var Particle=new Particle{
                 Velocity=Velocity,
                 Gravity=Burst.Gravity,
                 StartScale=Burst.StartScale,
                 EndScale=Burst.EndScale,
                 Duration=Duration,
             };
-            var Life=new Lifetime { Seconds=Duration };
+            var Life=new Lifetime{Seconds=Duration};
             if(string.IsNullOrEmpty(Burst.AssetPath)){
-                State.World.CreateDeferred(Placed,new PrimitiveMesh { Type=Burst.Shape },Particle,Life);
-            } else {
-                State.World.CreateDeferred(Placed,new StaticMesh { AssetPath=Burst.AssetPath },Particle,Life);
+                State.World.CreateDeferred(Placed,new PrimitiveMesh{Type=Burst.Shape},Particle,Life);
+            }else{
+                State.World.CreateDeferred(Placed,new StaticMesh{AssetPath=Burst.AssetPath},Particle,Life);
             }
         }
     }
@@ -93,7 +93,7 @@ internal struct ParticleBurstEmit:ISystem {
 /// <summary>ADR-0078/M0105：<see cref="Lifetime"/>を減算する前に、すべての<see cref="Particle"/>を移動し、落下させ、スケールを変更する。</summary>
 [SystemPhase(SystemPhase.FixedSimulation)]
 [RunsBefore(typeof(LifetimeExpire))]
-internal struct ParticleMotion:ISystem {
+internal struct ParticleMotion:ISystem{
     public void Update(ref Transform Transform,ref Particle Particle,ref Lifetime Lifetime,ref State State){
         var Step=ParticleSimulation.TickStep(State.FixedTickRate);
         ParticleSimulation.Move(ref Transform.Position,ref Particle.Velocity,Particle.Gravity,Step);

@@ -1,9 +1,7 @@
 using System.Numerics;
 using AIGameEngine.Engine.Core.Spatial;
 using AIGameEngine.Engine.Core.Spatial.Conventions;
-
 namespace AIGameEngine.Import.Fbx;
-
 /// <summary>
 /// AssimpNetの既定出力空間（<see cref="FbxCoordinateConvention"/>。右手系、Y-up、Forward=-Z。型の説明を参照）を、
 /// Import境界でこのエンジン固定の<see cref="UnityCoordinateConvention"/>（左手系、Y-up）へ変換する
@@ -12,13 +10,12 @@ namespace AIGameEngine.Import.Fbx;
 ///（<c>AIGameEngine.Import.Gltf.GltfImporter.Import(string)</c>と同範囲）。したがって変換が必要なのはメッシュローカルの位置／法線と三角形の巻き順だけで、
 /// <c>GltfAxisConversion.ConvertWorldTransform</c>のような回転行列の共役変換は不要。
 /// </summary>
-internal static class FbxAxisConversion {
+internal static class FbxAxisConversion{
     /// <summary>AssimpNet空間の点または方向を1つ、エンジン空間へ変換する。固定された2つの規約の間ではZの符号反転だけでよい。</summary>
     public static Vector3 ConvertVector(Vector3 AssimpSpaceValue){
         RufVector Ruf=Spatial<FbxCoordinateConvention>.FromXyz((XyzVector)AssimpSpaceValue);
         return(Vector3)Spatial<UnityCoordinateConvention>.ToXyz(Ruf);
     }
-
     /// <summary>
     /// 単一軸の位置ミラー後も表面向きの巻き順を保つため、各三角形の2つのインデックスを入れ替える。GltfAxisConversion.FlipTriangleWindingと同じ理由。現状、すべての利用側
     /// で裏面カリングを無効にしているため、表示への影響はない。

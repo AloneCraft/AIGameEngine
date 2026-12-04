@@ -5,21 +5,17 @@ using AIGameEngine.Numerics;
 using AIGameEngine.Runtime.Character;
 using AIGameEngine.Runtime.Physics;
 using AIGameEngine.Runtime.Windows;
-
 namespace AIGameEngine.Runtime.Components.Gameplay;
-
-public enum SwitchActivation:byte { Interact, Enter }
-public enum DoorOpeningClip:byte { Lift, SlideRight }
-
+public enum SwitchActivation:byte{Interact,Enter}
+public enum DoorOpeningClip:byte{Lift,SlideRight}
 [SceneComponentOrder(SceneComponentCategory.Gameplay,10)]
-public struct DoorSwitch {
+public struct DoorSwitch{
     public string TargetNodeId;
     public SwitchActivation Activation;
-    public string? SoundPath;
+    public string?SoundPath;
 }
-
 [SceneComponentOrder(SceneComponentCategory.Gameplay,20)]
-public struct SlidingDoor {
+public struct SlidingDoor{
     public DoorOpeningClip Clip;
     public LogicalScalar TravelMeters;
     public int DurationTicks;
@@ -29,45 +25,38 @@ public struct SlidingDoor {
     internal bool Passable;
     internal bool Finished;
 }
-
 [SceneComponentOrder(SceneComponentCategory.Gameplay,30)]
-public struct SlidingDoorPanel {
+public struct SlidingDoorPanel{
     internal bool Initialized;
     internal Logical.Vector3 ClosedPosition;
 }
-
 [SceneComponentOrder(SceneComponentCategory.Gameplay,40)]
-public struct DoorExit {
+public struct DoorExit{
     public string TargetNodeId;
     internal bool Reached;
 }
-
 [SceneComponentOrder(SceneComponentCategory.Gameplay,50)]
-public struct InteractionHud { }
-
+public struct InteractionHud{}
 [InputActions]
-public partial struct InteractionActions {
-    [Keys(Key.E),Gamepad(Pad.West)] public Button Interact;
+public partial struct InteractionActions{
+    [Keys(Key.E),Gamepad(Pad.West)]public Button Interact;
 }
-
 [EngineService]
-public sealed class InteractionFrame {
+public sealed class InteractionFrame{
     internal Entity Player;
     internal Entity Switch;
     internal Entity Door;
     internal LogicalScalar Distance;
     internal bool Automatic;
-    internal string? SoundPath;
+    internal string?SoundPath;
 }
-
-internal static class DoorInteraction {
-    internal static bool TryDoor(AIGameEngine.Entities.World World,Entity Owner,string? NodeId,out Entity Door,out SlidingDoor Settings){
+internal static class DoorInteraction{
+    internal static bool TryDoor(AIGameEngine.Entities.World World,Entity Owner,string?NodeId,out Entity Door,out SlidingDoor Settings){
         Door=default;
         Settings=default;
         return Guid.TryParse(NodeId,out var GuidId)&&World.TryResolveSceneNode(World.GetOwningScene(Owner),GuidId,out Door)
             &&World.TryGetComponent(Door,out Settings);
     }
-
     internal static bool Overlaps(AIGameEngine.Entities.World World,Entity Volume,Entity Player,in Collider Trigger,
         out LogicalScalar Distance){
         Distance=default;
@@ -84,9 +73,9 @@ internal static class DoorInteraction {
             ||!Box.Rotation.Conjugate().TryRotate(new(DeltaR,DeltaU,DeltaF),out var Local)){
             return false;
         }
-        var (Right,Up,Forward)=Local;
+        var(Right,Up,Forward)=Local;
         var Half=Box.Half;
-        if(Right < -Half.R||Right>Half.R||Up < -Half.U||Up>Half.U||Forward < -Half.F||Forward>Half.F){return false;}
+        if(Right<-Half.R||Right>Half.R||Up<-Half.U||Up>Half.U||Forward<-Half.F||Forward>Half.F){return false;}
         Distance=Right<0?-Right:Right;
         var Height=Up<0?-Up:Up;
         var Depth=Forward<0?-Forward:Forward;
@@ -95,9 +84,8 @@ internal static class DoorInteraction {
         return true;
     }
 }
-
 [SystemPhase(SystemPhase.FrameInput)]
-internal struct ReadInteractionPlayer:ISystem {
+internal struct ReadInteractionPlayer:ISystem{
     public void Update(Entity Entity,in CharacterMotion Motion,in MoveIntent Intent,in ViewAngles View,InteractionFrame Frame){
         Frame.Player=Entity;
         Frame.Switch=default;
@@ -107,10 +95,9 @@ internal struct ReadInteractionPlayer:ISystem {
         Frame.Automatic=false;
     }
 }
-
 [SystemPhase(SystemPhase.FrameInput)]
 [RunsAfter(typeof(ReadInteractionPlayer))]
-internal struct ResolveDoorSwitch:ISystem {
+internal struct ResolveDoorSwitch:ISystem{
     public void Update(Entity Entity,in DoorSwitch Switch,in Collider Trigger,InteractionFrame Frame,ref State State){
         if(!DoorInteraction.Overlaps(State.World,Entity,Frame.Player,Trigger,out var Distance)||
             !DoorInteraction.TryDoor(State.World,Entity,Switch.TargetNodeId,out var Door,out var Settings)||Settings.Requested){return;}
@@ -122,10 +109,9 @@ internal struct ResolveDoorSwitch:ISystem {
         Frame.SoundPath=Switch.SoundPath;
     }
 }
-
 [SystemPhase(SystemPhase.FrameInput)]
 [RunsAfter(typeof(ResolveDoorSwitch))]
-internal struct ActivateDoorSwitch:ISystem {
+internal struct ActivateDoorSwitch:ISystem{
     public void Update(Entity Entity,ref DoorSwitch Switch,in InteractionActions Actions,InteractionFrame Frame,
         AIGameEngine.Runtime.Windows.Audio Audio,ref State State){
 #if CGE_PLATFORM_ANDROID
@@ -139,9 +125,8 @@ internal struct ActivateDoorSwitch:ISystem {
         }
     }
 }
-
 [SystemPhase(SystemPhase.FixedSimulation)]
-internal struct AdvanceSlidingDoor:ISystem {
+internal struct AdvanceSlidingDoor:ISystem{
     public void Update(ref SlidingDoor Door,ref Collider Collider){
         if(!Door.Requested||Door.Finished){return;}
         var Duration=Math.Max(1,Door.DurationTicks);
@@ -153,11 +138,10 @@ internal struct AdvanceSlidingDoor:ISystem {
         Door.Finished=Door.ElapsedTicks>=Duration;
     }
 }
-
 [SystemPhase(SystemPhase.FixedSimulation)]
 [RunsAfter(typeof(AdvanceSlidingDoor))]
-internal struct MoveSlidingDoorPanel:ISystem {
-    public void Update(ref SlidingDoorPanel Panel,ref Transform Pose,in Parent<SlidingDoor> Parent,ref State State){
+internal struct MoveSlidingDoorPanel:ISystem{
+    public void Update(ref SlidingDoorPanel Panel,ref Transform Pose,in Parent<SlidingDoor>Parent,ref State State){
         if(!State.World.TryGetComponent(Parent.Entity,out SlidingDoor Door)||!Door.Requested){return;}
         if(!Panel.Initialized){
             Panel.ClosedPosition=Pose.Position;
@@ -168,19 +152,17 @@ internal struct MoveSlidingDoorPanel:ISystem {
         Pose.Position=Panel.ClosedPosition+(Door.Clip==DoorOpeningClip.SlideRight?Logical.Vector3.UnitR:Logical.Vector3.UnitU)*Travel;
     }
 }
-
 [SystemPhase(SystemPhase.FixedSimulation)]
 [RunsAfter(typeof(AdvanceSlidingDoor))]
-internal struct ReachDoorExit:ISystem {
+internal struct ReachDoorExit:ISystem{
     public void Update(Entity Entity,ref DoorExit Exit,in Collider Trigger,InteractionFrame Frame,ref State State){
         if(Exit.Reached||!DoorInteraction.TryDoor(State.World,Entity,Exit.TargetNodeId,out _,out var Door)||!Door.Passable){return;}
         Exit.Reached=DoorInteraction.Overlaps(State.World,Entity,Frame.Player,Trigger,out _);
     }
 }
-
 [SystemPhase(SystemPhase.FrameInput)]
 [RunsAfter(typeof(ActivateDoorSwitch))]
-internal struct DescribeDoorSwitch:ISystem {
+internal struct DescribeDoorSwitch:ISystem{
     public void Update(Entity Entity,ref ScreenText Text,in DoorExit Exit,in InteractionHud Hud,InteractionFrame Frame,ref State State){
 #if CGE_PLATFORM_ANDROID
         const string Near="Tap Interact to use the switch";

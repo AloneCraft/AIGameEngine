@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using AIGameEngine.Runtime.Windows;
 namespace AIGameEngine.Entities;
-public enum SpatialSyncFailure {
+public enum SpatialSyncFailure{
     InvalidBounds,
     MissingTransform,
     DeadParent,
@@ -11,8 +11,8 @@ public enum SpatialSyncFailure {
     NumericOverflow,
 }
 public readonly record struct GlobalSpatialSyncReport(int ScannedCount,int IndexedCount,int ExcludedCount,int InvalidBoundsCount,int MissingTransformCount,int DeadParentCount,int CycleCount,int NumericOverflowCount);
-public partial struct World {
-    private sealed class GlobalSpatialState {
+public partial struct World{
+    private sealed class GlobalSpatialState{
         internal readonly EntityLooseOctree Index=new();
         internal readonly FixedTransformWorldResolver Resolver=new();
         internal readonly HashSet<Entity>Seen=[];
@@ -57,7 +57,7 @@ public partial struct World {
     private void SynchronizeGlobalSpatialEntity(Entity Entity,SpatialBounds Bounds,TryGetLocalTransform GetTransform,TryGetParentEntity GetParent){
         this.SpatialState.Seen.Add(Entity);
         GlobalSpatialSyncReport Report=this.SpatialState.Report;
-        Report=Report with { ScannedCount=Report.ScannedCount+1 };
+        Report=Report with{ScannedCount=Report.ScannedCount+1};
         if(!SpatialAabb.TryCreate(Bounds.Center,Bounds.HalfExtents,out SpatialAabb LocalBounds)){
             this.ExcludeGlobalSpatialEntity(Entity,SpatialSyncFailure.InvalidBounds,Report);
             return;
@@ -77,20 +77,20 @@ public partial struct World {
             return;
         }
         this.SpatialState.Failures.Remove(Entity);
-        this.SpatialState.Report=Report with { IndexedCount=Report.IndexedCount+1 };
+        this.SpatialState.Report=Report with{IndexedCount=Report.IndexedCount+1};
     }
     private void ExcludeGlobalSpatialEntity(Entity Entity,SpatialSyncFailure Failure,GlobalSpatialSyncReport Report){
         this.SpatialState.Index.Remove(Entity);
         this.SpatialState.Failures[Entity]=Failure;
-        this.SpatialState.Report=Failure switch {
-            SpatialSyncFailure.InvalidBounds=>Report with { ExcludedCount=Report.ExcludedCount+1,InvalidBoundsCount=Report.InvalidBoundsCount+1 },
-            SpatialSyncFailure.MissingTransform=>Report with { ExcludedCount=Report.ExcludedCount+1,MissingTransformCount=Report.MissingTransformCount+1 },
-            SpatialSyncFailure.DeadParent=>Report with { ExcludedCount=Report.ExcludedCount+1,DeadParentCount=Report.DeadParentCount+1 },
-            SpatialSyncFailure.Cycle=>Report with { ExcludedCount=Report.ExcludedCount+1,CycleCount=Report.CycleCount+1 },
-            _=>Report with { ExcludedCount=Report.ExcludedCount+1,NumericOverflowCount=Report.NumericOverflowCount+1 },
+        this.SpatialState.Report=Failure switch{
+            SpatialSyncFailure.InvalidBounds=>Report with{ExcludedCount=Report.ExcludedCount+1,InvalidBoundsCount=Report.InvalidBoundsCount+1},
+            SpatialSyncFailure.MissingTransform=>Report with{ExcludedCount=Report.ExcludedCount+1,MissingTransformCount=Report.MissingTransformCount+1},
+            SpatialSyncFailure.DeadParent=>Report with{ExcludedCount=Report.ExcludedCount+1,DeadParentCount=Report.DeadParentCount+1},
+            SpatialSyncFailure.Cycle=>Report with{ExcludedCount=Report.ExcludedCount+1,CycleCount=Report.CycleCount+1},
+            _=>Report with{ExcludedCount=Report.ExcludedCount+1,NumericOverflowCount=Report.NumericOverflowCount+1},
         };
     }
-    private static SpatialSyncFailure ToSpatialFailure(FixedTransformResolveStatus Status)=>Status switch {
+    private static SpatialSyncFailure ToSpatialFailure(FixedTransformResolveStatus Status)=>Status switch{
         FixedTransformResolveStatus.MissingTransform=>SpatialSyncFailure.MissingTransform,
         FixedTransformResolveStatus.DeadParent=>SpatialSyncFailure.DeadParent,
         FixedTransformResolveStatus.Cycle=>SpatialSyncFailure.Cycle,

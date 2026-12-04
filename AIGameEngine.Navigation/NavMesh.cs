@@ -5,7 +5,7 @@ namespace AIGameEngine.Navigation;
 /// 歩ける長方形。格子のセルの集まりで、<c>Max</c>は含まない。<see cref="Y"/>は床の高さ(原点からの段数。段の高さは<see cref="NavMesh.CellHeight"/>)。
 /// 長方形は平らで、中のどの2点も直線で結べる(凸)。
 /// </summary>
-public readonly record struct NavPolygon(int MinX,int MinZ,int MaxX,int MaxZ,int Y) {
+public readonly record struct NavPolygon(int MinX,int MinZ,int MaxX,int MaxZ,int Y){
     public int Width=>this.MaxX-this.MinX;
     public int Depth=>this.MaxZ-this.MinZ;
 }
@@ -21,7 +21,7 @@ public readonly record struct NavMeshSettings(LogicalScalar AgentRadius,LogicalS
 /// 床へ下ろした点)が居てよい場所を表す。座標は整数のセルで持ち(原点と目の大きさで世界へ戻す)、経路探索は整数だけで解くので、どのマシンでも同じ経路になる。
 /// ファイルは<c>.cgenav</c>(<see cref="ToBytes"/>、<see cref="TryRead"/>)。
 /// </summary>
-public sealed partial class NavMesh {
+public sealed partial class NavMesh{
     public const string Magic="CGENAV01";
     /// <summary>格子の幅と奥行きの上限(セル)。</summary>
     public const int MaximumGridSize=16384;
@@ -40,11 +40,11 @@ public sealed partial class NavMesh {
         this.PortalArray=Portals;
         this.BuildQueryTables();
     }
-    public NavMeshSettings Settings { get; }
+    public NavMeshSettings Settings{get;}
     /// <summary>格子の原点(セル(0,0)の、R・F が最小の角と、段数 0 の高さ)。</summary>
-    public Logical.Vector3 Origin { get; }
-    public int GridWidth { get; }
-    public int GridDepth { get; }
+    public Logical.Vector3 Origin{get;}
+    public int GridWidth{get;}
+    public int GridDepth{get;}
     public LogicalScalar CellSize=>this.Settings.CellSize;
     public LogicalScalar CellHeight=>this.Settings.CellHeight;
     public IReadOnlyList<NavPolygon>Polygons=>this.PolygonArray;
@@ -68,7 +68,7 @@ public sealed partial class NavMesh {
             Error="The agent's maximum slope must be at least 0 and less than 90 degrees.";
             return false;
         }
-        if(GridWidth is <1 or >MaximumGridSize||GridDepth is <1 or >MaximumGridSize){
+        if(GridWidth is<1 or>MaximumGridSize||GridDepth is<1 or>MaximumGridSize){
             Error=$"The grid must be 1 to {MaximumGridSize} cells wide and deep.";
             return false;
         }
@@ -82,7 +82,7 @@ public sealed partial class NavMesh {
                 Error=$"Polygon {Index} is empty or outside the grid.";
                 return false;
             }
-            if(Polygon.Y is <-1_000_000 or >1_000_000){
+            if(Polygon.Y is<-1_000_000 or>1_000_000){
                 Error=$"Polygon {Index} has a floor height outside the supported range.";
                 return false;
             }
@@ -109,24 +109,24 @@ public sealed partial class NavMesh {
     /// <summary>線分が、2つの長方形が接する格子の線の上にあり、両方の辺の範囲に収まっていて、長さがある。</summary>
     private static bool PortalLiesOnBorder(NavPortal Portal,NavPolygon A,NavPolygon B){
         if(Portal.X0==Portal.X1){
-            if(Portal.Z1<=Portal.Z0){ return false; }
+            if(Portal.Z1<=Portal.Z0){return false;}
             var Touching=(A.MaxX==Portal.X0&&B.MinX==Portal.X0)||(B.MaxX==Portal.X0&&A.MinX==Portal.X0);
             return Touching&&Portal.Z0>=Math.Max(A.MinZ,B.MinZ)&&Portal.Z1<=Math.Min(A.MaxZ,B.MaxZ);
         }
         if(Portal.Z0==Portal.Z1){
-            if(Portal.X1<=Portal.X0){ return false; }
+            if(Portal.X1<=Portal.X0){return false;}
             var Touching=(A.MaxZ==Portal.Z0&&B.MinZ==Portal.Z0)||(B.MaxZ==Portal.Z0&&A.MinZ==Portal.Z0);
             return Touching&&Portal.X0>=Math.Max(A.MinX,B.MinX)&&Portal.X1<=Math.Min(A.MaxX,B.MaxX);
         }
         return false;
     }
     /// <summary>同じ入力から、同じバイト列になる(決定的)。</summary>
-    public byte[] ToBytes(){
+    public byte[]ToBytes(){
         using var Stream=new MemoryStream();
         using(var Writer=new BinaryWriter(Stream,System.Text.Encoding.ASCII,leaveOpen:true)){
-            foreach(var Character in Magic){ Writer.Write((byte)Character); }
+            foreach(var Character in Magic){Writer.Write((byte)Character);}
             var Scalar=new byte[LogicalScalar.SerializedSize];
-            foreach(var Value in new[]{ this.Settings.AgentRadius,this.Settings.AgentHeight,this.Settings.AgentMaxClimb,this.Settings.AgentMaxSlopeDegrees,this.Settings.CellSize,this.Settings.CellHeight,this.Origin.R,this.Origin.U,this.Origin.F }){
+            foreach(var Value in new[]{this.Settings.AgentRadius,this.Settings.AgentHeight,this.Settings.AgentMaxClimb,this.Settings.AgentMaxSlopeDegrees,this.Settings.CellSize,this.Settings.CellHeight,this.Origin.R,this.Origin.U,this.Origin.F}){
                 Value.WriteLittleEndian(Scalar);
                 Writer.Write(Scalar);
             }
@@ -156,7 +156,7 @@ public sealed partial class NavMesh {
     /// <c>.cgenav</c>を読む。壊れたファイル(印の違い、切り詰め、後ろの余り、範囲外の値、存在しない多角形への参照)は、例外ではなく false と理由で返す。
     /// 件数を確かめてから領域を確保するので、壊れた件数が大きな確保を起こさない。
     /// </summary>
-    public static bool TryRead(byte[] Bytes,out NavMesh?Mesh,out string Error){
+    public static bool TryRead(byte[]Bytes,out NavMesh?Mesh,out string Error){
         Mesh=null;
         var HeaderBytes=Magic.Length+(6+3)*LogicalScalar.SerializedSize+4*3;
         if(Bytes.Length<HeaderBytes){

@@ -2,12 +2,9 @@ using Android.Content;
 using Android.Graphics;
 using Android.Views;
 using AIGameEngine.Runtime.Windows;
-
 namespace AIGameEngine.Runtime.Android;
-
-internal sealed class ScreenTextView(Context Context):View(Context) {
+internal sealed class ScreenTextView(Context Context):View(Context){
     private readonly Paint Brush=new(PaintFlags.AntiAlias);
-
     protected override void OnDraw(Canvas Canvas){
         base.OnDraw(Canvas);
         var Scale=Math.Min(this.Width,this.Height)/1080f;
@@ -24,16 +21,14 @@ internal sealed class ScreenTextView(Context Context):View(Context) {
                 new(Text.OffsetX*Scale,Text.OffsetY*Scale),new(Width,Lines.Length*LineHeight),this.Width,this.Height);
             for(int Line=0;Line<Lines.Length;Line++){
                 var Remaining=Width-this.Brush.MeasureText(Lines[Line]);
-                var Offset=Text.Alignment.ToString() switch{"Center"=>Remaining/2,"Right"=>Remaining,_=>0};
+                var Offset=Text.Alignment.ToString()switch{"Center"=>Remaining/2,"Right"=>Remaining,_=>0};
                 Canvas.DrawText(Lines[Line],TopLeft.X+Offset,TopLeft.Y-Metrics.Ascent+Line*LineHeight,this.Brush);
             }
         }
     }
-
     protected override void Dispose(bool Disposing){
         if(Disposing){this.Brush.Dispose();}
         base.Dispose(Disposing);
     }
-
     private static int Channel(float Value)=>float.IsFinite(Value)?(int)MathF.Round(Math.Clamp(Value,0,1)*255):0;
 }

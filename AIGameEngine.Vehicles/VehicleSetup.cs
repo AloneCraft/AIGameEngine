@@ -8,7 +8,7 @@ namespace AIGameEngine.Vehicles;
 /// 既定値は UE のクラスの既定値。
 /// </summary>
 [DataAsset]
-public sealed class VehicleSetup {
+public sealed class VehicleSetup{
     /// <summary>車の質量(kg)。物理の剛体の質量もこの値にする(UE の UpdateMassProperties)。</summary>
     public LogicalScalar Mass=LogicalScalar.FromInt64(1500);
     /// <summary>空気抵抗の係数(UE の DragCoefficient)。</summary>
@@ -52,12 +52,12 @@ public sealed class VehicleSetup {
     public LogicalScalar SleepSlopeLimit=LogicalScalar.ParseInvariant("0.866");
 }
 /// <summary>UE の FVehicleEngineConfig。</summary>
-public struct VehicleEngineSetup() {
+public struct VehicleEngineSetup(){
     /// <summary>
     /// トルク曲線(回転数 rpm → 値)。値は最大値で割って使う(UE の FillEngineSetup)。UE と同じく、0 から <see cref="MaxRpm"/> を 20 等分した 21 点で標本を取り、
     /// その間を直線で補う。最初の点より前と最後の点より後は端の値。
     /// </summary>
-    public VehicleCurveKey[] TorqueCurve=[new(0,1)];
+    public VehicleCurveKey[]TorqueCurve=[new(0,1)];
     /// <summary>トルク曲線の最大値に当たるトルク(N·m)。</summary>
     public LogicalScalar MaxTorque=LogicalScalar.FromInt64(300);
     public LogicalScalar MaxRpm=LogicalScalar.FromInt64(4500);
@@ -71,7 +71,7 @@ public struct VehicleEngineSetup() {
     public LogicalScalar RevDownRate=LogicalScalar.FromInt64(600);
 }
 /// <summary>UE の FVehicleTransmissionConfig。</summary>
-public struct VehicleTransmissionSetup() {
+public struct VehicleTransmissionSetup(){
     /// <summary>自動変速(UE の bUseAutomaticGears)。</summary>
     public bool Automatic=true;
     /// <summary>ブレーキで後退へ入れる(UE の bUseAutoReverse。今の実装では <see cref="VehicleSetup.ReverseAsBrake"/> が後退を選ぶ)。</summary>
@@ -92,7 +92,7 @@ public struct VehicleTransmissionSetup() {
     public LogicalScalar Efficiency=LogicalScalar.ParseInvariant("0.9");
 }
 /// <summary>UE の FVehicleSteeringConfig。</summary>
-public struct VehicleSteeringSetup() {
+public struct VehicleSteeringSetup(){
     public VehicleSteeringType Type=VehicleSteeringType.AngleRatio;
     /// <summary><see cref="VehicleSteeringType.AngleRatio"/> で内側の車輪の角度に掛ける比。</summary>
     public LogicalScalar AngleRatio=LogicalScalar.ParseInvariant("0.7");
@@ -100,10 +100,10 @@ public struct VehicleSteeringSetup() {
     /// 速さ → ハンドルの効き(0 から 1)。横軸は UE のコードのとおりマイル毎時(UE の ProcessSteering が CmSToMPH で変換する。エディタの表示は km/h ではない)。
     /// 0 から最後の点までを 20 等分した 21 点で標本を取る。
     /// </summary>
-    public VehicleCurveKey[] SteeringCurve=[new(0,1),new(20,LogicalScalar.ParseInvariant("0.8")),new(60,LogicalScalar.ParseInvariant("0.4")),new(120,LogicalScalar.ParseInvariant("0.3"))];
+    public VehicleCurveKey[]SteeringCurve=[new(0,1),new(20,LogicalScalar.ParseInvariant("0.8")),new(60,LogicalScalar.ParseInvariant("0.4")),new(120,LogicalScalar.ParseInvariant("0.3"))];
 }
 /// <summary>UE の ChaosVehicleWheel(1 種類の車輪とそのサスペンション)。</summary>
-public struct VehicleWheelSetup() {
+public struct VehicleWheelSetup(){
     /// <summary>車輪の半径(m)。</summary>
     public LogicalScalar Radius=LogicalScalar.ParseInvariant("0.32");
     public LogicalScalar Width=LogicalScalar.ParseInvariant("0.2");
@@ -151,7 +151,7 @@ public struct VehicleWheelSetup() {
     public LogicalScalar RollbarScaling=LogicalScalar.ParseInvariant("0.15");
 }
 /// <summary>UE の FVehicleInputRateConfig。入力の値は 1 秒にこれだけしか変わらない。</summary>
-public struct VehicleInputRate {
+public struct VehicleInputRate{
     /// <summary>絶対値が増えるときの速さ(1/s)。</summary>
     public LogicalScalar RiseRate;
     /// <summary>絶対値が減るときの速さ(1/s)。</summary>
@@ -164,7 +164,7 @@ public struct VehicleInputRate {
     }
 }
 /// <summary>UE の FRichCurve の 1 点(線形の補間)。</summary>
-public struct VehicleCurveKey {
+public struct VehicleCurveKey{
     public LogicalScalar Time;
     public LogicalScalar Value;
     public VehicleCurveKey(LogicalScalar Time,LogicalScalar Value){
@@ -173,18 +173,18 @@ public struct VehicleCurveKey {
     }
 }
 /// <summary>UE の EInputFunctionType(ユーザー定義の曲線は無い)。</summary>
-public enum VehicleInputCurve {
+public enum VehicleInputCurve{
     Linear,
     Squared,
 }
 /// <summary>UE の ESteeringType。</summary>
-public enum VehicleSteeringType {
+public enum VehicleSteeringType{
     SingleAngle,
     AngleRatio,
     Ackermann,
 }
 /// <summary>UE の EVehicleDifferential。</summary>
-public enum VehicleDifferential {
+public enum VehicleDifferential{
     Undefined,
     AllWheelDrive,
     FrontWheelDrive,

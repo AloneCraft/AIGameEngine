@@ -8,12 +8,11 @@ using AIGameEngine.Runtime.Physics;
 using AIGameEngine.Runtime.Portable;
 #endif
 namespace AIGameEngine.Runtime.Windows;
-internal static class RuntimeCutVisualCache {
-    private static readonly ConcurrentDictionary<string,CutVisualPart[][]> Entries=new(StringComparer.Ordinal);
-
-    internal static IReadOnlyList<CutVisualPart>? Find(string Path,int Fragment)=>
+internal static class RuntimeCutVisualCache{
+    private static readonly ConcurrentDictionary<string,CutVisualPart[][]>Entries=new(StringComparer.Ordinal);
+    internal static IReadOnlyList<CutVisualPart>?Find(string Path,int Fragment)=>
         Entries.TryGetValue(Path,out var Meshes)&&(uint)Fragment<(uint)Meshes.Length?Meshes[Fragment]:null;
-    internal static void Register(string Path,CutVisualPart[][] Meshes)=>Entries[Path]=Meshes;
+    internal static void Register(string Path,CutVisualPart[][]Meshes)=>Entries[Path]=Meshes;
     internal static void Forget(string Path)=>Entries.TryRemove(Path,out _);
 }
 /// <summary>
@@ -22,7 +21,7 @@ internal static class RuntimeCutVisualCache {
 /// レンダラーはEntityの生成／破棄に合わせてオブジェクトを追加／除去する（M0105）。ソース表面にある破片の三角形には<see cref="OuterColor"/>、
 /// Voronoiの切断面には<see cref="InteriorColor"/>を使う（UEの内側マテリアルスロット）。
 /// </summary>
-public struct FragmentMesh {
+public struct FragmentMesh{
     /// <summary>コンテンツルート内のアセット（例：<c>Assets/Destruction/Crate.cgefracture</c>）。</summary>
     public string AssetPath;
     public int Fragment;
@@ -35,7 +34,7 @@ public struct FragmentMesh {
 [SystemPhase(SystemPhase.Presentation)]
 [RunsAfter(typeof(CameraOriginSync))]
 [RunsBefore(typeof(TransformSync))]
-internal struct FragmentMeshBind:ISystem {
+internal struct FragmentMeshBind:ISystem{
     public void Update(Entity Entity,ref Transform Transform,ref FragmentMesh Mesh,EngineHost Host,ref State State){
 #if CGE_PLATFORM_ANDROID || CGE_PLATFORM_BROWSER
         Host.PortableScene.AddFragment(Entity,Mesh,Host);
@@ -45,7 +44,7 @@ internal struct FragmentMeshBind:ISystem {
     }
 }
 /// <summary>破片のレンダラーメッシュ。破片のローカル座標系にある、単一マテリアルスロットのフラットシェーディング三角形。</summary>
-internal static class FragmentMeshBuilder {
+internal static class FragmentMeshBuilder{
     /// <summary>
     /// <paramref name="Slot"/>に属する三角形。それぞれ独立した3頂点を持ち、外向き巻き順に基づくフラット法線、最初の辺に沿う接線、
     /// 隣り合う破片のテクスチャがつながるようソース座標系の位置を使ったボックス投影UVを含む。スロットに三角形がない場合はnull。
@@ -59,16 +58,16 @@ internal static class FragmentMeshBuilder {
         List<Vector2>Uvs=[];
         List<uint>Indices=[];
         for(var Triangle=0;Triangle<Mesh.Slots.Count;Triangle++){
-            if(Mesh.Slots[Triangle]!=Slot){ continue; }
+            if(Mesh.Slots[Triangle]!=Slot){continue;}
             var A=ToVector(Mesh.Vertices[Mesh.Indices[Triangle*3]]);
             var B=ToVector(Mesh.Vertices[Mesh.Indices[Triangle*3+1]]);
             var C=ToVector(Mesh.Vertices[Mesh.Indices[Triangle*3+2]]);
             var Normal=Vector3.Cross(B-A,C-A);
-            if(Normal.LengthSquared()<=1e-20f){ continue; }
+            if(Normal.LengthSquared()<=1e-20f){continue;}
             Normal=Vector3.Normalize(Normal);
             var Edge=Vector3.Normalize(B-A);
             var Offset=ToVector(Center);
-            foreach(var Point in (ReadOnlySpan<Vector3>)[A,B,C]){
+            foreach(var Point in(ReadOnlySpan<Vector3>)[A,B,C]){
                 Indices.Add((uint)Positions.Count);
                 Positions.Add(Point);
                 Normals.Add(Normal);
@@ -76,8 +75,8 @@ internal static class FragmentMeshBuilder {
                 Uvs.Add(BoxProjection(Point+Offset,Normal));
             }
         }
-        if(Indices.Count==0){ return null; }
-        return new StageMeshCreateInfo { Positions=Positions,Normals=Normals,Tangents=Tangents,Uvs=Uvs,Indices=Indices };
+        if(Indices.Count==0){return null;}
+        return new StageMeshCreateInfo{Positions=Positions,Normals=Normals,Tangents=Tangents,Uvs=Uvs,Indices=Indices};
     }
     private static Vector3 ToVector(Logical.Vector3 Value)=>Value.TryToSingle(out var Result)?Result:throw new OverflowException("A fragment vertex does not fit a float.");
     private static Vector2 BoxProjection(Vector3 Point,Vector3 Normal){

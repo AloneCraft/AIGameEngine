@@ -1,15 +1,9 @@
 using AIGameEngine.Runtime.Physics;
 using PhysicsComponents=AIGameEngine.Runtime.Components.Physics;
 using Fixed192=AIGameEngine.Numerics.FixedScalar<AIGameEngine.Numerics.Q96_96>;
-
 namespace AIGameEngine.Entities.Tests;
-
-public sealed class DistanceConstraintSpec {
-    [Theory]
-    [InlineData(1,1)]
-    [InlineData(2,0)]
-    [InlineData(3,-1)]
-    public void CorrectsBothSignsOfDistanceErrorWithoutChangingTangentialVelocity(double InitialLength,double ExpectedImpulse){
+public sealed class DistanceConstraintSpec{
+    [Theory][InlineData(1,1)][InlineData(2,0)][InlineData(3,-1)]public void CorrectsBothSignsOfDistanceErrorWithoutChangingTangentialVelocity(double InitialLength,double ExpectedImpulse){
         var First=new PhysicsComponents.Physics<double>.Velocity(0,2,0);
         var Second=new PhysicsComponents.Physics<double>.Velocity(0,3,0);
         var FirstRest=default(PhysicsComponents.Physics<double>.LinearImpulseRemainder);
@@ -23,9 +17,7 @@ public sealed class DistanceConstraintSpec {
         Assert.Equal(default,FirstRest);
         Assert.Equal(default,SecondRest);
     }
-
-    [Fact]
-    public void DistantConstraintKeepsReactionInTheHeavierBodyWhenItsVelocityCannotChange(){
+    [Fact]public void DistantConstraintKeepsReactionInTheHeavierBodyWhenItsVelocityCannotChange(){
         var One=Fixed192.One;
         var Two=Fixed192.FromInt64(2);
         var Mass=Fixed192.FromInt64(1L<<60)*Fixed192.FromInt64(1L<<33);
@@ -44,9 +36,7 @@ public sealed class DistanceConstraintSpec {
         Assert.Equal(One+Impulse,Second.R);
         Assert.Equal(default,SecondRest);
     }
-
-    [Fact]
-    public void FailureOnTheSecondVelocityLeavesBothBodiesIntact(){
+    [Fact]public void FailureOnTheSecondVelocityLeavesBothBodiesIntact(){
         var First=new PhysicsComponents.Physics<double>.Velocity(double.MaxValue,2,0);
         var Second=new PhysicsComponents.Physics<double>.Velocity(double.MaxValue,3,0);
         var FirstRest=default(PhysicsComponents.Physics<double>.LinearImpulseRemainder);
@@ -60,9 +50,7 @@ public sealed class DistanceConstraintSpec {
         Assert.Equal(default,FirstRest);
         Assert.Equal(default,SecondRest);
     }
-
-    [Fact]
-    public void OffCenterAnchorsShareTheCorrectionBetweenLinearAndAngularMotion(){
+    [Fact]public void OffCenterAnchorsShareTheCorrectionBetweenLinearAndAngularMotion(){
         var First=new Physics<double>.DistanceAnchor(default,new(0,0,0,1),new(0,1,0),new(new(2)),new(1,1,1));
         var Second=new Physics<double>.DistanceAnchor(new(3,0,0),new(1,0,0,0),new(0,-1,0),new(new(2)),new(1,1,1));
         var FirstMotion=default(Physics<double>.DistanceAnchorMotion);
@@ -76,9 +64,7 @@ public sealed class DistanceConstraintSpec {
         Assert.Equal(1d/3,SecondMotion.Angular.F,14);
         Assert.Equal(1d,FirstMotion.Linear.R-FirstMotion.Angular.F-SecondMotion.Linear.R+SecondMotion.Angular.F,14);
     }
-
-    [Fact]
-    public void LargeCommonOriginKeepsTheSmallOffsetAndTheExpectedAngularImpulse(){
+    [Fact]public void LargeCommonOriginKeepsTheSmallOffsetAndTheExpectedAngularImpulse(){
         var One=Fixed192.One;
         var Two=Fixed192.FromInt64(2);
         var Three=Fixed192.FromInt64(3);
@@ -87,7 +73,7 @@ public sealed class DistanceConstraintSpec {
         var Origin=Fixed192.FromInt64(1L<<61)*Fixed192.FromInt64(1L<<28);
         var First=new Physics<Fixed192>.DistanceAnchor(new(Origin,default,default),new(default,default,default,One),
             new(default,One,default),new(new(Two)),new(Two,Two,Two));
-        var Second=First with {Center=new(Origin+Three,default,default)};
+        var Second=First with{Center=new(Origin+Three,default,default)};
         var FirstMotion=default(Physics<Fixed192>.DistanceAnchorMotion);
         var SecondMotion=default(Physics<Fixed192>.DistanceAnchorMotion);
         Assert.True(Physics<Fixed192>.TryApplyAnchoredDistanceConstraint<Fixed192>(
@@ -98,11 +84,9 @@ public sealed class DistanceConstraintSpec {
         Assert.Equal(Fixed192.Zero-Quarter,SecondMotion.Linear.R);
         Assert.Equal(Quarter,SecondMotion.Angular.F);
     }
-
-    [Fact]
-    public void InvalidPrincipalInertiaLeavesBothAnchorMotionsUnchanged(){
+    [Fact]public void InvalidPrincipalInertiaLeavesBothAnchorMotionsUnchanged(){
         var First=new Physics<double>.DistanceAnchor(default,new(0,0,0,1),new(0,1,0),new(new(2)),new(1,1,1));
-        var Second=First with {Center=new(3,0,0),Inertia=default};
+        var Second=First with{Center=new(3,0,0),Inertia=default};
         var FirstMotion=new Physics<double>.DistanceAnchorMotion(new(2,3,4),new(0,0,1),default,default);
         var SecondMotion=new Physics<double>.DistanceAnchorMotion(new(1,0,0),default,default,default);
         var OriginalFirst=FirstMotion;
@@ -113,11 +97,7 @@ public sealed class DistanceConstraintSpec {
         Assert.Equal(OriginalFirst,FirstMotion);
         Assert.Equal(OriginalSecond,SecondMotion);
     }
-
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void FixedAnchorUsesItsPoseAndOnlyChangesTheDynamicBody(bool FixedFirst){
+    [Theory][InlineData(false)][InlineData(true)]public void FixedAnchorUsesItsPoseAndOnlyChangesTheDynamicBody(bool FixedFirst){
         var Fixed=new Physics<double>.DistanceAnchor(default,new(1,0,0,0),new(0,-1,0),default,default){IsFixed=true};
         var Moving=new Physics<double>.DistanceAnchor(new(3,0,0),new(0,0,0,1),new(0,1,0),new(new(1)),new(1,1,1));
         var FixedState=new Physics<double>.DistanceAnchorMotion(new(9,0,0),new(0,0,7),new(8,0,0),new(0,0,6));
@@ -138,11 +118,9 @@ public sealed class DistanceConstraintSpec {
         Assert.Equal(.5,Motion.Angular.F);
         Assert.Equal(OriginalFixedState,FixedState);
     }
-
-    [Fact]
-    public void TwoFixedAnchorsDoNotInventAnImpulseOrChangeEitherState(){
+    [Fact]public void TwoFixedAnchorsDoNotInventAnImpulseOrChangeEitherState(){
         var First=new Physics<double>.DistanceAnchor(default,new(0,0,0,1),default,default,default){IsFixed=true};
-        var Second=First with {Center=new(3,0,0)};
+        var Second=First with{Center=new(3,0,0)};
         var FirstMotion=default(Physics<double>.DistanceAnchorMotion);
         var SecondMotion=default(Physics<double>.DistanceAnchorMotion);
         Assert.False(Physics<double>.TryApplyAnchoredDistanceConstraint<FloatingPointMath<double>>(
@@ -151,15 +129,13 @@ public sealed class DistanceConstraintSpec {
         Assert.Equal(default,FirstMotion);
         Assert.Equal(default,SecondMotion);
     }
-
-    [Fact]
-    public void RepeatedSweepsShareMotionAcrossAChainAndKeepTotalMomentum(){
-        Physics<double>.DistanceConstraintBody[] Bodies=[
+    [Fact]public void RepeatedSweepsShareMotionAcrossAChainAndKeepTotalMomentum(){
+        Physics<double>.DistanceConstraintBody[]Bodies=[
             new(default,new(0,0,0,1),new(new(1)),new(1,1,1)),
             new(new(2,0,0),new(0,0,0,1),new(new(1)),new(1,1,1)),
             new(new(4,0,0),new(0,0,0,1),new(new(1)),new(1,1,1))
         ];
-        Physics<double>.DistanceConstraintLink[] Links=[
+        Physics<double>.DistanceConstraintLink[]Links=[
             new(10,0,1,default,default,new(1,1)),
             new(20,1,2,default,default,new(1,1))
         ];
@@ -176,12 +152,10 @@ public sealed class DistanceConstraintSpec {
         Assert.Equal(1d,MultipleSweeps[1].Linear.R-MultipleSweeps[2].Linear.R);
         Assert.Equal(0d,MultipleSweeps.Sum(static Body=>Body.Linear.R+Body.LinearRemainder.R));
     }
-
-    [Fact]
-    public void AFailureOnTheSecondLinkDoesNotCommitAnEarlierCorrection(){
+    [Fact]public void AFailureOnTheSecondLinkDoesNotCommitAnEarlierCorrection(){
         var Body=new Physics<double>.DistanceConstraintBody(default,new(0,0,0,1),new(new(1)),new(1,1,1));
-        Physics<double>.DistanceConstraintBody[] Bodies=[Body,Body with {Center=new(2,0,0)},Body with {Center=new(2,0,0)}];
-        Physics<double>.DistanceConstraintLink[] Links=[
+        Physics<double>.DistanceConstraintBody[]Bodies=[Body,Body with{Center=new(2,0,0)},Body with{Center=new(2,0,0)}];
+        Physics<double>.DistanceConstraintLink[]Links=[
             new(10,0,1,default,default,new(1,1)),
             new(20,1,2,default,default,new(1,1))
         ];
@@ -190,7 +164,6 @@ public sealed class DistanceConstraintSpec {
         Assert.False(Physics<double>.TrySolveDistanceConstraints<FloatingPointMath<double>>(Bodies,Motion,Links,Working,1,2));
         Assert.Equal(.5,Working[0].Linear.R);
         Assert.All(Motion,static State=>Assert.Equal(default,State));
-
         Links[1]=new(10,2,0,default,default,new(1,1));
         Assert.False(Physics<double>.TrySolveDistanceConstraints<FloatingPointMath<double>>(Bodies,Motion,Links,Working,1,2));
         Assert.False(Physics<double>.TrySolveDistanceConstraints<FloatingPointMath<double>>(Bodies,Motion,Links.AsSpan(0,1),Motion,1,2));

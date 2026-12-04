@@ -9,7 +9,7 @@ namespace AIGameEngine.SceneModel.Json;
 ///  になる場合もあった。
 /// </summary>
 /// <remarks>各メソッドが扱うのは <see cref="BigInteger"/> または double のみ。これが数値ポリシー（NUM001）の外部境界。</remarks>
-internal static class SceneJsonDecimal {
+internal static class SceneJsonDecimal{
     /// <summary>
     /// <paramref name="FirstDigits"/> 桁から <paramref name="LastDigits"/> 桁までで、解析結果が
     /// <paramref name="ReadsBack"/> の条件を満たす最初のテキストを求める。桁数に応じて "G" と同じ配置にするか、
@@ -22,14 +22,14 @@ internal static class SceneJsonDecimal {
     internal static string?Shortest(double Value,int FirstDigits,int LastDigits,bool PositionalOnly,Func<double,bool>ReadsBack,int NotationDigits=0){
         var Bits=BitConverter.DoubleToInt64Bits(Value);
         var Negative=Bits<0;
-        if(Value==0d){ return ReadsBack(Value)?(Negative?"-0":"0"):null; }
+        if(Value==0d){return ReadsBack(Value)?(Negative?"-0":"0"):null;}
         Decompose(Bits,out var Mantissa,out var Exponent);
         var Magnitude=DecimalExponent(Mantissa,Exponent);
         for(var Digits=FirstDigits;Digits<=LastDigits;Digits++){
             Round(Mantissa,Exponent,Magnitude,Digits,out var Significand,out var TextExponent);
             var Text=Layout(Negative,Significand,TextExponent,NotationDigits>0?NotationDigits:Digits);
-            if(PositionalOnly&&Text.IndexOf('E')>=0){ continue; }
-            if(ReadsBack(Parse(Negative,Significand,TextExponent-(Digits-1)))){ return Text; }
+            if(PositionalOnly&&Text.IndexOf('E')>=0){continue;}
+            if(ReadsBack(Parse(Negative,Significand,TextExponent-(Digits-1)))){return Text;}
         }
         return null;
     }
@@ -56,8 +56,8 @@ internal static class SceneJsonDecimal {
         var Numerator=Exponent>=0?Mantissa<<Exponent:Mantissa;
         var Denominator=Exponent>=0?BigInteger.One:BigInteger.One<<-Exponent;
         var Magnitude=Numerator.ToString(CultureInfo.InvariantCulture).Length-Denominator.ToString(CultureInfo.InvariantCulture).Length;
-        while(ComparePowerOfTen(Numerator,Denominator,Magnitude)<0){ Magnitude--; }
-        while(ComparePowerOfTen(Numerator,Denominator,Magnitude+1)>=0){ Magnitude++; }
+        while(ComparePowerOfTen(Numerator,Denominator,Magnitude)<0){Magnitude--;}
+        while(ComparePowerOfTen(Numerator,Denominator,Magnitude+1)>=0){Magnitude++;}
         return Magnitude;
     }
     /// <summary>Numerator / Denominator と 10^Power を比較する。</summary>
@@ -77,12 +77,12 @@ internal static class SceneJsonDecimal {
         var Numerator=Exponent>=0?Mantissa<<Exponent:Mantissa;
         var Denominator=Exponent>=0?BigInteger.One:BigInteger.One<<-Exponent;
         var Scale=Digits-1-Magnitude;
-        if(Scale>=0){ Numerator*=BigInteger.Pow(10,Scale); }else{ Denominator*=BigInteger.Pow(10,-Scale); }
+        if(Scale>=0){Numerator*=BigInteger.Pow(10,Scale);}else{Denominator*=BigInteger.Pow(10,-Scale);}
         Significand=BigInteger.DivRem(Numerator,Denominator,out var Remainder);
         var Half=(Remainder<<1).CompareTo(Denominator);
-        if(Half>0||Half==0&&!Significand.IsEven){ Significand+=BigInteger.One; }
+        if(Half>0||Half==0&&!Significand.IsEven){Significand+=BigInteger.One;}
         TextExponent=Magnitude;
-        if(Significand==BigInteger.Pow(10,Digits)){ Significand/=10;TextExponent++; }
+        if(Significand==BigInteger.Pow(10,Digits)){Significand/=10;TextExponent++;}
     }
     /// <summary>.NET の "G" 形式。指数が -5 より大きく <paramref name="NotationDigits"/> 未満なら位取り表記にする。末尾のゼロは出力しない。</summary>
 #if CGE_NUMERIC_ADAPTER
@@ -92,8 +92,8 @@ internal static class SceneJsonDecimal {
         var Digits=Significand.ToString(CultureInfo.InvariantCulture).TrimEnd('0');
         var Sign=Negative?"-":string.Empty;
         if(TextExponent>-5&&TextExponent<NotationDigits){
-            if(TextExponent<0){ return Sign+"0."+new string('0',-TextExponent-1)+Digits; }
-            if(Digits.Length<=TextExponent+1){ return Sign+Digits+new string('0',TextExponent+1-Digits.Length); }
+            if(TextExponent<0){return Sign+"0."+new string('0',-TextExponent-1)+Digits;}
+            if(Digits.Length<=TextExponent+1){return Sign+Digits+new string('0',TextExponent+1-Digits.Length);}
             return Sign+Digits.Substring(0,TextExponent+1)+"."+Digits.Substring(TextExponent+1);
         }
         var Fraction=Digits.Length>1?"."+Digits.Substring(1):string.Empty;
@@ -143,20 +143,20 @@ internal static class SceneJsonDecimal {
     [AIGameEngine.Contracts.ExternalNumericAdapter]
 #endif
     private static bool RoundsToSingle(bool Negative,BigInteger Significand,int Power,float Single){
-        if(float.IsInfinity(Single)||float.IsNaN(Single)){ return false; }
+        if(float.IsInfinity(Single)||float.IsNaN(Single)){return false;}
         var Lower=(Single+Neighbour(Single,-1))/2d;
         var Upper=(Single+Neighbour(Single,1))/2d;
         var Even=(BitConverter.ToInt32(BitConverter.GetBytes(Single),0)&1)==0;
         var AboveLower=CompareExact(Negative,Significand,Power,Lower);
         var BelowUpper=CompareExact(Negative,Significand,Power,Upper);
-        return (AboveLower>0||AboveLower==0&&Even)&&(BelowUpper<0||BelowUpper==0&&Even);
+        return(AboveLower>0||AboveLower==0&&Even)&&(BelowUpper<0||BelowUpper==0&&Even);
     }
     /// <summary>有限値 <paramref name="Single"/> の次にある、<paramref name="Direction"/> 方向（+1なら大きい側、-1なら小さい側）の float。</summary>
 #if CGE_NUMERIC_ADAPTER
     [AIGameEngine.Contracts.ExternalNumericAdapter]
 #endif
     private static double Neighbour(float Single,int Direction){
-        if(Single==0f){ return Direction*(double)float.Epsilon; }
+        if(Single==0f){return Direction*(double)float.Epsilon;}
         var Bits=BitConverter.ToInt32(BitConverter.GetBytes(Single),0);
         var Next=BitConverter.ToSingle(BitConverter.GetBytes(Single>0f==Direction>0?Bits+1:Bits-1),0);
         // 最大の float を超えた場合、その次の値は1つ前の値と同じ距離だけ離れる。
@@ -169,11 +169,11 @@ internal static class SceneJsonDecimal {
     private static int CompareExact(bool Negative,BigInteger Significand,int Power,double Bound){
         var Sign=Significand.IsZero?0:Negative?-1:1;
         var BoundSign=Math.Sign(Bound);
-        if(Sign!=BoundSign||Sign==0){ return Sign.CompareTo(BoundSign); }
+        if(Sign!=BoundSign||Sign==0){return Sign.CompareTo(BoundSign);}
         Decompose(BitConverter.DoubleToInt64Bits(Math.Abs(Bound)),out var Mantissa,out var Exponent);
         var Left=Significand*(Power>=0?BigInteger.Pow(10,Power):BigInteger.One);
         var Right=Mantissa*(Power<0?BigInteger.Pow(10,-Power):BigInteger.One);
-        if(Exponent>=0){ Right<<=Exponent; }else{ Left<<=-Exponent; }
+        if(Exponent>=0){Right<<=Exponent;}else{Left<<=-Exponent;}
         return Sign*Left.CompareTo(Right);
     }
     /// <summary><paramref name="Significand"/> × 10^<paramref name="Power"/> に最も近い double（同値なら偶数へ丸める）。表現可能範囲外なら無限大。</summary>
@@ -185,15 +185,15 @@ internal static class SceneJsonDecimal {
         var Denominator=Power>=0?BigInteger.One:BigInteger.Pow(10,-Power);
         // 2^52 <= value / 2^Exponent < 2^53 を満たす二進指数。非正規化数では非正規化指数を使う。
         var Exponent=BitLength(Numerator)-BitLength(Denominator)-53;
-        while(ComparePowerOfTwo(Numerator,Denominator,Exponent+52)<0){ Exponent--; }
-        while(ComparePowerOfTwo(Numerator,Denominator,Exponent+53)>=0){ Exponent++; }
-        if(Exponent<-1074){ Exponent=-1074; }
-        if(Exponent<0){ Numerator<<=-Exponent; }else{ Denominator<<=Exponent; }
+        while(ComparePowerOfTwo(Numerator,Denominator,Exponent+52)<0){Exponent--;}
+        while(ComparePowerOfTwo(Numerator,Denominator,Exponent+53)>=0){Exponent++;}
+        if(Exponent<-1074){Exponent=-1074;}
+        if(Exponent<0){Numerator<<=-Exponent;}else{Denominator<<=Exponent;}
         var Mantissa=BigInteger.DivRem(Numerator,Denominator,out var Remainder);
         var Half=(Remainder<<1).CompareTo(Denominator);
-        if(Half>0||Half==0&&!Mantissa.IsEven){ Mantissa+=BigInteger.One; }
-        if(Mantissa==BigInteger.One<<53){ Mantissa>>=1;Exponent++; }
-        if(Exponent>971){ return Negative?double.NegativeInfinity:double.PositiveInfinity; }
+        if(Half>0||Half==0&&!Mantissa.IsEven){Mantissa+=BigInteger.One;}
+        if(Mantissa==BigInteger.One<<53){Mantissa>>=1;Exponent++;}
+        if(Exponent>971){return Negative?double.NegativeInfinity:double.PositiveInfinity;}
         var Bits=Mantissa<BigInteger.One<<52?(long)Mantissa:((long)(Exponent+1075)<<52)|((long)Mantissa&0xFFFFFFFFFFFFFL);
         return BitConverter.Int64BitsToDouble(Negative?Bits|long.MinValue:Bits);
     }
@@ -209,9 +209,9 @@ internal static class SceneJsonDecimal {
     private static int BitLength(BigInteger Value){
         var Bytes=Value.ToByteArray();
         var Top=Bytes.Length-1;
-        while(Top>0&&Bytes[Top]==0){ Top--; }
+        while(Top>0&&Bytes[Top]==0){Top--;}
         var Length=Top*8;
-        for(int Byte=Bytes[Top];Byte!=0;Byte>>=1){ Length++; }
+        for(int Byte=Bytes[Top];Byte!=0;Byte>>=1){Length++;}
         return Length;
     }
 }

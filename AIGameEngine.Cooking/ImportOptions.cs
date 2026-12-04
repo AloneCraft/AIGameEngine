@@ -1,6 +1,6 @@
 namespace AIGameEngine.Cooking;
 /// <summary>レジストリーフィンガープリントとワーカー呼び出しで共通する、既定値設定／検証規則。</summary>
-public static class ImportOptions {
+public static class ImportOptions{
     public const string LicenseKind="license.kind";
     public const string LicenseConfirmed="license.confirmed";
     public const string LicenseCredit="license.credit";
@@ -27,14 +27,14 @@ public static class ImportOptions {
                 throw new InvalidDataException("IMP004: missing or duplicated option schema.");
             }
         }
-        foreach(var Key in Values.Keys){ if(!Declared.ContainsKey(Key)){ throw new InvalidDataException($"IMP004: unknown option '{Key}'."); } }
+        foreach(var Key in Values.Keys){if(!Declared.ContainsKey(Key)){throw new InvalidDataException($"IMP004: unknown option '{Key}'.");}}
         var Result=new SortedDictionary<string,string>(StringComparer.Ordinal);
-        foreach(var (Name,Option) in Declared){
+        foreach(var(Name,Option)in Declared){
             var Value=Values.TryGetValue(Name,out var Explicit)?Explicit:Option.DefaultValue;
-            if(Value is null||(Option.AllowedValues.Length>0&&!Option.AllowedValues.Contains(Value,StringComparer.Ordinal))){ throw new InvalidDataException($"IMP004: invalid value for option '{Name}'."); }
+            if(Value is null||(Option.AllowedValues.Length>0&&!Option.AllowedValues.Contains(Value,StringComparer.Ordinal))){throw new InvalidDataException($"IMP004: invalid value for option '{Name}'.");}
             Result.Add(Name,Value);
         }
-        if(Result.Count>1024){ throw new InvalidDataException("IMP004: resolved options exceed their limit."); }
+        if(Result.Count>1024){throw new InvalidDataException("IMP004: resolved options exceed their limit.");}
         return new System.Collections.ObjectModel.ReadOnlyDictionary<string,string>(Result);
     }
 }

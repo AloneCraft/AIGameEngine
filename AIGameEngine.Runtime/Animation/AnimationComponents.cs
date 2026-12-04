@@ -6,11 +6,11 @@ namespace AIGameEngine.Runtime.Animation;
 /// 配置を保つ。アニメーターがなければメッシュはバインド姿勢のまま。
 /// </summary>
 [SceneComponentOrder(SceneComponentCategory.Rendering,2)]
-public struct SkeletalMesh {
+public struct SkeletalMesh{
     public string AssetPath;
 }
 /// <summary><see cref="SkeletalMesh"/> のスケルトンと最新のスキニングパレット。</summary>
-public struct SkeletalMeshRuntime:IRuntimeComponent<SkeletalMesh> {
+public struct SkeletalMeshRuntime:IRuntimeComponent<SkeletalMesh>{
     public Skeleton?Skeleton;
     /// <summary>関節ごとの逆バインド行列 × 関節モデル行列（行ベクトル）。アニメーターが姿勢を書き込むまでは単位行列。</summary>
     public Matrix4x4[]?Palette;
@@ -25,7 +25,7 @@ public struct SkeletalMeshRuntime:IRuntimeComponent<SkeletalMesh> {
 ///  と <see cref="Jog"/> は前進クリップ。各モードの他の7方向は省略可能で、方向別クリップがなければ前進クリップを使う。
 /// </summary>
 [SceneComponentOrder(SceneComponentCategory.Rendering,3)]
-public struct Locomotion() {
+public struct Locomotion(){
     public string Idle="";
     public string Walk="";
     public string WalkForwardRight="";
@@ -66,7 +66,7 @@ public struct Locomotion() {
     /// <summary>このフレームの上昇速度（m/s）。上昇中は正。</summary>
     public float VerticalSpeed=0f;
     /// <summary><paramref name="Direction"/> 方向の歩行クリップ（<see cref="LocomotionDirection"/>）。指定がなければ前進クリップ。</summary>
-    public readonly string WalkClip(int Direction)=>Direction switch {
+    public readonly string WalkClip(int Direction)=>Direction switch{
         LocomotionDirection.ForwardRight=>Pick(this.WalkForwardRight,this.Walk),
         LocomotionDirection.Right=>Pick(this.WalkRight,this.Walk),
         LocomotionDirection.BackwardRight=>Pick(this.WalkBackwardRight,this.Walk),
@@ -77,7 +77,7 @@ public struct Locomotion() {
         _=>this.Walk??string.Empty,
     };
     /// <summary><paramref name="Direction"/> 方向のジョギングクリップ。指定がなければ前進クリップ。</summary>
-    public readonly string JogClip(int Direction)=>Direction switch {
+    public readonly string JogClip(int Direction)=>Direction switch{
         LocomotionDirection.ForwardRight=>Pick(this.JogForwardRight,this.Jog),
         LocomotionDirection.Right=>Pick(this.JogRight,this.Jog),
         LocomotionDirection.BackwardRight=>Pick(this.JogBackwardRight,this.Jog),
@@ -89,7 +89,7 @@ public struct Locomotion() {
     };
     private static string Pick(string?Named,string?Forward)=>string.IsNullOrEmpty(Named)?Forward??string.Empty:Named;
 }
-public struct LocomotionRuntime:IRuntimeComponent<Locomotion> {
+public struct LocomotionRuntime:IRuntimeComponent<Locomotion>{
     public LocomotionStateMachine?Machine;
     public JointPose[]?Pose;
     public string?Error;

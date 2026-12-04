@@ -1,10 +1,10 @@
 using System.Numerics;
 namespace AIGameEngine.Engine.Rendering;
-public static class StageRenderLimits {
+public static class StageRenderLimits{
     public const int DynamicObjectHeadroom=4096;
     public const int DynamicMaterialHeadroom=256;
 }
-public static class StageRenderDefaults {
+public static class StageRenderDefaults{
     /// <summary>
     /// 一度もビューを受け取っていない描画面の最初のビュー（M0119・M0120 の起動の契約）。L5 の既定のカメラ（原点を目標にした <c>CreateDefault</c>。
     /// 原点を 15 度上から 4.5 m 離れて見る、視野 45 度、0.1〜1000 m、露出 0）と同じ値で、L0 が L5 のカメラを使わずに済むよう、
@@ -37,17 +37,17 @@ public static class StageRenderDefaults {
         InverseAces(Color.R/255f),InverseAces(Color.G/255f),InverseAces(Color.B/255f),1f);
     private static float InverseAces(float Display){
         var Y=Math.Min(Math.Max(Display,0f),0.99f);
-        if(Y<=0f){ return 0f; }
+        if(Y<=0f){return 0f;}
         var A=2.43f*Y-2.51f;
         var B=0.59f*Y-0.03f;
         var C=0.14f*Y;
         var Discriminant=B*B-4f*A*C;
-        return (-B-MathF.Sqrt(MathF.Max(Discriminant,0f)))/(2f*A);
+        return(-B-MathF.Sqrt(MathF.Max(Discriminant,0f)))/(2f*A);
     }
 }
-public static class StageRuntimeCapabilities {
-    public static bool ShaderHotReloadEnabled {
-        get {
+public static class StageRuntimeCapabilities{
+    public static bool ShaderHotReloadEnabled{
+        get{
 #if DEBUG
             return true;
 #else

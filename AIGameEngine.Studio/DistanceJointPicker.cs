@@ -1,18 +1,15 @@
 using AIGameEngine.Authoring;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
-
 namespace AIGameEngine.Studio;
-
-internal static class DistanceJointPicker {
-    internal static async Task<string?> Choose(XamlRoot? Root,Style RowStyle,double FontSize,Document Draft,string OwnerId){
+internal static class DistanceJointPicker{
+    internal static async Task<string?>Choose(XamlRoot?Root,Style RowStyle,double FontSize,Document Draft,string OwnerId){
         var Choices=SceneEditing.DistanceJointTargets(Draft,OwnerId);
         var Current=SceneEditing.DistanceJointTarget(SceneEditing.Inspect(Draft,OwnerId));
         return await Choose(Root,RowStyle,FontSize,"距離ジョイントの接続先",Choices,Current);
     }
-
-    internal static async Task<string?> Choose(XamlRoot? Root,Style RowStyle,double FontSize,string Title,
-        SceneEntry[] Choices,string? Current){
+    internal static async Task<string?>Choose(XamlRoot?Root,Style RowStyle,double FontSize,string Title,
+        SceneEntry[]Choices,string?Current){
         if(Root==null){return null;}
         if(Choices.Length==0){throw new InvalidOperationException("シーンに選択できる接続先がありません。");}
         var Search=new TextBox{PlaceholderText="ノード名を検索",FontSize=FontSize};

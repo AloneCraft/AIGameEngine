@@ -1,8 +1,8 @@
 using System.Numerics;
 namespace AIGameEngine.Engine.Rendering;
 /// <summary>呼び出し側が値を所有するメインビュー入力。解決時に検証し、置き換えた描画面のアスペクト比を適用できる。</summary>
-public readonly record struct RenderViewSource {
-    private enum SourceKind:byte { Empty,Fixed,Perspective,PerspectiveMatrix }
+public readonly record struct RenderViewSource{
+    private enum SourceKind:byte{Empty,Fixed,Perspective,PerspectiveMatrix}
     private readonly SourceKind Kind;
     private readonly RenderView FixedView;
     private readonly Matrix4x4 Transform;
@@ -31,7 +31,7 @@ public readonly record struct RenderViewSource {
         return View;
     }
     public static RenderViewSource Fixed(in RenderView View){
-        if(!View.IsValid){ throw new ArgumentException("A fixed view must be validated.",nameof(View)); }
+        if(!View.IsValid){throw new ArgumentException("A fixed view must be validated.",nameof(View));}
         return new(SourceKind.Fixed,View,default,default,default,0f,0f);
     }
     /// <summary>物理的なワールド・ビュー行列を保持する。正の上書き値があればアスペクト比を固定し、なければ描画面のアスペクト比を使う。</summary>
@@ -47,9 +47,9 @@ public readonly record struct RenderViewSource {
         return this.Resolve((float)Width/Height);
     }
     public RenderView Resolve(float SurfaceAspectRatio){
-        if(!this.HasValue){ throw new ArgumentException("A view source must be initialized."); }
-        if(!float.IsFinite(SurfaceAspectRatio)||SurfaceAspectRatio<=0f){ throw new ArgumentException("A view needs a positive finite aspect ratio."); }
-        if(this.Kind==SourceKind.Fixed){ return this.FixedView; }
+        if(!this.HasValue){throw new ArgumentException("A view source must be initialized.");}
+        if(!float.IsFinite(SurfaceAspectRatio)||SurfaceAspectRatio<=0f){throw new ArgumentException("A view needs a positive finite aspect ratio.");}
+        if(this.Kind==SourceKind.Fixed){return this.FixedView;}
         var AspectRatio=this.AspectRatioOverride>0f?this.AspectRatioOverride:SurfaceAspectRatio;
         if(!RadialDepthCurve.TryCreate(this.Parameters.TransitionMeters,out var Curve)
             ||!RadialDepthProjection.TryCreate(Curve,this.Parameters.NearZ,this.Parameters.FarZ,this.Parameters.FovYRadians,AspectRatio,out var Projection)){

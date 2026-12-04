@@ -4,5 +4,5 @@ namespace AIGameEngine.Engine.Core.Authoring;
 /// Scene Designer のパレットとシーン JSON のスキーマに出る。Library は <c>World</c>・<c>State</c>・<c>Entity</c>・<c>ISystem</c> を名指ししない。
 /// </summary>
 [AttributeUsage(AttributeTargets.Assembly,AllowMultiple=false,Inherited=false)]
-public sealed class PluginLibraryAttribute:Attribute {
+public sealed class PluginLibraryAttribute:Attribute{
 }

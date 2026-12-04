@@ -5,41 +5,35 @@ using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Shapes;
 using Windows.Foundation;
 using Windows.UI;
-
 namespace AIGameEngine.Studio;
-
-internal static class SceneGizmoOverlay {
-    private static readonly Color[] Colors=[
+internal static class SceneGizmoOverlay{
+    private static readonly Color[]Colors=[
         Color.FromArgb(255,255,100,100),Color.FromArgb(255,101,220,133),Color.FromArgb(255,96,172,255),
     ];
-
-    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Canvas,Visuals> Cache=new();
-
-    internal static void Draw(Canvas Target,SceneGizmo? Gizmo)=>Cache.GetValue(Target,Canvas=>new Visuals(Canvas)).Update(Gizmo);
-
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Canvas,Visuals>Cache=new();
+    internal static void Draw(Canvas Target,SceneGizmo?Gizmo)=>Cache.GetValue(Target,Canvas=>new Visuals(Canvas)).Update(Gizmo);
     private sealed class Visuals{
         private readonly Canvas Lights=new(){IsHitTestVisible=false};
-        private readonly List<Polyline> LightLines=[];
-        private readonly List<TextBlock> LightHandles=[];
+        private readonly List<Polyline>LightLines=[];
+        private readonly List<TextBlock>LightHandles=[];
         private readonly SolidColorBrush LightBrush=new(Microsoft.UI.Colors.Khaki);
-        private readonly Line[] Lines=[new(),new(),new()];
-        private readonly Polygon[] Arrows=[new(),new(),new()];
-        private readonly Polygon[] Planes=[new(),new(),new()];
-        private readonly Rectangle[] Ends=[new(),new(),new()];
-        private readonly Polyline[] Rings=[new(),new(),new()];
+        private readonly Line[]Lines=[new(),new(),new()];
+        private readonly Polygon[]Arrows=[new(),new(),new()];
+        private readonly Polygon[]Planes=[new(),new(),new()];
+        private readonly Rectangle[]Ends=[new(),new(),new()];
+        private readonly Polyline[]Rings=[new(),new(),new()];
         private readonly Rectangle Center=new(){Width=12,Height=12,Fill=new SolidColorBrush(Microsoft.UI.Colors.White)};
         private readonly Polygon Sector=new(){Fill=new SolidColorBrush(Color.FromArgb(85,255,210,80)),
             Stroke=new SolidColorBrush(Microsoft.UI.Colors.Gold),StrokeThickness=1};
         private readonly Polyline Radii=new(){Stroke=new SolidColorBrush(Microsoft.UI.Colors.Gold),StrokeThickness=2};
         private readonly TextBlock Angle=new(){Foreground=new SolidColorBrush(Microsoft.UI.Colors.White),FontSize=13};
-        private readonly SolidColorBrush[] Brushes=Colors.Select(Color=>new SolidColorBrush(Color)).ToArray();
+        private readonly SolidColorBrush[]Brushes=Colors.Select(Color=>new SolidColorBrush(Color)).ToArray();
         private readonly SolidColorBrush Active=new(Microsoft.UI.Colors.Gold);
         private readonly SolidColorBrush White=new(Microsoft.UI.Colors.White);
         private readonly SolidColorBrush PlaneActive=new(Color.FromArgb(150,255,215,0));
-        private readonly SolidColorBrush[] PlaneFills=[
+        private readonly SolidColorBrush[]PlaneFills=[
             new(Color.FromArgb(72,245,175,95)),new(Color.FromArgb(72,91,213,215)),new(Color.FromArgb(72,196,138,248)),
         ];
-
         internal Visuals(Canvas Target){
             Target.Children.Add(this.Lights);
             Target.Children.Add(this.Sector);
@@ -52,14 +46,13 @@ internal static class SceneGizmoOverlay {
             }
             Target.Children.Add(this.Center);Target.Children.Add(this.Radii);Target.Children.Add(this.Angle);
         }
-
-        internal void Update(SceneGizmo? Gizmo){
+        internal void Update(SceneGizmo?Gizmo){
             this.UpdateLights(Gizmo?.LightGuides()??[]);
             var Rotation=Gizmo?.Mode=="Rotation";
             var Scale=Gizmo?.Mode=="Scale";
             for(var I=0;I<3;I++){
                 var Selected=Gizmo?.HighlightedAxis;
-                var PlaneSelected=Selected is >=4?SceneGizmo.PlaneAxes(Selected.Value-4):(-1,-1);
+                var PlaneSelected=Selected is>=4?SceneGizmo.PlaneAxes(Selected.Value-4):(-1,-1);
                 var Brush=Selected==I||PlaneSelected.Item1==I||PlaneSelected.Item2==I?this.Active:this.Brushes[I];
                 var Plane=Rotation?[]:Gizmo?.ScreenPlane(I)??[];
                 this.Planes[I].Visibility=Visible(Plane.Length==4);
@@ -73,12 +66,12 @@ internal static class SceneGizmoOverlay {
                 this.Rings[I].Visibility=Visible(ShowRing);
                 if(ShowRing){this.Rings[I].Stroke=Brush;SetPoints(this.Rings[I].Points,Ring);}
                 var Axis=Rotation?null:Gizmo?.ScreenAxis(I);
-                var ShowAxis=Axis is { } Segment&&Vector2.DistanceSquared(Segment.A,Segment.B)>=1;
+                var ShowAxis=Axis is{}Segment&&Vector2.DistanceSquared(Segment.A,Segment.B)>=1;
                 this.Lines[I].Visibility=Visible(ShowAxis);
                 this.Arrows[I].Visibility=Visible(ShowAxis&&!Scale);
                 this.Ends[I].Visibility=Visible(ShowAxis&&Scale);
-                if(!ShowAxis||Axis is not { } Pair){continue;}
-                var (Start,End)=Pair;
+                if(!ShowAxis||Axis is not{}Pair){continue;}
+                var(Start,End)=Pair;
                 var Line=this.Lines[I];
                 (Line.X1,Line.Y1,Line.X2,Line.Y2)=(Start.X,Start.Y,End.X,End.Y);
                 Line.Stroke=Brush;
@@ -97,7 +90,7 @@ internal static class SceneGizmoOverlay {
             this.Center.Visibility=Visible(!Rotation&&Pivot!=null);
             this.Center.Fill=Gizmo?.HighlightedAxis==3?this.Active:this.White;
             this.Center.RadiusX=this.Center.RadiusY=Scale?0:6;
-            if(!Rotation&&Pivot is { } Middle){Place(this.Center,Middle,6);}
+            if(!Rotation&&Pivot is{}Middle){Place(this.Center,Middle,6);}
             var Points=Gizmo?.RotationSector()??[];
             var Radii=Gizmo?.RotationRadii()??[];
             this.Sector.Visibility=this.Angle.Visibility=this.Radii.Visibility=Visible(Points.Length>2&&Radii.Length==3);
@@ -108,12 +101,11 @@ internal static class SceneGizmoOverlay {
                 Place(this.Angle,Radii[^1]+new Vector2(8,8),0);
             }
         }
-
-        private void UpdateLights(SceneGizmo.LightGuide[] Guides){
+        private void UpdateLights(SceneGizmo.LightGuide[]Guides){
             var LineCount=0;
             var HandleCount=0;
             foreach(var Guide in Guides){
-                if(Guide.Handle is { } Position){
+                if(Guide.Handle is{}Position){
                     if(HandleCount==this.LightHandles.Count){
                         var Label=new TextBlock{Foreground=this.LightBrush,FontSize=11};
                         this.LightHandles.Add(Label);this.Lights.Children.Add(Label);
@@ -136,12 +128,11 @@ internal static class SceneGizmoOverlay {
             for(var I=LineCount;I<this.LightLines.Count;I++){this.LightLines[I].Visibility=Visibility.Collapsed;}
             for(var I=HandleCount;I<this.LightHandles.Count;I++){this.LightHandles[I].Visibility=Visibility.Collapsed;}
         }
-
         private static Visibility Visible(bool Show)=>Show?Visibility.Visible:Visibility.Collapsed;
         private static void Place(FrameworkElement Element,Vector2 Position,float Half){
             Canvas.SetLeft(Element,Position.X-Half);Canvas.SetTop(Element,Position.Y-Half);
         }
-        private static void SetPoints(PointCollection Target,ReadOnlySpan<Vector2> Vertices){
+        private static void SetPoints(PointCollection Target,ReadOnlySpan<Vector2>Vertices){
             while(Target.Count>Vertices.Length){Target.RemoveAt(Target.Count-1);}
             for(var I=0;I<Vertices.Length;I++){
                 var Point=new Point(Vertices[I].X,Vertices[I].Y);

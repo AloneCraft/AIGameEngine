@@ -1,11 +1,9 @@
 namespace AIGameEngine.Import.Fbx;
-
-public enum FbxImportDiagnosticSeverity {
+public enum FbxImportDiagnosticSeverity{
     Info,
     Warning,
     Error,
 }
-
 public sealed record FbxImportDiagnostic(FbxImportDiagnosticSeverity Severity,string Message){
-    public override string ToString()=> $"{this.Severity}: {this.Message}";
+    public override string ToString()=>$"{this.Severity}: {this.Message}";
 }

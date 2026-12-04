@@ -1,7 +1,7 @@
 using System.Numerics;
 namespace AIGameEngine.Engine.Core.Spatial;
 /// <summary>行ベクトル規約での基底変換。単位変換は別のインポート処理で行う。</summary>
-public static class ConventionConversion<TSource,TTarget> where TSource:struct,ICoordinateConvention where TTarget:struct,ICoordinateConvention {
+public static class ConventionConversion<TSource,TTarget>where TSource:struct,ICoordinateConvention where TTarget:struct,ICoordinateConvention{
     public static Matrix4x4 Basis{get;}=BuildBasis();
     public static bool IsMirror{get;}=Basis.GetDeterminant()<0f;
     public static Vector3 Vector(Vector3 Value)=>Vector3.TransformNormal(Value,Basis);

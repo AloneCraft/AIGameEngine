@@ -1,21 +1,21 @@
 namespace AIGameEngine.Engine.Rendering;
 /// <summary>マテリアルテクスチャの色チャンネルの符号化形式。ミップレベルの平均を計算する色空間が決まる（M0110）。</summary>
-public enum RenderTextureColorSpace:byte {
+public enum RenderTextureColorSpace:byte{
     /// <summary>そのまま読み取るデータ（法線マップ、メタリック・ラフネスマップ）。各チャンネルは保存された値のまま平均する。</summary>
     Linear=0,
     /// <summary>sRGB 符号化色（ベースカラーと発光マップ）。RGB はリニア光にデコードして平均した後、再符号化する。アルファはリニア値として扱う。</summary>
     Srgb=1,
 }
 /// <summary><see cref="RenderTextureMipChain"/> のミップレベル1つ。RGBA8 の行を隙間なく格納する。</summary>
-public sealed class RenderTextureMipLevel {
+public sealed class RenderTextureMipLevel{
     private readonly byte[]PixelsStorage;
     internal RenderTextureMipLevel(int Width,int Height,byte[]Pixels){
         this.Width=Width;
         this.Height=Height;
         this.PixelsStorage=Pixels;
     }
-    public int Width { get; }
-    public int Height { get; }
+    public int Width{get;}
+    public int Height{get;}
     public ReadOnlySpan<byte>Pixels=>this.PixelsStorage;
 }
 /// <summary>
@@ -24,7 +24,7 @@ public sealed class RenderTextureMipLevel {
 /// 逆数単位で表した重なり長）とし、平均は整数除算で丸める。レベル間では各色チャンネルを16ビットで保持する。sRGB テクスチャの RGB は固定デコードテーブルを使ってリニア光で平均し、最も近い8
 /// ビット値で再符号化する。
 /// </summary>
-public sealed class RenderTextureMipChain {
+public sealed class RenderTextureMipChain{
     /// <summary>
     /// 各8ビット符号値を IEC 61966-2-1 に従ってデコードした値。式は (code / 255 = 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055)^2.4
     /// )。65535を掛け、最近接の偶数へ丸める。どのプラットフォームの pow 関数でもミップ結果が変わらないよう、実行時計算ではなく値を記述しておく（製品コードで double も使わない）。
@@ -78,11 +78,11 @@ public sealed class RenderTextureMipChain {
             var Middle=(Low+High)>>1;
             if(2*Linear>=SrgbToLinear16[Middle]+SrgbToLinear16[Middle+1]){
                 Low=Middle+1;
-            } else {
+            }else{
                 High=Middle;
             }
         }
-        return (byte)Low;
+        return(byte)Low;
     }
     /// <summary>小さいミップレベルを持たないテクスチャ単独のチェーン（スクリーンレイヤーのアップロード対象。グリフや画像を元のサイズで描画する）。</summary>
     public static RenderTextureMipChain TopLevelOnly(RenderTextureResource Texture){
@@ -184,7 +184,7 @@ public sealed class RenderTextureMipChain {
         }
         return Result;
     }
-    private readonly record struct Footprint(int First,int[]Weights) {
+    private readonly record struct Footprint(int First,int[]Weights){
         public int Count=>this.Weights.Length;
     }
 }

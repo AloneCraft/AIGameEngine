@@ -7,9 +7,9 @@ public readonly record struct GamepadSnapshot(bool Connected,ushort Buttons,floa
 /// 最初のXInputコントローラーをポーリングする（ADR-0067）。Unreal Enhanced Inputと同様、デッドゾーン処理は入力バインディング側に任せる。
 /// xinput1_4.dllがない場合は未接続として読み取る。
 /// </summary>
-public static partial class XInputGamepad {
+public static partial class XInputGamepad{
     [StructLayout(LayoutKind.Sequential)]
-    private struct NativeGamepad {
+    private struct NativeGamepad{
         public ushort Buttons;
         public byte LeftTrigger;
         public byte RightTrigger;
@@ -19,7 +19,7 @@ public static partial class XInputGamepad {
         public short ThumbRightY;
     }
     [StructLayout(LayoutKind.Sequential)]
-    private struct NativeState {
+    private struct NativeState{
         public uint PacketNumber;
         public NativeGamepad Gamepad;
     }
@@ -30,15 +30,14 @@ public static partial class XInputGamepad {
         if(Unavailable){
             return default;
         }
-        try {
+        try{
             if(GetState(UserIndex,out var State)!=0){
                 return default;
             }
             var Pad=State.Gamepad;
             return new GamepadSnapshot(true,Pad.Buttons,Pad.LeftTrigger/255f,Pad.RightTrigger/255f,
                 new Vector2(Axis(Pad.ThumbLeftX),Axis(Pad.ThumbLeftY)),new Vector2(Axis(Pad.ThumbRightX),Axis(Pad.ThumbRightY)));
-        }
-        catch(DllNotFoundException){
+        }catch(DllNotFoundException){
             Unavailable=true;
             return default;
         }

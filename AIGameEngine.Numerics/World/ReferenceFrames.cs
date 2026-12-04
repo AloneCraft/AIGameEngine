@@ -7,19 +7,18 @@ public readonly record struct FrameMotion(Logical.Vector3 Linear,Logical.Vector3
 public readonly record struct FrameAcceleration(Logical.Vector3 Linear,Logical.Vector3 Angular);
 /// <summary>ルートを慣性系としたときの運動。全成分を対象の座標枠の軸で表す。</summary>
 public readonly record struct FrameDynamics(Logical.Vector3 AngularVelocity,FrameAcceleration Acceleration);
-
-public readonly record struct FramePose(Logical.Vector3 Position,LogicalQuaternion Rotation,Logical.Vector3 Scale) {
+public readonly record struct FramePose(Logical.Vector3 Position,LogicalQuaternion Rotation,Logical.Vector3 Scale){
     public static FramePose Identity=>new(Logical.Vector3.Zero,LogicalQuaternion.Identity,Logical.Vector3.One);
     internal bool TryCanonicalize(out FramePose Result){
         Result=default;
-        if(this.Scale.R.IsZero||this.Scale.U.IsZero||this.Scale.F.IsZero||!this.Rotation.TryNormalize(out var Rotation)){ return false; }
+        if(this.Scale.R.IsZero||this.Scale.U.IsZero||this.Scale.F.IsZero||!this.Rotation.TryNormalize(out var Rotation)){return false;}
         Result=new FramePose(this.Position,Rotation,this.Scale);
         return true;
     }
     public bool TryTransformPoint(Logical.Vector3 Point,out Logical.Vector3 Result){
         Result=default;
-        if(!TryScale(Point,this.Scale,out var Scaled)||!this.Rotation.TryRotate(Scaled,out var Rotated)){ return false; }
-        try { Result=Rotated+this.Position;return true; }catch(OverflowException){ return false; }
+        if(!TryScale(Point,this.Scale,out var Scaled)||!this.Rotation.TryRotate(Scaled,out var Rotated)){return false;}
+        try{Result=Rotated+this.Position;return true;}catch(OverflowException){return false;}
     }
     public bool TryTransformVector(Logical.Vector3 Vector,out Logical.Vector3 Result){
         Result=default;
@@ -28,8 +27,8 @@ public readonly record struct FramePose(Logical.Vector3 Position,LogicalQuaterni
     public bool TryInverseTransformPoint(Logical.Vector3 Point,out Logical.Vector3 Result){
         Result=default;
         Logical.Vector3 Relative;
-        try { Relative=Point-this.Position; }catch(OverflowException){ return false; }
-        if(!this.Rotation.Conjugate().TryRotate(Relative,out var Unrotated)){ return false; }
+        try{Relative=Point-this.Position;}catch(OverflowException){return false;}
+        if(!this.Rotation.Conjugate().TryRotate(Relative,out var Unrotated)){return false;}
         return TryDivide(Unrotated,this.Scale,out Result);
     }
     public bool TryInverseTransformVector(Logical.Vector3 Vector,out Logical.Vector3 Result){
@@ -38,24 +37,24 @@ public readonly record struct FramePose(Logical.Vector3 Position,LogicalQuaterni
     }
     private static bool TryScale(Logical.Vector3 Left,Logical.Vector3 Right,out Logical.Vector3 Result){
         Result=default;
-        if(!LogicalScalar.TryMultiply(Left.R,Right.R,out var R)||!LogicalScalar.TryMultiply(Left.U,Right.U,out var U)||!LogicalScalar.TryMultiply(Left.F,Right.F,out var F)){ return false; }
+        if(!LogicalScalar.TryMultiply(Left.R,Right.R,out var R)||!LogicalScalar.TryMultiply(Left.U,Right.U,out var U)||!LogicalScalar.TryMultiply(Left.F,Right.F,out var F)){return false;}
         Result=new Logical.Vector3(R,U,F);
         return true;
     }
     private static bool TryDivide(Logical.Vector3 Left,Logical.Vector3 Right,out Logical.Vector3 Result){
         Result=default;
-        if(!LogicalScalar.TryDivide(Left.R,Right.R,out var R)||!LogicalScalar.TryDivide(Left.U,Right.U,out var U)||!LogicalScalar.TryDivide(Left.F,Right.F,out var F)){ return false; }
+        if(!LogicalScalar.TryDivide(Left.R,Right.R,out var R)||!LogicalScalar.TryDivide(Left.U,Right.U,out var U)||!LogicalScalar.TryDivide(Left.F,Right.F,out var F)){return false;}
         Result=new Logical.Vector3(R,U,F);
         return true;
     }
 }
-public enum ReferenceFrameErrorCode { None,InvalidId,DuplicateFrame,MissingFrame,MissingParent,MultipleParentAssignment,ConflictingCommands,Cycle,DepthExceeded,HasChildren,InvalidPose,RootMutation,StaleTick }
-public readonly record struct ReferenceFrameError(ReferenceFrameErrorCode Code,ReferenceFrameId Frame,string Message) {
+public enum ReferenceFrameErrorCode{None,InvalidId,DuplicateFrame,MissingFrame,MissingParent,MultipleParentAssignment,ConflictingCommands,Cycle,DepthExceeded,HasChildren,InvalidPose,RootMutation,StaleTick}
+public readonly record struct ReferenceFrameError(ReferenceFrameErrorCode Code,ReferenceFrameId Frame,string Message){
     public static ReferenceFrameError None=>new(ReferenceFrameErrorCode.None,default,string.Empty);
 }
-public sealed class ReferenceFrameSnapshot {
+public sealed class ReferenceFrameSnapshot{
     private readonly IReadOnlyDictionary<ReferenceFrameId,FrameNode>Nodes;
-    internal ReferenceFrameSnapshot(ReferenceFrameId Root,ulong Tick,ulong Version,IReadOnlyDictionary<ReferenceFrameId,FrameNode>Nodes){ this.Root=Root;this.Tick=Tick;this.Version=Version;this.Nodes=Nodes; }
+    internal ReferenceFrameSnapshot(ReferenceFrameId Root,ulong Tick,ulong Version,IReadOnlyDictionary<ReferenceFrameId,FrameNode>Nodes){this.Root=Root;this.Tick=Tick;this.Version=Version;this.Nodes=Nodes;}
     public ReferenceFrameId Root{get;}
     public ulong Tick{get;}
     public ulong Version{get;}
@@ -71,7 +70,7 @@ public sealed class ReferenceFrameSnapshot {
     }
     public bool TryGetParent(ReferenceFrameId Frame,out ReferenceFrameId Parent){
         Parent=default;
-        if(!this.Nodes.TryGetValue(Frame,out var Node)||Node.Parent is not { } Value){ return false; }
+        if(!this.Nodes.TryGetValue(Frame,out var Node)||Node.Parent is not{}Value){return false;}
         Parent=Value;
         return true;
     }
@@ -79,7 +78,7 @@ public sealed class ReferenceFrameSnapshot {
         Result=default;
         Span<ReferenceFrameId>SourcePath=stackalloc ReferenceFrameId[ReferenceFrameGraph.MaximumDepth+1];
         Span<ReferenceFrameId>TargetPath=stackalloc ReferenceFrameId[ReferenceFrameGraph.MaximumDepth+1];
-        if(!this.TryBuildRelativePaths(Source,SourcePath,Target,TargetPath,out int SourceCommonIndex,out int TargetCommonIndex)){ return false; }
+        if(!this.TryBuildRelativePaths(Source,SourcePath,Target,TargetPath,out int SourceCommonIndex,out int TargetCommonIndex)){return false;}
         var RelativePoint=Point;
         for(var Index=0;Index<SourceCommonIndex;Index++){
             if(!this.Nodes[SourcePath[Index]].Pose.TryTransformPoint(RelativePoint,out RelativePoint)){
@@ -98,7 +97,7 @@ public sealed class ReferenceFrameSnapshot {
         Result=default;
         Span<ReferenceFrameId>SourcePath=stackalloc ReferenceFrameId[ReferenceFrameGraph.MaximumDepth+1];
         Span<ReferenceFrameId>TargetPath=stackalloc ReferenceFrameId[ReferenceFrameGraph.MaximumDepth+1];
-        if(!this.TryBuildRelativePaths(Source,SourcePath,Target,TargetPath,out int SourceCommonIndex,out int TargetCommonIndex)){ return false; }
+        if(!this.TryBuildRelativePaths(Source,SourcePath,Target,TargetPath,out int SourceCommonIndex,out int TargetCommonIndex)){return false;}
         var Relative=Affine;
         for(var Index=0;Index<SourceCommonIndex;Index++){
             if(!TryApply(this.Nodes[SourcePath[Index]].Pose,Relative,false,out Relative)){
@@ -113,17 +112,15 @@ public sealed class ReferenceFrameSnapshot {
         Result=Relative;
         return true;
     }
-
     /// <summary>並進だけの参照座標枠に対し、指定原点との差を取ったアフィン変換を固定小数点で求める。</summary>
     public bool TryTransformTranslatedAffineRelativeTo(LogicalAffineTransform Affine,ReferenceFrameId Source,ReferenceFrameId Target,
         Logical.Vector3 TargetOrigin,out LogicalAffineTransform Result){
         Result=default;
-        Span<ReferenceFrameId> SourcePath=stackalloc ReferenceFrameId[ReferenceFrameGraph.MaximumDepth+1];
-        Span<ReferenceFrameId> TargetPath=stackalloc ReferenceFrameId[ReferenceFrameGraph.MaximumDepth+1];
+        Span<ReferenceFrameId>SourcePath=stackalloc ReferenceFrameId[ReferenceFrameGraph.MaximumDepth+1];
+        Span<ReferenceFrameId>TargetPath=stackalloc ReferenceFrameId[ReferenceFrameGraph.MaximumDepth+1];
         return this.TryBuildRelativePaths(Source,SourcePath,Target,TargetPath,out var SourceCommon,out var TargetCommon)
             &&this.TryTransformWideAffine(Affine,SourcePath[..SourceCommon],TargetPath[..TargetCommon],TargetOrigin,out Result);
     }
-
     /// <summary>並進枠間の相対変位を広い固定小数点で求め、描画境界で単精度の行列に変換する。</summary>
     [ExternalNumericAdapter]
     public bool TryProjectTranslatedAffineRelativeToSingle(LogicalAffineTransform Affine,ReferenceFrameId Source,ReferenceFrameId Target,
@@ -132,8 +129,8 @@ public sealed class ReferenceFrameSnapshot {
 #if CGE_NUMERIC_FLOAT || CGE_NUMERIC_DOUBLE
         return false;
 #else
-        Span<ReferenceFrameId> SourcePath=stackalloc ReferenceFrameId[ReferenceFrameGraph.MaximumDepth+1];
-        Span<ReferenceFrameId> TargetPath=stackalloc ReferenceFrameId[ReferenceFrameGraph.MaximumDepth+1];
+        Span<ReferenceFrameId>SourcePath=stackalloc ReferenceFrameId[ReferenceFrameGraph.MaximumDepth+1];
+        Span<ReferenceFrameId>TargetPath=stackalloc ReferenceFrameId[ReferenceFrameGraph.MaximumDepth+1];
         if(!this.TryBuildRelativePaths(Source,SourcePath,Target,TargetPath,out var SourceCommon,out var TargetCommon)
             ||!this.TryAccumulateWideTranslation(Affine.Translation,SourcePath[..SourceCommon],TargetPath[..TargetCommon],
                 TargetOrigin,out var Delta)
@@ -144,25 +141,22 @@ public sealed class ReferenceFrameSnapshot {
             Affine.ToAffine(),new(R,U,F),out Matrix);
 #endif
     }
-
-    private bool TryTransformWideAffine(in LogicalAffineTransform Affine,ReadOnlySpan<ReferenceFrameId> SourceSteps,
-        ReadOnlySpan<ReferenceFrameId> TargetSteps,Logical.Vector3 Origin,out LogicalAffineTransform Result){
+    private bool TryTransformWideAffine(in LogicalAffineTransform Affine,ReadOnlySpan<ReferenceFrameId>SourceSteps,
+        ReadOnlySpan<ReferenceFrameId>TargetSteps,Logical.Vector3 Origin,out LogicalAffineTransform Result){
         Result=default;
         if(!this.TryTransformWideTranslation(Affine.Translation,SourceSteps,TargetSteps,out var Translation,Origin:Origin)){return false;}
         Result=Affine with{Translation=Translation};
         return true;
     }
-
     /// <summary>固定された剛体座標枠の間で点を変換し、向きとベクトルの変換に使う相対回転も取得する。</summary>
     public bool TryTransformRigidPoint(Logical.Vector3 Point,ReferenceFrameId Source,ReferenceFrameId Target,
         out Logical.Vector3 Position,out LogicalQuaternion Rotation)=>
         this.TryTransformRigidPointRelativeTo(Point,Source,Target,default,out Position,out Rotation);
-
     /// <summary>位置を合成せず、剛体の参照枠間で方向ベクトルを変換する回転を取得する。</summary>
     public bool TryGetRigidRotation(ReferenceFrameId Source,ReferenceFrameId Target,out LogicalQuaternion Rotation){
         Rotation=default;
-        Span<ReferenceFrameId> SourcePath=stackalloc ReferenceFrameId[ReferenceFrameGraph.MaximumDepth+1];
-        Span<ReferenceFrameId> TargetPath=stackalloc ReferenceFrameId[ReferenceFrameGraph.MaximumDepth+1];
+        Span<ReferenceFrameId>SourcePath=stackalloc ReferenceFrameId[ReferenceFrameGraph.MaximumDepth+1];
+        Span<ReferenceFrameId>TargetPath=stackalloc ReferenceFrameId[ReferenceFrameGraph.MaximumDepth+1];
         if(!this.TryBuildRelativePaths(Source,SourcePath,Target,TargetPath,out var SourceCommon,out var TargetCommon)){return false;}
         var Relative=LogicalQuaternion.Identity;
         for(var Index=0;Index<SourceCommon;Index++){
@@ -175,7 +169,6 @@ public sealed class ReferenceFrameSnapshot {
         }
         return Relative.TryNormalize(out Rotation);
     }
-
     /// <summary>変換先の原点との差を保存型へ戻す前に取り、相対回転も返す。</summary>
     public bool TryTransformRigidPointRelativeTo(Logical.Vector3 Point,ReferenceFrameId Source,ReferenceFrameId Target,
         Logical.Vector3 TargetOrigin,out Logical.Vector3 Position,out LogicalQuaternion Rotation){
@@ -183,15 +176,14 @@ public sealed class ReferenceFrameSnapshot {
         Rotation=default;
         Span<ReferenceFrameId>SourcePath=stackalloc ReferenceFrameId[ReferenceFrameGraph.MaximumDepth+1];
         Span<ReferenceFrameId>TargetPath=stackalloc ReferenceFrameId[ReferenceFrameGraph.MaximumDepth+1];
-        if(!this.TryBuildRelativePaths(Source,SourcePath,Target,TargetPath,out int SourceCommonIndex,out int TargetCommonIndex)){ return false; }
+        if(!this.TryBuildRelativePaths(Source,SourcePath,Target,TargetPath,out int SourceCommonIndex,out int TargetCommonIndex)){return false;}
         var SourceSteps=SourcePath[..SourceCommonIndex];
         var TargetSteps=TargetPath[..TargetCommonIndex];
         return this.TryTransformRigidPoint(Point,SourceSteps,TargetSteps,TargetOrigin,out Position,out Rotation)
             ||this.TryTransformWideRigid(Point,null,SourceSteps,TargetSteps,out Position,out Rotation,out _,TargetOrigin);
     }
-
-    private bool TryTransformRigidPoint(Logical.Vector3 Point,ReadOnlySpan<ReferenceFrameId> SourceSteps,
-        ReadOnlySpan<ReferenceFrameId> TargetSteps,Logical.Vector3 TargetOrigin,out Logical.Vector3 Position,out LogicalQuaternion Rotation){
+    private bool TryTransformRigidPoint(Logical.Vector3 Point,ReadOnlySpan<ReferenceFrameId>SourceSteps,
+        ReadOnlySpan<ReferenceFrameId>TargetSteps,Logical.Vector3 TargetOrigin,out Logical.Vector3 Position,out LogicalQuaternion Rotation){
         Position=default;
         Rotation=default;
         var RelativePosition=Point;
@@ -200,22 +192,20 @@ public sealed class ReferenceFrameSnapshot {
             var Pose=this.Nodes[Frame].Pose;
             if(Pose.Scale!=Logical.Vector3.One
                 ||!Pose.TryTransformPoint(RelativePosition,out RelativePosition)
-                ||!LogicalQuaternion.TryMultiply(Pose.Rotation,RelativeRotation,out RelativeRotation)){ return false; }
+                ||!LogicalQuaternion.TryMultiply(Pose.Rotation,RelativeRotation,out RelativeRotation)){return false;}
         }
         for(int Index=TargetSteps.Length-1;Index>=0;Index--){
             var Pose=this.Nodes[TargetSteps[Index]].Pose;
             if(Pose.Scale!=Logical.Vector3.One
                 ||!Pose.TryInverseTransformPoint(RelativePosition,out RelativePosition)
-                ||!LogicalQuaternion.TryMultiply(Pose.Rotation.Conjugate(),RelativeRotation,out RelativeRotation)){ return false; }
+                ||!LogicalQuaternion.TryMultiply(Pose.Rotation.Conjugate(),RelativeRotation,out RelativeRotation)){return false;}
         }
-        if(!RelativeRotation.TryNormalize(out Rotation)){ return false; }
-        try{Position=TargetOrigin==default?RelativePosition:RelativePosition-TargetOrigin;}
-        catch(OverflowException){return false;}
+        if(!RelativeRotation.TryNormalize(out Rotation)){return false;}
+        try{Position=TargetOrigin==default?RelativePosition:RelativePosition-TargetOrigin;}catch(OverflowException){return false;}
         return true;
     }
-
-    private bool TryTransformWideTranslation(Logical.Vector3 Point,ReadOnlySpan<ReferenceFrameId> SourceSteps,
-        ReadOnlySpan<ReferenceFrameId> TargetSteps,out Logical.Vector3 Result,Logical.Vector3 Origin){
+    private bool TryTransformWideTranslation(Logical.Vector3 Point,ReadOnlySpan<ReferenceFrameId>SourceSteps,
+        ReadOnlySpan<ReferenceFrameId>TargetSteps,out Logical.Vector3 Result,Logical.Vector3 Origin){
         Result=default;
 #if CGE_NUMERIC_FLOAT || CGE_NUMERIC_DOUBLE
         return false;
@@ -228,10 +218,9 @@ public sealed class ReferenceFrameSnapshot {
         return true;
 #endif
     }
-
 #if !CGE_NUMERIC_FLOAT && !CGE_NUMERIC_DOUBLE
-    private bool TryAccumulateWideTranslation(Logical.Vector3 Point,ReadOnlySpan<ReferenceFrameId> SourceSteps,
-        ReadOnlySpan<ReferenceFrameId> TargetSteps,Logical.Vector3 Origin,out Space<WideFixedInteger>.Vector3 Delta){
+    private bool TryAccumulateWideTranslation(Logical.Vector3 Point,ReadOnlySpan<ReferenceFrameId>SourceSteps,
+        ReadOnlySpan<ReferenceFrameId>TargetSteps,Logical.Vector3 Origin,out Space<WideFixedInteger>.Vector3 Delta){
         Delta=default;
         // 並進だけなら、共通の親における中間点が範囲外でも、最終的な差が表現できる。
         var R=ProfileScalarMath.ReadFixedInteger(Point.R)-ProfileScalarMath.ReadFixedInteger(Origin.R);
@@ -245,7 +234,6 @@ public sealed class ReferenceFrameSnapshot {
         }
         Delta=new(R,U,F);
         return true;
-
         bool Accumulate(ReferenceFrameId Frame,bool Inverse){
             var Node=this.Nodes[Frame];
             if(Node.Pose.Rotation!=LogicalQuaternion.Identity||Node.Pose.Scale!=Logical.Vector3.One){return false;}
@@ -266,27 +254,24 @@ public sealed class ReferenceFrameSnapshot {
         }
     }
 #endif
-
     /// <summary>点と、その点における Source 相対の速度を、同じ時刻の Target 相対の位置と速度に変換する。</summary>
     public bool TryTransformRigidMotion(Logical.Vector3 Point,FrameMotion Motion,ReferenceFrameId Source,ReferenceFrameId Target,
         out Logical.Vector3 Position,out LogicalQuaternion Rotation,out FrameMotion Velocity)=>
         this.TryTransformRigidMotionRelativeTo(Point,Motion,Source,Target,default,out Position,out Rotation,out Velocity);
-
     /// <summary>変換先の原点からの位置差と、同じ軸で表した速度を取得する。</summary>
     public bool TryTransformRigidMotionRelativeTo(Logical.Vector3 Point,FrameMotion Motion,ReferenceFrameId Source,ReferenceFrameId Target,
         Logical.Vector3 TargetOrigin,out Logical.Vector3 Position,out LogicalQuaternion Rotation,out FrameMotion Velocity){
         Position=default;Rotation=default;Velocity=default;
-        Span<ReferenceFrameId> SourcePath=stackalloc ReferenceFrameId[ReferenceFrameGraph.MaximumDepth+1];
-        Span<ReferenceFrameId> TargetPath=stackalloc ReferenceFrameId[ReferenceFrameGraph.MaximumDepth+1];
+        Span<ReferenceFrameId>SourcePath=stackalloc ReferenceFrameId[ReferenceFrameGraph.MaximumDepth+1];
+        Span<ReferenceFrameId>TargetPath=stackalloc ReferenceFrameId[ReferenceFrameGraph.MaximumDepth+1];
         if(!this.TryBuildRelativePaths(Source,SourcePath,Target,TargetPath,out var SourceCommon,out var TargetCommon)){return false;}
         var SourceSteps=SourcePath[..SourceCommon];
         var TargetSteps=TargetPath[..TargetCommon];
         return this.TryTransformRigidMotion(Point,Motion,SourceSteps,TargetSteps,TargetOrigin,out Position,out Rotation,out Velocity)
             ||this.TryTransformWideRigid(Point,Motion,SourceSteps,TargetSteps,out Position,out Rotation,out Velocity,TargetOrigin);
     }
-
-    private bool TryTransformRigidMotion(Logical.Vector3 Point,FrameMotion Motion,ReadOnlySpan<ReferenceFrameId> SourceSteps,
-        ReadOnlySpan<ReferenceFrameId> TargetSteps,Logical.Vector3 TargetOrigin,
+    private bool TryTransformRigidMotion(Logical.Vector3 Point,FrameMotion Motion,ReadOnlySpan<ReferenceFrameId>SourceSteps,
+        ReadOnlySpan<ReferenceFrameId>TargetSteps,Logical.Vector3 TargetOrigin,
         out Logical.Vector3 Position,out LogicalQuaternion Rotation,out FrameMotion Velocity){
         Position=default;Rotation=default;Velocity=default;
         var RelativeRotation=LogicalQuaternion.Identity;
@@ -317,9 +302,8 @@ public sealed class ReferenceFrameSnapshot {
         Position=Point;Velocity=Motion;
         return true;
     }
-
-    private bool TryTransformWideRigid(Logical.Vector3 Point,FrameMotion? Motion,ReadOnlySpan<ReferenceFrameId> SourceSteps,
-        ReadOnlySpan<ReferenceFrameId> TargetSteps,out Logical.Vector3 Position,out LogicalQuaternion Rotation,out FrameMotion Velocity,
+    private bool TryTransformWideRigid(Logical.Vector3 Point,FrameMotion?Motion,ReadOnlySpan<ReferenceFrameId>SourceSteps,
+        ReadOnlySpan<ReferenceFrameId>TargetSteps,out Logical.Vector3 Position,out LogicalQuaternion Rotation,out FrameMotion Velocity,
         Logical.Vector3 TargetOrigin=default){
         Position=default;Rotation=default;Velocity=default;
 #if CGE_NUMERIC_FLOAT || CGE_NUMERIC_DOUBLE
@@ -365,13 +349,11 @@ public sealed class ReferenceFrameSnapshot {
         return true;
 #endif
     }
-
 #if !CGE_NUMERIC_FLOAT && !CGE_NUMERIC_DOUBLE
     // Round the products on the same fixed-point grid as LogicalQuaternion, retaining the wider integer range.
     private readonly record struct WideRigidVector(WideFixedInteger R,WideFixedInteger U,WideFixedInteger F){
         internal static WideRigidVector Read(Logical.Vector3 Value)=>new(
             ProfileScalarMath.ReadFixedInteger(Value.R),ProfileScalarMath.ReadFixedInteger(Value.U),ProfileScalarMath.ReadFixedInteger(Value.F));
-
         internal bool TryNarrow(out Logical.Vector3 Result){
             Result=default;
             if(!ProfileScalarMath.TryCreateFixedInteger(this.R,out var R)||!ProfileScalarMath.TryCreateFixedInteger(this.U,out var U)
@@ -379,14 +361,12 @@ public sealed class ReferenceFrameSnapshot {
             Result=new(R,U,F);
             return true;
         }
-
-        public static WideRigidVector operator +(WideRigidVector A,WideRigidVector B)=>new(A.R+B.R,A.U+B.U,A.F+B.F);
-        public static WideRigidVector operator -(WideRigidVector A,WideRigidVector B)=>new(A.R-B.R,A.U-B.U,A.F-B.F);
+        public static WideRigidVector operator+(WideRigidVector A,WideRigidVector B)=>new(A.R+B.R,A.U+B.U,A.F+B.F);
+        public static WideRigidVector operator-(WideRigidVector A,WideRigidVector B)=>new(A.R-B.R,A.U-B.U,A.F-B.F);
         private WideRigidVector Scale(WideFixedInteger Value)=>new(Product(this.R,Value),Product(this.U,Value),Product(this.F,Value));
         private static WideFixedInteger Product(WideFixedInteger A,WideFixedInteger B)=>WideFixedInteger.MultiplyScaled(A,B,ProfileScalarMath.FixedFractionBits);
         internal static WideRigidVector Cross(WideRigidVector A,WideRigidVector B)=>new(
             Product(A.U,B.F)-Product(A.F,B.U),Product(A.F,B.R)-Product(A.R,B.F),Product(A.R,B.U)-Product(A.U,B.R));
-
         internal WideRigidVector Rotate(LogicalQuaternion Rotation){
             if(Rotation==LogicalQuaternion.Identity){return this;}
             var Axis=Read(new(Rotation.R,Rotation.U,Rotation.F));
@@ -398,12 +378,11 @@ public sealed class ReferenceFrameSnapshot {
         }
     }
 #endif
-
     /// <summary>共通祖先に対して軸が固定された二つの枠の相対並進加速度を、変換先の軸で取得する。</summary>
     public bool TryGetRelativeFixedAxisAcceleration(ReferenceFrameId Source,ReferenceFrameId Target,out Logical.Vector3 Result){
         Result=default;
-        Span<ReferenceFrameId> SourcePath=stackalloc ReferenceFrameId[ReferenceFrameGraph.MaximumDepth+1];
-        Span<ReferenceFrameId> TargetPath=stackalloc ReferenceFrameId[ReferenceFrameGraph.MaximumDepth+1];
+        Span<ReferenceFrameId>SourcePath=stackalloc ReferenceFrameId[ReferenceFrameGraph.MaximumDepth+1];
+        Span<ReferenceFrameId>TargetPath=stackalloc ReferenceFrameId[ReferenceFrameGraph.MaximumDepth+1];
         if(!this.TryBuildRelativePaths(Source,SourcePath,Target,TargetPath,out var SourceCommon,out var TargetCommon)){return false;}
         var SourceSteps=SourcePath[..SourceCommon];
         var TargetSteps=TargetPath[..TargetCommon];
@@ -440,8 +419,7 @@ public sealed class ReferenceFrameSnapshot {
             return Acceleration.TryNarrow(out Result);
         }catch(OverflowException){return false;}
 #endif
-
-        bool HasFixedAxes(ReadOnlySpan<ReferenceFrameId> Steps){
+        bool HasFixedAxes(ReadOnlySpan<ReferenceFrameId>Steps){
             foreach(var Frame in Steps){
                 var Node=this.Nodes[Frame];
                 if(Node.Pose.Scale!=Logical.Vector3.One||Node.Motion.Angular!=default||Node.Acceleration.Angular!=default){return false;}
@@ -449,11 +427,10 @@ public sealed class ReferenceFrameSnapshot {
             return true;
         }
     }
-
     /// <summary>ルートに対する枠の加速度と角速度を、物理計算に使う局所軸で取得する。</summary>
     public bool TryGetFrameDynamics(ReferenceFrameId Frame,out FrameDynamics Dynamics){
         Dynamics=default;
-        Span<ReferenceFrameId> Path=stackalloc ReferenceFrameId[ReferenceFrameGraph.MaximumDepth+1];
+        Span<ReferenceFrameId>Path=stackalloc ReferenceFrameId[ReferenceFrameGraph.MaximumDepth+1];
         if(!this.TryBuildPath(Frame,Path,out var Count)){return false;}
         var Orientation=LogicalQuaternion.Identity;
         Logical.Vector3 Position=default,Velocity=default,AngularVelocity=default;
@@ -490,12 +467,11 @@ public sealed class ReferenceFrameSnapshot {
         Dynamics=new(LocalSpin,new(LocalLinear,LocalAngular));
         return true;
     }
-
     private bool TryBuildRelativePaths(ReferenceFrameId Source,Span<ReferenceFrameId>SourcePath,ReferenceFrameId Target,
         Span<ReferenceFrameId>TargetPath,out int SourceCommonIndex,out int TargetCommonIndex){
         SourceCommonIndex=0;
         TargetCommonIndex=0;
-        if(!this.TryBuildPath(Source,SourcePath,out int SourceCount)||!this.TryBuildPath(Target,TargetPath,out int TargetCount)){ return false; }
+        if(!this.TryBuildPath(Source,SourcePath,out int SourceCount)||!this.TryBuildPath(Target,TargetPath,out int TargetCount)){return false;}
         SourceCommonIndex=SourceCount-1;
         TargetCommonIndex=TargetCount-1;
         while(SourceCommonIndex>0&&TargetCommonIndex>0&&SourcePath[SourceCommonIndex-1]==TargetPath[TargetCommonIndex-1]){
@@ -504,14 +480,13 @@ public sealed class ReferenceFrameSnapshot {
         }
         return true;
     }
-
     private bool TryBuildPath(ReferenceFrameId Frame,Span<ReferenceFrameId>Path,out int Count){
         Count=0;
         while(true){
-            if(Count>=Path.Length||!this.Nodes.TryGetValue(Frame,out var Node)){ return false; }
+            if(Count>=Path.Length||!this.Nodes.TryGetValue(Frame,out var Node)){return false;}
             Path[Count++]=Frame;
-            if(Frame==this.Root){ return true; }
-            if(Node.Parent is not { } Parent){ return false; }
+            if(Frame==this.Root){return true;}
+            if(Node.Parent is not{}Parent){return false;}
             Frame=Parent;
         }
     }
@@ -521,20 +496,20 @@ public sealed class ReferenceFrameSnapshot {
             if(!Pose.TryInverseTransformVector(Affine.RAxis,out var RAxis)
                 ||!Pose.TryInverseTransformVector(Affine.UAxis,out var UAxis)
                 ||!Pose.TryInverseTransformVector(Affine.FAxis,out var FAxis)
-                ||!Pose.TryInverseTransformPoint(Affine.Translation,out var Translation)){ return false; }
+                ||!Pose.TryInverseTransformPoint(Affine.Translation,out var Translation)){return false;}
             Result=new LogicalAffineTransform(RAxis,UAxis,FAxis,Translation);
             return true;
         }
         if(!Pose.TryTransformVector(Affine.RAxis,out var ForwardRAxis)
             ||!Pose.TryTransformVector(Affine.UAxis,out var ForwardUAxis)
             ||!Pose.TryTransformVector(Affine.FAxis,out var ForwardFAxis)
-            ||!Pose.TryTransformPoint(Affine.Translation,out var ForwardTranslation)){ return false; }
+            ||!Pose.TryTransformPoint(Affine.Translation,out var ForwardTranslation)){return false;}
         Result=new LogicalAffineTransform(ForwardRAxis,ForwardUAxis,ForwardFAxis,ForwardTranslation);
         return true;
     }
     internal readonly record struct FrameNode(ReferenceFrameId?Parent,FramePose Pose,FrameMotion Motion=default,FrameAcceleration Acceleration=default);
 }
-public sealed partial class ReferenceFrameGraph {
+public sealed partial class ReferenceFrameGraph{
     public const int MaximumDepth=32;
     private readonly ReferenceFrameId Root;
     private readonly Dictionary<ReferenceFrameId,ReferenceFrameSnapshot.FrameNode>Nodes=[];
@@ -544,7 +519,7 @@ public sealed partial class ReferenceFrameGraph {
     private readonly List<ReferenceFrameId>RemoveCommands=[];
     private ulong Version;
     public ReferenceFrameGraph(ReferenceFrameId Root){
-        if(!Root.IsValid){ throw new ArgumentException("A valid root frame ID is required.",nameof(Root)); }
+        if(!Root.IsValid){throw new ArgumentException("A valid root frame ID is required.",nameof(Root));}
         this.Root=Root;
         this.Nodes.Add(Root,new ReferenceFrameSnapshot.FrameNode(null,FramePose.Identity));
         this.Current=this.CreateSnapshot(0);
@@ -566,22 +541,22 @@ public sealed partial class ReferenceFrameGraph {
         this.TryCommitCore(Tick,Initialize:false,out Snapshot,out Error);
     private bool TryCommitCore(ulong Tick,bool Initialize,out ReferenceFrameSnapshot Snapshot,out ReferenceFrameError Error){
         var Candidate=new Dictionary<ReferenceFrameId,ReferenceFrameSnapshot.FrameNode>(this.Nodes);
-        try {
+        try{
             if(Initialize?this.Version!=0:Tick<=this.Current.Tick){
                 Snapshot=this.Current;
                 Error=CreateError(ReferenceFrameErrorCode.StaleTick,this.Root,Initialize?
                     "The initial frame snapshot may only be set before the first commit.":"Snapshot ticks must increase monotonically.");
                 return false;
             }
-            if(!this.TryApply(Candidate,out Error)){ Snapshot=this.Current;return false; }
+            if(!this.TryApply(Candidate,out Error)){Snapshot=this.Current;return false;}
             this.Nodes.Clear();
-            foreach(var Pair in Candidate){ this.Nodes.Add(Pair.Key,Pair.Value); }
+            foreach(var Pair in Candidate){this.Nodes.Add(Pair.Key,Pair.Value);}
             this.Version++;
             this.Current=this.CreateSnapshot(Tick);
             Snapshot=this.Current;
             Error=ReferenceFrameError.None;
             return true;
-        } finally {
+        }finally{
             this.AddCommands.Clear();
             this.PoseCommands.Clear();
             this.ParentCommands.Clear();
@@ -590,57 +565,56 @@ public sealed partial class ReferenceFrameGraph {
     }
     private bool TryApply(Dictionary<ReferenceFrameId,ReferenceFrameSnapshot.FrameNode>Candidate,out ReferenceFrameError Error){
         var DuplicateAdd=this.AddCommands.GroupBy(static Command=>Command.Frame).FirstOrDefault(static Group=>Group.Count()>1);
-        if(DuplicateAdd is not null){ Error=CreateError(ReferenceFrameErrorCode.DuplicateFrame,DuplicateAdd.Key,"Frame is added more than once in one tick.");return false; }
+        if(DuplicateAdd is not null){Error=CreateError(ReferenceFrameErrorCode.DuplicateFrame,DuplicateAdd.Key,"Frame is added more than once in one tick.");return false;}
         var RemoveSet=this.RemoveCommands.ToHashSet();
-        if(RemoveSet.Count!=this.RemoveCommands.Count){ Error=CreateError(ReferenceFrameErrorCode.ConflictingCommands,this.RemoveCommands[0],"Frame is removed more than once in one tick.");return false; }
+        if(RemoveSet.Count!=this.RemoveCommands.Count){Error=CreateError(ReferenceFrameErrorCode.ConflictingCommands,this.RemoveCommands[0],"Frame is removed more than once in one tick.");return false;}
         foreach(var Command in this.AddCommands){
-            if(!Command.Frame.IsValid||!Command.Parent.IsValid){ Error=CreateError(ReferenceFrameErrorCode.InvalidId,Command.Frame,"Frame and parent IDs must be valid.");return false; }
-            if(Command.Frame==this.Root){ Error=CreateError(ReferenceFrameErrorCode.RootMutation,Command.Frame,"The root frame cannot be added.");return false; }
-            if(Candidate.ContainsKey(Command.Frame)){ Error=CreateError(ReferenceFrameErrorCode.DuplicateFrame,Command.Frame,"Frame already exists.");return false; }
-            if(RemoveSet.Contains(Command.Frame)||this.ParentCommands.Any(Parent=>Parent.Frame==Command.Frame)){ Error=CreateError(ReferenceFrameErrorCode.MultipleParentAssignment,Command.Frame,"A newly added frame cannot receive another parent command in the same tick.");return false; }
-            if(!Command.Pose.TryCanonicalize(out var Pose)){ Error=CreateError(ReferenceFrameErrorCode.InvalidPose,Command.Frame,"Frame pose has a zero scale or invalid rotation.");return false; }
+            if(!Command.Frame.IsValid||!Command.Parent.IsValid){Error=CreateError(ReferenceFrameErrorCode.InvalidId,Command.Frame,"Frame and parent IDs must be valid.");return false;}
+            if(Command.Frame==this.Root){Error=CreateError(ReferenceFrameErrorCode.RootMutation,Command.Frame,"The root frame cannot be added.");return false;}
+            if(Candidate.ContainsKey(Command.Frame)){Error=CreateError(ReferenceFrameErrorCode.DuplicateFrame,Command.Frame,"Frame already exists.");return false;}
+            if(RemoveSet.Contains(Command.Frame)||this.ParentCommands.Any(Parent=>Parent.Frame==Command.Frame)){Error=CreateError(ReferenceFrameErrorCode.MultipleParentAssignment,Command.Frame,"A newly added frame cannot receive another parent command in the same tick.");return false;}
+            if(!Command.Pose.TryCanonicalize(out var Pose)){Error=CreateError(ReferenceFrameErrorCode.InvalidPose,Command.Frame,"Frame pose has a zero scale or invalid rotation.");return false;}
             Candidate.Add(Command.Frame,new ReferenceFrameSnapshot.FrameNode(Command.Parent,Pose));
         }
-        foreach(var Duplicate in this.PoseCommands.GroupBy(static Command=>Command.Frame).Where(static Group=>Group.Count()>1)){ Error=CreateError(ReferenceFrameErrorCode.ConflictingCommands,Duplicate.Key,"Frame pose is assigned more than once in one tick.");return false; }
+        foreach(var Duplicate in this.PoseCommands.GroupBy(static Command=>Command.Frame).Where(static Group=>Group.Count()>1)){Error=CreateError(ReferenceFrameErrorCode.ConflictingCommands,Duplicate.Key,"Frame pose is assigned more than once in one tick.");return false;}
         foreach(var Command in this.PoseCommands){
-            if(Command.Frame==this.Root){ Error=CreateError(ReferenceFrameErrorCode.RootMutation,Command.Frame,"The root frame pose is immutable.");return false; }
-            if(RemoveSet.Contains(Command.Frame)){ Error=CreateError(ReferenceFrameErrorCode.ConflictingCommands,Command.Frame,"A removed frame cannot receive a pose in the same tick.");return false; }
-            if(!Candidate.TryGetValue(Command.Frame,out var Node)){ Error=CreateError(ReferenceFrameErrorCode.MissingFrame,Command.Frame,"Pose target does not exist.");return false; }
-            if(!Command.Pose.TryCanonicalize(out var Pose)){ Error=CreateError(ReferenceFrameErrorCode.InvalidPose,Command.Frame,"Frame pose has a zero scale or invalid rotation.");return false; }
-            Candidate[Command.Frame]=Node with {Pose=Pose,Motion=Command.Motion,Acceleration=Command.Acceleration};
+            if(Command.Frame==this.Root){Error=CreateError(ReferenceFrameErrorCode.RootMutation,Command.Frame,"The root frame pose is immutable.");return false;}
+            if(RemoveSet.Contains(Command.Frame)){Error=CreateError(ReferenceFrameErrorCode.ConflictingCommands,Command.Frame,"A removed frame cannot receive a pose in the same tick.");return false;}
+            if(!Candidate.TryGetValue(Command.Frame,out var Node)){Error=CreateError(ReferenceFrameErrorCode.MissingFrame,Command.Frame,"Pose target does not exist.");return false;}
+            if(!Command.Pose.TryCanonicalize(out var Pose)){Error=CreateError(ReferenceFrameErrorCode.InvalidPose,Command.Frame,"Frame pose has a zero scale or invalid rotation.");return false;}
+            Candidate[Command.Frame]=Node with{Pose=Pose,Motion=Command.Motion,Acceleration=Command.Acceleration};
         }
-        foreach(var Duplicate in this.ParentCommands.GroupBy(static Command=>Command.Frame).Where(static Group=>Group.Count()>1)){ Error=CreateError(ReferenceFrameErrorCode.MultipleParentAssignment,Duplicate.Key,"Frame parent is assigned more than once in one tick.");return false; }
+        foreach(var Duplicate in this.ParentCommands.GroupBy(static Command=>Command.Frame).Where(static Group=>Group.Count()>1)){Error=CreateError(ReferenceFrameErrorCode.MultipleParentAssignment,Duplicate.Key,"Frame parent is assigned more than once in one tick.");return false;}
         foreach(var Command in this.ParentCommands){
-            if(Command.Frame==this.Root){ Error=CreateError(ReferenceFrameErrorCode.RootMutation,Command.Frame,"The root frame cannot be reparented.");return false; }
-            if(RemoveSet.Contains(Command.Frame)){ Error=CreateError(ReferenceFrameErrorCode.ConflictingCommands,Command.Frame,"A removed frame cannot be reparented in the same tick.");return false; }
-            if(!Candidate.TryGetValue(Command.Frame,out var Node)){ Error=CreateError(ReferenceFrameErrorCode.MissingFrame,Command.Frame,"Reparent target does not exist.");return false; }
+            if(Command.Frame==this.Root){Error=CreateError(ReferenceFrameErrorCode.RootMutation,Command.Frame,"The root frame cannot be reparented.");return false;}
+            if(RemoveSet.Contains(Command.Frame)){Error=CreateError(ReferenceFrameErrorCode.ConflictingCommands,Command.Frame,"A removed frame cannot be reparented in the same tick.");return false;}
+            if(!Candidate.TryGetValue(Command.Frame,out var Node)){Error=CreateError(ReferenceFrameErrorCode.MissingFrame,Command.Frame,"Reparent target does not exist.");return false;}
             var PoseAssigned=this.PoseCommands.Any(Pose=>Pose.Frame==Command.Frame)||Node.Parent==Command.Parent;
-            Candidate[Command.Frame]=Node with {Parent=Command.Parent,
+            Candidate[Command.Frame]=Node with{Parent=Command.Parent,
                 Motion=PoseAssigned?Node.Motion:default,Acceleration=PoseAssigned?Node.Acceleration:default};
         }
         foreach(var Frame in RemoveSet){
-            if(Frame==this.Root){ Error=CreateError(ReferenceFrameErrorCode.RootMutation,Frame,"The root frame cannot be removed.");return false; }
-            if(!Candidate.ContainsKey(Frame)){ Error=CreateError(ReferenceFrameErrorCode.MissingFrame,Frame,"Remove target does not exist.");return false; }
+            if(Frame==this.Root){Error=CreateError(ReferenceFrameErrorCode.RootMutation,Frame,"The root frame cannot be removed.");return false;}
+            if(!Candidate.ContainsKey(Frame)){Error=CreateError(ReferenceFrameErrorCode.MissingFrame,Frame,"Remove target does not exist.");return false;}
         }
         foreach(var Pair in Candidate){
-            if(RemoveSet.Contains(Pair.Key)){ continue; }
-            if(Pair.Value.Parent is { } Parent&&RemoveSet.Contains(Parent)){ Error=CreateError(ReferenceFrameErrorCode.HasChildren,Parent,"A frame with surviving children cannot be removed.");return false; }
+            if(RemoveSet.Contains(Pair.Key)){continue;}
+            if(Pair.Value.Parent is{}Parent&&RemoveSet.Contains(Parent)){Error=CreateError(ReferenceFrameErrorCode.HasChildren,Parent,"A frame with surviving children cannot be removed.");return false;}
         }
-        foreach(var Frame in RemoveSet){ Candidate.Remove(Frame); }
+        foreach(var Frame in RemoveSet){Candidate.Remove(Frame);}
         return this.TryValidateTopology(Candidate,out Error);
     }
-
-    private bool TryValidateTopology(Dictionary<ReferenceFrameId,ReferenceFrameSnapshot.FrameNode> Candidate,out ReferenceFrameError Error){
+    private bool TryValidateTopology(Dictionary<ReferenceFrameId,ReferenceFrameSnapshot.FrameNode>Candidate,out ReferenceFrameError Error){
         foreach(var Pair in Candidate){
-            if(Pair.Key==this.Root){ continue; }
-            if(Pair.Value.Parent is not { } Parent||!Candidate.ContainsKey(Parent)){ Error=CreateError(ReferenceFrameErrorCode.MissingParent,Pair.Key,"Frame parent does not exist.");return false; }
+            if(Pair.Key==this.Root){continue;}
+            if(Pair.Value.Parent is not{}Parent||!Candidate.ContainsKey(Parent)){Error=CreateError(ReferenceFrameErrorCode.MissingParent,Pair.Key,"Frame parent does not exist.");return false;}
             var Seen=new HashSet<ReferenceFrameId>{Pair.Key};
             var Current=Pair.Key;
             var Depth=0;
             while(Current!=this.Root){
-                if(!Candidate.TryGetValue(Current,out var Node)||Node.Parent is not { } Next){ Error=CreateError(ReferenceFrameErrorCode.MissingParent,Current,"Frame chain does not reach the root.");return false; }
-                if(!Seen.Add(Next)){ Error=CreateError(ReferenceFrameErrorCode.Cycle,Pair.Key,"Frame chain contains a cycle.");return false; }
-                if(++Depth>MaximumDepth){ Error=CreateError(ReferenceFrameErrorCode.DepthExceeded,Pair.Key,$"Frame depth exceeds {MaximumDepth}.");return false; }
+                if(!Candidate.TryGetValue(Current,out var Node)||Node.Parent is not{}Next){Error=CreateError(ReferenceFrameErrorCode.MissingParent,Current,"Frame chain does not reach the root.");return false;}
+                if(!Seen.Add(Next)){Error=CreateError(ReferenceFrameErrorCode.Cycle,Pair.Key,"Frame chain contains a cycle.");return false;}
+                if(++Depth>MaximumDepth){Error=CreateError(ReferenceFrameErrorCode.DepthExceeded,Pair.Key,$"Frame depth exceeds {MaximumDepth}.");return false;}
                 Current=Next;
             }
         }

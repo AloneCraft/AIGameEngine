@@ -1,6 +1,6 @@
 namespace AIGameEngine.Engine.Rendering.Pipeline;
 /// <summary>Stage の描画パスが使うルート署名。L0 が D3D12 のルート署名へ対応付ける。</summary>
-public enum StageRootSignature {
+public enum StageRootSignature{
     /// <summary>物体の描画とオーバーレイ（フレーム・物体の定数、材質、光源、影、GI）。</summary>
     Main,
     /// <summary>影のアトラス（フレーム・物体の定数だけ）。</summary>
@@ -11,7 +11,7 @@ public enum StageRootSignature {
     Screen,
 }
 /// <summary>頂点の入力の形式。</summary>
-public enum StageInputLayout {
+public enum StageInputLayout{
     /// <summary>頂点バッファを使わない（全画面の三角形）。</summary>
     None,
     /// <summary>位置・法線・接線・UV（Stage のメッシュの頂点）。</summary>
@@ -22,17 +22,17 @@ public enum StageInputLayout {
     Screen,
 }
 /// <summary>三角形を塗るか、辺だけを描くか。</summary>
-public enum StageFillMode {
+public enum StageFillMode{
     Solid,
     Wireframe,
 }
 /// <summary>図形の種類。</summary>
-public enum StagePrimitiveTopology {
+public enum StagePrimitiveTopology{
     Triangle,
     Line,
 }
 /// <summary>描き込む先の組。</summary>
-public enum StageRenderTargets {
+public enum StageRenderTargets{
     /// <summary>色を書かない（深度だけ）。</summary>
     None,
     /// <summary>HDR のシーン色と、カメラからの距離。</summary>
@@ -45,7 +45,7 @@ public enum StageRenderTargets {
     BackBuffer,
 }
 /// <summary>深度バッファ。</summary>
-public enum StageDepthTarget {
+public enum StageDepthTarget{
     None,
     /// <summary>主パスの深度。</summary>
     Scene,
@@ -53,7 +53,7 @@ public enum StageDepthTarget {
     ShadowAtlas,
 }
 /// <summary>色の混ぜ方。</summary>
-public enum StageBlend {
+public enum StageBlend{
     /// <summary>上書き。</summary>
     Opaque,
     /// <summary>ストレートアルファで重ね、アルファは「1 と 1−元のアルファ」で合成する（オーバーレイ）。</summary>
@@ -91,7 +91,7 @@ public readonly record struct StagePipelineDesc(
     bool DepthTest,
     StageBlend Blend);
 /// <summary>Stage が使う PSO の契約。描画パスを初めて使うときに対応する PSO を作る。</summary>
-public static class StagePipelines {
+public static class StagePipelines{
     private static StagePipelineDesc Mesh(string PixelEntry,StageFillMode Fill=StageFillMode.Solid,string VertexEntry="VSMain",StageRenderTargets Targets=StageRenderTargets.SceneColorAndDistance,bool WriteSceneDistance=true)=>
         new(VertexEntry,PixelEntry,StageRootSignature.Main,StageInputLayout.Mesh,Fill,StagePrimitiveTopology.Triangle,Targets,WriteSceneDistance,DepthClip:false,StageDepthTarget.Scene,DepthTest:true,StageBlend.Opaque);
     private static StagePipelineDesc Overlay(StagePrimitiveTopology Topology)=>
@@ -134,8 +134,8 @@ public static class StagePipelines {
     /// 画素シェーダーと描き込む先は元の設定のまま。ほかの頂点シェーダー(観察者の表示など)には変種が無いので null。
     /// </summary>
     public static StagePipelineDesc?VirtualGeometry(in StagePipelineDesc Desc)=>Desc.VertexEntry switch{
-        "VSMain"=>Desc with{ VertexEntry=VirtualGeometryVertexEntry,InputLayout=StageInputLayout.None },
-        "VSShadowMain"=>Desc with{ VertexEntry=VirtualGeometryShadowVertexEntry,InputLayout=StageInputLayout.None },
+        "VSMain"=>Desc with{VertexEntry=VirtualGeometryVertexEntry,InputLayout=StageInputLayout.None},
+        "VSShadowMain"=>Desc with{VertexEntry=VirtualGeometryShadowVertexEntry,InputLayout=StageInputLayout.None},
         _=>null,
     };
     private static StagePipelineDesc VirtualGeometryOf(in StagePipelineDesc Desc)=>VirtualGeometry(Desc)??throw new InvalidOperationException("The pipeline has no virtual geometry variant.");

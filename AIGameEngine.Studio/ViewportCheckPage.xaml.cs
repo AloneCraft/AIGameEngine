@@ -3,15 +3,13 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Automation;
 using AIGameEngine.Authoring;
-
 namespace AIGameEngine.Studio;
-
 public sealed partial class ViewportCheckPage:Page{
     private readonly CubeViewport Viewport;
-    private ScenePreviewGeometry? WorkspaceGeometry;
-    private Document? WorkspaceScene;
+    private ScenePreviewGeometry?WorkspaceGeometry;
+    private Document?WorkspaceScene;
     private bool LastWebGpuInitializationFailed;
-    internal event Action<Document,string?,Vector3>? WorkspaceNodePicked;
+    internal event Action<Document,string?,Vector3>?WorkspaceNodePicked;
     internal void ClearInput(){
         this.Viewport.ClearInput();
         this.CancelWorkspaceDrag();
@@ -22,10 +20,10 @@ public sealed partial class ViewportCheckPage:Page{
     internal void TurnViewport(float X,float Y){
         if(!this.DraggingWorkspaceAxis){this.Viewport.Orbit(X*.006f,Y*.006f);}
     }
-    private Action? OpenWorkspaceViewport;
-    private Action<string>? WorkspaceViewportStatus;
-    internal void AttachWorkspace(UIElement Pane,Action<UIElement,UIElement,Action<bool>,Action> AttachViewport,
-        Action OpenViewport,Action<string> SetStatus){
+    private Action?OpenWorkspaceViewport;
+    private Action<string>?WorkspaceViewportStatus;
+    internal void AttachWorkspace(UIElement Pane,Action<UIElement,UIElement,Action<bool>,Action>AttachViewport,
+        Action OpenViewport,Action<string>SetStatus){
         this.OpenWorkspaceViewport=OpenViewport;
         this.WorkspaceViewportStatus=SetStatus;
         this.ProbeLayout.Padding=new Thickness(0);
@@ -43,7 +41,7 @@ public sealed partial class ViewportCheckPage:Page{
         this.ShowStatus();
     }
     private void FrameWorkspace(){
-        if(this.WorkspaceGeometry is { Vertices.Length:>0 } Geometry){
+        if(this.WorkspaceGeometry is{Vertices.Length:>0}Geometry){
             this.Viewport.FrameScene(Geometry.Center,Geometry.Radius);
         }
     }
@@ -57,23 +55,21 @@ public sealed partial class ViewportCheckPage:Page{
         this.Viewport.ShowScene(Geometry.Vertices,Geometry.Center,Geometry.Radius,Reframe,Geometry);
         this.Viewport.HighlightNode(SelectedIndex);
         if(OpenViewport){
-            if(this.OpenWorkspaceViewport is { } Open){Open();}
-            else{this.ViewportTab.IsChecked=true;}
+            if(this.OpenWorkspaceViewport is{}Open){Open();}else{this.ViewportTab.IsChecked=true;}
         }
         this.DrawWorkspaceGizmo();
         this.ShowStatus();
     }
-
     internal void PickWorkspaceNode(double X,double Y){
-        if(this.WorkspaceGeometry is not { } Geometry||this.WorkspaceScene is not { } Scene){return;}
+        if(this.WorkspaceGeometry is not{}Geometry||this.WorkspaceScene is not{}Scene){return;}
         var Origin=this.ViewportHost.TransformToVisual(null).TransformPoint(new Windows.Foundation.Point());
         var Ray=this.Viewport.PointerRay(new Windows.Foundation.Point(X-Origin.X,Y-Origin.Y));
         var Hit=Geometry.PickHit(Ray.Origin,Ray.Direction,Ray.Near,Ray.Far);
         this.SelectWorkspaceNode(Hit?.Id);
-        this.WorkspaceNodePicked?.Invoke(Scene,Hit?.Id,Hit is { } Found?Ray.Origin+Found.Distance*Ray.Direction:default);
+        this.WorkspaceNodePicked?.Invoke(Scene,Hit?.Id,Hit is{}Found?Ray.Origin+Found.Distance*Ray.Direction:default);
     }
-    internal void SelectWorkspaceNode(string? Id){
-        if(this.WorkspaceGeometry is not { } Geometry||Id==this.WorkspaceSelection){return;}
+    internal void SelectWorkspaceNode(string?Id){
+        if(this.WorkspaceGeometry is not{}Geometry||Id==this.WorkspaceSelection){return;}
         this.WorkspaceSelection=Id;
         this.Viewport.HighlightNode(Array.IndexOf(Geometry.Nodes,Id));
         this.DrawWorkspaceGizmo();
@@ -84,7 +80,6 @@ public sealed partial class ViewportCheckPage:Page{
         var Origin=this.ViewportHost.TransformToVisual(null).TransformPoint(new Windows.Foundation.Point());
         return X>=Origin.X&&X<Origin.X+this.ViewportHost.ActualWidth&&Y>=Origin.Y&&Y<Origin.Y+this.ViewportHost.ActualHeight;
     }
-
     public ViewportCheckPage(){
         this.InitializeComponent();
         this.Viewport=new CubeViewport{
@@ -100,12 +95,11 @@ public sealed partial class ViewportCheckPage:Page{
         this.ViewportTab.Unchecked+=this.ToggleViewport;
         this.ShowStatus();
     }
-
     private void ShowStatus(){
         var Initialized=this.Viewport.IsWebGpuInitialized;
         // Reattaching the canvas resets the property to null before the host reports a result.
-        if(Initialized is { } Known){this.LastWebGpuInitializationFailed=!Known;}
-        var Summary=this.WorkspaceGeometry is { } Geometry
+        if(Initialized is{}Known){this.LastWebGpuInitializationFailed=!Known;}
+        var Summary=this.WorkspaceGeometry is{}Geometry
             ?$"{this.WorkspaceScene?.Path} · {Geometry.Vertices.Length/ScenePreviewGeometry.VertexStride/3:N0} 三角形 · 未読み込みモデル {Geometry.MissingAssets}\n"
             :"";
         this.ViewportStatus.Text=this.ViewportTab.IsChecked!=true
@@ -117,7 +111,6 @@ public sealed partial class ViewportCheckPage:Page{
         };
         this.WorkspaceViewportStatus?.Invoke(this.ViewportStatus.Text);
     }
-
     private void ToggleViewport(object Sender,RoutedEventArgs Args){
         if(this.ViewportTab.IsChecked==true){
             this.ViewportHost.Visibility=Visibility.Visible;

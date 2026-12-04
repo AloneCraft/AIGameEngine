@@ -7,13 +7,13 @@ namespace AIGameEngine.Runtime.Windows;
 /// それ以外のEntityに置いた場合は、そのEntityだけを終了する。固定ティック数で管理するため、シミュレーションのほかの処理と同様に決定的。
 /// </summary>
 [SceneComponentOrder(SceneComponentCategory.Gameplay,20)]
-public struct Lifetime {
+public struct Lifetime{
     /// <summary>残り時間（秒）。0以下なら次の固定ティックでEntityを破棄する。</summary>
     public LogicalScalar Seconds;
 }
 /// <summary>ADR-0078/M0105：すべての<see cref="Lifetime"/>を減算し、時間切れになったEntityを破棄する。</summary>
 [SystemPhase(SystemPhase.FixedSimulation)]
-internal struct LifetimeExpire:ISystem {
+internal struct LifetimeExpire:ISystem{
     public void Update(Entity Entity,ref Lifetime Lifetime,ref State State){
         if(ParticleSimulation.CountDown(ref Lifetime.Seconds,ParticleSimulation.TickStep(State.FixedTickRate))){
             return;
@@ -21,7 +21,7 @@ internal struct LifetimeExpire:ISystem {
         var Scene=State.World.GetOwningScene(Entity);
         if(!Scene.IsNone&&State.World.GetSceneRoot(Scene)==Entity){
             State.World.UnloadSceneDeferred(Scene,ref State);
-        } else {
+        }else{
             State.World.DestroyDeferred(Entity,ref State);
         }
     }

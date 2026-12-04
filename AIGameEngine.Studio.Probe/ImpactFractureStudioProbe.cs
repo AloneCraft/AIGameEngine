@@ -6,8 +6,7 @@ using Microsoft.UI.Xaml.Automation.Provider;
 using Microsoft.UI.Xaml.Controls.Primitives;
 using System.Text.Json.Nodes;
 using System.Xml.Linq;
-
-internal sealed class ImpactFractureStudioProbe(WorkspaceOptions Options):Application {
+internal sealed class ImpactFractureStudioProbe(WorkspaceOptions Options):Application{
     protected override void OnLaunched(LaunchActivatedEventArgs Args){
         this.Resources.MergedDictionaries.Add(new XamlControlsResources());
         var Workspace=Options.Open();
@@ -18,22 +17,19 @@ internal sealed class ImpactFractureStudioProbe(WorkspaceOptions Options):Applic
         var OpenMesh=Environment.GetEnvironmentVariable("STUDIO_IMPACT_OPEN_MESH")=="1";
         var Page=new StudioPage(Options,Game);
         var Window=new Window{Content=Page};
-        Page.Loaded+=async (_,_)=>{
-            try{await Verify(Page,Workspace,Game,Source,OpenMesh);}
-            catch(Exception Error){Console.Error.WriteLine(Error);Environment.ExitCode=1;}
-            finally{Page.Stop();this.Exit();}
+        Page.Loaded+=async(_,_)=>{
+            try{await Verify(Page,Workspace,Game,Source,OpenMesh);}catch(Exception Error){Console.Error.WriteLine(Error);Environment.ExitCode=1;}finally{Page.Stop();this.Exit();}
         };
         Window.Activate();
     }
-
-    private static async Task Verify(StudioPage Page,GameWorkspace Workspace,string Game,AssetSource? Source,bool OpenMesh){
-        T Find<T>(string Name) where T:FrameworkElement=>(T)Page.FindName(Name);
+    private static async Task Verify(StudioPage Page,GameWorkspace Workspace,string Game,AssetSource?Source,bool OpenMesh){
+        T Find<T>(string Name)where T:FrameworkElement=>(T)Page.FindName(Name);
         static void Click(Button Control)=>((IInvokeProvider)new ButtonAutomationPeer(Control)).Invoke();
         var Status=Find<TextBlock>("Status");
         var PathName=Workspace.TemplateStartupScene("ThirdPerson");
         var Initial=Workspace.Read(Game,PathName);
         Find<CheckBox>("Audio").IsChecked=false;
-        ImportedAsset? Mesh=null;
+        ImportedAsset?Mesh=null;
         if(Source is null){
             var Place=Find<Button>("ViewportPlacementButton");
             var Menu=(MenuFlyout)Place.Flyout;
@@ -113,7 +109,7 @@ internal sealed class ImpactFractureStudioProbe(WorkspaceOptions Options):Applic
         Click(Find<Button>("UndoSceneButton"));
         await Task.Yield();
         var Undone=Impact(Initial with{Text=Code.Text});
-        if((int?)Undone?["MinimumImpulse"]!=500||Undone?["BreakDepth"] is not null){throw new InvalidDataException("Undo で破壊設定が戻りません。");}
+        if((int?)Undone?["MinimumImpulse"]!=500||Undone?["BreakDepth"]is not null){throw new InvalidDataException("Undo で破壊設定が戻りません。");}
         Click(Find<Button>("RedoSceneButton"));
         await Task.Yield();
         var Redone=Impact(Initial with{Text=Code.Text});
@@ -130,12 +126,11 @@ internal sealed class ImpactFractureStudioProbe(WorkspaceOptions Options):Applic
         Console.WriteLine("PROJECT "+Project);
         Console.WriteLine((Mesh is null?"WALL-ID ":"MESH-ID ")+Added.Id);
         if(Mesh is not null){Console.WriteLine("MODEL "+Mesh.AssetPath);}
-
         Expander Inspector()=>Find<StackPanel>("ComponentCards").Children.OfType<Expander>()
             .Single(Card=>Equals(Card.Header,"衝突破壊"));
         TextBox Input(string Label)=>((StackPanel)Inspector().Content).Children.OfType<Grid>().Single(Row=>
             Row.Children.OfType<TextBlock>().Any(Title=>Title.Text==Label)).Children.OfType<TextBox>().Single();
-        JsonNode? Impact(Document Scene)=>SceneEditing.Inspect(Scene,Added.Id)["components"]!.AsArray()
+        JsonNode?Impact(Document Scene)=>SceneEditing.Inspect(Scene,Added.Id)["components"]!.AsArray()
             .SingleOrDefault(Node=>(string?)Node?["type"]==SceneEditing.ImpactFractureType)?["members"];
     }
 }

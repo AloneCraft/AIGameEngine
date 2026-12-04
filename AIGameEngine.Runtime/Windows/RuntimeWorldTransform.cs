@@ -3,11 +3,9 @@ using AIGameEngine.Contracts;
 using AIGameEngine.Entities;
 using AIGameEngine.Numerics.World;
 using EcsWorld=AIGameEngine.Entities.World;
-
 namespace AIGameEngine.Runtime.Windows;
-
 /// <summary>固定小数点ワールド変換のうち、カメラと座標枠を必要とするカメラ相対部分。ワールド変換自体の解決処理は移植可能であり、リゾルバーとともに置く（Entities の FixedTransform.cs、M0096 G）。</summary>
-internal static partial class RuntimeWorldTransform {
+internal static partial class RuntimeWorldTransform{
     public static FixedTransformStatus TryToCameraRelativeMatrix(
         in FixedAffineTransform ObjectWorld,ReferenceFrameId ObjectFrame,
         in FixedAffineTransform CameraWorld,ReferenceFrameId CameraFrame,
@@ -30,7 +28,6 @@ internal static partial class RuntimeWorldTransform {
             ResolveStatus=FixedTransformResolveStatus.MissingTransform;
             return FixedTransformStatus.FloatConversionOverflow;
         }
-
         ResolveStatus=TryResolveWorld(Entity,EcsWorld,out FixedAffineTransform World,out ReferenceFrameId ObjectFrame);
         if(ResolveStatus!=FixedTransformResolveStatus.Success){
             Matrix=default;
@@ -44,7 +41,6 @@ internal static partial class RuntimeWorldTransform {
         return TryToCameraRelativeMatrix(
             World,ObjectFrame,CameraWorld,CameraFrame,Host.FrameSnapshot,out Matrix);
     }
-
     public static FixedTransformStatus TryGetCameraRelativePose(
         Entity Entity,EcsWorld EcsWorld,EngineHost Host,
         out Vector3 Position,
@@ -57,7 +53,6 @@ internal static partial class RuntimeWorldTransform {
             Forward=default;
             return Status;
         }
-
         Position=Matrix.Translation;
         Vector3 WorldForward=Vector3.TransformNormal(Vector3.UnitZ,Matrix);
         if(!float.IsFinite(WorldForward.X)||!float.IsFinite(WorldForward.Y)
@@ -66,12 +61,10 @@ internal static partial class RuntimeWorldTransform {
             Forward=default;
             return FixedTransformStatus.NonInvertible;
         }
-
         Forward=Vector3.Normalize(WorldForward);
         return FixedTransformStatus.Success;
     }
-
-    public static FixedTransformStatus ToTransformStatus(FixedTransformResolveStatus Status)=>Status switch {
+    public static FixedTransformStatus ToTransformStatus(FixedTransformResolveStatus Status)=>Status switch{
         FixedTransformResolveStatus.Success=>FixedTransformStatus.Success,
         FixedTransformResolveStatus.NumericOverflow=>FixedTransformStatus.NumericOverflow,
         FixedTransformResolveStatus.NonInvertible=>FixedTransformStatus.NonInvertible,

@@ -1,8 +1,6 @@
 using System.Collections.Immutable;
 using System.Text;
-
 namespace AIGameEngine.SceneModel;
-
 /// <summary>
 /// M0051: <see cref="SceneModel"/>の構造と値だけを取り出した正規化文字列。
 /// <b>書き戻しの往復検証(round-trip verification)専用</b>である。
@@ -33,28 +31,24 @@ namespace AIGameEngine.SceneModel;
 /// どちらでも同じ署名が得られる。
 /// </para>
 /// </summary>
-internal static class SceneModelStructuralSignature {
+internal static class SceneModelStructuralSignature{
     internal static string Compute(SceneModel Model){
         StringBuilder Builder=new();
         Builder.Append(Model.Namespace??"(global)").Append('\u001d');
         Builder.Append(Model.ClassName).Append('\u001d');
         Builder.Append(Model.IsStartupScene?"startup":"-").Append('\u001d');
         Builder.Append(Model.StartupOrder).Append('\u001e');
-
-        if(Model.Root is { } Root){
+        if(Model.Root is{}Root){
             AppendNode(Builder,Root);
-        } else {
+        }else{
             Builder.Append("(no-root)");
         }
-
         return Builder.ToString();
     }
-
     private static void AppendNode(StringBuilder Builder,SceneNode Node){
         // Pathを含めることで、同じ内容のノードが別の位置に居る場合を確実に区別する。
         Builder.Append("N[").Append(Node.Path.ToDisplayString()).Append(']');
         Builder.Append(Node.Name??"(unnamed)").Append('\u001f');
-
         Builder.Append("C{");
         foreach(var Component in Node.Components){
             Builder.Append(Component.TypeFullyQualifiedName).Append('=');
@@ -62,14 +56,12 @@ internal static class SceneModelStructuralSignature {
             Builder.Append(';');
         }
         Builder.Append('}');
-
         Builder.Append("K{");
         foreach(var Child in Node.Children){
             AppendNode(Builder,Child);
         }
         Builder.Append('}');
     }
-
     /// <summary>
     /// メンバーは宣言順に並べる。順序が変われば書き戻し結果のテキストも変わるため、
     /// 「意味が同じかどうか」の判定として順序を無視するのは正しくない。

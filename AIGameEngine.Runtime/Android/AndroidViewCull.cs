@@ -1,9 +1,7 @@
 using System.Numerics;
 using AIGameEngine.Runtime.Portable;
-
 namespace AIGameEngine.Runtime.Android;
-
-internal static class AndroidViewCull {
+internal static class AndroidViewCull{
     internal static bool Outside(in Matrix4x4 Pose,DirectionalShadowProjection.MeshBounds Bounds,float LensX,float LensY,float Near){
         if(!(LensX>0)||!(LensY>0)||!(Near>0)){return false;}
         var X=Vector3.Abs(new Vector3(Pose.M11,Pose.M12,Pose.M13));
@@ -16,7 +14,7 @@ internal static class AndroidViewCull {
         var Margin=(X*Magnitude.X+Y*Magnitude.Y+Z*Magnitude.Z+Vector3.Abs(Pose.Translation)+Vector3.One)*2e-6f;
         Radius+=Margin;
         var Forward=Center.Z+Radius.Z;
-        return Forward<Near || (MathF.Abs(Center.X)-Radius.X)*LensX>Forward ||
+        return Forward<Near||(MathF.Abs(Center.X)-Radius.X)*LensX>Forward||
             (MathF.Abs(Center.Y)-Radius.Y)*LensY>Forward;
     }
 }

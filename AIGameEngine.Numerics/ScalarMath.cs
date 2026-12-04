@@ -1,11 +1,9 @@
 using System.Numerics;
-
 namespace AIGameEngine.Numerics;
-
 /// <summary>有限の計算結果を返す演算。結果を表現できないときは false を返す。</summary>
-public interface IScalarMath<T> where T:unmanaged {
-    static abstract T Zero { get; }
-    static abstract T One { get; }
+public interface IScalarMath<T>where T:unmanaged{
+    static abstract T Zero{get;}
+    static abstract T One{get;}
     static abstract bool IsFinite(T Value);
     static abstract int Compare(T Left,T Right);
     static abstract bool TryAdd(T Left,T Right,out T Result);
@@ -30,9 +28,8 @@ public interface IScalarMath<T> where T:unmanaged {
     static virtual WideFixedInteger ReadFixedInteger(T Value)=>throw new NotSupportedException();
     static virtual bool TryCreateFixedInteger(WideFixedInteger Integer,out T Value){Value=default;return false;}
 }
-
 /// <summary>単精度や倍精度に標準の Generic Math を使う。</summary>
-public readonly struct FloatingPointMath<T>:IScalarMath<T> where T:unmanaged,IFloatingPointIeee754<T> {
+public readonly struct FloatingPointMath<T>:IScalarMath<T>where T:unmanaged,IFloatingPointIeee754<T>{
     public static T Zero=>T.Zero;
     public static T One=>T.One;
     public static bool IsFinite(T Value)=>T.IsFinite(Value);
@@ -47,7 +44,6 @@ public readonly struct FloatingPointMath<T>:IScalarMath<T> where T:unmanaged,IFl
         }
         return TryFinite(Left/Right,out Result);
     }
-
     public static bool TrySquareRoot(T Value,out T Result)=>TryFinite(T.Sqrt(Value),out Result);
     public static bool TrySinCos(T Angle,out T Sin,out T Cos){
         Sin=default;Cos=default;
@@ -61,13 +57,11 @@ public readonly struct FloatingPointMath<T>:IScalarMath<T> where T:unmanaged,IFl
         Result=float.IsFinite(Projected)?Projected:default;
         return float.IsFinite(Projected);
     }
-
     public static T SpacingAt(T Value){
         var Magnitude=T.Abs(Value);
         var Next=T.BitIncrement(Magnitude);
         return T.IsFinite(Next)?Next-Magnitude:Magnitude-T.BitDecrement(Magnitude);
     }
-
     public static bool TryReadBinaryParts(T Value,out long Significand,out int Exponent){
         Significand=default;Exponent=default;
         if(!SupportsBinaryParts()||!T.IsFinite(Value)){return false;}
@@ -76,24 +70,20 @@ public readonly struct FloatingPointMath<T>:IScalarMath<T> where T:unmanaged,IFl
         Significand=long.CreateChecked(T.ScaleB(Value,-Exponent));
         return true;
     }
-
     public static bool TryCreateFromBinaryParts(long Significand,int Exponent,out T Value){
         Value=default;
         return SupportsBinaryParts()&&TryFinite(T.ScaleB(T.CreateChecked(Significand),Exponent),out Value);
     }
-
     [AIGameEngine.Contracts.ExternalNumericAdapter]
     private static bool SupportsBinaryParts()=>typeof(T)==typeof(float)||typeof(T)==typeof(double);
-
     private static bool TryFinite(T Value,out T Result){
         var Finite=T.IsFinite(Value);
         Result=Finite?Value:default;
         return Finite;
     }
 }
-
 /// <summary>既存のビルドプロファイルを、共通の演算契約で使うためのアダプター。</summary>
-public readonly struct ProfileScalarMath:IScalarMath<LogicalScalar> {
+public readonly struct ProfileScalarMath:IScalarMath<LogicalScalar>{
     /// <summary>現在のビルドで論理座標と Q96.96 の格納ビットが一致する。</summary>
 #if CGE_FIXED_192
     public static bool UsesQ96_96=>LogicalScalar.FractionalBits==96;
@@ -101,20 +91,19 @@ public readonly struct ProfileScalarMath:IScalarMath<LogicalScalar> {
     public static bool UsesQ96_96=>false;
 #endif
     /// <summary><see cref="UsesQ96_96"/> が true のとき、格納ビットを Q96.96 型へ移す。</summary>
-    public static FixedScalar<Q96_96> ToQ96_96(LogicalScalar Value){
+    public static FixedScalar<Q96_96>ToQ96_96(LogicalScalar Value){
 #if CGE_FIXED_192
         if(UsesQ96_96){return new(new(Value.Raw.Low,Value.Raw.Middle,Value.Raw.High));}
 #endif
         throw new InvalidOperationException("The active logical profile is not Q96.96.");
     }
     /// <summary><see cref="UsesQ96_96"/> が true のとき、格納ビットを論理座標型へ戻す。</summary>
-    public static LogicalScalar FromQ96_96(FixedScalar<Q96_96> Value){
+    public static LogicalScalar FromQ96_96(FixedScalar<Q96_96>Value){
 #if CGE_FIXED_192
         if(UsesQ96_96){return LogicalScalar.FromRaw(new(Value.Raw.Low,Value.Raw.Middle,Value.Raw.High));}
 #endif
         throw new InvalidOperationException("The active logical profile is not Q96.96.");
     }
-
     public static LogicalScalar Zero=>LogicalScalar.Zero;
     public static LogicalScalar One=>LogicalScalar.One;
     public static bool IsFinite(LogicalScalar Value){
@@ -143,13 +132,13 @@ public readonly struct ProfileScalarMath:IScalarMath<LogicalScalar> {
 #else
     public static int FixedFractionBits=>LogicalScalar.FractionalBits;
     public static WideFixedInteger ReadFixedInteger(LogicalScalar Value){
-        Span<byte> Bytes=stackalloc byte[LogicalScalar.SerializedSize];
+        Span<byte>Bytes=stackalloc byte[LogicalScalar.SerializedSize];
         Value.WriteLittleEndian(Bytes);
         return WideFixedInteger.ReadLittleEndian(Bytes);
     }
     public static bool TryCreateFixedInteger(WideFixedInteger Integer,out LogicalScalar Value){
         Value=default;
-        Span<byte> Bytes=stackalloc byte[LogicalScalar.SerializedSize];
+        Span<byte>Bytes=stackalloc byte[LogicalScalar.SerializedSize];
         return Integer.TryWriteLittleEndian(Bytes)&&LogicalScalar.TryReadLittleEndian(Bytes,out Value);
     }
 #endif

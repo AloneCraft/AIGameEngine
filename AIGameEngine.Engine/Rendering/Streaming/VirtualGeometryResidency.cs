@@ -17,7 +17,7 @@ namespace AIGameEngine.Engine.Rendering.Streaming;
 /// </list>
 /// 同じ入力なら同じ結果になる（空いた枠と区画は番号の小さい順に使う）。
 /// </summary>
-public sealed class VirtualGeometryResidency {
+public sealed class VirtualGeometryResidency{
     private readonly VirtualGeometrySlotLayout Layout;
     private readonly int[][]PageClusters;
     private readonly int[][]PageInputs;
@@ -40,7 +40,7 @@ public sealed class VirtualGeometryResidency {
     /// <param name="ReuseDelayFrames">追い出した枠と区画を使い直すまでのフレーム数（GPU で同時に進むフレームの数）。</param>
     public VirtualGeometryResidency(VirtualGeometrySlotLayout Layout,ReadOnlySpan<StageVirtualGeometryCluster>Clusters,int GroupCount,int SlotCapacity,int BlockCapacity,int ReuseDelayFrames){
         ArgumentNullException.ThrowIfNull(Layout);
-        if(Clusters.Length!=Layout.ClusterCount){ throw new ArgumentException("The cluster table does not match the layout.",nameof(Clusters)); }
+        if(Clusters.Length!=Layout.ClusterCount){throw new ArgumentException("The cluster table does not match the layout.",nameof(Clusters));}
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(GroupCount);
         ArgumentOutOfRangeException.ThrowIfNegative(ReuseDelayFrames);
         this.Layout=Layout;
@@ -57,7 +57,7 @@ public sealed class VirtualGeometryResidency {
         for(var Cluster=0;Cluster<Clusters.Length;Cluster++){
             var Group=(int)Clusters[Cluster].Group;
             var Parent=Clusters[Cluster].ParentGroup;
-            if((uint)Group>=(uint)GroupCount||Parent>=GroupCount){ throw new ArgumentException($"Cluster {Cluster} refers to a group outside the mesh.",nameof(Clusters)); }
+            if((uint)Group>=(uint)GroupCount||Parent>=GroupCount){throw new ArgumentException($"Cluster {Cluster} refers to a group outside the mesh.",nameof(Clusters));}
             Pages[Group].Add(Cluster);
             if(Parent<0){
                 this.Pinned[Group]=true;
@@ -78,7 +78,7 @@ public sealed class VirtualGeometryResidency {
         var RootSlots=0;
         var RootBlocks=0;
         for(var Group=0;Group<GroupCount;Group++){
-            if(!this.Pinned[Group]){ continue; }
+            if(!this.Pinned[Group]){continue;}
             RootSlots+=this.PageSlotCount(Group);
             RootBlocks+=this.PageBlockCount(Group);
         }
@@ -87,11 +87,11 @@ public sealed class VirtualGeometryResidency {
         }
         this.SlotCapacity=SlotCapacity;
         this.BlockCapacity=BlockCapacity;
-        for(var Slot=0;Slot<SlotCapacity;Slot++){ this.FreeSlots.Add(Slot); }
-        for(var Block=0;Block<BlockCapacity;Block++){ this.FreeBlocks.Add(Block); }
+        for(var Slot=0;Slot<SlotCapacity;Slot++){this.FreeSlots.Add(Slot);}
+        for(var Block=0;Block<BlockCapacity;Block++){this.FreeBlocks.Add(Block);}
     }
-    public int SlotCapacity { get; }
-    public int BlockCapacity { get; }
+    public int SlotCapacity{get;}
+    public int BlockCapacity{get;}
     public int GroupCount=>this.Resident.Length;
     /// <summary>まとまりごとの準備済みの印（1 なら細かくしてよい）。GPU の選択へそのまま送る。</summary>
     public ReadOnlySpan<uint>Ready=>this.ReadyFlags;
@@ -121,8 +121,8 @@ public sealed class VirtualGeometryResidency {
         var Queue=new Queue<int>();
         var Seen=new bool[this.GroupCount];
         for(var Group=0;Group<this.GroupCount;Group++){
-            if(!this.Pinned[Group]){ continue; }
-            if(!this.TryPlace(Group,0)){ throw new InvalidOperationException("The root pages did not fit."); }
+            if(!this.Pinned[Group]){continue;}
+            if(!this.TryPlace(Group,0)){throw new InvalidOperationException("The root pages did not fit.");}
             Loads.Add(Group);
             Seen[Group]=true;
             Queue.Enqueue(Group);
@@ -130,7 +130,7 @@ public sealed class VirtualGeometryResidency {
         while(Queue.Count>0){
             var Group=Queue.Dequeue();
             foreach(var Input in this.PageInputs[Group]){
-                if(Seen[Input]){ continue; }
+                if(Seen[Input]){continue;}
                 Seen[Input]=true;
                 if(Loads.Count>=MaximumPages||!this.TryPlace(Input,0)){
                     this.RecomputeReady();
@@ -156,19 +156,19 @@ public sealed class VirtualGeometryResidency {
         ArgumentNullException.ThrowIfNull(Report);
         ArgumentOutOfRangeException.ThrowIfNegative(PageBudget);
         while(this.Releasing.Count>0&&this.Releasing.Peek().ReusableFrame<=Frame){
-            var (_,Slots,Blocks)=this.Releasing.Dequeue();
-            foreach(var Slot in Slots){ this.FreeSlots.Add(Slot); }
-            foreach(var Block in Blocks){ this.FreeBlocks.Add(Block); }
+            var(_,Slots,Blocks)=this.Releasing.Dequeue();
+            foreach(var Slot in Slots){this.FreeSlots.Add(Slot);}
+            foreach(var Block in Blocks){this.FreeBlocks.Add(Block);}
         }
         var Visited=new bool[this.GroupCount];
-        foreach(var Page in UsedPages){ this.MarkUsed(Page,Frame,Visited); }
+        foreach(var Page in UsedPages){this.MarkUsed(Page,Frame,Visited);}
         // 要求したまとまりのページ（描いている）と、そこへ届くのに要るページも、追い出さない。
-        foreach(var (Group,_) in Requests){ this.MarkUsed(Group,Frame,Visited); }
+        foreach(var(Group,_)in Requests){this.MarkUsed(Group,Frame,Visited);}
         var Ordered=Requests.ToArray();
-        Array.Sort(Ordered,static (Left,Right)=>Right.Priority!=Left.Priority?Right.Priority.CompareTo(Left.Priority):Left.Group.CompareTo(Right.Group));
+        Array.Sort(Ordered,static(Left,Right)=>Right.Priority!=Left.Priority?Right.Priority.CompareTo(Left.Priority):Left.Group.CompareTo(Right.Group));
         var Budget=PageBudget;
         var Changed=false;
-        foreach(var (Group,_) in Ordered){
+        foreach(var(Group,_)in Ordered){
             // 細かくするには入力のページが全部同時に要る。既に置いている入力は、このフレームで使ったことにして追い出さない。
             long NeedSlots=0,NeedBlocks=0;
             var Missing=0;
@@ -183,21 +183,21 @@ public sealed class VirtualGeometryResidency {
                 NeedSlots+=this.PageSlotCount(Page);
                 NeedBlocks+=this.PageBlockCount(Page);
             }
-            if(Missing==0){ continue; }
+            if(Missing==0){continue;}
             // 足りない入力が全部は入らない（空き、使い直し待ち、追い出せるページを合わせても）なら、置いても使えないので、置かず、追い出さない。
             if(!this.CanHold(NeedSlots,NeedBlocks,Frame)){
-                for(var Count=0;Count<Missing;Count++){ Report.CountDeniedFull(); }
+                for(var Count=0;Count<Missing;Count++){Report.CountDeniedFull();}
                 continue;
             }
             foreach(var Page in this.PageInputs[Group]){
-                if(this.Resident[Page]){ continue; }
+                if(this.Resident[Page]){continue;}
                 if(Budget==0){
                     Report.CountDeniedByBudget();
                     continue;
                 }
                 while(!this.Fits(Page)&&!this.WillFit(Page)){
                     var Victim=this.FindVictim(Frame);
-                    if(Victim<0){ break; }
+                    if(Victim<0){break;}
                     this.Evict(Victim,Frame);
                     Report.CountEvicted();
                     Changed=true;
@@ -213,23 +213,23 @@ public sealed class VirtualGeometryResidency {
                 Changed=true;
             }
         }
-        if(Changed){ this.RecomputeReady(); }
+        if(Changed){this.RecomputeReady();}
     }
     private int PageSlotCount(int Page)=>this.PageClusters[Page].Length;
     private int PageBlockCount(int Page){
         var Count=0;
-        foreach(var Cluster in this.PageClusters[Page]){ Count+=this.Layout.BlockCount(Cluster); }
+        foreach(var Cluster in this.PageClusters[Page]){Count+=this.Layout.BlockCount(Cluster);}
         return Count;
     }
     /// <summary>空いている、使い直しを待っている、追い出せるページの枠と区画を合わせて、<paramref name="Slots"/> と <paramref name="Blocks"/> が入るか。</summary>
     private bool CanHold(long Slots,long Blocks,ulong Frame){
         long FreeSlots=this.FreeSlots.Count,FreeBlocks=this.FreeBlocks.Count;
-        foreach(var (_,Waiting,WaitingBlocks) in this.Releasing){
+        foreach(var(_,Waiting,WaitingBlocks)in this.Releasing){
             FreeSlots+=Waiting.Length;
             FreeBlocks+=WaitingBlocks.Length;
         }
         for(var Page=0;Page<this.GroupCount&&(FreeSlots<Slots||FreeBlocks<Blocks);Page++){
-            if(!this.IsEvictable(Page,Frame)){ continue; }
+            if(!this.IsEvictable(Page,Frame)){continue;}
             FreeSlots+=this.PageSlotCount(Page);
             FreeBlocks+=this.PageBlockCount(Page);
         }
@@ -240,7 +240,7 @@ public sealed class VirtualGeometryResidency {
     private bool WillFit(int Page){
         var Slots=this.FreeSlots.Count;
         var Blocks=this.FreeBlocks.Count;
-        foreach(var (_,Waiting,WaitingBlocks) in this.Releasing){
+        foreach(var(_,Waiting,WaitingBlocks)in this.Releasing){
             Slots+=Waiting.Length;
             Blocks+=WaitingBlocks.Length;
         }
@@ -248,7 +248,7 @@ public sealed class VirtualGeometryResidency {
     }
     private bool Fits(int Page)=>this.FreeSlots.Count>=this.PageSlotCount(Page)&&this.FreeBlocks.Count>=this.PageBlockCount(Page);
     private bool TryPlace(int Page,ulong Frame){
-        if(!this.Fits(Page)){ return false; }
+        if(!this.Fits(Page)){return false;}
         foreach(var Cluster in this.PageClusters[Page]){
             var Slot=this.FreeSlots.Min;
             this.FreeSlots.Remove(Slot);
@@ -283,19 +283,19 @@ public sealed class VirtualGeometryResidency {
     private int FindVictim(ulong Frame){
         var Best=-1;
         for(var Page=0;Page<this.GroupCount;Page++){
-            if(!this.IsEvictable(Page,Frame)){ continue; }
-            if(Best<0||this.LastUsed[Page]<this.LastUsed[Best]){ Best=Page; }
+            if(!this.IsEvictable(Page,Frame)){continue;}
+            if(Best<0||this.LastUsed[Page]<this.LastUsed[Best]){Best=Page;}
         }
         return Best;
     }
     /// <summary>ページ <paramref name="Page"/> を使ったことにし、上へたどって、そこへ届くのに要るページ（使う側のまとまりの入力すべてと、そのまとまりのページ）も使ったことにする。</summary>
     private void MarkUsed(int Page,ulong Frame,bool[]Visited){
-        if((uint)Page>=(uint)this.GroupCount||Visited[Page]){ return; }
+        if((uint)Page>=(uint)this.GroupCount||Visited[Page]){return;}
         Visited[Page]=true;
-        if(this.Resident[Page]){ this.LastUsed[Page]=Math.Max(this.LastUsed[Page],Frame); }
+        if(this.Resident[Page]){this.LastUsed[Page]=Math.Max(this.LastUsed[Page],Frame);}
         foreach(var Consumer in this.GroupConsumers[Page]){
             foreach(var Sibling in this.PageInputs[Consumer]){
-                if(this.Resident[Sibling]){ this.LastUsed[Sibling]=Math.Max(this.LastUsed[Sibling],Frame); }
+                if(this.Resident[Sibling]){this.LastUsed[Sibling]=Math.Max(this.LastUsed[Sibling],Frame);}
             }
             this.MarkUsed(Consumer,Frame,Visited);
         }
@@ -303,17 +303,17 @@ public sealed class VirtualGeometryResidency {
     /// <summary>準備済みを、使う側（上）から先に求める。入力の無い葉のまとまりは細かくできないので、準備済みにしない。</summary>
     private void RecomputeReady(){
         var State=new sbyte[this.GroupCount];
-        for(var Group=0;Group<this.GroupCount;Group++){ this.ReadyFlags[Group]=this.IsReady(Group,State)?1u:0u; }
+        for(var Group=0;Group<this.GroupCount;Group++){this.ReadyFlags[Group]=this.IsReady(Group,State)?1u:0u;}
     }
     private bool IsReady(int Group,sbyte[]State){
-        if(State[Group]!=0){ return State[Group]>0; }
+        if(State[Group]!=0){return State[Group]>0;}
         var Ready=this.PageInputs[Group].Length>0;
         foreach(var Input in this.PageInputs[Group]){
-            if(!Ready){ break; }
+            if(!Ready){break;}
             Ready=this.Resident[Input];
         }
         foreach(var Consumer in this.GroupConsumers[Group]){
-            if(!Ready){ break; }
+            if(!Ready){break;}
             Ready=this.IsReady(Consumer,State);
         }
         State[Group]=(sbyte)(Ready?1:-1);

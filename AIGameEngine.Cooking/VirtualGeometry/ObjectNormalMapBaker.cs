@@ -7,7 +7,7 @@ namespace AIGameEngine.Cooking.VirtualGeometry;
 /// 条件: UV が重ならないこと。塗った画素の 1% より多くが 2 枚以上の三角形の内側にあれば、重なっているとして焼かない（null）。
 /// 塗られない画素は、隣の塗られた画素の値で数画素ぶん埋める（ミップと縁のにじみ止め）。
 /// </summary>
-public static class ObjectNormalMapBaker {
+public static class ObjectNormalMapBaker{
     /// <summary>縁を外へ広げる画素数。</summary>
     public const int DilationPixels=4;
     /// <summary>重なりとみなす、2 枚以上の三角形の内側にある画素の割合。</summary>
@@ -16,13 +16,13 @@ public static class ObjectNormalMapBaker {
     public static int SizeFor(int TriangleCount){
         var Wanted=Math.Clamp((int)MathF.Ceiling(4f*MathF.Sqrt(Math.Max(TriangleCount,1))),256,2048);
         var Size=256;
-        while(Size<Wanted){ Size*=2; }
+        while(Size<Wanted){Size*=2;}
         return Size;
     }
     /// <summary>焼いた RGBA8。UV が重なっているか、塗れる三角形が無ければ null。</summary>
     public static byte[]?Bake(ReadOnlySpan<VirtualGeometryVertex>Vertices,ReadOnlySpan<uint>Indices,int Size){
         ArgumentOutOfRangeException.ThrowIfLessThan(Size,1);
-        if(Indices.Length%3!=0){ throw new ArgumentException("The index count must be a multiple of three.",nameof(Indices)); }
+        if(Indices.Length%3!=0){throw new ArgumentException("The index count must be a multiple of three.",nameof(Indices));}
         var Normals=new Vector3[Size*Size];
         var Filled=new bool[Size*Size];
         var FilledCount=0;
@@ -35,7 +35,7 @@ public static class ObjectNormalMapBaker {
             var Pb=B.Uv*Size;
             var Pc=C.Uv*Size;
             var Area=Cross(Pb-Pa,Pc-Pa);
-            if(MathF.Abs(Area)<1e-12f){ continue; }
+            if(MathF.Abs(Area)<1e-12f){continue;}
             var MinimumX=Math.Max(0,(int)MathF.Floor(MathF.Min(Pa.X,MathF.Min(Pb.X,Pc.X))));
             var MaximumX=Math.Min(Size-1,(int)MathF.Ceiling(MathF.Max(Pa.X,MathF.Max(Pb.X,Pc.X))));
             var MinimumY=Math.Max(0,(int)MathF.Floor(MathF.Min(Pa.Y,MathF.Min(Pb.Y,Pc.Y))));
@@ -47,13 +47,13 @@ public static class ObjectNormalMapBaker {
                     var Wb=Cross(Pc-P,Pa-P)/Area;
                     var Wc=1f-Wa-Wb;
                     const float Edge=-1e-5f;
-                    if(Wa<Edge||Wb<Edge||Wc<Edge){ continue; }
+                    if(Wa<Edge||Wb<Edge||Wc<Edge){continue;}
                     var Normal=A.Normal*Wa+B.Normal*Wb+C.Normal*Wc;
-                    if(Normal.LengthSquared()<1e-20f){ continue; }
+                    if(Normal.LengthSquared()<1e-20f){continue;}
                     // 辺の上の画素は隣の三角形とも共有するので、はっきり内側（重みがどれも 1% 以上）のときだけ重なりに数える。
                     if(Filled[Y*Size+X]){
-                        if(Wa>0.01f&&Wb>0.01f&&Wc>0.01f){ Overlaps++; }
-                    } else {
+                        if(Wa>0.01f&&Wb>0.01f&&Wc>0.01f){Overlaps++;}
+                    }else{
                         FilledCount++;
                     }
                     Normals[Y*Size+X]=Vector3.Normalize(Normal);
@@ -61,7 +61,7 @@ public static class ObjectNormalMapBaker {
                 }
             }
         }
-        if(FilledCount==0||Overlaps>FilledCount*OverlapLimit){ return null; }
+        if(FilledCount==0||Overlaps>FilledCount*OverlapLimit){return null;}
         Dilate(Normals,Filled,Size);
         var Pixels=new byte[Size*Size*4];
         for(var Index=0;Index<Normals.Length;Index++){
@@ -81,19 +81,19 @@ public static class ObjectNormalMapBaker {
             List<(int Index,Vector3 Normal)>Added=[];
             for(var Y=0;Y<Size;Y++){
                 for(var X=0;X<Size;X++){
-                    if(Filled[Y*Size+X]){ continue; }
+                    if(Filled[Y*Size+X]){continue;}
                     var Sum=Vector3.Zero;
                     for(var Dy=-1;Dy<=1;Dy++){
                         for(var Dx=-1;Dx<=1;Dx++){
                             int Nx=X+Dx,Ny=Y+Dy;
-                            if(Nx<0||Ny<0||Nx>=Size||Ny>=Size||!Filled[Ny*Size+Nx]){ continue; }
+                            if(Nx<0||Ny<0||Nx>=Size||Ny>=Size||!Filled[Ny*Size+Nx]){continue;}
                             Sum+=Normals[Ny*Size+Nx];
                         }
                     }
-                    if(Sum.LengthSquared()>1e-20f){ Added.Add((Y*Size+X,Vector3.Normalize(Sum))); }
+                    if(Sum.LengthSquared()>1e-20f){Added.Add((Y*Size+X,Vector3.Normalize(Sum)));}
                 }
             }
-            foreach(var (Index,Normal) in Added){
+            foreach(var(Index,Normal)in Added){
                 Normals[Index]=Normal;
                 Filled[Index]=true;
             }

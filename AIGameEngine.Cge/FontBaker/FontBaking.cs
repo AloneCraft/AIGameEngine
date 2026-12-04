@@ -4,31 +4,27 @@ using System.Drawing.Imaging;
 using System.Drawing.Text;
 using System.Numerics;
 using AIGameEngine.Engine.Rendering.Fonts;
-
 namespace AIGameEngine.Cge.FontBaker;
-
 /// <summary>
 /// TrueType フォントを <see cref="FontAtlas"/> にベイクする。GDI+ で各グリフの輪郭を大きくアンチエイリアスなしで描き、正確な距離変換で各ピクセルから輪郭までの距離を測り、アトラス解像度へ縮小する。同じ Windows バージョンで同じフォント、サイズ、設定を使えば、同じバイト列になる。
 /// </summary>
 [System.Runtime.Versioning.SupportedOSPlatform("windows6.1")]
-internal static class FontBaking {
+internal static class FontBaking{
     internal const int DefaultSize=64;
     internal const int DefaultSpread=8;
     internal const int DefaultSupersample=4;
     internal const int AtlasWidth=1024;
     private const int PackingGap=1;
-
     /// <summary>指定がない場合にベイクする文字：印字可能な ASCII、Latin-1、および一般的な組版用句読点。</summary>
     internal static IReadOnlyList<int>DefaultCodePoints(){
         List<int>CodePoints=[];
-        for(int CodePoint=0x20;CodePoint<=0x7E;CodePoint++){ CodePoints.Add(CodePoint); }
-        for(int CodePoint=0xA0;CodePoint<=0xFF;CodePoint++){ CodePoints.Add(CodePoint); }
+        for(int CodePoint=0x20;CodePoint<=0x7E;CodePoint++){CodePoints.Add(CodePoint);}
+        for(int CodePoint=0xA0;CodePoint<=0xFF;CodePoint++){CodePoints.Add(CodePoint);}
         CodePoints.AddRange([0x2013,0x2014,0x2018,0x2019,0x201C,0x201D,0x2022,0x2026,0x20AC]);
         return CodePoints;
     }
-
     internal static FontAtlas Bake(string FontPath,IReadOnlyList<int>CodePoints,int Size,int Spread,int Supersample){
-        if(Size<8){ throw new ArgumentOutOfRangeException(nameof(Size)); }
+        if(Size<8){throw new ArgumentOutOfRangeException(nameof(Size));}
         using PrivateFontCollection Collection=new();
         Collection.AddFontFile(Path.GetFullPath(FontPath));
         FontFamily Family=Collection.Families[0];
@@ -39,14 +35,13 @@ internal static class FontBaking {
         float LineGapEm=Math.Max(0f,(Family.GetLineSpacing(Style)-Family.GetCellAscent(Style)-Family.GetCellDescent(Style))/EmHeight);
         float EmHi=Size*Supersample;
         int SpreadHi=Spread*Supersample;
-
         List<(int CodePoint,float Advance,float PlaneLeft,float PlaneTop,int CellWidth,int CellHeight,byte[]Cell)>Baked=[];
         foreach(int CodePoint in CodePoints.Distinct().Order()){
             string Text=char.ConvertFromUtf32(CodePoint);
             float Advance=MeasureAdvance(Text,Family,Style,EmHi)/EmHi;
             using GraphicsPath Path=new(FillMode.Winding);
             Path.AddString(Text,Family,(int)Style,EmHi,PointF.Empty,StringFormat.GenericTypographic);
-            if(Path.PointCount==0||Path.GetBounds() is { Width:<=0f }){
+            if(Path.PointCount==0||Path.GetBounds()is{Width:<=0f}){
                 Baked.Add((CodePoint,Advance,0f,0f,0,0,[]));
                 continue;
             }
@@ -60,7 +55,6 @@ internal static class FontBaking {
             float BaselineHi=AscentEm*EmHi;
             Baked.Add((CodePoint,Advance,OriginX/EmHi,(BaselineHi-OriginY)/EmHi,CellWidth,CellHeight,Cell));
         }
-
         (int X,int Y)[]Positions=ShelfPacker.Pack([.. Baked.Select(static Glyph=>(Glyph.CellWidth,Glyph.CellHeight))],AtlasWidth,PackingGap,out int AtlasHeight);
         byte[]Distance=new byte[AtlasWidth*AtlasHeight];
         // すべてのグリフの外側では、距離場は「遠く離れた外側」を表す 0 となる。
@@ -83,7 +77,6 @@ internal static class FontBaking {
         }
         return new FontAtlas(AtlasWidth,AtlasHeight,AscentEm,DescentEm,LineGapEm,(float)Spread/Size,Glyphs,Distance);
     }
-
     private static float MeasureAdvance(string Text,FontFamily Family,FontStyle Style,float EmSize){
         using Bitmap Scratch=new(1,1);
         using Graphics Graphics=Graphics.FromImage(Scratch);
@@ -92,7 +85,6 @@ internal static class FontBaking {
         Format.FormatFlags|=StringFormatFlags.MeasureTrailingSpaces;
         return Graphics.MeasureString(Text,Font,PointF.Empty,Format).Width;
     }
-
     /// <summary>
     /// <paramref name="Path"/> を、パス空間で (<paramref name="OriginX"/>, <paramref name="OriginY"/>) にある左上ピクセルを持
     /// つマスクへアンチエイリアスなしで塗りつぶす。
@@ -107,15 +99,15 @@ internal static class FontBaking {
             Graphics.FillPath(Brushes.White,Path);
         }
         BitmapData Data=Mask.LockBits(new Rectangle(0,0,Width,Height),ImageLockMode.ReadOnly,PixelFormat.Format32bppArgb);
-        try {
+        try{
             bool[]Inside=new bool[Width*Height];
             byte[]Row=new byte[Math.Abs(Data.Stride)];
             for(int Y=0;Y<Height;Y++){
                 System.Runtime.InteropServices.Marshal.Copy(Data.Scan0+(Y*Data.Stride),Row,0,Math.Abs(Data.Stride));
-                for(int X=0;X<Width;X++){ Inside[(Y*Width)+X]=Row[(X*4)+3]>127; }
+                for(int X=0;X<Width;X++){Inside[(Y*Width)+X]=Row[(X*4)+3]>127;}
             }
             return Inside;
-        } finally {
+        }finally{
             Mask.UnlockBits(Data);
         }
     }

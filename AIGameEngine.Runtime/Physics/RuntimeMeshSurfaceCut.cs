@@ -1,33 +1,29 @@
 namespace AIGameEngine.Runtime.Physics;
-
 /// <summary>切断前のメッシュの座標枠にある閉じた破片。各片には新しい断面の三角形が含まれる。</summary>
-public sealed record MeshSurfaceCut(IReadOnlyList<FractureMesh> Negative,IReadOnlyList<FractureMesh> Positive,int SectionCount) {
-    internal FractureMesh SourceBoundary { get;init; }=null!;
-    internal int[][] NegativeSources { get;init; }=[];
-    internal int[][] PositiveSources { get;init; }=[];
+public sealed record MeshSurfaceCut(IReadOnlyList<FractureMesh>Negative,IReadOnlyList<FractureMesh>Positive,int SectionCount){
+    internal FractureMesh SourceBoundary{get;init;}=null!;
+    internal int[][]NegativeSources{get;init;}=[];
+    internal int[][]PositiveSources{get;init;}=[];
 }
-
 /// <summary>閉じた三角形メッシュを、実行時に指定した平面で切断する。</summary>
-public static class RuntimeMeshSurfaceCut {
+public static class RuntimeMeshSurfaceCut{
     private readonly record struct Triangle(int A,int B,int C,byte Slot,int Source);
     private readonly record struct Edge(int From,int To,int FirstTriangle,int SecondTriangle=-1);
     private readonly record struct Point2(LogicalScalar X,LogicalScalar Y);
-
     /// <summary>輪郭が交差・接触しない切断の表面形状を作る。入れ子の輪郭は診断を返す。</summary>
     public static bool TrySplit(PhysicsShapeAsset Source,Logical.Vector3 Point,Logical.Vector3 Normal,
-        out MeshSurfaceCut? Result,out string Error)=>TrySplit(Source,Point,Normal,default,out Result,out Error);
-
+        out MeshSurfaceCut?Result,out string Error)=>TrySplit(Source,Point,Normal,default,out Result,out Error);
     internal static bool TrySplit(PhysicsShapeAsset Source,Logical.Vector3 Point,Logical.Vector3 Normal,
-        Logical.Vector3 Origin,out MeshSurfaceCut? Result,out string Error){
+        Logical.Vector3 Origin,out MeshSurfaceCut?Result,out string Error){
         ArgumentNullException.ThrowIfNull(Source);
         Result=null;
         Error="CUT010: An indexed triangle mesh and a nonzero plane normal are required.";
-        if(Source.Kind is not (PhysicsShapeAssetKind.Convex or PhysicsShapeAssetKind.StaticTriangleMesh)||
+        if(Source.Kind is not(PhysicsShapeAssetKind.Convex or PhysicsShapeAssetKind.StaticTriangleMesh)||
             Source.Indices.Count<12){return false;}
         try{
             if(!Normal.TryNormalize(out var Unit)){return false;}
-            List<Logical.Vector3> Vertices=[];
-            Dictionary<Logical.Vector3,int> ByPosition=[];
+            List<Logical.Vector3>Vertices=[];
+            Dictionary<Logical.Vector3,int>ByPosition=[];
             var Indices=new int[Source.Indices.Count];
             for(var Index=0;Index<Indices.Length;Index++){
                 var Position=Source.Vertices[Source.Indices[Index]]-Origin;
@@ -47,26 +43,24 @@ public static class RuntimeMeshSurfaceCut {
             return false;
         }
     }
-
     internal static bool Split(FractureMesh Original,Logical.Vector3 Point,Logical.Vector3 Unit,
-        out MeshSurfaceCut? Result,out string Error){
+        out MeshSurfaceCut?Result,out string Error){
         Result=null;
         if(!Original.TryGetTopologyError(out var TopologyError)||Original.SignedVolume()<=LogicalScalar.Zero){
             Error="CUT011: The source must be an outward-oriented closed shell. "+TopologyError;
             return false;
         }
-
-        List<Logical.Vector3> Vertices=new(Original.Vertices);
-        Dictionary<Logical.Vector3,int> ByPosition=new(Vertices.Count);
+        List<Logical.Vector3>Vertices=new(Original.Vertices);
+        Dictionary<Logical.Vector3,int>ByPosition=new(Vertices.Count);
         for(var Index=0;Index<Vertices.Count;Index++){ByPosition.Add(Vertices[Index],Index);}
         var SourceIndices=Original.Indices;
         var Distances=Vertices.Select(Vertex=>Logical.Vector3.Dot(Vertex-Point,Unit)).ToArray();
         Error="CUT012: The plane does not cross the interior of the solid.";
         if(!Distances.Any(Value=>Value<LogicalScalar.Zero)||!Distances.Any(Value=>Value>LogicalScalar.Zero)){return false;}
-        Dictionary<(int,int),int> Intersections=[];
-        List<Triangle> Negative=[],Positive=[];
-        Span<int> Corners=stackalloc int[3];
-        Span<int> Polygon=stackalloc int[4];
+        Dictionary<(int,int),int>Intersections=[];
+        List<Triangle>Negative=[],Positive=[];
+        Span<int>Corners=stackalloc int[3];
+        Span<int>Polygon=stackalloc int[4];
         for(var Index=0;Index<SourceIndices.Count;Index+=3){
             var A=SourceIndices[Index];
             var B=SourceIndices[Index+1];
@@ -82,21 +76,20 @@ public static class RuntimeMeshSurfaceCut {
             Clip(Corners,Polygon,Negative,false,Slot,Index/3);
             Clip(Corners,Polygon,Positive,true,Slot,Index/3);
         }
-
         Error="CUT013: The cut does not form matching closed section contours.";
         if(!TryBuildEdges(Negative,out var NegativeEdges)||!TryBuildEdges(Positive,out var PositiveEdges)){return false;}
         var Boundary=NegativeEdges.Values.Where(Edge=>Edge.SecondTriangle<0).ToArray();
         if(Boundary.Length==0||Boundary.Length!=PositiveEdges.Values.Count(Edge=>Edge.SecondTriangle<0)){return false;}
-        SortedDictionary<int,int> Next=[];
+        SortedDictionary<int,int>Next=[];
         foreach(var Edge in Boundary){
             if(!OnPlane(Edge.From)||!OnPlane(Edge.To)||
                 !PositiveEdges.TryGetValue(Key(Edge.From,Edge.To),out var Other)||Other.SecondTriangle>=0||
                 Edge.From!=Other.To||!Next.TryAdd(Edge.To,Edge.From)){return false;}
         }
-        List<int[]> Loops=[];
+        List<int[]>Loops=[];
         while(Next.Count>0){
             var Start=Next.First().Key;
-            List<int> Loop=[];
+            List<int>Loop=[];
             var Current=Start;
             do{
                 Loop.Add(Current);
@@ -105,7 +98,6 @@ public static class RuntimeMeshSurfaceCut {
             if(Loop.Count<3){return false;}
             Loops.Add(Loop.ToArray());
         }
-
         var Drop=DominantAxis(Unit);
         var SurfacePoints=Vertices.Select(Vertex=>Project(Vertex-Point,Drop)).ToArray();
         Error="CUT014: Section contours intersect, touch, contain a hole or cannot be triangulated.";
@@ -120,10 +112,8 @@ public static class RuntimeMeshSurfaceCut {
         Result=new(Below,Above,Loops.Count){SourceBoundary=Original,NegativeSources=BelowSources,PositiveSources=AboveSources};
         Error=string.Empty;
         return true;
-
         bool OnPlane(int Index)=>Index>=Distances.Length||Distances[Index].IsZero;
-
-        void Clip(ReadOnlySpan<int> Triangle,Span<int> Output,List<Triangle> Side,bool KeepPositive,byte Slot,int Source){
+        void Clip(ReadOnlySpan<int>Triangle,Span<int>Output,List<Triangle>Side,bool KeepPositive,byte Slot,int Source){
             var Count=0;
             var Previous=Triangle[^1];
             foreach(var Current in Triangle){
@@ -151,18 +141,15 @@ public static class RuntimeMeshSurfaceCut {
             for(var Index=1;Index+1<Count;Index++){Side.Add(new(Output[0],Output[Index],Output[Index+1],Slot,Source));}
         }
     }
-
-    private static (int,int) Key(int A,int B)=>A<B?(A,B):(B,A);
-
-    private static bool TryBuildEdges(IReadOnlyList<Triangle> Triangles,out Dictionary<(int,int),Edge> Result){
-        Dictionary<(int,int),Edge> Edges=[];
+    private static(int,int)Key(int A,int B)=>A<B?(A,B):(B,A);
+    private static bool TryBuildEdges(IReadOnlyList<Triangle>Triangles,out Dictionary<(int,int),Edge>Result){
+        Dictionary<(int,int),Edge>Edges=[];
         Result=Edges;
         for(var Index=0;Index<Triangles.Count;Index++){
             var T=Triangles[Index];
             if(!Add(T.A,T.B,Index)||!Add(T.B,T.C,Index)||!Add(T.C,T.A,Index)){return false;}
         }
         return true;
-
         bool Add(int From,int To,int Index){
             if(From==To){return false;}
             var Pair=Key(From,To);
@@ -171,25 +158,24 @@ public static class RuntimeMeshSurfaceCut {
                 return true;
             }
             if(Existing.From==From||Existing.SecondTriangle>=0){return false;}
-            Edges[Pair]=Existing with {SecondTriangle=Index};
+            Edges[Pair]=Existing with{SecondTriangle=Index};
             return true;
         }
     }
-
-    private static bool TryBuildFragments(IReadOnlyList<Triangle> Triangles,IReadOnlyList<Logical.Vector3> Vertices,
-        out FractureMesh[] Pieces,out int[][] TriangleSources){
+    private static bool TryBuildFragments(IReadOnlyList<Triangle>Triangles,IReadOnlyList<Logical.Vector3>Vertices,
+        out FractureMesh[]Pieces,out int[][]TriangleSources){
         Pieces=[];TriangleSources=[];
         if(!TryBuildEdges(Triangles,out var Edges)||Edges.Values.Any(Edge=>Edge.SecondTriangle<0)){return false;}
         var Parents=Enumerable.Range(0,Triangles.Count).ToArray();
         foreach(var Edge in Edges.Values){Parents[Find(Edge.SecondTriangle)]=Find(Edge.FirstTriangle);}
-        List<FractureMesh> Meshes=[];
-        List<int[]> Sources=[];
+        List<FractureMesh>Meshes=[];
+        List<int[]>Sources=[];
         foreach(var Component in Enumerable.Range(0,Triangles.Count).GroupBy(Find)){
-            List<Logical.Vector3> Points=[];
-            List<int> Indices=[];
-            List<byte> Slots=[];
-            List<int> SourceIndices=[];
-            Dictionary<int,int> LocalIndices=[];
+            List<Logical.Vector3>Points=[];
+            List<int>Indices=[];
+            List<byte>Slots=[];
+            List<int>SourceIndices=[];
+            Dictionary<int,int>LocalIndices=[];
             foreach(var Index in Component){
                 var T=Triangles[Index];
                 Indices.Add(Map(T.A));Indices.Add(Map(T.B));Indices.Add(Map(T.C));
@@ -200,7 +186,6 @@ public static class RuntimeMeshSurfaceCut {
             if(!Mesh.IsClosedManifold()||Mesh.SignedVolume()<=LogicalScalar.Zero){return false;}
             Meshes.Add(Mesh);
             Sources.Add(SourceIndices.ToArray());
-
             int Map(int Index){
                 if(LocalIndices.TryGetValue(Index,out var Local)){return Local;}
                 Local=Points.Count;
@@ -212,7 +197,6 @@ public static class RuntimeMeshSurfaceCut {
         Pieces=Meshes.ToArray();
         TriangleSources=Sources.ToArray();
         return Pieces.Length>0;
-
         int Find(int Index){
             while(Parents[Index]!=Index){
                 Parents[Index]=Parents[Parents[Index]];
@@ -221,9 +205,8 @@ public static class RuntimeMeshSurfaceCut {
             return Index;
         }
     }
-
-    private static bool Triangulate(int[] Loop,Point2[] Points,int Orientation,List<Triangle> Negative,List<Triangle> Positive){
-        List<int> Ring=new(Loop);
+    private static bool Triangulate(int[]Loop,Point2[]Points,int Orientation,List<Triangle>Negative,List<Triangle>Positive){
+        List<int>Ring=new(Loop);
         while(Ring.Count>3){
             var EarFound=false;
             for(var Index=0;Index<Ring.Count;Index++){
@@ -243,14 +226,12 @@ public static class RuntimeMeshSurfaceCut {
         if(Turn(Points[Ring[0]],Points[Ring[1]],Points[Ring[2]])*Orientation<=LogicalScalar.Zero){return false;}
         AddCap(Ring[0],Ring[1],Ring[2]);
         return true;
-
         void AddCap(int A,int B,int C){
             Negative.Add(new(A,B,C,FractureMesh.InteriorSlot,-1));
             Positive.Add(new(C,B,A,FractureMesh.InteriorSlot,-1));
         }
     }
-
-    private static bool SeparateContours(IReadOnlyList<int[]> Loops,Point2[] Points){
+    private static bool SeparateContours(IReadOnlyList<int[]>Loops,Point2[]Points){
         for(var First=0;First<Loops.Count;First++){
             var A=Loops[First];
             for(var Second=First;Second<Loops.Count;Second++){
@@ -269,8 +250,7 @@ public static class RuntimeMeshSurfaceCut {
         }
         return true;
     }
-
-    private static bool InPolygon(Point2 Point,int[] Ring,Point2[] Points){
+    private static bool InPolygon(Point2 Point,int[]Ring,Point2[]Points){
         var Inside=false;
         for(var I=0;I<Ring.Length;I++){
             var A=Points[Ring[I]];
@@ -279,7 +259,6 @@ public static class RuntimeMeshSurfaceCut {
         }
         return Inside;
     }
-
     private static bool Intersects(Point2 A,Point2 B,Point2 C,Point2 D){
         var ABC=Turn(A,B,C);
         var ABD=Turn(A,B,D);
@@ -287,10 +266,9 @@ public static class RuntimeMeshSurfaceCut {
         var CDB=Turn(C,D,B);
         if(ABC.IsZero&&Between(A,B,C)||ABD.IsZero&&Between(A,B,D)||
             CDA.IsZero&&Between(C,D,A)||CDB.IsZero&&Between(C,D,B)){return true;}
-        return !ABC.IsZero&&!ABD.IsZero&&!CDA.IsZero&&!CDB.IsZero&&
+        return!ABC.IsZero&&!ABD.IsZero&&!CDA.IsZero&&!CDB.IsZero&&
             (ABC>LogicalScalar.Zero)!=(ABD>LogicalScalar.Zero)&&(CDA>LogicalScalar.Zero)!=(CDB>LogicalScalar.Zero);
     }
-
     private static bool Between(Point2 A,Point2 B,Point2 P)=>
         (A.X<=P.X&&P.X<=B.X||B.X<=P.X&&P.X<=A.X)&&(A.Y<=P.Y&&P.Y<=B.Y||B.Y<=P.Y&&P.Y<=A.Y);
     private static bool InsideTriangle(Point2 P,Point2 A,Point2 B,Point2 C,int Orientation)=>

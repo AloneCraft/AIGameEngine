@@ -1,12 +1,12 @@
 namespace AIGameEngine.Runtime.Animation;
-public enum LocomotionState:byte {
+public enum LocomotionState:byte{
     Locomotion,
     Jump,
     Fall,
     Land,
 }
 /// <summary>Locomotion状態内にネストされたLocomotion状態機械の状態。Idleまたは歩行／走行のブレンド空間。</summary>
-public enum LocomotionMoveState:byte {
+public enum LocomotionMoveState:byte{
     Idle,
     Move,
 }
@@ -28,7 +28,7 @@ public sealed record LocomotionClips(AnimationClip Idle,AnimationClip[]Walk,Anim
         new(Idle,[.. Enumerable.Repeat(Walk,LocomotionDirection.Count)],[.. Enumerable.Repeat(Jog,LocomotionDirection.Count)],Jump,Fall,Land);
 }
 /// <summary>上から見て正面を起点に時計回りに並べた、BS_Idle_Walk_Runの8方向。歩行／ジョギング用クリップ配列のインデックス。</summary>
-public static class LocomotionDirection {
+public static class LocomotionDirection{
     public const int Count=8;
     public const int Forward=0;
     public const int ForwardRight=1;
@@ -52,7 +52,7 @@ public static class LocomotionDirection {
 /// すべてのクロスフェードにはCubicカーブを使い、直前の出力姿勢のスナップショットから開始するため、別の遷移で中断されても画面上の姿勢から続く。
 /// ブレンド空間のクリップは正規化された位相を共有し、重み付きクリップ長に応じて進むため、ブレンド中も足並みが保たれる。
 /// </summary>
-public sealed class LocomotionStateMachine {
+public sealed class LocomotionStateMachine{
     /// <summary>地面を離れる際にJumpではなくFall Loopへ入る上向き速度のしきい値（m/s）。Velocity.Z &gt; 100 cm/s。</summary>
     public const float JumpVerticalSpeed=1f;
     /// <summary>Jumpクリップの開始位置（Jump状態のStartPosition）、秒単位。</summary>
@@ -85,14 +85,13 @@ public sealed class LocomotionStateMachine {
     private float Phase;
     public LocomotionStateMachine(Skeleton Skeleton,LocomotionClips Clips,float WalkSpeed,float JogSpeed,float InterpolationSpeed=WeightInterpolationSpeed):
         this(Skeleton,Clips,WalkSpeed,JogSpeed,InterpolationSpeed,new(1f,true,IdleToMoveBlendSeconds,MoveToIdleBlendSeconds)){}
-
     internal LocomotionStateMachine(Skeleton Skeleton,LocomotionClips Clips,float WalkSpeed,float JogSpeed,float InterpolationSpeed,LocomotionPlayback Playback){
         ArgumentNullException.ThrowIfNull(Skeleton);
         ArgumentNullException.ThrowIfNull(Clips);
         if(!(WalkSpeed>0f)||!(JogSpeed>WalkSpeed)||!float.IsFinite(JogSpeed)){
             throw new ArgumentOutOfRangeException(nameof(WalkSpeed),"Speeds must satisfy 0 < walk < jog.");
         }
-        if(Clips.Walk is not{ Length:LocomotionDirection.Count }||Clips.Jog is not{ Length:LocomotionDirection.Count }){
+        if(Clips.Walk is not{Length:LocomotionDirection.Count}||Clips.Jog is not{Length:LocomotionDirection.Count}){
             throw new ArgumentException($"The walk and jog clips need {LocomotionDirection.Count} directions each.",nameof(Clips));
         }
         if(!float.IsFinite(Playback.Rate)||Playback.Rate<=0f||
@@ -127,13 +126,13 @@ public sealed class LocomotionStateMachine {
         this.LocomotionPose=new JointPose[Count];
         this.StatePose=new JointPose[Count];
     }
-    public float WalkSpeed { get; }
-    public float JogSpeed { get; }
-    public LocomotionState State { get; private set; }
+    public float WalkSpeed{get;}
+    public float JogSpeed{get;}
+    public LocomotionState State{get;private set;}
     /// <summary>Locomotion状態が現在でなくても保持される、その内側の状態。</summary>
-    public LocomotionMoveState MoveState { get; private set; }
+    public LocomotionMoveState MoveState{get;private set;}
     /// <summary>現在のメイン状態へ入ってからの経過秒数。</summary>
-    public float StateTime { get; private set; }
+    public float StateTime{get;private set;}
     /// <summary>ブレンド空間の現在の（平滑化済み）サンプルウェイト。</summary>
     public ReadOnlySpan<float>BlendWeights=>this.BlendSpace.Weights;
     public int BlendSampleCount=>this.BlendSpace.SampleCount;
@@ -149,7 +148,7 @@ public sealed class LocomotionStateMachine {
         var Speed=float.IsFinite(Input.GroundSpeed)?Math.Max(Input.GroundSpeed,0f):0f;
         var Direction=float.IsFinite(Input.Direction)?Input.Direction:0f;
         this.StateTime+=DeltaSeconds;
-        if(this.NextState(Input) is{ } Next&&Next.State!=this.State){
+        if(this.NextState(Input)is{}Next&&Next.State!=this.State){
             this.State=Next.State;
             this.StateTime=0f;
             if(this.State==LocomotionState.Locomotion&&!this.Playback.LoopIdle&&!Input.ShouldMove){this.IdleTime=0f;}
@@ -158,14 +157,13 @@ public sealed class LocomotionStateMachine {
         if(this.State==LocomotionState.Locomotion){
             this.UpdateLocomotion(DeltaSeconds,Speed,Direction,Input.ShouldMove,this.LocomotionPose);
             this.LocomotionPose.AsSpan().CopyTo(this.StatePose);
-        }
-        else {
+        }else{
             this.EvaluateAirOrLand(this.StatePose);
         }
         this.MainFade.Apply(DeltaSeconds,this.StatePose,Pose[..Count]);
     }
     private readonly record struct Transition(LocomotionState State,float BlendSeconds);
-    private Transition? NextState(in LocomotionInput Input){
+    private Transition?NextState(in LocomotionInput Input){
         var Falling=Input.IsFalling;
         var Airborne=new Transition(Input.VerticalSpeed>JumpVerticalSpeed?LocomotionState.Jump:LocomotionState.Fall,Input.VerticalSpeed>JumpVerticalSpeed?ToJumpBlendSeconds:ToFallBlendSeconds);
         switch(this.State){
@@ -266,7 +264,7 @@ public sealed class LocomotionStateMachine {
     }
     private void MixClips(Span<JointPose>Pose){
         this.Mixer.Begin();
-        foreach(var (Clip,Weight) in this.ClipWeights){
+        foreach(var(Clip,Weight)in this.ClipWeights){
             Clip.Sample(this.Skeleton,this.Phase*Clip.DurationSeconds,true,this.Scratch);
             this.Mixer.Add(this.Scratch,Weight);
         }

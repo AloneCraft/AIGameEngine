@@ -5,8 +5,7 @@ using Microsoft.UI.Xaml.Automation.Peers;
 using Microsoft.UI.Xaml.Automation.Provider;
 using System.Buffers.Binary;
 using System.Text.Json.Nodes;
-
-internal sealed partial class AssetWindowProbe {
+internal sealed partial class AssetWindowProbe{
     private async Task VerifyVrmExport(StudioPage Page,StackPanel Rows){
         static void Click(Button Control)=>((IInvokeProvider)new ButtonAutomationPeer(Control)).Invoke();
         void Select(ImportedAsset Asset)=>Click(Rows.Children.OfType<Button>().Single(Row=>
@@ -63,10 +62,9 @@ internal sealed partial class AssetWindowProbe {
         }
         Console.WriteLine($"Studio から書き出して再取り込み: {Output}");
         Console.WriteLine($"モデル構成を確認: メッシュ {Written["meshes"]!.AsArray().Count}, スキン {Written["skins"]!.AsArray().Count}, テクスチャ {Written["textures"]?.AsArray().Count??0}");
-
         static JsonObject ReadJson(string PathName){
             using var Stream=File.OpenRead(PathName);
-            Span<byte> Header=stackalloc byte[20];
+            Span<byte>Header=stackalloc byte[20];
             Stream.ReadExactly(Header);
             var Chunk=new byte[BinaryPrimitives.ReadInt32LittleEndian(Header[12..])];
             Stream.ReadExactly(Chunk);

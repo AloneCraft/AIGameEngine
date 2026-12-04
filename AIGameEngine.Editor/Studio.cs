@@ -6,7 +6,7 @@ using AIGameEngine.Authoring;
 using AIGameEngine.Studio;
 using AIGameEngine.Contracts;
 namespace AIGameEngine.Editor;
-internal sealed class Studio:Form {
+internal sealed class Studio:Form{
     private WorkspaceOptions Options;
     private GameWorkspace Workspace;
     private readonly TextCanvas Code=new(),Transcript=new(){Locked=true},Prompt=new();
@@ -14,11 +14,11 @@ internal sealed class Studio:Form {
         public CameraSurface(){this.SetStyle(ControlStyles.Selectable,true);this.TabStop=true;this.BackColor=Color.Black;}
     }
     private readonly CameraSurface Surface=new();
-    private readonly List<(Rectangle Area,Action Click)> Buttons=[];
+    private readonly List<(Rectangle Area,Action Click)>Buttons=[];
     private readonly CancellationTokenSource Lifetime=new();
-    private CancellationTokenSource? Operation;
+    private CancellationTokenSource?Operation;
     private CancellationToken ActiveToken=>this.Operation?.Token??this.Lifetime.Token;
-    private readonly List<string> Messages=[];
+    private readonly List<string>Messages=[];
     private readonly System.Windows.Forms.Timer Clock=new(){Interval=200};
     private readonly System.Windows.Forms.Timer FlightClock=new(){Interval=16};
     private FlightKeys HeldFlightKeys;
@@ -26,25 +26,25 @@ internal sealed class Studio:Form {
     private readonly FileSystemWatcher Changes;
     private int FilesChanged;
     private CodexChat Chat=new();
-    private GameInfo? Game;
-    private Document? Current;
+    private GameInfo?Game;
+    private Document?Current;
     private string Status="ゲームを選択または作成してください。";
-    private string[] Games=[];
+    private string[]Games=[];
     private int Offset;
     private double SplitRatio=.68;
     private bool DragDivider;
     private bool Busy,PreviewMode;
-    private RenderPreviewHostClient? Preview;
-    private SceneGizmo? Gizmo;
+    private RenderPreviewHostClient?Preview;
+    private SceneGizmo?Gizmo;
     private readonly RenderPreviewCamera Camera=new(){Position=[0,4,-12],FovYRadians=1,NearZ=.1f,FarZ=1000};
     private string GizmoMode="Position";
     private Point OrbitAnchor;
     private float Yaw,Pitch;
-    private SceneEntry[] Nodes=[];
-    private string? SelectedNode;
-    private Process? Player;
-    private readonly List<string> OpenTabs=[];
-    public Studio(WorkspaceOptions Options,string? InitialGame=null,string? InitialScene=null){
+    private SceneEntry[]Nodes=[];
+    private string?SelectedNode;
+    private Process?Player;
+    private readonly List<string>OpenTabs=[];
+    public Studio(WorkspaceOptions Options,string?InitialGame=null,string?InitialScene=null){
         this.Options=Options;this.Workspace=Options.Open();this.Games=this.Workspace.Games();
         this.Text="AIGameEngine Studio";this.ClientSize=new Size(1320,830);this.MinimumSize=new Size(960,640);
         this.BackColor=Color.FromArgb(17,21,27);this.ForeColor=Color.Gainsboro;this.DoubleBuffered=true;this.KeyPreview=true;
@@ -121,12 +121,11 @@ internal sealed class Studio:Form {
         this.FlightTime=Now;
         if(Delta==Vector3.Zero){return;}
         this.Camera.Position[0]+=Delta.X;this.Camera.Position[1]+=Delta.Y;this.Camera.Position[2]+=Delta.Z;
-        try{this.Preview.UpdateFrame(this.Gizmo.Frame());this.Preview.Render(false);}
-        catch(Exception Error){this.ClosePreview();this.Status=Error.Message;this.Invalidate();}
+        try{this.Preview.UpdateFrame(this.Gizmo.Frame());this.Preview.Render(false);}catch(Exception Error){this.ClosePreview();this.Status=Error.Message;this.Invalidate();}
     }
     private void OnWorkspaceChange(object Sender,FileSystemEventArgs Event){
         var Parts=(Event.Name??"").Split(Path.DirectorySeparatorChar);
-        if(Parts.Any(p=>p.StartsWith('.')||p is "obj" or "bin" or "Assets" or "Generated")){return;}
+        if(Parts.Any(p=>p.StartsWith('.')||p is"obj"or"bin"or"Assets"or"Generated")){return;}
         if(Parts.Length==1||Event.FullPath.EndsWith(".cs",StringComparison.OrdinalIgnoreCase)||Event.FullPath.EndsWith(".json",StringComparison.OrdinalIgnoreCase)){
             Interlocked.Exchange(ref this.FilesChanged,1);
         }
@@ -154,12 +153,12 @@ internal sealed class Studio:Form {
         void Tool(string S,int W,Action A){Button(S,X,10,W,31,A);X+=W+4;}
         Tool("新規ゲーム",80,this.CreateGame);Tool("素材",48,this.Assets);Tool("保存",48,()=>this.SaveDirty());Tool("ビルド",56,()=>this.Work(this.Build));
         Tool("3D",42,()=>this.Work(this.TogglePreview));Tool("再生",48,()=>this.Work(this.Play));Tool("停止",48,()=>{this.StopPlayer();this.ClosePreview();});
-        if(this.Player is {HasExited:false} Live){
+        if(this.Player is{HasExited:false}Live){
             Tool("一時停止",67,()=>Live.StandardInput.WriteLine("pause"));Tool("1 tick",52,()=>Live.StandardInput.WriteLine("step"));
             Tool("再開",48,()=>Live.StandardInput.WriteLine("resume"));Tool("ECS 状態",70,()=>Live.StandardInput.WriteLine("state"));
         }
         if(this.Preview!=null){
-            foreach(var (Caption,Mode) in new[]{("移動","Position"),("回転","Rotation"),("拡縮","Scale")}){Tool(Caption,48,()=>{this.GizmoMode=Mode;if(this.Gizmo!=null){this.Gizmo.Mode=Mode;}this.Status=Caption+" · 軸をドラッグ";});}
+            foreach(var(Caption,Mode)in new[]{("移動","Position"),("回転","Rotation"),("拡縮","Scale")}){Tool(Caption,48,()=>{this.GizmoMode=Mode;if(this.Gizmo!=null){this.Gizmo.Mode=Mode;}this.Status=Caption+" · 軸をドラッグ";});}
             Tool("詳細",48,()=>{var Node=this.Nodes.FirstOrDefault(n=>n.Id==this.SelectedNode);if(Node!=null){this.InspectNode(Node);}});
         }
         var Split=(int)(this.ClientSize.Width*this.SplitRatio);
@@ -183,8 +182,7 @@ internal sealed class Studio:Form {
             foreach(var Node in this.Nodes){
                 var Level=Node.Parent!=null&&Depth.TryGetValue(Node.Parent,out var ParentDepth)?ParentDepth+1:0;
                 Depth[Node.Id]=Level;Items.Add((new string(' ',Math.Min(12,Level*2))+Node.Name,()=>{
-                    if(this.Gizmo!=null&&this.Preview!=null){this.SelectedNode=Node.Id;this.Gizmo.Select(Node.Id);this.Preview.UpdateFrame(this.Gizmo.Frame());}
-                    else{this.InspectNode(Node);}
+                    if(this.Gizmo!=null&&this.Preview!=null){this.SelectedNode=Node.Id;this.Gizmo.Select(Node.Id);this.Preview.UpdateFrame(this.Gizmo.Frame());}else{this.InspectNode(Node);}
                 },Node.Id==this.SelectedNode));
             }
         }
@@ -193,10 +191,9 @@ internal sealed class Studio:Form {
         Label(this.Status,8,this.ClientSize.Height-33,this.ClientSize.Width-16,26,Color.Silver);
     }
     private void Guard(Action A){try{A();}catch(Exception E){this.Status=E.Message;this.Log(E.Message);}this.Invalidate();}
-    private async void Work(Func<Task> Action){
+    private async void Work(Func<Task>Action){
         if(this.Busy){return;}using var Active=CancellationTokenSource.CreateLinkedTokenSource(this.Lifetime.Token);this.Busy=true;this.Operation=Active;this.Invalidate();
-        try{await Action();}catch(Exception E){if(!this.IsDisposed){this.Status=E.Message;this.Log(E.Message);}}
-        finally{this.Operation=null;this.Busy=false;if(!this.IsDisposed){this.Invalidate();}}
+        try{await Action();}catch(Exception E){if(!this.IsDisposed){this.Status=E.Message;this.Log(E.Message);}}finally{this.Operation=null;this.Busy=false;if(!this.IsDisposed){this.Invalidate();}}
     }
     private void Log(string S){
         this.Messages.Add(S);
@@ -250,8 +247,7 @@ internal sealed class Studio:Form {
     }
     private bool SaveDirty(){
         if(!this.Code.Dirty||this.Current==null||this.Game==null){return true;}
-        try{this.Current=this.Workspace.Save(this.Game.Name,this.Current.Path,this.Code.Value,this.Current.Revision);this.Code.MarkSaved();this.Status="保存しました。";return true;}
-        catch(IOException E)when(File.Exists(Path.Combine(this.Workspace.GameDirectory(this.Game.Name),this.Current.Path))&&this.Workspace.Read(this.Game.Name,this.Current.Path).Revision!=this.Current.Revision){
+        try{this.Current=this.Workspace.Save(this.Game.Name,this.Current.Path,this.Code.Value,this.Current.Revision);this.Code.MarkSaved();this.Status="保存しました。";return true;}catch(IOException E)when(File.Exists(Path.Combine(this.Workspace.GameDirectory(this.Game.Name),this.Current.Path))&&this.Workspace.Read(this.Game.Name,this.Current.Path).Revision!=this.Current.Revision){
             var Response=MessageBox.Show(this,E.Message+"\n手元の編集を .cge/recovery に保存して、最新版を読み込みますか？","編集の競合",MessageBoxButtons.YesNo);
             if(Response==DialogResult.Yes){
                 var Dir=Directory.CreateDirectory(Path.Combine(this.Workspace.GameDirectory(this.Game.Name),".cge","recovery"));
@@ -259,8 +255,7 @@ internal sealed class Studio:Form {
                 this.ReloadClean();this.Log("作業中の内容を保存しました。 "+Copy);
             }
             return false;
-        }
-        catch(Exception E){this.Status=E.Message;this.Invalidate();return false;}
+        }catch(Exception E){this.Status=E.Message;this.Invalidate();return false;}
     }
     private void InspectNode(SceneEntry Node){
         if(!this.SaveDirty()||this.Current==null||this.Game==null){return;}this.SelectedNode=Node.Id;
@@ -286,10 +281,10 @@ internal sealed class Studio:Form {
         NewWorkspace.BindAssets(this.Game.Name);File.WriteAllText(Path.Combine(NewOptions.Games,".asset-library"),Dialog.SelectedPath);
         this.Options=NewOptions;this.Workspace=NewWorkspace;this.Game=this.Workspace.Inspect(this.Game.Name);this.Status="素材を接続しました。";
     }
-    private async Task<bool> Compile(){
+    private async Task<bool>Compile(){
         if(this.Game==null||!this.SaveDirty()){return false;}this.ClosePreview();this.StopPlayer();this.Status="コンパイル中…";this.Invalidate();
         var Result=await this.Workspace.Build(this.Game.Name,this.ActiveToken);this.Log(Result.Output);this.Status=Result.ExitCode==0?"ビルド成功":"ビルド失敗";
-        if(Result.ExitCode!=0&&Regex.Match(Result.Output,@"(?m)^(.+?\.cs)\((\d+),(\d+)\):\s*error") is {Success:true} Hit){
+        if(Result.ExitCode!=0&&Regex.Match(Result.Output,@"(?m)^(.+?\.cs)\((\d+),(\d+)\):\s*error")is{Success:true}Hit){
             var PathName=Path.GetRelativePath(this.Workspace.GameDirectory(this.Game.Name),Hit.Groups[1].Value).Replace('\\','/');
             if(this.Game.Files.Contains(PathName)){this.Current=this.Workspace.Read(this.Game.Name,PathName);this.Code.LoadValue(this.Current.Text);this.Code.GoTo(int.Parse(Hit.Groups[2].Value)-1,int.Parse(Hit.Groups[3].Value)-1);this.Nodes=[];}
         }
@@ -300,7 +295,7 @@ internal sealed class Studio:Form {
         if(!await this.Compile()||this.Game==null){return;}var Dll=Playtest.AssemblyPath(this.Workspace,this.Game.Name);
         var Info=new ProcessStartInfo("dotnet"){WorkingDirectory=Path.GetDirectoryName(Dll)!,UseShellExecute=false,CreateNoWindow=true,RedirectStandardInput=true,RedirectStandardOutput=true};Info.ArgumentList.Add(Dll);Info.Environment["AIGE_STUDIO_PLAYBACK"]="1";
         this.Player=Process.Start(Info)!;
-        this.Player.OutputDataReceived+=(_,e)=>{if(e.Data is {} Line&&!this.IsDisposed&&this.IsHandleCreated){this.BeginInvoke(()=>this.Log(Line));}};
+        this.Player.OutputDataReceived+=(_,e)=>{if(e.Data is{}Line&&!this.IsDisposed&&this.IsHandleCreated){this.BeginInvoke(()=>this.Log(Line));}};
         this.Player.BeginOutputReadLine();this.Player.StandardInput.AutoFlush=true;this.Player.StandardInput.WriteLine("state");this.Status="ゲームを再生中";
     }
     private void StopPlayer(){
@@ -333,7 +328,7 @@ internal sealed class Studio:Form {
         this.Gizmo.Select(this.SelectedNode);this.Preview.UpdateFrame(this.Gizmo.Frame());
     }
     private void ApplyGizmo(Point P){
-        if(this.Current==null||this.Game==null||this.Preview==null||this.Gizmo?.PointerUp(P) is not {} Change){return;}
+        if(this.Current==null||this.Game==null||this.Preview==null||this.Gizmo?.PointerUp(P)is not{}Change){return;}
         this.Current=SceneEditing.SetMember(this.Workspace,this.Game.Name,this.Current.Path,this.Current.Revision,Change.Id,"AIGameEngine.Entities.Transform",Change.Member,Change.Value);
         this.Code.LoadValue(this.Current.Text);this.Preview.ReplaceScene(new RenderPreviewScene{Camera=this.Camera},this.Current.Text);this.RefreshGizmo();
     }
@@ -345,7 +340,7 @@ internal sealed class Studio:Form {
         var Answer=await this.Chat.Send(this.Options,this.Game.Name,Prompt,this.ActiveToken,Progress);
         this.Log("Codex\n"+Answer);this.Status="AI の応答を受信しました。";if(!this.Code.Dirty){this.ReloadClean();}
     }
-    private static string? Ask(string Title,string Initial,bool Multiline=false){
+    private static string?Ask(string Title,string Initial,bool Multiline=false){
         using var Dialog=new Form{Text=Title,StartPosition=FormStartPosition.CenterParent,ClientSize=Multiline?new Size(680,460):new Size(430,125),KeyPreview=true};
         var Input=new TextCanvas{Dock=DockStyle.Fill};Input.LoadValue(Initial);
         var Actions=new FlowLayoutPanel{Dock=DockStyle.Bottom,Height=41,FlowDirection=FlowDirection.RightToLeft};
@@ -358,7 +353,7 @@ internal sealed class Studio:Form {
         if(Key==(Keys.Control|Keys.S)){this.SaveDirty();return true;}
         if(Key==(Keys.Control|Keys.Enter)&&this.Prompt.Focused){this.Work(this.SendChat);return true;}
         if(Key==(Keys.Control|Keys.F)&&this.Current!=null){
-            var Query=Ask("検索","");if(!string.IsNullOrEmpty(Query)&&this.Code.Value.IndexOf(Query,StringComparison.OrdinalIgnoreCase) is var Pos&&Pos>=0){
+            var Query=Ask("検索","");if(!string.IsNullOrEmpty(Query)&&this.Code.Value.IndexOf(Query,StringComparison.OrdinalIgnoreCase)is var Pos&&Pos>=0){
                 var Prefix=this.Code.Value[..Pos];this.Code.GoTo(Prefix.Count(c=>c=='\n'),Pos-Prefix.LastIndexOf('\n')-1);}
             return true;
         }

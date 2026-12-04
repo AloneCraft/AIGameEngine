@@ -5,7 +5,7 @@ namespace AIGameEngine.Windows.Platform;
 public sealed record DashboardLine(string Label,string Value);
 public sealed record DashboardBar(string Label,int Value,int Maximum);
 public sealed record DashboardDocument(string Title,string Subtitle,IReadOnlyList<DashboardLine>Lines,IReadOnlyList<DashboardBar>Bars,string Footer,string MachineStatus);
-public sealed class Win32DashboardPanel:IDisposable {
+public sealed class Win32DashboardPanel:IDisposable{
     public const string WindowClassName="CSharpGameEngine.ShowcaseDashboard";
     private const uint WsChild=0x40000000;
     private const uint WsVisible=0x10000000;
@@ -31,18 +31,18 @@ public sealed class Win32DashboardPanel:IDisposable {
     private int LastSuccessfulTextDrawCount;
     private bool Disposed;
     public Win32DashboardPanel(nint Parent){
-        if(Parent==0){ throw new ArgumentException("A parent HWND is required.",nameof(Parent)); }
+        if(Parent==0){throw new ArgumentException("A parent HWND is required.",nameof(Parent));}
         EnsureRegistered();
         this.Parent=Parent;
         this.HandleValue=CreateWindowEx(WsExNoActivate,WindowClassName,this.Document.MachineStatus,WsChild|WsVisible,0,0,1,1,Parent,0,GetModuleHandle(null),0);
-        if(this.HandleValue==0){ throw new InvalidOperationException($"Dashboard CreateWindowEx failed: 0x{Marshal.GetLastWin32Error():X8}."); }
+        if(this.HandleValue==0){throw new InvalidOperationException($"Dashboard CreateWindowEx failed: 0x{Marshal.GetLastWin32Error():X8}.");}
         Panels[this.HandleValue]=this;
         this.Resize();
     }
     public nint Handle=>this.HandleValue;
-    public bool Visible { get;private set;}=true;
-    public int PixelWidth { get;private set;}
-    public int PixelHeight { get;private set;}
+    public bool Visible{get;private set;}=true;
+    public int PixelWidth{get;private set;}
+    public int PixelHeight{get;private set;}
     public void Update(DashboardDocument Document){
         ObjectDisposedException.ThrowIf(this.Disposed,this);
         this.Document=Document??throw new ArgumentNullException(nameof(Document));
@@ -76,11 +76,11 @@ public sealed class Win32DashboardPanel:IDisposable {
         var Height=Math.Max(1,Client.Bottom);
         var WindowDc=GetDC(this.HandleValue);
         var MemoryDc=CreateCompatibleDC(WindowDc);
-        var Info=new NativeBitmapInfo { Header=new NativeBitmapInfoHeader { Size=40,Width=Width,Height=-Height,Planes=1,BitCount=32,SizeImage=Width*Height*4 } };
+        var Info=new NativeBitmapInfo{Header=new NativeBitmapInfoHeader{Size=40,Width=Width,Height=-Height,Planes=1,BitCount=32,SizeImage=Width*Height*4}};
         var Bitmap=CreateDIBSection(WindowDc,ref Info,0,out var Bits,0,0);
-        if(WindowDc==0||MemoryDc==0||Bitmap==0||Bits==0){ throw new InvalidOperationException("Dashboard snapshot DIB allocation failed."); }
+        if(WindowDc==0||MemoryDc==0||Bitmap==0||Bits==0){throw new InvalidOperationException("Dashboard snapshot DIB allocation failed.");}
         var Old=SelectObject(MemoryDc,Bitmap);
-        try {
+        try{
             this.Render(this.HandleValue,MemoryDc);
             var Bytes=new byte[Info.Header.SizeImage];
             Marshal.Copy(Bits,Bytes,0,Bytes.Length);
@@ -93,14 +93,14 @@ public sealed class Win32DashboardPanel:IDisposable {
                 Writer.Write(40);Writer.Write(Width);Writer.Write(-Height);Writer.Write((short)1);Writer.Write((short)32);Writer.Write(0);Writer.Write(Bytes.Length);Writer.Write(0);Writer.Write(0);Writer.Write(0);Writer.Write(0);Writer.Write(Bytes);
             }
             File.Move(Temporary,FullPath,true);
-        } finally {
+        }finally{
             _=SelectObject(MemoryDc,Old);_=DeleteObject(Bitmap);_=DeleteDC(MemoryDc);_=ReleaseDC(this.HandleValue,WindowDc);
         }
     }
     private void Paint(nint Hwnd){
         var PaintDc=BeginPaint(Hwnd,out var Paint);
-        if(PaintDc==0){ return; }
-        try { this.Render(Hwnd,PaintDc); } finally { _=EndPaint(Hwnd,ref Paint); }
+        if(PaintDc==0){return;}
+        try{this.Render(Hwnd,PaintDc);}finally{_=EndPaint(Hwnd,ref Paint);}
     }
     private void Render(nint Hwnd,nint PaintDc){
         _=GetClientRect(Hwnd,out var Client);
@@ -109,7 +109,7 @@ public sealed class Win32DashboardPanel:IDisposable {
             var MemoryDc=CreateCompatibleDC(PaintDc);
             var Bitmap=CreateCompatibleBitmap(PaintDc,Width,Height);
             var OldBitmap=SelectObject(MemoryDc,Bitmap);
-            try {
+            try{
                 Fill(MemoryDc,new NativeRect(0,0,Width,Height),Rgb(16,22,31));
                 var Dpi=(int)Math.Max(96,GetDpiForWindow(Hwnd));
                 var Scale=Dpi/96f;
@@ -118,7 +118,7 @@ public sealed class Win32DashboardPanel:IDisposable {
                 var TitleFont=CreateFont(-(int)(23*Scale),0,0,0,600,0,0,0,1,0,0,5,0,"Segoe UI");
                 var BodyFont=CreateFont(-(int)(15*Scale),0,0,0,400,0,0,0,1,0,0,5,0,"Segoe UI");
                 var SuccessfulTextDraws=0;
-                try {
+                try{
                     SuccessfulTextDraws+=Draw(MemoryDc,this.Document.Title,Padding,ref Y,Width-Padding*2,(int)(34*Scale),TitleFont,Rgb(235,242,252));
                     SuccessfulTextDraws+=Draw(MemoryDc,this.Document.Subtitle,Padding,ref Y,Width-Padding*2,(int)(26*Scale),BodyFont,Rgb(125,211,252));
                     Y+=(int)(8*Scale);
@@ -137,15 +137,15 @@ public sealed class Win32DashboardPanel:IDisposable {
                     var FooterY=Math.Max(Y+(int)(18*Scale),Height-(int)(58*Scale));
                     SuccessfulTextDraws+=Draw(MemoryDc,this.Document.Footer,Padding,ref FooterY,Width-Padding*2,(int)(44*Scale),BodyFont,Rgb(148,163,184));
                     this.LastSuccessfulTextDrawCount=SuccessfulTextDraws;
-                } finally {
-                    if(TitleFont!=0){ _=DeleteObject(TitleFont); }
-                    if(BodyFont!=0){ _=DeleteObject(BodyFont); }
+                }finally{
+                    if(TitleFont!=0){_=DeleteObject(TitleFont);}
+                    if(BodyFont!=0){_=DeleteObject(BodyFont);}
                 }
                 _=BitBlt(PaintDc,0,0,Width,Height,MemoryDc,0,0,Srccopy);
-            } finally {
-                if(OldBitmap!=0){ _=SelectObject(MemoryDc,OldBitmap); }
-                if(Bitmap!=0){ _=DeleteObject(Bitmap); }
-                if(MemoryDc!=0){ _=DeleteDC(MemoryDc); }
+            }finally{
+                if(OldBitmap!=0){_=SelectObject(MemoryDc,OldBitmap);}
+                if(Bitmap!=0){_=DeleteObject(Bitmap);}
+                if(MemoryDc!=0){_=DeleteDC(MemoryDc);}
             }
     }
     private static int DrawPair(nint Dc,DashboardLine Line,int X,ref int Y,int Width,int Height,nint Font){
@@ -157,35 +157,35 @@ public sealed class Win32DashboardPanel:IDisposable {
     private static int Draw(nint Dc,string Text,int X,ref int Y,int Width,int Height,nint Font,uint Color){
         _=SetBkMode(Dc,1);_=SetTextColor(Dc,Color);var Old=SelectObject(Dc,Font);var Rect=new NativeRect(X,Y,X+Width,Y+Height);var Result=DrawText(Dc,Text,-1,ref Rect,DtLeft|DtSingleLine|DtNoPrefix);_=SelectObject(Dc,Old);Y+=Height;return Result>0?1:0;
     }
-    private static void Fill(nint Dc,NativeRect Rect,uint Color){ var Brush=CreateSolidBrush(Color);try{_=FillRect(Dc,ref Rect,Brush);}finally{_=DeleteObject(Brush);} }
+    private static void Fill(nint Dc,NativeRect Rect,uint Color){var Brush=CreateSolidBrush(Color);try{_=FillRect(Dc,ref Rect,Brush);}finally{_=DeleteObject(Brush);}}
     private static uint Rgb(byte Red,byte Green,byte Blue)=>(uint)(Red|(Green<<8)|(Blue<<16));
     public void Dispose(){
-        if(this.Disposed){ return; }
+        if(this.Disposed){return;}
         this.Disposed=true;
-        if(this.HandleValue!=0){ Panels.TryRemove(this.HandleValue,out _);_=DestroyWindow(this.HandleValue);this.HandleValue=0; }
+        if(this.HandleValue!=0){Panels.TryRemove(this.HandleValue,out _);_=DestroyWindow(this.HandleValue);this.HandleValue=0;}
     }
     private static void EnsureRegistered(){
-        if(Registered){ return; }
+        if(Registered){return;}
         lock(RegistrationLock){
-            if(Registered){ return; }
-            var Class=new NativeWindowClass { Size=(uint)Marshal.SizeOf<NativeWindowClass>(),Procedure=Marshal.GetFunctionPointerForDelegate(Procedure),Instance=GetModuleHandle(null),ClassName=WindowClassName };
-            if(RegisterClassEx(ref Class)==0){ throw new InvalidOperationException($"Dashboard RegisterClassEx failed: 0x{Marshal.GetLastWin32Error():X8}."); }
+            if(Registered){return;}
+            var Class=new NativeWindowClass{Size=(uint)Marshal.SizeOf<NativeWindowClass>(),Procedure=Marshal.GetFunctionPointerForDelegate(Procedure),Instance=GetModuleHandle(null),ClassName=WindowClassName};
+            if(RegisterClassEx(ref Class)==0){throw new InvalidOperationException($"Dashboard RegisterClassEx failed: 0x{Marshal.GetLastWin32Error():X8}.");}
             Registered=true;
         }
     }
     private static nint WindowProc(nint Hwnd,uint Message,nint WParam,nint LParam){
-        if(Message==WmNcHitTest){ return HtTransparent; }
-        if(Message==WmEraseBackground){ return 1; }
-        if(Message==WmPaint&&Panels.TryGetValue(Hwnd,out var Panel)){ Panel.Paint(Hwnd);return 0; }
-        if(Message==WmPrintClient&&Panels.TryGetValue(Hwnd,out Panel)){ Panel.Render(Hwnd,WParam);return 0; }
+        if(Message==WmNcHitTest){return HtTransparent;}
+        if(Message==WmEraseBackground){return 1;}
+        if(Message==WmPaint&&Panels.TryGetValue(Hwnd,out var Panel)){Panel.Paint(Hwnd);return 0;}
+        if(Message==WmPrintClient&&Panels.TryGetValue(Hwnd,out Panel)){Panel.Render(Hwnd,WParam);return 0;}
         return DefWindowProc(Hwnd,Message,WParam,LParam);
     }
     [UnmanagedFunctionPointer(CallingConvention.Winapi)]private delegate nint WindowProcedure(nint Hwnd,uint Message,nint WParam,nint LParam);
-    [StructLayout(LayoutKind.Sequential,CharSet=CharSet.Unicode)]private struct NativeWindowClass { public uint Size;public uint Style;public nint Procedure;public int ClassExtra;public int WindowExtra;public nint Instance;public nint Icon;public nint Cursor;public nint Background;public string? MenuName;public string ClassName;public nint SmallIcon; }
-    [StructLayout(LayoutKind.Sequential)]private struct NativeRect(int Left,int Top,int Right,int Bottom) { public int Left=Left;public int Top=Top;public int Right=Right;public int Bottom=Bottom; }
-    [StructLayout(LayoutKind.Sequential)]private struct NativePaint { public nint Dc;public int Erase;public NativeRect Paint;public int Restore;public int Update;[MarshalAs(UnmanagedType.ByValArray,SizeConst=32)]public byte[]Reserved; }
-    [StructLayout(LayoutKind.Sequential)]private struct NativeBitmapInfoHeader { public int Size;public int Width;public int Height;public short Planes;public short BitCount;public int Compression;public int SizeImage;public int XPelsPerMeter;public int YPelsPerMeter;public int ColorsUsed;public int ColorsImportant; }
-    [StructLayout(LayoutKind.Sequential)]private struct NativeBitmapInfo { public NativeBitmapInfoHeader Header;public uint Color; }
+    [StructLayout(LayoutKind.Sequential,CharSet=CharSet.Unicode)]private struct NativeWindowClass{public uint Size;public uint Style;public nint Procedure;public int ClassExtra;public int WindowExtra;public nint Instance;public nint Icon;public nint Cursor;public nint Background;public string?MenuName;public string ClassName;public nint SmallIcon;}
+    [StructLayout(LayoutKind.Sequential)]private struct NativeRect(int Left,int Top,int Right,int Bottom){public int Left=Left;public int Top=Top;public int Right=Right;public int Bottom=Bottom;}
+    [StructLayout(LayoutKind.Sequential)]private struct NativePaint{public nint Dc;public int Erase;public NativeRect Paint;public int Restore;public int Update;[MarshalAs(UnmanagedType.ByValArray,SizeConst=32)]public byte[]Reserved;}
+    [StructLayout(LayoutKind.Sequential)]private struct NativeBitmapInfoHeader{public int Size;public int Width;public int Height;public short Planes;public short BitCount;public int Compression;public int SizeImage;public int XPelsPerMeter;public int YPelsPerMeter;public int ColorsUsed;public int ColorsImportant;}
+    [StructLayout(LayoutKind.Sequential)]private struct NativeBitmapInfo{public NativeBitmapInfoHeader Header;public uint Color;}
     [DllImport("user32.dll",CharSet=CharSet.Unicode,SetLastError=true,EntryPoint="RegisterClassExW")]private static extern ushort RegisterClassEx(ref NativeWindowClass WindowClass);
     [DllImport("user32.dll",CharSet=CharSet.Unicode,SetLastError=true,EntryPoint="CreateWindowExW")]private static extern nint CreateWindowEx(uint ExtendedStyle,string ClassName,string WindowName,uint Style,int X,int Y,int Width,int Height,nint Parent,nint Menu,nint Instance,nint Parameter);
     [DllImport("user32.dll",EntryPoint="DefWindowProcW")]private static extern nint DefWindowProc(nint Hwnd,uint Message,nint WParam,nint LParam);
@@ -204,7 +204,7 @@ public sealed class Win32DashboardPanel:IDisposable {
     [DllImport("user32.dll")]private static extern bool UpdateWindow(nint Hwnd);
     [DllImport("user32.dll")]private static extern int FillRect(nint Dc,ref NativeRect Rect,nint Brush);
     [DllImport("user32.dll",CharSet=CharSet.Unicode,EntryPoint="DrawTextW")]private static extern int DrawText(nint Dc,string Text,int Count,ref NativeRect Rect,int Format);
-    [DllImport("kernel32.dll",CharSet=CharSet.Unicode,EntryPoint="GetModuleHandleW")]private static extern nint GetModuleHandle(string? ModuleName);
+    [DllImport("kernel32.dll",CharSet=CharSet.Unicode,EntryPoint="GetModuleHandleW")]private static extern nint GetModuleHandle(string?ModuleName);
     [DllImport("gdi32.dll")]private static extern nint CreateCompatibleDC(nint Dc);
     [DllImport("gdi32.dll")]private static extern nint CreateCompatibleBitmap(nint Dc,int Width,int Height);
     [DllImport("gdi32.dll")]private static extern nint CreateDIBSection(nint Dc,ref NativeBitmapInfo Info,uint Usage,out nint Bits,nint Section,uint Offset);

@@ -4,13 +4,11 @@ using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Automation.Peers;
 using Microsoft.UI.Xaml.Automation.Provider;
 using Microsoft.UI.Xaml.Controls.Primitives;
-
-internal sealed class AssetSearchProbe(WorkspaceOptions Options,string Output):Application {
+internal sealed class AssetSearchProbe(WorkspaceOptions Options,string Output):Application{
     private const string Game="FirstPerson Search";
     private const string FileName="Level marker for the checkpoint entrance.gltf";
     private const string MeshName="Shared checkpoint marker";
-    private Window? Window;
-
+    private Window?Window;
     internal static void Prepare(WorkspaceOptions Options,string Output){
         var Workspace=Options.Open();
         Workspace.Create(Game,"FirstPerson");
@@ -21,14 +19,13 @@ internal sealed class AssetSearchProbe(WorkspaceOptions Options,string Output):A
             Workspace.ImportAssetAsync(Game,Source,default).GetAwaiter().GetResult();
         }
     }
-
     protected override void OnLaunched(LaunchActivatedEventArgs Args){
         this.Resources.MergedDictionaries.Add(new XamlControlsResources());
         var Page=new StudioPage(Options,Game);
         this.Window=new Window{Content=Page};
-        Page.Loaded+=async (_,_)=>{
+        Page.Loaded+=async(_,_)=>{
             try{
-                T Find<T>(string Name) where T:FrameworkElement=>(T)Page.FindName(Name);
+                T Find<T>(string Name)where T:FrameworkElement=>(T)Page.FindName(Name);
                 void Click(Button Button)=>((IInvokeProvider)new ButtonAutomationPeer(Button)).Invoke();
                 Find<CheckBox>("Audio").IsChecked=false;
                 ((IToggleProvider)new ToggleButtonAutomationPeer(Find<ToggleButton>("AssetLibraryToggle"))).Toggle();
@@ -55,7 +52,7 @@ internal sealed class AssetSearchProbe(WorkspaceOptions Options,string Output):A
                         }
                         Click(Mesh);
                         await Task.Yield();
-                        var SourcePath=ToolTipService.GetToolTip(Group) as string;
+                        var SourcePath=ToolTipService.GetToolTip(Group)as string;
                         if(SourcePath==null||!Find<TextBlock>("AssetDetail").Text.Contains(SourcePath,StringComparison.Ordinal)){
                             Errors.Add("選択前と選択後の元ファイルを照合できません。");
                         }
@@ -65,8 +62,7 @@ internal sealed class AssetSearchProbe(WorkspaceOptions Options,string Output):A
                     var HasMessage=Tree.Children.OfType<TextBlock>().Any(Item=>Item.Text.Contains("一致",StringComparison.Ordinal));
                     var Clear=Tree.Children.OfType<Button>().SingleOrDefault(Item=>Equals(Item.Content,"検索を解除"));
                     Console.WriteLine($"emptyResultMessage={HasMessage} clearAction={Clear!=null}");
-                    if(!HasMessage||Clear==null){Errors.Add("検索結果0件の表示または解除操作がありません。");Search.Text="";}
-                    else{Click(Clear);}
+                    if(!HasMessage||Clear==null){Errors.Add("検索結果0件の表示または解除操作がありません。");Search.Text="";}else{Click(Clear);}
                     await Task.Yield();
                     if(Search.Text.Length!=0||Tree.Children.OfType<Expander>().Count()!=2){Errors.Add("検索解除後に元の一覧へ戻れません。");}
                 }
@@ -101,13 +97,11 @@ internal sealed class AssetSearchProbe(WorkspaceOptions Options,string Output):A
                 }
                 if(Errors.Count>0){throw new InvalidDataException(string.Join(Environment.NewLine,Errors.Distinct()));}
                 Console.WriteLine("同名素材の選択、検索0件からの復帰、依存ファイルを戻した後の再取り込みが成功しました。 "+Output);
-            }catch(Exception Error){Console.Error.WriteLine(Error);Environment.ExitCode=1;}
-            finally{Page.Stop();this.Exit();}
+            }catch(Exception Error){Console.Error.WriteLine(Error);Environment.ExitCode=1;}finally{Page.Stop();this.Exit();}
         };
         this.Window.Activate();
     }
-
-    private static async Task Wait(Func<bool> Ready){
+    private static async Task Wait(Func<bool>Ready){
         using var Timeout=new CancellationTokenSource(TimeSpan.FromSeconds(30));
         while(!Ready()){await Task.Delay(60,Timeout.Token);}
     }

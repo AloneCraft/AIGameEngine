@@ -3,7 +3,7 @@ using System.Numerics;
 using System.Text;
 namespace AIGameEngine.Cge.Unreal;
 /// <summary>生成するC# Scene DSLの数値・Transform・環境Componentの書式。FirstPerson/ThirdPersonの両取り込みで共有する。</summary>
-internal static class SceneSourceFormatting {
+internal static class SceneSourceFormatting{
     internal static void AppendAmbient(StringBuilder Builder,ImportAmbient Ambient){
         Builder.AppendLine("            new AmbientLight {");
         Builder.Append("                ColorR=").Append(F(Ambient.ColorRgb[0])).AppendLine(",");
@@ -40,7 +40,7 @@ internal static class SceneSourceFormatting {
     internal static string Escape(string Value)=>Value.Replace("\\","\\\\",StringComparison.Ordinal).Replace("\"","\\\"",StringComparison.Ordinal);
     internal static string F(float Value){
         if(Value==0f){
-            return "0f";
+            return"0f";
         }
         return Value.ToString("R",CultureInfo.InvariantCulture)+"f";
     }

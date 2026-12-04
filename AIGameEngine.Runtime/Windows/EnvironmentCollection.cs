@@ -7,11 +7,11 @@ namespace AIGameEngine.Runtime.Windows;
 /// シーンの環境コンポーネントをフレームごとに収集する（ADR-0069）。プレゼンテーションシステムは存在する値を記録し、
 /// EngineHostが描画直前に一度だけレンダラー設定へ変換する。コンポーネントがない場合、レンダラーは従来の経路を維持する。
 /// </summary>
-internal sealed class EnvironmentCollection {
+internal sealed class EnvironmentCollection{
     internal SkyAtmosphere?Atmosphere;
     internal DirectionalShadowRendering?DirectionalShadows;
     internal SkyLight?SkyLight;
-    internal Vector3? AmbientLight;
+    internal Vector3?AmbientLight;
     internal PostProcessVolume?PostProcess;
     internal ExponentialHeightFog?Fog;
     internal GlobalIlluminationVolume?GlobalIllumination;
@@ -52,13 +52,12 @@ internal sealed class EnvironmentCollection {
         this.DistanceField=null;
         this.AmbientSubmitted=false;
     }
-    internal ExposureSettings Exposure()=>this.PostProcess switch {
-        PostProcessVolume { ExposureMethod:ExposureMethod.Manual } P=>new(ExposureMode.PhysicalCamera,P.MinEv100,P.ExposureCompensation),
-        PostProcessVolume { ExposureMethod:ExposureMethod.AutoHistogram } P=>new(ExposureMode.AutoHistogram,P.MinEv100,P.ExposureCompensation,P.MaxEv100,P.AutoExposureSpeedUp,P.AutoExposureSpeedDown),
+    internal ExposureSettings Exposure()=>this.PostProcess switch{
+        PostProcessVolume{ExposureMethod:ExposureMethod.Manual}P=>new(ExposureMode.PhysicalCamera,P.MinEv100,P.ExposureCompensation),
+        PostProcessVolume{ExposureMethod:ExposureMethod.AutoHistogram}P=>new(ExposureMode.AutoHistogram,P.MinEv100,P.ExposureCompensation,P.MaxEv100,P.AutoExposureSpeedUp,P.AutoExposureSpeedDown),
         _=>ExposureSettings.Legacy,
     };
-
-    internal SkyAtmosphereSettings? BuildAtmosphere()=>this.Atmosphere is SkyAtmosphere A
+    internal SkyAtmosphereSettings?BuildAtmosphere()=>this.Atmosphere is SkyAtmosphere A
             ?new SkyAtmosphereSettings(
                 new Vector3(A.RayleighScatteringR,A.RayleighScatteringG,A.RayleighScatteringB)*A.RayleighScatteringScale,
                 A.RayleighExponentialDistributionKm,
@@ -71,18 +70,15 @@ internal sealed class EnvironmentCollection {
                     UseVerticalMultiScatteringSamples=A.UseVerticalMultiScatteringSamples,
                 }
             :null;
-
-    internal PhysicalHeightFogSettings? BuildFog()=>this.Fog is ExponentialHeightFog F
+    internal PhysicalHeightFogSettings?BuildFog()=>this.Fog is ExponentialHeightFog F
             ?new PhysicalHeightFogSettings(F.FogDensity*0.1f,F.FogHeightFalloff*0.1f,F.FogHeight,
                 new Vector3(F.InscatteringLuminanceR,F.InscatteringLuminanceG,F.InscatteringLuminanceB),
                 F.SkyAtmosphereAmbientContributionScale,F.FogMaxOpacity)
             :null;
-
-    internal GlobalIlluminationSettings? BuildGlobalIllumination()=>this.GlobalIllumination is GlobalIlluminationVolume G
+    internal GlobalIlluminationSettings?BuildGlobalIllumination()=>this.GlobalIllumination is GlobalIlluminationVolume G
         ?new GlobalIlluminationSettings(this.GlobalIlluminationCenter,new Vector3(G.HalfExtentX,G.HalfExtentY,G.HalfExtentZ),
             G.ProbeSpacingMeters,G.ProbesPerFrame,G.Hysteresis,G.Intensity)
         :null;
-
     internal EnvironmentLightingSettings Build(){
         var Atmosphere=this.BuildAtmosphere();
         SkyLightSettings?Sky=Atmosphere is not null&&this.SkyLight is SkyLight S
@@ -97,31 +93,31 @@ internal sealed class EnvironmentCollection {
         AmbientOcclusionSettings?AmbientOcclusion=Post is PostProcessVolume Occlusion&&Occlusion.AmbientOcclusionIntensity>0f
             ?new AmbientOcclusionSettings(Occlusion.AmbientOcclusionIntensity,Occlusion.AmbientOcclusionRadiusMeters)
             :null;
-        if(GlobalIllumination is { IsValid:false }){
+        if(GlobalIllumination is{IsValid:false}){
             // プローブボリュームが大きすぎる、または不正な場合はGIだけを無効にする。空と露出は維持する。
             this.InvalidReason="GlobalIlluminationVolume";
             GlobalIllumination=null;
         }
         var Clouds=this.Clouds is VolumetricCloud C?ToCloudSettings(C,this.CameraHorizontalMeters,this.CloudSeconds):(VolumetricCloudSettings?)null;
-        if(Clouds is { IsValid:false }){
+        if(Clouds is{IsValid:false}){
             // プローブボリュームと同様、雲の値が使用不能でも雲だけを無効にする。
             this.InvalidReason=nameof(VolumetricCloud);
             Clouds=null;
         }
         SkySphereSettings?Sphere=this.SkySphere is SkySphere Dome?new SkySphereSettings(this.SkySphereCenter,Dome.RadiusMeters):null;
-        if(Sphere is { IsValid:false }){
+        if(Sphere is{IsValid:false}){
             this.InvalidReason=nameof(SkySphere);
             Sphere=null;
         }
         GlobalDistanceFieldSettings?DistanceField=this.DistanceField is GlobalDistanceField Field
             ?new GlobalDistanceFieldSettings(Field.VoxelSizeMeters,Field.ClipmapCount,Field.Resolution,this.DistanceFieldOriginVoxel,this.DistanceFieldOriginRemainder)
             :null;
-        if(DistanceField is { IsValid:false }){
+        if(DistanceField is{IsValid:false}){
             this.InvalidReason=nameof(GlobalDistanceField);
             DistanceField=null;
         }
         var Lumen=Post is PostProcessVolume Volume?ToLumenSettings(Volume):(LumenSettings?)null;
-        if(Lumen is { IsValid:false }){
+        if(Lumen is{IsValid:false}){
             // Lumenの値が使用不能な場合はLumenだけを無効にする。プローブボリュームとスカイライトは維持する。
             this.InvalidReason=nameof(LumenSettings);
             Lumen=null;
@@ -162,14 +158,14 @@ internal sealed class EnvironmentCollection {
 /// その角からどれだけ進んでいるかを選択した数値型で計算する。整数インデックスは、除算の丸めで隣のセルへ移らないように求める。
 /// ボクセルサイズが正でない場合、またはボクセルインデックスが64ビットに収まらない場合はfalse。
 /// </summary>
-internal static class WorldVoxelGrid {
+internal static class WorldVoxelGrid{
     internal static bool TryLocate(LogicalScalar Position,float VoxelSizeMeters,out long Voxel,out float Remainder){
         Voxel=0;
         Remainder=0f;
         if(!(VoxelSizeMeters>0f)||!LogicalScalar.TryFromSingle(VoxelSizeMeters,out var Size)||Size<=LogicalScalar.Zero){
             return false;
         }
-        if(!LogicalNumeric.TryDivRemFloor(Position,Size,out Voxel,out var Rest)){ return false; }
+        if(!LogicalNumeric.TryDivRemFloor(Position,Size,out Voxel,out var Rest)){return false;}
         Rest.TryToSingle(out Remainder);
         Remainder=Math.Clamp(Remainder,0f,VoxelSizeMeters);
         return true;
@@ -179,12 +175,12 @@ internal static class WorldVoxelGrid {
 /// 環境の動き（ADR-0078/M0110では雲の風）に使うゲーム時間。各フレームの経過カウンターを合計する。
 /// 整数で秒と余りを保持するため、時間が長くなっても精度を失わない。
 /// </summary>
-internal struct EnvironmentClock {
+internal struct EnvironmentClock{
     private long WholeSeconds;
     private long RemainderCounter;
     private long Frequency;
     internal void Advance(long ElapsedCounter,long CounterFrequency){
-        if(ElapsedCounter<=0||CounterFrequency<=0){ return; }
+        if(ElapsedCounter<=0||CounterFrequency<=0){return;}
         if(CounterFrequency!=this.Frequency){
             this.RemainderCounter=this.Frequency>0?this.RemainderCounter*CounterFrequency/this.Frequency:0;
             this.Frequency=CounterFrequency;

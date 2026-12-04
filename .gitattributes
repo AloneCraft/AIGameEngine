@@ -1,0 +1,6 @@
+# すべてのテキストは LF で保存する（.editorconfig の end_of_line = lf と同じ）
+* text=auto eol=lf
+.githooks/* text eol=lf
+*.sh text eol=lf
+*.png binary
+*.jpg binary

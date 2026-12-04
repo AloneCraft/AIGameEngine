@@ -1,13 +1,9 @@
 using System.Text.Json.Nodes;
 using Target=AIGameEngine.Authoring.SceneEditing;
-
 namespace AIGameEngine.Authoring.Tests;
-
 public sealed class SceneEditing{
     private const string Type="AIGameEngine.Runtime.Animation.Locomotion";
-
-    [Fact,Trait("Category","Unit")]
-    public void MetaballPlacementKeepsEmitterParentsAndDistinctIdentitiesOnReload(){
+    [Fact,Trait("Category","Unit")]public void MetaballPlacementKeepsEmitterParentsAndDistinctIdentitiesOnReload(){
         var Scene=new Document("Scenes/Lvl.json",
             """{"root":{"id":"root","children":[{"id":"keep","name":"Existing"}]}}""","r1");
         var Placement=Target.AddMetaball(Scene);
@@ -28,7 +24,6 @@ public sealed class SceneEditing{
             Assert.Equal(new[]{4m,1.5m,-3m},new[]{(decimal)Position["R"]!,(decimal)Position["U"]!,(decimal)Position["F"]!});
         }
     }
-
     [Fact,Trait("Category","Unit")]public void AddParticleBurstPreservesExistingNodesAndCreatesDistinctEmitters(){
         var Scene=new Document("Scenes/Lvl.json",
             """{"root":{"id":"root","children":[{"id":"existing","name":"Existing"}]}}""","r1");
@@ -46,11 +41,10 @@ public sealed class SceneEditing{
             Assert.True((decimal)Burst["members"]!["Speed"]!>0);
         }
     }
-
     [Fact,Trait("Category","Unit")]public void EditMembers(){
         var Scene=new Document("Scenes/Lvl.json",
             """{"root":{"id":"root","children":[{"id":"hero","components":[{"type":"AIGameEngine.Runtime.Animation.Locomotion","members":{"Walk":"walk.glb"}}]}]}}""","r1");
-        JsonNode? Members(string Text)=>JsonNode.Parse(Text)!["root"]!["children"]![0]!["components"]![0]!["members"];
+        JsonNode?Members(string Text)=>JsonNode.Parse(Text)!["root"]!["children"]![0]!["components"]![0]!["members"];
         {
             //シーンにないメンバーは、変更前が null なら追加する
             var Text=Target.EditMembers(Scene,"hero",[new(Type,"WalkRight",null,"right.glb")]);
@@ -75,9 +69,7 @@ public sealed class SceneEditing{
             Assert.Throws<IOException>(()=>Target.EditMembers(Scene,"hero",[new("Missing.Type","Walk",null,"x.glb")]));
         }
     }
-
-    [Fact,Trait("Category","Unit")]
-    public void DistanceJointPickerUsesIdsAndKeepsExistingPhysicalSettings(){
+    [Fact,Trait("Category","Unit")]public void DistanceJointPickerUsesIdsAndKeepsExistingPhysicalSettings(){
         const string Owner="92000000-0000-5000-8000-000000000002";
         const string Anchor="92000000-0000-5000-8000-000000000003";
         const string Other="92000000-0000-5000-8000-000000000004";
@@ -95,22 +87,20 @@ public sealed class SceneEditing{
                     Endpoint(Unusable,"Marker",Transform))
             }
         }.ToJsonString(),"rev");
-
         Assert.Equal(new[]{Anchor,Other},Target.DistanceJointTargets(Scene,Owner).Select(TargetNode=>TargetNode.Id));
         Assert.Equal("Level / Anchor",Target.DistanceJointTargets(Scene,Owner)[0].Name);
         Assert.Throws<InvalidOperationException>(()=>Target.SetDistanceJointTarget(Scene,Owner,Owner));
         Assert.Throws<InvalidOperationException>(()=>Target.SetDistanceJointTarget(Scene,Owner,Unusable));
         Assert.Throws<InvalidOperationException>(()=>Target.SetDistanceJointTarget(Scene,Anchor,Other));
-        var Added=Scene with {Text=Target.SetDistanceJointTarget(Scene,Owner,Anchor)};
-        var Tuned=Added with {Text=Target.EditMembers(Added,Owner,[new(Target.DistanceJointType,"RestLength",1,2.5m)])};
-        var Edited=Tuned with {Text=Target.SetDistanceJointTarget(Tuned,Owner,Other)};
+        var Added=Scene with{Text=Target.SetDistanceJointTarget(Scene,Owner,Anchor)};
+        var Tuned=Added with{Text=Target.EditMembers(Added,Owner,[new(Target.DistanceJointType,"RestLength",1,2.5m)])};
+        var Edited=Tuned with{Text=Target.SetDistanceJointTarget(Tuned,Owner,Other)};
         var Node=Target.Inspect(Edited,Owner);
         Assert.Equal(Other,Target.DistanceJointTarget(Node));
         var Joint=Assert.Single(Node["components"]!.AsArray().OfType<JsonObject>(),C=>(string?)C["type"]==Target.DistanceJointType);
         Assert.Equal(2.5m,Joint["members"]!["RestLength"]!.GetValue<decimal>());
         Assert.Equal(0,Joint["members"]!["LocalOffset"]!["R"]!.GetValue<int>());
-
-        static JsonObject Endpoint(string Id,string Name,params string[] Types)=>new(){
+        static JsonObject Endpoint(string Id,string Name,params string[]Types)=>new(){
             ["id"]=Id,["name"]=Name,
             ["components"]=new JsonArray(Types.Select(Type=>(JsonNode)new JsonObject{["type"]=Type}).ToArray())
         };

@@ -8,22 +8,18 @@ using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Media.Animation;
 using Windows.UI;
-
 namespace AIGameEngine.Studio;
-
 public sealed partial class StudioPage:Page{
     private WorkspaceOptions Options;
     private GameWorkspace Workspace;
     private readonly CancellationTokenSource Lifetime=new();
-    private string? Game;
-    private Document? Current;
+    private string?Game;
+    private Document?Current;
     private string DisplayedText="";
-    private Border? SelectedOutline;
-
+    private Border?SelectedOutline;
     private bool Switching;
     private bool Reviewing;
-
-    public StudioPage(WorkspaceOptions Options,string? InitialGame=null){
+    public StudioPage(WorkspaceOptions Options,string?InitialGame=null){
         this.Options=Options;
         this.Workspace=Options.Open();
         this.InitializeComponent();
@@ -33,14 +29,12 @@ public sealed partial class StudioPage:Page{
         this.TemplatesBox.ItemsSource=this.Workspace.Templates;
         this.TemplatesBox.SelectedIndex=0;
         this.GamesBox.ItemsSource=this.Workspace.Games();
-        if(InitialGame is null){this.GamesBox.SelectedIndex=0;}
-        else{this.GamesBox.SelectedItem=InitialGame;}
+        if(InitialGame is null){this.GamesBox.SelectedIndex=0;}else{this.GamesBox.SelectedItem=InitialGame;}
         this.BuildButton.IsEnabled=OperatingSystem.IsWindows();
         this.RunGameButton.IsEnabled=OperatingSystem.IsWindows();
         this.PreviewButton.IsEnabled=OperatingSystem.IsWindows();
         this.PhysicsDiagnosticsButton.IsEnabled=OperatingSystem.IsWindows();
     }
-
     public void Stop(){
         this.StopStudioConnection();
         this.ClearDebugSession();
@@ -62,8 +56,7 @@ public sealed partial class StudioPage:Page{
                 return false;
             }
             return true;
-        }
-        catch(Exception Error){this.ShowError(Error);return false;}
+        }catch(Exception Error){this.ShowError(Error);return false;}
     }
     internal bool HasChanges=>this.Current!=null&&(this.DisplayedText!=this.Code.Text||this.InspectorDirty);
     private void Feedback(string Cue,FrameworkElement Target){
@@ -78,7 +71,6 @@ public sealed partial class StudioPage:Page{
         }
         if(this.Audio.IsChecked==true){StudioAudio.Play(Cue);}
     }
-
     private void Command(object Sender,Action Action){
         try{
             this.Feedback("click",(FrameworkElement)Sender);
@@ -93,18 +85,16 @@ public sealed partial class StudioPage:Page{
         this.CreateProject(this.GameName.Text,(string)this.TemplatesBox.SelectedItem);
         this.GameName.Text="";
     });
-
     private void CreateProject(string Name,string Template){
         this.SavePending();
         var Created=this.Workspace.Create(Name,Template);
         this.GamesBox.ItemsSource=this.Workspace.Games();
         this.GamesBox.SelectedItem=Created.Name;
     }
-
     private async void ImportGameArchive(object Sender,RoutedEventArgs Args){
         this.SettingsDock.Visibility=Visibility.Collapsed;
         var Input=new TextBox{Header="プロジェクト ZIP のパス"};
-        var (Target,Aot)=this.SelectedTarget;
+        var(Target,Aot)=this.SelectedTarget;
         var CanRun=this.RunGameButton.IsEnabled;
         var Content=new StackPanel{Spacing=2};
         Content.Children.Add(Input);
@@ -140,10 +130,8 @@ public sealed partial class StudioPage:Page{
                 this.Status.Text=Imported.Name+" を取り込みました。";
                 this.Feedback("saved",this.StatusPanel);
             }
-        }catch(Exception Error){this.ShowError(Error);}
-        finally{this.IsEnabled=true;}
+        }catch(Exception Error){this.ShowError(Error);}finally{this.IsEnabled=true;}
     }
-
     private void GameSelected(object Sender,SelectionChangedEventArgs Args){
         if(this.Switching||this.GamesBox.SelectedItem is not string Name||Name==this.Game){return;}
         try{
@@ -168,8 +156,7 @@ public sealed partial class StudioPage:Page{
             this.ApplyFileFilter(null);
             var InitialPath=this.LibraryFiles.FirstOrDefault(P=>IsScenePath(P)&&Path.GetFileName(P).StartsWith("Lvl_",StringComparison.OrdinalIgnoreCase))
                 ??this.LibraryFiles.FirstOrDefault(IsScenePath)??this.LibraryFiles.FirstOrDefault();
-            if(InitialPath!=null){this.OpenProjectFile(InitialPath);}
-            else{this.SetViewportMode(true);}
+            if(InitialPath!=null){this.OpenProjectFile(InitialPath);}else{this.SetViewportMode(true);}
             this.Status.Text=Name+" · "+Info.Template;
             this.StartStudioConnection(Name);
         }catch(Exception Error){
@@ -191,13 +178,11 @@ public sealed partial class StudioPage:Page{
             this.ShowError(Error);
         }
     }
-
     private void OpenProjectFile(string PathName){
-        if(this.Game is not { } Name){return;}
+        if(this.Game is not{}Name){return;}
         if(this.Current?.Path!=PathName){
-            if(this.Current is { } Previous&&IsScenePath(Previous.Path)){
-                if(this.ActiveNodeId is { } SelectedNode){this.LastSceneNodes[Previous.Path]=SelectedNode;}
-                else{this.LastSceneNodes.Remove(Previous.Path);}
+            if(this.Current is{}Previous&&IsScenePath(Previous.Path)){
+                if(this.ActiveNodeId is{}SelectedNode){this.LastSceneNodes[Previous.Path]=SelectedNode;}else{this.LastSceneNodes.Remove(Previous.Path);}
             }
             this.SavePending();
             if(this.ExternalSceneDrafts.TryGetValue((Name,PathName),out var Draft)){
@@ -209,16 +194,13 @@ public sealed partial class StudioPage:Page{
                 this.Nodes.SelectedItem=this.Nodes.Items.OfType<Grid>().FirstOrDefault(Row=>((SceneEntry)Row.Tag).Id==NodeId);
             }
         }
-        if(IsSpecificationPath(PathName)){this.LastSpecificationPath=PathName;}
-        else if(!IsScenePath(PathName)){this.LastCodePath=PathName;}
+        if(IsSpecificationPath(PathName)){this.LastSpecificationPath=PathName;}else if(!IsScenePath(PathName)){this.LastCodePath=PathName;}
         var WasSwitching=this.Switching;
         this.Switching=true;
-        try{this.Files.SelectedItem=PathName;}
-        finally{this.Switching=WasSwitching;}
+        try{this.Files.SelectedItem=PathName;}finally{this.Switching=WasSwitching;}
         this.SetViewportMode(IsScenePath(PathName));
     }
-
-    private void Display(Document? Doc){
+    private void Display(Document?Doc){
         this.CloseMermaidPreview();
         this.MermaidToggle.Visibility=VisibleWhen(IsSpecificationPath(Doc?.Path));
         this.HideSuggestions();
@@ -292,7 +274,7 @@ public sealed partial class StudioPage:Page{
             File.WriteAllText(Path.Combine(Next.Games,".asset-library"),Next.Assets);
             this.Options=Next;
             this.Workspace=NextWorkspace;
-            if(this.ViewportDocument is { } Scene){this.RefreshSceneViewport(Scene,Reload:true);}
+            if(this.ViewportDocument is{}Scene){this.RefreshSceneViewport(Scene,Reload:true);}
             this.Status.Text="素材を接続しました";
             this.Feedback("saved",this.StatusPanel);
         }catch(Exception Error){this.ShowError(Error);}
@@ -313,7 +295,7 @@ public sealed partial class StudioPage:Page{
             this.Feedback("click",this.WorkTabTitle);
         }catch(Exception Error){this.ShowError(Error);}
     }
-    private async Task Run(object Sender,Func<string,Task> Work){
+    private async Task Run(object Sender,Func<string,Task>Work){
         if(this.Game==null){this.Status.Text="ゲームを開いてください。";return;}
         try{
             this.SavePending();
@@ -324,12 +306,11 @@ public sealed partial class StudioPage:Page{
             this.WorkspaceGrid.IsHitTestVisible=false;
             this.IsEnabled=false;
             await Work(this.Game);
-        }catch(Exception Error){this.ShowError(Error);}
-        finally{this.IsEnabled=true;this.WorkspaceGrid.IsHitTestVisible=true;}
+        }catch(Exception Error){this.ShowError(Error);}finally{this.IsEnabled=true;this.WorkspaceGrid.IsHitTestVisible=true;}
     }
     private async void BuildGame(object Sender,RoutedEventArgs Args)=>await this.Run(Sender,async Name=>{
         this.Status.Text="コンパイル中…";
-        var (Target,Aot)=this.SelectedTarget;
+        var(Target,Aot)=this.SelectedTarget;
         await this.BuildForRun(Name,Target,Aot,false);
         this.Status.Text="ビルドに成功しました";
         this.Feedback("saved",this.StatusPanel);
@@ -343,17 +324,17 @@ public sealed partial class StudioPage:Page{
             this.Status.Text="AI が作業中…";
             using var Review=new GameChangeReview(this.Options,this.Workspace,Name);
             var Context=new List<string>();
-            if(this.Current is { } Doc){Context.Add("開いているファイル "+Doc.Path);}
-            if(this.OpenScenePath is { } Scene){Context.Add("シーン "+Scene);}
-            if(this.ActiveNodeId is { } Id){Context.Add("選択中のノード "+this.EntityTitle.Text+" · ID "+Id);}
+            if(this.Current is{}Doc){Context.Add("開いているファイル "+Doc.Path);}
+            if(this.OpenScenePath is{}Scene){Context.Add("シーン "+Scene);}
+            if(this.ActiveNodeId is{}Id){Context.Add("選択中のノード "+this.EntityTitle.Text+" · ID "+Id);}
             string Reply;
-            if(Key!=null&&this.Current is { } OpenDocument){
+            if(Key!=null&&this.Current is{}OpenDocument){
                 var Staged=Review.Options.Open();
                 var Draft=Staged.Read(Name,OpenDocument.Path);
                 var Selection=string.Equals(this.OpenScenePath,Draft.Path,StringComparison.Ordinal)?this.ActiveNodeId:null;
                 var Proposal=await BrowserStudioAi.ProposeFile(Key,Draft.Path,Draft.Text,Request,this.Lifetime.Token,Selection);
                 Reply=Proposal.Message;
-                if(Proposal.Replacement is { } Replacement&&Replacement!=Draft.Text){
+                if(Proposal.Replacement is{}Replacement&&Replacement!=Draft.Text){
                     Staged.Save(Name,Draft.Path,Replacement,Draft.Revision);
                 }
             }else{
@@ -375,7 +356,7 @@ public sealed partial class StudioPage:Page{
             this.Feedback("saved",this.StatusPanel);
         });
     }
-    private void ApplyReviewedAiChanges(string Name,GameChangeReview Review,(Document Before,string After)[] Selected){
+    private void ApplyReviewedAiChanges(string Name,GameChangeReview Review,(Document Before,string After)[]Selected){
         Review.Apply(Selected);
         var Saved=Selected.Select(Change=>this.Workspace.Read(Name,Change.Before.Path)).ToArray();
         var Project=this.Workspace.GameDirectory(Name);
@@ -387,8 +368,7 @@ public sealed partial class StudioPage:Page{
         this.UpdateAiUndo();
         this.RefreshAiDocuments(Name,Saved);
     }
-
-    private void RefreshAiDocuments(string Name,Document[] Saved){
+    private void RefreshAiDocuments(string Name,Document[]Saved){
         var WasSwitching=this.Switching;
         this.Switching=true;
         try{

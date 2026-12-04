@@ -6,9 +6,9 @@ namespace AIGameEngine.Engine.Rendering.Streaming;
 /// 距離 0（何も描かれていない空）は無限に遠いとする。画面の外の画素は 0 とし、いちばん遠い値には効かない（画面の外は何も分からないので、そこだけにある物は描かない側に倒れるが、画面の外の物はもともと写らない）。
 /// GPU 側は assets/Shaders/HiZ.hlsl で、<see cref="Build"/> はその答え合わせに使う。
 /// </summary>
-public static class HiZPyramid {
+public static class HiZPyramid{
     /// <summary>画面の大きさから、段ごとの大きさ（段 0 から 1×1 まで）。</summary>
-    public static (int Width,int Height)[]LevelSizes(int ScreenWidth,int ScreenHeight){
+    public static(int Width,int Height)[]LevelSizes(int ScreenWidth,int ScreenHeight){
         ArgumentOutOfRangeException.ThrowIfLessThan(ScreenWidth,1);
         ArgumentOutOfRangeException.ThrowIfLessThan(ScreenHeight,1);
         List<(int Width,int Height)>Sizes=[];
@@ -20,19 +20,19 @@ public static class HiZPyramid {
             Height=Math.Max(Height/2,1);
             Sizes.Add((Width,Height));
         }
-        return [..Sizes];
+        return[..Sizes];
     }
     /// <summary>CPU で全段を作る（行優先、段ごとの配列）。<paramref name="Distances"/> は画面の大きさの距離の画像（行優先）。</summary>
     public static float[][]Build(ReadOnlySpan<float>Distances,int ScreenWidth,int ScreenHeight){
-        if(Distances.Length!=ScreenWidth*ScreenHeight){ throw new ArgumentException("The distance image does not match the screen size.",nameof(Distances)); }
+        if(Distances.Length!=ScreenWidth*ScreenHeight){throw new ArgumentException("The distance image does not match the screen size.",nameof(Distances));}
         var Sizes=LevelSizes(ScreenWidth,ScreenHeight);
         var Levels=new float[Sizes.Length][];
         var Source=new float[Distances.Length];
-        for(var Index=0;Index<Source.Length;Index++){ Source[Index]=Distances[Index]>0f?Distances[Index]:float.PositiveInfinity; }
+        for(var Index=0;Index<Source.Length;Index++){Source[Index]=Distances[Index]>0f?Distances[Index]:float.PositiveInfinity;}
         var SourceWidth=ScreenWidth;
         var SourceHeight=ScreenHeight;
         for(var Level=0;Level<Sizes.Length;Level++){
-            var (Width,Height)=Sizes[Level];
+            var(Width,Height)=Sizes[Level];
             var Destination=new float[Width*Height];
             for(var Y=0;Y<Height;Y++){
                 for(var X=0;X<Width;X++){
@@ -40,7 +40,7 @@ public static class HiZPyramid {
                     for(var Dy=0;Dy<2;Dy++){
                         for(var Dx=0;Dx<2;Dx++){
                             int Sx=X*2+Dx,Sy=Y*2+Dy;
-                            if(Sx<SourceWidth&&Sy<SourceHeight){ Farthest=MathF.Max(Farthest,Source[Sy*SourceWidth+Sx]); }
+                            if(Sx<SourceWidth&&Sy<SourceHeight){Farthest=MathF.Max(Farthest,Source[Sy*SourceWidth+Sx]);}
                         }
                     }
                     Destination[Y*Width+X]=Farthest;

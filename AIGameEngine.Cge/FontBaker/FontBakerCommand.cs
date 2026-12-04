@@ -1,9 +1,8 @@
 namespace AIGameEngine.Cge.FontBaker;
-
 /// <summary>`Cge` の下位コマンドの入口。引数は下位コマンドの名前を除いた残り。</summary>
 [System.Runtime.Versioning.SupportedOSPlatform("windows6.1")]
-internal static class FontBakerCommand {
-    internal static int Run(string[] Arguments){
+internal static class FontBakerCommand{
+    internal static int Run(string[]Arguments){
         // ADR-0078/M0104：Cge font <font.ttf> <output.cgefont> [--size 64] [--spread 8] [--supersample 4] [--chars <text>]
         if(Arguments.Length<2||Arguments[0].StartsWith("--",StringComparison.Ordinal)){
             Console.Error.WriteLine("Usage: Cge font <font.ttf> <output.cgefont> [--size 64] [--spread 8] [--supersample 4] [--chars <text>]");
@@ -21,24 +20,24 @@ internal static class FontBakerCommand {
             }
             string Value=Arguments[Index+1];
             switch(Arguments[Index]){
-                case "--size" when int.TryParse(Value,out int Parsed)&&Parsed>=8:Size=Parsed;break;
-                case "--spread" when int.TryParse(Value,out int Parsed)&&Parsed>=1:Spread=Parsed;break;
-                case "--supersample" when int.TryParse(Value,out int Parsed)&&Parsed>=1:Supersample=Parsed;break;
-                case "--chars" when Value.Length>0:CodePoints=[.. Value.EnumerateRunes().Select(static Rune=>Rune.Value),0x20];break;
+                case"--size"when int.TryParse(Value,out int Parsed)&&Parsed>=8:Size=Parsed;break;
+                case"--spread"when int.TryParse(Value,out int Parsed)&&Parsed>=1:Spread=Parsed;break;
+                case"--supersample"when int.TryParse(Value,out int Parsed)&&Parsed>=1:Supersample=Parsed;break;
+                case"--chars"when Value.Length>0:CodePoints=[.. Value.EnumerateRunes().Select(static Rune=>Rune.Value),0x20];break;
                 default:
                     Console.Error.WriteLine($"Unknown or invalid option: {Arguments[Index]} {Value}");
                     return 2;
             }
             Index++;
         }
-        try {
+        try{
             var Font=FontBaking.Bake(Arguments[0],CodePoints,Size,Spread,Supersample);
             byte[]Bytes=Font.ToBytes();
             Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(Arguments[1]))!);
             File.WriteAllBytes(Arguments[1],Bytes);
             Console.WriteLine($"{Arguments[1]}: {Font.Glyphs.Count} glyphs, atlas {Font.AtlasWidth}x{Font.AtlasHeight}, {Bytes.Length} bytes");
             return 0;
-        } catch(Exception Error) when(Error is IOException or ArgumentException or InvalidOperationException or UnauthorizedAccessException or OutOfMemoryException){
+        }catch(Exception Error)when(Error is IOException or ArgumentException or InvalidOperationException or UnauthorizedAccessException or OutOfMemoryException){
             Console.Error.WriteLine(Error.Message);
             return 1;
         }

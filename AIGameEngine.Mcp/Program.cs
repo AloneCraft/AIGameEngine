@@ -6,7 +6,6 @@ using ModelContextProtocol.Server;
 using ModelContextProtocol.Protocol;
 using System.ComponentModel;
 using System.Text.Json;
-
 var Builder=Host.CreateApplicationBuilder();
 Builder.Logging.ClearProviders();
 Builder.Logging.AddConsole(Options=>Options.LogToStandardErrorThreshold=LogLevel.Trace);
@@ -15,13 +14,12 @@ Builder.Services.AddSingleton(Services=>Services.GetRequiredService<WorkspaceOpt
 Builder.Services.AddSingleton(StudioLauncher.Parse(args));
 Builder.Services.AddMcpServer().WithStdioServerTransport().WithTools<GameTools>().WithTools<StudioTools>();
 await Builder.Build().RunAsync();
-
 [McpServerToolType]
-internal sealed class GameTools(GameWorkspace Workspace) {
+internal sealed class GameTools(GameWorkspace Workspace){
     [McpServerTool(Name="list_templates"),Description("List playable ECS game templates.")]
-    public string[] ListTemplates()=>Workspace.Templates.ToArray();
+    public string[]ListTemplates()=>Workspace.Templates.ToArray();
     [McpServerTool(Name="list_games"),Description("List the games in this workspace.")]
-    public string[] ListGames()=>Workspace.Games();
+    public string[]ListGames()=>Workspace.Games();
     [McpServerTool(Name="create_game"),Description("Create a new editable game from ThirdPerson, FirstPerson, TopDown or Vehicle.")]
     public GameInfo CreateGame(string name,string template)=>Workspace.Create(name,template);
     [McpServerTool(Name="inspect_game"),Description("List the game's C# and scene documents and report template asset availability.")]
@@ -33,9 +31,9 @@ internal sealed class GameTools(GameWorkspace Workspace) {
     [McpServerTool(Name="save_document"),Description("Save a C# or scene document. Supply the revision from read_document or 'new' for a new document.")]
     public Document SaveDocument(string name,string path,string text,string revision)=>Workspace.Save(name,path,text,revision);
     [McpServerTool(Name="build_game"),Description("Compile the game with the .NET SDK. Inspect ExitCode and Output for compiler and ECS generator diagnostics.")]
-    public Task<BuildResult> BuildGame(string name,CancellationToken token,[Description("Windows, Android (native APK), AndroidVulkan (Vulkan APK), or Browser (WebGPU site).")]string target="Windows")=>Workspace.Build(name,token,target);
+    public Task<BuildResult>BuildGame(string name,CancellationToken token,[Description("Windows, Android (native APK), AndroidVulkan (Vulkan APK), or Browser (WebGPU site).")]string target="Windows")=>Workspace.Build(name,token,target);
     [McpServerTool(Name="playtest_game"),Description("Run a Windows WARP playtest. Return a PNG and a report with the game's physics storage profile, active reference frame, sampled contact positions and float32 conversion error. Input format: W@1-8;Space@4-5.")]
-    public async Task<CallToolResult> PlaytestGame(string name,int frames=12,string input="",CancellationToken token=default){
+    public async Task<CallToolResult>PlaytestGame(string name,int frames=12,string input="",CancellationToken token=default){
         var Result=await Playtest.Run(Workspace,name,frames,input,token);
         return new CallToolResult{Content=[
             new TextContentBlock{Text=JsonSerializer.Serialize(Result)},
@@ -45,19 +43,19 @@ internal sealed class GameTools(GameWorkspace Workspace) {
     [McpServerTool(Name="scene_outline"),Description("Get stable node IDs, names, parent IDs and the scene revision without loading the entire scene into context.")]
     public object SceneOutline(string name,string path){
         var Doc=Workspace.Read(name,path);
-        return new {Doc.Revision,Nodes=SceneEditing.Outline(Doc)};
+        return new{Doc.Revision,Nodes=SceneEditing.Outline(Doc)};
     }
     [McpServerTool(Name="inspect_node"),Description("Read one scene node and its components using its stable ID.")]
     public object InspectNode(string name,string path,string id){
         var Doc=Workspace.Read(name,path);
         var Node=SceneEditing.Inspect(Doc,id);
-        return new {Doc.Revision,Id=id,Name=(string?)Node["name"],Components=Node["components"]};
+        return new{Doc.Revision,Id=id,Name=(string?)Node["name"],Components=Node["components"]};
     }
     [McpServerTool(Name="add_floor"),Description("Add a box-shaped floor at the scene root. Return the new node ID and scene revision.")]
     public object AddFloor(string name,string path,string revision){
-        var (Text,Id)=SceneEditing.AddFloor(Workspace.Read(name,path));
+        var(Text,Id)=SceneEditing.AddFloor(Workspace.Read(name,path));
         var Saved=Workspace.Save(name,path,Text,revision);
-        return new {Saved.Revision,Id};
+        return new{Saved.Revision,Id};
     }
     [McpServerTool(Name="add_box_collider"),Description("Add a box Collider to a scene node. Supply its stable ID and the current scene revision.")]
     public string AddBoxCollider(string name,string path,string revision,string id){

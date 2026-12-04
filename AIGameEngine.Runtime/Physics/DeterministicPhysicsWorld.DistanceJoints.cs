@@ -1,26 +1,21 @@
 using AIGameEngine.Entities;
 using AIGameEngine.Numerics;
-
 namespace AIGameEngine.Runtime.Physics;
-
 /// <summary>同じ参照座標系を使う2剛体の接続。オフセットは剛体のローカル物理寸法。</summary>
 public readonly record struct PhysicsDistanceJoint(ulong StableId,Entity First,Entity Second,
     Logical.Vector3 FirstOffset,Logical.Vector3 SecondOffset,LogicalScalar RestLength,LogicalScalar Stabilization);
-
-public sealed partial class DeterministicPhysicsWorld {
-    private PhysicsDistanceJoint[] DistanceJoints=[];
+public sealed partial class DeterministicPhysicsWorld{
+    private PhysicsDistanceJoint[]DistanceJoints=[];
     private int DistanceJointIterations=8;
-    private readonly Dictionary<Entity,int> DistanceJointIndices=[];
-    private Body[] DistanceJointBodies=[];
-    private Physics<LogicalScalar>.DistanceConstraintBody[] DistanceJointPoses=[];
-    private Physics<LogicalScalar>.DistanceAnchorMotion[] DistanceJointMotion=[],DistanceJointWorking=[];
-    private Physics<LogicalScalar>.DistanceConstraintLink[] DistanceJointLinks=[];
-
+    private readonly Dictionary<Entity,int>DistanceJointIndices=[];
+    private Body[]DistanceJointBodies=[];
+    private Physics<LogicalScalar>.DistanceConstraintBody[]DistanceJointPoses=[];
+    private Physics<LogicalScalar>.DistanceAnchorMotion[]DistanceJointMotion=[],DistanceJointWorking=[];
+    private Physics<LogicalScalar>.DistanceConstraintLink[]DistanceJointLinks=[];
     /// <summary>直近のサブステップで拘束群を解けたか。拘束が未実行または未登録の場合は null。</summary>
-    public bool? LastDistanceJointSolve { get; private set; }
-
+    public bool?LastDistanceJointSolve{get;private set;}
     /// <summary>次の固定ステップから使う距離ジョイントを設定する。空の入力で登録を解除する。</summary>
-    public void ConfigureDistanceJoints(ReadOnlySpan<PhysicsDistanceJoint> Joints,int Iterations=8){
+    public void ConfigureDistanceJoints(ReadOnlySpan<PhysicsDistanceJoint>Joints,int Iterations=8){
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(Iterations);
         if(Iterations==this.DistanceJointIterations&&Joints.SequenceEqual(this.DistanceJoints)){return;}
         var Sorted=Joints.ToArray();
@@ -43,7 +38,6 @@ public sealed partial class DeterministicPhysicsWorld {
         this.DistanceJointIterations=Iterations;
         this.LastDistanceJointSolve=null;
     }
-
     private void SolveDistanceJoints(ulong Tick,LogicalScalar Seconds){
         if(this.DistanceJoints.Length==0){return;}
         this.LastDistanceJointSolve=false;
@@ -90,11 +84,10 @@ public sealed partial class DeterministicPhysicsWorld {
             Array.Clear(this.DistanceJointBodies,0,this.DistanceJointIndices.Count);
         }
     }
-
     private bool TryAddDistanceJointBody(Entity Entity,out int Index){
         if(this.DistanceJointIndices.TryGetValue(Entity,out Index)){return true;}
         if(!this.StableIdByEntity.TryGetValue(Entity,out var Id)||!this.Bodies.TryGetValue(Id,out var Body)||Body.Faulted
-            ||Body.RigidBody is { MotionType:PhysicsMotionType.Kinematic }||Body.PrescribedTerrain.HasValue||Body.TerrainOwner!=null){
+            ||Body.RigidBody is{MotionType:PhysicsMotionType.Kinematic}||Body.PrescribedTerrain.HasValue||Body.TerrainOwner!=null){
             return false;
         }
         var Fixed=Body.RigidBody==null;

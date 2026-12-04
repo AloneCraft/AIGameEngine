@@ -1,6 +1,6 @@
 using System.Numerics;
 namespace AIGameEngine.Numerics;
-internal interface IFixedMathScalar<T>:IAdditionOperators<T,T,T>,ISubtractionOperators<T,T,T>,IMultiplyOperators<T,T,T>,IDivisionOperators<T,T,T>,IModulusOperators<T,T,T>,IUnaryNegationOperators<T,T>,IComparisonOperators<T,T,bool> where T:struct,IFixedMathScalar<T> {
+internal interface IFixedMathScalar<T>:IAdditionOperators<T,T,T>,ISubtractionOperators<T,T,T>,IMultiplyOperators<T,T,T>,IDivisionOperators<T,T,T>,IModulusOperators<T,T,T>,IUnaryNegationOperators<T,T>,IComparisonOperators<T,T,bool>where T:struct,IFixedMathScalar<T>{
     bool IsZero{get;}
     static abstract int FractionalPrecision{get;}
     static abstract T Zero{get;}

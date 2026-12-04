@@ -2,22 +2,20 @@ using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Input;
 using AIGameEngine.Authoring;
-
 namespace AIGameEngine.Studio;
-
 public sealed partial class StudioPage{
     private readonly CubeViewport NavigationPreview=new(){Animate=false};
-    private Microsoft.UI.Xaml.Input.Pointer? TouchOrbitPointer;
+    private Microsoft.UI.Xaml.Input.Pointer?TouchOrbitPointer;
     private Windows.Foundation.Point TouchOrbitStart,TouchOrbitLast;
     private bool TouchOrbiting;
     private readonly ViewportTransformShortcut TransformShortcuts=new();
-    private string[] LibraryFiles=[];
-    private string? OpenScenePath;
-    private Document? ViewportDocument;
-    private ScenePreviewGeometry? SceneGeometry;
-    private CancellationTokenSource? ViewportLoad;
-    private enum StudioMode { Scene, Code, Specification, Assets, Ai }
-    private enum DetailsTab { Details, Hierarchy, Ecs }
+    private string[]LibraryFiles=[];
+    private string?OpenScenePath;
+    private Document?ViewportDocument;
+    private ScenePreviewGeometry?SceneGeometry;
+    private CancellationTokenSource?ViewportLoad;
+    private enum StudioMode{Scene,Code,Specification,Assets,Ai}
+    private enum DetailsTab{Details,Hierarchy,Ecs}
     private StudioMode ActiveMode;
     private DetailsTab ActiveDetails;
     private bool FileProjectSelected;
@@ -25,9 +23,9 @@ public sealed partial class StudioPage{
     private bool UpdatingDetails;
     private double ProjectWidth=236;
     private double DetailsWidth=332;
-    private string? LastCodePath;
-    private string? LastSpecificationPath;
-    private readonly Dictionary<string,string> LastSceneNodes=new(StringComparer.Ordinal);
+    private string?LastCodePath;
+    private string?LastSpecificationPath;
+    private readonly Dictionary<string,string>LastSceneNodes=new(StringComparer.Ordinal);
     private static bool IsScenePath(string PathName)=>PathName.StartsWith("Scenes/",StringComparison.OrdinalIgnoreCase)
         &&PathName.EndsWith(".json",StringComparison.OrdinalIgnoreCase);
     internal void ClearViewportInput(){
@@ -35,7 +33,6 @@ public sealed partial class StudioPage{
         this.TouchOrbiting=false;
         this.NavigationPreview.ClearInput();
     }
-
     private void InitializeViewport(){
         AutomationProperties.SetName(this.NavigationPreview.InputHost,"シーンビューポート");
         this.NavigationPreview.KeyboardCommand=Key=>{
@@ -96,7 +93,6 @@ public sealed partial class StudioPage{
         this.SetViewportMode(true);
         this.WorkspaceGrid.SizeChanged+=(_,_)=>this.UpdatePanelWidths();
     }
-
     private void MoveViewportPointer(object Sender,PointerRoutedEventArgs Args){
         if(this.TouchOrbitPointer?.PointerId==Args.Pointer.PointerId){
             var Position=Args.GetCurrentPoint(this.NavigationPreview.InputHost).Position;
@@ -115,7 +111,6 @@ public sealed partial class StudioPage{
         }
         this.MoveGizmoDrag(Sender,Args);
     }
-
     private void EndViewportPointer(object Sender,PointerRoutedEventArgs Args){
         if(this.TouchOrbitPointer?.PointerId==Args.Pointer.PointerId){
             var Position=Args.GetCurrentPoint(this.NavigationPreview.InputHost).Position;
@@ -128,42 +123,39 @@ public sealed partial class StudioPage{
         }
         this.EndGizmoDrag(Sender,Args);
     }
-
-    private (ScenePreviewGeometry Geometry,string Id,System.Numerics.Vector3 Position)? PlacementHit;
-    private System.Numerics.Vector3? SelectedSurfacePosition=>
-        this.PlacementHit is { } Hit&&ReferenceEquals(Hit.Geometry,this.SceneGeometry)&&Hit.Id==this.ActiveNodeId
+    private(ScenePreviewGeometry Geometry,string Id,System.Numerics.Vector3 Position)?PlacementHit;
+    private System.Numerics.Vector3?SelectedSurfacePosition=>
+        this.PlacementHit is{}Hit&&ReferenceEquals(Hit.Geometry,this.SceneGeometry)&&Hit.Id==this.ActiveNodeId
             ?Hit.Position:null;
     private void SelectViewportNode(Windows.Foundation.Point Position){
-        if(this.SceneGeometry is not { } Geometry){return;}
+        if(this.SceneGeometry is not{}Geometry){return;}
         var Ray=this.NavigationPreview.PointerRay(Position);
         this.PlacementHit=null;
-        if(Geometry.PickHit(Ray.Origin,Ray.Direction,Ray.Near,Ray.Far) is not { } Hit){return;}
+        if(Geometry.PickHit(Ray.Origin,Ray.Direction,Ray.Near,Ray.Far)is not{}Hit){return;}
         var Id=Hit.Id;
         this.PlacementHit=(Geometry,Id,Ray.Origin+Ray.Direction*Hit.Distance);
         var Match=this.Nodes.Items.OfType<Grid>().FirstOrDefault(Row=>Row.Tag is SceneEntry Node&&Node.Id==Id);
         if(Match!=null){this.Nodes.SelectedItem=Match;}
     }
-
     private void ShowViewport(object Sender,RoutedEventArgs Args){
         this.Command(Sender,()=>{
-            if(this.OpenScenePath is { } ScenePath&&this.Current?.Path!=ScenePath){this.OpenProjectFile(ScenePath);}
+            if(this.OpenScenePath is{}ScenePath&&this.Current?.Path!=ScenePath){this.OpenProjectFile(ScenePath);}
             this.SetViewportMode(true);
-            if(this.Current is { } Doc&&IsScenePath(Doc.Path)){
+            if(this.Current is{}Doc&&IsScenePath(Doc.Path)){
                 this.FlushInspector();
                 this.RefreshSceneViewport(Doc with{Text=this.Code.Text});
             }
             this.NavigationPreview.InputHost.Focus(FocusState.Programmatic);
         });
     }
-
-    private async void RefreshSceneViewport(Document? Doc,bool Reload=false){
+    private async void RefreshSceneViewport(Document?Doc,bool Reload=false){
         if(this.Lifetime.IsCancellationRequested||(!Reload&&Doc==this.ViewportDocument)){return;}
         this.PlacementHit=null;
         if(Reload||Doc!=this.ViewportDocument){this.CancelGizmoDrag();this.ClearPhysicsOverlay();}
         this.ViewportLoad?.Cancel();
         var Frame=Doc?.Path!=this.ViewportDocument?.Path||this.SceneGeometry?.Vertices.Length is null or 0;
         this.ViewportDocument=Doc;
-        if(Doc==null||this.Game is not { } Name){
+        if(Doc==null||this.Game is not{}Name){
             this.SceneGeometry=null;
             this.NavigationPreview.ShowScene(null,default,1,false);
             this.ViewportTitle.Text="シーンビューポート";
@@ -190,8 +182,7 @@ public sealed partial class StudioPage{
             this.HighlightSceneNode();
             this.SceneNotice.Text=Geometry.MissingAssets>0?$"読み込めないモデル {Geometry.MissingAssets} 件":
                 Geometry.Vertices.Length==0?"描画できるメッシュがありません":"";
-        }catch(OperationCanceledException)when(Load.IsCancellationRequested){}
-        catch(Exception Error){
+        }catch(OperationCanceledException)when(Load.IsCancellationRequested){}catch(Exception Error){
             if(!Load.IsCancellationRequested){
                 this.ViewportDocument=null;
                 this.SceneGeometry=null;
@@ -200,10 +191,9 @@ public sealed partial class StudioPage{
             }
         }finally{if(this.ViewportLoad==Load){this.ViewportLoad=null;}}
     }
-
     private void HighlightSceneNode(){
         this.NavigationPreview.HighlightNode(
-            this.SceneGeometry is { } Geometry&&this.ActiveNodeId is { } Id?Array.IndexOf(Geometry.Nodes,Id):-1);
+            this.SceneGeometry is{}Geometry&&this.ActiveNodeId is{}Id?Array.IndexOf(Geometry.Nodes,Id):-1);
         this.UpdateDetails();
         this.DrawGizmo();
     }
@@ -218,8 +208,7 @@ public sealed partial class StudioPage{
     });
     private void SetViewportMode(bool Show)=>this.SetStudioMode(Show?StudioMode.Scene:
         IsSpecificationPath(this.Current?.Path)?StudioMode.Specification:StudioMode.Code);
-    private static bool IsSpecificationPath(string? PathName)=>PathName?.EndsWith(".md",StringComparison.OrdinalIgnoreCase)==true;
-
+    private static bool IsSpecificationPath(string?PathName)=>PathName?.EndsWith(".md",StringComparison.OrdinalIgnoreCase)==true;
     private void SetStudioMode(StudioMode Mode){
         if(Mode!=StudioMode.Specification&&this.MermaidView!=null){this.CloseMermaidPreview();}
         this.ActiveMode=Mode;
@@ -247,7 +236,6 @@ public sealed partial class StudioPage{
         this.UpdateWorkTab();
         this.UpdateDetails();
     }
-
     private void UpdateWorkTab(){
         var Title=this.ActiveMode switch{
             StudioMode.Scene=>this.ViewportTitle.Text,
@@ -257,7 +245,6 @@ public sealed partial class StudioPage{
         };
         this.WorkTabTitle.Text=this.HasChanges?$"未保存 · {Title}":Title;
     }
-
     private void SelectStudioMode(object Sender,RoutedEventArgs Args)=>this.Command(Sender,()=>{
         var Mode=Enum.Parse<StudioMode>((string)((ToggleButton)Sender).Tag);
         this.SetStudioMode(Mode);
@@ -277,29 +264,24 @@ public sealed partial class StudioPage{
             if(!IsSpecificationPath(this.Current?.Path)&&DocumentPath!=null){this.OpenProjectFile(DocumentPath);}
         }
     });
-
     private void SelectDetailsTab(object Sender,RoutedEventArgs Args)=>
         this.ShowDetails(Enum.Parse<DetailsTab>((string)((ToggleButton)Sender).Tag));
-
     private void ShowDetails(DetailsTab Tab){
         this.ActiveDetails=Tab;
         this.ChatTab.IsChecked=false;
         this.UpdateDetails();
         this.RevealPanel(this.DetailsPanelToggle);
     }
-
     private void OpenAiPane(object Sender,RoutedEventArgs Args){
         this.RevealPanel(this.DetailsPanelToggle);
         this.ChatTab.IsChecked=true;
         this.Prompt.Focus(FocusState.Programmatic);
     }
-
     private void ToggleChat(object Sender,RoutedEventArgs Args){
         if(this.ChatDock==null||this.UpdatingDetails){return;}
         this.UpdateDetails();
         if(this.ChatTab.IsChecked==true){this.Prompt.Focus(FocusState.Programmatic);}
     }
-
     private void UpdateDetails(){
         if(this.ChatDock==null){return;}
         this.UpdatingDetails=true;
@@ -321,9 +303,7 @@ public sealed partial class StudioPage{
             this.NoEntityNotice.Visibility=VisibleWhen(!Hierarchy&&this.ActiveNodeId==null);
         }finally{this.UpdatingDetails=false;}
     }
-
     private static Visibility VisibleWhen(bool Show)=>Show?Visibility.Visible:Visibility.Collapsed;
-
     private void RevealPanel(ToggleButton Panel){
         this.FocusModeToggle.IsChecked=false;
         Panel.IsChecked=true;
@@ -414,15 +394,14 @@ public sealed partial class StudioPage{
         this.AssetImportTools.Visibility=VisibleWhen(Assets);
         this.UpdateDetails();
     }
-    private void RefreshGameProject(IEnumerable<string> Paths,string? Selected){
+    private void RefreshGameProject(IEnumerable<string>Paths,string?Selected){
         if(this.GameProjectItems==null){return;}
         var VisiblePaths=Paths.ToArray();
         var Items=this.GameProjectItems.Children;
         Items.Clear();
         AddGroup("ゲーム概要",VisiblePaths.Where(IsSpecificationPath),"▤");
         AddGroup("シーン",VisiblePaths.Where(IsScenePath),"◇");
-
-        void AddGroup(string Name,IEnumerable<string> Group,string Icon){
+        void AddGroup(string Name,IEnumerable<string>Group,string Icon){
             var Rows=Group.ToArray();
             if(Rows.Length==0){return;}
             Items.Add(new TextBlock{Text=Name,FontSize=this.ContentTextSize,LineHeight=this.ContentTextSize,
@@ -451,8 +430,7 @@ public sealed partial class StudioPage{
         }
     }
     private void OpenGameProjectItem(object Sender,RoutedEventArgs Args)=>this.Command(Sender,()=>{
-        try{this.OpenProjectFile((string)((ToggleButton)Sender).Tag);}
-        finally{this.UpdateGameProjectSelection();}
+        try{this.OpenProjectFile((string)((ToggleButton)Sender).Tag);}finally{this.UpdateGameProjectSelection();}
     });
     private void UpdateGameProjectSelection(){
         foreach(var Row in this.GameProjectItems.Children.OfType<ToggleButton>()){
@@ -465,7 +443,7 @@ public sealed partial class StudioPage{
         if(this.Files!=null){this.ApplyFileFilter(this.Current?.Path);}
         if(this.AssetTree!=null&&this.AssetLibraryToggle.IsChecked==true){this.RefreshAssetLibrary();}
     }
-    private void ApplyFileFilter(string? Selected){
+    private void ApplyFileFilter(string?Selected){
         var WasSwitching=this.Switching;
         this.Switching=true;
         try{

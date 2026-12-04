@@ -1,5 +1,4 @@
 namespace AIGameEngine.Entities;
-
 /// <summary>
 /// エンジンが実行時に埋めるComponent。作者がScene DSLの<c>Components</c>へ書くことはなく、
 /// 書くとSCENE119で弾かれる(<see cref="Parent"/>/<see cref="SceneNodeTag"/>と同じ扱い)。
@@ -17,9 +16,8 @@ namespace AIGameEngine.Entities;
 /// 実装する。Scene DSLからの自動付与を受けるものは<see cref="IRuntimeComponent{TAuthored}"/>を使う。
 /// </para>
 /// </summary>
-public interface IRuntimeComponent {
+public interface IRuntimeComponent{
 }
-
 /// <summary>
 /// <typeparamref name="TAuthored"/>を宣言したNodeへ、Source Generatorが自動的に付与する実行時Component。
 /// <see cref="Parent"/>の自動付与と同じ仕組み(<c>SceneInstantiateEmitter.BuildEffectiveComponents</c>)に乗る。
@@ -30,5 +28,5 @@ public interface IRuntimeComponent {
 /// </para>
 /// </summary>
 /// <typeparam name="TAuthored">この実行時状態が随伴する、作者が宣言する側のComponent型。</typeparam>
-public interface IRuntimeComponent<TAuthored>:IRuntimeComponent where TAuthored:struct {
+public interface IRuntimeComponent<TAuthored>:IRuntimeComponent where TAuthored:struct{
 }

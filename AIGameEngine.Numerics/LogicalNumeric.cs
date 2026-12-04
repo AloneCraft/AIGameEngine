@@ -1,7 +1,7 @@
 using System.Buffers.Binary;
 namespace AIGameEngine.Numerics;
 /// <summary>選択した数値型から離散インデックス・比率・許容誤差へ接続する。</summary>
-public static class LogicalNumeric {
+public static class LogicalNumeric{
     public static LogicalScalar ParseInvariant(string Text)=>LogicalScalar.ParseInvariant(Text);
     public static string ProfileId{
         get{
@@ -10,7 +10,7 @@ public static class LogicalNumeric {
 #elif CGE_NUMERIC_DOUBLE
             return "float64";
 #else
-            return "fixed-"+LogicalScalar.TotalBits.ToString(System.Globalization.CultureInfo.InvariantCulture)+"-"+LogicalScalar.FractionalBits.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            return"fixed-"+LogicalScalar.TotalBits.ToString(System.Globalization.CultureInfo.InvariantCulture)+"-"+LogicalScalar.FractionalBits.ToString(System.Globalization.CultureInfo.InvariantCulture);
 #endif
         }
     }
@@ -34,7 +34,7 @@ public static class LogicalNumeric {
     public static long FloorToInt64(LogicalScalar Value)=>TryScaledFloorQuotient(Value,LogicalScalar.One,1,out var Result)?Result:throw new OverflowException();
     public static long FloorQuotient(LogicalScalar Value,LogicalScalar Divisor,long Scale=1)=>TryScaledFloorQuotient(Value,Divisor,Scale,out var Result)?Result:throw new OverflowException();
     public static long FloorQuotientClamped(LogicalScalar Value,LogicalScalar Divisor,long Scale=1){
-        if(!(Divisor>LogicalScalar.Zero)){ throw new ArgumentOutOfRangeException(nameof(Divisor)); }
+        if(!(Divisor>LogicalScalar.Zero)){throw new ArgumentOutOfRangeException(nameof(Divisor));}
 #if CGE_NUMERIC_FLOAT || CGE_NUMERIC_DOUBLE
         if(!LogicalScalar.IsFinite(Value)||!LogicalScalar.IsFinite(Divisor)){ throw new ArgumentOutOfRangeException(nameof(Value)); }
 #endif
@@ -57,13 +57,13 @@ public static class LogicalNumeric {
     }
     public static bool TryDivRemFloor(LogicalScalar Value,LogicalScalar Divisor,out long Quotient,out LogicalScalar Remainder){
         Remainder=default;
-        if(!TryScaledFloorQuotient(Value,Divisor,1,out Quotient)){ return false; }
-        var Rest=Value%Divisor;if(Rest<LogicalScalar.Zero){ Rest+=Divisor; }
+        if(!TryScaledFloorQuotient(Value,Divisor,1,out Quotient)){return false;}
+        var Rest=Value%Divisor;if(Rest<LogicalScalar.Zero){Rest+=Divisor;}
         Remainder=Rest;return true;
     }
     public static LogicalScalar ScaleByRatio(LogicalScalar Value,long Numerator,long Denominator)=>TryScaleByRatio(Value,Numerator,Denominator,out var Result)?Result:throw new OverflowException();
     public static bool TryScaleByRatio(LogicalScalar Value,long Numerator,long Denominator,out LogicalScalar Result){
-        Result=default;if(Denominator==0){ return false; }
+        Result=default;if(Denominator==0){return false;}
 #if CGE_NUMERIC_FLOAT || CGE_NUMERIC_DOUBLE
         return LogicalScalar.TryMultiply(Value,(LogicalScalar)Numerator/(LogicalScalar)Denominator,out Result);
 #else
@@ -73,9 +73,9 @@ public static class LogicalNumeric {
         Span<ulong>Product=stackalloc ulong[4];
         Span<ulong>Quotient=stackalloc ulong[4];
         Span<ulong>Output=stackalloc ulong[LogicalScalar.SerializedSize/8];
-        if(!FixedArithmetic.TryMultiply(A,N,0,Product)||!FixedArithmetic.TryDivide(Product,D,0,Quotient)||!FixedArithmetic.TryRescale(Quotient,LogicalScalar.FractionalBits,LogicalScalar.FractionalBits,Output)){ return false; }
+        if(!FixedArithmetic.TryMultiply(A,N,0,Product)||!FixedArithmetic.TryDivide(Product,D,0,Quotient)||!FixedArithmetic.TryRescale(Quotient,LogicalScalar.FractionalBits,LogicalScalar.FractionalBits,Output)){return false;}
         Span<byte>Bytes=stackalloc byte[LogicalScalar.SerializedSize];
-        for(var Index=0;Index<Output.Length;Index++){ BinaryPrimitives.WriteUInt64LittleEndian(Bytes[(Index*8)..],Output[Index]); }
+        for(var Index=0;Index<Output.Length;Index++){BinaryPrimitives.WriteUInt64LittleEndian(Bytes[(Index*8)..],Output[Index]);}
         return LogicalScalar.TryReadLittleEndian(Bytes,out Result);
 #endif
     }
@@ -83,8 +83,8 @@ public static class LogicalNumeric {
     private static void CopyDigits(LogicalScalar Value,Span<ulong>Output){
         Span<byte>Bytes=stackalloc byte[LogicalScalar.SerializedSize];Value.WriteLittleEndian(Bytes);
         Output.Fill((Bytes[^1]&0x80)!=0?ulong.MaxValue:0);
-        for(var Index=0;Index<Bytes.Length/8;Index++){ Output[Index]=BinaryPrimitives.ReadUInt64LittleEndian(Bytes[(Index*8)..]); }
+        for(var Index=0;Index<Bytes.Length/8;Index++){Output[Index]=BinaryPrimitives.ReadUInt64LittleEndian(Bytes[(Index*8)..]);}
     }
-    private static void Integer(long Value,Span<ulong>Output){ Output.Fill(Value<0?ulong.MaxValue:0);Output[0]=unchecked((ulong)Value); }
+    private static void Integer(long Value,Span<ulong>Output){Output.Fill(Value<0?ulong.MaxValue:0);Output[0]=unchecked((ulong)Value);}
 #endif
 }

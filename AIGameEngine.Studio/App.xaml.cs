@@ -1,19 +1,15 @@
 using AIGameEngine.Authoring;
 using Microsoft.UI.Xaml;
-
 namespace AIGameEngine.Studio;
-
 public sealed partial class App:Application{
-    private readonly WorkspaceOptions? Options;
-    private readonly string? InitialGame;
-    private Window? StudioWindow;
-
-    internal App(WorkspaceOptions? Options=null,string? InitialGame=null){
+    private readonly WorkspaceOptions?Options;
+    private readonly string?InitialGame;
+    private Window?StudioWindow;
+    internal App(WorkspaceOptions?Options=null,string?InitialGame=null){
         this.Options=Options;
         this.InitialGame=InitialGame;
         this.InitializeComponent();
     }
-
     protected override void OnLaunched(LaunchActivatedEventArgs Args){
         if(this.Options==null){
             var Page=new ViewportCheckPage();

@@ -16,9 +16,7 @@ using MeshData=AIGameEngine.Runtime.Android.AndroidIndexedMesh;
 using MeshData=float[];
 using AIGameEngine.Runtime.Windows;
 #endif
-
 namespace AIGameEngine.Runtime.Portable;
-
 internal sealed record PortableDraw(int Mesh,Matrix4x4 Pose,Vector4 Color,Matrix4x4 GridPose,StageWorldGrid Grid,bool CastsShadow,bool VisibleToCamera,
     float Roughness,float Metallic,uint MeshRevision=0){
 #if CGE_PLATFORM_ANDROID
@@ -38,26 +36,25 @@ internal sealed record AndroidBaseColor(IReadOnlyList<Vector2> Uvs,RenderTexture
 #endif
 #endif
 internal readonly record struct PortableIndirectInput(GlobalIlluminationSettings Volume,Matrix4x4 EyeToWorld,Vector3 Toward,Vector3 Radiance);
-internal sealed record PortableFrame(PortableScene Scene,PortableDraw[] Draws,Camera Camera,Vector3 TowardLight,Vector3 Sun,Vector3 Ambient,Vector3 LowerAmbient,
-    Vector3 WorldUp,Vector3 WorldRight,float? ShadowBiasMeters,Vector3? AtmosphereRadiance,bool UnrealFilmic,
-    ExposureSettings? AutoExposure){
-    internal PortableShadowView? ShadowView { get;init; }
-    internal AmbientOcclusionSettings? AmbientOcclusion { get;init; }
-    internal float VignetteIntensity { get;init; }
-    internal StageLocalLight[] LocalLights { get;init; }=[];
-    internal StageLocalShadowAllocation[] LocalShadowAllocations { get;init; }=[];
-    internal Matrix4x4[] PointFaces { get;init; }=[];
-    internal float LocalExposure { get;init; }
-    internal PortableIndirectInput? IndirectInput { get;init; }
-    internal PhysicalHeightFogSettings? Fog { get;init; }
-    internal float AtmosphereAltitudeMeters { get;init; }
-    internal float AtmosphereExposure { get;init; }
-    internal SkyAtmosphereSettings? Atmosphere { get;init; }
-    internal VolumetricCloudSettings? Clouds { get;init; }
-    internal Vector3 AtmosphereSun { get;init; }
+internal sealed record PortableFrame(PortableScene Scene,PortableDraw[]Draws,Camera Camera,Vector3 TowardLight,Vector3 Sun,Vector3 Ambient,Vector3 LowerAmbient,
+    Vector3 WorldUp,Vector3 WorldRight,float?ShadowBiasMeters,Vector3?AtmosphereRadiance,bool UnrealFilmic,
+    ExposureSettings?AutoExposure){
+    internal PortableShadowView?ShadowView{get;init;}
+    internal AmbientOcclusionSettings?AmbientOcclusion{get;init;}
+    internal float VignetteIntensity{get;init;}
+    internal StageLocalLight[]LocalLights{get;init;}=[];
+    internal StageLocalShadowAllocation[]LocalShadowAllocations{get;init;}=[];
+    internal Matrix4x4[]PointFaces{get;init;}=[];
+    internal float LocalExposure{get;init;}
+    internal PortableIndirectInput?IndirectInput{get;init;}
+    internal PhysicalHeightFogSettings?Fog{get;init;}
+    internal float AtmosphereAltitudeMeters{get;init;}
+    internal float AtmosphereExposure{get;init;}
+    internal SkyAtmosphereSettings?Atmosphere{get;init;}
+    internal VolumetricCloudSettings?Clouds{get;init;}
+    internal Vector3 AtmosphereSun{get;init;}
 }
-
-internal sealed partial class PortableScene {
+internal sealed partial class PortableScene{
     private sealed record Part(int Mesh,Matrix4x4 Local,Vector4 Color,StageWorldGrid Grid=default,float Roughness=1f,float Metallic=0f,uint Revision=0){
 #if CGE_PLATFORM_BROWSER
         internal int BaseColorTexture { get;init; }
@@ -65,11 +62,11 @@ internal sealed partial class PortableScene {
         internal AndroidBaseColor? BaseColor { get;init; }
 #endif
     }
-    private readonly Dictionary<PrimitiveType,Part[]> Primitives=[];
-    private readonly Dictionary<string,Part[]> Models=new(StringComparer.Ordinal);
-    private readonly Dictionary<(string Path,int Fragment,Vector3 Outer,Vector3 Interior),Part[]> Fragments=[];
-    private readonly List<MeshData> Geometry=[];
-    private readonly List<PortableReceiverMesh> Receivers=[];
+    private readonly Dictionary<PrimitiveType,Part[]>Primitives=[];
+    private readonly Dictionary<string,Part[]>Models=new(StringComparer.Ordinal);
+    private readonly Dictionary<(string Path,int Fragment,Vector3 Outer,Vector3 Interior),Part[]>Fragments=[];
+    private readonly List<MeshData>Geometry=[];
+    private readonly List<PortableReceiverMesh>Receivers=[];
     private uint ProceduralRevision;
 #if CGE_PLATFORM_ANDROID
     private readonly Dictionary<int,PortableProceduralMesh> ProceduralMeshes=[];
@@ -81,15 +78,15 @@ internal sealed partial class PortableScene {
     internal int IndirectLightRevision { get;private set; }
     internal PortableSurfaceSkyOcclusion SurfaceSkyOcclusion { get; }=new();
 #endif
-    private readonly List<PortableDraw> Draws=[];
+    private readonly List<PortableDraw>Draws=[];
     private Matrix4x4 View=Matrix4x4.Identity;
     private Camera Camera=new();
-    private DirectionalLightSubmission? DirectionalLight;
-    private (SkyAtmosphereSettings Atmosphere,float Altitude,Vector3 Direction,Vector3 Value)? DirectionalTransmittance;
+    private DirectionalLightSubmission?DirectionalLight;
+    private(SkyAtmosphereSettings Atmosphere,float Altitude,Vector3 Direction,Vector3 Value)?DirectionalTransmittance;
     private readonly StageLightSubmissions LocalLighting=new();
     internal float FovYRadians=>this.Camera.FovYRadians;
-    internal PortableFrame? Latest { get;private set; }
-    private static (string Directory,ModelAssetBundle.PortableCatalog Catalog)? ModelCatalog;
+    internal PortableFrame?Latest{get;private set;}
+    private static(string Directory,ModelAssetBundle.PortableCatalog Catalog)?ModelCatalog;
     internal static void OpenContent(string Root){
         var Models=Path.Combine(Root,"Content","Models");
         Directory.CreateDirectory(Models);
@@ -105,7 +102,7 @@ internal sealed partial class PortableScene {
         ModelCatalog=(ContentRoot.ModelDirectory,new(ContentRoot.ModelDirectory));
     }
     internal static Task<ModelAssetBundle>OpenModelBundle(string SourceUri)=>
-        ModelCatalog is { } Snapshot&&Snapshot.Directory==ContentRoot.ModelDirectory
+        ModelCatalog is{}Snapshot&&Snapshot.Directory==ContentRoot.ModelDirectory
             ?Snapshot.Catalog.OpenAsync(SourceUri)
             :ModelAssetBundle.OpenPortableAsync(ContentRoot.ModelDirectory,SourceUri);
 #if CGE_PLATFORM_BROWSER
@@ -156,7 +153,7 @@ internal sealed partial class PortableScene {
         lock(this.Geometry){return this.Bounds[Index];}
 #endif
     }
-    private int Store(IReadOnlyList<Vector3> Positions,IReadOnlyList<Vector3> Normals,IReadOnlyList<uint> Indices,int Replace=-1){
+    private int Store(IReadOnlyList<Vector3>Positions,IReadOnlyList<Vector3>Normals,IReadOnlyList<uint>Indices,int Replace=-1){
 #if CGE_PLATFORM_ANDROID
         var Data=MeshData.Create(Positions,Normals,Indices);
         var Receiver=new PortableReceiverMesh(Data.Vertices,Data.Indices16,Data.Indices32);
@@ -226,14 +223,14 @@ internal sealed partial class PortableScene {
         var Path=ContentRoot.Resolve(Fragment.AssetPath);
         var Key=(Path,Fragment.Fragment,Fragment.OuterColor,Fragment.InteriorColor);
         if(!this.Fragments.TryGetValue(Key,out var Parts)){
-            if(RuntimeCutVisualCache.Find(Path,Fragment.Fragment) is { } Visuals){
+            if(RuntimeCutVisualCache.Find(Path,Fragment.Fragment)is{}Visuals){
                 Parts=[..Visuals.Select(Visual=>this.CreateModelPart(Visual.Mesh,Visual.Material,Visual.Local,
                     this.Store(Visual.Mesh.Positions,Visual.Mesh.Normals,Visual.Mesh.Indices)))];
             }else{
                 if(!PrefractureAssetCache.TryGet(Path,out var Asset,out _)||(uint)Fragment.Fragment>=(uint)Asset.Meshes.Count){return;}
                 List<Part>Built=[];
-                foreach(byte Slot in (ReadOnlySpan<byte>)[FractureMesh.OuterSlot,FractureMesh.InteriorSlot]){
-                    if(FragmentMeshBuilder.Build(Asset,Fragment.Fragment,Slot) is not { } Mesh){continue;}
+                foreach(byte Slot in(ReadOnlySpan<byte>)[FractureMesh.OuterSlot,FractureMesh.InteriorSlot]){
+                    if(FragmentMeshBuilder.Build(Asset,Fragment.Fragment,Slot)is not{}Mesh){continue;}
                     var Color=Slot==FractureMesh.OuterSlot?Fragment.OuterColor:Fragment.InteriorColor;
                     Built.Add(new(this.Store(Mesh.Positions,Mesh.Normals,Mesh.Indices),Matrix4x4.Identity,new(Color,1),
                         Roughness:Slot==FractureMesh.OuterSlot?.8f:.95f));
@@ -247,7 +244,7 @@ internal sealed partial class PortableScene {
     internal void PrepareModel(ModelAsset Asset){
         if(!string.IsNullOrEmpty(Asset.Path)){this.GetModel(Asset.Path);}
     }
-    private Part[] GetModel(string PathName){
+    private Part[]GetModel(string PathName){
         if(!this.Models.TryGetValue(PathName,out var Parts)){
             var Meshes=new List<StageMeshCreateInfo>();var Materials=new List<StageMaterialCreateInfo>();
             var Model=StageSceneDataBuilder.LoadAsset(ContentRoot.Resolve(PathName),Meshes,Materials,Portable:true
@@ -275,11 +272,11 @@ internal sealed partial class PortableScene {
 #endif
         return Part;
     }
-    private void Add(Entity Entity,EngineHost Host,Part[] Parts){
+    private void Add(Entity Entity,EngineHost Host,Part[]Parts){
         if(RuntimeWorldTransform.TryGetCameraRelativeMatrix(Entity,Host.World,Host,out var Relative,out _)!=FixedTransformStatus.Success){return;}
         this.Add(Entity,Host,Parts,Relative);
     }
-    private void Add(Entity Entity,EngineHost Host,Part[] Parts,Matrix4x4 Relative
+    private void Add(Entity Entity,EngineHost Host,Part[]Parts,Matrix4x4 Relative
 #if CGE_PLATFORM_ANDROID
         ,AndroidSkinInstance? SkinInstance=null,Matrix4x4[]? Palette=null
 #endif
@@ -295,8 +292,7 @@ internal sealed partial class PortableScene {
             var GridPose=Pose;
             var Grid=P.Grid;
             if(Grid.GridSizeMeters>0){
-                if(Grid.AnchorToObject){GridPose.Translation-=Relative.Translation;}
-                else if(LogicalScalar.TryFromSingle(Grid.GridSizeMeters,out var Cell)&&Cell>LogicalScalar.Zero){
+                if(Grid.AnchorToObject){GridPose.Translation-=Relative.Translation;}else if(LogicalScalar.TryFromSingle(Grid.GridSizeMeters,out var Cell)&&Cell>LogicalScalar.Zero){
                     var Camera=Host.CameraFrameLocalOrigin;
                     GridPose.Translation+=new Vector3(EngineHost.ReduceToGridCell(Camera.M41,Cell),
                         EngineHost.ReduceToGridCell(Camera.M42,Cell),EngineHost.ReduceToGridCell(Camera.M43,Cell));
@@ -324,7 +320,7 @@ internal sealed partial class PortableScene {
         }
     }
     internal void AddDirectionalLight(DirectionalLightSubmission Light){
-        if(this.DirectionalLight is not { } Previous||Light.IsAtmosphereSun&&!Previous.IsAtmosphereSun){
+        if(this.DirectionalLight is not{}Previous||Light.IsAtmosphereSun&&!Previous.IsAtmosphereSun){
             this.DirectionalLight=Light;
         }
     }
@@ -335,23 +331,23 @@ internal sealed partial class PortableScene {
     internal PortableFrame Submit(EnvironmentCollection Environment,EngineHost Host){
         var Toward=Vector3.Normalize(new Vector3(.3f,.8f,-.5f));
         var Sun=new Vector3(.64f);
-        if(this.DirectionalLight is { } Light){
+        if(this.DirectionalLight is{}Light){
             Toward=-Vector3.Normalize(Light.Forward);
             Sun=new Vector3(Light.Color.R,Light.Color.G,Light.Color.B)*(.64f*Math.Clamp(Light.Illuminance.Lux/6,0,4));
         }
         var Ambient=.36f*(Environment.SkyLight?.Intensity is float Sky&&float.IsFinite(Sky)?Math.Clamp(Sky,0,4):1);
         var Post=Environment.PostProcess;
         var Exposure=ExposureSettings.PreviewScale(Post?.ExposureCompensation??0,
-            Post is { ExposureMethod:ExposureMethod.Manual } Manual?Manual.MinEv100:null);
+            Post is{ExposureMethod:ExposureMethod.Manual}Manual?Manual.MinEv100:null);
         var Filmic=Post?.ToneMapper==ToneMapperKind.UnrealFilmic;
-        if(Filmic&&this.DirectionalLight is { } AuthoredSun){
+        if(Filmic&&this.DirectionalLight is{}AuthoredSun){
             Sun=new Vector3(AuthoredSun.Color.R,AuthoredSun.Color.G,AuthoredSun.Color.B)*(AuthoredSun.Illuminance.Lux/MathF.PI);
         }
         var PhysicalAtmosphere=Environment.BuildAtmosphere();
         var CameraAltitude=Host.CameraFrameLocalOrigin.M42.TryToSingle(out var Altitude)?Altitude:0f;
-        if(this.DirectionalLight is { IsValid:true }&&PhysicalAtmosphere is { IsValid:true } SkyAtmosphere){
+        if(this.DirectionalLight is{IsValid:true}&&PhysicalAtmosphere is{IsValid:true}SkyAtmosphere){
             // Sky scattering takes the authored illuminance separately. Only surface lighting uses this attenuation.
-            if(this.DirectionalTransmittance is not { } Cached||Cached.Atmosphere!=SkyAtmosphere||
+            if(this.DirectionalTransmittance is not{}Cached||Cached.Atmosphere!=SkyAtmosphere||
                 Cached.Altitude!=CameraAltitude||Cached.Direction!=Toward){
                 Cached=(SkyAtmosphere,CameraAltitude,Toward,AtmosphereTransmittance.Evaluate(SkyAtmosphere,CameraAltitude,Toward));
                 this.DirectionalTransmittance=Cached;
@@ -360,8 +356,8 @@ internal sealed partial class PortableScene {
         }
         var AmbientTint=Vector3.One;
         var GroundAlbedo=Vector3.Zero;
-        Vector3? AtmosphereRadiance=null;
-        if(Environment.Atmosphere is { } Atmosphere){
+        Vector3?AtmosphereRadiance=null;
+        if(Environment.Atmosphere is{}Atmosphere){
             var Rayleigh=new Vector3(Atmosphere.RayleighScatteringR,Atmosphere.RayleighScatteringG,Atmosphere.RayleighScatteringB);
             AmbientTint=PreviewAtmosphere.SkyTint(Rayleigh);
             AtmosphereRadiance=PreviewAtmosphere.Radiance(Rayleigh,Atmosphere.RayleighScatteringScale,
@@ -373,22 +369,21 @@ internal sealed partial class PortableScene {
         }
         var UpperAmbient=AmbientTint*(Ambient*Exposure);
         var LowerAmbient=UpperAmbient;
-        if(Environment.SkyLight is { } SkyLight){
+        if(Environment.SkyLight is{}SkyLight){
             var LowerRadiance=new Vector3(SkyLight.LowerHemisphereR,SkyLight.LowerHemisphereG,SkyLight.LowerHemisphereB);
             if(new SkyLightSettings(SkyLight.Intensity,LowerRadiance).IsValid){
                 // 地面は空の光を拡散反射し、下半球に設定された放射は別の光源として加える。
                 LowerAmbient=UpperAmbient*GroundAlbedo+LowerRadiance*(Ambient*Exposure);
             }
         }
-        if(Environment.AmbientLight is { } AuthoredAmbient){
+        if(Environment.AmbientLight is{}AuthoredAmbient){
             // 一様な環境光はスカイライトがある場合は両半球へ加え、単独なら既定値を置き換える。
             var Flat=AuthoredAmbient*Exposure;
-            if(Environment.SkyLight is null){UpperAmbient=LowerAmbient=Flat;}
-            else{UpperAmbient+=Flat;LowerAmbient+=Flat;}
+            if(Environment.SkyLight is null){UpperAmbient=LowerAmbient=Flat;}else{UpperAmbient+=Flat;LowerAmbient+=Flat;}
         }
-        ExposureSettings? Metering=Environment.Exposure() is { Mode:ExposureMode.AutoHistogram,IsValid:true } Settings?Settings:null;
-        AmbientOcclusionSettings? Occlusion=null;
-        if(Post is { AmbientOcclusionIntensity:>0 } OcclusionVolume){
+        ExposureSettings?Metering=Environment.Exposure()is{Mode:ExposureMode.AutoHistogram,IsValid:true}Settings?Settings:null;
+        AmbientOcclusionSettings?Occlusion=null;
+        if(Post is{AmbientOcclusionIntensity:>0}OcclusionVolume){
             var Authored=new AmbientOcclusionSettings(OcclusionVolume.AmbientOcclusionIntensity,OcclusionVolume.AmbientOcclusionRadiusMeters);
             if(Authored.IsValid){Occlusion=Authored;}
         }
@@ -396,13 +391,12 @@ internal sealed partial class PortableScene {
         this.LocalLighting.PlanLocal(LocalProjection,1,1,1,1,1);
         this.LocalLighting.PlanLocalShadows(LocalProjection);
         var Draws=this.Draws.ToArray();
-        PortableIndirectInput? IndirectInput=Environment.BuildGlobalIllumination() is { IsValid:true,Intensity:>0 } Volume
-            &&Draws.Length>0&&this.DirectionalLight is { IsValid:true }&&Sun!=Vector3.Zero
+        PortableIndirectInput?IndirectInput=Environment.BuildGlobalIllumination()is{IsValid:true,Intensity:>0}Volume
+            &&Draws.Length>0&&this.DirectionalLight is{IsValid:true}&&Sun!=Vector3.Zero
             ?new(Volume,Matrix4x4.Transpose(this.View),Toward,Sun):null;
         var Frame=new PortableFrame(this,Draws,this.Camera,Vector3.TransformNormal(Toward,this.View),Sun*Exposure,UpperAmbient,LowerAmbient,
             Vector3.TransformNormal(Vector3.UnitY,this.View),Vector3.TransformNormal(Vector3.UnitX,this.View),
-            this.DirectionalLight?.Shadow?.Bias.Meters,AtmosphereRadiance,Filmic,Metering)
-            { ShadowView=PortableShadowView.Create(Host,Matrix4x4.Transpose(this.View),Toward),AmbientOcclusion=Occlusion,
+            this.DirectionalLight?.Shadow?.Bias.Meters,AtmosphereRadiance,Filmic,Metering){ShadowView=PortableShadowView.Create(Host,Matrix4x4.Transpose(this.View),Toward),AmbientOcclusion=Occlusion,
                 LocalLights=this.LocalLighting.SelectedLocals.ToArray(),LocalShadowAllocations=this.LocalLighting.ShadowAllocations.ToArray(),
                 PointFaces=this.LocalLighting.PointShadowProjectionCount==0?[]:this.LocalLighting.PointFaceViewProjections.ToArray(),LocalExposure=Exposure,
                 IndirectInput=IndirectInput,
@@ -411,9 +405,9 @@ internal sealed partial class PortableScene {
                 AtmosphereAltitudeMeters=CameraAltitude,
                 AtmosphereExposure=Exposure,
                 Atmosphere=PhysicalAtmosphere,
-                Clouds=Environment.Clouds is { } Clouds
+                Clouds=Environment.Clouds is{}Clouds
                     ?EnvironmentCollection.ToCloudSettings(Clouds,Environment.CameraHorizontalMeters,Environment.CloudSeconds):null,
-                AtmosphereSun=this.DirectionalLight is { IsValid:true } Solar
+                AtmosphereSun=this.DirectionalLight is{IsValid:true}Solar
                     ?new Vector3(Solar.Color.R,Solar.Color.G,Solar.Color.B)*Solar.Illuminance.Lux:Vector3.Zero,
             };
 #if CGE_PLATFORM_ANDROID
@@ -445,10 +439,8 @@ internal sealed partial class PortableScene {
         this.DirectionalLight=null;
         return Frame;
     }
-
 }
-
-internal static class PortableIndirectFrame {
+internal static class PortableIndirectFrame{
     internal static void UpdateIndirect(this PortableFrame Frame,PortableIndirectLighting Lighting,in PortableIndirectInput Input){
         var Volume=Input.Volume;
         Lighting.Begin(Volume,Input.EyeToWorld,Frame.LocalExposure,Frame.Draws.Length);

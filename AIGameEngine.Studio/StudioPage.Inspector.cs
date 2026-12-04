@@ -4,13 +4,11 @@ using AIGameEngine.Authoring;
 using AIGameEngine.Import.Gltf;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls.Primitives;
-
 namespace AIGameEngine.Studio;
-
-public sealed partial class StudioPage {
-    private sealed record MemberField(string Type,string Name,JsonNode? Original,Func<JsonNode?> Read);
-    private readonly List<MemberField> Fields=[];
-    private string? ActiveNodeId;
+public sealed partial class StudioPage{
+    private sealed record MemberField(string Type,string Name,JsonNode?Original,Func<JsonNode?>Read);
+    private readonly List<MemberField>Fields=[];
+    private string?ActiveNodeId;
     private bool InspectorDirty;
     private bool ChangingNode;
     private int InspectorPreviewVersion;
@@ -32,7 +30,7 @@ public sealed partial class StudioPage {
         this.HighlightSceneNode();
     }
     private Document SceneForEdit(){
-        if(this.Current is { } Current&&IsScenePath(Current.Path)){
+        if(this.Current is{}Current&&IsScenePath(Current.Path)){
             this.FlushInspector();
             return Current with{Text=this.Code.Text};
         }
@@ -47,9 +45,9 @@ public sealed partial class StudioPage {
         this.RecordSceneEdit(Scene,Text,Id);
         this.ShowSceneDraft(Scene,Text,Id);
     }
-    private void ShowSceneDraft(Document Scene,string Text,string? Id){
-        var Saved=this.Current is { } Current&&Current.Path==Scene.Path?Current:Scene;
-        if(this.Game is { } Game&&this.ExternalSceneDrafts.TryGetValue((Game,Scene.Path),out var Draft)){Saved=Draft.Original;}
+    private void ShowSceneDraft(Document Scene,string Text,string?Id){
+        var Saved=this.Current is{}Current&&Current.Path==Scene.Path?Current:Scene;
+        if(this.Game is{}Game&&this.ExternalSceneDrafts.TryGetValue((Game,Scene.Path),out var Draft)){Saved=Draft.Original;}
         // The editor normalizes line endings. Keep the saved baseline in the same representation as Code.Text.
         var SavedDisplay=this.DisplayedText;
         if(this.Current!=Saved){
@@ -70,42 +68,42 @@ public sealed partial class StudioPage {
     }
     private void AddFloor(object Sender,RoutedEventArgs Args)=>this.Command(Sender,()=>{
         var Scene=this.SceneForEdit();
-        var (Text,Id)=SceneEditing.AddFloor(Scene);
+        var(Text,Id)=SceneEditing.AddFloor(Scene);
         this.ShowSceneEdit(Scene,Text,Id);
     });
     private void AddWall(object Sender,RoutedEventArgs Args)=>this.Command(Sender,()=>{
         var Scene=this.SceneForEdit();
-        var Local=this.SelectedSurfacePosition is { } Position
+        var Local=this.SelectedSurfacePosition is{}Position
             ?ScenePreviewGeometry.RelativeToSceneRoot(Scene.Text,Position):System.Numerics.Vector3.Zero;
-        var (Text,Id)=SceneEditing.AddWall(Scene,(decimal)Local.X,(decimal)Local.Y,(decimal)Local.Z);
+        var(Text,Id)=SceneEditing.AddWall(Scene,(decimal)Local.X,(decimal)Local.Y,(decimal)Local.Z);
         this.ShowSceneEdit(Scene,Text,Id);
     });
     private void AddParticleBurst(object Sender,RoutedEventArgs Args)=>this.Command(Sender,()=>{
         var Scene=this.SceneForEdit();
-        var (Text,Id)=SceneEditing.AddParticleBurst(Scene);
+        var(Text,Id)=SceneEditing.AddParticleBurst(Scene);
         this.ShowSceneEdit(Scene,Text,Id);
     });
     private void AddMetaball(object Sender,RoutedEventArgs Args)=>this.Command(Sender,()=>{
         var Scene=this.SceneForEdit();
-        var Local=this.SelectedSurfacePosition is { } Position
+        var Local=this.SelectedSurfacePosition is{}Position
             ?ScenePreviewGeometry.RelativeToSceneRoot(Scene.Text,Position):System.Numerics.Vector3.Zero;
-        var (Text,Id)=SceneEditing.AddMetaball(Scene,(decimal)Local.X,(decimal)Local.Y,(decimal)Local.Z);
+        var(Text,Id)=SceneEditing.AddMetaball(Scene,(decimal)Local.X,(decimal)Local.Y,(decimal)Local.Z);
         this.ShowSceneEdit(Scene,Text,Id);
     });
     private void AddBoxCollider(object Sender,RoutedEventArgs Args)=>this.Command(Sender,()=>{
-        if(this.ActiveNodeId is not { } Id){throw new InvalidOperationException("対象ノードを選択してください。");}
+        if(this.ActiveNodeId is not{}Id){throw new InvalidOperationException("対象ノードを選択してください。");}
         var Scene=this.SceneForEdit();
         this.ShowSceneEdit(Scene,SceneEditing.AddBoxCollider(Scene,Id),Id);
     });
     private void AddSwitchCourse(object Sender,RoutedEventArgs Args)=>this.Command(Sender,()=>{
         var Scene=this.SceneForEdit();
-        var Local=this.SelectedSurfacePosition is { } Position
+        var Local=this.SelectedSurfacePosition is{}Position
             ?ScenePreviewGeometry.RelativeToSceneRoot(Scene.Text,Position):System.Numerics.Vector3.Zero;
-        var (Text,Id)=SceneEditing.AddSwitchCourse(Scene,(decimal)Local.X,(decimal)Local.Y,(decimal)Local.Z);
+        var(Text,Id)=SceneEditing.AddSwitchCourse(Scene,(decimal)Local.X,(decimal)Local.Y,(decimal)Local.Z);
         this.ShowSceneEdit(Scene,Text,Id);
     });
     private async void ChooseDoorTarget(object Sender,RoutedEventArgs Args){
-        if(this.Game is not { } Game||this.ActiveNodeId is not { } Id){return;}
+        if(this.Game is not{}Game||this.ActiveNodeId is not{}Id){return;}
         try{
             var Scene=this.SceneForEdit();
             var Current=SceneEditing.DoorTargetId(SceneEditing.Inspect(Scene,Id));
@@ -117,14 +115,14 @@ public sealed partial class StudioPage {
         }catch(Exception Error){this.ShowError(Error);}
     }
     private async void AddImpactFracture(object Sender,RoutedEventArgs Args){
-        if(this.Game is not {} Game||this.ActiveNodeId is not {} Id){return;}
+        if(this.Game is not{}Game||this.ActiveNodeId is not{}Id){return;}
         var Button=(Button)Sender;
         Button.IsEnabled=false;
         try{
             this.Feedback("click",Button);
             var Scene=this.SceneForEdit();
             var Edited=SceneEditing.AddImpactFracture(Scene,Id);
-            if(SceneEditing.ImpactFractureModelPath(SceneEditing.Inspect(Scene,Id)) is {} AssetPath){
+            if(SceneEditing.ImpactFractureModelPath(SceneEditing.Inspect(Scene,Id))is{}AssetPath){
                 var PathName=ScenePreviewGeometry.FindAsset(this.Workspace.GameDirectory(Game),AssetPath)??
                     ScenePreviewGeometry.FindAsset(this.Workspace.TemplateAssetDirectory(Game),AssetPath)??
                     throw new FileNotFoundException("素材を読み込めませんでした。 "+AssetPath);
@@ -144,11 +142,10 @@ public sealed partial class StudioPage {
             this.ShowSceneEdit(Scene,Edited,Id);
             this.Status.Text=Enabled?"衝突破壊を追加しました。ゲームで Destruction を有効にしました。":"衝突破壊を追加しました。";
         }catch(OperationCanceledException)when(this.Lifetime.IsCancellationRequested){
-        }catch(Exception Error){this.ShowError(Error);}
-        finally{Button.IsEnabled=true;}
+        }catch(Exception Error){this.ShowError(Error);}finally{Button.IsEnabled=true;}
     }
     private async void ChooseDistanceJointTarget(object Sender,RoutedEventArgs Args){
-        if(this.Game is not { } Game||this.ActiveNodeId is not { } Id){return;}
+        if(this.Game is not{}Game||this.ActiveNodeId is not{}Id){return;}
         try{
             var Scene=this.SceneForEdit();
             var Target=await DistanceJointPicker.Choose(this.XamlRoot,(Style)this.Resources["CompactListRow"],this.Files.FontSize,Scene,Id);
@@ -158,7 +155,7 @@ public sealed partial class StudioPage {
         }catch(Exception Error){this.ShowError(Error);}
     }
     private async void ChooseCollisionMesh(object Sender,RoutedEventArgs Args){
-        if(this.Game is not { } Game||this.ActiveNodeId is not { } Id){return;}
+        if(this.Game is not{}Game||this.ActiveNodeId is not{}Id){return;}
         try{
             var Scene=this.SceneForEdit();
             var Node=SceneEditing.Inspect(Scene,Id);
@@ -172,10 +169,9 @@ public sealed partial class StudioPage {
             this.ShowSceneEdit(Draft,SceneEditing.SetCollisionMesh(Draft,Id,PathName),Id);
         }catch(OperationCanceledException)when(this.Lifetime.IsCancellationRequested){
         }catch(Exception Error){this.ShowError(Error);}
-
-        static IEnumerable<string> ModelPaths(string Root){
+        static IEnumerable<string>ModelPaths(string Root){
             var Assets=Path.Combine(Root,"Assets");
-            if(!Directory.Exists(Assets)){return [];}
+            if(!Directory.Exists(Assets)){return[];}
             var Options=new EnumerationOptions{RecurseSubdirectories=true,IgnoreInaccessible=true,AttributesToSkip=System.IO.FileAttributes.ReparsePoint};
             return Directory.EnumerateFiles(Assets,"*",Options)
                 .Select(File=>Path.GetRelativePath(Root,File).Replace('\\','/'))
@@ -185,7 +181,7 @@ public sealed partial class StudioPage {
     private void NodeSelected(object Sender,SelectionChangedEventArgs Args){
         if(this.ChangingNode||this.Nodes.SelectedItem is not Grid Row||Row.Tag is not SceneEntry Node||this.Current==null){return;}
         try{
-            if(!IsScenePath(this.Current.Path)&&this.OpenScenePath is { } ScenePath){
+            if(!IsScenePath(this.Current.Path)&&this.OpenScenePath is{}ScenePath){
                 this.SavePending();
                 var Scene=this.Workspace.Read(this.Game!,ScenePath);
                 var WasSwitching=this.Switching;
@@ -205,7 +201,7 @@ public sealed partial class StudioPage {
             this.EntityTitle.Text=Node.Name;
             this.HighlightSceneNode();
             this.AddBoxColliderButton.IsEnabled=true;
-            var Root=this.Nodes.Items.OfType<Grid>().FirstOrDefault(Item=>Item.Tag is SceneEntry {Parent:null})?.Tag as SceneEntry;
+            var Root=this.Nodes.Items.OfType<Grid>().FirstOrDefault(Item=>Item.Tag is SceneEntry{Parent:null})?.Tag as SceneEntry;
             this.AddImpactFractureButton.Visibility=Root!=null&&Node.Parent==Root.Id&&
                 SceneEditing.CanAddImpactFracture(Data,SceneEditing.Inspect(this.Current with{Text=this.Code.Text},Root.Id))
                 ?Visibility.Visible:Visibility.Collapsed;
@@ -220,13 +216,13 @@ public sealed partial class StudioPage {
             this.SetCollisionMeshButton.IsEnabled=SceneEditing.CanSetCollisionMesh(Data);
             this.DistanceJointButton.IsEnabled=SceneEditing.DistanceJointTargets(this.Current with{Text=this.Code.Text},Node.Id).Length!=0;
             this.DistanceJointButton.Content=SceneEditing.HasDistanceJoint(Data)?"ジョイントの接続先を変更":"距離ジョイントを追加";
-            var Mesh=(Data["components"] as JsonArray??[]).OfType<JsonObject>().FirstOrDefault(C=>
-                (string?)C["type"] is "AIGameEngine.Runtime.Windows.StaticMesh" or "AIGameEngine.Runtime.Animation.SkeletalMesh");
+            var Mesh=(Data["components"]as JsonArray??[]).OfType<JsonObject>().FirstOrDefault(C=>
+                (string?)C["type"]is"AIGameEngine.Runtime.Windows.StaticMesh"or"AIGameEngine.Runtime.Animation.SkeletalMesh");
             this.InspectEntityBlenderObject((string?)Mesh?["members"]?["AssetPath"]);
             ToolTipService.SetToolTip(this.EntityTitle,Node.Id);
-            foreach(var Component in (Data["components"] as JsonArray??[]).OfType<JsonObject>()){
+            foreach(var Component in(Data["components"]as JsonArray??[]).OfType<JsonObject>()){
                 var Type=Component["type"]!.GetValue<string>();
-                if(Type is "AIGameEngine.Runtime.Physics.Collider" or "AIGameEngine.Runtime.Physics.StaticMeshCollider"){
+                if(Type is"AIGameEngine.Runtime.Physics.Collider"or"AIGameEngine.Runtime.Physics.StaticMeshCollider"){
                     this.AddBoxColliderButton.IsEnabled=false;
                 }
                 var Body=new StackPanel{Spacing=2};
@@ -236,7 +232,7 @@ public sealed partial class StudioPage {
                     HorizontalAlignment=HorizontalAlignment.Stretch,HorizontalContentAlignment=HorizontalAlignment.Stretch};
                 ToolTipService.SetToolTip(Card,Type);
                 this.ComponentCards.Children.Add(Card);
-                var Members=Component["members"] as JsonObject??new JsonObject();
+                var Members=Component["members"]as JsonObject??new JsonObject();
                 if(!this.AddComponentForm(Body,Type,Members,Data)){
                     foreach(var Pair in Members){
                         var Read=this.PropertyField(Body,Pair.Key,Pair.Value);
@@ -250,20 +246,19 @@ public sealed partial class StudioPage {
             }
             this.UsageNode=Data;
             this.UsageHasParent=Node.Parent!=null;
-            this.UsageParent=Node.Parent is {} parentId?SceneEditing.Inspect(this.Current with{Text=this.Code.Text},parentId):null;
-            this.UsageParentHasParent=this.Nodes.Items.OfType<Grid>().Any(r=>r.Tag is SceneEntry e && e.Id==Node.Parent && e.Parent!=null);
+            this.UsageParent=Node.Parent is{}parentId?SceneEditing.Inspect(this.Current with{Text=this.Code.Text},parentId):null;
+            this.UsageParentHasParent=this.Nodes.Items.OfType<Grid>().Any(r=>r.Tag is SceneEntry e&&e.Id==Node.Parent&&e.Parent!=null);
             this.RefreshSystemUsage(force:true);
             this.Feedback("select",this.SelectedOutline);
         }catch(Exception Error){
             this.ChangingNode=true;
-            try{this.Nodes.SelectedItem=this.Nodes.Items.Cast<Grid>().FirstOrDefault(R=>((SceneEntry)R.Tag).Id==this.ActiveNodeId);}
-            finally{this.ChangingNode=false;}
+            try{this.Nodes.SelectedItem=this.Nodes.Items.Cast<Grid>().FirstOrDefault(R=>((SceneEntry)R.Tag).Id==this.ActiveNodeId);}finally{this.ChangingNode=false;}
             this.ShowError(Error);
         }
     }
-    private Func<JsonNode?> PropertyField(StackPanel Parent,string Name,JsonNode? Value,string? DisplayName=null){
+    private Func<JsonNode?>PropertyField(StackPanel Parent,string Name,JsonNode?Value,string?DisplayName=null){
         var Coordinate=StudioNumberFormat.IsCoordinateMember(Name);
-        if(Value is JsonObject Axes && Axes.Count==3 && new[]{"R","U","F"}.All(Key=>Axes[Key]?.GetValueKind()==JsonValueKind.Number||
+        if(Value is JsonObject Axes&&Axes.Count==3&&new[]{"R","U","F"}.All(Key=>Axes[Key]?.GetValueKind()==JsonValueKind.Number||
             (Coordinate&&Axes[Key]?.GetValueKind()==JsonValueKind.String))){
             Parent.Children.Add(new TextBlock{Text=Coordinate?Name+" (m)":Name,FontWeight=Microsoft.UI.Text.FontWeights.SemiBold});
             var AxesRow=new Grid{ColumnSpacing=5};
@@ -292,9 +287,9 @@ public sealed partial class StudioPage {
                 Inputs.Add(Key,AxisInput);
             }
             Parent.Children.Add(AxesRow);
-            return ()=>{
+            return()=>{
                 var Result=new JsonObject();
-                foreach(var (Key,AxisInput) in Inputs){
+                foreach(var(Key,AxisInput)in Inputs){
                     var Parsed=ReadValue(Name+"."+Key,AxisInput.Text,JsonValueKind.Number);
                     Result[Key]=Axes[Key]!.GetValueKind()==JsonValueKind.String?JsonValue.Create(AxisInput.Text):Parsed;
                 }
@@ -306,20 +301,20 @@ public sealed partial class StudioPage {
             Parent.Children.Add(new TextBlock{Text=Name,FontWeight=Microsoft.UI.Text.FontWeights.SemiBold});Parent.Children.Add(Children);
             if(Value is JsonObject Obj){
                 var Readers=Obj.Select(P=>(P.Key,Read:this.PropertyField(Children,P.Key,P.Value))).ToArray();
-                return ()=>{
+                return()=>{
                     var Result=new JsonObject();
                     foreach(var P in Readers){Result[P.Key]=P.Read();}
                     return Result;
                 };
             }
             var Items=((JsonArray)Value).Select((V,I)=>this.PropertyField(Children,"["+I+"]",V)).ToArray();
-            return ()=>new JsonArray(Items.Select(Read=>Read()).ToArray());
+            return()=>new JsonArray(Items.Select(Read=>Read()).ToArray());
         }
-        if(Value?.GetValueKind() is JsonValueKind.True or JsonValueKind.False){
+        if(Value?.GetValueKind()is JsonValueKind.True or JsonValueKind.False){
             var Field=new CheckBox{Content=DisplayName??Name,IsChecked=Value.GetValue<bool>()};Parent.Children.Add(Field);
             if(DisplayName!=null){AutomationProperties.SetName(Field,DisplayName);}
             Field.Checked+=(_,_)=>this.InspectorChanged();Field.Unchecked+=(_,_)=>this.InspectorChanged();
-            return ()=>JsonValue.Create(Field.IsChecked==true);
+            return()=>JsonValue.Create(Field.IsChecked==true);
         }
         var Kind=Value?.GetValueKind()??JsonValueKind.Null;
         var Text=Kind==JsonValueKind.String?Value!.GetValue<string>():Value?.ToJsonString()??"null";
@@ -335,14 +330,13 @@ public sealed partial class StudioPage {
         FrameworkElement Control=ScalarCoordinate?StudioCoordinateField.Create(Input,Text,this.CoordinateDigits):Input;
         Grid.SetColumn(Control,1);Row.Children.Add(Label);Row.Children.Add(Control);Parent.Children.Add(Row);
         this.WatchInspectorText(Input);
-        return ()=>{
+        return()=>{
             if(ScalarCoordinate&&Kind==JsonValueKind.String){ReadValue(Name,Input.Text,JsonValueKind.Number);}
             return ReadValue(Name,Input.Text,Kind);
         };
     }
     private static bool IsNumericText(string Text){
-        try{return JsonNode.Parse(Text)?.GetValueKind()==JsonValueKind.Number;}
-        catch(JsonException){return false;}
+        try{return JsonNode.Parse(Text)?.GetValueKind()==JsonValueKind.Number;}catch(JsonException){return false;}
     }
     private void WatchInspectorText(TextBox Input){
         var Previous=Input.Text;
@@ -354,7 +348,7 @@ public sealed partial class StudioPage {
             this.InspectorChanged();
         });
     }
-    private static JsonNode? ReadValue(string Name,string Text,JsonValueKind Kind){
+    private static JsonNode?ReadValue(string Name,string Text,JsonValueKind Kind){
         if(Kind==JsonValueKind.String){return JsonValue.Create(Text);}
         try{
             var Parsed=JsonNode.Parse(Text);
@@ -369,11 +363,10 @@ public sealed partial class StudioPage {
         if(this.ViewportDock.Visibility!=Visibility.Visible){return;}
         try{
             await Task.Delay(220,this.Lifetime.Token);
-            if(Version==this.InspectorPreviewVersion&&this.InspectorDirty&&this.Current is { } Doc&&this.ActiveNodeId is { } Id){
+            if(Version==this.InspectorPreviewVersion&&this.InspectorDirty&&this.Current is{}Doc&&this.ActiveNodeId is{}Id){
                 this.RefreshSceneViewport(Doc with{Text=this.InspectorText(Doc,Id)});
             }
-        }catch(OperationCanceledException)when(this.Lifetime.IsCancellationRequested){}
-        catch(Exception Error)when(Error is IOException or InvalidDataException or JsonException or InvalidOperationException){
+        }catch(OperationCanceledException)when(this.Lifetime.IsCancellationRequested){}catch(Exception Error)when(Error is IOException or InvalidDataException or JsonException or InvalidOperationException){
             // Keep the last preview while a field is incomplete or the source has a conflicting edit.
         }
     }
@@ -386,7 +379,7 @@ public sealed partial class StudioPage {
         return Edits.Count>0?SceneEditing.EditMembers(Doc with{Text=this.Code.Text},Id,Edits):this.Code.Text;
     }
     private void FlushInspector(){
-        if(!this.InspectorDirty||this.Current is not { } Doc||this.ActiveNodeId is not { } Id){return;}
+        if(!this.InspectorDirty||this.Current is not{}Doc||this.ActiveNodeId is not{}Id){return;}
         var Before=Doc with{Text=this.Code.Text};
         var Text=this.InspectorText(Doc,Id);
         this.RecordSceneEdit(Before,Text,Id);
@@ -395,12 +388,11 @@ public sealed partial class StudioPage {
         this.UpdateDocumentState();
     }
 }
-
-internal sealed partial class InspectorExpander:Expander {
+internal sealed partial class InspectorExpander:Expander{
     protected override void OnApplyTemplate(){
         base.OnApplyTemplate();
         // 既定テンプレートはヘッダーの Padding を静的リソースから設定する。
-        if((this.GetTemplateChild("ExpanderHeader")??this.GetTemplateChild("ExpanderToggleButton")) is ToggleButton Header){
+        if((this.GetTemplateChild("ExpanderHeader")??this.GetTemplateChild("ExpanderToggleButton"))is ToggleButton Header){
             Header.Padding=new Thickness(1);
             Header.MinHeight=0;
         }

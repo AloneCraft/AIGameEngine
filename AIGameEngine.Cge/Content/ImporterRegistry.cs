@@ -3,15 +3,15 @@ using System.Text.Json;
 using AIGameEngine.Contracts;
 using AIGameEngine.Cooking;
 namespace AIGameEngine.Cge.Content;
-public sealed record ImporterRegistration(string ModulePath,Hash256 ModuleHash,ImporterDescriptor Descriptor,bool ProjectModule) {
+public sealed record ImporterRegistration(string ModulePath,Hash256 ModuleHash,ImporterDescriptor Descriptor,bool ProjectModule){
     public ImmutableArray<ModelProcessorDescriptor>Processors{get;init;}=[];
 }
 /// <summary>リフレクションで読み込んだプロバイダーコードではなく、describe サブプロセスの出力からレジストリを構築する。</summary>
-public sealed class ImporterRegistry:IImporterCatalog {
+public sealed class ImporterRegistry:IImporterCatalog{
     private readonly ImmutableArray<ImporterRegistration>Registrations;
     public ImporterRegistry(IEnumerable<ImporterRegistration>Registrations){
         var Entries=Registrations.ToArray();
-        if(Entries.Any(Entry=>Entry is null||Entry.Descriptor is null)){ throw new InvalidDataException("IMP002: null importer registration."); }
+        if(Entries.Any(Entry=>Entry is null||Entry.Descriptor is null)){throw new InvalidDataException("IMP002: null importer registration.");}
         this.Registrations=[..Entries.OrderByDescending(R=>R.Descriptor.Priority).ThenByDescending(R=>R.ProjectModule).ThenBy(R=>R.Descriptor.Identity,StringComparer.Ordinal)];
         foreach(var Registration in this.Registrations){
             var Descriptor=Registration.Descriptor;
@@ -20,9 +20,9 @@ public sealed class ImporterRegistry:IImporterCatalog {
             }
             _=ImportOptions.Resolve(Descriptor,Registration.Processors,new Dictionary<string,string>());
         }
-        if(this.Registrations.Select(R=>R.Descriptor.Identity).Distinct(StringComparer.Ordinal).Count()!=this.Registrations.Length){ throw new InvalidDataException("IMP003: importer identities must be unique across modules."); }
+        if(this.Registrations.Select(R=>R.Descriptor.Identity).Distinct(StringComparer.Ordinal).Count()!=this.Registrations.Length){throw new InvalidDataException("IMP003: importer identities must be unique across modules.");}
     }
-    public IReadOnlyList<ImporterCandidateDto>Candidates(string Extension)=>this.Registrations.Where(R=>R.Descriptor.Extensions.Contains(Extension,StringComparer.OrdinalIgnoreCase)).Select(R=>new ImporterCandidateDto {
+    public IReadOnlyList<ImporterCandidateDto>Candidates(string Extension)=>this.Registrations.Where(R=>R.Descriptor.Extensions.Contains(Extension,StringComparer.OrdinalIgnoreCase)).Select(R=>new ImporterCandidateDto{
         Identity=R.Descriptor.Identity,Version=R.Descriptor.Version,DisplayName=R.Descriptor.DisplayName,Extensions=[..R.Descriptor.Extensions],Priority=R.Descriptor.Priority,Provider=R.Descriptor.Provider
     }).ToArray();
     public bool IsValid(string Identity,string Extension)=>this.Registrations.Any(R=>R.Descriptor.Identity==Identity&&R.Descriptor.Extensions.Contains(Extension,StringComparer.OrdinalIgnoreCase));
@@ -31,7 +31,7 @@ public sealed class ImporterRegistry:IImporterCatalog {
         Directory.CreateDirectory(CacheDirectory);
         var Runner=new ImportProcessRunner(CookToolPath);
         var Registrations=new List<ImporterRegistration>();
-        foreach(var (ModulePath,ProjectModule) in Modules){
+        foreach(var(ModulePath,ProjectModule)in Modules){
             CancellationToken.ThrowIfCancellationRequested();
             var Full=Path.GetFullPath(ModulePath);
             var Hash=Hash256.Compute(await File.ReadAllBytesAsync(Full,CancellationToken));
@@ -39,24 +39,22 @@ public sealed class ImporterRegistry:IImporterCatalog {
             string Description;
             if(File.Exists(Cache)){
                 var Info=new FileInfo(Cache);
-                if(Info.Length>1024*1024){ throw new InvalidDataException("IMP803: importer descriptor cache exceeds its bound."); }
+                if(Info.Length>1024*1024){throw new InvalidDataException("IMP803: importer descriptor cache exceeds its bound.");}
                 Description=await File.ReadAllTextAsync(Cache,CancellationToken);
-            }
-            else {
+            }else{
                 var Output=await Runner.RunAsync(["describe",Full],CancellationToken);
-                if(Output.ExitCode!=0){ throw new InvalidDataException("IMP801: describe failed: "+Output.Error); }
+                if(Output.ExitCode!=0){throw new InvalidDataException("IMP801: describe failed: "+Output.Error);}
                 Description=Output.Output;
             }
-            if(System.Text.Encoding.UTF8.GetByteCount(Description)>1024*1024){ throw new InvalidDataException("IMP803: importer descriptor exceeds its byte bound."); }
+            if(System.Text.Encoding.UTF8.GetByteCount(Description)>1024*1024){throw new InvalidDataException("IMP803: importer descriptor exceeds its byte bound.");}
             using var Json=JsonDocument.Parse(Description);
-            if(Json.RootElement.GetProperty("Schema").GetString()!="cge-import-module/1"){ throw new InvalidDataException("IMP002: unsupported import module description."); }
+            if(Json.RootElement.GetProperty("Schema").GetString()!="cge-import-module/1"){throw new InvalidDataException("IMP002: unsupported import module description.");}
             var Importers=Json.RootElement.GetProperty("Importers").Deserialize<ImporterDescriptor[]>()??throw new InvalidDataException("IMP002: missing importer descriptors.");
             var Processors=Json.RootElement.GetProperty("Processors").Deserialize<ImmutableArray<ModelProcessorDescriptor>>();
-            foreach(var Descriptor in Importers){ Registrations.Add(new(Full,Hash,Descriptor,ProjectModule) { Processors=Processors }); }
+            foreach(var Descriptor in Importers){Registrations.Add(new(Full,Hash,Descriptor,ProjectModule){Processors=Processors});}
             if(!File.Exists(Cache)){
                 var Temporary=Cache+"."+Guid.NewGuid().ToString("N")+".tmp";
-                try { await File.WriteAllTextAsync(Temporary,Description,CancellationToken);CancellationToken.ThrowIfCancellationRequested();File.Move(Temporary,Cache,true); }
-                finally { if(File.Exists(Temporary)){ File.Delete(Temporary); } }
+                try{await File.WriteAllTextAsync(Temporary,Description,CancellationToken);CancellationToken.ThrowIfCancellationRequested();File.Move(Temporary,Cache,true);}finally{if(File.Exists(Temporary)){File.Delete(Temporary);}}
             }
         }
         return new(Registrations);

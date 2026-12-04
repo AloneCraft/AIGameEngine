@@ -19,17 +19,17 @@ public readonly record struct VirtualGeometryGroup(Vector3 BoundsCentre,float Bo
 /// UV が重なるメッシュには無い。あるメッシュだけが三角形の下限を使う。
 /// </summary>
 public sealed record VirtualGeometryMesh(VirtualGeometryVertex[]Vertices,uint[]Indices,VirtualGeometryCluster[]Clusters,VirtualGeometryGroup[]Groups,int RootGroup,int LevelCount,
-    int NormalMapSize=0,byte[]?NormalMap=null) {
+    int NormalMapSize=0,byte[]?NormalMap=null){
     /// <summary>
     /// 代理メッシュ: 最も粗い段(根のまとまり)の塊の三角形(<see cref="Vertices"/> の番号)。細かさの要らない処理(Lumen のカード、DDGI、距離場、ピッキング)に渡す。
     /// </summary>
     public uint[]ProxyIndices(){
         List<uint>Result=[];
         foreach(var Cluster in this.Clusters){
-            if(Cluster.ParentGroup>=0){ continue; }
-            for(var Index=0;Index<Cluster.IndexCount;Index++){ Result.Add(this.Indices[Cluster.FirstIndex+Index]); }
+            if(Cluster.ParentGroup>=0){continue;}
+            for(var Index=0;Index<Cluster.IndexCount;Index++){Result.Add(this.Indices[Cluster.FirstIndex+Index]);}
         }
-        return [..Result];
+        return[..Result];
     }
     /// <summary>
     /// まとまりごとの三角形の大きさ（メートル）。自分の塊の三角形の辺の長さの平均と、自分の入力を作った子のまとまりの値の大きいほう。
@@ -49,11 +49,11 @@ public sealed record VirtualGeometryMesh(VirtualGeometryVertex[]Vertices,uint[]I
             }
         }
         var Sizes=new float[this.Groups.Length];
-        for(var Group=0;Group<Sizes.Length;Group++){ Sizes[Group]=Counts[Group]==0?0f:Sums[Group]/Counts[Group]; }
+        for(var Group=0;Group<Sizes.Length;Group++){Sizes[Group]=Counts[Group]==0?0f:Sums[Group]/Counts[Group];}
         // 段の低い順に、子の値を親へ渡す（親の段は子より必ず高い）。
         foreach(var Group in Enumerable.Range(0,this.Groups.Length).OrderBy(Group=>this.Groups[Group].Level)){
             foreach(var Cluster in this.Clusters){
-                if(Cluster.Group==Group&&Cluster.ParentGroup>=0){ Sizes[Cluster.ParentGroup]=MathF.Max(Sizes[Cluster.ParentGroup],Sizes[Group]); }
+                if(Cluster.Group==Group&&Cluster.ParentGroup>=0){Sizes[Cluster.ParentGroup]=MathF.Max(Sizes[Cluster.ParentGroup],Sizes[Group]);}
             }
         }
         return Sizes;

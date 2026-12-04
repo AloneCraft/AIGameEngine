@@ -1,21 +1,18 @@
 using System.IO.Compression;
 using System.Text;
 using System.Text.RegularExpressions;
-
 namespace AIGameEngine.Authoring;
-
-internal static partial class GameArchive {
+internal static partial class GameArchive{
     private const long SizeLimit=4L*1024*1024*1024-1;
-    private static readonly HashSet<string> Excluded=new(StringComparer.OrdinalIgnoreCase){".git",".vs",".cge","bin","obj",".aige.local.props",".authoring.lock"};
-
-    internal static string Extract(Stream Source,string Stage,CancellationToken Token,IProgress<int>? Progress){
+    private static readonly HashSet<string>Excluded=new(StringComparer.OrdinalIgnoreCase){".git",".vs",".cge","bin","obj",".aige.local.props",".authoring.lock"};
+    internal static string Extract(Stream Source,string Stage,CancellationToken Token,IProgress<int>?Progress){
         if(!Source.CanSeek||Source.Length>SizeLimit){throw new InvalidDataException("ZIP は 4 GiB 未満にしてください。");}
         using var Archive=new ZipArchive(Source,ZipArchiveMode.Read,leaveOpen:true);
-        if(Archive.Entries.Count is 0 or >65_534){throw new InvalidDataException("ZIP のファイル数が範囲外です。");}
+        if(Archive.Entries.Count is 0 or>65_534){throw new InvalidDataException("ZIP のファイル数が範囲外です。");}
         var Items=new List<(ZipArchiveEntry Entry,string Path)>();
         var Paths=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        string? Root=null;
-        string? Project=null;
+        string?Root=null;
+        string?Project=null;
         long Total=0;
         foreach(var Entry in Archive.Entries){
             Token.ThrowIfCancellationRequested();
@@ -45,7 +42,7 @@ internal static partial class GameArchive {
         var Buffer=new byte[64*1024];
         long Written=0;
         int Percent=-1;
-        foreach(var (Entry,Relative) in Items){
+        foreach(var(Entry,Relative)in Items){
             var Target=Path.GetFullPath(Path.Combine(Stage,Relative));
             if(!Target.StartsWith(Stage+Path.DirectorySeparatorChar,StringComparison.Ordinal)){
                 throw new InvalidDataException("ZIP 内のパスが展開先フォルダーの外を指しています。");
@@ -69,10 +66,8 @@ internal static partial class GameArchive {
         }
         return Project;
     }
-
-    private static bool InvalidSegment(string Name)=>Name.Length==0||Name is "." or ".."||Name.EndsWith(' ')||Name.EndsWith('.')
+    private static bool InvalidSegment(string Name)=>Name.Length==0||Name is"."or".."||Name.EndsWith(' ')||Name.EndsWith('.')
         ||Name.Any(C=>char.IsControl(C)||"<>:\"\\|?*".Contains(C))||ReservedName().IsMatch(Name);
-
     [GeneratedRegex(@"^(CON|PRN|AUX|NUL|COM[1-9¹²³]|LPT[1-9¹²³])(?:\.|$)",RegexOptions.IgnoreCase|RegexOptions.CultureInvariant)]
     private static partial Regex ReservedName();
 }

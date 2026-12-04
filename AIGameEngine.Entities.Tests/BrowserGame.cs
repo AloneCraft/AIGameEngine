@@ -1,5 +1,4 @@
 using System.Text.RegularExpressions;
-
 public sealed class BrowserGame{
     [Fact,Trait("Category","Unit")]public void 書き出す名前(){
         //game.js は C# の書き出しを名前空間と型名の文字列で探すため、コンパイラーでは食い違いを検出できない。

@@ -9,23 +9,20 @@ using AIGameEngine.Runtime.Portable;
 using AIGameEngine.Runtime.Windows;
 using EcsWorld=AIGameEngine.Entities.World;
 namespace AIGameEngine.Runtime.Physics;
-
-internal sealed partial class PhysicsDomainRuntime {
+internal sealed partial class PhysicsDomainRuntime{
     /// <summary>調理済みの三角形は領域内で再利用する。</summary>
-    internal StaticMeshCollisionCooker StaticMeshes { get; }=new();
-    internal StaticMeshColliderPlacements StaticMeshPlacements { get; }=new();
-
+    internal StaticMeshCollisionCooker StaticMeshes{get;}=new();
+    internal StaticMeshColliderPlacements StaticMeshPlacements{get;}=new();
     partial void RemoveStaticMeshPlacement(Entity Entity)=>this.StaticMeshPlacements.Remove(Entity);
     partial void ClearStaticMeshPlacements()=>this.StaticMeshPlacements.Clear();
 }
-
 /// <summary>
 /// <see cref="StaticMesh"/> ノードの三角形メッシュを使って衝突させる（ADR-0067）。<see cref="CollisionMeshPath"/> を指定すると、衝突用に書き出した別のメッシュを使う。
 /// 三角形はアセットとワールド配置ごとに一度調理し、ノードのワールド変換全体（スケールを含む）を反映して、静的三角形メッシュのボディとして登録する。同じ Entity に
 /// <see cref="Collider"/> を併用しないこと。
 /// </summary>
 [SceneComponentOrder(SceneComponentCategory.Spatial,22)]
-public struct StaticMeshCollider() {
+public struct StaticMeshCollider(){
     /// <summary>衝突とレイ照会に使うモデルのアセットパス。空なら同じノードの描画モデルを使う。</summary>
     public string CollisionMeshPath=string.Empty;
     public PhysicsLayer Layer;
@@ -35,7 +32,7 @@ public struct StaticMeshCollider() {
 [SystemPhase(SystemPhase.PhysicsSimulation)]
 [ExecuteInEditor(Realtime=true)]
 [RunsAfter(typeof(PhysicsBodySync))]
-internal struct StaticMeshColliderSync:ISystem {
+internal struct StaticMeshColliderSync:ISystem{
     public void Update(Entity Entity,ref Transform Transform,ref StaticMesh Mesh,ref StaticMeshCollider MeshCollider,IPhysicsHost Host,ref State State){
         if(!Host.Physics.TryGetSimulatedDomain(Transform.Frame,out var Domain)){
             Host.Physics.Active.ReportSyncFailure(Entity,PhysicsFaultType.ReferenceFrameMismatch);
@@ -46,22 +43,21 @@ internal struct StaticMeshColliderSync:ISystem {
             return;
         }
         var CollisionPath=string.IsNullOrEmpty(MeshCollider.CollisionMeshPath)?Mesh.AssetPath:MeshCollider.CollisionMeshPath;
-        PhysicsFaultType? Failure=Domain.StaticMeshPlacements.Resolve(Entity,State.World,Domain.Frame,CollisionPath,
+        PhysicsFaultType?Failure=Domain.StaticMeshPlacements.Resolve(Entity,State.World,Domain.Frame,CollisionPath,
             Domain.StaticMeshes,Domain.MutableWorld.Shapes,out string Id);
-        if(Failure is { } Fault){
+        if(Failure is{}Fault){
             Domain.ReportSyncFailure(Entity,Fault);
             return;
         }
         Domain.ApplyBody(new PhysicsBodyDescription(
             Entity,PhysicsDomainRuntime.ResolveStableId(Entity,State.World),
-            new Collider { Shape=ColliderShape.StaticTriangleMesh,Asset=Id,Layer=MeshCollider.Layer,Material=MeshCollider.Material },null,
+            new Collider{Shape=ColliderShape.StaticTriangleMesh,Asset=Id,Layer=MeshCollider.Layer,Material=MeshCollider.Material},null,
             Logical.Vector3.Zero,LogicalQuaternion.Identity,PhysicsVelocity.Zero));
     }
 }
-
 /// <summary>前回成功したメッシュの配置を、同じ Entity と祖先の値が続く間だけ再利用する。</summary>
-internal sealed class StaticMeshColliderPlacements {
-    private readonly record struct Node(Entity Entity,Entity? Parent,Transform Transform,bool HasTransform) {
+internal sealed class StaticMeshColliderPlacements{
+    private readonly record struct Node(Entity Entity,Entity?Parent,Transform Transform,bool HasTransform){
         internal bool Matches(EcsWorld World){
             return RuntimeWorldTransform.TryGetLocalTransform(this.Entity,World,out Transform Current,out bool HasTransform)
                 &&this.HasTransform==HasTransform&&this.Transform.Frame==Current.Frame
@@ -69,18 +65,16 @@ internal sealed class StaticMeshColliderPlacements {
                 &&this.Transform.Scale==Current.Scale&&this.Parent==ReadParent(this.Entity,World);
         }
     }
-
-    private sealed record Placement(string AssetPath,string Id,Node[] Nodes);
-    private readonly Dictionary<Entity,Placement> ByEntity=[];
-
-    internal PhysicsFaultType? Resolve(Entity Entity,EcsWorld EcsWorld,ReferenceFrameId Frame,string AssetPath,StaticMeshCollisionCooker Cooker,
+    private sealed record Placement(string AssetPath,string Id,Node[]Nodes);
+    private readonly Dictionary<Entity,Placement>ByEntity=[];
+    internal PhysicsFaultType?Resolve(Entity Entity,EcsWorld EcsWorld,ReferenceFrameId Frame,string AssetPath,StaticMeshCollisionCooker Cooker,
         PhysicsShapeCatalog Shapes,out string Id){
         if(this.ByEntity.TryGetValue(Entity,out var Previous)&&Previous.AssetPath==AssetPath){
             bool Unchanged=true;
             foreach(var Node in Previous.Nodes){
-                if(!Node.Matches(EcsWorld)){ Unchanged=false;break; }
+                if(!Node.Matches(EcsWorld)){Unchanged=false;break;}
             }
-            if(Unchanged&&Shapes.TryGet(Previous.Id,out _)){ Id=Previous.Id;return null; }
+            if(Unchanged&&Shapes.TryGet(Previous.Id,out _)){Id=Previous.Id;return null;}
         }
         if(RuntimeWorldTransform.TryResolveWorld(Entity,EcsWorld,out FixedAffineTransform World,out var ResolvedFrame)!=FixedTransformResolveStatus.Success){
             Id=string.Empty;
@@ -90,11 +84,10 @@ internal sealed class StaticMeshColliderPlacements {
             Id=string.Empty;
             return PhysicsFaultType.ReferenceFrameMismatch;
         }
-        if(!Cooker.TryEnsure(Shapes,AssetPath,World.Logical,out Id,out _)){ return PhysicsFaultType.InvalidShape; }
-
+        if(!Cooker.TryEnsure(Shapes,AssetPath,World.Logical,out Id,out _)){return PhysicsFaultType.InvalidShape;}
         // 成功した親チェーンを記録する。入力はこの同期処理中には変更されない。
-        List<Node> Nodes=[];
-        for(Entity? Current=Entity;Current is { } NodeEntity;){
+        List<Node>Nodes=[];
+        for(Entity?Current=Entity;Current is{}NodeEntity;){
             RuntimeWorldTransform.TryGetLocalTransform(NodeEntity,EcsWorld,out var Local,out bool HasTransform);
             Current=ReadParent(NodeEntity,EcsWorld);
             Nodes.Add(new(NodeEntity,Current,Local,HasTransform));
@@ -102,15 +95,13 @@ internal sealed class StaticMeshColliderPlacements {
         this.ByEntity[Entity]=new(AssetPath,Id,Nodes.ToArray());
         return null;
     }
-
     internal void Remove(Entity Entity)=>this.ByEntity.Remove(Entity);
     internal void Clear()=>this.ByEntity.Clear();
-
-    private static Entity? ReadParent(Entity Entity,EcsWorld EcsWorld)=>
+    private static Entity?ReadParent(Entity Entity,EcsWorld EcsWorld)=>
         EcsWorld.TryGetComponent(Entity,out Parent Parent)?Parent.Value:null;
 }
 /// <summary>StaticMesh の三角形を取り込み、ワールド配置済み三角形メッシュの形状アセットに調理する。</summary>
-internal sealed class StaticMeshCollisionCooker {
+internal sealed class StaticMeshCollisionCooker{
     private readonly Dictionary<string,(Logical.Vector3[]Positions,int[]Indices)>Imported=new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string,string>ShapeIdByPlacement=[];
     private readonly Dictionary<(string AssetPath,LogicalAffineTransform World),string>ShapeIdByTransform=[];
@@ -166,7 +157,7 @@ internal sealed class StaticMeshCollisionCooker {
         }
         Positions=[];
         Indices=[];
-        try {
+        try{
             var Root=ContentRoot.Directory;var SourceUri=Path.GetRelativePath(Root,FullPath).Replace('\\','/');
 #if CGE_PLATFORM_ANDROID || CGE_PLATFORM_BROWSER
             using var Bundle=PortableScene.OpenModelBundle(SourceUri).GetAwaiter().GetResult();

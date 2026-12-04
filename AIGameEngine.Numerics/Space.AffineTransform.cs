@@ -1,17 +1,15 @@
 namespace AIGameEngine.Numerics;
-
-public static partial class Space<T> where T:unmanaged {
+public static partial class Space<T>where T:unmanaged{
     /// <summary>RUF の三つの基底軸と並進。合成で発生するせん断も保持する。</summary>
-    public readonly record struct AffineTransform(Vector3 RAxis,Vector3 UAxis,Vector3 FAxis,Position Translation) {
-        public bool TryTransformVector<TMath>(in Vector3 Vector,out Vector3 Result) where TMath:struct,IScalarMath<T> {
+    public readonly record struct AffineTransform(Vector3 RAxis,Vector3 UAxis,Vector3 FAxis,Position Translation){
+        public bool TryTransformVector<TMath>(in Vector3 Vector,out Vector3 Result)where TMath:struct,IScalarMath<T>{
             if(!TryDot<TMath>(Vector,RAxis.R,UAxis.R,FAxis.R,out var R)
                 ||!TryDot<TMath>(Vector,RAxis.U,UAxis.U,FAxis.U,out var U)
                 ||!TryDot<TMath>(Vector,RAxis.F,UAxis.F,FAxis.F,out var F)){Result=default;return false;}
             Result=new(R,U,F);
             return true;
         }
-
-        public bool TryTransformPoint<TMath>(in Position Point,out Position Result) where TMath:struct,IScalarMath<T> {
+        public bool TryTransformPoint<TMath>(in Position Point,out Position Result)where TMath:struct,IScalarMath<T>{
             if(!this.TryTransformVector<TMath>(new(Point.R,Point.U,Point.F),out var Vector)
                 ||!TMath.TryAdd(Vector.R,Translation.R,out var R)
                 ||!TMath.TryAdd(Vector.U,Translation.U,out var U)
@@ -19,9 +17,8 @@ public static partial class Space<T> where T:unmanaged {
             Result=new(R,U,F);
             return true;
         }
-
         /// <summary>この変換を適用した結果に、<paramref name="Next"/> を適用する。</summary>
-        public bool TryThen<TMath>(in AffineTransform Next,out AffineTransform Result) where TMath:struct,IScalarMath<T> {
+        public bool TryThen<TMath>(in AffineTransform Next,out AffineTransform Result)where TMath:struct,IScalarMath<T>{
             if(Next.TryTransformVector<TMath>(RAxis,out var R)
                 &&Next.TryTransformVector<TMath>(UAxis,out var U)
                 &&Next.TryTransformVector<TMath>(FAxis,out var F)
@@ -33,9 +30,8 @@ public static partial class Space<T> where T:unmanaged {
             return false;
         }
     }
-
     /// <summary>拡縮、回転、並進の順に適用するアフィン変換を作る。</summary>
-    public static bool TryCreateAffineTransform<TMath>(in Transform Pose,out AffineTransform Result) where TMath:struct,IScalarMath<T> {
+    public static bool TryCreateAffineTransform<TMath>(in Transform Pose,out AffineTransform Result)where TMath:struct,IScalarMath<T>{
         Result=default;
         var Scale=Pose.Scale;
         if(!TMath.IsFinite(Pose.Position.R)||!TMath.IsFinite(Pose.Position.U)||!TMath.IsFinite(Pose.Position.F)
@@ -76,9 +72,8 @@ public static partial class Space<T> where T:unmanaged {
         Result=new(RAxis,UAxis,FAxis,Pose.Position);
         return true;
     }
-
     /// <summary>クォータニオンを単位長に正規化する。</summary>
-    public static bool TryNormalizeRotation<TMath>(in Rotation Value,out Rotation Result) where TMath:struct,IScalarMath<T> {
+    public static bool TryNormalizeRotation<TMath>(in Rotation Value,out Rotation Result)where TMath:struct,IScalarMath<T>{
         if(!TryDot<TMath>(new(Value.R,Value.U,Value.F),Value.R,Value.U,Value.F,out var VectorSquared)
             ||!TMath.TryMultiply(Value.W,Value.W,out var RealSquared)
             ||!TMath.TryAdd(VectorSquared,RealSquared,out var Squared)
@@ -91,7 +86,6 @@ public static partial class Space<T> where T:unmanaged {
         Result=new(R,U,F,W);
         return true;
     }
-
     /// <summary>参照座標系の回転を合成する。右の回転を先に適用する。</summary>
     public static bool TryMultiplyRotation<TMath>(in Rotation Left,in Rotation Right,out Rotation Result)
         where TMath:struct,IScalarMath<T>{
@@ -114,25 +108,21 @@ public static partial class Space<T> where T:unmanaged {
         Result=default;
         return false;
     }
-
-    private static bool TrySumProducts<TMath>(T First,T Second,T Third,T Fourth,out T Result) where TMath:struct,IScalarMath<T>{
+    private static bool TrySumProducts<TMath>(T First,T Second,T Third,T Fourth,out T Result)where TMath:struct,IScalarMath<T>{
         Result=default;
         return TMath.TryAdd(First,Second,out var FirstPair)&&TMath.TryAdd(Third,Fourth,out var SecondPair)
             &&TMath.TryAdd(FirstPair,SecondPair,out Result);
     }
-
-    private static bool TryDot<TMath>(in Vector3 V,T R,T U,T F,out T Result) where TMath:struct,IScalarMath<T> {
+    private static bool TryDot<TMath>(in Vector3 V,T R,T U,T F,out T Result)where TMath:struct,IScalarMath<T>{
         Result=default;
         return TMath.TryMultiply(V.R,R,out var VR)&&TMath.TryMultiply(V.U,U,out var VU)
             &&TMath.TryMultiply(V.F,F,out var VF)&&TMath.TryAdd(VR,VU,out var RU)&&TMath.TryAdd(RU,VF,out Result);
     }
-
-    private static bool TryDoubleProduct<TMath>(T Left,T Right,out T Result) where TMath:struct,IScalarMath<T> {
+    private static bool TryDoubleProduct<TMath>(T Left,T Right,out T Result)where TMath:struct,IScalarMath<T>{
         Result=default;
         return TMath.TryMultiply(Left,Right,out var Value)&&TMath.TryAdd(Value,Value,out Result);
     }
-
-    private static bool TryScaleAxis<TMath>(in Vector3 Axis,T Scale,out Vector3 Result) where TMath:struct,IScalarMath<T> {
+    private static bool TryScaleAxis<TMath>(in Vector3 Axis,T Scale,out Vector3 Result)where TMath:struct,IScalarMath<T>{
         Result=default;
         if(!TMath.TryMultiply(Axis.R,Scale,out var R)||!TMath.TryMultiply(Axis.U,Scale,out var U)
             ||!TMath.TryMultiply(Axis.F,Scale,out var F)){return false;}

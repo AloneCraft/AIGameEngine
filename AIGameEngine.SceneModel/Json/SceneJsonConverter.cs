@@ -12,7 +12,7 @@ namespace AIGameEngine.SceneModel.Json;
 /// JSON 値になる。JSON で表現できない値（非定数の static メンバー、ファクトリー呼び出し、NaN と無限大、未対応構文）は推測せず、エラーとして報告する。ドキュメントのスキーマバージョン
 /// は3。<c>[Angle]</c> メンバー内の各数値は回転数で書き込み、キーから C# の単位名を省く（ADR-0074）。
 /// </summary>
-internal static class SceneJsonConverter {
+internal static class SceneJsonConverter{
     internal static Result ConvertDataAsset(ITypeSymbol Type,IReadOnlyList<SceneComponentMember>Members){
         var Problems=new List<string>();
         var Name=Type.ToDisplayString();
@@ -21,14 +21,14 @@ internal static class SceneJsonConverter {
             .Add("type",SceneJsonOut.String(Name)).Add("members",Values);
         return new Result(Problems.Count==0?SceneJsonWriter.Write(Document):null,Problems);
     }
-    internal sealed class Result {
+    internal sealed class Result{
         internal Result(string?Text,IReadOnlyList<string>Problems){
             this.Text=Text;
             this.Problems=Problems;
         }
         /// <summary>ドキュメントのテキスト。値を変換できなかった場合は <c>null</c>。</summary>
-        internal string?Text { get; }
-        internal IReadOnlyList<string>Problems { get; }
+        internal string?Text{get;}
+        internal IReadOnlyList<string>Problems{get;}
     }
     /// <param name="SchemaReference">Scene ファイルからの相対パスで表す <c>"$schema"</c> の値。</param>
     /// <param name="IdFor">指定パスにあるノードの既存 ID（編集後もエディターが ID を維持する）。指定が <c>null</c> なら ID を生成する。</param>
@@ -38,11 +38,11 @@ internal static class SceneJsonConverter {
             return new Result(null,["The scene has no root node."]);
         }
         var Document=SceneJsonOut.Object(Multiline:true);
-        if(SchemaReference is not null){ Document.Add("$schema",SceneJsonOut.String(SchemaReference)); }
+        if(SchemaReference is not null){Document.Add("$schema",SceneJsonOut.String(SchemaReference));}
         Document.Add("schemaVersion",SceneJsonOut.Number(SceneJsonSceneAnalyzer.SchemaVersion.ToString(CultureInfo.InvariantCulture)));
-        if(Model.Namespace is not null){ Document.Add("namespace",SceneJsonOut.String(Model.Namespace)); }
+        if(Model.Namespace is not null){Document.Add("namespace",SceneJsonOut.String(Model.Namespace));}
         Document.Add("className",SceneJsonOut.String(Model.ClassName));
-        if(Model.IsStartupScene){ Document.Add("startupOrder",SceneJsonOut.Number(Model.StartupOrder.ToString(CultureInfo.InvariantCulture))); }
+        if(Model.IsStartupScene){Document.Add("startupOrder",SceneJsonOut.Number(Model.StartupOrder.ToString(CultureInfo.InvariantCulture)));}
         Document.Add("root",ConvertNode(Model.Root,Model.ClassFullyQualifiedName,IdFor,Problems));
         return new Result(Problems.Count==0?SceneJsonWriter.Write(Document):null,Problems);
     }
@@ -58,7 +58,7 @@ internal static class SceneJsonConverter {
     }
     private static SceneJsonOut ConvertNode(SceneNode Node,string SceneFullName,Func<NodePath,string?>?IdFor,List<string>Problems){
         var Result=SceneJsonOut.Object(Multiline:true).Add("id",SceneJsonOut.String(IdFor?.Invoke(Node.Path)??NodeId(SceneFullName,Node.Path)));
-        if(Node.Name is not null){ Result.Add("name",SceneJsonOut.String(Node.Name)); }
+        if(Node.Name is not null){Result.Add("name",SceneJsonOut.String(Node.Name));}
         var Components=SceneJsonOut.Array(Multiline:true);
         foreach(var Component in Node.Components){
             var Where=$"{Node.Path.ToDisplayString()} {Component.TypeFullyQualifiedName}";
@@ -69,7 +69,7 @@ internal static class SceneJsonConverter {
         }
         Result.Add("components",Components);
         var Children=SceneJsonOut.Array(Multiline:true);
-        foreach(var Child in Node.Children){ Children.Add(ConvertNode(Child,SceneFullName,IdFor,Problems)); }
+        foreach(var Child in Node.Children){Children.Add(ConvertNode(Child,SceneFullName,IdFor,Problems));}
         Result.Add("children",Children);
         return Result;
     }
@@ -96,7 +96,7 @@ internal static class SceneJsonConverter {
                 Problems.Add($"{Where}: '{Member.MemberName}' is both a constructor argument and a member assignment.");
                 continue;
             }
-            var MemberSymbol=Member.MemberSymbol??(Type as INamedTypeSymbol is { }Named?SceneJsonSceneAnalyzer.FindSettableMemberSymbol(Named,Member.MemberName):null);
+            var MemberSymbol=Member.MemberSymbol??(Type as INamedTypeSymbol is{}Named?SceneJsonSceneAnalyzer.FindSettableMemberSymbol(Named,Member.MemberName):null);
             Result.Add(MemberSymbol is null?Member.MemberName:SceneJsonSceneAnalyzer.KeyOf(MemberSymbol),
                 Value(Member.Value,$"{Where}.{Member.MemberName}",Problems,Unit??SceneJsonSceneAnalyzer.AngleUnitOf(MemberSymbol)));
         }
@@ -122,30 +122,30 @@ internal static class SceneJsonConverter {
                 }
                 return Array;
             }
-            case SceneValueKind.Literal when Value.Type is { }NumericType&&SceneTypePredicates.ToFullyQualifiedName(NumericType)=="global::AIGameEngine.Numerics.LogicalScalar"
+            case SceneValueKind.Literal when Value.Type is{}NumericType&&SceneTypePredicates.ToFullyQualifiedName(NumericType)=="global::AIGameEngine.Numerics.LogicalScalar"
                 &&Value.ConstantValue is string Number&&SceneJsonReader.IsNumber(Number):
-                if(Unit is { }FixedUnit){
-                    if(SceneJsonFixedValue.TryAngleToTurns(NumericType,Number,FixedUnit,out var Turns)){ return SceneJsonOut.Number(Turns); }
+                if(Unit is{}FixedUnit){
+                    if(SceneJsonFixedValue.TryAngleToTurns(NumericType,Number,FixedUnit,out var Turns)){return SceneJsonOut.Number(Turns);}
                     Problems.Add($"{Where}: fixed angle cannot be represented in turns.");
                     return SceneJsonOut.Null();
                 }
                 return SceneJsonOut.Number(Number);
-            case SceneValueKind.Literal when Unit is null&&LiteralSpelling(Value) is { }Spelling:
+            case SceneValueKind.Literal when Unit is null&&LiteralSpelling(Value)is{}Spelling:
                 return SceneJsonOut.Number(Spelling);
             case SceneValueKind.Literal:
             case SceneValueKind.ConstantExpression:
             case SceneValueKind.StaticMemberRef:
-                if(Value.Kind==SceneValueKind.StaticMemberRef&&Value.ConstantValue is null&&Value.ReferencedSymbol is not IFieldSymbol{ IsConst:true }){
+                if(Value.Kind==SceneValueKind.StaticMemberRef&&Value.ConstantValue is null&&Value.ReferencedSymbol is not IFieldSymbol{IsConst:true}){
                     break;
                 }
                 if(Value.Type?.TypeKind==TypeKind.Enum&&Value.ConstantValue is not null){
                     var Member=Value.Type.GetMembers().OfType<IFieldSymbol>().FirstOrDefault(Field=>Field.HasConstantValue&&Equals(Field.ConstantValue,Value.ConstantValue));
-                    if(Member is not null){ return SceneJsonOut.String(Member.Name); }
+                    if(Member is not null){return SceneJsonOut.String(Member.Name);}
                 }
-                if(Unit is { }DoubleUnit&&Value.ConstantValue is double DoubleAngle&&!double.IsNaN(DoubleAngle)&&!double.IsInfinity(DoubleAngle)){
+                if(Unit is{}DoubleUnit&&Value.ConstantValue is double DoubleAngle&&!double.IsNaN(DoubleAngle)&&!double.IsInfinity(DoubleAngle)){
                     return SceneJsonOut.Number(SceneJsonAngles.FormatTurns(DoubleAngle,DoubleUnit));
                 }
-                return Unit is { }AngleUnit&&Value.ConstantValue is float Angle&&!float.IsNaN(Angle)&&!float.IsInfinity(Angle)
+                return Unit is{}AngleUnit&&Value.ConstantValue is float Angle&&!float.IsNaN(Angle)&&!float.IsInfinity(Angle)
                     ?SceneJsonOut.Number(SceneJsonAngles.FormatTurns(Angle,AngleUnit))
                     :Constant(Value.ConstantValue,Where,Problems);
         }
@@ -155,16 +155,16 @@ internal static class SceneJsonConverter {
     /// <summary>編集時に1行だけを変更するため、メンバー値をインラインで書き込む。</summary>
     private static SceneJsonOut RebuildInline(SceneJsonOut Multiline){
         var Inline=SceneJsonOut.Object();
-        foreach(var Property in Multiline.Properties!){ Inline.Add(Property.Key,Property.Value); }
+        foreach(var Property in Multiline.Properties!){Inline.Add(Property.Key,Property.Value);}
         return Inline;
     }
     /// <summary>メンバー型の JSON 形式で表した <c>default</c>。構造体は空オブジェクト（すべてのメンバーが既定値）になる。<c>bool</c>、数値、列挙型はそれぞれ独自のゼロ値を持つため、空オブジェクトでは表現できない。</summary>
     private static SceneJsonOut DefaultValue(ITypeSymbol?Type,string Where,List<string>Problems){
-        if(Type is null){ return SceneJsonOut.Null(); }
+        if(Type is null){return SceneJsonOut.Null();}
         if(Type.TypeKind==TypeKind.Enum){
             var Zero=Type.GetMembers().OfType<IFieldSymbol>().FirstOrDefault(static Field=>
                 Field.HasConstantValue&&System.Convert.ToString(Field.ConstantValue,CultureInfo.InvariantCulture)=="0");
-            if(Zero is not null){ return SceneJsonOut.String(Zero.Name); }
+            if(Zero is not null){return SceneJsonOut.String(Zero.Name);}
             Problems.Add($"{Where}: default of {Type.Name} has no member with the value 0; write a member name.");
             return SceneJsonOut.Null();
         }
@@ -187,7 +187,7 @@ internal static class SceneJsonConverter {
         return Type.IsValueType?SceneJsonOut.Object():SceneJsonOut.Null();
     }
     /// <summary><see cref="Constant"/> が C# 定数を JSON として出力できるか（char と有限でない数値は表現形式がない）。</summary>
-    internal static bool HasJsonForm(object?Value)=>Value switch {
+    internal static bool HasJsonForm(object?Value)=>Value switch{
         null or bool or string or sbyte or byte or short or ushort or int or uint or long or ulong=>true,
         float Single=>!float.IsNaN(Single)&&!float.IsInfinity(Single),
         IFormattable Other=>SceneJsonReader.IsNumber(SceneJsonNumbers.FormatOther(Other)),
@@ -210,14 +210,14 @@ internal static class SceneJsonConverter {
             case null:return SceneJsonOut.Null();
             case bool Boolean:return SceneJsonOut.Boolean(Boolean);
             case string Text:return SceneJsonOut.String(Text);
-            case float Single when !float.IsNaN(Single)&&!float.IsInfinity(Single):return SceneJsonOut.Number(SceneJsonNumbers.FormatSingle(Single));
+            case float Single when!float.IsNaN(Single)&&!float.IsInfinity(Single):return SceneJsonOut.Number(SceneJsonNumbers.FormatSingle(Single));
             case sbyte or byte or short or ushort or int or uint or long or ulong:
                 return SceneJsonOut.Number(((IFormattable)Value).ToString(null,CultureInfo.InvariantCulture));
             case IFormattable Other:{
                 // .NET Framework と .NET の両方で、double 定数を同じ最短テキストで出力する（SceneJsonNumbers）。decimal は
                 // 独自のテキストを保つ。NaN と正負の無限大（float または double）には形式がない。JSON 数値は有限値。
                 var Text=SceneJsonNumbers.FormatOther(Other);
-                if(SceneJsonReader.IsNumber(Text)){ return SceneJsonOut.Number(Text); }
+                if(SceneJsonReader.IsNumber(Text)){return SceneJsonOut.Number(Text);}
                 Problems.Add($"{Where}: {Text} has no JSON form; a JSON number is finite.");
                 return SceneJsonOut.Null();
             }

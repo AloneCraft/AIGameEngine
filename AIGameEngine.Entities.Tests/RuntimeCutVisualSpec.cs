@@ -4,17 +4,13 @@ using AIGameEngine.Engine.Rendering;
 using AIGameEngine.Numerics;
 using AIGameEngine.Runtime.Physics;
 using AIGameEngine.Runtime.Windows;
-
 namespace AIGameEngine.Entities.Tests;
-
-public sealed class RuntimeCutVisualSpec {
+public sealed class RuntimeCutVisualSpec{
     private static readonly StageMaterialCreateInfo Red=Material(new(1,.05f,.05f));
     private static readonly StageMaterialCreateInfo Blue=Material(new(.05f,.05f,1));
     private static readonly StageMaterialCreateInfo Brown=Material(new(.6f,.3f,.1f));
     private static readonly StageMaterialCreateInfo Green=Material(new(.05f,.7f,.05f));
-
-    [Fact]
-    public void ATranslatedMeshRetainsItsTwoMaterialsAndInterpolatedUvs(){
+    [Fact]public void ATranslatedMeshRetainsItsTwoMaterialsAndInterpolatedUvs(){
         var Offset=new Logical.Vector3(2,0,0);
         var Shape=CutBox();
         Assert.True(RuntimeCutVisualGeometry.TryBuild(Box(Matrix4x4.CreateTranslation(2,0,0)),Shape,Offset,Offset,
@@ -37,9 +33,7 @@ public sealed class RuntimeCutVisualSpec {
             Assert.All(Cap.Mesh.Positions,Position=>Assert.InRange(MathF.Abs(Position.X+Center.X),0,1e-6f));
         }
     }
-
-    [Fact]
-    public void RecutKeepsThePriorCutMaterialAndCreatesANewOne(){
+    [Fact]public void RecutKeepsThePriorCutMaterialAndCreatesANewOne(){
         var First=CutBox();
         Assert.True(RuntimeCutVisualGeometry.TryBuild(Box(Matrix4x4.Identity),First,default,default,
             Logical.Vector3.UnitR,Brown,out var Pieces,out var Error),Error);
@@ -53,21 +47,17 @@ public sealed class RuntimeCutVisualSpec {
             Assert.Single(Piece,Part=>Part.Material.Equals(Green));
         });
     }
-
-    [Fact]
-    public void AColliderThatDoesNotMatchTheRenderMeshDoesNotProduceParts(){
+    [Fact]public void AColliderThatDoesNotMatchTheRenderMeshDoesNotProduceParts(){
         Assert.False(RuntimeCutVisualGeometry.TryBuild(Box(Matrix4x4.CreateScale(.9f)),CutBox(),default,default,
             Logical.Vector3.UnitR,Brown,out var Pieces,out var Error));
         Assert.Empty(Pieces);
         Assert.StartsWith("CUT009:",Error);
     }
-
-    [Fact]
-    public void ConcavePiecesKeepTheirMaterialsUvsAndThePriorCap(){
+    [Fact]public void ConcavePiecesKeepTheirMaterialsUvsAndThePriorCap(){
         var Collider=RuntimeMeshSurfaceCutSpec.Extrude([(0,0),(1,0),(2,0),(0,1),(2,1),(0,2),(2,2)]);
         var Point=new Logical.Vector3(0,0,LogicalScalar.FromRatio(3,2));
         Assert.True(RuntimeMeshSolidCut.TryCut(Collider,"concave",Point,Logical.Vector3.UnitF,1,out var Cut,out var Error),Error);
-        PlaneCutPiece[] Pieces=[..Cut!.Negative,..Cut.Positive];
+        PlaneCutPiece[]Pieces=[..Cut!.Negative,..Cut.Positive];
         var Source=VisualsFrom(Cut.SourceBoundary);
         Assert.True(RuntimeCutVisualGeometry.TryBuildSolid(Source,Cut.SourceBoundary,Pieces,Cut.SourceTriangles,default,
             Brown,out var Draws,out Error),Error);
@@ -93,26 +83,22 @@ public sealed class RuntimeCutVisualSpec {
             Assert.Single(Part,Draw=>Draw.Material.Equals(Brown));
             Assert.Single(Part,Draw=>Draw.Material.Equals(Green));
         });
-
-        var Mismatch=Source.Select(Part=>Part with {Local=Matrix4x4.CreateTranslation(.1f,0,0)}).ToArray();
+        var Mismatch=Source.Select(Part=>Part with{Local=Matrix4x4.CreateTranslation(.1f,0,0)}).ToArray();
         Assert.False(RuntimeCutVisualGeometry.TryBuildSolid(Mismatch,Cut.SourceBoundary,Pieces,Cut.SourceTriangles,default,
             Brown,out var Failed,out Error));
         Assert.Empty(Failed);
         Assert.StartsWith("CUT018:",Error);
     }
-
-    private static CutVisualPart[] VisualsFrom(FractureMesh Boundary){
+    private static CutVisualPart[]VisualsFrom(FractureMesh Boundary){
         var RedMesh=MakePart(0);
         var BlueMesh=MakePart(1);
-        return [new(RedMesh,Red,Matrix4x4.Identity),new(BlueMesh,Blue,Matrix4x4.Identity)];
-
+        return[new(RedMesh,Red,Matrix4x4.Identity),new(BlueMesh,Blue,Matrix4x4.Identity)];
         StageMeshCreateInfo MakePart(int First){
-            List<Vector3> Points=[],Normals=[];
+            List<Vector3>Points=[],Normals=[];
             for(var Triangle=First;Triangle<Boundary.Slots.Count;Triangle+=2){
                 var A=Position(0);var B=Position(1);var C=Position(2);
                 var Normal=Vector3.Normalize(Vector3.Cross(B-A,C-A));
                 Points.AddRange([A,B,C]);Normals.AddRange([Normal,Normal,Normal]);
-
                 Vector3 Position(int Corner){
                     Assert.True(Boundary.Vertices[Boundary.Indices[Triangle*3+Corner]].TryToSingle(out var Value));
                     return Value;
@@ -126,24 +112,20 @@ public sealed class RuntimeCutVisualSpec {
             };
         }
     }
-
     private static StageMaterialCreateInfo Material(Vector3 Color)=>new(){
         BaseColorFactor=new(Color,1),RoughnessFactor=.7f,MetallicFactor=0};
-
     private static Vector2 Uv(Vector3 Position)=>new(.45f+Position.X*.25f,.5f+Position.Z*.17f+Position.Y*.07f);
-
     private static PlaneCutResult CutBox(){
         Assert.True(PrefractureCooker.TryCutBox(new(1,1,1),"visual",default,Logical.Vector3.UnitR,1,out var Result,out var Error),Error);
         return Result!;
     }
-
-    private static CutVisualPart[] Box(Matrix4x4 Local){
+    private static CutVisualPart[]Box(Matrix4x4 Local){
         var Mesh=ProceduralMeshFactory.CreateBox(new(2,2,2));
         var Tangents=Mesh.Normals.Select(Normal=>new Vector4(Vector3.Normalize(Vector3.Cross(
             MathF.Abs(Normal.Y)<.9f?Vector3.UnitY:Vector3.UnitZ,Normal)),1)).ToArray();
         var Uvs=Mesh.Positions.Select(Uv).ToArray();
         var Indices=Mesh.Indices;
-        StageMeshCreateInfo Side(uint[] FaceIndices)=>new(){Positions=Mesh.Positions,Normals=Mesh.Normals,Tangents=Tangents,Uvs=Uvs,Indices=FaceIndices};
-        return [new(Side([..Indices.Take(18)]),Red,Local),new(Side([..Indices.Skip(18)]),Blue,Local)];
+        StageMeshCreateInfo Side(uint[]FaceIndices)=>new(){Positions=Mesh.Positions,Normals=Mesh.Normals,Tangents=Tangents,Uvs=Uvs,Indices=FaceIndices};
+        return[new(Side([..Indices.Take(18)]),Red,Local),new(Side([..Indices.Skip(18)]),Blue,Local)];
     }
 }

@@ -13,34 +13,29 @@ using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Media;
 using Windows.Foundation;
 using Windows.UI.Input.Preview.Injection;
-
-internal sealed class TopDownNativeEditProbe(WorkspaceOptions Options,string Output,string Template,string? ImportedSource=null):Application{
+internal sealed class TopDownNativeEditProbe(WorkspaceOptions Options,string Output,string Template,string?ImportedSource=null):Application{
     private string Game=>ImportedSource==null?Template+" Win32 Edit Probe":"FirstPerson Course";
     private string Scene=>$"Scenes/Lvl_{Template}.json";
     private const BindingFlags Internal=BindingFlags.Instance|BindingFlags.NonPublic;
-    private Window? Window;
-
+    private Window?Window;
     protected override void OnLaunched(LaunchActivatedEventArgs Args){
         this.Resources.MergedDictionaries.Add(new XamlControlsResources());
         var Page=new StudioPage(Options,Game);
         this.Window=new Window{Content=Page,Title="AIGameEngine Studio – "+Template+" Win32 Edit Probe"};
-        Page.Loaded+=async (_,_)=>{
-            try{await this.Check(Page);}
-            catch(Exception Error){Console.Error.WriteLine(Error);Environment.ExitCode=1;}
-            finally{Page.Stop();this.Exit();}
+        Page.Loaded+=async(_,_)=>{
+            try{await this.Check(Page);}catch(Exception Error){Console.Error.WriteLine(Error);Environment.ExitCode=1;}finally{Page.Stop();this.Exit();}
         };
         this.Window.Activate();
     }
-
     private async Task Check(StudioPage Page){
-        T Find<T>(string Name) where T:FrameworkElement=>(T)Page.FindName(Name);
-        T? Field<T>(string Name) where T:class=>(T?)typeof(StudioPage).GetField(Name,Internal)!.GetValue(Page);
+        T Find<T>(string Name)where T:FrameworkElement=>(T)Page.FindName(Name);
+        T?Field<T>(string Name)where T:class=>(T?)typeof(StudioPage).GetField(Name,Internal)!.GetValue(Page);
         static void Click(Button Control)=>((IInvokeProvider)new ButtonAutomationPeer(Control)).Invoke();
         Find<CheckBox>("Audio").IsChecked=false;
         Find<ListView>("Files").SelectedItem=Scene;
         var Viewport=Field<FrameworkElement>("NavigationPreview")!;
         var Gpu=Viewport.GetType().GetProperty("IsWebGpuInitialized")!;
-        await Until(()=>Gpu.GetValue(Viewport) is true&&Field<object>("SceneGeometry")!=null,
+        await Until(()=>Gpu.GetValue(Viewport)is true&&Field<object>("SceneGeometry")!=null,
             ()=>Find<TextBlock>("ViewportNotice").Text+" / "+Find<TextBlock>("SceneNotice").Text);
         Page.UpdateLayout();
         Console.WriteLine("Win32 / WebGPU / "+Scene);
@@ -55,15 +50,15 @@ internal sealed class TopDownNativeEditProbe(WorkspaceOptions Options,string Out
         using var Timing=new GizmoEvents();
         var Mouse=InputInjector.TryCreate()??throw new InvalidOperationException("Win32 のアプリ内マウス入力を利用できません。");
         var Pointer=new Point();
-        (Point Point,string? Id) FindMesh(Func<string,bool> Accept, bool AwayFromSelection=false)=>(
+        (Point Point,string?Id)FindMesh(Func<string,bool>Accept,bool AwayFromSelection=false)=>(
             from Row in Enumerable.Range(1,39).OrderBy(Value=>Math.Abs(Value-20))
             from Column in Enumerable.Range(1,39).OrderBy(Value=>Math.Abs(Value-20))
             let Point=new Point(Viewport.ActualWidth*Column/40,Viewport.ActualHeight*Row/40)
-            where !AwayFromSelection||(Row>24&&Row<36&&Math.Abs(Column-20)>5)
+            where!AwayFromSelection||(Row>24&&Row<36&&Math.Abs(Column-20)>5)
             let Ray=((Vector3 Origin,Vector3 Direction,float Near,float Far))PointerRay.Invoke(Viewport,[Point])!
             let Id=(string?)Pick.Invoke(Geometry,[Ray.Origin,Ray.Direction,Ray.Near,Ray.Far])
             where Id!=null&&Accept(Id)
-            select (Point,Id)).FirstOrDefault();
+            select(Point,Id)).FirstOrDefault();
         var Candidate=FindMesh(Id=>Existing.TryGetValue(Id,out var Node)&&
             (Template=="FirstPerson"?Node.Name.Contains("Floor",StringComparison.OrdinalIgnoreCase):
             Node.Name.StartsWith("SM_",StringComparison.Ordinal)&&!Node.Name.Contains("Sky",StringComparison.OrdinalIgnoreCase)));
@@ -76,7 +71,7 @@ internal sealed class TopDownNativeEditProbe(WorkspaceOptions Options,string Out
             Console.WriteLine("床をクリック選択 "+Name);
             var PlacedName="Wall";
             var BeforePlacement=Editor.Text;
-            Vector3? SurfacePlacement=null;
+            Vector3?SurfacePlacement=null;
             if(ImportedSource!=null){
                 var Ray=((Vector3 Origin,Vector3 Direction,float Near,float Far))PointerRay.Invoke(Viewport,[Candidate.Point])!;
                 var Surface=(Vector3)Geometry.GetType().GetMethod("PickPosition",Internal)!.Invoke(Geometry,[Ray.Origin,Ray.Direction,Ray.Near,Ray.Far])!;
@@ -95,7 +90,7 @@ internal sealed class TopDownNativeEditProbe(WorkspaceOptions Options,string Out
                 var WallCommand=Flyout.Items.OfType<MenuFlyoutItem>().Single(Item=>Item.Text=="壁（ボックス）を追加");
                 ((IInvokeProvider)new MenuFlyoutItemAutomationPeer(WallCommand)).Invoke();
             }
-            await Until(()=>Find<TextBlock>("EntityTitle").Text==PlacedName&&Field<object>("SceneGeometry") is {} Updated&&Updated!=Geometry,()=>"配置または描画更新が完了しません。"+Find<TextBlock>("Status").Text);
+            await Until(()=>Find<TextBlock>("EntityTitle").Text==PlacedName&&Field<object>("SceneGeometry")is{}Updated&&Updated!=Geometry,()=>"配置または描画更新が完了しません。"+Find<TextBlock>("Status").Text);
             Geometry=Field<object>("SceneGeometry")!;
             var WallId=Field<string>("ActiveNodeId")!;
             if(ImportedSource!=null){
@@ -119,7 +114,7 @@ internal sealed class TopDownNativeEditProbe(WorkspaceOptions Options,string Out
                 await Until(()=>Editor.Text==BeforePlacement,
                     ()=>$"配置の Undo が開始時のシーンを復元できません。{Find<TextBlock>("Status").Text} 新しい Entity が存在={SceneEditing.Outline(Before with{Text=Editor.Text}).Any(Node=>Node.Id==WallId)}");
                 Click(Find<Button>("RedoSceneButton"));
-                await Until(()=>Editor.Text==Placed.Text&&Field<string>("ActiveNodeId")==WallId&&Field<object>("SceneGeometry") is {} Updated&&Updated!=Geometry,()=>"配置の Redo で同じメッシュと選択が復元されません。");
+                await Until(()=>Editor.Text==Placed.Text&&Field<string>("ActiveNodeId")==WallId&&Field<object>("SceneGeometry")is{}Updated&&Updated!=Geometry,()=>"配置の Redo で同じメッシュと選択が復元されません。");
                 Geometry=Field<object>("SceneGeometry")!;
                 Console.WriteLine("素材から配置・Undo・Redo "+PlacedName+" "+Position(Placed,WallId));
                 Click(Find<Button>("FrameSelectionButton"));
@@ -198,7 +193,7 @@ internal sealed class TopDownNativeEditProbe(WorkspaceOptions Options,string Out
         var PreviewField=Viewport.GetType().GetField("ActivePreview",Internal)!;
         await Until(()=>{
             var Preview=PreviewField.GetValue(Viewport)!;
-            return Preview.GetType().GetProperty("Transform")!.GetValue(Preview) is Matrix4x4 Matrix&&Matrix!=Matrix4x4.Identity;
+            return Preview.GetType().GetProperty("Transform")!.GetValue(Preview)is Matrix4x4 Matrix&&Matrix!=Matrix4x4.Identity;
         },()=>"押下中の WebGPU プレビュー変換が更新されません。");
         if(Editor.Text!=DraftBefore||Workspace.Read(Game,Scene).Revision!=Before.Revision){throw new InvalidDataException("押下中にシーンの編集が確定しました。");}
         await Until(()=>Timing.Events.Any(Event=>Event.Phase=="gpu-submit"),
@@ -232,8 +227,7 @@ internal sealed class TopDownNativeEditProbe(WorkspaceOptions Options,string Out
         await Until(()=>Position(Before with{Text=Editor.Text},Candidate.Id)==BeforePosition,()=>"移動を取り消せません。");
         Click(Find<Button>("RedoSceneButton"));
         await Until(()=>Position(Before with{Text=Editor.Text},Candidate.Id)==Moved,()=>"移動をやり直せません。");
-
-        string? Added=null;
+        string?Added=null;
         if(ImportedSource==null){
             var Button=Find<Button>("ViewportPlacementButton");
             var Menu=(MenuFlyout)Button.Flyout;
@@ -253,7 +247,7 @@ internal sealed class TopDownNativeEditProbe(WorkspaceOptions Options,string Out
             var Card=Find<StackPanel>("ComponentCards").Children.OfType<Expander>().Single(Item=>Equals(Item.Header,"Transform"));
             Card.IsExpanded=true;
             Page.UpdateLayout();
-            foreach(var (AxisName,Value) in new[]{("R","4"),("F","1")}){
+            foreach(var(AxisName,Value)in new[]{("R","4"),("F","1")}){
                 var FieldInput=Descendants(Card).OfType<TextBox>().Single(Input=>AutomationProperties.GetName(Input)=="Position."+AxisName);
                 FieldInput.Focus(FocusState.Programmatic);
                 FieldInput.Text=Value;
@@ -271,7 +265,7 @@ internal sealed class TopDownNativeEditProbe(WorkspaceOptions Options,string Out
         }
         var SettingsDock=Find<Grid>("SettingsDock");
         Click(Find<Button>("StudioSettingsButton"));
-        Button? Reload=null;
+        Button?Reload=null;
         await Until(()=>{
             Page.UpdateLayout();
             Reload=Descendants(SettingsDock).OfType<Button>().SingleOrDefault(Button=>Equals(Button.Content,"再読込"));
@@ -286,7 +280,6 @@ internal sealed class TopDownNativeEditProbe(WorkspaceOptions Options,string Out
         if(ImportedSource!=null){await ObserveFrame("reloaded");}
         Console.WriteLine($"配置、保存、再読込 Entity ({Added}) / {Saved.Revision}");
         File.WriteAllText(Path.Combine(Output,"native-edit-passed.txt"),$"{Name}: {BeforePosition} -> {Moved}\nEntity: {Added}\n{Saved.Revision}");
-
         async Task PlaceFromAssetWindow(string Kind,string MeshName){
             var Toggle=Find<ToggleButton>("AssetLibraryToggle");
             if(Toggle.IsChecked!=true){((IToggleProvider)new ToggleButtonAutomationPeer(Toggle)).Toggle();}
@@ -295,7 +288,7 @@ internal sealed class TopDownNativeEditProbe(WorkspaceOptions Options,string Out
             Search.Text="__empty_search_result__";
             await Until(()=>!Tree.Children.OfType<Expander>().Any(),()=>"素材の検索結果を0件にできません。");
             Search.Text=MeshName;
-            Expander? Group=null;
+            Expander?Group=null;
             await Until(()=>(Group=Tree.Children.OfType<Expander>().SingleOrDefault(Item=>Item.Header?.ToString()?.Split(" · ")[0]==ImportedSource))!=null,()=>"選んだ元ファイルを検索結果から復元できません。 "+string.Join(", ",Tree.Children.OfType<Expander>().Select(Item=>Item.Header)));
             Group!.IsExpanded=false;
             Group.IsExpanded=true;
@@ -308,7 +301,7 @@ internal sealed class TopDownNativeEditProbe(WorkspaceOptions Options,string Out
             Click(Find<Button>("AssetPreviewButton"));
             var Dialogs=()=>VisualTreeHelper.GetOpenPopupsForXamlRoot(Page.XamlRoot)
                 .SelectMany(Popup=>Descendants(Popup.Child).Prepend(Popup.Child)).OfType<ContentDialog>();
-            ContentDialog? Preview=null;
+            ContentDialog?Preview=null;
             await Until(()=>(Preview=Dialogs().FirstOrDefault(Dialog=>Equals(Dialog.Title,MeshName)))!=null,()=>"単体メッシュの拡大プレビューが開きません。"+Find<TextBlock>("Status").Text);
             var Close=Descendants(Preview!).OfType<Button>().Single(Button=>Equals(Button.Content,"閉じる"));
             await ObserveFrame("expanded");
@@ -321,7 +314,6 @@ internal sealed class TopDownNativeEditProbe(WorkspaceOptions Options,string Out
             Console.WriteLine("拡大プレビューを開いて閉じ、同じメッシュの配置へ復帰");
             Click(Place);
         }
-
         void Move(Vector2 Local){
             var Target=Host.TransformToVisual(null).TransformPoint(new Point(Local.X,Local.Y));
             var X=(int)Math.Round(Target.X);
@@ -329,7 +321,6 @@ internal sealed class TopDownNativeEditProbe(WorkspaceOptions Options,string Out
             Mouse.InjectMouseInput([new(){DeltaX=X-(int)Pointer.X,DeltaY=Y-(int)Pointer.Y,MouseOptions=InjectedInputMouseOptions.Move}]);
             Pointer=new Point(X,Y);
         }
-
         async Task ObserveFrame(string Phase){
             if(Environment.GetEnvironmentVariable("STUDIO_OBSERVE_GIZMO")!="1"){return;}
             Console.WriteLine($"capture-frame {Phase}");
@@ -338,19 +329,17 @@ internal sealed class TopDownNativeEditProbe(WorkspaceOptions Options,string Out
             }
         }
     }
-
     private sealed class GizmoEvents:EventListener{
-        internal ConcurrentQueue<(string Phase,long Input,long Tick)> Events { get; }=new();
+        internal ConcurrentQueue<(string Phase,long Input,long Tick)>Events{get;}=new();
         protected override void OnEventSourceCreated(EventSource Source){
             if(Source.Name=="AIGameEngine-Studio-Gizmo"){this.EnableEvents(Source,EventLevel.Informational);}
         }
         protected override void OnEventWritten(EventWrittenEventArgs Event){
-            if(Event.Payload is { Count:3 } Fields&&Fields[0] is string Phase&&Fields[1] is long Input&&Fields[2] is long Tick){
+            if(Event.Payload is{Count:3}Fields&&Fields[0]is string Phase&&Fields[1]is long Input&&Fields[2]is long Tick){
                 this.Events.Enqueue((Phase,Input,Tick));
             }
         }
     }
-
     internal static void CheckCancellation(){
         const string Scene="""
             {"root":{"id":"root","components":[],"children":[
@@ -362,7 +351,7 @@ internal sealed class TopDownNativeEditProbe(WorkspaceOptions Options,string Out
             [typeof(string),typeof(Func<string,ImportedScene?>),typeof(CancellationToken)],null)!;
         using var Cancellation=new CancellationTokenSource();
         var Calls=0;
-        ImportedScene? Resolve(string _){Calls++;Cancellation.Cancel();return null;}
+        ImportedScene?Resolve(string _){Calls++;Cancellation.Cancel();return null;}
         if(Read.Invoke(null,[Scene,(Func<string,ImportedScene?>)Resolve,Cancellation.Token])!=null||Calls!=1){
             throw new InvalidDataException("取込中のキャンセルで途中の描画データが破棄されません。");
         }
@@ -375,20 +364,17 @@ internal sealed class TopDownNativeEditProbe(WorkspaceOptions Options,string Out
         }
         Console.WriteLine("プレビューの読込中・開始前のキャンセルで例外を投げず、途中の描画データを破棄しました。");
     }
-
     private static string Position(Document Doc,string Id)=>SceneEditing.Inspect(Doc,Id)["components"]!.AsArray()
         .Single(Component=>Component?["type"]?.GetValue<string>().EndsWith(".Transform",StringComparison.Ordinal)==true)!
         ["members"]!["Position"]?.ToJsonString()??"{}";
-
-    private static async Task Until(Func<bool> Condition,Func<string> Error){
+    private static async Task Until(Func<bool>Condition,Func<string>Error){
         for(var Attempt=0;Attempt<160;Attempt++){
             if(Condition()){return;}
             await Task.Delay(50);
         }
         throw new InvalidDataException(Error());
     }
-
-    private static IEnumerable<DependencyObject> Descendants(DependencyObject Parent){
+    private static IEnumerable<DependencyObject>Descendants(DependencyObject Parent){
         for(var Index=0;Index<VisualTreeHelper.GetChildrenCount(Parent);Index++){
             var Child=VisualTreeHelper.GetChild(Parent,Index);
             yield return Child;

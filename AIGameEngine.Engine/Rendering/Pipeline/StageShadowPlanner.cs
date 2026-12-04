@@ -5,7 +5,7 @@ namespace AIGameEngine.Engine.Rendering.Pipeline;
 /// GPU を使わない計算だけで、D3D12 の実行器（L0）は結果を書き込むだけにする。方向光のカスケードは <see cref="DirectionalShadowCascades"/>、
 /// アトラスの割り当ては <see cref="PhysicalShadowAtlasPlan"/> が持つ。M0120 の移行で L0 の <c>StageRenderer</c> から式を変えずに移した。
 /// </summary>
-public static class StageShadowPlanner {
+public static class StageShadowPlanner{
     /// <summary>点光源の影は、+X、-X、+Y、-Y、+Z、-Z の順の 90 度の 6 面で写す。HLSL の面の選び方もこの順を使う。</summary>
     public const int PointFaceCount=6;
     /// <summary>スポットライトの影の投影。外側の円錐の角度を視野にした透視。</summary>
@@ -129,9 +129,9 @@ public static class StageShadowPlanner {
 /// GI のプローブを撮る面の決まり（ADR-0069、M0120 単位 6）。近い面と遠い面と、そこから作る対数深度の符号化を L4 が持ち、
 /// L0 の GI の実行器はこの値を書くだけ。
 /// </summary>
-public static class StageProbeCapture {
+public static class StageProbeCapture{
     public const float NearMeters=0.05f;
     public const float FarMeters=500f;
     /// <summary>90 度・縦横比 1 の撮影の面の深度の符号化。</summary>
-    public static RenderViewDepth Depth { get; }=StageShadowPlanner.ProbeCaptureDepth(NearMeters,FarMeters);
+    public static RenderViewDepth Depth{get;}=StageShadowPlanner.ProbeCaptureDepth(NearMeters,FarMeters);
 }

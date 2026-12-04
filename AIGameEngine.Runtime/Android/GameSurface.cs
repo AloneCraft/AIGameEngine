@@ -12,12 +12,10 @@ using System.Runtime.InteropServices;
 using AIGameEngine.Engine.Rendering.Pipeline;
 using GL=Android.Opengl.GLES20;
 using GL3=Android.Opengl.GLES30;
-
 namespace AIGameEngine.Runtime.Android;
-
-internal sealed class GameSurface:Java.Lang.Object,GLSurfaceView.IRenderer {
-    internal bool? VisibilityOverride { get;init; }
-    internal bool CompareVisibility { get;init; }
+internal sealed class GameSurface:Java.Lang.Object,GLSurfaceView.IRenderer{
+    internal bool?VisibilityOverride{get;init;}
+    internal bool CompareVisibility{get;init;}
     private int ComparedGeometryFrames;
     private int VisibilityProgram,VisibilityLens,VisibilityModel,VisibilitySampler,VisibilityEnabled;
     private int VisibilityTexture,VisibilityFramebuffer,VisibilityWidth,VisibilityHeight;
@@ -27,7 +25,7 @@ internal sealed class GameSurface:Java.Lang.Object,GLSurfaceView.IRenderer {
     private const int IndirectDataWidth=256;
     private const int IndirectDataRows=(PortableIndirectLighting.HeaderVectors+
         GlobalIlluminationSettings.MaxProbeCount*PortableIndirectLighting.VectorsPerProbe+IndirectDataWidth-1)/IndirectDataWidth;
-    private readonly record struct MeshBuffers(int VertexArray,int VertexBuffer,int IndexBuffer,int IndexCount,int IndexType,DirectionalShadowProjection.MeshBounds Bounds,uint Revision) {
+    private readonly record struct MeshBuffers(int VertexArray,int VertexBuffer,int IndexBuffer,int IndexCount,int IndexType,DirectionalShadowProjection.MeshBounds Bounds,uint Revision){
         internal void Draw(){
             GL3.GlBindVertexArray(this.VertexArray);
             GL.GlDrawElements(GL.GlTriangles,this.IndexCount,this.IndexType,0);
@@ -48,17 +46,17 @@ internal sealed class GameSurface:Java.Lang.Object,GLSurfaceView.IRenderer {
             return new(YZ*Sign,Vector3.Cross(Z,X)*Sign,Vector3.Cross(X,Y)*Sign);
         }
     }
-    private readonly Dictionary<object,MeshBuffers> Buffers=new(ReferenceEqualityComparer.Instance);
-    private readonly HashSet<object> ActiveSkins=new(ReferenceEqualityComparer.Instance);
-    private readonly List<object> StaleSkins=[];
-    private readonly List<(PortableDraw Draw,MeshBuffers Buffer,NormalBasis Normal)> VisibleDraws=[];
-    private readonly float[] MatrixData=new float[16];
-    private readonly float[] NormalData=new float[9];
+    private readonly Dictionary<object,MeshBuffers>Buffers=new(ReferenceEqualityComparer.Instance);
+    private readonly HashSet<object>ActiveSkins=new(ReferenceEqualityComparer.Instance);
+    private readonly List<object>StaleSkins=[];
+    private readonly List<(PortableDraw Draw,MeshBuffers Buffer,NormalBasis Normal)>VisibleDraws=[];
+    private readonly float[]MatrixData=new float[16];
+    private readonly float[]NormalData=new float[9];
     private readonly AdaptiveRenderResolution Resolution=new();
-    private AndroidGpuFrameTiming? GpuTiming;
+    private AndroidGpuFrameTiming?GpuTiming;
     private readonly PortableVirtualShadowPages VirtualShadows=new();
     private readonly PortableLocalShadowPages LocalShadows=new();
-    private PortableScene? Scene;
+    private PortableScene?Scene;
     private int Geometry,Sky,Display,Framebuffer,Color,Depth,Width,Height;
     private int RenderWidth,RenderHeight;
     private bool HasHdrFrame;
@@ -70,14 +68,14 @@ internal sealed class GameSurface:Java.Lang.Object,GLSurfaceView.IRenderer {
     private int SkyRadiance,SkyLens,DisplayMode;
     private int ShadowProgram,ShadowFramebuffer,ShadowTexture,ShadowModel,ShadowProjection;
     private int LocalShadowFramebuffer,LocalShadowTexture,LocalLightTexture,LocalLightSampler,LocalShadowSampler,LocalLightCount;
-    private ByteBuffer? LocalLightUpload;
+    private ByteBuffer?LocalLightUpload;
     private int LocalLightRevision;
     private int IndirectTexture,IndirectSampler,IndirectEnabled;
     private bool HasIndirectTexture;
-    private PortableIndirectLighting? Indirect;
-    private ByteBuffer? IndirectUpload;
-    private FloatBuffer? IndirectFloats;
-    private float[]? IndirectStaging;
+    private PortableIndirectLighting?Indirect;
+    private ByteBuffer?IndirectUpload;
+    private FloatBuffer?IndirectFloats;
+    private float[]?IndirectStaging;
     private int IndirectUploadedRows;
     private int LightProjection,ShadowBias,ShadowSampler;
     private int VirtualShadowFramebuffer,VirtualShadowTexture,VirtualProjection,VirtualBias,VirtualSlots,VirtualSampler;
@@ -85,9 +83,9 @@ internal sealed class GameSurface:Java.Lang.Object,GLSurfaceView.IRenderer {
     private int ReceiverProgram,ReceiverModel,ReceiverNormalBasis,ReceiverLens,ReceiverTexture,ReceiverFramebuffer,ReceiverWidth,ReceiverHeight;
     private int AmbientOcclusion,ReceiverSampler,OcclusionSampler;
     private int ReceiverNormal,OcclusionProgram,OcclusionLens,OcclusionSettings,OcclusionTexture,OcclusionFramebuffer;
-    private PortableFrame? PreparedShadow;
+    private PortableFrame?PreparedShadow;
     private bool ShadowViewportChanged;
-    private PortableFrame? CoarseShadowFrame;
+    private PortableFrame?CoarseShadowFrame;
     private Matrix4x4 ShadowMatrix;
     private float NormalizedShadowBias=-1;
     private const string TransformNormal="""
@@ -578,7 +576,7 @@ internal sealed class GameSurface:Java.Lang.Object,GLSurfaceView.IRenderer {
         """;
     private static int Compile(int Type,string Source){
         int Shader=GL.GlCreateShader(Type);GL.GlShaderSource(Shader,Source);GL.GlCompileShader(Shader);
-        int[] Ok=[0];GL.GlGetShaderiv(Shader,GL.GlCompileStatus,Ok,0);
+        int[]Ok=[0];GL.GlGetShaderiv(Shader,GL.GlCompileStatus,Ok,0);
         if(Ok[0]==0){
             var Error=GL.GlGetShaderInfoLog(Shader);
             GL.GlDeleteShader(Shader);
@@ -590,7 +588,7 @@ internal sealed class GameSurface:Java.Lang.Object,GLSurfaceView.IRenderer {
         // シェーダーのハンドルは、現在の GL コンテキストでだけ共有する。
         var Shaders=new Dictionary<(int Type,string Source),int>();
         var Programs=new List<int>();
-        try {
+        try{
             var Geometry=Link(GeometryVertex,GeometryFragment);
             this.VisibilityProgram=Link(GeometryVertex,VisibilityFragment);
             var Display=Link(ScreenVertex,ScreenFragment);
@@ -600,16 +598,15 @@ internal sealed class GameSurface:Java.Lang.Object,GLSurfaceView.IRenderer {
             var Occlusion=Link(ScreenVertex,OcclusionFragment);
             (this.Geometry,this.Display,this.Sky,this.ShadowProgram,this.ReceiverProgram,this.OcclusionProgram)=
                 (Geometry,Display,Sky,Shadow,Receiver,Occlusion);
-        } catch {
-            foreach(var Program in Programs){ GL.GlDeleteProgram(Program); }
+        }catch{
+            foreach(var Program in Programs){GL.GlDeleteProgram(Program);}
             throw;
-        } finally {
-            foreach(var Shader in Shaders.Values){ GL.GlDeleteShader(Shader); }
+        }finally{
+            foreach(var Shader in Shaders.Values){GL.GlDeleteShader(Shader);}
         }
-
         int GetShader(int Type,string Source){
             var Key=(Type,Source);
-            if(Shaders.TryGetValue(Key,out var Cached)){ return Cached; }
+            if(Shaders.TryGetValue(Key,out var Cached)){return Cached;}
             var Shader=Compile(Type,Source);
             Shaders.Add(Key,Shader);
             return Shader;
@@ -620,13 +617,13 @@ internal sealed class GameSurface:Java.Lang.Object,GLSurfaceView.IRenderer {
             var Program=GL.GlCreateProgram();
             Programs.Add(Program);
             GL.GlAttachShader(Program,V);GL.GlAttachShader(Program,F);GL.GlLinkProgram(Program);
-            int[] Ok=[0];GL.GlGetProgramiv(Program,GL.GlLinkStatus,Ok,0);
+            int[]Ok=[0];GL.GlGetProgramiv(Program,GL.GlLinkStatus,Ok,0);
             if(Ok[0]==0){throw new InvalidOperationException(GL.GlGetProgramInfoLog(Program));}
             GL.GlDetachShader(Program,V);GL.GlDetachShader(Program,F);
             return Program;
         }
     }
-    public void OnSurfaceCreated(IGL10? Gl,EGLConfig? Config){
+    public void OnSurfaceCreated(IGL10?Gl,EGLConfig?Config){
         if(AndroidFrameReport.Enabled||AndroidFrameReport.GpuTimingEnabled||AndroidFrameReport.GpuSynchronizationEnabled){
             global::Android.Util.Log.Info("AigeGraphicsBackend",$"api=gles version={GL.GlGetString(GL.GlVersion)} renderer={GL.GlGetString(GL.GlRenderer)}");
         }
@@ -701,7 +698,7 @@ internal sealed class GameSurface:Java.Lang.Object,GLSurfaceView.IRenderer {
         this.DetailBias=GL.GlGetUniformLocation(this.Geometry,"detailBias");
         this.DetailSlots=GL.GlGetUniformLocation(this.Geometry,"detailSlots[0]");
     }
-    public void OnSurfaceChanged(IGL10? Gl,int Width,int Height){
+    public void OnSurfaceChanged(IGL10?Gl,int Width,int Height){
         this.Width=Width;this.Height=Height;
         AndroidGameHost.Input.Resize(Width,Height);
         this.LastFrameTimestamp=0;
@@ -712,7 +709,7 @@ internal sealed class GameSurface:Java.Lang.Object,GLSurfaceView.IRenderer {
         this.Resolution.ResetSamples();
         if(Width>0&&Height>0){
             GL.GlBindFramebuffer(GL.GlFramebuffer,0);
-            int[] Bits=[0];
+            int[]Bits=[0];
             GL.GlGetIntegerv(GL.GlSampleBuffers,Bits,0);
             this.CanCacheDisplay=Bits[0]==0;
             GL.GlGetIntegerv(GL.GlRedBits,Bits,0);
@@ -729,8 +726,8 @@ internal sealed class GameSurface:Java.Lang.Object,GLSurfaceView.IRenderer {
         var AtlasSize=VirtualShadowPageWindow.AtlasSize;
         (this.VirtualShadowTexture,this.VirtualShadowFramebuffer)=CreateDepthTarget(AtlasSize,AtlasSize,Compare:true);
     }
-    private static (int Texture,int Framebuffer) CreateDepthTarget(int Width,int Height,bool Compare,bool Depth16=false){
-        int[] Id=[0];
+    private static(int Texture,int Framebuffer)CreateDepthTarget(int Width,int Height,bool Compare,bool Depth16=false){
+        int[]Id=[0];
         GL.GlGenTextures(1,Id,0);var Texture=Id[0];
         GL.GlBindTexture(GL.GlTexture2d,Texture);
         GL.GlTexImage2D(GL.GlTexture2d,0,Depth16?GL.GlDepthComponent16:GL3.GlDepthComponent24,
@@ -754,14 +751,14 @@ internal sealed class GameSurface:Java.Lang.Object,GLSurfaceView.IRenderer {
             throw new InvalidOperationException("Depth framebuffer incomplete.");
         }
         GL.GlBindFramebuffer(GL.GlFramebuffer,0);
-        return (Texture,Framebuffer);
+        return(Texture,Framebuffer);
     }
     private void InitializeFilmicCurve(){
         var Table=AndroidFilmicCurve.Create();
         using var Bytes=ByteBuffer.AllocateDirect(Table.Length)!;
         Bytes.Put(Table);
         Bytes.Position(0);
-        int[] Id=[0];
+        int[]Id=[0];
         GL.GlGenTextures(1,Id,0);
         GL.GlActiveTexture(GL.GlTexture3);
         const int Target=GL3.GlTexture3d,Side=AndroidFilmicCurve.Side;
@@ -778,9 +775,9 @@ internal sealed class GameSurface:Java.Lang.Object,GLSurfaceView.IRenderer {
     }
     private void ResizeRenderTarget(){
         int Width=this.Resolution.Scale(this.Width),Height=this.Resolution.Scale(this.Height);
-        if(this.RenderWidth==Width&&this.RenderHeight==Height){ return; }
+        if(this.RenderWidth==Width&&this.RenderHeight==Height){return;}
         if(this.Framebuffer==0){
-            int[] Id=[0];
+            int[]Id=[0];
             GL.GlGenTextures(1,Id,0);this.Color=Id[0];
             GL.GlGenRenderbuffers(1,Id,0);this.Depth=Id[0];
             GL.GlGenFramebuffers(1,Id,0);this.Framebuffer=Id[0];
@@ -802,28 +799,27 @@ internal sealed class GameSurface:Java.Lang.Object,GLSurfaceView.IRenderer {
         this.ShadowViewportChanged=true;
         this.HasHdrFrame=false;
     }
-    public void OnDrawFrame(IGL10? Gl){
-        if(this.Framebuffer==0||this.Width<=0||this.Height<=0){ return; }
+    public void OnDrawFrame(IGL10?Gl){
+        if(this.Framebuffer==0||this.Width<=0||this.Height<=0){return;}
         var Frame=AndroidGameHost.LatestFrame;
-        var Report=AndroidFrameReport.Enabled&&Frame is { Draws.Length:>0 };
+        var Report=AndroidFrameReport.Enabled&&Frame is{Draws.Length:>0};
         var RenderStarted=Report&&AndroidFrameReport.RenderTimingEnabled?Stopwatch.GetTimestamp():0;
         long IndirectElapsed=0,IndirectUploadElapsed=0;
-        if(Frame is { Draws.Length:>0 }){
+        if(Frame is{Draws.Length:>0}){
             long Now=Stopwatch.GetTimestamp();
             if(this.LastFrameTimestamp!=0){
                 long Elapsed=Stopwatch.GetElapsedTime(this.LastFrameTimestamp,Now).Ticks/10;
-                if(this.Resolution.Observe(Elapsed)){ this.ResizeRenderTarget(); }
+                if(this.Resolution.Observe(Elapsed)){this.ResizeRenderTarget();}
             }
             this.LastFrameTimestamp=Now;
-        }
-        else { this.LastFrameTimestamp=0; }
+        }else{this.LastFrameTimestamp=0;}
         var NewScene=!ReferenceEquals(this.PreparedShadow,Frame);
         // 同じ姿勢でも、前回の予算に収まらなかった影があれば先に仕上げる。
         bool RefreshPages=Frame!=null&&this.NormalizedShadowBias>=0&&this.VirtualShadows.HasPendingPages;
         bool PrepareShadows=NewScene||RefreshPages||this.ShadowViewportChanged;
         bool SameScene=!NewScene||SameVisualFrame(this.PreparedShadow,Frame);
         bool IndirectChanged=false;
-        if(Frame?.IndirectInput is { } Input){
+        if(Frame?.IndirectInput is{}Input){
             if(this.Indirect==null||this.Indirect.RefreshPending||!SameScene){
                 var IndirectStarted=RenderStarted!=0?Stopwatch.GetTimestamp():0;
                 IndirectChanged=this.UpdateIndirect(Frame,Input,!SameScene,IndirectStarted!=0,out IndirectUploadElapsed);
@@ -835,7 +831,7 @@ internal sealed class GameSurface:Java.Lang.Object,GLSurfaceView.IRenderer {
             this.HasIndirectTexture=false;
         }
         bool Reuse=this.HasHdrFrame&&!RefreshPages&&!IndirectChanged&&SameScene;
-        var Timing=Frame is { Draws.Length:>0 }?this.GpuTiming:null;
+        var Timing=Frame is{Draws.Length:>0}?this.GpuTiming:null;
         Timing?.StartFrame();
         Timing?.BeginPass(AndroidGpuFrameTiming.Pass.Shadows);
         if(!Reuse&&Frame!=null){
@@ -854,9 +850,9 @@ internal sealed class GameSurface:Java.Lang.Object,GLSurfaceView.IRenderer {
         int Culled=0;
         if(!Reuse){
             // 受け面の照明が重い場合に、隠れた断片を先に落とす。
-            bool Visibility=Frame is { Draws.Length:>0 }&&(this.VisibilityOverride??
-                (this.HasIndirectTexture&&Frame is { Draws.Length:>1,AmbientOcclusion.Intensity:>0 }));
-            if(Visibility&&this.CompareVisibility&&Frame is { Draws.Length:>0 }&&this.HasIndirectTexture&&this.VirtualShadows.Ready
+            bool Visibility=Frame is{Draws.Length:>0}&&(this.VisibilityOverride??
+                (this.HasIndirectTexture&&Frame is{Draws.Length:>1,AmbientOcclusion.Intensity:>0}));
+            if(Visibility&&this.CompareVisibility&&Frame is{Draws.Length:>0}&&this.HasIndirectTexture&&this.VirtualShadows.Ready
                 &&++this.ComparedGeometryFrames is 1 or 8 or 16 or 32 or 64 or 96 or 128 or 160){
                 Culled=this.CompareVisibilityFrame(Frame);
             }else{Culled=this.DrawGeometry(Frame,Timing,Visibility);}
@@ -877,10 +873,10 @@ internal sealed class GameSurface:Java.Lang.Object,GLSurfaceView.IRenderer {
             if(Report){AndroidFrameReport.RecordDisplay(NewScene,Pages,this.Resolution.Percent,!Reuse,ToneMapped,Culled);}
         }
     }
-    private static Vector3 DisplayParameters(PortableFrame? Frame)=>new(
+    private static Vector3 DisplayParameters(PortableFrame?Frame)=>new(
         Frame?.AtmosphereRadiance is not null?1:0,Frame?.UnrealFilmic==true?1:0,Frame?.VignetteIntensity??0f);
-    private bool Present(PortableFrame? Frame,bool Reuse,Vector3 Mode){
-        if(!Reuse||!this.CanCacheDisplay||Frame is not { Draws.Length:>0 }||!this.EnsureDisplayCache()){
+    private bool Present(PortableFrame?Frame,bool Reuse,Vector3 Mode){
+        if(!Reuse||!this.CanCacheDisplay||Frame is not{Draws.Length:>0}||!this.EnsureDisplayCache()){
             this.DrawDisplay(Mode,0);
             return true;
         }
@@ -904,7 +900,7 @@ internal sealed class GameSurface:Java.Lang.Object,GLSurfaceView.IRenderer {
     }
     private bool EnsureDisplayCache(){
         if(this.DisplayCacheFramebuffer!=0){return true;}
-        int[] Id=[0];
+        int[]Id=[0];
         GL.GlGenRenderbuffers(1,Id,0);this.DisplayCacheColor=Id[0];
         GL.GlBindRenderbuffer(GL.GlRenderbuffer,this.DisplayCacheColor);
         GL.GlRenderbufferStorage(GL.GlRenderbuffer,GL3.GlRgba8,this.Width,this.Height);
@@ -942,8 +938,7 @@ internal sealed class GameSurface:Java.Lang.Object,GLSurfaceView.IRenderer {
         global::Android.Util.Log.Info("AigeVisibilityCompare",
             $"frame={this.ComparedGeometryFrames} width={this.RenderWidth} height={this.RenderHeight} pixels={Size/4} different={Different} max_channel_delta={Maximum}");
         return Culled;
-
-        void Read(byte[] Output){
+        void Read(byte[]Output){
             Readback.Position(0);
             GL.GlReadPixels(0,0,this.RenderWidth,this.RenderHeight,GL.GlRgba,GL.GlUnsignedByte,Readback);
             if(GL.GlGetError()!=GL.GlNoError){throw new InvalidOperationException("Visibility comparison readback failed.");}
@@ -951,7 +946,7 @@ internal sealed class GameSurface:Java.Lang.Object,GLSurfaceView.IRenderer {
             Readback.Get(Output,0,Output.Length);
         }
     }
-    private int DrawGeometry(PortableFrame? Frame,AndroidGpuFrameTiming? Timing,bool Visibility){
+    private int DrawGeometry(PortableFrame?Frame,AndroidGpuFrameTiming?Timing,bool Visibility){
         this.VisibleDraws.Clear();
         int Culled=0;
         float HalfFov=Frame is null?0:MathF.Tan(Frame.Camera.FovYRadians/2);
@@ -970,7 +965,7 @@ internal sealed class GameSurface:Java.Lang.Object,GLSurfaceView.IRenderer {
             }
             Culled=Frame.Draws.Length-this.VisibleDraws.Count;
         }
-        if(Frame is not null&&Occlusion is { } Settings){
+        if(Frame is not null&&Occlusion is{}Settings){
             Timing?.BeginPass(AndroidGpuFrameTiming.Pass.ReceiverDepth);
             this.RenderOcclusion(Frame,X,Y,Settings.Intensity,Settings.RadiusMeters,Timing);
         }else{this.DeleteReceiverDepth();}
@@ -984,7 +979,7 @@ internal sealed class GameSurface:Java.Lang.Object,GLSurfaceView.IRenderer {
         GL.GlClearColor(.24f,.29f,.35f,0);GL.GlClear(GL.GlColorBufferBit|GL.GlDepthBufferBit);
         if(Frame!=null){
             var C=Frame.Camera;
-            if(Frame.AtmosphereRadiance is { } Atmosphere){
+            if(Frame.AtmosphereRadiance is{}Atmosphere){
                 GL3.GlBindVertexArray(0);
                 GL.GlDisable(GL.GlDepthTest);
                 GL.GlUseProgram(this.Sky);
@@ -1040,7 +1035,7 @@ internal sealed class GameSurface:Java.Lang.Object,GLSurfaceView.IRenderer {
             GL.GlActiveTexture(GL.GlTexture0+7);
             GL.GlBindTexture(GL.GlTexture2d,this.IndirectTexture);
             GL.GlActiveTexture(GL.GlTexture0);
-            StageWorldGrid? PreviousGrid=null;
+            StageWorldGrid?PreviousGrid=null;
             var DrawCount=UseVisibleList?this.VisibleDraws.Count:Frame.Draws.Length;
             for(var Index=0;Index<DrawCount;Index++){
                 PortableDraw D;
@@ -1093,12 +1088,12 @@ internal sealed class GameSurface:Java.Lang.Object,GLSurfaceView.IRenderer {
         GL.GlClear(GL.GlDepthBufferBit);
         GL.GlUseProgram(this.VisibilityProgram);
         GL.GlUniform4f(this.VisibilityLens,X,Y,Camera.NearZ,Camera.FarZ);
-        foreach(var (Draw,Buffer,_) in this.VisibleDraws){
+        foreach(var(Draw,Buffer,_)in this.VisibleDraws){
             this.SubmitMatrix(this.VisibilityModel,Draw.Pose);
             Buffer.Draw();
         }
     }
-    private void RenderOcclusion(PortableFrame Frame,float X,float Y,float Intensity,float Radius,AndroidGpuFrameTiming? Timing){
+    private void RenderOcclusion(PortableFrame Frame,float X,float Y,float Intensity,float Radius,AndroidGpuFrameTiming?Timing){
         int Width=(this.RenderWidth+1)/2,Height=(this.RenderHeight+1)/2;
         if(this.ReceiverWidth!=Width||this.ReceiverHeight!=Height){
             this.DeleteReceiverDepth();
@@ -1112,7 +1107,7 @@ internal sealed class GameSurface:Java.Lang.Object,GLSurfaceView.IRenderer {
         GL.GlUseProgram(this.ReceiverProgram);
         var Camera=Frame.Camera;
         GL.GlUniform4f(this.ReceiverLens,X,Y,Camera.NearZ,Camera.FarZ);
-        foreach(var (Draw,Buffer,Normal) in this.VisibleDraws){
+        foreach(var(Draw,Buffer,Normal)in this.VisibleDraws){
             this.SubmitMatrix(this.ReceiverModel,Draw.Pose);
             this.SubmitNormalBasis(this.ReceiverNormalBasis,Normal);
             Buffer.Draw();
@@ -1140,7 +1135,7 @@ internal sealed class GameSurface:Java.Lang.Object,GLSurfaceView.IRenderer {
             GL.GlBindFramebuffer(GL.GlFramebuffer,this.ReceiverFramebuffer);
             AttachOcclusionColor(this.ReceiverNormal);
             this.OcclusionTexture=CreateOcclusionColor(Width,Height);
-            int[] Id=[0];
+            int[]Id=[0];
             GL.GlGenFramebuffers(1,Id,0);
             this.OcclusionFramebuffer=Id[0];
             GL.GlBindFramebuffer(GL.GlFramebuffer,this.OcclusionFramebuffer);
@@ -1153,7 +1148,7 @@ internal sealed class GameSurface:Java.Lang.Object,GLSurfaceView.IRenderer {
         }
     }
     private static int CreateOcclusionColor(int Width,int Height){
-        int[] Id=[0];
+        int[]Id=[0];
         GL.GlGenTextures(1,Id,0);
         GL.GlBindTexture(GL.GlTexture2d,Id[0]);
         GL.GlTexImage2D(GL.GlTexture2d,0,GL3.GlRgba8,Width,Height,0,GL.GlRgba,GL.GlUnsignedByte,null);
@@ -1176,7 +1171,7 @@ internal sealed class GameSurface:Java.Lang.Object,GLSurfaceView.IRenderer {
         this.ReceiverTexture=this.ReceiverFramebuffer=this.ReceiverWidth=this.ReceiverHeight=0;
         this.ReceiverNormal=this.OcclusionTexture=this.OcclusionFramebuffer=0;
     }
-    private static bool SameVisualFrame(PortableFrame? Before,PortableFrame? After)=>
+    private static bool SameVisualFrame(PortableFrame?Before,PortableFrame?After)=>
         Before!=null&&After!=null&&ReferenceEquals(Before.Scene,After.Scene)
         &&Before.Camera.FovYRadians==After.Camera.FovYRadians&&Before.Camera.NearZ==After.Camera.NearZ
         &&Before.Camera.FarZ==After.Camera.FarZ&&Before.TowardLight==After.TowardLight
@@ -1214,7 +1209,7 @@ internal sealed class GameSurface:Java.Lang.Object,GLSurfaceView.IRenderer {
         var UploadStarted=MeasureUpload?Stopwatch.GetTimestamp():0;
         GL.GlActiveTexture(GL.GlTexture0+7);
         if(this.IndirectTexture==0){
-            int[] Id=[0];
+            int[]Id=[0];
             GL.GlGenTextures(1,Id,0);
             this.IndirectTexture=Id[0];
             GL.GlBindTexture(GL.GlTexture2d,this.IndirectTexture);
@@ -1252,10 +1247,10 @@ internal sealed class GameSurface:Java.Lang.Object,GLSurfaceView.IRenderer {
         this.HasIndirectTexture=true;
         return true;
     }
-    private bool IndirectRowChanged(ReadOnlySpan<float> Data,int Row,int RowSize){
+    private bool IndirectRowChanged(ReadOnlySpan<float>Data,int Row,int RowSize){
         int Offset=Row*RowSize;
         int Length=Math.Min(RowSize,Data.Length-Offset);
-        return !MemoryMarshal.AsBytes(Data.Slice(Offset,Length))
+        return!MemoryMarshal.AsBytes(Data.Slice(Offset,Length))
             .SequenceEqual(MemoryMarshal.AsBytes(this.IndirectStaging.AsSpan(Offset,Length)));
     }
     private void PrepareFrame(PortableFrame Frame){
@@ -1283,8 +1278,8 @@ internal sealed class GameSurface:Java.Lang.Object,GLSurfaceView.IRenderer {
         this.StaleSkins.Clear();
         this.ActiveSkins.Clear();
         this.NormalizedShadowBias=-1;
-        if(HasCaster&&Frame.ShadowBiasMeters is { } Bias){
-            var (Matrix,NormalizedBias)=Projection.Finish(Bias);
+        if(HasCaster&&Frame.ShadowBiasMeters is{}Bias){
+            var(Matrix,NormalizedBias)=Projection.Finish(Bias);
             this.NormalizedShadowBias=NormalizedBias;
             if(Matrix!=this.ShadowMatrix||!SameCasters(this.CoarseShadowFrame,Frame)){
                 this.ShadowMatrix=Matrix;
@@ -1309,7 +1304,7 @@ internal sealed class GameSurface:Java.Lang.Object,GLSurfaceView.IRenderer {
         var DataFloats=(int)Plan[0];
         GL.GlActiveTexture(GL.GlTexture0+5);
         if(this.LocalLightTexture==0){
-            int[] Id=[0];
+            int[]Id=[0];
             GL.GlGenTextures(1,Id,0);
             this.LocalLightTexture=Id[0];
             GL.GlBindTexture(GL.GlTexture2d,this.LocalLightTexture);
@@ -1349,7 +1344,7 @@ internal sealed class GameSurface:Java.Lang.Object,GLSurfaceView.IRenderer {
         }
         GL.GlDisable(GL.GlScissorTest);
     }
-    private static bool SameCasters(PortableFrame? Previous,PortableFrame Frame){
+    private static bool SameCasters(PortableFrame?Previous,PortableFrame Frame){
         if(Previous==null||Previous.Draws.Length!=Frame.Draws.Length){return false;}
         for(var I=0;I<Frame.Draws.Length;I++){
             var A=Previous.Draws[I];var B=Frame.Draws[I];
@@ -1368,19 +1363,18 @@ internal sealed class GameSurface:Java.Lang.Object,GLSurfaceView.IRenderer {
         GL.GlBufferData(GL.GlArrayBuffer,VertexBytes,Floats,Usage);
     }
     private static MeshBuffers UploadMesh(AndroidIndexedMesh Mesh,uint Revision){
-        int[] Array=[0];
+        int[]Array=[0];
         GL3.GlGenVertexArrays(1,Array,0);
         GL3.GlBindVertexArray(Array[0]);
-        int[] Ids=[0,0];
+        int[]Ids=[0,0];
         GL.GlGenBuffers(2,Ids,0);
         UploadVertices(Ids[0],Mesh,Revision==0?GL.GlStaticDraw:GL.GlDynamicDraw);
         GL.GlEnableVertexAttribArray(0);
         GL.GlEnableVertexAttribArray(1);
         GL.GlVertexAttribPointer(0,3,GL.GlFloat,false,24,0);
         GL.GlVertexAttribPointer(1,3,GL.GlFloat,false,24,12);
-
         GL.GlBindBuffer(GL.GlElementArrayBuffer,Ids[1]);
-        if(Mesh.Indices16 is { } Indices16){
+        if(Mesh.Indices16 is{}Indices16){
             int Size=checked(Indices16.Length*sizeof(short));
             using var IndexBytes=ByteBuffer.AllocateDirect(Size)!;
             IndexBytes.Order(ByteOrder.NativeOrder()!);
@@ -1390,7 +1384,6 @@ internal sealed class GameSurface:Java.Lang.Object,GLSurfaceView.IRenderer {
             GL.GlBufferData(GL.GlElementArrayBuffer,Size,Buffer,GL.GlStaticDraw);
             return new(Array[0],Ids[0],Ids[1],Indices16.Length,GL.GlUnsignedShort,Mesh.Bounds,Revision);
         }
-
         var Indices32=Mesh.Indices32!;
         int Size32=checked(Indices32.Length*sizeof(int));
         using var IndexBytes32=ByteBuffer.AllocateDirect(Size32)!;

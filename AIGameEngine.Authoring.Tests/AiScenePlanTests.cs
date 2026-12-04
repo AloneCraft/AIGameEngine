@@ -1,15 +1,11 @@
 using System.Text.Json;
 using AIGameEngine.Studio;
 using Editing=AIGameEngine.Authoring.SceneEditing;
-
 namespace AIGameEngine.Authoring.Tests;
-
-public sealed class AiScenePlanTests {
+public sealed class AiScenePlanTests{
     private static readonly Document Scene=new("Scenes/Lvl.json",
         """{"root":{"id":"root","name":"Room","children":[],"components":[]}}""","revision");
-
-    [Fact,Trait("Category","Unit")]
-    public void OneHistoryStepRestoresAllPlacementsAndDoorLinks(){
+    [Fact,Trait("Category","Unit")]public void OneHistoryStepRestoresAllPlacementsAndDoorLinks(){
         const string Response="""
             {"message":"入口を作る","operations":[
               {"op":"create_entity","name":"目印","ref":"marker","position":[2,1,0],"size":[2,1,3]},
@@ -30,7 +26,6 @@ public sealed class AiScenePlanTests {
         var Switch=Editing.Inspect(After,Plan.Selection!);
         Assert.Equal("Enter",(string?)Switch["components"]!.AsArray().Single(Part=>(string?)Part!["type"]==Editing.DoorSwitchType)!["members"]!["Activation"]);
         Assert.Equal(OtherDoor,Editing.DoorTargetId(Switch));
-
         var History=new SceneEditHistory();
         History.Open("game",Scene.Path);
         History.Record(Scene.Text,Plan.Text,"root",Plan.Selection);
@@ -42,17 +37,7 @@ public sealed class AiScenePlanTests {
         Assert.Equal(Plan.Text,Redo.Text);
         Assert.Equal(OtherDoor,Editing.DoorTargetId(Editing.Inspect(Scene with{Text=Redo.Text},Redo.Selection!)));
     }
-
-    [Theory,Trait("Category","Unit")]
-    [InlineData("""{"op":"transform_entity","entity":"missing","position":[1,2,3]}""")]
-    [InlineData("""{"op":"transform_entity","entity":"@box","scale":[1,0,1]}""")]
-    [InlineData("""{"op":"create_entity","name":"Bad","ref":"box","position":[1,"2",3]}""")]
-    [InlineData("""{"op":"wire_door","entity":"@course.switch","target":"@box"}""")]
-    [InlineData("""{"op":"destroy_entity","entity":"@course.door"}""")]
-    [InlineData("""{"op":"set_door_property","entity":"@course.door","member":"DurationTicks","value":0}""")]
-    [InlineData("""{"op":"set_door_property","entity":"@course.switch","member":"SoundPath","value":"Assets/missing.wav"}""")]
-    [InlineData("""{"op":"place_mesh","asset":"../elsewhere.glb","ref":"bad"}""")]
-    public void RejectsInvalidFinalStepWithoutChangingOriginal(string InvalidStep){
+    [Theory,Trait("Category","Unit")][InlineData("""{"op":"transform_entity","entity":"missing","position":[1,2,3]}""")][InlineData("""{"op":"transform_entity","entity":"@box","scale":[1,0,1]}""")][InlineData("""{"op":"create_entity","name":"Bad","ref":"box","position":[1,"2",3]}""")][InlineData("""{"op":"wire_door","entity":"@course.switch","target":"@box"}""")][InlineData("""{"op":"destroy_entity","entity":"@course.door"}""")][InlineData("""{"op":"set_door_property","entity":"@course.door","member":"DurationTicks","value":0}""")][InlineData("""{"op":"set_door_property","entity":"@course.switch","member":"SoundPath","value":"Assets/missing.wav"}""")][InlineData("""{"op":"place_mesh","asset":"../elsewhere.glb","ref":"bad"}""")]public void RejectsInvalidFinalStepWithoutChangingOriginal(string InvalidStep){
         const string Prefix="""
             {"message":"候補","operations":[
               {"op":"create_entity","name":"箱","ref":"box","size":[1,1,1]},
@@ -61,15 +46,11 @@ public sealed class AiScenePlanTests {
         Assert.ThrowsAny<Exception>(()=>Editing.PreviewAiPlan(Scene,"root",[],Prefix+InvalidStep+"]}"));
         Assert.Single(Editing.Outline(Scene));
     }
-
-    [Fact,Trait("Category","Unit")]
-    public void RejectsOperationCountBeforeProcessing(){
+    [Fact,Trait("Category","Unit")]public void RejectsOperationCountBeforeProcessing(){
         var Response=JsonSerializer.Serialize(new{message="too many",operations=Enumerable.Repeat(new{op="create_door_course",@ref="course"},25)});
         Assert.Throws<InvalidDataException>(()=>Editing.PreviewAiPlan(Scene,"root",[],Response));
     }
-
-    [Fact,Trait("Category","Unit")]
-    public void ScenePartInstancesRemapReferencesAndKeepAssetDependencies(){
+    [Fact,Trait("Category","Unit")]public void ScenePartInstancesRemapReferencesAndKeepAssetDependencies(){
         const string PathName="Parts/door.part.json";
         var Course=Editing.AddSwitchCourse(Scene,0,0,0);
         var Authored=Scene with{Text=Course.Text};
@@ -93,7 +74,7 @@ public sealed class AiScenePlanTests {
         Assert.Equal(4m,(decimal)Editing.Inspect(After,Instances[1].Id)["components"]![0]!["members"]!["Position"]!["R"]!);
         foreach(var Instance in Instances){
             var Door=Entries.Single(Node=>Node.Parent==Instance.Id&&Node.Name=="Door");
-            foreach(var Owner in Entries.Where(Node=>Node.Parent==Instance.Id&&Node.Name is "Switch" or "Exit")){
+            foreach(var Owner in Entries.Where(Node=>Node.Parent==Instance.Id&&Node.Name is"Switch"or"Exit")){
                 Assert.Equal(Door.Id,Editing.DoorTargetId(Editing.Inspect(After,Owner.Id)));
             }
         }
@@ -101,18 +82,14 @@ public sealed class AiScenePlanTests {
         var WrongFormat=Part with{Text=Part.Text.Replace("Assets/Bell.wav","Assets/Bell.glb",StringComparison.Ordinal)};
         Assert.Throws<InvalidDataException>(()=>Editing.PreviewAiPlan(Scene,"root",Catalog,Response,_=>WrongFormat,_=>true));
     }
-
-    [Fact,Trait("Category","Unit")]
-    public void CannotLoadAFileOutsideTheScenePartCatalog(){
+    [Fact,Trait("Category","Unit")]public void CannotLoadAFileOutsideTheScenePartCatalog(){
         const string Response="""
             {"message":"部品を配置","operations":[{"op":"place_scene_part","ref":"a","asset":"Parts/../Scenes/Lvl.json"}]}
             """;
         Assert.Throws<InvalidDataException>(()=>Editing.PreviewAiPlan(Scene,"root",[],Response,
             _=>throw new Exception("An unlisted path must never be read.")));
     }
-
-    [Fact,Trait("Category","Unit")]
-    public void PlacesCatalogMeshAndSetsTypedRotationScaleAndAudio(){
+    [Fact,Trait("Category","Unit")]public void PlacesCatalogMeshAndSetsTypedRotationScaleAndAudio(){
         var Assets=new AiSceneAsset[]{
             new("Assets/Imported/block.glb","Block","mesh"),
             new("Assets/Imported/bell.wav","Bell","audio")
@@ -137,9 +114,7 @@ public sealed class AiScenePlanTests {
         var Members=Assert.Single(Switch["components"]!.AsArray(),Item=>(string?)Item?["type"]==Editing.DoorSwitchType)!["members"];
         Assert.Equal("Assets/Imported/bell.wav",(string?)Members?["SoundPath"]);
     }
-
-    [Fact,Trait("Category","Unit")]
-    public void LargeScenePrioritizesSelectionNamedNodesAndRequestedAsset(){
+    [Fact,Trait("Category","Unit")]public void LargeScenePrioritizesSelectionNamedNodesAndRequestedAsset(){
         var Children=Enumerable.Range(0,430).Select(Index=>new{id=$"node{Index}",name=$"Object {Index}"});
         var Large=Scene with{Text=JsonSerializer.Serialize(new{root=new{id="root",name="Room",children=Children}})};
         var Assets=Enumerable.Range(0,230).Select(Index=>new AiSceneAsset($"Assets/model-{Index}.glb",$"Mesh {Index}","mesh")).ToArray();

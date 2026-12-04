@@ -1,14 +1,11 @@
 using System.Diagnostics;
 using Android.Media;
 using AIGameEngine.Engine.Core.Audio;
-
 namespace AIGameEngine.Runtime.Android;
-
-internal sealed class AndroidGameAudio:IDisposable {
+internal sealed class AndroidGameAudio:IDisposable{
     internal static bool ReportLocalPlayback{get;set;}
-    private readonly List<(AudioTrack Track,long Until)> Voices=[];
+    private readonly List<(AudioTrack Track,long Until)>Voices=[];
     private const int VoiceLimit=16;
-
     internal bool Play(PcmClip Clip,float Gain,float Pan){
         this.Reap();
         if(this.Voices.Count>=VoiceLimit||Clip.FrameCount==0){return false;}
@@ -21,7 +18,7 @@ internal sealed class AndroidGameAudio:IDisposable {
             Samples[Frame*2]=Scale(Source[Index],Left);
             Samples[Frame*2+1]=Scale(Source[Index+Clip.Channels-1],Right);
         }
-        AudioTrack? Track=null;
+        AudioTrack?Track=null;
         try{
             using var FormatBuilder=new AudioFormat.Builder();
             FormatBuilder.SetEncoding(Encoding.Pcm16bit);
@@ -50,7 +47,6 @@ internal sealed class AndroidGameAudio:IDisposable {
             return false;
         }finally{Release(Track);}
     }
-
     private static short Scale(short Sample,float Gain)=>(short)Math.Clamp(Sample*Gain,short.MinValue,short.MaxValue);
     internal void Reap(){
         var Now=Stopwatch.GetTimestamp();
@@ -64,9 +60,8 @@ internal sealed class AndroidGameAudio:IDisposable {
         foreach(var Voice in this.Voices){Release(Voice.Track);}
         this.Voices.Clear();
     }
-    private static void Release(AudioTrack? Track){
+    private static void Release(AudioTrack?Track){
         if(Track==null){return;}
-        try{Track.Release();}
-        finally{Track.Dispose();}
+        try{Track.Release();}finally{Track.Dispose();}
     }
 }

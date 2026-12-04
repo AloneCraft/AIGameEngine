@@ -4,25 +4,21 @@ using AIGameEngine.Engine.Rendering;
 using AIGameEngine.Numerics;
 using AIGameEngine.Runtime.Physics;
 using AIGameEngine.Runtime.Windows;
-
 namespace AIGameEngine.Destruction;
-
-public sealed partial class Destruction {
+public sealed partial class Destruction{
     private const string RuntimeCutAssetPrefix="Assets/Destruction/.runtime/";
     private sealed record RegisteredCut(string Path,DeterministicPhysicsWorld World,
-        IReadOnlyList<PlaneCutPiece> Pieces,IReadOnlyList<Entity> Entities);
+        IReadOnlyList<PlaneCutPiece>Pieces,IReadOnlyList<Entity>Entities);
     private readonly List<RegisteredCut>RuntimeCuts=[];
     private readonly HashSet<Entity>CutSources=[];
     private ulong CutSequence;
-
     /// <summary>物理ステップ後に、対象の凸形状を所属座標枠の平面で切る。生成・置換は ECS の遅延コマンドで確定する。</summary>
     public bool TryCut(Entity Source,Logical.Vector3 Point,Logical.Vector3 Normal,LogicalScalar Density,
         Vector3 OuterColor,Vector3 CutColor,IPhysicsHost Host,ref State State,out Entity Negative,out Entity Positive,out string Error)=>
         this.TryCut(Source,Point,Normal,Density,OuterColor,CutColor,Host,ref State,out Negative,out Positive,out Error,default);
-
     private bool TryCut(Entity Source,Logical.Vector3 Point,Logical.Vector3 Normal,LogicalScalar Density,
         Vector3 OuterColor,Vector3 CutColor,IPhysicsHost Host,ref State State,out Entity Negative,out Entity Positive,out string Error,
-        LogicalScalar SeparationImpulse,ImpactFracture? FragmentSettings=null){
+        LogicalScalar SeparationImpulse,ImpactFracture?FragmentSettings=null){
         Negative=Positive=default;
         if(!this.TryGetCutSource(Source,Host,ref State,out var Pose,out var Domain,out Error)){return false;}
         var World=Domain.MutableWorld;
@@ -33,7 +29,6 @@ public sealed partial class Destruction {
             !TryPrepareCutVisuals(Source,Pose,State.World,Cut,CutColor,out var Visuals,out Error)||
             !World.TryRegisterCutShapes(Cut.Geometry,out Error)){return false;}
         this.CutSequence++;
-
         var Asset=Cut.Geometry;
         var Path=$"{RuntimeCutAssetPrefix}{Domain.DebugId:N}/{Id}.cgefracture";
         var FullPath=ContentRoot.Resolve(Path);
@@ -54,15 +49,13 @@ public sealed partial class Destruction {
         State.World.DestroyDeferred(Source,ref State);
         return true;
     }
-
     /// <summary>対応する閉じたメッシュを平面で切断し、各連結片を独立した動的剛体に置き換える。</summary>
     public bool TryCutSolid(Entity Source,Logical.Vector3 Point,Logical.Vector3 Normal,LogicalScalar Density,
-        Vector3 OuterColor,Vector3 CutColor,IPhysicsHost Host,ref State State,out Entity[] Negative,out Entity[] Positive,out string Error)=>
+        Vector3 OuterColor,Vector3 CutColor,IPhysicsHost Host,ref State State,out Entity[]Negative,out Entity[]Positive,out string Error)=>
         this.TryCutSolid(Source,Point,Normal,Density,OuterColor,CutColor,Host,ref State,out Negative,out Positive,out Error,default);
-
     private bool TryCutSolid(Entity Source,Logical.Vector3 Point,Logical.Vector3 Normal,LogicalScalar Density,
-        Vector3 OuterColor,Vector3 CutColor,IPhysicsHost Host,ref State State,out Entity[] Negative,out Entity[] Positive,
-        out string Error,LogicalScalar SeparationImpulse,ImpactFracture? FragmentSettings=null){
+        Vector3 OuterColor,Vector3 CutColor,IPhysicsHost Host,ref State State,out Entity[]Negative,out Entity[]Positive,
+        out string Error,LogicalScalar SeparationImpulse,ImpactFracture?FragmentSettings=null){
         Negative=[];Positive=[];
         var PlacedMesh=State.World.TryGetComponent(Source,out StaticMeshCollider _);
         if(!this.TryGetCutSource(Source,Host,ref State,out var Pose,out var Domain,out Error,PlacedMesh)){return false;}
@@ -88,7 +81,7 @@ public sealed partial class Destruction {
         if(!World.TryPrepareSolidBodyCut(Source,Id,Point,Normal,Density,SourceMesh,out var Cut,out Error,SeparationImpulse,Origin)){
             return false;
         }
-        CutVisualPart[][] Visuals=[];
+        CutVisualPart[][]Visuals=[];
         if(Parts is not null&&!RuntimeCutVisualGeometry.TryBuildSolid(Parts,Cut.SourceBoundary,Cut.Pieces,Cut.SourceTriangles,
             Cut.ColliderCenter,CreateCapMaterial(CutColor),out Visuals,out Error)){return false;}
         if(!World.TryRegisterCutShapes(Cut.Pieces,out Error)){return false;}
@@ -116,7 +109,6 @@ public sealed partial class Destruction {
         State.World.DestroyDeferred(Source,ref State);
         return true;
     }
-
     private bool TryGetCutSource(Entity Source,IPhysicsHost Host,ref State State,out Transform Pose,
         out PhysicsDomainRuntime Domain,out string Error,bool PlacedMesh=false){
         Pose=default;Domain=null!;
@@ -134,20 +126,17 @@ public sealed partial class Destruction {
         Error=string.Empty;
         return true;
     }
-
     private static bool TryPrepareCutVisuals(Entity Source,in Transform Pose,AIGameEngine.Entities.World World,
-        DeterministicPhysicsWorld.PreparedBodyCut Cut,Vector3 CutColor,out CutVisualPart[][] Visuals,out string Error){
+        DeterministicPhysicsWorld.PreparedBodyCut Cut,Vector3 CutColor,out CutVisualPart[][]Visuals,out string Error){
         Visuals=[];
         if(!TryGetCutVisualSource(Source,Pose,World,false,Matrix4x4.Identity,out var Parts,out Error)){return false;}
         return Parts is null||RuntimeCutVisualGeometry.TryBuild(Parts,Cut.Geometry,Cut.ColliderCenter,Cut.LocalPoint,Cut.LocalNormal,
             CreateCapMaterial(CutColor),out Visuals,out Error);
     }
-
     private static StageMaterialCreateInfo CreateCapMaterial(Vector3 Color)=>new(){
         BaseColorFactor=new(Color,1),RoughnessFactor=.95f,MetallicFactor=0};
-
     private static bool TryGetCutVisualSource(Entity Source,in Transform Pose,AIGameEngine.Entities.World World,
-        bool PlacedMesh,Matrix4x4 Placement,out IReadOnlyList<CutVisualPart>? Parts,out string Error){
+        bool PlacedMesh,Matrix4x4 Placement,out IReadOnlyList<CutVisualPart>?Parts,out string Error){
         Parts=null;Error="";
         if(World.TryGetComponent(Source,out FragmentMesh Fragment)&&!string.IsNullOrEmpty(Fragment.AssetPath)){
             Parts=RuntimeCutVisualCache.Find(ContentRoot.Resolve(Fragment.AssetPath),Fragment.Fragment);
@@ -161,8 +150,8 @@ public sealed partial class Destruction {
                 return false;
             }
             try{
-                List<StageMeshCreateInfo> Meshes=[];
-                List<StageMaterialCreateInfo> Materials=[];
+                List<StageMeshCreateInfo>Meshes=[];
+                List<StageMaterialCreateInfo>Materials=[];
                 var Model=StageSceneDataBuilder.LoadAsset(ContentRoot.Resolve(Imported.AssetPath),Meshes,Materials,
 #if CGE_PLATFORM_BROWSER || CGE_ANDROID_VULKAN_SHADERS
                     Portable:true,PortableBaseColor:true);
@@ -180,7 +169,6 @@ public sealed partial class Destruction {
         }
         return true;
     }
-
     private static bool CanCutScale(Entity Source,in Transform Pose,AIGameEngine.Entities.World World){
         if(Pose.Scale==Logical.Vector3.One){return true;}
         if(!World.TryGetComponent(Source,out PrimitiveMesh Mesh)||Mesh.Type!=PrimitiveType.Box||
@@ -194,27 +182,24 @@ public sealed partial class Destruction {
         var PhysicalRotation=World.TryGetComponent(Source,out PhysicsRotation Rotation)?Rotation.Value:LogicalQuaternion.Identity;
         return PhysicalRotation==Pose.Rotation&&Pose.Scale/LogicalScalar.FromInt64(2)==Collider.HalfExtents;
     }
-
     private static FractureMesh?GetSourceFragment(Entity Source,AIGameEngine.Entities.World World){
         if(!World.TryGetComponent(Source,out FragmentMesh Mesh)||string.IsNullOrEmpty(Mesh.AssetPath)||
-            !World.TryGetComponent(Source,out Collider Collider)||Collider.Shape is not (ColliderShape.ConvexAsset or ColliderShape.Compound)||
+            !World.TryGetComponent(Source,out Collider Collider)||Collider.Shape is not(ColliderShape.ConvexAsset or ColliderShape.Compound)||
             Collider.Center!=Logical.Vector3.Zero||
             !PrefractureAssetCache.TryGet(ContentRoot.Resolve(Mesh.AssetPath),out var Asset,out _)||
             (uint)Mesh.Fragment>=(uint)Asset.Meshes.Count||Asset.Fragments[Mesh.Fragment].ShapeId!=Collider.Asset){return null;}
         return Asset.Meshes[Mesh.Fragment];
     }
-
     private static Entity SpawnCutPiece(string Path,int Index,in PhysicsBodyDescription Piece,in Transform Source,
-        Vector3 OuterColor,Vector3 CutColor,MeshVisibility Visibility,ImpactFracture? FragmentSettings,ref State State){
+        Vector3 OuterColor,Vector3 CutColor,MeshVisibility Visibility,ImpactFracture?FragmentSettings,ref State State){
         var Placement=new Transform{Frame=Source.Frame,Position=Piece.Position,Rotation=Piece.Rotation,Scale=Logical.Vector3.One};
         var Rotation=new PhysicsRotation{Value=Piece.Rotation};
         var Mesh=new FragmentMesh{AssetPath=Path,Fragment=Index,OuterColor=OuterColor,InteriorColor=CutColor};
         var Rigid=Piece.RigidBody!.Value;
-        return FragmentSettings is { } Impact
+        return FragmentSettings is{}Impact
             ?State.World.CreateDeferred(Placement,Piece.Collider,Rigid,Rotation,Piece.Velocity,Mesh,Visibility,Impact)
             :State.World.CreateDeferred(Placement,Piece.Collider,Rigid,Rotation,Piece.Velocity,Mesh,Visibility);
     }
-
     internal void CollectRuntimeCuts(ref AIGameEngine.Entities.World World){
         var StateWorld=World;
         for(int Index=this.RuntimeCuts.Count-1;Index>=0;Index--){

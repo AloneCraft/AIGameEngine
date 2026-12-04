@@ -11,32 +11,27 @@ using System.Numerics;
 using System.Reflection;
 using DrawingPoint=System.Drawing.Point;
 using DrawingSize=System.Drawing.Size;
-
-internal sealed class TopDownSceneProbe(WorkspaceOptions Options,bool Creation=false,bool Pickup=false,string Template="TopDown",bool CameraLight=false,bool Particle=false):Application {
+internal sealed class TopDownSceneProbe(WorkspaceOptions Options,bool Creation=false,bool Pickup=false,string Template="TopDown",bool CameraLight=false,bool Particle=false):Application{
     private const string Game="TopDown UI";
-    private Window? Window;
-
+    private Window?Window;
     protected override void OnLaunched(LaunchActivatedEventArgs Args){
         try{
             this.Resources.MergedDictionaries.Add(new XamlControlsResources());
             Console.WriteLine("TopDown UI: resources ready");
             var Page=new StudioPage(Options);
             Console.WriteLine("TopDown UI: page created");
-            Page.Loaded+=async (_,_)=>{
-                try{if(Creation){await CheckCreation(Page);}else{await Check(Page);}}
-                catch(Exception Error){Console.Error.WriteLine(Error);Environment.ExitCode=1;}
-                finally{Page.Stop();this.Exit();}
+            Page.Loaded+=async(_,_)=>{
+                try{if(Creation){await CheckCreation(Page);}else{await Check(Page);}}catch(Exception Error){Console.Error.WriteLine(Error);Environment.ExitCode=1;}finally{Page.Stop();this.Exit();}
             };
             this.Window=new Window{Content=Page};
             Console.WriteLine("TopDown UI: window created");
             this.Window.Activate();
         }catch(Exception Error){Console.Error.WriteLine(Error);Environment.ExitCode=1;this.Exit();}
     }
-
     private async Task CheckCreation(StudioPage Page){
         var Name=Template=="TopDown"?"TopDown Pickup":$"{Template} Studio";
         var Scene=Template=="Vehicle"?"Scenes/Lvl_VehicleBasic.json":$"Scenes/Lvl_{Template}.json";
-        T Find<T>(string Key) where T:FrameworkElement=>(T)Page.FindName(Key);
+        T Find<T>(string Key)where T:FrameworkElement=>(T)Page.FindName(Key);
         void Click(Button Button)=>((IInvokeProvider)new ButtonAutomationPeer(Button)).Invoke();
         var Workspace=Options.Open();
         var Settings=Find<Button>("StudioSettingsButton");
@@ -144,7 +139,7 @@ internal sealed class TopDownSceneProbe(WorkspaceOptions Options,bool Creation=f
         if(Pickup){
             var Source=Path.Combine(Options.Engine,"AIGameEngine.Studio.Probe","Fixtures","TopDownPickup.cs.txt");
             var Script=await File.ReadAllTextAsync(Source);
-            if(Environment.GetEnvironmentVariable("STUDIO_PICKUP_WAV") is {Length:>0} SoundPath){
+            if(Environment.GetEnvironmentVariable("STUDIO_PICKUP_WAV")is{Length:>0}SoundPath){
                 var Imported=await Workspace.ImportAssetAsync(Name,SoundPath,CancellationToken.None);
                 var Sound=Imported.Children.Single(Asset=>Asset.Kind==ImportedAsset.AudioKind);
                 const string DefaultSound="Audio.PlayLocal(Assets.Sounds.Land)";
@@ -155,7 +150,7 @@ internal sealed class TopDownSceneProbe(WorkspaceOptions Options,bool Creation=f
             Workspace.Save(Name,"Gameplay/Pickups.cs",Script,"new");
             var Level=Workspace.Read(Name,Scene);
             var Draft=Level with{Text=WithPickups(Level,WithWall)};
-            var Sources=SceneEditing.Outline(Draft).Where(Node=>Node.Name is "Copper Pickup" or "Gold Pickup").ToArray();
+            var Sources=SceneEditing.Outline(Draft).Where(Node=>Node.Name is"Copper Pickup"or"Gold Pickup").ToArray();
             Find<TextBox>("Code").Text=Draft.Text;
             await Task.Yield();
             Click(Find<Button>("SaveButton"));
@@ -179,7 +174,7 @@ internal sealed class TopDownSceneProbe(WorkspaceOptions Options,bool Creation=f
             var Inputs=Descendants(Find<StackPanel>("ComponentCards")).OfType<TextBox>().ToArray();
             TextBox Field(string Key)=>Inputs.Single(Input=>
                 Microsoft.UI.Xaml.Automation.AutomationProperties.GetName(Input)==Key||
-                (Microsoft.UI.Xaml.Automation.AutomationProperties.GetLabeledBy(Input) as TextBlock)?.Text==Key);
+                (Microsoft.UI.Xaml.Automation.AutomationProperties.GetLabeledBy(Input)as TextBlock)?.Text==Key);
             Field("Position.R").Text=WithWall?"2.079":"-5.5";
             Field("Position.F").Text=WithWall?"11":"13.8";
             Field("Points").Text="25";
@@ -307,7 +302,7 @@ internal sealed class TopDownSceneProbe(WorkspaceOptions Options,bool Creation=f
                         var Counts=Runtime["renderObjectCounts"]!.AsArray();
                         var Initial=Counts[0]!.GetValue<int>();
                         if(Counts.Max(Count=>Count!.GetValue<int>())<Initial+6
-                            ||Counts[^1]!.GetValue<int>()!=Initial-2||(int?)Runtime["audioStarted"] is not >0){
+                            ||Counts[^1]!.GetValue<int>()!=Initial-2||(int?)Runtime["audioStarted"]is not>0){
                             throw new InvalidDataException("粒子の描画、寿命終了後の取得物二つの消滅、音声開始を確認できません。");
                         }
                         var Trace=await File.ReadAllTextAsync(Report+".pickup.log",Timeout.Token);
@@ -319,21 +314,19 @@ internal sealed class TopDownSceneProbe(WorkspaceOptions Options,bool Creation=f
                         }
                     }
                     break;
-                }catch(System.Text.Json.JsonException){await Task.Delay(100,Timeout.Token);}
-                catch(IOException Error) when((Error.HResult&0xffff)==32){await Task.Delay(100,Timeout.Token);}
+                }catch(System.Text.Json.JsonException){await Task.Delay(100,Timeout.Token);}catch(IOException Error)when((Error.HResult&0xffff)==32){await Task.Delay(100,Timeout.Token);}
             }
         }catch(OperationCanceledException){throw new TimeoutException("実行: "+Status.Text);}
         Console.WriteLine($"実行ボタンで起動した {Template} の描画と終了を確認しました。");
-
         Button FindCommand(string Text)=>Descendants(Find<Grid>("SettingsDock")).OfType<Button>().Single(Button=>Equals(Button.Content,Text));
-        async Task EditField(string Path,string EntityName,string Member,string Value,string? NestedMember=null){
+        async Task EditField(string Path,string EntityName,string Member,string Value,string?NestedMember=null){
             var Before=Workspace.Read(Name,Path);
             var Entity=SceneEditing.Outline(Before).Single(Entry=>Entry.Name==EntityName);
             var Files=Find<ListView>("Files");
             var Nodes=Find<ListView>("Nodes");
             Files.SelectedItem=Path;
             await Task.Yield();
-            async Task<TextBox> SelectField(){
+            async Task<TextBox>SelectField(){
                 Nodes.SelectedItem=null;
                 Nodes.SelectedItem=Nodes.Items.OfType<Grid>().Single(Row=>((SceneEntry)Row.Tag).Id==Entity.Id);
                 var Cards=Find<StackPanel>("ComponentCards");
@@ -347,7 +340,7 @@ internal sealed class TopDownSceneProbe(WorkspaceOptions Options,bool Creation=f
                     $"{EntityName} の {Member} が開けません。選択={Find<TextBlock>("EntityTitle").Text}。"
                     +$"カード={string.Join(",",Cards.Children.OfType<Expander>().Select(Card=>Card.Header))}。{Status.Text}");
             }
-            static IEnumerable<Grid> RowsIn(StackPanel Body)=>Body.Children.OfType<Grid>()
+            static IEnumerable<Grid>RowsIn(StackPanel Body)=>Body.Children.OfType<Grid>()
                 .Concat(Body.Children.OfType<StackPanel>().SelectMany(RowsIn));
             var Input=await SelectField();
             Input.Text=Value;
@@ -369,7 +362,7 @@ internal sealed class TopDownSceneProbe(WorkspaceOptions Options,bool Creation=f
                 throw new InvalidDataException(Member+" の再読込後の表示が一致しません。 "+Status.Text);
             }
         }
-        static IEnumerable<DependencyObject> Descendants(DependencyObject? Node){
+        static IEnumerable<DependencyObject>Descendants(DependencyObject?Node){
             if(Node==null){yield break;}
             yield return Node;
             for(int Index=0;Index<VisualTreeHelper.GetChildrenCount(Node);Index++){
@@ -377,7 +370,6 @@ internal sealed class TopDownSceneProbe(WorkspaceOptions Options,bool Creation=f
             }
         }
     }
-
     private static string WithPickups(Document Scene,bool WithWall){
         var Document=JsonNode.Parse(Scene.Text)!;
         var Root=Document["root"]!;
@@ -387,7 +379,7 @@ internal sealed class TopDownSceneProbe(WorkspaceOptions Options,bool Creation=f
         Components.Add(Component("AIGameEngine.Runtime.Windows.ScreenText",new JsonObject{
             ["Text"]="Score  0",["Size"]=44,["OffsetX"]=30,["OffsetY"]=24,["ColorR"]=1,["ColorG"]=0.85,["ColorB"]=0.32
         }));
-        foreach(var (Name,R,F,Points,Slot) in new[]{("Copper Pickup",WithWall?2.079m:-4.4m,WithWall?8.9m:10.3m,10,1),("Gold Pickup",WithWall?2.079m:-5.5m,WithWall?11m:13.8m,25,2)}){
+        foreach(var(Name,R,F,Points,Slot)in new[]{("Copper Pickup",WithWall?2.079m:-4.4m,WithWall?8.9m:10.3m,10,1),("Gold Pickup",WithWall?2.079m:-5.5m,WithWall?11m:13.8m,25,2)}){
             Children.Add(new JsonObject{
                 ["id"]=Guid.NewGuid().ToString(),
                 ["name"]=Name,
@@ -419,15 +411,13 @@ internal sealed class TopDownSceneProbe(WorkspaceOptions Options,bool Creation=f
             ["children"]=new JsonArray()
         });
         return Document.ToJsonString(new System.Text.Json.JsonSerializerOptions{WriteIndented=true});
-
         static JsonObject Component(string Type,JsonObject Members)=>new(){["type"]=Type,["members"]=Members};
     }
-
     internal static void Prepare(WorkspaceOptions Options){
         var Workspace=Options.Open();
         Workspace.Create(Game,"TopDown");
         var Before=Workspace.Read(Game,"Scenes/Lvl_TopDown.json");
-        var (Working,Id)=SceneEditing.AddFloor(Before);
+        var(Working,Id)=SceneEditing.AddFloor(Before);
         var WithCollider=SceneEditing.AddBoxCollider(Before with{Text=Working},Id);
         var Scene=JsonNode.Parse(WithCollider)!;
         var Body=Scene["root"]!["children"]!.AsArray().OfType<JsonObject>().Single(Node=>(string?)Node["id"]==Id);
@@ -436,12 +426,11 @@ internal sealed class TopDownSceneProbe(WorkspaceOptions Options,bool Creation=f
         Body["components"]![0]!["members"]!["Scale"]=new JsonObject{["R"]=1,["U"]=1,["F"]=1};
         Workspace.Save(Game,Before.Path,Scene.ToJsonString(),Before.Revision);
     }
-
     private async Task Check(StudioPage Page){
         Console.WriteLine("TopDown UI: page loaded");
         CheckGizmo();
         CheckSceneOrigin();
-        T Find<T>(string Name) where T:FrameworkElement=>(T)Page.FindName(Name);
+        T Find<T>(string Name)where T:FrameworkElement=>(T)Page.FindName(Name);
         void Click(string Name)=>((IInvokeProvider)new ButtonAutomationPeer(Find<Button>(Name))).Invoke();
         Find<CheckBox>("Audio").IsChecked=false;
         const string Scene="Scenes/Lvl_TopDown.json";
@@ -481,15 +470,14 @@ internal sealed class TopDownSceneProbe(WorkspaceOptions Options,bool Creation=f
             throw new InvalidDataException("選択した接続相手が保存されませんでした。");
         }
         Console.WriteLine("Studio で接続相手の名前を選び、距離ジョイントのノード GUID を保存しました。");
-
-        async Task<T> WaitFor<T>(Func<T,bool> Match) where T:DependencyObject{
+        async Task<T>WaitFor<T>(Func<T,bool>Match)where T:DependencyObject{
             while(true){
                 var Found=VisualTreeHelper.GetOpenPopupsForXamlRoot(Page.XamlRoot).SelectMany(Popup=>Descendants(Popup.Child)).OfType<T>().FirstOrDefault(Match);
                 if(Found!=null){return Found;}
                 await Task.Delay(40,Timeout.Token);
             }
         }
-        static IEnumerable<DependencyObject> Descendants(DependencyObject? Element){
+        static IEnumerable<DependencyObject>Descendants(DependencyObject?Element){
             if(Element==null){yield break;}
             yield return Element;
             for(int Index=0;Index<VisualTreeHelper.GetChildrenCount(Element);Index++){
@@ -498,12 +486,11 @@ internal sealed class TopDownSceneProbe(WorkspaceOptions Options,bool Creation=f
         }
         Console.WriteLine("Studio で TopDown の起動レベル選択、床・Collider の追加、保存を確認しました。");
     }
-
     internal static void CheckGizmo(){
         const string PreciseAxis="0.000000000123456789123456789";
         var Doc=new Document("Scenes/Gizmo.json",
-            """{"root":{"id":"box","components":[{"type":"AIGameEngine.Entities.Transform","members":{"Position":{"R":0,"U":""" +
-            PreciseAxis + ""","F":3}}}]}}""","baseline");
+            """{"root":{"id":"box","components":[{"type":"AIGameEngine.Entities.Transform","members":{"Position":{"R":0,"U":"""+
+            PreciseAxis+""","F":3}}}]}}""","baseline");
         var Camera=new RenderPreviewCamera{Position=[0,2,-6],FovYRadians=2*MathF.Atan(.5f),NearZ=.04f};
         foreach(var Mode in new[]{"Position","Rotation","Scale"}){
             var Gizmo=new SceneGizmo(Doc,new DrawingSize(800,600),Camera){Mode=Mode};
@@ -579,7 +566,6 @@ internal sealed class TopDownSceneProbe(WorkspaceOptions Options,bool Creation=f
         if(ActualRange<=5){throw new InvalidDataException("ライトの編集が ECS コンポーネントへ反映されません。");}
         Console.WriteLine("移動・回転・拡縮、未操作軸の精度、ピボット固定、一周を超えるスナップ、点光源の距離編集を確認しました。");
     }
-
     private static void CheckSceneOrigin(){
         const string Source="""
             {"root":{"id":"root","components":[{"type":"AIGameEngine.Entities.Transform","members":{
@@ -617,9 +603,9 @@ internal sealed class TopDownSceneProbe(WorkspaceOptions Options,bool Creation=f
         Gizmo.Select("right");
         if(Gizmo.SelectedPosition!=new Vector3(.75f,0,4)){throw new InvalidDataException("遠方の箱とギズモの位置が一致しません。");}
         var Absolute=new Logical128.Vector3(LogicalScalar.ParseInvariant(FarAxis)+LogicalScalar.FromRatio(1,4),0,4);
-        object?[] Diagnostic=[Absolute,null];
-        if(Geometry.GetMethod("TryProjectPosition",Members)!.Invoke(Far,Diagnostic) is not true
-            ||Diagnostic[1] is not Vector3 Relative||Relative!=new Vector3(.25f,0,4)){
+        object?[]Diagnostic=[Absolute,null];
+        if(Geometry.GetMethod("TryProjectPosition",Members)!.Invoke(Far,Diagnostic)is not true
+            ||Diagnostic[1]is not Vector3 Relative||Relative!=new Vector3(.25f,0,4)){
             throw new InvalidDataException("絶対座標の物理診断点と箱が一致しません。");
         }
         var Origin=Geometry.GetProperty("SceneOrigin",Members)!.GetValue(Far);

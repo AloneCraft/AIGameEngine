@@ -20,7 +20,7 @@ namespace AIGameEngine.Runtime.Windows;
 /// 描画結果を観測するために使う。<see cref="InputVariable"/>はフレーム番号で指定したキーを押下し、
 /// <see cref="ReportVariable"/>は各フレームのカメラ位置をJSONで書き出す(操作結果の観測用)。
 /// </summary>
-public sealed class RuntimeAutomation {
+public sealed class RuntimeAutomation{
     public const string FramesVariable="CGE_AUTOMATION_FRAMES";
     public const string CaptureVariable="CGE_AUTOMATION_CAPTURE";
     /// <summary>
@@ -66,11 +66,11 @@ public sealed class RuntimeAutomation {
         this.ReportPath=ReportPath;
     }
     /// <summary>描画開始後に表示するフレーム数。最後のフレームがCapture対象になる。</summary>
-    public int ExitAfterFrames { get; }
-    public string?CapturePath { get; }
-    public IReadOnlyList<RuntimeAutomationKeyHold>Input { get; }
-    public string?ReportPath { get; }
-    public int PresentedFrames { get;private set; }
+    public int ExitAfterFrames{get;}
+    public string?CapturePath{get;}
+    public IReadOnlyList<RuntimeAutomationKeyHold>Input{get;}
+    public string?ReportPath{get;}
+    public int PresentedFrames{get;private set;}
     public bool Completed=>this.PresentedFrames>=this.ExitAfterFrames;
     public static RuntimeAutomation?FromEnvironment(){
         var FramesText=Environment.GetEnvironmentVariable(FramesVariable);
@@ -91,15 +91,14 @@ public sealed class RuntimeAutomation {
     /// 自動実行の1フレーム分の経過時間。スケジューラーのフレームあたり上限をティック数で表し、
     /// 整数アキュムレーターを端数なしの整数ステップで進める（<see cref="EngineHost.FrameTime"/>）。
     /// </summary>
-    internal static (long ElapsedCounter,long CounterFrequency)FixedFrameTime(FixedTickScheduler Scheduler)=>
+    internal static(long ElapsedCounter,long CounterFrequency)FixedFrameTime(FixedTickScheduler Scheduler)=>
         (Scheduler.MaximumStepsPerFrame,Scheduler.TickRate);
-
     /// <summary><see cref="InputVariable"/>を解析する。値が空なら何もスケジュールしない。</summary>
     public static bool TryParseInput(string?Text,out IReadOnlyList<RuntimeAutomationKeyHold>Holds,out string Error){
         List<RuntimeAutomationKeyHold>Result=[];
         Holds=Result;
         Error=string.Empty;
-        foreach(var Entry in (Text??string.Empty).Split(';',StringSplitOptions.TrimEntries|StringSplitOptions.RemoveEmptyEntries)){
+        foreach(var Entry in(Text??string.Empty).Split(';',StringSplitOptions.TrimEntries|StringSplitOptions.RemoveEmptyEntries)){
             var At=Entry.LastIndexOf('@');
             var Dash=At<0?-1:Entry.IndexOf('-',At);
             if(At<=0||Dash<0
@@ -134,7 +133,7 @@ public sealed class RuntimeAutomation {
         }
         return true;
     }
-    private static bool IsMouseDeltaCode(string Code)=>Code is "MouseDeltaX" or "MouseDeltaY";
+    private static bool IsMouseDeltaCode(string Code)=>Code is"MouseDeltaX"or"MouseDeltaY";
     private static bool IsAnalogCode(string Code)=>IsMouseDeltaCode(Code)||IsGamepadCode(Code);
 #if CGE_PLATFORM_ANDROID || CGE_PLATFORM_BROWSER
     /// <summary>ADR-0101 段階1：Android にはスクリプトの入力を差し込むウィンドウが無いので、ゲームパッドの名前も受け付けない。</summary>
@@ -155,31 +154,27 @@ public sealed class RuntimeAutomation {
         foreach(var Code in this.Input.Select(static Hold=>Hold.Code).Distinct(StringComparer.Ordinal)){
             var Active=this.Input.FirstOrDefault(Hold=>Hold.Code==Code&&Hold.Contains(Frame));
             var Held=Active.Code is not null;
-            if(Code=="MouseDeltaX"){ if(Held){ DeltaX+=Active.Value; } }
-            else if(Code=="MouseDeltaY"){ if(Held){ DeltaY+=Active.Value; } }
-            else if(Code.StartsWith("Mouse",StringComparison.Ordinal)){ Window.InjectMouseButton(Code["Mouse".Length..],Held); }
-            else if(Code.StartsWith("Gamepad",StringComparison.Ordinal)){ Window.InjectGamepad(Code,Held?Active.Value:0f); }
-            else { Window.InjectKey(Code,Held); }
+            if(Code=="MouseDeltaX"){if(Held){DeltaX+=Active.Value;}}else if(Code=="MouseDeltaY"){if(Held){DeltaY+=Active.Value;}}else if(Code.StartsWith("Mouse",StringComparison.Ordinal)){Window.InjectMouseButton(Code["Mouse".Length..],Held);}else if(Code.StartsWith("Gamepad",StringComparison.Ordinal)){Window.InjectGamepad(Code,Held?Active.Value:0f);}else{Window.InjectKey(Code,Held);}
         }
-        if(DeltaX!=0f||DeltaY!=0f){ Window.InjectMouseDelta(DeltaX,DeltaY); }
+        if(DeltaX!=0f||DeltaY!=0f){Window.InjectMouseDelta(DeltaX,DeltaY);}
     }
 #endif
     /// <summary>ゲームがこれまでに要求したサウンド（ADR-0077）と、デバイスが実際に開始した数。検証時にレポートから読み取る。</summary>
     private int AudioRequests;
     private int AudioStarted;
     /// <summary>クライアント領域に対する割合で表したスクリプトカーソル。nullなら実カーソルを使う。</summary>
-    internal float[]?CameraOverride { get;}=ParseCameraOverride(Environment.GetEnvironmentVariable(CameraVariable));
+    internal float[]?CameraOverride{get;}=ParseCameraOverride(Environment.GetEnvironmentVariable(CameraVariable));
     private static float[]?ParseCameraOverride(string?Text){
         var Parts=(Text??string.Empty).Split(',',StringSplitOptions.TrimEntries);
         var Values=new float[5];
-        if(Parts.Length!=5){ return null; }
+        if(Parts.Length!=5){return null;}
         for(var Index=0;Index<5;Index++){
-            if(!float.TryParse(Parts[Index],NumberStyles.Float,CultureInfo.InvariantCulture,out Values[Index])||!float.IsFinite(Values[Index])){ return null; }
+            if(!float.TryParse(Parts[Index],NumberStyles.Float,CultureInfo.InvariantCulture,out Values[Index])||!float.IsFinite(Values[Index])){return null;}
         }
         return Values;
     }
-    internal (float X,float Y)? ScriptedCursor { get;}=ParseCursor(Environment.GetEnvironmentVariable(CursorVariable));
-    private static (float X,float Y)?ParseCursor(string?Text){
+    internal(float X,float Y)?ScriptedCursor{get;}=ParseCursor(Environment.GetEnvironmentVariable(CursorVariable));
+    private static(float X,float Y)?ParseCursor(string?Text){
         var Parts=(Text??string.Empty).Split(',',StringSplitOptions.TrimEntries);
         return Parts.Length==2&&float.TryParse(Parts[0],NumberStyles.Float,CultureInfo.InvariantCulture,out var X)&&float.TryParse(Parts[1],NumberStyles.Float,CultureInfo.InvariantCulture,out var Y)?(X,Y):null;
     }
@@ -228,7 +223,7 @@ public sealed class RuntimeAutomation {
             System.IO.Directory.CreateDirectory(Directory);
         }
         using var Output=File.Create(this.ReportPath!);
-        using var Writer=new Utf8JsonWriter(Output,new JsonWriterOptions { Indented=true });
+        using var Writer=new Utf8JsonWriter(Output,new JsonWriterOptions{Indented=true});
         Writer.WriteStartObject();
         Writer.WriteString("schema",ReportSchema);
         Writer.WriteString("graphicsAdapter",this.GraphicsAdapter);
@@ -241,7 +236,7 @@ public sealed class RuntimeAutomation {
         Writer.WriteNumber("audioStarted",this.AudioStarted);
         var Frame=Host.Physics.Frame;
         Host.Physics.TryGetSimulatedDomain(Frame,out var Domain);
-        Func<Logical.Vector3,Vector2?>? Project=null;
+        Func<Logical.Vector3,Vector2?>?Project=null;
         if(Captured&&Renderer.TryGetPresentedMainView(out var View)&&Host.TryGetCameraPose(out var Origin,out var CameraFrame)){
             Project=Position=>{
                 if(!Host.FrameSnapshot.TryTransformPoint(Position,Frame,CameraFrame,out var InCameraFrame)
@@ -303,7 +298,7 @@ public sealed class RuntimeAutomation {
     private static void WritePositions(Utf8JsonWriter Writer,string Name,List<Vector3?>Positions){
         Writer.WriteStartArray(Name);
         foreach(var Position in Positions){
-            if(Position is not{ }Value){
+            if(Position is not{}Value){
                 Writer.WriteNullValue();
                 continue;
             }
@@ -373,6 +368,6 @@ public sealed class RuntimeAutomation {
 /// スケジュールされた入力1件。<see cref="StartFrame"/>から<see cref="EndFrame"/>の直前まで押下状態にする。
 /// <see cref="Value"/>はキー／ボタンでは1、アナログ入力（ゲームパッドの軸／トリガー、またはフレームごとのマウス移動カウント）ではその値を表す。
 /// </summary>
-public readonly record struct RuntimeAutomationKeyHold(string Code,int StartFrame,int EndFrame,float Value=1f) {
+public readonly record struct RuntimeAutomationKeyHold(string Code,int StartFrame,int EndFrame,float Value=1f){
     public bool Contains(int Frame)=>Frame>=this.StartFrame&&Frame<this.EndFrame;
 }

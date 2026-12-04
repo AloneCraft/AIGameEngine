@@ -3,7 +3,7 @@ using AIGameEngine.Entities;
 using AIGameEngine.Numerics;
 namespace AIGameEngine.Destruction;
 /// <summary>破壊時にも位置を保つ <see cref="Destructible"/> の破片（UE のアンカーフィールド）。</summary>
-public enum DestructibleAnchor:byte {
+public enum DestructibleAnchor:byte{
     /// <summary>None：オブジェクトが壊れると、すべての破片が落下する。</summary>
     None,
     /// <summary>オブジェクトの最下部の面（1 cm 以内）にある破片。壁や柱の足元を保持する。<c>RigidBody</c> のないオブジェクトに限る。</summary>
@@ -21,7 +21,7 @@ public enum DestructibleAnchor:byte {
 /// ノードのスケールは 1 でなければならない。サイズはコライダーで決まる。
 /// </summary>
 [SceneComponentOrder(SceneComponentCategory.Spatial,22)]
-public struct Destructible() {
+public struct Destructible(){
     /// <summary>
     /// 事前生成したアセットの名前（英字、数字、<c>-_.</c>）。ファイルは <c>Assets/Destruction/&lt;name&gt;.cgefracture</c>。同じ名前のノードは、同
     /// じ元形状と分割方法を共有する必要がある。
@@ -71,7 +71,7 @@ public struct Destructible() {
     internal readonly Vector3 InteriorColor=>new(this.InteriorColorR,this.InteriorColorG,this.InteriorColorB);
 }
 /// <summary><see cref="Destructible"/> の実行時状態。同じオブジェクトに付属し、ゲームとテストから参照できる値だけを保持する。</summary>
-public struct DestructibleState:IRuntimeComponent<Destructible> {
+public struct DestructibleState:IRuntimeComponent<Destructible>{
     /// <summary>読み込みを試みた（試行は一度だけ）。</summary>
     public bool Attempted;
     /// <summary>事前生成したアセットを読み込み、破片を描画している。</summary>
@@ -88,7 +88,7 @@ public struct DestructibleState:IRuntimeComponent<Destructible> {
     public string?Problem;
 }
 /// <summary>壊れた <see cref="Destructible"/> の破片から作られたボディ。破壊可能オブジェクトの Entity と、<c>FractureState</c> 内の破片番号を持つ。</summary>
-public struct DestructiblePiece {
+public struct DestructiblePiece{
     public Entity Root;
     public int Piece;
 }
@@ -96,7 +96,7 @@ public struct DestructiblePiece {
 /// <see cref="Destructible"/> の描画用破片1つ。<see cref="Body"/>（壊れるまでは破壊可能オブジェクト、壊れた後は破片のボディ）に追従し、そのボディの座標枠で
 /// <see cref="Offset"/> の位置に配置する。
 /// </summary>
-public struct DestructibleFragment {
+public struct DestructibleFragment{
     public Entity Root;
     public int Fragment;
     public Entity Body;
@@ -108,7 +108,7 @@ public struct DestructibleFragment {
 /// 力積を加え、分離した破片にはその力積で押す力を加える。
 /// </summary>
 [SceneComponentOrder(SceneComponentCategory.Gameplay,40)]
-public struct DestructionImpact() {
+public struct DestructionImpact(){
     /// <summary>質量（kg。UE の CharacterMovement Mass は100）。</summary>
     public LogicalScalar Mass=LogicalScalar.FromInt64(100);
     /// <summary>速度（m/s）。これより遅い接近（壁にもたれるなど）では、ひずみも押す力も発生しない。</summary>
@@ -120,13 +120,13 @@ public struct DestructionImpact() {
 /// ティック作用する。<see cref="ForceField"/> と <c>Lifetime</c> を組み合わせると爆発になる。
 /// </summary>
 [SceneComponentOrder(SceneComponentCategory.Gameplay,41)]
-public struct StrainField() {
+public struct StrainField(){
     public LogicalScalar Radius=LogicalScalar.FromInt64(2);
     public LogicalScalar Strain=LogicalScalar.FromInt64(5000);
     public bool Repeat=false;
 }
 /// <summary><see cref="StrainField"/> が作用済みかどうか。</summary>
-public struct StrainFieldState:IRuntimeComponent<StrainField> {
+public struct StrainFieldState:IRuntimeComponent<StrainField>{
     public bool Fired;
 }
 /// <summary>
@@ -134,11 +134,11 @@ public struct StrainFieldState:IRuntimeComponent<StrainField> {
 /// 中心での強さは <see cref="Speed"/>（m/s）で、距離とともに弱まり半径上でゼロになる。フィールドの有効期間中に分離したボディも、出現した次のティックに押す。
 /// </summary>
 [SceneComponentOrder(SceneComponentCategory.Gameplay,42)]
-public struct ForceField() {
+public struct ForceField(){
     public LogicalScalar Radius=LogicalScalar.FromInt64(3);
     public LogicalScalar Speed=LogicalScalar.FromInt64(6);
 }
 /// <summary><see cref="ForceField"/> とともに付加する。押したボディは <see cref="Destruction"/> サービスが記録する。</summary>
-public struct ForceFieldState:IRuntimeComponent<ForceField> {
+public struct ForceFieldState:IRuntimeComponent<ForceField>{
     public int Pushed;
 }

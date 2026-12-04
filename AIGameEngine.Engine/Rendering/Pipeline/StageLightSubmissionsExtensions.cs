@@ -5,7 +5,7 @@ namespace AIGameEngine.Engine.Rendering.Pipeline;
 /// <c>StagePhysicalLightApi</c>・<c>TypedLightBackend</c>・<c>EmissivePatchSubmission</c> から式を変えずに移した）。
 /// 物理単位の方向は Transform のローカル +Z、つまり光が進む向き。<see cref="StageLightSubmissions.SetDirectionalLight"/> などの、面から光源へ向かう向きとは逆。
 /// </summary>
-public static class StageLightSubmissionsExtensions {
+public static class StageLightSubmissionsExtensions{
     private const float MinimumDirectionLengthSquared=1e-12f;
     /// <summary>物理単位の単一の方向光（照度 lux）。</summary>
     public static void SetPhysicalDirectionalLight(this StageLightSubmissions Lights,Vector3 LightForward,Vector3 LinearRgb,float IlluminanceLux,bool CastsShadows,int ShadowPriority,float ShadowBiasMeters){

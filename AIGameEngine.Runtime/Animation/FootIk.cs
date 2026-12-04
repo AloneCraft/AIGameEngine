@@ -10,7 +10,7 @@ namespace AIGameEngine.Runtime.Animation;
 /// ジョイント名はマネキンのものを使う。
 /// </summary>
 [SceneComponentOrder(SceneComponentCategory.Rendering,4)]
-public struct FootIk() {
+public struct FootIk(){
     public string Pelvis="pelvis";
     public string LeftThigh="thigh_l";
     public string LeftCalf="calf_l";
@@ -29,13 +29,13 @@ public struct FootIk() {
     /// <summary>UEのAlphaInterp速度（両方向）、毎秒。</summary>
     public float InterpolationSpeed=10f;
 }
-public struct FootIkRuntime:IRuntimeComponent<FootIk> {
+public struct FootIkRuntime:IRuntimeComponent<FootIk>{
     public FootIkPose?Pose;
     public Matrix4x4[]?Scratch;
     public string?Error;
 }
 /// <summary>1つのスケルトンに対する足IKの状態と計算。地面をトレースするシステムがこれに値を渡す（<see cref="FootIk"/>を参照）。</summary>
-public sealed class FootIkPose {
+public sealed class FootIkPose{
     private readonly Skeleton Skeleton;
     private readonly int PelvisJoint;
     private readonly int[]Joints;
@@ -96,8 +96,8 @@ public sealed class FootIkPose {
     /// 地面の高さ（メッシュ原点基準、上向きが正）は、レイが何も検出しなかった場合nullとなり、目標値も0になる。
     /// </summary>
     public void Update(float DeltaSeconds,bool Trace,float?LeftGround,float?RightGround){
-        this.Target[Left]=Trace&&LeftGround is{ } L&&float.IsFinite(L)?L:0f;
-        this.Target[Right]=Trace&&RightGround is{ } R&&float.IsFinite(R)?R:0f;
+        this.Target[Left]=Trace&&LeftGround is{}L&&float.IsFinite(L)?L:0f;
+        this.Target[Right]=Trace&&RightGround is{}R&&float.IsFinite(R)?R:0f;
         var Step=this.InterpolationSpeed>0f?Math.Clamp((float.IsFinite(DeltaSeconds)?Math.Max(DeltaSeconds,0f):0f)*this.InterpolationSpeed,0f,1f):1f;
         for(var Side=0;Side<2;Side++){
             this.Current[Side]=this.Initialized?this.Current[Side]+((this.Target[Side]-this.Current[Side])*Step):this.Target[Side];

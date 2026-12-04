@@ -5,12 +5,10 @@ using AIGameEngine.Authoring;
 using AIGameEngine.Studio;
 using Microsoft.UI.Xaml.Automation.Peers;
 using Microsoft.UI.Xaml.Automation.Provider;
-
-internal sealed class SystemUsageProbe(WorkspaceOptions options,string source):Application {
+internal sealed class SystemUsageProbe(WorkspaceOptions options,string source):Application{
     private const string Game="Inspector Probe";
-    private Window? window;
-
-    internal static string Prepare(WorkspaceOptions options,string? indexedBuild){
+    private Window?window;
+    internal static string Prepare(WorkspaceOptions options,string?indexedBuild){
         var workspace=options.Open();
         workspace.Create(Game,"TopDown");
         if(indexedBuild==null){
@@ -44,21 +42,17 @@ internal sealed class SystemUsageProbe(WorkspaceOptions options,string source):A
         File.WriteAllText(Path.Combine(indexDir,"Windows.index"),"//"+Convert.ToBase64String(Encoding.UTF8.GetBytes(index.ToString())));
         return copy;
     }
-
     protected override void OnLaunched(LaunchActivatedEventArgs args){
         this.Resources.MergedDictionaries.Add(new XamlControlsResources());
         var page=new StudioPage(options,Game);
         this.window=new Window{Content=page};
-        page.Loaded+=async (_,_)=>{
-            try{await Check(page);}
-            catch(Exception e){Console.Error.WriteLine(e);Environment.ExitCode=1;}
-            finally{page.Stop();this.Exit();}
+        page.Loaded+=async(_,_)=>{
+            try{await Check(page);}catch(Exception e){Console.Error.WriteLine(e);Environment.ExitCode=1;}finally{page.Stop();this.Exit();}
         };
         this.window.Activate();
     }
-
     private async Task Check(StudioPage page){
-        T Find<T>(string name) where T:FrameworkElement=>(T)page.FindName(name);
+        T Find<T>(string name)where T:FrameworkElement=>(T)page.FindName(name);
         Find<ListView>("Files").SelectedItem="Scenes/Lvl_TopDown.json";
         await Task.Yield();
         var nodes=Find<ListView>("Nodes");
@@ -69,7 +63,7 @@ internal sealed class SystemUsageProbe(WorkspaceOptions options,string source):A
         Expander Usage(string type){
             var card=cards.Children.OfType<Expander>().Single(c=>Equals(c.Header,type));
             card.IsExpanded=true;
-            return ((StackPanel)card.Content).Children.OfType<Expander>().Last();
+            return((StackPanel)card.Content).Children.OfType<Expander>().Last();
         }
         var joint=Usage("DistanceJoint");
         if(joint.IsExpanded){throw new Exception("Usage should start collapsed");}
@@ -81,13 +75,13 @@ internal sealed class SystemUsageProbe(WorkspaceOptions options,string source):A
         var dialog=await Dialog();
         var lines=(ListView)dialog.Content;
         var selected=lines.Items.OfType<TextBlock>().Single().Inlines.OfType<Microsoft.UI.Xaml.Documents.Run>().Single(r=>r.FontWeight.Weight==Microsoft.UI.Text.FontWeights.Bold.Weight);
-        if(selected.Text!="Joint" || !Equals(lines.Items[0],"// moved declaration")){throw new Exception("Wrong declaration or argument highlight");}
+        if(selected.Text!="Joint"||!Equals(lines.Items[0],"// moved declaration")){throw new Exception("Wrong declaration or argument highlight");}
         dialog.Hide();
         await Task.Delay(250);
-        if(nodes.SelectedItem!=root || !joint.IsExpanded || link.FocusState==FocusState.Unfocused){throw new Exception("Lost selection");}
+        if(nodes.SelectedItem!=root||!joint.IsExpanded||link.FocusState==FocusState.Unfocused){throw new Exception("Lost selection");}
         var transform=(StackPanel)Usage("Transform").Content;
         var args=transform.Children.OfType<TextBlock>().Select(t=>t.Text).ToArray();
-        if(!args.Any(t=>t.Contains("Body") && t.Contains("読み取り")) || !args.Any(t=>t.Contains("Transform") && t.Contains("読み書き可能"))){
+        if(!args.Any(t=>t.Contains("Body")&&t.Contains("読み取り"))||!args.Any(t=>t.Contains("Transform")&&t.Contains("読み書き可能"))){
             throw new Exception("Per-method argument names or access lost");
         }
         var bodyLinks=transform.Children.OfType<HyperlinkButton>().Where(b=>
@@ -140,7 +134,6 @@ internal sealed class SystemUsageProbe(WorkspaceOptions options,string source):A
         await File.WriteAllBytesAsync(indexPath,bytes);
         await WaitForIndex(true);
         Console.WriteLine("System usage, overloads, source navigation, entity order, parents, configuration and index replacement verified.");
-
         async Task WaitForIndex(bool available){
             for(var i=0;i<50;i++){
                 var content=(StackPanel)Usage("RigidBody").Content;
@@ -149,23 +142,21 @@ internal sealed class SystemUsageProbe(WorkspaceOptions options,string source):A
             }
             throw new Exception("Index replacement did not update the selected card");
         }
-
         async Task Open(){
             ((IInvokeProvider)new HyperlinkButtonAutomationPeer(link)).Invoke();
             await Task.Yield();
         }
-        async Task<ContentDialog> Dialog(){
+        async Task<ContentDialog>Dialog(){
             for(var i=0;i<100;i++){
                 foreach(var popup in VisualTreeHelper.GetOpenPopupsForXamlRoot(page.XamlRoot)){
-                    if(Descendants(popup.Child).OfType<ContentDialog>().FirstOrDefault() is {} dialog){await Task.Delay(100);return dialog;}
+                    if(Descendants(popup.Child).OfType<ContentDialog>().FirstOrDefault()is{}dialog){await Task.Delay(100);return dialog;}
                 }
                 await Task.Delay(50);
             }
             throw new Exception("Source dialog did not open");
         }
     }
-
-    private static IEnumerable<DependencyObject> Descendants(DependencyObject node){
+    private static IEnumerable<DependencyObject>Descendants(DependencyObject node){
         yield return node;
         for(var i=0;i<VisualTreeHelper.GetChildrenCount(node);i++){
             foreach(var child in Descendants(VisualTreeHelper.GetChild(node,i))){yield return child;}

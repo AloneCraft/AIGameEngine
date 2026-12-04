@@ -5,11 +5,11 @@ namespace AIGameEngine.Windows.Graphics;
 /// 長さが2の累乗であるカードを、<see cref="PageTexels"/>^2 のページにサイズごとに格納する。割り当てと解放は最悪でも O(ページ数) で、断片化解消は不要。最後のカードが解放さ
 /// れたページは空きページへ戻す。
 /// </summary>
-internal sealed class LumenCardAtlas {
+internal sealed class LumenCardAtlas{
     internal const int PageTexels=128;
     internal const int MinimumCardTexels=8;
     private readonly int PagesPerSide;
-    private readonly (int Width,int Height)[]PageClass;
+    private readonly(int Width,int Height)[]PageClass;
     private readonly bool[][]PageSlots;
     private readonly int[]PageUsed;
     private readonly Stack<int>FreePages=new();
@@ -21,14 +21,14 @@ internal sealed class LumenCardAtlas {
         this.AtlasTexels=AtlasTexels;
         this.PagesPerSide=AtlasTexels/PageTexels;
         var Pages=this.PagesPerSide*this.PagesPerSide;
-        this.PageClass=new (int,int)[Pages];
+        this.PageClass=new(int,int)[Pages];
         this.PageSlots=new bool[Pages][];
         this.PageUsed=new int[Pages];
         for(var Page=Pages-1;Page>=0;Page--){
             this.FreePages.Push(Page);
         }
     }
-    internal int AtlasTexels { get; }
+    internal int AtlasTexels{get;}
     internal int PageCount=>this.PagesPerSide*this.PagesPerSide;
     internal int FreePageCount=>this.FreePages.Count;
     /// <summary>カードサイズを割り当て可能か。両辺がページ内に収まる2の累乗である必要がある。</summary>
@@ -72,7 +72,7 @@ internal sealed class LumenCardAtlas {
     /// <summary><see cref="TryAllocate"/> が割り当てたカードを解放する。</summary>
     internal void Free(int X,int Y,int Width,int Height){
         var Page=Y/PageTexels*this.PagesPerSide+X/PageTexels;
-        if(this.PageSlots[Page] is not{ }Slots||this.PageClass[Page]!=(Width,Height)){
+        if(this.PageSlots[Page]is not{}Slots||this.PageClass[Page]!=(Width,Height)){
             throw new InvalidOperationException("The card was not allocated with this size.");
         }
         var Columns=PageTexels/Width;
@@ -88,7 +88,7 @@ internal sealed class LumenCardAtlas {
             Open.Remove(Page);
             this.PageSlots[Page]=null!;
             this.FreePages.Push(Page);
-        } else if(WasFull){
+        }else if(WasFull){
             Open.Add(Page);
         }
     }
@@ -100,7 +100,7 @@ internal sealed class LumenCardAtlas {
 ///  (hn - (q - c)·Axis) / 2hn に写像する。Lumen.hlsl の CardCoordinates と CardPoint も同じ写像を使い、キャプチャーには
 /// <see cref="CaptureProjection"/> を使う。
 /// </summary>
-internal static class LumenCards {
+internal static class LumenCards{
     internal const int FaceCount=6;
     private static readonly Vector3[]Axes=[Vector3.UnitX,-Vector3.UnitX,Vector3.UnitY,-Vector3.UnitY,Vector3.UnitZ,-Vector3.UnitZ];
     private static readonly Vector3[]Us=[-Vector3.UnitZ,Vector3.UnitZ,Vector3.UnitX,Vector3.UnitX,Vector3.UnitX,-Vector3.UnitX];
@@ -109,9 +109,9 @@ internal static class LumenCards {
     internal static Vector3 U(int Face)=>Us[Face];
     internal static Vector3 V(int Face)=>Vs[Face];
     /// <summary>カードが囲むボックス。メッシュの境界を、サイズの1%および各面につき1 mmずつ拡張する。境界面と完全に一致する面も、キャプチャーの深度範囲でクリップされない。平坦な軸にも厚みを持たせる。</summary>
-    internal static (Vector3 Minimum,Vector3 Maximum)CardBox(Vector3 BoundsMinimum,Vector3 BoundsMaximum){
+    internal static(Vector3 Minimum,Vector3 Maximum)CardBox(Vector3 BoundsMinimum,Vector3 BoundsMaximum){
         var Margin=(BoundsMaximum-BoundsMinimum)*0.01f+new Vector3(0.001f);
-        return (BoundsMinimum-Margin,BoundsMaximum+Margin);
+        return(BoundsMinimum-Margin,BoundsMaximum+Margin);
     }
     /// <summary>キャプチャー用のビュープロジェクション（Stage プログラムの乗算と同じ行ベクトル規約）。メッシュ空間からカードのクリップ空間へ変換する。</summary>
     internal static Matrix4x4 CaptureProjection(int Face,Vector3 BoxMinimum,Vector3 BoxMaximum){
@@ -134,11 +134,11 @@ internal static class LumenCards {
     /// <see cref="LumenCardAtlas.MinimumCardTexels"/> から <paramref name="MaximumTexels"/> の範囲に収める。
     /// <paramref name="AxisScale"/> は各ローカル軸に沿うオブジェクトのスケール。
     /// </summary>
-    internal static (int Width,int Height)Resolution(int Face,Vector3 BoxMinimum,Vector3 BoxMaximum,Vector3 AxisScale,float TexelsPerMeter,int MaximumTexels){
+    internal static(int Width,int Height)Resolution(int Face,Vector3 BoxMinimum,Vector3 BoxMaximum,Vector3 AxisScale,float TexelsPerMeter,int MaximumTexels){
         var Size=(BoxMaximum-BoxMinimum)*AxisScale;
         var WorldU=Vector3.Dot(Vector3.Abs(Us[Face]),Size);
         var WorldV=Vector3.Dot(Vector3.Abs(Vs[Face]),Size);
-        return (Side(WorldU*TexelsPerMeter,MaximumTexels),Side(WorldV*TexelsPerMeter,MaximumTexels));
+        return(Side(WorldU*TexelsPerMeter,MaximumTexels),Side(WorldV*TexelsPerMeter,MaximumTexels));
         static int Side(float Texels,int Maximum){
             if(!float.IsFinite(Texels)||Texels<=LumenCardAtlas.MinimumCardTexels){
                 return LumenCardAtlas.MinimumCardTexels;

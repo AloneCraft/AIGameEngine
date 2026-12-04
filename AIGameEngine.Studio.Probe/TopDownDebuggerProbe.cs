@@ -2,24 +2,19 @@ using AIGameEngine.Authoring;
 using AIGameEngine.Studio;
 using Microsoft.UI.Xaml.Automation.Peers;
 using Microsoft.UI.Xaml.Automation.Provider;
-
-internal sealed class TopDownDebuggerProbe(WorkspaceOptions Options,bool EditScore,bool StopAtBreakpoint=false):Application {
-    private Window? Window;
-
+internal sealed class TopDownDebuggerProbe(WorkspaceOptions Options,bool EditScore,bool StopAtBreakpoint=false):Application{
+    private Window?Window;
     protected override void OnLaunched(LaunchActivatedEventArgs Args){
         this.Resources.MergedDictionaries.Add(new XamlControlsResources());
         var Page=new StudioPage(Options,"TopDown Pickup");
         this.Window=new Window{Content=Page};
-        Page.Loaded+=async (_,_)=>{
-            try{await Check(Page);}
-            catch(Exception Error){Console.Error.WriteLine(Error);Environment.ExitCode=1;}
-            finally{Page.Stop();this.Exit();}
+        Page.Loaded+=async(_,_)=>{
+            try{await Check(Page);}catch(Exception Error){Console.Error.WriteLine(Error);Environment.ExitCode=1;}finally{Page.Stop();this.Exit();}
         };
         this.Window.Activate();
     }
-
     private async Task Check(StudioPage Page){
-        T Find<T>(string Name) where T:FrameworkElement=>(T)Page.FindName(Name);
+        T Find<T>(string Name)where T:FrameworkElement=>(T)Page.FindName(Name);
         void Click(string Name)=>((IInvokeProvider)new ButtonAutomationPeer(Find<Button>(Name))).Invoke();
         var Editor=Find<TextBox>("Code");
         Find<CheckBox>("Audio").IsChecked=false;
@@ -37,8 +32,7 @@ internal sealed class TopDownDebuggerProbe(WorkspaceOptions Options,bool EditSco
                 }
             }
             await DebugPickup();
-        }
-        finally{
+        }finally{
             if(EditScore){
                 Find<ListView>("Files").SelectedItem="Gameplay/Pickups.cs";
                 Editor.Text=Original;
@@ -46,7 +40,6 @@ internal sealed class TopDownDebuggerProbe(WorkspaceOptions Options,bool EditSco
                 await Task.Yield();
             }
         }
-
         async Task DebugPickup(){
             const string Statement="Pickup.Collected=true;";
             var ScoreUpdate=Editor.Text.IndexOf("Score.Points=checked(",StringComparison.Ordinal);
@@ -97,8 +90,7 @@ internal sealed class TopDownDebuggerProbe(WorkspaceOptions Options,bool EditSco
             Console.WriteLine("Pickup breakpoint after continue: "+Label.Text+" "+Value.Text);
             Click("DebugContinueButton");
             await WaitFor(()=>Location.Text=="デバッグが終了しました。",TimeSpan.FromSeconds(40));
-
-            async Task WaitFor(Func<bool> Ready,TimeSpan Timeout){
+            async Task WaitFor(Func<bool>Ready,TimeSpan Timeout){
                 using var Deadline=new CancellationTokenSource(Timeout);
                 try{
                     while(!Ready()){await Task.Delay(50,Deadline.Token);}

@@ -4,12 +4,10 @@ using System.Xml.Linq;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
-
 namespace AIGameEngine.CodeAnalysis;
-
-internal static class SystemUsageEmitter {
-    internal static string? Declaration(IMethodSymbol method){
-        if(method.Name!="Update" || method.DeclaringSyntaxReferences.FirstOrDefault()?.GetSyntax() is not MethodDeclarationSyntax syntax){return null;}
+internal static class SystemUsageEmitter{
+    internal static string?Declaration(IMethodSymbol method){
+        if(method.Name!="Update"||method.DeclaringSyntaxReferences.FirstOrDefault()?.GetSyntax()is not MethodDeclarationSyntax syntax){return null;}
         var options=(CSharpParseOptions)syntax.SyntaxTree.Options;
         return new XElement("method",
             new XAttribute("owner",method.ContainingType.ToDisplayString()),
@@ -21,8 +19,7 @@ internal static class SystemUsageEmitter {
                 new XAttribute("start",p.Identifier.SpanStart),new XAttribute("length",p.Identifier.Span.Length))))
             .ToString(SaveOptions.DisableFormatting);
     }
-
-    internal static void Emit(SourceProductionContext context,GameSystemRegistry registry,ImmutableArray<SceneRuntimeComponentPair> pairs){
+    internal static void Emit(SourceProductionContext context,GameSystemRegistry registry,ImmutableArray<SceneRuntimeComponentPair>pairs){
         var root=new XElement("systems",new XAttribute("version",1));
         foreach(var pair in pairs){
             root.Add(new XElement("companion",new XAttribute("authored",pair.AuthoredFullyQualifiedName),
@@ -30,9 +27,9 @@ internal static class SystemUsageEmitter {
         }
         foreach(var system in registry.ValidSystems){
             foreach(var method in system.Methods){
-                if(method.Role!=GameSystemMethodRole.Dispatch || method.Components.IsEmpty || method.InspectorDeclaration is null){continue;}
+                if(method.Role!=GameSystemMethodRole.Dispatch||method.Components.IsEmpty||method.InspectorDeclaration is null){continue;}
                 var element=XElement.Parse(method.InspectorDeclaration);
-                element.SetAttributeValue("conditional",system.IsScheduled || !method.EventReads.IsEmpty);
+                element.SetAttributeValue("conditional",system.IsScheduled||!method.EventReads.IsEmpty);
                 foreach(var component in method.Components){
                     if(component.ParameterName.Length==0){continue;}
                     element.Add(new XElement("component",new XAttribute("type",component.TypeFullyQualifiedName),

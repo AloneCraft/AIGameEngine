@@ -11,7 +11,7 @@ namespace AIGameEngine.Runtime.Animation;
 /// M0107）の頭と上腕に正確に一致するため、スケルトンの基準姿勢をコントロール位置の代わりに使う。
 /// </summary>
 [SceneComponentOrder(SceneComponentCategory.Rendering,5)]
-public struct FirstPersonPose() {
+public struct FirstPersonPose(){
     public string SpineStart="spine_01";
     public string SpineEnd="spine_04";
     public string Head="head";
@@ -26,14 +26,14 @@ public struct FirstPersonPose() {
     /// <summary>FABRIK ノードの Precision（m）。UE の値は1 cm。</summary>
     public float Precision=0.01f;
 }
-public struct FirstPersonPoseRuntime:IRuntimeComponent<FirstPersonPose> {
+public struct FirstPersonPoseRuntime:IRuntimeComponent<FirstPersonPose>{
     public FirstPersonRig?Rig;
     public JointPose[]?Pose;
     public Matrix4x4[]?Scratch;
     public string?Error;
 }
 /// <summary>1つのスケルトンに対する <see cref="FirstPersonPose"/> の計算結果。</summary>
-public sealed class FirstPersonRig {
+public sealed class FirstPersonRig{
     private readonly Skeleton Skeleton;
     private readonly int[]Chain;
     private readonly int Head;
@@ -119,8 +119,7 @@ public sealed class FirstPersonRig {
             for(var Index=1;Index<Count;Index++){
                 Solved[Index]=Solved[Index-1]+(Direction*Lengths[Index-1]);
             }
-        }
-        else {
+        }else{
             for(var Iteration=0;Iteration<this.Iterations&&Vector3.Distance(Solved[Count-1],Target)>this.Precision;Iteration++){
                 Solved[Count-1]=Target;
                 for(var Index=Count-2;Index>=0;Index--){

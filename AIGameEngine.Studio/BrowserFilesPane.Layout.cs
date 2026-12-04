@@ -2,21 +2,18 @@ using AIGameEngine.Authoring;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Controls.Primitives;
-
 namespace AIGameEngine.Studio;
-
-public sealed partial class BrowserFilesPane {
-    private enum WorkspaceMode { Scene, Files, Specification, Assets, Ai }
-    private enum ProjectView { Game, Files, Assets }
-    private enum RightView { Details, Hierarchy, Ecs, Ai }
+public sealed partial class BrowserFilesPane{
+    private enum WorkspaceMode{Scene,Files,Specification,Assets,Ai}
+    private enum ProjectView{Game,Files,Assets}
+    private enum RightView{Details,Hierarchy,Ecs,Ai}
     private WorkspaceMode Mode;
     private ProjectView ProjectTab;
     private RightView RightTab;
-    private string[] Paths=[];
-    private Action<bool>? ViewportVisibilityChanged;
-    private Action? FrameViewport;
-
-    internal void AttachViewport(UIElement Surface,UIElement TransformTool,Action<bool> SetVisible,Action Frame){
+    private string[]Paths=[];
+    private Action<bool>?ViewportVisibilityChanged;
+    private Action?FrameViewport;
+    internal void AttachViewport(UIElement Surface,UIElement TransformTool,Action<bool>SetVisible,Action Frame){
         this.ViewportDock.Children.Insert(0,Surface);
         this.ViewportToolbar.Content=TransformTool;
         this.ViewportToolbar.Visibility=Visibility.Visible;
@@ -26,7 +23,6 @@ public sealed partial class BrowserFilesPane {
     }
     internal void ShowViewport()=>this.SetMode(WorkspaceMode.Scene);
     internal void SetViewportStatus(string Text)=>this.ViewportMessage.Text=Text;
-
     private void FrameAll(object Sender,RoutedEventArgs Args)=>this.FrameViewport?.Invoke();
     private void SelectMode(object Sender,RoutedEventArgs Args){
         var Mode=Enum.Parse<WorkspaceMode>((string)((ToggleButton)Sender).Tag);
@@ -55,12 +51,10 @@ public sealed partial class BrowserFilesPane {
                 break;
         }
     }
-
     private void SetMode(WorkspaceMode Mode){
         this.Mode=Mode;
         this.UpdateWorkspace();
     }
-
     private void UpdateWorkspace(){
         var Scene=this.Mode==WorkspaceMode.Scene;
         var Editor=this.Mode is WorkspaceMode.Files or WorkspaceMode.Specification;
@@ -86,16 +80,13 @@ public sealed partial class BrowserFilesPane {
         this.ViewportVisibilityChanged?.Invoke(Scene);
         this.UpdateRightView();
     }
-
     private void SelectProjectView(object Sender,RoutedEventArgs Args){
         this.ProjectTab=Enum.Parse<ProjectView>((string)((ToggleButton)Sender).Tag);
         this.UpdateFileList();
     }
-
     private void FilterFiles(object Sender,TextChangedEventArgs Args){
         if(this.Files!=null){this.UpdateFileList();}
     }
-
     private void UpdateFileList(){
         this.CheckTab(this.ProjectTabs,this.ProjectTab.ToString());
         var Query=this.Search.Text.Trim();
@@ -108,13 +99,11 @@ public sealed partial class BrowserFilesPane {
             })).ToArray();
         this.Files.SelectedItem=Selected;
     }
-
     private static bool IsSpecification(string PathName)=>PathName.EndsWith(".md",StringComparison.OrdinalIgnoreCase);
     private static Visibility VisibleWhen(bool Show)=>Show?Visibility.Visible:Visibility.Collapsed;
     private void CheckTab(Panel Tabs,string Key){
         foreach(var Tab in Tabs.Children.OfType<ToggleButton>()){Tab.IsChecked=(string)Tab.Tag==Key;}
     }
-
     private void SelectRightView(object Sender,RoutedEventArgs Args){
         this.SetRightView(Enum.Parse<RightView>((string)((ToggleButton)Sender).Tag));
         if(this.RightTab is RightView.Hierarchy or RightView.Ecs&&this.IsScene&&this.SceneMode.IsChecked!=true){
@@ -145,7 +134,6 @@ public sealed partial class BrowserFilesPane {
         this.NoDetails.Visibility=VisibleWhen(!Chat&&!Asset&&!Scene);
         this.NoDetails.Text=this.Current==null?"ファイルまたはシーンを開いてください。":this.Current.Path;
     }
-
     private void TogglePanels(object Sender,RoutedEventArgs Args)=>this.UpdatePanels();
     private void FocusSearch(object Sender,RoutedEventArgs Args){
         this.FocusToggle.IsChecked=false;

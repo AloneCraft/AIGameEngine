@@ -9,7 +9,7 @@ namespace AIGameEngine.Cge.Unreal;
 /// 換算する。移植先に無い機能(カメララグ、ソケット/ターゲットオフセット、落下中の横摩擦等)が
 /// 有効な値で来た場合は、黙って捨てずに例外にする。
 /// </summary>
-internal static class ThirdPersonGameplayEmitter {
+internal static class ThirdPersonGameplayEmitter{
     /// <summary>入力Context/ActionのStableIdを名前から決めるための名前空間(このテンプレート固有の固定値)。</summary>
     /// <summary>テンプレートのウィンドウ(1280x720)の縦横比。UEのFOVは水平角、Cameraは垂直角で持つ。</summary>
     private const float TemplateAspect=1280f/720f;
@@ -76,7 +76,7 @@ internal static class ThirdPersonGameplayEmitter {
         Builder.Append("                    new Transform { Position=new Logical.Vector3(").Append(F(Mesh.RelativeLocationCm[1]/100f)).Append(',').Append(F(Mesh.RelativeLocationCm[2]/100f)).Append(',').Append(F(Mesh.RelativeLocationCm[0]/100f))
             .Append("),Rotation=new LogicalQuaternion(new Logical.Vector3(0f,").Append(F(MeshYawRadians(Mesh.RelativeRotation.Yaw))).AppendLine(",0f)) },");
         Builder.Append("                    new SkeletalMesh { AssetPath=ThirdPersonAssets.").Append(AssetMemberName(Mesh.AssetPath)).AppendLine(" },");
-        var (WalkSpeed,JogSpeed)=ForwardSampleSpeeds(Character);
+        var(WalkSpeed,JogSpeed)=ForwardSampleSpeeds(Character);
         Builder.AppendLine("                    new Locomotion {");
         Builder.Append("                        Idle=ThirdPersonAssets.").Append(ClipMember(Character,"Idle")).Append(",Walk=ThirdPersonAssets.").Append(ClipMember(Character,"WalkForward")).Append(",Jog=ThirdPersonAssets.").Append(ClipMember(Character,"JogForward")).AppendLine(",");
         Builder.Append("                        Jump=ThirdPersonAssets.").Append(ClipMember(Character,"Jump")).Append(",Fall=ThirdPersonAssets.").Append(ClipMember(Character,"FallLoop")).Append(",Land=ThirdPersonAssets.").Append(ClipMember(Character,"Land")).AppendLine(",");
@@ -111,76 +111,76 @@ internal static class ThirdPersonGameplayEmitter {
     /// <summary>
     /// BS_Idle_Walk_Run の前進列（方向 0）における歩行・ジョギング速度 (m/s)。移動方向を向くキャラクターが使う列はこれだけ。
     /// </summary>
-    internal static (float Walk,float Jog)ForwardSampleSpeeds(ThirdPersonCharacterManifest Character){
+    internal static(float Walk,float Jog)ForwardSampleSpeeds(ThirdPersonCharacterManifest Character){
         float Speed(string Clip){
             var Name=Path.GetFileNameWithoutExtension(Character.Animations.Single(Item=>Item.Name==Clip).AssetPath);
             var Sample=Character.BlendSpace.Samples.SingleOrDefault(Item=>Item.X==0f&&Item.Animation.EndsWith("."+Name,StringComparison.Ordinal))
                 ??throw new InvalidOperationException($"BS_Idle_Walk_Run has no forward sample for {Name}.");
             return Sample.Y/100f;
         }
-        return (Speed("WalkForward"),Speed("JogForward"));
+        return(Speed("WalkForward"),Speed("JogForward"));
     }
     /// <summary>
     /// Unreal アクターの前方を向くためのエンジン yaw（+F を +R の方向へ回転）。レベル規約では Unreal (X, Y, Z) をエンジン (R, U, -F) に対応付ける。Unreal の前方 +X はエンジン +R となり、Unreal の yaw ψ はエンジンの yaw ψ と同じ向きに回転する。マニフェストの yawRadians は -ψ であるため、向きの yaw は ψ + 90° = 90° - yawRadians となる。
     /// </summary>
     internal static float FacingYawRadians(ImportPlayerStart Player)=>MathF.PI/2f-Player.YawRadians;
 }
-internal sealed class ThirdPersonCharacterManifest {
-    public string Blueprint { get; set; }=string.Empty;
-    public float CapsuleRadiusCm { get; set; }
-    public float CapsuleHalfHeightCm { get; set; }
-    public ThirdPersonMovementManifest Movement { get; set; }=new();
-    public ThirdPersonMeshManifest Mesh { get; set; }=new();
-    public ThirdPersonBlendSpaceManifest BlendSpace { get; set; }=new();
-    public ThirdPersonOrbitCameraManifest OrbitCamera { get; set; }=new();
-    public ThirdPersonCameraManifest Camera { get; set; }=new();
-    public List<ThirdPersonAnimationManifest>Animations { get; set; }=[];
+internal sealed class ThirdPersonCharacterManifest{
+    public string Blueprint{get;set;}=string.Empty;
+    public float CapsuleRadiusCm{get;set;}
+    public float CapsuleHalfHeightCm{get;set;}
+    public ThirdPersonMovementManifest Movement{get;set;}=new();
+    public ThirdPersonMeshManifest Mesh{get;set;}=new();
+    public ThirdPersonBlendSpaceManifest BlendSpace{get;set;}=new();
+    public ThirdPersonOrbitCameraManifest OrbitCamera{get;set;}=new();
+    public ThirdPersonCameraManifest Camera{get;set;}=new();
+    public List<ThirdPersonAnimationManifest>Animations{get;set;}=[];
 }
-internal sealed class ThirdPersonBlendSpaceManifest {
-    public List<ThirdPersonBlendSampleManifest>Samples { get; set; }=[];
+internal sealed class ThirdPersonBlendSpaceManifest{
+    public List<ThirdPersonBlendSampleManifest>Samples{get;set;}=[];
 }
-internal sealed class ThirdPersonBlendSampleManifest {
-    public string Animation { get; set; }=string.Empty;
-    public float X { get; set; }
-    public float Y { get; set; }
+internal sealed class ThirdPersonBlendSampleManifest{
+    public string Animation{get;set;}=string.Empty;
+    public float X{get;set;}
+    public float Y{get;set;}
 }
-internal sealed class ThirdPersonRotatorManifest {
-    public float Pitch { get; set; }
-    public float Yaw { get; set; }
-    public float Roll { get; set; }
+internal sealed class ThirdPersonRotatorManifest{
+    public float Pitch{get;set;}
+    public float Yaw{get;set;}
+    public float Roll{get;set;}
 }
-internal sealed class ThirdPersonMovementManifest {
-    public bool FaceMovement { get; set; }
-    public float RotationRateYawDegrees { get; set; }
-    public float JumpZVelocityCm { get; set; }
-    public float AirControl { get; set; }
-    public float AirControlBoostMultiplier { get; set; }
-    public float AirControlBoostVelocityThresholdCm { get; set; }
-    public float MaxWalkSpeedCm { get; set; }
-    public float MinAnalogWalkSpeedCm { get; set; }
-    public float MaxAccelerationCm { get; set; }
-    public float BrakingDecelerationWalkingCm { get; set; }
-    public float BrakingDecelerationFallingCm { get; set; }
-    public float GroundFriction { get; set; }
-    public float BrakingFrictionFactor { get; set; }
-    public float BrakingFriction { get; set; }
-    public bool UseSeparateBrakingFriction { get; set; }
-    public float FallingLateralFriction { get; set; }
-    public float GravityScale { get; set; }
-    public float MaxStepHeightCm { get; set; }
-    public float MaxSlopeDegrees { get; set; }
+internal sealed class ThirdPersonMovementManifest{
+    public bool FaceMovement{get;set;}
+    public float RotationRateYawDegrees{get;set;}
+    public float JumpZVelocityCm{get;set;}
+    public float AirControl{get;set;}
+    public float AirControlBoostMultiplier{get;set;}
+    public float AirControlBoostVelocityThresholdCm{get;set;}
+    public float MaxWalkSpeedCm{get;set;}
+    public float MinAnalogWalkSpeedCm{get;set;}
+    public float MaxAccelerationCm{get;set;}
+    public float BrakingDecelerationWalkingCm{get;set;}
+    public float BrakingDecelerationFallingCm{get;set;}
+    public float GroundFriction{get;set;}
+    public float BrakingFrictionFactor{get;set;}
+    public float BrakingFriction{get;set;}
+    public bool UseSeparateBrakingFriction{get;set;}
+    public float FallingLateralFriction{get;set;}
+    public float GravityScale{get;set;}
+    public float MaxStepHeightCm{get;set;}
+    public float MaxSlopeDegrees{get;set;}
 }
-internal sealed class ThirdPersonOrbitCameraManifest {
-    public float[]RelativeLocationCm { get; set; }=[0f,0f,0f];
-    public float TargetArmLengthCm { get; set; }
-    public bool UsePawnControlRotation { get; set; }
-    public bool Collide { get; set; }
-    public float ProbeSizeCm { get; set; }
-    public float[]SocketOffsetCm { get; set; }=[0f,0f,0f];
-    public float[]TargetOffsetCm { get; set; }=[0f,0f,0f];
-    public bool EnableCameraLag { get; set; }
+internal sealed class ThirdPersonOrbitCameraManifest{
+    public float[]RelativeLocationCm{get;set;}=[0f,0f,0f];
+    public float TargetArmLengthCm{get;set;}
+    public bool UsePawnControlRotation{get;set;}
+    public bool Collide{get;set;}
+    public float ProbeSizeCm{get;set;}
+    public float[]SocketOffsetCm{get;set;}=[0f,0f,0f];
+    public float[]TargetOffsetCm{get;set;}=[0f,0f,0f];
+    public bool EnableCameraLag{get;set;}
 }
-internal sealed class ThirdPersonCameraManifest {
-    public float FieldOfViewDegrees { get; set; }
-    public bool UsePawnControlRotation { get; set; }
+internal sealed class ThirdPersonCameraManifest{
+    public float FieldOfViewDegrees{get;set;}
+    public bool UsePawnControlRotation{get;set;}
 }

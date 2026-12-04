@@ -11,10 +11,9 @@ using Microsoft.UI.Xaml.Media.Imaging;
 using Windows.UI.Input.Preview.Injection;
 using SkiaSharp;
 using Uno.UI.Hosting;
-
 internal static class Program{
     [STAThread]
-    private static int Main(string[] Args){
+    private static int Main(string[]Args){
         if(Args.Contains("exec")&&Environment.GetEnvironmentVariable("AIGE_TEST_SCENE_PLAN_CHAT")=="1"){
             AiScenePlanProbe.RunCodexFixture();
             return 0;
@@ -62,7 +61,7 @@ internal static class Program{
             return Environment.ExitCode;
         }
         const string ReleaseCourseOption="--release-asset-course=";
-        if(Args.FirstOrDefault(Argument=>Argument.StartsWith(ReleaseCourseOption,StringComparison.Ordinal)) is { } ReleaseCourse){
+        if(Args.FirstOrDefault(Argument=>Argument.StartsWith(ReleaseCourseOption,StringComparison.Ordinal))is{}ReleaseCourse){
             var Replacement=Environment.GetEnvironmentVariable("STUDIO_RELEASE_ASSET")
                 ??throw new ArgumentException("公開用素材のパスを STUDIO_RELEASE_ASSET に指定してください。");
             Options=Options with{Games=Path.GetFullPath(ReleaseCourse[ReleaseCourseOption.Length..])};
@@ -70,7 +69,7 @@ internal static class Program{
             return Environment.ExitCode;
         }
         const string SwitchCourseOption="--switch-course=";
-        if(Args.FirstOrDefault(Argument=>Argument.StartsWith(SwitchCourseOption,StringComparison.Ordinal)) is { } SwitchCourse){
+        if(Args.FirstOrDefault(Argument=>Argument.StartsWith(SwitchCourseOption,StringComparison.Ordinal))is{}SwitchCourse){
             Options=Options with{Games=Path.GetFullPath(SwitchCourse[SwitchCourseOption.Length..])};
             Builder.App(()=>new SwitchCourseProbe(Options,Args.Contains("--play"))).Build().Run();
             return Environment.ExitCode;
@@ -89,7 +88,7 @@ internal static class Program{
             return 0;
         }
         const string AssetEditOption="--asset-native-edit=";
-        if(Args.FirstOrDefault(Arg=>Arg.StartsWith(AssetEditOption,StringComparison.Ordinal)) is { } AssetEdit){
+        if(Args.FirstOrDefault(Arg=>Arg.StartsWith(AssetEditOption,StringComparison.Ordinal))is{}AssetEdit){
             if(!NativeGpu){throw new ArgumentException("--native-webgpu が必要です。");}
             Options=Options with{Games=Path.GetFullPath(AssetEdit[AssetEditOption.Length..])};
             var SourceName=Args.FirstOrDefault(Arg=>Arg.StartsWith("--asset-source=",StringComparison.Ordinal))?["--asset-source=".Length..]??"Replacement.gltf";
@@ -104,7 +103,7 @@ internal static class Program{
             return Environment.ExitCode;
         }
         const string ReportOption="--physics-report-ui=";
-        if(Args.FirstOrDefault(A=>A.StartsWith(ReportOption,StringComparison.Ordinal)) is { } Report){
+        if(Args.FirstOrDefault(A=>A.StartsWith(ReportOption,StringComparison.Ordinal))is{}Report){
             var ReportPath=Path.GetFullPath(Report[ReportOption.Length..]);
             Builder.App(()=>new PhysicsDiagnosticsProbe(Options,Output,NativeGpu,ReportPath:ReportPath)).Build().Run();
             return Environment.ExitCode;
@@ -113,8 +112,8 @@ internal static class Program{
             const string FixtureOption="--physics-fixture=";
             const string TimingOption="--substep-timing=";
             var Timing=Args.FirstOrDefault(A=>A.StartsWith(TimingOption,StringComparison.Ordinal))?[TimingOption.Length..];
-            if(Timing!=null&&Timing is not ("fixed" or "adaptive")){throw new ArgumentException(TimingOption);}
-            if(Args.FirstOrDefault(A=>A.StartsWith(FixtureOption,StringComparison.Ordinal)) is { } Fixture){
+            if(Timing!=null&&Timing is not("fixed"or"adaptive")){throw new ArgumentException(TimingOption);}
+            if(Args.FirstOrDefault(A=>A.StartsWith(FixtureOption,StringComparison.Ordinal))is{}Fixture){
                 Options=Options with{Games=Path.GetFullPath(Fixture[FixtureOption.Length..])};
             }else{
                 PhysicsDiagnosticsProbe.Prepare(Options);
@@ -123,7 +122,7 @@ internal static class Program{
             return Environment.ExitCode;
         }
         const string StarterCourseOption="--starter-assets-course=";
-        if(Args.FirstOrDefault(Argument=>Argument.StartsWith(StarterCourseOption,StringComparison.Ordinal)) is { } StarterCourse){
+        if(Args.FirstOrDefault(Argument=>Argument.StartsWith(StarterCourseOption,StringComparison.Ordinal))is{}StarterCourse){
             Options=Options with{Games=Path.GetFullPath(StarterCourse[StarterCourseOption.Length..])};
             const string Game="FirstPerson Course";
             var Workspace=Options.Open();
@@ -133,7 +132,7 @@ internal static class Program{
             return Environment.ExitCode;
         }
         const string FabCourseOption="--fab-course=";
-        if(Args.FirstOrDefault(Argument=>Argument.StartsWith(FabCourseOption,StringComparison.Ordinal)) is { } FabCourse){
+        if(Args.FirstOrDefault(Argument=>Argument.StartsWith(FabCourseOption,StringComparison.Ordinal))is{}FabCourse){
             Options=Options with{Games=Path.GetFullPath(FabCourse[FabCourseOption.Length..])};
             var Source=Environment.GetEnvironmentVariable("STUDIO_ASSET_PROBE_SOURCE")
                 ??throw new ArgumentException("実際に取得した Fab ファイルを STUDIO_ASSET_PROBE_SOURCE に指定してください。");
@@ -141,7 +140,7 @@ internal static class Program{
             return Environment.ExitCode;
         }
         const string BlenderCourseOption="--blender-course=";
-        if(Args.FirstOrDefault(Argument=>Argument.StartsWith(BlenderCourseOption,StringComparison.Ordinal)) is { } BlenderCourse){
+        if(Args.FirstOrDefault(Argument=>Argument.StartsWith(BlenderCourseOption,StringComparison.Ordinal))is{}BlenderCourse){
             Options=Options with{Games=Path.GetFullPath(BlenderCourse[BlenderCourseOption.Length..])};
             var Source=Environment.GetEnvironmentVariable("STUDIO_ASSET_PROBE_SOURCE")
                 ??throw new ArgumentException("作業用 .blend を STUDIO_ASSET_PROBE_SOURCE に指定してください。");
@@ -149,7 +148,7 @@ internal static class Program{
             return Environment.ExitCode;
         }
         const string MediaCourseOption="--media-course=";
-        if(Args.FirstOrDefault(Argument=>Argument.StartsWith(MediaCourseOption,StringComparison.Ordinal)) is { } MediaCourse){
+        if(Args.FirstOrDefault(Argument=>Argument.StartsWith(MediaCourseOption,StringComparison.Ordinal))is{}MediaCourse){
             Options=Options with{Games=Path.GetFullPath(MediaCourse[MediaCourseOption.Length..])};
             Builder.App(()=>new StarterAssetsProbe(Options,"FirstPerson Course",Media:true)).Build().Run();
             return Environment.ExitCode;
@@ -177,7 +176,7 @@ internal static class Program{
             var Workspace=Options.Open();
             Workspace.Create(Game,"TopDown");
             var Asset=Workspace.ImportAssetAsync(Game,Source,default).GetAwaiter().GetResult();
-            var Mesh=Asset.Children.FirstOrDefault(Child=>Child is {Name:"Shared Instance",BlenderObject:not null,AssetPath:not null})
+            var Mesh=Asset.Children.FirstOrDefault(Child=>Child is{Name:"Shared Instance",BlenderObject:not null,AssetPath:not null})
                 ??Asset.Children.First(Child=>Child.AssetPath!=null);
             UnoPlatformHostBuilder.Create().App(()=>new AssetWindowProbe(Options,Game,Asset,Mesh,Update,Args.Contains("--vrm-export")))
                 .UseHeadless(Host=>Host.WithSize(1280,800)).Build().Run();
@@ -254,7 +253,7 @@ internal static class Program{
                 .UseHeadless(Host=>Host.WithSize(1280,800)).Build().Run();
             return Environment.ExitCode;
         }
-        var CreationTemplate=Args.FirstOrDefault(Argument=>Argument is "--topdown-creation-ui" or "--topdown-pickup-ui" or "--topdown-camera-light-ui" or "--topdown-particle-ui" or "--thirdperson-creation-ui" or "--firstperson-creation-ui" or "--vehicle-creation-ui") switch{
+        var CreationTemplate=Args.FirstOrDefault(Argument=>Argument is"--topdown-creation-ui"or"--topdown-pickup-ui"or"--topdown-camera-light-ui"or"--topdown-particle-ui"or"--thirdperson-creation-ui"or"--firstperson-creation-ui"or"--vehicle-creation-ui")switch{
             "--firstperson-creation-ui"=>"FirstPerson",
             "--thirdperson-creation-ui"=>"ThirdPerson",
             "--vehicle-creation-ui"=>"Vehicle",
@@ -284,15 +283,13 @@ internal static class Program{
         return Environment.ExitCode;
     }
 }
-
 internal sealed class ViewportFallbackProbe(string Output,bool NativeGpu):Application{
-    private Window? Window;
-
+    private Window?Window;
     protected override void OnLaunched(LaunchActivatedEventArgs Args){
         this.Resources.MergedDictionaries.Add(new XamlControlsResources());
         var Page=new ViewportCheckPage();
         this.Window=new Window{Content=Page};
-        Page.Loaded+=async (_,_)=>{
+        Page.Loaded+=async(_,_)=>{
             try{
                 var Status=(TextBlock)Page.FindName("ViewportStatus");
                 if(NativeGpu){
@@ -316,19 +313,16 @@ internal sealed class ViewportFallbackProbe(string Output,bool NativeGpu):Applic
                 await RequireFallback();
                 File.WriteAllText(Path.Combine(Output,"viewport-fallback.txt"),Status.Text);
                 Console.WriteLine("Skia で WebGPU の利用不可表示とビューポートの再表示を確認しました。");
-
                 async Task RequireFallback(){
                     await Bitmap.RenderAsync(Page);
                     for(int Attempt=0;Attempt<100&&!Status.Text.Contains("初期化できません");Attempt++){await Task.Delay(50);}
                     if(!Status.Text.Contains("初期化できません")){throw new InvalidDataException(Status.Text);}
                 }
-            }catch(Exception Error){Console.Error.WriteLine(Error);Environment.ExitCode=1;}
-            finally{this.Exit();}
+            }catch(Exception Error){Console.Error.WriteLine(Error);Environment.ExitCode=1;}finally{this.Exit();}
         };
         this.Window.Activate();
     }
 }
-
 internal sealed class Probe(WorkspaceOptions Options,string Output,bool LanguageUi=false,bool ProjectListDensity=false,bool ViewportPlacement=false,bool CoordinateFields=false):Application{
     internal const string ViewportScene="Scenes/ViewportProbe.json";
     internal const string LanguageSourceFile="Source/EditorAssist.cs";
@@ -354,27 +348,21 @@ internal sealed class Probe(WorkspaceOptions Options,string Output,bool Language
             }
         }
         """;
-    private Window? TestWindow;
+    private Window?TestWindow;
     protected override void OnLaunched(LaunchActivatedEventArgs Args){
         this.Resources.MergedDictionaries.Add(new XamlControlsResources());
         var Page=new StudioPage(Options);
-        Page.Loaded+=async (_,_)=>{
+        Page.Loaded+=async(_,_)=>{
             try{
-                if(CoordinateFields){await this.CheckCoordinates(Page);}
-                else if(ProjectListDensity||ViewportPlacement){
+                if(CoordinateFields){await this.CheckCoordinates(Page);}else if(ProjectListDensity||ViewportPlacement){
                     if(ProjectListDensity){await CheckProjectListDensity(Page);}
                     if(ViewportPlacement){await this.CheckViewportPlacement(Page);}
-                }
-                else if(LanguageUi){await this.CheckLanguage(Page);}
-                else{await this.Check(Page);}
-            }
-            catch(Exception Error){Console.Error.WriteLine(Error);Environment.ExitCode=1;}
-            finally{Page.Stop();this.Exit();}
+                }else if(LanguageUi){await this.CheckLanguage(Page);}else{await this.Check(Page);}
+            }catch(Exception Error){Console.Error.WriteLine(Error);Environment.ExitCode=1;}finally{Page.Stop();this.Exit();}
         };
         this.TestWindow=new Window{Content=Page};
         this.TestWindow.Activate();
     }
-
     private async Task CheckProjectListDensity(StudioPage Page){
         await Task.Yield();
         var Panel=(StackPanel)Page.FindName("GameProjectItems");
@@ -384,13 +372,13 @@ internal sealed class Probe(WorkspaceOptions Options,string Output,bool Language
         if(SceneTab.Content is not StackPanel Navigation||Navigation.Spacing!=1){
             throw new InvalidDataException("左メニューのアイコンと名前の間隔が不正です。");
         }
-        double? SmallHeight=null;
+        double?SmallHeight=null;
         foreach(var Index in new[]{0,3}){
             FontSize.SelectedIndex=Index;
             await Task.Yield();
             Page.UpdateLayout();
             var Rows=Panel.Children.OfType<ToggleButton>().TakeLast(2).ToArray();
-            if(Rows.Length!=2||Rows[0].Content is not Grid Content||Content.Children[1] is not TextBlock Name){
+            if(Rows.Length!=2||Rows[0].Content is not Grid Content||Content.Children[1]is not TextBlock Name){
                 throw new InvalidDataException("ゲームの一覧を測定できません。");
             }
             var Row=Rows[0];
@@ -426,9 +414,8 @@ internal sealed class Probe(WorkspaceOptions Options,string Output,bool Language
         }
         Console.WriteLine("座標の通常色は初期値2桁で、0桁と12桁の選択を新しい Studio 画面に復元しました。");
     }
-
     private async Task CheckViewportPlacement(StudioPage Page){
-        T Find<T>(string Name) where T:FrameworkElement=>(T)Page.FindName(Name);
+        T Find<T>(string Name)where T:FrameworkElement=>(T)Page.FindName(Name);
         Find<CheckBox>("Audio").IsChecked=false;
         Find<ListView>("Files").SelectedItem=ViewportScene;
         await Task.Yield();
@@ -442,10 +429,9 @@ internal sealed class Probe(WorkspaceOptions Options,string Output,bool Language
         ((IInvokeProvider)new MenuFlyoutItemAutomationPeer(Place)).Invoke();
         await Task.Yield();
         var Nodes=Find<ListView>("Nodes");
-        var Floor=Nodes.Items.OfType<Grid>().Single(Row=>Row.Tag is SceneEntry {Name:"Floor"});
+        var Floor=Nodes.Items.OfType<Grid>().Single(Row=>Row.Tag is SceneEntry{Name:"Floor"});
         if(Nodes.SelectedItem!=Floor){throw new InvalidDataException("配置した床が選択されていません。");}
         Nodes.SelectedIndex=0;
-
         var Notice=Find<TextBlock>("SceneNotice");
         for(var Attempt=0;Notice.Text.Length!=0&&Attempt<100;Attempt++){await Task.Delay(30);}
         if(Notice.Text.Length!=0){throw new InvalidDataException("床のプレビュー: "+Notice.Text);}
@@ -473,28 +459,27 @@ internal sealed class Probe(WorkspaceOptions Options,string Output,bool Language
         }
         Console.WriteLine("ビューポートの配置メニューで床を追加し、画面位置から選び直して保存しました。");
     }
-
     private async Task CheckCoordinates(StudioPage Page){
-        T Find<T>(string name) where T:FrameworkElement=>(T)Page.FindName(name);
+        T Find<T>(string name)where T:FrameworkElement=>(T)Page.FindName(name);
         const string coordinate="-12.3456789012345678901234567890123456789";
         var workspace=Options.Open();
         var scene=workspace.Read("Studio Test",ViewportScene);
-        var (text,id)=SceneEditing.AddFloor(scene);
+        var(text,id)=SceneEditing.AddFloor(scene);
         workspace.Save("Studio Test",ViewportScene,text,scene.Revision);
         Find<ListView>("Files").SelectedItem=ViewportScene;
         await Task.Yield();
         var nodes=Find<ListView>("Nodes");
         nodes.SelectedItem=nodes.Items.Cast<Grid>().Single(row=>((SceneEntry)row.Tag).Id==id);
-        (TextBox Input,TextBlock Display,TextBox[] OtherAxes) ReadFields(){
+        (TextBox Input,TextBlock Display,TextBox[]OtherAxes)ReadFields(){
             var card=Find<StackPanel>("ComponentCards").Children.OfType<Expander>().First(c=>Equals(c.Header,"Transform"));
             card.IsExpanded=true;
             Page.UpdateLayout();
             var axes=((StackPanel)card.Content).Children.OfType<Grid>().First(g=>g.Children.OfType<Grid>().Count()==3);
             var fields=axes.Children.OfType<Grid>().Select(axis=>(Grid)axis.Children[1]).ToArray();
-            return (fields[0].Children.OfType<TextBox>().Single(),fields[0].Children.OfType<TextBlock>().Single(),
+            return(fields[0].Children.OfType<TextBox>().Single(),fields[0].Children.OfType<TextBlock>().Single(),
                 fields.Skip(1).Select(field=>field.Children.OfType<TextBox>().Single()).ToArray());
         }
-        var (input,display,otherAxes)=ReadFields();
+        var(input,display,otherAxes)=ReadFields();
         if(input.TextAlignment!=TextAlignment.Right){throw new InvalidDataException("R の数値が右揃えになりません。");}
         input.Focus(FocusState.Programmatic);
         await Task.Yield();
@@ -518,7 +503,7 @@ internal sealed class Probe(WorkspaceOptions Options,string Output,bool Language
             (input,display,otherAxes)=ReadFields();
             runs=display.Inlines.OfType<Microsoft.UI.Xaml.Documents.Run>().ToArray();
         }
-        foreach(var (raw,normal,tail) in new[]{
+        foreach(var(raw,normal,tail)in new[]{
             ("0","0.00",""),("1.2300","1.23","00"),("-0.000001","-0.00","0001"),
             ("4503599627370497.01234567890123456789","4503599627370497.01","234567890123456789")
         }){
@@ -535,7 +520,7 @@ internal sealed class Probe(WorkspaceOptions Options,string Output,bool Language
         Page.UpdateLayout();
         var bitmap=new RenderTargetBitmap();
         await bitmap.RenderAsync(Page);
-        byte[] pixels=(await bitmap.GetPixelsAsync()).ToArray();
+        byte[]pixels=(await bitmap.GetPixelsAsync()).ToArray();
         if(!pixels.Any(channel=>channel!=0)){throw new InvalidDataException("座標の画面キャプチャが空です。");}
         using var image=SKImage.FromPixelCopy(new SKImageInfo(bitmap.PixelWidth,bitmap.PixelHeight,SKColorType.Bgra8888,SKAlphaType.Premul),pixels);
         using var png=image.Encode(SKEncodedImageFormat.Png,100);
@@ -546,9 +531,8 @@ internal sealed class Probe(WorkspaceOptions Options,string Output,bool Language
         CheckSavedAxes(coordinate);
         Console.WriteLine("R の表示は -12.34 と薄い残余桁、編集時・保存後は全桁を保持しました。");
     }
-
     private async Task CheckLanguage(StudioPage Page){
-        T Find<T>(string Name) where T:FrameworkElement=>(T)Page.FindName(Name);
+        T Find<T>(string Name)where T:FrameworkElement=>(T)Page.FindName(Name);
         Find<CheckBox>("Audio").IsChecked=false;
         Find<ListView>("Files").SelectedItem=LanguageSourceFile;
         await Task.Yield();
@@ -576,14 +560,12 @@ internal sealed class Probe(WorkspaceOptions Options,string Output,bool Language
             throw new InvalidDataException("検査によって未保存のコードがディスクに書き込まれました。");
         }
         Console.WriteLine("未保存コードの MissingMember を検査で表示しました。");
-
-        async Task WaitFor(Func<bool> Completed,string Error){
+        async Task WaitFor(Func<bool>Completed,string Error){
             var Deadline=DateTime.UtcNow.AddMinutes(2);
             while(!Completed()&&DateTime.UtcNow<Deadline){await Task.Delay(75);}
             if(!Completed()){throw new InvalidDataException(Error+": "+Status.Text);}
         }
     }
-
     private async Task Check(StudioPage Page){
         T Control<T>(string Name)where T:FrameworkElement=>(T)Page.FindName(Name);
         Control<CheckBox>("Audio").IsChecked=false;
@@ -643,7 +625,7 @@ internal sealed class Probe(WorkspaceOptions Options,string Output,bool Language
         foreach(var FontIndex in new[]{0,3}){
             FontPicker.SelectedIndex=FontIndex;
             Page.UpdateLayout();
-            if(Files.ContainerFromIndex(0) is not ListViewItem First||Files.ContainerFromIndex(1) is not ListViewItem Second){
+            if(Files.ContainerFromIndex(0)is not ListViewItem First||Files.ContainerFromIndex(1)is not ListViewItem Second){
                 throw new InvalidDataException($"ファイル一覧の先頭がレイアウトされません。項目数 {Files.Items.Count}、一覧の高さ {Files.ActualHeight:F2} px");
             }
             var Pitch=Second.TransformToVisual(Files).TransformPoint(new(0,0)).Y-First.TransformToVisual(Files).TransformPoint(new(0,0)).Y;
@@ -701,7 +683,7 @@ internal sealed class Probe(WorkspaceOptions Options,string Output,bool Language
         var FlowToggle=(IToggleProvider)new ToggleButtonAutomationPeer(Control<ToggleButton>("FlowToggle"));
         FlowToggle.Toggle();
         var FlowNodes=Control<StackPanel>("FlowNodes");
-        IEnumerable<Button> FlowButtons()=>FlowNodes.Children.OfType<Button>()
+        IEnumerable<Button>FlowButtons()=>FlowNodes.Children.OfType<Button>()
             .Concat(FlowNodes.Children.OfType<Grid>().SelectMany(G=>G.Children.OfType<Button>()));
         for(int Attempt=0;Attempt<100&&FlowButtons().Count()<3;Attempt++){await Task.Delay(30);}
         var Else=FlowButtons().Single(B=>
@@ -723,7 +705,7 @@ internal sealed class Probe(WorkspaceOptions Options,string Output,bool Language
             ||Workspace.Read("Studio Test",FlowSourceFile).Text!=FlowSource){
             throw new InvalidDataException("未保存の条件式がフローに反映されません。");
         }
-        async Task<string> SelectFlowTarget(string Start,string Label){
+        async Task<string>SelectFlowTarget(string Start,string Label){
             Code.Select(Code.Text.IndexOf(Start,StringComparison.Ordinal),0);
             var Button=FlowButtons().Single(B=>Microsoft.UI.Xaml.Automation.AutomationProperties.GetName(B)==Label);
             ((IInvokeProvider)new ButtonAutomationPeer(Button)).Invoke();
@@ -796,14 +778,13 @@ internal sealed class Probe(WorkspaceOptions Options,string Output,bool Language
         }
         var Bitmap=new RenderTargetBitmap();
         await Bitmap.RenderAsync(Page);
-        byte[] Pixels=(await Bitmap.GetPixelsAsync()).ToArray();
+        byte[]Pixels=(await Bitmap.GetPixelsAsync()).ToArray();
         if(Bitmap.PixelWidth<600||Pixels.Distinct().Count()<30){throw new InvalidDataException("UI の描画結果が空です。");}
         using var Image=SKImage.FromPixelCopy(new SKImageInfo(Bitmap.PixelWidth,Bitmap.PixelHeight,SKColorType.Bgra8888,SKAlphaType.Premul),Pixels);
         using var Png=Image.Encode(SKEncodedImageFormat.Png,100);
         var FileName=Path.Combine(Output,"studio.png");
         File.WriteAllBytes(FileName,Png.ToArray());
         Console.WriteLine("ファイル選択、保存成功、競合保護、選択枠、描画を確認しました。 "+FileName);
-
         static void CheckRowGaps(StackPanel Panel){
             var Rows=Panel.Children.OfType<FrameworkElement>().Where(Row=>Row.Visibility==Visibility.Visible&&Row.ActualHeight>0).ToArray();
             if(Rows.Length<2){throw new InvalidDataException(Panel.Name+" の行間を測定できません。");}
@@ -817,8 +798,7 @@ internal sealed class Probe(WorkspaceOptions Options,string Output,bool Language
                 }
             }
         }
-
-        static IEnumerable<DependencyObject> Descendants(DependencyObject Root){
+        static IEnumerable<DependencyObject>Descendants(DependencyObject Root){
             for(var Index=0;Index<Microsoft.UI.Xaml.Media.VisualTreeHelper.GetChildrenCount(Root);Index++){
                 var Child=Microsoft.UI.Xaml.Media.VisualTreeHelper.GetChild(Root,Index);
                 yield return Child;

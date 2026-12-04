@@ -2,16 +2,13 @@ using System.Numerics;
 using AIGameEngine.Engine.Rendering;
 using AIGameEngine.Numerics;
 using AIGameEngine.Runtime.Physics;
-
 namespace AIGameEngine.Runtime.Windows;
-
-internal static partial class RuntimeCutVisualGeometry {
+internal static partial class RuntimeCutVisualGeometry{
     private readonly record struct MappedTriangle(int Part,Vertex A,Vertex B,Vertex C);
     private readonly record struct PositionCell(long R,long U,long F);
-
-    internal static bool TryBuildSolid(IReadOnlyList<CutVisualPart> Source,FractureMesh Boundary,
-        IReadOnlyList<PlaneCutPiece> Pieces,IReadOnlyList<int[]> Sources,Logical.Vector3 ColliderCenter,
-        StageMaterialCreateInfo CapMaterial,out CutVisualPart[][] Visuals,out string Error){
+    internal static bool TryBuildSolid(IReadOnlyList<CutVisualPart>Source,FractureMesh Boundary,
+        IReadOnlyList<PlaneCutPiece>Pieces,IReadOnlyList<int[]>Sources,Logical.Vector3 ColliderCenter,
+        StageMaterialCreateInfo CapMaterial,out CutVisualPart[][]Visuals,out string Error){
         Visuals=[];
         Error="CUT018: Each rendered triangle must match one outward triangle of the closed collider.";
         if(Source.Count==0||!ColliderCenter.TryToSingle(out var Center)){return false;}
@@ -38,13 +35,12 @@ internal static partial class RuntimeCutVisualGeometry {
             return false;
         }
     }
-
-    private static bool TryMapTriangles(IReadOnlyList<CutVisualPart> Visuals,FractureMesh Boundary,
-        Vector3[] Positions,Vector3 Center,float Tolerance,out MappedTriangle[] Map){
+    private static bool TryMapTriangles(IReadOnlyList<CutVisualPart>Visuals,FractureMesh Boundary,
+        Vector3[]Positions,Vector3 Center,float Tolerance,out MappedTriangle[]Map){
         var Mapping=new MappedTriangle[Boundary.Indices.Count/3];
         Map=Mapping;
-        Dictionary<Vector3,int> Exact=new(Positions.Length);
-        Dictionary<PositionCell,List<int>> Cells=[];
+        Dictionary<Vector3,int>Exact=new(Positions.Length);
+        Dictionary<PositionCell,List<int>>Cells=[];
         for(var Index=0;Index<Positions.Length;Index++){
             var Position=Positions[Index];
             if(!Exact.TryAdd(Position,Index)){return false;}
@@ -52,14 +48,14 @@ internal static partial class RuntimeCutVisualGeometry {
             if(!Cells.TryGetValue(Cell,out var List)){Cells.Add(Cell,List=[]);}
             List.Add(Index);
         }
-        Dictionary<(int,int,int),int> Targets=new(Mapping.Length);
+        Dictionary<(int,int,int),int>Targets=new(Mapping.Length);
         for(var Triangle=0;Triangle<Mapping.Length;Triangle++){
             var Offset=Triangle*3;
             if(!Targets.TryAdd(Cycle(Boundary.Indices[Offset],Boundary.Indices[Offset+1],Boundary.Indices[Offset+2]),Triangle)){
                 return false;
             }
         }
-        Span<Vertex> Vertices=stackalloc Vertex[3];
+        Span<Vertex>Vertices=stackalloc Vertex[3];
         for(var PartIndex=0;PartIndex<Visuals.Count;PartIndex++){
             var Part=Visuals[PartIndex];
             if(!TryGetVisualTransform(Part,out var NormalMatrix,out var Mirror)){return false;}
@@ -73,10 +69,8 @@ internal static partial class RuntimeCutVisualGeometry {
             }
         }
         return Targets.Count==0;
-
         PositionCell ToCell(Vector3 Value)=>new(checked((long)MathF.Floor(Value.X/Tolerance)),
             checked((long)MathF.Floor(Value.Y/Tolerance)),checked((long)MathF.Floor(Value.Z/Tolerance)));
-
         int FindPosition(Vector3 Position){
             if(Exact.TryGetValue(Position,out var Match)){return Match;}
             var Cell=ToCell(Position);
@@ -90,8 +84,7 @@ internal static partial class RuntimeCutVisualGeometry {
                         foreach(var Candidate in Candidates){
                             var Distance=Vector3.DistanceSquared(Position,Positions[Candidate]);
                             if(Distance>BestDistance){continue;}
-                            if(Distance==BestDistance&&Best>=0){Ambiguous=true;}
-                            else{Best=Candidate;BestDistance=Distance;Ambiguous=false;}
+                            if(Distance==BestDistance&&Best>=0){Ambiguous=true;}else{Best=Candidate;BestDistance=Distance;Ambiguous=false;}
                         }
                     }
                 }
@@ -99,12 +92,10 @@ internal static partial class RuntimeCutVisualGeometry {
             return Ambiguous?-1:Best;
         }
     }
-
-    private static (int,int,int) Cycle(int A,int B,int C)=>
+    private static(int,int,int)Cycle(int A,int B,int C)=>
         A<=B&&A<=C?(A,B,C):B<=C?(B,C,A):(C,A,B);
-
-    private static bool TryBuildSolidPiece(IReadOnlyList<CutVisualPart> Visuals,MappedTriangle[] Map,PlaneCutPiece Piece,
-        int[] Sources,StageMaterialCreateInfo CapMaterial,out CutVisualPart[] Parts){
+    private static bool TryBuildSolidPiece(IReadOnlyList<CutVisualPart>Visuals,MappedTriangle[]Map,PlaneCutPiece Piece,
+        int[]Sources,StageMaterialCreateInfo CapMaterial,out CutVisualPart[]Parts){
         Parts=[];
         if(!Piece.Fragment.LocalCenter.TryToSingle(out var Center)){return false;}
         var Mesh=Piece.Mesh;
@@ -127,7 +118,6 @@ internal static partial class RuntimeCutVisualGeometry {
                 var Denominator=Cross.LengthSquared();
                 if(Denominator<=0||!float.IsFinite(Denominator)){return false;}
                 (Outputs[Source.Part]??=new()).Add(Interpolate(A),Interpolate(B),Interpolate(C));
-
                 Vertex Interpolate(Vector3 Local){
                     var FromA=Local+Center-Source.A.Position;
                     var V=Vector3.Dot(Vector3.Cross(FromA,EdgeC),Cross)/Denominator;
@@ -142,14 +132,13 @@ internal static partial class RuntimeCutVisualGeometry {
                 var Tangent=TangentOf(Normal);
                 var Across=Vector3.Cross(Normal,Tangent);
                 Cap.Add(Corner(A),Corner(B),Corner(C));
-
                 Vertex Corner(Vector3 Local)=>new(Local,Normal,new(Tangent,1),
                     new(Vector3.Dot(Local+Center,Tangent),Vector3.Dot(Local+Center,Across)));
             }
         }
-        List<CutVisualPart> Result=[];
+        List<CutVisualPart>Result=[];
         for(var Index=0;Index<Outputs.Length;Index++){
-            if(Outputs[Index] is {} Output){Result.Add(new(Output.ToMesh(),Visuals[Index].Material,Matrix4x4.Identity));}
+            if(Outputs[Index]is{}Output){Result.Add(new(Output.ToMesh(),Visuals[Index].Material,Matrix4x4.Identity));}
         }
         if(Cap.Count>0){Result.Add(new(Cap.ToMesh(),CapMaterial,Matrix4x4.Identity));}
         Parts=Result.ToArray();

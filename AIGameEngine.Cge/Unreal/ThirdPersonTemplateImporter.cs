@@ -13,7 +13,7 @@ namespace AIGameEngine.Cge.Unreal;
 /// SceneクラスのC#は中間形式で、run_export_thirdperson.cmdが続けて<c>SceneJson.Cli
 /// convert</c>でシーンJSONへ変換する(ADR-0070)。
 /// </summary>
-internal static class ThirdPersonTemplateImporter {
+internal static class ThirdPersonTemplateImporter{
     internal const string Namespace="CgeThirdPerson.Scenes";
     internal static int Run(string[]Arguments){
         if(Arguments.Length!=2){
@@ -22,13 +22,13 @@ internal static class ThirdPersonTemplateImporter {
         }
         var ManifestPath=Path.GetFullPath(Arguments[0]);
         var TemplateDirectory=Path.GetFullPath(Arguments[1]);
-        var Manifest=JsonSerializer.Deserialize<ThirdPersonManifest>(File.ReadAllText(ManifestPath),new JsonSerializerOptions { PropertyNameCaseInsensitive=true })
+        var Manifest=JsonSerializer.Deserialize<ThirdPersonManifest>(File.ReadAllText(ManifestPath),new JsonSerializerOptions{PropertyNameCaseInsensitive=true})
             ??throw new InvalidOperationException($"Could not deserialize '{ManifestPath}'.");
         if(Manifest.Version!=3){
             throw new InvalidOperationException($"Unsupported ThirdPerson manifest version {Manifest.Version}.");
         }
         var Result=GltfImporter.ImportScene(Manifest.StagingGlb);
-        if(!Result.Success||Result.Scene is not{ }Scene){
+        if(!Result.Success||Result.Scene is not{}Scene){
             throw new InvalidOperationException(string.Join(Environment.NewLine,Result.Diagnostics));
         }
         var Lighting=Manifest.Lighting??throw new InvalidOperationException("The ThirdPerson manifest has no lighting section; re-run the Unreal export.");
@@ -42,7 +42,7 @@ internal static class ThirdPersonTemplateImporter {
                 throw new InvalidOperationException($"The staging GLB has no mesh node named '{Actor.Label}'.");
             }
         }
-        ImportedSceneNode[]DirectionalNodes=[.. Scene.Nodes.Where(Node=>Node.LightIndex is int Index&&Scene.Lights[Index] is ImportedDirectionalLight)];
+        ImportedSceneNode[]DirectionalNodes=[.. Scene.Nodes.Where(Node=>Node.LightIndex is int Index&&Scene.Lights[Index]is ImportedDirectionalLight)];
         if(DirectionalNodes.Length!=1){
             throw new InvalidOperationException($"Expected one directional light node, found {DirectionalNodes.Length}.");
         }
@@ -112,7 +112,7 @@ internal static class ThirdPersonTemplateImporter {
         var Post=Lighting.PostProcess;
         // Unreal のヒストグラム自動露出で最小と最大の明るさを等しくすると、露出は固定される。最小/最大に幅がある場合は、
         // AutoHistogram 方式が必要だが、インポーターは未対応のため拒否する。
-        var Method=Post.AutoExposureMethod switch {
+        var Method=Post.AutoExposureMethod switch{
             "AEM_HISTOGRAM"=>"AutoHistogram",
             "AEM_MANUAL"=>"Manual",
             _=>throw new NotSupportedException($"Unreal auto exposure method '{Post.AutoExposureMethod}' is not supported; only AEM_HISTOGRAM and AEM_MANUAL are."),
@@ -194,7 +194,7 @@ internal static class ThirdPersonTemplateImporter {
         var Volume=GlobalIlluminationVolumeFitter.Fit(Manifest.Actors.Where(Item=>!SkyDomeActors.Contains(Item.Label)).Select(Item=>{
             var Node=MeshNodeByName[Item.Label];
             var Mesh=Scene.Meshes[Node.MeshIndex!.Value];
-            return (Node.WorldTransform,Mesh.Positions,Mesh.Indices);
+            return(Node.WorldTransform,Mesh.Positions,Mesh.Indices);
         }));
         Builder.AppendLine("            new Node {");
         Builder.AppendLine("                Name=\"GlobalIlluminationVolume\",");
@@ -220,7 +220,7 @@ internal static class ThirdPersonTemplateImporter {
     }
 }
 /// <summary>UEのAnimSequence書き出し(メッシュ・マテリアル同梱)を、ジョイント階層とアニメーションだけのglbへ縮約する。</summary>
-internal static class AnimationGlbCompactor {
+internal static class AnimationGlbCompactor{
     internal static int CompactInPlace(string Path){
         var Source=ModelRoot.Load(Path);
         if(Source.LogicalAnimations.Count!=1){
@@ -240,13 +240,13 @@ internal static class AnimationGlbCompactor {
         var Copy=Target.CreateAnimation(Animation.Name);
         foreach(var Joint in Joints.OrderBy(Joint=>Joint.LogicalIndex)){
             var Node=Copies[Joint];
-            if(Animation.FindTranslationChannel(Joint)?.GetTranslationSampler() is { }Translation){
+            if(Animation.FindTranslationChannel(Joint)?.GetTranslationSampler()is{}Translation){
                 Copy.CreateTranslationChannel(Node,Keys(Translation.GetLinearKeys()),Translation.InterpolationMode!=AnimationInterpolationMode.STEP);
             }
-            if(Animation.FindRotationChannel(Joint)?.GetRotationSampler() is { }Rotation){
+            if(Animation.FindRotationChannel(Joint)?.GetRotationSampler()is{}Rotation){
                 Copy.CreateRotationChannel(Node,Keys(Rotation.GetLinearKeys()),Rotation.InterpolationMode!=AnimationInterpolationMode.STEP);
             }
-            if(Animation.FindScaleChannel(Joint)?.GetScaleSampler() is { }Scale){
+            if(Animation.FindScaleChannel(Joint)?.GetScaleSampler()is{}Scale){
                 Copy.CreateScaleChannel(Node,Keys(Scale.GetLinearKeys()),Scale.InterpolationMode!=AnimationInterpolationMode.STEP);
             }
         }
@@ -270,81 +270,81 @@ internal static class AnimationGlbCompactor {
         return Result;
     }
 }
-internal sealed class ThirdPersonManifest {
-    public int Version { get; set; }
-    public string LevelAssetPath { get; set; }=string.Empty;
-    public string StagingGlb { get; set; }=string.Empty;
-    public List<ImportActor>Actors { get; set; }=[];
-    public List<ImportVariant>RenderVariants { get; set; }=[];
-    public ImportEnvironment Environment { get; set; }=new();
-    public ThirdPersonCharacterManifest Character { get; set; }=new();
-    public ThirdPersonLightingManifest?Lighting { get; set; }
-    public JsonElement Input { get; set; }
+internal sealed class ThirdPersonManifest{
+    public int Version{get;set;}
+    public string LevelAssetPath{get;set;}=string.Empty;
+    public string StagingGlb{get;set;}=string.Empty;
+    public List<ImportActor>Actors{get;set;}=[];
+    public List<ImportVariant>RenderVariants{get;set;}=[];
+    public ImportEnvironment Environment{get;set;}=new();
+    public ThirdPersonCharacterManifest Character{get;set;}=new();
+    public ThirdPersonLightingManifest?Lighting{get;set;}
+    public JsonElement Input{get;set;}
 }
-internal sealed class ThirdPersonMeshManifest {
-    public string AssetPath { get; set; }=string.Empty;
-    public float[]RelativeLocationCm { get; set; }=[0f,0f,0f];
-    public ThirdPersonRotatorManifest RelativeRotation { get; set; }=new();
+internal sealed class ThirdPersonMeshManifest{
+    public string AssetPath{get;set;}=string.Empty;
+    public float[]RelativeLocationCm{get;set;}=[0f,0f,0f];
+    public ThirdPersonRotatorManifest RelativeRotation{get;set;}=new();
 }
-internal sealed class ThirdPersonAnimationManifest {
-    public string Name { get; set; }=string.Empty;
-    public string AssetPath { get; set; }=string.Empty;
-    public float LengthSeconds { get; set; }
+internal sealed class ThirdPersonAnimationManifest{
+    public string Name{get;set;}=string.Empty;
+    public string AssetPath{get;set;}=string.Empty;
+    public float LengthSeconds{get;set;}
 }
-internal sealed class ThirdPersonLightingManifest {
-    public ThirdPersonSunManifest Sun { get; set; }=new();
-    public ThirdPersonSkyLightManifest SkyLight { get; set; }=new();
-    public ThirdPersonSkyAtmosphereManifest SkyAtmosphere { get; set; }=new();
-    public ThirdPersonHeightFogManifest HeightFog { get; set; }=new();
-    public ThirdPersonPostProcessManifest PostProcess { get; set; }=new();
-    public bool VolumetricCloud { get; set; }
-    public string SkyDomeMaterial { get; set; }=string.Empty;
+internal sealed class ThirdPersonLightingManifest{
+    public ThirdPersonSunManifest Sun{get;set;}=new();
+    public ThirdPersonSkyLightManifest SkyLight{get;set;}=new();
+    public ThirdPersonSkyAtmosphereManifest SkyAtmosphere{get;set;}=new();
+    public ThirdPersonHeightFogManifest HeightFog{get;set;}=new();
+    public ThirdPersonPostProcessManifest PostProcess{get;set;}=new();
+    public bool VolumetricCloud{get;set;}
+    public string SkyDomeMaterial{get;set;}=string.Empty;
 }
-internal sealed class ThirdPersonSunManifest {
-    public float IntensityLux { get; set; }
-    public float SourceAngleDegrees { get; set; }
+internal sealed class ThirdPersonSunManifest{
+    public float IntensityLux{get;set;}
+    public float SourceAngleDegrees{get;set;}
 }
-internal sealed class ThirdPersonSkyLightManifest {
-    public float Intensity { get; set; }
-    public bool LowerHemisphereIsBlack { get; set; }
-    public float[]LowerHemisphereColor { get; set; }=[0f,0f,0f];
+internal sealed class ThirdPersonSkyLightManifest{
+    public float Intensity{get;set;}
+    public bool LowerHemisphereIsBlack{get;set;}
+    public float[]LowerHemisphereColor{get;set;}=[0f,0f,0f];
 }
-internal sealed class ThirdPersonSkyAtmosphereManifest {
-    public float BottomRadiusKm { get; set; }
-    public float AtmosphereHeightKm { get; set; }
-    public float[]GroundAlbedoLinear { get; set; }=[];
-    public float[]RayleighScattering { get; set; }=[];
-    public float RayleighScatteringScale { get; set; }
-    public float RayleighExponentialDistributionKm { get; set; }
-    public float[]MieScattering { get; set; }=[];
-    public float MieScatteringScale { get; set; }
-    public float[]MieAbsorption { get; set; }=[];
-    public float MieAbsorptionScale { get; set; }
-    public float MieAnisotropy { get; set; }
-    public float MieExponentialDistributionKm { get; set; }
-    public float[]OtherAbsorption { get; set; }=[];
-    public float OtherAbsorptionScale { get; set; }
-    public float OtherTentTipAltitudeKm { get; set; }
-    public float OtherTentWidthKm { get; set; }
-    public float MultiScatteringFactor { get; set; }
+internal sealed class ThirdPersonSkyAtmosphereManifest{
+    public float BottomRadiusKm{get;set;}
+    public float AtmosphereHeightKm{get;set;}
+    public float[]GroundAlbedoLinear{get;set;}=[];
+    public float[]RayleighScattering{get;set;}=[];
+    public float RayleighScatteringScale{get;set;}
+    public float RayleighExponentialDistributionKm{get;set;}
+    public float[]MieScattering{get;set;}=[];
+    public float MieScatteringScale{get;set;}
+    public float[]MieAbsorption{get;set;}=[];
+    public float MieAbsorptionScale{get;set;}
+    public float MieAnisotropy{get;set;}
+    public float MieExponentialDistributionKm{get;set;}
+    public float[]OtherAbsorption{get;set;}=[];
+    public float OtherAbsorptionScale{get;set;}
+    public float OtherTentTipAltitudeKm{get;set;}
+    public float OtherTentWidthKm{get;set;}
+    public float MultiScatteringFactor{get;set;}
 }
-internal sealed class ThirdPersonHeightFogManifest {
-    public float FogDensity { get; set; }
-    public float FogHeightFalloff { get; set; }
-    public float FogHeightMeters { get; set; }
-    public float FogMaxOpacity { get; set; }
-    public float[]InscatteringLuminance { get; set; }=[0f,0f,0f];
-    public float SkyAtmosphereAmbientContributionScale { get; set; }
+internal sealed class ThirdPersonHeightFogManifest{
+    public float FogDensity{get;set;}
+    public float FogHeightFalloff{get;set;}
+    public float FogHeightMeters{get;set;}
+    public float FogMaxOpacity{get;set;}
+    public float[]InscatteringLuminance{get;set;}=[0f,0f,0f];
+    public float SkyAtmosphereAmbientContributionScale{get;set;}
 }
-internal sealed class ThirdPersonPostProcessManifest {
-    public string AutoExposureMethod { get; set; }="AEM_HISTOGRAM";
-    public float MinEv100 { get; set; }
+internal sealed class ThirdPersonPostProcessManifest{
+    public string AutoExposureMethod{get;set;}="AEM_HISTOGRAM";
+    public float MinEv100{get;set;}
     /// <summary>マニフェストに適応速度のエクスポートがない場合に使う Unreal の既定値。</summary>
-    public float AutoExposureSpeedUp { get; set; }=3f;
-    public float AutoExposureSpeedDown { get; set; }=1f;
-    public float MaxEv100 { get; set; }
-    public float ExposureCompensation { get; set; }
-    public float BloomIntensity { get; set; }
-    public float AmbientOcclusionIntensity { get; set; }
-    public float AmbientOcclusionRadiusCm { get; set; }
+    public float AutoExposureSpeedUp{get;set;}=3f;
+    public float AutoExposureSpeedDown{get;set;}=1f;
+    public float MaxEv100{get;set;}
+    public float ExposureCompensation{get;set;}
+    public float BloomIntensity{get;set;}
+    public float AmbientOcclusionIntensity{get;set;}
+    public float AmbientOcclusionRadiusCm{get;set;}
 }

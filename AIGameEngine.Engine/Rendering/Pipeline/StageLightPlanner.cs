@@ -13,7 +13,7 @@ public readonly record struct StageTileRange(int MinimumX,int MaximumX,int Minim
 /// GPU を使わない計算だけで、D3D12 の実行器（L0）は結果を書き込むだけにする。
 /// M0120 の移行で L0 の <c>StageRenderer</c> から式と比較の順を変えずに移した。
 /// </summary>
-public static class StageLightPlanner {
+public static class StageLightPlanner{
     /// <summary>
     /// 局所光の画面上の寄与の見積もり。最も明るい色の成分 × 範囲² ÷ 深度²。値が有限でなければ最大値にして、必ず選ばれる側へ寄せる。
     /// </summary>
@@ -93,7 +93,7 @@ public static class StageLightPlanner {
                 }
             }
         }
-        if(MaximumNdcX< -1f||MinimumNdcX>1f||MaximumNdcY< -1f||MinimumNdcY>1f){
+        if(MaximumNdcX<-1f||MinimumNdcX>1f||MaximumNdcY<-1f||MinimumNdcY>1f){
             Tiles=default;
             return false;
         }

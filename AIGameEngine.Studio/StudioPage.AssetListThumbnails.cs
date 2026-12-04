@@ -4,33 +4,28 @@ using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Media;
-
 using static AIGameEngine.Studio.AssetPreviewDrawing;
 using static AIGameEngine.Studio.SkinnedAssetPreview;
-
 namespace AIGameEngine.Studio;
-
-public sealed partial class StudioPage {
+public sealed partial class StudioPage{
     private sealed class AssetListThumbnail(Button Row,ContentControl Host,string Game,AssetSource Source,ImportedAsset Asset){
-        internal Button Row { get;}=Row;
-        internal ContentControl Host { get;}=Host;
-        internal string Game { get;}=Game;
-        internal AssetSource Source { get;}=Source;
-        internal ImportedAsset Asset { get;}=Asset;
-        internal bool Requested { get;set; }
-        internal Action<float>? Draw { get;set; }
-        internal float Duration { get;set; }
+        internal Button Row{get;}=Row;
+        internal ContentControl Host{get;}=Host;
+        internal string Game{get;}=Game;
+        internal AssetSource Source{get;}=Source;
+        internal ImportedAsset Asset{get;}=Asset;
+        internal bool Requested{get;set;}
+        internal Action<float>?Draw{get;set;}
+        internal float Duration{get;set;}
     }
-
-    private readonly List<AssetListThumbnail> ListThumbnails=[];
+    private readonly List<AssetListThumbnail>ListThumbnails=[];
     private readonly Stopwatch ListPlaybackClock=Stopwatch.StartNew();
-    private CancellationTokenSource? ListThumbnailLoad;
-    private DispatcherQueueTimer? ListPlayback;
-    private (double Offset,double Height) ListViewport;
-    private AssetListThumbnail[] VisibleClips=[];
+    private CancellationTokenSource?ListThumbnailLoad;
+    private DispatcherQueueTimer?ListPlayback;
+    private(double Offset,double Height)ListViewport;
+    private AssetListThumbnail[]VisibleClips=[];
     private bool ListThumbnailQueued;
     private bool ListThumbnailLoading;
-
     private Button CreateAssetRow(string Game,AssetSource Source,ImportedAsset Asset,string Label){
         var Title=new TextBlock{Text=Label,FontSize=this.ContentTextSize,VerticalAlignment=VerticalAlignment.Center,
             CharacterSpacing=-50,TextTrimming=TextTrimming.CharacterEllipsis};
@@ -53,10 +48,8 @@ public sealed partial class StudioPage {
         Row.Loaded+=(_,_)=>this.QueueListThumbnails();
         return Row;
     }
-
     private void AssetListViewChanged(object Sender,ScrollViewerViewChangedEventArgs Args)=>this.QueueListThumbnails();
     private void AssetListSizeChanged(object Sender,SizeChangedEventArgs Args)=>this.QueueListThumbnails();
-
     private void ClearListThumbnails(){
         this.ListThumbnailLoad?.Cancel();
         this.ListThumbnailLoad?.Dispose();
@@ -65,7 +58,6 @@ public sealed partial class StudioPage {
         this.VisibleClips=[];
         this.ListThumbnails.Clear();
     }
-
     private void QueueListThumbnails(){
         if(this.ListThumbnailQueued||this.Lifetime.IsCancellationRequested){return;}
         this.ListThumbnailQueued=this.DispatcherQueue.TryEnqueue(()=>{
@@ -73,19 +65,17 @@ public sealed partial class StudioPage {
             this.UpdateListThumbnails();
         });
     }
-
     private void UpdateListThumbnails(){
         if(this.AssetListScroll==null||this.AssetLibraryToggle.IsChecked!=true||this.Lifetime.IsCancellationRequested){return;}
         this.ListViewport=(this.AssetListScroll.VerticalOffset,this.AssetListScroll.ActualHeight);
         var Visible=this.ListThumbnails.Where(Thumbnail=>this.IsVisibleInAssetList(Thumbnail.Row)).ToArray();
         this.VisibleClips=Visible.Where(Thumbnail=>Thumbnail.Draw!=null&&Thumbnail.Duration>0).ToArray();
         this.StartListPlayback();
-        if(!this.ListThumbnailLoading&&Visible.FirstOrDefault(Thumbnail=>!Thumbnail.Requested) is { } Next){
+        if(!this.ListThumbnailLoading&&Visible.FirstOrDefault(Thumbnail=>!Thumbnail.Requested)is{}Next){
             this.ListThumbnailLoad??=CancellationTokenSource.CreateLinkedTokenSource(this.Lifetime.Token);
             this.LoadListThumbnail(Next,this.ListThumbnailLoad.Token);
         }
     }
-
     private void StartListPlayback(){
         if(this.ListPlayback==null){
             this.ListPlayback=this.DispatcherQueue.CreateTimer();
@@ -100,25 +90,23 @@ public sealed partial class StudioPage {
         }
         if(!this.ListPlayback.IsRunning){this.ListPlayback.Start();}
     }
-
     private bool IsVisibleInAssetList(Button Row){
         if(!Row.IsLoaded||Row.ActualHeight<=0||this.AssetListScroll.ActualHeight<=0){return false;}
         var Top=0d;
-        for(DependencyObject? Parent=Row;Parent!=null&&Parent!=this.AssetTree;Parent=VisualTreeHelper.GetParent(Parent)){
-            if(Parent is UIElement {Visibility:Visibility.Collapsed}||Parent is Expander {IsExpanded:false}){return false;}
+        for(DependencyObject?Parent=Row;Parent!=null&&Parent!=this.AssetTree;Parent=VisualTreeHelper.GetParent(Parent)){
+            if(Parent is UIElement{Visibility:Visibility.Collapsed}||Parent is Expander{IsExpanded:false}){return false;}
             if(Parent is FrameworkElement Element){Top+=LayoutInformation.GetLayoutSlot(Element).Y;}
         }
         var Offset=this.AssetListScroll.VerticalOffset;
         return Top<Offset+this.AssetListScroll.ActualHeight&&Top+Row.ActualHeight>Offset;
     }
-
     private async void LoadListThumbnail(AssetListThumbnail Thumbnail,CancellationToken Token){
         this.ListThumbnailLoading=true;
         Thumbnail.Requested=true;
         AutomationProperties.SetHelpText(Thumbnail.Host,"プレビューを読み込み中");
         try{
             var Asset=Thumbnail.Asset;
-            UIElement? View=null;
+            UIElement?View=null;
             if(Asset.PreviewImage!=null){
                 var Bitmap=await this.ReadThumbnailImage(Thumbnail.Game,Thumbnail.Source,Asset,62,Token);
                 View=new Image{Source=Bitmap};
@@ -126,8 +114,8 @@ public sealed partial class StudioPage {
                 var Folder=this.Workspace.GameDirectory(Thumbnail.Game);
                 if(Asset.Kind=="アニメーション"){
                     var Animation=await Task.Run(()=>this.ReadThumbnailClip(Thumbnail.Game,Folder,Thumbnail.Source,Asset,Token),Token);
-                    if(Animation is { } Preview&&!Token.IsCancellationRequested){
-                        var (Canvas,Draw)=CreateThumbnailClip(Preview,72);
+                    if(Animation is{}Preview&&!Token.IsCancellationRequested){
+                        var(Canvas,Draw)=CreateThumbnailClip(Preview,72);
                         View=new Viewbox{Child=Canvas};
                         Thumbnail.Draw=Draw;
                         Thumbnail.Duration=Preview.Clip.DurationSeconds;

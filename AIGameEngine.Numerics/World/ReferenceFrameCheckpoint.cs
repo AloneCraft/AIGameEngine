@@ -2,16 +2,13 @@ using System.Buffers.Binary;
 using AIGameEngine.Contracts;
 using AIGameEngine.Numerics;
 using static AIGameEngine.Numerics.LogicalCheckpointCodec;
-
 namespace AIGameEngine.Numerics.World;
-
-public sealed partial class ReferenceFrameGraph {
-    private static ReadOnlySpan<byte> CheckpointMagic=>"CGEFRM01"u8;
+public sealed partial class ReferenceFrameGraph{
+    private static ReadOnlySpan<byte>CheckpointMagic=>"CGEFRM01"u8;
     private const int CheckpointHeaderSize=IdSize+2*sizeof(ulong)+sizeof(int);
     private static int CheckpointFrameSize=>2*IdSize+22*LogicalScalar.SerializedSize;
-
     /// <summary>確定済みの参照枠を、ID順で同じ数値プロファイル用のチェックポイントに書き出す。</summary>
-    public byte[] CaptureCheckpoint(){
+    public byte[]CaptureCheckpoint(){
         if(this.AddCommands.Count!=0||this.PoseCommands.Count!=0||this.ParentCommands.Count!=0||this.RemoveCommands.Count!=0){
             throw new InvalidOperationException("Reference frame checkpoints require a completed commit.");
         }
@@ -21,7 +18,7 @@ public sealed partial class ReferenceFrameGraph {
         BinaryPrimitives.WriteUInt64LittleEndian(Data[8..],this.Version);
         BinaryPrimitives.WriteInt32LittleEndian(Data[16..],this.Nodes.Count);
         Data=Data[20..];
-        foreach(var (Id,Node) in this.Nodes.OrderBy(static Entry=>Entry.Key.Value)){
+        foreach(var(Id,Node)in this.Nodes.OrderBy(static Entry=>Entry.Key.Value)){
             WriteId(ref Data,Id.Value);
             WriteId(ref Data,Node.Parent.GetValueOrDefault().Value);
             WriteVector(ref Data,Node.Pose.Position.R,Node.Pose.Position.U,Node.Pose.Position.F);
@@ -38,9 +35,8 @@ public sealed partial class ReferenceFrameGraph {
         Seal(Artifact);
         return Artifact;
     }
-
     /// <summary>確定済みの階層と各枠の運動を正確に復元し、独立したグラフを作る。</summary>
-    public static LogicalCheckpointStatus RestoreCheckpoint(ReadOnlySpan<byte> Artifact,out ReferenceFrameGraph? Graph){
+    public static LogicalCheckpointStatus RestoreCheckpoint(ReadOnlySpan<byte>Artifact,out ReferenceFrameGraph?Graph){
         Graph=null;
         var Status=Open(Artifact,CheckpointMagic,out var Data);
         if(Status!=LogicalCheckpointStatus.Success){return Status;}
@@ -54,7 +50,6 @@ public sealed partial class ReferenceFrameGraph {
             ||(Version==0?(Tick!=0||Count!=1):Version-1>Tick)){
             return LogicalCheckpointStatus.InvalidData;
         }
-
         var Candidate=new ReferenceFrameGraph(Root){Version=Version};
         Candidate.Nodes.Clear();
         ReferenceFrameId Previous=default;
@@ -73,14 +68,11 @@ public sealed partial class ReferenceFrameGraph {
                 var Acceleration=new FrameAcceleration(ReadVector(ref Data),ReadVector(ref Data));
                 Candidate.Nodes.Add(Id,new(Parent.IsValid?Parent:null,Pose,Motion,Acceleration));
             }
-        }catch(InvalidDataException){return LogicalCheckpointStatus.InvalidData;}
-        catch(OverflowException){return LogicalCheckpointStatus.InvalidData;}
-
+        }catch(InvalidDataException){return LogicalCheckpointStatus.InvalidData;}catch(OverflowException){return LogicalCheckpointStatus.InvalidData;}
         if(!Candidate.Nodes.TryGetValue(Root,out var RootNode)||RootNode!=new ReferenceFrameSnapshot.FrameNode(null,FramePose.Identity)
             ||!Candidate.TryValidateTopology(Candidate.Nodes,out _)){return LogicalCheckpointStatus.InvalidData;}
         Candidate.Current=Candidate.CreateSnapshot(Tick);
         Graph=Candidate;
         return LogicalCheckpointStatus.Success;
     }
-
 }

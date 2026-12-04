@@ -6,14 +6,14 @@ using static TerraFX.Interop.DirectX.D3D12_RESOURCE_STATES;
 using static TerraFX.Interop.Windows.Windows;
 namespace AIGameEngine.Windows.Graphics;
 /// <summary>テスト専用の同期コピー。キューがアイドルであることと、バッファの現在状態を呼び出し側が保証して、バッファの先頭から <c>Size</c> バイトを CPU へコピーする。コピー後、指定状態へ復元する。</summary>
-internal static unsafe class GpuBufferReadback {
+internal static unsafe class GpuBufferReadback{
     internal static byte[]Read(GraphicsDevice Device,ID3D12Resource*Buffer,ulong Size,D3D12_RESOURCE_STATES RestingState){
         ID3D12CommandAllocator*Allocator=null;
         ID3D12GraphicsCommandList*List=null;
         ID3D12Resource*Readback=null;
         ID3D12Fence*Fence=null;
         HANDLE Event=HANDLE.NULL;
-        try {
+        try{
             D3D12Diagnostics.EnsureSuccess(Device.Device->CreateCommandAllocator(D3D12_COMMAND_LIST_TYPE.D3D12_COMMAND_LIST_TYPE_DIRECT,__uuidof<ID3D12CommandAllocator>(),(void**)&Allocator),"CreateCommandAllocator","buffer readback");
             D3D12Diagnostics.EnsureSuccess(Device.Device->CreateCommandList(0,D3D12_COMMAND_LIST_TYPE.D3D12_COMMAND_LIST_TYPE_DIRECT,Allocator,null,__uuidof<ID3D12GraphicsCommandList>(),(void**)&List),"CreateCommandList","buffer readback");
             D3D12_HEAP_PROPERTIES Heap=new(D3D12_HEAP_TYPE_READBACK);
@@ -35,20 +35,20 @@ internal static unsafe class GpuBufferReadback {
                 _=WaitForSingleObjectEx(Event,INFINITE,FALSE);
             }
             byte*Mapped;
-            D3D12_RANGE Range=new(){ Begin=0,End=(nuint)Size };
+            D3D12_RANGE Range=new(){Begin=0,End=(nuint)Size};
             D3D12Diagnostics.EnsureSuccess(Readback->Map(0,&Range,(void**)&Mapped),"Map","buffer readback");
-            try {
+            try{
                 return new ReadOnlySpan<byte>(Mapped,checked((int)Size)).ToArray();
-            } finally {
+            }finally{
                 D3D12_RANGE NoWrite=new();
                 Readback->Unmap(0,&NoWrite);
             }
-        } finally {
-            if(Event!=HANDLE.NULL){ _=CloseHandle(Event); }
-            if(Fence!=null){ _=Fence->Release(); }
-            if(Readback!=null){ _=Readback->Release(); }
-            if(List!=null){ _=List->Release(); }
-            if(Allocator!=null){ _=Allocator->Release(); }
+        }finally{
+            if(Event!=HANDLE.NULL){_=CloseHandle(Event);}
+            if(Fence!=null){_=Fence->Release();}
+            if(Readback!=null){_=Readback->Release();}
+            if(List!=null){_=List->Release();}
+            if(Allocator!=null){_=Allocator->Release();}
         }
     }
 }

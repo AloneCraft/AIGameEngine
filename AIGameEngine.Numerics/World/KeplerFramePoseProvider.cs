@@ -1,7 +1,7 @@
 using AIGameEngine.Contracts;
 using AIGameEngine.Numerics;
 namespace AIGameEngine.Numerics.World;
-public readonly record struct ReferenceFrameTime(ulong Tick,LogicalScalar TimeScale) {
+public readonly record struct ReferenceFrameTime(ulong Tick,LogicalScalar TimeScale){
     public static ReferenceFrameTime Fixed(ulong Tick)=>new(Tick,LogicalScalar.One);
 }
 public readonly record struct KeplerOrbit(
@@ -12,14 +12,14 @@ public readonly record struct KeplerOrbit(
     LogicalScalar ArgumentOfPeriapsis,
     LogicalScalar MeanAnomalyAtEpoch,
     LogicalScalar MeanMotionPerTick,
-    ulong EpochTick) {
+    ulong EpochTick){
     public bool TryValidate(out string Error){
-        if(this.SemiMajorAxis<=LogicalScalar.Zero){ Error="Semi-major axis must be positive.";return false; }
-        if(this.Eccentricity<LogicalScalar.Zero||this.Eccentricity>=LogicalScalar.One){ Error="Elliptic eccentricity must be in [0,1).";return false; }
-        if(this.MeanMotionPerTick<=LogicalScalar.Zero){ Error="Mean motion per tick must be positive.";return false; }
+        if(this.SemiMajorAxis<=LogicalScalar.Zero){Error="Semi-major axis must be positive.";return false;}
+        if(this.Eccentricity<LogicalScalar.Zero||this.Eccentricity>=LogicalScalar.One){Error="Elliptic eccentricity must be in [0,1).";return false;}
+        if(this.MeanMotionPerTick<=LogicalScalar.Zero){Error="Mean motion per tick must be positive.";return false;}
         if(!LogicalScalar.TrySubtract(LogicalScalar.One,this.Eccentricity,out var PeriapsisFactor)
             ||!LogicalScalar.TryMultiply(this.SemiMajorAxis,PeriapsisFactor,out var Periapsis)
-            ||Periapsis<=LogicalScalar.Zero){ Error="Periapsis must be representable and positive.";return false; }
+            ||Periapsis<=LogicalScalar.Zero){Error="Periapsis must be representable and positive.";return false;}
         Error=string.Empty;
         return true;
     }
@@ -29,17 +29,17 @@ public readonly record struct KeplerOrbit(
 /// <param name="MeanAnomaly">評価時刻の平均近点角。</param>
 /// <param name="EccentricAnomaly">評価時刻の離心近点角。</param>
 public readonly record struct KeplerFrameState(FramePose Pose,Logical.Vector3 Velocity,LogicalScalar MeanAnomaly,LogicalScalar EccentricAnomaly);
-public enum KeplerPropagationErrorCode { None,InvalidFrame,MissingFrame,ArithmeticOverflow,NonConvergent }
-public readonly record struct KeplerPropagationError(KeplerPropagationErrorCode Code,string Message) {
+public enum KeplerPropagationErrorCode{None,InvalidFrame,MissingFrame,ArithmeticOverflow,NonConvergent}
+public readonly record struct KeplerPropagationError(KeplerPropagationErrorCode Code,string Message){
     public static KeplerPropagationError None=>new(KeplerPropagationErrorCode.None,string.Empty);
 }
-public sealed class KeplerFramePoseProvider {
+public sealed class KeplerFramePoseProvider{
     private const int MaximumSolverIterations=24;
     private static readonly LogicalScalar SolverTolerance=LogicalNumeric.Tolerance(58,8);
     private static readonly LogicalScalar HighEccentricityThreshold=LogicalScalar.ParseInvariant("0.8");
     public KeplerFramePoseProvider(ReferenceFrameId Frame,KeplerOrbit Orbit){
-        if(!Frame.IsValid){ throw new ArgumentException("A valid target frame is required.",nameof(Frame)); }
-        if(!Orbit.TryValidate(out var Error)){ throw new ArgumentException(Error,nameof(Orbit)); }
+        if(!Frame.IsValid){throw new ArgumentException("A valid target frame is required.",nameof(Frame));}
+        if(!Orbit.TryValidate(out var Error)){throw new ArgumentException(Error,nameof(Orbit));}
         this.Frame=Frame;
         this.Orbit=Orbit;
     }
@@ -64,7 +64,7 @@ public sealed class KeplerFramePoseProvider {
         if(!TrySolveEccentricAnomaly(MeanAnomaly,this.Orbit.Eccentricity,out var EccentricAnomaly,out var Converged)){
             return Fail(KeplerPropagationErrorCode.ArithmeticOverflow,"Kepler arithmetic overflowed.",out Error);
         }
-        if(!Converged){ return Fail(KeplerPropagationErrorCode.NonConvergent,"Kepler equation did not converge within the fixed iteration budget.",out Error); }
+        if(!Converged){return Fail(KeplerPropagationErrorCode.NonConvergent,"Kepler equation did not converge within the fixed iteration budget.",out Error);}
         if(!LogicalMath.TrySinCos(EccentricAnomaly,out var SinE,out var CosE)
             ||!LogicalScalar.TryMultiply(this.Orbit.Eccentricity,this.Orbit.Eccentricity,out var EccentricitySquared)
             ||!LogicalScalar.TrySubtract(LogicalScalar.One,EccentricitySquared,out var OneMinusEccentricitySquared)
@@ -93,8 +93,8 @@ public sealed class KeplerFramePoseProvider {
     public bool TryEnqueue(ReferenceFrameGraph Graph,ReferenceFrameTime Time,out KeplerFrameState State,out KeplerPropagationError Error){
         ArgumentNullException.ThrowIfNull(Graph);
         State=default;
-        if(!Graph.Current.Contains(this.Frame)){ return Fail(KeplerPropagationErrorCode.MissingFrame,"The target frame is not present in the current snapshot.",out Error); }
-        if(!this.TryEvaluate(Time,out State,out Error)){ return false; }
+        if(!Graph.Current.Contains(this.Frame)){return Fail(KeplerPropagationErrorCode.MissingFrame,"The target frame is not present in the current snapshot.",out Error);}
+        if(!this.TryEvaluate(Time,out State,out Error)){return false;}
         Graph.SetPose(this.Frame,State.Pose);
         return true;
     }
@@ -102,12 +102,10 @@ public sealed class KeplerFramePoseProvider {
     public bool TryEnqueueMotion(ReferenceFrameGraph Graph,ReferenceFrameTime Time,int TicksPerSecond,
         out KeplerFrameState State,out KeplerPropagationError Error)=>
         this.TryEnqueueMotion(Graph,Time,TicksPerSecond,false,out State,out Error);
-
     /// <summary>軌道の位置、原点速度（m/s）、重力中心へ向かう原点加速度（m/s²）を登録する。</summary>
     public bool TryEnqueueDynamics(ReferenceFrameGraph Graph,ReferenceFrameTime Time,int TicksPerSecond,
         out KeplerFrameState State,out KeplerPropagationError Error)=>
         this.TryEnqueueMotion(Graph,Time,TicksPerSecond,true,out State,out Error);
-
     private bool TryEnqueueMotion(ReferenceFrameGraph Graph,ReferenceFrameTime Time,int TicksPerSecond,bool IncludeAcceleration,
         out KeplerFrameState State,out KeplerPropagationError Error){
         ArgumentNullException.ThrowIfNull(Graph);
@@ -151,8 +149,8 @@ public sealed class KeplerFramePoseProvider {
                 ||!LogicalScalar.TryMultiply(Eccentricity,Cos,out var EccentricCosine)
                 ||!LogicalScalar.TrySubtract(LogicalScalar.One,EccentricCosine,out var Derivative)
                 ||!LogicalScalar.TryDivide(Function,Derivative,out var Delta)
-                ||!LogicalScalar.TrySubtract(EccentricAnomaly,Delta,out EccentricAnomaly)){ return false; }
-            if(Delta>=-SolverTolerance&&Delta<=SolverTolerance){ Converged=true;return true; }
+                ||!LogicalScalar.TrySubtract(EccentricAnomaly,Delta,out EccentricAnomaly)){return false;}
+            if(Delta>=-SolverTolerance&&Delta<=SolverTolerance){Converged=true;return true;}
         }
         return true;
     }
@@ -165,5 +163,5 @@ public sealed class KeplerFramePoseProvider {
             &&LogicalQuaternion.TryMultiply(Plane,Periapsis,out var Candidate)
             &&Candidate.TryNormalize(out Rotation);
     }
-    private static bool Fail(KeplerPropagationErrorCode Code,string Message,out KeplerPropagationError Error){ Error=new KeplerPropagationError(Code,Message);return false; }
+    private static bool Fail(KeplerPropagationErrorCode Code,string Message,out KeplerPropagationError Error){Error=new KeplerPropagationError(Code,Message);return false;}
 }

@@ -11,12 +11,10 @@ using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Media.Imaging;
 using SkiaSharp;
 using Ellipse=Microsoft.UI.Xaml.Shapes.Ellipse;
-
-internal sealed class PhysicsDiagnosticsProbe(WorkspaceOptions Options,string Output,bool NativeGpu,string? ExpectedSubstepMode=null,
-    string? ReportPath=null):Application {
+internal sealed class PhysicsDiagnosticsProbe(WorkspaceOptions Options,string Output,bool NativeGpu,string?ExpectedSubstepMode=null,
+    string?ReportPath=null):Application{
     private const string Game="PhysicsProbe";
-    private Window? Window;
-
+    private Window?Window;
     internal static void Prepare(WorkspaceOptions Options){
         var Workspace=Options.Open();
         Workspace.Create(Game,"TopDown");
@@ -33,7 +31,6 @@ internal sealed class PhysicsDiagnosticsProbe(WorkspaceOptions Options,string Ou
         Add("UnrelatedAnchor","32768",3,false,OwnedByLevel:false);
         Add("UnrelatedMover","32771",3,true);
         Workspace.Save(Game,Scene.Path,SceneJson.ToJsonString(),Scene.Revision);
-
         void Add(string Name,string R,int F,bool Dynamic,bool OwnedByLevel=true){
             var Components=new JsonArray(
                 Component("Entities.Transform",new JsonObject{
@@ -55,22 +52,17 @@ internal sealed class PhysicsDiagnosticsProbe(WorkspaceOptions Options,string Ou
         }
         static JsonObject Component(string Type,JsonObject Members)=>new(){["type"]="AIGameEngine."+Type,["members"]=Members};
     }
-
     protected override void OnLaunched(LaunchActivatedEventArgs Args){
         this.Resources.MergedDictionaries.Add(new XamlControlsResources());
         var Page=new StudioPage(Options);
         this.Window=new Window{Content=Page};
-        Page.Loaded+=async (_,_)=>{
+        Page.Loaded+=async(_,_)=>{
             try{
-                if(ReportPath==null){await Check(Page);}
-                else{await CheckReport(Page,ReportPath);}
-            }
-            catch(Exception Error){Console.Error.WriteLine(Error);Environment.ExitCode=1;}
-            finally{Page.Stop();this.Exit();}
+                if(ReportPath==null){await Check(Page);}else{await CheckReport(Page,ReportPath);}
+            }catch(Exception Error){Console.Error.WriteLine(Error);Environment.ExitCode=1;}finally{Page.Stop();this.Exit();}
         };
         this.Window.Activate();
     }
-
     private async Task CheckReport(StudioPage Page,string ReportFile){
         using var Document=JsonDocument.Parse(File.ReadAllText(ReportFile));
         var Precision=Document.RootElement.GetProperty("physicsPrecision");
@@ -85,7 +77,7 @@ internal sealed class PhysicsDiagnosticsProbe(WorkspaceOptions Options,string Ou
         var Build=typeof(StudioPage).GetMethod("BuildPhysicsDiagnostics",BindingFlags.Instance|BindingFlags.NonPublic)
             ??throw new MissingMethodException(nameof(StudioPage),"BuildPhysicsDiagnostics");
         var Result=new PlaytestResult(Path.ChangeExtension(ReportFile,".png"),Document.RootElement);
-        var Content=await (Task<ScrollViewer>)Build.Invoke(Page,[Result])!;
+        var Content=await(Task<ScrollViewer>)Build.Invoke(Page,[Result])!;
         var Dialog=new ContentDialog{XamlRoot=Page.XamlRoot,Title="物理精度",Content=Content,CloseButtonText="閉じる"};
         var Open=Dialog.ShowAsync();
         using var Deadline=new CancellationTokenSource(TimeSpan.FromSeconds(30));
@@ -117,7 +109,7 @@ internal sealed class PhysicsDiagnosticsProbe(WorkspaceOptions Options,string Ou
             var Depth=Impact.GetProperty("penetrationMetres").GetString()??"—";
             var Impulse=Impact.GetProperty("normalImpulseNewtonSeconds").GetString();
             var Frames=$"{Impact.GetProperty("firstFrameId").GetString()} → {Impact.GetProperty("secondFrameId").GetString()}";
-            if(Header==null||VisualTreeHelper.GetParent(Header) is not StackPanel{Spacing:2}
+            if(Header==null||VisualTreeHelper.GetParent(Header)is not StackPanel{Spacing:2}
                 ||!Rows.Any(Row=>Row.Text==$"Entity {First} / {Second} · 貫入 {Depth} m · 法線力積 {Impulse} N·s")
                 ||!Rows.Any(Row=>Row.Text==Frames)){
                 throw new InvalidDataException("Studio の表示が衝突レポートと一致しません。 "
@@ -128,7 +120,7 @@ internal sealed class PhysicsDiagnosticsProbe(WorkspaceOptions Options,string Ou
             string Field(string Name)=>Orbit.GetProperty(Name).ToString();
             string AxisValues(string Name){
                 var Value=Orbit.GetProperty(Name);
-                return $"R {Value.GetProperty("R")} · U {Value.GetProperty("U")} · F {Value.GetProperty("F")}";
+                return$"R {Value.GetProperty("R")} · U {Value.GetProperty("U")} · F {Value.GetProperty("F")}";
             }
             var Expected=new[]{
                 $"積分ティック {Field("integratedTick")} · 公開ティック {Field("publishedTick")} · {Field("bodyCount")} 天体",
@@ -147,7 +139,7 @@ internal sealed class PhysicsDiagnosticsProbe(WorkspaceOptions Options,string Ou
             var Pair=Transition.GetProperty("pairId").GetString();
             var From=Transition.GetProperty("from").GetString();
             var To=Transition.GetProperty("to").GetString();
-            var Reason=Transition.GetProperty("reason").GetString() switch {
+            var Reason=Transition.GetProperty("reason").GetString()switch{
                 "LocalGeometryNotExact"=>"相対位置または半径を正確に変換できなかったため高精度で判定",
                 "LocalResultUncertain"=>"局所精度で判定を確定できなかったため高精度で再計算",
                 "ReturnedToLocalPrecision"=>"両精度の接触結果が一致したため局所精度に復帰",
@@ -171,7 +163,6 @@ internal sealed class PhysicsDiagnosticsProbe(WorkspaceOptions Options,string Ou
         await Open;
         Console.WriteLine($"Studio の物理診断を確認しました。衝突 {Impacts.Length} 件、軌道 {HasOrbit}。 {Output}");
     }
-
     private async Task Check(StudioPage Page){
         var Status=(TextBlock)Page.FindName("Status");
         Click((Button)Page.FindName("PhysicsDiagnosticsButton"));
@@ -195,7 +186,7 @@ internal sealed class PhysicsDiagnosticsProbe(WorkspaceOptions Options,string Ou
             throw new InvalidDataException("WARP の実行結果が条件を満たしません。");
         }
         var Physics=Run.GetProperty("physicsPrecision");
-        string[] TimingRows=ExpectedSubstepMode==null?[]:CheckSubstepTiming(Page,Physics,ExpectedSubstepMode);
+        string[]TimingRows=ExpectedSubstepMode==null?[]:CheckSubstepTiming(Page,Physics,ExpectedSubstepMode);
         var Contacts=Physics.GetProperty("contactSamples").EnumerateArray().ToArray();
         var ExpectedIslands=Contacts
             .Where(Contact=>Contact.TryGetProperty("constraintIslandId",out var Id)&&Id.ValueKind==JsonValueKind.String)
@@ -205,7 +196,7 @@ internal sealed class PhysicsDiagnosticsProbe(WorkspaceOptions Options,string Ou
             .Where(Text=>Text.Text.StartsWith("拘束グループ ",StringComparison.Ordinal)).ToArray();
         var IslandRows=IslandLabels.Select(Text=>Text.Text).Order(StringComparer.Ordinal).ToArray();
         if(ExpectedIslands.Length==0||!IslandRows.SequenceEqual(ExpectedIslands)||
-            IslandLabels.Any(Label=>VisualTreeHelper.GetParent(Label) is not StackPanel{Spacing:2})){
+            IslandLabels.Any(Label=>VisualTreeHelper.GetParent(Label)is not StackPanel{Spacing:2})){
             throw new InvalidDataException("拘束グループの表示または行間が診断レポートと一致しません。 "+Report);
         }
         var Points=Contacts.SelectMany(C=>C.GetProperty("points").EnumerateArray()).ToArray();
@@ -242,14 +233,13 @@ internal sealed class PhysicsDiagnosticsProbe(WorkspaceOptions Options,string Ou
         if(Toggle.Visibility!=Visibility.Collapsed||Overlay.Children.Count!=0){
             throw new InvalidDataException("シーン変更後も以前の接触が残っています。");
         }
-        File.WriteAllText(Path.Combine(Output,"physics-diagnostics.json"),JsonSerializer.Serialize(new {
+        File.WriteAllText(Path.Combine(Output,"physics-diagnostics.json"),JsonSerializer.Serialize(new{
             Report,Rows,TimingRows,IslandRows,Markers,Status=ResultStatus,EditorOverlayPoints=Prepared,EditorProjectedPoints=Projected,
             NativeWebGpu=NativeGpu,OtherSceneCleared=true,
         }));
         Console.WriteLine($"接触ラベル {Rows.Length} 件と画像上のマーカー {Markers.Length} 件を確認しました。 {Output}");
     }
-
-    private static string[] CheckSubstepTiming(StudioPage Page,JsonElement Physics,string ExpectedMode){
+    private static string[]CheckSubstepTiming(StudioPage Page,JsonElement Physics,string ExpectedMode){
         var Timing=Physics.GetProperty("substepTiming");
         var Mode=Timing.GetProperty("mode").GetString();
         var Minimum=Timing.GetProperty("minimum").GetInt32();
@@ -267,9 +257,8 @@ internal sealed class PhysicsDiagnosticsProbe(WorkspaceOptions Options,string Ou
             ||Duration==null||!Duration.Contains("ms",StringComparison.Ordinal)){
             throw new InvalidDataException("物理の時間刻みが実行結果と一致しません。 "+Timing.GetRawText());
         }
-        return [Setting,Step,Duration];
+        return[Setting,Step,Duration];
     }
-
     private async Task CheckGpuOverlay(StudioPage Page,Canvas Overlay,CheckBox Toggle,CancellationToken Token){
         await WaitFor(()=>Overlay.Visibility==Visibility.Visible&&Popups(Page).Count()==0?Overlay:null,Token);
         var Viewport=(Grid)Page.FindName("ViewportDock");
@@ -294,8 +283,7 @@ internal sealed class PhysicsDiagnosticsProbe(WorkspaceOptions Options,string Ou
         if(Targets.Any(Target=>Target.Visibility!=Visibility.Visible||!HasMarker(Moved,Target))){
             throw new InvalidDataException("視点変更後の WebGPU の合成画像に接触点がありません。");
         }
-
-        async Task<SKBitmap> Capture(string Name){
+        async Task<SKBitmap>Capture(string Name){
             var Bitmap=new RenderTargetBitmap();
             await Bitmap.RenderAsync(Viewport);
             var Info=new SKImageInfo(Bitmap.PixelWidth,Bitmap.PixelHeight,SKColorType.Bgra8888,SKAlphaType.Premul);
@@ -304,7 +292,6 @@ internal sealed class PhysicsDiagnosticsProbe(WorkspaceOptions Options,string Ou
             File.WriteAllBytes(Path.Combine(Output,Name+".png"),Png.ToArray());
             return SKBitmap.FromImage(Image);
         }
-
         bool HasMarker(SKBitmap Bitmap,Ellipse Target){
             var X=(int)((Canvas.GetLeft(Target)+Target.Width/2)*Bitmap.Width/Viewport.ActualWidth);
             var Y=(int)((Canvas.GetTop(Target)+Target.Height/2)*Bitmap.Height/Viewport.ActualHeight);
@@ -313,18 +300,15 @@ internal sealed class PhysicsDiagnosticsProbe(WorkspaceOptions Options,string Ou
             return Math.Abs(Pixel.Red-Expected.R)<=5&&Math.Abs(Pixel.Green-Expected.G)<=5&&Math.Abs(Pixel.Blue-Expected.B)<=5;
         }
     }
-
-    private static async Task<T> WaitFor<T>(Func<T?> Find,CancellationToken Token)where T:class {
+    private static async Task<T>WaitFor<T>(Func<T?>Find,CancellationToken Token)where T:class{
         while(true){
-            if(Find() is { } Found){return Found;}
+            if(Find()is{}Found){return Found;}
             await Task.Delay(75,Token);
         }
     }
-
-    private static IEnumerable<DependencyObject> Popups(StudioPage Page)=>
+    private static IEnumerable<DependencyObject>Popups(StudioPage Page)=>
         VisualTreeHelper.GetOpenPopupsForXamlRoot(Page.XamlRoot).SelectMany(Popup=>Descendants(Popup.Child));
-
-    private static IEnumerable<DependencyObject> Descendants(DependencyObject? Root){
+    private static IEnumerable<DependencyObject>Descendants(DependencyObject?Root){
         if(Root==null){yield break;}
         yield return Root;
         for(int Index=0;Index<VisualTreeHelper.GetChildrenCount(Root);Index++){

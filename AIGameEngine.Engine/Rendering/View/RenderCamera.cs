@@ -8,7 +8,7 @@ namespace AIGameEngine.Engine.Rendering.View;
 /// UE5 の ThirdPerson 形式のスプリングアーム軌道カメラ。固定距離からターゲット点の周りを yaw/pitch で回転する。純粋な System.Numerics の処理であり、グラフィックスデバイスなしでテストできる。
 /// yaw は +Y 周りに +Z から +X へ向かう角度、pitch は +Y 方向への傾きとして測る。Forward/Right の方向計算は <see cref="UnityCoordinateConvention"/> (ADR-0026) に基づき RUF 空間 (<see cref="RufVector"/>/<see cref="RufQuaternion"/>) で導出し、各メソッドの戻り値でのみ <see cref="Vector3"/> に変換する。<see cref="GetView"/>/<see cref="GetProjection"/> は生の <see cref="Vector3"/>/<see cref="Matrix4x4"/> を使い続ける。D3D のビュー/クリップ空間規約は RUF の対象外であるため (Docs/Specifications/Spatial-RUF.md の「Rendering境界」を参照)。
 /// </summary>
-public struct RenderCamera {
+public struct RenderCamera{
     public const float MinPitchRadians=-80f*MathF.PI/180f;
     public const float MaxPitchRadians=40f*MathF.PI/180f;
     /// <summary>軌道カメラより広いピッチ範囲（フリービューでは、軌道衝突の制約がないため水平付近に保つ必要がない）。<see cref="CreateFirstPerson"/> を参照。</summary>
@@ -44,7 +44,7 @@ public struct RenderCamera {
     /// </summary>
     [SceneFactory]
     public static RenderCamera CreateDefault(Vector3 Target){
-        return new RenderCamera {
+        return new RenderCamera{
             Target=Target,
             Up=Vector3.UnitY,
             Yaw=0f,
@@ -66,7 +66,7 @@ public struct RenderCamera {
     /// </summary>
     [SceneFactory]
     public static RenderCamera CreateFirstPerson(Vector3 EyePosition){
-        return new RenderCamera {
+        return new RenderCamera{
             Target=EyePosition,
             Up=Vector3.UnitY,
             Yaw=0f,
@@ -109,7 +109,7 @@ public struct RenderCamera {
         // レベルのすべての角をフレーム内に保てる。
         var Distance=Radius/MathF.Sin(FovY/2f)*1.1f;
         var Forward=-Vector3.Normalize(new Vector3(1f,0.75f,1f));
-        return new RenderCamera {
+        return new RenderCamera{
             Target=Target,
             Up=Vector3.UnitY,
             Yaw=MathF.Atan2(Forward.X,Forward.Z),
@@ -132,7 +132,7 @@ public struct RenderCamera {
         // この型の仕様である「ピッチを上げると +Y 方向へ傾く」動作に合わせる。
         // 標準の軸角回転の式を手計算で確認し、次のテストでこの規則を固定した。
         // CameraTests.GetForward_MatchesLegacyTrigFormula_AcrossYawPitchSweep).
-        var Facing=RufQuaternion.FromAxisAngle(RufVector.Up, this.Yaw)*RufQuaternion.FromAxisAngle(RufVector.Left, this.Pitch);
+        var Facing=RufQuaternion.FromAxisAngle(RufVector.Up,this.Yaw)*RufQuaternion.FromAxisAngle(RufVector.Left,this.Pitch);
         var Forward=RufQuaternion.RotateVector(Facing,RufVector.Forward).Normalize();
         return(Vector3)Spatial<UnityCoordinateConvention>.ToXyz(Forward);
     }
@@ -207,15 +207,15 @@ public struct RenderCamera {
     /// まだ実際に操作して確認する必要がある（ADR-0004 §6 の先例）。この変更で証明したのは式の内部一貫性までであり、左右がキーボード操作の直感と一致するかではない。
     /// </summary>
     public readonly Vector3 GetFlatRight(){
-        var Right=Spatial<UnityCoordinateConvention>.RightFromUpForward(RufVector.Up, this.GetFlatForwardRuf());
+        var Right=Spatial<UnityCoordinateConvention>.RightFromUpForward(RufVector.Up,this.GetFlatForwardRuf());
         return(Vector3)Spatial<UnityCoordinateConvention>.ToXyz(Right);
     }
     private readonly RufVector GetFlatForwardRuf(){
-        var YawOnly=RufQuaternion.FromAxisAngle(RufVector.Up, this.Yaw);
+        var YawOnly=RufQuaternion.FromAxisAngle(RufVector.Up,this.Yaw);
         return RufQuaternion.RotateVector(YawOnly,RufVector.Forward).Normalize();
     }
     public readonly Vector3 GetEyePosition(){
-        return this.Target-(this.GetForward()* this.Distance);
+        return this.Target-(this.GetForward()*this.Distance);
     }
     /// <summary>
     /// Distance > 0（軌道カメラ）の場合は、従来どおり目から <see cref="Target"/> を見る。Distance == 0（
@@ -223,18 +223,18 @@ public struct RenderCamera {
     /// 。その代わり、目の位置から <see cref="GetForward"/> の方向を見る。
     /// </summary>
     public readonly Matrix4x4 GetView(){
-        var Eye= this.GetEyePosition();
-        var LookAtPoint= this.Distance>1e-4f? this.Target:Eye+ this.GetForward();
+        var Eye=this.GetEyePosition();
+        var LookAtPoint=this.Distance>1e-4f?this.Target:Eye+this.GetForward();
         return BuildViewMatrix(Eye,LookAtPoint,this.GetUp());
     }
     public readonly Matrix4x4 GetProjection(float AspectRatio){
-        return Matrix4x4.CreatePerspectiveFieldOfView(this.FovYRadians,AspectRatio, this.NearZ, this.FarZ);
+        return Matrix4x4.CreatePerspectiveFieldOfView(this.FovYRadians,AspectRatio,this.NearZ,this.FarZ);
     }
     /// <summary>RUF の右方向を画面右へ写し、透視投影が使う −Z 前方を保つ。</summary>
     public static Matrix4x4 BuildViewMatrix(Vector3 Eye,Vector3 Target,Vector3 Up)=>RenderViewSource.BuildCameraView(Eye,Target,Up);
     /// <summary>生のマウス差分入力をヨー角／ピッチ角に適用する。ジンバル反転を防ぐため、ピッチを制限する。</summary>
     public void ApplyMouseDelta(float DeltaX,float DeltaY,float YawSensitivity,float PitchSensitivity){
         this.Yaw+=DeltaX*YawSensitivity;
-        this.Pitch=Math.Clamp(this.Pitch-(DeltaY*PitchSensitivity), this.PitchClampMinRadians, this.PitchClampMaxRadians);
+        this.Pitch=Math.Clamp(this.Pitch-(DeltaY*PitchSensitivity),this.PitchClampMinRadians,this.PitchClampMaxRadians);
     }
 }

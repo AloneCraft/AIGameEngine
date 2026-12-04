@@ -1,7 +1,5 @@
 using Microsoft.CodeAnalysis;
-
 namespace AIGameEngine.CodeAnalysis;
-
 /// <summary>
 /// <c>Compilation</c>から、生成の可否判定に必要な事実<b>だけ</b>を抜き出した比較可能な値(ADR-0040)。
 ///
@@ -19,7 +17,7 @@ namespace AIGameEngine.CodeAnalysis;
 internal readonly struct GenerationGate(
     bool HasRuntimeMarker,OutputKind OutputKind,bool HasUserEntryPoint,
     bool HasWorldCellActivationContract=false,bool HasSceneBakeContract=false,bool HasSceneSpawnContract=false,
-    bool HasAndroidHost=false,bool HasBrowserHost=false) : IEquatable<GenerationGate> {
+    bool HasAndroidHost=false,bool HasBrowserHost=false):IEquatable<GenerationGate>{
     /// <summary>
     /// <c>AIGameEngine.Entities.ISystem</c>がコンパイル内に実在するか。ADR-0014により1つの
     /// アナライザーパッケージへ複数のGeneratorが同居するため、このECSを使う意図が無いプロジェクトでも
@@ -27,9 +25,7 @@ internal readonly struct GenerationGate(
     /// (ADR-0032実装時に確認済みの回帰)。
     /// </summary>
     internal readonly bool HasRuntimeMarker=HasRuntimeMarker;
-
     internal readonly OutputKind OutputKind=OutputKind;
-
     /// <summary>ユーザーが<c>Program.cs</c>を持っているか。持っていればエントリポイントを生成しない(CS0017の回避)。</summary>
     internal readonly bool HasUserEntryPoint=HasUserEntryPoint;
     internal readonly bool HasWorldCellActivationContract=HasWorldCellActivationContract;
@@ -48,17 +44,16 @@ internal readonly struct GenerationGate(
         return new GenerationGate(
             RuntimeMarker is not null&&SymbolEqualityComparer.Default.Equals(RuntimeMarker.ContainingAssembly,Compilation.Assembly),
             Compilation.Options.OutputKind,
-            Compilation.GetEntryPoint(CancellationToken) is not null,
-            Compilation.GetTypeByMetadataName("AIGameEngine.Numerics.World.IWorldCellActivationSink") is not null,
-            Compilation.GetTypeByMetadataName("AIGameEngine.Runtime.Windows.EngineHost") is not null
-                &&Compilation.GetTypeByMetadataName("AIGameEngine.Runtime.Physics.PhysicsCacheStreamWriter") is not null
-                &&Compilation.GetTypeByMetadataName("AIGameEngine.Runtime.Simulation.SimulationCacheIdentity") is not null,
-            Compilation.GetTypeByMetadataName("AIGameEngine.Entities.ISpawnableScene") is not null,
-            Compilation.GetTypeByMetadataName(AndroidHostMetadataName) is not null,
-            Compilation.GetTypeByMetadataName("AIGameEngine.Runtime.Browser.BrowserGame") is { } Browser
+            Compilation.GetEntryPoint(CancellationToken)is not null,
+            Compilation.GetTypeByMetadataName("AIGameEngine.Numerics.World.IWorldCellActivationSink")is not null,
+            Compilation.GetTypeByMetadataName("AIGameEngine.Runtime.Windows.EngineHost")is not null
+                &&Compilation.GetTypeByMetadataName("AIGameEngine.Runtime.Physics.PhysicsCacheStreamWriter")is not null
+                &&Compilation.GetTypeByMetadataName("AIGameEngine.Runtime.Simulation.SimulationCacheIdentity")is not null,
+            Compilation.GetTypeByMetadataName("AIGameEngine.Entities.ISpawnableScene")is not null,
+            Compilation.GetTypeByMetadataName(AndroidHostMetadataName)is not null,
+            Compilation.GetTypeByMetadataName("AIGameEngine.Runtime.Browser.BrowserGame")is{}Browser
                 &&SymbolEqualityComparer.Default.Equals(Browser.ContainingAssembly,Compilation.Assembly));
     }
-
     public bool Equals(GenerationGate Other){
         return this.HasRuntimeMarker==Other.HasRuntimeMarker
             &&this.OutputKind==Other.OutputKind
@@ -69,11 +64,9 @@ internal readonly struct GenerationGate(
             &&this.HasAndroidHost==Other.HasAndroidHost
             &&this.HasBrowserHost==Other.HasBrowserHost;
     }
-
     public override bool Equals(object?Obj)=>Obj is GenerationGate Other&&this.Equals(Other);
-
     public override int GetHashCode(){
-        unchecked {
+        unchecked{
             var Hash=17;
             Hash=(Hash*31)+(this.HasRuntimeMarker?1:0);
             Hash=(Hash*31)+(int)this.OutputKind;

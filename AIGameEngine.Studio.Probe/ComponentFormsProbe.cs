@@ -7,15 +7,13 @@ using AIGameEngine.Studio;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Automation.Peers;
 using Microsoft.UI.Xaml.Automation.Provider;
-
 /// <summary>
 /// 移動アニメーションの割り当て表とパーティクルのカードで値を変え、変えた項目だけがシーンに保存されることを確かめる。
 /// </summary>
-internal sealed class ComponentFormsProbe(WorkspaceOptions Options,string Output):Application {
+internal sealed class ComponentFormsProbe(WorkspaceOptions Options,string Output):Application{
     internal const string GameName="Component Forms Probe";
     internal const string ScenePath="Scenes/ProbeForms.json";
-    private Window? Window;
-
+    private Window?Window;
     /// <summary>試験用のシーンと、同じフォルダーに並ぶクリップファイルを用意する。</summary>
     internal static void Prepare(GameWorkspace Workspace){
         Workspace.Create(GameName,"TopDown");
@@ -31,7 +29,6 @@ internal sealed class ComponentFormsProbe(WorkspaceOptions Options,string Output
         var Path_=Path.Combine(Workspace.GameDirectory(GameName),"Scenes","ProbeForms.json");
         File.WriteAllText(Path_,Scene.ToJsonString(new System.Text.Json.JsonSerializerOptions{WriteIndented=true}));
     }
-
     private static async Task SavePicture(FrameworkElement Page,string FileName){
         var Bitmap=new Microsoft.UI.Xaml.Media.Imaging.RenderTargetBitmap();
         await Bitmap.RenderAsync(Page);
@@ -42,19 +39,17 @@ internal sealed class ComponentFormsProbe(WorkspaceOptions Options,string Output
         File.WriteAllBytes(FileName,Png.ToArray());
         Console.WriteLine("画面を保存しました: "+FileName);
     }
-
-    private static JsonObject Node(string Id,string Name,params (string Type,JsonObject Members)[] Components)=>new(){
+    private static JsonObject Node(string Id,string Name,params(string Type,JsonObject Members)[]Components)=>new(){
         ["id"]=Id,["name"]=Name,["children"]=new JsonArray(),
         ["components"]=new JsonArray(Components.Select(Item=>(JsonNode)new JsonObject{["type"]=Item.Type,["members"]=Item.Members}).ToArray())
     };
-
     protected override void OnLaunched(LaunchActivatedEventArgs Args){
         this.Resources.MergedDictionaries.Add(new XamlControlsResources());
         var Page=new StudioPage(Options);
         this.Window=new Window{Content=Page};
-        Page.Loaded+=async (_,_)=>{
+        Page.Loaded+=async(_,_)=>{
             try{
-                T Find<T>(string Name) where T:FrameworkElement=>(T)Page.FindName(Name);
+                T Find<T>(string Name)where T:FrameworkElement=>(T)Page.FindName(Name);
                 Find<CheckBox>("Audio").IsChecked=false;
                 var Workspace=Options.Open();
                 Find<ListView>("Files").SelectedItem=ScenePath;
@@ -65,12 +60,11 @@ internal sealed class ComponentFormsProbe(WorkspaceOptions Options,string Output
                     Nodes.SelectedItem=Nodes.Items.Cast<Grid>().Single(Row=>((SceneEntry)Row.Tag).Name==Name);
                     await Task.Delay(300);
                 }
-                T Named<T>(string Label) where T:FrameworkElement=>AssetReferenceProbe.Descendants(Cards).OfType<T>()
+                T Named<T>(string Label)where T:FrameworkElement=>AssetReferenceProbe.Descendants(Cards).OfType<T>()
                     .Single(Item=>AutomationProperties.GetName(Item)==Label);
                 void Save(){((IInvokeProvider)new ButtonAutomationPeer(Find<Button>("SaveButton"))).Invoke();}
                 JsonObject Members(string Id,string Type)=>SceneEditing.Inspect(Workspace.Read(GameName,ScenePath),Id)["components"]!.AsArray()
                     .OfType<JsonObject>().Single(Component=>(string?)Component["type"]==Type)["members"]!.AsObject();
-
                 // 割り当て表: 同じフォルダーのクリップから選び、変えた欄だけを保存する。
                 await Select("Hero");
                 var Right=Named<ComboBox>("クリップ · 歩き · 右");
@@ -88,7 +82,6 @@ internal sealed class ComponentFormsProbe(WorkspaceOptions Options,string Output
                     throw new InvalidDataException("割り当て表の保存結果が一致しません。 "+Motion.ToJsonString());
                 }
                 Console.WriteLine("割り当て表で選んだ方向別クリップだけを保存し、空の欄と数値の項目は変えませんでした。");
-
                 var Rate=Named<TextBox>("再生倍率");
                 var Loop=Named<CheckBox>("待機を繰り返す");
                 if(Rate.Text!="1"||Rate.TextAlignment!=TextAlignment.Right||Loop.IsChecked!=true||
@@ -114,7 +107,6 @@ internal sealed class ComponentFormsProbe(WorkspaceOptions Options,string Output
                     throw new InvalidDataException("保存した再生設定が再選択後に一致しません。");
                 }
                 Console.WriteLine("再生倍率、待機の繰り返し、往復の切替時間を保存し、再選択で同じ値を確認しました。");
-
                 // パーティクル: シーンにない項目を既定値付きで表示し、変えた項目だけを保存する。
                 await Select("Burst");
                 var Speed=Named<TextBox>("速さ（m/s）");
@@ -128,14 +120,13 @@ internal sealed class ComponentFormsProbe(WorkspaceOptions Options,string Output
                 ((IInvokeProvider)new ButtonAutomationPeer(Named<Button>("乱数シードを変える"))).Invoke();
                 if(!uint.TryParse(Seed.Text,out var SeedValue)||SeedValue==0){throw new InvalidDataException("シードを変えられません。 "+Seed.Text);}
                 await Task.Delay(150);
-
                 // プレビュー: 実行側と同じ共通計算の結果を、時刻ごとに描く。
                 var Surface=Named<Canvas>("パーティクルのプレビュー");
                 var Time=Named<Slider>("プレビューの時刻");
                 LogicalScalar Scalar(string Text)=>LogicalScalar.ParseInvariant(Text);
                 var Expected=ParticleSimulation.Simulate(new ParticleBurstSettings(5,Scalar("0.7"),Scalar("2.5"),Scalar("0"),Scalar("1"),Scalar("4"),
                     Scalar("1"),Scalar("0"),SeedValue),60,60*30).ToArray();
-                Ellipse[] Dots()=>Surface.Children.OfType<Ellipse>().Where(Dot=>Dot.Tag is int).ToArray();
+                Ellipse[]Dots()=>Surface.Children.OfType<Ellipse>().Where(Dot=>Dot.Tag is int).ToArray();
                 if(Time.Maximum!=Expected.Length-1){throw new InvalidDataException($"プレビューの長さが共通計算と一致しません。 {Time.Maximum} / {Expected.Length-1}");}
                 Time.Value=0;
                 await Task.Yield();
@@ -175,7 +166,6 @@ internal sealed class ComponentFormsProbe(WorkspaceOptions Options,string Output
                     throw new InvalidDataException("パーティクルの保存結果が一致しません。 "+Burst.ToJsonString());
                 }
                 Console.WriteLine("パーティクルのカードで変えた速さ・個数・重力・形状・シードだけを保存しました。");
-
                 var BeforePlacement=Workspace.Read(GameName,ScenePath);
                 ((IInvokeProvider)new ButtonAutomationPeer(Find<Button>("AddParticleBurstButton"))).Invoke();
                 await Task.Yield();
@@ -189,7 +179,6 @@ internal sealed class ComponentFormsProbe(WorkspaceOptions Options,string Output
                     throw new InvalidDataException("配置したパーティクルがシーンに保存されませんでした。");
                 }
                 Console.WriteLine("シーン階層からパーティクルを追加し、選択して保存しました。");
-
                 // 範囲外の値は保存しない。
                 await Select("Burst");
                 var Before=Workspace.Read(GameName,ScenePath);
@@ -201,8 +190,7 @@ internal sealed class ComponentFormsProbe(WorkspaceOptions Options,string Output
                     throw new InvalidDataException("範囲外の個数を保存しました。 "+Status);
                 }
                 Console.WriteLine("範囲外の個数を保存せず、理由を表示しました: "+Status);
-            }catch(Exception Error){Console.Error.WriteLine(Error);Environment.ExitCode=1;}
-            finally{Page.Stop();this.Exit();}
+            }catch(Exception Error){Console.Error.WriteLine(Error);Environment.ExitCode=1;}finally{Page.Stop();this.Exit();}
         };
         this.Window.Activate();
     }

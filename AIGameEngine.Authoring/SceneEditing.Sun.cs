@@ -1,14 +1,11 @@
 using System.Numerics;
 using System.Text.Json.Nodes;
 using AIGameEngine.Engine.Rendering;
-
 namespace AIGameEngine.Authoring;
-
-public static partial class SceneEditing {
+public static partial class SceneEditing{
     private const string LightingNamespace="AIGameEngine.Runtime.Lighting.";
     public const string SunPositionType=LightingNamespace+"SunPosition";
-
-    public static JsonObject? EnvironmentEditorDefaults(string Type)=>Type switch {
+    public static JsonObject?EnvironmentEditorDefaults(string Type)=>Type switch{
         SunPositionType=>new(){
             ["Mode"]="Manual",["AzimuthDegrees"]=0,["ElevationDegrees"]=45,
             ["Year"]=2026,["Month"]=6,["Day"]=21,["LocalHour"]=12,["UtcOffsetMinutes"]=0,
@@ -22,10 +19,9 @@ public static partial class SceneEditing {
         LightingNamespace+"ExponentialHeightFog"=>new(){["FogDensity"]=.02,["FogHeightFalloff"]=.2,["FogHeight"]=0,["FogMaxOpacity"]=1},
         _=>null,
     };
-
-    public static bool TryReadSunAngles(JsonNode? Members,out SolarAngles Angles){
+    public static bool TryReadSunAngles(JsonNode?Members,out SolarAngles Angles){
         Angles=new((float?)Members?["AzimuthDegrees"]??0,(float?)Members?["ElevationDegrees"]??45);
-        return ((string?)Members?["Mode"]??"Manual") switch {
+        return((string?)Members?["Mode"]??"Manual")switch{
             "Manual"=>Angles.IsValid,
             "Geographic"=>SolarPosition.TryCalculate((int?)Members?["Year"]??2026,(int?)Members?["Month"]??6,
                 (int?)Members?["Day"]??21,(float?)Members?["LocalHour"]??12,(int?)Members?["UtcOffsetMinutes"]??0,
@@ -34,8 +30,7 @@ public static partial class SceneEditing {
             _=>false,
         };
     }
-
-    public static (string Text,string Id) AddSunAndSky(Document Doc,string? SelectedId=null){
+    public static(string Text,string Id)AddSunAndSky(Document Doc,string?SelectedId=null){
         var Scene=Parse(Doc);
         var Root=Scene["root"]!.AsObject();
         var Nodes=Walk(Root).ToArray();
@@ -43,7 +38,6 @@ public static partial class SceneEditing {
         var Selected=Nodes.Select(Entry=>Entry.Node).FirstOrDefault(Node=>(string?)Node["id"]==SelectedId);
         var Light=HasSun??(Selected!=null&&Has(Selected,"DirectionalLight")?Selected:
             Nodes.Select(Entry=>Entry.Node).FirstOrDefault(Node=>Has(Node,"DirectionalLight")));
-
         if(Light==null){
             Light=AddNode("太陽");
             Components(Light).Add((JsonNode)Component("AIGameEngine.Entities.Transform",new()));
@@ -61,7 +55,7 @@ public static partial class SceneEditing {
             Sun["ElevationDegrees"]=Angles.ElevationDegrees;
             Components(Light).Add((JsonNode)Component(SunPositionType,Sun));
         }
-        foreach(var (Type,Name) in new[]{
+        foreach(var(Type,Name)in new[]{
             ("SkyAtmosphere","空の大気"),("VolumetricCloud","ボリュメトリッククラウド"),
             ("SkyLight","スカイライト"),("ExponentialHeightFog","指数式高さフォグ"),
         }){
@@ -70,8 +64,7 @@ public static partial class SceneEditing {
         }
         var Id=(string)Light["id"]!;
         var Text=Format(Scene);
-        return (JsonNode.DeepEquals(Scene,Parse(Doc))?Doc.Text:Text,Id);
-
+        return(JsonNode.DeepEquals(Scene,Parse(Doc))?Doc.Text:Text,Id);
         JsonObject AddNode(string Name){
             var Node=new JsonObject{["id"]=Guid.NewGuid().ToString("D"),["name"]=Name,["components"]=new JsonArray(),["children"]=new JsonArray()};
             (Root["children"]??=new JsonArray()).AsArray().Add((JsonNode)Node);
@@ -79,13 +72,13 @@ public static partial class SceneEditing {
         }
         static JsonArray Components(JsonObject Node)=>(Node["components"]??=new JsonArray()).AsArray();
         static bool Has(JsonObject Node,string Type)=>
-            Node["components"] is JsonArray Items&&Items.OfType<JsonObject>().Any(Item=>(string?)Item["type"]==
+            Node["components"]is JsonArray Items&&Items.OfType<JsonObject>().Any(Item=>(string?)Item["type"]==
                 (Type==SunPositionType?Type:LightingNamespace+Type));
         static Quaternion WorldRotation(JsonObject Node){
-            var Value=(Node["components"] as JsonArray)?.OfType<JsonObject>()
+            var Value=(Node["components"]as JsonArray)?.OfType<JsonObject>()
                 .FirstOrDefault(Item=>(string?)Item["type"]=="AIGameEngine.Entities.Transform")?["members"]?["Rotation"];
             var Local=Quaternion.Identity;
-            if(Value?["EulerRuf"] is { } Euler){
+            if(Value?["EulerRuf"]is{}Euler){
                 var Radians=ReadAxes(Euler)*MathF.Tau;
                 Local=Quaternion.CreateFromYawPitchRoll(Radians.Y,Radians.X,Radians.Z);
             }else if(Value is JsonObject Rotation){

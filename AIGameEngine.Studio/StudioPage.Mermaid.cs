@@ -2,13 +2,10 @@ using System.IO.Compression;
 using System.Net;
 using System.Text;
 using PreviewWebView=Microsoft.UI.Xaml.Controls.WebView2;
-
 namespace AIGameEngine.Studio;
-
-public sealed partial class StudioPage {
-    private PreviewWebView? MermaidView;
-    private string? MermaidDirectory;
-
+public sealed partial class StudioPage{
+    private PreviewWebView?MermaidView;
+    private string?MermaidDirectory;
     private async void ToggleMermaidPreview(object Sender,RoutedEventArgs Args){
         if(this.MermaidToggle.IsChecked!=true){this.CloseMermaidPreview();return;}
         var DiagramBlocks=FindMermaidDiagrams(this.Code.Text);
@@ -52,7 +49,6 @@ public sealed partial class StudioPage {
             this.Status.Text="Mermaid プレビューを開けませんでした。 "+Error.GetBaseException().Message;
         }
     }
-
     private void CloseMermaidPreview(){
         this.MermaidToggle.IsChecked=false;
         this.MermaidPreviewHost.Visibility=Visibility.Collapsed;
@@ -61,27 +57,25 @@ public sealed partial class StudioPage {
         this.MermaidView=null;
         if(View==null){return;}
         this.MermaidPreviewHost.Children.Clear();
-        if(this.MermaidDirectory is not { } DirectoryName){return;}
+        if(this.MermaidDirectory is not{}DirectoryName){return;}
         this.MermaidDirectory=null;
         try{
             File.Delete(Path.Combine(DirectoryName,"preview.html"));
             File.Delete(Path.Combine(DirectoryName,"mermaid.js"));
             if(Directory.Exists(DirectoryName)){Directory.Delete(DirectoryName);}
-        }catch(IOException){}
-        catch(UnauthorizedAccessException){}
+        }catch(IOException){}catch(UnauthorizedAccessException){}
     }
-
-    internal static List<string> FindMermaidDiagrams(string Markdown){
+    internal static List<string>FindMermaidDiagrams(string Markdown){
         var Diagrams=new List<string>();
         using var Reader=new StringReader(Markdown);
         var Diagram=new StringBuilder();
         char Fence='\0';
         int Length=0;
         bool Mermaid=false;
-        while(Reader.ReadLine() is { } Line){
+        while(Reader.ReadLine()is{}Line){
             var Trimmed=Line.TrimStart(' ');
             int Count=0;
-            if(Line.Length-Trimmed.Length<=3&&Trimmed.Length>0&&Trimmed[0] is '`' or '~'){
+            if(Line.Length-Trimmed.Length<=3&&Trimmed.Length>0&&Trimmed[0]is'`'or'~'){
                 while(Count<Trimmed.Length&&Trimmed[Count]==Trimmed[0]){Count++;}
             }
             if(Fence=='\0'){
@@ -97,10 +91,9 @@ public sealed partial class StudioPage {
         if(Mermaid&&Diagram.Length>0){Diagrams.Add(Diagram.ToString());}
         return Diagrams;
     }
-
-    internal static string MermaidPage(IReadOnlyList<string> Diagrams){
+    internal static string MermaidPage(IReadOnlyList<string>Diagrams){
         var Body=string.Join("\n",Diagrams.Select(Diagram=>"<section><pre>"+WebUtility.HtmlEncode(Diagram)+"</pre></section>"));
-        return $$"""
+        return$$"""
             <!doctype html>
             <html lang="ja"><head><meta charset="utf-8">
             <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src file: 'nonce-preview'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">

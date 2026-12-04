@@ -24,7 +24,7 @@ namespace AIGameEngine.Windows.Graphics;
 /// Computeルートシグネチャはホスト所有（GlobalIllumination.hlslを参照）：0 = ルートCBV b0 GiCB、1 = SRVテーブルt0-t1
 ///（撮影放射輝度、撮影深度）、2 = ルートSRV t2（スカイライトSH）、3 = UAVテーブルu0-u1（照度アトラス、距離アトラス）。
 /// </summary>
-internal sealed unsafe class StageGlobalIllumination:IDisposable {
+internal sealed unsafe class StageGlobalIllumination:IDisposable{
     internal const string ArtifactFileName="GlobalIllumination.cgeshaderartifact";
     internal const int CaptureResolution=32;
     internal const float CaptureNearMeters=StageProbeCapture.NearMeters;
@@ -50,7 +50,7 @@ internal sealed unsafe class StageGlobalIllumination:IDisposable {
     private const uint UavDistance=3;
     private const uint DescriptorCount=4;
     private const D3D12_RESOURCE_STATES ShaderResourceState=D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE|D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE;
-    private static readonly (Vector3 Forward,Vector3 Up)[]Faces=[
+    private static readonly(Vector3 Forward,Vector3 Up)[]Faces=[
         (Vector3.UnitX,Vector3.UnitY),(-Vector3.UnitX,Vector3.UnitY),
         (Vector3.UnitY,-Vector3.UnitZ),(-Vector3.UnitY,Vector3.UnitZ),
         (Vector3.UnitZ,Vector3.UnitY),(-Vector3.UnitZ,Vector3.UnitY),
@@ -79,7 +79,7 @@ internal sealed unsafe class StageGlobalIllumination:IDisposable {
     private uint DsvDescriptorSize;
     private ID3D12RootSignature*RootSignature;
     private ID3D12PipelineState*PipelineState;
-    private (Vector3 HalfExtent,float Spacing)?Layout;
+    private(Vector3 HalfExtent,float Spacing)?Layout;
     private bool ClearPending;
     private int Cursor;
     private bool Disposed;
@@ -93,11 +93,11 @@ internal sealed unsafe class StageGlobalIllumination:IDisposable {
             &&Options.TypedUAVLoadAdditionalFormats!=0;
     }
     /// <summary>ヒステリシスでは、RGBA16F／RG16F型のUAV読み込みで前回のタイルを参照する。</summary>
-    internal bool IsSupported { get; }
+    internal bool IsSupported{get;}
     internal bool HasResources=>this.IrradianceAtlas!=null;
     internal ID3D12Resource*IrradianceResource=>this.IrradianceAtlas;
     internal ID3D12Resource*DistanceResource=>this.DistanceAtlas;
-    internal int ScheduledCount { get;private set; }
+    internal int ScheduledCount{get;private set;}
     internal int ScheduledProbe(int Index)=>this.ScheduledProbes[Index];
     /// <summary>
     /// このフレームで使うプローブをラウンドロビン方式で選び、格子配置が変わった場合はすべてのプローブをリセットする。
@@ -128,14 +128,14 @@ internal sealed unsafe class StageGlobalIllumination:IDisposable {
     /// <c>Up × Forward</c>となる。これは、撮影テクセルから方向を復元するためにGlobalIllumination.hlslが使う<see cref="FaceBasis"/>のRight方向。
     /// </summary>
     internal static Matrix4x4 FaceViewProjection(Vector3 ProbePosition,int Face){
-        var (Forward,Up)=Faces[Face];
+        var(Forward,Up)=Faces[Face];
         return Matrix4x4.CreateLookAtLeftHanded(ProbePosition,ProbePosition+Forward,Up)
             *Matrix4x4.CreatePerspectiveFieldOfViewLeftHanded(MathF.PI/2f,1f,CaptureNearMeters,CaptureFarMeters);
     }
     /// <summary>撮影面が向く方向と、その画面の+X／+Y方向。</summary>
-    internal static (Vector3 Forward,Vector3 Right,Vector3 Up)FaceBasis(int Face){
-        var (Forward,Up)=Faces[Face];
-        return (Forward,Vector3.Cross(Up,Forward),Up);
+    internal static(Vector3 Forward,Vector3 Right,Vector3 Up)FaceBasis(int Face){
+        var(Forward,Up)=Faces[Face];
+        return(Forward,Vector3.Cross(Up,Forward),Up);
     }
     internal byte*CaptureFrameSlot(uint FrameIndex,int Capture)=>
         this.MappedCaptureFrameConstants+(FrameIndex*(uint)CaptureSliceCount+(uint)Capture)*this.FrameConstantsStride;
@@ -208,7 +208,7 @@ internal sealed unsafe class StageGlobalIllumination:IDisposable {
         this.Device.Device->CreateShaderResourceView(this.DistanceAtlas,&Srv,Distance);
     }
     /// <summary>照度アトラスと距離アトラス内にある、境界を含むプローブのタイル原点。</summary>
-    internal static (int IrradianceX,int IrradianceY,int DistanceX,int DistanceY) TileOrigin(int Probe)=>
+    internal static(int IrradianceX,int IrradianceY,int DistanceX,int DistanceY)TileOrigin(int Probe)=>
         (Probe%ProbesPerAtlasRow*IrradianceTile,Probe/ProbesPerAtlasRow*IrradianceTile,Probe%ProbesPerAtlasRow*DistanceTile,Probe/ProbesPerAtlasRow*DistanceTile);
     /// <summary>極軸を+Zとする八面体エンコード。GlobalIllumination.hlslとStageに合わせる。</summary>
     internal static Vector2 OctahedralEncode(Vector3 Direction){
@@ -232,7 +232,7 @@ internal sealed unsafe class StageGlobalIllumination:IDisposable {
         var Slot=FrameIndex*ConstantSlotsPerFrame+(uint)Index;
         var Target=(float*)(this.MappedConstants+Slot*ConstantsStride);
         for(var Face=0;Face<6;Face++){
-            var (Forward,Right,Up)=FaceBasis(Face);
+            var(Forward,Right,Up)=FaceBasis(Face);
             Store(Target,Face,Right,0f);
             Store(Target,6+Face,Up,0f);
             Store(Target,12+Face,Forward,0f);
@@ -275,7 +275,7 @@ internal sealed unsafe class StageGlobalIllumination:IDisposable {
         fixed(byte*Code=Bytecode){
             D3D12_COMPUTE_PIPELINE_STATE_DESC Desc=new(){
                 pRootSignature=this.RootSignature,
-                CS=new D3D12_SHADER_BYTECODE { pShaderBytecode=Code,BytecodeLength=(nuint)Bytecode.Length },
+                CS=new D3D12_SHADER_BYTECODE{pShaderBytecode=Code,BytecodeLength=(nuint)Bytecode.Length},
             };
             ID3D12PipelineState*Pipeline;
             D3D12Diagnostics.EnsureSuccess(this.Device.Device->CreateComputePipelineState(&Desc,__uuidof<ID3D12PipelineState>(),(void**)&Pipeline),
@@ -284,30 +284,30 @@ internal sealed unsafe class StageGlobalIllumination:IDisposable {
         }
     }
     private ID3D12RootSignature*CreateRootSignature(){
-        D3D12_DESCRIPTOR_RANGE SrvRange=new(){ RangeType=D3D12_DESCRIPTOR_RANGE_TYPE_SRV,NumDescriptors=2,BaseShaderRegister=0 };
-        D3D12_DESCRIPTOR_RANGE UavRange=new(){ RangeType=D3D12_DESCRIPTOR_RANGE_TYPE_UAV,NumDescriptors=2,BaseShaderRegister=0 };
+        D3D12_DESCRIPTOR_RANGE SrvRange=new(){RangeType=D3D12_DESCRIPTOR_RANGE_TYPE_SRV,NumDescriptors=2,BaseShaderRegister=0};
+        D3D12_DESCRIPTOR_RANGE UavRange=new(){RangeType=D3D12_DESCRIPTOR_RANGE_TYPE_UAV,NumDescriptors=2,BaseShaderRegister=0};
         D3D12_ROOT_PARAMETER*Parameters=stackalloc D3D12_ROOT_PARAMETER[4];
-        Parameters[0]=new D3D12_ROOT_PARAMETER { ParameterType=D3D12_ROOT_PARAMETER_TYPE_CBV,ShaderVisibility=D3D12_SHADER_VISIBILITY_ALL };
-        Parameters[0].Descriptor=new D3D12_ROOT_DESCRIPTOR { ShaderRegister=0 };
-        Parameters[1]=new D3D12_ROOT_PARAMETER { ParameterType=D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE,ShaderVisibility=D3D12_SHADER_VISIBILITY_ALL };
-        Parameters[1].DescriptorTable=new D3D12_ROOT_DESCRIPTOR_TABLE { NumDescriptorRanges=1,pDescriptorRanges=&SrvRange };
-        Parameters[2]=new D3D12_ROOT_PARAMETER { ParameterType=D3D12_ROOT_PARAMETER_TYPE_SRV,ShaderVisibility=D3D12_SHADER_VISIBILITY_ALL };
-        Parameters[2].Descriptor=new D3D12_ROOT_DESCRIPTOR { ShaderRegister=2 };
-        Parameters[3]=new D3D12_ROOT_PARAMETER { ParameterType=D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE,ShaderVisibility=D3D12_SHADER_VISIBILITY_ALL };
-        Parameters[3].DescriptorTable=new D3D12_ROOT_DESCRIPTOR_TABLE { NumDescriptorRanges=1,pDescriptorRanges=&UavRange };
-        D3D12_ROOT_SIGNATURE_DESC Desc=new(){ NumParameters=4,pParameters=Parameters };
+        Parameters[0]=new D3D12_ROOT_PARAMETER{ParameterType=D3D12_ROOT_PARAMETER_TYPE_CBV,ShaderVisibility=D3D12_SHADER_VISIBILITY_ALL};
+        Parameters[0].Descriptor=new D3D12_ROOT_DESCRIPTOR{ShaderRegister=0};
+        Parameters[1]=new D3D12_ROOT_PARAMETER{ParameterType=D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE,ShaderVisibility=D3D12_SHADER_VISIBILITY_ALL};
+        Parameters[1].DescriptorTable=new D3D12_ROOT_DESCRIPTOR_TABLE{NumDescriptorRanges=1,pDescriptorRanges=&SrvRange};
+        Parameters[2]=new D3D12_ROOT_PARAMETER{ParameterType=D3D12_ROOT_PARAMETER_TYPE_SRV,ShaderVisibility=D3D12_SHADER_VISIBILITY_ALL};
+        Parameters[2].Descriptor=new D3D12_ROOT_DESCRIPTOR{ShaderRegister=2};
+        Parameters[3]=new D3D12_ROOT_PARAMETER{ParameterType=D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE,ShaderVisibility=D3D12_SHADER_VISIBILITY_ALL};
+        Parameters[3].DescriptorTable=new D3D12_ROOT_DESCRIPTOR_TABLE{NumDescriptorRanges=1,pDescriptorRanges=&UavRange};
+        D3D12_ROOT_SIGNATURE_DESC Desc=new(){NumParameters=4,pParameters=Parameters};
         ID3DBlob*Signature=null;
         ID3DBlob*Error=null;
-        try {
+        try{
             D3D12Diagnostics.EnsureSuccess(D3D12SerializeRootSignature(&Desc,D3D_ROOT_SIGNATURE_VERSION.D3D_ROOT_SIGNATURE_VERSION_1,&Signature,&Error),
                 "D3D12SerializeRootSignature","serializing the global illumination root signature");
             ID3D12RootSignature*Result;
             D3D12Diagnostics.EnsureSuccess(this.Device.Device->CreateRootSignature(0,Signature->GetBufferPointer(),Signature->GetBufferSize(),__uuidof<ID3D12RootSignature>(),(void**)&Result),
                 "ID3D12Device::CreateRootSignature","creating the global illumination root signature");
             return Result;
-        } finally {
-            if(Signature!=null){ _=Signature->Release(); }
-            if(Error!=null){ _=Error->Release(); }
+        }finally{
+            if(Signature!=null){_=Signature->Release();}
+            if(Error!=null){_=Error->Release();}
         }
     }
     private void EnsureResources(){
@@ -320,23 +320,23 @@ internal sealed unsafe class StageGlobalIllumination:IDisposable {
         this.DescriptorSize=this.Device.Device->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV);
         this.RtvDescriptorSize=this.Device.Device->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_RTV);
         this.DsvDescriptorSize=this.Device.Device->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_DSV);
-        D3D12_CLEAR_VALUE ColorClear=new(){ Format=CaptureColorFormat };
+        D3D12_CLEAR_VALUE ColorClear=new(){Format=CaptureColorFormat};
         this.CaptureColor=this.CreateTexture(CaptureColorFormat,CaptureResolution,CaptureResolution,CaptureSliceCount,D3D12_RESOURCE_FLAG_ALLOW_RENDER_TARGET,D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE,&ColorClear);
-        D3D12_CLEAR_VALUE DistanceClear=new(){ Format=DXGI_FORMAT_R32_FLOAT };
+        D3D12_CLEAR_VALUE DistanceClear=new(){Format=DXGI_FORMAT_R32_FLOAT};
         this.CaptureDistance=this.CreateTexture(DXGI_FORMAT_R32_FLOAT,CaptureResolution,CaptureResolution,CaptureSliceCount,D3D12_RESOURCE_FLAG_ALLOW_RENDER_TARGET,D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE,&DistanceClear);
-        D3D12_CLEAR_VALUE DepthClear=new(){ Format=DXGI_FORMAT_D32_FLOAT };
+        D3D12_CLEAR_VALUE DepthClear=new(){Format=DXGI_FORMAT_D32_FLOAT};
         DepthClear.DepthStencil.Depth=1f;
         this.CaptureDepth=this.CreateTexture(DXGI_FORMAT_R32_TYPELESS,CaptureResolution,CaptureResolution,CaptureSliceCount,D3D12_RESOURCE_FLAG_ALLOW_DEPTH_STENCIL,D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE,&DepthClear);
         this.IrradianceAtlas=this.CreateTexture(IrradianceFormat,IrradianceAtlasWidth,IrradianceAtlasHeight,1,D3D12_RESOURCE_FLAG_ALLOW_UNORDERED_ACCESS,ShaderResourceState,null);
         this.DistanceAtlas=this.CreateTexture(DistanceFormat,DistanceAtlasWidth,DistanceAtlasHeight,1,D3D12_RESOURCE_FLAG_ALLOW_UNORDERED_ACCESS,ShaderResourceState,null);
         for(var Slice=0;Slice<CaptureSliceCount;Slice++){
-            D3D12_RENDER_TARGET_VIEW_DESC Rtv=new(){ Format=CaptureColorFormat,ViewDimension=D3D12_RTV_DIMENSION.D3D12_RTV_DIMENSION_TEXTURE2DARRAY };
-            Rtv.Texture2DArray=new D3D12_TEX2D_ARRAY_RTV { FirstArraySlice=(uint)Slice,ArraySize=1 };
+            D3D12_RENDER_TARGET_VIEW_DESC Rtv=new(){Format=CaptureColorFormat,ViewDimension=D3D12_RTV_DIMENSION.D3D12_RTV_DIMENSION_TEXTURE2DARRAY};
+            Rtv.Texture2DArray=new D3D12_TEX2D_ARRAY_RTV{FirstArraySlice=(uint)Slice,ArraySize=1};
             this.Device.Device->CreateRenderTargetView(this.CaptureColor,&Rtv,this.CaptureRtv(Slice));
             Rtv.Format=DXGI_FORMAT_R32_FLOAT;
             this.Device.Device->CreateRenderTargetView(this.CaptureDistance,&Rtv,this.CaptureDistanceRtv(Slice));
-            D3D12_DEPTH_STENCIL_VIEW_DESC Dsv=new(){ Format=DXGI_FORMAT_D32_FLOAT,ViewDimension=D3D12_DSV_DIMENSION.D3D12_DSV_DIMENSION_TEXTURE2DARRAY };
-            Dsv.Texture2DArray=new D3D12_TEX2D_ARRAY_DSV { FirstArraySlice=(uint)Slice,ArraySize=1 };
+            D3D12_DEPTH_STENCIL_VIEW_DESC Dsv=new(){Format=DXGI_FORMAT_D32_FLOAT,ViewDimension=D3D12_DSV_DIMENSION.D3D12_DSV_DIMENSION_TEXTURE2DARRAY};
+            Dsv.Texture2DArray=new D3D12_TEX2D_ARRAY_DSV{FirstArraySlice=(uint)Slice,ArraySize=1};
             this.Device.Device->CreateDepthStencilView(this.CaptureDepth,&Dsv,this.CaptureDsv(Slice));
         }
         D3D12_SHADER_RESOURCE_VIEW_DESC ArraySrv=new(){
@@ -344,11 +344,11 @@ internal sealed unsafe class StageGlobalIllumination:IDisposable {
             ViewDimension=D3D12_SRV_DIMENSION.D3D12_SRV_DIMENSION_TEXTURE2DARRAY,
             Shader4ComponentMapping=(uint)TerraFX.Interop.DirectX.D3D12.D3D12_DEFAULT_SHADER_4_COMPONENT_MAPPING,
         };
-        ArraySrv.Texture2DArray=new D3D12_TEX2D_ARRAY_SRV { MipLevels=1,ArraySize=CaptureSliceCount };
+        ArraySrv.Texture2DArray=new D3D12_TEX2D_ARRAY_SRV{MipLevels=1,ArraySize=CaptureSliceCount};
         this.Device.Device->CreateShaderResourceView(this.CaptureColor,&ArraySrv,this.CpuHandle(SrvCaptureColor));
         ArraySrv.Format=DXGI_FORMAT_R32_FLOAT;
         this.Device.Device->CreateShaderResourceView(this.CaptureDistance,&ArraySrv,this.CpuHandle(SrvCaptureDistance));
-        D3D12_UNORDERED_ACCESS_VIEW_DESC Uav=new(){ Format=IrradianceFormat,ViewDimension=D3D12_UAV_DIMENSION.D3D12_UAV_DIMENSION_TEXTURE2D };
+        D3D12_UNORDERED_ACCESS_VIEW_DESC Uav=new(){Format=IrradianceFormat,ViewDimension=D3D12_UAV_DIMENSION.D3D12_UAV_DIMENSION_TEXTURE2D};
         this.Device.Device->CreateUnorderedAccessView(this.IrradianceAtlas,null,&Uav,this.CpuHandle(UavIrradiance));
         Uav.Format=DistanceFormat;
         this.Device.Device->CreateUnorderedAccessView(this.DistanceAtlas,null,&Uav,this.CpuHandle(UavDistance));
@@ -357,7 +357,7 @@ internal sealed unsafe class StageGlobalIllumination:IDisposable {
         this.ClearPending=true;
     }
     private ID3D12DescriptorHeap*CreateHeap(D3D12_DESCRIPTOR_HEAP_TYPE Type,uint Count,D3D12_DESCRIPTOR_HEAP_FLAGS Flags){
-        D3D12_DESCRIPTOR_HEAP_DESC Desc=new(){ Type=Type,NumDescriptors=Count,Flags=Flags };
+        D3D12_DESCRIPTOR_HEAP_DESC Desc=new(){Type=Type,NumDescriptors=Count,Flags=Flags};
         ID3D12DescriptorHeap*Heap;
         D3D12Diagnostics.EnsureSuccess(this.Device.Device->CreateDescriptorHeap(&Desc,__uuidof<ID3D12DescriptorHeap>(),(void**)&Heap),
             "ID3D12Device::CreateDescriptorHeap","creating a global illumination descriptor heap");
@@ -398,7 +398,7 @@ internal sealed unsafe class StageGlobalIllumination:IDisposable {
         ID3D12Resource*Readback=null;
         ID3D12Fence*Fence=null;
         HANDLE Event=HANDLE.NULL;
-        try {
+        try{
             D3D12Diagnostics.EnsureSuccess(this.Device.Device->CreateCommandAllocator(D3D12_COMMAND_LIST_TYPE.D3D12_COMMAND_LIST_TYPE_DIRECT,__uuidof<ID3D12CommandAllocator>(),(void**)&Allocator),"CreateCommandAllocator","GI readback");
             D3D12Diagnostics.EnsureSuccess(this.Device.Device->CreateCommandList(0,D3D12_COMMAND_LIST_TYPE.D3D12_COMMAND_LIST_TYPE_DIRECT,Allocator,null,__uuidof<ID3D12GraphicsCommandList>(),(void**)&List),"CreateCommandList","GI readback");
             D3D12_PLACED_SUBRESOURCE_FOOTPRINT IrradianceFootprint;
@@ -418,8 +418,8 @@ internal sealed unsafe class StageGlobalIllumination:IDisposable {
             ToCopy[0]=D3D12_RESOURCE_BARRIER.InitTransition(this.IrradianceAtlas,ShaderResourceState,D3D12_RESOURCE_STATE_COPY_SOURCE);
             ToCopy[1]=D3D12_RESOURCE_BARRIER.InitTransition(this.DistanceAtlas,ShaderResourceState,D3D12_RESOURCE_STATE_COPY_SOURCE);
             List->ResourceBarrier(2,ToCopy);
-            D3D12_TEXTURE_COPY_LOCATION Destination=new(){ pResource=Readback,Type=D3D12_TEXTURE_COPY_TYPE.D3D12_TEXTURE_COPY_TYPE_PLACED_FOOTPRINT,PlacedFootprint=IrradianceFootprint };
-            D3D12_TEXTURE_COPY_LOCATION Source=new(){ pResource=this.IrradianceAtlas,Type=D3D12_TEXTURE_COPY_TYPE.D3D12_TEXTURE_COPY_TYPE_SUBRESOURCE_INDEX };
+            D3D12_TEXTURE_COPY_LOCATION Destination=new(){pResource=Readback,Type=D3D12_TEXTURE_COPY_TYPE.D3D12_TEXTURE_COPY_TYPE_PLACED_FOOTPRINT,PlacedFootprint=IrradianceFootprint};
+            D3D12_TEXTURE_COPY_LOCATION Source=new(){pResource=this.IrradianceAtlas,Type=D3D12_TEXTURE_COPY_TYPE.D3D12_TEXTURE_COPY_TYPE_SUBRESOURCE_INDEX};
             List->CopyTextureRegion(&Destination,0,0,0,&Source,null);
             Destination.PlacedFootprint=DistanceFootprint;
             Source.pResource=this.DistanceAtlas;
@@ -439,9 +439,9 @@ internal sealed unsafe class StageGlobalIllumination:IDisposable {
                 _=WaitForSingleObjectEx(Event,INFINITE,FALSE);
             }
             byte*Mapped;
-            D3D12_RANGE Range=new(){ Begin=0,End=(nuint)TotalBytes };
+            D3D12_RANGE Range=new(){Begin=0,End=(nuint)TotalBytes};
             D3D12Diagnostics.EnsureSuccess(Readback->Map(0,&Range,(void**)&Mapped),"Map","GI readback");
-            try {
+            try{
                 var Irradiance=new Vector4[IrradianceAtlasWidth*IrradianceAtlasHeight];
                 for(var Y=0;Y<IrradianceAtlasHeight;Y++){
                     var Row=(Half*)(Mapped+IrradianceFootprint.Offset+(ulong)Y*IrradianceFootprint.Footprint.RowPitch);
@@ -457,16 +457,16 @@ internal sealed unsafe class StageGlobalIllumination:IDisposable {
                     }
                 }
                 return new GlobalIlluminationReadback(Irradiance,Distance);
-            } finally {
+            }finally{
                 D3D12_RANGE NoWrite=new();
                 Readback->Unmap(0,&NoWrite);
             }
-        } finally {
-            if(Event!=HANDLE.NULL){ _=CloseHandle(Event); }
-            if(Fence!=null){ _=Fence->Release(); }
-            if(Readback!=null){ _=Readback->Release(); }
-            if(List!=null){ _=List->Release(); }
-            if(Allocator!=null){ _=Allocator->Release(); }
+        }finally{
+            if(Event!=HANDLE.NULL){_=CloseHandle(Event);}
+            if(Fence!=null){_=Fence->Release();}
+            if(Readback!=null){_=Readback->Release();}
+            if(List!=null){_=List->Release();}
+            if(Allocator!=null){_=Allocator->Release();}
         }
     }
     public void Dispose(){
@@ -482,16 +482,16 @@ internal sealed unsafe class StageGlobalIllumination:IDisposable {
             this.CaptureFrameConstants->Unmap(0,null);
             _=this.CaptureFrameConstants->Release();
         }
-        if(this.PipelineState!=null){ _=this.PipelineState->Release(); }
-        if(this.RootSignature!=null){ _=this.RootSignature->Release(); }
-        if(this.DescriptorHeap!=null){ _=this.DescriptorHeap->Release(); }
-        if(this.RtvHeap!=null){ _=this.RtvHeap->Release(); }
-        if(this.DsvHeap!=null){ _=this.DsvHeap->Release(); }
-        if(this.CaptureColor!=null){ _=this.CaptureColor->Release(); }
-        if(this.CaptureDepth!=null){ _=this.CaptureDepth->Release(); }
-        if(this.CaptureDistance!=null){ _=this.CaptureDistance->Release(); }
-        if(this.IrradianceAtlas!=null){ _=this.IrradianceAtlas->Release(); }
-        if(this.DistanceAtlas!=null){ _=this.DistanceAtlas->Release(); }
+        if(this.PipelineState!=null){_=this.PipelineState->Release();}
+        if(this.RootSignature!=null){_=this.RootSignature->Release();}
+        if(this.DescriptorHeap!=null){_=this.DescriptorHeap->Release();}
+        if(this.RtvHeap!=null){_=this.RtvHeap->Release();}
+        if(this.DsvHeap!=null){_=this.DsvHeap->Release();}
+        if(this.CaptureColor!=null){_=this.CaptureColor->Release();}
+        if(this.CaptureDepth!=null){_=this.CaptureDepth->Release();}
+        if(this.CaptureDistance!=null){_=this.CaptureDistance->Release();}
+        if(this.IrradianceAtlas!=null){_=this.IrradianceAtlas->Release();}
+        if(this.DistanceAtlas!=null){_=this.DistanceAtlas->Release();}
     }
 }
 /// <summary>プローブアトラスのテスト専用コピー（行優先。サイズは<see cref="StageGlobalIllumination"/>のアトラスに合わせる）。</summary>
@@ -511,8 +511,8 @@ internal sealed record GlobalIlluminationReadback(Vector4[]Irradiance,Vector2[]D
         var Texel=Interior(Direction,StageGlobalIllumination.DistanceTexels);
         return this.Distance[(Origin.DistanceY+1+Texel.Y)*StageGlobalIllumination.DistanceAtlasWidth+Origin.DistanceX+1+Texel.X];
     }
-    private static (int X,int Y) Interior(Vector3 Direction,int Size){
+    private static(int X,int Y)Interior(Vector3 Direction,int Size){
         var Encoded=StageGlobalIllumination.OctahedralEncode(Vector3.Normalize(Direction));
-        return (Math.Clamp((int)((Encoded.X*0.5f+0.5f)*Size),0,Size-1),Math.Clamp((int)((Encoded.Y*0.5f+0.5f)*Size),0,Size-1));
+        return(Math.Clamp((int)((Encoded.X*0.5f+0.5f)*Size),0,Size-1),Math.Clamp((int)((Encoded.Y*0.5f+0.5f)*Size),0,Size-1));
     }
 }

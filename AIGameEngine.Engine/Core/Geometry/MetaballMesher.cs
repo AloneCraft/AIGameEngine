@@ -1,17 +1,13 @@
 using System.Numerics;
-
 namespace AIGameEngine.Engine.Core.Geometry;
-
 /// <summary>メッシュ所有者のローカル座標系にある、有限の影響範囲を持つ発生源。</summary>
 public readonly record struct MetaballSource(Vector3 Center,float Radius,float Strength);
-
-public static class MetaballMesher {
+public static class MetaballMesher{
     private static readonly ProceduralMeshData Empty=new(){Positions=[],Normals=[],Indices=[]};
     // 同じ格子面を隣接セルでも同じ対角線で割り、セル境界で頂点を共有する。
-    private static ReadOnlySpan<byte> Tetrahedra=>[0,1,3,7, 0,3,2,7, 0,2,6,7, 0,6,4,7, 0,4,5,7, 0,5,1,7];
-
+    private static ReadOnlySpan<byte>Tetrahedra=>[0,1,3,7,0,3,2,7,0,2,6,7,0,6,4,7,0,4,5,7,0,5,1,7];
     /// <summary>発生源のスカラー場が Threshold 以上になる領域の境界を、外向き法線付きで生成する。</summary>
-    public static ProceduralMeshData Build(ReadOnlySpan<MetaballSource> Sources,float Threshold,int Resolution){
+    public static ProceduralMeshData Build(ReadOnlySpan<MetaballSource>Sources,float Threshold,int Resolution){
         if(Sources.IsEmpty||!float.IsFinite(Threshold)||Threshold<=0){return Empty;}
         var Emitters=new List<MetaballSource>(Sources.Length);
         var Minimum=new Vector3(float.PositiveInfinity);
@@ -27,7 +23,6 @@ public static class MetaballMesher {
         var Size=Maximum-Minimum;
         var Extent=Math.Max(Size.X,Math.Max(Size.Y,Size.Z));
         if(!float.IsFinite(Extent)||Extent<=0){return Empty;}
-
         Resolution=Math.Clamp(Resolution,8,80);
         var Step=Extent/(Resolution-2);
         if(!float.IsFinite(Step)||Step<=0){return Empty;}
@@ -50,12 +45,11 @@ public static class MetaballMesher {
                 }
             }
         }
-
-        List<Vector3> Positions=[],Normals=[];
-        List<uint> Indices=[];
-        Dictionary<(int,int),uint> Vertices=[];
-        Span<int> Corners=stackalloc int[8];
-        Span<int> Inside=stackalloc int[4],Outside=stackalloc int[4];
+        List<Vector3>Positions=[],Normals=[];
+        List<uint>Indices=[];
+        Dictionary<(int,int),uint>Vertices=[];
+        Span<int>Corners=stackalloc int[8];
+        Span<int>Inside=stackalloc int[4],Outside=stackalloc int[4];
         // 等値の格子点を一方へ寄せて、辺上の交点を格子点に重ねない。
         var Iso=MathF.BitIncrement(Threshold);
         if(!float.IsFinite(Iso)){return Empty;}
@@ -75,8 +69,7 @@ public static class MetaballMesher {
                         int Ni=0,No=0;
                         for(int J=0;J<4;J++){
                             int Sample=Corners[Sets[T+J]];
-                            if(Field[Sample]>=Iso){Inside[Ni++]=Sample;}
-                            else{Outside[No++]=Sample;}
+                            if(Field[Sample]>=Iso){Inside[Ni++]=Sample;}else{Outside[No++]=Sample;}
                         }
                         if(Ni==1){
                             Triangle(Vertex(Inside[0],Outside[0]),Vertex(Inside[0],Outside[1]),Vertex(Inside[0],Outside[2]));
@@ -93,9 +86,7 @@ public static class MetaballMesher {
             }
         }
         return Indices.Count==0?Empty:new(){Positions=[..Positions],Normals=[..Normals],Indices=[..Indices]};
-
         Vector3 Position(int Index)=>Minimum+new Vector3(Index%XCount,(Index%ZStride)/XCount,Index/ZStride)*Step;
-
         uint Vertex(int InsideSample,int OutsideSample){
             var Edge=InsideSample<OutsideSample?(InsideSample,OutsideSample):(OutsideSample,InsideSample);
             if(Vertices.TryGetValue(Edge,out var Existing)){return Existing;}
@@ -115,7 +106,6 @@ public static class MetaballMesher {
             Vertices.Add(Edge,Index);
             return Index;
         }
-
         void Triangle(uint A,uint B,uint C){
             var Cross=Vector3.Cross(Positions[(int)B]-Positions[(int)A],Positions[(int)C]-Positions[(int)A]);
             var Normal=Normals[(int)A]+Normals[(int)B]+Normals[(int)C];
@@ -125,6 +115,5 @@ public static class MetaballMesher {
             Indices.Add(C);
         }
     }
-
     private static bool IsFinite(Vector3 Value)=>float.IsFinite(Value.X)&&float.IsFinite(Value.Y)&&float.IsFinite(Value.Z);
 }

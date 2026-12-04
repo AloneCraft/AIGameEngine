@@ -1,8 +1,6 @@
 using System.Xml.Linq;
-
 namespace AIGameEngine.Authoring;
-
-internal static class GameProjectUpgrade {
+internal static class GameProjectUpgrade{
     internal static bool EnableDestruction(string ProjectPath){
         var Project=XDocument.Load(ProjectPath,LoadOptions.PreserveWhitespace);
         var Root=Project.Root??throw new InvalidDataException("プロジェクトの形式を確認してください。");
@@ -18,15 +16,13 @@ internal static class GameProjectUpgrade {
             var Group=new XElement("PropertyGroup",new XText("\n    "),new XElement("CgePlugins","Destruction"),new XText("\n  "));
             // The SDK's targets read this property during their import.
             var Before=Root.Elements("Import").FirstOrDefault(Import=>(string?)Import.Attribute("Project")=="Sdk.targets");
-            if(Before is null){Root.Add(new XText("\n  "),Group,new XText("\n"));}
-            else{Before.AddBeforeSelf(Group,new XText("\n  "));}
+            if(Before is null){Root.Add(new XText("\n  "),Group,new XText("\n"));}else{Before.AddBeforeSelf(Group,new XText("\n  "));}
         }else{
             Field.Value=Current.Length==0?"Destruction":Current.TrimEnd(';')+";Destruction";
         }
         Save(ProjectPath,Project);
         return true;
     }
-
     internal static string CreateBuildProps(){
         var Props=new XElement("Project",
             new XElement("PropertyGroup",new XElement("AigeNeedsTemplate",true)),
@@ -36,7 +32,6 @@ internal static class GameProjectUpgrade {
         EnsureAndroidVulkanCompiler(Props);
         return Props+Environment.NewLine;
     }
-
     internal static void Apply(string Directory,string Name,string Version){
         var ProjectPath=Path.Combine(Directory,Name+".csproj");
         var PropsPath=Path.Combine(Directory,"Directory.Build.props");
@@ -51,7 +46,6 @@ internal static class GameProjectUpgrade {
             throw new InvalidDataException("カスタム SDK 構成のため、自動更新できません。");
         }
         Package.SetAttributeValue("Version",Version);
-
         var Props=File.Exists(PropsPath)?XDocument.Load(PropsPath):new XDocument(new XElement("Project"));
         var SolutionPath=Path.Combine(Directory,Name+".slnx");
         var Solution=File.Exists(SolutionPath)?XDocument.Load(SolutionPath):null;
@@ -61,7 +55,7 @@ internal static class GameProjectUpgrade {
             Save(PropsPath,Props);
         }
         Save(ProjectPath,Project);
-        if(Solution?.Root is { } SolutionRoot){
+        if(Solution?.Root is{}SolutionRoot){
             var Configurations=SolutionRoot.Element("Configurations");
             if(Configurations==null){
                 Configurations=new XElement("Configurations",new XElement("Platform",new XAttribute("Name","Any CPU")));
@@ -78,8 +72,7 @@ internal static class GameProjectUpgrade {
         // 製品名を AIGameEngine にそろえる前の SDK で作ったゲームの、シーンとコードの旧名を書き換える。
         旧名の書き換え.ゲームを書き換える(Directory);
     }
-
-    private static bool EnsureAndroidVulkanCompiler(XElement Props,XElement? Project=null){
+    private static bool EnsureAndroidVulkanCompiler(XElement Props,XElement?Project=null){
         const string PackageId="Microsoft.Direct3D.DXC";
         var Packages=Props.Descendants("PackageReference").Concat(Project?.Descendants("PackageReference")??[]);
         if(Packages.Any(P=>string.Equals((string?)P.Attribute("Include"),PackageId,StringComparison.OrdinalIgnoreCase))){
@@ -91,7 +84,6 @@ internal static class GameProjectUpgrade {
                 new XAttribute("PrivateAssets","all"),new XAttribute("ExcludeAssets","all"),new XAttribute("GeneratePathProperty","true"))));
         return true;
     }
-
     private static bool EnsurePlatformPaths(XElement Props){
         var Paths=new XElement("PropertyGroup");
         if(!Props.Descendants("BaseIntermediateOutputPath").Any()){
@@ -109,16 +101,15 @@ internal static class GameProjectUpgrade {
         Props.AddFirst(Paths);
         return true;
     }
-
     private static void UpgradePlatformSettings(XElement Root,string Version){
         var PlatformProperties=new[]{"TargetFramework","RuntimeIdentifier","Platforms"};
         var Old=Root.Elements("PropertyGroup").Elements().Where(P=>PlatformProperties.Contains(P.Name.LocalName)).ToArray();
         var ExistingFramework=Old.SingleOrDefault(P=>P.Name=="TargetFramework");
         var ExistingRuntime=Old.SingleOrDefault(P=>P.Name=="RuntimeIdentifier");
         if(Old.Length!=3||Old.Select(P=>P.Name).Distinct().Count()!=3||Old.Any(P=>P.HasAttributes||P.Parent!.HasAttributes)||
-            ExistingFramework?.Value is not ("net10.0-windows10.0.19041" or "net10.0-windows10.0.19041.0")||
+            ExistingFramework?.Value is not("net10.0-windows10.0.19041"or"net10.0-windows10.0.19041.0")||
             ExistingRuntime?.Value!="win-x64"||
-            Root.Elements("PropertyGroup").Elements().Any(P=>P.Name.LocalName is "TargetFrameworks" or "CgeTargetPlatforms" or "ApplicationId")){
+            Root.Elements("PropertyGroup").Elements().Any(P=>P.Name.LocalName is"TargetFrameworks"or"CgeTargetPlatforms"or"ApplicationId")){
             throw new InvalidDataException("カスタムのプラットフォーム設定は手動で更新してください。");
         }
         var Namespace=Root.Elements("PropertyGroup").Elements("RootNamespace").Single().Value;
@@ -131,10 +122,8 @@ internal static class GameProjectUpgrade {
         Root.AddFirst(Generated.Elements("Import").Where(I=>(string?)I.Attribute("Project")=="Sdk.props"));
         Root.Add(Generated.Elements("Import").Where(I=>(string?)I.Attribute("Project")=="Sdk.targets"));
     }
-
     private static void Save(string PathName,XDocument Document){
         var Temporary=PathName+"."+Guid.NewGuid().ToString("N");
-        try{File.WriteAllText(Temporary,Document+Environment.NewLine);File.Move(Temporary,PathName,true);}
-        finally{File.Delete(Temporary);}
+        try{File.WriteAllText(Temporary,Document+Environment.NewLine);File.Move(Temporary,PathName,true);}finally{File.Delete(Temporary);}
     }
 }

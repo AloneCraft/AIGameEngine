@@ -1,5 +1,4 @@
 namespace AIGameEngine.Engine.Core.Audio;
-
 /// <summary>
 /// 選択した1つの<typeparamref name="TBackend"/>を型で指定するエントリーポイント。すべてのメンバー呼び出しはコンパイル時に
 /// <typeparamref name="TBackend"/>の静的メンバーへ解決される（実行時のバックエンド振り分けなし）。座標規約を
@@ -11,22 +10,15 @@ namespace AIGameEngine.Engine.Core.Audio;
 public static class AudioBackend<TBackend,TEngine,TVoice>
     where TBackend:struct,IAudioBackend<TEngine,TVoice>
     where TEngine:struct
-    where TVoice:struct {
+    where TVoice:struct{
     public static TEngine CreateEngine()=>TBackend.CreateEngine();
-
     public static void DestroyEngine(in TEngine Engine)=>TBackend.DestroyEngine(Engine);
-
     public static TVoice CreateVoice(in TEngine Engine,int SampleRate,int Channels)=>
         TBackend.CreateVoice(Engine,SampleRate,Channels);
-
     public static TVoice SubmitBuffer(in TVoice Voice,ReadOnlySpan<short>Samples,bool Loop)=>
         TBackend.SubmitBuffer(Voice,Samples,Loop);
-
     public static void Start(in TVoice Voice)=>TBackend.Start(Voice);
-
     public static void Stop(in TVoice Voice)=>TBackend.Stop(Voice);
-
     public static void SetVolume(in TVoice Voice,float Volume)=>TBackend.SetVolume(Voice,Volume);
-
     public static void DestroyVoice(in TVoice Voice)=>TBackend.DestroyVoice(Voice);
 }

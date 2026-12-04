@@ -1,5 +1,4 @@
 namespace AIGameEngine.Entities;
-
 /// <summary>
 /// Source Generatorが<c>IScene</c>実装クラスへ実装する(ADR-0040)。<b>ユーザーは書かない。</b>
 ///
@@ -15,7 +14,7 @@ namespace AIGameEngine.Entities;
 /// <c>MainScene.Instantiate(ref World)</c>を直接呼べる(モノモーフィック)。
 /// </para>
 /// </summary>
-public interface ISceneDefinition {
+public interface ISceneDefinition{
     static abstract AIGameEngine.Contracts.AssetKey EntityPayload{get;}
     /// <summary>このScene定義から新しい<see cref="SceneInstance"/>を構築する。</summary>
     static abstract SceneInstance Instantiate(ref World World);

@@ -6,13 +6,13 @@ namespace AIGameEngine.Import.Models;
 /// source at its own mapping gave. Bilinear with repeat addressing (the glTF default), in the stored encoding. Normal maps only reach here
 /// without rotation or mirroring, where the tangent frame does not change.
 /// </summary>
-internal static class TextureMappingBake {
+internal static class TextureMappingBake{
     internal static bool IsIdentity(InterchangeUvTransform Transform)=>
         Transform.Offset==System.Numerics.Vector2.Zero&&Transform.Scale==System.Numerics.Vector2.One&&Transform.Rotation==0f;
     /// <summary>RGBA8 rows from the top; the result has the same size.</summary>
     internal static byte[]Resample(int Width,int Height,byte[]Rgba,InterchangeUvTransform Transform){
-        if(Width<=0||Height<=0||Rgba.Length!=Width*Height*4){ throw new ArgumentException("The image is not RGBA8 of its size.",nameof(Rgba)); }
-        var (Sin,Cos)=MathF.SinCos(Transform.Rotation);
+        if(Width<=0||Height<=0||Rgba.Length!=Width*Height*4){throw new ArgumentException("The image is not RGBA8 of its size.",nameof(Rgba));}
+        var(Sin,Cos)=MathF.SinCos(Transform.Rotation);
         var Result=new byte[Rgba.Length];
         for(var Y=0;Y<Height;Y++){
             for(var X=0;X<Width;X++){

@@ -4,7 +4,7 @@ namespace AIGameEngine.Runtime.Animation;
 /// 複数のローカル姿勢を加重ミックスする。平行移動とスケールは平均し、回転は短い方の弧に沿って平均する
 ///（各回転を最初に追加した回転と同じ半球へ反転してから、合計を正規化する）。ウェイトの合計は1でなくてもよい。
 /// </summary>
-public sealed class PoseMixer {
+public sealed class PoseMixer{
     private readonly Vector3[]Translation;
     private readonly Vector3[]Scale;
     private readonly Vector4[]Rotation;
@@ -39,8 +39,7 @@ public sealed class PoseMixer {
             var Rotation=Pose[Joint].Rotation;
             if(!this.HasReference){
                 this.Reference[Joint]=Rotation;
-            }
-            else if(Quaternion.Dot(Rotation,this.Reference[Joint])<0f){
+            }else if(Quaternion.Dot(Rotation,this.Reference[Joint])<0f){
                 Rotation=Quaternion.Negate(Rotation);
             }
             this.Translation[Joint]+=Pose[Joint].Translation*Weight;
@@ -57,12 +56,12 @@ public sealed class PoseMixer {
         }
         for(var Joint=0;Joint<this.JointCount;Joint++){
             if(!(this.Total>0f)){
-                Pose[Joint]=new JointPose { Rotation=Quaternion.Identity,Scale=Vector3.One };
+                Pose[Joint]=new JointPose{Rotation=Quaternion.Identity,Scale=Vector3.One};
                 continue;
             }
             var Sum=this.Rotation[Joint];
             var Rotation=Sum.LengthSquared()>1e-12f?Quaternion.Normalize(new Quaternion(Sum.X,Sum.Y,Sum.Z,Sum.W)):Quaternion.Identity;
-            Pose[Joint]=new JointPose { Translation=this.Translation[Joint]/this.Total,Rotation=Rotation,Scale=this.Scale[Joint]/this.Total };
+            Pose[Joint]=new JointPose{Translation=this.Translation[Joint]/this.Total,Rotation=Rotation,Scale=this.Scale[Joint]/this.Total};
         }
     }
 }
@@ -71,7 +70,7 @@ public sealed class PoseMixer {
 /// <see cref="Start"/>では最後の姿勢を入力側に保持し、<see cref="Apply"/>でフェードを進めてブレンド姿勢を書き込む。
 /// アニメーショングラフの状態機械と同様、<see cref="Start"/>直後の最初の<see cref="Apply"/>でも、そのステップ分だけ既に進む。
 /// </summary>
-public sealed class PoseFade {
+public sealed class PoseFade{
     private readonly JointPose[]Source;
     private readonly JointPose[]Last;
     private float Elapsed;
@@ -80,9 +79,9 @@ public sealed class PoseFade {
         this.Source=Rest.ToArray();
         this.Last=Rest.ToArray();
     }
-    public bool Active { get; private set; }
+    public bool Active{get;private set;}
     /// <summary>カーブ適用後、出力に含まれる目標姿勢の割合（<see cref="Start"/>直後は0）。</summary>
-    public float Weight { get; private set; }
+    public float Weight{get;private set;}
     /// <summary>UEのCubicブレンドオプション。時間の割合を0～1に制限してsmoothstepを適用する。</summary>
     public static float Cubic(float Fraction){
         var Clamped=Math.Clamp(float.IsFinite(Fraction)?Fraction:0f,0f,1f);
@@ -102,8 +101,7 @@ public sealed class PoseFade {
             this.Weight=Cubic(Fraction);
             JointPose.Blend(this.Source,Target,this.Weight,Output);
             this.Active=Fraction<1f;
-        }
-        else {
+        }else{
             this.Weight=1f;
             Target[..Output.Length].CopyTo(Output);
         }

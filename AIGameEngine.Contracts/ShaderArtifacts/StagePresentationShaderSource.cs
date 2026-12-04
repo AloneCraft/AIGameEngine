@@ -1,12 +1,11 @@
 namespace AIGameEngine.Contracts.ShaderArtifacts;
-
 /// <summary>
 /// DXC の前にすべての Stage 翻訳単位へ追加する、エンジン所有のプレゼンテーション用エントリー。Stage のリソースレイアウトを共有し、ハッシュ化された ABI の一部となる。実行時にこの
 /// ソースをコンパイルすることはない。通常表示と編集用の表示では同じ画素エントリーを使い、描画定数で表示モードを切り替える。
 /// Stage グラフがビュー深度と、頂点／ピクセル間の単一インターフェースを所有する（ADR-0084）。Lumen エントリー（M0111）は PSMain と同じマテリアル入力を使い、
 /// サーフェス前処理とサーフェスキャッシュのカードを書き込む。
 /// </summary>
-public static class StagePresentationShaderSource {
+public static class StagePresentationShaderSource{
     public const string SceneEncoding="""
 float EncodeOrthographicDepth(float deviceDepth);
 float ComputeLocalShadowPaged(float3 projected, float2 uv, float4 pageTable, float shadowBias);

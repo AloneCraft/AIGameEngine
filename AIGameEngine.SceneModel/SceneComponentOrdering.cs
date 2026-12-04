@@ -5,10 +5,10 @@ using System.Linq;
 using Microsoft.CodeAnalysis;
 namespace AIGameEngine.SceneModel;
 /// <summary>Component正規化に使うカテゴリ、明示順、完全修飾型名の比較キー。</summary>
-internal readonly struct SceneComponentOrderKey(int Category,int Order,string FullyQualifiedName):IComparable<SceneComponentOrderKey> {
-    internal int Category { get; }=Category;
-    internal int Order { get; }=Order;
-    internal string FullyQualifiedName { get; }=FullyQualifiedName??throw new ArgumentNullException(nameof(FullyQualifiedName));
+internal readonly struct SceneComponentOrderKey(int Category,int Order,string FullyQualifiedName):IComparable<SceneComponentOrderKey>{
+    internal int Category{get;}=Category;
+    internal int Order{get;}=Order;
+    internal string FullyQualifiedName{get;}=FullyQualifiedName??throw new ArgumentNullException(nameof(FullyQualifiedName));
     public int CompareTo(SceneComponentOrderKey Other){
         var CategoryComparison=this.Category.CompareTo(Other.Category);
         if(CategoryComparison!=0){
@@ -19,7 +19,7 @@ internal readonly struct SceneComponentOrderKey(int Category,int Order,string Fu
     }
 }
 /// <summary>Scene Componentの順序を属性付き・未注釈の双方で同じ規則へ正規化する。</summary>
-internal static class SceneComponentOrdering {
+internal static class SceneComponentOrdering{
     private const string OrderAttributeFullyQualifiedName="global::AIGameEngine.Entities.SceneComponentOrderAttribute";
     private const int MinimumCategory=0;
     private const int GameplayCategory=6;
@@ -59,14 +59,14 @@ internal static class SceneComponentOrdering {
             Value=Integer;
             return true;
         }
-        try {
+        try{
             if(Constant.Value is not null){
                 Value=Convert.ToInt32(Constant.Value,System.Globalization.CultureInfo.InvariantCulture);
                 return true;
             }
-        } catch(InvalidCastException) {
-        } catch(FormatException) {
-        } catch(OverflowException) {
+        }catch(InvalidCastException){
+        }catch(FormatException){
+        }catch(OverflowException){
         }
         Value=0;
         return false;

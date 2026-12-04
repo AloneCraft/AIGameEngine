@@ -7,7 +7,7 @@ namespace AIGameEngine.Cge.Unreal;
 /// アニメーションの状態機械は、状態・遷移・遷移の条件式を、アニメーションのグラフは、出力から入力ポーズへさかのぼる木を書く。
 /// Blueprint以外の資産(入力の割り当て、カーブ、車輪の設定など)は、最上位のオブジェクトの属性を書く。
 /// </summary>
-public static class BlueprintLogicWriter {
+public static class BlueprintLogicWriter{
     private const int MaxExpressionDepth=12;
     /// <summary>入力の割り当て・カーブ・車輪の設定などのデータ資産は、値そのものが仕様なので、長くても切らない上限にする。</summary>
     private const int MaxValueLength=20000;
@@ -65,7 +65,7 @@ public static class BlueprintLogicWriter {
         "GraphGuid","bAllowDeletion","bAllowRenaming","CategorySorting","bCommentBubbleVisible_InDetailsPanel","bCanRenameNode","bDisplayAsDisabled",
     };
     private static void WriteProperties(StringBuilder Builder,T3dObject Object,string Indent){
-        foreach(var (Key,Value) in Object.Properties){
+        foreach(var(Key,Value)in Object.Properties){
             if(NoiseProperties.Contains(Key)){
                 continue;
             }
@@ -88,7 +88,7 @@ public static class BlueprintLogicWriter {
             WriteStateMachine(Builder,Graph,Context);
             return;
         }
-        if(Graph.Class is "AnimationGraph" or "AnimationStateGraph" or "AnimationCustomTransitionGraph"){
+        if(Graph.Class is"AnimationGraph"or"AnimationStateGraph"or"AnimationCustomTransitionGraph"){
             WritePoseTree(Builder,Nodes,Context);
             return;
         }
@@ -116,7 +116,7 @@ public static class BlueprintLogicWriter {
         return Outputs.Count==0?string.Empty:" ("+string.Join(", ",Outputs)+")";
     }
     private static void WriteStateMachine(StringBuilder Builder,T3dObject Graph,GraphContext Context){
-        var States=Graph.Children.Where(static Child=>Child.Class is "AnimStateNode" or "AnimStateConduitNode" or "AnimStateAliasNode").ToList();
+        var States=Graph.Children.Where(static Child=>Child.Class is"AnimStateNode"or"AnimStateConduitNode"or"AnimStateAliasNode").ToList();
         foreach(var State in States){
             Builder.Append("  state ").Append(StateName(State)).Append(" (").Append(State.Class).Append(")\n");
             if(State.Class=="AnimStateAliasNode"){
@@ -148,14 +148,14 @@ public static class BlueprintLogicWriter {
     private static string StateName(T3dObject State){
         var Alias=State.Property("StateAliasName").Trim('"');
         if(Alias.Length>0){
-            return "alias "+Alias;
+            return"alias "+Alias;
         }
         var Bound=State.Property("BoundGraph");
         return Bound.Length>0?T3dDocument.ShortName(Bound):State.Name;
     }
     /// <summary>アニメーションのグラフ: 出力(Root・StateResult)から入力のポーズへさかのぼり、各ノードの設定(Node=…)を添える。</summary>
     private static void WritePoseTree(StringBuilder Builder,List<T3dObject>Nodes,GraphContext Context){
-        var Roots=Nodes.Where(static Node=>Node.Class is "AnimGraphNode_Root" or "AnimGraphNode_StateResult" or "AnimGraphNode_CustomTransitionResult").ToList();
+        var Roots=Nodes.Where(static Node=>Node.Class is"AnimGraphNode_Root"or"AnimGraphNode_StateResult"or"AnimGraphNode_CustomTransitionResult").ToList();
         if(Roots.Count==0){
             Roots=Nodes.Where(static Node=>!Node.Pins.Any(static Pin=>Pin.IsOutput&&Pin.Links.Count>0)).ToList();
         }
@@ -183,7 +183,7 @@ public static class BlueprintLogicWriter {
             if(Pin.Links.Count==0){
                 continue;
             }
-            foreach(var (LinkedNode,_) in Pin.Links){
+            foreach(var(LinkedNode,_)in Pin.Links){
                 var Source=Context.Node(LinkedNode);
                 if(Source is null){
                     continue;
@@ -191,92 +191,91 @@ public static class BlueprintLogicWriter {
                 if(Pin.Category=="struct"&&Pin.SubCategoryObject.Contains("PoseLink",StringComparison.Ordinal)){
                     Builder.Append(Indent).Append("  <- ").Append(Pin.Name).Append(":\n");
                     WritePoseNode(Builder,Source,Context,Indent+"    ",Visited);
-                }
-                else {
+                }else{
                     Builder.Append(Indent).Append("  ").Append(Pin.Name).Append(" = ").Append(Context.Expression(Pin,0)).Append('\n');
                 }
             }
         }
     }
-    private sealed class GraphContext(Dictionary<string,T3dObject>ByName) {
+    private sealed class GraphContext(Dictionary<string,T3dObject>ByName){
         public T3dObject?Node(string Name)=>ByName.TryGetValue(Name,out var Node)?Node:null;
         public string Label(T3dObject Node){
             string Short(string Key)=>T3dDocument.ShortName(Node.Property(Key));
             switch(Node.Class){
-                case "K2Node_Event":
+                case"K2Node_Event":
                     var Custom=Node.Property("CustomFunctionName").Trim('"');
-                    return "event "+(Custom.Length>0?Custom:FunctionName(Node.Property("EventReference")));
-                case "K2Node_CustomEvent":
-                    return "custom event "+Node.Property("CustomFunctionName").Trim('"');
-                case "K2Node_EnhancedInputAction":
-                    return "input "+Short("InputAction");
-                case "K2Node_InputKey":
-                    return "key "+Node.Property("InputKey");
-                case "K2Node_InputAction":
-                    return "input "+Node.Property("InputActionName").Trim('"');
-                case "K2Node_InputTouch":
-                    return "touch";
-                case "K2Node_ComponentBoundEvent":
-                    return "event "+Node.Property("ComponentPropertyName")+"."+Node.Property("DelegatePropertyName");
-                case "K2Node_ActorBoundEvent":
-                    return "event "+Node.Property("DelegatePropertyName");
-                case "K2Node_FunctionEntry":
-                    return "function "+FunctionName(Node.Property("FunctionReference"));
-                case "K2Node_FunctionResult":
-                    return "return";
-                case "K2Node_CallFunction":
-                case "K2Node_CallParentFunction":
-                case "K2Node_CallArrayFunction":
-                case "K2Node_CommutativeAssociativeBinaryOperator":
-                case "K2Node_PromotableOperator":
-                case "K2Node_CallMaterialParameterCollectionFunction":
-                case "K2Node_AnimGetter":
+                    return"event "+(Custom.Length>0?Custom:FunctionName(Node.Property("EventReference")));
+                case"K2Node_CustomEvent":
+                    return"custom event "+Node.Property("CustomFunctionName").Trim('"');
+                case"K2Node_EnhancedInputAction":
+                    return"input "+Short("InputAction");
+                case"K2Node_InputKey":
+                    return"key "+Node.Property("InputKey");
+                case"K2Node_InputAction":
+                    return"input "+Node.Property("InputActionName").Trim('"');
+                case"K2Node_InputTouch":
+                    return"touch";
+                case"K2Node_ComponentBoundEvent":
+                    return"event "+Node.Property("ComponentPropertyName")+"."+Node.Property("DelegatePropertyName");
+                case"K2Node_ActorBoundEvent":
+                    return"event "+Node.Property("DelegatePropertyName");
+                case"K2Node_FunctionEntry":
+                    return"function "+FunctionName(Node.Property("FunctionReference"));
+                case"K2Node_FunctionResult":
+                    return"return";
+                case"K2Node_CallFunction":
+                case"K2Node_CallParentFunction":
+                case"K2Node_CallArrayFunction":
+                case"K2Node_CommutativeAssociativeBinaryOperator":
+                case"K2Node_PromotableOperator":
+                case"K2Node_CallMaterialParameterCollectionFunction":
+                case"K2Node_AnimGetter":
                     return FunctionName(Node.Property("FunctionReference"));
-                case "K2Node_VariableGet":
-                case "K2Node_VariableSet":
+                case"K2Node_VariableGet":
+                case"K2Node_VariableSet":
                     return FunctionName(Node.Property("VariableReference"));
-                case "K2Node_IfThenElse":
-                    return "if";
-                case "K2Node_ExecutionSequence":
-                    return "sequence";
-                case "K2Node_MacroInstance":
-                    return "macro "+MacroName(Node.Property("MacroGraphReference"));
-                case "K2Node_Timeline":
-                    return "timeline "+Node.Property("TimelineName").Trim('"');
-                case "K2Node_DynamicCast":
-                    return "cast<"+Short("TargetType")+">";
-                case "K2Node_Self":
-                    return "self";
-                case "K2Node_MakeStruct":
-                    return "make "+Short("StructType");
-                case "K2Node_BreakStruct":
-                    return "break "+Short("StructType");
-                case "K2Node_SpawnActorFromClass":
-                    return "SpawnActor";
-                case "K2Node_CreateWidget":
-                    return "CreateWidget";
-                case "K2Node_GetSubsystem":
-                    return "GetSubsystem<"+Short("CustomClass")+">";
-                case "K2Node_Select":
-                    return "select";
-                case "K2Node_SwitchEnum":
-                    return "switch "+Short("Enum");
-                case "K2Node_SwitchInteger":
-                case "K2Node_SwitchString":
-                case "K2Node_SwitchName":
-                    return "switch";
-                case "K2Node_EnumEquality":
-                    return "==";
-                case "K2Node_GetArrayItem":
-                    return "array[]";
-                case "K2Node_MakeArray":
-                    return "array";
-                case "K2Node_Literal":
+                case"K2Node_IfThenElse":
+                    return"if";
+                case"K2Node_ExecutionSequence":
+                    return"sequence";
+                case"K2Node_MacroInstance":
+                    return"macro "+MacroName(Node.Property("MacroGraphReference"));
+                case"K2Node_Timeline":
+                    return"timeline "+Node.Property("TimelineName").Trim('"');
+                case"K2Node_DynamicCast":
+                    return"cast<"+Short("TargetType")+">";
+                case"K2Node_Self":
+                    return"self";
+                case"K2Node_MakeStruct":
+                    return"make "+Short("StructType");
+                case"K2Node_BreakStruct":
+                    return"break "+Short("StructType");
+                case"K2Node_SpawnActorFromClass":
+                    return"SpawnActor";
+                case"K2Node_CreateWidget":
+                    return"CreateWidget";
+                case"K2Node_GetSubsystem":
+                    return"GetSubsystem<"+Short("CustomClass")+">";
+                case"K2Node_Select":
+                    return"select";
+                case"K2Node_SwitchEnum":
+                    return"switch "+Short("Enum");
+                case"K2Node_SwitchInteger":
+                case"K2Node_SwitchString":
+                case"K2Node_SwitchName":
+                    return"switch";
+                case"K2Node_EnumEquality":
+                    return"==";
+                case"K2Node_GetArrayItem":
+                    return"array[]";
+                case"K2Node_MakeArray":
+                    return"array";
+                case"K2Node_Literal":
                     return Short("ObjectRef");
-                case "K2Node_GetClassDefaults":
-                    return "defaults";
-                case "K2Node_AddComponent":
-                    return "AddComponent "+Short("TemplateType");
+                case"K2Node_GetClassDefaults":
+                    return"defaults";
+                case"K2Node_AddComponent":
+                    return"AddComponent "+Short("TemplateType");
                 default:
                     return Node.Class.Replace("K2Node_","").Replace("AnimGraphNode_","");
             }
@@ -286,7 +285,7 @@ public static class BlueprintLogicWriter {
             var Member=Fields.TryGetValue("MemberName",out var Name)?Name.Trim('"'):"?";
             if(Fields.TryGetValue("MemberParent",out var Parent)&&Parent.Length>0){
                 var Owner=T3dDocument.ShortName(Parent);
-                if(Owner is not ("KismetMathLibrary" or "KismetSystemLibrary" or "KismetStringLibrary" or "KismetArrayLibrary" or "GameplayStatics")){
+                if(Owner is not("KismetMathLibrary"or"KismetSystemLibrary"or"KismetStringLibrary"or"KismetArrayLibrary"or"GameplayStatics")){
                     return Owner+"::"+Member;
                 }
             }
@@ -315,8 +314,7 @@ public static class BlueprintLogicWriter {
                     if(Current.Class!="K2Node_Knot"){
                         Builder.Append(Indent).Append(this.Statement(Current)).Append('\n');
                     }
-                }
-                else {
+                }else{
                     Visited.Add(Current.Name);
                 }
                 First=false;
@@ -330,7 +328,7 @@ public static class BlueprintLogicWriter {
                 }
                 foreach(var Pin in ExecOutputs){
                     Builder.Append(Indent).Append("[").Append(Pin.Name).Append("]:\n");
-                    foreach(var (Next,_) in Pin.Links){
+                    foreach(var(Next,_)in Pin.Links){
                         var Target=this.Node(Next);
                         if(Target is null){
                             continue;
@@ -360,7 +358,7 @@ public static class BlueprintLogicWriter {
             }
             if(Node.Class=="K2Node_IfThenElse"){
                 var Condition=Node.Pins.FirstOrDefault(static Pin=>Pin.Name=="Condition");
-                return "if ("+(Condition is null?"?":this.Expression(Condition,0))+")";
+                return"if ("+(Condition is null?"?":this.Expression(Condition,0))+")";
             }
             return this.Target(Node)+this.Label(Node)+this.Arguments(Node,0);
         }
@@ -371,7 +369,7 @@ public static class BlueprintLogicWriter {
         public string Arguments(T3dObject Node,int Depth){
             var Parts=new List<string>();
             foreach(var Pin in Node.Pins){
-                if(Pin.IsOutput||Pin.IsExec||Pin.Hidden||Pin.Name is "self" or "WorldContextObject"){
+                if(Pin.IsOutput||Pin.IsExec||Pin.Hidden||Pin.Name is"self"or"WorldContextObject"){
                     continue;
                 }
                 var Value=this.Expression(Pin,Depth+1);
@@ -380,17 +378,17 @@ public static class BlueprintLogicWriter {
                 }
                 Parts.Add(Pin.Name+"="+Value);
             }
-            return "("+string.Join(", ",Parts)+")";
+            return"("+string.Join(", ",Parts)+")";
         }
         /// <summary>入力ピンの値。つながっていれば、相手のノードを式にする(純粋なら展開、実行ノードなら「ノード.ピン」)。</summary>
         public string Expression(T3dPin?Pin,int Depth){
             if(Pin is null){
-                return "?";
+                return"?";
             }
             if(Pin.Links.Count==0){
                 return Pin.DefaultValue;
             }
-            var (SourceName,SourcePinId)=Pin.Links[0];
+            var(SourceName,SourcePinId)=Pin.Links[0];
             var Source=this.Node(SourceName);
             if(Source is null){
                 return SourceName;
@@ -404,9 +402,9 @@ public static class BlueprintLogicWriter {
                 return this.Label(Source)+"(…)";
             }
             if(!IsPure(Source)){
-                return "{"+this.Label(Source)+"}."+PinName;
+                return"{"+this.Label(Source)+"}."+PinName;
             }
-            if(Source.Class is "K2Node_VariableGet" or "K2Node_Self" or "K2Node_Literal"){
+            if(Source.Class is"K2Node_VariableGet"or"K2Node_Self"or"K2Node_Literal"){
                 return this.Target(Source)+this.Label(Source);
             }
             var Outputs=Source.Pins.Count(static Candidate=>Candidate.IsOutput&&!Candidate.Hidden);

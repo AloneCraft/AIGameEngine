@@ -6,17 +6,14 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.FileProviders;
 using Microsoft.Extensions.Hosting;
 using Microsoft.AspNetCore.Http;
-
 namespace AIGameEngine.Studio;
-
-internal sealed class BrowserGamePreview(WebApplication Host,string Url,PhysicalFileProvider Files,BrowserStudioPlaytest? Playtest):IAsyncDisposable {
+internal sealed class BrowserGamePreview(WebApplication Host,string Url,PhysicalFileProvider Files,BrowserStudioPlaytest?Playtest):IAsyncDisposable{
     internal string Url{get;}=Url;
-
-    internal static async Task<BrowserGamePreview> Start(string Root,CancellationToken Token,bool ServeStudio=false,int Port=0,string? ProjectPath=null){
+    internal static async Task<BrowserGamePreview>Start(string Root,CancellationToken Token,bool ServeStudio=false,int Port=0,string?ProjectPath=null){
         if(!File.Exists(Path.Combine(Root,"index.html"))){throw new FileNotFoundException("発行したブラウザー版の index.html が見つかりません。",Root);}
         var Files=new PhysicalFileProvider(Root);
-        WebApplication? Host=null;
-        BrowserStudioPlaytest? Playtest=null;
+        WebApplication?Host=null;
+        BrowserStudioPlaytest?Playtest=null;
         try{
             var Types=new FileExtensionContentTypeProvider();
             Types.Mappings[".wasm"]="application/wasm";
@@ -37,9 +34,8 @@ internal sealed class BrowserGamePreview(WebApplication Host,string Url,Physical
                     OnPrepareResponse=Response=>Response.Context.Response.Headers["Cache-Control"]="no-store"
                 });
             }
-            if(ProjectPath==null){UseFiles(Host);}
-            else{
-                Host.Use(async (Context,Next)=>{
+            if(ProjectPath==null){UseFiles(Host);}else{
+                Host.Use(async(Context,Next)=>{
                     if(Context.Request.Host.Host!="127.0.0.1"){Context.Response.StatusCode=404;return;}
                     await Next(Context);
                 });
@@ -55,14 +51,10 @@ internal sealed class BrowserGamePreview(WebApplication Host,string Url,Physical
             throw;
         }
     }
-
     public async ValueTask DisposeAsync(){
-        try{await Host.StopAsync().ConfigureAwait(false);}
-        finally{
-            try{await Host.DisposeAsync().ConfigureAwait(false);}
-            finally{
-                try{if(Playtest!=null){await Playtest.DisposeAsync().ConfigureAwait(false);}}
-                finally{Files.Dispose();}
+        try{await Host.StopAsync().ConfigureAwait(false);}finally{
+            try{await Host.DisposeAsync().ConfigureAwait(false);}finally{
+                try{if(Playtest!=null){await Playtest.DisposeAsync().ConfigureAwait(false);}}finally{Files.Dispose();}
             }
         }
     }

@@ -1,14 +1,14 @@
 using System.Numerics;
 namespace AIGameEngine.Engine.Rendering.Pipeline;
 /// <summary>発光三角形をオブジェクトあたり最大16個の決定論的な長方形パッチに変換する。クラスタリング前に三角形を法線、位置、面積、元のインデックスの順に並べるため、同じインポート済みメッシュからは常に同じ結果になる。</summary>
-public static class EmissivePatchBuilder {
+public static class EmissivePatchBuilder{
     private const float MinimumAreaSquareMeters=1e-8f;
-    public static IReadOnlyList<EmissivePatch> Build(EmissivePatchBuildInput Input){
+    public static IReadOnlyList<EmissivePatch>Build(EmissivePatchBuildInput Input){
         ArgumentNullException.ThrowIfNull(Input);
         Validate(Input);
         Vector3 EmissiveNits=Input.EmissiveNits*Input.EmissiveTextureLuminanceScale;
         if(EmissiveNits.X<=0f&&EmissiveNits.Y<=0f&&EmissiveNits.Z<=0f){
-            return [];
+            return[];
         }
         List<EmissiveTriangle>Triangles=[];
         for(var Index=0;Index<Input.Indices.Count;Index+=3){
@@ -24,7 +24,7 @@ public static class EmissivePatchBuilder {
                 Index/3,A,B,C,Vector3.Normalize(Cross),DoubleArea*0.5f));
         }
         if(Triangles.Count==0){
-            return [];
+            return[];
         }
         Triangles.Sort(EmissiveTriangleComparer.Instance);
         int PatchCount=Math.Min(Input.MaxPatches,Triangles.Count);
@@ -39,7 +39,7 @@ public static class EmissivePatchBuilder {
         return Patches;
     }
     private static EmissivePatch BuildPatch(
-        IReadOnlyList<EmissiveTriangle> Triangles,
+        IReadOnlyList<EmissiveTriangle>Triangles,
         int Start,
         int End,
         Vector3 LinearRgb,
@@ -68,7 +68,7 @@ public static class EmissivePatchBuilder {
         float MaximumUp=float.NegativeInfinity;
         for(var Index=Start;Index<End;Index++){
             EmissiveTriangle Triangle=Triangles[Index];
-            ExpandBounds(Triangle.A); ExpandBounds(Triangle.B); ExpandBounds(Triangle.C);
+            ExpandBounds(Triangle.A);ExpandBounds(Triangle.B);ExpandBounds(Triangle.C);
         }
         float CenterRight=(MinimumRight+MaximumRight)*0.5f;
         float CenterUp=(MinimumUp+MaximumUp)*0.5f;
@@ -118,10 +118,10 @@ public static class EmissivePatchBuilder {
         Vector3 B,
         Vector3 C,
         Vector3 Forward,
-        float Area) {
+        float Area){
         public Vector3 Centroid=>(this.A+this.B+this.C)/3f;
     }
-    private sealed class EmissiveTriangleComparer:IComparer<EmissiveTriangle> {
+    private sealed class EmissiveTriangleComparer:IComparer<EmissiveTriangle>{
         public static readonly EmissiveTriangleComparer Instance=new();
         public int Compare(EmissiveTriangle Left,EmissiveTriangle Right){
             int Result=CompareVector(Left.Forward,Right.Forward);

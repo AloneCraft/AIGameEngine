@@ -3,17 +3,14 @@ using System.Text;
 using System.Text.Json;
 using AIGameEngine.Contracts;
 using MessagePack;
-
 namespace AIGameEngine.Entities;
-
-public static partial class EcsSnapshotArtifactCodec {
+public static partial class EcsSnapshotArtifactCodec{
     // 64 bit 整数や IEEE 浮動小数点で表せない値も、元の数値表現のまま保持する。
     private const sbyte ExactNumberExtension=1;
     private const int MaximumComponentBytes=64*1024*1024;
     private const int MaximumValueDepth=64;
     private static readonly UTF8Encoding SnapshotUtf8=new(false,true);
-
-    private static byte[] WriteMessagePack(ulong Tick,string StateHash,string EventHash,WorldCellId[] Cells,EcsSnapshotEntityData[] Entities){
+    private static byte[]WriteMessagePack(ulong Tick,string StateHash,string EventHash,WorldCellId[]Cells,EcsSnapshotEntityData[]Entities){
         var Buffer=new ArrayBufferWriter<byte>();
         var Writer=new MessagePackWriter(Buffer);
         Writer.WriteArrayHeader(5);
@@ -43,7 +40,6 @@ public static partial class EcsSnapshotArtifactCodec {
         Writer.Flush();
         return Buffer.WrittenSpan.ToArray();
     }
-
     private static void WriteComponentValue(ref MessagePackWriter Writer,JsonElement Value){
         switch(Value.ValueKind){
             case JsonValueKind.Object:
@@ -59,9 +55,7 @@ public static partial class EcsSnapshotArtifactCodec {
                 break;
             case JsonValueKind.String:Writer.Write(Value.GetString());break;
             case JsonValueKind.Number:
-                if(Value.TryGetInt64(out var Signed)&&Signed!=0){Writer.Write(Signed);}
-                else if(Value.TryGetUInt64(out var Unsigned)&&Value.GetRawText()!="-0"){Writer.Write(Unsigned);}
-                else{Writer.WriteExtensionFormat(new ExtensionResult(ExactNumberExtension,SnapshotUtf8.GetBytes(Value.GetRawText())));}
+                if(Value.TryGetInt64(out var Signed)&&Signed!=0){Writer.Write(Signed);}else if(Value.TryGetUInt64(out var Unsigned)&&Value.GetRawText()!="-0"){Writer.Write(Unsigned);}else{Writer.WriteExtensionFormat(new ExtensionResult(ExactNumberExtension,SnapshotUtf8.GetBytes(Value.GetRawText())));}
                 break;
             case JsonValueKind.True:Writer.Write(true);break;
             case JsonValueKind.False:Writer.Write(false);break;
@@ -69,8 +63,7 @@ public static partial class EcsSnapshotArtifactCodec {
             default:throw new InvalidDataException("Unsupported snapshot value.");
         }
     }
-
-    private static bool TryReadMessagePack(byte[] Payload,string Schema,out EcsSnapshotDocument? Document,out EcsSnapshotError Error){
+    private static bool TryReadMessagePack(byte[]Payload,string Schema,out EcsSnapshotDocument?Document,out EcsSnapshotError Error){
         Document=null;
         try{
             var Reader=new MessagePackReader(Payload.AsMemory());
@@ -135,35 +128,29 @@ public static partial class EcsSnapshotArtifactCodec {
             return false;
         }
     }
-
     private static void ExpectArray(ref MessagePackReader Reader,int Size){
         if(Reader.ReadArrayHeader()!=Size){throw new InvalidDataException("Snapshot record has an unexpected field count.");}
     }
-
     private static int ReadArrayCount(ref MessagePackReader Reader,int Limit)=>CheckCount(ref Reader,Reader.ReadArrayHeader(),Limit,1);
-
     private static int CheckCount(ref MessagePackReader Reader,int Count,int Limit,int MinimumBytes){
         if(Count<0||Count>Limit||(long)Count*MinimumBytes>Reader.Sequence.Length-Reader.Consumed){
             throw new InvalidDataException("Snapshot collection count exceeds the payload or its limit.");
         }
         return Count;
     }
-
     private static string ReadHash(ref MessagePackReader Reader){
         var Bytes=Reader.ReadBytes();
-        if(Bytes is not {Length:32} HashBytes){throw new InvalidDataException("Snapshot hash must contain exactly 32 bytes.");}
+        if(Bytes is not{Length:32}HashBytes){throw new InvalidDataException("Snapshot hash must contain exactly 32 bytes.");}
         return Convert.ToHexString(HashBytes.FirstSpan).ToLowerInvariant();
     }
-
     private static string ReadText(ref MessagePackReader Reader,int Limit){
         var Bytes=Reader.ReadStringSequence();
-        if(Bytes is not { } Text||Text.Length>Limit){throw new InvalidDataException("Snapshot text is absent or exceeds its limit.");}
+        if(Bytes is not{}Text||Text.Length>Limit){throw new InvalidDataException("Snapshot text is absent or exceeds its limit.");}
         return SnapshotUtf8.GetString(Text.FirstSpan);
     }
-
     private static void ReadComponentValue(ref MessagePackReader Reader,Utf8JsonWriter Json,int Depth){
         var Type=Reader.NextMessagePackType;
-        if(Depth>=MaximumValueDepth&&Type is (MessagePackType.Map or MessagePackType.Array)){
+        if(Depth>=MaximumValueDepth&&Type is(MessagePackType.Map or MessagePackType.Array)){
             throw new InvalidDataException("Snapshot component exceeds the maximum nesting depth.");
         }
         switch(Type){
@@ -184,12 +171,11 @@ public static partial class EcsSnapshotArtifactCodec {
                 break;
             case MessagePackType.String:Json.WriteStringValue(ReadText(ref Reader,MaximumComponentBytes));break;
             case MessagePackType.Integer:
-                if(Reader.NextCode>=0xe0||Reader.NextCode is >=0xd0 and <=0xd3){Json.WriteNumberValue(Reader.ReadInt64());}
-                else{Json.WriteNumberValue(Reader.ReadUInt64());}
+                if(Reader.NextCode>=0xe0||Reader.NextCode is>=0xd0 and<=0xd3){Json.WriteNumberValue(Reader.ReadInt64());}else{Json.WriteNumberValue(Reader.ReadUInt64());}
                 break;
             case MessagePackType.Extension:
                 var Exact=Reader.ReadExtensionFormat();
-                if(Exact.TypeCode!=ExactNumberExtension||Exact.Data.Length is <1 or >128){throw new InvalidDataException("Snapshot numeric extension is invalid.");}
+                if(Exact.TypeCode!=ExactNumberExtension||Exact.Data.Length is<1 or>128){throw new InvalidDataException("Snapshot numeric extension is invalid.");}
                 var Number=new Utf8JsonReader(Exact.Data.FirstSpan);
                 if(!Number.Read()||Number.TokenType!=JsonTokenType.Number||Number.BytesConsumed!=Exact.Data.Length){
                     throw new InvalidDataException("Snapshot numeric extension must contain exactly one number.");

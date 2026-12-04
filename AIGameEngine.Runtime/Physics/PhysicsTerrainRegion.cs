@@ -3,35 +3,32 @@ using AIGameEngine.Entities;
 using AIGameEngine.Numerics;
 using AIGameEngine.Numerics.World;
 using AIGameEngine.Numerics.World.Terrain;
-
 namespace AIGameEngine.Runtime.Physics;
-
 /// <summary>一つの参照枠で、掃引範囲に対応する地形セルの物理登録を管理する。</summary>
-public sealed class PhysicsTerrainRegion:IDisposable {
-    private readonly record struct RegisteredCell(Entity Entity,string? OwnedAsset);
+public sealed class PhysicsTerrainRegion:IDisposable{
+    private readonly record struct RegisteredCell(Entity Entity,string?OwnedAsset);
     private readonly PhysicsDomainRegistry Registry;
     internal readonly ReferenceFrameId Frame;
     private readonly TerrainSettings Settings;
     private readonly ITerrainHeightField Heights;
     private readonly string AssetPrefix;
-    private readonly Func<TerrainCellKey,Entity> EntityForCell;
+    private readonly Func<TerrainCellKey,Entity>EntityForCell;
     private readonly PhysicsMaterial Material;
-    private readonly (ReferenceFrameId Frame,Entity Body)? Receiver;
-    private readonly TerrainCell[] Selection;
-    private readonly TerrainCells.CollisionBoundsCache? BoundsCache;
-    private readonly Dictionary<TerrainCellKey,RegisteredCell> Active=[];
-    private readonly Dictionary<TerrainCellKey,RegisteredCell> Pending=[];
-    private readonly HashSet<TerrainCellKey> Wanted=[];
-    private readonly List<TerrainCell> OrderedSelection=[];
-    private readonly List<TerrainCellKey> Retired=[];
-    private readonly HashSet<string> ReleasedShapes=new(StringComparer.Ordinal);
-    private (Func<ReferenceFrameSnapshot> ReadFrames,Func<ReadOnlyMemory<Entity>> ReadBodies,LogicalScalar Padding)? FixedStep;
+    private readonly(ReferenceFrameId Frame,Entity Body)?Receiver;
+    private readonly TerrainCell[]Selection;
+    private readonly TerrainCells.CollisionBoundsCache?BoundsCache;
+    private readonly Dictionary<TerrainCellKey,RegisteredCell>Active=[];
+    private readonly Dictionary<TerrainCellKey,RegisteredCell>Pending=[];
+    private readonly HashSet<TerrainCellKey>Wanted=[];
+    private readonly List<TerrainCell>OrderedSelection=[];
+    private readonly List<TerrainCellKey>Retired=[];
+    private readonly HashSet<string>ReleasedShapes=new(StringComparer.Ordinal);
+    private(Func<ReferenceFrameSnapshot>ReadFrames,Func<ReadOnlyMemory<Entity>>ReadBodies,LogicalScalar Padding)?FixedStep;
     private bool Disposed;
-
     /// <summary>セルの Entity ID とアセット接頭辞をこの領域用に予約する。レジストリより先に破棄する。</summary>
     public PhysicsTerrainRegion(PhysicsDomainRegistry Registry,ReferenceFrameId Frame,TerrainSettings Settings,
-        ITerrainHeightField Heights,string AssetPrefix,Func<TerrainCellKey,Entity> EntityForCell,
-        int Capacity,PhysicsMaterial Material,(ReferenceFrameId Frame,Entity Body)? Receiver=null){
+        ITerrainHeightField Heights,string AssetPrefix,Func<TerrainCellKey,Entity>EntityForCell,
+        int Capacity,PhysicsMaterial Material,(ReferenceFrameId Frame,Entity Body)?Receiver=null){
         ArgumentNullException.ThrowIfNull(Registry);
         ArgumentNullException.ThrowIfNull(Settings);
         ArgumentNullException.ThrowIfNull(Heights);
@@ -52,13 +49,11 @@ public sealed class PhysicsTerrainRegion:IDisposable {
             this.BoundsCache=new(Settings,Math.Clamp(Capacity,16,256)*4);
         }
     }
-
     public int ActiveCellCount=>this.Active.Count;
-    public (ulong Tick,PhysicsUpdateStatus Status)? LastFixedStepSynchronization { get;private set; }
-    internal ReferenceFrameSnapshot? ReactionFrames { get;private set; }
-
+    public(ulong Tick,PhysicsUpdateStatus Status)?LastFixedStepSynchronization{get;private set;}
+    internal ReferenceFrameSnapshot?ReactionFrames{get;private set;}
     /// <summary>実行中の固定ティックで、物理積分の前にセルを事前同期する。失敗時は前回登録を使い、結果を公開する。</summary>
-    public void AttachToFixedStep(Func<ReferenceFrameSnapshot> ReadFrames,Func<ReadOnlyMemory<Entity>> ReadBodies,LogicalScalar Padding=default){
+    public void AttachToFixedStep(Func<ReferenceFrameSnapshot>ReadFrames,Func<ReadOnlyMemory<Entity>>ReadBodies,LogicalScalar Padding=default){
         ObjectDisposedException.ThrowIf(this.Disposed,this);
         ArgumentNullException.ThrowIfNull(ReadFrames);
         ArgumentNullException.ThrowIfNull(ReadBodies);
@@ -66,52 +61,45 @@ public sealed class PhysicsTerrainRegion:IDisposable {
         this.Registry.RegisterFixedStepTerrain(this);
         this.FixedStep=(ReadFrames,ReadBodies,Padding);
     }
-
     /// <summary>固定ティックによる同期を止める。登録済みセルは手動同期か破棄まで保持する。</summary>
     public void DetachFromFixedStep(){
         if(!this.FixedStep.HasValue){return;}
         this.FixedStep=null;
         this.Registry.UnregisterFixedStepTerrain(this);
     }
-
     internal void SynchronizeFixedStep(ulong Tick,LogicalScalar Duration){
-        if(this.FixedStep is not { } Binding){return;}
+        if(this.FixedStep is not{}Binding){return;}
         var Status=this.SynchronizeForBodiesAtTick(Binding.ReadFrames(),Binding.ReadBodies().Span,Tick,Duration,Binding.Padding);
         this.LastFixedStepSynchronization=(Tick,Status);
     }
-
     /// <summary>同じ参照枠の動的剛体を予測する。予約コマンドや反発による追加移動は余裕幅で指定する。</summary>
     public PhysicsUpdateStatus SynchronizeForBody(ReferenceFrameSnapshot Frames,Entity Body,
         LogicalScalar Duration,LogicalScalar Padding=default)=>
         this.SynchronizeForBodies(Frames,[Body],Duration,Padding);
-
     /// <summary>指定したティックのテレポート、力、力積、速度設定を含めて剛体の移動を予測する。</summary>
     public PhysicsUpdateStatus SynchronizeForBodyAtTick(ReferenceFrameSnapshot Frames,Entity Body,ulong Tick,
         LogicalScalar Duration,LogicalScalar Padding=default)=>
         this.SynchronizeForBodiesAtTick(Frames,[Body],Tick,Duration,Padding);
-
     /// <summary>同じ参照枠の剛体に必要なセルを一括で同期する。空の入力は登録をすべて外す。</summary>
-    public PhysicsUpdateStatus SynchronizeForBodies(ReferenceFrameSnapshot Frames,ReadOnlySpan<Entity> Bodies,
+    public PhysicsUpdateStatus SynchronizeForBodies(ReferenceFrameSnapshot Frames,ReadOnlySpan<Entity>Bodies,
         LogicalScalar Duration,LogicalScalar Padding=default)=>
         this.SynchronizeForBodies(Frames,Bodies,Duration,Padding,null);
-
     /// <summary>指定したティックのテレポート、力、力積、速度設定を含め、必要なセルを一括で同期する。</summary>
-    public PhysicsUpdateStatus SynchronizeForBodiesAtTick(ReferenceFrameSnapshot Frames,ReadOnlySpan<Entity> Bodies,ulong Tick,
+    public PhysicsUpdateStatus SynchronizeForBodiesAtTick(ReferenceFrameSnapshot Frames,ReadOnlySpan<Entity>Bodies,ulong Tick,
         LogicalScalar Duration,LogicalScalar Padding=default)=>
         this.SynchronizeForBodies(Frames,Bodies,Duration,Padding,Tick);
-
-    private PhysicsUpdateStatus SynchronizeForBodies(ReferenceFrameSnapshot Frames,ReadOnlySpan<Entity> Bodies,
-        LogicalScalar Duration,LogicalScalar Padding,ulong? CommandTick){
+    private PhysicsUpdateStatus SynchronizeForBodies(ReferenceFrameSnapshot Frames,ReadOnlySpan<Entity>Bodies,
+        LogicalScalar Duration,LogicalScalar Padding,ulong?CommandTick){
         ObjectDisposedException.ThrowIf(this.Disposed,this);
         ArgumentNullException.ThrowIfNull(Frames);
         if(!Frames.Contains(this.Frame)||Duration<=LogicalScalar.Zero||Padding<LogicalScalar.Zero){
             return PhysicsUpdateStatus.InvalidInput;
         }
         this.RefreshReactionFrames(Frames);
-        FrameDynamics? Snapshot=Frames.TryGetFrameDynamics(this.Frame,out var Dynamics)?Dynamics:null;
+        FrameDynamics?Snapshot=Frames.TryGetFrameDynamics(this.Frame,out var Dynamics)?Dynamics:null;
         var Domain=this.Registry.Get(this.Frame);
         var World=Domain.MutableWorld;
-        var Commands=CommandTick is { } Tick&&Bodies.Length>0
+        var Commands=CommandTick is{}Tick&&Bodies.Length>0
             ?World.Commands.Pending.Where(Entry=>Entry.TargetTick==Tick
                 &&Entry.Payload.Type is PhysicsCommandType.Force or PhysicsCommandType.ForceAtPoint
                     or PhysicsCommandType.Impulse or PhysicsCommandType.SetVelocity or PhysicsCommandType.Teleport)
@@ -125,7 +113,7 @@ public sealed class PhysicsTerrainRegion:IDisposable {
             }
             if(Bodies.Length>1){
                 // 入力順に依存せず、地形の四分木と同じ順序でセルを登録する。
-                this.OrderedSelection.Sort(static (A,B)=>{
+                this.OrderedSelection.Sort(static(A,B)=>{
                     var Face=A.Key.Face.CompareTo(B.Key.Face);
                     if(Face!=0){return Face;}
                     var DifferentX=A.Key.X^B.Key.X;
@@ -140,7 +128,6 @@ public sealed class PhysicsTerrainRegion:IDisposable {
             this.OrderedSelection.Clear();
         }
     }
-
     /// <summary>新規セルを先に同期し、全件が成功した時点で範囲外のセルを外す。</summary>
     public PhysicsUpdateStatus Synchronize(ReferenceFrameSnapshot Frames,Logical.Vector3 Minimum,Logical.Vector3 Maximum){
         ObjectDisposedException.ThrowIf(this.Disposed,this);
@@ -154,16 +141,14 @@ public sealed class PhysicsTerrainRegion:IDisposable {
             this.OrderedSelection.Clear();
         }
     }
-
     private void RefreshReactionFrames(ReferenceFrameSnapshot Frames){
         // セルの選択が容量を超えても、既存セルが受けた力積は現在の軸で変換する。
-        if(this.Receiver is { } Owner&&this.Registry.CanRouteTerrainReaction(Frames,this.Frame,Owner.Frame,Owner.Body)){
+        if(this.Receiver is{}Owner&&this.Registry.CanRouteTerrainReaction(Frames,this.Frame,Owner.Frame,Owner.Body)){
             this.ReactionFrames=Frames;
         }
     }
-
     private bool Select(Logical.Vector3 Minimum,Logical.Vector3 Maximum){
-        var Found=this.BoundsCache is { } Cache
+        var Found=this.BoundsCache is{}Cache
             ?Cache.TrySelect(Minimum,Maximum,this.Selection,out var Count)
             :TerrainCells.TrySelectCollisionCells(this.Settings,Minimum,Maximum,this.Selection,out Count);
         if(!Found){return false;}
@@ -175,7 +160,6 @@ public sealed class PhysicsTerrainRegion:IDisposable {
         }
         return true;
     }
-
     private PhysicsUpdateStatus ApplySelection(ReferenceFrameSnapshot Frames,PhysicsDomainRuntime Domain){
         var World=Domain.MutableWorld;
         try{
@@ -195,7 +179,7 @@ public sealed class PhysicsTerrainRegion:IDisposable {
                 Body=Body with{Collider=Collider};
                 var Registered=false;
                 try{
-                    var Status=this.Receiver is { } Owner
+                    var Status=this.Receiver is{}Owner
                         ?this.Registry.SynchronizeMovingTerrainCell(this.Frame,Body,Frames,this.Frame,Owner.Frame,Owner.Body,this)
                         :this.Registry.SynchronizeTerrainCell(this.Frame,Body,Frames,this.Frame);
                     if(Status!=PhysicsUpdateStatus.Success){return Status;}
@@ -223,12 +207,10 @@ public sealed class PhysicsTerrainRegion:IDisposable {
             this.Retired.Clear();
         }
     }
-
     private void Remove(in RegisteredCell Cell){
         this.Registry.RemoveTerrainCell(this.Frame,Cell.Entity);
-        if(Cell.OwnedAsset is { } Id){this.ReleasedShapes.Add(Id);}
+        if(Cell.OwnedAsset is{}Id){this.ReleasedShapes.Add(Id);}
     }
-
     public void Dispose(){
         if(this.Disposed){return;}
         this.DetachFromFixedStep();

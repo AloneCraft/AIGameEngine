@@ -10,7 +10,7 @@ namespace AIGameEngine.Engine.Rendering.Streaming;
 /// 使わない索引の残りは、塊の最後の索引で埋める（頂点シェーダーは索引の数より後ろを最後の角として描き、面積 0 の三角形になる）。
 /// 頂点を枠にまとめずに区画へ分けるのは、頂点の数が塊ごとに大きく違うため（65,024 三角形の球で平均 92、最大 199。最大にそろえると全部を置いて元の 3.6 倍になった）。
 /// </summary>
-public sealed class VirtualGeometrySlotLayout {
+public sealed class VirtualGeometrySlotLayout{
     /// <summary>索引の枠 1 つの索引の数（塊の三角形の上限 × 3）。</summary>
     public const int IndicesPerSlot=StageVirtualGeometryCreateInfo.MaxTrianglesPerCluster*3;
     /// <summary>頂点の区画 1 つの頂点の数。</summary>
@@ -27,11 +27,11 @@ public sealed class VirtualGeometrySlotLayout {
         this.LocalVertexCount=LocalVertexCount;
         this.LocalIndices=LocalIndices;
         this.TotalBlockCount=0;
-        for(var Cluster=0;Cluster<Clusters.Length;Cluster++){ this.TotalBlockCount+=this.BlockCount(Cluster); }
+        for(var Cluster=0;Cluster<Clusters.Length;Cluster++){this.TotalBlockCount+=this.BlockCount(Cluster);}
     }
     public int ClusterCount=>this.Clusters.Length;
     /// <summary>全部の塊を置くのに要る頂点の区画の数。</summary>
-    public int TotalBlockCount { get; }
+    public int TotalBlockCount{get;}
     /// <summary>塊 <paramref name="Cluster"/> が使う頂点の数。</summary>
     public int VertexCount(int Cluster)=>this.LocalVertexCount[Cluster];
     /// <summary>塊 <paramref name="Cluster"/> が使う頂点の区画の数。</summary>
@@ -53,7 +53,7 @@ public sealed class VirtualGeometrySlotLayout {
             FirstLocalVertex[Index]=LocalVertices.Count;
             for(var Corner=Cluster.FirstIndex;Corner<Cluster.FirstIndex+Cluster.IndexCount;Corner++){
                 var Vertex=Info.Indices[Corner];
-                if(Vertex>=(uint)Info.Vertices.Length){ throw new ArgumentException($"Cluster {Index} refers outside the vertices.",nameof(Info)); }
+                if(Vertex>=(uint)Info.Vertices.Length){throw new ArgumentException($"Cluster {Index} refers outside the vertices.",nameof(Info));}
                 if(!Local.TryGetValue(Vertex,out var Number)){
                     Number=(uint)Local.Count;
                     Local.Add(Vertex,Number);
@@ -67,7 +67,7 @@ public sealed class VirtualGeometrySlotLayout {
     }
     /// <summary>塊 <paramref name="Cluster"/> の <paramref name="Block"/> 番目の区画の頂点（<see cref="VerticesPerBlock"/> 個）を書く。使わない頂点は 0。</summary>
     public void WriteBlock(int Cluster,int Block,Span<StageVirtualGeometryVertex>Destination){
-        if(Destination.Length!=VerticesPerBlock){ throw new ArgumentException("The destination does not match the block size.",nameof(Destination)); }
+        if(Destination.Length!=VerticesPerBlock){throw new ArgumentException("The destination does not match the block size.",nameof(Destination));}
         ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual((uint)Block,(uint)this.BlockCount(Cluster),nameof(Block));
         var First=Block*VerticesPerBlock;
         var Count=Math.Min(VerticesPerBlock,this.LocalVertexCount[Cluster]-First);
@@ -79,8 +79,8 @@ public sealed class VirtualGeometrySlotLayout {
     /// （<see cref="BlockCount"/> 個）。索引は置き場の頂点の位置を指す。使わない索引は最後の索引で埋める。
     /// </summary>
     public void WriteIndices(int Cluster,ReadOnlySpan<int>Blocks,Span<uint>Destination){
-        if(Destination.Length!=IndicesPerSlot){ throw new ArgumentException("The destination does not match the slot size.",nameof(Destination)); }
-        if(Blocks.Length!=this.BlockCount(Cluster)){ throw new ArgumentException($"Cluster {Cluster} needs {this.BlockCount(Cluster)} blocks.",nameof(Blocks)); }
+        if(Destination.Length!=IndicesPerSlot){throw new ArgumentException("The destination does not match the slot size.",nameof(Destination));}
+        if(Blocks.Length!=this.BlockCount(Cluster)){throw new ArgumentException($"Cluster {Cluster} needs {this.BlockCount(Cluster)} blocks.",nameof(Blocks));}
         var Source=this.Clusters[Cluster];
         var Local=this.LocalIndices.AsSpan((int)Source.FirstIndex,(int)Source.IndexCount);
         for(var Corner=0;Corner<Local.Length;Corner++){
@@ -90,5 +90,5 @@ public sealed class VirtualGeometrySlotLayout {
         Destination[Local.Length..].Fill(Destination[Local.Length-1]);
     }
     /// <summary>塊 <paramref name="Cluster"/> の索引を索引の枠 <paramref name="Slot"/> に置いたときの、塊の表の 1 件（FirstIndex だけが変わる）。</summary>
-    public StageVirtualGeometryCluster SlotCluster(int Cluster,int Slot)=>this.Clusters[Cluster] with{ FirstIndex=checked((uint)(Slot*IndicesPerSlot)) };
+    public StageVirtualGeometryCluster SlotCluster(int Cluster,int Slot)=>this.Clusters[Cluster]with{FirstIndex=checked((uint)(Slot*IndicesPerSlot))};
 }

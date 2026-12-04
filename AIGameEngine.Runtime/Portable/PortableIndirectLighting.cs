@@ -1,43 +1,38 @@
 using System.Numerics;
 using AIGameEngine.Engine.Rendering;
 using AIGameEngine.Numerics;
-
 namespace AIGameEngine.Runtime.Portable;
-
 /// <summary>カメラ相対の三角形から、一度反射した平行光をワールド軸に沿う格子へ取り込む。</summary>
-internal sealed class PortableIndirectLighting {
+internal sealed class PortableIndirectLighting{
     internal const int VectorsPerProbe=4;
     internal const int HeaderVectors=8;
     private const float RayNear=.002f;
     private const int SurfaceVisitsPerFrame=16_384;
     private const float Diagonal=.577350269f;
-    private static readonly Vector3[] Directions=[Vector3.UnitX,-Vector3.UnitX,Vector3.UnitY,-Vector3.UnitY,Vector3.UnitZ,-Vector3.UnitZ,
+    private static readonly Vector3[]Directions=[Vector3.UnitX,-Vector3.UnitX,Vector3.UnitY,-Vector3.UnitY,Vector3.UnitZ,-Vector3.UnitZ,
         new(Diagonal,Diagonal,Diagonal),new(Diagonal,Diagonal,-Diagonal),new(Diagonal,-Diagonal,Diagonal),new(Diagonal,-Diagonal,-Diagonal),
         new(-Diagonal,Diagonal,Diagonal),new(-Diagonal,Diagonal,-Diagonal),new(-Diagonal,-Diagonal,Diagonal),new(-Diagonal,-Diagonal,-Diagonal)];
-
     internal readonly record struct Surface(PortableReceiverMesh Mesh,Matrix4x4 Pose,Vector3 Albedo,bool CastsShadow);
     private readonly record struct Instance(Surface Surface,Matrix4x4 Inverse,bool Invertible);
-    private Instance[] Instances=[];
+    private Instance[]Instances=[];
     private readonly PortableProbeInstanceTree InstanceTree=new();
-    private Vector3[] LocalProbeOrigins=[];
-    private Vector3[] LocalProbeDirections=[];
-    private Vector3[] LocalShadowDirections=[];
+    private Vector3[]LocalProbeOrigins=[];
+    private Vector3[]LocalProbeDirections=[];
+    private Vector3[]LocalShadowDirections=[];
     private int SurfaceCount;
-    private (int X,int Y,int Z) Counts;
+    private(int X,int Y,int Z)Counts;
     private Vector3 Extent;
     private int Next;
     private int SampledProbes;
     private int SettledProbes;
-    private (Vector3 Toward,Vector3 Sun,bool Shadows) LastIllumination;
-    private Vector4[] Data=[];
-
-    internal ReadOnlySpan<Vector4> Packet=>this.Data;
-    internal int PacketRevision { get;private set; }
+    private(Vector3 Toward,Vector3 Sun,bool Shadows)LastIllumination;
+    private Vector4[]Data=[];
+    internal ReadOnlySpan<Vector4>Packet=>this.Data;
+    internal int PacketRevision{get;private set;}
     private int ProbeCount=>(this.Data.Length-HeaderVectors)/VectorsPerProbe;
     internal bool GridReady=>this.ProbeCount>0&&this.SampledProbes==this.ProbeCount;
     internal bool RefreshPending=>this.SettledProbes<this.ProbeCount;
     internal void InvalidateConvergence()=>this.SettledProbes=0;
-
     internal void Begin(in GlobalIlluminationSettings Volume,Matrix4x4 EyeToWorld,float Exposure,int SurfaceCount){
         var Counts=Volume.ProbeCounts;
         if(this.Counts!=Counts||this.Extent!=Volume.HalfExtent){
@@ -53,7 +48,7 @@ internal sealed class PortableIndirectLighting {
         var Grid=EyeToWorld*Matrix4x4.CreateTranslation(-Volume.GridOrigin)*Matrix4x4.CreateScale(Scale);
         var Far=2*Volume.HalfExtent.Length();
         float Strength=float.IsFinite(Far)&&Far>RayNear?Exposure*Volume.Intensity:0;
-        Span<Vector4> Header=stackalloc Vector4[HeaderVectors]{
+        Span<Vector4>Header=stackalloc Vector4[HeaderVectors]{
             new(Grid.M11,Grid.M12,Grid.M13,Grid.M14),new(Grid.M21,Grid.M22,Grid.M23,Grid.M24),
             new(Grid.M31,Grid.M32,Grid.M33,Grid.M34),new(Grid.M41,Grid.M42,Grid.M43,Grid.M44),
             new(Counts.X,Counts.Y,Counts.Z,Strength),new(EyeToWorld.M11,EyeToWorld.M12,EyeToWorld.M13,0),
@@ -72,12 +67,10 @@ internal sealed class PortableIndirectLighting {
             Array.Resize(ref this.LocalProbeOrigins,SurfaceCount);
             Array.Resize(ref this.LocalProbeDirections,checked(SurfaceCount*Directions.Length));
             Array.Resize(ref this.LocalShadowDirections,SurfaceCount);
-        }
-        else if(this.SurfaceCount>SurfaceCount){Array.Clear(this.Instances,SurfaceCount,this.SurfaceCount-SurfaceCount);}
+        }else if(this.SurfaceCount>SurfaceCount){Array.Clear(this.Instances,SurfaceCount,this.SurfaceCount-SurfaceCount);}
         this.InstanceTree.Resize(SurfaceCount);
         this.SurfaceCount=SurfaceCount;
     }
-
     internal void SetSurface(int Index,in Surface Value){
         ref var Instance=ref this.Instances[Index];
         if(Instance.Surface==Value){return;}
@@ -96,7 +89,6 @@ internal sealed class PortableIndirectLighting {
         Instance=new(Value,Inverse,Invertible);
         this.InvalidateConvergence();
     }
-
     internal void Update(in GlobalIlluminationSettings Volume,Vector3 TowardLight,Vector3 Sun,bool Shadows){
         var Illumination=(TowardLight,Sun,Shadows);
         if(this.LastIllumination!=Illumination){
@@ -157,14 +149,12 @@ internal sealed class PortableIndirectLighting {
             this.SettledProbes=Settled?Math.Min(this.SettledProbes+1,Count):0;
         }
     }
-
     private static bool Blend(ref Vector4 Value,Vector4 Target,float History){
         Value=Vector4.Lerp(Target,Value,History);
         if(Vector4.DistanceSquared(Value,Target)>1e-8f*MathF.Max(1,Target.LengthSquared())){return false;}
         Value=Target;
         return true;
     }
-
     private bool Trace(Vector3 Origin,Vector3 Direction,int RayIndex,float Far,out Vector3 Hit,out Vector3 Normal,out Vector3 Albedo){
         Normal=default;Albedo=default;Hit=default;
         foreach(int Index in this.InstanceTree.Candidates(Origin,Direction,RayNear,Far)){
@@ -183,7 +173,6 @@ internal sealed class PortableIndirectLighting {
         Hit=Origin+Direction*Far;
         return true;
     }
-
     private bool Blocked(Vector3 Origin,Vector3 Direction,float Far){
         foreach(int Index in this.InstanceTree.Candidates(Origin,Direction,RayNear,Far)){
             ref readonly var Entry=ref this.Instances[Index];

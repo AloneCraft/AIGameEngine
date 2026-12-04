@@ -6,17 +6,17 @@ using AIGameEngine.Contracts;
 using AIGameEngine.Engine.Rendering;
 using AIGameEngine.Engine.Rendering.Pipeline;
 namespace AIGameEngine.Runtime.Windows;
-internal static class StageModelAssets {
+internal static class StageModelAssets{
     internal readonly record struct Placement(int MeshIndex,int MaterialIndex,Matrix4x4 LocalTransform);
     internal static Placement[]AppendStatic(ModelAssetBundle Bundle,List<StageMeshCreateInfo>Meshes,List<StageMaterialCreateInfo>Materials,
         MeshDistanceField?[]?Fields=null,bool Portable=false,bool PortableBaseColor=false)=>
         Append(Bundle,Meshes,Materials,false,Fields,Portable,PortableBaseColor).Placements;
-    internal static (Placement[]Placements,int[]Skinned)AppendSkeletal(ModelAssetBundle Bundle,List<StageMeshCreateInfo>Meshes,List<StageMaterialCreateInfo>Materials,
+    internal static(Placement[]Placements,int[]Skinned)AppendSkeletal(ModelAssetBundle Bundle,List<StageMeshCreateInfo>Meshes,List<StageMaterialCreateInfo>Materials,
         bool Portable=false)=>Append(Bundle,Meshes,Materials,true,null,Portable);
-    private static (Placement[]Placements,int[]Skinned)Append(ModelAssetBundle Bundle,List<StageMeshCreateInfo>Meshes,List<StageMaterialCreateInfo>Materials,bool Skeletal,MeshDistanceField?[]?Fields,bool Portable,bool PortableBaseColor=false){
+    private static(Placement[]Placements,int[]Skinned)Append(ModelAssetBundle Bundle,List<StageMeshCreateInfo>Meshes,List<StageMaterialCreateInfo>Materials,bool Skeletal,MeshDistanceField?[]?Fields,bool Portable,bool PortableBaseColor=false){
         var Model=Bundle.Model;
-        if(Skeletal&&Model.Skins.Length!=1){ throw new InvalidDataException("A skeletal model must have exactly one normalized skin."); }
-        if(Fields is not null&&Fields.Length!=Bundle.Meshes.Length){ throw new ArgumentException("Distance field count differs from the model mesh count.",nameof(Fields)); }
+        if(Skeletal&&Model.Skins.Length!=1){throw new InvalidDataException("A skeletal model must have exactly one normalized skin.");}
+        if(Fields is not null&&Fields.Length!=Bundle.Meshes.Length){throw new ArgumentException("Distance field count differs from the model mesh count.",nameof(Fields));}
         var MaterialOffset=Materials.Count;
         AppendMaterials(Bundle,Materials,Portable,PortableBaseColor);
         var World=new Matrix4x4[Model.Nodes.Length];
@@ -27,24 +27,24 @@ internal static class StageModelAssets {
         for(var NodeIndex=0;NodeIndex<Model.Nodes.Length;NodeIndex++){
             var Node=Model.Nodes[NodeIndex];
             World[NodeIndex]=Node.Local.ToMatrix()*(Node.ParentIndex<0?Matrix4x4.Identity:World[Node.ParentIndex]);
-            if(Node.MeshIndex<0){ continue; }
+            if(Node.MeshIndex<0){continue;}
             var Mesh=Bundle.Meshes[Node.MeshIndex];
             var SkinIndex=Skeletal?Node.SkinIndex:-1;
             for(var SubmeshIndex=0;SubmeshIndex<Mesh.Submeshes.Length;SubmeshIndex++){
                 var Submesh=Mesh.Submeshes[SubmeshIndex];
                 var Slots=Node.MaterialSlots.IsEmpty?Mesh.DefaultMaterials:Node.MaterialSlots;
-                if(Submesh.MaterialSlot<0||Submesh.MaterialSlot>=Slots.Length||Slots[Submesh.MaterialSlot]<0||Slots[Submesh.MaterialSlot]>=Model.Materials.Length){ throw new InvalidDataException("A model draw has no valid material slot."); }
+                if(Submesh.MaterialSlot<0||Submesh.MaterialSlot>=Slots.Length||Slots[Submesh.MaterialSlot]<0||Slots[Submesh.MaterialSlot]>=Model.Materials.Length){throw new InvalidDataException("A model draw has no valid material slot.");}
                 var Key=(Node.MeshIndex,SubmeshIndex,SkinIndex);
                 if(!Geometry.TryGetValue(Key,out var MeshIndex)){
                     StageSkinCreateInfo?Skin=null;
                     if(SkinIndex>=0){
-                        if(Mesh.Influences is not{}Influences){ throw new InvalidDataException("A skinned model mesh has no joint and weight streams."); }
+                        if(Mesh.Influences is not{}Influences){throw new InvalidDataException("A skinned model mesh has no joint and weight streams.");}
                         var Binding=Model.Skins[SkinIndex];var Skeleton=Bundle.Skeletons[Binding.SkeletonIndex];
-                        var (PaletteIndices,PaletteCount)=Binding.PaletteLayout(Skeleton.JointNames.Length);
+                        var(PaletteIndices,PaletteCount)=Binding.PaletteLayout(Skeleton.JointNames.Length);
                         var Joints=new ushort[Influences.JointIndices.Length];
                         for(var Index=0;Index<Joints.Length;Index++){
                             var Source=Influences.JointIndices[Index];
-                            if(Source>=Binding.JointMap.Length){ throw new InvalidDataException("A mesh influence is absent from its skin joint map."); }
+                            if(Source>=Binding.JointMap.Length){throw new InvalidDataException("A mesh influence is absent from its skin joint map.");}
                             Joints[Index]=checked((ushort)PaletteIndices[Source]);
                         }
                         Skin=new(){JointCount=PaletteCount,JointIndices=Joints,Weights=Influences.Weights};
@@ -53,42 +53,42 @@ internal static class StageModelAssets {
                     Meshes.Add(new(){Positions=Mesh.Positions,Normals=Mesh.Normals,Tangents=Mesh.Tangents,Uvs=Mesh.TextureCoordinates[0],
                         Indices=Mesh.Indices.AsSpan(Submesh.FirstIndex,Submesh.IndexCount).ToArray(),Skin=Skin,DistanceField=Fields?[Node.MeshIndex],
                         VirtualGeometry=VirtualGeometry is not null&&VirtualGeometry.TryGetValue((Node.MeshIndex,SubmeshIndex),out var Built)?ToStage(Built):null});
-                    if(Skin is not null){ Skinned.Add(MeshIndex); }
+                    if(Skin is not null){Skinned.Add(MeshIndex);}
                 }
                 Placements.Add(new(MeshIndex,MaterialOffset+Slots[Submesh.MaterialSlot],SkinIndex>=0?Matrix4x4.Identity:World[NodeIndex]));
             }
         }
-        return ([..Placements],[..Skinned]);
+        return([..Placements],[..Skinned]);
     }
     /// <summary>仮想ジオメトリを、描画器の GPU の表の形へ写す。</summary>
     internal static StageVirtualGeometryCreateInfo ToStage(VirtualGeometryMesh Mesh){
         var Vertices=new StageVirtualGeometryVertex[Mesh.Vertices.Length];
         for(var Index=0;Index<Vertices.Length;Index++){
             var Vertex=Mesh.Vertices[Index];
-            Vertices[Index]=new(){ Position=Vertex.Position,Normal=Vertex.Normal,Tangent=Vertex.Tangent,Uv=Vertex.Uv };
+            Vertices[Index]=new(){Position=Vertex.Position,Normal=Vertex.Normal,Tangent=Vertex.Tangent,Uv=Vertex.Uv};
         }
         var Clusters=new StageVirtualGeometryCluster[Mesh.Clusters.Length];
         for(var Index=0;Index<Clusters.Length;Index++){
             var Cluster=Mesh.Clusters[Index];
-            Clusters[Index]=new(){ FirstIndex=checked((uint)Cluster.FirstIndex),IndexCount=checked((uint)Cluster.IndexCount),Group=checked((uint)Cluster.Group),ParentGroup=Cluster.ParentGroup };
+            Clusters[Index]=new(){FirstIndex=checked((uint)Cluster.FirstIndex),IndexCount=checked((uint)Cluster.IndexCount),Group=checked((uint)Cluster.Group),ParentGroup=Cluster.ParentGroup};
         }
         var Groups=new StageVirtualGeometryGroup[Mesh.Groups.Length];
         var TriangleSizes=Mesh.GroupTriangleSizes();
         for(var Index=0;Index<Groups.Length;Index++){
             var Group=Mesh.Groups[Index];
-            Groups[Index]=new(){ BoundsCentre=Group.BoundsCentre,BoundsRadius=Group.BoundsRadius,Error=Group.Error,TriangleSize=TriangleSizes[Index] };
+            Groups[Index]=new(){BoundsCentre=Group.BoundsCentre,BoundsRadius=Group.BoundsRadius,Error=Group.Error,TriangleSize=TriangleSizes[Index]};
         }
-        return new(){ Vertices=Vertices,Indices=Mesh.Indices,Clusters=Clusters,Groups=Groups,
-            ObjectNormalMap=Mesh.NormalMap is{ }NormalMap?RenderArtifactCodec.CreateProceduralTexture(Mesh.NormalMapSize,Mesh.NormalMapSize,NormalMap):null };
+        return new(){Vertices=Vertices,Indices=Mesh.Indices,Clusters=Clusters,Groups=Groups,
+            ObjectNormalMap=Mesh.NormalMap is{}NormalMap?RenderArtifactCodec.CreateProceduralTexture(Mesh.NormalMapSize,Mesh.NormalMapSize,NormalMap):null};
     }
     private static void AppendMaterials(ModelAssetBundle Bundle,List<StageMaterialCreateInfo>Materials,bool Portable,bool PortableBaseColor){
         if(Portable){
-            Dictionary<AssetArtifactReference,RenderTextureResource>? Textures=PortableBaseColor?new():null;
-            RenderMaterialCatalog? TextureCatalog=PortableBaseColor?new():null;
+            Dictionary<AssetArtifactReference,RenderTextureResource>?Textures=PortableBaseColor?new():null;
+            RenderMaterialCatalog?TextureCatalog=PortableBaseColor?new():null;
             foreach(var Reference in Bundle.Model.Materials){
                 var Bytes=Bundle.ReadEnvelopeAsync(Reference).AsTask().GetAwaiter().GetResult();
                 var Material=RenderArtifactCodec.ReadMaterialDefinition(Bytes.Span);
-                RenderTextureResource? BaseColor=null;
+                RenderTextureResource?BaseColor=null;
                 if(TextureCatalog is not null&&Textures is not null&&!Textures.TryGetValue(Material.BaseColorTexture,out BaseColor)){
                     var Texture=Bundle.ReadEnvelopeAsync(ModelReference.From(Material.BaseColorTexture)).AsTask().GetAwaiter().GetResult();
                     BaseColor=TextureCatalog.RegisterTexture(Material.BaseColorTexture.Key,Texture.Span);

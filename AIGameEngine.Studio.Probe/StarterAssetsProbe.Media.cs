@@ -4,10 +4,9 @@ using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Automation.Peers;
 using Microsoft.UI.Xaml.Automation.Provider;
 using Microsoft.UI.Xaml.Controls.Primitives;
-
-internal sealed partial class StarterAssetsProbe {
+internal sealed partial class StarterAssetsProbe{
     private static async Task VerifyMedia(StudioPage Page,WorkspaceOptions Options,string Game){
-        T Find<T>(string Name) where T:FrameworkElement=>(T)Page.FindName(Name);
+        T Find<T>(string Name)where T:FrameworkElement=>(T)Page.FindName(Name);
         void Click(Button Button)=>((IInvokeProvider)new ButtonAutomationPeer(Button)).Invoke();
         using var Timeout=new CancellationTokenSource(TimeSpan.FromSeconds(90));
         var Workspace=Options.Open();
@@ -19,7 +18,6 @@ internal sealed partial class StarterAssetsProbe {
         Find<CheckBox>("Audio").IsChecked=false;
         Find<CheckBox>("Motion").IsChecked=true;
         ((IToggleProvider)new ToggleButtonAutomationPeer(Find<ToggleButton>("AssetLibraryToggle"))).Toggle();
-
         const string Wave="Checkpoint-Lv2.wav";
         var Audio=await Import(Wave);
         var Sound=Audio.Children.Single(Asset=>Asset.Kind==ImportedAsset.AudioKind);
@@ -33,7 +31,6 @@ internal sealed partial class StarterAssetsProbe {
         Click(Find<Button>("SaveButton"));
         await WaitUntil(()=>Member(Workspace.Read(Game,Level),Marker.Id,"Checkpoint","SoundPath")==Sound.AssetPath);
         Console.WriteLine("Studio で WAV を取り込み、試聴して Checkpoint A に割り当てました。");
-
         const string FileName="Lv2Locomotion.glb";
         var Animation=await Import(FileName);
         var Mesh=Animation.Children.First(Asset=>Asset.AssetPath!=null&&Asset.HasSkin);
@@ -55,9 +52,8 @@ internal sealed partial class StarterAssetsProbe {
         var Root=SceneEditing.Outline(Workspace.Read(Game,Character)).First();
         await SelectNode(Root.Id,"Transform");
         await SelectNode(Rig.Id,"Locomotion");
-
         var Slots=new[]{("待機","Idle",Names[0]),("歩き · 前","Walk",Names[1]),("走り · 前","Jog",Names[2])};
-        foreach(var (Label,_,ClipName) in Slots){
+        foreach(var(Label,_,ClipName)in Slots){
             ClipBox(Label).SelectedItem=ClipName;
         }
         Click(Find<Button>("SaveButton"));
@@ -65,7 +61,6 @@ internal sealed partial class StarterAssetsProbe {
         ClipBox("待機").SelectedItem=Names[3];
         Click(Find<Button>("SaveButton"));
         await WaitUntil(()=>Member(Workspace.Read(Game,Character),Rig.Id,"Locomotion","Idle")==Mesh.AssetPath+":"+Names[3]);
-
         Code.SelectedItem=Level;
         await WaitUntil(()=>Find<TextBlock>("ViewportTitle").Text=="Lvl_FirstPerson");
         Code.SelectedItem=Character;
@@ -78,8 +73,7 @@ internal sealed partial class StarterAssetsProbe {
         Console.WriteLine("既存の骨格と待機・歩行・走行クリップをプレビューして割り当て、待機だけ別クリップへ差し替えて再読込しました。");
         Console.WriteLine("Checkpoint A WAV: "+Sound.AssetPath);
         Console.WriteLine("Locomotion model: "+Mesh.AssetPath);
-
-        async Task<AssetSource> Import(string FileName){
+        async Task<AssetSource>Import(string FileName){
             await WaitUntil(()=>Tree.Children.OfType<StackPanel>().SelectMany(Group=>Group.Children.OfType<Button>())
                 .Any(Button=>AutomationProperties.GetName(Button)==FileName));
             Click(Tree.Children.OfType<StackPanel>().SelectMany(Group=>Group.Children.OfType<Button>())
@@ -87,7 +81,7 @@ internal sealed partial class StarterAssetsProbe {
             await WaitUntil(()=>Group(FileName)!=null);
             return Workspace.ImportedAssets(Game).Single(Asset=>Path.GetFileName(Asset.Path)==FileName);
         }
-        Expander? Group(string Name)=>Tree.Children.OfType<Expander>().FirstOrDefault(Item=>
+        Expander?Group(string Name)=>Tree.Children.OfType<Expander>().FirstOrDefault(Item=>
             Item.Header?.ToString()?.StartsWith(Name+" · 最新",StringComparison.Ordinal)==true);
         Button ChildRow(string Name,ImportedAsset Asset)=>((StackPanel)Group(Name)!.Content).Children.OfType<Button>()
             .Single(Button=>AutomationProperties.GetName(Button)==Asset.Kind+" · "+Asset.Name);
@@ -99,16 +93,16 @@ internal sealed partial class StarterAssetsProbe {
         StackPanel Body(string CardName){
             var Card=Find<StackPanel>("ComponentCards").Children.OfType<Expander>().Single(Card=>Equals(Card.Header,CardName));
             Card.IsExpanded=true;
-            return (StackPanel)Card.Content;
+            return(StackPanel)Card.Content;
         }
         TextBox TextField(string Card,string Name)=>Body(Card).Children.OfType<Grid>().Single(Field=>
             Field.Children.OfType<TextBlock>().Any(Label=>Label.Text==Name)).Children.OfType<TextBox>().Single();
         ComboBox ClipBox(string Name)=>Body("Locomotion").Children.OfType<Grid>().SelectMany(Row=>Row.Children.OfType<ComboBox>())
             .Single(Control=>AutomationProperties.GetName(Control)=="クリップ · "+Name);
-        static string? Member(Document Scene,string Entity,string Component,string Name)=>SceneEditing.Inspect(Scene,Entity)["components"]!.AsArray()
+        static string?Member(Document Scene,string Entity,string Component,string Name)=>SceneEditing.Inspect(Scene,Entity)["components"]!.AsArray()
             .Where(Entry=>((string?)Entry?["type"])?.EndsWith("."+Component,StringComparison.Ordinal)==true)
             .Select(Entry=>(string?)Entry?["members"]?[Name]).SingleOrDefault();
-        async Task WaitUntil(Func<bool> Ready){
+        async Task WaitUntil(Func<bool>Ready){
             while(!Ready()){
                 if(Timeout.IsCancellationRequested){throw new TimeoutException("音声・アニメーション操作を確認できません。 "+Status.Text);}
                 await Task.Delay(60);

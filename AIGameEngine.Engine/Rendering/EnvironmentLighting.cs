@@ -19,7 +19,7 @@ public readonly record struct SkyAtmosphereSettings(
     float AtmosphereHeightKm,
     Vector3 GroundAlbedo,
     float MultiScatteringFactor){
-    public bool UseVerticalMultiScatteringSamples { get; init; }
+    public bool UseVerticalMultiScatteringSamples{get;init;}
     public static SkyAtmosphereSettings Earth=>new(
         new Vector3(0.175287f,0.409607f,1f)*0.0331f,8f,
         new Vector3(1f,1f,1f)*0.003996f,new Vector3(1f,1f,1f)*0.000444f,1.2f,0.8f,
@@ -40,7 +40,7 @@ public readonly record struct SkyAtmosphereSettings(
 public readonly record struct SkyLightSettings(float Intensity,Vector3 LowerHemisphereRadiance){
     public bool IsValid=>float.IsFinite(this.Intensity)&&this.Intensity>=0f&&SkyAtmosphereSettings.IsFiniteNonNegative(this.LowerHemisphereRadiance);
 }
-public enum ExposureMode {
+public enum ExposureMode{
     /// <summary>Scale = 2^-EV100（レンダラーの従来の動作）。</summary>
     Legacy,
     /// <summary>Scale = 2^Compensation / (1.2 * 2^EV100)。Unreal Engine が使う物理カメラモデル。</summary>
@@ -51,7 +51,7 @@ public enum ExposureMode {
     /// </summary>
     AutoHistogram,
 }
-public enum ToneMapper {
+public enum ToneMapper{
     /// <summary>リニア UNORM ターゲット向けの Narkowicz ACES 近似（レンダラーの従来の動作）。</summary>
     LegacyAces,
     /// <summary>AP1 で適用する Unreal Engine のフィルム調カーブと、その後の sRGB 変換関数。</summary>
@@ -75,7 +75,7 @@ public readonly record struct ExposureSettings(ExposureMode Mode,float Ev100,flo
     /// <summary>露出補正の係数：2^Compensation / (1.2 * 2^EV100)。</summary>
     public float PhysicalScale(float MeteredEv100)=>MathF.Pow(2f,this.Compensation)/(1.2f*MathF.Pow(2f,MeteredEv100));
     /// <summary>測光を行わない軽量描画の露出。手動露出では補正量から固定 EV100 を引く。</summary>
-    public static float PreviewScale(float Compensation,float? ManualEv100){
+    public static float PreviewScale(float Compensation,float?ManualEv100){
         float Stops=Compensation-(ManualEv100??0f);
         return float.IsFinite(Stops)?MathF.Pow(2f,Math.Clamp(Stops,-8f,8f)):1f;
     }
@@ -113,7 +113,7 @@ public readonly record struct EnvironmentLightingSettings(
     LumenSettings?Lumen=null,
     AIGameEngine.Engine.Rendering.DirectionalShadowSettings?DirectionalShadows=null,
     PixelColor?Background=null){
-    public float VignetteIntensity { get; init; }
+    public float VignetteIntensity{get;init;}
     public static EnvironmentLightingSettings Legacy=>new(null,null,null,ExposureSettings.Legacy,ToneMapper.LegacyAces,1.8f,0.00465f);
     public bool IsValid=>(this.Atmosphere is null||this.Atmosphere.Value.IsValid)
         &&(this.SkyLight is null||this.SkyLight.Value.IsValid)
@@ -126,7 +126,7 @@ public readonly record struct EnvironmentLightingSettings(
         &&(this.Lumen is null||this.Lumen.Value.IsValid)
         &&(this.DirectionalShadows is null||this.DirectionalShadows.Value.IsValid)
         &&this.Exposure.IsValid&&float.IsFinite(this.BloomIntensity)&&this.BloomIntensity>=0f
-        &&this.VignetteIntensity is >=0f and <=1f
+        &&this.VignetteIntensity is>=0f and<=1f
         &&float.IsFinite(this.SunAngularRadiusRadians)&&this.SunAngularRadiusRadians>0f&&this.SunAngularRadiusRadians<0.5f;
 }
 /// <summary>
@@ -238,7 +238,7 @@ public readonly record struct LumenSettings(
     private static bool InRange(float Value,float Minimum,float Maximum)=>float.IsFinite(Value)&&Value>=Minimum&&Value<=Maximum;
 }
 /// <summary>Unreal のスケーラビリティレベル（sg.GlobalIlluminationQuality / sg.ReflectionQuality、0～3）。</summary>
-public enum ScalabilityLevel {
+public enum ScalabilityLevel{
     Low,
     Medium,
     High,
@@ -262,7 +262,7 @@ public readonly record struct RenderScalability(ScalabilityLevel GlobalIlluminat
     public bool AllowsLumenReflections=>this.AllowsLumenGlobalIllumination&&this.Reflections>=ScalabilityLevel.High;
 }
 /// <summary>デバッグ用の Unreal の r.Lumen.Visualize（ADR-0078/M0111）。Lumen 実行中に、ライティング済みシーンの代わりに表示する内容。</summary>
-public enum LumenVisualization {
+public enum LumenVisualization{
     None,
     /// <summary>白い面に対する Final Gather の拡散照度。</summary>
     Diffuse,
@@ -276,11 +276,11 @@ public enum LumenVisualization {
 /// <see cref="RenderScalability"/> の上書きを読み込む。また、CGE_LUMEN_VISUALIZE（none、diffuse、reflections、
 /// surfacecache）からデバッグ表示を読み込む。
 /// </summary>
-public static class RenderScalabilityResolver {
+public static class RenderScalabilityResolver{
     public const string GlobalIlluminationVariable="CGE_SCALABILITY_GI";
     public const string ReflectionsVariable="CGE_SCALABILITY_REFLECTIONS";
     public const string VisualizeVariable="CGE_LUMEN_VISUALIZE";
-    public static LumenVisualization VisualizationFromEnvironment()=>(Environment.GetEnvironmentVariable(VisualizeVariable)??string.Empty).Trim().ToLowerInvariant() switch {
+    public static LumenVisualization VisualizationFromEnvironment()=>(Environment.GetEnvironmentVariable(VisualizeVariable)??string.Empty).Trim().ToLowerInvariant()switch{
         ""or"none"=>LumenVisualization.None,
         "diffuse"=>LumenVisualization.Diffuse,
         "reflections"=>LumenVisualization.Reflections,
@@ -299,11 +299,11 @@ public static class RenderScalabilityResolver {
         if(string.IsNullOrWhiteSpace(Text)){
             return null;
         }
-        return Text.Trim().ToLowerInvariant() switch {
-            "low" or "0"=>ScalabilityLevel.Low,
-            "medium" or "1"=>ScalabilityLevel.Medium,
-            "high" or "2"=>ScalabilityLevel.High,
-            "epic" or "3"=>ScalabilityLevel.Epic,
+        return Text.Trim().ToLowerInvariant()switch{
+            "low"or"0"=>ScalabilityLevel.Low,
+            "medium"or"1"=>ScalabilityLevel.Medium,
+            "high"or"2"=>ScalabilityLevel.High,
+            "epic"or"3"=>ScalabilityLevel.Epic,
             _=>throw new InvalidOperationException($"{Variable} must be low, medium, high or epic."),
         };
     }
@@ -342,11 +342,11 @@ public readonly record struct GlobalIlluminationSettings(
         &&float.IsFinite(this.Intensity)&&this.Intensity>=0f
         &&ProbeCountFor(this.HalfExtent,this.ProbeSpacingMeters)<=MaxProbeCount;
     /// <summary>各軸上のプローブ数。ボックスの辺を間隔で割って1を加えた値とし、最低2個。</summary>
-    public (int X,int Y,int Z) ProbeCounts=>(AxisCount(this.HalfExtent.X,this.ProbeSpacingMeters),AxisCount(this.HalfExtent.Y,this.ProbeSpacingMeters),AxisCount(this.HalfExtent.Z,this.ProbeSpacingMeters));
+    public(int X,int Y,int Z)ProbeCounts=>(AxisCount(this.HalfExtent.X,this.ProbeSpacingMeters),AxisCount(this.HalfExtent.Y,this.ProbeSpacingMeters),AxisCount(this.HalfExtent.Z,this.ProbeSpacingMeters));
     public int ProbeCount=>(int)Math.Min(ProbeCountFor(this.HalfExtent,this.ProbeSpacingMeters),int.MaxValue);
     /// <summary>各軸で隣接するプローブ間の実際の距離。グリッドがボックス全体に正確に広がるようにする。</summary>
     public Vector3 GridSpacing{
-        get {
+        get{
             var Counts=this.ProbeCounts;
             return this.HalfExtent*2f/new Vector3(Counts.X-1,Counts.Y-1,Counts.Z-1);
         }
@@ -367,7 +367,7 @@ public readonly record struct GlobalIlluminationSettings(
         (long)AxisCount(HalfExtent.X,Spacing)*AxisCount(HalfExtent.Y,Spacing)*AxisCount(HalfExtent.Z,Spacing);
 }
 /// <summary>大気の透過率を計算する CPU 参照実装。レンダラーはこれを使って指向性ライトを減衰させ、テストでは GPU の透過率 LUT の正解値として使う。</summary>
-public static class AtmosphereTransmittance {
+public static class AtmosphereTransmittance{
     private const int SampleCount=64;
     /// <summary>地表から <paramref name="AltitudeMeters"/> の高度にある点から、<paramref name="DirectionTowardLight"/> 方向への透過率（+Y が上向き）。</summary>
     public static Vector3 Evaluate(in SkyAtmosphereSettings Atmosphere,float AltitudeMeters,Vector3 DirectionTowardLight){
@@ -408,13 +408,13 @@ public static class AtmosphereTransmittance {
         var C=Vector3.Dot(Origin,Origin)-Radius*Radius;
         var Discriminant=B*B-C;
         if(Discriminant<0f){
-            return -1f;
+            return-1f;
         }
         var Root=MathF.Sqrt(Discriminant);
         var T0=-B-Root;
         var T1=-B+Root;
         if(T0<0f&&T1<0f){
-            return -1f;
+            return-1f;
         }
         return T0<0f?MathF.Max(0f,T1):MathF.Max(0f,T0);
     }

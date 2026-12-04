@@ -6,20 +6,19 @@ using Android.Views;
 using AIGameEngine.Runtime.Portable;
 using AIGameEngine.Runtime.Windows;
 namespace AIGameEngine.Runtime.Android;
-
 [Activity(MainLauncher=true,Exported=true,Theme="@android:style/Theme.DeviceDefault.NoActionBar",
     ConfigurationChanges=ConfigChanges.Orientation|ConfigChanges.ScreenSize|ConfigChanges.KeyboardHidden)]
-public sealed class GameActivity:Activity {
-    private GLSurfaceView? Surface;
-    private View? InputSurface;
-    private ScreenTextView? ScreenText;
-    private global::Android.Widget.Button? InteractionButton;
-    private SurfaceView? VulkanProbeView;
-    private AndroidVulkanSurfaceProbe? VulkanProbe;
+public sealed class GameActivity:Activity{
+    private GLSurfaceView?Surface;
+    private View?InputSurface;
+    private ScreenTextView?ScreenText;
+    private global::Android.Widget.Button?InteractionButton;
+    private SurfaceView?VulkanProbeView;
+    private AndroidVulkanSurfaceProbe?VulkanProbe;
     private float TouchX,TouchY;
     private bool Moving;
     private bool Pressed;
-    protected override void OnCreate(Bundle? State){
+    protected override void OnCreate(Bundle?State){
         base.OnCreate(State);
         AndroidGameAudio.ReportLocalPlayback=this.Intent?.GetBooleanExtra("aige-audio-report",false)==true;
         AndroidGameHost.ReportCharacterPosition=this.Intent?.GetBooleanExtra("aige-ecs-position",false)==true;
@@ -55,8 +54,7 @@ public sealed class GameActivity:Activity {
             };
             this.VulkanProbeView.Holder!.AddCallback(this.VulkanProbe);
             if(VulkanLive){this.ConnectInput(this.VulkanProbeView);}
-            if(VulkanLive){this.SetGameContent(this.VulkanProbeView);}
-            else{this.SetContentView(this.VulkanProbeView);}
+            if(VulkanLive){this.SetGameContent(this.VulkanProbeView);}else{this.SetContentView(this.VulkanProbeView);}
             return;
         }
         AndroidFrameReport.PhysicsSystemTimingEnabled=this.Intent?.GetBooleanExtra("aige-system-profile",false)==true;
@@ -71,7 +69,7 @@ public sealed class GameActivity:Activity {
         PortableScene.OpenContent(Path.Combine(this.CacheDir!.AbsolutePath,"game"));
         this.Surface=new GLSurfaceView(this);
         this.Surface.SetEGLContextClientVersion(3);
-        this.Surface.SetRenderer(new GameSurface {
+        this.Surface.SetRenderer(new GameSurface{
             VisibilityOverride=AndroidFrameReport.Enabled&&this.Intent?.HasExtra("aige-visibility-probe")==true
                 ?this.Intent.GetBooleanExtra("aige-visibility-probe",false):null,
             CompareVisibility=AndroidFrameReport.Enabled&&this.Intent?.GetBooleanExtra("aige-visibility-compare",false)==true,
@@ -102,15 +100,12 @@ public sealed class GameActivity:Activity {
         AndroidGameHost.ScreenTextChanged+=this.RefreshScreenText;
         this.SetContentView(Root);
     }
-
     private void RefreshScreenText()=>this.ScreenText?.PostInvalidate();
-
     private void RefreshInteraction(){
-        if(this.InteractionButton is { } Action){
+        if(this.InteractionButton is{}Action){
             Action.Post(()=>Action.Visibility=AndroidGameHost.InteractionAvailable?ViewStates.Visible:ViewStates.Gone);
         }
     }
-
     private void ConnectInput(View View){
         this.InputSurface=View;
         View.Touch+=(_,Args)=>{
@@ -123,8 +118,7 @@ public sealed class GameActivity:Activity {
             }
             if(E.ActionMasked==MotionEventActions.Move&&this.Pressed){
                 this.Point(X,Y);
-                if(this.Moving){float Radius=Math.Max(1,View.Height*.12f);AndroidGameHost.Input.Move(Math.Clamp((X-this.TouchX)/Radius,-1,1),Math.Clamp((this.TouchY-Y)/Radius,-1,1));}
-                else{AndroidGameHost.Input.Look(X-this.TouchX,Y-this.TouchY);this.TouchX=X;this.TouchY=Y;}
+                if(this.Moving){float Radius=Math.Max(1,View.Height*.12f);AndroidGameHost.Input.Move(Math.Clamp((X-this.TouchX)/Radius,-1,1),Math.Clamp((this.TouchY-Y)/Radius,-1,1));}else{AndroidGameHost.Input.Look(X-this.TouchX,Y-this.TouchY);this.TouchX=X;this.TouchY=Y;}
             }
             if(this.Pressed&&(E.ActionMasked is MotionEventActions.Cancel or MotionEventActions.Up||
                 E.ActionMasked==MotionEventActions.PointerUp&&E.ActionIndex==0)){
@@ -133,7 +127,7 @@ public sealed class GameActivity:Activity {
             Args.Handled=true;
         };
     }
-    private void Point(float X,float Y,bool? Down=null,bool Inside=true){
+    private void Point(float X,float Y,bool?Down=null,bool Inside=true){
         var Width=this.InputSurface!.Width;var Height=this.InputSurface.Height;
         AndroidGameHost.Input.Point(X/Math.Max(1,Width),Y/Math.Max(1,Height),Inside&&X>=0&&Y>=0&&X<Width&&Y<Height,Down);
     }

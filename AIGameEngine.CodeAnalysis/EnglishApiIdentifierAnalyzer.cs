@@ -10,7 +10,7 @@ namespace AIGameEngine.CodeAnalysis;
 /// プロジェクト）だけで働き、利用者のゲームの名前の付け方は縛らない。
 /// </summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
-public sealed class EnglishApiIdentifierAnalyzer:DiagnosticAnalyzer {
+public sealed class EnglishApiIdentifierAnalyzer:DiagnosticAnalyzer{
     internal static readonly DiagnosticDescriptor NonEnglishApiName=new(
         "NAME001",
         "Engine API names are written in English",
@@ -25,67 +25,67 @@ public sealed class EnglishApiIdentifierAnalyzer:DiagnosticAnalyzer {
         Context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.None);
         Context.RegisterCompilationStartAction(static StartContext=>{
             if(!StartContext.Options.AnalyzerConfigOptionsProvider.GlobalOptions.TryGetValue("build_property.CgeEnforceEnglishApi",out var Value)
-                ||!string.Equals(Value,"true",StringComparison.OrdinalIgnoreCase)){ return; }
+                ||!string.Equals(Value,"true",StringComparison.OrdinalIgnoreCase)){return;}
             StartContext.RegisterSymbolAction(AnalyzeSymbol,SymbolKind.NamedType,SymbolKind.Method,SymbolKind.Property,SymbolKind.Field,SymbolKind.Event);
         });
     }
     private static void AnalyzeSymbol(SymbolAnalysisContext Context){
         var Symbol=Context.Symbol;
-        if(Symbol.IsImplicitlyDeclared){ return; }
+        if(Symbol.IsImplicitlyDeclared){return;}
         foreach(var Location in Symbol.Locations){
-            if(!Location.IsInSource||!IsUserVisible(Symbol,Location)){ continue; }
+            if(!Location.IsInSource||!IsUserVisible(Symbol,Location)){continue;}
             // インデクサーの名前（this[]）はコンパイラーが決めるので、引数の名前だけを確かめる。
-            if(Symbol is not IPropertySymbol { IsIndexer: true }){ Report(Context,Symbol,Symbol.Name,Location); }
+            if(Symbol is not IPropertySymbol{IsIndexer:true}){Report(Context,Symbol,Symbol.Name,Location);}
             if(Symbol is IMethodSymbol Method){
-                foreach(var Parameter in Method.Parameters){ Report(Context,Parameter,Parameter.Name,Parameter.Locations.FirstOrDefault(static Item=>Item.IsInSource)??Location); }
-                foreach(var TypeParameter in Method.TypeParameters){ Report(Context,TypeParameter,TypeParameter.Name,TypeParameter.Locations.FirstOrDefault(static Item=>Item.IsInSource)??Location); }
+                foreach(var Parameter in Method.Parameters){Report(Context,Parameter,Parameter.Name,Parameter.Locations.FirstOrDefault(static Item=>Item.IsInSource)??Location);}
+                foreach(var TypeParameter in Method.TypeParameters){Report(Context,TypeParameter,TypeParameter.Name,TypeParameter.Locations.FirstOrDefault(static Item=>Item.IsInSource)??Location);}
             }
             if(Symbol is IPropertySymbol Indexer){
-                foreach(var Parameter in Indexer.Parameters){ Report(Context,Parameter,Parameter.Name,Parameter.Locations.FirstOrDefault(static Item=>Item.IsInSource)??Location); }
+                foreach(var Parameter in Indexer.Parameters){Report(Context,Parameter,Parameter.Name,Parameter.Locations.FirstOrDefault(static Item=>Item.IsInSource)??Location);}
             }
             if(Symbol is INamedTypeSymbol Type){
-                foreach(var TypeParameter in Type.TypeParameters){ Report(Context,TypeParameter,TypeParameter.Name,TypeParameter.Locations.FirstOrDefault(static Item=>Item.IsInSource)??Location); }
+                foreach(var TypeParameter in Type.TypeParameters){Report(Context,TypeParameter,TypeParameter.Name,TypeParameter.Locations.FirstOrDefault(static Item=>Item.IsInSource)??Location);}
             }
             return;
         }
     }
     private static void Report(SymbolAnalysisContext Context,ISymbol Symbol,string Name,Location Location){
-        if(Name.Length==0||IsEnglish(Name)){ return; }
+        if(Name.Length==0||IsEnglish(Name)){return;}
         // 演算子・コンストラクター・アクセサーなどは、名前をコンパイラーが決める。
-        if(Symbol is IMethodSymbol { MethodKind: not (MethodKind.Ordinary or MethodKind.DelegateInvoke or MethodKind.LocalFunction) }){ return; }
+        if(Symbol is IMethodSymbol{MethodKind:not(MethodKind.Ordinary or MethodKind.DelegateInvoke or MethodKind.LocalFunction)}){return;}
         Context.ReportDiagnostic(Diagnostic.Create(NonEnglishApiName,Location,Name));
     }
     internal static bool IsEnglish(string Name){
         foreach(var Character in Name){
-            if(!(Character is >= 'a' and <= 'z' or >= 'A' and <= 'Z' or >= '0' and <= '9' or '_')){ return false; }
+            if(!(Character is>='a'and<='z'or>='A'and<='Z'or>='0'and<='9'or'_')){return false;}
         }
         return true;
     }
     /// <summary>利用者から見えるか。外へ公開された宣言か、ソースのまま利用者のゲームへ入るファイルの private でない宣言。</summary>
     private static bool IsUserVisible(ISymbol Symbol,Location Location){
-        if(IsExternallyVisible(Symbol)){ return true; }
+        if(IsExternallyVisible(Symbol)){return true;}
         return IsCompiledIntoGames(Location.SourceTree?.FilePath)&&!IsPrivateAnywhere(Symbol);
     }
     private static bool IsExternallyVisible(ISymbol Symbol){
         for(var Current=Symbol;Current is not null and not INamespaceSymbol;Current=Current.ContainingSymbol){
-            if(Current.DeclaredAccessibility is not (Accessibility.Public or Accessibility.Protected or Accessibility.ProtectedOrInternal)){ return false; }
+            if(Current.DeclaredAccessibility is not(Accessibility.Public or Accessibility.Protected or Accessibility.ProtectedOrInternal)){return false;}
         }
         return true;
     }
     private static bool IsPrivateAnywhere(ISymbol Symbol){
         for(var Current=Symbol;Current is not null and not INamespaceSymbol;Current=Current.ContainingSymbol){
-            if(Current.DeclaredAccessibility is Accessibility.Private or Accessibility.ProtectedAndInternal){ return true; }
+            if(Current.DeclaredAccessibility is Accessibility.Private or Accessibility.ProtectedAndInternal){return true;}
         }
         return false;
     }
-    private static readonly string[] GameSourceFolders=["/AIGameEngine.Runtime/","/AIGameEngine.Entities/","/AIGameEngine.Navigation/","/AIGameEngine.Vehicles/","/AIGameEngine.Destruction/"];
+    private static readonly string[]GameSourceFolders=["/AIGameEngine.Runtime/","/AIGameEngine.Entities/","/AIGameEngine.Navigation/","/AIGameEngine.Vehicles/","/AIGameEngine.Destruction/"];
     /// <summary>ソースのまま利用者のゲームへ取り込まれるファイルか（Game.props と SDK の包みが取り込む場所）。</summary>
     internal static bool IsCompiledIntoGames(string?FilePath){
-        if(string.IsNullOrEmpty(FilePath)){ return false; }
+        if(string.IsNullOrEmpty(FilePath)){return false;}
         var Path=FilePath!.Replace('\\','/');
         // 実行時の共有ソース、Entities、エンジンのプラグイン（リポジトリと SDK パッケージで同じ配置）。
         foreach(var Folder in GameSourceFolders){
-            if(Path.Contains(Folder)){ return true; }
+            if(Path.Contains(Folder)){return true;}
         }
         return false;
     }

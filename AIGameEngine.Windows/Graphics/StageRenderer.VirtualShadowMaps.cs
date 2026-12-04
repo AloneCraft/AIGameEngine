@@ -23,7 +23,7 @@ namespace AIGameEngine.Windows.Graphics;
 /// 置き場は 1 行 64 ページ（8192 テクセル）で、行の数は置き場の数（<see cref="DirectionalShadowSettings.PageBudget"/>）で決まる。休む状態は画素シェーダーの読み取り。
 /// 置き場を使う前は 1×1 の画像を置き、記述子がいつも正しい資源を指すようにする。
 /// </summary>
-public sealed unsafe partial class StageRenderer {
+public sealed unsafe partial class StageRenderer{
     private readonly VirtualShadowMapPlanner ShadowMapPlanner=new();
     private StageVirtualShadowRequests?ShadowRequests;
     /// <summary>格子を世界に固定する位置（既定は区画 0、ずれ 0。描画空間がそのまま世界の位置のとき）。</summary>
@@ -41,16 +41,16 @@ public sealed unsafe partial class StageRenderer {
         this.ShadowAnchor=Anchor;
     }
     /// <summary>試験用: 影の方式がカスケード影でも、仮想シャドウの経路（要求、計画、ページの描画、ページ表）を動かす。</summary>
-    internal bool VirtualShadowMapsForTesting { get;set; }
+    internal bool VirtualShadowMapsForTesting{get;set;}
     /// <summary>
     /// 試験用: ページを描いた後、段 Level のページ (PageX, PageY) を左下とする Pages × Pages ページの範囲を、まとめて 1 枚の深度へ描く
     /// （<see cref="ReadVirtualShadowMapForTesting"/> で、置き場のページと比べる）。
     /// </summary>
-    internal (int Level,int PageX,int PageY,int Pages)?VirtualShadowReferenceForTesting { get;set; }
-    private readonly (int X,int Y)[]ShadowRequestOrigins=new (int X,int Y)[VirtualShadowMapPlanner.LevelCount];
+    internal(int Level,int PageX,int PageY,int Pages)?VirtualShadowReferenceForTesting{get;set;}
+    private readonly(int X,int Y)[]ShadowRequestOrigins=new(int X,int Y)[VirtualShadowMapPlanner.LevelCount];
     private readonly Matrix4x4[]ShadowRequestProjections=new Matrix4x4[VirtualShadowMapPlanner.LevelCount];
     /// <summary>読み戻しの輪の枠ごとの、要求を作ったフレームの窓の位置（印はその窓の中の位置なので、読むときにこれでページの番号に直す）。</summary>
-    private readonly (int X,int Y)[][]ShadowRequestSlotOrigins=Enumerable.Range(0,FrameCount).Select(static _=>new (int X,int Y)[VirtualShadowMapPlanner.LevelCount]).ToArray();
+    private readonly(int X,int Y)[][]ShadowRequestSlotOrigins=Enumerable.Range(0,FrameCount).Select(static _=>new(int X,int Y)[VirtualShadowMapPlanner.LevelCount]).ToArray();
     private readonly bool[]ShadowRequestSlotRecorded=new bool[FrameCount];
     private readonly uint[]ShadowRequestBits=new uint[StageVirtualShadowRequests.WordCount];
     /// <summary>最後に読んだ要求（新しい要求が読めないフレームも、これで計画する）。</summary>
@@ -76,7 +76,7 @@ public sealed unsafe partial class StageRenderer {
     private void RenderVirtualShadowMapPages(){
         this.ShadowMapPlannedThisFrame=false;
         var Settings=this.ShadowSettings;
-        if(!this.VirtualShadowMapsForTesting&&Settings.Mode!=DirectionalShadowMode.Virtual&&!Settings.Compare||this.DirectionalShadowIndex<0){ return; }
+        if(!this.VirtualShadowMapsForTesting&&Settings.Mode!=DirectionalShadowMode.Virtual&&!Settings.Compare||this.DirectionalShadowIndex<0){return;}
         var PhysicalPages=Settings.PageBudget;
         this.EnsureShadowPageResources(PhysicalPages);
         // この枠へ前に写した要求（FrameCount フレーム前）。MoveToNextFrame がその枠のフェンスを待ってある。
@@ -94,12 +94,12 @@ public sealed unsafe partial class StageRenderer {
         this.ShadowMapPlannedThisFrame=true;
         this.ShadowPageLastFrameIndex=this.FrameIndex;
         this.ShadowMapPlanner.PageTable.CopyTo(new Span<uint>(this.ShadowPageTableMapped+(ulong)this.FrameIndex*VirtualShadowMapPlanner.TableLength*4,VirtualShadowMapPlanner.TableLength));
-        fixed(Matrix4x4*Projections=this.ShadowMapPlanner.Projections){ Unsafe.CopyBlock(Frame+FrameVirtualProjectionOffset,Projections,64u*VirtualShadowMapPlanner.LevelCount); }
+        fixed(Matrix4x4*Projections=this.ShadowMapPlanner.Projections){Unsafe.CopyBlock(Frame+FrameVirtualProjectionOffset,Projections,64u*VirtualShadowMapPlanner.LevelCount);}
         // x = 使う（比較表示の左は 0 にする）、y = このフレームのページ表の先頭、z = 1 m 先の 1 m の画素数（段の選び方の下限に使う）。
         *(Vector4*)(Frame+FrameVirtualParamsOffset)=new(1f,this.FrameIndex*VirtualShadowMapPlanner.TableLength,VirtualGeometryMetric(this.CurrentViewProjection,this.Height).ShaderParameters.X,0f);
         var Pages=this.ShadowMapPlanner.PagesToRender;
         var Reference=this.VirtualShadowReferenceForTesting;
-        if(Pages.Count==0&&Reference is null){ return; }
+        if(Pages.Count==0&&Reference is null){return;}
         var ToWrite=D3D12_RESOURCE_BARRIER.InitTransition(this.ShadowPageAtlas,D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE,D3D12_RESOURCE_STATE_DEPTH_WRITE);
         this.CommandList->ResourceBarrier(1,&ToWrite);
         this.CommandList->SetGraphicsRootSignature(this.ShadowRootSignature);
@@ -115,7 +115,7 @@ public sealed unsafe partial class StageRenderer {
             var Y=Page.PhysicalIndex/VirtualShadowMapPlanner.PhysicalPagesPerAxis*VirtualShadowMapPlanner.PageTexels;
             this.DrawShadowMapRange(Dsv,Index,Page.Projection,X,Y,VirtualShadowMapPlanner.PageTexels,VariantAvailable);
         }
-        if(Reference is{ }Range){
+        if(Reference is{}Range){
             var Size=Range.Pages*VirtualShadowMapPlanner.PageTexels;
             this.EnsureShadowPageReference(Size);
             var ReferenceDsv=new D3D12_CPU_DESCRIPTOR_HANDLE(Dsv,1,this.DsvDescriptorSize);
@@ -131,9 +131,9 @@ public sealed unsafe partial class StageRenderer {
         var Offset=((ulong)this.FrameIndex*ShadowPageProjectionsPerFrame+(ulong)ProjectionSlot)*ConstantAlignment;
         Unsafe.CopyBlock(this.ShadowPageProjectionMapped+Offset,&Projection,64);
         this.CommandList->SetGraphicsRootConstantBufferView(0,this.ShadowPageProjectionBuffer->GetGPUVirtualAddress()+Offset);
-        var Rect=new RECT { left=X,top=Y,right=X+Size,bottom=Y+Size };
+        var Rect=new RECT{left=X,top=Y,right=X+Size,bottom=Y+Size};
         this.CommandList->ClearDepthStencilView(Dsv,D3D12_CLEAR_FLAGS.D3D12_CLEAR_FLAG_DEPTH,1f,0,1,&Rect);
-        var Viewport=new D3D12_VIEWPORT { TopLeftX=X,TopLeftY=Y,Width=Size,Height=Size,MaxDepth=1f };
+        var Viewport=new D3D12_VIEWPORT{TopLeftX=X,TopLeftY=Y,Width=Size,Height=Size,MaxDepth=1f};
         this.CommandList->RSSetViewports(1,&Viewport);
         this.CommandList->RSSetScissorRects(1,&Rect);
         this.DrawShadowCasters(Projection,this.ShadowMapObjects,VariantAvailable);
@@ -157,7 +157,7 @@ public sealed unsafe partial class StageRenderer {
     private void CollectShadowMapObjects(){
         this.ShadowMapObjects.Clear();
         for(var ObjectIndex=0;ObjectIndex<this.ObjectCount;ObjectIndex++){
-            if(!this.ObjectActive[ObjectIndex]){ continue; }
+            if(!this.ObjectActive[ObjectIndex]){continue;}
             var Mesh=this.ObjectMeshIndices[ObjectIndex];
             var Bounds=this.Skinning!.ConservativeBounds(Mesh,this.MeshBoundsMinimums[Mesh],this.MeshBoundsMaximums[Mesh]);
             var Minimum=new Vector3(float.PositiveInfinity);
@@ -172,7 +172,7 @@ public sealed unsafe partial class StageRenderer {
     }
     /// <summary>深度の記述子、ページ表と行列の定数、1×1 の仮の置き場（デバイスを作るとき）。</summary>
     private void CreateVirtualShadowMaps(){
-        var HeapDesc=new D3D12_DESCRIPTOR_HEAP_DESC { Type=D3D12_DESCRIPTOR_HEAP_TYPE.D3D12_DESCRIPTOR_HEAP_TYPE_DSV,NumDescriptors=2 };
+        var HeapDesc=new D3D12_DESCRIPTOR_HEAP_DESC{Type=D3D12_DESCRIPTOR_HEAP_TYPE.D3D12_DESCRIPTOR_HEAP_TYPE_DSV,NumDescriptors=2};
         ID3D12DescriptorHeap*Heap;
         D3D12Diagnostics.EnsureSuccess(this.Device!.Device->CreateDescriptorHeap(&HeapDesc,__uuidof<ID3D12DescriptorHeap>(),(void**)&Heap),nameof(this.CreateVirtualShadowMaps),"virtual shadow map DSV heap");
         this.ShadowPageDsvHeap=Heap;
@@ -184,19 +184,19 @@ public sealed unsafe partial class StageRenderer {
     }
     /// <summary>Stage シェーダーの t18（置き場）と t19（全フレームのページ表）の記述子。</summary>
     private void WriteVirtualShadowDescriptors(D3D12_CPU_DESCRIPTOR_HANDLE AtlasHandle,D3D12_CPU_DESCRIPTOR_HANDLE TableHandle){
-        var Atlas=new D3D12_SHADER_RESOURCE_VIEW_DESC { Format=ShadowAtlasSrvFormat,ViewDimension=D3D12_SRV_DIMENSION.D3D12_SRV_DIMENSION_TEXTURE2D,Shader4ComponentMapping=(uint)TerraFX.Interop.DirectX.D3D12.D3D12_DEFAULT_SHADER_4_COMPONENT_MAPPING };
+        var Atlas=new D3D12_SHADER_RESOURCE_VIEW_DESC{Format=ShadowAtlasSrvFormat,ViewDimension=D3D12_SRV_DIMENSION.D3D12_SRV_DIMENSION_TEXTURE2D,Shader4ComponentMapping=(uint)TerraFX.Interop.DirectX.D3D12.D3D12_DEFAULT_SHADER_4_COMPONENT_MAPPING};
         Atlas.Texture2D.MipLevels=1;
         this.Device!.Device->CreateShaderResourceView(this.ShadowPageAtlas,&Atlas,AtlasHandle);
-        var Table=new D3D12_SHADER_RESOURCE_VIEW_DESC { Format=DXGI_FORMAT.DXGI_FORMAT_UNKNOWN,ViewDimension=D3D12_SRV_DIMENSION.D3D12_SRV_DIMENSION_BUFFER,Shader4ComponentMapping=(uint)TerraFX.Interop.DirectX.D3D12.D3D12_DEFAULT_SHADER_4_COMPONENT_MAPPING };
+        var Table=new D3D12_SHADER_RESOURCE_VIEW_DESC{Format=DXGI_FORMAT.DXGI_FORMAT_UNKNOWN,ViewDimension=D3D12_SRV_DIMENSION.D3D12_SRV_DIMENSION_BUFFER,Shader4ComponentMapping=(uint)TerraFX.Interop.DirectX.D3D12.D3D12_DEFAULT_SHADER_4_COMPONENT_MAPPING};
         Table.Buffer.NumElements=VirtualShadowMapPlanner.TableLength*FrameCount;
         Table.Buffer.StructureByteStride=4;
         this.Device.Device->CreateShaderResourceView(this.ShadowPageTableBuffer,&Table,TableHandle);
     }
     /// <summary>置き場を、置き場の数に合わせて作り直す（GPU を待ち、計画を捨て、記述子を書き直す）。</summary>
     private void EnsureShadowPageResources(int PhysicalPages){
-        if(this.ShadowPageAtlasPages==PhysicalPages){ return; }
+        if(this.ShadowPageAtlasPages==PhysicalPages){return;}
         this.WaitForGpuIdle();
-        if(this.ShadowPageAtlas!=null){ _=this.ShadowPageAtlas->Release(); }
+        if(this.ShadowPageAtlas!=null){_=this.ShadowPageAtlas->Release();}
         var Columns=Math.Min(PhysicalPages,VirtualShadowMapPlanner.PhysicalPagesPerAxis);
         var Rows=(PhysicalPages+VirtualShadowMapPlanner.PhysicalPagesPerAxis-1)/VirtualShadowMapPlanner.PhysicalPagesPerAxis;
         this.ShadowPageAtlas=this.CreateShadowDepthTexture(Columns*VirtualShadowMapPlanner.PageTexels,Rows*VirtualShadowMapPlanner.PageTexels,D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE,0,"virtual shadow map page atlas");
@@ -205,7 +205,7 @@ public sealed unsafe partial class StageRenderer {
         this.WriteEnvironmentDescriptors();
     }
     private void EnsureShadowPageReference(int Size){
-        if(this.ShadowPageReference!=null&&this.ShadowPageReferenceSize==Size){ return; }
+        if(this.ShadowPageReference!=null&&this.ShadowPageReferenceSize==Size){return;}
         if(this.ShadowPageReference!=null){
             this.WaitForGpuIdle();
             _=this.ShadowPageReference->Release();
@@ -222,16 +222,16 @@ public sealed unsafe partial class StageRenderer {
         var Clear=new D3D12_CLEAR_VALUE(ShadowAtlasDsvFormat,1f,0);
         ID3D12Resource*Texture;
         D3D12Diagnostics.EnsureSuccess(this.Device!.Device->CreateCommittedResource(&Heap,D3D12_HEAP_FLAG_NONE,&Desc,State,&Clear,__uuidof<ID3D12Resource>(),(void**)&Texture),nameof(this.CreateShadowDepthTexture),Context);
-        var View=new D3D12_DEPTH_STENCIL_VIEW_DESC { Format=ShadowAtlasDsvFormat,ViewDimension=D3D12_DSV_DIMENSION.D3D12_DSV_DIMENSION_TEXTURE2D };
+        var View=new D3D12_DEPTH_STENCIL_VIEW_DESC{Format=ShadowAtlasDsvFormat,ViewDimension=D3D12_DSV_DIMENSION.D3D12_DSV_DIMENSION_TEXTURE2D};
         this.Device.Device->CreateDepthStencilView(Texture,&View,new D3D12_CPU_DESCRIPTOR_HANDLE(this.ShadowPageDsvHeap->GetCPUDescriptorHandleForHeapStart(),DsvIndex,this.DsvDescriptorSize));
         return Texture;
     }
     private void DisposeVirtualShadowMaps(){
-        if(this.ShadowPageAtlas!=null){ _=this.ShadowPageAtlas->Release();this.ShadowPageAtlas=null; }
-        if(this.ShadowPageReference!=null){ _=this.ShadowPageReference->Release();this.ShadowPageReference=null; }
-        if(this.ShadowPageDsvHeap!=null){ _=this.ShadowPageDsvHeap->Release();this.ShadowPageDsvHeap=null; }
-        if(this.ShadowPageTableBuffer!=null){ _=this.ShadowPageTableBuffer->Release();this.ShadowPageTableBuffer=null; }
-        if(this.ShadowPageProjectionBuffer!=null){ _=this.ShadowPageProjectionBuffer->Release();this.ShadowPageProjectionBuffer=null; }
+        if(this.ShadowPageAtlas!=null){_=this.ShadowPageAtlas->Release();this.ShadowPageAtlas=null;}
+        if(this.ShadowPageReference!=null){_=this.ShadowPageReference->Release();this.ShadowPageReference=null;}
+        if(this.ShadowPageDsvHeap!=null){_=this.ShadowPageDsvHeap->Release();this.ShadowPageDsvHeap=null;}
+        if(this.ShadowPageTableBuffer!=null){_=this.ShadowPageTableBuffer->Release();this.ShadowPageTableBuffer=null;}
+        if(this.ShadowPageProjectionBuffer!=null){_=this.ShadowPageProjectionBuffer->Release();this.ShadowPageProjectionBuffer=null;}
         this.ShadowPageAtlasPages=0;
         this.ShadowPageReferenceSize=0;
         Array.Clear(this.ShadowRequestSlotRecorded);
@@ -240,7 +240,7 @@ public sealed unsafe partial class StageRenderer {
     }
     /// <summary>主パスの後: このフレームの段の行列で、距離の画像からページの要求を作る。計算の束縛に置き換わるので印を立てる。</summary>
     private void RecordVirtualShadowRequests(ref FrameRecording Recording){
-        if(!this.ShadowMapPlannedThisFrame){ return; }
+        if(!this.ShadowMapPlannedThisFrame){return;}
         var Origins=this.ShadowRequestSlotOrigins[this.FrameIndex];
         for(var Level=0;Level<VirtualShadowMapPlanner.LevelCount;Level++){
             Origins[Level]=this.ShadowMapPlanner.WindowOrigin(Level);
@@ -256,33 +256,33 @@ public sealed unsafe partial class StageRenderer {
     /// <summary>
     /// 試験用: 最後のフレームの要求の印、そのフレームの段の窓の位置と行列、要求を作った逆ビュー投影・カメラの位置・1 m 先の 1 m の画素数。GPU の完了を待って読む。
     /// </summary>
-    internal (uint[]Bits,(int X,int Y)[]Origins,Matrix4x4[]Projections,Matrix4x4 InverseViewProjection,Vector3 Camera,float PixelsPerMeter)ReadVirtualShadowRequestsForTesting(){
+    internal(uint[]Bits,(int X,int Y)[]Origins,Matrix4x4[]Projections,Matrix4x4 InverseViewProjection,Vector3 Camera,float PixelsPerMeter)ReadVirtualShadowRequestsForTesting(){
         this.ThrowIfDisposed();
         this.WaitForGpuIdle();
         Matrix4x4.Invert(this.InvertibleViewProjection,out var Inverse);
-        return (this.ShadowRequests!.ReadLatestForTesting(),[..this.ShadowRequestOrigins],[..this.ShadowRequestProjections],Inverse,this.CurrentCameraPosition,
+        return(this.ShadowRequests!.ReadLatestForTesting(),[..this.ShadowRequestOrigins],[..this.ShadowRequestProjections],Inverse,this.CurrentCameraPosition,
             VirtualGeometryMetric(this.CurrentViewProjection,this.Height).ShaderParameters.X);
     }
     /// <summary>
     /// 試験用: 最後のフレームのページ表（GPU へ上げた枠から）、段ごとの窓の位置、置き場の深度（幅 <c>AtlasWidth</c> の行優先）、比べる深度（無ければ null）、計画の統計。GPU の完了を待って読む。
     /// </summary>
-    internal (uint[]Table,(int X,int Y)[]Origins,float[]Atlas,int AtlasWidth,float[]?Reference,VirtualShadowStatistics Statistics)ReadVirtualShadowMapForTesting(){
+    internal(uint[]Table,(int X,int Y)[]Origins,float[]Atlas,int AtlasWidth,float[]?Reference,VirtualShadowStatistics Statistics)ReadVirtualShadowMapForTesting(){
         this.ThrowIfDisposed();
         this.WaitForGpuIdle();
-        if(this.ShadowPageAtlasPages==0){ throw new InvalidOperationException("No virtual shadow map page has been planned."); }
+        if(this.ShadowPageAtlasPages==0){throw new InvalidOperationException("No virtual shadow map page has been planned.");}
         var Table=new ReadOnlySpan<uint>(this.ShadowPageTableMapped+(ulong)this.ShadowPageLastFrameIndex*VirtualShadowMapPlanner.TableLength*4,VirtualShadowMapPlanner.TableLength).ToArray();
         var Origins=Enumerable.Range(0,VirtualShadowMapPlanner.LevelCount).Select(this.ShadowMapPlanner.WindowOrigin).ToArray();
-        var (Atlas,AtlasWidth)=this.ReadDepthTexture(this.ShadowPageAtlas,D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
+        var(Atlas,AtlasWidth)=this.ReadDepthTexture(this.ShadowPageAtlas,D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
         float[]?Reference=null;
-        if(this.ShadowPageReference!=null){ Reference=this.ReadDepthTexture(this.ShadowPageReference,D3D12_RESOURCE_STATE_DEPTH_WRITE).Depth; }
-        return (Table,Origins,Atlas,AtlasWidth,Reference,this.ShadowMapPlanner.Statistics);
+        if(this.ShadowPageReference!=null){Reference=this.ReadDepthTexture(this.ShadowPageReference,D3D12_RESOURCE_STATE_DEPTH_WRITE).Depth;}
+        return(Table,Origins,Atlas,AtlasWidth,Reference,this.ShadowMapPlanner.Statistics);
     }
-    private (float[]Depth,int Width)ReadDepthTexture(ID3D12Resource*Texture,D3D12_RESOURCE_STATES RestingState){
-        var (Data,RowPitch,Width,Height)=GpuTextureReadback.Read(this.Device!,Texture,RestingState);
+    private(float[]Depth,int Width)ReadDepthTexture(ID3D12Resource*Texture,D3D12_RESOURCE_STATES RestingState){
+        var(Data,RowPitch,Width,Height)=GpuTextureReadback.Read(this.Device!,Texture,RestingState);
         var Result=new float[Width*Height];
         for(var Row=0;Row<Height;Row++){
             MemoryMarshal.Cast<byte,float>(Data.AsSpan(Row*RowPitch,Width*4)).CopyTo(Result.AsSpan(Row*Width,Width));
         }
-        return (Result,Width);
+        return(Result,Width);
     }
 }

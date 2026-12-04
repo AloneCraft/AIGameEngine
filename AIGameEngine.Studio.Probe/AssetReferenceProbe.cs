@@ -6,20 +6,18 @@ using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Automation.Peers;
 using Microsoft.UI.Xaml.Automation.Provider;
 using Microsoft.UI.Xaml.Controls.Primitives;
-
 /// <summary>
 /// 同じ素材の二つの配置に対して、形状の更新、改名後の参照の置き換えと保持を確かめる。
 /// </summary>
-internal sealed class AssetReferenceProbe(WorkspaceOptions Options,string Game,string SourcePath,bool Reopen=false):Application {
+internal sealed class AssetReferenceProbe(WorkspaceOptions Options,string Game,string SourcePath,bool Reopen=false):Application{
     internal const string GameName="Asset Reference Probe";
     private const string ScenePath="Scenes/Lvl_FirstPerson.json";
     private const string MeshType="AIGameEngine.Runtime.Windows.StaticMesh";
-    private Window? Window;
-
-    internal static void WriteMeshes(string PathName,params string[] Names)=>WriteMeshes(PathName,1f,Names);
-    private static void WriteMeshes(string PathName,float CrateHeight,params string[] Names){
+    private Window?Window;
+    internal static void WriteMeshes(string PathName,params string[]Names)=>WriteMeshes(PathName,1f,Names);
+    private static void WriteMeshes(string PathName,float CrateHeight,params string[]Names){
         var Sizes=new[]{CrateHeight,3f};
-        var Model=new {
+        var Model=new{
             asset=new{version="2.0"},scene=0,scenes=new[]{new{nodes=Enumerable.Range(0,Names.Length)}},
             nodes=Names.Select((Name,Index)=>new{name=Name,mesh=Index}),
             meshes=Names.Select(Name=>new{name=Name,primitives=new[]{new{attributes=new{POSITION=Name=="Marker"?1:0}}}}),
@@ -42,14 +40,13 @@ internal sealed class AssetReferenceProbe(WorkspaceOptions Options,string Game,s
         }
         File.Move(Temporary,PathName,true);
     }
-
     protected override void OnLaunched(LaunchActivatedEventArgs Args){
         this.Resources.MergedDictionaries.Add(new XamlControlsResources());
         var Page=new StudioPage(Options);
         this.Window=new Window{Content=Page};
-        Page.Loaded+=async (_,_)=>{
+        Page.Loaded+=async(_,_)=>{
             try{
-                T Find<T>(string Name) where T:FrameworkElement=>(T)Page.FindName(Name);
+                T Find<T>(string Name)where T:FrameworkElement=>(T)Page.FindName(Name);
                 Find<CheckBox>("Audio").IsChecked=false;
                 ((IToggleProvider)new ToggleButtonAutomationPeer(Find<ToggleButton>("AssetLibraryToggle"))).Toggle();
                 await Task.Yield();
@@ -65,7 +62,7 @@ internal sealed class AssetReferenceProbe(WorkspaceOptions Options,string Game,s
                     var Expected=JsonSerializer.Deserialize<Dictionary<string,ExpectedPlacement>>(File.ReadAllText(Evidence))!;
                     var Nodes=Find<ListView>("Nodes").Items.OfType<Grid>().Select(Row=>((SceneEntry)Row.Tag).Id).ToHashSet();
                     if(Expected.Count!=2){throw new InvalidDataException("保存時の配置が2件ではありません。");}
-                    foreach(var (Id,Recorded) in Expected){
+                    foreach(var(Id,Recorded)in Expected){
                         var Current=Placement(Initial,Id);
                         if(!Nodes.Contains(Id)||Current.Mesh!=Recorded.Mesh||Current.Right!=Recorded.Right||
                             !File.Exists(Path.Combine(Workspace.GameDirectory(Game),Current.Mesh))){
@@ -102,12 +99,12 @@ internal sealed class AssetReferenceProbe(WorkspaceOptions Options,string Game,s
                 var Placed=Workspace.Read(Game,ScenePath);
                 var Ids=SceneEditing.Outline(Placed).Where(Node=>!OriginalNodes.Contains(Node.Id)).Select(Node=>Node.Id).ToArray();
                 if(Ids.Length!=2){throw new InvalidDataException("同じ素材を二つ配置できませんでした。 "+Find<TextBlock>("Status").Text);}
-                (string Mesh,decimal Right) Placement(Document Scene,string Id){
+                (string Mesh,decimal Right)Placement(Document Scene,string Id){
                     var Components=SceneEditing.Inspect(Scene,Id)["components"]!.AsArray();
                     var Mesh=(string)Components.Single(Component=>(string?)Component!["type"]==MeshType)!["members"]!["AssetPath"]!;
                     var Right=(decimal)Components.Single(Component=>(string?)Component!["type"]=="AIGameEngine.Entities.Transform")!
                         ["members"]!["Position"]!["R"]!;
-                    return (Mesh,Right);
+                    return(Mesh,Right);
                 }
                 void RequirePlacements(string ExpectedMesh){
                     var Scene=Options.Open().Read(Game,ScenePath);
@@ -153,10 +150,9 @@ internal sealed class AssetReferenceProbe(WorkspaceOptions Options,string Game,s
                         await Task.Delay(100);
                     }
                 }
-                T Named<T>(string Label) where T:FrameworkElement=>Descendants(Tree).OfType<T>()
+                T Named<T>(string Label)where T:FrameworkElement=>Descendants(Tree).OfType<T>()
                     .Single(Item=>AutomationProperties.GetName(Item)==Label);
-                ComboBox[] Choices()=>Ids.Select(Id=>Named<ComboBox>("置き換え先 · Crate · StaticMesh.AssetPath · "+Id)).ToArray();
-
+                ComboBox[]Choices()=>Ids.Select(Id=>Named<ComboBox>("置き換え先 · Crate · StaticMesh.AssetPath · "+Id)).ToArray();
                 WriteMeshes(SourcePath,"CrateRenamed");
                 await WaitForHeader(Name+" · 確認待ち 2 件");
                 var Changes=Choices();
@@ -177,7 +173,6 @@ internal sealed class AssetReferenceProbe(WorkspaceOptions Options,string Game,s
                 RequirePlacements(Renamed);
                 if(Descendants(Tree).OfType<ComboBox>().Any()){throw new InvalidDataException("適用後も確認欄が残っています。");}
                 Console.WriteLine("改名したメッシュの参照を確認待ちにし、提案どおりに置き換えました。");
-
                 // 2回目: 「変更しない」を選ぶとシーンは変わらず、同じ参照は再表示しない。
                 WriteMeshes(SourcePath,"Marker");
                 await WaitForHeader(Name+" · 確認待ち 2 件");
@@ -190,19 +185,16 @@ internal sealed class AssetReferenceProbe(WorkspaceOptions Options,string Game,s
                     var Item=Placement(Workspace.Read(Game,ScenePath),Id);
                     return new ExpectedPlacement(Item.Mesh,Item.Right);
                 })));
-            }catch(Exception Error){Console.Error.WriteLine(Error);Environment.ExitCode=1;}
-            finally{Page.Stop();this.Exit();}
+            }catch(Exception Error){Console.Error.WriteLine(Error);Environment.ExitCode=1;}finally{Page.Stop();this.Exit();}
         };
         this.Window.Activate();
     }
-
     private sealed record ExpectedPlacement(string Mesh,decimal Right);
-
-    internal static IEnumerable<FrameworkElement> Descendants(FrameworkElement Root){
+    internal static IEnumerable<FrameworkElement>Descendants(FrameworkElement Root){
         yield return Root;
-        IEnumerable<UIElement> Children=Root switch{
+        IEnumerable<UIElement>Children=Root switch{
             Panel Panel=>Panel.Children,
-            Border{Child:{ } Child}=>[Child],
+            Border{Child:{}Child}=>[Child],
             ContentControl{Content:UIElement Content}=>[Content],
             _=>[]
         };

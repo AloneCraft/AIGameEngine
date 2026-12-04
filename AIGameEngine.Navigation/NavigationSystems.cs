@@ -8,9 +8,9 @@ namespace AIGameEngine.Navigation;
 /// </summary>
 [SystemPhase(SystemPhase.PhysicsSimulation)]
 [RunsBefore(typeof(NavigationSteering))]
-internal struct NavigationLoad:ISystem {
+internal struct NavigationLoad:ISystem{
     public void Update(in NavMeshBounds Bounds,ref NavMeshBoundsRuntime Runtime,Navigator Navigator){
-        if(Runtime.Attempted){ return; }
+        if(Runtime.Attempted){return;}
         Runtime.Attempted=true;
         Runtime.Loaded=Navigator.Load(Bounds.Id,out var Problem);
         if(!Runtime.Loaded){
@@ -26,7 +26,7 @@ internal struct NavigationLoad:ISystem {
 /// </summary>
 [SystemPhase(SystemPhase.PhysicsSimulation)]
 [RunsBefore(typeof(CharacterMotionUpdate))]
-internal struct NavigationSteering:ISystem {
+internal struct NavigationSteering:ISystem{
     public void Update(in Transform Transform,in CharacterMotion Motion,ref MoveIntent Intent,in NavAgent Agent,ref NavAgentState Walk,Navigator Navigator){
         if(!Intent.HasDestination){
             Walk.Route=null;
@@ -43,12 +43,12 @@ internal struct NavigationSteering:ISystem {
             Walk.Next=0;
             Walk.Route=Navigator.TryFindRoute(Feet,Goal,out var Route)?Route:null;
         }
-        if(Walk.Route is not { }Current||Current.Points.Count==0){
+        if(Walk.Route is not{}Current||Current.Points.Count==0){
             Intent.HasWaypoint=false;
             return;
         }
         var Last=Current.Points.Count-1;
-        while(Walk.Next<Last&&PlanarDistanceSquared(Feet,Current.Points[Walk.Next])<=Agent.WaypointRadius*Agent.WaypointRadius){ Walk.Next++; }
+        while(Walk.Next<Last&&PlanarDistanceSquared(Feet,Current.Points[Walk.Next])<=Agent.WaypointRadius*Agent.WaypointRadius){Walk.Next++;}
         // 最後の点は、減速して止まる目的地として歩く(WaypointIsEnd)。着ける経路では目的地を床へ寄せた点、着けない経路(IsPartial)では行ける中で一番近い点。
         // 目的地そのものへ向けると、壁の中やナビメッシュの外の目的地で、壁を押し続けてしまう。
         Intent.Waypoint=Current.Points[Walk.Next];
@@ -57,7 +57,7 @@ internal struct NavigationSteering:ISystem {
     }
     /// <summary>歩いている区間(出発点から次の経由点)から水平に<see cref="NavAgent.ReplanDistance"/>以上離れた。</summary>
     private static bool OffRoute(Logical.Vector3 Feet,in NavAgent Agent,in NavAgentState Walk){
-        if(Walk.Route is not { }Current||Current.Points.Count==0||Walk.Next>=Current.Points.Count){ return false; }
+        if(Walk.Route is not{}Current||Current.Points.Count==0||Walk.Next>=Current.Points.Count){return false;}
         var From=Walk.Next==0?Walk.Origin:Current.Points[Walk.Next-1];
         var To=Current.Points[Walk.Next];
         var Along=new Logical.Vector3(To.R-From.R,LogicalScalar.Zero,To.F-From.F);
@@ -66,7 +66,7 @@ internal struct NavigationSteering:ISystem {
         var Fraction=Length.IsZero?LogicalScalar.Zero:Logical.Vector3.Dot(Offset,Along)/Length;
         Fraction=Fraction<LogicalScalar.Zero?LogicalScalar.Zero:Fraction>LogicalScalar.One?LogicalScalar.One:Fraction;
         var Closest=Along*Fraction;
-        return (Offset-Closest).LengthSquared>Agent.ReplanDistance*Agent.ReplanDistance;
+        return(Offset-Closest).LengthSquared>Agent.ReplanDistance*Agent.ReplanDistance;
     }
     private static LogicalScalar PlanarDistanceSquared(Logical.Vector3 A,Logical.Vector3 B){
         var Dr=A.R-B.R;

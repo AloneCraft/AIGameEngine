@@ -1,11 +1,8 @@
 using AIGameEngine.Numerics;
 using AIGameEngine.Runtime.Physics;
-
 namespace AIGameEngine.Entities.Tests;
-
-public sealed class PhysicsBroadphaseSpec {
-    [Fact]
-    public void TreeStaysBalancedAndReturnsTheBruteForceMatchesInStableOrder(){
+public sealed class PhysicsBroadphaseSpec{
+    [Fact]public void TreeStaysBalancedAndReturnsTheBruteForceMatchesInStableOrder(){
         var Tree=new DeterministicAabbTree();
         var BoundsById=new SortedDictionary<ulong,PhysicsAabb>();
         for(ulong Id=1;Id<=256;Id++){
@@ -14,32 +11,29 @@ public sealed class PhysicsBroadphaseSpec {
             BoundsById.Add(Id,Box);
         }
         VerifyTree(Tree,BoundsById);
-
         var World=new PhysicsAabb(new(LogicalScalar.MinValue,-3,-3),new(LogicalScalar.MaxValue,3,3));
         var Edge=new PhysicsAabb(new(LogicalScalar.MaxValue-2,-1,-1),new(LogicalScalar.MaxValue,1,1));
         Assert.True(Tree.Upsert(512,Edge));
         BoundsById.Add(512,Edge);
         VerifyQuery(Tree,BoundsById,World);
         VerifyQuery(Tree,BoundsById,Edge);
-
         var Random=new Random(192);
         for(int Iteration=0;Iteration<512;Iteration++){
             ulong Id=(ulong)Random.Next(1,321);
             if(Iteration%3==0){
                 Assert.Equal(BoundsById.Remove(Id),Tree.Remove(Id));
-            }
-            else {
+            }else{
                 var Box=At(Random.Next(-40,1064),Random.Next(-4,5),Random.Next(-4,5));
                 bool Changed=!BoundsById.TryGetValue(Id,out var Existing)||Existing!=Box;
                 Assert.Equal(Changed,Tree.Upsert(Id,Box));
                 BoundsById[Id]=Box;
             }
             VerifyQuery(Tree,BoundsById,At(Random.Next(-41,1065),Random.Next(-5,6),Random.Next(-5,6)));
-            if(Iteration%16==0){ VerifyTree(Tree,BoundsById); }
+            if(Iteration%16==0){VerifyTree(Tree,BoundsById);}
         }
         VerifyTree(Tree,BoundsById);
         VerifyQuery(Tree,BoundsById,World);
-        foreach(ulong Id in BoundsById.Keys){ Assert.True(Tree.Remove(Id)); }
+        foreach(ulong Id in BoundsById.Keys){Assert.True(Tree.Remove(Id));}
         BoundsById.Clear();
         VerifyTree(Tree,BoundsById);
         VerifyQuery(Tree,BoundsById,World);
@@ -48,20 +42,17 @@ public sealed class PhysicsBroadphaseSpec {
         VerifyTree(Tree,BoundsById);
         VerifyQuery(Tree,BoundsById,Edge);
     }
-
     private static PhysicsAabb At(int R,int U,int F)=>new(new(R-1,U-1,F-1),new(R+1,U+1,F+1));
-
-    private static void VerifyQuery(DeterministicAabbTree Tree,SortedDictionary<ulong,PhysicsAabb> BoundsById,in PhysicsAabb Query){
-        List<ulong> Actual=[ulong.MaxValue];
+    private static void VerifyQuery(DeterministicAabbTree Tree,SortedDictionary<ulong,PhysicsAabb>BoundsById,in PhysicsAabb Query){
+        List<ulong>Actual=[ulong.MaxValue];
         var Volume=Query;
         var Expected=BoundsById.Where(Pair=>Volume.Intersects(Pair.Value)).Select(Pair=>Pair.Key).ToArray();
         Assert.Equal(Expected.Length,Tree.Query(Query,Actual));
         Assert.Equal(ulong.MaxValue,Actual[0]);
         Assert.Equal(Expected,Actual.Skip(1));
     }
-
-    private static void VerifyTree(DeterministicAabbTree Tree,SortedDictionary<ulong,PhysicsAabb> BoundsById){
-        List<PhysicsDebugTreeNode> Nodes=[];
+    private static void VerifyTree(DeterministicAabbTree Tree,SortedDictionary<ulong,PhysicsAabb>BoundsById){
+        List<PhysicsDebugTreeNode>Nodes=[];
         Tree.CollectDebugNodes(Nodes,int.MaxValue);
         Assert.Equal(BoundsById.Count,Tree.Count);
         if(BoundsById.Count==0){
@@ -73,21 +64,20 @@ public sealed class PhysicsBroadphaseSpec {
         Visit(0);
         Assert.Equal(Nodes.Count,Index);
         Assert.Equal(BoundsById.Count,Seen.Count);
-
-        (int Height,PhysicsAabb Bounds) Visit(int Depth){
+        (int Height,PhysicsAabb Bounds)Visit(int Depth){
             var Node=Nodes[Index++];
             Assert.Equal(Depth,Node.Depth);
             if(Node.IsLeaf){
                 Assert.True(Seen.Add(Node.StableId));
                 Assert.Equal(BoundsById[Node.StableId],Node.Bounds);
-                return (0,Node.Bounds);
+                return(0,Node.Bounds);
             }
             var Left=Visit(Depth+1);
             var Right=Visit(Depth+1);
             Assert.InRange(Left.Height-Right.Height,-1,1);
             Assert.True(Node.Bounds.Contains(Left.Bounds));
             Assert.True(Node.Bounds.Contains(Right.Bounds));
-            return (Math.Max(Left.Height,Right.Height)+1,Node.Bounds);
+            return(Math.Max(Left.Height,Right.Height)+1,Node.Bounds);
         }
     }
 }

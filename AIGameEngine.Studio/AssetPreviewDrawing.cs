@@ -5,17 +5,13 @@ using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Shapes;
 using Windows.Foundation;
 using Windows.UI;
-
 namespace AIGameEngine.Studio;
-
-internal static class AssetPreviewDrawing {
+internal static class AssetPreviewDrawing{
     internal const int ThumbnailWidth=152,ThumbnailHeight=76;
     internal static Canvas NewThumbnail()=>new(){Width=ThumbnailWidth,Height=ThumbnailHeight,
         Background=new SolidColorBrush(Color.FromArgb(255,20,38,51)),HorizontalAlignment=HorizontalAlignment.Left};
-
     internal static Vector3 CameraPoint(Vector3 Position)=>Vector3.Transform(Position,Quaternion.CreateFromYawPitchRoll(.54f,.36f,0));
     internal static Point ThumbnailPoint(Vector3 Position,float Scale)=>new(ThumbnailWidth*.5+Position.X*Scale,ThumbnailHeight*.5-Position.Y*Scale);
-
     internal static Canvas MeshThumbnail(ScenePreviewGeometry Geometry,int MaximumTriangles=240){
         var Canvas=NewThumbnail();
         var Vertices=Geometry.Vertices;

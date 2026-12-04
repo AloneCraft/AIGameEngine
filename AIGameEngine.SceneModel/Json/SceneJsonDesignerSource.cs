@@ -7,19 +7,19 @@ namespace AIGameEngine.SceneModel.Json;
 /// Scene DSL アナライザーから、C# Scene クラスと同じ <see cref="SceneModel"/>（型、メンバーシンボル、定数値）を Hierarchy、Inspector、
 /// Scene ビューに提供できる。ディスクには書き込まない。
 /// </summary>
-internal static class SceneJsonDesignerSource {
+internal static class SceneJsonDesignerSource{
     private const string NodeType="global::AIGameEngine.Entities.Node";
     private const string SceneInterface="global::AIGameEngine.Entities.IScene";
     private const string StartupSceneAttribute="global::AIGameEngine.Entities.StartupScene";
     /// <summary>ドキュメントに問題があるかルートがない場合は <c>null</c>。</summary>
     internal static string?Build(SceneJsonScene Scene){
-        if(Scene.HasErrors||Scene.Root is null){ return null; }
+        if(Scene.HasErrors||Scene.Root is null){return null;}
         var Builder=new StringBuilder();
         Builder.Append("// Scene Designer view of a scene JSON document (ADR-0070).\n");
-        if(Scene.Namespace is not null){ Builder.Append("namespace ").Append(Scene.Namespace).Append(";\n"); }
+        if(Scene.Namespace is not null){Builder.Append("namespace ").Append(Scene.Namespace).Append(";\n");}
         // 起動 Scene は C# クラスと同様に1として読み込む。それ以外の場合、Designer での編集は起動順を
         // 含めずにドキュメントを書き込むと、ゲームが Scene の読み込みを停止する。
-        if(Scene.StartupOrder is { }Order){
+        if(Scene.StartupOrder is{}Order){
             Builder.Append('[').Append(StartupSceneAttribute).Append("(Order = ").Append(Order.ToString(CultureInfo.InvariantCulture)).Append(")]\n");
         }
         Builder.Append("partial class ").Append(Scene.ClassName).Append(" : ").Append(SceneInterface).Append(" {\n");

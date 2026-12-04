@@ -2,17 +2,14 @@ using System.Numerics;
 using System.Text.Json;
 using AIGameEngine.Contracts;
 using AIGameEngine.Numerics;
-
 namespace AIGameEngine.Entities;
-
 /// <summary>同じワールドを別の固定精度で生成した時の型 ID とアーキタイプキーを対応付ける。</summary>
-internal sealed class EcsSnapshotProfileSchema(int Bits) {
+internal sealed class EcsSnapshotProfileSchema(int Bits){
     private readonly Dictionary<string,string>ArchetypeKeys=new(StringComparer.Ordinal);
     private readonly Dictionary<string,string>ComponentIds=new(StringComparer.Ordinal);
     private string Fingerprint=string.Empty;
     internal readonly int Bits=Bits;
-
-    internal static EcsSnapshotProfileSchema?Create(int Bits,EcsSnapshotArchetypeDescriptor[] Current,Dictionary<EcsSnapshotComponentDescriptor,EcsSnapshotComponentDescriptor> SourceDescriptors){
+    internal static EcsSnapshotProfileSchema?Create(int Bits,EcsSnapshotArchetypeDescriptor[]Current,Dictionary<EcsSnapshotComponentDescriptor,EcsSnapshotComponentDescriptor>SourceDescriptors){
         var Map=new EcsSnapshotProfileSchema(Bits);
         var SourceArchetypes=new EcsSnapshotArchetypeDescriptor[Current.Length];
         for(var Index=0;Index<Current.Length;Index++){
@@ -32,11 +29,9 @@ internal sealed class EcsSnapshotProfileSchema(int Bits) {
         Map.Fingerprint=EcsSnapshotSchema.ComputeFingerprint(SourceArchetypes);
         return Map;
     }
-
     internal string?ArchetypeKey(string Source)=>this.ArchetypeKeys.GetValueOrDefault(Source);
     internal string?ComponentId(string Source)=>this.ComponentIds.GetValueOrDefault(Source);
-
-    internal static bool TryRead(ReadOnlySpan<byte> Artifact,EcsSnapshotProfileSchema?[] Profiles,out EcsSnapshotProfileSchema? Profile,out EcsSnapshotDocument? Document,ref EcsSnapshotError Error){
+    internal static bool TryRead(ReadOnlySpan<byte>Artifact,EcsSnapshotProfileSchema?[]Profiles,out EcsSnapshotProfileSchema?Profile,out EcsSnapshotDocument?Document,ref EcsSnapshotError Error){
         Profile=null;Document=null;
         foreach(var Candidate in Profiles){
             if(Candidate is null){continue;}
@@ -46,9 +41,8 @@ internal sealed class EcsSnapshotProfileSchema(int Bits) {
         return false;
     }
 }
-
 /// <summary>旧形式が保存する長さの二乗を元の固定精度で検証し、復元先の成分から再計算する。</summary>
-internal sealed class EcsSnapshotProfileValues(int Bits) {
+internal sealed class EcsSnapshotProfileValues(int Bits){
     // スキーマで識別できるのは総ビット数まで。全成分・全 Entity に共通する小数部の桁数だけを候補に残す。
     private readonly bool[]Rejected=Bits==0?[]:new bool[Bits-1];
     internal bool ForeignProfile=>Bits!=0;
@@ -56,7 +50,6 @@ internal sealed class EcsSnapshotProfileValues(int Bits) {
     internal void CompareValue(JsonElement Source,string Converted){
         if(!ValuesRounded&&Source.GetString()!=Converted){ValuesRounded=true;}
     }
-
     internal LogicalScalar ReadScalar(JsonElement Element){
         var Source=ReadSource(Element,out var Bytes);
         if(!LogicalScalar.TryReadCanonical(Bytes,out var Result)){throw new JsonException("Snapshot number is outside the selected range.");}
@@ -68,9 +61,8 @@ internal sealed class EcsSnapshotProfileValues(int Bits) {
         if(!Any){throw new JsonException("Snapshot coordinates cannot share the source fixed profile.");}
         return Result;
     }
-
     internal LogicalScalar ReadSquaredLength(JsonElement Element,bool Quaternion){
-        string[] Names=Quaternion?["R","U","F","W"]:["R","U","F"];
+        string[]Names=Quaternion?["R","U","F","W"]:["R","U","F"];
         var Components=new Dyadic[Names.Length];
         var Result=LogicalScalar.Zero;
         for(var Index=0;Index<Names.Length;Index++){
@@ -83,34 +75,30 @@ internal sealed class EcsSnapshotProfileValues(int Bits) {
         var Any=false;
         for(var Fraction=0;Fraction<Rejected.Length;Fraction++){
             if(Rejected[Fraction]){continue;}
-            if(Matches(Components,Stored,Fraction)){Any=true;}
-            else{Rejected[Fraction]=true;}
+            if(Matches(Components,Stored,Fraction)){Any=true;}else{Rejected[Fraction]=true;}
         }
         if(!Any){throw new JsonException("Squared length does not match the coordinates in the source fixed profile.");}
         return Result;
     }
-
-    private readonly struct Dyadic {
+    private readonly struct Dyadic{
         [ExternalNumericAdapter]
         internal BigInteger Raw{get;private init;}
         internal int Fraction{get;private init;}
         [ExternalNumericAdapter]
-        internal static Dyadic FromBytes(ReadOnlySpan<byte> Raw,int Fraction)=>new(){Raw=new BigInteger(Raw),Fraction=Fraction};
+        internal static Dyadic FromBytes(ReadOnlySpan<byte>Raw,int Fraction)=>new(){Raw=new BigInteger(Raw),Fraction=Fraction};
     }
-
-    private Dyadic ReadSource(JsonElement Field,out byte[] Bytes){
+    private Dyadic ReadSource(JsonElement Field,out byte[]Bytes){
         Bytes=EcsSnapshotValueCodec.ReadNumber(Field);
         // 約分済みの二進有理数 n/2^k は、正規の十進表記にちょうど k 桁の小数部を持つ。
         var Text=Field.GetString()!;
         var Dot=Text.IndexOf('.');
         var Fraction=Dot<0?0:Text.Length-Dot-1;
-        Span<byte> Raw=stackalloc byte[Bits/8];
+        Span<byte>Raw=stackalloc byte[Bits/8];
         if(!NumericValueCodec.TryReadFixed(Bytes,Fraction,Raw)){throw new JsonException("Snapshot coordinate is outside the source fixed range.");}
         return Dyadic.FromBytes(Raw,Fraction);
     }
-
     [ExternalNumericAdapter]
-    private bool Matches(Dyadic[] Components,Dyadic Stored,int Fraction){
+    private bool Matches(Dyadic[]Components,Dyadic Stored,int Fraction){
         if(!Fits(Stored,Fraction)){return false;}
         BigInteger Sum=0;
         foreach(var Component in Components){
@@ -125,9 +113,7 @@ internal sealed class EcsSnapshotProfileValues(int Bits) {
         }
         return Sum==Stored.Raw<<(Fraction-Stored.Fraction);
     }
-
     [ExternalNumericAdapter]
     private bool Fits(Dyadic Value,int Fraction)=>Fraction>=Value.Fraction&&
         (Value.Raw.IsZero||Value.Raw.GetBitLength()+Fraction-Value.Fraction<Bits);
 }
-

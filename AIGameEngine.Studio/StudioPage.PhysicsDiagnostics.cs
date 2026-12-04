@@ -10,10 +10,8 @@ using Microsoft.UI.Xaml.Media.Imaging;
 using Microsoft.UI.Xaml.Shapes;
 using Windows.Foundation;
 using Windows.Storage.Streams;
-
 namespace AIGameEngine.Studio;
-
-public sealed partial class StudioPage {
+public sealed partial class StudioPage{
     private async void RunPhysicsDiagnostics(object Sender,RoutedEventArgs Args){
         if(this.Game==null){this.Status.Text="ゲームを開いてください。";return;}
         try{
@@ -28,17 +26,16 @@ public sealed partial class StudioPage {
                 this.Status.Text="フレーム数には 1～600 の整数を指定してください。";
                 return;
             }
-
-            PlaytestResult? Result=null;
-            Document? Scene=null;
+            PlaytestResult?Result=null;
+            Document?Scene=null;
             await this.Run(Sender,async Name=>{
                 this.ClearPhysicsOverlay();
-                if(this.ViewportDocument is { } Preview&&this.Workspace.Read(Name,Preview.Path)==Preview){Scene=Preview;}
+                if(this.ViewportDocument is{}Preview&&this.Workspace.Read(Name,Preview.Path)==Preview){Scene=Preview;}
                 this.Status.Text="D3D12 WARP で物理精度を計測しています…";
                 Result=await Playtest.Run(this.Workspace,Name,(int)Frames.Value,Input.Text,this.Lifetime.Token);
             });
             if(Result==null||this.Lifetime.IsCancellationRequested){return;}
-            if(Scene!=null&&this.Game is { } Name&&this.ViewportDocument==Scene&&this.Workspace.Read(Name,Scene.Path)==Scene){
+            if(Scene!=null&&this.Game is{}Name&&this.ViewportDocument==Scene&&this.Workspace.Read(Name,Scene.Path)==Scene){
                 this.LoadPhysicsOverlay(Scene,Result.Report);
             }
             var Content=await this.BuildPhysicsDiagnostics(Result);
@@ -47,11 +44,9 @@ public sealed partial class StudioPage {
             await new ContentDialog{
                 XamlRoot=this.XamlRoot,Title="物理精度",Content=Content,CloseButtonText="閉じる",
             }.ShowAsync();
-        }catch(OperationCanceledException)when(this.Lifetime.IsCancellationRequested){}
-        catch(Exception Error){this.ShowError(Error);}
+        }catch(OperationCanceledException)when(this.Lifetime.IsCancellationRequested){}catch(Exception Error){this.ShowError(Error);}
     }
-
-    private async Task<ScrollViewer> BuildPhysicsDiagnostics(PlaytestResult Result){
+    private async Task<ScrollViewer>BuildPhysicsDiagnostics(PlaytestResult Result){
         await using var Source=File.OpenRead(Result.Screenshot);
         using var BitmapStream=new InMemoryRandomAccessStream();
         await Source.CopyToAsync(BitmapStream.AsStreamForWrite(),this.Lifetime.Token);
@@ -112,7 +107,7 @@ public sealed partial class StudioPage {
                 Panel.Children.Add(PhysicsText("このフレームに物理ワールドがありません。"));
             }else if(Precision.TryGetProperty("contactSamples",out var Samples)&&Samples.ValueKind==JsonValueKind.Array&&Samples.GetArrayLength()>0){
                 foreach(var Contact in Samples.EnumerateArray()){
-                    var (Label,Color)=PhysicsArithmeticStyle(ReportValue(Contact,"arithmetic"));
+                    var(Label,Color)=PhysicsArithmeticStyle(ReportValue(Contact,"arithmetic"));
                     var Line=PhysicsText($"Entity {ReportValue(Contact,"firstEntityId")} / {ReportValue(Contact,"secondEntityId")} · {Label}");
                     Line.Foreground=new SolidColorBrush(Color);
                     Panel.Children.Add(Line);
@@ -142,7 +137,7 @@ public sealed partial class StudioPage {
                 Panel.Children.Add(PhysicsText("球接触の精度切り替え"));
                 foreach(var Transition in Transitions.EnumerateArray()){
                     Panel.Children.Add(PhysicsText($"ティック {ReportValue(Transition,"tick")} · 接触 {ReportValue(Transition,"pairId")} · {ReportValue(Transition,"from")} → {ReportValue(Transition,"to")}"));
-                    if(PhysicsPrecisionReasonLabel(ReportValue(Transition,"reason")) is { } Reason){
+                    if(PhysicsPrecisionReasonLabel(ReportValue(Transition,"reason"))is{}Reason){
                         Panel.Children.Add(PhysicsText(Reason));
                     }
                 }
@@ -166,8 +161,7 @@ public sealed partial class StudioPage {
         }
         return new ScrollViewer{Content=Panel,MaxHeight=470,VerticalScrollBarVisibility=ScrollBarVisibility.Auto};
     }
-
-    private static string? PhysicsPrecisionReasonLabel(string Reason)=>Reason switch {
+    private static string?PhysicsPrecisionReasonLabel(string Reason)=>Reason switch{
         "StorageProfile"=>"格納精度で判定",
         "StorageNeedsWiderArithmetic"=>"格納精度のままでは中間計算を確定できなかったため昇格",
         "ExactLocalGeometry"=>"相対位置と半径を正確に変換できたため局所精度で判定",
@@ -177,7 +171,6 @@ public sealed partial class StudioPage {
         "ReturnedToLocalPrecision"=>"両精度の接触結果が一致したため局所精度に復帰",
         _=>null,
     };
-
     private void AddOrbitalConservation(StackPanel Panel,JsonElement Orbit){
         Panel.Children.Add(this.PhysicsText("軌道の保存量"));
         var Status=ReportValue(Orbit,"status");
@@ -192,13 +185,11 @@ public sealed partial class StudioPage {
         Panel.Children.Add(this.PhysicsText("直線運動量の残差 "+Vector("linearMomentumResidual")));
         Panel.Children.Add(this.PhysicsText("角運動量 "+Vector("angularMomentum")));
         Panel.Children.Add(this.PhysicsText($"全エネルギー {ReportValue(Orbit,"totalEnergy")} · 運動 {ReportValue(Orbit,"kineticEnergy")} · 重力ポテンシャル {ReportValue(Orbit,"potentialEnergy")}"));
-
         string Vector(string Name){
-            if(!Orbit.TryGetProperty(Name,out var Value)||Value.ValueKind!=JsonValueKind.Object){return "—";}
-            return $"R {ReportValue(Value,"R")} · U {ReportValue(Value,"U")} · F {ReportValue(Value,"F")}";
+            if(!Orbit.TryGetProperty(Name,out var Value)||Value.ValueKind!=JsonValueKind.Object){return"—";}
+            return$"R {ReportValue(Value,"R")} · U {ReportValue(Value,"U")} · F {ReportValue(Value,"F")}";
         }
     }
-
     private static void AddPhysicsMarker(Canvas Markers,double Width,double Height,JsonElement Sample,string Label,Windows.UI.Color Color){
         if(!double.IsFinite(Width)||Width<=0||!double.IsFinite(Height)||Height<=0
             ||!Sample.TryGetProperty("capturePosition",out var Position)||Position.ValueKind!=JsonValueKind.Object
@@ -208,14 +199,12 @@ public sealed partial class StudioPage {
         Canvas.SetLeft(Marker,X*Width-Diameter/2);
         Canvas.SetTop(Marker,Y*Height-Diameter/2);
         Markers.Children.Add(Marker);
-
         static bool TryCoordinate(JsonElement Position,string Name,out double Value){
             Value=default;
             return Position.TryGetProperty(Name,out var Coordinate)&&Coordinate.ValueKind==JsonValueKind.Number
                 &&Coordinate.TryGetDouble(out Value)&&Value>=0&&Value<=1;
         }
     }
-
     private static Ellipse CreatePhysicsMarker(string Label,Windows.UI.Color Color){
         var Marker=new Ellipse{
             Width=11,Height=11,Fill=new SolidColorBrush(Color),
@@ -224,21 +213,17 @@ public sealed partial class StudioPage {
         AutomationProperties.SetName(Marker,"接触位置 · "+Label);
         return Marker;
     }
-
-    private static (string Label,Windows.UI.Color Color) PhysicsArithmeticStyle(string Value)=>Value switch {
+    private static(string Label,Windows.UI.Color Color)PhysicsArithmeticStyle(string Value)=>Value switch{
         "Storage"=>("保存型で計算",Colors.LightSkyBlue),
         "WideFixed"=>("拡張整数で計算",Colors.SandyBrown),
         _=>("演算経路未記録",Colors.LightGray),
     };
-
     private TextBlock PhysicsText(string Text)=>new(){
         Text=Text,FontSize=this.ContentTextSize,TextWrapping=TextWrapping.Wrap,IsTextSelectionEnabled=true,
     };
-
     private static string FormatPhysicsDuration(JsonElement Report,string Name)=>
         double.TryParse(ReportValue(Report,Name),NumberStyles.Float,CultureInfo.InvariantCulture,out var Seconds)&&double.IsFinite(Seconds)
             ?(Seconds*1000).ToString("G6",CultureInfo.InvariantCulture)+" ms":"—";
-
     private static string ReportValue(JsonElement Report,string Name)=>
         Report.ValueKind==JsonValueKind.Object&&Report.TryGetProperty(Name,out var Value)&&
         Value.ValueKind is JsonValueKind.String or JsonValueKind.Number?Value.ToString():"—";

@@ -1,17 +1,14 @@
 using System.Diagnostics;
 using AIGameEngine.Authoring;
-
 namespace AIGameEngine.Studio;
-
-public sealed partial class StudioPage {
-    private BrowserGamePreview? BrowserPreview;
-    private (string Platform,bool Aot) SelectedTarget=>(string)((ComboBoxItem)this.BuildTarget.SelectedItem).Tag switch {
+public sealed partial class StudioPage{
+    private BrowserGamePreview?BrowserPreview;
+    private(string Platform,bool Aot)SelectedTarget=>(string)((ComboBoxItem)this.BuildTarget.SelectedItem).Tag switch{
         "AndroidAot"=>("Android",true),
         "BrowserAot"=>("Browser",true),
         string Platform=>(Platform,false)
     };
-
-    private async Task BuildForRun(string Name,string Target,bool Aot,bool LaunchAndroid,string? PublishDirectory=null){
+    private async Task BuildForRun(string Name,string Target,bool Aot,bool LaunchAndroid,string?PublishDirectory=null){
         var Result=LaunchAndroid
             ?await this.Workspace.DeployAndroid(Name,this.Lifetime.Token,Aot,Vulkan:Target=="AndroidVulkan")
             :PublishDirectory!=null
@@ -26,16 +23,14 @@ public sealed partial class StudioPage {
                 :"ビルドに失敗しました。下部のビルドログを確認してください。");
         }
     }
-
     private async void RunGame(object Sender,RoutedEventArgs Args)=>await this.Run(Sender,Name=>{
-        var (Target,Aot)=this.SelectedTarget;
+        var(Target,Aot)=this.SelectedTarget;
         return this.RunSelectedGame(Name,Target,Aot);
     });
-
     private async Task RunSelectedGame(string Name,string Target,bool Aot){
-        bool Android=Target is "Android" or "AndroidVulkan";
+        bool Android=Target is"Android"or"AndroidVulkan";
         this.Status.Text=Android?"Android 端末にインストールしています…":"実行用にビルドしています…";
-        if(Target=="Browser"&&this.BrowserPreview is { } Previous){
+        if(Target=="Browser"&&this.BrowserPreview is{}Previous){
             this.BrowserPreview=null;
             await Previous.DisposeAsync();
         }

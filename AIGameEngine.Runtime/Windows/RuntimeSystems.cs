@@ -13,11 +13,9 @@ using EcsWorld=AIGameEngine.Entities.World;
 #if CGE_PLATFORM_ANDROID || CGE_PLATFORM_BROWSER
 using AIGameEngine.Runtime.Portable;
 #endif
-
 namespace AIGameEngine.Runtime.Windows;
-
 /// <summary>Transformの位置とローカル+Zを、ライト用のScale非依存なワールド入力へ写像する。</summary>
-internal static class LightTransform {
+internal static class LightTransform{
     internal static FixedTransformStatus TryGetRectanglePose(Entity Entity,EcsWorld World,EngineHost Host,
         out Vector3 Position,out Vector3 Forward,out Vector3 Up,out FixedTransformResolveStatus ResolveStatus){
         var Status=RuntimeWorldTransform.TryGetCameraRelativeMatrix(Entity,World,Host,out var Matrix,out ResolveStatus);
@@ -41,9 +39,8 @@ internal static class LightTransform {
         RuntimeWorldTransform.TryGetCameraRelativePose(
             Entity,EcsWorld,Host,out Position,out Forward,out ResolveStatus);
 }
-
 /// <summary>固定小数点階層のローカル+Z／+Yカメラ基底を、最終レンダラー境界で適用する。</summary>
-internal static class CameraTransform {
+internal static class CameraTransform{
     public static FixedTransformStatus TryApplyWorldOrientation(
         in FixedAffineTransform CameraWorld,
         ref RenderCamera Camera,
@@ -54,25 +51,19 @@ internal static class CameraTransform {
             UsesTransformOrientation=false;
             return Status;
         }
-
         UsesTransformOrientation=!RenderCamera.IsIdentityWorldOrientation(Forward,Up);
         if(!UsesTransformOrientation||Camera.TrySetWorldOrientation(Forward,Up)){
             return FixedTransformStatus.Success;
         }
-
         return FixedTransformStatus.NonInvertible;
     }
-
 }
-
 [SystemPhase(SystemPhase.FrameInput)]
-internal struct Window:ISystem {
+internal struct Window:ISystem{
     private Entity HostEntity;
     private bool HasHostEntity;
-
     public void Update(Entity Entity,ref AppHost App,ref AppHostRuntime Runtime,EngineHost Host,ref State State){
-        if(!this.HasHostEntity){this.HostEntity=Entity;this.HasHostEntity=true;}
-        else if(!this.HostEntity.Equals(Entity)){
+        if(!this.HasHostEntity){this.HostEntity=Entity;this.HasHostEntity=true;}else if(!this.HostEntity.Equals(Entity)){
             throw new InvalidOperationException("Runtime requires exactly one AppHost.");
         }
         if(!Host.PumpPlatformEvents(App)){
@@ -80,22 +71,21 @@ internal struct Window:ISystem {
         }
     }
 }
-
-internal static class LightValidation {
+internal static class LightValidation{
     internal static int Count(Entity Entity,EcsWorld World)=>
         (World.TryGetComponent(Entity,out DirectionalLight _)?1:0)
         +(World.TryGetComponent(Entity,out PointLight _)?1:0)
         +(World.TryGetComponent(Entity,out SpotLight _)?1:0)
         +(World.TryGetComponent(Entity,out RectAreaLight _)?1:0);
-    internal static string? SceneFailure(Entity Entity,EcsWorld World){
-        if(Count(Entity,World)!=1){return "LightMultiplicity";}
-        if(!World.TryGetComponent(Entity,out Transform _)){return "Transform";}
-        if(World.TryGetComponent(Entity,out LightShadow Shadow)&&!Shadow.Bias.IsValid){return "LightShadow.Bias";}
+    internal static string?SceneFailure(Entity Entity,EcsWorld World){
+        if(Count(Entity,World)!=1){return"LightMultiplicity";}
+        if(!World.TryGetComponent(Entity,out Transform _)){return"Transform";}
+        if(World.TryGetComponent(Entity,out LightShadow Shadow)&&!Shadow.Bias.IsValid){return"LightShadow.Bias";}
         return null;
     }
     /// <summary>ノードの<see cref="LightVisibility"/>によってライトが非表示になっている。通常どおり検査するが、描画には送信しない。</summary>
     internal static bool Hidden(Entity Entity,EcsWorld World)=>World.TryGetComponent(Entity,out LightVisibility Visibility)&&!Visibility.Visible;
-    internal static LightShadowSettings? Shadow(Entity Entity,EcsWorld World)=>
+    internal static LightShadowSettings?Shadow(Entity Entity,EcsWorld World)=>
         World.TryGetComponent(Entity,out LightShadow Value)?new LightShadowSettings(Value.Priority,Value.Bias):null;
 }
 // ADR-0073：[SystemOrder]の下でPresentationシステムが持っていた順序を、1つのチェーンとして維持する。
@@ -103,12 +93,11 @@ internal static class LightValidation {
 // audio、Presentの順にする。データ依存のないシステム間の辺は、解析後に緩和できる可能性がある。
 [SystemPhase(SystemPhase.Presentation)]
 [RunsAfter(typeof(AIGameEngine.Runtime.Character.OrbitCameraUpdate))]
-internal struct LightShadowValidation:ISystem {
+internal struct LightShadowValidation:ISystem{
     public void Update(Entity Entity,ref LightShadow Shadow,ref LightShadowRuntime Runtime,ref State State){
         Runtime.InvalidProperty=LightValidation.SceneFailure(Entity,State.World);
     }
 }
-
 /// <summary>
 /// Scene DSLが生成した個別メッシュと環境Componentを一巡収集してから、次フレームで
 /// 固定ロースター型StageRendererを構築する。Scene由来の子Archetypeは実System由来の
@@ -116,7 +105,7 @@ internal struct LightShadowValidation:ISystem {
 /// </summary>
 [SystemPhase(SystemPhase.Presentation)]
 [RunsAfter(typeof(LightShadowValidation))]
-internal struct LevelLoad:ISystem {
+internal struct LevelLoad:ISystem{
     private Entity LevelEntity;
     private bool HasLevelEntity;
     private List<(Entity Entity,Transform Transform,StaticMesh Mesh)>?PendingStaticMeshes;
@@ -129,11 +118,9 @@ internal struct LevelLoad:ISystem {
     // ADR-0078/M0107：カメラの所有Pawnが破棄されて新しいPawnが生成されたとき、新しいPawnのカメラへ切り替える。
     private Entity ReplacementCameraEntity;
     private bool HasReplacementCamera;
-
     public void Update(Entity Entity,ref Transform Transform,ref StaticMesh Mesh,ref State State){
         if(!this.RosterCaptured)(this.PendingStaticMeshes??=[]).Add((Entity,Transform,Mesh));
     }
-
     /// <summary>
     /// ビューで使う投影設定。Scene Designerがエディターカメラを指定した場合（ADR-0070 B1）は、その視野角とクリップ範囲を使い、
     /// それ以外はシーンカメラの値を使う。露出と深度マッピングはエディター内でもシーンカメラの設定を使い、ゲームと同じ見た目にする。
@@ -141,11 +128,11 @@ internal struct LevelLoad:ISystem {
     ///（M0099：エディターのフォーカス基準範囲だけでは、放射状深度を使う目的に反する）。エディターでは、デザイナーが構図に収めた範囲も含める（M0100）。
     /// </summary>
     private static void ApplyProjection(ref RenderCamera View,EditorCameraPose?Editor,bool HasSceneCamera,in Camera SceneCamera){
-        if(Editor is { }EditorCamera){
+        if(Editor is{}EditorCamera){
             View.FovYRadians=EditorCamera.FovYRadians;
             View.NearZ=EditorCamera.NearZ;
             View.FarZ=EditorCamera.FarZ;
-        } else if(HasSceneCamera){
+        }else if(HasSceneCamera){
             View.FovYRadians=SceneCamera.FovYRadians;
             View.NearZ=SceneCamera.NearZ;
             View.FarZ=SceneCamera.FarZ;
@@ -155,10 +142,9 @@ internal struct LevelLoad:ISystem {
         }
         View.ExposureEv100=SceneCamera.ExposureEv100;
         View.RadialTransitionMeters=SceneCamera.RadialTransitionMeters;
-        View.NearZ=Editor is { }RadialEditor?MathF.Min(RadialEditor.NearZ,SceneCamera.NearZ):SceneCamera.NearZ;
-        View.FarZ=Editor is { }WideEditor?MathF.Max(WideEditor.FarZ,SceneCamera.FarZ):SceneCamera.FarZ;
+        View.NearZ=Editor is{}RadialEditor?MathF.Min(RadialEditor.NearZ,SceneCamera.NearZ):SceneCamera.NearZ;
+        View.FarZ=Editor is{}WideEditor?MathF.Max(WideEditor.FarZ,SceneCamera.FarZ):SceneCamera.FarZ;
     }
-
     /// <summary>
     /// <paramref name="Renderer"/> が結果を使用できない場合を除き、<paramref name="View"/> に投影（
     /// <see cref="ApplyProjection"/>）を適用する。使用できない場合は <paramref name="View"/> の現在の投影を維持する。使用不能なメンバーのうち最初のものを
@@ -173,26 +159,22 @@ internal struct LevelLoad:ISystem {
         }
         return Invalid;
     }
-
     /// <summary>レンダラーが使用できない <paramref name="View"/> の投影メンバーのうち最初のもの。すべて使用可能なら null。</summary>
     private static string?InvalidProjectionProperty(in RenderCamera View,float AspectRatio){
-        if(!(View.FovYRadians>0f&&View.FovYRadians<MathF.PI)){ return nameof(Camera.FovYRadians); }
-        if(!(float.IsFinite(View.NearZ)&&View.NearZ>0f)){ return nameof(Camera.NearZ); }
-        if(!(float.IsFinite(View.FarZ)&&View.FarZ>View.NearZ)){ return nameof(Camera.FarZ); }
-        if(!float.IsFinite(View.ExposureEv100)){ return nameof(Camera.ExposureEv100); }
-        if(!RadialDepthCurve.TryCreate(View.RadialTransitionMeters,out var Curve)){ return nameof(Camera.RadialTransitionMeters); }
-        if(!RadialDepthProjection.TryCreate(Curve,View.NearZ,View.FarZ,View.FovYRadians,AspectRatio,out _)){ return nameof(Camera.FarZ); }
+        if(!(View.FovYRadians>0f&&View.FovYRadians<MathF.PI)){return nameof(Camera.FovYRadians);}
+        if(!(float.IsFinite(View.NearZ)&&View.NearZ>0f)){return nameof(Camera.NearZ);}
+        if(!(float.IsFinite(View.FarZ)&&View.FarZ>View.NearZ)){return nameof(Camera.FarZ);}
+        if(!float.IsFinite(View.ExposureEv100)){return nameof(Camera.ExposureEv100);}
+        if(!RadialDepthCurve.TryCreate(View.RadialTransitionMeters,out var Curve)){return nameof(Camera.RadialTransitionMeters);}
+        if(!RadialDepthProjection.TryCreate(Curve,View.NearZ,View.FarZ,View.FovYRadians,AspectRatio,out _)){return nameof(Camera.FarZ);}
         return null;
     }
-
     public void Update(Entity Entity,ref Transform Transform,ref PrimitiveMesh Mesh,ref State State){
         if(!this.RosterCaptured)(this.PendingPrimitives??=[]).Add((Entity,Transform,Mesh));
     }
-
     public void Update(Entity Entity,ref Transform Transform,ref SkeletalMesh Mesh,ref State State){
         if(!this.RosterCaptured)(this.PendingSkeletalMeshes??=[]).Add((Entity,Transform,Mesh));
     }
-
     public void Update(Entity Entity,ref Transform Transform,ref Camera Camera,ref State State){
         if(!this.RosterCaptured&&Camera.Active){
             this.ActiveCameraCount++;
@@ -200,15 +182,13 @@ internal struct LevelLoad:ISystem {
                 this.PendingCameraEntity=Entity;
                 this.PendingCamera=Camera;
             }
-        }
-        else if(this.RosterCaptured&&Camera.Active&&Entity!=this.PendingCameraEntity){
+        }else if(this.RosterCaptured&&Camera.Active&&Entity!=this.PendingCameraEntity){
             this.ReplacementCameraEntity=Entity;
             this.HasReplacementCamera=true;
         }
     }
     public void Update(Entity Entity,ref AppHost App,ref AppHostRuntime AppRuntime,ref Level Level,ref LevelRuntime LevelRuntime,EngineHost Host,ref State State){
-        if(!this.HasLevelEntity){this.LevelEntity=Entity;this.HasLevelEntity=true;}
-        else if(!this.LevelEntity.Equals(Entity)){
+        if(!this.HasLevelEntity){this.LevelEntity=Entity;this.HasLevelEntity=true;}else if(!this.LevelEntity.Equals(Entity)){
             throw new InvalidOperationException("Runtime requires exactly one Level.");
         }
         if(LevelRuntime.Loaded){
@@ -222,7 +202,7 @@ internal struct LevelLoad:ISystem {
             this.HasReplacementCamera=false;
             FixedTransformResolveStatus CameraResolveStatus=ResolveCamera(
                 Host,this.PendingCameraEntity,State.World,out FixedAffineTransform CameraWorld,out var CameraFrame);
-            if(CameraResolveStatus==FixedTransformResolveStatus.Success){ ApplyAutomationCamera(Host,this.PendingCameraEntity,State.World,ref CameraWorld); }
+            if(CameraResolveStatus==FixedTransformResolveStatus.Success){ApplyAutomationCamera(Host,this.PendingCameraEntity,State.World,ref CameraWorld);}
             LevelRuntime.LastCameraWorldResolveStatus=CameraResolveStatus;
             if(CameraResolveStatus==FixedTransformResolveStatus.Success){
                 RenderCamera ActiveRenderCamera=Host.RenderCamera;
@@ -241,7 +221,7 @@ internal struct LevelLoad:ISystem {
                     Host.SetCameraPose(CameraWorld,CameraFrame);
                     LevelRuntime.HasLastCameraWorldPose=true;
                 }
-            } else {
+            }else{
                 LevelRuntime.LastCameraTransformStatus=RuntimeWorldTransform.ToTransformStatus(
                     CameraResolveStatus);
             }
@@ -267,14 +247,12 @@ internal struct LevelLoad:ISystem {
         if(this.ActiveCameraCount>1&&Host.EditorCamera is null){
             throw new InvalidOperationException($"Runtime requires exactly one active Camera, but {this.ActiveCameraCount} were found.");
         }
-
         var Scene=StageSceneDataBuilder.Build(
             this.PendingStaticMeshes??=[],
             this.PendingPrimitives??=[],
             this.PendingSkeletalMeshes??=[]);
         var Renderer=Host.CreateLevelRenderer(
             ContentRoot.Resolve(Level.ShaderArtifactPath),Scene.Meshes,Scene.Materials,Scene.Objects);
-
         var Camera=RenderCamera.CreateFirstPerson(Vector3.Zero);
         FixedTransformResolveStatus InitialCameraResolveStatus=ResolveCamera(
             Host,this.PendingCameraEntity,State.World,out FixedAffineTransform InitialCameraWorld,out var InitialCameraFrame);
@@ -283,7 +261,6 @@ internal struct LevelLoad:ISystem {
             throw new InvalidOperationException(
                 $"The active camera hierarchy cannot be resolved in fixed precision: {InitialCameraResolveStatus}.");
         }
-
         FixedTransformStatus InitialCameraStatus=CameraTransform.TryApplyWorldOrientation(
             InitialCameraWorld,ref Camera,out _);
         LevelRuntime.LastCameraTransformStatus=InitialCameraStatus;
@@ -291,7 +268,6 @@ internal struct LevelLoad:ISystem {
             throw new InvalidOperationException(
                 $"The active camera Transform basis cannot produce a renderer view: {InitialCameraStatus}.");
         }
-
         // 後続フレームと同様に、レンダラーが使用できないシーン値は内容を示し、既定の投影を維持する。
         // 読み込みを失敗させない（保存された近平面0が原因で、ゲームと Scene Designer のビューが以前終了していた）。
         LevelRuntime.InvalidCameraProperty=ProjectIfUsable(ref Camera,Host.EditorCamera,this.ActiveCameraCount>0,this.PendingCamera,Renderer);
@@ -305,8 +281,6 @@ internal struct LevelLoad:ISystem {
         LevelRuntime.ShaderArtifactLoaded=Renderer.ShaderArtifactLoaded;
         LevelRuntime.ShaderArtifactDiagnosticCount=Renderer.ShaderArtifactDiagnostics.Count;
         Host.SubmitCamera(Camera);
-
-
         for(var ObjectIndex=0;ObjectIndex<Scene.Objects.Length;ObjectIndex++){
             FixedTransformStatus Status=RuntimeWorldTransform.TryGetCameraRelativeMatrix(
                 Scene.SourceEntities[ObjectIndex],State.World,Host,
@@ -322,7 +296,7 @@ internal struct LevelLoad:ISystem {
             Host.RegisterRenderObject(Scene.SourceEntities[ObjectIndex],ObjectIndex);
             State.World.CreateDeferred(
                 Scene.ObjectTransforms[ObjectIndex],
-                new Renderable {
+                new Renderable{
                     ObjectIndex=ObjectIndex,
                     SourceEntity=Scene.SourceEntities[ObjectIndex],
                     HasSourceEntity=true,
@@ -344,24 +318,21 @@ internal struct LevelLoad:ISystem {
                         Scene.ObjectLocalTransforms[ObjectIndex],CameraRelativeWorld,ResolveStatus));
             }
         }
-
-        foreach(var (SkinnedEntity,MeshIndices) in Scene.SkinnedMeshes){
+        foreach(var(SkinnedEntity,MeshIndices)in Scene.SkinnedMeshes){
             Host.RegisterSkinnedMeshes(SkinnedEntity,MeshIndices);
         }
-
         this.RosterCaptured=true;
         this.PendingStaticMeshes=null;
         this.PendingPrimitives=null;
         this.PendingSkeletalMeshes=null;
     }
-
     /// <summary>フレームを描画するカメラ。Scene Designer がエディターカメラを渡した場合はそのカメラ（ADR-0070 B1）、そうでなければシーンのアクティブカメラ。</summary>
     /// <summary>
     /// <see cref="RuntimeAutomation.CameraVariable"/>：カメラが属する Entity のワールド姿勢を、そこからのオフセット位置に置き換える（車両を横から撮影する
     /// デバッグビューなど）。同じ置き換えを <see cref="CameraOriginSync"/> にも適用し、レンダラーの原点とカメラの位置を一致させる。
     /// </summary>
     internal static void ApplyAutomationCamera(EngineHost Host,Entity Camera,EcsWorld World,ref FixedAffineTransform CameraWorld){
-        if(Host.Automation?.CameraOverride is not{ }Values||!World.TryGetComponent(Camera,out Parent Hanger)
+        if(Host.Automation?.CameraOverride is not{}Values||!World.TryGetComponent(Camera,out Parent Hanger)
             ||RuntimeWorldTransform.TryResolveWorld(Hanger.Value,World,out FixedAffineTransform HangerWorld,out _)!=FixedTransformResolveStatus.Success){
             return;
         }
@@ -372,33 +343,32 @@ internal struct LevelLoad:ISystem {
             ||!LogicalQuaternion.TryMultiply(Yaw,Pitch,out var Rotation)){
             return;
         }
-        var Replaced=new Transform { Position=Position,Rotation=Rotation };
+        var Replaced=new Transform{Position=Position,Rotation=Rotation};
         if(FixedAffineTransform.TryFromTransform(Replaced,out var Result)==FixedTransformStatus.Success){
             CameraWorld=Result;
         }
     }
     private static FixedTransformResolveStatus ResolveCamera(
         EngineHost Host,Entity SceneCamera,EcsWorld World,out FixedAffineTransform CameraWorld,out AIGameEngine.Contracts.ReferenceFrameId Frame){
-        if(Host.EditorCamera is not { }Editor){
+        if(Host.EditorCamera is not{}Editor){
             return RuntimeWorldTransform.TryResolveWorld(SceneCamera,World,out CameraWorld,out Frame);
         }
         Frame=AIGameEngine.Contracts.ReferenceFrameId.Root;
-        return FixedAffineTransform.TryFromTransform(Editor.Pose,out CameraWorld) switch {
+        return FixedAffineTransform.TryFromTransform(Editor.Pose,out CameraWorld)switch{
             FixedTransformStatus.Success=>FixedTransformResolveStatus.Success,
             FixedTransformStatus.NumericOverflow=>FixedTransformResolveStatus.NumericOverflow,
             _=>FixedTransformResolveStatus.NonInvertible,
         };
     }
 }
-
 /// <summary>アニメーター実行後、各 SkeletalMesh のパレットをレンダラーに渡す（ADR-0066）。デバイス回復後に現在の姿勢を再生できるよう、毎フレーム送信する。</summary>
 [SystemPhase(SystemPhase.Presentation)]
 [RunsAfter(typeof(AIGameEngine.Runtime.Animation.LocomotionAnimation))]
 [RunsAfter(typeof(AIGameEngine.Runtime.Character.FootIkUpdate))]
 [RunsAfter(typeof(AIGameEngine.Runtime.Character.FirstPersonPoseUpdate))]
-internal struct SkinnedMeshSync:ISystem {
+internal struct SkinnedMeshSync:ISystem{
     public void Update(Entity Entity,ref SkeletalMeshRuntime Runtime,EngineHost Host,ref State State){
-        if(Runtime.Palette is not{ }Palette||Host.Renderer is not{ }Renderer||!Host.TryGetSkinnedMeshes(Entity,out var MeshIndices)){
+        if(Runtime.Palette is not{}Palette||Host.Renderer is not{}Renderer||!Host.TryGetSkinnedMeshes(Entity,out var MeshIndices)){
             return;
         }
         foreach(var MeshIndex in MeshIndices){
@@ -406,10 +376,9 @@ internal struct SkinnedMeshSync:ISystem {
         }
     }
 }
-
 [SystemPhase(SystemPhase.Presentation)]
 [RunsAfter(typeof(LevelLoad))]
-internal struct CameraOriginSync:ISystem {
+internal struct CameraOriginSync:ISystem{
     public void Update(Entity Entity,ref Transform Transform,ref Camera Camera,EngineHost Host,ref State State){
         // ADR-0070 B1：Scene Designer のカメラがシーンカメラに優先する。LevelLoad が今フレームの姿勢をすでに設定した。
         // ここでシーンカメラの姿勢を取得すると、すべてのオブジェクトを
@@ -446,16 +415,15 @@ internal struct CameraOriginSync:ISystem {
         }
     }
 }
-
 /// <summary>
 /// M0099（ADR-0076）：有効な <see cref="RadialObserver"/> をそれぞれ、アクティブカメラが放射カメラの場合の観測者カメラプレビューにする。ゲーム実行時専用。
 /// エディターカメラ使用中は、エディター側のプレビューが優先する。
 /// </summary>
 [SystemPhase(SystemPhase.Presentation)]
 [RunsAfter(typeof(CameraOriginSync))]
-internal struct RadialObserverSync:ISystem {
+internal struct RadialObserverSync:ISystem{
     public void Update(Entity Entity,ref Transform Transform,ref RadialObserver Observer,EngineHost Host,ref State State){
-        if(!Observer.Enabled||Host.EditorCamera is not null||Host.Renderer is not{ }Renderer){
+        if(!Observer.Enabled||Host.EditorCamera is not null||Host.Renderer is not{}Renderer){
             return;
         }
         if(LightTransform.TryGetRectanglePose(Entity,State.World,Host,out var Eye,out var Forward,out var Up,out _)!=FixedTransformStatus.Success){
@@ -466,9 +434,8 @@ internal struct RadialObserverSync:ISystem {
         }
     }
 }
-
 /// <summary>放射カメラの観測者プレビュー（M0099、Omni 仕様の「Observer view」）。</summary>
-internal static class RadialObserverView {
+internal static class RadialObserverView{
     /// <summary>
     /// 放射カメラの周囲を圧縮したワールドをインセットに描画する。<paramref name="Center"/> はレンダリング原点であり、<paramref name="EyeFromCenter"/>
     ///  から <paramref name="Forward"/> / <paramref name="Up"/> 方向を見る。遠平面は圧縮後のワールド全体を囲む。カメラが放射カメラでない場合、または値を
@@ -504,20 +471,18 @@ internal static class RadialObserverView {
         return true;
     }
 }
-
 [SystemPhase(SystemPhase.Presentation)]
 [RunsAfter(typeof(CameraOriginSync))]
-internal struct SolarDirectionSync:ISystem {
+internal struct SolarDirectionSync:ISystem{
     public void Update(in SunPosition Solar,ref DirectionalLightRuntime Runtime){
         Runtime.HasAuthoredSun=true;
         Runtime.AuthoredTowardSun=Solar.TryResolve(out var Angles)?Angles.TowardSun():null;
     }
 }
-
 [SystemPhase(SystemPhase.Presentation)]
 [RunsAfter(typeof(CameraOriginSync))]
 [RunsAfter(typeof(SolarDirectionSync))]
-internal struct DirectionalLightSync:ISystem {
+internal struct DirectionalLightSync:ISystem{
     public void Update(Entity Entity,ref DirectionalLight Light,ref DirectionalLightRuntime Runtime,EngineHost Host,ref State State){
         var IsSun=Runtime.HasAuthoredSun;
         var TowardSun=Runtime.AuthoredTowardSun;
@@ -529,7 +494,7 @@ internal struct DirectionalLightSync:ISystem {
         if(!Light.Illuminance.IsValid){Runtime.InvalidProperty="Illuminance";return;}
         if(LightValidation.Hidden(Entity,State.World)){return;}
 #if !CGE_PLATFORM_ANDROID && !CGE_PLATFORM_BROWSER
-        if(Host.Renderer is not { }Renderer){return;}
+        if(Host.Renderer is not{}Renderer){return;}
 #endif
         var Shadow=LightValidation.Shadow(Entity,State.World);
         FixedTransformStatus Status=LightTransform.TryGetCameraRelativePose(
@@ -544,7 +509,7 @@ internal struct DirectionalLightSync:ISystem {
         }
         var EffectiveForward=Runtime.LastWorldForward;
         if(IsSun){
-            if(TowardSun is not { } Direction){Runtime.InvalidProperty=nameof(SunPosition);return;}
+            if(TowardSun is not{}Direction){Runtime.InvalidProperty=nameof(SunPosition);return;}
             EffectiveForward=-Direction;
         }
         var Submission=new DirectionalLightSubmission(EffectiveForward,Light.Color,Light.Illuminance,Shadow){IsAtmosphereSun=IsSun};
@@ -552,15 +517,13 @@ internal struct DirectionalLightSync:ISystem {
 #if CGE_PLATFORM_ANDROID || CGE_PLATFORM_BROWSER
         Host.PortableScene.AddDirectionalLight(Submission);
 #else
-        try{ Renderer.AddDirectionalLight(Submission); }
-        catch(ArgumentException Error){ Runtime.InvalidProperty=Error is ArgumentOutOfRangeException RangeError?RangeError.ParamName??"Submission":"Submission"; }
+        try{Renderer.AddDirectionalLight(Submission);}catch(ArgumentException Error){Runtime.InvalidProperty=Error is ArgumentOutOfRangeException RangeError?RangeError.ParamName??"Submission":"Submission";}
 #endif
     }
 }
-
 [SystemPhase(SystemPhase.Presentation)]
 [RunsAfter(typeof(DirectionalLightSync))]
-internal struct AmbientLightSync:ISystem {
+internal struct AmbientLightSync:ISystem{
     public void Update(ref AmbientLight Light,EngineHost Host,ref State State){
         var Ambient=new Vector3(Light.ColorR,Light.ColorG,Light.ColorB)*Light.Intensity;
         // 型付きライトの場合と同様に、レンダラーが使用できない値なら最後に使用可能だった値を維持する。負の放射輝度はトーン
@@ -569,17 +532,16 @@ internal struct AmbientLightSync:ISystem {
             &&float.IsFinite(Ambient.X)&&float.IsFinite(Ambient.Y)&&float.IsFinite(Ambient.Z)){
             Host.Environment.AmbientLight=Ambient;
             Host.Renderer?.SetAmbientLight(Ambient);
-        } else {
+        }else{
             Host.Environment.InvalidReason=nameof(AmbientLight);
         }
         Host.Environment.AmbientSubmitted=true;
     }
 }
-
 /// <summary>環境コンポーネントを収集する（ADR-0069）。EngineHost は描画前に一度だけ送信する。</summary>
 [SystemPhase(SystemPhase.Presentation)]
 [RunsAfter(typeof(AmbientLightSync))]
-internal struct EnvironmentCollect:ISystem {
+internal struct EnvironmentCollect:ISystem{
     public void Update(ref DirectionalShadowRendering Value,EngineHost Host,ref State State){
         Host.Environment.DirectionalShadows=Value;
     }
@@ -626,19 +588,17 @@ internal struct EnvironmentCollect:ISystem {
         Host.Environment.SkySphereCenter=Matrix.Translation;
     }
 }
-
 [SystemPhase(SystemPhase.Presentation)]
 [RunsAfter(typeof(EnvironmentCollect))]
-internal struct HeightFogSync:ISystem {
+internal struct HeightFogSync:ISystem{
     public void Update(ref HeightFog Fog,EngineHost Host,ref State State){
         Host.Renderer?.SetFog(
             new FogParams(Fog.Density,Fog.HeightFalloff,new Vector3(Fog.ColorR,Fog.ColorG,Fog.ColorB)));
     }
 }
-
 [SystemPhase(SystemPhase.Presentation)]
 [RunsAfter(typeof(HeightFogSync))]
-internal struct PointLightSync:ISystem {
+internal struct PointLightSync:ISystem{
     public void Update(Entity Entity,ref PointLight Light,ref PointLightRuntime Runtime,EngineHost Host,ref State State){
         Runtime.InvalidProperty=LightValidation.SceneFailure(Entity,State.World);
         if(Runtime.InvalidProperty is not null){return;}
@@ -655,7 +615,7 @@ internal struct PointLightSync:ISystem {
             if(Status==FixedTransformStatus.Success){
                 Runtime.LastCameraRelativePosition=Position;
                 Runtime.HasLastCameraRelativePosition=true;
-            } else if(!Runtime.HasLastCameraRelativePosition){
+            }else if(!Runtime.HasLastCameraRelativePosition){
                 return;
             }
             var Submission=new PointLightSubmission(Runtime.LastCameraRelativePosition,Light.Color,Light.Flux,Light.Range,Shadow);
@@ -663,16 +623,14 @@ internal struct PointLightSync:ISystem {
 #if CGE_PLATFORM_BROWSER || CGE_PLATFORM_ANDROID
             Host.PortableScene.AddPointLight(Submission);
 #else
-            try{ Host.Renderer?.AddPointLight(Submission); }
-            catch(ArgumentException Error){ Runtime.InvalidProperty=Error is ArgumentOutOfRangeException RangeError?RangeError.ParamName??"Submission":"Submission"; }
+            try{Host.Renderer?.AddPointLight(Submission);}catch(ArgumentException Error){Runtime.InvalidProperty=Error is ArgumentOutOfRangeException RangeError?RangeError.ParamName??"Submission":"Submission";}
 #endif
         }
     }
 }
-
 [SystemPhase(SystemPhase.Presentation)]
 [RunsAfter(typeof(PointLightSync))]
-internal struct SpotLightSync:ISystem {
+internal struct SpotLightSync:ISystem{
     public void Update(Entity Entity,ref SpotLight Light,ref SpotLightRuntime Runtime,EngineHost Host,ref State State){
         Runtime.InvalidProperty=LightValidation.SceneFailure(Entity,State.World);
         if(Runtime.InvalidProperty is not null){return;}
@@ -692,7 +650,7 @@ internal struct SpotLightSync:ISystem {
                 Runtime.LastWorldForward=Forward;
                 Runtime.HasLastCameraRelativePosition=true;
                 Runtime.HasLastWorldForward=true;
-            } else if(!Runtime.HasLastCameraRelativePosition||!Runtime.HasLastWorldForward){
+            }else if(!Runtime.HasLastCameraRelativePosition||!Runtime.HasLastWorldForward){
                 return;
             }
             var Submission=new SpotLightSubmission(Runtime.LastCameraRelativePosition,Runtime.LastWorldForward,Light.Color,Light.Flux,Light.Range,Light.Cone,Shadow);
@@ -700,16 +658,14 @@ internal struct SpotLightSync:ISystem {
 #if CGE_PLATFORM_BROWSER || CGE_PLATFORM_ANDROID
             Host.PortableScene.AddSpotLight(Submission);
 #else
-            try{ Host.Renderer?.AddSpotLight(Submission); }
-            catch(ArgumentException Error){ Runtime.InvalidProperty=Error is ArgumentOutOfRangeException RangeError?RangeError.ParamName??"Submission":"Submission"; }
+            try{Host.Renderer?.AddSpotLight(Submission);}catch(ArgumentException Error){Runtime.InvalidProperty=Error is ArgumentOutOfRangeException RangeError?RangeError.ParamName??"Submission":"Submission";}
 #endif
         }
     }
 }
-
 [SystemPhase(SystemPhase.Presentation)]
 [RunsAfter(typeof(SpotLightSync))]
-internal struct RectAreaLightSync:ISystem {
+internal struct RectAreaLightSync:ISystem{
     public void Update(Entity Entity,ref RectAreaLight Light,ref RectAreaLightRuntime Runtime,EngineHost Host,ref State State){
         Runtime.InvalidProperty=LightValidation.SceneFailure(Entity,State.World);
         if(Runtime.InvalidProperty is not null){return;}
@@ -719,7 +675,7 @@ internal struct RectAreaLightSync:ISystem {
         if(!Light.Range.IsValid){Runtime.InvalidProperty="Range";return;}
         if(LightValidation.Hidden(Entity,State.World)){return;}
         var Shadow=LightValidation.Shadow(Entity,State.World);
-        if(Host.Renderer is { }Renderer){
+        if(Host.Renderer is{}Renderer){
             FixedTransformStatus Status=LightTransform.TryGetRectanglePose(
                 Entity,State.World,Host,out Vector3 Position,out Vector3 Forward,out Vector3 Up,out FixedTransformResolveStatus ResolveStatus);
             Runtime.LastTransformStatus=Status;
@@ -730,20 +686,18 @@ internal struct RectAreaLightSync:ISystem {
                 Runtime.LastWorldUp=Up;
                 Runtime.HasLastCameraRelativePosition=true;
                 Runtime.HasLastWorldForward=true;
-            } else if(!Runtime.HasLastCameraRelativePosition||!Runtime.HasLastWorldForward){
+            }else if(!Runtime.HasLastCameraRelativePosition||!Runtime.HasLastWorldForward){
                 return;
             }
             var Submission=new RectAreaLightSubmission(Runtime.LastCameraRelativePosition,Runtime.LastWorldForward,Runtime.LastWorldUp,Light.Color,Light.Luminance,Light.Size,Light.Range,Shadow);
             if(!Submission.IsValid){Runtime.InvalidProperty="Submission";return;}
-            try{ Renderer.AddRectAreaLight(Submission); }
-            catch(ArgumentException Error){ Runtime.InvalidProperty=Error is ArgumentOutOfRangeException RangeError?RangeError.ParamName??"Submission":"Submission"; }
+            try{Renderer.AddRectAreaLight(Submission);}catch(ArgumentException Error){Runtime.InvalidProperty=Error is ArgumentOutOfRangeException RangeError?RangeError.ParamName??"Submission":"Submission";}
         }
     }
 }
-
 [SystemPhase(SystemPhase.Presentation)]
 [RunsAfter(typeof(RectAreaLightSync))]
-internal struct TransformSync:ISystem {
+internal struct TransformSync:ISystem{
     public void Update(Entity Entity,ref Transform Transform,ref Renderable Renderable,VirtualObjectReadiness VirtualObjects,EngineHost Host,ref State State){
         if(Renderable.ObjectIndex<0){
             return;
@@ -755,7 +709,7 @@ internal struct TransformSync:ISystem {
             State.World.DestroyDeferred(Entity,ref State);
             return;
         }
-        if(Host.Renderer is{ }Renderer){
+        if(Host.Renderer is{}Renderer){
             Entity SourceEntity=Renderable.HasSourceEntity?Renderable.SourceEntity:Entity;
             FixedTransformStatus Status=RuntimeWorldTransform.TryGetCameraRelativeMatrix(
                 SourceEntity,State.World,Host,out Matrix4x4 CameraRelativeWorld,
@@ -765,10 +719,9 @@ internal struct TransformSync:ISystem {
             if(Status==FixedTransformStatus.Success){
                 Renderable.LastCameraRelativeWorld=CameraRelativeWorld;
                 Renderable.HasLastCameraRelativeWorld=true;
-            } else if(!Renderable.HasLastCameraRelativeWorld){
+            }else if(!Renderable.HasLastCameraRelativeWorld){
                 return;
             }
-
             Matrix4x4 Local=Renderable.HasMeshLocalTransform
                 ?Renderable.MeshLocalTransform
                 :Matrix4x4.Identity;
@@ -784,10 +737,10 @@ internal struct TransformSync:ISystem {
             if(State.World.TryGetComponent(SourceEntity,out MeshVisibility Visibility)){
                 Renderer.SetObjectVisibility(Renderable.ObjectIndex,Visibility.VisibleToCamera&&!HiddenLevel,Visibility.CastsShadow&&!HiddenLevel);
                 Renderable.VisibilityApplied=true;
-            } else if(HiddenLevel){
+            }else if(HiddenLevel){
                 Renderer.SetObjectVisibility(Renderable.ObjectIndex,false,false);
                 Renderable.VisibilityApplied=true;
-            } else if(Renderable.VisibilityApplied){
+            }else if(Renderable.VisibilityApplied){
                 Renderer.SetObjectVisibility(Renderable.ObjectIndex,true,true);
                 Renderable.VisibilityApplied=false;
             }
@@ -796,18 +749,17 @@ internal struct TransformSync:ISystem {
                 var Scale=float.IsFinite(Emissive.Scale)?MathF.Max(0f,Emissive.Scale):1f;
                 Renderer.SetObjectEmissiveScale(Renderable.ObjectIndex,Scale);
                 Renderable.EmissiveApplied=true;
-            } else if(Renderable.EmissiveApplied){
+            }else if(Renderable.EmissiveApplied){
                 Renderer.SetObjectEmissiveScale(Renderable.ObjectIndex,1f);
                 Renderable.EmissiveApplied=false;
             }
         }
     }
 }
-
 [SystemPhase(SystemPhase.Presentation)]
 [RunsAfter(typeof(TransformSync))]
 [RunsBefore(typeof(AIGameEngine.Runtime.Animation.SkeletalMeshSetup))]
-internal struct EmissiveMeshLightSync:ISystem {
+internal struct EmissiveMeshLightSync:ISystem{
     public void Update(
         Entity Entity,
         ref Transform Transform,
@@ -818,7 +770,7 @@ internal struct EmissiveMeshLightSync:ISystem {
             State.World.DestroyDeferred(Entity,ref State);
             return;
         }
-        if(Host.Renderer is { }Renderer){
+        if(Host.Renderer is{}Renderer){
             Entity SourceEntity=Lighting.HasSourceEntity?Lighting.SourceEntity:Entity;
             FixedTransformStatus Status=RuntimeWorldTransform.TryGetCameraRelativeMatrix(
                 SourceEntity,State.World,Host,out Matrix4x4 CameraRelativeWorld,
@@ -828,12 +780,11 @@ internal struct EmissiveMeshLightSync:ISystem {
             if(Status==FixedTransformStatus.Success){
                 Lighting.LastCameraRelativeWorld=CameraRelativeWorld;
                 Lighting.HasLastCameraRelativeWorld=true;
-            } else if(!Lighting.HasLastCameraRelativeWorld){
+            }else if(!Lighting.HasLastCameraRelativeWorld){
                 return;
             }
-
-            IReadOnlyList<EmissivePatch> Patches=EmissivePatchBuilder.Build(
-                new EmissivePatchBuildInput {
+            IReadOnlyList<EmissivePatch>Patches=EmissivePatchBuilder.Build(
+                new EmissivePatchBuildInput{
                     Positions=Lighting.Mesh.Positions,
                     Indices=Lighting.Mesh.Indices,
                     ObjectWorld=Lighting.MeshLocalTransform*Lighting.LastCameraRelativeWorld,
@@ -849,12 +800,11 @@ internal struct EmissiveMeshLightSync:ISystem {
         }
     }
 }
-
 /// <summary><see cref="StaticMesh"/> があり、まだ描画されていない Entity に、レンダラーのオブジェクトを割り当てる（ADR-0078/M0105）。</summary>
 [SystemPhase(SystemPhase.Presentation)]
 [RunsAfter(typeof(CameraOriginSync))]
 [RunsBefore(typeof(TransformSync))]
-internal struct StaticMeshBind:ISystem {
+internal struct StaticMeshBind:ISystem{
     public void Update(Entity Entity,ref Transform Transform,ref StaticMesh Mesh,EngineHost Host,ref State State){
         Host.Roster?.BindStaticMesh(Entity,in Transform,in Mesh,Host,ref State);
 #if CGE_PLATFORM_ANDROID || CGE_PLATFORM_BROWSER
@@ -862,12 +812,11 @@ internal struct StaticMeshBind:ISystem {
 #endif
     }
 }
-
 /// <summary><see cref="PrimitiveMesh"/> に対して同じ処理を行う（ADR-0078/M0105）。</summary>
 [SystemPhase(SystemPhase.Presentation)]
 [RunsAfter(typeof(CameraOriginSync))]
 [RunsBefore(typeof(TransformSync))]
-internal struct PrimitiveMeshBind:ISystem {
+internal struct PrimitiveMeshBind:ISystem{
     public void Update(Entity Entity,ref Transform Transform,ref PrimitiveMesh Mesh,EngineHost Host,ref State State){
         Host.Roster?.BindPrimitiveMesh(Entity,in Transform,in Mesh,Host,ref State);
 #if CGE_PLATFORM_ANDROID || CGE_PLATFORM_BROWSER
@@ -875,7 +824,6 @@ internal struct PrimitiveMeshBind:ISystem {
 #endif
     }
 }
-
 /// <summary>レベル読み込み後に追加された <see cref="SkeletalMesh"/>（再生成されたキャラクターなど）に、レンダラーのオブジェクトを割り当てる（ADR-0078/M0107）。</summary>
 [SystemPhase(SystemPhase.Presentation)]
 [RunsAfter(typeof(CameraOriginSync))]
@@ -885,7 +833,7 @@ internal struct PrimitiveMeshBind:ISystem {
 #else
 [RunsBefore(typeof(TransformSync))]
 #endif
-internal struct SkeletalMeshBind:ISystem {
+internal struct SkeletalMeshBind:ISystem{
 #if CGE_PLATFORM_ANDROID || CGE_PLATFORM_BROWSER
     public void Update(Entity Entity,in SkeletalMesh Mesh,in SkeletalMeshRuntime Runtime,EngineHost Host){
         Host.PortableScene.AddSkinnedModel(Entity,Mesh.AssetPath,Runtime.Palette,Host);
@@ -896,43 +844,38 @@ internal struct SkeletalMeshBind:ISystem {
     }
 #endif
 }
-
 /// <summary>シーンに現在ルートだけが含まれる場合でも、生成された World の検索対象として Parent を登録する。RuntimeWorldTransform は、この API を通じて将来の任意の親変更も解決する。</summary>
-internal struct HierarchyQueryRegistration:ISystem { public void Spawn(ref Parent Parent){} }
-
+internal struct HierarchyQueryRegistration:ISystem{public void Spawn(ref Parent Parent){}}
 /// <summary>
 /// ADR-0078/M0107、M0109：<see cref="TransformSync"/> はメッシュ Entity から <see cref="MeshVisibility"/>、
 /// <see cref="FirstPersonView"/>、<see cref="MeshEmissive"/> を読み取る。ライト同期処理もライト Entity から
 /// <see cref="LightVisibility"/> を読み取る。そのためシーンで使用されていない場合でも、生成 World にこれらがコンポーネントとして登録されている必要がある。
 /// </summary>
-internal struct MeshPresentationRegistration:ISystem {
+internal struct MeshPresentationRegistration:ISystem{
     public void Spawn(ref MeshVisibility Visibility){}
     public void Spawn(ref FirstPersonView View){}
     public void Spawn(ref MeshEmissive Emissive){}
     public void Spawn(ref LightVisibility Visibility){}
 }
-
 [SystemPhase(SystemPhase.Presentation)]
 [RunsAfter(typeof(SkinnedMeshSync))]
-internal struct AudioFrameBegin:ISystem {
+internal struct AudioFrameBegin:ISystem{
     public void Update(ref AppHostRuntime Runtime,EngineHost Host,ref State State){
         Host.BeginAudioFrame();
     }
 }
-
 [SystemPhase(SystemPhase.Presentation)]
 [RunsAfter(typeof(AudioFrameBegin))]
-internal struct AudioListenerSync:ISystem {
+internal struct AudioListenerSync:ISystem{
     public void Update(Entity Entity,ref Transform Transform,ref AudioListener Listener,EngineHost Host,ref State State){
         FixedTransformResolveStatus Status=RuntimeWorldTransform.TryResolveWorld(
             Entity,State.World,out FixedAffineTransform Pose,out var Frame);
-        if(Status==FixedTransformResolveStatus.Success){ Host.SetAudioListener(Entity,Pose,Frame); }
+        if(Status==FixedTransformResolveStatus.Success){Host.SetAudioListener(Entity,Pose,Frame);}
     }
 }
-
 [SystemPhase(SystemPhase.Presentation)]
 [RunsAfter(typeof(AudioListenerSync))]
-internal struct AudioSourceSync:ISystem {
+internal struct AudioSourceSync:ISystem{
     public void Update(Entity Entity,ref Transform Transform,ref AudioSource Source,EngineHost Host,ref State State){
         FixedTransformResolveStatus Status=RuntimeWorldTransform.TryResolveWorld(
             Entity,State.World,out FixedAffineTransform Pose,out var Frame);
@@ -942,40 +885,35 @@ internal struct AudioSourceSync:ISystem {
         }
     }
 }
-
-
 /// <summary>表示されているすべての <see cref="ScreenText"/> をスクリーン UI サービスに渡す（ADR-0078/M0104）。</summary>
 [SystemPhase(SystemPhase.Presentation)]
 [RunsAfter(typeof(AudioSourceSync))]
-internal struct ScreenTextCollect:ISystem {
+internal struct ScreenTextCollect:ISystem{
     public void Update(in ScreenText Text,ScreenUi Ui){
         Ui.Add(in Text);
     }
 }
-
 /// <summary>表示されているすべての <see cref="ScreenImage"/> をスクリーン UI サービスに渡す（ADR-0078/M0104）。</summary>
 [SystemPhase(SystemPhase.Presentation)]
 [RunsAfter(typeof(ScreenTextCollect))]
-internal struct ScreenImageCollect:ISystem {
+internal struct ScreenImageCollect:ISystem{
     public void Update(in ScreenImage Image,ScreenUi Ui){
         Ui.Add(in Image);
     }
 }
-
 /// <summary>フレームの表示直前に、そのフレームのスクリーンレイヤーを設定する（ADR-0078/M0104）。</summary>
 [SystemPhase(SystemPhase.Presentation)]
 [RunsAfter(typeof(ScreenImageCollect))]
-internal struct ScreenUiSubmit:ISystem {
+internal struct ScreenUiSubmit:ISystem{
     public void Update(ref LevelRuntime Runtime,EngineHost Host,ref State State){
         Host.SubmitScreenUi();
     }
 }
-
 [SystemPhase(SystemPhase.Presentation)]
 [RunsAfter(typeof(ScreenUiSubmit))]
-internal struct Present:ISystem {
+internal struct Present:ISystem{
     public void Update(ref LevelRuntime Runtime,EngineHost Host,ref State State){
         Host.Sound.Flush();
-        if(State.Enabled&&!Host.Present()){ State.Enabled=false; }
+        if(State.Enabled&&!Host.Present()){State.Enabled=false;}
     }
 }

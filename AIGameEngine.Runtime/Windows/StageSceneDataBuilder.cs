@@ -11,11 +11,9 @@ using AIGameEngine.Runtime.Animation;
 #if CGE_PLATFORM_ANDROID || CGE_PLATFORM_BROWSER
 using AIGameEngine.Runtime.Portable;
 #endif
-
 namespace AIGameEngine.Runtime.Windows;
-
 /// <summary>宣言された個別StaticMeshを、固定ロースター型StageRendererの生成入力へ変換する。</summary>
-internal sealed class StageSceneDataBuilder {
+internal sealed class StageSceneDataBuilder{
     private StageSceneDataBuilder(
         StageMeshCreateInfo[]Meshes,
         StageMaterialCreateInfo[]Materials,
@@ -40,24 +38,22 @@ internal sealed class StageSceneDataBuilder {
         this.ObjectLocalTransforms=ObjectLocalTransforms;
         this.SourceEntities=SourceEntities;
     }
-
-    public StageMeshCreateInfo[]Meshes { get;}
-    public StageMaterialCreateInfo[]Materials { get;}
-    public StageObjectCreateInfo[]Objects { get;}
-    public Transform[]ObjectTransforms { get;}
-    public Matrix4x4[]ObjectLocalTransforms { get;}
+    public StageMeshCreateInfo[]Meshes{get;}
+    public StageMaterialCreateInfo[]Materials{get;}
+    public StageObjectCreateInfo[]Objects{get;}
+    public Transform[]ObjectTransforms{get;}
+    public Matrix4x4[]ObjectLocalTransforms{get;}
     /// <summary>各レンダラーオブジェクトを所有する、作成元の固定階層 Entity。</summary>
-    public Entity[]SourceEntities { get;}
+    public Entity[]SourceEntities{get;}
     /// <summary>各 SkeletalMesh Entity がパレットでスキニングするレンダラーメッシュ。</summary>
-    public (Entity Entity,int[]MeshIndices)[]SkinnedMeshes { get;}
+    public(Entity Entity,int[]MeshIndices)[]SkinnedMeshes{get;}
     /// <summary>各 SkeletalMesh Entity が読み込み時に取得したメッシュ、マテリアル、オブジェクト。後から同じアセットの別 Entity を作成した場合、この Entity がなくなった後に再利用する（M0107）。</summary>
-    internal SkeletalInstance[]SkeletalInstances { get;}
+    internal SkeletalInstance[]SkeletalInstances{get;}
     /// <summary>解決済みパスごとに記録した StaticMesh アセットのメッシュとマテリアル。後から生成した Entity が再利用する（M0105）。</summary>
-    internal Dictionary<string,AssetTemplate>StaticAssets { get;}
+    internal Dictionary<string,AssetTemplate>StaticAssets{get;}
     /// <summary>各 PrimitiveMesh で使ったプリミティブ種別ごとのレンダラーメッシュと、全種別で共有する1つのマテリアル（M0105）。</summary>
-    internal Dictionary<PrimitiveType,int>PrimitiveMeshIndices { get;}
-    internal int PrimitiveMaterialIndex { get;}
-
+    internal Dictionary<PrimitiveType,int>PrimitiveMeshIndices{get;}
+    internal int PrimitiveMaterialIndex{get;}
     public static StageSceneDataBuilder Build(
         IReadOnlyList<(Entity Entity,Transform Transform,StaticMesh Mesh)>StaticMeshes,
         IReadOnlyList<(Entity Entity,Transform Transform,PrimitiveMesh Mesh)>Primitives,
@@ -73,27 +69,24 @@ internal sealed class StageSceneDataBuilder {
         Dictionary<string,AssetTemplate>Templates=new(StringComparer.OrdinalIgnoreCase);
         Dictionary<PrimitiveType,int>PrimitiveMeshIndices=[];
         var PrimitiveMaterialIndex=-1;
-
         foreach(var Placement in StaticMeshes){
             var FullPath=ContentRoot.Resolve(Placement.Mesh.AssetPath);
             if(!Templates.TryGetValue(FullPath,out AssetTemplate?Template)){
                 Template=LoadAsset(FullPath,Meshes,Materials);
                 Templates.Add(FullPath,Template);
             }
-
             foreach(AssetObject Object in Template.Objects){
-                Objects.Add(new StageObjectCreateInfo { MeshIndex=Object.MeshIndex,MaterialIndex=Object.MaterialIndex });
+                Objects.Add(new StageObjectCreateInfo{MeshIndex=Object.MeshIndex,MaterialIndex=Object.MaterialIndex});
                 ObjectTransforms.Add(Placement.Transform);
                 ObjectLocalTransforms.Add(Object.LocalTransform);
                 SourceEntities.Add(Placement.Entity);
             }
         }
-
         foreach(var Placement in SkeletalMeshes??[]){
             // 各配置にメッシュの独立コピーを割り当ててスキニングするため、キャラクターごとに異なる姿勢を保持できる。
-            var (Template,Skinned)=LoadSkeletalAsset(Placement.Mesh.AssetPath??string.Empty,Meshes,Materials);
+            var(Template,Skinned)=LoadSkeletalAsset(Placement.Mesh.AssetPath??string.Empty,Meshes,Materials);
             foreach(AssetObject Object in Template.Objects){
-                Objects.Add(new StageObjectCreateInfo { MeshIndex=Object.MeshIndex,MaterialIndex=Object.MaterialIndex });
+                Objects.Add(new StageObjectCreateInfo{MeshIndex=Object.MeshIndex,MaterialIndex=Object.MaterialIndex});
                 ObjectTransforms.Add(Placement.Transform);
                 ObjectLocalTransforms.Add(Object.LocalTransform);
                 SourceEntities.Add(Placement.Entity);
@@ -101,7 +94,6 @@ internal sealed class StageSceneDataBuilder {
             SkinnedMeshes.Add((Placement.Entity,Skinned));
             SkeletalInstances.Add(new SkeletalInstance(Placement.Entity,SkeletalAssetCache.ResolvePath(Placement.Mesh.AssetPath??string.Empty),Template,Skinned));
         }
-
         if(Primitives.Count>0){
             // BuildPrimitiveRoster は、異なる種類ごとに、最初に現れた順でメッシュを1つ割り当てる。すべての種類でマテリアルを共有する。
             foreach(var Primitive in Primitives){
@@ -119,19 +111,16 @@ internal sealed class StageSceneDataBuilder {
                 SourceEntities.Add(Primitive.Entity);
             }
         }
-
         if(Objects.Count==0){
             throw new InvalidOperationException("Runtime requires at least one StaticMesh or PrimitiveMesh.");
         }
-
         return new StageSceneDataBuilder([.. Meshes],[.. Materials],[.. Objects],
             [.. ObjectTransforms],[.. ObjectLocalTransforms],[.. SourceEntities],[.. SkinnedMeshes],[.. SkeletalInstances],
             Templates,PrimitiveMeshIndices,PrimitiveMaterialIndex);
     }
-
     internal static AssetTemplate LoadAsset(string FullPath,List<StageMeshCreateInfo>Meshes,List<StageMaterialCreateInfo>Materials,
         bool Portable=false,bool PortableBaseColor=false){
-        if(Portable&&SkeletalAssetCache.UseLoadedAsset(FullPath,CreateTemplate) is { } Cached){return Cached;}
+        if(Portable&&SkeletalAssetCache.UseLoadedAsset(FullPath,CreateTemplate)is{}Cached){return Cached;}
         var Root=ContentRoot.Directory;
         var SourceUri=Path.GetRelativePath(Root,FullPath).Replace('\\','/');
         using var Scene=(Portable
@@ -142,7 +131,6 @@ internal sealed class StageSceneDataBuilder {
 #endif
             :ModelAssetBundle.OpenAsync(ContentRoot.ModelDirectory,SourceUri)).GetAwaiter().GetResult();
         return CreateTemplate(Scene);
-
         AssetTemplate CreateTemplate(ModelAssetBundle Model){
             var Fields=Portable?null:LoadDistanceFields(FullPath,Model);
             var Placements=StageModelAssets.AppendStatic(Model,Meshes,Materials,Fields,Portable,PortableBaseColor);
@@ -152,7 +140,6 @@ internal sealed class StageSceneDataBuilder {
             return new AssetTemplate([.. Placements.Select(Item=>new AssetObject(Item.MeshIndex,Item.MaterialIndex,Item.LocalTransform))]);
         }
     }
-
     /// <summary>
     /// ADR-0078/M0110：ビルドが glTF の隣へ書き出したメッシュ距離場（<c>&lt;asset&gt;.glb.cgesdf</c>）。インポーター順にメッシュごとに1つ格納する。ファイル
     /// がない、読み込めない、または読み込んだメッシュとは異なる三角形から作られている（コンテンツハッシュが違う）場合、そのメッシュには距離場を設定しない。そのメッシュはグローバル距離場に含まれないが、ゲーム
@@ -168,7 +155,7 @@ internal sealed class StageSceneDataBuilder {
             return Fields;
         }
         for(var Index=0;Index<Fields.Length;Index++){
-            if(Entries[Index].Field is{ }Field&&Field.MeshHash==MeshDistanceField.ComputeMeshHash(Scene.Meshes[Index].Positions,Scene.Meshes[Index].Indices)){
+            if(Entries[Index].Field is{}Field&&Field.MeshHash==MeshDistanceField.ComputeMeshHash(Scene.Meshes[Index].Positions,Scene.Meshes[Index].Indices)){
                 Fields[Index]=Field;
             }
         }
@@ -178,12 +165,11 @@ internal sealed class StageSceneDataBuilder {
     /// スキニングされた glTF のメッシュとマテリアルのコピー1組を <paramref name="Meshes"/> と <paramref name="Materials"/> に追加する（
     /// レンダラーは各コピーを専用パレットでスキニングする）。そのオブジェクトを返し、スキニング対象のレンダラーメッシュインデックスも設定する。インデックスは追加前の各リストの長さから数える。
     /// </summary>
-    internal static (AssetTemplate Template,int[]SkinnedMeshIndices)LoadSkeletalAsset(string AssetPath,List<StageMeshCreateInfo>Meshes,List<StageMaterialCreateInfo>Materials){
+    internal static(AssetTemplate Template,int[]SkinnedMeshIndices)LoadSkeletalAsset(string AssetPath,List<StageMeshCreateInfo>Meshes,List<StageMaterialCreateInfo>Materials){
         var Imported=SkeletalAssetCache.Asset(AssetPath);
-        var (Placements,Skinned)=StageModelAssets.AppendSkeletal(Imported,Meshes,Materials);
-        return (new AssetTemplate([.. Placements.Select(Item=>new AssetObject(Item.MeshIndex,Item.MaterialIndex,Item.LocalTransform))]),Skinned);
+        var(Placements,Skinned)=StageModelAssets.AppendSkeletal(Imported,Meshes,Materials);
+        return(new AssetTemplate([.. Placements.Select(Item=>new AssetObject(Item.MeshIndex,Item.MaterialIndex,Item.LocalTransform))]),Skinned);
     }
-
     internal sealed record AssetTemplate(AssetObject[]Objects);
     /// <summary>SkeletalMesh Entity がレンダラーで使う情報。元アセット、そのオブジェクト、スキニングするレンダラーメッシュ。</summary>
     internal sealed record SkeletalInstance(Entity Entity,string FullPath,AssetTemplate Template,int[]SkinnedMeshIndices);

@@ -4,23 +4,19 @@ using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Shapes;
 using Windows.UI;
-
 using static AIGameEngine.Studio.AssetPreviewDrawing;
-
 namespace AIGameEngine.Studio;
-
-internal static class SkinnedAssetPreview {
-    internal sealed record ThumbnailClip(ImportedSkin Skin,ImportedAnimationClip Clip,ThumbnailTriangle[] Surface);
-    internal readonly record struct ThumbnailVertex(Vector3 Position,(ushort Joint,float Weight)[] Influences){
-        internal Vector3 Project(Matrix4x4[] Palette){
+internal static class SkinnedAssetPreview{
+    internal sealed record ThumbnailClip(ImportedSkin Skin,ImportedAnimationClip Clip,ThumbnailTriangle[]Surface);
+    internal readonly record struct ThumbnailVertex(Vector3 Position,(ushort Joint,float Weight)[]Influences){
+        internal Vector3 Project(Matrix4x4[]Palette){
             var Position=Vector3.Zero;
-            foreach(var (Joint,Weight) in this.Influences){Position+=Vector3.Transform(this.Position,Palette[Joint])*Weight;}
+            foreach(var(Joint,Weight)in this.Influences){Position+=Vector3.Transform(this.Position,Palette[Joint])*Weight;}
             return CameraPoint(this.Influences.Length==0?this.Position:Position);
         }
     }
     internal readonly record struct ThumbnailTriangle(ThumbnailVertex A,ThumbnailVertex B,ThumbnailVertex C,Vector4 Color);
-
-    private static ThumbnailTriangle[] ReadThumbnailSurface(ImportedScene Scene,int SkinIndex){
+    private static ThumbnailTriangle[]ReadThumbnailSurface(ImportedScene Scene,int SkinIndex){
         const int Limit=192;
         var Nodes=Scene.Nodes.Where(Node=>Node.SkinIndex==SkinIndex&&Node.MeshIndex is int Mesh&&Scene.Meshes[Mesh].Influences!=null).ToArray();
         var Count=Nodes.Sum(Node=>(long)Scene.Meshes[Node.MeshIndex!.Value].Indices.Count/3);
@@ -49,19 +45,17 @@ internal static class SkinnedAssetPreview {
         }
         return Surface.ToArray();
     }
-
-    private sealed class ThumbnailSurface {
+    private sealed class ThumbnailSurface{
         private static readonly Vector3 Light=Vector3.Normalize(new(.4f,.75f,-.5f));
-        private readonly ThumbnailTriangle[] Triangles;
-        private readonly (Vector3 A,Vector3 B,Vector3 C)[] Projected;
-        private readonly (float Depth,int Index)[] Depths;
-        private readonly Polygon[] Shapes;
-
-        internal ThumbnailSurface(Canvas View,ThumbnailTriangle[] Surface,int Limit){
+        private readonly ThumbnailTriangle[]Triangles;
+        private readonly(Vector3 A,Vector3 B,Vector3 C)[]Projected;
+        private readonly(float Depth,int Index)[]Depths;
+        private readonly Polygon[]Shapes;
+        internal ThumbnailSurface(Canvas View,ThumbnailTriangle[]Surface,int Limit){
             var Step=Math.Max(1,(Surface.Length+Limit-1)/Limit);
             this.Triangles=Surface.Where((_,Index)=>Index%Step==0).ToArray();
-            this.Projected=new (Vector3,Vector3,Vector3)[this.Triangles.Length];
-            this.Depths=new (float,int)[this.Triangles.Length];
+            this.Projected=new(Vector3,Vector3,Vector3)[this.Triangles.Length];
+            this.Depths=new(float,int)[this.Triangles.Length];
             this.Shapes=new Polygon[this.Triangles.Length];
             for(var Index=0;Index<this.Shapes.Length;Index++){
                 var Shape=new Polygon{Fill=new SolidColorBrush(),IsHitTestVisible=false};
@@ -69,26 +63,22 @@ internal static class SkinnedAssetPreview {
                 View.Children.Add(Shape);
             }
         }
-
         internal bool HasGeometry=>this.Shapes.Length>0;
-
-        internal void Project(Matrix4x4[] Palette){
+        internal void Project(Matrix4x4[]Palette){
             for(var Index=0;Index<this.Triangles.Length;Index++){
                 var Triangle=this.Triangles[Index];
                 this.Projected[Index]=(Triangle.A.Project(Palette),Triangle.B.Project(Palette),Triangle.C.Project(Palette));
             }
         }
-
         internal void ExtendBounds(ref Vector3 Min,ref Vector3 Max){
-            foreach(var (A,B,C) in this.Projected){
+            foreach(var(A,B,C)in this.Projected){
                 Min=Vector3.Min(Min,Vector3.Min(A,Vector3.Min(B,C)));
                 Max=Vector3.Max(Max,Vector3.Max(A,Vector3.Max(B,C)));
             }
         }
-
         internal void Draw(Vector3 Center,float Scale){
             for(var Index=0;Index<this.Shapes.Length;Index++){
-                var (A,B,C)=this.Projected[Index];
+                var(A,B,C)=this.Projected[Index];
                 var Shape=this.Shapes[Index];
                 Shape.Points=new PointCollection{ThumbnailPoint(A-Center,Scale),ThumbnailPoint(B-Center,Scale),ThumbnailPoint(C-Center,Scale)};
                 var Normal=Vector3.Cross(B-A,C-A);
@@ -103,21 +93,18 @@ internal static class SkinnedAssetPreview {
         }
     }
     internal static bool HasCompatibleSkin(ImportedScene Scene,ImportedAnimationClip Clip)=>FindSkin(Scene,Clip)>=0;
-
-    internal static ThumbnailClip? PrepareThumbnailClip(ImportedScene Scene,ImportedAnimationClip Clip){
+    internal static ThumbnailClip?PrepareThumbnailClip(ImportedScene Scene,ImportedAnimationClip Clip){
         var Index=FindSkin(Scene,Clip);
         return Index<0?null:new(Scene.Skins[Index],Clip,ReadThumbnailSurface(Scene,Index));
     }
-
     private static int FindSkin(ImportedScene Scene,ImportedAnimationClip Clip){
         for(var Index=0;Index<Scene.Skins.Count;Index++){
             var Skin=Scene.Skins[Index];
             if(Clip.Tracks.Any(Track=>Skin.JointNames.Contains(Track.JointName))){return Index;}
         }
-        return -1;
+        return-1;
     }
-
-    private static T Sample<T>(ImportedKeys<T>? Keys,float Time,T Rest,Func<T,T,float,T> Interpolate) where T:struct {
+    private static T Sample<T>(ImportedKeys<T>?Keys,float Time,T Rest,Func<T,T,float,T>Interpolate)where T:struct{
         if(Keys==null||Keys.Times.Count==0){return Rest;}
         var Index=0;
         while(Index+1<Keys.Times.Count&&Time>=Keys.Times[Index+1]){Index++;}
@@ -125,9 +112,8 @@ internal static class SkinnedAssetPreview {
         var Fraction=(Time-Keys.Times[Index])/(Keys.Times[Index+1]-Keys.Times[Index]);
         return Interpolate(Keys.Values[Index],Keys.Values[Index+1],Fraction);
     }
-
-    internal static (Canvas View,Action<float> Draw) CreateThumbnailClip(ThumbnailClip Preview,int MaximumTriangles=192){
-        var (Skin,Clip,Surface)=Preview;
+    internal static(Canvas View,Action<float>Draw)CreateThumbnailClip(ThumbnailClip Preview,int MaximumTriangles=192){
+        var(Skin,Clip,Surface)=Preview;
         var Canvas=NewThumbnail();
         var Tracks=Clip.Tracks.GroupBy(Track=>Track.JointName).ToDictionary(Group=>Group.Key,Group=>Group.First());
         var Count=Skin.JointNames.Count;
@@ -192,6 +178,6 @@ internal static class SkinnedAssetPreview {
             }
         }
         Draw(0);
-        return (Canvas,Draw);
+        return(Canvas,Draw);
     }
 }

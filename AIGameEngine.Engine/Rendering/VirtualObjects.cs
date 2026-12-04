@@ -9,18 +9,18 @@ namespace AIGameEngine.Engine.Rendering;
 /// </list>
 /// 毎フレーム物ごとに呼ぶので、静的な関数は閾値を <see cref="ReadOnlySpan{T}"/> で受け取り、何も確保しない。
 /// </summary>
-public sealed class VirtualObjectSelector {
+public sealed class VirtualObjectSelector{
     public const int MaximumLevels=32;
     public const float DefaultHysteresis=1.25f;
     private readonly float[]EnterPixels;
     /// <param name="EnterPixels">段 i+1 へ上がる画素の大きさ（正の昇順、31 個まで）。</param>
     /// <param name="Hysteresis">1 以上。</param>
     public VirtualObjectSelector(ReadOnlySpan<float>EnterPixels,float Hysteresis=DefaultHysteresis){
-        if(Validate(EnterPixels,Hysteresis) is{ }Problem){ throw new ArgumentException(Problem,nameof(EnterPixels)); }
+        if(Validate(EnterPixels,Hysteresis)is{}Problem){throw new ArgumentException(Problem,nameof(EnterPixels));}
         this.EnterPixels=EnterPixels.ToArray();
         this.Hysteresis=Hysteresis;
     }
-    public float Hysteresis { get; }
+    public float Hysteresis{get;}
     public int LevelCount=>this.EnterPixels.Length+1;
     /// <summary>段 i+1 へ上がる画素の大きさ。</summary>
     public ReadOnlySpan<float>Enter=>this.EnterPixels;
@@ -29,10 +29,10 @@ public sealed class VirtualObjectSelector {
     public int Step(float Pixels,int Current,bool Started,uint ReadyMask,out int Desired)=>Step(this.EnterPixels,this.Hysteresis,Pixels,Current,Started,ReadyMask,out Desired);
     /// <summary>閾値とヒステリシスが正しくなければ、その理由。正しければ null。</summary>
     public static string?Validate(ReadOnlySpan<float>Enter,float Hysteresis){
-        if(Enter.Length>=MaximumLevels){ return $"A virtual object has at most {MaximumLevels} levels."; }
+        if(Enter.Length>=MaximumLevels){return$"A virtual object has at most {MaximumLevels} levels.";}
         for(var Index=0;Index<Enter.Length;Index++){
             if(!(Enter[Index]>0f)||!float.IsFinite(Enter[Index])||Index>0&&!(Enter[Index]>Enter[Index-1])){
-                return "The enter pixels must be positive, finite and strictly increasing.";
+                return"The enter pixels must be positive, finite and strictly increasing.";
             }
         }
         return Hysteresis>=1f&&float.IsFinite(Hysteresis)?null:"The hysteresis must be finite and at least one.";
@@ -41,7 +41,7 @@ public sealed class VirtualObjectSelector {
     public static int Ideal(ReadOnlySpan<float>Enter,float Pixels){
         Pixels=Clean(Pixels);
         var Level=0;
-        while(Level<Enter.Length&&Pixels>=Enter[Level]){ Level++; }
+        while(Level<Enter.Length&&Pixels>=Enter[Level]){Level++;}
         return Level;
     }
     /// <summary>
@@ -51,8 +51,8 @@ public sealed class VirtualObjectSelector {
     public static int Select(ReadOnlySpan<float>Enter,float Hysteresis,float Pixels,int Current,uint ReadyMask=uint.MaxValue){
         Pixels=Clean(Pixels);
         var Level=Math.Clamp(Current,0,Enter.Length);
-        while(Level<Enter.Length&&Pixels>=Enter[Level]*Hysteresis&&IsReady(ReadyMask,Level+1)){ Level++; }
-        while(Level>0&&Pixels<Enter[Level-1]/Hysteresis){ Level--; }
+        while(Level<Enter.Length&&Pixels>=Enter[Level]*Hysteresis&&IsReady(ReadyMask,Level+1)){Level++;}
+        while(Level>0&&Pixels<Enter[Level-1]/Hysteresis){Level--;}
         return Level;
     }
     /// <summary>
@@ -69,12 +69,12 @@ public sealed class VirtualObjectSelector {
         Current=Started?Math.Clamp(Current,0,Enter.Length):0;
         if(Desired>Current||!Started){
             for(var Level=Desired;Level>Current;Level--){
-                if(IsReady(ReadyMask,Level)){ return Level; }
+                if(IsReady(ReadyMask,Level)){return Level;}
             }
             return Current;
         }
         for(var Level=Desired;Level<Current;Level++){
-            if(IsReady(ReadyMask,Level)){ return Level; }
+            if(IsReady(ReadyMask,Level)){return Level;}
         }
         return Current;
     }

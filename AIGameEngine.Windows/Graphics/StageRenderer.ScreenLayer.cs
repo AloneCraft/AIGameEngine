@@ -15,23 +15,20 @@ using static TerraFX.Interop.DirectX.D3D12_SRV_DIMENSION;
 using static TerraFX.Interop.DirectX.DirectX;
 using static TerraFX.Interop.DirectX.DXGI_FORMAT;
 using static TerraFX.Interop.Windows.Windows;
-
 namespace AIGameEngine.Windows.Graphics;
-
 /// <summary>
 /// スクリーンレイヤー（ADR-0078/M0104）：完成フレーム上に描画するゲームUI。トーンマッピングとオーバーレイの後、バックバッファへ直接描画するため、
 /// 色はsRGB値としてそのまま書き込まれる。ランタイムは毎フレームレイヤーを設定する（<see cref="SetScreenLayer"/>）。設定されなかったフレームには何も描画しない。
 /// テクスチャはコンテンツハッシュで常駐管理し、デバイス喪失後は記録済みレイヤーから再作成する。テクスチャはフレームを記録中でないときに作成し、
 /// GPUのアイドルを待つ。フレーム用コマンドリストを共有しているためである。
 /// </summary>
-public sealed unsafe partial class StageRenderer {
+public sealed unsafe partial class StageRenderer{
     /// <summary>同時に常駐可能な画面テクスチャの最大種類数（フォントごとにアトラス1つ、画像ごとに1つ）。</summary>
     public const int MaxResidentScreenTextures=64;
     private const int ScreenVertexStride=32;
     private const int ScreenRootConstantCount=4;
-
     [StructLayout(LayoutKind.Sequential)]
-    private struct ScreenVertexGpu {
+    private struct ScreenVertexGpu{
         public float X;
         public float Y;
         public float U;
@@ -41,7 +38,6 @@ public sealed unsafe partial class StageRenderer {
         public float B;
         public float A;
     }
-
     private ID3D12RootSignature*ScreenRootSignature;
     private ID3D12Resource*ScreenVertexBuffer;
     private byte*ScreenVertexMapped;
@@ -51,10 +47,8 @@ public sealed unsafe partial class StageRenderer {
     private readonly ID3D12Resource*[]ScreenBatchResources=new ID3D12Resource*[RenderScreenLayer.MaximumBatches];
     private int ScreenBatchCount;
     private int ScreenVertexCount;
-
     /// <summary>現在常駐している画面テクスチャ数（診断とテスト用）。</summary>
     public int ResidentScreenTextureCount=>this.ScreenTextures.Count;
-
     /// <summary>
     /// これから描画するフレームのスクリーンレイヤーを設定する。<paramref name="Vertices"/>は描画サーフェス上のピクセル座標（原点は左上）。
     /// <paramref name="Batches"/>を順番に描画する。レイヤーは次の<see cref="Execute"/>で消費される。
@@ -90,14 +84,12 @@ public sealed unsafe partial class StageRenderer {
         this.ScreenBatchCount=Batches.Length;
         this.ScreenVertexCount=Vertices.Length;
     }
-
     private void CreateScreenRootSignature(){
         this.ScreenRootSignature=this.CreateSrvAndConstantsRootSignature(D3D12_ROOT_SIGNATURE_FLAGS.D3D12_ROOT_SIGNATURE_FLAG_ALLOW_INPUT_ASSEMBLER_INPUT_LAYOUT,nameof(this.CreateScreenRootSignature));
     }
-
     /// <summary>初回使用時に頂点バッファとディスクリプタヒープを作成する。スクリーンレイヤーを使わないゲームにはコストを発生させない。</summary>
     private void EnsureScreenResources(){
-        if(this.ScreenVertexBuffer!=null){ return; }
+        if(this.ScreenVertexBuffer!=null){return;}
         uint BufferSize=checked((uint)(RenderScreenLayer.MaximumVertices*ScreenVertexStride*FrameCount));
         this.CreateUploadBuffer(BufferSize,out this.ScreenVertexBuffer,out this.ScreenVertexMapped,"creating the screen layer vertex buffer");
         D3D12_DESCRIPTOR_HEAP_DESC HeapDesc=new(){
@@ -110,7 +102,6 @@ public sealed unsafe partial class StageRenderer {
             "ID3D12Device::CreateDescriptorHeap","creating the screen layer descriptor heap");
         this.ScreenSrvHeap=Heap;
     }
-
     private ID3D12Resource*GetOrCreateScreenTexture(RenderTextureResource Texture){
         if(this.ScreenTextures.TryGetValue(Texture.ContentHash,out nint Existing)){
             return(ID3D12Resource*)Existing;
@@ -123,10 +114,9 @@ public sealed unsafe partial class StageRenderer {
         this.ScreenTextures.Add(Texture.ContentHash,(nint)Created);
         return Created;
     }
-
     /// <summary>今フレームに設定されたレイヤーを、完成フレームとオーバーレイの上へ描画してから破棄する。</summary>
     private void DrawScreenLayer(){
-        if(this.ScreenBatchCount==0){ return; }
+        if(this.ScreenBatchCount==0){return;}
         int BatchCount=this.ScreenBatchCount;
         this.ScreenBatchCount=0;
         this.CommandList->SetGraphicsRootSignature(this.ScreenRootSignature);
@@ -158,7 +148,7 @@ public sealed unsafe partial class StageRenderer {
         float*Constants=stackalloc float[ScreenRootConstantCount];
         for(int Index=0;Index<BatchCount;Index++){
             RenderScreenBatch Batch=this.ScreenBatches[Index];
-            if(Batch.VertexCount==0){ continue; }
+            if(Batch.VertexCount==0){continue;}
             this.Device!.Device->CreateShaderResourceView(this.ScreenBatchResources[Index],&SrvDesc,new D3D12_CPU_DESCRIPTOR_HANDLE(CpuStart,FirstDescriptor+Index,this.SrvDescriptorSize));
             this.CommandList->SetGraphicsRootDescriptorTable(0,new D3D12_GPU_DESCRIPTOR_HANDLE(GpuStart,FirstDescriptor+Index,this.SrvDescriptorSize));
             Constants[0]=Batch.Shading==RenderScreenShading.DistanceField?1f:0f;
@@ -170,9 +160,8 @@ public sealed unsafe partial class StageRenderer {
         }
         this.ScreenVertexCount=0;
     }
-
     private void ReleaseScreenResources(){
-        foreach(nint Pointer in this.ScreenTextures.Values){ _=((ID3D12Resource*)Pointer)->Release(); }
+        foreach(nint Pointer in this.ScreenTextures.Values){_=((ID3D12Resource*)Pointer)->Release();}
         this.ScreenTextures.Clear();
         Array.Clear(this.ScreenBatchResources);
         this.ScreenBatchCount=0;

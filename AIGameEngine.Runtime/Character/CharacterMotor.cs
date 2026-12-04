@@ -13,7 +13,7 @@ namespace AIGameEngine.Runtime.Character;
 /// 歩行時はStepHeight以内の床へ吸着し、ブロックされた移動はStepHeightだけ高い位置から再試行する。
 /// ワールドへの変更は行わない。
 /// </summary>
-public sealed class CharacterMotor {
+public sealed class CharacterMotor{
     public const int ResolveIterations=4;
     private const int MaximumSubSteps=16;
     private const int FloorBisections=10;
@@ -87,7 +87,7 @@ public sealed class CharacterMotor {
         this.Settings=Settings;
         var Radius=Settings.CapsuleRadius;
         var SegmentHalf=Settings.CapsuleHalfHeight-Radius;
-        this.Capsule=new Collider { Shape=ColliderShape.Capsule,Radius=Radius,HalfHeight=SegmentHalf<LogicalScalar.Zero?LogicalScalar.Zero:SegmentHalf };
+        this.Capsule=new Collider{Shape=ColliderShape.Capsule,Radius=Radius,HalfHeight=SegmentHalf<LogicalScalar.Zero?LogicalScalar.Zero:SegmentHalf};
         LogicalMath.TrySinCos(Settings.MaxSlopeDegrees*DegreesToRadians,out _,out this.WalkableCos);
     }
     private void UpdateVelocity(ref CharacterMotionState State,Logical.Vector3 Direction,LogicalScalar InputAmount,LogicalScalar DeltaSeconds){
@@ -98,8 +98,7 @@ public sealed class CharacterMotor {
             var MaxSpeed=Max(Settings.WalkSpeed*InputAmount,Settings.MinAnalogWalkSpeed);
             Horizontal=CalculateVelocity(Horizontal,Direction,Settings.Acceleration*InputAmount,Settings.GroundFriction,Settings.BrakingFriction,Settings.Braking,MaxSpeed,DeltaSeconds);
             Vertical=LogicalScalar.Zero;
-        }
-        else {
+        }else{
             var AirControl=Settings.AirControl;
             if(Horizontal.LengthSquared<Settings.AirControlBoostVelocityThreshold*Settings.AirControlBoostVelocityThreshold){
                 AirControl*=Settings.AirControlBoostMultiplier;
@@ -142,8 +141,7 @@ public sealed class CharacterMotor {
         if(State.Mode==CharacterMotionMode.Walking){
             if(this.TryFindFloor(Position,this.Settings.StepHeight+FloorProbeDistance,out var FloorHeight,out _)){
                 Position=new Logical.Vector3(Position.R,FloorHeight,Position.F);
-            }
-            else {
+            }else{
                 State.Mode=CharacterMotionMode.Falling;
             }
         }
@@ -180,7 +178,7 @@ public sealed class CharacterMotor {
             return;
         }
         var Stepped=Raised+new Logical.Vector3(Displacement.R,LogicalScalar.Zero,Displacement.F);
-        var SteppedState=State with { Velocity=StartVelocity };
+        var SteppedState=State with{Velocity=StartVelocity};
         if(this.Resolve(ref Stepped,ref SteppedState)&&HorizontalDistanceSquared(Stepped,Start)<=HorizontalDistanceSquared(Position,Start)){
             return;
         }
@@ -254,7 +252,6 @@ public sealed class CharacterMotor {
         }
 #endif
     }
-
     private bool FindFloor(Logical.Vector3 Position,LogicalScalar Distance,out LogicalScalar Height,out LogicalScalar FloorPoint){
         Height=Position.U;
         FloorPoint=Position.U;
@@ -314,8 +311,7 @@ public sealed class CharacterMotor {
             if(this.HasSupport(new Logical.Vector3(Position.R,Middle,Position.F),out var MiddlePoint)){
                 FloorPoint=MiddlePoint;
                 Touching=Middle;
-            }
-            else {
+            }else{
                 Free=Middle;
             }
         }
@@ -325,7 +321,6 @@ public sealed class CharacterMotor {
         Height=Free;
         return true;
     }
-
     private bool TryFindHorizontalFloor(Logical.Vector3 Position,LogicalScalar Free,LogicalScalar Touching,LogicalScalar Floor,
         out LogicalScalar Height,out LogicalScalar VerifiedFloor){
         Height=Free;
@@ -379,16 +374,15 @@ public sealed class CharacterMotor {
         LogicalScalar Threshold,out LogicalScalar Height,out LogicalScalar VerifiedFloor){
         Height=Free;
         VerifiedFloor=default;
-        if(Threshold<Touching||Threshold>Free){ return false; }
+        if(Threshold<Touching||Threshold>Free){return false;}
         // 元の二分探索と同じ高さの格子上で候補を選ぶ。境界は通常の接触判定で検証する。
         for(int Index=0;Index<FloorBisections;Index++){
             var Middle=(Free+Touching)*Half;
-            if(Middle<=Threshold){ Touching=Middle; }
-            else { Free=Middle; }
+            if(Middle<=Threshold){Touching=Middle;}else{Free=Middle;}
         }
         Height=Free;
-        return !this.HasSupport(Position with { U=Free },out _)
-            &&this.HasSupport(Position with { U=Touching },out VerifiedFloor);
+        return!this.HasSupport(Position with{U=Free},out _)
+            &&this.HasSupport(Position with{U=Touching},out VerifiedFloor);
     }
     /// <summary>支持接触がある場合true。<paramref name="PointHeight"/>は最も高い支持接触点の高さ。</summary>
     private bool HasSupport(Logical.Vector3 Position,out LogicalScalar PointHeight){

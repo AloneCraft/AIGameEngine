@@ -12,7 +12,7 @@ namespace AIGameEngine.Vehicles;
 /// </summary>
 [SceneComponentOrder(SceneComponentCategory.Gameplay,14)]
 [EcsSnapshotTransient]
-public struct Vehicle() {
+public struct Vehicle(){
     /// <summary>エンジン・変速・車輪の設定(データアセット)。コードが入れる。無い車は動かない。</summary>
     public VehicleSetup?Setup;
     /// <summary>車輪の休みの位置(車体の剛体の座標。UE の車輪の骨の位置)と車軸。4 つまで。</summary>
@@ -32,13 +32,13 @@ public struct Vehicle() {
     public LogicalScalar FlippedUpDot=LogicalScalar.ParseInvariant("-0.2");
 }
 /// <summary>車輪 1 つの取り付け(UE の FChaosWheelSetup)。</summary>
-public struct VehicleWheelMount {
+public struct VehicleWheelMount{
     /// <summary>休みの位置(車体の剛体の座標、m)。光線は ここ + 上 × <see cref="VehicleWheelSetup.SuspensionMaxRaise"/> から下へ飛ぶ。</summary>
     public Logical.Vector3 Position;
     /// <summary>前輪か後輪か。<see cref="VehicleSetup.FrontWheel"/> と <see cref="VehicleSetup.RearWheel"/> のどちらを使うかと、左右のロールバーの組を決める。</summary>
     public VehicleAxle Axle;
 }
-public enum VehicleAxle {
+public enum VehicleAxle{
     Front,
     Rear,
 }
@@ -47,7 +47,7 @@ public enum VehicleAxle {
 /// 車輪ごとの FWheelsOutput)に当たる。
 /// </summary>
 [SceneComponentOrder(SceneComponentCategory.Gameplay,15)]
-public struct VehicleState {
+public struct VehicleState{
     /// <summary>最初の tick の準備(剛体の向きと質量)を済ませた。</summary>
     public bool Initialized;
     /// <summary>車の前向きの速さ(m/s)。後退は負。</summary>
@@ -89,10 +89,10 @@ public struct VehicleState {
     public VehicleWheelState Wheel2;
     public VehicleWheelState Wheel3;
     /// <summary><paramref name="Index"/> 番目の車輪の状態(0 から 3)。</summary>
-    public readonly VehicleWheelState WheelAt(int Index)=>Index switch { 0=>this.Wheel0,1=>this.Wheel1,2=>this.Wheel2,3=>this.Wheel3,_=>throw new ArgumentOutOfRangeException(nameof(Index)) };
+    public readonly VehicleWheelState WheelAt(int Index)=>Index switch{0=>this.Wheel0,1=>this.Wheel1,2=>this.Wheel2,3=>this.Wheel3,_=>throw new ArgumentOutOfRangeException(nameof(Index))};
 }
 /// <summary>車輪 1 つの状態(UE の FSimpleWheelSim・FSimpleSuspensionSim と FWheelsOutput)。</summary>
-public struct VehicleWheelState {
+public struct VehicleWheelState{
     /// <summary>光線が地面に当たった。</summary>
     public bool InContact;
     /// <summary>車輪の角速度(rad/s。前進で正)。</summary>
@@ -125,7 +125,7 @@ public struct VehicleWheelState {
 /// 運転者の望み(ADR-0077)。ゲームのコードが毎フレーム書き、車が毎 tick 読む。UE の SetThrottleInput・SetBrakeInput・SetSteeringInput・SetHandbrakeInput に当たる。
 /// </summary>
 [SceneComponentOrder(SceneComponentCategory.Gameplay,16)]
-public struct VehicleIntent {
+public struct VehicleIntent{
     /// <summary>アクセル(0 から 1)。</summary>
     public float Throttle;
     /// <summary>ブレーキ(0 から 1)。止まっていればそのまま後退する(<see cref="VehicleSetup.ReverseAsBrake"/>)。</summary>
@@ -146,7 +146,7 @@ public struct VehicleIntent {
 /// <see cref="Wheel"/> 番目の車輪の回転・舵角・サスペンションの上下を、この Entity の Transform に書く。最初に見た Transform を休みの姿勢として覚える。
 /// </summary>
 [SceneComponentOrder(SceneComponentCategory.Gameplay,17)]
-public struct VehicleWheelVisual {
+public struct VehicleWheelVisual{
     /// <summary><see cref="Vehicle.Wheels"/> の何番目の車輪か。</summary>
     public int Wheel;
     public Logical.Vector3 RestPosition;
@@ -172,7 +172,7 @@ public struct VehicleWheelVisual {
 /// FInterpTo(現在, 0, Δt, <see cref="ReturnSpeed"/>)で 0 へ戻る。
 /// </summary>
 [SceneComponentOrder(SceneComponentCategory.Gameplay,18)]
-public struct VehicleCameraLook() {
+public struct VehicleCameraLook(){
     /// <summary>見回しの角度(度。右が正)。ゲームのコードが足す(UE の IA_LookAround の AddLocalRotation)。</summary>
     [Angle(AngleUnit.Degrees)]
     public float YawDegrees=0f;

@@ -1,8 +1,6 @@
 using System.Numerics;
-
 namespace AIGameEngine.Runtime.Portable;
-
-internal sealed class PortableProbeInstanceTree {
+internal sealed class PortableProbeInstanceTree{
     private const int LeafSize=4;
     private const int MinimumInstances=16;
     // 上位境界を単精度で比較できる範囲。範囲外は下位のメッシュ判定へ直接渡す。
@@ -13,12 +11,11 @@ internal sealed class PortableProbeInstanceTree {
         internal bool Valid=>Min.X<=Max.X;
     }
     private record struct Node(Bounds Box,int End,int First,int Count);
-    private Bounds[] InstanceBounds=[];
-    private int[] Linear=[],Order=[],Matches=[],Unbounded=[];
-    private Node[] Nodes=[];
+    private Bounds[]InstanceBounds=[];
+    private int[]Linear=[],Order=[],Matches=[],Unbounded=[];
+    private Node[]Nodes=[];
     private int Count,UnboundedCount;
     private bool Rebuild,Dirty;
-
     internal void Resize(int Count){
         if(this.Count==Count){return;}
         if(this.Linear.Length<Count){
@@ -35,13 +32,11 @@ internal sealed class PortableProbeInstanceTree {
         this.Count=Count;
         this.Rebuild=true;
     }
-
     internal void Set(int Index,PortableReceiverMesh Mesh,Matrix4x4 Inverse,bool Invertible){
         this.InstanceBounds[Index]=Invertible&&Mesh.TryGetBounds(out var Min,out var Max)
             ?Project(Min,Max,Inverse):Empty;
         this.Dirty=true;
     }
-
     private static Bounds Project(Vector3 Min,Vector3 Max,Matrix4x4 Inverse){
         if(!Matrix4x4.Invert(Inverse,out var Forward)||Inverse.M14!=0||Inverse.M24!=0||Inverse.M34!=0||Inverse.M44!=1){return Empty;}
         var Right=new Vector3(Forward.M11,Forward.M12,Forward.M13);
@@ -58,12 +53,10 @@ internal sealed class PortableProbeInstanceTree {
         var Extent=Vector3.Abs(Right)*Half.X+Vector3.Abs(Up)*Half.Y+Vector3.Abs(Ahead)*Half.Z+new Vector3(BoundsPadding);
         return new(Center-Extent,Center+Extent);
     }
-
     private static float MaxAbs(Vector3 Value){
         var Abs=Vector3.Abs(Value);
         return MathF.Max(Abs.X,MathF.Max(Abs.Y,Abs.Z));
     }
-
     internal void Prepare(){
         if(this.Count<MinimumInstances||!(this.Rebuild||this.Dirty)){return;}
         this.UnboundedCount=0;
@@ -81,7 +74,6 @@ internal sealed class PortableProbeInstanceTree {
         }
         this.Rebuild=this.Dirty=false;
     }
-
     private int Build(int Index,int First,int Count){
         var Box=this.Union(First,Count);
         var Extent=Box.Max-Box.Min;
@@ -100,16 +92,13 @@ internal sealed class PortableProbeInstanceTree {
         this.Nodes[Index]=new(Box,End,0,0);
         return End;
     }
-
     private Bounds Union(int First,int Count){
         var Box=Empty;
         for(int I=First;I<First+Count;I++){Box=Merge(Box,this.InstanceBounds[this.Order[I]]);}
         return Box;
     }
-
     private static Bounds Merge(Bounds A,Bounds B)=>new(Vector3.Min(A.Min,B.Min),Vector3.Max(A.Max,B.Max));
-
-    internal ReadOnlySpan<int> Candidates(Vector3 Origin,Vector3 Direction,float Near,float Far){
+    internal ReadOnlySpan<int>Candidates(Vector3 Origin,Vector3 Direction,float Near,float Far){
         if(this.Count<MinimumInstances||!(MaxAbs(Origin)+Far*MaxAbs(Direction)<=CoordinateLimit)){
             return this.Linear.AsSpan(0,this.Count);
         }
@@ -128,7 +117,6 @@ internal sealed class PortableProbeInstanceTree {
         Result.Sort();
         return Result;
     }
-
     private static bool Hits(Vector3 Origin,Vector3 Direction,Bounds Box,float Near,float Far)=>Box.Valid
         &&PortableReceiverMesh.InSlab(Origin.X,Direction.X,Box.Min.X,Box.Max.X,ref Near,ref Far)
         &&PortableReceiverMesh.InSlab(Origin.Y,Direction.Y,Box.Min.Y,Box.Max.Y,ref Near,ref Far)

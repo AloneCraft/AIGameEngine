@@ -14,7 +14,7 @@ namespace AIGameEngine.Windows.Graphics;
 /// 描画のたびにテクスチャの束を切り替えない。記述子の置き場の並びは「環境の表（t12〜t19）、影の画像（t4）、材質のテクスチャ」。
 /// 材質とテクスチャが足りなくなったら置き場と表を広げるので、材質の数に上限は無い。
 /// </summary>
-public sealed unsafe partial class StageRenderer {
+public sealed unsafe partial class StageRenderer{
     /// <summary>番号引きの配列が使う D3D12 のリソース束縛の段の下限。上限の無い SRV の配列は段 2 から使える。</summary>
     internal const int RequiredResourceBindingTier=2;
     /// <summary>環境の表の中で、影の画像（t4）を置く位置。t12〜t19 の後ろ。</summary>
@@ -51,7 +51,7 @@ public sealed unsafe partial class StageRenderer {
     /// 材質をもう 1 つ置けるようにする。足りなければ倍に広げ、材質の表も作り直す。古い表は、それを読んだかもしれないフレームが済んでから放す（M0129 単位 5）。
     /// </summary>
     private void EnsureMaterialCapacity(int Count){
-        if(Count<=this.MaterialCapacity){ return; }
+        if(Count<=this.MaterialCapacity){return;}
         var Capacity=Math.Max(Count,this.MaterialCapacity*2);
         Array.Resize(ref this.MaterialTextureIndices,Capacity);
         Array.Resize(ref this.MaterialBaseColorFactors,Capacity);
@@ -85,18 +85,17 @@ public sealed unsafe partial class StageRenderer {
         this.Retire(this.SrvHeap);
         this.SrvHeap=Heap;
         this.MaterialTextureViewCapacity=TextureViewCapacity;
-        for(var Index=0;Index<this.MaterialTextureViews.Count;Index++){ this.WriteMaterialTextureView(Index); }
-        if(this.GlobalIllumination!=null){ this.WriteEnvironmentDescriptors(); }
+        for(var Index=0;Index<this.MaterialTextureViews.Count;Index++){this.WriteMaterialTextureView(Index);}
+        if(this.GlobalIllumination!=null){this.WriteEnvironmentDescriptors();}
     }
     /// <summary>テクスチャの見え方 1 つの番号を返す。初めての見え方なら置き場に書く（置き場が足りなければ広げる）。</summary>
     private uint GetOrAddMaterialTextureView(nint Resource,bool Srgb){
-        if(this.MaterialTextureViewIndices.TryGetValue((Resource,Srgb),out var Existing)){ return (uint)Existing; }
+        if(this.MaterialTextureViewIndices.TryGetValue((Resource,Srgb),out var Existing)){return(uint)Existing;}
         var Index=this.MaterialTextureViews.Count;
         this.MaterialTextureViews.Add((Resource,Srgb));
         this.MaterialTextureViewIndices.Add((Resource,Srgb),Index);
-        if(Index>=this.MaterialTextureViewCapacity){ this.CreateMaterialDescriptorHeap(Math.Max(Index+1,this.MaterialTextureViewCapacity*2)); }
-        else { this.WriteMaterialTextureView(Index); }
-        return (uint)Index;
+        if(Index>=this.MaterialTextureViewCapacity){this.CreateMaterialDescriptorHeap(Math.Max(Index+1,this.MaterialTextureViewCapacity*2));}else{this.WriteMaterialTextureView(Index);}
+        return(uint)Index;
     }
     /// <summary>材質を足すのに失敗したとき、その途中で増えた見え方を消す。置き場の書いた記述子は、次に使うときに上書きされる。</summary>
     private void TruncateMaterialTextureViews(int Count){
@@ -106,7 +105,7 @@ public sealed unsafe partial class StageRenderer {
         }
     }
     private void WriteMaterialTextureView(int Index){
-        var (Resource,Srgb)=this.MaterialTextureViews[Index];
+        var(Resource,Srgb)=this.MaterialTextureViews[Index];
         D3D12_SHADER_RESOURCE_VIEW_DESC Desc=new(){
             Format=Srgb?MaterialColorTextureViewFormat:MaterialTextureFormat,
             ViewDimension=D3D12_SRV_DIMENSION_TEXTURE2D,
@@ -131,5 +130,5 @@ public sealed unsafe partial class StageRenderer {
     private D3D12_GPU_DESCRIPTOR_HANDLE GetMaterialTextureTable()=>
         new(this.SrvHeap->GetGPUDescriptorHandleForHeapStart(),MaterialTextureDescriptorBase,this.SrvDescriptorSize);
     /// <summary>試験用: 記述子の置き場が今置ける材質のテクスチャの枚数と、置いている枚数。</summary>
-    internal (int Capacity,int Count)MaterialTextureViewsForTesting=>(this.MaterialTextureViewCapacity,this.MaterialTextureViews.Count);
+    internal(int Capacity,int Count)MaterialTextureViewsForTesting=>(this.MaterialTextureViewCapacity,this.MaterialTextureViews.Count);
 }

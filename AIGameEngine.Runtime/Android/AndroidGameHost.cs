@@ -10,7 +10,7 @@ namespace AIGameEngine.Runtime.Android;
 /// Android の SDK はアプリをライブラリとしてコンパイルするので、Main を呼ぶ人がいない。生成された入口が、アセンブリを
 /// 読み込んだときに<see cref="SetEntryPoint"/>で Main を渡す。
 /// </summary>
-public static class AndroidGameHost {
+public static class AndroidGameHost{
     private const long FrameMilliseconds=16;
     private static readonly object Gate=new();
     private static readonly Stopwatch Clock=new();
@@ -22,30 +22,30 @@ public static class AndroidGameHost {
     private static long ResumedFrameAt;
     private static bool Paused,ResetFrameTime;
     internal static volatile bool ReportCharacterPosition;
-    private static (Entity Entity,ReferenceFrameId Frame,Logical.Vector3 Position)?LastCharacter;
+    private static(Entity Entity,ReferenceFrameId Frame,Logical.Vector3 Position)?LastCharacter;
     private static long NextCharacterReport,CharacterSamples,CharacterPositionUpdates,CharacterHorizontalUpdates;
     private static volatile bool CheckLifecycle;
     private static volatile bool CloseRequestedStorage;
     private static volatile string?FailureStorage;
     private static volatile bool CompletedStorage;
-    internal static PortableInput Input { get; }=new();
-    private static PortableFrame? PublishedFrame;
-    private static ScreenText[] PublishedText=[];
-    internal static ScreenText[] LatestText=>Volatile.Read(ref PublishedText);
-    internal static event Action? ScreenTextChanged;
+    internal static PortableInput Input{get;}=new();
+    private static PortableFrame?PublishedFrame;
+    private static ScreenText[]PublishedText=[];
+    internal static ScreenText[]LatestText=>Volatile.Read(ref PublishedText);
+    internal static event Action?ScreenTextChanged;
     private static bool InteractionAvailableStorage;
     internal static bool InteractionAvailable=>Volatile.Read(ref InteractionAvailableStorage);
-    internal static event Action? InteractionChanged;
+    internal static event Action?InteractionChanged;
     internal static void PublishInteraction(bool Available){
         if(InteractionAvailable==Available){return;}
         Volatile.Write(ref InteractionAvailableStorage,Available);
         InteractionChanged?.Invoke();
     }
-    internal static void PublishScreenText(ScreenText[] Text){
+    internal static void PublishScreenText(ScreenText[]Text){
         Volatile.Write(ref PublishedText,Text);
         ScreenTextChanged?.Invoke();
     }
-    internal static PortableFrame? LatestFrame=>Volatile.Read(ref PublishedFrame);
+    internal static PortableFrame?LatestFrame=>Volatile.Read(ref PublishedFrame);
     /// <summary>アプリの画面が閉じられ、ゲームのループに終わってほしいとき true。</summary>
     public static bool CloseRequested=>CloseRequestedStorage;
     /// <summary>ゲームのループが回したフレームの数。</summary>
@@ -61,7 +61,7 @@ public static class AndroidGameHost {
     /// <summary>生成された入口が、ゲームの Main を渡す。[GameSystem] が無いゲームでは呼ばれない。</summary>
     public static void SetEntryPoint(Action Main){
         ArgumentNullException.ThrowIfNull(Main);
-        lock(Gate){ EntryPoint=Main; }
+        lock(Gate){EntryPoint=Main;}
     }
     /// <summary>
     /// 渡された Main を別のスレッドで動かす。まだ動いていれば、終わる頼みを取り消すだけにする。前のゲームが終わっていれば
@@ -73,8 +73,8 @@ public static class AndroidGameHost {
             CloseRequestedStorage=false;
             Paused=false;
             Monitor.PulseAll(Gate);
-            if(GameThread is{IsAlive:true}){ return; }
-            if(EntryPoint is not{ }Main){
+            if(GameThread is{IsAlive:true}){return;}
+            if(EntryPoint is not{}Main){
                 FailureStorage="The game has no entry point. Add a [GameSystem] with an [Update] method so the build generates Main.";
                 return;
             }
@@ -92,7 +92,7 @@ public static class AndroidGameHost {
             FailureStorage=null;
             CompletedStorage=false;
             Clock.Restart();
-            GameThread=new Thread(()=>Run(Main)){ IsBackground=true,Name="CgeGameLoop" };
+            GameThread=new Thread(()=>Run(Main)){IsBackground=true,Name="CgeGameLoop"};
             GameThread.Start();
         }
     }
@@ -119,12 +119,12 @@ public static class AndroidGameHost {
         if(Interlocked.Increment(ref FrameCountStorage)==1){StartupFramePresentedAt=Stopwatch.GetTimestamp();}
         var Now=Clock.ElapsedMilliseconds;
         var Wait=LastFrameMilliseconds+FrameMilliseconds-Now;
-        if(Wait>0){ Thread.Sleep((int)Wait); }
+        if(Wait>0){Thread.Sleep((int)Wait);}
         LastFrameMilliseconds=Math.Max(Now,LastFrameMilliseconds+FrameMilliseconds);
     }
     // ゲームスレッドで ECS の固定小数点座標を比較する。時刻と文字列は毎秒の出力時にだけ作る。
     internal static void ObserveCharacter(Entity Entity,ReferenceFrameId Frame,Logical.Vector3 Position){
-        if(LastCharacter is { }Last&&Last.Entity==Entity&&Last.Frame==Frame){
+        if(LastCharacter is{}Last&&Last.Entity==Entity&&Last.Frame==Frame){
             if(Last.Position!=Position){CharacterPositionUpdates++;}
             if(Last.Position.R!=Position.R||Last.Position.F!=Position.F){CharacterHorizontalUpdates++;}
         }
@@ -137,7 +137,7 @@ public static class AndroidGameHost {
             $"entity={Entity.Index}:{Entity.Generation} frame={Frame} r={Position.R} u={Position.U} f={Position.F} "+
             $"samples={CharacterSamples} updates={CharacterPositionUpdates} horizontal_updates={CharacterHorizontalUpdates}");
     }
-    internal static (long Elapsed,long Frequency) FrameTime(long Elapsed,long Frequency){
+    internal static(long Elapsed,long Frequency)FrameTime(long Elapsed,long Frequency){
         if(CheckLifecycle){
             lock(Gate){
                 while(Paused&&!CloseRequestedStorage){Monitor.Wait(Gate);}
@@ -147,7 +147,7 @@ public static class AndroidGameHost {
                     StartupFramePresentedAt=0;
                     LastFrameMilliseconds=Clock.ElapsedMilliseconds;
                     ResumedFrameAt=Stopwatch.GetTimestamp();
-                    return (0,Frequency);
+                    return(0,Frequency);
                 }
             }
         }
@@ -155,21 +155,21 @@ public static class AndroidGameHost {
         if(ResumedFrameAt!=0){
             long SinceResume=Stopwatch.GetTimestamp()-ResumedFrameAt;
             ResumedFrameAt=0;
-            return (SinceResume,Stopwatch.Frequency);
+            return(SinceResume,Stopwatch.Frequency);
         }
-        if(StartupFramePresentedAt==0){return (Elapsed,Frequency);}
+        if(StartupFramePresentedAt==0){return(Elapsed,Frequency);}
         // 初回のモデル準備と描画初期化は、ゲームが操作できるようになる前に行う。
         var SincePresentation=Stopwatch.GetTimestamp()-StartupFramePresentedAt;
         StartupFramePresentedAt=0;
-        return (SincePresentation,Stopwatch.Frequency);
+        return(SincePresentation,Stopwatch.Frequency);
     }
     private static void Run(Action Main){
-        try {
+        try{
             Main();
-        } catch(Exception Error){
+        }catch(Exception Error){
             FailureStorage=Error.ToString();
             global::Android.Util.Log.Error("CSharpGameEngine",Error.ToString());
-        } finally {
+        }finally{
             Clock.Stop();
             CompletedStorage=true;
         }

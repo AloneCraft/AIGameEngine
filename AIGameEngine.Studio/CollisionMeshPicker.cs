@@ -2,15 +2,12 @@ using System.Text.Json.Nodes;
 using AIGameEngine.Authoring;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
-
 namespace AIGameEngine.Studio;
-
-internal static class CollisionMeshPicker {
+internal static class CollisionMeshPicker{
     private sealed record Choice(string Path,string Label){
         public override string ToString()=>this.Label;
     }
-
-    internal static async Task<string?> Choose(XamlRoot? Root,Style RowStyle,double FontSize,JsonObject Node,IEnumerable<string> Assets){
+    internal static async Task<string?>Choose(XamlRoot?Root,Style RowStyle,double FontSize,JsonObject Node,IEnumerable<string>Assets){
         if(Root==null){return null;}
         var Collider=SceneEditing.StaticMeshColliderMembers(Node);
         var Current=(string?)Collider?["CollisionMeshPath"]??"";
@@ -18,7 +15,6 @@ internal static class CollisionMeshPicker {
             .Order(StringComparer.OrdinalIgnoreCase).Select(PathName=>new Choice(PathName,PathName)).ToList();
         if(Collider!=null){Choices.Insert(0,new("","描画メッシュを使う"));}
         if(Choices.Count==0){throw new InvalidOperationException("Assets に GLB または glTF のメッシュを取り込んでください。");}
-
         var Search=new TextBox{PlaceholderText="アセットのパスを検索",FontSize=FontSize};
         var List=new ListView{MaxHeight=340,SelectionMode=ListViewSelectionMode.Single,
             ItemsSource=Choices,ItemContainerStyle=RowStyle,FontSize=FontSize,

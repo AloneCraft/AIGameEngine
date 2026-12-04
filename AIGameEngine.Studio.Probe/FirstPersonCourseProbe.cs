@@ -3,18 +3,15 @@ using AIGameEngine.Studio;
 using Microsoft.UI.Xaml.Automation.Peers;
 using Microsoft.UI.Xaml.Automation.Provider;
 using Microsoft.UI.Xaml.Media;
-
-internal sealed class FirstPersonCourseProbe(WorkspaceOptions Defaults):Application {
-    private Window? Window;
+internal sealed class FirstPersonCourseProbe(WorkspaceOptions Defaults):Application{
+    private Window?Window;
     protected override void OnLaunched(LaunchActivatedEventArgs Args){
         this.Resources.MergedDictionaries.Add(new XamlControlsResources());
         var Options=Defaults with{Games=Environment.GetEnvironmentVariable("AIGE_COURSE_GAMES")??Defaults.Games};
         var Page=new StudioPage(Options);
         this.Window=new Window{Content=Page};
-        Page.Loaded+=async (_,_)=>{
-            try{await Check(Page,Options);}
-            catch(Exception Error){Console.Error.WriteLine(Error);Environment.ExitCode=1;}
-            finally{Page.Stop();this.Exit();}
+        Page.Loaded+=async(_,_)=>{
+            try{await Check(Page,Options);}catch(Exception Error){Console.Error.WriteLine(Error);Environment.ExitCode=1;}finally{Page.Stop();this.Exit();}
         };
         this.Window.Activate();
     }
@@ -22,7 +19,7 @@ internal sealed class FirstPersonCourseProbe(WorkspaceOptions Defaults):Applicat
         const string Game="FirstPerson Course";
         const string PathName="Scenes/Lvl_FirstPerson.json";
         var Workspace=Options.Open();
-        T Find<T>(string Name) where T:FrameworkElement=>(T)Page.FindName(Name);
+        T Find<T>(string Name)where T:FrameworkElement=>(T)Page.FindName(Name);
         static void Click(Button Control)=>((IInvokeProvider)new ButtonAutomationPeer(Control)).Invoke();
         Button Command(string Name)=>Descendants(Find<Grid>("SettingsDock")).OfType<Button>().Single(Control=>Equals(Control.Content,Name));
         Find<CheckBox>("Audio").IsChecked=false;
@@ -96,7 +93,6 @@ internal sealed class FirstPersonCourseProbe(WorkspaceOptions Defaults):Applicat
         if(Find<TextBlock>("Status").Text!="再読込しました"||Workspace.Read(Game,PathName)!=Saved){throw new InvalidDataException("コース再読込失敗");}
         CheckSaveState("再読込",false);
         Console.WriteLine("Studio の作成・部品配置・保存・再読込を確認しました。 "+Workspace.GameDirectory(Game));
-
         void CheckSaveState(string Operation,bool Dirty){
             var Title=Find<TextBlock>("WorkTabTitle").Text;
             Console.WriteLine($"{Operation}: {Title}");
@@ -108,7 +104,7 @@ internal sealed class FirstPersonCourseProbe(WorkspaceOptions Defaults):Applicat
             }
         }
     }
-    private static IEnumerable<DependencyObject> Descendants(DependencyObject Root){
+    private static IEnumerable<DependencyObject>Descendants(DependencyObject Root){
         for(var Index=0;Index<VisualTreeHelper.GetChildrenCount(Root);Index++){
             var Child=VisualTreeHelper.GetChild(Root,Index);
             yield return Child;

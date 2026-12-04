@@ -5,33 +5,33 @@ namespace AIGameEngine.Engine.Rendering.Streaming;
 /// テクスチャの細かさ、三角形の下限が、すべてこの 1 つの式を使う。シェーダーは <see cref="Hlsl"/> の同じ式を使い、CPU と GPU の結果が一致することを試験で固定する。
 /// 位置はカメラから見た相対の位置（メートル）で渡す。描画空間の原点はカメラなので、遠い世界でも float の桁が足りる。
 /// </summary>
-public readonly record struct ScreenSizeMetric {
+public readonly record struct ScreenSizeMetric{
     private ScreenSizeMetric(float PixelsPerMeter,bool IsOrthographic,float MinimumDistanceMeters){
         this.PixelsPerMeter=PixelsPerMeter;
         this.IsOrthographic=IsOrthographic;
         this.MinimumDistanceMeters=MinimumDistanceMeters;
     }
     /// <summary>透視なら「1 メートル先にある 1 メートルの物」の画素数。正射影なら 1 メートルの画素数。</summary>
-    public float PixelsPerMeter { get; }
+    public float PixelsPerMeter{get;}
     /// <summary>正射影なら true。距離で大きさが変わらない。</summary>
-    public bool IsOrthographic { get; }
+    public bool IsOrthographic{get;}
     /// <summary>透視で、これより近い距離はこの距離として扱う（カメラの中に入った物の画素数が無限大にならないように）。</summary>
-    public float MinimumDistanceMeters { get; }
+    public float MinimumDistanceMeters{get;}
     /// <summary>透視のカメラの式。</summary>
     /// <param name="VerticalFieldOfViewRadians">縦の画角（0 より大きく π より小さい）。</param>
     /// <param name="ViewportHeightPixels">描く先の高さ（画素）。</param>
     /// <param name="MinimumDistanceMeters">これより近い距離はこの距離として扱う（0 より大きい）。普通は近くの切り取り面の距離。</param>
     public static ScreenSizeMetric Perspective(float VerticalFieldOfViewRadians,int ViewportHeightPixels,float MinimumDistanceMeters){
-        if(!(VerticalFieldOfViewRadians>0f&&VerticalFieldOfViewRadians<MathF.PI)){ throw new ArgumentOutOfRangeException(nameof(VerticalFieldOfViewRadians),"The vertical field of view must lie strictly between zero and pi."); }
+        if(!(VerticalFieldOfViewRadians>0f&&VerticalFieldOfViewRadians<MathF.PI)){throw new ArgumentOutOfRangeException(nameof(VerticalFieldOfViewRadians),"The vertical field of view must lie strictly between zero and pi.");}
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(ViewportHeightPixels);
-        if(!(MinimumDistanceMeters>0f)||!float.IsFinite(MinimumDistanceMeters)){ throw new ArgumentOutOfRangeException(nameof(MinimumDistanceMeters),"The minimum distance must be finite and greater than zero."); }
+        if(!(MinimumDistanceMeters>0f)||!float.IsFinite(MinimumDistanceMeters)){throw new ArgumentOutOfRangeException(nameof(MinimumDistanceMeters),"The minimum distance must be finite and greater than zero.");}
         return new(ViewportHeightPixels*0.5f/MathF.Tan(VerticalFieldOfViewRadians*0.5f),IsOrthographic:false,MinimumDistanceMeters);
     }
     /// <summary>正射影のカメラの式。</summary>
     /// <param name="VerticalExtentMeters">画面の縦が写す長さ（メートル、0 より大きい）。</param>
     /// <param name="ViewportHeightPixels">描く先の高さ（画素）。</param>
     public static ScreenSizeMetric Orthographic(float VerticalExtentMeters,int ViewportHeightPixels){
-        if(!(VerticalExtentMeters>0f)||!float.IsFinite(VerticalExtentMeters)){ throw new ArgumentOutOfRangeException(nameof(VerticalExtentMeters),"The vertical extent must be finite and greater than zero."); }
+        if(!(VerticalExtentMeters>0f)||!float.IsFinite(VerticalExtentMeters)){throw new ArgumentOutOfRangeException(nameof(VerticalExtentMeters),"The vertical extent must be finite and greater than zero.");}
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(ViewportHeightPixels);
         return new(ViewportHeightPixels/VerticalExtentMeters,IsOrthographic:true,1f);
     }

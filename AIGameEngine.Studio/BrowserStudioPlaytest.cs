@@ -6,51 +6,44 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.Features;
 using Microsoft.Extensions.Logging;
-
 namespace AIGameEngine.Studio;
-
-internal sealed class BrowserStudioPlaytest:IAsyncDisposable {
+internal sealed class BrowserStudioPlaytest:IAsyncDisposable{
     private const string Endpoint="/.aige/studio/playtest";
     private const int PreviewPort=5129;
     private const long ArchiveLimit=4L*1024*1024*1024-1;
     private readonly SemaphoreSlim Active=new(1);
     private readonly CancellationToken Shutdown;
     private readonly ILogger Logger;
-    private Run? Current;
-
+    private Run?Current;
     private sealed record Run(BrowserGamePreview Preview,string Directory,string Root,string ProjectPath);
-
     internal BrowserStudioPlaytest(WebApplication Host){
         this.Shutdown=Host.Lifetime.ApplicationStopping;
         this.Logger=Host.Logger;
         Host.MapMethods(Endpoint,[HttpMethods.Head],(Delegate)CheckAvailability);
         Host.MapPost(Endpoint,(Delegate)this.Publish);
     }
-
     private static bool IsLocalStudio(HttpContext Context){
         Context.Response.Headers.CacheControl="no-store";
         return Context.Request.Host.Host=="127.0.0.1"&&Context.Request.Headers["X-Aige-Studio"]=="playtest";
     }
-
     private static IResult CheckAvailability(HttpContext Context)=>!IsLocalStudio(Context)?Results.StatusCode(403)
         :OperatingSystem.IsWindows()?Results.NoContent():Results.StatusCode(503);
-
-    private async Task<IResult> Publish(HttpContext Context){
+    private async Task<IResult>Publish(HttpContext Context){
         var Request=Context.Request;
         if(!IsLocalStudio(Context)||Request.Headers.Origin.ToString()!=$"http://{Request.Host}"){return Results.StatusCode(403);}
         if(!OperatingSystem.IsWindows()){return Results.StatusCode(503);}
         var Target=Request.Query["target"].ToString();
-        if(Target is not ("" or "android" or "android-vulkan")){return Results.BadRequest(new{message="実行先には WebGPU、Android または Android · Vulkan を選んでください。"});}
+        if(Target is not(""or"android"or"android-vulkan")){return Results.BadRequest(new{message="実行先には WebGPU、Android または Android · Vulkan を選んでください。"});}
         if(Request.ContentType!="application/zip"){return Results.StatusCode(415);}
-        if(Request.ContentLength is not (>0 and <=ArchiveLimit)){return Results.BadRequest(new{message="実行用 ZIP は 4 GiB 未満にしてください。"});}
-        if(Context.Features.Get<IHttpMaxRequestBodySizeFeature>() is {IsReadOnly:false} Size){Size.MaxRequestBodySize=ArchiveLimit;}
+        if(Request.ContentLength is not(>0 and<=ArchiveLimit)){return Results.BadRequest(new{message="実行用 ZIP は 4 GiB 未満にしてください。"});}
+        if(Context.Features.Get<IHttpMaxRequestBodySizeFeature>()is{IsReadOnly:false}Size){Size.MaxRequestBodySize=ArchiveLimit;}
         using var Linked=CancellationTokenSource.CreateLinkedTokenSource(Context.RequestAborted,this.Shutdown);
         var Token=Linked.Token;
         if(!await this.Active.WaitAsync(0,Token)){return Results.StatusCode(429);}
-        string? Temp=null;
+        string?Temp=null;
         try{
             Temp=Directory.CreateTempSubdirectory("aige-studio-playtest-").FullName;
-            var Options=WorkspaceOptions.Parse([]) with{Games=Path.Combine(Temp,"Games")};
+            var Options=WorkspaceOptions.Parse([])with{Games=Path.Combine(Temp,"Games")};
             var Workspace=Options.Open();
             GameInfo Game;
             await using(var Archive=new FileStream(Path.Combine(Temp,"project.zip"),FileMode.CreateNew,FileAccess.ReadWrite,FileShare.None,
@@ -60,7 +53,7 @@ internal sealed class BrowserStudioPlaytest:IAsyncDisposable {
                 Game=Workspace.ImportArchive(Archive,Token);
             }
             var Output=Path.Combine(Temp,"publish");
-            bool Android=Target is "android" or "android-vulkan";
+            bool Android=Target is"android"or"android-vulkan";
             var Result=Android
                 ?await Workspace.DeployAndroid(Game.Name,Token,Aot:false,Vulkan:Target=="android-vulkan")
                 :await Workspace.PublishBrowserPreview(Game.Name,Output,Token);
@@ -78,15 +71,13 @@ internal sealed class BrowserStudioPlaytest:IAsyncDisposable {
             var Preview=await this.ReplacePreview(Temp,Root,ProjectPath);
             Temp=null;
             return Results.Ok(new{url=Preview.Url});
-        }catch(Exception Error) when(Error is IOException or InvalidDataException or JsonException or ArgumentException){
+        }catch(Exception Error)when(Error is IOException or InvalidDataException or JsonException or ArgumentException){
             return Results.BadRequest(new{message=Error.Message});
         }finally{
-            try{if(Temp!=null){Directory.Delete(Temp,recursive:true);}}
-            finally{this.Active.Release();}
+            try{if(Temp!=null){Directory.Delete(Temp,recursive:true);}}finally{this.Active.Release();}
         }
     }
-
-    private async Task<BrowserGamePreview> ReplacePreview(string DirectoryName,string Root,string ProjectPath){
+    private async Task<BrowserGamePreview>ReplacePreview(string DirectoryName,string Root,string ProjectPath){
         var Previous=this.Current;
         this.Current=null;
         if(Previous!=null){await Previous.Preview.DisposeAsync();}
@@ -109,21 +100,14 @@ internal sealed class BrowserStudioPlaytest:IAsyncDisposable {
         if(Previous!=null){this.DeletePreviewFiles(Previous.Directory);}
         return Preview;
     }
-
     private void DeletePreviewFiles(string Folder){
-        try{Directory.Delete(Folder,recursive:true);}
-        catch(IOException Error){this.Logger.LogWarning(Error,"前の WebGPU プレビューを削除できませんでした。");}
-        catch(UnauthorizedAccessException Error){this.Logger.LogWarning(Error,"前の WebGPU プレビューを削除できませんでした。");}
+        try{Directory.Delete(Folder,recursive:true);}catch(IOException Error){this.Logger.LogWarning(Error,"前の WebGPU プレビューを削除できませんでした。");}catch(UnauthorizedAccessException Error){this.Logger.LogWarning(Error,"前の WebGPU プレビューを削除できませんでした。");}
     }
-
     public async ValueTask DisposeAsync(){
         await this.Active.WaitAsync();
-        try{if(this.Current!=null){await DisposeRun(this.Current);}}
-        finally{this.Active.Dispose();}
+        try{if(this.Current!=null){await DisposeRun(this.Current);}}finally{this.Active.Dispose();}
     }
-
     private static async Task DisposeRun(Run Value){
-        try{await Value.Preview.DisposeAsync();}
-        finally{Directory.Delete(Value.Directory,recursive:true);}
+        try{await Value.Preview.DisposeAsync();}finally{Directory.Delete(Value.Directory,recursive:true);}
     }
 }

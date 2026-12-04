@@ -8,13 +8,13 @@ namespace AIGameEngine.Vehicles;
 /// 剛体が作られるように)。設定があれば剛体の質量を設定の質量にする(UE の UpdateMassProperties)。
 /// </summary>
 [SystemPhase(SystemPhase.FixedSimulation)]
-internal struct VehicleBodySetup:ISystem {
+internal struct VehicleBodySetup:ISystem{
     public void Update(ref Transform Transform,ref Vehicle Vehicle,ref VehicleState Car,ref RigidBody Body,ref PhysicsRotation Rotation){
         if(!Car.Initialized){
             Rotation.Value=Transform.Rotation;
             Car.Initialized=true;
         }
-        if(Vehicle.Setup is { }Setup&&Body.Mass!=Setup.Mass&&Setup.Mass>LogicalScalar.Zero){
+        if(Vehicle.Setup is{}Setup&&Body.Mass!=Setup.Mass&&Setup.Mass>LogicalScalar.Zero){
             Body.Mass=Setup.Mass;
         }
     }
@@ -25,17 +25,16 @@ internal struct VehicleBodySetup:ISystem {
 [SystemPhase(SystemPhase.PhysicsSimulation)]
 [RunsAfter(typeof(StaticMeshColliderSync))]
 [RunsBefore(typeof(PhysicsStep))]
-internal struct VehicleMotionUpdate:ISystem {
+internal struct VehicleMotionUpdate:ISystem{
     private static readonly ConditionalWeakTable<DeterministicPhysicsWorld,VehicleMotor>Motors=[];
     public void Update(Entity Entity,ref Transform Transform,ref Vehicle Vehicle,ref VehicleState Car,ref VehicleIntent Intent,IPhysicsHost Host,ref State State){
         if(Transform.Frame!=Host.Physics.Frame||State.FixedTickRate<=0){
             return;
         }
         var Motor=Motors.GetValue(Host.Physics.Active.MutableWorld,static Key=>new VehicleMotor(Key));
-        try {
+        try{
             Motor.Step(Vehicle,ref Car,ref Intent,Entity,State.FixedTick,LogicalScalar.One/LogicalScalar.FromInt64(State.FixedTickRate));
-        }
-        catch(OverflowException){
+        }catch(OverflowException){
             // 数値が収まらない状態では、その tick は力を加えない(物理世界は自分の溢れを Fault にする)。
         }
     }
@@ -45,7 +44,7 @@ internal struct VehicleMotionUpdate:ISystem {
 /// </summary>
 [SystemPhase(SystemPhase.PhysicsSimulation)]
 [RunsAfter(typeof(PhysicsTransformWriteback))]
-internal struct VehicleBodyWriteback:ISystem {
+internal struct VehicleBodyWriteback:ISystem{
     public void Update(ref Transform Transform,ref Vehicle Vehicle,ref PhysicsRotation Rotation){
         Transform.Rotation=Rotation.Value;
     }
@@ -55,8 +54,8 @@ internal struct VehicleBodyWriteback:ISystem {
 /// 回転の角で右の軸のまわりに回す(前進で前の端が下がる向き)。
 /// </summary>
 [SystemPhase(SystemPhase.PostPhysics)]
-internal struct VehicleWheelPose:ISystem {
-    public void Update(ref Transform Transform,ref VehicleWheelVisual Visual,in Parent<VehicleState> Car){
+internal struct VehicleWheelPose:ISystem{
+    public void Update(ref Transform Transform,ref VehicleWheelVisual Visual,in Parent<VehicleState>Car){
         if(!Visual.Captured){
             Visual.RestPosition=Transform.Position;
             Visual.RestRotation=Transform.Rotation;
@@ -75,7 +74,7 @@ internal struct VehicleWheelPose:ISystem {
 /// </summary>
 [SystemPhase(SystemPhase.Presentation)]
 [RunsBefore(typeof(OrbitCameraUpdate))]
-internal struct VehicleChaseView:ISystem {
+internal struct VehicleChaseView:ISystem{
     public void Update(in Transform Transform,ref ViewAngles View,ref VehicleCameraLook Look,ref State State){
         Look.YawDegrees=InterpTo(Look.YawDegrees,0f,State.FrameDeltaSeconds,Look.ReturnSpeed);
         VehicleMotor.Basis(Transform.Rotation,out var Forward,out _,out _);
@@ -87,9 +86,9 @@ internal struct VehicleChaseView:ISystem {
     }
     /// <summary>UE の FMath::FInterpTo: 残りの差 × clamp(Δt × 速さ, 0, 1) だけ近づく。速さが 0 以下ならすぐ着く。</summary>
     internal static float InterpTo(float Current,float Target,float DeltaSeconds,float Speed){
-        if(Speed<=0f){ return Target; }
+        if(Speed<=0f){return Target;}
         var Distance=Target-Current;
-        if(Distance*Distance<1e-8f){ return Target; }
+        if(Distance*Distance<1e-8f){return Target;}
         return Current+(Distance*Math.Clamp(DeltaSeconds*Speed,0f,1f));
     }
 }

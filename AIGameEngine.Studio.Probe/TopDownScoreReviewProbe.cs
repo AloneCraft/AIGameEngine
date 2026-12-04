@@ -6,8 +6,7 @@ using Microsoft.UI.Xaml.Automation.Provider;
 using Microsoft.UI.Xaml.Controls.Primitives;
 using ModelContextProtocol.Client;
 using ModelContextProtocol.Protocol;
-
-internal sealed class TopDownScoreReviewProbe(WorkspaceOptions Options,string Evidence):Application {
+internal sealed class TopDownScoreReviewProbe(WorkspaceOptions Options,string Evidence):Application{
     private static bool Course=>Environment.GetEnvironmentVariable("AIGE_TEST_FIRSTPERSON_COURSE_CHAT")=="1";
     private static string Game=>Course?"FirstPerson Course":"TopDown Pickup";
     private static string Level=>Course?"Scenes/Lvl_FirstPerson.json":"Scenes/Lvl_TopDown.json";
@@ -17,14 +16,13 @@ internal sealed class TopDownScoreReviewProbe(WorkspaceOptions Options,string Ev
     private static int AiValue=>Course?1:40;
     private static int McpValue=>Course?1:35;
     private static string Prompt=>Course?"出口に必要なチェックポイント数を 2 から 1 に変更して。":"Gold Pickup の取得点を 25 から 40 に変更して。";
-    private static (string Id,string Type) Target(Document Scene){
+    private static(string Id,string Type)Target(Document Scene){
         var Node=SceneEditing.Outline(Scene).Single(Entry=>Entry.Name==Subject);
         var Type=SceneEditing.Inspect(Scene,Node.Id)["components"]!.AsArray().Single(Item=>Item?["members"]?[Member]!=null)!["type"]!.GetValue<string>();
-        return (Node.Id,Type);
+        return(Node.Id,Type);
     }
-    private Window? Window;
-
-    internal static void RunCodexFixture(string[] Args){
+    private Window?Window;
+    internal static void RunCodexFixture(string[]Args){
         Console.InputEncoding=System.Text.Encoding.UTF8;
         const string Prefix="mcp_servers.aigameengine.args=";
         var Configuration=Args.Single(Arg=>Arg.StartsWith(Prefix,StringComparison.Ordinal))[Prefix.Length..];
@@ -39,21 +37,17 @@ internal sealed class TopDownScoreReviewProbe(WorkspaceOptions Options,string Ev
         SceneEditing.SetMember(Workspace,Game,Level,Starting.Revision,TargetMember.Id,TargetMember.Type,Member,JsonSerializer.SerializeToElement(AiValue));
         Console.WriteLine(JsonSerializer.Serialize(new{type="item.completed",item=new{type="agent_message",text=$"{Subject} の {Member} を {AiValue} に変更する提案です。"}}));
     }
-
     protected override void OnLaunched(LaunchActivatedEventArgs Args){
         this.Resources.MergedDictionaries.Add(new XamlControlsResources());
         var Page=new StudioPage(Options,Game);
         this.Window=new Window{Content=Page};
-        Page.Loaded+=async (_,_)=>{
-            try{await this.Check(Page);}
-            catch(Exception Error){Console.Error.WriteLine(Error);Environment.ExitCode=1;}
-            finally{Page.Stop();this.Exit();}
+        Page.Loaded+=async(_,_)=>{
+            try{await this.Check(Page);}catch(Exception Error){Console.Error.WriteLine(Error);Environment.ExitCode=1;}finally{Page.Stop();this.Exit();}
         };
         this.Window.Activate();
     }
-
     private async Task Check(StudioPage Page){
-        T Find<T>(string Name) where T:FrameworkElement=>(T)Page.FindName(Name);
+        T Find<T>(string Name)where T:FrameworkElement=>(T)Page.FindName(Name);
         void Click(string Name)=>((IInvokeProvider)new ButtonAutomationPeer(Find<Button>(Name))).Invoke();
         var Workspace=Options.Open();
         var Original=Workspace.Read(Game,Level);
@@ -63,7 +57,6 @@ internal sealed class TopDownScoreReviewProbe(WorkspaceOptions Options,string Ev
         var LiveChat=Course&&Environment.GetEnvironmentVariable("AIGE_TEST_LIVE_COURSE_CHAT")=="1";
         using var Timeout=new CancellationTokenSource(TimeSpan.FromMinutes(LiveChat?10:2));
         Directory.CreateDirectory(Evidence);
-
         var Fixture=Path.Combine(AppContext.BaseDirectory,"AIGameEngine.Studio.Probe.exe");
         if(!File.Exists(Fixture)){throw new FileNotFoundException("検証用の応答プロセスが見つかりません。",Fixture);}
         if(!LiveChat){Environment.SetEnvironmentVariable("AIGE_CODEX_EXECUTABLE",Fixture);}
@@ -85,7 +78,6 @@ internal sealed class TopDownScoreReviewProbe(WorkspaceOptions Options,string Ev
         await WaitUntil(()=>Workspace.Read(Game,Level).Text==Original.Text);
         CheckSaved(Original.Text);
         Console.WriteLine($"AI review: {Initial} -> {AiValue} -> {Initial}");
-
         var Assembly=Path.Combine(AppContext.BaseDirectory,"AIGameEngine.Mcp.dll");
         if(!File.Exists(Assembly)){
             var Configuration=typeof(TopDownScoreReviewProbe).Assembly.GetCustomAttributes(false)
@@ -111,7 +103,6 @@ internal sealed class TopDownScoreReviewProbe(WorkspaceOptions Options,string Ev
         Click("RejectReviewButton");
         await WaitUntil(()=>ReviewLayer.Visibility==Visibility.Collapsed);
         CheckSaved(Original.Text);
-
         await Call("studio_propose_scene",Arguments);
         CheckDiff($"{Initial} → {McpValue}");
         Click("ApplyReviewButton");
@@ -179,7 +170,6 @@ internal sealed class TopDownScoreReviewProbe(WorkspaceOptions Options,string Ev
             Workspace.Save(Game,Level,Baseline.Text,Workspace.Read(Game,Level).Revision);
             Console.WriteLine("AI・MCP ともに、確認中に外部で保存された値 3 を保持しました。");
         }
-
         void ReloadFromSettings(){
             Click("StudioSettingsButton");
             var Panel=(StackPanel)Find<ScrollViewer>("SettingsScroll").Content;
@@ -203,14 +193,14 @@ internal sealed class TopDownScoreReviewProbe(WorkspaceOptions Options,string Ev
             if(Points()!=Expected){throw new InvalidDataException("保存した取得点が一致しません。");}
             File.WriteAllText(Path.Combine(Evidence,Name+".scene.json"),Workspace.Read(Game,Level).Text);
         }
-        async Task WaitUntil(Func<bool> Ready,int Seconds=8){
+        async Task WaitUntil(Func<bool>Ready,int Seconds=8){
             var End=DateTime.UtcNow.AddSeconds(Seconds);
             while(!Ready()){
                 if(DateTime.UtcNow>=End){throw new TimeoutException(Find<TextBlock>("Status").Text);}
                 await Task.Delay(50,Timeout.Token);
             }
         }
-        async Task<JsonElement> Call(string Name,Dictionary<string,object?> Params){
+        async Task<JsonElement>Call(string Name,Dictionary<string,object?>Params){
             var Result=await Client.CallToolAsync(Name,Params,cancellationToken:Timeout.Token);
             var Text=Result.Content.OfType<TextContentBlock>().Single().Text;
             if(Result.IsError==true){throw new InvalidOperationException(Text);}

@@ -1,8 +1,6 @@
 using AIGameEngine.Contracts;
-
 namespace AIGameEngine.EditorPreview.Host;
-
-public interface IRenderPreviewSession:IDisposable {
+public interface IRenderPreviewSession:IDisposable{
     uint DeviceGeneration{get;}
     ulong CompletedFence{get;}
     string LastFrameHash{get;}
@@ -20,20 +18,17 @@ public interface IRenderPreviewSession:IDisposable {
     void Resize(int Width,int Height);
     void Render(bool CaptureForVerification);
 }
-
 /// <summary>
 /// 分離されたプレビューセッションの所有権とコマンド順序を管理する唯一の情報源。コマンドが失敗した場合、部分適用された状態を保持せず、該当するネイティブセッションを破棄する。
 /// </summary>
-public sealed class RenderPreviewHostSessionTable:IDisposable {
+public sealed class RenderPreviewHostSessionTable:IDisposable{
     private readonly Func<RenderPreviewHostRequest,IRenderPreviewSession>Factory;
     private readonly Dictionary<Guid,Entry>Sessions=[];
     private bool Disposed;
-
     public RenderPreviewHostSessionTable(
         Func<RenderPreviewHostRequest,IRenderPreviewSession>Factory){
         this.Factory=Factory??throw new ArgumentNullException(nameof(Factory));
     }
-
     public RenderPreviewHostResponse Handle(RenderPreviewHostRequest Request){
         ObjectDisposedException.ThrowIf(this.Disposed,this);
         ArgumentNullException.ThrowIfNull(Request);
@@ -49,7 +44,6 @@ public sealed class RenderPreviewHostSessionTable:IDisposable {
                     :"PREVIEW_VERSION_MISMATCH",
                 ValidationError);
         }
-
         if(Request.Command==RenderPreviewHostCommand.Open){
             return this.Open(Request);
         }
@@ -63,8 +57,7 @@ public sealed class RenderPreviewHostSessionTable:IDisposable {
                 $"Expected sequence {Current.LastSequence+1}, received {Request.Sequence}.",
                 Current.Session);
         }
-
-        try {
+        try{
             switch(Request.Command){
                 case RenderPreviewHostCommand.ReplaceScene:
                     Current.Session.ReplaceScene(Request.Scene!,Request.SceneJson);
@@ -89,23 +82,21 @@ public sealed class RenderPreviewHostSessionTable:IDisposable {
             }
             Current.LastSequence=Request.Sequence;
             return Success(Request,Current.Session);
-        } catch(Exception Error){
+        }catch(Exception Error){
             this.Sessions.Remove(Request.SessionId);
-            try { Current.Session.Dispose(); } catch { }
+            try{Current.Session.Dispose();}catch{}
             return Failure(Request,RenderPreviewHostResultState.Failed,
                 "PREVIEW_COMMAND_FAILED",Error.Message);
         }
     }
-
     public void Dispose(){
-        if(this.Disposed){ return; }
+        if(this.Disposed){return;}
         this.Disposed=true;
         foreach(Entry Entry in this.Sessions.Values){
-            try { Entry.Session.Dispose(); } catch { }
+            try{Entry.Session.Dispose();}catch{}
         }
         this.Sessions.Clear();
     }
-
     private RenderPreviewHostResponse Open(RenderPreviewHostRequest Request){
         if(Request.Sequence!=1){
             return Failure(Request,RenderPreviewHostResultState.StaleSequence,
@@ -115,20 +106,18 @@ public sealed class RenderPreviewHostSessionTable:IDisposable {
             return Failure(Request,RenderPreviewHostResultState.Failed,
                 "PREVIEW_SESSION_EXISTS","The preview session already exists.");
         }
-
         IRenderPreviewSession?Session=null;
-        try {
+        try{
             Session=this.Factory(Request)
                 ??throw new InvalidOperationException("Preview session factory returned null.");
             this.Sessions.Add(Request.SessionId,new Entry(Session,Request.Sequence));
             return Success(Request,Session);
-        } catch(Exception Error){
-            try { Session?.Dispose(); } catch { }
+        }catch(Exception Error){
+            try{Session?.Dispose();}catch{}
             return Failure(Request,RenderPreviewHostResultState.Failed,
                 "PREVIEW_OPEN_FAILED",Error.Message);
         }
     }
-
     private static RenderPreviewHostResponse Success(
         RenderPreviewHostRequest Request,IRenderPreviewSession Session)=>new(){
             RequestId=Request.RequestId,
@@ -144,7 +133,6 @@ public sealed class RenderPreviewHostSessionTable:IDisposable {
             AssetSummary=Session.AssetSummary,
             StaticBounds=Session.StaticBounds,
         };
-
     private static RenderPreviewHostResponse Success(
         RenderPreviewHostRequest Request,uint Generation,ulong Fence)=>new(){
             RequestId=Request.RequestId,
@@ -155,7 +143,6 @@ public sealed class RenderPreviewHostSessionTable:IDisposable {
             CompletedFence=Fence,
             FrameHash=string.Empty,
         };
-
     private static RenderPreviewHostResponse Failure(
         RenderPreviewHostRequest Request,RenderPreviewHostResultState State,
         string Code,string Message,IRenderPreviewSession?Session=null)=>new(){
@@ -170,8 +157,7 @@ public sealed class RenderPreviewHostSessionTable:IDisposable {
             DiagnosticCode=Code,
             Message=Message??string.Empty,
         };
-
-    private sealed class Entry(IRenderPreviewSession Session,ulong LastSequence) {
+    private sealed class Entry(IRenderPreviewSession Session,ulong LastSequence){
         public IRenderPreviewSession Session{get;}=Session;
         public ulong LastSequence{get;set;}=LastSequence;
     }

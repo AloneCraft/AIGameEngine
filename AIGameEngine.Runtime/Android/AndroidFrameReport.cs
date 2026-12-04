@@ -1,10 +1,8 @@
 using System.Collections.Concurrent;
 using System.Diagnostics;
 using AIGameEngine.Entities;
-
 namespace AIGameEngine.Runtime.Android;
-
-internal static class AndroidFrameReport {
+internal static class AndroidFrameReport{
     internal static bool Enabled;
     internal static bool PhaseTimingEnabled;
     internal static bool RenderTimingEnabled;
@@ -12,15 +10,14 @@ internal static class AndroidFrameReport {
     internal static bool GpuTimingEnabled;
     internal static bool GpuSynchronizationEnabled;
     private static long FixedSteps,FixedCounter;
-    private static readonly long[] PhaseCounters=new long[(int)SystemPhase.Presentation+1];
-    private sealed class SystemTiming { internal long Elapsed; }
-    private static readonly ConcurrentDictionary<string,SystemTiming> PhysicsSystems=new(StringComparer.Ordinal);
+    private static readonly long[]PhaseCounters=new long[(int)SystemPhase.Presentation+1];
+    private sealed class SystemTiming{internal long Elapsed;}
+    private static readonly ConcurrentDictionary<string,SystemTiming>PhysicsSystems=new(StringComparer.Ordinal);
     private static int Backlog;
     private static long LastReport;
     private static int Displayed,NewScenes,VirtualPages,GeometryFrames,ToneMappedFrames,CulledDraws;
     private static int RenderFrames,IndirectUpdates,IndirectUploads,IndirectUploadRows;
     private static long RenderTicks,IndirectTicks,IndirectUploadTicks;
-
     internal static void RecordRender(long Elapsed,long Indirect,long Upload){
         RenderFrames++;
         if(Indirect>0){IndirectUpdates++;}
@@ -30,32 +27,25 @@ internal static class AndroidFrameReport {
         IndirectUploadTicks+=Upload;
     }
     internal static void RecordIndirectUploadRows(int Rows)=>IndirectUploadRows+=Rows;
-
     internal static void RecordSimulation(long Started,int Steps,int Pending){
         Interlocked.Add(ref FixedSteps,Steps);
         Interlocked.Add(ref FixedCounter,Stopwatch.GetTimestamp()-Started);
         Volatile.Write(ref Backlog,Pending);
     }
-
     internal static void RecordPhase(SystemPhase Phase,long Started){
         Interlocked.Add(ref PhaseCounters[(int)Phase],Stopwatch.GetTimestamp()-Started);
     }
-
     private static long TakePhaseMicroseconds(SystemPhase Phase)=>
         Interlocked.Exchange(ref PhaseCounters[(int)Phase],0)*1000000/Stopwatch.Frequency;
-
     internal static long StartPhysicsDetail()=>PhysicsSystemTimingEnabled?Stopwatch.GetTimestamp():0;
-
     internal static void RecordPhysicsDetail(string Name,long Started){
-        if(Started!=0){ RecordPhysicsSystem(Name,Started); }
+        if(Started!=0){RecordPhysicsSystem(Name,Started);}
     }
-
     internal static void RecordPhysicsSystem(string Name,long Started){
         var Elapsed=Stopwatch.GetTimestamp()-Started;
         var Counter=PhysicsSystems.GetOrAdd(Name,static _=>new());
         Interlocked.Add(ref Counter.Elapsed,Elapsed);
     }
-
     internal static void RecordDisplay(bool IsNewScene,int ShadowPages,int Resolution,bool DrewGeometry,bool ToneMapped,int Culled){
         var Now=Stopwatch.GetTimestamp();
         if(LastReport==0){LastReport=Now;}
@@ -82,7 +72,7 @@ internal static class AndroidFrameReport {
             RenderTicks=IndirectTicks=IndirectUploadTicks=0;
         }
         if(PhysicsSystemTimingEnabled){
-            foreach(var (Name,Counter) in PhysicsSystems){
+            foreach(var(Name,Counter)in PhysicsSystems){
                 var Elapsed=Interlocked.Exchange(ref Counter.Elapsed,0);
                 if(Elapsed>0){
                     global::Android.Util.Log.Info("AigeSystemProfile",

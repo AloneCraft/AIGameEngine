@@ -21,7 +21,7 @@ namespace AIGameEngine.Windows.Graphics;
 /// 印を読み戻しの輪へ写す。描画器はその枠が回ってきたとき（数フレーム後）に読む。
 /// 計算のルートシグネチャ（ここが持つ）: 0 = 定数バッファ b0、1 = 記述子の表 t0（距離の画像）、2 = u0 印。
 /// </summary>
-internal sealed unsafe class StageVirtualShadowRequests:IDisposable {
+internal sealed unsafe class StageVirtualShadowRequests:IDisposable{
     internal const string ArtifactFileName="VirtualShadowRequest.cgeshaderartifact";
     /// <summary>印の数（段 × 128 × 128 ビットを 32 ビットずつ）。</summary>
     internal const int WordCount=VirtualShadowMapPlanner.TableLength/32;
@@ -54,8 +54,8 @@ internal sealed unsafe class StageVirtualShadowRequests:IDisposable {
         ReadOnlySpan<Matrix4x4>LevelProjections,Vector3 CameraPosition,float PixelsPerMeterAtOneMeter){
         this.EnsureResources();
         if(this.DescribedSceneDistance!=SceneDistance){
-            D3D12_SHADER_RESOURCE_VIEW_DESC Srv=new(){ Format=DXGI_FORMAT_R32_FLOAT,ViewDimension=D3D12_SRV_DIMENSION.D3D12_SRV_DIMENSION_TEXTURE2D,
-                Shader4ComponentMapping=(uint)TerraFX.Interop.DirectX.D3D12.D3D12_DEFAULT_SHADER_4_COMPONENT_MAPPING };
+            D3D12_SHADER_RESOURCE_VIEW_DESC Srv=new(){Format=DXGI_FORMAT_R32_FLOAT,ViewDimension=D3D12_SRV_DIMENSION.D3D12_SRV_DIMENSION_TEXTURE2D,
+                Shader4ComponentMapping=(uint)TerraFX.Interop.DirectX.D3D12.D3D12_DEFAULT_SHADER_4_COMPONENT_MAPPING};
             Srv.Texture2D.MipLevels=1;
             this.Device.Device->CreateShaderResourceView(SceneDistance,&Srv,this.DescriptorHeap->GetCPUDescriptorHandleForHeapStart());
             this.DescribedSceneDistance=SceneDistance;
@@ -63,7 +63,7 @@ internal sealed unsafe class StageVirtualShadowRequests:IDisposable {
         var Slot=this.MappedConstants+FrameIndex*ConstantStride;
         var Inverse=InverseViewProjection;
         Unsafe.CopyBlock(Slot,&Inverse,64);
-        fixed(Matrix4x4*Levels=LevelProjections){ Unsafe.CopyBlock(Slot+64,Levels,64u*VirtualShadowMapPlanner.LevelCount); }
+        fixed(Matrix4x4*Levels=LevelProjections){Unsafe.CopyBlock(Slot+64,Levels,64u*VirtualShadowMapPlanner.LevelCount);}
         *(Vector4*)(Slot+64+64*VirtualShadowMapPlanner.LevelCount)=new(CameraPosition,0f);
         *(Vector4*)(Slot+64+64*VirtualShadowMapPlanner.LevelCount+16)=new(Width,Height,PixelsPerMeterAtOneMeter,0f);
         D3D12_RESOURCE_BARRIER*Before=stackalloc D3D12_RESOURCE_BARRIER[2];
@@ -95,24 +95,24 @@ internal sealed unsafe class StageVirtualShadowRequests:IDisposable {
     /// <summary>試験用: 最後に付けた印（読み戻しの輪の、そのフレームの枠から読む）。GPU が止まっていることは呼び出し側が保証する。</summary>
     internal uint[]ReadLatestForTesting(){
         var Result=new uint[WordCount];
-        if(!this.TryRead(this.LastFrameIndex,Result)){ throw new InvalidOperationException("No virtual shadow request has been recorded."); }
+        if(!this.TryRead(this.LastFrameIndex,Result)){throw new InvalidOperationException("No virtual shadow request has been recorded.");}
         return Result;
     }
     private void EnsureResources(){
-        if(this.PipelineState!=null){ return; }
+        if(this.PipelineState!=null){return;}
         if(!ShaderArtifactRuntime.TryLoad(this.ArtifactPath,ShaderArtifactTargetKind.Compute,out var Package,out var Error)||Package is null){
             throw new InvalidDataException($"Virtual shadow maps require '{this.ArtifactPath}': {Error}");
         }
         var Bytecode=Package.GetBytecode("CSMain");
         this.RootSignature=this.CreateRootSignature();
         fixed(byte*Code=Bytecode){
-            D3D12_COMPUTE_PIPELINE_STATE_DESC Desc=new(){ pRootSignature=this.RootSignature,CS=new D3D12_SHADER_BYTECODE { pShaderBytecode=Code,BytecodeLength=(nuint)Bytecode.Length } };
+            D3D12_COMPUTE_PIPELINE_STATE_DESC Desc=new(){pRootSignature=this.RootSignature,CS=new D3D12_SHADER_BYTECODE{pShaderBytecode=Code,BytecodeLength=(nuint)Bytecode.Length}};
             ID3D12PipelineState*Pipeline;
             D3D12Diagnostics.EnsureSuccess(this.Device.Device->CreateComputePipelineState(&Desc,__uuidof<ID3D12PipelineState>(),(void**)&Pipeline),
                 "ID3D12Device::CreateComputePipelineState","creating the virtual shadow request pipeline");
             this.PipelineState=Pipeline;
         }
-        D3D12_DESCRIPTOR_HEAP_DESC HeapDesc=new(){ Type=D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV,NumDescriptors=1,Flags=D3D12_DESCRIPTOR_HEAP_FLAG_SHADER_VISIBLE };
+        D3D12_DESCRIPTOR_HEAP_DESC HeapDesc=new(){Type=D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV,NumDescriptors=1,Flags=D3D12_DESCRIPTOR_HEAP_FLAG_SHADER_VISIBLE};
         ID3D12DescriptorHeap*Heap;
         D3D12Diagnostics.EnsureSuccess(this.Device.Device->CreateDescriptorHeap(&HeapDesc,__uuidof<ID3D12DescriptorHeap>(),(void**)&Heap),
             "ID3D12Device::CreateDescriptorHeap","creating the virtual shadow request descriptor heap");
@@ -139,36 +139,36 @@ internal sealed unsafe class StageVirtualShadowRequests:IDisposable {
         return Resource;
     }
     private ID3D12RootSignature*CreateRootSignature(){
-        D3D12_DESCRIPTOR_RANGE Range=new(){ RangeType=D3D12_DESCRIPTOR_RANGE_TYPE_SRV,NumDescriptors=1,BaseShaderRegister=0 };
+        D3D12_DESCRIPTOR_RANGE Range=new(){RangeType=D3D12_DESCRIPTOR_RANGE_TYPE_SRV,NumDescriptors=1,BaseShaderRegister=0};
         D3D12_ROOT_PARAMETER*Parameters=stackalloc D3D12_ROOT_PARAMETER[3];
-        Parameters[0]=new D3D12_ROOT_PARAMETER { ParameterType=D3D12_ROOT_PARAMETER_TYPE_CBV,ShaderVisibility=D3D12_SHADER_VISIBILITY_ALL };
-        Parameters[0].Descriptor=new D3D12_ROOT_DESCRIPTOR { ShaderRegister=0 };
-        Parameters[1]=new D3D12_ROOT_PARAMETER { ParameterType=D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE,ShaderVisibility=D3D12_SHADER_VISIBILITY_ALL };
-        Parameters[1].DescriptorTable=new D3D12_ROOT_DESCRIPTOR_TABLE { NumDescriptorRanges=1,pDescriptorRanges=&Range };
-        Parameters[2]=new D3D12_ROOT_PARAMETER { ParameterType=D3D12_ROOT_PARAMETER_TYPE_UAV,ShaderVisibility=D3D12_SHADER_VISIBILITY_ALL };
-        Parameters[2].Descriptor=new D3D12_ROOT_DESCRIPTOR { ShaderRegister=0 };
-        D3D12_ROOT_SIGNATURE_DESC Desc=new(){ NumParameters=3,pParameters=Parameters };
+        Parameters[0]=new D3D12_ROOT_PARAMETER{ParameterType=D3D12_ROOT_PARAMETER_TYPE_CBV,ShaderVisibility=D3D12_SHADER_VISIBILITY_ALL};
+        Parameters[0].Descriptor=new D3D12_ROOT_DESCRIPTOR{ShaderRegister=0};
+        Parameters[1]=new D3D12_ROOT_PARAMETER{ParameterType=D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE,ShaderVisibility=D3D12_SHADER_VISIBILITY_ALL};
+        Parameters[1].DescriptorTable=new D3D12_ROOT_DESCRIPTOR_TABLE{NumDescriptorRanges=1,pDescriptorRanges=&Range};
+        Parameters[2]=new D3D12_ROOT_PARAMETER{ParameterType=D3D12_ROOT_PARAMETER_TYPE_UAV,ShaderVisibility=D3D12_SHADER_VISIBILITY_ALL};
+        Parameters[2].Descriptor=new D3D12_ROOT_DESCRIPTOR{ShaderRegister=0};
+        D3D12_ROOT_SIGNATURE_DESC Desc=new(){NumParameters=3,pParameters=Parameters};
         ID3DBlob*Signature=null;
         ID3DBlob*Error=null;
-        try {
+        try{
             D3D12Diagnostics.EnsureSuccess(D3D12SerializeRootSignature(&Desc,D3D_ROOT_SIGNATURE_VERSION.D3D_ROOT_SIGNATURE_VERSION_1,&Signature,&Error),
                 "D3D12SerializeRootSignature","serializing the virtual shadow request root signature");
             ID3D12RootSignature*Result;
             D3D12Diagnostics.EnsureSuccess(this.Device.Device->CreateRootSignature(0,Signature->GetBufferPointer(),Signature->GetBufferSize(),__uuidof<ID3D12RootSignature>(),(void**)&Result),
                 "ID3D12Device::CreateRootSignature","creating the virtual shadow request root signature");
             return Result;
-        } finally {
-            if(Signature!=null){ _=Signature->Release(); }
-            if(Error!=null){ _=Error->Release(); }
+        }finally{
+            if(Signature!=null){_=Signature->Release();}
+            if(Error!=null){_=Error->Release();}
         }
     }
     public void Dispose(){
-        if(this.Constants!=null){ this.Constants->Unmap(0,null);_=this.Constants->Release();this.Constants=null; }
-        if(this.Bits!=null){ _=this.Bits->Release();this.Bits=null; }
-        if(this.Zeros!=null){ _=this.Zeros->Release();this.Zeros=null; }
-        if(this.PipelineState!=null){ _=this.PipelineState->Release();this.PipelineState=null; }
-        if(this.RootSignature!=null){ _=this.RootSignature->Release();this.RootSignature=null; }
-        if(this.DescriptorHeap!=null){ _=this.DescriptorHeap->Release();this.DescriptorHeap=null; }
+        if(this.Constants!=null){this.Constants->Unmap(0,null);_=this.Constants->Release();this.Constants=null;}
+        if(this.Bits!=null){_=this.Bits->Release();this.Bits=null;}
+        if(this.Zeros!=null){_=this.Zeros->Release();this.Zeros=null;}
+        if(this.PipelineState!=null){_=this.PipelineState->Release();this.PipelineState=null;}
+        if(this.RootSignature!=null){_=this.RootSignature->Release();this.RootSignature=null;}
+        if(this.DescriptorHeap!=null){_=this.DescriptorHeap->Release();this.DescriptorHeap=null;}
         this.Readback?.Dispose();
         this.Readback=null;
     }

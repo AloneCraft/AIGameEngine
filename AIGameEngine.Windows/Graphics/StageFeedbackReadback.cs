@@ -9,7 +9,7 @@ namespace AIGameEngine.Windows.Graphics;
 /// その枠がまた回ってきたとき（描画器はフレームの枠を使い直す前に、その枠のフェンスを待つ）に、GPU を待たずに読める。
 /// 時間の計測（影、主パス）と、後の段階の要求（仮想ジオメトリ、仮想シャドウ、仮想テクスチャ）が共有する。
 /// </summary>
-internal sealed unsafe class StageFeedbackReadback:IDisposable {
+internal sealed unsafe class StageFeedbackReadback:IDisposable{
     private readonly bool[]Written;
     private ID3D12Resource*Buffer;
     /// <param name="Device">置き場を作るデバイス。</param>
@@ -30,13 +30,13 @@ internal sealed unsafe class StageFeedbackReadback:IDisposable {
             "ID3D12Device::CreateCommittedResource",$"creating the {Name} readback ring");
         this.Buffer=Resource;
     }
-    internal uint FrameCount { get; }
-    internal uint SlotBytes { get; }
+    internal uint FrameCount{get;}
+    internal uint SlotBytes{get;}
     /// <summary>写し先の置き場。<see cref="SlotOffset"/> の位置へ、<see cref="SlotBytes"/> 以内で写す。</summary>
     internal ID3D12Resource*Resource=>this.Buffer;
     internal ulong SlotOffset(uint Frame){
         ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(Frame,this.FrameCount);
-        return (ulong)Frame*this.SlotBytes;
+        return(ulong)Frame*this.SlotBytes;
     }
     /// <summary>このフレームの枠へ写す命令を記録したことを覚える。読めるのは、その枠のフェンスが済んでから。</summary>
     internal void MarkWritten(uint Frame){
@@ -49,18 +49,18 @@ internal sealed unsafe class StageFeedbackReadback:IDisposable {
     /// 枠の先頭から <paramref name="Destination"/> の分だけを読む。その枠へまだ何も写していなければ false。呼び出し側は、その枠を写したフレームの
     /// フェンスが済んでいること（描画器がその枠を使い直す前、または GPU の完了を待った後）を守る。
     /// </summary>
-    internal bool TryRead<T>(uint Frame,Span<T>Destination) where T:unmanaged {
+    internal bool TryRead<T>(uint Frame,Span<T>Destination)where T:unmanaged{
         ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(Frame,this.FrameCount);
         var Bytes=checked((uint)(Destination.Length*sizeof(T)));
         ArgumentOutOfRangeException.ThrowIfGreaterThan(Bytes,this.SlotBytes);
-        if(!this.Written[Frame]||this.Buffer==null){ return false; }
+        if(!this.Written[Frame]||this.Buffer==null){return false;}
         var Begin=(nuint)this.SlotOffset(Frame);
-        D3D12_RANGE Range=new(){ Begin=Begin,End=Begin+Bytes };
+        D3D12_RANGE Range=new(){Begin=Begin,End=Begin+Bytes};
         byte*Mapped;
         D3D12Diagnostics.EnsureSuccess(this.Buffer->Map(0,&Range,(void**)&Mapped),"ID3D12Resource::Map","reading a readback ring slot");
-        try {
+        try{
             new ReadOnlySpan<T>(Mapped+Begin,Destination.Length).CopyTo(Destination);
-        } finally {
+        }finally{
             D3D12_RANGE NoWrite=new();
             this.Buffer->Unmap(0,&NoWrite);
         }

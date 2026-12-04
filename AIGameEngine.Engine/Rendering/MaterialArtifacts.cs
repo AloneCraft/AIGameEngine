@@ -2,9 +2,7 @@ using System.Buffers.Binary;
 using System.Numerics;
 using AIGameEngine.Engine.Content;
 using AIGameEngine.Contracts;
-
 namespace AIGameEngine.Engine.Rendering;
-
 public readonly record struct RenderMaterialArtifactDefinition(
     Vector4 BaseColorFactor,float RoughnessFactor,float MetallicFactor,
     Vector3 EmissiveNits,float EmissiveTextureLuminanceScale,
@@ -12,10 +10,8 @@ public readonly record struct RenderMaterialArtifactDefinition(
     AssetArtifactReference NormalTexture,
     AssetArtifactReference MetallicRoughnessTexture,
     AssetArtifactReference EmissiveTexture,StageWorldGrid?WorldGrid=null);
-
-public sealed class RenderTextureResource {
+public sealed class RenderTextureResource{
     private readonly byte[]PixelsStorage;
-
     internal RenderTextureResource(Hash256 ContentHash,int Width,int Height,byte[]Pixels,TextureOutputData?Prepared=null){
         this.ImportedMipChain=Prepared is null?null:RenderTextureMipChain.FromImported(Prepared);
         this.PreparedColorSpace=Prepared is null?null:Prepared.Srgb?RenderTextureColorSpace.Srgb:RenderTextureColorSpace.Linear;
@@ -43,24 +39,23 @@ public sealed class RenderTextureResource {
     }
     private readonly RenderTextureMipChain?ImportedMipChain;
     /// <summary>書き換えられる画像か（<see cref="CreateDynamic"/>）。</summary>
-    public bool IsDynamic { get; }
+    public bool IsDynamic{get;}
     /// <summary>描画器が使うミップの鎖。取り込みで作った鎖か、書き換えられる画像なら今の中身の段 0 だけ。どちらでもなければ null（描画器が作る）。</summary>
     public RenderTextureMipChain?PreparedMipChain=>this.IsDynamic?RenderTextureMipChain.TopLevelOnly(this):this.ImportedMipChain;
-    public RenderTextureColorSpace?PreparedColorSpace { get; }
+    public RenderTextureColorSpace?PreparedColorSpace{get;}
     /// <summary>書き換えられる画像の、(X, Y) から幅 × 高さの RGBA8 を書く。</summary>
     internal void WriteRegion(int X,int Y,int RegionWidth,int RegionHeight,ReadOnlySpan<byte>Rgba8){
-        if(!this.IsDynamic){ throw new InvalidOperationException("Only a dynamic texture can be written."); }
-        if(X<0||Y<0||RegionWidth<1||RegionHeight<1||X+RegionWidth>this.Width||Y+RegionHeight>this.Height){ throw new ArgumentOutOfRangeException(nameof(X),"The region must lie inside the texture."); }
-        if(Rgba8.Length!=checked(RegionWidth*RegionHeight*4)){ throw new ArgumentException("The RGBA8 byte length does not match the region.",nameof(Rgba8)); }
+        if(!this.IsDynamic){throw new InvalidOperationException("Only a dynamic texture can be written.");}
+        if(X<0||Y<0||RegionWidth<1||RegionHeight<1||X+RegionWidth>this.Width||Y+RegionHeight>this.Height){throw new ArgumentOutOfRangeException(nameof(X),"The region must lie inside the texture.");}
+        if(Rgba8.Length!=checked(RegionWidth*RegionHeight*4)){throw new ArgumentException("The RGBA8 byte length does not match the region.",nameof(Rgba8));}
         for(var Row=0;Row<RegionHeight;Row++){
             Rgba8.Slice(Row*RegionWidth*4,RegionWidth*4).CopyTo(this.PixelsStorage.AsSpan(((Y+Row)*this.Width+X)*4));
         }
     }
-    public Hash256 ContentHash { get; }
-    public int Width { get; }
-    public int Height { get; }
+    public Hash256 ContentHash{get;}
+    public int Width{get;}
+    public int Height{get;}
     public ReadOnlySpan<byte>Pixels=>this.PixelsStorage;
-
     internal Vector4 Sample(float U,float V){
         float ClampedU=Math.Clamp(U,0f,1f);
         float ClampedV=Math.Clamp(V,0f,1f);
@@ -75,8 +70,7 @@ public sealed class RenderTextureResource {
             this.PixelsStorage[Offset+3]*Scale);
     }
 }
-
-public sealed class RenderMaterialResource {
+public sealed class RenderMaterialResource{
     internal RenderMaterialResource(
         Hash256 ArtifactAddress,in RenderMaterialArtifactDefinition Definition,
         RenderTextureResource BaseColorTexture,RenderTextureResource NormalTexture,
@@ -93,24 +87,21 @@ public sealed class RenderMaterialResource {
         this.EmissiveTexture=EmissiveTexture;
         this.WorldGrid=Definition.WorldGrid;
     }
-
-    public Hash256 ArtifactAddress { get; }
-    public Vector4 BaseColorFactor { get; }
-    public float RoughnessFactor { get; }
-    public float MetallicFactor { get; }
-    public Vector3 EmissiveNits { get; }
-    public float EmissiveTextureLuminanceScale { get; }
-    public RenderTextureResource BaseColorTexture { get; }
-    public RenderTextureResource NormalTexture { get; }
-    public RenderTextureResource MetallicRoughnessTexture { get; }
-    public RenderTextureResource EmissiveTexture { get; }
-    public StageWorldGrid?WorldGrid { get; }
-
+    public Hash256 ArtifactAddress{get;}
+    public Vector4 BaseColorFactor{get;}
+    public float RoughnessFactor{get;}
+    public float MetallicFactor{get;}
+    public Vector3 EmissiveNits{get;}
+    public float EmissiveTextureLuminanceScale{get;}
+    public RenderTextureResource BaseColorTexture{get;}
+    public RenderTextureResource NormalTexture{get;}
+    public RenderTextureResource MetallicRoughnessTexture{get;}
+    public RenderTextureResource EmissiveTexture{get;}
+    public StageWorldGrid?WorldGrid{get;}
     public Vector4 ShadeBaseColor(float U,float V)=>
         this.BaseColorTexture.Sample(U,V)*this.BaseColorFactor;
 }
-
-public static class RenderArtifactCodec {
+public static class RenderArtifactCodec{
     private const uint TextureMagic=0x31584554;
     private const uint MaterialMagic=0x3154414D;
     private const ushort SchemaVersion=1;
@@ -122,21 +113,18 @@ public static class RenderArtifactCodec {
     private const int MaterialPayloadSize=MaterialHeaderSize+
         TextureSlotCount*CanonicalAssetKeyCodec.EncodedLength;
     private const int MaximumTextureDimension=16384;
-
     public static byte[]CreateTextureEnvelope(
         ArtifactProvenance Provenance,int Width,int Height,ReadOnlySpan<byte>Rgba8Pixels){
         byte[]Payload=CreateTexturePayload(Width,Height,Rgba8Pixels);
         return ContentArtifactCodec.Write(new ContentArtifact(
             ContentArtifactKind.Texture,Provenance,[],Payload));
     }
-
     public static RenderTextureResource CreateProceduralTexture(
         int Width,int Height,ReadOnlySpan<byte>Rgba8Pixels){
         byte[]Payload=CreateTexturePayload(Width,Height,Rgba8Pixels);
         return new RenderTextureResource(
             Hash256.Compute(Payload),Width,Height,Rgba8Pixels.ToArray());
     }
-
     private static byte[]CreateTexturePayload(
         int Width,int Height,ReadOnlySpan<byte>Rgba8Pixels){
         ValidateTexture(Width,Height,Rgba8Pixels);
@@ -149,7 +137,6 @@ public static class RenderArtifactCodec {
         Rgba8Pixels.CopyTo(Payload.AsSpan(TextureHeaderSize));
         return Payload;
     }
-
     public static byte[]CreateMaterialEnvelope(
         ArtifactProvenance Provenance,in RenderMaterialArtifactDefinition Definition){
         ValidateMaterial(Definition);
@@ -168,7 +155,7 @@ public static class RenderArtifactCodec {
         byte[]Payload=new byte[MaterialPayloadSize+SlotStart-MaterialHeaderSize];
         BinaryPrimitives.WriteUInt32LittleEndian(Payload.AsSpan(0,4),MaterialMagic);
         BinaryPrimitives.WriteUInt16LittleEndian(Payload.AsSpan(4,2),Definition.WorldGrid.HasValue?(ushort)2:SchemaVersion);
-        BinaryPrimitives.WriteUInt16LittleEndian(Payload.AsSpan(6,2),Definition.WorldGrid is { }GridFlags?(ushort)(GridFlags.AnchorToObject?3:1):(ushort)0);
+        BinaryPrimitives.WriteUInt16LittleEndian(Payload.AsSpan(6,2),Definition.WorldGrid is{}GridFlags?(ushort)(GridFlags.AnchorToObject?3:1):(ushort)0);
         WriteVector4(Payload.AsSpan(8,16),Definition.BaseColorFactor);
         WriteSingle(Payload.AsSpan(24,4),Definition.RoughnessFactor);
         WriteSingle(Payload.AsSpan(28,4),Definition.MetallicFactor);
@@ -191,7 +178,6 @@ public static class RenderArtifactCodec {
         return ContentArtifactCodec.Write(new ContentArtifact(
             ContentArtifactKind.Material,Provenance,Dependencies.Values,Payload));
     }
-
     internal static bool TryReadTexture(
         ContentArtifact Artifact,out int Width,out int Height,out byte[]Pixels,out string Error){
         Width=0;
@@ -204,8 +190,7 @@ public static class RenderArtifactCodec {
         }
         ReadOnlySpan<byte>Payload=Artifact.Payload.AsSpan();
         if(Payload.Length>=4&&BinaryPrimitives.ReadUInt32LittleEndian(Payload)==0x31544743){
-            try { var Texture=ImageArtifactCodec.ReadTexture(Payload);Width=Texture.Levels[0].Width;Height=Texture.Levels[0].Height;Pixels=Texture.Levels[0].Pixels;return true; }
-            catch(Exception Failure)when(Failure is IOException or ArgumentException or OverflowException){ Error=Failure.Message;return false; }
+            try{var Texture=ImageArtifactCodec.ReadTexture(Payload);Width=Texture.Levels[0].Width;Height=Texture.Levels[0].Height;Pixels=Texture.Levels[0].Pixels;return true;}catch(Exception Failure)when(Failure is IOException or ArgumentException or OverflowException){Error=Failure.Message;return false;}
         }
         if(Payload.Length<TextureHeaderSize
             ||BinaryPrimitives.ReadUInt32LittleEndian(Payload.Slice(0,4))!=TextureMagic
@@ -216,14 +201,13 @@ public static class RenderArtifactCodec {
         }
         uint RawWidth=BinaryPrimitives.ReadUInt32LittleEndian(Payload.Slice(8,4));
         uint RawHeight=BinaryPrimitives.ReadUInt32LittleEndian(Payload.Slice(12,4));
-        if(RawWidth is 0 or >MaximumTextureDimension
-            ||RawHeight is 0 or >MaximumTextureDimension){
+        if(RawWidth is 0 or>MaximumTextureDimension
+            ||RawHeight is 0 or>MaximumTextureDimension){
             Error="Texture dimensions are outside the supported range.";
             return false;
         }
         int ExpectedLength;
-        try { ExpectedLength=checked(TextureHeaderSize+(int)RawWidth*(int)RawHeight*4); }
-        catch(OverflowException){
+        try{ExpectedLength=checked(TextureHeaderSize+(int)RawWidth*(int)RawHeight*4);}catch(OverflowException){
             Error="Texture payload dimensions overflow its byte length.";
             return false;
         }
@@ -236,7 +220,6 @@ public static class RenderArtifactCodec {
         Pixels=Payload.Slice(TextureHeaderSize).ToArray();
         return true;
     }
-
     /// <summary>素材の設定とテクスチャ参照を読み取る。参照先のテクスチャは展開しない。</summary>
     public static RenderMaterialArtifactDefinition ReadMaterialDefinition(ReadOnlySpan<byte>Envelope){
         if(!ContentArtifactCodec.TryRead(Envelope,out var Artifact,out var Error)||Artifact is null){
@@ -247,7 +230,6 @@ public static class RenderArtifactCodec {
         }
         return Definition;
     }
-
     internal static bool TryReadMaterial(
         ContentArtifact Artifact,out RenderMaterialArtifactDefinition Definition,out string Error){
         Definition=default;
@@ -260,7 +242,7 @@ public static class RenderArtifactCodec {
         if(Payload.Length<MaterialPayloadSize
             ||BinaryPrimitives.ReadUInt32LittleEndian(Payload.Slice(0,4))!=MaterialMagic
             ||!(Payload.Length==MaterialPayloadSize&&BinaryPrimitives.ReadUInt16LittleEndian(Payload.Slice(4,2))==SchemaVersion&&BinaryPrimitives.ReadUInt16LittleEndian(Payload.Slice(6,2))==0
-                ||Payload.Length==MaterialPayloadSize+WorldGridSize&&BinaryPrimitives.ReadUInt16LittleEndian(Payload.Slice(4,2))==2&&BinaryPrimitives.ReadUInt16LittleEndian(Payload.Slice(6,2)) is 1 or 3)){
+                ||Payload.Length==MaterialPayloadSize+WorldGridSize&&BinaryPrimitives.ReadUInt16LittleEndian(Payload.Slice(4,2))==2&&BinaryPrimitives.ReadUInt16LittleEndian(Payload.Slice(6,2))is 1 or 3)){
             Error="Material payload header is invalid or unsupported.";
             return false;
         }
@@ -301,29 +283,25 @@ public static class RenderArtifactCodec {
             ReadVector3(Payload.Slice(32,12)),
             ReadSingle(Payload.Slice(44,4)),
             Slots[0],Slots[1],Slots[2],Slots[3],Grid);
-        try { ValidateMaterial(Definition); }
-        catch(ArgumentException Exception){
+        try{ValidateMaterial(Definition);}catch(ArgumentException Exception){
             Error=Exception.Message;
             Definition=default;
             return false;
         }
         return true;
     }
-
     private static AssetArtifactReference[]GetSlots(
         in RenderMaterialArtifactDefinition Definition)=>
         [Definition.BaseColorTexture,Definition.NormalTexture,
             Definition.MetallicRoughnessTexture,Definition.EmissiveTexture];
-
     private static void ValidateTexture(int Width,int Height,ReadOnlySpan<byte>Pixels){
-        if(Width is <1 or >MaximumTextureDimension){ throw new ArgumentOutOfRangeException(nameof(Width)); }
-        if(Height is <1 or >MaximumTextureDimension){ throw new ArgumentOutOfRangeException(nameof(Height)); }
+        if(Width is<1 or>MaximumTextureDimension){throw new ArgumentOutOfRangeException(nameof(Width));}
+        if(Height is<1 or>MaximumTextureDimension){throw new ArgumentOutOfRangeException(nameof(Height));}
         int Expected=checked(Width*Height*4);
         if(Pixels.Length!=Expected){
             throw new ArgumentException("RGBA8 byte length does not match texture dimensions.",nameof(Pixels));
         }
     }
-
     private static void ValidateMaterial(in RenderMaterialArtifactDefinition Definition){
         if(Definition.WorldGrid is{}Grid){
             ValidateFinite(Grid.GridColor,nameof(Grid.GridColor));ValidateFinite(Grid.SubGridColor,nameof(Grid.SubGridColor));
@@ -333,18 +311,18 @@ public static class RenderArtifactCodec {
             }
         }
         ValidateFinite(Definition.BaseColorFactor,nameof(Definition.BaseColorFactor));
-        if(Definition.BaseColorFactor.X is <0f or >1f
-            ||Definition.BaseColorFactor.Y is <0f or >1f
-            ||Definition.BaseColorFactor.Z is <0f or >1f
-            ||Definition.BaseColorFactor.W is <0f or >1f){
+        if(Definition.BaseColorFactor.X is<0f or>1f
+            ||Definition.BaseColorFactor.Y is<0f or>1f
+            ||Definition.BaseColorFactor.Z is<0f or>1f
+            ||Definition.BaseColorFactor.W is<0f or>1f){
             throw new ArgumentOutOfRangeException(nameof(Definition),"Base color factor must be within zero and one.");
         }
         if(!float.IsFinite(Definition.RoughnessFactor)
-            ||Definition.RoughnessFactor is <0f or >1f){
+            ||Definition.RoughnessFactor is<0f or>1f){
             throw new ArgumentOutOfRangeException(nameof(Definition),"Roughness must be within zero and one.");
         }
         if(!float.IsFinite(Definition.MetallicFactor)
-            ||Definition.MetallicFactor is <0f or >1f){
+            ||Definition.MetallicFactor is<0f or>1f){
             throw new ArgumentOutOfRangeException(nameof(Definition),"Metallic must be within zero and one.");
         }
         ValidateFinite(Definition.EmissiveNits,nameof(Definition.EmissiveNits));
@@ -363,22 +341,19 @@ public static class RenderArtifactCodec {
             }
         }
     }
-
     private static void ValidateFinite(Vector4 Value,string Name){
         if(!float.IsFinite(Value.X)||!float.IsFinite(Value.Y)
             ||!float.IsFinite(Value.Z)||!float.IsFinite(Value.W)){
             throw new ArgumentException($"{Name} must be finite.",Name);
         }
     }
-
     private static void ValidateFinite(Vector3 Value,string Name){
         if(!float.IsFinite(Value.X)||!float.IsFinite(Value.Y)||!float.IsFinite(Value.Z)){
             throw new ArgumentException($"{Name} must be finite.",Name);
         }
     }
-
     private static void WriteSingle(Span<byte>Bytes,float Value){
-        if(Value==0f){ Value=0f; }
+        if(Value==0f){Value=0f;}
         BinaryPrimitives.WriteInt32LittleEndian(Bytes,BitConverter.SingleToInt32Bits(Value));
     }
     private static float ReadSingle(ReadOnlySpan<byte>Bytes)=>
@@ -401,25 +376,21 @@ public static class RenderArtifactCodec {
         return new Vector4(Xyz,ReadSingle(Bytes.Slice(12,4)));
     }
 }
-
-public static class RenderMaterialDefaults {
-    public static RenderTextureResource White { get; }=
+public static class RenderMaterialDefaults{
+    public static RenderTextureResource White{get;}=
         RenderArtifactCodec.CreateProceduralTexture(1,1,[255,255,255,255]);
-    public static RenderTextureResource FlatNormal { get; }=
+    public static RenderTextureResource FlatNormal{get;}=
         RenderArtifactCodec.CreateProceduralTexture(1,1,[128,128,255,255]);
 }
-
-public sealed class RenderMaterialCatalog {
+public sealed class RenderMaterialCatalog{
     private readonly Dictionary<AssetKey,TextureRegistration>Textures=[];
     private readonly Dictionary<Hash256,RenderTextureResource>TextureResidency=[];
     private readonly Dictionary<AssetKey,MaterialRegistration>Materials=[];
-
     public int TextureAssetCount=>this.Textures.Count;
     public int ResidentTextureCount=>this.TextureResidency.Count;
     public int MaterialCount=>this.Materials.Count;
-
     public RenderTextureResource RegisterTexture(AssetKey Key,ReadOnlySpan<byte>Envelope){
-        if(!Key.IsValid){ throw new ArgumentException("A valid texture AssetKey is required.",nameof(Key)); }
+        if(!Key.IsValid){throw new ArgumentException("A valid texture AssetKey is required.",nameof(Key));}
         byte[]CanonicalEnvelope=Envelope.ToArray();
         if(!ContentArtifactCodec.TryRead(
             CanonicalEnvelope,out ContentArtifact?Artifact,out ContentArtifactError Error)
@@ -444,9 +415,8 @@ public sealed class RenderMaterialCatalog {
         this.Textures.Add(Key,new TextureRegistration(Address,Resource));
         return Resource;
     }
-
     public RenderMaterialResource RegisterMaterial(AssetKey Key,ReadOnlySpan<byte>Envelope){
-        if(!Key.IsValid){ throw new ArgumentException("A valid material AssetKey is required.",nameof(Key)); }
+        if(!Key.IsValid){throw new ArgumentException("A valid material AssetKey is required.",nameof(Key));}
         byte[]CanonicalEnvelope=Envelope.ToArray();
         var Definition=RenderArtifactCodec.ReadMaterialDefinition(CanonicalEnvelope);
         Hash256 Address=ContentArtifactCodec.ComputeAddress(CanonicalEnvelope);
@@ -465,7 +435,6 @@ public sealed class RenderMaterialCatalog {
         this.Materials.Add(Key,new MaterialRegistration(Address,Resource));
         return Resource;
     }
-
     public bool TryGetMaterial(AssetKey Key,out RenderMaterialResource?Material){
         if(this.Materials.TryGetValue(Key,out MaterialRegistration?Registration)){
             Material=Registration.Resource;
@@ -474,7 +443,6 @@ public sealed class RenderMaterialCatalog {
         Material=null;
         return false;
     }
-
     private RenderTextureResource Resolve(AssetArtifactReference Reference){
         if(!this.Textures.TryGetValue(Reference.Key,out TextureRegistration?Registration)){
             throw new InvalidDataException($"Material texture dependency is not resident: {Reference.Key}.");
@@ -484,7 +452,6 @@ public sealed class RenderMaterialCatalog {
         }
         return Registration.Resource;
     }
-
     private sealed record TextureRegistration(Hash256 Address,RenderTextureResource Resource);
     private sealed record MaterialRegistration(Hash256 Address,RenderMaterialResource Resource);
 }

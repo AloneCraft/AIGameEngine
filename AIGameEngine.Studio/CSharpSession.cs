@@ -3,9 +3,7 @@ using System.Diagnostics;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
-
 namespace AIGameEngine.Studio;
-
 // One stdio session belongs to one game. All positions on this connection are UTF-16.
 internal sealed class CSharpSession:IDisposable{
     private readonly Process Server;
@@ -13,19 +11,18 @@ internal sealed class CSharpSession:IDisposable{
     private readonly BufferedStream Output;
     private readonly SemaphoreSlim Writer=new(1,1);
     private readonly CancellationTokenSource Lifetime=new();
-    private readonly ConcurrentDictionary<int,TaskCompletionSource<JsonElement>> Pending=new();
+    private readonly ConcurrentDictionary<int,TaskCompletionSource<JsonElement>>Pending=new();
     private readonly TaskCompletionSource WorkspaceLoaded=new(TaskCreationOptions.RunContinuationsAsynchronously);
-    private string? LoadToken;
+    private string?LoadToken;
     private int Sequence;
     private bool Disposed;
-    private readonly Action<string>? Trace;
+    private readonly Action<string>?Trace;
     internal string Root{get;}
     internal Task Ready{get;}
     internal bool PullDiagnostics{get;private set;}
-    internal ConcurrentDictionary<string,JsonElement> Diagnostics{get;}=new();
+    internal ConcurrentDictionary<string,JsonElement>Diagnostics{get;}=new();
     internal static string UriOf(string FileName)=>new Uri(Path.GetFullPath(FileName)).AbsoluteUri;
-
-    internal CSharpSession(string Root,Action<string>? Trace=null){
+    internal CSharpSession(string Root,Action<string>?Trace=null){
         this.Root=Root;
         this.Trace=Trace;
         var Dll=Path.Combine(AppContext.BaseDirectory,"language-server","CSharpLanguageServer.dll");
@@ -51,8 +48,7 @@ internal sealed class CSharpSession:IDisposable{
             foreach(var Arg in new[]{"restore",Project,"-p:EnableWindowsTargeting=true","--verbosity","quiet"}){Config.ArgumentList.Add(Arg);}
             using var Restore=Process.Start(Config)??throw new IOException("コード解析に必要な参照を復元できません。");
             var Log=Restore.StandardOutput.ReadToEndAsync();var Errors=Restore.StandardError.ReadToEndAsync();
-            try{await Restore.WaitForExitAsync(this.Lifetime.Token).ConfigureAwait(false);}
-            finally{if(!Restore.HasExited){Restore.Kill(true);await Restore.WaitForExitAsync().ConfigureAwait(false);}}
+            try{await Restore.WaitForExitAsync(this.Lifetime.Token).ConfigureAwait(false);}finally{if(!Restore.HasExited){Restore.Kill(true);await Restore.WaitForExitAsync().ConfigureAwait(false);}}
             if(Restore.ExitCode!=0){throw new IOException("参照の復元に失敗しました。 "+await Log+await Errors);}
         }
         var Folder=new{uri=UriOf(this.Root),name=Path.GetFileName(this.Root)};
@@ -72,7 +68,7 @@ internal sealed class CSharpSession:IDisposable{
             await this.WorkspaceLoaded.Task.WaitAsync(TimeSpan.FromMinutes(3),this.Lifetime.Token).ConfigureAwait(false);
         }
     }
-    internal async Task<JsonElement> Request(string Method,object Parameters,CancellationToken Token){
+    internal async Task<JsonElement>Request(string Method,object Parameters,CancellationToken Token){
         using var Limit=CancellationTokenSource.CreateLinkedTokenSource(Token,this.Lifetime.Token);
         Limit.CancelAfter(TimeSpan.FromSeconds(90));
         var Id=Interlocked.Increment(ref this.Sequence);
@@ -109,7 +105,7 @@ internal sealed class CSharpSession:IDisposable{
                     var Header=Line.ToString();Line.Clear();
                     if(Header.StartsWith("Content-Length:",StringComparison.OrdinalIgnoreCase)){Length=int.Parse(Header.AsSpan(15).Trim());}
                 }
-                if(Length is <0 or >64*1024*1024){throw new InvalidDataException("無効な LSP メッセージ長です。");}
+                if(Length is<0 or>64*1024*1024){throw new InvalidDataException("無効な LSP メッセージ長です。");}
                 var Bytes=new byte[Length];
                 this.Output.ReadExactly(Bytes);
                 using var Packet=JsonDocument.Parse(Bytes);
@@ -129,7 +125,7 @@ internal sealed class CSharpSession:IDisposable{
                         var P=Data.GetProperty("params");this.Diagnostics[P.GetProperty("uri").GetString()!]=P.GetProperty("diagnostics").Clone();
                     }
                     if(Data.TryGetProperty("id",out var ServerId)){
-                        object? Result=Method.GetString() switch{
+                        object?Result=Method.GetString()switch{
                             "workspace/workspaceFolders"=>new[]{new{uri=UriOf(this.Root),name=Path.GetFileName(this.Root)}},
                             "workspace/configuration"=>Data.GetProperty("params").GetProperty("items").EnumerateArray().Select(I=>
                                 I.TryGetProperty("section",out var Section)&&Section.GetString()=="csharp"?(object?)new{analyzersEnabled=true}:null).ToArray(),
@@ -137,8 +133,7 @@ internal sealed class CSharpSession:IDisposable{
                         await this.Write(new{jsonrpc="2.0",id=ServerId,result=Result}).ConfigureAwait(false);
                     }
                 }else if(Data.TryGetProperty("id",out var Id)&&Id.TryGetInt32(out var Key)&&this.Pending.TryGetValue(Key,out var Tcs)){
-                    if(Data.TryGetProperty("error",out var Error)){Tcs.TrySetException(new InvalidOperationException(Error.GetProperty("message").GetString()));}
-                    else{Tcs.TrySetResult(Data.GetProperty("result").Clone());}
+                    if(Data.TryGetProperty("error",out var Error)){Tcs.TrySetException(new InvalidOperationException(Error.GetProperty("message").GetString()));}else{Tcs.TrySetResult(Data.GetProperty("result").Clone());}
                 }
             }
         }catch(Exception Error){
@@ -164,10 +159,10 @@ internal sealed class CSharpSession:IDisposable{
         if(Column>(Limit<0?Text.Length:Limit)-Start){throw new InvalidDataException("列の範囲外です。");}
         return Start+Column;
     }
-    internal static string Edit(string Text,IEnumerable<JsonElement> Changes){
+    internal static string Edit(string Text,IEnumerable<JsonElement>Changes){
         var Edits=Changes.Select(Change=>{
             var Range=Change.GetProperty("range");
-            return (Start:Offset(Text,Range.GetProperty("start")),End:Offset(Text,Range.GetProperty("end")),Value:Change.GetProperty("newText").GetString()!);
+            return(Start:Offset(Text,Range.GetProperty("start")),End:Offset(Text,Range.GetProperty("end")),Value:Change.GetProperty("newText").GetString()!);
         }).OrderByDescending(e=>e.Start).ThenByDescending(e=>e.End);
         var Updated=new StringBuilder(Text);var Limit=Text.Length;
         foreach(var E in Edits){

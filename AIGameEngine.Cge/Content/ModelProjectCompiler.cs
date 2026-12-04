@@ -5,11 +5,11 @@ using AIGameEngine.Engine.Content.Models;
 using AIGameEngine.Contracts;
 using AIGameEngine.Cooking;
 namespace AIGameEngine.Cge.Content;
-public sealed class ModelProjectCompiler(string ProjectDirectory,string CookToolPath,IEnumerable<(string ModulePath,bool ProjectModule)>Modules,string ContentDirectory,string?ResourcesModule=null,string?TemplateRoot=null) {
+public sealed class ModelProjectCompiler(string ProjectDirectory,string CookToolPath,IEnumerable<(string ModulePath,bool ProjectModule)>Modules,string ContentDirectory,string?ResourcesModule=null,string?TemplateRoot=null){
     private static readonly StableId ImplicitAssetNamespace=StableId.Parse("b00b52c8-1e3e-56ed-8f47-c4569aa8ad73");
     private readonly string ProjectDirectory=Path.GetFullPath(ProjectDirectory);
     private readonly string CookToolPath=Path.GetFullPath(CookToolPath);
-    private readonly (string ModulePath,bool ProjectModule)[]Modules=[..Modules];
+    private readonly(string ModulePath,bool ProjectModule)[]Modules=[..Modules];
     private readonly string ContentDirectory=Path.GetFullPath(ContentDirectory);
     private readonly string?ResourcesModule=ResourcesModule is null?null:Path.GetFullPath(ResourcesModule);
     public Task<ModelContentCompileResult>CompileAsync(IEnumerable<string>SourcePaths,IReadOnlyDictionary<string,string>?GlobalOptions=null,bool Verify=false,CancellationToken CancellationToken=default){
@@ -20,13 +20,12 @@ public sealed class ModelProjectCompiler(string ProjectDirectory,string CookTool
             CancellationToken.ThrowIfCancellationRequested();
             using var Gate=new Mutex(false,"CSharpGameEngine.Models."+Identity);
             var Acquired=false;
-            try {
-                try { Acquired=WaitHandle.WaitAny([Gate,CancellationToken.WaitHandle])==0; }
-                catch(AbandonedMutexException){ Acquired=true; }
+            try{
+                try{Acquired=WaitHandle.WaitAny([Gate,CancellationToken.WaitHandle])==0;}catch(AbandonedMutexException){Acquired=true;}
                 CancellationToken.ThrowIfCancellationRequested();
                 return this.CompileExclusiveAsync(SourcePaths,GlobalOptions,Verify,CancellationToken).GetAwaiter().GetResult();
-            } finally {
-                if(Acquired){ Gate.ReleaseMutex(); }
+            }finally{
+                if(Acquired){Gate.ReleaseMutex();}
             }
         },CancellationToken);
     }
@@ -41,11 +40,11 @@ public sealed class ModelProjectCompiler(string ProjectDirectory,string CookTool
             return this.ProjectDirectory;
         }
         var Paths=SourcePaths.Select(PathValue=>ModelImportClient.Resolve(RootOf(PathValue),PathValue)).ToArray();
-        if(Paths.Distinct(StringComparer.OrdinalIgnoreCase).Count()!=Paths.Length){ throw new InvalidDataException("IMP010: a model source occurs more than once in the project input set."); }
+        if(Paths.Distinct(StringComparer.OrdinalIgnoreCase).Count()!=Paths.Length){throw new InvalidDataException("IMP010: a model source occurs more than once in the project input set.");}
         var Sources=Paths.Select(FullSource=>{
             var SourceRoot=RootOf(FullSource);
             var SourceUri=Path.GetRelativePath(SourceRoot,FullSource).Replace('\\','/').Normalize(NormalizationForm.FormC);
-            return (FullSource,SourceRoot,SourceUri);
+            return(FullSource,SourceRoot,SourceUri);
         }).GroupBy(Source=>Source.SourceUri,StringComparer.OrdinalIgnoreCase)
             .Select(Group=>{
                 // The project's authored model overrides the template model at the same logical path.
@@ -54,46 +53,46 @@ public sealed class ModelProjectCompiler(string ProjectDirectory,string CookTool
                 if(ProjectModels.Length>1||TemplateModels.Length>1){throw new InvalidDataException("IMP010: duplicate model source URI within the same asset folder.");}
                 var Selected=ProjectModels.Length==1?ProjectModels[0]:TemplateModels[0];
                 var Fallback=ProjectModels.Length==1&&TemplateModels.Length==1?TemplateModels[0]:default;
-                return (Selected.FullSource,Selected.SourceRoot,Selected.SourceUri,TemplateSource:Fallback.FullSource,TemplateUri:Fallback.SourceUri);
+                return(Selected.FullSource,Selected.SourceRoot,Selected.SourceUri,TemplateSource:Fallback.FullSource,TemplateUri:Fallback.SourceUri);
             }).OrderBy(Source=>Source.FullSource,StringComparer.Ordinal).ToArray();
         var Registry=Sources.Length==0?null:await ImporterRegistry.DiscoverAsync(this.CookToolPath,this.Modules,Path.Combine(Cache,"registry"),CancellationToken);
         var Diagnostics=new List<ImportDiagnostic>();
         var Inputs=new List<ModelCompileInput>();
-        foreach(var (FullSource,SourceRoot,SourceUri,TemplateSource,TemplateUri) in Sources){
+        foreach(var(FullSource,SourceRoot,SourceUri,TemplateSource,TemplateUri)in Sources){
             var AuthoredMetadataPath=ModelImportClient.Resolve(SourceRoot,SourceUri+".meta");
             var UseTemplateMetadata=TemplateSource!=null&&!File.Exists(AuthoredMetadataPath);
             var MetadataPath=UseTemplateMetadata?TemplateSource+".meta":AuthoredMetadataPath;
             var Asset=new AssetId(StableId.FromName(ImplicitAssetNamespace,SourceUri));
             var Options=new SortedDictionary<string,string>(StringComparer.Ordinal);
-            if(GlobalOptions is not null){ foreach(var Pair in GlobalOptions){ Options.Add(Pair.Key,Pair.Value); } }
+            if(GlobalOptions is not null){foreach(var Pair in GlobalOptions){Options.Add(Pair.Key,Pair.Value);}}
             string?Identity=null;Hash256?MetadataHash=null;string?PlanError=null;
             if(File.Exists(MetadataPath)){
-                try {
+                try{
                     var Read=await ModelSourceMetadata.ReadAsync(UseTemplateMetadata?TemplateSource!:FullSource,UseTemplateMetadata?TemplateUri!:SourceUri,CancellationToken);
                     var Metadata=Read.Metadata;MetadataHash=Read.Hash;
                     Asset=Metadata.AssetId;Identity=Metadata.Importer;
-                    foreach(var Pair in Metadata.Options){ if(!Options.ContainsKey(Pair.Key)){ Options.Add(Pair.Key,Pair.Value); } }
+                    foreach(var Pair in Metadata.Options){if(!Options.ContainsKey(Pair.Key)){Options.Add(Pair.Key,Pair.Value);}}
                 }catch(Exception Error)when(Error is IOException or InvalidDataException or ArgumentException){
                     PlanError=Error.Message;
                     var Last=Previous.Entries.FirstOrDefault(Entry=>Entry.SourceUri==SourceUri);
-                    if(Last is not null){ Asset=AssetId.Parse(Last.Asset); }
+                    if(Last is not null){Asset=AssetId.Parse(Last.Asset);}
                 }
             }
             var CapturedAsset=Asset;var CapturedIdentity=Identity;var CapturedError=PlanError;var CapturedHash=MetadataHash;
             Inputs.Add(new(CapturedAsset,SourceUri,async Token=>{
-                if(CapturedError is not null){ throw new InvalidDataException(CapturedError); }
+                if(CapturedError is not null){throw new InvalidDataException(CapturedError);}
                 var Extension=Path.GetExtension(FullSource);
                 var Selected=CapturedIdentity;
                 if(Selected is null){
                     var Candidates=Registry!.Candidates(Extension);
-                    if(Candidates.Count!=1){ throw new InvalidDataException(Candidates.Count==0?"IMP002: no importer is registered for this model.":"IMP003: select a model importer in metadata."); }
+                    if(Candidates.Count!=1){throw new InvalidDataException(Candidates.Count==0?"IMP002: no importer is registered for this model.":"IMP003: select a model importer in metadata.");}
                     Selected=Candidates[0].Identity;
                     Diagnostics.Add(new(ImportSeverity.Warning,"IMP001","cge.content",ImportPhase.Read,$"Using implicit AssetId {CapturedAsset}; stable metadata is absent.",new(SourceUri)));
                 }
                 var Registration=Registry!.Resolve(Selected,Extension);
                 var Imported=await new ModelImportClient(this.CookToolPath,Path.Combine(Cache,"ir-cache")).ImportAsync(Registration,CapturedAsset,SourceRoot,SourceUri,Options,Verify,Token);
                 Diagnostics.AddRange(Imported.Diagnostics);
-                if(Imported.Document is null){ throw new InvalidDataException("IMP101: model import failed."); }
+                if(Imported.Document is null){throw new InvalidDataException("IMP101: model import failed.");}
                 var Resolved=ImportOptions.Resolve(Registration.Descriptor,Registration.Processors,Options);
                 var OptionsHash=Hash256.Compute(System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(Resolved));
                 var Resources=await new ModelResourceClient(this.CookToolPath,this.ResourcesModule??Registration.ModulePath,SourceRoot,Cache).PrepareAsync(CapturedAsset,Imported.Document,Imported.SourceHash,OptionsHash,ModelArtifactPreparation.CurrentToolVersion,Verify,Token);
@@ -104,6 +103,6 @@ public sealed class ModelProjectCompiler(string ProjectDirectory,string CookTool
             }));
         }
         var Result=await new ModelContentCompiler(new ContentAddressedStore(this.ContentDirectory),Path.Combine(Cache,"model-state-"+OutputIdentity+".json"),IndexPath).CompileAsync(Inputs,CancellationToken);
-        return Result with {Diagnostics=[..Diagnostics,..Result.Diagnostics]};
+        return Result with{Diagnostics=[..Diagnostics,..Result.Diagnostics]};
     }
 }

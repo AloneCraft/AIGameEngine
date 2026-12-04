@@ -1,16 +1,12 @@
 using System.Buffers.Binary;
 using System.Text;
-
 namespace AIGameEngine.Runtime.Simulation;
-
 public readonly record struct SimulationCacheIdentity(
     string Domain,string LogicalProfile,int TickRate,string DependencyHash,int SchemaVersion);
-
-public static class SimulationCacheHeader {
-    private static ReadOnlySpan<byte> Magic=>"CGESIMC1"u8;
+public static class SimulationCacheHeader{
+    private static ReadOnlySpan<byte>Magic=>"CGESIMC1"u8;
     private static readonly UTF8Encoding StrictUtf8=new(false,true);
     private const int MaximumStringBytes=4096;
-
     public static void Write(Stream Output,in SimulationCacheIdentity Identity){
         ArgumentNullException.ThrowIfNull(Output);
         using BinaryWriter Writer=new(Output,Encoding.UTF8,true);
@@ -21,12 +17,11 @@ public static class SimulationCacheHeader {
         Writer.Write(Identity.LogicalProfile);
         Writer.Write(Identity.DependencyHash);
     }
-
     public static bool TryRead(Stream Input,out SimulationCacheIdentity Identity){
         ArgumentNullException.ThrowIfNull(Input);
         Identity=default;
-        try {
-            Span<byte> MagicBytes=stackalloc byte[Magic.Length];
+        try{
+            Span<byte>MagicBytes=stackalloc byte[Magic.Length];
             if(Input.Read(MagicBytes)!=MagicBytes.Length||!MagicBytes.SequenceEqual(Magic)){
                 return false;
             }
@@ -41,26 +36,21 @@ public static class SimulationCacheHeader {
             }
             Identity=new SimulationCacheIdentity(Domain,Profile,TickRate,Hash,Schema);
             return true;
-        }
-        catch(EndOfStreamException){
+        }catch(EndOfStreamException){
             return false;
-        }
-        catch(IOException){
+        }catch(IOException){
             return false;
-        }
-        catch(InvalidDataException){
+        }catch(InvalidDataException){
             return false;
-        }
-        catch(DecoderFallbackException){
+        }catch(DecoderFallbackException){
             return false;
         }
     }
-
     private static string ReadString(BinaryReader Reader){
         int Length=Reader.Read7BitEncodedInt();
-        if(Length is <0 or >MaximumStringBytes){ throw new InvalidDataException(); }
+        if(Length is<0 or>MaximumStringBytes){throw new InvalidDataException();}
         byte[]Bytes=Reader.ReadBytes(Length);
-        if(Bytes.Length!=Length){ throw new EndOfStreamException(); }
+        if(Bytes.Length!=Length){throw new EndOfStreamException();}
         return StrictUtf8.GetString(Bytes);
     }
 }

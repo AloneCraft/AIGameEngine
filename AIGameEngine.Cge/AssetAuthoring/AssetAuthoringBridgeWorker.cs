@@ -1,16 +1,13 @@
 using System.Text.Json;
 using AIGameEngine.Engine.Content;
 using AIGameEngine.Contracts;
-
 namespace AIGameEngine.Cge.AssetAuthoring;
-
-internal static class AssetAuthoringBridgeWorker {
+internal static class AssetAuthoringBridgeWorker{
     private const int MaximumRequestBytes=32*1024*1024;
-    private static readonly JsonSerializerOptions JsonOptions=new(){ PropertyNameCaseInsensitive=false };
-
+    private static readonly JsonSerializerOptions JsonOptions=new(){PropertyNameCaseInsensitive=false};
     public static(int ExitCode,string Output)Run(string RequestPath,string ResultPath)=>Run(RequestPath,ResultPath,CancellationToken.None);
     public static(int ExitCode,string Output)Run(string RequestPath,string ResultPath,CancellationToken CancellationToken){
-        try {
+        try{
             CancellationToken.ThrowIfCancellationRequested();
             byte[]RequestBytes=ReadBoundedRequest(RequestPath);
             using(var Envelope=JsonDocument.Parse(RequestBytes)){
@@ -46,30 +43,29 @@ internal static class AssetAuthoringBridgeWorker {
             }
             AssetAuthoringRequest?Request=JsonSerializer.Deserialize<AssetAuthoringRequest>(
                 RequestBytes,JsonOptions);
-            if(Request is null){ return(1,"Asset authoring request is empty."); }
-
+            if(Request is null){return(1,"Asset authoring request is empty.");}
             AssetAuthoringResult Result=AssetAuthoringService.Execute(Request);
             WriteResultAtomically(ResultPath,JsonSerializer.SerializeToUtf8Bytes(Result,JsonOptions));
             return(0,string.Empty);
-        } catch(Exception Ex)when(Ex is IOException or UnauthorizedAccessException
+        }catch(Exception Ex)when(Ex is IOException or UnauthorizedAccessException
             or JsonException or ArgumentException or NotSupportedException){
             return(1,Ex.Message);
         }
     }
     internal static AssetWorkspaceResult PreviewFont(AssetWorkspaceRequest Request){
-        try {
-            if(Request.WorkspaceCommand!=2||Request.ProtocolVersion!=1||Request.RequestId==Guid.Empty||Request.Sources is not {Length:1}
-                ||Request.Sources[0] is not {SourcePath:{Length:>0}Source}||!Path.IsPathFullyQualified(Source)
+        try{
+            if(Request.WorkspaceCommand!=2||Request.ProtocolVersion!=1||Request.RequestId==Guid.Empty||Request.Sources is not{Length:1}
+                ||Request.Sources[0]is not{SourcePath:{Length:>0}Source}||!Path.IsPathFullyQualified(Source)
                 ||!Path.GetExtension(Source).Equals(".cgefont",StringComparison.OrdinalIgnoreCase)){
                 throw new InvalidDataException("ASSET_FONT_PREVIEW_REQUEST_INVALID");
             }
             var Information=new FileInfo(Source);
-            if(Information.Length is <1 or >70*1024*1024){ throw new InvalidDataException("ASSET_FONT_PREVIEW_SIZE_INVALID"); }
+            if(Information.Length is<1 or>70*1024*1024){throw new InvalidDataException("ASSET_FONT_PREVIEW_SIZE_INVALID");}
             var Font=AIGameEngine.Engine.Rendering.Fonts.FontAtlas.Parse(File.ReadAllBytes(Source));
             var Width=Math.Min(512,Font.AtlasWidth);var Height=Math.Min(512,Font.AtlasHeight);
             var Distance=new byte[Width*Height];
             for(var Y=0;Y<Height;Y++){
-                for(var X=0;X<Width;X++){ Distance[Y*Width+X]=Font.Distance[(Y*Font.AtlasHeight/Height)*Font.AtlasWidth+X*Font.AtlasWidth/Width]; }
+                for(var X=0;X<Width;X++){Distance[Y*Width+X]=Font.Distance[(Y*Font.AtlasHeight/Height)*Font.AtlasWidth+X*Font.AtlasWidth/Width];}
             }
             var Glyphs=new AssetFontGlyph[Font.Glyphs.Count];
             for(var Index=0;Index<Glyphs.Length;Index++){
@@ -82,19 +78,18 @@ internal static class AssetAuthoringBridgeWorker {
             return new(){RequestId=Request.RequestId,Diagnostic=Error.Message};
         }
     }
-
     /// <summary>.wav の形式と波形ピークを返す。ゲームが実際に読む PCM 8/16/24 ビットと 32 ビット浮動小数点だけを受け付け、読めない形式は診断として返す。</summary>
     internal static AssetWorkspaceResult PreviewAudio(AssetWorkspaceRequest Request){
-        try {
-            if(Request.WorkspaceCommand!=3||Request.ProtocolVersion!=1||Request.RequestId==Guid.Empty||Request.Sources is not {Length:1}
-                ||Request.Sources[0] is not {SourcePath:{Length:>0}Source}||!Path.IsPathFullyQualified(Source)
+        try{
+            if(Request.WorkspaceCommand!=3||Request.ProtocolVersion!=1||Request.RequestId==Guid.Empty||Request.Sources is not{Length:1}
+                ||Request.Sources[0]is not{SourcePath:{Length:>0}Source}||!Path.IsPathFullyQualified(Source)
                 ||!Path.GetExtension(Source).Equals(".wav",StringComparison.OrdinalIgnoreCase)){
                 throw new InvalidDataException("ASSET_AUDIO_PREVIEW_REQUEST_INVALID");
             }
             var Information=new FileInfo(Source);
-            if(Information.Length is <45 or >MaximumAudioPreviewBytes){ throw new InvalidDataException("ASSET_AUDIO_PREVIEW_SIZE_INVALID"); }
+            if(Information.Length is<45 or>MaximumAudioPreviewBytes){throw new InvalidDataException("ASSET_AUDIO_PREVIEW_SIZE_INVALID");}
             var Bytes=File.ReadAllBytes(Source);
-            if(!AIGameEngine.Engine.Core.Audio.WavReader.TryRead(Bytes,out var Clip,out var Reason)||Clip is null){ throw new InvalidDataException("ASSET_AUDIO_PREVIEW_UNSUPPORTED: "+Reason); }
+            if(!AIGameEngine.Engine.Core.Audio.WavReader.TryRead(Bytes,out var Clip,out var Reason)||Clip is null){throw new InvalidDataException("ASSET_AUDIO_PREVIEW_UNSUPPORTED: "+Reason);}
             return new(){RequestId=Request.RequestId,Success=true,AudioPreview=new(){
                 SampleRate=Clip.SampleRate,Channels=Clip.Channels,BitsPerSample=ReadBitsPerSample(Bytes),FrameCount=Clip.FrameCount,
                 DurationSeconds=Clip.DurationSeconds,Peaks=ComputePeaks(Clip.Samples,Clip.Channels,AssetAudioPreview.MaximumPeaks)}};
@@ -112,7 +107,7 @@ internal static class AssetAuthoringBridgeWorker {
             var Last=(int)((long)(Bucket+1)*Frames/Buckets);
             var Peak=0;
             for(var Frame=First;Frame<Last;Frame++){
-                for(var Channel=0;Channel<Channels;Channel++){ Peak=Math.Max(Peak,Math.Abs((int)Samples[Frame*Channels+Channel])); }
+                for(var Channel=0;Channel<Channels;Channel++){Peak=Math.Max(Peak,Math.Abs((int)Samples[Frame*Channels+Channel]));}
             }
             Peaks[Bucket]=Math.Min(1f,Peak/32768f);
         }
@@ -122,8 +117,8 @@ internal static class AssetAuthoringBridgeWorker {
         var Offset=12;
         while(Offset+8<=Data.Length){
             var Size=BitConverter.ToInt32(Data,Offset+4);
-            if(Data[Offset]==(byte)'f'&&Data[Offset+1]==(byte)'m'&&Data[Offset+2]==(byte)'t'&&Data[Offset+3]==(byte)' '&&Size>=16&&Offset+8+16<=Data.Length){ return BitConverter.ToUInt16(Data,Offset+8+14); }
-            if(Size<0){ break; }
+            if(Data[Offset]==(byte)'f'&&Data[Offset+1]==(byte)'m'&&Data[Offset+2]==(byte)'t'&&Data[Offset+3]==(byte)' '&&Size>=16&&Offset+8+16<=Data.Length){return BitConverter.ToUInt16(Data,Offset+8+14);}
+            if(Size<0){break;}
             Offset+=8+Size+(Size&1);
         }
         return 0;
@@ -140,7 +135,6 @@ internal static class AssetAuthoringBridgeWorker {
         }
         return Bytes;
     }
-
     private static void WriteResultAtomically(string PathValue,byte[]Bytes){
         string FullPath=Path.GetFullPath(PathValue);
         string DirectoryPath=Path.GetDirectoryName(FullPath)
@@ -148,17 +142,16 @@ internal static class AssetAuthoringBridgeWorker {
         Directory.CreateDirectory(DirectoryPath);
         string Temporary=Path.Combine(
             DirectoryPath,"."+Path.GetFileName(FullPath)+"."+Guid.NewGuid().ToString("N")+".tmp");
-        try {
+        try{
             using(FileStream Stream=new(
                 Temporary,FileMode.CreateNew,FileAccess.Write,FileShare.None,4096,
                 FileOptions.WriteThrough)){
                 Stream.Write(Bytes);
                 Stream.Flush(true);
             }
-            if(File.Exists(FullPath)){ File.Replace(Temporary,FullPath,null); }
-            else { File.Move(Temporary,FullPath); }
-        } finally {
-            if(File.Exists(Temporary)){ File.Delete(Temporary); }
+            if(File.Exists(FullPath)){File.Replace(Temporary,FullPath,null);}else{File.Move(Temporary,FullPath);}
+        }finally{
+            if(File.Exists(Temporary)){File.Delete(Temporary);}
         }
     }
 }

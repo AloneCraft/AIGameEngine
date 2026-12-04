@@ -4,7 +4,7 @@ using AIGameEngine.Engine.Rendering.Backend;
 using AIGameEngine.Engine.Rendering.Server;
 namespace AIGameEngine.Windows.Graphics;
 /// <summary>ネイティブ描画の構成ルート。返すサーバーが移植可能な状態と回復処理を所有する。</summary>
-public static class D3D12RenderServer {
+public static class D3D12RenderServer{
     private static readonly ConditionalWeakTable<RenderServer,D3D12StageBackendFactory>Factories=new();
     public static RenderServer Create(nint Hwnd,int Width,int Height,GraphicsDeviceOptions DeviceOptions,string ShaderArtifactPath,
         IReadOnlyList<StageMeshCreateInfo>Meshes,IReadOnlyList<StageMaterialCreateInfo>Materials,IReadOnlyList<StageObjectCreateInfo>Objects){
@@ -22,14 +22,14 @@ public static class D3D12RenderServer {
         }
         return Factory.Current;
     }
-    private sealed class D3D12StageBackendFactory:IStageRenderBackendFactory {
+    private sealed class D3D12StageBackendFactory:IStageRenderBackendFactory{
         private readonly nint Hwnd;
         private readonly GraphicsDeviceOptions DeviceOptions;
         private readonly string ShaderArtifactPath;
-        public StageRenderer?Current { get;private set; }
+        public StageRenderer?Current{get;private set;}
         public D3D12StageBackendFactory(nint Hwnd,GraphicsDeviceOptions DeviceOptions,string ShaderArtifactPath){
             this.Hwnd=Hwnd;
-            this.DeviceOptions=new GraphicsDeviceOptions {
+            this.DeviceOptions=new GraphicsDeviceOptions{
                 UseWarp=DeviceOptions.UseWarp,EnableDebugLayer=DeviceOptions.EnableDebugLayer,EnableGpuBasedValidation=DeviceOptions.EnableGpuBasedValidation,
             };
             this.ShaderArtifactPath=Path.GetFullPath(ShaderArtifactPath);
@@ -46,7 +46,7 @@ public static class D3D12RenderServer {
     }
 }
 /// <summary>ネイティブ専用の実行テスト。製品用 L4 ポートには、障害注入や深度読み戻し用のテスト API はない。</summary>
-internal static class D3D12RenderServerTestAccess {
+internal static class D3D12RenderServerTestAccess{
     internal static void RemoveDeviceForTesting(this RenderServer Server)=>D3D12RenderServer.BackendForTesting(Server).RemoveDeviceForTesting();
     internal static float[]ReadDepthForTesting(this RenderServer Server)=>D3D12RenderServer.BackendForTesting(Server).ReadDepthForTesting();
 }

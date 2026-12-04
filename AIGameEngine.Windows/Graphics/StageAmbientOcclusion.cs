@@ -20,7 +20,7 @@ namespace AIGameEngine.Windows.Graphics;
 /// AmbientOcclusion.hlsl を半解像度で3回実行する（遮蔽計算、深度を考慮した水平ぼかし、垂直ぼかし）。結果を Stage プログラムの t14 から読み取れるようにする。コンピュート
 /// のルートシグネチャ（ホスト側で所有）：0 = root CBV b0 AoCB、1 = SRV テーブル t0-t1（シーンの物理距離、ぼかしの入力）、2 = UAV テーブル u0（パスの出力）。
 /// </summary>
-internal sealed unsafe class StageAmbientOcclusion:IDisposable {
+internal sealed unsafe class StageAmbientOcclusion:IDisposable{
     internal const string ArtifactFileName="AmbientOcclusion.cgeshaderartifact";
     internal const float BiasMeters=0.02f;
     private const uint PassCount=3;
@@ -53,16 +53,16 @@ internal sealed unsafe class StageAmbientOcclusion:IDisposable {
         this.FrameCount=FrameCount;
         this.ArtifactPath=Path.Combine(Path.GetDirectoryName(Path.GetFullPath(StageArtifactPath))??string.Empty,ArtifactFileName);
     }
-    internal int Width { get;private set; }
-    internal int Height { get;private set; }
+    internal int Width{get;private set;}
+    internal int Height{get;private set;}
     /// <summary>遮蔽テクスチャを作成または再作成するたびに増やす。Stage の t14 ビューを更新する必要があるか判定する。</summary>
-    internal int Generation { get;private set; }
+    internal int Generation{get;private set;}
     internal ID3D12Resource*Result=>this.OcclusionA;
     /// <summary>画面サイズの半分（最低1ピクセル）。</summary>
-    internal static (int Width,int Height) ResultSize(int ScreenWidth,int ScreenHeight)=>(Math.Max(ScreenWidth/2,1),Math.Max(ScreenHeight/2,1));
+    internal static(int Width,int Height)ResultSize(int ScreenWidth,int ScreenHeight)=>(Math.Max(ScreenWidth/2,1),Math.Max(ScreenHeight/2,1));
     /// <summary>描画先を作成またはリサイズする。古い描画先を GPU が使用していないことは呼び出し側が保証する。</summary>
     internal void EnsureSize(int ScreenWidth,int ScreenHeight,ID3D12Resource*SceneDistance){
-        var (Width,Height)=ResultSize(ScreenWidth,ScreenHeight);
+        var(Width,Height)=ResultSize(ScreenWidth,ScreenHeight);
         if(this.OcclusionA!=null&&this.Width==Width&&this.Height==Height&&this.DescribedSceneDistance==SceneDistance&&this.DescribedWidth==ScreenWidth&&this.DescribedHeight==ScreenHeight){
             return;
         }
@@ -79,7 +79,7 @@ internal sealed unsafe class StageAmbientOcclusion:IDisposable {
         this.WriteSrv(this.OcclusionA,OcclusionFormat,SrvDistanceWithA+1);
         this.WriteSrv(SceneDistance,DXGI_FORMAT_R32_FLOAT,SrvDistanceWithB);
         this.WriteSrv(this.OcclusionB,OcclusionFormat,SrvDistanceWithB+1);
-        D3D12_UNORDERED_ACCESS_VIEW_DESC Uav=new(){ Format=OcclusionFormat,ViewDimension=D3D12_UAV_DIMENSION.D3D12_UAV_DIMENSION_TEXTURE2D };
+        D3D12_UNORDERED_ACCESS_VIEW_DESC Uav=new(){Format=OcclusionFormat,ViewDimension=D3D12_UAV_DIMENSION.D3D12_UAV_DIMENSION_TEXTURE2D};
         this.Device.Device->CreateUnorderedAccessView(this.OcclusionA,null,&Uav,this.CpuHandle(UavA));
         this.Device.Device->CreateUnorderedAccessView(this.OcclusionB,null,&Uav,this.CpuHandle(UavB));
         this.Generation++;
@@ -131,7 +131,7 @@ internal sealed unsafe class StageAmbientOcclusion:IDisposable {
         if(this.OcclusionA==null){
             throw new InvalidOperationException("Ambient occlusion has not rendered a frame yet.");
         }
-        var (Data,RowPitch,Width,Height)=GpuTextureReadback.Read(this.Device,this.OcclusionA,ShaderResourceState);
+        var(Data,RowPitch,Width,Height)=GpuTextureReadback.Read(this.Device,this.OcclusionA,ShaderResourceState);
         var Result=new float[Width*Height];
         fixed(byte*Bytes=Data){
             for(var Y=0;Y<Height;Y++){
@@ -184,7 +184,7 @@ internal sealed unsafe class StageAmbientOcclusion:IDisposable {
         fixed(byte*Code=Bytecode){
             D3D12_COMPUTE_PIPELINE_STATE_DESC Desc=new(){
                 pRootSignature=this.RootSignature,
-                CS=new D3D12_SHADER_BYTECODE { pShaderBytecode=Code,BytecodeLength=(nuint)Bytecode.Length },
+                CS=new D3D12_SHADER_BYTECODE{pShaderBytecode=Code,BytecodeLength=(nuint)Bytecode.Length},
             };
             ID3D12PipelineState*Pipeline;
             D3D12Diagnostics.EnsureSuccess(this.Device.Device->CreateComputePipelineState(&Desc,__uuidof<ID3D12PipelineState>(),(void**)&Pipeline),
@@ -203,35 +203,35 @@ internal sealed unsafe class StageAmbientOcclusion:IDisposable {
         this.MappedConstants=Mapped;
     }
     private ID3D12RootSignature*CreateRootSignature(){
-        D3D12_DESCRIPTOR_RANGE SrvRange=new(){ RangeType=D3D12_DESCRIPTOR_RANGE_TYPE_SRV,NumDescriptors=2,BaseShaderRegister=0 };
-        D3D12_DESCRIPTOR_RANGE UavRange=new(){ RangeType=D3D12_DESCRIPTOR_RANGE_TYPE_UAV,NumDescriptors=1,BaseShaderRegister=0 };
+        D3D12_DESCRIPTOR_RANGE SrvRange=new(){RangeType=D3D12_DESCRIPTOR_RANGE_TYPE_SRV,NumDescriptors=2,BaseShaderRegister=0};
+        D3D12_DESCRIPTOR_RANGE UavRange=new(){RangeType=D3D12_DESCRIPTOR_RANGE_TYPE_UAV,NumDescriptors=1,BaseShaderRegister=0};
         D3D12_ROOT_PARAMETER*Parameters=stackalloc D3D12_ROOT_PARAMETER[3];
-        Parameters[0]=new D3D12_ROOT_PARAMETER { ParameterType=D3D12_ROOT_PARAMETER_TYPE_CBV,ShaderVisibility=D3D12_SHADER_VISIBILITY_ALL };
-        Parameters[0].Descriptor=new D3D12_ROOT_DESCRIPTOR { ShaderRegister=0 };
-        Parameters[1]=new D3D12_ROOT_PARAMETER { ParameterType=D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE,ShaderVisibility=D3D12_SHADER_VISIBILITY_ALL };
-        Parameters[1].DescriptorTable=new D3D12_ROOT_DESCRIPTOR_TABLE { NumDescriptorRanges=1,pDescriptorRanges=&SrvRange };
-        Parameters[2]=new D3D12_ROOT_PARAMETER { ParameterType=D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE,ShaderVisibility=D3D12_SHADER_VISIBILITY_ALL };
-        Parameters[2].DescriptorTable=new D3D12_ROOT_DESCRIPTOR_TABLE { NumDescriptorRanges=1,pDescriptorRanges=&UavRange };
-        D3D12_ROOT_SIGNATURE_DESC Desc=new(){ NumParameters=3,pParameters=Parameters };
+        Parameters[0]=new D3D12_ROOT_PARAMETER{ParameterType=D3D12_ROOT_PARAMETER_TYPE_CBV,ShaderVisibility=D3D12_SHADER_VISIBILITY_ALL};
+        Parameters[0].Descriptor=new D3D12_ROOT_DESCRIPTOR{ShaderRegister=0};
+        Parameters[1]=new D3D12_ROOT_PARAMETER{ParameterType=D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE,ShaderVisibility=D3D12_SHADER_VISIBILITY_ALL};
+        Parameters[1].DescriptorTable=new D3D12_ROOT_DESCRIPTOR_TABLE{NumDescriptorRanges=1,pDescriptorRanges=&SrvRange};
+        Parameters[2]=new D3D12_ROOT_PARAMETER{ParameterType=D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE,ShaderVisibility=D3D12_SHADER_VISIBILITY_ALL};
+        Parameters[2].DescriptorTable=new D3D12_ROOT_DESCRIPTOR_TABLE{NumDescriptorRanges=1,pDescriptorRanges=&UavRange};
+        D3D12_ROOT_SIGNATURE_DESC Desc=new(){NumParameters=3,pParameters=Parameters};
         ID3DBlob*Signature=null;
         ID3DBlob*Error=null;
-        try {
+        try{
             D3D12Diagnostics.EnsureSuccess(D3D12SerializeRootSignature(&Desc,D3D_ROOT_SIGNATURE_VERSION.D3D_ROOT_SIGNATURE_VERSION_1,&Signature,&Error),
                 "D3D12SerializeRootSignature","serializing the ambient occlusion root signature");
             ID3D12RootSignature*Result;
             D3D12Diagnostics.EnsureSuccess(this.Device.Device->CreateRootSignature(0,Signature->GetBufferPointer(),Signature->GetBufferSize(),__uuidof<ID3D12RootSignature>(),(void**)&Result),
                 "ID3D12Device::CreateRootSignature","creating the ambient occlusion root signature");
             return Result;
-        } finally {
-            if(Signature!=null){ _=Signature->Release(); }
-            if(Error!=null){ _=Error->Release(); }
+        }finally{
+            if(Signature!=null){_=Signature->Release();}
+            if(Error!=null){_=Error->Release();}
         }
     }
     private void EnsureHeaps(){
         if(this.DescriptorHeap!=null){
             return;
         }
-        D3D12_DESCRIPTOR_HEAP_DESC ShaderDesc=new(){ Type=D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV,NumDescriptors=DescriptorCount,Flags=D3D12_DESCRIPTOR_HEAP_FLAG_SHADER_VISIBLE };
+        D3D12_DESCRIPTOR_HEAP_DESC ShaderDesc=new(){Type=D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV,NumDescriptors=DescriptorCount,Flags=D3D12_DESCRIPTOR_HEAP_FLAG_SHADER_VISIBLE};
         ID3D12DescriptorHeap*ShaderHeap;
         D3D12Diagnostics.EnsureSuccess(this.Device.Device->CreateDescriptorHeap(&ShaderDesc,__uuidof<ID3D12DescriptorHeap>(),(void**)&ShaderHeap),
             "ID3D12Device::CreateDescriptorHeap","creating the ambient occlusion descriptor heap");
@@ -259,8 +259,8 @@ internal sealed unsafe class StageAmbientOcclusion:IDisposable {
     private D3D12_CPU_DESCRIPTOR_HANDLE CpuHandle(uint Slot)=>new(this.DescriptorHeap->GetCPUDescriptorHandleForHeapStart(),(int)Slot,this.DescriptorSize);
     private void ReleaseTargets(){
         this.DescribedSceneDistance=null;
-        if(this.OcclusionA!=null){ _=this.OcclusionA->Release();this.OcclusionA=null; }
-        if(this.OcclusionB!=null){ _=this.OcclusionB->Release();this.OcclusionB=null; }
+        if(this.OcclusionA!=null){_=this.OcclusionA->Release();this.OcclusionA=null;}
+        if(this.OcclusionB!=null){_=this.OcclusionB->Release();this.OcclusionB=null;}
     }
     public void Dispose(){
         if(this.Disposed){
@@ -272,8 +272,8 @@ internal sealed unsafe class StageAmbientOcclusion:IDisposable {
             this.ConstantsBuffer->Unmap(0,null);
             _=this.ConstantsBuffer->Release();
         }
-        if(this.PipelineState!=null){ _=this.PipelineState->Release(); }
-        if(this.RootSignature!=null){ _=this.RootSignature->Release(); }
-        if(this.DescriptorHeap!=null){ _=this.DescriptorHeap->Release(); }
+        if(this.PipelineState!=null){_=this.PipelineState->Release();}
+        if(this.RootSignature!=null){_=this.RootSignature->Release();}
+        if(this.DescriptorHeap!=null){_=this.DescriptorHeap->Release();}
     }
 }

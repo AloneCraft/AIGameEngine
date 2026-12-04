@@ -11,15 +11,12 @@ using AIGameEngine.Engine.Rendering;
 using AIGameEngine.Engine.Rendering.Pipeline;
 using AIGameEngine.Runtime.Portable;
 using AIGameEngine.Runtime.Windows;
-
 namespace AIGameEngine.Runtime.Browser;
-
 [SupportedOSPlatform("browser")]
-public static partial class BrowserGame {
-    private static BrowserGameSession? Primary;
+public static partial class BrowserGame{
+    private static BrowserGameSession?Primary;
     [JSExport]
     public static int ScreenTextRevision()=>Primary?.ScreenTextUi.PortableTextRevision??0;
-
     [JSExport]
     public static string ScreenTexts(){
         var Output=new ArrayBufferWriter<byte>();
@@ -43,10 +40,8 @@ public static partial class BrowserGame {
         Writer.WriteEndArray();
         Writer.Flush();
         return Encoding.UTF8.GetString(Output.WrittenSpan);
-
         static float Level(float Value)=>float.IsFinite(Value)?Math.Clamp(Value,0,1):0;
     }
-
     [JSExport]
     public static void Start(){
         Stop();
@@ -58,9 +53,9 @@ public static partial class BrowserGame {
     [JSExport]
     public static void EnableSpherePrecisionCapture()=>Primary?.EnableSpherePrecisionCapture();
     [JSExport]
-    public static byte[] Frame(int Microseconds){
+    public static byte[]Frame(int Microseconds){
         var Frame=Primary?.Advance(Microseconds);
-        if(Frame==null){return [];}
+        if(Frame==null){return[];}
         const int HeaderSize=29;
         const int DrawStride=52;
         var Data=new float[HeaderSize+DrawStride*Frame.Draws.Length];
@@ -72,7 +67,7 @@ public static partial class BrowserGame {
         Data[11]=Frame.WorldUp.X;Data[12]=Frame.WorldUp.Y;Data[13]=Frame.WorldUp.Z;
         Data[14]=Frame.WorldRight.X;Data[15]=Frame.WorldRight.Y;Data[16]=Frame.WorldRight.Z;
         Data[17]=Frame.Ambient.X;Data[18]=Frame.Ambient.Y;Data[19]=Frame.Ambient.Z;
-        if(Frame.AtmosphereRadiance is { } Atmosphere){
+        if(Frame.AtmosphereRadiance is{}Atmosphere){
             Data[20]=Atmosphere.X;Data[21]=Atmosphere.Y;Data[22]=Atmosphere.Z;Data[23]=1;
         }
         Data[24]=Frame.UnrealFilmic?1:0;
@@ -97,41 +92,41 @@ public static partial class BrowserGame {
         return MemoryMarshal.AsBytes(Data.AsSpan()).ToArray();
     }
     [JSExport]
-    public static byte[] IndirectLight()=>Primary?.IndirectLight()??[];
+    public static byte[]IndirectLight()=>Primary?.IndirectLight()??[];
     [JSExport]
     public static int IndirectLightRevision()=>Primary?.IndirectLightRevision??0;
     [JSExport]
-    public static byte[] SurfaceSkyOcclusion()=>Primary?.SurfaceSkyOcclusion.Packet??[];
+    public static byte[]SurfaceSkyOcclusion()=>Primary?.SurfaceSkyOcclusion.Packet??[];
     [JSExport]
     public static int SurfaceSkyOcclusionRevision()=>Primary?.SurfaceSkyOcclusion.Revision??0;
     [JSExport]
-    public static byte[] ExposureMetering(){
-        if(Primary?.Metering is not { } Metering){return [];}
-        Span<float> Values=stackalloc float[5] {
+    public static byte[]ExposureMetering(){
+        if(Primary?.Metering is not{}Metering){return[];}
+        Span<float>Values=stackalloc float[5]{
             Metering.Ev100,Metering.MaxEv100,Metering.SpeedUp,Metering.SpeedDown,Metering.Compensation
         };
         return MemoryMarshal.AsBytes(Values).ToArray();
     }
     [JSExport]
-    public static byte[] AmbientOcclusion(){
-        if(Primary?.Occlusion is not { } Occlusion){return [];}
-        Span<float> Values=stackalloc float[2] { Occlusion.Intensity,Occlusion.RadiusMeters };
+    public static byte[]AmbientOcclusion(){
+        if(Primary?.Occlusion is not{}Occlusion){return[];}
+        Span<float>Values=stackalloc float[2]{Occlusion.Intensity,Occlusion.RadiusMeters};
         return MemoryMarshal.AsBytes(Values).ToArray();
     }
     [JSExport]
-    public static byte[] HeightFog(){
-        if(Primary?.Latest is not { Fog: { IsValid:true,DensityPerMeter:>0f,MaxOpacity:>0f } Fog } Frame){return [];}
+    public static byte[]HeightFog(){
+        if(Primary?.Latest is not{Fog:{IsValid:true,DensityPerMeter:>0f,MaxOpacity:>0f}Fog}Frame){return[];}
         var Color=Fog.InscatteringLuminance;
-        var SkyContribution=Frame.Atmosphere is { IsValid:true }?Fog.SkyAtmosphereContributionScale:0f;
-        Span<float> Values=stackalloc float[8] {
+        var SkyContribution=Frame.Atmosphere is{IsValid:true}?Fog.SkyAtmosphereContributionScale:0f;
+        Span<float>Values=stackalloc float[8]{
             MathF.Min(float.MaxValue,Fog.RayOriginTerms(Frame.AtmosphereAltitudeMeters)),Fog.HeightFalloffPerMeter,Fog.MaxOpacity,SkyContribution,
             Color.X,Color.Y,Color.Z,Frame.AtmosphereExposure,
         };
         return MemoryMarshal.AsBytes(Values).ToArray();
     }
     [JSExport]
-    public static byte[] Atmosphere(){
-        if(Primary?.Latest is not { Atmosphere: { IsValid:true } Sky } Frame){return [];}
+    public static byte[]Atmosphere(){
+        if(Primary?.Latest is not{Atmosphere:{IsValid:true}Sky}Frame){return[];}
         var Rayleigh=Sky.RayleighScatteringPerKm;
         var Mie=Sky.MieScatteringPerKm;
         var Absorption=Sky.MieAbsorptionPerKm;
@@ -139,10 +134,10 @@ public static partial class BrowserGame {
         var Ground=Sky.GroundAlbedo;
         var Sun=Frame.AtmosphereSun;
         var Altitude=MathF.Max(1f,Frame.AtmosphereAltitudeMeters);
-        var Fog=Frame.Fog is { IsValid:true } Physical?Physical:default;
+        var Fog=Frame.Fog is{IsValid:true}Physical?Physical:default;
         var FogColor=Fog.InscatteringLuminance;
-        var Cloud=Frame.Clouds is { IsValid:true } Config?Config:default;
-        Span<float> Values=stackalloc float[52] {
+        var Cloud=Frame.Clouds is{IsValid:true}Config?Config:default;
+        Span<float>Values=stackalloc float[52]{
             Sky.BottomRadiusKm,Sky.AtmosphereHeightKm,Altitude*.001f,Sky.MultiScatteringFactor,
             Rayleigh.X,Rayleigh.Y,Rayleigh.Z,Sky.RayleighScaleHeightKm,
             Mie.X,Mie.Y,Mie.Z,Sky.MieScaleHeightKm,
@@ -179,15 +174,15 @@ public static partial class BrowserGame {
     public static void Point(float X,float Y,bool Inside,int Button)=>
         Primary?.Controls.Point(X,Y,Inside,Button<0?null:Button!=0);
     [JSExport]
-    public static byte[] Mesh(int Index)=>Primary?.Mesh(Index)??[];
+    public static byte[]Mesh(int Index)=>Primary?.Mesh(Index)??[];
     [JSExport]
-    public static byte[] MeshBaseColorUvs(int Index)=>Primary?.MeshBaseColorUvs(Index)??[];
+    public static byte[]MeshBaseColorUvs(int Index)=>Primary?.MeshBaseColorUvs(Index)??[];
     [JSExport]
-    public static byte[] BaseColorTexture(int Id,int MaximumDimension)=>Primary?.BaseColorTexture(Id,MaximumDimension)??[];
+    public static byte[]BaseColorTexture(int Id,int MaximumDimension)=>Primary?.BaseColorTexture(Id,MaximumDimension)??[];
     [JSExport]
-    public static byte[] SkinVertices(int Source)=>Primary?.SkinVertices(Source)??[];
+    public static byte[]SkinVertices(int Source)=>Primary?.SkinVertices(Source)??[];
     [JSExport]
-    public static byte[] SkinPose(int Mesh)=>Primary?.SkinPose(Mesh)??[];
+    public static byte[]SkinPose(int Mesh)=>Primary?.SkinPose(Mesh)??[];
     [JSExport]
     public static int ShadowAtlasSize()=>VirtualShadowPageWindow.AtlasSize;
     [JSExport]
@@ -203,14 +198,14 @@ public static partial class BrowserGame {
     [JSExport]
     public static int LocalShadowBufferFloats()=>PortableLocalShadowPages.DataVectors*4;
     [JSExport]
-    public static byte[] LocalLightPlan()=>Primary?.LocalLightPlan()??[];
+    public static byte[]LocalLightPlan()=>Primary?.LocalLightPlan()??[];
     [JSExport]
     public static int LocalLightPlanRevision()=>Primary?.LocalLightPlanRevision()??0;
     [JSExport]
-    public static byte[] ShadowPages(float Aspect,float CoarseTexelMeters)=>Primary?.ShadowPages(0,0,Aspect,CoarseTexelMeters)??[];
+    public static byte[]ShadowPages(float Aspect,float CoarseTexelMeters)=>Primary?.ShadowPages(0,0,Aspect,CoarseTexelMeters)??[];
     [JSExport]
-    public static byte[] ShadowPagesForViewport(int Width,int Height,float CoarseTexelMeters){
-        if(Width<=0||Height<=0){return [];}
+    public static byte[]ShadowPagesForViewport(int Width,int Height,float CoarseTexelMeters){
+        if(Width<=0||Height<=0){return[];}
         return Primary?.ShadowPages(Width,Height,Width/(float)Height,CoarseTexelMeters)??[];
     }
     [JSExport]
@@ -220,11 +215,10 @@ public static partial class BrowserGame {
         Session?.Dispose();
     }
 }
-
 [SupportedOSPlatform("browser")]
-internal sealed class BrowserGameSession:IDisposable {
+internal sealed class BrowserGameSession:IDisposable{
     private readonly PortableLocalShadowPages LocalPages=new();
-    internal byte[] LocalLightPlan(){
+    internal byte[]LocalLightPlan(){
         this.LocalPages.Update(this.Latest);
         return this.LocalPages.Packet;
     }
@@ -235,13 +229,12 @@ internal sealed class BrowserGameSession:IDisposable {
     private readonly EngineHost Host=new();
     internal ScreenUi ScreenTextUi=>this.Host.Ui;
     private readonly PortableVirtualShadowPages VirtualShadows=new();
-    private readonly ArrayBufferWriter<float> ShadowPacket=new();
-    private readonly Engine<LogicalScalar> Engine;
+    private readonly ArrayBufferWriter<float>ShadowPacket=new();
+    private readonly Engine<LogicalScalar>Engine;
     private bool Disposed;
 #if CGE_BROWSER_ECS_PROFILING
     private BrowserFrameProfile? FrameProfile;
 #endif
-
     internal BrowserGameSession(){
         try{
             this.Engine=new(this.Host);
@@ -251,14 +244,11 @@ internal sealed class BrowserGameSession:IDisposable {
             throw;
         }
     }
-
     internal PortableInput Controls=>this.Host.PortableControls;
-    internal ExposureSettings? Metering=>this.Host.PortableScene.Latest?.AutoExposure;
-    internal AmbientOcclusionSettings? Occlusion=>this.Host.PortableScene.Latest?.AmbientOcclusion;
-    internal PortableFrame? Latest=>this.Host.PortableScene.Latest;
-
+    internal ExposureSettings?Metering=>this.Host.PortableScene.Latest?.AutoExposure;
+    internal AmbientOcclusionSettings?Occlusion=>this.Host.PortableScene.Latest?.AmbientOcclusion;
+    internal PortableFrame?Latest=>this.Host.PortableScene.Latest;
     internal void EnableSpherePrecisionCapture()=>this.Host.Physics.EnableSpherePrecisionCapture();
-
     internal string ReadPhysicsDiagnostics(){
         var Physics=this.Host.Physics;
         var Frame=Physics.Frame;
@@ -278,7 +268,7 @@ internal sealed class BrowserGameSession:IDisposable {
     internal void SetFrameProfiling(bool Enabled)=>this.FrameProfile=Enabled?this.FrameProfile??new():null;
     internal string ReadFrameProfile()=>this.FrameProfile?.ReadAndReset()??"";
 #endif
-    internal PortableFrame? Advance(int Microseconds){
+    internal PortableFrame?Advance(int Microseconds){
         ObjectDisposedException.ThrowIf(this.Disposed,this);
         if(!this.Engine.IsEnabled){return null;}
         var Time=this.Host.FrameTime(Microseconds,1000000);
@@ -297,25 +287,22 @@ internal sealed class BrowserGameSession:IDisposable {
         }
         return this.Host.PortableScene.Latest;
     }
-
-    internal byte[] Mesh(int Index)=>MemoryMarshal.AsBytes(this.Host.PortableScene.Mesh(Index).AsSpan()).ToArray();
-    internal byte[] MeshBaseColorUvs(int Index)=>this.Host.PortableScene.MeshBaseColorUvs(Index);
-    internal byte[] BaseColorTexture(int Id,int MaximumDimension)=>this.Host.PortableScene.BaseColorTextureBytes(Id,MaximumDimension);
-    internal byte[] SkinVertices(int Source)=>this.Host.PortableScene.SkinVertices(Source);
-    internal byte[] SkinPose(int Mesh)=>this.Host.PortableScene.SkinPose(Mesh);
-    internal byte[] IndirectLight()=>MemoryMarshal.AsBytes(this.Host.PortableScene.IndirectLightPacket).ToArray();
+    internal byte[]Mesh(int Index)=>MemoryMarshal.AsBytes(this.Host.PortableScene.Mesh(Index).AsSpan()).ToArray();
+    internal byte[]MeshBaseColorUvs(int Index)=>this.Host.PortableScene.MeshBaseColorUvs(Index);
+    internal byte[]BaseColorTexture(int Id,int MaximumDimension)=>this.Host.PortableScene.BaseColorTextureBytes(Id,MaximumDimension);
+    internal byte[]SkinVertices(int Source)=>this.Host.PortableScene.SkinVertices(Source);
+    internal byte[]SkinPose(int Mesh)=>this.Host.PortableScene.SkinPose(Mesh);
+    internal byte[]IndirectLight()=>MemoryMarshal.AsBytes(this.Host.PortableScene.IndirectLightPacket).ToArray();
     internal int IndirectLightRevision=>this.Host.PortableScene.IndirectLightRevision;
     internal PortableSurfaceSkyOcclusion SurfaceSkyOcclusion=>this.Host.PortableScene.SurfaceSkyOcclusion;
-
-    internal byte[] ShadowPages(int Width,int Height,float Aspect,float CoarseTexelMeters){
+    internal byte[]ShadowPages(int Width,int Height,float Aspect,float CoarseTexelMeters){
         var Frame=this.Host.PortableScene.Latest;
-        if(Frame?.ShadowBiasMeters is not { } Bias||Bias<0||!Frame.Draws.Any(static Draw=>Draw.CastsShadow)){
+        if(Frame?.ShadowBiasMeters is not{}Bias||Bias<0||!Frame.Draws.Any(static Draw=>Draw.CastsShadow)){
             this.VirtualShadows.Reset();
-            return [];
+            return[];
         }
         this.VirtualShadows.Prepare(Frame,Width,Height,Aspect,Bias,CoarseTexelMeters);
-        if(!this.VirtualShadows.Ready){return [];}
-
+        if(!this.VirtualShadows.Ready){return[];}
         var Writer=this.ShadowPacket;
         Writer.Clear();
         // WGSL VirtualShadowData: 行列、設定、ページ表（u32 をそのまま転送する）。
@@ -354,11 +341,9 @@ internal sealed class BrowserGameSession:IDisposable {
         }
         return MemoryMarshal.AsBytes(Writer.WrittenSpan).ToArray();
     }
-
     public void Dispose(){
         if(this.Disposed){return;}
         this.Disposed=true;
-        try{this.Engine.Dispose();}
-        finally{this.Host.Dispose();}
+        try{this.Engine.Dispose();}finally{this.Host.Dispose();}
     }
 }

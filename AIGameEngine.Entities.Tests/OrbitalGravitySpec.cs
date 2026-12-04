@@ -6,13 +6,10 @@ using AIGameEngine.Numerics.World;
 using AIGameEngine.Numerics.World.Terrain;
 using Xunit.Abstractions;
 using Orbit=AIGameEngine.Runtime.Physics.Physics<AIGameEngine.Numerics.LogicalScalar>;
-
 namespace AIGameEngine.Entities.Tests;
-
-public sealed class OrbitalGravitySpec(ITestOutputHelper Output) {
-    [Fact]
-    public void OrbitalDiagnosticsKeepMomentumBelowThePrimaryDoubleResolution(){
-        Physics<double>.OrbitalBody[] Bodies=[
+public sealed class OrbitalGravitySpec(ITestOutputHelper Output){
+    [Fact]public void OrbitalDiagnosticsKeepMomentumBelowThePrimaryDoubleResolution(){
+        Physics<double>.OrbitalBody[]Bodies=[
             new(1,1e16,new(1,0,0),new(new(0,1e16,0),new(0,1,0))),
             new(2,1e16,new(2,0,0),new(new(0,-1e16,0),default)),
         ];
@@ -20,10 +17,8 @@ public sealed class OrbitalGravitySpec(ITestOutputHelper Output) {
             Physics<double>.GetOrbitalConservation<FloatingPointMath<double>>(Bodies,default,out var Values));
         Assert.Equal(1d,Values.LinearMomentum.Primary.U);
     }
-
-    [Fact]
-    public void OrbitalDiagnosticsReportConservationInTheChosenInertialFrame(){
-        Orbit.OrbitalBody[] Bodies=[Body(1,2,3,0,4),Body(2,4,7,0,-8)];
+    [Fact]public void OrbitalDiagnosticsReportConservationInTheChosenInertialFrame(){
+        Orbit.OrbitalBody[]Bodies=[Body(1,2,3,0,4),Body(2,4,7,0,-8)];
         var Initial=Bodies.ToArray();
         Assert.Equal(OrbitalStepStatus.Success,Orbit.GetOrbitalConservation<ProfileScalarMath>(Bodies,default,out var Values));
         Assert.Equal(-4,Values.LinearMomentum.Primary.U);
@@ -33,18 +28,13 @@ public sealed class OrbitalGravitySpec(ITestOutputHelper Output) {
         Assert.Equal(-2,Values.PotentialEnergy);
         Assert.Equal(10,Values.TotalEnergy);
         Assert.Equal(OrbitalStepStatus.Success,Orbit.GetOrbitalConservation<ProfileScalarMath>(Bodies,new(10,0,0),out var Shifted));
-        Assert.Equal(Values with {AngularMomentum=new(0,0,-4)},Shifted);
+        Assert.Equal(Values with{AngularMomentum=new(0,0,-4)},Shifted);
         Assert.Equal(Initial,Bodies);
-
-        Bodies[1]=Bodies[1] with {Position=Bodies[0].Position};
+        Bodies[1]=Bodies[1]with{Position=Bodies[0].Position};
         Assert.Equal(OrbitalStepStatus.CoincidentBodies,Orbit.GetOrbitalConservation<ProfileScalarMath>(Bodies,default,out var Invalid));
         Assert.Equal(default,Invalid);
     }
-
-    [Theory]
-    [InlineData(1800,20,500)]
-    [InlineData(900,6,130)]
-    public void DirectGravityKeepsEarthMoonOrbitBoundForOneYear(int Seconds,int RadialLimit,int EndpointLimit){
+    [Theory][InlineData(1800,20,500)][InlineData(900,6,130)]public void DirectGravityKeepsEarthMoonOrbitBoundForOneYear(int Seconds,int RadialLimit,int EndpointLimit){
         // JPL DE440 の GM。積分する単位は km と s。初期条件は比較用の円軌道。
         var Earth=LogicalScalar.ParseInvariant("398600.435507");
         var Moon=LogicalScalar.ParseInvariant("4902.800118");
@@ -53,7 +43,7 @@ public sealed class OrbitalGravitySpec(ITestOutputHelper Output) {
         Assert.True(LogicalScalar.TrySquareRoot(Sum/Distance,out var Speed));
         var EarthOffset=Distance*(Moon/Sum);
         var Momentum=(Moon/(1+Moon/Earth))*Speed;
-        Orbit.OrbitalBody[] Bodies=[Body(1,Earth,-EarthOffset,0,-Momentum),Body(2,Moon,Distance-EarthOffset,0,Momentum)];
+        Orbit.OrbitalBody[]Bodies=[Body(1,Earth,-EarthOffset,0,-Momentum),Body(2,Moon,Distance-EarthOffset,0,Momentum)];
         var Scratch=new Orbit.OrbitalBody[2];
         const int Year=31_557_600;
         var Steps=Year/Seconds;
@@ -93,9 +83,7 @@ public sealed class OrbitalGravitySpec(ITestOutputHelper Output) {
         Assert.InRange(MaxEnergyError,0,2e-6);
         Assert.InRange(MaxAngularError,0,1e-6);
     }
-
-    [Fact]
-    public void TerrainCoverageFollowsTheEarthMoonOrbitAfterThirtyDays(){
+    [Fact]public void TerrainCoverageFollowsTheEarthMoonOrbitAfterThirtyDays(){
         const int TickRate=64;
         const int OrbitStepSeconds=900;
         const ulong Epoch=30UL*86_400*TickRate;
@@ -106,7 +94,7 @@ public sealed class OrbitalGravitySpec(ITestOutputHelper Output) {
         Assert.True(LogicalScalar.TrySquareRoot(Sum/DistanceKm,out var Speed));
         var EarthOffset=DistanceKm*(MoonMu/Sum);
         var Momentum=(MoonMu/(1+MoonMu/EarthMu))*Speed;
-        Orbit.OrbitalBody[] Bodies=[
+        Orbit.OrbitalBody[]Bodies=[
             Body(1,EarthMu,-EarthOffset,0,-Momentum),
             Body(2,MoonMu,DistanceKm-EarthOffset,0,Momentum)
         ];
@@ -122,7 +110,6 @@ public sealed class OrbitalGravitySpec(ITestOutputHelper Output) {
         Assert.InRange(SeparationKm,384_390,384_410);
         Assert.NotEqual(Origin.Velocity,EarthStart.Velocity);
         Assert.NotEqual(default,EarthStart.Acceleration);
-
         var Root=ReferenceFrameId.Root;
         var Earth=ReferenceFrameId.Parse("00000000-0000-5000-8000-0000000000a1");
         var Moon=ReferenceFrameId.Parse("00000000-0000-5000-8000-0000000000a2");
@@ -160,8 +147,8 @@ public sealed class OrbitalGravitySpec(ITestOutputHelper Output) {
             },32,new PhysicsMaterial());
         var Delta=LogicalScalar.FromRatio(1,TickRate);
         var Expected=StartingVelocity;
-        HashSet<ulong> HitCells=[];
-        List<PhysicsRayHit> Hits=[];
+        HashSet<ulong>HitCells=[];
+        List<PhysicsRayHit>Hits=[];
         for(var Tick=Epoch+1;Tick<=Epoch+TickRate;Tick++){
             var Frames=Graph.Current;
             Assert.True(Frames.TryGetFrameDynamics(Earth,out var Dynamics));
@@ -183,19 +170,16 @@ public sealed class OrbitalGravitySpec(ITestOutputHelper Output) {
         Assert.Equal(OrbitalStepStatus.Success,Timeline.Sample(Epoch+TickRate,0,out var EarthEnd));
         Assert.NotEqual(EarthStart.Velocity,EarthEnd.Velocity);
         Assert.Equal(EarthEnd.Position,Graph.Current.GetPose(Earth).Position);
-        Output.WriteLine($"Logical{LogicalScalar.TotalBits}: day-30 separation {SeparationKm:F3} km, " +
+        Output.WriteLine($"Logical{LogicalScalar.TotalBits}: day-30 separation {SeparationKm:F3} km, "+
             $"Earth starting acceleration {EarthStart.Acceleration}, contact candidates verified under {HitCells.Count} cells.");
-
         void AddFrame(ReferenceFrameId Frame,OrbitalFrameSample Sample){
             var Pose=FramePose.Identity with{Position=Sample.Position};
             Graph.Add(Frame,Root,Pose);
             Graph.SetPose(Frame,Pose,new(Sample.Velocity,default),new(Sample.Acceleration,default));
         }
     }
-
-    [Fact]
-    public void ThreeBodyKicksAreReversibleAndAccelerationIncludesBothNeighbours(){
-        Orbit.OrbitalBody[] Bodies=[Body(1,4,-2,0,1),Body(2,2,0,0,0),Body(3,12,2,0,-1)];
+    [Fact]public void ThreeBodyKicksAreReversibleAndAccelerationIncludesBothNeighbours(){
+        Orbit.OrbitalBody[]Bodies=[Body(1,4,-2,0,1),Body(2,2,0,0,0),Body(3,12,2,0,-1)];
         var Initial=Bodies.ToArray();
         var Scratch=new Orbit.OrbitalBody[3];
         Assert.Equal(OrbitalStepStatus.Success,Orbit.GetOrbitalAcceleration<ProfileScalarMath>(Bodies,1,out var Acceleration));
@@ -205,10 +189,8 @@ public sealed class OrbitalGravitySpec(ITestOutputHelper Output) {
         for(int I=0;I<8;I++){Assert.Equal(OrbitalStepStatus.Success,Orbit.StepOrbitalGravity<ProfileScalarMath>(Bodies,-Step,Scratch));}
         Assert.Equal(Initial,Bodies);
     }
-
-    [Fact]
-    public void FailedSecondKickLeavesOriginalStateAvailableForARetry(){
-        Orbit.OrbitalBody[] Bodies=[Body(1,1,0,0,0),Body(2,1,1,0,0)];
+    [Fact]public void FailedSecondKickLeavesOriginalStateAvailableForARetry(){
+        Orbit.OrbitalBody[]Bodies=[Body(1,1,0,0,0),Body(2,1,1,0,0)];
         var Initial=Bodies.ToArray();
         var Scratch=new Orbit.OrbitalBody[2];
         Assert.Equal(OrbitalStepStatus.CoincidentBodies,Orbit.StepOrbitalGravity<ProfileScalarMath>(Bodies,1,Scratch));
@@ -217,15 +199,13 @@ public sealed class OrbitalGravitySpec(ITestOutputHelper Output) {
         Assert.Equal(Initial,Bodies);
         Assert.Equal(OrbitalStepStatus.Success,Orbit.StepOrbitalGravity<ProfileScalarMath>(Bodies,LogicalScalar.FromRatio(1,2),Scratch));
     }
-
-    [Fact]
-    public void PublishesIntegratedTranslationVelocityAndAccelerationInMetres(){
+    [Fact]public void PublishesIntegratedTranslationVelocityAndAccelerationInMetres(){
         var Root=ReferenceFrameId.Root;
         var Frame=ReferenceFrameId.Parse("00000000-0000-5000-8000-000000000081");
         var Graph=new ReferenceFrameGraph(Root);
         Graph.Add(Frame,Root,FramePose.Identity);
         Assert.True(Graph.TryCommit(1,out _,out var Error),Error.Message);
-        Orbit.OrbitalBody[] Bodies=[Body(1,1,2,0,0),Body(2,4,4,0,0)];
+        Orbit.OrbitalBody[]Bodies=[Body(1,1,2,0,0),Body(2,4,4,0,0)];
         var Scratch=new Orbit.OrbitalBody[2];
         Assert.Equal(OrbitalStepStatus.Success,Orbit.StepOrbitalGravity<ProfileScalarMath>(Bodies,LogicalScalar.FromRatio(1,4),Scratch));
         Assert.Equal(OrbitalStepStatus.Success,OrbitalReferenceFrames.Enqueue(Graph,Frame,Root,Bodies,0,1000));
@@ -238,9 +218,7 @@ public sealed class OrbitalGravitySpec(ITestOutputHelper Output) {
         Assert.Equal(OrbitalStepStatus.Success,Orbit.GetOrbitalAcceleration<ProfileScalarMath>(Bodies,0,out var Gravity));
         Assert.Equal(Gravity.R*1000,Dynamics.Acceleration.Linear.R);
     }
-
     private static Orbit.OrbitalBody Body(ulong Id,LogicalScalar Mu,LogicalScalar R,LogicalScalar U,LogicalScalar MomentumU)=>
         new(Id,Mu,new(R,U,0),new(new(0,MomentumU,0),default));
-
     private static double Number(LogicalScalar Value)=>double.Parse(Value.ToStringInvariant(),CultureInfo.InvariantCulture);
 }

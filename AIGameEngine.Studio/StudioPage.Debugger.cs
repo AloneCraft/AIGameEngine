@@ -1,17 +1,14 @@
 using System.Text.Json;
 using AIGameEngine.Authoring;
-
 namespace AIGameEngine.Studio;
-
-public sealed partial class StudioPage {
-    private readonly Dictionary<(string Game,string File),SortedSet<int>> Breakpoints=new();
-    private DebugAdapter? DebugSession;
-    private int? DebugThread;
-    private int? DebugFrame;
-
+public sealed partial class StudioPage{
+    private readonly Dictionary<(string Game,string File),SortedSet<int>>Breakpoints=new();
+    private DebugAdapter?DebugSession;
+    private int?DebugThread;
+    private int?DebugFrame;
     private void ToggleBreakpoint(object Sender,RoutedEventArgs Args)=>this.Command(Sender,()=>{
         if(this.DebugSession!=null){throw new InvalidOperationException("ブレークポイントを変更するにはデバッグを終了してください。");}
-        if(this.Game is not { } Game||this.Current is not { } Source||!Source.Path.EndsWith(".cs",StringComparison.OrdinalIgnoreCase)){
+        if(this.Game is not{}Game||this.Current is not{}Source||!Source.Path.EndsWith(".cs",StringComparison.OrdinalIgnoreCase)){
             throw new InvalidOperationException("C# ファイルを開いてください。");
         }
         var Line=this.Code.Text[..this.Code.SelectionStart].ReplaceLineEndings("\n").Count(Character=>Character=='\n')+1;
@@ -24,7 +21,6 @@ public sealed partial class StudioPage {
         this.DebugBreakpointList.Text=string.Join("   ",this.Breakpoints.Where(P=>P.Key.Game==Game&&P.Value.Count!=0)
             .Select(P=>P.Key.File+" · "+string.Join(", ",P.Value)));
     });
-
     private async void StartDebug(object Sender,RoutedEventArgs Args)=>await this.Run(Sender,async Name=>{
         if(!OperatingSystem.IsWindows()||this.SelectedTarget.Platform!="Windows"){
             throw new InvalidOperationException("デバッグの実行先に Windows · D3D12 を選んでください。");
@@ -34,13 +30,12 @@ public sealed partial class StudioPage {
         if(string.IsNullOrWhiteSpace(PathName)||!Path.IsPathFullyQualified(PathName)||!File.Exists(PathName)){
             throw new InvalidOperationException("AIGE_NETCOREDBG に NetCoreDbg 実行ファイルの絶対パスを設定してください。");
         }
-
         this.Status.Text="デバッグ用にビルドしています…";
         this.DebugPanel.Visibility=Visibility.Visible;
         this.DebugLocation.Text="デバッグ用にビルドしています…";
         var Points=this.Breakpoints.Where(P=>P.Key.Game==Name&&P.Value.Count!=0).ToDictionary(
             P=>Path.GetFullPath(P.Key.File,this.Workspace.GameDirectory(Name)),P=>P.Value.ToArray());
-        DebugAdapter? Session=null;
+        DebugAdapter?Session=null;
         try{
             await this.BuildForRun(Name,"Windows",false,false);
             this.Lifetime.Token.ThrowIfCancellationRequested();
@@ -62,7 +57,6 @@ public sealed partial class StudioPage {
             throw;
         }
     });
-
     private async void DebugEvent(DebugAdapter Session,string GameName,JsonElement Message){
         if(this.DebugSession!=Session){return;}
         var Kind=Message.GetProperty("event").GetString();
@@ -83,7 +77,7 @@ public sealed partial class StudioPage {
             var Line=Frame.GetProperty("line").GetInt32();
             var Location=Frame.GetProperty("name").GetString();
             if(Frame.TryGetProperty("source",out var Source)&&Source.TryGetProperty("path",out var SourcePath)
-                &&SourcePath.GetString() is { } FullPath){
+                &&SourcePath.GetString()is{}FullPath){
                 var Relative=Path.GetRelativePath(this.Workspace.GameDirectory(GameName),FullPath).Replace('\\','/');
                 Location=Relative;
                 if(this.Game==GameName&&this.LibraryFiles.Contains(Relative,StringComparer.OrdinalIgnoreCase)){
@@ -100,9 +94,8 @@ public sealed partial class StudioPage {
             this.DebugLocation.Text=$"停止 · {Location} · {Line} 行";
         }catch(Exception Error){if(this.DebugSession==Session){this.DebugLocation.Text=Error.Message;}}
     }
-
     private async void EvaluateDebug(object Sender,RoutedEventArgs Args){
-        if(this.DebugSession is not { } Session||this.DebugFrame is not { } Frame){return;}
+        if(this.DebugSession is not{}Session||this.DebugFrame is not{}Frame){return;}
         var Expression=this.DebugExpression.Text.Trim();
         if(Expression.Length==0){return;}
         try{
@@ -112,9 +105,9 @@ public sealed partial class StudioPage {
                 var Value=Body.GetProperty("result").GetString()??"";
                 var Type=Body.TryGetProperty("type",out var TypeName)?TypeName.GetString():null;
                 bool Numeric=Type switch{
-                    "byte" or "sbyte" or "short" or "ushort" or "int" or "uint" or "long" or "ulong" or "nint" or "nuint" or "float" or "double" or "decimal"=>true,
-                    "System.Byte" or "System.SByte" or "System.Int16" or "System.UInt16" or "System.Int32" or "System.UInt32" or "System.Int64" or "System.UInt64" or "System.IntPtr" or "System.UIntPtr" or "System.Single" or "System.Double" or "System.Decimal"=>true,
-                    null or ""=>double.TryParse(Value,System.Globalization.NumberStyles.Float,System.Globalization.CultureInfo.InvariantCulture,out _),
+                    "byte"or"sbyte"or"short"or"ushort"or"int"or"uint"or"long"or"ulong"or"nint"or"nuint"or"float"or"double"or"decimal"=>true,
+                    "System.Byte"or"System.SByte"or"System.Int16"or"System.UInt16"or"System.Int32"or"System.UInt32"or"System.Int64"or"System.UInt64"or"System.IntPtr"or"System.UIntPtr"or"System.Single"or"System.Double"or"System.Decimal"=>true,
+                    null or""=>double.TryParse(Value,System.Globalization.NumberStyles.Float,System.Globalization.CultureInfo.InvariantCulture,out _),
                     _=>false
                 };
                 this.DebugResultExpression.Text=Expression+" =";
@@ -133,14 +126,12 @@ public sealed partial class StudioPage {
             }
         }
     }
-
     private async void ContinueDebug(object Sender,RoutedEventArgs Args){
-        if(this.DebugSession is not { } Session||this.DebugThread is not { } Thread){return;}
+        if(this.DebugSession is not{}Session||this.DebugThread is not{}Thread){return;}
         var Frame=this.DebugFrame;
         this.ResetDebugSelection();
         this.DebugLocation.Text="デバッグを実行中";
-        try{await Session.Request("continue",new{threadId=Thread},this.Lifetime.Token);}
-        catch(Exception Error){
+        try{await Session.Request("continue",new{threadId=Thread},this.Lifetime.Token);}catch(Exception Error){
             if(this.DebugSession!=Session){return;}
             this.DebugThread=Thread;
             this.DebugFrame=Frame;
@@ -149,16 +140,12 @@ public sealed partial class StudioPage {
             this.DebugLocation.Text=Error.Message;
         }
     }
-
     private async void StopDebug(object Sender,RoutedEventArgs Args){
-        if(this.DebugSession is not { } Session){return;}
+        if(this.DebugSession is not{}Session){return;}
         this.ClearDebugSession(dispose:false);
-        try{await Session.Request("disconnect",new{terminateDebuggee=true},this.Lifetime.Token);}
-        catch(Exception Error){this.DebugLocation.Text=Error.Message;return;}
-        finally{Session.Dispose();}
+        try{await Session.Request("disconnect",new{terminateDebuggee=true},this.Lifetime.Token);}catch(Exception Error){this.DebugLocation.Text=Error.Message;return;}finally{Session.Dispose();}
         this.DebugLocation.Text="デバッグを終了しました。";
     }
-
     private void ResetDebugSelection(){
         this.DebugThread=null;
         this.DebugFrame=null;
@@ -167,7 +154,6 @@ public sealed partial class StudioPage {
         this.DebugResultExpression.Text="";
         this.DebugValue.Text="";
     }
-
     private void ClearDebugSession(bool dispose=true){
         var Session=this.DebugSession;
         this.DebugSession=null;

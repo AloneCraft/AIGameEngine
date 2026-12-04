@@ -6,7 +6,7 @@ namespace AIGameEngine.Engine.Rendering;
 /// 描画空間の原点が区画の角からどれだけ離れているか（<see cref="DrawingOriginOffset"/>）を持つ。実行時は描画空間の原点がカメラなので、
 /// L5 がカメラの Q64.64 の位置から求めて渡す。描画空間がそのまま世界の位置なら（試験、Editor）、既定の値（区画 0、ずれ 0）のままでよい。
 /// </summary>
-public readonly record struct VirtualShadowAnchor(long CellX,long CellY,long CellZ,Vector3 DrawingOriginOffset) {
+public readonly record struct VirtualShadowAnchor(long CellX,long CellY,long CellZ,Vector3 DrawingOriginOffset){
     /// <summary>区画の一辺。区画の中の位置を float で持つ誤差（1,024 m で約 0.06 mm）は、段 0 のテクセル（約 0.5 mm）より小さい。</summary>
     public const float CellSizeMeters=1024f;
 }
@@ -27,7 +27,7 @@ public readonly record struct VirtualShadowMapPage(VirtualShadowPageKey Key,int 
 /// <item>置き場の割り当ては <see cref="PageSlotAllocator"/>（1 ページ 1 枠、使っていないのが最も古いページから追い出す）。</item>
 /// </list>
 /// </summary>
-public sealed class VirtualShadowMapPlanner {
+public sealed class VirtualShadowMapPlanner{
     public const int LevelCount=16;
     public const int PagesPerAxis=128;
     public const int PageTexels=128;
@@ -55,7 +55,7 @@ public sealed class VirtualShadowMapPlanner {
     private PageSlotAllocator?Allocator;
     private Matrix4x4 Rotation=Matrix4x4.Identity;
     private Vector3 Light;
-    private (long X,long Y,long Z)Cell;
+    private(long X,long Y,long Z)Cell;
     private bool Started;
     private ulong Frame;
     /// <summary>1 画素あたりのテクセルの数。段は 2 倍刻みなので、1 だと最悪でちょうど 1 画素の階段になる（Omni の値）。</summary>
@@ -66,7 +66,7 @@ public sealed class VirtualShadowMapPlanner {
     /// </summary>
     public static int LevelForFootprint(float FootprintMeters){
         var Texels=FootprintMeters/(TexelsPerPixel*LevelWidthMeters(0)/VirtualTexels);
-        if(!(Texels>1f)){ return 0; }
+        if(!(Texels>1f)){return 0;}
         return Math.Min((int)MathF.Floor(MathF.Log2(Texels)),LevelCount-1);
     }
     /// <summary>
@@ -113,9 +113,9 @@ int VirtualShadowLevelForFootprint(float footprintMeters)
     public ReadOnlySpan<Matrix4x4>Projections=>this.LevelProjections;
     /// <summary>このフレームに作るページ（粗い段から）。</summary>
     public IReadOnlyList<VirtualShadowMapPage>PagesToRender=>this.Pages;
-    public VirtualShadowStatistics Statistics { get;private set; }
+    public VirtualShadowStatistics Statistics{get;private set;}
     /// <summary>置き場の割り当ての報告（このフレームの分）。</summary>
-    public StreamingReport Report { get; }=new();
+    public StreamingReport Report{get;}=new();
     /// <summary>置き場の数。</summary>
     public int PhysicalPages=>this.Allocator?.Capacity??0;
     /// <summary>全部のページを捨てる（置き場を作り直したときなど）。</summary>
@@ -136,13 +136,13 @@ int VirtualShadowLevelForFootprint(float footprintMeters)
         return new(Level,(int)MathF.Floor(Light.X/Width),(int)MathF.Floor(Light.Y/Width));
     }
     /// <summary>段 <paramref name="Level"/> の窓の左下のページの番号（窓の中の位置 (x, y) は、番号 (MinimumX + x, MinimumY + 127 - y)）。</summary>
-    public (int X,int Y)WindowOrigin(int Level)=>(this.MinimumX[Level],this.MinimumY[Level]);
+    public(int X,int Y)WindowOrigin(int Level)=>(this.MinimumX[Level],this.MinimumY[Level]);
     /// <summary>ページ表で、ページ <paramref name="Key"/> の場所（窓の外なら -1）。</summary>
     public int TableIndex(VirtualShadowPageKey Key){
         var X=Key.X-this.MinimumX[Key.Level];
         var Y=PagesPerAxis-1-(Key.Y-this.MinimumY[Key.Level]);
-        if((uint)X>=PagesPerAxis||(uint)Y>=PagesPerAxis){ return -1; }
-        return (Key.Level*PagesPerAxis+Y)*PagesPerAxis+X;
+        if((uint)X>=PagesPerAxis||(uint)Y>=PagesPerAxis){return-1;}
+        return(Key.Level*PagesPerAxis+Y)*PagesPerAxis+X;
     }
     /// <summary>
     /// 1 フレームの計画。物の動きでページを古くし、要求（と、その粗いページ）に置き場を割り当て、作るページとページ表を決める。
@@ -156,9 +156,8 @@ int VirtualShadowLevelForFootprint(float footprintMeters)
     /// <param name="RenderBudget">1 フレームに作るページの上限。</param>
     public void Plan(VirtualShadowAnchor Anchor,Vector3 CameraPosition,Vector3 TowardLight,ReadOnlySpan<VirtualShadowBounds>Objects,ReadOnlySpan<VirtualShadowPageKey>Requests,int PhysicalPages,int RenderBudget=DefaultRenderBudget)=>
         this.Plan(Anchor,CameraPosition,TowardLight,Objects,Requests,PhysicalPages,RenderBudget,IncludeCoarseFallback:true);
-
     internal void Plan(VirtualShadowAnchor Anchor,Vector3 CameraPosition,Vector3 TowardLight,
-        ReadOnlySpan<VirtualShadowBounds> Objects,ReadOnlySpan<VirtualShadowPageKey> Requests,int PhysicalPages,int RenderBudget,
+        ReadOnlySpan<VirtualShadowBounds>Objects,ReadOnlySpan<VirtualShadowPageKey>Requests,int PhysicalPages,int RenderBudget,
         bool IncludeCoarseFallback){
         ArgumentOutOfRangeException.ThrowIfLessThan(PhysicalPages,1);
         ArgumentOutOfRangeException.ThrowIfGreaterThan(PhysicalPages,MaximumPhysicalPages);
@@ -176,7 +175,7 @@ int VirtualShadowLevelForFootprint(float footprintMeters)
             this.Rotation=LightRotation(TowardLight);
             this.Cell=Cell;
             this.Started=true;
-            for(var Level=0;Level<LevelCount;Level++){ this.DepthCenters[Level]=float.NaN; }
+            for(var Level=0;Level<LevelCount;Level++){this.DepthCenters[Level]=float.NaN;}
         }
         this.Frame++;
         this.Report.Clear();
@@ -191,7 +190,7 @@ int VirtualShadowLevelForFootprint(float footprintMeters)
             var Range=DepthRangeMeters(Level);
             var Center=MathF.Floor(Camera.Z/(Range/4f))*(Range/4f);
             if(Center!=this.DepthCenters[Level]){
-                if(!float.IsNaN(this.DepthCenters[Level])){ Invalidated+=this.DropLevel(Level); }
+                if(!float.IsNaN(this.DepthCenters[Level])){Invalidated+=this.DropLevel(Level);}
                 this.DepthCenters[Level]=Center;
             }
             this.LevelProjections[Level]=this.Projection(Anchor,Level,this.MinimumX[Level]*Width,this.MinimumY[Level]*Width,Width*PagesPerAxis);
@@ -202,14 +201,14 @@ int VirtualShadowLevelForFootprint(float footprintMeters)
             A.Level!=B.Level?(IncludeCoarseFallback?B.Level.CompareTo(A.Level):A.Level.CompareTo(B.Level)):
             A.Y!=B.Y?A.Y.CompareTo(B.Y):A.X.CompareTo(B.X)));
         foreach(var Key in Requests){
-            if((uint)Key.Level>=LevelCount){ continue; }
-            if(this.TableIndex(Key)>=0){ Wanted.Add(Key); }
+            if((uint)Key.Level>=LevelCount){continue;}
+            if(this.TableIndex(Key)>=0){Wanted.Add(Key);}
             if(!IncludeCoarseFallback){continue;}
             var Coarse=Math.Min(Key.Level+CoarseRequestLevels,LevelCount-1);
             if(Coarse!=Key.Level){
                 var Shift=Coarse-Key.Level;
                 var Parent=new VirtualShadowPageKey(Coarse,Key.X>>Shift,Key.Y>>Shift);
-                if(this.TableIndex(Parent)>=0){ Wanted.Add(Parent); }
+                if(this.TableIndex(Parent)>=0){Wanted.Add(Parent);}
             }
         }
         int FinestLevel=Wanted.Count==0?LevelCount-1:(IncludeCoarseFallback?Wanted.Max.Level:Wanted.Min.Level);
@@ -244,11 +243,11 @@ int VirtualShadowLevelForFootprint(float footprintMeters)
         this.Allocations.Clear();
         this.Allocator!.Update(this.Frame,Keys,NewPageBudget,this.Allocations,this.Report);
         foreach(var Allocation in this.Allocations){
-            if(Allocation.EvictedKey is{ }Evicted){this.DirtyPages.Remove(Evicted);}
+            if(Allocation.EvictedKey is{}Evicted){this.DirtyPages.Remove(Evicted);}
             this.DirtyPages[Allocation.Key]=true;
         }
         foreach(var Key in Wanted){
-            if(Budget==0){ break; }
+            if(Budget==0){break;}
             var Packed=Pack(Key);
             if(this.Allocator.TryGetSlot(Packed,out var Slot)&&this.DirtyPages.Remove(Packed)){
                 this.Pages.Add(new(Key,Slot,this.PageProjection(Anchor,Key)));
@@ -262,12 +261,12 @@ int VirtualShadowLevelForFootprint(float footprintMeters)
         var Rendered=this.Pages.Select(static Page=>Page.Key).ToHashSet();
         foreach(var Key in Wanted){
             var Packed=Pack(Key);
-            if(!this.Allocator.TryGetSlot(Packed,out var Slot)){ continue; }
+            if(!this.Allocator.TryGetSlot(Packed,out var Slot)){continue;}
             Resident++;
-            if(this.DirtyPages.ContainsKey(Packed)){ continue; }
+            if(this.DirtyPages.ContainsKey(Packed)){continue;}
             this.Table[this.TableIndex(Key)]=(uint)Slot+1;
             Ready++;
-            if(!Rendered.Contains(Key)){ Reused++; }
+            if(!Rendered.Contains(Key)){Reused++;}
         }
         this.Statistics=new(Wanted.Count,Resident,this.Pages.Count,Reused,Wanted.Count-Resident,Invalidated){Ready=Ready};
     }
@@ -290,9 +289,9 @@ int VirtualShadowLevelForFootprint(float footprintMeters)
     /// <summary>段の深度の中心が変わったので、その段の置いてあるページを全部古くする。</summary>
     private int DropLevel(int Level){
         var Count=0;
-        if(this.Allocator is null){ return 0; }
+        if(this.Allocator is null){return 0;}
         foreach(var Packed in this.Allocator.Resident.Keys){
-            if(Unpack(Packed).Level!=Level||this.DirtyPages.ContainsKey(Packed)){ continue; }
+            if(Unpack(Packed).Level!=Level||this.DirtyPages.ContainsKey(Packed)){continue;}
             this.DirtyPages[Packed]=true;
             Count++;
         }
@@ -303,7 +302,7 @@ int VirtualShadowLevelForFootprint(float footprintMeters)
         List<(Vector3 Minimum,Vector3 Maximum)>Changed=[];
         var Seen=new HashSet<int>();
         foreach(var Object in Objects){
-            if(!Finite(Object.Minimum)||!Finite(Object.Maximum)){ continue; }
+            if(!Finite(Object.Minimum)||!Finite(Object.Maximum)){continue;}
             Seen.Add(Object.Id);
             var Minimum=Object.Minimum+Anchor.DrawingOriginOffset;
             var Maximum=Object.Maximum+Anchor.DrawingOriginOffset;
@@ -312,25 +311,25 @@ int VirtualShadowLevelForFootprint(float footprintMeters)
                     ||!Near(Old.Minimum,Minimum,MovementTolerance)||!Near(Old.Maximum,Maximum,MovementTolerance);
                 // 最後にページを無効化した位置を基準にし、微小移動の累積も比較する。
                 if(!Moved){continue;}
-                if(Old.CastsShadow){ Changed.Add((Old.Minimum,Old.Maximum)); }
-                if(Object.CastsShadow){ Changed.Add((Minimum,Maximum)); }
-            } else if(Object.CastsShadow){
+                if(Old.CastsShadow){Changed.Add((Old.Minimum,Old.Maximum));}
+                if(Object.CastsShadow){Changed.Add((Minimum,Maximum));}
+            }else if(Object.CastsShadow){
                 Changed.Add((Minimum,Maximum));
             }
             this.Previous[Object.Id]=(Minimum,Maximum,Object.CastsShadow);
         }
         foreach(var Id in this.Previous.Keys.Where(Id=>!Seen.Contains(Id)).ToArray()){
             var Old=this.Previous[Id];
-            if(Old.CastsShadow){ Changed.Add((Old.Minimum,Old.Maximum)); }
+            if(Old.CastsShadow){Changed.Add((Old.Minimum,Old.Maximum));}
             this.Previous.Remove(Id);
         }
-        if(Changed.Count==0||this.Allocator is null){ return 0; }
+        if(Changed.Count==0||this.Allocator is null){return 0;}
         var Count=0;
         var Keys=this.Allocator.Resident.Keys.ToArray();
-        foreach(var (Minimum,Maximum) in Changed){
-            var (Low,High)=this.LightBox(Minimum,Maximum);
+        foreach(var(Minimum,Maximum)in Changed){
+            var(Low,High)=this.LightBox(Minimum,Maximum);
             foreach(var Packed in Keys){
-                if(this.DirtyPages.ContainsKey(Packed)){ continue; }
+                if(this.DirtyPages.ContainsKey(Packed)){continue;}
                 var Key=Unpack(Packed);
                 var Width=PageWidthMeters(Key.Level);
                 if(Key.X*Width<=High.X&&(Key.X+1)*Width>=Low.X&&Key.Y*Width<=High.Y&&(Key.Y+1)*Width>=Low.Y){
@@ -342,7 +341,7 @@ int VirtualShadowLevelForFootprint(float footprintMeters)
         return Count;
     }
     /// <summary>世界に固定した箱（区画の角から）の 8 隅を光の座標へ写した範囲。</summary>
-    private (Vector3 Low,Vector3 High)LightBox(Vector3 Minimum,Vector3 Maximum){
+    private(Vector3 Low,Vector3 High)LightBox(Vector3 Minimum,Vector3 Maximum){
         var Low=new Vector3(float.PositiveInfinity);
         var High=new Vector3(float.NegativeInfinity);
         for(var Corner=0;Corner<8;Corner++){
@@ -350,7 +349,7 @@ int VirtualShadowLevelForFootprint(float footprintMeters)
             Low=Vector3.Min(Low,Point);
             High=Vector3.Max(High,Point);
         }
-        return (Low,High);
+        return(Low,High);
     }
     /// <summary>ページに応じた許容値と座標の大きさに応じた丸め誤差の両方を考慮する。</summary>
     private static bool Near(Vector3 A,Vector3 B,float MovementTolerance){

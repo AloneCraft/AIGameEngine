@@ -2,17 +2,17 @@ using System.Numerics;
 using AIGameEngine.Engine.Content.VirtualGeometry;
 namespace AIGameEngine.Cooking.VirtualGeometry;
 /// <summary>仮想ジオメトリのビルドの設定(既定値は Omni と同じ)。</summary>
-public sealed record VirtualGeometryBuildSettings {
+public sealed record VirtualGeometryBuildSettings{
     /// <summary>塊 1 つの三角形の上限(1〜128)。</summary>
-    public int MaxTrianglesPerCluster { get;init; }=128;
+    public int MaxTrianglesPerCluster{get;init;}=128;
     /// <summary>まとまり 1 つの塊の数の目安(2〜8)。小さすぎるまとまりは隣へ合わせるので、最大でこの 2 倍になる。</summary>
-    public int GroupSize { get;init; }=8;
+    public int GroupSize{get;init;}=8;
     /// <summary>1 段で残す三角形の割合の目標。</summary>
-    public float SimplificationRatio { get;init; }=0.5f;
+    public float SimplificationRatio{get;init;}=0.5f;
     /// <summary>位置をそろえる格子の細かさ(ビット、0 ならそろえない)。わずかにずれた継ぎ目をつなぎ、その誤差がいちばん細かい段の誤差になる。</summary>
-    public int PositionQuantizationBits { get;init; }=16;
+    public int PositionQuantizationBits{get;init;}=16;
     /// <summary>1 段の出力が入力のこの割合(%)を超えたら、そこで段を打ち切って残りを 1 つの根にする(これ以上積んでも粗くならない)。</summary>
-    public int MinimumLevelReductionPercent { get;init; }=92;
+    public int MinimumLevelReductionPercent{get;init;}=92;
 }
 /// <summary>
 /// 仮想ジオメトリのビルド(ADR-0100 決定 3、M0130 単位 2)。Omni の VirtualGeometryBuilder の手順を、このエンジンの 1 材質のメッシュ向けに書き直した。
@@ -26,7 +26,7 @@ public sealed record VirtualGeometryBuildSettings {
 /// </list>
 /// 同じ入力なら同じ結果になる(まとまりは並行に処理するが、結果は順番の決まった配列に入れる)。
 /// </summary>
-public static class VirtualGeometryBuilder {
+public static class VirtualGeometryBuilder{
     /// <summary>親の誤差が、子の誤差に対して最低限増える倍率。ヒステリシス 0.1 までの独立判定の整合に要る 1.223 より大きく取る(Omni と同じ)。</summary>
     public const float MinimumErrorGrowth=1.25f;
     public static VirtualGeometryMesh Build(ReadOnlySpan<VirtualGeometryVertex>Vertices,ReadOnlySpan<uint>Indices,VirtualGeometryBuildSettings?Settings=null){
@@ -39,47 +39,47 @@ public static class VirtualGeometryBuilder {
         return Work.Result();
     }
     private static void Validate(ReadOnlySpan<VirtualGeometryVertex>Vertices,ReadOnlySpan<uint>Indices,VirtualGeometryBuildSettings Settings){
-        if(Settings.MaxTrianglesPerCluster is<1 or>128){ throw new ArgumentOutOfRangeException(nameof(Settings),"A cluster holds 1 to 128 triangles."); }
-        if(Settings.GroupSize is<2 or>8){ throw new ArgumentOutOfRangeException(nameof(Settings),"A group holds 2 to 8 clusters."); }
-        if(!(Settings.SimplificationRatio>0f&&Settings.SimplificationRatio<1f)){ throw new ArgumentOutOfRangeException(nameof(Settings),"The simplification ratio lies strictly between 0 and 1."); }
-        if(Settings.PositionQuantizationBits is<0 or>24){ throw new ArgumentOutOfRangeException(nameof(Settings),"Position quantization uses 0 to 24 bits."); }
-        if(Indices.Length==0||Indices.Length%3!=0){ throw new ArgumentException("Indices must hold complete triangles.",nameof(Indices)); }
+        if(Settings.MaxTrianglesPerCluster is<1 or>128){throw new ArgumentOutOfRangeException(nameof(Settings),"A cluster holds 1 to 128 triangles.");}
+        if(Settings.GroupSize is<2 or>8){throw new ArgumentOutOfRangeException(nameof(Settings),"A group holds 2 to 8 clusters.");}
+        if(!(Settings.SimplificationRatio>0f&&Settings.SimplificationRatio<1f)){throw new ArgumentOutOfRangeException(nameof(Settings),"The simplification ratio lies strictly between 0 and 1.");}
+        if(Settings.PositionQuantizationBits is<0 or>24){throw new ArgumentOutOfRangeException(nameof(Settings),"Position quantization uses 0 to 24 bits.");}
+        if(Indices.Length==0||Indices.Length%3!=0){throw new ArgumentException("Indices must hold complete triangles.",nameof(Indices));}
         foreach(var Index in Indices){
-            if(Index>=Vertices.Length){ throw new ArgumentException("An index refers to a vertex outside the vertex array.",nameof(Indices)); }
+            if(Index>=Vertices.Length){throw new ArgumentException("An index refers to a vertex outside the vertex array.",nameof(Indices));}
         }
         foreach(var Vertex in Vertices){
-            if(!float.IsFinite(Vertex.Position.X)||!float.IsFinite(Vertex.Position.Y)||!float.IsFinite(Vertex.Position.Z)){ throw new ArgumentException("Vertex positions must be finite.",nameof(Vertices)); }
+            if(!float.IsFinite(Vertex.Position.X)||!float.IsFinite(Vertex.Position.Y)||!float.IsFinite(Vertex.Position.Z)){throw new ArgumentException("Vertex positions must be finite.",nameof(Vertices));}
         }
     }
     /// <summary>位置を、包む箱を 2^bits − 1 段に分けた格子へそろえる。最大のずれを返す。</summary>
     private static VirtualGeometryVertex[]Quantize(ReadOnlySpan<VirtualGeometryVertex>Vertices,int Bits,out float MaximumError){
         var Result=Vertices.ToArray();
         MaximumError=0f;
-        if(Bits==0||Result.Length==0){ return Result; }
-        var (Minimum,Maximum)=Bounds(Result);
+        if(Bits==0||Result.Length==0){return Result;}
+        var(Minimum,Maximum)=Bounds(Result);
         var Size=Maximum-Minimum;
         var Levels=(float)((1<<Bits)-1);
         for(var Index=0;Index<Result.Length;Index++){
             var P=Result[Index].Position;
             var Q=new Vector3(Axis(P.X,Minimum.X,Size.X,Levels),Axis(P.Y,Minimum.Y,Size.Y,Levels),Axis(P.Z,Minimum.Z,Size.Z,Levels));
             MaximumError=MathF.Max(MaximumError,Vector3.Distance(P,Q));
-            Result[Index]=Result[Index] with{ Position=QuadricSimplifier.CanonicalPosition(Q) };
+            Result[Index]=Result[Index]with{Position=QuadricSimplifier.CanonicalPosition(Q)};
         }
         return Result;
         static float Axis(float Value,float Minimum,float Size,float Levels)=>Size<=1e-20f?Minimum:Minimum+MathF.Round(Math.Clamp((Value-Minimum)/Size,0f,1f)*Levels)/Levels*Size;
     }
-    private static (Vector3 Minimum,Vector3 Maximum)Bounds(ReadOnlySpan<VirtualGeometryVertex>Vertices){
+    private static(Vector3 Minimum,Vector3 Maximum)Bounds(ReadOnlySpan<VirtualGeometryVertex>Vertices){
         var Minimum=new Vector3(float.PositiveInfinity);
         var Maximum=new Vector3(float.NegativeInfinity);
         foreach(var Vertex in Vertices){
             Minimum=Vector3.Min(Minimum,Vertex.Position);
             Maximum=Vector3.Max(Maximum,Vertex.Position);
         }
-        return (Minimum,Maximum);
+        return(Minimum,Maximum);
     }
     /// <summary>まとまり 1 つの簡略化の結果。<see cref="Sizes"/> は出力の塊ごとの三角形の数。</summary>
     private readonly record struct GroupResult(uint[]Indices,int[]Sizes,float Error,bool Progress);
-    private sealed class BuildState(VirtualGeometryVertex[]Vertices,VirtualGeometryBuildSettings Settings) {
+    private sealed class BuildState(VirtualGeometryVertex[]Vertices,VirtualGeometryBuildSettings Settings){
         private readonly SimplifierVertex[]SimplifierVertices=[..Vertices.Select(static Vertex=>new SimplifierVertex(Vertex.Position,Vertex.Normal,Vertex.Uv))];
         private readonly List<uint>Indices=[];
         private readonly List<VirtualGeometryCluster>Clusters=[];
@@ -96,10 +96,10 @@ public static class VirtualGeometryBuilder {
             for(var Corner=0;Corner<Source.Length;Corner+=3){
                 uint A=Source[Corner],B=Source[Corner+1],C=Source[Corner+2];
                 // 格子にそろえて位置が重なった三角形は何も描かないので外す。
-                if(this.PositionId(A)==this.PositionId(B)||this.PositionId(B)==this.PositionId(C)||this.PositionId(A)==this.PositionId(C)){ continue; }
+                if(this.PositionId(A)==this.PositionId(B)||this.PositionId(B)==this.PositionId(C)||this.PositionId(A)==this.PositionId(C)){continue;}
                 Triangles.Add(A);Triangles.Add(B);Triangles.Add(C);
             }
-            if(Triangles.Count==0){ throw new ArgumentException("Every triangle collapses on the position grid.",nameof(Source)); }
+            if(Triangles.Count==0){throw new ArgumentException("Every triangle collapses on the position grid.",nameof(Source));}
             var Sorted=this.SortByBisection([..Triangles],out var Sizes);
             var Start=0;
             foreach(var Size in Sizes){
@@ -114,7 +114,7 @@ public static class VirtualGeometryBuilder {
             List<int>Play=[..Enumerable.Range(0,this.Clusters.Count)];
             var Level=1;
             while(Play.Count>1){
-                if(Level>64){ throw new InvalidOperationException("The hierarchy did not converge within 64 levels."); }
+                if(Level>64){throw new InvalidOperationException("The hierarchy did not converge within 64 levels.");}
                 var Groups=this.PartitionByAdjacency(this.OrderByMorton(Play));
                 var OnlyGroup=Groups.Count==1;
                 var Results=new GroupResult[Groups.Count];
@@ -122,14 +122,14 @@ public static class VirtualGeometryBuilder {
                 List<int>Next=[];
                 var Progress=false;
                 long TrianglesIn=0,TrianglesOut=0;
-                foreach(var Cluster in Play){ TrianglesIn+=this.Clusters[Cluster].IndexCount/3; }
+                foreach(var Cluster in Play){TrianglesIn+=this.Clusters[Cluster].IndexCount/3;}
                 for(var Index=0;Index<Groups.Count;Index++){
                     Progress|=Results[Index].Progress;
                     var Group=this.AppendGroup(Level,Groups[Index],Results[Index]);
                     var Created=this.Groups[Group];
-                    for(var Cluster=0;Cluster<Created.ClusterCount;Cluster++){ Next.Add(Created.FirstCluster+Cluster); }
+                    for(var Cluster=0;Cluster<Created.ClusterCount;Cluster++){Next.Add(Created.FirstCluster+Cluster);}
                 }
-                foreach(var Cluster in Next){ TrianglesOut+=this.Clusters[Cluster].IndexCount/3; }
+                foreach(var Cluster in Next){TrianglesOut+=this.Clusters[Cluster].IndexCount/3;}
                 if(!Progress||TrianglesOut*100>TrianglesIn*Settings.MinimumLevelReductionPercent){
                     // これ以上積んでも粗くならない。この段の出力をすべて、簡略化しない 1 つの根のまとまりにする。
                     var All=Next.ToArray();
@@ -160,7 +160,7 @@ public static class VirtualGeometryBuilder {
             foreach(var Cluster in Inputs){
                 var Source=this.Clusters[Cluster];
                 ChildError=MathF.Max(ChildError,this.Groups[Source.Group].Error);
-                for(var Index=0;Index<Source.IndexCount;Index++){ Combined.Add(this.Indices[Source.FirstIndex+Index]); }
+                for(var Index=0;Index<Source.IndexCount;Index++){Combined.Add(this.Indices[Source.FirstIndex+Index]);}
                 InputSizes.Add(Source.IndexCount/3);
             }
             var Representation=Combined.ToArray();
@@ -192,14 +192,14 @@ public static class VirtualGeometryBuilder {
                 }
             }
             HashSet<int>LockedPositions=[];
-            foreach(var (Edge,Count) in EdgeUse){
-                if(Count==2){ continue; }
+            foreach(var(Edge,Count)in EdgeUse){
+                if(Count==2){continue;}
                 LockedPositions.Add(Edge.Item1);
                 LockedPositions.Add(Edge.Item2);
             }
             HashSet<uint>Locks=[];
             foreach(var Vertex in Representation){
-                if(LockedPositions.Contains(this.PositionIdReadOnly(Vertex))){ Locks.Add(Vertex); }
+                if(LockedPositions.Contains(this.PositionIdReadOnly(Vertex))){Locks.Add(Vertex);}
             }
             return Locks;
         }
@@ -217,9 +217,9 @@ public static class VirtualGeometryBuilder {
             var Producers=new SortedSet<int>();
             foreach(var Cluster in Inputs){
                 Producers.Add(this.Clusters[Cluster].Group);
-                this.Clusters[Cluster]=this.Clusters[Cluster] with{ ParentGroup=Group };
+                this.Clusters[Cluster]=this.Clusters[Cluster]with{ParentGroup=Group};
             }
-            var (Centre,Radius)=this.EnclosingSphere(Producers);
+            var(Centre,Radius)=this.EnclosingSphere(Producers);
             this.Groups.Add(new VirtualGeometryGroup(Centre,Radius,Result.Error,Level,FirstCluster,this.Clusters.Count-FirstCluster));
             return Group;
         }
@@ -234,12 +234,12 @@ public static class VirtualGeometryBuilder {
             }
             var Centre=(Minimum+Maximum)*0.5f;
             var Radius=0f;
-            foreach(var Vertex in Triangles){ Radius=MathF.Max(Radius,Vector3.Distance(Centre,Vertices[Vertex].Position)); }
+            foreach(var Vertex in Triangles){Radius=MathF.Max(Radius,Vector3.Distance(Centre,Vertices[Vertex].Position));}
             this.Clusters.Add(new VirtualGeometryCluster(FirstIndex,Triangles.Length,Centre,Radius,Group,-1));
             return this.Clusters.Count-1;
         }
         /// <summary>まとまりたちの球をすべて包む球(包む箱の中心と、そこから各球の外側までの最大の距離)。</summary>
-        private (Vector3 Centre,float Radius)EnclosingSphere(IEnumerable<int>Members){
+        private(Vector3 Centre,float Radius)EnclosingSphere(IEnumerable<int>Members){
             var Minimum=new Vector3(float.PositiveInfinity);
             var Maximum=new Vector3(float.NegativeInfinity);
             foreach(var Member in Members){
@@ -253,7 +253,7 @@ public static class VirtualGeometryBuilder {
                 var Group=this.Groups[Member];
                 Radius=MathF.Max(Radius,Vector3.Distance(Centre,Group.BoundsCentre)+Group.BoundsRadius);
             }
-            return (Centre,Radius);
+            return(Centre,Radius);
         }
         /// <summary>三角形を、重心の最も広い軸の中央値で再帰的に二分割し、上限以下の塊ごとに並べる。塊ごとの三角形の数を返す。</summary>
         private uint[]SortByBisection(uint[]Source,out int[]Sizes){
@@ -303,13 +303,13 @@ public static class VirtualGeometryBuilder {
             Bisect(Order,First+LeftCount,Count-LeftCount,Leaves-LeftLeaves,Centroids,Output);
         }
         private int[]OrderByMorton(List<int>Play){
-            var Keyed=new (uint Morton,int Cluster)[Play.Count];
-            for(var Index=0;Index<Keyed.Length;Index++){ Keyed[Index]=(this.Morton(this.Clusters[Play[Index]].BoundsCentre),Play[Index]); }
-            Array.Sort(Keyed,static (Left,Right)=>{
+            var Keyed=new(uint Morton,int Cluster)[Play.Count];
+            for(var Index=0;Index<Keyed.Length;Index++){Keyed[Index]=(this.Morton(this.Clusters[Play[Index]].BoundsCentre),Play[Index]);}
+            Array.Sort(Keyed,static(Left,Right)=>{
                 var Result=Left.Morton.CompareTo(Right.Morton);
                 return Result!=0?Result:Left.Cluster.CompareTo(Right.Cluster);
             });
-            return [..Keyed.Select(static Entry=>Entry.Cluster)];
+            return[..Keyed.Select(static Entry=>Entry.Cluster)];
         }
         private uint Morton(Vector3 Point){
             var Unit=Vector3.Clamp((Point-this.Minimum)/Vector3.Max(this.Size,new Vector3(1e-20f)),Vector3.Zero,Vector3.One);
@@ -318,7 +318,7 @@ public static class VirtualGeometryBuilder {
                 Value=(Value*0x00010001u)&0xFF0000FFu;
                 Value=(Value*0x00000101u)&0x0F00F00Fu;
                 Value=(Value*0x00000011u)&0xC30C30C3u;
-                return (Value*0x00000005u)&0x49249249u;
+                return(Value*0x00000005u)&0x49249249u;
             }
         }
         /// <summary>
@@ -328,22 +328,22 @@ public static class VirtualGeometryBuilder {
         private List<int[]>PartitionByAdjacency(int[]Order){
             var Count=Order.Length;
             var Fanout=Settings.GroupSize;
-            if(Count<=Fanout){ return [(int[])Order.Clone()]; }
+            if(Count<=Fanout){return[(int[])Order.Clone()];}
             List<(int Position,int Rank)>Pairs=[];
             for(var Rank=0;Rank<Count;Rank++){
                 var Cluster=this.Clusters[Order[Rank]];
                 HashSet<int>Seen=[];
                 for(var Index=0;Index<Cluster.IndexCount;Index++){
                     var Position=this.PositionIdReadOnly(this.Indices[Cluster.FirstIndex+Index]);
-                    if(Seen.Add(Position)){ Pairs.Add((Position,Rank)); }
+                    if(Seen.Add(Position)){Pairs.Add((Position,Rank));}
                 }
             }
             Pairs.Sort();
             var Neighbours=new Dictionary<int,int>[Count];
-            for(var Rank=0;Rank<Count;Rank++){ Neighbours[Rank]=[]; }
+            for(var Rank=0;Rank<Count;Rank++){Neighbours[Rank]=[];}
             for(var Start=0;Start<Pairs.Count;){
                 var End=Start+1;
-                while(End<Pairs.Count&&Pairs[End].Position==Pairs[Start].Position){ End++; }
+                while(End<Pairs.Count&&Pairs[End].Position==Pairs[Start].Position){End++;}
                 for(var First=Start;First<End;First++){
                     for(var Second=First+1;Second<End;Second++){
                         int A=Pairs[First].Rank,B=Pairs[Second].Rank;
@@ -357,7 +357,7 @@ public static class VirtualGeometryBuilder {
             List<List<int>>RankGroups=[];
             var Candidates=new Dictionary<int,int>();
             for(var Seed=0;Seed<Count;Seed++){
-                if(Taken[Seed]){ continue; }
+                if(Taken[Seed]){continue;}
                 List<int>Members=[Seed];
                 Taken[Seed]=true;
                 Candidates.Clear();
@@ -366,17 +366,17 @@ public static class VirtualGeometryBuilder {
                 var Fill=Seed+1;
                 while(Members.Count<Fanout){
                     int Best=-1,BestWeight=0;
-                    foreach(var (Candidate,Weight) in Candidates){
-                        if(Taken[Candidate]){ continue; }
+                    foreach(var(Candidate,Weight)in Candidates){
+                        if(Taken[Candidate]){continue;}
                         if(Weight>BestWeight||(Weight==BestWeight&&Best>=0&&Candidate<Best)){
                             Best=Candidate;
                             BestWeight=Weight;
                         }
                     }
                     if(Best<0){
-                        if(!Isolated){ break; }
-                        while(Fill<Count&&Taken[Fill]){ Fill++; }
-                        if(Fill>=Count){ break; }
+                        if(!Isolated){break;}
+                        while(Fill<Count&&Taken[Fill]){Fill++;}
+                        if(Fill>=Count){break;}
                         Best=Fill;
                     }
                     Members.Add(Best);
@@ -389,28 +389,28 @@ public static class VirtualGeometryBuilder {
             var Minimum=Math.Max(2,Fanout/2);
             var GroupOfRank=new int[Count];
             for(var Group=0;Group<RankGroups.Count;Group++){
-                foreach(var Rank in RankGroups[Group]){ GroupOfRank[Rank]=Group; }
+                foreach(var Rank in RankGroups[Group]){GroupOfRank[Rank]=Group;}
             }
             var BySize=Enumerable.Range(0,RankGroups.Count).OrderBy(Group=>RankGroups[Group].Count).ThenBy(static Group=>Group).ToArray();
             foreach(var Group in BySize){
-                if(RankGroups[Group].Count==0||RankGroups[Group].Count>=Minimum){ continue; }
+                if(RankGroups[Group].Count==0||RankGroups[Group].Count>=Minimum){continue;}
                 var WeightToGroup=new Dictionary<int,int>();
                 foreach(var Rank in RankGroups[Group]){
-                    foreach(var (Other,Weight) in Neighbours[Rank]){
+                    foreach(var(Other,Weight)in Neighbours[Rank]){
                         var OtherGroup=GroupOfRank[Other];
-                        if(OtherGroup==Group||RankGroups[OtherGroup].Count==0){ continue; }
+                        if(OtherGroup==Group||RankGroups[OtherGroup].Count==0){continue;}
                         WeightToGroup[OtherGroup]=WeightToGroup.GetValueOrDefault(OtherGroup)+Weight;
                     }
                 }
                 int Target=-1,TargetWeight=0;
-                foreach(var (Other,Weight) in WeightToGroup){
-                    if(RankGroups[Other].Count+RankGroups[Group].Count>Fanout*2){ continue; }
+                foreach(var(Other,Weight)in WeightToGroup){
+                    if(RankGroups[Other].Count+RankGroups[Group].Count>Fanout*2){continue;}
                     if(Weight>TargetWeight||(Weight==TargetWeight&&Other<Target)){
                         Target=Other;
                         TargetWeight=Weight;
                     }
                 }
-                if(Target<0){ continue; }
+                if(Target<0){continue;}
                 foreach(var Rank in RankGroups[Group]){
                     GroupOfRank[Rank]=Target;
                     RankGroups[Target].Add(Rank);
@@ -419,14 +419,14 @@ public static class VirtualGeometryBuilder {
             }
             List<int[]>Result=[];
             foreach(var Members in RankGroups){
-                if(Members.Count==0){ continue; }
+                if(Members.Count==0){continue;}
                 Members.Sort();
                 Result.Add([..Members.Select(Rank=>Order[Rank])]);
             }
             return Result;
             static void Absorb(Dictionary<int,int>Weights,bool[]Taken,Dictionary<int,int>Candidates){
-                foreach(var (Other,Weight) in Weights){
-                    if(!Taken[Other]){ Candidates[Other]=Candidates.GetValueOrDefault(Other)+Weight; }
+                foreach(var(Other,Weight)in Weights){
+                    if(!Taken[Other]){Candidates[Other]=Candidates.GetValueOrDefault(Other)+Weight;}
                 }
             }
         }

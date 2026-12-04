@@ -7,7 +7,7 @@ namespace AIGameEngine.SceneModel.Json;
 /// プレビューの実行時の読み手（<c>SceneJsonRuntimeValues</c>）が同じこのコードを使うので、回転数の角度から作る値が両者で一致する
 /// （シーン JSON の読み手は一致しなければならない）。
 /// </summary>
-internal static class SceneJsonFixedAngles {
+internal static class SceneJsonFixedAngles{
     private const string PiDigits="31415926535897932384626433832795028841971693993751058209749445923078164062862089986280";
 #if CGE_NUMERIC_ADAPTER
     [AIGameEngine.Contracts.ExternalNumericAdapter]
@@ -28,11 +28,11 @@ internal static class SceneJsonFixedAngles {
 #endif
     internal static bool TryTurnsToFixedText(string Text,SceneAngleUnit Unit,int Bits,int Fraction,out string FixedTextValue){
         FixedTextValue=string.Empty;
-        if(!IsProfile(Bits,Fraction)||!TryRational(Text,out var Numerator,out var Denominator)){ return false; }
+        if(!IsProfile(Bits,Fraction)||!TryRational(Text,out var Numerator,out var Denominator)){return false;}
         var ScaleNumerator=Unit==SceneAngleUnit.Radians?PiNumerator*2:new BigInteger(360);
         var ScaleDenominator=Unit==SceneAngleUnit.Radians?PiDenominator:BigInteger.One;
         var Raw=Round(Numerator*ScaleNumerator*(BigInteger.One<<Fraction),Denominator*ScaleDenominator);
-        if(!InRange(Raw,Bits)){ return false; }
+        if(!InRange(Raw,Bits)){return false;}
         FixedTextValue=FixedText(Raw,Fraction);
         return true;
     }
@@ -42,22 +42,21 @@ internal static class SceneJsonFixedAngles {
     internal static bool TryRational(string Text,out BigInteger Numerator,out BigInteger Denominator){
         Numerator=BigInteger.Zero;Denominator=BigInteger.One;
         Text=Text.Trim();
-        if(Text.StartsWith("+",StringComparison.Ordinal)){ Text=Text.Substring(1); }
-        if(Text.Length>4096||!SceneJsonReader.IsNumber(Text)){ return false; }
+        if(Text.StartsWith("+",StringComparison.Ordinal)){Text=Text.Substring(1);}
+        if(Text.Length>4096||!SceneJsonReader.IsNumber(Text)){return false;}
         var Negative=Text.StartsWith("-",StringComparison.Ordinal);
         var Magnitude=Negative?Text.Substring(1):Text;
         var E=Magnitude.IndexOfAny(['e','E']);var Exponent=0;
         if(E>=0){
-            if(!int.TryParse(Magnitude.Substring(E+1),NumberStyles.AllowLeadingSign,CultureInfo.InvariantCulture,out Exponent)||Exponent is < -4096 or > 4096){ return false; }
+            if(!int.TryParse(Magnitude.Substring(E+1),NumberStyles.AllowLeadingSign,CultureInfo.InvariantCulture,out Exponent)||Exponent is<-4096 or>4096){return false;}
             Magnitude=Magnitude.Substring(0,E);
         }
         var Point=Magnitude.IndexOf('.');
         var Scale=(Point<0?0:Magnitude.Length-Point-1)-Exponent;
-        if(Scale is < -4096 or > 4096){ return false; }
+        if(Scale is<-4096 or>4096){return false;}
         Numerator=BigInteger.Parse(Point<0?Magnitude:Magnitude.Remove(Point,1),CultureInfo.InvariantCulture);
-        if(Negative){ Numerator=-Numerator; }
-        if(Scale>0){ Denominator=BigInteger.Pow(10,Scale); }
-        else if(Scale<0){ Numerator*=BigInteger.Pow(10,-Scale); }
+        if(Negative){Numerator=-Numerator;}
+        if(Scale>0){Denominator=BigInteger.Pow(10,Scale);}else if(Scale<0){Numerator*=BigInteger.Pow(10,-Scale);}
         return true;
     }
 #if CGE_NUMERIC_ADAPTER
@@ -66,7 +65,7 @@ internal static class SceneJsonFixedAngles {
     internal static BigInteger Round(BigInteger Numerator,BigInteger Denominator){
         var Negative=Numerator.Sign<0;
         var Quotient=BigInteger.DivRem(BigInteger.Abs(Numerator),Denominator,out var Remainder);
-        if(Remainder*2>Denominator||Remainder*2==Denominator&&!Quotient.IsEven){ Quotient++; }
+        if(Remainder*2>Denominator||Remainder*2==Denominator&&!Quotient.IsEven){Quotient++;}
         return Negative?-Quotient:Quotient;
     }
 #if CGE_NUMERIC_ADAPTER
@@ -84,10 +83,10 @@ internal static class SceneJsonFixedAngles {
     [AIGameEngine.Contracts.ExternalNumericAdapter]
 #endif
     internal static string DecimalText(BigInteger Value,int Scale){
-        if(Value.IsZero){ return "0"; }
+        if(Value.IsZero){return"0";}
         var Negative=Value.Sign<0;var Text=BigInteger.Abs(Value).ToString(CultureInfo.InvariantCulture);
         if(Scale>0){
-            if(Text.Length<=Scale){ Text=new string('0',Scale+1-Text.Length)+Text; }
+            if(Text.Length<=Scale){Text=new string('0',Scale+1-Text.Length)+Text;}
             Text=Text.Insert(Text.Length-Scale,".").TrimEnd('0').TrimEnd('.');
         }
         return Negative?"-"+Text:Text;

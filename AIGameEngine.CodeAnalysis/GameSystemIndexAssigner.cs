@@ -1,8 +1,6 @@
 using System.Collections.Immutable;
 using Microsoft.CodeAnalysis;
-
 namespace AIGameEngine.CodeAnalysis;
-
 /// <summary>
 /// 診断のないSystemだけを対象に、Component型へグローバルインデックスを割り当て、Archetype集合を
 /// 導出する純粋関数(ADR-0033)。形状の要求元は3つ: <c>Update</c>オーバーロード、<c>Spawn</c>
@@ -25,53 +23,44 @@ namespace AIGameEngine.CodeAnalysis;
 /// オーバーロードがComponent型の組み合わせで解決されるため)、短く安定した連番で十分である。
 /// </para>
 /// </summary>
-internal static class GameSystemIndexAssigner {
+internal static class GameSystemIndexAssigner{
     /// <summary>
     /// Component型数の上限(SYSGEN026)。マスクは64型ごとに1語を足す(<see cref="ComponentMask"/>)。プラグインがゲームと同じ番号の
     /// 空間を使うため、二語(128)から八語に広げた(ADR-0079)。
     /// </summary>
     internal const int MaxComponentTypes=512;
-
     internal static GameSystemRegistry Assign(
         ImmutableArray<GameSystemResult>AllSystems,
-        IReadOnlyList<IReadOnlyList<string>>AdditionalComponentSets,string? GameTransformFamily){
+        IReadOnlyList<IReadOnlyList<string>>AdditionalComponentSets,string?GameTransformFamily){
         List<GameSystemResult>ValidSystems=GameSystemExecutionOrder.Order(AllSystems.Where(static S=>S.Diagnostics.Length==0));
-
         Dictionary<string,int>ComponentIndexByType=new(StringComparer.Ordinal);
         List<string>ComponentTypesByIndex=[];
         HashSet<string>SeenComboKeys=new(StringComparer.Ordinal);
         List<List<int>>CombosInDiscoveryOrder=[];
-
         void RegisterSet(IReadOnlyList<string>ComponentTypeFqns){
             List<int>Indices=new(ComponentTypeFqns.Count);
-
             foreach(var TypeFqn in ComponentTypeFqns){
                 if(!ComponentIndexByType.TryGetValue(TypeFqn,out var Index)){
                     Index=ComponentTypesByIndex.Count;
                     ComponentIndexByType.Add(TypeFqn,Index);
                     ComponentTypesByIndex.Add(TypeFqn);
                 }
-
                 Indices.Add(Index);
             }
-
             // 同一性の判定は集合(ソート済みキー)で行うが、保持するのは宣言順のまま。生成される
             // World.Create/MoveArchetypeのパラメータ順が、最初にこの構成を宣言したメソッドの
             // 引数順と一致するようにするため。
             List<int>Sorted=[.. Indices];
             Sorted.Sort();
-
             if(SeenComboKeys.Add(string.Join(",",Sorted))){
                 CombosInDiscoveryOrder.Add(Indices);
             }
         }
-
         foreach(var System in ValidSystems){
             foreach(var Method in System.Methods){
                 if(Method.Components.Length>0){
                     RegisterSet([.. Method.Components.Select(static C=>C.TypeFullyQualifiedName)]);
                 }
-
                 // ADR-0077：Parent<T>の関係ではWorld.TryGetComponentを使い、別のエンティティからTを読み取る。そのためTには
                 // コンポーネントインデックスとTryGetComponentオーバーロードが必要。子のアーキタイプがTを所有していない場合も同様。
                 foreach(var Relation in Method.Relations){
@@ -82,13 +71,10 @@ internal static class GameSystemIndexAssigner {
                 }
             }
         }
-
         foreach(var ComponentSet in AdditionalComponentSets){
             RegisterSet(ComponentSet);
         }
-
         var Diagnostics=ImmutableArray.CreateBuilder<Diagnostic>();
-
         // 上限を超えたら、生成を明示的に拒否する。
         if(ComponentTypesByIndex.Count>MaxComponentTypes){
             Diagnostics.Add(Diagnostic.Create(
@@ -97,19 +83,16 @@ internal static class GameSystemIndexAssigner {
                 ComponentTypesByIndex.Count,
                 MaxComponentTypes));
         }
-
         var ComponentsByIndex=BuildComponents(ComponentTypesByIndex,Diagnostics);
-
         // comboByKeyは挿入順を保つDictionaryではないため、出現順は別途記録したリストから取る。
         List<GameSystemArchetypeInfo>Archetypes=[];
         var WordCount=ComponentMask.WordCount(ComponentTypesByIndex.Count);
-
         for(var ArchetypeIndex=0;ArchetypeIndex<CombosInDiscoveryOrder.Count;ArchetypeIndex++){
             var Combo=CombosInDiscoveryOrder[ArchetypeIndex];
             foreach(var Index in Combo){
                 var Type=ComponentTypesByIndex[Index];
                 var IsGameTransform=Type=="global::"+StandaloneEngineEmitter.GameTransformMetadataName;
-                string? Family=GameTransformFamily;
+                string?Family=GameTransformFamily;
                 if(!IsGameTransform){
                     if(!Type.StartsWith(StandaloneEngineEmitter.SpacePrefix,StringComparison.Ordinal)||!Type.EndsWith(">.Transform",StringComparison.Ordinal)){continue;}
                     Family=Type.Substring(0,Type.Length-"Transform".Length);
@@ -124,13 +107,10 @@ internal static class GameSystemIndexAssigner {
             }
             Archetypes.Add(new GameSystemArchetypeInfo($"Archetype{ArchetypeIndex}",[.. Combo],ComponentMask.Build(Combo,WordCount)));
         }
-
         return new GameSystemRegistry(ComponentsByIndex,[.. Archetypes],[.. ValidSystems],Diagnostics.ToImmutable());
     }
-
-    private static readonly string[] SplitTransformMembers=["Position","Rotation","Scale"];
-    private static readonly string[] GameTransformMembers=["Position","Rotation","Scale","Transform"];
-
+    private static readonly string[]SplitTransformMembers=["Position","Rotation","Scale"];
+    private static readonly string[]GameTransformMembers=["Position","Rotation","Scale","Transform"];
     /// <summary>
     /// 生成される<c>ArchetypeNN</c>のフィールド名と<c>EcsComponentType</c>の名前には、Component型の単純名を使う(サンプルに忠実)。
     /// 異なる名前空間の同名型(例: 2つのプラグインの<c>Wheel</c>)は、名前空間を含めた名前(<c>Vehicles_Wheel</c>)にする(ADR-0079)。
@@ -139,13 +119,12 @@ internal static class GameSystemIndexAssigner {
     private static ImmutableArray<GameSystemComponentInfo>BuildComponents(List<string>ComponentTypesByIndex,ImmutableArray<Diagnostic>.Builder Diagnostics){
         Dictionary<string,int>SimpleNameCounts=new(StringComparer.Ordinal);
         foreach(var TypeFqn in ComponentTypesByIndex){
-            if(TypeFqn.IndexOf('<')>=0){ continue; }
+            if(TypeFqn.IndexOf('<')>=0){continue;}
             var SimpleName=ExtractSimpleTypeName(TypeFqn);
             SimpleNameCounts[SimpleName]=SimpleNameCounts.TryGetValue(SimpleName,out var Count)?Count+1:1;
         }
         Dictionary<string,string>TypeByFieldName=new(StringComparer.Ordinal);
         var Builder=ImmutableArray.CreateBuilder<GameSystemComponentInfo>(ComponentTypesByIndex.Count);
-
         for(var Index=0;Index<ComponentTypesByIndex.Count;Index++){
             var TypeFqn=ComponentTypesByIndex[Index];
             // 型引数を含むC#の型表記は識別子に使えない。保存IDは別途SnapshotShapeBuilderが決める。
@@ -154,19 +133,15 @@ internal static class GameSystemIndexAssigner {
             if(!IsConstructed&&SimpleNameCounts[FieldName]>1){
                 FieldName=QualifiedFieldName(TypeFqn);
             }
-
             if(TypeByFieldName.TryGetValue(FieldName,out var Existing)){
                 Diagnostics.Add(Diagnostic.Create(GameSystemDiagnostics.ComponentSimpleNameCollision,Location.None,Existing,TypeFqn,FieldName));
-            } else {
+            }else{
                 TypeByFieldName.Add(FieldName,TypeFqn);
             }
-
             Builder.Add(new GameSystemComponentInfo(Index,TypeFqn,FieldName));
         }
-
         return Builder.ToImmutable();
     }
-
     /// <summary><c>global::Vehicles.Wheel</c> → <c>Vehicles_Wheel</c>.</summary>
     private static string QualifiedFieldName(string TypeFullyQualifiedName){
         const string GlobalPrefix="global::";
@@ -175,13 +150,11 @@ internal static class GameSystemIndexAssigner {
             :TypeFullyQualifiedName;
         return Value.Replace('.','_');
     }
-
     internal static string ExtractSimpleTypeName(string TypeFullyQualifiedName){
         const string GlobalPrefix="global::";
         var Value=TypeFullyQualifiedName.StartsWith(GlobalPrefix,StringComparison.Ordinal)
             ?TypeFullyQualifiedName.Substring(GlobalPrefix.Length)
             :TypeFullyQualifiedName;
-
         var LastDot=Value.LastIndexOf('.');
         return LastDot>=0?Value.Substring(LastDot+1):Value;
     }

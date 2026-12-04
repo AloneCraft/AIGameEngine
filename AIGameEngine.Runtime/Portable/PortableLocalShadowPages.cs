@@ -1,33 +1,29 @@
 using System.Numerics;
 using System.Runtime.InteropServices;
 using AIGameEngine.Engine.Rendering.Pipeline;
-
 namespace AIGameEngine.Runtime.Portable;
-
-internal sealed class PortableLocalShadowPages {
+internal sealed class PortableLocalShadowPages{
     internal const int Faces=StageLightSubmissions.MaxPointShadowProjections+StageLightSubmissions.MaxSpotShadowProjections;
     internal const int Capacity=Faces*LocalShadowPages.Count;
     internal const int DataVectors=1+StageLightSubmissions.MaxLocalLights*4+Faces*4+Capacity;
     private const int SlotsPerRow=32;
     internal const int AtlasSize=SlotsPerRow*LocalShadowPages.PhysicalSize;
-
-    private readonly List<float> Plan=[];
-    private readonly List<(int Draw,Vector3 Minimum,Vector3 Maximum,Matrix4x4 Pose)> Casters=[];
-    private readonly List<(int Draw,Vector3 Minimum,Vector3 Maximum,Matrix4x4 Clip)> FaceCasters=[];
+    private readonly List<float>Plan=[];
+    private readonly List<(int Draw,Vector3 Minimum,Vector3 Maximum,Matrix4x4 Pose)>Casters=[];
+    private readonly List<(int Draw,Vector3 Minimum,Vector3 Maximum,Matrix4x4 Clip)>FaceCasters=[];
     private readonly record struct PageState(Matrix4x4 Projection,int FirstDraw,int DrawCount);
-    private PageState[]? ResidentPages;
-    private PageState[]? NextPages;
-    private List<int> ResidentDraws=[];
-    private List<int> NextDraws=[];
+    private PageState[]?ResidentPages;
+    private PageState[]?NextPages;
+    private List<int>ResidentDraws=[];
+    private List<int>NextDraws=[];
     private int ResidentCount;
-    private PortableFrame? Previous;
-    internal int Revision { get;private set; }
-    internal byte[] Packet { get;private set; }=[];
-
-    internal void Update(PortableFrame? Frame){
+    private PortableFrame?Previous;
+    internal int Revision{get;private set;}
+    internal byte[]Packet{get;private set;}=[];
+    internal void Update(PortableFrame?Frame){
         if(ReferenceEquals(Frame,this.Previous)){return;}
-        var Same=Frame is not null&&this.Previous is { } Prior&&Matches(Prior,Frame);
-        if(!Same&&(this.Packet.Length!=0||Frame is {LocalLights.Length:>0})){
+        var Same=Frame is not null&&this.Previous is{}Prior&&Matches(Prior,Frame);
+        if(!Same&&(this.Packet.Length!=0||Frame is{LocalLights.Length:>0})){
             if(Frame is null||Frame.LocalLights.Length==0){
                 this.Packet=[];
                 this.ResidentCount=0;
@@ -39,7 +35,6 @@ internal sealed class PortableLocalShadowPages {
         }
         this.Previous=Frame;
     }
-
     internal void InvalidateAtlas(){
         this.Previous=null;
         this.Packet=[];
@@ -60,8 +55,7 @@ internal sealed class PortableLocalShadowPages {
         }
         return true;
     }
-
-    private byte[] Encode(PortableFrame Frame,PortableFrame? Prior){
+    private byte[]Encode(PortableFrame Frame,PortableFrame?Prior){
         this.Plan.Clear();
         this.Casters.Clear();
         var LightEnd=5+Frame.LocalLights.Length*16;
@@ -108,7 +102,7 @@ internal sealed class PortableLocalShadowPages {
                 var Face=First+I;
                 Matrix(CollectionsMarshal.AsSpan(this.Plan),LightEnd+Face*16,Projection);
                 this.FaceCasters.Clear();
-                foreach(var (Draw,Min,Max,Pose) in this.Casters){
+                foreach(var(Draw,Min,Max,Pose)in this.Casters){
                     var Clip=Pose*Projection;
                     if(LocalShadowPages.Intersects(Min,Max,Clip*LocalShadowPages.FaceGuardBand)){
                         this.FaceCasters.Add((Draw,Min,Max,Clip));
@@ -119,7 +113,7 @@ internal sealed class PortableLocalShadowPages {
                     var Crop=LocalShadowPages.CropForPage(Page);
                     var Start=this.Plan.Count;
                     for(var J=0;J<19;J++){this.Plan.Add(0);}
-                    foreach(var (Draw,Min,Max,Clip) in this.FaceCasters){
+                    foreach(var(Draw,Min,Max,Clip)in this.FaceCasters){
                         if(LocalShadowPages.Intersects(Min,Max,Clip*Crop)){this.Plan.Add(Draw);}
                     }
                     var Count=this.Plan.Count-Start-19;
@@ -153,8 +147,7 @@ internal sealed class PortableLocalShadowPages {
         (this.ResidentDraws,this.NextDraws)=(this.NextDraws,this.ResidentDraws);
         return Packet;
     }
-
-    private bool PageMatches(int Slot,Matrix4x4 Projection,ReadOnlySpan<float> DrawIndices,PortableFrame Before,PortableFrame After){
+    private bool PageMatches(int Slot,Matrix4x4 Projection,ReadOnlySpan<float>DrawIndices,PortableFrame Before,PortableFrame After){
         var Page=this.ResidentPages![Slot];
         if(Page.Projection!=Projection||Page.DrawCount!=DrawIndices.Length){return false;}
         for(var I=0;I<DrawIndices.Length;I++){
@@ -164,7 +157,6 @@ internal sealed class PortableLocalShadowPages {
         }
         return true;
     }
-
-    private static void Matrix(Span<float> Data,int Offset,Matrix4x4 Value)=>MemoryMarshal.Write(MemoryMarshal.AsBytes(Data.Slice(Offset,16)),in Value);
-    private static void Write(Span<float> Data,int Offset,Vector4 Value)=>MemoryMarshal.Write(MemoryMarshal.AsBytes(Data.Slice(Offset,4)),in Value);
+    private static void Matrix(Span<float>Data,int Offset,Matrix4x4 Value)=>MemoryMarshal.Write(MemoryMarshal.AsBytes(Data.Slice(Offset,16)),in Value);
+    private static void Write(Span<float>Data,int Offset,Vector4 Value)=>MemoryMarshal.Write(MemoryMarshal.AsBytes(Data.Slice(Offset,4)),in Value);
 }

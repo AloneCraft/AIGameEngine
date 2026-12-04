@@ -2,7 +2,6 @@
 // `Scene` 型を単純名で使っており、共通の祖先である CSharpGameEngine 配下に Scene 名前空間ができると
 // そちらが優先されて CS0118 でビルドが壊れる(実測済み)。
 namespace AIGameEngine.Engine.Core.Authoring;
-
 /// <summary>
 /// Scene DSLの宣言的subsetに対する<b>明示的な脱出口</b>(ADR-0040)。
 ///
@@ -26,5 +25,5 @@ namespace AIGameEngine.Engine.Core.Authoring;
 /// </para>
 /// </summary>
 [AttributeUsage(AttributeTargets.Method,AllowMultiple=false,Inherited=false)]
-public sealed class SceneFactoryAttribute:Attribute {
+public sealed class SceneFactoryAttribute:Attribute{
 }

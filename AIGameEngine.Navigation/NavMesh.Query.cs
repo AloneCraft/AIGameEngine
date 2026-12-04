@@ -4,11 +4,11 @@ namespace AIGameEngine.Navigation;
 /// <see cref="NavMesh.TryFindRoute"/>の結果。<see cref="Points"/>は出発点の次から、目的地(またはそこに一番近い行ける点)までの折れ線の頂点で、
 /// 高さは各多角形の床。<see cref="IsPartial"/>は目的地に着けず、行ける中で一番近い点までの経路であることを示す。
 /// </summary>
-public sealed class NavRoute(IReadOnlyList<Logical.Vector3>Points,bool IsPartial) {
-    public IReadOnlyList<Logical.Vector3>Points { get; }=Points;
-    public bool IsPartial { get; }=IsPartial;
+public sealed class NavRoute(IReadOnlyList<Logical.Vector3>Points,bool IsPartial){
+    public IReadOnlyList<Logical.Vector3>Points{get;}=Points;
+    public bool IsPartial{get;}=IsPartial;
 }
-public sealed partial class NavMesh {
+public sealed partial class NavMesh{
     /// <summary>1セルを分けて座標を持つ細かさ。経路の計算は、この単位の整数だけで行う。</summary>
     private const int SubUnits=16;
     private const int BucketShift=4;
@@ -28,7 +28,7 @@ public sealed partial class NavMesh {
             Counts[Portal.PolygonB]++;
         }
         this.PortalsOfPolygon=new int[this.PolygonArray.Length][];
-        for(var Index=0;Index<Counts.Length;Index++){ this.PortalsOfPolygon[Index]=new int[Counts[Index]]; }
+        for(var Index=0;Index<Counts.Length;Index++){this.PortalsOfPolygon[Index]=new int[Counts[Index]];}
         Array.Clear(Counts);
         for(var Index=0;Index<this.PortalArray.Length;Index++){
             var Portal=this.PortalArray[Index];
@@ -47,7 +47,7 @@ public sealed partial class NavMesh {
             }
         }
         this.BucketPolygons=new int[Lists.Length][];
-        for(var Index=0;Index<Lists.Length;Index++){ this.BucketPolygons[Index]=Lists[Index] is { }List?[.. List]:[]; }
+        for(var Index=0;Index<Lists.Length;Index++){this.BucketPolygons[Index]=Lists[Index]is{}List?[.. List]:[];}
         // 段の高さを、水平のサブ単位に直した値(整数)。床の高さの差を、水平の距離と同じ物差しで測るために使う。
         this.HeightSubUnitsPerStep=LogicalScalar.TryDivide(this.CellHeight*LogicalScalar.FromInt64(SubUnits),this.CellSize,out var Ratio)&&Ratio.TryToScaledInt64(0,out var Rounded)?(int)Math.Clamp(Rounded,1,SubUnits*64):1;
         this.VerticalRangeSteps=LogicalScalar.TryDivide(this.Settings.AgentHeight,this.CellHeight,out var Steps)&&Steps.TryToScaledInt64(0,out var StepCount)?(int)Math.Clamp(StepCount+1,1,1_000_000):1;
@@ -71,7 +71,7 @@ public sealed partial class NavMesh {
         var X=this.ToSubUnits(Point.R,this.Origin.R);
         var Z=this.ToSubUnits(Point.F,this.Origin.F);
         var Step=this.ToSteps(Point.U);
-        if(!this.Nearest(X,Z,Step,this.ProjectionRadiusSubUnits,out Polygon)){ return false; }
+        if(!this.Nearest(X,Z,Step,this.ProjectionRadiusSubUnits,out Polygon)){return false;}
         var Found=this.PolygonArray[Polygon];
         Projected=this.ToWorld(Math.Clamp(X,(long)Found.MinX*SubUnits,(long)Found.MaxX*SubUnits),Math.Clamp(Z,(long)Found.MinZ*SubUnits,(long)Found.MaxZ*SubUnits),Found.Y);
         return true;
@@ -96,9 +96,9 @@ public sealed partial class NavMesh {
                 foreach(var Candidate in this.BucketPolygons[Row*this.BucketColumns+Column]){
                     var Polygon=this.PolygonArray[Candidate];
                     var Rise=Math.Abs(Polygon.Y-Step);
-                    if(Rise>this.VerticalRangeSteps){ continue; }
+                    if(Rise>this.VerticalRangeSteps){continue;}
                     var Horizontal=HorizontalDistanceSquared(Polygon,X,Z);
-                    if(Horizontal>RadiusSquared){ continue; }
+                    if(Horizontal>RadiusSquared){continue;}
                     var Vertical=Rise*this.HeightSubUnitsPerStep;
                     var Distance=Horizontal+Vertical*Vertical;
                     if(Distance<BestDistance||(Distance==BestDistance&&Candidate<Best)){
@@ -120,21 +120,21 @@ public sealed partial class NavMesh {
         return HorizontalDistanceSquared(Polygon,X,Z)+Vertical*Vertical;
     }
     private static long IntegerSquareRoot(long Value){
-        if(Value<=0){ return 0; }
+        if(Value<=0){return 0;}
         var Remainder=(ulong)Value;
         ulong Result=0;
         var Bit=1UL<<62;
-        while(Bit>Remainder){ Bit>>=2; }
+        while(Bit>Remainder){Bit>>=2;}
         while(Bit!=0){
             if(Remainder>=Result+Bit){
                 Remainder-=Result+Bit;
                 Result=(Result>>1)+Bit;
-            } else {
+            }else{
                 Result>>=1;
             }
             Bit>>=2;
         }
-        return (long)Result;
+        return(long)Result;
     }
     private static long Distance(long Ax,long Az,long Bx,long Bz){
         var Dx=Ax-Bx;
@@ -150,7 +150,7 @@ public sealed partial class NavMesh {
         Route=new NavRoute([],false);
         var StartX=this.ToSubUnits(Start.R,this.Origin.R);
         var StartZ=this.ToSubUnits(Start.F,this.Origin.F);
-        if(!this.Nearest(StartX,StartZ,this.ToSteps(Start.U),this.ProjectionRadiusSubUnits,out var StartPolygon)){ return false; }
+        if(!this.Nearest(StartX,StartZ,this.ToSteps(Start.U),this.ProjectionRadiusSubUnits,out var StartPolygon)){return false;}
         var GoalX=this.ToSubUnits(Goal.R,this.Origin.R);
         var GoalZ=this.ToSubUnits(Goal.F,this.Origin.F);
         var GoalStep=this.ToSteps(Goal.U);
@@ -176,7 +176,7 @@ public sealed partial class NavMesh {
         var ClosestDistance=long.MaxValue;
         var Reached=false;
         while(Open.TryPop(out var Current)){
-            if(Closed[Current]){ continue; }
+            if(Closed[Current]){continue;}
             Closed[Current]=true;
             var CurrentDistance=this.DistanceToPointSquared(this.PolygonArray[Current],GoalX,GoalZ,GoalStep);
             if(CurrentDistance<ClosestDistance){
@@ -190,10 +190,10 @@ public sealed partial class NavMesh {
             foreach(var PortalIndex in this.PortalsOfPolygon[Current]){
                 var Portal=this.PortalArray[PortalIndex];
                 var Other=Portal.PolygonA==Current?Portal.PolygonB:Portal.PolygonA;
-                if(Closed[Other]){ continue; }
+                if(Closed[Other]){continue;}
                 // 境のうち、今の位置から目的地への最短の通り方に一番近い点を通るとして、その点までの費用を測る。目的地の多角形に入るときは、目的地までの残りも足す。
                 // (境の真ん中だと、大きな長方形どうしでは遠い側を回る経路を選んでしまう。)
-                var (MiddleX,MiddleZ)=Crossing(Portal,PositionX[Current],PositionZ[Current],GoalAim.X,GoalAim.Z);
+                var(MiddleX,MiddleZ)=Crossing(Portal,PositionX[Current],PositionZ[Current],GoalAim.X,GoalAim.Z);
                 var Entry=Cost[Current]+Distance(PositionX[Current],PositionZ[Current],MiddleX,MiddleZ);
                 long NextCost;
                 long Heuristic;
@@ -204,11 +204,11 @@ public sealed partial class NavMesh {
                     Heuristic=0;
                     NextX=GoalAim.X;
                     NextZ=GoalAim.Z;
-                } else {
+                }else{
                     NextCost=Entry;
                     Heuristic=Distance(MiddleX,MiddleZ,GoalAim.X,GoalAim.Z);
                 }
-                if(Seen[Other]&&NextCost>=Cost[Other]){ continue; }
+                if(Seen[Other]&&NextCost>=Cost[Other]){continue;}
                 Seen[Other]=true;
                 Cost[Other]=NextCost;
                 Parent[Other]=Current;
@@ -225,7 +225,7 @@ public sealed partial class NavMesh {
         List<int>Gates=[];
         for(var Node=End;Node>=0;Node=Parent[Node]){
             Corridor.Add(Node);
-            if(Parent[Node]>=0){ Gates.Add(ParentPortal[Node]); }
+            if(Parent[Node]>=0){Gates.Add(ParentPortal[Node]);}
         }
         Corridor.Reverse();
         Gates.Reverse();
@@ -236,7 +236,7 @@ public sealed partial class NavMesh {
     /// 点<paramref name="Px"/>,<paramref name="Pz"/>から境を通って点<paramref name="Gx"/>,<paramref name="Gz"/>へ行く最短の折れ線が、境を横切る点(境の線分の上)。
     /// 両方が境の同じ側にあるときは、目的地を境の線について折り返した点への直線と交わる所(光の反射と同じ)。サブ単位の整数だけで求める。
     /// </summary>
-    private static (long X,long Z)Crossing(NavPortal Portal,long Px,long Pz,long Gx,long Gz){
+    private static(long X,long Z)Crossing(NavPortal Portal,long Px,long Pz,long Gx,long Gz){
         var Vertical=Portal.X0==Portal.X1;
         // 境の線に垂直な軸を「縦」、沿う軸を「横」として同じ式で解く。
         var Line=(Vertical?(long)Portal.X0:Portal.Z0)*SubUnits;
@@ -251,19 +251,19 @@ public sealed partial class NavMesh {
         var Mirrored=(SideFrom>=0&&SideTo>=0)||(SideFrom<=0&&SideTo<=0)?2*Line-To:To;
         var Along=FromAlong;
         var Run=Mirrored-From;
-        if(Run!=0){ Along=FromAlong+(ToAlong-FromAlong)*(Line-From)/Run; }
+        if(Run!=0){Along=FromAlong+(ToAlong-FromAlong)*(Line-From)/Run;}
         Along=Math.Clamp(Along,Low,High);
         return Vertical?(Line,Along):(Along,Line);
     }
-    private (long X,long Z)Clamp(int Polygon,long X,long Z){
+    private(long X,long Z)Clamp(int Polygon,long X,long Z){
         var Rectangle=this.PolygonArray[Polygon];
-        return (Math.Clamp(X,(long)Rectangle.MinX*SubUnits,(long)Rectangle.MaxX*SubUnits),Math.Clamp(Z,(long)Rectangle.MinZ*SubUnits,(long)Rectangle.MaxZ*SubUnits));
+        return(Math.Clamp(X,(long)Rectangle.MinX*SubUnits,(long)Rectangle.MaxX*SubUnits),Math.Clamp(Z,(long)Rectangle.MinZ*SubUnits,(long)Rectangle.MaxZ*SubUnits));
     }
     /// <summary>
     /// 回廊の境を、出発点から目的地へ引っ張って、角だけの折れ線にする(Mikko Mononen の simple stupid funnel)。座標はサブ単位の整数なので、面積の符号の判定は厳密。
     /// 面積の符号は Detour の dtTriArea2D と同じで、軸は R が右、F が上(数学の向き。+R へ進むとき、左は +F の側)。歩く向きに対して左・右の端を境から決める。
     /// </summary>
-    private List<Logical.Vector3> Straighten(List<int>Corridor,List<int>Gates,(long X,long Z)Begin,(long X,long Z)End){
+    private List<Logical.Vector3>Straighten(List<int>Corridor,List<int>Gates,(long X,long Z)Begin,(long X,long Z)End){
         List<Logical.Vector3>Points=[];
         var Last=Corridor[^1];
         if(Gates.Count==0){
@@ -290,7 +290,7 @@ public sealed partial class NavMesh {
             if(Portal.X0==Portal.X1){
                 // +R へ進むとき、左は F の大きい側(2つ目の端)。-R へ進むなら逆。
                 FirstIsLeft=Entered.MinX!=Portal.X0;
-            } else {
+            }else{
                 // +F へ進むとき、左は R の小さい側(1つ目の端)。-F へ進むなら逆。
                 FirstIsLeft=Entered.MinZ==Portal.Z0;
             }
@@ -311,13 +311,13 @@ public sealed partial class NavMesh {
         var Guard=0;
         var Limit=64+8*Total*Total;
         for(var Index=1;Index<Total;Index++){
-            if(++Guard>Limit){ break; }
+            if(++Guard>Limit){break;}
             if(Area(ApexX,ApexZ,CurrentRightX,CurrentRightZ,RightX[Index],RightZ[Index])<=0){
                 if((ApexX==CurrentRightX&&ApexZ==CurrentRightZ)||Area(ApexX,ApexZ,CurrentLeftX,CurrentLeftZ,RightX[Index],RightZ[Index])>0){
                     CurrentRightX=RightX[Index];
                     CurrentRightZ=RightZ[Index];
                     RightIndex=Index;
-                } else {
+                }else{
                     AddPoint(Points,this.ToWorld(CurrentLeftX,CurrentLeftZ,Height[LeftIndex]));
                     ApexX=CurrentLeftX;
                     ApexZ=CurrentLeftZ;
@@ -334,7 +334,7 @@ public sealed partial class NavMesh {
                     CurrentLeftX=LeftX[Index];
                     CurrentLeftZ=LeftZ[Index];
                     LeftIndex=Index;
-                } else {
+                }else{
                     AddPoint(Points,this.ToWorld(CurrentRightX,CurrentRightZ,Height[RightIndex]));
                     ApexX=CurrentRightX;
                     ApexZ=CurrentRightZ;
@@ -352,12 +352,12 @@ public sealed partial class NavMesh {
     }
     /// <summary>同じ点が続くときは足さない(最後の境が折れ線の最後の点と重なる場合)。</summary>
     private static void AddPoint(List<Logical.Vector3>Points,Logical.Vector3 Point){
-        if(Points.Count==0||Points[^1]!=Point){ Points.Add(Point); }
+        if(Points.Count==0||Points[^1]!=Point){Points.Add(Point);}
     }
     /// <summary>三角形(a,b,c)の面積の2倍の符号つきの値(Detour の dtTriArea2D と同じ)。</summary>
     private static long Area(long Ax,long Az,long Bx,long Bz,long Cx,long Cz)=>(Cx-Ax)*(Bz-Az)-(Bx-Ax)*(Cz-Az);
     /// <summary>(費用, 多角形の番号)の小さい順に取り出す二分ヒープ。費用が同じなら番号の小さい方が先で、順序は決定的。</summary>
-    private sealed class MinHeap {
+    private sealed class MinHeap{
         private long[]Keys=new long[64];
         private int[]Values=new int[64];
         private int Count;
@@ -369,7 +369,7 @@ public sealed partial class NavMesh {
             var Index=this.Count++;
             while(Index>0){
                 var Parent=(Index-1)/2;
-                if(!Less(Key,Value,this.Keys[Parent],this.Values[Parent])){ break; }
+                if(!Less(Key,Value,this.Keys[Parent],this.Values[Parent])){break;}
                 this.Keys[Index]=this.Keys[Parent];
                 this.Values[Index]=this.Values[Parent];
                 Index=Parent;
@@ -379,16 +379,16 @@ public sealed partial class NavMesh {
         }
         public bool TryPop(out int Value){
             Value=-1;
-            if(this.Count==0){ return false; }
+            if(this.Count==0){return false;}
             Value=this.Values[0];
             var Key=this.Keys[--this.Count];
             var Last=this.Values[this.Count];
             var Index=0;
             while(true){
                 var Child=Index*2+1;
-                if(Child>=this.Count){ break; }
-                if(Child+1<this.Count&&Less(this.Keys[Child+1],this.Values[Child+1],this.Keys[Child],this.Values[Child])){ Child++; }
-                if(!Less(this.Keys[Child],this.Values[Child],Key,Last)){ break; }
+                if(Child>=this.Count){break;}
+                if(Child+1<this.Count&&Less(this.Keys[Child+1],this.Values[Child+1],this.Keys[Child],this.Values[Child])){Child++;}
+                if(!Less(this.Keys[Child],this.Values[Child],Key,Last)){break;}
                 this.Keys[Index]=this.Keys[Child];
                 this.Values[Index]=this.Values[Child];
                 Index=Child;

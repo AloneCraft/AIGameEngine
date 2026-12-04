@@ -1,7 +1,5 @@
 using AIGameEngine.Entities;
-
 namespace AIGameEngine.Entities.Tests;
-
 /// <summary>
 /// Scene DSLの型がランタイムで持つべき性質(ADR-0040)。
 ///
@@ -19,23 +17,17 @@ namespace AIGameEngine.Entities.Tests;
 /// </para>
 /// </summary>
 #pragma warning disable SCENE114
-public sealed class SceneDslTypeSpec {
-    [Fact]
-    public void ConstructingANodeAtRuntimeThrows(){
-        Assert.Throws<NotSupportedException>(static ()=>new Node());
+public sealed class SceneDslTypeSpec{
+    [Fact]public void ConstructingANodeAtRuntimeThrows(){
+        Assert.Throws<NotSupportedException>(static()=>new Node());
     }
-
-    [Fact]
-    public void ObjectInitializerSyntaxAlsoThrowsBecauseItCallsTheConstructor(){
+    [Fact]public void ObjectInitializerSyntaxAlsoThrowsBecauseItCallsTheConstructor(){
         // フィールド初期化子(Components/Children)はコンストラクター本体より前に走るが、
         // 例外はそのあと必ず投げられる。
-        Assert.Throws<NotSupportedException>(static ()=>new Node { Name="Anything" });
+        Assert.Throws<NotSupportedException>(static()=>new Node{Name="Anything"});
     }
-
-    [Fact]
-    public void TheThrownMessagePointsAtTheSupportedApi(){
-        NotSupportedException Failure=Assert.Throws<NotSupportedException>(static ()=>new Node());
-
+    [Fact]public void TheThrownMessagePointsAtTheSupportedApi(){
+        NotSupportedException Failure=Assert.Throws<NotSupportedException>(static()=>new Node());
         Assert.Contains("InstantiateScene",Failure.Message,StringComparison.Ordinal);
     }
 }

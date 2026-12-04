@@ -87,9 +87,9 @@ internal static class 旧名の書き換え{
     }
     private static string 残り(string[]部分,int 長さ){
         if(長さ==部分.Length){
-            return "";
+            return"";
         }
-        return "."+string.Join(".",部分,長さ,部分.Length-長さ);
+        return"."+string.Join(".",部分,長さ,部分.Length-長さ);
     }
     /// <summary>旧名前空間の型のうち本文で使っているものの行き先。使っている型が無ければ、いちばん多くの型が移った名前空間。</summary>
     private static IEnumerable<string>行き先(string 旧名前空間,HashSet<string>使う名前){

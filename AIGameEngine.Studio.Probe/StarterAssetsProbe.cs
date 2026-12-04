@@ -5,15 +5,13 @@ using Microsoft.UI.Xaml.Automation.Peers;
 using Microsoft.UI.Xaml.Automation.Provider;
 using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Media;
-
-internal sealed partial class StarterAssetsProbe(WorkspaceOptions Options,string Game,bool Course=false,string? FabSource=null,string? BlenderSource=null,bool Media=false):Application {
-    private Window? Window;
-
+internal sealed partial class StarterAssetsProbe(WorkspaceOptions Options,string Game,bool Course=false,string?FabSource=null,string?BlenderSource=null,bool Media=false):Application{
+    private Window?Window;
     protected override void OnLaunched(LaunchActivatedEventArgs Args){
         this.Resources.MergedDictionaries.Add(new XamlControlsResources());
         var Page=new StudioPage(Options,Game);
         this.Window=new Window{Content=Page};
-        Page.Loaded+=async (_,_)=>{
+        Page.Loaded+=async(_,_)=>{
             try{
                 if(Media){
                     await VerifyMedia(Page,Options,Game);
@@ -27,7 +25,7 @@ internal sealed partial class StarterAssetsProbe(WorkspaceOptions Options,string
                     await VerifyFab(Page,Options,Game,FabSource);
                     return;
                 }
-                T Find<T>(string Name) where T:FrameworkElement=>(T)Page.FindName(Name);
+                T Find<T>(string Name)where T:FrameworkElement=>(T)Page.FindName(Name);
                 void Click(Button Button)=>((IInvokeProvider)new ButtonAutomationPeer(Button)).Invoke();
                 using var Timeout=new CancellationTokenSource(TimeSpan.FromSeconds(30));
                 var Workspace=Options.Open();
@@ -42,7 +40,7 @@ internal sealed partial class StarterAssetsProbe(WorkspaceOptions Options,string
                 ((IToggleProvider)new ToggleButtonAutomationPeer(Toggle)).Toggle();
                 await Task.Yield();
                 var Tree=Find<StackPanel>("AssetTree");
-                IEnumerable<Button> Rows()=>Tree.Children.OfType<StackPanel>().SelectMany(Group=>Group.Children.OfType<Button>());
+                IEnumerable<Button>Rows()=>Tree.Children.OfType<StackPanel>().SelectMany(Group=>Group.Children.OfType<Button>());
                 Button Row(string Label)=>Rows()
                     .Single(Button=>AutomationProperties.GetName(Button)==Label);
                 foreach(var RowTemplate in Workspace.Templates){
@@ -52,7 +50,7 @@ internal sealed partial class StarterAssetsProbe(WorkspaceOptions Options,string
                     async Task SelectTemplate(string TargetTemplate,string Name){
                         var Level=Path.GetFileNameWithoutExtension(Workspace.TemplateStartupScene(TargetTemplate));
                         Click(Row(TargetTemplate+" · "+Level));
-                        T? Popup<T>(Func<T,bool> Match) where T:DependencyObject=>
+                        T?Popup<T>(Func<T,bool>Match)where T:DependencyObject=>
                             VisualTreeHelper.GetOpenPopupsForXamlRoot(Page.XamlRoot).SelectMany(Popup=>Descendants(Popup.Child)).OfType<T>().FirstOrDefault(Match);
                         while(Popup<ComboBox>(Box=>Equals(Box.Header,"開く既存ゲーム"))==null){await Task.Delay(40,Timeout.Token);}
                         Popup<ComboBox>(Box=>Equals(Box.Header,"開く既存ゲーム"))!.SelectedItem=Name;
@@ -61,7 +59,6 @@ internal sealed partial class StarterAssetsProbe(WorkspaceOptions Options,string
                         while(!Equals(Find<ComboBox>("GamesBox").SelectedItem,Name)||
                             Find<TextBlock>("ViewportTitle").Text!=Level){await Task.Delay(40,Timeout.Token);}
                     }
-
                     await SelectTemplate("TopDown","Starter Assets Probe");
                     await SelectTemplate("FirstPerson",Game);
                     Console.WriteLine("素材一覧から別テンプレートの既存ゲームを選び、TopDown と FirstPerson の起動レベルを開きました。");
@@ -118,26 +115,23 @@ internal sealed partial class StarterAssetsProbe(WorkspaceOptions Options,string
                         throw new InvalidDataException("素材の差し替えで保存済みシーンまたは素材参照が変化しました。");
                     }
                     Console.WriteLine("同じカタログパスに置き換え保存し、メッシュ実データの更新と保存済みシーン・素材 ID・参照の維持を確認しました。");
-
-                    async Task<string> WaitForReplacement(){
+                    async Task<string>WaitForReplacement(){
                         while(true){
                             var Asset=Workspace.ImportedAssets(Game).FirstOrDefault(Asset=>Asset.Path==SourcePath);
                             if(Place.IsEnabled&&Find<TextBlock>("AssetDetail").Text.Contains(SourcePath,StringComparison.Ordinal)&&
-                                Asset?.Children.FirstOrDefault(Child=>Child.AssetPath!=null)?.AssetPath is { } Relative){
+                                Asset?.Children.FirstOrDefault(Child=>Child.AssetPath!=null)?.AssetPath is{}Relative){
                                 return Path.Combine(Workspace.GameDirectory(Game),Relative);
                             }
                             await Task.Delay(80,Timeout.Token);
                         }
                     }
                 }
-            }catch(Exception Error){Console.Error.WriteLine(Error);Environment.ExitCode=1;}
-            finally{Page.Stop();this.Exit();}
+            }catch(Exception Error){Console.Error.WriteLine(Error);Environment.ExitCode=1;}finally{Page.Stop();this.Exit();}
         };
         this.Window.Activate();
     }
-
     private static async Task VerifyFab(StudioPage Page,WorkspaceOptions Options,string Game,string SourcePath){
-        T Find<T>(string Name) where T:FrameworkElement=>(T)Page.FindName(Name);
+        T Find<T>(string Name)where T:FrameworkElement=>(T)Page.FindName(Name);
         void Click(Button Button)=>((IInvokeProvider)new ButtonAutomationPeer(Button)).Invoke();
         using var Timeout=new CancellationTokenSource(TimeSpan.FromSeconds(75));
         var Workspace=Options.Open();
@@ -149,7 +143,7 @@ internal sealed partial class StarterAssetsProbe(WorkspaceOptions Options,string
         var Tree=Find<StackPanel>("AssetTree");
         var SourceName=Path.GetFileName(SourcePath);
         await OpenFabFile(Path.GetDirectoryName(SourcePath)!,SourceName);
-        AssetSource? Source=null;
+        AssetSource?Source=null;
         await WaitUntil(()=>(Source=Workspace.ImportedAssets(Game).FirstOrDefault(Asset=>Asset.Path==SourcePath))!=null);
         var Mesh=Source!.Children.First(Asset=>Asset.AssetPath!=null);
         var Group=Tree.Children.OfType<Expander>().Single(Item=>Item.Header?.ToString()?.StartsWith(SourceName+" ·",StringComparison.Ordinal)==true);
@@ -168,7 +162,6 @@ internal sealed partial class StarterAssetsProbe(WorkspaceOptions Options,string
             throw new InvalidDataException("Fab から選んだ子メッシュが保存済みシーンにありません。");
         }
         Console.WriteLine($"Fab の書き出しフォルダーから {Source.Path} を選び、{Mesh.Name} をプレビュー・配置し、保存・再読込しました。");
-
         var MissingFolder=Directory.CreateDirectory(Path.Combine(Options.Games,".fab-missing-dependency")).FullName;
         var BrokenName="MissingDependency.gltf";
         var BrokenPath=Path.Combine(MissingFolder,BrokenName);
@@ -181,7 +174,6 @@ internal sealed partial class StarterAssetsProbe(WorkspaceOptions Options,string
             throw new InvalidDataException("依存ファイルがない Fab アセットが登録されたか、既存シーンが変更されました。");
         }
         Console.WriteLine("不足した Fab 依存ファイルを Studio に表示し、既存シーンと素材登録を保護しました。"+Environment.NewLine+Status.Text);
-
         async Task OpenFabFile(string Folder,string Name){
             Click(Find<Button>("FabButton"));
             var Secondary=await Popup<Button>(Button=>Equals(Button.Content,"書き出しフォルダー")&&Button.IsEnabled&&Button.IsLoaded);
@@ -191,13 +183,13 @@ internal sealed partial class StarterAssetsProbe(WorkspaceOptions Options,string
             (await Popup<ListView>(List=>List.Items.Contains(Name))).SelectedItem=Name;
             Click(await Popup<Button>(Button=>Equals(Button.Content,"取り込む")&&Button.IsEnabled));
         }
-        async Task<T> Popup<T>(Func<T,bool> Match) where T:DependencyObject{
-            T? Result=null;
+        async Task<T>Popup<T>(Func<T,bool>Match)where T:DependencyObject{
+            T?Result=null;
             await WaitUntil(()=>(Result=VisualTreeHelper.GetOpenPopupsForXamlRoot(Page.XamlRoot)
                 .SelectMany(Popup=>Descendants(Popup.Child)).OfType<T>().FirstOrDefault(Match))!=null);
             return Result!;
         }
-        async Task WaitUntil(Func<bool> Ready){
+        async Task WaitUntil(Func<bool>Ready){
             while(!Ready()){
                 if(Timeout.IsCancellationRequested){throw new TimeoutException("Fab の操作を確認できません。 "+Status.Text+" · "+string.Join(", ",VisualTreeHelper.GetOpenPopupsForXamlRoot(Page.XamlRoot)
                     .SelectMany(Popup=>Descendants(Popup.Child)).OfType<Control>().Select(Item=>Item.GetType().Name+"/"+Item.Name+"/"+(Item as Button)?.Content)));}
@@ -205,8 +197,7 @@ internal sealed partial class StarterAssetsProbe(WorkspaceOptions Options,string
             }
         }
     }
-
-    private static IEnumerable<DependencyObject> Descendants(DependencyObject? Root){
+    private static IEnumerable<DependencyObject>Descendants(DependencyObject?Root){
         if(Root==null){yield break;}
         yield return Root;
         for(var Index=0;Index<VisualTreeHelper.GetChildrenCount(Root);Index++){

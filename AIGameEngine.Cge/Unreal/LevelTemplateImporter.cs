@@ -4,13 +4,13 @@ using AIGameEngine.Import.Gltf;
 using static AIGameEngine.Cge.Unreal.SceneSourceFormatting;
 namespace AIGameEngine.Cge.Unreal;
 /// <summary>テンプレートが生成するレベルシーンとアセットカタログで使う名前（名前空間、クラス名、生成コメントのテキスト）。</summary>
-internal sealed class LevelNames(string Namespace,string LevelClass,string AssetsClass,string TemplateName,string RunScript) {
-    internal string Namespace { get; }=Namespace;
-    internal string LevelClass { get; }=LevelClass;
-    internal string AssetsClass { get; }=AssetsClass;
-    internal string TemplateName { get; }=TemplateName;
-    internal string RunScript { get; }=RunScript;
-    internal static LevelNames ThirdPerson { get; }=new("CgeThirdPerson.Scenes","Lvl_ThirdPerson","ThirdPersonAssets","ThirdPerson","Scripts/UnrealExport/run_export_thirdperson.cmd");
+internal sealed class LevelNames(string Namespace,string LevelClass,string AssetsClass,string TemplateName,string RunScript){
+    internal string Namespace{get;}=Namespace;
+    internal string LevelClass{get;}=LevelClass;
+    internal string AssetsClass{get;}=AssetsClass;
+    internal string TemplateName{get;}=TemplateName;
+    internal string RunScript{get;}=RunScript;
+    internal static LevelNames ThirdPerson{get;}=new("CgeThirdPerson.Scenes","Lvl_ThirdPerson","ThirdPersonAssets","ThirdPerson","Scripts/UnrealExport/run_export_thirdperson.cmd");
     internal static LevelNames For(string Template,string Level)=>new($"Cge{Template}.Scenes",Level,$"{Template}Assets",Template,"Scripts/UnrealExport/run_export_level.cmd "+Template);
 }
 /// <summary>
@@ -18,7 +18,7 @@ internal sealed class LevelNames(string Namespace,string LevelClass,string Asset
 /// (FirstPerson、TopDown)。生成したC#はrun_export_level.cmdが続けて<c>SceneJson.Cli convert</c>でシーンJSONへ変換する(ADR-0070)。
 /// キャラクターは手書きで、UEのBlueprintのダンプ(dump_blueprint.py)を参照して作る。
 /// </summary>
-internal static class LevelTemplateImporter {
+internal static class LevelTemplateImporter{
     internal static int Run(string[]Arguments){
         if(Arguments.Length!=4){
             Console.Error.WriteLine("Usage: Cge unreal level <manifest.json> <template-project-directory> <TemplateName> <LevelName>");
@@ -27,13 +27,13 @@ internal static class LevelTemplateImporter {
         var ManifestPath=Path.GetFullPath(Arguments[0]);
         var TemplateDirectory=Path.GetFullPath(Arguments[1]);
         var Names=LevelNames.For(Arguments[2],Arguments[3]);
-        var Manifest=JsonSerializer.Deserialize<ThirdPersonManifest>(File.ReadAllText(ManifestPath),new JsonSerializerOptions { PropertyNameCaseInsensitive=true })
+        var Manifest=JsonSerializer.Deserialize<ThirdPersonManifest>(File.ReadAllText(ManifestPath),new JsonSerializerOptions{PropertyNameCaseInsensitive=true})
             ??throw new InvalidOperationException($"Could not deserialize '{ManifestPath}'.");
         if(Manifest.Version!=4){
             throw new InvalidOperationException($"Unsupported level manifest version {Manifest.Version}; run Scripts/UnrealExport/run_export_level.cmd.");
         }
         var Result=GltfImporter.ImportScene(Manifest.StagingGlb);
-        if(!Result.Success||Result.Scene is not{ }Scene){
+        if(!Result.Success||Result.Scene is not{}Scene){
             throw new InvalidOperationException(string.Join(Environment.NewLine,Result.Diagnostics));
         }
         var Lighting=Manifest.Lighting??throw new InvalidOperationException("The manifest has no lighting section; re-run the Unreal export.");
@@ -44,7 +44,7 @@ internal static class LevelTemplateImporter {
                 throw new InvalidOperationException($"The staging GLB has no mesh node named '{Actor.Label}'.");
             }
         }
-        ImportedSceneNode[]DirectionalNodes=[.. Scene.Nodes.Where(Node=>Node.LightIndex is int Index&&Scene.Lights[Index] is ImportedDirectionalLight)];
+        ImportedSceneNode[]DirectionalNodes=[.. Scene.Nodes.Where(Node=>Node.LightIndex is int Index&&Scene.Lights[Index]is ImportedDirectionalLight)];
         if(DirectionalNodes.Length!=1){
             throw new InvalidOperationException($"Expected one directional light node, found {DirectionalNodes.Length}.");
         }

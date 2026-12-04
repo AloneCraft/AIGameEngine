@@ -1,19 +1,17 @@
 using System.Numerics;
-
 namespace AIGameEngine.Engine.Rendering;
-
 /// <summary>
 /// Omni のメートル単位の Smooth 放射曲線。<c>G(r) = log2(1 + r / T)</c>。視点付近では線形（傾き <c>1 / (T ln 2)</c>）、遷移距離
 /// <c>T</c> を超えると対数になる。そのため32ビット深度でも、ミリメートルから Q64.64 の範囲まで相対解像度をほぼ一定に保てる。Stage シェーダーの <c>RadialG</c> も同
 /// じ式を評価する。この型はその CPU 定義であり、テスト時の正解基準でもある。
 /// </summary>
-public readonly record struct RadialDepthCurve {
+public readonly record struct RadialDepthCurve{
     public const float DefaultTransitionMeters=1f;
     private RadialDepthCurve(float TransitionMeters){
         this.TransitionMeters=TransitionMeters;
     }
     /// <summary>曲線が線形から対数へ切り替わる距離。</summary>
-    public float TransitionMeters { get; }
+    public float TransitionMeters{get;}
     public static RadialDepthCurve Default=>new(DefaultTransitionMeters);
     public static bool IsValidTransition(float TransitionMeters)=>float.IsFinite(TransitionMeters)&&TransitionMeters>0f;
     public static bool TryCreate(float TransitionMeters,out RadialDepthCurve Curve){
@@ -38,7 +36,7 @@ public readonly record struct RadialDepthCurve {
         float S;
         if(X<0.41421356f){
             S=X/(2f+X);
-        } else {
+        }else{
             var Bits=BitConverter.SingleToUInt32Bits(1f+X);
             Exponent=(int)(Bits>>23)-127;
             var M=BitConverter.UInt32BitsToSingle((Bits&0x007FFFFFu)|0x3F800000u);
@@ -53,10 +51,8 @@ public readonly record struct RadialDepthCurve {
         return Exponent+Series*1.4426950f;
     }
 }
-
 /// <summary>放射ビューがビュープロジェクション行列として渡された場合（エディターのカメラ、M0100）、行列以外に必要な情報。垂直視野角、クリップ範囲、遷移距離を保持する。描画範囲の決定には引き続き行列を使う。</summary>
 public readonly record struct RadialViewParameters(float FovYRadians,float NearZ,float FarZ,float TransitionMeters=RadialDepthCurve.DefaultTransitionMeters);
-
 /// <summary>
 /// 保守的な放射ラスタ深度 <c>max(Limit − Slope / w, 0)</c>（w はビュー深度）。放射ビューの符号化深度に接する双曲線として距離全体でその下側に位置する（ADR-0076）
 /// 。放射ピクセルシェーダーが SV_DepthGreaterEqual を宣言できるため、ハードウェアは隠れたフラグメントを早期に除外できる。
@@ -65,9 +61,8 @@ public readonly record struct RadialConservativeDepth(float Limit,float Slope){
     /// <summary><paramref name="ViewDepth"/> におけるラスタ深度。ラスタライザーと同様、ゼロで下限処理する。</summary>
     public float At(float ViewDepth)=>MathF.Max(this.Limit-this.Slope/ViewDepth,0f);
 }
-
 /// <summary>カメラから放射ビューが導出するすべての情報（M0099）。深度正規化係数、フラグメントごとに保持する遠平面、逆行列を使う描画パス用の有限ビュープロジェクション行列、観測者ビュー用の圧縮後ワールド半径を含む。</summary>
-public readonly record struct RadialDepthProjection {
+public readonly record struct RadialDepthProjection{
     /// <summary>1未満で最大の float。ジオメトリがクリア済み深度に達しないため、空の合成描画を維持できる。</summary>
     public const float MaximumDepth=0.99999994f;
     /// <summary>補助遠平面と近平面の比。float で行列の可逆性を保つ。</summary>
@@ -83,20 +78,20 @@ public readonly record struct RadialDepthProjection {
         this.AuxiliaryNearZ=MathF.Max(NearZ,MathF.Min(AuxiliaryNearFloorMeters,FarZ*0.5f));
         this.AuxiliaryFarZ=MathF.Min(FarZ,this.AuxiliaryNearZ*AuxiliaryDepthRatio);
     }
-    public RadialDepthCurve Curve { get; }
-    public float NearZ { get; }
+    public RadialDepthCurve Curve{get;}
+    public float NearZ{get;}
     /// <summary>カメラの遠平面。float ではラスタ遠平面が無限大になるため、フラグメントごとに適用する。</summary>
-    public float FarZ { get; }
+    public float FarZ{get;}
     /// <summary>放射ビューのフラグメントを破棄する物理ビュー深度。<see cref="FarZ"/> に1/1024を加えた値とし、丸め誤差によって投影行列自身の遠平面が保持したフラグメントまで除去されないようにする。</summary>
     public float FarDiscardDepth=>this.FarZ*(1f+1f/1024f);
     /// <summary>視点から遠平面の角までの距離。表示可能範囲内で最も遠い点を表す。</summary>
-    public float FrustumCornerDistance { get; }
+    public float FrustumCornerDistance{get;}
     /// <summary><c>1 / G(FrustumCornerDistance)</c>。深度は <c>G(r)</c> にこの値を掛ける。</summary>
-    public float InverseMaximumG { get; }
+    public float InverseMaximumG{get;}
     /// <summary>空の方向、太陽カスケード、AO の前処理に渡すビュープロジェクションの近平面。</summary>
-    public float AuxiliaryNearZ { get; }
+    public float AuxiliaryNearZ{get;}
     /// <summary>そのビュープロジェクションの遠平面。<c>min(FarZ, AuxiliaryNearZ · 65536)</c>。</summary>
-    public float AuxiliaryFarZ { get; }
+    public float AuxiliaryFarZ{get;}
     /// <summary>
     /// <paramref name="TangentViewDepth"/> において符号化深度に接する、保守的なラスタ深度（ビュー範囲に収め、NaN の場合は近平面を使う）。<c>a − b/w</c>
     /// の双曲線を <c>G(w)/G(rMax)</c> に w0 で接するようにすると、w > 0 のすべての範囲でその下側に留まる。これは <c>w²/(T + w)</c> が単調増加し、2つの式の差

@@ -2,24 +2,20 @@ using AIGameEngine.Authoring;
 using AIGameEngine.Studio;
 using Microsoft.UI.Xaml.Automation.Peers;
 using Microsoft.UI.Xaml.Automation.Provider;
-
-internal sealed class FirstPersonCourseDebuggerProbe(WorkspaceOptions Options):Application {
+internal sealed class FirstPersonCourseDebuggerProbe(WorkspaceOptions Options):Application{
     private const string Game="FirstPerson Course",FileName="Gameplay/CheckpointCourse.cs";
-    private Window? Host;
+    private Window?Host;
     protected override void OnLaunched(LaunchActivatedEventArgs Args){
         Resources.MergedDictionaries.Add(new XamlControlsResources());
         var Page=new StudioPage(Options,Game);
         Host=new Window{Content=Page};
-        Page.Loaded+=async (_,_)=>{
-            try{await Verify(Page);}
-            catch(Exception Error){Console.Error.WriteLine(Error);Environment.ExitCode=1;}
-            finally{Page.Stop();Exit();}
+        Page.Loaded+=async(_,_)=>{
+            try{await Verify(Page);}catch(Exception Error){Console.Error.WriteLine(Error);Environment.ExitCode=1;}finally{Page.Stop();Exit();}
         };
         Host.Activate();
     }
-
     private async Task Verify(StudioPage Page){
-        T Find<T>(string Name) where T:FrameworkElement=>(T)Page.FindName(Name);
+        T Find<T>(string Name)where T:FrameworkElement=>(T)Page.FindName(Name);
         void Click(string Name)=>((IInvokeProvider)new ButtonAutomationPeer(Find<Button>(Name))).Invoke();
         Find<CheckBox>("Audio").IsChecked=false;
         Find<ListView>("Files").SelectedItem=FileName;
@@ -32,7 +28,7 @@ internal sealed class FirstPersonCourseDebuggerProbe(WorkspaceOptions Options):A
         var PreviousSaveDirectory=Environment.GetEnvironmentVariable("CGE_GAME_SAVE_DIRECTORY");
         const string Assignment="Course.Finished=true;";
         const string Stop="if(State.World.TrySetComponent(Parent.Entity,Course)){";
-        int Anchor(string Text,string Needle)=>Text.IndexOf(Needle,StringComparison.Ordinal) is >=0 and var Offset
+        int Anchor(string Text,string Needle)=>Text.IndexOf(Needle,StringComparison.Ordinal)is>=0 and var Offset
             ?Offset:throw new InvalidDataException("チェックポイントの C# が見つかりません。 "+Needle);
         var Member=Anchor(Original,Assignment)+"Course.".Length;
         var Location=Find<TextBlock>("DebugLocation");
@@ -64,8 +60,7 @@ internal sealed class FirstPersonCourseDebuggerProbe(WorkspaceOptions Options):A
             var Latest=Workspace.Read(Game,FileName);
             if(Latest.Revision==SourceRevision&&Latest.Text!=Source.Text){Workspace.Save(Game,FileName,Source.Text,Latest.Revision);}
         }
-
-        async Task<int> StopAndInspect(string Expression,int Expected){
+        async Task<int>StopAndInspect(string Expression,int Expected){
             Environment.SetEnvironmentVariable("CGE_GAME_SAVE_DIRECTORY",Path.Combine(SaveRoot,Expected.ToString()));
             var Offset=Anchor(Code.Text,Stop);
             var Line=Code.Text[..Offset].ReplaceLineEndings("\n").Count(Character=>Character=='\n')+1;
@@ -101,8 +96,7 @@ internal sealed class FirstPersonCourseDebuggerProbe(WorkspaceOptions Options):A
             }
             return Line;
         }
-
-        async Task Until(Func<bool> Condition,int Seconds){
+        async Task Until(Func<bool>Condition,int Seconds){
             var End=DateTime.UtcNow.AddSeconds(Seconds);
             while(!Condition()){
                 if(DateTime.UtcNow>=End){throw new TimeoutException(Location.Text+" / "+Value.Text+" / "+Find<TextBlock>("Status").Text);}

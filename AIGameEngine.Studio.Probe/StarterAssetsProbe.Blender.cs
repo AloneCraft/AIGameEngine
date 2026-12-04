@@ -5,10 +5,9 @@ using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Automation.Peers;
 using Microsoft.UI.Xaml.Automation.Provider;
 using Microsoft.UI.Xaml.Controls.Primitives;
-
-internal sealed partial class StarterAssetsProbe {
+internal sealed partial class StarterAssetsProbe{
     private static async Task VerifyBlender(StudioPage Page,WorkspaceOptions Options,string Game,string SourcePath){
-        T Find<T>(string Name) where T:FrameworkElement=>(T)Page.FindName(Name);
+        T Find<T>(string Name)where T:FrameworkElement=>(T)Page.FindName(Name);
         void Click(Button Button)=>((IInvokeProvider)new ButtonAutomationPeer(Button)).Invoke();
         using var Timeout=new CancellationTokenSource(TimeSpan.FromMinutes(4));
         var Workspace=Options.Open();
@@ -22,11 +21,11 @@ internal sealed partial class StarterAssetsProbe {
         Find<CheckBox>("Audio").IsChecked=false;
         ((IToggleProvider)new ToggleButtonAutomationPeer(Find<ToggleButton>("AssetLibraryToggle"))).Toggle();
         var SourceName=Path.GetFileName(SourcePath);
-        Button? SourceRow()=>Tree.Children.OfType<StackPanel>().SelectMany(Group=>Group.Children.OfType<Button>())
+        Button?SourceRow()=>Tree.Children.OfType<StackPanel>().SelectMany(Group=>Group.Children.OfType<Button>())
             .FirstOrDefault(Button=>AutomationProperties.GetName(Button)==SourceName);
         await WaitUntil(()=>SourceRow()!=null);
         Click(SourceRow()!);
-        Expander? ImportedGroup()=>Tree.Children.OfType<Expander>().FirstOrDefault(Group=>
+        Expander?ImportedGroup()=>Tree.Children.OfType<Expander>().FirstOrDefault(Group=>
             Group.Header?.ToString()?.StartsWith(SourceName+" · 最新",StringComparison.Ordinal)==true);
         await WaitUntil(()=>ImportedGroup()!=null);
         var Source=Workspace.ImportedAssets(Game).Single(Asset=>Asset.Path==SourcePath);
@@ -60,7 +59,7 @@ internal sealed partial class StarterAssetsProbe {
         await WaitUntil(()=>Edit.IsEnabled&&Edit.Visibility==Visibility.Visible);
         Click(Edit);
         await WaitUntil(()=>File.Exists(SourcePath+".edit-proof")&&!File.ReadAllBytes(ModelPath(Selected)).SequenceEqual(OldSelected)&&
-            ImportedGroup()!=null&&Positions(SelectedNode) is {Length:>0} Updated&&!Updated.SequenceEqual(OldGeometry));
+            ImportedGroup()!=null&&Positions(SelectedNode)is{Length:>0}Updated&&!Updated.SequenceEqual(OldGeometry));
         var After=Options.Open().Read(Game,Scene);
         var Current=Workspace.ImportedAssets(Game).Single(Asset=>Asset.Path==SourcePath);
         var Proof=File.ReadAllText(SourcePath+".edit-proof");
@@ -72,16 +71,15 @@ internal sealed partial class StarterAssetsProbe {
         }
         Console.WriteLine("配置済みの Shared Instance を Blender で選択・変更・保存し、Studio のビューポートに渡す幾何の更新、両 Entity と素材 ID・配置・参照の維持、Shared Base の形状維持を確認しました。");
         Console.WriteLine(Proof);
-
-        (float X,float Y,float Z)[] Positions(string Id){
+        (float X,float Y,float Z)[]Positions(string Id){
             var Geometry=typeof(StudioPage).GetField("SceneGeometry",BindingFlags.Instance|BindingFlags.NonPublic)!.GetValue(Page);
-            if(Geometry==null){return [];}
+            if(Geometry==null){return[];}
             var Type=Geometry.GetType();
             var Nodes=(string[])Type.GetProperty("Nodes")!.GetValue(Geometry)!;
             var Points=(float[])Type.GetProperty("Vertices")!.GetValue(Geometry)!;
             var Stride=(int)Type.GetField("VertexStride",BindingFlags.Static|BindingFlags.NonPublic)!.GetRawConstantValue()!;
             var NodeIndex=Array.IndexOf(Nodes,Id);
-            if(NodeIndex<0){return [];}
+            if(NodeIndex<0){return[];}
             var Result=new List<(float X,float Y,float Z)>();
             for(var Offset=0;Offset<Points.Length;Offset+=Stride){
                 if(Points[Offset+6]==NodeIndex){Result.Add((Points[Offset],Points[Offset+1],Points[Offset+2]));}
@@ -89,7 +87,7 @@ internal sealed partial class StarterAssetsProbe {
             Result.Sort();
             return Result.ToArray();
         }
-        async Task WaitUntil(Func<bool> Ready){
+        async Task WaitUntil(Func<bool>Ready){
             while(!Ready()){
                 if(Timeout.IsCancellationRequested){throw new TimeoutException("Blender の操作を確認できません。 "+Status.Text+" "+SceneNotice.Text);}
                 await Task.Delay(75);

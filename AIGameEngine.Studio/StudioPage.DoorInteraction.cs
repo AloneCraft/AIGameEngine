@@ -3,10 +3,8 @@ using System.Text.Json.Nodes;
 using AIGameEngine.Authoring;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Media;
-
 namespace AIGameEngine.Studio;
-
-public sealed partial class StudioPage {
+public sealed partial class StudioPage{
     private void AddDoorInteractionForm(StackPanel Body,string Type,JsonObject Members){
         if(Type==SceneEditing.DoorSwitchType){
             AddChoice("Activation","起動条件",[("Interact","操作ボタン"),("Enter","範囲に入る")]);
@@ -15,20 +13,18 @@ public sealed partial class StudioPage {
             this.Fields.Add(new(Type,"SoundPath",Sound,SoundField));
             return;
         }
-
         var Clip=AddChoice("Clip","開くクリップ",[("Lift","上に持ち上げる"),("SlideRight","右にスライド")]);
         var Travel=AddNumber("TravelMeters","移動距離 (m)",2.4m,.01m,1000,false);
         var Duration=AddNumber("DurationTicks","再生時間 (ティック)",60,1,3600,true);
         var Passage=AddNumber("PassagePercent","通過を許可する進行率 (%)",85,0,100,true);
         var Preview=new Button{Content="開く動きをプレビュー"};
-        Preview.Click+=async (_,_)=>{
+        Preview.Click+=async(_,_)=>{
             try{
                 await this.ShowDoorClipPreview(Clip()=="SlideRight",(double)Travel(),(int)Duration(),(int)Passage());
             }catch(Exception Error){this.ShowError(Error);}
         };
         Body.Children.Add(Preview);
-
-        Func<string> AddChoice(string Key,string Label,(string Value,string Label)[] Choices){
+        Func<string>AddChoice(string Key,string Label,(string Value,string Label)[]Choices){
             var Original=Members[Key];
             var Selected=Array.FindIndex(Choices,Choice=>Choice.Value==(string?)Original);
             var Box=new ComboBox{Header=Label,HorizontalAlignment=HorizontalAlignment.Stretch,
@@ -40,8 +36,7 @@ public sealed partial class StudioPage {
             this.Fields.Add(new(Type,Key,Original,()=>JsonValue.Create(Current())));
             return Current;
         }
-
-        Func<decimal> AddNumber(string Key,string Label,decimal Default,decimal Minimum,decimal Maximum,bool Whole){
+        Func<decimal>AddNumber(string Key,string Label,decimal Default,decimal Minimum,decimal Maximum,bool Whole){
             var Original=Members[Key];
             var Read=this.PropertyField(Body,Key,Original??JsonValue.Create(Default),Label);
             decimal Current(){
@@ -55,7 +50,6 @@ public sealed partial class StudioPage {
             return Current;
         }
     }
-
     private async Task ShowDoorClipPreview(bool Right,double Travel,int Duration,int Passage){
         const int Width=320,Height=160;
         var Canvas=new Canvas{Width=Width,Height=Height,Clip=new RectangleGeometry{Rect=new Windows.Foundation.Rect(0,0,Width,Height)}};

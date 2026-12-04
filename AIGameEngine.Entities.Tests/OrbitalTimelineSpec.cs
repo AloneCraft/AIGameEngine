@@ -6,14 +6,9 @@ using AIGameEngine.Numerics.World.Terrain;
 using System.Buffers.Binary;
 using System.Security.Cryptography;
 using Orbit=AIGameEngine.Runtime.Physics.Physics<AIGameEngine.Numerics.LogicalScalar>;
-
 namespace AIGameEngine.Entities.Tests;
-
-public sealed class OrbitalTimelineSpec {
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void SimulationCheckpointRoundTripsSphereContactAndAdaptiveSubsteps(bool RequireWidePrecision){
+public sealed class OrbitalTimelineSpec{
+    [Theory][InlineData(false)][InlineData(true)]public void SimulationCheckpointRoundTripsSphereContactAndAdaptiveSubsteps(bool RequireWidePrecision){
         if(RequireWidePrecision&&!ProfileScalarMath.UsesQ96_96){return;}
         var Root=ReferenceFrameId.Root;
         var Frame=ReferenceFrameId.Parse("00000000-0000-5000-8000-000000000071");
@@ -22,11 +17,11 @@ public sealed class OrbitalTimelineSpec {
         var BallId=PersistentEntityId.Parse("40000000-0000-5000-8000-000000000002");
         var Tiny=RequireWidePrecision?LogicalScalar.One/LogicalScalar.FromInt64(1L<<40)/LogicalScalar.FromInt64(1L<<40):default;
         var Position=new Logical.Vector3(1+Tiny,LogicalScalar.FromRatio(1,2),LogicalScalar.FromRatio(1,2));
-        var Body=new RigidBody {Mass=1,GravityFactor=0,AllowSleep=false};
+        var Body=new RigidBody{Mass=1,GravityFactor=0,AllowSleep=false};
         var Source=new State(new World());
         var Restored=new State(new World());
-        var (Anchor,Ball)=Populate(ref Source);
-        var (RestoredAnchor,RestoredBall)=Populate(ref Restored);
+        var(Anchor,Ball)=Populate(ref Source);
+        var(RestoredAnchor,RestoredBall)=Populate(ref Restored);
         var Graph=new ReferenceFrameGraph(Root);
         Graph.Add(Frame,Root,FramePose.Identity);
         Assert.True(Graph.TryInitialize(out _,out var Error),Error.Message);
@@ -35,7 +30,7 @@ public sealed class OrbitalTimelineSpec {
         Registry.ConfigureFrameAdaptiveSubsteps(Root,1,4);
         Synchronize(Registry,Anchor,Ball,Position);
         Registry.Step(1,64,true);
-        List<DeterministicPhysicsWorld.CheckpointContact> Contacts=[];
+        List<DeterministicPhysicsWorld.CheckpointContact>Contacts=[];
         Registry.Active.MutableWorld.CollectCheckpointContacts(Contacts,_=>true);
         Assert.Equal(RequireWidePrecision,Assert.Single(Contacts).RetainHighSpherePrecision);
         Source.SetSimulationTiming(2,64,SystemPhase.FixedSimulation);
@@ -43,13 +38,11 @@ public sealed class OrbitalTimelineSpec {
         var EventHash=Convert.ToHexStringLower(SHA256.HashData("sphere contact"u8));
         var Artifact=Registry.CaptureOrbitalCheckpoint(ref Source,EventHash);
         Assert.True(Artifact.AsSpan().StartsWith(RequireWidePrecision?"CGEOPS07"u8:"CGEOPS06"u8));
-
         using var Target=new PhysicsDomainRegistry(_=>true);
         Assert.Equal(OrbitalSimulationRestoreStatus.Success,Target.RestoreOrbitalCheckpoint(Artifact,ref Restored,out var RestoredGraph));
         Assert.Equal(1UL,RestoredGraph?.Current.Tick);
         Assert.Equal(2UL,Restored.FixedTick);
         Assert.Equal(Artifact,Target.CaptureOrbitalCheckpoint(ref Restored,EventHash));
-
         var LocalPosition=new Logical.Vector3(1,Position.U,Position.F);
         Synchronize(Registry,Anchor,Ball,Position);
         Synchronize(Target,RestoredAnchor,RestoredBall,Position);
@@ -69,29 +62,25 @@ public sealed class OrbitalTimelineSpec {
         Source.SetSimulationTiming(3,64,SystemPhase.FixedSimulation);
         Restored.SetSimulationTiming(3,64,SystemPhase.FixedSimulation);
         Assert.Equal(Registry.CaptureOrbitalCheckpoint(ref Source,EventHash),Target.CaptureOrbitalCheckpoint(ref Restored,EventHash));
-
-        (Entity Anchor,Entity Ball) Populate(ref State State){
+        (Entity Anchor,Entity Ball)Populate(ref State State){
             var Anchor=State.World.Create(new Transform(),Body);
             State.World.AttachToCell(Cell,AnchorId,Anchor);
             var Ball=State.World.Create(new Transform{Position=Position},Body);
             State.World.AttachToCell(Cell,BallId,Ball);
-            return (Anchor,Ball);
+            return(Anchor,Ball);
         }
-
         void Synchronize(PhysicsDomainRegistry Registry,Entity Anchor,Entity Ball,Logical.Vector3 Position){
             Registry.BeginSynchronization();
             var Domain=Registry.Active;
-            Domain.ApplyBody(new(Anchor,1,new Collider {
+            Domain.ApplyBody(new(Anchor,1,new Collider{
                 Shape=ColliderShape.Sphere,Radius=1,IsTrigger=true,
             },null,default,LogicalQuaternion.Identity,default));
-            Domain.ApplyBody(new(Ball,2,new Collider {
+            Domain.ApplyBody(new(Ball,2,new Collider{
                 Shape=ColliderShape.Sphere,Radius=LogicalScalar.FromRatio(3,4),
             },Body,Position,LogicalQuaternion.Identity,default));
         }
     }
-
-    [Fact]
-    public void RestoredFrameGraphAndOrbitPublishIdenticalNextTicks(){
+    [Fact]public void RestoredFrameGraphAndOrbitPublishIdenticalNextTicks(){
         var Root=ReferenceFrameId.Root;
         var OrbitFrame=ReferenceFrameId.Parse("00000000-0000-5000-8000-000000000071");
         var Surface=ReferenceFrameId.Parse("00000000-0000-5000-8000-000000000072");
@@ -103,7 +92,7 @@ public sealed class OrbitalTimelineSpec {
             new(new(1,2,3),new(0,1,0)),new(new(0,2,0),new(1,0,0)));
         Assert.True(Graph.TryInitialize(out _,out var Error),Error.Message);
         var Timeline=Create([new(1,1,new(100_000_000,0,0),new(new(2,0,0),default))],0,16);
-        OrbitalFrameBinding[] Bindings=[new(OrbitFrame,0)];
+        OrbitalFrameBinding[]Bindings=[new(OrbitFrame,0)];
         var Samples=new OrbitalFrameSample[1];
         Assert.Equal(OrbitalStepStatus.Success,Timeline.Enqueue(Graph,Root,1,Bindings,Samples));
         Assert.Throws<InvalidOperationException>(()=>Graph.CaptureCheckpoint());
@@ -117,7 +106,6 @@ public sealed class OrbitalTimelineSpec {
         Assert.Equal(Graph.Current.GetPose(Surface),Restored.Current.GetPose(Surface));
         Assert.True(Restored.Current.TryGetParent(Surface,out var Parent));
         Assert.Equal(OrbitFrame,Parent);
-
         Assert.Equal(OrbitalCheckpointStatus.Success,OrbitalTimeline.RestoreCheckpoint(Timeline.CaptureCheckpoint(),out var RestoredOrbit));
         Assert.NotNull(RestoredOrbit);
         for(ulong Tick=2;Tick<=34;Tick++){
@@ -136,9 +124,7 @@ public sealed class OrbitalTimelineSpec {
         }
         Assert.Equal(Graph.CaptureCheckpoint(),Restored.CaptureCheckpoint());
     }
-
-    [Fact]
-    public void FrameCheckpointRejectsDamagedDataAndAValidDigestWithCyclicTopology(){
+    [Fact]public void FrameCheckpointRejectsDamagedDataAndAValidDigestWithCyclicTopology(){
         var Root=ReferenceFrameId.Root;
         var Child=ReferenceFrameId.Parse("00000000-0000-5000-8000-000000000075");
         var Graph=new ReferenceFrameGraph(Root);
@@ -147,13 +133,11 @@ public sealed class OrbitalTimelineSpec {
         var Artifact=Graph.CaptureCheckpoint();
         Assert.Equal(LogicalCheckpointStatus.InvalidData,ReferenceFrameGraph.RestoreCheckpoint(Artifact.AsSpan()[..^1],out var Truncated));
         Assert.Null(Truncated);
-
         var OtherProfile=(byte[])Artifact.Clone();
         OtherProfile[9]^=1;
         LogicalCheckpointCodec.Seal(OtherProfile);
         Assert.Equal(LogicalCheckpointStatus.NumericProfileMismatch,ReferenceFrameGraph.RestoreCheckpoint(OtherProfile,out var Incompatible));
         Assert.Null(Incompatible);
-
         var Cyclic=(byte[])Artifact.Clone();
         int ChildRecord=9+Cyclic[8]+36+32+22*LogicalScalar.SerializedSize;
         Cyclic.AsSpan(ChildRecord,16).CopyTo(Cyclic.AsSpan(ChildRecord+16,16));
@@ -161,18 +145,15 @@ public sealed class OrbitalTimelineSpec {
         Assert.Equal(LogicalCheckpointStatus.InvalidData,ReferenceFrameGraph.RestoreCheckpoint(Cyclic,out var Invalid));
         Assert.Null(Invalid);
     }
-
-    [Fact]
-    public void CheckpointResumesThePublishedIntervalAndSignedImpulseRemainderExactly(){
+    [Fact]public void CheckpointResumesThePublishedIntervalAndSignedImpulseRemainderExactly(){
         var Quantum=LogicalNumeric.PrecisionStep;
-        Orbit.OrbitalBody[] Bodies=[new(1,1,new(10,0,0),new(new(1+Quantum*3,0,0),default))];
+        Orbit.OrbitalBody[]Bodies=[new(1,1,new(10,0,0),new(new(1+Quantum*3,0,0),default))];
         Assert.Equal(OrbitalStepStatus.Success,OrbitalTimeline.Create(Bodies,100,64,32,3,out var Original));
         Assert.NotNull(Original);
         Assert.Equal(OrbitalStepStatus.Success,Original.ApplyPhysicalImpulses(116,[new(0,2,new(12,0,0))]));
         var SmallImpulse=new OrbitalPhysicalImpulse(0,3,new(Quantum,0,0));
         Assert.Equal(OrbitalStepStatus.Success,Original.ApplyPhysicalImpulses(120,[SmallImpulse]));
         Assert.Equal(SmallImpulse.Impulse,Original.GetDeferredPhysicalImpulse(0));
-
         var Artifact=Original.CaptureCheckpoint();
         Assert.Equal(OrbitalCheckpointStatus.Success,OrbitalTimeline.RestoreCheckpoint(Artifact,out var Restored));
         Assert.NotNull(Restored);
@@ -182,17 +163,14 @@ public sealed class OrbitalTimelineSpec {
         Assert.Equal(Original.GetDeferredPhysicalImpulse(0),Restored.GetDeferredPhysicalImpulse(0));
         Assert.Equal(OrbitalStepStatus.OutsideRetainedInterval,Restored.ApplyPhysicalImpulses(119,[SmallImpulse]));
         AssertSameSamples(Original,Restored,116,120,1);
-
-        var NextImpulse=SmallImpulse with {Impulse=new(Quantum*14,0,0)};
+        var NextImpulse=SmallImpulse with{Impulse=new(Quantum*14,0,0)};
         Assert.Equal(OrbitalStepStatus.Success,Original.ApplyPhysicalImpulses(121,[NextImpulse]));
         Assert.Equal(OrbitalStepStatus.Success,Restored.ApplyPhysicalImpulses(121,[NextImpulse]));
         Assert.Equal(Original.GetDeferredPhysicalImpulse(0),Restored.GetDeferredPhysicalImpulse(0));
         AssertSameSamples(Original,Restored,121,200,1);
         Assert.Equal(Original.CaptureCheckpoint(),Restored.CaptureCheckpoint());
     }
-
-    [Fact]
-    public void CheckpointReplaysMutualGravityAcrossMultipleIntegrationWindows(){
+    [Fact]public void CheckpointReplaysMutualGravityAcrossMultipleIntegrationWindows(){
         var Original=Create([
             new(1,1,new(-2,0,0),new(new(0,0,-LogicalScalar.FromRatio(1,4)),default)),
             new(2,1,new(2,0,0),new(new(0,0,LogicalScalar.FromRatio(1,4)),default))],10,16);
@@ -203,9 +181,7 @@ public sealed class OrbitalTimelineSpec {
         AssertSameSamples(Original,Restored,Original.StartTick,90,2);
         Assert.Equal(Original.CaptureCheckpoint(),Restored.CaptureCheckpoint());
     }
-
-    [Fact]
-    public void CheckpointRejectsCorruptionMismatchedProfileAndInvalidRecordCount(){
+    [Fact]public void CheckpointRejectsCorruptionMismatchedProfileAndInvalidRecordCount(){
         var Artifact=Create(Pair(),5,16).CaptureCheckpoint();
         Assert.Equal(OrbitalCheckpointStatus.InvalidData,OrbitalTimeline.RestoreCheckpoint(Artifact.AsSpan()[..^1],out var Truncated));
         Assert.Null(Truncated);
@@ -213,20 +189,17 @@ public sealed class OrbitalTimelineSpec {
         Corrupted[^33]^=1;
         Assert.Equal(OrbitalCheckpointStatus.InvalidData,OrbitalTimeline.RestoreCheckpoint(Corrupted,out var Damaged));
         Assert.Null(Damaged);
-
         var OtherProfile=(byte[])Artifact.Clone();
         OtherProfile[9]^=1;
         SHA256.HashData(OtherProfile.AsSpan()[..^32],OtherProfile.AsSpan()[^32..]);
         Assert.Equal(OrbitalCheckpointStatus.NumericProfileMismatch,OrbitalTimeline.RestoreCheckpoint(OtherProfile,out var Incompatible));
         Assert.Null(Incompatible);
-
         var WrongCount=(byte[])Artifact.Clone();
         BinaryPrimitives.WriteInt32LittleEndian(WrongCount.AsSpan(9+WrongCount[8]+24),int.MaxValue);
         SHA256.HashData(WrongCount.AsSpan()[..^32],WrongCount.AsSpan()[^32..]);
         Assert.Equal(OrbitalCheckpointStatus.InvalidData,OrbitalTimeline.RestoreCheckpoint(WrongCount,out var Incomplete));
         Assert.Null(Incomplete);
     }
-
     private static void AssertSameSamples(OrbitalTimeline Original,OrbitalTimeline Restored,ulong Start,ulong End,int Count){
         for(ulong Tick=Start;Tick<=End;Tick++){
             for(int BodyIndex=0;BodyIndex<Count;BodyIndex++){
@@ -236,9 +209,7 @@ public sealed class OrbitalTimelineSpec {
             }
         }
     }
-
-    [Fact]
-    public void InitialFramesCanBePublishedBeforeTheFirstTickAndKeepTheirSpin(){
+    [Fact]public void InitialFramesCanBePublishedBeforeTheFirstTickAndKeepTheirSpin(){
         var Root=ReferenceFrameId.Root;
         var Frame=ReferenceFrameId.Parse("00000000-0000-5000-8000-00000000006a");
         var Graph=new ReferenceFrameGraph(Root);
@@ -251,10 +222,9 @@ public sealed class OrbitalTimelineSpec {
         Assert.False(Graph.TryInitialize(out _,out Error));
         Assert.Equal(ReferenceFrameErrorCode.StaleTick,Error.Code);
         Assert.False(Graph.TryCommit(0,out _,out Error));
-
-        Orbit.OrbitalBody[] Bodies=[new(1,1,default,new(new(1,0,0),default))];
+        Orbit.OrbitalBody[]Bodies=[new(1,1,default,new(new(1,0,0),default))];
         var Timeline=Create(Bodies,0,32);
-        Span<OrbitalFrameSample> Samples=stackalloc OrbitalFrameSample[1];
+        Span<OrbitalFrameSample>Samples=stackalloc OrbitalFrameSample[1];
         Assert.Equal(OrbitalStepStatus.Success,Timeline.Enqueue(Graph,Root,1,[new(Frame,0)],Samples));
         Assert.True(Graph.TryCommit(1,out var Next,out Error),Error.Message);
         Assert.True(Next.TryGetLocalKinematics(Frame,out var Motion,out var Acceleration));
@@ -262,10 +232,8 @@ public sealed class OrbitalTimelineSpec {
         Assert.Equal(Spin,Motion.Angular);
         Assert.Equal(SpinAcceleration,Acceleration.Angular);
     }
-
-    [Fact]
-    public void PhysicalReactionRestartsTheOrbitAtTheSampledPosition(){
-        Orbit.OrbitalBody[] Bodies=[new(1,2,new(100,0,0),new(new(16,0,0),default))];
+    [Fact]public void PhysicalReactionRestartsTheOrbitAtTheSampledPosition(){
+        Orbit.OrbitalBody[]Bodies=[new(1,2,new(100,0,0),new(new(16,0,0),default))];
         var Timeline=Create(Bodies,100,32);
         Assert.Equal(OrbitalStepStatus.Success,Timeline.Sample(116,0,out var Before));
         Assert.Equal(OrbitalStepStatus.Success,Timeline.ApplyPhysicalImpulses(116,[new(0,3,new(12,0,0))]));
@@ -278,10 +246,8 @@ public sealed class OrbitalTimelineSpec {
         Assert.Equal(new Logical.Vector3(108,0,0),Future.Position);
         Assert.Equal(OrbitalStepStatus.OutsideRetainedInterval,Timeline.Sample(115,0,out _));
     }
-
-    [Fact]
-    public void PhysicalImpulsesBelowTheOrbitalQuantumKeepTheirSignedRemainder(){
-        Orbit.OrbitalBody[] Bodies=[new(1,1,default,default)];
+    [Fact]public void PhysicalImpulsesBelowTheOrbitalQuantumKeepTheirSignedRemainder(){
+        Orbit.OrbitalBody[]Bodies=[new(1,1,default,default)];
         var Timeline=Create(Bodies,1,32);
         var Quantum=LogicalScalar.FromSingle(MathF.ScaleB(1,-LogicalScalar.FractionalBits));
         var Kick=new Logical.Vector3(Quantum,0,0);
@@ -298,13 +264,10 @@ public sealed class OrbitalTimelineSpec {
         Assert.Equal(-Kick,Timeline.GetDeferredPhysicalImpulse(0));
         Assert.Equal(Kick*2,After.Velocity*3+Timeline.GetDeferredPhysicalImpulse(0));
     }
-
-    [Fact]
-    public void PhysicalImpulseUsesMetresEvenWhenTheOrbitUsesKilometres(){
-        Orbit.OrbitalBody[] Bodies=[new(1,5,new(1,0,0),default)];
+    [Fact]public void PhysicalImpulseUsesMetresEvenWhenTheOrbitUsesKilometres(){
+        Orbit.OrbitalBody[]Bodies=[new(1,5,new(1,0,0),default)];
         Assert.Equal(OrbitalStepStatus.Success,OrbitalTimeline.Create(Bodies,1,64,32,1000,out var Timeline));
         Assert.NotNull(Timeline);
-
         Assert.Equal(OrbitalStepStatus.Success,Timeline.ApplyPhysicalImpulses(17,[new(0,2,new(4000,0,0))]));
         Assert.Equal(OrbitalStepStatus.Success,Timeline.Sample(17,0,out var AtImpact));
         Assert.Equal(new Logical.Vector3(1000,0,0),AtImpact.Position);
@@ -313,10 +276,8 @@ public sealed class OrbitalTimelineSpec {
         Assert.Equal(OrbitalStepStatus.Success,Timeline.Sample(49,0,out var Predicted));
         Assert.Equal(new Logical.Vector3(2000,0,0),Predicted.Position);
     }
-
-    [Fact]
-    public void FailedImpulsePredictionKeepsTheCurrentWindowAndRemainder(){
-        Orbit.OrbitalBody[] Bodies=[new(1,1,new(LogicalScalar.MaxValue-2,0,0),default)];
+    [Fact]public void FailedImpulsePredictionKeepsTheCurrentWindowAndRemainder(){
+        Orbit.OrbitalBody[]Bodies=[new(1,1,new(LogicalScalar.MaxValue-2,0,0),default)];
         var Timeline=Create(Bodies,1,32);
         Assert.Equal(OrbitalStepStatus.Success,Timeline.Sample(17,0,out var Before));
         Assert.Equal(OrbitalStepStatus.OutOfRange,Timeline.ApplyPhysicalImpulses(17,[new(0,1,new(10,0,0))]));
@@ -326,10 +287,9 @@ public sealed class OrbitalTimelineSpec {
         Assert.Equal(OrbitalStepStatus.Success,Timeline.Sample(17,0,out var After));
         Assert.Equal(Before,After);
     }
-    [Fact]
-    public void SamplesAtFineTicksWithoutAdvancingTheOrbitUntilTheBoundary(){
+    [Fact]public void SamplesAtFineTicksWithoutAdvancingTheOrbitUntilTheBoundary(){
         var Distant=LogicalScalar.FromInt64(LogicalScalar.TotalBits==64?100_000_000:149_597_870_700);
-        Orbit.OrbitalBody[] Bodies=[new(1,2,new(Distant,0,0),new(new(16,0,0),default))];
+        Orbit.OrbitalBody[]Bodies=[new(1,2,new(Distant,0,0),new(new(16,0,0),default))];
         var Timeline=Create(Bodies,1000,32);
         Assert.Equal(OrbitalStepStatus.Success,Timeline.Sample(1016,0,out var Inside));
         Assert.Equal(Distant+2,Inside.Position.R);
@@ -342,9 +302,7 @@ public sealed class OrbitalTimelineSpec {
         Assert.Equal(1064UL,Timeline.EndTick);
         Assert.Equal(OrbitalStepStatus.OutsideRetainedInterval,Timeline.Sample(1031,0,out _));
     }
-
-    [Fact]
-    public void SamplesPositionVelocityAndAccelerationContinuouslyAcrossAnOrbitalStep(){
+    [Fact]public void SamplesPositionVelocityAndAccelerationContinuouslyAcrossAnOrbitalStep(){
         const int Boundary=17;
         var Bodies=Pair();
         var Timeline=Create(Bodies,1,16);
@@ -361,9 +319,7 @@ public sealed class OrbitalTimelineSpec {
         Near((After.Position.R-Before.Position.R)*32,Edge.Velocity.R,LogicalScalar.FromRatio(1,1000));
         Near((After.Velocity.R-Before.Velocity.R)*32,Edge.Acceleration.R,LogicalScalar.FromRatio(1,1000));
     }
-
-    [Fact]
-    public void LocalPhysicsReadsFineFrameSamplesFromTheSameOrbitalWindow(){
+    [Fact]public void LocalPhysicsReadsFineFrameSamplesFromTheSameOrbitalWindow(){
         var Root=ReferenceFrameId.Root;
         var First=ReferenceFrameId.Parse("00000000-0000-5000-8000-000000000091");
         var Second=ReferenceFrameId.Parse("00000000-0000-5000-8000-000000000092");
@@ -372,7 +328,7 @@ public sealed class OrbitalTimelineSpec {
         Graph.Add(Second,Root,FramePose.Identity);
         Assert.True(Graph.TryCommit(1,out _,out var Error),Error.Message);
         var Timeline=Create(Pair(),2,16);
-        OrbitalFrameBinding[] Bindings=[new(First,0),new(Second,1)];
+        OrbitalFrameBinding[]Bindings=[new(First,0),new(Second,1)];
         var Samples=new OrbitalFrameSample[2];
         var World=new DeterministicPhysicsWorld();
         var Body=new Entity(1,1);
@@ -385,8 +341,8 @@ public sealed class OrbitalTimelineSpec {
             Assert.Equal(Samples[0].Acceleration,Dynamics.Acceleration.Linear);
             if(Tick==2){
                 Anchor=Samples[0].Position.R;
-                var Setup=PhysicsBodyDescription.CreateDynamicBox(Body,default,Logical.Vector3.One,1) with {
-                    RigidBody=new RigidBody{GravityFactor=0,AllowSleep=false},Velocity=new() {Linear=-Samples[0].Velocity},
+                var Setup=PhysicsBodyDescription.CreateDynamicBox(Body,default,Logical.Vector3.One,1)with{
+                    RigidBody=new RigidBody{GravityFactor=0,AllowSleep=false},Velocity=new(){Linear=-Samples[0].Velocity},
                 };
                 Assert.Equal(PhysicsUpdateStatus.Success,World.Upsert(Setup));
             }
@@ -404,11 +360,7 @@ public sealed class OrbitalTimelineSpec {
         Assert.Equal(18UL,Timeline.StartTick);
         Assert.Equal(34UL,Timeline.EndTick);
     }
-
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void RoutedTerrainContactPublishesOrbitalRecoilAndPreservesInertialVelocity(bool DistantChild){
+    [Theory][InlineData(false)][InlineData(true)]public void RoutedTerrainContactPublishesOrbitalRecoilAndPreservesInertialVelocity(bool DistantChild){
         var Root=ReferenceFrameId.Root;
         var OrbitFrame=ReferenceFrameId.Parse("00000000-0000-5000-8000-000000000094");
         var Surface=ReferenceFrameId.Parse("00000000-0000-5000-8000-000000000095");
@@ -429,7 +381,6 @@ public sealed class OrbitalTimelineSpec {
         var Timeline=Create([new(1,1,new(OrbitOrigin.R,OrbitOrigin.U,OrbitOrigin.F),
             new(new(OrbitVelocity.R,OrbitVelocity.U,OrbitVelocity.F),default))],0,16);
         Assert.Equal(OrbitalStepStatus.Success,Timeline.Sample(1,0,out var Predicted));
-
         using var Registry=new PhysicsDomainRegistry(Frame=>Graph.Current.Contains(Frame));
         Registry.ConfigureFrameSubsteps(Surface,1);
         if(DistantChild){Registry.ConfigureFrameSubsteps(ProbeFrame,1);}
@@ -459,9 +410,7 @@ public sealed class OrbitalTimelineSpec {
             new(Cell,4,new Collider{Shape=ColliderShape.StaticTriangleMesh,Asset=TileId,
                 Material=new PhysicsMaterial{Friction=0}},null,default,LogicalQuaternion.Identity,default),
             Initial,Surface,Root,Owner));
-
         Registry.Step(1,64,true);
-
         var Reaction=Assert.Single(Registry.LastTerrainReactions.ToArray());
         var Jump=new Logical.Vector3(0,LogicalScalar.FromRatio(-1,OwnerMass),0);
         Assert.Equal(new Logical.Vector3(0,-1,0),Reaction.LinearImpulse);
@@ -490,9 +439,7 @@ public sealed class OrbitalTimelineSpec {
         Assert.True(Graph.Current.TryGetLocalKinematics(OrbitFrame,out var NextKinematics,out _));
         Assert.Equal(Replanned.Velocity,NextKinematics.Linear);
     }
-
-    [Fact]
-    public void OrbitalTerrainCoverageFollowsAnIntegratedBodyAcrossCells(){
+    [Fact]public void OrbitalTerrainCoverageFollowsAnIntegratedBodyAcrossCells(){
         var Root=ReferenceFrameId.Root;
         var Earth=ReferenceFrameId.Parse("00000000-0000-5000-8000-000000000097");
         var Graph=new ReferenceFrameGraph(Root);
@@ -523,8 +470,8 @@ public sealed class OrbitalTimelineSpec {
                 if(!Entities.TryGetValue(Key,out var Entity)){Entities.Add(Key,Entity=new Entity(100+Entities.Count,1));}
                 return Entity;
             },32,new PhysicsMaterial());
-        HashSet<ulong> HitCells=[];
-        Entity[] Focus=[Ball];
+        HashSet<ulong>HitCells=[];
+        Entity[]Focus=[Ball];
         Region.AttachToFixedStep(()=>Graph.Current,()=>Focus);
         var World=BallDomain.MutableWorld;
         for(ulong Tick=1;Tick<=128;Tick++){
@@ -536,7 +483,7 @@ public sealed class OrbitalTimelineSpec {
             Assert.Equal(Sample.Position,Graph.Current.GetPose(Earth).Position);
             Assert.True(World.TryGetBodyState(Ball,out var State));
             Assert.Equal((long)Tick*16+1,State.Position.R);
-            List<PhysicsRayHit> Hits=[];
+            List<PhysicsRayHit>Hits=[];
             Assert.Equal(PhysicsQueryStatus.Success,World.Raycast(new(State.Position,-Logical.Vector3.UnitU,2),
                 PhysicsLayerMask.FromLayer(0),Hits).Status);
             HitCells.Add(Assert.Single(Hits).StableId);
@@ -546,33 +493,27 @@ public sealed class OrbitalTimelineSpec {
         Assert.True(HitCells.Count>100);
         Assert.Equal(128UL,Timeline.EndTick);
     }
-
-    [Fact]
-    public void AnInvalidFrameRegistrationDoesNotQueueAnyOfTheBatch(){
+    [Fact]public void AnInvalidFrameRegistrationDoesNotQueueAnyOfTheBatch(){
         var Root=ReferenceFrameId.Root;
         var Frame=ReferenceFrameId.Parse("00000000-0000-5000-8000-000000000093");
         var Graph=new ReferenceFrameGraph(Root);
         Graph.Add(Frame,Root,FramePose.Identity);
         Assert.True(Graph.TryCommit(1,out _,out var Error),Error.Message);
         var Timeline=Create(Pair(),2,16);
-        OrbitalFrameBinding[] Bindings=[new(Frame,0),new(Frame,1)];
+        OrbitalFrameBinding[]Bindings=[new(Frame,0),new(Frame,1)];
         Assert.Equal(OrbitalStepStatus.InvalidInput,Timeline.Enqueue(Graph,Root,10,Bindings,new OrbitalFrameSample[2]));
         Assert.True(Graph.TryCommit(10,out var Snapshot,out Error),Error.Message);
         Assert.Equal(FramePose.Identity,Snapshot.GetPose(Frame));
     }
-
-    private static OrbitalTimeline Create(Orbit.OrbitalBody[] Bodies,ulong Start,int StepTicks){
+    private static OrbitalTimeline Create(Orbit.OrbitalBody[]Bodies,ulong Start,int StepTicks){
         Assert.Equal(OrbitalStepStatus.Success,OrbitalTimeline.Create(Bodies,Start,64,StepTicks,1,out var Timeline));
         return Assert.IsType<OrbitalTimeline>(Timeline);
     }
-
-    private static Orbit.OrbitalBody[] Pair()=>[new(1,1,new(2,0,0),default),new(2,4,new(6,0,0),default)];
-
+    private static Orbit.OrbitalBody[]Pair()=>[new(1,1,new(2,0,0),default),new(2,4,new(6,0,0),default)];
     private static void Near(LogicalScalar Value,LogicalScalar Expected,LogicalScalar Limit)=>
         Assert.True(Value>=Expected-Limit&&Value<=Expected+Limit,$"Expected {Expected} ± {Limit}, actual {Value}.");
 }
-
 [RunsAfter(typeof(PhysicsStableIdSpawn))]
-internal struct OrbitalCheckpointBodySpawn:ISystem {
+internal struct OrbitalCheckpointBodySpawn:ISystem{
     public void Spawn(ref Transform Pose,ref RigidBody Body){}
 }

@@ -4,14 +4,11 @@ using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Automation.Peers;
 using Microsoft.UI.Xaml.Controls;
 using ModelContextProtocol.Client;
-
 namespace AIGameEngine.Studio;
-
-public sealed partial class StudioPage {
+public sealed partial class StudioPage{
     private static readonly JsonSerializerOptions McpDisplayJson=new(){WriteIndented=true};
     private static string McpProfileDirectory=>Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"AIGameEngine","McpServers");
-
     private async void OpenExternalMcpTools(object Sender,RoutedEventArgs Args){
         this.SettingsDock.Visibility=Visibility.Collapsed;
         using var DialogLifetime=CancellationTokenSource.CreateLinkedTokenSource(this.Lifetime.Token);
@@ -40,10 +37,9 @@ public sealed partial class StudioPage {
         var Panel=new StackPanel{Spacing=2,Children={Servers,Name,Command,Arguments,Commands,Tools,Schema,Input,Invoke,Status,Output}};
         var Dialog=new ContentDialog{XamlRoot=this.XamlRoot,RequestedTheme=ElementTheme.Dark,Title="外部 MCP ツール",
             Content=new ScrollViewer{Content=Panel,MaxHeight=540},CloseButtonText="閉じる"};
-        McpClient? Client=null;
-        Task? Pending=null;
-
-        void Reload(Guid? Selected=null){
+        McpClient?Client=null;
+        Task?Pending=null;
+        void Reload(Guid?Selected=null){
             if(!Directory.Exists(McpProfileDirectory)){
                 Servers.ItemsSource=Array.Empty<McpServerProfile>();
                 return;
@@ -64,7 +60,6 @@ public sealed partial class StudioPage {
             Servers.ItemsSource=Profiles.OrderBy(Profile=>Profile.Name,StringComparer.CurrentCulture).ToArray();
             Servers.SelectedItem=Profiles.Find(Profile=>Profile.Id==Selected);
         }
-
         void SetBusy(bool Busy){
             var CanConfigure=!Busy&&Client is null;
             Servers.IsEnabled=Name.IsEnabled=Command.IsEnabled=Arguments.IsEnabled=Add.IsEnabled=Save.IsEnabled=CanConfigure;
@@ -73,20 +68,18 @@ public sealed partial class StudioPage {
             Tools.IsEnabled=Disconnect.IsEnabled=!Busy&&Client is not null;
             Input.IsEnabled=Invoke.IsEnabled=Tools.IsEnabled&&Tools.SelectedItem is McpClientTool;
         }
-
-        async Task Execute(Func<Task> Action){
+        async Task Execute(Func<Task>Action){
             try{
                 SetBusy(true);
                 Status.Text="";
                 await Action();
-            }catch(OperationCanceledException) when(DialogLifetime.IsCancellationRequested){
+            }catch(OperationCanceledException)when(DialogLifetime.IsCancellationRequested){
             }catch(Exception Error){
                 Status.Text=Error.Message;
             }finally{
                 SetBusy(false);
             }
         }
-
         Servers.SelectionChanged+=(_,_)=>{
             if(Servers.SelectedItem is McpServerProfile Profile){
                 Name.Text=Profile.Name;
@@ -171,7 +164,7 @@ public sealed partial class StudioPage {
             Input.IsEnabled=Invoke.IsEnabled=Tools.IsEnabled&&Tools.SelectedItem is McpClientTool;
         };
         Invoke.Click+=(_,_)=>Pending=Execute(async()=>{
-            if(Client is not { } Connection||Tools.SelectedItem is not McpClientTool Tool){return;}
+            if(Client is not{}Connection||Tools.SelectedItem is not McpClientTool Tool){return;}
             Output.Visibility=Visibility.Collapsed;
             var Parameters=JsonSerializer.Deserialize<Dictionary<string,object?>>(Input.Text)
                 ??throw new ArgumentException("引数は JSON オブジェクトで入力してください。");
@@ -190,12 +183,10 @@ public sealed partial class StudioPage {
             DialogLifetime.Cancel();
             if(Pending is not null){await Pending;}
             if(Client is not null){
-                try{await Client.DisposeAsync();}
-                catch(Exception Error){this.ShowError(Error);}
+                try{await Client.DisposeAsync();}catch(Exception Error){this.ShowError(Error);}
             }
         }
     }
-
     private static string ProfilePath(Guid Id)=>Path.Combine(McpProfileDirectory,Id.ToString("N")+".json");
-    private sealed record McpServerProfile(Guid Id,string Name,string Command,string[] Arguments);
+    private sealed record McpServerProfile(Guid Id,string Name,string Command,string[]Arguments);
 }

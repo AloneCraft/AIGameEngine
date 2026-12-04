@@ -2,19 +2,13 @@ using AIGameEngine.Contracts;
 using AIGameEngine.Runtime.Physics;
 using AIGameEngine.Runtime.Simulation;
 using AIGameEngine.Numerics.World;
-
 namespace AIGameEngine.Entities.Tests;
-
-public sealed class PhysicsReferenceFrameSpec {
+public sealed class PhysicsReferenceFrameSpec{
     private static readonly ReferenceFrameId Parent=ReferenceFrameId.Parse("00000000-0000-5000-8000-000000000002");
     private static readonly ReferenceFrameId Source=ReferenceFrameId.Parse("00000000-0000-5000-8000-000000000003");
     private static readonly ReferenceFrameId Target=ReferenceFrameId.Parse("00000000-0000-5000-8000-000000000004");
     private static readonly LogicalQuaternion HalfTurn=new(0,1,0,0);
-
-    [Theory]
-    [InlineData(10)]
-    [InlineData(11)]
-    public void CachePlaybackDoesNotDisableCcdBetweenLiveFramesWithDifferentSubsteps(int TwiceInitialPosition){
+    [Theory][InlineData(10)][InlineData(11)]public void CachePlaybackDoesNotDisableCcdBetweenLiveFramesWithDifferentSubsteps(int TwiceInitialPosition){
         const int TickRate=256;
         var Root=ReferenceFrameId.Root;
         var Graph=new ReferenceFrameGraph(Root);
@@ -31,14 +25,13 @@ public sealed class PhysicsReferenceFrameSpec {
         var CachedBody=PhysicsBodyDescription.CreateStaticBox(CachedEntity,new(20,0,0),new(1,1,1));
         Assert.Equal(PhysicsUpdateStatus.Success,CacheDomain.MutableWorld.Upsert(CachedBody));
         Assert.True(CacheDomain.World.TryGetBodyState(CachedEntity,out var CachedState));
-        var Recorded=CachedState with {Position=new(21,0,0)};
+        var Recorded=CachedState with{Position=new(21,0,0)};
         using var Stream=new MemoryStream();
         var Identity=new SimulationCacheIdentity("mixed-clock",LogicalScalar.TotalBits.ToString(),TickRate,"cached-region",
             PhysicsCacheSerializer.SchemaVersion);
         PhysicsCacheSerializer.Write(Stream,Identity,[new PhysicsCacheFrame(1,[Recorded],[])]);
         Stream.Position=0;
         Assert.True(CacheDomain.TryLoadCache(Stream,Identity,false,out var CacheError),CacheError);
-
         var First=new Entity(1,1);
         var Second=new Entity(2,1);
         var Sphere=new Collider{Shape=ColliderShape.Sphere,Radius=LogicalScalar.FromRatio(1,2),
@@ -50,7 +43,6 @@ public sealed class PhysicsReferenceFrameSpec {
             LogicalQuaternion.Identity,new PhysicsVelocity{Linear=new(-2048,0,0)}));
         Registry.Get(Target).ApplyBody(new(Second,2,Sphere,Body,default,LogicalQuaternion.Identity,default));
         Registry.Step(1,TickRate,true);
-
         Assert.True(CacheDomain.World.TryGetBodyState(CachedEntity,out var Applied));
         Assert.Equal(Recorded.Position,Applied.Position);
         Assert.Equal(PhysicsCachePlaybackState.Playing,CacheDomain.CacheState);
@@ -66,18 +58,14 @@ public sealed class PhysicsReferenceFrameSpec {
         Assert.Equal(2,Registry.Get(Source).MutableWorld.LastCompletedStep!.Value.Substeps);
         Assert.Equal(4,Registry.Get(Target).MutableWorld.LastCompletedStep!.Value.Substeps);
     }
-
-    [Fact]
-    public void DomainUsesTheStableIdFromTheGeneratedEcsComponent(){
+    [Fact]public void DomainUsesTheStableIdFromTheGeneratedEcsComponent(){
         World World=new();
         var Explicit=World.Create(new PhysicsStableId{Value=201});
         var Fallback=World.Create(new PhysicsStableId{Value=0});
         Assert.Equal(201UL,PhysicsDomainRuntime.ResolveStableId(Explicit,World));
         Assert.Equal((ulong)Fallback.Id+1,PhysicsDomainRuntime.ResolveStableId(Fallback,World));
     }
-
-    [Fact]
-    public void FrictionOnAMicroscopicSphereUsesRepresentableContactInverseMass(){
+    [Fact]public void FrictionOnAMicroscopicSphereUsesRepresentableContactInverseMass(){
         var Root=ReferenceFrameId.Root;
         var Graph=new ReferenceFrameGraph(Root);
         Graph.Add(Target,Root,FramePose.Identity);
@@ -103,11 +91,7 @@ public sealed class PhysicsReferenceFrameSpec {
             $"Tangential speed: {State.Velocity.Linear.U}");
         Assert.True(State.Velocity.Angular.F>0);
     }
-
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void CrossFrameFrictionRetainsAngularMomentumBelowTheSpinQuantum(bool LargeBodyFirst){
+    [Theory][InlineData(false)][InlineData(true)]public void CrossFrameFrictionRetainsAngularMomentumBelowTheSpinQuantum(bool LargeBodyFirst){
         var Graph=new ReferenceFrameGraph(ReferenceFrameId.Root);
         var ShotFrame=LargeBodyFirst?Target:Source;
         var LargeFrame=LargeBodyFirst?Source:Target;
@@ -143,7 +127,7 @@ public sealed class PhysicsReferenceFrameSpec {
         var LargeTorque=Logical.Vector3.Cross(Normal,ShotImpulse).F*Radius;
         var MassFactor=LogicalScalar.FromSingle(0.4f);
         var StoredSpin=LargeAfter.Velocity.Angular.F*(MassFactor*Mass)*Radius*Radius;
-        Assert.True(LargeTorque< -100_000&&StoredSpin!=0);
+        Assert.True(LargeTorque<-100_000&&StoredSpin!=0);
         var ComputedTorque=StoredSpin+LargeAfter.DeferredAngularImpulse.F;
         Assert.True(ComputedTorque>=LargeTorque-1&&ComputedTorque<=LargeTorque+1,
             $"Expected torque impulse {LargeTorque}, reflected {StoredSpin}, remainder {LargeAfter.DeferredAngularImpulse.F}");
@@ -153,15 +137,7 @@ public sealed class PhysicsReferenceFrameSpec {
         var Tolerance=LogicalScalar.FromRatio(1,1000);
         Assert.True(ShotSpin>=ShotTorque-Tolerance&&ShotSpin<=ShotTorque+Tolerance);
     }
-
-    [Theory]
-    [InlineData(false,true,false)]
-    [InlineData(true,true,false)]
-    [InlineData(false,false,false)]
-    [InlineData(false,true,true)]
-    [InlineData(true,true,true)]
-    [InlineData(false,false,true)]
-    public void CrossFrameSphereCcdUsesTheOffsetColliderArc(bool BallSecond,bool ExpectHit,bool FrameTurns){
+    [Theory][InlineData(false,true,false)][InlineData(true,true,false)][InlineData(false,false,false)][InlineData(false,true,true)][InlineData(true,true,true)][InlineData(false,false,true)]public void CrossFrameSphereCcdUsesTheOffsetColliderArc(bool BallSecond,bool ExpectHit,bool FrameTurns){
         var Graph=new ReferenceFrameGraph(ReferenceFrameId.Root);
         Graph.Add(Parent,ReferenceFrameId.Root,FramePose.Identity with{Position=new(1_000_000_000,0,0)});
         var BallFrame=BallSecond?Target:Source;
@@ -191,9 +167,7 @@ public sealed class PhysicsReferenceFrameSpec {
         Registry.Get(BallFrame).ApplyBody(new(Ball,1,Shape with{Center=new(2,0,0)},Dynamic with{Ccd=PhysicsCcdMode.ContinuousDynamic},
             default,LogicalQuaternion.Identity,new PhysicsVelocity{Angular=Spin}));
         Registry.Get(OtherFrame).ApplyBody(new(Other,2,Shape,Dynamic,TargetPosition,LogicalQuaternion.Identity,default));
-
         Registry.Step(1,256,true);
-
         Assert.True(Registry.World(BallFrame).TryGetBodyState(Ball,out var After));
         Assert.True(Registry.World(OtherFrame).TryGetBodyState(Other,out var OtherAfter));
         if(!ExpectHit){
@@ -207,21 +181,13 @@ public sealed class PhysicsReferenceFrameSpec {
         Assert.True(Hit.NormalImpulse>0);
         Assert.NotEqual(Spin,After.Velocity.Angular);
         Assert.NotEqual(default,OtherAfter.Velocity.Linear);
-        Assert.True(Hit.Penetration is { } Depth&&Depth<=LogicalScalar.FromRatio(1,100_000));
+        Assert.True(Hit.Penetration is{}Depth&&Depth<=LogicalScalar.FromRatio(1,100_000));
         if(!FrameTurns){
             Assert.True(HalfTurn.TryRotate(OtherAfter.Velocity.Linear,out var OtherVelocity));
             Assert.True((After.Velocity.Linear+OtherVelocity).LengthSquared<LogicalScalar.FromRatio(1,100_000));
         }
     }
-
-    [Theory]
-    [InlineData(ColliderShape.Sphere,false)]
-    [InlineData(ColliderShape.Box,false)]
-    [InlineData(ColliderShape.StaticTriangleMesh,false)]
-    [InlineData(ColliderShape.Sphere,true)]
-    [InlineData(ColliderShape.Box,true)]
-    [InlineData(ColliderShape.StaticTriangleMesh,true)]
-    public void OffsetSphereCcdHitsStaticShapesInAnotherFrame(ColliderShape Shape,bool FrameTurns){
+    [Theory][InlineData(ColliderShape.Sphere,false)][InlineData(ColliderShape.Box,false)][InlineData(ColliderShape.StaticTriangleMesh,false)][InlineData(ColliderShape.Sphere,true)][InlineData(ColliderShape.Box,true)][InlineData(ColliderShape.StaticTriangleMesh,true)]public void OffsetSphereCcdHitsStaticShapesInAnotherFrame(ColliderShape Shape,bool FrameTurns){
         var Graph=new ReferenceFrameGraph(ReferenceFrameId.Root);
         Graph.Add(Source,ReferenceFrameId.Root,FramePose.Identity);
         Graph.Add(Target,ReferenceFrameId.Root,FramePose.Identity);
@@ -252,18 +218,12 @@ public sealed class PhysicsReferenceFrameSpec {
         Registry.Get(Target).ApplyBody(new(new Entity(2,1),2,new Collider{Shape=Shape,Radius=Radius,HalfExtents=new(Radius,Radius,Radius),
             Asset=Shape==ColliderShape.StaticTriangleMesh?MeshId:null,Material=Material},null,new(-Diagonal,Diagonal,0),
             LogicalQuaternion.Identity,default));
-
         Registry.Step(1,256,true);
-
         Assert.True(Registry.World(Source).TryGetBodyState(Ball,out var After));
         Assert.True(After.Velocity.Linear.R>0);
         Assert.NotEqual(Spin,After.Velocity.Angular);
     }
-
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void GlancingCrossFrameCcdPreservesGiantBodyRecoilAndNormal(bool PlanetFirst){
+    [Theory][InlineData(false)][InlineData(true)]public void GlancingCrossFrameCcdPreservesGiantBodyRecoilAndNormal(bool PlanetFirst){
         var AtOrigin=GlancingImpact(PlanetFirst,0,Overflow:false);
         Assert.Equal(AtOrigin,GlancingImpact(PlanetFirst,1_000_000_000,Overflow:false));
         if(LogicalScalar.TryParseInvariant("9460730472580800",out var LightYear)){
@@ -271,8 +231,7 @@ public sealed class PhysicsReferenceFrameSpec {
         }
         Assert.Equal(AtOrigin,GlancingImpact(PlanetFirst,LogicalScalar.MaxValue-1,Overflow:true));
     }
-
-    private static (PhysicsBodyState Ball,PhysicsBodyState Planet,LogicalScalar Seconds,LogicalScalar Impulse) GlancingImpact(
+    private static(PhysicsBodyState Ball,PhysicsBodyState Planet,LogicalScalar Seconds,LogicalScalar Impulse)GlancingImpact(
         bool PlanetFirst,LogicalScalar Origin,bool Overflow){
         var Graph=new ReferenceFrameGraph(ReferenceFrameId.Root);
         var Outer=ReferenceFrameId.Parse("00000000-0000-5000-8000-000000000005");
@@ -331,16 +290,11 @@ public sealed class PhysicsReferenceFrameSpec {
         Assert.Equal(PlanetFirst?BallFrame:PlanetFrame,Sample.SecondFrame);
         Assert.Equal(PlanetFirst?Planet:Ball,Sample.Contact.Pair.First.Entity);
         Assert.Equal(PlanetFirst?Ball:Planet,Sample.Contact.Pair.Second.Entity);
-        Assert.True(Sample.Penetration is { } Depth&&Depth>=LogicalScalar.Zero&&Depth<=LogicalScalar.FromRatio(1,1000));
+        Assert.True(Sample.Penetration is{}Depth&&Depth>=LogicalScalar.Zero&&Depth<=LogicalScalar.FromRatio(1,1000));
         Assert.True(Sample.NormalImpulse>LogicalScalar.Zero);
-        return (BallAfter,PlanetAfter,Sample.Seconds,Sample.NormalImpulse);
+        return(BallAfter,PlanetAfter,Sample.Seconds,Sample.NormalImpulse);
     }
-
-    [Theory]
-    [InlineData(6_371_000,100)]
-    [InlineData(695_700_000,100)]
-    [InlineData(6_371_000,1_000_000_000)]
-    public void AStaticPlanetInAnotherFrameReflectsASmallSphere(long PlanetRadius,int DiameterDenominator){
+    [Theory][InlineData(6_371_000,100)][InlineData(695_700_000,100)][InlineData(6_371_000,1_000_000_000)]public void AStaticPlanetInAnotherFrameReflectsASmallSphere(long PlanetRadius,int DiameterDenominator){
         var Graph=new ReferenceFrameGraph(ReferenceFrameId.Root);
         Graph.Add(Parent,ReferenceFrameId.Root,FramePose.Identity with{Position=new(1_000_000_000,0,0)});
         Graph.Add(Source,Parent,FramePose.Identity);
@@ -366,19 +320,7 @@ public sealed class PhysicsReferenceFrameSpec {
         Assert.Equal(new Logical.Vector3(512,0,0),State.Velocity.Linear);
         Assert.Equal(new Logical.Vector3(Start,0,0),State.Position);
     }
-
-    [Theory]
-    [InlineData(0,false,false)]
-    [InlineData(1,false,false)]
-    [InlineData(2,false,false)]
-    [InlineData(3,false,false)]
-    [InlineData(2,true,false)]
-    [InlineData(3,true,false)]
-    [InlineData(0,false,true)]
-    [InlineData(2,true,true)]
-    [InlineData(3,false,true)]
-    [InlineData(3,true,true)]
-    public void SphereSweepsASurfaceInAnotherFrame(int Motion,bool Round,bool Kinematic){
+    [Theory][InlineData(0,false,false)][InlineData(1,false,false)][InlineData(2,false,false)][InlineData(3,false,false)][InlineData(2,true,false)][InlineData(3,true,false)][InlineData(0,false,true)][InlineData(2,true,true)][InlineData(3,false,true)][InlineData(3,true,true)]public void SphereSweepsASurfaceInAnotherFrame(int Motion,bool Round,bool Kinematic){
         var Root=ReferenceFrameId.Root;
         var Graph=new ReferenceFrameGraph(Root);
         var Height=LogicalScalar.FromRatio(9,5);
@@ -407,7 +349,7 @@ public sealed class PhysicsReferenceFrameSpec {
         var Surface=new Entity(2,1);
         Logical.Vector3 SurfacePosition=Motion==0?new(5,0,0):default;
         var SurfaceVelocity=new PhysicsVelocity{Linear=Kinematic&&Motion==0?new(3,0,0):default};
-        RigidBody? SurfaceBody=Kinematic?new RigidBody{Mass=1,MotionType=PhysicsMotionType.Kinematic}:null;
+        RigidBody?SurfaceBody=Kinematic?new RigidBody{Mass=1,MotionType=PhysicsMotionType.Kinematic}:null;
         Registry.Get(Target).ApplyBody(new(Surface,2,Shape,SurfaceBody,SurfacePosition,LogicalQuaternion.Identity,SurfaceVelocity));
         var Start=Motion switch{0=>new Logical.Vector3(2,0,0),1=>new(-4,Height,Height),3=>new(3,3,0),_=>default};
         var Ball=new Entity(1,1);
@@ -444,15 +386,10 @@ public sealed class PhysicsReferenceFrameSpec {
         AssertNear(Motion==0?-1024+2*SurfaceVelocity.Linear.R:Motion==1?2048:-8448,State.Velocity.Linear.R,LogicalScalar.FromRatio(1,10));
         AssertNear(Motion==0?SurfaceVelocity.Linear.R*LogicalScalar.FromRatio(3,512):Motion==1?4:LogicalScalar.FromRatio(-33,2),
             State.Position.R,LogicalScalar.FromRatio(1,1000));
-
         static void AssertNear(LogicalScalar Expected,LogicalScalar Actual,LogicalScalar Epsilon)=>
             Assert.True(Actual>=Expected-Epsilon&&Actual<=Expected+Epsilon,$"Expected {Expected}, actual {Actual}");
     }
-
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void AcceleratingKinematicMeshSweepsAcrossASphere(bool Trigger){
+    [Theory][InlineData(false)][InlineData(true)]public void AcceleratingKinematicMeshSweepsAcrossASphere(bool Trigger){
         var Root=ReferenceFrameId.Root;
         var Graph=new ReferenceFrameGraph(Root);
         var EndPose=FramePose.Identity with{Position=new(LogicalScalar.FromRatio(-49,8),0,0)};
@@ -476,9 +413,7 @@ public sealed class PhysicsReferenceFrameSpec {
         Registry.Get(Root).ApplyBody(new(Ball,1,new Collider{Shape=ColliderShape.Sphere,Radius=1,Material=Material},
             new RigidBody{Mass=1,GravityFactor=0,AllowSleep=false,Ccd=PhysicsCcdMode.ContinuousStatic},
             default,LogicalQuaternion.Identity,default));
-
         Registry.Step(1,256,true);
-
         Assert.True(Registry.World(Target).TryGetBodyState(Surface,out var SurfaceState));
         Assert.Equal(default,SurfaceState.Position);
         Assert.Equal(default,SurfaceState.Velocity);
@@ -496,15 +431,7 @@ public sealed class PhysicsReferenceFrameSpec {
             Assert.Equal(LogicalScalar.Zero,State.Velocity.Linear.F);
         }
     }
-
-    [Theory]
-    [InlineData(false,1,false)]
-    [InlineData(false,4,false)]
-    [InlineData(true,1,false)]
-    [InlineData(true,4,false)]
-    [InlineData(false,1,true)]
-    [InlineData(true,1,true)]
-    public void KinematicTargetPushesASphereAlongItsSweptPath(bool SeparateFrames,int Substeps,bool Turn){
+    [Theory][InlineData(false,1,false)][InlineData(false,4,false)][InlineData(true,1,false)][InlineData(true,4,false)][InlineData(false,1,true)][InlineData(true,1,true)]public void KinematicTargetPushesASphereAlongItsSweptPath(bool SeparateFrames,int Substeps,bool Turn){
         var Root=ReferenceFrameId.Root;
         var Graph=new ReferenceFrameGraph(Root);
         Graph.Add(Target,Root,FramePose.Identity);
@@ -528,9 +455,7 @@ public sealed class PhysicsReferenceFrameSpec {
         var Angle=LogicalScalar.FromRatio(1_570_796,1_000_000);
         if(Turn){Assert.True(LogicalQuaternion.TryCreateAxisAngle(Logical.Vector3.UnitF,Angle,out Rotation));}
         Registry.Commands(SurfaceFrame).SetKinematicTarget(1,2,0,Surface,Destination,Rotation);
-
         Registry.Step(1,256,true);
-
         Assert.True(Registry.World(Root).TryGetBodyState(Ball,out var State));
         if(Turn){
             // 球中心の箱ローカル U が 2 になる時点で、R は sqrt(14) になる。
@@ -548,15 +473,10 @@ public sealed class PhysicsReferenceFrameSpec {
         Assert.Equal(Destination,SurfaceState.Position);
         Assert.Equal(default,SurfaceState.Velocity);
         AssertNear(Rotation.F,SurfaceState.Rotation.F,LogicalScalar.FromRatio(1,1000000));
-
         static void AssertNear(LogicalScalar Expected,LogicalScalar Actual,LogicalScalar Epsilon)=>
             Assert.True(Actual>=Expected-Epsilon&&Actual<=Expected+Epsilon,$"Expected {Expected}, actual {Actual}");
     }
-
-    [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public void LocalKinematicTargetDetectsTheOffsetSphereArc(bool Hit){
+    [Theory][InlineData(true)][InlineData(false)]public void LocalKinematicTargetDetectsTheOffsetSphereArc(bool Hit){
         var World=new DeterministicPhysicsWorld();
         var Ball=new Entity(1,1);
         var Box=new Entity(2,1);
@@ -573,9 +493,7 @@ public sealed class PhysicsReferenceFrameSpec {
             new RigidBody{Mass=1,MotionType=PhysicsMotionType.Kinematic},new(0,Height,-Radius),LogicalQuaternion.Identity,default)));
         var Destination=new Logical.Vector3(0,Height,Radius);
         World.Commands.SetKinematicTarget(1,2,0,Box,Destination,LogicalQuaternion.Identity);
-
         World.Step(1,256);
-
         Assert.True(World.TryGetBodyState(Ball,out var State));
         if(Hit){
             // +R 側から箱に近づき、接触で +R の力積を受ける。
@@ -589,13 +507,7 @@ public sealed class PhysicsReferenceFrameSpec {
         Assert.Equal(Destination,BoxState.Position);
         Assert.Equal(default,BoxState.Velocity);
     }
-
-    [Theory]
-    [InlineData(1,false)]
-    [InlineData(4,false)]
-    [InlineData(1,true)]
-    [InlineData(4,true)]
-    public void BallCanReturnToAPlaneAfterAnotherImpact(int Substeps,bool LocalSphere){
+    [Theory][InlineData(1,false)][InlineData(4,false)][InlineData(1,true)][InlineData(4,true)]public void BallCanReturnToAPlaneAfterAnotherImpact(int Substeps,bool LocalSphere){
         var Root=ReferenceFrameId.Root;
         var Graph=new ReferenceFrameGraph(Root);
         Graph.Add(Source,Root,FramePose.Identity);
@@ -627,10 +539,8 @@ public sealed class PhysicsReferenceFrameSpec {
             Assert.True(Registry.World(Root).TryGetBodyState(new Entity(2,1),out var Other));
             AssertNear(-1024,Other.Velocity.Linear.R);
         }
-
         void AssertNear(LogicalScalar Expected,LogicalScalar Actual)=>
             Assert.True(Actual>=Expected-Epsilon&&Actual<=Expected+Epsilon,$"Expected {Expected}, actual {Actual}");
-
         void AddWall(ReferenceFrameId Frame,int Id,int X){
             const string Asset="return-wall";
             var Domain=Registry.Get(Frame);
@@ -640,11 +550,7 @@ public sealed class PhysicsReferenceFrameSpec {
                 null,new(X,0,0),LogicalQuaternion.Identity,default));
         }
     }
-
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void SharedAcceleratingAncestorsDoNotHideAnImpact(bool Wide){
+    [Theory][InlineData(false)][InlineData(true)]public void SharedAcceleratingAncestorsDoNotHideAnImpact(bool Wide){
         var Root=ReferenceFrameId.Root;
         var Outer=ReferenceFrameId.Parse("00000000-0000-5000-8000-000000000101");
         var Shared=ReferenceFrameId.Parse("00000000-0000-5000-8000-000000000102");
@@ -676,16 +582,13 @@ public sealed class PhysicsReferenceFrameSpec {
         Registry.Step(1,256,true);
         Assert.True(Registry.World(Shared).TryGetBodyState(A.Entity,out var First));
         Assert.True(Registry.World(Moving).TryGetBodyState(B.Entity,out var Second));
-        Assert.True(First.Velocity.Linear.R< -4096,$"Impact velocity: {First.Velocity.Linear.R}");
+        Assert.True(First.Velocity.Linear.R<-4096,$"Impact velocity: {First.Velocity.Linear.R}");
         Assert.Equal(First.Velocity.Linear,Second.Velocity.Linear);
-
         static PhysicsBodyDescription CreateSphere(int Id)=>
             new(new Entity(Id,1),(ulong)Id,new Collider{Shape=ColliderShape.Sphere,Radius=1},null,
                 default,LogicalQuaternion.Identity,default);
     }
-
-    [Fact]
-    public void RelativeAccelerationRetainsTheDifferenceBetweenTwoWideBranches(){
+    [Fact]public void RelativeAccelerationRetainsTheDifferenceBetweenTwoWideBranches(){
         var Root=ReferenceFrameId.Root;
         var TargetParent=ReferenceFrameId.Parse("00000000-0000-5000-8000-000000000005");
         var Graph=new ReferenceFrameGraph(Root);
@@ -701,24 +604,20 @@ public sealed class PhysicsReferenceFrameSpec {
         Assert.Equal(new Logical.Vector3(-1,0,0),Acceleration);
         Assert.True(Frames.TryGetRelativeFixedAxisAcceleration(Target,Source,out var Reverse));
         Assert.Equal(new Logical.Vector3(-1,0,0),Reverse);
-
         void Add(ReferenceFrameId Frame,ReferenceFrameId ParentFrame,LogicalQuaternion Rotation,LogicalScalar Value){
             var Pose=FramePose.Identity with{Rotation=Rotation};
             Graph.Add(Frame,ParentFrame,Pose);
             Graph.SetPose(Frame,Pose,default,new(new(Value,0,0),default));
         }
     }
-
-    [Fact]
-    public void DistantSiblingFrames_PreservePositionAndMomentumInTheSameTick(){
+    [Fact]public void DistantSiblingFrames_PreservePositionAndMomentumInTheSameTick(){
         var Frames=CreateFrames(Logical.Vector3.One);
         var Fraction=LogicalScalar.FromRatio(1,1024);
         var Original=new PhysicsBodyState(new Entity(1,1),42,PhysicsMotionType.Dynamic,new(Fraction,2,3),
-            LogicalQuaternion.Identity,new PhysicsVelocity { Linear=new(4,5,6),Angular=new(7,8,9) },true,11) {
+            LogicalQuaternion.Identity,new PhysicsVelocity{Linear=new(4,5,6),Angular=new(7,8,9)},true,11){
             DeferredLinearImpulse=new(10,11,12),
             DeferredAngularImpulse=new(13,14,15)
         };
-
         Assert.True(Original.TryExpressInFrame(Frames,Source,Target,out var Converted));
         Assert.Equal(new Logical.Vector3(4-Fraction,2,-3),Converted.Position);
         Assert.Equal(HalfTurn.Conjugate(),Converted.Rotation);
@@ -729,21 +628,18 @@ public sealed class PhysicsReferenceFrameSpec {
         Assert.True(Converted.TryExpressInFrame(Frames,Target,Source,out var Returned));
         Assert.Equal(Original,Returned);
     }
-
-    [Fact]
-    public void SiblingTransferPreservesLocalPositionWhenParentPositionOverflows(){
+    [Fact]public void SiblingTransferPreservesLocalPositionWhenParentPositionOverflows(){
         var Graph=new ReferenceFrameGraph(ReferenceFrameId.Root);
         var Quarter=LogicalScalar.FromRatio(1,4);
         var NearLimit=LogicalScalar.MaxValue;
-        Graph.Add(Source,ReferenceFrameId.Root,FramePose.Identity with { Position=new(NearLimit-3*Quarter,0,0) });
-        Graph.Add(Target,ReferenceFrameId.Root,FramePose.Identity with { Position=new(NearLimit-Quarter,0,0) });
+        Graph.Add(Source,ReferenceFrameId.Root,FramePose.Identity with{Position=new(NearLimit-3*Quarter,0,0)});
+        Graph.Add(Target,ReferenceFrameId.Root,FramePose.Identity with{Position=new(NearLimit-Quarter,0,0)});
         Assert.True(Graph.TryCommit(1,out var Frames,out var FrameError),FrameError.Message);
         var Center=new Logical.Vector3(LogicalScalar.FromRatio(7,8),2,3);
         var Expected=Center-new Logical.Vector3(2*Quarter,0,0);
         Assert.False(Frames.TryTransformPoint(Center,Source,ReferenceFrameId.Root,out _));
         Assert.True(Frames.TryTransformPoint(Center,Source,Target,out var Point));
         Assert.Equal(Expected,Point);
-
         var SourceWorld=new DeterministicPhysicsWorld();
         var TargetWorld=new DeterministicPhysicsWorld();
         var Body=PhysicsBodyDescription.CreateDynamicBox(new Entity(1,1),Center,Logical.Vector3.One,1);
@@ -754,23 +650,16 @@ public sealed class PhysicsReferenceFrameSpec {
         Assert.True(TargetWorld.TryGetBodyState(Body.Entity,out var Stored));
         Assert.Equal(Moved,Stored);
     }
-
-    [Fact]
-    public void ScaledAndMissingFrames_CannotExpressRigidBodyState(){
+    [Fact]public void ScaledAndMissingFrames_CannotExpressRigidBodyState(){
         var Frames=CreateFrames(new(2,1,1));
         var Body=new PhysicsBodyState(new Entity(1,1),42,PhysicsMotionType.Dynamic,default,
             new LogicalQuaternion(0,0,0,1-LogicalScalar.FromRatio(1,1L<<Math.Min(40,LogicalScalar.FractionalBits))),PhysicsVelocity.Zero,false,0);
-
         Assert.False(Body.TryExpressInFrame(Frames,Source,Target,out _));
         Assert.False(Body.TryExpressInFrame(Frames,Source,default,out _));
         Assert.True(Body.TryExpressInFrame(Frames,Source,Source,out var Same));
         Assert.Equal(Body,Same);
     }
-
-    [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public void MovingSiblingFramesPreserveRepresentablePositionAndVelocity(bool PositionOverflows){
+    [Theory][InlineData(true)][InlineData(false)]public void MovingSiblingFramesPreserveRepresentablePositionAndVelocity(bool PositionOverflows){
         var Root=ReferenceFrameId.Root;
         var Graph=new ReferenceFrameGraph(Root);
         Graph.Add(Source,Root,FramePose.Identity);
@@ -778,14 +667,14 @@ public sealed class PhysicsReferenceFrameSpec {
         var Quarter=LogicalScalar.FromRatio(1,4);
         var SourceOffset=LogicalScalar.MaxValue-3*Quarter;
         var TargetOffset=LogicalScalar.MaxValue-Quarter;
-        Graph.SetPose(Source,FramePose.Identity with { Position=new(PositionOverflows?SourceOffset:0,0,0) },
+        Graph.SetPose(Source,FramePose.Identity with{Position=new(PositionOverflows?SourceOffset:0,0,0)},
             new FrameMotion(new(PositionOverflows?3:SourceOffset,0,0),default));
-        Graph.SetPose(Target,FramePose.Identity with { Position=new(PositionOverflows?TargetOffset:0,0,0) },
+        Graph.SetPose(Target,FramePose.Identity with{Position=new(PositionOverflows?TargetOffset:0,0,0)},
             new FrameMotion(new(PositionOverflows?5:TargetOffset,0,0),default));
         Assert.True(Graph.TryCommit(1,out var Frames,out var FrameError),FrameError.Message);
         var Fraction=LogicalScalar.FromRatio(7,8);
         var Body=new PhysicsBodyState(new Entity(1,1),42,PhysicsMotionType.Dynamic,new(Fraction,2,-3),LogicalQuaternion.Identity,
-            new PhysicsVelocity { Linear=new(Fraction,-1,2),Angular=new(0,1,0) },false,0);
+            new PhysicsVelocity{Linear=new(Fraction,-1,2),Angular=new(0,1,0)},false,0);
         Assert.False(Body.TryExpressInMovingFrame(Frames,Source,Root,out _));
         Assert.True(Body.TryExpressInMovingFrame(Frames,Source,Target,out var Converted));
         Assert.Equal(new Logical.Vector3(PositionOverflows?Fraction-2*Quarter:Fraction,2,-3),Converted.Position);
@@ -793,13 +682,12 @@ public sealed class PhysicsReferenceFrameSpec {
         Assert.Equal(Body.Velocity.Angular,Converted.Velocity.Angular);
         Assert.True(Converted.TryExpressInMovingFrame(Frames,Target,Source,out var RoundTrip));
         Assert.Equal(Body,RoundTrip);
-
         var SourceWorld=new DeterministicPhysicsWorld();
         var TargetWorld=new DeterministicPhysicsWorld();
         SourceWorld.ConfigureFrameDynamics(new FrameDynamics());
         TargetWorld.ConfigureFrameDynamics(new FrameDynamics());
         var Description=PhysicsBodyDescription.CreateDynamicBox(Body.Entity,Body.Position,Logical.Vector3.One,1)
-            with { Velocity=Body.Velocity };
+            with{Velocity=Body.Velocity};
         Assert.Equal(PhysicsUpdateStatus.Success,SourceWorld.Upsert(Description));
         Assert.True(SourceWorld.TryTransferRigidBody(Body.Entity,TargetWorld,Frames,Source,Target,out var Moved,out var Error),Error);
         Assert.Equal(Converted.Position,Moved.Position);
@@ -808,11 +696,7 @@ public sealed class PhysicsReferenceFrameSpec {
         Assert.True(TargetWorld.TryGetBodyState(Body.Entity,out var Stored));
         Assert.Equal(Moved,Stored);
     }
-
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void RotatingSiblingFramesPreserveRepresentableRigidMotionBeyondParentBounds(bool RotateAllAxes){
+    [Theory][InlineData(false)][InlineData(true)]public void RotatingSiblingFramesPreserveRepresentableRigidMotionBeyondParentBounds(bool RotateAllAxes){
         var Quarter=LogicalScalar.FromRatio(1,4);
         var Half=2*Quarter;
         var Orientation=RotateAllAxes?new LogicalQuaternion(Half,Half,Half,Half):HalfTurn;
@@ -820,7 +704,6 @@ public sealed class PhysicsReferenceFrameSpec {
         var Motion=new FrameMotion(new(Local.R,-1,2),new(0,1,0));
         var Near=FramesAt(default);
         var Wide=FramesAt(LogicalScalar.MaxValue-3*Quarter);
-
         Assert.True(Near.TryTransformRigidMotion(Local,Motion,Source,Target,out var ExpectedPosition,out var ExpectedRotation,out var ExpectedMotion));
         Assert.False(Wide.TryTransformRigidMotion(Local,Motion,Source,Wide.Root,out _,out _,out _));
         Assert.True(Wide.TryTransformPoint(Local,Source,Target,out var Point));
@@ -831,20 +714,18 @@ public sealed class PhysicsReferenceFrameSpec {
         Assert.Equal((ExpectedPosition,ExpectedRotation,ExpectedMotion),(Position,Rotation,Velocity));
         Assert.True(Wide.TryTransformRigidMotion(Position,Velocity,Target,Source,out var ReturnedPoint,out _,out var ReturnedMotion));
         Assert.Equal((Local,Motion),(ReturnedPoint,ReturnedMotion));
-
         var SourceWorld=new DeterministicPhysicsWorld();
         var TargetWorld=new DeterministicPhysicsWorld();
         SourceWorld.ConfigureFrameDynamics(new FrameDynamics());
         TargetWorld.ConfigureFrameDynamics(new FrameDynamics());
         var Body=PhysicsBodyDescription.CreateDynamicBox(new Entity(1,1),Local,Logical.Vector3.One,1)
-            with {Velocity=new PhysicsVelocity{Linear=Motion.Linear,Angular=Motion.Angular}};
+            with{Velocity=new PhysicsVelocity{Linear=Motion.Linear,Angular=Motion.Angular}};
         Assert.Equal(PhysicsUpdateStatus.Success,SourceWorld.Upsert(Body));
         Assert.True(SourceWorld.TryTransferRigidBody(Body.Entity,TargetWorld,Wide,Source,Target,out var Transferred,out var TransferError),TransferError);
         Assert.False(SourceWorld.TryGetBodyState(Body.Entity,out _));
         Assert.True(TargetWorld.TryGetBodyState(Body.Entity,out var Stored));
         Assert.Equal(Transferred,Stored);
         Assert.Equal((Position,Velocity.Linear,Velocity.Angular),(Stored.Position,Stored.Velocity.Linear,Stored.Velocity.Angular));
-
         ReferenceFrameSnapshot FramesAt(LogicalScalar Origin){
             var Graph=new ReferenceFrameGraph(ReferenceFrameId.Root);
             Graph.Add(Source,Graph.Current.Root,FramePose.Identity);
@@ -856,16 +737,14 @@ public sealed class PhysicsReferenceFrameSpec {
             return Snapshot;
         }
     }
-
-    [Fact]
-    public void Transfer_LeavesSourceIntactUntilCommandsAreApplied_AndContinuesInDestination(){
+    [Fact]public void Transfer_LeavesSourceIntactUntilCommandsAreApplied_AndContinuesInDestination(){
         var Frames=CreateFrames(Logical.Vector3.One);
         var SourceWorld=new DeterministicPhysicsWorld();
         var TargetWorld=new DeterministicPhysicsWorld();
         var Entity=new Entity(1,1);
-        var Body=PhysicsBodyDescription.CreateDynamicBox(Entity,new(0,2,3),Logical.Vector3.One,1) with {
-            RigidBody=new RigidBody { GravityFactor=0,AllowSleep=false },
-            Velocity=new PhysicsVelocity { Linear=new(4,0,0),Angular=new(0,1,0) }
+        var Body=PhysicsBodyDescription.CreateDynamicBox(Entity,new(0,2,3),Logical.Vector3.One,1)with{
+            RigidBody=new RigidBody{GravityFactor=0,AllowSleep=false},
+            Velocity=new PhysicsVelocity{Linear=new(4,0,0),Angular=new(0,1,0)}
         };
         Assert.Equal(PhysicsUpdateStatus.Success,SourceWorld.Upsert(Body));
         SourceWorld.Step(1,64);
@@ -876,7 +755,6 @@ public sealed class PhysicsReferenceFrameSpec {
         Assert.True(SourceWorld.TryGetBodyState(Entity,out var StillInSource));
         Assert.Equal(BeforeCommand,StillInSource);
         Assert.False(TargetWorld.TryGetBodyState(Entity,out _));
-
         SourceWorld.Step(2,64);
         TargetWorld.Step(2,64);
         Assert.True(SourceWorld.TryGetBodyState(Entity,out var BeforeTransfer));
@@ -886,7 +764,6 @@ public sealed class PhysicsReferenceFrameSpec {
         Assert.True(TargetWorld.TryGetBodyState(Entity,out var InTarget));
         Assert.Equal(Expected,Transferred);
         Assert.Equal(Transferred,InTarget);
-
         TargetWorld.Step(3,64);
         Assert.True(TargetWorld.TryGetBodyState(Entity,out var Next));
         Assert.Equal(new Logical.Vector3(-6,0,0),Next.Velocity.Linear);
@@ -896,14 +773,12 @@ public sealed class PhysicsReferenceFrameSpec {
         Assert.Equal(new Logical.Vector3(4,2,-3),Reset.Position);
         Assert.Equal(new Logical.Vector3(-4,0,0),Reset.Velocity.Linear);
     }
-
-    [Fact]
-    public void Transfer_CanInsertRepresentableBoundsWhenTheTreeAreaOverflows(){
+    [Fact]public void Transfer_CanInsertRepresentableBoundsWhenTheTreeAreaOverflows(){
         var Graph=new ReferenceFrameGraph(ReferenceFrameId.Root);
         Graph.Add(Source,ReferenceFrameId.Root,FramePose.Identity);
         // 64 ビットでも位置は表現でき、木の面積だけが範囲を超える距離を選ぶ。
         var Distance=1L<<(LogicalScalar.TotalBits==64?28:50);
-        Graph.Add(Target,ReferenceFrameId.Root,FramePose.Identity with { Position=new(Distance,Distance,0) });
+        Graph.Add(Target,ReferenceFrameId.Root,FramePose.Identity with{Position=new(Distance,Distance,0)});
         Assert.True(Graph.TryCommit(1,out var Frames,out var FrameError),FrameError.Message);
         var SourceWorld=new DeterministicPhysicsWorld();
         var TargetWorld=new DeterministicPhysicsWorld();
@@ -914,7 +789,6 @@ public sealed class PhysicsReferenceFrameSpec {
             PhysicsBodyDescription.CreateStaticBox(new Entity(2,1),default,Logical.Vector3.One)));
         Assert.Equal(PhysicsUpdateStatus.Success,TargetWorld.Upsert(
             PhysicsBodyDescription.CreateStaticBox(new Entity(3,1),new(5,0,0),Logical.Vector3.One)));
-
         Assert.True(SourceWorld.TryTransferRigidBody(Entity,TargetWorld,Frames,Source,Target,out var Moved,out var Error),Error);
         Assert.False(SourceWorld.TryGetBodyState(Entity,out _));
         Assert.Equal(3,TargetWorld.BodyCount);
@@ -923,9 +797,7 @@ public sealed class PhysicsReferenceFrameSpec {
         Assert.Equal(PhysicsQueryStatus.Success,TargetWorld.Overlap(Query,PhysicsLayerMask.All,Hits).Status);
         Assert.Equal(Entity,Assert.Single(Hits).Entity);
     }
-
-    [Fact]
-    public void AffineProjectionCanSubtractTheCameraBeforeNarrowingTheFrameTranslation(){
+    [Fact]public void AffineProjectionCanSubtractTheCameraBeforeNarrowingTheFrameTranslation(){
         var Root=ReferenceFrameId.Root;
         var Graph=new ReferenceFrameGraph(Root);
         var Eighth=LogicalScalar.FromRatio(1,8);
@@ -933,14 +805,12 @@ public sealed class PhysicsReferenceFrameSpec {
         Graph.Add(Target,Root,FramePose.Identity with{Position=new(LogicalScalar.MaxValue-2*Eighth,0,0)});
         Assert.True(Graph.TryCommit(1,out var Frames,out var Error),Error.Message);
         var Object=LogicalAffineTransform.Identity with{Translation=new(7*Eighth,2,3),UAxis=new(1,2,0)};
-
         Assert.False(Frames.TryTransformAffine(Object,Source,Root,out _));
         Assert.True(Frames.TryTransformAffine(Object,Source,Target,out var InSibling));
         Assert.Equal(Object with{Translation=new(3*Eighth,2,3)},InSibling);
         Assert.True(Frames.TryTransformTranslatedAffineRelativeTo(Object,Source,Root,new(LogicalScalar.MaxValue-Eighth,0,0),out var Relative));
         Assert.Equal(Object with{Translation=new(2*Eighth,2,3)},Relative);
         Assert.False(CreateFrames(Logical.Vector3.One).TryTransformTranslatedAffineRelativeTo(Object,Source,Target,default,out _));
-
         var OppositeOrigin=new Logical.Vector3(LogicalScalar.MinValue,0,0);
         Assert.False(Frames.TryTransformTranslatedAffineRelativeTo(Object,Source,Root,OppositeOrigin,out _));
         Assert.True(Frames.TryProjectTranslatedAffineRelativeToSingle(Object,Source,Root,OppositeOrigin,out var Matrix));
@@ -953,15 +823,13 @@ public sealed class PhysicsReferenceFrameSpec {
             Object,Source,Target,default,out var Rejected));
         Assert.Equal(default,Rejected);
     }
-
-    [Fact]
-    public void RaycastReturnsSourceSpaceHitsFromARotatedSibling(){
+    [Fact]public void RaycastReturnsSourceSpaceHitsFromARotatedSibling(){
         var Frames=CreateFrames(Logical.Vector3.One);
         var TargetWorld=new DeterministicPhysicsWorld();
         var Box=PhysicsBodyDescription.CreateStaticBox(new Entity(1,1),default,Logical.Vector3.One);
         Assert.Equal(PhysicsUpdateStatus.Success,TargetWorld.Upsert(Box));
         var Ray=new PhysicsRay(default,Logical.Vector3.UnitR,8);
-        List<PhysicsRayHit> Hits=[default];
+        List<PhysicsRayHit>Hits=[default];
         Assert.Equal(new(PhysicsQueryStatus.Success,1),Ray.RaycastInFrame(Frames,Source,Target,TargetWorld,PhysicsLayerMask.All,Hits));
         Assert.Equal(default,Hits[0]);
         Assert.Equal(new PhysicsRayHit(Box.Entity,Box.StableId,3,new(3,0,0),-Logical.Vector3.UnitR),Hits[1]);
@@ -971,9 +839,7 @@ public sealed class PhysicsReferenceFrameSpec {
             Ray.RaycastInFrame(ScaledFrames,Source,Target,TargetWorld,PhysicsLayerMask.All,Hits));
         Assert.Equal(2,Hits.Count);
     }
-
-    [Fact]
-    public void RaycastAcrossFramesReturnsNearestFirstWithoutDuplicateOrPartialHits(){
+    [Fact]public void RaycastAcrossFramesReturnsNearestFirstWithoutDuplicateOrPartialHits(){
         var Frames=CreateFrames(Logical.Vector3.One);
         using var Registry=new PhysicsDomainRegistry(Frames.Contains);
         var Near=PhysicsBodyDescription.CreateStaticBox(new Entity(1,1),new(2,0,0),Logical.Vector3.One);
@@ -981,34 +847,30 @@ public sealed class PhysicsReferenceFrameSpec {
         Assert.Equal(PhysicsUpdateStatus.Success,Registry.Get(Source).MutableWorld.Upsert(Near));
         Assert.Equal(PhysicsUpdateStatus.Success,Registry.Get(Target).MutableWorld.Upsert(Far));
         var Ray=new PhysicsRay(default,Logical.Vector3.UnitR,8);
-        List<FramedPhysicsRayHit> Hits=[default];
-
+        List<FramedPhysicsRayHit>Hits=[default];
         Assert.Equal(new(PhysicsQueryStatus.Success,2),
             Registry.RaycastAcrossFrames(Frames,Source,[Target,Source,Target],Ray,PhysicsLayerMask.All,Hits));
         Assert.Equal(default,Hits[0]);
         Assert.Equal(new(Source,new(Near.Entity,Near.StableId,1,new(1,0,0),-Logical.Vector3.UnitR)),Hits[1]);
         Assert.Equal(new(Target,new(Far.Entity,Far.StableId,3,new(3,0,0),-Logical.Vector3.UnitR)),Hits[2]);
-
         var Existing=Hits.ToArray();
         var Missing=ReferenceFrameId.Parse("00000000-0000-5000-8000-000000000006");
         Assert.Equal(new(PhysicsQueryStatus.InvalidInput,0),
             Registry.RaycastAcrossFrames(Frames,Source,[Target,Missing],Ray,PhysicsLayerMask.All,Hits));
         Assert.Equal(Existing,Hits);
     }
-
-    [Fact]
-    public void RaycastFindsASiblingColliderBeyondTheParentCoordinateLimit(){
+    [Fact]public void RaycastFindsASiblingColliderBeyondTheParentCoordinateLimit(){
         var Root=ReferenceFrameId.Root;
         var Graph=new ReferenceFrameGraph(Root);
         var Quarter=LogicalScalar.FromRatio(1,4);
-        Graph.Add(Source,Root,FramePose.Identity with { Position=new(LogicalScalar.MaxValue-3*Quarter,0,0) });
-        Graph.Add(Target,Root,FramePose.Identity with { Position=new(LogicalScalar.MaxValue-Quarter,0,0) });
+        Graph.Add(Source,Root,FramePose.Identity with{Position=new(LogicalScalar.MaxValue-3*Quarter,0,0)});
+        Graph.Add(Target,Root,FramePose.Identity with{Position=new(LogicalScalar.MaxValue-Quarter,0,0)});
         Assert.True(Graph.TryCommit(1,out var Frames,out var Error),Error.Message);
         var TargetWorld=new DeterministicPhysicsWorld();
         var Box=PhysicsBodyDescription.CreateStaticBox(new Entity(1,1),new(3,0,0),Logical.Vector3.One);
         Assert.Equal(PhysicsUpdateStatus.Success,TargetWorld.Upsert(Box));
         var Ray=new PhysicsRay(new(LogicalScalar.FromRatio(7,8),0,0),Logical.Vector3.UnitR,4);
-        List<PhysicsRayHit> Hits=[];
+        List<PhysicsRayHit>Hits=[];
         Assert.False(Frames.TryTransformPoint(Ray.Origin,Source,Root,out _));
         Assert.Equal(new(PhysicsQueryStatus.Success,1),Ray.RaycastInFrame(Frames,Source,Target,TargetWorld,PhysicsLayerMask.All,Hits));
         var Hit=Assert.Single(Hits);
@@ -1016,30 +878,18 @@ public sealed class PhysicsReferenceFrameSpec {
         Assert.Equal(new(LogicalScalar.FromRatio(5,2),0,0),Hit.Point);
         Assert.Equal(-Logical.Vector3.UnitR,Hit.Normal);
     }
-
     private static ReferenceFrameSnapshot CreateFrames(Logical.Vector3 TargetScale){
         var Graph=new ReferenceFrameGraph(ReferenceFrameId.Root);
         var Distance=1L<<(LogicalScalar.TotalBits==64?29:60);
-        Graph.Add(Parent,ReferenceFrameId.Root,FramePose.Identity with { Position=new(Distance,0,0) });
-        Graph.Add(Source,Parent,FramePose.Identity with { Position=new(3,0,0) });
+        Graph.Add(Parent,ReferenceFrameId.Root,FramePose.Identity with{Position=new(Distance,0,0)});
+        Graph.Add(Source,Parent,FramePose.Identity with{Position=new(3,0,0)});
         Graph.Add(Target,Parent,new FramePose(new(7,0,0),HalfTurn,TargetScale));
         Assert.True(Graph.TryCommit(1,out var Frames,out var Error),Error.Message);
         return Frames;
     }
-
-    [Theory]
-    [InlineData(ColliderShape.Box,false,false)]
-    [InlineData(ColliderShape.Box,true,false)]
-    [InlineData(ColliderShape.Sphere,false,false)]
-    [InlineData(ColliderShape.Sphere,true,false)]
-    [InlineData(ColliderShape.StaticTriangleMesh,false,false)]
-    [InlineData(ColliderShape.StaticTriangleMesh,true,false)]
-    [InlineData(ColliderShape.Box,false,true)]
-    [InlineData(ColliderShape.Box,true,true)]
-    public void SharedFloorInAnotherFrameSupportsIndependentIslands(ColliderShape Shape,bool FloorInRoot,bool Kinematic){
+    [Theory][InlineData(ColliderShape.Box,false,false)][InlineData(ColliderShape.Box,true,false)][InlineData(ColliderShape.Sphere,false,false)][InlineData(ColliderShape.Sphere,true,false)][InlineData(ColliderShape.StaticTriangleMesh,false,false)][InlineData(ColliderShape.StaticTriangleMesh,true,false)][InlineData(ColliderShape.Box,false,true)][InlineData(ColliderShape.Box,true,true)]public void SharedFloorInAnotherFrameSupportsIndependentIslands(ColliderShape Shape,bool FloorInRoot,bool Kinematic){
         Assert.Equal(Run(1),Run(2));
-
-        (PhysicsBodyState First,PhysicsBodyState Second) Run(int Workers){
+        (PhysicsBodyState First,PhysicsBodyState Second)Run(int Workers){
             var Root=ReferenceFrameId.Root;
             var Graph=new ReferenceFrameGraph(Root);
             Graph.Add(Target,Root,FramePose.Identity with{Position=new(2,0,0)});
@@ -1062,7 +912,7 @@ public sealed class PhysicsReferenceFrameSpec {
             }
             var FloorPosition=Shape==ColliderShape.Box?new Logical.Vector3(0,LogicalScalar.FromRatio(-1,2),0):default;
             var FloorVelocity=new PhysicsVelocity{Linear=Kinematic?Logical.Vector3.UnitU:default};
-            RigidBody? FloorBody=Kinematic?new RigidBody{Mass=1,MotionType=PhysicsMotionType.Kinematic}:null;
+            RigidBody?FloorBody=Kinematic?new RigidBody{Mass=1,MotionType=PhysicsMotionType.Kinematic}:null;
             FloorDomain.ApplyBody(new(Floor,1,new Collider{
                 Shape=Shape,HalfExtents=new(8,LogicalScalar.FromRatio(1,2),4),Radius=4,
                 Asset=Shape==ColliderShape.StaticTriangleMesh?MeshId:null
@@ -1094,12 +944,10 @@ public sealed class PhysicsReferenceFrameSpec {
             Assert.True(Registry.World(FloorFrame).TryGetBodyState(Floor,out var FloorState));
             Assert.Equal(FloorPosition,FloorState.Position);
             Assert.Equal(FloorVelocity,FloorState.Velocity);
-            return (A,B);
+            return(A,B);
         }
     }
-
-    [Fact]
-    public void CrossFrameSolverReportCountsOnlyLocalConstraintsJoinedToItsIslands(){
+    [Fact]public void CrossFrameSolverReportCountsOnlyLocalConstraintsJoinedToItsIslands(){
         var Root=ReferenceFrameId.Root;
         var Graph=new ReferenceFrameGraph(Root);
         Graph.Add(Target,Root,FramePose.Identity);
@@ -1119,18 +967,15 @@ public sealed class PhysicsReferenceFrameSpec {
         Child.ApplyBody(new(new(4,1),4,Sphere,Dynamic,new(0,Height+LogicalScalar.FromRatio(7,4),0),LogicalQuaternion.Identity,default));
         Child.ApplyBody(new(new(5,1),5,Sphere,Dynamic,new(20,Height,0),LogicalQuaternion.Identity,default));
         Registry.Step(1,64,true);
-
         Assert.Equal(2,Child.MutableWorld.LastContactSolve!.Value.ConstraintCount);
         Assert.Equal(new CrossFrameContactSolveExecution(1,new(1,1,4),1),Registry.LastCrossFrameContactSolve);
         Assert.False(Registry.LastCrossFrameContactSolve!.Value.Solve.UsedParallelDispatch);
-
         Registry.BeginSynchronization();
         Registry.Step(2,64,false);
         Assert.Null(Registry.LastCrossFrameContactSolve);
     }
 }
-
 [RunsAfter(typeof(SnapshotSpaceSpawn))]
-internal struct PhysicsStableIdSpawn:ISystem {
+internal struct PhysicsStableIdSpawn:ISystem{
     public void Spawn(ref PhysicsStableId StableId){}
 }

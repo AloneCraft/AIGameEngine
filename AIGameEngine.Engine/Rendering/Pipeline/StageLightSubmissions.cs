@@ -1,7 +1,7 @@
 using System.Numerics;
 namespace AIGameEngine.Engine.Rendering.Pipeline;
 /// <summary>局所光の種類。値は GPU の局所光のレコードへそのまま書くので、並びを変えない。</summary>
-public enum StageLocalLightType {
+public enum StageLocalLightType{
     Point,
     Spot,
     Area,
@@ -9,21 +9,21 @@ public enum StageLocalLightType {
 /// <summary>方向光の提出。直接照明は影の優先度と別に順位付けする。<see cref="DirectionTowardLight"/> は面から光源へ向かう向き。</summary>
 public readonly struct StageDirectionalLight(
     Vector3 DirectionTowardLight,Vector3 ColorTimesIntensity,bool CastsShadows,
-    int ShadowPriority,float ShadowBiasMeters,int StableSubmissionOrder,bool IsAtmosphereSun=false) {
-    public Vector3 DirectionTowardLight { get; }=DirectionTowardLight;
-    public Vector3 ColorTimesIntensity { get; }=ColorTimesIntensity;
-    public bool CastsShadows { get; }=CastsShadows;
-    public int ShadowPriority { get; }=ShadowPriority;
-    public float ShadowBiasMeters { get; }=ShadowBiasMeters;
-    public int StableSubmissionOrder { get; }=StableSubmissionOrder;
-    public bool IsAtmosphereSun { get; }=IsAtmosphereSun;
+    int ShadowPriority,float ShadowBiasMeters,int StableSubmissionOrder,bool IsAtmosphereSun=false){
+    public Vector3 DirectionTowardLight{get;}=DirectionTowardLight;
+    public Vector3 ColorTimesIntensity{get;}=ColorTimesIntensity;
+    public bool CastsShadows{get;}=CastsShadows;
+    public int ShadowPriority{get;}=ShadowPriority;
+    public float ShadowBiasMeters{get;}=ShadowBiasMeters;
+    public int StableSubmissionOrder{get;}=StableSubmissionOrder;
+    public bool IsAtmosphereSun{get;}=IsAtmosphereSun;
 }
 /// <summary>局所光（点・スポット・面）の提出。フレームのカメラが決まってから一度だけ順位を決める。</summary>
 public readonly struct StageLocalLight(
     StageLocalLightType Type,Vector3 Position,float Range,Vector3 Direction,float InnerConeCos,
     Vector3 ColorTimesIntensity,float OuterConeCos,int SelectionPriority,int StableSubmissionOrder,
     bool CastsShadows,float ShadowBiasMeters,
-    Vector3 Right,Vector3 Up,float HalfWidth,float HalfHeight,PhysicalLightKind ShadowKind) {
+    Vector3 Right,Vector3 Up,float HalfWidth,float HalfHeight,PhysicalLightKind ShadowKind){
     public StageLocalLight(
         StageLocalLightType Type,Vector3 Position,float Range,Vector3 Direction,float InnerConeCos,
         Vector3 ColorTimesIntensity,float OuterConeCos,int SelectionPriority,int StableSubmissionOrder,
@@ -31,25 +31,25 @@ public readonly struct StageLocalLight(
         :this(Type,Position,Range,Direction,InnerConeCos,ColorTimesIntensity,OuterConeCos,
             SelectionPriority,StableSubmissionOrder,CastsShadows,ShadowBiasMeters,
             Vector3.Zero,Vector3.Zero,0f,0f,
-            Type==StageLocalLightType.Point?PhysicalLightKind.Point:PhysicalLightKind.Spot) {
+            Type==StageLocalLightType.Point?PhysicalLightKind.Point:PhysicalLightKind.Spot){
         if(Type==StageLocalLightType.Area)throw new ArgumentOutOfRangeException(nameof(Type));
     }
-    public StageLocalLightType Type { get; }=Type;
-    public Vector3 Position { get; }=Position;
-    public float Range { get; }=Range;
-    public Vector3 Direction { get; }=Direction;
-    public float InnerConeCos { get; }=InnerConeCos;
-    public Vector3 ColorTimesIntensity { get; }=ColorTimesIntensity;
-    public float OuterConeCos { get; }=OuterConeCos;
-    public int SelectionPriority { get; }=SelectionPriority;
-    public int StableSubmissionOrder { get; }=StableSubmissionOrder;
-    public bool CastsShadows { get; }=CastsShadows;
-    public float ShadowBiasMeters { get; }=ShadowBiasMeters;
-    public Vector3 Right { get; }=Right;
-    public Vector3 Up { get; }=Up;
-    public float HalfWidth { get; }=HalfWidth;
-    public float HalfHeight { get; }=HalfHeight;
-    public PhysicalLightKind ShadowKind { get; }=ShadowKind;
+    public StageLocalLightType Type{get;}=Type;
+    public Vector3 Position{get;}=Position;
+    public float Range{get;}=Range;
+    public Vector3 Direction{get;}=Direction;
+    public float InnerConeCos{get;}=InnerConeCos;
+    public Vector3 ColorTimesIntensity{get;}=ColorTimesIntensity;
+    public float OuterConeCos{get;}=OuterConeCos;
+    public int SelectionPriority{get;}=SelectionPriority;
+    public int StableSubmissionOrder{get;}=StableSubmissionOrder;
+    public bool CastsShadows{get;}=CastsShadows;
+    public float ShadowBiasMeters{get;}=ShadowBiasMeters;
+    public Vector3 Right{get;}=Right;
+    public Vector3 Up{get;}=Up;
+    public float HalfWidth{get;}=HalfWidth;
+    public float HalfHeight{get;}=HalfHeight;
+    public PhysicalLightKind ShadowKind{get;}=ShadowKind;
 }
 /// <summary>局所光の影のアトラスへの割り当て 1 つ。点光源は 6 面の投影を <see cref="StageLightSubmissions.PointFaceViewProjections"/> に持つ。</summary>
 /// <param name="Kind">点・スポット・面のどれか。</param>
@@ -68,7 +68,7 @@ public readonly record struct StageLocalShadowAllocation(StageLocalLightType Kin
 /// M0120 単位 5b で L0 の <c>StageRenderer</c> から、提出の検証、持続の規則、方向光・局所光・影のアトラスの計画を、式と順を変えずに移した。
 /// L0 は計画の結果を GPU へ書くだけ。
 /// </summary>
-public sealed class StageLightSubmissions {
+public sealed class StageLightSubmissions{
     public const int MaxDirectionalLights=PhysicalLightBudget.MaxDirectionalLights;
     public const int MaxLocalLights=PhysicalLightBudget.MaxLocalLights;
     /// <summary>アトラスの計画が選んだ点光源 1 つに使う 90 度の 6 面。</summary>
@@ -97,21 +97,21 @@ public sealed class StageLightSubmissions {
     private readonly HashSet<int>AtlasOrderScratch=[];
     private readonly DirectionalShadowCascade[]CascadeStorage=new DirectionalShadowCascade[DirectionalShadowCascades.Count];
     /// <summary>このフレームで使う方向光の数。単一設定のときはフレームをまたいで残る。</summary>
-    public int DirectionalLightCount { get;private set; }
+    public int DirectionalLightCount{get;private set;}
     /// <summary>カスケード影を落とす方向光の、使う方向光の並びでの位置。無ければ -1。</summary>
-    public int DirectionalShadowIndex { get;private set; }=-1;
+    public int DirectionalShadowIndex{get;private set;}=-1;
     /// <summary>影のアトラスで方向光の分の 1 タイルを決める候補。</summary>
-    public PhysicalLightCandidate?DirectionalShadowAtlasCandidate { get;private set; }
+    public PhysicalLightCandidate?DirectionalShadowAtlasCandidate{get;private set;}
     /// <summary>直前の <see cref="PlanDirectional"/> が方向光を決め直したか。false なら L0 は前の書き込みを残す（光源が提出されていない）。</summary>
-    public bool DirectionalsPlanned { get;private set; }
+    public bool DirectionalsPlanned{get;private set;}
     /// <summary>使う順の方向光。</summary>
     public IReadOnlyList<StageDirectionalLight>PlannedDirectionals=>this.PlannedDirectionalsStorage;
     /// <summary>大気の太陽にする方向光（使う方向光の先頭）。</summary>
-    public StageDirectionalLight?Sun { get;private set; }
+    public StageDirectionalLight?Sun{get;private set;}
     /// <summary>カスケード影を作る方向光の向き（面から光源へ）。カスケード影が無ければ null。</summary>
-    public Vector3?CascadeDirectionTowardLight { get;private set; }
+    public Vector3?CascadeDirectionTowardLight{get;private set;}
     /// <summary>カスケード影の 4 段（<see cref="Plan"/> が今のビューで作る）。カスケード影が無ければ null。</summary>
-    public IReadOnlyList<DirectionalShadowCascade>?Cascades { get;private set; }
+    public IReadOnlyList<DirectionalShadowCascade>?Cascades{get;private set;}
     /// <summary>
     /// このフレームの光源をすべて計画する。方向光、カスケード影、局所光とそのタイル、局所光の影のアトラスの順。
     /// 同じ提出のまま何度呼んでも同じ結果になる（描かれなかったフレームの後に呼び直してよい）。
@@ -126,7 +126,7 @@ public sealed class StageLightSubmissions {
         this.PlanLocalShadows(Inputs.ViewProjection);
     }
     /// <summary>このフレームで使う局所光の数。</summary>
-    public int LocalLightCount { get;private set; }
+    public int LocalLightCount{get;private set;}
     /// <summary>使う順の局所光。</summary>
     public IReadOnlyList<StageLocalLight>SelectedLocals=>this.SelectedLocalsStorage;
     /// <summary>使う局所光ごとの Forward+ のタイル範囲。画面の外なら null。</summary>
@@ -135,15 +135,15 @@ public sealed class StageLightSubmissions {
     public IReadOnlyList<StageLocalShadowAllocation>ShadowAllocations=>this.ShadowAllocationsStorage;
     /// <summary>点光源の 6 面の投影（<see cref="PointShadowProjectionCount"/> 個が有効）。</summary>
     public ReadOnlySpan<Matrix4x4>PointFaceViewProjections=>this.PointFaceViewProjectionsStorage;
-    public int PointShadowProjectionCount { get;private set; }
-    public int SpotShadowProjectionCount { get;private set; }
-    public int AreaShadowProjectionCount { get;private set; }
+    public int PointShadowProjectionCount{get;private set;}
+    public int SpotShadowProjectionCount{get;private set;}
+    public int AreaShadowProjectionCount{get;private set;}
     /// <summary>4 灯の上限を超えて落とした方向光の数（このフレーム）。</summary>
-    public int DroppedDirectionalLightsThisFrame { get;private set; }
-    public int DroppedDirectionalLightsLastFrame { get;private set; }
+    public int DroppedDirectionalLightsThisFrame{get;private set;}
+    public int DroppedDirectionalLightsLastFrame{get;private set;}
     /// <summary>1024 灯の上限を超えて落とした局所光の数（このフレーム）。</summary>
-    public int DroppedLocalLightsThisFrame { get;private set; }
-    public int DroppedLocalLightsLastFrame { get;private set; }
+    public int DroppedLocalLightsThisFrame{get;private set;}
+    public int DroppedLocalLightsLastFrame{get;private set;}
     /// <summary>
     /// 単一の方向光を設定する。そのフレームの方向光の追加を、この 1 灯に置き換え、置き換えられるまで毎フレーム有効。
     /// <paramref name="DirectionTowardLight"/> は面から光源へ向かう向き。
@@ -340,7 +340,7 @@ public sealed class StageLightSubmissions {
         }
         for(int LocalIndex=0;LocalIndex<this.SelectedLocalsStorage.Count;LocalIndex++){
             var Submission=this.SelectedLocalsStorage[LocalIndex];
-            bool IsValidCaster=Submission.Type switch {
+            bool IsValidCaster=Submission.Type switch{
                 StageLocalLightType.Point=>StageShadowPlanner.IsValidPointCaster(Submission.Position,Submission.Range),
                 StageLocalLightType.Spot=>TryBuildSpotViewProjection(Submission,out _),
                 StageLocalLightType.Area=>TryBuildAreaViewProjection(Submission,out _),

@@ -1,18 +1,15 @@
 using System.Numerics;
-
 namespace AIGameEngine.Runtime.Portable;
-
 /// <summary>GPU に送る頂点とインデックスを共有し、受影面の最近接交点をメッシュのローカル座標で求める。</summary>
-internal sealed class PortableReceiverMesh {
+internal sealed class PortableReceiverMesh{
     private const int LeafSize=16;
-    private readonly float[] Vertices;
-    private readonly short[]? Indices16;
-    private readonly int[]? Indices32;
-    private readonly int[] Triangles;
-    private readonly Node[] Nodes;
+    private readonly float[]Vertices;
+    private readonly short[]?Indices16;
+    private readonly int[]?Indices32;
+    private readonly int[]Triangles;
+    private readonly Node[]Nodes;
     private readonly record struct Node(Vector3 Min,Vector3 Max,int End,int First,int Count);
-
-    internal PortableReceiverMesh(float[] Vertices,short[]? Indices16=null,int[]? Indices32=null){
+    internal PortableReceiverMesh(float[]Vertices,short[]?Indices16=null,int[]?Indices32=null){
         this.Vertices=Vertices;
         this.Indices16=Indices16;
         this.Indices32=Indices32;
@@ -43,8 +40,7 @@ internal sealed class PortableReceiverMesh {
         }
         this.Build(0,0,LeafCount);
     }
-
-    private PortableReceiverMesh(float[] Vertices,PortableReceiverMesh Topology){
+    private PortableReceiverMesh(float[]Vertices,PortableReceiverMesh Topology){
         this.Vertices=Vertices;
         this.Indices16=Topology.Indices16;
         this.Indices32=Topology.Indices32;
@@ -52,15 +48,13 @@ internal sealed class PortableReceiverMesh {
         this.Nodes=new Node[Topology.Nodes.Length];
         if(this.Nodes.Length!=0){this.Build(0,0,(this.Nodes.Length+1)/2);}
     }
-
-    internal PortableReceiverMesh Refit(float[] Vertices)=>new(Vertices,this);
-
+    internal PortableReceiverMesh Refit(float[]Vertices)=>new(Vertices,this);
     private static uint MortonAxis(float Position,float Size){
         uint Bits=Size>0?(uint)Math.Clamp(Position/Size*1023,0,1023):0;
         Bits=(Bits|(Bits<<16))&0x030000ff;
         Bits=(Bits|(Bits<<8))&0x0300f00f;
         Bits=(Bits|(Bits<<4))&0x030c30c3;
-        return (Bits|(Bits<<2))&0x09249249;
+        return(Bits|(Bits<<2))&0x09249249;
     }
     private int Build(int NodeIndex,int FirstLeaf,int LeafCount){
         int End=NodeIndex+1;
@@ -90,25 +84,20 @@ internal sealed class PortableReceiverMesh {
         int Offset=Index*6;
         return new(this.Vertices[Offset],this.Vertices[Offset+1],this.Vertices[Offset+2]);
     }
-
     internal bool TryGetBounds(out Vector3 Min,out Vector3 Max){
         if(this.Nodes.Length==0){Min=Max=default;return false;}
         Min=this.Nodes[0].Min;
         Max=this.Nodes[0].Max;
         return true;
     }
-
     // 逆行列を持たない配置でも、面積が残っていれば描画される。その場合だけ境界と三角形を視空間へ移す。
-    internal bool TryIntersect(Vector3 Origin,Vector3 Direction,float Near,float Far,Matrix4x4? Forward,out float Distance)=>
+    internal bool TryIntersect(Vector3 Origin,Vector3 Direction,float Near,float Far,Matrix4x4?Forward,out float Distance)=>
         this.Intersect(Origin,Direction,Near,Far,Forward,false,false,out Distance,out _);
-
-    internal bool IntersectsAny(Vector3 Origin,Vector3 Direction,float Near,float Far,Matrix4x4? Forward)=>
+    internal bool IntersectsAny(Vector3 Origin,Vector3 Direction,float Near,float Far,Matrix4x4?Forward)=>
         this.Intersect(Origin,Direction,Near,Far,Forward,false,true,out _,out _);
-
-    internal bool TrySurface(Vector3 Origin,Vector3 Direction,float Near,float Far,Matrix4x4? Forward,
+    internal bool TrySurface(Vector3 Origin,Vector3 Direction,float Near,float Far,Matrix4x4?Forward,
         out float Distance,out Vector3 Normal)=>this.Intersect(Origin,Direction,Near,Far,Forward,true,false,out Distance,out Normal);
-
-    private bool Intersect(Vector3 Origin,Vector3 Direction,float Near,float Far,Matrix4x4? Forward,bool ReadNormal,bool StopAtFirst,
+    private bool Intersect(Vector3 Origin,Vector3 Direction,float Near,float Far,Matrix4x4?Forward,bool ReadNormal,bool StopAtFirst,
         out float Distance,out Vector3 Normal){
         Distance=Far;
         Normal=default;
@@ -118,12 +107,12 @@ internal sealed class PortableReceiverMesh {
             var Node=this.Nodes[I];
             var Min=Node.Min;
             var Max=Node.Max;
-            if(Forward is {} Pose){
+            if(Forward is{}Pose){
                 var Center=Vector3.Transform(Min*.5f+Max*.5f,Pose);
                 var E=Max*.5f-Min*.5f;
                 var Extent=Vector3.Abs(new Vector3(Pose.M11,Pose.M12,Pose.M13))*E.X
                     +Vector3.Abs(new Vector3(Pose.M21,Pose.M22,Pose.M23))*E.Y+Vector3.Abs(new Vector3(Pose.M31,Pose.M32,Pose.M33))*E.Z;
-                Min=Center-Extent; Max=Center+Extent;
+                Min=Center-Extent;Max=Center+Extent;
             }
             float Start=Near,End=Distance;
             if(!InSlab(Origin.X,Direction.X,Min.X,Max.X,ref Start,ref End)||
@@ -132,7 +121,7 @@ internal sealed class PortableReceiverMesh {
             for(int J=Node.First;J<Node.First+Node.Count;J++){
                 int Index=this.Triangles[J]*3;
                 var A=this.Point(Index);var B=this.Point(Index+1);var C=this.Point(Index+2);
-                if(Forward is {} Model){A=Vector3.Transform(A,Model);B=Vector3.Transform(B,Model);C=Vector3.Transform(C,Model);}
+                if(Forward is{}Model){A=Vector3.Transform(A,Model);B=Vector3.Transform(B,Model);C=Vector3.Transform(C,Model);}
                 if(TriangleDepth(Origin,Direction,A,B,C,Near,Distance,out float T)){
                     if(StopAtFirst){return true;}
                     Found=true;

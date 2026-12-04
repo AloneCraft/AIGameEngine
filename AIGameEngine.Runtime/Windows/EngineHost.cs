@@ -21,9 +21,7 @@ using AIGameEngine.Windows.Platform;
 #if CGE_PLATFORM_ANDROID || CGE_PLATFORM_BROWSER
 using AIGameEngine.Runtime.Portable;
 #endif
-
 namespace AIGameEngine.Runtime.Windows;
-
 #if !CGE_PLATFORM_ANDROID && !CGE_PLATFORM_BROWSER
 /// <summary>
 /// ADR-0070 B1：Scene Designerなど、別プロセスのビューのように、ホストが自身で作成せず描画するウィンドウ。
@@ -31,24 +29,21 @@ namespace AIGameEngine.Runtime.Windows;
 /// </summary>
 internal readonly record struct ExternalRenderSurface(nint Handle,int Width,int Height,GraphicsDeviceOptions DeviceOptions);
 #endif
-
 /// <summary>
 /// ADR-0070 B1：Scene Designerのカメラ。ランタイムが適用する場所でシーンのアクティブカメラと置き換わるため、
 /// ゲームのカメラと同じカメラ相対経路でビューを描画する。
 /// </summary>
 public readonly record struct EditorCameraPose(Transform Pose,float FovYRadians,float NearZ,float FarZ);
-
 public readonly record struct AudioSourceSnapshot(
     Entity Entity,Vector3 ListenerRelativePosition,float Volume,
     AudioSpatialMix SpatialMix,bool Loop){
     public float EffectiveGain=>this.Volume*this.SpatialMix.Attenuation;
 }
-
 /// <summary>
 /// 1つのゲームループが使う、プロセス内ランタイムリソースを所有する。ECS状態はこのコンテキストを借用する。
 /// ネイティブウィンドウ、レンダラー、オーディオボイス、ホストリースはコンポーネントに保存しない。
 /// </summary>
-public sealed class EngineHost:IDisposable,IPhysicsHost {
+public sealed class EngineHost:IDisposable,IPhysicsHost{
 #if CGE_PLATFORM_ANDROID || CGE_PLATFORM_BROWSER
     internal PortableScene PortableScene { get; }=new();
 #if CGE_PLATFORM_ANDROID
@@ -73,33 +68,32 @@ public sealed class EngineHost:IDisposable,IPhysicsHost {
     private bool HasAudioListener;
     private readonly Dictionary<Entity,int[]>SkinnedMeshIndices=[];
     private readonly Dictionary<Entity,List<int>>RenderObjectsBySource=[];
-    private (int MaterialIndex,LogicalScalar CellMeters)[]WorldGridMaterials=[];
+    private(int MaterialIndex,LogicalScalar CellMeters)[]WorldGridMaterials=[];
     /// <summary>ADR-0078/M0105：レベル読み込み後、レンダラーのオブジェクトをEntitiesに同期させる。<see cref="LevelLoad"/>がレンダラーを構築するまではnull。</summary>
-    internal RenderRoster?Roster { get;set;}
-    internal MetaballDrawing Metaballs { get; }=new();
+    internal RenderRoster?Roster{get;set;}
+    internal MetaballDrawing Metaballs{get;}=new();
     private readonly RenderCameraPreview[]RadialObserverPreviews=new RenderCameraPreview[RenderCameraPreview.MaximumCount];
     private int RadialObserverPreviewCount;
     private bool RadialObserverPreviewsSubmitted;
-
 #if !CGE_PLATFORM_ANDROID && !CGE_PLATFORM_BROWSER
-    internal Win32Window?Window { get;private set; }
-    internal ExternalRenderSurface?ExternalSurface { get;private set; }
+    internal Win32Window?Window{get;private set;}
+    internal ExternalRenderSurface?ExternalSurface{get;private set;}
 #endif
-    internal EditorCameraPose?EditorCamera { get;private set; }
-    internal RenderServer?Renderer { get;private set; }
-    internal InputServer Input { get;private set; }=new(new InputActionMap([]));
-    internal RenderCamera RenderCamera { get;set; }
-    internal FixedAffineTransform CameraFrameLocalOrigin { get;private set; }
-    internal ReferenceFrameId CameraFrame { get;private set; }=ReferenceFrameId.Root;
+    internal EditorCameraPose?EditorCamera{get;private set;}
+    internal RenderServer?Renderer{get;private set;}
+    internal InputServer Input{get;private set;}=new(new InputActionMap([]));
+    internal RenderCamera RenderCamera{get;set;}
+    internal FixedAffineTransform CameraFrameLocalOrigin{get;private set;}
+    internal ReferenceFrameId CameraFrame{get;private set;}=ReferenceFrameId.Root;
     internal ReferenceFrameId PhysicsFrame=>this.Physics.Frame;
-    internal bool HasCameraPose { get;private set; }
+    internal bool HasCameraPose{get;private set;}
     public ReferenceFrameGraph ReferenceFrames=>this.FrameGraphStorage;
     public ref EcsWorld World=>ref this.WorldStorage.World;
 #if CGE_CONFIGURED_SIMULATION_RATE
     public FixedTickScheduler FixedTicks { get; }=new(SimulationBuildProfile.TickRate);
     private const int PhysicsSubsteps=SimulationBuildProfile.PhysicsSubsteps;
 #else
-    public FixedTickScheduler FixedTicks { get; }=new();
+    public FixedTickScheduler FixedTicks{get;}=new();
     private const int PhysicsSubsteps=1;
 #endif
     public State CreateState(){
@@ -107,16 +101,14 @@ public sealed class EngineHost:IDisposable,IPhysicsHost {
         State.SetSimulationTiming(0,this.FixedTicks.TickRate,SystemPhase.FixedSimulation);
         return State;
     }
-
     private void RequireOwnedState(ref State State){
         ObjectDisposedException.ThrowIf(this.Disposed,this);
         if(!System.Runtime.CompilerServices.Unsafe.AreSame(ref State.World,ref this.World)){
             throw new ArgumentException("The state belongs to a different engine host.",nameof(State));
         }
     }
-
     /// <summary>初回の固定更新前に軌道を設定し、参照枠の次のティックから開始する。</summary>
-    public void ConfigureOrbitalTimeline(OrbitalTimeline Timeline,ReadOnlySpan<OrbitalTerrainBinding> Bindings,ref State State){
+    public void ConfigureOrbitalTimeline(OrbitalTimeline Timeline,ReadOnlySpan<OrbitalTerrainBinding>Bindings,ref State State){
         this.RequireOwnedState(ref State);
         ArgumentNullException.ThrowIfNull(Timeline);
         if(State.FixedTick!=0||State.ExecutionMode!=EngineExecutionMode.Runtime){
@@ -130,15 +122,13 @@ public sealed class EngineHost:IDisposable,IPhysicsHost {
         State.SetSimulationTiming(FirstTick,this.FixedTicks.TickRate,SystemPhase.FixedSimulation);
         this.FixedTicks.Reset();
     }
-
     /// <summary>現在の軌道、参照枠、永続ECS状態を確定ティックで保存する。</summary>
-    public byte[] CaptureOrbitalCheckpoint(ref State State,string EventHash){
+    public byte[]CaptureOrbitalCheckpoint(ref State State,string EventHash){
         this.RequireOwnedState(ref State);
         return this.Physics.CaptureOrbitalCheckpoint(ref State,EventHash);
     }
-
     /// <summary>基礎セルを読み込んだ新規ホストに保存状態を適用し、次の固定ティックから再開する。</summary>
-    public OrbitalSimulationRestoreStatus RestoreOrbitalCheckpoint(ReadOnlySpan<byte> Artifact,ref State State){
+    public OrbitalSimulationRestoreStatus RestoreOrbitalCheckpoint(ReadOnlySpan<byte>Artifact,ref State State){
         this.RequireOwnedState(ref State);
         if(State.FixedTickRate!=this.FixedTicks.TickRate){return OrbitalSimulationRestoreStatus.IncompatibleTiming;}
         var Status=this.Physics.RestoreOrbitalCheckpoint(Artifact,ref State,out var Graph);
@@ -148,7 +138,7 @@ public sealed class EngineHost:IDisposable,IPhysicsHost {
         }
         return Status;
     }
-    public WorldCellStreamingService?WorldStreaming { get;private set; }
+    public WorldCellStreamingService?WorldStreaming{get;private set;}
     public ReferenceFrameSnapshot FrameSnapshot=>this.FrameGraphStorage.Current;
     public IReadOnlyList<AudioSourceSnapshot>AudioSources=>this.AudioSourcesStorage;
 #if CGE_PLATFORM_ANDROID || CGE_PLATFORM_BROWSER
@@ -181,16 +171,15 @@ public sealed class EngineHost:IDisposable,IPhysicsHost {
 #endif
         }
 #else
-
-        if(this.UiStorage is not { }Ui||this.Renderer is not { }Surface){ return; }
+        if(this.UiStorage is not{}Ui||this.Renderer is not{}Surface){return;}
         if(Ui.Build(Surface.SurfaceWidth,Surface.SurfaceHeight,out var Vertices,out var Batches)){
             Surface.SetScreenLayer(Vertices,Batches);
-            if(this.Automation is not null){ this.ScreenLayerFingerprint=ScreenUi.Fingerprint(Vertices); }
+            if(this.Automation is not null){this.ScreenLayerFingerprint=ScreenUi.Fingerprint(Vertices);}
         }
 #endif
     }
     /// <summary>自動検証が読む、このフレームの画面レイヤーの頂点の指紋(UI が無いフレームは 0)。</summary>
-    internal ulong ScreenLayerFingerprint { get;private set; }
+    internal ulong ScreenLayerFingerprint{get;private set;}
     private Picking?PickingStorage;
     /// <summary>ポインターの下の物を求める入口(ADR-0077)。System の引数に <c>Picking</c> と書くと、これが渡される。</summary>
     public Picking Picking=>this.PickingStorage??=new Picking(this);
@@ -200,11 +189,11 @@ public sealed class EngineHost:IDisposable,IPhysicsHost {
     /// </summary>
     public AIGameEngine.Engine.Core.Pointer Cursor{
         get{
-            if(this.Automation?.ScriptedCursor is { }Scripted){ return new AIGameEngine.Engine.Core.Pointer(Scripted.X,Scripted.Y,true); }
+            if(this.Automation?.ScriptedCursor is{}Scripted){return new AIGameEngine.Engine.Core.Pointer(Scripted.X,Scripted.Y,true);}
 #if CGE_PLATFORM_ANDROID || CGE_PLATFORM_BROWSER
             return this.PortableControls.Cursor;
 #else
-            if(this.Window is not { }Surface||Surface.ClientWidth<=0||Surface.ClientHeight<=0||!Surface.TryGetCursorClient(out var X,out var Y)){ return default; }
+            if(this.Window is not{}Surface||Surface.ClientWidth<=0||Surface.ClientHeight<=0||!Surface.TryGetCursorClient(out var X,out var Y)){return default;}
             var Inside=X>=0&&Y>=0&&X<Surface.ClientWidth&&Y<Surface.ClientHeight;
             return new AIGameEngine.Engine.Core.Pointer(X/(float)Surface.ClientWidth,Y/(float)Surface.ClientHeight,Inside);
 #endif
@@ -220,34 +209,32 @@ public sealed class EngineHost:IDisposable,IPhysicsHost {
         var CameraRay=Ray;
         return CameraRay.TryExpressInFrame(this.FrameSnapshot,this.CameraFrame,PhysicsFrame,out Ray,out _);
     }
-
     internal bool TryCameraPointerRay(float X,float Y,out PhysicsRay Ray){
         Ray=default;
-        if(!this.HasCameraPose){ return false; }
+        if(!this.HasCameraPose){return false;}
 #if CGE_PLATFORM_ANDROID || CGE_PLATFORM_BROWSER
         var Aspect=this.PortableControls.AspectRatio;
         var Fov=this.PortableScene.FovYRadians;
 #else
         var Width=this.Window?.ClientWidth??0;
         var Height=this.Window?.ClientHeight??0;
-        if(this.Window is null&&this.Renderer is { }Surface){
+        if(this.Window is null&&this.Renderer is{}Surface){
             Width=Surface.SurfaceWidth;
             Height=Surface.SurfaceHeight;
         }
-        if(Width<=0||Height<=0){ return false; }
+        if(Width<=0||Height<=0){return false;}
         var Aspect=Width/(float)Height;
         var Fov=this.RenderCamera.FovYRadians;
 #endif
         return Picking.TryCreateRay(this.CameraFrameLocalOrigin.Logical,Fov,Aspect,X,Y,out Ray);
     }
     /// <summary>M0096 G：物理とキャラクターのシステムが<see cref="IPhysicsHost"/>経由でアクセスする物理ドメイン。</summary>
-    public PhysicsDomainRegistry Physics { get; }
+    public PhysicsDomainRegistry Physics{get;}
     public IReadOnlyPhysicsWorld PhysicsWorld=>this.Physics.Active.World;
     public PhysicsCommands PhysicsCommands=>this.Physics.Active.Commands;
     public PhysicsCachePlaybackState PhysicsCacheState=>this.Physics.Active.CacheState;
-
     public EngineHost(){
-        this.Physics=new PhysicsDomainRegistry(Frame=>this.FrameSnapshot.Contains(Frame)) {Substeps=PhysicsSubsteps};
+        this.Physics=new PhysicsDomainRegistry(Frame=>this.FrameSnapshot.Contains(Frame)){Substeps=PhysicsSubsteps};
         this.Physics.ConfigureCrossFrameContacts(()=>this.FrameSnapshot);
 #if !CGE_PLATFORM_ANDROID && !CGE_PLATFORM_BROWSER
         if(this.Automation?.ReportPath is not null){
@@ -256,11 +243,10 @@ public sealed class EngineHost:IDisposable,IPhysicsHost {
         }
 #endif
     }
-
     private const string SubstepCacheDomainPrefix="physics-substeps-";
     private const string FrameCacheDomainPrefix="physics-frame-";
     private string PhysicsCacheDomain{
-        get {
+        get{
             var Frame=this.Physics.Frame;
             var Substeps=this.Physics.GetSubstepRange(Frame);
             if(Substeps.IsAdaptive){
@@ -276,14 +262,12 @@ public sealed class EngineHost:IDisposable,IPhysicsHost {
     }
     internal SimulationCacheIdentity CreatePhysicsCacheIdentity(string DependencyHash)=>new(
         this.PhysicsCacheDomain,LogicalNumeric.CacheProfileId,this.FixedTicks.TickRate,DependencyHash,PhysicsCacheSerializer.SchemaVersion);
-
     public bool TryLoadPhysicsCache(
         Stream Input,in SimulationCacheIdentity Identity,bool AllowRealtimeHandoff,out string Error){
         ObjectDisposedException.ThrowIf(this.Disposed,this);
         if(!this.MatchesPhysicsCacheProfile(Identity,out Error)){return false;}
         return this.Physics.Active.TryLoadCache(Input,Identity,AllowRealtimeHandoff,out Error);
     }
-
     private bool MatchesPhysicsCacheProfile(in SimulationCacheIdentity Identity,out string Error){
         if(Identity.TickRate!=this.FixedTicks.TickRate){
             Error="The physics cache tick rate does not match the game simulation tick rate.";
@@ -299,12 +283,10 @@ public sealed class EngineHost:IDisposable,IPhysicsHost {
         Error=string.Empty;
         return true;
     }
-
     public bool TryHandoffPhysicsCache(ulong NextTick){
         ObjectDisposedException.ThrowIf(this.Disposed,this);
         return this.Physics.Active.TryHandoffCache(NextTick);
     }
-
     /// <summary>ホスト所有のサイズ上限付き作業領域を使い、完了した固定ティックを1つストリーミングする。</summary>
     public void WritePhysicsCacheFrame(PhysicsCacheStreamWriter Writer,ulong CompletedTick){
         ObjectDisposedException.ThrowIf(this.Disposed,this);
@@ -312,7 +294,6 @@ public sealed class EngineHost:IDisposable,IPhysicsHost {
         if(!this.MatchesPhysicsCacheProfile(Writer.Identity,out var Error)){throw new InvalidOperationException(Error);}
         this.Physics.Active.WriteCacheFrame(Writer,CompletedTick);
     }
-
     public void OwnWorldStreaming(WorldCellStreamingService Streaming){
         ObjectDisposedException.ThrowIf(this.Disposed,this);
         ArgumentNullException.ThrowIfNull(Streaming);
@@ -321,14 +302,11 @@ public sealed class EngineHost:IDisposable,IPhysicsHost {
         }
         this.WorldStreaming=Streaming;
     }
-
     public void SetPhysicsFrame(ReferenceFrameId Frame){
         ObjectDisposedException.ThrowIf(this.Disposed,this);
         this.Physics.SetFrame(Frame);
     }
-
     public IReadOnlyPhysicsWorld GetPhysicsWorld(ReferenceFrameId Frame)=>this.Physics.World(Frame);
-
     /// <summary>完了したティックの剛体を、同じ時刻の固定された物理領域へ移す。</summary>
     public bool TryTransferRigidBody(Entity Entity,ReferenceFrameId Destination,out string Error){
         ObjectDisposedException.ThrowIf(this.Disposed,this);
@@ -356,8 +334,8 @@ public sealed class EngineHost:IDisposable,IPhysicsHost {
         }
         if(!this.Physics.TryGetSimulatedDomain(Transform.Frame,out var Source)
             ||!this.Physics.TryGetSimulatedDomain(Destination,out var Target)
-            ||Source.CacheState is not (PhysicsCachePlaybackState.Stopped or PhysicsCachePlaybackState.HandedOffToRealtime)
-            ||Target.CacheState is not (PhysicsCachePlaybackState.Stopped or PhysicsCachePlaybackState.HandedOffToRealtime)){
+            ||Source.CacheState is not(PhysicsCachePlaybackState.Stopped or PhysicsCachePlaybackState.HandedOffToRealtime)
+            ||Target.CacheState is not(PhysicsCachePlaybackState.Stopped or PhysicsCachePlaybackState.HandedOffToRealtime)){
             Error="Both domains must be synchronized and free of active physics cache playback.";
             return false;
         }
@@ -371,7 +349,7 @@ public sealed class EngineHost:IDisposable,IPhysicsHost {
             return false;
         }
         if(!Source.MutableWorld.TryTransferRigidBody(Entity,Target.MutableWorld,Frames,Transform.Frame,Destination,
-            out var Transferred,out Error)){ return false; }
+            out var Transferred,out Error)){return false;}
         Transform.Frame=Destination;
         Transform.Position=Transferred.Position;
         Transform.Rotation=AuthoredRotation;
@@ -381,7 +359,6 @@ public sealed class EngineHost:IDisposable,IPhysicsHost {
         this.World.TrySetComponent(Entity,Transferred.Velocity);
         return true;
     }
-
     public bool TryGetPhysicsSyncFailure(Entity Entity,out PhysicsFaultType Failure){
         if(this.World.TryGetComponent(Entity,out Transform Transform)
             &&this.Physics.TryGetSimulatedDomain(Transform.Frame,out var Domain)){
@@ -408,27 +385,22 @@ public sealed class EngineHost:IDisposable,IPhysicsHost {
     /// <summary>効果音を1回鳴らす。音の装置はここで初めて作る。</summary>
     internal bool PlayOneShot(PcmClip Clip,float Gain,float Pan)=>this.EnsureAudioDevice().PlayOneShot(Clip,Gain,Pan);
 #endif
-
     public void SetInput(InputServer Input){
         ObjectDisposedException.ThrowIf(this.Disposed,this);
         this.Input=Input??throw new ArgumentNullException(nameof(Input));
     }
-
     public bool TryRebindInput(AIGameEngine.Engine.Core.InputContextId Context,AIGameEngine.Engine.Core.InputActionId Action,AIGameEngine.Engine.Core.InputControl Control,out string Error){
         ObjectDisposedException.ThrowIf(this.Disposed,this);
         return this.Input.TryRebind(Context,Action,Control,out Error);
     }
-
-    public byte[] SaveInputBindings(){
+    public byte[]SaveInputBindings(){
         ObjectDisposedException.ThrowIf(this.Disposed,this);
         return InputBindingSettings.Save(this.Input);
     }
-
-    public bool TryLoadInputBindings(ReadOnlyMemory<byte> Payload,out string Error){
+    public bool TryLoadInputBindings(ReadOnlyMemory<byte>Payload,out string Error){
         ObjectDisposedException.ThrowIf(this.Disposed,this);
         return InputBindingSettings.TryLoad(this.Input,Payload,out Error);
     }
-
 #if !CGE_PLATFORM_ANDROID && !CGE_PLATFORM_BROWSER
     /// <summary>
     /// ホスト自身のウィンドウではなく、<paramref name="Handle"/>へ描画する。
@@ -437,41 +409,36 @@ public sealed class EngineHost:IDisposable,IPhysicsHost {
     public void UseExternalSurface(nint Handle,int Width,int Height,GraphicsDeviceOptions DeviceOptions){
         ObjectDisposedException.ThrowIf(this.Disposed,this);
         ArgumentNullException.ThrowIfNull(DeviceOptions);
-        if(Handle==0){ throw new ArgumentException("The surface handle is null.",nameof(Handle)); }
+        if(Handle==0){throw new ArgumentException("The surface handle is null.",nameof(Handle));}
         if(this.Window is not null||this.Renderer is not null){
             throw new InvalidOperationException("The external surface must be set before the level loads.");
         }
         this.ExternalSurface=new ExternalRenderSurface(Handle,Width,Height,DeviceOptions);
     }
-
     public void ResizeExternalSurface(int Width,int Height){
         ObjectDisposedException.ThrowIf(this.Disposed,this);
-        if(this.ExternalSurface is not { }Surface){
+        if(this.ExternalSurface is not{}Surface){
             throw new InvalidOperationException("The host does not render into an external surface.");
         }
-        this.ExternalSurface=Surface with { Width=Width,Height=Height };
+        this.ExternalSurface=Surface with{Width=Width,Height=Height};
         this.Renderer?.Resize(Width,Height);
     }
 #endif
-
     public void SetEditorCamera(in EditorCameraPose Camera){
         ObjectDisposedException.ThrowIf(this.Disposed,this);
         this.EditorCamera=Camera;
     }
-
     public void ClearEditorCamera()=>this.EditorCamera=null;
-
 #if !CGE_PLATFORM_ANDROID && !CGE_PLATFORM_BROWSER
     internal Win32Window EnsureWindow(in AppHost App){
         ObjectDisposedException.ThrowIf(this.Disposed,this);
-        return this.Window??=new Win32Window(new Win32WindowOptions {
+        return this.Window??=new Win32Window(new Win32WindowOptions{
             Title=App.Title,Width=App.Width,Height=App.Height,Visible=this.Automation is null,
             // 自動実行では、スクリプトで指定されたキー（CGE_AUTOMATION_INPUT）だけで操作する。
             IgnoreDeviceInput=this.Automation is not null,
         });
     }
 #endif
-
     /// <summary>
     /// ウィンドウのメッセージと入力を1フレーム分処理する。最初のフレームではウィンドウを作るだけにする。
     /// 外部描画先(ADR-0070 B1)では、描画先と入力はエディターが持つので何もしない。ゲームを終えるべきときは false。
@@ -499,17 +466,15 @@ public sealed class EngineHost:IDisposable,IPhysicsHost {
         Window.PumpEvents();
         this.Automation?.ApplyInput(Window);
         this.Input.ProcessEvents(Window.DrainInputEvents());
-        return !Window.IsClosed;
+        return!Window.IsClosed;
 #endif
     }
-
     /// <summary>レベルを描く先(ホストのウィンドウか、エディターの外部描画先)があるか。無いうちはレベルを読み込まない。</summary>
 #if CGE_PLATFORM_ANDROID || CGE_PLATFORM_BROWSER
     internal bool HasRenderSurface=>false;
 #else
     internal bool HasRenderSurface=>this.ExternalSurface is not null||this.Window is not null;
 #endif
-
     /// <summary>
     /// 描画先(<see cref="HasRenderSurface"/>)へ描くレンダラーを作り、このホストの持ち物にする。ホストのウィンドウなら、
     /// ウィンドウの大きさが変わったときにレンダラーも合わせる。
@@ -521,7 +486,7 @@ public sealed class EngineHost:IDisposable,IPhysicsHost {
         throw new PlatformNotSupportedException("This target presents ECS meshes through PortableScene.");
 #else
         var Window=this.Window;
-        var Renderer=this.ExternalSurface is { }Surface
+        var Renderer=this.ExternalSurface is{}Surface
             ?D3D12RenderServer.Create(Surface.Handle,Surface.Width,Surface.Height,Surface.DeviceOptions,
                 ShaderArtifactPath,Meshes,Materials,Objects)
             :Window is not null
@@ -535,7 +500,6 @@ public sealed class EngineHost:IDisposable,IPhysicsHost {
         return Renderer;
 #endif
     }
-
     internal void AttachRenderer(RenderServer Renderer,in RenderCamera Camera,
         in FixedAffineTransform CameraFrameLocalOrigin,ReferenceFrameId CameraFrame){
         this.OwnRenderer(Renderer);
@@ -545,7 +509,6 @@ public sealed class EngineHost:IDisposable,IPhysicsHost {
         this.RenderCamera=Camera;
         this.SetCameraPose(CameraFrameLocalOrigin,CameraFrame);
     }
-
     internal void OwnRenderer(RenderServer Renderer){
         ObjectDisposedException.ThrowIf(this.Disposed,this);
         ArgumentNullException.ThrowIfNull(Renderer);
@@ -558,7 +521,6 @@ public sealed class EngineHost:IDisposable,IPhysicsHost {
         Renderer.LumenVisualization=RenderScalabilityResolver.VisualizationFromEnvironment();
         this.Renderer=Renderer;
     }
-
     internal void SetCameraPose(in FixedAffineTransform CameraFrameLocalOrigin,ReferenceFrameId CameraFrame){
         ObjectDisposedException.ThrowIf(this.Disposed,this);
         if(!this.FrameSnapshot.Contains(CameraFrame)){
@@ -568,7 +530,6 @@ public sealed class EngineHost:IDisposable,IPhysicsHost {
         this.CameraFrame=CameraFrame;
         this.HasCameraPose=true;
     }
-
     /// <summary>
     /// ワールド空間グリッドを持つマテリアルを記録する。レンダラーがカメラ相対空間で処理する場合も、
     /// 毎フレーム、線をワールド格子に沿わせられる。
@@ -577,7 +538,6 @@ public sealed class EngineHost:IDisposable,IPhysicsHost {
         this.WorldGridMaterials=[];
         this.AppendWorldGridMaterials(0,Materials);
     }
-
     /// <summary>レベル読み込み後にレンダラーへ追加されたマテリアルについても同様に記録する（M0105）。<paramref name="FirstIndex"/>は追加された最初のマテリアルのインデックス。</summary>
     internal void AppendWorldGridMaterials(int FirstIndex,IReadOnlyList<StageMaterialCreateInfo>Materials){
         List<(int,LogicalScalar)>Grids=[.. this.WorldGridMaterials];
@@ -588,7 +548,6 @@ public sealed class EngineHost:IDisposable,IPhysicsHost {
         }
         this.WorldGridMaterials=[.. Grids];
     }
-
     /// <summary>
     /// 1グリッドセルに対する位置の剰余を選択した数値型で求め、[0, cell]の範囲のfloatへ投影する。
     /// 固定小数点では、世界の位置全体をfloatへ投影する前にセル内へ縮めて精度を保つ。
@@ -601,14 +560,12 @@ public sealed class EngineHost:IDisposable,IPhysicsHost {
         Remainder.TryToSingle(out var Reduced);
         return Reduced;
     }
-
     /// <summary>このフレーム用の観測者インセットをキューに入れる（M0099）。レンダラーの最大数を超えるプレビューは破棄する。</summary>
     internal void AddRadialObserverPreview(in RenderCameraPreview Preview){
         if(this.RadialObserverPreviewCount<this.RadialObserverPreviews.Length){
             this.RadialObserverPreviews[this.RadialObserverPreviewCount++]=Preview;
         }
     }
-
     /// <summary>アセット作成したEntityのメッシュがどのレンダラーオブジェクトになったかを記録し、エディターの選択に使う。</summary>
     internal void RegisterRenderObject(Entity Source,int ObjectIndex){
         if(!this.RenderObjectsBySource.TryGetValue(Source,out var Objects)){
@@ -616,41 +573,36 @@ public sealed class EngineHost:IDisposable,IPhysicsHost {
         }
         Objects.Add(ObjectIndex);
     }
-
     /// <summary><paramref name="Source"/>のレンダラーオブジェクト1つの描画を停止する（M0105）。Entityが破棄されたか、メッシュがなくなった場合に呼び出す。</summary>
     internal void ReleaseRenderObject(Entity Source,int ObjectIndex){
-        if(this.Roster is{ }Roster){
+        if(this.Roster is{}Roster){
             Roster.Release(Source,ObjectIndex,this);
-        } else {
+        }else{
             this.Renderer?.RemoveObject(ObjectIndex);
             this.UnregisterRenderObject(Source,ObjectIndex);
         }
     }
-
     /// <summary><paramref name="Source"/>がどのレンダラーオブジェクトを所有していたか忘れる。オブジェクトの描画が停止された場合に使う（M0105）。</summary>
     internal void UnregisterRenderObject(Entity Source,int ObjectIndex){
-        if(!this.RenderObjectsBySource.TryGetValue(Source,out var Objects)){ return; }
+        if(!this.RenderObjectsBySource.TryGetValue(Source,out var Objects)){return;}
         Objects.Remove(ObjectIndex);
-        if(Objects.Count==0){ this.RenderObjectsBySource.Remove(Source); }
+        if(Objects.Count==0){this.RenderObjectsBySource.Remove(Source);}
     }
-
     /// <summary>ADR-0070 B1：Scene Designerで選択したEntityに対応するレンダラーオブジェクトをハイライトする。</summary>
     public void SetEditorSelection(IReadOnlyCollection<Entity>Selected){
         ObjectDisposedException.ThrowIf(this.Disposed,this);
         ArgumentNullException.ThrowIfNull(Selected);
-        if(this.Renderer is not { }Renderer){ return; }
-        foreach(var (Source,Objects) in this.RenderObjectsBySource){
+        if(this.Renderer is not{}Renderer){return;}
+        foreach(var(Source,Objects)in this.RenderObjectsBySource){
             var Weight=Selected.Contains(Source)?1f:0f;
-            foreach(var Object in Objects){ Renderer.SetObjectSelectionWeight(Object,Weight); }
+            foreach(var Object in Objects){Renderer.SetObjectSelectionWeight(Object,Weight);}
         }
     }
-
     /// <summary>ADR-0070 B1：カメラ相対の描画空間でScene Designerのギズモを表す。</summary>
     public void SetEditorOverlay(ReadOnlySpan<AIGameEngine.Engine.Rendering.RenderOverlayVertex>Triangles,ReadOnlySpan<AIGameEngine.Engine.Rendering.RenderOverlayVertex>Lines){
         ObjectDisposedException.ThrowIf(this.Disposed,this);
         this.Renderer?.SetOverlay(Triangles,Lines);
     }
-
     /// <summary>スケルタルメッシュのEntityがスキニングするレンダラーメッシュを記録する（ADR-0066）。</summary>
     internal void RegisterSkinnedMeshes(Entity Entity,int[]MeshIndices)=>this.SkinnedMeshIndices[Entity]=MeshIndices;
     internal bool TryGetSkinnedMeshes(Entity Entity,out int[]MeshIndices)=>this.SkinnedMeshIndices.TryGetValue(Entity,out MeshIndices!);
@@ -658,25 +610,21 @@ public sealed class EngineHost:IDisposable,IPhysicsHost {
     internal void UnregisterSkinnedMeshes(Entity Entity)=>this.SkinnedMeshIndices.Remove(Entity);
     /// <summary><paramref name="Source"/>に属するレンダラーオブジェクトがまだあるかどうか。</summary>
     internal bool HasRenderObjects(Entity Source)=>this.RenderObjectsBySource.ContainsKey(Source);
-
     internal bool TryGetCameraPose(out FixedAffineTransform Origin,out ReferenceFrameId Frame){
         Origin=this.CameraFrameLocalOrigin;
         Frame=this.CameraFrame;
         return this.HasCameraPose;
     }
-
     /// <summary>このフレームにPresentation Systemが集めた環境ライティングComponent(ADR-0069)。</summary>
-    internal EnvironmentCollection Environment { get; }=new();
-
+    internal EnvironmentCollection Environment{get;}=new();
     /// <summary>環境変数で要求された自動検証。未設定ならnull(<see cref="RuntimeAutomation"/>)。</summary>
-    public RuntimeAutomation?Automation { get; }=RuntimeAutomation.FromEnvironment();
-
+    public RuntimeAutomation?Automation{get;}=RuntimeAutomation.FromEnvironment();
     /// <summary>
     /// 生成されたゲームループが各フレームに渡す経過時間。自動実行では1フレームにつき固定ティックの上限分だけ進める
     ///（60 Hzで8ティック）。そのため、フレーム番号に基づく入力と観測結果はアダプターの描画速度に依存しない。
     /// WARPは十分遅いため毎フレーム上限に達するが、GPUではそうならない。それ以外では実測時間を使う。
     /// </summary>
-    public (long ElapsedCounter,long CounterFrequency)FrameTime(long MeasuredElapsedCounter,long CounterFrequency){
+    public(long ElapsedCounter,long CounterFrequency)FrameTime(long MeasuredElapsedCounter,long CounterFrequency){
 #if CGE_PLATFORM_ANDROID
         (MeasuredElapsedCounter,CounterFrequency)=global::AIGameEngine.Runtime.Android.AndroidGameHost.FrameTime(MeasuredElapsedCounter,CounterFrequency);
 #endif
@@ -688,12 +636,11 @@ public sealed class EngineHost:IDisposable,IPhysicsHost {
     }
     /// <summary>雲の移動に使うゲーム時間（ADR-0078/M0110）。各フレームの経過時間を使うため、自動実行時の雲はどのアダプターでも同じになる。</summary>
     private EnvironmentClock CloudClock;
-
     /// <summary>1フレームを表示する。自動検証が規定フレーム数に達したらfalseを返し、ループ終了を要求する。</summary>
     internal bool Present(){
         ObjectDisposedException.ThrowIf(this.Disposed,this);
 #if !CGE_PLATFORM_ANDROID && !CGE_PLATFORM_BROWSER
-        if((this.ExternalSurface is not null||this.Window is { IsMinimized:false })&&this.Renderer is { } Renderer){
+        if((this.ExternalSurface is not null||this.Window is{IsMinimized:false})&&this.Renderer is{}Renderer){
             this.SubmitEnvironment(Renderer);
             Renderer.RenderFrame(this.Automation?.CapturesNextFrame??false);
             this.Automation?.RecordPresented(Renderer,this.AutomationCameraPosition(),this,this.Sound.FlushedRequests,this.AudioDevice?.OneShotsStarted??0,this.ScreenLayerFingerprint,this.AutomationFocusPosition);
@@ -707,34 +654,30 @@ public sealed class EngineHost:IDisposable,IPhysicsHost {
         AIGameEngine.Runtime.Android.AndroidGameHost.EndFrame(Frame);
 #endif
 #endif
-        return this.Automation is not { Completed:true };
+        return this.Automation is not{Completed:true};
     }
-
     /// <summary>
     /// アクティブカメラがぶら下がるEntity（ADR-0078/M0107。スプリングアームが追従するキャラクター）の位置を、カメラの基準座標系で表す。
     /// 親がいないカメラではnull。キャラクターより遅れて動くカメラはキャラクターの位置を表さなくなったため、自動実行レポートでは両方を記録する。
     /// </summary>
-    internal Vector3? AutomationFocusPosition { get;set;}
+    internal Vector3?AutomationFocusPosition{get;set;}
     internal void SubmitCamera(in RenderCamera Camera){
         this.Renderer?.SetCamera(Camera);
     }
-
-    private Vector3? AutomationCameraPosition()=>
+    private Vector3?AutomationCameraPosition()=>
         this.HasCameraPose&&this.CameraFrameLocalOrigin.M41.TryToSingle(out var R)&&this.CameraFrameLocalOrigin.M42.TryToSingle(out var U)&&this.CameraFrameLocalOrigin.M43.TryToSingle(out var F)
             ?new Vector3(R,U,F):null;
-
     private void UpdateCloudFrame(){
         if(this.HasCameraPose&&this.CameraFrameLocalOrigin.M41.TryToSingle(out var CameraR)&&this.CameraFrameLocalOrigin.M43.TryToSingle(out var CameraF)){
             this.Environment.CameraHorizontalMeters=new Vector2(CameraR,CameraF);
         }
         this.Environment.CloudSeconds=this.CloudClock.Seconds;
     }
-
     private void SubmitEnvironment(RenderServer Renderer){
         this.UpdateCloudFrame();
         var Collected=this.Environment;
         // M0110：グローバル距離場のボクセルはワールドグリッドに配置する。カメラを描画空間の原点とする。
-        if(Collected.DistanceField is { }Field&&this.HasCameraPose
+        if(Collected.DistanceField is{}Field&&this.HasCameraPose
             &&WorldVoxelGrid.TryLocate(this.CameraFrameLocalOrigin.M41,Field.VoxelSizeMeters,out var VoxelR,out var RemainderR)
             &&WorldVoxelGrid.TryLocate(this.CameraFrameLocalOrigin.M42,Field.VoxelSizeMeters,out var VoxelU,out var RemainderU)
             &&WorldVoxelGrid.TryLocate(this.CameraFrameLocalOrigin.M43,Field.VoxelSizeMeters,out var VoxelF,out var RemainderF)){
@@ -760,7 +703,7 @@ public sealed class EngineHost:IDisposable,IPhysicsHost {
             Renderer.SetVirtualShadowAnchor(new VirtualShadowAnchor(ShadowCellR,ShadowCellU,ShadowCellF,new Vector3(ShadowOffsetR,ShadowOffsetU,ShadowOffsetF)));
         }
         if(this.HasCameraPose){
-            foreach(var (MaterialIndex,CellMeters) in this.WorldGridMaterials){
+            foreach(var(MaterialIndex,CellMeters)in this.WorldGridMaterials){
                 Renderer.SetWorldGridAnchor(MaterialIndex,new Vector3(
                     ReduceToGridCell(this.CameraFrameLocalOrigin.M41,CellMeters),
                     ReduceToGridCell(this.CameraFrameLocalOrigin.M42,CellMeters),
@@ -780,7 +723,6 @@ public sealed class EngineHost:IDisposable,IPhysicsHost {
         }
         Collected.Reset();
     }
-
     internal void BeginAudioFrame(){
         ObjectDisposedException.ThrowIf(this.Disposed,this);
 #if !CGE_PLATFORM_ANDROID && !CGE_PLATFORM_BROWSER
@@ -792,7 +734,6 @@ public sealed class EngineHost:IDisposable,IPhysicsHost {
         this.AudioListenerEntity=default;
         this.HasAudioListener=false;
     }
-
     internal void SetAudioListener(Entity Entity,in FixedAffineTransform FrameLocalPose,ReferenceFrameId Frame){
         ObjectDisposedException.ThrowIf(this.Disposed,this);
         if(this.HasAudioListener&&!this.AudioListenerEntity.Equals(Entity)){
@@ -806,7 +747,6 @@ public sealed class EngineHost:IDisposable,IPhysicsHost {
         this.AudioListenerFrame=Frame;
         this.HasAudioListener=true;
     }
-
     /// <summary>
     /// リスナーから見たワールド位置の距離とパン（ADR-0077）。Entityの姿勢を解決できない場合、またはこのフレームにAudioListenerが
     /// 提出されなかった場合はfalse。その場合、呼び出し側は空間化せず音を再生する。
@@ -814,23 +754,21 @@ public sealed class EngineHost:IDisposable,IPhysicsHost {
     internal bool TrySpatialize(Entity Source,out AudioSpatialMix Mix){
         Mix=default;
         ObjectDisposedException.ThrowIf(this.Disposed,this);
-        if(!this.HasAudioListener){ return false; }
-        if(RuntimeWorldTransform.TryResolveWorld(Source,this.World,out FixedAffineTransform Pose,out var Frame)!=FixedTransformResolveStatus.Success){ return false; }
-        if(RuntimeWorldTransform.TryToCameraRelativeMatrix(Pose,Frame,this.AudioListenerFrameLocalPose,this.AudioListenerFrame,this.FrameSnapshot,out Matrix4x4 Relative)!=FixedTransformStatus.Success){ return false; }
+        if(!this.HasAudioListener){return false;}
+        if(RuntimeWorldTransform.TryResolveWorld(Source,this.World,out FixedAffineTransform Pose,out var Frame)!=FixedTransformResolveStatus.Success){return false;}
+        if(RuntimeWorldTransform.TryToCameraRelativeMatrix(Pose,Frame,this.AudioListenerFrameLocalPose,this.AudioListenerFrame,this.FrameSnapshot,out Matrix4x4 Relative)!=FixedTransformStatus.Success){return false;}
         return AudioSpatializer.TryCalculate(Relative.Translation,AudioSpatialParameters.Default,out Mix);
     }
-
     internal bool TrySubmitAudioSource(Entity Entity,in FixedAffineTransform FrameLocalPose,
         ReferenceFrameId Frame,float Volume,float MinimumDistance,float MaximumDistance,bool Loop){
         ObjectDisposedException.ThrowIf(this.Disposed,this);
-        if(!this.HasAudioListener||!float.IsFinite(Volume)||Volume is <0f or >4f){ return false; }
+        if(!this.HasAudioListener||!float.IsFinite(Volume)||Volume is<0f or>4f){return false;}
         AudioSpatialParameters SpatialParameters;
-        try { SpatialParameters=new AudioSpatialParameters(MinimumDistance,MaximumDistance); }
-        catch(ArgumentOutOfRangeException){ return false; }
+        try{SpatialParameters=new AudioSpatialParameters(MinimumDistance,MaximumDistance);}catch(ArgumentOutOfRangeException){return false;}
         FixedTransformStatus Status=RuntimeWorldTransform.TryToCameraRelativeMatrix(
             FrameLocalPose,Frame,this.AudioListenerFrameLocalPose,this.AudioListenerFrame,
             this.FrameSnapshot,out Matrix4x4 Relative);
-        if(Status!=FixedTransformStatus.Success){ return false; }
+        if(Status!=FixedTransformStatus.Success){return false;}
         if(!AudioSpatializer.TryCalculate(Relative.Translation,SpatialParameters,out AudioSpatialMix Mix)){
             return false;
         }
@@ -838,42 +776,36 @@ public sealed class EngineHost:IDisposable,IPhysicsHost {
             Entity,Relative.Translation,Volume,Mix,Loop));
         return true;
     }
-
     /// <summary>ホストのウィンドウを閉じ、外部の描画先を忘れる。Android(ADR-0101 段階1)にはどちらも無い。</summary>
     private void DisposeWindow(){
 #if !CGE_PLATFORM_ANDROID && !CGE_PLATFORM_BROWSER
-        try { this.Window?.Dispose(); }
-        finally {
+        try{this.Window?.Dispose();}finally{
             this.Window=null;
             this.ExternalSurface=null;
         }
 #endif
     }
-
     public void Dispose(){
-        if(this.Disposed){ return; }
+        if(this.Disposed){return;}
         this.Disposed=true;
-        try {
+        try{
             this.WorldStreaming?.DisposeAsync().AsTask().GetAwaiter().GetResult();
 #if !CGE_PLATFORM_ANDROID && !CGE_PLATFORM_BROWSER
             this.AudioDevice?.Dispose();
 #elif CGE_PLATFORM_ANDROID
             this.PortableAudio.Dispose();
 #endif
-        } finally {
+        }finally{
             this.WorldStreaming=null;
 #if !CGE_PLATFORM_ANDROID && !CGE_PLATFORM_BROWSER
             this.AudioDevice=null;
 #endif
-            try {
+            try{
                 this.Physics.Dispose();
-            }
-            finally {
-                try { this.Renderer?.Dispose(); }
-                finally {
+            }finally{
+                try{this.Renderer?.Dispose();}finally{
                     this.Renderer=null;
-                    try { this.DisposeWindow(); }
-                    finally {
+                    try{this.DisposeWindow();}finally{
                         this.EditorCamera=null;
                         this.HasCameraPose=false;
                         this.HasAudioListener=false;

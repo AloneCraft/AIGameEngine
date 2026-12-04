@@ -2,33 +2,33 @@ using AIGameEngine.Engine.Rendering.Pipeline;
 using System.Numerics;
 namespace AIGameEngine.Engine.Rendering.Backend;
 /// <summary>Stage の描画のポート（ADR-0087 §1-3）。L4 が作ったフレーム計画（<see cref="StagePipelinePlan"/>）を実行する。</summary>
-public interface IStageRenderBackend:IDisposable {
-    string AdapterDescription { get; }
-    bool IsWarp { get; }
-    bool DebugLayerEnabled { get; }
-    bool GpuBasedValidationEnabled { get; }
-    IReadOnlyList<RenderDeviceMessage>DebugMessages { get; }
-    int ErrorOrWorseMessageCount { get; }
-    bool ShaderArtifactLoaded { get; }
-    string ShaderSemanticHash { get; }
-    IReadOnlyList<string>ShaderArtifactDiagnostics { get; }
-    uint FramesRendered { get; }
-    ulong CompletedFence { get; }
-    int ResidentMaterialTextureCount { get; }
-    int ResidentScreenTextureCount { get; }
-    PixelReadbackResult?LastCapturedFrame { get; }
-    int FreeMaterialSlots { get; }
-    int ActiveObjectCount { get; }
-    int DistanceFieldMeshCount { get; }
-    int DistanceFieldObjectCount { get; }
-    VirtualShadowStatistics VirtualShadowStatistics { get; }
-    DirectionalShadowSettings DirectionalShadows { get; }
-    float CascadedShadowGpuMilliseconds { get; }
-    float VirtualShadowGpuMilliseconds { get; }
-    RenderScalability Scalability { get; set; }
-    LumenVisualization LumenVisualization { get; set; }
-    bool LumenActiveLastFrame { get; }
-    IStageShaderArtifact LastKnownGoodShaderArtifact { get; }
+public interface IStageRenderBackend:IDisposable{
+    string AdapterDescription{get;}
+    bool IsWarp{get;}
+    bool DebugLayerEnabled{get;}
+    bool GpuBasedValidationEnabled{get;}
+    IReadOnlyList<RenderDeviceMessage>DebugMessages{get;}
+    int ErrorOrWorseMessageCount{get;}
+    bool ShaderArtifactLoaded{get;}
+    string ShaderSemanticHash{get;}
+    IReadOnlyList<string>ShaderArtifactDiagnostics{get;}
+    uint FramesRendered{get;}
+    ulong CompletedFence{get;}
+    int ResidentMaterialTextureCount{get;}
+    int ResidentScreenTextureCount{get;}
+    PixelReadbackResult?LastCapturedFrame{get;}
+    int FreeMaterialSlots{get;}
+    int ActiveObjectCount{get;}
+    int DistanceFieldMeshCount{get;}
+    int DistanceFieldObjectCount{get;}
+    VirtualShadowStatistics VirtualShadowStatistics{get;}
+    DirectionalShadowSettings DirectionalShadows{get;}
+    float CascadedShadowGpuMilliseconds{get;}
+    float VirtualShadowGpuMilliseconds{get;}
+    RenderScalability Scalability{get;set;}
+    LumenVisualization LumenVisualization{get;set;}
+    bool LumenActiveLastFrame{get;}
+    IStageShaderArtifact LastKnownGoodShaderArtifact{get;}
     int AddMesh(StageMeshCreateInfo Mesh);
     /// <summary>メッシュの頂点と索引を差し替える（M0134、地形のマス）。GPU を待たない。</summary>
     void ReplaceMesh(int MeshIndex,StageMeshCreateInfo Mesh);
@@ -58,9 +58,9 @@ public interface IStageRenderBackend:IDisposable {
     RenderCameraPreviewDiagnostics[]GetCameraPreviewDiagnostics();
     void Resize(int Width,int Height);
     /// <summary>計画を決める、この描画面の今の状態。</summary>
-    StageFrameInputs FrameInputs { get; }
+    StageFrameInputs FrameInputs{get;}
     /// <summary>光源の計画に要る、描画面の今のビュー。</summary>
-    StageLightPlanInputs LightPlanInputs { get; }
+    StageLightPlanInputs LightPlanInputs{get;}
     /// <summary>
     /// 計画のパスを順に記録して表示する。<paramref name="Lights"/> は計画済みの光源で、実行器は結果を書くだけ。
     /// 検証用の読み戻しは計画のキーで決まる。描画面の大きさが 0 で表示しなかったら false（呼び出し側はフレームを閉じない）。

@@ -1,11 +1,9 @@
 namespace AIGameEngine.Authoring;
-
-public sealed class GameChangeReview:IDisposable {
+public sealed class GameChangeReview:IDisposable{
     private readonly GameWorkspace Original;
     private readonly string Name;
-    private readonly Dictionary<string,Document> Baseline;
-    public WorkspaceOptions Options { get; }
-
+    private readonly Dictionary<string,Document>Baseline;
+    public WorkspaceOptions Options{get;}
     public GameChangeReview(WorkspaceOptions Options,GameWorkspace Original,string Name){
         this.Original=Original;
         this.Name=Name;
@@ -30,11 +28,10 @@ public sealed class GameChangeReview:IDisposable {
             throw;
         }
     }
-
-    public (Document Before,string After)[] Changes(){
+    public(Document Before,string After)[]Changes(){
         var Review=this.Options.Open();
         var ReviewPaths=Review.Inspect(this.Name).Files;
-        if(this.Baseline.Keys.Except(ReviewPaths,StringComparer.Ordinal).FirstOrDefault() is { } Removed){
+        if(this.Baseline.Keys.Except(ReviewPaths,StringComparer.Ordinal).FirstOrDefault()is{}Removed){
             throw new IOException("AI の提案にファイル削除が含まれています。 "+Removed);
         }
         return ReviewPaths.Select(PathName=>(
@@ -42,14 +39,12 @@ public sealed class GameChangeReview:IDisposable {
                 After:Review.Read(this.Name,PathName).Text))
             .Where(C=>C.Before.Revision=="new"||C.Before.Text!=C.After).ToArray();
     }
-
-    public void Apply(IReadOnlyList<(Document Before,string After)> Changes){
-        foreach(var (Before,After) in Changes){
+    public void Apply(IReadOnlyList<(Document Before,string After)>Changes){
+        foreach(var(Before,After)in Changes){
             if(ChangeDescription.IsScene(Before.Path)){SceneEditing.ValidateEntityIds(Before with{Text=After});}
         }
         this.Original.SaveChanges(this.Name,Changes);
     }
-
     public void Dispose(){
         if(Directory.Exists(this.Options.Games)){Directory.Delete(this.Options.Games,true);}
     }

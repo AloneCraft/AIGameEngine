@@ -1,5 +1,4 @@
 namespace AIGameEngine.Entities;
-
 /// <summary>
 /// 生成されたエントリポイント(<c>AIGameEngine.Generated.GeneratedEntryPoint.Main</c>)が
 /// 起動時に唯一作成するシードEntityのComponent。これを<c>ref</c>で受け取る<c>Update</c>が
@@ -12,6 +11,6 @@ namespace AIGameEngine.Entities;
 /// (<c>Destroy</c>は閉集合方式に存在しないため、フラグが唯一の手段)。
 /// </para>
 /// </summary>
-public struct Bootstrap {
+public struct Bootstrap{
     public bool Done;
 }

@@ -2,11 +2,9 @@ using AIGameEngine.Engine.Rendering.Pipeline;
 using System.Numerics;
 using AIGameEngine.Engine.Rendering.Backend;
 using AIGameEngine.Engine.Rendering;
-
 namespace AIGameEngine.Engine.Rendering.Server;
-
 /// <summary>完全な1フレームを構成するコマンドの、再利用可能なプロバイダー境界スナップショット。RenderServer が2インスタンスを入れ替えるため、デバイス交換後も完了済み状態を維持し、毎フレームのコマンドグラフ再割り当てを避ける。</summary>
-internal sealed class RenderFrameState {
+internal sealed class RenderFrameState{
     private Matrix4x4[]ObjectTransforms;
     private bool[]ObjectTransformSet;
     private readonly List<int>TouchedObjectIndices=[];
@@ -58,7 +56,6 @@ internal sealed class RenderFrameState {
     private RenderCameraPreview[]CameraPreviews=[];
     private int CameraPreviewCount;
     private bool HasCameraPreviews;
-
     public RenderFrameState(int ObjectCount){
         ArgumentOutOfRangeException.ThrowIfNegative(ObjectCount);
         this.ObjectTransforms=new Matrix4x4[ObjectCount];
@@ -71,10 +68,9 @@ internal sealed class RenderFrameState {
         this.ObjectEmissiveScales=new float[ObjectCount];
         this.ObjectEmissiveScaleSet=new bool[ObjectCount];
     }
-
     /// <summary>作成後に追加されたオブジェクト（M0105）には最初の容量より後のインデックスを割り当てる。再構築後のレンダラーがサーバー作成当初より多くのスロットを持つ場合もある。</summary>
     private void EnsureObjectCapacity(int Required){
-        if(this.ObjectTransforms.Length>=Required){ return; }
+        if(this.ObjectTransforms.Length>=Required){return;}
         var Length=Math.Max(Required,this.ObjectTransforms.Length*2);
         Array.Resize(ref this.ObjectTransforms,Length);
         Array.Resize(ref this.ObjectTransformSet,Length);
@@ -86,7 +82,6 @@ internal sealed class RenderFrameState {
         Array.Resize(ref this.ObjectEmissiveScales,Length);
         Array.Resize(ref this.ObjectEmissiveScaleSet,Length);
     }
-
     public bool IsEmpty=>
         !this.ViewSource.HasValue&&!this.HasAmbientLight&&!this.HasFog
         &&!this.HasEnvironment&&!this.HasCameraAltitude&&!this.HasRenderOriginAltitude&&!this.HasShadowAnchor
@@ -98,12 +93,10 @@ internal sealed class RenderFrameState {
         &&this.LightOrder.Count==0
         &&this.TouchedObjectIndices.Count==0&&this.TouchedSelectionIndices.Count==0&&this.TouchedVisibilityIndices.Count==0&&this.TouchedEmissiveIndices.Count==0
         &&this.TouchedSkinMeshes.Count==0;
-
     public void RecordViewSource(in RenderViewSource Source){
-        if(!Source.HasValue){ throw new ArgumentException("A recorded view source must be initialized.",nameof(Source)); }
+        if(!Source.HasValue){throw new ArgumentException("A recorded view source must be initialized.",nameof(Source));}
         this.ViewSource=Source;
     }
-
     public void RecordSetDirectional(in DirectionalLightSubmission Value){
         this.LightOrder.Add(new(LightCommandKind.SetDirectional,this.DirectionalLights.Count));
         this.DirectionalLights.Add(Value);
@@ -116,41 +109,33 @@ internal sealed class RenderFrameState {
         this.AmbientLight=Color;
         this.HasAmbientLight=true;
     }
-
     public void RecordFog(FogParams Fog){
         this.Fog=Fog;
         this.HasFog=true;
     }
-
     public void RecordEnvironment(in EnvironmentLightingSettings Settings){
         this.Environment=Settings;
         this.HasEnvironment=true;
     }
-
     public void RecordCameraAltitude(float Meters){
         this.CameraAltitude=Meters;
         this.HasCameraAltitude=true;
     }
-
     public void RecordRenderOriginAltitude(float Meters){
         this.RenderOriginAltitude=Meters;
         this.HasRenderOriginAltitude=true;
     }
-
     public void RecordVirtualShadowAnchor(VirtualShadowAnchor Anchor){
         this.ShadowAnchor=Anchor;
         this.HasShadowAnchor=true;
     }
-
     internal bool TryGetVirtualShadowAnchor(out VirtualShadowAnchor Anchor){
         Anchor=this.ShadowAnchor;
         return this.HasShadowAnchor;
     }
-
     public void RecordWorldGridAnchor(int MaterialIndex,Vector3 Anchor){
         this.WorldGridAnchors[MaterialIndex]=Anchor;
     }
-
     public void RecordPoint(in PointLightSubmission Value){
         this.LightOrder.Add(new(LightCommandKind.Point,this.PointLights.Count));
         this.PointLights.Add(Value);
@@ -174,11 +159,10 @@ internal sealed class RenderFrameState {
         ArgumentOutOfRangeException.ThrowIfNegative(ObjectIndex);
         this.EnsureObjectCapacity(ObjectIndex+1);
         this.ObjectTransforms[ObjectIndex]=Transform;
-        if(this.ObjectTransformSet[ObjectIndex]){ return; }
+        if(this.ObjectTransformSet[ObjectIndex]){return;}
         this.ObjectTransformSet[ObjectIndex]=true;
         this.TouchedObjectIndices.Add(ObjectIndex);
     }
-
     public void RecordSkinPalette(int MeshIndex,ReadOnlySpan<Matrix4x4>Palette){
         if(!this.SkinPalettes.TryGetValue(MeshIndex,out var Stored)||Stored.Length<Palette.Length){
             Stored=new Matrix4x4[Palette.Length];
@@ -190,41 +174,36 @@ internal sealed class RenderFrameState {
         }
         this.SkinPaletteLengths[MeshIndex]=Palette.Length;
     }
-
     public void RecordPresentationMode(RenderPresentationMode Mode){
         this.PresentationMode=Mode;
         this.HasPresentationMode=true;
     }
-
     public void RecordObjectSelectionWeight(int ObjectIndex,float Weight){
         ArgumentOutOfRangeException.ThrowIfNegative(ObjectIndex);
         this.EnsureObjectCapacity(ObjectIndex+1);
         this.ObjectSelectionWeights[ObjectIndex]=Weight;
-        if(this.ObjectSelectionWeightSet[ObjectIndex]){ return; }
+        if(this.ObjectSelectionWeightSet[ObjectIndex]){return;}
         this.ObjectSelectionWeightSet[ObjectIndex]=true;
         this.TouchedSelectionIndices.Add(ObjectIndex);
     }
-
     public void RecordObjectVisibility(int ObjectIndex,bool VisibleInView,bool CastsShadow){
         ArgumentOutOfRangeException.ThrowIfNegative(ObjectIndex);
         this.EnsureObjectCapacity(ObjectIndex+1);
         this.ObjectVisibleInView[ObjectIndex]=VisibleInView;
         this.ObjectCastsShadow[ObjectIndex]=CastsShadow;
-        if(this.ObjectVisibilitySet[ObjectIndex]){ return; }
+        if(this.ObjectVisibilitySet[ObjectIndex]){return;}
         this.ObjectVisibilitySet[ObjectIndex]=true;
         this.TouchedVisibilityIndices.Add(ObjectIndex);
     }
-
     /// <summary>1つのオブジェクトのマテリアル発光に掛ける係数（ADR-0078/M0109、<see cref="IStageRenderBackend.SetObjectEmissiveScale"/>）。</summary>
     public void RecordObjectEmissiveScale(int ObjectIndex,float Scale){
         ArgumentOutOfRangeException.ThrowIfNegative(ObjectIndex);
         this.EnsureObjectCapacity(ObjectIndex+1);
         this.ObjectEmissiveScales[ObjectIndex]=Scale;
-        if(this.ObjectEmissiveScaleSet[ObjectIndex]){ return; }
+        if(this.ObjectEmissiveScaleSet[ObjectIndex]){return;}
         this.ObjectEmissiveScaleSet[ObjectIndex]=true;
         this.TouchedEmissiveIndices.Add(ObjectIndex);
     }
-
     public void RecordOverlay(
         ReadOnlySpan<RenderOverlayVertex>Triangles,
         ReadOnlySpan<RenderOverlayVertex>Lines){
@@ -240,7 +219,6 @@ internal sealed class RenderFrameState {
         this.OverlayLineCount=Lines.Length;
         this.HasOverlay=true;
     }
-
     public void RecordScreenLayer(ReadOnlySpan<RenderScreenVertex>Vertices,ReadOnlySpan<RenderScreenBatch>Batches){
         if(this.ScreenVertices.Length<Vertices.Length){
             this.ScreenVertices=new RenderScreenVertex[Vertices.Length];
@@ -254,7 +232,6 @@ internal sealed class RenderFrameState {
         this.ScreenBatchCount=Batches.Length;
         this.HasScreenLayer=true;
     }
-
     public void RecordCameraPreviews(ReadOnlySpan<RenderCameraPreview>Previews){
         if(this.CameraPreviews.Length<Previews.Length){
             this.CameraPreviews=new RenderCameraPreview[Previews.Length];
@@ -263,52 +240,45 @@ internal sealed class RenderFrameState {
         this.CameraPreviewCount=Previews.Length;
         this.HasCameraPreviews=true;
     }
-
     /// <summary>
     /// このフレームで設定されなかったレンダラーの永続設定を、直前の完了フレームから引き継ぐ。バックエンドは、環境光、フォグ、環境、カメラと描画原点の高度、ワールドグリッドの基準点、プレゼンテーションモードを
     /// 変更時まで保持する。そのため回復後の再生では、1度設定された値（Scene ビューではプレビュー作成時にだけ環境光を設定する）を最新フレームの値だけでなく復元する必要がある。
     /// </summary>
     public void InheritPersistentSettings(RenderFrameState Previous){
         ArgumentNullException.ThrowIfNull(Previous);
-        if(!this.HasAmbientLight&&Previous.HasAmbientLight){ this.RecordAmbient(Previous.AmbientLight); }
-        if(!this.HasFog&&Previous.HasFog){ this.RecordFog(Previous.Fog); }
-        if(!this.HasEnvironment&&Previous.HasEnvironment){ this.RecordEnvironment(Previous.Environment); }
-        if(!this.HasCameraAltitude&&Previous.HasCameraAltitude){ this.RecordCameraAltitude(Previous.CameraAltitude); }
-        if(!this.HasRenderOriginAltitude&&Previous.HasRenderOriginAltitude){ this.RecordRenderOriginAltitude(Previous.RenderOriginAltitude); }
-        if(!this.HasShadowAnchor&&Previous.HasShadowAnchor){ this.RecordVirtualShadowAnchor(Previous.ShadowAnchor); }
-        foreach(var (MaterialIndex,Anchor) in Previous.WorldGridAnchors){
+        if(!this.HasAmbientLight&&Previous.HasAmbientLight){this.RecordAmbient(Previous.AmbientLight);}
+        if(!this.HasFog&&Previous.HasFog){this.RecordFog(Previous.Fog);}
+        if(!this.HasEnvironment&&Previous.HasEnvironment){this.RecordEnvironment(Previous.Environment);}
+        if(!this.HasCameraAltitude&&Previous.HasCameraAltitude){this.RecordCameraAltitude(Previous.CameraAltitude);}
+        if(!this.HasRenderOriginAltitude&&Previous.HasRenderOriginAltitude){this.RecordRenderOriginAltitude(Previous.RenderOriginAltitude);}
+        if(!this.HasShadowAnchor&&Previous.HasShadowAnchor){this.RecordVirtualShadowAnchor(Previous.ShadowAnchor);}
+        foreach(var(MaterialIndex,Anchor)in Previous.WorldGridAnchors){
             this.WorldGridAnchors.TryAdd(MaterialIndex,Anchor);
         }
-        if(!this.HasPresentationMode&&Previous.HasPresentationMode){ this.RecordPresentationMode(Previous.PresentationMode); }
+        if(!this.HasPresentationMode&&Previous.HasPresentationMode){this.RecordPresentationMode(Previous.PresentationMode);}
     }
-
     internal bool TryGetAmbientLight(out Vector3 Color){
         Color=this.AmbientLight;
         return this.HasAmbientLight;
     }
-
     internal bool TryGetFog(out FogParams Fog){
         Fog=this.Fog;
         return this.HasFog;
     }
-
     internal bool TryGetRenderOriginAltitude(out float Meters){
         Meters=this.RenderOriginAltitude;
         return this.HasRenderOriginAltitude;
     }
-
     internal bool TryGetWorldGridAnchor(int MaterialIndex,out Vector3 Anchor)=>
         this.WorldGridAnchors.TryGetValue(MaterialIndex,out Anchor);
-
     internal bool TryResolveView(int Width,int Height,out RenderView View){
         View=default;
-        if(!this.ViewSource.HasValue||Width<=0||Height<=0){ return false; }
+        if(!this.ViewSource.HasValue||Width<=0||Height<=0){return false;}
         View=this.ViewSource.Resolve(Width,Height);
         return true;
     }
-
     public bool TryReplayView(IStageRenderBackend Renderer,int Width,int Height){
-        if(!this.TryResolveView(Renderer.DirectionalShadows.Compare?Math.Max(1,Width/2):Width,Height,out var View)){ return false; }
+        if(!this.TryResolveView(Renderer.DirectionalShadows.Compare?Math.Max(1,Width/2):Width,Height,out var View)){return false;}
         Renderer.SetView(View);
         return true;
     }
@@ -316,14 +286,14 @@ internal sealed class RenderFrameState {
     public void Replay(IStageRenderBackend Renderer,StageLightSubmissions Lights,int Width,int Height){
         ArgumentNullException.ThrowIfNull(Renderer);
         ArgumentNullException.ThrowIfNull(Lights);
-        if(this.HasEnvironment){ Renderer.SetEnvironmentLighting(this.Environment); }
+        if(this.HasEnvironment){Renderer.SetEnvironmentLighting(this.Environment);}
         this.TryReplayView(Renderer,Width,Height);
-        if(this.HasAmbientLight){ Renderer.SetAmbientLight(this.AmbientLight); }
-        if(this.HasFog){ Renderer.SetFog(this.Fog); }
-        if(this.HasCameraAltitude){ Renderer.SetCameraAltitude(this.CameraAltitude); }
-        if(this.HasRenderOriginAltitude){ Renderer.SetRenderOriginAltitude(this.RenderOriginAltitude); }
-        if(this.HasShadowAnchor){ Renderer.SetVirtualShadowAnchor(this.ShadowAnchor); }
-        foreach(var (MaterialIndex,Anchor) in this.WorldGridAnchors){
+        if(this.HasAmbientLight){Renderer.SetAmbientLight(this.AmbientLight);}
+        if(this.HasFog){Renderer.SetFog(this.Fog);}
+        if(this.HasCameraAltitude){Renderer.SetCameraAltitude(this.CameraAltitude);}
+        if(this.HasRenderOriginAltitude){Renderer.SetRenderOriginAltitude(this.RenderOriginAltitude);}
+        if(this.HasShadowAnchor){Renderer.SetVirtualShadowAnchor(this.ShadowAnchor);}
+        foreach(var(MaterialIndex,Anchor)in this.WorldGridAnchors){
             Renderer.SetWorldGridAnchor(MaterialIndex,Anchor);
         }
         foreach(var Command in this.LightOrder){
@@ -371,7 +341,6 @@ internal sealed class RenderFrameState {
                 this.CameraPreviews.AsSpan(0,this.CameraPreviewCount));
         }
     }
-
     public void Reset(){
         this.TouchedSkinMeshes.Clear();
         this.SkinPaletteLengths.Clear();
@@ -415,8 +384,7 @@ internal sealed class RenderFrameState {
         }
         this.TouchedEmissiveIndices.Clear();
     }
-
-    private enum LightCommandKind:byte {SetDirectional,Directional,Point,Spot,Rect,Emissive}
+    private enum LightCommandKind:byte{SetDirectional,Directional,Point,Spot,Rect,Emissive}
     private readonly record struct LightCommandIndex(LightCommandKind Kind,int Index);
     private readonly record struct EmissiveCommand(EmissivePatch Patch,float RangeMeters,bool CastsShadows,int ShadowPriority,float ShadowBiasMeters){
         public void Replay(StageLightSubmissions Lights){

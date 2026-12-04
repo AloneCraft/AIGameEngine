@@ -1,16 +1,13 @@
 using System.Text.Json.Nodes;
 using Target=AIGameEngine.Authoring.ImportedReferenceCheck;
 using Workspace=AIGameEngine.Authoring.GameWorkspace;
-
 namespace AIGameEngine.Authoring.Tests;
-
 public sealed class ImportedReferenceCheck{
     private const string SourceId="0123456789abcdef01234567";
     private const string Prefix="Assets/Imported/"+SourceId+"/";
     private const string StaticType="AIGameEngine.Runtime.Windows.StaticMesh";
     private const string SkeletalType="AIGameEngine.Runtime.Animation.SkeletalMesh";
     private const string LocomotionType="AIGameEngine.Runtime.Animation.Locomotion";
-
     [Fact,Trait("Category","Unit")]public void Find(){
         {
             //改名で消えたメッシュを見つけ、新しく現れた同じ種類のメッシュを提案する
@@ -66,7 +63,6 @@ public sealed class ImportedReferenceCheck{
             Assert.Throws<InvalidDataException>(()=>Target.Find([Broken],Source(),null));
         }
     }
-
     [Fact,Trait("Category","Unit")]public void Replace(){
         {
             //指定した参照だけを置き換え、ほかのメンバーは残す
@@ -91,17 +87,13 @@ public sealed class ImportedReferenceCheck{
             Assert.Throws<ArgumentException>(()=>Target.Replace(Scene,[new ImportedReferenceReplacement(Issue.Reference,Path.Combine(Path.GetTempPath(),"outside.glb"))]));
         }
     }
-
-    private static AssetSource Source(params ImportedAsset[] Children)=>new(SourceId,Path.Combine(Path.GetTempPath(),"Art","source.blend"),Children);
-
+    private static AssetSource Source(params ImportedAsset[]Children)=>new(SourceId,Path.Combine(Path.GetTempPath(),"Art","source.blend"),Children);
     private static ImportedAsset Mesh(string Name,string File,bool Skin=false)=>
         new(Workspace.AssetId(File),"メッシュ",Name,"",Prefix+File,Skin);
-
     private static ImportedAsset Clip(string Name)=>new(Workspace.AssetId("clip:"+Name),"アニメーション",Name,"");
-
-    private static Document SceneOf(params (string Id,string Type,string Member,string Value)[] Nodes){
+    private static Document SceneOf(params(string Id,string Type,string Member,string Value)[]Nodes){
         var Children=new JsonArray();
-        foreach(var (Id,Type,Member,Value) in Nodes){
+        foreach(var(Id,Type,Member,Value)in Nodes){
             Children.Add((JsonNode)new JsonObject{
                 ["id"]=Id,["name"]=Id,["children"]=new JsonArray(),
                 ["components"]=new JsonArray(new JsonObject{["type"]=Type,["members"]=new JsonObject{[Member]=Value,["Other"]=1}})
@@ -110,8 +102,7 @@ public sealed class ImportedReferenceCheck{
         var Scene=new JsonObject{["root"]=new JsonObject{["id"]="root",["children"]=Children}};
         return new Document("Scenes/Lvl_Test.json",Scene.ToJsonString(),"r1");
     }
-
-    private static JsonNode? MemberOf(JsonNode Root,string Id,string Member){
+    private static JsonNode?MemberOf(JsonNode Root,string Id,string Member){
         var Node=Root["children"]!.AsArray().Single(Item=>(string?)Item!["id"]==Id)!;
         return Node["components"]![0]!["members"]![Member];
     }

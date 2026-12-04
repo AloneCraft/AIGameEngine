@@ -2,16 +2,14 @@ using System.Numerics;
 using AIGameEngine.Engine.Core.Geometry;
 using AIGameEngine.Import.Gltf;
 using AIGameEngine.Numerics;
-
 namespace AIGameEngine.Studio;
-
-internal static class SceneImpactFracture {
+internal static class SceneImpactFracture{
     internal static void Validate(ImportedScene Scene,CancellationToken Token){
-        List<Logical.Vector3> Vertices=[];
-        List<int> Indices=[];
-        Dictionary<Logical.Vector3,int> ByPosition=[];
+        List<Logical.Vector3>Vertices=[];
+        List<int>Indices=[];
+        Dictionary<Logical.Vector3,int>ByPosition=[];
         foreach(var Node in Scene.Nodes){
-            if(Node.MeshIndex is not {} MeshIndex){continue;}
+            if(Node.MeshIndex is not{}MeshIndex){continue;}
             if(Node.SkinIndex is not null||Node.WorldTransform.GetDeterminant()<=0){
                 throw new InvalidDataException("衝突破壊には、スキンや反転のない静的なメッシュを使用してください。");
             }

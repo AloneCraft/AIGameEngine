@@ -1,9 +1,9 @@
 using AIGameEngine.Authoring;
 using AIGameEngine.Editor;
 using System.Drawing.Imaging;
-internal static class Program {
+internal static class Program{
     [STAThread]
-    private static int Main(string[] Args){
+    private static int Main(string[]Args){
         var Options=WorkspaceOptions.Parse(Args);
         if(Args.Length<2){throw new ArgumentException("snapshot <output.png> または chat <game>");}
         if(Args[0]=="snapshot"){
@@ -21,7 +21,7 @@ internal static class Program {
         }
         throw new ArgumentException("不明な試験です。");
     }
-    private sealed class Observer(List<string> Calls):IProgress<string> {
+    private sealed class Observer(List<string>Calls):IProgress<string>{
         public void Report(string Text){Calls.Add(Text);Console.WriteLine(Text);}
     }
 }

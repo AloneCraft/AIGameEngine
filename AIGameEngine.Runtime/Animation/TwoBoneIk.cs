@@ -6,7 +6,7 @@ namespace AIGameEngine.Runtime.Animation;
 /// 四肢を伸ばさない。目標が届かない場合は、目標への直線上で最も近い位置へ寄せる。ジョイント位置は姿勢のモデル行列から得るため、
 /// スケルトン固有の軸には依存しない。
 /// </summary>
-public static class TwoBoneIk {
+public static class TwoBoneIk{
     private const float Epsilon=1e-5f;
     /// <summary>
     /// ジョイント<paramref name="End"/>がモデル空間の点<paramref name="Target"/>に来るよう、<paramref name="Pose"/>（ローカルジョイント姿勢）を編集する。

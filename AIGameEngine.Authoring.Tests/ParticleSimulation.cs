@@ -1,17 +1,14 @@
 using Target=AIGameEngine.Runtime.Windows.ParticleSimulation;
 using AIGameEngine.Runtime.Windows;
-
 namespace AIGameEngine.Authoring.Tests;
-
 /// <summary>
 /// 共有したパーティクルの計算が、書き換え前の実行側システムの計算とビット単位で一致することを確かめる。
 /// <see cref="Before"/> は書き換え前の <c>ParticleBurstEmit</c>・<c>ParticleMotion</c>・<c>LifetimeExpire</c> の式をそのまま写したもの。
 /// </summary>
 public sealed class ParticleSimulation{
-    private static readonly uint[] Seeds=[0u,1u,2u,12345u,0x9E3779B9u,uint.MaxValue];
-    private static readonly LogicalScalar[] Values=[LogicalScalar.Zero,LogicalScalar.One,LogicalScalar.FromSingle(0.25f),
+    private static readonly uint[]Seeds=[0u,1u,2u,12345u,0x9E3779B9u,uint.MaxValue];
+    private static readonly LogicalScalar[]Values=[LogicalScalar.Zero,LogicalScalar.One,LogicalScalar.FromSingle(0.25f),
         LogicalScalar.FromSingle(2.5f),LogicalScalar.FromSingle(-1.75f),LogicalScalar.FromRatio(1,3)];
-
     [Fact,Trait("Category","Unit")]public void TickStep(){
         {
             //固定ティックの時間は 1/ティック数
@@ -19,7 +16,6 @@ public sealed class ParticleSimulation{
             Assert.Equal(Before.Step(50),Target.TickStep(50));
         }
     }
-
     [Fact,Trait("Category","Unit")]public void ClampCount(){
         {
             //個数は 0～MaxCount に収める
@@ -29,14 +25,12 @@ public sealed class ParticleSimulation{
             Assert.Equal(256,Target.MaxCount);
         }
     }
-
     [Fact,Trait("Category","Unit")]public void Duration(){
         {
             //負の寿命は 0 にする
             foreach(var Value in Values){Assert.Equal(Before.Duration(Value),Target.Duration(Value));}
         }
     }
-
     [Fact,Trait("Category","Unit")]public void Launch(){
         {
             //シード・速さ・ばらつき・広がりの組み合わせで、64 粒子の初速度が書き換え前と一致する
@@ -55,7 +49,6 @@ public sealed class ParticleSimulation{
             }
         }
     }
-
     [Fact,Trait("Category","Unit")]public void Move(){
         {
             //1ティックの移動と重力が書き換え前と一致する
@@ -74,7 +67,6 @@ public sealed class ParticleSimulation{
             }
         }
     }
-
     [Fact,Trait("Category","Unit")]public void Scale(){
         {
             //経過割合による大きさが、寿命 0 や範囲外の残り時間を含めて書き換え前と一致する
@@ -89,7 +81,6 @@ public sealed class ParticleSimulation{
             }
         }
     }
-
     [Fact,Trait("Category","Unit")]public void CountDown(){
         {
             //残り時間の減算と破棄の判定が書き換え前と一致する
@@ -102,7 +93,6 @@ public sealed class ParticleSimulation{
             }
         }
     }
-
     [Fact,Trait("Category","Unit")]public void Simulate(){
         var Settings=new ParticleBurstSettings(12,LogicalScalar.FromSingle(0.5f),LogicalScalar.FromSingle(3f),LogicalScalar.FromSingle(0.25f),
             LogicalScalar.One,LogicalScalar.FromSingle(9.8f),LogicalScalar.One,LogicalScalar.Zero,7u);
@@ -155,7 +145,6 @@ public sealed class ParticleSimulation{
             Assert.Equal(Target.MaxCount,Many[0].Particles.Length);
         }
     }
-
     /// <summary>書き換え前の実行側の式。比較のため元の書き方のまま残す。</summary>
     private static class Before{
         internal static LogicalScalar Step(int TickRate)=>LogicalScalar.One/LogicalScalar.FromInt64(TickRate);
@@ -182,7 +171,7 @@ public sealed class ParticleSimulation{
             Seconds=LogicalScalar.Zero;
             return false;
         }
-        internal struct Random(uint Seed) {
+        internal struct Random(uint Seed){
             private uint State=Seed==0u?0x9E3779B9u:Seed;
             private uint Next(){
                 var Value=this.State;
@@ -195,10 +184,10 @@ public sealed class ParticleSimulation{
             internal Logical.Vector3 Direction(LogicalScalar Spread){
                 LogicalScalar R;
                 LogicalScalar F;
-                do {
+                do{
                     R=this.Signed();
                     F=this.Signed();
-                } while(R*R+F*F>LogicalScalar.One);
+                }while(R*R+F*F>LogicalScalar.One);
                 var Lean=new Logical.Vector3(R*Spread,LogicalScalar.One,F*Spread);
                 return Lean.TryNormalize(out var Unit)?Unit:Logical.Vector3.UnitU;
             }

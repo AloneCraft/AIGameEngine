@@ -1,35 +1,22 @@
 namespace AIGameEngine.Windows.Graphics;
-
-public sealed class ViewerRunOptions {
-    public required string ModelPath { get; init;}
-
-    public int?Frames { get; init;}
-
-    public int Width { get; init;}=1280;
-
-    public int Height { get; init;}=720;
-
-    public bool Hidden { get; init;}
-
-    public bool UseWarp { get; init;}
-
-    public bool EnableDebugLayer { get; init;}
-
-    public bool EnableGpuValidation { get; init;}
-
-    public bool Verify { get; init;}
+public sealed class ViewerRunOptions{
+    public required string ModelPath{get;init;}
+    public int?Frames{get;init;}
+    public int Width{get;init;}=1280;
+    public int Height{get;init;}=720;
+    public bool Hidden{get;init;}
+    public bool UseWarp{get;init;}
+    public bool EnableDebugLayer{get;init;}
+    public bool EnableGpuValidation{get;init;}
+    public bool Verify{get;init;}
 }
-
 public sealed record ViewerOptionsParseResult(bool Success,ViewerRunOptions?Options,string?Error){
     public static ViewerOptionsParseResult Ok(ViewerRunOptions Options)=>new(true,Options,null);
-
     public static ViewerOptionsParseResult Fail(string Error)=>new(false,null,Error);
 }
-
-public static class ViewerOptionsParser {
+public static class ViewerOptionsParser{
     public static ViewerOptionsParseResult Parse(IReadOnlyList<string>Args){
         ArgumentNullException.ThrowIfNull(Args);
-
         string?ModelPath=null;
         int?Frames=null;
         var Width=1280;
@@ -39,19 +26,17 @@ public static class ViewerOptionsParser {
         var EnableDebugLayer=false;
         var EnableGpuValidation=false;
         var Verify=false;
-
         for(var I=0;I<Args.Count;I++){
             var Arg=Args[I];
             switch(Arg){
-                case "--model":{
+                case"--model":{
                         if(I+1>=Args.Count){
                             return ViewerOptionsParseResult.Fail("--model requires a file path value.");
                         }
                         ModelPath=Args[++I];
                         break;
                     }
-
-                case "--frames":{
+                case"--frames":{
                         if(!TryReadIntValue(Args,ref I,out var Value)){
                             return ViewerOptionsParseResult.Fail("--frames requires an integer value.");
                         }
@@ -61,8 +46,7 @@ public static class ViewerOptionsParser {
                         Frames=Value;
                         break;
                     }
-
-                case "--width":{
+                case"--width":{
                         if(!TryReadIntValue(Args,ref I,out var Value)){
                             return ViewerOptionsParseResult.Fail("--width requires an integer value.");
                         }
@@ -72,8 +56,7 @@ public static class ViewerOptionsParser {
                         Width=Value;
                         break;
                     }
-
-                case "--height":{
+                case"--height":{
                         if(!TryReadIntValue(Args,ref I,out var Value)){
                             return ViewerOptionsParseResult.Fail("--height requires an integer value.");
                         }
@@ -83,36 +66,28 @@ public static class ViewerOptionsParser {
                         Height=Value;
                         break;
                     }
-
-                case "--hidden":
+                case"--hidden":
                     Hidden=true;
                     break;
-
-                case "--warp":
+                case"--warp":
                     UseWarp=true;
                     break;
-
-                case "--debug-layer":
+                case"--debug-layer":
                     EnableDebugLayer=true;
                     break;
-
-                case "--gpu-validation":
+                case"--gpu-validation":
                     EnableGpuValidation=true;
                     break;
-
-                case "--verify":
+                case"--verify":
                     Verify=true;
                     break;
-
                 default:
                     return ViewerOptionsParseResult.Fail($"Unknown option: {Arg}");
             }
         }
-
         if(ModelPath is null){
             return ViewerOptionsParseResult.Fail("--model <path> is required.");
         }
-
         ViewerRunOptions Options=new(){
             ModelPath=ModelPath,
             Frames=Frames,
@@ -124,16 +99,13 @@ public static class ViewerOptionsParser {
             EnableGpuValidation=EnableGpuValidation,
             Verify=Verify,
         };
-
         return ViewerOptionsParseResult.Ok(Options);
     }
-
     private static bool TryReadIntValue(IReadOnlyList<string>Args,ref int Index,out int Value){
         if(Index+1>=Args.Count||!int.TryParse(Args[Index+1],out Value)){
             Value=0;
             return false;
         }
-
         Index++;
         return true;
     }

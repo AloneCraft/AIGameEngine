@@ -6,7 +6,7 @@ namespace AIGameEngine.Runtime.Animation;
 /// もクリップを瞬時に切り替えず、滑らかに遷移する。サンプル <c>Row * ColumnCount + Column</c> の位置は (<see cref="XAxis"/>[Column]、
 /// <see cref="YAxis"/>[Row])。
 /// </summary>
-public sealed class BlendSpace2D {
+public sealed class BlendSpace2D{
     private readonly float[]XValues;
     private readonly float[]YValues;
     private readonly float[]Smoothed;
@@ -33,7 +33,7 @@ public sealed class BlendSpace2D {
     public int RowCount=>this.YValues.Length;
     public int SampleCount=>this.Smoothed.Length;
     /// <summary>0なら目標値に瞬時に切り替える。それ以外では、指数的に近づき、残りの距離のうち毎秒およそこの割合を移動する。</summary>
-    public float InterpolationSpeed { get; }
+    public float InterpolationSpeed{get;}
     /// <summary>各サンプルの現在の（平滑化済み）重み。最初の <see cref="Update"/> 後は合計が1になる。</summary>
     public ReadOnlySpan<float>Weights=>this.Smoothed;
     public int SampleIndex(int Column,int Row)=>(Row*this.XValues.Length)+Column;
@@ -65,18 +65,18 @@ public sealed class BlendSpace2D {
                 Weights[LowerLeft]=1f-U;
                 Weights[LowerRight]=U-V;
                 Weights[UpperRight]=V;
-            } else {
+            }else{
                 Weights[LowerLeft]=1f-V;
                 Weights[UpperLeft]=V-U;
                 Weights[UpperRight]=U;
             }
-        } else {
+        }else{
             // 右下から左上への対角線。右下の三角形はその下側の点を含む。
             if(U+V<=1f){
                 Weights[LowerLeft]=MathF.Max(1f-U-V,0f);
                 Weights[LowerRight]=U;
                 Weights[UpperLeft]=V;
-            } else {
+            }else{
                 Weights[UpperRight]=MathF.Max(U+V-1f,0f);
                 Weights[LowerRight]=1f-V;
                 Weights[UpperLeft]=1f-U;
@@ -116,7 +116,7 @@ public sealed class BlendSpace2D {
             var Middle=(Low+High)/2;
             if(Axis[Middle]<=Value){
                 Low=Middle;
-            } else {
+            }else{
                 High=Middle;
             }
         }

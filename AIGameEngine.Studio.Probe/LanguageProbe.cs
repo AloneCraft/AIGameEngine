@@ -1,7 +1,6 @@
 using System.Text.Json;
 using AIGameEngine.Authoring;
 using AIGameEngine.Studio;
-
 internal static class LanguageProbe{
     internal static async Task Run(WorkspaceOptions Options){
         const string Name="Studio Test";
@@ -17,7 +16,7 @@ internal static class LanguageProbe{
         await Client.Ready.WaitAsync(Lifetime.Token);
         var Id=new{uri=Uri};
         await Client.Notify("textDocument/didOpen",new{textDocument=new{uri=Uri,languageId="csharp",version=1,text=Text}});
-        async Task<JsonElement> Query(string Method,object Parameters)=>await Client.Request(Method,Parameters,Lifetime.Token);
+        async Task<JsonElement>Query(string Method,object Parameters)=>await Client.Request(Method,Parameters,Lifetime.Token);
         int At=Text.IndexOf("rover.Speed",StringComparison.Ordinal)+"rover.".Length;
         var Results=await Query("textDocument/completion",new{textDocument=Id,position=CSharpSession.Position(Text,At),
             context=new{triggerKind=2,triggerCharacter="."}});

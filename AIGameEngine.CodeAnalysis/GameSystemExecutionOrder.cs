@@ -1,8 +1,6 @@
 using System.Collections.Immutable;
 using Microsoft.CodeAnalysis;
-
 namespace AIGameEngine.CodeAnalysis;
-
 /// <summary>
 /// Systemの実行順序を決める唯一の場所(ADR-0073)。<see cref="GameSystemIndexAssigner"/>と
 /// <see cref="GameSystemEntryPointEmitter"/>が同じ関数を呼ぶので、「生成されたループの実行順」と
@@ -15,10 +13,9 @@ namespace AIGameEngine.CodeAnalysis;
 /// ものは何もせず、満たせないものは<see cref="Validate"/>がSYSGEN035にする。
 /// </para>
 /// </summary>
-internal static class GameSystemExecutionOrder {
+internal static class GameSystemExecutionOrder{
     private const string RunsAfterName="RunsAfter";
     private const string RunsBeforeName="RunsBefore";
-
     internal static List<GameSystemResult>Order(IEnumerable<GameSystemResult>Systems){
         List<GameSystemResult>Result=[];
         foreach(var Phase in Systems.GroupBy(static System=>System.Phase).OrderBy(static Group=>Group.Key)){
@@ -29,14 +26,14 @@ internal static class GameSystemExecutionOrder {
             List<int>[]Dependents=SamePhaseDependents(Nodes);
             int[]Pending=new int[Nodes.Length];
             foreach(List<int>Edges in Dependents){
-                foreach(var Next in Edges){ Pending[Next]++; }
+                foreach(var Next in Edges){Pending[Next]++;}
             }
             SortedSet<int>Ready=new(Comparer<int>.Create((Left,Right)=>{
                 var ByName=string.CompareOrdinal(Nodes[Left].ClassFullyQualifiedName,Nodes[Right].ClassFullyQualifiedName);
                 return ByName!=0?ByName:Left.CompareTo(Right);
             }));
             for(var Index=0;Index<Nodes.Length;Index++){
-                if(Pending[Index]==0){ Ready.Add(Index); }
+                if(Pending[Index]==0){Ready.Add(Index);}
             }
             bool[]Placed=new bool[Nodes.Length];
             while(Ready.Count>0){
@@ -45,7 +42,7 @@ internal static class GameSystemExecutionOrder {
                 Placed[Current]=true;
                 Result.Add(Nodes[Current]);
                 foreach(var Next in Dependents[Current]){
-                    if(--Pending[Next]==0){ Ready.Add(Next); }
+                    if(--Pending[Next]==0){Ready.Add(Next);}
                 }
             }
             // 循環依存（SYSGEN034）があるとノードの配置が決まらない。ビルドでエラーを報告しつつ、
@@ -56,7 +53,6 @@ internal static class GameSystemExecutionOrder {
         }
         return Result;
     }
-
     /// <summary>
     /// <paramref name="Systems"/>の中の同じPhaseの辺を、前に動くSystemから後に動くSystemへの隣接リストで返す
     /// (添字は<paramref name="Systems"/>の位置、重複なし、後に動く側の完全修飾名順)。起動シーンの合成Systemへの
@@ -68,26 +64,24 @@ internal static class GameSystemExecutionOrder {
             IndexByName[Systems[Index].GlobalQualifiedName]=Index;
         }
         List<int>[]Dependents=new List<int>[Systems.Count];
-        for(var Index=0;Index<Systems.Count;Index++){ Dependents[Index]=[]; }
+        for(var Index=0;Index<Systems.Count;Index++){Dependents[Index]=[];}
         for(var Index=0;Index<Systems.Count;Index++){
             GameSystemResult System=Systems[Index];
             foreach(var Name in System.RunsAfterSystemFullyQualifiedNames){
-                if(TryGetSamePhase(Name,System,Systems,IndexByName,out var Before)){ AddEdge(Before,Index); }
+                if(TryGetSamePhase(Name,System,Systems,IndexByName,out var Before)){AddEdge(Before,Index);}
             }
             foreach(var Name in System.RunsBeforeSystemFullyQualifiedNames){
-                if(TryGetSamePhase(Name,System,Systems,IndexByName,out var After)){ AddEdge(Index,After); }
+                if(TryGetSamePhase(Name,System,Systems,IndexByName,out var After)){AddEdge(Index,After);}
             }
         }
         foreach(List<int>Edges in Dependents){
             Edges.Sort((Left,Right)=>string.CompareOrdinal(Systems[Left].ClassFullyQualifiedName,Systems[Right].ClassFullyQualifiedName));
         }
         return Dependents;
-
         void AddEdge(int From,int To){
-            if(!Dependents[From].Contains(To)){ Dependents[From].Add(To); }
+            if(!Dependents[From].Contains(To)){Dependents[From].Add(To);}
         }
     }
-
     /// <summary>
     /// 順序の宣言そのものの誤り: 対象がSystemでない(SYSGEN033)、Phaseの順と矛盾する(SYSGEN035)、同じPhaseの中で
     /// 循環する(SYSGEN034、Phaseごとに最初の1つ)。診断のあるSystemも対象に含める(存在の判定のため)。
@@ -95,7 +89,7 @@ internal static class GameSystemExecutionOrder {
     internal static ImmutableArray<Diagnostic>Validate(ImmutableArray<GameSystemResult>Systems){
         var Diagnostics=ImmutableArray.CreateBuilder<Diagnostic>();
         Dictionary<string,GameSystemResult>ByName=new(StringComparer.Ordinal);
-        foreach(GameSystemResult System in Systems){ ByName[System.GlobalQualifiedName]=System; }
+        foreach(GameSystemResult System in Systems){ByName[System.GlobalQualifiedName]=System;}
         GameSystemResult[]Sorted=[.. Systems.OrderBy(static System=>System.ClassFullyQualifiedName,StringComparer.Ordinal)];
         foreach(GameSystemResult System in Sorted){
             Check(System,System.RunsAfterSystemFullyQualifiedNames,RunsAfterName);
@@ -110,7 +104,6 @@ internal static class GameSystemExecutionOrder {
             }
         }
         return Diagnostics.ToImmutable();
-
         void Check(GameSystemResult System,ImmutableArray<string>Names,string Attribute){
             foreach(var Name in Names.Distinct(StringComparer.Ordinal).OrderBy(static Name=>Name,StringComparer.Ordinal)){
                 if(!ByName.TryGetValue(Name,out GameSystemResult Target)){
@@ -128,7 +121,6 @@ internal static class GameSystemExecutionOrder {
             }
         }
     }
-
     private static bool TryGetSamePhase(
         string Name,GameSystemResult System,IReadOnlyList<GameSystemResult>Systems,
         IReadOnlyDictionary<string,int>IndexByName,out int Index){
@@ -137,7 +129,6 @@ internal static class GameSystemExecutionOrder {
             &&Systems[Index].StartupOrder is null
             &&System.StartupOrder is null;
     }
-
     private static bool TryFindCycle(List<int>[]Dependents,out ImmutableArray<int>Cycle){
         byte[]States=new byte[Dependents.Length];
         List<int>Stack=[];
@@ -150,14 +141,13 @@ internal static class GameSystemExecutionOrder {
         }
         Cycle=[];
         return false;
-
         bool Visit(int Current){
             States[Current]=1;
             Stack.Add(Current);
             foreach(var Next in Dependents[Current]){
                 if(States[Next]==0){
-                    if(Visit(Next)){ return true; }
-                } else if(States[Next]==1){
+                    if(Visit(Next)){return true;}
+                }else if(States[Next]==1){
                     Found=[.. Stack.Skip(Stack.IndexOf(Next)),Next];
                     return true;
                 }
@@ -167,8 +157,7 @@ internal static class GameSystemExecutionOrder {
             return false;
         }
     }
-
-    private static string PhaseName(int Phase)=>Phase switch {
+    private static string PhaseName(int Phase)=>Phase switch{
         0=>"FrameInput",
         1=>"FixedSimulation",
         2=>"PhysicsSimulation",

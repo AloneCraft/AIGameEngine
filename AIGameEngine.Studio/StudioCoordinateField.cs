@@ -1,9 +1,7 @@
 using Microsoft.UI.Xaml.Documents;
 using Microsoft.UI.Xaml.Media;
-
 namespace AIGameEngine.Studio;
-
-internal static class StudioCoordinateField {
+internal static class StudioCoordinateField{
     internal static FrameworkElement Create(TextBox input,string raw,int digits){
         input.Text=raw;
         input.TextAlignment=TextAlignment.Right;

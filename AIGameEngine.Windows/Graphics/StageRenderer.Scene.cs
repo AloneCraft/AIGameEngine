@@ -8,7 +8,7 @@ namespace AIGameEngine.Windows.Graphics;
 /// GPU シーン（ADR-0100 決定 2、M0129）。物体の表と材質の表を 1 フレームに 1 回書き、描画は物体の番号だけを渡す。
 /// 表の形は L4 の <see cref="StageInstanceData"/> と <see cref="StageMaterialData"/> が正本で、ここは値を写すだけ。
 /// </summary>
-public sealed unsafe partial class StageRenderer {
+public sealed unsafe partial class StageRenderer{
     /// <summary>主パスと影のルートシグネチャで、描画ごとの定数（b1）を置く引数の番号。</summary>
     private const uint DrawConstantsRootParameter=1;
     /// <summary>影のルートシグネチャで、物体の表（t20）を置く引数の番号。</summary>
@@ -55,7 +55,7 @@ public sealed unsafe partial class StageRenderer {
         var Logarithmic=this.CurrentViewDepth.Encoding==RenderDepthEncoding.Logarithmic;
         var ViewProjection=this.CurrentViewProjection;
         for(var ObjectIndex=0;ObjectIndex<this.ObjectCount;ObjectIndex++){
-            if(!this.ObjectActive[ObjectIndex]){ continue; }
+            if(!this.ObjectActive[ObjectIndex]){continue;}
             var World=this.ObjectTransforms[ObjectIndex];
             var RasterDepth=Vector2.Zero;
             if(Logarithmic){
@@ -94,7 +94,7 @@ public sealed unsafe partial class StageRenderer {
             &&(Flags&StageDrawFlags.SuppressSelectionTint)==0){
             Flags|=StageDrawFlags.LightingOnly;
         }
-        StageDrawConstants Draw=new(){ Instance=(uint)ObjectIndex,PresentationMode=(uint)this.PresentationMode,Flags=(uint)Flags,ObjectNormalMap=ObjectNormalMap };
+        StageDrawConstants Draw=new(){Instance=(uint)ObjectIndex,PresentationMode=(uint)this.PresentationMode,Flags=(uint)Flags,ObjectNormalMap=ObjectNormalMap};
         this.CommandList->SetGraphicsRoot32BitConstants(DrawConstantsRootParameter,DrawConstantCount,&Draw,0);
     }
 }

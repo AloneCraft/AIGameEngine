@@ -14,10 +14,10 @@ namespace AIGameEngine.Runtime.Windows;
 /// の定義から取得するため、コピー同士で重複する。</para>
 /// </summary>
 [EngineService]
-public sealed class Spawner {
+public sealed class Spawner{
     private delegate SceneInstance Place(ref EcsWorld World,Logical.Vector3 Position,LogicalQuaternion Rotation,bool HasRotation);
     private readonly record struct Request(Place Place,Logical.Vector3 Position,LogicalQuaternion Rotation,bool HasRotation);
-    private static class Placer<TScene>where TScene:ISpawnableScene {
+    private static class Placer<TScene>where TScene:ISpawnableScene{
         internal static readonly Place Run=Instantiate;
         private static SceneInstance Instantiate(ref EcsWorld World,Logical.Vector3 Position,LogicalQuaternion Rotation,bool HasRotation)=>
             HasRotation?TScene.InstantiateDeferredAt(ref World,Position,Rotation):TScene.InstantiateDeferredAt(ref World,Position);
@@ -37,12 +37,12 @@ public sealed class Spawner {
     /// </summary>
     public int Flush(ref EcsWorld World,ICollection<SceneInstance>?Created=null){
         var Count=this.Pending.Count;
-        try {
+        try{
             foreach(var Request in this.Pending){
                 var Instance=Request.Place(ref World,Request.Position,Request.Rotation,Request.HasRotation);
                 Created?.Add(Instance);
             }
-        } finally {
+        }finally{
             this.Pending.Clear();
         }
         return Count;
@@ -51,7 +51,7 @@ public sealed class Spawner {
 /// <summary>ゲームが <see cref="Spawner"/> に要求した Scene を、他のすべての処理の後、フレームごとに一度生成する（ADR-0078/M0105）。</summary>
 [SystemPhase(SystemPhase.Presentation)]
 [RunsAfter(typeof(Present))]
-internal struct SpawnerFlush:ISystem {
+internal struct SpawnerFlush:ISystem{
     public void Update(ref LevelRuntime Runtime,Spawner Spawner,ref State State){
         Spawner.Flush(ref State.World);
     }

@@ -8,20 +8,17 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using DrawingPoint=System.Drawing.Point;
 using DrawingSize=System.Drawing.Size;
-
 namespace AIGameEngine.Studio;
-
-public sealed partial class ViewportCheckPage {
-    private SceneGizmo? CurrentWorkspaceGizmo;
+public sealed partial class ViewportCheckPage{
+    private SceneGizmo?CurrentWorkspaceGizmo;
     private readonly ViewportTransformShortcut TransformShortcuts=new();
     private bool DraggingWorkspaceAxis,FirstWorkspaceDragInput;
-    private (DrawingPoint Point,bool Shift,long Tick)? PendingWorkspaceDrag;
+    private(DrawingPoint Point,bool Shift,long Tick)?PendingWorkspaceDrag;
     private Vector3 WorkspaceDragDelta,WorkspaceCameraDelta;
     private int WorkspaceDragFirst,WorkspaceDragEnd;
-    private string? WorkspaceSelection;
-    private string? WorkspaceGizmoMessage;
-    internal event Action<Document,string,string,JsonElement>? WorkspaceTransformChanged;
-
+    private string?WorkspaceSelection;
+    private string?WorkspaceGizmoMessage;
+    internal event Action<Document,string,string,JsonElement>?WorkspaceTransformChanged;
     private void DrawWorkspaceGizmo(){
         if(this.WorkspaceAxes==null){return;}
         var CanDraw=this.ViewportOpen&&this.WorkspaceGeometry!=null&&this.Viewport.IsWebGpuInitialized==true;
@@ -29,11 +26,10 @@ public sealed partial class ViewportCheckPage {
         if(this.DraggingWorkspaceAxis){return;}
         SceneGizmoOverlay.Draw(this.WorkspaceAxes,CanDraw?this.RefreshWorkspaceGizmo():null);
     }
-
-    private SceneGizmo? RefreshWorkspaceGizmo(){
-        if(this.WorkspaceScene is not { } Doc||this.WorkspaceSelection==null
+    private SceneGizmo?RefreshWorkspaceGizmo(){
+        if(this.WorkspaceScene is not{}Doc||this.WorkspaceSelection==null
             ||this.ViewportHost.ActualWidth<=0||this.ViewportHost.ActualHeight<=0){return null;}
-        var (Eye,Rotation)=this.Viewport.ViewPose;
+        var(Eye,Rotation)=this.Viewport.ViewPose;
         var Camera=new RenderPreviewCamera{
             Position=[Eye.X,Eye.Y,Eye.Z],Rotation=[Rotation.X,Rotation.Y,Rotation.Z,Rotation.W],
             FovYRadians=2*MathF.Atan(.5f),NearZ=CubeViewport.NearClipDepth,FarZ=CubeViewport.FarClipDepth,
@@ -48,18 +44,15 @@ public sealed partial class ViewportCheckPage {
             ?float.Parse((string)Item.Tag,System.Globalization.CultureInfo.InvariantCulture):0;
         return Gizmo;
     }
-
     private void ChangeTransformMode(object Sender,RoutedEventArgs Args){
         this.CancelWorkspaceDrag();
         this.DrawWorkspaceGizmo();
     }
-
     internal bool ApplyWorkspaceTransformShortcut(Windows.System.VirtualKey Key){
-        if(this.WorkspaceSelection==null||this.DraggingWorkspaceAxis||this.TransformShortcuts.Resolve(Key) is not { } Command){return false;}
+        if(this.WorkspaceSelection==null||this.DraggingWorkspaceAxis||this.TransformShortcuts.Resolve(Key)is not{}Command){return false;}
         this.TransformMode.SelectedItem=this.TransformMode.Items.OfType<ComboBoxItem>().Single(Item=>Equals(Item.Tag,Command.Mode));
         return true;
     }
-
     internal bool BeginWorkspacePointer(double X,double Y,bool SelectOnMiss=true){
         var Gizmo=this.RefreshWorkspaceGizmo();
         if(Gizmo!=null&&Gizmo.TryBeginAxis(this.GizmoPoint(X,Y))){
@@ -75,14 +68,12 @@ public sealed partial class ViewportCheckPage {
         if(SelectOnMiss){this.PickWorkspaceNode(X,Y);}
         return false;
     }
-
     internal void HoverWorkspacePointer(double X,double Y){
-        if(this.CurrentWorkspaceGizmo is { } Gizmo&&this.ContainsViewportPoint(X,Y)){
+        if(this.CurrentWorkspaceGizmo is{}Gizmo&&this.ContainsViewportPoint(X,Y)){
             var Point=this.GizmoPoint(X,Y);
             if(Gizmo.UpdateLightHover(Point)|Gizmo.UpdateTransformHover(Point)){this.DrawWorkspaceGizmo();}
         }
     }
-
     internal void MoveWorkspacePointer(double X,double Y,bool Shift){
         if(!this.DraggingWorkspaceAxis){return;}
         this.PendingWorkspaceDrag=(this.GizmoPoint(X,Y),Shift,GizmoTiming.Log.Input());
@@ -91,9 +82,8 @@ public sealed partial class ViewportCheckPage {
             this.DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.High,()=>this.RenderWorkspaceDrag(null,this));
         }
     }
-
-    private void RenderWorkspaceDrag(object? Sender,object Args){
-        if(this.PendingWorkspaceDrag is not { } Input||this.CurrentWorkspaceGizmo is not { } Gizmo){return;}
+    private void RenderWorkspaceDrag(object?Sender,object Args){
+        if(this.PendingWorkspaceDrag is not{}Input||this.CurrentWorkspaceGizmo is not{}Gizmo){return;}
         this.PendingWorkspaceDrag=null;
         GizmoTiming.Log.Mark("frame",Input.Tick);
         var Preview=Gizmo.PointerMove(Input.Point);
@@ -111,20 +101,18 @@ public sealed partial class ViewportCheckPage {
         SceneGizmoOverlay.Draw(this.WorkspaceAxes,Gizmo);
         GizmoTiming.Log.Mark("overlay",Input.Tick);
     }
-
     private void StopWorkspaceDragFrames(){
         CompositionTarget.Rendering-=this.RenderWorkspaceDrag;
         this.PendingWorkspaceDrag=null;
         this.DraggingWorkspaceAxis=false;
     }
-
     internal void EndWorkspacePointer(double X,double Y,bool Shift){
-        if(!this.DraggingWorkspaceAxis||this.CurrentWorkspaceGizmo is not { } Gizmo||this.WorkspaceScene is not { } Doc){return;}
+        if(!this.DraggingWorkspaceAxis||this.CurrentWorkspaceGizmo is not{}Gizmo||this.WorkspaceScene is not{}Doc){return;}
         this.MoveWorkspacePointer(X,Y,Shift);
         this.RenderWorkspaceDrag(null,this);
         this.StopWorkspaceDragFrames();
         try{
-            if(Gizmo.PointerUp(this.GizmoPoint(X,Y)) is { } Edit){
+            if(Gizmo.PointerUp(this.GizmoPoint(X,Y))is{}Edit){
                 this.WorkspaceTransformChanged?.Invoke(Doc,Edit.Id,Edit.Member,Edit.Value);
                 this.WorkspaceGizmoMessage="シーンに反映しました。ファイル画面から保存できます。";
             }
@@ -134,7 +122,6 @@ public sealed partial class ViewportCheckPage {
         this.ShowStatus();
         this.DrawWorkspaceGizmo();
     }
-
     internal void CancelWorkspaceDrag(){
         if(!this.DraggingWorkspaceAxis){return;}
         this.StopWorkspaceDragFrames();
@@ -144,7 +131,6 @@ public sealed partial class ViewportCheckPage {
         this.Viewport.PreviewTransform(0,0,Matrix4x4.Identity);
         this.DrawWorkspaceGizmo();
     }
-
     private DrawingPoint GizmoPoint(double X,double Y){
         var Origin=this.ViewportHost.TransformToVisual(null).TransformPoint(new Windows.Foundation.Point());
         return new((int)(X-Origin.X),(int)(Y-Origin.Y));

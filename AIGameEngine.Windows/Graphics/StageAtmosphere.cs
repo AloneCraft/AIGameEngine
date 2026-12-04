@@ -24,7 +24,7 @@ namespace AIGameEngine.Windows.Graphics;
 /// clamp、s1 = linear wrap。ADR-0078/M0110 ではボリューム雲とスカイスフィアを追加する。雲は上半球を雲層越しに追跡したパノラマであり、各4×4ブロックから1テクセルを
 /// フレームごとに更新し、空の合成とスカイライトから読み取る。スカイスフィアより遠くにあるジオメトリは空に覆われる。
 /// </summary>
-internal sealed unsafe class StageAtmosphere:IDisposable {
+internal sealed unsafe class StageAtmosphere:IDisposable{
     internal const string ArtifactFileName="Atmosphere.cgeshaderartifact";
     internal const int ShCoefficientCount=9;
     private const uint PassTransmittance=0;
@@ -103,14 +103,14 @@ internal sealed unsafe class StageAtmosphere:IDisposable {
     /// <summary>9個の float4 で表す照度 SH 係数の GPU アドレス（Stage t11）。</summary>
     // RGB holds the surface irradiance coefficients. W of the first three entries holds the fog's ambient RGB.
     internal ulong ShBufferAddress=>this.ShBuffer->GetGPUVirtualAddress();
-    internal bool HasValidSkyLight { get;private set; }
+    internal bool HasValidSkyLight{get;private set;}
     /// <summary>StageAutoExposure の状態の GPU アドレス。すべてのルートパラメーターを設定するため、常にバインドする。</summary>
-    internal ulong ExposureStateAddress { get;set; }
-    internal Vector3 LastSunDirection { get;private set; }
-    internal int CloudPanoramaWidth { get; }
-    internal int CloudPanoramaHeight { get; }
+    internal ulong ExposureStateAddress{get;set;}
+    internal Vector3 LastSunDirection{get;private set;}
+    internal int CloudPanoramaWidth{get;}
+    internal int CloudPanoramaHeight{get;}
     /// <summary>パノラマの1テクセルあたりのビュー方向サンプル数。</summary>
-    internal int CloudViewSamples { get; }
+    internal int CloudViewSamples{get;}
     /// <summary>雲があるフレームで <see cref="Update"/> が更新する、このフレームの雲パノラマを保持しているか。</summary>
     private bool CloudsDrawn;
     private bool SkyRadianceMapCurrent;
@@ -119,7 +119,7 @@ internal sealed unsafe class StageAtmosphere:IDisposable {
     /// GI プローブと同様）である <see cref="SkyRadianceMapResource"/> を、スカイライトの SH と一致するよう更新し続ける。マップの1辺のテクセル数は
     /// <see cref="SkyRadianceMapSize"/>。
     /// </summary>
-    internal bool SkyRadianceMapRequested { get;set; }
+    internal bool SkyRadianceMapRequested{get;set;}
     /// <summary>空の放射輝度マップ。空が更新され、シェーダーから読み取り可能になった後に設定する。更新前は null。</summary>
     internal ID3D12Resource*SkyRadianceMapResource=>this.SkyRadianceMap;
     /// <summary>LUT とスカイライトの各パスを記録する。すべての LUT と SH バッファをシェーダーから読み取り可能な状態にする。</summary>
@@ -145,7 +145,7 @@ internal sealed unsafe class StageAtmosphere:IDisposable {
         if(Frame.Clouds is VolumetricCloudSettings Clouds){
             this.UpdateClouds(CommandList,FrameIndex,Frame,Clouds);
             this.CloudsDrawn=true;
-        } else {
+        }else{
             this.CloudPanoramaKey=null;
         }
         var State=new SkyLightKey(Key,this.CloudsDrawn?this.CloudSkyLightVersion:-1);
@@ -175,7 +175,7 @@ internal sealed unsafe class StageAtmosphere:IDisposable {
             CommandList->ResourceBarrier(1,&ToSrv);
             this.CloudNoiseReady=true;
         }
-        var Key=new CloudKey(Clouds with { CameraPositionKm=Vector2.Zero,WindOffsetKm=Vector2.Zero },Frame.Atmosphere,Frame.SunDirection,Frame.SunIlluminance);
+        var Key=new CloudKey(Clouds with{CameraPositionKm=Vector2.Zero,WindOffsetKm=Vector2.Zero},Frame.Atmosphere,Frame.SunDirection,Frame.SunIlluminance);
         var Everything=this.CloudPanoramaKey!=Key;
         if(Everything){
             this.CloudPanoramaKey=Key;
@@ -196,7 +196,7 @@ internal sealed unsafe class StageAtmosphere:IDisposable {
         CommandList->ResourceBarrier(2,After);
         if(Everything){
             this.CloudSkyLightVersion++;
-        } else {
+        }else{
             this.CloudRefreshPhase=(this.CloudRefreshPhase+1)%CloudRefreshFrames;
             if(this.CloudRefreshPhase==0){
                 this.CloudSkyLightVersion++;
@@ -313,7 +313,7 @@ internal sealed unsafe class StageAtmosphere:IDisposable {
         fixed(byte*Code=Bytecode){
             D3D12_COMPUTE_PIPELINE_STATE_DESC Desc=new(){
                 pRootSignature=this.RootSignature,
-                CS=new D3D12_SHADER_BYTECODE { pShaderBytecode=Code,BytecodeLength=(nuint)Bytecode.Length },
+                CS=new D3D12_SHADER_BYTECODE{pShaderBytecode=Code,BytecodeLength=(nuint)Bytecode.Length},
             };
             ID3D12PipelineState*Pipeline;
             D3D12Diagnostics.EnsureSuccess(this.Device.Device->CreateComputePipelineState(&Desc,__uuidof<ID3D12PipelineState>(),(void**)&Pipeline),
@@ -325,23 +325,23 @@ internal sealed unsafe class StageAtmosphere:IDisposable {
     private ID3D12RootSignature*CreateRootSignature(){
         // 連続するヒープ領域から t0-t3、続いて root SRV t4 の後の t5-t6（雲パノラマとノイズ）をバインドする。
         D3D12_DESCRIPTOR_RANGE*SrvRanges=stackalloc D3D12_DESCRIPTOR_RANGE[2];
-        SrvRanges[0]=new D3D12_DESCRIPTOR_RANGE { RangeType=D3D12_DESCRIPTOR_RANGE_TYPE_SRV,NumDescriptors=4,BaseShaderRegister=0,OffsetInDescriptorsFromTableStart=0 };
-        SrvRanges[1]=new D3D12_DESCRIPTOR_RANGE { RangeType=D3D12_DESCRIPTOR_RANGE_TYPE_SRV,NumDescriptors=2,BaseShaderRegister=5,OffsetInDescriptorsFromTableStart=4 };
-        D3D12_DESCRIPTOR_RANGE UavRange=new(){ RangeType=D3D12_DESCRIPTOR_RANGE_TYPE_UAV,NumDescriptors=1,BaseShaderRegister=0 };
-        D3D12_DESCRIPTOR_RANGE NoiseRange=new(){ RangeType=D3D12_DESCRIPTOR_RANGE_TYPE_UAV,NumDescriptors=1,BaseShaderRegister=2 };
+        SrvRanges[0]=new D3D12_DESCRIPTOR_RANGE{RangeType=D3D12_DESCRIPTOR_RANGE_TYPE_SRV,NumDescriptors=4,BaseShaderRegister=0,OffsetInDescriptorsFromTableStart=0};
+        SrvRanges[1]=new D3D12_DESCRIPTOR_RANGE{RangeType=D3D12_DESCRIPTOR_RANGE_TYPE_SRV,NumDescriptors=2,BaseShaderRegister=5,OffsetInDescriptorsFromTableStart=4};
+        D3D12_DESCRIPTOR_RANGE UavRange=new(){RangeType=D3D12_DESCRIPTOR_RANGE_TYPE_UAV,NumDescriptors=1,BaseShaderRegister=0};
+        D3D12_DESCRIPTOR_RANGE NoiseRange=new(){RangeType=D3D12_DESCRIPTOR_RANGE_TYPE_UAV,NumDescriptors=1,BaseShaderRegister=2};
         D3D12_ROOT_PARAMETER*Parameters=stackalloc D3D12_ROOT_PARAMETER[6];
-        Parameters[0]=new D3D12_ROOT_PARAMETER { ParameterType=D3D12_ROOT_PARAMETER_TYPE_CBV,ShaderVisibility=D3D12_SHADER_VISIBILITY_ALL };
-        Parameters[0].Descriptor=new D3D12_ROOT_DESCRIPTOR { ShaderRegister=0 };
-        Parameters[1]=new D3D12_ROOT_PARAMETER { ParameterType=D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE,ShaderVisibility=D3D12_SHADER_VISIBILITY_ALL };
-        Parameters[1].DescriptorTable=new D3D12_ROOT_DESCRIPTOR_TABLE { NumDescriptorRanges=2,pDescriptorRanges=SrvRanges };
-        Parameters[2]=new D3D12_ROOT_PARAMETER { ParameterType=D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE,ShaderVisibility=D3D12_SHADER_VISIBILITY_ALL };
-        Parameters[2].DescriptorTable=new D3D12_ROOT_DESCRIPTOR_TABLE { NumDescriptorRanges=1,pDescriptorRanges=&UavRange };
-        Parameters[3]=new D3D12_ROOT_PARAMETER { ParameterType=D3D12_ROOT_PARAMETER_TYPE_UAV,ShaderVisibility=D3D12_SHADER_VISIBILITY_ALL };
-        Parameters[3].Descriptor=new D3D12_ROOT_DESCRIPTOR { ShaderRegister=1 };
-        Parameters[4]=new D3D12_ROOT_PARAMETER { ParameterType=D3D12_ROOT_PARAMETER_TYPE_SRV,ShaderVisibility=D3D12_SHADER_VISIBILITY_ALL };
-        Parameters[4].Descriptor=new D3D12_ROOT_DESCRIPTOR { ShaderRegister=4 };
-        Parameters[5]=new D3D12_ROOT_PARAMETER { ParameterType=D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE,ShaderVisibility=D3D12_SHADER_VISIBILITY_ALL };
-        Parameters[5].DescriptorTable=new D3D12_ROOT_DESCRIPTOR_TABLE { NumDescriptorRanges=1,pDescriptorRanges=&NoiseRange };
+        Parameters[0]=new D3D12_ROOT_PARAMETER{ParameterType=D3D12_ROOT_PARAMETER_TYPE_CBV,ShaderVisibility=D3D12_SHADER_VISIBILITY_ALL};
+        Parameters[0].Descriptor=new D3D12_ROOT_DESCRIPTOR{ShaderRegister=0};
+        Parameters[1]=new D3D12_ROOT_PARAMETER{ParameterType=D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE,ShaderVisibility=D3D12_SHADER_VISIBILITY_ALL};
+        Parameters[1].DescriptorTable=new D3D12_ROOT_DESCRIPTOR_TABLE{NumDescriptorRanges=2,pDescriptorRanges=SrvRanges};
+        Parameters[2]=new D3D12_ROOT_PARAMETER{ParameterType=D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE,ShaderVisibility=D3D12_SHADER_VISIBILITY_ALL};
+        Parameters[2].DescriptorTable=new D3D12_ROOT_DESCRIPTOR_TABLE{NumDescriptorRanges=1,pDescriptorRanges=&UavRange};
+        Parameters[3]=new D3D12_ROOT_PARAMETER{ParameterType=D3D12_ROOT_PARAMETER_TYPE_UAV,ShaderVisibility=D3D12_SHADER_VISIBILITY_ALL};
+        Parameters[3].Descriptor=new D3D12_ROOT_DESCRIPTOR{ShaderRegister=1};
+        Parameters[4]=new D3D12_ROOT_PARAMETER{ParameterType=D3D12_ROOT_PARAMETER_TYPE_SRV,ShaderVisibility=D3D12_SHADER_VISIBILITY_ALL};
+        Parameters[4].Descriptor=new D3D12_ROOT_DESCRIPTOR{ShaderRegister=4};
+        Parameters[5]=new D3D12_ROOT_PARAMETER{ParameterType=D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE,ShaderVisibility=D3D12_SHADER_VISIBILITY_ALL};
+        Parameters[5].DescriptorTable=new D3D12_ROOT_DESCRIPTOR_TABLE{NumDescriptorRanges=1,pDescriptorRanges=&NoiseRange};
         D3D12_STATIC_SAMPLER_DESC*Samplers=stackalloc D3D12_STATIC_SAMPLER_DESC[2];
         Samplers[0]=new(){
             Filter=D3D12_FILTER.D3D12_FILTER_MIN_MAG_MIP_LINEAR,
@@ -358,19 +358,19 @@ internal sealed unsafe class StageAtmosphere:IDisposable {
         Samplers[1].AddressV=D3D12_TEXTURE_ADDRESS_MODE.D3D12_TEXTURE_ADDRESS_MODE_WRAP;
         Samplers[1].AddressW=D3D12_TEXTURE_ADDRESS_MODE.D3D12_TEXTURE_ADDRESS_MODE_WRAP;
         Samplers[1].ShaderRegister=1;
-        D3D12_ROOT_SIGNATURE_DESC Desc=new(){ NumParameters=6,pParameters=Parameters,NumStaticSamplers=2,pStaticSamplers=Samplers };
+        D3D12_ROOT_SIGNATURE_DESC Desc=new(){NumParameters=6,pParameters=Parameters,NumStaticSamplers=2,pStaticSamplers=Samplers};
         ID3DBlob*Signature=null;
         ID3DBlob*Error=null;
-        try {
+        try{
             D3D12Diagnostics.EnsureSuccess(D3D12SerializeRootSignature(&Desc,D3D_ROOT_SIGNATURE_VERSION.D3D_ROOT_SIGNATURE_VERSION_1,&Signature,&Error),
                 "D3D12SerializeRootSignature","serializing the sky atmosphere root signature");
             ID3D12RootSignature*Result;
             D3D12Diagnostics.EnsureSuccess(this.Device.Device->CreateRootSignature(0,Signature->GetBufferPointer(),Signature->GetBufferSize(),__uuidof<ID3D12RootSignature>(),(void**)&Result),
                 "ID3D12Device::CreateRootSignature","creating the sky atmosphere root signature");
             return Result;
-        } finally {
-            if(Signature!=null){ _=Signature->Release(); }
-            if(Error!=null){ _=Error->Release(); }
+        }finally{
+            if(Signature!=null){_=Signature->Release();}
+            if(Error!=null){_=Error->Release();}
         }
     }
     private void CreateUploadConstants(){
@@ -390,7 +390,7 @@ internal sealed unsafe class StageAtmosphere:IDisposable {
         if(this.DescriptorHeap!=null){
             return;
         }
-        D3D12_DESCRIPTOR_HEAP_DESC HeapDesc=new(){ Type=D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV,NumDescriptors=DescriptorCount,Flags=D3D12_DESCRIPTOR_HEAP_FLAG_SHADER_VISIBLE };
+        D3D12_DESCRIPTOR_HEAP_DESC HeapDesc=new(){Type=D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV,NumDescriptors=DescriptorCount,Flags=D3D12_DESCRIPTOR_HEAP_FLAG_SHADER_VISIBLE};
         ID3D12DescriptorHeap*DescriptorHeap;
         D3D12Diagnostics.EnsureSuccess(this.Device.Device->CreateDescriptorHeap(&HeapDesc,__uuidof<ID3D12DescriptorHeap>(),(void**)&DescriptorHeap),
             "ID3D12Device::CreateDescriptorHeap","creating the sky atmosphere descriptor heap");
@@ -411,14 +411,14 @@ internal sealed unsafe class StageAtmosphere:IDisposable {
         ID3D12Resource*Resource;
         D3D12Diagnostics.EnsureSuccess(this.Device.Device->CreateCommittedResource(&Heap,D3D12_HEAP_FLAG_NONE,&Desc,ShaderResourceState,null,__uuidof<ID3D12Resource>(),(void**)&Resource),
             "ID3D12Device::CreateCommittedResource","creating a volumetric cloud texture");
-        D3D12_SHADER_RESOURCE_VIEW_DESC Srv=new(){ Format=Format,Shader4ComponentMapping=(uint)TerraFX.Interop.DirectX.D3D12.D3D12_DEFAULT_SHADER_4_COMPONENT_MAPPING };
-        D3D12_UNORDERED_ACCESS_VIEW_DESC Uav=new(){ Format=Format };
+        D3D12_SHADER_RESOURCE_VIEW_DESC Srv=new(){Format=Format,Shader4ComponentMapping=(uint)TerraFX.Interop.DirectX.D3D12.D3D12_DEFAULT_SHADER_4_COMPONENT_MAPPING};
+        D3D12_UNORDERED_ACCESS_VIEW_DESC Uav=new(){Format=Format};
         if(Volume){
             Srv.ViewDimension=D3D12_SRV_DIMENSION.D3D12_SRV_DIMENSION_TEXTURE3D;
             Srv.Texture3D.MipLevels=1;
             Uav.ViewDimension=D3D12_UAV_DIMENSION.D3D12_UAV_DIMENSION_TEXTURE3D;
             Uav.Texture3D.WSize=SceneDistance;
-        } else {
+        }else{
             Srv.ViewDimension=D3D12_SRV_DIMENSION.D3D12_SRV_DIMENSION_TEXTURE2D;
             Srv.Texture2D.MipLevels=1;
             Uav.ViewDimension=D3D12_UAV_DIMENSION.D3D12_UAV_DIMENSION_TEXTURE2D;
@@ -441,7 +441,7 @@ internal sealed unsafe class StageAtmosphere:IDisposable {
         };
         Srv.Texture2D.MipLevels=1;
         this.Device.Device->CreateShaderResourceView(Resource,&Srv,this.CpuHandle(SrvSlot));
-        D3D12_UNORDERED_ACCESS_VIEW_DESC Uav=new(){ Format=LutFormat,ViewDimension=D3D12_UAV_DIMENSION.D3D12_UAV_DIMENSION_TEXTURE2D };
+        D3D12_UNORDERED_ACCESS_VIEW_DESC Uav=new(){Format=LutFormat,ViewDimension=D3D12_UAV_DIMENSION.D3D12_UAV_DIMENSION_TEXTURE2D};
         this.Device.Device->CreateUnorderedAccessView(Resource,null,&Uav,this.CpuHandle(UavSlot));
         return Resource;
     }
@@ -466,7 +466,7 @@ internal sealed unsafe class StageAtmosphere:IDisposable {
         };
         DistanceSrv.Texture2D.MipLevels=1;
         this.Device.Device->CreateShaderResourceView(SceneDistance,&DistanceSrv,this.CpuHandle(SrvSceneDistance));
-        D3D12_UNORDERED_ACCESS_VIEW_DESC ColorUav=new(){ Format=DXGI_FORMAT_R16G16B16A16_FLOAT,ViewDimension=D3D12_UAV_DIMENSION.D3D12_UAV_DIMENSION_TEXTURE2D };
+        D3D12_UNORDERED_ACCESS_VIEW_DESC ColorUav=new(){Format=DXGI_FORMAT_R16G16B16A16_FLOAT,ViewDimension=D3D12_UAV_DIMENSION.D3D12_UAV_DIMENSION_TEXTURE2D};
         this.Device.Device->CreateUnorderedAccessView(SceneColor,null,&ColorUav,this.CpuHandle(UavSceneColor));
     }
     private D3D12_CPU_DESCRIPTOR_HANDLE CpuHandle(uint Slot)=>new(this.DescriptorHeap->GetCPUDescriptorHandleForHeapStart(),(int)Slot,this.DescriptorSize);
@@ -480,11 +480,11 @@ internal sealed unsafe class StageAtmosphere:IDisposable {
     }
     /// <summary>テスト専用の GPU 読み戻し。透過率 LUT、スカイビュー LUT、照度 SH をコピーする。レンダラーのキューがアイドルであることは呼び出し側が保証する。コピーには独自のコマンドリストとフェンスを使う。</summary>
     /// <summary>テスト専用の雲パノラマのコピー（RGB は雲の輝度、アルファは空が残る割合）、行優先。キューがアイドルであることは呼び出し側が保証する。</summary>
-    internal (Vector4[]Texels,int Width,int Height) ReadCloudPanoramaForTesting(){
+    internal(Vector4[]Texels,int Width,int Height)ReadCloudPanoramaForTesting(){
         if(this.CloudPanorama==null){
             throw new InvalidOperationException("The atmosphere has not rendered a frame yet.");
         }
-        var (Data,RowPitch,Width,Height)=GpuTextureReadback.Read(this.Device,this.CloudPanorama,ShaderResourceState);
+        var(Data,RowPitch,Width,Height)=GpuTextureReadback.Read(this.Device,this.CloudPanorama,ShaderResourceState);
         var Result=new Vector4[Width*Height];
         fixed(byte*Bytes=Data){
             for(var Y=0;Y<Height;Y++){
@@ -494,7 +494,7 @@ internal sealed unsafe class StageAtmosphere:IDisposable {
                 }
             }
         }
-        return (Result,Width,Height);
+        return(Result,Width,Height);
     }
     internal AtmosphereReadback ReadbackForTesting(){
         if(this.TransmittanceLut==null){
@@ -505,7 +505,7 @@ internal sealed unsafe class StageAtmosphere:IDisposable {
         ID3D12Resource*Readback=null;
         ID3D12Fence*Fence=null;
         HANDLE Event=HANDLE.NULL;
-        try {
+        try{
             D3D12Diagnostics.EnsureSuccess(this.Device.Device->CreateCommandAllocator(D3D12_COMMAND_LIST_TYPE.D3D12_COMMAND_LIST_TYPE_DIRECT,__uuidof<ID3D12CommandAllocator>(),(void**)&Allocator),"CreateCommandAllocator","atmosphere readback");
             D3D12Diagnostics.EnsureSuccess(this.Device.Device->CreateCommandList(0,D3D12_COMMAND_LIST_TYPE.D3D12_COMMAND_LIST_TYPE_DIRECT,Allocator,null,__uuidof<ID3D12GraphicsCommandList>(),(void**)&List),"CreateCommandList","atmosphere readback");
             D3D12_PLACED_SUBRESOURCE_FOOTPRINT TransmittanceFootprint;
@@ -528,8 +528,8 @@ internal sealed unsafe class StageAtmosphere:IDisposable {
             ToCopy[1]=D3D12_RESOURCE_BARRIER.InitTransition(this.SkyViewLut,ShaderResourceState,D3D12_RESOURCE_STATE_COPY_SOURCE);
             ToCopy[2]=D3D12_RESOURCE_BARRIER.InitTransition(this.ShBuffer,ShaderResourceState,D3D12_RESOURCE_STATE_COPY_SOURCE);
             List->ResourceBarrier(3,ToCopy);
-            D3D12_TEXTURE_COPY_LOCATION Destination=new(){ pResource=Readback,Type=D3D12_TEXTURE_COPY_TYPE.D3D12_TEXTURE_COPY_TYPE_PLACED_FOOTPRINT,PlacedFootprint=TransmittanceFootprint };
-            D3D12_TEXTURE_COPY_LOCATION Source=new(){ pResource=this.TransmittanceLut,Type=D3D12_TEXTURE_COPY_TYPE.D3D12_TEXTURE_COPY_TYPE_SUBRESOURCE_INDEX };
+            D3D12_TEXTURE_COPY_LOCATION Destination=new(){pResource=Readback,Type=D3D12_TEXTURE_COPY_TYPE.D3D12_TEXTURE_COPY_TYPE_PLACED_FOOTPRINT,PlacedFootprint=TransmittanceFootprint};
+            D3D12_TEXTURE_COPY_LOCATION Source=new(){pResource=this.TransmittanceLut,Type=D3D12_TEXTURE_COPY_TYPE.D3D12_TEXTURE_COPY_TYPE_SUBRESOURCE_INDEX};
             List->CopyTextureRegion(&Destination,0,0,0,&Source,null);
             Destination.PlacedFootprint=SkyViewFootprint;
             Source.pResource=this.SkyViewLut;
@@ -551,23 +551,23 @@ internal sealed unsafe class StageAtmosphere:IDisposable {
                 _=WaitForSingleObjectEx(Event,INFINITE,FALSE);
             }
             byte*Mapped;
-            D3D12_RANGE Range=new(){ Begin=0,End=(nuint)TotalBytes };
+            D3D12_RANGE Range=new(){Begin=0,End=(nuint)TotalBytes};
             D3D12Diagnostics.EnsureSuccess(Readback->Map(0,&Range,(void**)&Mapped),"Map","atmosphere readback");
-            try {
+            try{
                 return new AtmosphereReadback(
                     ReadHalfTexture(Mapped,TransmittanceFootprint,TransmittanceWidth,TransmittanceHeight),TransmittanceWidth,TransmittanceHeight,
                     ReadHalfTexture(Mapped,SkyViewFootprint,SkyViewWidth,SkyViewHeight),SkyViewWidth,SkyViewHeight,
                     ReadSh(Mapped+ShOffset));
-            } finally {
+            }finally{
                 D3D12_RANGE NoWrite=new();
                 Readback->Unmap(0,&NoWrite);
             }
-        } finally {
-            if(Event!=HANDLE.NULL){ _=CloseHandle(Event); }
-            if(Fence!=null){ _=Fence->Release(); }
-            if(Readback!=null){ _=Readback->Release(); }
-            if(List!=null){ _=List->Release(); }
-            if(Allocator!=null){ _=Allocator->Release(); }
+        }finally{
+            if(Event!=HANDLE.NULL){_=CloseHandle(Event);}
+            if(Fence!=null){_=Fence->Release();}
+            if(Readback!=null){_=Readback->Release();}
+            if(List!=null){_=List->Release();}
+            if(Allocator!=null){_=Allocator->Release();}
         }
     }
     private static Vector3[]ReadHalfTexture(byte*Mapped,D3D12_PLACED_SUBRESOURCE_FOOTPRINT Footprint,int Width,int Height){
@@ -597,16 +597,16 @@ internal sealed unsafe class StageAtmosphere:IDisposable {
             this.ConstantsBuffer->Unmap(0,null);
             _=this.ConstantsBuffer->Release();
         }
-        if(this.PipelineState!=null){ _=this.PipelineState->Release(); }
-        if(this.RootSignature!=null){ _=this.RootSignature->Release(); }
-        if(this.DescriptorHeap!=null){ _=this.DescriptorHeap->Release(); }
-        if(this.TransmittanceLut!=null){ _=this.TransmittanceLut->Release(); }
-        if(this.MultiScatteringLut!=null){ _=this.MultiScatteringLut->Release(); }
-        if(this.SkyViewLut!=null){ _=this.SkyViewLut->Release(); }
-        if(this.ShBuffer!=null){ _=this.ShBuffer->Release(); }
-        if(this.CloudPanorama!=null){ _=this.CloudPanorama->Release(); }
-        if(this.CloudNoise!=null){ _=this.CloudNoise->Release(); }
-        if(this.SkyRadianceMap!=null){ _=this.SkyRadianceMap->Release(); }
+        if(this.PipelineState!=null){_=this.PipelineState->Release();}
+        if(this.RootSignature!=null){_=this.RootSignature->Release();}
+        if(this.DescriptorHeap!=null){_=this.DescriptorHeap->Release();}
+        if(this.TransmittanceLut!=null){_=this.TransmittanceLut->Release();}
+        if(this.MultiScatteringLut!=null){_=this.MultiScatteringLut->Release();}
+        if(this.SkyViewLut!=null){_=this.SkyViewLut->Release();}
+        if(this.ShBuffer!=null){_=this.ShBuffer->Release();}
+        if(this.CloudPanorama!=null){_=this.CloudPanorama->Release();}
+        if(this.CloudNoise!=null){_=this.CloudNoise->Release();}
+        if(this.SkyRadianceMap!=null){_=this.SkyRadianceMap->Release();}
     }
     private readonly record struct SkyViewKey(Vector3 SunDirection,Vector3 SunIlluminance,float AltitudeBucket,SkyLightSettings SkyLight);
     /// <summary>スカイライトが参照したスカイビューと雲パノラマの更新番号（-1 は雲なし）に依存する。</summary>

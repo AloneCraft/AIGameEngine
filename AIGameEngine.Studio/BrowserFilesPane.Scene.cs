@@ -4,12 +4,9 @@ using AIGameEngine.Authoring;
 using AIGameEngine.Import.Gltf;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
-
 namespace AIGameEngine.Studio;
-
-public sealed partial class BrowserFilesPane {
+public sealed partial class BrowserFilesPane{
     private readonly SceneEditHistory SceneHistory=new();
-
     private void UpdateSceneHistoryControls(bool Ready){
         var Visible=this.IsScene?Visibility.Visible:Visibility.Collapsed;
         this.UndoScene.Visibility=Visible;
@@ -17,50 +14,43 @@ public sealed partial class BrowserFilesPane {
         this.UndoScene.IsEnabled=Ready&&this.IsScene&&this.SceneHistory.CanUndo(this.Editor.Text);
         this.RedoScene.IsEnabled=Ready&&this.IsScene&&this.SceneHistory.CanRedo(this.Editor.Text);
     }
-
     private void SceneEditorChanged(object Sender,TextChangedEventArgs Args){
         if(this.Initialized){this.UpdateSceneHistoryControls(!this.Busy);}
     }
-
-    private void SetSceneDraft(Document Before,string Text,string? Selection){
+    private void SetSceneDraft(Document Before,string Text,string?Selection){
         this.SceneHistory.Record(Before.Text,Text,this.SelectedNode?.Id,Selection);
         this.PendingSelection=Selection;
         this.Editor.Text=Text;
         this.UpdateSceneHistoryControls(this.Initialized&&!this.Busy);
     }
-
     private void UndoSceneEdit(object Sender,RoutedEventArgs Args)=>this.ReplaySceneEdit(false);
     private void RedoSceneEdit(object Sender,RoutedEventArgs Args)=>this.ReplaySceneEdit(true);
-
     private void ReplaySceneEdit(bool Forward)=>this.EditScene(()=>{
-        if(this.SceneHistory.Move(this.Editor.Text,Forward) is not { } Draft){return;}
+        if(this.SceneHistory.Move(this.Editor.Text,Forward)is not{}Draft){return;}
         this.PendingSelection=Draft.Selection;
         this.Editor.Text=Draft.Text;
         this.UpdateSceneHistoryControls(this.Initialized);
         if(this.SceneMode.IsChecked==true){this.LoadHierarchy(Draft.Selection);}
     },Forward?"シーン編集をやり直しました。":"シーン編集を元に戻しました。");
-
     private void RefreshEditedScenePreview(){
-        if(this.Current?.Path is { } Path&&Path==this.PreviewedScenePath){
+        if(this.Current?.Path is{}Path&&Path==this.PreviewedScenePath){
             this.DisplayPreview(this.SceneDraft(),this.SelectedNode?.Id??this.PendingSelection,OpenViewport:false);
         }
     }
-
-    private bool IsScene=>this.Current is { } Doc&&ChangeDescription.IsScene(Doc.Path);
-    private Document SceneDraft()=>this.Current! with{Text=this.Editor.Text};
-    private SceneEntry? SelectedNode=>(this.SceneNodes.SelectedItem as ListViewItem)?.Tag as SceneEntry;
-    private string? ComponentType=>(this.Components.SelectedItem as ComboBoxItem)?.Tag as string;
-    private string? MemberName=>this.Members.SelectedItem as string;
-    private JsonObject? NodeComponents;
-    private JsonObject? CurrentMembers;
-    private readonly Dictionary<string,ImportedScene> PreviewModels=new(StringComparer.Ordinal);
-    private string? LastPreviewPath;
-    private string? PreviewedScenePath;
-    private string? PendingSelection;
-    private (Document Scene,string Id,System.Numerics.Vector3 Position)? PlacementSurface;
-    internal event Action<Document,ScenePreviewGeometry,int,bool>? PreviewReady;
-    internal event Action<string?>? PreviewSelectionChanged;
-
+    private bool IsScene=>this.Current is{}Doc&&ChangeDescription.IsScene(Doc.Path);
+    private Document SceneDraft()=>this.Current!with{Text=this.Editor.Text};
+    private SceneEntry?SelectedNode=>(this.SceneNodes.SelectedItem as ListViewItem)?.Tag as SceneEntry;
+    private string?ComponentType=>(this.Components.SelectedItem as ComboBoxItem)?.Tag as string;
+    private string?MemberName=>this.Members.SelectedItem as string;
+    private JsonObject?NodeComponents;
+    private JsonObject?CurrentMembers;
+    private readonly Dictionary<string,ImportedScene>PreviewModels=new(StringComparer.Ordinal);
+    private string?LastPreviewPath;
+    private string?PreviewedScenePath;
+    private string?PendingSelection;
+    private(Document Scene,string Id,System.Numerics.Vector3 Position)?PlacementSurface;
+    internal event Action<Document,ScenePreviewGeometry,int,bool>?PreviewReady;
+    internal event Action<string?>?PreviewSelectionChanged;
     private void SetSceneAvailable(){
         this.PlacementSurface=null;
         this.SceneHistory.Open(null,this.IsScene?this.Current!.Path:null);
@@ -74,10 +64,9 @@ public sealed partial class BrowserFilesPane {
         this.SceneMode.IsChecked=false;
         this.UpdateRightView();
     }
-
     private void ToggleScene(object Sender,RoutedEventArgs Args){
         if(this.Busy){return;}
-        try {
+        try{
             this.UpdateRightView();
             if(this.SceneMode.IsChecked==true){this.LoadHierarchy(this.PendingSelection??this.SelectedNode?.Id);}
         }catch(Exception Error){
@@ -85,7 +74,6 @@ public sealed partial class BrowserFilesPane {
             this.Status.Text=Error.Message;
         }
     }
-
     private async void PreviewScene(object Sender,RoutedEventArgs Args)=>await this.Run(async()=>{
         if(!this.IsScene){return;}
         if(this.SceneMode.IsChecked!=true){
@@ -95,8 +83,7 @@ public sealed partial class BrowserFilesPane {
         }
         await this.UpdateScenePreview(this.SceneDraft(),this.SelectedNode?.Id??this.PendingSelection,OpenViewport:true);
     });
-
-    private async Task UpdateScenePreview(Document Draft,string? Id,bool OpenViewport){
+    private async Task UpdateScenePreview(Document Draft,string?Id,bool OpenViewport){
         if(this.LastPreviewPath!=Draft.Path){
             this.PreviewModels.Clear();
             this.LastPreviewPath=Draft.Path;
@@ -106,28 +93,25 @@ public sealed partial class BrowserFilesPane {
         foreach(var Path in Paths){
             if(this.PreviewModels.ContainsKey(Path)||!Path.EndsWith(".glb",StringComparison.OrdinalIgnoreCase)){continue;}
             var Relative=Path.Replace('\\','/');
-            if(Relative.Split('/').Any(Name=>Name is "" or "." or ".."||Name.Contains(':'))){continue;}
-            if(await BrowserProjectStorage.ReadModel(Prefix+Relative) is { } Bytes){
+            if(Relative.Split('/').Any(Name=>Name is""or"."or".."||Name.Contains(':'))){continue;}
+            if(await BrowserProjectStorage.ReadModel(Prefix+Relative)is{}Bytes){
                 using var Model=new MemoryStream(Bytes,writable:false);
-                if(GltfImporter.ImportGlbScene(Model).Scene is { } Imported){this.PreviewModels.Add(Path,Imported);}
+                if(GltfImporter.ImportGlbScene(Model).Scene is{}Imported){this.PreviewModels.Add(Path,Imported);}
             }
         }
         this.DisplayPreview(Draft,Id,OpenViewport);
     }
-
     private static string SceneProjectPrefix(string Path){
         var Segments=Path.Split('/');
         var Scenes=Array.FindLastIndex(Segments,Name=>Name.Equals("Scenes",StringComparison.OrdinalIgnoreCase));
         return Scenes>0?string.Join('/',Segments.Take(Scenes))+"/":"";
     }
-
-    private void DisplayPreview(Document Draft,string? Id,bool OpenViewport){
+    private void DisplayPreview(Document Draft,string?Id,bool OpenViewport){
         var Geometry=ScenePreviewGeometry.Read(Draft.Text,Path=>this.PreviewModels.GetValueOrDefault(Path));
         this.PreviewReady?.Invoke(Draft,Geometry,Array.IndexOf(Geometry.Nodes,Id),OpenViewport);
         this.PreviewedScenePath=Draft.Path;
         if(OpenViewport){this.Status.Text=$"プレビュー · 未読み込みモデル {Geometry.MissingAssets}";}
     }
-
     internal void ApplyViewportTransform(Document PreviewDoc,string Id,string Member,JsonElement Value){
         // 保存でリビジョンだけが更新されても、同じシーン内容のプレビューは有効。
         if(this.Busy||this.Current?.Path!=PreviewDoc.Path||this.Editor.Text!=PreviewDoc.Text){
@@ -138,14 +122,12 @@ public sealed partial class BrowserFilesPane {
         this.SelectFromViewport(Id);
         this.DisplayPreview(this.SceneDraft(),Id,OpenViewport:false);
     }
-
-    internal void SurfacePicked(Document Scene,string? Id,System.Numerics.Vector3 Position){
+    internal void SurfacePicked(Document Scene,string?Id,System.Numerics.Vector3 Position){
         this.PlacementSurface=null;
         if(Id==null||this.Current?.Path!=Scene.Path||this.Editor.Text!=Scene.Text){return;}
         this.SelectFromViewport(Id);
         this.PlacementSurface=(Scene,Id,Position);
     }
-
     private void SelectFromViewport(string Id){
         if(this.Current?.Path!=this.LastPreviewPath){return;}
         this.PendingSelection=Id;
@@ -160,12 +142,11 @@ public sealed partial class BrowserFilesPane {
             }catch(Exception Error){this.Status.Text=Error.Message;}
         }
     }
-
-    private void LoadHierarchy(string? Selection){
+    private void LoadHierarchy(string?Selection){
         var Outline=SceneEditing.Outline(this.SceneDraft());
         var Depths=new Dictionary<string,int>(StringComparer.Ordinal);
         this.SceneNodes.Items.Clear();
-        ListViewItem? Selected=null;
+        ListViewItem?Selected=null;
         foreach(var Node in Outline){
             var Depth=Node.Parent==null?0:Depths[Node.Parent]+1;
             Depths.Add(Node.Id,Depth);
@@ -177,7 +158,6 @@ public sealed partial class BrowserFilesPane {
         this.SceneNodes.SelectedItem=Selected??this.SceneNodes.Items.FirstOrDefault();
         if(Selected!=null){this.SceneNodes.ScrollIntoView(Selected);}
     }
-
     private void NodeSelected(object Sender,SelectionChangedEventArgs Args){
         this.NodeComponents=null;
         this.Components.Items.Clear();
@@ -187,46 +167,41 @@ public sealed partial class BrowserFilesPane {
         this.SetCollisionMeshButton.IsEnabled=false;
         this.ManualSunButton.Visibility=Visibility.Collapsed;
         try{
-            this.NodeComponents=this.SelectedNode is { } Node?SceneEditing.Inspect(this.SceneDraft(),Node.Id):null;
+            this.NodeComponents=this.SelectedNode is{}Node?SceneEditing.Inspect(this.SceneDraft(),Node.Id):null;
             this.AddCollider.IsEnabled=this.SelectedNode!=null;
-            this.SetCollisionMeshButton.IsEnabled=this.NodeComponents is { } Data&&SceneEditing.CanSetCollisionMesh(Data);
-            this.DistanceJointButton.IsEnabled=this.SelectedNode is { } Owner&&SceneEditing.DistanceJointTargets(this.SceneDraft(),Owner.Id).Length!=0;
-            this.DistanceJointButton.Content=this.NodeComponents is { } JointOwner&&SceneEditing.HasDistanceJoint(JointOwner)
+            this.SetCollisionMeshButton.IsEnabled=this.NodeComponents is{}Data&&SceneEditing.CanSetCollisionMesh(Data);
+            this.DistanceJointButton.IsEnabled=this.SelectedNode is{}Owner&&SceneEditing.DistanceJointTargets(this.SceneDraft(),Owner.Id).Length!=0;
+            this.DistanceJointButton.Content=this.NodeComponents is{}JointOwner&&SceneEditing.HasDistanceJoint(JointOwner)
                 ?"ジョイントの接続先を変更":"距離ジョイントを追加";
-            if(this.NodeComponents?["components"] is JsonArray Items){
+            if(this.NodeComponents?["components"]is JsonArray Items){
                 foreach(var Item in Items.OfType<JsonObject>()){
                     if((string?)Item["type"]==SceneEditing.SunPositionType&&Item["members"]?["Mode"]?.ToString()=="Geographic"){
                         this.ManualSunButton.Visibility=Visibility.Visible;
                     }
-                    if(Item["type"] is JsonValue TypeValue&&TypeValue.TryGetValue<string>(out var Type)&&!string.IsNullOrWhiteSpace(Type)){
+                    if(Item["type"]is JsonValue TypeValue&&TypeValue.TryGetValue<string>(out var Type)&&!string.IsNullOrWhiteSpace(Type)){
                         if(Type==ComponentForms.MetaballSurfaceType){this.AddMetaballEmitterButton.IsEnabled=true;}
                         this.Components.Items.Add(new ComboBoxItem{Content=Type[(Type.LastIndexOf('.')+1)..],Tag=Type});
                     }
                 }
             }
         }catch(Exception Error){this.Status.Text=Error.Message;}
-        if(this.Components.Items.Count>0){this.Components.SelectedIndex=0;}
-        else{this.LoadMembers();}
+        if(this.Components.Items.Count>0){this.Components.SelectedIndex=0;}else{this.LoadMembers();}
         this.UpdateScenePartControls(this.Initialized&&!this.Busy);
         if(this.Current?.Path==this.PreviewedScenePath){this.PreviewSelectionChanged?.Invoke(this.SelectedNode?.Id);}
     }
-
     private void ComponentSelected(object Sender,SelectionChangedEventArgs Args)=>this.LoadMembers();
-
     private void AddSceneSunAndSky(object Sender,RoutedEventArgs Args){
         try{
             var Before=this.SceneDraft();
-            var (Text,Id)=SceneEditing.AddSunAndSky(Before,this.SelectedNode?.Id);
-            if(Text!=Before.Text){this.SetSceneDraft(Before,Text,Id);}
-            else{this.LoadHierarchy(Id);}
+            var(Text,Id)=SceneEditing.AddSunAndSky(Before,this.SelectedNode?.Id);
+            if(Text!=Before.Text){this.SetSceneDraft(Before,Text,Id);}else{this.LoadHierarchy(Id);}
         }catch(Exception Error){this.Status.Text=Error.Message;}
     }
-
     private void SwitchSunToManual(object Sender,RoutedEventArgs Args){
-        if(this.SelectedNode is not { } Node){return;}
+        if(this.SelectedNode is not{}Node){return;}
         try{
             var Before=this.SceneDraft();
-            var Solar=(SceneEditing.Inspect(Before,Node.Id)["components"] as JsonArray)?.OfType<JsonObject>()
+            var Solar=(SceneEditing.Inspect(Before,Node.Id)["components"]as JsonArray)?.OfType<JsonObject>()
                 .FirstOrDefault(Item=>(string?)Item["type"]==SceneEditing.SunPositionType);
             if(Solar==null||!SceneEditing.TryReadSunAngles(Solar["members"],out var Angles)){
                 this.Status.Text="太陽の日時・場所を確認してください。";
@@ -239,25 +214,20 @@ public sealed partial class BrowserFilesPane {
             this.SetSceneDraft(Before,Text,Node.Id);
         }catch(Exception Error){this.Status.Text=Error.Message;}
     }
-
     private void LoadMembers(){
-        this.CurrentMembers=(this.NodeComponents?["components"] as JsonArray)?.OfType<JsonObject>()
-            .FirstOrDefault(C=>C["type"] is JsonValue Value&&Value.TryGetValue<string>(out var Type)&&Type==this.ComponentType)?["members"] as JsonObject;
+        this.CurrentMembers=(this.NodeComponents?["components"]as JsonArray)?.OfType<JsonObject>()
+            .FirstOrDefault(C=>C["type"]is JsonValue Value&&Value.TryGetValue<string>(out var Type)&&Type==this.ComponentType)?["members"]as JsonObject;
         var Keys=this.CurrentMembers?.Select(Member=>Member.Key)??Enumerable.Empty<string>();
         if(this.ComponentType==ComponentForms.LocomotionType){
             this.CurrentMembers??=new JsonObject();
             Keys=Keys.Concat(ComponentForms.LocomotionPlaybackFields.Select(Field=>Field.Member)).Distinct(StringComparer.Ordinal);
         }
         this.Members.ItemsSource=Keys.ToArray();
-        if(this.Members.Items.Count>0){this.Members.SelectedIndex=0;}
-        else{this.ShowMember();}
+        if(this.Members.Items.Count>0){this.Members.SelectedIndex=0;}else{this.ShowMember();}
     }
-
     private void MemberSelected(object Sender,SelectionChangedEventArgs Args)=>this.ShowMember();
-
-    private sealed record NumericInput(string[] Path,JsonNode Original,TextBox Box,string OriginalText);
-    private readonly List<NumericInput> NumericInputs=[];
-
+    private sealed record NumericInput(string[]Path,JsonNode Original,TextBox Box,string OriginalText);
+    private readonly List<NumericInput>NumericInputs=[];
     private void ShowMember(bool RetainInput=false){
         var Editable=this.MemberName is not null&&this.CurrentMembers!=null;
         this.MemberValue.IsReadOnly=!Editable;
@@ -273,8 +243,7 @@ public sealed partial class BrowserFilesPane {
         this.MemberValue.Visibility=Numeric?Visibility.Collapsed:Visibility.Visible;
         this.MemberValue.Text=Editable&&!Numeric?Value?.ToJsonString(new JsonSerializerOptions{WriteIndented=true})??"null":"";
         if(Numeric){AddFields(Value!,[]);}
-
-        void AddFields(JsonNode Node,string[] Path){
+        void AddFields(JsonNode Node,string[]Path){
             if(Node is JsonObject Children){
                 foreach(var Child in Children){AddFields(Child.Value!,[..Path,Child.Key]);}
                 return;
@@ -298,30 +267,25 @@ public sealed partial class BrowserFilesPane {
             Row.Children.Add(Control);
             this.NumericMemberFields.Children.Add(Row);
         }
-
         static bool IsNumeric(JsonNode Node,bool AllowText){
             if(Node is JsonObject Map){return Map.Count>0&&Map.All(Entry=>Entry.Value!=null&&IsNumeric(Entry.Value,AllowText));}
             if(Node.GetValueKind()==JsonValueKind.Number){return true;}
             if(!AllowText||Node.GetValueKind()!=JsonValueKind.String){return false;}
-            try{return JsonNode.Parse(Node.GetValue<string>())?.GetValueKind()==JsonValueKind.Number;}
-            catch(JsonException){return false;}
+            try{return JsonNode.Parse(Node.GetValue<string>())?.GetValueKind()==JsonValueKind.Number;}catch(JsonException){return false;}
         }
     }
-
-    private JsonNode? PlaybackDefault(string Member)=>this.ComponentType==ComponentForms.LocomotionType
+    private JsonNode?PlaybackDefault(string Member)=>this.ComponentType==ComponentForms.LocomotionType
         ?ComponentForms.LocomotionPlaybackFields.FirstOrDefault(Field=>Field.Member==Member)?.DefaultValue():null;
-
     private void ApplySceneMember(object Sender,RoutedEventArgs Args)=>this.EditScene(()=>{
-        if(this.SelectedNode is not { } Node||this.ComponentType is not { } Type||this.MemberName is not { } Member){return;}
+        if(this.SelectedNode is not{}Node||this.ComponentType is not{}Type||this.MemberName is not{}Member){return;}
         var Previous=this.CurrentMembers![Member];
         var Initial=Previous??this.PlaybackDefault(Member);
         var Value=this.NumericInputs.Count==0?JsonNode.Parse(this.MemberValue.Text):Initial!.DeepClone();
         foreach(var Input in this.NumericInputs){
             if(Input.Box.Text==Input.OriginalText){continue;}
             var Text=Input.Box.Text.Trim();
-            JsonNode? Number;
-            try{Number=JsonNode.Parse(Text);}
-            catch(JsonException){throw new InvalidDataException(Member+" には数値を入力してください。");}
+            JsonNode?Number;
+            try{Number=JsonNode.Parse(Text);}catch(JsonException){throw new InvalidDataException(Member+" には数値を入力してください。");}
             if(Number?.GetValueKind()!=JsonValueKind.Number){throw new InvalidDataException(Member+" には数値を入力してください。");}
             JsonNode NewValue=Input.Original.GetValueKind()==JsonValueKind.String?JsonValue.Create(Text)!:Number;
             if(Input.Path.Length==0){Value=NewValue;continue;}
@@ -330,7 +294,7 @@ public sealed partial class BrowserFilesPane {
             Parent[Input.Path[^1]]=NewValue;
         }
         if(Initial!=null&&(Value==null||Initial.GetValueKind()!=Value.GetValueKind()
-            &&!(Initial.GetValueKind() is JsonValueKind.True or JsonValueKind.False&&Value.GetValueKind() is JsonValueKind.True or JsonValueKind.False))){
+            &&!(Initial.GetValueKind()is JsonValueKind.True or JsonValueKind.False&&Value.GetValueKind()is JsonValueKind.True or JsonValueKind.False))){
             throw new InvalidDataException("プロパティと同じ種類の JSON 値を入力してください。");
         }
         if(this.NumericInputs.Count>0?this.NumericInputs.All(Input=>Input.Box.Text==Input.OriginalText):JsonNode.DeepEquals(Initial,Value)){return;}
@@ -340,56 +304,49 @@ public sealed partial class BrowserFilesPane {
         this.Components.SelectedItem=this.Components.Items.OfType<ComboBoxItem>().FirstOrDefault(Item=>(string?)Item.Tag==Type);
         this.Members.SelectedItem=Member;
     });
-
     private void AddSceneFloor(object Sender,RoutedEventArgs Args)=>this.EditScene(()=>{
         var Before=this.SceneDraft();
-        var (Text,Id)=SceneEditing.AddFloor(Before);
+        var(Text,Id)=SceneEditing.AddFloor(Before);
         this.SetSceneDraft(Before,Text,Id);
         this.LoadHierarchy(Id);
     });
-
     private void AddSceneWall(object Sender,RoutedEventArgs Args)=>this.EditScene(()=>{
         var Before=this.SceneDraft();
-        var Local=this.PlacementSurface is { } Hit&&Hit.Scene.Path==Before.Path&&Hit.Scene.Text==Before.Text&&Hit.Id==this.SelectedNode?.Id
+        var Local=this.PlacementSurface is{}Hit&&Hit.Scene.Path==Before.Path&&Hit.Scene.Text==Before.Text&&Hit.Id==this.SelectedNode?.Id
             ?ScenePreviewGeometry.RelativeToSceneRoot(Before.Text,Hit.Position):System.Numerics.Vector3.Zero;
-        var (Text,Id)=SceneEditing.AddWall(Before,(decimal)Local.X,(decimal)Local.Y,(decimal)Local.Z);
+        var(Text,Id)=SceneEditing.AddWall(Before,(decimal)Local.X,(decimal)Local.Y,(decimal)Local.Z);
         this.SetSceneDraft(Before,Text,Id);
         this.LoadHierarchy(Id);
     });
-
     private void AddSceneParticleBurst(object Sender,RoutedEventArgs Args)=>this.EditScene(()=>{
         var Before=this.SceneDraft();
-        var (Text,Id)=SceneEditing.AddParticleBurst(Before);
+        var(Text,Id)=SceneEditing.AddParticleBurst(Before);
         this.SetSceneDraft(Before,Text,Id);
         this.LoadHierarchy(Id);
         this.Components.SelectedItem=this.Components.Items.OfType<ComboBoxItem>()
             .FirstOrDefault(Item=>(string?)Item.Tag==ComponentForms.ParticleBurstType);
     });
-
     private void AddSceneMetaball(object Sender,RoutedEventArgs Args)=>this.EditScene(()=>{
         var Before=this.SceneDraft();
-        var (Text,Id)=SceneEditing.AddMetaball(Before);
+        var(Text,Id)=SceneEditing.AddMetaball(Before);
         this.SetSceneDraft(Before,Text,Id);
         this.LoadHierarchy(Id);
     });
-
     private void AddSceneMetaballEmitter(object Sender,RoutedEventArgs Args)=>this.EditScene(()=>{
-        if(this.SelectedNode is not { } Owner){return;}
+        if(this.SelectedNode is not{}Owner){return;}
         var Before=this.SceneDraft();
-        var (Text,Id)=SceneEditing.AddMetaballEmitter(Before,Owner.Id);
+        var(Text,Id)=SceneEditing.AddMetaballEmitter(Before,Owner.Id);
         this.SetSceneDraft(Before,Text,Id);
         this.LoadHierarchy(Id);
     });
-
     private void AddSceneCollider(object Sender,RoutedEventArgs Args)=>this.EditScene(()=>{
-        if(this.SelectedNode is not { } Node){return;}
+        if(this.SelectedNode is not{}Node){return;}
         var Before=this.SceneDraft();
         this.SetSceneDraft(Before,SceneEditing.AddBoxCollider(Before,Node.Id),Node.Id);
         this.LoadHierarchy(Node.Id);
     });
-
     private async void ChooseSceneDistanceJointTarget(object Sender,RoutedEventArgs Args)=>await this.Run(async()=>{
-        if(this.SelectedNode is not { } Owner||!this.IsScene){return;}
+        if(this.SelectedNode is not{}Owner||!this.IsScene){return;}
         var Draft=this.SceneDraft();
         var Target=await DistanceJointPicker.Choose(this.XamlRoot,(Style)this.Resources["CompactBrowserListRow"],this.Files.FontSize,Draft,Owner.Id);
         if(Target==null||this.Current?.Path!=Draft.Path||this.SelectedNode?.Id!=Owner.Id){return;}
@@ -399,9 +356,8 @@ public sealed partial class BrowserFilesPane {
         this.Components.SelectedItem=this.Components.Items.OfType<ComboBoxItem>().FirstOrDefault(Item=>(string?)Item.Tag==SceneEditing.DistanceJointType);
         this.Status.Text="距離ジョイントを編集しました。";
     });
-
     private async void ChooseSceneCollisionMesh(object Sender,RoutedEventArgs Args)=>await this.Run(async()=>{
-        if(this.SelectedNode is not { } Node||!this.IsScene){return;}
+        if(this.SelectedNode is not{}Node||!this.IsScene){return;}
         var Draft=this.SceneDraft();
         var Data=SceneEditing.Inspect(Draft,Node.Id);
         if(!SceneEditing.CanSetCollisionMesh(Data)){return;}
@@ -416,7 +372,6 @@ public sealed partial class BrowserFilesPane {
         this.Members.SelectedItem="CollisionMeshPath";
         this.Status.Text="編集内容を反映しました。保存すると作業フォルダーに書き込みます。";
     });
-
     private void EditScene(Action Change,string StatusText="編集内容を反映しました。保存すると作業フォルダーに書き込みます。"){
         if(this.Busy){return;}
         try{

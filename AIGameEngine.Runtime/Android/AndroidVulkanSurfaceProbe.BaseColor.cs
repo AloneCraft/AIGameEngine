@@ -103,4 +103,3 @@ internal sealed partial class AndroidVulkanSurfaceProbe {
     }
 }
 #endif
-

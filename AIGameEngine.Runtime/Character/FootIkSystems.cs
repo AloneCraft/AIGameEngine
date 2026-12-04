@@ -12,19 +12,18 @@ namespace AIGameEngine.Runtime.Character;
 /// </summary>
 [SystemPhase(SystemPhase.Presentation)]
 [RunsAfter(typeof(LocomotionAnimation))]
-internal struct FootIkUpdate:ISystem {
+internal struct FootIkUpdate:ISystem{
     private const float MaximumDeltaSeconds=0.1f;
     private List<PhysicsRayHit>?Hits;
     public void Update(Entity Entity,ref SkeletalMeshRuntime Mesh,ref LocomotionRuntime Motion,ref Locomotion Animator,ref FootIk Settings,ref FootIkRuntime Runtime,IPhysicsHost Host,ref State State){
-        if(Runtime.Error is not null||Mesh.Skeleton is not{ }Skeleton||Mesh.Model is null||Mesh.Palette is null||Motion.Pose is not{ }Pose){
+        if(Runtime.Error is not null||Mesh.Skeleton is not{}Skeleton||Mesh.Model is null||Mesh.Palette is null||Motion.Pose is not{}Pose){
             return;
         }
         if(Runtime.Pose is null){
-            try {
+            try{
                 Runtime.Pose=new FootIkPose(Skeleton,Settings);
                 Runtime.Scratch=new Matrix4x4[Skeleton.JointCount];
-            }
-            catch(ArgumentException Ex){
+            }catch(ArgumentException Ex){
                 // 指定されたジョイントを持たないスケルトンでは、アニメーション姿勢を維持する。理由はコンポーネントに記録する。
                 Runtime.Error=Ex.Message;
                 return;
@@ -61,10 +60,9 @@ internal struct FootIkUpdate:ISystem {
         }
         Results.Clear();
         PhysicsQueryResult Result;
-        try {
+        try{
             Result=Physics.Raycast(new PhysicsRay(Start,new Logical.Vector3(LogicalScalar.Zero,-LogicalScalar.One,LogicalScalar.Zero),Distance),PhysicsLayerMask.All,Results);
-        }
-        catch(OverflowException){
+        }catch(OverflowException){
             return null;
         }
         if(Result.Status!=PhysicsQueryStatus.Success||Results.Count==0){
@@ -76,7 +74,7 @@ internal struct FootIkUpdate:ISystem {
                 Nearest=Candidate;
             }
         }
-        return (Nearest.Point.U-World.Logical.Translation.U).TryToSingle(out var Height)?Height:null;
+        return(Nearest.Point.U-World.Logical.Translation.U).TryToSingle(out var Height)?Height:null;
     }
 }
 /// <summary>
@@ -86,18 +84,17 @@ internal struct FootIkUpdate:ISystem {
 /// </summary>
 [SystemPhase(SystemPhase.Presentation)]
 [RunsAfter(typeof(FootIkUpdate))]
-internal struct FirstPersonPoseUpdate:ISystem {
-    public void Update(ref SkeletalMeshRuntime Mesh,ref FirstPersonPose Settings,ref FirstPersonPoseRuntime Runtime,in Parent<LocomotionRuntime> Body,ref State State){
-        if(Runtime.Error is not null||Mesh.Skeleton is not{ }Skeleton||Mesh.Model is null||Mesh.Palette is null||Body.Value.Pose is not{ }Source){
+internal struct FirstPersonPoseUpdate:ISystem{
+    public void Update(ref SkeletalMeshRuntime Mesh,ref FirstPersonPose Settings,ref FirstPersonPoseRuntime Runtime,in Parent<LocomotionRuntime>Body,ref State State){
+        if(Runtime.Error is not null||Mesh.Skeleton is not{}Skeleton||Mesh.Model is null||Mesh.Palette is null||Body.Value.Pose is not{}Source){
             return;
         }
         if(Runtime.Rig is null){
-            try {
+            try{
                 Runtime.Rig=new FirstPersonRig(Skeleton,Settings);
                 Runtime.Pose=new JointPose[Skeleton.JointCount];
                 Runtime.Scratch=new Matrix4x4[Skeleton.JointCount];
-            }
-            catch(ArgumentException Ex){
+            }catch(ArgumentException Ex){
                 // 指定されたジョイントを持たないスケルトンでは、バインド姿勢を維持する。理由はコンポーネントに記録する。
                 Runtime.Error=Ex.Message;
                 return;

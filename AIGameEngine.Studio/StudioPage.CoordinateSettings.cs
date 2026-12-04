@@ -1,17 +1,14 @@
 using System.Globalization;
-
 namespace AIGameEngine.Studio;
-
-public sealed partial class StudioPage {
+public sealed partial class StudioPage{
     private int CoordinateDigits=StudioNumberFormat.DefaultDigits;
     private bool CoordinateSettingsReady;
     private string CoordinateSettingsPath=>Path.Combine(this.Options.Games,".studio-coordinate-digits");
-
     private void InitializeCoordinateDigits(){
         try{
             if(File.Exists(this.CoordinateSettingsPath)&&
                 int.TryParse(File.ReadAllText(this.CoordinateSettingsPath).Trim(),NumberStyles.None,
-                    CultureInfo.InvariantCulture,out var Saved)&&Saved is >=0 and <=StudioNumberFormat.MaxDigits){
+                    CultureInfo.InvariantCulture,out var Saved)&&Saved is>=0 and<=StudioNumberFormat.MaxDigits){
                 this.CoordinateDigits=Saved;
             }
         }catch(Exception Error)when(Error is IOException or UnauthorizedAccessException){
@@ -21,7 +18,6 @@ public sealed partial class StudioPage {
         this.CoordinateDigitsBox.SelectedIndex=this.CoordinateDigits;
         this.CoordinateSettingsReady=true;
     }
-
     private void CoordinateDigitsChanged(object Sender,SelectionChangedEventArgs Args){
         if(!this.CoordinateSettingsReady||((ComboBox)Sender).SelectedItem is not int Digits||Digits==this.CoordinateDigits){return;}
         try{

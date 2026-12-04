@@ -1,11 +1,8 @@
 using AIGameEngine.Contracts;
 using AIGameEngine.Runtime.Physics;
-
 namespace AIGameEngine.Entities.Tests;
-
-public sealed class PhysicsWorldDistanceJointsSpec {
-    [Fact]
-    public void FixedAnchorAffectsNormalPhysicsTicksAndResetClearsRegistration(){
+public sealed class PhysicsWorldDistanceJointsSpec{
+    [Fact]public void FixedAnchorAffectsNormalPhysicsTicksAndResetClearsRegistration(){
         var Frame=ReferenceFrameId.Root;
         using var Registry=new PhysicsDomainRegistry(_=>true);
         Registry.SetFrame(Frame);
@@ -15,7 +12,7 @@ public sealed class PhysicsWorldDistanceJointsSpec {
         var Half=new Logical.Vector3(LogicalScalar.FromRatio(1,2),LogicalScalar.FromRatio(1,2),LogicalScalar.FromRatio(1,2));
         var FixedBody=PhysicsBodyDescription.CreateStaticBox(Fixed,default,Half);
         var MovingBody=PhysicsBodyDescription.CreateStaticBox(Moving,new(3,0,0),Half)
-            with {RigidBody=new RigidBody{Mass=1,GravityFactor=0,AllowSleep=false}};
+            with{RigidBody=new RigidBody{Mass=1,GravityFactor=0,AllowSleep=false}};
         Registry.ConfigureDistanceJoints(Frame,[new(10,Fixed,Moving,default,default,2,1)]);
         Assert.Null(Registry.GetLastDistanceJointSolve(Frame));
         Tick(1);
@@ -33,7 +30,6 @@ public sealed class PhysicsWorldDistanceJointsSpec {
         Domain.MutableWorld.Clear();
         Tick(3);
         Assert.Null(Registry.GetLastDistanceJointSolve(Frame));
-
         void Tick(ulong Tick){
             Registry.BeginSynchronization();
             Domain.ApplyBody(FixedBody);
@@ -41,9 +37,7 @@ public sealed class PhysicsWorldDistanceJointsSpec {
             Registry.Step(Tick,1,true);
         }
     }
-
-    [Fact]
-    public void MissingEndpointDoesNotApplyOtherJointsInTheBatch(){
+    [Fact]public void MissingEndpointDoesNotApplyOtherJointsInTheBatch(){
         var World=new DeterministicPhysicsWorld();
         var Fixed=new Entity(1,1);
         var Moving=new Entity(2,1);
@@ -51,22 +45,20 @@ public sealed class PhysicsWorldDistanceJointsSpec {
         var Half=new Logical.Vector3(LogicalScalar.FromRatio(1,2),LogicalScalar.FromRatio(1,2),LogicalScalar.FromRatio(1,2));
         Assert.Equal(PhysicsUpdateStatus.Success,World.Upsert(PhysicsBodyDescription.CreateStaticBox(Fixed,default,Half)));
         Assert.Equal(PhysicsUpdateStatus.Success,World.Upsert(PhysicsBodyDescription.CreateStaticBox(Moving,new(3,0,0),Half)
-            with {RigidBody=new RigidBody{Mass=1,GravityFactor=0,AllowSleep=false}}));
+            with{RigidBody=new RigidBody{Mass=1,GravityFactor=0,AllowSleep=false}}));
         World.ConfigureDistanceJoints([new(30,Moving,Missing,default,default,2,1),new(10,Fixed,Moving,default,default,2,1)]);
         World.Step(1,1);
         Assert.False(World.LastDistanceJointSolve);
         Assert.True(World.TryGetBodyState(Moving,out var State));
         Assert.Equal(default,State.Velocity.Linear);
     }
-
-    [Fact]
-    public void RestoredJointResolvesThePersistentTargetWithDifferentEntityHandles(){
+    [Fact]public void RestoredJointResolvesThePersistentTargetWithDifferentEntityHandles(){
         var Cell=WorldCellId.Parse("10000000-0000-5000-8000-000000000001");
         var OwnerId=PersistentEntityId.Parse("10000000-0000-5000-8000-000000000002");
         var AnchorId=PersistentEntityId.Parse("10000000-0000-5000-8000-000000000003");
         var Frame=ReferenceFrameId.Root;
-        var Joint=new DistanceJoint {Target=AnchorId,RestLength=2,Stabilization=1};
-        var OwnerPose=new Transform {Position=new(3,0,0)};
+        var Joint=new DistanceJoint{Target=AnchorId,RestLength=2,Stabilization=1};
+        var OwnerPose=new Transform{Position=new(3,0,0)};
         var Body=new RigidBody{Mass=1,GravityFactor=0,AllowSleep=false};
         using var Original=new Engine<LogicalScalar>();
         using var Restored=new Engine<LogicalScalar>();
@@ -74,7 +66,6 @@ public sealed class PhysicsWorldDistanceJointsSpec {
         var OriginalTarget=Original.World.AttachToCell(Cell,AnchorId,Original.World.Create(new Transform(),Body));
         var EventHash=Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(ReadOnlySpan<byte>.Empty));
         var Snapshot=Original.World.CaptureSnapshot(0,EventHash);
-
         Restored.World.Create(new Transform(),Body);
         Restored.World.Create(new Transform(),Body);
         var Target=Restored.World.AttachToCell(Cell,AnchorId,Restored.World.Create(new Transform(),Body));
@@ -87,20 +78,18 @@ public sealed class PhysicsWorldDistanceJointsSpec {
         Assert.Equal(AnchorId,Saved.Target);
         Assert.True(Restored.World.TryResolve(AnchorId,out var Resolved));
         Assert.Equal(Target,Resolved);
-
         using var Registry=new PhysicsDomainRegistry(_=>true);
         Registry.SetFrame(Frame);
         var Domain=Registry.Get(Frame);
         var Half=new Logical.Vector3(LogicalScalar.FromRatio(1,2),LogicalScalar.FromRatio(1,2),LogicalScalar.FromRatio(1,2));
         Registry.BeginSynchronization();
         Domain.ApplyBody(PhysicsBodyDescription.CreateStaticBox(Target,default,Half));
-        Domain.ApplyBody(PhysicsBodyDescription.CreateStaticBox(Owner,OwnerPose.Position,Half) with {RigidBody=Body});
+        Domain.ApplyBody(PhysicsBodyDescription.CreateStaticBox(Owner,OwnerPose.Position,Half)with{RigidBody=Body});
         Domain.StageDistanceJoint(Owner,Saved,ref Restored.World);
         Registry.Step(1,1,true);
         Assert.True(Registry.GetLastDistanceJointSolve(Frame));
         Assert.True(Domain.World.TryGetBodyState(Owner,out var After));
         Assert.Equal(new Logical.Vector3(-1,0,0),After.Velocity.Linear);
-
         Assert.True(Restored.World.UnloadCell(Cell));
         Registry.BeginSynchronization();
         Domain.StageDistanceJoint(Owner,Saved,ref Restored.World);
@@ -108,8 +97,7 @@ public sealed class PhysicsWorldDistanceJointsSpec {
         Assert.Equal(1,Registry.GetSceneDistanceJointFailureCount(Frame));
         Assert.Null(Registry.GetLastDistanceJointSolve(Frame));
     }
-    [Fact]
-    public void SceneJsonResolvesItsOwnAnchorAcrossImmediateAndDeferredInstances(){
+    [Fact]public void SceneJsonResolvesItsOwnAnchorAcrossImmediateAndDeferredInstances(){
         var State=new State(new World());
         ref var World=ref State.World;
         var A=DistanceJointSceneFixture.Instantiate(ref World);
@@ -124,7 +112,6 @@ public sealed class PhysicsWorldDistanceJointsSpec {
         var OwnerB=World.GetSceneRoot(B);
         Assert.True(World.TryGetComponent(OwnerA,out DistanceJoint JointA));
         Assert.True(World.TryGetComponent(OwnerB,out DistanceJoint JointB));
-
         var Frame=ReferenceFrameId.Root;
         using var Registry=new PhysicsDomainRegistry(_=>true);
         Registry.SetFrame(Frame);
@@ -132,10 +119,10 @@ public sealed class PhysicsWorldDistanceJointsSpec {
         Registry.BeginSynchronization();
         var Half=new Logical.Vector3(LogicalScalar.FromRatio(1,2),LogicalScalar.FromRatio(1,2),LogicalScalar.FromRatio(1,2));
         var Body=new RigidBody{Mass=1,GravityFactor=0,AllowSleep=false};
-        Domain.ApplyBody(PhysicsBodyDescription.CreateStaticBox(AnchorA,default,Half) with {StableId=PhysicsDomainRuntime.ResolveStableId(AnchorA,World)});
-        Domain.ApplyBody(PhysicsBodyDescription.CreateStaticBox(AnchorB,new(100,0,0),Half) with {StableId=PhysicsDomainRuntime.ResolveStableId(AnchorB,World)});
-        Domain.ApplyBody(PhysicsBodyDescription.CreateStaticBox(OwnerA,new(3,0,0),Half) with {RigidBody=Body,StableId=PhysicsDomainRuntime.ResolveStableId(OwnerA,World)});
-        Domain.ApplyBody(PhysicsBodyDescription.CreateStaticBox(OwnerB,new(103,0,0),Half) with {RigidBody=Body,StableId=PhysicsDomainRuntime.ResolveStableId(OwnerB,World)});
+        Domain.ApplyBody(PhysicsBodyDescription.CreateStaticBox(AnchorA,default,Half)with{StableId=PhysicsDomainRuntime.ResolveStableId(AnchorA,World)});
+        Domain.ApplyBody(PhysicsBodyDescription.CreateStaticBox(AnchorB,new(100,0,0),Half)with{StableId=PhysicsDomainRuntime.ResolveStableId(AnchorB,World)});
+        Domain.ApplyBody(PhysicsBodyDescription.CreateStaticBox(OwnerA,new(3,0,0),Half)with{RigidBody=Body,StableId=PhysicsDomainRuntime.ResolveStableId(OwnerA,World)});
+        Domain.ApplyBody(PhysicsBodyDescription.CreateStaticBox(OwnerB,new(103,0,0),Half)with{RigidBody=Body,StableId=PhysicsDomainRuntime.ResolveStableId(OwnerB,World)});
         Domain.StageDistanceJoint(OwnerA,JointA,ref World);
         Domain.StageDistanceJoint(OwnerB,JointB,ref World);
         Registry.Step(1,1,true);
@@ -145,17 +132,14 @@ public sealed class PhysicsWorldDistanceJointsSpec {
         Assert.True(Domain.World.TryGetBodyState(OwnerB,out var ResultB));
         Assert.Equal(new Logical.Vector3(-1,0,0),ResultA.Velocity.Linear);
         Assert.Equal(ResultA.Velocity.Linear,ResultB.Velocity.Linear);
-
         World.UnloadScene(A);
         Assert.False(World.TryResolveSceneNode(A,TargetId,out _));
         Assert.True(World.TryResolveSceneNode(B,TargetId,out var StillAlive));
         Assert.Equal(AnchorB,StillAlive);
     }
-
 }
-
 // Register the same scene component types as the hosted physics synchronization system.
 [RunsAfter(typeof(HealthSpawn))]
-internal struct ZDistanceJointSnapshotFixtureSystem:ISystem {
+internal struct ZDistanceJointSnapshotFixtureSystem:ISystem{
     public void Update(in Transform Transform,in DistanceJoint Joint){}
 }

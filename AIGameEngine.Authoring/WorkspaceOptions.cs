@@ -1,9 +1,9 @@
 namespace AIGameEngine.Authoring;
-public sealed record WorkspaceOptions(string Engine,string Games,string? Assets){
-    public static WorkspaceOptions Parse(string[] Args){
+public sealed record WorkspaceOptions(string Engine,string Games,string?Assets){
+    public static WorkspaceOptions Parse(string[]Args){
         var DirectoryInfo=new DirectoryInfo(AppContext.BaseDirectory);
         while(DirectoryInfo!=null&&!File.Exists(Path.Combine(DirectoryInfo.FullName,"AIGameEngine.slnx"))){DirectoryInfo=DirectoryInfo.Parent;}
-        string? Read(string Key){
+        string?Read(string Key){
             var Index=Array.IndexOf(Args,Key);
             return Index<0?null:Path.GetFullPath(Args.ElementAtOrDefault(Index+1)??throw new ArgumentException(Key));
         }

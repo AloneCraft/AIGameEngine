@@ -2,13 +2,10 @@ using System.Collections.Immutable;
 using System.Text;
 using System.Text.Json;
 using AIGameEngine.Contracts;
-
 namespace AIGameEngine.Engine.Content;
-
-public readonly record struct AssetUri(AssetKey Key) {
+public readonly record struct AssetUri(AssetKey Key){
     public const string Scheme="asset://";
     public bool IsValid=>this.Key.IsValid;
-
     public static bool TryParse(string?Value,out AssetUri Uri,out string Error){
         Uri=default;
         Error=string.Empty;
@@ -22,7 +19,7 @@ public readonly record struct AssetUri(AssetKey Key) {
             return false;
         }
         string[]Parts=Identity.Split('/');
-        if(Parts.Length is <1 or >2||!AssetId.TryParse(Parts[0],out var Asset)){
+        if(Parts.Length is<1 or>2||!AssetId.TryParse(Parts[0],out var Asset)){
             Error="Asset URI contains an invalid AssetId.";
             return false;
         }
@@ -37,15 +34,13 @@ public readonly record struct AssetUri(AssetKey Key) {
         Uri=new AssetUri(new AssetKey(Asset,Sub));
         return true;
     }
-
     public static AssetUri Parse(string Value){
-        if(!TryParse(Value,out var Uri,out var Error)){ throw new FormatException(Error); }
+        if(!TryParse(Value,out var Uri,out var Error)){throw new FormatException(Error);}
         return Uri;
     }
     public override string ToString()=>Scheme+this.Key;
 }
-
-public enum AssetMetadataErrorCode {
+public enum AssetMetadataErrorCode{
     None,
     InvalidJson,
     DuplicateField,
@@ -55,20 +50,17 @@ public enum AssetMetadataErrorCode {
     InvalidAssetId,
     InvalidValue,
 }
-
-public readonly record struct AssetMetadataError(AssetMetadataErrorCode Code,string Field,string Message) {
+public readonly record struct AssetMetadataError(AssetMetadataErrorCode Code,string Field,string Message){
     public static AssetMetadataError None=>new(AssetMetadataErrorCode.None,string.Empty,string.Empty);
 }
-
 /// <summary>正本アセットの隣に保存する、正規形式のUTF-8メタデータ。</summary>
-public sealed class AssetMetadata {
+public sealed class AssetMetadata{
     public const int CurrentSchemaVersion=1;
     /// <summary>glTF モデルの廃止したインポーター名（M0114 以前）。明示の「Convert legacy metadata」だけが現行の <c>cge.gltf</c> へ書き換える。</summary>
     public const string RetiredGltfImporter="SharpGLTF";
     /// <summary>ビルドが読まずに止める、廃止したモデルのインポーター名かどうか。</summary>
     public static bool IsRetiredModelImporter(string Importer)=>string.Equals(Importer,RetiredGltfImporter,StringComparison.Ordinal);
     private readonly ImmutableSortedDictionary<string,string>OptionsValue;
-
     private AssetMetadata(
         AssetId AssetId,string SourceUri,string Importer,
         ImmutableSortedDictionary<string,string>Options){
@@ -77,32 +69,29 @@ public sealed class AssetMetadata {
         this.Importer=Importer;
         this.OptionsValue=Options;
     }
-
     public AssetId AssetId{get;}
     public string SourceUri{get;}
     public string Importer{get;}
     public IReadOnlyDictionary<string,string>Options=>this.OptionsValue;
-
     public static AssetMetadata Create(
         AssetId AssetId,string SourceUri,string Importer,
         IEnumerable<KeyValuePair<string,string>>?Options=null){
-        if(!AssetId.IsValid){ throw new ArgumentException("A valid AssetId is required.",nameof(AssetId)); }
+        if(!AssetId.IsValid){throw new ArgumentException("A valid AssetId is required.",nameof(AssetId));}
         string CanonicalSource=NormalizeSourceUri(SourceUri);
         string CanonicalImporter=NormalizeRequiredText(Importer,nameof(Importer));
         var Builder=ImmutableSortedDictionary.CreateBuilder<string,string>(StringComparer.Ordinal);
         if(Options is not null){
             foreach(var Pair in Options){
                 string Key=NormalizeRequiredText(Pair.Key,nameof(Options));
-                if(Builder.ContainsKey(Key)){ throw new ArgumentException($"Duplicate metadata option '{Key}'.",nameof(Options)); }
+                if(Builder.ContainsKey(Key)){throw new ArgumentException($"Duplicate metadata option '{Key}'.",nameof(Options));}
                 Builder.Add(Key,Pair.Value??string.Empty);
             }
         }
         return new AssetMetadata(AssetId,CanonicalSource,CanonicalImporter,Builder.ToImmutable());
     }
-
-    public byte[] ToCanonicalUtf8(){
+    public byte[]ToCanonicalUtf8(){
         using var Stream=new MemoryStream();
-        using(var Writer=new Utf8JsonWriter(Stream,new JsonWriterOptions {Indented=false})){
+        using(var Writer=new Utf8JsonWriter(Stream,new JsonWriterOptions{Indented=false})){
             Writer.WriteStartObject();
             Writer.WriteNumber("schemaVersion",CurrentSchemaVersion);
             Writer.WriteString("assetId",this.AssetId.ToString());
@@ -110,20 +99,19 @@ public sealed class AssetMetadata {
             Writer.WriteString("importer",this.Importer);
             Writer.WritePropertyName("options");
             Writer.WriteStartObject();
-            foreach(var Pair in this.OptionsValue){ Writer.WriteString(Pair.Key,Pair.Value); }
+            foreach(var Pair in this.OptionsValue){Writer.WriteString(Pair.Key,Pair.Value);}
             Writer.WriteEndObject();
             Writer.WriteEndObject();
         }
         return Stream.ToArray();
     }
-
     public static bool TryParse(
         byte[]Utf8,out AssetMetadata?Metadata,out AssetMetadataError Error){
         Metadata=null;
         Error=AssetMetadataError.None;
-        if(Utf8 is null){ Error=CreateError(AssetMetadataErrorCode.InvalidJson,string.Empty,"Metadata bytes are required.");return false; }
-        try {
-            using JsonDocument Document=JsonDocument.Parse(Utf8,new JsonDocumentOptions {
+        if(Utf8 is null){Error=CreateError(AssetMetadataErrorCode.InvalidJson,string.Empty,"Metadata bytes are required.");return false;}
+        try{
+            using JsonDocument Document=JsonDocument.Parse(Utf8,new JsonDocumentOptions{
                 AllowTrailingCommas=false,
                 CommentHandling=JsonCommentHandling.Disallow,
                 MaxDepth=16,
@@ -144,30 +132,30 @@ public sealed class AssetMetadata {
                     return false;
                 }
                 switch(Property.Name){
-                    case "schemaVersion":
+                    case"schemaVersion":
                         if(Property.Value.ValueKind!=JsonValueKind.Number||!Property.Value.TryGetInt32(out var Version)){
                             Error=CreateError(AssetMetadataErrorCode.InvalidValue,Property.Name,"schemaVersion must be an integer.");
                             return false;
                         }
                         Schema=Version;
                         break;
-                    case "assetId":
+                    case"assetId":
                         if(Property.Value.ValueKind!=JsonValueKind.String
                             ||!AssetId.TryParse(Property.Value.GetString(),out Asset)||!Asset.IsValid){
                             Error=CreateError(AssetMetadataErrorCode.InvalidAssetId,Property.Name,"assetId is invalid.");
                             return false;
                         }
                         break;
-                    case "sourceUri":
-                        if(Property.Value.ValueKind!=JsonValueKind.String){ Error=CreateError(AssetMetadataErrorCode.InvalidValue,Property.Name,"sourceUri must be a string.");return false; }
+                    case"sourceUri":
+                        if(Property.Value.ValueKind!=JsonValueKind.String){Error=CreateError(AssetMetadataErrorCode.InvalidValue,Property.Name,"sourceUri must be a string.");return false;}
                         Source=Property.Value.GetString();
                         break;
-                    case "importer":
-                        if(Property.Value.ValueKind!=JsonValueKind.String){ Error=CreateError(AssetMetadataErrorCode.InvalidValue,Property.Name,"importer must be a string.");return false; }
+                    case"importer":
+                        if(Property.Value.ValueKind!=JsonValueKind.String){Error=CreateError(AssetMetadataErrorCode.InvalidValue,Property.Name,"importer must be a string.");return false;}
                         Importer=Property.Value.GetString();
                         break;
-                    case "options":
-                        if(!TryReadOptions(Property.Value,Options,out Error)){ return false; }
+                    case"options":
+                        if(!TryReadOptions(Property.Value,Options,out Error)){return false;}
                         break;
                     default:
                         Error=CreateError(AssetMetadataErrorCode.UnknownField,Property.Name,"Metadata contains an unknown field.");
@@ -182,7 +170,7 @@ public sealed class AssetMetadata {
                 Error=CreateError(AssetMetadataErrorCode.UnsupportedSchema,"schemaVersion",$"Unsupported metadata schema {Schema}.");
                 return false;
             }
-            try {
+            try{
                 Metadata=Create(Asset,Source,Importer,Options);
                 if(!Utf8.AsSpan().SequenceEqual(Metadata.ToCanonicalUtf8())){
                     Metadata=null;
@@ -199,7 +187,6 @@ public sealed class AssetMetadata {
             return false;
         }
     }
-
     private static bool TryReadOptions(
         JsonElement Element,
         ImmutableSortedDictionary<string,string>.Builder Options,
@@ -226,14 +213,13 @@ public sealed class AssetMetadata {
         }
         return true;
     }
-
     private static string NormalizeSourceUri(string Value){
         string Result=NormalizeRequiredText(Value,nameof(Value)).Replace('\\','/');
-        if(Result.Contains('\r')||Result.Contains('\n')){ throw new ArgumentException("Source URI cannot contain a line break.",nameof(Value)); }
+        if(Result.Contains('\r')||Result.Contains('\n')){throw new ArgumentException("Source URI cannot contain a line break.",nameof(Value));}
         return Result;
     }
     private static string NormalizeRequiredText(string Value,string ParameterName){
-        if(string.IsNullOrWhiteSpace(Value)){ throw new ArgumentException("A non-empty value is required.",ParameterName); }
+        if(string.IsNullOrWhiteSpace(Value)){throw new ArgumentException("A non-empty value is required.",ParameterName);}
         return Value.Trim();
     }
     private static AssetMetadataError CreateError(AssetMetadataErrorCode Code,string Field,string Message)=>new(Code,Field,Message);

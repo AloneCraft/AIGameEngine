@@ -2,12 +2,9 @@ using AIGameEngine.Contracts;
 using AIGameEngine.Entities;
 using AIGameEngine.Numerics.World;
 using AIGameEngine.Numerics.World.Terrain;
-
 namespace AIGameEngine.Runtime.Physics;
-
-public readonly record struct PhysicsRay(Logical.Vector3 Origin,Logical.Vector3 Direction,LogicalScalar MaxDistance) {
+public readonly record struct PhysicsRay(Logical.Vector3 Origin,Logical.Vector3 Direction,LogicalScalar MaxDistance){
     public PhysicsRay(Logical.Vector3 Origin,Logical.Vector3 Direction,int MaxDistance):this(Origin,Direction,LogicalScalar.FromInt64(MaxDistance)){}
-
     internal bool TryExpressInFrame(ReferenceFrameSnapshot Frames,ReferenceFrameId Source,ReferenceFrameId Target,
         out PhysicsRay Ray,out LogicalQuaternion Rotation){
         Ray=default;
@@ -18,9 +15,8 @@ public readonly record struct PhysicsRay(Logical.Vector3 Origin,Logical.Vector3 
         Rotation=LocalRotation;
         return true;
     }
-
     internal PhysicsQueryResult RaycastInFrame(ReferenceFrameSnapshot Frames,ReferenceFrameId RayFrame,ReferenceFrameId TargetFrame,
-        IReadOnlyPhysicsWorld? TargetWorld,PhysicsLayerMask Layers,List<PhysicsRayHit> Results){
+        IReadOnlyPhysicsWorld?TargetWorld,PhysicsLayerMask Layers,List<PhysicsRayHit>Results){
         if(!Frames.Contains(RayFrame)||!Frames.Contains(TargetFrame)||this.MaxDistance<LogicalScalar.Zero){
             return new(PhysicsQueryStatus.InvalidInput,0);
         }
@@ -50,7 +46,6 @@ public readonly record struct PhysicsRay(Logical.Vector3 Origin,Logical.Vector3 
         }
     }
 }
-
 public readonly record struct PhysicsRayHit(Entity Entity,ulong StableId,LogicalScalar Distance,Logical.Vector3 Point,Logical.Vector3 Normal);
 /// <summary>ヒットしたコライダーの所属枠と、レイの枠で表されたヒット。</summary>
 public readonly record struct FramedPhysicsRayHit(ReferenceFrameId ColliderFrame,PhysicsRayHit Hit);
@@ -64,7 +59,7 @@ public readonly record struct PhysicsCrossFrameContact(
 /// <summary>球同士の接触時刻。時刻は移動区間内の比率、法線は第一領域の軸で第一球から第二球を向く。</summary>
 public readonly record struct PhysicsCrossFrameSphereImpact(LogicalScalar Fraction,Logical.Vector3 Normal);
 internal readonly record struct CrossFrameSphereImpactSample(ulong Tick,LogicalScalar Seconds,ReferenceFrameId FirstFrame,
-    ReferenceFrameId SecondFrame,PhysicsCrossFrameContact Contact,LogicalScalar? Penetration,LogicalScalar NormalImpulse);
+    ReferenceFrameId SecondFrame,PhysicsCrossFrameContact Contact,LogicalScalar?Penetration,LogicalScalar NormalImpulse);
 /// <summary>
 /// 問い合わせ形状がボディに貫入している箇所。<see cref="Normal"/> は問い合わせ形状からボディへ向く。<see cref="SurfaceNormal"/> は接触面自体の外向き法線（
 /// 問い合わせ形状側を向く三角形の面法線で、辺や角では接触法線と異なる）。
@@ -83,24 +78,21 @@ public readonly record struct PhysicsContactPoint(
     Logical.Vector3 Position,Logical.Vector3 Normal,LogicalScalar Penetration,
     LogicalScalar AccumulatedNormalImpulse);
 public readonly record struct PhysicsContactManifold(
-    ulong PairId,Entity First,Entity Second,IReadOnlyList<PhysicsContactPoint> Points) {
+    ulong PairId,Entity First,Entity Second,IReadOnlyList<PhysicsContactPoint>Points){
     /// <summary>直接の球同士の狭域判定で確定した演算経路。出所が記録されていない接触は null。</summary>
-    public SphereContactArithmetic? SphereArithmetic { get;init; }
+    public SphereContactArithmetic?SphereArithmetic{get;init;}
     /// <summary>球同士の狭域判定で演算精度を選んだ理由。選択を記録していない接触は null。</summary>
-    public SphereContactPrecisionReason? SpherePrecisionReason { get;init; }
-    internal ulong? ConstraintIslandId { get;init; }
+    public SphereContactPrecisionReason?SpherePrecisionReason{get;init;}
+    internal ulong?ConstraintIslandId{get;init;}
 }
-
-public enum PhysicsQueryStatus:byte {
+public enum PhysicsQueryStatus:byte{
     Success,
     InvalidInput,
     NumericOverflow,
     ReferenceFrameTransformFailed,
 }
-
 public readonly record struct PhysicsQueryResult(PhysicsQueryStatus Status,int AddedCount);
-
-public enum PhysicsUpdateStatus:byte {
+public enum PhysicsUpdateStatus:byte{
     Success,
     InvalidInput,
     InvalidMass,
@@ -108,8 +100,7 @@ public enum PhysicsUpdateStatus:byte {
     NumericOverflow,
     CapacityExceeded,
 }
-
-public enum PhysicsFaultType:ushort {
+public enum PhysicsFaultType:ushort{
     NumericOverflow,
     InvalidMass,
     InvalidQuaternion,
@@ -119,8 +110,7 @@ public enum PhysicsFaultType:ushort {
     CacheMismatch,
     InvalidShape,
 }
-
-public enum PhysicsEventType:ushort {
+public enum PhysicsEventType:ushort{
     ContactBegin,
     ContactPersist,
     ContactEnd,
@@ -131,8 +121,7 @@ public enum PhysicsEventType:ushort {
     BondBroken,
     Fault,
 }
-
-public readonly record struct PhysicsEvent(ulong Tick,ulong PairId,PhysicsEventType Type,Entity First,Entity Second,LogicalScalar Impulse,PhysicsFaultType Fault) {
+public readonly record struct PhysicsEvent(ulong Tick,ulong PairId,PhysicsEventType Type,Entity First,Entity Second,LogicalScalar Impulse,PhysicsFaultType Fault){
     internal static int Compare(in PhysicsEvent Left,in PhysicsEvent Right){
         var Result=Left.Tick.CompareTo(Right.Tick);
         if(Result!=0){return Result;}
@@ -147,22 +136,19 @@ public readonly record struct PhysicsEvent(ulong Tick,ulong PairId,PhysicsEventT
         Result=Left.Fault.CompareTo(Right.Fault);
         return Result!=0?Result:Left.Impulse.CompareTo(Right.Impulse);
     }
-
     private static int CompareEntity(Entity Left,Entity Right){
         var Result=Left.Id.CompareTo(Right.Id);
         return Result!=0?Result:Left.Generation.CompareTo(Right.Generation);
     }
 }
-
 public readonly record struct PhysicsBodyState(
-    Entity Entity,ulong StableId,PhysicsMotionType? MotionType,
+    Entity Entity,ulong StableId,PhysicsMotionType?MotionType,
     Logical.Vector3 Position,LogicalQuaternion Rotation,PhysicsVelocity Velocity,
-    bool IsSleeping,ushort SleepTicks) {
+    bool IsSleeping,ushort SleepTicks){
     /// <summary>速度の刻みにまだ変換できていない直線インパルス（N·s）。</summary>
-    public Logical.Vector3 DeferredLinearImpulse { get; init; }
+    public Logical.Vector3 DeferredLinearImpulse{get;init;}
     /// <summary>角速度にまだ変換できていないワールド軸の角インパルス（N·m·s）。</summary>
-    public Logical.Vector3 DeferredAngularImpulse { get; init; }
-
+    public Logical.Vector3 DeferredAngularImpulse{get;init;}
     /// <summary>固定された剛体座標枠に対して、同じ時刻の剛体状態を表し直す。</summary>
     public bool TryExpressInFrame(ReferenceFrameSnapshot Frames,ReferenceFrameId Source,ReferenceFrameId Target,out PhysicsBodyState Result){
         if(!Frames.TryTransformRigidPoint(this.Position,Source,Target,out var Position,out var FrameRotation)){
@@ -171,7 +157,6 @@ public readonly record struct PhysicsBodyState(
         }
         return this.TryExpressInFrame(Position,FrameRotation,out Result);
     }
-
     /// <summary>移動・回転する参照系の間で、同じ時刻の姿勢と相対速度を表し直す。</summary>
     public bool TryExpressInMovingFrame(ReferenceFrameSnapshot Frames,ReferenceFrameId Source,ReferenceFrameId Target,out PhysicsBodyState Result){
         Result=default;
@@ -181,10 +166,9 @@ public readonly record struct PhysicsBodyState(
         Result=Pose with{Velocity=new PhysicsVelocity{Linear=Motion.Linear,Angular=Motion.Angular}};
         return true;
     }
-
     internal bool TryExpressInFrame(Logical.Vector3 Position,LogicalQuaternion FrameRotation,out PhysicsBodyState Result){
         if(FrameRotation==LogicalQuaternion.Identity){
-            Result=this with { Position=Position };
+            Result=this with{Position=Position};
             return true;
         }
         if(!LogicalQuaternion.TryMultiply(FrameRotation,this.Rotation,out var Rotation)
@@ -196,19 +180,18 @@ public readonly record struct PhysicsBodyState(
             Result=default;
             return false;
         }
-        Result=this with {
-            Position=Position,Rotation=Rotation,Velocity=new PhysicsVelocity { Linear=Linear,Angular=Angular },
+        Result=this with{
+            Position=Position,Rotation=Rotation,Velocity=new PhysicsVelocity{Linear=Linear,Angular=Angular},
             DeferredLinearImpulse=LinearImpulse,DeferredAngularImpulse=AngularImpulse
         };
         return true;
     }
 }
-
 public readonly record struct PhysicsBodyDescription(
-    Entity Entity,ulong StableId,Collider Collider,RigidBody? RigidBody,
+    Entity Entity,ulong StableId,Collider Collider,RigidBody?RigidBody,
     Logical.Vector3 Position,LogicalQuaternion Rotation,PhysicsVelocity Velocity){
     public static PhysicsBodyDescription CreateStaticBox(Entity Entity,Logical.Vector3 Position,Logical.Vector3 HalfExtents)=>new(
-        Entity,checked((ulong)Entity.Id),new Collider { Shape=ColliderShape.Box,HalfExtents=HalfExtents },null,
+        Entity,checked((ulong)Entity.Id),new Collider{Shape=ColliderShape.Box,HalfExtents=HalfExtents},null,
         Position,LogicalQuaternion.Identity,PhysicsVelocity.Zero);
     /// <summary>物理用に選んだ地形セルの論理頂点を登録し、その基準点に置く静的ボディの記述を返す。
     /// 親座標枠が動く場合は <see cref="DeterministicPhysicsWorld.SynchronizeTerrainCell"/> で現在の参照系に同期する。
@@ -220,24 +203,22 @@ public readonly record struct PhysicsBodyDescription(
         var Vertices=Array.ConvertAll(Cell.WorldPositions,Point=>Point-Cell.Anchor);
         var Indices=Array.ConvertAll(Cell.Indices,Index=>checked((int)Index));
         Shapes.Add(PhysicsShapeAsset.CreateStaticTriangleMesh(AssetId,Vertices,Indices));
-        return new(Entity,StableId,new Collider { Shape=ColliderShape.StaticTriangleMesh,Asset=AssetId },null,
+        return new(Entity,StableId,new Collider{Shape=ColliderShape.StaticTriangleMesh,Asset=AssetId},null,
             Cell.Anchor,LogicalQuaternion.Identity,PhysicsVelocity.Zero);
     }
     public static PhysicsBodyDescription CreateDynamicBox(Entity Entity,Logical.Vector3 Position,Logical.Vector3 HalfExtents,LogicalScalar Mass)=>new(
-        Entity,checked((ulong)Entity.Id),new Collider { Shape=ColliderShape.Box,HalfExtents=HalfExtents },
-        new RigidBody { MotionType=PhysicsMotionType.Dynamic,Mass=Mass },Position,LogicalQuaternion.Identity,PhysicsVelocity.Zero);
+        Entity,checked((ulong)Entity.Id),new Collider{Shape=ColliderShape.Box,HalfExtents=HalfExtents},
+        new RigidBody{MotionType=PhysicsMotionType.Dynamic,Mass=Mass},Position,LogicalQuaternion.Identity,PhysicsVelocity.Zero);
 }
-
-public interface IReadOnlyPhysicsWorld {
-    int BodyCount { get; }
-    IReadOnlyList<PhysicsEvent> Events { get; }
-    PhysicsQueryResult Raycast(in PhysicsRay Ray,PhysicsLayerMask Layers,List<PhysicsRayHit> Results);
-    PhysicsQueryResult Sweep(in Collider Shape,in Logical.Vector3 Origin,in Logical.Vector3 Direction,LogicalScalar Distance,PhysicsLayerMask Layers,List<PhysicsSweepHit> Results);
-    PhysicsQueryResult Overlap(in PhysicsAabb Bounds,PhysicsLayerMask Layers,List<PhysicsOverlapHit> Results);
+public interface IReadOnlyPhysicsWorld{
+    int BodyCount{get;}
+    IReadOnlyList<PhysicsEvent>Events{get;}
+    PhysicsQueryResult Raycast(in PhysicsRay Ray,PhysicsLayerMask Layers,List<PhysicsRayHit>Results);
+    PhysicsQueryResult Sweep(in Collider Shape,in Logical.Vector3 Origin,in Logical.Vector3 Direction,LogicalScalar Distance,PhysicsLayerMask Layers,List<PhysicsSweepHit>Results);
+    PhysicsQueryResult Overlap(in PhysicsAabb Bounds,PhysicsLayerMask Layers,List<PhysicsOverlapHit>Results);
     bool TryGetBodyState(Entity Entity,out PhysicsBodyState State);
 }
-
-public enum PhysicsCommandType:byte {
+public enum PhysicsCommandType:byte{
     Force,
     Impulse,
     Teleport,
@@ -251,7 +232,6 @@ public enum PhysicsCommandType:byte {
     /// <summary>動的ボディをただちにスリープさせて停止する（車両に対する UE の SetSleeping(true)、ADR-0078/M0109）。以後のコマンドで起きる。</summary>
     Sleep,
 }
-
 /// <summary>
 /// 1ティック分のコマンド。<see cref="PhysicsCommandType.ForceAtPoint"/> の場合、<see cref="Point"/> はワールド座標上の力点を表す。
 /// <see cref="PhysicsCommandType.SetVelocity"/> の場合は角速度を表し、線速度は <see cref="Vector"/> に格納する。他のコマンドではゼロのま
@@ -260,10 +240,9 @@ public enum PhysicsCommandType:byte {
 public readonly record struct PhysicsCommand(
     ulong TargetTick,ulong SourceStableId,uint Sequence,PhysicsCommandType Type,
     Entity Entity,Logical.Vector3 Vector,LogicalQuaternion Rotation,Logical.Vector3 Point=default);
-
-public sealed class PhysicsCommands {
-    private readonly AIGameEngine.Runtime.Simulation.SimulationCommandBuffer<PhysicsCommand> Buffer=new();
-    public IReadOnlyList<AIGameEngine.Runtime.Simulation.SimulationCommand<PhysicsCommand>> Pending=>this.Buffer.Pending;
+public sealed class PhysicsCommands{
+    private readonly AIGameEngine.Runtime.Simulation.SimulationCommandBuffer<PhysicsCommand>Buffer=new();
+    public IReadOnlyList<AIGameEngine.Runtime.Simulation.SimulationCommand<PhysicsCommand>>Pending=>this.Buffer.Pending;
     public void Force(ulong Tick,ulong SourceStableId,uint Sequence,Entity Entity,Logical.Vector3 Force)=>this.Enqueue(Tick,SourceStableId,Sequence,PhysicsCommandType.Force,Entity,Force,LogicalQuaternion.Identity);
     public void Impulse(ulong Tick,ulong SourceStableId,uint Sequence,Entity Entity,Logical.Vector3 Impulse)=>this.Enqueue(Tick,SourceStableId,Sequence,PhysicsCommandType.Impulse,Entity,Impulse,LogicalQuaternion.Identity);
     public void Teleport(ulong Tick,ulong SourceStableId,uint Sequence,Entity Entity,Logical.Vector3 Position,LogicalQuaternion Rotation)=>this.Enqueue(Tick,SourceStableId,Sequence,PhysicsCommandType.Teleport,Entity,Position,Rotation);
@@ -276,7 +255,7 @@ public sealed class PhysicsCommands {
     public void SetVelocity(ulong Tick,ulong SourceStableId,uint Sequence,Entity Entity,Logical.Vector3 Linear,Logical.Vector3 Angular)=>this.Enqueue(Tick,SourceStableId,Sequence,PhysicsCommandType.SetVelocity,Entity,Linear,LogicalQuaternion.Identity,Angular);
     /// <summary>動的ボディを速度ゼロでスリープさせる（ADR-0078/M0109）。その後、力、力積、テレポート、速度設定のいずれかで起きる。</summary>
     public void Sleep(ulong Tick,ulong SourceStableId,uint Sequence,Entity Entity)=>this.Enqueue(Tick,SourceStableId,Sequence,PhysicsCommandType.Sleep,Entity,Logical.Vector3.Zero,LogicalQuaternion.Identity);
-    internal int Commit(ulong Tick,List<AIGameEngine.Runtime.Simulation.SimulationCommand<PhysicsCommand>> Results)=>this.Buffer.Commit(Tick,Results);
+    internal int Commit(ulong Tick,List<AIGameEngine.Runtime.Simulation.SimulationCommand<PhysicsCommand>>Results)=>this.Buffer.Commit(Tick,Results);
     private void Enqueue(ulong Tick,ulong SourceStableId,uint Sequence,PhysicsCommandType Type,Entity Entity,Logical.Vector3 Vector,LogicalQuaternion Rotation,Logical.Vector3 Point=default)=>
         this.Enqueue(new PhysicsCommand(Tick,SourceStableId,Sequence,Type,Entity,Vector,Rotation,Point));
     internal void Enqueue(in PhysicsCommand Command)=>

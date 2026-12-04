@@ -1,7 +1,5 @@
 using Microsoft.CodeAnalysis;
-
 namespace AIGameEngine.CodeAnalysis;
-
 /// <summary>
 /// GameSystemGeneratorが発行する診断の定義。診断IDは<c>SYSGEN###</c>(3桁ゼロ埋め)、カテゴリは
 /// <c>AIGameEngine.Entities.CodeGen</c>。ルートのTreatWarningsAsErrors=trueによりSeverityに
@@ -9,9 +7,8 @@ namespace AIGameEngine.CodeAnalysis;
 /// ADR-0033の全面移行に伴い、属性ベースだった旧SYSGEN001〜020は破棄し、構造的推論ベースの
 /// 新しい規則へ全面的に振り直した。
 /// </summary>
-internal static class GameSystemDiagnostics {
+internal static class GameSystemDiagnostics{
     private const string Category="CSharpGameEngine.Entities.CodeGen";
-
     internal static readonly DiagnosticDescriptor SystemMustBeStruct=new(
         id:"SYSGEN001",
         title:"ISystem implementor must be a struct",
@@ -19,7 +16,6 @@ internal static class GameSystemDiagnostics {
         category:Category,
         defaultSeverity:DiagnosticSeverity.Error,
         isEnabledByDefault:true);
-
     internal static readonly DiagnosticDescriptor SystemMustNotBeGeneric=new(
         id:"SYSGEN002",
         title:"ISystem struct must not be generic",
@@ -27,7 +23,6 @@ internal static class GameSystemDiagnostics {
         category:Category,
         defaultSeverity:DiagnosticSeverity.Error,
         isEnabledByDefault:true);
-
     internal static readonly DiagnosticDescriptor SystemMustNotBeNested=new(
         id:"SYSGEN003",
         title:"ISystem struct must not be nested",
@@ -35,7 +30,6 @@ internal static class GameSystemDiagnostics {
         category:Category,
         defaultSeverity:DiagnosticSeverity.Error,
         isEnabledByDefault:true);
-
     internal static readonly DiagnosticDescriptor MethodMustBeInstance=new(
         id:"SYSGEN004",
         title:"Update/Spawn method must be an instance method",
@@ -43,7 +37,6 @@ internal static class GameSystemDiagnostics {
         category:Category,
         defaultSeverity:DiagnosticSeverity.Error,
         isEnabledByDefault:true);
-
     internal static readonly DiagnosticDescriptor MethodMustNotBePrivate=new(
         id:"SYSGEN005",
         title:"Update/Spawn method must not be private",
@@ -51,7 +44,6 @@ internal static class GameSystemDiagnostics {
         category:Category,
         defaultSeverity:DiagnosticSeverity.Error,
         isEnabledByDefault:true);
-
     internal static readonly DiagnosticDescriptor UpdateMethodMustReturnBool=new(
         id:"SYSGEN006",
         title:"Update method must return void or bool",
@@ -59,7 +51,6 @@ internal static class GameSystemDiagnostics {
         category:Category,
         defaultSeverity:DiagnosticSeverity.Error,
         isEnabledByDefault:true);
-
     internal static readonly DiagnosticDescriptor MethodMustNotBeGeneric=new(
         id:"SYSGEN007",
         title:"Update/Spawn method must not be generic",
@@ -67,7 +58,6 @@ internal static class GameSystemDiagnostics {
         category:Category,
         defaultSeverity:DiagnosticSeverity.Error,
         isEnabledByDefault:true);
-
     internal static readonly DiagnosticDescriptor MethodMustHaveAtLeastOneComponentParameter=new(
         id:"SYSGEN008",
         title:"Update/Spawn method must have at least one component parameter",
@@ -75,12 +65,10 @@ internal static class GameSystemDiagnostics {
         category:Category,
         defaultSeverity:DiagnosticSeverity.Error,
         isEnabledByDefault:true);
-
     // SYSGEN009("Componentパラメータはrefでなければならない")は実装時に到達不能と判明したため欠番。
     // 構造的推論(ADR-0033決定事項3)では「refならComponent、ref以外ならContext」と定義したので、
     // refでないパラメータは壊れたComponentではなく正当なContextになる。渡し方自体が不正な場合
     // (`out`など)はSYSGEN018が捕捉する。ADR-0015でも到達不能と分かった診断を同様に削除している。
-
     internal static readonly DiagnosticDescriptor ComponentTypeMustBeNonNullableStruct=new(
         id:"SYSGEN010",
         title:"Component type must be a non-nullable struct",
@@ -88,7 +76,6 @@ internal static class GameSystemDiagnostics {
         category:Category,
         defaultSeverity:DiagnosticSeverity.Error,
         isEnabledByDefault:true);
-
     internal static readonly DiagnosticDescriptor DuplicateComponentParameter=new(
         id:"SYSGEN011",
         title:"The same component type must not appear twice in one method",
@@ -96,7 +83,6 @@ internal static class GameSystemDiagnostics {
         category:Category,
         defaultSeverity:DiagnosticSeverity.Error,
         isEnabledByDefault:true);
-
     internal static readonly DiagnosticDescriptor LeadingEntityParameterMustBeByValueFirst=new(
         id:"SYSGEN012",
         title:"A leading Entity parameter must be by-value and the first parameter",
@@ -104,7 +90,6 @@ internal static class GameSystemDiagnostics {
         category:Category,
         defaultSeverity:DiagnosticSeverity.Error,
         isEnabledByDefault:true);
-
     internal static readonly DiagnosticDescriptor EntityOrStateMustNotBeUsedAsComponent=new(
         id:"SYSGEN014",
         title:"Entity/State must not be used as a component parameter",
@@ -112,7 +97,6 @@ internal static class GameSystemDiagnostics {
         category:Category,
         defaultSeverity:DiagnosticSeverity.Error,
         isEnabledByDefault:true);
-
     internal static readonly DiagnosticDescriptor SystemHasNoRecognizedMethod=new(
         id:"SYSGEN015",
         title:"ISystem struct declares no recognized lifecycle method",
@@ -120,8 +104,6 @@ internal static class GameSystemDiagnostics {
         category:Category,
         defaultSeverity:DiagnosticSeverity.Error,
         isEnabledByDefault:true);
-
-
     internal static readonly DiagnosticDescriptor ShutdownMethodMustReturnVoid=new(
         id:"SYSGEN028",
         title:"Shutdown method must return void",
@@ -129,7 +111,6 @@ internal static class GameSystemDiagnostics {
         category:Category,
         defaultSeverity:DiagnosticSeverity.Error,
         isEnabledByDefault:true);
-
     internal static readonly DiagnosticDescriptor SpawnMethodMustReturnVoid=new(
         id:"SYSGEN016",
         title:"Spawn method must return void",
@@ -137,7 +118,6 @@ internal static class GameSystemDiagnostics {
         category:Category,
         defaultSeverity:DiagnosticSeverity.Error,
         isEnabledByDefault:true);
-
     internal static readonly DiagnosticDescriptor SpawnMethodMustNotDeclareEntityOrState=new(
         id:"SYSGEN017",
         title:"Spawn method must not declare an Entity or State parameter",
@@ -145,7 +125,6 @@ internal static class GameSystemDiagnostics {
         category:Category,
         defaultSeverity:DiagnosticSeverity.Error,
         isEnabledByDefault:true);
-
     internal static readonly DiagnosticDescriptor ContextParameterMustBeInOrByValue=new(
         id:"SYSGEN018",
         title:"Context parameter must be 'in' (struct) or by value (reference type)",
@@ -153,7 +132,6 @@ internal static class GameSystemDiagnostics {
         category:Category,
         defaultSeverity:DiagnosticSeverity.Error,
         isEnabledByDefault:true);
-
     internal static readonly DiagnosticDescriptor DuplicateContextParameter=new(
         id:"SYSGEN019",
         title:"The same Context type must not appear twice in one method",
@@ -161,7 +139,6 @@ internal static class GameSystemDiagnostics {
         category:Category,
         defaultSeverity:DiagnosticSeverity.Error,
         isEnabledByDefault:true);
-
     internal static readonly DiagnosticDescriptor ComponentSimpleNameCollision=new(
         id:"SYSGEN020",
         title:"Two component types must not share a generated name",
@@ -169,7 +146,6 @@ internal static class GameSystemDiagnostics {
         category:Category,
         defaultSeverity:DiagnosticSeverity.Error,
         isEnabledByDefault:true);
-
     /// <summary>
     /// エントリポイントを生成すべき状況(Exe・ユーザーのMain無し・System有り)なのにContext引数が
     /// あるため生成できないケース。何もしないとCS5001「エントリポイントが見つかりません」だけが出て
@@ -182,7 +158,6 @@ internal static class GameSystemDiagnostics {
         category:Category,
         defaultSeverity:DiagnosticSeverity.Error,
         isEnabledByDefault:true);
-
     /// <summary>
     /// Archetypeの一致判定はSource Generator内の<c>ulong</c>の語の並びで行う(<see cref="ComponentMask"/>)。
     /// 1–64型は1語、65–128型は2語で、64型ごとに1語を足す。上限(ADR-0079で512)を超えたら明示的に拒否する。
@@ -194,7 +169,6 @@ internal static class GameSystemDiagnostics {
         category:Category,
         defaultSeverity:DiagnosticSeverity.Error,
         isEnabledByDefault:true);
-
     /// <summary>
     /// <c>IRuntimeComponent&lt;TAuthored&gt;</c>は1つの作者Component型につき1つでなければならない。
     /// 2つ以上が同じ<c>TAuthored</c>を主張すると、Scene DSLがどちらを随伴付与するかが非決定になり、
@@ -207,9 +181,6 @@ internal static class GameSystemDiagnostics {
         category:Category,
         defaultSeverity:DiagnosticSeverity.Error,
         isEnabledByDefault:true);
-
-
-
     internal static readonly DiagnosticDescriptor AmbiguousScheduledAccessConflict=new(
         id:"SYSGEN032",
         title:"Conflicting scheduled component access must be explicitly ordered",
@@ -217,7 +188,6 @@ internal static class GameSystemDiagnostics {
         category:Category,
         defaultSeverity:DiagnosticSeverity.Error,
         isEnabledByDefault:true);
-
     /// <summary>ADR-0073: <c>[RunsAfter]</c>/<c>[RunsBefore]</c>の対象は、このコンパイルのSystemでなければならない。</summary>
     internal static readonly DiagnosticDescriptor SystemOrderTargetMustBeSystem=new(
         id:"SYSGEN033",
@@ -226,7 +196,6 @@ internal static class GameSystemDiagnostics {
         category:Category,
         defaultSeverity:DiagnosticSeverity.Error,
         isEnabledByDefault:true);
-
     /// <summary>ADR-0073: 同じPhaseの中の<c>[RunsAfter]</c>/<c>[RunsBefore]</c>は循環してはならない。</summary>
     internal static readonly DiagnosticDescriptor SystemOrderCycle=new(
         id:"SYSGEN034",
@@ -235,7 +204,6 @@ internal static class GameSystemDiagnostics {
         category:Category,
         defaultSeverity:DiagnosticSeverity.Error,
         isEnabledByDefault:true);
-
     /// <summary>
     /// ADR-0073: Phaseの順は固定なので、後のPhaseのSystemの後・前のPhaseのSystemの前には置けない
     /// (逆向きの宣言は常に満たされるので何もしない)。
@@ -247,7 +215,6 @@ internal static class GameSystemDiagnostics {
         category:Category,
         defaultSeverity:DiagnosticSeverity.Error,
         isEnabledByDefault:true);
-
     internal static readonly DiagnosticDescriptor ParentRelationParameterInvalid=new(
         id:"SYSGEN036",
         title:"A Parent<T> parameter must be an 'in' parameter of an Update or Shutdown method, with T a non-nullable struct",
@@ -255,7 +222,6 @@ internal static class GameSystemDiagnostics {
         category:Category,
         defaultSeverity:DiagnosticSeverity.Error,
         isEnabledByDefault:true);
-
     internal static readonly DiagnosticDescriptor ParentRelationConflictsWithComponent=new(
         id:"SYSGEN037",
         title:"A method cannot read a component from the parent and also take or repeat it",
@@ -263,7 +229,6 @@ internal static class GameSystemDiagnostics {
         category:Category,
         defaultSeverity:DiagnosticSeverity.Error,
         isEnabledByDefault:true);
-
     internal static readonly DiagnosticDescriptor InputActionsMustBePassedByIn=new(
         id:"SYSGEN038",
         title:"An [InputActions] struct must be an 'in' parameter of an Update or Shutdown method",
@@ -271,7 +236,6 @@ internal static class GameSystemDiagnostics {
         category:Category,
         defaultSeverity:DiagnosticSeverity.Error,
         isEnabledByDefault:true);
-
     internal static readonly DiagnosticDescriptor EventParameterInvalid=new(
         id:"SYSGEN039",
         title:"An event parameter must be 'in TEvent' or 'in EventWriter<TEvent>' of an Update method, with TEvent a struct implementing IEvent",
@@ -279,7 +243,6 @@ internal static class GameSystemDiagnostics {
         category:Category,
         defaultSeverity:DiagnosticSeverity.Error,
         isEnabledByDefault:true);
-
     internal static readonly DiagnosticDescriptor EventConsumerCannotTakeEntities=new(
         id:"SYSGEN040",
         title:"A method that receives an event cannot also take components, an Entity or a Parent<T>",
@@ -287,7 +250,6 @@ internal static class GameSystemDiagnostics {
         category:Category,
         defaultSeverity:DiagnosticSeverity.Error,
         isEnabledByDefault:true);
-
     internal static readonly DiagnosticDescriptor EventReceivedBeforeItIsSent=new(
         id:"SYSGEN041",
         title:"An event is received in an earlier phase than the one that sends it",
@@ -295,7 +257,6 @@ internal static class GameSystemDiagnostics {
         category:Category,
         defaultSeverity:DiagnosticSeverity.Error,
         isEnabledByDefault:true);
-
     internal static readonly DiagnosticDescriptor EventNeverSent=new(
         id:"SYSGEN042",
         title:"An event is received but no system sends it",
@@ -303,7 +264,6 @@ internal static class GameSystemDiagnostics {
         category:Category,
         defaultSeverity:DiagnosticSeverity.Warning,
         isEnabledByDefault:true);
-
     internal static readonly DiagnosticDescriptor EngineServiceCannotBeMade=new(
         id:"SYSGEN043",
         title:"An [EngineService] class needs a constructor the generated loop can call",
@@ -311,7 +271,6 @@ internal static class GameSystemDiagnostics {
         category:Category,
         defaultSeverity:DiagnosticSeverity.Error,
         isEnabledByDefault:true);
-
     internal static readonly DiagnosticDescriptor SnapshotMustBeStatic=new(
         id:"SYSGEN044",
         title:"Snapshot state must have a static value codec",
@@ -326,7 +285,6 @@ internal static class GameSystemDiagnostics {
         category:Category,
         defaultSeverity:DiagnosticSeverity.Error,
         isEnabledByDefault:true);
-
     internal static void ReportAll(SourceProductionContext Context,GameSystemResult Result){
         foreach(var Diagnostic in Result.Diagnostics){
             Context.ReportDiagnostic(Diagnostic);

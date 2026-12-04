@@ -5,34 +5,34 @@ namespace AIGameEngine.Engine.Core;
 /// <summary>
 /// Unreal Enhanced Input形式の値モディファイアー。バインディングのデッドゾーンとスケールを適用した後、順番に処理する。
 /// </summary>
-public abstract record InputModifier {
+public abstract record InputModifier{
     public abstract InputValue Apply(InputValue Value);
 }
 /// <summary>選択した軸を反転する。</summary>
-public sealed record InputNegateModifier(bool X=true,bool Y=true):InputModifier {
+public sealed record InputNegateModifier(bool X=true,bool Y=true):InputModifier{
     public override InputValue Apply(InputValue Value)=>new(this.X?-Value.X:Value.X,this.Y?-Value.Y:Value.Y);
 }
 /// <summary>XとYを入れ替える（UnrealのSwizzle Input Axis Values。順序はYXZ）。たとえばキーを前方軸へ割り当てる場合に使う。</summary>
-public sealed record InputSwizzleModifier:InputModifier {
+public sealed record InputSwizzleModifier:InputModifier{
     public override InputValue Apply(InputValue Value)=>new(Value.Y,Value.X);
 }
 /// <summary>選択した軸を0にする（M0108）。XまたはYだけに使うマウス移動量を、UnrealのMouseX／MouseYのように扱う。</summary>
-public sealed record InputMaskModifier(bool X=false,bool Y=false):InputModifier {
+public sealed record InputMaskModifier(bool X=false,bool Y=false):InputModifier{
     public override InputValue Apply(InputValue Value)=>new(this.X?0:Value.X,this.Y?0:Value.Y);
 }
-public sealed record InputBinding(InputActionId ActionId,InputControl Control,IReadOnlyList<InputControl>?Chord=null,float DeadZone=0,float Scale=1,bool Reserved=false,IReadOnlyList<InputModifier>?Modifiers=null) {
+public sealed record InputBinding(InputActionId ActionId,InputControl Control,IReadOnlyList<InputControl>?Chord=null,float DeadZone=0,float Scale=1,bool Reserved=false,IReadOnlyList<InputModifier>?Modifiers=null){
     public IReadOnlyList<InputControl>RequiredControls=>this.Chord??[];
     public IReadOnlyList<InputModifier>ValueModifiers=>this.Modifiers??[];
 }
-public sealed record InputContext(InputContextId Id,string Name,int Priority,IReadOnlyList<InputBinding>Bindings) {
-    public bool InitiallyActive { get; init;}=true;
+public sealed record InputContext(InputContextId Id,string Name,int Priority,IReadOnlyList<InputBinding>Bindings){
+    public bool InitiallyActive{get;init;}=true;
 }
 public readonly record struct InputBindingOverride(InputContextId Context,InputActionId Action,InputControl Control);
-public sealed class InputActionMap(IReadOnlyList<InputContext>Contexts,IReadOnlySet<InputActionId>?ReservedActions=null) {
-    public IReadOnlyList<InputContext>Contexts { get;}=Contexts;
-    public IReadOnlySet<InputActionId>ReservedActions { get;}=ReservedActions??new HashSet<InputActionId>();
+public sealed class InputActionMap(IReadOnlyList<InputContext>Contexts,IReadOnlySet<InputActionId>?ReservedActions=null){
+    public IReadOnlyList<InputContext>Contexts{get;}=Contexts;
+    public IReadOnlySet<InputActionId>ReservedActions{get;}=ReservedActions??new HashSet<InputActionId>();
 }
-public sealed class InputServer {
+public sealed class InputServer{
     private Dictionary<InputContextId,InputContext>Contexts;
     private readonly Dictionary<InputContextId,InputContext>DefaultContexts;
     private Dictionary<(InputContextId Context,InputActionId Action),InputControl>Overrides=[];
@@ -51,12 +51,12 @@ public sealed class InputServer {
         this.Contexts=Map.Contexts.ToDictionary(static Context=>Context.Id);
         this.DefaultContexts=new(this.Contexts);
         this.ReservedActions=[.. Map.ReservedActions];
-        if(this.Contexts.Count!=Map.Contexts.Count){ throw new ArgumentException("Input context IDs must be unique.",nameof(Map)); }
+        if(this.Contexts.Count!=Map.Contexts.Count){throw new ArgumentException("Input context IDs must be unique.",nameof(Map));}
     }
     public IReadOnlyList<InputActionValue>CurrentFrame=>this.Frame;
     private readonly Dictionary<InputActionId,HoldClock>HoldClocks=[];
     /// <summary><see cref="ProcessEvents"/>の呼び出し回数（表示フレームごとに1回）を数える。保持時間は読み出し頻度によらず、各カウントにつき1回だけ進む。</summary>
-    public ulong FrameNumber { get;private set;}
+    public ulong FrameNumber{get;private set;}
     /// <summary>
     /// ボタンアクションの押下継続時間。<c>Button.HeldSeconds</c>用（M0108）。押下フレームでは0を返し、次の各押下フレームで
     /// <paramref name="DeltaSeconds"/>を加える。解放フレームでは押下時間全体（そのフレーム分を含む）を返す（UnrealのCompleted／Canceled時のElapsedSeconds）。
@@ -68,7 +68,7 @@ public sealed class InputServer {
             Clock=new HoldClock();
             this.HoldClocks[ActionId]=Clock;
         }
-        if(Clock.HasAnswer&&Clock.AnsweredFrame==this.FrameNumber){ return Clock.Answer; }
+        if(Clock.HasAnswer&&Clock.AnsweredFrame==this.FrameNumber){return Clock.Answer;}
         var Delta=float.IsFinite(DeltaSeconds)&&DeltaSeconds>0?DeltaSeconds:0;
         var Result=0f;
         if(Released){
@@ -80,12 +80,12 @@ public sealed class InputServer {
             if(Pressed||!Clock.Active){
                 Clock.Active=true;
                 Clock.Seconds=0;
-                if(!Released){ Result=0; }
-            } else if(!Released){
+                if(!Released){Result=0;}
+            }else if(!Released){
                 Clock.Seconds+=Delta;
                 Result=Clock.Seconds;
             }
-        } else if(!Released){
+        }else if(!Released){
             Clock.Active=false;
             Clock.Seconds=0;
         }
@@ -94,7 +94,7 @@ public sealed class InputServer {
         Clock.Answer=Result;
         return Result;
     }
-    private sealed class HoldClock {
+    private sealed class HoldClock{
         internal bool Active;
         internal float Seconds;
         internal bool HasAnswer;
@@ -131,17 +131,17 @@ public sealed class InputServer {
         var Context=this.Contexts.Values
             .Where(Context=>this.ActiveContexts.Contains(Context.Id)&&Context.Bindings.Any(Binding=>Binding.ActionId==ActionId))
             .OrderByDescending(static Context=>Context.Priority).ThenBy(static Context=>Context.Id.ToString(),StringComparer.Ordinal).FirstOrDefault();
-        if(Context is null){ return InputValue.Zero; }
+        if(Context is null){return InputValue.Zero;}
         float X=0;
         float Y=0;
         foreach(var Binding in Context.Bindings){
-            if(Binding.ActionId!=ActionId){ continue; }
+            if(Binding.ActionId!=ActionId){continue;}
             if(this.ActiveContexts.Count>1&&this.ResolveContext(Binding.Control)?.Id!=Context.Id){continue;}
-            if(!Binding.RequiredControls.All(Required=>this.ControlValues.Any(Pair=>Pair.Key.Control==Required&&!Pair.Value.IsZero))){ continue; }
+            if(!Binding.RequiredControls.All(Required=>this.ControlValues.Any(Pair=>Pair.Key.Control==Required&&!Pair.Value.IsZero))){continue;}
             var Raw=IsRelative(Binding.Control)
                 ?this.RelativeFrame.GetValueOrDefault(Binding.Control)
                 :this.ControlValues.Where(Pair=>Pair.Key.Control==Binding.Control).Select(static Pair=>Pair.Value).FirstOrDefault();
-            if(Raw.IsZero){ continue; }
+            if(Raw.IsZero){continue;}
             var Value=Transform(Raw,Binding);
             X+=Value.X;
             Y+=Value.Y;
@@ -161,7 +161,7 @@ public sealed class InputServer {
                 this.ReleaseDevice(EventValue);
                 continue;
             }
-            if(EventValue.Kind==InputEventKind.Connected){ continue; }
+            if(EventValue.Kind==InputEventKind.Connected){continue;}
             if(IsRelative(EventValue.Control)){
                 // 増分値はReadValue経由でのみ読み取り、保持状態にはならない。
                 var Sum=this.RelativeFrame.GetValueOrDefault(EventValue.Control);
@@ -169,22 +169,21 @@ public sealed class InputServer {
                 continue;
             }
             var Key=(EventValue.DeviceId,EventValue.Control);
-            if(EventValue.Kind==InputEventKind.Pressed&&this.ControlValues.TryGetValue(Key,out var Existing)&&!Existing.IsZero){ continue; }
+            if(EventValue.Kind==InputEventKind.Pressed&&this.ControlValues.TryGetValue(Key,out var Existing)&&!Existing.IsZero){continue;}
             var Raw=EventValue.Kind==InputEventKind.Released?InputValue.Zero:EventValue.Value;
-            if(Raw.IsZero){ this.ControlValues.Remove(Key); }else{ this.ControlValues[Key]=Raw; }
+            if(Raw.IsZero){this.ControlValues.Remove(Key);}else{this.ControlValues[Key]=Raw;}
             this.Evaluate(EventValue,Raw);
         }
     }
     public void SetContextActive(InputContextId ContextId,bool Active,MonotonicTimestamp Timestamp){
-        if(!this.Contexts.ContainsKey(ContextId)){ throw new KeyNotFoundException($"Unknown input context: {ContextId}"); }
+        if(!this.Contexts.ContainsKey(ContextId)){throw new KeyNotFoundException($"Unknown input context: {ContextId}");}
         this.Frame.Clear();
         if(Active){this.ConfiguredContexts.Add(ContextId);}else{this.ConfiguredContexts.Remove(ContextId);}
         if(!this.PreviousWorldContexts.Contains(ContextId)){this.ChangeContextActive(ContextId,Active,Timestamp);}
     }
-
     /// <summary>次の入力フレームにワールドが指定する状態。同じコンテキストを要求する Entity が複数ある場合は一つでも有効なら有効とする。</summary>
     public void StageWorldContext(string Name,bool Active){
-        InputContext? Match=null;
+        InputContext?Match=null;
         foreach(var Context in this.Contexts.Values){
             if(!string.Equals(Context.Name,Name,StringComparison.Ordinal)){continue;}
             if(Match!=null){throw new InvalidOperationException($"Input context name is ambiguous: {Name}");}
@@ -193,7 +192,6 @@ public sealed class InputServer {
         if(Match==null){throw new KeyNotFoundException($"Unknown input context: {Name}");}
         this.StagedWorldContexts[Match.Id]=Active||this.StagedWorldContexts.GetValueOrDefault(Match.Id);
     }
-
     private void ApplyWorldContexts(){
         if(this.StagedWorldContexts.Count==0&&this.PreviousWorldContexts.Count==0){return;}
         foreach(var Id in this.PreviousWorldContexts.Concat(this.StagedWorldContexts.Keys).Distinct().OrderBy(static Id=>Id.Value)){
@@ -204,10 +202,9 @@ public sealed class InputServer {
         this.PreviousWorldContexts.UnionWith(this.StagedWorldContexts.Keys);
         this.StagedWorldContexts.Clear();
     }
-
     private void ChangeContextActive(InputContextId ContextId,bool Active,MonotonicTimestamp Timestamp){
         if(Active){
-            if(!this.ActiveContexts.Add(ContextId)){ return; }
+            if(!this.ActiveContexts.Add(ContextId)){return;}
             var Activated=this.Contexts[ContextId];
             foreach(var Pair in this.ActiveActions.OrderBy(static Pair=>Pair.Key.ToString(),StringComparer.Ordinal).ToArray()){
                 var Previous=this.Contexts[Pair.Value.ContextId];
@@ -219,13 +216,13 @@ public sealed class InputServer {
             }
             return;
         }
-        if(!this.ActiveContexts.Remove(ContextId)){ return; }
+        if(!this.ActiveContexts.Remove(ContextId)){return;}
         foreach(var Pair in this.ActiveActions.Where(Pair=>Pair.Value.ContextId==ContextId).OrderBy(static Pair=>Pair.Key.ToString(),StringComparer.Ordinal).ToArray()){
             this.Frame.Add(new InputActionValue(Timestamp,default,Pair.Value.DeviceId,0,ContextId,Pair.Key,InputActionPhase.Canceled,Pair.Value.RawValue,InputValue.Zero,InputReleaseReason.ContextChanged));
             this.ActiveActions.Remove(Pair.Key);
         }
     }
-    private InputContext? ResolveContext(InputControl Control)=>this.Contexts.Values
+    private InputContext?ResolveContext(InputControl Control)=>this.Contexts.Values
         .Where(Context=>this.ActiveContexts.Contains(Context.Id)&&Context.Bindings.Any(Binding=>Binding.Control==Control||Binding.RequiredControls.Contains(Control)))
         .OrderByDescending(static Context=>Context.Priority).ThenBy(static Context=>Context.Id.ToString(),StringComparer.Ordinal).FirstOrDefault();
     public bool TryRebind(InputContextId ContextId,InputActionId ActionId,InputControl Control,out string Error){
@@ -233,13 +230,11 @@ public sealed class InputServer {
             .Append(new InputBindingOverride(ContextId,ActionId,Control));
         return this.TryApplyBindingOverrides(Updated,out Error);
     }
-
-    public InputBindingOverride[] GetBindingOverrides()=>this.Overrides
+    public InputBindingOverride[]GetBindingOverrides()=>this.Overrides
         .OrderBy(static Entry=>Entry.Key.Context.Value).ThenBy(static Entry=>Entry.Key.Action.Value)
         .Select(static Entry=>new InputBindingOverride(Entry.Key.Context,Entry.Key.Action,Entry.Value)).ToArray();
-
     /// <summary>完全な設定を適用する。省略したアクションは宣言時の割り当てへ戻す。</summary>
-    public bool TryApplyBindingOverrides(IEnumerable<InputBindingOverride> Bindings,out string Error){
+    public bool TryApplyBindingOverrides(IEnumerable<InputBindingOverride>Bindings,out string Error){
         ArgumentNullException.ThrowIfNull(Bindings);
         var Requested=new Dictionary<(InputContextId Context,InputActionId Action),InputControl>();
         foreach(var Entry in Bindings){
@@ -257,15 +252,14 @@ public sealed class InputServer {
         foreach(var Group in Requested.GroupBy(static Entry=>Entry.Key.Context)){
             var Context=Next[Group.Key];
             var Updated=Context.Bindings.Select(Binding=>Requested.TryGetValue((Group.Key,Binding.ActionId),out var Control)
-                ?Binding with { Control=Control }:Binding).ToArray();
+                ?Binding with{Control=Control}:Binding).ToArray();
             foreach(var Entry in Group){
                 if(Updated.Any(Binding=>Binding.ActionId!=Entry.Key.Action&&Binding.Control==Entry.Value)){
                     Error="Input binding collision.";return false;
                 }
             }
-            Next[Group.Key]=Context with { Bindings=Updated };
+            Next[Group.Key]=Context with{Bindings=Updated};
         }
-
         foreach(var Active in this.ActiveActions.OrderBy(static Entry=>Entry.Key.Value).ToArray()){
             var Key=(Active.Value.ContextId,Active.Key);
             if(this.Overrides.GetValueOrDefault(Key)==Requested.GetValueOrDefault(Key)){continue;}
@@ -280,7 +274,7 @@ public sealed class InputServer {
     }
     private void Evaluate(InputEvent EventValue,InputValue Raw){
         var Context=this.ResolveContext(EventValue.Control);
-        if(Context is null){ return; }
+        if(Context is null){return;}
         foreach(var Binding in Context.Bindings.Where(Binding=>Binding.Control==EventValue.Control||Binding.RequiredControls.Contains(EventValue.Control)).OrderBy(static Binding=>Binding.ActionId.ToString(),StringComparer.Ordinal)){
                 var BindingRaw=Binding.Control==EventValue.Control?Raw:this.ControlValues.Where(Pair=>Pair.Key.Control==Binding.Control).Select(static Pair=>Pair.Value).FirstOrDefault();
                 var ChordSatisfied=Binding.RequiredControls.All(Required=>this.ControlValues.Any(Pair=>Pair.Key.Control==Required&&!Pair.Value.IsZero));
@@ -295,13 +289,13 @@ public sealed class InputServer {
                     continue;
                 }
                 var Phase=WasActive?InputActionPhase.Performed:InputActionPhase.Started;
-                if(WasActive&&Active.Value==Value){ continue; }
+                if(WasActive&&Active.Value==Value){continue;}
                 this.ActiveActions[Binding.ActionId]=(Context.Id,EventValue.DeviceId,BindingRaw,Value);
                 this.Frame.Add(new InputActionValue(EventValue.Timestamp,EventValue.WindowId,EventValue.DeviceId,EventValue.Sequence,Context.Id,Binding.ActionId,Phase,BindingRaw,Value));
         }
     }
     private void ReleaseDevice(InputEvent EventValue){
-        foreach(var Key in this.ControlValues.Keys.Where(Key=>Key.DeviceId==EventValue.DeviceId).ToArray()){ this.ControlValues.Remove(Key); }
+        foreach(var Key in this.ControlValues.Keys.Where(Key=>Key.DeviceId==EventValue.DeviceId).ToArray()){this.ControlValues.Remove(Key);}
         foreach(var Pair in this.ActiveActions.Where(Pair=>Pair.Value.DeviceId==EventValue.DeviceId).OrderBy(static Pair=>Pair.Key.ToString(),StringComparer.Ordinal).ToArray()){
             this.Frame.Add(new InputActionValue(EventValue.Timestamp,EventValue.WindowId,EventValue.DeviceId,EventValue.Sequence,Pair.Value.ContextId,Pair.Key,InputActionPhase.Canceled,Pair.Value.RawValue,InputValue.Zero,EventValue.ReleaseReason==InputReleaseReason.None?InputReleaseReason.DeviceRemoved:EventValue.ReleaseReason));
             this.ActiveActions.Remove(Pair.Key);
@@ -309,24 +303,24 @@ public sealed class InputServer {
     }
     private static InputValue Transform(InputValue Raw,InputBinding Binding){
         var Value=TransformRaw(Raw,Binding);
-        foreach(var Modifier in Binding.ValueModifiers){ Value=Modifier.Apply(Value); }
+        foreach(var Modifier in Binding.ValueModifiers){Value=Modifier.Apply(Value);}
         return Value;
     }
     private static InputValue TransformRaw(InputValue Raw,InputBinding Binding){
         static float Apply(float Value,float DeadZone,float Scale){
             var Magnitude=Math.Abs(Value);
-            if(Magnitude<=DeadZone){ return 0; }
+            if(Magnitude<=DeadZone){return 0;}
             var Normalized=DeadZone>=1?0:(Magnitude-DeadZone)/(1-DeadZone);
             return MathF.CopySign(Normalized*Scale,Value);
         }
         if(Binding.Control.Kind is InputControlKind.Axis2D or InputControlKind.RelativeAxis2D){
             var Magnitude=MathF.Sqrt(Raw.X*Raw.X+Raw.Y*Raw.Y);
-            if(Magnitude<=Binding.DeadZone||Magnitude==0){ return InputValue.Zero; }
+            if(Magnitude<=Binding.DeadZone||Magnitude==0){return InputValue.Zero;}
             var Normalized=Binding.DeadZone>=1?0:(Magnitude-Binding.DeadZone)/(1-Binding.DeadZone);
             var Factor=Normalized*Binding.Scale/Magnitude;
             return new InputValue(Raw.X*Factor,Raw.Y*Factor);
         }
-        return Binding.Control.Kind switch {
+        return Binding.Control.Kind switch{
             InputControlKind.Button=>Raw.IsZero?InputValue.Zero:new InputValue(Binding.Scale,0),
             InputControlKind.Axis1D or InputControlKind.RelativeAxis1D=>new InputValue(Apply(Raw.X,Binding.DeadZone,Binding.Scale),0),
             _=>InputValue.Zero,

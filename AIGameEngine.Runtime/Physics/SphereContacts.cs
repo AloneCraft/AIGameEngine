@@ -1,10 +1,8 @@
 using AIGameEngine.Numerics;
 using Fixed128=AIGameEngine.Numerics.FixedScalar<AIGameEngine.Numerics.Q64_64>;
 using Fixed192=AIGameEngine.Numerics.FixedScalar<AIGameEngine.Numerics.Q96_96>;
-
 namespace AIGameEngine.Runtime.Physics;
-
-public enum SphereContactStatus : byte {
+public enum SphereContactStatus:byte{
     Separated,
     Touching,
     Overlapping,
@@ -12,12 +10,9 @@ public enum SphereContactStatus : byte {
     OutOfRange,
     InsufficientPrecision,
 }
-
-public enum SphereContactArithmetic : byte { Storage,WideFixed,WideBinary,LocalQ64_64 }
-
-public enum FixedSphereContactPrecision : byte { Q64_64,Q96_96 }
-
-public enum SphereContactPrecisionReason : byte {
+public enum SphereContactArithmetic:byte{Storage,WideFixed,WideBinary,LocalQ64_64}
+public enum FixedSphereContactPrecision:byte{Q64_64,Q96_96}
+public enum SphereContactPrecisionReason:byte{
     StorageProfile,
     StorageNeedsWiderArithmetic,
     ExactLocalGeometry,
@@ -26,19 +21,15 @@ public enum SphereContactPrecisionReason : byte {
     RetainedHighPrecision,
     ReturnedToLocalPrecision,
 }
-
 internal readonly record struct SphereContactPrecisionTransition(ulong Tick,ulong PairId,
     FixedSphereContactPrecision From,FixedSphereContactPrecision To,SphereContactPrecisionReason Reason);
-
 /// <summary>異なる保存型の球に対し、共通の固定小数点作業精度を選ぶ。</summary>
-public static class FixedSphereContact {
+public static class FixedSphereContact{
     internal readonly record struct Pair(
         Space<Fixed192>.Position Origin,Physics<Fixed192>.SphereCollider First,
         Space<Fixed192>.Position SecondCenter,Physics<Fixed192>.SphereCollider Second);
-
     internal readonly record struct LocalPair(
         Physics<Fixed128>.SphereCollider First,Space<Fixed128>.Position SecondCenter,Physics<Fixed128>.SphereCollider Second);
-
     /// <summary>通常の判定は Q64.64 で試し、厳密な変換ができない場合や境界付近は Q96.96 で再評価する。</summary>
     public static SphereContactStatus Evaluate<TFirst,TSecond,TFirstEncoding,TSecondEncoding>(
         in Space<TFirst>.Position FirstCenter,in Physics<TFirst>.SphereCollider First,
@@ -46,7 +37,7 @@ public static class FixedSphereContact {
         out Physics<Fixed192>.Contact Contact,out FixedSphereContactPrecision Precision,out SphereContactArithmetic Arithmetic)
         where TFirst:unmanaged where TSecond:unmanaged
         where TFirstEncoding:struct,ICoordinateEncoding<TFirst>
-        where TSecondEncoding:struct,ICoordinateEncoding<TSecond> {
+        where TSecondEncoding:struct,ICoordinateEncoding<TSecond>{
         Contact=default;
         Precision=FixedSphereContactPrecision.Q96_96;
         Arithmetic=SphereContactArithmetic.Storage;
@@ -54,10 +45,8 @@ public static class FixedSphereContact {
         var SecondStatus=Physics<Fixed192>.ConvertSphere<TSecond,TSecondEncoding,Fixed192>(SecondCenter,Second,out var B,out var RadiusB);
         var Conversion=(CoordinateConversionStatus)Math.Max((int)FirstStatus,(int)SecondStatus);
         if(Conversion!=CoordinateConversionStatus.Exact){return Physics<Fixed192>.FromConversionFailure(Conversion);}
-
         return Evaluate(new(A,new(RadiusA),B,new(RadiusB)),out Contact,out Precision,out Arithmetic,out _);
     }
-
     internal static SphereContactStatus Evaluate(in Pair Geometry,
         out Physics<Fixed192>.Contact Contact,out FixedSphereContactPrecision Precision,out SphereContactArithmetic Arithmetic,
         out SphereContactPrecisionReason Reason){
@@ -75,7 +64,6 @@ public static class FixedSphereContact {
         }
         return EvaluateWide(Geometry,out Contact,out Arithmetic);
     }
-
     internal static bool TryPrepareLocal(in Pair Geometry,out LocalPair Local){
         Local=default;
         // 広域の原点を先に切り離し、球の相対位置だけを狭い作業精度に変換する。
@@ -88,7 +76,6 @@ public static class FixedSphereContact {
         }
         return false;
     }
-
     internal static bool TryEvaluateLocal(in Space<Fixed192>.Position Origin,in LocalPair Local,
         out Physics<Fixed192>.Contact Contact,out SphereContactStatus Status){
         Contact=default;
@@ -98,10 +85,8 @@ public static class FixedSphereContact {
             &&(Status is SphereContactStatus.Separated or SphereContactStatus.InvalidGeometry
                 ||(Status is SphereContactStatus.Touching or SphereContactStatus.Overlapping&&TryRestoreContact(Origin,Candidate,out Contact)));
     }
-
     internal static SphereContactStatus EvaluateWide(in Pair Geometry,out Physics<Fixed192>.Contact Contact,out SphereContactArithmetic Arithmetic)=>
         Physics<Fixed192>.EvaluateSpheres<Fixed192>(Geometry.Origin,Geometry.First,Geometry.SecondCenter,Geometry.Second,out Contact,out Arithmetic);
-
     private static bool TryRestoreContact(in Space<Fixed192>.Position Origin,in Physics<Fixed128>.Contact Contact,
         out Physics<Fixed192>.Contact Wide){
         Wide=default;
@@ -116,13 +101,10 @@ public static class FixedSphereContact {
         return true;
     }
 }
-
-public static partial class Physics<T> where T:unmanaged {
+public static partial class Physics<T>where T:unmanaged{
     public readonly record struct SphereCollider(T Radius);
-
     /// <summary>接触面の中点と、第1球から第2球を向く法線。</summary>
     public readonly record struct Contact(Space<T>.Position Point,Space<T>.Vector3 Normal,T Penetration);
-
     /// <summary>異なる型で保持した二球を共通の作業精度で評価する。中心と半径は同じ参照系にそろえて渡す。</summary>
     public static SphereContactStatus EvaluateSpheresFrom<TFirst,TSecond,TFirstEncoding,TSecondEncoding,TWorkEncoding,TWorkMath>(
         in Space<TFirst>.Position FirstCenter,in Physics<TFirst>.SphereCollider First,
@@ -132,7 +114,7 @@ public static partial class Physics<T> where T:unmanaged {
         where TFirstEncoding:struct,ICoordinateEncoding<TFirst>
         where TSecondEncoding:struct,ICoordinateEncoding<TSecond>
         where TWorkEncoding:struct,ICoordinateEncoding<T>
-        where TWorkMath:struct,IScalarMath<T> {
+        where TWorkMath:struct,IScalarMath<T>{
         var FirstStatus=ConvertSphere<TFirst,TFirstEncoding,TWorkEncoding>(FirstCenter,First,out var A,out var RadiusA);
         var SecondStatus=ConvertSphere<TSecond,TSecondEncoding,TWorkEncoding>(SecondCenter,Second,out var B,out var RadiusB);
         var Status=(CoordinateConversionStatus)Math.Max((int)FirstStatus,(int)SecondStatus);
@@ -143,41 +125,36 @@ public static partial class Physics<T> where T:unmanaged {
         Arithmetic=SphereContactArithmetic.Storage;
         return FromConversionFailure(Status);
     }
-
-    internal static SphereContactStatus FromConversionFailure(CoordinateConversionStatus Status)=>Status switch {
+    internal static SphereContactStatus FromConversionFailure(CoordinateConversionStatus Status)=>Status switch{
         CoordinateConversionStatus.NonFinite=>SphereContactStatus.InvalidGeometry,
         CoordinateConversionStatus.OutOfRange=>SphereContactStatus.OutOfRange,
         _=>SphereContactStatus.InsufficientPrecision,
     };
-
     internal static CoordinateConversionStatus ConvertSphere<TSource,TSourceEncoding,TWorkEncoding>(
         in Space<TSource>.Position Center,in Physics<TSource>.SphereCollider Shape,out Space<T>.Position Point,out T Radius)
         where TSource:unmanaged
         where TSourceEncoding:struct,ICoordinateEncoding<TSource>
-        where TWorkEncoding:struct,ICoordinateEncoding<T> {
+        where TWorkEncoding:struct,ICoordinateEncoding<T>{
         var PositionStatus=Space<TSource>.ConvertPosition<T,TSourceEncoding,TWorkEncoding>(Center,out Point);
         var RadiusStatus=Space<TSource>.ConvertScalar<T,TSourceEncoding,TWorkEncoding>(Shape.Radius,out Radius);
-        return (CoordinateConversionStatus)Math.Max((int)PositionStatus,(int)RadiusStatus);
+        return(CoordinateConversionStatus)Math.Max((int)PositionStatus,(int)RadiusStatus);
     }
-
     /// <summary>同じ参照系の二球を評価する。接触位置は入力と同じ参照系で返す。</summary>
     public static SphereContactStatus EvaluateSpheres<TMath>(
         in Space<T>.Position FirstCenter,in SphereCollider First,
         in Space<T>.Position SecondCenter,in SphereCollider Second,out Contact Result)
         where TMath:struct,IScalarMath<T> =>
         EvaluateSpheres<TMath>(FirstCenter,First,SecondCenter,Second,out Result,out _);
-
     /// <summary>判定に広い整数演算を使った場合も、入出力は同じ座標型を使う。</summary>
     public static SphereContactStatus EvaluateSpheres<TMath>(
         in Space<T>.Position FirstCenter,in SphereCollider First,
         in Space<T>.Position SecondCenter,in SphereCollider Second,out Contact Result,out SphereContactArithmetic Arithmetic)
         where TMath:struct,IScalarMath<T> =>
         EvaluateSpheres<TMath>(FirstCenter,First,SecondCenter,Second,out Result,out Arithmetic,AllowWide:true);
-
     internal static SphereContactStatus EvaluateSpheres<TMath>(
         in Space<T>.Position FirstCenter,in SphereCollider First,in Space<T>.Position SecondCenter,in SphereCollider Second,
         out Contact Result,out SphereContactArithmetic Arithmetic,bool AllowWide)
-        where TMath:struct,IScalarMath<T> {
+        where TMath:struct,IScalarMath<T>{
         Result=default;
         Arithmetic=SphereContactArithmetic.Storage;
         var Zero=TMath.Zero;
@@ -186,13 +163,11 @@ public static partial class Physics<T> where T:unmanaged {
             ||!IsFinitePosition<TMath>(FirstCenter)||!IsFinitePosition<TMath>(SecondCenter)){
             return SphereContactStatus.InvalidGeometry;
         }
-
         if(!Space<T>.TryRelativeTo<TMath>(SecondCenter,FirstCenter,out var Delta)
             ||!Space<T>.TryLengthAndDirection<TMath>(Delta,out var Distance,out var Normal)){
             return AllowWide?EvaluateWideSpheres<TMath>(FirstCenter,First,SecondCenter,Second,out Result,out Arithmetic)
                 :SphereContactStatus.InsufficientPrecision;
         }
-
         var FirstIsLarger=TMath.Compare(First.Radius,Second.Radius)>=0;
         var Large=FirstIsLarger?First.Radius:Second.Radius;
         var Small=FirstIsLarger?Second.Radius:First.Radius;
@@ -224,18 +199,17 @@ public static partial class Physics<T> where T:unmanaged {
         }
         return Ordering==0?SphereContactStatus.Touching:SphereContactStatus.Overlapping;
     }
-
     private static bool TryEvaluateBinarySpheres<TMath>(in Space<T>.Position First,T FirstRadius,
         in Space<T>.Position Second,T SecondRadius,out Contact Result,out SphereContactStatus Status)
-        where TMath:struct,IScalarMath<T> {
+        where TMath:struct,IScalarMath<T>{
         Result=default;
         Status=SphereContactStatus.OutOfRange;
-        ReadOnlySpan<T> Values=stackalloc T[]{First.R,First.U,First.F,Second.R,Second.U,Second.F,FirstRadius,SecondRadius};
-        Span<(long Significand,int Exponent)> Parts=stackalloc (long,int)[Values.Length];
+        ReadOnlySpan<T>Values=stackalloc T[]{First.R,First.U,First.F,Second.R,Second.U,Second.F,FirstRadius,SecondRadius};
+        Span<(long Significand,int Exponent)>Parts=stackalloc(long,int)[Values.Length];
         var CommonExponent=int.MaxValue;
         for(var Index=0;Index<Values.Length;Index++){
             if(!TMath.TryReadBinaryParts(Values[Index],out var Significand,out var Exponent)
-                ||Significand<=-(1L<<53)||Significand>=1L<<53||Exponent is < -1126 or > 971){return false;}
+                ||Significand<=-(1L<<53)||Significand>=1L<<53||Exponent is<-1126 or>971){return false;}
             Parts[Index]=(Significand,Exponent);
             if(Significand!=0){CommonExponent=Math.Min(CommonExponent,Exponent);}
         }
@@ -249,7 +223,6 @@ public static partial class Physics<T> where T:unmanaged {
         var Squared=R*R+U*U+F*F;
         var Difference=Radius*Radius-Squared;
         if(Difference.Sign<0){Status=SphereContactStatus.Separated;return true;}
-
         if(Squared.IsZero){
             if(TryBinaryRatio<TMath>(Radius,WideBinaryInteger.One,CommonExponent,out var Depth)
                 &&TryBinaryRatio<TMath>((AU<<1)+RadiusDifference,WideBinaryInteger.FromInt64(2),CommonExponent,out var Up)){
@@ -258,7 +231,6 @@ public static partial class Physics<T> where T:unmanaged {
             }
             return true;
         }
-
         var Touching=Difference.IsZero;
         // 半径差の項を加えて接触点を求めるため、半径が中心間距離より大きい場合は平方根の小数部を増やす。
         var Guard=64+Math.Max(0,Radius.GetBitLength()-(Squared.GetBitLength()+1)/2);
@@ -274,52 +246,45 @@ public static partial class Physics<T> where T:unmanaged {
         Result=new(new(PointR,PointU,PointF),new(NormalR,NormalU,NormalF),Penetration);
         Status=Touching?SphereContactStatus.Touching:SphereContactStatus.Overlapping;
         return true;
-
-        static WideBinaryInteger Align((long Significand,int Exponent) Part,int Exponent)=>
+        static WideBinaryInteger Align((long Significand,int Exponent)Part,int Exponent)=>
             Part.Significand==0?WideBinaryInteger.Zero:WideBinaryInteger.FromInt64(Part.Significand)<<(Part.Exponent-Exponent);
     }
-
     private static bool TryBinaryContactAxis<TMath>(WideBinaryInteger CentreSum,WideBinaryInteger Delta,
         WideBinaryInteger RadiusDifference,WideBinaryInteger Root,int Exponent,int Guard,out T Point,out T Normal)
-        where TMath:struct,IScalarMath<T> {
+        where TMath:struct,IScalarMath<T>{
         Normal=default;
         // 中心の中点と半径差の項を広い整数で合成してから、接触点だけを保存型へ戻す。
         var Numerator=CentreSum*Root+((RadiusDifference*Delta)<<Guard);
         return TryBinaryRatio<TMath>(Numerator,Root<<1,Exponent,out Point)
             &&TryBinaryRatio<TMath>(Delta,Root,Guard,out Normal);
     }
-
     private static bool TryBinaryRatio<TMath>(WideBinaryInteger Numerator,WideBinaryInteger Denominator,int Exponent,out T Result)
-        where TMath:struct,IScalarMath<T> {
+        where TMath:struct,IScalarMath<T>{
         if(Numerator.IsZero){Result=TMath.Zero;return true;}
         var Shift=60+Denominator.GetBitLength()-Numerator.GetBitLength();
         var Quotient=Shift>=0?WideBinaryInteger.Divide(Numerator,Denominator,Shift)
-            :WideBinaryInteger.Divide(Numerator,Denominator<< -Shift,0);
+            :WideBinaryInteger.Divide(Numerator,Denominator<<-Shift,0);
         return TMath.TryCreateFromBinaryParts(Quotient.ToInt64(),Exponent-Shift,out Result);
     }
-
-    private static class FixedComparison<TMath> where TMath:struct,IScalarMath<T> {
+    private static class FixedComparison<TMath>where TMath:struct,IScalarMath<T>{
         internal static readonly T Quantum=TMath.TryCreateFixedInteger(WideFixedInteger.One,out var Unit)?Unit:default;
     }
-
-    private static bool NeedsWideComparison<TMath>(T Distance,T Gap,T Small) where TMath:struct,IScalarMath<T> {
+    private static bool NeedsWideComparison<TMath>(T Distance,T Gap,T Small)where TMath:struct,IScalarMath<T>{
         if(TMath.FixedFractionBits<0){return false;}
         var Quantum=FixedComparison<TMath>.Quantum;
         var Magnitude=Max<TMath>(Distance,TMath.One);
         // 距離を正規化するときの3軸の除算・長さ・再スケーリングの丸めを含む幅。
-        return !TMath.TryMultiply(Magnitude,Quantum,out var Width)||IsWithinRoundoff<TMath>(Gap,Small,Width);
+        return!TMath.TryMultiply(Magnitude,Quantum,out var Width)||IsWithinRoundoff<TMath>(Gap,Small,Width);
     }
-
-    private static bool IsWithinRoundoff<TMath>(T Gap,T Small,T Width) where TMath:struct,IScalarMath<T> {
+    private static bool IsWithinRoundoff<TMath>(T Gap,T Small,T Width)where TMath:struct,IScalarMath<T>{
         if(!TMath.TrySubtract(Gap,Small,out var Boundary)
             ||!TMath.TryAdd(Width,Width,out Width)||!TMath.TryAdd(Width,Width,out Width)
             ||!TMath.TryAdd(Width,Width,out Width)||!TMath.TrySubtract(TMath.Zero,Width,out var Lower)){return true;}
         return TMath.Compare(Boundary,Lower)>=0&&TMath.Compare(Boundary,Width)<=0;
     }
-
     private static SphereContactStatus EvaluateWideSpheres<TMath>(in Space<T>.Position First,in SphereCollider FirstShape,
         in Space<T>.Position Second,in SphereCollider SecondShape,out Contact Result,out SphereContactArithmetic Arithmetic)
-        where TMath:struct,IScalarMath<T> {
+        where TMath:struct,IScalarMath<T>{
         Result=default;
         Arithmetic=SphereContactArithmetic.Storage;
         var Fraction=TMath.FixedFractionBits;
@@ -343,7 +308,6 @@ public static partial class Physics<T> where T:unmanaged {
         var Squared=R*R+U*U+F*F;
         var Ordering=Squared.CompareTo(RadiusSum*RadiusSum);
         if(Ordering>0){return SphereContactStatus.Separated;}
-
         var Touching=Ordering==0;
         var Depth=Touching?default:RadiusSum-WideFixedInteger.SquareRoot(Squared,0);
         if(!Touching&&Depth.IsZero){return SphereContactStatus.InsufficientPrecision;}
@@ -355,7 +319,6 @@ public static partial class Physics<T> where T:unmanaged {
             Result=new(new(First.R,PositionU,First.F),new(TMath.Zero,TMath.One,TMath.Zero),Penetration);
             return SphereContactStatus.Overlapping;
         }
-
         // 最大192ビットの半径を法線に掛けるので、法線に196ビットの小数部を確保する。
         const int GuardBits=196;
         // 二乗が厳密に一致した場合、中心距離は半径和。拡張した距離も丸めずに求められる。
@@ -368,9 +331,8 @@ public static partial class Physics<T> where T:unmanaged {
         Result=new(new(PointR,PointU,PointF),new(NormalR,NormalU,NormalF),Penetration);
         return Touching?SphereContactStatus.Touching:SphereContactStatus.Overlapping;
     }
-
     private static bool TryWideContactAxis<TMath>(WideFixedInteger Center,WideFixedInteger Delta,WideFixedInteger RadiusDifference,
-        WideFixedInteger Root,int Fraction,int GuardBits,out T Position,out T Direction) where TMath:struct,IScalarMath<T> {
+        WideFixedInteger Root,int Fraction,int GuardBits,out T Position,out T Direction)where TMath:struct,IScalarMath<T>{
         Direction=default;
         var WideDirection=WideFixedInteger.Divide(Delta,Root,2*GuardBits);
         // 点は中心間の中点 + (半径差 / 2) × 法線。
@@ -379,11 +341,9 @@ public static partial class Physics<T> where T:unmanaged {
         return TMath.TryCreateFixedInteger(Point,out Position)
             &&TMath.TryCreateFixedInteger(WideFixedInteger.Divide(Delta,Root,Fraction+GuardBits),out Direction);
     }
-
     private static bool IsContactIndeterminate<TMath>(in Space<T>.Position First,in Space<T>.Position Second,
-        in Space<T>.Vector3 Normal,T DistanceSpacing,T Large,T Small,T Gap) where TMath:struct,IScalarMath<T> {
+        in Space<T>.Vector3 Normal,T DistanceSpacing,T Large,T Small,T Gap)where TMath:struct,IScalarMath<T>{
         if(TMath.Compare(DistanceSpacing,TMath.Zero)==0){return false;}
-
         // 接触法線に直交する座標の丸めは、距離に対して一次の誤差を生まない。
         var Spacing=Max<TMath>(DistanceSpacing,TMath.SpacingAt(Large));
         Spacing=Max<TMath>(Spacing,ProjectedSpacing<TMath>(First.R,Second.R,Normal.R));
@@ -393,21 +353,17 @@ public static partial class Physics<T> where T:unmanaged {
             &&TMath.TrySubtract(TMath.Zero,Spacing,out var Lower)
             &&TMath.Compare(FromBoundary,Lower)>=0&&TMath.Compare(FromBoundary,Spacing)<=0;
     }
-
-    private static T ProjectedSpacing<TMath>(T First,T Second,T Direction) where TMath:struct,IScalarMath<T> {
+    private static T ProjectedSpacing<TMath>(T First,T Second,T Direction)where TMath:struct,IScalarMath<T>{
         var Spacing=Max<TMath>(TMath.SpacingAt(First),TMath.SpacingAt(Second));
         if(TMath.Compare(Direction,TMath.Zero)<0&&!TMath.TrySubtract(TMath.Zero,Direction,out Direction)){return Spacing;}
         return TMath.TryMultiply(Spacing,Direction,out var Projected)?Projected:Spacing;
     }
-
-    private static T Max<TMath>(T Left,T Right) where TMath:struct,IScalarMath<T> =>TMath.Compare(Left,Right)>=0?Left:Right;
-
-    private static bool IsFinitePosition<TMath>(in Space<T>.Position Position) where TMath:struct,IScalarMath<T> =>
+    private static T Max<TMath>(T Left,T Right)where TMath:struct,IScalarMath<T> =>TMath.Compare(Left,Right)>=0?Left:Right;
+    private static bool IsFinitePosition<TMath>(in Space<T>.Position Position)where TMath:struct,IScalarMath<T> =>
         TMath.IsFinite(Position.R)&&TMath.IsFinite(Position.U)&&TMath.IsFinite(Position.F);
-
     private static bool TryContact<TMath>(
         in Space<T>.Position Center,T Radius,Space<T>.Vector3 Normal,T Distance,T Penetration,out Contact Result)
-        where TMath:struct,IScalarMath<T> {
+        where TMath:struct,IScalarMath<T>{
         Result=default;
         var Zero=TMath.Zero;
         var One=TMath.One;
@@ -420,8 +376,7 @@ public static partial class Physics<T> where T:unmanaged {
         Result=new Contact(new(R,U,F),Normal,Penetration);
         return true;
     }
-
-    private static bool TryOffset<TMath>(T Center,T Normal,T Offset,out T Point) where TMath:struct,IScalarMath<T> {
+    private static bool TryOffset<TMath>(T Center,T Normal,T Offset,out T Point)where TMath:struct,IScalarMath<T>{
         Point=default;
         return TMath.TryMultiply(Normal,Offset,out var Shift)&&TMath.TryAdd(Center,Shift,out Point);
     }

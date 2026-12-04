@@ -2,7 +2,7 @@ using System.Numerics;
 using AIGameEngine.Engine.Rendering.Server;
 namespace AIGameEngine.Engine.Rendering.View;
 /// <summary>L5 互換エントリーポイントでビュー方針を選び、値を所有する L4 入力を送信する。</summary>
-public static class RenderServerViewExtensions {
+public static class RenderServerViewExtensions{
     public static void SetCamera(this RenderServer Server,in RenderCamera Camera,float AspectRatioOverride=0f){
         ArgumentNullException.ThrowIfNull(Server);
         Server.SetViewSource(RenderViewPolicy.FromCameraSource(Camera,AspectRatioOverride));

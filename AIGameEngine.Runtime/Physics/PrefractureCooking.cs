@@ -2,9 +2,7 @@ using System.Text;
 using System.Text.Json;
 using System.Security.Cryptography;
 using AIGameEngine.Engine.Core.Geometry;
-
 namespace AIGameEngine.Runtime.Physics;
-
 /// <summary>
 /// 閉じた凸形状の元形状を分割する方法（ADR-0078/M0113）。<see cref="ClusterCount"/> は破片をまとめる最上位クラスターの数。0 なら √
 /// <see cref="FragmentCount"/> に最も近い整数を選び、1 なら階層を作らない。<see cref="ClusterLevels"/>（M0124、1～4、UE Geometry
@@ -16,8 +14,7 @@ public readonly record struct PrefractureCookSettings(
     /// <summary>調理処理が作成するクラスター階層の最大段数。</summary>
     public const int MaximumClusterLevels=4;
 }
-
-public sealed class FractureMesh {
+public sealed class FractureMesh{
     /// <summary>元形状の表面にある三角形の材質スロット。</summary>
     public const byte OuterSlot=0;
     /// <summary>ボロノイ分割面（元形状の内側、UE の interior material）にある三角形の材質スロット。</summary>
@@ -25,7 +22,6 @@ public sealed class FractureMesh {
     private readonly Logical.Vector3[]VertexStorage;
     private readonly int[]IndexStorage;
     private readonly byte[]SlotStorage;
-
     internal FractureMesh(IReadOnlyList<Logical.Vector3>Vertices,IReadOnlyList<int>Indices,IReadOnlyList<byte>?Slots=null){
         ArgumentNullException.ThrowIfNull(Vertices);
         ArgumentNullException.ThrowIfNull(Indices);
@@ -44,7 +40,6 @@ public sealed class FractureMesh {
             }
         }
     }
-
     public IReadOnlyList<Logical.Vector3>Vertices=>this.VertexStorage;
     public IReadOnlyList<int>Indices=>this.IndexStorage;
     /// <summary>各三角形の材質スロット（<see cref="OuterSlot"/> または <see cref="InteriorSlot"/>）。</summary>
@@ -57,16 +52,13 @@ public sealed class FractureMesh {
         }
         return SixVolume/LogicalScalar.FromInt64(6);
     }
-
     public bool IsClosedManifold(){
         return this.TryGetTopologyError(out _);
     }
-
     internal bool TryGetTopologyError(out string Error)=>ClosedTriangleTopology.TryValidate(
         this.VertexStorage.Length,this.IndexStorage,(A,B,C)=>!Logical.Vector3.Cross(
             this.VertexStorage[B]-this.VertexStorage[A],this.VertexStorage[C]-this.VertexStorage[A]).LengthSquared.IsZero,out Error);
 }
-
 /// <summary>
 /// <c>.cgefracture</c> アーティファクト形式（L6、ADR-0078/M0113/M0124）。リトルエンディアンで、すべてのスカラーは16バイトの Q64.64
 /// <see cref="LogicalScalar"/>、文字列は7ビット長付き UTF-8。バージョン3（<c>CGEFRAC3</c>）は、ソースハッシュ、シード、密度、面積あたりの強度、破片数、
@@ -75,7 +67,7 @@ public sealed class FractureMesh {
 /// 作り直せる生成物なので、読み書きともバージョン3だけを扱い、旧版は拒否して cook し直す（ADR-0098 §5 の C）。読み込み時に切り詰め、末尾の余分なデータ、
 /// 範囲外の値、非正規形式を検出した場合は例外を投げずに拒否する。
 /// </summary>
-public static class PrefractureArtifact {
+public static class PrefractureArtifact{
     private static ReadOnlySpan<byte>Magic=>"CGEFRAC3"u8;
     private static readonly UTF8Encoding StrictUtf8=new(false,true);
     /// <summary><see cref="Write"/> が書き込み、<see cref="TryRead(Stream,out PrefractureAsset?,out string)"/> が読むただ一つのバージョン。</summary>
@@ -84,16 +76,15 @@ public static class PrefractureArtifact {
     private const int MaximumFragments=256;
     private const int MaximumVerticesPerFragment=65_536;
     private const int MaximumIndicesPerFragment=1_000_000;
-
     public static void Write(Stream Output,PrefractureAsset Asset){
         ArgumentNullException.ThrowIfNull(Output);
         ArgumentNullException.ThrowIfNull(Asset);
         if(string.IsNullOrWhiteSpace(Asset.SourceHash)||!Asset.IsCanonicalArtifact()
-            ||Asset.Fragments.Count is <2 or >MaximumFragments
+            ||Asset.Fragments.Count is<2 or>MaximumFragments
             ||Asset.Sites.Count!=Asset.Fragments.Count||Asset.Clusters.Count!=Asset.Fragments.Count){
             throw new ArgumentException("Prefracture asset is not canonical.",nameof(Asset));
         }
-        if(Asset.ClusterLevelCount is <1 or >PrefractureCookSettings.MaximumClusterLevels){ throw new ArgumentException("Prefracture asset has an unsupported number of cluster levels.",nameof(Asset)); }
+        if(Asset.ClusterLevelCount is<1 or>PrefractureCookSettings.MaximumClusterLevels){throw new ArgumentException("Prefracture asset has an unsupported number of cluster levels.",nameof(Asset));}
         using BinaryWriter Writer=new(Output,Encoding.UTF8,true);
         Writer.Write(Magic);
         Writer.Write(Version);
@@ -111,12 +102,12 @@ public static class PrefractureArtifact {
             WriteVector(Writer,Fragment.LocalCenter);
             WriteScalar(Writer,Fragment.Mass);
             WriteVector(Writer,Asset.Sites[Index]);
-            for(var Level=0;Level<Asset.ClusterLevelCount;Level++){ Writer.Write(Asset.ClusterOf(Index,Level)); }
+            for(var Level=0;Level<Asset.ClusterLevelCount;Level++){Writer.Write(Asset.ClusterOf(Index,Level));}
             Writer.Write(Mesh.Vertices.Count);
-            foreach(var Vertex in Mesh.Vertices){ WriteVector(Writer,Vertex); }
+            foreach(var Vertex in Mesh.Vertices){WriteVector(Writer,Vertex);}
             Writer.Write(Mesh.Indices.Count);
-            foreach(var MeshIndex in Mesh.Indices){ Writer.Write(MeshIndex); }
-            foreach(var Slot in Mesh.Slots){ Writer.Write(Slot); }
+            foreach(var MeshIndex in Mesh.Indices){Writer.Write(MeshIndex);}
+            foreach(var Slot in Mesh.Slots){Writer.Write(Slot);}
         }
         Writer.Write(Asset.Bonds.Count);
         foreach(var Bond in Asset.Bonds){
@@ -126,59 +117,57 @@ public static class PrefractureArtifact {
             WriteScalar(Writer,Bond.Strength);
         }
     }
-
     /// <summary><see cref="Write"/> が書き込むバイト列。同じアセットからは常に同じバイト列が得られる。</summary>
     public static byte[]ToBytes(PrefractureAsset Asset){
         using MemoryStream Stream=new();
         Write(Stream,Asset);
         return Stream.ToArray();
     }
-
     public static bool TryRead(Stream Input,out PrefractureAsset?Asset,out string Error){
         ArgumentNullException.ThrowIfNull(Input);
         Asset=null;
         Error=string.Empty;
-        try {
+        try{
             Span<byte>MagicBytes=stackalloc byte[Magic.Length];
             Input.ReadExactly(MagicBytes);
-            if(!MagicBytes.SequenceEqual(Magic)){ throw new InvalidDataException(); }
+            if(!MagicBytes.SequenceEqual(Magic)){throw new InvalidDataException();}
             using BinaryReader Reader=new(Input,Encoding.UTF8,true);
-            if(Reader.ReadInt32()!=Version){ throw new InvalidDataException(); }
+            if(Reader.ReadInt32()!=Version){throw new InvalidDataException();}
             var SourceHash=ReadString(Reader);
-            if(string.IsNullOrWhiteSpace(SourceHash)){ throw new InvalidDataException(); }
+            if(string.IsNullOrWhiteSpace(SourceHash)){throw new InvalidDataException();}
             var Seed=Reader.ReadInt32();
             var Density=ReadScalar(Reader);
             var StrengthPerArea=ReadScalar(Reader);
-            if(Density<LogicalScalar.Zero||StrengthPerArea<LogicalScalar.Zero){ throw new InvalidDataException(); }
+            if(Density<LogicalScalar.Zero||StrengthPerArea<LogicalScalar.Zero){throw new InvalidDataException();}
             var FragmentCount=ReadCount(Reader,2,MaximumFragments);
             var Levels=ReadCount(Reader,1,PrefractureCookSettings.MaximumClusterLevels);
             var SubClusters=new int[Levels-1][];
-            for(var Level=0;Level<SubClusters.Length;Level++){ SubClusters[Level]=new int[FragmentCount]; }
+            for(var Level=0;Level<SubClusters.Length;Level++){SubClusters[Level]=new int[FragmentCount];}
             var Fragments=new FractureFragment[FragmentCount];
             var Meshes=new FractureMesh[FragmentCount];
             var Shapes=new PhysicsShapeAsset[FragmentCount];
             var Sites=new Logical.Vector3[FragmentCount];
             var Clusters=new int[FragmentCount];
             for(var FragmentIndex=0;FragmentIndex<FragmentCount;FragmentIndex++){
-                if(Reader.ReadInt32()!=FragmentIndex){ throw new InvalidDataException(); }
+                if(Reader.ReadInt32()!=FragmentIndex){throw new InvalidDataException();}
                 var ShapeId=ReadString(Reader);
                 var Center=ReadVector(Reader);
                 var Mass=ReadScalar(Reader);
-                if(Mass<=LogicalScalar.Zero){ throw new InvalidDataException(); }
+                if(Mass<=LogicalScalar.Zero){throw new InvalidDataException();}
                 Sites[FragmentIndex]=ReadVector(Reader);
                 Clusters[FragmentIndex]=Reader.ReadInt32();
-                foreach(var Level in SubClusters){ Level[FragmentIndex]=Reader.ReadInt32(); }
+                foreach(var Level in SubClusters){Level[FragmentIndex]=Reader.ReadInt32();}
                 var VertexCount=ReadCount(Reader,4,MaximumVerticesPerFragment);
                 var Vertices=new Logical.Vector3[VertexCount];
-                for(var VertexIndex=0;VertexIndex<VertexCount;VertexIndex++){ Vertices[VertexIndex]=ReadVector(Reader); }
+                for(var VertexIndex=0;VertexIndex<VertexCount;VertexIndex++){Vertices[VertexIndex]=ReadVector(Reader);}
                 var IndexCount=ReadCount(Reader,12,MaximumIndicesPerFragment);
-                if(IndexCount%3!=0){ throw new InvalidDataException(); }
+                if(IndexCount%3!=0){throw new InvalidDataException();}
                 var Indices=new int[IndexCount];
-                for(var MeshIndex=0;MeshIndex<IndexCount;MeshIndex++){ Indices[MeshIndex]=Reader.ReadInt32(); }
+                for(var MeshIndex=0;MeshIndex<IndexCount;MeshIndex++){Indices[MeshIndex]=Reader.ReadInt32();}
                 var Slots=Reader.ReadBytes(IndexCount/3);
-                if(Slots.Length!=IndexCount/3){ throw new EndOfStreamException(); }
+                if(Slots.Length!=IndexCount/3){throw new EndOfStreamException();}
                 var Mesh=new FractureMesh(Vertices,Indices,Slots);
-                if(!Mesh.IsClosedManifold()){ throw new InvalidDataException(); }
+                if(!Mesh.IsClosedManifold()){throw new InvalidDataException();}
                 Fragments[FragmentIndex]=new FractureFragment(FragmentIndex,ShapeId,Center,Mass);
                 Meshes[FragmentIndex]=Mesh;
                 Shapes[FragmentIndex]=PhysicsShapeAsset.CreateConvexPolyhedron(ShapeId,Vertices,Indices);
@@ -197,53 +186,45 @@ public static class PrefractureArtifact {
                 Meshes=Meshes,CollisionShapes=Shapes,Sites=Sites,Clusters=Clusters,SubClusters=SubClusters,
                 Density=Density,BondStrengthPerArea=StrengthPerArea,
             };
-            if(!Candidate.IsCanonicalArtifact()||Input.ReadByte()!=-1){ throw new InvalidDataException(); }
+            if(!Candidate.IsCanonicalArtifact()||Input.ReadByte()!=-1){throw new InvalidDataException();}
             Asset=Candidate;
             return true;
-        }
-        catch(Exception Exception)when(Exception is EndOfStreamException or IOException or InvalidDataException
+        }catch(Exception Exception)when(Exception is EndOfStreamException or IOException or InvalidDataException
             or DecoderFallbackException or ArgumentException or OverflowException){
             Asset=null;
             Error="Prefracture artifact is truncated, malformed, or non-canonical.";
             return false;
         }
     }
-
     /// <summary><paramref name="Bytes"/> を読み込む（<see cref="TryRead(Stream,out PrefractureAsset?,out string)"/> を参照）。</summary>
     public static bool TryRead(byte[]Bytes,out PrefractureAsset?Asset,out string Error){
         ArgumentNullException.ThrowIfNull(Bytes);
         using MemoryStream Stream=new(Bytes,false);
         return TryRead(Stream,out Asset,out Error);
     }
-
     private static int ReadCount(BinaryReader Reader,int Minimum,int Maximum){
         int Count=Reader.ReadInt32();
         return Count>=Minimum&&Count<=Maximum?Count:throw new InvalidDataException();
     }
-
     private static string ReadString(BinaryReader Reader){
         int Length=Reader.Read7BitEncodedInt();
-        if(Length is <1 or >MaximumStringBytes){ throw new InvalidDataException(); }
+        if(Length is<1 or>MaximumStringBytes){throw new InvalidDataException();}
         byte[]Bytes=Reader.ReadBytes(Length);
-        if(Bytes.Length!=Length){ throw new EndOfStreamException(); }
+        if(Bytes.Length!=Length){throw new EndOfStreamException();}
         return StrictUtf8.GetString(Bytes);
     }
-
     private static void WriteVector(BinaryWriter Writer,in Logical.Vector3 Value){
         WriteScalar(Writer,Value.R);
         WriteScalar(Writer,Value.U);
         WriteScalar(Writer,Value.F);
     }
-
     private static Logical.Vector3 ReadVector(BinaryReader Reader)=>
         new(ReadScalar(Reader),ReadScalar(Reader),ReadScalar(Reader));
-
     private static void WriteScalar(BinaryWriter Writer,LogicalScalar Value){
         Span<byte>Bytes=stackalloc byte[LogicalScalar.SerializedSize];
         Value.WriteLittleEndian(Bytes);
         Writer.Write(Bytes);
     }
-
     private static LogicalScalar ReadScalar(BinaryReader Reader){
         Span<byte>Bytes=stackalloc byte[LogicalScalar.SerializedSize];
         Reader.ReadExactly(Bytes);
@@ -251,11 +232,9 @@ public static class PrefractureArtifact {
             ?Value:throw new InvalidDataException();
     }
 }
-
-public static class PrefractureArtifactCooker {
+public static class PrefractureArtifactCooker{
     public const string ArtifactFileName="fracture.cgefracture";
     public const string ManifestFileName="manifest.json";
-
     public static PhysicsCookResult Cook(
         string RepositoryRoot,in PhysicsCookingInput Input,PrefractureAsset Asset){
         ArgumentException.ThrowIfNullOrWhiteSpace(RepositoryRoot);
@@ -278,7 +257,7 @@ public static class PrefractureArtifactCooker {
             ??throw new InvalidOperationException("Prefracture artifact directory has no parent.");
         Directory.CreateDirectory(Parent);
         string Temporary=Path.Combine(Parent,$".{Key}.tmp-{Guid.NewGuid():N}");
-        try {
+        try{
             Directory.CreateDirectory(Temporary);
             string TemporaryArtifact=Path.Combine(Temporary,ArtifactFileName);
             using(FileStream Stream=new(
@@ -293,33 +272,29 @@ public static class PrefractureArtifactCooker {
                 return new PhysicsCookResult(false,false,Key,ArtifactPath,ManifestPath,
                     "The staged prefracture artifact failed canonical validation.");
             }
-            try { Directory.Move(Temporary,FinalDirectory); }
-            catch(IOException)when(Directory.Exists(FinalDirectory)){
+            try{Directory.Move(Temporary,FinalDirectory);}catch(IOException)when(Directory.Exists(FinalDirectory)){
                 return ValidateExisting(FinalDirectory,Input.AssetGuid,Key,Asset)
                     ?new PhysicsCookResult(true,true,Key,ArtifactPath,ManifestPath,string.Empty)
                     :new PhysicsCookResult(false,false,Key,ArtifactPath,ManifestPath,
                         "A concurrent prefracture cook published different content for the same immutable key.");
             }
             return new PhysicsCookResult(true,false,Key,ArtifactPath,ManifestPath,string.Empty);
-        }
-        catch(Exception Exception)when(Exception is IOException or UnauthorizedAccessException or InvalidDataException){
+        }catch(Exception Exception)when(Exception is IOException or UnauthorizedAccessException or InvalidDataException){
             return new PhysicsCookResult(false,false,Key,ArtifactPath,ManifestPath,Exception.Message);
-        }
-        finally {
-            if(Directory.Exists(Temporary)&&IsDirectChild(Parent,Temporary)){ Directory.Delete(Temporary,true); }
+        }finally{
+            if(Directory.Exists(Temporary)&&IsDirectChild(Parent,Temporary)){Directory.Delete(Temporary,true);}
         }
     }
-
     public static bool ValidateExisting(
         string DirectoryPath,string AssetGuid,string Key,PrefractureAsset Expected){
-        try {
+        try{
             string ArtifactPath=Path.Combine(DirectoryPath,ArtifactFileName);
             string ManifestPath=Path.Combine(DirectoryPath,ManifestFileName);
             string[]Entries=Directory.GetFileSystemEntries(DirectoryPath);
             if(Entries.Length!=2||!File.Exists(ArtifactPath)||!File.Exists(ManifestPath)
-                ||new FileInfo(ManifestPath).Length>65_536){ return false; }
+                ||new FileInfo(ManifestPath).Length>65_536){return false;}
             using FileStream ArtifactStream=File.OpenRead(ArtifactPath);
-            if(!PrefractureArtifact.TryRead(ArtifactStream,out PrefractureAsset? Actual,out _)
+            if(!PrefractureArtifact.TryRead(ArtifactStream,out PrefractureAsset?Actual,out _)
                 ||Actual is null||Actual.SourceHash!=Expected.SourceHash||Actual.Seed!=Expected.Seed
                 ||Actual.Fragments.Count!=Expected.Fragments.Count||Actual.Bonds.Count!=Expected.Bonds.Count
                 ||Actual.ClusterLevelCount!=Expected.ClusterLevelCount){
@@ -327,14 +302,14 @@ public static class PrefractureArtifactCooker {
             }
             for(int Index=0;Index<Actual.CollisionShapes.Count;Index++){
                 if(Actual.Fragments[Index]!=Expected.Fragments[Index]
-                    ||Actual.CollisionShapes[Index].Fingerprint!=Expected.CollisionShapes[Index].Fingerprint){ return false; }
+                    ||Actual.CollisionShapes[Index].Fingerprint!=Expected.CollisionShapes[Index].Fingerprint){return false;}
             }
-            if(!Actual.Bonds.SequenceEqual(Expected.Bonds)){ return false; }
+            if(!Actual.Bonds.SequenceEqual(Expected.Bonds)){return false;}
             using JsonDocument Document=JsonDocument.Parse(
                 File.ReadAllBytes(ManifestPath),
-                new JsonDocumentOptions { AllowTrailingCommas=false,CommentHandling=JsonCommentHandling.Disallow,MaxDepth=16 });
+                new JsonDocumentOptions{AllowTrailingCommas=false,CommentHandling=JsonCommentHandling.Disallow,MaxDepth=16});
             JsonElement Root=Document.RootElement;
-            if(Root.ValueKind!=JsonValueKind.Object||Root.EnumerateObject().Count()!=9){ return false; }
+            if(Root.ValueKind!=JsonValueKind.Object||Root.EnumerateObject().Count()!=9){return false;}
             return ReadString(Root,"assetGuid")==AssetGuid
                 &&ReadString(Root,"key")==Key
                 &&ReadString(Root,"sourceHash")==Expected.SourceHash
@@ -344,18 +319,16 @@ public static class PrefractureArtifactCooker {
                 &&ReadString(Root,"artifactHash")==ComputeFileHash(ArtifactPath)
                 &&ReadString(Root,"schema")==$"prefracture-artifact-{PrefractureArtifact.Version}"
                 &&ReadString(Root,"scalar")==LogicalNumeric.CacheProfileId;
-        }
-        catch(Exception Exception)when(Exception is IOException or UnauthorizedAccessException or InvalidDataException
+        }catch(Exception Exception)when(Exception is IOException or UnauthorizedAccessException or InvalidDataException
             or JsonException or KeyNotFoundException or InvalidOperationException or ArgumentException){
             return false;
         }
     }
-
     private static void WriteManifest(
         string PathValue,string AssetGuid,string Key,string ArtifactHash,PrefractureAsset Asset){
         using FileStream Stream=new(
             PathValue,FileMode.CreateNew,FileAccess.Write,FileShare.None,4096,FileOptions.WriteThrough);
-        using(Utf8JsonWriter Writer=new(Stream,new JsonWriterOptions { Indented=false })){
+        using(Utf8JsonWriter Writer=new(Stream,new JsonWriterOptions{Indented=false})){
             Writer.WriteStartObject();
             Writer.WriteString("assetGuid",AssetGuid);
             Writer.WriteString("key",Key);
@@ -370,28 +343,23 @@ public static class PrefractureArtifactCooker {
         }
         Stream.Flush(true);
     }
-
     private static string ComputeFileHash(string PathValue){
         using FileStream Stream=File.OpenRead(PathValue);
         return Convert.ToHexString(SHA256.HashData(Stream)).ToLowerInvariant();
     }
-
     private static string ReadString(JsonElement Root,string Name)=>
         Root.TryGetProperty(Name,out JsonElement Value)&&Value.ValueKind==JsonValueKind.String
             ?Value.GetString()??throw new InvalidDataException()
             :throw new InvalidDataException();
-
     private static int ReadInt32(JsonElement Root,string Name)=>
         Root.TryGetProperty(Name,out JsonElement Value)&&Value.TryGetInt32(out int Result)
             ?Result:throw new InvalidDataException();
-
     private static bool IsDirectChild(string Parent,string Child)=>
         StringComparer.OrdinalIgnoreCase.Equals(
             Path.GetFullPath(Parent).TrimEnd(Path.DirectorySeparatorChar),
             Path.GetDirectoryName(Path.GetFullPath(Child))?.TrimEnd(Path.DirectorySeparatorChar));
 }
-
-public static partial class PrefractureCooker {
+public static partial class PrefractureCooker{
     private static readonly LogicalScalar GeometryTolerance=LogicalScalar.FromSingle(0.00001f);
     private static readonly LogicalScalar GeometryToleranceSquared=GeometryTolerance*GeometryTolerance;
     private static readonly LogicalScalar Two=LogicalScalar.FromInt64(2);
@@ -400,9 +368,8 @@ public static partial class PrefractureCooker {
     private static readonly LogicalScalar Six=LogicalScalar.FromInt64(6);
     /// <summary>共有面積がこれより小さい（1 mm²）場合、ボンドではなく角での接触とみなす。</summary>
     private static readonly LogicalScalar MinimumBondArea=LogicalScalar.FromSingle(0.000001f);
-
     private readonly record struct ClipPlane(Logical.Vector3 Normal,LogicalScalar Distance,int Neighbor);
-    private sealed class PolygonFace(List<Logical.Vector3>Vertices,int Neighbor) {
+    private sealed class PolygonFace(List<Logical.Vector3>Vertices,int Neighbor){
         internal List<Logical.Vector3>Vertices{get;}=Vertices;
         internal int Neighbor{get;}=Neighbor;
         internal bool IsInterior{get;set;}=Neighbor>=0;
@@ -411,7 +378,6 @@ public static partial class PrefractureCooker {
     private sealed record Cell(
         FractureFragment Fragment,FractureMesh Mesh,PhysicsShapeAsset Collision,
         Dictionary<int,LogicalScalar>NeighborAreas);
-
     public static bool TryGenerate(
         PhysicsShapeAsset Source,in PrefractureCookSettings Settings,
         out PrefractureAsset?Asset,out string Error){
@@ -422,13 +388,13 @@ public static partial class PrefractureCooker {
             Error="FRACTURE001: Prefracture input must be a closed convex static triangle mesh.";
             return false;
         }
-        if(Settings.FragmentCount is <2 or >256||Settings.Density<=LogicalScalar.Zero
+        if(Settings.FragmentCount is<2 or>256||Settings.Density<=LogicalScalar.Zero
             ||Settings.BondStrengthPerArea<=LogicalScalar.Zero||Settings.ClusterCount<0
-            ||Settings.ClusterLevels is <1 or >PrefractureCookSettings.MaximumClusterLevels){
+            ||Settings.ClusterLevels is<1 or>PrefractureCookSettings.MaximumClusterLevels){
             Error="FRACTURE002: Prefracture settings require 2-256 fragments, positive density and bond strength, a cluster count of 0 or more and 1 to 4 cluster levels.";
             return false;
         }
-        try {
+        try{
             if(!TryBuildSourcePolyhedron(Source,out List<PolygonFace>?SourceFaces,out List<ClipPlane>?SourcePlanes,out Error)){
                 return false;
             }
@@ -440,7 +406,7 @@ public static partial class PrefractureCooker {
             for(int FragmentIndex=0;FragmentIndex<Settings.FragmentCount;FragmentIndex++){
                 List<PolygonFace>Faces=SourceFaces.Select(static Face=>Face.Clone()).ToList();
                 for(int OtherIndex=0;OtherIndex<Seeds.Length;OtherIndex++){
-                    if(OtherIndex==FragmentIndex){ continue; }
+                    if(OtherIndex==FragmentIndex){continue;}
                     Logical.Vector3 Delta=Seeds[OtherIndex]-Seeds[FragmentIndex];
                     if(!Delta.TryNormalize(out Logical.Vector3 Normal)){
                         Error="FRACTURE005: Prefracture seeds are not distinct.";
@@ -482,12 +448,12 @@ public static partial class PrefractureCooker {
                         return false;
                     }
                     var Area=FirstArea<SecondArea?FirstArea:SecondArea;
-                    if(Area<=MinimumBondArea){ continue; }
+                    if(Area<=MinimumBondArea){continue;}
                     Bonds.Add(new FractureBond(First,Second,Area*Settings.BondStrengthPerArea,Area));
                 }
             }
             var Levels=BuildClusterLevels(Cells.Count,Bonds,Settings.ClusterCount,Settings.ClusterLevels);
-            Asset=new PrefractureAsset {
+            Asset=new PrefractureAsset{
                 SourceHash=Source.Fingerprint,
                 Seed=Settings.Seed,
                 Fragments=Cells.Select(static CellValue=>CellValue.Fragment).ToArray(),
@@ -506,14 +472,12 @@ public static partial class PrefractureCooker {
                 return false;
             }
             return true;
-        }
-        catch(Exception Exception)when(Exception is OverflowException or ArgumentException or InvalidOperationException){
+        }catch(Exception Exception)when(Exception is OverflowException or ArgumentException or InvalidOperationException){
             Asset=null;
             Error=Exception.Message;
             return false;
         }
     }
-
     private static bool TryBuildSourcePolyhedron(
         PhysicsShapeAsset Source,out List<PolygonFace>Faces,out List<ClipPlane>Planes,out string Error){
         Faces=CreateBoundsFaces(Source.Bounds);
@@ -524,7 +488,7 @@ public static partial class PrefractureCooker {
             return false;
         }
         Logical.Vector3 Center=Logical.Vector3.Zero;
-        foreach(Logical.Vector3 Vertex in Source.Vertices){ Center+=Vertex; }
+        foreach(Logical.Vector3 Vertex in Source.Vertices){Center+=Vertex;}
         Center/=LogicalScalar.FromInt64(Source.Vertices.Count);
         for(int Index=0;Index<Source.Indices.Count;Index+=3){
             Logical.Vector3 A=Source.Vertices[Source.Indices[Index]];
@@ -542,7 +506,7 @@ public static partial class PrefractureCooker {
             bool Duplicate=Planes.Any(Plane=>
                 Logical.Vector3.Dot(Plane.Normal,Normal)>=LogicalScalar.One-GeometryTolerance
                 &&Abs(Plane.Distance-Distance)<=GeometryTolerance);
-            if(!Duplicate){ Planes.Add(new ClipPlane(Normal,Distance,-1)); }
+            if(!Duplicate){Planes.Add(new ClipPlane(Normal,Distance,-1));}
         }
         foreach(ClipPlane Plane in Planes){
             foreach(Logical.Vector3 Vertex in Source.Vertices){
@@ -562,7 +526,6 @@ public static partial class PrefractureCooker {
         }
         return true;
     }
-
     private static bool IsClosedSourceMesh(PhysicsShapeAsset Source){
         Dictionary<(Logical.Vector3 First,Logical.Vector3 Second),int>Edges=[];
         for(int Index=0;Index<Source.Indices.Count;Index+=3){
@@ -575,7 +538,6 @@ public static partial class PrefractureCooker {
         }
         return Edges.Count>0&&Edges.Values.All(static Count=>Count==2);
     }
-
     private static void AddGeometricEdge(
         Dictionary<(Logical.Vector3 First,Logical.Vector3 Second),int>Edges,
         Logical.Vector3 First,Logical.Vector3 Second){
@@ -583,11 +545,10 @@ public static partial class PrefractureCooker {
         Edges.TryGetValue(Key,out int Count);
         Edges[Key]=Count+1;
     }
-
     private static List<PolygonFace>CreateBoundsFaces(in PhysicsAabb Bounds){
         Logical.Vector3 Min=Bounds.Min;
         Logical.Vector3 Max=Bounds.Max;
-        return [
+        return[
             new([new(Max.R,Min.U,Min.F),new(Max.R,Max.U,Min.F),new(Max.R,Max.U,Max.F),new(Max.R,Min.U,Max.F)],-1),
             new([new(Min.R,Min.U,Min.F),new(Min.R,Min.U,Max.F),new(Min.R,Max.U,Max.F),new(Min.R,Max.U,Min.F)],-1),
             new([new(Min.R,Max.U,Min.F),new(Min.R,Max.U,Max.F),new(Max.R,Max.U,Max.F),new(Max.R,Max.U,Min.F)],-1),
@@ -596,7 +557,6 @@ public static partial class PrefractureCooker {
             new([new(Min.R,Min.U,Min.F),new(Min.R,Max.U,Min.F),new(Max.R,Max.U,Min.F),new(Max.R,Min.U,Min.F)],-1),
         ];
     }
-
     private static bool Clip(List<PolygonFace>Faces,in ClipPlane Plane,out LogicalScalar CapArea){
         List<PolygonFace>Clipped=[];
         List<Logical.Vector3>Intersections=[];
@@ -621,14 +581,14 @@ public static partial class PrefractureCooker {
                 }
                 if(CurrentInside){
                     Output.Add(Current);
-                    if(CurrentDistance.IsZero){ AddUnique(Intersections,Current); }
+                    if(CurrentDistance.IsZero){AddUnique(Intersections,Current);}
                 }
                 Previous=Current;
                 PreviousDistance=CurrentDistance;
                 PreviousInside=CurrentInside;
             }
             CleanPolygon(Output);
-            if(Output.Count>=3){ Clipped.Add(new PolygonFace(Output,Face.Neighbor){IsInterior=Face.IsInterior}); }
+            if(Output.Count>=3){Clipped.Add(new PolygonFace(Output,Face.Neighbor){IsInterior=Face.IsInterior});}
         }
         CapArea=LogicalScalar.Zero;
         if(Clipped.Count==0){
@@ -648,25 +608,22 @@ public static partial class PrefractureCooker {
         Faces.AddRange(Clipped);
         return Faces.Count>=4;
     }
-
     private static Logical.Vector3 SnapToPlane(
         Logical.Vector3 Value,in ClipPlane Plane,out LogicalScalar SignedDistance){
         SignedDistance=Logical.Vector3.Dot(Plane.Normal,Value)-Plane.Distance;
-        if(Abs(SignedDistance)>GeometryTolerance){ return Value; }
+        if(Abs(SignedDistance)>GeometryTolerance){return Value;}
         LogicalScalar NormalLengthSquared=Plane.Normal.LengthSquared;
-        if(NormalLengthSquared.IsZero){ return Value; }
+        if(NormalLengthSquared.IsZero){return Value;}
         Value-=Plane.Normal*(SignedDistance/NormalLengthSquared);
         SignedDistance=LogicalScalar.Zero;
         return Value;
     }
-
     private static void AddUnique(List<Logical.Vector3>Values,Logical.Vector3 Candidate){
         foreach(Logical.Vector3 Existing in Values){
-            if((Existing-Candidate).LengthSquared<=GeometryToleranceSquared){ return; }
+            if((Existing-Candidate).LengthSquared<=GeometryToleranceSquared){return;}
         }
         Values.Add(Candidate);
     }
-
     private static void CleanPolygon(List<Logical.Vector3>Vertices){
         for(int Index=Vertices.Count-1;Index>=0&&Vertices.Count>=2;Index--){
             int Previous=(Index+Vertices.Count-1)%Vertices.Count;
@@ -675,7 +632,7 @@ public static partial class PrefractureCooker {
             }
         }
         bool Removed;
-        do {
+        do{
             Removed=false;
             for(int Index=0;Index<Vertices.Count&&Vertices.Count>=3;Index++){
                 Logical.Vector3 Previous=Vertices[(Index+Vertices.Count-1)%Vertices.Count];
@@ -689,12 +646,11 @@ public static partial class PrefractureCooker {
             }
         }while(Removed);
     }
-
     private static void SortCap(List<Logical.Vector3>Vertices,Logical.Vector3 Normal){
         Logical.Vector3 Center=Logical.Vector3.Zero;
-        foreach(Logical.Vector3 Vertex in Vertices){ Center+=Vertex; }
+        foreach(Logical.Vector3 Vertex in Vertices){Center+=Vertex;}
         Center/=LogicalScalar.FromInt64(Vertices.Count);
-        if(!(Vertices[0]-Center).TryNormalize(out Logical.Vector3 AxisR)){ return; }
+        if(!(Vertices[0]-Center).TryNormalize(out Logical.Vector3 AxisR)){return;}
         Logical.Vector3 AxisU=Logical.Vector3.Cross(Normal,AxisR);
         for(int Index=1;Index<Vertices.Count;Index++){
             Logical.Vector3 Value=Vertices[Index];
@@ -706,7 +662,6 @@ public static partial class PrefractureCooker {
             Vertices[Destination]=Value;
         }
     }
-
     private static int CompareAround(
         Logical.Vector3 Left,Logical.Vector3 Right,Logical.Vector3 Center,
         Logical.Vector3 AxisR,Logical.Vector3 AxisU){
@@ -718,12 +673,11 @@ public static partial class PrefractureCooker {
         LogicalScalar RightU=Logical.Vector3.Dot(RightDelta,AxisU);
         bool LeftUpper=LeftU>LogicalScalar.Zero||LeftU.IsZero&&LeftR>=LogicalScalar.Zero;
         bool RightUpper=RightU>LogicalScalar.Zero||RightU.IsZero&&RightR>=LogicalScalar.Zero;
-        if(LeftUpper!=RightUpper){ return LeftUpper?-1:1; }
+        if(LeftUpper!=RightUpper){return LeftUpper?-1:1;}
         LogicalScalar Cross=LeftR*RightU-LeftU*RightR;
-        if(!Cross.IsZero){ return Cross>LogicalScalar.Zero?-1:1; }
+        if(!Cross.IsZero){return Cross>LogicalScalar.Zero?-1:1;}
         return LeftDelta.LengthSquared.CompareTo(RightDelta.LengthSquared);
     }
-
     private static LogicalScalar CalculateArea(IReadOnlyList<Logical.Vector3>Vertices,Logical.Vector3 Normal){
         Logical.Vector3 AreaVector=Logical.Vector3.Zero;
         for(int Index=0;Index<Vertices.Count;Index++){
@@ -731,7 +685,6 @@ public static partial class PrefractureCooker {
         }
         return Abs(Logical.Vector3.Dot(AreaVector,Normal))/Two;
     }
-
     /// <summary>
     /// 1つのボロノイセルを破片として表す。切り取った面を扇状に三角形分割し、外向きの巻き順と正の体積を持つ閉じたメッシュにする。各三角形の材質スロット（隣のセルの面で切った面には
     /// <see cref="FractureMesh.InteriorSlot"/> を指定）、各隣接セルとの共有面積、物理衝突に使う凸多面体を保持する。
@@ -746,7 +699,7 @@ public static partial class PrefractureCooker {
         List<byte>Slots=[];
         Dictionary<int,LogicalScalar>NeighborAreas=[];
         foreach(PolygonFace Face in Faces){
-            if(Face.Vertices.Count<3){ continue; }
+            if(Face.Vertices.Count<3){continue;}
             if(Face.Neighbor>=0){
                 var FaceArea=PolygonArea(Face.Vertices);
                 NeighborAreas.TryGetValue(Face.Neighbor,out var Existing);
@@ -757,7 +710,7 @@ public static partial class PrefractureCooker {
             for(int Index=1;Index<Face.Vertices.Count-1;Index++){
                 int Second=GetVertexIndex(WorldVertices,Face.Vertices[Index]);
                 int Third=GetVertexIndex(WorldVertices,Face.Vertices[Index+1]);
-                if(First==Second||Second==Third||Third==First){ continue; }
+                if(First==Second||Second==Third||Third==First){continue;}
                 Indices.Add(First);
                 Indices.Add(Second);
                 Indices.Add(Third);
@@ -784,7 +737,7 @@ public static partial class PrefractureCooker {
         }
         if(SignedSixVolume<LogicalScalar.Zero){
             // 外向きの巻き順を正規形式とする。レンダラーと物理処理の両方が、この順序から法線を読み取る。
-            for(int Index=0;Index<Indices.Count;Index+=3){ (Indices[Index+1],Indices[Index+2])=(Indices[Index+2],Indices[Index+1]); }
+            for(int Index=0;Index<Indices.Count;Index+=3){(Indices[Index+1],Indices[Index+2])=(Indices[Index+2],Indices[Index+1]);}
         }
         Logical.Vector3 Center=WeightedCenter/(Four*SignedSixVolume);
         LogicalScalar Mass=Abs(SignedSixVolume)/Six*Density;
@@ -801,7 +754,6 @@ public static partial class PrefractureCooker {
         CellValue=new Cell(Fragment,Mesh,Collision,NeighborAreas);
         return true;
     }
-
     /// <summary>平面ポリゴンの面積（Newell ベクトルの長さの半分）。</summary>
     private static LogicalScalar PolygonArea(IReadOnlyList<Logical.Vector3>Vertices){
         var AreaVector=Logical.Vector3.Zero;
@@ -810,7 +762,6 @@ public static partial class PrefractureCooker {
         }
         return LogicalScalar.TrySquareRoot(AreaVector.LengthSquared,out var Length)?Length/Two:LogicalScalar.Zero;
     }
-
     /// <summary>
     /// クラスター階層（M0124）。レベル0では、要求された数に応じてすべての破片を <see cref="BuildClusters"/> でまとめる。各下位レベルでは、上位レベルの各クラスターを、その
     /// クラスター内の破片とボンドだけを使って、破片数の平方根に最も近い整数個のクラスターに分割する。ただし破片が2つ以下なら1クラスターとし、個々の破片の段までまとまりを保つ。各レベルのクラスター番号は、
@@ -827,14 +778,13 @@ public static partial class PrefractureCooker {
             for(var Cluster=0;Cluster<AboveCount;Cluster++){
                 var Members=Enumerable.Range(0,FragmentCount).Where(Fragment=>Above[Fragment]==Cluster).ToArray();
                 var Local=BuildClusters(Members,Bonds,0);
-                for(var Index=0;Index<Members.Length;Index++){ Numbers[Members[Index]]=Offset+Local[Index]; }
+                for(var Index=0;Index<Members.Length;Index++){Numbers[Members[Index]]=Offset+Local[Index];}
                 Offset+=Local.Max()+1;
             }
             Levels[Level]=Canonical(Numbers);
         }
         return Levels;
     }
-
     /// <summary>最小破片番号の順に、クラスター番号を0から振り直す。</summary>
     private static int[]Canonical(int[]Numbers){
         var Renumbered=new Dictionary<int,int>();
@@ -848,7 +798,6 @@ public static partial class PrefractureCooker {
         }
         return Result;
     }
-
     /// <summary>
     /// <paramref name="Members"/> のボンドグラフ上に作る1階層分のクラスター（破片インデックス昇順。UE の cluster hierarchy、M0113）。結果は各メンバーにつ
     /// いて返す。目標サイズは ⌈メンバー数 / クラスター数⌉（クラスター数が0ならメンバー数の平方根に最も近い整数）。未割り当ての最小メンバーから幅優先で、他のメンバーへのボンドを昇順にたどってクラスター
@@ -857,31 +806,31 @@ public static partial class PrefractureCooker {
     private static int[]BuildClusters(int[]Members,IReadOnlyList<FractureBond>Bonds,int RequestedClusters){
         var FragmentCount=Members.Length;
         var LocalOf=new Dictionary<int,int>();
-        for(var Index=0;Index<Members.Length;Index++){ LocalOf.Add(Members[Index],Index); }
+        for(var Index=0;Index<Members.Length;Index++){LocalOf.Add(Members[Index],Index);}
         List<(int First,int Second)>Links=[];
         foreach(var Bond in Bonds){
-            if(LocalOf.TryGetValue(Bond.FirstFragment,out var First)&&LocalOf.TryGetValue(Bond.SecondFragment,out var Second)){ Links.Add((First,Second)); }
+            if(LocalOf.TryGetValue(Bond.FirstFragment,out var First)&&LocalOf.TryGetValue(Bond.SecondFragment,out var Second)){Links.Add((First,Second));}
         }
         // √members に最も近い整数を整数演算で求める（k² ≤ n < (k+1)²。n が2つの平方数の中間になることはない）。
         var Root=1;
-        while((Root+1)*(Root+1)<=FragmentCount){ Root++; }
-        if(FragmentCount-Root*Root>(Root+1)*(Root+1)-FragmentCount){ Root++; }
+        while((Root+1)*(Root+1)<=FragmentCount){Root++;}
+        if(FragmentCount-Root*Root>(Root+1)*(Root+1)-FragmentCount){Root++;}
         var Wanted=RequestedClusters>0?RequestedClusters:Root;
         Wanted=Math.Clamp(Wanted,1,FragmentCount);
         var TargetSize=(FragmentCount+Wanted-1)/Wanted;
         var Neighbors=new List<int>[FragmentCount];
-        for(var Index=0;Index<FragmentCount;Index++){ Neighbors[Index]=[]; }
-        foreach(var (First,Second) in Links){
+        for(var Index=0;Index<FragmentCount;Index++){Neighbors[Index]=[];}
+        foreach(var(First,Second)in Links){
             Neighbors[First].Add(Second);
             Neighbors[Second].Add(First);
         }
-        foreach(var List in Neighbors){ List.Sort(); }
+        foreach(var List in Neighbors){List.Sort();}
         var Clusters=new int[FragmentCount];
         Array.Fill(Clusters,-1);
         var Next=0;
         Queue<int>Frontier=new();
         for(var Start=0;Start<FragmentCount;Start++){
-            if(Clusters[Start]>=0){ continue; }
+            if(Clusters[Start]>=0){continue;}
             var Size=0;
             Frontier.Clear();
             Frontier.Enqueue(Start);
@@ -890,8 +839,8 @@ public static partial class PrefractureCooker {
             while(Frontier.Count>0&&Size<TargetSize){
                 var Current=Frontier.Dequeue();
                 foreach(var Neighbor in Neighbors[Current]){
-                    if(Size>=TargetSize){ break; }
-                    if(Clusters[Neighbor]>=0){ continue; }
+                    if(Size>=TargetSize){break;}
+                    if(Clusters[Neighbor]>=0){continue;}
                     Clusters[Neighbor]=Next;
                     Size++;
                     Frontier.Enqueue(Neighbor);
@@ -903,26 +852,26 @@ public static partial class PrefractureCooker {
         // 要求数よりクラスター数が多い場合も、各統合後に両方の連結性を保つ。その後、番号を再び正規化する。
         while(Next>Wanted){
             var Sizes=new int[Next];
-            foreach(var Cluster in Clusters){ Sizes[Cluster]++; }
+            foreach(var Cluster in Clusters){Sizes[Cluster]++;}
             var Smallest=-1;
             for(var Cluster=0;Cluster<Next;Cluster++){
-                if(Sizes[Cluster]*2<TargetSize&&(Smallest<0||Sizes[Cluster]<Sizes[Smallest])){ Smallest=Cluster; }
+                if(Sizes[Cluster]*2<TargetSize&&(Smallest<0||Sizes[Cluster]<Sizes[Smallest])){Smallest=Cluster;}
             }
-            if(Smallest<0){ break; }
+            if(Smallest<0){break;}
             var Shared=new int[Next];
-            foreach(var (FirstLocal,SecondLocal) in Links){
+            foreach(var(FirstLocal,SecondLocal)in Links){
                 var First=Clusters[FirstLocal];
                 var Second=Clusters[SecondLocal];
-                if(First==Smallest&&Second!=Smallest){ Shared[Second]++; }
-                if(Second==Smallest&&First!=Smallest){ Shared[First]++; }
+                if(First==Smallest&&Second!=Smallest){Shared[Second]++;}
+                if(Second==Smallest&&First!=Smallest){Shared[First]++;}
             }
             var Into=-1;
             for(var Cluster=0;Cluster<Next;Cluster++){
-                if(Shared[Cluster]>0&&(Into<0||Shared[Cluster]>Shared[Into])){ Into=Cluster; }
+                if(Shared[Cluster]>0&&(Into<0||Shared[Cluster]>Shared[Into])){Into=Cluster;}
             }
-            if(Into<0){ break; }
+            if(Into<0){break;}
             for(var Index=0;Index<FragmentCount;Index++){
-                if(Clusters[Index]==Smallest){ Clusters[Index]=Into; }
+                if(Clusters[Index]==Smallest){Clusters[Index]=Into;}
             }
             Clusters=Canonical(Clusters);
             Next=Clusters.Max()+1;
@@ -931,12 +880,11 @@ public static partial class PrefractureCooker {
     }
     private static int GetVertexIndex(List<Logical.Vector3>Vertices,Logical.Vector3 Candidate){
         for(int Index=0;Index<Vertices.Count;Index++){
-            if((Vertices[Index]-Candidate).LengthSquared<=GeometryToleranceSquared){ return Index; }
+            if((Vertices[Index]-Candidate).LengthSquared<=GeometryToleranceSquared){return Index;}
         }
         Vertices.Add(Candidate);
         return Vertices.Count-1;
     }
-
     private static bool TryGenerateSeeds(
         in PhysicsAabb Bounds,IReadOnlyList<ClipPlane>SourcePlanes,int Count,int Seed,string Fingerprint,
         out Logical.Vector3[]Seeds){
@@ -950,17 +898,16 @@ public static partial class PrefractureCooker {
             Logical.Vector3 Size=Bounds.Max-Bounds.Min;
             Logical.Vector3 Candidate=Bounds.Min+new Logical.Vector3(
                 Size.R*Fraction.R,Size.U*Fraction.U,Size.F*Fraction.F);
-            if(SourcePlanes.Any(Plane=>Logical.Vector3.Dot(Plane.Normal,Candidate)>Plane.Distance-GeometryTolerance)){ continue; }
+            if(SourcePlanes.Any(Plane=>Logical.Vector3.Dot(Plane.Normal,Candidate)>Plane.Distance-GeometryTolerance)){continue;}
             bool Duplicate=false;
             for(int Index=0;Index<Created;Index++){
-                if((Seeds[Index]-Candidate).LengthSquared<=GeometryToleranceSquared){ Duplicate=true;break; }
+                if((Seeds[Index]-Candidate).LengthSquared<=GeometryToleranceSquared){Duplicate=true;break;}
             }
-            if(Duplicate){ continue; }
+            if(Duplicate){continue;}
             Seeds[Created++]=Candidate;
         }
         return Created==Count;
     }
-
     private static LogicalScalar NextFraction(ref ulong State){
         State+=0x9e3779b97f4a7c15UL;
         ulong Value=State;
@@ -970,7 +917,6 @@ public static partial class PrefractureCooker {
         uint Fraction=unchecked((uint)(Value>>32));
         return LogicalScalar.FromRatio((long)Fraction*2+1,1L<<33);
     }
-
     private static ulong FingerprintSeed(string Fingerprint){
         if(Fingerprint.Length>=16&&ulong.TryParse(
             Fingerprint.AsSpan(0,16),System.Globalization.NumberStyles.HexNumber,
@@ -979,13 +925,11 @@ public static partial class PrefractureCooker {
         }
         return 0;
     }
-
     private static int Compare(Logical.Vector3 Left,Logical.Vector3 Right){
         int Result=Left.R.CompareTo(Right.R);
-        if(Result!=0){ return Result; }
+        if(Result!=0){return Result;}
         Result=Left.U.CompareTo(Right.U);
         return Result!=0?Result:Left.F.CompareTo(Right.F);
     }
-
     private static LogicalScalar Abs(LogicalScalar Value)=>Value<LogicalScalar.Zero?-Value:Value;
 }

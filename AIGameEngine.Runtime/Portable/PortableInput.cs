@@ -4,16 +4,14 @@ using System.Numerics;
 using AIGameEngine.Contracts;
 using AIGameEngine.Engine.Core;
 using CursorPoint=AIGameEngine.Engine.Core.Pointer;
-
 namespace AIGameEngine.Runtime.Portable;
-
-internal sealed class PortableInput {
-    private readonly ConcurrentQueue<(InputEvent? Event,CursorPoint? Position)> Pending=new();
+internal sealed class PortableInput{
+    private readonly ConcurrentQueue<(InputEvent?Event,CursorPoint?Position)>Pending=new();
     private static readonly InputDeviceId Keyboard=new(StableId.Parse("e7054d75-5021-442b-9caa-ba08bfc47134"));
     private static readonly InputDeviceId Pointer=new(StableId.Parse("c0419c13-d89b-4fb1-95d9-3b9ebb05c081"));
     private static readonly InputDeviceId Stick=new(StableId.Parse("18b25662-43cd-4e04-8327-3801500f28e1"));
     private static readonly InputDeviceId PhysicalPad=new(StableId.Parse("85936fdb-eb66-4c5f-baeb-4a7e14cbc5a6"));
-    private static readonly (int Index,string Code)[]StandardButtons=[
+    private static readonly(int Index,string Code)[]StandardButtons=[
         (0,"Gamepad_FaceButton_Bottom"),(1,"Gamepad_FaceButton_Right"),(2,"Gamepad_FaceButton_Left"),(3,"Gamepad_FaceButton_Top"),
         (4,"Gamepad_LeftShoulder"),(5,"Gamepad_RightShoulder"),(8,"Gamepad_Special_Left"),(9,"Gamepad_Special_Right"),
     ];
@@ -22,11 +20,10 @@ internal sealed class PortableInput {
     private long Sequence;
     private float Aspect;
     internal float AspectRatio=>Volatile.Read(ref this.Aspect);
-    internal CursorPoint Cursor { get;private set; }
+    internal CursorPoint Cursor{get;private set;}
     private CursorPoint LatestPosition;
-
     internal void Resize(int Width,int Height)=>Volatile.Write(ref this.Aspect,Width>0&&Height>0?Width/(float)Height:0);
-    internal void Point(float X,float Y,bool Inside,bool? Down=null){
+    internal void Point(float X,float Y,bool Inside,bool?Down=null){
         var Event=Down is bool Pressed
             ?CreateEvent(Pointer,new(InputDeviceKind.Mouse,"Left"),Pressed?InputEventKind.Pressed:InputEventKind.Released,
                 Pressed?InputValue.Pressed:InputValue.Zero)
@@ -46,7 +43,7 @@ internal sealed class PortableInput {
     }
     internal void Gamepad(int Buttons,float LeftX,float LeftY,float RightX,float RightY,float LeftTrigger,float RightTrigger){
         var Changed=Buttons^this.PadButtons;
-        foreach(var (Index,Code) in StandardButtons){
+        foreach(var(Index,Code)in StandardButtons){
             var Bit=1<<Index;
             if((Changed&Bit)==0){continue;}
             var Pressed=(Buttons&Bit)!=0;
@@ -70,14 +67,14 @@ internal sealed class PortableInput {
     private void RecordAxis(InputControl Control,float Previous,float Next){
         if(Previous!=Next){this.Enqueue(PhysicalPad,Control,InputEventKind.ValueChanged,new(Next,0));}
     }
-    internal IEnumerable<InputEvent> Drain(){
-        CursorPoint? ButtonPosition=null;
+    internal IEnumerable<InputEvent>Drain(){
+        CursorPoint?ButtonPosition=null;
         while(this.Pending.TryDequeue(out var Update)){
-            if(Update.Position is { } Position){
+            if(Update.Position is{}Position){
                 this.LatestPosition=Position;
                 if(Update.Event!=null){ButtonPosition=Position;}
             }
-            if(Update.Event is { } Event){yield return Event;}
+            if(Update.Event is{}Event){yield return Event;}
         }
         // Keep the location of the click until the next frame, even if a later hover was already queued.
         this.Cursor=ButtonPosition??this.LatestPosition;

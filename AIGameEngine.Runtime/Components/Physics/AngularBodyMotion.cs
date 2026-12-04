@@ -1,14 +1,11 @@
 using AIGameEngine.Numerics;
-
 namespace AIGameEngine.Runtime.Components.Physics;
-
-public static partial class Physics<T> where T:unmanaged {
+public static partial class Physics<T>where T:unmanaged{
     public readonly record struct PrincipalInertia(T R,T U,T F);
     public readonly record struct AngularVelocity(T R,T U,T F);
     public readonly record struct Torque(T R,T U,T F);
     public readonly record struct AngularImpulse(T R,T U,T F);
     public readonly record struct AngularImpulseRemainder(T R,T U,T F);
-
     /// <summary>参照座標系の角速度で姿勢を進める。負の時間は逆向きの姿勢評価に使える。失敗時は姿勢を保持する。</summary>
     public static bool TryAdvanceRotation<TMath>(ref Space<T>.Rotation Rotation,in AngularVelocity Velocity,T Seconds)
         where TMath:struct,IScalarMath<T>{
@@ -29,7 +26,6 @@ public static partial class Physics<T> where T:unmanaged {
         Rotation=Updated;
         return true;
     }
-
     /// <summary>トルクと減衰で角速度を更新してから姿勢を進める。途中で失敗した場合は全状態を保持する。</summary>
     public static bool TryAdvanceAngular<TMath>(ref Space<T>.Rotation Rotation,ref AngularVelocity Velocity,
         ref AngularImpulseRemainder Remainder,in PrincipalInertia Inertia,in Torque Torque,T Damping,T Seconds)
@@ -44,12 +40,11 @@ public static partial class Physics<T> where T:unmanaged {
         Remainder=NextRemainder;
         return true;
     }
-
     /// <summary>同じ固定ステップで並進と回転を進め、両方が成功したときだけ ECS に書き戻す。</summary>
     public static bool TryAdvanceBody<TMath>(ref Space<T>.Transform Transform,ref Velocity Velocity,
         ref AngularVelocity AngularVelocity,ref AngularImpulseRemainder AngularRemainder,in RigidBody Body,
         in PrincipalInertia Inertia,in Force Force,in Torque Torque,in Acceleration Acceleration,
-        T LinearDamping,T AngularDamping,T Seconds) where TMath:struct,IScalarMath<T>{
+        T LinearDamping,T AngularDamping,T Seconds)where TMath:struct,IScalarMath<T>{
         var Next=Transform;
         var NextVelocity=Velocity;
         var NextAngularVelocity=AngularVelocity;
@@ -64,14 +59,12 @@ public static partial class Physics<T> where T:unmanaged {
         AngularRemainder=NextAngularRemainder;
         return true;
     }
-
-    private static bool TryAngularLength<TMath>(in AngularVelocity Value,out T Length) where TMath:struct,IScalarMath<T>{
+    private static bool TryAngularLength<TMath>(in AngularVelocity Value,out T Length)where TMath:struct,IScalarMath<T>{
         Length=default;
         return TMath.TryMultiply(Value.R,Value.R,out var RR)&&TMath.TryMultiply(Value.U,Value.U,out var UU)
             &&TMath.TryMultiply(Value.F,Value.F,out var FF)&&TMath.TryAdd(RR,UU,out var RU)
             &&TMath.TryAdd(RU,FF,out var Squared)&&TMath.TrySquareRoot(Squared,out Length);
     }
-
     private static bool TryDivideAngular<TMath>(in AngularVelocity Value,T Divisor,out AngularVelocity Result)
         where TMath:struct,IScalarMath<T>{
         Result=default;
@@ -80,7 +73,6 @@ public static partial class Physics<T> where T:unmanaged {
         Result=new(R,U,F);
         return true;
     }
-
     /// <summary>一定のトルクから、指定時間に加わる角力積を求める。</summary>
     public static bool TryIntegrateTorque<TMath>(in Torque Torque,T Seconds,out AngularImpulse Impulse)
         where TMath:struct,IScalarMath<T>{
@@ -91,7 +83,6 @@ public static partial class Physics<T> where T:unmanaged {
         Impulse=new(R,U,F);
         return true;
     }
-
     /// <summary>一定のトルクを反映してから減衰を適用する。失敗時は角速度と角力積残差を両方保持する。</summary>
     public static bool TryAdvanceAngularVelocity<TMath>(ref AngularVelocity Velocity,ref AngularImpulseRemainder Remainder,
         in PrincipalInertia Inertia,in Space<T>.Rotation PrincipalToReference,in Torque Torque,T Damping,T Seconds)
@@ -116,10 +107,9 @@ public static partial class Physics<T> where T:unmanaged {
         Remainder=NextRemainder;
         return true;
     }
-
     /// <summary>重心から作用点への腕と線形力積から、同じ RUF 座標系で角力積を求める。</summary>
     public static bool TryGetAngularImpulse<TMath>(in Space<T>.Vector3 Lever,in LinearImpulse Impulse,out AngularImpulse Result)
-        where TMath:struct,IScalarMath<T> {
+        where TMath:struct,IScalarMath<T>{
         Result=default;
         if(!TryCrossAxis<TMath>(Lever.U,Impulse.F,Lever.F,Impulse.U,out var R)
             ||!TryCrossAxis<TMath>(Lever.F,Impulse.R,Lever.R,Impulse.F,out var U)
@@ -129,10 +119,9 @@ public static partial class Physics<T> where T:unmanaged {
         Result=new(R,U,F);
         return true;
     }
-
     /// <summary>主慣性軸へ変換済みの角力積を適用し、角速度で表現できなかった分を保持する。</summary>
     public static bool TryApplyPrincipalAngularImpulse<TMath>(ref AngularVelocity Velocity,ref AngularImpulseRemainder Remainder,
-        in PrincipalInertia Inertia,in AngularImpulse Impulse) where TMath:struct,IScalarMath<T> {
+        in PrincipalInertia Inertia,in AngularImpulse Impulse)where TMath:struct,IScalarMath<T>{
         if(!TryApplyPrincipalAxis<TMath>(Velocity.R,Remainder.R,Impulse.R,Inertia.R,out var R,out var RestR)
             ||!TryApplyPrincipalAxis<TMath>(Velocity.U,Remainder.U,Impulse.U,Inertia.U,out var U,out var RestU)
             ||!TryApplyPrincipalAxis<TMath>(Velocity.F,Remainder.F,Impulse.F,Inertia.F,out var F,out var RestF)){
@@ -142,11 +131,10 @@ public static partial class Physics<T> where T:unmanaged {
         Remainder=new(RestR,RestU,RestF);
         return true;
     }
-
     /// <summary>主慣性軸から参照座標系への姿勢を使い、角速度・入力の角力積・残差を参照座標系で扱う。</summary>
     public static bool TryApplyAngularImpulse<TMath>(ref AngularVelocity Velocity,ref AngularImpulseRemainder Remainder,
         in PrincipalInertia Inertia,in Space<T>.Rotation PrincipalToReference,in AngularImpulse Impulse)
-        where TMath:struct,IScalarMath<T> {
+        where TMath:struct,IScalarMath<T>{
         if(!TryProjectAngularResponse<TMath>(Velocity,Remainder,Inertia,PrincipalToReference,Impulse,out var Response)
             ||!TryGetAngularRemainder<TMath>(Velocity,Response.Speed,Inertia,Response,out var Remaining)){
             return false;
@@ -155,7 +143,6 @@ public static partial class Physics<T> where T:unmanaged {
         Remainder=Remaining;
         return true;
     }
-
     /// <summary>角速度のみを格納精度で保持し、姿勢・主慣性モーメント・角力積と残差を作業精度で扱う。</summary>
     public static bool TryApplyAngularImpulse<TAccumulator,TMath,TStorageEncoding,TAccumulatorEncoding>(
         ref AngularVelocity Velocity,ref Physics<TAccumulator>.AngularImpulseRemainder Remainder,
@@ -164,7 +151,7 @@ public static partial class Physics<T> where T:unmanaged {
         where TAccumulator:unmanaged
         where TMath:struct,IScalarMath<TAccumulator>
         where TStorageEncoding:struct,ICoordinateEncoding<T>
-        where TAccumulatorEncoding:struct,ICoordinateEncoding<TAccumulator> {
+        where TAccumulatorEncoding:struct,ICoordinateEncoding<TAccumulator>{
         if(!TryWidenAngularVelocity<TAccumulator,TStorageEncoding,TAccumulatorEncoding>(Velocity,out var Initial)
             ||!Physics<TAccumulator>.TryProjectAngularResponse<TMath>(
                 Initial,Remainder,Inertia,PrincipalToReference,Impulse,out var Response)
@@ -179,12 +166,11 @@ public static partial class Physics<T> where T:unmanaged {
         Remainder=Remaining;
         return true;
     }
-
     private static bool TryWidenAngularVelocity<TAccumulator,TStorageEncoding,TAccumulatorEncoding>(
         in AngularVelocity Velocity,out Physics<TAccumulator>.AngularVelocity Wide)
         where TAccumulator:unmanaged
         where TStorageEncoding:struct,ICoordinateEncoding<T>
-        where TAccumulatorEncoding:struct,ICoordinateEncoding<TAccumulator> {
+        where TAccumulatorEncoding:struct,ICoordinateEncoding<TAccumulator>{
         Wide=default;
         if(!TryWidenExactly<TAccumulator,TStorageEncoding,TAccumulatorEncoding>(Velocity.R,out var R)
             ||!TryWidenExactly<TAccumulator,TStorageEncoding,TAccumulatorEncoding>(Velocity.U,out var U)
@@ -194,13 +180,11 @@ public static partial class Physics<T> where T:unmanaged {
         Wide=new(R,U,F);
         return true;
     }
-
     private readonly record struct AngularResponse(AngularVelocity Speed,Space<T>.Vector3 Total,
         Space<T>.AffineTransform ToPrincipal,Space<T>.AffineTransform ToReference);
-
     private static bool TryProjectAngularResponse<TMath>(in AngularVelocity Velocity,in AngularImpulseRemainder Remainder,
         in PrincipalInertia Inertia,in Space<T>.Rotation PrincipalToReference,in AngularImpulse Impulse,out AngularResponse Response)
-        where TMath:struct,IScalarMath<T> {
+        where TMath:struct,IScalarMath<T>{
         Response=default;
         var One=TMath.One;
         if(!IsValidMoment<TMath>(Inertia.R)||!IsValidMoment<TMath>(Inertia.U)||!IsValidMoment<TMath>(Inertia.F)
@@ -228,10 +212,9 @@ public static partial class Physics<T> where T:unmanaged {
         Response=new(new(R,U,F),new(TotalR,TotalU,TotalF),ToPrincipal,ToReference);
         return true;
     }
-
     private static bool TryGetAngularRemainder<TMath>(in AngularVelocity Initial,in AngularVelocity Stored,
         in PrincipalInertia Inertia,in AngularResponse Response,out AngularImpulseRemainder Remaining)
-        where TMath:struct,IScalarMath<T> {
+        where TMath:struct,IScalarMath<T>{
         Remaining=default;
         if(!TMath.TrySubtract(Stored.R,Initial.R,out var ActualR)
             ||!TMath.TrySubtract(Stored.U,Initial.U,out var ActualU)
@@ -249,19 +232,16 @@ public static partial class Physics<T> where T:unmanaged {
         Remaining=new(RestR,RestU,RestF);
         return true;
     }
-
     private static bool TryApplyPrincipalAxis<TMath>(T InitialSpeed,T Deferred,T Impulse,T Moment,out T Speed,out T Remainder)
-        where TMath:struct,IScalarMath<T> {
+        where TMath:struct,IScalarMath<T>{
         Speed=default;
         Remainder=default;
         return IsValidMoment<TMath>(Moment)
             &&TryApplyImpulseAxis<TMath>(InitialSpeed,Deferred,Impulse,Moment,out Speed,out Remainder);
     }
-
-    private static bool IsValidMoment<TMath>(T Moment) where TMath:struct,IScalarMath<T> =>
+    private static bool IsValidMoment<TMath>(T Moment)where TMath:struct,IScalarMath<T> =>
         TMath.IsFinite(Moment)&&TMath.Compare(Moment,TMath.Zero)>0;
-
-    private static bool TryCrossAxis<TMath>(T First,T Second,T Third,T Fourth,out T Result) where TMath:struct,IScalarMath<T> {
+    private static bool TryCrossAxis<TMath>(T First,T Second,T Third,T Fourth,out T Result)where TMath:struct,IScalarMath<T>{
         Result=default;
         return TMath.TryMultiply(First,Second,out var Left)&&TMath.TryMultiply(Third,Fourth,out var Right)
             &&TMath.TrySubtract(Left,Right,out Result);

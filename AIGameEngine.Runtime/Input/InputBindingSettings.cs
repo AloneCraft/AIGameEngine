@@ -3,18 +3,15 @@ using System.Text;
 using AIGameEngine.Contracts;
 using AIGameEngine.Engine.Core;
 using MessagePack;
-
 namespace AIGameEngine.Runtime.Input;
-
 /// <summary>生成された入力マップに対する利用者の割り当て変更を保存する。</summary>
-public static class InputBindingSettings {
+public static class InputBindingSettings{
     private const int Version=1;
     private const int MaximumBindings=4096;
     private const int MaximumControlBytes=256;
     private const int MaximumFileBytes=2*1024*1024;
     private static readonly UTF8Encoding Utf8=new(false,true);
-
-    public static byte[] Save(InputServer Server){
+    public static byte[]Save(InputServer Server){
         ArgumentNullException.ThrowIfNull(Server);
         var Overrides=Server.GetBindingOverrides();
         if(Overrides.Length>MaximumBindings){throw new InvalidOperationException("Too many input binding overrides.");}
@@ -35,13 +32,11 @@ public static class InputBindingSettings {
         Writer.Flush();
         return Buffer.WrittenSpan.ToArray();
     }
-
-    public static bool TryLoad(InputServer Server,ReadOnlyMemory<byte> Payload,out string Error){
+    public static bool TryLoad(InputServer Server,ReadOnlyMemory<byte>Payload,out string Error){
         ArgumentNullException.ThrowIfNull(Server);
         return TryRead(Payload,out var Overrides,out Error)&&Server.TryApplyBindingOverrides(Overrides,out Error);
     }
-
-    internal static bool TryRead(ReadOnlyMemory<byte> Payload,out InputBindingOverride[] Overrides,out string Error){
+    internal static bool TryRead(ReadOnlyMemory<byte>Payload,out InputBindingOverride[]Overrides,out string Error){
         Overrides=[];
         if(Payload.Length==0||Payload.Length>MaximumFileBytes){Error="Invalid input settings length.";return false;}
         try{
@@ -75,10 +70,9 @@ public static class InputBindingSettings {
             return false;
         }
     }
-
     private static string ReadText(ref MessagePackReader Reader,int Limit){
         var Bytes=Reader.ReadStringSequence();
-        if(Bytes is not { } Text||Text.Length>Limit){throw new InvalidDataException("Input setting text exceeds its limit or is absent.");}
+        if(Bytes is not{}Text||Text.Length>Limit){throw new InvalidDataException("Input setting text exceeds its limit or is absent.");}
         return Utf8.GetString(Text.FirstSpan);
     }
 }

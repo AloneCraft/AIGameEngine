@@ -1,20 +1,15 @@
 using System.Numerics;
 using AIGameEngine.Engine.Core.Geometry;
-
 namespace AIGameEngine.Entities.Tests;
-
-public sealed class MetaballMesherSpec {
-    [Theory]
-    [InlineData(0.4f,1)]
-    [InlineData(1.3f,2)]
-    public void TheSurfaceIsClosedAndCombinesAccordingToEmitterSeparation(float Distance,int ExpectedParts){
+public sealed class MetaballMesherSpec{
+    [Theory][InlineData(0.4f,1)][InlineData(1.3f,2)]public void TheSurfaceIsClosedAndCombinesAccordingToEmitterSeparation(float Distance,int ExpectedParts){
         var Mesh=MetaballMesher.Build([new(new(-Distance,0,0),1,1),new(new(Distance,0,0),1,1)],.3f,32);
         Assert.NotEmpty(Mesh.Indices);
         var Adjacent=new List<int>[Mesh.Positions.Length];
         for(int Index=0;Index<Adjacent.Length;Index++){Adjacent[Index]=[];}
         Dictionary<(int,int),int>Edges=[];
         for(int I=0;I<Mesh.Indices.Length;I+=3){
-            int A=(int)Mesh.Indices[I], B=(int)Mesh.Indices[I+1], C=(int)Mesh.Indices[I+2];
+            int A=(int)Mesh.Indices[I],B=(int)Mesh.Indices[I+1],C=(int)Mesh.Indices[I+2];
             RecordEdge(A,B);RecordEdge(B,C);RecordEdge(C,A);
             var Face=Vector3.Cross(Mesh.Positions[B]-Mesh.Positions[A],Mesh.Positions[C]-Mesh.Positions[A]);
             Assert.True(Vector3.Dot(Face,Mesh.Normals[A]+Mesh.Normals[B]+Mesh.Normals[C])>0);
@@ -33,7 +28,6 @@ public sealed class MetaballMesherSpec {
             }
         }
         Assert.Equal(ExpectedParts,Parts);
-
         void RecordEdge(int A,int B){
             Adjacent[A].Add(B);
             Adjacent[B].Add(A);
@@ -41,9 +35,7 @@ public sealed class MetaballMesherSpec {
             Edges[Key]=Edges.GetValueOrDefault(Key)+1;
         }
     }
-
-    [Fact]
-    public void ThresholdAboveThePeakAndEmptyInputProduceNoSurface(){
+    [Fact]public void ThresholdAboveThePeakAndEmptyInputProduceNoSurface(){
         Assert.Empty(MetaballMesher.Build([new(Vector3.Zero,1,1)],2,24).Indices);
         Assert.Empty(MetaballMesher.Build([],0.5f,24).Indices);
     }

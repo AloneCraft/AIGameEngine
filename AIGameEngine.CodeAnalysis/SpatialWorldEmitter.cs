@@ -3,7 +3,7 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Text;
 namespace AIGameEngine.CodeAnalysis;
 /// <summary>archetype を完全に扱う fixed-point global spatial-index 同期 pass を生成します。</summary>
-internal static class SpatialWorldEmitter {
+internal static class SpatialWorldEmitter{
     private const string HintName="SpatialWorld.g.cs";
     private const string SpatialBoundsFullyQualifiedName="global::AIGameEngine.Entities.SpatialBounds";
     private const string TransformFullyQualifiedName="global::AIGameEngine.Entities.Transform";
@@ -46,7 +46,7 @@ internal static class SpatialWorldEmitter {
             Lines.Add("                },");
             if(ParentIndex>=0){
                 Lines.Add($"                (Entity Candidate, out Entity ParentEntity) => {{ if (World.TryGetComponent(Candidate, out {ParentFullyQualifiedName} Parent)) {{ ParentEntity = Parent.Value; return true; }} ParentEntity = default; return false; }});");
-            } else {
+            }else{
                 Lines.Add("                (Entity Candidate, out Entity ParentEntity) => { ParentEntity = default; return false; });");
             }
             Lines.Add("        }");
@@ -61,6 +61,6 @@ internal static class SpatialWorldEmitter {
                 return Index;
             }
         }
-        return -1;
+        return-1;
     }
 }

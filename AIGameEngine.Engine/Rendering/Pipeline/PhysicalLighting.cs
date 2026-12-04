@@ -3,7 +3,7 @@ using System.Linq;
 using System.Numerics;
 namespace AIGameEngine.Engine.Rendering.Pipeline;
 /// <summary>公開される測光単位と、シェーダーで扱いやすい値との変換。</summary>
-public static class PhysicalLightUnits {
+public static class PhysicalLightUnits{
     public const float Pi=MathF.PI;
     /// <summary>指向性光の照度（lux）を RGB 放射照度に変換する。</summary>
     public static Vector3 DirectionalIrradiance(Vector3 LinearRgb,float IlluminanceLux){
@@ -97,7 +97,7 @@ public static class PhysicalLightUnits {
     }
 }
 /// <summary>決定論的なレンダラー予算管理で使用する光源の分類。</summary>
-public enum PhysicalLightKind {
+public enum PhysicalLightKind{
     Directional,
     Point,
     Spot,
@@ -121,23 +121,23 @@ public readonly record struct PhysicalLightBudgetDiagnostics(
 public sealed class PhysicalLightBudgetSelection(
         PhysicalLightCandidate[]Directional,
         PhysicalLightCandidate[]Local,
-        PhysicalLightBudgetDiagnostics Diagnostics) {
-    public IReadOnlyList<PhysicalLightCandidate>Directional { get; }=Directional;
-    public IReadOnlyList<PhysicalLightCandidate>Local { get; }=Local;
-    public PhysicalLightBudgetDiagnostics Diagnostics { get; }=Diagnostics;
+        PhysicalLightBudgetDiagnostics Diagnostics){
+    public IReadOnlyList<PhysicalLightCandidate>Directional{get;}=Directional;
+    public IReadOnlyList<PhysicalLightCandidate>Local{get;}=Local;
+    public PhysicalLightBudgetDiagnostics Diagnostics{get;}=Diagnostics;
 }
 /// <summary>設定された64ライト上限を持つ、タイルごとの決定論的なローカルライト一覧。</summary>
-public sealed class PhysicalLightTileSelection(PhysicalLightCandidate[]Lights,int DroppedCount) {
-    public IReadOnlyList<PhysicalLightCandidate>Lights { get; }=Lights;
-    public int DroppedCount { get; }=DroppedCount;
+public sealed class PhysicalLightTileSelection(PhysicalLightCandidate[]Lights,int DroppedCount){
+    public IReadOnlyList<PhysicalLightCandidate>Lights{get;}=Lights;
+    public int DroppedCount{get;}=DroppedCount;
 }
 /// <summary>StructuredBuffer / Forward+ へのアップロードで使う CPU 側の選択契約。このクラスは GPU 処理を行わず、レンダラーがバッファへ書き込む前に超過を検出可能かつ決定論的にする。</summary>
-public static class PhysicalLightBudget {
+public static class PhysicalLightBudget{
     public const int MaxDirectionalLights=4;
     public const int MaxLocalLights=1024;
     public const int MaxLightsPerTile=64;
     public static PhysicalLightBudgetSelection Select(
-        IEnumerable<PhysicalLightCandidate> Candidates){
+        IEnumerable<PhysicalLightCandidate>Candidates){
         PhysicalLightCandidate[]All=ValidateAndMaterialize(Candidates);
         PhysicalLightCandidate[]Directional=RankDirectLighting(All.Where(static Candidate=>
             Candidate.Kind==PhysicalLightKind.Directional),MaxDirectionalLights);
@@ -152,7 +152,7 @@ public static class PhysicalLightBudget {
     }
     /// <summary>従来の単一シャドウマップを使える指向性ライトを1つ選ぶ。優先度の降順とし、同順位なら画面上の寄与、次に安定した送信順で決める。<c>-1</c> は影を落とす指向性ライトが送信されていないことを表す。</summary>
     public static int SelectDirectionalShadowIndex(
-        IEnumerable<PhysicalLightCandidate> Candidates){
+        IEnumerable<PhysicalLightCandidate>Candidates){
         PhysicalLightCandidate[]All=ValidateAndMaterialize(Candidates);
         return All
             .Where(static Candidate=>Candidate.Kind==PhysicalLightKind.Directional
@@ -165,7 +165,7 @@ public static class PhysicalLightBudget {
             .First();
     }
     public static PhysicalLightTileSelection SelectTile(
-        IEnumerable<PhysicalLightCandidate> LocalCandidates){
+        IEnumerable<PhysicalLightCandidate>LocalCandidates){
         PhysicalLightCandidate[]All=ValidateAndMaterialize(LocalCandidates);
         if(All.Any(static Candidate=>Candidate.Kind==PhysicalLightKind.Directional)){
             throw new ArgumentException("Directional lights are global and cannot be submitted to a Forward+ tile.",nameof(LocalCandidates));
@@ -178,7 +178,7 @@ public static class PhysicalLightBudget {
     /// <see cref="PhysicalShadowAtlasPlan"/> の割り当てにのみ使う。
     /// </summary>
     private static PhysicalLightCandidate[]RankDirectLighting(
-        IEnumerable<PhysicalLightCandidate> Candidates,int Limit)=>
+        IEnumerable<PhysicalLightCandidate>Candidates,int Limit)=>
         Candidates
             .OrderByDescending(static Candidate=>Candidate.ScreenContribution)
             .ThenBy(static Candidate=>Candidate.StableSubmissionOrder)
@@ -212,12 +212,12 @@ public static class PhysicalLightBudget {
         return Best<0?-1:Candidates[Best].StableSubmissionOrder;
     }
     private static bool ShadowRanksBefore(in PhysicalLightCandidate Left,in PhysicalLightCandidate Right){
-        if(Left.ShadowPriority!=Right.ShadowPriority){ return Left.ShadowPriority>Right.ShadowPriority; }
-        if(Left.ScreenContribution!=Right.ScreenContribution){ return Left.ScreenContribution>Right.ScreenContribution; }
+        if(Left.ShadowPriority!=Right.ShadowPriority){return Left.ShadowPriority>Right.ShadowPriority;}
+        if(Left.ScreenContribution!=Right.ScreenContribution){return Left.ScreenContribution>Right.ScreenContribution;}
         return Left.StableSubmissionOrder<Right.StableSubmissionOrder;
     }
     private static PhysicalLightCandidate[]ValidateAndMaterialize(
-        IEnumerable<PhysicalLightCandidate> Candidates){
+        IEnumerable<PhysicalLightCandidate>Candidates){
         ArgumentNullException.ThrowIfNull(Candidates);
         PhysicalLightCandidate[]Result=Candidates.ToArray();
         HashSet<int>Orders=[];
@@ -267,8 +267,8 @@ public readonly record struct ShadowAtlasAllocation(
     PhysicalLightCandidate Candidate,
     int FirstTile,
     int TileCount){
-    public int LastTileExclusive {
-        get {
+    public int LastTileExclusive{
+        get{
             ValidateBounds();
             return FirstTile+TileCount;
         }
@@ -281,8 +281,8 @@ public readonly record struct ShadowAtlasAllocation(
         }
         return ShadowAtlasTile.FromIndex(FirstTile+ProjectionIndex);
     }
-    public IReadOnlyList<ShadowAtlasTile> Tiles {
-        get {
+    public IReadOnlyList<ShadowAtlasTile>Tiles{
+        get{
             ValidateBounds();
             ShadowAtlasTile[]Result=new ShadowAtlasTile[TileCount];
             for(int Index=0;Index<Result.Length;Index++){
@@ -313,7 +313,7 @@ public sealed class PhysicalShadowAtlasPlan(
         PhysicalLightCandidate[]SubmittedLights,
         ShadowAtlasAllocation[]Allocations,
         PhysicalLightCandidate[]ShadowCastersWithoutAtlasTiles,
-        ShadowAtlasDiagnostics Diagnostics) {
+        ShadowAtlasDiagnostics Diagnostics){
     public const int AtlasSizePixels=4096;
     public const int TileSizePixels=1024;
     public const int TilesPerAxis=AtlasSizePixels/TileSizePixels;
@@ -328,10 +328,10 @@ public sealed class PhysicalShadowAtlasPlan(
         DirectionalTileBudget+(PointLightBudget*PointTilesPerLight)+SpotTileBudget+AreaAndEmissiveTileBudget;
     public const int ReservedTileCount=TileCount-TotalDefaultAllocatedTiles;
     /// <summary>遮光しないライトやアトラス上限超過の遮光物も含む、すべての直接光の送信。</summary>
-    public IReadOnlyList<PhysicalLightCandidate>SubmittedLights { get; }=SubmittedLights;
-    public IReadOnlyList<ShadowAtlasAllocation>Allocations { get; }=Allocations;
-    public IReadOnlyList<PhysicalLightCandidate>ShadowCastersWithoutAtlasTiles { get; }=ShadowCastersWithoutAtlasTiles;
-    public ShadowAtlasDiagnostics Diagnostics { get; }=Diagnostics;
+    public IReadOnlyList<PhysicalLightCandidate>SubmittedLights{get;}=SubmittedLights;
+    public IReadOnlyList<ShadowAtlasAllocation>Allocations{get;}=Allocations;
+    public IReadOnlyList<PhysicalLightCandidate>ShadowCastersWithoutAtlasTiles{get;}=ShadowCastersWithoutAtlasTiles;
+    public ShadowAtlasDiagnostics Diagnostics{get;}=Diagnostics;
     public bool TryGetAllocation(int StableSubmissionOrder,out ShadowAtlasAllocation Allocation){
         foreach(ShadowAtlasAllocation Current in Allocations){
             if(Current.Candidate.StableSubmissionOrder==StableSubmissionOrder){
@@ -343,7 +343,7 @@ public sealed class PhysicalShadowAtlasPlan(
         return false;
     }
     public static PhysicalShadowAtlasPlan Select(
-        IEnumerable<PhysicalLightCandidate> Candidates){
+        IEnumerable<PhysicalLightCandidate>Candidates){
         PhysicalLightCandidate[]All=Candidates?.ToArray()
             ??throw new ArgumentNullException(nameof(Candidates));
         ValidateShadowCandidates(All);
@@ -432,20 +432,20 @@ public sealed class PhysicalShadowAtlasPlan(
     }
     private static bool IsAllocated(List<ShadowAtlasAllocation>Allocations,int GroupStart,int StableSubmissionOrder){
         for(var Index=GroupStart;Index<Allocations.Count;Index++){
-            if(Allocations[Index].Candidate.StableSubmissionOrder==StableSubmissionOrder){ return true; }
+            if(Allocations[Index].Candidate.StableSubmissionOrder==StableSubmissionOrder){return true;}
         }
         return false;
     }
     /// <summary><see cref="Rank"/> の順で <paramref name="Left"/> が先か。影の優先度の高い順 → 寄与の大きい順 → 提出順。</summary>
     private static bool RanksBefore(in PhysicalLightCandidate Left,in PhysicalLightCandidate Right){
-        if(Left.ShadowPriority!=Right.ShadowPriority){ return Left.ShadowPriority>Right.ShadowPriority; }
-        if(Left.ScreenContribution!=Right.ScreenContribution){ return Left.ScreenContribution>Right.ScreenContribution; }
+        if(Left.ShadowPriority!=Right.ShadowPriority){return Left.ShadowPriority>Right.ShadowPriority;}
+        if(Left.ScreenContribution!=Right.ScreenContribution){return Left.ScreenContribution>Right.ScreenContribution;}
         return Left.StableSubmissionOrder<Right.StableSubmissionOrder;
     }
     private static int Allocate(
-        IEnumerable<PhysicalLightCandidate> Candidates,
+        IEnumerable<PhysicalLightCandidate>Candidates,
         int LightBudget,int TilesPerLight,int NextTile,
-        List<ShadowAtlasAllocation> Allocations){
+        List<ShadowAtlasAllocation>Allocations){
         foreach(PhysicalLightCandidate Candidate in Rank(Candidates).Take(LightBudget)){
             if(NextTile+TilesPerLight>TileCount){
                 throw new InvalidOperationException("A shadow allocation would exceed the atlas capacity.");
@@ -455,13 +455,13 @@ public sealed class PhysicalShadowAtlasPlan(
         }
         return NextTile;
     }
-    private static IOrderedEnumerable<PhysicalLightCandidate> Rank(
-        IEnumerable<PhysicalLightCandidate> Candidates)=>Candidates
+    private static IOrderedEnumerable<PhysicalLightCandidate>Rank(
+        IEnumerable<PhysicalLightCandidate>Candidates)=>Candidates
             .OrderByDescending(static Candidate=>Candidate.ShadowPriority)
             .ThenByDescending(static Candidate=>Candidate.ScreenContribution)
             .ThenBy(static Candidate=>Candidate.StableSubmissionOrder);
     private static void ValidateShadowCandidates(
-        IReadOnlyList<PhysicalLightCandidate> Candidates){
+        IReadOnlyList<PhysicalLightCandidate>Candidates){
         HashSet<int>Orders=[];
         foreach(PhysicalLightCandidate Candidate in Candidates){
             if(!float.IsFinite(Candidate.ScreenContribution)||Candidate.ScreenContribution<0f){

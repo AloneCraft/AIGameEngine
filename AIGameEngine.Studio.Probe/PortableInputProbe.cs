@@ -1,8 +1,7 @@
 using AIGameEngine.Contracts;
 using AIGameEngine.Engine.Core;
 using AIGameEngine.Runtime.Portable;
-
-internal static class PortableInputProbe {
+internal static class PortableInputProbe{
     internal static void Run(){
         var Context=new InputContextId(StableId.Parse("8fd88902-1bd7-4b35-8351-935ea96a09fa"));
         var Action=new InputActionId(StableId.Parse("5a003457-85c7-42ed-9f0e-595daae12763"));

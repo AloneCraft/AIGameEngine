@@ -3,14 +3,14 @@ using AIGameEngine.Engine.Rendering;
 using AIGameEngine.Runtime.Windows;
 namespace AIGameEngine.EditorPreview.Host;
 /// <summary>生成済みモデルの CPU データを保持し、床の変更時にも再配置する。</summary>
-internal sealed class RenderPreviewStaticAsset {
+internal sealed class RenderPreviewStaticAsset{
     private readonly string PathValue;
     private readonly StageMeshCreateInfo[]Meshes;
     private readonly StageMaterialCreateInfo[]Materials;
     private readonly StageModelAssets.Placement[]Placements;
     private readonly int MeshOffset;
     private readonly int MaterialOffset;
-    internal RenderPreviewAssetBounds Bounds { get;}
+    internal RenderPreviewAssetBounds Bounds{get;}
     private RenderPreviewStaticAsset(string PathValue,StageMeshCreateInfo[]Meshes,StageMaterialCreateInfo[]Materials,StageModelAssets.Placement[]Placements,int MeshOffset,int MaterialOffset,RenderPreviewAssetBounds Bounds){
         this.PathValue=PathValue;this.Meshes=Meshes;this.Materials=Materials;this.Placements=Placements;this.MeshOffset=MeshOffset;this.MaterialOffset=MaterialOffset;this.Bounds=Bounds;
     }
@@ -21,7 +21,7 @@ internal sealed class RenderPreviewStaticAsset {
         var MeshOffset=Meshes.Count;
         var MaterialOffset=Materials.Count;
         var Placements=StageModelAssets.AppendStatic(Bundle,Meshes,Materials);
-        if(Placements.Length==0){ throw new InvalidDataException("The static preview asset has no renderable nodes."); }
+        if(Placements.Length==0){throw new InvalidDataException("The static preview asset has no renderable nodes.");}
         var Bounds=RenderPreviewModelBounds.Calculate(Meshes,Placements,[],false);
         return new RenderPreviewStaticAsset(RenderPreviewModelLoader.Identity(Source),Meshes.Skip(MeshOffset).ToArray(),Materials.Skip(MaterialOffset).ToArray(),Placements,MeshOffset,MaterialOffset,Bounds);
     }

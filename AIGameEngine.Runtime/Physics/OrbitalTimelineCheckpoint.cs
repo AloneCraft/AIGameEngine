@@ -1,27 +1,23 @@
 using System.Buffers.Binary;
 using AIGameEngine.Numerics;
 using static AIGameEngine.Numerics.LogicalCheckpointCodec;
-
 namespace AIGameEngine.Runtime.Physics;
-
-public enum OrbitalCheckpointStatus : byte { Success,InvalidData,NumericProfileMismatch,InvalidOrbit }
-
-public sealed partial class OrbitalTimeline {
-    private static ReadOnlySpan<byte> CheckpointMagic=>"CGEORB01"u8;
+public enum OrbitalCheckpointStatus:byte{Success,InvalidData,NumericProfileMismatch,InvalidOrbit}
+public sealed partial class OrbitalTimeline{
+    private static ReadOnlySpan<byte>CheckpointMagic=>"CGEORB01"u8;
     // ローカルHz、積分ティック幅、区間始点、直近の力積ティック、天体数。
     private const int ClockHeaderSize=28;
     private static int CheckpointBodySize=>sizeof(ulong)+16*LogicalScalar.SerializedSize;
-
     /// <summary>同じ数値プロファイルで現在の補間区間を再現するための軌道状態を書き出す。</summary>
-    public byte[] CaptureCheckpoint(){
+    public byte[]CaptureCheckpoint(){
         int DataLength=checked(ClockHeaderSize+LogicalScalar.SerializedSize+this.BodyCount*CheckpointBodySize);
-        byte[] Artifact=Allocate(CheckpointMagic,DataLength,out var Clock);
+        byte[]Artifact=Allocate(CheckpointMagic,DataLength,out var Clock);
         BinaryPrimitives.WriteInt32LittleEndian(Clock,this.LocalTicksPerSecond);
         BinaryPrimitives.WriteInt32LittleEndian(Clock[4..],this.StepTicks);
         BinaryPrimitives.WriteUInt64LittleEndian(Clock[8..],this.StartTick);
         BinaryPrimitives.WriteUInt64LittleEndian(Clock[16..],this.LastImpulseTick);
         BinaryPrimitives.WriteInt32LittleEndian(Clock[24..],this.BodyCount);
-        Span<byte> BodyData=Clock[ClockHeaderSize..];
+        Span<byte>BodyData=Clock[ClockHeaderSize..];
         WriteScalar(ref BodyData,this.MetresPerUnit);
         for(int I=0;I<this.BodyCount;I++){
             var Body=this.Start.Bodies[I];
@@ -39,9 +35,8 @@ public sealed partial class OrbitalTimeline {
         Seal(Artifact);
         return Artifact;
     }
-
     /// <summary>正規チェックポイントを読み、同じ区間を持つ独立した軌道を生成する。</summary>
-    public static OrbitalCheckpointStatus RestoreCheckpoint(ReadOnlySpan<byte> Artifact,out OrbitalTimeline? Timeline){
+    public static OrbitalCheckpointStatus RestoreCheckpoint(ReadOnlySpan<byte>Artifact,out OrbitalTimeline?Timeline){
         Timeline=null;
         var Status=Open(Artifact,CheckpointMagic,out var Clock);
         if(Status==LogicalCheckpointStatus.NumericProfileMismatch){return OrbitalCheckpointStatus.NumericProfileMismatch;}
@@ -51,7 +46,7 @@ public sealed partial class OrbitalTimeline {
         ulong StartTick=BinaryPrimitives.ReadUInt64LittleEndian(Clock[8..]);
         ulong ImpulseTick=BinaryPrimitives.ReadUInt64LittleEndian(Clock[16..]);
         int Count=BinaryPrimitives.ReadInt32LittleEndian(Clock[24..]);
-        ReadOnlySpan<byte> BodyData=Clock[ClockHeaderSize..];
+        ReadOnlySpan<byte>BodyData=Clock[ClockHeaderSize..];
         if(Rate<=0||Step<=0||Count<=0||BodyData.Length!=LogicalScalar.SerializedSize+(long)Count*CheckpointBodySize
             ||(ImpulseTick>StartTick&&ImpulseTick-StartTick>(ulong)Step)){
             return OrbitalCheckpointStatus.InvalidData;
@@ -76,8 +71,6 @@ public sealed partial class OrbitalTimeline {
             if(Restored.InitializeWindow(KeepPosition:true)!=OrbitalStepStatus.Success){return OrbitalCheckpointStatus.InvalidOrbit;}
             Timeline=Restored;
             return OrbitalCheckpointStatus.Success;
-        }catch(InvalidDataException){return OrbitalCheckpointStatus.InvalidData;}
-        catch(OverflowException){return OrbitalCheckpointStatus.InvalidOrbit;}
+        }catch(InvalidDataException){return OrbitalCheckpointStatus.InvalidData;}catch(OverflowException){return OrbitalCheckpointStatus.InvalidOrbit;}
     }
-
 }

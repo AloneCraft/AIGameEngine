@@ -1,12 +1,9 @@
 namespace AIGameEngine.Runtime.Physics;
-
 /// <summary>切断で生じた一片。メッシュと衝突形状は Fragment の重心を原点とする。</summary>
 public sealed record PlaneCutPiece(FractureFragment Fragment,FractureMesh Mesh,PhysicsShapeAsset Collision);
-
 /// <summary>平面の負側と正側に残る二つの閉じた破片。刃の厚みはゼロ。</summary>
 public sealed record PlaneCutResult(PlaneCutPiece Negative,PlaneCutPiece Positive,LogicalScalar CutArea);
-
-public static partial class PrefractureCooker {
+public static partial class PrefractureCooker{
     /// <summary>
     /// 閉じた凸メッシュを実行中に与えられた平面で切る。点と法線は元メッシュのローカル座標。
     /// 平面が内部を横切らない場合は破片を作らず、元の形状は変更しない。
@@ -14,12 +11,11 @@ public static partial class PrefractureCooker {
     public static bool TryCutConvex(PhysicsShapeAsset Source,string CutId,Logical.Vector3 Point,Logical.Vector3 Normal,
         LogicalScalar Density,out PlaneCutResult?Result,out string Error)=>
         TryCutConvex(Source,CutId,Point,Normal,Density,out Result,out Error,null);
-
     internal static bool TryCutConvex(PhysicsShapeAsset Source,string CutId,Logical.Vector3 Point,Logical.Vector3 Normal,
         LogicalScalar Density,out PlaneCutResult?Result,out string Error,FractureMesh?SourceMesh){
         ArgumentNullException.ThrowIfNull(Source);
         Result=null;
-        if(Source.Kind is not (PhysicsShapeAssetKind.StaticTriangleMesh or PhysicsShapeAssetKind.Convex)){
+        if(Source.Kind is not(PhysicsShapeAssetKind.StaticTriangleMesh or PhysicsShapeAssetKind.Convex)){
             Error="CUT001: The source must be a closed convex triangle mesh or a convex polyhedron with faces.";
             return false;
         }
@@ -32,7 +28,6 @@ public static partial class PrefractureCooker {
             return false;
         }
     }
-
     private static void PreserveInteriorFaces(List<PolygonFace>Faces,FractureMesh Source){
         for(int Triangle=0;Triangle<Source.Slots.Count;Triangle++){
             if(Source.Slots[Triangle]!=FractureMesh.InteriorSlot){continue;}
@@ -49,11 +44,9 @@ public static partial class PrefractureCooker {
             }
         }
     }
-
     internal static bool TryCutBox(Logical.Vector3 HalfExtents,string CutId,Logical.Vector3 Point,Logical.Vector3 Normal,
         LogicalScalar Density,out PlaneCutResult?Result,out string Error)=>
         TryCutFaces(CreateBoundsFaces(new(-HalfExtents,HalfExtents)),CutId,Point,Normal,Density,out Result,out Error);
-
     private static bool TryCutFaces(List<PolygonFace>Faces,string CutId,Logical.Vector3 Point,Logical.Vector3 Normal,
         LogicalScalar Density,out PlaneCutResult?Result,out string Error){
         Result=null;

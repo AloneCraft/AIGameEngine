@@ -9,32 +9,30 @@ using System.Net;
 using System.Net.Sockets;
 using System.Text.Json;
 using System.Text.Json.Nodes;
-
-internal sealed partial class AssetWindowProbe(WorkspaceOptions Options,string Game,AssetSource Imported,ImportedAsset Mesh,string? FbxUpdate,bool VrmExport=false):Application {
-    private Window? Window;
-    private static IEnumerable<DependencyObject> AssetPopupDescendants(DependencyObject? Node){
+internal sealed partial class AssetWindowProbe(WorkspaceOptions Options,string Game,AssetSource Imported,ImportedAsset Mesh,string?FbxUpdate,bool VrmExport=false):Application{
+    private Window?Window;
+    private static IEnumerable<DependencyObject>AssetPopupDescendants(DependencyObject?Node){
         if(Node==null){yield break;}
         yield return Node;
         for(var Index=0;Index<VisualTreeHelper.GetChildrenCount(Node);Index++){
             foreach(var Child in AssetPopupDescendants(VisualTreeHelper.GetChild(Node,Index))){yield return Child;}
         }
     }
-
     protected override void OnLaunched(LaunchActivatedEventArgs Args){
         this.Resources.MergedDictionaries.Add(new XamlControlsResources());
         var Page=new StudioPage(Options);
         this.Window=new Window{Content=Page};
-        Page.Loaded+=async (_,_)=>{
+        Page.Loaded+=async(_,_)=>{
             try{
-                T Find<T>(string Name) where T:FrameworkElement=>(T)Page.FindName(Name);
+                T Find<T>(string Name)where T:FrameworkElement=>(T)Page.FindName(Name);
                 void Click(Button Button)=>((IInvokeProvider)new ButtonAutomationPeer(Button)).Invoke();
                 bool Named(Button Row,string Text)=>AutomationProperties.GetName(Row)==Text;
-                async Task<UIElement> RowPreview(Button Row){
+                async Task<UIElement>RowPreview(Button Row){
                     await Task.Delay(100);
                     var Scroll=Find<ScrollViewer>("AssetListScroll");
                     var Tree=Find<StackPanel>("AssetTree");
                     var Top=0d;
-                    for(DependencyObject? Node=Row;Node!=null&&Node!=Tree;Node=Microsoft.UI.Xaml.Media.VisualTreeHelper.GetParent(Node)){
+                    for(DependencyObject?Node=Row;Node!=null&&Node!=Tree;Node=Microsoft.UI.Xaml.Media.VisualTreeHelper.GetParent(Node)){
                         if(Node is FrameworkElement Element){Top+=LayoutInformation.GetLayoutSlot(Element).Y;}
                     }
                     var Offset=Math.Clamp(Top-Scroll.ActualHeight*.33,0,Scroll.ScrollableHeight);
@@ -88,7 +86,7 @@ internal sealed partial class AssetWindowProbe(WorkspaceOptions Options,string G
                     if(Rows.Children.OfType<Button>().Count()!=Imported.Children.Count(Asset=>Asset.BlenderObject!=null)){
                         throw new InvalidDataException("元ファイルの全オブジェクトが表示されていません。");
                     }
-                    if(Rows.Children.OfType<Button>().FirstOrDefault(Button=>Named(Button,"Marker · EMPTY")) is { } Marker){
+                    if(Rows.Children.OfType<Button>().FirstOrDefault(Button=>Named(Button,"Marker · EMPTY"))is{}Marker){
                         Click(Marker);
                         await Task.Yield();
                         if(!Find<Button>("AssetBlenderButton").IsEnabled||Find<Button>("AssetPlaceButton").IsEnabled){
@@ -96,7 +94,7 @@ internal sealed partial class AssetWindowProbe(WorkspaceOptions Options,string G
                         }
                     }
                 }
-                var Label=Mesh.BlenderObject is { } Reference?Mesh.Name+" · "+Reference.Type:"メッシュ · "+Mesh.Name;
+                var Label=Mesh.BlenderObject is{}Reference?Mesh.Name+" · "+Reference.Type:"メッシュ · "+Mesh.Name;
                 var Thumbnail=Find<ContentControl>("AssetThumbnail");
                 var ClipAsset=Imported.Children.FirstOrDefault(Asset=>Asset.Kind=="アニメーション"&&
                     (Asset.Name=="Bounce"||Asset.Name.EndsWith("|Bounce",StringComparison.Ordinal)));
@@ -107,13 +105,13 @@ internal sealed partial class AssetWindowProbe(WorkspaceOptions Options,string G
                     throw new InvalidDataException("FBX の検証用メッシュ、ボーン、クリップ、マテリアルまたは画像がありません。");
                 }
                 if(Clip!=null){
-                    if(await RowPreview(Clip) is not Viewbox{Child:Canvas RowRig}){throw new InvalidDataException("一覧の骨格画像がありません。");}
+                    if(await RowPreview(Clip)is not Viewbox{Child:Canvas RowRig}){throw new InvalidDataException("一覧の骨格画像がありません。");}
                     var RowFace=RowRig.Children.OfType<Microsoft.UI.Xaml.Shapes.Polygon>().First();
                     var RowInitial=RowFace.Points.ToArray();
                     for(var Attempt=0;Attempt<20&&RowInitial.SequenceEqual(RowFace.Points);Attempt++){await Task.Delay(50);}
                     if(RowInitial.SequenceEqual(RowFace.Points)){throw new InvalidDataException("一覧でアニメーションのメッシュ頂点が動きません。");}
                     if(Environment.GetEnvironmentVariable("STUDIO_ASSET_PROBE_DEFORMATION")=="1"){
-                        double[] Edges()=>Enumerable.Range(0,3).Select(Index=>{
+                        double[]Edges()=>Enumerable.Range(0,3).Select(Index=>{
                             var A=RowFace.Points[Index];var B=RowFace.Points[(Index+1)%3];
                             return Math.Sqrt((A.X-B.X)*(A.X-B.X)+(A.Y-B.Y)*(A.Y-B.Y));
                         }).ToArray();
@@ -134,19 +132,19 @@ internal sealed partial class AssetWindowProbe(WorkspaceOptions Options,string G
                     Motion.IsChecked=true;
                     Click(Clip);
                     for(var Attempt=0;Attempt<100&&Thumbnail.Content==null;Attempt++){await Task.Delay(50);}
-                    if(Thumbnail.Content is not Canvas Rig||Rig.Children.OfType<Microsoft.UI.Xaml.Shapes.Polygon>().FirstOrDefault() is not { } Face){
+                    if(Thumbnail.Content is not Canvas Rig||Rig.Children.OfType<Microsoft.UI.Xaml.Shapes.Polygon>().FirstOrDefault()is not{}Face){
                         throw new InvalidDataException("アニメーションのメッシュプレビューがありません。");
                     }
                     var Initial=Face.Points.ToArray();
                     for(var Attempt=0;Attempt<20&&Initial.SequenceEqual(Face.Points);Attempt++){await Task.Delay(50);}
                     if(Initial.SequenceEqual(Face.Points)){throw new InvalidDataException("クリップの再生でメッシュが動きません。");}
                 }
-                if(Imported.Children.FirstOrDefault(Asset=>Asset.Kind=="画像"&&Asset.PreviewImage!=null) is { } ImageAsset){
+                if(Imported.Children.FirstOrDefault(Asset=>Asset.Kind=="画像"&&Asset.PreviewImage!=null)is{}ImageAsset){
                     var ImageRow=Items.Children.OfType<Button>().Single(Button=>Named(Button,ImageAsset.Kind+" · "+ImageAsset.Name));
-                    if(await RowPreview(ImageRow) is not Image{Source:not null}){throw new InvalidDataException("一覧に取り込んだ画像が表示されません。");}
+                    if(await RowPreview(ImageRow)is not Image{Source:not null}){throw new InvalidDataException("一覧に取り込んだ画像が表示されません。");}
                 }
                 var MeshRow=(Mesh.BlenderObject==null?Items:Rows).Children.OfType<Button>().Single(Button=>Named(Button,Label));
-                if(await RowPreview(MeshRow) is not Viewbox{Child:Canvas{Children.Count:>0}}){throw new InvalidDataException("一覧のメッシュ形状がありません。");}
+                if(await RowPreview(MeshRow)is not Viewbox{Child:Canvas{Children.Count:>0}}){throw new InvalidDataException("一覧のメッシュ形状がありません。");}
                 Click(MeshRow);
                 await Task.Yield();
                 var Detail=Find<TextBlock>("AssetDetail");
@@ -165,10 +163,10 @@ internal sealed partial class AssetWindowProbe(WorkspaceOptions Options,string G
                 if(Added.Name!=Mesh.Name||PathName!=Mesh.AssetPath||!File.Exists(Path.Combine(Workspace.GameDirectory(Game),PathName))){
                     throw new InvalidDataException("メッシュの配置を保存できません。");
                 }
-                if(Environment.GetEnvironmentVariable("STUDIO_ASSET_PROBE_MATERIAL") is {Length:>0} MaterialName){
+                if(Environment.GetEnvironmentVariable("STUDIO_ASSET_PROBE_MATERIAL")is{Length:>0}MaterialName){
                     var Material=Imported.Children.Single(Asset=>Asset.Kind=="マテリアル"&&Asset.Name==MaterialName);
                     var MaterialLabel=Material.Kind+" · "+Material.Name;
-                    async Task<string> ApplyMaterial(string Label){
+                    async Task<string>ApplyMaterial(string Label){
                         var CurrentSource=Tree.Children.OfType<Expander>().Single();
                         CurrentSource.IsExpanded=true;
                         var Row=((StackPanel)CurrentSource.Content).Children.OfType<Button>().Single(Button=>Named(Button,Label));
@@ -195,7 +193,7 @@ internal sealed partial class AssetWindowProbe(WorkspaceOptions Options,string G
                         throw new InvalidDataException("別のマテリアルから切り替え直すと参照が変わりました。");
                     }
                     Console.WriteLine("同じ Entity にマテリアルを適用し、保存と再適用で参照を確認しました。 "+Applied);
-                    if(Environment.GetEnvironmentVariable("STUDIO_ASSET_PROBE_MATERIAL_UPDATE") is {Length:>0} Update){
+                    if(Environment.GetEnvironmentVariable("STUDIO_ASSET_PROBE_MATERIAL_UPDATE")is{Length:>0}Update){
                         var BeforeUpdate=Workspace.Read(Game,Scene.Path);
                         var Temporary=Imported.Path+".tmp";
                         File.Copy(Update,Temporary);
@@ -212,7 +210,7 @@ internal sealed partial class AssetWindowProbe(WorkspaceOptions Options,string G
                         var Length=System.Buffers.Binary.BinaryPrimitives.ReadInt32LittleEndian(UpdatedBytes.AsSpan(12,4));
                         var UpdatedModel=JsonNode.Parse(UpdatedBytes.AsSpan(20,Length))!;
                         var Primitive=UpdatedModel["meshes"]![0]!["primitives"]![0]!;
-                        var Color=UpdatedModel["materials"]![Updated.SourceIndex]?["emissiveFactor"] as JsonArray;
+                        var Color=UpdatedModel["materials"]![Updated.SourceIndex]?["emissiveFactor"]as JsonArray;
                         if((int?)Primitive["material"]!=Updated.SourceIndex||Color==null||!Color.Select(Channel=>(int)Channel!).SequenceEqual([0,0,1])||
                             Workspace.Read(Game,Scene.Path)!=BeforeUpdate){
                             throw new InvalidDataException("元材質を再取り込みした後、同じ GLB 参照で内容が更新されません。");
@@ -223,7 +221,7 @@ internal sealed partial class AssetWindowProbe(WorkspaceOptions Options,string G
                 if(FbxUpdate!=null){
                     Click(Clip!);
                     Click(Find<Button>("AssetApplyButton"));
-                    ContentDialog? Assignment=null;
+                    ContentDialog?Assignment=null;
                     for(var Attempt=0;Attempt<100&&Assignment==null;Attempt++){
                         await Task.Delay(50);
                         Assignment=VisualTreeHelper.GetOpenPopupsForXamlRoot(Page.XamlRoot)
@@ -314,12 +312,10 @@ internal sealed partial class AssetWindowProbe(WorkspaceOptions Options,string G
                 if(Environment.GetEnvironmentVariable("STUDIO_ASSET_PROBE_FAB")=="1"){
                     await VerifyFabSocket(Page,Workspace,Game,Imported.Path);
                 }
-            }catch(Exception Error){Console.Error.WriteLine(Error);Environment.ExitCode=1;}
-            finally{Page.Stop();this.Exit();}
+            }catch(Exception Error){Console.Error.WriteLine(Error);Environment.ExitCode=1;}finally{Page.Stop();this.Exit();}
         };
         this.Window.Activate();
     }
-
     private static async Task VerifyFabSocket(StudioPage Page,GameWorkspace Workspace,string Game,string Source){
         using var Timeout=new CancellationTokenSource(TimeSpan.FromSeconds(30));
         var PortPicker=new TcpListener(IPAddress.Loopback,0);
@@ -356,15 +352,14 @@ internal sealed partial class AssetWindowProbe(WorkspaceOptions Options,string G
             }
             Console.WriteLine("Fab の Studio ダイアログで接続確認、TCP 受信、ファイル選択、アセットの登録を確認しました。");
         }finally{File.Delete(Sent);}
-
-        async Task<T> WaitFor<T>(Func<T,bool> Match)where T:DependencyObject{
+        async Task<T>WaitFor<T>(Func<T,bool>Match)where T:DependencyObject{
             while(true){
                 var MatchInPopup=VisualTreeHelper.GetOpenPopupsForXamlRoot(Page.XamlRoot).SelectMany(Popup=>Descendants(Popup.Child)).OfType<T>().FirstOrDefault(Match);
                 if(MatchInPopup!=null){return MatchInPopup;}
                 await Task.Delay(75,Timeout.Token);
             }
         }
-        static IEnumerable<DependencyObject> Descendants(DependencyObject? Element){
+        static IEnumerable<DependencyObject>Descendants(DependencyObject?Element){
             if(Element==null){yield break;}
             yield return Element;
             for(int Index=0;Index<VisualTreeHelper.GetChildrenCount(Element);Index++){

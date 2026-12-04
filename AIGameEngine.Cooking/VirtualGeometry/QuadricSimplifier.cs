@@ -15,7 +15,7 @@ public sealed record SimplifyResult(uint[]Indices,float Error);
 /// <item>同じ入力なら同じ結果: 費用が同じなら位置の番号の小さいほうを先にする。</item>
 /// </list>
 /// </summary>
-public static class QuadricSimplifier {
+public static class QuadricSimplifier{
     /// <summary>法線の違いの重み(Omni の meshoptimizer の設定と同じ)。</summary>
     public const float NormalWeight=0.5f;
     /// <summary>UV の違いの重み(同上)。</summary>
@@ -34,11 +34,11 @@ public static class QuadricSimplifier {
     /// <param name="MaximumError">誤差の上限。これを超える縮約は行わない。</param>
     public static SimplifyResult Simplify(ReadOnlySpan<SimplifierVertex>Vertices,ReadOnlySpan<uint>Indices,IReadOnlySet<uint>LockedVertices,int TargetTriangleCount,float MaximumError=float.MaxValue){
         ArgumentNullException.ThrowIfNull(LockedVertices);
-        if(Indices.Length==0||Indices.Length%3!=0){ throw new ArgumentException("Indices must hold complete triangles.",nameof(Indices)); }
+        if(Indices.Length==0||Indices.Length%3!=0){throw new ArgumentException("Indices must hold complete triangles.",nameof(Indices));}
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(TargetTriangleCount);
-        if(float.IsNaN(MaximumError)||MaximumError<0f){ throw new ArgumentOutOfRangeException(nameof(MaximumError)); }
+        if(float.IsNaN(MaximumError)||MaximumError<0f){throw new ArgumentOutOfRangeException(nameof(MaximumError));}
         foreach(var Index in Indices){
-            if(Index>=Vertices.Length){ throw new ArgumentException("An index refers to a vertex outside the vertex array.",nameof(Indices)); }
+            if(Index>=Vertices.Length){throw new ArgumentException("An index refers to a vertex outside the vertex array.",nameof(Indices));}
         }
         var State=new SimplifierState(Vertices,Indices,LockedVertices);
         State.Run(TargetTriangleCount,MaximumError);
@@ -47,7 +47,7 @@ public static class QuadricSimplifier {
     /// <summary>位置を同じかどうか比べる形にする(-0 を 0 にする)。</summary>
     internal static Vector3 CanonicalPosition(Vector3 Position)=>new(Position.X==0f?0f:Position.X,Position.Y==0f?0f:Position.Y,Position.Z==0f?0f:Position.Z);
     /// <summary>対称な 4 × 4 の誤差の二次形式。p^T A p + 2 b·p + c を、面までの距離の二乗の和として持つ。</summary>
-    private struct Quadric {
+    private struct Quadric{
         public float A00,A01,A02,A11,A12,A22,B0,B1,B2,C;
         public static Quadric FromPlane(Vector3 Normal,float Distance,float Weight)=>new(){
             A00=Weight*Normal.X*Normal.X,A01=Weight*Normal.X*Normal.Y,A02=Weight*Normal.X*Normal.Z,
@@ -64,16 +64,16 @@ public static class QuadricSimplifier {
     }
     /// <summary>縮約の候補: 位置 <see cref="From"/> を位置 <see cref="To"/> へ寄せる。</summary>
     private readonly record struct Collapse(int From,int To);
-    private sealed class CollapseOrder:IComparer<(float Cost,int From,int To)> {
+    private sealed class CollapseOrder:IComparer<(float Cost,int From,int To)>{
         public static readonly CollapseOrder Instance=new();
         public int Compare((float Cost,int From,int To)Left,(float Cost,int From,int To)Right){
             var Result=Left.Cost.CompareTo(Right.Cost);
-            if(Result!=0){ return Result; }
+            if(Result!=0){return Result;}
             Result=Left.From.CompareTo(Right.From);
             return Result!=0?Result:Left.To.CompareTo(Right.To);
         }
     }
-    private sealed class SimplifierState {
+    private sealed class SimplifierState{
         private readonly SimplifierVertex[]Vertices;
         private readonly int[]Corners;
         private readonly bool[]Alive;
@@ -88,7 +88,7 @@ public static class QuadricSimplifier {
         private readonly HashSet<int>Neighbours=[];
         private readonly HashSet<int>OtherNeighbours=[];
         private int AliveCount;
-        public float Error { get;private set; }
+        public float Error{get;private set;}
         public SimplifierState(ReadOnlySpan<SimplifierVertex>Vertices,ReadOnlySpan<uint>Indices,IReadOnlySet<uint>LockedVertices){
             this.Vertices=Vertices.ToArray();
             var PositionIds=new Dictionary<Vector3,int>();
@@ -96,7 +96,7 @@ public static class QuadricSimplifier {
             Array.Fill(PositionOf,-1);
             List<Vector3>Positions=[];
             foreach(var Index in Indices){
-                if(PositionOf[Index]>=0){ continue; }
+                if(PositionOf[Index]>=0){continue;}
                 // -0 と 0 は同じ位置。そろえないと、辞書の鍵が分かれて、面の継ぎ目が開いた縁に見える。
                 var Position=CanonicalPosition(Vertices[(int)Index].Position);
                 if(!PositionIds.TryGetValue(Position,out var Id)){
@@ -112,16 +112,16 @@ public static class QuadricSimplifier {
             this.Locked=new bool[this.Positions.Length];
             this.Removed=new bool[this.Positions.Length];
             this.Incident=new List<int>[this.Positions.Length];
-            for(var Position=0;Position<this.Incident.Length;Position++){ this.Incident[Position]=[]; }
+            for(var Position=0;Position<this.Incident.Length;Position++){this.Incident[Position]=[];}
             foreach(var Index in LockedVertices){
-                if(Index<PositionOf.Length&&PositionOf[Index]>=0){ this.Locked[PositionOf[Index]]=true; }
+                if(Index<PositionOf.Length&&PositionOf[Index]>=0){this.Locked[PositionOf[Index]]=true;}
             }
             // 位置が重なる(面積の無い)三角形は何も描かないので、初めから外す。
             List<int>Corners=[];
             for(var Corner=0;Corner<Indices.Length;Corner+=3){
                 int A=(int)Indices[Corner],B=(int)Indices[Corner+1],C=(int)Indices[Corner+2];
                 int PA=PositionOf[A],PB=PositionOf[B],PC=PositionOf[C];
-                if(PA==PB||PB==PC||PA==PC){ continue; }
+                if(PA==PB||PB==PC||PA==PC){continue;}
                 Corners.Add(A);Corners.Add(B);Corners.Add(C);
             }
             this.Corners=[..Corners];
@@ -129,16 +129,16 @@ public static class QuadricSimplifier {
             Array.Fill(this.Alive,true);
             this.AliveCount=this.Alive.Length;
             for(var Triangle=0;Triangle<this.Alive.Length;Triangle++){
-                for(var Corner=0;Corner<3;Corner++){ this.Incident[this.Pos(Triangle,Corner)].Add(Triangle); }
-                var (Normal,Area)=this.FaceNormal(this.Pos(Triangle,0),this.Pos(Triangle,1),this.Pos(Triangle,2));
-                if(Area<=0f){ continue; }
+                for(var Corner=0;Corner<3;Corner++){this.Incident[this.Pos(Triangle,Corner)].Add(Triangle);}
+                var(Normal,Area)=this.FaceNormal(this.Pos(Triangle,0),this.Pos(Triangle,1),this.Pos(Triangle,2));
+                if(Area<=0f){continue;}
                 var Plane=Quadric.FromPlane(Normal,-Vector3.Dot(Normal,this.Positions[this.Pos(Triangle,0)]),1f);
-                for(var Corner=0;Corner<3;Corner++){ this.Quadrics[this.Pos(Triangle,Corner)].Add(Plane); }
+                for(var Corner=0;Corner<3;Corner++){this.Quadrics[this.Pos(Triangle,Corner)].Add(Plane);}
             }
             this.AddBoundaryPlanes();
         }
         private int Pos(int Triangle,int Corner)=>this.PositionOf[this.Corners[Triangle*3+Corner]];
-        private (Vector3 Normal,float Area)FaceNormal(int A,int B,int C){
+        private(Vector3 Normal,float Area)FaceNormal(int A,int B,int C){
             var Cross=Vector3.Cross(this.Positions[B]-this.Positions[A],this.Positions[C]-this.Positions[A]);
             var Length=Cross.Length();
             return Length>0f?(Cross*(1f/Length),Length*0.5f):(Cross,0f);
@@ -154,15 +154,15 @@ public static class QuadricSimplifier {
                 }
             }
             for(var Triangle=0;Triangle<this.Alive.Length;Triangle++){
-                var (Normal,Area)=this.FaceNormal(this.Pos(Triangle,0),this.Pos(Triangle,1),this.Pos(Triangle,2));
-                if(Area<=0f){ continue; }
+                var(Normal,Area)=this.FaceNormal(this.Pos(Triangle,0),this.Pos(Triangle,1),this.Pos(Triangle,2));
+                if(Area<=0f){continue;}
                 for(var Corner=0;Corner<3;Corner++){
                     int A=this.Pos(Triangle,Corner),B=this.Pos(Triangle,(Corner+1)%3);
-                    if(EdgeUse[A<B?(A,B):(B,A)]!=1){ continue; }
+                    if(EdgeUse[A<B?(A,B):(B,A)]!=1){continue;}
                     var Edge=this.Positions[B]-this.Positions[A];
                     var Side=Vector3.Cross(Edge,Normal);
                     var Length=Side.Length();
-                    if(Length<=0f){ continue; }
+                    if(Length<=0f){continue;}
                     Side*=1f/Length;
                     var Plane=Quadric.FromPlane(Side,-Vector3.Dot(Side,this.Positions[A]),BoundaryWeight);
                     this.Quadrics[A].Add(Plane);
@@ -171,7 +171,7 @@ public static class QuadricSimplifier {
             }
         }
         public void Run(int TargetTriangleCount,float MaximumError){
-            if(this.AliveCount<=TargetTriangleCount){ return; }
+            if(this.AliveCount<=TargetTriangleCount){return;}
             for(var Triangle=0;Triangle<this.Alive.Length;Triangle++){
                 for(var Corner=0;Corner<3;Corner++){
                     int A=this.Pos(Triangle,Corner),B=this.Pos(Triangle,(Corner+1)%3);
@@ -181,21 +181,21 @@ public static class QuadricSimplifier {
             }
             var Limit=MaximumError*MaximumError;
             while(this.AliveCount>TargetTriangleCount&&this.Queue.TryDequeue(out var Candidate,out var Priority)){
-                if(this.Removed[Candidate.From]||this.Removed[Candidate.To]||this.Locked[Candidate.From]){ continue; }
-                if(!this.TryCost(Candidate.From,Candidate.To,out var Cost,out var PositionError)){ continue; }
+                if(this.Removed[Candidate.From]||this.Removed[Candidate.To]||this.Locked[Candidate.From]){continue;}
+                if(!this.TryCost(Candidate.From,Candidate.To,out var Cost,out var PositionError)){continue;}
                 // 前に積んだときより費用が増えていれば、今の費用で積み直す(周りの縮約で費用が変わった)。
                 if(Cost>Priority.Cost*(1f+1e-6f)+1e-30f){
                     this.Queue.Enqueue(Candidate,(Cost,Candidate.From,Candidate.To));
                     continue;
                 }
-                if(PositionError>Limit){ continue; }
-                if(!this.IsValid(Candidate.From,Candidate.To)){ continue; }
+                if(PositionError>Limit){continue;}
+                if(!this.IsValid(Candidate.From,Candidate.To)){continue;}
                 this.Apply(Candidate.From,Candidate.To);
                 this.Error=MathF.Max(this.Error,MathF.Sqrt(MathF.Max(PositionError,0f)));
             }
         }
         private void Push(int From,int To){
-            if(this.Locked[From]||!this.TryCost(From,To,out var Cost,out _)){ return; }
+            if(this.Locked[From]||!this.TryCost(From,To,out var Cost,out _)){return;}
             this.Queue.Enqueue(new Collapse(From,To),(Cost,From,To));
         }
         /// <summary>
@@ -204,14 +204,14 @@ public static class QuadricSimplifier {
         private bool TryCost(int From,int To,out float Cost,out float PositionError){
             Cost=0f;
             PositionError=0f;
-            if(!this.MapWedges(From,To)){ return false; }
+            if(!this.MapWedges(From,To)){return false;}
             var Merged=this.Quadrics[From];
             Merged.Add(this.Quadrics[To]);
             PositionError=MathF.Max(Merged.Evaluate(this.Positions[To]),0f);
             var Edge=this.Positions[To]-this.Positions[From];
             var LengthSquared=Vector3.Dot(Edge,Edge);
             var Attribute=0f;
-            foreach(var (Source,Target) in this.WedgeMap){
+            foreach(var(Source,Target)in this.WedgeMap){
                 var NormalDelta=this.Vertices[Source].Normal-this.Vertices[Target].Normal;
                 var UvDelta=this.Vertices[Source].Uv-this.Vertices[Target].Uv;
                 Attribute+=NormalWeight*NormalWeight*NormalDelta.LengthSquared()+UvWeight*UvWeight*UvDelta.LengthSquared();
@@ -227,27 +227,26 @@ public static class QuadricSimplifier {
             this.WedgeMap.Clear();
             var Shared=false;
             foreach(var Triangle in this.Incident[From]){
-                if(!this.Alive[Triangle]){ continue; }
+                if(!this.Alive[Triangle]){continue;}
                 int FromCorner=-1,ToCorner=-1;
                 for(var Corner=0;Corner<3;Corner++){
                     var Position=this.Pos(Triangle,Corner);
-                    if(Position==From){ FromCorner=Corner; }
-                    else if(Position==To){ ToCorner=Corner; }
+                    if(Position==From){FromCorner=Corner;}else if(Position==To){ToCorner=Corner;}
                 }
-                if(ToCorner<0){ continue; }
+                if(ToCorner<0){continue;}
                 Shared=true;
                 int Source=this.Corners[Triangle*3+FromCorner],Target=this.Corners[Triangle*3+ToCorner];
                 if(this.WedgeMap.TryGetValue(Source,out var Existing)){
-                    if(Existing!=Target){ return false; }
-                } else {
+                    if(Existing!=Target){return false;}
+                }else{
                     this.WedgeMap.Add(Source,Target);
                 }
             }
-            if(!Shared){ return false; }
+            if(!Shared){return false;}
             foreach(var Triangle in this.Incident[From]){
-                if(!this.Alive[Triangle]){ continue; }
+                if(!this.Alive[Triangle]){continue;}
                 for(var Corner=0;Corner<3;Corner++){
-                    if(this.Pos(Triangle,Corner)==From&&!this.WedgeMap.ContainsKey(this.Corners[Triangle*3+Corner])){ return false; }
+                    if(this.Pos(Triangle,Corner)==From&&!this.WedgeMap.ContainsKey(this.Corners[Triangle*3+Corner])){return false;}
                 }
             }
             return true;
@@ -258,31 +257,31 @@ public static class QuadricSimplifier {
             this.OtherNeighbours.Clear();
             var SharedTriangles=0;
             foreach(var Triangle in this.Incident[From]){
-                if(!this.Alive[Triangle]){ continue; }
+                if(!this.Alive[Triangle]){continue;}
                 var ContainsTo=false;
                 for(var Corner=0;Corner<3;Corner++){
                     var Position=this.Pos(Triangle,Corner);
-                    if(Position==To){ ContainsTo=true; }
-                    if(Position!=From&&Position!=To){ this.Neighbours.Add(Position); }
+                    if(Position==To){ContainsTo=true;}
+                    if(Position!=From&&Position!=To){this.Neighbours.Add(Position);}
                 }
                 if(ContainsTo){
                     SharedTriangles++;
                     continue;
                 }
-                var (OldNormal,_)=this.FaceNormal(this.Pos(Triangle,0),this.Pos(Triangle,1),this.Pos(Triangle,2));
+                var(OldNormal,_)=this.FaceNormal(this.Pos(Triangle,0),this.Pos(Triangle,1),this.Pos(Triangle,2));
                 var Moved=new int[3];
                 for(var Corner=0;Corner<3;Corner++){
                     var Position=this.Pos(Triangle,Corner);
                     Moved[Corner]=Position==From?To:Position;
                 }
-                var (NewNormal,NewArea)=this.FaceNormal(Moved[0],Moved[1],Moved[2]);
-                if(NewArea<=0f||Vector3.Dot(OldNormal,NewNormal)<MinimumNormalAgreement){ return false; }
+                var(NewNormal,NewArea)=this.FaceNormal(Moved[0],Moved[1],Moved[2]);
+                if(NewArea<=0f||Vector3.Dot(OldNormal,NewNormal)<MinimumNormalAgreement){return false;}
             }
             foreach(var Triangle in this.Incident[To]){
-                if(!this.Alive[Triangle]){ continue; }
+                if(!this.Alive[Triangle]){continue;}
                 for(var Corner=0;Corner<3;Corner++){
                     var Position=this.Pos(Triangle,Corner);
-                    if(Position!=From&&Position!=To){ this.OtherNeighbours.Add(Position); }
+                    if(Position!=From&&Position!=To){this.OtherNeighbours.Add(Position);}
                 }
             }
             this.Neighbours.IntersectWith(this.OtherNeighbours);
@@ -291,10 +290,10 @@ public static class QuadricSimplifier {
         private void Apply(int From,int To){
             this.MapWedges(From,To);
             foreach(var Triangle in this.Incident[From]){
-                if(!this.Alive[Triangle]){ continue; }
+                if(!this.Alive[Triangle]){continue;}
                 var ContainsTo=false;
                 for(var Corner=0;Corner<3;Corner++){
-                    if(this.Pos(Triangle,Corner)==To){ ContainsTo=true; }
+                    if(this.Pos(Triangle,Corner)==To){ContainsTo=true;}
                 }
                 if(ContainsTo){
                     this.Alive[Triangle]=false;
@@ -303,7 +302,7 @@ public static class QuadricSimplifier {
                 }
                 for(var Corner=0;Corner<3;Corner++){
                     var Index=Triangle*3+Corner;
-                    if(this.PositionOf[this.Corners[Index]]==From){ this.Corners[Index]=this.WedgeMap[this.Corners[Index]]; }
+                    if(this.PositionOf[this.Corners[Index]]==From){this.Corners[Index]=this.WedgeMap[this.Corners[Index]];}
                 }
                 this.Incident[To].Add(Triangle);
             }
@@ -314,7 +313,7 @@ public static class QuadricSimplifier {
             foreach(var Triangle in this.Incident[To]){
                 for(var Corner=0;Corner<3;Corner++){
                     var Position=this.Pos(Triangle,Corner);
-                    if(Position==To){ continue; }
+                    if(Position==To){continue;}
                     this.Push(Position,To);
                     this.Push(To,Position);
                 }
@@ -325,8 +324,8 @@ public static class QuadricSimplifier {
             var Result=new uint[this.AliveCount*3];
             var Write=0;
             for(var Triangle=0;Triangle<this.Alive.Length;Triangle++){
-                if(!this.Alive[Triangle]){ continue; }
-                for(var Corner=0;Corner<3;Corner++){ Result[Write++]=(uint)this.Corners[Triangle*3+Corner]; }
+                if(!this.Alive[Triangle]){continue;}
+                for(var Corner=0;Corner<3;Corner++){Result[Write++]=(uint)this.Corners[Triangle*3+Corner];}
             }
             return Result;
         }

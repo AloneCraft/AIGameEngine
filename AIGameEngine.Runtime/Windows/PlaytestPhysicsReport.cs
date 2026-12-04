@@ -6,16 +6,13 @@ using AIGameEngine.Entities;
 using AIGameEngine.Numerics;
 using AIGameEngine.Engine.Rendering;
 using AIGameEngine.Runtime.Physics;
-
 namespace AIGameEngine.Runtime.Windows;
-
-internal static class PlaytestPhysicsReport {
+internal static class PlaytestPhysicsReport{
     private const int MaximumPairs=8;
-
-    internal static void Write(Utf8JsonWriter Writer,ReferenceFrameId Frame,int MinimumSubsteps,int MaximumSubsteps,DeterministicPhysicsWorld? World,
-        Func<Logical.Vector3,Vector2?>? Project=null,Func<Entity,string?>? ResolveScene=null,
-        IReadOnlyList<CrossFrameSphereImpactSample>? CrossFrameImpacts=null,OrbitalConservationSample? Orbit=null,
-        CrossFrameContactSolveExecution? CrossFrameSolve=null){
+    internal static void Write(Utf8JsonWriter Writer,ReferenceFrameId Frame,int MinimumSubsteps,int MaximumSubsteps,DeterministicPhysicsWorld?World,
+        Func<Logical.Vector3,Vector2?>?Project=null,Func<Entity,string?>?ResolveScene=null,
+        IReadOnlyList<CrossFrameSphereImpactSample>?CrossFrameImpacts=null,OrbitalConservationSample?Orbit=null,
+        CrossFrameContactSolveExecution?CrossFrameSolve=null){
         Writer.WriteStartObject("physicsPrecision");
         Writer.WriteString("storageProfile",LogicalNumeric.ProfileId);
         Writer.WriteString("storageSelection","gameBuild");
@@ -27,7 +24,7 @@ internal static class PlaytestPhysicsReport {
         Writer.WriteString("mode",MinimumSubsteps==MaximumSubsteps?"fixed":"adaptive");
         Writer.WriteNumber("minimum",MinimumSubsteps);
         Writer.WriteNumber("maximum",MaximumSubsteps);
-        if(LastStep is { } Step){
+        if(LastStep is{}Step){
             Writer.WriteStartObject("lastCompleted");
             Writer.WriteNumber("tick",Step.Tick);
             Writer.WriteNumber("tickRateHz",Step.TickRate);
@@ -40,18 +37,18 @@ internal static class PlaytestPhysicsReport {
         }
         Writer.WriteEndObject();
         Writer.WriteBoolean("domainAvailable",World!=null);
-        List<PhysicsContactManifold> Contacts=[];
+        List<PhysicsContactManifold>Contacts=[];
         World?.CollectDiagnosticContactManifolds(Contacts,MaximumPairs+1);
         var Samples=Contacts.Take(MaximumPairs);
         Writer.WriteString("contactKernelSelection",Samples.Any(Contact=>Contact.SphereArithmetic.HasValue)?"perContact":"notRecorded");
         if(World!=null){
             Writer.WriteNumber("bodyCount",World.BodyCount);
-            if(World.LastContactSolve is { } Solve){
+            if(World.LastContactSolve is{}Solve){
                 Writer.WriteStartObject("localContactSolver");
                 WriteContactSolve(Writer,Solve);
                 Writer.WriteEndObject();
             }
-            List<PhysicsDebugBody> Body=[];
+            List<PhysicsDebugBody>Body=[];
             World.CollectDebugBodies(Body,1);
             if(Body.Count>0){
                 Writer.WriteStartObject("bodySample");
@@ -67,11 +64,11 @@ internal static class PlaytestPhysicsReport {
                 Writer.WriteString("pairId",Contact.PairId.ToString("x16",CultureInfo.InvariantCulture));
                 Writer.WriteNumber("firstEntityId",Contact.First.Id);
                 Writer.WriteNumber("secondEntityId",Contact.Second.Id);
-                if(ResolveScene?.Invoke(Contact.First) is { } FirstScene){Writer.WriteString("firstSceneDefinition",FirstScene);}
-                if(ResolveScene?.Invoke(Contact.Second) is { } SecondScene){Writer.WriteString("secondSceneDefinition",SecondScene);}
+                if(ResolveScene?.Invoke(Contact.First)is{}FirstScene){Writer.WriteString("firstSceneDefinition",FirstScene);}
+                if(ResolveScene?.Invoke(Contact.Second)is{}SecondScene){Writer.WriteString("secondSceneDefinition",SecondScene);}
                 Writer.WriteString("arithmetic",Contact.SphereArithmetic?.ToString()??"Unrecorded");
-                if(Contact.SpherePrecisionReason is { } Reason){Writer.WriteString("precisionReason",Reason.ToString());}
-                if(Contact.ConstraintIslandId is { } Island){
+                if(Contact.SpherePrecisionReason is{}Reason){Writer.WriteString("precisionReason",Reason.ToString());}
+                if(Contact.ConstraintIslandId is{}Island){
                     Writer.WriteString("constraintIslandId",Island.ToString(CultureInfo.InvariantCulture));
                 }else{
                     Writer.WriteNull("constraintIslandId");
@@ -81,7 +78,7 @@ internal static class PlaytestPhysicsReport {
                     Writer.WriteStartObject();
                     WritePosition(Writer,Point.Position);
                     Writer.WriteString("penetrationMetres",Point.Penetration.ToStringInvariant());
-                    if(Project?.Invoke(Point.Position) is { } Screen){
+                    if(Project?.Invoke(Point.Position)is{}Screen){
                         Writer.WriteStartObject("capturePosition");
                         Writer.WriteNumber("x",Screen.X);
                         Writer.WriteNumber("y",Screen.Y);
@@ -94,7 +91,7 @@ internal static class PlaytestPhysicsReport {
             }
             Writer.WriteEndArray();
         }
-        if(World?.RecordedSpherePrecisionTransitions is { } Transitions){
+        if(World?.RecordedSpherePrecisionTransitions is{}Transitions){
             Writer.WriteBoolean("spherePrecisionTransitionsTruncated",World.SpherePrecisionTransitionsTruncated);
             Writer.WriteStartArray("spherePrecisionTransitions");
             foreach(var Transition in Transitions){
@@ -108,7 +105,7 @@ internal static class PlaytestPhysicsReport {
             }
             Writer.WriteEndArray();
         }
-        if(CrossFrameSolve is { } CrossFrame){
+        if(CrossFrameSolve is{}CrossFrame){
             Writer.WriteStartObject("crossFrameContactSolver");
             Writer.WriteNumber("tick",CrossFrame.Tick);
             Writer.WriteNumber("coupledLocalConstraints",CrossFrame.CoupledLocalConstraints);
@@ -116,18 +113,15 @@ internal static class PlaytestPhysicsReport {
             Writer.WriteEndObject();
         }
         if(CrossFrameImpacts!=null){WriteCrossFrameImpacts(Writer,CrossFrameImpacts);}
-        if(Orbit is { } Sample){WriteOrbitalConservation(Writer,Sample);}
+        if(Orbit is{}Sample){WriteOrbitalConservation(Writer,Sample);}
         Writer.WriteEndObject();
     }
-
     private static void WriteContactSolve(Utf8JsonWriter Writer,in ContactSolveExecution Solve){
         Writer.WriteNumber("workerLimit",Solve.WorkerLimit);
         Writer.WriteNumber("constraints",Solve.ConstraintCount);
-        if(Solve.IslandCount is { } Islands){Writer.WriteNumber("islands",Islands);}
-        else{Writer.WriteNull("islands");}
+        if(Solve.IslandCount is{}Islands){Writer.WriteNumber("islands",Islands);}else{Writer.WriteNull("islands");}
         Writer.WriteString("dispatch",Solve.UsedParallelDispatch?"parallel":"serial");
     }
-
     private static void WriteOrbitalConservation(Utf8JsonWriter Writer,in OrbitalConservationSample Sample){
         Writer.WriteStartObject("orbitalConservation");
         Writer.WriteString("status",Sample.Status.ToString());
@@ -147,8 +141,7 @@ internal static class PlaytestPhysicsReport {
         }
         Writer.WriteEndObject();
     }
-
-    private static void WriteCrossFrameImpacts(Utf8JsonWriter Writer,IReadOnlyList<CrossFrameSphereImpactSample> Samples){
+    private static void WriteCrossFrameImpacts(Utf8JsonWriter Writer,IReadOnlyList<CrossFrameSphereImpactSample>Samples){
         const int Limit=PhysicsDomainRegistry.MaximumCrossFrameImpactSamples;
         Writer.WriteBoolean("crossFrameSphereImpactsTruncated",Samples.Count>Limit);
         Writer.WriteStartArray("crossFrameSphereImpacts");
@@ -163,15 +156,13 @@ internal static class PlaytestPhysicsReport {
             WriteVector(Writer,"firstBodyOriginMetres",Sample.Contact.FirstBodyOrigin);
             WriteVector(Writer,"offsetMetres",Sample.Contact.Offset);
             WriteVector(Writer,"normal",Sample.Contact.Normal);
-            if(Sample.Penetration is { } Depth){Writer.WriteString("penetrationMetres",Depth.ToStringInvariant());}
-            else{Writer.WriteNull("penetrationMetres");}
+            if(Sample.Penetration is{}Depth){Writer.WriteString("penetrationMetres",Depth.ToStringInvariant());}else{Writer.WriteNull("penetrationMetres");}
             Writer.WriteString("normalImpulseNewtonSeconds",Sample.NormalImpulse.ToStringInvariant());
             Writer.WriteEndObject();
         }
         Writer.WriteEndArray();
     }
-
-    internal static Vector2? ProjectContact(Vector3 CameraRelative,in RenderView View){
+    internal static Vector2?ProjectContact(Vector3 CameraRelative,in RenderView View){
         if(!View.IsValid){return null;}
         var Clip=Vector4.Transform(new Vector4(CameraRelative,1),View.ViewProjection);
         if(!float.IsFinite(Clip.W)||Clip.W<=0f||!float.IsFinite(Clip.Z)||Clip.Z<0f||Clip.Z>Clip.W){return null;}
@@ -180,7 +171,6 @@ internal static class PlaytestPhysicsReport {
         if(!float.IsFinite(X)||!float.IsFinite(Y)||MathF.Abs(X)>1f||MathF.Abs(Y)>1f){return null;}
         return new Vector2((X+1f)*.5f,(1f-Y)*.5f);
     }
-
     private static void WritePosition(Utf8JsonWriter Writer,Logical.Vector3 Position){
         WriteVector(Writer,"positionMetres",Position);
         Writer.WriteStartObject("positionMinusFloat32Metres");
@@ -189,7 +179,6 @@ internal static class PlaytestPhysicsReport {
         WriteDifference(Writer,"F",Position.F);
         Writer.WriteEndObject();
     }
-
     private static void WriteVector(Utf8JsonWriter Writer,string Name,Logical.Vector3 Value){
         Writer.WriteStartObject(Name);
         Writer.WriteString("R",Value.R.ToStringInvariant());
@@ -197,7 +186,6 @@ internal static class PlaytestPhysicsReport {
         Writer.WriteString("F",Value.F.ToStringInvariant());
         Writer.WriteEndObject();
     }
-
     private static void WriteDifference(Utf8JsonWriter Writer,string Axis,LogicalScalar Value){
         if(Value.TryToSingle(out float Single)&&LogicalScalar.TryFromSingle(Single,out var Restored)
             &&LogicalScalar.TrySubtract(Value,Restored,out var Difference)){

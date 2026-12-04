@@ -4,27 +4,23 @@ using AIGameEngine.Runtime.Windows;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Shapes;
-
 namespace AIGameEngine.Studio;
-
 /// <summary>
 /// パーティクルの動きのプレビュー。実行側と同じ <see cref="ParticleSimulation.Simulate"/> を固定小数点で進め、
 /// 各ティック後の粒子を横または上から描く。ゲームの固定ティック数の既定値（毎秒 60 回）で計算する。
 /// </summary>
-public sealed partial class StudioPage {
+public sealed partial class StudioPage{
     private const int PreviewTickRate=60;
     private const int PreviewMaxTicks=PreviewTickRate*30;
     private const double PreviewWidth=260;
     private const double PreviewHeight=170;
-    private Microsoft.UI.Dispatching.DispatcherQueueTimer? ParticlePreviewTimer;
-
+    private Microsoft.UI.Dispatching.DispatcherQueueTimer?ParticlePreviewTimer;
     private void StopParticlePreview(){
         this.ParticlePreviewTimer?.Stop();
         this.ParticlePreviewTimer=null;
     }
-
     /// <summary>プレビューを作り、設定を読み直して描き直す処理を返す。</summary>
-    private Action AddParticlePreview(StackPanel Body,Func<ParticleBurstSettings> Read){
+    private Action AddParticlePreview(StackPanel Body,Func<ParticleBurstSettings>Read){
         Body.Children.Add(new TextBlock{Text="動きのプレビュー",FontWeight=Microsoft.UI.Text.FontWeights.SemiBold});
         var View=new ComboBox{ItemsSource=new List<string>{"横から（R・U）","上から（R・F）"},SelectedIndex=0};
         AutomationProperties.SetName(View,"プレビューの向き");
@@ -44,14 +40,12 @@ public sealed partial class StudioPage {
         Body.Children.Add(Surface);
         Body.Children.Add(Time);
         Body.Children.Add(Info);
-
-        ParticleFrame[] Frames=[];
-        System.Numerics.Vector3[][] Points=[];
-        float[][] Sizes=[];
+        ParticleFrame[]Frames=[];
+        System.Numerics.Vector3[][]Points=[];
+        float[][]Sizes=[];
         var Largest=1f;
         var Low=System.Numerics.Vector3.Zero;
         var High=System.Numerics.Vector3.Zero;
-
         void Draw(){
             Surface.Children.Clear();
             if(Frames.Length==0){return;}
@@ -86,7 +80,6 @@ public sealed partial class StudioPage {
             Info.Text=string.Format(CultureInfo.CurrentCulture,"{0:0.00} 秒 · {1} 個 · 毎秒 {2} 回の固定ティックで計算（ゲームと同じ固定小数点）",
                 Seconds,Frame.Particles.Length,PreviewTickRate);
         }
-
         void Refresh(){
             this.StopParticlePreview();
             Play.Content="再生";
@@ -124,7 +117,6 @@ public sealed partial class StudioPage {
             Time.Value=Math.Min(Time.Value,Time.Maximum);
             Draw();
         }
-
         Time.ValueChanged+=(_,_)=>Draw();
         View.SelectionChanged+=(_,_)=>Draw();
         Play.Click+=(_,_)=>{
@@ -152,9 +144,8 @@ public sealed partial class StudioPage {
         Refresh();
         return Refresh;
     }
-
     /// <summary>カードの各欄の現在値（空欄は実行側の既定値）から、プレビューに渡す設定を作る。</summary>
-    private static ParticleBurstSettings ParticleSettings(Func<string,string> Text){
+    private static ParticleBurstSettings ParticleSettings(Func<string,string>Text){
         LogicalScalar Scalar(string Member){
             if(LogicalScalar.TryParseInvariant(Text(Member),out var Value)){return Value;}
             throw new InvalidDataException(Member+" に数値を入力してください。");

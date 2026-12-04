@@ -3,14 +3,12 @@ using AIGameEngine.Engine.Rendering;
 using AIGameEngine.Numerics;
 using AIGameEngine.Runtime.Android;
 using AIGameEngine.Runtime.Portable;
-
-public sealed class AndroidSkinMeshTests {
-    [Fact]
-    public void PublishedPoseOwnsPaletteAndDeformsIndexedVertices(){
+public sealed class AndroidSkinMeshTests{
+    [Fact]public void PublishedPoseOwnsPaletteAndDeformsIndexedVertices(){
         var Base=AndroidIndexedMesh.Create([Vector3.Zero,Vector3.UnitX,Vector3.UnitY],
             [Vector3.UnitY,Vector3.UnitY,Vector3.UnitY],[0u,1u,2u]);
-        ushort[] Joints=new ushort[24];
-        float[] Weights=new float[24];
+        ushort[]Joints=new ushort[24];
+        float[]Weights=new float[24];
         Weights[0]=.25f;
         Joints[1]=1;
         Weights[1]=.25f;
@@ -22,7 +20,6 @@ public sealed class AndroidSkinMeshTests {
         Palette[1]=Matrix4x4.Identity;
         var Next=Instance.Capture(Palette,2);
         var Deformed=Pose.Geometry;
-
         Assert.Same(Base.Indices16,Deformed.Indices16);
         Assert.Equal(2,Deformed.Vertices[0]);
         Assert.InRange(Deformed.Vertices[4],.707f,.708f);
@@ -35,12 +32,10 @@ public sealed class AndroidSkinMeshTests {
         Assert.Same(Pose.Geometry,Pose.Geometry);
         Assert.Same(Next,Instance.Capture(Palette,3));
     }
-
-    [Fact]
-    public void ShadowReceiverRefitUsesDeformedSurfaceAndKeepsOldSnapshot(){
+    [Fact]public void ShadowReceiverRefitUsesDeformedSurfaceAndKeepsOldSnapshot(){
         var Base=AndroidIndexedMesh.Create([Vector3.Zero,Vector3.UnitX,Vector3.UnitY],
             [Vector3.UnitZ,Vector3.UnitZ,Vector3.UnitZ],[0u,1u,2u]);
-        float[] Weights=new float[24];
+        float[]Weights=new float[24];
         Weights[0]=Weights[8]=Weights[16]=1;
         var Instance=new AndroidSkinMesh(Base,new StageSkinCreateInfo{JointCount=1,JointIndices=new ushort[24],Weights=Weights});
         var Geometry=Instance.Capture([Matrix4x4.CreateTranslation(0,0,2)],1).Geometry;

@@ -4,26 +4,16 @@ using AIGameEngine.Runtime.Physics;
 using AIGameEngine.Numerics.World;
 using AIGameEngine.Numerics.World.Terrain;
 using Xunit.Abstractions;
-
 namespace AIGameEngine.Entities.Tests;
-
-public sealed class PlanetTerrainContactSpec(ITestOutputHelper Output) {
-    private sealed class Relief:ITerrainHeightField {
+public sealed class PlanetTerrainContactSpec(ITestOutputHelper Output){
+    private sealed class Relief:ITerrainHeightField{
         public float Height(System.Numerics.Vector3 Direction)=>3f+250_000f*Direction.X;
     }
-
     private static void InRange(LogicalScalar Value,LogicalScalar Minimum,LogicalScalar Maximum)=>Assert.True(Value>=Minimum&&Value<=Maximum,$"{Value} expected within [{Minimum}, {Maximum}]");
-
     private static LogicalScalar Abs(LogicalScalar Value)=>Value<0?-Value:Value;
     private static LogicalScalar Max(LogicalScalar First,LogicalScalar Second)=>First>Second?First:Second;
     private static LogicalScalar MaxComponent(Logical.Vector3 V)=>Max(Abs(V.R),Max(Abs(V.U),Abs(V.F)));
-
-    [Theory]
-    [InlineData(false,false)]
-    [InlineData(false,true)]
-    [InlineData(true,false)]
-    [InlineData(true,true)]
-    public void LinearTerrainSweepSeparatesCloseMissesFromEdgeAndVertexImpacts(bool Vertex,bool Hit){
+    [Theory][InlineData(false,false)][InlineData(false,true)][InlineData(true,false)][InlineData(true,true)]public void LinearTerrainSweepSeparatesCloseMissesFromEdgeAndVertexImpacts(bool Vertex,bool Hit){
         var Root=ReferenceFrameId.Root;
         var World=new DeterministicPhysicsWorld();
         var Cell=new Entity(1,1);
@@ -53,9 +43,7 @@ public sealed class PlanetTerrainContactSpec(ITestOutputHelper Output) {
             Assert.Equal(Velocity,End.Velocity.Linear);
         }
     }
-
-    [Fact]
-    public void TerrainReactionRetainsTheFractionLeftAfterANonzeroVelocityChange(){
+    [Fact]public void TerrainReactionRetainsTheFractionLeftAfterANonzeroVelocityChange(){
         var World=new DeterministicPhysicsWorld();
         var Owner=new Entity(1,1);
         Assert.Equal(PhysicsUpdateStatus.Success,World.Upsert(new(Owner,1,new Collider{Shape=ColliderShape.Sphere,Radius=1},
@@ -72,12 +60,7 @@ public sealed class PlanetTerrainContactSpec(ITestOutputHelper Output) {
         Assert.Equal(Impulse,Third.Velocity.Linear);
         Assert.Equal(default,Third.DeferredLinearImpulse);
     }
-
-    [Theory]
-    [InlineData(false,false)]
-    [InlineData(true,false)]
-    [InlineData(false,true)]
-    public void ContinuousSphereDoesNotTunnelThroughATerrainCellAtRestInItsDomain(bool UseFrameMotion,bool SleepingOwner){
+    [Theory][InlineData(false,false)][InlineData(true,false)][InlineData(false,true)]public void ContinuousSphereDoesNotTunnelThroughATerrainCellAtRestInItsDomain(bool UseFrameMotion,bool SleepingOwner){
         var Root=ReferenceFrameId.Root;
         var Frames=new ReferenceFrameGraph(Root).Current;
         var World=new DeterministicPhysicsWorld();
@@ -116,11 +99,8 @@ public sealed class PlanetTerrainContactSpec(ITestOutputHelper Output) {
             Assert.True(After.Velocity.Linear.U<0);
         }
     }
-
-    [Fact]
-    public void TerrainReactionCollectsSharesFromParallelIslandsInTheSameOrder(){
+    [Fact]public void TerrainReactionCollectsSharesFromParallelIslandsInTheSameOrder(){
         Assert.Equal(Run(1),Run(4));
-
         static TerrainReactionImpulse Run(int Workers){
             var Root=ReferenceFrameId.Root;
             var Frames=new ReferenceFrameGraph(Root).Current;
@@ -148,20 +128,13 @@ public sealed class PlanetTerrainContactSpec(ITestOutputHelper Output) {
             return Reaction;
         }
     }
-
-    [Theory]
-    [InlineData(false,1,false)]
-    [InlineData(false,4,false)]
-    [InlineData(true,1,false)]
-    [InlineData(true,4,false)]
-    [InlineData(true,1,true)]
-    public void PrescribedFrameSweepsTheTileOverOneTickAndThenWaitsForSynchronization(bool Rotating,int Substeps,bool Cancel){
+    [Theory][InlineData(false,1,false)][InlineData(false,4,false)][InlineData(true,1,false)][InlineData(true,4,false)][InlineData(true,1,true)]public void PrescribedFrameSweepsTheTileOverOneTickAndThenWaitsForSynchronization(bool Rotating,int Substeps,bool Cancel){
         var Root=ReferenceFrameId.Root;
         var Frame=ReferenceFrameId.Parse("00000000-0000-5000-8000-000000000052");
         var Graph=new ReferenceFrameGraph(Root);
         var Far=new Logical.Vector3(LogicalScalar.FromInt64(LogicalScalar.TotalBits==64?100_000_000:149_597_870_700),0,0);
         var Radius=LogicalScalar.FromInt64(LogicalScalar.TotalBits==64?10_000:6_371_000);
-        var Pose=FramePose.Identity with {Position=Far-new Logical.Vector3(0,1,0)};
+        var Pose=FramePose.Identity with{Position=Far-new Logical.Vector3(0,1,0)};
         var Motion=Rotating?new FrameMotion(default,new(0,0,512/Radius)):new FrameMotion(new(0,512,0),default);
         Graph.Add(Frame,Root,Pose);
         Graph.SetPose(Frame,Pose,Motion);
@@ -180,7 +153,7 @@ public sealed class PlanetTerrainContactSpec(ITestOutputHelper Output) {
         if(Cancel){Assert.Equal(PhysicsUpdateStatus.Success,World.SynchronizeTerrainCell(Tile,Frames,Frame,Root));}
         var Center=Far+Offset+Logical.Vector3.UnitR;
         var Sphere=new Collider{Shape=ColliderShape.Sphere,Radius=LogicalScalar.FromRatio(1,100),Material=Material};
-        List<PhysicsShapeContact> Contacts=[];
+        List<PhysicsShapeContact>Contacts=[];
         Assert.Equal(PhysicsQueryStatus.Success,World.CollectContacts(Sphere,Center,LogicalQuaternion.Identity,PhysicsLayerMask.All,Contacts).Status);
         Assert.Empty(Contacts);
         Assert.Equal(PhysicsUpdateStatus.Success,World.Upsert(new(Ball,2,Sphere,
@@ -207,15 +180,7 @@ public sealed class PlanetTerrainContactSpec(ITestOutputHelper Output) {
         Assert.Equal(TileEnd.Position,TileNext.Position);
         Assert.Equal(TileEnd.Rotation,TileNext.Rotation);
     }
-
-    [Theory]
-    [InlineData(false,false,true)]
-    [InlineData(false,true,true)]
-    [InlineData(true,false,true)]
-    [InlineData(true,true,true)]
-    [InlineData(false,false,false)]
-    [InlineData(true,false,false)]
-    public void ContinuousSphereFindsTerrainThatPassesBetweenEndpointPoses(bool Rotating,bool MissesTriangle,bool Continuous){
+    [Theory][InlineData(false,false,true)][InlineData(false,true,true)][InlineData(true,false,true)][InlineData(true,true,true)][InlineData(false,false,false)][InlineData(true,false,false)]public void ContinuousSphereFindsTerrainThatPassesBetweenEndpointPoses(bool Rotating,bool MissesTriangle,bool Continuous){
         var Root=ReferenceFrameId.Root;
         var Frames=new ReferenceFrameGraph(Root).Current;
         var World=new DeterministicPhysicsWorld();
@@ -237,7 +202,7 @@ public sealed class PlanetTerrainContactSpec(ITestOutputHelper Output) {
         Assert.Equal(PhysicsUpdateStatus.Success,World.SynchronizeTerrainCell(Tile,Frames,Root,Root,Owner));
         var Center=Origin+new Logical.Vector3(1,Rotating?1:0,MissesTriangle?3:0);
         var Sphere=new Collider{Shape=ColliderShape.Sphere,Radius=LogicalScalar.FromRatio(1,100),Material=Material};
-        List<PhysicsShapeContact> InitialContacts=[];
+        List<PhysicsShapeContact>InitialContacts=[];
         Assert.Equal(PhysicsQueryStatus.Success,World.CollectContacts(Sphere,Center,LogicalQuaternion.Identity,PhysicsLayerMask.All,InitialContacts).Status);
         Assert.Empty(InitialContacts);
         Assert.Equal(PhysicsUpdateStatus.Success,World.Upsert(new(Ball,2,Sphere,
@@ -259,15 +224,13 @@ public sealed class PlanetTerrainContactSpec(ITestOutputHelper Output) {
         Assert.True(OwnerAfter.Velocity.Linear.U<InitialVelocity.U);
         InRange(MaxComponent((OwnerAfter.Velocity.Linear-InitialVelocity)*100+BallAfter.Velocity.Linear),0,
             LogicalScalar.FromRatio(1,1000));
-        List<PhysicsContactManifold> Contacts=[];
+        List<PhysicsContactManifold>Contacts=[];
         Assert.Equal(1,World.CollectContactManifolds(Contacts));
         var Point=Assert.Single(Assert.Single(Contacts).Points);
         Assert.Contains(World.Events,Event=>Event.First==Cell&&Event.Second==Ball&&Event.Impulse>0);
         InRange(Abs(Point.Position.U-Center.U),0,LogicalScalar.FromRatio(2,100));
     }
-
-    [Fact]
-    public void TerrainImpactConservesReactionBelowTheVelocityResolutionOfThePlanet(){
+    [Fact]public void TerrainImpactConservesReactionBelowTheVelocityResolutionOfThePlanet(){
         var Root=ReferenceFrameId.Root;
         var Frames=new ReferenceFrameGraph(Root).Current;
         var World=new DeterministicPhysicsWorld();
@@ -303,7 +266,7 @@ public sealed class PlanetTerrainContactSpec(ITestOutputHelper Output) {
         Assert.True(World.TryGetBodyState(Ball,out var ProjectileAfter));
         Assert.Equal(default,After.Velocity.Linear);
         Assert.Equal(default,After.Velocity.Angular);
-        List<PhysicsContactManifold> Contacts=[];
+        List<PhysicsContactManifold>Contacts=[];
         Assert.Equal(1,World.CollectContactManifolds(Contacts));
         var Contact=Assert.Single(Assert.Single(Contacts).Points);
         var BallImpulse=Logical.Vector3.UnitU*Contact.AccumulatedNormalImpulse;
@@ -318,7 +281,6 @@ public sealed class PlanetTerrainContactSpec(ITestOutputHelper Output) {
             +After.DeferredAngularImpulse),0,3*Limit);
         Assert.DoesNotContain(World.Events,Event=>Event.Type==PhysicsEventType.Fault);
         Output.WriteLine($"Logical{LogicalScalar.TotalBits}, linear recoil {After.DeferredLinearImpulse}, angular recoil {After.DeferredAngularImpulse}.");
-
         Assert.True(World.Remove(Planet));
         Assert.Equal(PhysicsUpdateStatus.Success,World.Upsert(PlanetDescription));
         Assert.Equal(PhysicsUpdateStatus.Success,World.Upsert(Projectile));
@@ -327,14 +289,9 @@ public sealed class PlanetTerrainContactSpec(ITestOutputHelper Output) {
         Assert.Equal(default,Detached.DeferredLinearImpulse);
         Assert.Equal(default,Detached.DeferredAngularImpulse);
     }
-
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void DiscreteContactsAcrossFramesPreserveRoutedTerrainReactions(bool RotateBallFrame){
+    [Theory][InlineData(false)][InlineData(true)]public void DiscreteContactsAcrossFramesPreserveRoutedTerrainReactions(bool RotateBallFrame){
         Assert.Equal(Simulate(1),Simulate(2));
-
-        (PhysicsBodyState Planet,PhysicsBodyState First,PhysicsBodyState Second,TerrainReactionReport Reaction) Simulate(int Workers){
+        (PhysicsBodyState Planet,PhysicsBodyState First,PhysicsBodyState Second,TerrainReactionReport Reaction)Simulate(int Workers){
             var Root=ReferenceFrameId.Root;
             var Ground=ReferenceFrameId.Parse("00000000-0000-5000-8000-000000000032");
             var Graph=new ReferenceFrameGraph(Root);
@@ -381,7 +338,6 @@ public sealed class PlanetTerrainContactSpec(ITestOutputHelper Output) {
             BallDomain.ApplyBody(new(Second,3,Ball,Body,SecondPosition,
                 LogicalQuaternion.Identity,new(){Linear=new(0,-2,0)}));
             Registry.Step(1,64,true);
-
             Assert.True(Registry.World(Root).TryGetBodyState(Planet,out var Owner));
             Assert.True(Registry.World(BallFrame).TryGetBodyState(First,out var A));
             Assert.True(Registry.World(BallFrame).TryGetBodyState(Second,out var B));
@@ -395,19 +351,16 @@ public sealed class PlanetTerrainContactSpec(ITestOutputHelper Output) {
             Assert.NotEqual(default,Owner.DeferredLinearImpulse);
             Assert.Equal(Reaction.LinearImpulse,Owner.Velocity.Linear*PlanetMass+Owner.DeferredLinearImpulse);
             Assert.Equal(Reaction.AngularImpulse,Owner.DeferredAngularImpulse);
-            return (Owner,A,B,Reaction);
+            return(Owner,A,B,Reaction);
         }
     }
-
-    [Fact]
-    public void CellsSharingOneReactionBodyProduceTheSameResultWithMultipleWorkers(){
+    [Fact]public void CellsSharingOneReactionBodyProduceTheSameResultWithMultipleWorkers(){
         var Serial=Simulate(1);
         var Parallel=Simulate(4);
         Assert.Equal(Serial.Hash,Parallel.Hash);
         Assert.Equal(Serial.Owner,Parallel.Owner);
         Assert.Equal(Serial.Balls,Parallel.Balls);
-
-        static (ulong Hash,PhysicsBodyState Owner,PhysicsBodyState[] Balls) Simulate(int Workers){
+        static(ulong Hash,PhysicsBodyState Owner,PhysicsBodyState[]Balls)Simulate(int Workers){
             var Root=ReferenceFrameId.Root;
             var Frames=new ReferenceFrameGraph(Root).Current;
             var World=new DeterministicPhysicsWorld(Workers);
@@ -433,15 +386,13 @@ public sealed class PlanetTerrainContactSpec(ITestOutputHelper Output) {
             Assert.Equal(40,World.Events.Count(Event=>Event.Type==PhysicsEventType.ContactBegin));
             Assert.True(World.TryGetBodyState(Planet,out var Owner));
             Assert.True(Owner.Velocity.Linear.U<0);
-            return (World.ComputeStateHash(),Owner,Array.ConvertAll(Balls,Ball=>{
+            return(World.ComputeStateHash(),Owner,Array.ConvertAll(Balls,Ball=>{
                 Assert.True(World.TryGetBodyState(Ball,out var Body));
                 return Body;
             }));
         }
     }
-
-    [Fact]
-    public void BoundTerrainFollowsTheIntegratedPlanetPoseAndUpdatesItsQueryBounds(){
+    [Fact]public void BoundTerrainFollowsTheIntegratedPlanetPoseAndUpdatesItsQueryBounds(){
         var World=new DeterministicPhysicsWorld();
         var Planet=new Entity(100,1);
         var Cell=new Entity(1,1);
@@ -468,7 +419,7 @@ public sealed class PlanetTerrainContactSpec(ITestOutputHelper Output) {
         Assert.True(PlanetState.Rotation.TryRotate(Logical.Vector3.UnitF,out var ExpectedFacing));
         Assert.True(TerrainState.Rotation.TryRotate(Logical.Vector3.UnitF,out var Facing));
         InRange(MaxComponent(Facing-ExpectedFacing),0,LogicalScalar.FromRatio(1,10_000_000));
-        List<PhysicsRayHit> Hits=[];
+        List<PhysicsRayHit>Hits=[];
         Assert.Equal(PhysicsQueryStatus.Success,World.Raycast(new(Expected+Logical.Vector3.UnitU,-Logical.Vector3.UnitU,2),
             PhysicsLayerMask.FromLayer(3),Hits).Status);
         Assert.Equal(Cell,Assert.Single(Hits).Entity);
@@ -477,9 +428,7 @@ public sealed class PlanetTerrainContactSpec(ITestOutputHelper Output) {
             PhysicsLayerMask.FromLayer(3),Hits).Status);
         Assert.Empty(Hits);
     }
-
-    [Fact]
-    public void MovingTerrainUsesSurfacePointVelocityInTheContactSolver(){
+    [Fact]public void MovingTerrainUsesSurfacePointVelocityInTheContactSolver(){
         var Parent=ReferenceFrameId.Parse("00000000-0000-5000-8000-000000000031");
         var GroundFrame=ReferenceFrameId.Parse("00000000-0000-5000-8000-000000000032");
         var Root=ReferenceFrameId.Root;
@@ -514,7 +463,6 @@ public sealed class PlanetTerrainContactSpec(ITestOutputHelper Output) {
         Observe(4,8,LogicalScalar.FromRatio(25,2));
         Assert.True(World.TryGetBodyState(Ball,out var Sliding));
         Assert.True(Sliding.Velocity.Linear.R>0&&Sliding.Velocity.Linear.R<=3,"Friction should carry the ball along the moving surface.");
-
         void Schedule(ulong Tick,LogicalScalar Height,LogicalScalar Lift,LogicalScalar Spin,int Side=0){
             Graph.SetPose(Parent,FramePose.Identity with{Position=Far+new Logical.Vector3(0,Height,0)},new(new(Side,Lift,0),default));
             Graph.SetPose(GroundFrame,FramePose.Identity,new(default,new(Spin,0,0)));
@@ -560,20 +508,18 @@ public sealed class PlanetTerrainContactSpec(ITestOutputHelper Output) {
             InRange(Abs(Relative.Linear.U-LocalState.Velocity.Linear.U),0,LogicalScalar.FromRatio(1,10000));
         }
     }
-
-    [Fact]
-    public void LargeTriangleContactsPreservePinballDepthInsideAndOnSharedEdges(){
+    [Fact]public void LargeTriangleContactsPreservePinballDepthInsideAndOnSharedEdges(){
         var World=new DeterministicPhysicsWorld();
         var Origin=new Logical.Vector3(-73,-4,-79);
         World.Shapes.Add(PhysicsShapeAsset.CreateStaticTriangleMesh("tile",
             [default,new(49,0,0),new(49,0,49),new(0,0,49)],[0,2,1,0,3,2]));
         var Ground=new Entity(1,1);
-        Assert.Equal(PhysicsUpdateStatus.Success,World.Upsert(new(Ground,1,new Collider { Shape=ColliderShape.StaticTriangleMesh,Asset="tile" },
+        Assert.Equal(PhysicsUpdateStatus.Success,World.Upsert(new(Ground,1,new Collider{Shape=ColliderShape.StaticTriangleMesh,Asset="tile"},
             null,Origin,LogicalQuaternion.Identity,PhysicsVelocity.Zero)));
-        var Sphere=new Collider { Shape=ColliderShape.Sphere,Radius=LogicalScalar.FromRatio(135,10000) };
-        foreach(var (Offset,Count) in new (Logical.Vector3,int)[]{(new(32,0,16),1),(new(16,0,16),2),(new(16,0,32),1)}){
+        var Sphere=new Collider{Shape=ColliderShape.Sphere,Radius=LogicalScalar.FromRatio(135,10000)};
+        foreach(var(Offset,Count)in new(Logical.Vector3,int)[]{(new(32,0,16),1),(new(16,0,16),2),(new(16,0,32),1)}){
             var Surface=Origin+Offset;
-            List<PhysicsShapeContact> Contacts=[];
+            List<PhysicsShapeContact>Contacts=[];
             var Center=Surface+Logical.Vector3.UnitU*LogicalScalar.FromRatio(1,100);
             Assert.Equal(PhysicsQueryStatus.Success,World.CollectContacts(Sphere,Center,LogicalQuaternion.Identity,PhysicsLayerMask.All,Contacts).Status);
             Assert.Equal(Count,Contacts.Count);
@@ -588,9 +534,7 @@ public sealed class PlanetTerrainContactSpec(ITestOutputHelper Output) {
             Assert.Empty(Contacts);
         }
     }
-
-    [Fact]
-    public void MovingEarthCollisionRegionReusesCellsAndKeepsTheLastGoodCoverage(){
+    [Fact]public void MovingEarthCollisionRegionReusesCellsAndKeepsTheLastGoodCoverage(){
         var Root=ReferenceFrameId.Root;
         var Earth=ReferenceFrameId.Parse("00000000-0000-5000-8000-000000000043");
         var Graph=new ReferenceFrameGraph(Root);
@@ -629,7 +573,6 @@ public sealed class PlanetTerrainContactSpec(ITestOutputHelper Output) {
         Assert.Equal(PhysicsUpdateStatus.Success,Region.Synchronize(Initial,First-Padding,First+Padding));
         Assert.Equal(Samples,Heights.Calls);
         Assert.Equal(FirstHit,Assert.Single(RayAt(Initial,First)));
-
         Assert.Equal(PhysicsUpdateStatus.CapacityExceeded,Region.Synchronize(Initial,new(-Radius,-Radius,-Radius),new(Radius,Radius,Radius)));
         RejectSecondCell=true;
         var PaddingAcrossSeam=new Logical.Vector3(Padding.R,Padding.U,3);
@@ -640,7 +583,6 @@ public sealed class PlanetTerrainContactSpec(ITestOutputHelper Output) {
         Assert.Equal(ActiveBefore,World.Shapes.Count);
         Assert.Equal(FirstHit,Assert.Single(RayAt(Initial,First)));
         Assert.Empty(RayAt(Initial,Second));
-
         RejectSecondCell=false;
         Graph.SetPose(Earth,Pose with{Position=Pose.Position+new Logical.Vector3(0,0,24)});
         Assert.True(Graph.TryCommit(2,out var Moved,out Error),Error.Message);
@@ -676,27 +618,23 @@ public sealed class PlanetTerrainContactSpec(ITestOutputHelper Output) {
         Assert.Equal(1,World.BodyCount);
         Assert.Equal(0,World.Shapes.Count);
         Assert.Empty(RayAt(Moved,Second));
-
-        List<PhysicsRayHit> RayAt(ReferenceFrameSnapshot Frames,Logical.Vector3 Point){
+        List<PhysicsRayHit>RayAt(ReferenceFrameSnapshot Frames,Logical.Vector3 Point){
             Assert.True(Frames.TryTransformRigidPoint(Point+Logical.Vector3.UnitU,Earth,Root,out var RayOrigin,out var Rotation));
             Assert.True(Rotation.TryRotate(-Logical.Vector3.UnitU,out var RayDirection));
-            List<PhysicsRayHit> Hits=[];
+            List<PhysicsRayHit>Hits=[];
             Assert.Equal(PhysicsQueryStatus.Success,Registry.RaycastInFrame(Frames,Root,Earth,
                 new(RayOrigin,RayDirection,2),PhysicsLayerMask.FromLayer(0),Hits).Status);
             return Hits;
         }
     }
-
-    private sealed class CountingFlatHeight:ITerrainHeightField {
-        internal int Calls {get;private set;}
+    private sealed class CountingFlatHeight:ITerrainHeightField{
+        internal int Calls{get;private set;}
         public float Height(System.Numerics.Vector3 Direction){
             this.Calls++;
             return 0;
         }
     }
-
-    [Fact]
-    public void PredictedTerrainSweepContainsTheIntegratedOffsetSphere(){
+    [Fact]public void PredictedTerrainSweepContainsTheIntegratedOffsetSphere(){
         var World=new DeterministicPhysicsWorld();
         var Ball=new Entity(1,1);
         Assert.Equal(PhysicsUpdateStatus.Success,World.Upsert(new(Ball,1,new Collider{
@@ -710,16 +648,14 @@ public sealed class PlanetTerrainContactSpec(ITestOutputHelper Output) {
         Assert.Equal(PhysicsUpdateStatus.Success,World.PredictTerrainSweep(Ball,Duration,1,out var Padded));
         Assert.True(Padded.Contains(Sweep));
         World.Step(1,4);
-        List<PhysicsDebugBody> Bodies=[];
+        List<PhysicsDebugBody>Bodies=[];
         Assert.Equal(1,World.CollectDebugBodies(Bodies));
         var Actual=Assert.Single(Bodies);
         Assert.True(Actual.Position.U<5);
         Assert.True(Actual.Bounds.Min.R<0);
         Assert.True(Sweep.Contains(Actual.Bounds));
     }
-
-    [Fact]
-    public void PredictedTerrainSweepIncludesTranslationFromFrameAcceleration(){
+    [Fact]public void PredictedTerrainSweepIncludesTranslationFromFrameAcceleration(){
         var World=new DeterministicPhysicsWorld();
         var Ball=new Entity(1,1);
         var Acceleration=new Logical.Vector3(32,0,0);
@@ -732,20 +668,13 @@ public sealed class PlanetTerrainContactSpec(ITestOutputHelper Output) {
         Assert.Equal(PhysicsUpdateStatus.Success,World.PredictTerrainSweep(Ball,Duration,default,out var Sweep));
         Assert.Equal(BeforeStep,Sweep);
         World.Step(1,4);
-        List<PhysicsDebugBody> Bodies=[];
+        List<PhysicsDebugBody>Bodies=[];
         World.CollectDebugBodies(Bodies);
         var Integrated=Assert.Single(Bodies);
         Assert.Equal(-2,Integrated.Position.R);
         Assert.True(Sweep.Contains(Integrated.Bounds),$"Expected {Sweep} to contain {Integrated.Bounds}.");
     }
-
-    [Theory]
-    [InlineData(0)]
-    [InlineData(1)]
-    [InlineData(2)]
-    [InlineData(3)]
-    [InlineData(4)]
-    public void PredictedTerrainSweepContainsMotionFromARotatingFrame(int Term){
+    [Theory][InlineData(0)][InlineData(1)][InlineData(2)][InlineData(3)][InlineData(4)]public void PredictedTerrainSweepContainsMotionFromARotatingFrame(int Term){
         var World=new DeterministicPhysicsWorld();
         var Ball=new Entity(1,1);
         var Position=Term==1?Logical.Vector3.Zero:new(Term==4?1_000_000_000:128,0,0);
@@ -769,15 +698,13 @@ public sealed class PlanetTerrainContactSpec(ITestOutputHelper Output) {
         if(Term==3){Assert.Equal(LogicalScalar.MaxValue,Sweep.Max.R);}
         if(Term==4){Assert.True(Sweep.Max.R-Position.R<LogicalScalar.FromRatio(51,100));}
         World.Step(1,TickRate,4);
-        List<PhysicsDebugBody> Bodies=[];
+        List<PhysicsDebugBody>Bodies=[];
         World.CollectDebugBodies(Bodies);
         var Integrated=Assert.Single(Bodies);
         Assert.NotEqual(Position+Velocity*Dt,Integrated.Position);
         Assert.True(Sweep.Contains(Integrated.Bounds),$"The integrated bounds exceeded the prediction for term {Term}.");
     }
-
-    [Fact]
-    public void RotatingFrameSnapshotLoadsTerrainForDeflectedCcdAndRetainsItWhenOverBudget(){
+    [Fact]public void RotatingFrameSnapshotLoadsTerrainForDeflectedCcdAndRetainsItWhenOverBudget(){
         var Root=ReferenceFrameId.Root;
         var Frame=ReferenceFrameId.Parse("00000000-0000-5000-8000-000000000049");
         var Graph=new ReferenceFrameGraph(Root);
@@ -795,7 +722,7 @@ public sealed class PlanetTerrainContactSpec(ITestOutputHelper Output) {
         },new RigidBody{Mass=1,GravityFactor=0,AllowSleep=false,Ccd=PhysicsCcdMode.ContinuousDynamic},
             Start,LogicalQuaternion.Identity,new(){Linear=new(0,-16,0)})));
         var Settings=new TerrainSettings(TerrainShape.Planar,default,256,2,6,HeightRangeMeters:0);
-        Dictionary<TerrainCellKey,Entity> CellIds=[];
+        Dictionary<TerrainCellKey,Entity>CellIds=[];
         using var Region=new PhysicsTerrainRegion(Registry,Frame,Settings,new CountingFlatHeight(),"rotating-floor",
             Key=>{
                 if(!CellIds.TryGetValue(Key,out var Cell)){CellIds.Add(Key,Cell=new Entity(100+CellIds.Count,1));}
@@ -806,7 +733,6 @@ public sealed class PlanetTerrainContactSpec(ITestOutputHelper Output) {
         var Landing=new Logical.Vector3(65,0,6);
         Assert.Equal(PhysicsUpdateStatus.Success,Region.SynchronizeForBody(Quiet,Ball,Duration));
         Assert.Empty(RayAtLanding());
-
         Graph.SetPose(Frame,FramePose.Identity,default,new(default,new(0,8,0)));
         Assert.True(Graph.TryCommit(2,out var Accelerating,out Error),Error.Message);
         Assert.Equal(PhysicsUpdateStatus.Success,Region.SynchronizeForBody(Accelerating,Ball,Duration));
@@ -817,24 +743,20 @@ public sealed class PlanetTerrainContactSpec(ITestOutputHelper Output) {
         Assert.True(World.TryGetBodyState(Ball,out var State));
         Assert.True(State.Velocity.Linear.U>0);
         Assert.True(State.Position.F>6);
-
         Graph.SetPose(Frame,FramePose.Identity,new(default,new(0,5,0)));
         Assert.True(Graph.TryCommit(3,out var TooFast,out Error),Error.Message);
         Assert.Equal(PhysicsUpdateStatus.CapacityExceeded,Region.SynchronizeForBody(TooFast,Ball,Duration));
         Assert.Equal(CellCount,Region.ActiveCellCount);
         Assert.Equal(CellCount,World.Shapes.Count);
         Assert.Equal(Loaded,Assert.Single(RayAtLanding()).StableId);
-
-        List<PhysicsRayHit> RayAtLanding(){
-            List<PhysicsRayHit> Hits=[];
+        List<PhysicsRayHit>RayAtLanding(){
+            List<PhysicsRayHit>Hits=[];
             Assert.Equal(PhysicsQueryStatus.Success,World.Raycast(new(Landing+Logical.Vector3.UnitU,-Logical.Vector3.UnitU,2),
                 PhysicsLayerMask.FromLayer(0),Hits).Status);
             return Hits;
         }
     }
-
-    [Fact]
-    public void TerrainRegionKeepsIndependentSweepsUnderASharedCellBudget(){
+    [Fact]public void TerrainRegionKeepsIndependentSweepsUnderASharedCellBudget(){
         var Frame=ReferenceFrameId.Root;
         var Frames=new ReferenceFrameGraph(Frame).Current;
         using var Registry=new PhysicsDomainRegistry(Id=>Frames.Contains(Id));
@@ -844,7 +766,7 @@ public sealed class PlanetTerrainContactSpec(ITestOutputHelper Output) {
         var Bounce=new PhysicsMaterial{Friction=0,Restitution=1};
         var Heights=new CountingFlatHeight();
         var Ids=new Dictionary<TerrainCellKey,Entity>();
-        List<TerrainCellKey> RegistrationOrder=[];
+        List<TerrainCellKey>RegistrationOrder=[];
         using var Region=new PhysicsTerrainRegion(Registry,Frame,Settings,Heights,"separate-sweeps",
             Key=>{
                 RegistrationOrder.Add(Key);
@@ -863,7 +785,6 @@ public sealed class PlanetTerrainContactSpec(ITestOutputHelper Output) {
         var Right=Assert.Single(RayAt(65));
         Assert.Empty(RayAt(1));
         var OriginalOrder=RegistrationOrder.ToArray();
-
         var Samples=Heights.Calls;
         Assert.Equal(PhysicsUpdateStatus.CapacityExceeded,Region.SynchronizeForBodies(Frames,[First,Third,Second],Duration));
         Assert.Equal(PhysicsUpdateStatus.InvalidInput,Region.SynchronizeForBodies(Frames,[Third,new Entity(90,1)],Duration));
@@ -871,7 +792,6 @@ public sealed class PlanetTerrainContactSpec(ITestOutputHelper Output) {
         Assert.Equal(Left,Assert.Single(RayAt(-63)));
         Assert.Equal(Right,Assert.Single(RayAt(65)));
         Assert.Empty(RayAt(1));
-
         Assert.Equal(PhysicsUpdateStatus.Success,Region.SynchronizeForBodies(Frames,[],Duration));
         Assert.Equal(0,World.Shapes.Count);
         RegistrationOrder.Clear();
@@ -879,7 +799,6 @@ public sealed class PlanetTerrainContactSpec(ITestOutputHelper Output) {
         Assert.Equal(OriginalOrder,RegistrationOrder);
         Assert.Equal(Left,Assert.Single(RayAt(-63)));
         Assert.Equal(Right,Assert.Single(RayAt(65)));
-
         World.Step(1,Rate);
         Assert.True(World.TryGetBodyState(First,out var LeftBall));
         Assert.True(World.TryGetBodyState(Second,out var RightBall));
@@ -891,7 +810,6 @@ public sealed class PlanetTerrainContactSpec(ITestOutputHelper Output) {
         Assert.Equal(Left,Assert.Single(RayAt(-63)));
         Assert.Empty(RayAt(65));
         Assert.Equal(Region.ActiveCellCount,World.Shapes.Count);
-
         Entity AddBall(int Id,int R){
             var Entity=new Entity(Id,1);
             Assert.Equal(PhysicsUpdateStatus.Success,World.Upsert(new(Entity,(ulong)Id,new Collider{
@@ -900,20 +818,14 @@ public sealed class PlanetTerrainContactSpec(ITestOutputHelper Output) {
                 new(R,2,1),LogicalQuaternion.Identity,new(){Linear=new(0,-16,0)})));
             return Entity;
         }
-        List<PhysicsRayHit> RayAt(int R){
-            List<PhysicsRayHit> Hits=[];
+        List<PhysicsRayHit>RayAt(int R){
+            List<PhysicsRayHit>Hits=[];
             Assert.Equal(PhysicsQueryStatus.Success,World.Raycast(new(new(R,1,1),-Logical.Vector3.UnitU,2),
                 PhysicsLayerMask.FromLayer(0),Hits).Status);
             return Hits;
         }
     }
-
-    [Theory]
-    [InlineData(PhysicsCommandType.Impulse,-1)]
-    [InlineData(PhysicsCommandType.SetVelocity,1)]
-    [InlineData(PhysicsCommandType.Force,1)]
-    [InlineData(PhysicsCommandType.ForceAtPoint,-1)]
-    public void TerrainRegionPredictsQueuedMotionForTheRequestedTick(PhysicsCommandType Kind,int Sign){
+    [Theory][InlineData(PhysicsCommandType.Impulse,-1)][InlineData(PhysicsCommandType.SetVelocity,1)][InlineData(PhysicsCommandType.Force,1)][InlineData(PhysicsCommandType.ForceAtPoint,-1)]public void TerrainRegionPredictsQueuedMotionForTheRequestedTick(PhysicsCommandType Kind,int Sign){
         var Frame=ReferenceFrameId.Root;
         var Frames=new ReferenceFrameGraph(Frame).Current;
         using var Registry=new PhysicsDomainRegistry(Id=>Frames.Contains(Id));
@@ -950,23 +862,19 @@ public sealed class PlanetTerrainContactSpec(ITestOutputHelper Output) {
         Assert.Equal(3,World.Commands.Pending.Count);
         Assert.Equal(PhysicsUpdateStatus.CapacityExceeded,Region.SynchronizeForBodyAtTick(Frames,Ball,Tick+1,Duration));
         Assert.Equal(1,CountGroundHits(LandingR));
-
         World.Step(Tick,Rate,4);
         Assert.True(World.TryGetBodyState(Ball,out var Result));
         Assert.True(Result.Velocity.Linear.U>0);
         Assert.True((Result.Position.R-Start.R)*Sign>8);
         Assert.Equal(Tick+1,Assert.Single(World.Commands.Pending).TargetTick);
-
         int CountGroundHits(int R){
-            List<PhysicsRayHit> Hits=[];
+            List<PhysicsRayHit>Hits=[];
             Assert.Equal(PhysicsQueryStatus.Success,World.Raycast(new(new(R,1,1),-Logical.Vector3.UnitU,2),
                 PhysicsLayerMask.FromLayer(0),Hits).Status);
             return Hits.Count;
         }
     }
-
-    [Fact]
-    public void TerrainRegionLoadsOnlyTheFinalTeleportAndItsPostTeleportSweep(){
+    [Fact]public void TerrainRegionLoadsOnlyTheFinalTeleportAndItsPostTeleportSweep(){
         var Frame=ReferenceFrameId.Root;
         var Frames=new ReferenceFrameGraph(Frame).Current;
         using var Registry=new PhysicsDomainRegistry(Frames.Contains);
@@ -992,7 +900,6 @@ public sealed class PlanetTerrainContactSpec(ITestOutputHelper Output) {
         Assert.Equal(PhysicsUpdateStatus.Success,Region.SynchronizeForBody(Frames,Ball,Duration));
         Assert.True(HasFloor(-701,1));
         Assert.False(HasFloor(713,1));
-
         // 予約順と、固定ステップで適用される順序を意図的に違える。
         World.Commands.Teleport(Tick,2,1,Ball,Destination,Turned);
         World.Commands.Teleport(Tick,1,9,Ball,new(-301,2,1),LogicalQuaternion.Identity);
@@ -1013,7 +920,6 @@ public sealed class PlanetTerrainContactSpec(ITestOutputHelper Output) {
         Assert.Equal(Turned,After.Rotation);
         Assert.True(After.Position.R>713);
         Assert.True(After.Velocity.Linear.U>0);
-
         var Active=Region.ActiveCellCount;
         World.Commands.Teleport(Tick+1,1,0,Ball,new(301,2,1),LogicalQuaternion.Identity);
         Assert.Equal(PhysicsUpdateStatus.InvalidInput,Region.SynchronizeForBodyAtTick(Frames,Ball,Tick+1,Duration));
@@ -1022,17 +928,14 @@ public sealed class PlanetTerrainContactSpec(ITestOutputHelper Output) {
         Assert.Equal(Active,Region.ActiveCellCount);
         Assert.Equal(Active,World.Shapes.Count);
         Assert.True(HasFloor(713,1));
-
         bool HasFloor(int R,int F){
-            List<PhysicsRayHit> Hits=[];
+            List<PhysicsRayHit>Hits=[];
             Assert.Equal(PhysicsQueryStatus.Success,World.Raycast(new(new(R,1,F),-Logical.Vector3.UnitU,2),
                 PhysicsLayerMask.FromLayer(0),Hits).Status);
             return Hits.Count!=0;
         }
     }
-
-    [Fact]
-    public void FixedStepLoadsQueuedTeleportTerrainBeforeIntegratingAndReportsFailures(){
+    [Fact]public void FixedStepLoadsQueuedTeleportTerrainBeforeIntegratingAndReportsFailures(){
         var Frame=ReferenceFrameId.Root;
         var Frames=new ReferenceFrameGraph(Frame).Current;
         using var Registry=new PhysicsDomainRegistry(Frames.Contains);
@@ -1049,14 +952,13 @@ public sealed class PlanetTerrainContactSpec(ITestOutputHelper Output) {
         var NextCell=100;
         using var Region=new PhysicsTerrainRegion(Registry,Frame,Settings,new CountingFlatHeight(),"fixed-step-ground",
             _=>new Entity(NextCell++,1),32,Bounce);
-        Entity[] Focus=[Ball];
+        Entity[]Focus=[Ball];
         var Reads=0;
         Region.AttachToFixedStep(()=>Frames,ReadFocus);
         Region.AttachToFixedStep(()=>Frames,ReadFocus);
         const int Rate=8;
         World.Commands.Teleport(1,1,0,Ball,new(701,2,1),LogicalQuaternion.Identity);
         World.Commands.Impulse(1,1,1,Ball,new(128,0,0));
-
         Registry.Step(1,Rate,false);
         Assert.Equal(0,Reads);
         Assert.Null(Region.LastFixedStepSynchronization);
@@ -1069,7 +971,6 @@ public sealed class PlanetTerrainContactSpec(ITestOutputHelper Output) {
         Assert.True(Landed.Position.R>713);
         Assert.True(Landed.Velocity.Linear.U>0);
         Assert.Empty(World.Commands.Pending);
-
         var CellCount=Region.ActiveCellCount;
         Assert.True(CellCount>0);
         Focus[0]=new Entity(2,1);
@@ -1087,17 +988,12 @@ public sealed class PlanetTerrainContactSpec(ITestOutputHelper Output) {
         Registry.Step(4,Rate,true);
         Assert.Equal(2,Reads);
         Assert.Equal(0,World.Shapes.Count);
-
-        ReadOnlyMemory<Entity> ReadFocus(){
+        ReadOnlyMemory<Entity>ReadFocus(){
             Reads++;
             return Focus;
         }
     }
-
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void ReusedTerrainCellsRouteReactionInTheCurrentFrameEvenAtCapacity(bool ExceedCapacity){
+    [Theory][InlineData(false)][InlineData(true)]public void ReusedTerrainCellsRouteReactionInTheCurrentFrameEvenAtCapacity(bool ExceedCapacity){
         var Root=ReferenceFrameId.Root;
         var FloorFrame=ReferenceFrameId.Parse("00000000-0000-5000-8000-00000000004a");
         var Graph=new ReferenceFrameGraph(Root);
@@ -1123,11 +1019,10 @@ public sealed class PlanetTerrainContactSpec(ITestOutputHelper Output) {
         Assert.Equal(PhysicsUpdateStatus.Success,Region.SynchronizeForBody(Initial,Ball,LogicalScalar.FromRatio(1,Rate)));
         Assert.Equal(4,Region.ActiveCellCount);
         var Samples=Heights.Calls;
-        Entity[] Focus=ExceedCapacity?[Ball,Other]:[Ball];
+        Entity[]Focus=ExceedCapacity?[Ball,Other]:[Ball];
         Region.AttachToFixedStep(()=>Graph.Current,()=>Focus);
         Graph.SetPose(FloorFrame,FramePose.Identity with{Rotation=new(1,0,0,0)});
         Assert.True(Graph.TryCommit(2,out _,out Error),Error.Message);
-
         Registry.Step(2,Rate,true);
         var Expected=ExceedCapacity?PhysicsUpdateStatus.CapacityExceeded:PhysicsUpdateStatus.Success;
         Assert.Equal((2UL,Expected),Region.LastFixedStepSynchronization!.Value);
@@ -1141,7 +1036,6 @@ public sealed class PlanetTerrainContactSpec(ITestOutputHelper Output) {
         Assert.True(Reaction.AngularImpulse.F>0);
         Assert.True(ParentWorld.World.TryGetBodyState(Receiver,out var Updated));
         Assert.True(Updated.Velocity.Linear.U>0);
-
         Entity AddBall(int Id,int R){
             var Entity=new Entity(Id,1);
             Floor.ApplyBody(new(Entity,(ulong)Id,new Collider{
@@ -1151,14 +1045,12 @@ public sealed class PlanetTerrainContactSpec(ITestOutputHelper Output) {
             return Entity;
         }
     }
-
-    [Fact]
-    public void SphereCollisionProjectionRejectsUnreachableFacesButKeepsSharedBoundaries(){
+    [Fact]public void SphereCollisionProjectionRejectsUnreachableFacesButKeepsSharedBoundaries(){
         var Origin=new Logical.Vector3(100_000_000,-100_000_000,20_000_000);
         var Settings=new TerrainSettings(TerrainShape.Sphere,Origin,6_371_000,6,0,HeightRangeMeters:108);
         var Cells=new TerrainCell[6];
         for(var Face=0;Face<6;Face++){
-            foreach(var (I,J,Height,Expected) in new (int,int,int,int)[]{
+            foreach(var(I,J,Height,Expected)in new(int,int,int,int)[]{
                 (3,3,107,1),(1,4,-107,1),(0,3,107,2),(0,0,-107,3)
             }){
                 var Point=TerrainCells.SurfacePoint(Settings,Face,I,J,Height);
@@ -1168,9 +1060,7 @@ public sealed class PlanetTerrainContactSpec(ITestOutputHelper Output) {
             }
         }
     }
-
-    [Fact]
-    public void SphereCollisionProjectionKeepsVerticesAndEdgesAcrossAllFaces(){
+    [Fact]public void SphereCollisionProjectionKeepsVerticesAndEdgesAcrossAllFaces(){
         const int Depth=20;
         const int Quads=6;
         const int Width=1<<Depth;
@@ -1178,9 +1068,9 @@ public sealed class PlanetTerrainContactSpec(ITestOutputHelper Output) {
         var Settings=new TerrainSettings(TerrainShape.Sphere,Origin,6_371_000,Quads,Depth,HeightRangeMeters:108);
         var Cells=new TerrainCell[64];
         var CachedCells=new TerrainCell[64];
-        TerrainCells.CollisionBoundsCache[] Caches=[new(Settings,1),new(Settings,128)];
+        TerrainCells.CollisionBoundsCache[]Caches=[new(Settings,1),new(Settings,128)];
         for(var Face=0;Face<6;Face++){
-            foreach(var (X,Y) in new (int,int)[]{(0,0),(Width/2-1,Width/2),(Width-1,Width-1)}){
+            foreach(var(X,Y)in new(int,int)[]{(0,0),(Width/2-1,Width/2),(Width-1,Width-1)}){
                 var Key=new TerrainCellKey(Face,Depth,X,Y);
                 var Left=TerrainCells.SurfacePoint(Settings,Face,X*Quads,Y*Quads,-107);
                 var Right=TerrainCells.SurfacePoint(Settings,Face,(X+1)*Quads,Y*Quads,107);
@@ -1192,7 +1082,6 @@ public sealed class PlanetTerrainContactSpec(ITestOutputHelper Output) {
                 Check(Left+(Opposite-Left)/2,Key);
             }
         }
-
         void Check(Logical.Vector3 Point,TerrainCellKey Key){
             Assert.True(TerrainCells.TrySelectCollisionCells(Settings,Point,Point,Cells,out var Count));
             var Selected=Cells[..Count];
@@ -1208,9 +1097,7 @@ public sealed class PlanetTerrainContactSpec(ITestOutputHelper Output) {
             }
         }
     }
-
-    [Fact]
-    public void EarthHierarchySelectsAdjacentCellsForASweptPinball(){
+    [Fact]public void EarthHierarchySelectsAdjacentCellsForASweptPinball(){
         const int Depth=20;
         var EarthRadius=LogicalScalar.FromInt64(6_371_000);
         var Settings=new TerrainSettings(TerrainShape.Sphere,default,EarthRadius,8,Depth,HeightRangeMeters:0);
@@ -1221,14 +1108,14 @@ public sealed class PlanetTerrainContactSpec(ITestOutputHelper Output) {
         var Padding=new Logical.Vector3(2*Radius,2*Radius,2*Radius);
         var Minimum=End-Padding;
         var Maximum=Start+Padding;
-        Span<TerrainCell> Cells=stackalloc TerrainCell[2];
+        Span<TerrainCell>Cells=stackalloc TerrainCell[2];
         Assert.True(TerrainCells.TrySelectCollisionCells(Settings,Minimum,Maximum,Cells,out var Count));
         Assert.Equal(2,Count);
         var Selected=Cells[..Count].ToArray();
         Assert.All(Selected,Cell=>Assert.Equal(Depth,Cell.Key.Depth));
         Assert.Contains(Selected,Cell=>Cell.Key.Face==2&&Cell.Key.X==(1<<(Depth-1))-1);
         Assert.Contains(Selected,Cell=>Cell.Key.Face==2&&Cell.Key.X==1<<(Depth-1));
-        Span<TerrainCell> TooSmall=stackalloc TerrainCell[1];
+        Span<TerrainCell>TooSmall=stackalloc TerrainCell[1];
         Assert.False(TerrainCells.TrySelectCollisionCells(Settings,Minimum,Maximum,TooSmall,out var Partial));
         Assert.Equal(0,Partial);
         var Above=new Logical.Vector3(0,1000,0);
@@ -1242,8 +1129,7 @@ public sealed class PlanetTerrainContactSpec(ITestOutputHelper Output) {
         Assert.Equal(9,SeamLeft.WorldPositions.Intersect(SeamRight.WorldPositions).Count());
         var Far=LogicalScalar.FromInt64(LogicalScalar.TotalBits==64?100_000_000:149_597_870_700);
         Assert.Equal(Simulate(0),Simulate(Far));
-
-        (PhysicsBodyState Pinball,PhysicsBodyState Planet,Logical.Vector3 InertialVelocity) Simulate(LogicalScalar Distance){
+        (PhysicsBodyState Pinball,PhysicsBodyState Planet,Logical.Vector3 InertialVelocity)Simulate(LogicalScalar Distance){
             var Root=ReferenceFrameId.Root;
             var Orbit=ReferenceFrameId.Parse("00000000-0000-5000-8000-000000000041");
             var Earth=ReferenceFrameId.Parse("00000000-0000-5000-8000-000000000042");
@@ -1280,7 +1166,7 @@ public sealed class PlanetTerrainContactSpec(ITestOutputHelper Output) {
                 Assert.Equal(PhysicsUpdateStatus.Success,World.SynchronizeTerrainCell(Tile with{Collider=TileCollider},Frames,Earth,Earth,Planet));
             }
             var BallShape=new Collider{Shape=ColliderShape.Sphere,Radius=Radius,Material=Material};
-            List<PhysicsShapeContact> Contacts=[];
+            List<PhysicsShapeContact>Contacts=[];
             var OverlapCenter=new Logical.Vector3(0,EarthRadius+LogicalScalar.FromRatio(3,1000),-2);
             Assert.Equal(PhysicsQueryStatus.Success,World.CollectContacts(BallShape,OverlapCenter,LogicalQuaternion.Identity,
                 PhysicsLayerMask.FromLayer(0),Contacts).Status);
@@ -1308,16 +1194,14 @@ public sealed class PlanetTerrainContactSpec(ITestOutputHelper Output) {
             InRange(Abs(Recoil+Mass*(Ball.Velocity.Linear.U-InitialVelocity.U)),0,LogicalScalar.FromRatio(1,1000));
             var EnergyDifference=Mass*(Ball.Velocity.Linear.LengthSquared-InitialVelocity.LengthSquared)/2;
             InRange(Abs(EnergyDifference),0,1);
-            Output.WriteLine($"Logical{LogicalScalar.TotalBits}: cells={Meshes.Length}, contacts={Contacts.Count}, " +
+            Output.WriteLine($"Logical{LogicalScalar.TotalBits}: cells={Meshes.Length}, contacts={Contacts.Count}, "+
                 $"rebound={Ball.Velocity.Linear.U} m/s, recoil={Recoil} N s, pinball energy difference={EnergyDifference} J.");
             Assert.True(Frames.TryTransformRigidMotionRelativeTo(Ball.Position,new(Ball.Velocity.Linear,Ball.Velocity.Angular),
                 Earth,Root,OrbitPosition,out _,out _,out var Motion));
-            return (Ball,Owner,Motion.Linear);
+            return(Ball,Owner,Motion.Linear);
         }
     }
-
-    [Fact]
-    public void DetailedEarthSurfaceSupportsRaySphereAndImpulseAcrossRigidFrames(){
+    [Fact]public void DetailedEarthSurfaceSupportsRaySphereAndImpulseAcrossRigidFrames(){
         const int Depth=14;
         const int Grid=16;
         var Settings=new TerrainSettings(TerrainShape.Sphere,default,6_371_000,Grid,Depth);
@@ -1343,7 +1227,7 @@ public sealed class PlanetTerrainContactSpec(ITestOutputHelper Output) {
         var Center=(A+B+C)/3;
         var Up=Logical.Vector3.Cross(B-A,C-A).Normalize();
         InRange(Up.R,LogicalScalar.FromRatio(-5,100),LogicalScalar.FromRatio(-3,100));
-        var Sphere=new Collider { Shape=ColliderShape.Sphere,Radius=LogicalScalar.FromRatio(135,10000) };
+        var Sphere=new Collider{Shape=ColliderShape.Sphere,Radius=LogicalScalar.FromRatio(135,10000)};
         var Point=Center+Up*LogicalScalar.FromRatio(1,100);
         var Orbit=ReferenceFrameId.Parse("00000000-0000-5000-8000-000000000021");
         var Earth=ReferenceFrameId.Parse("00000000-0000-5000-8000-000000000022");
@@ -1351,7 +1235,7 @@ public sealed class PlanetTerrainContactSpec(ITestOutputHelper Output) {
         var Graph=new ReferenceFrameGraph(ReferenceFrameId.Root);
         Graph.Add(Orbit,ReferenceFrameId.Root,FramePose.Identity);
         Graph.Add(Earth,Orbit,FramePose.Identity);
-        Graph.Add(Tile,Earth,FramePose.Identity with { Position=Body.Position });
+        Graph.Add(Tile,Earth,FramePose.Identity with{Position=Body.Position});
         Assert.True(Graph.TryCommit(1,out _,out var Error),Error.Message);
         // 1 tick = 1 時間。Q32.32 のみ親原点を圧縮し、地球半径と地形寸法は全形式共通にする。
         var Axis=LogicalScalar.FromInt64(LogicalScalar.TotalBits==64?100_000_000:149_597_870_700);
@@ -1359,50 +1243,49 @@ public sealed class PlanetTerrainContactSpec(ITestOutputHelper Output) {
             0,0,0,0,LogicalScalar.ParseInvariant("0.000716784"),2));
         var Limit=LogicalScalar.FromRatio(1,10000);
         LogicalScalar MaxPointDelta=0,MaxDepthDelta=0,MaxNormalDelta=0,MaxVelocityDelta=0;
-        PhysicsRay? PreviousRay=null;
+        PhysicsRay?PreviousRay=null;
         foreach(ulong Tick in new ulong[]{2,8,21}){
             Assert.True(Provider.TryEnqueue(Graph,ReferenceFrameTime.Fixed(Tick),out _,out var OrbitError),OrbitError.Message);
             var SpinAngle=LogicalMath.Pi*LogicalScalar.FromRatio((long)Tick-2,12);
             Assert.True(LogicalQuaternion.TryCreateAxisAngle(Logical.Vector3.UnitU,SpinAngle,out var Spin));
-            Graph.SetPose(Earth,FramePose.Identity with { Rotation=Spin });
+            Graph.SetPose(Earth,FramePose.Identity with{Rotation=Spin});
             Assert.True(Graph.TryCommit(Tick,out var Frames,out Error),Error.Message);
             Assert.True(Frames.TryTransformRigidPoint(default,Tile,ReferenceFrameId.Root,out var FarAnchor,out var Rotation));
             var FarPose=new FramePose(FarAnchor,Rotation,Logical.Vector3.One);
-            Assert.Equal(PhysicsUpdateStatus.Success,Local.Upsert(Body with { Position=default }));
-            Assert.Equal(PhysicsUpdateStatus.Success,OrbitWorld.Upsert(Body with { Position=FarAnchor,Rotation=Rotation }));
-            if(PreviousRay is { } OldRay){
-                List<PhysicsRayHit> OldHits=[];
+            Assert.Equal(PhysicsUpdateStatus.Success,Local.Upsert(Body with{Position=default}));
+            Assert.Equal(PhysicsUpdateStatus.Success,OrbitWorld.Upsert(Body with{Position=FarAnchor,Rotation=Rotation}));
+            if(PreviousRay is{}OldRay){
+                List<PhysicsRayHit>OldHits=[];
                 Assert.Equal(PhysicsQueryStatus.Success,OrbitWorld.Raycast(OldRay,PhysicsLayerMask.All,OldHits).Status);
                 Assert.Empty(OldHits);
             }
             Assert.True(FarPose.TryTransformPoint(Center+Up,out var FarRayStart));
             Assert.True(FarPose.TryTransformVector(-Up,out var FarRayDirection));
             PreviousRay=new(FarRayStart,FarRayDirection,2);
-
-            (PhysicsShapeContact Contact,PhysicsRayHit Ray,Logical.Vector3 Velocity) Observe(DeterministicPhysicsWorld World,FramePose Pose){
+            (PhysicsShapeContact Contact,PhysicsRayHit Ray,Logical.Vector3 Velocity)Observe(DeterministicPhysicsWorld World,FramePose Pose){
                 Assert.True(Pose.TryTransformPoint(Center+Up,out var Start));
                 Assert.True(Pose.TryTransformVector(-Up,out var Down));
-                List<PhysicsRayHit> Rays=[];
+                List<PhysicsRayHit>Rays=[];
                 Assert.Equal(PhysicsQueryStatus.Success,World.Raycast(new(Start,Down,2),PhysicsLayerMask.All,Rays).Status);
                 var Ray=Assert.Single(Rays);
                 Assert.Equal(Ground,Ray.Entity);
                 InRange(Ray.Distance,LogicalScalar.One-Limit,LogicalScalar.One+Limit);
                 Assert.True(Pose.TryTransformPoint(Point,out var BallCenter));
-                List<PhysicsShapeContact> Contacts=[];
+                List<PhysicsShapeContact>Contacts=[];
                 Assert.Equal(PhysicsQueryStatus.Success,World.CollectContacts(Sphere,BallCenter,LogicalQuaternion.Identity,PhysicsLayerMask.All,Contacts).Status);
                 var Contact=Assert.Single(Contacts);
                 Assert.Equal(Ground,Contact.Entity);
                 InRange(Contact.Penetration,LogicalScalar.FromRatio(39,10000),LogicalScalar.FromRatio(41,10000));
                 Assert.Equal(PhysicsUpdateStatus.Success,World.Upsert(new(Ball,2,Sphere,
-                    new RigidBody { Mass=1,GravityFactor=0,AllowSleep=false },BallCenter,LogicalQuaternion.Identity,new PhysicsVelocity { Linear=Down })));
+                    new RigidBody{Mass=1,GravityFactor=0,AllowSleep=false},BallCenter,LogicalQuaternion.Identity,new PhysicsVelocity{Linear=Down})));
                 World.Step(Tick,256);
                 Assert.DoesNotContain(World.Events,E=>E.Type==PhysicsEventType.Fault);
-                List<PhysicsContactManifold> Manifolds=[];
+                List<PhysicsContactManifold>Manifolds=[];
                 Assert.Equal(1,World.CollectContactManifolds(Manifolds));
                 Assert.Contains(Assert.Single(Manifolds).Points,P=>P.AccumulatedNormalImpulse>LogicalScalar.Zero);
                 Assert.True(World.TryGetBodyState(Ball,out var After));
                 Assert.True(World.Remove(Ball));
-                return (Contact,Ray,After.Velocity.Linear);
+                return(Contact,Ray,After.Velocity.Linear);
             }
             var Near=Observe(Local,FramePose.Identity);
             var Far=Observe(OrbitWorld,FarPose);

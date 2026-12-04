@@ -13,13 +13,13 @@ namespace AIGameEngine.Cge.Unreal;
 /// base colorをUEのSurfaceColorに戻し、グリッドの値をmaterial.extras.CGE_world_gridへ置く。
 /// 書き換え済みのglbに再実行しても結果は同じ(冪等)。
 /// </summary>
-public static class WorldGridGlbConverter {
+public static class WorldGridGlbConverter{
     public static int Run(string[]Arguments){
         if(Arguments.Length!=2){
             Console.Error.WriteLine("Usage: Cge unreal worldgrid <manifest.json> <project-directory>");
             return 2;
         }
-        var Manifest=JsonSerializer.Deserialize<WorldGridManifest>(File.ReadAllText(Path.GetFullPath(Arguments[0])),new JsonSerializerOptions { PropertyNameCaseInsensitive=true })
+        var Manifest=JsonSerializer.Deserialize<WorldGridManifest>(File.ReadAllText(Path.GetFullPath(Arguments[0])),new JsonSerializerOptions{PropertyNameCaseInsensitive=true})
             ??throw new InvalidOperationException($"Could not deserialize '{Arguments[0]}'.");
         var Converted=ConvertAll(Manifest,Path.GetFullPath(Arguments[1]));
         Console.WriteLine($"World grid: {Converted} render variant(s) converted, {Manifest.MaterialGrids.Count} grid material(s) in the manifest.");
@@ -70,8 +70,8 @@ public static class WorldGridGlbConverter {
         var MetallicRoughness=Material.FindChannel("MetallicRoughness")!.Value;
         MetallicRoughness.SetFactor("MetallicFactor",0f);
         MetallicRoughness.SetFactor("RoughnessFactor",Grid.Roughness);
-        Material.Extras=new JsonObject {
-            [ImportedWorldGrid.ExtrasKey]=new JsonObject {
+        Material.Extras=new JsonObject{
+            [ImportedWorldGrid.ExtrasKey]=new JsonObject{
                 ["gridSizeMeters"]=Grid.GridSizeCm*0.01f,
                 ["subGridDivisions"]=Grid.SubGridDivisions,
                 ["wireHalfWidth"]=Grid.WireHalfWidth,
@@ -111,20 +111,20 @@ public static class WorldGridGlbConverter {
         }
     }
 }
-public sealed class WorldGridManifest {
-    public List<WorldGridVariant>RenderVariants { get; set;}=[];
-    public Dictionary<string,WorldGridParameters>MaterialGrids { get; set;}=[];
+public sealed class WorldGridManifest{
+    public List<WorldGridVariant>RenderVariants{get;set;}=[];
+    public Dictionary<string,WorldGridParameters>MaterialGrids{get;set;}=[];
 }
-public sealed class WorldGridVariant {
-    public string AssetPath { get; set;}=string.Empty;
-    public List<string>Materials { get; set;}=[];
+public sealed class WorldGridVariant{
+    public string AssetPath{get;set;}=string.Empty;
+    public List<string>Materials{get;set;}=[];
 }
-public sealed class WorldGridParameters {
-    public float GridSizeCm { get; set;}
-    public int SubGridDivisions { get; set;}
-    public float WireHalfWidth { get; set;}
-    public float Roughness { get; set;}=1f;
-    public float[]SurfaceColor { get; set;}=[];
-    public float[]GridColor { get; set;}=[];
-    public float[]SubGridColor { get; set;}=[];
+public sealed class WorldGridParameters{
+    public float GridSizeCm{get;set;}
+    public int SubGridDivisions{get;set;}
+    public float WireHalfWidth{get;set;}
+    public float Roughness{get;set;}=1f;
+    public float[]SurfaceColor{get;set;}=[];
+    public float[]GridColor{get;set;}=[];
+    public float[]SubGridColor{get;set;}=[];
 }

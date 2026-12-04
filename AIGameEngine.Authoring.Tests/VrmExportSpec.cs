@@ -3,12 +3,9 @@ using System.Numerics;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using AIGameEngine.Contracts;
-
 namespace AIGameEngine.Authoring.Tests;
-
-public sealed class VrmExportSpec {
-    [Fact]
-    public async Task ExportsWholeAvatarAndReexportsItsRegisteredSnapshot(){
+public sealed class VrmExportSpec{
+    [Fact]public async Task ExportsWholeAvatarAndReexportsItsRegisteredSnapshot(){
         var Root=Directory.CreateTempSubdirectory("aige-vrm-").FullName;
         try{
             var Workspace=new AIGameEngine.Authoring.GameWorkspace(ComponentForms.RepositoryRoot(),Root,null);
@@ -32,7 +29,6 @@ public sealed class VrmExportSpec {
             Assert.Single(Gltf["skins"]!.AsArray());
             Assert.Null(Gltf["animations"]);
             Assert.Throws<IOException>(()=>Workspace.ExportVrmAvatar(Game,Catalog,Entry,PathName,new("Replacement","Other")));
-
             var Returned=await Workspace.ImportAssetAsync(Game,PathName,default);
             var Original=Assert.Single(Returned.Children,Item=>AIGameEngine.Authoring.GameWorkspace.CanExportVrmAvatar(Returned,Item));
             File.Delete(PathName);
@@ -41,11 +37,7 @@ public sealed class VrmExportSpec {
             Assert.True(JsonNode.DeepEquals(Gltf,ReadGlbJson(Reexport)));
         }finally{Directory.Delete(Root,true);}
     }
-
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void SpreadsTheArmsOfAnAPoseOnlyInTheExport(bool MatrixArm){
+    [Theory][InlineData(false)][InlineData(true)]public void SpreadsTheArmsOfAnAPoseOnlyInTheExport(bool MatrixArm){
         var Root=Directory.CreateTempSubdirectory("aige-vrm-spread-").FullName;
         try{
             var Input=Path.Combine(Root,"start.gltf");
@@ -86,9 +78,7 @@ public sealed class VrmExportSpec {
             Assert.Equal(Json,File.ReadAllText(Input));
         }finally{Directory.Delete(Root,true);}
     }
-
-    [Fact]
-    public void RejectsACrossedArmBeforeWriting(){
+    [Fact]public void RejectsACrossedArmBeforeWriting(){
         var Root=Directory.CreateTempSubdirectory("aige-vrm-pose-").FullName;
         try{
             var Input=Path.Combine(Root,"a-pose.gltf");
@@ -102,11 +92,7 @@ public sealed class VrmExportSpec {
             Assert.False(File.Exists(Output));
         }finally{Directory.Delete(Root,true);}
     }
-
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task UnityAvatarUsesDeclaredNamesDuringReimportAndVrmExport(bool SeparateClothingSkin){
+    [Theory][InlineData(false)][InlineData(true)]public async Task UnityAvatarUsesDeclaredNamesDuringReimportAndVrmExport(bool SeparateClothingSkin){
         var Root=Directory.CreateTempSubdirectory("aige-unity-avatar-").FullName;
         try{
             var Workspace=new AIGameEngine.Authoring.GameWorkspace(ComponentForms.RepositoryRoot(),Root,null);
@@ -156,12 +142,10 @@ public sealed class VrmExportSpec {
             Assert.Null(Vrm["extras"]?[HumanoidBones.UnityGltfExtras]);
         }finally{Directory.Delete(Root,true);}
     }
-
     private static JsonObject ReadGlbJson(string PathName){
         var Data=File.ReadAllBytes(PathName);
         return JsonNode.Parse(Data.AsSpan(20,BinaryPrimitives.ReadInt32LittleEndian(Data.AsSpan(12,4))))!.AsObject();
     }
-
     private static JsonObject Avatar(){
         var Nodes=new JsonArray();
         foreach(var Role in Enum.GetValues<HumanoidBone>()){Nodes.Add((JsonNode?)new JsonObject{["name"]=JsonNamingPolicy.CamelCase.ConvertName(Role.ToString())});}
@@ -195,10 +179,9 @@ public sealed class VrmExportSpec {
         Model["skins"]=new JsonArray(new JsonObject{["joints"]=Joints,["skeleton"]=0});
         Model["scenes"]=new JsonArray(new JsonObject{["nodes"]=new JsonArray(0,Nodes.Count-2,Nodes.Count-1)});
         return Model;
-
-        void Node(HumanoidBone Role,HumanoidBone? Parent,float X,float Y,float Z){
+        void Node(HumanoidBone Role,HumanoidBone?Parent,float X,float Y,float Z){
             Nodes[(int)Role]!["translation"]=new JsonArray(X,Y,Z);
-            if(Parent is {} Value){((Nodes[(int)Value]!["children"]??=new JsonArray()).AsArray()).Add((int)Role);}
+            if(Parent is{}Value){((Nodes[(int)Value]!["children"]??=new JsonArray()).AsArray()).Add((int)Role);}
         }
         void Limb(float Side,HumanoidBone UpperArm,HumanoidBone LowerArm,HumanoidBone Hand,HumanoidBone UpperLeg,HumanoidBone LowerLeg,HumanoidBone Foot){
             Node(UpperArm,HumanoidBone.Spine,Side*.23f,.28f,0);

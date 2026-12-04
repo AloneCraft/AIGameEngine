@@ -2,19 +2,15 @@ using System.Numerics;
 using AIGameEngine.Engine.Rendering;
 using AIGameEngine.Numerics;
 using AIGameEngine.Runtime.Portable;
-
 namespace AIGameEngine.Runtime.Android;
-
 /// <summary>1つの描画インスタンスのスキン。ゲームスレッドは姿勢を確定し、描画スレッドが必要な姿勢だけを変形する。</summary>
-internal sealed class AndroidSkinMesh(AndroidIndexedMesh BindMesh,StageSkinCreateInfo Skin) {
+internal sealed class AndroidSkinMesh(AndroidIndexedMesh BindMesh,StageSkinCreateInfo Skin){
     private Pose?Previous;
-
-    internal Pose Capture(ReadOnlySpan<Matrix4x4> Palette,uint Revision){
-        if(this.Previous is { }Old&&Old.Matches(Palette)){return Old;}
+    internal Pose Capture(ReadOnlySpan<Matrix4x4>Palette,uint Revision){
+        if(this.Previous is{}Old&&Old.Matches(Palette)){return Old;}
         return this.Previous=new Pose(this,Palette.ToArray(),Revision);
     }
-
-    private AndroidIndexedMesh Deform(Matrix4x4[] Palette){
+    private AndroidIndexedMesh Deform(Matrix4x4[]Palette){
         var Input=BindMesh.Vertices;
         var Output=new float[Input.Length];
         var Minimum=new Vector3(float.PositiveInfinity);
@@ -45,12 +41,11 @@ internal sealed class AndroidSkinMesh(AndroidIndexedMesh BindMesh,StageSkinCreat
         var Bounds=Input.Length==0?default:new DirectionalShadowProjection.MeshBounds((Minimum+Maximum)*.5f,(Maximum-Minimum)*.5f);
         return new(Output,BindMesh.Indices16,BindMesh.Indices32,Bounds);
     }
-
-    internal sealed class Pose(AndroidSkinMesh Source,Matrix4x4[] Palette,uint Revision) {
+    internal sealed class Pose(AndroidSkinMesh Source,Matrix4x4[]Palette,uint Revision){
         private readonly Lazy<AndroidIndexedMesh>Deformed=new(()=>Source.Deform(Palette));
         internal AndroidSkinMesh MeshIdentity=>Source;
         internal uint MeshRevision=>Revision;
         internal AndroidIndexedMesh Geometry=>this.Deformed.Value;
-        internal bool Matches(ReadOnlySpan<Matrix4x4> Other)=>Other.SequenceEqual(Palette);
+        internal bool Matches(ReadOnlySpan<Matrix4x4>Other)=>Other.SequenceEqual(Palette);
     }
 }

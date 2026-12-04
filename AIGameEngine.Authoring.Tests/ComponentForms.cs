@@ -1,9 +1,7 @@
 using System.Runtime.CompilerServices;
 using System.Text.RegularExpressions;
 using Target=AIGameEngine.Authoring.ComponentForms;
-
 namespace AIGameEngine.Authoring.Tests;
-
 /// <summary>Studio の写しが実行側の部品のソースと一致することを確かめる。部品を変えたら写しも直す。</summary>
 public sealed class ComponentForms{
     [Fact,Trait("Category","Unit")]public void LocomotionSlots(){
@@ -19,7 +17,6 @@ public sealed class ComponentForms{
             Assert.Equal(new[]{"Idle","Walk","Jog","Jump","Fall","Land"},Target.LocomotionSlots.Where(Slot=>Slot.Required).Select(Slot=>Slot.Member));
         }
     }
-
     [Fact,Trait("Category","Unit")]public void ParticleFields(){
         {
             //項目と既定値が実行側の ParticleBurst と一致する
@@ -35,7 +32,6 @@ public sealed class ComponentForms{
             Assert.Equal(AIGameEngine.Runtime.Windows.ParticleSimulation.MaxCount,Target.ParticleFields.Single(Field=>Field.Member=="Count").Maximum);
         }
     }
-
     [Fact,Trait("Category","Unit")]public void PrimitiveShapes(){
         {
             //形状の一覧が実行側の PrimitiveType と同じ名前・順序である
@@ -44,12 +40,11 @@ public sealed class ComponentForms{
             Assert.Equal(Names,Target.PrimitiveShapes);
         }
     }
-
     private static string DefaultText(string Expression){
         Expression=Expression.Trim();
-        if(Expression=="string.Empty"){return "";}
-        if(Expression=="LogicalScalar.Zero"){return "0";}
-        if(Expression=="LogicalScalar.One"){return "1";}
+        if(Expression=="string.Empty"){return"";}
+        if(Expression=="LogicalScalar.Zero"){return"0";}
+        if(Expression=="LogicalScalar.One"){return"1";}
         var Single=Regex.Match(Expression,@"^LogicalScalar\.FromSingle\(([0-9.]+)f\)$");
         if(Single.Success){return Single.Groups[1].Value;}
         var Enum=Regex.Match(Expression,@"^PrimitiveType\.(\w+)$");
@@ -58,7 +53,6 @@ public sealed class ComponentForms{
         if(Number.Success){return Number.Groups[1].Value;}
         throw new InvalidDataException("既定値の式を読めません。試験を更新してください: "+Expression);
     }
-
     /// <summary>宣言の直後の波括弧から、対応する閉じ括弧までを返す。</summary>
     private static string StructBody(string Relative,string Declaration){
         var Text=File.ReadAllText(Path.Combine(RepositoryRoot(),Relative));
@@ -76,8 +70,7 @@ public sealed class ComponentForms{
         }
         throw new InvalidDataException(Relative+" の波括弧が閉じていません。");
     }
-
-    internal static string RepositoryRoot([CallerFilePath] string Here=""){
+    internal static string RepositoryRoot([CallerFilePath]string Here=""){
         var Directory=new DirectoryInfo(Path.GetDirectoryName(Here)!);
         while(Directory!=null&&!File.Exists(Path.Combine(Directory.FullName,"AIGameEngine.slnx"))){Directory=Directory.Parent;}
         return Directory?.FullName??throw new DirectoryNotFoundException("AIGameEngine.slnx が見つかりません。");

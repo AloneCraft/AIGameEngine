@@ -4,20 +4,18 @@ using AIGameEngine.Studio;
 using Microsoft.UI.Xaml.Automation.Peers;
 using Microsoft.UI.Xaml.Automation.Provider;
 using Microsoft.UI.Xaml.Controls.Primitives;
-
 /// <summary>
 /// 元ファイルの保存を Studio が自動で取り込み直すことを、Blender を使わずに確かめる。
 /// Studio を閉じている間の保存と、開いている間の Blender と同じ置き換え保存の両方を扱う。
 /// </summary>
-internal sealed class AssetReimportProbe(WorkspaceOptions Options,string SourcePath,string MeshFile,string InitialMesh):Application {
+internal sealed class AssetReimportProbe(WorkspaceOptions Options,string SourcePath,string MeshFile,string InitialMesh):Application{
     internal const string GameName="Asset Reimport Probe";
-    private Window? Window;
-
+    private Window?Window;
     /// <summary>三角形1枚の glTF を書く。<paramref name="Height"/> を変えるとメッシュの内容が変わる。</summary>
     internal static void WriteTriangle(string PathName,float Height,bool ReplaceLikeBlender,string MeshName="Triangle"){
         var Folder=Path.GetDirectoryName(PathName)!;
         var Buffer=new byte[36];
-        float[] Values=[0,0,0,1,0,0,0,Height,0];
+        float[]Values=[0,0,0,1,0,0,0,Height,0];
         System.Runtime.InteropServices.MemoryMarshal.Cast<float,byte>(Values).CopyTo(Buffer);
         File.WriteAllBytes(Path.Combine(Folder,"triangle.bin"),Buffer);
         var Json=JsonSerializer.Serialize(new{
@@ -39,20 +37,19 @@ internal sealed class AssetReimportProbe(WorkspaceOptions Options,string SourceP
         File.Move(PathName,PathName+"1",overwrite:true);
         File.Move(Temporary,PathName);
     }
-
     protected override void OnLaunched(LaunchActivatedEventArgs Args){
         this.Resources.MergedDictionaries.Add(new XamlControlsResources());
         var Page=new StudioPage(Options);
         this.Window=new Window{Content=Page};
-        Page.Loaded+=async (_,_)=>{
+        Page.Loaded+=async(_,_)=>{
             try{
-                T Find<T>(string Name) where T:FrameworkElement=>(T)Page.FindName(Name);
+                T Find<T>(string Name)where T:FrameworkElement=>(T)Page.FindName(Name);
                 Find<CheckBox>("Audio").IsChecked=false;
                 ((IToggleProvider)new ToggleButtonAutomationPeer(Find<ToggleButton>("AssetLibraryToggle"))).Toggle();
                 await Task.Yield();
                 var Tree=Find<StackPanel>("AssetTree");
                 var Name=Path.GetFileName(SourcePath);
-                async Task<byte[]> WaitForMesh(byte[] Before,string Step){
+                async Task<byte[]>WaitForMesh(byte[]Before,string Step){
                     using var Timeout=new CancellationTokenSource(TimeSpan.FromSeconds(30));
                     while(true){
                         if(Timeout.IsCancellationRequested){
@@ -72,8 +69,7 @@ internal sealed class AssetReimportProbe(WorkspaceOptions Options,string SourceP
                 WriteTriangle(SourcePath,3,ReplaceLikeBlender:true);
                 await WaitForMesh(Stale,"開いている間の置き換え保存");
                 Console.WriteLine("Blender と同じ置き換え保存を検知し、自動で取り込み直して「最新」と表示しました。");
-            }catch(Exception Error){Console.Error.WriteLine(Error);Environment.ExitCode=1;}
-            finally{Page.Stop();this.Exit();}
+            }catch(Exception Error){Console.Error.WriteLine(Error);Environment.ExitCode=1;}finally{Page.Stop();this.Exit();}
         };
         this.Window.Activate();
     }

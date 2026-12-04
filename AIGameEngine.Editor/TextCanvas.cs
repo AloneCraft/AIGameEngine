@@ -1,10 +1,10 @@
 namespace AIGameEngine.Editor;
 // One text model for game code, scene JSON and chat input. Win32 delivers committed IME text.
-internal sealed class TextCanvas:Control {
+internal sealed class TextCanvas:Control{
     private string Buffer="";
     private int Caret,SelectionAnchor,TopLine,LeftOffset;
-    private readonly Stack<(string,int)> UndoStack=new(),RedoStack=new();
-    internal bool Dirty {get;private set;}
+    private readonly Stack<(string,int)>UndoStack=new(),RedoStack=new();
+    internal bool Dirty{get;private set;}
     internal bool Locked;
     internal string Value=>this.Buffer;
     internal void MarkSaved(){this.Dirty=false;}
@@ -21,9 +21,9 @@ internal sealed class TextCanvas:Control {
     private int LineHeight=>this.Font.Height+3;
     private static readonly TextFormatFlags Flags=TextFormatFlags.NoPadding|TextFormatFlags.NoPrefix|TextFormatFlags.SingleLine;
     private int WidthOf(string S)=>S.Length==0?0:TextRenderer.MeasureText(S,this.Font,Size.Empty,Flags).Width;
-    private (int Row,int Start) Position(){
+    private(int Row,int Start)Position(){
         var Start=this.Caret==0?0:this.Buffer.LastIndexOf('\n',this.Caret-1)+1;
-        return (this.Buffer.AsSpan(0,Start).Count('\n'),Start);
+        return(this.Buffer.AsSpan(0,Start).Count('\n'),Start);
     }
     protected override void OnPaint(PaintEventArgs E){
         E.Graphics.Clear(this.BackColor);
@@ -50,7 +50,7 @@ internal sealed class TextCanvas:Control {
     }
     private void MoveCaret(int Index,bool Select){
         this.Caret=Math.Clamp(Index,0,this.Buffer.Length);if(!Select){this.SelectionAnchor=this.Caret;}
-        var (Row,Start)=this.Position();var Visible=Math.Max(1,this.Height/this.LineHeight-1);
+        var(Row,Start)=this.Position();var Visible=Math.Max(1,this.Height/this.LineHeight-1);
         this.TopLine=Math.Clamp(this.TopLine,Math.Max(0,Row-Visible),Row);
         var Pixel=this.WidthOf(this.Buffer[Start..this.Caret]);
         this.LeftOffset=Math.Clamp(this.LeftOffset,Math.Max(0,Pixel-this.Width+25),Pixel);
@@ -62,10 +62,10 @@ internal sealed class TextCanvas:Control {
         var A=Math.Min(this.SelectionAnchor,this.Caret);var B=Math.Max(this.SelectionAnchor,this.Caret);
         this.Buffer=this.Buffer[..A]+Text+this.Buffer[B..];this.Dirty=true;this.MoveCaret(A+Text.Length,false);
     }
-    protected override bool IsInputKey(Keys Key)=>(Key&Keys.KeyCode) is Keys.Left or Keys.Right or Keys.Up or Keys.Down or Keys.Tab or Keys.Enter||base.IsInputKey(Key);
+    protected override bool IsInputKey(Keys Key)=>(Key&Keys.KeyCode)is Keys.Left or Keys.Right or Keys.Up or Keys.Down or Keys.Tab or Keys.Enter||base.IsInputKey(Key);
     protected override void OnKeyDown(KeyEventArgs E){
         base.OnKeyDown(E);
-        var (Row,Start)=this.Position();var Lines=this.Buffer.Split('\n');
+        var(Row,Start)=this.Position();var Lines=this.Buffer.Split('\n');
         var End=Start+Lines[Row].Length;var Min=Math.Min(this.Caret,this.SelectionAnchor);var Max=Math.Max(this.Caret,this.SelectionAnchor);
         if(E.Control){
             switch(E.KeyCode){

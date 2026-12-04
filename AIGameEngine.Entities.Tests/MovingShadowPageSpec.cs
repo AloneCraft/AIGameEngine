@@ -1,24 +1,18 @@
 using System.Numerics;
 using AIGameEngine.Engine.Rendering;
 using AIGameEngine.Numerics;
-
 namespace AIGameEngine.Entities.Tests;
-
-public sealed class MovingShadowPageSpec {
+public sealed class MovingShadowPageSpec{
     private readonly record struct DepthTile(Vector3 Low,Vector3 High);
-
-    [Fact]
-    public void NewDetailPagesTakeTheBudgetBeforeDirtyOuterPages(){
+    [Fact]public void NewDetailPagesTakeTheBudgetBeforeDirtyOuterPages(){
         var Window=new VirtualShadowPageWindow();
         var Box=new VirtualShadowBounds(1,new(.1f,.1f,.9f),new(.4f,.5f,1),true,true);
         void Draw(Vector3 DetailFocus)=>Window.Plan(default,Vector3.Zero,Vector3.UnitZ,75,.005f,[Box],5,DetailFocus,3);
-
         Draw(new(4,4,0));
         Assert.False(Window.HasPendingPages);
         var Movement=new Vector3(.3f,0,0);
-        Box=Box with { Minimum=Box.Minimum+Movement,Maximum=Box.Maximum+Movement };
+        Box=Box with{Minimum=Box.Minimum+Movement,Maximum=Box.Maximum+Movement};
         Draw(new(-4,-4,0));
-
         Assert.Equal(12,Window.PagesToRender.Count);
         Assert.All(Window.PagesToRender,Page=>Assert.Equal(3,Page.Key.Level));
         Assert.Equal(12,Window.DetailPageSlots.ToArray().Count(Slot=>Slot>0));
@@ -27,9 +21,7 @@ public sealed class MovingShadowPageSpec {
         Assert.Contains(Window.PagesToRender,Page=>Page.Key.Level==5);
         Assert.False(Window.HasPendingPages);
     }
-
-    [Fact]
-    public void OuterPageFallsBackToTheSceneMapUntilItsOriginalSlotIsUpdated(){
+    [Fact]public void OuterPageFallsBackToTheSceneMapUntilItsOriginalSlotIsUpdated(){
         var Window=new VirtualShadowPageWindow();
         var Box=new VirtualShadowBounds(1,new(-5,-1.2f,.9f),new(5,2.1f,1),true,true);
         // 詳細窓の外で新しく遮られる床の点。外側の窓にある枠にも更新待ちが生じる。
@@ -41,13 +33,12 @@ public sealed class MovingShadowPageSpec {
             int J=(int)((P.Y+1)*(.5f*VirtualShadowPageWindow.Side));
             return Window.PageSlots[J*VirtualShadowPageWindow.Side+I];
         }
-
         Draw();
         var Original=OuterSlot();
         Assert.True(Original>0);
-        Assert.True(Vector3.Transform(Point,Window.DetailProjection).X < -1);
+        Assert.True(Vector3.Transform(Point,Window.DetailProjection).X<-1);
         var Motion=new Vector3(0,.4f,0);
-        Box=Box with { Minimum=Box.Minimum+Motion,Maximum=Box.Maximum+Motion };
+        Box=Box with{Minimum=Box.Minimum+Motion,Maximum=Box.Maximum+Motion};
         Draw();
         Assert.Equal(12,Window.PagesToRender.Count);
         Assert.True(Window.HasPendingPages);
@@ -56,16 +47,13 @@ public sealed class MovingShadowPageSpec {
         Assert.Equal(Original,OuterSlot());
         Assert.False(Window.HasPendingPages);
     }
-
-    [Fact]
-    public void MovingCasterNeverLeavesItsPreviousDepthInEitherWindow(){
+    [Fact]public void MovingCasterNeverLeavesItsPreviousDepthInEitherWindow(){
         var Window=new VirtualShadowPageWindow();
         var Tiles=new DepthTile[VirtualShadowPageWindow.Capacity];
         var Anchor=new VirtualShadowAnchor(3000000000,-4000000000,0,new(64,128,0));
         var CameraOffset=Vector3.Zero;
         var Box=new VirtualShadowBounds(1,new(-.83f,-.88f,.9f),new(.72f,.89f,1),true,true);
         var Light=Vector3.UnitZ;
-
         void Draw(){
             Window.Plan(Anchor,-CameraOffset,Light,75,.005f,[Box],5,-CameraOffset,3);
             foreach(var Page in Window.PagesToRender){
@@ -75,7 +63,7 @@ public sealed class MovingShadowPageSpec {
                 Tiles[Page.PhysicalIndex]=new(Vector3.Min(A,B),Vector3.Max(A,B));
             }
         }
-        bool? Sample(Vector3 Receiver,ReadOnlySpan<int> Slots,int Side,Matrix4x4 Projection){
+        bool?Sample(Vector3 Receiver,ReadOnlySpan<int>Slots,int Side,Matrix4x4 Projection){
             var P=Vector3.Transform(Receiver,Projection);
             float X=(P.X+1)*(.5f*Side),Y=(P.Y+1)*(.5f*Side);
             int I=(int)MathF.Floor(X),J=(int)MathF.Floor(Y);
@@ -90,16 +78,14 @@ public sealed class MovingShadowPageSpec {
         Assert.False(Window.HasPendingPages);
         Draw();
         Assert.Empty(Window.PagesToRender);
-
         // カメラが動いても、同じ論理セルの世界の点とページは一致する。
         CameraOffset=new(.23f,.14f,.125f);
-        Anchor=Anchor with { DrawingOriginOffset=Anchor.DrawingOriginOffset+CameraOffset };
-        Box=Box with { Minimum=Box.Minimum-CameraOffset,Maximum=Box.Maximum-CameraOffset };
+        Anchor=Anchor with{DrawingOriginOffset=Anchor.DrawingOriginOffset+CameraOffset};
+        Box=Box with{Minimum=Box.Minimum-CameraOffset,Maximum=Box.Maximum-CameraOffset};
         Draw();
         Assert.Empty(Window.PagesToRender);
-
         var Motion=new Vector3(.24f,0,0);
-        Box=Box with { Minimum=Box.Minimum+Motion,Maximum=Box.Maximum+Motion };
+        Box=Box with{Minimum=Box.Minimum+Motion,Maximum=Box.Maximum+Motion};
         Draw();
         Assert.Equal(12,Window.PagesToRender.Count);
         // 外側の更新が残っていても、先に詳細窓の新しい影を表示する。

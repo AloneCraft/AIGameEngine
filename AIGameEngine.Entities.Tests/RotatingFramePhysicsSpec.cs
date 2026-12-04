@@ -2,15 +2,11 @@ using AIGameEngine.Contracts;
 using AIGameEngine.Runtime.Physics;
 using AIGameEngine.Numerics.World;
 using Xunit.Abstractions;
-
 namespace AIGameEngine.Entities.Tests;
-
-public sealed class RotatingFramePhysicsSpec(ITestOutputHelper Output) {
+public sealed class RotatingFramePhysicsSpec(ITestOutputHelper Output){
     private static readonly ReferenceFrameId MovingFrame=ReferenceFrameId.Parse("00000000-0000-5000-8000-000000000051");
     private static readonly ReferenceFrameId Child=ReferenceFrameId.Parse("00000000-0000-5000-8000-000000000052");
-
-    [Fact]
-    public void NestedFramesComposeTheirOriginAndAngularAccelerations(){
+    [Fact]public void NestedFramesComposeTheirOriginAndAngularAccelerations(){
         var Root=ReferenceFrameId.Root;
         var Graph=new ReferenceFrameGraph(Root);
         Graph.Add(MovingFrame,Root,FramePose.Identity);
@@ -24,15 +20,12 @@ public sealed class RotatingFramePhysicsSpec(ITestOutputHelper Output) {
         Assert.Equal(new Logical.Vector3(1,2,0),Dynamics.AngularVelocity);
         Assert.Equal(new Logical.Vector3(-12,3,2),Dynamics.Acceleration.Linear);
         Assert.Equal(new Logical.Vector3(0,LogicalScalar.FromRatio(1,2),1),Dynamics.Acceleration.Angular);
-
         Graph.SetPose(Child,FramePose.Identity with{Scale=new(2,1,1)});
         Assert.True(Graph.TryCommit(2,out Frames,out Error),Error.Message);
         Assert.False(Frames.TryGetFrameDynamics(Child,out _));
         Assert.False(Frames.TryGetFrameDynamics(default,out _));
     }
-
-    [Fact]
-    public void ForceFreeSphereFollowsTheSameInertialTrajectoryInAnAcceleratingRotatingDomain(){
+    [Fact]public void ForceFreeSphereFollowsTheSameInertialTrajectoryInAnAcceleratingRotatingDomain(){
         var Root=ReferenceFrameId.Root;
         var Graph=new ReferenceFrameGraph(Root);
         Graph.Add(MovingFrame,Root,FramePose.Identity);
@@ -74,7 +67,6 @@ public sealed class RotatingFramePhysicsSpec(ITestOutputHelper Output) {
         Output.WriteLine($"Logical{LogicalScalar.TotalBits}: position error {MaxComponent(Actual.Position-Expected.Position)} m, "
             +$"velocity error {MaxComponent(Actual.Velocity.Linear-Expected.Velocity.Linear)} m/s, "
             +$"angular velocity error {MaxComponent(Actual.Velocity.Angular)} rad/s.");
-
         ReferenceFrameSnapshot Sample(int Index){
             var Time=LogicalScalar.FromRatio(Index,Rate);
             var Angle=Spin*Time+AngularAcceleration*Time*Time/2;
@@ -87,9 +79,7 @@ public sealed class RotatingFramePhysicsSpec(ITestOutputHelper Output) {
             return Snapshot;
         }
     }
-
-    [Fact]
-    public void DeferredImpulsesFollowTheRotatingAxesWithoutChangingTheirInertialDirection(){
+    [Fact]public void DeferredImpulsesFollowTheRotatingAxesWithoutChangingTheirInertialDirection(){
         var World=new DeterministicPhysicsWorld();
         var Entity=new Entity(1,1);
         var Body=PhysicsBodyDescription.CreateDynamicBox(Entity,default,Logical.Vector3.One,1)
@@ -108,9 +98,7 @@ public sealed class RotatingFramePhysicsSpec(ITestOutputHelper Output) {
         Close(Linear-Logical.Vector3.UnitR,Limit);
         Close(Angular-Logical.Vector3.UnitF,Limit);
     }
-
-    [Fact]
-    public void DomainTransferOfSleepingBodyPreservesItsInertialMotionAndWakesIt(){
+    [Fact]public void DomainTransferOfSleepingBodyPreservesItsInertialMotionAndWakesIt(){
         var Root=ReferenceFrameId.Root;
         var Graph=new ReferenceFrameGraph(Root);
         Graph.Add(MovingFrame,Root,FramePose.Identity);
@@ -136,12 +124,7 @@ public sealed class RotatingFramePhysicsSpec(ITestOutputHelper Output) {
         Assert.Equal(Converted,Stored);
         Assert.False(Source.TryGetBodyState(Body,out _));
     }
-
-    [Theory]
-    [InlineData(1)]
-    [InlineData(-1)]
-    [InlineData(0)]
-    public void OrbitalDynamicsEvaluatesTheCentripetalAccelerationInSiUnits(int TimeScale){
+    [Theory][InlineData(1)][InlineData(-1)][InlineData(0)]public void OrbitalDynamicsEvaluatesTheCentripetalAccelerationInSiUnits(int TimeScale){
         var Root=ReferenceFrameId.Root;
         var Graph=new ReferenceFrameGraph(Root);
         Graph.Add(MovingFrame,Root,FramePose.Identity);
@@ -161,16 +144,13 @@ public sealed class RotatingFramePhysicsSpec(ITestOutputHelper Output) {
         Assert.Equal(LogicalScalar.Zero,Dynamics.Acceleration.Linear.F);
         Assert.Equal(default,Dynamics.Acceleration.Angular);
     }
-
     private static Logical.Vector3 FarOrigin()=>new(LogicalScalar.FromInt64(LogicalScalar.TotalBits==64?100_000_000:149_597_870_700),0,0);
-
     private static LogicalScalar MaxComponent(Logical.Vector3 Value){
         static LogicalScalar Abs(LogicalScalar X)=>X<0?-X:X;
         var R=Abs(Value.R);var U=Abs(Value.U);var F=Abs(Value.F);
         var Largest=R>U?R:U;
         return Largest>F?Largest:F;
     }
-
     private static void Close(Logical.Vector3 Difference,LogicalScalar Limit){
         Assert.True(Difference.R>=-Limit&&Difference.R<=Limit&&Difference.U>=-Limit&&Difference.U<=Limit&&
             Difference.F>=-Limit&&Difference.F<=Limit,$"Error {Difference} exceeds {Limit}.");

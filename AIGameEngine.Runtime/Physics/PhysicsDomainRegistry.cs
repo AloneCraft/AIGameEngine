@@ -13,14 +13,14 @@ public readonly record struct TerrainReactionReport(ulong Tick,ReferenceFrameId 
 public readonly record struct OrbitalTerrainBinding(ReferenceFrameId ReceiverFrame,Entity Receiver,OrbitalFrameBinding Orbit);
 internal readonly record struct CrossFrameContactSolveExecution(ulong Tick,ContactSolveExecution Solve,int CoupledLocalConstraints);
 /// <summary>M0096 G：物理演算を実行するホスト。物理システムとキャラクターシステムはこれをコンテキストとして受け取るため、Windows エンジンホストに依存しない。生成コードは、このインターフェースを実装するエンジンホストを渡す。</summary>
-public interface IPhysicsHost {
-    PhysicsDomainRegistry Physics { get; }
+public interface IPhysicsHost{
+    PhysicsDomainRegistry Physics{get;}
 }
 /// <summary>
 /// 1つのホストが持つ物理領域。アクティブな参照座標枠ごとに、初回利用時に作成する。システムがステップする座標枠を持つ。<paramref name="IsActiveFrame"/> は、ホストの
 /// フレームグラフが現在保持している座標枠を示す。
 /// </summary>
-public sealed partial class PhysicsDomainRegistry(Func<ReferenceFrameId,bool>IsActiveFrame):IDisposable {
+public sealed partial class PhysicsDomainRegistry(Func<ReferenceFrameId,bool>IsActiveFrame):IDisposable{
     private readonly Func<ReferenceFrameId,bool>IsActiveFrame=IsActiveFrame??throw new ArgumentNullException(nameof(IsActiveFrame));
     private readonly Dictionary<ReferenceFrameId,PhysicsDomainRuntime>Domains=[];
     internal readonly record struct SubstepRange(int Minimum,int Maximum){
@@ -29,15 +29,15 @@ public sealed partial class PhysicsDomainRegistry(Func<ReferenceFrameId,bool>IsA
     private readonly Dictionary<ReferenceFrameId,SubstepRange>FrameSubsteps=[];
     private readonly Dictionary<ReferenceFrameId,PhysicsDomainRuntime>SimulatedDomains=[];
     private readonly List<(PhysicsDomainRuntime Domain,SubstepRange Substeps)>DomainOrder=[];
-    private PhysicsTerrainRegion[] FixedStepTerrain=[];
+    private PhysicsTerrainRegion[]FixedStepTerrain=[];
     private readonly Dictionary<(ReferenceFrameId Frame,Entity Cell),TerrainReactionRoute>TerrainReactionRoutes=[];
     private readonly List<TerrainReactionCapture>TerrainReactionCaptures=[];
     private readonly Dictionary<(ReferenceFrameId Frame,Entity Body),TerrainReactionImpulse>TerrainReactionTotals=[];
     private readonly List<TerrainReactionReport>LastTerrainReactionStorage=[];
-    private Func<ReferenceFrameSnapshot>? CrossFrameContactSnapshot;
+    private Func<ReferenceFrameSnapshot>?CrossFrameContactSnapshot;
     internal const int MaximumCrossFrameImpactSamples=8;
-    private List<CrossFrameSphereImpactSample>? CrossFrameImpactSamples;
-    internal IReadOnlyList<CrossFrameSphereImpactSample>? RecordedCrossFrameSphereImpacts=>this.CrossFrameImpactSamples;
+    private List<CrossFrameSphereImpactSample>?CrossFrameImpactSamples;
+    internal IReadOnlyList<CrossFrameSphereImpactSample>?RecordedCrossFrameSphereImpacts=>this.CrossFrameImpactSamples;
     internal void EnableCrossFrameImpactCapture()=>this.CrossFrameImpactSamples??=new(MaximumCrossFrameImpactSamples+1);
     private bool CaptureSpherePrecision;
     internal void EnableSpherePrecisionCapture(){
@@ -46,59 +46,56 @@ public sealed partial class PhysicsDomainRegistry(Func<ReferenceFrameId,bool>IsA
         foreach(var Domain in this.Domains.Values){Domain.MutableWorld.EnableSpherePrecisionCapture();}
     }
     private readonly List<PhysicsCrossFrameContact>CrossFrameContactScratch=[];
-    private readonly List<PhysicsContactCandidatePair> CrossFrameCandidateScratch=[];
+    private readonly List<PhysicsContactCandidatePair>CrossFrameCandidateScratch=[];
     private readonly List<PhysicsCrossFrameContact>CrossFramePositionScratch=[];
     private readonly List<(PhysicsDomainRuntime First,PhysicsDomainRuntime Second,DeterministicPhysicsWorld.CrossFrameConstraint Constraint)>CrossFrameConstraints=[];
-    private readonly List<(DeterministicPhysicsWorld World,DeterministicPhysicsWorld.LocalFrameContact Contact,bool Changed)> CoupledLocalContacts=[];
+    private readonly List<(DeterministicPhysicsWorld World,DeterministicPhysicsWorld.LocalFrameContact Contact,bool Changed)>CoupledLocalContacts=[];
     private readonly List<(PhysicsDomainRuntime First,PhysicsDomainRuntime Second,PhysicsContactCandidatePair Pair)>CrossFramePositionPairs=[];
-    private readonly List<int> CrossFrameParents=[];
-    private readonly Dictionary<(ReferenceFrameId Frame,ulong StableId),int> CrossFrameBodyContacts=[];
-    private readonly Dictionary<int,CrossFrameIsland> CrossFrameIslandByRoot=[];
-    private readonly List<CrossFrameIsland> CrossFrameIslands=[];
+    private readonly List<int>CrossFrameParents=[];
+    private readonly Dictionary<(ReferenceFrameId Frame,ulong StableId),int>CrossFrameBodyContacts=[];
+    private readonly Dictionary<int,CrossFrameIsland>CrossFrameIslandByRoot=[];
+    private readonly List<CrossFrameIsland>CrossFrameIslands=[];
     private int CrossFrameWorkers=1;
     /// <summary>領域内の接触拘束を解くワーカー上限。ブラウザーでは1。</summary>
-    public int ContactWorkerLimit {get;private set;}=OperatingSystem.IsBrowser()?1:Environment.ProcessorCount;
-    internal CrossFrameContactSolveExecution? LastCrossFrameContactSolve {get;private set;}
+    public int ContactWorkerLimit{get;private set;}=OperatingSystem.IsBrowser()?1:Environment.ProcessorCount;
+    internal CrossFrameContactSolveExecution?LastCrossFrameContactSolve{get;private set;}
     internal int LastCrossFrameIslandCount=>this.LastCrossFrameContactSolve?.Solve.IslandCount??0;
     private const int CrossFrameVelocityIterations=8;
-    private sealed class CrossFrameIsland {
-        internal readonly List<int> Constraints=[];
-        internal readonly List<int> LocalContacts=[];
-        internal ExceptionDispatchInfo? Failure;
+    private sealed class CrossFrameIsland{
+        internal readonly List<int>Constraints=[];
+        internal readonly List<int>LocalContacts=[];
+        internal ExceptionDispatchInfo?Failure;
     }
-    private OrbitalFixedUpdate? OrbitalUpdate;
-    internal OrbitalConservationSample? ReadOrbitalConservation()=>this.OrbitalUpdate is { } Orbit
+    private OrbitalFixedUpdate?OrbitalUpdate;
+    internal OrbitalConservationSample?ReadOrbitalConservation()=>this.OrbitalUpdate is{}Orbit
         ?Orbit.Timeline.ReadConservation(Orbit.Snapshot):null;
-    private CheckpointBody[] PendingBodyContinuations=[];
-    private CheckpointPair[] PendingContactContinuations=[];
-    private Dictionary<ReferenceFrameId,List<PhysicsCommand>>? PendingCheckpointCommands;
-    private Dictionary<ReferenceFrameId,FrameDynamics>? PendingCheckpointDynamics;
+    private CheckpointBody[]PendingBodyContinuations=[];
+    private CheckpointPair[]PendingContactContinuations=[];
+    private Dictionary<ReferenceFrameId,List<PhysicsCommand>>?PendingCheckpointCommands;
+    private Dictionary<ReferenceFrameId,FrameDynamics>?PendingCheckpointDynamics;
     private readonly record struct CheckpointBody(ReferenceFrameId Frame,PersistentEntityId Persistent,Entity Entity,
         PhysicsBodyContinuation State);
     private readonly record struct CheckpointPair(ReferenceFrameId Frame,DeterministicPhysicsWorld.CheckpointContact Contact);
     private readonly record struct TerrainReactionRoute(ReferenceFrameId ReceiverFrame,Entity Receiver,ReferenceFrameSnapshot Frames,
-        ReferenceFrameId TerrainFrame,PhysicsBodyDescription Terrain,PhysicsTerrainRegion? Region);
+        ReferenceFrameId TerrainFrame,PhysicsBodyDescription Terrain,PhysicsTerrainRegion?Region);
     private readonly record struct TerrainReactionCapture(PhysicsDomainRuntime Source,Entity Cell,TerrainReactionRoute Route,
         LogicalQuaternion Rotation,Logical.Vector3 ReceiverStart);
     private bool Disposed;
     /// <summary>既定の物理照会と物理キャッシュが対象にする座標枠。この枠は常にシミュレーションする。</summary>
-    public ReferenceFrameId Frame { get;private set; }=ReferenceFrameId.Root;
+    public ReferenceFrameId Frame{get;private set;}=ReferenceFrameId.Root;
     internal PhysicsDomainRuntime Active=>this.Get(this.Frame);
-    internal int Substeps { get; init; }=1;
+    internal int Substeps{get;init;}=1;
     public IReadOnlyPhysicsWorld World(ReferenceFrameId Frame)=>this.Get(Frame).World;
-
     /// <summary>同じ参照座標系の距離ジョイントを設定する。固定ティックの間に呼ぶ。</summary>
-    public void ConfigureDistanceJoints(ReferenceFrameId Frame,ReadOnlySpan<PhysicsDistanceJoint> Joints,int Iterations=8){
+    public void ConfigureDistanceJoints(ReferenceFrameId Frame,ReadOnlySpan<PhysicsDistanceJoint>Joints,int Iterations=8){
         ObjectDisposedException.ThrowIf(this.Disposed,this);
         this.Get(Frame).ConfigureDistanceJoints(Joints,Iterations);
     }
-
-    public bool? GetLastDistanceJointSolve(ReferenceFrameId Frame)=>this.Get(Frame).MutableWorld.LastDistanceJointSolve;
+    public bool?GetLastDistanceJointSolve(ReferenceFrameId Frame)=>this.Get(Frame).MutableWorld.LastDistanceJointSolve;
     public int GetSceneDistanceJointFailureCount(ReferenceFrameId Frame)=>this.Get(Frame).SceneDistanceJointFailureCount;
-
     /// <summary>現在のコライダー境界から二領域の接触候補を取得する。結果は指定順の領域内安定 ID で整列する。</summary>
     public PhysicsQueryResult CollectDiscreteContactCandidates(ReferenceFrameSnapshot Frames,ReferenceFrameId FirstFrame,
-        ReferenceFrameId SecondFrame,List<PhysicsContactCandidatePair> Results){
+        ReferenceFrameId SecondFrame,List<PhysicsContactCandidatePair>Results){
         ArgumentNullException.ThrowIfNull(Frames);
         ArgumentNullException.ThrowIfNull(Results);
         ObjectDisposedException.ThrowIf(this.Disposed,this);
@@ -116,18 +113,16 @@ public sealed partial class PhysicsDomainRegistry(Func<ReferenceFrameId,bool>IsA
         Results.Sort(Start,Count,ContactCandidatePairOrder);
         return new(PhysicsQueryStatus.Success,Count);
     }
-
-    private static readonly IComparer<PhysicsContactCandidatePair> ContactCandidatePairOrder=
-        Comparer<PhysicsContactCandidatePair>.Create(static (A,B)=>{
+    private static readonly IComparer<PhysicsContactCandidatePair>ContactCandidatePairOrder=
+        Comparer<PhysicsContactCandidatePair>.Create(static(A,B)=>{
             var First=A.First.StableId.CompareTo(B.First.StableId);
             return First!=0?First:A.Second.StableId.CompareTo(B.Second.StableId);
         });
-
     /// <summary>指定した二領域の現在の形状から接触点を取得する。変換や狭域判定で失敗したときは結果を追加しない。</summary>
     public PhysicsQueryResult CollectDiscreteContactsAcrossFrames(ReferenceFrameSnapshot Frames,ReferenceFrameId FirstFrame,
-        ReferenceFrameId SecondFrame,List<PhysicsCrossFrameContact> Results){
+        ReferenceFrameId SecondFrame,List<PhysicsCrossFrameContact>Results){
         ArgumentNullException.ThrowIfNull(Results);
-        List<PhysicsContactCandidatePair> Candidates=[];
+        List<PhysicsContactCandidatePair>Candidates=[];
         var CandidatesResult=this.CollectDiscreteContactCandidates(Frames,FirstFrame,SecondFrame,Candidates);
         if(CandidatesResult.Status!=PhysicsQueryStatus.Success||Candidates.Count==0){return CandidatesResult;}
         var First=this.Domains[FirstFrame].MutableWorld;
@@ -141,7 +136,6 @@ public sealed partial class PhysicsDomainRegistry(Func<ReferenceFrameId,bool>IsA
         }
         return new(PhysicsQueryStatus.Success,Results.Count-Start);
     }
-
     /// <summary>固定した座標枠で、二つの球が指定変位で並進するときの最初の接近接触を調べる。各変位は球の所属領域の軸で指定する。</summary>
     public PhysicsQueryResult SweepSpherePairAcrossFrames(ReferenceFrameSnapshot Frames,
         ReferenceFrameId FirstFrame,Entity First,Logical.Vector3 FirstDisplacement,
@@ -157,7 +151,6 @@ public sealed partial class PhysicsDomainRegistry(Func<ReferenceFrameId,bool>IsA
         return FirstDomain.MutableWorld.SweepSpherePairInFirstFrame(SecondDomain.MutableWorld,Frames,
             FirstFrame,First,FirstDisplacement,SecondFrame,Second,SecondDisplacement,out Impact);
     }
-
     private static PhysicsAabb ProjectContactBounds(in PhysicsAabb Bounds,ReferenceFrameSnapshot Frames,ReferenceFrameId From,ReferenceFrameId To){
         var Full=new PhysicsAabb(new(LogicalScalar.MinValue,LogicalScalar.MinValue,LogicalScalar.MinValue),
             new(LogicalScalar.MaxValue,LogicalScalar.MaxValue,LogicalScalar.MaxValue));
@@ -176,15 +169,13 @@ public sealed partial class PhysicsDomainRegistry(Func<ReferenceFrameId,bool>IsA
         }
         // Even at Q32.32, this covers over 65,000 quanta across the bounded frame path.
         return new PhysicsAabb(Min,Max).ExpandClamped(LogicalScalar.FromRatio(1,65_536));
-
         static LogicalScalar Lower(LogicalScalar A,LogicalScalar B)=>A<B?A:B;
         static LogicalScalar Upper(LogicalScalar A,LogicalScalar B)=>A>B?A:B;
 #endif
     }
-
     /// <summary>指定した領域のコライダーを調べ、位置と法線をレイの座標枠の軸で返す。</summary>
     public PhysicsQueryResult RaycastInFrame(ReferenceFrameSnapshot Frames,ReferenceFrameId RayFrame,ReferenceFrameId TargetFrame,
-        in PhysicsRay Ray,PhysicsLayerMask Layers,List<PhysicsRayHit> Results){
+        in PhysicsRay Ray,PhysicsLayerMask Layers,List<PhysicsRayHit>Results){
         ArgumentNullException.ThrowIfNull(Frames);
         ArgumentNullException.ThrowIfNull(Results);
         ObjectDisposedException.ThrowIf(this.Disposed,this);
@@ -193,18 +184,16 @@ public sealed partial class PhysicsDomainRegistry(Func<ReferenceFrameId,bool>IsA
         }
         return Ray.RaycastInFrame(Frames,RayFrame,TargetFrame,this.Domains.GetValueOrDefault(TargetFrame)?.World,Layers,Results);
     }
-
     /// <summary>複数の領域を照会し、レイの枠で表したヒットを距離順で追加する。失敗時に結果は追加しない。</summary>
     public PhysicsQueryResult RaycastAcrossFrames(ReferenceFrameSnapshot Frames,ReferenceFrameId RayFrame,
-        ReadOnlySpan<ReferenceFrameId> TargetFrames,in PhysicsRay Ray,PhysicsLayerMask Layers,List<FramedPhysicsRayHit> Results){
+        ReadOnlySpan<ReferenceFrameId>TargetFrames,in PhysicsRay Ray,PhysicsLayerMask Layers,List<FramedPhysicsRayHit>Results){
         ArgumentNullException.ThrowIfNull(Frames);
         ArgumentNullException.ThrowIfNull(Results);
         ObjectDisposedException.ThrowIf(this.Disposed,this);
-        List<PhysicsRayHit> DomainHits=[];
+        List<PhysicsRayHit>DomainHits=[];
         if(TargetFrames.IsEmpty){return Ray.RaycastInFrame(Frames,RayFrame,RayFrame,null,Layers,DomainHits);}
-
         var Start=Results.Count;
-        HashSet<ReferenceFrameId> Visited=[];
+        HashSet<ReferenceFrameId>Visited=[];
         foreach(var TargetFrame in TargetFrames){
             if(!Visited.Add(TargetFrame)){continue;}
             DomainHits.Clear();
@@ -219,43 +208,38 @@ public sealed partial class PhysicsDomainRegistry(Func<ReferenceFrameId,bool>IsA
         Results.Sort(Start,Added,FramedRayHitOrder);
         return new(PhysicsQueryStatus.Success,Added);
     }
-
-    private static readonly IComparer<FramedPhysicsRayHit> FramedRayHitOrder=Comparer<FramedPhysicsRayHit>.Create(static (A,B)=>{
+    private static readonly IComparer<FramedPhysicsRayHit>FramedRayHitOrder=Comparer<FramedPhysicsRayHit>.Create(static(A,B)=>{
         var Distance=A.Hit.Distance.CompareTo(B.Hit.Distance);
         if(Distance!=0){return Distance;}
         var Frame=A.ColliderFrame.Value.CompareTo(B.ColliderFrame.Value);
         return Frame!=0?Frame:A.Hit.StableId.CompareTo(B.Hit.StableId);
     });
-
     /// <summary>指定した座標枠の物理コマンド。</summary>
     public PhysicsCommands Commands(ReferenceFrameId Frame)=>this.Get(Frame).Commands;
     /// <summary>直前に適用した反作用。参照範囲は次の Step 呼び出しまで有効。</summary>
-    public ReadOnlySpan<TerrainReactionReport> LastTerrainReactions=>CollectionsMarshal.AsSpan(this.LastTerrainReactionStorage);
-
+    public ReadOnlySpan<TerrainReactionReport>LastTerrainReactions=>CollectionsMarshal.AsSpan(this.LastTerrainReactionStorage);
     /// <summary>通常の固定更新に軌道を接続する。登録された枠の並進と、グラフのティック末尾のコミットを物理が担当する。</summary>
-    public void ConfigureOrbitalTimeline(ReferenceFrameGraph Graph,OrbitalTimeline Timeline,ReadOnlySpan<OrbitalTerrainBinding> Bindings){
+    public void ConfigureOrbitalTimeline(ReferenceFrameGraph Graph,OrbitalTimeline Timeline,ReadOnlySpan<OrbitalTerrainBinding>Bindings){
         ObjectDisposedException.ThrowIf(this.Disposed,this);
         ArgumentNullException.ThrowIfNull(Graph);
         ArgumentNullException.ThrowIfNull(Timeline);
         if(this.OrbitalUpdate!=null){throw new InvalidOperationException("An orbital timeline is already configured for this registry.");}
         this.OrbitalUpdate=new(Graph,Timeline,Bindings);
     }
-
-    private sealed class OrbitalFixedUpdate {
-        internal ReferenceFrameGraph Graph {get;}
-        internal OrbitalTimeline Timeline {get;}
-        internal OrbitalTerrainBinding[] Bindings {get;}
-        private readonly OrbitalFrameBinding[] Frames;
-        private readonly OrbitalFrameSample[] Samples;
-        private readonly Logical.Vector3[] BeforeImpulse;
-        private readonly Dictionary<ReferenceFrameId,int> FrameIndices=[];
-        private readonly Dictionary<(ReferenceFrameId Frame,Entity Body),int> Bodies=[];
-        private readonly List<OrbitalPhysicalImpulse> Impulses=[];
-        private readonly List<(PhysicsDomainRuntime Domain,int Orbit)> AffectedDomains=[];
-        private readonly List<(DeterministicPhysicsWorld World,Logical.Vector3 Jump)> Rebases=[];
+    private sealed class OrbitalFixedUpdate{
+        internal ReferenceFrameGraph Graph{get;}
+        internal OrbitalTimeline Timeline{get;}
+        internal OrbitalTerrainBinding[]Bindings{get;}
+        private readonly OrbitalFrameBinding[]Frames;
+        private readonly OrbitalFrameSample[]Samples;
+        private readonly Logical.Vector3[]BeforeImpulse;
+        private readonly Dictionary<ReferenceFrameId,int>FrameIndices=[];
+        private readonly Dictionary<(ReferenceFrameId Frame,Entity Body),int>Bodies=[];
+        private readonly List<OrbitalPhysicalImpulse>Impulses=[];
+        private readonly List<(PhysicsDomainRuntime Domain,int Orbit)>AffectedDomains=[];
+        private readonly List<(DeterministicPhysicsWorld World,Logical.Vector3 Jump)>Rebases=[];
         private ulong LastStartedTick;
-
-        internal OrbitalFixedUpdate(ReferenceFrameGraph Graph,OrbitalTimeline Timeline,ReadOnlySpan<OrbitalTerrainBinding> Bindings){
+        internal OrbitalFixedUpdate(ReferenceFrameGraph Graph,OrbitalTimeline Timeline,ReadOnlySpan<OrbitalTerrainBinding>Bindings){
             if(Bindings.IsEmpty){throw new ArgumentException("At least one orbital terrain binding is required.",nameof(Bindings));}
             if(Graph.Current.Tick<Timeline.StartTick||Graph.Current.Tick>Timeline.EndTick){
                 throw new ArgumentException("The initial frame tick must be retained by the orbital timeline.",nameof(Graph));
@@ -279,10 +263,8 @@ public sealed partial class PhysicsDomainRegistry(Func<ReferenceFrameId,bool>IsA
                 this.Frames[I]=Orbit;
             }
         }
-
         internal ReferenceFrameSnapshot Snapshot=>this.Graph.Current;
         internal bool Receives(ReferenceFrameId Frame,Entity Body)=>this.Bodies.ContainsKey((Frame,Body));
-
         internal void Begin(ulong Tick,int TickRate){
             if(Tick==0||Tick<=this.LastStartedTick||this.Graph.Current.Tick!=Tick-1||TickRate!=this.Timeline.LocalTicksPerSecond){
                 throw new InvalidOperationException("Orbital physics requires sequential ticks at the timeline's local tick rate.");
@@ -298,7 +280,6 @@ public sealed partial class PhysicsDomainRegistry(Func<ReferenceFrameId,bool>IsA
             this.Rebases.Clear();
             this.LastStartedTick=Tick;
         }
-
         internal void ConfigureDomain(PhysicsDomainRuntime Domain){
             var Snapshot=this.Graph.Current;
             var Frame=Domain.Frame;
@@ -314,7 +295,6 @@ public sealed partial class PhysicsDomainRegistry(Func<ReferenceFrameId,bool>IsA
                 if(!Snapshot.TryGetParent(Frame,out Frame)){return;}
             }
         }
-
         internal void Capture(ReferenceFrameId Frame,Entity Body,LogicalScalar Mass,Logical.Vector3 Impulse){
             if(Impulse==default||!this.Bodies.TryGetValue((Frame,Body),out int Index)){return;}
             var Current=this.Graph.Current;
@@ -326,9 +306,8 @@ public sealed partial class PhysicsDomainRegistry(Func<ReferenceFrameId,bool>IsA
             }
             this.Impulses.Add(new(Index,Mass,Impulse));
         }
-
         internal void Publish(ulong Tick){
-            this.Impulses.Sort(static (Left,Right)=>Left.BodyIndex.CompareTo(Right.BodyIndex));
+            this.Impulses.Sort(static(Left,Right)=>Left.BodyIndex.CompareTo(Right.BodyIndex));
             bool Rebase=this.Impulses.Count!=0&&this.AffectedDomains.Count!=0;
             if(Rebase){
                 for(int I=0;I<this.Frames.Length;I++){
@@ -343,10 +322,9 @@ public sealed partial class PhysicsDomainRegistry(Func<ReferenceFrameId,bool>IsA
             }
             if(Rebase){this.ApplyFrameVelocityJumps(Tick);}
         }
-
         private void ApplyFrameVelocityJumps(ulong Tick){
             var Snapshot=this.Graph.Current;
-            foreach(var (Domain,Orbit) in this.AffectedDomains){
+            foreach(var(Domain,Orbit)in this.AffectedDomains){
                 // The frame commit can remove a domain that participated in this tick.
                 if(!Snapshot.Contains(Domain.Frame)){continue;}
                 var Jump=this.Samples[Orbit].Velocity-this.BeforeImpulse[Orbit];
@@ -358,26 +336,22 @@ public sealed partial class PhysicsDomainRegistry(Func<ReferenceFrameId,bool>IsA
                 }
                 this.Rebases.Add((Domain.MutableWorld,LocalJump));
             }
-            foreach(var (World,Jump) in this.Rebases){World.RebaseLinearVelocity(Tick,Jump);}
+            foreach(var(World,Jump)in this.Rebases){World.RebaseLinearVelocity(Tick,Jump);}
         }
-
         private static void RequireSuccess(OrbitalStepStatus Status){
             if(Status!=OrbitalStepStatus.Success){throw new InvalidOperationException($"Orbital fixed update failed: {Status}.");}
         }
     }
-
     /// <summary>指定領域に地形の形状を登録し、後から同期するためのボディ記述を作成する。</summary>
     public PhysicsBodyDescription CreateTerrainCell(ReferenceFrameId DomainFrame,Entity Entity,string AssetId,TerrainCellMesh Cell)=>
         PhysicsBodyDescription.CreateStaticTerrainCell(Entity,AssetId,Cell,this.Get(DomainFrame).MutableWorld.Shapes);
-
     /// <summary>ゲームが寿命を管理する地形セルを同期する。反作用を受ける Entity は同じ領域で同期済みの動的剛体。</summary>
     public PhysicsUpdateStatus SynchronizeTerrainCell(ReferenceFrameId DomainFrame,in PhysicsBodyDescription Terrain,
-        ReferenceFrameSnapshot Frames,ReferenceFrameId TerrainFrame,Entity? ReactionBody=null){
+        ReferenceFrameSnapshot Frames,ReferenceFrameId TerrainFrame,Entity?ReactionBody=null){
         var Status=this.Get(DomainFrame).SynchronizeTerrainCell(Terrain,Frames,TerrainFrame,ReactionBody);
         if(Status==PhysicsUpdateStatus.Success){this.TerrainReactionRoutes.Remove((DomainFrame,Terrain.Entity));}
         return Status;
     }
-
     /// <summary>外部の参照系の運動を、次の固定ティックだけ無限質量の地形セルに適用する。</summary>
     public PhysicsUpdateStatus SynchronizeMovingTerrainCell(ReferenceFrameId DomainFrame,in PhysicsBodyDescription Terrain,
         ReferenceFrameSnapshot Frames,ReferenceFrameId TerrainFrame){
@@ -385,14 +359,12 @@ public sealed partial class PhysicsDomainRegistry(Func<ReferenceFrameId,bool>IsA
         if(Status==PhysicsUpdateStatus.Success){this.TerrainReactionRoutes.Remove((DomainFrame,Terrain.Entity));}
         return Status;
     }
-
     /// <summary>外部駆動のセルの接触力積を、固定ティック終了時に別の領域の動的剛体へ集約する。</summary>
     public PhysicsUpdateStatus SynchronizeMovingTerrainCell(ReferenceFrameId DomainFrame,in PhysicsBodyDescription Terrain,
         ReferenceFrameSnapshot Frames,ReferenceFrameId TerrainFrame,ReferenceFrameId ReceiverFrame,Entity Receiver)=>
         this.SynchronizeMovingTerrainCell(DomainFrame,Terrain,Frames,TerrainFrame,ReceiverFrame,Receiver,null);
-
     internal PhysicsUpdateStatus SynchronizeMovingTerrainCell(ReferenceFrameId DomainFrame,in PhysicsBodyDescription Terrain,
-        ReferenceFrameSnapshot Frames,ReferenceFrameId TerrainFrame,ReferenceFrameId ReceiverFrame,Entity Receiver,PhysicsTerrainRegion? Region){
+        ReferenceFrameSnapshot Frames,ReferenceFrameId TerrainFrame,ReferenceFrameId ReceiverFrame,Entity Receiver,PhysicsTerrainRegion?Region){
         if(Terrain.Collider.IsTrigger||!this.CanRouteTerrainReaction(Frames,DomainFrame,ReceiverFrame,Receiver)){
             return PhysicsUpdateStatus.InvalidInput;
         }
@@ -402,21 +374,18 @@ public sealed partial class PhysicsDomainRegistry(Func<ReferenceFrameId,bool>IsA
         }
         return Status;
     }
-
     internal bool CanRouteTerrainReaction(ReferenceFrameSnapshot Frames,ReferenceFrameId DomainFrame,ReferenceFrameId ReceiverFrame,Entity Receiver)=>
         DomainFrame!=ReceiverFrame&&this.IsActiveFrame(ReceiverFrame)
         &&this.Get(ReceiverFrame).MutableWorld.TryGetReactionReceiver(Receiver,out var State)
         &&Frames.TryTransformRigidPoint(State.Position,ReceiverFrame,DomainFrame,out _,out _);
-
     /// <summary>ゲームが登録したセルを領域から取り除く。</summary>
     public bool RemoveTerrainCell(ReferenceFrameId DomainFrame,Entity Entity){
         if(!this.Get(DomainFrame).RemoveTerrainCell(Entity)){return false;}
         this.TerrainReactionRoutes.Remove((DomainFrame,Entity));
         return true;
     }
-
     /// <summary>ルートを慣性系として固定ステップに使う領域の運動を設定する。null で解除する。</summary>
-    public bool TryConfigureFrameDynamics(ReferenceFrameId Frame,ReferenceFrameSnapshot? Frames){
+    public bool TryConfigureFrameDynamics(ReferenceFrameId Frame,ReferenceFrameSnapshot?Frames){
         var Domain=this.Get(Frame);
         if(Frames==null){
             Domain.MutableWorld.ConfigureFrameDynamics(null);
@@ -426,13 +395,11 @@ public sealed partial class PhysicsDomainRegistry(Func<ReferenceFrameId,bool>IsA
         Domain.MutableWorld.ConfigureFrameDynamics(Dynamics);
         return true;
     }
-
     /// <summary>指定した座標枠を次の固定ティックから独立して進める。</summary>
     public void ConfigureFrameSubsteps(ReferenceFrameId Frame,int Substeps){
         DeterministicPhysicsWorld.ValidateSubsteps(Substeps);
         this.SetFrameSubsteps(Frame,new(Substeps,Substeps));
     }
-
     /// <summary>指定した座標枠のサブステップ数を、固定ティックごとに指定範囲内で選ぶ。</summary>
     public void ConfigureFrameAdaptiveSubsteps(ReferenceFrameId Frame,int MinimumSubsteps,int MaximumSubsteps){
         DeterministicPhysicsWorld.ValidateSubsteps(MinimumSubsteps);
@@ -440,25 +407,20 @@ public sealed partial class PhysicsDomainRegistry(Func<ReferenceFrameId,bool>IsA
         ArgumentOutOfRangeException.ThrowIfLessThan(MaximumSubsteps,MinimumSubsteps);
         this.SetFrameSubsteps(Frame,new(MinimumSubsteps,MaximumSubsteps));
     }
-
     private void SetFrameSubsteps(ReferenceFrameId Frame,SubstepRange Substeps){
         var Domain=this.Get(Frame);
         if(this.GetSubstepRange(Frame)!=Substeps
-            &&Domain.CacheState is not (PhysicsCachePlaybackState.Stopped or PhysicsCachePlaybackState.HandedOffToRealtime)){
+            &&Domain.CacheState is not(PhysicsCachePlaybackState.Stopped or PhysicsCachePlaybackState.HandedOffToRealtime)){
             throw new InvalidOperationException("The substep count cannot change during physics cache playback.");
         }
         this.FrameSubsteps[Frame]=Substeps;
     }
-
     internal SubstepRange GetSubstepRange(ReferenceFrameId Frame)=>
         this.FrameSubsteps.TryGetValue(Frame,out var Range)?Range:new(this.Substeps,this.Substeps);
-
     internal int GetSubsteps(ReferenceFrameId Frame)=>this.GetSubstepRange(Frame).Minimum;
-
     /// <summary>ライブ領域間で動的剛体の接触を解く。領域間の球 CCD ではサブステップ中、離散接触では固定ティック末尾の姿勢を参照する。</summary>
-    public void ConfigureCrossFrameContacts(Func<ReferenceFrameSnapshot>? Snapshot)=>
+    public void ConfigureCrossFrameContacts(Func<ReferenceFrameSnapshot>?Snapshot)=>
         this.ConfigureCrossFrameContacts(Snapshot,this.ContactWorkerLimit);
-
     /// <summary>領域内と領域間の独立した接触拘束に同じワーカー上限を指定する。固定ティックの間に呼ぶ。</summary>
     public void ConfigureContactWorkers(int MaximumWorkers){
         ObjectDisposedException.ThrowIf(this.Disposed,this);
@@ -467,15 +429,13 @@ public sealed partial class PhysicsDomainRegistry(Func<ReferenceFrameId,bool>IsA
         this.CrossFrameWorkers=this.ContactWorkerLimit;
         foreach(var Domain in this.Domains.Values){Domain.MutableWorld.ConfigureContactWorkers(this.ContactWorkerLimit);}
     }
-
     /// <summary>領域間の独立した接触 Island を処理する最大ワーカー数も指定する。</summary>
-    public void ConfigureCrossFrameContacts(Func<ReferenceFrameSnapshot>? Snapshot,int MaximumWorkers){
+    public void ConfigureCrossFrameContacts(Func<ReferenceFrameSnapshot>?Snapshot,int MaximumWorkers){
         ObjectDisposedException.ThrowIf(this.Disposed,this);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaximumWorkers);
         this.CrossFrameContactSnapshot=Snapshot;
         this.CrossFrameWorkers=OperatingSystem.IsBrowser()?1:MaximumWorkers;
     }
-
     internal void BeginSynchronization(){
         var Selected=this.Active;
         this.SimulatedDomains.Clear();
@@ -483,7 +443,7 @@ public sealed partial class PhysicsDomainRegistry(Func<ReferenceFrameId,bool>IsA
         this.SimulatedDomains.Add(Selected.Frame,Selected);
         this.DomainOrder.Add((Selected,this.GetSubstepRange(Selected.Frame)));
         foreach(var Entry in this.FrameSubsteps){
-            if(Entry.Key==Selected.Frame||!this.IsActiveFrame(Entry.Key)){ continue; }
+            if(Entry.Key==Selected.Frame||!this.IsActiveFrame(Entry.Key)){continue;}
             var Domain=this.Get(Entry.Key);
             this.SimulatedDomains.Add(Entry.Key,Domain);
             this.DomainOrder.Add((Domain,Entry.Value));
@@ -491,28 +451,24 @@ public sealed partial class PhysicsDomainRegistry(Func<ReferenceFrameId,bool>IsA
         if(this.DomainOrder.Count>1){
             this.DomainOrder.Sort(static(Left,Right)=>Left.Domain.Frame.Value.CompareTo(Right.Domain.Frame.Value));
         }
-        foreach(var Entry in this.DomainOrder){ Entry.Domain.BeginSynchronization(); }
+        foreach(var Entry in this.DomainOrder){Entry.Domain.BeginSynchronization();}
     }
-
     internal bool TryGetSimulatedDomain(ReferenceFrameId Frame,out PhysicsDomainRuntime Domain)=>
         this.SimulatedDomains.TryGetValue(Frame,out Domain!);
-
     internal void RegisterFixedStepTerrain(PhysicsTerrainRegion Region){
         ObjectDisposedException.ThrowIf(this.Disposed,this);
         if(!this.FixedStepTerrain.Contains(Region)){this.FixedStepTerrain=[..this.FixedStepTerrain,Region];}
     }
-
     internal void UnregisterFixedStepTerrain(PhysicsTerrainRegion Region){
         if(this.FixedStepTerrain.Contains(Region)){
             this.FixedStepTerrain=this.FixedStepTerrain.Where(Existing=>!ReferenceEquals(Existing,Region)).ToArray();
         }
     }
-
     internal void Step(ulong Tick,int TickRate,bool Simulate){
         var Orbital=Simulate?this.OrbitalUpdate:null;
         var CrossFrameSnapshot=Simulate&&this.DomainOrder.Count>1?this.CrossFrameContactSnapshot:null;
         bool RestoringPhysics=Simulate&&(this.PendingBodyContinuations.Length!=0||this.PendingContactContinuations.Length!=0);
-        foreach(var Entry in this.DomainOrder){ Entry.Domain.EndSynchronization(); }
+        foreach(var Entry in this.DomainOrder){Entry.Domain.EndSynchronization();}
         if(RestoringPhysics){this.ValidateCheckpointPhysicsContinuation();}
         Orbital?.Begin(Tick,TickRate);
         this.LastTerrainReactionStorage.Clear();
@@ -521,7 +477,7 @@ public sealed partial class PhysicsDomainRegistry(Func<ReferenceFrameId,bool>IsA
         try{
             if(RestoringPhysics){this.ApplyCheckpointPhysicsContinuation();}
             if(Orbital!=null){
-                foreach(var (Domain,_) in this.DomainOrder){Orbital.ConfigureDomain(Domain);}
+                foreach(var(Domain,_)in this.DomainOrder){Orbital.ConfigureDomain(Domain);}
             }
             if(Simulate&&this.FixedStepTerrain.Length>0){
                 var Duration=DeterministicPhysicsWorld.StepDuration(TickRate);
@@ -533,7 +489,7 @@ public sealed partial class PhysicsDomainRegistry(Func<ReferenceFrameId,bool>IsA
             }
             if(Simulate&&this.TerrainReactionRoutes.Count>0){this.BeginTerrainReactionCapture();}
             bool Coupled=CrossFrameSnapshot!=null&&this.TryStepCoupledSphereSweeps(CrossFrameSnapshot,Tick,TickRate);
-            foreach(var (Domain,Substeps) in this.DomainOrder){
+            foreach(var(Domain,Substeps)in this.DomainOrder){
                 // 連成でライブ領域を進めたときも、キャッシュのフレームをこのティックに適用する。
                 if(!Simulate||Domain.OwnsPlaybackTick(Tick)||Coupled){continue;}
                 if(Substeps.IsAdaptive){
@@ -547,18 +503,17 @@ public sealed partial class PhysicsDomainRegistry(Func<ReferenceFrameId,bool>IsA
             Orbital?.Publish(Tick);
         }finally{
             if(CrossFrameSnapshot!=null){
-                foreach(var (Domain,_) in this.DomainOrder){Domain.MutableWorld.FinishCoupledContactEvents();}
+                foreach(var(Domain,_)in this.DomainOrder){Domain.MutableWorld.FinishCoupledContactEvents();}
             }
             foreach(var Capture in this.TerrainReactionCaptures){Capture.Source.MutableWorld.EndTerrainReactionCapture(Capture.Cell);}
             this.TerrainReactionCaptures.Clear();
             this.TerrainReactionTotals.Clear();
         }
-        foreach(var (Domain,_) in this.DomainOrder){
+        foreach(var(Domain,_)in this.DomainOrder){
             PhysicsDebugHub.PublishIfRequested(Domain.DebugId,Domain.MutableWorld,Tick);
         }
     }
-
-    private sealed class CoupledSweepDomain(PhysicsDomainRuntime Domain,CompletedPhysicsStep Step) {
+    private sealed class CoupledSweepDomain(PhysicsDomainRuntime Domain,CompletedPhysicsStep Step){
         internal readonly ReferenceFrameId Frame=Domain.Frame;
         internal readonly DeterministicPhysicsWorld World=Domain.MutableWorld;
         internal readonly CompletedPhysicsStep Step=Step;
@@ -568,11 +523,10 @@ public sealed partial class PhysicsDomainRegistry(Func<ReferenceFrameId,bool>IsA
         internal bool LocalCcd;
         internal bool IsLast=>this.Substep==this.Step.Substeps-1;
     }
-
-    private bool TryStepCoupledSphereSweeps(Func<ReferenceFrameSnapshot> ReadFrames,ulong Tick,int TickRate){
+    private bool TryStepCoupledSphereSweeps(Func<ReferenceFrameSnapshot>ReadFrames,ulong Tick,int TickRate){
         var HasContinuousSphere=false;
         int LiveCount=0;
-        foreach(var (Domain,_) in this.DomainOrder){
+        foreach(var(Domain,_)in this.DomainOrder){
             if(!IsLive(Domain)){continue;}
             LiveCount++;
             HasContinuousSphere|=Domain.MutableWorld.HasCrossFrameSphereCcd;
@@ -584,11 +538,11 @@ public sealed partial class PhysicsDomainRegistry(Func<ReferenceFrameId,bool>IsA
         // 固定ティック末尾の姿勢・速度と一定加速度から、各サブステップの相対並進を求める。
         var Frames=ReadFrames();
         var TickSeconds=DeterministicPhysicsWorld.StepDuration(TickRate);
-        Dictionary<ReferenceFrameId,DeterministicPhysicsWorld.CrossFrameRootMotion?> FrameMotions=[];
-        List<(int First,int Second,Func<PhysicsAabb,PhysicsAabb> Project,Func<PhysicsAabb,PhysicsAabb> ReverseProject,
-            DeterministicPhysicsWorld.CrossFrameLinearMotion SecondInFirst,DeterministicPhysicsWorld.CrossFrameLinearMotion FirstInSecond)> Pairs=[];
+        Dictionary<ReferenceFrameId,DeterministicPhysicsWorld.CrossFrameRootMotion?>FrameMotions=[];
+        List<(int First,int Second,Func<PhysicsAabb,PhysicsAabb>Project,Func<PhysicsAabb,PhysicsAabb>ReverseProject,
+            DeterministicPhysicsWorld.CrossFrameLinearMotion SecondInFirst,DeterministicPhysicsWorld.CrossFrameLinearMotion FirstInSecond)>Pairs=[];
         List<(int First,int Second,DeterministicPhysicsWorld.RotatingSphereFrames Motion,
-            Func<PhysicsAabb,PhysicsAabb> ProjectFirst,Func<PhysicsAabb,PhysicsAabb> ProjectSecond)> RotatingPairs=[];
+            Func<PhysicsAabb,PhysicsAabb>ProjectFirst,Func<PhysicsAabb,PhysicsAabb>ProjectSecond)>RotatingPairs=[];
         for(var Index=0;Index<LiveDomains.Count-1;Index++){
             var First=LiveDomains[Index].Domain.Frame;
             for(var Other=Index+1;Other<LiveDomains.Count;Other++){
@@ -599,7 +553,7 @@ public sealed partial class PhysicsDomainRegistry(Func<ReferenceFrameId,bool>IsA
                     Pairs.Add((Index,Other,Bounds=>ProjectContactBounds(Bounds,Frames,First,Second),
                         Bounds=>ProjectContactBounds(Bounds,Frames,Second,First),
                         SecondInFirst,new(-SecondVelocityInSecond,-AccelerationInSecond)));
-                }else if(GetMotion(First) is { } FirstMotion&&GetMotion(Second) is { } SecondMotion
+                }else if(GetMotion(First)is{}FirstMotion&&GetMotion(Second)is{}SecondMotion
                     &&(FirstMotion.HasRotation||SecondMotion.HasRotation)){
                     RotatingPairs.Add((Index,Other,new(FirstMotion,SecondMotion),
                         Bounds=>ProjectContactBounds(Bounds,Frames,First,Frames.Root),
@@ -608,10 +562,10 @@ public sealed partial class PhysicsDomainRegistry(Func<ReferenceFrameId,bool>IsA
             }
         }
         if(Pairs.Count==0&&RotatingPairs.Count==0){return false;}
-        List<CoupledSweepDomain> Domains=new(LiveDomains.Count);
-        Dictionary<(ReferenceFrameId First,ReferenceFrameId Second,ulong FirstId,ulong SecondId),LogicalScalar> Solved=[];
+        List<CoupledSweepDomain>Domains=new(LiveDomains.Count);
+        Dictionary<(ReferenceFrameId First,ReferenceFrameId Second,ulong FirstId,ulong SecondId),LogicalScalar>Solved=[];
         try{
-            foreach(var (Domain,Range) in LiveDomains){
+            foreach(var(Domain,Range)in LiveDomains){
                 var World=Domain.MutableWorld;
                 var Count=World.GetStepSubstepCount(Tick,TickRate,Range.Minimum,Range.Maximum);
                 Domains.Add(new(Domain,World.BeginStep(Tick,TickRate,Count)));
@@ -650,14 +604,12 @@ public sealed partial class PhysicsDomainRegistry(Func<ReferenceFrameId,bool>IsA
             }
         }
         return true;
-
-        DeterministicPhysicsWorld.CrossFrameRootMotion? GetMotion(ReferenceFrameId Frame){
+        DeterministicPhysicsWorld.CrossFrameRootMotion?GetMotion(ReferenceFrameId Frame){
             if(FrameMotions.TryGetValue(Frame,out var Cached)){return Cached;}
             var Motion=DeterministicPhysicsWorld.CrossFrameRootMotion.TryCreate(Frames,Frame,TickSeconds,out var Created)?Created:null;
             FrameMotions.Add(Frame,Motion);
             return Motion;
         }
-
         void ResolveSweeps(LogicalScalar Start,LogicalScalar Boundary,LogicalScalar TickEnd){
             while(Start<=Boundary){
                 var Earliest=Boundary;
@@ -676,7 +628,7 @@ public sealed partial class PhysicsDomainRegistry(Func<ReferenceFrameId,bool>IsA
                     First=Index;
                     Local=Candidate;
                 }
-                foreach(var (A,B,Project,ReverseProject,SecondInFirst,FirstInSecond) in Pairs){
+                foreach(var(A,B,Project,ReverseProject,SecondInFirst,FirstInSecond)in Pairs){
                     // 同時刻では先に領域内の衝突を解き、次の検索で領域間の候補を判定し直す。
                     var Left=Domains[A];
                     var Right=Domains[B];
@@ -691,7 +643,7 @@ public sealed partial class PhysicsDomainRegistry(Func<ReferenceFrameId,bool>IsA
                         ConsiderCross(B,A,Candidate);
                     }
                 }
-                foreach(var (A,B,Motion,ProjectFirst,ProjectSecond) in RotatingPairs){
+                foreach(var(A,B,Motion,ProjectFirst,ProjectSecond)in RotatingPairs){
                     var Left=Domains[A];
                     var Right=Domains[B];
                     var Interval=new DeterministicPhysicsWorld.CrossFrameSweepInterval(
@@ -712,7 +664,7 @@ public sealed partial class PhysicsDomainRegistry(Func<ReferenceFrameId,bool>IsA
                     ReopenImpacts(FirstDomain.Frame,Earliest,Local.Key.First,Local.Key.Second);
                 }else{
                     var SecondDomain=Domains[Second];
-                    var Samples=this.CrossFrameImpactSamples is {Count:<=MaximumCrossFrameImpactSamples} Capture?Capture:null;
+                    var Samples=this.CrossFrameImpactSamples is{Count:<=MaximumCrossFrameImpactSamples}Capture?Capture:null;
                     FirstDomain.World.ApplyCrossFrameSphereImpact(SecondDomain.World,Frames,FirstDomain.Frame,SecondDomain.Frame,
                         Cross,Tick,TickEnd,FirstDomain.Window,SecondDomain.Window,Samples);
                     ReopenImpacts(FirstDomain.Frame,Earliest,Cross.Key.First);
@@ -726,7 +678,6 @@ public sealed partial class PhysicsDomainRegistry(Func<ReferenceFrameId,bool>IsA
                 }
                 FirstDomain.World.IndexCrossFrameSweeps();
                 Start=Earliest;
-
                 void ConsiderCross(int A,int B,in DeterministicPhysicsWorld.CrossFrameSphereHit Candidate){
                     if(Candidate.Time>Earliest||First>=0&&Candidate.Time==Earliest){return;}
                     Earliest=Candidate.Time;
@@ -736,10 +687,9 @@ public sealed partial class PhysicsDomainRegistry(Func<ReferenceFrameId,bool>IsA
                 }
             }
         }
-
-        void ReopenImpacts(ReferenceFrameId Frame,LogicalScalar Time,ulong? FirstId=null,ulong? SecondId=null){
+        void ReopenImpacts(ReferenceFrameId Frame,LogicalScalar Time,ulong?FirstId=null,ulong?SecondId=null){
             // 進路が変わった物体の過去の接触を再探索する。同時刻の接触は再解決しない。
-            foreach(var (Key,SolvedTime) in Solved){
+            foreach(var(Key,SolvedTime)in Solved){
                 if(SolvedTime>=Time){continue;}
                 if((Key.First==Frame&&(FirstId==null||Key.FirstId==FirstId||Key.FirstId==SecondId))
                     ||(Key.Second==Frame&&(FirstId==null||Key.SecondId==FirstId||Key.SecondId==SecondId))){
@@ -747,9 +697,7 @@ public sealed partial class PhysicsDomainRegistry(Func<ReferenceFrameId,bool>IsA
                 }
             }
         }
-
     }
-
     private void SolveCrossFrameContacts(ReferenceFrameSnapshot Frames,ulong Tick){
         try{
             for(var Index=0;Index<this.DomainOrder.Count-1;Index++){
@@ -778,11 +726,11 @@ public sealed partial class PhysicsDomainRegistry(Func<ReferenceFrameId,bool>IsA
             }
             this.SolveCrossFrameIslands(Tick);
             if(this.TerrainReactionCaptures.Count>0){
-                foreach(var (First,Second,Constraint) in this.CrossFrameConstraints){
+                foreach(var(First,Second,Constraint)in this.CrossFrameConstraints){
                     Second.MutableWorld.CaptureDiscreteTerrainReaction(Frames,First.Frame,Constraint);
                 }
             }
-            foreach(var (First,Second,Pair) in this.CrossFramePositionPairs){
+            foreach(var(First,Second,Pair)in this.CrossFramePositionPairs){
                 var Status=First.MutableWorld.CorrectCrossFramePosition(Second.MutableWorld,Frames,
                     First.Frame,Second.Frame,Tick,Pair,this.CrossFramePositionScratch);
                 if(Status!=PhysicsQueryStatus.Success){
@@ -796,7 +744,6 @@ public sealed partial class PhysicsDomainRegistry(Func<ReferenceFrameId,bool>IsA
             this.CrossFrameConstraints.Clear();
             this.CrossFramePositionPairs.Clear();
         }
-
         void PrepareContacts(PhysicsDomainRuntime First,PhysicsDomainRuntime Second,PhysicsContactCandidatePair Pair){
             var Status=First.MutableWorld.CollectContactsInFirstFrame(Second.MutableWorld,Frames,
                 First.Frame,Second.Frame,Pair,this.CrossFrameContactScratch,false);
@@ -814,7 +761,6 @@ public sealed partial class PhysicsDomainRegistry(Func<ReferenceFrameId,bool>IsA
             this.CrossFrameContactScratch.Clear();
         }
     }
-
     private void SolveCrossFrameIslands(ulong Tick){
         var CrossFrameCount=this.CrossFrameConstraints.Count;
         if(CrossFrameCount==0){return;}
@@ -828,9 +774,9 @@ public sealed partial class PhysicsDomainRegistry(Func<ReferenceFrameId,bool>IsA
                 if(Entry.Constraint.SecondIsDynamic){Join(Entry.Second.Frame,Entry.Constraint.Contact.Pair.Second.StableId,Index);}
             }
             // 局所接触の連鎖を含めて動的剛体を結ぶ。静的な床を共有するだけの剛体は連結しない。
-            foreach(var (Domain,_) in this.DomainOrder){
+            foreach(var(Domain,_)in this.DomainOrder){
                 var World=Domain.MutableWorld;
-                if(!IsLive(Domain)||Domain.OwnsPlaybackTick(Tick)||World.LastCompletedStep is not { } Step||Step.Tick!=Tick){continue;}
+                if(!IsLive(Domain)||Domain.OwnsPlaybackTick(Tick)||World.LastCompletedStep is not{}Step||Step.Tick!=Tick){continue;}
                 for(var ContactIndex=0;ContactIndex<World.LocalFrameContactCount;ContactIndex++){
                     if(!World.TryGetLocalFrameContact(ContactIndex,Step.LastSubstepSeconds,out var Local)){continue;}
                     var Index=CrossFrameCount+this.CoupledLocalContacts.Count;
@@ -882,7 +828,6 @@ public sealed partial class PhysicsDomainRegistry(Func<ReferenceFrameId,bool>IsA
                 this.CrossFrameIslands[Index].Failure=null;
             }
         }
-
         void Join(ReferenceFrameId Frame,ulong StableId,int Index){
             var Key=(Frame,StableId);
             if(this.CrossFrameBodyContacts.TryAdd(Key,Index)){return;}
@@ -890,7 +835,6 @@ public sealed partial class PhysicsDomainRegistry(Func<ReferenceFrameId,bool>IsA
             var Second=Find(Index);
             this.CrossFrameParents[Math.Max(First,Second)]=Math.Min(First,Second);
         }
-
         int Find(int Index){
             while(this.CrossFrameParents[Index]!=Index){
                 var Parent=this.CrossFrameParents[Index];
@@ -899,7 +843,6 @@ public sealed partial class PhysicsDomainRegistry(Func<ReferenceFrameId,bool>IsA
             }
             return Index;
         }
-
         void SolveIsland(int Index){
             var Island=this.CrossFrameIslands[Index];
             var Work=CollectionsMarshal.AsSpan(this.CrossFrameConstraints);
@@ -918,7 +861,6 @@ public sealed partial class PhysicsDomainRegistry(Func<ReferenceFrameId,bool>IsA
             }catch(Exception Error){Island.Failure=ExceptionDispatchInfo.Capture(Error);}
         }
     }
-
     private void ValidateCheckpointPhysicsContinuation(){
         foreach(var Saved in this.PendingBodyContinuations){
             if(!this.SimulatedDomains.TryGetValue(Saved.Frame,out var Domain)||!IsLive(Domain)
@@ -933,7 +875,6 @@ public sealed partial class PhysicsDomainRegistry(Func<ReferenceFrameId,bool>IsA
             }
         }
     }
-
     private void ApplyCheckpointPhysicsContinuation(){
         foreach(var Saved in this.PendingBodyContinuations){
             this.SimulatedDomains[Saved.Frame].MutableWorld.RestoreBodyContinuation(Saved.Entity,Saved.State);
@@ -944,9 +885,8 @@ public sealed partial class PhysicsDomainRegistry(Func<ReferenceFrameId,bool>IsA
         this.PendingBodyContinuations=[];
         this.PendingContactContinuations=[];
     }
-
     private void BeginTerrainReactionCapture(){
-        foreach(var ((Frame,Cell),Route) in this.TerrainReactionRoutes.OrderBy(Entry=>Entry.Key.Frame.Value)
+        foreach(var((Frame,Cell),Route)in this.TerrainReactionRoutes.OrderBy(Entry=>Entry.Key.Frame.Value)
             .ThenBy(Entry=>Entry.Key.Cell.Id).ThenBy(Entry=>Entry.Key.Cell.Generation)){
             if(!this.SimulatedDomains.TryGetValue(Frame,out var Source)){continue;}
             if(!this.SimulatedDomains.TryGetValue(Route.ReceiverFrame,out var Target)){
@@ -977,11 +917,8 @@ public sealed partial class PhysicsDomainRegistry(Func<ReferenceFrameId,bool>IsA
             }
             this.TerrainReactionCaptures.Add(new(Source,Cell,Route,Rotation.Conjugate(),Receiver.Position));
         }
-
     }
-
     private static bool IsLive(PhysicsDomainRuntime Domain)=>Domain.CacheState is PhysicsCachePlaybackState.Stopped or PhysicsCachePlaybackState.HandedOffToRealtime;
-
     private void ApplyTerrainReactions(ulong Tick){
         foreach(var Capture in this.TerrainReactionCaptures){
             var Reaction=Capture.Source.MutableWorld.EndTerrainReactionCapture(Capture.Cell,out var InReceiver);
@@ -1000,7 +937,7 @@ public sealed partial class PhysicsDomainRegistry(Func<ReferenceFrameId,bool>IsA
             Angular+=Logical.Vector3.Cross(Capture.ReceiverStart-Receiver.Position,Linear);
             this.TerrainReactionTotals[Key]=this.TerrainReactionTotals.GetValueOrDefault(Key).Add(new(Linear,Angular));
         }
-        foreach(var ((Frame,Body),Reaction) in this.TerrainReactionTotals.OrderBy(Entry=>Entry.Key.Frame.Value)
+        foreach(var((Frame,Body),Reaction)in this.TerrainReactionTotals.OrderBy(Entry=>Entry.Key.Frame.Value)
             .ThenBy(Entry=>Entry.Key.Body.Id).ThenBy(Entry=>Entry.Key.Body.Generation)){
             var Mass=this.SimulatedDomains[Frame].MutableWorld.ApplyTerrainReaction(Body,Tick,Reaction);
             if(Reaction!=default){this.LastTerrainReactionStorage.Add(new(Tick,Frame,Body,Reaction.Linear,Reaction.Angular));}
@@ -1015,7 +952,7 @@ public sealed partial class PhysicsDomainRegistry(Func<ReferenceFrameId,bool>IsA
         if(!this.IsActiveFrame(Frame)){
             throw new ArgumentException($"The physics reference frame is not active: {Frame}.",nameof(Frame));
         }
-        if(!this.Domains.TryGetValue(Frame,out PhysicsDomainRuntime? Domain)){
+        if(!this.Domains.TryGetValue(Frame,out PhysicsDomainRuntime?Domain)){
             Domain=new PhysicsDomainRuntime(Frame);
             Domain.MutableWorld.ConfigureContactWorkers(this.ContactWorkerLimit);
             if(this.CaptureSpherePrecision){Domain.MutableWorld.EnableSpherePrecisionCapture();}
@@ -1030,12 +967,11 @@ public sealed partial class PhysicsDomainRegistry(Func<ReferenceFrameId,bool>IsA
         return Domain;
     }
     public void Dispose(){
-        if(this.Disposed){ return; }
+        if(this.Disposed){return;}
         this.Disposed=true;
-        try {
-            foreach(PhysicsDomainRuntime Domain in this.Domains.Values){ Domain.Dispose(); }
-        }
-        finally {
+        try{
+            foreach(PhysicsDomainRuntime Domain in this.Domains.Values){Domain.Dispose();}
+        }finally{
             this.Domains.Clear();
             this.FrameSubsteps.Clear();
             this.SimulatedDomains.Clear();

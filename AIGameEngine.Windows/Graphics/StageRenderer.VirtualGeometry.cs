@@ -25,7 +25,7 @@ namespace AIGameEngine.Windows.Graphics;
 /// 7 = u2 遮蔽の一覧、8 = u3 1 パス目と 2 パス目の引数、9 = 記述子の表 t3（Hi-Z）、10 = t4 準備済みの印、11 = u4 知らせ。
 /// 主パスの遮蔽（M0131 単位 2）は StageRenderer.Occlusion.cs、ページの出し入れ（単位 4）は StageRenderer.VirtualGeometryStreaming.cs。
 /// </summary>
-public sealed unsafe partial class StageRenderer {
+public sealed unsafe partial class StageRenderer{
     internal const string VirtualGeometryArtifactFileName="VirtualGeometry.cgeshaderartifact";
     /// <summary>主パスのルートシグネチャで、仮想ジオメトリの頂点（t22）を置く引数の番号。t23 索引、t24 塊、t25 描く塊の番号が続く。</summary>
     private const uint VirtualGeometryVerticesRootParameter=13;
@@ -38,13 +38,13 @@ public sealed unsafe partial class StageRenderer {
     /// 三角形の下限（画素、M0130 単位 6）。三角形の大きさが画面でこれ以下になったまとまりは、誤差が大きくても細かくしない。0 なら使わない。
     /// 物体の向きの法線マップを持つメッシュにだけ掛ける（細かい陰影は法線マップが持つ）。既定の 16 画素は計測で決めた（M0130 の記録）。
     /// </summary>
-    internal float VirtualGeometryTriangleFloorPixels { get;set; }=16f;
+    internal float VirtualGeometryTriangleFloorPixels{get;set;}=16f;
     /// <summary>試験用: 法線マップの無いメッシュにも下限を掛ける（下限だけの劣化を測るため）。</summary>
-    internal bool VirtualGeometryTriangleFloorWithoutNormalMapForTesting { get;set; }
+    internal bool VirtualGeometryTriangleFloorWithoutNormalMapForTesting{get;set;}
     /// <summary>これより近い距離は、この距離として画素数を求める（カメラの中に入った塊の画素数を無限大にしない）。</summary>
     private const float VirtualGeometryMinimumDistanceMeters=0.01f;
     private const uint VirtualGeometryThreadGroupSize=64;
-    private struct VirtualGeometryMeshBuffers {
+    private struct VirtualGeometryMeshBuffers{
         /// <summary>頂点の区画の置き場（CPU から書ける、置いたページだけ中身がある）。</summary>
         public ID3D12Resource*Vertices;
         public byte*MappedVertices;
@@ -82,7 +82,7 @@ public sealed unsafe partial class StageRenderer {
     }
     /// <summary>まだ材質のテクスチャの配列へ置いていない、物体の向きの法線マップ（メッシュの番号ごと）。</summary>
     private readonly Dictionary<int,RenderTextureResource>PendingVirtualGeometryNormalMaps=[];
-    private struct VirtualGeometryObjectBuffers {
+    private struct VirtualGeometryObjectBuffers{
         public ID3D12Resource*VisibleClusters;
         public ID3D12Resource*DrawArguments;
         /// <summary>遮蔽の一覧: 塊の数ずつ、見えた印（前のフレームで主パスに写った塊が 1）、1 パス目の番号、2 パス目の番号。</summary>
@@ -103,10 +103,10 @@ public sealed unsafe partial class StageRenderer {
     private ID3D12RootSignature*VirtualGeometrySelectionRootSignature;
     private ID3D12PipelineState*VirtualGeometrySelectionPipeline;
     /// <summary>試験用: 最後のフレームで、間接描画で描いた物体の数。</summary>
-    internal int VirtualGeometryObjectsDrawnLastFrameForTesting { get;private set; }
+    internal int VirtualGeometryObjectsDrawnLastFrameForTesting{get;private set;}
     /// <summary>メッシュの番号 <paramref name="MeshIndex"/> に仮想ジオメトリを置く（無ければ何もしない）。メッシュを作るときに呼ぶ。</summary>
     private void SetVirtualGeometryMesh(int MeshIndex,StageVirtualGeometryCreateInfo?Info){
-        if(Info is null){ return; }
+        if(Info is null){return;}
         if(Info.Vertices.Length==0||Info.Indices.Length==0||Info.Clusters.Length==0||Info.Groups.Length==0){
             throw new ArgumentException("A virtual geometry mesh needs vertices, indices, clusters and groups.",nameof(Info));
         }
@@ -117,7 +117,7 @@ public sealed unsafe partial class StageRenderer {
             }
         }
         // まとまりの数は塊の数以下（どのまとまりも 1 つ以上の塊を作る）。知らせはまとまりの番号を塊の数の幅で並べる。
-        if(Info.Groups.Length>Info.Clusters.Length){ throw new ArgumentException("A virtual geometry mesh has more groups than clusters.",nameof(Info)); }
+        if(Info.Groups.Length>Info.Clusters.Length){throw new ArgumentException("A virtual geometry mesh has more groups than clusters.",nameof(Info));}
         // 塊ごとに頂点と索引を持つ置き場の形にする（索引が頂点の外を指せば、ここで断る）。置き場は選択を初めて動かすときに作る。
         var Layout=VirtualGeometrySlotLayout.Create(Info);
         if(this.VirtualGeometryMeshes.Length<=MeshIndex){
@@ -133,15 +133,15 @@ public sealed unsafe partial class StageRenderer {
         };
         List<uint>Proxy=[];
         for(var Index=0;Index<Info.Clusters.Length;Index++){
-            if(Info.Clusters[Index].ParentGroup<0){ Proxy.Add((uint)Index); }
+            if(Info.Clusters[Index].ParentGroup<0){Proxy.Add((uint)Index);}
         }
-        if(Proxy.Count==0){ throw new ArgumentException("A virtual geometry mesh needs at least one root cluster.",nameof(Info)); }
-        D3D12_DRAW_ARGUMENTS ProxyArguments=new(){ VertexCountPerInstance=StageVirtualGeometryCreateInfo.MaxTrianglesPerCluster*3,InstanceCount=(uint)Proxy.Count };
+        if(Proxy.Count==0){throw new ArgumentException("A virtual geometry mesh needs at least one root cluster.",nameof(Info));}
+        D3D12_DRAW_ARGUMENTS ProxyArguments=new(){VertexCountPerInstance=StageVirtualGeometryCreateInfo.MaxTrianglesPerCluster*3,InstanceCount=(uint)Proxy.Count};
         this.VirtualGeometryMeshes[MeshIndex].ProxyClusters=this.CreateFilledUploadBuffer<uint>(Proxy.ToArray(),"creating virtual geometry proxy clusters");
         this.VirtualGeometryMeshes[MeshIndex].ProxyArguments=this.CreateFilledUploadBuffer<D3D12_DRAW_ARGUMENTS>(new ReadOnlySpan<D3D12_DRAW_ARGUMENTS>(&ProxyArguments,1),"creating virtual geometry proxy arguments");
-        if(Info.ObjectNormalMap is{ }NormalMap){
+        if(Info.ObjectNormalMap is{}NormalMap){
             this.PendingVirtualGeometryNormalMaps[MeshIndex]=NormalMap;
-            if(this.SrvHeap!=null){ this.PlaceVirtualGeometryNormalMaps(); }
+            if(this.SrvHeap!=null){this.PlaceVirtualGeometryNormalMaps();}
         }
     }
     /// <summary>
@@ -149,7 +149,7 @@ public sealed unsafe partial class StageRenderer {
     /// テクスチャは次のフレームの最初に送られる。
     /// </summary>
     private void PlaceVirtualGeometryNormalMaps(){
-        foreach(var (MeshIndex,NormalMap) in this.PendingVirtualGeometryNormalMaps){
+        foreach(var(MeshIndex,NormalMap)in this.PendingVirtualGeometryNormalMaps){
             var View=this.GetOrAddMaterialTextureView((nint)this.GetOrCreateMaterialTexture(NormalMap,RenderTextureColorSpace.Linear),Srgb:false);
             this.VirtualGeometryMeshes[MeshIndex].ObjectNormalMap=View+1;
         }
@@ -181,7 +181,7 @@ public sealed unsafe partial class StageRenderer {
     private ID3D12Resource*CreateFilledUploadBuffer<T>(ReadOnlySpan<T>Values,string Context)where T:unmanaged{
         var Size=checked((uint)(Values.Length*sizeof(T)));
         this.CreateUploadBuffer(Size,out var Resource,out var Mapped,Context);
-        fixed(T*Source=Values){ System.Buffer.MemoryCopy(Source,Mapped,Size,Size); }
+        fixed(T*Source=Values){System.Buffer.MemoryCopy(Source,Mapped,Size,Size);}
         Resource->Unmap(0,null);
         return Resource;
     }
@@ -195,7 +195,7 @@ public sealed unsafe partial class StageRenderer {
     }
     /// <summary><paramref name="Desc"/> の仮想ジオメトリの版の PSO。版が無い（観察者の表示など）か、選択をまだ作っていなければ null（その描画は元のメッシュで描く）。</summary>
     private StagePipelineDesc?VirtualGeometryPipelineFor(in StagePipelineDesc Desc){
-        if(this.VirtualGeometrySelectionPipeline==null){ return null; }
+        if(this.VirtualGeometrySelectionPipeline==null){return null;}
         return StagePipelines.VirtualGeometry(Desc);
     }
     /// <summary>
@@ -204,14 +204,14 @@ public sealed unsafe partial class StageRenderer {
     /// </summary>
     private void RecordVirtualGeometrySelection(ref FrameRecording Recording){
         this.VirtualGeometryObjectsDrawnLastFrameForTesting=0;
-        if(this.VirtualGeometryMeshes.Length==0||StagePipelines.VirtualGeometry(Recording.MainPipelineDesc) is null){
+        if(this.VirtualGeometryMeshes.Length==0||StagePipelines.VirtualGeometry(Recording.MainPipelineDesc)is null){
             this.ClearVirtualGeometrySelection();
             return;
         }
         this.EnsureVirtualGeometryPipeline();
         // 置き場はメッシュごとに、選択を初めて動かすときに作る（代理メッシュを描く Lumen のカードなども、この後に置き場を読む）。
         for(var MeshIndex=0;MeshIndex<this.VirtualGeometryMeshes.Length;MeshIndex++){
-            if(this.MeshHasVirtualGeometry(MeshIndex)){ this.EnsureVirtualGeometryPool(ref this.VirtualGeometryMeshes[MeshIndex]); }
+            if(this.MeshHasVirtualGeometry(MeshIndex)){this.EnsureVirtualGeometryPool(ref this.VirtualGeometryMeshes[MeshIndex]);}
         }
         if(this.VirtualGeometryObjects.Length<this.ObjectCount){
             Array.Resize(ref this.VirtualGeometryObjects,this.ObjectCount);
@@ -221,7 +221,7 @@ public sealed unsafe partial class StageRenderer {
             ref var Object=ref this.VirtualGeometryObjects[ObjectIndex];
             Object.Selected=false;
             var MeshIndex=this.ObjectMeshIndices[ObjectIndex];
-            if(!this.ObjectActive[ObjectIndex]||this.ObjectHiddenFromView[ObjectIndex]||!this.MeshHasVirtualGeometry(MeshIndex)){ continue; }
+            if(!this.ObjectActive[ObjectIndex]||this.ObjectHiddenFromView[ObjectIndex]||!this.MeshHasVirtualGeometry(MeshIndex)){continue;}
             var Clusters=this.VirtualGeometryMeshes[MeshIndex].ClusterCount;
             if(Object.VisibleClusters==null||Object.MeshIndex!=MeshIndex||Object.Capacity<Clusters){
                 this.Retire(Object.VisibleClusters);
@@ -242,11 +242,11 @@ public sealed unsafe partial class StageRenderer {
             Object.Selected=true;
             Count++;
         }
-        if(Count==0){ return; }
+        if(Count==0){return;}
         // 選ぶ物体が使うメッシュごとに、ページを出し入れし、準備済みの印を書き、知らせを 0 に戻す。
         var Streamed=new bool[this.VirtualGeometryMeshes.Length];
         foreach(ref var Object in this.VirtualGeometryObjects.AsSpan(0,this.ObjectCount)){
-            if(!Object.Selected||Streamed[Object.MeshIndex]){ continue; }
+            if(!Object.Selected||Streamed[Object.MeshIndex]){continue;}
             Streamed[Object.MeshIndex]=true;
             this.UpdateVirtualGeometryStreaming(ref this.VirtualGeometryMeshes[Object.MeshIndex]);
         }
@@ -255,7 +255,7 @@ public sealed unsafe partial class StageRenderer {
         // 1. 引数を写し先に、番号の一覧を書き込み先にする。
         var Written=0;
         foreach(ref var Object in this.VirtualGeometryObjects.AsSpan(0,this.ObjectCount)){
-            if(!Object.Selected){ continue; }
+            if(!Object.Selected){continue;}
             Barriers[Written++]=D3D12_RESOURCE_BARRIER.InitTransition(Object.DrawArguments,Object.Fresh?D3D12_RESOURCE_STATE_COMMON:D3D12_RESOURCE_STATE_INDIRECT_ARGUMENT,D3D12_RESOURCE_STATE_COPY_DEST);
             Barriers[Written++]=D3D12_RESOURCE_BARRIER.InitTransition(Object.VisibleClusters,Object.Fresh?D3D12_RESOURCE_STATE_COMMON:D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE,D3D12_RESOURCE_STATE_UNORDERED_ACCESS);
             Barriers[Written++]=D3D12_RESOURCE_BARRIER.InitTransition(Object.PassArguments,Object.Fresh?D3D12_RESOURCE_STATE_COMMON:D3D12_RESOURCE_STATE_INDIRECT_ARGUMENT,D3D12_RESOURCE_STATE_COPY_DEST);
@@ -266,7 +266,7 @@ public sealed unsafe partial class StageRenderer {
         // 2. 引数を「塊 1 つ分の頂点、描く数 0」に戻す。
         Written=0;
         foreach(ref var Object in this.VirtualGeometryObjects.AsSpan(0,this.ObjectCount)){
-            if(!Object.Selected){ continue; }
+            if(!Object.Selected){continue;}
             this.CommandList->CopyBufferRegion(Object.DrawArguments,0,this.VirtualGeometryArgumentTemplate,0,(ulong)sizeof(D3D12_DRAW_ARGUMENTS));
             this.CommandList->CopyBufferRegion(Object.PassArguments,0,this.VirtualGeometryArgumentTemplate,0,(ulong)sizeof(D3D12_DRAW_ARGUMENTS));
             this.CommandList->CopyBufferRegion(Object.PassArguments,(ulong)sizeof(D3D12_DRAW_ARGUMENTS),this.VirtualGeometryArgumentTemplate,0,(ulong)sizeof(D3D12_DRAW_ARGUMENTS));
@@ -279,12 +279,12 @@ public sealed unsafe partial class StageRenderer {
         this.CommandList->SetPipelineState(this.VirtualGeometrySelectionPipeline);
         var Flags=this.VirtualGeometryOcclusionThisFrame?StageVirtualGeometrySelectionFlags.Occlusion:StageVirtualGeometrySelectionFlags.None;
         for(var ObjectIndex=0;ObjectIndex<this.ObjectCount;ObjectIndex++){
-            if(!this.VirtualGeometryObjects[ObjectIndex].Selected){ continue; }
+            if(!this.VirtualGeometryObjects[ObjectIndex].Selected){continue;}
             this.DispatchVirtualGeometry(ObjectIndex,Flags);
         }
         // 4. 知らせを読み戻しの輪へ写し、主パスの頂点シェーダーと間接描画が読める状態にする。
         for(var MeshIndex=0;MeshIndex<Streamed.Length;MeshIndex++){
-            if(Streamed[MeshIndex]){ this.CopyVirtualGeometryFeedback(ref this.VirtualGeometryMeshes[MeshIndex]); }
+            if(Streamed[MeshIndex]){this.CopyVirtualGeometryFeedback(ref this.VirtualGeometryMeshes[MeshIndex]);}
         }
         this.TransitionVirtualGeometryBuffers(D3D12_RESOURCE_STATE_UNORDERED_ACCESS,D3D12_RESOURCE_STATE_UNORDERED_ACCESS,D3D12_RESOURCE_STATE_INDIRECT_ARGUMENT,D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE);
         this.CommandList->SetPipelineState(Recording.MainPipeline);
@@ -326,7 +326,7 @@ public sealed unsafe partial class StageRenderer {
         var Barriers=new D3D12_RESOURCE_BARRIER[this.ObjectCount*4];
         var Written=0;
         foreach(ref var Object in this.VirtualGeometryObjects.AsSpan(0,Math.Min(this.ObjectCount,this.VirtualGeometryObjects.Length))){
-            if(!Object.Selected){ continue; }
+            if(!Object.Selected){continue;}
             Barriers[Written++]=D3D12_RESOURCE_BARRIER.InitTransition(Object.DrawArguments,ArgumentsBefore,ArgumentsAfter);
             Barriers[Written++]=D3D12_RESOURCE_BARRIER.InitTransition(Object.PassArguments,ArgumentsBefore,ArgumentsAfter);
             Barriers[Written++]=D3D12_RESOURCE_BARRIER.InitTransition(Object.VisibleClusters,ListsBefore,ListsAfter);
@@ -335,12 +335,12 @@ public sealed unsafe partial class StageRenderer {
         this.ResourceBarriers(Barriers,Written);
     }
     private void ClearVirtualGeometrySelection(){
-        foreach(ref var Object in this.VirtualGeometryObjects.AsSpan()){ Object.Selected=false; }
+        foreach(ref var Object in this.VirtualGeometryObjects.AsSpan()){Object.Selected=false;}
         this.VirtualGeometryOcclusionThisFrame=false;
     }
     private void ResourceBarriers(D3D12_RESOURCE_BARRIER[]Barriers,int Count){
-        if(Count==0){ return; }
-        fixed(D3D12_RESOURCE_BARRIER*First=Barriers){ this.CommandList->ResourceBarrier((uint)Count,First); }
+        if(Count==0){return;}
+        fixed(D3D12_RESOURCE_BARRIER*First=Barriers){this.CommandList->ResourceBarrier((uint)Count,First);}
     }
     /// <summary>物体 <paramref name="ObjectIndex"/> をこのフレームの主パスで間接描画するか（塊を選んだか）。</summary>
     private bool DrawsWithVirtualGeometry(int ObjectIndex)=>(uint)ObjectIndex<(uint)this.VirtualGeometryObjects.Length&&this.VirtualGeometryObjects[ObjectIndex].Selected;
@@ -354,11 +354,11 @@ public sealed unsafe partial class StageRenderer {
     /// 1 つでも描いたら <paramref name="Desc"/> の PSO に戻して終わる。描いた物体の数を返す。ルートシグネチャ・描画先・視点は呼び出し側が設定済みであること。
     /// </summary>
     private int DrawSelectedVirtualGeometry(in StagePipelineDesc Desc,uint RootParameter,Func<int,bool>?Include,StageDrawFlags Flags=StageDrawFlags.None,VirtualGeometryList List=VirtualGeometryList.Selected){
-        if(this.VirtualGeometryPipelineFor(Desc) is not{ }Variant){ return 0; }
+        if(this.VirtualGeometryPipelineFor(Desc)is not{}Variant){return 0;}
         var Drawn=0;
         for(var ObjectIndex=0;ObjectIndex<this.ObjectCount;ObjectIndex++){
-            if(!this.DrawsWithVirtualGeometry(ObjectIndex)||Include is not null&&!Include(ObjectIndex)){ continue; }
-            if(Drawn==0){ this.CommandList->SetPipelineState(this.ResolvePipelineState(Variant)); }
+            if(!this.DrawsWithVirtualGeometry(ObjectIndex)||Include is not null&&!Include(ObjectIndex)){continue;}
+            if(Drawn==0){this.CommandList->SetPipelineState(this.ResolvePipelineState(Variant));}
             ref var Object=ref this.VirtualGeometryObjects[ObjectIndex];
             ref var Mesh=ref this.VirtualGeometryMeshes[Object.MeshIndex];
             this.SetDrawConstants(ObjectIndex,Flags,Mesh.ObjectNormalMap);
@@ -373,7 +373,7 @@ public sealed unsafe partial class StageRenderer {
             this.CommandList->ExecuteIndirect(this.VirtualGeometryCommandSignature,1,Arguments,List==VirtualGeometryList.SecondPass?(ulong)sizeof(D3D12_DRAW_ARGUMENTS):0ul,null,0);
             Drawn++;
         }
-        if(Drawn>0){ this.CommandList->SetPipelineState(this.ResolvePipelineState(Desc)); }
+        if(Drawn>0){this.CommandList->SetPipelineState(this.ResolvePipelineState(Desc));}
         return Drawn;
     }
     /// <summary>
@@ -382,8 +382,8 @@ public sealed unsafe partial class StageRenderer {
     /// </summary>
     private bool DrawVirtualGeometryProxy(int ObjectIndex,in StagePipelineDesc Desc,uint RootParameter,StageDrawFlags Flags){
         var MeshIndex=this.ObjectMeshIndices[ObjectIndex];
-        if(!this.MeshHasVirtualGeometry(MeshIndex)){ return false; }
-        if(this.VirtualGeometryPipelineFor(Desc) is not{ }Variant){ return false; }
+        if(!this.MeshHasVirtualGeometry(MeshIndex)){return false;}
+        if(this.VirtualGeometryPipelineFor(Desc)is not{}Variant){return false;}
         ref var Mesh=ref this.VirtualGeometryMeshes[MeshIndex];
         this.CommandList->SetPipelineState(this.ResolvePipelineState(Variant));
         this.SetDrawConstants(ObjectIndex,Flags,Mesh.ObjectNormalMap);
@@ -416,7 +416,7 @@ public sealed unsafe partial class StageRenderer {
     private static float MaximumAxisScale(in Matrix4x4 World)=>MathF.Max(new Vector3(World.M11,World.M12,World.M13).Length(),
         MathF.Max(new Vector3(World.M21,World.M22,World.M23).Length(),new Vector3(World.M31,World.M32,World.M33).Length()));
     private void EnsureVirtualGeometryPipeline(){
-        if(this.VirtualGeometrySelectionPipeline!=null){ return; }
+        if(this.VirtualGeometrySelectionPipeline!=null){return;}
         var ArtifactPath=Path.Combine(Path.GetDirectoryName(this.ShaderArtifactPath)??string.Empty,VirtualGeometryArtifactFileName);
         if(!ShaderArtifactRuntime.TryLoad(ArtifactPath,ShaderArtifactTargetKind.Compute,out var Package,out var Error)||Package is null){
             throw new InvalidDataException($"Virtual geometry requires '{ArtifactPath}': {Error}");
@@ -426,56 +426,56 @@ public sealed unsafe partial class StageRenderer {
         fixed(byte*Code=Bytecode){
             D3D12_COMPUTE_PIPELINE_STATE_DESC Desc=new(){
                 pRootSignature=this.VirtualGeometrySelectionRootSignature,
-                CS=new D3D12_SHADER_BYTECODE { pShaderBytecode=Code,BytecodeLength=(nuint)Bytecode.Length },
+                CS=new D3D12_SHADER_BYTECODE{pShaderBytecode=Code,BytecodeLength=(nuint)Bytecode.Length},
             };
             ID3D12PipelineState*Pipeline;
             D3D12Diagnostics.EnsureSuccess(this.Device!.Device->CreateComputePipelineState(&Desc,__uuidof<ID3D12PipelineState>(),(void**)&Pipeline),
                 "ID3D12Device::CreateComputePipelineState","creating the virtual geometry selection pipeline");
             this.VirtualGeometrySelectionPipeline=Pipeline;
         }
-        D3D12_INDIRECT_ARGUMENT_DESC Argument=new(){ Type=D3D12_INDIRECT_ARGUMENT_TYPE.D3D12_INDIRECT_ARGUMENT_TYPE_DRAW };
-        D3D12_COMMAND_SIGNATURE_DESC SignatureDesc=new(){ ByteStride=(uint)sizeof(D3D12_DRAW_ARGUMENTS),NumArgumentDescs=1,pArgumentDescs=&Argument };
+        D3D12_INDIRECT_ARGUMENT_DESC Argument=new(){Type=D3D12_INDIRECT_ARGUMENT_TYPE.D3D12_INDIRECT_ARGUMENT_TYPE_DRAW};
+        D3D12_COMMAND_SIGNATURE_DESC SignatureDesc=new(){ByteStride=(uint)sizeof(D3D12_DRAW_ARGUMENTS),NumArgumentDescs=1,pArgumentDescs=&Argument};
         ID3D12CommandSignature*CommandSignature;
         D3D12Diagnostics.EnsureSuccess(this.Device.Device->CreateCommandSignature(&SignatureDesc,null,__uuidof<ID3D12CommandSignature>(),(void**)&CommandSignature),
             "ID3D12Device::CreateCommandSignature","creating the virtual geometry draw signature");
         this.VirtualGeometryCommandSignature=CommandSignature;
-        D3D12_DRAW_ARGUMENTS Template=new(){ VertexCountPerInstance=StageVirtualGeometryCreateInfo.MaxTrianglesPerCluster*3,InstanceCount=0,StartVertexLocation=0,StartInstanceLocation=0 };
+        D3D12_DRAW_ARGUMENTS Template=new(){VertexCountPerInstance=StageVirtualGeometryCreateInfo.MaxTrianglesPerCluster*3,InstanceCount=0,StartVertexLocation=0,StartInstanceLocation=0};
         this.VirtualGeometryArgumentTemplate=this.CreateFilledUploadBuffer<D3D12_DRAW_ARGUMENTS>(new ReadOnlySpan<D3D12_DRAW_ARGUMENTS>(&Template,1),"creating the virtual geometry argument template");
     }
     private ID3D12RootSignature*CreateVirtualGeometrySelectionRootSignature(){
         D3D12_ROOT_PARAMETER*Parameters=stackalloc D3D12_ROOT_PARAMETER[12];
-        Parameters[0]=new D3D12_ROOT_PARAMETER { ParameterType=D3D12_ROOT_PARAMETER_TYPE_32BIT_CONSTANTS,ShaderVisibility=D3D12_SHADER_VISIBILITY_ALL };
-        Parameters[0].Constants=new D3D12_ROOT_CONSTANTS { ShaderRegister=0,Num32BitValues=VirtualGeometrySelectionConstantCount };
-        Parameters[1]=new D3D12_ROOT_PARAMETER { ParameterType=D3D12_ROOT_PARAMETER_TYPE_CBV,ShaderVisibility=D3D12_SHADER_VISIBILITY_ALL };
-        Parameters[1].Descriptor=new D3D12_ROOT_DESCRIPTOR { ShaderRegister=1 };
+        Parameters[0]=new D3D12_ROOT_PARAMETER{ParameterType=D3D12_ROOT_PARAMETER_TYPE_32BIT_CONSTANTS,ShaderVisibility=D3D12_SHADER_VISIBILITY_ALL};
+        Parameters[0].Constants=new D3D12_ROOT_CONSTANTS{ShaderRegister=0,Num32BitValues=VirtualGeometrySelectionConstantCount};
+        Parameters[1]=new D3D12_ROOT_PARAMETER{ParameterType=D3D12_ROOT_PARAMETER_TYPE_CBV,ShaderVisibility=D3D12_SHADER_VISIBILITY_ALL};
+        Parameters[1].Descriptor=new D3D12_ROOT_DESCRIPTOR{ShaderRegister=1};
         for(var Register=0u;Register<3;Register++){
-            Parameters[2+Register]=new D3D12_ROOT_PARAMETER { ParameterType=D3D12_ROOT_PARAMETER_TYPE_SRV,ShaderVisibility=D3D12_SHADER_VISIBILITY_ALL };
-            Parameters[2+Register].Descriptor=new D3D12_ROOT_DESCRIPTOR { ShaderRegister=Register };
+            Parameters[2+Register]=new D3D12_ROOT_PARAMETER{ParameterType=D3D12_ROOT_PARAMETER_TYPE_SRV,ShaderVisibility=D3D12_SHADER_VISIBILITY_ALL};
+            Parameters[2+Register].Descriptor=new D3D12_ROOT_DESCRIPTOR{ShaderRegister=Register};
         }
         for(var Register=0u;Register<4;Register++){
-            Parameters[5+Register]=new D3D12_ROOT_PARAMETER { ParameterType=D3D12_ROOT_PARAMETER_TYPE_UAV,ShaderVisibility=D3D12_SHADER_VISIBILITY_ALL };
-            Parameters[5+Register].Descriptor=new D3D12_ROOT_DESCRIPTOR { ShaderRegister=Register };
+            Parameters[5+Register]=new D3D12_ROOT_PARAMETER{ParameterType=D3D12_ROOT_PARAMETER_TYPE_UAV,ShaderVisibility=D3D12_SHADER_VISIBILITY_ALL};
+            Parameters[5+Register].Descriptor=new D3D12_ROOT_DESCRIPTOR{ShaderRegister=Register};
         }
-        D3D12_DESCRIPTOR_RANGE HiZRange=new(){ RangeType=D3D12_DESCRIPTOR_RANGE_TYPE.D3D12_DESCRIPTOR_RANGE_TYPE_SRV,NumDescriptors=1,BaseShaderRegister=3 };
-        Parameters[9]=new D3D12_ROOT_PARAMETER { ParameterType=D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE,ShaderVisibility=D3D12_SHADER_VISIBILITY_ALL };
-        Parameters[9].DescriptorTable=new D3D12_ROOT_DESCRIPTOR_TABLE { NumDescriptorRanges=1,pDescriptorRanges=&HiZRange };
-        Parameters[10]=new D3D12_ROOT_PARAMETER { ParameterType=D3D12_ROOT_PARAMETER_TYPE_SRV,ShaderVisibility=D3D12_SHADER_VISIBILITY_ALL };
-        Parameters[10].Descriptor=new D3D12_ROOT_DESCRIPTOR { ShaderRegister=4 };
-        Parameters[11]=new D3D12_ROOT_PARAMETER { ParameterType=D3D12_ROOT_PARAMETER_TYPE_UAV,ShaderVisibility=D3D12_SHADER_VISIBILITY_ALL };
-        Parameters[11].Descriptor=new D3D12_ROOT_DESCRIPTOR { ShaderRegister=4 };
-        D3D12_ROOT_SIGNATURE_DESC Desc=new(){ NumParameters=12,pParameters=Parameters };
+        D3D12_DESCRIPTOR_RANGE HiZRange=new(){RangeType=D3D12_DESCRIPTOR_RANGE_TYPE.D3D12_DESCRIPTOR_RANGE_TYPE_SRV,NumDescriptors=1,BaseShaderRegister=3};
+        Parameters[9]=new D3D12_ROOT_PARAMETER{ParameterType=D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE,ShaderVisibility=D3D12_SHADER_VISIBILITY_ALL};
+        Parameters[9].DescriptorTable=new D3D12_ROOT_DESCRIPTOR_TABLE{NumDescriptorRanges=1,pDescriptorRanges=&HiZRange};
+        Parameters[10]=new D3D12_ROOT_PARAMETER{ParameterType=D3D12_ROOT_PARAMETER_TYPE_SRV,ShaderVisibility=D3D12_SHADER_VISIBILITY_ALL};
+        Parameters[10].Descriptor=new D3D12_ROOT_DESCRIPTOR{ShaderRegister=4};
+        Parameters[11]=new D3D12_ROOT_PARAMETER{ParameterType=D3D12_ROOT_PARAMETER_TYPE_UAV,ShaderVisibility=D3D12_SHADER_VISIBILITY_ALL};
+        Parameters[11].Descriptor=new D3D12_ROOT_DESCRIPTOR{ShaderRegister=4};
+        D3D12_ROOT_SIGNATURE_DESC Desc=new(){NumParameters=12,pParameters=Parameters};
         ID3DBlob*Signature=null;
         ID3DBlob*Error=null;
-        try {
+        try{
             D3D12Diagnostics.EnsureSuccess(D3D12SerializeRootSignature(&Desc,D3D_ROOT_SIGNATURE_VERSION.D3D_ROOT_SIGNATURE_VERSION_1,&Signature,&Error),
                 "D3D12SerializeRootSignature","serializing the virtual geometry selection root signature");
             ID3D12RootSignature*Result;
             D3D12Diagnostics.EnsureSuccess(this.Device!.Device->CreateRootSignature(0,Signature->GetBufferPointer(),Signature->GetBufferSize(),__uuidof<ID3D12RootSignature>(),(void**)&Result),
                 "ID3D12Device::CreateRootSignature","creating the virtual geometry selection root signature");
             return Result;
-        } finally {
-            if(Signature!=null){ _=Signature->Release(); }
-            if(Error!=null){ _=Error->Release(); }
+        }finally{
+            if(Signature!=null){_=Signature->Release();}
+            if(Error!=null){_=Error->Release();}
         }
     }
     /// <summary>試験用: 物体ごとに、最後のフレームで選んだ塊の数（仮想ジオメトリで描いていない物体は -1）。GPU の完了を待って読む。</summary>
@@ -496,16 +496,16 @@ public sealed unsafe partial class StageRenderer {
     /// <summary>試験用: 物体 <paramref name="ObjectIndex"/> で最後のフレームに選んだ塊の番号。GPU の完了を待って読む。</summary>
     internal int[]ReadVirtualGeometryVisibleClustersForTesting(int ObjectIndex){
         var Count=this.ReadVirtualGeometryClusterCountsForTesting()[ObjectIndex];
-        if(Count<=0){ return []; }
+        if(Count<=0){return[];}
         var Object=this.VirtualGeometryObjects[ObjectIndex];
         var Bytes=GpuBufferReadback.Read(this.Device!,Object.VisibleClusters,(ulong)Object.Capacity*sizeof(uint),D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE);
         var Result=new int[Count];
-        for(var Index=0;Index<Count;Index++){ Result[Index]=BitConverter.ToInt32(Bytes,Index*4); }
+        for(var Index=0;Index<Count;Index++){Result[Index]=BitConverter.ToInt32(Bytes,Index*4);}
         return Result;
     }
     private void ReleaseVirtualGeometry(){
         static void Release(ref ID3D12Resource*Resource){
-            if(Resource!=null){ _=Resource->Release();Resource=null; }
+            if(Resource!=null){_=Resource->Release();Resource=null;}
         }
         foreach(ref var Mesh in this.VirtualGeometryMeshes.AsSpan()){
             Release(ref Mesh.Vertices);
@@ -530,8 +530,8 @@ public sealed unsafe partial class StageRenderer {
         }
         Release(ref this.VirtualGeometryArgumentTemplate);
         Release(ref this.VirtualGeometryOcclusionConstants);
-        if(this.VirtualGeometryCommandSignature!=null){ _=this.VirtualGeometryCommandSignature->Release();this.VirtualGeometryCommandSignature=null; }
-        if(this.VirtualGeometrySelectionPipeline!=null){ _=this.VirtualGeometrySelectionPipeline->Release();this.VirtualGeometrySelectionPipeline=null; }
-        if(this.VirtualGeometrySelectionRootSignature!=null){ _=this.VirtualGeometrySelectionRootSignature->Release();this.VirtualGeometrySelectionRootSignature=null; }
+        if(this.VirtualGeometryCommandSignature!=null){_=this.VirtualGeometryCommandSignature->Release();this.VirtualGeometryCommandSignature=null;}
+        if(this.VirtualGeometrySelectionPipeline!=null){_=this.VirtualGeometrySelectionPipeline->Release();this.VirtualGeometrySelectionPipeline=null;}
+        if(this.VirtualGeometrySelectionRootSignature!=null){_=this.VirtualGeometrySelectionRootSignature->Release();this.VirtualGeometrySelectionRootSignature=null;}
     }
 }

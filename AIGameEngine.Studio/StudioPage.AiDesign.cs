@@ -1,12 +1,9 @@
 using System.Text.Json;
 using AIGameEngine.Authoring;
-
 namespace AIGameEngine.Studio;
-
-public sealed partial class StudioPage {
-    private readonly List<(string Request,string Answer)> AiDesignConversation=[];
-    private string? AiDesignGame;
-
+public sealed partial class StudioPage{
+    private readonly List<(string Request,string Answer)>AiDesignConversation=[];
+    private string?AiDesignGame;
     private async void DiscussAiDesign(object Sender,RoutedEventArgs Args){
         var Request=this.Prompt.Text.Trim();
         if(Request.Length==0||this.AiSceneRequest!=null||this.Reviewing){return;}
@@ -50,7 +47,7 @@ public sealed partial class StudioPage {
             this.AppendAiSceneHistory("AI　"+Answer);
             if(this.Prompt.Text.Trim()==Request){this.Prompt.Text="";}
             this.Status.Text="企画相談の応答を受信しました。";
-        }catch(OperationCanceledException) when(Lifetime.IsCancellationRequested){
+        }catch(OperationCanceledException)when(Lifetime.IsCancellationRequested){
             this.Status.Text="AI の企画相談を取り消しました。";
             this.AppendAiSceneHistory(this.Status.Text);
         }catch(Exception Error){
@@ -61,7 +58,6 @@ public sealed partial class StudioPage {
             this.SetAiRequestButtons(false);
         }
     }
-
     private void SetAiRequestButtons(bool Busy){
         this.ProposeAiSceneButton.IsEnabled=!Busy;
         this.DiscussAiDesignButton.IsEnabled=!Busy;

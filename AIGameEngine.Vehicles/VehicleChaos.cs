@@ -5,7 +5,7 @@ namespace AIGameEngine.Vehicles;
 /// AerodynamicsSystem、VehicleUtility)の式を、<see cref="LogicalScalar"/> で決定的に解く部品(ADR-0078/M0109)。単位は m・kg・s(UE の内部の cm の式は、
 /// 同じ値になるように m へ直した)。
 /// </summary>
-public static class VehicleChaos {
+public static class VehicleChaos{
     public static readonly LogicalScalar Gravity=LogicalScalar.ParseInvariant("9.80665");
     /// <summary>UE の RealWorldConsts::AirDensity(kg/m³)。</summary>
     public static readonly LogicalScalar AirDensity=LogicalScalar.ParseInvariant("1.225");
@@ -27,12 +27,12 @@ public static class VehicleChaos {
     public static LogicalScalar Sqrt(LogicalScalar Value)=>LogicalScalar.TrySquareRoot(Max(Value,LogicalScalar.Zero),out var Result)?Result:throw new OverflowException();
     public static LogicalScalar Atan2(LogicalScalar Y,LogicalScalar X)=>LogicalMath.TryAtan2(Y,X,out var Result)?Result:throw new OverflowException();
     public static void SinCos(LogicalScalar Radians,out LogicalScalar Sin,out LogicalScalar Cos){
-        if(!LogicalMath.TrySinCos(Radians,out Sin,out Cos)){ throw new OverflowException(); }
+        if(!LogicalMath.TrySinCos(Radians,out Sin,out Cos)){throw new OverflowException();}
     }
     /// <summary>UE の FRichCurve::Eval(線形のキー、外側は端の値)。同じ時刻のキーが続くときは後のキーを使う。</summary>
     public static LogicalScalar Evaluate(VehicleCurveKey[]Keys,LogicalScalar Time){
-        if(Keys.Length==0){ return LogicalScalar.Zero; }
-        if(Time<=Keys[0].Time){ return Keys[0].Value; }
+        if(Keys.Length==0){return LogicalScalar.Zero;}
+        if(Time<=Keys[0].Time){return Keys[0].Value;}
         for(var Index=1;Index<Keys.Length;Index++){
             var Next=Keys[Index];
             if(Time<Next.Time){
@@ -48,7 +48,7 @@ public static class VehicleChaos {
         var Result=LogicalScalar.Zero;
         var Found=false;
         foreach(var Key in Keys){
-            if(!Found||Key.Value>Result){ Result=Key.Value; }
+            if(!Found||Key.Value>Result){Result=Key.Value;}
             Found=true;
         }
         return Found&&Result>LogicalScalar.Zero?Result:LogicalScalar.One;
@@ -66,15 +66,14 @@ public static class VehicleChaos {
     }
     /// <summary>UE の FNormalisedGraph::GetValue: 標本を等間隔に並べて直線で補い、最後の点より先は最後の値。</summary>
     public static LogicalScalar NormalisedGraphValue(LogicalScalar[]Samples,LogicalScalar X,LogicalScalar MaximumX,LogicalScalar MaximumY){
-        if(MaximumX<=LogicalScalar.Zero){ return LogicalScalar.Zero; }
+        if(MaximumX<=LogicalScalar.Zero){return LogicalScalar.Zero;}
         var Step=MaximumX/LogicalScalar.FromInt64(Samples.Length-1);
         var Scaled=X/Step;
         var StartIndex=Scaled<LogicalScalar.Zero?0:(int)Math.Min(int.MaxValue,LogicalNumeric.FloorToInt64(Scaled));
         LogicalScalar Value;
         if(StartIndex>=Samples.Length-1){
             Value=Samples[^1];
-        }
-        else {
+        }else{
             var Ramp=(X-LogicalScalar.FromInt64(StartIndex)*Step)/Step;
             Value=Samples[StartIndex]*(LogicalScalar.One-Ramp)+Samples[StartIndex+1]*Ramp;
         }
@@ -82,13 +81,13 @@ public static class VehicleChaos {
     }
     /// <summary>UE の FGraph::EvaluateY: 0 から <paramref name="MaximumX"/> に等間隔に並ぶ標本を直線で補う。外側は端の値。</summary>
     public static LogicalScalar GraphValue(LogicalScalar[]Samples,LogicalScalar X,LogicalScalar MaximumX){
-        if(Samples.Length==0){ return LogicalScalar.Zero; }
-        if(X<=LogicalScalar.Zero||MaximumX<=LogicalScalar.Zero){ return Samples[0]; }
-        if(X>=MaximumX){ return Samples[^1]; }
+        if(Samples.Length==0){return LogicalScalar.Zero;}
+        if(X<=LogicalScalar.Zero||MaximumX<=LogicalScalar.Zero){return Samples[0];}
+        if(X>=MaximumX){return Samples[^1];}
         var Step=MaximumX/LogicalScalar.FromInt64(Samples.Length-1);
         var Scaled=X/Step;
         var StartIndex=(int)LogicalNumeric.FloorToInt64(Scaled);
-        if(StartIndex>=Samples.Length-1){ return Samples[^1]; }
+        if(StartIndex>=Samples.Length-1){return Samples[^1];}
         var Ramp=(X-LogicalScalar.FromInt64(StartIndex)*Step)/Step;
         return Samples[StartIndex]*(LogicalScalar.One-Ramp)+Samples[StartIndex+1]*Ramp;
     }
@@ -105,7 +104,7 @@ public static class VehicleChaos {
         :Value;
     /// <summary>UE の FVehicleUtility::CalculateSlipAngle: 横の速さが 0.05 cm/s を超えるときだけ |atan2(横, 前)| を 0 から π/2 に折り返した角(rad)。</summary>
     public static LogicalScalar SlipAngle(LogicalScalar Lateral,LogicalScalar Longitudinal){
-        if(Abs(Lateral)<=LateralSpeedThreshold){ return LogicalScalar.Zero; }
+        if(Abs(Lateral)<=LateralSpeedThreshold){return LogicalScalar.Zero;}
         var Value=Abs(Atan2(Lateral,Longitudinal));
         return Value>LogicalMath.HalfPi?LogicalMath.Pi-Value:Value;
     }
@@ -117,7 +116,7 @@ public static class VehicleChaos {
     public static LogicalScalar[]SprungMasses(ReadOnlySpan<(LogicalScalar X,LogicalScalar Y)>Positions,LogicalScalar TotalMass){
         var Count=Positions.Length;
         var Masses=new LogicalScalar[Count];
-        if(Count==0){ return Masses; }
+        if(Count==0){return Masses;}
         var Even=TotalMass/LogicalScalar.FromInt64(Count);
         if(Count==1){
             Masses[0]=TotalMass;
@@ -134,12 +133,12 @@ public static class VehicleChaos {
             var Along=(DifferenceX*Positions[0].X+DifferenceY*Positions[0].Y)/Distance;
             Masses[0]=-TotalMass*Along/Distance;
             Masses[1]=TotalMass-Masses[0];
-            if(Masses[0]<LogicalScalar.Zero||Masses[1]<LogicalScalar.Zero){ Masses[0]=Masses[1]=Even; }
+            if(Masses[0]<LogicalScalar.Zero||Masses[1]<LogicalScalar.Zero){Masses[0]=Masses[1]=Even;}
             return Masses;
         }
         // (Lᵀ L) λ = Lᵀ v - 2u、m = (v - L λ) / 2(L の行は (xᵢ, yᵢ, 1)、v = 2 m̄、u = (0, 0, M))。
         LogicalScalar SumX=LogicalScalar.Zero,SumY=LogicalScalar.Zero,XX=LogicalScalar.Zero,YY=LogicalScalar.Zero,XY=LogicalScalar.Zero;
-        foreach(var (X,Y) in Positions){
+        foreach(var(X,Y)in Positions){
             SumX+=X;
             SumY+=Y;
             XX+=X*X;
@@ -165,7 +164,7 @@ public static class VehicleChaos {
     private static bool TrySolve3(LogicalScalar[,]A,LogicalScalar B0,LogicalScalar B1,LogicalScalar B2,out LogicalScalar X0,out LogicalScalar X1,out LogicalScalar X2){
         X0=X1=X2=default;
         var Determinant=Determinant3(A[0,0],A[0,1],A[0,2],A[1,0],A[1,1],A[1,2],A[2,0],A[2,1],A[2,2]);
-        if(Abs(Determinant)<=SmallNumber){ return false; }
+        if(Abs(Determinant)<=SmallNumber){return false;}
         X0=Determinant3(B0,A[0,1],A[0,2],B1,A[1,1],A[1,2],B2,A[2,1],A[2,2])/Determinant;
         X1=Determinant3(A[0,0],B0,A[0,2],A[1,0],B1,A[1,2],A[2,0],B2,A[2,2])/Determinant;
         X2=Determinant3(A[0,0],A[0,1],B0,A[1,0],A[1,1],B1,A[2,0],A[2,1],B2)/Determinant;
@@ -178,14 +177,14 @@ public static class VehicleChaos {
 /// UE の FAckermannSim(SteeringSystem.cpp と SteeringUtility.h): 左右の前輪をつなぐ棒の幾何から、内側と外側の舵角を求める。幾何は UE と同じく cm で解く
 /// (入力の倍率 10 が cm なので、m では同じ角にならない)。
 /// </summary>
-public sealed class VehicleAckermann {
+public sealed class VehicleAckermann{
     private static readonly LogicalScalar InputScaling=LogicalScalar.FromInt64(10);
-    private readonly (LogicalScalar X,LogicalScalar Y)C2;
+    private readonly(LogicalScalar X,LogicalScalar Y)C2;
     private readonly LogicalScalar R1;
     private readonly LogicalScalar R2;
     private readonly LogicalScalar RestAngle;
     /// <summary>入力 1 のときの左右の大きい方の角(度)。</summary>
-    public LogicalScalar MaximumAngle { get; }
+    public LogicalScalar MaximumAngle{get;}
     /// <param name="TrackWidthCentimeters">左右の車輪の間(cm。UE の CalculateWheelLayoutDimensions の Y)。</param>
     /// <param name="WheelBaseCentimeters">前後の車輪の間(cm。同じく X。前後の最大の距離の 2 倍)。</param>
     public VehicleAckermann(LogicalScalar TrackWidthCentimeters,LogicalScalar WheelBaseCentimeters){
@@ -216,7 +215,7 @@ public sealed class VehicleAckermann {
         return this.MaximumAngle.IsZero?LogicalScalar.Zero:Angle*(MaximumSteerDegrees/this.MaximumAngle);
     }
     private LogicalScalar LinkAngle(bool Flip,LogicalScalar Input){
-        if(Flip){ Input=-Input; }
+        if(Flip){Input=-Input;}
         var C2RelativeX=this.C2.X-Input;
         var C2RelativeY=this.C2.Y;
         var Angle=VehicleChaos.Atan2(C2RelativeY,C2RelativeX);
@@ -234,7 +233,7 @@ public sealed class VehicleAckermann {
     }
     private static void IntersectTwoCircles(LogicalScalar R1,LogicalScalar R2,LogicalScalar Distance,out LogicalScalar X,out LogicalScalar Y){
         X=Y=LogicalScalar.Zero;
-        if(Distance>R1+R2||Distance<R1-R2||Distance.IsZero){ return; }
+        if(Distance>R1+R2||Distance<R1-R2||Distance.IsZero){return;}
         var TwoDistance=Distance*LogicalScalar.FromInt64(2);
         var R1Square=R1*R1;
         var DistanceSquare=Distance*Distance;
@@ -246,30 +245,30 @@ public sealed class VehicleAckermann {
 /// <summary>
 /// 1 台の車の <see cref="VehicleSetup"/> と車輪の取り付けから前もって求める値(UE の SetupVehicle・SetupSuspension に当たる)。
 /// </summary>
-public sealed class VehicleTuning {
-    public VehicleSetup Setup { get; }
-    public VehicleWheelMount[]Mounts { get; }
-    public int WheelCount { get; }
-    public VehicleWheelSetup[]Wheels { get; }
-    public bool[]EngineEnabled { get; }
-    public LogicalScalar[]TorqueRatio { get; }
-    public LogicalScalar[]SprungMass { get; }
+public sealed class VehicleTuning{
+    public VehicleSetup Setup{get;}
+    public VehicleWheelMount[]Mounts{get;}
+    public int WheelCount{get;}
+    public VehicleWheelSetup[]Wheels{get;}
+    public bool[]EngineEnabled{get;}
+    public LogicalScalar[]TorqueRatio{get;}
+    public LogicalScalar[]SprungMass{get;}
     /// <summary>ダンパーの係数(N·s/m。UE の ComputeDamping、縮みと伸びで同じ)。</summary>
-    public LogicalScalar[]Damping { get; }
+    public LogicalScalar[]Damping{get;}
     /// <summary>静止の荷重(N。ばね上の質量 × 重力)。</summary>
-    public LogicalScalar[]RestingForce { get; }
+    public LogicalScalar[]RestingForce{get;}
     /// <summary>車輪の回転の慣性(kg·m²。0.5 × 質量 × 半径²)。</summary>
-    public LogicalScalar[]Inertia { get; }
+    public LogicalScalar[]Inertia{get;}
     /// <summary>同じ車軸の左右の組(ロールバー)。</summary>
-    public (int First,int Second)[]Axles { get; }
-    public LogicalScalar[]TorqueSamples { get; }
-    public LogicalScalar[]SteeringSamples { get; }
-    public LogicalScalar SteeringCurveMaximum { get; }
-    public VehicleAckermann Ackermann { get; }
-    public bool HasEngine { get; }
+    public(int First,int Second)[]Axles{get;}
+    public LogicalScalar[]TorqueSamples{get;}
+    public LogicalScalar[]SteeringSamples{get;}
+    public LogicalScalar SteeringCurveMaximum{get;}
+    public VehicleAckermann Ackermann{get;}
+    public bool HasEngine{get;}
     /// <summary>空気抵抗の 0.5 × 面積 × 係数(UE の EffectiveDragConstant)と、ダウンフォースの同じ値。</summary>
-    public LogicalScalar DragConstant { get; }
-    public LogicalScalar DownforceConstant { get; }
+    public LogicalScalar DragConstant{get;}
+    public LogicalScalar DownforceConstant{get;}
     public VehicleTuning(VehicleSetup Setup,VehicleWheelMount[]Mounts){
         this.Setup=Setup;
         this.Mounts=Mounts;
@@ -279,13 +278,13 @@ public sealed class VehicleTuning {
         this.EngineEnabled=new bool[Count];
         this.TorqueRatio=new LogicalScalar[Count];
         this.Inertia=new LogicalScalar[Count];
-        Span<(LogicalScalar X,LogicalScalar Y)>Positions=stackalloc (LogicalScalar,LogicalScalar)[Count];
+        Span<(LogicalScalar X,LogicalScalar Y)>Positions=stackalloc(LogicalScalar,LogicalScalar)[Count];
         LogicalScalar MaximumForward=LogicalScalar.Zero,MaximumSide=LogicalScalar.Zero;
         for(var Index=0;Index<Count;Index++){
             var Mount=Mounts[Index];
             var Wheel=Mount.Axle==VehicleAxle.Front?Setup.FrontWheel:Setup.RearWheel;
             this.Wheels[Index]=Wheel;
-            this.EngineEnabled[Index]=Setup.Differential switch {
+            this.EngineEnabled[Index]=Setup.Differential switch{
                 VehicleDifferential.AllWheelDrive=>true,
                 VehicleDifferential.FrontWheelDrive=>Mount.Axle==VehicleAxle.Front,
                 VehicleDifferential.RearWheelDrive=>Mount.Axle==VehicleAxle.Rear,
@@ -299,16 +298,15 @@ public sealed class VehicleTuning {
         }
         var Driven=this.EngineEnabled.Count(static Enabled=>Enabled);
         for(var Index=0;Index<Count;Index++){
-            if(!this.EngineEnabled[Index]){ continue; }
+            if(!this.EngineEnabled[Index]){continue;}
             // UE の GetTorqueRatioForWheel: 四輪駆動は前後の配分を車軸の車輪の数で割り、二輪駆動は駆動輪の数で割る。
             if(Setup.Differential==VehicleDifferential.AllWheelDrive){
                 var Axle=this.Mounts[Index].Axle;
                 var OnAxle=0;
-                for(var Other=0;Other<Count;Other++){ if(this.Mounts[Other].Axle==Axle){ OnAxle++; } }
+                for(var Other=0;Other<Count;Other++){if(this.Mounts[Other].Axle==Axle){OnAxle++;}}
                 var Split=Axle==VehicleAxle.Front?LogicalScalar.One-Setup.FrontRearSplit:Setup.FrontRearSplit;
                 this.TorqueRatio[Index]=Split/LogicalScalar.FromInt64(OnAxle);
-            }
-            else {
+            }else{
                 this.TorqueRatio[Index]=LogicalScalar.One/LogicalScalar.FromInt64(Driven);
             }
         }
@@ -327,12 +325,12 @@ public sealed class VehicleTuning {
             var Second=-1;
             var OnAxle=0;
             for(var Index=0;Index<Count;Index++){
-                if(this.Mounts[Index].Axle!=Axle){ continue; }
+                if(this.Mounts[Index].Axle!=Axle){continue;}
                 OnAxle++;
-                if(First<0){ First=Index; } else if(Second<0){ Second=Index; }
+                if(First<0){First=Index;}else if(Second<0){Second=Index;}
             }
             // UE のロールバーは車輪が 2 つの車軸だけ。
-            if(OnAxle==2){ Axles.Add((First,Second)); }
+            if(OnAxle==2){Axles.Add((First,Second));}
         }
         this.Axles=[.. Axles];
         this.HasEngine=Setup.Engine.TorqueCurve.Length>0;
@@ -349,7 +347,7 @@ public sealed class VehicleTuning {
     /// <summary>UE の FSimpleEngineSim::GetTorqueFromRPM(アイドルから最大の回転数に丸め、最大の回転数ちょうどなら 0)。</summary>
     public LogicalScalar EngineTorqueAt(LogicalScalar Rpm){
         var Engine=this.Setup.Engine;
-        if(VehicleChaos.Abs(Rpm-Engine.MaxRpm)<LogicalScalar.One||Engine.MaxRpm.IsZero){ return LogicalScalar.Zero; }
+        if(VehicleChaos.Abs(Rpm-Engine.MaxRpm)<LogicalScalar.One||Engine.MaxRpm.IsZero){return LogicalScalar.Zero;}
         Rpm=VehicleChaos.Clamp(Rpm,Engine.IdleRpm,Engine.MaxRpm);
         return VehicleChaos.NormalisedGraphValue(this.TorqueSamples,Rpm,Engine.MaxRpm,Engine.MaxTorque);
     }
@@ -357,8 +355,8 @@ public sealed class VehicleTuning {
     public LogicalScalar GearRatio(int Gear){
         var Transmission=this.Setup.Transmission;
         Gear=Math.Clamp(Gear,-Transmission.ReverseGearRatios.Length,Transmission.ForwardGearRatios.Length);
-        if(Gear>0){ return Transmission.ForwardGearRatios[Gear-1]*Transmission.FinalRatio; }
-        if(Gear<0){ return -(Transmission.ReverseGearRatios[-Gear-1]*Transmission.FinalRatio); }
+        if(Gear>0){return Transmission.ForwardGearRatios[Gear-1]*Transmission.FinalRatio;}
+        if(Gear<0){return-(Transmission.ReverseGearRatios[-Gear-1]*Transmission.FinalRatio);}
         return LogicalScalar.Zero;
     }
     /// <summary>UE の速さによるハンドルの効き(横軸はマイル毎時)。</summary>
@@ -368,7 +366,7 @@ public sealed class VehicleTuning {
     /// </summary>
     public LogicalScalar WheelSteeringAngle(int Wheel,LogicalScalar Input){
         var Setup=this.Wheels[Wheel];
-        if(!Setup.AffectedBySteering){ return LogicalScalar.Zero; }
+        if(!Setup.AffectedBySteering){return LogicalScalar.Zero;}
         var Maximum=Setup.MaxSteerAngleDegrees;
         var WheelSide=-this.Mounts[Wheel].Position.R;
         switch(this.Setup.Steering.Type){

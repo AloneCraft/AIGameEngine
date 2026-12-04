@@ -1,5 +1,4 @@
 namespace AIGameEngine.Entities;
-
 /// <summary>
 /// 親子関係を表す汎用Component(Unity DOTSの<c>Unity.Transforms.Parent</c>と同じ位置づけ)。
 /// このECS自体はHierarchy/親子の概念を持たないため、Source GeneratorがScene DSLの
@@ -13,17 +12,16 @@ namespace AIGameEngine.Entities;
 /// </para>
 /// </summary>
 [EcsSnapshotTransient]
-public struct Parent {
+public struct Parent{
     public Entity Value;
 }
-
 /// <summary>
 /// 親Entityが持つComponent <typeparamref name="T"/>の読み取り専用の写し(ADR-0077)。
 /// Systemの引数に<c>in Parent&lt;T&gt;</c>と書くと、生成されたループが子EntityのParentから親を引き、
 /// 親が生きていて<typeparamref name="T"/>を持つときだけ呼ぶ。親が死んでいる、または<typeparamref name="T"/>を
 /// 持たない子はスキップされる(既定値を渡さない)。値は呼び出しごとのコピーなので、親へ書き戻すことはできない。
 /// </summary>
-public readonly struct Parent<T>(Entity Entity,T Value) where T:struct {
+public readonly struct Parent<T>(Entity Entity,T Value)where T:struct{
     /// <summary>親Entity本人。親の別のComponentを<c>World.TryGetComponent</c>で読むときに使う。</summary>
     public readonly Entity Entity=Entity;
     public readonly T Value=Value;

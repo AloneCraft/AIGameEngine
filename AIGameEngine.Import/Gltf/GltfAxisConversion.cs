@@ -1,20 +1,17 @@
 using System.Numerics;
 using AIGameEngine.Engine.Core.Spatial;
 using AIGameEngine.Engine.Core.Spatial.Conventions;
-
 namespace AIGameEngine.Import.Gltf;
-
 /// <summary>
 /// glTF ファイル空間のデータ（<see cref="GltfCoordinateConvention"/>：右手系、Y-up）を、Import 境界でこのエンジンの固定規約 <see cref="UnityCoordinateConvention"/>（左手系、Y-up）へ変換する。規則は Docs/Decisions/ADR-0027-Gltf-Fbx-Import-Axis-Conversion.md に従う。<see cref="GltfImporter.ImportScene"/> が返すもの（メッシュローカルの頂点データとノードごとのワールド変換）は、このプロジェクトを出る時点ですでにエンジン空間にある。ほとんどの利用側（<c>StageRenderer</c> など）は glTF 独自の規約を知る必要がない。
 /// <c>UserGameProject.SceneLoader</c> も正当な第 2 の呼び出し元であるため、internal ではなく public とする。<c>scene_meta.json</c> の PlayerStart は <c>tools/UnrealExport/export_lvl_firstperson.py</c> が独自の UE-&gt;glTF 変換で glTF 空間に書き込む。そのため <see cref="GltfImporter"/> を経由しなくても、ここで同じ glTF-&gt;engine 変換を適用する必要がある。従来の単一プリミティブ用 <see cref="GltfImporter.Import(string)"/> プレビュー経路では使わない（対象外。ADR-0027 の「対象外」を参照）。
 /// </summary>
-public static class GltfAxisConversion {
+public static class GltfAxisConversion{
     /// <summary>glTF空間の点または方向を1つエンジン空間へ変換する。ここではどちらも単純な線形写像で、別扱いする平行移動成分はない。固定された2つの規約の間ではZの符号反転だけでよい。</summary>
     public static Vector3 ConvertVector(Vector3 GltfSpaceValue){
         RufVector Ruf=Spatial<GltfCoordinateConvention>.FromXyz((XyzVector)GltfSpaceValue);
         return(Vector3)Spatial<UnityCoordinateConvention>.ToXyz(Ruf);
     }
-
     /// <summary>
     /// glTF接線（xyz=接線方向、w=従接線の符号）をエンジン空間へ変換する。xyz部分は通常の方向と同様に変換する。
     /// 単一軸のミラーは行列式が-1となり、<c>bitangent = cross(normal, tangent) * w</c>の関係における向きが反転するため、
@@ -25,7 +22,6 @@ public static class GltfAxisConversion {
         Vector3 Converted=ConvertVector(new Vector3(GltfSpaceTangent.X,GltfSpaceTangent.Y,GltfSpaceTangent.Z));
         return new Vector4(Converted,-GltfSpaceTangent.W);
     }
-
     /// <summary>
     /// glTF空間のワールド変換（平行移動／回転／スケール）をエンジン空間へ変換する。
     /// 平行移動は点として変換し（<see cref="ConvertVector"/>）、単一軸ミラーでもスケールの大きさは変わらないため、そのまま使う。
@@ -40,26 +36,20 @@ public static class GltfAxisConversion {
             // 最善努力でのフォールバックである。
             return GltfSpaceWorldTransform;
         }
-
         Vector3 ConvertedTranslation=ConvertVector(Translation);
         Quaternion ConvertedRotation=MirrorRotationAroundZ(Rotation);
-
         RufVector TranslationRuf=new(ConvertedTranslation.X,ConvertedTranslation.Y,ConvertedTranslation.Z);
         RufQuaternion RotationRuf=new(ConvertedRotation.X,ConvertedRotation.Y,ConvertedRotation.Z,ConvertedRotation.W);
         RufVector ScaleRuf=new(Scale.X,Scale.Y,Scale.Z);
-
         return StandardTransformConvention.Compose(TranslationRuf,RotationRuf,ScaleRuf);
     }
-
     /// <summary>glTF空間の回転を変換する。<c>C = diag(1, 1, -1)</c>に対してミラー<c>C * R * C</c>を適用する。角度を保ち、軸を(-x, -y, z)へ写す。</summary>
     public static Quaternion ConvertRotation(Quaternion GltfSpaceRotation)=>new(-GltfSpaceRotation.X,-GltfSpaceRotation.Y,GltfSpaceRotation.Z,GltfSpaceRotation.W);
-
     /// <summary>行ベクトル規約でのglTF空間アフィン行列を、逆バインド行列など分解できないものも含めて<c>C * M * C</c>で変換する。</summary>
     public static Matrix4x4 ConvertMatrix(Matrix4x4 GltfSpaceMatrix){
         var C=Matrix4x4.CreateScale(1f,1f,-1f);
         return C*GltfSpaceMatrix*C;
     }
-
     /// <summary>
     /// 単一軸の位置ミラーで反転する各三角形の向きを保つため、2つのインデックスを入れ替える（GltfAxisConversion.FlipTriangleWindingと同じ）。現在はすべての利用側で裏面
     /// カリングを無効にしているため表示に影響しないが、将来設定を変えた場合も巻き順を正しく保ち、既に反転した接線／法線データとも三角形の向きを一致させる。
@@ -69,7 +59,6 @@ public static class GltfAxisConversion {
             (Indices[I+1],Indices[I+2])=(Indices[I+2],Indices[I+1]);
         }
     }
-
     private static Quaternion MirrorRotationAroundZ(Quaternion Rotation){
         Matrix4x4 R=Matrix4x4.CreateFromQuaternion(Rotation);
         Matrix4x4 Mirrored=new(

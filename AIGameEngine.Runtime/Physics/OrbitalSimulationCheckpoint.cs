@@ -6,21 +6,18 @@ using AIGameEngine.Numerics.World;
 using static AIGameEngine.Numerics.LogicalCheckpointCodec;
 using static AIGameEngine.Runtime.Physics.DeterministicPhysicsWorld;
 using EcsWorld=AIGameEngine.Entities.World;
-
 namespace AIGameEngine.Runtime.Physics;
-
-public enum OrbitalSimulationRestoreStatus : byte {
+public enum OrbitalSimulationRestoreStatus:byte{
     Success,InvalidData,NumericProfileMismatch,IncompatibleTiming,TargetAlreadyStarted,MissingCells,MissingReceiver,EcsRejected
 }
-
-public sealed partial class PhysicsDomainRegistry {
-    private static ReadOnlySpan<byte> ContactPrecisionCheckpointMagic=>"CGEOPS07"u8;
-    private static ReadOnlySpan<byte> AdaptiveCheckpointMagic=>"CGEOPS06"u8;
-    private static ReadOnlySpan<byte> SimulationCheckpointMagic=>"CGEOPS05"u8;
-    private static ReadOnlySpan<byte> SleepCheckpointMagic=>"CGEOPS04"u8;
-    private static ReadOnlySpan<byte> CommandCheckpointMagic=>"CGEOPS03"u8;
-    private static ReadOnlySpan<byte> RemainderCheckpointMagic=>"CGEOPS02"u8;
-    private static ReadOnlySpan<byte> PreviousSimulationCheckpointMagic=>"CGEOPS01"u8;
+public sealed partial class PhysicsDomainRegistry{
+    private static ReadOnlySpan<byte>ContactPrecisionCheckpointMagic=>"CGEOPS07"u8;
+    private static ReadOnlySpan<byte>AdaptiveCheckpointMagic=>"CGEOPS06"u8;
+    private static ReadOnlySpan<byte>SimulationCheckpointMagic=>"CGEOPS05"u8;
+    private static ReadOnlySpan<byte>SleepCheckpointMagic=>"CGEOPS04"u8;
+    private static ReadOnlySpan<byte>CommandCheckpointMagic=>"CGEOPS03"u8;
+    private static ReadOnlySpan<byte>RemainderCheckpointMagic=>"CGEOPS02"u8;
+    private static ReadOnlySpan<byte>PreviousSimulationCheckpointMagic=>"CGEOPS01"u8;
     private const int SimulationHeaderSize=IdSize+6*sizeof(int);
     private const int BindingSize=3*IdSize+sizeof(int);
     private const int DomainSize=IdSize+sizeof(int);
@@ -33,9 +30,8 @@ public sealed partial class PhysicsDomainRegistry {
     private static int ContactPatchSize=>sizeof(uint)+1+3*LogicalScalar.SerializedSize;
     private static int ContactPointSize=>1+10*LogicalScalar.SerializedSize;
     private readonly record struct CheckpointCommand(ReferenceFrameId Frame,PersistentEntityId Persistent,PhysicsCommand Value);
-
     /// <summary>完了した固定ティックの軌道、参照枠、永続ECS状態を同じ成果物に保存する。</summary>
-    internal byte[] CaptureOrbitalCheckpoint(ref State State,string EventHash){
+    internal byte[]CaptureOrbitalCheckpoint(ref State State,string EventHash){
         ObjectDisposedException.ThrowIf(this.Disposed,this);
         var Update=this.OrbitalUpdate??throw new InvalidOperationException("No orbital timeline is configured.");
         var Frames=Update.Graph.Current;
@@ -61,7 +57,7 @@ public sealed partial class PhysicsDomainRegistry {
             Pair.Contact.Patches.Sum(static Patch=>ContactPatchSize+Patch.Points.Length*ContactPointSize));
         var Magic=Contacts.Any(static Pair=>Pair.Contact.RetainHighSpherePrecision)?ContactPrecisionCheckpointMagic
             :DomainSubsteps.Any(static Entry=>Entry.Value.IsAdaptive)?AdaptiveCheckpointMagic:SimulationCheckpointMagic;
-        byte[] Artifact=Allocate(Magic,checked(SimulationHeaderSize+4*sizeof(int)+Graph.Length+Orbit.Length+Ecs.Length
+        byte[]Artifact=Allocate(Magic,checked(SimulationHeaderSize+4*sizeof(int)+Graph.Length+Orbit.Length+Ecs.Length
             +Update.Bindings.Length*BindingSize+DomainSubsteps.Length*DomainSize
             +BodyContinuations.Length*(RemainderSize+SleepStateSize)+Commands.Count*CommandSize+Dynamics.Count*DynamicsSize+ContactBytes),out var Data);
         WriteId(ref Data,this.Frame.Value);
@@ -93,7 +89,7 @@ public sealed partial class PhysicsDomainRegistry {
             BinaryPrimitives.WriteInt32LittleEndian(Data,Binding.Orbit.BodyIndex);
             Data=Data[sizeof(int)..];
         }
-        foreach(var (Frame,Steps) in DomainSubsteps){
+        foreach(var(Frame,Steps)in DomainSubsteps){
             WriteId(ref Data,Frame.Value);
             // Fixed entries retain their original encoding; adaptive entries pack the maximum above the minimum.
             var Encoded=Steps.IsAdaptive?(Steps.Maximum<<8)|Steps.Minimum:Steps.Minimum;
@@ -126,7 +122,7 @@ public sealed partial class PhysicsDomainRegistry {
             WriteScalar(ref Data,Command.Rotation.W);
             WriteVector(ref Data,Command.Point.R,Command.Point.U,Command.Point.F);
         }
-        foreach(var (Frame,Value) in Dynamics.OrderBy(static Entry=>Entry.Key.Value)){
+        foreach(var(Frame,Value)in Dynamics.OrderBy(static Entry=>Entry.Key.Value)){
             WriteId(ref Data,Frame.Value);
             WriteVector(ref Data,Value.AngularVelocity.R,Value.AngularVelocity.U,Value.AngularVelocity.F);
             WriteVector(ref Data,Value.Acceleration.Linear.R,Value.Acceleration.Linear.U,Value.Acceleration.Linear.F);
@@ -136,18 +132,16 @@ public sealed partial class PhysicsDomainRegistry {
         Seal(Artifact);
         return Artifact;
     }
-
     private bool IsCheckpointDomain(PhysicsDomainRuntime Domain,ReferenceFrameSnapshot Frames)=>
         Frames.Contains(Domain.Frame)&&IsLive(Domain)
         &&(Domain.Frame==this.Frame||this.FrameSubsteps.ContainsKey(Domain.Frame));
-
-    private CheckpointPair[] CaptureCheckpointContacts(EcsWorld World,ReferenceFrameSnapshot Frames){
+    private CheckpointPair[]CaptureCheckpointContacts(EcsWorld World,ReferenceFrameSnapshot Frames){
         if(this.PendingContactContinuations.Length!=0){
             return this.PendingContactContinuations.Where(Pair=>Frames.Contains(Pair.Frame)).ToArray();
         }
-        List<CheckpointPair> Pairs=[];
-        List<CheckpointContact> Contacts=[];
-        foreach(var (Frame,Domain) in this.Domains.OrderBy(static Entry=>Entry.Key.Value)){
+        List<CheckpointPair>Pairs=[];
+        List<CheckpointContact>Contacts=[];
+        foreach(var(Frame,Domain)in this.Domains.OrderBy(static Entry=>Entry.Key.Value)){
             if(!this.IsCheckpointDomain(Domain,Frames)){continue;}
             Contacts.Clear();
             Domain.MutableWorld.CollectCheckpointContacts(Contacts,Entity=>Domain.IsManagedTerrain(Entity)
@@ -157,8 +151,7 @@ public sealed partial class PhysicsDomainRegistry {
         }
         return Pairs.ToArray();
     }
-
-    private static void WriteCheckpointContact(ref Span<byte> Data,in CheckpointPair Pair){
+    private static void WriteCheckpointContact(ref Span<byte>Data,in CheckpointPair Pair){
         WriteId(ref Data,Pair.Frame.Value);
         BinaryPrimitives.WriteUInt64LittleEndian(Data,Pair.Contact.First);
         BinaryPrimitives.WriteUInt64LittleEndian(Data[8..],Pair.Contact.Second);
@@ -182,24 +175,22 @@ public sealed partial class PhysicsDomainRegistry {
             }
         }
     }
-
-    private List<CheckpointCommand> CapturePendingCommands(ref State State,ReferenceFrameSnapshot Frames){
-        List<CheckpointCommand> Commands=[];
-        foreach(var (Frame,Domain) in this.Domains){
+    private List<CheckpointCommand>CapturePendingCommands(ref State State,ReferenceFrameSnapshot Frames){
+        List<CheckpointCommand>Commands=[];
+        foreach(var(Frame,Domain)in this.Domains){
             foreach(var Command in Domain.Commands.Pending){
                 AddCheckpointCommand(Commands,ref State,Frames,Frame,Command.Payload);
             }
         }
-        if(this.PendingCheckpointCommands is { } Pending){
-            foreach(var (Frame,Items) in Pending){
+        if(this.PendingCheckpointCommands is{}Pending){
+            foreach(var(Frame,Items)in Pending){
                 foreach(var Command in Items){AddCheckpointCommand(Commands,ref State,Frames,Frame,Command);}
             }
         }
         // 同じ領域内の投入順は維持する。コマンドキューが実行順を決める。
         return Commands.OrderBy(static Command=>Command.Frame.Value).ToList();
     }
-
-    private static void AddCheckpointCommand(List<CheckpointCommand> Commands,ref State State,
+    private static void AddCheckpointCommand(List<CheckpointCommand>Commands,ref State State,
         ReferenceFrameSnapshot Frames,ReferenceFrameId Frame,in PhysicsCommand Command){
         bool Discarded=Command.TargetTick<=Frames.Tick||!State.World.IsAlive(Command.Entity);
         if(Discarded&&!Frames.Contains(Frame)){return;}
@@ -210,14 +201,13 @@ public sealed partial class PhysicsDomainRegistry {
         // 無効な対象も投入位置を保持し、同じ実行キーに対する既存キューの並べ替えを再現する。
         Commands.Add(new(Frame,Persistent,Command));
     }
-
-    private CheckpointBody[] CaptureBodyContinuations(ref State State,ReferenceFrameSnapshot Frames){
+    private CheckpointBody[]CaptureBodyContinuations(ref State State,ReferenceFrameSnapshot Frames){
         if(this.PendingBodyContinuations.Length!=0){
             return this.PendingBodyContinuations.Where(Body=>Frames.Contains(Body.Frame)).ToArray();
         }
-        List<CheckpointBody> Continuations=[];
-        List<(Entity Entity,PhysicsBodyContinuation State)> Bodies=[];
-        foreach(var (Frame,Domain) in this.Domains){
+        List<CheckpointBody>Continuations=[];
+        List<(Entity Entity,PhysicsBodyContinuation State)>Bodies=[];
+        foreach(var(Frame,Domain)in this.Domains){
             if(!this.IsCheckpointDomain(Domain,Frames)){continue;}
             Bodies.Clear();
             Domain.MutableWorld.CollectBodyContinuations(Bodies);
@@ -229,23 +219,21 @@ public sealed partial class PhysicsDomainRegistry {
                 }
             }
         }
-        Continuations.Sort(static (Left,Right)=>Left.Persistent.Value.CompareTo(Right.Persistent.Value));
+        Continuations.Sort(static(Left,Right)=>Left.Persistent.Value.CompareTo(Right.Persistent.Value));
         return Continuations.ToArray();
     }
-
-    private Dictionary<ReferenceFrameId,FrameDynamics> CaptureCheckpointDynamics(ReferenceFrameSnapshot Frames){
-        Dictionary<ReferenceFrameId,FrameDynamics> Dynamics=this.PendingCheckpointDynamics is { } Pending
+    private Dictionary<ReferenceFrameId,FrameDynamics>CaptureCheckpointDynamics(ReferenceFrameSnapshot Frames){
+        Dictionary<ReferenceFrameId,FrameDynamics>Dynamics=this.PendingCheckpointDynamics is{}Pending
             ?Pending.Where(Entry=>Frames.Contains(Entry.Key)).ToDictionary(static Entry=>Entry.Key,static Entry=>Entry.Value)
             :[];
-        foreach(var (Frame,Domain) in this.Domains){
+        foreach(var(Frame,Domain)in this.Domains){
             if(this.IsCheckpointDomain(Domain,Frames)
-                &&Domain.MutableWorld.ConfiguredFrameDynamics is { } Value){Dynamics.Add(Frame,Value);}
+                &&Domain.MutableWorld.ConfiguredFrameDynamics is{}Value){Dynamics.Add(Frame,Value);}
         }
         return Dynamics;
     }
-
-    internal OrbitalSimulationRestoreStatus RestoreOrbitalCheckpoint(ReadOnlySpan<byte> Artifact,ref State State,
-        out ReferenceFrameGraph? Graph){
+    internal OrbitalSimulationRestoreStatus RestoreOrbitalCheckpoint(ReadOnlySpan<byte>Artifact,ref State State,
+        out ReferenceFrameGraph?Graph){
         ObjectDisposedException.ThrowIf(this.Disposed,this);
         Graph=null;
         if(this.OrbitalUpdate!=null||this.Domains.Count!=0||this.FrameSubsteps.Count!=0
@@ -339,8 +327,7 @@ public sealed partial class PhysicsDomainRegistry {
                 return OrbitalSimulationRestoreStatus.InvalidData;
             }
             TerrainReactionImpulse Impulse;
-            try{Impulse=new(ReadVector(ref Data),ReadVector(ref Data));}
-            catch(InvalidDataException){return OrbitalSimulationRestoreStatus.InvalidData;}
+            try{Impulse=new(ReadVector(ref Data),ReadVector(ref Data));}catch(InvalidDataException){return OrbitalSimulationRestoreStatus.InvalidData;}
             ushort SleepTicks=0;
             byte Flags=0;
             if(IncludesSleep){
@@ -354,7 +341,6 @@ public sealed partial class PhysicsDomainRegistry {
             BodyContinuations[I]=new(Frame,Persistent,Entity,Continuation);
             PreviousPersistent=Persistent;
         }
-
         if(!TryReadCheckpointCommands(Data,CommandCount,Frames.Current,Saved,ref State,out var Commands)){
             return OrbitalSimulationRestoreStatus.InvalidData;
         }
@@ -365,13 +351,11 @@ public sealed partial class PhysicsDomainRegistry {
         if(!TryReadCheckpointContacts(Data[(DynamicsCount*DynamicsSize)..],Active,Domains,IncludesContactPrecision,out var Contacts)){
             return OrbitalSimulationRestoreStatus.InvalidData;
         }
-
         OrbitalFixedUpdate Update;
-        try{Update=new(Frames,Timeline,Bindings);}
-        catch(ArgumentException){return OrbitalSimulationRestoreStatus.InvalidData;}
+        try{Update=new(Frames,Timeline,Bindings);}catch(ArgumentException){return OrbitalSimulationRestoreStatus.InvalidData;}
         var Result=State.World.RestoreSnapshot(Ecs);
         if(!Result.Succeeded){return OrbitalSimulationRestoreStatus.EcsRejected;}
-        foreach(var (Frame,Steps) in Domains){this.FrameSubsteps.Add(Frame,Steps);}
+        foreach(var(Frame,Steps)in Domains){this.FrameSubsteps.Add(Frame,Steps);}
         this.Frame=Active;
         this.OrbitalUpdate=Update;
         this.PendingBodyContinuations=BodyContinuations;
@@ -385,12 +369,11 @@ public sealed partial class PhysicsDomainRegistry {
         Graph=Frames;
         return OrbitalSimulationRestoreStatus.Success;
     }
-
-    private static bool TryReadCheckpointContacts(ReadOnlySpan<byte> Data,ReferenceFrameId Active,
-        IReadOnlyDictionary<ReferenceFrameId,SubstepRange> Domains,bool IncludesContactPrecision,out CheckpointPair[] Contacts){
+    private static bool TryReadCheckpointContacts(ReadOnlySpan<byte>Data,ReferenceFrameId Active,
+        IReadOnlyDictionary<ReferenceFrameId,SubstepRange>Domains,bool IncludesContactPrecision,out CheckpointPair[]Contacts){
         Contacts=[];
-        List<CheckpointPair> Parsed=[];
-        (AIGameEngine.Contracts.StableId Frame,ulong First,ulong Second) Previous=default;
+        List<CheckpointPair>Parsed=[];
+        (AIGameEngine.Contracts.StableId Frame,ulong First,ulong Second)Previous=default;
         try{
             while(!Data.IsEmpty){
                 if(Data.Length<ContactHeaderSize){return false;}
@@ -401,7 +384,7 @@ public sealed partial class PhysicsDomainRegistry {
                 Data=Data[18..];
                 var Key=(Frame.Value,First,Second);
                 if((Frame!=Active&&!Domains.ContainsKey(Frame))||First==0||First>=Second||PairFlags>(IncludesContactPrecision?3:1)
-                    ||PatchCount is 0 or >PhysicsNarrowPhase.MaximumContactPatches
+                    ||PatchCount is 0 or>PhysicsNarrowPhase.MaximumContactPatches
                     ||(Parsed.Count!=0&&Key.CompareTo(Previous)<=0)){return false;}
                 var Patches=new CheckpointPatch[PatchCount];
                 for(int Index=0;Index<Patches.Length;Index++){
@@ -410,7 +393,7 @@ public sealed partial class PhysicsDomainRegistry {
                     int PointCount=Data[4];
                     Data=Data[5..];
                     var Normal=ReadVector(ref Data);
-                    if(PointCount is <1 or >4||Data.Length<PointCount*ContactPointSize){return false;}
+                    if(PointCount is<1 or>4||Data.Length<PointCount*ContactPointSize){return false;}
                     var Points=new CachedPoint[PointCount];
                     for(int PointIndex=0;PointIndex<Points.Length;PointIndex++){
                         byte Flags=Data[0];
@@ -434,17 +417,15 @@ public sealed partial class PhysicsDomainRegistry {
         Contacts=Parsed.ToArray();
         return true;
     }
-
-    private static Logical.Vector3 ReadCheckpointVector(ref ReadOnlySpan<byte> Data){
-        var (R,U,F)=ReadVector(ref Data);
+    private static Logical.Vector3 ReadCheckpointVector(ref ReadOnlySpan<byte>Data){
+        var(R,U,F)=ReadVector(ref Data);
         return new(R,U,F);
     }
-
-    private static bool TryReadCheckpointDynamics(ReadOnlySpan<byte> Data,int Count,ReferenceFrameId Active,
-        IReadOnlyDictionary<ReferenceFrameId,SubstepRange> Domains,out Dictionary<ReferenceFrameId,FrameDynamics>? Dynamics){
+    private static bool TryReadCheckpointDynamics(ReadOnlySpan<byte>Data,int Count,ReferenceFrameId Active,
+        IReadOnlyDictionary<ReferenceFrameId,SubstepRange>Domains,out Dictionary<ReferenceFrameId,FrameDynamics>?Dynamics){
         Dynamics=null;
         if(Count==0){return true;}
-        Dictionary<ReferenceFrameId,FrameDynamics> Parsed=[];
+        Dictionary<ReferenceFrameId,FrameDynamics>Parsed=[];
         ReferenceFrameId Previous=default;
         try{
             for(int I=0;I<Count;I++){
@@ -457,13 +438,12 @@ public sealed partial class PhysicsDomainRegistry {
         Dynamics=Parsed;
         return true;
     }
-
-    private static bool TryReadCheckpointCommands(ReadOnlySpan<byte> Data,int Count,ReferenceFrameSnapshot Frames,
-        IReadOnlyDictionary<PersistentEntityId,EcsSnapshotEntityData> Saved,ref State State,
-        out Dictionary<ReferenceFrameId,List<PhysicsCommand>>? Commands){
+    private static bool TryReadCheckpointCommands(ReadOnlySpan<byte>Data,int Count,ReferenceFrameSnapshot Frames,
+        IReadOnlyDictionary<PersistentEntityId,EcsSnapshotEntityData>Saved,ref State State,
+        out Dictionary<ReferenceFrameId,List<PhysicsCommand>>?Commands){
         Commands=null;
         if(Count==0){return true;}
-        Dictionary<ReferenceFrameId,List<PhysicsCommand>> Parsed=[];
+        Dictionary<ReferenceFrameId,List<PhysicsCommand>>Parsed=[];
         ReferenceFrameId Previous=default;
         try{
             for(int I=0;I<Count;I++){

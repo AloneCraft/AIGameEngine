@@ -3,43 +3,43 @@ using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 namespace AIGameEngine.Engine.Rendering.Pipeline;
 [StructLayout(LayoutKind.Sequential)]
-public struct StageInt4 {
+public struct StageInt4{
     public int X;
     public int Y;
     public int Z;
     public int W;
 }
 [StructLayout(LayoutKind.Sequential)]
-public struct StageUInt4 {
+public struct StageUInt4{
     public uint X;
     public uint Y;
     public uint Z;
     public uint W;
 }
 [StructLayout(LayoutKind.Sequential)]
-public struct StageDirectionalLightData {
+public struct StageDirectionalLightData{
     public Vector4 DirectionAndShadowBias;
     public Vector4 ColorTimesIntensity;
 }
 [InlineArray(4)]
-public struct StageFloat4Array4 {
+public struct StageFloat4Array4{
     private Vector4 Element0;
 }
 [InlineArray(4)]
-public struct StageMatrixArray4 {
+public struct StageMatrixArray4{
     private Matrix4x4 Element0;
 }
 /// <summary>仮想シャドウの段ごとの行列（M0132 の 16 段）。</summary>
 [InlineArray(16)]
-public struct StageMatrixArray16 {
+public struct StageMatrixArray16{
     private Matrix4x4 Element0;
 }
 [InlineArray(4)]
-public struct StageDirectionalLightArray4 {
+public struct StageDirectionalLightArray4{
     private StageDirectionalLightData Element0;
 }
 [StructLayout(LayoutKind.Sequential)]
-public struct StageFrameConstants {
+public struct StageFrameConstants{
     public Matrix4x4 ViewProjection;
     public Vector4 CameraPositionWS;
     public StageDirectionalLightArray4 DirectionalLights;
@@ -72,7 +72,7 @@ public struct StageFrameConstants {
 }
 /// <summary>物体の表（Stage シェーダーの <c>Instances</c>、t20）の 1 件。物体 1 つにつき 1 件を、フレームごとに書く（ADR-0100 決定 2）。</summary>
 [StructLayout(LayoutKind.Sequential)]
-public struct StageInstanceData {
+public struct StageInstanceData{
     public Matrix4x4 World;
     /// <summary>対数深度のビューで頂点シェーダーが使う、保守的なラスタ深度の（Limit, Slope）。それ以外のビューでは 0。</summary>
     public Vector2 ConservativeRasterDepth;
@@ -85,7 +85,7 @@ public struct StageInstanceData {
 }
 /// <summary>材質の表（Stage シェーダーの <c>Materials</c>、t21）の 1 件。</summary>
 [StructLayout(LayoutKind.Sequential)]
-public struct StageMaterialData {
+public struct StageMaterialData{
     public Vector4 BaseColorFactor;
     /// <summary>x は粗さの係数、y は metallic の係数。</summary>
     public Vector4 MaterialParams;
@@ -106,7 +106,7 @@ public struct StageMaterialData {
             EmissiveNits=new(EmissiveNits,0f),
             Textures=Textures,
         };
-        if(WorldGrid is{ }Grid){
+        if(WorldGrid is{}Grid){
             Data.WorldGridParams=new(Grid.GridSizeMeters,Grid.SubGridDivisions,Grid.WireHalfWidth,0f);
             Data.WorldGridColor=new(Grid.GridColor,0f);
             Data.WorldSubGridColor=new(Grid.SubGridColor,0f);
@@ -117,7 +117,7 @@ public struct StageMaterialData {
 }
 /// <summary>描画ごとの印（Stage シェーダーの <c>DrawFlags</c>）。</summary>
 [Flags]
-public enum StageDrawFlags:uint {
+public enum StageDrawFlags:uint{
     None=0,
     /// <summary>物体のメッシュを、メッシュ自身の空間で描く（Lumen のカード撮影）。</summary>
     MeshSpace=1,
@@ -128,7 +128,7 @@ public enum StageDrawFlags:uint {
 }
 /// <summary>描画ごとのルート定数（Stage シェーダーの <c>DrawCB</c>、b1）。</summary>
 [StructLayout(LayoutKind.Sequential)]
-public struct StageDrawConstants {
+public struct StageDrawConstants{
     /// <summary>描く物体の、物体の表での番号。</summary>
     public uint Instance;
     /// <summary>表示モード（<see cref="RenderPresentationMode"/> の値）。</summary>
@@ -143,7 +143,7 @@ public struct StageDrawConstants {
 }
 /// <summary>仮想ジオメトリの頂点 1 つ(Stage シェーダーの <c>VirtualGeometryVertices</c>、t22、48 バイト)。</summary>
 [StructLayout(LayoutKind.Sequential)]
-public struct StageVirtualGeometryVertex {
+public struct StageVirtualGeometryVertex{
     public Vector3 Position;
     public Vector3 Normal;
     public Vector4 Tangent;
@@ -151,7 +151,7 @@ public struct StageVirtualGeometryVertex {
 }
 /// <summary>仮想ジオメトリの塊 1 つ(<c>VirtualGeometryClusters</c>、t24、16 バイト)。<see cref="ParentGroup"/> が -1 なら根の段。</summary>
 [StructLayout(LayoutKind.Sequential)]
-public struct StageVirtualGeometryCluster {
+public struct StageVirtualGeometryCluster{
     public uint FirstIndex;
     public uint IndexCount;
     public uint Group;
@@ -159,7 +159,7 @@ public struct StageVirtualGeometryCluster {
 }
 /// <summary>仮想ジオメトリのまとまり 1 つ(選択の計算シェーダーだけが読む、32 バイト)。誤差と、誤差を画素に直すための包む球(メッシュの中の座標)。</summary>
 [StructLayout(LayoutKind.Sequential)]
-public struct StageVirtualGeometryGroup {
+public struct StageVirtualGeometryGroup{
     public Vector3 BoundsCentre;
     public float BoundsRadius;
     public float Error;
@@ -172,7 +172,7 @@ public struct StageVirtualGeometryGroup {
 /// 仮想ジオメトリの塊の選択の定数(選択の計算シェーダーの b0、ルート定数)。物体 1 つ分。位置はすべて描画空間(カメラが原点のことが多い)。
 /// </summary>
 [StructLayout(LayoutKind.Sequential)]
-public struct StageVirtualGeometrySelection {
+public struct StageVirtualGeometrySelection{
     /// <summary>メッシュの座標から描画空間への変換(行ベクトル)。</summary>
     public Matrix4x4 World;
     /// <summary>xyz はカメラの位置(描画空間)、w は <see cref="World"/> の最大の拡大率(球の半径と誤差に掛ける)。</summary>
@@ -190,7 +190,7 @@ public struct StageVirtualGeometrySelection {
 }
 /// <summary>選択の計算シェーダーの働きの印（M0131 単位 2）。</summary>
 [Flags]
-public enum StageVirtualGeometrySelectionFlags:uint {
+public enum StageVirtualGeometrySelectionFlags:uint{
     None=0,
     /// <summary>選ぶとき、前のフレームで見えた印のある塊を 1 パス目の一覧にも詰める。</summary>
     Occlusion=1,
@@ -199,7 +199,7 @@ public enum StageVirtualGeometrySelectionFlags:uint {
 }
 /// <summary>遮蔽を調べるときの定数（選択の計算シェーダーの b1、M0131 単位 2）。</summary>
 [StructLayout(LayoutKind.Sequential)]
-public struct StageVirtualGeometryOcclusion {
+public struct StageVirtualGeometryOcclusion{
     /// <summary>主ビューのビュー投影（行ベクトル）。</summary>
     public Matrix4x4 ViewProjection;
     public uint ScreenWidth;
@@ -210,18 +210,18 @@ public struct StageVirtualGeometryOcclusion {
     public uint HiZLevelCount;
 }
 /// <summary>描画器へ渡す仮想ジオメトリ 1 つ(GPU の表の形のまま)。</summary>
-public sealed record StageVirtualGeometryCreateInfo {
-    public required StageVirtualGeometryVertex[]Vertices { get;init; }
-    public required uint[]Indices { get;init; }
-    public required StageVirtualGeometryCluster[]Clusters { get;init; }
-    public required StageVirtualGeometryGroup[]Groups { get;init; }
+public sealed record StageVirtualGeometryCreateInfo{
+    public required StageVirtualGeometryVertex[]Vertices{get;init;}
+    public required uint[]Indices{get;init;}
+    public required StageVirtualGeometryCluster[]Clusters{get;init;}
+    public required StageVirtualGeometryGroup[]Groups{get;init;}
     /// <summary>元の細かい形から焼いた、物体の向きの法線マップ(UV で引く。無ければ頂点の法線を使う)。</summary>
-    public RenderTextureResource?ObjectNormalMap { get;init; }
+    public RenderTextureResource?ObjectNormalMap{get;init;}
     /// <summary>塊の三角形の上限(頂点シェーダーが塊 1 つに描く頂点の数は、この 3 倍)。</summary>
     public const int MaxTrianglesPerCluster=128;
 }
 /// <summary>Stage シェーダー ABI の管理コード側におけるレイアウトの正本。オフセットは転送する構造体から取得する。</summary>
-public static class StageGpuLayouts {
+public static class StageGpuLayouts{
     public static readonly uint FrameConstantsSize=checked((uint)Marshal.SizeOf<StageFrameConstants>());
     public static readonly uint InstanceDataSize=checked((uint)Marshal.SizeOf<StageInstanceData>());
     public static readonly uint MaterialDataSize=checked((uint)Marshal.SizeOf<StageMaterialData>());
@@ -262,5 +262,5 @@ public static class StageGpuLayouts {
     public static readonly uint FrameVirtualProjectionOffset=Offset<StageFrameConstants>(nameof(StageFrameConstants.VirtualShadowProjection));
     public static readonly uint FrameVirtualParamsOffset=Offset<StageFrameConstants>(nameof(StageFrameConstants.VirtualShadowParams));
     public static readonly uint FrameDirectionalSoftShadowOffset=Offset<StageFrameConstants>(nameof(StageFrameConstants.DirectionalSoftShadowParams));
-    private static uint Offset<T>(string Name) where T:struct=>checked((uint)Marshal.OffsetOf<T>(Name).ToInt64());
+    private static uint Offset<T>(string Name)where T:struct=>checked((uint)Marshal.OffsetOf<T>(Name).ToInt64());
 }

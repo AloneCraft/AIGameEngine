@@ -2,10 +2,8 @@ using System.Numerics;
 using AIGameEngine.Engine.Content.Models;
 using AIGameEngine.Contracts;
 using AIGameEngine.Runtime.Animation;
-
-public sealed class HumanoidRetargetingTests {
-    [Fact]
-    public void MovesTheTargetEvenWhenNamesAndIntermediateJointsDiffer(){
+public sealed class HumanoidRetargetingTests{
+    [Fact]public void MovesTheTargetEvenWhenNamesAndIntermediateJointsDiffer(){
         var Turn=Quaternion.CreateFromAxisAngle(Vector3.UnitZ,MathF.PI/2);
         var Source=MakeRig("source",1f,Quaternion.Identity,Quaternion.CreateFromAxisAngle(Vector3.UnitX,.63f));
         var Target=MakeRig("target",2f,Quaternion.CreateFromAxisAngle(Vector3.UnitY,.92f),Quaternion.Identity);
@@ -23,7 +21,6 @@ public sealed class HumanoidRetargetingTests {
         Target.ComputeModel(Pose,Moved);
         Near(Rest[2].Translation,Moved[2].Translation);
         Near(Vector3.TransformNormal(Vector3.UnitX,Rest[2]),Vector3.TransformNormal(Vector3.UnitX,Moved[2]));
-
         Bound.Sample(Target,1,false,Pose);
         Target.ComputeModel(Pose,Moved);
         Near(new(1,2,0),Moved[0].Translation);
@@ -32,7 +29,6 @@ public sealed class HumanoidRetargetingTests {
         Near(Target.Rest[1].Translation,Pose[1].Translation);
         Assert.InRange(MathF.Abs(Quaternion.Dot(Target.Rest[1].Rotation,Pose[1].Rotation)),.99999f,1.00001f);
     }
-
     private static Skeleton MakeRig(string Name,float Height,Quaternion Auxiliary,Quaternion Arm){
         var Data=new ModelSkeletonData(Name,[Name+"Hips",Name+"Aux",Name+"Arm",Name+"FootL",Name+"FootR"],[-1,0,1,0,0],[
             new(new(0,Height,0),Quaternion.Identity,Vector3.One),
@@ -47,6 +43,5 @@ public sealed class HumanoidRetargetingTests {
             new(HumanoidBone.LeftFoot,3),new(HumanoidBone.RightFoot,4)
         ],[],Height,Name));
     }
-
     private static void Near(Vector3 Expected,Vector3 Actual)=>Assert.InRange(Vector3.Distance(Expected,Actual),0f,1e-5f);
 }

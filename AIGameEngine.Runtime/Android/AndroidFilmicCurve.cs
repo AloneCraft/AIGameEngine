@@ -1,20 +1,16 @@
 using System.Numerics;
-
 namespace AIGameEngine.Runtime.Android;
-
-internal static class AndroidFilmicCurve {
+internal static class AndroidFilmicCurve{
     internal const int Side=65;
     private const float Slope=.88f,ToeScale=.45f,ShoulderScale=.78f;
     private const float Bt=.18f/ToeScale-1;
     private static readonly float ToeMatch=MathF.Log10(.18f)-.5f*MathF.Log((1+Bt)/(1-Bt))*ToeScale/Slope;
     private static readonly float StraightMatch=ToeScale/Slope-ToeMatch;
     private static readonly float ShoulderMatch=.26f/Slope-StraightMatch;
-
     private static readonly Vector3 Luminance=new(.2722287168f,.6740817658f,.0536895174f);
-
-    internal static byte[] Create(){
+    internal static byte[]Create(){
         var Table=new byte[Side*Side*Side*4];
-        Span<float> Linear=stackalloc float[Side];
+        Span<float>Linear=stackalloc float[Side];
         for(var I=0;I<Side;I++){
             Linear[I]=(MathF.Pow(2,16f*I/(Side-1))-1)/256;
         }
@@ -32,7 +28,6 @@ internal static class AndroidFilmicCurve {
         }
         return Table;
     }
-
     // Studio とブラウザーと同じ AP1 フィルム調カーブを表示色の表にする。
     private static Vector3 Filmic(float R,float G,float B){
         var Ap1=R*new Vector3(.6131324224f,.0701243808f,.0205876575f)
@@ -55,14 +50,11 @@ internal static class AndroidFilmicCurve {
             +Tone.Z*new Vector3(-.0832993717f,-.0105598017f,1.1530140189f);
         return Vector3.Clamp(Linear,Vector3.Zero,Vector3.One);
     }
-
     private static float Channel(float Linear)=>Evaluate(Math.Clamp(MathF.Log10(MathF.Max(Linear,1e-6f)),-6,3));
-
     private static byte ToSrgbByte(float Linear){
         var Srgb=Linear<=.0031308f?12.92f*Linear:1.055f*MathF.Pow(Linear,1f/2.4f)-.055f;
-        return (byte)MathF.Round(255*Srgb);
+        return(byte)MathF.Round(255*Srgb);
     }
-
     private static float Evaluate(float Log){
         var Straight=Slope*(Log+StraightMatch);
         var Toe=Log<ToeMatch?2*ToeScale/(1+MathF.Exp((-2*Slope/ToeScale)*(Log-ToeMatch))):Straight;

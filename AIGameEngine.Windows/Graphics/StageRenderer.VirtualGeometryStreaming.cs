@@ -15,21 +15,21 @@ namespace AIGameEngine.Windows.Graphics;
 /// 置き場は、選択を初めて動かすときに作る（予算などの設定を、描画器を作った後に変えられるように）。取り込んだ成果物は CPU に全部持ち、GPU の置き場だけを出し入れする
 /// （ファイルの一部だけを読むのは後の段階）。
 /// </summary>
-public sealed unsafe partial class StageRenderer {
+public sealed unsafe partial class StageRenderer{
     /// <summary>索引の枠 1 つと頂点の区画 1 つの GPU の大きさ（どちらも 1,536 バイト）。</summary>
     private static readonly long VirtualGeometrySlotBytes=VirtualGeometrySlotLayout.IndicesPerSlot*sizeof(uint);
     private static readonly long VirtualGeometryBlockBytes=VirtualGeometrySlotLayout.VerticesPerBlock*sizeof(StageVirtualGeometryVertex);
     /// <summary>メッシュ 1 つの置き場に使ってよい GPU の量（バイト）。足りなければ要るページだけを置き、残りは粗く描く。既定は上限なし（全部を置く）。</summary>
-    internal long VirtualGeometryPoolBytesPerMesh { get;set; }=long.MaxValue;
+    internal long VirtualGeometryPoolBytesPerMesh{get;set;}=long.MaxValue;
     /// <summary>1 フレームで新しく置いてよいページの数。</summary>
-    internal int VirtualGeometryPagesPerFrame { get;set; }=64;
+    internal int VirtualGeometryPagesPerFrame{get;set;}=64;
     /// <summary>試験用: 置き場を作るときに先に置くページの数の上限（根のページを含む）。既定は入る限り全部。</summary>
-    internal int VirtualGeometryPreloadPagesForTesting { get;set; }=int.MaxValue;
+    internal int VirtualGeometryPreloadPagesForTesting{get;set;}=int.MaxValue;
     /// <summary>出し入れの報告（描画器を作ってからの合計）。</summary>
-    internal StreamingReport VirtualGeometryStreamingReport { get; }=new();
+    internal StreamingReport VirtualGeometryStreamingReport{get;}=new();
     /// <summary>メッシュの置き場が無ければ作り、入る限りのページを根から置く。</summary>
     private void EnsureVirtualGeometryPool(ref VirtualGeometryMeshBuffers Mesh){
-        if(Mesh.Residency is not null){ return; }
+        if(Mesh.Residency is not null){return;}
         var Layout=Mesh.Layout;
         var GroupCount=Mesh.GroupCount;
         long Slots=Layout.ClusterCount;
@@ -39,7 +39,7 @@ public sealed unsafe partial class StageRenderer {
             // 予算を枠と区画の比で分ける（全部を置くときの比と同じ）。根のページが入らない予算は、根のページの分まで広げる。
             Slots=Math.Max(1,this.VirtualGeometryPoolBytesPerMesh*Slots/Full);
             Blocks=Math.Max(1,this.VirtualGeometryPoolBytesPerMesh*Blocks/Full);
-            var (RootSlots,RootBlocks)=RootPageSize(Mesh);
+            var(RootSlots,RootBlocks)=RootPageSize(Mesh);
             Slots=Math.Max(Slots,RootSlots);
             Blocks=Math.Max(Blocks,RootBlocks);
         }
@@ -59,14 +59,14 @@ public sealed unsafe partial class StageRenderer {
         Mesh.Residency.Preload(Loads,this.VirtualGeometryPreloadPagesForTesting);
         WriteVirtualGeometryPages(ref Mesh,Loads);
     }
-    private static (long Slots,long Blocks)RootPageSize(in VirtualGeometryMeshBuffers Mesh){
+    private static(long Slots,long Blocks)RootPageSize(in VirtualGeometryMeshBuffers Mesh){
         long Slots=0,Blocks=0;
         for(var Cluster=0;Cluster<Mesh.SourceClusters.Length;Cluster++){
-            if(Mesh.SourceClusters[Cluster].ParentGroup>=0){ continue; }
+            if(Mesh.SourceClusters[Cluster].ParentGroup>=0){continue;}
             Slots++;
             Blocks+=Mesh.Layout.BlockCount(Cluster);
         }
-        return (Slots,Blocks);
+        return(Slots,Blocks);
     }
     /// <summary>置いたページの塊を、置き場の枠と区画へ書き、塊の表の FirstIndex を置いた枠へ向ける。</summary>
     private static void WriteVirtualGeometryPages(ref VirtualGeometryMeshBuffers Mesh,List<int>Pages){
@@ -77,7 +77,7 @@ public sealed unsafe partial class StageRenderer {
         Span<StageVirtualGeometryVertex>Block=stackalloc StageVirtualGeometryVertex[VirtualGeometrySlotLayout.VerticesPerBlock];
         foreach(var Page in Pages){
             foreach(var Cluster in Mesh.Residency!.PageClusterIndices(Page)){
-                if(!Mesh.Residency.TryGetPlacement(Cluster,out var Slot,out var Blocks)){ throw new InvalidOperationException($"Cluster {Cluster} of a loaded page has no placement."); }
+                if(!Mesh.Residency.TryGetPlacement(Cluster,out var Slot,out var Blocks)){throw new InvalidOperationException($"Cluster {Cluster} of a loaded page has no placement.");}
                 for(var Number=0;Number<Blocks.Length;Number++){
                     Mesh.Layout.WriteBlock(Cluster,Number,Block);
                     Block.CopyTo(new Span<StageVirtualGeometryVertex>(Vertices+(long)Blocks[Number]*VirtualGeometrySlotLayout.VerticesPerBlock,VirtualGeometrySlotLayout.VerticesPerBlock));
@@ -100,8 +100,8 @@ public sealed unsafe partial class StageRenderer {
             List<int>Used=[];
             List<(int Group,float Priority)>Requests=[];
             for(var Group=0;Group<Mesh.GroupCount;Group++){
-                if(Feedback[Group]!=0){ Used.Add(Group); }
-                if(Feedback[Count+Group]!=0){ Requests.Add((Group,BitConverter.UInt32BitsToSingle(Feedback[Count+Group]))); }
+                if(Feedback[Group]!=0){Used.Add(Group);}
+                if(Feedback[Count+Group]!=0){Requests.Add((Group,BitConverter.UInt32BitsToSingle(Feedback[Count+Group])));}
             }
             List<int>Loads=[];
             Residency.Update(++Mesh.StreamingFrame,[..Used],[..Requests],this.VirtualGeometryPagesPerFrame,Loads,this.VirtualGeometryStreamingReport);
@@ -127,7 +127,7 @@ public sealed unsafe partial class StageRenderer {
     /// <summary>このフレームの準備済みの印の GPU の位置。</summary>
     private ulong VirtualGeometryReadyAddress(in VirtualGeometryMeshBuffers Mesh)=>Mesh.Ready->GetGPUVirtualAddress()+(ulong)this.FrameIndex*(ulong)Mesh.GroupCount*sizeof(uint);
     /// <summary>試験用: メッシュ <paramref name="MeshIndex"/> で置いているページの数と、ページの総数。</summary>
-    internal (int Resident,int Total)VirtualGeometryResidentPagesForTesting(int MeshIndex){
+    internal(int Resident,int Total)VirtualGeometryResidentPagesForTesting(int MeshIndex){
         var Residency=this.VirtualGeometryMeshes[MeshIndex].Residency;
         return Residency is null?(0,this.VirtualGeometryMeshes[MeshIndex].GroupCount):(Residency.ResidentPageCount,Residency.GroupCount);
     }

@@ -1,11 +1,9 @@
 namespace AIGameEngine.Import.Gltf;
-
-public enum GltfImportDiagnosticSeverity {
+public enum GltfImportDiagnosticSeverity{
     Info,
     Warning,
     Error,
 }
-
 public sealed record GltfImportDiagnostic(GltfImportDiagnosticSeverity Severity,string Message){
-    public override string ToString()=> $"{this.Severity}: {this.Message}";
+    public override string ToString()=>$"{this.Severity}: {this.Message}";
 }

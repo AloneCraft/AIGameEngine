@@ -4,22 +4,19 @@ using AIGameEngine.Contracts;
 using AIGameEngine.Entities;
 using AIGameEngine.Numerics;
 using EcsWorld=AIGameEngine.Entities.World;
-
 namespace AIGameEngine.Runtime.Windows;
-
 /// <summary>ラップアラウンドやGPU姿勢の欠落を黙って許容できないTransform演算の結果。</summary>
-public enum FixedTransformStatus {
+public enum FixedTransformStatus{
     Success,
     NumericOverflow,
     NonInvertible,
     FloatConversionOverflow,
 }
-
 /// <summary>
 /// 行ベクトル規約のTRSヘルパー。子のワールド行列は常に<c>local * parentWorld</c>であり、
 /// System.Numericsとエディターの契約に一致する。
 /// </summary>
-public static class TransformMath {
+public static class TransformMath{
     /// <summary>
     /// TRSをfloatに変換する前に、固定小数点のカメラワールド原点を差し引く。
     /// オブジェクト、ライト、ピッキング、ギズモの描画座標にはこの変換だけを使う。
@@ -35,14 +32,13 @@ public static class TransformMath {
         return Affine.TryToCameraRelativeMatrix(Camera,out Matrix);
     }
 }
-
 /// <summary>
 /// 階層評価に使う固定小数点のアフィン行列。カメラ原点を差し引くまでアフィン変換の全項を保持し、
 /// 大きな絶対位置がfloat境界を越えるのを防ぐ。
 /// </summary>
-public readonly struct FixedAffineTransform {
+public readonly struct FixedAffineTransform{
     private readonly LogicalAffineTransform Value;
-    private FixedAffineTransform(LogicalAffineTransform Value){ this.Value=Value; }
+    private FixedAffineTransform(LogicalAffineTransform Value){this.Value=Value;}
     public LogicalScalar M11=>this.Value.RAxis.R;
     public LogicalScalar M12=>this.Value.RAxis.U;
     public LogicalScalar M13=>this.Value.RAxis.F;
@@ -58,7 +54,6 @@ public readonly struct FixedAffineTransform {
     public LogicalAffineTransform Logical=>this.Value;
     public static FixedAffineTransform Identity=>new(LogicalAffineTransform.Identity);
     public static FixedAffineTransform FromLogical(LogicalAffineTransform Value)=>new(Value);
-
     public static FixedTransformStatus TryFromTransform(
         in Transform Transform,out FixedAffineTransform Matrix){
         if(LogicalAffineTransform.TryCreateTrs(Transform.Position,Transform.Rotation,Transform.Scale,out var Logical)){
@@ -71,7 +66,6 @@ public readonly struct FixedAffineTransform {
             ?FixedTransformStatus.NumericOverflow
             :FixedTransformStatus.NonInvertible;
     }
-
     public static FixedTransformStatus TryMultiply(
         in FixedAffineTransform Left,in FixedAffineTransform Right,out FixedAffineTransform Result){
         if(!LogicalAffineTransform.TryMultiply(Left.Value,Right.Value,out var Logical)){
@@ -81,7 +75,6 @@ public readonly struct FixedAffineTransform {
         Result=new FixedAffineTransform(Logical);
         return FixedTransformStatus.Success;
     }
-
     public FixedTransformStatus TryToCameraRelativeMatrix(
         in Transform Camera,out Matrix4x4 Matrix){
         FixedTransformStatus CameraStatus=TryFromTransform(Camera,out FixedAffineTransform CameraWorld);
@@ -91,7 +84,6 @@ public readonly struct FixedAffineTransform {
         }
         return this.TryToCameraRelativeMatrix(CameraWorld,out Matrix);
     }
-
     /// <summary>
     /// floatへの最初の変換より前に、合成済みの固定小数点カメラワールド原点を差し引く。
     /// これは階層対応レンダラーの境界である。オブジェクトとカメラに任意の親があっても、絶対位置が浮動小数点値に入ることはない。
@@ -101,7 +93,6 @@ public readonly struct FixedAffineTransform {
         return this.Value.TryCreateCameraRelativeMatrix(CameraWorld.Value.Translation,out Matrix)
             ?FixedTransformStatus.Success:FixedTransformStatus.FloatConversionOverflow;
     }
-
     /// <summary>
     /// Transformのローカル+Z（前方）軸とローカル+Y（上方）軸について、解決済みのワールド方向を取り出す。
     /// 行ベクトル基底の各行はカメラビュー境界まで固定小数点で保持する。継承したスケールを除くため、呼び出し側で変換後に正規化する。
@@ -122,13 +113,11 @@ public readonly struct FixedAffineTransform {
             Up=default;
             return FixedTransformStatus.NonInvertible;
         }
-
         return FixedTransformStatus.Success;
     }
 }
-
 /// <summary>演算失敗状態も含む、固定小数点階層の解決状態。</summary>
-public enum FixedTransformResolveStatus {
+public enum FixedTransformResolveStatus{
     Success,
     MissingTransform,
     DeadParent,
@@ -137,22 +126,19 @@ public enum FixedTransformResolveStatus {
     NonInvertible,
     FrameMismatch,
 }
-
 /// <summary>
 /// 親子のアフィン合成を、設定された固定精度だけで評価する。解決後にのみ
 /// <see cref="FixedAffineTransform.TryToCameraRelativeMatrix"/>を呼び出すこと。
 /// </summary>
-public sealed class FixedTransformWorldResolver {
+public sealed class FixedTransformWorldResolver{
     private readonly Dictionary<Entity,FixedAffineTransform>WorldByEntity=[];
     private readonly Dictionary<Entity,FixedTransformResolveStatus>StatusByEntity=[];
     private readonly HashSet<Entity>Resolving=[];
-
     public void BeginFrame(){
         this.WorldByEntity.Clear();
         this.StatusByEntity.Clear();
         this.Resolving.Clear();
     }
-
     public FixedTransformResolveStatus Resolve(
         Entity Entity,
         TryGetLocalTransform GetTransform,
@@ -169,8 +155,7 @@ public sealed class FixedTransformWorldResolver {
             World=default;
             return this.StatusByEntity[Entity]=FixedTransformResolveStatus.Cycle;
         }
-
-        try {
+        try{
             if(!GetTransform(Entity,out Transform Local)){
                 World=default;
                 return this.StatusByEntity[Entity]=FixedTransformResolveStatus.MissingTransform;
@@ -186,7 +171,6 @@ public sealed class FixedTransformWorldResolver {
                 this.WorldByEntity.Add(Entity,World=LocalWorld);
                 return FixedTransformResolveStatus.Success;
             }
-
             FixedTransformResolveStatus ParentStatus=this.Resolve(
                 ParentEntity,GetTransform,GetParent,out FixedAffineTransform ParentWorld);
             if(ParentStatus!=FixedTransformResolveStatus.Success){
@@ -195,7 +179,6 @@ public sealed class FixedTransformWorldResolver {
                     ?FixedTransformResolveStatus.DeadParent
                     :ParentStatus;
             }
-
             FixedTransformStatus ComposeStatus=FixedAffineTransform.TryMultiply(
                 LocalWorld,ParentWorld,out World);
             if(ComposeStatus!=FixedTransformStatus.Success){
@@ -204,23 +187,21 @@ public sealed class FixedTransformWorldResolver {
             }
             this.WorldByEntity.Add(Entity,World);
             return FixedTransformResolveStatus.Success;
-        } finally {
+        }finally{
             this.Resolving.Remove(Entity);
         }
     }
 }
-
 /// <summary>
 /// 生成されたECS階層と、シーンで選択した固定小数点Transform実装を橋渡しする。
 /// トップレベルの解決ごとに新しいリゾルバーを用意し、前のECSフレームで行われた構造変更や親変更によって古い親チェーンが再利用されないようにする。
 /// 1回の解決中はすべての祖先をキャッシュし、アフィン合成を完全に固定小数点で行う。
 /// ECSのみに依存するため、物理システムはWindowsホストなしで使用できる（M0096 G）。
 /// </summary>
-internal static partial class RuntimeWorldTransform {
+internal static partial class RuntimeWorldTransform{
     public static FixedTransformResolveStatus TryResolveWorld(
         Entity Entity,EcsWorld EcsWorld,out FixedAffineTransform World)=>
         TryResolveWorld(Entity,EcsWorld,out World,out _);
-
     public static FixedTransformResolveStatus TryResolveWorld(
         Entity Entity,EcsWorld EcsWorld,out FixedAffineTransform World,out ReferenceFrameId Frame){
         FixedTransformWorldResolver Resolver=new();
@@ -235,17 +216,16 @@ internal static partial class RuntimeWorldTransform {
                 ParentEntity=default;
                 return false;
             },out World);
-        if(Status!=FixedTransformResolveStatus.Success){ Frame=default;return Status; }
+        if(Status!=FixedTransformResolveStatus.Success){Frame=default;return Status;}
         if(!TryResolveFrame(Entity,EcsWorld,out Frame)){
             World=default;
             return FixedTransformResolveStatus.FrameMismatch;
         }
         return FixedTransformResolveStatus.Success;
     }
-
     internal static bool TryGetLocalTransform(Entity Entity,EcsWorld EcsWorld,out Transform Transform,out bool HasTransform){
         HasTransform=EcsWorld.TryGetComponent(Entity,out Transform);
-        if(HasTransform){ return true; }
+        if(HasTransform){return true;}
         // Transform を省略できるのは、そのシーンのルートだけ。
         SceneInstance OwningScene=EcsWorld.GetOwningScene(Entity);
         if(!OwningScene.IsNone&&EcsWorld.GetSceneRoot(OwningScene)==Entity){
@@ -254,21 +234,18 @@ internal static partial class RuntimeWorldTransform {
         }
         return false;
     }
-
     private static bool TryResolveFrame(Entity Entity,EcsWorld EcsWorld,out ReferenceFrameId Frame){
         Frame=ReferenceFrameId.Root;
         bool HasFrame=false;
         Entity Current=Entity;
         while(true){
             if(EcsWorld.TryGetComponent(Current,out Transform Transform)){
-                if(!HasFrame){ Frame=Transform.Frame;HasFrame=true; }
-                else if(Frame!=Transform.Frame){ return false; }
+                if(!HasFrame){Frame=Transform.Frame;HasFrame=true;}else if(Frame!=Transform.Frame){return false;}
             }
-            if(!EcsWorld.TryGetComponent(Current,out Parent Parent)){ return Frame.IsValid; }
+            if(!EcsWorld.TryGetComponent(Current,out Parent Parent)){return Frame.IsValid;}
             Current=Parent.Value;
         }
     }
 }
-
 public delegate bool TryGetLocalTransform(Entity Entity,out Transform Transform);
 public delegate bool TryGetParentEntity(Entity Entity,out Entity ParentEntity);

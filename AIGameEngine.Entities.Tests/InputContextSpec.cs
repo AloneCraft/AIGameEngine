@@ -2,32 +2,26 @@ using AIGameEngine.Contracts;
 using AIGameEngine.Engine.Core;
 using AIGameEngine.Generated;
 using AIGameEngine.Runtime.Input;
-
 namespace AIGameEngine.Entities.Tests;
-
 [InputActions]
-public partial struct GameplayInputProbe {
-    [Keys(Key.F7)] public Button Use;
+public partial struct GameplayInputProbe{
+    [Keys(Key.F7)]public Button Use;
 }
-
 [InputActions(Priority=10,InitiallyActive=false)]
-public partial struct MenuInputProbe {
-    [Keys(Key.F7)] public Button Confirm;
+public partial struct MenuInputProbe{
+    [Keys(Key.F7)]public Button Confirm;
 }
-
-public sealed class InputContextSpec {
-    [Fact]
-    public void BindingSettingsRestoreTheAssignedKeyAndKeepThePreviousMapAfterFailure(){
+public sealed class InputContextSpec{
+    [Fact]public void BindingSettingsRestoreTheAssignedKeyAndKeepThePreviousMapAfterFailure(){
         var Default=GeneratedInputActions.CreateServer();
         var Original=GameplayInputProbe.CreateContext();
         var Action=Assert.Single(Original.Bindings);
-        var Remapped=Action.Control with {Code="F8"};
+        var Remapped=Action.Control with{Code="F8"};
         Assert.True(Default.TryRebind(Original.Id,Action.ActionId,Remapped,out var Error),Error);
         var Settings=InputBindingSettings.Save(Default);
         var Reader=new MessagePack.MessagePackReader(Settings.AsMemory());
         Assert.Equal(2,Reader.ReadArrayHeader());
         Assert.Equal(1,Reader.ReadInt32());
-
         var Fresh=GeneratedInputActions.CreateServer();
         Assert.True(InputBindingSettings.TryLoad(Fresh,Settings,out Error),Error);
         Assert.Equal(Settings,InputBindingSettings.Save(Fresh));
@@ -35,23 +29,19 @@ public sealed class InputContextSpec {
         Fresh.ProcessEvents([Press]);
         Assert.Equal(Action.ActionId,Assert.Single(Fresh.CurrentFrame).ActionId);
         Assert.Equal(InputValue.Pressed,Fresh.ReadValue(Action.ActionId));
-
         Assert.False(InputBindingSettings.TryLoad(Fresh,Settings.AsMemory(0,Settings.Length-1),out _));
         Assert.False(Fresh.TryApplyBindingOverrides([
             new(Original.Id,Action.ActionId,Action.Control),new(new InputContextId(StableId.New()),Action.ActionId,Remapped),
         ],out _));
         Assert.Equal(Settings,InputBindingSettings.Save(Fresh));
         Assert.Equal(InputValue.Pressed,Fresh.ReadValue(Action.ActionId));
-
         Assert.True(InputBindingSettings.TryLoad(Fresh,InputBindingSettings.Save(GeneratedInputActions.CreateServer()),out Error),Error);
         Assert.Empty(Fresh.GetBindingOverrides());
         Assert.Equal(InputReleaseReason.Rebound,Fresh.CurrentFrame.Last().ReleaseReason);
         Fresh.ProcessEvents([Press with{Timestamp=new(2),Control=Action.Control}]);
         Assert.Equal(Action.ActionId,Assert.Single(Fresh.CurrentFrame).ActionId);
     }
-
-    [Fact]
-    public void WorldContextTakesPriorityAndReturnsToGeneratedDefaultsWhenRemoved(){
+    [Fact]public void WorldContextTakesPriorityAndReturnsToGeneratedDefaultsWhenRemoved(){
         var Server=GeneratedInputActions.CreateServer();
         var Gameplay=GameplayInputProbe.CreateContext();
         var Menu=MenuInputProbe.CreateContext();
@@ -64,7 +54,6 @@ public sealed class InputContextSpec {
         Server.ProcessEvents([Press]);
         Assert.Equal(Action.ActionId,Assert.Single(Server.CurrentFrame).ActionId);
         Assert.Equal(InputValue.Pressed,Server.ReadValue(Action.ActionId));
-
         Server.StageWorldContext(Menu.Name,true);
         Server.StageWorldContext(Menu.Name,false);
         Server.ProcessEvents([]);
@@ -74,7 +63,6 @@ public sealed class InputContextSpec {
         Assert.Equal(InputReleaseReason.ContextChanged,Cancel.ReleaseReason);
         Assert.Equal(InputValue.Zero,Server.ReadValue(Action.ActionId));
         Assert.Equal(InputValue.Pressed,Server.ReadValue(MenuAction.ActionId));
-
         Server.StageWorldContext(Menu.Name,true);
         Server.ProcessEvents([Press with{Timestamp=new(2),Kind=InputEventKind.Released,Value=InputValue.Zero},Press with{Timestamp=new(3)}]);
         Assert.Equal(MenuAction.ActionId,Assert.Single(Server.CurrentFrame).ActionId);

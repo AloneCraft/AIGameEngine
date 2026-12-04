@@ -6,30 +6,23 @@ using AIGameEngine.Contracts;
 using AIGameEngine.Numerics;
 using Fixed128=AIGameEngine.Numerics.FixedScalar<AIGameEngine.Numerics.Q64_64>;
 using Fixed192=AIGameEngine.Numerics.FixedScalar<AIGameEngine.Numerics.Q96_96>;
-
 namespace AIGameEngine.Entities.Tests;
-
-public sealed class WorldSnapshotSpec {
+public sealed class WorldSnapshotSpec{
     private static readonly WorldCellId CellA=WorldCellId.Parse("30000000-0000-5000-8000-000000000001");
     private static readonly WorldCellId CellB=WorldCellId.Parse("30000000-0000-5000-8000-000000000002");
     private static readonly PersistentEntityId EntityA=PersistentEntityId.Parse("40000000-0000-5000-8000-000000000001");
     private static readonly PersistentEntityId EntityB=PersistentEntityId.Parse("40000000-0000-5000-8000-000000000002");
     private static readonly string EventHash=Hash("events");
-
-    [Fact]
-    public void MessagePackRoundTripsAComponentAtTheMaximumJsonNestingDepth(){
+    [Fact]public void MessagePackRoundTripsAComponentAtTheMaximumJsonNestingDepth(){
         const int Depth=64;
         var Payload=Encoding.UTF8.GetBytes(new string('[',Depth)+"1"+new string(']',Depth));
         var Entity=new EcsSnapshotEntityData(CellA,EntityA,Hash("archetype"),true,[new("component",true,Payload)]);
         var Schema=Hash("schema");
         var Artifact=EcsSnapshotArtifactCodec.Write(Schema,42,EventHash,[CellA],[Entity]);
-
         Assert.True(EcsSnapshotArtifactCodec.TryRead(Artifact,Schema,out var Document,out var Error),Error.Message);
         Assert.Equal(Payload,Assert.Single(Assert.Single(Document!.Entities).Components).Payload);
     }
-
-    [Fact]
-    public void MessagePackStoresComponentMembersAndReadsVersion2Saves(){
+    [Fact]public void MessagePackStoresComponentMembersAndReadsVersion2Saves(){
         World World=new();
         World.AttachToCell(CellA,EntityA,World.Create(new Position{X=1f}));
         var Artifact=World.CaptureSnapshot(42,EventHash);
@@ -50,7 +43,6 @@ public sealed class WorldSnapshotSpec {
         Assert.Equal(Component.TypeId,Reader.ReadString());
         Assert.True(Reader.ReadBoolean());
         Assert.True(Reader.ReadMapHeader()>0);
-
         using var Buffer=new MemoryStream();
         using var Legacy=new BinaryWriter(Buffer,Encoding.UTF8,true);
         void WriteText(string Value){var Bytes=Encoding.UTF8.GetBytes(Value);Legacy.Write((ushort)Bytes.Length);Legacy.Write(Bytes);}
@@ -73,22 +65,18 @@ public sealed class WorldSnapshotSpec {
         Payload.CopyTo(Version2,80);
         Assert.True(World.RestoreSnapshot(Version2).Succeeded);
         Assert.Equal(Artifact,World.CaptureSnapshot(42,EventHash));
-
         var Wide=Encoding.UTF8.GetBytes("{\"Value\":340282366920938463463374607431768211455}");
         var WideArtifact=EcsSnapshotArtifactCodec.Write(Expected.SchemaFingerprint,42,EventHash,[CellA],
-            [Saved with {Components=[Component with {Payload=Wide}]}]);
+            [Saved with{Components=[Component with{Payload=Wide}]}]);
         Assert.True(EcsSnapshotArtifactCodec.TryRead(WideArtifact,Expected.SchemaFingerprint,out var WideDocument,out Error),Error.Message);
         Assert.Equal(Wide,Assert.Single(Assert.Single(WideDocument!.Entities).Components).Payload);
-
         var InvalidPack=(byte[])Artifact.Clone();
         InvalidPack[80]=0xc0; // nil はルート配列として認めない。
         SHA256.HashData(InvalidPack.AsSpan(80)).CopyTo(InvalidPack,48);
         Assert.False(EcsSnapshotArtifactCodec.TryRead(InvalidPack,Expected.SchemaFingerprint,out _,out Error));
         Assert.Equal(EcsSnapshotErrorCode.InvalidPayload,Error.Code);
     }
-
-    [Fact]
-    public void RestoreReportsRoundedSavedNumbersIncludingPendingCells(){
+    [Fact]public void RestoreReportsRoundedSavedNumbersIncludingPendingCells(){
         World Source=new();
         Source.AttachToCell(CellA,EntityA,Source.Create(new Position{X=1f}));
         var Original=Source.CaptureSnapshot(42,EventHash);
@@ -113,9 +101,7 @@ public sealed class WorldSnapshotSpec {
         Assert.True(Exact.Succeeded,Exact.Error.Message);
         Assert.False(Exact.ValuesRounded);
     }
-
-    [Fact]
-    public void GenericSpaceValuesUseOnlyTheirCoordinateStorage(){
+    [Fact]public void GenericSpaceValuesUseOnlyTheirCoordinateStorage(){
         Assert.Equal(12,Unsafe.SizeOf<Space<float>.Position>());
         Assert.Equal(16,Unsafe.SizeOf<Space<float>.Rotation>());
         Assert.Equal(40,Unsafe.SizeOf<Space<float>.Transform>());
@@ -126,23 +112,19 @@ public sealed class WorldSnapshotSpec {
         Assert.Equal(LogicalScalar.SerializedSize*4,Unsafe.SizeOf<Space<LogicalScalar>.Rotation>());
         Assert.Equal(LogicalScalar.SerializedSize*10,Unsafe.SizeOf<Space<LogicalScalar>.Transform>());
     }
-
-    [Fact]
-    public void ClosedNestedComponentsHaveDistinctSnapshotIdsAndRestoreTheirValues(){
+    [Fact]public void ClosedNestedComponentsHaveDistinctSnapshotIdsAndRestoreTheirValues(){
         World World=new();
         var LogicalValue=LogicalScalar.FromRatio(7,4);
         World.AttachToCell(CellA,EntityA,World.Create(
             new Space<float>.Position(1.25f,2f,3f),new Space<double>.Position(2.5,4,6),
             new Space<LogicalScalar>.Position(LogicalValue,LogicalScalar.One,LogicalScalar.Zero)));
-        byte[] Snapshot=World.CaptureSnapshot(42,EventHash);
-
+        byte[]Snapshot=World.CaptureSnapshot(42,EventHash);
         Assert.True(EcsSnapshotArtifactCodec.TryRead(Snapshot,World.SnapshotSchemaFingerprint,out var Document,out var Error),Error.Message);
         var Components=Assert.Single(Document!.Entities).Components;
         Assert.Equal(3,Components.Count);
         Assert.Contains(Components,Component=>Component.TypeId.Contains("System.Single"));
         Assert.Contains(Components,Component=>Component.TypeId.Contains("System.Double"));
         Assert.Contains(Components,Component=>Component.TypeId.Contains("AIGameEngine.Numerics.LogicalScalar"));
-
         World Restored=new();
         Restored.AttachToCell(CellA,EntityA,Restored.Create(
             new Space<float>.Position(),new Space<double>.Position(),new Space<LogicalScalar>.Position()));
@@ -157,23 +139,19 @@ public sealed class WorldSnapshotSpec {
         Assert.Equal(LogicalValue,LogicalPosition.R);
         Assert.Equal(Snapshot,Restored.CaptureSnapshot(42,EventHash));
     }
-
-    [Fact]
-    public void FixedPrecisionsCoexistAndRoundTripInTheSameWorld(){
+    [Fact]public void FixedPrecisionsCoexistAndRoundTripInTheSameWorld(){
         Assert.Equal(48,Unsafe.SizeOf<Space<Fixed128>.Position>());
         Assert.Equal(72,Unsafe.SizeOf<Space<Fixed192>.Position>());
         var Position128=new Space<Fixed128>.Position(new(new(7,-2)),Fixed128.One,default);
         var Position192=new Space<Fixed192>.Position(new(new(13,2,1)),default,Fixed192.One);
         World World=new();
         World.AttachToCell(CellA,EntityA,World.Create(Position128,Position192));
-        byte[] Snapshot=World.CaptureSnapshot(42,EventHash);
-
+        byte[]Snapshot=World.CaptureSnapshot(42,EventHash);
         Assert.True(EcsSnapshotArtifactCodec.TryRead(Snapshot,World.SnapshotSchemaFingerprint,out var Document,out var Error),Error.Message);
         var Components=Assert.Single(Document!.Entities).Components;
         Assert.Equal(2,Components.Count);
         Assert.Contains(Components,Component=>Component.TypeId.Contains("Q64_64"));
         Assert.Contains(Components,Component=>Component.TypeId.Contains("Q96_96"));
-
         World Restored=new();
         Entity Recreated=Restored.AttachToCell(CellA,EntityA,Restored.Create(default(Space<Fixed128>.Position),default(Space<Fixed192>.Position)));
         var Result=Restored.RestoreSnapshot(Snapshot);
@@ -184,9 +162,7 @@ public sealed class WorldSnapshotSpec {
         Assert.Equal(Position192,Actual192);
         Assert.Equal(Snapshot,Restored.CaptureSnapshot(42,EventHash));
     }
-
-    [Fact]
-    public void Fixed192PreservesASmallOffsetAtALargeOrigin(){
+    [Fact]public void Fixed192PreservesASmallOffsetAtALargeOrigin(){
         var Origin=Fixed192.FromInt64(1L<<56);
         Fixed192 Offset=new(new(1,0,0));
         Assert.True(Fixed192.TryAdd(Origin,Offset,out var Point));
@@ -195,27 +171,21 @@ public sealed class WorldSnapshotSpec {
         Assert.Equal(CoordinateConversionStatus.Rounded,
             Space<Fixed192>.ConvertVector<Fixed128,Fixed192,Fixed128>(Relative,out var Rounded));
         Assert.Equal(default(Space<Fixed128>.Vector3),Rounded);
-
         Fixed128 Negative=Fixed128.FromInt64(-3);
         Assert.Equal(CoordinateConversionStatus.Exact,
             Space<Fixed128>.ConvertVector<Fixed192,Fixed128,Fixed192>(new(Negative,Fixed128.One,default),out var Widened));
         Assert.Equal(new Space<Fixed192>.Vector3(Fixed192.FromInt64(-3),Fixed192.One,default),Widened);
     }
-
-    [Fact]
-    public void RestoreReturnsTheExactCanonicalCellState(){
+    [Fact]public void RestoreReturnsTheExactCanonicalCellState(){
         World World=new();
         State State=new(World){Enabled=true};
         Entity First=World.AttachToCell(CellA,EntityA,World.Create(new Position{X=1f,Y=2f,Z=3f}));
         World.SetEntityEnabled(First,false);
         byte[]Snapshot=World.CaptureSnapshot(42,EventHash);
-
         World.MoveArchetype(First,new Position{X=99f},ref State);
         World.PlaybackStructuralChanges(ref State);
         World.SetEntityEnabled(First,true);
-
         EcsSnapshotRestoreResult Result=World.RestoreSnapshot(Snapshot);
-
         Assert.True(Result.Succeeded,Result.Error.Message);
         Assert.Equal(1,Result.AppliedEntityCount);
         Assert.Null(Result.Pending);
@@ -224,16 +194,13 @@ public sealed class WorldSnapshotSpec {
         Assert.False(World.IsEntityEnabled(First));
         Assert.Equal(Snapshot,World.CaptureSnapshot(42,EventHash));
     }
-
-    [Fact]
-    public void CorruptionAndUnknownSchemaAreRejectedBeforeMutation(){
+    [Fact]public void CorruptionAndUnknownSchemaAreRejectedBeforeMutation(){
         World World=new();
         State State=new(World){Enabled=true};
         Entity First=World.AttachToCell(CellA,EntityA,World.Create(new Position{X=1f}));
         byte[]Snapshot=World.CaptureSnapshot(7,EventHash);
         World.MoveArchetype(First,new Position{X=9f},ref State);
         World.PlaybackStructuralChanges(ref State);
-
         byte[]Corrupt=(byte[])Snapshot.Clone();
         Corrupt[^1]^=0x5a;
         EcsSnapshotRestoreResult CorruptResult=World.RestoreSnapshot(Corrupt);
@@ -241,7 +208,6 @@ public sealed class WorldSnapshotSpec {
         Assert.Equal(EcsSnapshotErrorCode.ChecksumMismatch,CorruptResult.Error.Code);
         Assert.True(World.TryGetComponent(First,out Position AfterCorruption));
         Assert.Equal(9f,AfterCorruption.X);
-
         byte[]WrongSchema=(byte[])Snapshot.Clone();
         WrongSchema[16]^=0x01;
         EcsSnapshotRestoreResult SchemaResult=World.RestoreSnapshot(WrongSchema);
@@ -250,24 +216,18 @@ public sealed class WorldSnapshotSpec {
         Assert.True(World.TryGetComponent(First,out Position AfterSchema));
         Assert.Equal(9f,AfterSchema.X);
     }
-
-    [Fact]
-    public void RestoreRemovesEntitiesAbsentFromTheCapturedCell(){
+    [Fact]public void RestoreRemovesEntitiesAbsentFromTheCapturedCell(){
         World World=new();
         World.AttachToCell(CellA,EntityA,World.Create(new Position{X=1f}));
         byte[]Snapshot=World.CaptureSnapshot(1,EventHash);
         Entity Added=World.AttachToCell(CellA,EntityB,World.Create(new Position{X=2f}));
-
         EcsSnapshotRestoreResult Result=World.RestoreSnapshot(Snapshot);
-
         Assert.True(Result.Succeeded,Result.Error.Message);
         Assert.Equal(1,Result.RemovedEntityCount);
         Assert.False(World.IsAlive(Added));
         Assert.False(World.TryResolve(EntityB,out _));
     }
-
-    [Fact]
-    public void UpdatePreservesUnloadedCellDeltaUntilThatCellLoadsAgain(){
+    [Fact]public void UpdatePreservesUnloadedCellDeltaUntilThatCellLoadsAgain(){
         World Source=new();
         State SourceState=new(Source){Enabled=true};
         Entity Loaded=Source.AttachToCell(CellA,EntityA,Source.Create(new Position{X=1f}));
@@ -277,11 +237,9 @@ public sealed class WorldSnapshotSpec {
         Source.MoveArchetype(Loaded,new Position{X=10f},ref SourceState);
         Source.PlaybackStructuralChanges(ref SourceState);
         byte[]Merged=Source.UpdateSnapshot(Initial,11,EventHash);
-
         Assert.True(EcsSnapshotArtifactCodec.TryRead(Merged,World.SnapshotSchemaFingerprint,out EcsSnapshotDocument?Document,out EcsSnapshotError ReadError),ReadError.Message);
         Assert.Equal(2,Document!.CapturedCells.Count);
         Assert.Equal(2,Document.Entities.Count);
-
         World Target=new();
         Entity TargetA=Target.AttachToCell(CellA,EntityA,Target.Create(new Position{X=-1f}));
         EcsSnapshotRestoreResult FirstPass=Target.RestoreSnapshot(Merged);
@@ -290,7 +248,6 @@ public sealed class WorldSnapshotSpec {
         Assert.Equal(1,FirstPass.Pending!.CellCount);
         Assert.True(Target.TryGetComponent(TargetA,out Position RestoredA));
         Assert.Equal(10f,RestoredA.X);
-
         Entity TargetB=Target.AttachToCell(CellB,EntityB,Target.Create(new Position{X=-2f}));
         EcsSnapshotRestoreResult SecondPass=Target.ApplyPendingSnapshot(FirstPass.Pending);
         Assert.True(SecondPass.Succeeded,SecondPass.Error.Message);
@@ -298,33 +255,24 @@ public sealed class WorldSnapshotSpec {
         Assert.True(Target.TryGetComponent(TargetB,out Position RestoredB));
         Assert.Equal(2f,RestoredB.X);
     }
-
-    [Fact]
-    public void DerivedRuntimeEntityLinksAreNotStoredAsAuthoritativeState(){
+    [Fact]public void DerivedRuntimeEntityLinksAreNotStoredAsAuthoritativeState(){
         World World=new();
         Entity ParentEntity=World.Create(new Position{X=4f});
         World.AttachToCell(CellA,EntityA,World.Create(new Position{X=1f},new Parent{Value=ParentEntity}));
-
         byte[]Snapshot=World.CaptureSnapshot(5,EventHash);
-
         Assert.True(EcsSnapshotArtifactCodec.TryRead(Snapshot,World.SnapshotSchemaFingerprint,out EcsSnapshotDocument?Document,out EcsSnapshotError Error),Error.Message);
         EcsSnapshotEntityData Entry=Assert.Single(Document!.Entities);
         EcsSnapshotComponentData Component=Assert.Single(Entry.Components);
         Assert.Equal(typeof(Position).FullName,Component.TypeId);
         Assert.DoesNotContain(typeof(Parent).FullName!,Encoding.UTF8.GetString(Snapshot),StringComparison.Ordinal);
     }
-
-    [Fact]
-    public void CaptureRejectsAPartialStructuralTick(){
+    [Fact]public void CaptureRejectsAPartialStructuralTick(){
         World World=new();
         Entity Entity=World.AttachToCell(CellA,EntityA,World.Create(new Position()));
         World.Commands.Destroy(Entity);
-
         Assert.Throws<InvalidOperationException>(()=>World.CaptureSnapshot(1,EventHash));
     }
-
-    [Fact]
-    public void CanonicalEnvelopeWithInvalidComponentPayloadIsRejectedBeforeMutation(){
+    [Fact]public void CanonicalEnvelopeWithInvalidComponentPayloadIsRejectedBeforeMutation(){
         World World=new();
         State State=new(World){Enabled=true};
         Entity First=World.AttachToCell(CellA,EntityA,World.Create(new Position{X=1f}));
@@ -336,17 +284,13 @@ public sealed class WorldSnapshotSpec {
         byte[]Forged=EcsSnapshotArtifactCodec.Write(World.SnapshotSchemaFingerprint,Document.Tick,Document.EventHash,Document.CapturedCells,[Invalid]);
         World.MoveArchetype(First,new Position{X=9f},ref State);
         World.PlaybackStructuralChanges(ref State);
-
         EcsSnapshotRestoreResult Result=World.RestoreSnapshot(Forged);
-
         Assert.False(Result.Succeeded);
         Assert.Equal(EcsSnapshotErrorCode.ComponentMismatch,Result.Error.Code);
         Assert.True(World.TryGetComponent(First,out Position After));
         Assert.Equal(9f,After.X);
     }
-
-    [Fact]
-    public void MissingSavedEntityRejectsTheWholeLoadedCellBeforeApplyingEarlierEntries(){
+    [Fact]public void MissingSavedEntityRejectsTheWholeLoadedCellBeforeApplyingEarlierEntries(){
         World World=new();
         State State=new(World){Enabled=true};
         Entity First=World.AttachToCell(CellA,EntityA,World.Create(new Position{X=1f}));
@@ -355,26 +299,20 @@ public sealed class WorldSnapshotSpec {
         World.MoveArchetype(First,new Position{X=9f},ref State);
         World.PlaybackStructuralChanges(ref State);
         World.Destroy(Second);
-
         EcsSnapshotRestoreResult Result=World.RestoreSnapshot(Snapshot);
-
         Assert.False(Result.Succeeded);
         Assert.Equal(EcsSnapshotErrorCode.EntityMissing,Result.Error.Code);
         Assert.True(World.TryGetComponent(First,out Position After));
         Assert.Equal(9f,After.X);
     }
-
-    [Fact]
-    public void ArchetypeMismatchIsRejectedWithoutMovingOrMutatingTheEntity(){
+    [Fact]public void ArchetypeMismatchIsRejectedWithoutMovingOrMutatingTheEntity(){
         World World=new();
         State State=new(World){Enabled=true};
         Entity First=World.AttachToCell(CellA,EntityA,World.Create(new Position{X=1f}));
         byte[]Snapshot=World.CaptureSnapshot(14,EventHash);
         World.MoveArchetype(First,new Position{X=9f},new Velocity{X=3f},ref State);
         World.PlaybackStructuralChanges(ref State);
-
         EcsSnapshotRestoreResult Result=World.RestoreSnapshot(Snapshot);
-
         Assert.False(Result.Succeeded);
         Assert.Equal(EcsSnapshotErrorCode.ArchetypeMismatch,Result.Error.Code);
         Assert.True(World.TryGetComponent(First,out Position AfterPosition));
@@ -382,33 +320,26 @@ public sealed class WorldSnapshotSpec {
         Assert.Equal(9f,AfterPosition.X);
         Assert.Equal(3f,AfterVelocity.X);
     }
-
-    [Fact]
-    public void RestoreRejectsAPartialStructuralTickWithoutApplyingCommands(){
+    [Fact]public void RestoreRejectsAPartialStructuralTickWithoutApplyingCommands(){
         World World=new();
         Entity First=World.AttachToCell(CellA,EntityA,World.Create(new Position{X=1f}));
         byte[]Snapshot=World.CaptureSnapshot(15,EventHash);
         World.Commands.Destroy(First);
-
         EcsSnapshotRestoreResult Result=World.RestoreSnapshot(Snapshot);
-
         Assert.False(Result.Succeeded);
         Assert.Equal(EcsSnapshotErrorCode.WorldBusy,Result.Error.Code);
         Assert.True(World.IsAlive(First));
         Assert.True(World.TryResolve(EntityA,out Entity Resolved));
         Assert.Equal(First,Resolved);
     }
-
     private static string Hash(string Value)=>Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(Value))).ToLowerInvariant();
 }
-
 [RunsAfter(typeof(HealthSpawn))]
-internal struct SnapshotSpaceSpawn:ISystem {
+internal struct SnapshotSpaceSpawn:ISystem{
     public void Spawn(
         ref Space<float>.Position SinglePosition,ref Space<double>.Position DoublePosition,
         ref Space<LogicalScalar>.Position LogicalPosition){
     }
-
     public void Spawn(ref Space<Fixed128>.Position Fixed128Position,ref Space<Fixed192>.Position Fixed192Position){
     }
 }

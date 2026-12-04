@@ -1,14 +1,10 @@
 using Microsoft.UI.Xaml;
 using System.Runtime.InteropServices.JavaScript;
 using System.Runtime.Versioning;
-
 namespace AIGameEngine.Studio;
-
 public sealed partial class App:Application{
-    private Window? StudioWindow;
-
+    private Window?StudioWindow;
     internal App()=>this.InitializeComponent();
-
     protected override void OnLaunched(LaunchActivatedEventArgs Args){
         var Page=new ViewportCheckPage();
         var Workspace=new BrowserFilesPane();
@@ -23,7 +19,6 @@ public sealed partial class App:Application{
         this.StudioWindow.Activate();
         if(OperatingSystem.IsBrowser()){BindFlightKeys(Page);}
     }
-
     [SupportedOSPlatform("browser")]
     private static void BindFlightKeys(ViewportCheckPage Page){
         // The WebAssembly canvas receives browser keyboard events at document level.
@@ -32,8 +27,8 @@ public sealed partial class App:Application{
         Page.Loaded+=(_,_)=>SetCanvasTouchAction();
         var ViewportActive=false;
         var Looking=false;
-        int? DragPointer=null;
-        int? TouchPointer=null;
+        int?DragPointer=null;
+        int?TouchPointer=null;
         var TouchStartX=0d;
         var TouchStartY=0d;
         var TouchLastX=0d;
@@ -49,8 +44,7 @@ public sealed partial class App:Application{
                 Looking=ViewportActive&&Button==2;
                 if(IsTouch&&ViewportActive&&Page.ViewportOpen){
                     var PointerId=Pointer.GetPropertyAsInt32("pointerId");
-                    if(Page.BeginWorkspacePointer(X,Y,SelectOnMiss:false)){DragPointer=PointerId;}
-                    else{
+                    if(Page.BeginWorkspacePointer(X,Y,SelectOnMiss:false)){DragPointer=PointerId;}else{
                         TouchPointer=PointerId;
                         TouchStartX=TouchLastX=X;
                         TouchStartY=TouchLastY=Y;
@@ -119,7 +113,7 @@ public sealed partial class App:Application{
                 if(!ViewportActive||!Page.ViewportOpen){return;}
                 if(Pressed&&(Event.GetPropertyAsBoolean("ctrlKey")||Event.GetPropertyAsBoolean("altKey")||Event.GetPropertyAsBoolean("metaKey"))){return;}
                 var Code=Event.GetPropertyAsString("code");
-                if(Pressed&&Code is "Tab" or "Escape"){ViewportActive=false;Looking=false;DragPointer=null;TouchPointer=null;Page.ClearInput();return;}
+                if(Pressed&&Code is"Tab"or"Escape"){ViewportActive=false;Looking=false;DragPointer=null;TouchPointer=null;Page.ClearInput();return;}
                 if(Pressed&&!Looking){
                     var Transform=Code switch{
                         "KeyW"=>Windows.System.VirtualKey.W,"KeyE"=>Windows.System.VirtualKey.E,"KeyR"=>Windows.System.VirtualKey.R,
@@ -129,7 +123,7 @@ public sealed partial class App:Application{
                 }
                 var Movement=Code switch{
                     "KeyW"=>FlightKeys.Forward,"KeyS"=>FlightKeys.Back,"KeyA"=>FlightKeys.Left,"KeyD"=>FlightKeys.Right,
-                    "KeyQ"=>FlightKeys.Down,"KeyE"=>FlightKeys.Up,"ShiftLeft" or "ShiftRight"=>FlightKeys.Fast,_=>FlightKeys.None,
+                    "KeyQ"=>FlightKeys.Down,"KeyE"=>FlightKeys.Up,"ShiftLeft"or"ShiftRight"=>FlightKeys.Fast,_=>FlightKeys.None,
                 };
                 Page.SetFlightKey(Movement,Pressed);
             }
@@ -138,26 +132,20 @@ public sealed partial class App:Application{
         ListenToDocument("keyup",Event=>Key(Event,false),true);
         ListenToWindow("blur",Event=>{using(Event){ViewportActive=false;Looking=false;DragPointer=null;TouchPointer=null;Page.ClearInput();}},false);
     }
-
     [JSImport("globalThis.document.addEventListener")]
-    private static partial void ListenToDocument(string Name,[JSMarshalAs<JSType.Function<JSType.Object>>] Action<JSObject> Callback,bool Capture);
-
+    private static partial void ListenToDocument(string Name,[JSMarshalAs<JSType.Function<JSType.Object>>]Action<JSObject>Callback,bool Capture);
     [JSImport("globalThis.addEventListener")]
-    private static partial void ListenToWindow(string Name,[JSMarshalAs<JSType.Function<JSType.Object>>] Action<JSObject> Callback,bool Capture);
-
+    private static partial void ListenToWindow(string Name,[JSMarshalAs<JSType.Function<JSType.Object>>]Action<JSObject>Callback,bool Capture);
     [JSImport("globalThis.Event.prototype.preventDefault.call")]
     private static partial void PreventDefault(JSObject Event);
-
     [JSImport("globalThis.document.querySelector")]
-    private static partial JSObject? QuerySelector(string Selector);
-
+    private static partial JSObject?QuerySelector(string Selector);
     [SupportedOSPlatform("browser")]
     private static void SetCanvasTouchAction(){
         using var Canvas=QuerySelector("canvas");
         using var Style=Canvas?.GetPropertyAsJSObject("style");
         Style?.SetProperty("touchAction","none");
     }
-
     private static void DismissLoader(){
         if(!OperatingSystem.IsBrowser()){return;}
         // Uno's browser host can retain the bootstrapper's loader with uno-keep-loader.
@@ -166,7 +154,6 @@ public sealed partial class App:Application{
         using var Style=Loader.GetPropertyAsJSObject("style");
         Style?.SetProperty("display","none");
     }
-
     [JSImport("globalThis.document.getElementById")]
-    private static partial JSObject? GetElementById(string Id);
+    private static partial JSObject?GetElementById(string Id);
 }

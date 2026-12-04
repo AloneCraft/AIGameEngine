@@ -1,8 +1,8 @@
 using AIGameEngine.Editor;
 using AIGameEngine.Authoring;
-internal static class Program {
+internal static class Program{
     [STAThread]
-    private static void Main(string[] Args){
+    private static void Main(string[]Args){
         ApplicationConfiguration.Initialize();
         var Index=Array.IndexOf(Args,"--game");
         var Scene=Array.IndexOf(Args,"--scene");

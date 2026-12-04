@@ -15,7 +15,7 @@ namespace AIGameEngine.Windows.Graphics;
 /// トレース可能なグローバル距離場があり、アダプターの<see cref="Scalability"/>が許す場合に実行する。
 /// それ以外のフレームはM0110のプローブボリュームとスカイライトだけのフレームと同じ。
 /// </summary>
-public sealed unsafe partial class StageRenderer {
+public sealed unsafe partial class StageRenderer{
     /// <summary>マテリアルディスクリプターの後に続く、Stageのt12～t17テーブル。GI照度、GI距離、アンビエントオクルージョン、露出、Lumen拡散、反射。</summary>
     private const int EnvironmentDescriptorCount=8;
     private StageLumen?Lumen;
@@ -26,14 +26,14 @@ public sealed unsafe partial class StageRenderer {
     /// LumenのGIはHigh／Epicで実行し、反射はHigh（半解像度）／Epicで実行する。既定値はアダプターの<see cref="RenderScalability.DefaultFor"/>を使う
     ///（ハードウェアではHigh、WARPではMedium）。
     /// </summary>
-    public RenderScalability Scalability { get;set; }
+    public RenderScalability Scalability{get;set;}
     /// <summary>デバッグ用（Unrealのr.Lumen.Visualize）。Lumen実行中は、照明済みシーンの代わりにこの映像を表示する。</summary>
-    public LumenVisualization LumenVisualization { get;set; }
+    public LumenVisualization LumenVisualization{get;set;}
     /// <summary>直近の描画フレームがLumen風GIで照明されたかどうか。</summary>
-    internal bool LumenActiveLastFrame { get;private set; }
+    internal bool LumenActiveLastFrame{get;private set;}
     /// <summary>直近のLumenフレームが行った処理（診断とテスト用）。</summary>
     internal LumenStatistics LumenStatistics=>this.Lumen?.Statistics??default;
-    private bool LumenWanted=>this.EnvironmentSettings.Lumen is { GlobalIllumination:true }
+    private bool LumenWanted=>this.EnvironmentSettings.Lumen is{GlobalIllumination:true}
         &&this.EnvironmentSettings.DistanceField is not null
         &&this.Scalability.AllowsLumenGlobalIllumination
         &&this.Lumen!.IsSupported;
@@ -93,14 +93,14 @@ public sealed unsafe partial class StageRenderer {
                 *(Vector4*)(FrameDestination+FrameLumenParamsOffset)=Vector4.Zero;
                 *(Vector4*)(FrameDestination+FrameDepthEncoding0Offset)=Vector4.Zero;
                 Lumen.ClearCard(this.CommandList,Capture);
-                D3D12_VIEWPORT Viewport=new(){ TopLeftX=Capture.X,TopLeftY=Capture.Y,Width=Capture.Width,Height=Capture.Height,MinDepth=0f,MaxDepth=1f };
-                RECT Scissor=new(){ left=Capture.X,top=Capture.Y,right=Capture.X+Capture.Width,bottom=Capture.Y+Capture.Height };
+                D3D12_VIEWPORT Viewport=new(){TopLeftX=Capture.X,TopLeftY=Capture.Y,Width=Capture.Width,Height=Capture.Height,MinDepth=0f,MaxDepth=1f};
+                RECT Scissor=new(){left=Capture.X,top=Capture.Y,right=Capture.X+Capture.Width,bottom=Capture.Y+Capture.Height};
                 this.CommandList->RSSetViewports(1,&Viewport);
                 this.CommandList->RSSetScissorRects(1,&Scissor);
                 this.CommandList->SetGraphicsRootConstantBufferView(0,Lumen.CaptureFrameAddress(this.FrameIndex,Index));
                 // メッシュを自身の空間で描く。カードのシェーダーは世界格子を使わず、材質本来の発光を書く（実行時の物体の倍率はカード照明が掛ける）。
                 // 仮想ジオメトリのメッシュは、代理メッシュ（根の段の塊）を撮る。カードは粗い照明に使うので細かさは要らない（M0130 単位 5）。
-                if(this.DrawVirtualGeometryProxy(Capture.ObjectIndex,StagePipelines.LumenCard,VirtualGeometryVerticesRootParameter,StageDrawFlags.MeshSpace)){ continue; }
+                if(this.DrawVirtualGeometryProxy(Capture.ObjectIndex,StagePipelines.LumenCard,VirtualGeometryVerticesRootParameter,StageDrawFlags.MeshSpace)){continue;}
                 this.SetDrawConstants(Capture.ObjectIndex,StageDrawFlags.MeshSpace);
                 var MeshIndex=this.ObjectMeshIndices[Capture.ObjectIndex];
                 fixed(D3D12_VERTEX_BUFFER_VIEW*PVertexBufferView=&this.VertexBufferViews[MeshIndex])
@@ -112,7 +112,7 @@ public sealed unsafe partial class StageRenderer {
             }
             Lumen.EndCaptures(this.CommandList);
         }
-        Lumen.RecordCompute(this.CommandList,this.FrameIndex,new LumenComputeBindings {
+        Lumen.RecordCompute(this.CommandList,this.FrameIndex,new LumenComputeBindings{
             FrameConstants=this.GetFrameConstantsAddress(this.FrameIndex),
             LocalLights=this.GetLocalLightsAddress(this.FrameIndex),
             SpotShadowProjections=this.GetSpotShadowProjectionAddress(this.FrameIndex),
@@ -128,31 +128,31 @@ public sealed unsafe partial class StageRenderer {
     /// <summary>テスト専用：デバイスが削除された理由（動作中はS_OK）。</summary>
     internal int DeviceRemovedReasonForTesting=>this.Device!.Device->GetDeviceRemovedReason().Value;
     /// <summary>テスト専用：GPUアイドル後に読み取る、Lumenの拡散照度（rgb）と、各ピクセルが対応する距離（a）。</summary>
-    internal (Vector4[]Texels,int Width,int Height)ReadLumenDiffuseForTesting(){
+    internal(Vector4[]Texels,int Width,int Height)ReadLumenDiffuseForTesting(){
         this.ThrowIfDisposed();
         this.WaitForGpuIdle();
         return this.Lumen!.ReadDiffuseForTesting();
     }
     /// <summary>テスト専用：LumenのGather／反射パスが使う面までの物理距離。</summary>
-    internal (float[]Distances,int Width,int Height)ReadLumenSurfaceDistancesForTesting(){
+    internal(float[]Distances,int Width,int Height)ReadLumenSurfaceDistancesForTesting(){
         this.ThrowIfDisposed();
         this.WaitForGpuIdle();
         return this.Lumen!.ReadSurfaceDistancesForTesting();
     }
     /// <summary>テスト専用：GPUアイドル後に読み取る、ピクセルごとのLumen反射放射輝度。</summary>
-    internal (Vector4[]Texels,int Width,int Height)ReadLumenReflectionForTesting(){
+    internal(Vector4[]Texels,int Width,int Height)ReadLumenReflectionForTesting(){
         this.ThrowIfDisposed();
         this.WaitForGpuIdle();
         return this.Lumen!.ReadReflectionForTesting();
     }
     /// <summary>テスト専用：GPUアイドル後に読み取る、スクリーンプローブのトレース放射輝度と配置（軸あたりのプローブ数、プローブあたりのピクセル数）。</summary>
-    internal ((Vector4[]Texels,int Width,int Height)Radiance,(int X,int Y,int Texels)Layout)ReadLumenProbesForTesting(){
+    internal((Vector4[]Texels,int Width,int Height)Radiance,(int X,int Y,int Texels)Layout)ReadLumenProbesForTesting(){
         this.ThrowIfDisposed();
         this.WaitForGpuIdle();
-        return (this.Lumen!.ReadProbeRadianceForTesting(),this.Lumen.ProbeLayoutForTesting);
+        return(this.Lumen!.ReadProbeRadianceForTesting(),this.Lumen.ProbeLayoutForTesting);
     }
     /// <summary>テスト専用：GPUアイドル後に読み取る、オブジェクト1つのカードにおけるサーフェスキャッシュの平均放射輝度と対象テクセル数。</summary>
-    internal (Vector3 Average,int Covered)ReadLumenCardForTesting(int ObjectIndex,int Face){
+    internal(Vector3 Average,int Covered)ReadLumenCardForTesting(int ObjectIndex,int Face){
         this.ThrowIfDisposed();
         this.WaitForGpuIdle();
         return this.Lumen!.ReadCardForTesting(ObjectIndex,Face);

@@ -2,19 +2,16 @@ using System.Numerics;
 using AIGameEngine.Engine.Rendering;
 using AIGameEngine.Numerics;
 using AIGameEngine.Runtime.Physics;
-
 namespace AIGameEngine.Runtime.Windows;
-
 internal readonly record struct CutVisualPart(StageMeshCreateInfo Mesh,StageMaterialCreateInfo Material,Matrix4x4 Local);
-
 /// <summary>切断した凸コライダーの外面に元の描画面を対応させ、UV と材質を残す。</summary>
-internal static partial class RuntimeCutVisualGeometry {
+internal static partial class RuntimeCutVisualGeometry{
     private readonly record struct Vertex(Vector3 Position,Vector3 Normal,Vector4 Tangent,Vector2 Uv){
         internal static Vertex Interpolate(Vertex A,Vertex B,float T)=>new(Vector3.Lerp(A.Position,B.Position,T),
             Vector3.Lerp(A.Normal,B.Normal,T),Vector4.Lerp(A.Tangent,B.Tangent,T),Vector2.Lerp(A.Uv,B.Uv,T));
     }
     private readonly record struct Face(Vector3 Normal,Vector3 Origin);
-    private struct AreaSum {
+    private struct AreaSum{
         internal float Total;
         private float Correction;
         internal void Add(float Area){
@@ -24,10 +21,9 @@ internal static partial class RuntimeCutVisualGeometry {
             this.Total=Next;
         }
     }
-
-    internal static bool TryBuild(IReadOnlyList<CutVisualPart> Source,PlaneCutResult Cut,Logical.Vector3 BodyCenter,
+    internal static bool TryBuild(IReadOnlyList<CutVisualPart>Source,PlaneCutResult Cut,Logical.Vector3 BodyCenter,
         Logical.Vector3 LocalPoint,Logical.Vector3 LocalNormal,StageMaterialCreateInfo CapMaterial,
-        out CutVisualPart[][] Pieces,out string Error){
+        out CutVisualPart[][]Pieces,out string Error){
         Pieces=[];
         Error="CUT009: The rendered surface must match the closed convex collider on both sides of the cut.";
         if(Source.Count==0||!LocalPoint.TryToSingle(out var Point)||!LocalNormal.TryToSingle(out var Normal)||
@@ -39,9 +35,8 @@ internal static partial class RuntimeCutVisualGeometry {
         Error="";
         return true;
     }
-
-    private static bool TryBuildPiece(IReadOnlyList<CutVisualPart> Source,PlaneCutPiece Cut,Vector3 ColliderCenter,
-        Face Plane,bool KeepPositive,StageMaterialCreateInfo CapMaterial,out CutVisualPart[] Parts){
+    private static bool TryBuildPiece(IReadOnlyList<CutVisualPart>Source,PlaneCutPiece Cut,Vector3 ColliderCenter,
+        Face Plane,bool KeepPositive,StageMaterialCreateInfo CapMaterial,out CutVisualPart[]Parts){
         Parts=[];
         if(!Cut.Fragment.LocalCenter.TryToSingle(out var FragmentCenter)){return false;}
         var Center=FragmentCenter+ColliderCenter;
@@ -77,9 +72,9 @@ internal static partial class RuntimeCutVisualGeometry {
         }
         if(Cap.Count==0){return false;}
         var ActualArea=new AreaSum[Faces.Count];
-        List<CutVisualPart> Output=[];
-        Span<Vertex> Triangle=stackalloc Vertex[3];
-        Span<Vertex> Polygon=stackalloc Vertex[4];
+        List<CutVisualPart>Output=[];
+        Span<Vertex>Triangle=stackalloc Vertex[3];
+        Span<Vertex>Polygon=stackalloc Vertex[4];
         foreach(var Part in Source){
             if(!TryGetVisualTransform(Part,out var NormalMatrix,out var Mirror)){return false;}
             var Mesh=Part.Mesh;
@@ -111,7 +106,6 @@ internal static partial class RuntimeCutVisualGeometry {
         Parts=[..Output];
         return true;
     }
-
     private static bool TryGetVisualTransform(CutVisualPart Part,out Matrix4x4 NormalMatrix,out bool Mirror){
         NormalMatrix=default;Mirror=false;
         var Mesh=Part.Mesh;
@@ -122,9 +116,8 @@ internal static partial class RuntimeCutVisualGeometry {
         Mirror=Part.Local.GetDeterminant()<0;
         return true;
     }
-
     private static bool TryReadVisualTriangle(CutVisualPart Part,int Index,Vector3 Center,Matrix4x4 NormalMatrix,
-        bool Mirror,Span<Vertex> Triangle){
+        bool Mirror,Span<Vertex>Triangle){
         var Mesh=Part.Mesh;
         for(int Corner=0;Corner<3;Corner++){
             var VertexIndex=(int)Mesh.Indices[Index+(Mirror&&Corner>0?3-Corner:Corner)];
@@ -140,8 +133,7 @@ internal static partial class RuntimeCutVisualGeometry {
         }
         return true;
     }
-
-    private static int Clip(ReadOnlySpan<Vertex> Triangle,Span<Vertex> Polygon,Face Plane,float Tolerance){
+    private static int Clip(ReadOnlySpan<Vertex>Triangle,Span<Vertex>Polygon,Face Plane,float Tolerance){
         int Count=0;
         var Previous=Triangle[^1];
         var PreviousDistance=Distance(Previous.Position,Plane);
@@ -155,44 +147,38 @@ internal static partial class RuntimeCutVisualGeometry {
             PreviousDistance=CurrentDistance;
         }
         return Count;
-
         float Distance(Vector3 Position,Face Face){
             var Value=SignedDistance(Position,Face);
             return MathF.Abs(Value)<=Tolerance?0:Value;
         }
     }
-
     private static float SignedDistance(Vector3 Position,Face Face)=>Vector3.Dot(Position-Face.Origin,Face.Normal);
-    private static bool Inside(Vector3 Position,List<Face> Faces,float Tolerance){
+    private static bool Inside(Vector3 Position,List<Face>Faces,float Tolerance){
         foreach(var Face in Faces){
             if(SignedDistance(Position,Face)>Tolerance){return false;}
         }
         return true;
     }
-
-    private static int FindFace(List<Face> Faces,Vector3 Normal,Vector3 A,Vector3 B,Vector3 C,float Tolerance){
+    private static int FindFace(List<Face>Faces,Vector3 Normal,Vector3 A,Vector3 B,Vector3 C,float Tolerance){
         for(int Index=0;Index<Faces.Count;Index++){
             var Face=Faces[Index];
             if(Vector3.Dot(Face.Normal,Normal)>.9999f&&MathF.Abs(SignedDistance(A,Face))<=Tolerance&&
                 MathF.Abs(SignedDistance(B,Face))<=Tolerance&&MathF.Abs(SignedDistance(C,Face))<=Tolerance){return Index;}
         }
-        return -1;
+        return-1;
     }
-
     private static Vector3 Normalize(Vector3 Value,Vector3 Fallback){
         var Length=Value.LengthSquared();
         return float.IsFinite(Length)&&Length>1e-20f?Value/MathF.Sqrt(Length):Fallback;
     }
     private static Vector3 TangentOf(Vector3 Normal)=>Vector3.Normalize(Vector3.Cross(
         MathF.Abs(Normal.Y)<.9f?Vector3.UnitY:Vector3.UnitZ,Normal));
-
-    private sealed class MeshOutput {
-        private readonly List<Vector3> Positions=[],Normals=[];
-        private readonly List<Vector4> Tangents=[];
-        private readonly List<Vector2> Uvs=[];
-        private readonly List<uint> Indices=[];
+    private sealed class MeshOutput{
+        private readonly List<Vector3>Positions=[],Normals=[];
+        private readonly List<Vector4>Tangents=[];
+        private readonly List<Vector2>Uvs=[];
+        private readonly List<uint>Indices=[];
         internal int Count=>Indices.Count;
-
         internal void Add(Vertex A,Vertex B,Vertex C){Append(A);Append(B);Append(C);}
         private void Append(Vertex Vertex){
             var N=Normalize(Vertex.Normal,Vector3.UnitY);

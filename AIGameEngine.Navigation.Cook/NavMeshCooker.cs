@@ -7,12 +7,12 @@ namespace AIGameEngine.Navigation.Cook;
 /// <c>Scenes</c>にある起動シーン(<c>startupOrder</c>つき)全部から取る。同じ<c>Id</c>の領域は 1 つのナビメッシュに合わせ(領域の和)、<c>Id</c>ごとに 1 ファイルを書く。
 /// 失敗と警告は<c>ファイル: error NAVnnn: 内容</c>の形で返す(MSBuild の Exec がそのままビルドの診断にする)。
 /// </summary>
-public sealed class NavMeshCooker:IAssetCooker {
+public sealed class NavMeshCooker:IAssetCooker{
     public string Name=>"NavMesh";
-    public IReadOnlyList<string> InputExtensions=>[".json"];
+    public IReadOnlyList<string>InputExtensions=>[".json"];
     public CookResult Cook(CookRequest Request){
         var SceneName=Path.GetFileName(Request.InputPath);
-        if(!SceneGeometry.TryLoad(Request.InputPath,Request.ProjectDirectory,out var Geometry,out var LoadError,Request.ContentDirectory)){ return CookResult.Failure(LoadError); }
+        if(!SceneGeometry.TryLoad(Request.InputPath,Request.ProjectDirectory,out var Geometry,out var LoadError,Request.ContentDirectory)){return CookResult.Failure(LoadError);}
         List<string>Messages=[.. Geometry.Messages];
         if(Geometry.Volumes.Count==0){
             return CookResult.Failure($"{SceneName}: error NAV009: The scene has no {SceneGeometry.BoundsType}, so there is no navigation volume to bake.");

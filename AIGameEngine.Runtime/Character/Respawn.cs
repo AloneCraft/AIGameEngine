@@ -9,34 +9,34 @@ namespace AIGameEngine.Runtime.Character;
 /// PawnのSceneルートに付けること。カメラやメッシュを含むScene全体を破棄する。
 /// </summary>
 [SceneComponentOrder(SceneComponentCategory.Gameplay,14)]
-public struct KillZ() {
+public struct KillZ(){
     /// <summary>Pawnを破棄する高さ（m）。UEの既定KillZは-1048575 cm。</summary>
     public LogicalScalar Height=LogicalScalar.FromSingle(-10485.75f);
 }
 /// <summary>Pawnが<see cref="KillZ"/>より下へ落ち、ゲームを離れたことを示す。UEのPawnのOnDestroyedデリゲートに相当し、コントローラーが受けて再出現させる。</summary>
-public struct PawnDestroyed:IEvent {
+public struct PawnDestroyed:IEvent{
     public Entity Source;
     /// <summary>ワールド外へ落ちたときのPawnの位置。</summary>
     public Logical.Vector3 Position;
 }
 /// <summary>キャラクター移動後に、<see cref="KillZ"/>より下へ落ちたすべてのPawnを破棄し、<see cref="PawnDestroyed"/>を通知する。</summary>
 [SystemPhase(SystemPhase.PostPhysics)]
-internal struct KillZUpdate:ISystem {
-    public void Update(Entity Entity,ref Transform Transform,ref KillZ Limit,in EventWriter<PawnDestroyed> Destroyed,ref State State){
+internal struct KillZUpdate:ISystem{
+    public void Update(Entity Entity,ref Transform Transform,ref KillZ Limit,in EventWriter<PawnDestroyed>Destroyed,ref State State){
         if(!(Transform.Position.U<Limit.Height)){
             return;
         }
-        Destroyed.Send(new PawnDestroyed { Source=Entity,Position=Transform.Position });
+        Destroyed.Send(new PawnDestroyed{Source=Entity,Position=Transform.Position});
         var Scene=State.World.GetOwningScene(Entity);
         if(!Scene.IsNone&&State.World.GetSceneRoot(Scene)==Entity){
             State.World.UnloadSceneDeferred(Scene,ref State);
-        } else {
+        }else{
             State.World.DestroyDeferred(Entity,ref State);
         }
     }
 }
 /// <summary><see cref="PlayerStarts.TryPick"/> が選ぶPlayerStart。</summary>
-public enum PlayerStartChoice:byte {
+public enum PlayerStartChoice:byte{
     /// <summary>ゲームが記録した最初の開始地点（UEのGetAllActorsOfClass(PlayerStart)[0]。Vehicleテンプレート）。</summary>
     First,
     /// <summary>シードに基づき開始地点を1つ選ぶ（UEのArray_Random。TopDownテンプレート）。同じシードなら同じ地点となり、リプレイでも同じ位置に再出現する。</summary>
@@ -48,7 +48,7 @@ public enum PlayerStartChoice:byte {
 /// <c>Spawner</c>でPawnのSceneをそこに生成する。Entityが消滅した開始地点は、取得要求時に忘れる。
 /// </summary>
 [EngineService]
-public sealed class PlayerStarts {
+public sealed class PlayerStarts{
     private readonly record struct Entry(Entity Source,Logical.Vector3 Position,LogicalQuaternion Rotation);
     private readonly List<Entry>Entries=[];
     /// <summary>記録した開始地点の数（Entityが消滅済みのものを含む）。</summary>

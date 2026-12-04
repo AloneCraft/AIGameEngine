@@ -8,28 +8,28 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 namespace AIGameEngine.SceneModel.Json;
 /// <summary>Scene ドキュメント内で見つかった問題1つ。テキスト上の文字オフセットで位置を示す。</summary>
-internal readonly struct SceneJsonProblem {
+internal readonly struct SceneJsonProblem{
     internal SceneJsonProblem(DiagnosticDescriptor Descriptor,int Start,int End,params object[]Arguments){
         this.Descriptor=Descriptor;
         this.Start=Start;
         this.End=End;
         this.Arguments=Arguments;
     }
-    internal DiagnosticDescriptor Descriptor { get; }
-    internal int Start { get; }
-    internal int End { get; }
-    internal object[]Arguments { get; }
+    internal DiagnosticDescriptor Descriptor{get;}
+    internal int Start{get;}
+    internal int End{get;}
+    internal object[]Arguments{get;}
 }
 /// <summary>ノードのコンポーネント。<c>global::</c> 形式の型名と、C# で生成する式を持つ。</summary>
-internal readonly struct SceneJsonComponent {
+internal readonly struct SceneJsonComponent{
     internal SceneJsonComponent(string TypeFullyQualifiedName,string EmitExpressionText){
         this.TypeFullyQualifiedName=TypeFullyQualifiedName;
         this.EmitExpressionText=EmitExpressionText;
     }
-    internal string TypeFullyQualifiedName { get; }
-    internal string EmitExpressionText { get; }
+    internal string TypeFullyQualifiedName{get;}
+    internal string EmitExpressionText{get;}
 }
-internal sealed class SceneJsonNode {
+internal sealed class SceneJsonNode{
     internal SceneJsonNode(string?Id,string?Name,ImmutableArray<int>Path,ImmutableArray<SceneJsonComponent>Components,ImmutableArray<SceneJsonNode>Children){
         this.Id=Id;
         this.Name=Name;
@@ -37,15 +37,15 @@ internal sealed class SceneJsonNode {
         this.Components=Components;
         this.Children=Children;
     }
-    internal string?Id { get; }
-    internal string?Name { get; }
+    internal string?Id{get;}
+    internal string?Name{get;}
     /// <summary><see cref="NodePath"/> と同様に、ルートからの子インデックスを並べる。</summary>
-    internal ImmutableArray<int>Path { get; }
-    internal ImmutableArray<SceneJsonComponent>Components { get; }
-    internal ImmutableArray<SceneJsonNode>Children { get; }
+    internal ImmutableArray<int>Path{get;}
+    internal ImmutableArray<SceneJsonComponent>Components{get;}
+    internal ImmutableArray<SceneJsonNode>Children{get;}
 }
 /// <summary>現在のスキーマで <see cref="Key"/> が使われている角度キーを、C# 側の名前で表したもの（ADR-0074）。</summary>
-internal readonly struct SceneJsonKeyRename {
+internal readonly struct SceneJsonKeyRename{
     internal SceneJsonKeyRename(int Start,int End,string Name,string Key){
         this.Start=Start;
         this.End=End;
@@ -53,13 +53,13 @@ internal readonly struct SceneJsonKeyRename {
         this.Key=Key;
     }
     /// <summary>角度メンバーが保持する、ドキュメント内の数値テキストの範囲。JSON には C# 側の単位を含めない。</summary>
-    internal int Start { get; }
-    internal int End { get; }
-    internal string Name { get; }
-    internal string Key { get; }
+    internal int Start{get;}
+    internal int End{get;}
+    internal string Name{get;}
+    internal string Key{get;}
 }
 /// <summary>角度メンバーが持つドキュメント内の数値（ADR-0074）。単位は C# メンバーのもの。</summary>
-internal readonly struct SceneJsonAngleValue {
+internal readonly struct SceneJsonAngleValue{
     internal SceneJsonAngleValue(int Start,int End,string Text,SceneAngleUnit Unit,ITypeSymbol?NumericType=null){
         this.Start=Start;
         this.End=End;
@@ -67,13 +67,13 @@ internal readonly struct SceneJsonAngleValue {
         this.Unit=Unit;
         this.NumericType=NumericType;
     }
-    internal int Start { get; }
-    internal int End { get; }
-    internal string Text { get; }
-    internal SceneAngleUnit Unit { get; }
-    internal ITypeSymbol?NumericType { get; }
+    internal int Start{get;}
+    internal int End{get;}
+    internal string Text{get;}
+    internal SceneAngleUnit Unit{get;}
+    internal ITypeSymbol?NumericType{get;}
 }
-internal sealed class SceneJsonScene {
+internal sealed class SceneJsonScene{
     internal SceneJsonScene(string?Namespace,string ClassName,int?StartupOrder,SceneJsonNode?Root,ImmutableArray<SceneJsonProblem>Problems,
         int SchemaVersion=SceneJsonSceneAnalyzer.SchemaVersion,ImmutableArray<SceneJsonAngleValue>AngleValues=default,
         ImmutableArray<SceneJsonKeyRename>KeyRenames=default){
@@ -87,25 +87,25 @@ internal sealed class SceneJsonScene {
         this.KeyRenames=KeyRenames.IsDefault?ImmutableArray<SceneJsonKeyRename>.Empty:KeyRenames;
     }
     /// <summary>ドキュメントの <c>schemaVersion</c>。3では C# の単位名を省いた角度キーを使い、2と3では角度を回転数で格納し、1では各メンバー自身の単位を格納する。</summary>
-    internal int SchemaVersion { get; }
+    internal int SchemaVersion{get;}
     /// <summary>現行スキーマで単位なしキーを使う位置にある、C# の名前を使った角度キーすべて。</summary>
-    internal ImmutableArray<SceneJsonKeyRename>KeyRenames { get; }
+    internal ImmutableArray<SceneJsonKeyRename>KeyRenames{get;}
     /// <summary>ドキュメント順に並べた、角度メンバーが持つ数値すべて。</summary>
-    internal ImmutableArray<SceneJsonAngleValue>AngleValues { get; }
-    internal string?Namespace { get; }
-    internal string ClassName { get; }
-    internal int?StartupOrder { get; }
-    internal SceneJsonNode?Root { get; }
-    internal ImmutableArray<SceneJsonProblem>Problems { get; }
+    internal ImmutableArray<SceneJsonAngleValue>AngleValues{get;}
+    internal string?Namespace{get;}
+    internal string ClassName{get;}
+    internal int?StartupOrder{get;}
+    internal SceneJsonNode?Root{get;}
+    internal ImmutableArray<SceneJsonProblem>Problems{get;}
     internal bool HasErrors=>!this.Problems.IsEmpty||this.Root is null;
     /// <summary>エディターが JSON ツリーだけから同じ情報を読み取って書き戻せるよう、パスごとに各ノードの ID を記録する。</summary>
     internal Dictionary<NodePath,string>NodeIdsByPath(){
         var Result=new Dictionary<NodePath,string>();
         void Walk(SceneJsonNode Node){
-            if(Node.Id is { Length:>0 }Id){ Result[new NodePath(Node.Path)]=Id; }
-            foreach(var Child in Node.Children){ Walk(Child); }
+            if(Node.Id is{Length:>0}Id){Result[new NodePath(Node.Path)]=Id;}
+            foreach(var Child in Node.Children){Walk(Child);}
         }
-        if(this.Root is not null){ Walk(this.Root); }
+        if(this.Root is not null){Walk(this.Root);}
         return Result;
     }
 }
@@ -118,14 +118,14 @@ internal sealed class SceneJsonScene {
 /// C# の単位名を省いた名前（<see cref="KeyOf"/>）。旧版の読み方（バージョン1のメンバー単位、C# の名前のキー）は <c>AnalyzeEarlierVersion</c> だけが受け付ける。
 /// </item></list>拒否した項目はすべて <see cref="SceneJsonProblem"/> に変換し、ドキュメント全体の問題をまとめて報告する。
 /// </summary>
-internal static class SceneJsonSceneAnalyzer {
+internal static class SceneJsonSceneAnalyzer{
     /// <summary>このコードが読み書きするバージョン（ADR-0074：単位名のないキーで角度を回転数として保存する）。バージョン1と2は <c>AnalyzeEarlierVersion</c> だけが読む。</summary>
     internal const int SchemaVersion=SceneJsonAngles.UnitFreeKeysSchemaVersion;
     /// <summary>
     /// 角度メンバーの数値を読み取ったときの単位と、更新用に集めた値。現行版は常に回転数。メンバー自身の単位（バージョン1）で読むのは、
     /// <c>CGE_SCENE_UPGRADE</c> を定義した変換ツール（<c>SceneJson.Cli</c>）のビルドだけ。
     /// </summary>
-    private sealed class AngleReading {
+    private sealed class AngleReading{
 #if CGE_SCENE_UPGRADE
         internal AngleReading(bool Turns=true){
             this.Turns=Turns;
@@ -134,8 +134,8 @@ internal static class SceneJsonSceneAnalyzer {
 #else
         internal bool Turns=>true;
 #endif
-        internal List<SceneJsonAngleValue>Values { get; }=[];
-        internal List<SceneJsonKeyRename>KeyRenames { get; }=[];
+        internal List<SceneJsonAngleValue>Values{get;}=[];
+        internal List<SceneJsonKeyRename>KeyRenames{get;}=[];
     }
     private static readonly string[]DocumentKeys=["$schema","schemaVersion","namespace","className","startupOrder","root"];
     private static readonly string[]NodeKeys=["id","name","components","children"];
@@ -157,9 +157,9 @@ internal static class SceneJsonSceneAnalyzer {
     private static SceneJsonScene Analyze(string Text,Compilation Compilation,bool AcceptEarlierVersions){
         List<SceneJsonProblem>Problems=[];
         SceneJsonValue Document;
-        try {
+        try{
             Document=SceneJsonReader.Parse(Text);
-        } catch(SceneJsonException Error){
+        }catch(SceneJsonException Error){
             Problems.Add(new SceneJsonProblem(SceneJsonDiagnostics.InvalidDocument,Error.Position,Error.Position+1,Error.Message));
             return new SceneJsonScene(null,string.Empty,null,null,Problems.ToImmutableArray());
         }
@@ -170,13 +170,13 @@ internal static class SceneJsonSceneAnalyzer {
         RejectUnknownKeys(Document,DocumentKeys,"document",Problems);
         var Version=Document.Get("schemaVersion");
         var DocumentVersion=SchemaVersion;
-        if(Version is { Kind:SceneJsonKind.Number,Text:"3" }||AcceptEarlierVersions&&Version is { Kind:SceneJsonKind.Number,Text:"1" or "2" }){
+        if(Version is{Kind:SceneJsonKind.Number,Text:"3"}||AcceptEarlierVersions&&Version is{Kind:SceneJsonKind.Number,Text:"1"or"2"}){
             DocumentVersion=int.Parse(Version.Text!,CultureInfo.InvariantCulture);
-        } else if(Version is { Kind:SceneJsonKind.Number,Text:"1" or "2" }){
+        }else if(Version is{Kind:SceneJsonKind.Number,Text:"1"or"2"}){
             Problems.Add(Invalid(Version,$"'schemaVersion' {Version.Text} is no longer read; run '{UpgradeCommand}' to convert this scene to version {SchemaVersion}."));
             // 文書ごと変換を案内したので、旧版の角度キーを個別に重ねて報告しない。
             AcceptEarlierVersions=true;
-        } else {
+        }else{
             Problems.Add(Invalid(Version??Document,$"'schemaVersion' must be {SchemaVersion}."));
         }
 #if CGE_SCENE_UPGRADE
@@ -192,27 +192,27 @@ internal static class SceneJsonSceneAnalyzer {
         if(ClassName is null){
             Problems.Add(Invalid(Document,"'className' is required."));
             ClassName=string.Empty;
-        } else if(!IsIdentifier(ClassName)){
+        }else if(!IsIdentifier(ClassName)){
             Problems.Add(Invalid(Document.Get("className")!,$"'{ClassName}' is not a C# identifier."));
-        } else if(SyntaxFacts.GetContextualKeywordKind(ClassName)!=SyntaxKind.None){
+        }else if(SyntaxFacts.GetContextualKeywordKind(ClassName)!=SyntaxKind.None){
             // 文脈依存キーワードと同じ名前のクラスがあると、生成コードが壊れるか意味が変わる。「var」は暗黙的に
             // 型が決まるローカル変数を Scene 型へ変え、「file」と「required」は修飾子として解析され、「scoped」はエラー、「record」は警告になる。
             Problems.Add(Invalid(Document.Get("className")!,$"'{ClassName}' is a C# contextual keyword; give the scene another className."));
-        } else if(ClassNameConflict(Namespace,ClassName,Compilation) is { }Conflict){
+        }else if(ClassNameConflict(Namespace,ClassName,Compilation)is{}Conflict){
             Problems.Add(Invalid(Document.Get("className")!,Conflict));
         }
         int?StartupOrder=null;
-        if(Document.Get("startupOrder") is { }Order){
+        if(Document.Get("startupOrder")is{}Order){
             if(Order.Kind==SceneJsonKind.Number&&int.TryParse(Order.Text,NumberStyles.AllowLeadingSign,CultureInfo.InvariantCulture,out var Parsed)){
                 StartupOrder=Parsed;
-            } else {
+            }else{
                 Problems.Add(Invalid(Order,"'startupOrder' must be an integer."));
             }
         }
         SceneJsonNode?Root=null;
-        if(Document.Get("root") is { }RootValue){
+        if(Document.Get("root")is{}RootValue){
             Root=AnalyzeNode(RootValue,ImmutableArray<int>.Empty,Compilation,Problems,Angles);
-        } else {
+        }else{
             Problems.Add(Invalid(Document,"'root' is required."));
         }
         if(!AcceptEarlierVersions){
@@ -234,10 +234,10 @@ internal static class SceneJsonSceneAnalyzer {
     internal static SceneJsonComponent?AnalyzeDataAsset(string Text,Compilation Compilation,out ImmutableArray<SceneJsonProblem>Problems){
         List<SceneJsonProblem>Found=[];
         SceneJsonComponent?Result=null;
-        try {
+        try{
             var Document=SceneJsonReader.Parse(Text);
             Result=AnalyzeDataAssetDocument(Document,Compilation,Found);
-        } catch(SceneJsonException Error){
+        }catch(SceneJsonException Error){
             Found.Add(new SceneJsonProblem(SceneJsonDiagnostics.InvalidDocument,Error.Position,Error.Position+1,Error.Message));
         }
         Problems=Found.ToImmutableArray();
@@ -250,7 +250,7 @@ internal static class SceneJsonSceneAnalyzer {
         }
         RejectUnknownKeys(Document,DataAssetKeys,"data asset",Problems);
         var Version=Document.Get("schemaVersion");
-        if(Version is not { Kind:SceneJsonKind.Number,Text:"3" }){
+        if(Version is not{Kind:SceneJsonKind.Number,Text:"3"}){
             Problems.Add(Invalid(Version??Document,$"'schemaVersion' must be {SchemaVersion}."));
         }
         var TypeValue=Document.Get("type");
@@ -260,7 +260,7 @@ internal static class SceneJsonSceneAnalyzer {
         }
         var TypeName=TypeValue.Text!;
         var Type=Compilation.GetTypeByMetadataName(TypeName)??ResolveNestedType(TypeName,Compilation);
-        if(Type is null||Type.IsGenericType||Type.TypeKind is not (TypeKind.Struct or TypeKind.Class)
+        if(Type is null||Type.IsGenericType||Type.TypeKind is not(TypeKind.Struct or TypeKind.Class)
             ||!Type.GetAttributes().Any(static Attribute=>Attribute.AttributeClass?.ToDisplayString()==DataAssetAttributeMetadataName)){
             Problems.Add(new SceneJsonProblem(SceneJsonDiagnostics.UnknownComponentType,TypeValue.Start,TypeValue.End,TypeName,
                 Type is null?"no type with this full name is visible to the project":"the type is not a non-generic struct or class marked [DataAsset]"));
@@ -283,13 +283,13 @@ internal static class SceneJsonSceneAnalyzer {
         var Id=OptionalString(Node,"id",Problems);
         var Name=OptionalString(Node,"name",Problems);
         var Components=ImmutableArray.CreateBuilder<SceneJsonComponent>();
-        if(Node.Get("components") is { }ComponentList){
+        if(Node.Get("components")is{}ComponentList){
             if(ComponentList.Kind!=SceneJsonKind.Array){
                 Problems.Add(Invalid(ComponentList,"'components' must be an array."));
-            } else {
+            }else{
                 HashSet<string>Seen=new(StringComparer.Ordinal);
                 foreach(var Item in ComponentList.Items){
-                    if(AnalyzeComponent(Item,Compilation,Problems,Angles) is not { }Component){ continue; }
+                    if(AnalyzeComponent(Item,Compilation,Problems,Angles)is not{}Component){continue;}
                     if(!Seen.Add(Component.TypeFullyQualifiedName)){
                         var Type=Item.Get("type")!;
                         Problems.Add(new SceneJsonProblem(SceneJsonDiagnostics.DuplicateComponent,Type.Start,Type.End,Type.Text!));
@@ -300,12 +300,12 @@ internal static class SceneJsonSceneAnalyzer {
             }
         }
         var Children=ImmutableArray.CreateBuilder<SceneJsonNode>();
-        if(Node.Get("children") is { }ChildList){
+        if(Node.Get("children")is{}ChildList){
             if(ChildList.Kind!=SceneJsonKind.Array){
                 Problems.Add(Invalid(ChildList,"'children' must be an array."));
-            } else {
+            }else{
                 for(var Index=0;Index<ChildList.Items.Count;Index++){
-                    if(AnalyzeNode(ChildList.Items[Index],Path.Add(Index),Compilation,Problems,Angles) is { }Child){ Children.Add(Child); }
+                    if(AnalyzeNode(ChildList.Items[Index],Path.Add(Index),Compilation,Problems,Angles)is{}Child){Children.Add(Child);}
                 }
             }
         }
@@ -334,7 +334,7 @@ internal static class SceneJsonSceneAnalyzer {
         }
         var ProblemCount=Problems.Count;
         var Expression=ObjectExpression(Type!,Members,TypeName,Compilation,Problems,Angles,null);
-        if(Problems.Count!=ProblemCount){ return null; }
+        if(Problems.Count!=ProblemCount){return null;}
         return new SceneJsonComponent(SceneTypePredicates.ToFullyQualifiedName(Type!),Expression);
     }
     /// <summary>
@@ -345,7 +345,7 @@ internal static class SceneJsonSceneAnalyzer {
         var Name=TypeName;
         for(var Dot=Name.LastIndexOf('.');Dot>0;Dot=Name.LastIndexOf('.',Dot-1)){
             Name=Name.Substring(0,Dot)+"+"+Name.Substring(Dot+1);
-            if(Compilation.GetTypeByMetadataName(Name) is { }Nested){ return Nested; }
+            if(Compilation.GetTypeByMetadataName(Name)is{}Nested){return Nested;}
         }
         return null;
     }
@@ -401,8 +401,8 @@ internal static class SceneJsonSceneAnalyzer {
             foreach(var Parameter in Constructor.Parameters){
                 var Key=KeyOf(Parameter);
                 var Property=Properties.FirstOrDefault(Candidate=>Candidate.Name==Parameter.Name||Candidate.Name==Key);
-                if(Property is null){ continue; }
-                if(Properties.FirstOrDefault(Candidate=>Candidate!=Property&&(Candidate.Name==Parameter.Name||Candidate.Name==Key)) is { }Other){
+                if(Property is null){continue;}
+                if(Properties.FirstOrDefault(Candidate=>Candidate!=Property&&(Candidate.Name==Parameter.Name||Candidate.Name==Key))is{}Other){
                     Consumed.Add(Other.Name);
                     ReportSameTarget(Property.Name,Other,Parameter.Name);
                 }
@@ -413,16 +413,16 @@ internal static class SceneJsonSceneAnalyzer {
             }
             // 物理ライトの値は Scene のインスタンス化時にコンストラクターが範囲外の値を拒否するため、
             // エディターのモデルを扱う Scene DSL アナライザーと同様に、ビルド時にここで報告する。
-            if(Value is not null&&LightValueContract.Find(Type) is { }Physical&&Physical.MatchesConstructor(Constructor)){
+            if(Value is not null&&LightValueContract.Find(Type)is{}Physical&&Physical.MatchesConstructor(Constructor)){
                 var Numbers=new float[Constructor.Parameters.Length];
                 var Complete=true;
                 for(var Index=0;Index<Numbers.Length&&Complete;Index++){
                     var Parameter=Constructor.Parameters[Index];
                     var Key=KeyOf(Parameter);
                     var Property=Properties.FirstOrDefault(Candidate=>Candidate.Name==Parameter.Name||Candidate.Name==Key);
-                    if(Property is not null&&NumberIn(Property.Value,Angles,Unit??AngleUnitOf(Parameter)) is { }Number){
+                    if(Property is not null&&NumberIn(Property.Value,Angles,Unit??AngleUnitOf(Parameter))is{}Number){
                         Numbers[Index]=Number;
-                    } else {
+                    }else{
                         Complete=false;
                     }
                 }
@@ -436,12 +436,12 @@ internal static class SceneJsonSceneAnalyzer {
         var IncompleteConstructorReported=false;
         var SeenMembers=new Dictionary<string,string>(StringComparer.Ordinal);
         foreach(var Property in Properties){
-            if(Consumed.Contains(Property.Name)){ continue; }
+            if(Consumed.Contains(Property.Name)){continue;}
             var MemberSymbol=FindSettableMemberSymbol(Type,Property.Name)??FindSettableAngleByKey(Type,Property.Name);
-            if(TypeOf(MemberSymbol) is not { }MemberType){
+            if(TypeOf(MemberSymbol)is not{}MemberType){
                 // 使用可能なコンストラクターが受け取らないコンストラクターパラメーター名があると、他の
                 // 必須引数も不足している。「そのようなメンバーはない」ではなく、不足している引数を一度示す。
-                if(IncompleteConstructorFor(Type,Keys,Property.Name) is { }Incomplete){
+                if(IncompleteConstructorFor(Type,Keys,Property.Name)is{}Incomplete){
                     if(!IncompleteConstructorReported&&Value is not null){
                         IncompleteConstructorReported=true;
                         var Missing=Incomplete.Parameters.Where(Parameter=>!NamesParameter(Keys,Parameter)&&!Parameter.HasExplicitDefaultValue).Select(static Parameter=>"'"+KeyOf(Parameter)+"'");
@@ -470,11 +470,11 @@ internal static class SceneJsonSceneAnalyzer {
                 Angles,Unit??AngleUnitOf(MemberSymbol)));
         }
         // new T(...) { ... } は必ずコンパイルできなければならない。エラーを生成ファイルへ持ち込まず、他に報告済みの問題がない場合にのみ診断する。
-        if(Value is not null&&Problems.Count==ProblemsBefore&&CreationProblem(Type,Constructor,SeenMembers) is { }Reason){
+        if(Value is not null&&Problems.Count==ProblemsBefore&&CreationProblem(Type,Constructor,SeenMembers)is{}Reason){
             Problems.Add(new SceneJsonProblem(SceneJsonDiagnostics.ValueMismatch,Value.Start,Value.End,DisplayName,Type.ToDisplayString(),Reason));
         }
         var Builder=new StringBuilder("new ").Append(TypeText).Append('(').Append(string.Join(", ",Arguments)).Append(')');
-        if(Assignments.Count>0){ Builder.Append(" { ").Append(string.Join(", ",Assignments)).Append(" }"); }
+        if(Assignments.Count>0){Builder.Append(" { ").Append(string.Join(", ",Assignments)).Append(" }");}
         return Builder.ToString();
     }
     /// <summary>
@@ -482,10 +482,10 @@ internal static class SceneJsonSceneAnalyzer {
     /// コンストラクターがない（CS7036、CS0122）、または初期化子で必須メンバーを設定していない（CS9035）。
     /// </summary>
     private static string?CreationProblem(INamedTypeSymbol Type,IMethodSymbol?Constructor,Dictionary<string,string>SetMembers){
-        if(IsObsoleteError(Type)){ return "the type is obsolete and cannot be created"; }
+        if(IsObsoleteError(Type)){return"the type is obsolete and cannot be created";}
         if(Constructor is null&&!Type.InstanceConstructors.Any(static Candidate=>Candidate.DeclaredAccessibility==Accessibility.Public
             &&IsCallableWithValues(Candidate)&&Candidate.Parameters.All(static Parameter=>Parameter.IsOptional))){
-            return "the type has no public constructor without parameters; name the parameters of one of its public constructors";
+            return"the type has no public constructor without parameters; name the parameters of one of its public constructors";
         }
         if(Constructor?.GetAttributes().Any(static Attribute=>
             Attribute.AttributeClass?.ToDisplayString()=="System.Diagnostics.CodeAnalysis.SetsRequiredMembersAttribute")==true){
@@ -493,8 +493,8 @@ internal static class SceneJsonSceneAnalyzer {
         }
         for(ITypeSymbol?Current=Type;Current is not null;Current=Current.BaseType){
             foreach(var Member in Current.GetMembers()){
-                if(Member is IFieldSymbol{ IsRequired:true } or IPropertySymbol{ IsRequired:true }&&!SetMembers.ContainsKey(Member.Name)){
-                    return $"the required member '{KeyOf(Member)}' needs a value";
+                if(Member is IFieldSymbol{IsRequired:true}or IPropertySymbol{IsRequired:true}&&!SetMembers.ContainsKey(Member.Name)){
+                    return$"the required member '{KeyOf(Member)}' needs a value";
                 }
             }
         }
@@ -512,13 +512,13 @@ internal static class SceneJsonSceneAnalyzer {
         var BestCount=-1;
         foreach(var Candidate in Type.InstanceConstructors){
             // ref または out パラメーターには、名前付き値引数を渡せない（CS1620）。エラーとして扱う obsolete メンバーも呼び出せない。
-            if(Candidate.DeclaredAccessibility!=Accessibility.Public||!IsCallableWithValues(Candidate)){ continue; }
+            if(Candidate.DeclaredAccessibility!=Accessibility.Public||!IsCallableWithValues(Candidate)){continue;}
             var Count=0;
             var Usable=true;
             foreach(var Parameter in Candidate.Parameters){
                 if(NamesParameter(Keys,Parameter)){
                     Count++;
-                } else if(!Parameter.HasExplicitDefaultValue){
+                }else if(!Parameter.HasExplicitDefaultValue){
                     Usable=false;
                     break;
                 }
@@ -544,14 +544,14 @@ internal static class SceneJsonSceneAnalyzer {
     /// ま使う。角度メンバーは C# 側の名前でも引き続き読み込む。
     /// </summary>
     internal static string KeyOf(ISymbol Symbol){
-        if(AngleUnitOf(Symbol) is null){ return Symbol.Name; }
-        var Type=Symbol is IParameterSymbol{ ContainingSymbol:IMethodSymbol Method }?Method.ContainingType:Symbol.ContainingType;
+        if(AngleUnitOf(Symbol)is null){return Symbol.Name;}
+        var Type=Symbol is IParameterSymbol{ContainingSymbol:IMethodSymbol Method}?Method.ContainingType:Symbol.ContainingType;
         return SceneJsonAngles.KeyFor(Symbol.Name,Key=>IsNameTaken(Type,Key));
     }
     /// <summary>型に同名のメンバーがあるか、public コンストラクターに同名のパラメーターがあるか。</summary>
     private static bool IsNameTaken(INamedTypeSymbol?Type,string Name){
         for(ITypeSymbol?Current=Type;Current is not null;Current=Current.BaseType){
-            if(!Current.GetMembers(Name).IsEmpty){ return true; }
+            if(!Current.GetMembers(Name).IsEmpty){return true;}
         }
         return Type is not null&&Type.InstanceConstructors.Any(Constructor=>
             Constructor.DeclaredAccessibility==Accessibility.Public&&Constructor.Parameters.Any(Parameter=>Parameter.Name==Name));
@@ -560,7 +560,7 @@ internal static class SceneJsonSceneAnalyzer {
     private static ISymbol?FindSettableAngleByKey(INamedTypeSymbol Type,string Key){
         for(ITypeSymbol?Current=Type;Current is not null;Current=Current.BaseType){
             foreach(var Member in Current.GetMembers()){
-                if(Member.Name!=Key&&KeyOf(Member)==Key&&FindSettableMemberSymbol(Type,Member.Name) is { }Settable){ return Settable; }
+                if(Member.Name!=Key&&KeyOf(Member)==Key&&FindSettableMemberSymbol(Type,Member.Name)is{}Settable){return Settable;}
             }
         }
         return null;
@@ -570,21 +570,21 @@ internal static class SceneJsonSceneAnalyzer {
     internal static ISymbol?FindSettableMemberSymbol(INamedTypeSymbol Type,string Name){
         for(ITypeSymbol?Current=Type;Current is not null;Current=Current.BaseType){
             foreach(var Member in Current.GetMembers(Name)){
-                if(Member.DeclaredAccessibility!=Accessibility.Public||Member.IsStatic){ continue; }
-                if(Member is IFieldSymbol{ IsReadOnly:false,IsConst:false }){ return Member; }
-                if(Member is IPropertySymbol{ SetMethod:{ DeclaredAccessibility:Accessibility.Public } }){ return Member; }
+                if(Member.DeclaredAccessibility!=Accessibility.Public||Member.IsStatic){continue;}
+                if(Member is IFieldSymbol{IsReadOnly:false,IsConst:false}){return Member;}
+                if(Member is IPropertySymbol{SetMethod:{DeclaredAccessibility:Accessibility.Public}}){return Member;}
             }
         }
         return null;
     }
-    private static ITypeSymbol?TypeOf(ISymbol?Member)=>Member switch {
+    private static ITypeSymbol?TypeOf(ISymbol?Member)=>Member switch{
         IFieldSymbol Field=>Field.Type,
         IPropertySymbol Property=>Property.Type,
         _=>null,
     };
     /// <summary>フィールド、プロパティ、パラメーター上の <c>[Angle]</c> 属性が宣言する単位（ADR-0074）。</summary>
     internal static SceneAngleUnit?AngleUnitOf(ISymbol?Symbol){
-        if(Symbol is null){ return null; }
+        if(Symbol is null){return null;}
         foreach(var Attribute in Symbol.GetAttributes()){
             if(Attribute.AttributeClass?.ToDisplayString()==SceneJsonAngles.AttributeFullName&&Attribute.ConstructorArguments.Length==1){
                 return SceneJsonAngles.UnitFromArgument(Attribute.ConstructorArguments[0].Value);
@@ -596,32 +596,32 @@ internal static class SceneJsonSceneAnalyzer {
         AngleReading Angles,SceneAngleUnit?Unit){
         string Mismatch(string Reason){
             Problems.Add(new SceneJsonProblem(SceneJsonDiagnostics.ValueMismatch,Value.Start,Value.End,MemberName,Type.ToDisplayString(),Reason));
-            return "default";
+            return"default";
         }
         if(Value.Kind==SceneJsonKind.Null){
             // 参照型メンバーの null は null! として出力する。生成ファイルは #nullable enable のため、ゲームが null 不可として宣言した
             // メンバーを null にすると CS8625 警告になり、警告をエラー扱いする場所ではエラーになる。未設定の string や配列に対して
             // パレットが出力する値も同じ null とする。
-            if(Type.IsReferenceType){ return "null!"; }
+            if(Type.IsReferenceType){return"null!";}
             return Type.OriginalDefinition.SpecialType==SpecialType.System_Nullable_T?"null":Mismatch("null is only valid for reference and nullable types");
         }
-        if(Type is INamedTypeSymbol{ OriginalDefinition.SpecialType:SpecialType.System_Nullable_T }Nullable){
+        if(Type is INamedTypeSymbol{OriginalDefinition.SpecialType:SpecialType.System_Nullable_T}Nullable){
             return ValueExpression(Nullable.TypeArguments[0],Value,MemberName,Compilation,Problems,Angles,Unit);
         }
         if(Type.TypeKind==TypeKind.Enum){
-            if(Value.Kind!=SceneJsonKind.String){ return Mismatch("an enum value is written as the member name string"); }
+            if(Value.Kind!=SceneJsonKind.String){return Mismatch("an enum value is written as the member name string");}
             var Member=Type.GetMembers(Value.Text!).OfType<IFieldSymbol>().FirstOrDefault(static Field=>Field.HasConstantValue);
-            if(Member is null){ return Mismatch($"'{Value.Text}' is not a member of the enum"); }
-            if(IsObsoleteError(Member)){ return Mismatch($"'{Value.Text}' is obsolete and cannot be used"); }
+            if(Member is null){return Mismatch($"'{Value.Text}' is not a member of the enum");}
+            if(IsObsoleteError(Member)){return Mismatch($"'{Value.Text}' is obsolete and cannot be used");}
             return SceneTypePredicates.ToFullyQualifiedName(Type)+"."+Identifier(Member.Name);
         }
         // 回転数の角度をメンバーの単位に変換すると、float で表せる値でもその単位では表せないことがある（度数への変換で1e37回転など）。
         // 無限大をリテラルとして書式化すると例外になり、アナライザー全体とジェネレーターが失敗していた（CS8785）。
-        if(Type.SpecialType!=SpecialType.System_Double&&SceneTypePredicates.ToFullyQualifiedName(Type)!="global::AIGameEngine.Numerics.LogicalScalar"&&Unit is not null&&Angles.Turns&&NumberIn(Value,Angles,Unit) is { }Converted&&(float.IsInfinity(Converted)||float.IsNaN(Converted))){
+        if(Type.SpecialType!=SpecialType.System_Double&&SceneTypePredicates.ToFullyQualifiedName(Type)!="global::AIGameEngine.Numerics.LogicalScalar"&&Unit is not null&&Angles.Turns&&NumberIn(Value,Angles,Unit)is{}Converted&&(float.IsInfinity(Converted)||float.IsNaN(Converted))){
             return Mismatch($"the angle is beyond the range of float in {(Unit==SceneAngleUnit.Radians?"radians":"degrees")}");
         }
         if(Value.Kind==SceneJsonKind.Number&&SceneTypePredicates.ToFullyQualifiedName(Type)=="global::AIGameEngine.Numerics.LogicalScalar"){
-            if(Unit is { }FixedUnit){
+            if(Unit is{}FixedUnit){
                 Angles.Values.Add(new SceneJsonAngleValue(Value.Start,Value.End,Value.Text!,FixedUnit,Type));
 #if CGE_SCENE_UPGRADE
                 if(!Angles.Turns){ return SceneJsonFixedValue.TryExpression(Type,Value.Text!,out var MemberUnitAngle,out var MemberUnitError)?MemberUnitAngle:Mismatch(MemberUnitError); }
@@ -655,14 +655,14 @@ internal static class SceneJsonSceneAnalyzer {
             if(!Compilation.ClassifyConversion(Single,Type).IsImplicit){
                 return Mismatch("a number needs a numeric member or a type convertible from float");
             }
-            if(FloatRange(Value,Mismatch) is { }OutOfFloat){ return OutOfFloat; }
+            if(FloatRange(Value,Mismatch)is{}OutOfFloat){return OutOfFloat;}
             return AngleText(Value,Angles,Unit)+"f";
         }
         if(Value.Kind==SceneJsonKind.Array){
             var Element=Type is IArrayTypeSymbol Array?Array.ElementType:ElementTypeOf(Type,Compilation);
-            if(Element is null){ return Mismatch("an array needs an array or collection member"); }
+            if(Element is null){return Mismatch("an array needs an array or collection member");}
             // 出力する配列生成式またはコレクション式はコンパイル必須。エラーを生成ファイルへ持ち込まない。
-            if(Type is IArrayTypeSymbol{ Rank:>1 }){ return Mismatch("a multidimensional array cannot be written in scene JSON; use an array of arrays"); }
+            if(Type is IArrayTypeSymbol{Rank:>1}){return Mismatch("a multidimensional array cannot be written in scene JSON; use an array of arrays");}
             if(Type is not IArrayTypeSymbol&&!IsCollectionExpressionTarget(Type,Element,Compilation)){
                 return Mismatch("this collection type cannot be created from a list of elements (it needs a public parameterless constructor and a public Add that takes one element)");
             }
@@ -673,8 +673,8 @@ internal static class SceneJsonSceneAnalyzer {
         }
         if(Value.Kind==SceneJsonKind.Object&&Type is INamedTypeSymbol Named&&Named.TypeKind is TypeKind.Struct or TypeKind.Class){
             // オブジェクトは new T(...) { ... } として出力するが、C# ではタプル型にこの構文を使えない。
-            if(Named.IsTupleType){ return Mismatch("a tuple cannot be written in scene JSON; use a struct with named members"); }
-            if(Named.IsAbstract){ return Mismatch("an abstract type cannot be created; use a concrete type"); }
+            if(Named.IsTupleType){return Mismatch("a tuple cannot be written in scene JSON; use a struct with named members");}
+            if(Named.IsAbstract){return Mismatch("an abstract type cannot be created; use a concrete type");}
             return ObjectExpression(Named,Value,MemberName,Compilation,Problems,Angles,Unit);
         }
         return Mismatch("this JSON value cannot be converted to the member's type");
@@ -684,9 +684,9 @@ internal static class SceneJsonSceneAnalyzer {
     /// 、バージョン1のドキュメントと更新後のドキュメントで出力が一致する。
     /// </summary>
     private static string AngleText(SceneJsonValue Value,AngleReading Angles,SceneAngleUnit?Unit){
-        if(Unit is not { }AngleUnit||Value.Kind!=SceneJsonKind.Number){ return Value.Text??string.Empty; }
+        if(Unit is not{}AngleUnit||Value.Kind!=SceneJsonKind.Number){return Value.Text??string.Empty;}
         Angles.Values.Add(new SceneJsonAngleValue(Value.Start,Value.End,Value.Text!,AngleUnit));
-        if(!SceneJsonAngles.IsNumber(Value.Text)){ return Value.Text!; }
+        if(!SceneJsonAngles.IsNumber(Value.Text)){return Value.Text!;}
 #if CGE_SCENE_UPGRADE
         if(!Angles.Turns){ return SceneJsonNumbers.FormatSingle(float.Parse(Value.Text!,NumberStyles.Float,CultureInfo.InvariantCulture)); }
 #endif
@@ -696,17 +696,17 @@ internal static class SceneJsonSceneAnalyzer {
     [AIGameEngine.Contracts.ExternalNumericAdapter]
 #endif
     private static string DoubleLiteral(ITypeSymbol Type,SceneJsonValue Value,AngleReading Angles,SceneAngleUnit?Unit,Func<string,string>Mismatch){
-        if(Unit is not { }AngleUnit||Value.Kind!=SceneJsonKind.Number){ return RealLiteral(Value.Text??string.Empty,Value,"d",Mismatch); }
+        if(Unit is not{}AngleUnit||Value.Kind!=SceneJsonKind.Number){return RealLiteral(Value.Text??string.Empty,Value,"d",Mismatch);}
         Angles.Values.Add(new SceneJsonAngleValue(Value.Start,Value.End,Value.Text!,AngleUnit,Type));
         var Text=Value.Text!;
         var Token=SyntaxFactory.ParseToken(Text.TrimStart('-')+"d");
-        if(Token.ContainsDiagnostics||Token.Value is not double Number){ return Mismatch("the number is beyond the range of double"); }
-        if(Text.StartsWith("-",StringComparison.Ordinal)){ Number=-Number; }
+        if(Token.ContainsDiagnostics||Token.Value is not double Number){return Mismatch("the number is beyond the range of double");}
+        if(Text.StartsWith("-",StringComparison.Ordinal)){Number=-Number;}
         var Converted=SceneJsonAngles.FromTurnsDouble(Number,AngleUnit);
 #if CGE_SCENE_UPGRADE
         if(!Angles.Turns){ Converted=Number; }
 #endif
-        if(double.IsNaN(Converted)||double.IsInfinity(Converted)){ return Mismatch("the angle is beyond the range of double"); }
+        if(double.IsNaN(Converted)||double.IsInfinity(Converted)){return Mismatch("the angle is beyond the range of double");}
         return RealLiteral(SceneJsonNumbers.FormatOther(Converted),Value,"d",Mismatch);
     }
     /// <summary>
@@ -716,7 +716,7 @@ internal static class SceneJsonSceneAnalyzer {
     /// <c>Dictionary&lt;K,V&gt;</c> は対象外。
     /// </summary>
     internal static bool IsCollectionExpressionTarget(ITypeSymbol Type,ITypeSymbol Element,Compilation Compilation){
-        if(Type is not INamedTypeSymbol Named){ return false; }
+        if(Type is not INamedTypeSymbol Named){return false;}
         if(Named.TypeKind==TypeKind.Interface){
             return Named.OriginalDefinition.SpecialType is SpecialType.System_Collections_Generic_IEnumerable_T
                 or SpecialType.System_Collections_Generic_IReadOnlyCollection_T or SpecialType.System_Collections_Generic_IReadOnlyList_T
@@ -744,7 +744,7 @@ internal static class SceneJsonSceneAnalyzer {
     private static ITypeSymbol?ElementTypeOf(ITypeSymbol Type,Compilation Compilation){
         var Enumerable=Compilation.GetSpecialType(SpecialType.System_Collections_Generic_IEnumerable_T);
         foreach(var Interface in Type.AllInterfaces.Prepend(Type as INamedTypeSymbol).OfType<INamedTypeSymbol>()){
-            if(SymbolEqualityComparer.Default.Equals(Interface.OriginalDefinition,Enumerable)){ return Interface.TypeArguments[0]; }
+            if(SymbolEqualityComparer.Default.Equals(Interface.OriginalDefinition,Enumerable)){return Interface.TypeArguments[0];}
         }
         return null;
     }
@@ -761,33 +761,33 @@ internal static class SceneJsonSceneAnalyzer {
             :null;
     /// <summary>メンバーの単位に変換した数値（回転数形式のドキュメントでは、出力リテラルと同様に変換した角度）、または null。</summary>
     private static float?NumberIn(SceneJsonValue Value,AngleReading Angles,SceneAngleUnit?Unit){
-        if(Value.Kind!=SceneJsonKind.Number||!SceneJsonAngles.IsNumber(Value.Text)){ return null; }
-        if(Unit is { }AngleUnit&&Angles.Turns){ return SceneJsonAngles.FromTurns(Value.Text!,AngleUnit); }
+        if(Value.Kind!=SceneJsonKind.Number||!SceneJsonAngles.IsNumber(Value.Text)){return null;}
+        if(Unit is{}AngleUnit&&Angles.Turns){return SceneJsonAngles.FromTurns(Value.Text!,AngleUnit);}
         return float.Parse(Value.Text!,NumberStyles.Float,CultureInfo.InvariantCulture);
     }
     /// <summary>実数リテラル、または型で保持できない数値との不一致。生成したリテラルを拒否するかどうか（CS0594）を、コンパイラーの字句解析で判断する。JSON の負号は独立した C# トークンなので、検査対象に含めない。</summary>
     private static string RealLiteral(string Text,SceneJsonValue Value,string Suffix,Func<string,string>Mismatch){
-        if(Value.Kind!=SceneJsonKind.Number){ return Mismatch("expected a number"); }
+        if(Value.Kind!=SceneJsonKind.Number){return Mismatch("expected a number");}
         if(SyntaxFactory.ParseToken(Text.TrimStart('-')+Suffix).ContainsDiagnostics){
             return Mismatch("the number is beyond the range of "+(Suffix=="m"?"decimal":"double"));
         }
         return Text+Suffix;
     }
     private static string IntegerLiteral(SceneJsonValue Value,long Minimum,ulong Maximum,string Cast,Func<string,string>Mismatch){
-        if(Value.Kind!=SceneJsonKind.Number){ return Mismatch("expected an integer"); }
+        if(Value.Kind!=SceneJsonKind.Number){return Mismatch("expected an integer");}
         bool InRange;
         if(long.TryParse(Value.Text,NumberStyles.AllowLeadingSign,CultureInfo.InvariantCulture,out var Signed)){
             InRange=Signed>=Minimum&&(Signed<0||(ulong)Signed<=Maximum);
-        } else if(ulong.TryParse(Value.Text,NumberStyles.None,CultureInfo.InvariantCulture,out var Unsigned)){
+        }else if(ulong.TryParse(Value.Text,NumberStyles.None,CultureInfo.InvariantCulture,out var Unsigned)){
             InRange=Unsigned<=Maximum;
-        } else {
+        }else{
             // ulong の範囲を超える数字だけのテキストは、どちらの解析でも失敗する。整数がないのではなく範囲外。
             var Digits=Value.Text!.TrimStart('-');
             return Mismatch(Digits.Length>0&&Digits.All(static Digit=>Digit>='0'&&Digit<='9')
                 ?"the integer is out of range"
                 :"expected an integer without a fraction or exponent");
         }
-        if(!InRange){ return Mismatch("the integer is out of range"); }
+        if(!InRange){return Mismatch("the integer is out of range");}
         // 負のリテラルへキャストするときは括弧が必要。(short)(-5) が正しく、(short)-5 ではない。
         return Cast.Length==0?Value.Text!:Cast+"("+Value.Text+")";
     }
@@ -800,7 +800,7 @@ internal static class SceneJsonSceneAnalyzer {
         }
     }
     private static string?OptionalString(SceneJsonValue Object,string Name,List<SceneJsonProblem>Problems){
-        if(Object.Get(Name) is not { }Value){ return null; }
+        if(Object.Get(Name)is not{}Value){return null;}
         if(Value.Kind!=SceneJsonKind.String){
             Problems.Add(Invalid(Value,$"'{Name}' must be a string."));
             return null;
@@ -820,9 +820,9 @@ internal static class SceneJsonSceneAnalyzer {
                 !Reference.SyntaxTree.FilePath.EndsWith(".Scene.g.cs",StringComparison.OrdinalIgnoreCase)).ToArray();
             if(Type.DeclaringSyntaxReferences.IsEmpty
                 ||Declarations.Length>0&&(Type.TypeKind!=TypeKind.Class||Declarations.Any(static Reference=>
-                    Reference.GetSyntax() is not Microsoft.CodeAnalysis.CSharp.Syntax.TypeDeclarationSyntax Declaration
+                    Reference.GetSyntax()is not Microsoft.CodeAnalysis.CSharp.Syntax.TypeDeclarationSyntax Declaration
                     ||!Declaration.Modifiers.Any(SyntaxKind.PartialKeyword)))){
-                return $"'{FullName}' is already a type of the project or its references; give the scene another className or namespace.";
+                return$"'{FullName}' is already a type of the project or its references; give the scene another className or namespace.";
             }
         }
         INamespaceSymbol?Current=Compilation.GlobalNamespace;

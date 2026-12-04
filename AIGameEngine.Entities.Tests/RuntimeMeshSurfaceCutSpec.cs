@@ -1,16 +1,12 @@
 using AIGameEngine.Runtime.Physics;
 using AIGameEngine.Entities;
-
 namespace AIGameEngine.Entities.Tests;
-
-public sealed class RuntimeMeshSurfaceCutSpec {
-    [Fact]
-    public void ASectionThroughBothArmsProducesTwoSeparateFragmentsAndLeavesTheGapOpen(){
+public sealed class RuntimeMeshSurfaceCutSpec{
+    [Fact]public void ASectionThroughBothArmsProducesTwoSeparateFragmentsAndLeavesTheGapOpen(){
         var Source=Extrude([(0,0),(1,0),(2,0),(0,1),(2,1),(0,2),(2,2)]);
         var Section=new Logical.Vector3(0,0,LogicalScalar.FromRatio(3,2));
         Assert.False(PrefractureCooker.TryCutConvex(Source,"compound-section",Section,Logical.Vector3.UnitF,1,out _,out _));
         Assert.True(RuntimeMeshSurfaceCut.TrySplit(Source,Section,Logical.Vector3.UnitF,out var Cut,out var Reason),Reason);
-
         Assert.Equal(2,Cut!.SectionCount);
         var Bridge=Assert.Single(Cut.Negative);
         Assert.Equal(LogicalScalar.FromInt64(4),Bridge.SignedVolume());
@@ -23,15 +19,12 @@ public sealed class RuntimeMeshSurfaceCutSpec {
             Assert.True(Piece.Vertices.All(Vertex=>Vertex.R<=LogicalScalar.One)||
                 Piece.Vertices.All(Vertex=>Vertex.R>=LogicalScalar.FromInt64(2)));
         }
-
         Assert.True(RuntimeMeshSurfaceCut.TrySplit(Source,Section,-Logical.Vector3.UnitF,out var Reversed,out Reason),Reason);
         Assert.Equal(2,Reversed!.Negative.Count);
         Assert.Single(Reversed.Positive);
         Assert.Equal(2,Reversed.SectionCount);
     }
-
-    [Fact]
-    public void AConcaveSectionIsClosedWithoutFillingItsMissingCorner(){
+    [Fact]public void AConcaveSectionIsClosedWithoutFillingItsMissingCorner(){
         var Source=Extrude([(0,0),(1,0),(0,1)]);
         var Mid=new Logical.Vector3(0,LogicalScalar.FromRatio(1,2),0);
         Assert.True(RuntimeMeshSurfaceCut.TrySplit(Source,Mid,Logical.Vector3.UnitU,out var Cut,out var Reason),Reason);
@@ -45,9 +38,7 @@ public sealed class RuntimeMeshSurfaceCutSpec {
         Assert.Equal(LogicalScalar.FromInt64(3),ProjectedCapArea(Below,Logical.Vector3.UnitU));
         Assert.Equal(LogicalScalar.FromInt64(3),ProjectedCapArea(Above,-Logical.Vector3.UnitU));
     }
-
-    [Fact]
-    public void ASectionThroughExistingVerticesKeepsBothSidesClosed(){
+    [Fact]public void ASectionThroughExistingVerticesKeepsBothSidesClosed(){
         var Source=Extrude([(0,0),(1,0),(2,0)]);
         var Point=new Logical.Vector3(1,0,0);
         Assert.True(RuntimeMeshSurfaceCut.TrySplit(Source,Point,Logical.Vector3.UnitR,out var Cut,out var Reason),Reason);
@@ -57,9 +48,7 @@ public sealed class RuntimeMeshSurfaceCutSpec {
         Assert.Equal(LogicalScalar.FromInt64(2),Cut.Positive[0].SignedVolume());
         Assert.Equal(LogicalScalar.One,ProjectedCapArea(Cut.Negative[0],Logical.Vector3.UnitR));
     }
-
-    [Fact]
-    public void AnObliqueSectionConservesTheVolumeOfAConcaveSolid(){
+    [Fact]public void AnObliqueSectionConservesTheVolumeOfAConcaveSolid(){
         var Source=Extrude([(0,0),(1,0),(0,1)]);
         var Point=new Logical.Vector3(0,LogicalScalar.FromRatio(1,2),0);
         var Normal=new Logical.Vector3(0,1,LogicalScalar.FromRatio(1,8));
@@ -72,9 +61,7 @@ public sealed class RuntimeMeshSurfaceCutSpec {
         Assert.True(Below.IsClosedManifold());
         Assert.True(Above.IsClosedManifold());
     }
-
-    [Fact]
-    public void ConcaveCollisionUsesCellsAndLeavesTheSpaceBetweenTheArmsTraversable(){
+    [Fact]public void ConcaveCollisionUsesCellsAndLeavesTheSpaceBetweenTheArmsTraversable(){
         var Source=Extrude([(0,0),(1,0),(2,0),(0,1),(2,1),(0,2),(2,2)]);
         var Section=new Logical.Vector3(0,0,LogicalScalar.FromRatio(3,2));
         Assert.True(RuntimeMeshSolidCut.TryCut(Source,"collision",Section,Logical.Vector3.UnitF,2,out var Cut,out var Reason),Reason);
@@ -85,7 +72,6 @@ public sealed class RuntimeMeshSurfaceCutSpec {
         Assert.Equal(LogicalScalar.FromRatio(1,2),Bridge.Fragment.LocalCenter.U);
         Assert.Equal(LogicalScalar.FromRatio(11,16),Bridge.Fragment.LocalCenter.F);
         Assert.All(Cut.Positive,Piece=>Assert.Equal(PhysicsShapeAssetKind.Convex,Piece.Collision.Kind));
-
         var World=new DeterministicPhysicsWorld();
         var Entity=new Entity(1,1);
         World.Shapes.Add(Bridge.Collision);
@@ -94,17 +80,15 @@ public sealed class RuntimeMeshSurfaceCutSpec {
             Bridge.Fragment.LocalCenter,LogicalQuaternion.Identity,PhysicsVelocity.Zero);
         Assert.Equal(PhysicsUpdateStatus.Success,World.Upsert(Body));
         var Sphere=new Collider{Shape=ColliderShape.Sphere,Radius=LogicalScalar.FromRatio(1,8)};
-        List<PhysicsShapeContact> Contacts=[];
+        List<PhysicsShapeContact>Contacts=[];
         var Gap=new Logical.Vector3(LogicalScalar.FromRatio(3,2),LogicalScalar.FromRatio(1,2),LogicalScalar.FromRatio(5,4));
         Assert.Equal(PhysicsQueryStatus.Success,World.CollectContacts(Sphere,Gap,LogicalQuaternion.Identity,PhysicsLayerMask.All,Contacts).Status);
         Assert.Empty(Contacts);
-        var Arm=Gap with {R=LogicalScalar.FromRatio(15,16)};
+        var Arm=Gap with{R=LogicalScalar.FromRatio(15,16)};
         Assert.Equal(PhysicsQueryStatus.Success,World.CollectContacts(Sphere,Arm,LogicalQuaternion.Identity,PhysicsLayerMask.All,Contacts).Status);
         Assert.Contains(Contacts,Contact=>Contact.Entity==Entity);
     }
-
-    [Fact]
-    public void OppositeImpactsUseTheStruckArmsAndDoNotAddNetMomentum(){
+    [Fact]public void OppositeImpactsUseTheStruckArmsAndDoNotAddNetMomentum(){
         var Source=Extrude([(0,0),(1,0),(2,0),(0,1),(2,1),(0,2),(2,2)]);
         var World=new DeterministicPhysicsWorld();
         World.Shapes.Add(Source);
@@ -119,9 +103,8 @@ public sealed class RuntimeMeshSurfaceCutSpec {
         Assert.Equal(new Logical.Vector3(U,U,F),Left.Point);
         Assert.Equal(new Logical.Vector3(LogicalScalar.FromRatio(5,2),U,F),Right.Point);
         var Tolerance=LogicalScalar.FromRatio(1,1_000_000);
-        Assert.True(Left.OutsideCenter+Right.OutsideCenter-3<Tolerance&&Left.OutsideCenter+Right.OutsideCenter-3> -Tolerance);
-
-        (Logical.Vector3 Point,LogicalScalar OutsideCenter) Impact(Logical.Vector3 Contact,Logical.Vector3 Outward){
+        Assert.True(Left.OutsideCenter+Right.OutsideCenter-3<Tolerance&&Left.OutsideCenter+Right.OutsideCenter-3>-Tolerance);
+        (Logical.Vector3 Point,LogicalScalar OutsideCenter)Impact(Logical.Vector3 Contact,Logical.Vector3 Outward){
             Assert.True(World.TryBuildSolidImpactCutPlane(Entity,Contact,Outward,0,null,out var Point,out var Tilted,out var Normal));
             if(!World.TryPrepareSolidBodyCut(Entity,"impact",Point,Tilted,1,null,out var Cut,out _,16)){
                 Assert.True(World.TryPrepareSolidBodyCut(Entity,"impact",Point,Normal,1,null,out Cut,out var Reason,16),Reason);
@@ -132,12 +115,10 @@ public sealed class RuntimeMeshSurfaceCutSpec {
             Assert.Equal(LogicalScalar.FromInt64(7),Cut.Bodies.Aggregate(LogicalScalar.Zero,(Total,Body)=>Total+Body.RigidBody!.Value.Mass));
             var Outer=Assert.Single(Cut.Bodies.Skip(Cut.NegativeCount));
             Assert.True(Outer.Position.R<LogicalScalar.One||Outer.Position.R>LogicalScalar.FromInt64(2));
-            return (Point,Outer.Position.R);
+            return(Point,Outer.Position.R);
         }
     }
-
-    [Fact]
-    public void PlacedMeshCutSubtractsTheLogicalOriginBeforeCalculatingTheFragments(){
+    [Fact]public void PlacedMeshCutSubtractsTheLogicalOriginBeforeCalculatingTheFragments(){
         var Local=Extrude([(0,0),(1,0),(0,1)]);
         var Origin=new Logical.Vector3(LogicalScalar.FromInt64(1L<<45),0,-LogicalScalar.FromInt64(1L<<45));
         var Placed=PhysicsShapeAsset.CreateStaticTriangleMesh("far",Local.Vertices.Select(Vertex=>Vertex+Origin).ToArray(),Local.Indices);
@@ -150,16 +131,14 @@ public sealed class RuntimeMeshSurfaceCutSpec {
         Assert.True(RuntimeMeshSolidCut.TryCut(Local,"local",Point,Logical.Vector3.UnitU,1,out var Near,out var Reason),Reason);
         Assert.True(World.TryPrepareSolidBodyCut(Entity,"far",Point+Origin,Logical.Vector3.UnitU,1,null,
             out var Far,out Reason,GeometryOrigin:Origin),Reason);
-        PlaneCutPiece[] Nearby=[..Near!.Negative,..Near.Positive];
+        PlaneCutPiece[]Nearby=[..Near!.Negative,..Near.Positive];
         Assert.Equal(Nearby.Length,Far.Pieces.Length);
         for(var Index=0;Index<Nearby.Length;Index++){
             Assert.Equal(Nearby[Index].Mesh.Vertices,Far.Pieces[Index].Mesh.Vertices);
             Assert.Equal(Origin+Nearby[Index].Fragment.LocalCenter,Far.Bodies[Index].Position);
         }
     }
-
-    [Fact]
-    public void TangentOpenAndNestedSectionsFailWithoutProducingFragments(){
+    [Fact]public void TangentOpenAndNestedSectionsFailWithoutProducingFragments(){
         var Solid=Extrude([(0,0)]);
         Assert.False(RuntimeMeshSurfaceCut.TrySplit(Solid,default,Logical.Vector3.UnitU,out var Result,out var Reason));
         Assert.Null(Result);
@@ -173,7 +152,6 @@ public sealed class RuntimeMeshSurfaceCutSpec {
         Assert.Null(Result);
         Assert.StartsWith("CUT014:",Reason);
     }
-
     private static LogicalScalar ProjectedCapArea(FractureMesh Piece,Logical.Vector3 Normal){
         var Area=LogicalScalar.Zero;
         for(var Triangle=0;Triangle<Piece.Slots.Count;Triangle++){
@@ -187,12 +165,11 @@ public sealed class RuntimeMeshSurfaceCutSpec {
         }
         return Area/LogicalScalar.FromInt64(2);
     }
-
-    internal static PhysicsShapeAsset Extrude((int R,int F)[] Cells){
+    internal static PhysicsShapeAsset Extrude((int R,int F)[]Cells){
         var Used=Cells.ToHashSet();
-        List<Logical.Vector3> Vertices=[];
-        List<int> Indices=[];
-        foreach(var (R,F) in Cells){
+        List<Logical.Vector3>Vertices=[];
+        List<int>Indices=[];
+        foreach(var(R,F)in Cells){
             Face(new(R,0,F),new(R+1,0,F),new(R+1,0,F+1),new(R,0,F+1));
             Face(new(R,1,F),new(R,1,F+1),new(R+1,1,F+1),new(R+1,1,F));
             if(!Used.Contains((R-1,F))){Face(new(R,0,F),new(R,0,F+1),new(R,1,F+1),new(R,1,F));}
@@ -201,7 +178,6 @@ public sealed class RuntimeMeshSurfaceCutSpec {
             if(!Used.Contains((R,F+1))){Face(new(R,0,F+1),new(R+1,0,F+1),new(R+1,1,F+1),new(R,1,F+1));}
         }
         return PhysicsShapeAsset.CreateStaticTriangleMesh("extruded-footprint",Vertices,Indices);
-
         void Face(Logical.Vector3 A,Logical.Vector3 B,Logical.Vector3 C,Logical.Vector3 D){
             var First=Vertices.Count;
             Vertices.AddRange([A,B,C,D]);

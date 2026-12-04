@@ -2,17 +2,15 @@ using System.Text.Json;
 using Microsoft.UI.Xaml.Input;
 using Windows.System;
 using AIGameEngine.Authoring;
-
 namespace AIGameEngine.Studio;
-
 public sealed partial class StudioPage{
-    private CSharpSession? CodeSession;
-    private string? OpenUri;
-    private string? SentText;
+    private CSharpSession?CodeSession;
+    private string?OpenUri;
+    private string?SentText;
     private int Version;
-    private CancellationTokenSource? CompletionPending;
+    private CancellationTokenSource?CompletionPending;
     private readonly SemaphoreSlim SyncGate=new(1,1);
-    private sealed record Choice(string Label,Func<Task> Pick){public override string ToString()=>this.Label;}
+    private sealed record Choice(string Label,Func<Task>Pick){public override string ToString()=>this.Label;}
     private bool CanAnalyze=>this.Game!=null&&this.Current?.Path.EndsWith(".cs",StringComparison.OrdinalIgnoreCase)==true;
     private void HideSuggestions(){
         this.CompletionPending?.Cancel();
@@ -22,7 +20,7 @@ public sealed partial class StudioPage{
         this.HideSuggestions();
         this.CodeSession?.Dispose();this.CodeSession=null;this.OpenUri=null;this.SentText=null;
     }
-    private async Task<(CSharpSession Server,string Uri,string Text,int Cursor)> Context(CancellationToken Token){
+    private async Task<(CSharpSession Server,string Uri,string Text,int Cursor)>Context(CancellationToken Token){
         if(!this.CanAnalyze){throw new InvalidOperationException("C# ファイルを開いてください。");}
         var GameDir=this.Workspace.GameDirectory(this.Game!);
         var Uri=CSharpSession.UriOf(Path.Combine(GameDir,this.Current!.Path));
@@ -30,8 +28,7 @@ public sealed partial class StudioPage{
         await this.SyncGate.WaitAsync(Token);
         try{
             var Server=this.CodeSession??=new CSharpSession(GameDir);
-            try{await Server.Ready.WaitAsync(Token);}
-            catch when(Server.Ready.IsFaulted&&this.CodeSession==Server){this.CloseLanguage();throw;}
+            try{await Server.Ready.WaitAsync(Token);}catch when(Server.Ready.IsFaulted&&this.CodeSession==Server){this.CloseLanguage();throw;}
             if(this.OpenUri!=Uri){
                 if(this.OpenUri!=null){await Server.Notify("textDocument/didClose",new{textDocument=new{uri=this.OpenUri}});}
                 await Server.Notify("textDocument/didOpen",new{textDocument=new{uri=Uri,languageId="csharp",version=++this.Version,text=Text}});
@@ -39,15 +36,13 @@ public sealed partial class StudioPage{
                 await Server.Notify("textDocument/didChange",new{textDocument=new{uri=Uri,version=++this.Version},contentChanges=new[]{new{text=Text}}});
             }
             this.OpenUri=Uri;this.SentText=Text;
-            return (Server,Uri,Text,Cursor);
+            return(Server,Uri,Text,Cursor);
         }finally{this.SyncGate.Release();}
     }
-    private async Task GuardCode(Func<Task> Work){
-        try{await Work();}
-        catch(OperationCanceledException){}
-        catch(Exception Error){this.Status.Text=Error.GetBaseException().Message;}
+    private async Task GuardCode(Func<Task>Work){
+        try{await Work();}catch(OperationCanceledException){}catch(Exception Error){this.Status.Text=Error.GetBaseException().Message;}
     }
-    private void Present(IEnumerable<Choice> Values){
+    private void Present(IEnumerable<Choice>Values){
         var Items=Values.ToArray();
         this.Suggestions.ItemsSource=Items;this.Suggestions.SelectedIndex=Items.Length==0?-1:0;
         this.Suggestions.Visibility=Items.Length==0?Visibility.Collapsed:Visibility.Visible;
@@ -67,12 +62,8 @@ public sealed partial class StudioPage{
             int Cursor=this.Code.SelectionStart;
             if(Cursor<=0||Cursor>this.Code.Text.Length){return;}
             char Previous=this.Code.Text[Cursor-1];
-            if(Previous is '(' or ','){await this.Signature(Pending.Token);}
-            else if(Previous=='.'){await this.Complete(Pending.Token,".");}
-            else if(char.IsLetterOrDigit(Previous)||Previous=='_'){await this.Complete(Pending.Token);}
-        }catch(OperationCanceledException){}
-        catch(Exception Error){if(!Pending.IsCancellationRequested){this.Status.Text=Error.GetBaseException().Message;}}
-        finally{if(this.CompletionPending==Pending){this.CompletionPending=null;}Pending.Dispose();}
+            if(Previous is'('or','){await this.Signature(Pending.Token);}else if(Previous=='.'){await this.Complete(Pending.Token,".");}else if(char.IsLetterOrDigit(Previous)||Previous=='_'){await this.Complete(Pending.Token);}
+        }catch(OperationCanceledException){}catch(Exception Error){if(!Pending.IsCancellationRequested){this.Status.Text=Error.GetBaseException().Message;}}finally{if(this.CompletionPending==Pending){this.CompletionPending=null;}Pending.Dispose();}
     }
     private async void CodeKeyDown(object Sender,KeyRoutedEventArgs Args){
         bool Ctrl=(Microsoft.UI.Input.InputKeyboardSource.GetKeyStateForCurrentThread(VirtualKey.Control)&Windows.UI.Core.CoreVirtualKeyStates.Down)!=0;
@@ -92,7 +83,7 @@ public sealed partial class StudioPage{
         }
     }
     private async void CompleteCode(object Sender,RoutedEventArgs Args){this.HideSuggestions();await this.GuardCode(()=>this.Complete(this.Lifetime.Token));}
-    private async Task Complete(CancellationToken Token,string? TriggerCharacter=null){
+    private async Task Complete(CancellationToken Token,string?TriggerCharacter=null){
         var C=await this.Context(Token);
         var Response=await C.Server.Request("textDocument/completion",new{textDocument=new{uri=C.Uri},
             position=CSharpSession.Position(C.Text,C.Cursor),
@@ -105,7 +96,7 @@ public sealed partial class StudioPage{
         var Prefix=C.Text[Start..C.Cursor];
         this.Present(Items.EnumerateArray().Where(I=>I.GetProperty("label").GetString()!.Contains(Prefix,StringComparison.OrdinalIgnoreCase))
             .OrderBy(I=>I.TryGetProperty("sortText",out var Sort)?Sort.GetString():I.GetProperty("label").GetString(),StringComparer.Ordinal)
-            .Take(100).Select(I=>new Choice(I.GetProperty("label").GetString()!,async ()=>{
+            .Take(100).Select(I=>new Choice(I.GetProperty("label").GetString()!,async()=>{
                 var Item=I;
                 if(I.TryGetProperty("data",out _)){Item=await C.Server.Request("completionItem/resolve",I,this.Lifetime.Token);}
                 if(!this.Matches(C.Uri,C.Text)){return;}
@@ -167,7 +158,7 @@ public sealed partial class StudioPage{
             await new ContentDialog{XamlRoot=this.XamlRoot,Title=$"{Path.GetFileName(Uri.LocalPath)} · {At+1}",Content=new TextBox{Text=Excerpt,IsReadOnly=true,AcceptsReturn=true},CloseButtonText="閉じる"}.ShowAsync();
         }
     }
-    private async Task<JsonElement[]> CheckDiagnostics(CSharpSession Server,string Uri){
+    private async Task<JsonElement[]>CheckDiagnostics(CSharpSession Server,string Uri){
         if(Server.PullDiagnostics){
             var Report=await Server.Request("textDocument/diagnostic",new{textDocument=new{uri=Uri}},this.Lifetime.Token);
             if(Report.TryGetProperty("items",out var Items)){return Items.EnumerateArray().ToArray();}
@@ -175,7 +166,7 @@ public sealed partial class StudioPage{
         if(Server.Diagnostics.TryGetValue(Uri,out var Existing)){return Existing.EnumerateArray().ToArray();}
         throw new InvalidOperationException("言語サーバーが解析中です。解析後に「検査」を選んでください。");
     }
-    private async void InspectCode(object Sender,RoutedEventArgs Args)=>await this.GuardCode(async ()=>{
+    private async void InspectCode(object Sender,RoutedEventArgs Args)=>await this.GuardCode(async()=>{
         this.HideSuggestions();
         var C=await this.Context(this.Lifetime.Token);
         var Issues=await this.CheckDiagnostics(C.Server,C.Uri);
@@ -190,11 +181,11 @@ public sealed partial class StudioPage{
         }));
         this.Status.Text=$"コード検査 · {Issues.Length} 件";
     });
-    private Dictionary<string,Document> Snapshot(){
+    private Dictionary<string,Document>Snapshot(){
         return this.Workspace.Inspect(this.Game!).Files.Where(F=>F.EndsWith(".cs",StringComparison.OrdinalIgnoreCase))
             .ToDictionary(F=>F,F=>this.Workspace.Read(this.Game!,F));
     }
-    private async void RenameSymbol(object Sender,RoutedEventArgs Args)=>await this.GuardCode(async ()=>{
+    private async void RenameSymbol(object Sender,RoutedEventArgs Args)=>await this.GuardCode(async()=>{
         this.HideSuggestions();var Caret=this.Code.SelectionStart;this.SavePending();this.Code.Select(Caret,0);
         var C=await this.Context(this.Lifetime.Token);
         var Name=new TextBox{Header="新しい識別子"};
@@ -204,7 +195,7 @@ public sealed partial class StudioPage{
         var Edit=await C.Server.Request("textDocument/rename",new{textDocument=new{uri=C.Uri},position=CSharpSession.Position(C.Text,C.Cursor),newName=Name.Text},this.Lifetime.Token);
         if(this.Matches(C.Uri,C.Text)){await this.ApplyWorkspaceEdit(Edit,Before);}
     });
-    private async void QuickFix(object Sender,RoutedEventArgs Args)=>await this.GuardCode(async ()=>{
+    private async void QuickFix(object Sender,RoutedEventArgs Args)=>await this.GuardCode(async()=>{
         this.HideSuggestions();
         // Capture the selection before saving refreshes the editor.
         var Start=this.Code.SelectionStart;var Length=this.Code.SelectionLength;
@@ -220,14 +211,14 @@ public sealed partial class StudioPage{
         var R=await C.Server.Request("textDocument/codeAction",new{textDocument=new{uri=C.Uri},range=Range,context=new{diagnostics=Local}},this.Lifetime.Token);
         if(!this.Matches(C.Uri,C.Text)){return;}
         this.Present(R.ValueKind!=JsonValueKind.Array?[]:R.EnumerateArray().Where(A=>A.TryGetProperty("edit",out _)||A.TryGetProperty("data",out _)).Select(A=>
-            new Choice(A.GetProperty("title").GetString()!,async ()=>{
+            new Choice(A.GetProperty("title").GetString()!,async()=>{
                 var Action=A;
                 if(!Action.TryGetProperty("edit",out _)){Action=await C.Server.Request("codeAction/resolve",A,this.Lifetime.Token);}
                 if(!Action.TryGetProperty("edit",out var Edit)){throw new IOException("この修正には別のエディターコマンドが必要です。");}
                 if(this.Matches(C.Uri,C.Text)){await this.ApplyWorkspaceEdit(Edit,Before);}
             })));
     });
-    private async Task ApplyWorkspaceEdit(JsonElement Edit,Dictionary<string,Document> Before){
+    private async Task ApplyWorkspaceEdit(JsonElement Edit,Dictionary<string,Document>Before){
         if(Edit.ValueKind!=JsonValueKind.Object){this.Status.Text="変更箇所はありません。";return;}
         var Name=this.Game!;
         var Prepared=new List<(Document Before,string After)>();

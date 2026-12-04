@@ -1,15 +1,11 @@
 using System.Text;
 using System.Text.Json;
 using Target=AIGameEngine.Authoring.GameWorkspace;
-
 namespace AIGameEngine.Authoring.Tests;
-
 public sealed class GameWorkspace{
     private const string Game="Clip Game";
     private const string SourceId="0123456789abcdef01234567";
-
-    [Fact]
-    public async Task ReplacementRetainsRegistrationAcrossReopenAndRejectsConflicts(){
+    [Fact]public async Task ReplacementRetainsRegistrationAcrossReopenAndRejectsConflicts(){
         var Root=Directory.CreateTempSubdirectory("aige-replace-").FullName;
         try{
             var Project=Directory.CreateDirectory(Path.Combine(Root,Game)).FullName;
@@ -39,19 +35,14 @@ public sealed class GameWorkspace{
             Assert.Equal(2,Workspace.ImportedAssets(Game).Length);
         }finally{Directory.Delete(Root,true);}
     }
-
-    [Theory]
-    [InlineData("Shared",true)]
-    [InlineData(null,true)]
-    [InlineData(null,false)]
-    public async Task ReorderedMeshesProtectPlacedReferences(string? MeshName,bool NamedNodes){
+    [Theory][InlineData("Shared",true)][InlineData(null,true)][InlineData(null,false)]public async Task ReorderedMeshesProtectPlacedReferences(string?MeshName,bool NamedNodes){
         var Root=Directory.CreateTempSubdirectory("aige-mesh-order-").FullName;
         try{
             var GameRoot=Directory.CreateDirectory(Path.Combine(Root,Game)).FullName;
             File.WriteAllText(Path.Combine(GameRoot,"game.json"),"{}");
             var Workspace=new Target(ComponentForms.RepositoryRoot(),Root,null);
             var Source=Path.Combine(Root,"Objects.gltf");
-            async Task<Dictionary<string,string>> Import(params string[] Names){
+            async Task<Dictionary<string,string>>Import(params string[]Names){
                 await File.WriteAllTextAsync(Source,JsonSerializer.Serialize(new{
                     asset=new{version="2.0"},scene=0,scenes=new[]{new{nodes=Enumerable.Range(0,Names.Length)}},
                     nodes=Names.Select((Name,Index)=>new{name=NamedNodes?Name:null,mesh=Index}),
@@ -81,7 +72,6 @@ public sealed class GameWorkspace{
             Assert.NotEqual(Before["Crate"],Remaining["Marker"]);
         }finally{Directory.Delete(Root,true);}
     }
-
     [Fact,Trait("Category","Unit")]public async Task ImportAudioKeepsReferenceAndLastValidData(){
         var Root=Directory.CreateTempSubdirectory("aige-audio-").FullName;
         try{
@@ -110,10 +100,8 @@ public sealed class GameWorkspace{
             Assert.Equal(Updated,Assert.Single(Assert.Single(Workspace.ImportedAssets(Game)).Children));
             Assert.Equal(SecondBytes,await File.ReadAllBytesAsync(PathName));
         }finally{Directory.Delete(Root,true);}
-
     }
-
-    private static byte[] AudioFile(int Frames){
+    private static byte[]AudioFile(int Frames){
         using var Buffer=new MemoryStream();
         using var Wave=new BinaryWriter(Buffer);
         Wave.Write("RIFF"u8);Wave.Write(36+Frames*2);Wave.Write("WAVEfmt "u8);Wave.Write(16);
@@ -121,7 +109,6 @@ public sealed class GameWorkspace{
         Wave.Write("data"u8);Wave.Write(Frames*2);Wave.Write(new byte[Frames*2]);
         return Buffer.ToArray();
     }
-
     [Fact,Trait("Category","Unit")]public void LaunchProfilesForGenerationAndUpgrade(){
         var Root=Directory.CreateTempSubdirectory("aige-launch-").FullName;
         try{
@@ -158,7 +145,6 @@ public sealed class GameWorkspace{
             Assert.Equal(Custom,File.ReadAllText(VisualStudio));
         }finally{Directory.Delete(Root,true);}
     }
-
     [Fact,Trait("Category","Unit")]public void AnimationClipChoices(){
         var Games=Directory.CreateDirectory(Path.Combine(Path.GetTempPath(),"aige-clips-"+Guid.NewGuid().ToString("N"))).FullName;
         try{
@@ -196,7 +182,6 @@ public sealed class GameWorkspace{
             Directory.Delete(Games,true);
         }
     }
-
     /// <summary>関節0を動かす Wave と、骨格外のノードを動かす Prop を持つ、JSON だけの GLB。</summary>
     private static void WriteGlb(string PathName){
         var Json=JsonSerializer.Serialize(new{

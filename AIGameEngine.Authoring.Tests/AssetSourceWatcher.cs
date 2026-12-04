@@ -1,12 +1,9 @@
 using System.Collections.Concurrent;
 using Target=AIGameEngine.Authoring.AssetSourceWatcher;
-
 namespace AIGameEngine.Authoring.Tests;
-
 public sealed class AssetSourceWatcher{
     private static readonly TimeSpan Quiet=TimeSpan.FromMilliseconds(150);
     private static readonly TimeSpan Settle=TimeSpan.FromMilliseconds(900);
-
     [Fact,Trait("Category","Unit")]public async Task Watch(){
         using var Folder=new TempFolder();
         {
@@ -50,7 +47,7 @@ public sealed class AssetSourceWatcher{
             //取り込み中の保存は、終わってから1回にまとめて依頼する
             var Source=Folder.CreateSource("running.blend","v1");
             var Release=new TaskCompletionSource();
-            using var Log=new CallLog(async ()=>{
+            using var Log=new CallLog(async()=>{
                 await Release.Task;
             });
             using var Watcher=Log.Create();
@@ -106,7 +103,6 @@ public sealed class AssetSourceWatcher{
             Assert.Single(Log.Errors);
         }
     }
-
     [Fact,Trait("Category","Unit")]public async Task Request(){
         using var Folder=new TempFolder();
         {
@@ -129,7 +125,6 @@ public sealed class AssetSourceWatcher{
             Assert.Empty(Log.Calls);
         }
     }
-
     [Fact,Trait("Category","Unit")]public async Task Notify(){
         using var Folder=new TempFolder();
         {
@@ -155,7 +150,6 @@ public sealed class AssetSourceWatcher{
             Assert.Equal(new[]{Source},Log.Calls);
         }
     }
-
     [Fact,Trait("Category","Unit")]public async Task Dispose(){
         using var Folder=new TempFolder();
         {
@@ -172,49 +166,41 @@ public sealed class AssetSourceWatcher{
             Assert.Throws<ObjectDisposedException>(()=>Watcher.Watch([Source]));
         }
     }
-
     private static void SaveLikeBlender(string PathName,string Text){
         var Temporary=PathName+"@";
         File.WriteAllText(Temporary,Text);
         File.Move(PathName,PathName+"1",overwrite:true);
         File.Move(Temporary,PathName);
     }
-
     private sealed class TempFolder:IDisposable{
         public readonly string Root=Directory.CreateDirectory(Path.Combine(Path.GetTempPath(),"aige-watch-"+Guid.NewGuid().ToString("N"))).FullName;
-
         public string CreateSource(string Name,string Text){
             var PathName=Path.Combine(this.Root,Name);
             File.WriteAllText(PathName,Text);
             File.SetLastWriteTimeUtc(PathName,DateTime.UtcNow.AddMinutes(-5));
             return PathName;
         }
-
         public void Dispose(){
             Directory.Delete(this.Root,true);
         }
     }
-
-    private sealed class CallLog(Func<Task>? Work=null):IDisposable{
-        private readonly ConcurrentQueue<string> Seen=new();
-        private readonly ConcurrentQueue<Exception> Reported=new();
+    private sealed class CallLog(Func<Task>?Work=null):IDisposable{
+        private readonly ConcurrentQueue<string>Seen=new();
+        private readonly ConcurrentQueue<Exception>Reported=new();
         private readonly SemaphoreSlim Signal=new(0);
-        public string[] Calls=>this.Seen.ToArray();
-        public Exception[] Errors=>this.Reported.ToArray();
-
-        public Target Create()=>new(async (PathName,_)=>{
+        public string[]Calls=>this.Seen.ToArray();
+        public Exception[]Errors=>this.Reported.ToArray();
+        public Target Create()=>new(async(PathName,_)=>{
             this.Seen.Enqueue(PathName);
             this.Signal.Release();
             if(Work!=null){await Work();}
         },(_,Error)=>this.Reported.Enqueue(Error),Quiet);
-
         public async Task WaitFor(int Count){
             using var Timeout=new CancellationTokenSource(TimeSpan.FromSeconds(10));
             while(this.Seen.Count<Count){
                 await this.Signal.WaitAsync(Timeout.Token);
             }
         }
-
         public void Dispose(){
             this.Signal.Dispose();
         }

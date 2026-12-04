@@ -1,14 +1,11 @@
 using System.Numerics;
-
 namespace AIGameEngine.Runtime.Portable;
-
-internal sealed class PortableShadowReceivers {
+internal sealed class PortableShadowReceivers{
     private readonly record struct Instance(int Id,uint MeshRevision,PortableReceiverMesh Mesh,Matrix4x4 Pose,Matrix4x4 Inverse,bool Invertible);
-    private Instance[] Instances=[];
-    private PortableScene? Scene;
+    private Instance[]Instances=[];
+    private PortableScene?Scene;
     private int Count;
-
-    internal void Prepare(PortableScene Scene,ReadOnlySpan<PortableDraw> Draws){
+    internal void Prepare(PortableScene Scene,ReadOnlySpan<PortableDraw>Draws){
         if(this.Instances.Length<Draws.Length){Array.Resize(ref this.Instances,Draws.Length);}
         for(int I=0;I<Draws.Length;I++){
             var Draw=Draws[I];

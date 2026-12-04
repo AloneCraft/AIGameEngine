@@ -1,55 +1,46 @@
 using System.Numerics;
 using AIGameEngine.Contracts;
-
 namespace AIGameEngine.Engine.Rendering;
-
-public readonly struct RenderMeshId(StableId Value):IEquatable<RenderMeshId>,IComparable<RenderMeshId> {
+public readonly struct RenderMeshId(StableId Value):IEquatable<RenderMeshId>,IComparable<RenderMeshId>{
     public StableId Value{get;}=Value;
     public bool IsValid=>this.Value.IsValid;
     public int CompareTo(RenderMeshId Other)=>this.Value.CompareTo(Other.Value);
     public bool Equals(RenderMeshId Other)=>this.Value==Other.Value;
     public override bool Equals(object?Object)=>Object is RenderMeshId Other&&this.Equals(Other);
     public override int GetHashCode()=>this.Value.GetHashCode();
-    public static bool operator ==(RenderMeshId Left,RenderMeshId Right)=>Left.Equals(Right);
-    public static bool operator !=(RenderMeshId Left,RenderMeshId Right)=>!Left.Equals(Right);
+    public static bool operator==(RenderMeshId Left,RenderMeshId Right)=>Left.Equals(Right);
+    public static bool operator!=(RenderMeshId Left,RenderMeshId Right)=>!Left.Equals(Right);
 }
-
-public readonly struct RenderMaterialId(StableId Value):IEquatable<RenderMaterialId>,IComparable<RenderMaterialId> {
+public readonly struct RenderMaterialId(StableId Value):IEquatable<RenderMaterialId>,IComparable<RenderMaterialId>{
     public StableId Value{get;}=Value;
     public bool IsValid=>this.Value.IsValid;
     public int CompareTo(RenderMaterialId Other)=>this.Value.CompareTo(Other.Value);
     public bool Equals(RenderMaterialId Other)=>this.Value==Other.Value;
     public override bool Equals(object?Object)=>Object is RenderMaterialId Other&&this.Equals(Other);
     public override int GetHashCode()=>this.Value.GetHashCode();
-    public static bool operator ==(RenderMaterialId Left,RenderMaterialId Right)=>Left.Equals(Right);
-    public static bool operator !=(RenderMaterialId Left,RenderMaterialId Right)=>!Left.Equals(Right);
+    public static bool operator==(RenderMaterialId Left,RenderMaterialId Right)=>Left.Equals(Right);
+    public static bool operator!=(RenderMaterialId Left,RenderMaterialId Right)=>!Left.Equals(Right);
 }
-
 public readonly record struct RenderLodLevel(RenderMeshId Mesh,float MaximumDistance);
-
 public readonly record struct RenderInstanceRecord(
     StableId InstanceId,RenderMaterialId Material,
     Matrix4x4 CameraRelativeTransform,Vector3 CameraRelativeBoundsCenter,float BoundsRadius,
     int LodStart,int LodCount);
-
 /// <summary>完了した1ティックから抽出した、変更不可で安定 ID 順に並ぶ描画入力。</summary>
-public sealed class RenderWorldSnapshot {
+public sealed class RenderWorldSnapshot{
     private static readonly IComparer<RenderInstanceRecord>InstanceComparer=
         Comparer<RenderInstanceRecord>.Create(static(Left,Right)=>Left.InstanceId.CompareTo(Right.InstanceId));
     private readonly RenderInstanceRecord[]InstancesStorage;
     private readonly RenderLodLevel[]LodsStorage;
-
     private RenderWorldSnapshot(
         ulong Tick,RenderInstanceRecord[]Instances,RenderLodLevel[]Lods){
         this.Tick=Tick;
         this.InstancesStorage=Instances;
         this.LodsStorage=Lods;
     }
-
     public ulong Tick{get;}
     public ReadOnlySpan<RenderInstanceRecord>Instances=>this.InstancesStorage;
     public ReadOnlySpan<RenderLodLevel>Lods=>this.LodsStorage;
-
     public static RenderWorldSnapshot Create(
         ulong Tick,ReadOnlySpan<RenderInstanceRecord>Instances,
         ReadOnlySpan<RenderLodLevel>Lods){
@@ -67,20 +58,18 @@ public sealed class RenderWorldSnapshot {
         }
         return new(Tick,CanonicalInstances,CanonicalLods);
     }
-
     private static void ValidateLods(ReadOnlySpan<RenderLodLevel>Lods){
         foreach(RenderLodLevel Lod in Lods){
-            if(!Lod.Mesh.IsValid){ throw new ArgumentException("Every LOD requires a valid mesh ID.",nameof(Lods)); }
+            if(!Lod.Mesh.IsValid){throw new ArgumentException("Every LOD requires a valid mesh ID.",nameof(Lods));}
             if(!float.IsFinite(Lod.MaximumDistance)||Lod.MaximumDistance<=0f){
                 throw new ArgumentOutOfRangeException(nameof(Lods),"LOD distances must be finite and positive.");
             }
         }
     }
-
     private static void ValidateInstance(
         in RenderInstanceRecord Instance,ReadOnlySpan<RenderLodLevel>Lods){
-        if(!Instance.InstanceId.IsValid){ throw new ArgumentException("Every render instance requires a stable ID.",nameof(Instance)); }
-        if(!Instance.Material.IsValid){ throw new ArgumentException("Every render instance requires a material ID.",nameof(Instance)); }
+        if(!Instance.InstanceId.IsValid){throw new ArgumentException("Every render instance requires a stable ID.",nameof(Instance));}
+        if(!Instance.Material.IsValid){throw new ArgumentException("Every render instance requires a material ID.",nameof(Instance));}
         if(!IsFinite(Instance.CameraRelativeTransform)
             ||!IsFinite(Instance.CameraRelativeBoundsCenter)
             ||!float.IsFinite(Instance.BoundsRadius)||Instance.BoundsRadius<0f){
@@ -99,18 +88,15 @@ public sealed class RenderWorldSnapshot {
             Previous=Current;
         }
     }
-
     private static bool IsFinite(Vector3 Value)=>
         float.IsFinite(Value.X)&&float.IsFinite(Value.Y)&&float.IsFinite(Value.Z);
-
     private static bool IsFinite(Matrix4x4 Value)=>
         float.IsFinite(Value.M11)&&float.IsFinite(Value.M12)&&float.IsFinite(Value.M13)&&float.IsFinite(Value.M14)
         &&float.IsFinite(Value.M21)&&float.IsFinite(Value.M22)&&float.IsFinite(Value.M23)&&float.IsFinite(Value.M24)
         &&float.IsFinite(Value.M31)&&float.IsFinite(Value.M32)&&float.IsFinite(Value.M33)&&float.IsFinite(Value.M34)
         &&float.IsFinite(Value.M41)&&float.IsFinite(Value.M42)&&float.IsFinite(Value.M43)&&float.IsFinite(Value.M44);
 }
-
-public readonly struct RenderPlane {
+public readonly struct RenderPlane{
     private RenderPlane(Vector3 Normal,float Distance){
         this.Normal=Normal;
         this.Distance=Distance;
@@ -134,17 +120,15 @@ public readonly struct RenderPlane {
     internal bool ContainsSphere(Vector3 Center,float Radius)=>
         Vector3.Dot(this.Normal,Center)+this.Distance>=-Radius;
 }
-
 public readonly struct RenderFrustum(
     RenderPlane Left,RenderPlane Right,RenderPlane Bottom,
-    RenderPlane Top,RenderPlane Near,RenderPlane Far) {
+    RenderPlane Top,RenderPlane Near,RenderPlane Far){
     public RenderPlane Left{get;}=Left;
     public RenderPlane Right{get;}=Right;
     public RenderPlane Bottom{get;}=Bottom;
     public RenderPlane Top{get;}=Top;
     public RenderPlane Near{get;}=Near;
     public RenderPlane Far{get;}=Far;
-
     public static RenderFrustum CreateAxisAligned(Vector3 Min,Vector3 Max){
         if(!float.IsFinite(Min.X)||!float.IsFinite(Min.Y)||!float.IsFinite(Min.Z)
             ||!float.IsFinite(Max.X)||!float.IsFinite(Max.Y)||!float.IsFinite(Max.Z)
@@ -159,7 +143,6 @@ public readonly struct RenderFrustum(
             RenderPlane.Create(Vector3.UnitZ,-Min.Z),
             RenderPlane.Create(-Vector3.UnitZ,Max.Z));
     }
-
     internal bool ContainsSphere(Vector3 Center,float Radius)=>
         this.Left.ContainsSphere(Center,Radius)
         &&this.Right.ContainsSphere(Center,Radius)
@@ -168,7 +151,6 @@ public readonly struct RenderFrustum(
         &&this.Near.ContainsSphere(Center,Radius)
         &&this.Far.ContainsSphere(Center,Radius);
 }
-
 public readonly record struct RenderVisibilityView(RenderFrustum Frustum,float LodHysteresis);
 public readonly record struct RenderLodState(StableId InstanceId,int LodIndex);
 public readonly record struct VisibleRenderInstance(
@@ -176,9 +158,8 @@ public readonly record struct VisibleRenderInstance(
 public readonly record struct RenderVisibilityQueryResult(int VisibleCount,int StateCount);
 public readonly record struct RenderInstanceBatch(
     RenderMeshId Mesh,RenderMaterialId Material,int LodIndex,int OrderStart,int InstanceCount);
-
 /// <summary>状態を持たない可視性／LOD 選択と、呼び出し側バッファを使うインスタンスのバッチ化。</summary>
-public static class RenderVisibility {
+public static class RenderVisibility{
     public static RenderVisibilityQueryResult Select(
         RenderWorldSnapshot Snapshot,in RenderVisibilityView View,
         ReadOnlySpan<RenderLodState>PreviousStates,
@@ -196,7 +177,6 @@ public static class RenderVisibility {
         if(VisibleInstances.Length<Snapshot.Instances.Length){
             throw new ArgumentException("The visibility buffer must cover every snapshot instance.",nameof(VisibleInstances));
         }
-
         ReadOnlySpan<RenderInstanceRecord>Instances=Snapshot.Instances;
         ReadOnlySpan<RenderLodLevel>Lods=Snapshot.Lods;
         var PreviousIndex=0;
@@ -223,7 +203,6 @@ public static class RenderVisibility {
         }
         return new(VisibleCount,Instances.Length);
     }
-
     public static int BuildBatches(
         ReadOnlySpan<VisibleRenderInstance>VisibleInstances,
         Span<int>InstanceOrder,Span<RenderInstanceBatch>Batches){
@@ -243,8 +222,8 @@ public static class RenderVisibility {
             InstanceOrder[Index]=Index;
             RequiresSort|=Index>0&&Compare(VisibleInstances,Index-1,Index)>0;
         }
-        if(RequiresSort){ HeapSort(VisibleInstances,InstanceOrder.Slice(0,VisibleInstances.Length)); }
-        if(VisibleInstances.Length==0){ return 0; }
+        if(RequiresSort){HeapSort(VisibleInstances,InstanceOrder.Slice(0,VisibleInstances.Length));}
+        if(VisibleInstances.Length==0){return 0;}
         var BatchCount=0;
         var Start=0;
         while(Start<VisibleInstances.Length){
@@ -260,7 +239,6 @@ public static class RenderVisibility {
         }
         return BatchCount;
     }
-
     private static void ValidateView(in RenderVisibilityView View){
         if(!float.IsFinite(View.LodHysteresis)
             ||View.LodHysteresis<0f||View.LodHysteresis>0.5f){
@@ -272,7 +250,6 @@ public static class RenderVisibility {
             throw new ArgumentException("The render frustum is incomplete or invalid.",nameof(View));
         }
     }
-
     private static void ValidatePreviousStates(ReadOnlySpan<RenderLodState>States){
         for(var Index=0;Index<States.Length;Index++){
             if(!States[Index].InstanceId.IsValid||States[Index].LodIndex<0){
@@ -283,13 +260,11 @@ public static class RenderVisibility {
             }
         }
     }
-
     private static float DistanceToBounds(Vector3 Center,float Radius){
         float CenterDistance=Center.Length();
-        if(!float.IsFinite(CenterDistance)){ return float.MaxValue; }
+        if(!float.IsFinite(CenterDistance)){return float.MaxValue;}
         return MathF.Max(0f,CenterDistance-Radius);
     }
-
     private static int SelectLod(
         in RenderInstanceRecord Instance,ReadOnlySpan<RenderLodLevel>Lods,
         float Distance,int PriorLod,float Hysteresis){
@@ -310,39 +285,35 @@ public static class RenderVisibility {
         float Enter=Lods[Instance.LodStart+Candidate].MaximumDistance*(1f-Hysteresis);
         return Distance>=Enter?PriorLod:Candidate;
     }
-
     private static bool SameBatch(
         in VisibleRenderInstance Left,in VisibleRenderInstance Right)=>
         Left.Mesh==Right.Mesh&&Left.Material==Right.Material&&Left.LodIndex==Right.LodIndex;
-
     private static int Compare(
         ReadOnlySpan<VisibleRenderInstance>Visible,int LeftIndex,int RightIndex){
         VisibleRenderInstance Left=Visible[LeftIndex];
         VisibleRenderInstance Right=Visible[RightIndex];
         var Result=Left.Mesh.CompareTo(Right.Mesh);
-        if(Result!=0){ return Result; }
+        if(Result!=0){return Result;}
         Result=Left.Material.CompareTo(Right.Material);
-        if(Result!=0){ return Result; }
+        if(Result!=0){return Result;}
         Result=Left.LodIndex.CompareTo(Right.LodIndex);
         return Result!=0?Result:Left.InstanceId.CompareTo(Right.InstanceId);
     }
-
     private static void HeapSort(
         ReadOnlySpan<VisibleRenderInstance>Visible,Span<int>Order){
-        for(var Start=Order.Length/2-1;Start>=0;Start--){ SiftDown(Visible,Order,Start,Order.Length); }
+        for(var Start=Order.Length/2-1;Start>=0;Start--){SiftDown(Visible,Order,Start,Order.Length);}
         for(var End=Order.Length-1;End>0;End--){
             (Order[0],Order[End])=(Order[End],Order[0]);
             SiftDown(Visible,Order,0,End);
         }
     }
-
     private static void SiftDown(
         ReadOnlySpan<VisibleRenderInstance>Visible,Span<int>Order,int Root,int Count){
         while(true){
             var Child=checked(Root*2+1);
-            if(Child>=Count){ return; }
-            if(Child+1<Count&&Compare(Visible,Order[Child],Order[Child+1])<0){ Child++; }
-            if(Compare(Visible,Order[Root],Order[Child])>=0){ return; }
+            if(Child>=Count){return;}
+            if(Child+1<Count&&Compare(Visible,Order[Child],Order[Child+1])<0){Child++;}
+            if(Compare(Visible,Order[Root],Order[Child])>=0){return;}
             (Order[Root],Order[Child])=(Order[Child],Order[Root]);
             Root=Child;
         }

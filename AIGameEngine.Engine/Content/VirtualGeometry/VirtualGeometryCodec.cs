@@ -10,7 +10,7 @@ public sealed record VirtualGeometryEntry(int MeshIndex,int SubmeshIndex,Virtual
 /// 形式はリトルエンディアンの固定長の並び。書くときは -0 を 0 にし、NaN と無限大を断る。読むときは、番号の範囲、塊の三角形の数、親子の関係、余りのバイトまで確かめる。
 /// 同じ入力から同じバイト列を書く。版 2 は、メッシュごとに法線マップ（大きさ、RGBA8）を後ろに持つ（M0130 単位 6）。版 1 は法線マップの無いものとして読む。
 /// </summary>
-public static class VirtualGeometryCodec {
+public static class VirtualGeometryCodec{
     public const string Schema="cge.virtual-geometry/1";
     private const uint Magic=0x47564743u;
     private const ushort Version=2;
@@ -21,16 +21,16 @@ public static class VirtualGeometryCodec {
     public static ImmutableArray<VirtualGeometryEntry>Read(ModelData Model){
         ArgumentNullException.ThrowIfNull(Model);
         var Blocks=Model.RuntimeBlocks.Where(static Block=>Block.Schema==Schema).ToArray();
-        if(Blocks.Length==0){ return []; }
-        if(Blocks.Length!=1){ throw new InvalidDataException("A model holds at most one virtual geometry block."); }
+        if(Blocks.Length==0){return[];}
+        if(Blocks.Length!=1){throw new InvalidDataException("A model holds at most one virtual geometry block.");}
         return Read(Blocks[0].Payload.AsSpan());
     }
     public static byte[]Write(IReadOnlyList<VirtualGeometryEntry>Entries){
         ArgumentNullException.ThrowIfNull(Entries);
         var Ordered=Entries.OrderBy(static Entry=>Entry.MeshIndex).ThenBy(static Entry=>Entry.SubmeshIndex).ToArray();
-        foreach(var Entry in Ordered){ Validate(Entry); }
+        foreach(var Entry in Ordered){Validate(Entry);}
         for(var Index=1;Index<Ordered.Length;Index++){
-            if(Ordered[Index].MeshIndex==Ordered[Index-1].MeshIndex&&Ordered[Index].SubmeshIndex==Ordered[Index-1].SubmeshIndex){ throw new InvalidDataException("Two virtual geometry entries name the same submesh."); }
+            if(Ordered[Index].MeshIndex==Ordered[Index-1].MeshIndex&&Ordered[Index].SubmeshIndex==Ordered[Index-1].SubmeshIndex){throw new InvalidDataException("Two virtual geometry entries name the same submesh.");}
         }
         var Writer=new Writer();
         Writer.UInt(Magic);
@@ -52,7 +52,7 @@ public static class VirtualGeometryCodec {
                 Writer.Float(Vertex.Tangent.X);Writer.Float(Vertex.Tangent.Y);Writer.Float(Vertex.Tangent.Z);Writer.Float(Vertex.Tangent.W);
                 Writer.Float(Vertex.Uv.X);Writer.Float(Vertex.Uv.Y);
             }
-            foreach(var Index in Mesh.Indices){ Writer.UInt(Index); }
+            foreach(var Index in Mesh.Indices){Writer.UInt(Index);}
             foreach(var Cluster in Mesh.Clusters){
                 Writer.Int(Cluster.FirstIndex);
                 Writer.Int(Cluster.IndexCount);
@@ -70,15 +70,15 @@ public static class VirtualGeometryCodec {
                 Writer.Int(Group.ClusterCount);
             }
             Writer.Int(Mesh.NormalMap is null?0:Mesh.NormalMapSize);
-            if(Mesh.NormalMap is{ }NormalMap){ Writer.Raw(NormalMap); }
+            if(Mesh.NormalMap is{}NormalMap){Writer.Raw(NormalMap);}
         }
         return Writer.ToArray();
     }
     public static ImmutableArray<VirtualGeometryEntry>Read(ReadOnlySpan<byte>Bytes){
         var Reader=new Reader(Bytes.ToArray());
-        if(Reader.UInt()!=Magic){ throw new InvalidDataException("This is not a virtual geometry block."); }
+        if(Reader.UInt()!=Magic){throw new InvalidDataException("This is not a virtual geometry block.");}
         var BlockVersion=Reader.UShort();
-        if(BlockVersion is not (1 or 2)){ throw new InvalidDataException($"Virtual geometry block version {BlockVersion} is not supported."); }
+        if(BlockVersion is not(1 or 2)){throw new InvalidDataException($"Virtual geometry block version {BlockVersion} is not supported.");}
         var Count=Reader.Count(Bytes.Length);
         var Entries=ImmutableArray.CreateBuilder<VirtualGeometryEntry>(Count);
         for(var Entry=0;Entry<Count;Entry++){
@@ -91,11 +91,11 @@ public static class VirtualGeometryCodec {
                 Vertices[Index]=new(Reader.Vector(),Reader.Vector(),new Vector4(Reader.Float(),Reader.Float(),Reader.Float(),Reader.Float()),new Vector2(Reader.Float(),Reader.Float()));
             }
             var Indices=new uint[IndexCount];
-            for(var Index=0;Index<IndexCount;Index++){ Indices[Index]=Reader.UInt(); }
+            for(var Index=0;Index<IndexCount;Index++){Indices[Index]=Reader.UInt();}
             var Clusters=new VirtualGeometryCluster[ClusterCount];
-            for(var Index=0;Index<ClusterCount;Index++){ Clusters[Index]=new(Reader.Int(),Reader.Int(),Reader.Vector(),Reader.Float(),Reader.Int(),Reader.Int()); }
+            for(var Index=0;Index<ClusterCount;Index++){Clusters[Index]=new(Reader.Int(),Reader.Int(),Reader.Vector(),Reader.Float(),Reader.Int(),Reader.Int());}
             var Groups=new VirtualGeometryGroup[GroupCount];
-            for(var Index=0;Index<GroupCount;Index++){ Groups[Index]=new(Reader.Vector(),Reader.Float(),Reader.Float(),Reader.Int(),Reader.Int(),Reader.Int()); }
+            for(var Index=0;Index<GroupCount;Index++){Groups[Index]=new(Reader.Vector(),Reader.Float(),Reader.Float(),Reader.Int(),Reader.Int(),Reader.Int());}
             var NormalMapSize=BlockVersion>=2?Reader.Count(MaximumNormalMapSize):0;
             byte[]?NormalMap=null;
             if(NormalMapSize>0){
@@ -106,11 +106,11 @@ public static class VirtualGeometryCodec {
             Validate(Item);
             if(Entries.Count>0){
                 var Previous=Entries[^1];
-                if(MeshIndex<Previous.MeshIndex||(MeshIndex==Previous.MeshIndex&&SubmeshIndex<=Previous.SubmeshIndex)){ throw new InvalidDataException("Virtual geometry entries are not in submesh order."); }
+                if(MeshIndex<Previous.MeshIndex||(MeshIndex==Previous.MeshIndex&&SubmeshIndex<=Previous.SubmeshIndex)){throw new InvalidDataException("Virtual geometry entries are not in submesh order.");}
             }
             Entries.Add(Item);
         }
-        if(!Reader.AtEnd){ throw new InvalidDataException("A virtual geometry block has trailing bytes."); }
+        if(!Reader.AtEnd){throw new InvalidDataException("A virtual geometry block has trailing bytes.");}
         return Entries.MoveToImmutable();
     }
     /// <summary>番号の範囲、塊の三角形の数、まとまりと塊の対応、根、有限の数を確かめる。</summary>
@@ -123,7 +123,7 @@ public static class VirtualGeometryCodec {
         foreach(var Vertex in Mesh.Vertices){
             Require(Finite(Vertex.Position)&&Finite(Vertex.Normal)&&float.IsFinite(Vertex.Tangent.X)&&float.IsFinite(Vertex.Tangent.Y)&&float.IsFinite(Vertex.Tangent.Z)&&float.IsFinite(Vertex.Tangent.W)&&float.IsFinite(Vertex.Uv.X)&&float.IsFinite(Vertex.Uv.Y),"A virtual geometry vertex is not finite.");
         }
-        foreach(var Index in Mesh.Indices){ Require(Index<(uint)Mesh.Vertices.Length,"A virtual geometry index is out of range."); }
+        foreach(var Index in Mesh.Indices){Require(Index<(uint)Mesh.Vertices.Length,"A virtual geometry index is out of range.");}
         for(var Index=0;Index<Mesh.Clusters.Length;Index++){
             var Cluster=Mesh.Clusters[Index];
             Require(Cluster.IndexCount>=3&&Cluster.IndexCount<=MaximumTrianglesPerCluster*3&&Cluster.IndexCount%3==0,"A cluster holds 1 to 128 complete triangles.");
@@ -143,35 +143,35 @@ public static class VirtualGeometryCodec {
             "A virtual geometry normal map does not match its size.");
     }
     private static bool Finite(Vector3 Value)=>float.IsFinite(Value.X)&&float.IsFinite(Value.Y)&&float.IsFinite(Value.Z);
-    private static void Require(bool Condition,string Message){ if(!Condition){ throw new InvalidDataException(Message); } }
-    private sealed class Writer {
+    private static void Require(bool Condition,string Message){if(!Condition){throw new InvalidDataException(Message);}}
+    private sealed class Writer{
         private readonly List<byte>Bytes=[];
         private readonly byte[]Scratch=new byte[4];
-        public void UInt(uint Value){ BinaryPrimitives.WriteUInt32LittleEndian(this.Scratch,Value);this.Bytes.AddRange(this.Scratch); }
-        public void Int(int Value){ BinaryPrimitives.WriteInt32LittleEndian(this.Scratch,Value);this.Bytes.AddRange(this.Scratch); }
-        public void UShort(ushort Value){ BinaryPrimitives.WriteUInt16LittleEndian(this.Scratch,Value);this.Bytes.Add(this.Scratch[0]);this.Bytes.Add(this.Scratch[1]); }
+        public void UInt(uint Value){BinaryPrimitives.WriteUInt32LittleEndian(this.Scratch,Value);this.Bytes.AddRange(this.Scratch);}
+        public void Int(int Value){BinaryPrimitives.WriteInt32LittleEndian(this.Scratch,Value);this.Bytes.AddRange(this.Scratch);}
+        public void UShort(ushort Value){BinaryPrimitives.WriteUInt16LittleEndian(this.Scratch,Value);this.Bytes.Add(this.Scratch[0]);this.Bytes.Add(this.Scratch[1]);}
         /// <summary>-0 は 0 にして書く(同じ値が同じバイト列になるように)。</summary>
         public void Float(float Value){
-            if(!float.IsFinite(Value)){ throw new InvalidDataException("Virtual geometry holds a non-finite number."); }
+            if(!float.IsFinite(Value)){throw new InvalidDataException("Virtual geometry holds a non-finite number.");}
             BinaryPrimitives.WriteSingleLittleEndian(this.Scratch,Value==0f?0f:Value);
             this.Bytes.AddRange(this.Scratch);
         }
-        public void Vector(Vector3 Value){ this.Float(Value.X);this.Float(Value.Y);this.Float(Value.Z); }
+        public void Vector(Vector3 Value){this.Float(Value.X);this.Float(Value.Y);this.Float(Value.Z);}
         public void Raw(byte[]Values)=>this.Bytes.AddRange(Values);
         public byte[]ToArray()=>[..this.Bytes];
     }
-    private sealed class Reader(byte[]Bytes) {
+    private sealed class Reader(byte[]Bytes){
         private int Offset;
         public bool AtEnd=>this.Offset==Bytes.Length;
-        public void Require(long Length){ if(Length<0||Length>Bytes.Length-this.Offset){ throw new InvalidDataException("A virtual geometry block is truncated."); } }
-        public uint UInt(){ this.Require(4);var Value=BinaryPrimitives.ReadUInt32LittleEndian(Bytes.AsSpan(this.Offset));this.Offset+=4;return Value; }
-        public int Int(){ this.Require(4);var Value=BinaryPrimitives.ReadInt32LittleEndian(Bytes.AsSpan(this.Offset));this.Offset+=4;return Value; }
-        public ushort UShort(){ this.Require(2);var Value=BinaryPrimitives.ReadUInt16LittleEndian(Bytes.AsSpan(this.Offset));this.Offset+=2;return Value; }
+        public void Require(long Length){if(Length<0||Length>Bytes.Length-this.Offset){throw new InvalidDataException("A virtual geometry block is truncated.");}}
+        public uint UInt(){this.Require(4);var Value=BinaryPrimitives.ReadUInt32LittleEndian(Bytes.AsSpan(this.Offset));this.Offset+=4;return Value;}
+        public int Int(){this.Require(4);var Value=BinaryPrimitives.ReadInt32LittleEndian(Bytes.AsSpan(this.Offset));this.Offset+=4;return Value;}
+        public ushort UShort(){this.Require(2);var Value=BinaryPrimitives.ReadUInt16LittleEndian(Bytes.AsSpan(this.Offset));this.Offset+=2;return Value;}
         public float Float(){
             this.Require(4);
             var Value=BinaryPrimitives.ReadSingleLittleEndian(Bytes.AsSpan(this.Offset));
             this.Offset+=4;
-            if(!float.IsFinite(Value)){ throw new InvalidDataException("Virtual geometry holds a non-finite number."); }
+            if(!float.IsFinite(Value)){throw new InvalidDataException("Virtual geometry holds a non-finite number.");}
             return Value;
         }
         public Vector3 Vector()=>new(this.Float(),this.Float(),this.Float());
@@ -184,7 +184,7 @@ public static class VirtualGeometryCodec {
         /// <summary>個数。負の値と、残りのバイトより明らかに大きい値を断る。</summary>
         public int Count(int Limit){
             var Value=this.Int();
-            if(Value<0||Value>Limit){ throw new InvalidDataException("A virtual geometry count is out of range."); }
+            if(Value<0||Value>Limit){throw new InvalidDataException("A virtual geometry count is out of range.");}
             return Value;
         }
     }

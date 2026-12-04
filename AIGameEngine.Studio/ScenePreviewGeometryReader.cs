@@ -5,22 +5,17 @@ using AIGameEngine.Engine.Core.Geometry;
 using AIGameEngine.Import.Gltf;
 using AIGameEngine.Numerics;
 using AIGameEngine.Engine.Rendering;
-
 namespace AIGameEngine.Studio;
-
-internal sealed partial record ScenePreviewGeometry {
-    internal Logical.Vector3 SceneOrigin { get; private init; }
-
-    internal static ScenePreviewGeometry? Read(string Text,string GameDirectory,string? TemplateDirectory,CancellationToken Token)=>
+internal sealed partial record ScenePreviewGeometry{
+    internal Logical.Vector3 SceneOrigin{get;private init;}
+    internal static ScenePreviewGeometry?Read(string Text,string GameDirectory,string?TemplateDirectory,CancellationToken Token)=>
         Read(Text,AssetPath=>{
             var PathName=FindAsset(GameDirectory,AssetPath)??FindAsset(TemplateDirectory,AssetPath);
             return PathName!=null?GltfImporter.ImportScene(PathName).Scene:null;
         },Token);
-
-    internal static ScenePreviewGeometry Read(string Text,Func<string,ImportedScene?> Resolve)=>
+    internal static ScenePreviewGeometry Read(string Text,Func<string,ImportedScene?>Resolve)=>
         Read(Text,Resolve,CancellationToken.None)!;
-
-    internal static ScenePreviewGeometry? Read(string Text,Func<string,ImportedScene?> Resolve,CancellationToken Token){
+    internal static ScenePreviewGeometry?Read(string Text,Func<string,ImportedScene?>Resolve,CancellationToken Token){
         if(Token.IsCancellationRequested){return null;}
         var Scene=JsonNode.Parse(Text);
         var Root=Scene?["root"]?.AsObject()??throw new InvalidDataException("シーンにルートがありません。");
@@ -35,15 +30,15 @@ internal sealed partial record ScenePreviewGeometry {
         var SunRadiance=new Vector3(.64f);
         var SkyIntensity=1f;
         var SkyTint=Vector3.One;
-        Vector3? AtmosphereRadiance=null;
+        Vector3?AtmosphereRadiance=null;
         var ExposureScale=1f;
         var UseUnrealFilmic=false;
         var HasSun=false;
         var HasExplicitSun=false;
-        PhysicalHeightFogSettings? HeightFog=null;
-        VolumetricCloudSettings? Clouds=null;
+        PhysicalHeightFogSettings?HeightFog=null;
+        VolumetricCloudSettings?Clouds=null;
         var CloudWind=Vector2.Zero;
-        float? ShadowBiasMeters=null;
+        float?ShadowBiasMeters=null;
         void ReadLighting(JsonObject Node,Matrix4x4 Parent,bool IsRoot=false){
             if(Token.IsCancellationRequested){return;}
             var Components=ComponentsOf(Node);
@@ -63,7 +58,7 @@ internal sealed partial record ScenePreviewGeometry {
                         (float?)Members?["RayleighScatteringScale"]??.0331f,(float?)Members?["RayleighExponentialDistributionKm"]??8);
                 }
                 if((string?)Component["type"]=="AIGameEngine.Runtime.Lighting.PostProcessVolume"){
-                    bool IsManual=Members?["ExposureMethod"]?.ToString() is null or "Manual";
+                    bool IsManual=Members?["ExposureMethod"]?.ToString()is null or"Manual";
                     ExposureScale=ExposureSettings.PreviewScale((float?)Members?["ExposureCompensation"]??0,
                         IsManual?((float?)Members?["MinEv100"]??0):null);
                     UseUnrealFilmic=((string?)Members?["ToneMapper"]??"UnrealFilmic")=="UnrealFilmic";
@@ -78,7 +73,7 @@ internal sealed partial record ScenePreviewGeometry {
                 }
                 if((string?)Component["type"]=="AIGameEngine.Runtime.Lighting.VolumetricCloud"){
                     var Default=VolumetricCloudSettings.Unreal;
-                    var Candidate=Default with {
+                    var Candidate=Default with{
                         LayerBottomAltitudeKm=Read("LayerBottomAltitudeKm",Default.LayerBottomAltitudeKm),
                         LayerHeightKm=Read("LayerHeightKm",Default.LayerHeightKm),
                         TracingStartMaxDistanceKm=Read("TracingStartMaxDistanceKm",Default.TracingStartMaxDistanceKm),
@@ -125,19 +120,18 @@ internal sealed partial record ScenePreviewGeometry {
                     }
                 }
             }
-            if(Node["children"] is JsonArray Children){foreach(var Child in Children.OfType<JsonObject>()){ReadLighting(Child,World);}}
+            if(Node["children"]is JsonArray Children){foreach(var Child in Children.OfType<JsonObject>()){ReadLighting(Child,World);}}
         }
         ReadLighting(Root,Matrix4x4.Identity,IsRoot:true);
         if(Token.IsCancellationRequested){return null;}
         SunRadiance*=ExposureScale;
         var SkyRadiance=SkyTint*(.36f*SkyIntensity*ExposureScale);
         AtmosphereRadiance*=ExposureScale;
-
-        void Add(IReadOnlyList<Vector3> Positions,IReadOnlyList<Vector3> Normals,IReadOnlyList<uint> Indices,
-            Matrix4x4 World,Vector3 Color,int NodeIndex,ImportedWorldGrid? Grid=null){
+        void Add(IReadOnlyList<Vector3>Positions,IReadOnlyList<Vector3>Normals,IReadOnlyList<uint>Indices,
+            Matrix4x4 World,Vector3 Color,int NodeIndex,ImportedWorldGrid?Grid=null){
             if(!Matrix4x4.Invert(World,out var Inverse)){return;}
             var NormalMatrix=Matrix4x4.Transpose(Inverse);
-            var Phase=Grid is { GridSizeMeters:>0 } GridMaterial?GridPhase(Origin,MathF.Max(GridMaterial.GridSizeMeters,.001f)):Vector3.Zero;
+            var Phase=Grid is{GridSizeMeters:>0}GridMaterial?GridPhase(Origin,MathF.Max(GridMaterial.GridSizeMeters,.001f)):Vector3.Zero;
             foreach(var Index in Indices){
                 if(Token.IsCancellationRequested){return;}
                 var Position=Vector3.Transform(Positions[(int)Index],World);
@@ -159,7 +153,7 @@ internal sealed partial record ScenePreviewGeometry {
                 Vertices.Add(Normal.X);Vertices.Add(Normal.Y);Vertices.Add(Normal.Z);
             }
         }
-        ImportedScene? ReadModel(string AssetPath){
+        ImportedScene?ReadModel(string AssetPath){
             if(Models.TryGetValue(AssetPath,out var Cached)){return Cached;}
             var Imported=Resolve(AssetPath);
             Models.Add(AssetPath,Imported);
@@ -176,28 +170,28 @@ internal sealed partial record ScenePreviewGeometry {
                 if(Token.IsCancellationRequested){return;}
                 var Members=Component["members"];
                 switch((string?)Component["type"]){
-                    case "AIGameEngine.Runtime.Windows.StaticMesh":
-                    case "AIGameEngine.Runtime.Windows.SkeletalMesh":
-                    case "AIGameEngine.Runtime.Animation.SkeletalMesh":
-                        if((string?)Members?["AssetPath"] is { Length:>0 } AssetPath&&ReadModel(AssetPath) is { } Model){
+                    case"AIGameEngine.Runtime.Windows.StaticMesh":
+                    case"AIGameEngine.Runtime.Windows.SkeletalMesh":
+                    case"AIGameEngine.Runtime.Animation.SkeletalMesh":
+                        if((string?)Members?["AssetPath"]is{Length:>0}AssetPath&&ReadModel(AssetPath)is{}Model){
                             foreach(var Object in Model.Nodes){
                                 if(Token.IsCancellationRequested){return;}
-                                if(Object.MeshIndex is not { } MeshIndex){continue;}
+                                if(Object.MeshIndex is not{}MeshIndex){continue;}
                                 var Mesh=Model.Meshes[MeshIndex];
-                                var Material=Object.MaterialIndex is { } Slot?Model.Materials[Slot]:null;
+                                var Material=Object.MaterialIndex is{}Slot?Model.Materials[Slot]:null;
                                 var Color=Material?.BaseColorFactor??Vector4.One;
                                 Add(Mesh.Positions,Mesh.Normals,Mesh.Indices,Object.WorldTransform*World,new(Color.X,Color.Y,Color.Z),Index,Material?.WorldGrid);
                             }
                         }
                         break;
-                    case "AIGameEngine.Runtime.Windows.PrimitiveMesh":
-                        if(PrimitiveMesh((string?)Members?["Type"]) is { } Primitive){
+                    case"AIGameEngine.Runtime.Windows.PrimitiveMesh":
+                        if(PrimitiveMesh((string?)Members?["Type"])is{}Primitive){
                             Add(Primitive.Positions,Primitive.Normals,Primitive.Indices,World,new(.6f),Index);
                         }
                         break;
-                    case "AIGameEngine.Runtime.Windows.MetaballSurface":
+                    case"AIGameEngine.Runtime.Windows.MetaballSurface":
                         var Sources=new List<MetaballSource>();
-                        if(Node["children"] is JsonArray Emitters){
+                        if(Node["children"]is JsonArray Emitters){
                             foreach(var Child in Emitters.OfType<JsonObject>()){
                                 var ChildComponents=ComponentsOf(Child);
                                 var Emitter=ChildComponents.FirstOrDefault(Value=>(string?)Value["type"]=="AIGameEngine.Runtime.Windows.MetaballEmitter");
@@ -215,34 +209,32 @@ internal sealed partial record ScenePreviewGeometry {
                         break;
                 }
             }
-            if(Node["children"] is JsonArray Children){foreach(var Child in Children.OfType<JsonObject>()){Visit(Child,World);}}
+            if(Node["children"]is JsonArray Children){foreach(var Child in Children.OfType<JsonObject>()){Visit(Child,World);}}
         }
         Visit(Root,Matrix4x4.Identity,IsRoot:true);
         if(Token.IsCancellationRequested){return null;}
-        var (Center,Radius)=Vertices.Count==0?(Vector3.Zero,1f):((Minimum+Maximum)*.5f,MathF.Max(1,(Maximum-Minimum).Length()*.5f));
+        var(Center,Radius)=Vertices.Count==0?(Vector3.Zero,1f):((Minimum+Maximum)*.5f,MathF.Max(1,(Maximum-Minimum).Length()*.5f));
         return new(Vertices.ToArray(),Nodes.ToArray(),Center,Radius,Missing,
             LightDirection,SunRadiance,SkyRadiance,ShadowBiasMeters,AtmosphereRadiance,UseUnrealFilmic){
             SceneOrigin=Origin,HeightFog=HeightFog,Exposure=ExposureScale,ExplicitSun=HasExplicitSun,Clouds=Clouds,CloudWind=CloudWind,
         };
     }
-
-    internal static IEnumerable<string> MeshAssets(string Text){
+    internal static IEnumerable<string>MeshAssets(string Text){
         var Root=JsonNode.Parse(Text)?["root"]?.AsObject()??throw new InvalidDataException("シーンにルートがありません。");
         return Visit(Root).Distinct(StringComparer.Ordinal);
-        static IEnumerable<string> Visit(JsonObject Node){
+        static IEnumerable<string>Visit(JsonObject Node){
             foreach(var Component in ComponentsOf(Node)){
-                if((string?)Component["type"] is "AIGameEngine.Runtime.Windows.StaticMesh" or "AIGameEngine.Runtime.Windows.SkeletalMesh" or "AIGameEngine.Runtime.Animation.SkeletalMesh"
-                    &&(string?)Component["members"]?["AssetPath"] is {Length:>0} Path){yield return Path;}
+                if((string?)Component["type"]is"AIGameEngine.Runtime.Windows.StaticMesh"or"AIGameEngine.Runtime.Windows.SkeletalMesh"or"AIGameEngine.Runtime.Animation.SkeletalMesh"
+                    &&(string?)Component["members"]?["AssetPath"]is{Length:>0}Path){yield return Path;}
             }
-            if(Node["children"] is JsonArray Children){
+            if(Node["children"]is JsonArray Children){
                 foreach(var Child in Children.OfType<JsonObject>()){
                     foreach(var Path in Visit(Child)){yield return Path;}
                 }
             }
         }
     }
-
-    private static JsonObject[] ComponentsOf(JsonObject Node)=>(Node["components"] as JsonArray??[]).OfType<JsonObject>().ToArray();
+    private static JsonObject[]ComponentsOf(JsonObject Node)=>(Node["components"]as JsonArray??[]).OfType<JsonObject>().ToArray();
     internal static Vector3 RelativeToSceneRoot(string Text,Vector3 Position){
         var Root=JsonNode.Parse(Text)?["root"]?.AsObject()??throw new InvalidDataException("シーンにルートがありません。");
         if(!Matrix4x4.Invert(WorldOf(ComponentsOf(Root),Matrix4x4.Identity,IsRoot:true),out var Inverse)){
@@ -250,19 +242,16 @@ internal sealed partial record ScenePreviewGeometry {
         }
         return Vector3.Transform(Position,Inverse);
     }
-
-    private static JsonNode? TransformOf(JsonObject[] Components)=>
+    private static JsonNode?TransformOf(JsonObject[]Components)=>
         Components.FirstOrDefault(C=>(string?)C["type"]=="AIGameEngine.Entities.Transform")?["members"];
-
-    private static Matrix4x4 WorldOf(JsonObject[] Components,Matrix4x4 Parent,bool IsRoot){
+    private static Matrix4x4 WorldOf(JsonObject[]Components,Matrix4x4 Parent,bool IsRoot){
         var Transform=TransformOf(Components);
         return Transform==null?Parent:
             Matrix4x4.CreateScale(Vector(Transform["Scale"],Vector3.One))*
             Matrix4x4.CreateFromQuaternion(Rotation(Transform["Rotation"]))*
             Matrix4x4.CreateTranslation(IsRoot?Vector3.Zero:Vector(Transform["Position"],Vector3.Zero))*Parent;
     }
-
-    private static Logical.Vector3 ReadSceneOrigin(JsonNode? Position){
+    private static Logical.Vector3 ReadSceneOrigin(JsonNode?Position){
         LogicalScalar Axis(string Name){
             var Value=(Position as JsonObject)?[Name];
             if(Value==null){return default;}
@@ -271,7 +260,6 @@ internal sealed partial record ScenePreviewGeometry {
         }
         return new(Axis("R"),Axis("U"),Axis("F"));
     }
-
     internal bool TryProjectPosition(Logical.Vector3 Position,out Vector3 Relative){
         Relative=default;
         var Origin=this.SceneOrigin;
@@ -280,13 +268,11 @@ internal sealed partial record ScenePreviewGeometry {
             &&LogicalScalar.TrySubtract(Position.F,Origin.F,out var F)
             &&new Logical.Vector3(R,U,F).TryToSingle(out Relative);
     }
-
     private static Vector3 GridPhase(Logical.Vector3 Origin,float Spacing){
         if(!LogicalScalar.TryFromSingle(Spacing,out var Period)||Period.IsZero){return default;}
         return new Logical.Vector3(Origin.R%Period,Origin.U%Period,Origin.F%Period).TryToSingle(out var Phase)?Phase:default;
     }
-
-    internal static string? FindAsset(string? Root,string AssetPath){
+    internal static string?FindAsset(string?Root,string AssetPath){
         if(Root==null||Path.IsPathRooted(AssetPath)||
             !AssetPath.EndsWith(".glb",StringComparison.OrdinalIgnoreCase)&&!AssetPath.EndsWith(".gltf",StringComparison.OrdinalIgnoreCase)){return null;}
         var Full=Path.GetFullPath(AssetPath,Root);
@@ -294,18 +280,18 @@ internal sealed partial record ScenePreviewGeometry {
         return Relative!=".."&&!Relative.StartsWith(".."+Path.DirectorySeparatorChar,StringComparison.Ordinal)
             &&!Path.IsPathRooted(Relative)&&File.Exists(Full)?Full:null;
     }
-    private static Vector3 Vector(JsonNode? Value,Vector3 Default)=>Value is JsonObject Object
+    private static Vector3 Vector(JsonNode?Value,Vector3 Default)=>Value is JsonObject Object
         ?new((float?)Object["R"]??Default.X,(float?)Object["U"]??Default.Y,(float?)Object["F"]??Default.Z):Default;
-    private static Quaternion Rotation(JsonNode? Value){
+    private static Quaternion Rotation(JsonNode?Value){
         if(Value is not JsonObject Object){return Quaternion.Identity;}
-        if(Object["EulerRuf"] is { } Euler){
+        if(Object["EulerRuf"]is{}Euler){
             var Angles=Vector(Euler,Vector3.Zero)*MathF.Tau;
             return Quaternion.CreateFromYawPitchRoll(Angles.Y,Angles.X,Angles.Z);
         }
         return Quaternion.Normalize(new Quaternion(Vector(Object,Vector3.Zero),(float?)Object["W"]??1));
     }
-    private static ProceduralMeshData? PrimitiveMesh(string? Shape)=>Shape switch {
-        null or "Plane"=>ProceduralMeshFactory.CreatePlane(1,1),
+    private static ProceduralMeshData?PrimitiveMesh(string?Shape)=>Shape switch{
+        null or"Plane"=>ProceduralMeshFactory.CreatePlane(1,1),
         "Box"=>ProceduralMeshFactory.CreateBox(Vector3.One),
         "Sphere"=>ProceduralMeshFactory.CreateSphere(.5f),
         "Cylinder"=>ProceduralMeshFactory.CreateCylinder(.5f,2),

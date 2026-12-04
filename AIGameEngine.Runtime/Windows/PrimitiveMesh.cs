@@ -8,6 +8,6 @@ namespace AIGameEngine.Runtime.Windows;
 /// </summary>
 [SceneComponentOrder(SceneComponentCategory.Rendering,0)]
 [SceneComponentIcon("Assets/Editor/ComponentIcons/PrimitiveMesh.svg")]
-public struct PrimitiveMesh {
+public struct PrimitiveMesh{
     public PrimitiveType Type;
 }

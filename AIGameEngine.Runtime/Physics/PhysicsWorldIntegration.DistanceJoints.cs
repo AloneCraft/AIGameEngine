@@ -1,28 +1,23 @@
 using System.Runtime.InteropServices;
 using AIGameEngine.Entities;
 using AIGameEngine.Numerics;
-
 namespace AIGameEngine.Runtime.Physics;
-
-internal sealed partial class PhysicsDomainRuntime {
-    private PhysicsDistanceJoint[] CodeDistanceJoints=[];
-    private readonly List<PhysicsDistanceJoint> SceneDistanceJoints=[];
-    private readonly List<PhysicsDistanceJoint> MergedDistanceJoints=[];
-    private readonly HashSet<ulong> UsedDistanceJointIds=[];
+internal sealed partial class PhysicsDomainRuntime{
+    private PhysicsDistanceJoint[]CodeDistanceJoints=[];
+    private readonly List<PhysicsDistanceJoint>SceneDistanceJoints=[];
+    private readonly List<PhysicsDistanceJoint>MergedDistanceJoints=[];
+    private readonly HashSet<ulong>UsedDistanceJointIds=[];
     private int DistanceIterations=8;
-    internal int SceneDistanceJointFailureCount { get; private set; }
-
-    internal void ConfigureDistanceJoints(ReadOnlySpan<PhysicsDistanceJoint> Joints,int Iterations){
+    internal int SceneDistanceJointFailureCount{get;private set;}
+    internal void ConfigureDistanceJoints(ReadOnlySpan<PhysicsDistanceJoint>Joints,int Iterations){
         this.WorldStorage.ConfigureDistanceJoints(Joints,Iterations);
         this.CodeDistanceJoints=Joints.ToArray();
         this.DistanceIterations=Iterations;
     }
-
     private void BeginDistanceJointSynchronization(){
         this.SceneDistanceJoints.Clear();
         this.SceneDistanceJointFailureCount=0;
     }
-
     internal void StageDistanceJoint(Entity Owner,in DistanceJoint Joint,ref AIGameEngine.Entities.World World){
         if(!TryResolveDistanceJointTarget(Owner,Joint,ref World,out var Target)||Owner==Target
             ||!this.SeenEntities.Contains(Owner)||(!this.SeenEntities.Contains(Target)&&!this.ManagedTerrain.Contains(Target))
@@ -31,18 +26,15 @@ internal sealed partial class PhysicsDomainRuntime {
             this.SceneDistanceJointFailureCount++;
             return;
         }
-
         this.SceneDistanceJoints.Add(new(ResolveStableId(Owner,World),Owner,Target,
             Joint.LocalOffset,Joint.TargetOffset,Joint.RestLength,Joint.Stabilization));
     }
-
     private static bool TryResolveDistanceJointTarget(Entity Owner,in DistanceJoint Joint,ref AIGameEngine.Entities.World World,out Entity Target){
         if(string.IsNullOrEmpty(Joint.TargetNodeId)){return World.TryResolve(Joint.Target,out Target);}
         Target=default;
-        return !Joint.Target.IsValid&&Guid.TryParse(Joint.TargetNodeId,out var NodeId)
+        return!Joint.Target.IsValid&&Guid.TryParse(Joint.TargetNodeId,out var NodeId)
             &&World.TryResolveSceneNode(World.GetOwningScene(Owner),NodeId,out Target);
     }
-
     private void EndDistanceJointSynchronization(){
         this.UsedDistanceJointIds.Clear();
         this.MergedDistanceJoints.Clear();

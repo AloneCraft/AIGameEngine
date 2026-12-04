@@ -3,13 +3,12 @@ using System.Collections.Generic;
 namespace AIGameEngine.Entities;
 /// <summary>EntityをWorldのグローバル空間同期へ参加させる、ローカルの固定小数点境界。</summary>
 [SceneComponentOrder(SceneComponentCategory.Spatial,30)]
-public struct SpatialBounds {
+public struct SpatialBounds{
     public Logical.Vector3 Center;
     public Logical.Vector3 HalfExtents;
     public SpatialLayer Layer;
-
     /// <summary>生成されたサンプル描画Entityに使う、決定的な単位立方体の境界。</summary>
-    public static SpatialBounds UnitCube=>new() {
+    public static SpatialBounds UnitCube=>new(){
         Center=Logical.Vector3.Zero,
         HalfExtents=new Logical.Vector3(
             LogicalScalar.FromSingle(0.5f),
@@ -21,19 +20,19 @@ public struct SpatialBounds {
 /// <summary>空間レイヤーを1つ表す。既定値はレイヤー0。</summary>
 public readonly record struct SpatialLayer(byte Value);
 /// <summary>クエリ対象の空間レイヤーを1つ以上選択するビットマスク。</summary>
-public readonly struct SpatialLayerMask(ulong Value) {
-    public ulong Value { get; }=Value;
+public readonly struct SpatialLayerMask(ulong Value){
+    public ulong Value{get;}=Value;
     public static SpatialLayerMask None=>default;
     public static SpatialLayerMask All=>new(ulong.MaxValue);
     public static SpatialLayerMask FromLayer(SpatialLayer Layer)=>new(1UL<<Layer.Value);
-    public static SpatialLayerMask FromLayer(int Layer)=>Layer is >=0 and <64?new(1UL<<Layer):throw new ArgumentOutOfRangeException(nameof(Layer));
+    public static SpatialLayerMask FromLayer(int Layer)=>Layer is>=0 and<64?new(1UL<<Layer):throw new ArgumentOutOfRangeException(nameof(Layer));
     public bool Contains(SpatialLayer Layer)=>(this.Value&(1UL<<Layer.Value))!=0;
-    public static SpatialLayerMask operator |(SpatialLayerMask Left,SpatialLayerMask Right)=>new(Left.Value|Right.Value);
+    public static SpatialLayerMask operator|(SpatialLayerMask Left,SpatialLayerMask Right)=>new(Left.Value|Right.Value);
 }
 /// <summary>ワールド空間の軸平行な固定小数点境界ボックス。</summary>
-public readonly struct SpatialAabb(Logical.Vector3 Min,Logical.Vector3 Max) {
-    public Logical.Vector3 Min { get; }=Min;
-    public Logical.Vector3 Max { get; }=Max;
+public readonly struct SpatialAabb(Logical.Vector3 Min,Logical.Vector3 Max){
+    public Logical.Vector3 Min{get;}=Min;
+    public Logical.Vector3 Max{get;}=Max;
     public static bool TryCreate(Logical.Vector3 Center,Logical.Vector3 HalfExtents,out SpatialAabb Bounds){
         Bounds=default;
         if(HalfExtents.R<LogicalScalar.Zero||HalfExtents.U<LogicalScalar.Zero||HalfExtents.F<LogicalScalar.Zero
@@ -56,9 +55,9 @@ public readonly struct SpatialAabb(Logical.Vector3 Min,Logical.Vector3 Max) {
         &&this.Min.U<=Other.Max.U&&this.Max.U>=Other.Min.U&&this.Min.F<=Other.Max.F&&this.Max.F>=Other.Min.F;
 }
 /// <summary>固定小数点で表す球形のクエリ領域。</summary>
-public readonly struct SpatialSphere(Logical.Vector3 Center,LogicalScalar Radius) {
-    public Logical.Vector3 Center { get; }=Center;
-    public LogicalScalar Radius { get; }=Radius;
+public readonly struct SpatialSphere(Logical.Vector3 Center,LogicalScalar Radius){
+    public Logical.Vector3 Center{get;}=Center;
+    public LogicalScalar Radius{get;}=Radius;
     public static bool TryCreate(Logical.Vector3 Center,LogicalScalar Radius,out SpatialSphere Sphere){
         Sphere=default;
         if(Radius<LogicalScalar.Zero){
@@ -69,10 +68,10 @@ public readonly struct SpatialSphere(Logical.Vector3 Center,LogicalScalar Radius
     }
 }
 /// <summary>最大距離が0以上の、正規化済み固定小数点レイ。</summary>
-public readonly struct SpatialRay(Logical.Vector3 Origin,Logical.Vector3 Direction,LogicalScalar MaxDistance) {
-    public Logical.Vector3 Origin { get; }=Origin;
-    public Logical.Vector3 Direction { get; }=Direction;
-    public LogicalScalar MaxDistance { get; }=MaxDistance;
+public readonly struct SpatialRay(Logical.Vector3 Origin,Logical.Vector3 Direction,LogicalScalar MaxDistance){
+    public Logical.Vector3 Origin{get;}=Origin;
+    public Logical.Vector3 Direction{get;}=Direction;
+    public LogicalScalar MaxDistance{get;}=MaxDistance;
     public static bool TryCreate(Logical.Vector3 Origin,Logical.Vector3 Direction,LogicalScalar MaxDistance,out SpatialRay Ray){
         Ray=default;
         if(MaxDistance<LogicalScalar.Zero||!Direction.TryNormalize(out Logical.Vector3 NormalizedDirection)){
@@ -86,39 +85,39 @@ public readonly struct SpatialRay(Logical.Vector3 Origin,Logical.Vector3 Directi
 public readonly record struct SpatialRayHit(Entity Entity,LogicalScalar Distance);
 /// <summary>診断と可視化に使う、オクトリーセル1つ分の読み取り専用説明。</summary>
 public readonly record struct SpatialDebugNode(SpatialAabb Bounds,int Depth,int EntryCount,bool IsRoot);
-public enum SpatialQueryStatus {
+public enum SpatialQueryStatus{
     Success,
     InvalidInput,
     NumericOverflow,
 }
 public readonly record struct SpatialQueryResult(SpatialQueryStatus Status,int AddedCount);
-public enum SpatialUpdateStatus {
+public enum SpatialUpdateStatus{
     Success,
     InvalidInput,
     NumericOverflow,
 }
 /// <summary>グローバルとシステム所有のEntity空間インデックスで共有する、読み取り専用コントラクト。</summary>
-public interface IReadOnlyEntitySpatialIndex {
-    int Count { get; }
+public interface IReadOnlyEntitySpatialIndex{
+    int Count{get;}
     bool TryGetBounds(Entity Entity,out SpatialAabb Bounds,out SpatialLayer Layer);
-    SpatialQueryResult QueryAabb(in SpatialAabb Bounds,SpatialLayerMask Layers,List<Entity> Results);
-    SpatialQueryResult QueryPoint(Logical.Vector3 Point,SpatialLayerMask Layers,List<Entity> Results);
-    SpatialQueryResult QuerySphere(in SpatialSphere Sphere,SpatialLayerMask Layers,List<Entity> Results);
-    SpatialQueryResult QueryRay(in SpatialRay Ray,SpatialLayerMask Layers,List<SpatialRayHit> Results);
+    SpatialQueryResult QueryAabb(in SpatialAabb Bounds,SpatialLayerMask Layers,List<Entity>Results);
+    SpatialQueryResult QueryPoint(Logical.Vector3 Point,SpatialLayerMask Layers,List<Entity>Results);
+    SpatialQueryResult QuerySphere(in SpatialSphere Sphere,SpatialLayerMask Layers,List<Entity>Results);
+    SpatialQueryResult QueryRay(in SpatialRay Ray,SpatialLayerMask Layers,List<SpatialRayHit>Results);
 }
 /// <summary>独立所有のEntity空間インデックスが実装する、変更可能なコントラクト。</summary>
-public interface IEntitySpatialIndex:IReadOnlyEntitySpatialIndex {
+public interface IEntitySpatialIndex:IReadOnlyEntitySpatialIndex{
     SpatialUpdateStatus Upsert(Entity Entity,in SpatialAabb Bounds,SpatialLayer Layer);
     bool Remove(Entity Entity);
     void Clear();
     void Compact();
 }
 /// <summary>システム所有インデックス用に検証された、ルーズオクトリーの調整値。</summary>
-public readonly struct SpatialIndexSettings(int NodeCapacity,int MaxDepth,LogicalScalar Looseness,LogicalScalar MinimumRootHalfExtent) {
-    public int NodeCapacity { get; }=NodeCapacity;
-    public int MaxDepth { get; }=MaxDepth;
-    public LogicalScalar Looseness { get; }=Looseness;
-    public LogicalScalar MinimumRootHalfExtent { get; }=MinimumRootHalfExtent;
+public readonly struct SpatialIndexSettings(int NodeCapacity,int MaxDepth,LogicalScalar Looseness,LogicalScalar MinimumRootHalfExtent){
+    public int NodeCapacity{get;}=NodeCapacity;
+    public int MaxDepth{get;}=MaxDepth;
+    public LogicalScalar Looseness{get;}=Looseness;
+    public LogicalScalar MinimumRootHalfExtent{get;}=MinimumRootHalfExtent;
     public static SpatialIndexSettings Default=>new(16,16,LogicalScalar.FromSingle(1.5f),LogicalScalar.One);
     internal bool IsValid=>this.NodeCapacity>0&&this.MaxDepth>=0&&this.Looseness>=LogicalScalar.One&&this.MinimumRootHalfExtent>LogicalScalar.Zero;
 }
@@ -126,27 +125,27 @@ public readonly struct SpatialIndexSettings(int NodeCapacity,int MaxDepth,Logica
 /// Entityごとにプロキシを1つだけ持つ動的ルーズオクトリー。書き込みは単一スレッドに限定する。
 /// Upsert、Remove、Clear、Compactと並行してクエリを実行してはならない。
 /// </summary>
-public sealed class EntityLooseOctree:IEntitySpatialIndex {
-    private sealed class Entry(Entity Entity,SpatialAabb Bounds,SpatialLayer Layer) {
+public sealed class EntityLooseOctree:IEntitySpatialIndex{
+    private sealed class Entry(Entity Entity,SpatialAabb Bounds,SpatialLayer Layer){
         internal Entity Entity=Entity;
         internal SpatialAabb Bounds=Bounds;
         internal SpatialLayer Layer=Layer;
-        internal Node? Node;
+        internal Node?Node;
     }
-    private sealed class Node(Node? Parent,int Depth,Logical.Vector3 Center,LogicalScalar HalfExtent,SpatialAabb TightBounds,SpatialAabb LooseBounds) {
-        internal readonly Node? Parent=Parent;
+    private sealed class Node(Node?Parent,int Depth,Logical.Vector3 Center,LogicalScalar HalfExtent,SpatialAabb TightBounds,SpatialAabb LooseBounds){
+        internal readonly Node?Parent=Parent;
         internal readonly int Depth=Depth;
         internal readonly Logical.Vector3 Center=Center;
         internal readonly LogicalScalar HalfExtent=HalfExtent;
         internal readonly SpatialAabb TightBounds=TightBounds;
         internal readonly SpatialAabb LooseBounds=LooseBounds;
-        internal readonly List<Entry> Entries=[];
-        internal Node[]? Children;
+        internal readonly List<Entry>Entries=[];
+        internal Node[]?Children;
     }
     private readonly SpatialIndexSettings Settings;
     private readonly Dictionary<Entity,Entry>EntriesByEntity=[];
     private readonly Stack<Node>QueryStack=[];
-    private Node? Root;
+    private Node?Root;
     public EntityLooseOctree():this(SpatialIndexSettings.Default){
     }
     public EntityLooseOctree(SpatialIndexSettings Settings){
@@ -181,7 +180,7 @@ public sealed class EntityLooseOctree:IEntitySpatialIndex {
         return Results.Count-InitialCount;
     }
     public bool TryGetBounds(Entity Entity,out SpatialAabb Bounds,out SpatialLayer Layer){
-        if(this.EntriesByEntity.TryGetValue(Entity,out Entry? Entry)){
+        if(this.EntriesByEntity.TryGetValue(Entity,out Entry?Entry)){
             Bounds=Entry.Bounds;
             Layer=Entry.Layer;
             return true;
@@ -194,8 +193,8 @@ public sealed class EntityLooseOctree:IEntitySpatialIndex {
         if(Bounds.Min.R>Bounds.Max.R||Bounds.Min.U>Bounds.Max.U||Bounds.Min.F>Bounds.Max.F){
             return SpatialUpdateStatus.InvalidInput;
         }
-        if(this.EntriesByEntity.TryGetValue(Entity,out Entry? Existing)){
-            Node? ExistingNode=Existing.Node;
+        if(this.EntriesByEntity.TryGetValue(Entity,out Entry?Existing)){
+            Node?ExistingNode=Existing.Node;
             if(ExistingNode is not null&&ExistingNode.LooseBounds.Contains(Bounds)){
                 Existing.Bounds=Bounds;
                 Existing.Layer=Layer;
@@ -218,10 +217,10 @@ public sealed class EntityLooseOctree:IEntitySpatialIndex {
         return SpatialUpdateStatus.Success;
     }
     public bool Remove(Entity Entity){
-        if(!this.EntriesByEntity.Remove(Entity,out Entry? Existing)){
+        if(!this.EntriesByEntity.Remove(Entity,out Entry?Existing)){
             return false;
         }
-        Node? Parent=this.RemoveEntry(Existing);
+        Node?Parent=this.RemoveEntry(Existing);
         while(Parent is not null){
             this.TryMerge(Parent);
             Parent=Parent.Parent;
@@ -233,8 +232,8 @@ public sealed class EntityLooseOctree:IEntitySpatialIndex {
         this.Root=null;
         this.QueryStack.Clear();
     }
-    internal void RemoveAllExcept(HashSet<Entity> Seen){
-        List<Entity> Removed=[];
+    internal void RemoveAllExcept(HashSet<Entity>Seen){
+        List<Entity>Removed=[];
         foreach(Entity Entity in this.EntriesByEntity.Keys){
             if(!Seen.Contains(Entity)){
                 Removed.Add(Entity);
@@ -249,7 +248,7 @@ public sealed class EntityLooseOctree:IEntitySpatialIndex {
             this.Root=null;
             return;
         }
-        List<Entry> Entries=[.. this.EntriesByEntity.Values];
+        List<Entry>Entries=[.. this.EntriesByEntity.Values];
         this.Root=null;
         foreach(Entry Entry in Entries){
             Entry.Node=null;
@@ -260,20 +259,20 @@ public sealed class EntityLooseOctree:IEntitySpatialIndex {
             }
         }
     }
-    public SpatialQueryResult QueryAabb(in SpatialAabb Bounds,SpatialLayerMask Layers,List<Entity> Results){
+    public SpatialQueryResult QueryAabb(in SpatialAabb Bounds,SpatialLayerMask Layers,List<Entity>Results){
         if(Results is null||Bounds.Min.R>Bounds.Max.R||Bounds.Min.U>Bounds.Max.U||Bounds.Min.F>Bounds.Max.F){
             return new(SpatialQueryStatus.InvalidInput,0);
         }
         SpatialAabb QueryBounds=Bounds;
         return this.QueryEntities(Layers,Results,NodeBounds=>NodeBounds.Intersects(QueryBounds),EntryBounds=>EntryBounds.Intersects(QueryBounds));
     }
-    public SpatialQueryResult QueryPoint(Logical.Vector3 Point,SpatialLayerMask Layers,List<Entity> Results){
+    public SpatialQueryResult QueryPoint(Logical.Vector3 Point,SpatialLayerMask Layers,List<Entity>Results){
         if(Results is null){
             return new(SpatialQueryStatus.InvalidInput,0);
         }
         return this.QueryEntities(Layers,Results,NodeBounds=>NodeBounds.Contains(Point),EntryBounds=>EntryBounds.Contains(Point));
     }
-    public SpatialQueryResult QuerySphere(in SpatialSphere Sphere,SpatialLayerMask Layers,List<Entity> Results){
+    public SpatialQueryResult QuerySphere(in SpatialSphere Sphere,SpatialLayerMask Layers,List<Entity>Results){
         if(Results is null){
             return new(SpatialQueryStatus.InvalidInput,0);
         }
@@ -283,7 +282,7 @@ public sealed class EntityLooseOctree:IEntitySpatialIndex {
             EntryBounds=>TryIntersectsSphere(EntryBounds,QuerySphere,out bool Intersects)&&Intersects,Results);
         return CompleteQuery(Status,Results,InitialCount);
     }
-    public SpatialQueryResult QueryRay(in SpatialRay Ray,SpatialLayerMask Layers,List<SpatialRayHit> Results){
+    public SpatialQueryResult QueryRay(in SpatialRay Ray,SpatialLayerMask Layers,List<SpatialRayHit>Results){
         if(Results is null){
             return new(SpatialQueryStatus.InvalidInput,0);
         }
@@ -320,12 +319,12 @@ public sealed class EntityLooseOctree:IEntitySpatialIndex {
         }
         return CompleteQuery(SpatialQueryStatus.Success,Results,InitialCount);
     }
-    private SpatialQueryResult QueryEntities(SpatialLayerMask Layers,List<Entity> Results,Func<SpatialAabb,bool>NodeFilter,Func<SpatialAabb,bool>EntryFilter){
+    private SpatialQueryResult QueryEntities(SpatialLayerMask Layers,List<Entity>Results,Func<SpatialAabb,bool>NodeFilter,Func<SpatialAabb,bool>EntryFilter){
         int InitialCount=Results.Count;
         SpatialQueryStatus Status=this.QueryEntitiesCore(Layers,NodeFilter,EntryFilter,Results);
         return CompleteQuery(Status,Results,InitialCount);
     }
-    private SpatialQueryStatus QueryEntitiesCore(SpatialLayerMask Layers,Func<SpatialAabb,bool>NodeFilter,Func<SpatialAabb,bool>EntryFilter,List<Entity> Results){
+    private SpatialQueryStatus QueryEntitiesCore(SpatialLayerMask Layers,Func<SpatialAabb,bool>NodeFilter,Func<SpatialAabb,bool>EntryFilter,List<Entity>Results){
         if(this.Root is null||Layers.Value==0){
             return SpatialQueryStatus.Success;
         }
@@ -349,22 +348,22 @@ public sealed class EntityLooseOctree:IEntitySpatialIndex {
         }
         return SpatialQueryStatus.Success;
     }
-    private static SpatialQueryResult CompleteQuery(SpatialQueryStatus Status,List<Entity> Results,int InitialCount){
+    private static SpatialQueryResult CompleteQuery(SpatialQueryStatus Status,List<Entity>Results,int InitialCount){
         if(Status!=SpatialQueryStatus.Success){
             Results.RemoveRange(InitialCount,Results.Count-InitialCount);
             return new(Status,0);
         }
         return new(Status,Results.Count-InitialCount);
     }
-    private static SpatialQueryResult CompleteQuery(SpatialQueryStatus Status,List<SpatialRayHit> Results,int InitialCount){
+    private static SpatialQueryResult CompleteQuery(SpatialQueryStatus Status,List<SpatialRayHit>Results,int InitialCount){
         if(Status!=SpatialQueryStatus.Success){
             Results.RemoveRange(InitialCount,Results.Count-InitialCount);
             return new(Status,0);
         }
         return new(Status,Results.Count-InitialCount);
     }
-    private Node? RemoveEntry(Entry Entry){
-        Node? Node=Entry.Node;
+    private Node?RemoveEntry(Entry Entry){
+        Node?Node=Entry.Node;
         if(Node is null){
             return null;
         }
@@ -374,7 +373,7 @@ public sealed class EntityLooseOctree:IEntitySpatialIndex {
     }
     private bool TryEnsureRootContains(in SpatialAabb Bounds){
         if(this.Root is null){
-            if(!this.TryCreateInitialRoot(Bounds,out Node? NewRoot)||NewRoot is null){
+            if(!this.TryCreateInitialRoot(Bounds,out Node?NewRoot)||NewRoot is null){
                 return false;
             }
             this.Root=NewRoot;
@@ -386,7 +385,7 @@ public sealed class EntityLooseOctree:IEntitySpatialIndex {
         }
         return true;
     }
-    private bool TryCreateInitialRoot(in SpatialAabb Bounds,out Node? Root){
+    private bool TryCreateInitialRoot(in SpatialAabb Bounds,out Node?Root){
         Root=null;
         if(!LogicalScalar.TryAdd(Bounds.Min.R,Bounds.Max.R,out LogicalScalar SumR)
             ||!LogicalScalar.TryAdd(Bounds.Min.U,Bounds.Max.U,out LogicalScalar SumU)
@@ -414,7 +413,7 @@ public sealed class EntityLooseOctree:IEntitySpatialIndex {
             ||!LogicalScalar.TryAdd(Previous.Center.U,ShiftU,out LogicalScalar CenterU)
             ||!LogicalScalar.TryAdd(Previous.Center.F,ShiftF,out LogicalScalar CenterF)
             ||!LogicalScalar.TryAdd(Previous.HalfExtent,Previous.HalfExtent,out LogicalScalar HalfExtent)
-            ||!this.TryCreateNode(null,0,new Logical.Vector3(CenterR,CenterU,CenterF),HalfExtent,out Node? Expanded)||Expanded is null){
+            ||!this.TryCreateNode(null,0,new Logical.Vector3(CenterR,CenterU,CenterF),HalfExtent,out Node?Expanded)||Expanded is null){
             return false;
         }
         this.Root=Expanded;
@@ -429,7 +428,7 @@ public sealed class EntityLooseOctree:IEntitySpatialIndex {
         return true;
     }
     private bool TryInsert(Entry Entry,Node Node){
-        if(Node.Children is not null&&this.TryGetContainingChild(Node,Entry.Bounds,out Node? Child)&&Child is not null){
+        if(Node.Children is not null&&this.TryGetContainingChild(Node,Entry.Bounds,out Node?Child)&&Child is not null){
             return this.TryInsert(Entry,Child);
         }
         Node.Entries.Add(Entry);
@@ -444,13 +443,13 @@ public sealed class EntityLooseOctree:IEntitySpatialIndex {
         return true;
     }
     private bool TrySplit(Node Node){
-        if(!this.TryCreateChildren(Node,out Node[]? Children)){
+        if(!this.TryCreateChildren(Node,out Node[]?Children)){
             return false;
         }
         Node.Children=Children;
         for(int Index=Node.Entries.Count-1;Index>=0;Index--){
             Entry Entry=Node.Entries[Index];
-            if(this.TryGetContainingChild(Node,Entry.Bounds,out Node? Child)&&Child is not null){
+            if(this.TryGetContainingChild(Node,Entry.Bounds,out Node?Child)&&Child is not null){
                 Node.Entries.RemoveAt(Index);
                 Entry.Node=null;
                 if(!this.TryInsert(Entry,Child)){
@@ -460,7 +459,7 @@ public sealed class EntityLooseOctree:IEntitySpatialIndex {
         }
         return true;
     }
-    private bool TryCreateChildren(Node Parent,out Node[]? Children){
+    private bool TryCreateChildren(Node Parent,out Node[]?Children){
         Children=new Node[8];
         if(!LogicalScalar.TryDivide(Parent.HalfExtent,2,out LogicalScalar ChildHalf)){
             Children=null;
@@ -473,7 +472,7 @@ public sealed class EntityLooseOctree:IEntitySpatialIndex {
             if(!LogicalScalar.TryAdd(Parent.Center.R,OffsetR,out LogicalScalar CenterR)
                 ||!LogicalScalar.TryAdd(Parent.Center.U,OffsetU,out LogicalScalar CenterU)
                 ||!LogicalScalar.TryAdd(Parent.Center.F,OffsetF,out LogicalScalar CenterF)
-                ||!this.TryCreateNode(Parent,Parent.Depth+1,new Logical.Vector3(CenterR,CenterU,CenterF),ChildHalf,out Node? Child)){
+                ||!this.TryCreateNode(Parent,Parent.Depth+1,new Logical.Vector3(CenterR,CenterU,CenterF),ChildHalf,out Node?Child)){
                 Children=null;
                 return false;
             }
@@ -481,7 +480,7 @@ public sealed class EntityLooseOctree:IEntitySpatialIndex {
         }
         return true;
     }
-    private bool TryGetContainingChild(Node Parent,in SpatialAabb Bounds,out Node? Child){
+    private bool TryGetContainingChild(Node Parent,in SpatialAabb Bounds,out Node?Child){
         Child=null;
         if(Parent.Children is null){
             return false;
@@ -494,7 +493,7 @@ public sealed class EntityLooseOctree:IEntitySpatialIndex {
         }
         return false;
     }
-    private bool TryCreateNode(Node? Parent,int Depth,Logical.Vector3 Center,LogicalScalar HalfExtent,out Node? Node){
+    private bool TryCreateNode(Node?Parent,int Depth,Logical.Vector3 Center,LogicalScalar HalfExtent,out Node?Node){
         Node=null;
         if(!SpatialAabb.TryCreate(Center,new Logical.Vector3(HalfExtent,HalfExtent,HalfExtent),out SpatialAabb TightBounds)
             ||!LogicalScalar.TryMultiply(HalfExtent,this.Settings.Looseness,out LogicalScalar LooseHalf)

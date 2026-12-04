@@ -1,47 +1,40 @@
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 using GL=Android.Opengl.GLES20;
-
 namespace AIGameEngine.Runtime.Android;
-
-internal sealed unsafe class AndroidGpuFrameTiming {
+internal sealed unsafe class AndroidGpuFrameTiming{
     private const int TimeElapsed=0x88BF,GpuDisjoint=0x8FBB,CounterBits=0x8864,Result=0x8866,ResultAvailable=0x8867;
     private const int Passes=6,Slots=4,SampleEvery=8;
-    private readonly delegate* unmanaged<uint,uint,void> Begin;
-    private readonly delegate* unmanaged<uint,void> End;
-    private readonly delegate* unmanaged<uint,uint,uint*,void> ReadAvailable;
-    private readonly delegate* unmanaged<uint,uint,ulong*,void> ReadResult;
+    private readonly delegate*unmanaged<uint,uint,void>Begin;
+    private readonly delegate*unmanaged<uint,void>End;
+    private readonly delegate*unmanaged<uint,uint,uint*,void>ReadAvailable;
+    private readonly delegate*unmanaged<uint,uint,ulong*,void>ReadResult;
     private readonly bool Synchronous;
-    private readonly uint[] Queries=new uint[Slots*Passes];
-    private readonly long[] CpuTicks=new long[Slots*Passes];
-    private readonly long[] SynchronizedTicks=new long[Passes];
-    private readonly int[] Value=[0];
-    private readonly Sample[] Context=new Sample[Slots];
+    private readonly uint[]Queries=new uint[Slots*Passes];
+    private readonly long[]CpuTicks=new long[Slots*Passes];
+    private readonly long[]SynchronizedTicks=new long[Passes];
+    private readonly int[]Value=[0];
+    private readonly Sample[]Context=new Sample[Slots];
     private int Head,Pending,Frames,Writing=-1;
     private int Active,RecordedPasses,Submitted,Completed,Rejected,DisjointPolls,FullSkips,WaitingPolls;
     private long StartedCpu,LastQueueReport=Stopwatch.GetTimestamp();
-    internal enum Pass { Shadows,ReceiverDepth,Occlusion,Geometry,VisibilityDepth,Display }
-
-    private struct Sample {
+    internal enum Pass{Shadows,ReceiverDepth,Occlusion,Geometry,VisibilityDepth,Display}
+    private struct Sample{
         internal bool Invalid;
         internal int Frame,Resolution,VirtualPages,PassMask;
         internal bool Has(Pass Stage)=>(this.PassMask&(1<<(int)Stage))!=0;
     }
-
     [DllImport("libEGL.so",EntryPoint="eglGetProcAddress")]
     private static extern nint GetProcAddress([MarshalAs(UnmanagedType.LPStr)]string Name);
-
     private AndroidGpuFrameTiming(bool Synchronous){this.Synchronous=Synchronous;}
-
     private AndroidGpuFrameTiming(nint Generate,nint Begin,nint End,nint ReadAvailable,nint ReadResult){
-        this.Begin=(delegate* unmanaged<uint,uint,void>)Begin;
-        this.End=(delegate* unmanaged<uint,void>)End;
-        this.ReadAvailable=(delegate* unmanaged<uint,uint,uint*,void>)ReadAvailable;
-        this.ReadResult=(delegate* unmanaged<uint,uint,ulong*,void>)ReadResult;
-        fixed(uint* Names=this.Queries){((delegate* unmanaged<int,uint*,void>)Generate)(this.Queries.Length,Names);}
+        this.Begin=(delegate*unmanaged<uint,uint,void>)Begin;
+        this.End=(delegate*unmanaged<uint,void>)End;
+        this.ReadAvailable=(delegate*unmanaged<uint,uint,uint*,void>)ReadAvailable;
+        this.ReadResult=(delegate*unmanaged<uint,uint,ulong*,void>)ReadResult;
+        fixed(uint*Names=this.Queries){((delegate*unmanaged<int,uint*,void>)Generate)(this.Queries.Length,Names);}
     }
-
-    internal static AndroidGpuFrameTiming? Create(bool Synchronous){
+    internal static AndroidGpuFrameTiming?Create(bool Synchronous){
         if(Synchronous){
             global::Android.Util.Log.Info("AigeGpuReport","timer=glFinish_with_cpu_submission");
             return new(true);
@@ -55,7 +48,7 @@ internal sealed unsafe class AndroidGpuFrameTiming {
             var ReadResult=GetProcAddress("glGetQueryObjectui64vEXT");
             var Query=GetProcAddress("glGetQueryivEXT");
             int Bits=0;
-            if(Query!=0){((delegate* unmanaged<uint,uint,int*,void>)Query)(TimeElapsed,CounterBits,&Bits);}
+            if(Query!=0){((delegate*unmanaged<uint,uint,int*,void>)Query)(TimeElapsed,CounterBits,&Bits);}
             if(Bits>0&&Generate!=0&&Begin!=0&&End!=0&&ReadAvailable!=0&&ReadResult!=0){
                 global::Android.Util.Log.Info("AigeGpuReport","timer=GL_EXT_disjoint_timer_query");
                 return new(Generate,Begin,End,ReadAvailable,ReadResult);
@@ -64,7 +57,6 @@ internal sealed unsafe class AndroidGpuFrameTiming {
         global::Android.Util.Log.Warn("AigeGpuReport","GPU timer query unavailable");
         return null;
     }
-
     internal void StartFrame(){
         this.Frames++;
         this.RecordedPasses=0;
@@ -93,8 +85,7 @@ internal sealed unsafe class AndroidGpuFrameTiming {
             global::Android.Util.Log.Warn("AigeGpuReport",$"timer_no_samples pending={this.Pending} disjoint={this.Rejected} gl_error={GL.GlGetError()}");
         }
         if(this.Frames%SampleEvery==0){
-            if(this.Pending<Slots){this.Writing=(this.Head+this.Pending)%Slots;}
-            else{this.FullSkips++;}
+            if(this.Pending<Slots){this.Writing=(this.Head+this.Pending)%Slots;}else{this.FullSkips++;}
         }
         var Now=Stopwatch.GetTimestamp();
         if(Now-this.LastQueueReport>=Stopwatch.Frequency){
@@ -103,7 +94,6 @@ internal sealed unsafe class AndroidGpuFrameTiming {
                 $"frame={this.Frames} submitted={this.Submitted} completed={this.Completed} disjoint_rejected={this.Rejected} disjoint_polls={this.DisjointPolls} full_skips={this.FullSkips} waiting_polls={this.WaitingPolls} pending={this.Pending}");
         }
     }
-
     internal void BeginPass(Pass Stage){
         if(this.Writing<0){return;}
         this.Active=this.Writing*Passes+(int)Stage;
@@ -111,7 +101,6 @@ internal sealed unsafe class AndroidGpuFrameTiming {
         this.StartedCpu=Stopwatch.GetTimestamp();
         if(!this.Synchronous){this.Begin(TimeElapsed,this.Queries[this.Active]);}
     }
-
     internal void EndPass(){
         if(this.Writing<0){return;}
         if(!this.Synchronous){this.End(TimeElapsed);}
@@ -121,7 +110,6 @@ internal sealed unsafe class AndroidGpuFrameTiming {
             this.SynchronizedTicks[this.Active]=Stopwatch.GetTimestamp()-this.StartedCpu;
         }
     }
-
     internal void FinishFrame(int Resolution,int Pages){
         if(this.Writing<0){return;}
         var Sample=new Sample(){Frame=this.Frames,Resolution=Resolution,VirtualPages=Pages,PassMask=this.RecordedPasses};
@@ -134,14 +122,12 @@ internal sealed unsafe class AndroidGpuFrameTiming {
         }
         this.Writing=-1;
     }
-
     private ulong ReadMicroseconds(int Index){
         ulong Nanoseconds=0;
         this.ReadResult(this.Queries[Index],Result,&Nanoseconds);
         return Nanoseconds/1000;
     }
     private static long ToMicroseconds(long Ticks)=>Ticks*1_000_000/Stopwatch.Frequency;
-
     private void Report(Sample Sample,int Slot){
         long Elapsed(Pass Stage)=>!Sample.Has(Stage)?0:this.Synchronous
             ?ToMicroseconds(this.SynchronizedTicks[(int)Stage])
