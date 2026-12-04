@@ -8,6 +8,8 @@
   -->
   <PropertyGroup>
     <CgeGameProject>true</CgeGameProject>
+    <!-- ゲームはリポジトリの外や SDK パッケージからもビルドするので、パッケージの版はこの規約が持つ。リポジトリの版の一元管理(Directory.Packages.props)の対象にしない。 -->
+    <ManagePackageVersionsCentrally>false</ManagePackageVersionsCentrally>
     <CgeEngineMode Condition="'$(CgeEngineMode)' == ''">Source</CgeEngineMode>
     <CgeEngineRoot Condition="'$(CgeEngineRoot)' == ''">$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)..'))\</CgeEngineRoot>
     <CgeEngineShaderRoot Condition="'$(CgeEngineShaderRoot)' == ''">$(CgeEngineRoot)assets\Shaders\</CgeEngineShaderRoot>
