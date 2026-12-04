@@ -16,7 +16,7 @@ namespace AIGameEngine.SceneModel;
 /// これらを<b>報告するのは<c>SceneDslAnalyzer</c>(DiagnosticAnalyzer)だけ</b>である。
 /// GameSystemGeneratorは同じ解析を走らせるが診断は報告せず、生成可否の判定にのみ使う
 /// (二重スクイグルを避けるため)。リリース追跡は出荷側の
-/// <c>src/CodeAnalysis/AnalyzerReleases.Unshipped.md</c>で一元管理する。
+/// <c>AIGameEngine.CodeAnalysis/AnalyzerReleases.Unshipped.md</c>で一元管理する。
 /// </para>
 /// </summary>
 internal static class SceneDslDiagnostics {

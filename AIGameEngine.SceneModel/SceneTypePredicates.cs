@@ -84,7 +84,7 @@ internal static class SceneTypePredicates {
         // エンジンは、クエリ、レポート、イベントなどの補助値型もゲームごとにコンパイルする。その
         // Scene コンポーネントはパレット用属性を持つ。ゲーム独自の構造体は常に候補になる。
         var Namespace=Type.ContainingNamespace?.ToDisplayString()??string.Empty;
-        return !(Namespace=="CSharpGameEngine"||Namespace.StartsWith("CSharpGameEngine.",StringComparison.Ordinal))
+        return !(Namespace=="AIGameEngine"||Namespace.StartsWith("AIGameEngine.",StringComparison.Ordinal))
             ||HasAttribute(Type,"AIGameEngine.Entities.SceneComponentOrderAttribute")
             ||HasAttribute(Type,"AIGameEngine.Entities.SceneComponentIconAttribute");
     }

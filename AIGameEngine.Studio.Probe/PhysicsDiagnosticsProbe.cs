@@ -53,7 +53,7 @@ internal sealed class PhysicsDiagnosticsProbe(WorkspaceOptions Options,string Ou
             };
             Workspace.Save(Game,$"Scenes/{Name}.json",Part.ToJsonString(),"new");
         }
-        static JsonObject Component(string Type,JsonObject Members)=>new(){["type"]="CSharpGameEngine."+Type,["members"]=Members};
+        static JsonObject Component(string Type,JsonObject Members)=>new(){["type"]="AIGameEngine."+Type,["members"]=Members};
     }
 
     protected override void OnLaunched(LaunchActivatedEventArgs Args){

@@ -62,7 +62,7 @@ function projectShadow(frame,meshes,uniforms) {
 }
 async function initializeRuntime() {
     const runtime=await dotnet.create();
-    return (await runtime.getAssemblyExports(runtime.getConfig().mainAssemblyName)).CSharpGameEngine.Runtime.Browser.BrowserGame;
+    return (await runtime.getAssemblyExports(runtime.getConfig().mainAssemblyName)).AIGameEngine.Runtime.Browser.BrowserGame;
 }
 async function preparePipelines() {
     const loadShader=async path=>{

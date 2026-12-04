@@ -9,7 +9,7 @@
     <EnforceExtendedAnalyzerRules>true</EnforceExtendedAnalyzerRules>
     <IsPackable>true</IsPackable>
     <PackageId>AIGameEngine.CodeAnalysis</PackageId>
-    <Description>Source generator / analyzer foundation for CSharpGameEngine.</Description>
+    <Description>Source generator / analyzer foundation for AIGameEngine.</Description>
     <DevelopmentDependency>true</DevelopmentDependency>
     <IncludeBuildOutput>false</IncludeBuildOutput>
     <NoWarn>$(NoWarn);NU5128</NoWarn>

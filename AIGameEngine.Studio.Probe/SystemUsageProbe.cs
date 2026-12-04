@@ -22,11 +22,11 @@ internal sealed class SystemUsageProbe(WorkspaceOptions options,string source):A
         var json=JsonNode.Parse(File.ReadAllText(scene))!;
         var components=new JsonArray();
         foreach(var type in new[]{"Entities.Transform","Runtime.Physics.DistanceJoint","Runtime.Physics.RigidBody","Probe.Marker"}){
-            components.Add(new JsonObject{["type"]="CSharpGameEngine."+type,["members"]=new JsonObject()});
+            components.Add(new JsonObject{["type"]="AIGameEngine."+type,["members"]=new JsonObject()});
         }
         json["root"]!["components"]=components;
         JsonObject Node(string name,JsonArray values)=>new(){["id"]=Guid.NewGuid().ToString(),["name"]=name,["components"]=values,["children"]=new JsonArray()};
-        JsonObject Component(string type)=>new(){["type"]="CSharpGameEngine."+type,["members"]=new JsonObject()};
+        JsonObject Component(string type)=>new(){["type"]="AIGameEngine."+type,["members"]=new JsonObject()};
         JsonObject Camera(string name)=>Node(name,[Component("Entities.Transform"),Component("Runtime.Character.OrbitCamera")]);
         var parent=Node("View parent",[Component("Runtime.Character.ViewAngles")]);
         parent["children"]=new JsonArray(Camera("Camera with parent view"));
