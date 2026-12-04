@@ -1,4 +1,4 @@
-namespace CSharpGameEngine.Rendering.Streaming;
+namespace AIGameEngine.Engine.Rendering.Streaming;
 /// <summary>
 /// 遮蔽判定に使う Hi-Z の段の決まり（ADR-0100 決定 3、M0131 単位 1）。主パスが書いた物理距離の画像を、2×2 画素ごとにいちばん遠い値を取って半分ずつ縮める。
 /// 段 0 の大きさは、画面の半分（切り上げ）を縦横それぞれ 2 のべき乗へ切り上げたもの。D3D12 のミップは半分の切り捨てなので、2 のべき乗にしておくと

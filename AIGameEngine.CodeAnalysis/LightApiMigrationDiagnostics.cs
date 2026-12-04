@@ -1,7 +1,7 @@
 using System.Collections.Immutable;
 using Microsoft.CodeAnalysis;
 
-namespace CSharpGameEngine.CodeAnalysis;
+namespace AIGameEngine.CodeAnalysis;
 
 /// <summary>物理ライティング導入前のSceneを移行可能にする診断。</summary>
 internal static class LightApiMigrationDiagnostics {

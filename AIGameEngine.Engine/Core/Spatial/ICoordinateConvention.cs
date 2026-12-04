@@ -1,4 +1,4 @@
-namespace CSharpGameEngine.Spatial.Abstractions;
+namespace AIGameEngine.Engine.Core.Spatial;
 
 /// <summary>
 /// 1 つのプロジェクトプリセットにおける、意味上の <see cref="RufVector"/> と物理 <see cref="XyzVector"/> 格納形式の対応、および宣言された <see cref="CoordinateHandedness"/> を表す。

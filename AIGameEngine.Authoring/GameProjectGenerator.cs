@@ -6,7 +6,7 @@ using System.Text;
 using System.Text.Json;
 using System.Xml.Linq;
 
-namespace CSharpGameEngine.ProjectTemplates;
+namespace AIGameEngine.Authoring;
 
 /// <summary>
 /// テンプレートのソースプロジェクト (Templates/ThirdPerson) を、CSharpGameEngine.Sdk パッケージからビルドするゲームプロジェクトに変換する (ADR-0065、ADR-0068)。Visual Studio のプロジェクトテンプレートウィザードとパッケージのエンドツーエンド Stage が共有するため、どちらも同じプロジェクトを作成する。Visual Studio テンプレートだけは ReadMe.md を追加する。このファイルがあることで VSSDK がテンプレートのプロジェクトファイルをアーカイブする (ADR-0068)。テンプレートソースは通常のコンパイル可能なプロジェクトとして維持し、その名前空間 (<see cref="NamespaceOf"/>、ThirdPerson では <c>CgeThirdPerson</c>) はテンプレートトークンではなく、ここで置換する。

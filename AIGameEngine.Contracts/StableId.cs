@@ -1,7 +1,7 @@
 using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
-namespace CSharpGameEngine.Core;
+namespace AIGameEngine.Contracts;
 public readonly struct StableId:IEquatable<StableId>,IComparable<StableId> {
     private readonly Guid Guid;
     private StableId(Guid Guid){ this.Guid=Guid; }

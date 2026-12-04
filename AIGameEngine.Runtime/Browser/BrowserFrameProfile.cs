@@ -2,10 +2,10 @@
 using System.Diagnostics;
 using System.Text;
 using System.Text.Json;
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Runtime.Physics;
+using AIGameEngine.Entities;
+using AIGameEngine.Runtime.Physics;
 
-namespace CSharpGameEngine.Runtime.Browser;
+namespace AIGameEngine.Runtime.Browser;
 
 internal sealed class BrowserFrameProfile {
     [ThreadStatic]

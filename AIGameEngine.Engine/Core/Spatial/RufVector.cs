@@ -1,4 +1,4 @@
-namespace CSharpGameEngine.Spatial.Abstractions;
+namespace AIGameEngine.Engine.Core.Spatial;
 
 /// <summary>
 /// 意味上のRight／Up／Forward座標。ゲーム内で意味を持つ方向／位置を表し、物理的なX／Y／Z軸の対応付けには依存しない。

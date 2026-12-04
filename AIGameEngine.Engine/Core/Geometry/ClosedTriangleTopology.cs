@@ -1,4 +1,4 @@
-namespace CSharpGameEngine.Geometry;
+namespace AIGameEngine.Engine.Core.Geometry;
 
 /// <summary>位置が同じ頂点を統合した表面が、単一の閉じた連結成分か確かめる。</summary>
 public static class ClosedTriangleTopology {

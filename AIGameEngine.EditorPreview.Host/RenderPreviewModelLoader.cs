@@ -1,7 +1,7 @@
-using CSharpGameEngine.Content;
-using CSharpGameEngine.Content.Models;
-using CSharpGameEngine.Contracts;
-namespace CSharpGameEngine.EditorPreview.Host;
+using AIGameEngine.Engine.Content;
+using AIGameEngine.Engine.Content.Models;
+using AIGameEngine.Contracts;
+namespace AIGameEngine.EditorPreview.Host;
 internal static class RenderPreviewModelLoader {
     internal static string Identity(RenderPreviewModelSource?Source)=>Source is null?string.Empty:Path.GetFullPath(Source.ContentDirectory)+"|"+Source.SourceUri+"|"+Source.ModelHash;
     internal static ModelAssetBundle Open(RenderPreviewModelSource?Source){

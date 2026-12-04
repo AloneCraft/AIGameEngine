@@ -1,5 +1,4 @@
-using CSharpGameEngine.Core;
-namespace CSharpGameEngine.Input;
+namespace AIGameEngine.Engine.Core;
 /// <summary>
 /// どの機器でも同じ、キーとゲームパッドのコントロールの名前(Unreal のキー名に合わせる)。[InputActions] から生成した
 /// バインドはこれを使うので、Windows 以外(ADR-0101)でもそのままコンパイルできる。各機器の入力変換は同じ名前でイベントを出す。

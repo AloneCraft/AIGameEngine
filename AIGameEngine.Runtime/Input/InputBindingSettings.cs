@@ -1,9 +1,10 @@
 using System.Buffers;
 using System.Text;
-using CSharpGameEngine.Core;
+using AIGameEngine.Contracts;
+using AIGameEngine.Engine.Core;
 using MessagePack;
 
-namespace CSharpGameEngine.Input;
+namespace AIGameEngine.Runtime.Input;
 
 /// <summary>生成された入力マップに対する利用者の割り当て変更を保存する。</summary>
 public static class InputBindingSettings {

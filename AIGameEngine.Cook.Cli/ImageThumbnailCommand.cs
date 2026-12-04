@@ -1,7 +1,7 @@
 using System.Text.Json;
-using CSharpGameEngine.Contracts;
-using CSharpGameEngine.Tools.Imaging;
-namespace CSharpGameEngine.Cook.Cli;
+using AIGameEngine.Contracts;
+using AIGameEngine.Imaging;
+namespace AIGameEngine.Cook.Cli;
 /// <summary>Read-only derived output; no metadata identity or import manifest is published.</summary>
 internal static class ImageThumbnailCommand {
     internal static void Run(string RequestPath,string OutputPath){

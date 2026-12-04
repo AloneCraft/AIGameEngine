@@ -1,7 +1,7 @@
 using System.Collections.Immutable;
-using CSharpGameEngine.Contracts;
-using CSharpGameEngine.Numerics;
-namespace CSharpGameEngine.World;
+using AIGameEngine.Contracts;
+using AIGameEngine.Numerics;
+namespace AIGameEngine.Numerics.World;
 public readonly record struct FrameLocalBounds(Logical.Vector3 Center,Logical.Vector3 HalfExtents) {
     internal bool IsValid=>this.HalfExtents.R>LogicalScalar.Zero&&this.HalfExtents.U>LogicalScalar.Zero&&this.HalfExtents.F>LogicalScalar.Zero&&this.TryGetMinMax(out _,out _);
     public bool TryGetMinMax(out Logical.Vector3 Minimum,out Logical.Vector3 Maximum){

@@ -1,8 +1,8 @@
 using System.Security.Cryptography;
 using System.Text;
-using CSharpGameEngine.Core;
+using AIGameEngine.Contracts;
 
-namespace CSharpGameEngine.Numerics;
+namespace AIGameEngine.Numerics;
 
 public enum LogicalCheckpointStatus : byte { Success,InvalidData,NumericProfileMismatch }
 

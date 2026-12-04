@@ -1,4 +1,4 @@
-namespace CSharpGameEngine.Rendering.Streaming;
+namespace AIGameEngine.Engine.Rendering.Streaming;
 /// <summary>
 /// 読み込み・作り直しの数と、断った理由の報告（ADR-0100 決定 1、M0129 単位 6）。1 回の <see cref="PageSlotAllocator.Update"/> の分を数える。
 /// 予算や置き場が足りずに細かさを落としたときは、ここに理由が残る（黙って粗くしない）。

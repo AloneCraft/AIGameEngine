@@ -1,1 +1,1 @@
-global using global::CSharpGameEngine.Numerics;
+global using AIGameEngine.Numerics;

@@ -3,7 +3,7 @@ using System.Text;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Text;
 
-namespace CSharpGameEngine.CodeAnalysis;
+namespace AIGameEngine.CodeAnalysis;
 
 /// <summary>
 /// <c>[StartupScene]</c>が付いた<c>IScene</c>実装から、既存の<c>GameSystemGenerator</c>パイプラインへ
@@ -29,9 +29,9 @@ internal static class SceneStartupSystemEmitter {
     /// <summary>合成Systemが対象とするQuery(生成されたエントリポイントが撒く唯一のシードComponent)。</summary>
     private const string BootstrapComponentFullyQualifiedName=GameSystemEntryPointEmitter.BootstrapComponentFullyQualifiedName;
 
-    private const string StateFullyQualifiedName="global::CSharpGameEngine.Entities.State";
+    private const string StateFullyQualifiedName="global::AIGameEngine.Entities.State";
 
-    private const string SystemInterfaceFullyQualifiedName="global::CSharpGameEngine.Entities.ISystem";
+    private const string SystemInterfaceFullyQualifiedName="global::AIGameEngine.Entities.ISystem";
 
     /// <summary>
     /// <paramref name="Scene"/>を<c>Update(ref Bootstrap, ref State)</c>1本だけを持つ合成Systemとして

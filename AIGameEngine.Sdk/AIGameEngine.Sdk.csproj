@@ -119,7 +119,7 @@
       <!-- With its runtimes\ folder (AssimpNet's native asset is listed in AIGameEngine.Cge.deps.json). Not Cook\ (packed as tools\Cook below) and not a
            win-x64\ copy an x64 test run of the solution can leave below the output folder. -->
       <None Include="$(_CgeToolDirectory)**/*" Exclude="$(_CgeToolDirectory)**/*.pdb;$(_CgeToolDirectory)Cook/**;$(_CgeToolDirectory)win-x64/**" Pack="true" PackagePath="tools/Cge/" />
-      <!-- The Cook module with its dependencies (the host shares CSharpGameEngine.Cooking with it, so that one is left out). -->
+      <!-- The Cook module with its dependencies (the host shares AIGameEngine.Cooking with it, so that one is left out). -->
       <None Include="$(_CgeNavigationCookDirectory)*" Exclude="$(_CgeNavigationCookDirectory)*.pdb;$(_CgeNavigationCookDirectory)AIGameEngine.Cooking.dll" Pack="true" PackagePath="AIGameEngine.Navigation.Cook/lib/" />
       <None Include="$(_CgeDestructionCookDirectory)*" Exclude="$(_CgeDestructionCookDirectory)*.pdb;$(_CgeDestructionCookDirectory)AIGameEngine.Cooking.dll" Pack="true" PackagePath="AIGameEngine.Destruction.Cook/lib/" />
       <!-- ADR-0079: runs a plugin's Cook module in its own process (top level only, for the same reason as above). -->

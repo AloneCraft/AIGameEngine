@@ -1,7 +1,7 @@
 using System.Buffers.Binary;
 using System.Numerics;
-using CSharpGameEngine.Contracts;
-namespace CSharpGameEngine.Rendering;
+using AIGameEngine.Contracts;
+namespace AIGameEngine.Engine.Rendering;
 /// <summary>
 /// メッシュ1つ分の符号付き距離場（ADR-0078/M0110、メッシュのローカル空間）。<see cref="BoundsMin"/> から始まる <see cref="ResolutionX"/>
 /// × <see cref="ResolutionY"/> × <see cref="ResolutionZ"/> 個の立方ボクセルで構成し、各ボクセルの寸法は

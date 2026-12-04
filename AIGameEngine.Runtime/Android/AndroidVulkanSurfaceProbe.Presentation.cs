@@ -1,7 +1,7 @@
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 
-namespace CSharpGameEngine.Runtime.Android;
+namespace AIGameEngine.Runtime.Android;
 
 internal sealed partial class AndroidVulkanSurfaceProbe {
     internal sealed class SurfaceOutOfDateException(int Result,string Call)

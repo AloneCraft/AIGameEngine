@@ -1,7 +1,7 @@
 using System.Numerics;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
-namespace CSharpGameEngine.Rendering.Pipeline;
+namespace AIGameEngine.Engine.Rendering.Pipeline;
 [StructLayout(LayoutKind.Sequential)]
 public struct StageInt4 {
     public int X;

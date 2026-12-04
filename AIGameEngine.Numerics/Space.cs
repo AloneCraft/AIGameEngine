@@ -1,4 +1,4 @@
-namespace CSharpGameEngine.Numerics;
+namespace AIGameEngine.Numerics;
 
 /// <summary>Right、Up、Forward の軸を持つ論理空間の値型。各フィールドは同じ数値型を使用する。</summary>
 public static partial class Space<T> where T:unmanaged {
@@ -15,7 +15,7 @@ public static partial class Space<T> where T:unmanaged {
     }
 
     /// <summary>同じ参照座標系の位置を減算してから、描画用の単精度ベクトルへ変換する。</summary>
-    [CSharpGameEngine.Contracts.ExternalNumericAdapter]
+    [AIGameEngine.Contracts.ExternalNumericAdapter]
     public static bool TryProjectRelativeToSingle<TMath>(Position Point,Position Origin,out System.Numerics.Vector3 Relative)
         where TMath:struct,IScalarMath<T> {
         Relative=default;
@@ -26,7 +26,7 @@ public static partial class Space<T> where T:unmanaged {
         return true;
     }
 
-    [CSharpGameEngine.Contracts.ExternalNumericAdapter]
+    [AIGameEngine.Contracts.ExternalNumericAdapter]
     private static bool TryProjectAxis<TMath>(T Point,T Origin,out float Result) where TMath:struct,IScalarMath<T> {
         if(TMath.TrySubtract(Point,Origin,out var Delta)){return TMath.TryToSingle(Delta,out Result);}
         Result=default;

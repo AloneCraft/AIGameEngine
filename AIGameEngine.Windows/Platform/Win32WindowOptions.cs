@@ -1,5 +1,5 @@
-using CSharpGameEngine.Core;
-namespace CSharpGameEngine.Platform.Windows;
+using AIGameEngine.Engine.Core;
+namespace AIGameEngine.Windows.Platform;
 
 public sealed class Win32WindowOptions {
     public WindowId WindowId { get; init;}=WindowId.Primary;

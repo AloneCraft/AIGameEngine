@@ -1,5 +1,5 @@
 using System.Numerics;
-using CSharpGameEngine.Import.Gltf;
+using AIGameEngine.Import.Gltf;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Shapes;

@@ -1,13 +1,13 @@
 using System.Buffers.Binary;
-using CSharpGameEngine.Contracts;
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Numerics;
-using CSharpGameEngine.World;
-using static CSharpGameEngine.Numerics.LogicalCheckpointCodec;
-using static CSharpGameEngine.Runtime.Physics.DeterministicPhysicsWorld;
-using EcsWorld=CSharpGameEngine.Entities.World;
+using AIGameEngine.Contracts;
+using AIGameEngine.Entities;
+using AIGameEngine.Numerics;
+using AIGameEngine.Numerics.World;
+using static AIGameEngine.Numerics.LogicalCheckpointCodec;
+using static AIGameEngine.Runtime.Physics.DeterministicPhysicsWorld;
+using EcsWorld=AIGameEngine.Entities.World;
 
-namespace CSharpGameEngine.Runtime.Physics;
+namespace AIGameEngine.Runtime.Physics;
 
 public enum OrbitalSimulationRestoreStatus : byte {
     Success,InvalidData,NumericProfileMismatch,IncompatibleTiming,TargetAlreadyStarted,MissingCells,MissingReceiver,EcsRejected
@@ -390,7 +390,7 @@ public sealed partial class PhysicsDomainRegistry {
         IReadOnlyDictionary<ReferenceFrameId,SubstepRange> Domains,bool IncludesContactPrecision,out CheckpointPair[] Contacts){
         Contacts=[];
         List<CheckpointPair> Parsed=[];
-        (CSharpGameEngine.Core.StableId Frame,ulong First,ulong Second) Previous=default;
+        (AIGameEngine.Contracts.StableId Frame,ulong First,ulong Second) Previous=default;
         try{
             while(!Data.IsEmpty){
                 if(Data.Length<ContactHeaderSize){return false;}

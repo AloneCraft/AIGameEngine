@@ -1,7 +1,7 @@
 using System.Collections.Immutable;
 using System.Numerics;
 
-namespace CSharpGameEngine.Content;
+namespace AIGameEngine.Engine.Content;
 
 public readonly record struct ContentBounds(Vector3 Minimum,Vector3 Maximum) {
     public Vector3 Center=>(this.Minimum+this.Maximum)*0.5f;

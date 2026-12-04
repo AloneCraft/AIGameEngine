@@ -242,7 +242,7 @@ internal sealed partial class AssetWindowProbe(WorkspaceOptions Options,string G
                     Saved=Workspace.Read(Game,Scene.Path);
                     var Components=SceneEditing.Inspect(Saved,Added.Id)["components"]!.AsArray();
                     var Locomotion=Components.Single(Component=>(string?)Component?["type"]==
-                        "CSharpGameEngine.Runtime.Animation.Locomotion");
+                        "AIGameEngine.Runtime.Animation.Locomotion");
                     if((string?)Locomotion?["members"]?["Idle"]!=PathName+":"+ClipAsset!.Name||
                         (string?)Locomotion?["members"]?["WalkLeft"]!=PathName+":"+ClipAsset.Name){
                         throw new InvalidDataException("FBX のクリップを配置済みの骨格に割り当てられません。");

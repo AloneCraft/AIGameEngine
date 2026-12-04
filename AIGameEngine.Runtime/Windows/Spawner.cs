@@ -1,8 +1,8 @@
-using CSharpGameEngine.Authoring;
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Numerics;
-using EcsWorld=CSharpGameEngine.Entities.World;
-namespace CSharpGameEngine.Runtime.Windows;
+using AIGameEngine.Engine.Core.Authoring;
+using AIGameEngine.Entities;
+using AIGameEngine.Numerics;
+using EcsWorld=AIGameEngine.Entities.World;
+namespace AIGameEngine.Runtime.Windows;
 /// <summary>
 /// ゲーム実行中に Scene を生成する（ADR-0078/M0105）。System は <c>Spawner</c> を引数に取り、
 /// <c>Spawner.Spawn&lt;CursorMarker&gt;(Hit.Point)</c> のように呼び出す。<c>CursorMarker</c> はゲームのシーン（

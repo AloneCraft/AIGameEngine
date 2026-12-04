@@ -1,5 +1,5 @@
 using System.Numerics;
-namespace CSharpGameEngine.Rendering;
+namespace AIGameEngine.Engine.Rendering;
 /// <summary>呼び出し側が値を所有するメインビュー入力。解決時に検証し、置き換えた描画面のアスペクト比を適用できる。</summary>
 public readonly record struct RenderViewSource {
     private enum SourceKind:byte { Empty,Fixed,Perspective,PerspectiveMatrix }

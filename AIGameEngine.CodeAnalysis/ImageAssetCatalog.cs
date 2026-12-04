@@ -1,9 +1,9 @@
 using System.Collections.Immutable;
-using CSharpGameEngine.CodeAnalysis.ImageContract;
-using CSharpGameEngine.SceneAnalysis;
-using CSharpGameEngine.SceneAnalysis.Json;
+using AIGameEngine.Contracts;
+using AIGameEngine.SceneModel;
+using AIGameEngine.SceneModel.Json;
 using Microsoft.CodeAnalysis;
-namespace CSharpGameEngine.CodeAnalysis;
+namespace AIGameEngine.CodeAnalysis;
 internal static partial class AssetCatalogEmitter {
     private static readonly DiagnosticDescriptor InvalidImage=new("ASSET001","Invalid image metadata","{0}: {1}","CSharpGameEngine.Entities.CodeGen",DiagnosticSeverity.Error,true);
     private static Dictionary<string,ImageImportSettings>ReadImages(SourceProductionContext Context,ImmutableArray<(string Path,string Json)>Metadata){
@@ -28,10 +28,10 @@ internal static partial class AssetCatalogEmitter {
         Lines.Add(Indent+"internal static class "+Name+" {");
         foreach(var Output in Image.Outputs){
             var Type=Output.Kind==ImageOutputKind.Image?"ImageAsset":"TextureAsset";
-            Lines.Add(Indent+"    public static readonly global::CSharpGameEngine.Authoring."+Type+" "+Member(Output.Key)+" = new(\""+Path+":"+Uri.EscapeDataString(Output.Key)+"\");");
+            Lines.Add(Indent+"    public static readonly global::AIGameEngine.Engine.Core.Authoring."+Type+" "+Member(Output.Key)+" = new(\""+Path+":"+Uri.EscapeDataString(Output.Key)+"\");");
         }
         var Default=Image.Outputs.Single(O=>O.Key==Image.DefaultOutput);
-        Lines.Add(Indent+"    public static global::CSharpGameEngine.Authoring."+(Default.Kind==ImageOutputKind.Image?"ImageAsset":"TextureAsset")+" Default=>"+Member(Default.Key)+";");
+        Lines.Add(Indent+"    public static global::AIGameEngine.Engine.Core.Authoring."+(Default.Kind==ImageOutputKind.Image?"ImageAsset":"TextureAsset")+" Default=>"+Member(Default.Key)+";");
         Lines.Add(Indent+"}");
     }
 }

@@ -1,7 +1,7 @@
 using System.Collections.Immutable;
 using Microsoft.CodeAnalysis;
 
-namespace CSharpGameEngine.SceneAnalysis;
+namespace AIGameEngine.SceneModel;
 
 /// <summary>
 /// Scene DSLで許可される値式の種別。<b>whitelist(default-deny)</b>であり、ここに無い構文はすべて

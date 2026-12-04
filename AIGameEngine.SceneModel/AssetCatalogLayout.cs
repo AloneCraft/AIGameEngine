@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using Microsoft.CodeAnalysis.CSharp;
-namespace CSharpGameEngine.SceneAnalysis;
+namespace AIGameEngine.SceneModel;
 /// <summary>カタログ出力処理と作成処理のリファクタリング間で共有する命名規約。</summary>
 internal static class AssetCatalogLayout {
     internal static Dictionary<string,string>Map(IEnumerable<string>Paths){

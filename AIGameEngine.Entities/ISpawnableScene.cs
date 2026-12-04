@@ -1,5 +1,5 @@
-using CSharpGameEngine.Numerics;
-namespace CSharpGameEngine.Entities;
+using AIGameEngine.Numerics;
+namespace AIGameEngine.Entities;
 /// <summary>
 /// Source Generatorが、根ノードに <see cref="Transform"/> を持つ Scene 定義へ実装する(ADR-0078/M0105。<b>ユーザーは書かない</b>)。
 /// 実行中に Scene を位置つきで生成できる Scene の目印で、<c>Spawner.Spawn&lt;TScene&gt;()</c> の型制約になる。

@@ -1,7 +1,7 @@
 using System.Buffers.Binary;
 using System.Text;
 
-namespace CSharpGameEngine.Rendering;
+namespace AIGameEngine.Engine.Rendering.Fonts;
 
 /// <summary><see cref="FontAtlas"/> のグリフ1つ。平面矩形はベースライン上のペン位置を基準にした em 単位のグリフ四角形で、Y 軸は上向き（距離場の余白を含む）。UV 矩形はアトラス内の同じ四角形で、V 軸は下向き。</summary>
 public readonly record struct FontGlyph(

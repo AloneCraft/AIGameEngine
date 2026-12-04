@@ -1,5 +1,5 @@
 using System.Buffers;
-using CSharpGameEngine.Authoring;
+using AIGameEngine.Engine.Core.Authoring;
 using MessagePack;
 
 namespace CgeFirstPerson;

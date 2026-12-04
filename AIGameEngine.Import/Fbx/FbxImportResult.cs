@@ -1,4 +1,4 @@
-namespace CSharpGameEngine.Import.Fbx;
+namespace AIGameEngine.Import.Fbx;
 
 public sealed class FbxImportResult {
     private FbxImportResult(bool Success,ImportedMesh?Mesh,IReadOnlyList<FbxImportDiagnostic>Diagnostics){

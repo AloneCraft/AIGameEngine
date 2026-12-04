@@ -1,9 +1,9 @@
 using System.Numerics;
 using System.Text;
 using System.Text.Json;
-using CSharpGameEngine.Import.Gltf;
-using static CSharpGameEngine.Unreal.SceneImporter.SceneSourceFormatting;
-namespace CSharpGameEngine.Unreal.SceneImporter;
+using AIGameEngine.Import.Gltf;
+using static AIGameEngine.Cge.Unreal.SceneSourceFormatting;
+namespace AIGameEngine.Cge.Unreal;
 
 /// <summary>`Cge` の下位コマンドの入口。引数は下位コマンドの名前を除いた残り。</summary>
 internal static class UnrealCommand {
@@ -90,7 +90,7 @@ internal static class UnrealCommand {
 
         static string BuildAssetsSource(ImportManifest Manifest){
             var Builder=new StringBuilder();
-            Builder.AppendLine("using CSharpGameEngine.Authoring;");
+            Builder.AppendLine("using AIGameEngine.Engine.Core.Authoring;");
             Builder.AppendLine();
             Builder.AppendLine("namespace UserEcsProject.Scenes;");
             Builder.AppendLine();
@@ -118,8 +118,8 @@ internal static class UnrealCommand {
             ImportEnvironment Environment=Manifest.Environment;
 
             var Builder=new StringBuilder();
-            Builder.AppendLine("using CSharpGameEngine.Entities;");
-            Builder.AppendLine("using CSharpGameEngine.Runtime.Windows;");
+            Builder.AppendLine("using AIGameEngine.Entities;");
+            Builder.AppendLine("using AIGameEngine.Runtime.Windows;");
             Builder.AppendLine();
             Builder.AppendLine("namespace UserEcsProject.Scenes;");
             Builder.AppendLine();

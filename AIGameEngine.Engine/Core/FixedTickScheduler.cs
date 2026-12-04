@@ -1,4 +1,4 @@
-namespace CSharpGameEngine.Runtime.Simulation;
+namespace AIGameEngine.Engine.Core;
 
 public enum FixedTickOverrunPolicy:byte {
     RetainBacklog,

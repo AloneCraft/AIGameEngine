@@ -2,7 +2,7 @@
 using System.Runtime.InteropServices;
 using System.Text;
 
-namespace CSharpGameEngine.Runtime.Android;
+namespace AIGameEngine.Runtime.Android;
 
 internal sealed partial class AndroidVulkanSurfaceProbe {
     private static unsafe partial class Vulkan {

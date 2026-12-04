@@ -1,4 +1,4 @@
-namespace CSharpGameEngine.Entities;
+namespace AIGameEngine.Entities;
 
 /// <summary>
 /// このクラス内の<c>[SceneEntity]</c>プロパティを起動時Entityの宣言として<c>GameSystemGenerator</c>が

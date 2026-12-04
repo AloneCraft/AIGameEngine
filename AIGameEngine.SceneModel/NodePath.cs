@@ -1,6 +1,6 @@
 using System.Collections.Immutable;
 
-namespace CSharpGameEngine.SceneAnalysis;
+namespace AIGameEngine.SceneModel;
 
 /// <summary>
 /// Rootからの子インデックス列。<b>Scene DSLにおけるノードの唯一の同一性</b>(ADR-0040)。

@@ -1,6 +1,6 @@
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Runtime.Character;
-using CSharpGameEngine.Runtime.Windows;
+using AIGameEngine.Entities;
+using AIGameEngine.Runtime.Character;
+using AIGameEngine.Runtime.Windows;
 namespace CgeTopDown;
 /// <summary>
 /// 足音と着地の音。キャラクターの位置から鳴り、遠いカメラでは小さく聞こえる。TopDownはジャンプしないので、ジャンプの音は無い。

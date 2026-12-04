@@ -1,5 +1,5 @@
 using System.Text;
-namespace CSharpGameEngine.Unreal.SceneImporter;
+namespace AIGameEngine.Cge.Unreal;
 /// <summary>
 /// Unrealのテキスト書き出し(T3D)を読む(ADR-0078/M0102)。T3Dは、まず「Begin Object Class=… Name=…」でオブジェクトの木を宣言し、
 /// 続けて「Begin Object Name=…」の段で属性(Key=Value)とピン(CustomProperties Pin (...))を書く。両方の段のExportPathから、

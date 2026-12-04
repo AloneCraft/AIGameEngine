@@ -1,7 +1,7 @@
 using System.Buffers.Binary;
 using System.Collections.Immutable;
 using System.Numerics;
-namespace CSharpGameEngine.Content.Models;
+namespace AIGameEngine.Engine.Content.Models;
 
 /// <summary>バイナリー v1 を、スキーマのメンバー名順に型付きデータへ復号する。</summary>
 internal ref partial struct ModelPayloadReader {

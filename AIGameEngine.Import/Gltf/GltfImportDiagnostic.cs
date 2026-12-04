@@ -1,4 +1,4 @@
-namespace CSharpGameEngine.Import.Gltf;
+namespace AIGameEngine.Import.Gltf;
 
 public enum GltfImportDiagnosticSeverity {
     Info,

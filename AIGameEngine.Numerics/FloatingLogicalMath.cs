@@ -4,7 +4,7 @@ using NativeMath=System.Math;
 #else
 using NativeMath=System.MathF;
 #endif
-namespace CSharpGameEngine.Numerics;
+namespace AIGameEngine.Numerics;
 public static class LogicalMath {
     public static LogicalScalar Pi=>NativeMath.PI;
     public static LogicalScalar HalfPi=>NativeMath.PI/2;

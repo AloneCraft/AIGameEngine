@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
-namespace CSharpGameEngine.SceneAnalysis.Json;
+namespace AIGameEngine.SceneModel.Json;
 /// <summary>
 /// <see cref="SceneJsonSceneAnalyzer"/> と同じ Roslyn 規則を使い、プロジェクトごとの Scene JSON 用 JSON Schema を生成する（
 /// ADR-0070）。VS の JSON エディターが入力中の未定義コンポーネント型、メンバー、値の種類を警告し、名前を補完するために使う。ビルドでは引き続き正規の SCENE2xx エラーを報告する。
@@ -80,7 +80,7 @@ internal static class SceneJsonSchemaBuilder {
     /// </summary>
     internal static bool IsEngineAssembly(IAssemblySymbol Assembly)=>
         Assembly.GlobalNamespace.GetNamespaceMembers().Any(static Namespace=>Namespace.Name=="CSharpGameEngine");
-    internal const string PluginLibraryAttributeMetadataName="CSharpGameEngine.Authoring.PluginLibraryAttribute";
+    internal const string PluginLibraryAttributeMetadataName="AIGameEngine.Engine.Core.Authoring.PluginLibraryAttribute";
     /// <summary>参照 DLL がプラグイン Library モジュールか（<c>[assembly: PluginLibrary]</c>、ADR-0079）。</summary>
     internal static bool IsPluginLibrary(IAssemblySymbol Assembly)=>
         Assembly.GetAttributes().Any(static Attribute=>Attribute.AttributeClass?.ToDisplayString()==PluginLibraryAttributeMetadataName);

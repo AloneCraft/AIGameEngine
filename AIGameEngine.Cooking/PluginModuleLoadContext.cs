@@ -1,8 +1,8 @@
 using System.Reflection;
 using System.Runtime.Loader;
-using CSharpGameEngine.Contracts;
-using CSharpGameEngine.Spatial.Abstractions;
-namespace CSharpGameEngine.Cooking;
+using AIGameEngine.Contracts;
+using AIGameEngine.Engine.Core.Spatial;
+namespace AIGameEngine.Cooking;
 /// <summary>モジュールを読み込むのはワーカーだけ。コントラクトの識別情報は常にワーカーの既定コンテキストから取得する。</summary>
 public sealed class PluginModuleLoadContext:AssemblyLoadContext {
     private readonly AssemblyDependencyResolver Resolver;

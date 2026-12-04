@@ -1,10 +1,10 @@
 using System.Text.Json;
-using CSharpGameEngine.Import.Gltf;
+using AIGameEngine.Import.Gltf;
 
-namespace CSharpGameEngine.Import.Gltf.Cli;
+namespace AIGameEngine.Cge.Gltf;
 
 /// <summary>
-/// <c>Program.cs</c> から切り出した実際のインポート処理 (ADR-0023)。1 回限りのモードと常駐サーバー（<c>CSharpGameEngine.Bridge.Hosting.BridgeServerHost</c>）の両方が同じロジックを共有する。<see cref="Console"/> を直接呼び出す代わりに、診断を値として返す。Console はプロセス全体の静的データであり、常駐サーバーの並行要求間で競合するためである。
+/// <c>Program.cs</c> から切り出した実際のインポート処理 (ADR-0023)。1 回限りのモードと常駐サーバー（<c>AIGameEngine.Bridge.Hosting.BridgeServerHost</c>）の両方が同じロジックを共有する。<see cref="Console"/> を直接呼び出す代わりに、診断を値として返す。Console はプロセス全体の静的データであり、常駐サーバーの並行要求間で競合するためである。
 /// </summary>
 internal static class GltfBridgeWorker {
     public static(int ExitCode,string Output)Run(string InputPath,string OutputPath){

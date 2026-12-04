@@ -1,7 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using AIGameEngine.Authoring;
-using CSharpGameEngine.Import.Gltf;
+using AIGameEngine.Import.Gltf;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 
@@ -412,7 +412,7 @@ public sealed partial class BrowserFilesPane {
         this.SetSceneDraft(Before,SceneEditing.SetCollisionMesh(Before,Node.Id,PathName),Node.Id);
         this.LoadHierarchy(Node.Id);
         this.Components.SelectedItem=this.Components.Items.OfType<ComboBoxItem>()
-            .FirstOrDefault(Item=>(string?)Item.Tag=="CSharpGameEngine.Runtime.Physics.StaticMeshCollider");
+            .FirstOrDefault(Item=>(string?)Item.Tag=="AIGameEngine.Runtime.Physics.StaticMeshCollider");
         this.Members.SelectedItem="CollisionMeshPath";
         this.Status.Text="編集内容を反映しました。保存すると作業フォルダーに書き込みます。";
     });

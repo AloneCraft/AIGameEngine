@@ -1,6 +1,6 @@
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Runtime.Character;
-using CSharpGameEngine.Runtime.Windows;
+using AIGameEngine.Entities;
+using AIGameEngine.Runtime.Character;
+using AIGameEngine.Runtime.Windows;
 namespace CgeThirdPerson;
 /// <summary>
 /// キャラクターのイベントに効果音を結ぶ。イベントはエンジンのCharacterMotionが送り、1件ごとに該当のUpdateが呼ばれる。

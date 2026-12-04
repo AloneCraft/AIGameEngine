@@ -1,4 +1,4 @@
-namespace CSharpGameEngine.Entities.Tests;
+namespace AIGameEngine.Entities.Tests;
 
 public class ChunkListSpec {
     [Fact]

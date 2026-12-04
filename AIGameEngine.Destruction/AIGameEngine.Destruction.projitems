@@ -3,7 +3,7 @@
   <PropertyGroup Label="Configuration">
     <HasSharedItems>true</HasSharedItems>
     <SharedGUID>{9D41A7C2-6E35-4B8F-A0D3-5C17E8B24F96}</SharedGUID>
-    <Import_RootNamespace>CSharpGameEngine.Destruction</Import_RootNamespace>
+    <Import_RootNamespace>AIGameEngine.Destruction</Import_RootNamespace>
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="$(MSBuildThisFileDirectory)Destruction.cs" />
@@ -12,6 +12,6 @@
     <Compile Include="$(MSBuildThisFileDirectory)DestructionComponents.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)DestructionDefaults.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)DestructionSystems.cs" />
-    <Using Include="CSharpGameEngine.Destruction" />
+    <Using Include="AIGameEngine.Destruction" />
   </ItemGroup>
 </Project>

@@ -1,4 +1,4 @@
-namespace CSharpGameEngine.FontBaker;
+namespace AIGameEngine.Cge.FontBaker;
 
 /// <summary>`Cge` の下位コマンドの入口。引数は下位コマンドの名前を除いた残り。</summary>
 [System.Runtime.Versioning.SupportedOSPlatform("windows6.1")]

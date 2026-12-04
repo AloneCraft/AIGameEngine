@@ -1,7 +1,7 @@
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Text;
 
-namespace CSharpGameEngine.SceneAnalysis;
+namespace AIGameEngine.SceneModel;
 
 /// <summary>
 /// SceneModel上の要素が由来するソース位置。<b>ナビゲーションと書き換えのためだけに使い、ノードの同一性には

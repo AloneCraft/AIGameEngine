@@ -1,6 +1,6 @@
 using System.Numerics;
 
-namespace CSharpGameEngine.Rendering;
+namespace AIGameEngine.Engine.Rendering;
 
 /// <summary>非正規化ビュー光線上で、可視な最前面までの軸方向の距離を返す。</summary>
 public delegate bool VirtualShadowDepthProbe(Vector3 ViewRay,float NearZ,float FarZ,out float DepthZ);

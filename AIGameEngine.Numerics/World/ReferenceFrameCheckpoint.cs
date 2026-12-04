@@ -1,9 +1,9 @@
 using System.Buffers.Binary;
-using CSharpGameEngine.Contracts;
-using CSharpGameEngine.Numerics;
-using static CSharpGameEngine.Numerics.LogicalCheckpointCodec;
+using AIGameEngine.Contracts;
+using AIGameEngine.Numerics;
+using static AIGameEngine.Numerics.LogicalCheckpointCodec;
 
-namespace CSharpGameEngine.World;
+namespace AIGameEngine.Numerics.World;
 
 public sealed partial class ReferenceFrameGraph {
     private static ReadOnlySpan<byte> CheckpointMagic=>"CGEFRM01"u8;

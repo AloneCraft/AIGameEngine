@@ -1,6 +1,6 @@
 using System.Numerics;
 
-namespace CSharpGameEngine.Runtime.Windows;
+namespace AIGameEngine.Runtime.Portable;
 
 internal sealed class PortableProbeInstanceTree {
     private const int LeafSize=4;

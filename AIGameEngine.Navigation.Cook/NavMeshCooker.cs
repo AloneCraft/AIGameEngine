@@ -1,6 +1,6 @@
-using CSharpGameEngine.Cooking;
-using CSharpGameEngine.Numerics;
-namespace CSharpGameEngine.Navigation.Cook;
+using AIGameEngine.Cooking;
+using AIGameEngine.Numerics;
+namespace AIGameEngine.Navigation.Cook;
 /// <summary>
 /// シーン(JSON)の静的な衝突形状から、ナビメッシュ<c>Assets/Navigation/&lt;Id&gt;.cgenav</c>を作る(ADR-0079/M0106)。
 /// 入力はシーン 1 つ。そのシーンの<c>NavMeshBounds</c>(UE の NavMeshBoundsVolume に当たる)が領域と歩く者の大きさを決め、衝突形状は、プロジェクトの

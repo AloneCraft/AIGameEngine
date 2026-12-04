@@ -22,7 +22,7 @@ public sealed class FirstPersonCourse {
         Assert.Throws<InvalidDataException>(()=>global::AIGameEngine.Authoring.SceneEditing.PlacePart(Scene,
             Part with{Text=Part.Text.Replace("\"Number\":1","\"TargetNodeId\":\"missing\"",StringComparison.Ordinal)}));
         Assert.Throws<InvalidDataException>(()=>global::AIGameEngine.Authoring.SceneEditing.PlacePart(Scene,
-            Part with{Text=Part.Text.Replace("Test.Marker","CSharpGameEngine.Entities.Transform",StringComparison.Ordinal)}));
+            Part with{Text=Part.Text.Replace("Test.Marker","AIGameEngine.Entities.Transform",StringComparison.Ordinal)}));
     }
     [Fact]
     public void CapturedPartsRemapReferencesBetweenTheirOwnChildren(){

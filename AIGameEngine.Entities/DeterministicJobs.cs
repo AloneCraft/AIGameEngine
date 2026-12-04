@@ -1,6 +1,6 @@
-using CSharpGameEngine.Core;
+using AIGameEngine.Contracts;
 
-namespace CSharpGameEngine.Entities;
+namespace AIGameEngine.Entities;
 
 public enum DeterministicJobExecutionMode:byte {
     SingleThread,

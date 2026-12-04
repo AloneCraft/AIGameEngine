@@ -1,21 +1,23 @@
 using System.IO.Compression;
 using System.Numerics;
-using CSharpGameEngine.Authoring;
-using CSharpGameEngine.Content.Models;
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Geometry;
-using CSharpGameEngine.Rendering;
-using CSharpGameEngine.Rendering.Pipeline;
-using CSharpGameEngine.Runtime.Lighting;
-using CSharpGameEngine.Runtime.Physics;
+using AIGameEngine.Engine.Core.Authoring;
+using AIGameEngine.Engine.Content.Models;
+using AIGameEngine.Entities;
+using AIGameEngine.Engine.Core.Geometry;
+using AIGameEngine.Engine.Rendering;
+using AIGameEngine.Numerics;
+using AIGameEngine.Engine.Rendering.Pipeline;
+using AIGameEngine.Runtime.Lighting;
+using AIGameEngine.Runtime.Physics;
 #if CGE_PLATFORM_ANDROID
-using CSharpGameEngine.Runtime.Android;
-using MeshData=CSharpGameEngine.Runtime.Android.AndroidIndexedMesh;
+using AIGameEngine.Runtime.Android;
+using MeshData=AIGameEngine.Runtime.Android.AndroidIndexedMesh;
 #else
 using MeshData=float[];
+using AIGameEngine.Runtime.Windows;
 #endif
 
-namespace CSharpGameEngine.Runtime.Windows;
+namespace AIGameEngine.Runtime.Portable;
 
 internal sealed record PortableDraw(int Mesh,Matrix4x4 Pose,Vector4 Color,Matrix4x4 GridPose,StageWorldGrid Grid,bool CastsShadow,bool VisibleToCamera,
     float Roughness,float Metallic,uint MeshRevision=0){
@@ -425,11 +427,11 @@ internal sealed partial class PortableScene {
             var Lighting=this.Indirect??=new();
             int Previous=Lighting.PacketRevision;
 #if CGE_BROWSER_ECS_PROFILING
-            long Started=global::CSharpGameEngine.Runtime.Browser.BrowserFrameProfile.StartTiming();
+            long Started=global::AIGameEngine.Runtime.Browser.BrowserFrameProfile.StartTiming();
 #endif
             Frame.UpdateIndirect(Lighting,Input);
 #if CGE_BROWSER_ECS_PROFILING
-            if(Started!=0){global::CSharpGameEngine.Runtime.Browser.BrowserFrameProfile.RecordSystem("PortableScene.UpdateIndirect",Started);}
+            if(Started!=0){global::AIGameEngine.Runtime.Browser.BrowserFrameProfile.RecordSystem("PortableScene.UpdateIndirect",Started);}
 #endif
             if(Lighting.PacketRevision!=Previous){this.IndirectLightRevision++;}
         }else if(this.Indirect!=null){

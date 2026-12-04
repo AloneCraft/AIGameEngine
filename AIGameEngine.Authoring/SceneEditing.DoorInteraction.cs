@@ -3,7 +3,7 @@ using System.Text.Json.Nodes;
 namespace AIGameEngine.Authoring;
 
 public static partial class SceneEditing {
-    private const string Gameplay="CSharpGameEngine.Components.Gameplay.";
+    private const string Gameplay="AIGameEngine.Runtime.Components.Gameplay.";
     public const string DoorSwitchType=Gameplay+"DoorSwitch";
     public const string SlidingDoorType=Gameplay+"SlidingDoor";
     public const string DoorExitType=Gameplay+"DoorExit";
@@ -34,7 +34,7 @@ public static partial class SceneEditing {
             TransformAt(0,.75m,2),Box(1.15m,1.25m,1.1m,true),
             Component(DoorExitType,new(){["TargetNodeId"]=DoorId}),
             Component(Gameplay+"InteractionHud",new()),
-            Component("CSharpGameEngine.Runtime.Windows.ScreenText",new(){["Size"]=25,["OffsetX"]=20,["OffsetY"]=24,["Visible"]=false})
+            Component("AIGameEngine.Runtime.Windows.ScreenText",new(){["Size"]=25,["OffsetX"]=20,["OffsetY"]=24,["Visible"]=false})
         ]);
         var Course=Node("Switch and door",[
             TransformAt(Right,Up,Forward)

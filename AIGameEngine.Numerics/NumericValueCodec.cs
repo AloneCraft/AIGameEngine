@@ -1,8 +1,8 @@
 using System.Buffers.Binary;
 using System.Numerics;
 using System.Globalization;
-using CSharpGameEngine.Contracts;
-namespace CSharpGameEngine.Numerics;
+using AIGameEngine.Contracts;
+namespace AIGameEngine.Numerics;
 /// <summary>有限の数値を内部の数値型に依存しない符号・整数部・2進小数部として保存する。</summary>
 public static class NumericValueCodec {
     private const int HeaderSize=9;

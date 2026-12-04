@@ -1,7 +1,7 @@
 using System.Collections.Immutable;
 using Microsoft.CodeAnalysis;
 
-namespace CSharpGameEngine.SceneAnalysis;
+namespace AIGameEngine.SceneModel;
 
 /// <summary>
 /// <c>IScene</c>を実装する1クラスの解析結果。<b>Source GeneratorとVSIXが共有する唯一のScene表現</b>

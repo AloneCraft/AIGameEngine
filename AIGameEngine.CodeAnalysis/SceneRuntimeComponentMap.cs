@@ -1,11 +1,11 @@
 using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Linq;
-using CSharpGameEngine.SceneAnalysis;
+using AIGameEngine.SceneModel;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
-namespace CSharpGameEngine.CodeAnalysis;
+namespace AIGameEngine.CodeAnalysis;
 
 /// <summary>
 /// <c>IRuntimeComponent&lt;TAuthored&gt;</c>の実装1件。作者Component型と、それに随伴して自動付与される

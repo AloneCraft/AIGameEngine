@@ -1,9 +1,9 @@
 using System.Collections.Immutable;
 using System.Text.Json;
-using CSharpGameEngine.Content;
-using CSharpGameEngine.Contracts;
-using CSharpGameEngine.Interchange;
-namespace CSharpGameEngine.ContentCompiler;
+using AIGameEngine.Engine.Content;
+using AIGameEngine.Contracts;
+using AIGameEngine.Cooking.Interchange;
+namespace AIGameEngine.Cge.Content;
 public sealed class ModelResourceClient(string CookToolPath,string ModulePath,string ProjectDirectory,string CacheDirectory) {
     private readonly ImportProcessRunner Runner=new(CookToolPath);
     private readonly string ModulePath=Path.GetFullPath(ModulePath);

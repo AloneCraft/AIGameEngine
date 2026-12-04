@@ -1,5 +1,5 @@
 using System.Numerics;
-namespace CSharpGameEngine.Rendering.Pipeline;
+namespace AIGameEngine.Engine.Rendering.Pipeline;
 /// <summary>指向性（太陽）シャドウのカスケード1つ（ADR-0069）。</summary>
 public readonly record struct DirectionalShadowCascade(
     Matrix4x4 ViewProjection,Vector3 Center,float Radius,float DepthRangeMeters,ShadowAtlasTile Tile,float NearDistance,float FarDistance);

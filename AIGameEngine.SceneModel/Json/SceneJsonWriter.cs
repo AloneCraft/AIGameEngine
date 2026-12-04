@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Text;
-namespace CSharpGameEngine.SceneAnalysis.Json;
+namespace AIGameEngine.SceneModel.Json;
 /// <summary>書き込む JSON 値。オブジェクトと配列は複数行またはインライン形式を選ぶ。</summary>
 internal sealed class SceneJsonOut {
     private SceneJsonOut(SceneJsonKind Kind,string?Text,List<KeyValuePair<string,SceneJsonOut>>?Properties,List<SceneJsonOut>?Items,bool Multiline){
@@ -139,7 +139,7 @@ internal static class SceneJsonNumbers {
     // 数値ポリシー（NUM001）における double の境界はこの2つのメソッドと、丸めと
     // 両ランタイムで正確な解析を行う SceneJsonDecimal。.NET Framework と .NET の書式化／解析は異なる。
 #if CGE_NUMERIC_ADAPTER
-    [CSharpGameEngine.Contracts.ExternalNumericAdapter]
+    [AIGameEngine.Contracts.ExternalNumericAdapter]
 #endif
     internal static string FormatSingle(float Value){
         if(float.IsNaN(Value)||float.IsInfinity(Value)){ throw new ArgumentOutOfRangeException(nameof(Value),"JSON numbers must be finite."); }
@@ -147,7 +147,7 @@ internal static class SceneJsonNumbers {
     }
     /// <summary>double の場合は15～17桁の最短テキストで元の値へ戻す。decimal の場合は小数桁を保った正確なテキスト（1.50 は1.50のまま）。.NET Framework には decimal 用の "R" 形式がない。</summary>
 #if CGE_NUMERIC_ADAPTER
-    [CSharpGameEngine.Contracts.ExternalNumericAdapter]
+    [AIGameEngine.Contracts.ExternalNumericAdapter]
 #endif
     internal static string FormatOther(IFormattable Value){
         if(Value is double Double&&!double.IsNaN(Double)&&!double.IsInfinity(Double)){

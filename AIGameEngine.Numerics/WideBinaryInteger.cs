@@ -1,7 +1,7 @@
 using System.Numerics;
 using System.Runtime.CompilerServices;
 
-namespace CSharpGameEngine.Numerics;
+namespace AIGameEngine.Numerics;
 
 /// <summary>binary32・binary64 の幾何判定を広い整数格子で行うための一時値。</summary>
 public struct WideBinaryInteger {

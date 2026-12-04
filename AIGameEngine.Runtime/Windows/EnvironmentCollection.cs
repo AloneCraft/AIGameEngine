@@ -1,8 +1,8 @@
-using CSharpGameEngine.Rendering;
-using CSharpGameEngine.Numerics;
+using AIGameEngine.Engine.Rendering;
+using AIGameEngine.Numerics;
 using System.Numerics;
-using CSharpGameEngine.Runtime.Lighting;
-namespace CSharpGameEngine.Runtime.Windows;
+using AIGameEngine.Runtime.Lighting;
+namespace AIGameEngine.Runtime.Windows;
 /// <summary>
 /// シーンの環境コンポーネントをフレームごとに収集する（ADR-0069）。プレゼンテーションシステムは存在する値を記録し、
 /// EngineHostが描画直前に一度だけレンダラー設定へ変換する。コンポーネントがない場合、レンダラーは従来の経路を維持する。
@@ -126,7 +126,7 @@ internal sealed class EnvironmentCollection {
             this.InvalidReason=nameof(LumenSettings);
             Lumen=null;
         }
-        var Shadows=this.DirectionalShadows is DirectionalShadowRendering Policy?new CSharpGameEngine.Rendering.DirectionalShadowSettings(Policy.Mode,Policy.PageBudget,Policy.Compare,Policy.SoftShadows,Policy.SourceAngularDiameterDegrees,Policy.MaximumSoftShadowRadiusMeters):(CSharpGameEngine.Rendering.DirectionalShadowSettings?)null;
+        var Shadows=this.DirectionalShadows is DirectionalShadowRendering Policy?new AIGameEngine.Engine.Rendering.DirectionalShadowSettings(Policy.Mode,Policy.PageBudget,Policy.Compare,Policy.SoftShadows,Policy.SourceAngularDiameterDegrees,Policy.MaximumSoftShadowRadiusMeters):(AIGameEngine.Engine.Rendering.DirectionalShadowSettings?)null;
         return new EnvironmentLightingSettings(Atmosphere,Sky,Fog,this.Exposure(),ToneMapperValue,Bloom,SunRadius,GlobalIllumination,AmbientOcclusion,Clouds,Sphere,DistanceField,Lumen,Shadows){
             VignetteIntensity=Post?.DisplayVignette()??0f,
         };

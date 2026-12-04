@@ -3,8 +3,8 @@ using Microsoft.UI.Xaml.Media;
 using AIGameEngine.Authoring;
 using AIGameEngine.Editor;
 using AIGameEngine.Studio;
-using CSharpGameEngine.Contracts;
-using CSharpGameEngine.Numerics;
+using AIGameEngine.Contracts;
+using AIGameEngine.Numerics;
 using Microsoft.UI.Xaml.Automation.Peers;
 using Microsoft.UI.Xaml.Automation.Provider;
 using System.Numerics;
@@ -149,7 +149,7 @@ internal sealed class TopDownSceneProbe(WorkspaceOptions Options,bool Creation=f
                 var Sound=Imported.Children.Single(Asset=>Asset.Kind==ImportedAsset.AudioKind);
                 const string DefaultSound="Audio.PlayLocal(Assets.Sounds.Land)";
                 if(!Script.Contains(DefaultSound,StringComparison.Ordinal)){throw new InvalidDataException("取得音の設定箇所が見つかりません。");}
-                Script=Script.Replace(DefaultSound,$"Audio.PlayLocal(new global::CSharpGameEngine.Authoring.SoundAsset(\"{Sound.AssetPath}\"))",StringComparison.Ordinal);
+                Script=Script.Replace(DefaultSound,$"Audio.PlayLocal(new global::AIGameEngine.Engine.Core.Authoring.SoundAsset(\"{Sound.AssetPath}\"))",StringComparison.Ordinal);
                 Console.WriteLine("取り込んだ取得音を C# の SoundAsset で設定しました: "+Sound.AssetPath);
             }
             Workspace.Save(Name,"Gameplay/Pickups.cs",Script,"new");
@@ -384,7 +384,7 @@ internal sealed class TopDownSceneProbe(WorkspaceOptions Options,bool Creation=f
         var Components=Root["components"]!.AsArray();
         var Children=Root["children"]!.AsArray();
         Components.Add(Component("TopDown_Pickup.PickupScore",new JsonObject()));
-        Components.Add(Component("CSharpGameEngine.Runtime.Windows.ScreenText",new JsonObject{
+        Components.Add(Component("AIGameEngine.Runtime.Windows.ScreenText",new JsonObject{
             ["Text"]="Score  0",["Size"]=44,["OffsetX"]=30,["OffsetY"]=24,["ColorR"]=1,["ColorG"]=0.85,["ColorB"]=0.32
         }));
         foreach(var (Name,R,F,Points,Slot) in new[]{("Copper Pickup",WithWall?2.079m:-4.4m,WithWall?8.9m:10.3m,10,1),("Gold Pickup",WithWall?2.079m:-5.5m,WithWall?11m:13.8m,25,2)}){
@@ -392,11 +392,11 @@ internal sealed class TopDownSceneProbe(WorkspaceOptions Options,bool Creation=f
                 ["id"]=Guid.NewGuid().ToString(),
                 ["name"]=Name,
                 ["components"]=new JsonArray(
-                    Component("CSharpGameEngine.Entities.Transform",new JsonObject{
+                    Component("AIGameEngine.Entities.Transform",new JsonObject{
                         ["Position"]=new JsonObject{["R"]=R,["U"]=0.95m,["F"]=F},
                         ["Scale"]=new JsonObject{["R"]=0.8m,["U"]=0.8m,["F"]=0.8m}
                     }),
-                    Component("CSharpGameEngine.Runtime.Windows.PrimitiveMesh",new JsonObject{["Type"]="Sphere"}),
+                    Component("AIGameEngine.Runtime.Windows.PrimitiveMesh",new JsonObject{["Type"]="Sphere"}),
                     Component("TopDown_Pickup.Pickup",new JsonObject{["Points"]=Points,["Slot"]=Slot})),
                 ["children"]=new JsonArray()
             });
@@ -404,15 +404,15 @@ internal sealed class TopDownSceneProbe(WorkspaceOptions Options,bool Creation=f
         Children.Add(new JsonObject{
             ["id"]=Guid.NewGuid().ToString(),["name"]="Courtyard NPC",
             ["components"]=new JsonArray(
-                Component("CSharpGameEngine.Entities.Transform",new JsonObject{
+                Component("AIGameEngine.Entities.Transform",new JsonObject{
                     ["Position"]=new JsonObject{["R"]=6,["U"]=0.96m,["F"]=10},
                     ["Scale"]=new JsonObject{["R"]=0.55m,["U"]=1.5m,["F"]=0.55m}
                 }),
-                Component("CSharpGameEngine.Runtime.Windows.PrimitiveMesh",new JsonObject{["Type"]="Box"}),
-                Component("CSharpGameEngine.Runtime.Character.CharacterMotion",new JsonObject{["CapsuleHalfHeight"]=0.96m}),
-                Component("CSharpGameEngine.Runtime.Character.CharacterMotionState",new JsonObject()),
-                Component("CSharpGameEngine.Runtime.Character.MoveIntent",new JsonObject()),
-                Component("CSharpGameEngine.Navigation.NavAgent",new JsonObject()),
+                Component("AIGameEngine.Runtime.Windows.PrimitiveMesh",new JsonObject{["Type"]="Box"}),
+                Component("AIGameEngine.Runtime.Character.CharacterMotion",new JsonObject{["CapsuleHalfHeight"]=0.96m}),
+                Component("AIGameEngine.Runtime.Character.CharacterMotionState",new JsonObject()),
+                Component("AIGameEngine.Runtime.Character.MoveIntent",new JsonObject()),
+                Component("AIGameEngine.Navigation.NavAgent",new JsonObject()),
                 Component("TopDown_Pickup.PickupNpcDestination",new JsonObject{
                     ["Position"]=new JsonObject{["R"]=10,["U"]=0,["F"]=13}
                 })),
@@ -432,7 +432,7 @@ internal sealed class TopDownSceneProbe(WorkspaceOptions Options,bool Creation=f
         var Scene=JsonNode.Parse(WithCollider)!;
         var Body=Scene["root"]!["children"]!.AsArray().OfType<JsonObject>().Single(Node=>(string?)Node["id"]==Id);
         Body["name"]="Joint Probe Body";
-        Body["components"]!.AsArray().Add(new JsonObject{["type"]="CSharpGameEngine.Runtime.Physics.RigidBody"});
+        Body["components"]!.AsArray().Add(new JsonObject{["type"]="AIGameEngine.Runtime.Physics.RigidBody"});
         Body["components"]![0]!["members"]!["Scale"]=new JsonObject{["R"]=1,["U"]=1,["F"]=1};
         Workspace.Save(Game,Before.Path,Scene.ToJsonString(),Before.Revision);
     }
@@ -502,7 +502,7 @@ internal sealed class TopDownSceneProbe(WorkspaceOptions Options,bool Creation=f
     internal static void CheckGizmo(){
         const string PreciseAxis="0.000000000123456789123456789";
         var Doc=new Document("Scenes/Gizmo.json",
-            """{"root":{"id":"box","components":[{"type":"CSharpGameEngine.Entities.Transform","members":{"Position":{"R":0,"U":""" +
+            """{"root":{"id":"box","components":[{"type":"AIGameEngine.Entities.Transform","members":{"Position":{"R":0,"U":""" +
             PreciseAxis + ""","F":3}}}]}}""","baseline");
         var Camera=new RenderPreviewCamera{Position=[0,2,-6],FovYRadians=2*MathF.Atan(.5f),NearZ=.04f};
         foreach(var Mode in new[]{"Position","Rotation","Scale"}){
@@ -562,7 +562,7 @@ internal sealed class TopDownSceneProbe(WorkspaceOptions Options,bool Creation=f
             ||MathF.Abs(MathF.IEEERemainder(Rotate.AppliedAngle*180/MathF.PI,10))>.01f){
             throw new InvalidDataException("一周を超えた回転の角度、扇またはスナップが無効です。");
         }
-        const string LightType="CSharpGameEngine.Runtime.Lighting.PointLight";
+        const string LightType="AIGameEngine.Runtime.Lighting.PointLight";
         var LightDoc=Doc with{Text=Doc.Text.Replace("}]}}",
             "},{\"type\":\""+LightType+"\",\"members\":{\"Range\":{\"Meters\":5}}}]}}",StringComparison.Ordinal)};
         var Light=new SceneGizmo(LightDoc,new DrawingSize(800,600),Camera);
@@ -582,14 +582,14 @@ internal sealed class TopDownSceneProbe(WorkspaceOptions Options,bool Creation=f
 
     private static void CheckSceneOrigin(){
         const string Source="""
-            {"root":{"id":"root","components":[{"type":"CSharpGameEngine.Entities.Transform","members":{
+            {"root":{"id":"root","components":[{"type":"AIGameEngine.Entities.Transform","members":{
               "Position":{"R":ROOT_R,"U":0,"F":0},"Scale":{"R":2,"U":2,"F":2}}}],"children":[
-              {"id":"left","components":[{"type":"CSharpGameEngine.Entities.Transform","members":{
+              {"id":"left","components":[{"type":"AIGameEngine.Entities.Transform","members":{
                 "Position":{"R":0.125,"F":2},"Scale":{"R":0.02,"U":0.02,"F":0.02}}},
-                {"type":"CSharpGameEngine.Runtime.Windows.PrimitiveMesh","members":{"Type":"Box"}}]},
-              {"id":"right","components":[{"type":"CSharpGameEngine.Entities.Transform","members":{
+                {"type":"AIGameEngine.Runtime.Windows.PrimitiveMesh","members":{"Type":"Box"}}]},
+              {"id":"right","components":[{"type":"AIGameEngine.Entities.Transform","members":{
                 "Position":{"R":0.375,"F":2},"Scale":{"R":0.02,"U":0.02,"F":0.02}}},
-                {"type":"CSharpGameEngine.Runtime.Windows.PrimitiveMesh","members":{"Type":"Box"}}]}
+                {"type":"AIGameEngine.Runtime.Windows.PrimitiveMesh","members":{"Type":"Box"}}]}
             ]}}
             """;
         const string FarAxis="9460730472580800.375";

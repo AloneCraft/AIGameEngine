@@ -1,6 +1,6 @@
 using System.Numerics;
 
-namespace CSharpGameEngine.Geometry;
+namespace AIGameEngine.Engine.Core.Geometry;
 
 /// <summary>メッシュ所有者のローカル座標系にある、有限の影響範囲を持つ発生源。</summary>
 public readonly record struct MetaballSource(Vector3 Center,float Radius,float Strength);

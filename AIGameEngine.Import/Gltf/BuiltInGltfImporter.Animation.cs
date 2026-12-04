@@ -1,9 +1,9 @@
 using System.Collections.Immutable;
 using System.Numerics;
-using CSharpGameEngine.Cooking;
-using CSharpGameEngine.Interchange;
+using AIGameEngine.Cooking;
+using AIGameEngine.Cooking.Interchange;
 using SharpGLTF.Schema2;
-namespace CSharpGameEngine.Import.Gltf;
+namespace AIGameEngine.Import.Gltf;
 public sealed partial class BuiltInGltfImporter {
     private static InterchangeInfluences?ReadInfluences(MeshPrimitive Primitive,int Count,IImportContext Context,string Source){
         if(Primitive.GetVertexAccessor("JOINTS_0") is null){ return null; }

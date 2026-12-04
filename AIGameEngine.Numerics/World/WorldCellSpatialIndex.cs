@@ -1,8 +1,8 @@
 using System.Buffers;
-using CSharpGameEngine.Contracts;
-using CSharpGameEngine.Numerics;
+using AIGameEngine.Contracts;
+using AIGameEngine.Numerics;
 
-namespace CSharpGameEngine.World;
+namespace AIGameEngine.Numerics.World;
 
 public readonly record struct WorldCellSelectionQuery(
     ReferenceFrameId Frame,

@@ -1,4 +1,4 @@
-namespace CSharpGameEngine.Entities;
+namespace AIGameEngine.Entities;
 
 /// <summary>
 /// 親子関係を表す汎用Component(Unity DOTSの<c>Unity.Transforms.Parent</c>と同じ位置づけ)。

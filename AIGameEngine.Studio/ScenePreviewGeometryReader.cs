@@ -1,10 +1,10 @@
 using System.Numerics;
 using System.Text.Json.Nodes;
 using AIGameEngine.Authoring;
-using CSharpGameEngine.Geometry;
-using CSharpGameEngine.Import.Gltf;
-using CSharpGameEngine.Numerics;
-using CSharpGameEngine.Rendering;
+using AIGameEngine.Engine.Core.Geometry;
+using AIGameEngine.Import.Gltf;
+using AIGameEngine.Numerics;
+using AIGameEngine.Engine.Rendering;
 
 namespace AIGameEngine.Studio;
 
@@ -52,23 +52,23 @@ internal sealed partial record ScenePreviewGeometry {
             var ExplicitSun=Solar!=null;
             foreach(var Component in Components){
                 var Members=Component["members"];
-                if((string?)Component["type"]=="CSharpGameEngine.Runtime.Lighting.SkyLight"){
+                if((string?)Component["type"]=="AIGameEngine.Runtime.Lighting.SkyLight"){
                     SkyIntensity=Math.Clamp((float?)Members?["Intensity"]??1,0,4);
                 }
-                if((string?)Component["type"]=="CSharpGameEngine.Runtime.Lighting.SkyAtmosphere"){
+                if((string?)Component["type"]=="AIGameEngine.Runtime.Lighting.SkyAtmosphere"){
                     var Rayleigh=new Vector3((float?)Members?["RayleighScatteringR"]??1,
                         (float?)Members?["RayleighScatteringG"]??1,(float?)Members?["RayleighScatteringB"]??1);
                     SkyTint=PreviewAtmosphere.SkyTint(Rayleigh);
                     AtmosphereRadiance=PreviewAtmosphere.Radiance(Rayleigh,
                         (float?)Members?["RayleighScatteringScale"]??.0331f,(float?)Members?["RayleighExponentialDistributionKm"]??8);
                 }
-                if((string?)Component["type"]=="CSharpGameEngine.Runtime.Lighting.PostProcessVolume"){
+                if((string?)Component["type"]=="AIGameEngine.Runtime.Lighting.PostProcessVolume"){
                     bool IsManual=Members?["ExposureMethod"]?.ToString() is null or "Manual";
                     ExposureScale=ExposureSettings.PreviewScale((float?)Members?["ExposureCompensation"]??0,
                         IsManual?((float?)Members?["MinEv100"]??0):null);
                     UseUnrealFilmic=((string?)Members?["ToneMapper"]??"UnrealFilmic")=="UnrealFilmic";
                 }
-                if((string?)Component["type"]=="CSharpGameEngine.Runtime.Lighting.ExponentialHeightFog"){
+                if((string?)Component["type"]=="AIGameEngine.Runtime.Lighting.ExponentialHeightFog"){
                     var Candidate=new PhysicalHeightFogSettings(((float?)Members?["FogDensity"]??.02f)*.1f,
                         ((float?)Members?["FogHeightFalloff"]??.2f)*.1f,(float?)Members?["FogHeight"]??0,
                         new Vector3((float?)Members?["InscatteringLuminanceR"]??0,(float?)Members?["InscatteringLuminanceG"]??0,
@@ -76,7 +76,7 @@ internal sealed partial record ScenePreviewGeometry {
                         (float?)Members?["SkyAtmosphereAmbientContributionScale"]??1,(float?)Members?["FogMaxOpacity"]??1);
                     if(Candidate.IsValid){HeightFog=Candidate;}
                 }
-                if((string?)Component["type"]=="CSharpGameEngine.Runtime.Lighting.VolumetricCloud"){
+                if((string?)Component["type"]=="AIGameEngine.Runtime.Lighting.VolumetricCloud"){
                     var Default=VolumetricCloudSettings.Unreal;
                     var Candidate=Default with {
                         LayerBottomAltitudeKm=Read("LayerBottomAltitudeKm",Default.LayerBottomAltitudeKm),
@@ -103,8 +103,8 @@ internal sealed partial record ScenePreviewGeometry {
                     float Read(string Key,float Fallback)=>(float?)Members?[Key]??Fallback;
                 }
                 if((!HasSun||ExplicitSun&&!HasExplicitSun)
-                    &&(string?)Component["type"]=="CSharpGameEngine.Runtime.Lighting.DirectionalLight"){
-                    if(Components.Any(C=>(string?)C["type"]=="CSharpGameEngine.Runtime.Lighting.LightVisibility"
+                    &&(string?)Component["type"]=="AIGameEngine.Runtime.Lighting.DirectionalLight"){
+                    if(Components.Any(C=>(string?)C["type"]=="AIGameEngine.Runtime.Lighting.LightVisibility"
                         &&(bool?)C["members"]?["Visible"]==false)){continue;}
                     var Direction=Vector3.TransformNormal(-Vector3.UnitZ,World);
                     if(ExplicitSun){
@@ -118,7 +118,7 @@ internal sealed partial record ScenePreviewGeometry {
                         // ランバート面から反射する放射輝度は、照度に拡散反射率を掛けて π で割る。
                         SunRadiance=new Vector3((float?)Color?["R"]??1,(float?)Color?["G"]??1,(float?)Color?["B"]??1)*
                             (MathF.Max(0,Lux)/MathF.PI);
-                        var Shadow=Components.FirstOrDefault(C=>(string?)C["type"]=="CSharpGameEngine.Runtime.Lighting.LightShadow");
+                        var Shadow=Components.FirstOrDefault(C=>(string?)C["type"]=="AIGameEngine.Runtime.Lighting.LightShadow");
                         ShadowBiasMeters=Shadow==null?null:MathF.Max(0,(float?)Shadow["members"]?["Bias"]?["Meters"]??.005f);
                         HasSun=true;
                         HasExplicitSun=ExplicitSun;
@@ -176,9 +176,9 @@ internal sealed partial record ScenePreviewGeometry {
                 if(Token.IsCancellationRequested){return;}
                 var Members=Component["members"];
                 switch((string?)Component["type"]){
-                    case "CSharpGameEngine.Runtime.Windows.StaticMesh":
-                    case "CSharpGameEngine.Runtime.Windows.SkeletalMesh":
-                    case "CSharpGameEngine.Runtime.Animation.SkeletalMesh":
+                    case "AIGameEngine.Runtime.Windows.StaticMesh":
+                    case "AIGameEngine.Runtime.Windows.SkeletalMesh":
+                    case "AIGameEngine.Runtime.Animation.SkeletalMesh":
                         if((string?)Members?["AssetPath"] is { Length:>0 } AssetPath&&ReadModel(AssetPath) is { } Model){
                             foreach(var Object in Model.Nodes){
                                 if(Token.IsCancellationRequested){return;}
@@ -190,17 +190,17 @@ internal sealed partial record ScenePreviewGeometry {
                             }
                         }
                         break;
-                    case "CSharpGameEngine.Runtime.Windows.PrimitiveMesh":
+                    case "AIGameEngine.Runtime.Windows.PrimitiveMesh":
                         if(PrimitiveMesh((string?)Members?["Type"]) is { } Primitive){
                             Add(Primitive.Positions,Primitive.Normals,Primitive.Indices,World,new(.6f),Index);
                         }
                         break;
-                    case "CSharpGameEngine.Runtime.Windows.MetaballSurface":
+                    case "AIGameEngine.Runtime.Windows.MetaballSurface":
                         var Sources=new List<MetaballSource>();
                         if(Node["children"] is JsonArray Emitters){
                             foreach(var Child in Emitters.OfType<JsonObject>()){
                                 var ChildComponents=ComponentsOf(Child);
-                                var Emitter=ChildComponents.FirstOrDefault(Value=>(string?)Value["type"]=="CSharpGameEngine.Runtime.Windows.MetaballEmitter");
+                                var Emitter=ChildComponents.FirstOrDefault(Value=>(string?)Value["type"]=="AIGameEngine.Runtime.Windows.MetaballEmitter");
                                 if(Emitter is null){continue;}
                                 var Settings=Emitter["members"];
                                 Sources.Add(new(Vector(TransformOf(ChildComponents)?["Position"],Vector3.Zero),
@@ -231,7 +231,7 @@ internal sealed partial record ScenePreviewGeometry {
         return Visit(Root).Distinct(StringComparer.Ordinal);
         static IEnumerable<string> Visit(JsonObject Node){
             foreach(var Component in ComponentsOf(Node)){
-                if((string?)Component["type"] is "CSharpGameEngine.Runtime.Windows.StaticMesh" or "CSharpGameEngine.Runtime.Windows.SkeletalMesh" or "CSharpGameEngine.Runtime.Animation.SkeletalMesh"
+                if((string?)Component["type"] is "AIGameEngine.Runtime.Windows.StaticMesh" or "AIGameEngine.Runtime.Windows.SkeletalMesh" or "AIGameEngine.Runtime.Animation.SkeletalMesh"
                     &&(string?)Component["members"]?["AssetPath"] is {Length:>0} Path){yield return Path;}
             }
             if(Node["children"] is JsonArray Children){
@@ -252,7 +252,7 @@ internal sealed partial record ScenePreviewGeometry {
     }
 
     private static JsonNode? TransformOf(JsonObject[] Components)=>
-        Components.FirstOrDefault(C=>(string?)C["type"]=="CSharpGameEngine.Entities.Transform")?["members"];
+        Components.FirstOrDefault(C=>(string?)C["type"]=="AIGameEngine.Entities.Transform")?["members"];
 
     private static Matrix4x4 WorldOf(JsonObject[] Components,Matrix4x4 Parent,bool IsRoot){
         var Transform=TransformOf(Components);

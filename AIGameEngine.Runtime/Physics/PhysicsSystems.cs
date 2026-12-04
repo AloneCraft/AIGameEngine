@@ -1,12 +1,12 @@
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Numerics;
-using CSharpGameEngine.Runtime.Windows;
+using AIGameEngine.Entities;
+using AIGameEngine.Numerics;
+using AIGameEngine.Runtime.Windows;
 
-namespace CSharpGameEngine.Runtime.Physics;
+namespace AIGameEngine.Runtime.Physics;
 
 /// <summary>階層付き静的ボックスとトリガーが共有する、参照フレーム内の形状。</summary>
 internal readonly record struct BoxColliderPose(Logical.Vector3 Center,LogicalQuaternion Rotation,Logical.Vector3 Half) {
-    internal static bool TryResolve(CSharpGameEngine.Entities.World World,Entity Volume,in Collider Collider,out BoxColliderPose Box){
+    internal static bool TryResolve(AIGameEngine.Entities.World World,Entity Volume,in Collider Collider,out BoxColliderPose Box){
         Box=default;
         if(Collider.Shape!=ColliderShape.Box||
             RuntimeWorldTransform.TryResolveWorld(Volume,World,out var Resolved)!=FixedTransformResolveStatus.Success||
@@ -106,7 +106,7 @@ internal struct PhysicsBodySync:ISystem {
     private static LogicalQuaternion ResolveRotation(Entity Entity,ref State State)=>
         State.World.TryGetComponent(Entity,out PhysicsRotation Rotation)?Rotation.Value:LogicalQuaternion.Identity;
 
-    private static bool IsIdentitySceneParent(Entity Body,Entity ParentEntity,ref CSharpGameEngine.Entities.World World){
+    private static bool IsIdentitySceneParent(Entity Body,Entity ParentEntity,ref AIGameEngine.Entities.World World){
         // シーンの入れ物だけを許す。座標を持つ親の子では物理の書き戻しをローカル位置として扱えない。
         var Scene=World.GetOwningScene(Body);
         return !Scene.IsNone&&World.GetSceneRoot(Scene)==ParentEntity

@@ -1,8 +1,8 @@
 using System.Numerics;
 using System.Runtime.InteropServices;
-using CSharpGameEngine.Rendering.Pipeline;
+using AIGameEngine.Engine.Rendering.Pipeline;
 
-namespace CSharpGameEngine.Runtime.Windows;
+namespace AIGameEngine.Runtime.Portable;
 
 internal sealed class PortableLocalShadowPages {
     internal const int Faces=StageLightSubmissions.MaxPointShadowProjections+StageLightSubmissions.MaxSpotShadowProjections;

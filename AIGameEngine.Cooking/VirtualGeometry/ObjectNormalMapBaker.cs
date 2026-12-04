@@ -1,6 +1,6 @@
 using System.Numerics;
-using CSharpGameEngine.Content.VirtualGeometry;
-namespace CSharpGameEngine.Cooking.VirtualGeometry;
+using AIGameEngine.Engine.Content.VirtualGeometry;
+namespace AIGameEngine.Cooking.VirtualGeometry;
 /// <summary>
 /// 物体の向きの法線マップを焼く（ADR-0100 決定 3、M0130 単位 6）。元の細かいメッシュの三角形を UV の上に塗り、頂点の法線をなめらかにつないだ向きを
 /// 物体の座標のまま書く（RGBA8、向きの各成分を 0〜1 に写す）。粗い塊も同じ UV を持つので、どの細かさの塊から引いても同じ陰影になる。

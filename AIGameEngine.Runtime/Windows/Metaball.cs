@@ -1,10 +1,14 @@
 using System.Numerics;
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Geometry;
-using CSharpGameEngine.Rendering;
-using CSharpGameEngine.Rendering.Server;
+using AIGameEngine.Entities;
+using AIGameEngine.Engine.Core.Geometry;
+using AIGameEngine.Engine.Rendering;
+using AIGameEngine.Numerics;
+using AIGameEngine.Engine.Rendering.Server;
+#if CGE_PLATFORM_ANDROID || CGE_PLATFORM_BROWSER
+using AIGameEngine.Runtime.Portable;
+#endif
 
-namespace CSharpGameEngine.Runtime.Windows;
+namespace AIGameEngine.Runtime.Windows;
 
 /// <summary>直接の子にある MetaballEmitter の場を一枚の動的なメッシュとして表示する。</summary>
 [SceneComponentOrder(SceneComponentCategory.Rendering,2)]
@@ -64,7 +68,7 @@ internal sealed class MetaballDrawing {
     private int Material=-1;
 #endif
 
-    internal void Begin(EngineHost Host,CSharpGameEngine.Entities.World World){
+    internal void Begin(EngineHost Host,AIGameEngine.Entities.World World){
         if(!ReferenceEquals(this.Renderer,Host.Renderer)){
             this.Renderer=Host.Renderer;
 #if !CGE_PLATFORM_ANDROID && !CGE_PLATFORM_BROWSER

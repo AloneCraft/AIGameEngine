@@ -1,7 +1,8 @@
 using System.Numerics;
-using CSharpGameEngine.Rendering;
+using AIGameEngine.Engine.Rendering;
+using AIGameEngine.Numerics;
 
-namespace CSharpGameEngine.Entities.Tests;
+namespace AIGameEngine.Entities.Tests;
 
 public sealed class VirtualShadowMovementSpec {
     [Fact]

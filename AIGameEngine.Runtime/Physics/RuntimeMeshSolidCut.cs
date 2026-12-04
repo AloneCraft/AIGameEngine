@@ -1,4 +1,4 @@
-namespace CSharpGameEngine.Runtime.Physics;
+namespace AIGameEngine.Runtime.Physics;
 
 /// <summary>切断平面の両側に残った、外面と衝突形状を持つ連結した破片。</summary>
 public sealed record MeshSolidCut(IReadOnlyList<PlaneCutPiece> Negative,IReadOnlyList<PlaneCutPiece> Positive,int SectionCount) {

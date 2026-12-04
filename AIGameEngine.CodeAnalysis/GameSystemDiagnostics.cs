@@ -1,10 +1,10 @@
 using Microsoft.CodeAnalysis;
 
-namespace CSharpGameEngine.CodeAnalysis;
+namespace AIGameEngine.CodeAnalysis;
 
 /// <summary>
 /// GameSystemGeneratorが発行する診断の定義。診断IDは<c>SYSGEN###</c>(3桁ゼロ埋め)、カテゴリは
-/// <c>CSharpGameEngine.Entities.CodeGen</c>。ルートのTreatWarningsAsErrors=trueによりSeverityに
+/// <c>AIGameEngine.Entities.CodeGen</c>。ルートのTreatWarningsAsErrors=trueによりSeverityに
 /// 関わらずビルドは失敗するため、意図を明確にする目的ですべてErrorとして宣言する(既存規約)。
 /// ADR-0033の全面移行に伴い、属性ベースだった旧SYSGEN001〜020は破棄し、構造的推論ベースの
 /// 新しい規則へ全面的に振り直した。

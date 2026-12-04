@@ -1,7 +1,7 @@
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Numerics;
-using CSharpGameEngine.Runtime.Character;
-namespace CSharpGameEngine.Navigation;
+using AIGameEngine.Entities;
+using AIGameEngine.Numerics;
+using AIGameEngine.Runtime.Character;
+namespace AIGameEngine.Navigation;
 /// <summary>
 /// <see cref="NavMeshBounds"/>を持つ Entity が現れたら、そのナビメッシュを読む(1 度だけ)。読めなければ理由を標準エラーへ 1 回出し、
 /// <see cref="NavMeshBoundsRuntime.Problem"/>に残す。そのとき歩く者は従来どおり直線で歩く。

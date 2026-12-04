@@ -1,10 +1,10 @@
 using System.Numerics;
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Numerics;
-using CSharpGameEngine.Runtime.Animation;
-using CSharpGameEngine.Runtime.Physics;
-using CSharpGameEngine.Runtime.Windows;
-namespace CSharpGameEngine.Runtime.Character;
+using AIGameEngine.Entities;
+using AIGameEngine.Numerics;
+using AIGameEngine.Runtime.Animation;
+using AIGameEngine.Runtime.Physics;
+using AIGameEngine.Runtime.Windows;
+namespace AIGameEngine.Runtime.Character;
 /// <summary>
 /// キャラクターの足を地面へ合わせる（CR_Mannequin_FootIK、ADR-0078/M0107、<see cref="FootIk"/>を参照）。
 /// 移動姿勢の作成後、パレットをレンダラーへ渡す前に実行する。物理ワールドで両足下の地面をトレースし、オフセットを平滑化して姿勢を編集し、

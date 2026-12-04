@@ -1,10 +1,10 @@
 using System.Collections.Immutable;
 using System.Security.Cryptography;
 using System.Text.Json;
-using CSharpGameEngine.Contracts;
-using CSharpGameEngine.Cooking;
-using CSharpGameEngine.Interchange;
-namespace CSharpGameEngine.ContentCompiler;
+using AIGameEngine.Contracts;
+using AIGameEngine.Cooking;
+using AIGameEngine.Cooking.Interchange;
+namespace AIGameEngine.Cge.Content;
 public sealed record ModelSourceImportResult(InterchangeDocument?Document,ImmutableArray<ImportDiagnostic>Diagnostics,bool Reused,Hash256 SourceHash);
 internal sealed record ImportCacheEntry(string Importer,string ModuleHash,string OptionsHash,string Fingerprint,string IrHash,string[]ReadSet,ImportDiagnostic[]Diagnostics);
 public sealed class ModelImportClient(string CookToolPath,string CacheDirectory) {

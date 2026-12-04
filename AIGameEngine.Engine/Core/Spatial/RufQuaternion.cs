@@ -1,6 +1,6 @@
 using System.Numerics;
 
-namespace CSharpGameEngine.Spatial.Abstractions;
+namespace AIGameEngine.Engine.Core.Spatial;
 
 /// <summary>
 /// <see cref="RufVector"/> 値の回転。Axis-angle、合成、LookRotation は (R, U, F) の成分 3 つに直接定義し、クォータニオン計算の目的上、内部の右手系基底として扱う。どの <see cref="ICoordinateConvention"/> が宣言する左右系からも意図的に独立させる (回転の計算と座標系の左右系を分離する理由は Docs/Specifications/Spatial-RUF.md の「Quaternion仕様」を参照。左右系が影響するのは、ベクトルの R/U/F の値を物理 X/Y/Z へ対応付ける方法だけであり、RUF 空間内で回転を合成する方法には影響しない)。

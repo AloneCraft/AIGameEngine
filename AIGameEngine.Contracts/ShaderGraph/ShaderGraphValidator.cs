@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-namespace CSharpGameEngine.ShaderGraph;
+namespace AIGameEngine.Contracts.ShaderGraph;
 public static class ShaderGraphValidator {
     public static ShaderGraphValidationResult Validate(ShaderGraphDocument Document) {
         var Result = new ShaderGraphValidationResult();

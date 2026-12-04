@@ -104,11 +104,11 @@ public sealed partial class StudioPage {
     private HashSet<string> EffectiveTypes(JsonObject? node,bool hasParent){
         var types=(node?["components"] as JsonArray??[]).OfType<JsonObject>().Select(c=>(string)c["type"]!).ToHashSet(StringComparer.Ordinal);
         if(node==null){return types;}
-        if(types.Count==0){types.Add("CSharpGameEngine.Entities.SceneNodeTag");}
+        if(types.Count==0){types.Add("AIGameEngine.Entities.SceneNodeTag");}
         foreach(var pair in this.SystemUsageIndex?.Elements("companion")??[]){
             if(types.Contains(((string)pair.Attribute("authored")!).Replace("global::",""))){types.Add(((string)pair.Attribute("runtime")!).Replace("global::",""));}
         }
-        if(hasParent){types.Add("CSharpGameEngine.Entities.Parent");}
+        if(hasParent){types.Add("AIGameEngine.Entities.Parent");}
         return types;
     }
 

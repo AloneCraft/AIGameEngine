@@ -1,4 +1,4 @@
-namespace CSharpGameEngine.Runtime.Simulation;
+namespace AIGameEngine.Runtime.Simulation;
 
 public readonly record struct SimulationDomainId(uint Value):IComparable<SimulationDomainId> {
     public int CompareTo(SimulationDomainId Other)=>this.Value.CompareTo(Other.Value);

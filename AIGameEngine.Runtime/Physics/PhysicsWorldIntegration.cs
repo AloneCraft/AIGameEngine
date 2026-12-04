@@ -1,8 +1,8 @@
-using CSharpGameEngine.Contracts;
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.World;
+using AIGameEngine.Contracts;
+using AIGameEngine.Entities;
+using AIGameEngine.Numerics.World;
 
-namespace CSharpGameEngine.Runtime.Physics;
+namespace AIGameEngine.Runtime.Physics;
 
 /// <summary>ホストが所有するソルバー状態。参照座標枠の領域1つにつき1つ。</summary>
 internal sealed partial class PhysicsDomainRuntime:IDisposable {
@@ -31,7 +31,7 @@ internal sealed partial class PhysicsDomainRuntime:IDisposable {
     internal bool IsManagedTerrain(Entity Entity)=>this.ManagedTerrain.Contains(Entity);
 
     internal bool TryLoadCache(
-        Stream Input,in CSharpGameEngine.Runtime.Simulation.SimulationCacheIdentity Identity,
+        Stream Input,in AIGameEngine.Runtime.Simulation.SimulationCacheIdentity Identity,
         bool AllowRealtimeHandoff,out string Error){
         ObjectDisposedException.ThrowIf(this.Disposed,this);
         if(!PhysicsCachePlayer.TryLoad(Input,Identity,AllowRealtimeHandoff,out PhysicsCachePlayer? Candidate,out Error)){ return false; }
@@ -72,7 +72,7 @@ internal sealed partial class PhysicsDomainRuntime:IDisposable {
         this.BeginDistanceJointSynchronization();
     }
 
-    internal static ulong ResolveStableId(Entity Entity,CSharpGameEngine.Entities.World EcsWorld){
+    internal static ulong ResolveStableId(Entity Entity,AIGameEngine.Entities.World EcsWorld){
         if(EcsWorld.TryGetComponent(Entity,out PhysicsStableId StableId)&&StableId.Value!=0){ return StableId.Value; }
         var Persistent=EcsWorld.GetPersistentEntityId(Entity);
         if(Persistent.IsValid){

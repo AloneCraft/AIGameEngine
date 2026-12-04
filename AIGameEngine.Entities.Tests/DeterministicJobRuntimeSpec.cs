@@ -1,6 +1,6 @@
-using CSharpGameEngine.Core;
+using AIGameEngine.Contracts;
 
-namespace CSharpGameEngine.Entities.Tests;
+namespace AIGameEngine.Entities.Tests;
 
 public sealed class DeterministicJobRuntimeSpec {
     private static readonly StableId SystemId=StableId.Parse("4a7578ca-9d2e-5935-9378-e0c927435720");

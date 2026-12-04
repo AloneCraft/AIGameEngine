@@ -1,7 +1,8 @@
-using CSharpGameEngine.Rendering;
-using CSharpGameEngine.Contracts;
-using CSharpGameEngine.Entities;
-namespace CSharpGameEngine.Runtime.Lighting;
+using AIGameEngine.Engine.Rendering;
+using AIGameEngine.Numerics;
+using AIGameEngine.Contracts;
+using AIGameEngine.Entities;
+namespace AIGameEngine.Runtime.Lighting;
 public enum SunControlMode { Manual, Geographic }
 
 [SceneComponentOrder(SceneComponentCategory.LightingEnvironment,11)]
@@ -31,7 +32,7 @@ public struct SunPosition() {
 /// <summary>ディレクショナルシャドウのバックエンド方針。各ライトが要求する影は引き続きLightShadowが所有する。</summary>
 [SceneComponentOrder(SceneComponentCategory.LightingEnvironment,70)]
 public struct DirectionalShadowRendering() {
-    public CSharpGameEngine.Rendering.DirectionalShadowMode Mode=CSharpGameEngine.Rendering.DirectionalShadowMode.Cascaded;
+    public AIGameEngine.Engine.Rendering.DirectionalShadowMode Mode=AIGameEngine.Engine.Rendering.DirectionalShadowMode.Cascaded;
     public int PageBudget=1024;
     public bool Compare=false;
     public bool SoftShadows=false;

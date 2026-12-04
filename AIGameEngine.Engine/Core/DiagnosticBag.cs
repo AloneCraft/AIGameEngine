@@ -1,6 +1,6 @@
 using System.Collections;
 
-namespace CSharpGameEngine.Core;
+namespace AIGameEngine.Engine.Core;
 
 public sealed class DiagnosticBag:IReadOnlyCollection<Diagnostic>{
     private List<Diagnostic>?Items;

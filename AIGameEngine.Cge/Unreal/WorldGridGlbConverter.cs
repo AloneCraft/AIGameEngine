@@ -2,10 +2,10 @@ using System.Numerics;
 using System.Runtime.InteropServices;
 using System.Text.Json;
 using System.Text.Json.Nodes;
-using CSharpGameEngine.Import.Gltf;
+using AIGameEngine.Import.Gltf;
 using SharpGLTF.Memory;
 using SharpGLTF.Schema2;
-namespace CSharpGameEngine.Unreal.SceneImporter;
+namespace AIGameEngine.Cge.Unreal;
 /// <summary>
 /// UnrealのM_PrototypeGrid系マテリアルを使う描画資産glbを、ワールド空間の手続き的グリッドへ書き換える(M0098)。
 /// UEのグリッドはワールド座標へ投影した繰り返しテクスチャで、glTF書き出しの1024px焼き付けでは

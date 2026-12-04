@@ -1,4 +1,4 @@
-namespace CSharpGameEngine.FontBaker;
+namespace AIGameEngine.Cge.FontBaker;
 
 /// <summary>
 /// 正確なユークリッド距離変換 (Felzenszwalb と Huttenlocher, "Distance Transforms of Sampled Functions")。行と列を 2 回線形走査し、そこから符号付き距離場を構築する。

@@ -1,5 +1,5 @@
 using System.Text;
-namespace CSharpGameEngine.Unreal.SceneImporter;
+namespace AIGameEngine.Cge.Unreal;
 /// <summary>
 /// T3Dから、Blueprintの処理を読める疑似コードにする(ADR-0078/M0102)。グラフごとに、入口(イベント・入力・関数の入口)から
 /// 実行ピン(exec)をたどって文を並べ、データのピンは、つながった純粋なノード(実行ピンの無いノード)を式として展開する。

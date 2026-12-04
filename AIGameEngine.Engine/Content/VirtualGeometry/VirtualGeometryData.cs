@@ -1,5 +1,5 @@
 using System.Numerics;
-namespace CSharpGameEngine.Content.VirtualGeometry;
+namespace AIGameEngine.Engine.Content.VirtualGeometry;
 /// <summary>仮想ジオメトリの頂点 1 つ(メッシュの中の座標)。</summary>
 public readonly record struct VirtualGeometryVertex(Vector3 Position,Vector3 Normal,Vector4 Tangent,Vector2 Uv);
 /// <summary>

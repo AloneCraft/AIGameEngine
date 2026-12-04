@@ -1,9 +1,9 @@
-using CSharpGameEngine.Contracts;
-using CSharpGameEngine.Numerics;
-using CSharpGameEngine.World;
-using Orbit=CSharpGameEngine.Runtime.Physics.Physics<CSharpGameEngine.Numerics.LogicalScalar>;
+using AIGameEngine.Contracts;
+using AIGameEngine.Numerics;
+using AIGameEngine.Numerics.World;
+using Orbit=AIGameEngine.Runtime.Physics.Physics<AIGameEngine.Numerics.LogicalScalar>;
 
-namespace CSharpGameEngine.Runtime.Physics;
+namespace AIGameEngine.Runtime.Physics;
 
 public readonly record struct OrbitalFrameSample(Logical.Vector3 Position,Logical.Vector3 Velocity,Logical.Vector3 Acceleration);
 public readonly record struct OrbitalFrameBinding(ReferenceFrameId Frame,int BodyIndex);

@@ -6,7 +6,7 @@ using System.Linq;
 using System.Text;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
-namespace CSharpGameEngine.SceneAnalysis.Json;
+namespace AIGameEngine.SceneModel.Json;
 /// <summary>Scene ドキュメント内で見つかった問題1つ。テキスト上の文字オフセットで位置を示す。</summary>
 internal readonly struct SceneJsonProblem {
     internal SceneJsonProblem(DiagnosticDescriptor Descriptor,int Start,int End,params object[]Arguments){
@@ -224,7 +224,7 @@ internal static class SceneJsonSceneAnalyzer {
         return new SceneJsonScene(Namespace,ClassName,StartupOrder,Root,Problems.ToImmutableArray(),DocumentVersion,Angles.Values.ToImmutableArray(),
             Angles.KeyRenames.ToImmutableArray());
     }
-    internal const string DataAssetAttributeMetadataName="CSharpGameEngine.Authoring.DataAssetAttribute";
+    internal const string DataAssetAttributeMetadataName="AIGameEngine.Engine.Core.Authoring.DataAssetAttribute";
     private static readonly string[]DataAssetKeys=["$schema","schemaVersion","type","members"];
     /// <summary>
     /// データアセットドキュメント（<c>*.cgeasset</c>、ADR-0079）を読み込む。<c>[DataAsset]</c> 型の値を1つ、Scene コンポーネントと同じ形式（
@@ -617,10 +617,10 @@ internal static class SceneJsonSceneAnalyzer {
         }
         // 回転数の角度をメンバーの単位に変換すると、float で表せる値でもその単位では表せないことがある（度数への変換で1e37回転など）。
         // 無限大をリテラルとして書式化すると例外になり、アナライザー全体とジェネレーターが失敗していた（CS8785）。
-        if(Type.SpecialType!=SpecialType.System_Double&&SceneTypePredicates.ToFullyQualifiedName(Type)!="global::CSharpGameEngine.Numerics.LogicalScalar"&&Unit is not null&&Angles.Turns&&NumberIn(Value,Angles,Unit) is { }Converted&&(float.IsInfinity(Converted)||float.IsNaN(Converted))){
+        if(Type.SpecialType!=SpecialType.System_Double&&SceneTypePredicates.ToFullyQualifiedName(Type)!="global::AIGameEngine.Numerics.LogicalScalar"&&Unit is not null&&Angles.Turns&&NumberIn(Value,Angles,Unit) is { }Converted&&(float.IsInfinity(Converted)||float.IsNaN(Converted))){
             return Mismatch($"the angle is beyond the range of float in {(Unit==SceneAngleUnit.Radians?"radians":"degrees")}");
         }
-        if(Value.Kind==SceneJsonKind.Number&&SceneTypePredicates.ToFullyQualifiedName(Type)=="global::CSharpGameEngine.Numerics.LogicalScalar"){
+        if(Value.Kind==SceneJsonKind.Number&&SceneTypePredicates.ToFullyQualifiedName(Type)=="global::AIGameEngine.Numerics.LogicalScalar"){
             if(Unit is { }FixedUnit){
                 Angles.Values.Add(new SceneJsonAngleValue(Value.Start,Value.End,Value.Text!,FixedUnit,Type));
 #if CGE_SCENE_UPGRADE
@@ -693,7 +693,7 @@ internal static class SceneJsonSceneAnalyzer {
         return SceneJsonNumbers.FormatSingle(SceneJsonAngles.FromTurns(Value.Text!,AngleUnit));
     }
 #if CGE_NUMERIC_ADAPTER
-    [CSharpGameEngine.Contracts.ExternalNumericAdapter]
+    [AIGameEngine.Contracts.ExternalNumericAdapter]
 #endif
     private static string DoubleLiteral(ITypeSymbol Type,SceneJsonValue Value,AngleReading Angles,SceneAngleUnit?Unit,Func<string,string>Mismatch){
         if(Unit is not { }AngleUnit||Value.Kind!=SceneJsonKind.Number){ return RealLiteral(Value.Text??string.Empty,Value,"d",Mismatch); }

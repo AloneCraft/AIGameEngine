@@ -1,6 +1,6 @@
 using System.Numerics;
-using CSharpGameEngine.Lighting;
-namespace CSharpGameEngine.Rendering;
+using AIGameEngine.Contracts.Lighting;
+namespace AIGameEngine.Engine.Rendering;
 internal static class LightSubmissionValidation {
     internal static bool Finite(Vector3 Value)=>float.IsFinite(Value.X)&&float.IsFinite(Value.Y)&&float.IsFinite(Value.Z);
     internal static bool Direction(Vector3 Value)=>Finite(Value)&&float.IsFinite(Value.LengthSquared())&&Value.LengthSquared()>1e-12f;

@@ -1,6 +1,6 @@
 using System.Numerics;
 
-namespace CSharpGameEngine.Rendering;
+namespace AIGameEngine.Engine.Rendering;
 
 public readonly record struct SolarAngles(float AzimuthDegrees,float ElevationDegrees) {
     public bool IsValid=>float.IsFinite(this.AzimuthDegrees)&&this.ElevationDegrees is >= -90 and <= 90;

@@ -5,8 +5,9 @@ using System.Text.Json.Nodes;
 using AIGameEngine.Authoring;
 using AIGameEngine.Editor;
 using AIGameEngine.Studio;
-using CSharpGameEngine.Contracts;
-using CSharpGameEngine.Rendering;
+using AIGameEngine.Contracts;
+using AIGameEngine.Engine.Rendering;
+using AIGameEngine.Numerics;
 
 internal static class SunAndPlaneProbe {
     internal static void Run(){
@@ -20,8 +21,8 @@ internal static class SunAndPlaneProbe {
         Require(!SolarPosition.TryCalculate(2026,2,29,12,0,0,0,0,out _),"実在しない日付");
         var Doc=new Document("Scenes/SunAndPlane.json","""
             {"root":{"id":"box","name":"Box","components":[
-            {"type":"CSharpGameEngine.Entities.Transform","members":{"Position":{"R":0,"U":0,"F":0},"Scale":{"R":2,"U":1,"F":4}}},
-            {"type":"CSharpGameEngine.Runtime.Windows.PrimitiveMesh","members":{"Type":"Box"}}],"children":[]}}
+            {"type":"AIGameEngine.Entities.Transform","members":{"Position":{"R":0,"U":0,"F":0},"Scale":{"R":2,"U":1,"F":4}}},
+            {"type":"AIGameEngine.Runtime.Windows.PrimitiveMesh","members":{"Type":"Box"}}],"children":[]}}
             ""","baseline");
         var (Text,Id)=SceneEditing.AddSunAndSky(Doc);
         var Setup=Doc with { Text=Text };

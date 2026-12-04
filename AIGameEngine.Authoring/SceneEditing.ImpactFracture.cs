@@ -4,9 +4,9 @@ using System.Text.Json.Nodes;
 namespace AIGameEngine.Authoring;
 
 public static partial class SceneEditing {
-    public const string ImpactFractureType="CSharpGameEngine.Destruction.ImpactFracture";
+    public const string ImpactFractureType="AIGameEngine.Destruction.ImpactFracture";
     public const int MaximumImpactBreakDepth=3;
-    private const string PrimitiveMeshType="CSharpGameEngine.Runtime.Windows.PrimitiveMesh";
+    private const string PrimitiveMeshType="AIGameEngine.Runtime.Windows.PrimitiveMesh";
 
     public static bool CanAddImpactFracture(JsonObject Node,JsonObject Root)=>
         !ReadComponents(Root).Any(Part=>(string?)Part["type"]==TransformType)&&CanAddImpactFracture(Node,ReadComponents(Node));
@@ -41,7 +41,7 @@ public static partial class SceneEditing {
 
     private static bool CanAddImpactFracture(JsonObject Node,JsonObject[] Components){
         if(Node["children"] is JsonArray {Count:>0}||Components.Any(C=>(string?)C["type"] is
-            ImpactFractureType or "CSharpGameEngine.Destruction.Destructible" or "CSharpGameEngine.Runtime.Physics.RigidBody")){
+            ImpactFractureType or "AIGameEngine.Destruction.Destructible" or "AIGameEngine.Runtime.Physics.RigidBody")){
             return false;
         }
         JsonObject? Part(string Type)=>Components.FirstOrDefault(C=>(string?)C["type"]==Type);

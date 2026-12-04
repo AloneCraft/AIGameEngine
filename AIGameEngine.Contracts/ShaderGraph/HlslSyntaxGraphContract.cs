@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-namespace CSharpGameEngine.ShaderGraph;
+namespace AIGameEngine.Contracts.ShaderGraph;
 public static class HlslSyntaxGraphContract {
     public const string NodeTypePrefix="Hlsl.Syntax.";
     public const string SchemaVersionArgument="SchemaVersion";

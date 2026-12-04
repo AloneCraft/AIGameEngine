@@ -1,6 +1,6 @@
 using System.Numerics;
 using System.Runtime.CompilerServices;
-using CSharpGameEngine.ShaderArtifacts;
+using AIGameEngine.Contracts.ShaderArtifacts;
 using TerraFX.Interop.DirectX;
 using TerraFX.Interop.Windows;
 using static TerraFX.Interop.DirectX.D3D12_HEAP_FLAGS;
@@ -11,7 +11,7 @@ using static TerraFX.Interop.DirectX.D3D12_ROOT_PARAMETER_TYPE;
 using static TerraFX.Interop.DirectX.D3D12_SHADER_VISIBILITY;
 using static TerraFX.Interop.DirectX.DirectX;
 using static TerraFX.Interop.Windows.Windows;
-namespace CSharpGameEngine.Graphics.D3D12;
+namespace AIGameEngine.Windows.Graphics;
 /// <summary>
 /// GPUで実行する線形ブレンドスキニング（ADR-0066）。スキニングメッシュごとにレスト頂点（Stageのアップロードヒープ頂点バッファ）を保持し、
 /// 影響度バッファとスキニング済み頂点バッファをデフォルトヒープに作る。Skinning.hlslが各フレームの先頭で最新パレットを使って頂点を書き換え、

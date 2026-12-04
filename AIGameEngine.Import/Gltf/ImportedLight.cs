@@ -1,5 +1,5 @@
-using CSharpGameEngine.Lighting;
-namespace CSharpGameEngine.Import.Gltf;
+using AIGameEngine.Contracts.Lighting;
+namespace AIGameEngine.Import.Gltf;
 /// <summary>インポートした発光。姿勢は所有するシーンノードが持つ。</summary>
 public abstract record ImportedLight(LinearLightColor Color);
 public sealed record ImportedDirectionalLight(LinearLightColor Color,Illuminance Illuminance):ImportedLight(Color);

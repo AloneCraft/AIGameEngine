@@ -1,7 +1,7 @@
 using System.Collections.Immutable;
 using System.Text;
 using System.Text.Json;
-namespace CSharpGameEngine.Content.Models;
+namespace AIGameEngine.Engine.Content.Models;
 public static class ModelClipOrder {
     public const string Schema="cge.animation-order/1";
     public static ModelRuntimeBlock Create(IEnumerable<string>Names){

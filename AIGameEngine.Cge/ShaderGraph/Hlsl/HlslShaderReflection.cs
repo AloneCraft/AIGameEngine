@@ -3,7 +3,7 @@ using TerraFX.Interop.DirectX;
 using TerraFX.Interop.Windows;
 using static TerraFX.Interop.DirectX.DirectX;
 using static TerraFX.Interop.Windows.Windows;
-namespace CSharpGameEngine.Compiler.Hlsl;
+namespace AIGameEngine.Cge.ShaderGraph.Hlsl;
 public sealed record HlslVariableLayout(string Name,uint Offset,uint Size,string Class,string Type,uint Rows,uint Columns,uint Elements);
 public sealed record HlslConstantBufferLayout(string Name,uint Size,IReadOnlyList<HlslVariableLayout>Variables);
 /// <summary>L7 のコンパイラーリフレクションを読み取る。ランタイムアセンブリからこのコードを読み込むことはない。</summary>

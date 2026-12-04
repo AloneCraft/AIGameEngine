@@ -6,8 +6,8 @@ internal sealed partial record ScenePreviewGeometry(float[] Vertices,string[] No
     Vector3 TowardLight,Vector3 SunRadiance,Vector3 SkyRadiance,float? ShadowBiasMeters,Vector3? AtmosphereRadiance,
     bool UseUnrealFilmic) {
     internal const int VertexStride=23;
-    internal CSharpGameEngine.Rendering.PhysicalHeightFogSettings? HeightFog { get; init; }
-    internal CSharpGameEngine.Rendering.VolumetricCloudSettings? Clouds { get; init; }
+    internal AIGameEngine.Engine.Rendering.PhysicalHeightFogSettings? HeightFog { get; init; }
+    internal AIGameEngine.Engine.Rendering.VolumetricCloudSettings? Clouds { get; init; }
     internal Vector2 CloudWind { get; init; }
     internal float Exposure { get; init; }=1;
     internal bool ExplicitSun { get; init; }

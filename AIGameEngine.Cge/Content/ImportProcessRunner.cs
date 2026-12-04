@@ -1,5 +1,5 @@
 using System.Diagnostics;
-namespace CSharpGameEngine.ContentCompiler;
+namespace AIGameEngine.Cge.Content;
 public sealed record ImportProcessOutput(int ExitCode,string Output,string Error);
 /// <summary>このホストが起動したプロセスのみを所有する。プロバイダーのアセンブリをこのホストへ読み込むことはない。</summary>
 public sealed class ImportProcessRunner(string CookToolPath) {

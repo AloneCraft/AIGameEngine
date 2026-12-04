@@ -1,6 +1,6 @@
 using System.Numerics;
-using CSharpGameEngine.Rendering.Streaming;
-namespace CSharpGameEngine.Rendering;
+using AIGameEngine.Engine.Rendering.Streaming;
+namespace AIGameEngine.Engine.Rendering;
 /// <summary>
 /// 仮想シャドウの格子を世界に固定するための位置（ADR-0100 決定 5、M0132）。世界を <see cref="CellSizeMeters"/> の区画に分け、区画の番号と、
 /// 描画空間の原点が区画の角からどれだけ離れているか（<see cref="DrawingOriginOffset"/>）を持つ。実行時は描画空間の原点がカメラなので、

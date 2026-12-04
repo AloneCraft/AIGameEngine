@@ -1,5 +1,5 @@
 using System.Numerics;
-namespace CSharpGameEngine.Content.Models;
+namespace AIGameEngine.Engine.Content.Models;
 internal static class ModelDataValidation {
     internal static void Validate(object Value){
         switch(Value){

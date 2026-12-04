@@ -1,9 +1,9 @@
 using System.Text.Json;
-using CSharpGameEngine.Contracts;
-using CSharpGameEngine.Graphics.D3D12;
-using CSharpGameEngine.Platform.Windows;
-using CSharpGameEngine.Rendering;
-namespace CSharpGameEngine.EditorPreview.Host;
+using AIGameEngine.Contracts;
+using AIGameEngine.Windows.Graphics;
+using AIGameEngine.Windows.Platform;
+using AIGameEngine.Engine.Rendering;
+namespace AIGameEngine.EditorPreview.Host;
 /// <summary>One isolated snapshot; owns a hidden surface and never starts a game/editor world.</summary>
 internal static class AssetThumbnailWorker {
     internal static void Run(string RequestPath,string OutputPath){
@@ -47,5 +47,5 @@ internal static class AssetThumbnailWorker {
         if(Frame.Format==RenderPixelFormat.Bgra8Unorm){ for(var I=0;I<Pixels.Length;I+=4){ (Pixels[I],Pixels[I+2])=(Pixels[I+2],Pixels[I]); } }
         return Pixels;
     }
-    internal static byte[]Encode(int Width,int Height,byte[]Pixels)=>CSharpGameEngine.Tools.Imaging.ThumbnailPng.Encode(Width,Height,Pixels);
+    internal static byte[]Encode(int Width,int Height,byte[]Pixels)=>AIGameEngine.Imaging.ThumbnailPng.Encode(Width,Height,Pixels);
 }

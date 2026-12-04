@@ -3,9 +3,9 @@ using System.Drawing.Drawing2D;
 using System.Drawing.Imaging;
 using System.Drawing.Text;
 using System.Numerics;
-using CSharpGameEngine.Rendering;
+using AIGameEngine.Engine.Rendering.Fonts;
 
-namespace CSharpGameEngine.FontBaker;
+namespace AIGameEngine.Cge.FontBaker;
 
 /// <summary>
 /// TrueType フォントを <see cref="FontAtlas"/> にベイクする。GDI+ で各グリフの輪郭を大きくアンチエイリアスなしで描き、正確な距離変換で各ピクセルから輪郭までの距離を測り、アトラス解像度へ縮小する。同じ Windows バージョンで同じフォント、サイズ、設定を使えば、同じバイト列になる。

@@ -1,8 +1,8 @@
 using System.Globalization;
 #if IMAGE_CODEGEN
-namespace CSharpGameEngine.CodeAnalysis.ImageContract;
+namespace AIGameEngine.Contracts;
 #else
-namespace CSharpGameEngine.Contracts;
+namespace AIGameEngine.Contracts;
 #endif
 [AttributeUsage(AttributeTargets.Field|AttributeTargets.Property)]
 public sealed class TextureUsageAttribute(TextureUsage Usage):Attribute { public TextureUsage Usage{get;}=Usage; }

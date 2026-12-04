@@ -1,6 +1,6 @@
-using CSharpGameEngine.Rendering;
+using AIGameEngine.Engine.Rendering;
 using System.Numerics;
-using CSharpGameEngine.ShaderArtifacts;
+using AIGameEngine.Contracts.ShaderArtifacts;
 using TerraFX.Interop.DirectX;
 using TerraFX.Interop.Windows;
 using static TerraFX.Interop.DirectX.D3D12_DESCRIPTOR_HEAP_FLAGS;
@@ -15,7 +15,7 @@ using static TerraFX.Interop.DirectX.D3D12_SHADER_VISIBILITY;
 using static TerraFX.Interop.DirectX.DirectX;
 using static TerraFX.Interop.DirectX.DXGI_FORMAT;
 using static TerraFX.Interop.Windows.Windows;
-namespace CSharpGameEngine.Graphics.D3D12;
+namespace AIGameEngine.Windows.Graphics;
 /// <summary>
 /// ヒストグラム自動露出（ADR-0069）を GPU 上で保持する。LuminanceHistogram.hlsl が HDR 描画先を区分けし、EV100 を測定して状態バッファを適応させる（
 /// float4：EV100、露出スケール、収束済み、有効）。Stage プログラム（t15）と空の合成処理が読み取る。CPU は毎フレーム結果をマップしない。WARP が前フレームを実行中に読み戻し

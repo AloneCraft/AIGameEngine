@@ -1,8 +1,8 @@
 using System.Buffers.Binary;
-using CSharpGameEngine.Content;
-using CSharpGameEngine.Contracts;
+using AIGameEngine.Engine.Content;
+using AIGameEngine.Contracts;
 
-namespace CSharpGameEngine.World;
+namespace AIGameEngine.Numerics.World;
 
 /// <summary>ベイク済みセルアーティファクトから、ソース生成されたC# Entity構築処理への正規リンク。</summary>
 public static class WorldCellEntityPayloadCodec {

@@ -1,5 +1,5 @@
 using System.Numerics;
-namespace CSharpGameEngine.Rendering.Pipeline;
+namespace AIGameEngine.Engine.Rendering.Pipeline;
 /// <summary>光源の順位付けで比べる値。<see cref="Index"/> は呼び出し側の提出の並びでの位置。</summary>
 /// <param name="Index">呼び出し側の提出の並びでの位置。</param>
 /// <param name="SelectionPriority">選択の優先度。局所光だけが使う。</param>

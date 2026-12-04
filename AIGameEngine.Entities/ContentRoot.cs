@@ -1,4 +1,4 @@
-namespace CSharpGameEngine.Entities;
+namespace AIGameEngine.Entities;
 /// <summary>
 /// ランタイムが相対パスのコンテンツ（メッシュ、スケルタルアセット、コリジョンメッシュ、シェーダーアーティファクト）を解決する基準ディレクトリ。
 /// ゲーム自身のディレクトリを指す。Scene Designerのランタイムビューはプレビューホスト内でゲームを実行し、表示中のゲームビルドを指定する

@@ -1,8 +1,8 @@
 using System.Numerics;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
-using CSharpGameEngine.Rendering;
-using CSharpGameEngine.Rendering.Pipeline;
+using AIGameEngine.Engine.Rendering;
+using AIGameEngine.Engine.Rendering.Pipeline;
 using TerraFX.Interop.DirectX;
 using TerraFX.Interop.Windows;
 using static TerraFX.Interop.DirectX.DirectX;
@@ -11,8 +11,8 @@ using static TerraFX.Interop.DirectX.D3D12_HEAP_TYPE;
 using static TerraFX.Interop.DirectX.D3D12_RESOURCE_FLAGS;
 using static TerraFX.Interop.DirectX.D3D12_RESOURCE_STATES;
 using static TerraFX.Interop.Windows.Windows;
-using static CSharpGameEngine.Rendering.Pipeline.StageGpuLayouts;
-namespace CSharpGameEngine.Graphics.D3D12;
+using static AIGameEngine.Engine.Rendering.Pipeline.StageGpuLayouts;
+namespace AIGameEngine.Windows.Graphics;
 /// <summary>
 /// 作り直した仮想シャドウ（ADR-0100 決定 5、M0132）。計画は L4 の <see cref="VirtualShadowMapPlanner"/>、ここは実行だけを持つ。
 /// <list type="bullet">

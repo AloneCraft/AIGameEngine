@@ -1,8 +1,8 @@
 using System.Collections.Immutable;
 using System.Reflection;
-using CSharpGameEngine.Cooking;
-using CSharpGameEngine.Interchange;
-namespace CSharpGameEngine.Cook.Cli;
+using AIGameEngine.Cooking;
+using AIGameEngine.Cooking.Interchange;
+namespace AIGameEngine.Cook.Cli;
 internal sealed class ImporterHost:IDisposable {
     private readonly PluginModuleLoadContext Context;
     private ImporterHost(PluginModuleLoadContext Context,ImmutableArray<IAssetImporter>Importers,ImmutableArray<IModelProcessor>Processors){

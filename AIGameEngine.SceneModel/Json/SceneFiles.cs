@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace CSharpGameEngine.SceneAnalysis.Json;
+namespace AIGameEngine.SceneModel.Json;
 
 /// <summary>
 /// どのファイルを Scene として扱うか（ADR-0070、ユーザー要望により2026-10-01改訂）。プロジェクトの <c>Scenes</c> フォルダー以下、深さを問わず、すべての

@@ -2,9 +2,9 @@ using System.Collections.Concurrent;
 using System.IO.Pipes;
 using System.Text.Json;
 using System.Text.Json.Serialization;
-using CSharpGameEngine.Entities;
+using AIGameEngine.Entities;
 
-namespace CSharpGameEngine.Runtime.Physics;
+namespace AIGameEngine.Runtime.Physics;
 
 public readonly record struct PhysicsDebugBody(
     int EntityId,ulong StableId,PhysicsAabb Bounds,Logical.Vector3 Position,

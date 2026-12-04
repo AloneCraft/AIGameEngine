@@ -1,7 +1,7 @@
 using System.Numerics;
-using CSharpGameEngine.Content.Tiles;
-using CSharpGameEngine.Numerics;
-namespace CSharpGameEngine.World.Terrain;
+using AIGameEngine.Engine.Content.Tiles;
+using AIGameEngine.Numerics;
+namespace AIGameEngine.Numerics.World.Terrain;
 /// <summary>
 /// 地形の層の 1 枚（ADR-0100 決定 7、M0135）。点（球は向き、平面は中心からの (x, 0, z)）と、その点の高さ（メートル）と傾き（0 = 平ら、1 = 垂直）から、
 /// 下の層の色 <paramref name="Below"/> に重ねた色（リニア RGB、0〜1）を返す。同じ入力に同じ値を返すこと。

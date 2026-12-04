@@ -1,8 +1,8 @@
 using System.Runtime.CompilerServices;
-using CSharpGameEngine.Numerics;
-using PhysicsComponents=CSharpGameEngine.Components.Physics;
+using AIGameEngine.Numerics;
+using PhysicsComponents=AIGameEngine.Runtime.Components.Physics;
 
-namespace CSharpGameEngine.Runtime.Physics;
+namespace AIGameEngine.Runtime.Physics;
 
 public static partial class Physics<T> where T:unmanaged {
     /// <summary>二剛体の中心間距離を保つ拘束。Stabilization は1ステップで補正する距離誤差の割合。</summary>

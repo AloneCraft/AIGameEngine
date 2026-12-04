@@ -1,4 +1,4 @@
-namespace CSharpGameEngine.Runtime.Physics;
+namespace AIGameEngine.Runtime.Physics;
 
 /// <summary>切断前のメッシュの座標枠にある閉じた破片。各片には新しい断面の三角形が含まれる。</summary>
 public sealed record MeshSurfaceCut(IReadOnlyList<FractureMesh> Negative,IReadOnlyList<FractureMesh> Positive,int SectionCount) {

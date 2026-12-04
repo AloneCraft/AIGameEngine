@@ -1,16 +1,15 @@
 using System.Numerics;
-using CSharpGameEngine.Spatial.Abstractions;
-using CSharpGameEngine.Spatial.Fbx;
-using CSharpGameEngine.Spatial.Unity;
+using AIGameEngine.Engine.Core.Spatial;
+using AIGameEngine.Engine.Core.Spatial.Conventions;
 
-namespace CSharpGameEngine.Import.Fbx;
+namespace AIGameEngine.Import.Fbx;
 
 /// <summary>
 /// AssimpNetの既定出力空間（<see cref="FbxCoordinateConvention"/>。右手系、Y-up、Forward=-Z。型の説明を参照）を、
 /// Import境界でこのエンジン固定の<see cref="UnityCoordinateConvention"/>（左手系、Y-up）へ変換する
 ///（Docs/Decisions/ADR-0027-Gltf-Fbx-Import-Axis-Conversion.mdに従う）。
 /// <see cref="FbxImporter"/>にはシーングラフもノードごとのワールド変換もなく、対象は単一メッシュに限られる
-///（<c>CSharpGameEngine.Import.Gltf.GltfImporter.Import(string)</c>と同範囲）。したがって変換が必要なのはメッシュローカルの位置／法線と三角形の巻き順だけで、
+///（<c>AIGameEngine.Import.Gltf.GltfImporter.Import(string)</c>と同範囲）。したがって変換が必要なのはメッシュローカルの位置／法線と三角形の巻き順だけで、
 /// <c>GltfAxisConversion.ConvertWorldTransform</c>のような回転行列の共役変換は不要。
 /// </summary>
 internal static class FbxAxisConversion {

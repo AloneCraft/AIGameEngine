@@ -1,11 +1,14 @@
 using System.Security.Cryptography;
 using System.Text;
-using CSharpGameEngine.Contracts;
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Content.Models;
-using CSharpGameEngine.Runtime.Windows;
-using EcsWorld=CSharpGameEngine.Entities.World;
-namespace CSharpGameEngine.Runtime.Physics;
+using AIGameEngine.Contracts;
+using AIGameEngine.Entities;
+using AIGameEngine.Engine.Content.Models;
+#if CGE_PLATFORM_ANDROID || CGE_PLATFORM_BROWSER
+using AIGameEngine.Runtime.Portable;
+#endif
+using AIGameEngine.Runtime.Windows;
+using EcsWorld=AIGameEngine.Entities.World;
+namespace AIGameEngine.Runtime.Physics;
 
 internal sealed partial class PhysicsDomainRuntime {
     /// <summary>調理済みの三角形は領域内で再利用する。</summary>
@@ -128,7 +131,7 @@ internal sealed class StaticMeshCollisionCooker {
         return true;
     }
     private bool TryEnsureByPlacement(PhysicsShapeCatalog Shapes,string AssetPath,in LogicalAffineTransform World,out string Id,out string Error){
-        var FullPath=CSharpGameEngine.Entities.ContentRoot.Resolve(AssetPath);
+        var FullPath=AIGameEngine.Entities.ContentRoot.Resolve(AssetPath);
         var Placement=FullPath+"|"+World;
         Error=string.Empty;
         if(this.ShapeIdByPlacement.TryGetValue(Placement,out Id!)){

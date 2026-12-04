@@ -1,4 +1,4 @@
-namespace CSharpGameEngine.Entities;
+namespace AIGameEngine.Entities;
 
 /// <summary>1つのSceneインスタンスが所有する情報。スロットは<see cref="SceneInstanceTable"/>が再利用する。</summary>
 internal sealed class SceneInstanceSlot {

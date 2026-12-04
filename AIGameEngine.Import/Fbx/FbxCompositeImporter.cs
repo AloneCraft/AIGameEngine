@@ -1,9 +1,9 @@
 using System.Collections.Immutable;
 using System.Numerics;
-using CSharpGameEngine.Content.Models;
-using CSharpGameEngine.Contracts;
+using AIGameEngine.Engine.Content.Models;
+using AIGameEngine.Contracts;
 using A=Assimp;
-namespace CSharpGameEngine.Import.Fbx;
+namespace AIGameEngine.Import.Fbx;
 public sealed record CompositeMaterial(string Name,Vector4 BaseColor,Vector3 Emissive,string?ColorImage,string?NormalImage,string?EmissionImage);
 public sealed record CompositeImage(string Name,byte[]Encoded,int Width,int Height,byte[]Rgba);
 public sealed record FbxCompositeData(ImmutableArray<ModelNodeData>Nodes,ImmutableArray<ModelMeshData>Meshes,

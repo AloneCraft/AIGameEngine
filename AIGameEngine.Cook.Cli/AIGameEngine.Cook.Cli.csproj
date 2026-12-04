@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!--
     ADR-0079: runs a plugin's Cook module (an IAssetCooker DLL) in its own process. The DLL loads in a collectible
-    AssemblyLoadContext with its own dependencies; only the contract assembly (CSharpGameEngine.Cooking) is shared with this host.
+    AssemblyLoadContext with its own dependencies; only the contract assembly (AIGameEngine.Cooking) is shared with this host.
   -->
   <PropertyGroup>
     <OutputType>Exe</OutputType>

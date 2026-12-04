@@ -1,6 +1,6 @@
 using System;
-using CSharpGameEngine.Contracts;
-namespace CSharpGameEngine.Lighting;
+using AIGameEngine.Contracts;
+namespace AIGameEngine.Contracts.Lighting;
 /// <summary>レンダリングとアセット作成に依存しない、物理ライト量の共通検証。</summary>
 public static class LightValueValidation {
     public static bool Finite(float Value)=>!float.IsNaN(Value)&&!float.IsInfinity(Value);

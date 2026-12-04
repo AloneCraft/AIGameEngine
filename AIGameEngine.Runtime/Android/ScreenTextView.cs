@@ -1,9 +1,9 @@
 using Android.Content;
 using Android.Graphics;
 using Android.Views;
-using CSharpGameEngine.Runtime.Windows;
+using AIGameEngine.Runtime.Windows;
 
-namespace CSharpGameEngine.Runtime.Android;
+namespace AIGameEngine.Runtime.Android;
 
 internal sealed class ScreenTextView(Context Context):View(Context) {
     private readonly Paint Brush=new(PaintFlags.AntiAlias);

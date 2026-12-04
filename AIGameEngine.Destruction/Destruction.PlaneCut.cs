@@ -1,10 +1,11 @@
 using System.Numerics;
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Rendering;
-using CSharpGameEngine.Runtime.Physics;
-using CSharpGameEngine.Runtime.Windows;
+using AIGameEngine.Entities;
+using AIGameEngine.Engine.Rendering;
+using AIGameEngine.Numerics;
+using AIGameEngine.Runtime.Physics;
+using AIGameEngine.Runtime.Windows;
 
-namespace CSharpGameEngine.Destruction;
+namespace AIGameEngine.Destruction;
 
 public sealed partial class Destruction {
     private const string RuntimeCutAssetPrefix="Assets/Destruction/.runtime/";
@@ -134,7 +135,7 @@ public sealed partial class Destruction {
         return true;
     }
 
-    private static bool TryPrepareCutVisuals(Entity Source,in Transform Pose,CSharpGameEngine.Entities.World World,
+    private static bool TryPrepareCutVisuals(Entity Source,in Transform Pose,AIGameEngine.Entities.World World,
         DeterministicPhysicsWorld.PreparedBodyCut Cut,Vector3 CutColor,out CutVisualPart[][] Visuals,out string Error){
         Visuals=[];
         if(!TryGetCutVisualSource(Source,Pose,World,false,Matrix4x4.Identity,out var Parts,out Error)){return false;}
@@ -145,7 +146,7 @@ public sealed partial class Destruction {
     private static StageMaterialCreateInfo CreateCapMaterial(Vector3 Color)=>new(){
         BaseColorFactor=new(Color,1),RoughnessFactor=.95f,MetallicFactor=0};
 
-    private static bool TryGetCutVisualSource(Entity Source,in Transform Pose,CSharpGameEngine.Entities.World World,
+    private static bool TryGetCutVisualSource(Entity Source,in Transform Pose,AIGameEngine.Entities.World World,
         bool PlacedMesh,Matrix4x4 Placement,out IReadOnlyList<CutVisualPart>? Parts,out string Error){
         Parts=null;Error="";
         if(World.TryGetComponent(Source,out FragmentMesh Fragment)&&!string.IsNullOrEmpty(Fragment.AssetPath)){
@@ -180,7 +181,7 @@ public sealed partial class Destruction {
         return true;
     }
 
-    private static bool CanCutScale(Entity Source,in Transform Pose,CSharpGameEngine.Entities.World World){
+    private static bool CanCutScale(Entity Source,in Transform Pose,AIGameEngine.Entities.World World){
         if(Pose.Scale==Logical.Vector3.One){return true;}
         if(!World.TryGetComponent(Source,out PrimitiveMesh Mesh)||Mesh.Type!=PrimitiveType.Box||
             !World.TryGetComponent(Source,out Collider Collider)||Collider.Shape!=ColliderShape.Box||
@@ -194,7 +195,7 @@ public sealed partial class Destruction {
         return PhysicalRotation==Pose.Rotation&&Pose.Scale/LogicalScalar.FromInt64(2)==Collider.HalfExtents;
     }
 
-    private static FractureMesh?GetSourceFragment(Entity Source,CSharpGameEngine.Entities.World World){
+    private static FractureMesh?GetSourceFragment(Entity Source,AIGameEngine.Entities.World World){
         if(!World.TryGetComponent(Source,out FragmentMesh Mesh)||string.IsNullOrEmpty(Mesh.AssetPath)||
             !World.TryGetComponent(Source,out Collider Collider)||Collider.Shape is not (ColliderShape.ConvexAsset or ColliderShape.Compound)||
             Collider.Center!=Logical.Vector3.Zero||
@@ -214,7 +215,7 @@ public sealed partial class Destruction {
             :State.World.CreateDeferred(Placement,Piece.Collider,Rigid,Rotation,Piece.Velocity,Mesh,Visibility);
     }
 
-    internal void CollectRuntimeCuts(ref CSharpGameEngine.Entities.World World){
+    internal void CollectRuntimeCuts(ref AIGameEngine.Entities.World World){
         var StateWorld=World;
         for(int Index=this.RuntimeCuts.Count-1;Index>=0;Index--){
             var Cut=this.RuntimeCuts[Index];

@@ -2,7 +2,7 @@ using System.Buffers.Binary;
 using System.Numerics;
 using System.Runtime.CompilerServices;
 
-namespace CSharpGameEngine.Numerics;
+namespace AIGameEngine.Numerics;
 
 /// <summary>ビルドプロファイルから独立した固定小数点の値と演算。</summary>
 public readonly record struct FixedScalar<TFormat>(TFormat Raw):
@@ -22,7 +22,7 @@ public readonly record struct FixedScalar<TFormat>(TFormat Raw):
     public static bool IsFinite(FixedScalar<TFormat> Value)=>true;
     public static int FixedFractionBits=>FractionalBits;
 
-    [CSharpGameEngine.Contracts.ExternalNumericAdapter]
+    [AIGameEngine.Contracts.ExternalNumericAdapter]
     public static bool TryToSingle(FixedScalar<TFormat> Value,out float Result){
         Span<ulong> Source=stackalloc ulong[Words];
         Value.Raw.CopyWords(Source);

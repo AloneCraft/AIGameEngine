@@ -1,8 +1,8 @@
 using System.Numerics;
 using System.Text.Json;
-using CSharpGameEngine.Content.Models;
-using CSharpGameEngine.Numerics;
-namespace CSharpGameEngine.Navigation.Cook;
+using AIGameEngine.Engine.Content.Models;
+using AIGameEngine.Numerics;
+namespace AIGameEngine.Navigation.Cook;
 /// <summary>ナビメッシュを作る領域(<c>NavMeshBounds</c>のノード)。同じ<see cref="Id"/>の領域は、1つのナビメッシュに合わせる。</summary>
 internal sealed class NavVolume(string Id,string Scene,Logical.Vector3 Min,Logical.Vector3 Max,NavMeshSettings Settings) {
     public string Id { get; }=Id;
@@ -14,17 +14,17 @@ internal sealed class NavVolume(string Id,string Scene,Logical.Vector3 Min,Logic
 /// <summary>世界の座標の三角形。</summary>
 internal readonly record struct NavTriangle(Logical.Vector3 A,Logical.Vector3 B,Logical.Vector3 C);
 /// <summary>
-/// シーンの JSON から、ナビメッシュに要る2つを取り出す: 領域(<c>CSharpGameEngine.Navigation.NavMeshBounds</c>)と、静的な衝突形状。
+/// シーンの JSON から、ナビメッシュに要る2つを取り出す: 領域(<c>AIGameEngine.Navigation.NavMeshBounds</c>)と、静的な衝突形状。
 /// 衝突形状は物理と同じ元から取る: <c>StaticMesh</c>と<c>StaticMeshCollider</c>を持つノードの三角形(glTF のノードの変換も含め、世界の変換で置く)と、
 /// <c>RigidBody</c>を持たない<c>Collider</c>の箱。<c>RigidBody</c>を持つノード(動く物)とトリガーは含めない。球・カプセル・凸形状の<c>Collider</c>は読まずに、メッセージにする。
 /// </summary>
 internal sealed class SceneGeometry {
-    private const string TransformType="CSharpGameEngine.Entities.Transform";
-    private const string StaticMeshType="CSharpGameEngine.Runtime.Windows.StaticMesh";
-    private const string StaticMeshColliderType="CSharpGameEngine.Runtime.Physics.StaticMeshCollider";
-    private const string ColliderType="CSharpGameEngine.Runtime.Physics.Collider";
-    private const string RigidBodyType="CSharpGameEngine.Runtime.Physics.RigidBody";
-    internal const string BoundsType="CSharpGameEngine.Navigation.NavMeshBounds";
+    private const string TransformType="AIGameEngine.Entities.Transform";
+    private const string StaticMeshType="AIGameEngine.Runtime.Windows.StaticMesh";
+    private const string StaticMeshColliderType="AIGameEngine.Runtime.Physics.StaticMeshCollider";
+    private const string ColliderType="AIGameEngine.Runtime.Physics.Collider";
+    private const string RigidBodyType="AIGameEngine.Runtime.Physics.RigidBody";
+    internal const string BoundsType="AIGameEngine.Navigation.NavMeshBounds";
     private readonly string ProjectDirectory;
     private readonly string?ContentDirectory;
     private readonly Dictionary<string,(Vector3[]Positions,int[]Indices)>Meshes=new(StringComparer.OrdinalIgnoreCase);

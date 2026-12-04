@@ -3,7 +3,7 @@ using static TerraFX.Interop.DirectX.D3D12_HEAP_FLAGS;
 using static TerraFX.Interop.DirectX.D3D12_HEAP_TYPE;
 using static TerraFX.Interop.DirectX.D3D12_RESOURCE_STATES;
 using static TerraFX.Interop.Windows.Windows;
-namespace CSharpGameEngine.Graphics.D3D12;
+namespace AIGameEngine.Windows.Graphics;
 /// <summary>
 /// GPU からの読み戻しの輪（ADR-0100 決定 1、M0129 単位 5）。フレームの枠ごとに読み戻し用の置き場を 1 つ持つ。あるフレームが自分の枠へ写した値は、
 /// その枠がまた回ってきたとき（描画器はフレームの枠を使い直す前に、その枠のフェンスを待つ）に、GPU を待たずに読める。

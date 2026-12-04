@@ -1,14 +1,18 @@
 using System.Numerics;
 using System.Text;
-using CSharpGameEngine.Content;
-using CSharpGameEngine.Contracts;
-using CSharpGameEngine.Core;
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Content.Models;
-using CSharpGameEngine.Rendering;
-using CSharpGameEngine.Runtime.Animation;
+using AIGameEngine.Engine.Content;
+using AIGameEngine.Contracts;
+using AIGameEngine.Engine.Core;
+using AIGameEngine.Entities;
+using AIGameEngine.Engine.Content.Models;
+using AIGameEngine.Engine.Rendering;
+using AIGameEngine.Numerics;
+using AIGameEngine.Runtime.Animation;
+#if CGE_PLATFORM_ANDROID || CGE_PLATFORM_BROWSER
+using AIGameEngine.Runtime.Portable;
+#endif
 
-namespace CSharpGameEngine.Runtime.Windows;
+namespace AIGameEngine.Runtime.Windows;
 
 /// <summary>宣言された個別StaticMeshを、固定ロースター型StageRendererの生成入力へ変換する。</summary>
 internal sealed class StageSceneDataBuilder {

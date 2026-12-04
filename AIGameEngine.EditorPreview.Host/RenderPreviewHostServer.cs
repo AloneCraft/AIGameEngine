@@ -1,8 +1,8 @@
 using System.IO.Pipes;
-using CSharpGameEngine.Bridge.Hosting;
-using CSharpGameEngine.Contracts;
+using AIGameEngine.Bridge.Hosting;
+using AIGameEngine.Contracts;
 
-namespace CSharpGameEngine.EditorPreview.Host;
+namespace AIGameEngine.EditorPreview.Host;
 
 /// <summary>
 /// パイプ接続ごとに長さプレフィックス付きの要求を 1 つ受け付ける。プロセスがすべてのセッションを所有し、キャンセル、親プロセスの終了、または処理されない通信終了で受付ループが終わる際にセッションを解放する。

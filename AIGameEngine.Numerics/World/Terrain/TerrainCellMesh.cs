@@ -1,7 +1,7 @@
 using System.Numerics;
-using CSharpGameEngine.Content.Tiles;
-using CSharpGameEngine.Numerics;
-namespace CSharpGameEngine.World.Terrain;
+using AIGameEngine.Engine.Content.Tiles;
+using AIGameEngine.Numerics;
+namespace AIGameEngine.Numerics.World.Terrain;
 /// <summary>
 /// マス 1 つの形（ADR-0100 決定 7、M0134）。<see cref="Anchor"/> は世界の位置（Q64.64、マスの中心の高さ 0）で、頂点の位置は Anchor からの差（メートル、float）。
 /// 描くときは Anchor − カメラ を Q64.64 で引いてから物の位置にする。

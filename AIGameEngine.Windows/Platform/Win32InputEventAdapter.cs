@@ -1,6 +1,7 @@
 using System.Diagnostics;
-using CSharpGameEngine.Core;
-namespace CSharpGameEngine.Platform.Windows;
+using AIGameEngine.Contracts;
+using AIGameEngine.Engine.Core;
+namespace AIGameEngine.Windows.Platform;
 public sealed class Win32InputEventAdapter {
     private static readonly StableId DeviceNamespace=StableId.Parse("3d4419d8-ed0f-59e4-8dc4-88b27e8735eb");
     private readonly Func<MonotonicTimestamp>Clock;
@@ -23,14 +24,14 @@ public sealed class Win32InputEventAdapter {
         (0x1000,"Gamepad_FaceButton_Bottom"),(0x2000,"Gamepad_FaceButton_Right"),(0x4000,"Gamepad_FaceButton_Left"),(0x8000,"Gamepad_FaceButton_Top"),
     ];
     // コントロールの名前はどの機器でも同じなので、エンジン本体の InputControls が持つ(ADR-0101)。
-    public static InputControl GamepadLeftStick=>CSharpGameEngine.Input.InputControls.GamepadLeftStick;
-    public static InputControl GamepadRightStick=>CSharpGameEngine.Input.InputControls.GamepadRightStick;
-    public static InputControl GamepadLeftTrigger=>CSharpGameEngine.Input.InputControls.GamepadLeftTrigger;
-    public static InputControl GamepadRightTrigger=>CSharpGameEngine.Input.InputControls.GamepadRightTrigger;
-    public static InputControl GamepadLeftX=>CSharpGameEngine.Input.InputControls.GamepadLeftX;
-    public static InputControl GamepadLeftY=>CSharpGameEngine.Input.InputControls.GamepadLeftY;
-    public static InputControl GamepadRightX=>CSharpGameEngine.Input.InputControls.GamepadRightX;
-    public static InputControl GamepadRightY=>CSharpGameEngine.Input.InputControls.GamepadRightY;
+    public static InputControl GamepadLeftStick=>AIGameEngine.Engine.Core.InputControls.GamepadLeftStick;
+    public static InputControl GamepadRightStick=>AIGameEngine.Engine.Core.InputControls.GamepadRightStick;
+    public static InputControl GamepadLeftTrigger=>AIGameEngine.Engine.Core.InputControls.GamepadLeftTrigger;
+    public static InputControl GamepadRightTrigger=>AIGameEngine.Engine.Core.InputControls.GamepadRightTrigger;
+    public static InputControl GamepadLeftX=>AIGameEngine.Engine.Core.InputControls.GamepadLeftX;
+    public static InputControl GamepadLeftY=>AIGameEngine.Engine.Core.InputControls.GamepadLeftY;
+    public static InputControl GamepadRightX=>AIGameEngine.Engine.Core.InputControls.GamepadRightX;
+    public static InputControl GamepadRightY=>AIGameEngine.Engine.Core.InputControls.GamepadRightY;
     private GamepadSnapshot Gamepad;
     /// <summary>
     /// ポーリングしたコントローラー状態をイベントへ変換する。ボタン押下／解放、スティック／トリガー値の変化、接続／切断の遷移を通知する。
@@ -114,8 +115,8 @@ public sealed class Win32InputEventAdapter {
         this.Pending.Clear();
         return Result;
     }
-    /// <summary>文字、数字、名前付きキーのUnrealキー名。その他の仮想キーはVK_xx(<see cref="CSharpGameEngine.Input.InputControls.KeyCode"/>)。</summary>
-    public static string KeyCode(int VirtualKeyCode)=>CSharpGameEngine.Input.InputControls.KeyCode(VirtualKeyCode);
+    /// <summary>文字、数字、名前付きキーのUnrealキー名。その他の仮想キーはVK_xx(<see cref="AIGameEngine.Engine.Core.InputControls.KeyCode"/>)。</summary>
+    public static string KeyCode(int VirtualKeyCode)=>AIGameEngine.Engine.Core.InputControls.KeyCode(VirtualKeyCode);
     private void RecordButton(InputDeviceId Device,InputControl Control,bool Pressed){
         var Key=(Device,Control);
         var WasPressed=this.Held.ContainsKey(Key);

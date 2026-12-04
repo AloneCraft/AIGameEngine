@@ -5,7 +5,7 @@ using System.Linq;
 using System.Security.Cryptography;
 using System.Text;
 using Microsoft.CodeAnalysis;
-namespace CSharpGameEngine.SceneAnalysis.Json;
+namespace AIGameEngine.SceneModel.Json;
 /// <summary>
 /// C# の <c>IScene</c> クラス（解析済みの <see cref="SceneModel"/>）を Scene JSON ドキュメントに変換する（ADR-0070 の切り替え）。
 /// ドキュメントから元と同じ Scene をコンパイルできる。コンストラクター呼び出しは引数名をキーにしたオブジェクトになり、メンバーへの代入はメンバー名の項目になり、定数、列挙メンバー、コレクションは
@@ -103,7 +103,7 @@ internal static class SceneJsonConverter {
         return Result;
     }
 #if CGE_NUMERIC_ADAPTER
-    [CSharpGameEngine.Contracts.ExternalNumericAdapter]
+    [AIGameEngine.Contracts.ExternalNumericAdapter]
 #endif
     private static SceneJsonOut Value(SceneValue Value,string Where,List<string>Problems,SceneAngleUnit?Unit){
         switch(Value.Kind){
@@ -122,7 +122,7 @@ internal static class SceneJsonConverter {
                 }
                 return Array;
             }
-            case SceneValueKind.Literal when Value.Type is { }NumericType&&SceneTypePredicates.ToFullyQualifiedName(NumericType)=="global::CSharpGameEngine.Numerics.LogicalScalar"
+            case SceneValueKind.Literal when Value.Type is { }NumericType&&SceneTypePredicates.ToFullyQualifiedName(NumericType)=="global::AIGameEngine.Numerics.LogicalScalar"
                 &&Value.ConstantValue is string Number&&SceneJsonReader.IsNumber(Number):
                 if(Unit is { }FixedUnit){
                     if(SceneJsonFixedValue.TryAngleToTurns(NumericType,Number,FixedUnit,out var Turns)){ return SceneJsonOut.Number(Turns); }

@@ -2,7 +2,7 @@ using System.Buffers.Binary;
 using System.Globalization;
 using System.IO.Compression;
 using System.Text;
-namespace CSharpGameEngine.Import.Images;
+namespace AIGameEngine.Import.Images;
 /// <summary>
 /// 大きな画像を、行の帯ごとに少しずつ読む入口（ADR-0100 決定 7、M0134）。全体をメモリに載せない。
 /// 値は float で返し、<see cref="Scale"/> と <see cref="Offset"/> を掛けた後の値（標高ならメートル）。帯の中は行優先・画素の中はチャンネル順。

@@ -1,9 +1,9 @@
 using System.Numerics;
-using CSharpGameEngine.Contracts;
-using CSharpGameEngine.Lighting;
-using CSharpGameEngine.Rendering;
-using CSharpGameEngine.Rendering.Server;
-namespace CSharpGameEngine.EditorPreview.Host;
+using AIGameEngine.Contracts;
+using AIGameEngine.Contracts.Lighting;
+using AIGameEngine.Engine.Rendering;
+using AIGameEngine.Engine.Rendering.Server;
+namespace AIGameEngine.EditorPreview.Host;
 /// <summary>
 /// ワイヤの <see cref="RenderPreviewLighting"/> を、共通の <see cref="RenderServer"/> の型付きライト・環境 API へ変換して適用する（プロトコル 10、M0127）。
 /// ホストにレンダラー独自の概念は持たせず、変換だけを行う。背景・アンビエント・環境は <see cref="RenderPreviewLighting.EnvironmentRevision"/> が変わったとき

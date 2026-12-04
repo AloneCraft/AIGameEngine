@@ -1,7 +1,7 @@
 using System;
-using CSharpGameEngine.Entities;
+using AIGameEngine.Entities;
 
-namespace CSharpGameEngine.Entities.Tests;
+namespace AIGameEngine.Entities.Tests;
 
 public sealed class SceneComponentIconAttributeTests {
     [Fact]

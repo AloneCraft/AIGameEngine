@@ -1,7 +1,7 @@
-using CSharpGameEngine.Audio;
-using CSharpGameEngine.Authoring;
-using CSharpGameEngine.Entities;
-namespace CSharpGameEngine.Runtime.Windows;
+using AIGameEngine.Engine.Core.Audio;
+using AIGameEngine.Engine.Core.Authoring;
+using AIGameEngine.Entities;
+namespace AIGameEngine.Runtime.Windows;
 /// <summary>
 /// ゲームコードから効果音を鳴らす入口(ADR-0077)。System の引数に <c>Audio Audio</c> と書くと、生成されたループが
 /// <c>EngineHost.Sound</c> を渡す。鳴らす要求は貯めておき、そのフレームの最後(<c>Present</c>の直前)にまとめて処理する。
@@ -58,7 +58,7 @@ public sealed class Audio {
                 Pan=Mix.Pan;
             }
 #if CGE_PLATFORM_ANDROID
-            if(this.Host.PlayOneShot(Clip,Gain,Pan)&&Value.Local&&global::CSharpGameEngine.Runtime.Android.AndroidGameAudio.ReportLocalPlayback){
+            if(this.Host.PlayOneShot(Clip,Gain,Pan)&&Value.Local&&global::AIGameEngine.Runtime.Android.AndroidGameAudio.ReportLocalPlayback){
                 global::Android.Util.Log.Info("AigeAudioReport",$"stage=started asset={Uri.EscapeDataString(Value.Sound.Replace('\\','/'))}");
             }
 #else

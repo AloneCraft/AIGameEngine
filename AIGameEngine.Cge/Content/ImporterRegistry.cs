@@ -1,8 +1,8 @@
 using System.Collections.Immutable;
 using System.Text.Json;
-using CSharpGameEngine.Contracts;
-using CSharpGameEngine.Cooking;
-namespace CSharpGameEngine.ContentCompiler;
+using AIGameEngine.Contracts;
+using AIGameEngine.Cooking;
+namespace AIGameEngine.Cge.Content;
 public sealed record ImporterRegistration(string ModulePath,Hash256 ModuleHash,ImporterDescriptor Descriptor,bool ProjectModule) {
     public ImmutableArray<ModelProcessorDescriptor>Processors{get;init;}=[];
 }

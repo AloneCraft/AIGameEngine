@@ -1,8 +1,8 @@
 using System.Globalization;
 using System.Reflection;
-using CSharpGameEngine.SceneAnalysis.Json;
+using AIGameEngine.SceneModel.Json;
 
-namespace CSharpGameEngine.EditorPreview.Host;
+namespace AIGameEngine.EditorPreview.Host;
 
 /// <summary>
 /// リフレクションを使ってシーン JSON の値をゲーム独自の型の値へ変換する (ADR-0070 決定 6)。ジェネレーターの規則 (<c>SceneJsonSceneAnalyzer</c>) に従う。enum はメンバー名で指定し、数値は数値メンバーまたは <c>float</c> から暗黙の変換がある型に設定する。オブジェクトには、最も多くのキーを受け取り、その後メンバーも設定できる public コンストラクターを使う。ランタイムビューはこれを使ってエディターの値を実行中のワールドに適用する。ドキュメントはすでにジェネレーターで検査済みである。
@@ -81,10 +81,10 @@ internal static class SceneJsonRuntimeValues {
     /// double は double で、それ以外は float で換算する（<c>SceneJsonSceneAnalyzer</c> と同じ）。
     /// </summary>
 #if CGE_NUMERIC_ADAPTER
-    [CSharpGameEngine.Contracts.ExternalNumericAdapter]
+    [AIGameEngine.Contracts.ExternalNumericAdapter]
 #endif
     private static string AngleText(Type Type,string Turns,SceneAngleUnit Unit,string Where){
-        if(Type.FullName=="CSharpGameEngine.Numerics.LogicalScalar"){
+        if(Type.FullName=="AIGameEngine.Numerics.LogicalScalar"){
             var Bits=Type.GetField("TotalBits",BindingFlags.Public|BindingFlags.Static)?.GetRawConstantValue() is int TotalBits?TotalBits:0;
             var Fraction=Type.GetField("FractionalBits",BindingFlags.Public|BindingFlags.Static)?.GetRawConstantValue() is int FractionalBits?FractionalBits:-1;
             return SceneJsonFixedAngles.TryTurnsToFixedText(Turns,Unit,Bits,Fraction,out var Fixed)?Fixed:throw Mismatch(Where,Type,"the angle is beyond the selected fixed range");
@@ -98,7 +98,7 @@ internal static class SceneJsonRuntimeValues {
 
     private static object Number(Type Type,string Text,string Where,Reading Reading){
         IFormatProvider Culture=CultureInfo.InvariantCulture;
-        if(Type.FullName=="CSharpGameEngine.Numerics.LogicalScalar"){
+        if(Type.FullName=="AIGameEngine.Numerics.LogicalScalar"){
             if(Reading.ParseLogicalScalar is null){ throw Mismatch(Where,Type,"the game's generated numeric reader is required; rebuild the game"); }
             try {
                 var Parsed=Reading.ParseLogicalScalar(Text);
@@ -146,7 +146,7 @@ internal static class SceneJsonRuntimeValues {
 
     /// <summary>JSON 数値から得る有限の double または decimal。型が保持できない場合は null。</summary>
 #if CGE_NUMERIC_ADAPTER
-    [CSharpGameEngine.Contracts.ExternalNumericAdapter]
+    [AIGameEngine.Contracts.ExternalNumericAdapter]
 #endif
     private static object?Real(Type Type,string Text){
         if(Type.GetTypeCode(Type)==TypeCode.Decimal){

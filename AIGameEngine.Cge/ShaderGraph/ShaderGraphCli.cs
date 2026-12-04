@@ -1,10 +1,10 @@
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
-using CSharpGameEngine.Compiler.Hlsl;
-using CSharpGameEngine.ShaderArtifacts;
-using CSharpGameEngine.ShaderGraph;
-namespace CSharpGameEngine.ShaderGraph.Cli;
+using AIGameEngine.Cge.ShaderGraph.Hlsl;
+using AIGameEngine.Contracts.ShaderArtifacts;
+using AIGameEngine.Contracts.ShaderGraph;
+namespace AIGameEngine.Cge.ShaderGraph;
 [System.Runtime.Versioning.SupportedOSPlatform("windows6.1")]
 internal static class ShaderGraphCli {
     public static int Run(string[]Arguments) {
@@ -87,20 +87,20 @@ internal static class ShaderGraphCli {
         }
         string SourcePath=Arguments[2].Replace('\\','/');
         string OutputPath=Path.GetFullPath(Arguments[3]);
-        using var Scene=CSharpGameEngine.Content.Models.ModelAssetBundle.OpenAsync(Arguments[1],SourcePath).GetAwaiter().GetResult();
+        using var Scene=AIGameEngine.Engine.Content.Models.ModelAssetBundle.OpenAsync(Arguments[1],SourcePath).GetAwaiter().GetResult();
         var Rigid=Scene.Model.Nodes.Where(Node=>Node.SkinIndex<0&&Node.MeshIndex>=0).Select(Node=>Node.MeshIndex).ToHashSet();
         var Skinned=Scene.Model.Nodes.Where(Node=>Node.SkinIndex>=0&&Node.MeshIndex>=0).Select(Node=>Node.MeshIndex).Where(Index=>!Rigid.Contains(Index)).ToHashSet();
-        IReadOnlyList<(CSharpGameEngine.Contracts.Hash256 MeshHash,CSharpGameEngine.Rendering.MeshDistanceField?Field)>Previous=[];
-        if(File.Exists(OutputPath)){ _=CSharpGameEngine.Rendering.MeshDistanceFieldCodec.TryRead(File.ReadAllBytes(OutputPath),out Previous,out _); }
-        List<(CSharpGameEngine.Contracts.Hash256 MeshHash,CSharpGameEngine.Rendering.MeshDistanceField?Field)>Entries=[];
+        IReadOnlyList<(AIGameEngine.Contracts.Hash256 MeshHash,AIGameEngine.Engine.Rendering.MeshDistanceField?Field)>Previous=[];
+        if(File.Exists(OutputPath)){ _=AIGameEngine.Engine.Rendering.MeshDistanceFieldCodec.TryRead(File.ReadAllBytes(OutputPath),out Previous,out _); }
+        List<(AIGameEngine.Contracts.Hash256 MeshHash,AIGameEngine.Engine.Rendering.MeshDistanceField?Field)>Entries=[];
         var Fields=0;
         for(var Index=0;Index<Scene.Meshes.Length;Index++) {
             var Mesh=Scene.Meshes[Index];
-            var Hash=CSharpGameEngine.Rendering.MeshDistanceField.ComputeMeshHash(Mesh.Positions,Mesh.Indices);
-            CSharpGameEngine.Rendering.MeshDistanceField?Field=null;
+            var Hash=AIGameEngine.Engine.Rendering.MeshDistanceField.ComputeMeshHash(Mesh.Positions,Mesh.Indices);
+            AIGameEngine.Engine.Rendering.MeshDistanceField?Field=null;
             if(!Skinned.Contains(Index)) {
                 try {
-                    Field=Index<Previous.Count&&Previous[Index].MeshHash==Hash&&Previous[Index].Field is{}Cached?Cached:CSharpGameEngine.Rendering.MeshDistanceFieldBuilder.Build(Mesh.Positions,Mesh.Indices);
+                    Field=Index<Previous.Count&&Previous[Index].MeshHash==Hash&&Previous[Index].Field is{}Cached?Cached:AIGameEngine.Engine.Rendering.MeshDistanceFieldBuilder.Build(Mesh.Positions,Mesh.Indices);
                 } catch(ArgumentException Error) {
                     Console.Error.WriteLine($"{SourcePath}: error MSDF002: mesh {Index}: {Error.Message}");
                     return 1;
@@ -109,7 +109,7 @@ internal static class ShaderGraphCli {
             if(Field is not null) { Fields++; }
             Entries.Add((Hash,Field));
         }
-        WriteAtomicBytes(OutputPath,CSharpGameEngine.Rendering.MeshDistanceFieldCodec.Write(Entries));
+        WriteAtomicBytes(OutputPath,AIGameEngine.Engine.Rendering.MeshDistanceFieldCodec.Write(Entries));
         Console.WriteLine($"built {OutputPath} {Fields}/{Scene.Meshes.Length} meshes");
         return 0;
     }
@@ -163,7 +163,7 @@ internal static class ShaderGraphCli {
         return BuildArtifact(ArtifactPath,Target,Resolved.SemanticHash,Resolved.DependencyHash,HlslPath,
             Encoding.UTF8.GetBytes(Source),Configuration,Export.SourceMap,EntryWorkers);
     }
-    private const string CompilerName="CSharpGameEngine.ShaderGraph.Cli";
+    private const string CompilerName="AIGameEngine.Cge.ShaderGraph";
     private const string DxcVersion="1.9.2607.13";
     private const string CompilerRecipe="1.3.0";
     private static readonly Lazy<string>NativeCompilerFingerprint=new(GetNativeCompilerFingerprint);

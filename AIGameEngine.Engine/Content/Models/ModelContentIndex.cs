@@ -1,7 +1,7 @@
 using System.Collections.Immutable;
 using System.Text.Json;
-using CSharpGameEngine.Contracts;
-namespace CSharpGameEngine.Content.Models;
+using AIGameEngine.Contracts;
+namespace AIGameEngine.Engine.Content.Models;
 public sealed record ModelContentEntry(string SourceUri,string Asset,string Name,ContentArtifactKind Kind,string Uri,string Hash,string Address,int EnvelopeBytes,bool LastKnownGood);
 /// <summary>ビルドツールとランタイムローダーで共有する、ソースセレクターから厳密なアーティファクトへのマッピング。</summary>
 public sealed class ModelContentIndex:IContentArtifactLocator {

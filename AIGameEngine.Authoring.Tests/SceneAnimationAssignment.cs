@@ -13,11 +13,11 @@ public sealed class SceneAnimationAssignment {
                 "id": "hero", "name": "Hero", "children": [],
                 "components": [
                   {
-                    "type": "CSharpGameEngine.Runtime.Animation.SkeletalMesh",
+                    "type": "AIGameEngine.Runtime.Animation.SkeletalMesh",
                     "members": { "AssetPath": "Assets/Hero.glb" }
                   },
                   {
-                    "type": "CSharpGameEngine.Runtime.Animation.Locomotion",
+                    "type": "AIGameEngine.Runtime.Animation.Locomotion",
                     "members": { "Idle": "Assets/Hero.glb:Idle", "Walk": "Assets/Hero.glb:Walk" }
                   }
                 ]
@@ -38,7 +38,7 @@ public sealed class SceneAnimationAssignment {
     public void PlaybackEditsKeepClipReferencesAndRejectInvalidValues(){
         var Scene=new Document("Scenes/Hero.json","""
             {"root":{"id":"hero","name":"Hero","children":[],"components":[
-                {"type":"CSharpGameEngine.Runtime.Animation.Locomotion","members":{"Idle":"Assets/Hero.glb:Idle"}}
+                {"type":"AIGameEngine.Runtime.Animation.Locomotion","members":{"Idle":"Assets/Hero.glb:Idle"}}
             ]}}
             ""","test");
         var Type=SceneForms.LocomotionType;

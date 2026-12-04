@@ -8,7 +8,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Threading;
 using System.Threading.Tasks;
-namespace CSharpGameEngine.Entities;
+namespace AIGameEngine.Entities;
 /// <summary>Scene View診断チャネルで使う、固定小数点に依存しない単一のワイヤーノード。</summary>
 public readonly record struct SpatialDebugWireNode(
     float MinX,float MinY,float MinZ,float MaxX,float MaxY,float MaxZ,

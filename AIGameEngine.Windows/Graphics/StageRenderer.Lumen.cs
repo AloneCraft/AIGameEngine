@@ -1,13 +1,13 @@
-using static CSharpGameEngine.Rendering.Pipeline.StageGpuLayouts;
-using CSharpGameEngine.Rendering;
-using CSharpGameEngine.Rendering.Pipeline;
+using static AIGameEngine.Engine.Rendering.Pipeline.StageGpuLayouts;
+using AIGameEngine.Engine.Rendering;
+using AIGameEngine.Engine.Rendering.Pipeline;
 using System.Numerics;
 using System.Runtime.CompilerServices;
 using TerraFX.Interop.DirectX;
 using TerraFX.Interop.Windows;
 using static TerraFX.Interop.DirectX.D3D_PRIMITIVE_TOPOLOGY;
 using static TerraFX.Interop.Windows.Windows;
-namespace CSharpGameEngine.Graphics.D3D12;
+namespace AIGameEngine.Windows.Graphics;
 /// <summary>
 /// フレーム内のLumen風動的グローバルイルミネーションと反射（ADR-0078/M0111）。<see cref="StageLumen"/>が計画と計算を行う。
 /// レンダラーはStageルートシグネチャを使って2つのラスタライズ部分（サーフェスプリパスとサーフェスキャッシュのカード撮影）を描画し、

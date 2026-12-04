@@ -1,17 +1,18 @@
-using CSharpGameEngine.Rendering.Server;
-using CSharpGameEngine.Rendering;
+using AIGameEngine.Engine.Rendering.Server;
+using AIGameEngine.Engine.Rendering;
+using AIGameEngine.Numerics;
 using System.Buffers.Binary;
 using System.Globalization;
 using System.IO.Compression;
 using System.Numerics;
 using System.Text.Json;
-using CSharpGameEngine.Runtime.Simulation;
-using CSharpGameEngine.Runtime.Physics;
+using AIGameEngine.Engine.Core;
+using AIGameEngine.Runtime.Physics;
 #if !CGE_PLATFORM_ANDROID && !CGE_PLATFORM_BROWSER
-using CSharpGameEngine.Platform.Windows;
-using CSharpGameEngine.Graphics.D3D12;
+using AIGameEngine.Windows.Platform;
+using AIGameEngine.Windows.Graphics;
 #endif
-namespace CSharpGameEngine.Runtime.Windows;
+namespace AIGameEngine.Runtime.Windows;
 /// <summary>
 /// 環境変数で有効化する実行時の自動検証フック。描画が始まってから指定フレーム数を表示した後に、
 /// その最終フレームをGPUからReadbackしてPNGへ保存し、ゲームループを正常終了させる。
@@ -48,9 +49,9 @@ public sealed class RuntimeAutomation {
     private int DistanceFieldObjects;
     /// <summary>ADR-0078/M0111：直近フレームがLumen風GIで照明されたかどうかと、該当フレーム数。</summary>
     private bool LumenActive;
-    private CSharpGameEngine.Rendering.VirtualShadowStatistics VirtualShadows;
+    private AIGameEngine.Engine.Rendering.VirtualShadowStatistics VirtualShadows;
     private float CascadedShadowMilliseconds,VirtualShadowMilliseconds;
-    private CSharpGameEngine.Rendering.DirectionalShadowSettings ShadowSettings;
+    private AIGameEngine.Engine.Rendering.DirectionalShadowSettings ShadowSettings;
     private string GraphicsAdapter=string.Empty;
     private bool IsWarp;
     private int SurfaceWidth,SurfaceHeight;

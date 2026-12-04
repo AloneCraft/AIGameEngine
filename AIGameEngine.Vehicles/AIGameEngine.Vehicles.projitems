@@ -3,7 +3,7 @@
   <PropertyGroup Label="Configuration">
     <HasSharedItems>true</HasSharedItems>
     <SharedGUID>{7C2E5B1A-4D8F-4E21-9A63-0F5B8D2C6E41}</SharedGUID>
-    <Import_RootNamespace>CSharpGameEngine.Vehicles</Import_RootNamespace>
+    <Import_RootNamespace>AIGameEngine.Vehicles</Import_RootNamespace>
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="$(MSBuildThisFileDirectory)VehicleChaos.cs" />
@@ -11,6 +11,6 @@
     <Compile Include="$(MSBuildThisFileDirectory)VehicleMotor.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)VehicleSetup.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)VehicleSystems.cs" />
-    <Using Include="CSharpGameEngine.Vehicles" />
+    <Using Include="AIGameEngine.Vehicles" />
   </ItemGroup>
 </Project>

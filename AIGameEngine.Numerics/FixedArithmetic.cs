@@ -1,4 +1,4 @@
-namespace CSharpGameEngine.Numerics;
+namespace AIGameEngine.Numerics;
 /// <summary>64/128/192bitの符号付き固定小数点演算。桁は下位から並べ、成功時だけ出力を更新する。</summary>
 internal static class FixedArithmetic {
     internal static bool TryAdd(ReadOnlySpan<ulong>Left,ReadOnlySpan<ulong>Right,Span<ulong>Destination)=>TryAddSubtract(Left,Right,Destination,false);
@@ -179,7 +179,7 @@ internal static class FixedArithmetic {
         return TryCommit(Scaled,IsNegative(Source),Destination);
     }
     internal static bool TryFromSingle(float Value,int FractionalBits,Span<ulong>Destination)=>TryFromIeee(BitConverter.SingleToUInt32Bits(Value),23,8,127,FractionalBits,Destination);
-    [CSharpGameEngine.Contracts.ExternalNumericAdapter]
+    [AIGameEngine.Contracts.ExternalNumericAdapter]
     internal static bool TryFromDouble(double Value,int FractionalBits,Span<ulong>Destination)=>TryFromIeee(BitConverter.DoubleToUInt64Bits(Value),52,11,1023,FractionalBits,Destination);
     private static bool TryFromIeee(ulong Bits,int MantissaBits,int ExponentBits,int Bias,int FractionalBits,Span<ulong>Destination){
         if(Destination.Length is <1 or >4||FractionalBits is <0 or >255){ throw new ArgumentOutOfRangeException(nameof(FractionalBits)); }
@@ -204,7 +204,7 @@ internal static class FixedArithmetic {
         if(!TryToIeee(Source,FractionalBits,23,8,127,out var Bits)){ return false; }
         Value=BitConverter.UInt32BitsToSingle((uint)Bits);return true;
     }
-    [CSharpGameEngine.Contracts.ExternalNumericAdapter]
+    [AIGameEngine.Contracts.ExternalNumericAdapter]
     internal static bool TryToDouble(ReadOnlySpan<ulong>Source,int FractionalBits,out double Value){
         Value=default;
         if(!TryToIeee(Source,FractionalBits,52,11,1023,out var Bits)){ return false; }

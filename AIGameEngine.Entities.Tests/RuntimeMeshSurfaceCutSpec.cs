@@ -1,7 +1,7 @@
-using CSharpGameEngine.Runtime.Physics;
-using CSharpGameEngine.Entities;
+using AIGameEngine.Runtime.Physics;
+using AIGameEngine.Entities;
 
-namespace CSharpGameEngine.Entities.Tests;
+namespace AIGameEngine.Entities.Tests;
 
 public sealed class RuntimeMeshSurfaceCutSpec {
     [Fact]

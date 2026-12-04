@@ -1,8 +1,8 @@
-using CSharpGameEngine.Contracts;
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Input;
-using CSharpGameEngine.Runtime.Physics;
-namespace CSharpGameEngine.Runtime.Character;
+using AIGameEngine.Contracts;
+using AIGameEngine.Entities;
+using AIGameEngine.Engine.Core;
+using AIGameEngine.Runtime.Physics;
+namespace AIGameEngine.Runtime.Character;
 /// <summary>
 /// プレイヤーの制御回転（Unrealコントローラーの回転）を、キャラクタールート上の度数で表す。
 /// Yaw 0は+F方向を向き、+R側へ増加する。Pitchが正なら上を向く。プレゼンテーションデータであり、視点入力でフレームごとに変化する。

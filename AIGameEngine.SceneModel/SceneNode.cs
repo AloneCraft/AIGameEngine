@@ -1,6 +1,6 @@
 using System.Collections.Immutable;
 
-namespace CSharpGameEngine.SceneAnalysis;
+namespace AIGameEngine.SceneModel;
 
 /// <summary>
 /// Scene DSLの<c>new Node { … }</c>1つ。

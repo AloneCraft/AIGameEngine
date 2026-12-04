@@ -1,7 +1,7 @@
 using System.Text.Json.Nodes;
 using AIGameEngine.Authoring;
-using CSharpGameEngine.Numerics;
-using CSharpGameEngine.Runtime.Windows;
+using AIGameEngine.Numerics;
+using AIGameEngine.Runtime.Windows;
 using Ellipse=Microsoft.UI.Xaml.Shapes.Ellipse;
 using AIGameEngine.Studio;
 using Microsoft.UI.Xaml.Automation;
@@ -24,10 +24,10 @@ internal sealed class ComponentFormsProbe(WorkspaceOptions Options,string Output
         const string Clip="Assets/ProbeAnims/";
         var Scene=new JsonObject{["root"]=new JsonObject{["id"]="root",["name"]="Root",["children"]=new JsonArray(
             Node("hero","Hero",
-                ("CSharpGameEngine.Runtime.Animation.Locomotion",new JsonObject{
+                ("AIGameEngine.Runtime.Animation.Locomotion",new JsonObject{
                     ["Idle"]=Clip+"Idle.glb",["Walk"]=Clip+"Walk.glb",["Jog"]=Clip+"Run.glb",
                     ["Jump"]=Clip+"Jump.glb",["Fall"]=Clip+"Jump.glb",["Land"]=Clip+"Idle.glb",["WalkSpeed"]=3})),
-            Node("burst","Burst",("CSharpGameEngine.Runtime.Windows.ParticleBurst",new JsonObject{["Count"]=1,["Lifetime"]=0.7})))}};
+            Node("burst","Burst",("AIGameEngine.Runtime.Windows.ParticleBurst",new JsonObject{["Count"]=1,["Lifetime"]=0.7})))}};
         var Path_=Path.Combine(Workspace.GameDirectory(GameName),"Scenes","ProbeForms.json");
         File.WriteAllText(Path_,Scene.ToJsonString(new System.Text.Json.JsonSerializerOptions{WriteIndented=true}));
     }
@@ -82,7 +82,7 @@ internal sealed class ComponentFormsProbe(WorkspaceOptions Options,string Output
                 Right.SelectedItem="Run";
                 Save();
                 await Task.Yield();
-                var Motion=Members("hero","CSharpGameEngine.Runtime.Animation.Locomotion");
+                var Motion=Members("hero","AIGameEngine.Runtime.Animation.Locomotion");
                 if((string?)Motion["WalkRight"]!="Assets/ProbeAnims/Run.glb"||Motion.ContainsKey("WalkLeft")||
                     (string?)Motion["Walk"]!="Assets/ProbeAnims/Walk.glb"||(int?)Motion["WalkSpeed"]!=3){
                     throw new InvalidDataException("割り当て表の保存結果が一致しません。 "+Motion.ToJsonString());
@@ -101,7 +101,7 @@ internal sealed class ComponentFormsProbe(WorkspaceOptions Options,string Output
                 Named<TextBox>("移動 → 待機（秒）").Text="0";
                 Save();
                 await Task.Yield();
-                Motion=Members("hero","CSharpGameEngine.Runtime.Animation.Locomotion");
+                Motion=Members("hero","AIGameEngine.Runtime.Animation.Locomotion");
                 if((int?)Motion["PlaybackRate"]!=2||(bool?)Motion["LoopIdle"]!=false||
                     (decimal?)Motion["IdleToMoveSeconds"]!=.45m||(int?)Motion["MoveToIdleSeconds"]!=0||
                     (string?)Motion["WalkRight"]!="Assets/ProbeAnims/Run.glb"){
@@ -169,7 +169,7 @@ internal sealed class ComponentFormsProbe(WorkspaceOptions Options,string Output
                 Console.WriteLine($"プレビューが共通計算と同じ {Expected.Length} フレームを描き、時刻と再生で粒子が動きました。");
                 Save();
                 await Task.Yield();
-                var Burst=Members("burst","CSharpGameEngine.Runtime.Windows.ParticleBurst");
+                var Burst=Members("burst","AIGameEngine.Runtime.Windows.ParticleBurst");
                 if((decimal?)Burst["Speed"]!=2.5m||(string?)Burst["Shape"]!="Box"||(uint?)Burst["Seed"]!=SeedValue||
                     (int?)Burst["Count"]!=5||(decimal?)Burst["Gravity"]!=4m||Burst.ContainsKey("Spread")){
                     throw new InvalidDataException("パーティクルの保存結果が一致しません。 "+Burst.ToJsonString());

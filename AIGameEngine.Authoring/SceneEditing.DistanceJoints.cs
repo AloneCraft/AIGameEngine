@@ -3,9 +3,9 @@ using System.Text.Json.Nodes;
 namespace AIGameEngine.Authoring;
 
 public static partial class SceneEditing {
-    public const string DistanceJointType="CSharpGameEngine.Runtime.Physics.DistanceJoint";
-    private const string PhysicsBodyType="CSharpGameEngine.Runtime.Physics.RigidBody";
-    private const string TransformType="CSharpGameEngine.Entities.Transform";
+    public const string DistanceJointType="AIGameEngine.Runtime.Physics.DistanceJoint";
+    private const string PhysicsBodyType="AIGameEngine.Runtime.Physics.RigidBody";
+    private const string TransformType="AIGameEngine.Entities.Transform";
 
     public static string? DistanceJointTarget(JsonObject Node)=>
         (string?)FindDistanceJoint(Node)?["members"]?["TargetNodeId"];

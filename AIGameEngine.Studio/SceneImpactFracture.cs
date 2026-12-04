@@ -1,7 +1,7 @@
 using System.Numerics;
-using CSharpGameEngine.Geometry;
-using CSharpGameEngine.Import.Gltf;
-using CSharpGameEngine.Numerics;
+using AIGameEngine.Engine.Core.Geometry;
+using AIGameEngine.Import.Gltf;
+using AIGameEngine.Numerics;
 
 namespace AIGameEngine.Studio;
 

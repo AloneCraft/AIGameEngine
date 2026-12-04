@@ -9,13 +9,13 @@
     "name": "NavMeshBoundsVolume",
     "components": [
       {
-        "type": "CSharpGameEngine.Entities.Transform",
+        "type": "AIGameEngine.Entities.Transform",
         "members": {
           "Position": { "R": 0, "U": 0, "F": 0 }
         }
       },
       {
-        "type": "CSharpGameEngine.Navigation.NavMeshBounds",
+        "type": "AIGameEngine.Navigation.NavMeshBounds",
         "members": {
           "Id": "Lvl_TopDown",
           "HalfExtents": { "R": 22.5, "U": 3.75, "F": 22.5 }

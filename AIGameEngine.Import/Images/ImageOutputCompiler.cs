@@ -1,10 +1,10 @@
 using System.Buffers.Binary;
 using System.Numerics;
 using System.Text.Json;
-using CSharpGameEngine.Content;
-using CSharpGameEngine.Contracts;
-using CSharpGameEngine.Rendering;
-namespace CSharpGameEngine.Import.Images;
+using AIGameEngine.Engine.Content;
+using AIGameEngine.Contracts;
+using AIGameEngine.Engine.Rendering;
+namespace AIGameEngine.Import.Images;
 public sealed record ImagePublishedOutput(string Key,string Kind,string Usage,string Uri,string ContentHash,string Address,string OptionsHash="");
 public sealed record ImageOutputManifest(string Schema,string AssetId,string SourceHash,string OptionsHash,string DefaultOutput,ImagePublishedOutput[]Outputs);
 /// <summary>L7 の画像解釈、参考分析、原子的な公開処理。ソースは書き換えない。</summary>

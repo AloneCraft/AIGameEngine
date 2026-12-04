@@ -1,5 +1,5 @@
 using Microsoft.CodeAnalysis.Text;
-namespace CSharpGameEngine.SceneAnalysis.Json;
+namespace AIGameEngine.SceneModel.Json;
 /// <summary>
 /// Scene JSON テキスト内にあるノードオブジェクトの範囲（ADR-0070）。Designer モデルの位置は生成された C# ビューを指すため、Scene Designer はユーザーが見てい
 /// る JSON 上のノード位置をここから取得する。ドキュメント構造だけを読み取り、コンパイルは不要。

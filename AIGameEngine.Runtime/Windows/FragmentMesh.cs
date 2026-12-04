@@ -1,9 +1,13 @@
 using System.Numerics;
 using System.Collections.Concurrent;
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Rendering;
-using CSharpGameEngine.Runtime.Physics;
-namespace CSharpGameEngine.Runtime.Windows;
+using AIGameEngine.Entities;
+using AIGameEngine.Engine.Rendering;
+using AIGameEngine.Numerics;
+using AIGameEngine.Runtime.Physics;
+#if CGE_PLATFORM_ANDROID || CGE_PLATFORM_BROWSER
+using AIGameEngine.Runtime.Portable;
+#endif
+namespace AIGameEngine.Runtime.Windows;
 internal static class RuntimeCutVisualCache {
     private static readonly ConcurrentDictionary<string,CutVisualPart[][]> Entries=new(StringComparer.Ordinal);
 

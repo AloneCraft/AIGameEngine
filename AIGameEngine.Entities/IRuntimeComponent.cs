@@ -1,4 +1,4 @@
-namespace CSharpGameEngine.Entities;
+namespace AIGameEngine.Entities;
 
 /// <summary>
 /// エンジンが実行時に埋めるComponent。作者がScene DSLの<c>Components</c>へ書くことはなく、

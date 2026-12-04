@@ -1,4 +1,4 @@
-namespace CSharpGameEngine.Entities.Tests;
+namespace AIGameEngine.Entities.Tests;
 
 /// <summary>
 /// 世代付きEntityとfree-listが長時間streamingでもslot数をactive-set上限へ保つスペック。

@@ -1,11 +1,11 @@
 using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Numerics;
-using CSharpGameEngine.Core;
-using CSharpGameEngine.Input;
-using CursorPoint=CSharpGameEngine.Input.Pointer;
+using AIGameEngine.Contracts;
+using AIGameEngine.Engine.Core;
+using CursorPoint=AIGameEngine.Engine.Core.Pointer;
 
-namespace CSharpGameEngine.Runtime.Windows;
+namespace AIGameEngine.Runtime.Portable;
 
 internal sealed class PortableInput {
     private readonly ConcurrentQueue<(InputEvent? Event,CursorPoint? Position)> Pending=new();

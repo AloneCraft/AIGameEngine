@@ -1,5 +1,5 @@
 using System.Numerics;
-namespace CSharpGameEngine.Cooking.VirtualGeometry;
+namespace AIGameEngine.Cooking.VirtualGeometry;
 /// <summary>簡略化に渡す頂点 1 つ。同じ位置に法線や UV の違う頂点があってよい(継ぎ目)。</summary>
 public readonly record struct SimplifierVertex(Vector3 Position,Vector3 Normal,Vector2 Uv);
 /// <summary>簡略化の結果。<see cref="Indices"/> は入力の頂点の番号で、<see cref="Error"/> は位置の誤差の上限(位置と同じ単位)。</summary>

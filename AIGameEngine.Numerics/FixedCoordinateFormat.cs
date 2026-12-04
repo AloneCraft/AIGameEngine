@@ -1,4 +1,4 @@
-namespace CSharpGameEngine.Numerics;
+namespace AIGameEngine.Numerics;
 
 /// <summary>固定小数点の格納形式。桁は下位から並べた2の補数で受け渡す。</summary>
 public interface IFixedCoordinateFormat<T> where T:unmanaged,IFixedCoordinateFormat<T> {

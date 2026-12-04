@@ -7,13 +7,13 @@
   </PropertyGroup>
 
   <!--
-    ADR-0034: the former CSharpGameEngine.Import.Gltf and .Import.Fbx projects merged here, keeping
-    their namespaces (CSharpGameEngine.Import.Gltf / .Import.Fbx) unchanged. That is what lets
+    ADR-0034: the former AIGameEngine.Import.Gltf and .Import.Fbx projects merged here, keeping
+    their namespaces (AIGameEngine.Import.Gltf / .Import.Fbx) unchanged. That is what lets
     Gltf/BoundingBox.cs and Fbx/BoundingBox.cs (likewise ImportedMesh.cs) coexist: same file name,
     same type name, different namespace, one assembly.
 
     This project is the "carries a third-party asset SDK" half of the net10.0 side - the reason it is
-    not folded into CSharpGameEngine.Core, which deliberately has no PackageReference at all.
+    not folded into AIGameEngine.Engine.Core, which deliberately has no PackageReference at all.
   -->
 
   <ItemGroup>

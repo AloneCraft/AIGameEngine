@@ -1,6 +1,6 @@
-using CSharpGameEngine.Contracts;
-using CSharpGameEngine.Numerics;
-namespace CSharpGameEngine.World;
+using AIGameEngine.Contracts;
+using AIGameEngine.Numerics;
+namespace AIGameEngine.Numerics.World;
 public readonly record struct ReferenceFrameTime(ulong Tick,LogicalScalar TimeScale) {
     public static ReferenceFrameTime Fixed(ulong Tick)=>new(Tick,LogicalScalar.One);
 }

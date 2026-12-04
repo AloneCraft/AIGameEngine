@@ -1,12 +1,12 @@
 using System.Numerics;
-using CSharpGameEngine.Contracts;
-using CSharpGameEngine.Content.Models;
-using CSharpGameEngine.Rendering;
-using CSharpGameEngine.Rendering.Server;
-using CSharpGameEngine.Runtime.Animation;
-using CSharpGameEngine.Runtime.Windows;
+using AIGameEngine.Contracts;
+using AIGameEngine.Engine.Content.Models;
+using AIGameEngine.Engine.Rendering;
+using AIGameEngine.Engine.Rendering.Server;
+using AIGameEngine.Runtime.Animation;
+using AIGameEngine.Runtime.Windows;
 
-namespace CSharpGameEngine.EditorPreview.Host;
+namespace AIGameEngine.EditorPreview.Host;
 
 /// <summary>
 /// 制作側が生成したモデルのメッシュ・マテリアルをゲームと同じ <c>StageModelAssets</c> で作り、

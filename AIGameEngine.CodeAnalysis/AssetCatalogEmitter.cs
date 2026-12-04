@@ -1,12 +1,12 @@
 using System.Collections.Immutable;
 using System.Text;
 using System.Text.RegularExpressions;
-using CSharpGameEngine.SceneAnalysis.Json;
-using CSharpGameEngine.SceneAnalysis;
+using AIGameEngine.SceneModel.Json;
+using AIGameEngine.SceneModel;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Text;
 
-namespace CSharpGameEngine.CodeAnalysis;
+namespace AIGameEngine.CodeAnalysis;
 
 /// <summary>
 /// ADR-0077 stage 7: <c>Assets/</c> の下のファイルから、型付きのアセット参照 <c>Assets.Sounds.Jump</c> を生成する。
@@ -104,7 +104,7 @@ internal static partial class AssetCatalogEmitter {
         if(RelativePath is null||!RelativePath.EndsWith(DataAssetExtension,StringComparison.OrdinalIgnoreCase)||File.GetText(CancellationToken) is not { }Text){
             return null;
         }
-        var Value=CSharpGameEngine.SceneAnalysis.Json.SceneJsonSceneAnalyzer.AnalyzeDataAsset(Text.ToString(),Compilation,out var Problems);
+        var Value=AIGameEngine.SceneModel.Json.SceneJsonSceneAnalyzer.AnalyzeDataAsset(Text.ToString(),Compilation,out var Problems);
         return new DataAssetModel(RelativePath,Value?.TypeFullyQualifiedName,Value?.EmitExpressionText,
             [.. Problems.Select(Problem=>Diagnostic.Create(Problem.Descriptor,SceneJsonDslAnalyzer.Locate(File.Path,Text,Problem.Start,Problem.End),Problem.Arguments))]);
     }
@@ -168,14 +168,14 @@ internal static partial class AssetCatalogEmitter {
             Extension.Equals(".gltf",StringComparison.OrdinalIgnoreCase))&&Known.Contains(Source);
     }
 
-    private static void Write(Folder Node,int Depth,List<string>Lines,Dictionary<string,DataAssetModel>DataByPath,Dictionary<string,CSharpGameEngine.CodeAnalysis.ImageContract.ImageImportSettings>Images){
+    private static void Write(Folder Node,int Depth,List<string>Lines,Dictionary<string,DataAssetModel>DataByPath,Dictionary<string,AIGameEngine.Contracts.ImageImportSettings>Images){
         var Indent=new string(' ',Depth*4);
         Lines.Add($"{Indent}internal static class {Node.Name} {{");
         foreach(var Entry in Node.Entries){
             if(Entry.Kind=="TextureAsset"&&Images.TryGetValue(Entry.Path,out var Image)){
                 WriteImage(Entry.Name,Entry.Path,Image,Indent+"    ",Lines);
             } else if(Entry.Kind!=DataAssetKind){
-                Lines.Add($"{Indent}    public static readonly global::CSharpGameEngine.Authoring.{Entry.Kind} {Entry.Name} = new(\"{Entry.Path}\");");
+                Lines.Add($"{Indent}    public static readonly global::AIGameEngine.Engine.Core.Authoring.{Entry.Kind} {Entry.Name} = new(\"{Entry.Path}\");");
             } else if(DataByPath.TryGetValue(Entry.Path,out var Data)&&Data.TypeFullyQualifiedName is { }Type&&Data.Expression is { }Expression){
                 // データアセットはその値自体を指す。問題のあるドキュメントは除外する（問題は報告する）。
                 Lines.Add($"{Indent}    public static readonly {Type} {Entry.Name} = {Expression};");

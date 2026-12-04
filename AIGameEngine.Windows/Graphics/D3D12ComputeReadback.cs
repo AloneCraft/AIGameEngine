@@ -1,6 +1,6 @@
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
-using CSharpGameEngine.ShaderArtifacts;
+using AIGameEngine.Contracts.ShaderArtifacts;
 using TerraFX.Interop.DirectX;
 using TerraFX.Interop.Windows;
 using static TerraFX.Interop.DirectX.D3D12_COMMAND_LIST_TYPE;
@@ -9,7 +9,7 @@ using static TerraFX.Interop.DirectX.D3D12_SHADER_VISIBILITY;
 using static TerraFX.Interop.DirectX.DirectX;
 using static TerraFX.Interop.Windows.Windows;
 
-namespace CSharpGameEngine.Graphics.D3D12;
+namespace AIGameEngine.Windows.Graphics;
 
 internal readonly record struct D3D12ComputeReadbackResult(
     float[]Values,string AdapterDescription,int ErrorOrWorseMessageCount);

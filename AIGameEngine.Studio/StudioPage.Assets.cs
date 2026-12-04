@@ -258,7 +258,7 @@ public sealed partial class StudioPage {
         if(this.Game is not { } Game||this.SelectedAssetSource is not { } Source||this.SelectedAsset is not { } Asset){return;}
         _=this.Workspace.ResolveImportedAudio(Game,Source,Asset);
         var Data=new DataPackage();
-        Data.SetText($"new global::CSharpGameEngine.Authoring.SoundAsset(\"{Asset.AssetPath}\")");
+        Data.SetText($"new global::AIGameEngine.Engine.Core.Authoring.SoundAsset(\"{Asset.AssetPath}\")");
         Clipboard.SetContent(Data);
         this.Status.Text="型付きの C# 音声参照をコピーしました。";
     });

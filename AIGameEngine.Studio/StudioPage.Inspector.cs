@@ -1,7 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using AIGameEngine.Authoring;
-using CSharpGameEngine.Import.Gltf;
+using AIGameEngine.Import.Gltf;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls.Primitives;
 
@@ -219,12 +219,12 @@ public sealed partial class StudioPage {
             this.DistanceJointButton.IsEnabled=SceneEditing.DistanceJointTargets(this.Current with{Text=this.Code.Text},Node.Id).Length!=0;
             this.DistanceJointButton.Content=SceneEditing.HasDistanceJoint(Data)?"ジョイントの接続先を変更":"距離ジョイントを追加";
             var Mesh=(Data["components"] as JsonArray??[]).OfType<JsonObject>().FirstOrDefault(C=>
-                (string?)C["type"] is "CSharpGameEngine.Runtime.Windows.StaticMesh" or "CSharpGameEngine.Runtime.Animation.SkeletalMesh");
+                (string?)C["type"] is "AIGameEngine.Runtime.Windows.StaticMesh" or "AIGameEngine.Runtime.Animation.SkeletalMesh");
             this.InspectEntityBlenderObject((string?)Mesh?["members"]?["AssetPath"]);
             ToolTipService.SetToolTip(this.EntityTitle,Node.Id);
             foreach(var Component in (Data["components"] as JsonArray??[]).OfType<JsonObject>()){
                 var Type=Component["type"]!.GetValue<string>();
-                if(Type is "CSharpGameEngine.Runtime.Physics.Collider" or "CSharpGameEngine.Runtime.Physics.StaticMeshCollider"){
+                if(Type is "AIGameEngine.Runtime.Physics.Collider" or "AIGameEngine.Runtime.Physics.StaticMeshCollider"){
                     this.AddBoxColliderButton.IsEnabled=false;
                 }
                 var Body=new StackPanel{Spacing=2};

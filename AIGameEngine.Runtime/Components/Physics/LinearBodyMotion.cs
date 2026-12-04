@@ -1,6 +1,6 @@
-using CSharpGameEngine.Numerics;
+using AIGameEngine.Numerics;
 
-namespace CSharpGameEngine.Components.Physics;
+namespace AIGameEngine.Runtime.Components.Physics;
 
 public static partial class Physics<T> where T:unmanaged {
     public struct Mass(T Value) {

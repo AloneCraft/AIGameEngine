@@ -4,7 +4,7 @@ using System.Text.Json;
 using System.Text.RegularExpressions;
 using AIGameEngine.Authoring;
 using AIGameEngine.Studio;
-using CSharpGameEngine.Contracts;
+using AIGameEngine.Contracts;
 namespace AIGameEngine.Editor;
 internal sealed class Studio:Form {
     private WorkspaceOptions Options;
@@ -334,7 +334,7 @@ internal sealed class Studio:Form {
     }
     private void ApplyGizmo(Point P){
         if(this.Current==null||this.Game==null||this.Preview==null||this.Gizmo?.PointerUp(P) is not {} Change){return;}
-        this.Current=SceneEditing.SetMember(this.Workspace,this.Game.Name,this.Current.Path,this.Current.Revision,Change.Id,"CSharpGameEngine.Entities.Transform",Change.Member,Change.Value);
+        this.Current=SceneEditing.SetMember(this.Workspace,this.Game.Name,this.Current.Path,this.Current.Revision,Change.Id,"AIGameEngine.Entities.Transform",Change.Member,Change.Value);
         this.Code.LoadValue(this.Current.Text);this.Preview.ReplaceScene(new RenderPreviewScene{Camera=this.Camera},this.Current.Text);this.RefreshGizmo();
     }
     private void ClosePreview(){this.StopFlight();this.Preview?.Dispose();this.Preview=null;this.Gizmo=null;this.PreviewMode=false;this.Surface.Visible=false;}

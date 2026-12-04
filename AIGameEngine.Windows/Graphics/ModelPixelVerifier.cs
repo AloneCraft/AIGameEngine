@@ -1,6 +1,6 @@
-using CSharpGameEngine.Rendering;
+using AIGameEngine.Engine.Rendering;
 
-namespace CSharpGameEngine.Graphics.D3D12;
+namespace AIGameEngine.Windows.Graphics;
 
 public sealed record ModelVerificationResult(bool Success,PixelColor CenterColor,float ForegroundRatio,string Details);
 

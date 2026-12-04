@@ -1,16 +1,16 @@
 using System.Globalization;
 using System.Text;
 using Microsoft.CodeAnalysis.CSharp;
-namespace CSharpGameEngine.SceneAnalysis.Json;
+namespace AIGameEngine.SceneModel.Json;
 /// <summary>
 /// Scene JSON ドキュメントと等価な C# Scene クラス（ADR-0070）。Scene Designer は JSON ファイルのパスを与えて解析用コンパイルに加えるため、既存の
 /// Scene DSL アナライザーから、C# Scene クラスと同じ <see cref="SceneModel"/>（型、メンバーシンボル、定数値）を Hierarchy、Inspector、
 /// Scene ビューに提供できる。ディスクには書き込まない。
 /// </summary>
 internal static class SceneJsonDesignerSource {
-    private const string NodeType="global::CSharpGameEngine.Entities.Node";
-    private const string SceneInterface="global::CSharpGameEngine.Entities.IScene";
-    private const string StartupSceneAttribute="global::CSharpGameEngine.Entities.StartupScene";
+    private const string NodeType="global::AIGameEngine.Entities.Node";
+    private const string SceneInterface="global::AIGameEngine.Entities.IScene";
+    private const string StartupSceneAttribute="global::AIGameEngine.Entities.StartupScene";
     /// <summary>ドキュメントに問題があるかルートがない場合は <c>null</c>。</summary>
     internal static string?Build(SceneJsonScene Scene){
         if(Scene.HasErrors||Scene.Root is null){ return null; }

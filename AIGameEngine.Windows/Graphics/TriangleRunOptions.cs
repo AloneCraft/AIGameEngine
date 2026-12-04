@@ -1,4 +1,4 @@
-namespace CSharpGameEngine.Graphics.D3D12;
+namespace AIGameEngine.Windows.Graphics;
 
 public sealed class TriangleRunOptions {
     public int?Frames { get; init;}

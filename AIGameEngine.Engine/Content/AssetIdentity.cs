@@ -1,9 +1,9 @@
 using System.Collections.Immutable;
 using System.Text;
 using System.Text.Json;
-using CSharpGameEngine.Contracts;
+using AIGameEngine.Contracts;
 
-namespace CSharpGameEngine.Content;
+namespace AIGameEngine.Engine.Content;
 
 public readonly record struct AssetUri(AssetKey Key) {
     public const string Scheme="asset://";

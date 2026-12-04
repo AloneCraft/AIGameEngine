@@ -3,7 +3,7 @@ using System.Diagnostics;
 using System.IO;
 using System.IO.Pipes;
 using System.Threading;
-using CSharpGameEngine.Contracts;
+using AIGameEngine.Contracts;
 
 namespace AIGameEngine.Editor;
 
@@ -283,8 +283,8 @@ internal sealed class RenderPreviewHostProcessTransport:IDisposable {
         Connect(Pipe,this.Process,this.ConnectedOnce?TimeSpan.FromSeconds(2):TimeSpan.FromSeconds(10));
         this.ConnectedOnce=true;
         using var Limit=new CancellationTokenSource(this.ResponseTimeout);
-        CSharpGameEngine.Bridge.Hosting.BridgeWireMessage.WriteAsync(Pipe,Request,Limit.Token).GetAwaiter().GetResult();
-        return CSharpGameEngine.Bridge.Hosting.BridgeWireMessage.ReadAsync<RenderPreviewHostResponse>(Pipe,Limit.Token).GetAwaiter().GetResult();
+        AIGameEngine.Bridge.Hosting.BridgeWireMessage.WriteAsync(Pipe,Request,Limit.Token).GetAwaiter().GetResult();
+        return AIGameEngine.Bridge.Hosting.BridgeWireMessage.ReadAsync<RenderPreviewHostResponse>(Pipe,Limit.Token).GetAwaiter().GetResult();
     }
 
     public void Dispose()=>this.Stop(Abort:false);

@@ -1,4 +1,4 @@
-using CSharpGameEngine.Contracts;
+using AIGameEngine.Contracts;
 using TerraFX.Interop.Windows;
 using static TerraFX.Interop.Windows.CLSCTX;
 using static TerraFX.Interop.Windows.COINIT;
@@ -6,7 +6,7 @@ using static TerraFX.Interop.Windows.WICBitmapDitherType;
 using static TerraFX.Interop.Windows.WICBitmapPaletteType;
 using static TerraFX.Interop.Windows.WICDecodeOptions;
 using static TerraFX.Interop.Windows.Windows;
-namespace CSharpGameEngine.Cook.Cli;
+namespace AIGameEngine.Cook.Cli;
 /// <summary>Tightly-packed RGBA8 pixel data (stride = Width * 4).</summary>
 internal sealed record ThumbnailImage(int Width,int Height,byte[]Pixels);
 internal sealed class ThumbnailDecodeResult {

@@ -1,5 +1,5 @@
 using System.Numerics;
-namespace CSharpGameEngine.Rendering;
+namespace AIGameEngine.Engine.Rendering;
 /// <summary>発光三角形を決定論的に長方形で近似したもの。<see cref="Forward"/> 側だけが発光し、背面からの直接光への寄与はゼロ。</summary>
 public readonly record struct EmissivePatch(
     Vector3 Center,

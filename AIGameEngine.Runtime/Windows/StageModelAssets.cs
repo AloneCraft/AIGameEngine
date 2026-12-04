@@ -1,11 +1,11 @@
 using System.Numerics;
-using CSharpGameEngine.Content;
-using CSharpGameEngine.Content.Models;
-using CSharpGameEngine.Content.VirtualGeometry;
-using CSharpGameEngine.Contracts;
-using CSharpGameEngine.Rendering;
-using CSharpGameEngine.Rendering.Pipeline;
-namespace CSharpGameEngine.Runtime.Windows;
+using AIGameEngine.Engine.Content;
+using AIGameEngine.Engine.Content.Models;
+using AIGameEngine.Engine.Content.VirtualGeometry;
+using AIGameEngine.Contracts;
+using AIGameEngine.Engine.Rendering;
+using AIGameEngine.Engine.Rendering.Pipeline;
+namespace AIGameEngine.Runtime.Windows;
 internal static class StageModelAssets {
     internal readonly record struct Placement(int MeshIndex,int MaterialIndex,Matrix4x4 LocalTransform);
     internal static Placement[]AppendStatic(ModelAssetBundle Bundle,List<StageMeshCreateInfo>Meshes,List<StageMaterialCreateInfo>Materials,

@@ -1,4 +1,4 @@
-namespace CSharpGameEngine.Numerics;
+namespace AIGameEngine.Numerics;
 
 public readonly record struct LogicalAffineTransform(
     Logical.Vector3 RAxis,Logical.Vector3 UAxis,Logical.Vector3 FAxis,Logical.Vector3 Translation) {
@@ -24,9 +24,9 @@ public readonly record struct LogicalAffineTransform(
         return Success;
     }
 
-    [CSharpGameEngine.Contracts.ExternalNumericAdapter]
+    [AIGameEngine.Contracts.ExternalNumericAdapter]
     public bool TryCreateCameraRelativeMatrix(Logical.Vector3 CameraOrigin,out System.Numerics.Matrix4x4 Matrix)=>
-        CSharpGameEngine.Rendering.Rendering<LogicalScalar>.TryCreateCameraRelativeMatrix<ProfileScalarMath>(
+        AIGameEngine.Numerics.Rendering<LogicalScalar>.TryCreateCameraRelativeMatrix<ProfileScalarMath>(
             this.ToAffine(),new(CameraOrigin.R,CameraOrigin.U,CameraOrigin.F),out Matrix);
 
     public static bool TryMultiply(LogicalAffineTransform Left,LogicalAffineTransform Right,out LogicalAffineTransform Result){

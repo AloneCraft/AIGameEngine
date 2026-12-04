@@ -1,9 +1,9 @@
 using System.IO.Compression;
-using CSharpGameEngine.Content;
-using CSharpGameEngine.Content.Models;
-using CSharpGameEngine.Contracts;
+using AIGameEngine.Engine.Content;
+using AIGameEngine.Engine.Content.Models;
+using AIGameEngine.Contracts;
 
-namespace CSharpGameEngine.ContentCompiler;
+namespace AIGameEngine.Cge.Content;
 
 internal static class PortableModelArchive {
     internal const string Usage="pack-models <compiled-model-directory> <archive.zip>";

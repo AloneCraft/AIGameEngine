@@ -47,7 +47,7 @@
     <Compile Include="$(CgeEngineRoot)AIGameEngine.Destruction.Cook/*.cs" />
     <Compile Include="$(CgeEngineRoot)AIGameEngine.Destruction/DestructionDefaults.cs" />
     <Compile Include="$(CgeEngineRoot)AIGameEngine.Runtime/Physics/PhysicsShapeAssets.cs;$(CgeEngineRoot)AIGameEngine.Runtime/Physics/PhysicsCooking.cs;$(CgeEngineRoot)AIGameEngine.Runtime/Physics/PrefractureCooking.cs;$(CgeEngineRoot)AIGameEngine.Runtime/Physics/PhysicsAabb.cs" />
-    <Using Include="CSharpGameEngine.Numerics" />
+    <Using Include="AIGameEngine.Numerics" />
   </ItemGroup>
   <Import Project="$(CgeEngineRoot)build\CSharpGameEngine.NumericProfile.props" />
   <ItemGroup Condition="'$(MSBuildProjectName)' == 'AIGameEngine.Numerics' and '$(_CgeNumericVariant)' == 'true'">

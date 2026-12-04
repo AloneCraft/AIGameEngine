@@ -1,6 +1,6 @@
-using CSharpGameEngine.Import.Fbx;
+using AIGameEngine.Import.Fbx;
 
-namespace CSharpGameEngine.Import.Fbx.Cli;
+namespace AIGameEngine.Cge.Fbx;
 
 /// <summary>
 /// <see cref="ImportedMesh"/> を平坦で JSON に適した形式にしたもの (ADR-0010)。この別プロセスブリッジと VSIX の <c>ExternalFbxLoader</c> の間で使う唯一の契約である。net472 の VSIX 側が <c>System.Numerics.Vector3</c>/<c>Vector4</c> のシリアル化動作や、この net10.0 アセンブリを参照せずに済むよう、意図的にプリミティブ型（平坦な float 配列、独自型なし）に限定する。

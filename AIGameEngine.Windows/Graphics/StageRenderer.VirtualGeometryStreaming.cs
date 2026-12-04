@@ -1,8 +1,8 @@
-using CSharpGameEngine.Rendering.Pipeline;
-using CSharpGameEngine.Rendering.Streaming;
+using AIGameEngine.Engine.Rendering.Pipeline;
+using AIGameEngine.Engine.Rendering.Streaming;
 using TerraFX.Interop.DirectX;
 using static TerraFX.Interop.DirectX.D3D12_RESOURCE_STATES;
-namespace CSharpGameEngine.Graphics.D3D12;
+namespace AIGameEngine.Windows.Graphics;
 /// <summary>
 /// 仮想ジオメトリのページの出し入れ（ADR-0100 決定 1・3、M0131 単位 4）。メッシュごとに、索引の枠と頂点の区画の置き場（<see cref="VirtualGeometrySlotLayout"/>）を
 /// 予算の大きさで持ち、どのページを置くかは <see cref="VirtualGeometryResidency"/> が決める。

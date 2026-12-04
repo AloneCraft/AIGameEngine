@@ -1,4 +1,4 @@
-namespace CSharpGameEngine.Contracts;
+namespace AIGameEngine.Contracts;
 /// <summary>制作側が生成済みのモデル参照。表示ホストは元ファイルを読まない。</summary>
 public sealed class RenderPreviewModelSource {
     public string SourcePath { get;set; }=string.Empty;

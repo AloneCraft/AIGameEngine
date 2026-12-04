@@ -3,7 +3,7 @@
   "name": "Checkpoint Course",
   "components": [
     {
-      "type": "CSharpGameEngine.Entities.Transform",
+      "type": "AIGameEngine.Entities.Transform",
       "members": {}
     },
     {
@@ -13,7 +13,7 @@
       }
     },
     {
-      "type": "CSharpGameEngine.Runtime.Windows.ScreenText",
+      "type": "AIGameEngine.Runtime.Windows.ScreenText",
       "members": {
         "Text": "Checkpoints 0/2",
         "Size": 28,
@@ -27,7 +27,7 @@
       "name": "Checkpoint A",
       "components": [
         {
-          "type": "CSharpGameEngine.Entities.Transform",
+          "type": "AIGameEngine.Entities.Transform",
           "members": {
             "Position": {
               "R": 3,
@@ -42,13 +42,13 @@
           }
         },
         {
-          "type": "CSharpGameEngine.Runtime.Windows.PrimitiveMesh",
+          "type": "AIGameEngine.Runtime.Windows.PrimitiveMesh",
           "members": {
             "Type": "Cylinder"
           }
         },
         {
-          "type": "CSharpGameEngine.Runtime.Physics.Collider",
+          "type": "AIGameEngine.Runtime.Physics.Collider",
           "members": {
             "Shape": "Box",
             "HalfExtents": {
@@ -72,7 +72,7 @@
       "name": "Checkpoint B",
       "components": [
         {
-          "type": "CSharpGameEngine.Entities.Transform",
+          "type": "AIGameEngine.Entities.Transform",
           "members": {
             "Position": {
               "R": 6,
@@ -87,13 +87,13 @@
           }
         },
         {
-          "type": "CSharpGameEngine.Runtime.Windows.PrimitiveMesh",
+          "type": "AIGameEngine.Runtime.Windows.PrimitiveMesh",
           "members": {
             "Type": "Cylinder"
           }
         },
         {
-          "type": "CSharpGameEngine.Runtime.Physics.Collider",
+          "type": "AIGameEngine.Runtime.Physics.Collider",
           "members": {
             "Shape": "Box",
             "HalfExtents": {
@@ -117,7 +117,7 @@
       "name": "Exit",
       "components": [
         {
-          "type": "CSharpGameEngine.Entities.Transform",
+          "type": "AIGameEngine.Entities.Transform",
           "members": {
             "Position": {
               "R": 9,
@@ -132,13 +132,13 @@
           }
         },
         {
-          "type": "CSharpGameEngine.Runtime.Windows.PrimitiveMesh",
+          "type": "AIGameEngine.Runtime.Windows.PrimitiveMesh",
           "members": {
             "Type": "Box"
           }
         },
         {
-          "type": "CSharpGameEngine.Runtime.Physics.Collider",
+          "type": "AIGameEngine.Runtime.Physics.Collider",
           "members": {
             "Shape": "Box",
             "HalfExtents": {

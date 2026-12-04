@@ -1,7 +1,7 @@
 using System.Numerics;
 using System.Runtime.CompilerServices;
-using CSharpGameEngine.Rendering;
-using CSharpGameEngine.ShaderArtifacts;
+using AIGameEngine.Engine.Rendering;
+using AIGameEngine.Contracts.ShaderArtifacts;
 using TerraFX.Interop.DirectX;
 using static TerraFX.Interop.DirectX.D3D12_DESCRIPTOR_HEAP_FLAGS;
 using static TerraFX.Interop.DirectX.D3D12_DESCRIPTOR_HEAP_TYPE;
@@ -15,7 +15,7 @@ using static TerraFX.Interop.DirectX.D3D12_SHADER_VISIBILITY;
 using static TerraFX.Interop.DirectX.DirectX;
 using static TerraFX.Interop.DirectX.DXGI_FORMAT;
 using static TerraFX.Interop.Windows.Windows;
-namespace CSharpGameEngine.Graphics.D3D12;
+namespace AIGameEngine.Windows.Graphics;
 /// <summary>
 /// 仮想シャドウのページの要求（ADR-0100 決定 5、M0132 単位 2）。主パスの後、距離の画像から VirtualShadowRequest.hlsl が段とページの印を付け、
 /// 印を読み戻しの輪へ写す。描画器はその枠が回ってきたとき（数フレーム後）に読む。

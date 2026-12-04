@@ -1,7 +1,7 @@
 using System.Collections.Immutable;
 using System.Numerics;
-using CSharpGameEngine.Cooking;
-namespace CSharpGameEngine.Interchange;
+using AIGameEngine.Cooking;
+namespace AIGameEngine.Cooking.Interchange;
 internal static class ModelGeometryPass {
     internal static InterchangeMesh Complete(InterchangeMesh Mesh,Action<ImportSeverity,string,string>Report){
         var V=Mesh.Vertices;

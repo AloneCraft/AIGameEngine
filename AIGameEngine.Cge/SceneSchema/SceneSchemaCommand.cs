@@ -1,7 +1,7 @@
 using System.Reflection.Metadata;
 using System.Reflection.PortableExecutable;
 using System.Text;
-namespace CSharpGameEngine.SceneSchema.Cli;
+namespace AIGameEngine.Cge.SceneSchema;
 /// <summary>
 /// <c>Cge scene-schema &lt;game assembly&gt; &lt;output schema&gt;</c> (ADR-0070)。生成されたシーン JSON Schema をアセンブリのメタデータからコピーする。Visual Studio の JSON エディターがビルドのたびに再読み込みしないよう、内容が変わった場合にのみファイルを書き換える。
 /// </summary>
@@ -27,10 +27,10 @@ internal static class Program {
     }
 }
 internal static class SceneSchemaExtractor {
-    internal const string Namespace="CSharpGameEngine.Generated";
+    internal const string Namespace="AIGameEngine.Generated";
     internal const string TypeName="CgeGeneratedSceneSchema";
     internal const string FieldName="Json";
-    /// <summary>文字列定数 <c>CSharpGameEngine.Generated.CgeGeneratedSceneSchema.Json</c> を読み取る。</summary>
+    /// <summary>文字列定数 <c>AIGameEngine.Generated.CgeGeneratedSceneSchema.Json</c> を読み取る。</summary>
     internal static bool TryRead(string AssemblyPath,out string Schema){
         Schema=string.Empty;
         using var Stream=File.OpenRead(AssemblyPath);

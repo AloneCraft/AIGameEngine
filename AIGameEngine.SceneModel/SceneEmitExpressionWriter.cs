@@ -2,7 +2,7 @@ using System.Globalization;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 
-namespace CSharpGameEngine.SceneAnalysis;
+namespace AIGameEngine.SceneModel;
 
 /// <summary>
 /// <see cref="SceneValue"/>から、生成コードへそのまま貼れる<b>完全修飾済み</b>の式テキストを組み立てる。

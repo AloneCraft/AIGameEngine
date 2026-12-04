@@ -1,9 +1,9 @@
 using System.Collections.Immutable;
 using System.Text.Json;
 using System.Text.Json.Serialization;
-using CSharpGameEngine.Contracts;
+using AIGameEngine.Contracts;
 
-namespace CSharpGameEngine.Content;
+namespace AIGameEngine.Engine.Content;
 
 public sealed class ShippingContentManifestEntry {
     public ShippingContentManifestEntry(

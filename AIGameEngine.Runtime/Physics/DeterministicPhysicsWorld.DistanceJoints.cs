@@ -1,7 +1,7 @@
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Numerics;
+using AIGameEngine.Entities;
+using AIGameEngine.Numerics;
 
-namespace CSharpGameEngine.Runtime.Physics;
+namespace AIGameEngine.Runtime.Physics;
 
 /// <summary>同じ参照座標系を使う2剛体の接続。オフセットは剛体のローカル物理寸法。</summary>
 public readonly record struct PhysicsDistanceJoint(ulong StableId,Entity First,Entity Second,

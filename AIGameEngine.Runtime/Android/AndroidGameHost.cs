@@ -1,8 +1,9 @@
 using System.Diagnostics;
-using CSharpGameEngine.Contracts;
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Runtime.Windows;
-namespace CSharpGameEngine.Runtime.Android;
+using AIGameEngine.Contracts;
+using AIGameEngine.Entities;
+using AIGameEngine.Runtime.Portable;
+using AIGameEngine.Runtime.Windows;
+namespace AIGameEngine.Runtime.Android;
 /// <summary>
 /// Android でゲームの生成済み Main を専用スレッドで動かし、<see cref="GameActivity"/>へ実行状態を提供する。
 /// 描画は GLSurfaceView のスレッドが担当し、入力は PortableInput を通してゲームへ渡す。
@@ -110,7 +111,7 @@ public static class AndroidGameHost {
         }
     }
     /// <summary>
-    /// 1フレームが終わるたびに<see cref="CSharpGameEngine.Runtime.Windows.EngineHost"/>から呼ばれる。描画の待ちが無いので、
+    /// 1フレームが終わるたびに<see cref="AIGameEngine.Runtime.Windows.EngineHost"/>から呼ばれる。描画の待ちが無いので、
     /// ここで約 60 回/秒に抑え、CPU と電池を使い切らないようにする。
     /// </summary>
     internal static void EndFrame(PortableFrame Frame){

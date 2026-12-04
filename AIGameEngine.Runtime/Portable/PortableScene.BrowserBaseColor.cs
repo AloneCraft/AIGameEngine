@@ -2,10 +2,12 @@
 using System.Buffers.Binary;
 using System.Numerics;
 using System.Runtime.InteropServices;
-using CSharpGameEngine.Contracts;
-using CSharpGameEngine.Rendering;
+using AIGameEngine.Contracts;
+using AIGameEngine.Engine.Rendering;
+using AIGameEngine.Numerics;
+using AIGameEngine.Runtime.Windows;
 
-namespace CSharpGameEngine.Runtime.Windows;
+namespace AIGameEngine.Runtime.Portable;
 
 internal sealed partial class PortableScene {
     private readonly Dictionary<int,byte[]> BaseColorUvs=[];

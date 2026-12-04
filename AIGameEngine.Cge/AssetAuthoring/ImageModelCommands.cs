@@ -1,9 +1,9 @@
 using System.Text.Json;
-using CSharpGameEngine.Content;
-using CSharpGameEngine.Contracts;
-using CSharpGameEngine.Import.Images;
-using CSharpGameEngine.Import.Fbx;
-namespace CSharpGameEngine.Import.AssetAuthoring.Cli;
+using AIGameEngine.Engine.Content;
+using AIGameEngine.Contracts;
+using AIGameEngine.Import.Images;
+using AIGameEngine.Import.Fbx;
+namespace AIGameEngine.Cge.AssetAuthoring;
 internal static class ImageModelCommands {
     internal static int?Run(string[]Args){
         if(Args.Length==0||Args[0] is not("image" or "model")){ return null; }

@@ -1,4 +1,4 @@
-using CSharpGameEngine.Rendering.Backend;
+using AIGameEngine.Engine.Rendering.Backend;
 using System.Runtime.InteropServices;
 using TerraFX.Interop.DirectX;
 using TerraFX.Interop.Windows;
@@ -10,7 +10,7 @@ using static TerraFX.Interop.DirectX.DXGI;
 using static TerraFX.Interop.DirectX.DXGI_ADAPTER_FLAG;
 using static TerraFX.Interop.Windows.Windows;
 
-namespace CSharpGameEngine.Graphics.D3D12;
+namespace AIGameEngine.Windows.Graphics;
 
 /// <summary>DXGI ファクトリーとアダプター、D3D12 デバイス、直接コマンドキュー、および利用可能な場合は検証メッセージの収集に使うデバッグレイヤー情報キューを所有する。</summary>
 public sealed unsafe class GraphicsDevice:IDisposable {

@@ -1,5 +1,5 @@
-using CSharpGameEngine.Rendering.Streaming;
-using CSharpGameEngine.ShaderArtifacts;
+using AIGameEngine.Engine.Rendering.Streaming;
+using AIGameEngine.Contracts.ShaderArtifacts;
 using TerraFX.Interop.DirectX;
 using static TerraFX.Interop.DirectX.D3D12_DESCRIPTOR_HEAP_FLAGS;
 using static TerraFX.Interop.DirectX.D3D12_DESCRIPTOR_HEAP_TYPE;
@@ -13,7 +13,7 @@ using static TerraFX.Interop.DirectX.D3D12_SHADER_VISIBILITY;
 using static TerraFX.Interop.DirectX.DirectX;
 using static TerraFX.Interop.DirectX.DXGI_FORMAT;
 using static TerraFX.Interop.Windows.Windows;
-namespace CSharpGameEngine.Graphics.D3D12;
+namespace AIGameEngine.Windows.Graphics;
 /// <summary>
 /// 遮蔽判定に使う Hi-Z（ADR-0100 決定 3、M0131 単位 1）。主パスが書いた物理距離の画像から、<see cref="Record"/> が HiZ.hlsl を段ごとに 1 回ずつ動かして、
 /// 2×2 のいちばん遠い値で半分ずつ縮めた段を作る。段の大きさは <see cref="HiZPyramid.LevelSizes"/>。結果は計算シェーダーから読める状態で残る。

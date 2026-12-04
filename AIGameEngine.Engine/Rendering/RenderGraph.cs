@@ -1,6 +1,6 @@
 using System.Collections.ObjectModel;
 
-namespace CSharpGameEngine.Rendering;
+namespace AIGameEngine.Engine.Rendering;
 
 public enum RenderResourceKind:byte {
     Buffer,

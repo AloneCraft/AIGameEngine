@@ -1,8 +1,8 @@
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
-using CSharpGameEngine.Contracts;
-namespace CSharpGameEngine.Content;
+using AIGameEngine.Contracts;
+namespace AIGameEngine.Engine.Content;
 /// <summary>物理アセットとサイドカーの変更を担当する。参照テキストとネイティブなUndoはVSが担当する。</summary>
 public static class AssetFileMutationService {
     public static AssetFileMutationResult Execute(AssetFileMutationRequest Request){

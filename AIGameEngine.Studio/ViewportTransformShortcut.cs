@@ -1,5 +1,5 @@
-using CSharpGameEngine.Core;
-using CSharpGameEngine.Input;
+using AIGameEngine.Contracts;
+using AIGameEngine.Engine.Core;
 using Windows.System;
 
 namespace AIGameEngine.Studio;

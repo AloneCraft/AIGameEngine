@@ -1,8 +1,9 @@
 using System.Numerics;
-using CSharpGameEngine.Rendering;
-using CSharpGameEngine.Runtime.Windows;
+using AIGameEngine.Engine.Rendering;
+using AIGameEngine.Numerics;
+using AIGameEngine.Runtime.Portable;
 
-namespace CSharpGameEngine.Runtime.Android;
+namespace AIGameEngine.Runtime.Android;
 
 /// <summary>1つの描画インスタンスのスキン。ゲームスレッドは姿勢を確定し、描画スレッドが必要な姿勢だけを変形する。</summary>
 internal sealed class AndroidSkinMesh(AndroidIndexedMesh BindMesh,StageSkinCreateInfo Skin) {

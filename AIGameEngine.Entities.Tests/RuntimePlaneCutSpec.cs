@@ -1,7 +1,7 @@
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Runtime.Physics;
+using AIGameEngine.Entities;
+using AIGameEngine.Runtime.Physics;
 
-namespace CSharpGameEngine.Entities.Tests;
+namespace AIGameEngine.Entities.Tests;
 
 public sealed class RuntimePlaneCutSpec {
     [Fact]

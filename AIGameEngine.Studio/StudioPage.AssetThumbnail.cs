@@ -1,6 +1,6 @@
 using System.Numerics;
 using AIGameEngine.Authoring;
-using CSharpGameEngine.Import.Gltf;
+using AIGameEngine.Import.Gltf;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Media.Imaging;
 using Microsoft.UI.Xaml.Shapes;

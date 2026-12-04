@@ -1,4 +1,4 @@
-namespace CSharpGameEngine.Spatial.Abstractions;
+namespace AIGameEngine.Engine.Core.Spatial;
 
 /// <summary>
 /// 作成時/ビルド時に行う、<see cref="ICoordinateConvention"/> が宣言する物理基底の検証。ホットパスでは呼び出さない (Docs/Specifications/Spatial-RUF.md の「エラー処理」を参照)。

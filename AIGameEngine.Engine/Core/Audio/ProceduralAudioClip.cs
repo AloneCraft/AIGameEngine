@@ -1,4 +1,4 @@
-namespace CSharpGameEngine.Audio.Abstractions;
+namespace AIGameEngine.Engine.Core.Audio;
 
 /// <summary>
 /// PCMサンプルデータをマネージドコードだけで生成する（ファイルI/Oやアセットパイプラインは使わない）。

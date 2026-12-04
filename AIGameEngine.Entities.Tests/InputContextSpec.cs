@@ -1,8 +1,9 @@
-using CSharpGameEngine.Core;
-using CSharpGameEngine.Generated;
-using CSharpGameEngine.Input;
+using AIGameEngine.Contracts;
+using AIGameEngine.Engine.Core;
+using AIGameEngine.Generated;
+using AIGameEngine.Runtime.Input;
 
-namespace CSharpGameEngine.Entities.Tests;
+namespace AIGameEngine.Entities.Tests;
 
 [InputActions]
 public partial struct GameplayInputProbe {

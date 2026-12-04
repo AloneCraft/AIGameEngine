@@ -1,5 +1,5 @@
 using System.Numerics;
-namespace CSharpGameEngine.Rendering;
+namespace AIGameEngine.Engine.Rendering;
 /// <summary>ライトの区分けと観測者マーカーで使う、任意の物理カメラ基底。</summary>
 public readonly record struct RenderViewBasis {
     private RenderViewBasis(Vector3 Right,Vector3 Up,Vector3 Forward,float TanHalfFovY,float AspectRatio){

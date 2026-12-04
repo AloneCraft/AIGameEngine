@@ -1,8 +1,9 @@
 using System.Numerics;
-using CSharpGameEngine.Rendering;
-using CSharpGameEngine.Runtime.Physics;
+using AIGameEngine.Engine.Rendering;
+using AIGameEngine.Numerics;
+using AIGameEngine.Runtime.Physics;
 
-namespace CSharpGameEngine.Runtime.Windows;
+namespace AIGameEngine.Runtime.Windows;
 
 internal static partial class RuntimeCutVisualGeometry {
     private readonly record struct MappedTriangle(int Part,Vertex A,Vertex B,Vertex C);

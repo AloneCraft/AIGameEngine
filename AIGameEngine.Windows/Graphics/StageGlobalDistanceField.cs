@@ -1,6 +1,6 @@
 using System.Numerics;
-using CSharpGameEngine.Rendering;
-using CSharpGameEngine.ShaderArtifacts;
+using AIGameEngine.Engine.Rendering;
+using AIGameEngine.Contracts.ShaderArtifacts;
 using TerraFX.Interop.DirectX;
 using TerraFX.Interop.Windows;
 using static TerraFX.Interop.DirectX.D3D12_DESCRIPTOR_HEAP_FLAGS;
@@ -15,7 +15,7 @@ using static TerraFX.Interop.DirectX.D3D12_SHADER_VISIBILITY;
 using static TerraFX.Interop.DirectX.DirectX;
 using static TerraFX.Interop.DirectX.DXGI_FORMAT;
 using static TerraFX.Interop.Windows.Windows;
-namespace CSharpGameEngine.Graphics.D3D12;
+namespace AIGameEngine.Windows.Graphics;
 /// <summary>
 /// グローバル距離場（ADR-0078/M0110）。M0111 の Lumen 相当追跡処理用に、シーンの符号付き距離場クリップマップをカメラ周囲に GPU 上で生成する。
 /// GlobalDistanceField.hlsl が描画オブジェクトのメッシュ距離場から作成する。各レベルは解像度^3個の半精度浮動小数点数を持つ Texture3D で、下位レベルの2倍の

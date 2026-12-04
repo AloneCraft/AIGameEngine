@@ -122,7 +122,7 @@
       <_CgePhysicsSubsteps Condition="'$(CgePhysicsSubsteps)' == ''">1</_CgePhysicsSubsteps>
       <_CgePhysicsSubsteps Condition="'$(CgePhysicsSubsteps)' != ''">$(CgePhysicsSubsteps)</_CgePhysicsSubsteps>
       <_CgeSimulationProfileFile>$(IntermediateOutputPath)SimulationBuildProfile.g.cs</_CgeSimulationProfileFile>
-      <_CgeSimulationProfileSource>namespace CSharpGameEngine.Runtime.Simulation%3B internal static class SimulationBuildProfile { internal const int TickRate = $(_CgeSimulationTickRate)%3B internal const int PhysicsSubsteps = $(_CgePhysicsSubsteps)%3B }</_CgeSimulationProfileSource>
+      <_CgeSimulationProfileSource>namespace AIGameEngine.Runtime.Simulation%3B internal static class SimulationBuildProfile { internal const int TickRate = $(_CgeSimulationTickRate)%3B internal const int PhysicsSubsteps = $(_CgePhysicsSubsteps)%3B }</_CgeSimulationProfileSource>
     </PropertyGroup>
     <WriteLinesToFile File="$(_CgeSimulationProfileFile)" Lines="$(_CgeSimulationProfileSource)" Overwrite="true" WriteOnlyWhenDifferent="true" Encoding="UTF-8" />
     <ItemGroup>

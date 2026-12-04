@@ -1,7 +1,7 @@
 using System;
 using System.Globalization;
-namespace CSharpGameEngine.SceneAnalysis.Json;
-/// <summary>角度メンバーの C# 側の単位（値は <c>CSharpGameEngine.Contracts.AngleUnit</c>）。</summary>
+namespace AIGameEngine.SceneModel.Json;
+/// <summary>角度メンバーの C# 側の単位（値は <c>AIGameEngine.Contracts.AngleUnit</c>）。</summary>
 internal enum SceneAngleUnit:byte {
     Radians,
     Degrees,
@@ -18,7 +18,7 @@ internal static class SceneJsonAngles {
     internal const int UnitFreeKeysSchemaVersion=3;
     private static readonly string[]UnitWords=["Radians","Degrees"];
     /// <summary>角度メンバーを宣言する属性の完全修飾名。</summary>
-    internal const string AttributeFullName="CSharpGameEngine.Contracts.AngleAttribute";
+    internal const string AttributeFullName="AIGameEngine.Contracts.AngleAttribute";
     private enum Factor:byte {
         One,
         TurnsToRadians,
@@ -31,20 +31,20 @@ internal static class SceneJsonAngles {
     internal static float FromDegrees(string Text,SceneAngleUnit Unit)=>Multiply(Text,Unit==SceneAngleUnit.Radians?Factor.DegreesToRadians:Factor.One);
     internal static string FormatTurns(float Value,SceneAngleUnit Unit)=>Shortest(Value,Unit==SceneAngleUnit.Radians?Factor.TurnsToRadians:Factor.TurnsToDegrees);
 #if CGE_NUMERIC_ADAPTER
-    [CSharpGameEngine.Contracts.ExternalNumericAdapter]
+    [AIGameEngine.Contracts.ExternalNumericAdapter]
 #endif
     internal static string FormatTurns(double Value,SceneAngleUnit Unit)=>ShortestDouble(Value,Unit==SceneAngleUnit.Radians?Factor.TurnsToRadians:Factor.TurnsToDegrees);
     internal static string FormatDegrees(float Value,SceneAngleUnit Unit)=>Shortest(Value,Unit==SceneAngleUnit.Radians?Factor.DegreesToRadians:Factor.One);
 #if CGE_NUMERIC_ADAPTER
-    [CSharpGameEngine.Contracts.ExternalNumericAdapter]
+    [AIGameEngine.Contracts.ExternalNumericAdapter]
 #endif
     internal static string FormatDegrees(double Value,SceneAngleUnit Unit)=>ShortestDouble(Value,Unit==SceneAngleUnit.Radians?Factor.DegreesToRadians:Factor.One);
 #if CGE_NUMERIC_ADAPTER
-    [CSharpGameEngine.Contracts.ExternalNumericAdapter]
+    [AIGameEngine.Contracts.ExternalNumericAdapter]
 #endif
     internal static double FromTurnsDouble(double Value,SceneAngleUnit Unit)=>Value*(Unit==SceneAngleUnit.Radians?2d*Math.PI:360d);
 #if CGE_NUMERIC_ADAPTER
-    [CSharpGameEngine.Contracts.ExternalNumericAdapter]
+    [AIGameEngine.Contracts.ExternalNumericAdapter]
 #endif
     internal static double FromDegreesDouble(double Value,SceneAngleUnit Unit)=>Value*(Unit==SceneAngleUnit.Radians?Math.PI/180d:1d);
     /// <summary>
@@ -69,7 +69,7 @@ internal static class SceneJsonAngles {
         Argument is null?null:System.Convert.ToInt32(Argument,CultureInfo.InvariantCulture)==1?SceneAngleUnit.Degrees:SceneAngleUnit.Radians;
     // 数値ポリシー（NUM001）では制作時の浮動小数点変換を明示的な境界として扱う。
 #if CGE_NUMERIC_ADAPTER
-    [CSharpGameEngine.Contracts.ExternalNumericAdapter]
+    [AIGameEngine.Contracts.ExternalNumericAdapter]
 #endif
     private static float Multiply(string Text,Factor Kind){
         var Scale=Kind switch {
@@ -82,7 +82,7 @@ internal static class SceneJsonAngles {
     }
     /// <summary><see cref="Multiply"/> で <paramref name="Value"/> に戻せる最短の十進表記。</summary>
 #if CGE_NUMERIC_ADAPTER
-    [CSharpGameEngine.Contracts.ExternalNumericAdapter]
+    [AIGameEngine.Contracts.ExternalNumericAdapter]
 #endif
     private static string Shortest(float Value,Factor Kind){
         if(float.IsNaN(Value)||float.IsInfinity(Value)){ throw new ArgumentOutOfRangeException(nameof(Value),"JSON numbers must be finite."); }
@@ -102,7 +102,7 @@ internal static class SceneJsonAngles {
         return SceneJsonDecimal.Shortest(Quotient,1,17,false,Parsed=>Parsed==Quotient,NotationDigits:15)!;
     }
 #if CGE_NUMERIC_ADAPTER
-    [CSharpGameEngine.Contracts.ExternalNumericAdapter]
+    [AIGameEngine.Contracts.ExternalNumericAdapter]
 #endif
     private static string ShortestDouble(double Value,Factor Kind){
         if(double.IsNaN(Value)||double.IsInfinity(Value)){ throw new ArgumentOutOfRangeException(nameof(Value),"JSON numbers must be finite."); }

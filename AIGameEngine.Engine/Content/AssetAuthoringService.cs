@@ -1,8 +1,7 @@
 using System.Security.Cryptography;
-using CSharpGameEngine.Contracts;
-using CSharpGameEngine.Core;
+using AIGameEngine.Contracts;
 
-namespace CSharpGameEngine.Content;
+namespace AIGameEngine.Engine.Content;
 
 public static class AssetAuthoringService {
     private const int MaximumMetadataBytes=64*1024;

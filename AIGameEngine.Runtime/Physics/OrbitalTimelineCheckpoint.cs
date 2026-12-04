@@ -1,8 +1,8 @@
 using System.Buffers.Binary;
-using CSharpGameEngine.Numerics;
-using static CSharpGameEngine.Numerics.LogicalCheckpointCodec;
+using AIGameEngine.Numerics;
+using static AIGameEngine.Numerics.LogicalCheckpointCodec;
 
-namespace CSharpGameEngine.Runtime.Physics;
+namespace AIGameEngine.Runtime.Physics;
 
 public enum OrbitalCheckpointStatus : byte { Success,InvalidData,NumericProfileMismatch,InvalidOrbit }
 

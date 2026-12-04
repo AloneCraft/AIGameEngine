@@ -1,4 +1,4 @@
-namespace CSharpGameEngine.Contracts;
+namespace AIGameEngine.Contracts;
 /// <summary>L6アセット作成とnet472フロントエンドで共有する、プロバイダー非依存のインポーター探索。</summary>
 public interface IImporterCatalog {
     IReadOnlyList<ImporterCandidateDto> Candidates(string Extension);

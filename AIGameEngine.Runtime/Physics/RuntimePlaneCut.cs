@@ -1,4 +1,4 @@
-namespace CSharpGameEngine.Runtime.Physics;
+namespace AIGameEngine.Runtime.Physics;
 
 /// <summary>切断で生じた一片。メッシュと衝突形状は Fragment の重心を原点とする。</summary>
 public sealed record PlaneCutPiece(FractureFragment Fragment,FractureMesh Mesh,PhysicsShapeAsset Collision);

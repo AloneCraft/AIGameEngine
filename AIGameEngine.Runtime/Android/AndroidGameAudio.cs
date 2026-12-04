@@ -1,8 +1,8 @@
 using System.Diagnostics;
 using Android.Media;
-using CSharpGameEngine.Audio;
+using AIGameEngine.Engine.Core.Audio;
 
-namespace CSharpGameEngine.Runtime.Android;
+namespace AIGameEngine.Runtime.Android;
 
 internal sealed class AndroidGameAudio:IDisposable {
     internal static bool ReportLocalPlayback{get;set;}

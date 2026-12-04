@@ -3,11 +3,11 @@ using System.Globalization;
 using System.Numerics;
 using System.Text.Json;
 using System.Text.Json.Nodes;
-using CSharpGameEngine.Cooking;
-using CSharpGameEngine.Interchange;
-using CSharpGameEngine.Rendering;
+using AIGameEngine.Cooking;
+using AIGameEngine.Cooking.Interchange;
+using AIGameEngine.Engine.Rendering;
 using SharpGLTF.Schema2;
-namespace CSharpGameEngine.Import.Models;
+namespace AIGameEngine.Import.Models;
 internal static class ModelWorldGridBlock {
     private const string Schema="cge.world-grid/1";
     internal static InterchangeBlock?FromGltf(Material Material,IImportContext Context,string Source){

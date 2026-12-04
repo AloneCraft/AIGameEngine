@@ -4,7 +4,7 @@ using static TerraFX.Interop.DirectX.D3D12_HEAP_FLAGS;
 using static TerraFX.Interop.DirectX.D3D12_HEAP_TYPE;
 using static TerraFX.Interop.DirectX.D3D12_RESOURCE_STATES;
 using static TerraFX.Interop.Windows.Windows;
-namespace CSharpGameEngine.Graphics.D3D12;
+namespace AIGameEngine.Windows.Graphics;
 /// <summary>テスト専用の同期コピー。キューがアイドルであることと、バッファの現在状態を呼び出し側が保証して、バッファの先頭から <c>Size</c> バイトを CPU へコピーする。コピー後、指定状態へ復元する。</summary>
 internal static unsafe class GpuBufferReadback {
     internal static byte[]Read(GraphicsDevice Device,ID3D12Resource*Buffer,ulong Size,D3D12_RESOURCE_STATES RestingState){

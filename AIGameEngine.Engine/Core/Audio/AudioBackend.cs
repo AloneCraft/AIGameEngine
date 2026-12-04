@@ -1,9 +1,9 @@
-namespace CSharpGameEngine.Audio.Abstractions;
+namespace AIGameEngine.Engine.Core.Audio;
 
 /// <summary>
 /// 選択した1つの<typeparamref name="TBackend"/>を型で指定するエントリーポイント。すべてのメンバー呼び出しはコンパイル時に
 /// <typeparamref name="TBackend"/>の静的メンバーへ解決される（実行時のバックエンド振り分けなし）。座標規約を
-/// <see cref="CSharpGameEngine.Spatial.Abstractions.Spatial{TConvention}"/>で扱う方法と同じである。既にバックエンドを1つだけ選択したゲームプロジェクトでは、
+/// <see cref="AIGameEngine.Engine.Core.Spatial.Spatial{TConvention}"/>で扱う方法と同じである。既にバックエンドを1つだけ選択したゲームプロジェクトでは、
 /// <c>GameAudio</c>などの非ジェネリックなファサードを用意し、<c>AudioBackend&lt;ThatBackend, ...&gt;</c>へ委譲すること。
 /// そうすればアプリケーションコードで<typeparamref name="TBackend"/>／<typeparamref name="TEngine"/>／<typeparamref name="TVoice"/>を
 /// 明記せずに済む。<c>UserEcsProject/GameAudio.cs</c>を参照。

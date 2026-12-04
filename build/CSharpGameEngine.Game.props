@@ -54,7 +54,7 @@
 
   <Target Name="CgeCopyInspectorSystems" AfterTargets="Build" Condition="'$(CgeStudioIndexFlavor)' != ''">
     <PropertyGroup>
-      <_InspectorIndex>$(CompilerGeneratedFilesOutputPath)/CodeAnalysis/CSharpGameEngine.CodeAnalysis.GameSystemGenerator/InspectorSystems.g.cs</_InspectorIndex>
+      <_InspectorIndex>$(CompilerGeneratedFilesOutputPath)/CodeAnalysis/AIGameEngine.CodeAnalysis.GameSystemGenerator/InspectorSystems.g.cs</_InspectorIndex>
     </PropertyGroup>
     <Copy Condition="Exists('$(_InspectorIndex)')" SourceFiles="$(_InspectorIndex)" DestinationFiles="$(MSBuildProjectDirectory)/.cge/inspector/$(CgeStudioIndexFlavor).index" />
   </Target>

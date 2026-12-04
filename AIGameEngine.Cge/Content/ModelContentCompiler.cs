@@ -1,9 +1,9 @@
 using System.Collections.Immutable;
-using CSharpGameEngine.Content;
-using CSharpGameEngine.Content.Models;
-using CSharpGameEngine.Contracts;
-using CSharpGameEngine.Cooking;
-namespace CSharpGameEngine.ContentCompiler;
+using AIGameEngine.Engine.Content;
+using AIGameEngine.Engine.Content.Models;
+using AIGameEngine.Contracts;
+using AIGameEngine.Cooking;
+namespace AIGameEngine.Cge.Content;
 public sealed record ModelCompileInput(AssetId AssetId,string SourceUri,Func<CancellationToken,Task<PreparedModelSource>>Prepare);
 public sealed record ModelContentCompileResult(bool Succeeded,ModelContentIndex Index,ImmutableArray<ImportDiagnostic>Diagnostics,ContentCompileResult?Compilation);
 /// <summary>変更のない増分コンパイラーを呼び出す前に、ソースの失敗を解決する。</summary>

@@ -8,7 +8,7 @@
     <IsRoslynComponent>true</IsRoslynComponent>
     <EnforceExtendedAnalyzerRules>true</EnforceExtendedAnalyzerRules>
     <IsPackable>true</IsPackable>
-    <PackageId>CSharpGameEngine.CodeAnalysis</PackageId>
+    <PackageId>AIGameEngine.CodeAnalysis</PackageId>
     <Description>Source generator / analyzer foundation for CSharpGameEngine.</Description>
     <DevelopmentDependency>true</DevelopmentDependency>
     <IncludeBuildOutput>false</IncludeBuildOutput>

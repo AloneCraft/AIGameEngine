@@ -4,7 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Security.Cryptography;
 using System.Text;
-namespace CSharpGameEngine.ShaderArtifacts;
+namespace AIGameEngine.Contracts.ShaderArtifacts;
 public static class ShaderArtifactSerializer {
     private const int CurrentVersion=1;
     private const int MaxEntryCount = 1_024;

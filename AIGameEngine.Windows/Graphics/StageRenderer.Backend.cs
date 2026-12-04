@@ -1,7 +1,7 @@
-using CSharpGameEngine.Rendering;
-using CSharpGameEngine.Rendering.Backend;
-using CSharpGameEngine.Rendering.Pipeline;
-namespace CSharpGameEngine.Graphics.D3D12;
+using AIGameEngine.Engine.Rendering;
+using AIGameEngine.Engine.Rendering.Backend;
+using AIGameEngine.Engine.Rendering.Pipeline;
+namespace AIGameEngine.Windows.Graphics;
 public sealed unsafe partial class StageRenderer:IStageRenderBackend {
     IStageShaderArtifact IStageRenderBackend.LastKnownGoodShaderArtifact=>this.LastKnownGoodShaderArtifact;
     ulong IStageRenderBackend.CompletedFence=>this.CompletedFence;

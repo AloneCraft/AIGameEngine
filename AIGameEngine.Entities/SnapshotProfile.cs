@@ -1,9 +1,9 @@
 using System.Numerics;
 using System.Text.Json;
-using CSharpGameEngine.Contracts;
-using CSharpGameEngine.Numerics;
+using AIGameEngine.Contracts;
+using AIGameEngine.Numerics;
 
-namespace CSharpGameEngine.Entities;
+namespace AIGameEngine.Entities;
 
 /// <summary>同じワールドを別の固定精度で生成した時の型 ID とアーキタイプキーを対応付ける。</summary>
 internal sealed class EcsSnapshotProfileSchema(int Bits) {

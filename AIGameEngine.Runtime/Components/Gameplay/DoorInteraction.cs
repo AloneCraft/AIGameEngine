@@ -1,12 +1,12 @@
-using CSharpGameEngine.Authoring;
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Input;
-using CSharpGameEngine.Numerics;
-using CSharpGameEngine.Runtime.Character;
-using CSharpGameEngine.Runtime.Physics;
-using CSharpGameEngine.Runtime.Windows;
+using AIGameEngine.Engine.Core.Authoring;
+using AIGameEngine.Entities;
+using AIGameEngine.Engine.Core;
+using AIGameEngine.Numerics;
+using AIGameEngine.Runtime.Character;
+using AIGameEngine.Runtime.Physics;
+using AIGameEngine.Runtime.Windows;
 
-namespace CSharpGameEngine.Components.Gameplay;
+namespace AIGameEngine.Runtime.Components.Gameplay;
 
 public enum SwitchActivation:byte { Interact, Enter }
 public enum DoorOpeningClip:byte { Lift, SlideRight }
@@ -61,14 +61,14 @@ public sealed class InteractionFrame {
 }
 
 internal static class DoorInteraction {
-    internal static bool TryDoor(CSharpGameEngine.Entities.World World,Entity Owner,string? NodeId,out Entity Door,out SlidingDoor Settings){
+    internal static bool TryDoor(AIGameEngine.Entities.World World,Entity Owner,string? NodeId,out Entity Door,out SlidingDoor Settings){
         Door=default;
         Settings=default;
         return Guid.TryParse(NodeId,out var GuidId)&&World.TryResolveSceneNode(World.GetOwningScene(Owner),GuidId,out Door)
             &&World.TryGetComponent(Door,out Settings);
     }
 
-    internal static bool Overlaps(CSharpGameEngine.Entities.World World,Entity Volume,Entity Player,in Collider Trigger,
+    internal static bool Overlaps(AIGameEngine.Entities.World World,Entity Volume,Entity Player,in Collider Trigger,
         out LogicalScalar Distance){
         Distance=default;
         if(!World.IsAlive(Player)||!Trigger.IsTrigger||!BoxColliderPose.TryResolve(World,Volume,Trigger,out var Box)||
@@ -127,9 +127,9 @@ internal struct ResolveDoorSwitch:ISystem {
 [RunsAfter(typeof(ResolveDoorSwitch))]
 internal struct ActivateDoorSwitch:ISystem {
     public void Update(Entity Entity,ref DoorSwitch Switch,in InteractionActions Actions,InteractionFrame Frame,
-        CSharpGameEngine.Runtime.Windows.Audio Audio,ref State State){
+        AIGameEngine.Runtime.Windows.Audio Audio,ref State State){
 #if CGE_PLATFORM_ANDROID
-        CSharpGameEngine.Runtime.Android.AndroidGameHost.PublishInteraction(Frame.Switch.Generation!=0&&!Frame.Automatic);
+        AIGameEngine.Runtime.Android.AndroidGameHost.PublishInteraction(Frame.Switch.Generation!=0&&!Frame.Automatic);
 #endif
         if(Entity!=Frame.Switch||!(Frame.Automatic||Actions.Interact.Pressed)
             ||!State.World.TryGetComponent(Frame.Door,out SlidingDoor Door)||Door.Requested){return;}

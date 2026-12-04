@@ -1,4 +1,4 @@
-namespace CSharpGameEngine.Entities.Tests;
+namespace AIGameEngine.Entities.Tests;
 
 /// <summary>
 /// <see cref="SceneInstance"/>の所有権とアンロード(ADR-0040)。

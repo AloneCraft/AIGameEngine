@@ -1,6 +1,6 @@
 using System.Numerics;
 
-namespace CSharpGameEngine.Spatial.Abstractions;
+namespace AIGameEngine.Engine.Core.Spatial;
 
 /// <summary>
 /// このマイルストーンで提供する唯一の<see cref="ITransformConvention"/>実装。Scale、Rotation、Translationの順に合成する行ベクトル規約

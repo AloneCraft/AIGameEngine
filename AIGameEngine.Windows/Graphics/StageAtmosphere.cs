@@ -1,6 +1,6 @@
-using CSharpGameEngine.Rendering;
+using AIGameEngine.Engine.Rendering;
 using System.Numerics;
-using CSharpGameEngine.ShaderArtifacts;
+using AIGameEngine.Contracts.ShaderArtifacts;
 using TerraFX.Interop.DirectX;
 using TerraFX.Interop.Windows;
 using static TerraFX.Interop.DirectX.D3D12_DESCRIPTOR_HEAP_FLAGS;
@@ -15,7 +15,7 @@ using static TerraFX.Interop.DirectX.D3D12_SHADER_VISIBILITY;
 using static TerraFX.Interop.DirectX.DirectX;
 using static TerraFX.Interop.DirectX.DXGI_FORMAT;
 using static TerraFX.Interop.Windows.Windows;
-namespace CSharpGameEngine.Graphics.D3D12;
+namespace AIGameEngine.Windows.Graphics;
 /// <summary>
 /// 物理ベースの空を所有する（ADR-0069）。透過率、複数回散乱、スカイビューの LUT、スカイライトの照度 SH、空の背景合成を含む。各パスは単一の Atmosphere.hlsl
 /// コンピュートアーティファクトを1回ディスパッチして実行する。ルートシグネチャはホストが所有する（ShaderArtifactAbi を参照）：0 = root CBV b0 AtmosphereCB、

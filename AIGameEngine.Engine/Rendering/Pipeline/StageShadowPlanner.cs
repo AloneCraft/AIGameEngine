@@ -1,5 +1,5 @@
 using System.Numerics;
-namespace CSharpGameEngine.Rendering.Pipeline;
+namespace AIGameEngine.Engine.Rendering.Pipeline;
 /// <summary>
 /// Stage の影の計画（ADR-0087 §1-2 の StageShadowPlanner）。局所光の影のアトラスへ写す投影と、GI のプローブを撮るときの深度の符号化を作る。
 /// GPU を使わない計算だけで、D3D12 の実行器（L0）は結果を書き込むだけにする。方向光のカスケードは <see cref="DirectionalShadowCascades"/>、

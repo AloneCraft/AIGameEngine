@@ -1,6 +1,6 @@
 using System.Collections.Immutable;
 using System.Numerics;
-namespace CSharpGameEngine.Content.Models;
+namespace AIGameEngine.Engine.Content.Models;
 public readonly record struct ModelTriangleGeometry(ImmutableArray<Vector3>Positions,ImmutableArray<int>Indices);
 public static class ModelGeometry {
     public static ModelTriangleGeometry FlattenStatic(ModelAssetBundle Bundle){

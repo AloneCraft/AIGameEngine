@@ -1,6 +1,6 @@
 using System.Collections.Immutable;
 
-namespace CSharpGameEngine.CodeAnalysis;
+namespace AIGameEngine.CodeAnalysis;
 
 /// <summary>
 /// <c>ImmutableArray&lt;T&gt;</c>の既定の等価性は<b>内部配列の参照比較</b>である。値が同じでも別インスタンスなら

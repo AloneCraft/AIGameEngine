@@ -2,10 +2,10 @@
 using System.Diagnostics;
 using System.Numerics;
 using System.Runtime.InteropServices;
-using CSharpGameEngine.Rendering.Pipeline;
-using CSharpGameEngine.Runtime.Windows;
+using AIGameEngine.Engine.Rendering.Pipeline;
+using AIGameEngine.Runtime.Portable;
 
-namespace CSharpGameEngine.Runtime.Android;
+namespace AIGameEngine.Runtime.Android;
 
 internal sealed partial class AndroidVulkanSurfaceProbe {
     private static unsafe partial class Vulkan {

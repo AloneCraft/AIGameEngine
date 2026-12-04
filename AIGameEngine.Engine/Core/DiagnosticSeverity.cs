@@ -1,4 +1,4 @@
-namespace CSharpGameEngine.Core;
+namespace AIGameEngine.Engine.Core;
 
 public enum DiagnosticSeverity {
     Info=0,

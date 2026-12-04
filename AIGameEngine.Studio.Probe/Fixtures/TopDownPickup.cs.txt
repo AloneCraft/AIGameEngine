@@ -1,13 +1,13 @@
 using System.Buffers;
 using MessagePack;
-using CSharpGameEngine.Input;
-using CSharpGameEngine.Authoring;
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Navigation;
-using CSharpGameEngine.Numerics;
-using CSharpGameEngine.Rendering;
-using CSharpGameEngine.Runtime.Character;
-using CSharpGameEngine.Runtime.Windows;
+using AIGameEngine.Engine.Core;
+using AIGameEngine.Engine.Core.Authoring;
+using AIGameEngine.Entities;
+using AIGameEngine.Navigation;
+using AIGameEngine.Numerics;
+using AIGameEngine.Engine.Rendering;
+using AIGameEngine.Runtime.Character;
+using AIGameEngine.Runtime.Windows;
 
 namespace TopDown_Pickup;
 

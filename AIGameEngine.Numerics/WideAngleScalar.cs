@@ -1,5 +1,5 @@
 using System.Buffers.Binary;
-namespace CSharpGameEngine.Numerics;
+namespace AIGameEngine.Numerics;
 
 internal interface IAnglePrecision {
     static abstract int FractionalBits { get; }

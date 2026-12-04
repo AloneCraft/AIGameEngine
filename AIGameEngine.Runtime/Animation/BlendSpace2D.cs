@@ -1,4 +1,4 @@
-namespace CSharpGameEngine.Runtime.Animation;
+namespace AIGameEngine.Runtime.Animation;
 /// <summary>
 /// 規則格子上の2軸ブレンドスペース（UE の BS_Idle_Walk_Run、ADR-0078/M0107）。各格子点をサンプルとして扱い、問い合わせ点が入るセルを求め、その点を含む三角形の3頂点間で
 /// 重みを分配する。UE が格子を三角形分割するのと同じ方式で、X 軸の左半分にあるセルは左下から右上、右半分のセルは右下から左上へ対角線を引く。この左右対称な分割により、前進方向の列が共有辺になる。重み

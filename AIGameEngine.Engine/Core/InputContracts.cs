@@ -1,4 +1,5 @@
-namespace CSharpGameEngine.Core;
+using AIGameEngine.Contracts;
+namespace AIGameEngine.Engine.Core;
 public readonly record struct MonotonicTimestamp(long Ticks):IComparable<MonotonicTimestamp> {
     public int CompareTo(MonotonicTimestamp Other)=>this.Ticks.CompareTo(Other.Ticks);
     public static bool operator<(MonotonicTimestamp Left,MonotonicTimestamp Right)=>Left.Ticks<Right.Ticks;

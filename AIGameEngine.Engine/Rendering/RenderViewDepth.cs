@@ -1,5 +1,5 @@
 using System.Numerics;
-namespace CSharpGameEngine.Rendering;
+namespace AIGameEngine.Engine.Rendering;
 /// <summary>ビューの投影が指定する深度符号化方式。</summary>
 public enum RenderDepthEncoding:byte {
     OrthographicLogarithmic=0,

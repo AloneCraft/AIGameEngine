@@ -1,8 +1,8 @@
 using System.Buffers.Binary;
 using System.Collections.Immutable;
 using System.Numerics;
-using CSharpGameEngine.Content.Models;
-namespace CSharpGameEngine.Content.VirtualGeometry;
+using AIGameEngine.Engine.Content.Models;
+namespace AIGameEngine.Engine.Content.VirtualGeometry;
 /// <summary>モデルのメッシュ 1 つの、サブメッシュ 1 つ分の仮想ジオメトリ。</summary>
 public sealed record VirtualGeometryEntry(int MeshIndex,int SubmeshIndex,VirtualGeometryMesh Mesh);
 /// <summary>

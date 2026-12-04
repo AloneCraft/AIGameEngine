@@ -9,14 +9,14 @@
     "name": "BP_ThirdPersonCharacter",
     "components": [
       {
-        "type": "CSharpGameEngine.Entities.Transform",
+        "type": "AIGameEngine.Entities.Transform",
         "members": {
           "Position": { "R": 9, "U": 0.92012604, "F": -11.1 },
           "Rotation": { "EulerRuf": { "R": 0, "U": 0.25, "F": 0 } }
         }
       },
       {
-        "type": "CSharpGameEngine.Runtime.Character.CharacterMotion",
+        "type": "AIGameEngine.Runtime.Character.CharacterMotion",
         "members": {
           "CapsuleRadius": 0.35,
           "CapsuleHalfHeight": 0.9,
@@ -39,21 +39,21 @@
         }
       },
       {
-        "type": "CSharpGameEngine.Runtime.Character.CharacterMotionState",
+        "type": "AIGameEngine.Runtime.Character.CharacterMotionState",
         "members": {}
       },
       {
-        "type": "CSharpGameEngine.Runtime.Character.MoveIntent",
+        "type": "AIGameEngine.Runtime.Character.MoveIntent",
         "members": {}
       },
       {
-        "type": "CSharpGameEngine.Runtime.Character.ViewAngles",
+        "type": "AIGameEngine.Runtime.Character.ViewAngles",
         "members": {
           "Yaw": 0.25
         }
       },
       {
-        "type": "CSharpGameEngine.Runtime.Character.KillZ",
+        "type": "AIGameEngine.Runtime.Character.KillZ",
         "members": {}
       }
     ],
@@ -63,20 +63,20 @@
         "name": "Mesh",
         "components": [
           {
-            "type": "CSharpGameEngine.Entities.Transform",
+            "type": "AIGameEngine.Entities.Transform",
             "members": {
               "Position": { "R": 0, "U": -0.89, "F": 0 },
               "Rotation": { "EulerRuf": { "R": 0, "U": 0.5, "F": 0 } }
             }
           },
           {
-            "type": "CSharpGameEngine.Runtime.Animation.SkeletalMesh",
+            "type": "AIGameEngine.Runtime.Animation.SkeletalMesh",
             "members": {
               "AssetPath": "Assets/Characters/Mannequins/SKM_Quinn_Simple.glb"
             }
           },
           {
-            "type": "CSharpGameEngine.Runtime.Animation.Locomotion",
+            "type": "AIGameEngine.Runtime.Animation.Locomotion",
             "members": {
               "Idle": "Assets/Characters/Mannequins/Anims/MM_Idle.glb",
               "Walk": "Assets/Characters/Mannequins/Anims/MF_Unarmed_Walk_Fwd.glb",
@@ -103,7 +103,7 @@
             }
           },
           {
-            "type": "CSharpGameEngine.Runtime.Animation.FootIk",
+            "type": "AIGameEngine.Runtime.Animation.FootIk",
             "members": {}
           }
         ],
@@ -114,11 +114,11 @@
         "name": "FollowCamera",
         "components": [
           {
-            "type": "CSharpGameEngine.Entities.Transform",
+            "type": "AIGameEngine.Entities.Transform",
             "members": {}
           },
           {
-            "type": "CSharpGameEngine.Runtime.Character.OrbitCamera",
+            "type": "AIGameEngine.Runtime.Character.OrbitCamera",
             "members": {
               "Pivot": { "R": 0, "U": 0.08492264, "F": 0 },
               "Distance": 4,
@@ -127,7 +127,7 @@
             }
           },
           {
-            "type": "CSharpGameEngine.Runtime.Windows.Camera",
+            "type": "AIGameEngine.Runtime.Windows.Camera",
             "members": {
               "Active": true,
               "FovY": 0.16309864,
@@ -135,7 +135,7 @@
             }
           },
           {
-            "type": "CSharpGameEngine.Runtime.Windows.AudioListener",
+            "type": "AIGameEngine.Runtime.Windows.AudioListener",
             "members": {}
           }
         ],

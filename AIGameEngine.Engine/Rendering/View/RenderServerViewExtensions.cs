@@ -1,6 +1,6 @@
 using System.Numerics;
-using CSharpGameEngine.Rendering.Server;
-namespace CSharpGameEngine.Rendering.View;
+using AIGameEngine.Engine.Rendering.Server;
+namespace AIGameEngine.Engine.Rendering.View;
 /// <summary>L5 互換エントリーポイントでビュー方針を選び、値を所有する L4 入力を送信する。</summary>
 public static class RenderServerViewExtensions {
     public static void SetCamera(this RenderServer Server,in RenderCamera Camera,float AspectRatioOverride=0f){

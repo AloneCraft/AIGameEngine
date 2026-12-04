@@ -1,6 +1,6 @@
 using System.Numerics;
 
-namespace CSharpGameEngine.Spatial.Abstractions;
+namespace AIGameEngine.Engine.Core.Spatial;
 
 /// <summary>
 /// 物理的なX／Y／Zストレージベクトル。「値がエンジンの選択した物理軸配置のどこに格納されるか」を表し、

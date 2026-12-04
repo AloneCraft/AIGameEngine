@@ -1,8 +1,8 @@
 using System.Buffers.Binary;
 using System.Numerics;
-using CSharpGameEngine.Content;
-using CSharpGameEngine.Content.Models;
-using CSharpGameEngine.Contracts;
+using AIGameEngine.Engine.Content;
+using AIGameEngine.Engine.Content.Models;
+using AIGameEngine.Contracts;
 
 public sealed class ModelPayloadSpec {
     [Fact]

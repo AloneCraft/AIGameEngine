@@ -1,7 +1,7 @@
 using System.Buffers.Binary;
 using System.Runtime.CompilerServices;
 
-namespace CSharpGameEngine.Numerics;
+namespace AIGameEngine.Numerics;
 
 /// <summary>固定小数点の保存整数を展開して計算する、1024ビットの一時値。</summary>
 public struct WideFixedInteger:IComparable<WideFixedInteger> {
@@ -51,7 +51,7 @@ public struct WideFixedInteger:IComparable<WideFixedInteger> {
     }
 
     // 64/128/192 ビットの保存座標の差なら、符号付き 4 ワードに収まる。
-    [CSharpGameEngine.Contracts.ExternalNumericAdapter]
+    [AIGameEngine.Contracts.ExternalNumericAdapter]
     internal readonly bool TryToSingle(int FractionBits,out float Result){
         ReadOnlySpan<ulong> Source=this.Words;
         var Sign=unchecked((long)Source[3])<0?ulong.MaxValue:0UL;

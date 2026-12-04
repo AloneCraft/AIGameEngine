@@ -1,10 +1,10 @@
 using System.Buffers;
 using System.Text;
 using System.Text.Json;
-using CSharpGameEngine.Contracts;
+using AIGameEngine.Contracts;
 using MessagePack;
 
-namespace CSharpGameEngine.Entities;
+namespace AIGameEngine.Entities;
 
 public static partial class EcsSnapshotArtifactCodec {
     // 64 bit 整数や IEEE 浮動小数点で表せない値も、元の数値表現のまま保持する。

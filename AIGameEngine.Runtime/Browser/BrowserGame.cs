@@ -5,13 +5,14 @@ using System.Buffers;
 using System.Numerics;
 using System.Text;
 using System.Text.Json;
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Numerics;
-using CSharpGameEngine.Rendering;
-using CSharpGameEngine.Rendering.Pipeline;
-using CSharpGameEngine.Runtime.Windows;
+using AIGameEngine.Entities;
+using AIGameEngine.Numerics;
+using AIGameEngine.Engine.Rendering;
+using AIGameEngine.Engine.Rendering.Pipeline;
+using AIGameEngine.Runtime.Portable;
+using AIGameEngine.Runtime.Windows;
 
-namespace CSharpGameEngine.Runtime.Browser;
+namespace AIGameEngine.Runtime.Browser;
 
 [SupportedOSPlatform("browser")]
 public static partial class BrowserGame {

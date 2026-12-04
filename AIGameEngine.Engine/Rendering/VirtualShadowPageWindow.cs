@@ -1,6 +1,6 @@
 using System.Numerics;
 
-namespace CSharpGameEngine.Rendering;
+namespace AIGameEngine.Engine.Rendering;
 
 /// <summary>画面の注目範囲を覆う仮想ページと、境界に余白のある深度アトラスの対応。</summary>
 public sealed class VirtualShadowPageWindow {

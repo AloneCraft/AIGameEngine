@@ -1,7 +1,8 @@
 using System.Numerics;
-using CSharpGameEngine.Rendering;
+using AIGameEngine.Engine.Rendering;
+using AIGameEngine.Numerics;
 
-namespace CSharpGameEngine.Runtime.Windows;
+namespace AIGameEngine.Runtime.Portable;
 
 /// <summary>カメラ相対の三角形から、一度反射した平行光をワールド軸に沿う格子へ取り込む。</summary>
 internal sealed class PortableIndirectLighting {

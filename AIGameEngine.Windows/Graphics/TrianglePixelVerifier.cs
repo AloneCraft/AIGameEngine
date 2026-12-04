@@ -1,6 +1,6 @@
-using CSharpGameEngine.Rendering;
+using AIGameEngine.Engine.Rendering;
 
-namespace CSharpGameEngine.Graphics.D3D12;
+namespace AIGameEngine.Windows.Graphics;
 
 public sealed record TriangleVerificationResult(bool Success,PixelColor CenterColor,IReadOnlyList<PixelColor>CornerColors,string Details);
 

@@ -1,8 +1,8 @@
 using System.Text.Json;
-using CSharpGameEngine.Content;
-using CSharpGameEngine.Contracts;
+using AIGameEngine.Engine.Content;
+using AIGameEngine.Contracts;
 
-namespace CSharpGameEngine.Import.AssetAuthoring.Cli;
+namespace AIGameEngine.Cge.AssetAuthoring;
 
 internal static class AssetAuthoringBridgeWorker {
     private const int MaximumRequestBytes=32*1024*1024;
@@ -22,13 +22,13 @@ internal static class AssetAuthoringBridgeWorker {
                 }
                 if(Envelope.RootElement.TryGetProperty("ModelCommand",out _)){
                     var Model=JsonSerializer.Deserialize<AssetModelRequest>(RequestBytes,JsonOptions)??throw new ArgumentException("Model request required.");
-                    var ModelResult=Model.ModelCommand==4?ModelPreviewPreparation.RunAsync(Model,CancellationToken).GetAwaiter().GetResult():CSharpGameEngine.Import.Fbx.FbxModelCompiler.Execute(Model);
+                    var ModelResult=Model.ModelCommand==4?ModelPreviewPreparation.RunAsync(Model,CancellationToken).GetAwaiter().GetResult():AIGameEngine.Import.Fbx.FbxModelCompiler.Execute(Model);
                     CancellationToken.ThrowIfCancellationRequested();
                     WriteResultAtomically(ResultPath,JsonSerializer.SerializeToUtf8Bytes(ModelResult,JsonOptions));return(0,string.Empty);
                 }
                 if(Envelope.RootElement.TryGetProperty("ImageCommand",out _)){
                     var Image=JsonSerializer.Deserialize<AssetImageRequest>(RequestBytes,JsonOptions)??throw new ArgumentException("Image request required.");
-                    var ImageResult=CSharpGameEngine.Import.Images.ImageOutputCompiler.Execute(Image);
+                    var ImageResult=AIGameEngine.Import.Images.ImageOutputCompiler.Execute(Image);
                     WriteResultAtomically(ResultPath,JsonSerializer.SerializeToUtf8Bytes(ImageResult,JsonOptions));return(0,string.Empty);
                 }
                 if(Envelope.RootElement.TryGetProperty("FileMutationCommand",out _)){
@@ -65,7 +65,7 @@ internal static class AssetAuthoringBridgeWorker {
             }
             var Information=new FileInfo(Source);
             if(Information.Length is <1 or >70*1024*1024){ throw new InvalidDataException("ASSET_FONT_PREVIEW_SIZE_INVALID"); }
-            var Font=CSharpGameEngine.Rendering.FontAtlas.Parse(File.ReadAllBytes(Source));
+            var Font=AIGameEngine.Engine.Rendering.Fonts.FontAtlas.Parse(File.ReadAllBytes(Source));
             var Width=Math.Min(512,Font.AtlasWidth);var Height=Math.Min(512,Font.AtlasHeight);
             var Distance=new byte[Width*Height];
             for(var Y=0;Y<Height;Y++){
@@ -94,7 +94,7 @@ internal static class AssetAuthoringBridgeWorker {
             var Information=new FileInfo(Source);
             if(Information.Length is <45 or >MaximumAudioPreviewBytes){ throw new InvalidDataException("ASSET_AUDIO_PREVIEW_SIZE_INVALID"); }
             var Bytes=File.ReadAllBytes(Source);
-            if(!CSharpGameEngine.Audio.WavReader.TryRead(Bytes,out var Clip,out var Reason)||Clip is null){ throw new InvalidDataException("ASSET_AUDIO_PREVIEW_UNSUPPORTED: "+Reason); }
+            if(!AIGameEngine.Engine.Core.Audio.WavReader.TryRead(Bytes,out var Clip,out var Reason)||Clip is null){ throw new InvalidDataException("ASSET_AUDIO_PREVIEW_UNSUPPORTED: "+Reason); }
             return new(){RequestId=Request.RequestId,Success=true,AudioPreview=new(){
                 SampleRate=Clip.SampleRate,Channels=Clip.Channels,BitsPerSample=ReadBitsPerSample(Bytes),FrameCount=Clip.FrameCount,
                 DurationSeconds=Clip.DurationSeconds,Peaks=ComputePeaks(Clip.Samples,Clip.Channels,AssetAudioPreview.MaximumPeaks)}};

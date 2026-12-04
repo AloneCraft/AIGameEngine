@@ -1,13 +1,13 @@
 using System.Text.Json;
-using CSharpGameEngine.Cooking;
-using CSharpGameEngine.Import.Gltf;
-using CSharpGameEngine.Numerics;
-using CSharpGameEngine.Runtime.Physics;
-namespace CSharpGameEngine.Destruction.Cook;
+using AIGameEngine.Cooking;
+using AIGameEngine.Import.Gltf;
+using AIGameEngine.Numerics;
+using AIGameEngine.Runtime.Physics;
+namespace AIGameEngine.Destruction.Cook;
 /// <summary>調理側が読み取った、シーン内の <c>Destructible</c> 1つ。元形状と分割設定を保持する。</summary>
 internal sealed record DestructibleSource(string Name,string Node,PhysicsShapeAsset Source,PrefractureCookSettings Settings,string SourceDescription);
 /// <summary>
-/// シーン内のすべての <c>CSharpGameEngine.Destruction.Destructible</c> を事前破砕する（ADR-0078/M0113、UE の Fracture モード）
+/// シーン内のすべての <c>AIGameEngine.Destruction.Destructible</c> を事前破砕する（ADR-0078/M0113、UE の Fracture モード）
 /// 。出力先は <c>Assets/Destruction/&lt;FractureAsset&gt;.cgefracture</c>。元形状はノードの座標枠における <c>Center</c> と
 /// <c>HalfExtents</c> で定義される <c>Collider</c> のボックス、または <c>SourceMesh</c> で指定された閉じた凸形状の <c>.glb</c>。分割には
 /// エンジンのシード付きボロノイ調理処理（<see cref="PrefractureCooker"/>）を使い、同じシーンからは同じバイト列を生成する。失敗と警告は
@@ -46,8 +46,8 @@ public sealed class FractureCooker:IAssetCooker {
 }
 /// <summary>1つのシーン JSON から破壊可能オブジェクトを読み込む（<see cref="FractureCooker"/>）。</summary>
 internal static class DestructibleScene {
-    private const string TransformType="CSharpGameEngine.Entities.Transform";
-    private const string ColliderType="CSharpGameEngine.Runtime.Physics.Collider";
+    private const string TransformType="AIGameEngine.Entities.Transform";
+    private const string ColliderType="AIGameEngine.Runtime.Physics.Collider";
     internal static bool TryRead(string ScenePath,string ProjectDirectory,out List<DestructibleSource>Sources,out string Error){
         Sources=[];
         Error=string.Empty;

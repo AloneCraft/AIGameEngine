@@ -1,6 +1,6 @@
 using System.Numerics;
 
-namespace CSharpGameEngine.Runtime.Windows;
+namespace AIGameEngine.Runtime.Portable;
 
 internal struct DirectionalShadowProjection {
     internal readonly record struct MeshBounds(Vector3 Center,Vector3 Extent);

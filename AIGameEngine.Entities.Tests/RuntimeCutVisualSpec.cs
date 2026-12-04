@@ -1,10 +1,11 @@
 using System.Numerics;
-using CSharpGameEngine.Geometry;
-using CSharpGameEngine.Rendering;
-using CSharpGameEngine.Runtime.Physics;
-using CSharpGameEngine.Runtime.Windows;
+using AIGameEngine.Engine.Core.Geometry;
+using AIGameEngine.Engine.Rendering;
+using AIGameEngine.Numerics;
+using AIGameEngine.Runtime.Physics;
+using AIGameEngine.Runtime.Windows;
 
-namespace CSharpGameEngine.Entities.Tests;
+namespace AIGameEngine.Entities.Tests;
 
 public sealed class RuntimeCutVisualSpec {
     private static readonly StageMaterialCreateInfo Red=Material(new(1,.05f,.05f));

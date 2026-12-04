@@ -1,11 +1,11 @@
 using System.Runtime.ExceptionServices;
 using System.Runtime.InteropServices;
-using CSharpGameEngine.Contracts;
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Numerics;
-using CSharpGameEngine.World;
-using CSharpGameEngine.World.Terrain;
-namespace CSharpGameEngine.Runtime.Physics;
+using AIGameEngine.Contracts;
+using AIGameEngine.Entities;
+using AIGameEngine.Numerics;
+using AIGameEngine.Numerics.World;
+using AIGameEngine.Numerics.World.Terrain;
+namespace AIGameEngine.Runtime.Physics;
 /// <summary>完了した局所ティックの地形反作用。力積は受信領域の軸で表す。</summary>
 public readonly record struct TerrainReactionReport(ulong Tick,ReferenceFrameId ReceiverFrame,Entity Receiver,
     Logical.Vector3 LinearImpulse,Logical.Vector3 AngularImpulse);

@@ -1,6 +1,6 @@
 using System.Numerics;
 
-namespace CSharpGameEngine.Audio.Abstractions;
+namespace AIGameEngine.Engine.Core.Audio;
 
 /// <summary>
 /// ランタイム音声システムが使う、バックエンド非依存の距離減衰。ECSでは音源とリスナーの位置をデータとして保持し、

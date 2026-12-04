@@ -3,7 +3,7 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
-namespace CSharpGameEngine.SceneAnalysis;
+namespace AIGameEngine.SceneModel;
 
 /// <summary>
 /// <c>IScene</c>を実装するクラスを<see cref="SceneModel"/>へ変換する<b>唯一の解析実装</b>(ADR-0040)。
@@ -428,7 +428,7 @@ internal static class SceneDeclarationAnalyzer {
 
         var LightCount=Components.Count(Component=>LightComponentContract.IsLight(Component.TypeFullyQualifiedName));
         var HasShadow=Components.Any(Component=>Component.TypeFullyQualifiedName==LightComponentContract.ShadowType);
-        if(LightCount>1||HasShadow&&LightCount!=1||LightCount>0&&!Components.Any(Component=>Component.TypeFullyQualifiedName=="global::CSharpGameEngine.Entities.Transform")){
+        if(LightCount>1||HasShadow&&LightCount!=1||LightCount>0&&!Components.Any(Component=>Component.TypeFullyQualifiedName=="global::AIGameEngine.Entities.Transform")){
             Diagnostics.Add(Diagnostic.Create(SceneDslDiagnostics.UnsupportedExpression,CollectionExpression.GetLocation(),Path.ToDisplayString(),"a light requires its Transform; exactly one light must own each LightShadow"));
         }
         return Components.ToImmutable();

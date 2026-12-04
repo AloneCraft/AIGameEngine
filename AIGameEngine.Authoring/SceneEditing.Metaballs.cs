@@ -11,7 +11,7 @@ public static partial class SceneEditing {
         Children.Add((JsonNode)new JsonObject {
             ["id"]=Id,["name"]="Metaball",
             ["components"]=new JsonArray(
-                Component("CSharpGameEngine.Entities.Transform",new(){["Position"]=new JsonObject{["R"]=0,["U"]=1,["F"]=0}}),
+                Component("AIGameEngine.Entities.Transform",new(){["Position"]=new JsonObject{["R"]=0,["U"]=1,["F"]=0}}),
                 Component(ComponentForms.MetaballSurfaceType,new(){["Threshold"]=.3f,["Resolution"]=28})),
             ["children"]=new JsonArray(MetaballEmitter(-.4m),MetaballEmitter(.4m))
         });
@@ -33,7 +33,7 @@ public static partial class SceneEditing {
     private static JsonObject MetaballEmitter(decimal Right)=>new() {
         ["id"]=Guid.NewGuid().ToString(),["name"]="Metaball Emitter",
         ["components"]=new JsonArray(
-            Component("CSharpGameEngine.Entities.Transform",new(){["Position"]=new JsonObject{["R"]=Right,["U"]=0,["F"]=0}}),
+            Component("AIGameEngine.Entities.Transform",new(){["Position"]=new JsonObject{["R"]=Right,["U"]=0,["F"]=0}}),
             Component(ComponentForms.MetaballEmitterType,new(){["Radius"]=1,["Strength"]=1})),
         ["children"]=new JsonArray()
     };

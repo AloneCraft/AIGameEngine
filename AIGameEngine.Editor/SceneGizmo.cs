@@ -3,8 +3,8 @@ using System.Drawing;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using AIGameEngine.Authoring;
-using CSharpGameEngine.Contracts;
-using CSharpGameEngine.Numerics;
+using AIGameEngine.Contracts;
+using AIGameEngine.Numerics;
 namespace AIGameEngine.Editor;
 internal sealed partial class SceneGizmo {
     private sealed record Handle(string Id,string Path,JsonObject Members,Matrix4x4 Parent,Matrix4x4 World,Quaternion ParentRotation,Quaternion WorldRotation,JsonObject Node);
@@ -43,7 +43,7 @@ internal sealed partial class SceneGizmo {
         return Quaternion.Normalize(new Quaternion(Vector(Value,Vector3.Zero),(float?)Obj["W"]??1));
     }
     private void Visit(JsonObject Node,string Path,Matrix4x4 Parent,bool OmitTranslation=false,Quaternion? ParentOrientation=null){
-        var Members=Node["components"]?.AsArray().OfType<JsonObject>().FirstOrDefault(c=>(string?)c["type"]=="CSharpGameEngine.Entities.Transform")?["members"]?.AsObject();
+        var Members=Node["components"]?.AsArray().OfType<JsonObject>().FirstOrDefault(c=>(string?)c["type"]=="AIGameEngine.Entities.Transform")?["members"]?.AsObject();
         var World=Parent;
         var ParentRotation=ParentOrientation??Quaternion.Identity;
         var WorldRotation=ParentRotation;

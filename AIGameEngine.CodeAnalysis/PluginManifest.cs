@@ -1,7 +1,7 @@
 using System.Collections.Immutable;
-using CSharpGameEngine.SceneAnalysis.Json;
+using AIGameEngine.SceneModel.Json;
 
-namespace CSharpGameEngine.CodeAnalysis;
+namespace AIGameEngine.CodeAnalysis;
 
 /// <summary>
 /// プラグインのマニフェスト<c>&lt;Name&gt;.cgeplugin</c>（ADR-0079）。名前、バージョン、対応するエンジンのバージョン、および依存するプラグインを記述する。

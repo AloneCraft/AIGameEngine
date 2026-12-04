@@ -1,11 +1,13 @@
 #if CGE_PLATFORM_ANDROID
 using System.Numerics;
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Rendering;
-using CSharpGameEngine.Runtime.Android;
-using CSharpGameEngine.Runtime.Animation;
+using AIGameEngine.Entities;
+using AIGameEngine.Engine.Rendering;
+using AIGameEngine.Numerics;
+using AIGameEngine.Runtime.Android;
+using AIGameEngine.Runtime.Animation;
+using AIGameEngine.Runtime.Windows;
 
-namespace CSharpGameEngine.Runtime.Windows;
+namespace AIGameEngine.Runtime.Portable;
 
 internal sealed partial class PortableScene {
     private sealed record AndroidSkinModel(Part[] Parts,Dictionary<int,StageSkinCreateInfo> Skins);

@@ -1,7 +1,7 @@
-namespace CSharpGameEngine.Audio.Abstractions;
+namespace AIGameEngine.Engine.Core.Audio;
 
 /// <summary>
-/// 具体的な音声バックエンド（XAudio2など）が実装するコントラクト。<see cref="CSharpGameEngine.Spatial.Abstractions.ICoordinateConvention"/>と同様、
+/// 具体的な音声バックエンド（XAudio2など）が実装するコントラクト。<see cref="AIGameEngine.Engine.Core.Spatial.ICoordinateConvention"/>と同様、
 /// すべてのメンバーを<c>static abstract</c>とする。これにより<see cref="AudioBackend{TBackend, TEngine, TVoice}"/>のすべての呼び出しが
 /// コンパイル時に特化した静的呼び出しへ解決される。実行時分岐、リフレクション、ボックス化、仮想ディスパッチは発生しない。
 /// 実装型は状態を持たない<c>readonly struct</c>にする。ネイティブリソースはバックエンド型ではなく、

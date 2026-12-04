@@ -3,7 +3,7 @@
   <PropertyGroup Label="Configuration">
     <HasSharedItems>true</HasSharedItems>
     <SharedGUID>{3B9E1C47-52A6-4F08-8D1E-6A7C0E4B9D25}</SharedGUID>
-    <Import_RootNamespace>CSharpGameEngine.Navigation</Import_RootNamespace>
+    <Import_RootNamespace>AIGameEngine.Navigation</Import_RootNamespace>
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="$(MSBuildThisFileDirectory)NavMesh.cs" />
@@ -12,6 +12,6 @@
     <Compile Include="$(MSBuildThisFileDirectory)NavigationComponents.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)NavigationDefaults.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)NavigationSystems.cs" />
-    <Using Include="CSharpGameEngine.Navigation" />
+    <Using Include="AIGameEngine.Navigation" />
   </ItemGroup>
 </Project>

@@ -1,6 +1,6 @@
 using System.Numerics;
 
-namespace CSharpGameEngine.Rendering;
+namespace AIGameEngine.Engine.Rendering;
 
 /// <summary>
 /// Omni のメートル単位の Smooth 放射曲線。<c>G(r) = log2(1 + r / T)</c>。視点付近では線形（傾き <c>1 / (T ln 2)</c>）、遷移距離

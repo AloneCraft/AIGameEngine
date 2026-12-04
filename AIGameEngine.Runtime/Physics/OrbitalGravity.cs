@@ -1,8 +1,8 @@
-using CSharpGameEngine.Contracts;
-using CSharpGameEngine.Numerics;
-using CSharpGameEngine.World;
+using AIGameEngine.Contracts;
+using AIGameEngine.Numerics;
+using AIGameEngine.Numerics.World;
 
-namespace CSharpGameEngine.Runtime.Physics;
+namespace AIGameEngine.Runtime.Physics;
 
 public enum OrbitalStepStatus : byte { Success,InvalidInput,CoincidentBodies,OutOfRange,InsufficientPrecision,OutsideRetainedInterval }
 

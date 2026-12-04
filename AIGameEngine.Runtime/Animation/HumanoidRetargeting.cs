@@ -1,8 +1,8 @@
 using System.Buffers;
 using System.Numerics;
-using CSharpGameEngine.Contracts;
+using AIGameEngine.Contracts;
 
-namespace CSharpGameEngine.Runtime.Animation;
+namespace AIGameEngine.Runtime.Animation;
 
 /// <summary>人型の役割を対応させ、参照姿勢からの回転と腰の移動を別の骨格へ移す。</summary>
 internal sealed class HumanoidRetargeting {

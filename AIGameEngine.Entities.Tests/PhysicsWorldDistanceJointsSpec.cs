@@ -1,7 +1,7 @@
-using CSharpGameEngine.Contracts;
-using CSharpGameEngine.Runtime.Physics;
+using AIGameEngine.Contracts;
+using AIGameEngine.Runtime.Physics;
 
-namespace CSharpGameEngine.Entities.Tests;
+namespace AIGameEngine.Entities.Tests;
 
 public sealed class PhysicsWorldDistanceJointsSpec {
     [Fact]

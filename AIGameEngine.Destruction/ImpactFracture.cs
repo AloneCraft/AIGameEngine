@@ -1,9 +1,9 @@
 using System.Numerics;
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Runtime.Physics;
-using CSharpGameEngine.Runtime.Windows;
+using AIGameEngine.Entities;
+using AIGameEngine.Runtime.Physics;
+using AIGameEngine.Runtime.Windows;
 
-namespace CSharpGameEngine.Destruction;
+namespace AIGameEngine.Destruction;
 
 /// <summary>接触開始時の力積がしきい値に達したとき、実際の衝突位置から切断面を決める。</summary>
 [SceneComponentOrder(SceneComponentCategory.Spatial,23)]
@@ -77,7 +77,7 @@ public sealed partial class Destruction {
             this.TryCut(Body,Point,Normal,Settings.Density,Outer,Interior,Host,ref State,out _,out _,out _,Contact.Impulse,FragmentSettings);
     }
 
-    private void IndexFractureContacts(DeterministicPhysicsWorld World,CSharpGameEngine.Entities.World Entities){
+    private void IndexFractureContacts(DeterministicPhysicsWorld World,AIGameEngine.Entities.World Entities){
         this.StartedImpactPairs.Clear();
         foreach(var Event in World.Events){
             if(Event.Type==PhysicsEventType.ContactBegin){this.StartedImpactPairs.Add(Event.PairId);}

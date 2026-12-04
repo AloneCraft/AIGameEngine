@@ -1,6 +1,6 @@
-using CSharpGameEngine.Rendering;
+using AIGameEngine.Engine.Rendering;
 using System.Numerics;
-using CSharpGameEngine.ShaderArtifacts;
+using AIGameEngine.Contracts.ShaderArtifacts;
 using TerraFX.Interop.DirectX;
 using static TerraFX.Interop.DirectX.D3D12_DESCRIPTOR_HEAP_FLAGS;
 using static TerraFX.Interop.DirectX.D3D12_DESCRIPTOR_HEAP_TYPE;
@@ -14,7 +14,7 @@ using static TerraFX.Interop.DirectX.D3D12_SHADER_VISIBILITY;
 using static TerraFX.Interop.DirectX.DirectX;
 using static TerraFX.Interop.DirectX.DXGI_FORMAT;
 using static TerraFX.Interop.Windows.Windows;
-namespace CSharpGameEngine.Graphics.D3D12;
+namespace AIGameEngine.Windows.Graphics;
 /// <summary>
 /// スクリーンスペース・アンビエントオクルージョン（ADR-0069）。共通のカメラ面パスから物理距離を受け取り、<see cref="RecordCompute"/> が
 /// AmbientOcclusion.hlsl を半解像度で3回実行する（遮蔽計算、深度を考慮した水平ぼかし、垂直ぼかし）。結果を Stage プログラムの t14 から読み取れるようにする。コンピュート

@@ -1,7 +1,7 @@
 using System.Collections.Immutable;
 using Microsoft.CodeAnalysis;
 
-namespace CSharpGameEngine.CodeAnalysis;
+namespace AIGameEngine.CodeAnalysis;
 
 /// <summary>
 /// <c>ISystem</c>を実装するstructのシンボル解析。属性を一切使わない設計(ADR-0033)のため、
@@ -18,23 +18,23 @@ namespace CSharpGameEngine.CodeAnalysis;
 /// CSharpGameEngine.Entitiesへのアセンブリ参照は発生させない(ADR-0001)。
 /// </summary>
 internal static class GameSystemAnalyzer {
-    internal const string SystemInterfaceFullyQualifiedName="global::CSharpGameEngine.Entities.ISystem";
+    internal const string SystemInterfaceFullyQualifiedName="global::AIGameEngine.Entities.ISystem";
 
     /// <summary><c>Compilation.GetTypeByMetadataName</c>用(<c>global::</c>接頭辞を付けない)。</summary>
-    internal const string SystemInterfaceMetadataName="CSharpGameEngine.Entities.ISystem";
-    internal const string WorldSystemInterfaceMetadataName="CSharpGameEngine.Entities.IWorldSystem";
-    internal const string SystemPhaseAttributeMetadataName="CSharpGameEngine.Entities.SystemPhaseAttribute";
-    internal const string ScheduledSystemAttributeMetadataName="CSharpGameEngine.Entities.ScheduledSystemAttribute";
-    internal const string RunsAfterAttributeMetadataName="CSharpGameEngine.Entities.RunsAfterAttribute";
-    internal const string RunsBeforeAttributeMetadataName="CSharpGameEngine.Entities.RunsBeforeAttribute";
-    private const string EngineHostMetadataName="CSharpGameEngine.Runtime.Windows.EngineHost";
-    internal const string EntityFullyQualifiedName="global::CSharpGameEngine.Entities.Entity";
-    internal const string StateFullyQualifiedName="global::CSharpGameEngine.Entities.State";
-    internal const string WindowSystemMetadataName="CSharpGameEngine.Runtime.Windows.Window";
-    internal const string EventInterfaceMetadataName="CSharpGameEngine.Entities.IEvent";
-    internal const string EventWriterMetadataName="CSharpGameEngine.Entities.EventWriter<T>";
-    internal const string ParentRelationMetadataName="CSharpGameEngine.Entities.Parent<T>";
-    internal const string ParentComponentFullyQualifiedName="global::CSharpGameEngine.Entities.Parent";
+    internal const string SystemInterfaceMetadataName="AIGameEngine.Entities.ISystem";
+    internal const string WorldSystemInterfaceMetadataName="AIGameEngine.Entities.IWorldSystem";
+    internal const string SystemPhaseAttributeMetadataName="AIGameEngine.Entities.SystemPhaseAttribute";
+    internal const string ScheduledSystemAttributeMetadataName="AIGameEngine.Entities.ScheduledSystemAttribute";
+    internal const string RunsAfterAttributeMetadataName="AIGameEngine.Entities.RunsAfterAttribute";
+    internal const string RunsBeforeAttributeMetadataName="AIGameEngine.Entities.RunsBeforeAttribute";
+    private const string EngineHostMetadataName="AIGameEngine.Runtime.Windows.EngineHost";
+    internal const string EntityFullyQualifiedName="global::AIGameEngine.Entities.Entity";
+    internal const string StateFullyQualifiedName="global::AIGameEngine.Entities.State";
+    internal const string WindowSystemMetadataName="AIGameEngine.Runtime.Windows.Window";
+    internal const string EventInterfaceMetadataName="AIGameEngine.Entities.IEvent";
+    internal const string EventWriterMetadataName="AIGameEngine.Entities.EventWriter<T>";
+    internal const string ParentRelationMetadataName="AIGameEngine.Entities.Parent<T>";
+    internal const string ParentComponentFullyQualifiedName="global::AIGameEngine.Entities.Parent";
 
     private const string UpdateMethodName="Update";
     private const string SpawnMethodName="Spawn";
@@ -91,7 +91,7 @@ internal static class GameSystemAnalyzer {
         var RunsAfter=ImmutableArray.CreateBuilder<string>();
         var RunsBefore=ImmutableArray.CreateBuilder<string>();
         foreach(var Attribute in SystemSymbol.GetAttributes()){
-            if(Attribute.AttributeClass?.ToDisplayString()=="CSharpGameEngine.Entities.ExecuteInEditorAttribute"){
+            if(Attribute.AttributeClass?.ToDisplayString()=="AIGameEngine.Entities.ExecuteInEditorAttribute"){
                 ExecuteInEditor=true;
                 RealtimeInEditor=Attribute.NamedArguments.Any(static A=>A.Key=="Realtime"&&A.Value.Value is true);
             } else if(Attribute.AttributeClass?.ToDisplayString()==ScheduledSystemAttributeMetadataName){
@@ -116,7 +116,7 @@ internal static class GameSystemAnalyzer {
         }
 
         var PhaseIsExplicit=false;
-        var Phase=MethodModels.Any(static Method=>Method.Components.Any(static Component=>Component.TypeFullyQualifiedName=="global::CSharpGameEngine.Entities.Bootstrap")||Method.Resources.Length>0)?0:1;
+        var Phase=MethodModels.Any(static Method=>Method.Components.Any(static Component=>Component.TypeFullyQualifiedName=="global::AIGameEngine.Entities.Bootstrap")||Method.Resources.Length>0)?0:1;
         foreach(var Attribute in SystemSymbol.GetAttributes()){
             if(Attribute.AttributeClass?.ToDisplayString()==SystemPhaseAttributeMetadataName
                 &&Attribute.ConstructorArguments.Length==1){
@@ -158,7 +158,7 @@ internal static class GameSystemAnalyzer {
     internal static bool IsEventStruct(ITypeSymbol Type)=>
         Type.TypeKind==TypeKind.Struct&&Type.AllInterfaces.Any(static Interface=>Interface.ToDisplayString()==EventInterfaceMetadataName);
 
-    internal const string EngineServiceAttributeMetadataName="CSharpGameEngine.Authoring.EngineServiceAttribute";
+    internal const string EngineServiceAttributeMetadataName="AIGameEngine.Engine.Core.Authoring.EngineServiceAttribute";
 
     internal static bool IsEngineService(INamedTypeSymbol Type)=>
         Type.TypeKind==TypeKind.Class&&Type.GetAttributes().Any(static Attribute=>Attribute.AttributeClass?.ToDisplayString()==EngineServiceAttributeMetadataName);
@@ -496,11 +496,11 @@ internal static class GameSystemAnalyzer {
 
     /// <summary>
     /// Componentになれる型かどうかの唯一の述語。実体は共有ソースの
-    /// <see cref="global::CSharpGameEngine.SceneAnalysis.SceneTypePredicates.IsNonNullableStruct"/>にあり、
+    /// <see cref="global::AIGameEngine.SceneModel.SceneTypePredicates.IsNonNullableStruct"/>にあり、
     /// ここは委譲するだけ(ADR-0040)。Scene DSL側(<c>Components</c>要素の検証)とSystem側
     /// (<c>ref</c>パラメーターの検証)で2箇所に同じ規則を書くと「Systemでは通るがSceneでは通らない」
     /// というズレが生まれ、両者が同一のArchetype空間を共有するという前提が壊れる。
     /// </summary>
     internal static bool IsNonNullableStruct(ITypeSymbol Type)=>
-        global::CSharpGameEngine.SceneAnalysis.SceneTypePredicates.IsNonNullableStruct(Type);
+        global::AIGameEngine.SceneModel.SceneTypePredicates.IsNonNullableStruct(Type);
 }

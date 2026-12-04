@@ -1,4 +1,4 @@
-namespace CSharpGameEngine.Runtime.Physics;
+namespace AIGameEngine.Runtime.Physics;
 
 /// <summary>単一書き込みの動的 AABB ツリー。同じコストになる挿入先は安定 ID で決定し、回転で木の高さを維持する。</summary>
 internal sealed class DeterministicAabbTree {

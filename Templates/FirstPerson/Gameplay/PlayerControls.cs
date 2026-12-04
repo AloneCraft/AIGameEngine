@@ -1,5 +1,5 @@
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Runtime.Character;
+using AIGameEngine.Entities;
+using AIGameEngine.Runtime.Character;
 namespace CgeFirstPerson;
 /// <summary>
 /// BP_FirstPersonCharacterのDoMove/DoLook/DoJump相当。操作を視点・移動・ジャンプへ翻訳するだけで、実際の移動はエンジンの

@@ -1,5 +1,5 @@
-using CSharpGameEngine.Interchange;
-namespace CSharpGameEngine.Import.Models;
+using AIGameEngine.Cooking.Interchange;
+namespace AIGameEngine.Import.Models;
 /// <summary>
 /// The runtime material samples every texture through UV0. A texture whose reference carries a mapping relative to UV0 (glTF: another
 /// KHR_texture_transform than the one baked into UV0) is resampled here, so that sampling the result at UV0 gives what sampling the

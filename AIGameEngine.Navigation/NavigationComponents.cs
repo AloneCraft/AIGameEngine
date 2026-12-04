@@ -1,7 +1,7 @@
-using CSharpGameEngine.Contracts;
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Numerics;
-namespace CSharpGameEngine.Navigation;
+using AIGameEngine.Contracts;
+using AIGameEngine.Entities;
+using AIGameEngine.Numerics;
+namespace AIGameEngine.Navigation;
 /// <summary>
 /// ナビメッシュを作る領域(UE の NavMeshBoundsVolume に当たる)。シーンのノードに付け、ノードの Transform の位置と拡縮で置く(回転は、領域を含む軸に平行の箱にして使う)。
 /// ビルドの Cook(<c>Navigation.Cook</c>)がこのシーンを読み、領域の中の静的な衝突形状から<c>Assets/Navigation/&lt;Id&gt;.cgenav</c>を作る。

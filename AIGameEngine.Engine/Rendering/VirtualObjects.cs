@@ -1,4 +1,4 @@
-namespace CSharpGameEngine.Rendering;
+namespace AIGameEngine.Engine.Rendering;
 /// <summary>
 /// VirtualObject の段の選び方（ADR-0100 決定 6、M0133）。物が画面で占める画素の大きさだけで、描き方の段（0 がいちばん粗い）を選ぶ。距離では決めない。
 /// 画素の大きさは <see cref="Streaming.ScreenSizeMetric"/> で求める（仮想ジオメトリと同じ式）。手本は Omni の VirtualObjectSelector と VirtualObjectController。

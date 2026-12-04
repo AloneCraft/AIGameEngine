@@ -1,7 +1,7 @@
 using System.Buffers.Binary;
 using System.Collections.Immutable;
 using System.Numerics;
-namespace CSharpGameEngine.Content.Models;
+namespace AIGameEngine.Engine.Content.Models;
 
 internal ref partial struct ModelPayloadReader {
     internal static ModelMeshData ReadMesh(ReadOnlySpan<byte>Payload){

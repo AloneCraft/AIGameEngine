@@ -1,7 +1,7 @@
 using System.Collections.Concurrent;
 using System.Text.Json;
 using System.Text.Json.Serialization;
-namespace CSharpGameEngine.Entities;
+namespace AIGameEngine.Entities;
 // Only Studio-launched processes own this control channel. ECS state is touched on the game thread.
 internal sealed partial class StudioPlayback {
     private sealed record PlaybackReport(

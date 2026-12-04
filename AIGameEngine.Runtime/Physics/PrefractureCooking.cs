@@ -1,9 +1,9 @@
 using System.Text;
 using System.Text.Json;
 using System.Security.Cryptography;
-using CSharpGameEngine.Geometry;
+using AIGameEngine.Engine.Core.Geometry;
 
-namespace CSharpGameEngine.Runtime.Physics;
+namespace AIGameEngine.Runtime.Physics;
 
 /// <summary>
 /// 閉じた凸形状の元形状を分割する方法（ADR-0078/M0113）。<see cref="ClusterCount"/> は破片をまとめる最上位クラスターの数。0 なら √

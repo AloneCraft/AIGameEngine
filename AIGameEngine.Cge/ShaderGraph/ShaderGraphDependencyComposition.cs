@@ -1,7 +1,7 @@
 using System.Security.Cryptography;
 using System.Text;
-using CSharpGameEngine.ShaderGraph;
-namespace CSharpGameEngine.ShaderGraph.Cli;
+using AIGameEngine.Contracts.ShaderGraph;
+namespace AIGameEngine.Cge.ShaderGraph;
 internal sealed class ResolvedShaderGraph {
     internal required ShaderGraphDocument Source { get;init; }
     internal required ShaderGraphDocument Composed { get;init; }

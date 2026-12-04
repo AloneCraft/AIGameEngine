@@ -1,5 +1,5 @@
-using CSharpGameEngine.Numerics;
-namespace CSharpGameEngine.Runtime.Windows;
+using AIGameEngine.Numerics;
+namespace AIGameEngine.Runtime.Windows;
 /// <summary>
 /// <c>ParticleBurst</c>の放出と移動の計算（ADR-0078/M0105）。ECSに依存しないため、実行時のシステムとStudioのプレビューが同じ計算を使う。
 /// 固定小数点の論理座標で計算するので、同じ入力からは同じ結果になる。

@@ -1,5 +1,5 @@
 using System.Runtime.InteropServices;
-using CSharpGameEngine.Core;
+using AIGameEngine.Engine.Core;
 using TerraFX.Interop.Windows;
 using static TerraFX.Interop.Windows.GWLP;
 using static TerraFX.Interop.Windows.PM;
@@ -8,7 +8,7 @@ using static TerraFX.Interop.Windows.Windows;
 using static TerraFX.Interop.Windows.WM;
 using static TerraFX.Interop.Windows.WS;
 
-namespace CSharpGameEngine.Platform.Windows;
+namespace AIGameEngine.Windows.Platform;
 
 /// <summary>
 /// Win32の<c>HWND</c>を1つだけ所有し、作成、メッセージキュー処理、破棄を行う。

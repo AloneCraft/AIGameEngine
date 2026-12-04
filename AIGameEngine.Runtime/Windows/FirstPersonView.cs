@@ -1,7 +1,7 @@
 using System.Numerics;
-using CSharpGameEngine.Entities;
-using RenderCamera=CSharpGameEngine.Rendering.View.RenderCamera;
-namespace CSharpGameEngine.Runtime.Windows;
+using AIGameEngine.Entities;
+using RenderCamera=AIGameEngine.Engine.Rendering.View.RenderCamera;
+namespace AIGameEngine.Runtime.Windows;
 /// <summary>
 /// 1つのメッシュをどう描画するかを指定する（ADR-0078/M0107）。UEのプリミティブコンポーネントにおけるOwnerNoSee／OnlyOwnerSeeとCastShadowに相当する。
 /// <see cref="VisibleToCamera"/>が無効なメッシュはカメラに映らないが、影は落とす（例：一人称キャラクターのボディ）。

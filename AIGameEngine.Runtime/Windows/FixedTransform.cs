@@ -1,11 +1,11 @@
 using System.Collections.Generic;
 using System.Numerics;
-using CSharpGameEngine.Contracts;
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Numerics;
-using EcsWorld=CSharpGameEngine.Entities.World;
+using AIGameEngine.Contracts;
+using AIGameEngine.Entities;
+using AIGameEngine.Numerics;
+using EcsWorld=AIGameEngine.Entities.World;
 
-namespace CSharpGameEngine.Runtime.Windows;
+namespace AIGameEngine.Runtime.Windows;
 
 /// <summary>ラップアラウンドやGPU姿勢の欠落を黙って許容できないTransform演算の結果。</summary>
 public enum FixedTransformStatus {
@@ -249,7 +249,7 @@ internal static partial class RuntimeWorldTransform {
         // Transform を省略できるのは、そのシーンのルートだけ。
         SceneInstance OwningScene=EcsWorld.GetOwningScene(Entity);
         if(!OwningScene.IsNone&&EcsWorld.GetSceneRoot(OwningScene)==Entity){
-            Transform=new global::CSharpGameEngine.Entities.Transform();
+            Transform=new global::AIGameEngine.Entities.Transform();
             return true;
         }
         return false;

@@ -1,5 +1,5 @@
 using System.Numerics;
-namespace CSharpGameEngine.Rendering;
+namespace AIGameEngine.Engine.Rendering;
 public enum DirectionalShadowMode { Cascaded,Virtual }
 /// <summary>
 /// 太陽の影の設定。<see cref="PageBudget"/> は仮想シャドウの置き場のページの数（1〜4096、M0132）。計画は <see cref="VirtualShadowMapPlanner"/>。

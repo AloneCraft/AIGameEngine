@@ -1,5 +1,5 @@
 using System.Numerics;
-namespace CSharpGameEngine.Spatial.Abstractions;
+namespace AIGameEngine.Engine.Core.Spatial;
 /// <summary>行ベクトル規約での基底変換。単位変換は別のインポート処理で行う。</summary>
 public static class ConventionConversion<TSource,TTarget> where TSource:struct,ICoordinateConvention where TTarget:struct,ICoordinateConvention {
     public static Matrix4x4 Basis{get;}=BuildBasis();

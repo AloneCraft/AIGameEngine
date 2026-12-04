@@ -1,11 +1,11 @@
 using System.Collections.Immutable;
 using System.Numerics;
 using System.Text.Json;
-using CSharpGameEngine.Contracts;
-using CSharpGameEngine.Interchange;
+using AIGameEngine.Contracts;
+using AIGameEngine.Cooking.Interchange;
 using SharpGLTF.Schema2;
 
-namespace CSharpGameEngine.Import.Gltf;
+namespace AIGameEngine.Import.Gltf;
 public sealed partial class BuiltInGltfImporter {
     private static readonly Dictionary<string,HumanoidBone>VrmBoneRoles=Enum.GetValues<HumanoidBone>()
         .ToDictionary(Bone=>JsonNamingPolicy.CamelCase.ConvertName(Bone.ToString()),StringComparer.Ordinal);

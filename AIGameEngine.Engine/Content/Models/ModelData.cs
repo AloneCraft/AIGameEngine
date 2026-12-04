@@ -1,7 +1,7 @@
 using System.Collections.Immutable;
 using System.Numerics;
-using CSharpGameEngine.Contracts;
-namespace CSharpGameEngine.Content.Models;
+using AIGameEngine.Contracts;
+namespace AIGameEngine.Engine.Content.Models;
 /// <summary>参照先が厳密に指定されたランタイム依存関係。解決にソースパスやプロバイダーオブジェクトは不要。</summary>
 public sealed record ModelReference(string Uri,string Hash) {
     public AssetArtifactReference ToReference(){

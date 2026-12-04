@@ -36,7 +36,7 @@ internal sealed class SystemUsageProbe(WorkspaceOptions options,string source):A
         var indexDir=Directory.CreateDirectory(Path.Combine(dir,".cge","inspector")).FullName;
         var indexFile=indexedBuild??Path.Combine(indexDir,"Windows.index");
         var index=XElement.Parse(Encoding.UTF8.GetString(Convert.FromBase64String(File.ReadAllText(indexFile).Substring(2))));
-        var joint=index.Elements("method").Single(m=>(string?)m.Attribute("owner")=="CSharpGameEngine.Runtime.Physics.PhysicsDistanceJointSync");
+        var joint=index.Elements("method").Single(m=>(string?)m.Attribute("owner")=="AIGameEngine.Runtime.Physics.PhysicsDistanceJointSync");
         var copy=Path.Combine(indexDir,"PhysicsSystems.cs");
         var original=(string)joint.Attribute("file")!;
         File.WriteAllText(copy,"// moved declaration"+Environment.NewLine+File.ReadAllText(original));

@@ -1,6 +1,6 @@
 using System.Collections.Immutable;
-using CSharpGameEngine.Contracts;
-namespace CSharpGameEngine.Content.Models;
+using AIGameEngine.Contracts;
+namespace AIGameEngine.Engine.Content.Models;
 public sealed class ModelAssetBundle:IDisposable,IAsyncDisposable {
     private readonly ModelArtifactReader Reader;
     private readonly RuntimeAssetStore? Store;

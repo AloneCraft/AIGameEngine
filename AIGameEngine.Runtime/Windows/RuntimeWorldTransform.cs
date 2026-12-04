@@ -1,10 +1,10 @@
 using System.Numerics;
-using CSharpGameEngine.Contracts;
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.World;
-using EcsWorld=CSharpGameEngine.Entities.World;
+using AIGameEngine.Contracts;
+using AIGameEngine.Entities;
+using AIGameEngine.Numerics.World;
+using EcsWorld=AIGameEngine.Entities.World;
 
-namespace CSharpGameEngine.Runtime.Windows;
+namespace AIGameEngine.Runtime.Windows;
 
 /// <summary>固定小数点ワールド変換のうち、カメラと座標枠を必要とするカメラ相対部分。ワールド変換自体の解決処理は移植可能であり、リゾルバーとともに置く（Entities の FixedTransform.cs、M0096 G）。</summary>
 internal static partial class RuntimeWorldTransform {

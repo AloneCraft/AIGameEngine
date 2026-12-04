@@ -1,6 +1,6 @@
 using System.Numerics;
 
-namespace CSharpGameEngine.Rendering.Pipeline;
+namespace AIGameEngine.Engine.Rendering.Pipeline;
 
 /// <summary>点光源のキューブ面とスポットライトの投影面に共通のページ格子。</summary>
 public static class LocalShadowPages {

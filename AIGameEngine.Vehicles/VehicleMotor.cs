@@ -1,7 +1,7 @@
 using System.Runtime.CompilerServices;
-using CSharpGameEngine.Numerics;
-using CSharpGameEngine.Runtime.Physics;
-namespace CSharpGameEngine.Vehicles;
+using AIGameEngine.Numerics;
+using AIGameEngine.Runtime.Physics;
+namespace AIGameEngine.Vehicles;
 /// <summary>
 /// 車の 1 固定 tick(ADR-0078/M0109)。UE の ChaosWheeledVehicleMovementComponent の 1 回の物理の tick を、決定的な物理世界の上で同じ順に行う:
 /// ゲームのスレッドの入力の処理(後退と 1 速の選択、アクセルとブレーキの読み替え、入力の速さ、眠り)、光線のサスペンション、ブレーキのトルク、
@@ -48,7 +48,7 @@ public sealed class VehicleMotor {
     /// 車体の剛体 <paramref name="Body"/> に、<paramref name="Tick"/> の力の命令を積む。車の設定が無い、剛体が無い・動的でない、眠っているときは何もしない
     /// (眠っているかは状態に書く)。積んだら真。
     /// </summary>
-    public bool Step(in Vehicle Car,ref VehicleState State,ref VehicleIntent Intent,CSharpGameEngine.Entities.Entity Body,ulong Tick,LogicalScalar DeltaSeconds){
+    public bool Step(in Vehicle Car,ref VehicleState State,ref VehicleIntent Intent,AIGameEngine.Entities.Entity Body,ulong Tick,LogicalScalar DeltaSeconds){
         if(this.TuningOf(Car) is not { }Tuning||!this.World.TryGetBodyState(Body,out var BodyState)||BodyState.MotionType!=PhysicsMotionType.Dynamic){
             return false;
         }
@@ -191,7 +191,7 @@ public sealed class VehicleMotor {
     }
     /// <summary>UE の物理のスレッドの 1 tick(UpdateState・ApplyInput・UpdateSimulation)。</summary>
     private void Simulate(VehicleTuning Tuning,ref VehicleState State,in PhysicsBodyState BodyState,Logical.Vector3 Forward,Logical.Vector3 Right,Logical.Vector3 Up,
-        LogicalScalar Throttle,LogicalScalar Brake,LogicalScalar Steering,LogicalScalar Handbrake,CSharpGameEngine.Entities.Entity Body,PhysicsLayerMask Layers,ulong Tick,ulong Source,ref uint Sequence,LogicalScalar DeltaSeconds){
+        LogicalScalar Throttle,LogicalScalar Brake,LogicalScalar Steering,LogicalScalar Handbrake,AIGameEngine.Entities.Entity Body,PhysicsLayerMask Layers,ulong Tick,ulong Source,ref uint Sequence,LogicalScalar DeltaSeconds){
         var Setup=Tuning.Setup;
         var Count=Tuning.WheelCount;
         var Position=BodyState.Position;
@@ -453,7 +453,7 @@ public sealed class VehicleMotor {
     /// <summary>
     /// サスペンションの光線(UE の PerformSuspensionTraces の Raycast)。車体自身は飛ばす。当たれば始点からの距離、点、法線、地面の摩擦(UE の物理マテリアルの Friction)。
     /// </summary>
-    private bool TryTrace(Logical.Vector3 Start,Logical.Vector3 Direction,LogicalScalar Length,CSharpGameEngine.Entities.Entity Body,PhysicsLayerMask Layers,
+    private bool TryTrace(Logical.Vector3 Start,Logical.Vector3 Direction,LogicalScalar Length,AIGameEngine.Entities.Entity Body,PhysicsLayerMask Layers,
         out LogicalScalar Distance,out Logical.Vector3 Point,out Logical.Vector3 Normal,out LogicalScalar Friction){
         Distance=LogicalScalar.Zero;
         Point=Logical.Vector3.Zero;

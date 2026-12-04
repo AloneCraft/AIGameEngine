@@ -1,5 +1,5 @@
 using System.Buffers.Binary;
-namespace CSharpGameEngine.Numerics;
+namespace AIGameEngine.Numerics;
 /// <summary>選択した数値型から離散インデックス・比率・許容誤差へ接続する。</summary>
 public static class LogicalNumeric {
     public static LogicalScalar ParseInvariant(string Text)=>LogicalScalar.ParseInvariant(Text);

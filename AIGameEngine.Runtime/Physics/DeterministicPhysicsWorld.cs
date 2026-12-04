@@ -1,12 +1,12 @@
 using System.Runtime.ExceptionServices;
-using CSharpGameEngine.Contracts;
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Numerics;
-using CSharpGameEngine.World;
-using PhysicsComponents=CSharpGameEngine.Components.Physics;
-using SimulationCommand=CSharpGameEngine.Runtime.Simulation.SimulationCommand<CSharpGameEngine.Runtime.Physics.PhysicsCommand>;
+using AIGameEngine.Contracts;
+using AIGameEngine.Entities;
+using AIGameEngine.Numerics;
+using AIGameEngine.Numerics.World;
+using PhysicsComponents=AIGameEngine.Runtime.Components.Physics;
+using SimulationCommand=AIGameEngine.Runtime.Simulation.SimulationCommand<AIGameEngine.Runtime.Physics.PhysicsCommand>;
 
-namespace CSharpGameEngine.Runtime.Physics;
+namespace AIGameEngine.Runtime.Physics;
 
 internal readonly record struct TerrainReactionImpulse(Logical.Vector3 Linear,Logical.Vector3 Angular){
     internal TerrainReactionImpulse Add(in TerrainReactionImpulse Other)=>new(this.Linear+Other.Linear,this.Angular+Other.Angular);
@@ -2210,7 +2210,7 @@ public sealed partial class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld {
         if(Axis==default){return default;}
         var Sign=Delta.W<LogicalScalar.Zero?-1:1;
         if(!Space<LogicalScalar>.TryLengthAndDirection<ProfileScalarMath>(new(Axis.R,Axis.U,Axis.F),out var Magnitude,out var Unit)
-            ||!CSharpGameEngine.Numerics.LogicalMath.TryAtan2(Magnitude,Abs(Delta.W),out var HalfAngle)){throw new OverflowException();}
+            ||!AIGameEngine.Numerics.LogicalMath.TryAtan2(Magnitude,Abs(Delta.W),out var HalfAngle)){throw new OverflowException();}
         return new Logical.Vector3(Unit.R,Unit.U,Unit.F)*(HalfAngle*(2*Sign)/Seconds);
     }
 

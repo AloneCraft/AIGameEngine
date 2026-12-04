@@ -1,14 +1,14 @@
 using System.Numerics;
-using CSharpGameEngine.Geometry;
+using AIGameEngine.Engine.Core.Geometry;
 using SharpGLTF.Geometry;
 using SharpGLTF.Geometry.VertexTypes;
 using SharpGLTF.Materials;
 using SharpGLTF.Scenes;
 
-namespace CSharpGameEngine.Primitive.Cli;
+namespace AIGameEngine.Cge.Primitive;
 
 /// <summary>
-/// <c>Program.cs</c> から切り出した実際の生成処理 (ADR-0023)。1 回限りのモードと常駐サーバー（<c>CSharpGameEngine.Bridge.Hosting.BridgeServerHost</c>）の両方で同じロジックを共有する。呼び出しごとに共有状態や静的状態を持たない独自の <see cref="MeshBuilder{TvG,TvM,TvS}"/>/<see cref="SceneBuilder"/> を構築する。そのため、<c>Import.Fbx.Cli</c> の <c>FbxBridgeWorker</c> と異なり、常駐モードの並行要求をここで直列化する必要はない。
+/// <c>Program.cs</c> から切り出した実際の生成処理 (ADR-0023)。1 回限りのモードと常駐サーバー（<c>AIGameEngine.Bridge.Hosting.BridgeServerHost</c>）の両方で同じロジックを共有する。呼び出しごとに共有状態や静的状態を持たない独自の <see cref="MeshBuilder{TvG,TvM,TvS}"/>/<see cref="SceneBuilder"/> を構築する。そのため、<c>Import.Fbx.Cli</c> の <c>FbxBridgeWorker</c> と異なり、常駐モードの並行要求をここで直列化する必要はない。
 /// </summary>
 internal static class PrimitiveBridgeWorker {
     public static(int ExitCode,string Output)Run(string PrimitiveName,string OutputPath){

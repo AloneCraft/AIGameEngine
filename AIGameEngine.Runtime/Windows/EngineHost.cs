@@ -1,24 +1,28 @@
-using CSharpGameEngine.Rendering.Server;
+using AIGameEngine.Engine.Rendering.Server;
 using System.Numerics;
-using CSharpGameEngine.Audio;
-using CSharpGameEngine.Contracts;
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Input;
-using CSharpGameEngine.Numerics;
-using CSharpGameEngine.Rendering;
-using CSharpGameEngine.Rendering.View;
-using CSharpGameEngine.Runtime.Physics;
-using CSharpGameEngine.Runtime.Simulation;
-using CSharpGameEngine.World;
-using RenderCamera=CSharpGameEngine.Rendering.View.RenderCamera;
-using EcsWorld=CSharpGameEngine.Entities.World;
+using AIGameEngine.Engine.Core.Audio;
+using AIGameEngine.Contracts;
+using AIGameEngine.Entities;
+using AIGameEngine.Engine.Core;
+using AIGameEngine.Runtime.Input;
+using AIGameEngine.Numerics;
+using AIGameEngine.Engine.Rendering;
+using AIGameEngine.Engine.Rendering.View;
+using AIGameEngine.Runtime.Physics;
+using AIGameEngine.Runtime.Simulation;
+using AIGameEngine.Numerics.World;
+using RenderCamera=AIGameEngine.Engine.Rendering.View.RenderCamera;
+using EcsWorld=AIGameEngine.Entities.World;
 #if !CGE_PLATFORM_ANDROID && !CGE_PLATFORM_BROWSER
-using CSharpGameEngine.Audio.XAudio2;
-using CSharpGameEngine.Graphics.D3D12;
-using CSharpGameEngine.Platform.Windows;
+using AIGameEngine.Windows.Audio;
+using AIGameEngine.Windows.Graphics;
+using AIGameEngine.Windows.Platform;
+#endif
+#if CGE_PLATFORM_ANDROID || CGE_PLATFORM_BROWSER
+using AIGameEngine.Runtime.Portable;
 #endif
 
-namespace CSharpGameEngine.Runtime.Windows;
+namespace AIGameEngine.Runtime.Windows;
 
 #if !CGE_PLATFORM_ANDROID && !CGE_PLATFORM_BROWSER
 /// <summary>
@@ -48,7 +52,7 @@ public sealed class EngineHost:IDisposable,IPhysicsHost {
 #if CGE_PLATFORM_ANDROID || CGE_PLATFORM_BROWSER
     internal PortableScene PortableScene { get; }=new();
 #if CGE_PLATFORM_ANDROID
-    internal PortableInput PortableControls=>CSharpGameEngine.Runtime.Android.AndroidGameHost.Input;
+    internal PortableInput PortableControls=>AIGameEngine.Runtime.Android.AndroidGameHost.Input;
 #else
     internal PortableInput PortableControls { get; }=new();
 #endif
@@ -173,7 +177,7 @@ public sealed class EngineHost:IDisposable,IPhysicsHost {
 #if CGE_PLATFORM_ANDROID || CGE_PLATFORM_BROWSER
         if(this.UiStorage is { } Portable&&Portable.PublishPortableText()){
 #if CGE_PLATFORM_ANDROID
-            global::CSharpGameEngine.Runtime.Android.AndroidGameHost.PublishScreenText(Portable.PortableTexts);
+            global::AIGameEngine.Runtime.Android.AndroidGameHost.PublishScreenText(Portable.PortableTexts);
 #endif
         }
 #else
@@ -194,15 +198,15 @@ public sealed class EngineHost:IDisposable,IPhysicsHost {
     /// このフレームのポインター。自動検証の <c>CGE_AUTOMATION_CURSOR</c> があればそれ、なければウィンドウ上の実際のカーソル。
     /// ウィンドウが無い、領域の外にあるときは <c>Inside</c> が false。
     /// </summary>
-    public CSharpGameEngine.Input.Pointer Cursor{
+    public AIGameEngine.Engine.Core.Pointer Cursor{
         get{
-            if(this.Automation?.ScriptedCursor is { }Scripted){ return new CSharpGameEngine.Input.Pointer(Scripted.X,Scripted.Y,true); }
+            if(this.Automation?.ScriptedCursor is { }Scripted){ return new AIGameEngine.Engine.Core.Pointer(Scripted.X,Scripted.Y,true); }
 #if CGE_PLATFORM_ANDROID || CGE_PLATFORM_BROWSER
             return this.PortableControls.Cursor;
 #else
             if(this.Window is not { }Surface||Surface.ClientWidth<=0||Surface.ClientHeight<=0||!Surface.TryGetCursorClient(out var X,out var Y)){ return default; }
             var Inside=X>=0&&Y>=0&&X<Surface.ClientWidth&&Y<Surface.ClientHeight;
-            return new CSharpGameEngine.Input.Pointer(X/(float)Surface.ClientWidth,Y/(float)Surface.ClientHeight,Inside);
+            return new AIGameEngine.Engine.Core.Pointer(X/(float)Surface.ClientWidth,Y/(float)Surface.ClientHeight,Inside);
 #endif
         }
     }
@@ -388,9 +392,9 @@ public sealed class EngineHost:IDisposable,IPhysicsHost {
     internal PhysicsDomainRuntime ActivePhysicsDomain=>this.Physics.Active;
 #if CGE_PLATFORM_ANDROID || CGE_PLATFORM_BROWSER
 #if CGE_PLATFORM_ANDROID
-    private readonly global::CSharpGameEngine.Runtime.Android.AndroidGameAudio PortableAudio=new();
+    private readonly global::AIGameEngine.Runtime.Android.AndroidGameAudio PortableAudio=new();
 #else
-    private readonly global::CSharpGameEngine.Runtime.Browser.BrowserGameAudio PortableAudio=new();
+    private readonly global::AIGameEngine.Runtime.Browser.BrowserGameAudio PortableAudio=new();
 #endif
     internal bool PlayOneShot(PcmClip Clip,float Gain,float Pan){
         ObjectDisposedException.ThrowIf(this.Disposed,this);
@@ -410,7 +414,7 @@ public sealed class EngineHost:IDisposable,IPhysicsHost {
         this.Input=Input??throw new ArgumentNullException(nameof(Input));
     }
 
-    public bool TryRebindInput(Core.InputContextId Context,Core.InputActionId Action,Core.InputControl Control,out string Error){
+    public bool TryRebindInput(AIGameEngine.Engine.Core.InputContextId Context,AIGameEngine.Engine.Core.InputActionId Action,AIGameEngine.Engine.Core.InputControl Control,out string Error){
         ObjectDisposedException.ThrowIf(this.Disposed,this);
         return this.Input.TryRebind(Context,Action,Control,out Error);
     }
@@ -479,7 +483,7 @@ public sealed class EngineHost:IDisposable,IPhysicsHost {
         #if CGE_PLATFORM_BROWSER
         return true;
 #else
-        return !CSharpGameEngine.Runtime.Android.AndroidGameHost.CloseRequested;
+        return !AIGameEngine.Runtime.Android.AndroidGameHost.CloseRequested;
 #endif
 #else
         if(this.ExternalSurface is not null){this.Input.ProcessEvents([]);return true;}
@@ -642,7 +646,7 @@ public sealed class EngineHost:IDisposable,IPhysicsHost {
     }
 
     /// <summary>ADR-0070 B1：カメラ相対の描画空間でScene Designerのギズモを表す。</summary>
-    public void SetEditorOverlay(ReadOnlySpan<CSharpGameEngine.Rendering.RenderOverlayVertex>Triangles,ReadOnlySpan<CSharpGameEngine.Rendering.RenderOverlayVertex>Lines){
+    public void SetEditorOverlay(ReadOnlySpan<AIGameEngine.Engine.Rendering.RenderOverlayVertex>Triangles,ReadOnlySpan<AIGameEngine.Engine.Rendering.RenderOverlayVertex>Lines){
         ObjectDisposedException.ThrowIf(this.Disposed,this);
         this.Renderer?.SetOverlay(Triangles,Lines);
     }
@@ -674,7 +678,7 @@ public sealed class EngineHost:IDisposable,IPhysicsHost {
     /// </summary>
     public (long ElapsedCounter,long CounterFrequency)FrameTime(long MeasuredElapsedCounter,long CounterFrequency){
 #if CGE_PLATFORM_ANDROID
-        (MeasuredElapsedCounter,CounterFrequency)=global::CSharpGameEngine.Runtime.Android.AndroidGameHost.FrameTime(MeasuredElapsedCounter,CounterFrequency);
+        (MeasuredElapsedCounter,CounterFrequency)=global::AIGameEngine.Runtime.Android.AndroidGameHost.FrameTime(MeasuredElapsedCounter,CounterFrequency);
 #endif
         var Time=this.Automation is null
             ?(MeasuredElapsedCounter,CounterFrequency)
@@ -700,7 +704,7 @@ public sealed class EngineHost:IDisposable,IPhysicsHost {
         this.Environment.Reset();
 #if CGE_PLATFORM_ANDROID
         this.PortableAudio.Reap();
-        CSharpGameEngine.Runtime.Android.AndroidGameHost.EndFrame(Frame);
+        AIGameEngine.Runtime.Android.AndroidGameHost.EndFrame(Frame);
 #endif
 #endif
         return this.Automation is not { Completed:true };

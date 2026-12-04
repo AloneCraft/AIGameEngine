@@ -6,7 +6,7 @@ using NativeScalar=System.Double;
 #else
 using NativeScalar=System.Single;
 #endif
-namespace CSharpGameEngine.Numerics;
+namespace AIGameEngine.Numerics;
 public static class FloatingScalarExtensions {
     extension(NativeScalar Number) {
         public static NativeScalar Zero=>0;

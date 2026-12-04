@@ -1,4 +1,4 @@
-namespace CSharpGameEngine.Audio;
+namespace AIGameEngine.Engine.Core.Audio;
 
 /// <summary>1つのサウンドをデコードした16ビットPCM（インターリーブ形式）。実行時はそのまま再生し、コーデックは所有しない。</summary>
 public sealed class PcmClip {

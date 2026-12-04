@@ -1,9 +1,8 @@
 using System.Numerics;
-using CSharpGameEngine.Spatial.Abstractions;
-using CSharpGameEngine.Spatial.Gltf;
-using CSharpGameEngine.Spatial.Unity;
+using AIGameEngine.Engine.Core.Spatial;
+using AIGameEngine.Engine.Core.Spatial.Conventions;
 
-namespace CSharpGameEngine.Import.Gltf;
+namespace AIGameEngine.Import.Gltf;
 
 /// <summary>
 /// glTF ファイル空間のデータ（<see cref="GltfCoordinateConvention"/>：右手系、Y-up）を、Import 境界でこのエンジンの固定規約 <see cref="UnityCoordinateConvention"/>（左手系、Y-up）へ変換する。規則は Docs/Decisions/ADR-0027-Gltf-Fbx-Import-Axis-Conversion.md に従う。<see cref="GltfImporter.ImportScene"/> が返すもの（メッシュローカルの頂点データとノードごとのワールド変換）は、このプロジェクトを出る時点ですでにエンジン空間にある。ほとんどの利用側（<c>StageRenderer</c> など）は glTF 独自の規約を知る必要がない。

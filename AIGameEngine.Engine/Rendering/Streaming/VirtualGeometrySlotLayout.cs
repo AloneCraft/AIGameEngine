@@ -1,5 +1,5 @@
-using CSharpGameEngine.Rendering.Pipeline;
-namespace CSharpGameEngine.Rendering.Streaming;
+using AIGameEngine.Engine.Rendering.Pipeline;
+namespace AIGameEngine.Engine.Rendering.Streaming;
 /// <summary>
 /// 仮想ジオメトリの塊を置き場へ置く形（ADR-0100 決定 1・3、M0131 単位 3）。塊ごとに、その塊が使う頂点だけを集めた頂点の並びと、それを指す索引を持つ。
 /// 置き場は 2 つの決まった大きさの単位でできている。

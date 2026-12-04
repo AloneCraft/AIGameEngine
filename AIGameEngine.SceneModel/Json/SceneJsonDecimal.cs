@@ -1,7 +1,7 @@
 using System;
 using System.Globalization;
 using System.Numerics;
-namespace CSharpGameEngine.SceneAnalysis.Json;
+namespace AIGameEngine.SceneModel.Json;
 /// <summary>
 /// 二進浮動小数点値の十進表記を、.NET Framework（VSIX）と .NET（ツール）で一致させる。正確な二進値から桁を一度だけ、偶数への丸めで決定し、.NET と同じく正しく丸める解析方法で
 /// テキストを読み戻す。.NET Framework は15桁または17桁へ丸めた後にさらに桁数を減らし、同値をゼロから遠ざけて丸める。また double の解析を正確に丸めない。その結果、値によって異な
@@ -17,7 +17,7 @@ internal static class SceneJsonDecimal {
     /// るものがなければ null。ゼロは "0" または "-0"。
     /// </summary>
 #if CGE_NUMERIC_ADAPTER
-    [CSharpGameEngine.Contracts.ExternalNumericAdapter]
+    [AIGameEngine.Contracts.ExternalNumericAdapter]
 #endif
     internal static string?Shortest(double Value,int FirstDigits,int LastDigits,bool PositionalOnly,Func<double,bool>ReadsBack,int NotationDigits=0){
         var Bits=BitConverter.DoubleToInt64Bits(Value);
@@ -35,12 +35,12 @@ internal static class SceneJsonDecimal {
     }
     /// <summary>.NET の "G" + 桁数指定と同じ形式で出力する、<paramref name="Digits"/> 有効桁数への丸め値。</summary>
 #if CGE_NUMERIC_ADAPTER
-    [CSharpGameEngine.Contracts.ExternalNumericAdapter]
+    [AIGameEngine.Contracts.ExternalNumericAdapter]
 #endif
     internal static string Format(double Value,int Digits)=>Shortest(Value,Digits,Digits,false,static Parsed=>true)!;
     /// <summary>有限でゼロではない double の絶対値を <paramref name="Mantissa"/> × 2^<paramref name="Exponent"/> で表す。</summary>
 #if CGE_NUMERIC_ADAPTER
-    [CSharpGameEngine.Contracts.ExternalNumericAdapter]
+    [AIGameEngine.Contracts.ExternalNumericAdapter]
 #endif
     private static void Decompose(long Bits,out BigInteger Mantissa,out int Exponent){
         var Biased=(int)((Bits>>52)&0x7FF);
@@ -50,7 +50,7 @@ internal static class SceneJsonDecimal {
     }
     /// <summary>K は 10^K &lt;= <paramref name="Mantissa"/> × 2^<paramref name="Exponent"/> &lt; 10^(K+1) を満たす整数。</summary>
 #if CGE_NUMERIC_ADAPTER
-    [CSharpGameEngine.Contracts.ExternalNumericAdapter]
+    [AIGameEngine.Contracts.ExternalNumericAdapter]
 #endif
     private static int DecimalExponent(BigInteger Mantissa,int Exponent){
         var Numerator=Exponent>=0?Mantissa<<Exponent:Mantissa;
@@ -62,7 +62,7 @@ internal static class SceneJsonDecimal {
     }
     /// <summary>Numerator / Denominator と 10^Power を比較する。</summary>
 #if CGE_NUMERIC_ADAPTER
-    [CSharpGameEngine.Contracts.ExternalNumericAdapter]
+    [AIGameEngine.Contracts.ExternalNumericAdapter]
 #endif
     private static int ComparePowerOfTen(BigInteger Numerator,BigInteger Denominator,int Power)=>
         Power>=0?Numerator.CompareTo(Denominator*BigInteger.Pow(10,Power)):(Numerator*BigInteger.Pow(10,-Power)).CompareTo(Denominator);
@@ -71,7 +71,7 @@ internal static class SceneJsonDecimal {
     /// <paramref name="Digits"/> 桁の <paramref name="Significand"/> で表す。
     /// </summary>
 #if CGE_NUMERIC_ADAPTER
-    [CSharpGameEngine.Contracts.ExternalNumericAdapter]
+    [AIGameEngine.Contracts.ExternalNumericAdapter]
 #endif
     private static void Round(BigInteger Mantissa,int Exponent,int Magnitude,int Digits,out BigInteger Significand,out int TextExponent){
         var Numerator=Exponent>=0?Mantissa<<Exponent:Mantissa;
@@ -86,7 +86,7 @@ internal static class SceneJsonDecimal {
     }
     /// <summary>.NET の "G" 形式。指数が -5 より大きく <paramref name="NotationDigits"/> 未満なら位取り表記にする。末尾のゼロは出力しない。</summary>
 #if CGE_NUMERIC_ADAPTER
-    [CSharpGameEngine.Contracts.ExternalNumericAdapter]
+    [AIGameEngine.Contracts.ExternalNumericAdapter]
 #endif
     private static string Layout(bool Negative,BigInteger Significand,int TextExponent,int NotationDigits){
         var Digits=Significand.ToString(CultureInfo.InvariantCulture).TrimEnd('0');
@@ -105,7 +105,7 @@ internal static class SceneJsonDecimal {
     /// 。
     /// </summary>
 #if CGE_NUMERIC_ADAPTER
-    [CSharpGameEngine.Contracts.ExternalNumericAdapter]
+    [AIGameEngine.Contracts.ExternalNumericAdapter]
 #endif
     internal static bool ReadsBack(string Text,object?Value){
         var Negative=Text.StartsWith("-",StringComparison.Ordinal);
@@ -140,7 +140,7 @@ internal static class SceneJsonDecimal {
     /// 中点（double で正確に表現可能）に対して値を比較する。
     /// </summary>
 #if CGE_NUMERIC_ADAPTER
-    [CSharpGameEngine.Contracts.ExternalNumericAdapter]
+    [AIGameEngine.Contracts.ExternalNumericAdapter]
 #endif
     private static bool RoundsToSingle(bool Negative,BigInteger Significand,int Power,float Single){
         if(float.IsInfinity(Single)||float.IsNaN(Single)){ return false; }
@@ -153,7 +153,7 @@ internal static class SceneJsonDecimal {
     }
     /// <summary>有限値 <paramref name="Single"/> の次にある、<paramref name="Direction"/> 方向（+1なら大きい側、-1なら小さい側）の float。</summary>
 #if CGE_NUMERIC_ADAPTER
-    [CSharpGameEngine.Contracts.ExternalNumericAdapter]
+    [AIGameEngine.Contracts.ExternalNumericAdapter]
 #endif
     private static double Neighbour(float Single,int Direction){
         if(Single==0f){ return Direction*(double)float.Epsilon; }
@@ -164,7 +164,7 @@ internal static class SceneJsonDecimal {
     }
     /// <summary>±<paramref name="Significand"/> × 10^<paramref name="Power"/> と有限値 <paramref name="Bound"/> を正確に比較する。</summary>
 #if CGE_NUMERIC_ADAPTER
-    [CSharpGameEngine.Contracts.ExternalNumericAdapter]
+    [AIGameEngine.Contracts.ExternalNumericAdapter]
 #endif
     private static int CompareExact(bool Negative,BigInteger Significand,int Power,double Bound){
         var Sign=Significand.IsZero?0:Negative?-1:1;
@@ -178,7 +178,7 @@ internal static class SceneJsonDecimal {
     }
     /// <summary><paramref name="Significand"/> × 10^<paramref name="Power"/> に最も近い double（同値なら偶数へ丸める）。表現可能範囲外なら無限大。</summary>
 #if CGE_NUMERIC_ADAPTER
-    [CSharpGameEngine.Contracts.ExternalNumericAdapter]
+    [AIGameEngine.Contracts.ExternalNumericAdapter]
 #endif
     private static double Parse(bool Negative,BigInteger Significand,int Power){
         var Numerator=Power>=0?Significand*BigInteger.Pow(10,Power):Significand;
@@ -199,12 +199,12 @@ internal static class SceneJsonDecimal {
     }
     /// <summary>Numerator / Denominator と 2^Power を比較する。</summary>
 #if CGE_NUMERIC_ADAPTER
-    [CSharpGameEngine.Contracts.ExternalNumericAdapter]
+    [AIGameEngine.Contracts.ExternalNumericAdapter]
 #endif
     private static int ComparePowerOfTwo(BigInteger Numerator,BigInteger Denominator,int Power)=>
         Power>=0?Numerator.CompareTo(Denominator<<Power):(Numerator<<-Power).CompareTo(Denominator);
 #if CGE_NUMERIC_ADAPTER
-    [CSharpGameEngine.Contracts.ExternalNumericAdapter]
+    [AIGameEngine.Contracts.ExternalNumericAdapter]
 #endif
     private static int BitLength(BigInteger Value){
         var Bytes=Value.ToByteArray();

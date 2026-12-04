@@ -1,6 +1,6 @@
 using System;
 using System.Collections.Generic;
-namespace CSharpGameEngine.Entities;
+namespace AIGameEngine.Entities;
 /// <summary>EntityをWorldのグローバル空間同期へ参加させる、ローカルの固定小数点境界。</summary>
 [SceneComponentOrder(SceneComponentCategory.Spatial,30)]
 public struct SpatialBounds {

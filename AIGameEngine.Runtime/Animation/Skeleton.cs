@@ -1,7 +1,7 @@
 using System.Numerics;
-using CSharpGameEngine.Content.Models;
-using CSharpGameEngine.Contracts;
-namespace CSharpGameEngine.Runtime.Animation;
+using AIGameEngine.Engine.Content.Models;
+using AIGameEngine.Contracts;
+namespace AIGameEngine.Runtime.Animation;
 /// <summary>ジョイントのローカル変換。ブレンドでは平行移動とスケールをlerpし、回転を短い方の弧に沿ってnlerpする。</summary>
 public struct JointPose {
     public Vector3 Translation;

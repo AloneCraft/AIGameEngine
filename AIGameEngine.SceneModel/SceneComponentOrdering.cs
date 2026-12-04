@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Linq;
 using Microsoft.CodeAnalysis;
-namespace CSharpGameEngine.SceneAnalysis;
+namespace AIGameEngine.SceneModel;
 /// <summary>Component正規化に使うカテゴリ、明示順、完全修飾型名の比較キー。</summary>
 internal readonly struct SceneComponentOrderKey(int Category,int Order,string FullyQualifiedName):IComparable<SceneComponentOrderKey> {
     internal int Category { get; }=Category;
@@ -20,7 +20,7 @@ internal readonly struct SceneComponentOrderKey(int Category,int Order,string Fu
 }
 /// <summary>Scene Componentの順序を属性付き・未注釈の双方で同じ規則へ正規化する。</summary>
 internal static class SceneComponentOrdering {
-    private const string OrderAttributeFullyQualifiedName="global::CSharpGameEngine.Entities.SceneComponentOrderAttribute";
+    private const string OrderAttributeFullyQualifiedName="global::AIGameEngine.Entities.SceneComponentOrderAttribute";
     private const int MinimumCategory=0;
     private const int GameplayCategory=6;
     private const int MaximumCategory=7;

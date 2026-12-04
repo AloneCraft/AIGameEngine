@@ -1,5 +1,4 @@
-using CSharpGameEngine.Core;
-namespace CSharpGameEngine.Contracts;
+namespace AIGameEngine.Contracts;
 public readonly struct ReferenceFrameId(StableId Value):IEquatable<ReferenceFrameId> {
     public static ReferenceFrameId Root{get;}=Parse("00000000-0000-5000-8000-000000000001");
     public StableId Value{get;}=Value;

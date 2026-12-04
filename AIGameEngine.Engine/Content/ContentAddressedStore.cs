@@ -1,7 +1,7 @@
 using System.Collections.Immutable;
-using CSharpGameEngine.Contracts;
+using AIGameEngine.Contracts;
 
-namespace CSharpGameEngine.Content;
+namespace AIGameEngine.Engine.Content;
 
 public readonly record struct PublishedContentArtifact(
     AssetArtifactReference Reference,

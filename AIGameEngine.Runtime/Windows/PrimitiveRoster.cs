@@ -1,7 +1,8 @@
 using System.Numerics;
-using CSharpGameEngine.Geometry;
-using CSharpGameEngine.Rendering;
-namespace CSharpGameEngine.Runtime.Windows;
+using AIGameEngine.Engine.Core.Geometry;
+using AIGameEngine.Engine.Rendering;
+using AIGameEngine.Numerics;
+namespace AIGameEngine.Runtime.Windows;
 /// <summary>アセット作成時のL5プリミティブの種類から、L4のメッシュ／マテリアル／オブジェクト送信データを構築する。</summary>
 public static class PrimitiveRoster {
     private static readonly Vector4 DefaultBaseColorFactor=new(0.6f,0.6f,0.6f,1f);

@@ -1,7 +1,7 @@
 using System.Numerics;
-using CSharpGameEngine.Geometry;
+using AIGameEngine.Engine.Core.Geometry;
 
-namespace CSharpGameEngine.Entities.Tests;
+namespace AIGameEngine.Entities.Tests;
 
 public sealed class MetaballMesherSpec {
     [Theory]

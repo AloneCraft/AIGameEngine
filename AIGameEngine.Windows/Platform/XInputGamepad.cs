@@ -1,6 +1,6 @@
 using System.Numerics;
 using System.Runtime.InteropServices;
-namespace CSharpGameEngine.Platform.Windows;
+namespace AIGameEngine.Windows.Platform;
 /// <summary>正規化されたXInputコントローラー1台分の状態。スティックとトリガーは[-1, 1]／[0, 1]、Yは上向き。</summary>
 public readonly record struct GamepadSnapshot(bool Connected,ushort Buttons,float LeftTrigger,float RightTrigger,Vector2 LeftStick,Vector2 RightStick);
 /// <summary>

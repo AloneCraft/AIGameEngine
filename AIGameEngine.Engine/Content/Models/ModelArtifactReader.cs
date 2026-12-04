@@ -1,5 +1,5 @@
-using CSharpGameEngine.Contracts;
-namespace CSharpGameEngine.Content.Models;
+using AIGameEngine.Contracts;
+namespace AIGameEngine.Engine.Content.Models;
 public sealed class ModelArtifactReader(IContentArtifactReader Reader,ModelContentIndex Index):IContentArtifactReader {
     private readonly IContentArtifactReader Reader=Reader;
     private readonly Dictionary<Hash256,ModelContentEntry[]>Entries=Index.Entries.GroupBy(static Entry=>Hash256.Parse(Entry.Address)).ToDictionary(static Group=>Group.Key,static Group=>Group.ToArray());

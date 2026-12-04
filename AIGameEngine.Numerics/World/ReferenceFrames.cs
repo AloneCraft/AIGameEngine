@@ -1,6 +1,6 @@
-using CSharpGameEngine.Contracts;
-using CSharpGameEngine.Numerics;
-namespace CSharpGameEngine.World;
+using AIGameEngine.Contracts;
+using AIGameEngine.Numerics;
+namespace AIGameEngine.Numerics.World;
 /// <summary>指定された座標枠の軸で表した平行速度（m/s）と角速度（rad/s）。</summary>
 public readonly record struct FrameMotion(Logical.Vector3 Linear,Logical.Vector3 Angular);
 /// <summary>指定の座標枠で表した原点加速度（m/s²）と角加速度（rad/s²）。</summary>
@@ -140,7 +140,7 @@ public sealed class ReferenceFrameSnapshot {
             ||!Delta.R.TryToSingle(ProfileScalarMath.FixedFractionBits,out var R)
             ||!Delta.U.TryToSingle(ProfileScalarMath.FixedFractionBits,out var U)
             ||!Delta.F.TryToSingle(ProfileScalarMath.FixedFractionBits,out var F)){return false;}
-        return CSharpGameEngine.Rendering.Rendering<LogicalScalar>.TryCreateRelativeMatrix<ProfileScalarMath>(
+        return AIGameEngine.Numerics.Rendering<LogicalScalar>.TryCreateRelativeMatrix<ProfileScalarMath>(
             Affine.ToAffine(),new(R,U,F),out Matrix);
 #endif
     }

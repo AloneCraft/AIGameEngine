@@ -1,6 +1,6 @@
 using System.Numerics;
-using CSharpGameEngine.Content.Models;
-namespace CSharpGameEngine.Runtime.Animation;
+using AIGameEngine.Engine.Content.Models;
+namespace AIGameEngine.Runtime.Animation;
 /// <summary>
 /// 関節名で <see cref="Skeleton"/> に結び付けたインポート済みアニメーションクリップ（ADR-0066）。サンプリングするとローカル姿勢全体を書き込む。クリップが動かさない関節は
 /// スケルトンの静止時変換を保ち、スケルトンにない関節のトラックは無視する。

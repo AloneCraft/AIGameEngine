@@ -5,7 +5,7 @@ using System.Collections.Concurrent;
 using System.Reflection;
 using AIGameEngine.Authoring;
 using AIGameEngine.Studio;
-using CSharpGameEngine.Import.Gltf;
+using AIGameEngine.Import.Gltf;
 using Microsoft.UI.Xaml.Automation.Peers;
 using Microsoft.UI.Xaml.Automation.Provider;
 using Microsoft.UI.Xaml.Automation;
@@ -354,8 +354,8 @@ internal sealed class TopDownNativeEditProbe(WorkspaceOptions Options,string Out
     internal static void CheckCancellation(){
         const string Scene="""
             {"root":{"id":"root","components":[],"children":[
-                {"id":"mesh","components":[{"type":"CSharpGameEngine.Runtime.Windows.StaticMesh","members":{"AssetPath":"mesh.glb"}}]},
-                {"id":"floor","components":[{"type":"CSharpGameEngine.Runtime.Windows.PrimitiveMesh","members":{"Type":"Box"}}]}]}}
+                {"id":"mesh","components":[{"type":"AIGameEngine.Runtime.Windows.StaticMesh","members":{"AssetPath":"mesh.glb"}}]},
+                {"id":"floor","components":[{"type":"AIGameEngine.Runtime.Windows.PrimitiveMesh","members":{"Type":"Box"}}]}]}}
             """;
         var Type=typeof(StudioPage).Assembly.GetType("AIGameEngine.Studio.ScenePreviewGeometry",throwOnError:true)!;
         var Read=Type.GetMethod("Read",BindingFlags.Static|BindingFlags.NonPublic,null,

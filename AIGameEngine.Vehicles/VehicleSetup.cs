@@ -1,6 +1,6 @@
-using CSharpGameEngine.Authoring;
-using CSharpGameEngine.Contracts;
-namespace CSharpGameEngine.Vehicles;
+using AIGameEngine.Engine.Core.Authoring;
+using AIGameEngine.Contracts;
+namespace AIGameEngine.Vehicles;
 /// <summary>
 /// 車のエンジン・変速・操舵・車輪・サスペンションの設定一式(ADR-0078/M0109、ADR-0079 のデータアセット)。UE の ChaosWheeledVehicleMovementComponent と
 /// ChaosVehicleWheel のクラスの値に当たる。値は <c>Assets/**/*.cgeasset</c> に書き、コードが <see cref="Vehicle.Setup"/> へ入れる(シーンからデータアセットを

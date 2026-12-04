@@ -8,8 +8,8 @@ export async function prepareBrowserScene(send){
     await send("Emulation.setDeviceMetricsOverride",{width:1280,height:720,deviceScaleFactor:1,mobile:false});
     const scene={root:{id:"root",name:"Root",components:[],children:[{
         id:"box",name:"Box",children:[],components:[
-            {type:"CSharpGameEngine.Entities.Transform",members:{Position:{R:0,U:0,F:0},Scale:{R:2,U:2,F:2}}},
-            {type:"CSharpGameEngine.Runtime.Windows.PrimitiveMesh",members:{Type:"Box"}}
+            {type:"AIGameEngine.Entities.Transform",members:{Position:{R:0,U:0,F:0},Scale:{R:2,U:2,F:2}}},
+            {type:"AIGameEngine.Runtime.Windows.PrimitiveMesh",members:{Type:"Box"}}
         ]
     }]}};
     await send("Page.addScriptToEvaluateOnNewDocument",{source:`

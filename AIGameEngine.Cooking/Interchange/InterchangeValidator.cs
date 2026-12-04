@@ -1,7 +1,7 @@
 using System.Collections.Immutable;
 using System.Numerics;
-using CSharpGameEngine.Cooking;
-namespace CSharpGameEngine.Interchange;
+using AIGameEngine.Cooking;
+namespace AIGameEngine.Cooking.Interchange;
 public static class InterchangeValidator {
     public static ImmutableArray<ImportDiagnostic> Validate(InterchangeDocument Document,bool RequireEngine=false){
         ArgumentNullException.ThrowIfNull(Document);

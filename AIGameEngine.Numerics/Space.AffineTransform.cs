@@ -1,4 +1,4 @@
-namespace CSharpGameEngine.Numerics;
+namespace AIGameEngine.Numerics;
 
 public static partial class Space<T> where T:unmanaged {
     /// <summary>RUF の三つの基底軸と並進。合成で発生するせん断も保持する。</summary>

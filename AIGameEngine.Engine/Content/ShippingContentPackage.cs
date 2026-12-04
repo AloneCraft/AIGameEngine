@@ -1,6 +1,6 @@
-using CSharpGameEngine.Contracts;
+using AIGameEngine.Contracts;
 
-namespace CSharpGameEngine.Content;
+namespace AIGameEngine.Engine.Content;
 
 public sealed class PackagedContentStore:IContentArtifactReader {
     private const int DefaultMaximumArtifactBytes=512*1024*1024;

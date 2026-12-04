@@ -324,7 +324,7 @@ export async function copyAudioReference(path){
     const segments=portablePath(path);
     if(segments.length<3||segments[1]!=="Assets"||!audioPath.test(path))throw new Error("ゲームの Assets フォルダーにある WAV を選んでください。");
     if(!navigator.clipboard?.writeText)throw new Error("このブラウザーではクリップボードにコピーできません。");
-    await navigator.clipboard.writeText(`new global::CSharpGameEngine.Authoring.SoundAsset(${JSON.stringify(segments.slice(1).join("/"))})`);
+    await navigator.clipboard.writeText(`new global::AIGameEngine.Engine.Core.Authoring.SoundAsset(${JSON.stringify(segments.slice(1).join("/"))})`);
 }
 
 export async function saveModelCopy(path,bytes) {

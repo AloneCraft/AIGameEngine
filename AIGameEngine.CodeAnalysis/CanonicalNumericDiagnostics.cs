@@ -1,6 +1,6 @@
 using System.Collections.Immutable;
 using Microsoft.CodeAnalysis;
-namespace CSharpGameEngine.CodeAnalysis;
+namespace AIGameEngine.CodeAnalysis;
 internal static class CanonicalNumericDiagnostics {
     private const string Category="CSharpGameEngine.Numerics";
     internal static readonly DiagnosticDescriptor ForbiddenNumericType=new(

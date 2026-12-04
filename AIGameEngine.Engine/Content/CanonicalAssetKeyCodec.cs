@@ -1,7 +1,7 @@
 using System.Text;
-using CSharpGameEngine.Contracts;
+using AIGameEngine.Contracts;
 
-namespace CSharpGameEngine.Content;
+namespace AIGameEngine.Engine.Content;
 
 /// <summary>アーティファクトのエンベロープとワールドセルのペイロードで共有する、固定の正規バイナリー形式。</summary>
 public static class CanonicalAssetKeyCodec {

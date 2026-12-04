@@ -1,6 +1,6 @@
 using System.Numerics;
 
-namespace CSharpGameEngine.Runtime.Windows;
+namespace AIGameEngine.Runtime.Portable;
 
 internal sealed class PortableShadowReceivers {
     private readonly record struct Instance(int Id,uint MeshRevision,PortableReceiverMesh Mesh,Matrix4x4 Pose,Matrix4x4 Inverse,bool Invertible);

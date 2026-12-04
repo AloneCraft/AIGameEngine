@@ -1,8 +1,8 @@
 using System.Numerics;
-using CSharpGameEngine.Contracts;
-using CSharpGameEngine.Rendering;
-using CSharpGameEngine.Runtime.Windows;
-namespace CSharpGameEngine.EditorPreview.Host;
+using AIGameEngine.Contracts;
+using AIGameEngine.Engine.Rendering;
+using AIGameEngine.Runtime.Windows;
+namespace AIGameEngine.EditorPreview.Host;
 internal static class RenderPreviewModelBounds {
     internal static RenderPreviewAssetBounds Calculate(IReadOnlyList<StageMeshCreateInfo>Meshes,ReadOnlySpan<StageModelAssets.Placement>Placements,ReadOnlySpan<Matrix4x4>Palette,bool IncludeSkinPadding){
         var Min=new Vector3(float.PositiveInfinity);var Max=new Vector3(float.NegativeInfinity);var Magnitude=1f;var Found=false;var Referenced=new HashSet<int>();

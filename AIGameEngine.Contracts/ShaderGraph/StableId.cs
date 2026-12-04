@@ -1,6 +1,6 @@
 using System;
 using System.Globalization;
-namespace CSharpGameEngine.ShaderGraph;
+namespace AIGameEngine.Contracts.ShaderGraph;
 public readonly struct StableId : IEquatable<StableId> {
     private readonly Guid Value;
     private StableId(Guid Value) {

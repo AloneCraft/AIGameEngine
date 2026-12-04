@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Text;
-namespace CSharpGameEngine.SceneAnalysis.Json;
+namespace AIGameEngine.SceneModel.Json;
 /// <summary>
 /// Scene ドキュメント用の厳密な RFC 8259 リーダー（ADR-0070）。コメントと末尾カンマは認めず、オブジェクトキーの重複も拒否する。1つの Scene 値に複数の解釈があってはならない
 /// ためである。エラーには文字オフセットが含まれ、診断を JSON の行と列に結び付けられる。

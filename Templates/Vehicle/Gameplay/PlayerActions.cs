@@ -1,4 +1,4 @@
-using CSharpGameEngine.Input;
+using AIGameEngine.Engine.Core;
 namespace CgeVehicle;
 /// <summary>
 /// UEのEnhanced Input(IMC_Vehicle_Default と IMC_Vehicle_MouseLook)に相当する操作の宣言。入力マップ・ID・据え付けはSource Generatorが作り、

@@ -1,10 +1,10 @@
-using CSharpGameEngine.Components.Physics;
-using CSharpGameEngine.Contracts;
-using Fixed128=CSharpGameEngine.Numerics.FixedScalar<CSharpGameEngine.Numerics.Q64_64>;
-using Fixed192=CSharpGameEngine.Numerics.FixedScalar<CSharpGameEngine.Numerics.Q96_96>;
-using RuntimePhysics=CSharpGameEngine.Runtime.Physics;
+using AIGameEngine.Runtime.Components.Physics;
+using AIGameEngine.Contracts;
+using Fixed128=AIGameEngine.Numerics.FixedScalar<AIGameEngine.Numerics.Q64_64>;
+using Fixed192=AIGameEngine.Numerics.FixedScalar<AIGameEngine.Numerics.Q96_96>;
+using RuntimePhysics=AIGameEngine.Runtime.Physics;
 
-namespace CSharpGameEngine.Entities.Tests;
+namespace AIGameEngine.Entities.Tests;
 
 public sealed class GenericLinearBodyMotionSpec {
     [Fact]

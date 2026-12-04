@@ -1,5 +1,5 @@
-using CSharpGameEngine.Entities;
-namespace CSharpGameEngine.Runtime.Windows;
+using AIGameEngine.Entities;
+namespace AIGameEngine.Runtime.Windows;
 
 /// <summary>
 /// 外部 3D 資産を参照する Scene DSL コンポーネント。

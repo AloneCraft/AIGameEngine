@@ -1,4 +1,4 @@
-namespace CSharpGameEngine.Spatial.Abstractions;
+namespace AIGameEngine.Engine.Core.Spatial;
 
 /// <summary>スポットライトの意味上の基底。<see cref="Forward"/>は光円錐が伸びる方向。</summary>
 public readonly struct SpotLightBasis(RufVector Forward) {

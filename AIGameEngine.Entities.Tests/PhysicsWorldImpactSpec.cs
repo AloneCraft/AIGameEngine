@@ -1,9 +1,9 @@
-using CSharpGameEngine.Contracts;
-using CSharpGameEngine.Numerics;
-using CSharpGameEngine.Runtime.Physics;
-using CSharpGameEngine.Runtime.Simulation;
+using AIGameEngine.Contracts;
+using AIGameEngine.Numerics;
+using AIGameEngine.Runtime.Physics;
+using AIGameEngine.Runtime.Simulation;
 
-namespace CSharpGameEngine.Entities.Tests;
+namespace AIGameEngine.Entities.Tests;
 
 public sealed class PhysicsWorldImpactSpec {
     [Fact]

@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
-namespace CSharpGameEngine.Rendering.Pipeline;
+namespace AIGameEngine.Engine.Rendering.Pipeline;
 /// <summary>公開される測光単位と、シェーダーで扱いやすい値との変換。</summary>
 public static class PhysicalLightUnits {
     public const float Pi=MathF.PI;

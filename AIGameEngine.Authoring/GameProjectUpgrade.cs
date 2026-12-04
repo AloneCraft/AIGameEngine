@@ -1,5 +1,4 @@
 using System.Xml.Linq;
-using CSharpGameEngine.ProjectTemplates;
 
 namespace AIGameEngine.Authoring;
 
@@ -76,6 +75,8 @@ internal static class GameProjectUpgrade {
             Save(SolutionPath,Solution);
         }
         GameProjectGenerator.EnsureWindowsLaunchProfile(Directory,Name);
+        // 製品名を AIGameEngine にそろえる前の SDK で作ったゲームの、シーンとコードの旧名を書き換える。
+        旧名の書き換え.ゲームを書き換える(Directory);
     }
 
     private static bool EnsureAndroidVulkanCompiler(XElement Props,XElement? Project=null){

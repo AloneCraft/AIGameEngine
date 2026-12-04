@@ -1,4 +1,4 @@
-namespace CSharpGameEngine.Authoring;
+namespace AIGameEngine.Engine.Core.Authoring;
 /// <summary>
 /// 型付きのアセット参照(ADR-0077)。<c>Assets/</c>の下のファイルごとに、Source Generatorが<c>Assets.Sounds.Jump</c>のような
 /// 静的メンバーを作る。ファイルが無い・名前を打ち間違えるとコンパイルエラーになり、サウンドを渡すところにモデルは渡せない。

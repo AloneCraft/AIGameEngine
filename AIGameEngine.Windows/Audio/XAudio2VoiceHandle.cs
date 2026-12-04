@@ -1,4 +1,4 @@
-namespace CSharpGameEngine.Audio.XAudio2;
+namespace AIGameEngine.Windows.Audio;
 
 /// <summary>
 /// XAudio2 のソースボイス1つを指す、不透明なハンドル。<see cref="BufferDataPointer"/> は、

@@ -1,11 +1,10 @@
-using CSharpGameEngine.Rendering.Pipeline;
-using CSharpGameEngine.Rendering.Backend;
+using AIGameEngine.Engine.Rendering.Pipeline;
+using AIGameEngine.Engine.Rendering.Backend;
 using System.Numerics;
-using CSharpGameEngine.Contracts;
-using CSharpGameEngine.Core;
-using CSharpGameEngine.Rendering;
+using AIGameEngine.Contracts;
+using AIGameEngine.Engine.Rendering;
 
-namespace CSharpGameEngine.Rendering.Server;
+namespace AIGameEngine.Engine.Rendering.Server;
 
 /// <summary>送信済みフレーム状態、名簿アーティファクト、デバイス世代の回復処理を所有する。</summary>
 public sealed class RenderServer:IDisposable {

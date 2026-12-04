@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Text;
-namespace CSharpGameEngine.SceneAnalysis.Json;
+namespace AIGameEngine.SceneModel.Json;
 /// <summary>
 /// M0095、ADR-0070：編集済み Scene を作成者のテキストへ書き戻す。エディターは Scene 全体を正準レイアウトで生成するが、値が変わっていない古いテキスト部分はすべて保持し、変わった
 /// 値だけを置き換える。変更されたスカラーは新しいテキストにし、新しいドキュメントが追加したキーはプロパティを1つ挿入し、キーを削除したオブジェクトや長さの変わった配列は正準テキストに置き換える。作成者の

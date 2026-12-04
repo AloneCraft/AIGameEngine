@@ -1,8 +1,8 @@
 using System.Text;
 using System.Text.Json;
-using CSharpGameEngine.Core;
-using static CSharpGameEngine.Unreal.SceneImporter.SceneSourceFormatting;
-namespace CSharpGameEngine.Unreal.SceneImporter;
+using AIGameEngine.Engine.Core;
+using static AIGameEngine.Cge.Unreal.SceneSourceFormatting;
+namespace AIGameEngine.Cge.Unreal;
 /// <summary>
 /// BP_ThirdPersonCharacterのCDO実値とEnhanced Inputのマッピングから、テンプレートのキャラクターSceneと
 /// 入力マップのC#を生成する(ADR-0067)。UEのcmはmへ、UEの(X前,Y右,Z上)はエンジンの(R,U,F)=(Y,Z,X)へ
@@ -33,10 +33,10 @@ internal static class ThirdPersonGameplayEmitter {
         var FovY=2f*MathF.Atan(MathF.Tan(Character.Camera.FieldOfViewDegrees*MathF.PI/360f)/TemplateAspect);
         var Pivot=Character.OrbitCamera.RelativeLocationCm;
         var Builder=new StringBuilder();
-        Builder.AppendLine("using CSharpGameEngine.Entities;");
-        Builder.AppendLine("using CSharpGameEngine.Runtime.Animation;");
-        Builder.AppendLine("using CSharpGameEngine.Runtime.Character;");
-        Builder.AppendLine("using CSharpGameEngine.Runtime.Windows;");
+        Builder.AppendLine("using AIGameEngine.Entities;");
+        Builder.AppendLine("using AIGameEngine.Runtime.Animation;");
+        Builder.AppendLine("using AIGameEngine.Runtime.Character;");
+        Builder.AppendLine("using AIGameEngine.Runtime.Windows;");
         Builder.AppendLine("namespace "+ThirdPersonTemplateImporter.Namespace+";");
         Builder.AppendLine("/// <summary>");
         Builder.AppendLine("/// UEの"+Character.Blueprint+"の移植。PlayerStartの位置に置く。値はBlueprintのCDO実値をmへ換算したもの。");

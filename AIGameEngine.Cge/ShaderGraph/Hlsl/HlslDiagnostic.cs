@@ -1,4 +1,4 @@
-namespace CSharpGameEngine.Compiler.Hlsl;
+namespace AIGameEngine.Cge.ShaderGraph.Hlsl;
 
 public enum HlslDiagnosticSeverity {
     Info,

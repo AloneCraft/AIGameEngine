@@ -1,13 +1,13 @@
 using System.Collections.Immutable;
 using System.Numerics;
-using CSharpGameEngine.Content;
-using CSharpGameEngine.Content.Models;
-using CSharpGameEngine.Content.VirtualGeometry;
-using CSharpGameEngine.Cooking.VirtualGeometry;
-using CSharpGameEngine.Contracts;
-using CSharpGameEngine.Cooking;
-using CSharpGameEngine.Interchange;
-namespace CSharpGameEngine.ContentCompiler;
+using AIGameEngine.Engine.Content;
+using AIGameEngine.Engine.Content.Models;
+using AIGameEngine.Engine.Content.VirtualGeometry;
+using AIGameEngine.Cooking.VirtualGeometry;
+using AIGameEngine.Contracts;
+using AIGameEngine.Cooking;
+using AIGameEngine.Cooking.Interchange;
+namespace AIGameEngine.Cge.Content;
 public sealed record PreparedModelArtifact(AssetKey Key,ContentArtifactKind Kind,string Name,byte[]Envelope,AssetArtifactReference Reference,Hash256 Address,ImmutableArray<AssetKey>Dependencies);
 public sealed record PreparedModelSource(AssetId AssetId,string SourceUri,ImmutableArray<PreparedModelArtifact>Artifacts,ImmutableArray<ContentCompileNode>Nodes,AssetKey Root);
 /// <summary>コンパイルノードを公開する前に、すべての変換とエンベロープ検証を完了する。</summary>

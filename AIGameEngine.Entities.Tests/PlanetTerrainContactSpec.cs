@@ -1,11 +1,11 @@
-using CSharpGameEngine.Contracts;
-using CSharpGameEngine.Numerics;
-using CSharpGameEngine.Runtime.Physics;
-using CSharpGameEngine.World;
-using CSharpGameEngine.World.Terrain;
+using AIGameEngine.Contracts;
+using AIGameEngine.Numerics;
+using AIGameEngine.Runtime.Physics;
+using AIGameEngine.Numerics.World;
+using AIGameEngine.Numerics.World.Terrain;
 using Xunit.Abstractions;
 
-namespace CSharpGameEngine.Entities.Tests;
+namespace AIGameEngine.Entities.Tests;
 
 public sealed class PlanetTerrainContactSpec(ITestOutputHelper Output) {
     private sealed class Relief:ITerrainHeightField {

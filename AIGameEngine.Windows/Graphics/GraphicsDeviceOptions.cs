@@ -1,4 +1,4 @@
-namespace CSharpGameEngine.Graphics.D3D12;
+namespace AIGameEngine.Windows.Graphics;
 
 public sealed class GraphicsDeviceOptions {
     /// <summary>ハードウェアアダプターを列挙する代わりに、WARP ソフトウェアアダプターを強制する。</summary>

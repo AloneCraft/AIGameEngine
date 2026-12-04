@@ -1,6 +1,6 @@
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Runtime.Windows;
-using CSharpGameEngine.Vehicles;
+using AIGameEngine.Entities;
+using AIGameEngine.Runtime.Windows;
+using AIGameEngine.Vehicles;
 namespace CgeVehicle;
 /// <summary>前と後ろのカメラに付けるマーカー。<see cref="CameraToggle"/>が切り替える。</summary>
 public struct VehicleCameraSwitch {

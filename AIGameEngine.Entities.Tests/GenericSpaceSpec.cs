@@ -1,8 +1,8 @@
 using System.Numerics;
-using CSharpGameEngine.Numerics;
-using Fixed192=CSharpGameEngine.Numerics.FixedScalar<CSharpGameEngine.Numerics.Q96_96>;
+using AIGameEngine.Numerics;
+using Fixed192=AIGameEngine.Numerics.FixedScalar<AIGameEngine.Numerics.Q96_96>;
 
-namespace CSharpGameEngine.Entities.Tests;
+namespace AIGameEngine.Entities.Tests;
 
 public sealed class GenericSpaceSpec {
     [Fact]
@@ -14,12 +14,12 @@ public sealed class GenericSpaceSpec {
         var Four=Fixed192.FromInt64(4);
         var Pose=new Space<Fixed192>.AffineTransform(new(Two,default,default),new(Three,Four,default),
             new(default,default,Two),new(Origin+Offset,Origin-Offset,Origin));
-        Assert.True(CSharpGameEngine.Rendering.Rendering<Fixed192>.TryCreateCameraRelativeMatrix<Fixed192>(
+        Assert.True(AIGameEngine.Numerics.Rendering<Fixed192>.TryCreateCameraRelativeMatrix<Fixed192>(
             Pose,new(Origin,Origin,Origin),out var Matrix));
         Assert.Equal(new Matrix4x4(2,0,0,0,3,4,0,0,0,0,2,0,MathF.ScaleB(1f,-33),-MathF.ScaleB(1f,-33),0,1),Matrix);
 
         var InvalidBasis=new Space<double>.AffineTransform(new(1,0,0),new(0,double.MaxValue,0),new(0,0,1),default);
-        Assert.False(CSharpGameEngine.Rendering.Rendering<double>.TryCreateCameraRelativeMatrix<FloatingPointMath<double>>(
+        Assert.False(AIGameEngine.Numerics.Rendering<double>.TryCreateCameraRelativeMatrix<FloatingPointMath<double>>(
             InvalidBasis,default,out var Rejected));
         Assert.Equal(default,Rejected);
     }

@@ -1,9 +1,9 @@
 using System.Text.Json;
-using CSharpGameEngine.Contracts;
-using CSharpGameEngine.Content;
-using CSharpGameEngine.Core;
-using CSharpGameEngine.Interchange;
-namespace CSharpGameEngine.ContentCompiler;
+using AIGameEngine.Contracts;
+using AIGameEngine.Engine.Content;
+using AIGameEngine.Engine.Core;
+using AIGameEngine.Cooking.Interchange;
+namespace AIGameEngine.Cge.Content;
 internal static class ModelImportCommands {
     private static readonly StableId ImplicitAssetNamespace=StableId.Parse("b00b52c8-1e3e-56ed-8f47-c4569aa8ad73");
     internal static async Task<int?>TryRunAsync(string[]Arguments,CancellationToken CancellationToken){

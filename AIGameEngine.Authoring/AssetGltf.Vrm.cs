@@ -1,7 +1,7 @@
 using System.Numerics;
 using System.Text.Json;
 using System.Text.Json.Nodes;
-using CSharpGameEngine.Contracts;
+using AIGameEngine.Contracts;
 
 namespace AIGameEngine.Authoring;
 

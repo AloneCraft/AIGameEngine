@@ -1,7 +1,7 @@
-using CSharpGameEngine.Contracts;
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Runtime.Physics;
-namespace CSharpGameEngine.Vehicles;
+using AIGameEngine.Contracts;
+using AIGameEngine.Entities;
+using AIGameEngine.Runtime.Physics;
+namespace AIGameEngine.Vehicles;
 /// <summary>
 /// Chaos 相当の車(ADR-0078/M0109。UE の ChaosWheeledVehicleMovementComponent に当たる)。車は根のノードで、同じ Entity の <c>Collider</c> と
 /// <c>RigidBody</c>(動的)が車体の剛体になる。Transform の位置は剛体の重心。車輪は剛体に付いた光線のサスペンションで、毎 tick、車輪ごとの

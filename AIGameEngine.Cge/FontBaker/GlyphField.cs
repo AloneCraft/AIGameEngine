@@ -1,4 +1,4 @@
-namespace CSharpGameEngine.FontBaker;
+namespace AIGameEngine.Cge.FontBaker;
 
 /// <summary>グリフの高解像度カバレッジを、アトラスに格納する 8 ビット距離のセルへ変換する。</summary>
 internal static class GlyphField {

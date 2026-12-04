@@ -101,7 +101,7 @@ internal sealed class ImpactFractureStudioProbe(WorkspaceOptions Options):Applic
         }
         if(Mesh is not null){
             var Node=SceneEditing.Inspect(Saved,Added.Id);
-            var MeshComponent=Node["components"]!.AsArray().Single(Component=>(string?)Component?["type"]=="CSharpGameEngine.Runtime.Windows.StaticMesh");
+            var MeshComponent=Node["components"]!.AsArray().Single(Component=>(string?)Component?["type"]=="AIGameEngine.Runtime.Windows.StaticMesh");
             if((string?)SceneEditing.StaticMeshColliderMembers(Node)?["CollisionMeshPath"]!=""||
                 (string?)MeshComponent?["members"]?["AssetPath"]!=Mesh.AssetPath){throw new InvalidDataException("描画と衝突の素材参照を保持できません。");}
         }

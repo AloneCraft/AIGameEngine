@@ -1,5 +1,5 @@
-using CSharpGameEngine.Runtime.Physics;
-namespace CSharpGameEngine.Runtime.Character;
+using AIGameEngine.Runtime.Physics;
+namespace AIGameEngine.Runtime.Character;
 /// <summary>ゲームプレイ入力コード用の制御回転ヘルパー（UnrealのAddControllerYaw/PitchInputおよびDoMove）。</summary>
 public static class PlayerControl {
     /// <summary>

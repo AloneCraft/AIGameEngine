@@ -1,7 +1,7 @@
-using CSharpGameEngine.Rendering;
-using CSharpGameEngine.Rendering.Pipeline;
+using AIGameEngine.Engine.Rendering;
+using AIGameEngine.Engine.Rendering.Pipeline;
 using System.Numerics;
-using CSharpGameEngine.ShaderArtifacts;
+using AIGameEngine.Contracts.ShaderArtifacts;
 using TerraFX.Interop.DirectX;
 using TerraFX.Interop.Windows;
 using static TerraFX.Interop.DirectX.D3D12_DESCRIPTOR_HEAP_FLAGS;
@@ -16,7 +16,7 @@ using static TerraFX.Interop.DirectX.D3D12_SHADER_VISIBILITY;
 using static TerraFX.Interop.DirectX.DirectX;
 using static TerraFX.Interop.DirectX.DXGI_FORMAT;
 using static TerraFX.Interop.Windows.Windows;
-namespace CSharpGameEngine.Graphics.D3D12;
+namespace AIGameEngine.Windows.Graphics;
 /// <summary>
 /// 動的拡散GI（ADR-0069）：ラスタライズ方式のDDGI型プローブボリューム。StageRendererが照明済みStageパイプラインを用いて、
 /// 予定された各プローブを32x32ピクセルの6面として、このオブジェクトの撮影配列へ記録する。続いて<see cref="RecordConvolution"/>が

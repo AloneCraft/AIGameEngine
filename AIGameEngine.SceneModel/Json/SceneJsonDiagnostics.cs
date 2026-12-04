@@ -1,5 +1,5 @@
 using Microsoft.CodeAnalysis;
-namespace CSharpGameEngine.SceneAnalysis.Json;
+namespace AIGameEngine.SceneModel.Json;
 /// <summary>
 /// Scene JSON ドキュメントの診断情報（ADR-0070）。いずれもエラーとする。生成できない Scene で値を黙って破棄したままビルドしてはならない（2026-10-01のユーザー判断）。
 /// 診断を出すのはアナライザーだけだが、ジェネレーターも同じ解析を行い、出力可能か判断する。

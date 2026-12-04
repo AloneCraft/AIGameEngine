@@ -1,6 +1,6 @@
 using System.Numerics;
 
-namespace CSharpGameEngine.Import.Gltf;
+namespace AIGameEngine.Import.Gltf;
 
 /// <summary>
 /// <see cref="GltfImporter.ImportScene"/>で使う、glTFメッシュプリミティブ1つ分のジオメトリ。<see cref="ImportedMesh"/>と異なり

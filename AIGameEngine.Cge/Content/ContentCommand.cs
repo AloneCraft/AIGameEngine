@@ -1,5 +1,5 @@
-using CSharpGameEngine.Content;
-namespace CSharpGameEngine.ContentCompiler;
+using AIGameEngine.Engine.Content;
+namespace AIGameEngine.Cge.Content;
 
 /// <summary>`Cge` の下位コマンドの入口。引数は下位コマンドの名前を除いた残り。</summary>
 internal static class ContentCommand {

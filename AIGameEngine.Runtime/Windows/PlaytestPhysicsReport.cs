@@ -1,13 +1,13 @@
 using System.Globalization;
 using System.Numerics;
 using System.Text.Json;
-using CSharpGameEngine.Contracts;
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Numerics;
-using CSharpGameEngine.Rendering;
-using CSharpGameEngine.Runtime.Physics;
+using AIGameEngine.Contracts;
+using AIGameEngine.Entities;
+using AIGameEngine.Numerics;
+using AIGameEngine.Engine.Rendering;
+using AIGameEngine.Runtime.Physics;
 
-namespace CSharpGameEngine.Runtime.Windows;
+namespace AIGameEngine.Runtime.Windows;
 
 internal static class PlaytestPhysicsReport {
     private const int MaximumPairs=8;

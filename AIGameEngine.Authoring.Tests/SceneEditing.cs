@@ -4,7 +4,7 @@ using Target=AIGameEngine.Authoring.SceneEditing;
 namespace AIGameEngine.Authoring.Tests;
 
 public sealed class SceneEditing{
-    private const string Type="CSharpGameEngine.Runtime.Animation.Locomotion";
+    private const string Type="AIGameEngine.Runtime.Animation.Locomotion";
 
     [Fact,Trait("Category","Unit")]
     public void MetaballPlacementKeepsEmitterParentsAndDistinctIdentitiesOnReload(){
@@ -33,7 +33,7 @@ public sealed class SceneEditing{
         Assert.Equal("Existing",(string?)Target.Inspect(Updated,"existing")["name"]);
         foreach(var Id in new[]{First.Id,Second.Id}){
             var Parts=Target.Inspect(Updated,Id)["components"]!.AsArray();
-            var Transform=Assert.Single(Parts,Part=>(string?)Part?["type"]=="CSharpGameEngine.Entities.Transform");
+            var Transform=Assert.Single(Parts,Part=>(string?)Part?["type"]=="AIGameEngine.Entities.Transform");
             Assert.Equal(1,(int?)Transform!["members"]!["Position"]!["U"]);
             var Burst=Assert.Single(Parts,Part=>(string?)Part?["type"]==global::AIGameEngine.Authoring.ComponentForms.ParticleBurstType);
             Assert.InRange((int)Burst!["members"]!["Count"]!,1,256);
@@ -43,7 +43,7 @@ public sealed class SceneEditing{
 
     [Fact,Trait("Category","Unit")]public void EditMembers(){
         var Scene=new Document("Scenes/Lvl.json",
-            """{"root":{"id":"root","children":[{"id":"hero","components":[{"type":"CSharpGameEngine.Runtime.Animation.Locomotion","members":{"Walk":"walk.glb"}}]}]}}""","r1");
+            """{"root":{"id":"root","children":[{"id":"hero","components":[{"type":"AIGameEngine.Runtime.Animation.Locomotion","members":{"Walk":"walk.glb"}}]}]}}""","r1");
         JsonNode? Members(string Text)=>JsonNode.Parse(Text)!["root"]!["children"]![0]!["components"]![0]!["members"];
         {
             //シーンにないメンバーは、変更前が null なら追加する
@@ -76,9 +76,9 @@ public sealed class SceneEditing{
         const string Anchor="92000000-0000-5000-8000-000000000003";
         const string Other="92000000-0000-5000-8000-000000000004";
         const string Unusable="92000000-0000-5000-8000-000000000005";
-        const string Transform="CSharpGameEngine.Entities.Transform";
-        const string Collider="CSharpGameEngine.Runtime.Physics.Collider";
-        const string Body="CSharpGameEngine.Runtime.Physics.RigidBody";
+        const string Transform="AIGameEngine.Entities.Transform";
+        const string Collider="AIGameEngine.Runtime.Physics.Collider";
+        const string Body="AIGameEngine.Runtime.Physics.RigidBody";
         var Scene=new Document("Scenes/Joints.json",new JsonObject{
             ["root"]=new JsonObject{
                 ["id"]="92000000-0000-5000-8000-000000000001",["name"]="Level",

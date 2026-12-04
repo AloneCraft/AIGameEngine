@@ -1,6 +1,6 @@
 using System.Numerics;
-using CSharpGameEngine.Rendering;
-namespace CSharpGameEngine.Unreal.SceneImporter;
+using AIGameEngine.Engine.Rendering;
+namespace AIGameEngine.Cge.Unreal;
 /// <summary>
 /// インポートしたレベルに ADR-0069 の GlobalIlluminationVolume を合わせる。Unreal は作成されたボリュームを持たない Lumen でテンプレートを照らすため、インポーターがボリュームを導出する。水平方向の範囲はレベル内のすべてのメッシュ、垂直方向は主要な歩行可能面（上向きで三角形面積の合計が最も大きい高さ）のすぐ上からレベル上端までとし、<see cref="MaxHeightMeters"/> で上限を設ける。プローブ間隔は <see cref="PreferredSpacingMeters"/> から始め、グリッド数が <see cref="ProbeBudget"/>（アトラスの半分）以下になるまで広げることで、ラウンドロビン全体の更新時間を短く保つ。
 /// </summary>

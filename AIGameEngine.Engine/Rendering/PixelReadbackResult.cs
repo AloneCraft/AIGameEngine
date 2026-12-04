@@ -1,4 +1,4 @@
-namespace CSharpGameEngine.Rendering;
+namespace AIGameEngine.Engine.Rendering;
 /// <summary>GPU の読み戻しバッファから取得した、描画済みフレーム1つ分の CPU コピー。</summary>
 public sealed class PixelReadbackResult {
     public required int Width { get; init;}

@@ -1,6 +1,6 @@
 using System.Diagnostics;
 
-namespace CSharpGameEngine.Bridge.Hosting;
+namespace AIGameEngine.Bridge.Hosting;
 
 /// <summary>
 /// このプロセスを起動したプロセスが終了したときにトークンをキャンセルする。Visual Studio 拡張機能のヘルパープロセス（プレビューホスト、常駐ブリッジ）は拡張機能のインストールフォルダーから実行されるため、Visual Studio 終了後もプロセスが残ると、次回配置時にフォルダーがロックされる。親とともに終了させる。

@@ -2,7 +2,7 @@ using System.Globalization;
 using System.Numerics;
 using System.Text;
 
-namespace CSharpGameEngine.Unreal.SceneImporter;
+namespace AIGameEngine.Cge.Unreal;
 
 /// <summary>Unreal レベルインポーターが使用する、物理ライトのシーン宣言を生成する。</summary>
 public static class UnrealLightSceneEmitter {
@@ -47,11 +47,11 @@ public static class UnrealLightSceneEmitter {
         Builder.Append(Indent).Append("    Rotation=new LogicalQuaternion(new Logical.Vector3(").Append(FormatFloat(Euler.X)).Append(',').Append(FormatFloat(Euler.Y)).Append(',').Append(FormatFloat(Euler.Z)).AppendLine(")),");
         Builder.Append(Indent).AppendLine("    Scale=new Logical.Vector3(1f,1f,1f),");
         Builder.Append(Indent).AppendLine("},");
-        Builder.Append(Indent).AppendLine("new global::CSharpGameEngine.Runtime.Lighting.DirectionalLight {");
-        Builder.Append(Indent).Append("    Color=new global::CSharpGameEngine.Lighting.LinearLightColor(").Append(FormatFloat(LinearRgb.X)).Append(',').Append(FormatFloat(LinearRgb.Y)).Append(',').Append(FormatFloat(LinearRgb.Z)).AppendLine("),");
-        Builder.Append(Indent).Append("    Illuminance=new global::CSharpGameEngine.Lighting.Illuminance(").Append(FormatFloat(IlluminanceLux)).AppendLine("),");
+        Builder.Append(Indent).AppendLine("new global::AIGameEngine.Runtime.Lighting.DirectionalLight {");
+        Builder.Append(Indent).Append("    Color=new global::AIGameEngine.Contracts.Lighting.LinearLightColor(").Append(FormatFloat(LinearRgb.X)).Append(',').Append(FormatFloat(LinearRgb.Y)).Append(',').Append(FormatFloat(LinearRgb.Z)).AppendLine("),");
+        Builder.Append(Indent).Append("    Illuminance=new global::AIGameEngine.Contracts.Lighting.Illuminance(").Append(FormatFloat(IlluminanceLux)).AppendLine("),");
         Builder.Append(Indent).AppendLine("},");
-        Builder.Append(Indent).AppendLine("new global::CSharpGameEngine.Runtime.Lighting.LightShadow { Priority=100,Bias=new global::CSharpGameEngine.Lighting.ShadowBias(0.005f) },");
+        Builder.Append(Indent).AppendLine("new global::AIGameEngine.Runtime.Lighting.LightShadow { Priority=100,Bias=new global::AIGameEngine.Contracts.Lighting.ShadowBias(0.005f) },");
     }
 
     /// <summary>

@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Text;
-namespace CSharpGameEngine.ShaderGraph;
+namespace AIGameEngine.Contracts.ShaderGraph;
 public sealed class ShaderGraphSourceMapEntry {
     public string NodeId { get; set; } = string.Empty;
     public int StartLine { get; set; }

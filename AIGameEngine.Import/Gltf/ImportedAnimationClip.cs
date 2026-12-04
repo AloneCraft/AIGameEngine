@@ -1,5 +1,5 @@
 using System.Numerics;
-namespace CSharpGameEngine.Import.Gltf;
+namespace AIGameEngine.Import.Gltf;
 /// <summary>glTF内の1つのアニメーションをエンジン空間で表す。ジョイント名を参照先とするローカルジョイント変換トラック（ADR-0066）。</summary>
 public sealed class ImportedAnimationClip {
     public required string Name { get; init;}

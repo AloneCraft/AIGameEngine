@@ -1,6 +1,6 @@
 using System.Numerics;
 
-namespace CSharpGameEngine.Numerics;
+namespace AIGameEngine.Numerics;
 
 /// <summary>有限の計算結果を返す演算。結果を表現できないときは false を返す。</summary>
 public interface IScalarMath<T> where T:unmanaged {
@@ -16,7 +16,7 @@ public interface IScalarMath<T> where T:unmanaged {
     /// <summary>ラジアンの正弦と余弦。角度演算を持たない型では false を返す。</summary>
     static virtual bool TrySinCos(T Angle,out T Sin,out T Cos){Sin=default;Cos=default;return false;}
     /// <summary>描画など外部境界で、値を有限な単精度数へ変換する。</summary>
-    [CSharpGameEngine.Contracts.ExternalNumericAdapter]
+    [AIGameEngine.Contracts.ExternalNumericAdapter]
     static virtual bool TryToSingle(T Value,out float Result){Result=default;return false;}
     /// <summary>IEEE 座標の丸めの評価に使う隣接値の間隔。固定格子の演算では既定値を返す。</summary>
     static virtual T SpacingAt(T Value)=>default;
@@ -55,7 +55,7 @@ public readonly struct FloatingPointMath<T>:IScalarMath<T> where T:unmanaged,IFl
         (Sin,Cos)=T.SinCos(Angle);
         return T.IsFinite(Sin)&&T.IsFinite(Cos);
     }
-    [CSharpGameEngine.Contracts.ExternalNumericAdapter]
+    [AIGameEngine.Contracts.ExternalNumericAdapter]
     public static bool TryToSingle(T Value,out float Result){
         var Projected=float.CreateTruncating(Value);
         Result=float.IsFinite(Projected)?Projected:default;
@@ -82,7 +82,7 @@ public readonly struct FloatingPointMath<T>:IScalarMath<T> where T:unmanaged,IFl
         return SupportsBinaryParts()&&TryFinite(T.ScaleB(T.CreateChecked(Significand),Exponent),out Value);
     }
 
-    [CSharpGameEngine.Contracts.ExternalNumericAdapter]
+    [AIGameEngine.Contracts.ExternalNumericAdapter]
     private static bool SupportsBinaryParts()=>typeof(T)==typeof(float)||typeof(T)==typeof(double);
 
     private static bool TryFinite(T Value,out T Result){
@@ -132,7 +132,7 @@ public readonly struct ProfileScalarMath:IScalarMath<LogicalScalar> {
     public static bool TrySquareRoot(LogicalScalar Value,out LogicalScalar Result)=>LogicalScalar.TrySquareRoot(Value,out Result);
     public static bool TrySinCos(LogicalScalar Angle,out LogicalScalar Sin,out LogicalScalar Cos)=>
         LogicalMath.TrySinCos(Angle,out Sin,out Cos);
-    [CSharpGameEngine.Contracts.ExternalNumericAdapter]
+    [AIGameEngine.Contracts.ExternalNumericAdapter]
     public static bool TryToSingle(LogicalScalar Value,out float Result)=>Value.TryToSingle(out Result);
 #if CGE_NUMERIC_FLOAT || CGE_NUMERIC_DOUBLE
     public static LogicalScalar SpacingAt(LogicalScalar Value)=>FloatingPointMath<LogicalScalar>.SpacingAt(Value);

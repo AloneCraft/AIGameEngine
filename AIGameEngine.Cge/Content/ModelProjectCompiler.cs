@@ -1,11 +1,10 @@
 using System.Collections.Immutable;
 using System.Text;
-using CSharpGameEngine.Content;
-using CSharpGameEngine.Content.Models;
-using CSharpGameEngine.Contracts;
-using CSharpGameEngine.Core;
-using CSharpGameEngine.Cooking;
-namespace CSharpGameEngine.ContentCompiler;
+using AIGameEngine.Engine.Content;
+using AIGameEngine.Engine.Content.Models;
+using AIGameEngine.Contracts;
+using AIGameEngine.Cooking;
+namespace AIGameEngine.Cge.Content;
 public sealed class ModelProjectCompiler(string ProjectDirectory,string CookToolPath,IEnumerable<(string ModulePath,bool ProjectModule)>Modules,string ContentDirectory,string?ResourcesModule=null,string?TemplateRoot=null) {
     private static readonly StableId ImplicitAssetNamespace=StableId.Parse("b00b52c8-1e3e-56ed-8f47-c4569aa8ad73");
     private readonly string ProjectDirectory=Path.GetFullPath(ProjectDirectory);

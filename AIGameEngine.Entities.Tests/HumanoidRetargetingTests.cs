@@ -1,7 +1,7 @@
 using System.Numerics;
-using CSharpGameEngine.Content.Models;
-using CSharpGameEngine.Contracts;
-using CSharpGameEngine.Runtime.Animation;
+using AIGameEngine.Engine.Content.Models;
+using AIGameEngine.Contracts;
+using AIGameEngine.Runtime.Animation;
 
 public sealed class HumanoidRetargetingTests {
     [Fact]

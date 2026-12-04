@@ -1,4 +1,4 @@
-namespace CSharpGameEngine.Contracts;
+namespace AIGameEngine.Contracts;
 /// <summary>C#の角度メンバーが保持する単位。</summary>
 public enum AngleUnit:byte {
     Radians,

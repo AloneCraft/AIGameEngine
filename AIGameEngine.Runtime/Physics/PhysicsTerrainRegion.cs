@@ -1,10 +1,10 @@
-using CSharpGameEngine.Contracts;
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Numerics;
-using CSharpGameEngine.World;
-using CSharpGameEngine.World.Terrain;
+using AIGameEngine.Contracts;
+using AIGameEngine.Entities;
+using AIGameEngine.Numerics;
+using AIGameEngine.Numerics.World;
+using AIGameEngine.Numerics.World.Terrain;
 
-namespace CSharpGameEngine.Runtime.Physics;
+namespace AIGameEngine.Runtime.Physics;
 
 /// <summary>一つの参照枠で、掃引範囲に対応する地形セルの物理登録を管理する。</summary>
 public sealed class PhysicsTerrainRegion:IDisposable {

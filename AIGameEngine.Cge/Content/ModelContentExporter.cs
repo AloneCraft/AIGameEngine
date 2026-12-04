@@ -1,8 +1,8 @@
 using System.Collections.Immutable;
-using CSharpGameEngine.Content;
-using CSharpGameEngine.Content.Models;
-using CSharpGameEngine.Contracts;
-namespace CSharpGameEngine.ContentCompiler;
+using AIGameEngine.Engine.Content;
+using AIGameEngine.Engine.Content.Models;
+using AIGameEngine.Contracts;
+namespace AIGameEngine.Cge.Content;
 public static class ModelContentExporter {
     public static async Task<ImmutableArray<string>>ExportAsync(string SourceDirectory,string DestinationDirectory,CancellationToken CancellationToken=default){
         var IndexPath=Path.Combine(Path.GetFullPath(SourceDirectory),"content-index.json");

@@ -1,6 +1,6 @@
 using System.Security.Cryptography;
-using CSharpGameEngine.Contracts;
-namespace CSharpGameEngine.Content;
+using AIGameEngine.Contracts;
+namespace AIGameEngine.Engine.Content;
 /// <summary>評価済みプロジェクトソースの読み取り専用ビュー。探索による書き込み、インポート、ID割り当ては行わない。</summary>
 public static class AssetWorkspaceService {
     public static AssetWorkspaceResult Inspect(AssetWorkspaceRequest Request,CancellationToken CancellationToken=default){

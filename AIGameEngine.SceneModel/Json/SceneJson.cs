@@ -1,6 +1,6 @@
 using System;
 using System.Collections.Generic;
-namespace CSharpGameEngine.SceneAnalysis.Json;
+namespace AIGameEngine.SceneModel.Json;
 internal enum SceneJsonKind { Object,Array,String,Number,True,False,Null }
 /// <summary>
 /// Scene JSON ドキュメントから解析した JSON 値1つ（ADR-0070）。DOM は依存関係を持たず、ソースジェネレーター（netstandard2.0）、VSIX（net472）、ツール

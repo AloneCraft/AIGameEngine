@@ -1,7 +1,7 @@
 using System.Collections.Immutable;
 using System.Numerics;
-using CSharpGameEngine.Contracts;
-namespace CSharpGameEngine.Interchange;
+using AIGameEngine.Contracts;
+namespace AIGameEngine.Cooking.Interchange;
 public enum InterchangeSpaceState:byte { Source,Engine }
 public enum SourceConvention:byte { Unity,Gltf,Fbx,Unreal,BlenderWorld }
 public enum AssetFacing:byte { Unknown,PlusForward,MinusForward,PlusRight,MinusRight }

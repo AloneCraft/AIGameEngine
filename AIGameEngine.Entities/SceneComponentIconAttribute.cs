@@ -1,6 +1,6 @@
 using System;
 
-namespace CSharpGameEngine.Entities;
+namespace AIGameEngine.Entities;
 
 /// <summary>
 /// ソースで宣言されたコンポーネント<see langword="struct"/>と、所有プロジェクト内のアイコンを関連付ける。

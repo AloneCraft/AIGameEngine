@@ -1,5 +1,5 @@
 using System.Numerics;
-namespace CSharpGameEngine.Rendering;
+namespace AIGameEngine.Engine.Rendering;
 public static class StageRenderLimits {
     public const int DynamicObjectHeadroom=4096;
     public const int DynamicMaterialHeadroom=256;

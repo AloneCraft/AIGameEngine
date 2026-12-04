@@ -2,7 +2,7 @@ using System.Text;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Text;
 
-namespace CSharpGameEngine.CodeAnalysis;
+namespace AIGameEngine.CodeAnalysis;
 
 /// <summary>
 /// <c>IScene</c>実装クラスへ、Scene DSLから直接導いた<c>Instantiate</c>を追加生成する(ADR-0040)。
@@ -21,18 +21,18 @@ namespace CSharpGameEngine.CodeAnalysis;
 /// </para>
 /// </summary>
 internal static class SceneInstantiateEmitter {
-    private const string EntityFullyQualifiedName="global::CSharpGameEngine.Entities.Entity";
-    private const string WorldFullyQualifiedName="global::CSharpGameEngine.Entities.World";
-    private const string SceneInstanceFullyQualifiedName="global::CSharpGameEngine.Entities.SceneInstance";
-    private const string SceneDefinitionInterfaceFullyQualifiedName="global::CSharpGameEngine.Entities.ISceneDefinition";
+    private const string EntityFullyQualifiedName="global::AIGameEngine.Entities.Entity";
+    private const string WorldFullyQualifiedName="global::AIGameEngine.Entities.World";
+    private const string SceneInstanceFullyQualifiedName="global::AIGameEngine.Entities.SceneInstance";
+    private const string SceneDefinitionInterfaceFullyQualifiedName="global::AIGameEngine.Entities.ISceneDefinition";
     private const string ScenePayloadNamespace="bf538397-e844-5b55-87ad-05eb497a1271";
-    internal const string ParentFullyQualifiedName="global::CSharpGameEngine.Entities.Parent";
-    internal const string SceneNodeTagFullyQualifiedName="global::CSharpGameEngine.Entities.SceneNodeTag";
-    internal const string TransformFullyQualifiedName="global::CSharpGameEngine.Entities.Transform";
-    private const string SpawnableSceneInterfaceFullyQualifiedName="global::CSharpGameEngine.Entities.ISpawnableScene";
-    private const string SceneSpawnFullyQualifiedName="global::CSharpGameEngine.Entities.SceneSpawn";
+    internal const string ParentFullyQualifiedName="global::AIGameEngine.Entities.Parent";
+    internal const string SceneNodeTagFullyQualifiedName="global::AIGameEngine.Entities.SceneNodeTag";
+    internal const string TransformFullyQualifiedName="global::AIGameEngine.Entities.Transform";
+    private const string SpawnableSceneInterfaceFullyQualifiedName="global::AIGameEngine.Entities.ISpawnableScene";
+    private const string SceneSpawnFullyQualifiedName="global::AIGameEngine.Entities.SceneSpawn";
     private const string LogicalVector3FullyQualifiedName="Logical.Vector3";
-    private const string LogicalQuaternionFullyQualifiedName="global::CSharpGameEngine.Numerics.LogicalQuaternion";
+    private const string LogicalQuaternionFullyQualifiedName="global::AIGameEngine.Numerics.LogicalQuaternion";
 
     /// <summary>根ノードが Transform を持つ Scene だけが、位置を指定して実行時に生成できる(M0105)。持たない Scene は <c>ISpawnableScene</c> を実装せず、<c>Spawner.Spawn</c> に渡せない。</summary>
     internal static bool CanSpawnAt(SceneEmitModel Scene)=>
@@ -64,9 +64,9 @@ internal static class SceneInstantiateEmitter {
         Lines.Add("    }");
         Lines.Add("    /// <summary>このSceneが生成するEntityの総数。</summary>");
         Lines.Add($"    public const int SceneEntityCount = {Scene.TotalNodeCount};");
-        Lines.Add($"    private static readonly global::CSharpGameEngine.Contracts.AssetKey EntityPayloadValue = new(new global::CSharpGameEngine.Contracts.AssetId(global::CSharpGameEngine.Core.StableId.FromName(global::CSharpGameEngine.Core.StableId.Parse(\"{ScenePayloadNamespace}\"), \"{Scene.ClassFullyQualifiedName}\")), null);");
-        Lines.Add("    public static global::CSharpGameEngine.Contracts.AssetKey EntityPayload => EntityPayloadValue;");
-        Lines.Add("    static global::CSharpGameEngine.Contracts.AssetKey global::CSharpGameEngine.Entities.ISceneDefinition.EntityPayload => EntityPayloadValue;");
+        Lines.Add($"    private static readonly global::AIGameEngine.Contracts.AssetKey EntityPayloadValue = new(new global::AIGameEngine.Contracts.AssetId(global::AIGameEngine.Contracts.StableId.FromName(global::AIGameEngine.Contracts.StableId.Parse(\"{ScenePayloadNamespace}\"), \"{Scene.ClassFullyQualifiedName}\")), null);");
+        Lines.Add("    public static global::AIGameEngine.Contracts.AssetKey EntityPayload => EntityPayloadValue;");
+        Lines.Add("    static global::AIGameEngine.Contracts.AssetKey global::AIGameEngine.Entities.ISceneDefinition.EntityPayload => EntityPayloadValue;");
         // ADR-0078/M0113：physics body を持つノードがあるシーンでは、instance ごとに ordinal を割り当て、2つ目以降の instance の stable ID が異なるようにします。
         var Ordinal=HasPhysicsStableId(Root,RuntimeComponents)?$"        int StableIdOrdinal = World.TakeSceneOrdinal({BuildStableId(Scene.ClassFullyQualifiedName)}UL);":null;
         var Definition=Microsoft.CodeAnalysis.CSharp.SymbolDisplay.FormatLiteral(Scene.ClassFullyQualifiedName,quote:true);
@@ -109,11 +109,11 @@ internal static class SceneInstantiateEmitter {
             Lines.Add("        return Instance;");
             Lines.Add("    }");
         }
-        Lines.Add($"    public static void InstantiateCell(ref {WorldFullyQualifiedName} World, global::CSharpGameEngine.Contracts.WorldCellId Cell) {{");
+        Lines.Add($"    public static void InstantiateCell(ref {WorldFullyQualifiedName} World, global::AIGameEngine.Contracts.WorldCellId Cell) {{");
         Lines.Add("        if (!Cell.IsValid) throw new global::System.ArgumentException(\"A valid world-cell ID is required.\", nameof(Cell));");
         EmitNode(Lines,Root,Scene.ClassFullyQualifiedName,ParentLocalName:null,Registry,ComponentIndexByType,RuntimeComponents,Deferred:false,Cell:true);
         Lines.Add("    }");
-        Lines.Add($"    static void {SceneDefinitionInterfaceFullyQualifiedName}.InstantiateCell(ref {WorldFullyQualifiedName} World, global::CSharpGameEngine.Contracts.WorldCellId Cell) {{");
+        Lines.Add($"    static void {SceneDefinitionInterfaceFullyQualifiedName}.InstantiateCell(ref {WorldFullyQualifiedName} World, global::AIGameEngine.Contracts.WorldCellId Cell) {{");
         Lines.Add("        InstantiateCell(ref World, Cell);");
         Lines.Add("    }");
         Lines.Add("}");
@@ -185,12 +185,12 @@ internal static class SceneInstantiateEmitter {
             }
         }
         for(int Index=0;Index<Components.Count;Index++){
-            if(Components[Index].TypeFullyQualifiedName=="global::CSharpGameEngine.Runtime.Physics.PhysicsStableId"){
+            if(Components[Index].TypeFullyQualifiedName=="global::AIGameEngine.Runtime.Physics.PhysicsStableId"){
                 ulong StableId=BuildStableId(SceneFullyQualifiedName+"/"+Node.PathDisplay);
                 // world cell の instance は node の ID を維持します（cell は永続化され、cell ごとに一度だけ作られます）。それ以外の instance では ordinal を混ぜます（M0113）。
                 Components[Index]=(Components[Index].TypeFullyQualifiedName,Cell
-                    ?$"new global::CSharpGameEngine.Runtime.Physics.PhysicsStableId {{ Value = {StableId}UL }}"
-                    :$"new global::CSharpGameEngine.Runtime.Physics.PhysicsStableId {{ Value = global::CSharpGameEngine.Entities.SceneStableIds.ForInstance({StableId}UL, StableIdOrdinal) }}");
+                    ?$"new global::AIGameEngine.Runtime.Physics.PhysicsStableId {{ Value = {StableId}UL }}"
+                    :$"new global::AIGameEngine.Runtime.Physics.PhysicsStableId {{ Value = global::AIGameEngine.Entities.SceneStableIds.ForInstance({StableId}UL, StableIdOrdinal) }}");
             }
         }
         // node 名には任意の文字列を使えます。C# リテラルとして記述すれば、この1行コメントを途中で終わらせることはありません（改行、
@@ -217,14 +217,14 @@ internal static class SceneInstantiateEmitter {
         var DeferredArguments=string.Join(", ",ArchetypeInfo.ComponentIndices.Select(I=>
             ExpressionByIndex[I]??$"default({Registry.ComponentsByIndex[I].TypeFullyQualifiedName})"));
         if(Cell){
-            Lines.Add($"        var {Node.LocalName}Persistent = new global::CSharpGameEngine.Contracts.PersistentEntityId(global::CSharpGameEngine.Core.StableId.FromName(Cell.Value, \"{SceneFullyQualifiedName}/{Node.PathDisplay}\"));");
+            Lines.Add($"        var {Node.LocalName}Persistent = new global::AIGameEngine.Contracts.PersistentEntityId(global::AIGameEngine.Contracts.StableId.FromName(Cell.Value, \"{SceneFullyQualifiedName}/{Node.PathDisplay}\"));");
             Lines.Add($"        if (!World.CanAttachToCell(Cell, {Node.LocalName}Persistent)) throw new global::System.InvalidOperationException(\"Persistent entity identity is already active.\");");
-            Lines.Add($"        {EntityFullyQualifiedName} {Node.LocalName} = World.AttachToCell(Cell, {Node.LocalName}Persistent, global::CSharpGameEngine.Entities.{ArchetypeInfo.Name}.Create(ref World, {Arguments}));");
+            Lines.Add($"        {EntityFullyQualifiedName} {Node.LocalName} = World.AttachToCell(Cell, {Node.LocalName}Persistent, global::AIGameEngine.Entities.{ArchetypeInfo.Name}.Create(ref World, {Arguments}));");
         }else {
             var NodeId=Node.NodeId==Guid.Empty?string.Empty:$", global::System.Guid.Parse(\"{Node.NodeId:D}\")";
             Lines.Add(Deferred
                 ?$"        {EntityFullyQualifiedName} {Node.LocalName} = World.AttachToSceneDeferred(Instance, World.CreateDeferred({DeferredArguments}){NodeId});"
-                :$"        {EntityFullyQualifiedName} {Node.LocalName} = World.AttachToScene(Instance, global::CSharpGameEngine.Entities.{ArchetypeInfo.Name}.Create(ref World, {Arguments}){NodeId});");
+                :$"        {EntityFullyQualifiedName} {Node.LocalName} = World.AttachToScene(Instance, global::AIGameEngine.Entities.{ArchetypeInfo.Name}.Create(ref World, {Arguments}){NodeId});");
         }
 
         foreach(SceneEmitNode Child in Node.Children){
@@ -234,7 +234,7 @@ internal static class SceneInstantiateEmitter {
 
     /// <summary>node またはその子孫が physics stable ID（<c>Collider</c> の runtime companion）を得るかどうか。</summary>
     private static bool HasPhysicsStableId(SceneEmitNode Node,SceneRuntimeComponentMap RuntimeComponents)=>
-        BuildEffectiveComponents(Node,null,RuntimeComponents).Any(static Component=>Component.TypeFullyQualifiedName=="global::CSharpGameEngine.Runtime.Physics.PhysicsStableId")
+        BuildEffectiveComponents(Node,null,RuntimeComponents).Any(static Component=>Component.TypeFullyQualifiedName=="global::AIGameEngine.Runtime.Physics.PhysicsStableId")
         ||Node.Children.Any(Child=>HasPhysicsStableId(Child,RuntimeComponents));
 
     private static ulong BuildStableId(string Value){

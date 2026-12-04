@@ -1,8 +1,9 @@
 using System.Numerics;
-using CSharpGameEngine.Rendering;
-using CSharpGameEngine.Runtime.Windows;
+using AIGameEngine.Engine.Rendering;
+using AIGameEngine.Numerics;
+using AIGameEngine.Runtime.Portable;
 
-namespace CSharpGameEngine.Tests;
+namespace AIGameEngine.Entities.Tests;
 
 public sealed class PortableIndirectLightingSpec {
     [Fact]

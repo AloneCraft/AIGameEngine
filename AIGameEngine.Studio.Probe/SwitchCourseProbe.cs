@@ -126,7 +126,7 @@ internal sealed class SwitchCourseProbe(WorkspaceOptions Options,bool Play):Appl
         if(Members(Switch.Id,SceneEditing.DoorSwitchType)["Activation"]?.ToString()!="Enter"){
             throw new InvalidDataException("The edited switch activation was not written to the scene.");
         }
-        if(Members(Switch.Id,"CSharpGameEngine.Runtime.Physics.Collider")["HalfExtents"]?["F"]?.ToString()!="0.25"){
+        if(Members(Switch.Id,"AIGameEngine.Runtime.Physics.Collider")["HalfExtents"]?["F"]?.ToString()!="0.25"){
             throw new InvalidDataException("The edited switch range was not written to the scene.");
         }
         await Select(Switch.Id);

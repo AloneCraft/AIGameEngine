@@ -1,7 +1,7 @@
 using System.Collections.Immutable;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Diagnostics;
-namespace CSharpGameEngine.CodeAnalysis;
+namespace AIGameEngine.CodeAnalysis;
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class NumericProfileCompatibilityAnalyzer:DiagnosticAnalyzer {
     private static readonly DiagnosticDescriptor Mismatch=new("NUM002","Numeric dependency profiles must match","Assembly '{0}' uses numeric profile '{1}', but this compilation selects '{2}'","CSharpGameEngine.Numerics",DiagnosticSeverity.Error,true,customTags:[WellKnownDiagnosticTags.CompilationEnd]);

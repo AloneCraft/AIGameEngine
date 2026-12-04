@@ -1,4 +1,4 @@
-using CSharpGameEngine.Rendering.Pipeline;
+using AIGameEngine.Engine.Rendering.Pipeline;
 using TerraFX.Interop.DirectX;
 using TerraFX.Interop.Windows;
 using static TerraFX.Interop.DirectX.D3D12_CULL_MODE;
@@ -6,7 +6,7 @@ using static TerraFX.Interop.DirectX.D3D12_INPUT_CLASSIFICATION;
 using static TerraFX.Interop.DirectX.D3D12_PRIMITIVE_TOPOLOGY_TYPE;
 using static TerraFX.Interop.DirectX.DXGI_FORMAT;
 using static TerraFX.Interop.Windows.Windows;
-namespace CSharpGameEngine.Graphics.D3D12;
+namespace AIGameEngine.Windows.Graphics;
 /// <summary>
 /// Stage の描画契約をキーに、同じデバイスとルート署名で使う PSO を再利用する。
 /// </summary>

@@ -1,4 +1,4 @@
-namespace CSharpGameEngine.Rendering.Backend;
+namespace AIGameEngine.Engine.Rendering.Backend;
 public enum RenderDeviceMessageSeverity:byte {
     Unknown,
     Corruption,

@@ -1,10 +1,10 @@
 using System.Globalization;
-using CSharpGameEngine.Contracts;
-using CSharpGameEngine.Numerics;
-using CSharpGameEngine.World;
+using AIGameEngine.Contracts;
+using AIGameEngine.Numerics;
+using AIGameEngine.Numerics.World;
 using Xunit.Abstractions;
 
-namespace CSharpGameEngine.Entities.Tests;
+namespace AIGameEngine.Entities.Tests;
 
 public sealed class KeplerFrameMotionSpec(ITestOutputHelper Output) {
     [Fact]

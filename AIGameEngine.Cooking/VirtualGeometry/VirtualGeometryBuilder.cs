@@ -1,6 +1,6 @@
 using System.Numerics;
-using CSharpGameEngine.Content.VirtualGeometry;
-namespace CSharpGameEngine.Cooking.VirtualGeometry;
+using AIGameEngine.Engine.Content.VirtualGeometry;
+namespace AIGameEngine.Cooking.VirtualGeometry;
 /// <summary>仮想ジオメトリのビルドの設定(既定値は Omni と同じ)。</summary>
 public sealed record VirtualGeometryBuildSettings {
     /// <summary>塊 1 つの三角形の上限(1〜128)。</summary>

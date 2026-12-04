@@ -1,4 +1,4 @@
-namespace CSharpGameEngine.Numerics;
+namespace AIGameEngine.Numerics;
 
 public static partial class Space<T> where T:unmanaged {
     /// <summary>論理ベクトルの長さを保存型の精度で求める。</summary>

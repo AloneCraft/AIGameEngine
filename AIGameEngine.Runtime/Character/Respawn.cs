@@ -1,8 +1,8 @@
-using CSharpGameEngine.Authoring;
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Numerics;
-using EcsWorld=CSharpGameEngine.Entities.World;
-namespace CSharpGameEngine.Runtime.Character;
+using AIGameEngine.Engine.Core.Authoring;
+using AIGameEngine.Entities;
+using AIGameEngine.Numerics;
+using EcsWorld=AIGameEngine.Entities.World;
+namespace AIGameEngine.Runtime.Character;
 /// <summary>
 /// 1つのPawnに適用するUEワールドのKillZ（WorldSettings.KillZ、ADR-0078/M0107）。位置が<see cref="Height"/>を下回ったPawnを破棄し
 ///（AActor::FellOutOfWorld）、<see cref="PawnDestroyed"/>を通知する。UEの既定値は-1048575 cm。4つのテンプレートのうち、変更しているのはVehicleの-5000 cmのみ。

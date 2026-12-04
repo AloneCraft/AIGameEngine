@@ -115,7 +115,7 @@ public static partial class SceneEditing {
                 References.Add((Text,TargetId));
             }
         }
-        bool Spatial=Types.Contains("CSharpGameEngine.Entities.Transform");
+        bool Spatial=Types.Contains("AIGameEngine.Entities.Transform");
         if(HasSpatialChild&&!Spatial){
             throw new InvalidDataException($"{Text}: 空間を持つ子 Entity の親には Transform が必要です。");
         }

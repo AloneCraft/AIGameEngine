@@ -4,13 +4,13 @@ using System.Linq;
 using System.Numerics;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
-using static CSharpGameEngine.SceneAnalysis.Json.SceneJsonFixedAngles;
-namespace CSharpGameEngine.SceneAnalysis.Json;
+using static AIGameEngine.SceneModel.Json.SceneJsonFixedAngles;
+namespace AIGameEngine.SceneModel.Json;
 /// <summary>制作時の10進入力を選択した固定小数点の範囲で検査し、floatを介さない式にする。</summary>
 internal static class SceneJsonFixedValue {
 
 #if CGE_NUMERIC_ADAPTER
-    [CSharpGameEngine.Contracts.ExternalNumericAdapter]
+    [AIGameEngine.Contracts.ExternalNumericAdapter]
 #endif
     internal static bool TryAngleFromDegrees(ITypeSymbol Type,string Text,SceneAngleUnit Unit,out string Expression){
         Expression=string.Empty;
@@ -21,7 +21,7 @@ internal static class SceneJsonFixedValue {
     }
 
 #if CGE_NUMERIC_ADAPTER
-    [CSharpGameEngine.Contracts.ExternalNumericAdapter]
+    [AIGameEngine.Contracts.ExternalNumericAdapter]
 #endif
     internal static bool TryAngleFromTurns(ITypeSymbol Type,string Text,SceneAngleUnit Unit,out string Expression,out string Error){
         Expression=string.Empty;Error="the angle is beyond the selected fixed range";
@@ -30,7 +30,7 @@ internal static class SceneJsonFixedValue {
     }
 
 #if CGE_NUMERIC_ADAPTER
-    [CSharpGameEngine.Contracts.ExternalNumericAdapter]
+    [AIGameEngine.Contracts.ExternalNumericAdapter]
 #endif
     internal static bool TryAngleToTurns(ITypeSymbol Type,string Text,SceneAngleUnit Unit,out string Turns){
         Turns=string.Empty;
@@ -50,7 +50,7 @@ internal static class SceneJsonFixedValue {
     }
 
 #if CGE_NUMERIC_ADAPTER
-    [CSharpGameEngine.Contracts.ExternalNumericAdapter]
+    [AIGameEngine.Contracts.ExternalNumericAdapter]
 #endif
     internal static string FormatAngleDegrees(ITypeSymbol Type,string Text,SceneAngleUnit Unit){
         if(Unit==SceneAngleUnit.Degrees||!TryProfile(Type,out var Bits,out var Fraction)
@@ -76,7 +76,7 @@ internal static class SceneJsonFixedValue {
     }
     internal static bool TryExpression(ITypeSymbol Type,string Text,out string Expression,out string Error)=>TryExpression(Type,Text,out Expression,out Error,out _);
 #if CGE_NUMERIC_ADAPTER
-    [CSharpGameEngine.Contracts.ExternalNumericAdapter]
+    [AIGameEngine.Contracts.ExternalNumericAdapter]
 #endif
     internal static bool TryExpression(ITypeSymbol Type,string Text,out string Expression,out string Error,out string Normalized){
         Expression="default";Normalized=string.Empty;Error="the fixed numeric type must declare its total and fractional bits";
@@ -118,7 +118,7 @@ internal static class SceneJsonFixedValue {
             if(Negative){ Plain="-"+Plain; }
             if(Plain.Length>4096){ return false; }
         }
-        Expression="global::CSharpGameEngine.Numerics.LogicalScalar.ParseInvariant("+SymbolDisplay.FormatLiteral(Plain,true)+")";
+        Expression="global::AIGameEngine.Numerics.LogicalScalar.ParseInvariant("+SymbolDisplay.FormatLiteral(Plain,true)+")";
         Normalized=Plain;
         Error=string.Empty;return true;
     }

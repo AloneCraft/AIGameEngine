@@ -1,5 +1,5 @@
 using System.Numerics;
-namespace CSharpGameEngine.Rendering;
+namespace AIGameEngine.Engine.Rendering;
 /// <summary>メッシュ送信経路間で共有する、移植可能なジオメトリ準備処理。</summary>
 public static class StageMeshGeometry {
     /// <summary>法線マップの UV 配置に沿った接線がないメッシュで使う、法線と垂直な任意の単位接線。</summary>

@@ -1,9 +1,9 @@
-using CSharpGameEngine.Authoring;
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Numerics;
-using CSharpGameEngine.Runtime.Physics;
-using CSharpGameEngine.Runtime.Windows;
-namespace CSharpGameEngine.Destruction;
+using AIGameEngine.Engine.Core.Authoring;
+using AIGameEngine.Entities;
+using AIGameEngine.Numerics;
+using AIGameEngine.Runtime.Physics;
+using AIGameEngine.Runtime.Windows;
+namespace AIGameEngine.Destruction;
 /// <summary>
 /// ゲーム内の破壊可能オブジェクト (ADR-0078/M0113)。System の引数に <c>Destruction</c> と書くと、同じゲームのすべての System が同じインスタンスを受け取る。各破壊可能オブジェクトの破断状態（<see cref="FractureState"/>。<c>Runtime.Physics</c> のソルバー）と、それに対して生成した Entity をすべて所有する。調理済みの各フラグメントに描画用フラグメントを 1 つ作り、オブジェクトが分離した後は破片ごとに剛体を 1 つ作る。ゲームから破壊可能オブジェクトにひずみを加えたり（<see cref="ApplyStrain"/>：射撃、爆発）、力積を与えたり（<see cref="ApplyImpulse"/>）できる。ひずみは物理ステップの後、同じ固定 tick 内で解決する。
 /// すべての処理を破壊可能オブジェクトの物理安定 ID 順に行うため、毎回同じ実行結果になる。
@@ -415,7 +415,7 @@ public sealed partial class Destruction {
         return false;
     }
     /// <summary>ボディの描画とシミュレーションに使う回転。<c>PhysicsRotation</c> があればその値、なければ Transform の回転。</summary>
-    internal static LogicalQuaternion CurrentRotation(Entity Entity,CSharpGameEngine.Entities.World World,LogicalQuaternion Fallback)=>
+    internal static LogicalQuaternion CurrentRotation(Entity Entity,AIGameEngine.Entities.World World,LogicalQuaternion Fallback)=>
         World.TryGetComponent(Entity,out PhysicsRotation Rotation)?Rotation.Value:Fallback;
     internal static Logical.Vector3 Rotate(LogicalQuaternion Rotation,Logical.Vector3 Value)=>
         Rotation.TryRotate(Value,out var Result)?Result:throw new OverflowException("A destructible's pose does not fit the logical range.");

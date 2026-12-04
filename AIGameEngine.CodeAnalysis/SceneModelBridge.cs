@@ -1,9 +1,9 @@
 using System.Collections.Immutable;
-using CSharpGameEngine.SceneAnalysis;
-using CSharpGameEngine.SceneAnalysis.Json;
+using AIGameEngine.SceneModel;
+using AIGameEngine.SceneModel.Json;
 using Microsoft.CodeAnalysis;
 
-namespace CSharpGameEngine.CodeAnalysis;
+namespace AIGameEngine.CodeAnalysis;
 
 /// <summary>
 /// シーンJSON文書から<see cref="SceneEmitModel"/>を生成する（ADR-0070）。シーン解析とコード生成の間にある唯一の境界。
@@ -67,18 +67,18 @@ internal static class SceneModelBridge {
         bool HasSpatialBounds=false;
         foreach(var Component in Declared){
             Components.Add(Component);
-            HasTransform|=string.Equals(Component.TypeFullyQualifiedName,"global::CSharpGameEngine.Entities.Transform",StringComparison.Ordinal);
-            HasRenderableMesh|=string.Equals(Component.TypeFullyQualifiedName,"global::CSharpGameEngine.Runtime.Windows.StaticMesh",StringComparison.Ordinal)
-                ||string.Equals(Component.TypeFullyQualifiedName,"global::CSharpGameEngine.Runtime.Windows.PrimitiveMesh",StringComparison.Ordinal);
-            HasSpatialBounds|=string.Equals(Component.TypeFullyQualifiedName,"global::CSharpGameEngine.Entities.SpatialBounds",StringComparison.Ordinal);
+            HasTransform|=string.Equals(Component.TypeFullyQualifiedName,"global::AIGameEngine.Entities.Transform",StringComparison.Ordinal);
+            HasRenderableMesh|=string.Equals(Component.TypeFullyQualifiedName,"global::AIGameEngine.Runtime.Windows.StaticMesh",StringComparison.Ordinal)
+                ||string.Equals(Component.TypeFullyQualifiedName,"global::AIGameEngine.Runtime.Windows.PrimitiveMesh",StringComparison.Ordinal);
+            HasSpatialBounds|=string.Equals(Component.TypeFullyQualifiedName,"global::AIGameEngine.Entities.SpatialBounds",StringComparison.Ordinal);
         }
 
         // サンプル実行ファイルは、生成時にレンダリング可能なSceneノードをグローバルインデックスへ登録する。
         // 生成するコンポーネントは明示的かつ決定的である。実行時のメッシュ境界を推測して追加することはない。
         if(AddSampleSpatialBounds&&HasTransform&&HasRenderableMesh&&!HasSpatialBounds){
             Components.Add(new SceneEmitComponent(
-                "global::CSharpGameEngine.Entities.SpatialBounds",
-                "global::CSharpGameEngine.Entities.SpatialBounds.UnitCube"));
+                "global::AIGameEngine.Entities.SpatialBounds",
+                "global::AIGameEngine.Entities.SpatialBounds.UnitCube"));
         }
 
         return Components.ToImmutable();

@@ -1,11 +1,11 @@
 using System.Numerics;
 using System.Text.Json.Nodes;
-using CSharpGameEngine.Rendering;
+using AIGameEngine.Engine.Rendering;
 
 namespace AIGameEngine.Authoring;
 
 public static partial class SceneEditing {
-    private const string LightingNamespace="CSharpGameEngine.Runtime.Lighting.";
+    private const string LightingNamespace="AIGameEngine.Runtime.Lighting.";
     public const string SunPositionType=LightingNamespace+"SunPosition";
 
     public static JsonObject? EnvironmentEditorDefaults(string Type)=>Type switch {
@@ -46,7 +46,7 @@ public static partial class SceneEditing {
 
         if(Light==null){
             Light=AddNode("太陽");
-            Components(Light).Add((JsonNode)Component("CSharpGameEngine.Entities.Transform",new()));
+            Components(Light).Add((JsonNode)Component("AIGameEngine.Entities.Transform",new()));
             Components(Light).Add((JsonNode)Component(LightingNamespace+"DirectionalLight",new(){
                 ["Illuminance"]=new JsonObject{["Lux"]=6},
             }));
@@ -83,7 +83,7 @@ public static partial class SceneEditing {
                 (Type==SunPositionType?Type:LightingNamespace+Type));
         static Quaternion WorldRotation(JsonObject Node){
             var Value=(Node["components"] as JsonArray)?.OfType<JsonObject>()
-                .FirstOrDefault(Item=>(string?)Item["type"]=="CSharpGameEngine.Entities.Transform")?["members"]?["Rotation"];
+                .FirstOrDefault(Item=>(string?)Item["type"]=="AIGameEngine.Entities.Transform")?["members"]?["Rotation"];
             var Local=Quaternion.Identity;
             if(Value?["EulerRuf"] is { } Euler){
                 var Radians=ReadAxes(Euler)*MathF.Tau;

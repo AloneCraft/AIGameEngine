@@ -1,9 +1,10 @@
-using CSharpGameEngine.Rendering;
-using CSharpGameEngine.Runtime.Lighting;
+using AIGameEngine.Engine.Rendering;
+using AIGameEngine.Numerics;
+using AIGameEngine.Runtime.Lighting;
 using System.Numerics;
-using CSharpGameEngine.Entities;
+using AIGameEngine.Entities;
 
-namespace CSharpGameEngine.Runtime.Windows;
+namespace AIGameEngine.Runtime.Windows;
 
 // コンポーネントには移植可能なアセット作成値、識別情報、導出された診断情報のみを保持する。
 // EngineHostは生成ループのコンテキストであり、プロセスおよびネイティブリソースを排他的に所有する。
@@ -76,7 +77,7 @@ public struct RadialObserver {
     public float ViewportY;
     public float ViewportWidth;
     public float ViewportHeight;
-    [CSharpGameEngine.Contracts.Angle(CSharpGameEngine.Contracts.AngleUnit.Radians)]
+    [AIGameEngine.Contracts.Angle(AIGameEngine.Contracts.AngleUnit.Radians)]
     public float FovYRadians;
     public float NearZ;
     /// <summary>圧縮されたワールドの中央に、アクティブカメラの視錐台を描画する。</summary>

@@ -1,8 +1,8 @@
 using System.Text;
 using System.Text.Json;
-using CSharpGameEngine.Import.Gltf;
-using static CSharpGameEngine.Unreal.SceneImporter.SceneSourceFormatting;
-namespace CSharpGameEngine.Unreal.SceneImporter;
+using AIGameEngine.Import.Gltf;
+using static AIGameEngine.Cge.Unreal.SceneSourceFormatting;
+namespace AIGameEngine.Cge.Unreal;
 /// <summary>テンプレートが生成するレベルシーンとアセットカタログで使う名前（名前空間、クラス名、生成コメントのテキスト）。</summary>
 internal sealed class LevelNames(string Namespace,string LevelClass,string AssetsClass,string TemplateName,string RunScript) {
     internal string Namespace { get; }=Namespace;
@@ -64,7 +64,7 @@ internal static class LevelTemplateImporter {
     }
     private static string BuildAssetsSource(ThirdPersonManifest Manifest,IReadOnlySet<string>SkippedAssets,LevelNames Names){
         var Builder=new StringBuilder();
-        Builder.AppendLine("using CSharpGameEngine.Authoring;");
+        Builder.AppendLine("using AIGameEngine.Engine.Core.Authoring;");
         Builder.AppendLine("namespace "+Names.Namespace+";");
         Builder.AppendLine("/// <summary>UE5.8 "+Names.TemplateName+"テンプレートから取り込んだ描画資産のカタログ(シーンの生成にだけ使う中間形式)。</summary>");
         Builder.AppendLine("[SceneAssets]");

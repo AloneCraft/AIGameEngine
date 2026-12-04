@@ -1,8 +1,8 @@
 using System.Runtime.CompilerServices;
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Runtime.Physics;
-using CSharpGameEngine.Runtime.Character;
-namespace CSharpGameEngine.Vehicles;
+using AIGameEngine.Entities;
+using AIGameEngine.Runtime.Physics;
+using AIGameEngine.Runtime.Character;
+namespace AIGameEngine.Vehicles;
 /// <summary>
 /// 車の剛体を物理より先に整える(ADR-0078/M0109)。最初の tick に剛体の向き(<c>PhysicsRotation</c>)を Transform の向きにする(生成した場所の向きで
 /// 剛体が作られるように)。設定があれば剛体の質量を設定の質量にする(UE の UpdateMassProperties)。

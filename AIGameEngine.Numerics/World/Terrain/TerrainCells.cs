@@ -1,7 +1,7 @@
 using System.Numerics;
-using CSharpGameEngine.Numerics;
-using CSharpGameEngine.Rendering.Streaming;
-namespace CSharpGameEngine.World.Terrain;
+using AIGameEngine.Numerics;
+using AIGameEngine.Engine.Rendering.Streaming;
+namespace AIGameEngine.Numerics.World.Terrain;
 /// <summary>地形の形。</summary>
 public enum TerrainShape {
     /// <summary>平らな正方形（面 1 つ）。</summary>

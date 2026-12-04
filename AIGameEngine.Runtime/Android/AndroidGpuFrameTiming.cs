@@ -2,7 +2,7 @@ using System.Diagnostics;
 using System.Runtime.InteropServices;
 using GL=Android.Opengl.GLES20;
 
-namespace CSharpGameEngine.Runtime.Android;
+namespace AIGameEngine.Runtime.Android;
 
 internal sealed unsafe class AndroidGpuFrameTiming {
     private const int TimeElapsed=0x88BF,GpuDisjoint=0x8FBB,CounterBits=0x8864,Result=0x8866,ResultAvailable=0x8867;

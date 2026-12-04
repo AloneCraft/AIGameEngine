@@ -1,5 +1,5 @@
 using System.Numerics;
-namespace CSharpGameEngine.Rendering.Streaming;
+namespace AIGameEngine.Engine.Rendering.Streaming;
 /// <summary>
 /// 画面上の大きさの式（ADR-0100 決定 1、M0129 単位 6）。物の大きさが画面で何画素になるかを求める。仮想ジオメトリの塊の誤差、地形のマス、VirtualObject の段、
 /// テクスチャの細かさ、三角形の下限が、すべてこの 1 つの式を使う。シェーダーは <see cref="Hlsl"/> の同じ式を使い、CPU と GPU の結果が一致することを試験で固定する。

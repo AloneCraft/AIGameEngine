@@ -1,4 +1,4 @@
-namespace CSharpGameEngine.Contracts;
+namespace AIGameEngine.Contracts;
 /// <summary>Disposable content preview. Geometry previews use the tile or inspector size.</summary>
 public sealed class AssetThumbnailRequest {
     public const int CurrentVersion=1;

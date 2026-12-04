@@ -1,4 +1,4 @@
-namespace CSharpGameEngine.Entities;
+namespace AIGameEngine.Entities;
 
 /// <summary>
 /// Source Generatorが<c>IScene</c>実装クラスへ実装する(ADR-0040)。<b>ユーザーは書かない。</b>
@@ -16,9 +16,9 @@ namespace CSharpGameEngine.Entities;
 /// </para>
 /// </summary>
 public interface ISceneDefinition {
-    static abstract CSharpGameEngine.Contracts.AssetKey EntityPayload{get;}
+    static abstract AIGameEngine.Contracts.AssetKey EntityPayload{get;}
     /// <summary>このScene定義から新しい<see cref="SceneInstance"/>を構築する。</summary>
     static abstract SceneInstance Instantiate(ref World World);
     static abstract SceneInstance InstantiateDeferred(ref World World);
-    static abstract void InstantiateCell(ref World World,CSharpGameEngine.Contracts.WorldCellId Cell);
+    static abstract void InstantiateCell(ref World World,AIGameEngine.Contracts.WorldCellId Cell);
 }

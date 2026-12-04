@@ -3,7 +3,7 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
-namespace CSharpGameEngine.SceneAnalysis;
+namespace AIGameEngine.SceneModel;
 
 /// <summary>
 /// Scene DSLで許可される値式の<b>唯一の実装</b>。判定は<b>whitelist(default-deny)</b>であり、
@@ -249,7 +249,7 @@ internal sealed class SceneValueReader(
 
         var Symbol=this.SemanticModel.GetSymbolInfo(Invocation,this.CancellationToken).Symbol;
         if(Symbol is IMethodSymbol{IsStatic:true,Name:"ParseInvariant",Parameters.Length:1}Numeric
-            &&SceneTypePredicates.ToFullyQualifiedName(Numeric.ContainingType)=="global::CSharpGameEngine.Numerics.LogicalScalar"
+            &&SceneTypePredicates.ToFullyQualifiedName(Numeric.ContainingType)=="global::AIGameEngine.Numerics.LogicalScalar"
             &&SymbolEqualityComparer.Default.Equals(Numeric.ReturnType,Numeric.ContainingType)
             &&Numeric.Parameters[0].Type.SpecialType==SpecialType.System_String&&Invocation.ArgumentList.Arguments.Count==1
             &&this.SemanticModel.GetConstantValue(Invocation.ArgumentList.Arguments[0].Expression,this.CancellationToken).Value is string Text

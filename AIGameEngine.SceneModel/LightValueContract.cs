@@ -5,7 +5,7 @@ using System.Linq;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
-namespace CSharpGameEngine.SceneAnalysis;
+namespace AIGameEngine.SceneModel;
 /// <summary>物理値の作成時設定、検証、表示ラベル、コンストラクター引数の順序で共有する唯一の許可リスト。</summary>
 internal sealed class LightValueContract {
     private LightValueContract(string Name,string Unit,string[]Parameters,bool Positive){
@@ -15,7 +15,7 @@ internal sealed class LightValueContract {
     internal string Unit{get;}
     internal string[]Parameters{get;}
     private bool Positive{get;}
-    internal string TypeName=>"global::CSharpGameEngine.Lighting."+this.Name;
+    internal string TypeName=>"global::AIGameEngine.Contracts.Lighting."+this.Name;
     /// <summary>診断のために <see cref="Validate"/> が要求する条件。</summary>
     internal string Requirement=>this.Name=="SpotConeAngles"
         ?"positive angles with the inner one at most the outer one and the outer one at most 180 degrees"

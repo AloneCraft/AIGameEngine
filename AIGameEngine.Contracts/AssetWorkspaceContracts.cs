@@ -1,4 +1,4 @@
-namespace CSharpGameEngine.Contracts;
+namespace AIGameEngine.Contracts;
 public enum AssetWorkspaceKind { Scene,Model,Texture,Audio,ShaderGraph,Data,Font,Other,Image }
 public enum AssetWorkspaceState { Source,Ready,MissingMetadata,InvalidMetadata,MissingSource,ReadOnly,ImportFailed }
 [Flags]

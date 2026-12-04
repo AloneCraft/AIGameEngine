@@ -1,8 +1,8 @@
 using System.Collections.Immutable;
 using System.Numerics;
 using System.Text.Json.Serialization.Metadata;
-using CSharpGameEngine.Contracts;
-namespace CSharpGameEngine.Content.Models;
+using AIGameEngine.Contracts;
+namespace AIGameEngine.Engine.Content.Models;
 internal enum ModelBinaryKind:byte { Object,Array,Single,Int32,UInt32,UInt16,Byte,Boolean,Int128,Text }
 internal sealed record ModelBinaryShape(ModelBinaryKind Kind,bool HasPresence,Type?ElementType,JsonPropertyInfo[]Members);
 /// <summary>モデルv1の閉じた型一覧。項目の記述とアクセサーはJSONソース生成器が構築し、実行時の型探索は行わない。</summary>

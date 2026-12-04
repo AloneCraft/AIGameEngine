@@ -1,6 +1,6 @@
+using AIGameEngine.EditorPreview.Host;
 using System.Threading;
-using CSharpGameEngine.Bridge.Hosting;
-using CSharpGameEngine.EditorPreview.Host;
+using AIGameEngine.Bridge.Hosting;
 
 string? parentProcessText=ReadOption(args,"--parent-process-id");
 int parsedParentProcessId=0;
@@ -33,7 +33,7 @@ if(renderServerPipe is not null){
 }
 
 // M0096 (ADR-0047)：唯一のモードはレンダーサーバーであり、エディターワールドもそこで実行する。
-Console.Error.WriteLine("usage: CSharpGameEngine.EditorPreview.Host --render-server <pipe> [--parent-process-id <pid>]");
+Console.Error.WriteLine("usage: AIGameEngine.EditorPreview.Host --render-server <pipe> [--parent-process-id <pid>]");
 
 static string? ReadOption(string[] Arguments,string Name){
     for(int Index=0;Index+1<Arguments.Length;Index++){

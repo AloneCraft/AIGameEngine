@@ -1,9 +1,9 @@
 using System.Numerics;
-using CSharpGameEngine.Rendering;
-using CSharpGameEngine.Rendering.Pipeline;
+using AIGameEngine.Engine.Rendering;
+using AIGameEngine.Engine.Rendering.Pipeline;
 using TerraFX.Interop.DirectX;
-using static CSharpGameEngine.Rendering.Pipeline.StageGpuLayouts;
-namespace CSharpGameEngine.Graphics.D3D12;
+using static AIGameEngine.Engine.Rendering.Pipeline.StageGpuLayouts;
+namespace AIGameEngine.Windows.Graphics;
 /// <summary>
 /// GPU シーン（ADR-0100 決定 2、M0129）。物体の表と材質の表を 1 フレームに 1 回書き、描画は物体の番号だけを渡す。
 /// 表の形は L4 の <see cref="StageInstanceData"/> と <see cref="StageMaterialData"/> が正本で、ここは値を写すだけ。

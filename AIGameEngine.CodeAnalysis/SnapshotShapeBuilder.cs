@@ -1,7 +1,7 @@
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
-namespace CSharpGameEngine.CodeAnalysis;
+namespace AIGameEngine.CodeAnalysis;
 /// <summary>保存構造をビルド時に抽出する。返す値は文字列だけで、Compilationを保持しない。</summary>
 internal static class SnapshotShapeBuilder {
     internal static Dictionary<string,INamedTypeSymbol>ResolveConstructedTypes(Compilation Compilation,IEnumerable<string>Names){
@@ -32,16 +32,16 @@ internal static class SnapshotShapeBuilder {
         }
     }
     /// <summary>実数は数値設定によらない共通の識別子にする（ADR-0095）。数値設定の違う Snapshot も同じ形として読める。</summary>
-    private const string RealTypeId="CSharpGameEngine.Numerics.NumericValue";
-    private const string FixedTypeId="CSharpGameEngine.Numerics.LogicalScalar";
+    private const string RealTypeId="AIGameEngine.Numerics.NumericValue";
+    private const string FixedTypeId="AIGameEngine.Numerics.LogicalScalar";
     internal const char ProfileVectorMarker='\u0001';
     internal static INamedTypeSymbol?FixedProfileVector(Compilation Compilation){
         var Numerics=Compilation.GetTypeByMetadataName(FixedTypeId)?.ContainingAssembly;
         return Numerics?.GetTypeByMetadataName("Logical64.Vector3")??Numerics?.GetTypeByMetadataName("Logical128.Vector3")??Numerics?.GetTypeByMetadataName("Logical192.Vector3");
     }
     internal static (string TypeId,bool Transient,string Shape)Build(INamedTypeSymbol Type,INamedTypeSymbol?ProfileVector){
-        var Transient=Type.AllInterfaces.Any(static Interface=>TypeId(Interface)=="CSharpGameEngine.Entities.IRuntimeComponent")
-            ||Type.GetAttributes().Any(static Attribute=>Attribute.AttributeClass is {}AttributeType&&TypeId(AttributeType)=="CSharpGameEngine.Entities.EcsSnapshotTransientAttribute");
+        var Transient=Type.AllInterfaces.Any(static Interface=>TypeId(Interface)=="AIGameEngine.Entities.IRuntimeComponent")
+            ||Type.GetAttributes().Any(static Attribute=>Attribute.AttributeClass is {}AttributeType&&TypeId(AttributeType)=="AIGameEngine.Entities.EcsSnapshotTransientAttribute");
         return(TypeId(Type,ProfileVector:ProfileVector),Transient,Transient?"transient":Describe(Type,new HashSet<ITypeSymbol>(SymbolEqualityComparer.Default),ProfileVector));
     }
     private static string Describe(ITypeSymbol Type,HashSet<ITypeSymbol>Stack,INamedTypeSymbol?ProfileVector){
@@ -78,9 +78,9 @@ internal static class SnapshotShapeBuilder {
     private static bool IsTerminal(ITypeSymbol Type,string Id)=>Type.SpecialType is SpecialType.System_Boolean or SpecialType.System_Byte or SpecialType.System_SByte
         or SpecialType.System_Int16 or SpecialType.System_UInt16 or SpecialType.System_Int32 or SpecialType.System_UInt32 or SpecialType.System_Int64 or SpecialType.System_UInt64
         or SpecialType.System_Char or SpecialType.System_Single or SpecialType.System_Double or SpecialType.System_IntPtr or SpecialType.System_UIntPtr or SpecialType.System_String
-        ||Id is "System.Int128" or "System.UInt128" or "CSharpGameEngine.Numerics.LogicalScalar" or "CSharpGameEngine.Core.StableId"
-        or "CSharpGameEngine.Contracts.ReferenceFrameId" or "CSharpGameEngine.Contracts.WorldCellId" or "CSharpGameEngine.Contracts.PersistentEntityId"
-        or "CSharpGameEngine.Contracts.Hash256" or "CSharpGameEngine.Contracts.AssetId" or "CSharpGameEngine.Contracts.SubAssetId";
+        ||Id is "System.Int128" or "System.UInt128" or "AIGameEngine.Numerics.LogicalScalar" or "AIGameEngine.Contracts.StableId"
+        or "AIGameEngine.Contracts.ReferenceFrameId" or "AIGameEngine.Contracts.WorldCellId" or "AIGameEngine.Contracts.PersistentEntityId"
+        or "AIGameEngine.Contracts.Hash256" or "AIGameEngine.Contracts.AssetId" or "AIGameEngine.Contracts.SubAssetId";
     private static string TypeId(ITypeSymbol Type,bool IncludeTypeArguments=true,INamedTypeSymbol?ProfileVector=null){
         if(SymbolEqualityComparer.Default.Equals(Type,ProfileVector)){ return ProfileVectorMarker.ToString(); }
         if(Type is IArrayTypeSymbol Array){ return TypeId(Array.ElementType,IncludeTypeArguments,ProfileVector)+"["+new string(',',Array.Rank-1)+"]"; }

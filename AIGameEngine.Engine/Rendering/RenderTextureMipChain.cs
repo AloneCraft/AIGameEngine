@@ -1,4 +1,4 @@
-namespace CSharpGameEngine.Rendering;
+namespace AIGameEngine.Engine.Rendering;
 /// <summary>マテリアルテクスチャの色チャンネルの符号化形式。ミップレベルの平均を計算する色空間が決まる（M0110）。</summary>
 public enum RenderTextureColorSpace:byte {
     /// <summary>そのまま読み取るデータ（法線マップ、メタリック・ラフネスマップ）。各チャンネルは保存された値のまま平均する。</summary>
@@ -51,8 +51,8 @@ public sealed class RenderTextureMipChain {
     private RenderTextureMipChain(RenderTextureMipLevel[]Levels){
         this.LevelsStorage=Levels;
     }
-    public static RenderTextureMipChain FromImported(CSharpGameEngine.Content.TextureOutputData Texture){
-        _=CSharpGameEngine.Content.ImageArtifactCodec.WriteTexture(Texture);
+    public static RenderTextureMipChain FromImported(AIGameEngine.Engine.Content.TextureOutputData Texture){
+        _=AIGameEngine.Engine.Content.ImageArtifactCodec.WriteTexture(Texture);
         return new(Texture.Levels.Select(Level=>new RenderTextureMipLevel(Level.Width,Level.Height,Level.Pixels.ToArray())).ToArray());
     }
     public IReadOnlyList<RenderTextureMipLevel>Levels=>this.LevelsStorage;

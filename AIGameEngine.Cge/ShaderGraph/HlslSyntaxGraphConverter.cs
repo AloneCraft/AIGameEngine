@@ -1,10 +1,10 @@
 using System.Collections;
 using System.Globalization;
 using System.Reflection;
-using CSharpGameEngine.ShaderGraph;
+using AIGameEngine.Contracts.ShaderGraph;
 using UnityShaderParser.Common;
 using UnityShaderParser.HLSL;
-namespace CSharpGameEngine.ShaderGraph.Cli;
+namespace AIGameEngine.Cge.ShaderGraph;
 internal sealed class HlslSyntaxGraphExportResult {
     internal required string Hlsl { get;init; }
     internal required ShaderGraphSourceMap SourceMap { get;init; }

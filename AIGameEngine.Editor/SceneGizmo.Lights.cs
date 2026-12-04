@@ -3,12 +3,13 @@ using System.Numerics;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using AIGameEngine.Authoring;
-using CSharpGameEngine.Rendering;
+using AIGameEngine.Engine.Rendering;
+using AIGameEngine.Numerics;
 
 namespace AIGameEngine.Editor;
 
 internal sealed partial class SceneGizmo{
-    private const string Lighting="CSharpGameEngine.Runtime.Lighting.";
+    private const string Lighting="AIGameEngine.Runtime.Lighting.";
     private const string Inner="InnerFullAngleDegrees";
     private const string Outer="OuterFullAngleDegrees";
     private enum LightShape{ Direction, Sphere, Spot }

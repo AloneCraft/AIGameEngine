@@ -1,5 +1,5 @@
-using Target=CSharpGameEngine.Runtime.Windows.ParticleSimulation;
-using CSharpGameEngine.Runtime.Windows;
+using Target=AIGameEngine.Runtime.Windows.ParticleSimulation;
+using AIGameEngine.Runtime.Windows;
 
 namespace AIGameEngine.Authoring.Tests;
 

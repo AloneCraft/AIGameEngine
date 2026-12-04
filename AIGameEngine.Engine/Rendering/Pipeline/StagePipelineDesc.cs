@@ -1,4 +1,4 @@
-namespace CSharpGameEngine.Rendering.Pipeline;
+namespace AIGameEngine.Engine.Rendering.Pipeline;
 /// <summary>Stage の描画パスが使うルート署名。L0 が D3D12 のルート署名へ対応付ける。</summary>
 public enum StageRootSignature {
     /// <summary>物体の描画とオーバーレイ（フレーム・物体の定数、材質、光源、影、GI）。</summary>

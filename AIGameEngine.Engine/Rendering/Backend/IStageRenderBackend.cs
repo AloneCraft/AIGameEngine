@@ -1,6 +1,6 @@
-using CSharpGameEngine.Rendering.Pipeline;
+using AIGameEngine.Engine.Rendering.Pipeline;
 using System.Numerics;
-namespace CSharpGameEngine.Rendering.Backend;
+namespace AIGameEngine.Engine.Rendering.Backend;
 /// <summary>Stage の描画のポート（ADR-0087 §1-3）。L4 が作ったフレーム計画（<see cref="StagePipelinePlan"/>）を実行する。</summary>
 public interface IStageRenderBackend:IDisposable {
     string AdapterDescription { get; }

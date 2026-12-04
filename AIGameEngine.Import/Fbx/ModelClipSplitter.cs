@@ -1,8 +1,8 @@
 using System.Collections.Immutable;
 using System.Numerics;
-using CSharpGameEngine.Content.Models;
-using CSharpGameEngine.Contracts;
-namespace CSharpGameEngine.Import.Fbx;
+using AIGameEngine.Engine.Content.Models;
+using AIGameEngine.Contracts;
+namespace AIGameEngine.Import.Fbx;
 internal static class ModelClipSplitter {
     internal static ModelAnimationClipData Split(ModelAnimationClipData Source,ModelClipRange Range){
         if(!(Source.SourceFramesPerSecond>0f)){ throw new InvalidDataException("MODEL_CLIP_RANGE: source frame rate missing."); }

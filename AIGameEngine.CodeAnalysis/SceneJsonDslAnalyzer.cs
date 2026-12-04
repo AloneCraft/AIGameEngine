@@ -1,12 +1,12 @@
 using System.Collections.Concurrent;
 using System.Collections.Immutable;
 using System.Linq;
-using CSharpGameEngine.SceneAnalysis;
-using CSharpGameEngine.SceneAnalysis.Json;
+using AIGameEngine.SceneModel;
+using AIGameEngine.SceneModel.Json;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Diagnostics;
 using Microsoft.CodeAnalysis.Text;
-namespace CSharpGameEngine.CodeAnalysis;
+namespace AIGameEngine.CodeAnalysis;
 /// <summary>
 /// シーンファイル（<c>Scenes\**\*.json</c>、<see cref="SceneFiles"/>)について、JSON上の行と列でSCENE201-205を報告する（ADR-0070）。
 /// ジェネレーターも出力可能か判断するため同じ<see cref="SceneJsonSceneAnalyzer"/>を実行するが、各問題は一度だけ報告する。

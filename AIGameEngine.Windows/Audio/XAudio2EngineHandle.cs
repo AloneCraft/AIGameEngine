@@ -1,4 +1,4 @@
-namespace CSharpGameEngine.Audio.XAudio2;
+namespace AIGameEngine.Windows.Audio;
 
 /// <summary>
 /// 実行中の XAudio2 エンジン1つと、そのマスターボイスを指す、不透明なハンドル。<c>nint</c> として保存し、生ポインター型は使わない。この構造体と、これを保持するすべての

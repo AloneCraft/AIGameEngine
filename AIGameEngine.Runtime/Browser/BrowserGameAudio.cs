@@ -1,8 +1,8 @@
 using System.Runtime.InteropServices;
 using System.Runtime.InteropServices.JavaScript;
-using CSharpGameEngine.Audio;
+using AIGameEngine.Engine.Core.Audio;
 
-namespace CSharpGameEngine.Runtime.Browser;
+namespace AIGameEngine.Runtime.Browser;
 
 internal sealed partial class BrowserGameAudio {
     private readonly Dictionary<PcmClip,int> Buffers=[];

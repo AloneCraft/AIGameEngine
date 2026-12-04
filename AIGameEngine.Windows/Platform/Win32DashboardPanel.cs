@@ -1,7 +1,7 @@
 using System.Collections.Concurrent;
 using System.Runtime.InteropServices;
 using System.Text;
-namespace CSharpGameEngine.Platform.Windows;
+namespace AIGameEngine.Windows.Platform;
 public sealed record DashboardLine(string Label,string Value);
 public sealed record DashboardBar(string Label,int Value,int Maximum);
 public sealed record DashboardDocument(string Title,string Subtitle,IReadOnlyList<DashboardLine>Lines,IReadOnlyList<DashboardBar>Bars,string Footer,string MachineStatus);

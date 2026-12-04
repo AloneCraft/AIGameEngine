@@ -1,4 +1,4 @@
-namespace CSharpGameEngine.Runtime.Android;
+namespace AIGameEngine.Runtime.Android;
 
 /// <summary>描画コールバックの間隔から、オフスクリーン描画の解像度だけを調整する。</summary>
 internal sealed class AdaptiveRenderResolution {

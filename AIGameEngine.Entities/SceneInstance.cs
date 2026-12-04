@@ -1,4 +1,4 @@
-namespace CSharpGameEngine.Entities;
+namespace AIGameEngine.Entities;
 
 /// <summary>
 /// <c>World</c>上のSceneインスタンスへの軽量ハンドル(ADR-0040)。同じScene定義を何度でも

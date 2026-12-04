@@ -1,10 +1,10 @@
-using CSharpGameEngine.Runtime.Physics;
+using AIGameEngine.Runtime.Physics;
 #if ANDROID
-using CharacterPhysicsProfile=CSharpGameEngine.Runtime.Android.AndroidFrameReport;
+using CharacterPhysicsProfile=AIGameEngine.Runtime.Android.AndroidFrameReport;
 #elif CGE_BROWSER_ECS_PROFILING
-using CharacterPhysicsProfile=CSharpGameEngine.Runtime.Browser.BrowserFrameProfile;
+using CharacterPhysicsProfile=AIGameEngine.Runtime.Browser.BrowserFrameProfile;
 #endif
-namespace CSharpGameEngine.Runtime.Character;
+namespace AIGameEngine.Runtime.Character;
 /// <summary>
 /// 決定的な物理ワールドに対して<see cref="LogicalScalar"/>で実行する、キネマティックなキャラクター移動の固定ティック1回分（ADR-0067）。
 /// 貫通解消による押し戻しで衝突後に滑らせる。サブステップごとの移動をカプセル半径の半分以下に制限し、最も深い接触から押し出して、

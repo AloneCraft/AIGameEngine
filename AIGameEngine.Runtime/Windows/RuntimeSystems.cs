@@ -1,16 +1,20 @@
-using CSharpGameEngine.Rendering.View;
-using CSharpGameEngine.Rendering.Server;
-using CSharpGameEngine.Rendering.Pipeline;
-using CSharpGameEngine.Runtime.Lighting;
-using CSharpGameEngine.Lighting;
-using CSharpGameEngine.Rendering;
+using AIGameEngine.Engine.Rendering.View;
+using AIGameEngine.Engine.Rendering.Server;
+using AIGameEngine.Engine.Rendering.Pipeline;
+using AIGameEngine.Runtime.Lighting;
+using AIGameEngine.Contracts.Lighting;
+using AIGameEngine.Engine.Rendering;
+using AIGameEngine.Numerics;
 using System.Numerics;
-using CSharpGameEngine.Entities;
-using RenderCamera=CSharpGameEngine.Rendering.View.RenderCamera;
-using Camera=CSharpGameEngine.Runtime.Windows.Camera;
-using EcsWorld=CSharpGameEngine.Entities.World;
+using AIGameEngine.Entities;
+using RenderCamera=AIGameEngine.Engine.Rendering.View.RenderCamera;
+using Camera=AIGameEngine.Runtime.Windows.Camera;
+using EcsWorld=AIGameEngine.Entities.World;
+#if CGE_PLATFORM_ANDROID || CGE_PLATFORM_BROWSER
+using AIGameEngine.Runtime.Portable;
+#endif
 
-namespace CSharpGameEngine.Runtime.Windows;
+namespace AIGameEngine.Runtime.Windows;
 
 /// <summary>Transformの位置とローカル+Zを、ライト用のScale非依存なワールド入力へ写像する。</summary>
 internal static class LightTransform {
@@ -98,7 +102,7 @@ internal static class LightValidation {
 // OrbitCameraUpdate、ここで宣言されたシステムの順、アニメーションシステム、SkinnedMeshSync、
 // audio、Presentの順にする。データ依存のないシステム間の辺は、解析後に緩和できる可能性がある。
 [SystemPhase(SystemPhase.Presentation)]
-[RunsAfter(typeof(CSharpGameEngine.Runtime.Character.OrbitCameraUpdate))]
+[RunsAfter(typeof(AIGameEngine.Runtime.Character.OrbitCameraUpdate))]
 internal struct LightShadowValidation:ISystem {
     public void Update(Entity Entity,ref LightShadow Shadow,ref LightShadowRuntime Runtime,ref State State){
         Runtime.InvalidProperty=LightValidation.SceneFailure(Entity,State.World);
@@ -374,11 +378,11 @@ internal struct LevelLoad:ISystem {
         }
     }
     private static FixedTransformResolveStatus ResolveCamera(
-        EngineHost Host,Entity SceneCamera,EcsWorld World,out FixedAffineTransform CameraWorld,out CSharpGameEngine.Contracts.ReferenceFrameId Frame){
+        EngineHost Host,Entity SceneCamera,EcsWorld World,out FixedAffineTransform CameraWorld,out AIGameEngine.Contracts.ReferenceFrameId Frame){
         if(Host.EditorCamera is not { }Editor){
             return RuntimeWorldTransform.TryResolveWorld(SceneCamera,World,out CameraWorld,out Frame);
         }
-        Frame=CSharpGameEngine.Contracts.ReferenceFrameId.Root;
+        Frame=AIGameEngine.Contracts.ReferenceFrameId.Root;
         return FixedAffineTransform.TryFromTransform(Editor.Pose,out CameraWorld) switch {
             FixedTransformStatus.Success=>FixedTransformResolveStatus.Success,
             FixedTransformStatus.NumericOverflow=>FixedTransformResolveStatus.NumericOverflow,
@@ -389,9 +393,9 @@ internal struct LevelLoad:ISystem {
 
 /// <summary>アニメーター実行後、各 SkeletalMesh のパレットをレンダラーに渡す（ADR-0066）。デバイス回復後に現在の姿勢を再生できるよう、毎フレーム送信する。</summary>
 [SystemPhase(SystemPhase.Presentation)]
-[RunsAfter(typeof(CSharpGameEngine.Runtime.Animation.LocomotionAnimation))]
-[RunsAfter(typeof(CSharpGameEngine.Runtime.Character.FootIkUpdate))]
-[RunsAfter(typeof(CSharpGameEngine.Runtime.Character.FirstPersonPoseUpdate))]
+[RunsAfter(typeof(AIGameEngine.Runtime.Animation.LocomotionAnimation))]
+[RunsAfter(typeof(AIGameEngine.Runtime.Character.FootIkUpdate))]
+[RunsAfter(typeof(AIGameEngine.Runtime.Character.FirstPersonPoseUpdate))]
 internal struct SkinnedMeshSync:ISystem {
     public void Update(Entity Entity,ref SkeletalMeshRuntime Runtime,EngineHost Host,ref State State){
         if(Runtime.Palette is not{ }Palette||Host.Renderer is not{ }Renderer||!Host.TryGetSkinnedMeshes(Entity,out var MeshIndices)){
@@ -430,9 +434,9 @@ internal struct CameraOriginSync:ISystem {
             if(State.World.TryGetComponent(Entity,out Parent Hanger)
                 &&RuntimeWorldTransform.TryResolveWorld(Hanger.Value,State.World,out FixedAffineTransform HangerWorld,out var HangerFrame)==FixedTransformResolveStatus.Success){
 #if CGE_PLATFORM_ANDROID
-                if(global::CSharpGameEngine.Runtime.Android.AndroidGameHost.ReportCharacterPosition
-                    &&State.World.TryGetComponent(Hanger.Value,out CSharpGameEngine.Runtime.Character.CharacterMotionState _)){
-                    global::CSharpGameEngine.Runtime.Android.AndroidGameHost.ObserveCharacter(Hanger.Value,HangerFrame,HangerWorld.Logical.Translation);
+                if(global::AIGameEngine.Runtime.Android.AndroidGameHost.ReportCharacterPosition
+                    &&State.World.TryGetComponent(Hanger.Value,out AIGameEngine.Runtime.Character.CharacterMotionState _)){
+                    global::AIGameEngine.Runtime.Android.AndroidGameHost.ObserveCharacter(Hanger.Value,HangerFrame,HangerWorld.Logical.Translation);
                 }
 #endif
                 if(HangerWorld.M41.TryToSingle(out var HangerR)&&HangerWorld.M42.TryToSingle(out var HangerU)&&HangerWorld.M43.TryToSingle(out var HangerF)){
@@ -802,7 +806,7 @@ internal struct TransformSync:ISystem {
 
 [SystemPhase(SystemPhase.Presentation)]
 [RunsAfter(typeof(TransformSync))]
-[RunsBefore(typeof(CSharpGameEngine.Runtime.Animation.SkeletalMeshSetup))]
+[RunsBefore(typeof(AIGameEngine.Runtime.Animation.SkeletalMeshSetup))]
 internal struct EmissiveMeshLightSync:ISystem {
     public void Update(
         Entity Entity,
@@ -876,7 +880,7 @@ internal struct PrimitiveMeshBind:ISystem {
 [SystemPhase(SystemPhase.Presentation)]
 [RunsAfter(typeof(CameraOriginSync))]
 #if CGE_PLATFORM_ANDROID || CGE_PLATFORM_BROWSER
-[RunsAfter(typeof(CSharpGameEngine.Runtime.Animation.SkeletalMeshSetup))]
+[RunsAfter(typeof(AIGameEngine.Runtime.Animation.SkeletalMeshSetup))]
 [RunsAfter(typeof(SkinnedMeshSync))]
 #else
 [RunsBefore(typeof(TransformSync))]

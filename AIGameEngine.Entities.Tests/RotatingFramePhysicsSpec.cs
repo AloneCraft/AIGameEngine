@@ -1,9 +1,9 @@
-using CSharpGameEngine.Contracts;
-using CSharpGameEngine.Runtime.Physics;
-using CSharpGameEngine.World;
+using AIGameEngine.Contracts;
+using AIGameEngine.Runtime.Physics;
+using AIGameEngine.Numerics.World;
 using Xunit.Abstractions;
 
-namespace CSharpGameEngine.Entities.Tests;
+namespace AIGameEngine.Entities.Tests;
 
 public sealed class RotatingFramePhysicsSpec(ITestOutputHelper Output) {
     private static readonly ReferenceFrameId MovingFrame=ReferenceFrameId.Parse("00000000-0000-5000-8000-000000000051");

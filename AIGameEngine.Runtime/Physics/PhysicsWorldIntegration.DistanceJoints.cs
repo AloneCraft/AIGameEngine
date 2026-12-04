@@ -1,8 +1,8 @@
 using System.Runtime.InteropServices;
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Numerics;
+using AIGameEngine.Entities;
+using AIGameEngine.Numerics;
 
-namespace CSharpGameEngine.Runtime.Physics;
+namespace AIGameEngine.Runtime.Physics;
 
 internal sealed partial class PhysicsDomainRuntime {
     private PhysicsDistanceJoint[] CodeDistanceJoints=[];
@@ -23,7 +23,7 @@ internal sealed partial class PhysicsDomainRuntime {
         this.SceneDistanceJointFailureCount=0;
     }
 
-    internal void StageDistanceJoint(Entity Owner,in DistanceJoint Joint,ref CSharpGameEngine.Entities.World World){
+    internal void StageDistanceJoint(Entity Owner,in DistanceJoint Joint,ref AIGameEngine.Entities.World World){
         if(!TryResolveDistanceJointTarget(Owner,Joint,ref World,out var Target)||Owner==Target
             ||!this.SeenEntities.Contains(Owner)||(!this.SeenEntities.Contains(Target)&&!this.ManagedTerrain.Contains(Target))
             ||!ProfileScalarMath.IsFinite(Joint.RestLength)||Joint.RestLength<=0
@@ -36,7 +36,7 @@ internal sealed partial class PhysicsDomainRuntime {
             Joint.LocalOffset,Joint.TargetOffset,Joint.RestLength,Joint.Stabilization));
     }
 
-    private static bool TryResolveDistanceJointTarget(Entity Owner,in DistanceJoint Joint,ref CSharpGameEngine.Entities.World World,out Entity Target){
+    private static bool TryResolveDistanceJointTarget(Entity Owner,in DistanceJoint Joint,ref AIGameEngine.Entities.World World,out Entity Target){
         if(string.IsNullOrEmpty(Joint.TargetNodeId)){return World.TryResolve(Joint.Target,out Target);}
         Target=default;
         return !Joint.Target.IsValid&&Guid.TryParse(Joint.TargetNodeId,out var NodeId)

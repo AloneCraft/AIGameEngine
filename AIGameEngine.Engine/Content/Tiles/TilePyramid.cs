@@ -1,7 +1,7 @@
 using System.Buffers.Binary;
 using System.IO.Compression;
 using System.Text;
-namespace CSharpGameEngine.Content.Tiles;
+namespace AIGameEngine.Engine.Content.Tiles;
 /// <summary>タイルの値の詰め方。</summary>
 public enum TileSampleEncoding:byte {
     /// <summary>32 ビットの浮動小数（標高など）。</summary>

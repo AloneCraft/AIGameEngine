@@ -54,7 +54,7 @@ internal static class TopDownAuthoringProbe {
         if(Paths.Length!=2){throw new InvalidDataException("TopDown の衝突素材がありません。");}
         var (Text,Id)=SceneEditing.AddImportedMesh(Scene,"Collision Mesh Probe",Visual,false,1,2,3);
         var Draft=Scene with{Text=Text};
-        const string ColliderType="CSharpGameEngine.Runtime.Physics.StaticMeshCollider";
+        const string ColliderType="AIGameEngine.Runtime.Physics.StaticMeshCollider";
         if(!SceneEditing.CanSetCollisionMesh(SceneEditing.Inspect(Draft,Id))
             ||SceneEditing.CanSetCollisionMesh(SceneEditing.Inspect(Draft,FloorId))){
             throw new InvalidDataException("衝突メッシュを設定できる Entity の判定が正しくありません。");

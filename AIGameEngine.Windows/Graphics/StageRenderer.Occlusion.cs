@@ -1,10 +1,10 @@
-using CSharpGameEngine.Rendering.Pipeline;
+using AIGameEngine.Engine.Rendering.Pipeline;
 using TerraFX.Interop.DirectX;
-using static CSharpGameEngine.Rendering.Pipeline.StageGpuLayouts;
+using static AIGameEngine.Engine.Rendering.Pipeline.StageGpuLayouts;
 using static TerraFX.Interop.DirectX.D3D12_RESOURCE_STATES;
 using static TerraFX.Interop.DirectX.D3D_PRIMITIVE_TOPOLOGY;
 using static TerraFX.Interop.Windows.Windows;
-namespace CSharpGameEngine.Graphics.D3D12;
+namespace AIGameEngine.Windows.Graphics;
 /// <summary>どの塊の一覧を間接描画するか（M0131 単位 2）。</summary>
 internal enum VirtualGeometryList {
     /// <summary>細かさで選んだすべての塊（影・Lumen・カメラプレビュー、遮蔽を使わない主パス）。</summary>
@@ -98,7 +98,7 @@ public sealed unsafe partial class StageRenderer {
         this.ThrowIfDisposed();
         this.WaitForGpuIdle();
         var Values=this.HiZ!.ReadLevelForTesting(Level);
-        var Sizes=CSharpGameEngine.Rendering.Streaming.HiZPyramid.LevelSizes(this.HiZ.ScreenWidth,this.HiZ.ScreenHeight);
+        var Sizes=AIGameEngine.Engine.Rendering.Streaming.HiZPyramid.LevelSizes(this.HiZ.ScreenWidth,this.HiZ.ScreenHeight);
         return (Values,Sizes[Level].Width,Sizes[Level].Height);
     }
     /// <summary>試験用: 最後に作った Hi-Z の段の数（作っていなければ 0）。</summary>

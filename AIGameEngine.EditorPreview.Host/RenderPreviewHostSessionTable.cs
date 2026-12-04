@@ -1,6 +1,6 @@
-using CSharpGameEngine.Contracts;
+using AIGameEngine.Contracts;
 
-namespace CSharpGameEngine.EditorPreview.Host;
+namespace AIGameEngine.EditorPreview.Host;
 
 public interface IRenderPreviewSession:IDisposable {
     uint DeviceGeneration{get;}

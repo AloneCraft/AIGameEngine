@@ -1,6 +1,6 @@
 using System.Globalization;
-using CSharpGameEngine.Numerics;
-using CSharpGameEngine.Runtime.Windows;
+using AIGameEngine.Numerics;
+using AIGameEngine.Runtime.Windows;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Shapes;

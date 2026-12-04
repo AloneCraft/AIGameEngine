@@ -4,7 +4,7 @@ using static TerraFX.Interop.DirectX.D3D12_HEAP_FLAGS;
 using static TerraFX.Interop.DirectX.D3D12_HEAP_TYPE;
 using static TerraFX.Interop.DirectX.D3D12_RESOURCE_STATES;
 using static TerraFX.Interop.Windows.Windows;
-namespace CSharpGameEngine.Graphics.D3D12;
+namespace AIGameEngine.Windows.Graphics;
 /// <summary>テスト専用の同期コピー。キューがアイドルであることと、テクスチャの現在状態を呼び出し側が保証して、2D テクスチャのサブリソースを1つ（既定は 0、ミップの段も選べる）CPU へコピーする。コピー後、指定状態へ復元する。</summary>
 internal static unsafe class GpuTextureReadback {
     internal static (byte[]Data,int RowPitch,int Width,int Height) Read(GraphicsDevice Device,ID3D12Resource*Texture,D3D12_RESOURCE_STATES RestingState,uint Subresource=0){

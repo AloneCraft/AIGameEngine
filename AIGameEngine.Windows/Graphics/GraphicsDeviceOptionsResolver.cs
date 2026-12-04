@@ -1,4 +1,4 @@
-namespace CSharpGameEngine.Graphics.D3D12;
+namespace AIGameEngine.Windows.Graphics;
 public static class GraphicsDeviceOptionsResolver {
     public const string AdapterEnvironmentVariable="CGE_GRAPHICS_ADAPTER";
     public const string DebugLayerEnvironmentVariable="CGE_D3D12_DEBUG_LAYER";

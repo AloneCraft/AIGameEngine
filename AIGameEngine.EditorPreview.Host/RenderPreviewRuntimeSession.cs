@@ -1,10 +1,10 @@
 using System.Reflection;
 using System.Runtime.Loader;
 using System.Security.Cryptography;
-using CSharpGameEngine.Contracts;
-using CSharpGameEngine.SceneAnalysis.Json;
+using AIGameEngine.Contracts;
+using AIGameEngine.SceneModel.Json;
 
-namespace CSharpGameEngine.EditorPreview.Host;
+namespace AIGameEngine.EditorPreview.Host;
 
 /// <summary>
 /// ADR-0070 B1：プレビューセッションは、ゲーム自身のランタイムを通してビルド済みゲームのワールドを表示する。ゲームアセンブリは独自のアンロード可能コンテキストに読み込むため、その静的データ（コンテンツルート、ランタイムビュー）はこのセッションに属し、次回のビルド時には新しく読み込まれる。ゲームが生成した <c>GeneratedEditorPreviewBridge</c> がワールドをインスタンス化し、Designer のカメラから Scene ビューのサーフェスへ Presentation システムを実行する。
@@ -13,7 +13,7 @@ namespace CSharpGameEngine.EditorPreview.Host;
 /// </para>
 /// </summary>
 public sealed class RenderPreviewRuntimeSession:IRenderPreviewSession {
-    private const string BridgeTypeName="CSharpGameEngine.Generated.GeneratedEditorPreviewBridge";
+    private const string BridgeTypeName="AIGameEngine.Generated.GeneratedEditorPreviewBridge";
     private readonly GameLoadContext Context;
     private readonly MethodInfo RenderMethod;
     private readonly MethodInfo ResizeMethod;
@@ -24,7 +24,7 @@ public sealed class RenderPreviewRuntimeSession:IRenderPreviewSession {
     private readonly Func<string,object>ParseLogicalScalar;
     private readonly MethodInfo OverlayMethod;
     private readonly MethodInfo SelectionMethod;
-    private const string TransformTypeName="CSharpGameEngine.Entities.Transform";
+    private const string TransformTypeName="AIGameEngine.Entities.Transform";
     private Dictionary<string,int>NodeIndexByPath=new(StringComparer.Ordinal){ ["(root)"]=0 };
     /// <summary>最後に適用したドキュメントとそのノードの先行順リスト。ドラッグ時の Transform 上書きの基準となる。</summary>
     private string DocumentText=string.Empty;

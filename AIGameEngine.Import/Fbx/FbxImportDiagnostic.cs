@@ -1,4 +1,4 @@
-namespace CSharpGameEngine.Import.Fbx;
+namespace AIGameEngine.Import.Fbx;
 
 public enum FbxImportDiagnosticSeverity {
     Info,

@@ -32,11 +32,11 @@ public enum ParticleFieldKind{Text,Shape,Integer,Number,Seed}
 /// <c>tests/AuthoringTests/ComponentForms.cs</c> が実行側のソースと照合する。
 /// </summary>
 public static class ComponentForms{
-    public const string LocomotionType="CSharpGameEngine.Runtime.Animation.Locomotion";
-    public const string SkeletalMeshType="CSharpGameEngine.Runtime.Animation.SkeletalMesh";
-    public const string ParticleBurstType="CSharpGameEngine.Runtime.Windows.ParticleBurst";
-    public const string MetaballSurfaceType="CSharpGameEngine.Runtime.Windows.MetaballSurface";
-    public const string MetaballEmitterType="CSharpGameEngine.Runtime.Windows.MetaballEmitter";
+    public const string LocomotionType="AIGameEngine.Runtime.Animation.Locomotion";
+    public const string SkeletalMeshType="AIGameEngine.Runtime.Animation.SkeletalMesh";
+    public const string ParticleBurstType="AIGameEngine.Runtime.Windows.ParticleBurst";
+    public const string MetaballSurfaceType="AIGameEngine.Runtime.Windows.MetaballSurface";
+    public const string MetaballEmitterType="AIGameEngine.Runtime.Windows.MetaballEmitter";
 
     /// <summary><c>Locomotion</c> のクリップ欄。方向の並びは前から時計回り。</summary>
     public static IReadOnlyList<LocomotionSlot> LocomotionSlots{get;}=CreateLocomotionSlots();

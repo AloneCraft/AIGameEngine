@@ -1,6 +1,6 @@
 using System.Numerics;
 
-namespace CSharpGameEngine.Runtime.Windows;
+namespace AIGameEngine.Runtime.Portable;
 
 /// <summary>GPU に送る頂点とインデックスを共有し、受影面の最近接交点をメッシュのローカル座標で求める。</summary>
 internal sealed class PortableReceiverMesh {

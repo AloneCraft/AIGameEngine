@@ -1,9 +1,9 @@
 using System.Buffers.Binary;
 using System.Numerics;
-using CSharpGameEngine.Content;
-using CSharpGameEngine.Contracts;
+using AIGameEngine.Engine.Content;
+using AIGameEngine.Contracts;
 
-namespace CSharpGameEngine.Rendering;
+namespace AIGameEngine.Engine.Rendering;
 
 public readonly record struct RenderMaterialArtifactDefinition(
     Vector4 BaseColorFactor,float RoughnessFactor,float MetallicFactor,

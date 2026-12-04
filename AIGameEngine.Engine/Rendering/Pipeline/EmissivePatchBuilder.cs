@@ -1,5 +1,5 @@
 using System.Numerics;
-namespace CSharpGameEngine.Rendering.Pipeline;
+namespace AIGameEngine.Engine.Rendering.Pipeline;
 /// <summary>発光三角形をオブジェクトあたり最大16個の決定論的な長方形パッチに変換する。クラスタリング前に三角形を法線、位置、面積、元のインデックスの順に並べるため、同じインポート済みメッシュからは常に同じ結果になる。</summary>
 public static class EmissivePatchBuilder {
     private const float MinimumAreaSquareMeters=1e-8f;

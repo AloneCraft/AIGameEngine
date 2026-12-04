@@ -1,7 +1,7 @@
 using System.Collections.Immutable;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Diagnostics;
-namespace CSharpGameEngine.CodeAnalysis;
+namespace AIGameEngine.CodeAnalysis;
 /// <summary>
 /// NAME001（ADR-0099）：利用者が使うエンジンの API の名前は英語（ASCII の英数字と <c>_</c>）だけで書く。
 /// 対象は、外から見える宣言（public・protected の型、メンバー、引数、型引数、列挙値）。ソースのまま利用者のゲームへ入るファイル

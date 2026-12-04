@@ -1,4 +1,4 @@
-namespace CSharpGameEngine.Core;
+namespace AIGameEngine.Engine.Core;
 
 public readonly struct SourceLocation(string?FilePath,int Line,int Column):IEquatable<SourceLocation> {
     public static SourceLocation Unknown { get;}=new(null,0,0);

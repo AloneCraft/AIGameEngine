@@ -1,5 +1,5 @@
-using CSharpGameEngine.Rendering.Pipeline;
-namespace CSharpGameEngine.Rendering.Streaming;
+using AIGameEngine.Engine.Rendering.Pipeline;
+namespace AIGameEngine.Engine.Rendering.Streaming;
 /// <summary>
 /// 仮想ジオメトリのページの出し入れ（ADR-0100 決定 1・3、M0131 単位 4）。メッシュ 1 つの置き場（索引の枠と頂点の区画、<see cref="VirtualGeometrySlotLayout"/>）に、
 /// どのページを置くかを決め、まとまりごとの「準備済み」の印を求める。GPU を使わない。

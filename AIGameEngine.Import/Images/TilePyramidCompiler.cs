@@ -1,5 +1,5 @@
-using CSharpGameEngine.Content.Tiles;
-namespace CSharpGameEngine.Import.Images;
+using AIGameEngine.Engine.Content.Tiles;
+namespace AIGameEngine.Import.Images;
 /// <summary>タイルの階層の作り方の設定。</summary>
 public sealed record TilePyramidCompileOptions {
     public int TileSize { get;init; }=256;

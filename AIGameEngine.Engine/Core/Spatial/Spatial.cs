@@ -1,4 +1,4 @@
-namespace CSharpGameEngine.Spatial.Abstractions;
+namespace AIGameEngine.Engine.Core.Spatial;
 
 /// <summary>
 /// 選択した 1 つの <typeparamref name="TConvention"/> を型で指定するエントリポイント。各メンバーは実行時にプリセットを選択せず、<typeparamref name="TConvention"/> の静的メンバーとしてコンパイル時に解決される。プリセットを 1 つだけ選択済みのゲームプロジェクト (Docs/Specifications/Spatial-RUF.md の「コンパイル時プリセット選択」を参照) は、<c>Spatial&lt;ThatPreset&gt;</c> に処理を転送する独自の非ジェネリックファサード（例：<c>ProjectSpatial</c>）を公開する。そうすれば、アプリケーションコードで <typeparamref name="TConvention"/> 自体を書く必要がない。

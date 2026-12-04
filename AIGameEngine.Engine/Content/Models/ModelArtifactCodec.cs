@@ -2,7 +2,7 @@ using System.Buffers.Binary;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Text.Json.Serialization.Metadata;
-namespace CSharpGameEngine.Content.Models;
+namespace AIGameEngine.Engine.Content.Models;
 /// <summary>L6ランタイムペイロード。エンベロープは引き続きContentArtifactCodecが扱い、Cooking/Importアセンブリは参照しない。</summary>
 public static class ModelArtifactCodec {
     private const uint Magic=0x4d454743;

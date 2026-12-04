@@ -1,10 +1,10 @@
 using System.Collections.Immutable;
 using System.Numerics;
-using CSharpGameEngine.Cooking;
-using CSharpGameEngine.Interchange;
-using CSharpGameEngine.Import.Models;
+using AIGameEngine.Cooking;
+using AIGameEngine.Cooking.Interchange;
+using AIGameEngine.Import.Models;
 using SharpGLTF.Schema2;
-namespace CSharpGameEngine.Import.Gltf;
+namespace AIGameEngine.Import.Gltf;
 public sealed partial class BuiltInGltfImporter:IAssetImporter {
     internal const string Identity="cge.gltf";
     public ImporterDescriptor Descriptor=>new(Identity,3,"glTF 2.0 / VRM 1.0",[".gltf",".glb",".vrm"],100,"CSharpGameEngine",ImporterIsolation.PerImport,ImporterDeterminism.Deterministic,

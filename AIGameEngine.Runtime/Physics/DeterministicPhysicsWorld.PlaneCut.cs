@@ -1,6 +1,6 @@
-using CSharpGameEngine.Entities;
+using AIGameEngine.Entities;
 
-namespace CSharpGameEngine.Runtime.Physics;
+namespace AIGameEngine.Runtime.Physics;
 
 public sealed partial class DeterministicPhysicsWorld {
     internal sealed record PreparedBodyCut(PlaneCutResult Geometry,PhysicsBodyDescription Negative,PhysicsBodyDescription Positive,

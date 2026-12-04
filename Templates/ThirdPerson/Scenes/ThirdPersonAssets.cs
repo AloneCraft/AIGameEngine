@@ -1,4 +1,4 @@
-using CSharpGameEngine.Authoring;
+using AIGameEngine.Engine.Core.Authoring;
 namespace CgeThirdPerson.Scenes;
 /// <summary>UE5.0 ThirdPersonステージとキャラクターの描画資産のカタログ。</summary>
 [SceneAssets]

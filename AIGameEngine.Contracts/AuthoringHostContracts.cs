@@ -1,4 +1,4 @@
-namespace CSharpGameEngine.Contracts;
+namespace AIGameEngine.Contracts;
 
 public static class AuthoringHostProtocol {
     public const int CurrentVersion=1;

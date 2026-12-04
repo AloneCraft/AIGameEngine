@@ -1,5 +1,5 @@
 using AIGameEngine.Authoring;
-using CSharpGameEngine.Import.Gltf;
+using AIGameEngine.Import.Gltf;
 using System.Diagnostics;
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;

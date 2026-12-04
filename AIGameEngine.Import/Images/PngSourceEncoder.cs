@@ -1,10 +1,10 @@
 using System.Buffers.Binary;
 using System.IO.Compression;
-namespace CSharpGameEngine.Import.Images;
+namespace AIGameEngine.Import.Images;
 /// <summary>圧縮されていない埋め込み FBX テクセルの決定論的なソース表現。</summary>
 internal static class PngSourceEncoder {
     internal static byte[]Encode(int Width,int Height,byte[]Pixels){
-        CSharpGameEngine.Content.ImageArtifactCodec.ValidateSize(Width,Height);
+        AIGameEngine.Engine.Content.ImageArtifactCodec.ValidateSize(Width,Height);
         if(Pixels.Length!=checked(Width*Height*4)){ throw new InvalidDataException("Invalid embedded RGBA image."); }
         using var Result=new MemoryStream();Result.Write(new byte[]{137,80,78,71,13,10,26,10});
         void Chunk(string Type,byte[]Data){

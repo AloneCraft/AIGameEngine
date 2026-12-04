@@ -1,7 +1,7 @@
 using System;
 using System.Globalization;
 using System.Numerics;
-namespace CSharpGameEngine.SceneAnalysis.Json;
+namespace AIGameEngine.SceneModel.Json;
 /// <summary>
 /// 固定小数点の値を 10 進の入力から正確に作る計算（Roslyn に依存しない）。生成器（<see cref="SceneJsonFixedValue"/>）と、エディターの
 /// プレビューの実行時の読み手（<c>SceneJsonRuntimeValues</c>）が同じこのコードを使うので、回転数の角度から作る値が両者で一致する
@@ -10,11 +10,11 @@ namespace CSharpGameEngine.SceneAnalysis.Json;
 internal static class SceneJsonFixedAngles {
     private const string PiDigits="31415926535897932384626433832795028841971693993751058209749445923078164062862089986280";
 #if CGE_NUMERIC_ADAPTER
-    [CSharpGameEngine.Contracts.ExternalNumericAdapter]
+    [AIGameEngine.Contracts.ExternalNumericAdapter]
 #endif
     internal static BigInteger PiNumerator=>BigInteger.Parse(PiDigits,CultureInfo.InvariantCulture);
 #if CGE_NUMERIC_ADAPTER
-    [CSharpGameEngine.Contracts.ExternalNumericAdapter]
+    [AIGameEngine.Contracts.ExternalNumericAdapter]
 #endif
     internal static BigInteger PiDenominator=>BigInteger.Pow(10,PiDigits.Length-1);
     /// <summary>総ビット数と小数部のビット数が、固定小数点の数値設定として有効かどうか。</summary>
@@ -24,7 +24,7 @@ internal static class SceneJsonFixedAngles {
     /// 最も近い値へ偶数丸めし、その値を正確に表す 10 進表記にする。範囲外や数値でない入力は false。
     /// </summary>
 #if CGE_NUMERIC_ADAPTER
-    [CSharpGameEngine.Contracts.ExternalNumericAdapter]
+    [AIGameEngine.Contracts.ExternalNumericAdapter]
 #endif
     internal static bool TryTurnsToFixedText(string Text,SceneAngleUnit Unit,int Bits,int Fraction,out string FixedTextValue){
         FixedTextValue=string.Empty;
@@ -37,7 +37,7 @@ internal static class SceneJsonFixedAngles {
         return true;
     }
 #if CGE_NUMERIC_ADAPTER
-    [CSharpGameEngine.Contracts.ExternalNumericAdapter]
+    [AIGameEngine.Contracts.ExternalNumericAdapter]
 #endif
     internal static bool TryRational(string Text,out BigInteger Numerator,out BigInteger Denominator){
         Numerator=BigInteger.Zero;Denominator=BigInteger.One;
@@ -61,7 +61,7 @@ internal static class SceneJsonFixedAngles {
         return true;
     }
 #if CGE_NUMERIC_ADAPTER
-    [CSharpGameEngine.Contracts.ExternalNumericAdapter]
+    [AIGameEngine.Contracts.ExternalNumericAdapter]
 #endif
     internal static BigInteger Round(BigInteger Numerator,BigInteger Denominator){
         var Negative=Numerator.Sign<0;
@@ -70,18 +70,18 @@ internal static class SceneJsonFixedAngles {
         return Negative?-Quotient:Quotient;
     }
 #if CGE_NUMERIC_ADAPTER
-    [CSharpGameEngine.Contracts.ExternalNumericAdapter]
+    [AIGameEngine.Contracts.ExternalNumericAdapter]
 #endif
     internal static bool InRange(BigInteger Raw,int Bits){
         var Limit=BigInteger.One<<(Bits-1);
         return Raw>=-Limit&&Raw<Limit;
     }
 #if CGE_NUMERIC_ADAPTER
-    [CSharpGameEngine.Contracts.ExternalNumericAdapter]
+    [AIGameEngine.Contracts.ExternalNumericAdapter]
 #endif
     internal static string FixedText(BigInteger Raw,int Fraction)=>DecimalText(Raw*BigInteger.Pow(5,Fraction),Fraction);
 #if CGE_NUMERIC_ADAPTER
-    [CSharpGameEngine.Contracts.ExternalNumericAdapter]
+    [AIGameEngine.Contracts.ExternalNumericAdapter]
 #endif
     internal static string DecimalText(BigInteger Value,int Scale){
         if(Value.IsZero){ return "0"; }

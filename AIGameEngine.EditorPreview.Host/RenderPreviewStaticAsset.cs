@@ -1,7 +1,7 @@
-using CSharpGameEngine.Contracts;
-using CSharpGameEngine.Rendering;
-using CSharpGameEngine.Runtime.Windows;
-namespace CSharpGameEngine.EditorPreview.Host;
+using AIGameEngine.Contracts;
+using AIGameEngine.Engine.Rendering;
+using AIGameEngine.Runtime.Windows;
+namespace AIGameEngine.EditorPreview.Host;
 /// <summary>生成済みモデルの CPU データを保持し、床の変更時にも再配置する。</summary>
 internal sealed class RenderPreviewStaticAsset {
     private readonly string PathValue;

@@ -1,7 +1,7 @@
 using System.Numerics;
-using CSharpGameEngine.Runtime.Windows;
+using AIGameEngine.Runtime.Portable;
 
-namespace CSharpGameEngine.Runtime.Android;
+namespace AIGameEngine.Runtime.Android;
 
 internal sealed record AndroidIndexedMesh(float[] Vertices,short[]? Indices16,int[]? Indices32,
     DirectionalShadowProjection.MeshBounds Bounds) {

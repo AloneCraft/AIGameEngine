@@ -1,7 +1,7 @@
 #if CGE_PLATFORM_BROWSER
 using System.Runtime.InteropServices;
 
-namespace CSharpGameEngine.Runtime.Windows;
+namespace AIGameEngine.Runtime.Portable;
 
 /// <summary>ボリューム中心を原点にした天空遮蔽アセットを、一度だけ検証して GPU 用の値列にする。</summary>
 internal sealed class PortableSurfaceSkyOcclusion {

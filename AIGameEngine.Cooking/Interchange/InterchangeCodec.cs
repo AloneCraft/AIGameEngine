@@ -2,7 +2,7 @@ using System.Buffers.Binary;
 using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.Json.Serialization;
-namespace CSharpGameEngine.Interchange;
+namespace AIGameEngine.Cooking.Interchange;
 /// <summary>CGEX v2：リトルエンディアンのスカラーペイロード、長さ上限、SHA-256を使用する。文書スキーマは1のまま。</summary>
 public static class InterchangeCodec {
     private const uint Magic=0x58454743;
@@ -42,7 +42,7 @@ public static class InterchangeCodec {
             if(Input.Position!=Input.Length){ throw new InvalidDataException("Trailing interchange payload bytes."); }
             var Document=JsonSerializer.Deserialize<InterchangeDocument>(Json.GetBuffer().AsSpan(0,checked((int)Json.Length)),Options)??throw new InvalidDataException("Missing interchange document.");
             var StructuralErrors=InterchangeValidator.Validate(Document);
-            if(StructuralErrors.Any(Error=>Error.Severity==CSharpGameEngine.Cooking.ImportSeverity.Error)){ throw new InvalidDataException("Invalid interchange structure: "+StructuralErrors[0].Message); }
+            if(StructuralErrors.Any(Error=>Error.Severity==AIGameEngine.Cooking.ImportSeverity.Error)){ throw new InvalidDataException("Invalid interchange structure: "+StructuralErrors[0].Message); }
             if(!Bytes.SequenceEqual(Write(Document,MaximumBytes))){ throw new InvalidDataException("Noncanonical interchange document."); }
             return Document;
         } catch(Exception Error) when(Error is JsonException or EndOfStreamException or ArgumentException or OverflowException or NullReferenceException or InvalidOperationException or IndexOutOfRangeException){ throw new InvalidDataException("Invalid interchange payload.",Error); }

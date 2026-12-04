@@ -1,9 +1,9 @@
-using CSharpGameEngine.Rendering;
+using AIGameEngine.Engine.Rendering;
 using TerraFX.Interop.DirectX;
 using TerraFX.Interop.Windows;
 using static TerraFX.Interop.DirectX.D3D12_RESOURCE_STATES;
 using static TerraFX.Interop.DirectX.D3D12_TEXTURE_COPY_TYPE;
-namespace CSharpGameEngine.Graphics.D3D12;
+namespace AIGameEngine.Windows.Graphics;
 /// <summary>
 /// アップロードの輪と、捨てるのを遅らせる仕組み（ADR-0100 決定 1、M0129 単位 5）。テクスチャを足すときは、送る命令をその場で実行して GPU を待つのではなく、
 /// 次のフレームの最初（<c>SceneUpload</c>）に記録する。送るのに使った一時の置き場や、広げる前の材質の表・記述子の置き場は、それを使ったかもしれない

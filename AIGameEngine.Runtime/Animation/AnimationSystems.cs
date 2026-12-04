@@ -1,6 +1,6 @@
 using System.Numerics;
-using CSharpGameEngine.Entities;
-namespace CSharpGameEngine.Runtime.Animation;
+using AIGameEngine.Entities;
+namespace AIGameEngine.Runtime.Animation;
 /// <summary>各 SkeletalMesh のスケルトンを読み込み、モデルが指定した初期姿勢のスキニング行列を作る。</summary>
 [SystemPhase(SystemPhase.Presentation)]
 internal struct SkeletalMeshSetup:ISystem {

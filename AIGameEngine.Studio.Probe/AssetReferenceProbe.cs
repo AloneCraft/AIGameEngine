@@ -13,7 +13,7 @@ using Microsoft.UI.Xaml.Controls.Primitives;
 internal sealed class AssetReferenceProbe(WorkspaceOptions Options,string Game,string SourcePath,bool Reopen=false):Application {
     internal const string GameName="Asset Reference Probe";
     private const string ScenePath="Scenes/Lvl_FirstPerson.json";
-    private const string MeshType="CSharpGameEngine.Runtime.Windows.StaticMesh";
+    private const string MeshType="AIGameEngine.Runtime.Windows.StaticMesh";
     private Window? Window;
 
     internal static void WriteMeshes(string PathName,params string[] Names)=>WriteMeshes(PathName,1f,Names);
@@ -105,7 +105,7 @@ internal sealed class AssetReferenceProbe(WorkspaceOptions Options,string Game,s
                 (string Mesh,decimal Right) Placement(Document Scene,string Id){
                     var Components=SceneEditing.Inspect(Scene,Id)["components"]!.AsArray();
                     var Mesh=(string)Components.Single(Component=>(string?)Component!["type"]==MeshType)!["members"]!["AssetPath"]!;
-                    var Right=(decimal)Components.Single(Component=>(string?)Component!["type"]=="CSharpGameEngine.Entities.Transform")!
+                    var Right=(decimal)Components.Single(Component=>(string?)Component!["type"]=="AIGameEngine.Entities.Transform")!
                         ["members"]!["Position"]!["R"]!;
                     return (Mesh,Right);
                 }

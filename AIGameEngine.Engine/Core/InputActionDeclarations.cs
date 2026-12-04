@@ -1,4 +1,4 @@
-namespace CSharpGameEngine.Input;
+namespace AIGameEngine.Engine.Core;
 /// <summary>
 /// 入力を構造体で宣言する(ADR-0077)。メンバーは<see cref="Stick"/>・<see cref="Look"/>・<see cref="Button"/>・<see cref="Axis"/>(1軸のアナログ値。M0108)で、
 /// 割り当ては<see cref="KeysAttribute"/>・<see cref="GamepadAttribute"/>・<see cref="MouseAttribute"/>で書く。

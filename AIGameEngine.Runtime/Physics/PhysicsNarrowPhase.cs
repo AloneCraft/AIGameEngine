@@ -1,7 +1,7 @@
-using CSharpGameEngine.Numerics;
-using Fixed128=CSharpGameEngine.Numerics.FixedScalar<CSharpGameEngine.Numerics.Q64_64>;
+using AIGameEngine.Numerics;
+using Fixed128=AIGameEngine.Numerics.FixedScalar<AIGameEngine.Numerics.Q64_64>;
 
-namespace CSharpGameEngine.Runtime.Physics;
+namespace AIGameEngine.Runtime.Physics;
 
 internal readonly record struct PhysicsCollisionShape(
     Collider Collider,Logical.Vector3 Position,LogicalQuaternion Rotation,PhysicsShapeAsset? Asset);

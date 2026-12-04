@@ -1,4 +1,4 @@
-using CSharpGameEngine.Numerics;
+using AIGameEngine.Numerics;
 using Xunit;
 
 public sealed class CoordinateConversionSpec {

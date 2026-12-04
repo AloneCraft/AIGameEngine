@@ -1,5 +1,5 @@
 using System.Numerics;
-namespace CSharpGameEngine.Rendering.View;
+namespace AIGameEngine.Engine.Rendering.View;
 /// <summary>L5 投影方針。ビューの投影に対応する対数深度を選ぶ。</summary>
 public static class RenderViewPolicy {
     public static RenderViewSource FromCameraSource(in RenderCamera Camera,float AspectRatioOverride=0f)=>

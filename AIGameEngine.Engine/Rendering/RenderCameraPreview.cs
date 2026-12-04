@@ -1,6 +1,6 @@
 using System.Numerics;
 
-namespace CSharpGameEngine.Rendering;
+namespace AIGameEngine.Engine.Rendering;
 
 /// <summary>
 /// プレゼンテーション面に埋め込む、カメラ相対のサムネイル描画パス1つ。矩形は面の左上を原点としたピクセル座標で指定し、プロバイダーが現在の面の範囲にクリップする。除外対象は任意で、サムネイルに限り作成元

@@ -1,12 +1,14 @@
 using System.Numerics;
 using System.Runtime.InteropServices;
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Rendering;
+using AIGameEngine.Entities;
+using AIGameEngine.Engine.Rendering;
+using AIGameEngine.Engine.Rendering.Fonts;
+using AIGameEngine.Numerics;
 #if !CGE_PLATFORM_ANDROID && !CGE_PLATFORM_BROWSER
-using CSharpGameEngine.Graphics.D3D12;
+using AIGameEngine.Windows.Graphics;
 #endif
 
-namespace CSharpGameEngine.Runtime.Windows;
+namespace AIGameEngine.Runtime.Windows;
 
 /// <summary>スクリーン上（またはボックス内）で点を配置する場所。四隅、辺の中点、中央を指定できる。UMG のアンカーと配置と同様に、要素の <c>Pivot</c> を画面の <c>Anchor</c> にオフセットを加えた位置へ置く。</summary>
 public enum ScreenAnchor:byte {

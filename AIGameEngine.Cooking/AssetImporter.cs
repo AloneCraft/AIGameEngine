@@ -1,7 +1,7 @@
 using System.Collections.Immutable;
-using CSharpGameEngine.Contracts;
-using CSharpGameEngine.Interchange;
-namespace CSharpGameEngine.Cooking;
+using AIGameEngine.Contracts;
+using AIGameEngine.Cooking.Interchange;
+namespace AIGameEngine.Cooking;
 public interface IAssetImporter {
     ImporterDescriptor Descriptor{get;}
     ImportSniffResult Sniff(ImportSniffRequest Request);

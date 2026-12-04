@@ -6,7 +6,7 @@
     <SharedGUID>{37707867-1453-44b9-bd3d-bf54cd7ffcae}</SharedGUID>
   </PropertyGroup>
   <PropertyGroup Label="Configuration">
-    <Import_RootNamespace>CSharpGameEngine.Runtime</Import_RootNamespace>
+    <Import_RootNamespace>AIGameEngine.Runtime</Import_RootNamespace>
   </PropertyGroup>
   <!-- ゲームにソースのまま取り込む実行時の部品。ファイルは部品ごとのフォルダーに置き、名前空間は CSharpGameEngine.Runtime.<部品> のまま。 -->
   <!-- Simulation は、確かめ用の場面(stages)、Entities の試験、速さの計測からも単独で使う。 -->
@@ -16,15 +16,16 @@
     <Compile Include="$(MSBuildThisFileDirectory)Physics/SphereContacts.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Physics/CentralImpact.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Physics/DistanceConstraint.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)Physics/LinearBodyMotion.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)Physics/AngularBodyMotion.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Components/Physics/LinearBodyMotion.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Components/Physics/AngularBodyMotion.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Physics/OrbitalGravity.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Physics/OrbitalTimeline.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Physics/OrbitalTimelineCheckpoint.cs" />
   </ItemGroup>
   <!-- 残りは物理・アニメーション・キャラクター・光・Windows の画面と音。CgeRuntimeSimulationOnly が true のプロジェクトには入れない。 -->
   <ItemGroup Condition="'$(CgeRuntimeSimulationOnly)' != 'true'">
-    <Compile Include="$(MSBuildThisFileDirectory)Input/InputContext.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Components/Input/InputContext.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Input/ApplyWorldInputContexts.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Input/InputBindingSettings.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Physics/PhysicsComponents.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Physics/PhysicsContracts.cs" />
@@ -63,7 +64,7 @@
     <Compile Include="$(MSBuildThisFileDirectory)Animation/SkeletalAssetCache.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Animation/Skeleton.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Animation/HumanoidRetargeting.cs" />
-    <Using Include="CSharpGameEngine.Runtime.Animation" />
+    <Using Include="AIGameEngine.Runtime.Animation" />
     <Compile Include="$(MSBuildThisFileDirectory)Character/CharacterComponents.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Character/CharacterEvents.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Character/CharacterMotor.cs" />
@@ -73,7 +74,7 @@
     <Compile Include="$(MSBuildThisFileDirectory)Character/PlayerCamera.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Character/PlayerCameraComponents.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Character/Respawn.cs" />
-    <Using Include="CSharpGameEngine.Runtime.Character" />
+    <Using Include="AIGameEngine.Runtime.Character" />
     <None Include="$(MSBuildThisFileDirectory)Lighting/Assets/Editor/ComponentIcons/DirectionalLight.svg" />
     <None Include="$(MSBuildThisFileDirectory)Lighting/Assets/Editor/ComponentIcons/PointLight.svg" />
     <None Include="$(MSBuildThisFileDirectory)Lighting/Assets/Editor/ComponentIcons/SpotLight.svg" />
@@ -89,9 +90,12 @@
     <None Include="$(MSBuildThisFileDirectory)Lighting/Assets/Editor/ComponentIcons/GlobalDistanceField.svg" />
     <Compile Include="$(MSBuildThisFileDirectory)Lighting/LightComponents.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Lighting/EnvironmentComponents.cs" />
-    <Using Include="CSharpGameEngine.Runtime.Lighting" />
-    <Using Include="CSharpGameEngine.Lighting" />
+    <Using Include="AIGameEngine.Runtime.Lighting" />
+    <Using Include="AIGameEngine.Contracts.Lighting" />
     <Compile Include="$(MSBuildThisFileDirectory)Windows/EngineHost.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Windows/StaticMesh.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Windows/MeshMobility.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Windows/FixedTransform.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Windows/Camera.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Windows/PrimitiveMesh.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Windows/Metaball.cs" />
@@ -100,7 +104,7 @@
     <Compile Include="$(MSBuildThisFileDirectory)Windows/Audio.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Windows/Picking.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Windows/Hud.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)Windows/DoorInteraction.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Components/Gameplay/DoorInteraction.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Windows/ScreenUi.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Windows/RuntimeComponents.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Windows/FirstPersonView.cs" />

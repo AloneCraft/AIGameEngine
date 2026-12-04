@@ -1,6 +1,6 @@
 using System.Numerics;
 
-namespace CSharpGameEngine.Rendering;
+namespace AIGameEngine.Engine.Rendering;
 
 /// <summary>シーン編集と軽量描画向けの、レイリー散乱による背景と環境光色の近似。</summary>
 public static class PreviewAtmosphere {

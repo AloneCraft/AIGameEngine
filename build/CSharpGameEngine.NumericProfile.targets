@@ -14,7 +14,7 @@
     <PropertyGroup>
       <DefineConstants Condition="$(CgeFractionalBits) &lt; 32 or $(CgeFractionalBits) &gt; $([MSBuild]::Subtract($(CgeFixedBits),4))">$(DefineConstants);CGE_FIXED_EXTENDED_MATH</DefineConstants>
       <_CgeNumericProfileFile>$(IntermediateOutputPath)NumericBuildProfile.g.cs</_CgeNumericProfileFile>
-      <_CgeNumericProfileSource>namespace CSharpGameEngine.Numerics%3B internal static class NumericBuildProfile { internal const int TotalBits = $(CgeFixedBits)%3B internal const int FractionalBits = $(CgeFractionalBits)%3B }</_CgeNumericProfileSource>
+      <_CgeNumericProfileSource>namespace AIGameEngine.Numerics%3B internal static class NumericBuildProfile { internal const int TotalBits = $(CgeFixedBits)%3B internal const int FractionalBits = $(CgeFractionalBits)%3B }</_CgeNumericProfileSource>
     </PropertyGroup>
     <WriteLinesToFile File="$(_CgeNumericProfileFile)" Lines="$(_CgeNumericProfileSource)" Overwrite="true" WriteOnlyWhenDifferent="true" Encoding="UTF-8" />
     <ItemGroup>

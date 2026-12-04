@@ -1,6 +1,6 @@
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Numerics;
-namespace CSharpGameEngine.Runtime.Windows;
+using AIGameEngine.Entities;
+using AIGameEngine.Numerics;
+namespace AIGameEngine.Runtime.Windows;
 /// <summary>
 /// 短時間だけ存在するメッシュのバースト（ADR-0078/M0105）。一度だけ使うUnrealテンプレートのNiagaraシステム
 ///（例：<c>FX_Cursor_Success</c>。1回、1個、寿命0.7秒、白色）に相当する。

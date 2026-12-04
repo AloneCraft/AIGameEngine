@@ -1,4 +1,4 @@
-namespace CSharpGameEngine.Runtime.Physics;
+namespace AIGameEngine.Runtime.Physics;
 /// <summary>
 /// プロセスが読み込んだ調理済み事前破砕アセット（ADR-0078/M0113）。完全なパスで管理し、アセットは不変なので破壊プラグインとレンダラーで共有する。ファイルの長さまたは更新時刻が変わると再読み
 /// 込みする。<see cref="Register"/> はメモリ上で作成したアセットをパスに登録する（テストとプレビュー用）。<see cref="Forget"/> が呼ばれるまではファイルより優先

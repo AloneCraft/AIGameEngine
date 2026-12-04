@@ -1,5 +1,5 @@
 using System.Text.Json;
-namespace CSharpGameEngine.ContentCompiler;
+namespace AIGameEngine.Cge.Content;
 internal static class ModelProjectCommands {
     internal static async Task<int>RunAsync(string[]Arguments,CancellationToken CancellationToken){
         try {

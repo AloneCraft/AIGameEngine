@@ -8,7 +8,7 @@ using static TerraFX.Interop.DirectX.DXC;
 using static TerraFX.Interop.DirectX.DXC_OUT_KIND;
 using static TerraFX.Interop.Windows.Windows;
 
-namespace CSharpGameEngine.Compiler.Hlsl;
+namespace AIGameEngine.Cge.ShaderGraph.Hlsl;
 
 /// <summary>DXC (DirectXShaderCompiler) で、単一の HLSL エントリポイントを DXIL バイトコードにコンパイルする。</summary>
 [System.Runtime.Versioning.SupportedOSPlatform("windows6.1")]

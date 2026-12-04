@@ -1,6 +1,6 @@
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Lighting;
-namespace CSharpGameEngine.Runtime.Lighting;
+using AIGameEngine.Entities;
+using AIGameEngine.Contracts.Lighting;
+namespace AIGameEngine.Runtime.Lighting;
 [SceneComponentOrder(SceneComponentCategory.LightingEnvironment,10)]
 [SceneComponentIcon("Assets/Editor/ComponentIcons/DirectionalLight.svg")]
 public struct DirectionalLight() {

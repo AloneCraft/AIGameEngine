@@ -5,14 +5,14 @@ using System.Globalization;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization.Metadata;
-namespace CSharpGameEngine.Interchange;
+namespace AIGameEngine.Cooking.Interchange;
 /// <summary>固定スキーマのバイナリープロジェクション。JSONはメモリ上のレコード構築用アダプターとしてのみ使用し、通信形式には使わない。</summary>
 internal static class InterchangeBinaryPayload {
     private static readonly UTF8Encoding Utf8=new(false,true);
     private static readonly JsonSerializerOptions ShapeOptions=new() { IncludeFields=true,IgnoreReadOnlyProperties=true,TypeInfoResolver=new DefaultJsonTypeInfoResolver() };
     private static readonly ConcurrentDictionary<Type,JsonPropertyInfo[]>Members=new();
     private static JsonPropertyInfo[]Shape(Type Type)=>Members.GetOrAdd(Type,Type=>{
-        if(Type.Namespace!="CSharpGameEngine.Interchange"&&Type!=typeof(System.Numerics.Vector2)&&Type!=typeof(System.Numerics.Vector3)&&Type!=typeof(System.Numerics.Vector4)&&Type!=typeof(System.Numerics.Quaternion)&&Type!=typeof(System.Numerics.Matrix4x4)){
+        if(Type.Namespace!="AIGameEngine.Cooking.Interchange"&&Type!=typeof(System.Numerics.Vector2)&&Type!=typeof(System.Numerics.Vector3)&&Type!=typeof(System.Numerics.Vector4)&&Type!=typeof(System.Numerics.Quaternion)&&Type!=typeof(System.Numerics.Matrix4x4)){
             throw new InvalidDataException($"Unsupported interchange scalar or record: {Type.FullName}.");
         }
         var Properties=ShapeOptions.GetTypeInfo(Type).Properties.Where(Property=>Property.Get is not null&&Property.Set is not null);

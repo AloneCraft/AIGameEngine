@@ -1,5 +1,5 @@
 using System.Text;
-namespace CSharpGameEngine.Content;
+namespace AIGameEngine.Engine.Content;
 public sealed record ImageData(int Width,int Height,string MediaType,byte[]EncodedBytes);
 public sealed record TextureMipData(int Width,int Height,byte[]Pixels);
 public sealed record TextureOutputData(bool Srgb,TextureMipData[]Levels);

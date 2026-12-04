@@ -1,7 +1,7 @@
 using System.Collections.Immutable;
-using CSharpGameEngine.Content;
-using CSharpGameEngine.Contracts;
-namespace CSharpGameEngine.World;
+using AIGameEngine.Engine.Content;
+using AIGameEngine.Contracts;
+namespace AIGameEngine.Numerics.World;
 public readonly record struct WorldCellStreamingBudget(int MaximumActiveCells,int MaximumNewCells,int MaximumConcurrentLoads=4) {
     public static WorldCellStreamingBudget Unlimited=>new(int.MaxValue,int.MaxValue,8);
     public bool IsValid=>this.MaximumActiveCells>=0&&this.MaximumNewCells>=0&&this.MaximumConcurrentLoads>0;

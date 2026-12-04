@@ -1,4 +1,4 @@
-namespace CSharpGameEngine.Rendering.Pipeline;
+namespace AIGameEngine.Engine.Rendering.Pipeline;
 /// <summary>
 /// Stage の 1 フレームのパス（ADR-0087 §1-4）。L0 の実行器は <see cref="StagePipelinePlan.Passes"/> の順に記録する。
 /// 各パスの中の「準備ができていなければ何もしない」判定（Lumen が使えるか、スキニングするメッシュがあるかなど）は実行器が持つ。

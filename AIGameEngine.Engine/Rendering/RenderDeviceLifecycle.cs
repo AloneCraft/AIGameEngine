@@ -1,7 +1,7 @@
 using System.Collections.ObjectModel;
-using CSharpGameEngine.Contracts;
+using AIGameEngine.Contracts;
 
-namespace CSharpGameEngine.Rendering;
+namespace AIGameEngine.Engine.Rendering;
 
 public enum RenderDeviceState:byte {
     Ready,

@@ -1,11 +1,11 @@
 using System.Buffers.Binary;
 using System.Security.Cryptography;
 using System.Text.Json;
-using CSharpGameEngine.Content;
-using CSharpGameEngine.Content.Models;
+using AIGameEngine.Engine.Content;
+using AIGameEngine.Engine.Content.Models;
 using MeshPoint = (float X,float Y,float Z);
 
-namespace CSharpGameEngine.ContentCompiler;
+namespace AIGameEngine.Cge.Content;
 
 internal static class MeshReplacementVerification {
     internal const string Usage="verify-mesh-replacement <windows-publish-dir> <source-uri> <before-mesh.cgea> <expected-mesh.cgea> <before-source-file> [more-before-source-files...]";

@@ -1,7 +1,8 @@
 using System.Numerics;
-using CSharpGameEngine.Rendering;
-using CSharpGameEngine.Runtime.Android;
-using CSharpGameEngine.Runtime.Windows;
+using AIGameEngine.Engine.Rendering;
+using AIGameEngine.Numerics;
+using AIGameEngine.Runtime.Android;
+using AIGameEngine.Runtime.Portable;
 
 public sealed class AndroidSkinMeshTests {
     [Fact]

@@ -1,7 +1,7 @@
 using System.Numerics;
-using CSharpGameEngine.Core;
+using AIGameEngine.Contracts;
 
-namespace CSharpGameEngine.Rendering;
+namespace AIGameEngine.Engine.Rendering;
 
 public readonly struct RenderMeshId(StableId Value):IEquatable<RenderMeshId>,IComparable<RenderMeshId> {
     public StableId Value{get;}=Value;

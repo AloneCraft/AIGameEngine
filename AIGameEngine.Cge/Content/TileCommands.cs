@@ -1,7 +1,7 @@
 using System.Globalization;
-using CSharpGameEngine.Content.Tiles;
-using CSharpGameEngine.Import.Images;
-namespace CSharpGameEngine.ContentCompiler;
+using AIGameEngine.Engine.Content.Tiles;
+using AIGameEngine.Import.Images;
+namespace AIGameEngine.Cge.Content;
 /// <summary>
 /// <c>Cge content compile-tiles</c>（ADR-0100 決定 7、M0134）。大きな画像（TIFF、PDS の IMG、ラベルの無い生の画像）を、少しずつ読んでタイルの階層にする。
 /// </summary>

@@ -1,6 +1,7 @@
-namespace CSharpGameEngine.Audio.XAudio2;
+using AIGameEngine.Engine.Core.Audio;
+namespace AIGameEngine.Windows.Audio;
 
-using CSharpGameEngine.Contracts;
+using AIGameEngine.Contracts;
 
 public enum AudioDeviceState:byte {
     Unavailable,
@@ -19,7 +20,7 @@ public enum AudioBackendMode:byte {
 
 public readonly record struct AudioDeviceSnapshot(
     AudioDeviceState State,AudioBackendMode Mode,uint Generation,string?LastFailure,
-    global::CSharpGameEngine.Audio.AudioVoiceRecoveryReport LastRecovery);
+    global::AIGameEngine.Engine.Core.Audio.AudioVoiceRecoveryReport LastRecovery);
 
 /// <summary>1つの XAudio2 エンジン世代だけを所有する。回復処理は明示的に行う。作成に失敗しても Ready を装わず、無音フォールバックがネイティブハンドルを所有することもない。</summary>
 public sealed class AudioDeviceServer:IDisposable {
@@ -36,8 +37,8 @@ public sealed class AudioDeviceServer:IDisposable {
             AllowSilentFallback){
     }
 
-    public global::CSharpGameEngine.Audio.AudioMixer Mixer { get; }=new(
-        global::CSharpGameEngine.Audio.AudioMixFormat.Default);
+    public global::AIGameEngine.Engine.Core.Audio.AudioMixer Mixer { get; }=new(
+        global::AIGameEngine.Engine.Core.Audio.AudioMixFormat.Default);
 
     internal AudioDeviceServer(
         Func<XAudio2EngineHandle>CreateEngine,
@@ -55,13 +56,13 @@ public sealed class AudioDeviceServer:IDisposable {
     public AudioBackendMode Mode { get;private set; }
     public uint Generation { get;private set; }
     public string?LastFailure { get;private set; }
-    public global::CSharpGameEngine.Audio.AudioVoiceRecoveryReport LastRecovery { get;private set; }
+    public global::AIGameEngine.Engine.Core.Audio.AudioVoiceRecoveryReport LastRecovery { get;private set; }
 
     public bool TryRecreateHardware()=>this.TryRecreateHardware(default,out _);
 
     public bool TryRecreateHardware(
-        Span<global::CSharpGameEngine.Audio.AudioVoiceRecoveryEvent>Events,
-        out global::CSharpGameEngine.Audio.AudioVoiceRecoveryReport Recovery){
+        Span<global::AIGameEngine.Engine.Core.Audio.AudioVoiceRecoveryEvent>Events,
+        out global::AIGameEngine.Engine.Core.Audio.AudioVoiceRecoveryReport Recovery){
         ObjectDisposedException.ThrowIf(this.State==AudioDeviceState.Disposed,this);
         this.State=AudioDeviceState.Recovering;
         this.Mode=AudioBackendMode.None;
@@ -120,7 +121,7 @@ public sealed class AudioDeviceServer:IDisposable {
     /// <paramref name="Pan"/> はモノラル音声を左右のステレオスピーカー間に定位する。再生を開始しなかった場合（無音モード、デバイス障害）は false を返す。再生が終わったボイスは
     /// <see cref="ReapOneShots"/> が解放する。
     /// </summary>
-    public bool PlayOneShot(global::CSharpGameEngine.Audio.PcmClip Clip,float Gain,float Pan){
+    public bool PlayOneShot(global::AIGameEngine.Engine.Core.Audio.PcmClip Clip,float Gain,float Pan){
         ObjectDisposedException.ThrowIf(this.State==AudioDeviceState.Disposed,this);
         ArgumentNullException.ThrowIfNull(Clip);
         this.OneShotsRequested++;

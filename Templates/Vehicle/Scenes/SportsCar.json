@@ -9,14 +9,14 @@
     "name": "BP_VehicleAdvSportsCar",
     "components": [
       {
-        "type": "CSharpGameEngine.Entities.Transform",
+        "type": "AIGameEngine.Entities.Transform",
         "members": {
           "Position": { "R": 44.5, "U": 1.02, "F": 0 },
           "Rotation": { "EulerRuf": { "R": 0, "U": -0.5, "F": 0 } }
         }
       },
       {
-        "type": "CSharpGameEngine.Runtime.Physics.Collider",
+        "type": "AIGameEngine.Runtime.Physics.Collider",
         "members": {
           "Shape": "Box",
           "HalfExtents": { "R": 0.95, "U": 0.45, "F": 2.25 },
@@ -24,7 +24,7 @@
         }
       },
       {
-        "type": "CSharpGameEngine.Runtime.Physics.RigidBody",
+        "type": "AIGameEngine.Runtime.Physics.RigidBody",
         "members": {
           "MotionType": "Dynamic",
           "Mass": 1500,
@@ -33,15 +33,15 @@
         }
       },
       {
-        "type": "CSharpGameEngine.Runtime.Physics.PhysicsRotation",
+        "type": "AIGameEngine.Runtime.Physics.PhysicsRotation",
         "members": {}
       },
       {
-        "type": "CSharpGameEngine.Runtime.Physics.PhysicsVelocity",
+        "type": "AIGameEngine.Runtime.Physics.PhysicsVelocity",
         "members": {}
       },
       {
-        "type": "CSharpGameEngine.Vehicles.Vehicle",
+        "type": "AIGameEngine.Vehicles.Vehicle",
         "members": {
           "Wheels": [
             { "Position": { "R": 0.9, "U": -0.2509, "F": 1.4196 }, "Axle": "Front" },
@@ -56,28 +56,28 @@
         }
       },
       {
-        "type": "CSharpGameEngine.Vehicles.VehicleState",
+        "type": "AIGameEngine.Vehicles.VehicleState",
         "members": {}
       },
       {
-        "type": "CSharpGameEngine.Vehicles.VehicleIntent",
+        "type": "AIGameEngine.Vehicles.VehicleIntent",
         "members": {}
       },
       {
-        "type": "CSharpGameEngine.Vehicles.VehicleCameraLook",
+        "type": "AIGameEngine.Vehicles.VehicleCameraLook",
         "members": {
           "ReturnSpeed": 1
         }
       },
       {
-        "type": "CSharpGameEngine.Runtime.Character.ViewAngles",
+        "type": "AIGameEngine.Runtime.Character.ViewAngles",
         "members": {
           "Yaw": 0.5,
           "Pitch": 0
         }
       },
       {
-        "type": "CSharpGameEngine.Runtime.Character.KillZ",
+        "type": "AIGameEngine.Runtime.Character.KillZ",
         "members": {
           "Height": -50
         }
@@ -89,20 +89,20 @@
         "name": "Body",
         "components": [
           {
-            "type": "CSharpGameEngine.Entities.Transform",
+            "type": "AIGameEngine.Entities.Transform",
             "members": {
               "Position": { "R": 0, "U": -0.5009, "F": 0.0696 },
               "Rotation": { "EulerRuf": { "R": 0, "U": -0.25, "F": 0 } }
             }
           },
           {
-            "type": "CSharpGameEngine.Runtime.Windows.StaticMesh",
+            "type": "AIGameEngine.Runtime.Windows.StaticMesh",
             "members": {
               "AssetPath": "Assets/Vehicles/SportsCar/SM_SportsCar.glb"
             }
           },
           {
-            "type": "CSharpGameEngine.Runtime.Windows.MeshEmissive",
+            "type": "AIGameEngine.Runtime.Windows.MeshEmissive",
             "members": {
               "Scale": 4
             }
@@ -122,14 +122,14 @@
         "name": "Glass",
         "components": [
           {
-            "type": "CSharpGameEngine.Entities.Transform",
+            "type": "AIGameEngine.Entities.Transform",
             "members": {
               "Position": { "R": 0, "U": -0.5009, "F": 0.0696 },
               "Rotation": { "EulerRuf": { "R": 0, "U": -0.25, "F": 0 } }
             }
           },
           {
-            "type": "CSharpGameEngine.Runtime.Windows.StaticMesh",
+            "type": "AIGameEngine.Runtime.Windows.StaticMesh",
             "members": {
               "AssetPath": "Assets/Vehicles/SportsCar/SM_SportsCar_Glass.glb"
             }
@@ -142,20 +142,20 @@
         "name": "Wheel_FL",
         "components": [
           {
-            "type": "CSharpGameEngine.Entities.Transform",
+            "type": "AIGameEngine.Entities.Transform",
             "members": {
               "Position": { "R": 0.9, "U": -0.2509, "F": 1.4196 },
               "Rotation": { "EulerRuf": { "R": 0, "U": -0.25, "F": 0 } }
             }
           },
           {
-            "type": "CSharpGameEngine.Runtime.Windows.StaticMesh",
+            "type": "AIGameEngine.Runtime.Windows.StaticMesh",
             "members": {
               "AssetPath": "Assets/Vehicles/SportsCar/SM_SportsCar_Wheel.glb"
             }
           },
           {
-            "type": "CSharpGameEngine.Vehicles.VehicleWheelVisual",
+            "type": "AIGameEngine.Vehicles.VehicleWheelVisual",
             "members": {
               "Wheel": 0
             }
@@ -168,20 +168,20 @@
         "name": "Wheel_FR",
         "components": [
           {
-            "type": "CSharpGameEngine.Entities.Transform",
+            "type": "AIGameEngine.Entities.Transform",
             "members": {
               "Position": { "R": -0.9, "U": -0.2509, "F": 1.4196 },
               "Rotation": { "EulerRuf": { "R": 0, "U": 0.25, "F": 0 } }
             }
           },
           {
-            "type": "CSharpGameEngine.Runtime.Windows.StaticMesh",
+            "type": "AIGameEngine.Runtime.Windows.StaticMesh",
             "members": {
               "AssetPath": "Assets/Vehicles/SportsCar/SM_SportsCar_Wheel.glb"
             }
           },
           {
-            "type": "CSharpGameEngine.Vehicles.VehicleWheelVisual",
+            "type": "AIGameEngine.Vehicles.VehicleWheelVisual",
             "members": {
               "Wheel": 1
             }
@@ -194,20 +194,20 @@
         "name": "Wheel_BL",
         "components": [
           {
-            "type": "CSharpGameEngine.Entities.Transform",
+            "type": "AIGameEngine.Entities.Transform",
             "members": {
               "Position": { "R": 0.9, "U": -0.2359, "F": -1.2224 },
               "Rotation": { "EulerRuf": { "R": 0, "U": -0.25, "F": 0 } }
             }
           },
           {
-            "type": "CSharpGameEngine.Runtime.Windows.StaticMesh",
+            "type": "AIGameEngine.Runtime.Windows.StaticMesh",
             "members": {
               "AssetPath": "Assets/Vehicles/SportsCar/SM_SportsCar_Wheel.glb"
             }
           },
           {
-            "type": "CSharpGameEngine.Vehicles.VehicleWheelVisual",
+            "type": "AIGameEngine.Vehicles.VehicleWheelVisual",
             "members": {
               "Wheel": 2
             }
@@ -220,20 +220,20 @@
         "name": "Wheel_BR",
         "components": [
           {
-            "type": "CSharpGameEngine.Entities.Transform",
+            "type": "AIGameEngine.Entities.Transform",
             "members": {
               "Position": { "R": -0.9, "U": -0.2359, "F": -1.2224 },
               "Rotation": { "EulerRuf": { "R": 0, "U": 0.25, "F": 0 } }
             }
           },
           {
-            "type": "CSharpGameEngine.Runtime.Windows.StaticMesh",
+            "type": "AIGameEngine.Runtime.Windows.StaticMesh",
             "members": {
               "AssetPath": "Assets/Vehicles/SportsCar/SM_SportsCar_Wheel.glb"
             }
           },
           {
-            "type": "CSharpGameEngine.Vehicles.VehicleWheelVisual",
+            "type": "AIGameEngine.Vehicles.VehicleWheelVisual",
             "members": {
               "Wheel": 3
             }
@@ -246,11 +246,11 @@
         "name": "BackCamera",
         "components": [
           {
-            "type": "CSharpGameEngine.Entities.Transform",
+            "type": "AIGameEngine.Entities.Transform",
             "members": {}
           },
           {
-            "type": "CSharpGameEngine.Runtime.Character.OrbitCamera",
+            "type": "AIGameEngine.Runtime.Character.OrbitCamera",
             "members": {
               "Pivot": { "R": 0, "U": 0.2491, "F": 0.0696 },
               "Distance": 3.8102005,
@@ -263,7 +263,7 @@
             }
           },
           {
-            "type": "CSharpGameEngine.Runtime.Windows.Camera",
+            "type": "AIGameEngine.Runtime.Windows.Camera",
             "members": {
               "Active": true,
               "FovY": 0.21541722,
@@ -271,7 +271,7 @@
             }
           },
           {
-            "type": "CSharpGameEngine.Runtime.Windows.AudioListener",
+            "type": "AIGameEngine.Runtime.Windows.AudioListener",
             "members": {}
           },
           {
@@ -286,14 +286,14 @@
         "name": "FrontCamera",
         "components": [
           {
-            "type": "CSharpGameEngine.Entities.Transform",
+            "type": "AIGameEngine.Entities.Transform",
             "members": {
               "Position": { "R": 0, "U": 0.6991, "F": 0.3696 },
               "Rotation": { "EulerRuf": { "R": 0, "U": 0, "F": 0 } }
             }
           },
           {
-            "type": "CSharpGameEngine.Runtime.Windows.Camera",
+            "type": "AIGameEngine.Runtime.Windows.Camera",
             "members": {
               "Active": false,
               "FovY": 0.16309864,
@@ -312,14 +312,14 @@
         "name": "Headlight_L",
         "components": [
           {
-            "type": "CSharpGameEngine.Entities.Transform",
+            "type": "AIGameEngine.Entities.Transform",
             "members": {
               "Position": { "R": 0.66847672, "U": 0.150041, "F": 2.0696 },
               "Rotation": { "EulerRuf": { "R": 0, "U": 0.083333333, "F": 0 } }
             }
           },
           {
-            "type": "CSharpGameEngine.Runtime.Lighting.SpotLight",
+            "type": "AIGameEngine.Runtime.Lighting.SpotLight",
             "members": {
               "Color": { "R": 1, "G": 1, "B": 1 },
               "Flux": { "Lumens": 3000 },
@@ -328,11 +328,11 @@
             }
           },
           {
-            "type": "CSharpGameEngine.Runtime.Lighting.LightShadow",
+            "type": "AIGameEngine.Runtime.Lighting.LightShadow",
             "members": {}
           },
           {
-            "type": "CSharpGameEngine.Runtime.Lighting.LightVisibility",
+            "type": "AIGameEngine.Runtime.Lighting.LightVisibility",
             "members": {
               "Visible": false
             }
@@ -349,14 +349,14 @@
         "name": "Headlight_R",
         "components": [
           {
-            "type": "CSharpGameEngine.Entities.Transform",
+            "type": "AIGameEngine.Entities.Transform",
             "members": {
               "Position": { "R": -0.71954847, "U": 0.150041, "F": 2.0696 },
               "Rotation": { "EulerRuf": { "R": 0, "U": -0.11111111, "F": 0 } }
             }
           },
           {
-            "type": "CSharpGameEngine.Runtime.Lighting.SpotLight",
+            "type": "AIGameEngine.Runtime.Lighting.SpotLight",
             "members": {
               "Color": { "R": 1, "G": 1, "B": 1 },
               "Flux": { "Lumens": 3000 },
@@ -365,11 +365,11 @@
             }
           },
           {
-            "type": "CSharpGameEngine.Runtime.Lighting.LightShadow",
+            "type": "AIGameEngine.Runtime.Lighting.LightShadow",
             "members": {}
           },
           {
-            "type": "CSharpGameEngine.Runtime.Lighting.LightVisibility",
+            "type": "AIGameEngine.Runtime.Lighting.LightVisibility",
             "members": {
               "Visible": false
             }
@@ -382,7 +382,7 @@
         "name": "Hud_SpeedValue",
         "components": [
           {
-            "type": "CSharpGameEngine.Runtime.Windows.ScreenText",
+            "type": "AIGameEngine.Runtime.Windows.ScreenText",
             "members": {
               "Text": "000",
               "Font": "Fonts/Roboto-Regular.cgefont",
@@ -406,7 +406,7 @@
         "name": "Hud_SpeedLabel",
         "components": [
           {
-            "type": "CSharpGameEngine.Runtime.Windows.ScreenText",
+            "type": "AIGameEngine.Runtime.Windows.ScreenText",
             "members": {
               "Text": "Km/h",
               "Font": "Fonts/Roboto-Light.cgefont",
@@ -426,7 +426,7 @@
         "name": "Hud_GearValue",
         "components": [
           {
-            "type": "CSharpGameEngine.Runtime.Windows.ScreenText",
+            "type": "AIGameEngine.Runtime.Windows.ScreenText",
             "members": {
               "Text": "N",
               "Font": "Fonts/Roboto-Regular.cgefont",
@@ -450,7 +450,7 @@
         "name": "Hud_GearLabel",
         "components": [
           {
-            "type": "CSharpGameEngine.Runtime.Windows.ScreenText",
+            "type": "AIGameEngine.Runtime.Windows.ScreenText",
             "members": {
               "Text": "Gear",
               "Font": "Fonts/Roboto-Light.cgefont",

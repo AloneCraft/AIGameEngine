@@ -1,7 +1,7 @@
-using CSharpGameEngine.Numerics;
-using CSharpGameEngine.Runtime.Physics;
+using AIGameEngine.Numerics;
+using AIGameEngine.Runtime.Physics;
 
-namespace CSharpGameEngine.Entities.Tests;
+namespace AIGameEngine.Entities.Tests;
 
 public sealed class MeshFaceContactSpec {
     [Fact]

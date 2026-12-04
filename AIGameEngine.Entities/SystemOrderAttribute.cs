@@ -1,4 +1,4 @@
-namespace CSharpGameEngine.Entities;
+namespace AIGameEngine.Entities;
 
 /// <summary>
 /// ADR-0073で削除。実行順は<see cref="RunsAfterAttribute"/>および<see cref="RunsBeforeAttribute"/>で他のシステムとの相対順として宣言する。

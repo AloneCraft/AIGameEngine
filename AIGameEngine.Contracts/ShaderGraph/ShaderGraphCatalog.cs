@@ -1,6 +1,6 @@
 using System;
 using System.Collections.Generic;
-namespace CSharpGameEngine.ShaderGraph;
+namespace AIGameEngine.Contracts.ShaderGraph;
 public sealed class BuiltInNodeDefinition {
     public string Type { get; }
     public ShaderGraphBuiltInCategory Category { get; }

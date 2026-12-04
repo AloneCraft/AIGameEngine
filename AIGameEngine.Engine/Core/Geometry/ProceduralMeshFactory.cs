@@ -1,17 +1,17 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
-using CSharpGameEngine.Spatial.Abstractions;
-using CSharpGameEngine.Spatial.Unity;
+using AIGameEngine.Engine.Core.Spatial;
+using AIGameEngine.Engine.Core.Spatial.Conventions;
 
-namespace CSharpGameEngine.Geometry;
+namespace AIGameEngine.Engine.Core.Geometry;
 
 /// <summary>
-/// 単純なプレースホルダーメッシュをコードから直接生成する。インポーターは不要。<c>CSharpGameEngine.Graphics.D3D12</c>から移動し（ADR-0021）、
+/// 単純なプレースホルダーメッシュをコードから直接生成する。インポーターは不要。<c>AIGameEngine.Windows.Graphics</c>から移動し（ADR-0021）、
 /// シェイプパレット機能の基本形状（<see cref="CreateSphere"/>／<see cref="CreateCylinder"/>／<see cref="CreateCapsule"/>／
 /// <see cref="CreateCone"/>／<see cref="CreateTorus"/>／<see cref="CreateDisk"/>）を、グラフィックス非依存の単一プロジェクトにまとめた。
 /// 純粋な<see cref="System.Numerics"/>だけを使用し、D3D12／TerraFX型には依存しない。このため、
-/// <c>CSharpGameEngine.Graphics.D3D12</c>とプロセス外の<c>Cge primitive</c>ブリッジの両方から参照できる。
+/// <c>AIGameEngine.Windows.Graphics</c>とプロセス外の<c>Cge primitive</c>ブリッジの両方から参照できる。
 /// net472のVSIX側で生成計算を重複させる必要もない（「常にプロセス外ブリッジ経由とし、プロセス内で実行しない」というADR-0019の原則）。
 /// 頂点の巻き順は一貫性のために選ぶが、現在は可視性に影響しない。すべての利用側で裏面カリングを無効にしている。
 ///

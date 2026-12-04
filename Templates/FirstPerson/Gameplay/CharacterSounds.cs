@@ -1,6 +1,6 @@
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Runtime.Character;
-using CSharpGameEngine.Runtime.Windows;
+using AIGameEngine.Entities;
+using AIGameEngine.Runtime.Character;
+using AIGameEngine.Runtime.Windows;
 namespace CgeFirstPerson;
 /// <summary>
 /// 足音・ジャンプ・着地の音。一人称では音源が自分の耳元なので、位置を持たない<c>PlayLocal</c>で鳴らす。

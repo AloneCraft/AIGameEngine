@@ -1,8 +1,8 @@
-using CSharpGameEngine.Runtime.Physics;
-using PhysicsComponents=CSharpGameEngine.Components.Physics;
-using Fixed192=CSharpGameEngine.Numerics.FixedScalar<CSharpGameEngine.Numerics.Q96_96>;
+using AIGameEngine.Runtime.Physics;
+using PhysicsComponents=AIGameEngine.Runtime.Components.Physics;
+using Fixed192=AIGameEngine.Numerics.FixedScalar<AIGameEngine.Numerics.Q96_96>;
 
-namespace CSharpGameEngine.Entities.Tests;
+namespace AIGameEngine.Entities.Tests;
 
 public sealed class DistanceConstraintSpec {
     [Theory]

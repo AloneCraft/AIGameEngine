@@ -3,8 +3,9 @@ using Android.Content.PM;
 using Android.Opengl;
 using Android.OS;
 using Android.Views;
-using CSharpGameEngine.Runtime.Windows;
-namespace CSharpGameEngine.Runtime.Android;
+using AIGameEngine.Runtime.Portable;
+using AIGameEngine.Runtime.Windows;
+namespace AIGameEngine.Runtime.Android;
 
 [Activity(MainLauncher=true,Exported=true,Theme="@android:style/Theme.DeviceDefault.NoActionBar",
     ConfigurationChanges=ConfigChanges.Orientation|ConfigChanges.ScreenSize|ConfigChanges.KeyboardHidden)]
@@ -86,7 +87,7 @@ public sealed class GameActivity:Activity {
         var Action=new global::Android.Widget.Button(this){Text="Interact",Visibility=ViewStates.Gone};
         Action.Click+=(_,_)=>{
             if(!AndroidGameHost.InteractionAvailable){return;}
-            const int InteractKey=(int)CSharpGameEngine.Input.Key.E;
+            const int InteractKey=(int)AIGameEngine.Engine.Core.Key.E;
             AndroidGameHost.Input.Key(InteractKey,true);
             AndroidGameHost.Input.Key(InteractKey,false);
         };

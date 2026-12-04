@@ -1,8 +1,7 @@
 using System.Numerics;
-using CSharpGameEngine.Contracts;
-using CSharpGameEngine.Numerics;
+using AIGameEngine.Contracts;
 
-namespace CSharpGameEngine.Rendering;
+namespace AIGameEngine.Numerics;
 
 /// <summary>型付きの論理空間から、描画バックエンドに渡すカメラ相対値を作る。</summary>
 public static partial class Rendering<T> where T:unmanaged {

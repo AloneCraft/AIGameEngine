@@ -1,4 +1,4 @@
-namespace CSharpGameEngine.Cge;
+namespace AIGameEngine.Cge;
 
 /// <summary>
 /// エンジンのコマンドの道具の入口:<c>Cge &lt;command&gt; &lt;arguments&gt;</c>。最初の引数で下位コマンドを選び、残りの引数を
@@ -29,16 +29,16 @@ internal static class Program {
         }
         var Rest=Arguments[1..];
         switch(Arguments[0]){
-            case "asset-authoring":return await CSharpGameEngine.Import.AssetAuthoring.Cli.AssetAuthoringBridgeCommand.RunAsync(Rest);
-            case "content":return await CSharpGameEngine.ContentCompiler.ContentCommand.RunAsync(Rest);
-            case "fbx":return await CSharpGameEngine.Import.Fbx.Cli.FbxCommand.RunAsync(Rest);
+            case "asset-authoring":return await AIGameEngine.Cge.AssetAuthoring.AssetAuthoringBridgeCommand.RunAsync(Rest);
+            case "content":return await AIGameEngine.Cge.Content.ContentCommand.RunAsync(Rest);
+            case "fbx":return await AIGameEngine.Cge.Fbx.FbxCommand.RunAsync(Rest);
             // font と shader-graph は Windows の機能(GDI+、DXC)を使う。対象は net10.0 なので、ここで確かめてから呼ぶ。
-            case "font":return OperatingSystem.IsWindowsVersionAtLeast(6,1)?CSharpGameEngine.FontBaker.FontBakerCommand.Run(Rest):WindowsOnly(Arguments[0]);
-            case "gltf":return await CSharpGameEngine.Import.Gltf.Cli.GltfCommand.RunAsync(Rest);
-            case "primitive":return await CSharpGameEngine.Primitive.Cli.PrimitiveCommand.RunAsync(Rest);
-            case "scene-schema":return CSharpGameEngine.SceneSchema.Cli.Program.Run(Rest);
-            case "shader-graph":return OperatingSystem.IsWindowsVersionAtLeast(6,1)?CSharpGameEngine.ShaderGraph.Cli.ShaderGraphCli.Run(Rest):WindowsOnly(Arguments[0]);
-            case "unreal":return CSharpGameEngine.Unreal.SceneImporter.UnrealCommand.Run(Rest);
+            case "font":return OperatingSystem.IsWindowsVersionAtLeast(6,1)?AIGameEngine.Cge.FontBaker.FontBakerCommand.Run(Rest):WindowsOnly(Arguments[0]);
+            case "gltf":return await AIGameEngine.Cge.Gltf.GltfCommand.RunAsync(Rest);
+            case "primitive":return await AIGameEngine.Cge.Primitive.PrimitiveCommand.RunAsync(Rest);
+            case "scene-schema":return AIGameEngine.Cge.SceneSchema.Program.Run(Rest);
+            case "shader-graph":return OperatingSystem.IsWindowsVersionAtLeast(6,1)?AIGameEngine.Cge.ShaderGraph.ShaderGraphCli.Run(Rest):WindowsOnly(Arguments[0]);
+            case "unreal":return AIGameEngine.Cge.Unreal.UnrealCommand.Run(Rest);
             default:
                 Console.Error.WriteLine($"Unknown command: {Arguments[0]}");
                 WriteUsage(Console.Error);

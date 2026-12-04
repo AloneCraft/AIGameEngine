@@ -1,4 +1,4 @@
-namespace CSharpGameEngine.Core;
+namespace AIGameEngine.Engine.Core;
 
 public readonly struct Diagnostic(string Code,DiagnosticSeverity Severity,string Message,SourceLocation Location) {
     public string Code { get;}=ValidateRequired(Code,nameof(Code),"Diagnostic code is required.");

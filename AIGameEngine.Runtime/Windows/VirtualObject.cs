@@ -1,9 +1,10 @@
 using System.Numerics;
-using CSharpGameEngine.Authoring;
-using CSharpGameEngine.Entities;
-using CSharpGameEngine.Rendering;
-using CSharpGameEngine.Rendering.Streaming;
-namespace CSharpGameEngine.Runtime.Windows;
+using AIGameEngine.Engine.Core.Authoring;
+using AIGameEngine.Entities;
+using AIGameEngine.Engine.Rendering;
+using AIGameEngine.Numerics;
+using AIGameEngine.Engine.Rendering.Streaming;
+namespace AIGameEngine.Runtime.Windows;
 /// <summary>
 /// 画面に見える大きさ（画素）で描き方の段を切り替える物（ADR-0100 決定 6、M0133）。親の Entity に付ける。段は子の Entity で、子に <see cref="VirtualObjectLevel"/> を付ける。
 /// 段 0 がいちばん粗い。<see cref="Enter1"/>〜<see cref="Enter4"/> は段 1〜4 へ上がる画素の大きさ（0 は使わない。使う分は正の昇順）。
@@ -137,7 +138,7 @@ internal struct VirtualObjectLevelShow:ISystem {
 }
 /// <summary>描画の同期が使う: メッシュの Entity か祖先が VirtualObject の段で、その段を描かないなら true。</summary>
 internal static class VirtualObjectVisibility {
-    internal static bool IsHidden(Entity Entity,CSharpGameEngine.Entities.World World){
+    internal static bool IsHidden(Entity Entity,AIGameEngine.Entities.World World){
         for(var Depth=0;Depth<64;Depth++){
             if(World.TryGetComponent(Entity,out VirtualObjectLevelRuntime Level)){ return !Level.Shown; }
             if(!World.TryGetComponent(Entity,out Parent Hanger)){ return false; }

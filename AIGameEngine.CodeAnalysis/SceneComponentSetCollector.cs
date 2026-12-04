@@ -1,4 +1,4 @@
-namespace CSharpGameEngine.CodeAnalysis;
+namespace AIGameEngine.CodeAnalysis;
 
 /// <summary>
 /// Scene定義の全ノードが必要とするComponent集合を列挙する(ADR-0040)。

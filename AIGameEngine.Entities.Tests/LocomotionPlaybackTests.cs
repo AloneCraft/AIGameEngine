@@ -1,6 +1,6 @@
 using System.Numerics;
-using CSharpGameEngine.Content.Models;
-using CSharpGameEngine.Runtime.Animation;
+using AIGameEngine.Engine.Content.Models;
+using AIGameEngine.Runtime.Animation;
 
 public sealed class LocomotionPlaybackTests {
     [Fact]

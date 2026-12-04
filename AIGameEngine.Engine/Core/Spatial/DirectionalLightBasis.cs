@@ -1,4 +1,4 @@
-namespace CSharpGameEngine.Spatial.Abstractions;
+namespace AIGameEngine.Engine.Core.Spatial;
 
 /// <summary>
 /// ディレクショナルライトの意味上の基底。<see cref="Forward"/>は光子が進むライトの伝播方向であり、光源に向かう方向ではない。

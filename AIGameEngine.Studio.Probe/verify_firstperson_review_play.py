@@ -27,7 +27,7 @@ def main():
     namespace = next(line[10:-1] for line in source.splitlines() if line.startswith("namespace "))
     with tempfile.TemporaryDirectory(dir=evidence) as tmp:
         with observer.open("x", encoding="utf-8") as writer:
-            writer.write("""using CSharpGameEngine.Entities;
+            writer.write("""using AIGameEngine.Entities;
 namespace NAMESPACE;
 [SystemPhase(SystemPhase.PostPhysics)]
 [RunsAfter(typeof(OperateCourseExit))]

@@ -2,9 +2,10 @@ using System.Runtime.InteropServices;
 using System.Diagnostics;
 using Android.Views;
 using Java.Interop;
-using CSharpGameEngine.Runtime.Windows;
+using AIGameEngine.Runtime.Portable;
+using AIGameEngine.Runtime.Windows;
 
-namespace CSharpGameEngine.Runtime.Android;
+namespace AIGameEngine.Runtime.Android;
 
 internal sealed partial class AndroidVulkanSurfaceProbe:Java.Lang.Object,ISurfaceHolderCallback {
     private Vulkan.SurfaceSession? Session;

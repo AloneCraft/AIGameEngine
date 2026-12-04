@@ -1,6 +1,6 @@
-using CSharpGameEngine.Numerics;
+using AIGameEngine.Numerics;
 
-namespace CSharpGameEngine.Runtime.Physics;
+namespace AIGameEngine.Runtime.Physics;
 
 /// <summary>固定小数点の軸平行ボックス。ECS に依存しないため、調理ツールからもコンパイルできる（M0096 G）。</summary>
 public readonly record struct PhysicsAabb(Logical.Vector3 Min,Logical.Vector3 Max) {

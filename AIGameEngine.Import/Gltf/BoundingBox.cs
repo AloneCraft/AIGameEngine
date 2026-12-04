@@ -1,6 +1,6 @@
 using System.Numerics;
 
-namespace CSharpGameEngine.Import.Gltf;
+namespace AIGameEngine.Import.Gltf;
 
 public readonly record struct BoundingBox(Vector3 Min,Vector3 Max){
     public Vector3 Center=>(this.Min+ this.Max)*0.5f;

@@ -1,5 +1,5 @@
 using System.Numerics;
-namespace CSharpGameEngine.Rendering;
+namespace AIGameEngine.Engine.Rendering;
 /// <summary>
 /// レンダラーに依存しないメッシュ形状データ（ADR-0018）。位置、法線、接線、UV を GPU バッファとして個別に持つ。メッシュインデックスを参照する各
 /// <see cref="StageObjectCreateInfo"/> で共有する。

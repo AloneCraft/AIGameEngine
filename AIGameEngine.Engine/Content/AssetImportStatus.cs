@@ -1,5 +1,5 @@
-using CSharpGameEngine.Contracts;
-namespace CSharpGameEngine.Content;
+using AIGameEngine.Contracts;
+namespace AIGameEngine.Engine.Content;
 /// <summary>キャッシュ専用の最終試行診断情報。ソースメタデータと最終成功時のマニフェストが引き続き正本となる。</summary>
 public static class AssetImportStatus {
     public static string RecordFailure(string Root,string Source,string Diagnostic){

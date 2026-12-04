@@ -75,7 +75,7 @@
 - 実行対象が使用するコンポーネント、アーキタイプ、クエリ、システムの実行コードは、C# の宣言から Roslyn Source Generator で生成する。
 - コンポーネントの読み書き、システム間の依存関係、実行フェーズをビルド時に解析する。同一の実行構成からは、同じ実行順序と状態更新の規則を得られるようにする。
 - シーン編集、物理、描画、保存と復元は同じ ECS の状態を参照する。キャッシュや描画スナップショットは ECS から導出し、更新条件を明示する。
-- ランタイムが提供する ECS コンポーネントの名前空間は用途別に `CSharpGameEngine.Components.Physics`、`CSharpGameEngine.Components.Input` などとする。既存の完全修飾名を移行する場合は、保存済みシーンの読み込み互換性を検証する。
+- ランタイムが提供する ECS コンポーネントの名前空間は用途別に `AIGameEngine.Runtime.Components.Physics`、`AIGameEngine.Runtime.Components.Input` などとし、ファイルは同じ名前のフォルダー（`AIGameEngine.Runtime/Components/<用途>/`）に置く。既存の完全修飾名を移行する場合は、保存済みシーンの読み込み互換性を検証する。製品名を AIGameEngine にそろえる前の旧名（`CSharpGameEngine.*`）は、SDK の更新（`GameProjectUpgrade.Apply`）がシーンとコードを書き換える。
 - ランタイムの ECS 状態と入力設定のシリアライズには MessagePack を使う。スキーマのキーは既存の読み込みを壊さないように管理する。
 
 ## シェーダーの参考資料

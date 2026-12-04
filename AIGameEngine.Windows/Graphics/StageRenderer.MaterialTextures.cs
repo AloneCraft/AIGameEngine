@@ -1,14 +1,14 @@
 using System.Numerics;
-using CSharpGameEngine.Rendering;
-using CSharpGameEngine.Rendering.Pipeline;
+using AIGameEngine.Engine.Rendering;
+using AIGameEngine.Engine.Rendering.Pipeline;
 using TerraFX.Interop.DirectX;
-using static CSharpGameEngine.Rendering.Pipeline.StageGpuLayouts;
+using static AIGameEngine.Engine.Rendering.Pipeline.StageGpuLayouts;
 using static TerraFX.Interop.Windows.Windows;
 using static TerraFX.Interop.DirectX.D3D12_DESCRIPTOR_HEAP_FLAGS;
 using static TerraFX.Interop.DirectX.D3D12_DESCRIPTOR_HEAP_TYPE;
 using static TerraFX.Interop.DirectX.D3D12_SRV_DIMENSION;
 using static TerraFX.Interop.DirectX.DirectX;
-namespace CSharpGameEngine.Graphics.D3D12;
+namespace AIGameEngine.Windows.Graphics;
 /// <summary>
 /// 材質のテクスチャの番号引き（ADR-0100 決定 2、M0129 単位 4）。シェーダーは材質の表に書いた番号で 1 本の配列（t0 space1）を引くので、
 /// 描画のたびにテクスチャの束を切り替えない。記述子の置き場の並びは「環境の表（t12〜t19）、影の画像（t4）、材質のテクスチャ」。

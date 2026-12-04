@@ -1,6 +1,6 @@
 using Microsoft.CodeAnalysis;
 
-namespace CSharpGameEngine.SceneAnalysis;
+namespace AIGameEngine.SceneModel;
 
 /// <summary>
 /// Scene DSLの型判定。<see cref="IsNonNullableStruct"/>はComponentの妥当性を決める唯一の述語であり、
@@ -85,17 +85,17 @@ internal static class SceneTypePredicates {
         // Scene コンポーネントはパレット用属性を持つ。ゲーム独自の構造体は常に候補になる。
         var Namespace=Type.ContainingNamespace?.ToDisplayString()??string.Empty;
         return !(Namespace=="CSharpGameEngine"||Namespace.StartsWith("CSharpGameEngine.",StringComparison.Ordinal))
-            ||HasAttribute(Type,"CSharpGameEngine.Entities.SceneComponentOrderAttribute")
-            ||HasAttribute(Type,"CSharpGameEngine.Entities.SceneComponentIconAttribute");
+            ||HasAttribute(Type,"AIGameEngine.Entities.SceneComponentOrderAttribute")
+            ||HasAttribute(Type,"AIGameEngine.Entities.SceneComponentIconAttribute");
     }
 
     /// <summary>すべてのゲームにコンパイルされるエンジンの値型のうち、ECS 自体を表すもので、Entity ごとのデータではないもの。構造体の条件には合うが、ノードへ追加しても意味がない。</summary>
     internal static bool IsEngineInfrastructure(string TypeFullyQualifiedName)=>
-        TypeFullyQualifiedName is "global::CSharpGameEngine.Entities.World"
-            or "global::CSharpGameEngine.Entities.State"
-            or "global::CSharpGameEngine.Entities.Bootstrap"
-            or "global::CSharpGameEngine.Entities.Entity"
-            or "global::CSharpGameEngine.Entities.SceneInstance";
+        TypeFullyQualifiedName is "global::AIGameEngine.Entities.World"
+            or "global::AIGameEngine.Entities.State"
+            or "global::AIGameEngine.Entities.Bootstrap"
+            or "global::AIGameEngine.Entities.Entity"
+            or "global::AIGameEngine.Entities.SceneInstance";
 
     /// <summary>この型が<c>IScene</c>を実装しているか。</summary>
     internal static bool ImplementsSceneInterface(INamedTypeSymbol Type){

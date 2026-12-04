@@ -1,14 +1,14 @@
-using CSharpGameEngine.Rendering.Backend;
-using static CSharpGameEngine.Rendering.Pipeline.StageGpuLayouts;
-using CSharpGameEngine.Rendering.Pipeline;
+using AIGameEngine.Engine.Rendering.Backend;
+using static AIGameEngine.Engine.Rendering.Pipeline.StageGpuLayouts;
+using AIGameEngine.Engine.Rendering.Pipeline;
 using System.Diagnostics;
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
-using CSharpGameEngine.Contracts;
-using CSharpGameEngine.Rendering;
+using AIGameEngine.Contracts;
+using AIGameEngine.Engine.Rendering;
 using System.Runtime.CompilerServices;
-using CSharpGameEngine.ShaderArtifacts;
+using AIGameEngine.Contracts.ShaderArtifacts;
 using TerraFX.Interop.DirectX;
 using TerraFX.Interop.Windows;
 using static TerraFX.Interop.DirectX.D3D_PRIMITIVE_TOPOLOGY;
@@ -40,7 +40,7 @@ using static TerraFX.Interop.DirectX.DXGI_FORMAT;
 using static TerraFX.Interop.DirectX.DXGI_SWAP_EFFECT;
 using static TerraFX.Interop.Windows.Windows;
 
-namespace CSharpGameEngine.Graphics.D3D12;
+namespace AIGameEngine.Windows.Graphics;
 
 /// <summary>
 /// 従来方式（ADR-0018以前）の非テクスチャAPI用。ソリッドなベースカラーを持つ、プロシージャルまたはインポート済みメッシュ1つ。

@@ -1,12 +1,12 @@
 using System.Collections.Immutable;
 using System.Numerics;
 using System.Text.Json;
-using CSharpGameEngine.Content;
-using CSharpGameEngine.Content.Models;
-using CSharpGameEngine.Contracts;
-using CSharpGameEngine.Import.Images;
-using CSharpGameEngine.Rendering;
-namespace CSharpGameEngine.Import.Fbx;
+using AIGameEngine.Engine.Content;
+using AIGameEngine.Engine.Content.Models;
+using AIGameEngine.Contracts;
+using AIGameEngine.Import.Images;
+using AIGameEngine.Engine.Rendering;
+namespace AIGameEngine.Import.Fbx;
 public sealed record ModelPublishedOutput(string Name,string Kind,string Uri,string Hash,string Address);
 public sealed record CompositeModelManifest(string Schema,string AssetId,string SourceHash,ModelPublishedOutput[]Outputs);
 /// <summary>モデルのアセット作成／インポートを行う明示的なコマンド。検証後、キャッシュ出力をまとめて公開する。</summary>

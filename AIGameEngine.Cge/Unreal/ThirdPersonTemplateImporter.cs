@@ -1,10 +1,10 @@
 using System.Numerics;
 using System.Text;
 using System.Text.Json;
-using CSharpGameEngine.Import.Gltf;
+using AIGameEngine.Import.Gltf;
 using SharpGLTF.Schema2;
-using static CSharpGameEngine.Unreal.SceneImporter.SceneSourceFormatting;
-namespace CSharpGameEngine.Unreal.SceneImporter;
+using static AIGameEngine.Cge.Unreal.SceneSourceFormatting;
+namespace AIGameEngine.Cge.Unreal;
 /// <summary>
 /// UE5.8 ThirdPersonテンプレートのmanifest(version 3)から、テンプレート原本プロジェクトのC#を生成する。
 /// 生成物はLvl_ThirdPerson(レベル配置とコリジョン)、ThirdPersonAssets(資産カタログ)、ThirdPersonCharacter
@@ -69,7 +69,7 @@ internal static class ThirdPersonTemplateImporter {
     }
     private static string BuildAssetsSource(ThirdPersonManifest Manifest,IReadOnlySet<string>SkippedAssets){
         var Builder=new StringBuilder();
-        Builder.AppendLine("using CSharpGameEngine.Authoring;");
+        Builder.AppendLine("using AIGameEngine.Engine.Core.Authoring;");
         Builder.AppendLine("namespace "+Namespace+";");
         Builder.AppendLine("/// <summary>UE5.8 ThirdPersonテンプレートから取り込んだ描画・キャラクター資産のカタログ。</summary>");
         Builder.AppendLine("[SceneAssets]");
@@ -154,10 +154,10 @@ internal static class ThirdPersonTemplateImporter {
         var Light=(ImportedDirectionalLight)Scene.Lights[DirectionalNode.LightIndex!.Value];
         var TravelDirection=ImportedLightDirection.WorldForward(DirectionalNode.WorldTransform);
         var Builder=new StringBuilder();
-        Builder.AppendLine("using CSharpGameEngine.Entities;");
-        Builder.AppendLine("using CSharpGameEngine.Runtime.Lighting;");
-        Builder.AppendLine("using CSharpGameEngine.Runtime.Physics;");
-        Builder.AppendLine("using CSharpGameEngine.Runtime.Windows;");
+        Builder.AppendLine("using AIGameEngine.Entities;");
+        Builder.AppendLine("using AIGameEngine.Runtime.Lighting;");
+        Builder.AppendLine("using AIGameEngine.Runtime.Physics;");
+        Builder.AppendLine("using AIGameEngine.Runtime.Windows;");
         Builder.AppendLine("namespace "+Names.Namespace+";");
         Builder.AppendLine("/// <summary>");
         Builder.AppendLine("/// UE5.8 "+Names.TemplateName+"テンプレートの"+Manifest.LevelAssetPath+"から取り込んだ宣言型レベル。");

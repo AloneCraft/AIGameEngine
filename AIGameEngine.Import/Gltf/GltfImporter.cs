@@ -1,10 +1,10 @@
-using CSharpGameEngine.Lighting;
+using AIGameEngine.Contracts.Lighting;
 using System.Numerics;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using SharpGLTF.Schema2;
 
-namespace CSharpGameEngine.Import.Gltf;
+namespace AIGameEngine.Import.Gltf;
 
 /// <summary>
 /// .gltfまたは.glbファイルから最初のメッシュ／プリミティブをインポートする。ベースカラーのテクスチャ（エンコード済みバイト列のまま。デコードしない）と

@@ -1,7 +1,7 @@
 using System.Numerics;
-using CSharpGameEngine.Contracts;
+using AIGameEngine.Contracts;
 
-namespace CSharpGameEngine.Numerics;
+namespace AIGameEngine.Numerics;
 
 /// <summary>型が異なる座標を受け渡すための、標準数値形式との変換契約。</summary>
 public interface ICoordinateEncoding<T> where T:unmanaged {

@@ -1,11 +1,11 @@
 using System.Numerics;
-using CSharpGameEngine.Rendering;
-using CSharpGameEngine.Rendering.Pipeline;
-using CSharpGameEngine.Rendering.Streaming;
-using CSharpGameEngine.ShaderArtifacts;
+using AIGameEngine.Engine.Rendering;
+using AIGameEngine.Engine.Rendering.Pipeline;
+using AIGameEngine.Engine.Rendering.Streaming;
+using AIGameEngine.Contracts.ShaderArtifacts;
 using TerraFX.Interop.DirectX;
 using TerraFX.Interop.Windows;
-using static CSharpGameEngine.Rendering.Pipeline.StageGpuLayouts;
+using static AIGameEngine.Engine.Rendering.Pipeline.StageGpuLayouts;
 using static TerraFX.Interop.DirectX.D3D12_HEAP_FLAGS;
 using static TerraFX.Interop.DirectX.D3D12_HEAP_TYPE;
 using static TerraFX.Interop.DirectX.D3D12_RESOURCE_FLAGS;
@@ -14,7 +14,7 @@ using static TerraFX.Interop.DirectX.D3D12_ROOT_PARAMETER_TYPE;
 using static TerraFX.Interop.DirectX.D3D12_SHADER_VISIBILITY;
 using static TerraFX.Interop.DirectX.DirectX;
 using static TerraFX.Interop.Windows.Windows;
-namespace CSharpGameEngine.Graphics.D3D12;
+namespace AIGameEngine.Windows.Graphics;
 /// <summary>
 /// 仮想ジオメトリの描画（ADR-0100 決定 3、M0130 単位 4）。メッシュの塊の階層を GPU に置き、主パスの前に計算シェーダー（VirtualGeometry.hlsl）が
 /// 物体ごとに描く塊を選んで、描く数を間接描画の引数へ書く。選んだ塊は 1 塊 1 インスタンスの間接描画で描く。

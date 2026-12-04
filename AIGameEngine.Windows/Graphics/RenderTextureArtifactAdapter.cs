@@ -1,6 +1,6 @@
-using CSharpGameEngine.Rendering;
+using AIGameEngine.Engine.Rendering;
 
-namespace CSharpGameEngine.Graphics.D3D12;
+namespace AIGameEngine.Windows.Graphics;
 
 /// <summary>Windows 用インポートアダプター。この呼び出しで符号化済みソースバイト列をデコードし、破棄する。</summary>
 public static class RenderTextureArtifactAdapter {

@@ -1,8 +1,8 @@
 using System.Runtime.CompilerServices;
-using CSharpGameEngine.Rendering;
-using CSharpGameEngine.Rendering.Backend;
-using CSharpGameEngine.Rendering.Server;
-namespace CSharpGameEngine.Graphics.D3D12;
+using AIGameEngine.Engine.Rendering;
+using AIGameEngine.Engine.Rendering.Backend;
+using AIGameEngine.Engine.Rendering.Server;
+namespace AIGameEngine.Windows.Graphics;
 /// <summary>ネイティブ描画の構成ルート。返すサーバーが移植可能な状態と回復処理を所有する。</summary>
 public static class D3D12RenderServer {
     private static readonly ConditionalWeakTable<RenderServer,D3D12StageBackendFactory>Factories=new();

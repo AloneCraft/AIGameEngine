@@ -6,7 +6,7 @@ using static TerraFX.Interop.Windows.WICBitmapPaletteType;
 using static TerraFX.Interop.Windows.WICDecodeOptions;
 using static TerraFX.Interop.Windows.Windows;
 
-namespace CSharpGameEngine.Graphics.D3D12;
+namespace AIGameEngine.Windows.Graphics;
 
 /// <summary>隙間なく配置されたRGBA8ピクセルデータ（stride = Width * 4）。</summary>
 public sealed record DecodedImage(int Width,int Height,byte[]Pixels);
