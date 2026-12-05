@@ -256,6 +256,12 @@ internal sealed partial class AssetGltf{
     private static bool IsLaterFingerJoint(HumanoidBone Role)=>Role>=HumanoidBone.LeftThumbMetacarpal&&
         ((int)Role-(int)HumanoidBone.LeftThumbMetacarpal)%3!=0;
     private static HumanoidBone?ParentRole(HumanoidBone Role){
+        HumanoidBone?選んだ値;
+        if(Role<HumanoidBone.RightThumbMetacarpal){
+            選んだ値=HumanoidBone.LeftHand;
+        }else{
+            選んだ値=HumanoidBone.RightHand;
+        }
         return Role switch{
         HumanoidBone.Hips=>null,
         HumanoidBone.Spine or HumanoidBone.LeftUpperLeg or HumanoidBone.RightUpperLeg=>HumanoidBone.Hips,
@@ -265,7 +271,7 @@ internal sealed partial class AssetGltf{
         HumanoidBone.LeftEye or HumanoidBone.RightEye or HumanoidBone.Jaw=>HumanoidBone.Head,
         HumanoidBone.LeftUpperArm=>HumanoidBone.LeftShoulder,HumanoidBone.RightUpperArm=>HumanoidBone.RightShoulder,
         _ when Role>=HumanoidBone.LeftThumbMetacarpal&&!IsLaterFingerJoint(Role)=>
-            Role<HumanoidBone.RightThumbMetacarpal?HumanoidBone.LeftHand:HumanoidBone.RightHand,
+            選んだ値,
         _=>(HumanoidBone)((int)Role-1)
     };
     }

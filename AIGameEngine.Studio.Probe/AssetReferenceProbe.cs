@@ -21,7 +21,13 @@ internal sealed class AssetReferenceProbe(WorkspaceOptions Options,string Game,s
         var Model=new{
             asset=new{version="2.0"},scene=0,scenes=new[]{new{nodes=Enumerable.Range(0,Names.Length)}},
             nodes=Names.Select((Name,Index)=>new{name=Name,mesh=Index}),
-            meshes=Names.Select(Name=>{return new{name=Name,primitives=new[]{new{attributes=new{POSITION=Name=="Marker"?1:0}}}};}),
+            meshes=Names.Select(Name=>{int 選んだ値;
+            if(Name=="Marker"){
+                選んだ値=1;
+            }else{
+                選んだ値=0;
+            }
+            return new{name=Name,primitives=new[]{new{attributes=new{POSITION=選んだ値}}}};}),
             buffers=new[]{new{byteLength=72}},
             bufferViews=Sizes.Select((_,Index)=>new{buffer=0,byteOffset=Index*36,byteLength=36}),
             accessors=Sizes.Select((Size,Index)=>new{bufferView=Index,componentType=5126,count=3,type="VEC3",

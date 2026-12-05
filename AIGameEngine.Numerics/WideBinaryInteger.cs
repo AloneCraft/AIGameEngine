@@ -38,7 +38,13 @@ public struct WideBinaryInteger{
     public readonly long ToInt64(){
         var Value=unchecked((long)this.Words[0]);
         ReadOnlySpan<ulong>Words=this.Words;
-        if(Words[1..].ContainsAnyExcept(Value<0?ulong.MaxValue:0)){throw new OverflowException();}
+        ulong 選んだ値;
+        if(Value<0){
+            選んだ値=ulong.MaxValue;
+        }else{
+            選んだ値=0;
+        }
+        if(Words[1..].ContainsAnyExcept(選んだ値)){throw new OverflowException();}
         return Value;
     }
     public readonly int GetBitLength(){

@@ -112,11 +112,23 @@ internal sealed class ImpactFractureStudioProbe(WorkspaceOptions Options):Applic
         if(BreakDepth.Text!="1"){throw new InvalidDataException("破壊段数の既定値が異なります。");}
         BreakDepth.Text="2";
         Input("しきい値 (N·s)").Text="20";
-        Input("密度 (kg/m³)").Text=Mesh is null?"10":"2";
+        string 選んだ値2;
+        if(Mesh is null){
+            選んだ値2="10";
+        }else{
+            選んだ値2="2";
+        }
+        Input("密度 (kg/m³)").Text=選んだ値2;
         Click(Find<Button>("SaveButton"));
         await Task.Yield();
         var Saved=Workspace.Read(Game,PathName);
-        if((int?)Impact(Saved)?["MinimumImpulse"]!=20||(int?)Impact(Saved)?["Density"]!=(Mesh is null?10:2)||
+        int?選んだ値3;
+        if(Mesh is null){
+            選んだ値3=10;
+        }else{
+            選んだ値3=2;
+        }
+        if((int?)Impact(Saved)?["MinimumImpulse"]!=20||(int?)Impact(Saved)?["Density"]!=選んだ値3||
             (int?)Impact(Saved)?["BreakDepth"]!=2){
             throw new InvalidDataException(Status.Text);
         }

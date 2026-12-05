@@ -309,9 +309,15 @@ public sealed class PhysicsWorldImpactSpec{
             Asset=Primary;
         }
         World.Shapes.Add(Asset);
+        ColliderShape 選んだ値;
+        if(Compound){
+            選んだ値=ColliderShape.Compound;
+        }else{
+            選んだ値=ColliderShape.ConvexAsset;
+        }
         var Body=Sphere(new Entity(1,1),1,1,default,default)with{
             Collider=new Collider{
-                Shape=Compound?ColliderShape.Compound:ColliderShape.ConvexAsset,
+                Shape=選んだ値,
                 Asset=Asset.Id,Center=new(ColliderRight,0,0),
             },
             Velocity=new PhysicsVelocity{Angular=new(0,1,0)},
@@ -360,7 +366,7 @@ public sealed class PhysicsWorldImpactSpec{
         var Edge=Root/2;
         var Interior=Edge/4;
         var Mesh=PhysicsShapeAsset.CreateStaticTriangleMesh("fast-sweep",[default,new(0,0,Edge),new(Edge,0,0)],[0,1,2]);
-        Logical128.Vector3 Center;
+        Logical.Vector3 Center;
         if(ExpectHit){
             LogicalScalar 選んだ値3;
             if(OutsideFace){
@@ -469,7 +475,7 @@ public sealed class PhysicsWorldImpactSpec{
         Assert.True(Narrow.TryCreateContact(Shape,Terrain,out var Contact));
         Assert.Equal(Point,Contact.GetPosition(0));
         Assert.Equal(Logical.Vector3.UnitU,Contact.SurfaceNormal);
-        Logical128.Vector3 選んだ値6;
+        Logical.Vector3 選んだ値6;
         if(OutsideEdge){
             選んだ値6=Logical.Vector3.UnitR;
         }else{
@@ -851,9 +857,15 @@ public sealed class PhysicsWorldImpactSpec{
         var Scheduled=ScheduledRegistry.Get(Frame).MutableWorld;
         var FloorId=new Entity(1,1);
         var One=LogicalScalar.One;
+        RigidBody?選んだ値2;
+        if(KinematicSupport){
+            選んだ値2=new RigidBody{Mass=One,MotionType=PhysicsMotionType.Kinematic};
+        }else{
+            選んだ値2=null;
+        }
         var Floor=Sphere(FloorId,One,One,new(0,-1,0),default)with{
             Collider=new Collider{Shape=ColliderShape.Box,HalfExtents=new(200,1,4)},
-            RigidBody=KinematicSupport?new RigidBody{Mass=One,MotionType=PhysicsMotionType.Kinematic}:null,
+            RigidBody=選んだ値2,
             Velocity=new PhysicsVelocity{Linear=KinematicSupport?Logical.Vector3.UnitF:default},
         };
         List<PhysicsBodyDescription>Bodies=[Floor];
@@ -1072,7 +1084,7 @@ public sealed class PhysicsWorldImpactSpec{
     [Theory][InlineData(false)][InlineData(true)]public void SweptSphereReflectsFromTheNormalOfAStaticBoxEdgeOrCorner(bool Corner){
         var World=new DeterministicPhysicsWorld();
         var Ball=new Entity(1,1);
-        Logical128.Vector3 Normal;
+        Logical.Vector3 Normal;
         if(Corner){
             Normal=new Logical.Vector3(LogicalScalar.FromRatio(-2,3),LogicalScalar.FromRatio(2,3),LogicalScalar.FromRatio(1,3));
         }else{
@@ -1400,8 +1412,14 @@ public sealed class PhysicsWorldImpactSpec{
         }
         var Target=Sphere(Planet,EarthRadius,GiantMass(),new(Origin,0,0),new(TargetSpeed,0,0));
         if(!DynamicTarget){Target=Target with{RigidBody=null};}
+        PhysicsCcdMode 選んだ値3;
+        if(DynamicTarget){
+            選んだ値3=PhysicsCcdMode.ContinuousDynamic;
+        }else{
+            選んだ値3=PhysicsCcdMode.ContinuousStatic;
+        }
         var Projectile=Sphere(Ball,BallRadius,1,Start,new(1024+TargetSpeed,0,0))with{
-            RigidBody=new RigidBody{Ccd=DynamicTarget?PhysicsCcdMode.ContinuousDynamic:PhysicsCcdMode.ContinuousStatic,GravityFactor=0,AllowSleep=false},
+            RigidBody=new RigidBody{Ccd=選んだ値3,GravityFactor=0,AllowSleep=false},
         };
         Assert.Equal(PhysicsUpdateStatus.Success,World.Upsert(Target));
         Assert.Equal(PhysicsUpdateStatus.Success,World.Upsert(Projectile));
@@ -1537,9 +1555,14 @@ public sealed class PhysicsWorldImpactSpec{
         }else{
             Mass=10;
         }
+        Collider 選んだ値4;
+        if(Box){
+            選んだ値4=new Collider{Shape=Shape,HalfExtents=new(1,2,3)};
+        }else{
+            選んだ値4=new Collider{Shape=Shape,Radius=1,HalfHeight=1};
+        }
         var Body=Sphere(BodyId,1,Mass,default,default)with{
-            Collider=Box?new Collider{Shape=Shape,HalfExtents=new(1,2,3)}
-                :new Collider{Shape=Shape,Radius=1,HalfHeight=1},
+            Collider=選んだ値4,
         };
         var CylinderMass=Mass*2/(2+LogicalScalar.FromSingle(4f/3f));
         LogicalScalar Inertia;

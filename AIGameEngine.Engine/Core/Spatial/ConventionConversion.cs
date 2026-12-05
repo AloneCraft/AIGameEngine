@@ -7,7 +7,13 @@ public static class ConventionConversion<TSource,TTarget>where TSource:struct,IC
     public static Vector3 Vector(Vector3 Value)=>Vector3.TransformNormal(Value,Basis);
     public static Matrix4x4 Matrix(Matrix4x4 Value)=>Matrix4x4.Transpose(Basis)*Value*Basis;
     public static Quaternion Rotation(Quaternion Value){
-        var Axis=Vector(new(Value.X,Value.Y,Value.Z))*(IsMirror?-1f:1f);
+        float 選んだ値;
+        if(IsMirror){
+            選んだ値=-1f;
+        }else{
+            選んだ値=1f;
+        }
+        var Axis=Vector(new(Value.X,Value.Y,Value.Z))*選んだ値;
         return new(Axis,Value.W);
     }
     public static Vector3 Scale(Vector3 Value){

@@ -394,7 +394,13 @@ public sealed partial class StudioPage{
         Row.ColumnDefinitions.Add(new(){Width=new GridLength(1.4,GridUnitType.Star)});
         var ScalarCoordinate=Coordinate&&(Kind==JsonValueKind.Number||
             Kind==JsonValueKind.String&&IsNumericText(Text));
-        var Label=new TextBlock{Text=DisplayName??(ScalarCoordinate?Name+" (m)":Name),VerticalAlignment=VerticalAlignment.Center,TextWrapping=TextWrapping.Wrap};
+        string 選んだ値;
+        if(ScalarCoordinate){
+            選んだ値=Name+" (m)";
+        }else{
+            選んだ値=Name;
+        }
+        var Label=new TextBlock{Text=DisplayName??選んだ値,VerticalAlignment=VerticalAlignment.Center,TextWrapping=TextWrapping.Wrap};
         var Input=new TextBox{Text=Text,MinWidth=42};AutomationProperties.SetLabeledBy(Input,Label);
         if(DisplayName!=null){AutomationProperties.SetName(Input,DisplayName);}
         if(Kind==JsonValueKind.Number){Input.TextAlignment=TextAlignment.Right;}

@@ -34,7 +34,13 @@ internal sealed class PortableInput{
     internal void Point(float X,float Y,bool Inside,bool?Down=null){
         InputEvent?Event;
         if(Down is bool Pressed){
-            Event=CreateEvent(Pointer,new(InputDeviceKind.Mouse,"Left"),Pressed?InputEventKind.Pressed:InputEventKind.Released,
+            InputEventKind 選んだ値;
+            if(Pressed){
+                選んだ値=InputEventKind.Pressed;
+            }else{
+                選んだ値=InputEventKind.Released;
+            }
+            Event=CreateEvent(Pointer,new(InputDeviceKind.Mouse,"Left"),選んだ値,
                 Pressed?InputValue.Pressed:InputValue.Zero);
         }else{
             Event=null;
@@ -46,7 +52,13 @@ internal sealed class PortableInput{
     private void Enqueue(InputDeviceId Device,InputControl Control,InputEventKind Kind,InputValue Value)=>
         this.Pending.Enqueue((CreateEvent(Device,Control,Kind,Value),null));
     internal void Key(int Key,bool Down){
-        Enqueue(Keyboard,new(InputDeviceKind.Keyboard,InputControls.KeyCode(Key)),Down?InputEventKind.Pressed:InputEventKind.Released,Down?InputValue.Pressed:InputValue.Zero);
+        InputEventKind 選んだ値2;
+        if(Down){
+            選んだ値2=InputEventKind.Pressed;
+        }else{
+            選んだ値2=InputEventKind.Released;
+        }
+        Enqueue(Keyboard,new(InputDeviceKind.Keyboard,InputControls.KeyCode(Key)),選んだ値2,Down?InputValue.Pressed:InputValue.Zero);
     }
     internal void Look(float X,float Y)=>Enqueue(Pointer,new(InputDeviceKind.Mouse,"Delta",InputControlKind.RelativeAxis2D),InputEventKind.ValueChanged,new(X,Y));
     internal void Move(float X,float Y){
@@ -60,7 +72,13 @@ internal sealed class PortableInput{
             var Bit=1<<Index;
             if((Changed&Bit)==0){continue;}
             var Pressed=(Buttons&Bit)!=0;
-            this.Enqueue(PhysicalPad,new(InputDeviceKind.Gamepad,Code),Pressed?InputEventKind.Pressed:InputEventKind.Released,
+            InputEventKind 選んだ値3;
+            if(Pressed){
+                選んだ値3=InputEventKind.Pressed;
+            }else{
+                選んだ値3=InputEventKind.Released;
+            }
+            this.Enqueue(PhysicalPad,new(InputDeviceKind.Gamepad,Code),選んだ値3,
                 Pressed?InputValue.Pressed:InputValue.Zero);
         }
         this.PadButtons=Buttons;

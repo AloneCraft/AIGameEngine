@@ -222,7 +222,13 @@ public static partial class SceneEditing{
                     var Changed=false;
                     foreach(var(Field,Member)in new[]{("position","Position"),("rotation","Rotation"),("scale","Scale")}){
                         if(!Step.TryGetProperty(Field,out var Value)){continue;}
-                        var(R,U,F)=AiVector(Value,Positive:Field=="scale",Limit:Field=="rotation"?1:1_000_000);
+                        decimal 選んだ値2;
+                        if(Field=="rotation"){
+                            選んだ値2=1;
+                        }else{
+                            選んだ値2=1_000_000;
+                        }
+                        var(R,U,F)=AiVector(Value,Positive:Field=="scale",Limit:選んだ値2);
                         var Vector=new{R,U,F};
                         var Previous=Inspect(Draft,Id)["components"]!.AsArray().OfType<JsonObject>()
                             .Single(Part=>(string?)Part["type"]==TransformType)["members"]?[Member]?.ToJsonString()??"既定値";

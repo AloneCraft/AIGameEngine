@@ -76,8 +76,14 @@ public static partial class PrefractureCooker{
             !TryBuildCell(CutId,1,Faces,Density,out var Above,out Error)){
             return false;
         }
+        LogicalScalar 選んだ値;
+        if(NegativeArea<PositiveArea){
+            選んだ値=NegativeArea;
+        }else{
+            選んだ値=PositiveArea;
+        }
         Result=new(new(Below.Fragment,Below.Mesh,Below.Collision),new(Above.Fragment,Above.Mesh,Above.Collision),
-            NegativeArea<PositiveArea?NegativeArea:PositiveArea);
+            選んだ値);
         return true;
     }
 }

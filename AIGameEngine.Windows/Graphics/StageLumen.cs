@@ -245,14 +245,32 @@ internal sealed unsafe class StageLumen:IDisposable{
         }else{
             選んだ値4=65536;
         }
+        int 選んだ値5;
+        if(Epic){
+            選んだ値5=512;
+        }else{
+            選んだ値5=256;
+        }
+        int 選んだ値6;
+        if(Epic){
+            選んだ値6=4;
+        }else{
+            選んだ値6=3;
+        }
+        int 選んだ値7;
+        if(Epic){
+            選んだ値7=16;
+        }else{
+            選んだ値7=12;
+        }
         return new LumenTier(
             AtlasTexels:選んだ値2,
             MaximumCardTexels:選んだ値3,
             TexelsPerMeter:前の値,
             CardTexelsPerFrame:(int)(選んだ値4*Settings.SceneLightingQuality*Settings.SceneLightingUpdateSpeed),
-            CapturesPerFrame:Epic?512:256,
-            CacheLevels:Epic?4:3,
-            CacheResolution:Epic?16:12,
+            CapturesPerFrame:選んだ値5,
+            CacheLevels:選んだ値6,
+            CacheResolution:選んだ値7,
             CacheSpacingMeters:2f,
             CacheProbesPerFrame:(int)((Epic?1024:256)*Settings.FinalGatherLightingUpdateSpeed),
             ProbeTexels:ProbeTexels,

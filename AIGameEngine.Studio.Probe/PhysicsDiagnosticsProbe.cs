@@ -291,7 +291,13 @@ internal sealed class PhysicsDiagnosticsProbe(WorkspaceOptions Options,string Ou
         }
         var Step=$"ティック {Tick} · {Rate} Hz · 実行 {Count} サブステップ";
         var Duration=Rows.SingleOrDefault(Text=>Text.StartsWith("刻み時間 ",StringComparison.Ordinal));
-        if(Mode!=ExpectedMode||(ExpectedMode=="adaptive"?Minimum>=Maximum:Minimum!=Maximum)
+        bool 刻みの範囲が合わないか;
+        if(ExpectedMode=="adaptive"){
+            刻みの範囲が合わないか=Minimum>=Maximum;
+        }else{
+            刻みの範囲が合わないか=Minimum!=Maximum;
+        }
+        if(Mode!=ExpectedMode||刻みの範囲が合わないか
             ||Tick==0||Rate!=60||Count<Minimum||Count>Maximum||!Rows.Contains(Setting)||!Rows.Contains(Step)
             ||Duration==null||!Duration.Contains("ms",StringComparison.Ordinal)){
             throw new InvalidDataException("物理の時間刻みが実行結果と一致しません。 "+Timing.GetRawText());

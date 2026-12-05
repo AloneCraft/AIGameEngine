@@ -87,12 +87,24 @@ internal sealed class TopDownDebuggerProbe(WorkspaceOptions Options,bool EditSco
             Click("DebugEvaluateButton");
             var Value=Find<TextBlock>("DebugValue");
             var Label=Find<TextBlock>("DebugResultExpression");
-            await WaitFor(()=>{return Label.Text=="Score.Points ="&&Value.Text==(EditScore?"11":"10")&&Value.TextAlignment==Microsoft.UI.Xaml.TextAlignment.Right;},TimeSpan.FromSeconds(15));
+            await WaitFor(()=>{string 選んだ値;
+            if(EditScore){
+                選んだ値="11";
+            }else{
+                選んだ値="10";
+            }
+            return Label.Text=="Score.Points ="&&Value.Text==選んだ値&&Value.TextAlignment==Microsoft.UI.Xaml.TextAlignment.Right;},TimeSpan.FromSeconds(15));
             Console.WriteLine("Pickup breakpoint: "+Label.Text+" "+Value.Text);
             Click("DebugContinueButton");
             await WaitFor(()=>Location.Text.StartsWith("停止",StringComparison.Ordinal)&&Value.Text=="",TimeSpan.FromSeconds(30));
             Click("DebugEvaluateButton");
-            await WaitFor(()=>{return Label.Text=="Score.Points ="&&Value.Text==(EditScore?"37":"35");},TimeSpan.FromSeconds(15));
+            await WaitFor(()=>{string 選んだ値2;
+            if(EditScore){
+                選んだ値2="37";
+            }else{
+                選んだ値2="35";
+            }
+            return Label.Text=="Score.Points ="&&Value.Text==選んだ値2;},TimeSpan.FromSeconds(15));
             Console.WriteLine("Pickup breakpoint after continue: "+Label.Text+" "+Value.Text);
             Click("DebugContinueButton");
             await WaitFor(()=>Location.Text=="デバッグが終了しました。",TimeSpan.FromSeconds(40));

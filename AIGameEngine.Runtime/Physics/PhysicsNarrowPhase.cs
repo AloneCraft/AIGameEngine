@@ -61,20 +61,20 @@ internal readonly struct PhysicsContactCandidate{
     internal static PhysicsContactCandidate CreatePatch(
         Logical.Vector3 Normal,uint FeatureId,Span<Logical.Vector3>Points,Span<LogicalScalar>Penetrations,int Count){
         if(Count is<1 or>4){throw new ArgumentOutOfRangeException(nameof(Count));}
-        Logical128.Vector3 前の値=Points[0];
-        Logical128.Vector3 選んだ値;
+        Logical.Vector3 前の値=Points[0];
+        Logical.Vector3 選んだ値;
         if(Count>1){
             選んだ値=Points[1];
         }else{
             選んだ値=default;
         }
-        Logical128.Vector3 選んだ値2;
+        Logical.Vector3 選んだ値2;
         if(Count>2){
             選んだ値2=Points[2];
         }else{
             選んだ値2=default;
         }
-        Logical128.Vector3 選んだ値3;
+        Logical.Vector3 選んだ値3;
         if(Count>3){
             選んだ値3=Points[3];
         }else{
@@ -1083,7 +1083,7 @@ internal sealed class PhysicsNarrowPhase{
                 Kept=SpreadPoints(Members[..MemberCount],MemberDepths[..MemberCount],Patch,PatchDepths);
             }
             // 接触法線は第1形状から第2形状へ向く。面法線はメッシュから形状へ向く。
-            Logical128.Vector3 選んだ値3;
+            Logical.Vector3 選んだ値3;
             if(MeshIsFirst){
                 選んだ値3=Normal;
             }else{
@@ -1446,7 +1446,7 @@ internal sealed class PhysicsNarrowPhase{
         Logical.Vector3 Normal=default;
         LogicalScalar Penetration=default;
         if(!UseFace&&!TrySpherePointContact(Delta,Radius,out Normal,out Penetration,out _)){return false;}
-        Logical128.Vector3 SurfaceNormal;
+        Logical.Vector3 SurfaceNormal;
         if(Wide){
             SurfaceNormal=FaceToward(A,B,C,Center);
         }else if(Geometry.TryGetUnitNormal(out var UnitFace)){
@@ -2188,12 +2188,17 @@ internal sealed class PhysicsNarrowPhase{
             new(SecondCenter.R,SecondCenter.U,SecondCenter.F),new(Second.Collider.Radius),
             out var SphereContact,out var Arithmetic);
         if(Status!=SphereContactStatus.Overlapping){return false;}
+        SphereContactPrecisionReason?選んだ値;
+        if(Arithmetic==SphereContactArithmetic.Storage){
+            選んだ値=SphereContactPrecisionReason.StorageProfile;
+        }else{
+            選んだ値=SphereContactPrecisionReason.StorageNeedsWiderArithmetic;
+        }
         Contact=new PhysicsContactCandidate(
             new(SphereContact.Point.R,SphereContact.Point.U,SphereContact.Point.F),
             new(SphereContact.Normal.R,SphereContact.Normal.U,SphereContact.Normal.F),SphereContact.Penetration,0){
                 SphereArithmetic=Arithmetic,
-                SpherePrecisionReason=Arithmetic==SphereContactArithmetic.Storage?SphereContactPrecisionReason.StorageProfile
-                    :SphereContactPrecisionReason.StorageNeedsWiderArithmetic,
+                SpherePrecisionReason=選んだ値,
             };
         return true;
     }
@@ -2208,11 +2213,17 @@ internal sealed class PhysicsNarrowPhase{
         SphereContactPrecisionReason Reason,out PhysicsContactCandidate Contact){
         Contact=default;
         if(Status!=SphereContactStatus.Overlapping){return false;}
+        SphereContactArithmetic?選んだ値2;
+        if(Precision==FixedSphereContactPrecision.Q64_64){
+            選んだ値2=SphereContactArithmetic.LocalQ64_64;
+        }else{
+            選んだ値2=Arithmetic;
+        }
         Contact=new PhysicsContactCandidate(
             new(ProfileScalarMath.FromQ96_96(Result.Point.R),ProfileScalarMath.FromQ96_96(Result.Point.U),ProfileScalarMath.FromQ96_96(Result.Point.F)),
             new(ProfileScalarMath.FromQ96_96(Result.Normal.R),ProfileScalarMath.FromQ96_96(Result.Normal.U),ProfileScalarMath.FromQ96_96(Result.Normal.F)),
             ProfileScalarMath.FromQ96_96(Result.Penetration),0){
-                SphereArithmetic=Precision==FixedSphereContactPrecision.Q64_64?SphereContactArithmetic.LocalQ64_64:Arithmetic,
+                SphereArithmetic=選んだ値2,
                 SpherePrecisionReason=Reason,
                 RetainHighSpherePrecision=Precision==FixedSphereContactPrecision.Q96_96,
             };

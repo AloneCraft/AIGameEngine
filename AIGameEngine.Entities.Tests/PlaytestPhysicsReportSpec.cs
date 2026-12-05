@@ -157,19 +157,31 @@ public sealed class PlaytestPhysicsReportSpec{
         if(Scenario==1){
             Expected="WideFixed";
         }else if(UsesLocalQ64){
-            string 選んだ値;
+            string 選んだ値3;
             if(Scenario==2){
-                選んだ値="Storage";
+                選んだ値3="Storage";
             }else{
-                選んだ値="LocalQ64_64";
+                選んだ値3="LocalQ64_64";
             }
-            Expected=選んだ値;
+            Expected=選んだ値3;
         }else{
             Expected="Storage";
         }
+        string 選んだ値;
+        if(UsesLocalQ64){
+            選んだ値="ExactLocalGeometry";
+        }else{
+            選んだ値="StorageProfile";
+        }
+        string 選んだ値2;
+        if(UsesLocalQ64){
+            選んだ値2="LocalGeometryNotExact";
+        }else{
+            選んだ値2="StorageNeedsWiderArithmetic";
+        }
         var Reason=Scenario switch{
-            0=>UsesLocalQ64?"ExactLocalGeometry":"StorageProfile",
-            1=>UsesLocalQ64?"LocalGeometryNotExact":"StorageNeedsWiderArithmetic",
+            0=>選んだ値,
+            1=>選んだ値2,
             _=>"LocalResultUncertain",
         };
         var World=new DeterministicPhysicsWorld();

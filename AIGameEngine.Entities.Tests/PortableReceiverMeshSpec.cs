@@ -6,7 +6,13 @@ public sealed class PortableReceiverMeshSpec{
         List<Vector3>Points=[];
         // 複数の葉になるよう奥・手前の面を交互に、空間順とは異なる順で登録する。
         for(int I=0;I<64;I++){
-            float X=4*((I*13)%32-16),Z=I<32?7:2;
+            float 選んだ値3;
+            if(I<32){
+                選んだ値3=7;
+            }else{
+                選んだ値3=2;
+            }
+            float X=4*((I*13)%32-16),Z=選んだ値3;
             Points.Add(new(X-1,-1,Z));Points.Add(new(X,1,Z));Points.Add(new(X+1,-1,Z));
         }
         // R16 は 32767 を越える頂点番号も参照できる。

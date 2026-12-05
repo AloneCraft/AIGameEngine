@@ -203,7 +203,7 @@ public sealed partial class DeterministicPhysicsWorld{
                 var(NegativeDelta,PositiveDelta)=CutSeparation(Normal,SeparationImpulse,NegativeMass,PositiveMass);
                 for(var Index=0;Index<Bodies.Length;Index++){
                     PhysicsBodyDescription 前の値=Bodies[Index];
-                    Logical128.Vector3 選んだ値;
+                    Logical.Vector3 選んだ値;
                     if(Index<Split.Negative.Count){
                         選んだ値=NegativeDelta;
                     }else{

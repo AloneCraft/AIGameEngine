@@ -382,7 +382,13 @@ public sealed partial class NavMesh{
                 // +F へ進むとき、左は R の小さい側(1つ目の端)。-F へ進むなら逆。
                 FirstIsLeft=Entered.MinZ==Portal.Z0;
             }
-            (LeftX[Index+1],LeftZ[Index+1],RightX[Index+1],RightZ[Index+1])=FirstIsLeft?(X0,Z0,X1,Z1):(X1,Z1,X0,Z0);
+            (long,long,long,long)選んだ値;
+            if(FirstIsLeft){
+                選んだ値=(X0,Z0,X1,Z1);
+            }else{
+                選んだ値=(X1,Z1,X0,Z0);
+            }
+            (LeftX[Index+1],LeftZ[Index+1],RightX[Index+1],RightZ[Index+1])=選んだ値;
             Height[Index+1]=Entered.Y;
         }
         LeftX[Total-1]=RightX[Total-1]=End.X;

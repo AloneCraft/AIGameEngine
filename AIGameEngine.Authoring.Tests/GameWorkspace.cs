@@ -52,7 +52,13 @@ public sealed class GameWorkspace{
                         選んだ値=null;
                     }
                     return new{name=選んだ値,mesh=Index};}),
-                    meshes=Names.Select(Name=>{return new{name=MeshName,primitives=new[]{new{mode=Name=="Crate"?4:0,attributes=new{POSITION=0}}}};}),
+                    meshes=Names.Select(Name=>{int 選んだ値;
+                    if(Name=="Crate"){
+                        選んだ値=4;
+                    }else{
+                        選んだ値=0;
+                    }
+                    return new{name=MeshName,primitives=new[]{new{mode=選んだ値,attributes=new{POSITION=0}}}};}),
                     buffers=new[]{new{byteLength=36,uri="data:application/octet-stream;base64,"+Convert.ToBase64String(new byte[36])}},
                     bufferViews=new[]{new{buffer=0,byteLength=36}},
                     accessors=new[]{new{bufferView=0,componentType=5126,count=3,type="VEC3",

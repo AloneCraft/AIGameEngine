@@ -611,8 +611,20 @@ public sealed partial class ReferenceFrameGraph{
             if(RemoveSet.Contains(Command.Frame)){Error=CreateError(ReferenceFrameErrorCode.ConflictingCommands,Command.Frame,"A removed frame cannot be reparented in the same tick.");return false;}
             if(!Candidate.TryGetValue(Command.Frame,out var Node)){Error=CreateError(ReferenceFrameErrorCode.MissingFrame,Command.Frame,"Reparent target does not exist.");return false;}
             var PoseAssigned=this.PoseCommands.Any(Pose=>Pose.Frame==Command.Frame)||Node.Parent==Command.Parent;
+            FrameMotion 選んだ値;
+            if(PoseAssigned){
+                選んだ値=Node.Motion;
+            }else{
+                選んだ値=default;
+            }
+            FrameAcceleration 選んだ値2;
+            if(PoseAssigned){
+                選んだ値2=Node.Acceleration;
+            }else{
+                選んだ値2=default;
+            }
             Candidate[Command.Frame]=Node with{Parent=Command.Parent,
-                Motion=PoseAssigned?Node.Motion:default,Acceleration=PoseAssigned?Node.Acceleration:default};
+                Motion=選んだ値,Acceleration=選んだ値2};
         }
         foreach(var Frame in RemoveSet){
             if(Frame==this.Root){Error=CreateError(ReferenceFrameErrorCode.RootMutation,Frame,"The root frame cannot be removed.");return false;}

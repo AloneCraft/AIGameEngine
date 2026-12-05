@@ -385,7 +385,13 @@ internal sealed class Studio:Form{
         this.Log("Codex\n"+Answer);this.Status="AI の応答を受信しました。";if(!this.Code.Dirty){this.ReloadClean();}
     }
     private static string?Ask(string Title,string Initial,bool Multiline=false){
-        using var Dialog=new Form{Text=Title,StartPosition=FormStartPosition.CenterParent,ClientSize=Multiline?new Size(680,460):new Size(430,125),KeyPreview=true};
+        Size 選んだ値;
+        if(Multiline){
+            選んだ値=new Size(680,460);
+        }else{
+            選んだ値=new Size(430,125);
+        }
+        using var Dialog=new Form{Text=Title,StartPosition=FormStartPosition.CenterParent,ClientSize=選んだ値,KeyPreview=true};
         var Input=new TextCanvas{Dock=DockStyle.Fill};Input.LoadValue(Initial);
         var Actions=new FlowLayoutPanel{Dock=DockStyle.Bottom,Height=41,FlowDirection=FlowDirection.RightToLeft};
         var Ok=new Button{Text="決定",DialogResult=DialogResult.OK};var Cancel=new Button{Text="取消",DialogResult=DialogResult.Cancel};

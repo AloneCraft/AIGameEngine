@@ -42,7 +42,13 @@ public sealed class OrbitalTimelineSpec{
         Restored.SetSimulationTiming(1,64,SystemPhase.FixedSimulation);
         var EventHash=Convert.ToHexStringLower(SHA256.HashData("sphere contact"u8));
         var Artifact=Registry.CaptureOrbitalCheckpoint(ref Source,EventHash);
-        Assert.True(Artifact.AsSpan().StartsWith(RequireWidePrecision?"CGEOPS07"u8:"CGEOPS06"u8));
+        ReadOnlySpan<byte>選んだ値;
+        if(RequireWidePrecision){
+            選んだ値="CGEOPS07"u8;
+        }else{
+            選んだ値="CGEOPS06"u8;
+        }
+        Assert.True(Artifact.AsSpan().StartsWith(選んだ値));
         using var Target=new PhysicsDomainRegistry(_=>true);
         Assert.Equal(OrbitalSimulationRestoreStatus.Success,Target.RestoreOrbitalCheckpoint(Artifact,ref Restored,out var RestoredGraph));
         Assert.Equal(1UL,RestoredGraph?.Current.Tick);
@@ -444,7 +450,7 @@ public sealed class OrbitalTimelineSpec{
         Assert.True(Graph.Current.TryGetLocalKinematics(OrbitFrame,out var Kinematics,out _));
         Assert.Equal(Replanned.Velocity,Kinematics.Linear);
         Assert.True(Registry.World(ProbeFrame).TryGetBodyState(Probe,out var After));
-        Logical128.Vector3 選んだ値3;
+        Logical.Vector3 選んだ値3;
         if(DistantChild){
             選んだ値3=Jump;
         }else{

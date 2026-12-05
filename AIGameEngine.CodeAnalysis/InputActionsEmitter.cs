@@ -184,7 +184,13 @@ internal static class InputActionsEmitter{
         if(IsButton){
             選んだ値=0f;
         }else{
-            選んだ値=DeadZone??(IsTrigger?TriggerDeadZone:StickDeadZone);
+            float 選んだ値2;
+            if(IsTrigger){
+                選んだ値2=TriggerDeadZone;
+            }else{
+                選んだ値2=StickDeadZone;
+            }
+            選んだ値=DeadZone??選んだ値2;
         }
         return new PadBinding(Pad,Component,選んだ値,Scale,Invert);
     }

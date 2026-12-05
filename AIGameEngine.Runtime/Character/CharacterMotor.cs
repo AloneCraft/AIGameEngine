@@ -49,7 +49,7 @@ public sealed class CharacterMotor{
             Move/=InputAmount;
             InputAmount=LogicalScalar.One;
         }
-        Logical128.Vector3 Direction;
+        Logical.Vector3 Direction;
         if(InputAmount.IsZero){
             Direction=Logical.Vector3.Zero;
         }else{

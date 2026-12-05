@@ -62,7 +62,7 @@ internal struct NavigationSteering:ISystem{
     /// <summary>歩いている区間(出発点から次の経由点)から水平に<see cref="NavAgent.ReplanDistance"/>以上離れた。</summary>
     private static bool OffRoute(Logical.Vector3 Feet,in NavAgent Agent,in NavAgentState Walk){
         if(Walk.Route is not{}Current||Current.Points.Count==0||Walk.Next>=Current.Points.Count){return false;}
-        Logical128.Vector3 From;
+        Logical.Vector3 From;
         if(Walk.Next==0){
             From=Walk.Origin;
         }else{

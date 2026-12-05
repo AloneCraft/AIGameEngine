@@ -47,7 +47,13 @@ public sealed unsafe partial class StageRenderer{
         var Frame=this.FrameSlot(this.FrameIndex);
         *(Vector4*)(Frame+FrameVirtualParamsOffset)=Vector4.Zero;
         var Settings=this.ShadowSettings;
-        *(Vector4*)(Frame+FrameDirectionalSoftShadowOffset)=new(MathF.Tan(Settings.SourceAngularDiameterDegrees*MathF.PI/360f),Settings.MaximumSoftShadowRadiusMeters,Settings.SoftShadows?1f:0f,0f);
+        float 選んだ値;
+        if(Settings.SoftShadows){
+            選んだ値=1f;
+        }else{
+            選んだ値=0f;
+        }
+        *(Vector4*)(Frame+FrameDirectionalSoftShadowOffset)=new(MathF.Tan(Settings.SourceAngularDiameterDegrees*MathF.PI/360f),Settings.MaximumSoftShadowRadiusMeters,選んだ値,0f);
         this.RenderVirtualShadowMapPages();
     }
     /// <summary>

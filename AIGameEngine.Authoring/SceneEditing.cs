@@ -72,13 +72,19 @@ public static partial class SceneEditing{
         var Root=Scene["root"]!.AsObject();
         var Children=(Root["children"]??=new JsonArray()).AsArray();
         var Id=Guid.NewGuid().ToString();
+        string 選んだ値;
+        if(HasSkin){
+            選んだ値="AIGameEngine.Runtime.Animation.SkeletalMesh";
+        }else{
+            選んだ値="AIGameEngine.Runtime.Windows.StaticMesh";
+        }
         Children.Add((JsonNode)new JsonObject{
             ["id"]=Id,["name"]=Name,["children"]=new JsonArray(),
             ["components"]=new JsonArray(
                 Component("AIGameEngine.Entities.Transform",new(){
                     ["Position"]=new JsonObject{["R"]=Right,["U"]=Up,["F"]=Forward}
                 }),
-                Component(HasSkin?"AIGameEngine.Runtime.Animation.SkeletalMesh":"AIGameEngine.Runtime.Windows.StaticMesh",
+                Component(選んだ値,
                     new(){["AssetPath"]=AssetPath}))
         });
         return(Format(Scene),Id);

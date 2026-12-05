@@ -279,7 +279,7 @@ public sealed partial class OrbitalTimeline{
             var Status=Orbit.GetOrbitalAcceleration<ProfileScalarMath>(Point.Bodies,Index,out var Acceleration);
             if(Status!=OrbitalStepStatus.Success){return Status;}
             if(!Orbit.TryGetOrbitalVelocity<ProfileScalarMath>(Body,out var Velocity)){return OrbitalStepStatus.OutOfRange;}
-            Logical128.Vector3 Position;
+            Logical.Vector3 Position;
             if(KeepPosition){
                 Position=Point.Samples[Index].Position;
             }else{

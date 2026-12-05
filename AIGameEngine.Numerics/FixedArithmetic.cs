@@ -366,7 +366,13 @@ internal static class FixedArithmetic{
         return true;
     }
     private static void Validate(ReadOnlySpan<ulong>Left,ReadOnlySpan<ulong>Right,Span<ulong>Destination,int FractionalBits,bool AllowWide=false){
-        var SupportedWidth=Left.Length>=1&&(Left.Length<=(AllowWide?16:4)||AllowWide&&Left.Length==WideBinaryInteger.WordCount);
+        int 選んだ値;
+        if(AllowWide){
+            選んだ値=16;
+        }else{
+            選んだ値=4;
+        }
+        var SupportedWidth=Left.Length>=1&&(Left.Length<=選んだ値||AllowWide&&Left.Length==WideBinaryInteger.WordCount);
         if(!SupportedWidth||Right.Length!=Left.Length||Destination.Length!=Left.Length){
             throw new ArgumentException("Fixed operands and output must have matching supported widths.");
         }

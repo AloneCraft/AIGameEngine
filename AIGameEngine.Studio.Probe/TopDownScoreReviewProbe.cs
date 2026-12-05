@@ -135,7 +135,13 @@ internal sealed class TopDownScoreReviewProbe(WorkspaceOptions Options,string Ev
         ((IToggleProvider)new ToggleButtonAutomationPeer(Find<ToggleButton>("ChatTab"))).Toggle();
         Find<TextBox>("Prompt").Text=LiveChat?"出口の必要数を2から1にする変更を提案して":Prompt;
         Click("SendPromptButton");
-        await WaitUntil(()=>ReviewLayer.Visibility==Visibility.Visible,LiveChat?480:8);
+        int 選んだ値2;
+        if(LiveChat){
+            選んだ値2=480;
+        }else{
+            選んだ値2=8;
+        }
+        await WaitUntil(()=>ReviewLayer.Visibility==Visibility.Visible,選んだ値2);
         if(LiveChat){
             Console.WriteLine("Codex CLI の実応答を Studio のレビューに表示しました。");
             Environment.SetEnvironmentVariable("AIGE_CODEX_EXECUTABLE",Fixture);

@@ -99,10 +99,16 @@ public sealed partial class StudioPage{
             Text=選んだ値+Target.Label,TextWrapping=TextWrapping.Wrap,
             MaxLines=2,TextTrimming=TextTrimming.CharacterEllipsis,
         };
+        double 選んだ値2;
+        if(Entry){
+            選んだ値2=0;
+        }else{
+            選んだ値2=18;
+        }
         var Button=new Button{
             Content=Label,IsEnabled=Target.Span is{Length:>0},
             HorizontalAlignment=HorizontalAlignment.Stretch,HorizontalContentAlignment=HorizontalAlignment.Left,
-            Margin=new Thickness(Entry?0:18,0,0,0),
+            Margin=new Thickness(選んだ値2,0,0,0),
             BorderBrush=new SolidColorBrush(Entry?Color.FromArgb(255,117,194,244):Color.FromArgb(255,83,119,145)),
         };
         AutomationProperties.SetName(Button,Target.Label);

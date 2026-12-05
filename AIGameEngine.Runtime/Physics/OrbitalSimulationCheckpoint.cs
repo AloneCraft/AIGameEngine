@@ -362,9 +362,15 @@ public sealed partial class PhysicsDomainRegistry{
             ContactBytes=0;
         }
         Data=Data[(24+AdditionalHeader)..];
+        int 選んだ値2;
+        if(IncludesSleep){
+            選んだ値2=SleepStateSize;
+        }else{
+            選んだ値2=0;
+        }
         if(GraphSize<=0||OrbitSize<=0||EcsSize<=0||BindingCount<=0||DomainCount<0||RemainderCount<0||CommandCount<0||DynamicsCount<0||ContactBytes<0
             ||Data.Length!=(long)GraphSize+OrbitSize+EcsSize+(long)BindingCount*BindingSize+(long)DomainCount*DomainSize
-                +(long)RemainderCount*(RemainderSize+(IncludesSleep?SleepStateSize:0))+(long)CommandCount*CommandSize
+                +(long)RemainderCount*(RemainderSize+選んだ値2)+(long)CommandCount*CommandSize
                 +(long)DynamicsCount*DynamicsSize+ContactBytes){
             return OrbitalSimulationRestoreStatus.InvalidData;
         }
@@ -489,7 +495,13 @@ public sealed partial class PhysicsDomainRegistry{
                 byte PairFlags=Data[16],PatchCount=Data[17];
                 Data=Data[18..];
                 var Key=(Frame.Value,First,Second);
-                if((Frame!=Active&&!Domains.ContainsKey(Frame))||First==0||First>=Second||PairFlags>(IncludesContactPrecision?3:1)
+                int 選んだ値;
+                if(IncludesContactPrecision){
+                    選んだ値=3;
+                }else{
+                    選んだ値=1;
+                }
+                if((Frame!=Active&&!Domains.ContainsKey(Frame))||First==0||First>=Second||PairFlags>選んだ値
                     ||PatchCount is 0 or>PhysicsNarrowPhase.MaximumContactPatches
                     ||(Parsed.Count!=0&&Key.CompareTo(Previous)<=0)){return false;}
                 var Patches=new CheckpointPatch[PatchCount];

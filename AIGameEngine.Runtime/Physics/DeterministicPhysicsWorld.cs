@@ -1127,7 +1127,7 @@ public sealed partial class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld{
     private void AdvanceKinematicTarget(Body Body,in KinematicTargetMotion Target,ulong Tick,LogicalScalar Seconds,bool Last,bool Sweep){
         try{
             var Fraction=this.KinematicElapsed/this.KinematicTickDuration;
-            Logical128.Vector3 Position;
+            Logical.Vector3 Position;
             if(Last){
                 Position=Target.Target;
             }else{
@@ -2354,7 +2354,7 @@ public sealed partial class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld{
             Travel=Max(LogicalScalar.Zero,Earliest-Skin);
         }
         Stop=ArcHit??Travel/DistanceScale;
-        Logical128.Vector3 選んだ値6;
+        Logical.Vector3 選んだ値6;
         if(ArcHit.HasValue){
             選んだ値6=Displacement*Stop;
         }else{
@@ -3415,7 +3415,7 @@ public sealed partial class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld{
                     -(Curved.PositionAt(SecondEnd)-OwnerStart);
                 var RelativeAcceleration=(FrameMotion.Acceleration*Duration)*Duration;
                 var Travel=Max(Length(RelativeLinear),Length(RelativeLinear+RelativeAcceleration))+Sphere.ArcTravelOver(Duration);
-                Logical128.Vector3 InitialArm;
+                Logical.Vector3 InitialArm;
                 if(Sphere.Arc.HasValue){
                     InitialArm=Sphere.ArmAt(FirstStart);
                 }else{
@@ -3442,7 +3442,7 @@ public sealed partial class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld{
                     ||!ToTerrain.Conjugate().TryRotate(ContactFromOwner-RelativeCenterAt(TerrainTime),out var FromSphereCenter)){
                     throw new OverflowException("Cross-frame curved terrain cannot transform the impact point and normal.");
                 }
-                Logical128.Vector3 Velocity;
+                Logical.Vector3 Velocity;
                 if(Moving.HasValue){
                     Velocity=(Curved.PrescribedVelocity?.Linear??Curved.Delta/TerrainSeconds)+Logical.Vector3.Cross(Curved.Spin,ContactFromOwner);
                 }else{
@@ -3523,7 +3523,7 @@ public sealed partial class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld{
         var FirstTime=FirstWindow.FractionAt(Hit.Time);
         var SecondTime=SecondWindow.FractionAt(Hit.Time);
         var Position=A.Start+A.OffsetAt(FirstTime);
-        Logical128.Vector3 FirstCenterOffset;
+        Logical.Vector3 FirstCenterOffset;
         if(Hit.UseBodyRotation){
             FirstCenterOffset=A.ArmAt(FirstTime);
         }else{
@@ -3545,8 +3545,8 @@ public sealed partial class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld{
                 OtherSphereCenter=OtherMotion.Center-OtherMotion.Start;
             }
         }
-        Logical128.Vector3?前の値=Hit.TerrainContact?.VelocityAtPoint;
-        Logical128.Vector3?選んだ値2;
+        Logical.Vector3?前の値=Hit.TerrainContact?.VelocityAtPoint;
+        Logical.Vector3?選んだ値2;
         if(Hit.RotatingFrames.HasValue){
             選んだ値2=Hit.TerrainContact?.PointInTerrain;
         }else{
@@ -3607,13 +3607,13 @@ public sealed partial class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld{
         in SphereMotion First,LogicalScalar FirstTime,ReferenceFrameSnapshot Frames,ReferenceFrameId SecondFrame,
         ReferenceFrameId FirstFrame,Logical.Vector3 FrameOffset,bool UseBodyRotation){
         try{
-            Logical128.Vector3 FirstCenter;
+            Logical.Vector3 FirstCenter;
             if(UseBodyRotation){
                 FirstCenter=First.LocalCenterAt(FirstTime);
             }else{
                 FirstCenter=First.CenterAt(FirstTime);
             }
-            Logical128.Vector3 SecondCenter;
+            Logical.Vector3 SecondCenter;
             if(UseBodyRotation){
                 SecondCenter=Second.LocalCenterAt(SecondTime);
             }else{
@@ -3787,26 +3787,26 @@ public sealed partial class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld{
         out LogicalScalar Time,out Logical.Vector3 Normal){
         var FirstMoves=Start<First.Stop;
         var SecondMoves=Start<Second.Stop;
-        Logical128.Vector3 選んだ値9;
+        Logical.Vector3 選んだ値9;
         if(SecondMoves){
             選んだ値9=Second.Displacement;
         }else{
             選んだ値9=default;
         }
-        Logical128.Vector3 選んだ値4;
+        Logical.Vector3 選んだ値4;
         if(FirstMoves){
             選んだ値4=First.Displacement;
         }else{
             選んだ値4=default;
         }
         var PivotDelta=選んだ値9-選んだ値4;
-        Logical128.Vector3 FirstSpin;
+        Logical.Vector3 FirstSpin;
         if(FirstMoves){
             FirstSpin=First.Arc?.AngularTravel??default;
         }else{
             FirstSpin=default;
         }
-        Logical128.Vector3 SecondSpin;
+        Logical.Vector3 SecondSpin;
         if(SecondMoves){
             SecondSpin=Second.Arc?.AngularTravel??default;
         }else{

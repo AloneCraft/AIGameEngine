@@ -151,8 +151,14 @@ public static class ModelImportPipeline{
         if(Keys is null){
             return null;
         }else{
+            InterchangeInterpolation 選んだ値;
+            if(Keys.Interpolation==InterchangeInterpolation.CubicSpline){
+                選んだ値=InterchangeInterpolation.Linear;
+            }else{
+                選んだ値=Keys.Interpolation;
+            }
             return Keys with{
-        Values=[..Keys.Values.Select(Convert)],Interpolation=Keys.Interpolation==InterchangeInterpolation.CubicSpline?InterchangeInterpolation.Linear:Keys.Interpolation,InTangents=[],OutTangents=[]
+        Values=[..Keys.Values.Select(Convert)],Interpolation=選んだ値,InTangents=[],OutTangents=[]
     };
         }
     }

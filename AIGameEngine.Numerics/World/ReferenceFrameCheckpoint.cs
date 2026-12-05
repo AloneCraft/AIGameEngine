@@ -46,8 +46,14 @@ public sealed partial class ReferenceFrameGraph{
         ulong Version=BinaryPrimitives.ReadUInt64LittleEndian(Data[8..]);
         int Count=BinaryPrimitives.ReadInt32LittleEndian(Data[16..]);
         Data=Data[20..];
+        bool 選んだ真偽値か;
+        if(Version==0){
+            選んだ真偽値か=Tick!=0||Count!=1;
+        }else{
+            選んだ真偽値か=Version-1>Tick;
+        }
         if(!Root.IsValid||Count<=0||Data.Length!=(long)Count*CheckpointFrameSize
-            ||(Version==0?(Tick!=0||Count!=1):Version-1>Tick)){
+            ||選んだ真偽値か){
             return LogicalCheckpointStatus.InvalidData;
         }
         var Candidate=new ReferenceFrameGraph(Root){Version=Version};
@@ -66,13 +72,13 @@ public sealed partial class ReferenceFrameGraph{
                 if(!Pose.TryCanonicalize(out _)){return LogicalCheckpointStatus.InvalidData;}
                 var Motion=new FrameMotion(ReadVector(ref Data),ReadVector(ref Data));
                 var Acceleration=new FrameAcceleration(ReadVector(ref Data),ReadVector(ref Data));
-                ReferenceFrameId?選んだ値;
+                ReferenceFrameId?選んだ値2;
                 if(Parent.IsValid){
-                    選んだ値=Parent;
+                    選んだ値2=Parent;
                 }else{
-                    選んだ値=null;
+                    選んだ値2=null;
                 }
-                Candidate.Nodes.Add(Id,new(選んだ値,Pose,Motion,Acceleration));
+                Candidate.Nodes.Add(Id,new(選んだ値2,Pose,Motion,Acceleration));
             }
         }catch(InvalidDataException){return LogicalCheckpointStatus.InvalidData;}catch(OverflowException){return LogicalCheckpointStatus.InvalidData;}
         if(!Candidate.Nodes.TryGetValue(Root,out var RootNode)||RootNode!=new ReferenceFrameSnapshot.FrameNode(null,FramePose.Identity)

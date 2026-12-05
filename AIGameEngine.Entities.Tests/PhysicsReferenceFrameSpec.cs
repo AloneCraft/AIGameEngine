@@ -247,8 +247,14 @@ public sealed class PhysicsReferenceFrameSpec{
         Registry.Get(Source).ApplyBody(new(Ball,1,new Collider{Shape=ColliderShape.Sphere,Center=new(2,0,0),Radius=Radius,Material=Material},
             new RigidBody{Mass=1,GravityFactor=0,AllowSleep=false,Ccd=PhysicsCcdMode.ContinuousStatic},default,
             LogicalQuaternion.Identity,new PhysicsVelocity{Angular=Spin}));
+        string?選んだ値;
+        if(Shape==ColliderShape.StaticTriangleMesh){
+            選んだ値=MeshId;
+        }else{
+            選んだ値=null;
+        }
         Registry.Get(Target).ApplyBody(new(new Entity(2,1),2,new Collider{Shape=Shape,Radius=Radius,HalfExtents=new(Radius,Radius,Radius),
-            Asset=Shape==ColliderShape.StaticTriangleMesh?MeshId:null,Material=Material},null,new(-Diagonal,Diagonal,0),
+            Asset=選んだ値,Material=Material},null,new(-Diagonal,Diagonal,0),
             LogicalQuaternion.Identity,default));
         Registry.Step(1,256,true);
         Assert.True(Registry.World(Source).TryGetBodyState(Ball,out var After));
@@ -431,7 +437,7 @@ public sealed class PhysicsReferenceFrameSpec{
         }else{
             SurfacePosition=default;
         }
-        Logical128.Vector3 選んだ値9;
+        Logical.Vector3 選んだ値9;
         if(Kinematic&&Motion==0){
             選んだ値9=new(3,0,0);
         }else{
@@ -447,9 +453,17 @@ public sealed class PhysicsReferenceFrameSpec{
         Registry.Get(Target).ApplyBody(new(Surface,2,Shape,SurfaceBody,SurfacePosition,LogicalQuaternion.Identity,SurfaceVelocity));
         var Start=Motion switch{0=>new Logical.Vector3(2,0,0),1=>new(-4,Height,Height),3=>new(3,3,0),_=>default};
         var Ball=new Entity(1,1);
+        LogicalScalar 選んだ値2;
+        if(Motion==0){
+            選んだ値2=1024;
+        }else if(Motion==1){
+            選んだ値2=2048;
+        }else{
+            選んだ値2=0;
+        }
         Registry.Get(Root).ApplyBody(new(Ball,1,new Collider{Shape=ColliderShape.Sphere,Radius=1,Material=Material},
             new RigidBody{Mass=1,GravityFactor=0,AllowSleep=false,Ccd=PhysicsCcdMode.ContinuousStatic},Start,LogicalQuaternion.Identity,
-            new PhysicsVelocity{Linear=new(Motion==0?1024:Motion==1?2048:0,0,0)}));
+            new PhysicsVelocity{Linear=new(選んだ値2,0,0)}));
         Registry.Step(1,256,true);
         Assert.True(Registry.World(Root).TryGetBodyState(Ball,out var State));
         Assert.True(Registry.World(Target).TryGetBodyState(Surface,out var SurfaceState));
@@ -558,13 +572,37 @@ public sealed class PhysicsReferenceFrameSpec{
         Registry.BeginSynchronization();
         var Material=new PhysicsMaterial{Restitution=1,Friction=0};
         var Surface=new Entity(2,1);
+        Logical.Vector3 選んだ値3;
+        if(Turn){
+            選んだ値3=new(1,1,1);
+        }else{
+            選んだ値3=new(1,2,2);
+        }
+        Logical.Vector3 選んだ値;
+        if(Turn){
+            選んだ値=new(4,0,0);
+        }else{
+            選んだ値=default;
+        }
+        Logical.Vector3 選んだ値2;
+        if(Turn){
+            選んだ値2=default;
+        }else{
+            選んだ値2=new(-5,0,0);
+        }
         Registry.Get(SurfaceFrame).ApplyBody(new(Surface,2,new Collider{Shape=ColliderShape.Box,
-            HalfExtents=Turn?new(1,1,1):new(1,2,2),Center=Turn?new(4,0,0):default,Material=Material},
-            new RigidBody{Mass=1,MotionType=PhysicsMotionType.Kinematic},Turn?default:new(-5,0,0),LogicalQuaternion.Identity,default));
+            HalfExtents=選んだ値3,Center=選んだ値,Material=Material},
+            new RigidBody{Mass=1,MotionType=PhysicsMotionType.Kinematic},選んだ値2,LogicalQuaternion.Identity,default));
         var Ball=new Entity(1,1);
+        Logical.Vector3 選んだ値6;
+        if(Turn){
+            選んだ値6=new(3,3,0);
+        }else{
+            選んだ値6=default;
+        }
         Registry.Get(Root).ApplyBody(new(Ball,1,new Collider{Shape=ColliderShape.Sphere,Radius=1,Material=Material},
             new RigidBody{Mass=1,GravityFactor=0,AllowSleep=false,Ccd=PhysicsCcdMode.ContinuousStatic},
-            Turn?new(3,3,0):default,LogicalQuaternion.Identity,default));
+            選んだ値6,LogicalQuaternion.Identity,default));
         Logical.Vector3 Destination;
         if(Turn){
             Destination=default;
@@ -646,15 +684,27 @@ public sealed class PhysicsReferenceFrameSpec{
         var Material=new PhysicsMaterial{Restitution=1,Friction=0};
         AddWall(Target,3,4);
         var BallShape=new Collider{Shape=ColliderShape.Sphere,Radius=1,Material=Material};
+        PhysicsCcdMode 選んだ値7;
+        if(LocalSphere){
+            選んだ値7=PhysicsCcdMode.ContinuousDynamic;
+        }else{
+            選んだ値7=PhysicsCcdMode.ContinuousStatic;
+        }
         var BallBody=new RigidBody{Mass=1,GravityFactor=0,AllowSleep=false,
-            Ccd=LocalSphere?PhysicsCcdMode.ContinuousDynamic:PhysicsCcdMode.ContinuousStatic};
+            Ccd=選んだ値7};
         if(LocalSphere){
             Registry.Get(Root).ApplyBody(new(new Entity(2,1),2,BallShape,BallBody with{Mass=3,Ccd=PhysicsCcdMode.Discrete},
                 new(-1,0,0),LogicalQuaternion.Identity,default));
         }else{AddWall(Source,2,0);}
         var Ball=new Entity(1,1);
+        LogicalScalar 選んだ値8;
+        if(LocalSphere){
+            選んだ値8=2048;
+        }else{
+            選んだ値8=1408;
+        }
         Registry.Get(Root).ApplyBody(new(Ball,1,BallShape,BallBody,
-            new(2,0,0),LogicalQuaternion.Identity,new PhysicsVelocity{Linear=new(LocalSphere?2048:1408,0,0)}));
+            new(2,0,0),LogicalQuaternion.Identity,new PhysicsVelocity{Linear=new(選んだ値8,0,0)}));
         Registry.Step(1,256,true);
         Assert.True(Registry.World(Root).TryGetBodyState(Ball,out var Shot));
         var Epsilon=LogicalScalar.FromRatio(1,100_000);
@@ -816,16 +866,28 @@ public sealed class PhysicsReferenceFrameSpec{
         }else{
             選んだ値13=0;
         }
+        LogicalScalar 選んだ値9;
+        if(PositionOverflows){
+            選んだ値9=3;
+        }else{
+            選んだ値9=SourceOffset;
+        }
         Graph.SetPose(Source,FramePose.Identity with{Position=new(選んだ値13,0,0)},
-            new FrameMotion(new(PositionOverflows?3:SourceOffset,0,0),default));
+            new FrameMotion(new(選んだ値9,0,0),default));
         LogicalScalar 選んだ値14;
         if(PositionOverflows){
             選んだ値14=TargetOffset;
         }else{
             選んだ値14=0;
         }
+        LogicalScalar 選んだ値10;
+        if(PositionOverflows){
+            選んだ値10=5;
+        }else{
+            選んだ値10=TargetOffset;
+        }
         Graph.SetPose(Target,FramePose.Identity with{Position=new(選んだ値14,0,0)},
-            new FrameMotion(new(PositionOverflows?5:TargetOffset,0,0),default));
+            new FrameMotion(new(選んだ値10,0,0),default));
         Assert.True(Graph.TryCommit(1,out var Frames,out var FrameError),FrameError.Message);
         var Fraction=LogicalScalar.FromRatio(7,8);
         var Body=new PhysicsBodyState(new Entity(1,1),42,PhysicsMotionType.Dynamic,new(Fraction,2,-3),LogicalQuaternion.Identity,
@@ -1106,13 +1168,13 @@ public sealed class PhysicsReferenceFrameSpec{
                 FloorDomain.MutableWorld.Shapes.Add(PhysicsShapeAsset.CreateStaticTriangleMesh(MeshId,
                     [new(-8,0,-4),new(-8,0,4),new(8,0,4),new(8,0,-4)],[0,1,2,0,2,3]));
             }
-            Logical128.Vector3 FloorPosition;
+            Logical.Vector3 FloorPosition;
             if(Shape==ColliderShape.Box){
                 FloorPosition=new Logical.Vector3(0,LogicalScalar.FromRatio(-1,2),0);
             }else{
                 FloorPosition=default;
             }
-            Logical128.Vector3 選んだ値19;
+            Logical.Vector3 選んだ値19;
             if(Kinematic){
                 選んだ値19=Logical.Vector3.UnitU;
             }else{
@@ -1125,9 +1187,15 @@ public sealed class PhysicsReferenceFrameSpec{
             }else{
                 FloorBody=null;
             }
+            string?選んだ値11;
+            if(Shape==ColliderShape.StaticTriangleMesh){
+                選んだ値11=MeshId;
+            }else{
+                選んだ値11=null;
+            }
             FloorDomain.ApplyBody(new(Floor,1,new Collider{
                 Shape=Shape,HalfExtents=new(8,LogicalScalar.FromRatio(1,2),4),Radius=4,
-                Asset=Shape==ColliderShape.StaticTriangleMesh?MeshId:null
+                Asset=選んだ値11
             },FloorBody,FloorPosition,LogicalQuaternion.Identity,FloorVelocity));
             var Sphere=new Collider{Shape=ColliderShape.Sphere,Radius=1};
             var Moving=new RigidBody{Mass=1,GravityFactor=0,AllowSleep=false,Ccd=PhysicsCcdMode.Discrete};

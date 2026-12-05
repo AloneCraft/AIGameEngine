@@ -253,13 +253,13 @@ public sealed partial class GameWorkspace{
         if(Vulkan){
             Info.ArgumentList.Add("-p:CgeAndroidVulkanShaders=true");
             Info.ArgumentList.Add("-p:CgeAndroidVulkanDefault=true");
-            string 選んだ値4;
+            string 選んだ値6;
             if(LaunchAndroid){
-                選んだ値4="-t:CgeRunAndroidVulkan";
+                選んだ値6="-t:CgeRunAndroidVulkan";
             }else{
-                選んだ値4="-t:CgeBuildAndroidVulkan";
+                選んだ値6="-t:CgeBuildAndroidVulkan";
             }
-            Info.ArgumentList.Add(選んだ値4);
+            Info.ArgumentList.Add(選んだ値6);
         }else if(LaunchAndroid){Info.ArgumentList.Add("-t:Run");}
         if(PublishDirectory!=null){Info.ArgumentList.Add("-o");Info.ArgumentList.Add(PublishDirectory);}
         using var Child=Process.Start(Info)??throw new IOException("dotnet を起動できません。");
@@ -267,8 +267,14 @@ public sealed partial class GameWorkspace{
         var Error=Child.StandardError.ReadToEndAsync();
         try{await Child.WaitForExitAsync(Token);}catch(OperationCanceledException){if(!Child.HasExited){Child.Kill(true);}await Child.WaitForExitAsync();throw;}
         var Output=await Out+await Error;
+        string 選んだ値4;
+        if(LaunchAndroid){
+            選んだ値4="CgeRunAndroidVulkan";
+        }else{
+            選んだ値4="CgeBuildAndroidVulkan";
+        }
         if(Vulkan&&Child.ExitCode!=0&&Output.Contains("MSB4057",StringComparison.Ordinal)&&
-            Output.Contains(LaunchAndroid?"CgeRunAndroidVulkan":"CgeBuildAndroidVulkan",StringComparison.Ordinal)){
+            Output.Contains(選んだ値4,StringComparison.Ordinal)){
             Output="このゲームの SDK は Android · Vulkan に対応していません。Studio の設定から SDK を更新してください。"+Environment.NewLine+Output;
         }
         return new(Child.ExitCode,Output);

@@ -109,12 +109,24 @@ internal sealed class AiScenePlanProbe(WorkspaceOptions Options,bool Play=false,
         ((IToggleProvider)new ToggleButtonAutomationPeer(Find<ToggleButton>("ChatTab"))).Toggle();
         await Wait(()=>Draft()==Baseline&&Find<Grid>("ChatDock").Visibility==Visibility.Visible);
         async Task Propose(){
-            Find<TextBox>("Prompt").Text=Play?PlayPrompt:Prompt;
+            string 選んだ値3;
+            if(Play){
+                選んだ値3=PlayPrompt;
+            }else{
+                選んだ値3=Prompt;
+            }
+            Find<TextBox>("Prompt").Text=選んだ値3;
             Click("ProposeAiSceneButton");
             await Wait(()=>ReviewLayer.Visibility==Visibility.Visible);
             var Summary=(TextBox)Find<Border>("ReviewContent").Child;
+            string 選んだ値4;
+            if(Play){
+                選んだ値4="Activation";
+            }else{
+                選んだ値4=PartPath;
+            }
             if(!Summary.Text.Contains(Marker,StringComparison.Ordinal)||
-                !Summary.Text.Contains(Play?"Activation":PartPath,StringComparison.Ordinal)||Draft()!=Baseline||
+                !Summary.Text.Contains(選んだ値4,StringComparison.Ordinal)||Draft()!=Baseline||
                 Workspace.Read(Game,Original.Path).Revision!=Original.Revision){
                 throw new InvalidDataException("レビューに実際の操作が表示されていないか、承認前にシーンが変わりました。");
             }

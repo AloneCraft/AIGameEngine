@@ -112,7 +112,13 @@ public sealed partial class StudioPage{
             }
             Canvas.SetTop(Panel,Y-選んだ値4);
             var Open=Tick>0&&Tick*100>=(long)Passage*Duration;
-            Status.Text=$"{Tick:0} / {Duration} ティック · {(Open?"通過可":"通過不可")}";
+            string 選んだ値;
+            if(Open){
+                選んだ値="通過可";
+            }else{
+                選んだ値="通過不可";
+            }
+            Status.Text=$"{Tick:0} / {Duration} ティック · {選んだ値}";
         }
         Scrub.ValueChanged+=(_,_)=>Sample();
         Sample();

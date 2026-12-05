@@ -186,8 +186,20 @@ internal sealed class TopDownSceneProbe(WorkspaceOptions Options,bool Creation=f
             TextBox Field(string Key)=>Inputs.Single(Input=>
                 Microsoft.UI.Xaml.Automation.AutomationProperties.GetName(Input)==Key||
                 (Microsoft.UI.Xaml.Automation.AutomationProperties.GetLabeledBy(Input)as TextBlock)?.Text==Key);
-            Field("Position.R").Text=WithWall?"2.079":"-5.5";
-            Field("Position.F").Text=WithWall?"11":"13.8";
+            string 選んだ値;
+            if(WithWall){
+                選んだ値="2.079";
+            }else{
+                選んだ値="-5.5";
+            }
+            Field("Position.R").Text=選んだ値;
+            string 選んだ値2;
+            if(WithWall){
+                選んだ値2="11";
+            }else{
+                選んだ値2="13.8";
+            }
+            Field("Position.F").Text=選んだ値2;
             Field("Points").Text="25";
             Field("Slot").Text="2";
             await Task.Yield();
@@ -406,7 +418,19 @@ internal sealed class TopDownSceneProbe(WorkspaceOptions Options,bool Creation=f
         }else{
             選んだ値2=10.3m;
         }
-        foreach(var(Name,R,F,Points,Slot)in new[]{("Copper Pickup",選んだ値,選んだ値2,10,1),("Gold Pickup",WithWall?2.079m:-5.5m,WithWall?11m:13.8m,25,2)}){
+        decimal 選んだ値3;
+        if(WithWall){
+            選んだ値3=2.079m;
+        }else{
+            選んだ値3=-5.5m;
+        }
+        decimal 選んだ値4;
+        if(WithWall){
+            選んだ値4=11m;
+        }else{
+            選んだ値4=13.8m;
+        }
+        foreach(var(Name,R,F,Points,Slot)in new[]{("Copper Pickup",選んだ値,選んだ値2,10,1),("Gold Pickup",選んだ値3,選んだ値4,25,2)}){
             Children.Add(new JsonObject{
                 ["id"]=Guid.NewGuid().ToString(),
                 ["name"]=Name,

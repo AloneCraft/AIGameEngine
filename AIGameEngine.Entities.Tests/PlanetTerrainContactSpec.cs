@@ -46,7 +46,7 @@ public sealed class PlanetTerrainContactSpec(ITestOutputHelper Output){
         }
         var Margin=前の値*選んだ値;
         var Height=Radius+PhysicsNarrowPhase.TriangleHalfThickness+Margin;
-        Logical128.Vector3 Start;
+        Logical.Vector3 Start;
         if(Vertex){
             Start=new Logical.Vector3(-1,0,1+Height);
         }else{
@@ -200,7 +200,7 @@ public sealed class PlanetTerrainContactSpec(ITestOutputHelper Output){
         var Material=new PhysicsMaterial{Restitution=1,Friction=0};
         World.Shapes.Add(PhysicsShapeAsset.CreateStaticTriangleMesh("prescribed-tile",
             [new(-4,0,-4),new(-4,0,4),new(4,0,0)],[0,1,2]));
-        Logical128.Vector3 Offset;
+        Logical.Vector3 Offset;
         if(Rotating){
             Offset=new Logical.Vector3(Radius,0,0);
         }else{
@@ -256,23 +256,29 @@ public sealed class PlanetTerrainContactSpec(ITestOutputHelper Output){
         }
         var Origin=new Logical.Vector3(0,選んだ値4,0);
         var Material=new PhysicsMaterial{Restitution=1,Friction=0};
-        Logical128.Vector3 InitialVelocity;
+        Logical.Vector3 InitialVelocity;
         if(Rotating){
             InitialVelocity=Logical.Vector3.Zero;
         }else{
             InitialVelocity=new Logical.Vector3(0,512,0);
         }
-        Logical128.Vector3 選んだ値5;
+        Logical.Vector3 選んだ値5;
         if(Rotating){
             選んだ値5=Logical.Vector3.Zero;
         }else{
             選んだ値5=new Logical.Vector3(0,-1,0);
         }
         var OwnerPosition=Origin+選んだ値5;
+        Logical.Vector3 選んだ値;
+        if(Rotating){
+            選んだ値=new(0,0,512);
+        }else{
+            選んだ値=default;
+        }
         Assert.Equal(PhysicsUpdateStatus.Success,World.Upsert(new(Owner,3,new Collider{
             Shape=ColliderShape.Sphere,Radius=1,CollidesWith=PhysicsLayerMask.None
         },new RigidBody{Mass=100,GravityFactor=0,AllowSleep=false},OwnerPosition,LogicalQuaternion.Identity,
-            new PhysicsVelocity{Linear=InitialVelocity,Angular=Rotating?new(0,0,512):default})));
+            new PhysicsVelocity{Linear=InitialVelocity,Angular=選んだ値})));
         World.Shapes.Add(PhysicsShapeAsset.CreateStaticTriangleMesh("swept-tile",
             [new(-4,0,-4),new(-4,0,4),new(4,0,0)],[0,1,2]));
         var Mesh=new Collider{Shape=ColliderShape.StaticTriangleMesh,Asset="swept-tile",Material=Material};
@@ -722,7 +728,7 @@ public sealed class PlanetTerrainContactSpec(ITestOutputHelper Output){
         Assert.True(Assert.Single(Registry.LastTerrainReactions.ToArray()).LinearImpulse.U<0);
         for(ulong Tick=3;Tick<=6;Tick++){
             var ReturnToFirst=Tick%2==1;
-            Logical128.Vector3 Point;
+            Logical.Vector3 Point;
             if(ReturnToFirst){
                 Point=First;
             }else{
@@ -799,7 +805,7 @@ public sealed class PlanetTerrainContactSpec(ITestOutputHelper Output){
     [Theory][InlineData(0)][InlineData(1)][InlineData(2)][InlineData(3)][InlineData(4)]public void PredictedTerrainSweepContainsMotionFromARotatingFrame(int Term){
         var World=new DeterministicPhysicsWorld();
         var Ball=new Entity(1,1);
-        Logical128.Vector3 Position;
+        Logical.Vector3 Position;
         if(Term==1){
             Position=Logical.Vector3.Zero;
         }else{
@@ -811,7 +817,7 @@ public sealed class PlanetTerrainContactSpec(ITestOutputHelper Output){
             }
             Position=new(選んだ値3,0,0);
         }
-        Logical128.Vector3 Velocity;
+        Logical.Vector3 Velocity;
         if(Term==1){
             Velocity=new Logical.Vector3(0,0,16);
         }else{
@@ -823,7 +829,7 @@ public sealed class PlanetTerrainContactSpec(ITestOutputHelper Output){
             4=>new(0,LogicalScalar.FromRatio(73,1_000_000),0),
             _=>Logical.Vector3.UnitU
         };
-        Logical128.Vector3 AngularAcceleration;
+        Logical.Vector3 AngularAcceleration;
         if(Term==2){
             AngularAcceleration=Logical.Vector3.UnitU;
         }else{

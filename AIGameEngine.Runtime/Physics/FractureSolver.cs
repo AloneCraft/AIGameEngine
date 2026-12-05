@@ -207,7 +207,7 @@ public sealed class FractureState{
         var Best=-1;
         var BestDistance=LogicalScalar.Zero;
         foreach(var Fragment in Piece.Fragments){
-            Logical128.Vector3 Site;
+            Logical.Vector3 Site;
             if(this.Asset.Sites.Count==0){
                 Site=this.Asset.Fragments[Fragment].LocalCenter;
             }else{

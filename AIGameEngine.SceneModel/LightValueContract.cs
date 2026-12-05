@@ -44,7 +44,13 @@ internal sealed class LightValueContract{
     internal bool Validate(IReadOnlyList<float>Values){
         if(Values.Count!=this.Parameters.Length){return false;}
         foreach(var Value in Values){
-            if(float.IsNaN(Value)||float.IsInfinity(Value)||(this.Positive?Value<=0f:Value<0f)){return false;}
+            bool 選んだ真偽値か;
+            if(this.Positive){
+                選んだ真偽値か=Value<=0f;
+            }else{
+                選んだ真偽値か=Value<0f;
+            }
+            if(float.IsNaN(Value)||float.IsInfinity(Value)||選んだ真偽値か){return false;}
         }
         return this.Name!="SpotConeAngles"||(Values[0]<=Values[1]&&Values[1]<=180f);
     }

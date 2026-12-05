@@ -135,8 +135,14 @@ public static class FbxCompositeImporter{
                 }else{
                     選んだ値=[];
                 }
+                int 選んだ値2;
+                if(Material<0){
+                    選んだ値2=-1;
+                }else{
+                    選んだ値2=0;
+                }
                 Meshes.Add(new(Name,Positions,Normals,Tangents,選んだ値,[],Indices,
-                    [new(0,Indices.Length,Material<0?-1:0)],Material<0?[]:[Material],Influences,[],[],new(Positions.Aggregate(Vector3.Min),Positions.Aggregate(Vector3.Max))));
+                    [new(0,Indices.Length,選んだ値2)],Material<0?[]:[Material],Influences,[],[],new(Positions.Aggregate(Vector3.Min),Positions.Aggregate(Vector3.Max))));
             }
         }
         var Nodes=new List<ModelNodeData>();var NewIndex=new int[SourceNodes.Count];

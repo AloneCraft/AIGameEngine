@@ -47,9 +47,15 @@ public static class ImageOutputCompiler{
             if(Request.ImageCommand==3&&!Existing){throw new InvalidDataException("IMAGE_METADATA_MISSING: register the source explicitly before importing.");}
             var Pixels=Decode(Bytes,Dimensions.Width,Dimensions.Height);
             var Candidate=SuggestNormal(Pixels);
+            string 選んだ値;
+            if(Candidate){
+                選んだ値="RGB vectors are mostly unit length and face +Z; this is only a suggestion and does not determine green-channel orientation.";
+            }else{
+                選んだ値=string.Empty;
+            }
             var Result=new AssetImageResult{RequestId=Request.RequestId,Success=true,Settings=Settings,AssetId=Snapshot.AssetId,MetadataHash=Snapshot.MetadataSha256,
                 MetadataJson=System.Text.Encoding.UTF8.GetString(Metadata.ToCanonicalUtf8()),Width=Dimensions.Width,Height=Dimensions.Height,
-                NormalCandidate=Candidate,NormalCandidateReason=Candidate?"RGB vectors are mostly unit length and face +Z; this is only a suggestion and does not determine green-channel orientation.":string.Empty};
+                NormalCandidate=Candidate,NormalCandidateReason=選んだ値};
             if(Request.ImageCommand is not(1 or 6)){
                 Result.ManifestPath=Publish(Root,Source,Bytes,Snapshot,Settings,Pixels,Dimensions.Width,Dimensions.Height);
                 Result.Diagnostic=AssetImportStatus.Clear(Root,Source);

@@ -111,7 +111,7 @@ public struct MoveIntent{
             this.HasWaypoint=false;
             return;
         }
-        Logical128.Vector3 Target;
+        Logical.Vector3 Target;
         if(this.HasWaypoint){
             Target=this.Waypoint;
         }else{

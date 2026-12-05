@@ -462,7 +462,19 @@ internal sealed partial class SceneGizmo{
             }else{
                 選んだ値2=.2f;
             }
-            float[]Color=[選んだ値2,I==1?1:.2f,I==2?1:.2f,1];
+            float 選んだ値;
+            if(I==1){
+                選んだ値=1;
+            }else{
+                選んだ値=.2f;
+            }
+            float 選んだ値3;
+            if(I==2){
+                選んだ値3=1;
+            }else{
+                選んだ値3=.2f;
+            }
+            float[]Color=[選んだ値2,選んだ値,選んだ値3,1];
             foreach(var P in new[]{H.World.Translation,this.Tip(H,I)}){Vertices.Add(new(){Position=[P.X,P.Y,P.Z],Color=Color});}
         }
         Frame.OverlayLines=Vertices.ToArray();return Frame;

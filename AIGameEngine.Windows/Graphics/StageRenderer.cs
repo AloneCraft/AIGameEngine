@@ -1064,7 +1064,13 @@ private void LoadShaderArtifact(string ShaderArtifactPath){
             this.VertexBufferViews[Index]=this.Skinning!.AddMesh(Index,this.VertexBuffers[Index],(uint)Mesh.Positions.Count,(uint)sizeof(Vertex),Skin.JointCount,Skin.JointIndices,Skin.Weights);
         }
         // M0110：スキニングメッシュは頂点が毎フレーム動くため、レスト姿勢の距離場では誤りになる。Unrealでもスキニングメッシュは対象外。
-        this.GlobalDistanceField!.SetMesh(Index,Mesh.Skin is null?Mesh.DistanceField:null);
+        MeshDistanceField?選んだ値;
+        if(Mesh.Skin is null){
+            選んだ値=Mesh.DistanceField;
+        }else{
+            選んだ値=null;
+        }
+        this.GlobalDistanceField!.SetMesh(Index,選んだ値);
         this.MeshCount=Index+1;
         return Index;
     }
@@ -1145,7 +1151,13 @@ private void LoadShaderArtifact(string ShaderArtifactPath){
                 // すべてのパスでスキニング済みコピーを描画する。アップロードヒープのバッファには、スキニング元のレスト姿勢を保持する。
                 this.VertexBufferViews[I]=this.Skinning!.AddMesh(I,this.VertexBuffers[I],(uint)Mesh.Positions.Count,(uint)sizeof(Vertex),Skin.JointCount,Skin.JointIndices,Skin.Weights);
             }
-            this.GlobalDistanceField!.SetMesh(I,Mesh.Skin is null?Mesh.DistanceField:null);
+            MeshDistanceField?選んだ値2;
+            if(Mesh.Skin is null){
+                選んだ値2=Mesh.DistanceField;
+            }else{
+                選んだ値2=null;
+            }
+            this.GlobalDistanceField!.SetMesh(I,選んだ値2);
         }
     }
     /// <summary>メッシュの軸平行境界（M0111では、サーフェスキャッシュカードを囲むボックス）。</summary>

@@ -62,7 +62,13 @@ public sealed partial class StudioPage:Page{
     private void Feedback(string Cue,FrameworkElement Target){
         if(!this.IsLoaded){return;}
         if(this.Motion.IsChecked==true){
-            var Animation=new DoubleAnimation{From=.48,To=1,Duration=new Duration(TimeSpan.FromMilliseconds(Cue=="saved"?300:165))};
+            long 選んだ値;
+            if(Cue=="saved"){
+                選んだ値=300;
+            }else{
+                選んだ値=165;
+            }
+            var Animation=new DoubleAnimation{From=.48,To=1,Duration=new Duration(TimeSpan.FromMilliseconds(選んだ値))};
             Storyboard.SetTarget(Animation,Target);
             Storyboard.SetTargetProperty(Animation,"Opacity");
             var Story=new Storyboard();
@@ -102,8 +108,14 @@ public sealed partial class StudioPage:Page{
             var TargetLabel=((ComboBoxItem)this.BuildTarget.SelectedItem).Content;
             Content.Children.Add(new TextBlock{Text=$"実行先は {TargetLabel} です。信頼できる ZIP を選んでください。",TextWrapping=TextWrapping.Wrap});
         }
+        string 選んだ値2;
+        if(CanRun){
+            選んだ値2="取り込んで実行";
+        }else{
+            選んだ値2="";
+        }
         var Dialog=new ContentDialog{XamlRoot=this.XamlRoot,RequestedTheme=ElementTheme.Dark,Title="ZIP を開く",
-            Content=Content,PrimaryButtonText="取り込む",SecondaryButtonText=CanRun?"取り込んで実行":"",
+            Content=Content,PrimaryButtonText="取り込む",SecondaryButtonText=選んだ値2,
             CloseButtonText="戻る",IsPrimaryButtonEnabled=false,IsSecondaryButtonEnabled=false};
         Input.TextChanged+=(_,_)=>{
             Dialog.IsPrimaryButtonEnabled=!string.IsNullOrWhiteSpace(Input.Text);

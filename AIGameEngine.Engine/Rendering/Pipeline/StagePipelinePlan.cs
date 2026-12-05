@@ -106,6 +106,12 @@ public static class StagePipelinePlanner{
     }
     private static StagePipelinePlan Create(in StagePipelinePlanKey Key){
         var Inputs=Key.Inputs;
+        StagePass 選んだ値;
+        if(Inputs.ShadowComparison){
+            選んだ値=StagePass.ShadowComparison;
+        }else{
+            選んだ値=StagePass.MainPass;
+        }
         List<StagePass>Passes=[
             StagePass.Skinning,
             StagePass.SceneUpload,
@@ -119,10 +125,16 @@ public static class StagePipelinePlanner{
             StagePass.GlobalIllumination,
             StagePass.Lumen,
             StagePass.AmbientOcclusion,
-            Inputs.ShadowComparison?StagePass.ShadowComparison:StagePass.MainPass,
+            選んだ値,
         ];
         if(Inputs.Atmosphere){Passes.Add(StagePass.SkyComposite);}
         if(Inputs.AutoExposure){Passes.Add(StagePass.ExposureMetering);}
+        StagePass 選んだ値2;
+        if(Key.Capture){
+            選んだ値2=StagePass.Capture;
+        }else{
+            選んだ値2=StagePass.PresentTransition;
+        }
         Passes.AddRange([
             StagePass.LumenSceneCopy,
             StagePass.RestoreMainBindings,
@@ -130,7 +142,7 @@ public static class StagePipelinePlanner{
             StagePass.PostProcess,
             StagePass.Overlay,
             StagePass.ScreenLayer,
-            Key.Capture?StagePass.Capture:StagePass.PresentTransition,
+            選んだ値2,
         ]);
         var Array=Passes.ToArray();
         return new StagePipelinePlan(Key,Array,SelectMainPipeline(Inputs),Declare(Array));

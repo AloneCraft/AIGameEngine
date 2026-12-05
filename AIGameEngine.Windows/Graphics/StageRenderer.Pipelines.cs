@@ -117,6 +117,12 @@ public sealed unsafe partial class StageRenderer{
                         InputElementCount=3;
                         break;
                 }
+                D3D12_PRIMITIVE_TOPOLOGY_TYPE 選んだ値;
+                if(Desc.Topology==StagePrimitiveTopology.Line){
+                    選んだ値=D3D12_PRIMITIVE_TOPOLOGY_TYPE_LINE;
+                }else{
+                    選んだ値=D3D12_PRIMITIVE_TOPOLOGY_TYPE_TRIANGLE;
+                }
                 D3D12_GRAPHICS_PIPELINE_STATE_DESC PsoDesc=new(){
                     pRootSignature=this.RootSignatureFor(Desc.RootSignature),
                     VS=new D3D12_SHADER_BYTECODE{pShaderBytecode=PVertexShader,BytecodeLength=(nuint)VertexShader.Length},
@@ -124,7 +130,7 @@ public sealed unsafe partial class StageRenderer{
                     BlendState=D3D12_BLEND_DESC.DEFAULT,
                     DepthStencilState=D3D12_DEPTH_STENCIL_DESC.DEFAULT,
                     SampleMask=uint.MaxValue,
-                    PrimitiveTopologyType=Desc.Topology==StagePrimitiveTopology.Line?D3D12_PRIMITIVE_TOPOLOGY_TYPE_LINE:D3D12_PRIMITIVE_TOPOLOGY_TYPE_TRIANGLE,
+                    PrimitiveTopologyType=選んだ値,
                     SampleDesc=new DXGI_SAMPLE_DESC(1,0),
                 };
                 if(InputElementCount>0){
@@ -184,14 +190,26 @@ public sealed unsafe partial class StageRenderer{
                 }
                 if(Desc.Blend!=StageBlend.Opaque){
                     var KeepFrameAlpha=Desc.Blend==StageBlend.AlphaOverKeepingFrameAlpha;
+                    D3D12_BLEND 選んだ値2;
+                    if(KeepFrameAlpha){
+                        選んだ値2=D3D12_BLEND.D3D12_BLEND_ZERO;
+                    }else{
+                        選んだ値2=D3D12_BLEND.D3D12_BLEND_ONE;
+                    }
+                    D3D12_BLEND 選んだ値3;
+                    if(KeepFrameAlpha){
+                        選んだ値3=D3D12_BLEND.D3D12_BLEND_ONE;
+                    }else{
+                        選んだ値3=D3D12_BLEND.D3D12_BLEND_INV_SRC_ALPHA;
+                    }
                     PsoDesc.BlendState.RenderTarget[0]=new D3D12_RENDER_TARGET_BLEND_DESC{
                         BlendEnable=TRUE,
                         LogicOpEnable=FALSE,
                         SrcBlend=D3D12_BLEND.D3D12_BLEND_SRC_ALPHA,
                         DestBlend=D3D12_BLEND.D3D12_BLEND_INV_SRC_ALPHA,
                         BlendOp=D3D12_BLEND_OP.D3D12_BLEND_OP_ADD,
-                        SrcBlendAlpha=KeepFrameAlpha?D3D12_BLEND.D3D12_BLEND_ZERO:D3D12_BLEND.D3D12_BLEND_ONE,
-                        DestBlendAlpha=KeepFrameAlpha?D3D12_BLEND.D3D12_BLEND_ONE:D3D12_BLEND.D3D12_BLEND_INV_SRC_ALPHA,
+                        SrcBlendAlpha=選んだ値2,
+                        DestBlendAlpha=選んだ値3,
                         BlendOpAlpha=D3D12_BLEND_OP.D3D12_BLEND_OP_ADD,
                         LogicOp=D3D12_LOGIC_OP.D3D12_LOGIC_OP_NOOP,
                         RenderTargetWriteMask=(byte)D3D12_COLOR_WRITE_ENABLE.D3D12_COLOR_WRITE_ENABLE_ALL,

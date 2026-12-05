@@ -67,10 +67,16 @@ public readonly unsafe struct XAudio2Backend:IAudioBackend<XAudio2EngineHandle,X
         var ByteCount=Samples.Length*sizeof(short);
         var Buffer=NativeMemory.Alloc((nuint)ByteCount);
         Samples.CopyTo(new Span<short>(Buffer,Samples.Length));
+        int 選んだ値;
+        if(Loop){
+            選んだ値=XAUDIO2_LOOP_INFINITE;
+        }else{
+            選んだ値=0;
+        }
         XAUDIO2_BUFFER XaBuffer=new(){
             AudioBytes=(uint)ByteCount,
             pAudioData=(byte*)Buffer,
-            LoopCount=(uint)(Loop?XAUDIO2_LOOP_INFINITE:0),
+            LoopCount=(uint)選んだ値,
         };
         AudioDiagnostics.EnsureSuccess(
             PVoice->SubmitSourceBuffer(&XaBuffer,null),

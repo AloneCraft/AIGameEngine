@@ -163,7 +163,7 @@ internal struct MoveSlidingDoorPanel:ISystem{
         }
         var T=LogicalScalar.FromRatio(Door.ElapsedTicks,Math.Max(1,Door.DurationTicks));
         var Travel=Door.TravelMeters*T*T*(LogicalScalar.FromInt64(3)-LogicalScalar.FromInt64(2)*T);
-        Logical128.Vector3 選んだ値;
+        Logical.Vector3 選んだ値;
         if(Door.Clip==DoorOpeningClip.SlideRight){
             選んだ値=Logical.Vector3.UnitR;
         }else{

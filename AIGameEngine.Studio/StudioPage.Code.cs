@@ -98,9 +98,15 @@ public sealed partial class StudioPage{
     private async void CompleteCode(object Sender,RoutedEventArgs Args){this.HideSuggestions();await this.GuardCode(()=>this.Complete(this.Lifetime.Token));}
     private async Task Complete(CancellationToken Token,string?TriggerCharacter=null){
         var C=await this.Context(Token);
+        int 選んだ値;
+        if(TriggerCharacter==null){
+            選んだ値=1;
+        }else{
+            選んだ値=2;
+        }
         var Response=await C.Server.Request("textDocument/completion",new{textDocument=new{uri=C.Uri},
             position=CSharpSession.Position(C.Text,C.Cursor),
-            context=new{triggerKind=TriggerCharacter==null?1:2,triggerCharacter=TriggerCharacter}},Token);
+            context=new{triggerKind=選んだ値,triggerCharacter=TriggerCharacter}},Token);
         if(!this.Matches(C.Uri,C.Text)||this.Code.SelectionStart!=C.Cursor){return;}
         if(Response.ValueKind==JsonValueKind.Null){this.Present([]);return;}
         JsonElement Items;
