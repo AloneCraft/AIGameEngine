@@ -227,7 +227,13 @@ public sealed partial class GameWorkspace{
         }else{
             選んだ値3=Target;
         }
-        var IndexFlavor=選んだ値3+(Aot?"Aot":"");
+        string 選んだ値;
+        if(Aot){
+            選んだ値="Aot";
+        }else{
+            選んだ値="";
+        }
+        var IndexFlavor=選んだ値3+選んだ値;
         File.Delete(Path.Combine(Directory.CreateDirectory(Path.Combine(Cache.FullName,"inspector")).FullName,IndexFlavor+".index"));
         Info.ArgumentList.Add("-p:CgeStudioIndexFlavor="+IndexFlavor);
         if(Target!="Windows"){Info.ArgumentList.Add("-p:Platform="+Target);}

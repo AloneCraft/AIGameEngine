@@ -374,7 +374,13 @@ public sealed partial class StudioPage{
         }else{
             選んだ値2=0;
         }
-        var Desired=選んだ値2+(Details?this.DetailsWidth:0);
+        double 選んだ値;
+        if(Details){
+            選んだ値=this.DetailsWidth;
+        }else{
+            選んだ値=0;
+        }
+        var Desired=選んだ値2+選んだ値;
         double Scale;
         if(this.WorkspaceGrid.ActualWidth<=0||Desired==0){
             Scale=1;

@@ -42,7 +42,15 @@ public static class VirtualShadowReceiverPixels{
         bool TryPosition(int X,int Y,out Vector3 Point){
             Point=default;
             if((uint)X>=(uint)Width||(uint)Y>=(uint)Height){return false;}
-            var Ray=new Vector3((2*((X+.5f)/Width)-1)*Tan*Aspect,(1-2*((Y+.5f)/Height))*Tan,PositiveForward?1:-1);
+            float 前の値=(2*((X+.5f)/Width)-1)*Tan*Aspect;
+            float 前の値2=(1-2*((Y+.5f)/Height))*Tan;
+            float 選んだ値;
+            if(PositiveForward){
+                選んだ値=1;
+            }else{
+                選んだ値=-1;
+            }
+            var Ray=new Vector3(前の値,前の値2,選んだ値);
             var Limit=FarZ/Ray.Length();
             if(!Probe(Ray,NearZ,Limit,out var Depth)||!float.IsFinite(Depth)||Depth<NearZ||Depth>Limit){return false;}
             Point=Ray*Depth;

@@ -185,7 +185,13 @@ public sealed class LocomotionStateMachine{
         }else{
             選んだ値=LocomotionState.Fall;
         }
-        var Airborne=new Transition(選んだ値,Input.VerticalSpeed>JumpVerticalSpeed?ToJumpBlendSeconds:ToFallBlendSeconds);
+        float 選んだ値2;
+        if(Input.VerticalSpeed>JumpVerticalSpeed){
+            選んだ値2=ToJumpBlendSeconds;
+        }else{
+            選んだ値2=ToFallBlendSeconds;
+        }
+        var Airborne=new Transition(選んだ値,選んだ値2);
         switch(this.State){
             case LocomotionState.Locomotion:
                 if(Falling){

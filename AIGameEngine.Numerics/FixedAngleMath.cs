@@ -94,7 +94,13 @@ internal static class FixedAngleMath<T>where T:struct,IFixedMathScalar<T>{
         }else{
             選んだ値=AbsoluteY;
         }
-        if(!T.TryDivide(選んだ値,Steep?AbsoluteY:AbsoluteX,out var Ratio)||!TryAtanUnit(Ratio,out var Base)){return false;}
+        T 選んだ値2;
+        if(Steep){
+            選んだ値2=AbsoluteY;
+        }else{
+            選んだ値2=AbsoluteX;
+        }
+        if(!T.TryDivide(選んだ値,選んだ値2,out var Ratio)||!TryAtanUnit(Ratio,out var Base)){return false;}
         if(Steep){Base=HalfPi-Base;}
         if(X<T.Zero){Base=Pi-Base;}
         if(Y<T.Zero){

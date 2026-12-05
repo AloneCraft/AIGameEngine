@@ -19,6 +19,13 @@ internal static class CameraFlight{
         var Local=new Vector3(Axis(FlightKeys.Right,FlightKeys.Left),Axis(FlightKeys.Up,FlightKeys.Down),Axis(FlightKeys.Forward,FlightKeys.Back));
         if(Local==Vector3.Zero){return Vector3.Zero;}
         var World=Vector3.Transform(Vector3.Normalize(Local),Quaternion.CreateFromAxisAngle(Vector3.UnitY,Yaw));
-        return World*(Speed*Math.Clamp(Seconds,0,.05f)*((Keys&FlightKeys.Fast)!=0?3:1));
+        float 前の値=Speed*Math.Clamp(Seconds,0,.05f);
+        float 選んだ値;
+        if((Keys&FlightKeys.Fast)!=0){
+            選んだ値=3;
+        }else{
+            選んだ値=1;
+        }
+        return World*(前の値*選んだ値);
     }
 }

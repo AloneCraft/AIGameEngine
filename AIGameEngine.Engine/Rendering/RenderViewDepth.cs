@@ -22,7 +22,14 @@ public readonly record struct RenderViewDepth{
     public Vector4 Packet1{get;}
     public static RenderViewDepth ForPerspective(in RadialDepthProjection Projection,bool ConservativeRasterDepth=true){
         ValidateProjection(Projection);
-        return new(RenderDepthEncoding.Logarithmic,Projection,LogarithmicPacket(RenderDepthEncoding.Logarithmic,Projection),new Vector4(0f,0f,0f,ConservativeRasterDepth?1f:0f));
+        Vector4 前の値=LogarithmicPacket(RenderDepthEncoding.Logarithmic,Projection);
+        float 選んだ値;
+        if(ConservativeRasterDepth){
+            選んだ値=1f;
+        }else{
+            選んだ値=0f;
+        }
+        return new(RenderDepthEncoding.Logarithmic,Projection,前の値,new Vector4(0f,0f,0f,選んだ値));
     }
     public static RenderViewDepth ForOrthographic(in Matrix4x4 ViewProjection){
         if(!IsFinite(ViewProjection)||RadialDepthProjection.IsPerspective(ViewProjection)||ViewProjection.M44==0f

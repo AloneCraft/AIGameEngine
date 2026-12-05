@@ -61,7 +61,13 @@ public sealed partial class OrbitalTimeline{
         Orbit.OrbitalConservation Values=default;
         OrbitalStepStatus Status;
         if(Published.Tick>=this.StartTick&&Published.Tick<=this.EndTick){
-            Status=Orbit.GetOrbitalConservation<ProfileScalarMath>((AtEnd?this.End:this.Start).Bodies,default,out Values);
+            Endpoint 選んだ値;
+            if(AtEnd){
+                選んだ値=this.End;
+            }else{
+                選んだ値=this.Start;
+            }
+            Status=Orbit.GetOrbitalConservation<ProfileScalarMath>(選んだ値.Bodies,default,out Values);
         }else{
             Status=OrbitalStepStatus.OutsideRetainedInterval;
         }

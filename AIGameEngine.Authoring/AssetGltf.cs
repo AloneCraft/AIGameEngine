@@ -355,7 +355,14 @@ internal sealed partial class AssetGltf(JsonObject Model,byte[]Binary){
         using var Writer=new BinaryWriter(File.Create(PathName));
         Writer.Write(Magic);
         Writer.Write(2u);
-        Writer.Write((uint)(20+JsonLength+(BinaryLength==0?0:8+BinaryLength)));
+        int 前の値=20+JsonLength;
+        int 選んだ値;
+        if(BinaryLength==0){
+            選んだ値=0;
+        }else{
+            選んだ値=8+BinaryLength;
+        }
+        Writer.Write((uint)(前の値+選んだ値));
         Writer.Write((uint)JsonLength);
         Writer.Write(JsonChunk);
         Writer.Write(Json);

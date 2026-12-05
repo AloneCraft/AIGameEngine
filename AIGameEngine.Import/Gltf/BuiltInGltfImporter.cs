@@ -70,7 +70,13 @@ public sealed partial class BuiltInGltfImporter:IAssetImporter{
                 }else{
                     選んだ値=[Uv];
                 }
-                var Vertices=new InterchangeVertexStreams(Positions.Length,Positions,Normals,Tangents,選んだ値,Colors.IsEmpty?[]:[Colors],ReadInfluences(Primitive,Positions.Length,Context,Request.SourceUri),[]);
+                ImmutableArray<ImmutableArray<Vector4>>選んだ値2;
+                if(Colors.IsEmpty){
+                    選んだ値2=[];
+                }else{
+                    選んだ値2=[Colors];
+                }
+                var Vertices=new InterchangeVertexStreams(Positions.Length,Positions,Normals,Tangents,選んだ値,選んだ値2,ReadInfluences(Primitive,Positions.Length,Context,Request.SourceUri),[]);
                 var Material=Primitive.Material?.LogicalIndex??Model.LogicalMaterials.Count;
                 Meshes.Add(new($"{Mesh.Name??"mesh"}/{PrimitiveIndex}",Vertices,Indices,[new(0,Indices.Length,0)],[Material],[],
                     new(Positions.Aggregate(Vector3.Min),Positions.Aggregate(Vector3.Max))));

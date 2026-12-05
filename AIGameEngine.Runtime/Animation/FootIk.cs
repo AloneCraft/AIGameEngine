@@ -112,7 +112,13 @@ public sealed class FootIkPose{
         }
         float Step;
         if(this.InterpolationSpeed>0f){
-            Step=Math.Clamp((float.IsFinite(DeltaSeconds)?Math.Max(DeltaSeconds,0f):0f)*this.InterpolationSpeed,0f,1f);
+            float 選んだ値;
+            if(float.IsFinite(DeltaSeconds)){
+                選んだ値=Math.Max(DeltaSeconds,0f);
+            }else{
+                選んだ値=0f;
+            }
+            Step=Math.Clamp(選んだ値*this.InterpolationSpeed,0f,1f);
         }else{
             Step=1f;
         }

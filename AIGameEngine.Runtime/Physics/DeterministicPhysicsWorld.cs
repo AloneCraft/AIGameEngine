@@ -3446,7 +3446,13 @@ public sealed partial class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld{
                 if(Moving.HasValue){
                     Velocity=(Curved.PrescribedVelocity?.Linear??Curved.Delta/TerrainSeconds)+Logical.Vector3.Cross(Curved.Spin,ContactFromOwner);
                 }else{
-                    Velocity=PointVelocity(Cell.RigidBody==null?default:Cell.Velocity,ContactFromOwner);
+                    PhysicsVelocity 選んだ値;
+                    if(Cell.RigidBody==null){
+                        選んだ値=default;
+                    }else{
+                        選んだ値=Cell.Velocity;
+                    }
+                    Velocity=PointVelocity(選んだ値,ContactFromOwner);
                 }
                 var ArmInSphere=Sphere.ArmAt(Interval.FirstWindow.FractionAt(TimeAtHit))+FromSphereCenter;
                 Best=new(TimeAtHit,NormalInSphere,Index,-1,(Sphere.Body.StableId,TerrainId),Interval.SecondOffsetAt(TimeAtHit)+CellOffset,
@@ -3539,9 +3545,16 @@ public sealed partial class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld{
                 OtherSphereCenter=OtherMotion.Center-OtherMotion.Start;
             }
         }
+        Logical128.Vector3?前の値=Hit.TerrainContact?.VelocityAtPoint;
+        Logical128.Vector3?選んだ値2;
+        if(Hit.RotatingFrames.HasValue){
+            選んだ値2=Hit.TerrainContact?.PointInTerrain;
+        }else{
+            選んだ値2=null;
+        }
         if(this.TryPrepareCrossFrameConstraint(Other,AtImpact,FirstFrame,SecondFrame,Contact,out var Constraint,
-            Hit.FrameOffsetAtContact,Hit.TerrainContact?.VelocityAtPoint,Hit.FrameVelocityAdjustment,
-            Hit.RotatingFrames.HasValue?Hit.TerrainContact?.PointInTerrain:null,OtherSphereCenter)){
+            Hit.FrameOffsetAtContact,前の値,Hit.FrameVelocityAdjustment,
+            選んだ値2,OtherSphereCenter)){
             this.SolveCrossFrameContact(Other,ref Constraint);
             if(Samples!=null&&Hit.Second>=0){
                 var Depth=GetImpactPenetration(Other.SphereMotions[Hit.Second],SecondTime,A,FirstTime,AtImpact,
@@ -3651,7 +3664,14 @@ public sealed partial class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld{
             var Ball=Sphere;
             var Ground=Terrain;
             var Duration=DeltaSeconds*Interval;
-            var Travel=Length(Relative)+(UseArc?Ball.ArcTravelOver(Duration):LogicalScalar.Zero);
+            LogicalScalar 前の値2=Length(Relative);
+            LogicalScalar 選んだ値3;
+            if(UseArc){
+                選んだ値3=Ball.ArcTravelOver(Duration);
+            }else{
+                選んだ値3=LogicalScalar.Zero;
+            }
+            var Travel=前の値2+選んだ値3;
             if(this.TrySweepCurvedTerrainInterval(Terrain,Radius,ContactSlop,Start,End,DeltaSeconds,Relative,default,Travel,
                 At=>Ball.LocalCenterAt(At)-Ground.PositionAt(At),out var AtHit,out var FromOwner,out var HitNormal,
                 UseArc?At=>Ball.LocalCenterVelocityAt(At,default)*Duration:null)){
@@ -3773,7 +3793,13 @@ public sealed partial class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld{
         }else{
             選んだ値9=default;
         }
-        var PivotDelta=選んだ値9-(FirstMoves?First.Displacement:default);
+        Logical128.Vector3 選んだ値4;
+        if(FirstMoves){
+            選んだ値4=First.Displacement;
+        }else{
+            選んだ値4=default;
+        }
+        var PivotDelta=選んだ値9-選んだ値4;
         Logical128.Vector3 FirstSpin;
         if(FirstMoves){
             FirstSpin=First.Arc?.AngularTravel??default;
@@ -4478,9 +4504,15 @@ public sealed partial class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld{
         }else{
             選んだ値11=Local.R/Inertia.R;
         }
+        LogicalScalar 選んだ値5;
+        if(Inertia.U.IsZero){
+            選んだ値5=LogicalScalar.Zero;
+        }else{
+            選んだ値5=Local.U/Inertia.U;
+        }
         var LocalChange=new Logical.Vector3(
             選んだ値11,
-            Inertia.U.IsZero?LogicalScalar.Zero:Local.U/Inertia.U,
+            選んだ値5,
             Inertia.F.IsZero?LogicalScalar.Zero:Local.F/Inertia.F);
         if(!Rotation.TryRotate(LocalChange,out var Change)){throw new OverflowException();}
         if(Change==Logical.Vector3.Zero){
@@ -4601,9 +4633,15 @@ public sealed partial class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld{
         }else{
             選んだ値12=Local.R/Inertia.R;
         }
+        LogicalScalar 選んだ値6;
+        if(Inertia.U.IsZero){
+            選んだ値6=LogicalScalar.Zero;
+        }else{
+            選んだ値6=Local.U/Inertia.U;
+        }
         Local=new Logical.Vector3(
             選んだ値12,
-            Inertia.U.IsZero?LogicalScalar.Zero:Local.U/Inertia.U,
+            選んだ値6,
             Inertia.F.IsZero?LogicalScalar.Zero:Local.F/Inertia.F);
         if(Body.Rotation.TryRotate(Local,out Logical.Vector3 World)){
             return World;

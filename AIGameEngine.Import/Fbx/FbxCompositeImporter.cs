@@ -80,7 +80,13 @@ public static class FbxCompositeImporter{
                     if(Mesh.HasTangentBasis){
                         T=Direction(Mesh.Tangents[I]);
                     }else{
-                        T=Vector3.Normalize(Vector3.Cross(MathF.Abs(N.Y)<.99f?Vector3.UnitY:Vector3.UnitX,N));
+                        Vector3 選んだ値2;
+                        if(MathF.Abs(N.Y)<.99f){
+                            選んだ値2=Vector3.UnitY;
+                        }else{
+                            選んだ値2=Vector3.UnitX;
+                        }
+                        T=Vector3.Normalize(Vector3.Cross(選んだ値2,N));
                     }
                     float Sign;
                     if(Mesh.HasTangentBasis&&Vector3.Dot(Vector3.Cross(N,T),Direction(Mesh.BiTangents[I]))>0f){
@@ -137,7 +143,14 @@ public static class FbxCompositeImporter{
                     return[Scene.Meshes[M].MaterialIndex];
                 }
             }
-            Nodes.Add(new(Names[I],Parents[I]<0?-1:NewIndex[Parents[I]],Local(Node),Mesh,Slots(Mesh),SkinByMesh.TryGetValue(Mesh,out var Skin)?Skin:-1,0));
+            string 前の値=Names[I];
+            int 選んだ値;
+            if(Parents[I]<0){
+                選んだ値=-1;
+            }else{
+                選んだ値=NewIndex[Parents[I]];
+            }
+            Nodes.Add(new(前の値,選んだ値,Local(Node),Mesh,Slots(Mesh),SkinByMesh.TryGetValue(Mesh,out var Skin)?Skin:-1,0));
             if(Settings.Meshes){foreach(var Extra in Node.MeshIndices.Skip(1)){Nodes.Add(new(Names[I]+"/@mesh:"+Extra,NewIndex[I],new(Vector3.Zero,Quaternion.Identity,Vector3.One),Extra,Slots(Extra),SkinByMesh.TryGetValue(Extra,out var ExtraSkin)?ExtraSkin:-1,0));}}
         }
         var Clips=new List<ModelAnimationClipData>();var ClipNames=new HashSet<string>(StringComparer.Ordinal);
@@ -166,7 +179,16 @@ public static class FbxCompositeImporter{
                         }
                     }
                     var RotationKeys=Channel.RotationKeys.GroupBy(K=>(float)(K.Time/Rate)).Select(G=>G.Last()).OrderBy(K=>K.Time).ToArray();
-                    return new ModelTransformTrack(Names[Target],NewIndex[Target],VectorKeys(Channel.PositionKeys,true),RotationKeys.Length==0?null:new([..RotationKeys.Select(K=>(float)(K.Time/Rate))],[..RotationKeys.Select(K=>Rotation(K.Value))],ModelInterpolation.Linear,[],[]),VectorKeys(Channel.ScalingKeys,false));
+                    string 前の値2=Names[Target];
+                    int 前の値3=NewIndex[Target];
+                    ModelKeys<Vector3>?前の値4=VectorKeys(Channel.PositionKeys,true);
+                    ModelKeys<Quaternion>?選んだ値3;
+                    if(RotationKeys.Length==0){
+                        選んだ値3=null;
+                    }else{
+                        選んだ値3=new([..RotationKeys.Select(K=>(float)(K.Time/Rate))],[..RotationKeys.Select(K=>Rotation(K.Value))],ModelInterpolation.Linear,[],[]);
+                    }
+                    return new ModelTransformTrack(前の値2,前の値3,前の値4,選んだ値3,VectorKeys(Channel.ScalingKeys,false));
                 }).ToImmutableArray();
                 var End=MathF.Max((float)(Animation.DurationInTicks/Rate),Tracks.SelectMany(T=>(T.Translation?.Times??[]).Concat(T.Rotation?.Times??[]).Concat(T.Scale?.Times??[])).DefaultIfEmpty(0f).Max());
                 Clips.Add(new(Name,0f,End,(float)Rate,0,Tracks,[],[],[],null));
@@ -183,8 +205,24 @@ public static class FbxCompositeImporter{
         ImmutableArray<CompositeMaterial>Materials;
         if(Settings.Materials){
             Materials=Scene.Materials.Select((M,I)=>{
-            var Color=M.HasColorDiffuse?M.ColorDiffuse:new A.Color4D(1f,1f,1f,1f);var Emission=M.HasColorEmissive?M.ColorEmissive:new A.Color4D(0f,0f,0f,1f);
-            return new CompositeMaterial(string.IsNullOrWhiteSpace(M.Name)?"material["+I+"]":M.Name.Normalize(),new(Color.R,Color.G,Color.B,Color.A),new(Emission.R,Emission.G,Emission.B),M.HasTextureDiffuse?M.TextureDiffuse.FilePath:null,M.HasTextureNormal?M.TextureNormal.FilePath:null,M.HasTextureEmissive?M.TextureEmissive.FilePath:null);
+            A.Color4D Color;
+            if(M.HasColorDiffuse){
+                Color=M.ColorDiffuse;
+            }else{
+                Color=new A.Color4D(1f,1f,1f,1f);
+            }A.Color4D Emission;
+            if(M.HasColorEmissive){
+                Emission=M.ColorEmissive;
+            }else{
+                Emission=new A.Color4D(0f,0f,0f,1f);
+            }
+            string 選んだ値4;
+            if(string.IsNullOrWhiteSpace(M.Name)){
+                選んだ値4="material["+I+"]";
+            }else{
+                選んだ値4=M.Name.Normalize();
+            }
+            return new CompositeMaterial(選んだ値4,new(Color.R,Color.G,Color.B,Color.A),new(Emission.R,Emission.G,Emission.B),M.HasTextureDiffuse?M.TextureDiffuse.FilePath:null,M.HasTextureNormal?M.TextureNormal.FilePath:null,M.HasTextureEmissive?M.TextureEmissive.FilePath:null);
         }).ToImmutableArray();
         }else{
             Materials=[];

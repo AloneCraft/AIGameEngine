@@ -211,7 +211,13 @@ public static class ModelImportPipeline{
             Siblings[Node.ParentIndex]=Ordinal+1;
             string Base;
             if(string.IsNullOrWhiteSpace(Node.Name)){
-                Base=(Node.ParentIndex<0?"":Names[Node.ParentIndex]+"/")+"_"+Ordinal;
+                string 選んだ値;
+                if(Node.ParentIndex<0){
+                    選んだ値="";
+                }else{
+                    選んだ値=Names[Node.ParentIndex]+"/";
+                }
+                Base=選んだ値+"_"+Ordinal;
             }else{
                 Base=Node.Name.Normalize(NormalizationForm.FormC);
             }
@@ -245,7 +251,14 @@ public static class ModelImportPipeline{
                     continue;
                 }
                 var Error=0f;
-                for(var Row=0;Row<4;Row++){for(var Column=0;Column<4;Column++){Error=MathF.Max(Error,MathF.Abs(Palette[Row,Column]-(Row==Column?1f:0f)));}}
+                for(var Row=0;Row<4;Row++){for(var Column=0;Column<4;Column++){float 前の値=Palette[Row,Column];
+                float 選んだ値2;
+                if(Row==Column){
+                    選んだ値2=1f;
+                }else{
+                    選んだ値2=0f;
+                }
+                Error=MathF.Max(Error,MathF.Abs(前の値-選んだ値2));}}
                 if(Error>1e-4f){Report(ImportSeverity.Error,"IMP105",$"Skin '{Skin.Name}' joint {Joint} rest palette differs from identity ({Error}).");break;}
             }
         }

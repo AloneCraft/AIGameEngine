@@ -32,8 +32,16 @@ internal static class SystemUsageEmitter{
                 element.SetAttributeValue("conditional",system.IsScheduled||!method.EventReads.IsEmpty);
                 foreach(var component in method.Components){
                     if(component.ParameterName.Length==0){continue;}
-                    element.Add(new XElement("component",new XAttribute("type",component.TypeFullyQualifiedName),
-                        new XAttribute("name",component.ParameterName),new XAttribute("access",component.IsReadOnly?"in":"ref")));
+                    object 前の値=new XAttribute("type",component.TypeFullyQualifiedName);
+                    object 前の値2=new XAttribute("name",component.ParameterName);
+                    object 選んだ値;
+                    if(component.IsReadOnly){
+                        選んだ値="in";
+                    }else{
+                        選んだ値="ref";
+                    }
+                    element.Add(new XElement("component",前の値,
+                        前の値2,new XAttribute("access",選んだ値)));
                 }
                 foreach(var relation in method.Relations){element.Add(new XElement("parent",new XAttribute("type",relation.ComponentTypeFullyQualifiedName)));}
                 root.Add(element);

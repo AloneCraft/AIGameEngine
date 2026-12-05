@@ -91,7 +91,13 @@ public sealed class RuntimeAutomation{
         }else{
             選んだ値=Path.GetFullPath(Capture);
         }
-        return new RuntimeAutomation(Frames,選んだ値,Input,string.IsNullOrWhiteSpace(Report)?null:Path.GetFullPath(Report));
+        string?選んだ値2;
+        if(string.IsNullOrWhiteSpace(Report)){
+            選んだ値2=null;
+        }else{
+            選んだ値2=Path.GetFullPath(Report);
+        }
+        return new RuntimeAutomation(Frames,選んだ値,Input,選んだ値2);
     }
     /// <summary>
     /// 自動実行の1フレーム分の経過時間。スケジューラーのフレームあたり上限をティック数で表し、

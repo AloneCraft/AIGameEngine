@@ -1871,7 +1871,13 @@ private void LoadShaderArtifact(string ShaderArtifactPath){
         // M0111：StageプログラムはLumen実行中だけLumen拡散出力（x）と反射出力（y）を読む。0なら従来の各フレーム経路を維持する。
         Vector4 Lumen;
         if(this.LumenActiveThisFrame){
-            Lumen=new Vector4(1f,this.EnvironmentSettings.Lumen is{Reflections:true}&&this.Scalability.AllowsLumenReflections?1f:0f,0f,0f);
+            float 選んだ値;
+            if(this.EnvironmentSettings.Lumen is{Reflections:true}&&this.Scalability.AllowsLumenReflections){
+                選んだ値=1f;
+            }else{
+                選んだ値=0f;
+            }
+            Lumen=new Vector4(1f,選んだ値,0f,0f);
         }else{
             Lumen=Vector4.Zero;
         }
@@ -2259,7 +2265,14 @@ private void LoadShaderArtifact(string ShaderArtifactPath){
         // 従来モードでは、EV100は整数1段ごとにHDR信号を半分にする。PhysicalCameraモードでは
         // ADR-0069に従い、カメラのEVを環境の露出設定で置き換える。
         this.CurrentCameraEv100=ExposureEv100;
-        Vector4 Packed=new(this.CurrentExposureScale(),ExposureEv100,this.AutoExposureActive?1f:0f,0f);
+        float 前の値=this.CurrentExposureScale();
+        float 選んだ値2;
+        if(this.AutoExposureActive){
+            選んだ値2=1f;
+        }else{
+            選んだ値2=0f;
+        }
+        Vector4 Packed=new(前の値,ExposureEv100,選んだ値2,0f);
         Unsafe.CopyBlock(this.FrameSlot(FrameIndex)+FrameExposureOffset,&Packed,(uint)sizeof(Vector4));
     }
     /// <summary>
@@ -2830,7 +2843,13 @@ private void LoadShaderArtifact(string ShaderArtifactPath){
             RenderCameraPreview Preview=this.EffectiveCameraPreviews[PreviewIndex];
             StagePipelineDesc PipelineDesc;
             if(Preview.Depth.Encoding==RenderDepthEncoding.Observer){
-                PipelineDesc=Wireframe?StagePipelines.ObserverWireframe:StagePipelines.Observer;
+                StagePipelineDesc 選んだ値3;
+                if(Wireframe){
+                    選んだ値3=StagePipelines.ObserverWireframe;
+                }else{
+                    選んだ値3=StagePipelines.Observer;
+                }
+                PipelineDesc=選んだ値3;
             }else if(Wireframe){
                 PipelineDesc=StagePipelines.CameraPreviewWireframe;
             }else{

@@ -37,7 +37,14 @@ public sealed class PlanetTerrainContactSpec(ITestOutputHelper Output){
             null,default,LogicalQuaternion.Identity,PhysicsVelocity.Zero);
         Assert.Equal(PhysicsUpdateStatus.Success,World.SynchronizeTerrainCell(Tile,new ReferenceFrameGraph(Root).Current,Root,Root));
         var Radius=LogicalScalar.FromRatio(1,100);
-        var Margin=LogicalScalar.FromRatio(1,20_000)*(Hit?-1:1);
+        LogicalScalar 前の値=LogicalScalar.FromRatio(1,20_000);
+        LogicalScalar 選んだ値;
+        if(Hit){
+            選んだ値=-1;
+        }else{
+            選んだ値=1;
+        }
+        var Margin=前の値*選んだ値;
         var Height=Radius+PhysicsNarrowPhase.TriangleHalfThickness+Margin;
         Logical128.Vector3 Start;
         if(Vertex){
@@ -277,7 +284,13 @@ public sealed class PlanetTerrainContactSpec(ITestOutputHelper Output){
         }else{
             選んだ値6=0;
         }
-        var Center=Origin+new Logical.Vector3(1,選んだ値6,MissesTriangle?3:0);
+        LogicalScalar 選んだ値2;
+        if(MissesTriangle){
+            選んだ値2=3;
+        }else{
+            選んだ値2=0;
+        }
+        var Center=Origin+new Logical.Vector3(1,選んだ値6,選んだ値2);
         var Sphere=new Collider{Shape=ColliderShape.Sphere,Radius=LogicalScalar.FromRatio(1,100),Material=Material};
         List<PhysicsShapeContact>InitialContacts=[];
         Assert.Equal(PhysicsQueryStatus.Success,World.CollectContacts(Sphere,Center,LogicalQuaternion.Identity,PhysicsLayerMask.All,InitialContacts).Status);
@@ -790,7 +803,13 @@ public sealed class PlanetTerrainContactSpec(ITestOutputHelper Output){
         if(Term==1){
             Position=Logical.Vector3.Zero;
         }else{
-            Position=new(Term==4?1_000_000_000:128,0,0);
+            LogicalScalar 選んだ値3;
+            if(Term==4){
+                選んだ値3=1_000_000_000;
+            }else{
+                選んだ値3=128;
+            }
+            Position=new(選んだ値3,0,0);
         }
         Logical128.Vector3 Velocity;
         if(Term==1){

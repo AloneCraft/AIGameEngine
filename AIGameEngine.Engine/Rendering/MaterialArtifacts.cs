@@ -178,8 +178,22 @@ public static class RenderArtifactCodec{
         var SlotStart=MaterialHeaderSize+選んだ値;
         byte[]Payload=new byte[MaterialPayloadSize+SlotStart-MaterialHeaderSize];
         BinaryPrimitives.WriteUInt32LittleEndian(Payload.AsSpan(0,4),MaterialMagic);
-        BinaryPrimitives.WriteUInt16LittleEndian(Payload.AsSpan(4,2),Definition.WorldGrid.HasValue?(ushort)2:SchemaVersion);
-        BinaryPrimitives.WriteUInt16LittleEndian(Payload.AsSpan(6,2),Definition.WorldGrid is{}GridFlags?(ushort)(GridFlags.AnchorToObject?3:1):(ushort)0);
+        Span<byte>前の値=Payload.AsSpan(4,2);
+        ushort 選んだ値2;
+        if(Definition.WorldGrid.HasValue){
+            選んだ値2=(ushort)2;
+        }else{
+            選んだ値2=SchemaVersion;
+        }
+        BinaryPrimitives.WriteUInt16LittleEndian(前の値,選んだ値2);
+        Span<byte>前の値2=Payload.AsSpan(6,2);
+        ushort 選んだ値3;
+        if(Definition.WorldGrid is{}GridFlags){
+            選んだ値3=(ushort)(GridFlags.AnchorToObject?3:1);
+        }else{
+            選んだ値3=(ushort)0;
+        }
+        BinaryPrimitives.WriteUInt16LittleEndian(前の値2,選んだ値3);
         WriteVector4(Payload.AsSpan(8,16),Definition.BaseColorFactor);
         WriteSingle(Payload.AsSpan(24,4),Definition.RoughnessFactor);
         WriteSingle(Payload.AsSpan(28,4),Definition.MetallicFactor);

@@ -71,7 +71,13 @@ internal static class ModelGeometryPass{
                 if(Ortho.LengthSquared()>1e-12f){
                     Safe=Vector3.Normalize(Ortho);
                 }else{
-                    Safe=Vector3.Normalize(Vector3.Cross(MathF.Abs(N.Y)<0.99f?Vector3.UnitY:Vector3.UnitX,N));
+                    Vector3 選んだ値;
+                    if(MathF.Abs(N.Y)<0.99f){
+                        選んだ値=Vector3.UnitY;
+                    }else{
+                        選んだ値=Vector3.UnitX;
+                    }
+                    Safe=Vector3.Normalize(Vector3.Cross(選んだ値,N));
                 }
                 Tangents[Index]=new(Safe,Vector3.Dot(Vector3.Cross(N,Safe),Bitan[Index])<0f?-1f:1f);
             }

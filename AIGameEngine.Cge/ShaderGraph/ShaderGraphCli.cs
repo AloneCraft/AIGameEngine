@@ -52,7 +52,15 @@ internal static class ShaderGraphCli{
             WriteUsage();
             return 2;
         }
-        return BuildComputeArtifact(Path.GetFullPath(Arguments[1]),Path.GetFullPath(Arguments[2]),Arguments.Length==4?Arguments[3]:"Release");
+        string 前の値=Path.GetFullPath(Arguments[1]);
+        string 前の値2=Path.GetFullPath(Arguments[2]);
+        string 選んだ値;
+        if(Arguments.Length==4){
+            選んだ値=Arguments[3];
+        }else{
+            選んだ値="Release";
+        }
+        return BuildComputeArtifact(前の値,前の値2,選んだ値);
     }
     private static int BuildBatch(string[]Arguments)=>BuildBatch(Arguments,Compute:false);
     private static int BuildComputeBatch(string[]Arguments)=>BuildBatch(Arguments,Compute:true);

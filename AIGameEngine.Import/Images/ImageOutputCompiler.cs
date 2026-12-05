@@ -162,7 +162,13 @@ public static class ImageOutputCompiler{
             }
             byte[]Payload;
             if(Output.Kind==ImageOutputKind.Image){
-                Payload=ImageArtifactCodec.WriteImage(new(Width,Height,Bytes[0]==137?"image/png":"image/jpeg",Bytes));
+                string 選んだ値;
+                if(Bytes[0]==137){
+                    選んだ値="image/png";
+                }else{
+                    選んだ値="image/jpeg";
+                }
+                Payload=ImageArtifactCodec.WriteImage(new(Width,Height,選んだ値,Bytes));
             }else{
                 Payload=ImageArtifactCodec.WriteTexture(BuildTexture(Width,Height,Pixels,Output));
             }

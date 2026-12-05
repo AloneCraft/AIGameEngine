@@ -226,9 +226,15 @@ internal static class PreviewHostProcessStartInfo{
         }else{
             選んだ値=FullPath;
         }
+        string 選んだ値2;
+        if(IsDll){
+            選んだ値2=$"{Quote(FullPath)} {OwnedArguments}";
+        }else{
+            選んだ値2=OwnedArguments;
+        }
         return new ProcessStartInfo(
             選んだ値,
-            IsDll?$"{Quote(FullPath)} {OwnedArguments}":OwnedArguments){
+            選んだ値2){
             UseShellExecute=false,
             CreateNoWindow=true,
             WorkingDirectory=string.IsNullOrWhiteSpace(WorkingDirectory)

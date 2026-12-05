@@ -366,9 +366,21 @@ public static class TerrainCells{
         var Az=Math.Abs(Z);
         int Target;
         if(Ax>=Ay&&Ax>=Az){
-            Target=X>0?0:1;
+            int 選んだ値;
+            if(X>0){
+                選んだ値=0;
+            }else{
+                選んだ値=1;
+            }
+            Target=選んだ値;
         }else if(Ay>=Az){
-            Target=Y>0?2:3;
+            int 選んだ値2;
+            if(Y>0){
+                選んだ値2=2;
+            }else{
+                選んだ値2=3;
+            }
+            Target=選んだ値2;
         }else if(Z>0){
             Target=4;
         }else{

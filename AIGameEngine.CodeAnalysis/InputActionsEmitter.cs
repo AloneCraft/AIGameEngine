@@ -97,7 +97,14 @@ internal static class InputActionsEmitter{
                     };
                     if(Fits&&(IsTrigger||IsButton)&&Component is not null){Fits=false;}
                     if(!Fits){
-                        Diagnostics.Add(Diagnostic.Create(InputActionsDiagnostics.BindingDoesNotFit,Location,Field.Name,"Gamepad("+Pad+(Component is null?string.Empty:","+Component)+")"));
+                        string 前の値="Gamepad("+Pad;
+                        string 選んだ値;
+                        if(Component is null){
+                            選んだ値=string.Empty;
+                        }else{
+                            選んだ値=","+Component;
+                        }
+                        Diagnostics.Add(Diagnostic.Create(InputActionsDiagnostics.BindingDoesNotFit,Location,Field.Name,前の値+選んだ値+")"));
                         Valid=false;
                     }else if(ReadPad(Attribute,Pad!,Component,IsButton,Location,Field.Name,Diagnostics)is{}Binding){
                         Model.Pads.Add(Binding);

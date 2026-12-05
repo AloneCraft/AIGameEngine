@@ -160,8 +160,22 @@ internal static class FixedArithmetic{
         var SignMask=1UL<<(MantissaBits+ExponentBits);
         var NE=(int)((Numerator>>MantissaBits)&ExponentMask);
         var DE=(int)((Denominator>>MantissaBits)&ExponentMask);
-        var NS=(Numerator&((1UL<<MantissaBits)-1))|(NE==0?0:1UL<<MantissaBits);
-        var DS=(Denominator&((1UL<<MantissaBits)-1))|(DE==0?0:1UL<<MantissaBits);
+        ulong 前の値=(Numerator&((1UL<<MantissaBits)-1));
+        ulong 選んだ値;
+        if(NE==0){
+            選んだ値=0;
+        }else{
+            選んだ値=1UL<<MantissaBits;
+        }
+        var NS=前の値|選んだ値;
+        ulong 前の値2=(Denominator&((1UL<<MantissaBits)-1));
+        ulong 選んだ値3;
+        if(DE==0){
+            選んだ値3=0;
+        }else{
+            選んだ値3=1UL<<MantissaBits;
+        }
+        var DS=前の値2|選んだ値3;
         if((ulong)NE==ExponentMask||(ulong)DE==ExponentMask||DS==0||(Denominator&SignMask)!=0){return false;}
         if(NS==0||Scale==0){return true;}
         var Negative=((Numerator&SignMask)!=0)^(Scale<0);
@@ -179,7 +193,13 @@ internal static class FixedArithmetic{
         }else{
             選んだ値2=NE-Bias-MantissaBits;
         }
-        var Shift=選んだ値2-(DE==0?1-Bias-MantissaBits:DE-Bias-MantissaBits);
+        int 選んだ値4;
+        if(DE==0){
+            選んだ値4=1-Bias-MantissaBits;
+        }else{
+            選んだ値4=DE-Bias-MantissaBits;
+        }
+        var Shift=選んだ値2-選んだ値4;
         var ABits=128-(int)UInt128.LeadingZeroCount(A);
         var BBits=64-System.Numerics.BitOperations.LeadingZeroCount(DS);
         UInt128 Q;
@@ -230,7 +250,14 @@ internal static class FixedArithmetic{
         var ExponentMask=(1UL<<ExponentBits)-1;
         var Exponent=(int)((Bits>>MantissaBits)&ExponentMask);
         if((ulong)Exponent==ExponentMask){return false;}
-        var SignificandValue=(Bits&((1UL<<MantissaBits)-1))|(Exponent==0?0UL:1UL<<MantissaBits);
+        ulong 前の値3=(Bits&((1UL<<MantissaBits)-1));
+        ulong 選んだ値2;
+        if(Exponent==0){
+            選んだ値2=0UL;
+        }else{
+            選んだ値2=1UL<<MantissaBits;
+        }
+        var SignificandValue=前の値3|選んだ値2;
         if(SignificandValue==0){Destination.Clear();return true;}
         int 選んだ値3;
         if(Exponent==0){

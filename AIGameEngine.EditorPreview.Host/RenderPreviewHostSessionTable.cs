@@ -40,12 +40,16 @@ public sealed class RenderPreviewHostSessionTable:IDisposable{
             }else{
                 選んだ値=RenderPreviewHostResultState.VersionMismatch;
             }
+            string 選んだ値2;
+            if(Request.ProtocolVersion==RenderPreviewHostProtocol.CurrentVersion){
+                選んだ値2="PREVIEW_REQUEST_INVALID";
+            }else{
+                選んだ値2="PREVIEW_VERSION_MISMATCH";
+            }
             return Failure(
                 Request,
                 選んだ値,
-                Request.ProtocolVersion==RenderPreviewHostProtocol.CurrentVersion
-                    ?"PREVIEW_REQUEST_INVALID"
-                    :"PREVIEW_VERSION_MISMATCH",
+                選んだ値2,
                 ValidationError);
         }
         if(Request.Command==RenderPreviewHostCommand.Open){

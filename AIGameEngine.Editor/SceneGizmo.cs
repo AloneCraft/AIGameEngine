@@ -83,7 +83,14 @@ internal sealed partial class SceneGizmo{
             this.Handles.Add(new((string)Node["id"]!,Path,Members,Parent,World,ParentRotation,WorldRotation,Node));
         }
         if(Node["children"]is not JsonArray Children){return;}
-        for(var I=0;I<Children.Count;I++){this.Visit(Children[I]!.AsObject(),Path=="(root)"?I.ToString():Path+"/"+I,World,ParentOrientation:WorldRotation);}
+        for(var I=0;I<Children.Count;I++){JsonObject 前の値=Children[I]!.AsObject();
+        string 選んだ値;
+        if(Path=="(root)"){
+            選んだ値=I.ToString();
+        }else{
+            選んだ値=Path+"/"+I;
+        }
+        this.Visit(前の値,選んだ値,World,ParentOrientation:WorldRotation);}
     }
     private Vector3 Eye=>new(this.Camera.Position[0],this.Camera.Position[1],this.Camera.Position[2]);
     private Quaternion Orientation=>new(this.Camera.Rotation[0],this.Camera.Rotation[1],this.Camera.Rotation[2],this.Camera.Rotation[3]);

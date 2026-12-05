@@ -120,7 +120,13 @@ public sealed class TilePyramid:IDisposable{
                 }else{
                     選んだ値=Tx;
                 }
-                var W=選んだ値*(Dy==0?1f-Ty:Ty);
+                float 選んだ値2;
+                if(Dy==0){
+                    選んだ値2=1f-Ty;
+                }else{
+                    選んだ値2=Ty;
+                }
+                var W=選んだ値*選んだ値2;
                 if(W<=0f){continue;}
                 var Value=this.Texel(Level,X0+Dx,Y0+Dy,Width,Height,Channel);
                 if(float.IsNaN(Value)){continue;}

@@ -665,7 +665,14 @@ public sealed class PhysicsReferenceFrameSpec{
             選んだ値12=-1408;
         }
         AssertNear(選んだ値12,Shot.Velocity.Linear.R);
-        AssertNear(LogicalScalar.FromRatio(5,2)-(LocalSphere?3:6)*PhysicsNarrowPhase.TriangleHalfThickness,Shot.Position.R);
+        LogicalScalar 前の値=LogicalScalar.FromRatio(5,2);
+        LogicalScalar 選んだ値;
+        if(LocalSphere){
+            選んだ値=3;
+        }else{
+            選んだ値=6;
+        }
+        AssertNear(前の値-選んだ値*PhysicsNarrowPhase.TriangleHalfThickness,Shot.Position.R);
         if(LocalSphere){
             Assert.True(Registry.World(Root).TryGetBodyState(new Entity(2,1),out var Other));
             AssertNear(-1024,Other.Velocity.Linear.R);

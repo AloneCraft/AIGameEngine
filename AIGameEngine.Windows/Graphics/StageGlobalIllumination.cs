@@ -220,12 +220,26 @@ internal sealed unsafe class StageGlobalIllumination:IDisposable{
         if(N.Z>=0f){
             return new Vector2(N.X,N.Y);
         }
-        return new Vector2((1f-MathF.Abs(N.Y))*(N.X>=0f?1f:-1f),(1f-MathF.Abs(N.X))*(N.Y>=0f?1f:-1f));
+        float 前の値=(1f-MathF.Abs(N.Y));
+        float 選んだ値;
+        if(N.X>=0f){
+            選んだ値=1f;
+        }else{
+            選んだ値=-1f;
+        }
+        return new Vector2(前の値*選んだ値,(1f-MathF.Abs(N.X))*(N.Y>=0f?1f:-1f));
     }
     internal static Vector3 OctahedralDecode(Vector2 Encoded){
         var V=new Vector3(Encoded.X,Encoded.Y,1f-MathF.Abs(Encoded.X)-MathF.Abs(Encoded.Y));
         if(V.Z<0f){
-            V=new Vector3((1f-MathF.Abs(Encoded.Y))*(Encoded.X>=0f?1f:-1f),(1f-MathF.Abs(Encoded.X))*(Encoded.Y>=0f?1f:-1f),V.Z);
+            float 前の値2=(1f-MathF.Abs(Encoded.Y));
+            float 選んだ値2;
+            if(Encoded.X>=0f){
+                選んだ値2=1f;
+            }else{
+                選んだ値2=-1f;
+            }
+            V=new Vector3(前の値2*選んだ値2,(1f-MathF.Abs(Encoded.X))*(Encoded.Y>=0f?1f:-1f),V.Z);
         }
         return Vector3.Normalize(V);
     }

@@ -84,7 +84,13 @@ public sealed unsafe partial class StageRenderer{
             }else{
                 選んだ値=Object.Maximum.X;
             }
-            var P=Vector4.Transform(new Vector4(選んだ値,(I&2)==0?Object.Minimum.Y:Object.Maximum.Y,(I&4)==0?Object.Minimum.Z:Object.Maximum.Z,1f),Projection);
+            float 選んだ値2;
+            if((I&2)==0){
+                選んだ値2=Object.Minimum.Y;
+            }else{
+                選んだ値2=Object.Maximum.Y;
+            }
+            var P=Vector4.Transform(new Vector4(選んだ値,選んだ値2,(I&4)==0?Object.Minimum.Z:Object.Maximum.Z,1f),Projection);
             if(P.X<-P.W){Outside[0]++;}if(P.X>P.W){Outside[1]++;}if(P.Y<-P.W){Outside[2]++;}if(P.Y>P.W){Outside[3]++;}if(P.Z<0f){Outside[4]++;}if(P.Z>P.W){Outside[5]++;}
         }
         return!Outside.Contains(8);

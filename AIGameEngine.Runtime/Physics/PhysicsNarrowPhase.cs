@@ -61,9 +61,16 @@ internal readonly struct PhysicsContactCandidate{
     internal static PhysicsContactCandidate CreatePatch(
         Logical.Vector3 Normal,uint FeatureId,Span<Logical.Vector3>Points,Span<LogicalScalar>Penetrations,int Count){
         if(Count is<1 or>4){throw new ArgumentOutOfRangeException(nameof(Count));}
+        Logical128.Vector3 前の値=Points[0];
+        Logical128.Vector3 選んだ値;
+        if(Count>1){
+            選んだ値=Points[1];
+        }else{
+            選んだ値=default;
+        }
         return new PhysicsContactCandidate(
             Normal,FeatureId,Count,
-            Points[0],Count>1?Points[1]:default,Count>2?Points[2]:default,Count>3?Points[3]:default,
+            前の値,選んだ値,Count>2?Points[2]:default,Count>3?Points[3]:default,
             Penetrations[0],Count>1?Penetrations[1]:default,Count>2?Penetrations[2]:default,Count>3?Penetrations[3]:default);
     }
     private static LogicalScalar Max(LogicalScalar Left,LogicalScalar Right){
@@ -324,7 +331,13 @@ internal sealed class PhysicsNarrowPhase{
                 }else{
                     選んだ値=Half.R;
                 }
-                var Local=new Logical.Vector3(選んだ値,(Index&2)==0?-Half.U:Half.U,(Index&4)==0?-Half.F:Half.F);
+                LogicalScalar 選んだ値2;
+                if((Index&2)==0){
+                    選んだ値2=-Half.U;
+                }else{
+                    選んだ値2=Half.U;
+                }
+                var Local=new Logical.Vector3(選んだ値,選んだ値2,(Index&4)==0?-Half.F:Half.F);
                 if(!Shape.Rotation.TryRotate(Local,out var World)){return-1;}
                 Corners[Index]=Center+World;
             }
@@ -2650,9 +2663,15 @@ internal sealed class PhysicsNarrowPhase{
                     }else{
                         選んだ値4=Bounds.Max.R;
                     }
+                    LogicalScalar 選んだ値3;
+                    if(U==0){
+                        選んだ値3=Bounds.Min.U;
+                    }else{
+                        選んだ値3=Bounds.Max.U;
+                    }
                     Logical.Vector3 Point=new(
                         選んだ値4,
-                        U==0?Bounds.Min.U:Bounds.Max.U,
+                        選んだ値3,
                         F==0?Bounds.Min.F:Bounds.Max.F);
                     if(!Inverse.TryRotate(Point-Position,out Corners[Index++])){Local=default;return false;}
                 }

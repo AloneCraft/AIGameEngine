@@ -140,7 +140,14 @@ internal static class GameSystemEntryPointEmitter{
             Lines[RunIndex]="        GeneratedGameLoop.Run(ref State, EngineHost);";
         }
         if(SpatialWorldEmitter.ShouldEmit(Registry)){
-            Lines.Insert(Lines.Count-3,UsesHostedEngine?"        Engine.World.RefreshGlobalSpatialIndex();":"        State.World.RefreshGlobalSpatialIndex();");
+            int 前の値=Lines.Count-3;
+            string 選んだ値;
+            if(UsesHostedEngine){
+                選んだ値="        Engine.World.RefreshGlobalSpatialIndex();";
+            }else{
+                選んだ値="        State.World.RefreshGlobalSpatialIndex();";
+            }
+            Lines.Insert(前の値,選んだ値);
         }
         if(RegisterWithAndroid){
             // ADR-0101: Android loads the game as a library, so nothing calls Main. Hand it to the Android host when the assembly loads;

@@ -49,13 +49,21 @@ internal sealed class SceneValueReader(
             //    CS8625 の警告になる(警告をエラーにするプロジェクトではビルドが止まる)。この式は null 許容の文脈の外で
             //    読まれ、宣言の注釈が見えないので、参照型には常に付ける(string? にも無害)。値は同じ null。
             case LiteralExpressionSyntax Literal:
+                object?前の値=this.SemanticModel.GetConstantValue(Expression,this.CancellationToken).Value;
+                ISymbol?前の値2=null;
+                string 選んだ値;
+                if(Literal.IsKind(SyntaxKind.NullLiteralExpression)&&ResolvedType is{IsReferenceType:true}){
+                    選んだ値="null!";
+                }else{
+                    選んだ値=Literal.Token.Text;
+                }
                 return this.Create(
                     SceneValueKind.Literal,
                     Expression,
                     ResolvedType,
-                    this.SemanticModel.GetConstantValue(Expression,this.CancellationToken).Value,
-                    ReferencedSymbol:null,
-                    Literal.IsKind(SyntaxKind.NullLiteralExpression)&&ResolvedType is{IsReferenceType:true}?"null!":Literal.Token.Text);
+                    前の値,
+                    ReferencedSymbol:前の値2,
+                    選んだ値);
             // 3b) null!。シーン JSON は参照型の null をこう書く(上と同じ理由)。null のリテラルとして読み、Inspector に出す
             //     元の式は null にする(定数式として読むと、null の文字列メンバーが読み取り専用になる)。
             case PostfixUnaryExpressionSyntax{Operand:LiteralExpressionSyntax NullLiteral}Suppressed

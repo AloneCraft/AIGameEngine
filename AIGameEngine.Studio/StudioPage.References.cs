@@ -69,7 +69,14 @@ public sealed partial class StudioPage{
             var Suggested=Array.FindIndex(Issue.Candidates,Candidate=>Candidate.Value==Issue.Suggested);
             Choice.SelectedIndex=Suggested+1;
             var Distinguish=DuplicateNames.Contains((Reference.Scene,Reference.NodeName,Reference.Component,Reference.Member));
-            var Label=Reference.NodeName+" · "+Member+(Distinguish?" · "+Reference.NodeId:"");
+            string 前の値=Reference.NodeName+" · "+Member;
+            string 選んだ値;
+            if(Distinguish){
+                選んだ値=" · "+Reference.NodeId;
+            }else{
+                選んだ値="";
+            }
+            var Label=前の値+選んだ値;
             AutomationProperties.SetName(Choice,"置き換え先 · "+Label);
             Choices.Add(Choice);
             var Row=new StackPanel{Spacing=2};

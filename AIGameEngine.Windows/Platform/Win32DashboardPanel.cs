@@ -169,7 +169,13 @@ public sealed class Win32DashboardPanel:IDisposable{
         }else{
             選んだ値2=0;
         }
-        return 選んだ値2+(RightResult>0?1:0);
+        int 選んだ値;
+        if(RightResult>0){
+            選んだ値=1;
+        }else{
+            選んだ値=0;
+        }
+        return 選んだ値2+選んだ値;
     }
     private static int Draw(nint Dc,string Text,int X,ref int Y,int Width,int Height,nint Font,uint Color){
         _=SetBkMode(Dc,1);_=SetTextColor(Dc,Color);var Old=SelectObject(Dc,Font);var Rect=new NativeRect(X,Y,X+Width,Y+Height);var Result=DrawText(Dc,Text,-1,ref Rect,DtLeft|DtSingleLine|DtNoPrefix);_=SelectObject(Dc,Old);Y+=Height;if(Result>0){

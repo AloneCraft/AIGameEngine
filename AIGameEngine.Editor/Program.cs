@@ -7,7 +7,14 @@ internal static class Program{
         ApplicationConfiguration.Initialize();
         var Index=Array.IndexOf(Args,"--game");
         var Scene=Array.IndexOf(Args,"--scene");
-        Application.Run(new Studio(WorkspaceOptions.Parse(Args),Index<0?null:Args.ElementAtOrDefault(Index+1),
+        WorkspaceOptions 前の値=WorkspaceOptions.Parse(Args);
+        string?選んだ値;
+        if(Index<0){
+            選んだ値=null;
+        }else{
+            選んだ値=Args.ElementAtOrDefault(Index+1);
+        }
+        Application.Run(new Studio(前の値,選んだ値,
             Scene<0?null:Args.ElementAtOrDefault(Scene+1)));
     }
 }

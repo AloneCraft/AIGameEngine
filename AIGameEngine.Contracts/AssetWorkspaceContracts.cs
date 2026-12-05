@@ -29,10 +29,17 @@ public sealed class AssetWorkspaceItem{
         if(this.State==AssetWorkspaceState.MissingSource){
             return AssetWorkspaceCapabilities.Inspect;
         }else{
-            return AssetWorkspaceCapabilities.Open|AssetWorkspaceCapabilities.Inspect|AssetWorkspaceCapabilities.Duplicate
-        |(this.Source.ReadOnly?AssetWorkspaceCapabilities.None:AssetWorkspaceCapabilities.Edit|AssetWorkspaceCapabilities.Organize
+            AssetWorkspaceCapabilities 前の値=AssetWorkspaceCapabilities.Open|AssetWorkspaceCapabilities.Inspect|AssetWorkspaceCapabilities.Duplicate;
+            AssetWorkspaceCapabilities 選んだ値;
+            if(this.Source.ReadOnly){
+                選んだ値=AssetWorkspaceCapabilities.None;
+            }else{
+                選んだ値=AssetWorkspaceCapabilities.Edit|AssetWorkspaceCapabilities.Organize
             |((this.Kind==AssetWorkspaceKind.Model||ImageImportSettings.Supports(this.Source.SourcePath))&&this.State==AssetWorkspaceState.MissingMetadata?AssetWorkspaceCapabilities.RegisterMetadata:AssetWorkspaceCapabilities.None)
-            |(this.Kind==AssetWorkspaceKind.Model&&this.State==AssetWorkspaceState.InvalidMetadata?AssetWorkspaceCapabilities.ConvertLegacyMetadata:AssetWorkspaceCapabilities.None));
+            |(this.Kind==AssetWorkspaceKind.Model&&this.State==AssetWorkspaceState.InvalidMetadata?AssetWorkspaceCapabilities.ConvertLegacyMetadata:AssetWorkspaceCapabilities.None);
+            }
+            return 前の値
+        |選んだ値;
         }
     }
     public string MetadataSha256{get;set;}=string.Empty;

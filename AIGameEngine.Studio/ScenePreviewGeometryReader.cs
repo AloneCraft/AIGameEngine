@@ -63,8 +63,15 @@ internal sealed partial record ScenePreviewGeometry{
                 }
                 if((string?)Component["type"]=="AIGameEngine.Runtime.Lighting.PostProcessVolume"){
                     bool IsManual=Members?["ExposureMethod"]?.ToString()is null or"Manual";
-                    ExposureScale=ExposureSettings.PreviewScale((float?)Members?["ExposureCompensation"]??0,
-                        IsManual?((float?)Members?["MinEv100"]??0):null);
+                    float 前の値=(float?)Members?["ExposureCompensation"]??0;
+                    float?選んだ値;
+                    if(IsManual){
+                        選んだ値=(float?)Members?["MinEv100"]??0;
+                    }else{
+                        選んだ値=null;
+                    }
+                    ExposureScale=ExposureSettings.PreviewScale(前の値,
+                        選んだ値);
                     UseUnrealFilmic=((string?)Members?["ToneMapper"]??"UnrealFilmic")=="UnrealFilmic";
                 }
                 if((string?)Component["type"]=="AIGameEngine.Runtime.Lighting.ExponentialHeightFog"){
@@ -271,9 +278,16 @@ internal sealed partial record ScenePreviewGeometry{
         if(Transform==null){
             return Parent;
         }else{
-            return Matrix4x4.CreateScale(Vector(Transform["Scale"],Vector3.One))*
-            Matrix4x4.CreateFromQuaternion(Rotation(Transform["Rotation"]))*
-            Matrix4x4.CreateTranslation(IsRoot?Vector3.Zero:Vector(Transform["Position"],Vector3.Zero))*Parent;
+            Matrix4x4 前の値2=Matrix4x4.CreateScale(Vector(Transform["Scale"],Vector3.One))*
+            Matrix4x4.CreateFromQuaternion(Rotation(Transform["Rotation"]));
+            Vector3 選んだ値2;
+            if(IsRoot){
+                選んだ値2=Vector3.Zero;
+            }else{
+                選んだ値2=Vector(Transform["Position"],Vector3.Zero);
+            }
+            return 前の値2*
+            Matrix4x4.CreateTranslation(選んだ値2)*Parent;
         }
     }
     private static Logical.Vector3 ReadSceneOrigin(JsonNode?Position){

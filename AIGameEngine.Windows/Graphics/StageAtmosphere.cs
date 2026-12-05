@@ -282,7 +282,14 @@ internal sealed unsafe class StageAtmosphere:IDisposable{
         Write(7,Frame.SunIlluminance,Frame.SkyLight.Intensity);
         Write(8,Frame.SkyLight.LowerHemisphereRadiance,Frame.ExposureScale);
         var Fog=Frame.Fog;
-        Write(9,new Vector3(Fog?.RayOriginTerms(Frame.CameraAltitudeMeters)??0f,Fog?.HeightFalloffPerMeter??0f,1f-(Fog?.MaxOpacity??1f)),Fog is null?0f:1f);
+        Vector3 前の値=new Vector3(Fog?.RayOriginTerms(Frame.CameraAltitudeMeters)??0f,Fog?.HeightFalloffPerMeter??0f,1f-(Fog?.MaxOpacity??1f));
+        float 選んだ値;
+        if(Fog is null){
+            選んだ値=0f;
+        }else{
+            選んだ値=1f;
+        }
+        Write(9,前の値,選んだ値);
         Write(10,Fog?.InscatteringLuminance??Vector3.Zero,Fog?.SkyAtmosphereContributionScale??0f);
         var Inverse=Frame.InverseViewProjection;
         Buffer.MemoryCopy(&Inverse,Target+44,64,64);
@@ -301,7 +308,14 @@ internal sealed unsafe class StageAtmosphere:IDisposable{
         Write(16,new Vector3(Bottom+(Clouds?.LayerBottomAltitudeKm??0f),Bottom+(Clouds?.LayerBottomAltitudeKm??0f)+(Clouds?.LayerHeightKm??1f),Clouds?.TracingStartMaxDistanceKm??0f),Clouds?.TracingMaxDistanceKm??0f);
         Write(17,new Vector3((Clouds?.DensityPerMeter??0f)*1000f,Clouds?.Coverage??0f,Clouds?.LayoutScaleKm??1f),Clouds?.StopTracingTransmittanceThreshold??0f);
         Write(18,Clouds?.Albedo??Vector3.Zero,Clouds?.SkyLightBottomOcclusion??0f);
-        Write(19,new Vector3(Clouds?.PhaseG??0f,Clouds?.PhaseG2??0f,Clouds?.PhaseBlend??0f),this.CloudsDrawn&&Clouds is not null?1f:0f);
+        Vector3 前の値2=new Vector3(Clouds?.PhaseG??0f,Clouds?.PhaseG2??0f,Clouds?.PhaseBlend??0f);
+        float 選んだ値3;
+        if(this.CloudsDrawn&&Clouds is not null){
+            選んだ値3=1f;
+        }else{
+            選んだ値3=0f;
+        }
+        Write(19,前の値2,選んだ値3);
         Write(20,new Vector3(Clouds?.MultiScatteringContribution??0f,Clouds?.MultiScatteringOcclusion??0f,Clouds?.MultiScatteringEccentricity??0f),this.CloudViewSamples);
         var CameraKm=Clouds?.CameraPositionKm??Vector2.Zero;
         var WindKm=Clouds?.WindOffsetKm??Vector2.Zero;

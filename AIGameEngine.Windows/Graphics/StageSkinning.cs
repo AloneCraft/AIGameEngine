@@ -94,7 +94,13 @@ internal sealed unsafe class StageSkinning:IDisposable{
                 }else{
                     選んだ値=Maximum.X;
                 }
-                var P=Vector3.Transform(new Vector3(選んだ値,(I&2)==0?Minimum.Y:Maximum.Y,(I&4)==0?Minimum.Z:Maximum.Z),Joint);
+                float 選んだ値2;
+                if((I&2)==0){
+                    選んだ値2=Minimum.Y;
+                }else{
+                    選んだ値2=Maximum.Y;
+                }
+                var P=Vector3.Transform(new Vector3(選んだ値,選んだ値2,(I&4)==0?Minimum.Z:Maximum.Z),Joint);
                 Min=Vector3.Min(Min,P);Max=Vector3.Max(Max,P);
             }
         }

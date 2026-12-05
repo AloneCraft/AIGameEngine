@@ -10,7 +10,14 @@ internal static class PngSourceEncoder{
         void Chunk(string Type,byte[]Data){
             Span<byte>Length=stackalloc byte[4];BinaryPrimitives.WriteInt32BigEndian(Length,Data.Length);Result.Write(Length);
             var Body=System.Text.Encoding.ASCII.GetBytes(Type).Concat(Data).ToArray();Result.Write(Body);var Crc=uint.MaxValue;
-            foreach(var B in Body){Crc^=B;for(var I=0;I<8;I++){Crc=(Crc>>1)^((Crc&1)!=0?0xedb88320u:0u);}}
+            foreach(var B in Body){Crc^=B;for(var I=0;I<8;I++){uint 前の値=(Crc>>1);
+            uint 選んだ値;
+            if((Crc&1)!=0){
+                選んだ値=0xedb88320u;
+            }else{
+                選んだ値=0u;
+            }
+            Crc=前の値^選んだ値;}}
             BinaryPrimitives.WriteUInt32BigEndian(Length,~Crc);Result.Write(Length);
         }
         var Header=new byte[13];BinaryPrimitives.WriteInt32BigEndian(Header,Width);BinaryPrimitives.WriteInt32BigEndian(Header.AsSpan(4),Height);Header[8]=8;Header[9]=6;Chunk("IHDR",Header);

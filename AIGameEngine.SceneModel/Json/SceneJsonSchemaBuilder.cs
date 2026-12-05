@@ -134,7 +134,14 @@ internal static class SceneJsonSchemaBuilder{
     /// <summary>ADR-0074：C# の単位にかかわらず、角度メンバーの値はドキュメント内で回転数。</summary>
     private static string AngleNote(ISymbol Symbol){
         if(SceneJsonSceneAnalyzer.AngleUnitOf(Symbol)is{}Unit){
-            return"Angle in turns (1 = one full rotation; the C# member "+Symbol.Name+" is in "+(Unit==SceneAngleUnit.Radians?"radians":"degrees")+"). ";
+            string 前の値="Angle in turns (1 = one full rotation; the C# member "+Symbol.Name+" is in ";
+            string 選んだ値;
+            if(Unit==SceneAngleUnit.Radians){
+                選んだ値="radians";
+            }else{
+                選んだ値="degrees";
+            }
+            return 前の値+選んだ値+"). ";
         }else{
             return string.Empty;
         }

@@ -36,7 +36,14 @@ internal static partial class AssetCatalogEmitter{
             Lines.Add(Indent+"    public static readonly global::AIGameEngine.Engine.Core.Authoring."+Type+" "+Member(Output.Key)+" = new(\""+Path+":"+Uri.EscapeDataString(Output.Key)+"\");");
         }
         var Default=Image.Outputs.Single(O=>O.Key==Image.DefaultOutput);
-        Lines.Add(Indent+"    public static global::AIGameEngine.Engine.Core.Authoring."+(Default.Kind==ImageOutputKind.Image?"ImageAsset":"TextureAsset")+" Default=>"+Member(Default.Key)+";");
+        string 前の値=Indent+"    public static global::AIGameEngine.Engine.Core.Authoring.";
+        string 選んだ値;
+        if(Default.Kind==ImageOutputKind.Image){
+            選んだ値="ImageAsset";
+        }else{
+            選んだ値="TextureAsset";
+        }
+        Lines.Add(前の値+選んだ値+" Default=>"+Member(Default.Key)+";");
         Lines.Add(Indent+"}");
     }
 }

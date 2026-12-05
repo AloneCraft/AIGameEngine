@@ -666,8 +666,15 @@ internal sealed unsafe class CubeViewport:WebGpuCanvasElement{
             CloudOrigin=new(Horizontal,Cloud.PhaseG,Cloud.MultiScatteringContribution);
             CloudAlbedo=new(Cloud.Albedo,Cloud.SkyLightBottomOcclusion);
         }
+        float 前の値=(float)Width/Height;
+        float 選んだ値2;
+        if(this.Animate){
+            選んだ値2=(float)Now*.55f;
+        }else{
+            選んだ値2=.42f;
+        }
         var Camera=stackalloc Vector4[]{
-            new(this.Yaw,this.Pitch,(float)Width/Height,this.Animate?(float)Now*.55f:.42f),new(this.Position,this.SelectedNode),
+            new(this.Yaw,this.Pitch,前の値,選んだ値2),new(this.Position,this.SelectedNode),
             new(Projection.M11,Projection.M12,Projection.M13,Projection.M14),
             new(Projection.M21,Projection.M22,Projection.M23,Projection.M24),
             new(Projection.M31,Projection.M32,Projection.M33,Projection.M34),

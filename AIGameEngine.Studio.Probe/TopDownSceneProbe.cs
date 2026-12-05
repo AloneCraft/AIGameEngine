@@ -400,7 +400,13 @@ internal sealed class TopDownSceneProbe(WorkspaceOptions Options,bool Creation=f
         }else{
             選んだ値=-4.4m;
         }
-        foreach(var(Name,R,F,Points,Slot)in new[]{("Copper Pickup",選んだ値,WithWall?8.9m:10.3m,10,1),("Gold Pickup",WithWall?2.079m:-5.5m,WithWall?11m:13.8m,25,2)}){
+        decimal 選んだ値2;
+        if(WithWall){
+            選んだ値2=8.9m;
+        }else{
+            選んだ値2=10.3m;
+        }
+        foreach(var(Name,R,F,Points,Slot)in new[]{("Copper Pickup",選んだ値,選んだ値2,10,1),("Gold Pickup",WithWall?2.079m:-5.5m,WithWall?11m:13.8m,25,2)}){
             Children.Add(new JsonObject{
                 ["id"]=Guid.NewGuid().ToString(),
                 ["name"]=Name,

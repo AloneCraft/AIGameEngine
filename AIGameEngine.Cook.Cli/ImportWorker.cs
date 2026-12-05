@@ -67,7 +67,14 @@ internal static class ImportWorker{
             }
             AddDiagnostic(Diagnostics,new(ImportSeverity.Error,Code,"cge.worker@1",ImportPhase.Worker,Error.Message,new(RequestPath)));
         }
-        var Result=new ImportWorkerResult(OutputPath is not null,OutputPath,Context is null?[]:[..Context.ReadSet.Order(StringComparer.Ordinal)],[..Diagnostics.Take(256)]);
+        bool 前の真偽値か=OutputPath is not null;
+        ImmutableArray<string>選んだ値;
+        if(Context is null){
+            選んだ値=[];
+        }else{
+            選んだ値=[..Context.ReadSet.Order(StringComparer.Ordinal)];
+        }
+        var Result=new ImportWorkerResult(前の真偽値か,OutputPath,選んだ値,[..Diagnostics.Take(256)]);
         await WriteAtomicAsync(ResultPath,JsonSerializer.SerializeToUtf8Bytes(Result),CancellationToken.None);
         if(Result.Success){
             return 0;

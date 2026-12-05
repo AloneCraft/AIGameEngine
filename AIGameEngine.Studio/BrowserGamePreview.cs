@@ -42,7 +42,14 @@ internal sealed class BrowserGamePreview(WebApplication Host,string Url,Physical
                 Host.Map(new PathString(ProjectPath),UseFiles);
             }
             await Host.StartAsync(Token);
-            var Url=Host.Urls.Single()+(ProjectPath==null?"":ProjectPath+"/");
+            string 前の値=Host.Urls.Single();
+            string 選んだ値;
+            if(ProjectPath==null){
+                選んだ値="";
+            }else{
+                選んだ値=ProjectPath+"/";
+            }
+            var Url=前の値+選んだ値;
             return new(Host,Url,Files,Playtest);
         }catch{
             if(Host!=null){await Host.DisposeAsync();}

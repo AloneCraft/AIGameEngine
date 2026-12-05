@@ -70,7 +70,14 @@ internal static class StageModelAssets{
                         VirtualGeometry=VirtualGeometry is not null&&VirtualGeometry.TryGetValue((Node.MeshIndex,SubmeshIndex),out var Built)?ToStage(Built):null});
                     if(Skin is not null){Skinned.Add(MeshIndex);}
                 }
-                Placements.Add(new(MeshIndex,MaterialOffset+Slots[Submesh.MaterialSlot],SkinIndex>=0?Matrix4x4.Identity:World[NodeIndex]));
+                int 前の値=MaterialOffset+Slots[Submesh.MaterialSlot];
+                Matrix4x4 選んだ値;
+                if(SkinIndex>=0){
+                    選んだ値=Matrix4x4.Identity;
+                }else{
+                    選んだ値=World[NodeIndex];
+                }
+                Placements.Add(new(MeshIndex,前の値,選んだ値));
             }
         }
         return([..Placements],[..Skinned]);

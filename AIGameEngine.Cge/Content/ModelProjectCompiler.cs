@@ -105,7 +105,13 @@ public sealed class ModelProjectCompiler(string ProjectDirectory,string CookTool
                     }else{
                         選んだ値2=FullSource;
                     }
-                    var Read=await ModelSourceMetadata.ReadAsync(選んだ値2,UseTemplateMetadata?TemplateUri!:SourceUri,CancellationToken);
+                    string 選んだ値;
+                    if(UseTemplateMetadata){
+                        選んだ値=TemplateUri!;
+                    }else{
+                        選んだ値=SourceUri;
+                    }
+                    var Read=await ModelSourceMetadata.ReadAsync(選んだ値2,選んだ値,CancellationToken);
                     var Metadata=Read.Metadata;MetadataHash=Read.Hash;
                     Asset=Metadata.AssetId;Identity=Metadata.Importer;
                     foreach(var Pair in Metadata.Options){if(!Options.ContainsKey(Pair.Key)){Options.Add(Pair.Key,Pair.Value);}}

@@ -185,7 +185,13 @@ internal static class NavMeshBuilder{
                     }else{
                         選んだ値=NoFace;
                     }
-                    this.AddSpan(X,Z,Bottom,Top,Area,選んだ値,FacesDown?Fine:NoFace);
+                    int 選んだ値2;
+                    if(FacesDown){
+                        選んだ値2=Fine;
+                    }else{
+                        選んだ値2=NoFace;
+                    }
+                    this.AddSpan(X,Z,Bottom,Top,Area,選んだ値,選んだ値2);
                 }
             }
         }

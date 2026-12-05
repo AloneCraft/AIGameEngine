@@ -453,7 +453,14 @@ public sealed class VehicleMotor{
         var Excess=LogicalScalar.Zero;
         if(Load>VehicleChaos.SmallNumber){
             if(VehicleChaos.Abs(DriveForce)>Grip){
-                Excess=(VehicleChaos.Abs(DriveForce)-Grip)*Radius*(DriveForce<LogicalScalar.Zero?-LogicalScalar.One:LogicalScalar.One);
+                LogicalScalar 前の値=(VehicleChaos.Abs(DriveForce)-Grip)*Radius;
+                LogicalScalar 選んだ値;
+                if(DriveForce<LogicalScalar.Zero){
+                    選んだ値=-LogicalScalar.One;
+                }else{
+                    選んだ値=LogicalScalar.One;
+                }
+                Excess=前の値*選んだ値;
             }
             if(Braking){
                 var StopForce=VehicleChaos.Abs(MassPerWheel*StopForceFactor*Forward/DeltaSeconds);

@@ -30,7 +30,14 @@ internal readonly struct SceneSourceLocation(string FilePath,TextSpan Span,LineP
             // default(SceneSourceLocation)ではFilePathがnullになりうるため、コンストラクター経由でない
             // 値も安全に扱う(structのdefaultは言語仕様上どうしても作れる)。
             var Hash=17;
-            Hash=(Hash*31)+(this.FilePath is null?0:StringComparer.Ordinal.GetHashCode(this.FilePath));
+            int 前の値=(Hash*31);
+            int 選んだ値;
+            if(this.FilePath is null){
+                選んだ値=0;
+            }else{
+                選んだ値=StringComparer.Ordinal.GetHashCode(this.FilePath);
+            }
+            Hash=前の値+選んだ値;
             Hash=(Hash*31)+this.Span.GetHashCode();
             return Hash;
         }

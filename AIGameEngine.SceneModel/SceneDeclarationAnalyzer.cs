@@ -259,13 +259,20 @@ internal static class SceneDeclarationAnalyzer{
                     break;
             }
         }
+        SceneSourceLocation 前の値=SceneSourceLocation.FromNode(Expression);
+        SceneSourceLocation?選んだ値;
+        if(Creation.Initializer is{}Initializer){
+            選んだ値=SceneSourceLocation.FromNode(Initializer);
+        }else{
+            選んだ値=null;
+        }
         return new SceneNode(
             Path,
             Name,
             Components,
             Children,
-            SceneSourceLocation.FromNode(Expression),
-            Creation.Initializer is{}Initializer?SceneSourceLocation.FromNode(Initializer):null,
+            前の値,
+            選んだ値,
             NameValueLocation,
             ComponentsListLocation,
             ChildrenListLocation);

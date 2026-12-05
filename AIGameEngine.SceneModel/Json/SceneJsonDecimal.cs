@@ -149,7 +149,14 @@ internal static class SceneJsonDecimal{
         }else{
             Fraction=string.Empty;
         }
-        return Sign+Digits.Substring(0,1)+Fraction+"E"+(TextExponent<0?"-":"+")+Math.Abs(TextExponent).ToString("00",CultureInfo.InvariantCulture);
+        string 前の値=Sign+Digits.Substring(0,1)+Fraction+"E";
+        string 選んだ値;
+        if(TextExponent<0){
+            選んだ値="-";
+        }else{
+            選んだ値="+";
+        }
+        return 前の値+選んだ値+Math.Abs(TextExponent).ToString("00",CultureInfo.InvariantCulture);
     }
     /// <summary>
     /// JSON 数値のテキストを正しく丸めて解析したとき、<paramref name="Value"/> に戻るかを判定する。対象は float、double、decimal、整数定数。これ以外の値や、
@@ -189,7 +196,13 @@ internal static class SceneJsonDecimal{
         if(Exponent<-1000||Exponent>1000){
             LongPower=Exponent;
         }else{
-            LongPower=Exponent-(Dot<0?0:Mantissa.Length-Dot-1);
+            long 選んだ値3;
+            if(Dot<0){
+                選んだ値3=0;
+            }else{
+                選んだ値3=Mantissa.Length-Dot-1;
+            }
+            LongPower=Exponent-選んだ値3;
         }
         if(LongPower<-400||LongPower>400
             ||!BigInteger.TryParse(Dot<0?Mantissa:Mantissa.Remove(Dot,1),NumberStyles.None,CultureInfo.InvariantCulture,out var Significand)){

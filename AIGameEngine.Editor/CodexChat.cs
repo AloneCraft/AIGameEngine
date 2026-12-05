@@ -14,7 +14,13 @@ internal sealed class CodexChat{
         var Executable=Environment.GetEnvironmentVariable("AIGE_CODEX_EXECUTABLE");
         string 選んだ値;
         if(string.IsNullOrWhiteSpace(Executable)){
-            選んだ値=OperatingSystem.IsWindows()?"codex.exe":"codex";
+            string 選んだ値2;
+            if(OperatingSystem.IsWindows()){
+                選んだ値2="codex.exe";
+            }else{
+                選んだ値2="codex";
+            }
+            選んだ値=選んだ値2;
         }else{
             選んだ値=Executable;
         }

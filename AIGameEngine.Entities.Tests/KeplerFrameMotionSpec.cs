@@ -67,8 +67,16 @@ public sealed class KeplerFrameMotionSpec(ITestOutputHelper Output){
         const double Axis=384_400_000;
         const long Century=876_600;
         const ulong Epoch=Century+8;
-        var Orbit=new KeplerOrbit(LogicalScalar.FromInt64((long)Axis),LogicalScalar.ParseInvariant("0.0549"),
-            Retrograde?LogicalMath.Pi:default,default,default,LogicalScalar.ParseInvariant("0.23"),LogicalScalar.ParseInvariant("0.009582"),Epoch);
+        LogicalScalar 前の値=LogicalScalar.FromInt64((long)Axis);
+        LogicalScalar 前の値2=LogicalScalar.ParseInvariant("0.0549");
+        LogicalScalar 選んだ値;
+        if(Retrograde){
+            選んだ値=LogicalMath.Pi;
+        }else{
+            選んだ値=default;
+        }
+        var Orbit=new KeplerOrbit(前の値,前の値2,
+            選んだ値,default,default,LogicalScalar.ParseInvariant("0.23"),LogicalScalar.ParseInvariant("0.009582"),Epoch);
         var Provider=new KeplerFramePoseProvider(ReferenceFrameId.Root,Orbit);
         KeplerFrameState At(ulong Tick){
             Assert.True(Provider.TryEvaluate(new(Tick,LogicalScalar.FromInt64(TimeScale)),out var State,out var Error),Error.Message);
@@ -79,7 +87,14 @@ public sealed class KeplerFrameMotionSpec(ITestOutputHelper Output){
         var Rate=Value(Orbit.MeanMotionPerTick)*TimeScale;
         var Mu=Rate*Rate*Axis*Axis*Axis;
         var ExpectedEnergy=-Mu/(2*Axis);
-        var ExpectedMomentum=Axis*Axis*Rate*Math.Sqrt(1-Eccentricity*Eccentricity)*(Retrograde?-1:1);
+        double 前の値3=Axis*Axis*Rate*Math.Sqrt(1-Eccentricity*Eccentricity);
+        double 選んだ値2;
+        if(Retrograde){
+            選んだ値2=-1;
+        }else{
+            選んだ値2=1;
+        }
+        var ExpectedMomentum=前の値3*選んだ値2;
         double PositionError=0,VelocityError=0,EnergyError=0,MomentumError=0;
         foreach(long Offset in new[]{-Century,-27381L,-24,-1,0,1,24,27381L,Century}){
             var Tick=(ulong)((long)Epoch+Offset);
@@ -98,7 +113,14 @@ public sealed class KeplerFrameMotionSpec(ITestOutputHelper Output){
             }
             var Anomaly=(Low+High)*.5;
             var ReferenceX=Axis*(Math.Cos(Anomaly)-Eccentricity);
-            var ReferenceZ=Axis*Math.Sqrt(1-Eccentricity*Eccentricity)*Math.Sin(Anomaly)*(Retrograde?-1:1);
+            double 前の値4=Axis*Math.Sqrt(1-Eccentricity*Eccentricity)*Math.Sin(Anomaly);
+            double 選んだ値3;
+            if(Retrograde){
+                選んだ値3=-1;
+            }else{
+                選んだ値3=1;
+            }
+            var ReferenceZ=前の値4*選んだ値3;
             PositionError=Math.Max(PositionError,Math.Sqrt(Math.Pow(X-ReferenceX,2)+Math.Pow(Z-ReferenceZ,2)));
             if(TimeScale==0){
                 Assert.Equal(Previous,Next);

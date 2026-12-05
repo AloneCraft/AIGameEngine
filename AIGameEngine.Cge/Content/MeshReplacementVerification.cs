@@ -109,7 +109,13 @@ internal static class MeshReplacementVerification{
         }else{
             選んだ値=v.X;
         }
-        return(選んだ値,v.Y==0?0:v.Y,v.Z==0?0:v.Z);
+        float 選んだ値2;
+        if(v.Y==0){
+            選んだ値2=0;
+        }else{
+            選んだ値2=v.Y;
+        }
+        return(選んだ値,選んだ値2,v.Z==0?0:v.Z);
     }
     private static void Write(Span<byte>bytes,MeshPoint point){
         BinaryPrimitives.WriteSingleLittleEndian(bytes,point.X);

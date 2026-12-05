@@ -151,7 +151,14 @@ public static class AssetFileMutationService{
             AfterSourceHash=Request.ExpectedSourceHash;
         }
         File.WriteAllText(Path.Combine(Recovery,"source.after.sha256"),AfterSourceHash);
-        File.WriteAllText(Path.Combine(Recovery,"metadata.after.sha256"),NewMetadata is null?string.Empty:Convert.ToHexStringLower(SHA256.HashData(NewMetadata)));
+        string 前の値=Path.Combine(Recovery,"metadata.after.sha256");
+        string 選んだ値;
+        if(NewMetadata is null){
+            選んだ値=string.Empty;
+        }else{
+            選んだ値=Convert.ToHexStringLower(SHA256.HashData(NewMetadata));
+        }
+        File.WriteAllText(前の値,選んだ値);
         if(NewMetadata is not null){File.WriteAllBytes(Path.Combine(Recovery,"metadata.after"),NewMetadata);}
         File.WriteAllText(Path.Combine(Recovery,"state"),"Applying");
         try{
@@ -176,13 +183,13 @@ public static class AssetFileMutationService{
             }
             if(!IsCopy&&!IsCreate&&File.Exists(Sidecar(Request.Source))){File.Delete(Sidecar(Request.Source));}
             if(NewMetadata is not null){WriteAtomic(Sidecar(Request.Destination),NewMetadata,Path.Combine(Recovery,"metadata.staged"));}
-            string 選んだ値;
+            string 選んだ値2;
             if(IsDelete){
-                選んだ値=Path.Combine(Recovery,"source");
+                選んだ値2=Path.Combine(Recovery,"source");
             }else{
-                選んだ値=Request.Destination;
+                選んだ値2=Request.Destination;
             }
-            if(Hash(選んだ値)!=AfterSourceHash
+            if(Hash(選んだ値2)!=AfterSourceHash
                 ||Hash(Sidecar(Request.Destination))!=(NewMetadata is null?string.Empty:Convert.ToHexStringLower(SHA256.HashData(NewMetadata)))){throw new IOException("ASSET_FILE_CONFLICT: operation outputs changed during apply.");}
         }catch(Exception Error){
             try{Recover(Request,Recovery);}catch(Exception RecoveryError)when(RecoveryError is IOException or UnauthorizedAccessException){

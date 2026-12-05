@@ -174,7 +174,14 @@ public sealed class PhysicsWorldImpactSpec{
         for(int Index=0;Index<Contacts.Count;Index++){
             var Group=Index/2;
             var Wide=Index%2==1;
-            Assert.Equal((ulong)(Group*6+(Wide?3:1)),Contacts[Index].First);
+            int 前の値=Group*6;
+            int 選んだ値;
+            if(Wide){
+                選んだ値=3;
+            }else{
+                選んだ値=1;
+            }
+            Assert.Equal((ulong)(前の値+選んだ値),Contacts[Index].First);
             Assert.Equal(Wide,Contacts[Index].RetainHighSpherePrecision);
         }
         Forward.Step(2,64);
@@ -355,7 +362,13 @@ public sealed class PhysicsWorldImpactSpec{
         var Mesh=PhysicsShapeAsset.CreateStaticTriangleMesh("fast-sweep",[default,new(0,0,Edge),new(Edge,0,0)],[0,1,2]);
         Logical128.Vector3 Center;
         if(ExpectHit){
-            Center=new Logical.Vector3(OutsideFace?-3:Interior,OutsideFace?132:133,Interior);
+            LogicalScalar 選んだ値3;
+            if(OutsideFace){
+                選んだ値3=-3;
+            }else{
+                選んだ値3=Interior;
+            }
+            Center=new Logical.Vector3(選んだ値3,OutsideFace?132:133,Interior);
         }else{
             Center=new Logical.Vector3(Edge-Interior,133,Edge-Interior);
         }
@@ -474,7 +487,14 @@ public sealed class PhysicsWorldImpactSpec{
         }else{
             選んだ値7=-Quarter;
         }
-        var Center=new Logical.Vector3(選んだ値7,Height*Quarter,Forward>0?Interior:-Quarter);
+        LogicalScalar 前の値2=Height*Quarter;
+        LogicalScalar 選んだ値2;
+        if(Forward>0){
+            選んだ値2=Interior;
+        }else{
+            選んだ値2=-Quarter;
+        }
+        var Center=new Logical.Vector3(選んだ値7,前の値2,選んだ値2);
         var Support=PhysicsShapeAsset.CreateStaticTriangleMesh(AssetId,[default,new(0,0,Edge),new(Edge,0,0)],[0,1,2]);
         var Terrain=new PhysicsCollisionShape(new Collider{Shape=ColliderShape.StaticTriangleMesh,Asset=AssetId},
             default,LogicalQuaternion.Identity,Support);
@@ -487,7 +507,13 @@ public sealed class PhysicsWorldImpactSpec{
         }else{
             選んだ値8=0;
         }
-        Assert.Equal(new Logical.Vector3(選んだ値8,0,Forward>0?Interior:0),Contact.GetPosition(0));
+        LogicalScalar 選んだ値4;
+        if(Forward>0){
+            選んだ値4=Interior;
+        }else{
+            選んだ値4=0;
+        }
+        Assert.Equal(new Logical.Vector3(選んだ値8,0,選んだ値4),Contact.GetPosition(0));
         Assert.Equal(Logical.Vector3.UnitU,Contact.SurfaceNormal);
         bool 選んだ真偽値9か;
         if(Height==0){
@@ -1046,7 +1072,14 @@ public sealed class PhysicsWorldImpactSpec{
         }else{
             Normal=new(LogicalScalar.FromRatio(-4,5),LogicalScalar.FromRatio(3,5),0);
         }
-        var Start=new Logical.Vector3(-4,1+Normal.U,Corner?1+Normal.F:0);
+        LogicalScalar 前の値3=1+Normal.U;
+        LogicalScalar 選んだ値5;
+        if(Corner){
+            選んだ値5=1+Normal.F;
+        }else{
+            選んだ値5=0;
+        }
+        var Start=new Logical.Vector3(-4,前の値3,選んだ値5);
         var Shot=Sphere(Ball,1,1,Start,new(1024,0,0))with{
             RigidBody=new RigidBody{Mass=1,GravityFactor=0,AllowSleep=false,Ccd=PhysicsCcdMode.ContinuousDynamic}
         };
@@ -1216,8 +1249,16 @@ public sealed class PhysicsWorldImpactSpec{
             RigidBody=new RigidBody{Mass=1,Ccd=Mode,GravityFactor=0,AllowSleep=false},
             Velocity=new PhysicsVelocity{Linear=new(Speed,0,0),Angular=Spin},
         };
-        var Target=Sphere(new Entity(1,1),Radius,1,Pivot+new Logical.Vector3(LogicalScalar.FromRatio(Speed,512),
-            (InArc?2:-2)+LogicalScalar.FromRatio(UpEighths,8),LogicalScalar.FromRatio(ForwardEighths,8)),default)
+        Entity 前の値4=new Entity(1,1);
+        LogicalScalar 前の値5=LogicalScalar.FromRatio(Speed,512);
+        LogicalScalar 選んだ値6;
+        if(InArc){
+            選んだ値6=2;
+        }else{
+            選んだ値6=-2;
+        }
+        var Target=Sphere(前の値4,Radius,1,Pivot+new Logical.Vector3(前の値5,
+            選んだ値6+LogicalScalar.FromRatio(UpEighths,8),LogicalScalar.FromRatio(ForwardEighths,8)),default)
             with{RigidBody=null};
         if(Box){Target=Target with{Collider=Target.Collider with{Shape=ColliderShape.Box,HalfExtents=new(Radius,Radius,Radius)}};}
         if(Trigger){Target=Target with{Collider=Target.Collider with{IsTrigger=true}};}
@@ -1287,7 +1328,14 @@ public sealed class PhysicsWorldImpactSpec{
         var Radius=LogicalScalar.FromRatio(1,4);
         var Spin=new Logical.Vector3(0,0,LogicalScalar.ParseInvariant("804.2477193189871"));
         var First=Sphere(new Entity(1,1),Radius,1,new(100,0,0),default);
-        var Second=Sphere(new Entity(2,1),Radius,1,new(100,(InArc?1:-1)*(BothRotate?4:2),0),default);
+        Entity 前の値6=new Entity(2,1);
+        int 選んだ値7;
+        if(InArc){
+            選んだ値7=1;
+        }else{
+            選んだ値7=-1;
+        }
+        var Second=Sphere(前の値6,Radius,1,new(100,選んだ値7*(BothRotate?4:2),0),default);
         First=First with{Collider=First.Collider with{Center=new(2,0,0)},
             RigidBody=First.RigidBody!.Value with{Ccd=PhysicsCcdMode.ContinuousDynamic},Velocity=new(){Angular=Spin}};
         if(BothRotate){Second=Second with{Collider=Second.Collider with{Center=new(2,0,0)},Velocity=new(){Angular=-Spin}};}
@@ -1323,7 +1371,15 @@ public sealed class PhysicsWorldImpactSpec{
             選んだ値16=149_597_870_700;
         }
         var Origin=LogicalScalar.FromInt64(選んだ値16);
-        var Start=new Logical.Vector3(Origin-2,EarthRadius+BallRadius,Tangent?LogicalScalar.Zero:Quantum);
+        LogicalScalar 前の値7=Origin-2;
+        LogicalScalar 前の値8=EarthRadius+BallRadius;
+        LogicalScalar 選んだ値8;
+        if(Tangent){
+            選んだ値8=LogicalScalar.Zero;
+        }else{
+            選んだ値8=Quantum;
+        }
+        var Start=new Logical.Vector3(前の値7,前の値8,選んだ値8);
         int TargetSpeed;
         if(MovingTarget){
             TargetSpeed=256;
@@ -1353,7 +1409,14 @@ public sealed class PhysicsWorldImpactSpec{
         var Earth=LogicalScalar.FromInt64(6_371_000);
         var Ball=LogicalScalar.FromRatio(1,200);
         var Quantum=LogicalScalar.FromSingle(MathF.ScaleB(1,-LogicalScalar.FractionalBits));
-        var Height=Earth+Ball-(Tangent?LogicalScalar.Zero:Quantum);
+        LogicalScalar 前の値9=Earth+Ball;
+        LogicalScalar 選んだ値9;
+        if(Tangent){
+            選んだ値9=LogicalScalar.Zero;
+        }else{
+            選んだ値9=Quantum;
+        }
+        var Height=前の値9-選んだ値9;
         var Ray=new PhysicsRay(new(-2,Height,0),Logical.Vector3.UnitR,4);
         Assert.True(PhysicsNarrowPhase.TrySweepSphere(Ray,new(4,0,0),Ball,default,Earth,out var Distance,out var Normal,out var ExactTangent));
         Assert.Equal(Tangent,ExactTangent);
@@ -1369,7 +1432,14 @@ public sealed class PhysicsWorldImpactSpec{
         var Earth=LogicalScalar.FromInt64(6_371_000);
         var Ball=LogicalScalar.FromRatio(1,200);
         var Quantum=LogicalScalar.FromSingle(MathF.ScaleB(1,-LogicalScalar.FractionalBits));
-        var Ray=new PhysicsRay(new(-Earth-Ball-2,TouchesAtTheEnd?LogicalScalar.Zero:Quantum,0),Logical.Vector3.UnitR,2);
+        LogicalScalar 前の値10=-Earth-Ball-2;
+        LogicalScalar 選んだ値10;
+        if(TouchesAtTheEnd){
+            選んだ値10=LogicalScalar.Zero;
+        }else{
+            選んだ値10=Quantum;
+        }
+        var Ray=new PhysicsRay(new(前の値10,選んだ値10,0),Logical.Vector3.UnitR,2);
         Assert.Equal(TouchesAtTheEnd,PhysicsNarrowPhase.TrySweepSphere(Ray,new(2,0,0),Ball,default,Earth,out var Distance,out var Normal,out var Tangent));
         Assert.False(Tangent);
         if(TouchesAtTheEnd){

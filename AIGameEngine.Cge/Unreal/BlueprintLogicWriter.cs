@@ -389,7 +389,14 @@ public static class BlueprintLogicWriter{
         private string Statement(T3dObject Node){
             if(Node.Class=="K2Node_VariableSet"){
                 var Value=Node.Pins.FirstOrDefault(static Pin=>!Pin.IsOutput&&!Pin.IsExec&&Pin.Name!="self");
-                return this.Target(Node)+this.Label(Node)+" = "+(Value is null?"?":this.Expression(Value,0));
+                string 前の値=this.Target(Node)+this.Label(Node)+" = ";
+                string 選んだ値;
+                if(Value is null){
+                    選んだ値="?";
+                }else{
+                    選んだ値=this.Expression(Value,0);
+                }
+                return 前の値+選んだ値;
             }
             if(Node.Class=="K2Node_IfThenElse"){
                 var Condition=Node.Pins.FirstOrDefault(static Pin=>Pin.Name=="Condition");

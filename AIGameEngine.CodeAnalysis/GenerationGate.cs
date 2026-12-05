@@ -68,14 +68,63 @@ internal readonly struct GenerationGate(
     public override int GetHashCode(){
         unchecked{
             var Hash=17;
-            Hash=(Hash*31)+(this.HasRuntimeMarker?1:0);
+            int 前の値=(Hash*31);
+            int 選んだ値;
+            if(this.HasRuntimeMarker){
+                選んだ値=1;
+            }else{
+                選んだ値=0;
+            }
+            Hash=前の値+選んだ値;
             Hash=(Hash*31)+(int)this.OutputKind;
-            Hash=(Hash*31)+(this.HasUserEntryPoint?1:0);
-            Hash=(Hash*31)+(this.HasWorldCellActivationContract?1:0);
-            Hash=(Hash*31)+(this.HasSceneBakeContract?1:0);
-            Hash=(Hash*31)+(this.HasSceneSpawnContract?1:0);
-            Hash=(Hash*31)+(this.HasAndroidHost?1:0);
-            Hash=(Hash*31)+(this.HasBrowserHost?1:0);
+            int 前の値2=(Hash*31);
+            int 選んだ値2;
+            if(this.HasUserEntryPoint){
+                選んだ値2=1;
+            }else{
+                選んだ値2=0;
+            }
+            Hash=前の値2+選んだ値2;
+            int 前の値3=(Hash*31);
+            int 選んだ値3;
+            if(this.HasWorldCellActivationContract){
+                選んだ値3=1;
+            }else{
+                選んだ値3=0;
+            }
+            Hash=前の値3+選んだ値3;
+            int 前の値4=(Hash*31);
+            int 選んだ値4;
+            if(this.HasSceneBakeContract){
+                選んだ値4=1;
+            }else{
+                選んだ値4=0;
+            }
+            Hash=前の値4+選んだ値4;
+            int 前の値5=(Hash*31);
+            int 選んだ値5;
+            if(this.HasSceneSpawnContract){
+                選んだ値5=1;
+            }else{
+                選んだ値5=0;
+            }
+            Hash=前の値5+選んだ値5;
+            int 前の値6=(Hash*31);
+            int 選んだ値6;
+            if(this.HasAndroidHost){
+                選んだ値6=1;
+            }else{
+                選んだ値6=0;
+            }
+            Hash=前の値6+選んだ値6;
+            int 前の値7=(Hash*31);
+            int 選んだ値7;
+            if(this.HasBrowserHost){
+                選んだ値7=1;
+            }else{
+                選んだ値7=0;
+            }
+            Hash=前の値7+選んだ値7;
             return Hash;
         }
     }

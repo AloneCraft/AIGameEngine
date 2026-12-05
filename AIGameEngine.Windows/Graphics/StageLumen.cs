@@ -655,7 +655,13 @@ internal sealed unsafe class StageLumen:IDisposable{
             }else{
                 選んだ値2=Maximum.X;
             }
-            var Point=Vector3.Transform(new Vector3(選んだ値2,(Corner&2)==0?Minimum.Y:Maximum.Y,(Corner&4)==0?Minimum.Z:Maximum.Z),Matrix);
+            float 選んだ値;
+            if((Corner&2)==0){
+                選んだ値=Minimum.Y;
+            }else{
+                選んだ値=Maximum.Y;
+            }
+            var Point=Vector3.Transform(new Vector3(選んだ値2,選んだ値,(Corner&4)==0?Minimum.Z:Maximum.Z),Matrix);
             Low=Vector3.Min(Low,Point);
             High=Vector3.Max(High,Point);
         }

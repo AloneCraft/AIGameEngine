@@ -47,7 +47,14 @@ public sealed partial class StudioPage{
         }
         string?PublishDirectory;
         if(Target=="Browser"){
-            PublishDirectory=Path.Combine(this.Workspace.GameDirectory(Name),".cge",Aot?"browser-preview-aot":"browser-preview");
+            string 前の値=this.Workspace.GameDirectory(Name);
+            string 選んだ値;
+            if(Aot){
+                選んだ値="browser-preview-aot";
+            }else{
+                選んだ値="browser-preview";
+            }
+            PublishDirectory=Path.Combine(前の値,".cge",選んだ値);
         }else{
             PublishDirectory=null;
         }

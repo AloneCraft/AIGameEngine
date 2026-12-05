@@ -560,8 +560,13 @@ public sealed partial class ReferenceFrameGraph{
             }
             if(選んだ真偽値か){
                 Snapshot=this.Current;
-                Error=CreateError(ReferenceFrameErrorCode.StaleTick,this.Root,Initialize?
-                    "The initial frame snapshot may only be set before the first commit.":"Snapshot ticks must increase monotonically.");
+                string 選んだ値;
+                if(Initialize){
+                    選んだ値="The initial frame snapshot may only be set before the first commit.";
+                }else{
+                    選んだ値="Snapshot ticks must increase monotonically.";
+                }
+                Error=CreateError(ReferenceFrameErrorCode.StaleTick,this.Root,選んだ値);
                 return false;
             }
             if(!this.TryApply(Candidate,out Error)){Snapshot=this.Current;return false;}

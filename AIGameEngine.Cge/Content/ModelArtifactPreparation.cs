@@ -40,7 +40,16 @@ public static class ModelArtifactPreparation{
                     if(!Remap.TryGetValue(Source,out var Target)){
                         Target=(uint)Vertices.Count;
                         Remap.Add(Source,Target);
-                        Vertices.Add(new(V.Positions[(int)Source],V.Normals[(int)Source],V.Tangents[(int)Source],Uvs.IsDefaultOrEmpty?Vector2.Zero:Uvs[(int)Source]));
+                        Vector3 前の値=V.Positions[(int)Source];
+                        Vector3 前の値2=V.Normals[(int)Source];
+                        Vector4 前の値3=V.Tangents[(int)Source];
+                        Vector2 選んだ値;
+                        if(Uvs.IsDefaultOrEmpty){
+                            選んだ値=Vector2.Zero;
+                        }else{
+                            選んだ値=Uvs[(int)Source];
+                        }
+                        Vertices.Add(new(前の値,前の値2,前の値3,選んだ値));
                     }
                     Indices[Corner]=Target;
                 }

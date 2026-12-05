@@ -89,12 +89,40 @@ public sealed class ImageImportSettings{
         for(var Index=0;Index<this.Outputs.Length;Index++){
             var Output=this.Outputs[Index];var Prefix="image.outputs."+Index.ToString(CultureInfo.InvariantCulture)+".";
             Values.Add(Prefix+"key",Output.Key);Values.Add(Prefix+"name",Output.Name);
-            Values.Add(Prefix+"kind",Output.Kind==ImageOutputKind.Image?"image":"texture");
+            string 前の値=Prefix+"kind";
+            string 選んだ値;
+            if(Output.Kind==ImageOutputKind.Image){
+                選んだ値="image";
+            }else{
+                選んだ値="texture";
+            }
+            Values.Add(前の値,選んだ値);
             Values.Add(Prefix+"usage",ImageOutputSettings.Token(Output.Usage));
-            Values.Add(Prefix+"flipGreen",Output.FlipGreen?"true":"false");Values.Add(Prefix+"mipmaps",Output.Mipmaps?"true":"false");
+            string 前の値2=Prefix+"flipGreen";
+            string 選んだ値2;
+            if(Output.FlipGreen){
+                選んだ値2="true";
+            }else{
+                選んだ値2="false";
+            }
+            Values.Add(前の値2,選んだ値2);string 前の値3=Prefix+"mipmaps";
+            string 選んだ値3;
+            if(Output.Mipmaps){
+                選んだ値3="true";
+            }else{
+                選んだ値3="false";
+            }
+            Values.Add(前の値3,選んだ値3);
             Values.Add(Prefix+"channel",Output.Channel);Values.Add(Prefix+"occlusion",Output.OcclusionChannel);
             Values.Add(Prefix+"roughness",Output.RoughnessChannel);Values.Add(Prefix+"metallic",Output.MetallicChannel);
-            Values.Add(Prefix+"invertRoughness",Output.InvertRoughness?"true":"false");
+            string 前の値4=Prefix+"invertRoughness";
+            string 選んだ値4;
+            if(Output.InvertRoughness){
+                選んだ値4="true";
+            }else{
+                選んだ値4="false";
+            }
+            Values.Add(前の値4,選んだ値4);
         }
         return Values;
     }

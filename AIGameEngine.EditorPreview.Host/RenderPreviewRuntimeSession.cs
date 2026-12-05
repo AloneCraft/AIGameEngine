@@ -216,7 +216,14 @@ public sealed class RenderPreviewRuntimeSession:IRenderPreviewSession{
             Paths[選んだ値3]=Paths.Count;
             var Children=Node.Get("children")?.Items??[];
             for(var Index=0;Index<Children.Count;Index++){
-                Visit(Children[Index],Path.Length==0?Index.ToString(System.Globalization.CultureInfo.InvariantCulture):Path+"/"+Index.ToString(System.Globalization.CultureInfo.InvariantCulture));
+                SceneJsonValue 前の値=Children[Index];
+                string 選んだ値;
+                if(Path.Length==0){
+                    選んだ値=Index.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                }else{
+                    選んだ値=Path+"/"+Index.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                }
+                Visit(前の値,選んだ値);
             }
         }
         if(Root is not null){Visit(Root,string.Empty);}

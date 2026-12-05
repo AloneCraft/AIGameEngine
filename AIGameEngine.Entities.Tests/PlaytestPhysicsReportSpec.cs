@@ -157,7 +157,13 @@ public sealed class PlaytestPhysicsReportSpec{
         if(Scenario==1){
             Expected="WideFixed";
         }else if(UsesLocalQ64){
-            Expected=Scenario==2?"Storage":"LocalQ64_64";
+            string 選んだ値;
+            if(Scenario==2){
+                選んだ値="Storage";
+            }else{
+                選んだ値="LocalQ64_64";
+            }
+            Expected=選んだ値;
         }else{
             Expected="Storage";
         }

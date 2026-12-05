@@ -37,12 +37,18 @@ internal static class SceneModelBridge{
         }else{
             選んだ値=Scene.Namespace+"."+Scene.ClassName;
         }
+        int 選んだ値2;
+        if(Root is{}Emitted){
+            選んだ値2=CountNodes(Emitted);
+        }else{
+            選んだ値2=0;
+        }
         return new SceneEmitModel(
             Scene.Namespace,
             Scene.ClassName,
             選んだ値,
             Root,
-            Root is{}Emitted?CountNodes(Emitted):0,
+            選んだ値2,
             Scene.StartupOrder.HasValue,
             Scene.StartupOrder??0,
             Scene.HasErrors,

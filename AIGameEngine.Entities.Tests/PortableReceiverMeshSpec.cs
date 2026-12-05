@@ -28,7 +28,13 @@ public sealed class PortableReceiverMeshSpec{
         }else{
             選んだ値=null;
         }
-        var Mesh=new PortableReceiverMesh(Vertices,選んだ値,IndexBits==32?Indices:null);
+        int[]?選んだ値2;
+        if(IndexBits==32){
+            選んだ値2=Indices;
+        }else{
+            選んだ値2=null;
+        }
+        var Mesh=new PortableReceiverMesh(Vertices,選んだ値,選んだ値2);
         Assert.True(Mesh.TryIntersect(Vector3.Zero,Vector3.UnitZ,.01f,100,null,out var First));
         Assert.Equal(2,First);
         Assert.True(Mesh.TryIntersect(Vector3.Zero,Vector3.UnitZ,3,7,null,out var Second));

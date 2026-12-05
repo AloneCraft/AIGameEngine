@@ -11,7 +11,14 @@ internal static class ThumbnailPng{
         void Chunk(string Type,byte[]Data){
             Span<byte>Number=stackalloc byte[4];BinaryPrimitives.WriteInt32BigEndian(Number,Data.Length);Output.Write(Number);
             var Body=Encoding.ASCII.GetBytes(Type).Concat(Data).ToArray();Output.Write(Body);var Crc=uint.MaxValue;
-            foreach(var Byte in Body){Crc^=Byte;for(var Bit=0;Bit<8;Bit++){Crc=(Crc>>1)^((Crc&1)!=0?0xedb88320u:0u);}}
+            foreach(var Byte in Body){Crc^=Byte;for(var Bit=0;Bit<8;Bit++){uint 前の値=(Crc>>1);
+            uint 選んだ値;
+            if((Crc&1)!=0){
+                選んだ値=0xedb88320u;
+            }else{
+                選んだ値=0u;
+            }
+            Crc=前の値^選んだ値;}}
             BinaryPrimitives.WriteUInt32BigEndian(Number,~Crc);Output.Write(Number);
         }
         var Header=new byte[13];BinaryPrimitives.WriteInt32BigEndian(Header,Width);BinaryPrimitives.WriteInt32BigEndian(Header.AsSpan(4),Height);Header[8]=8;Header[9]=6;Chunk("IHDR",Header);
