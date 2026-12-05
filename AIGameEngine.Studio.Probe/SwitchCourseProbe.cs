@@ -23,7 +23,13 @@ internal sealed class SwitchCourseProbe(WorkspaceOptions Options,bool Play):Appl
                 Verify(Workspace.Read(Game,Path));
                 if(Reopen){await InspectInteractions(Page,Workspace.Read(Game,Path));}
                 if(Play){await RunCourse(Page);}
-                Console.WriteLine((Reopen?"REOPEN ":"SAVED ")+Workspace.GameDirectory(Game));
+                string 選んだ値;
+                if(Reopen){
+                    選んだ値="REOPEN ";
+                }else{
+                    選んだ値="SAVED ";
+                }
+                Console.WriteLine(選んだ値+Workspace.GameDirectory(Game));
             }catch(Exception Error){
                 Console.Error.WriteLine(Error);
                 Environment.ExitCode=1;
@@ -227,7 +233,12 @@ internal sealed class SwitchCourseProbe(WorkspaceOptions Options,bool Play):Appl
         var Courses=Nodes.Where(Node=>Node.Name=="Switch and door").ToArray();
         for(int Index=0;Index<Courses.Length;Index++){
             var Course=Courses[Index];
-            var R=Index==0?"9":"14";
+            string R;
+            if(Index==0){
+                R="9";
+            }else{
+                R="14";
+            }
             await Select(Course.Id);
             var Transform=Card("Transform");
             Position(Transform,"Position.R").Text=R;

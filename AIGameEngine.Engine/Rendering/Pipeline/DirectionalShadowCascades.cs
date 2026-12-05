@@ -40,8 +40,18 @@ public static class DirectionalShadowCascades{
         Span<Vector3>NearCorners=stackalloc Vector3[4];
         Span<Vector3>FarCorners=stackalloc Vector3[4];
         for(var Corner=0;Corner<4;Corner++){
-            var X=Corner%2==0?-1f:1f;
-            var Y=Corner/2==0?-1f:1f;
+            float X;
+            if(Corner%2==0){
+                X=-1f;
+            }else{
+                X=1f;
+            }
+            float Y;
+            if(Corner/2==0){
+                Y=-1f;
+            }else{
+                Y=1f;
+            }
             NearCorners[Corner]=Unproject(Inverse,X,Y,0f);
             FarCorners[Corner]=Unproject(Inverse,X,Y,1f);
         }
@@ -51,7 +61,12 @@ public static class DirectionalShadowCascades{
         var Near=MathF.Max(Vector3.Dot(NearCenter-CameraPosition,Forward),0.01f);
         var Far=MathF.Max(MathF.Min(Vector3.Dot(FarCenter-CameraPosition,Forward),MaxDistanceMeters),Near+1f);
         var Toward=SafeNormalize(DirectionTowardLight,Vector3.UnitY);
-        var Up=MathF.Abs(Toward.Y)>0.99f?Vector3.UnitZ:Vector3.UnitY;
+        Vector3 Up;
+        if(MathF.Abs(Toward.Y)>0.99f){
+            Up=Vector3.UnitZ;
+        }else{
+            Up=Vector3.UnitY;
+        }
         var LightRotation=Matrix4x4.CreateLookAt(Vector3.Zero,-Toward,Up);
         Matrix4x4.Invert(LightRotation,out var InverseLightRotation);
         var SliceNear=Near;

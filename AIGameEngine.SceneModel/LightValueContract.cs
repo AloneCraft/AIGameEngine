@@ -75,7 +75,12 @@ internal sealed class LightValueContract{
         var Seen=new bool[Values.Length];
         for(var Index=0;Index<Value.Arguments.Length;Index++){
             var Name=Creation.ArgumentList.Arguments[Index].NameColon?.Name.Identifier.ValueText;
-            var Target=Name is null?Index:Array.IndexOf(this.Parameters,Name);
+            int Target;
+            if(Name is null){
+                Target=Index;
+            }else{
+                Target=Array.IndexOf(this.Parameters,Name);
+            }
             if(Target<0||Target>=Values.Length||Seen[Target]){return false;}
             var Constant=Value.Arguments[Index].ConstantValue;
             if(Constant is null){return false;}
@@ -92,7 +97,12 @@ internal sealed class LightValueContract{
         for(var Index=0;Index<Values.Length;Index++){
             var Argument=Creation.ArgumentList.Arguments[Index];
             var Name=Argument.NameColon?.Name.Identifier.ValueText;
-            var Target=Name is null?Index:Array.IndexOf(this.Parameters,Name);
+            int Target;
+            if(Name is null){
+                Target=Index;
+            }else{
+                Target=Array.IndexOf(this.Parameters,Name);
+            }
             if(Target<0||Target>=Values.Length||Seen[Target]){return false;}
             var Text=Argument.Expression.ToString().Trim().Replace("_",string.Empty);
             if(Text.EndsWith("f",StringComparison.OrdinalIgnoreCase)){Text=Text.Substring(0,Text.Length-1);}

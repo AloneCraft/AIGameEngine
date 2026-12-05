@@ -84,7 +84,12 @@ internal readonly struct SnapshotSchemaMap(Dictionary<string,string>Expressions,
         var ProfileName=ProfileVector?.ToDisplayString();
         var ConstructedTypes=SnapshotShapeBuilder.ResolveConstructedTypes(Compilation,Names.Where(static Name=>Name.IndexOf('<')>=0));
         foreach(var Name in Names){
-            var Type=ConstructedTypes.TryGetValue(Name,out var Constructed)?Constructed:SnapshotShapeBuilder.Resolve(Compilation,Name);
+            INamedTypeSymbol?Type;
+            if(ConstructedTypes.TryGetValue(Name,out var Constructed)){
+                Type=Constructed;
+            }else{
+                Type=SnapshotShapeBuilder.Resolve(Compilation,Name);
+            }
             if(Type is null){continue;}
             try{
                 var Shape=SnapshotShapeBuilder.Build(Type,ProfileVector);

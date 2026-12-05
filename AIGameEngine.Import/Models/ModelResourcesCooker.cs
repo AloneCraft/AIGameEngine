@@ -59,10 +59,20 @@ public sealed class ModelResourcesCooker:IAssetCooker{
                 var Settings=ImageOutputSettings.For(Usage);
                 if(Usage==TextureUsage.Packed){Settings.OcclusionChannel="r";Settings.RoughnessChannel="g";Settings.MetallicChannel="b";}
                 var Mapped=TextureMappingBake.IsIdentity(Value.Transform);
-                var Pixels=Mapped?Image.Pixels:TextureMappingBake.Resample(Image.Width,Image.Height,Image.Pixels,Value.Transform);
+                byte[]Pixels;
+                if(Mapped){
+                    Pixels=Image.Pixels;
+                }else{
+                    Pixels=TextureMappingBake.Resample(Image.Width,Image.Height,Image.Pixels,Value.Transform);
+                }
                 var Payload=ImageArtifactCodec.WriteTexture(ImageOutputCompiler.BuildTexture(Image.Width,Image.Height,Pixels,Settings));
                 // A texture resampled for a mapping is a sub-asset of its own; the name carries the mapping so it stays stable.
-                var Name=Mapped?$"{Source.Name}/{Usage}":FormattableString.Invariant($"{Source.Name}/{Usage}/uv({Value.Transform.Offset.X:R},{Value.Transform.Offset.Y:R},{Value.Transform.Scale.X:R},{Value.Transform.Scale.Y:R},{Value.Transform.Rotation:R})");
+                string Name;
+                if(Mapped){
+                    Name=$"{Source.Name}/{Usage}";
+                }else{
+                    Name=FormattableString.Invariant($"{Source.Name}/{Usage}/uv({Value.Transform.Offset.X:R},{Value.Transform.Offset.Y:R},{Value.Transform.Scale.X:R},{Value.Transform.Scale.Y:R},{Value.Transform.Rotation:R})");
+                }
                 var Result=Publish(SubAssetKind.Texture,Name,Envelope(ContentArtifactKind.Texture,Payload));
                 Textures.Add((Value.TextureIndex,Usage,Value.Transform),Result);
                 return Result;

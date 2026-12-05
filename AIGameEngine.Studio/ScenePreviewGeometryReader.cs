@@ -139,7 +139,12 @@ internal sealed partial record ScenePreviewGeometry{
             Matrix4x4 World,Vector3 Color,int NodeIndex,ImportedWorldGrid?Grid=null){
             if(!Matrix4x4.Invert(World,out var Inverse)){return;}
             var NormalMatrix=Matrix4x4.Transpose(Inverse);
-            var Phase=Grid is{GridSizeMeters:>0}GridMaterial?GridPhase(Origin,MathF.Max(GridMaterial.GridSizeMeters,.001f)):Vector3.Zero;
+            Vector3 Phase;
+            if(Grid is{GridSizeMeters:>0}GridMaterial){
+                Phase=GridPhase(Origin,MathF.Max(GridMaterial.GridSizeMeters,.001f));
+            }else{
+                Phase=Vector3.Zero;
+            }
             foreach(var Index in Indices){
                 if(Token.IsCancellationRequested){return;}
                 var Position=Vector3.Transform(Positions[(int)Index],World);
@@ -190,7 +195,12 @@ internal sealed partial record ScenePreviewGeometry{
                                 if(Token.IsCancellationRequested){return;}
                                 if(Object.MeshIndex is not{}MeshIndex){continue;}
                                 var Mesh=Model.Meshes[MeshIndex];
-                                var Material=Object.MaterialIndex is{}Slot?Model.Materials[Slot]:null;
+                                ImportedPbrMaterial?Material;
+                                if(Object.MaterialIndex is{}Slot){
+                                    Material=Model.Materials[Slot];
+                                }else{
+                                    Material=null;
+                                }
                                 var Color=Material?.BaseColorFactor??Vector4.One;
                                 Add(Mesh.Positions,Mesh.Normals,Mesh.Indices,Object.WorldTransform*World,new(Color.X,Color.Y,Color.Z),Index,Material?.WorldGrid);
                             }

@@ -81,8 +81,18 @@ internal static class DoorInteraction{
         }else{
             Distance=Right;
         }
-        var Height=Up<0?-Up:Up;
-        var Depth=Forward<0?-Forward:Forward;
+        LogicalScalar Height;
+        if(Up<0){
+            Height=-Up;
+        }else{
+            Height=Up;
+        }
+        LogicalScalar Depth;
+        if(Forward<0){
+            Depth=-Forward;
+        }else{
+            Depth=Forward;
+        }
         if(Height>Distance){Distance=Height;}
         if(Depth>Distance){Distance=Depth;}
         return true;
@@ -153,7 +163,13 @@ internal struct MoveSlidingDoorPanel:ISystem{
         }
         var T=LogicalScalar.FromRatio(Door.ElapsedTicks,Math.Max(1,Door.DurationTicks));
         var Travel=Door.TravelMeters*T*T*(LogicalScalar.FromInt64(3)-LogicalScalar.FromInt64(2)*T);
-        Pose.Position=Panel.ClosedPosition+(Door.Clip==DoorOpeningClip.SlideRight?Logical.Vector3.UnitR:Logical.Vector3.UnitU)*Travel;
+        Logical128.Vector3 選んだ値;
+        if(Door.Clip==DoorOpeningClip.SlideRight){
+            選んだ値=Logical.Vector3.UnitR;
+        }else{
+            選んだ値=Logical.Vector3.UnitU;
+        }
+        Pose.Position=Panel.ClosedPosition+選んだ値*Travel;
     }
 }
 [SystemPhase(SystemPhase.FixedSimulation)]

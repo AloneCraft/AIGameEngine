@@ -37,7 +37,13 @@ public sealed class AssetSelector{
     }
     public static AssetSelector Parse(string Value,SubAssetKind Kind){
         if(Value is null){throw new ArgumentNullException(nameof(Value));}
-        var Separator=Value.IndexOf(':',Value.Length>=2&&Value[1]==':'?2:0);
+        int 選んだ値;
+        if(Value.Length>=2&&Value[1]==':'){
+            選んだ値=2;
+        }else{
+            選んだ値=0;
+        }
+        var Separator=Value.IndexOf(':',選んだ値);
         if(Separator<0){return new AssetSelector(Value,Kind);}
         var Encoded=Value.Substring(Separator+1);
         if(Encoded.Length==0||Encoded.IndexOfAny(new[]{':','/','\\'})>=0){throw new FormatException("A selector name must be percent escaped.");}

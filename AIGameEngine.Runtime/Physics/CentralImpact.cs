@@ -110,8 +110,18 @@ public static partial class Physics<T>where T:unmanaged{
         where TMath:struct,IScalarMath<T>{
         ReducedMass=default;
         var FirstIsSmaller=TMath.Compare(First,Second)<=0;
-        var Small=FirstIsSmaller?First:Second;
-        var Large=FirstIsSmaller?Second:First;
+        T Small;
+        if(FirstIsSmaller){
+            Small=First;
+        }else{
+            Small=Second;
+        }
+        T Large;
+        if(FirstIsSmaller){
+            Large=Second;
+        }else{
+            Large=First;
+        }
         // 質量の積や逆数の和を作らず、大小の比から換算質量を求める。
         return TMath.TryDivide(Small,Large,out var Ratio)&&TMath.TryAdd(TMath.One,Ratio,out var Denominator)
             &&TMath.TryDivide(Small,Denominator,out ReducedMass);

@@ -85,7 +85,13 @@ public sealed class RuntimeAutomation{
             throw new InvalidOperationException($"{InputVariable} is invalid: {InputError}");
         }
         var Report=Environment.GetEnvironmentVariable(ReportVariable);
-        return new RuntimeAutomation(Frames,string.IsNullOrWhiteSpace(Capture)?null:Path.GetFullPath(Capture),Input,string.IsNullOrWhiteSpace(Report)?null:Path.GetFullPath(Report));
+        string?選んだ値;
+        if(string.IsNullOrWhiteSpace(Capture)){
+            選んだ値=null;
+        }else{
+            選んだ値=Path.GetFullPath(Capture);
+        }
+        return new RuntimeAutomation(Frames,選んだ値,Input,string.IsNullOrWhiteSpace(Report)?null:Path.GetFullPath(Report));
     }
     /// <summary>
     /// 自動実行の1フレーム分の経過時間。スケジューラーのフレームあたり上限をティック数で表し、
@@ -100,7 +106,12 @@ public sealed class RuntimeAutomation{
         Error=string.Empty;
         foreach(var Entry in(Text??string.Empty).Split(';',StringSplitOptions.TrimEntries|StringSplitOptions.RemoveEmptyEntries)){
             var At=Entry.LastIndexOf('@');
-            var Dash=At<0?-1:Entry.IndexOf('-',At);
+            int Dash;
+            if(At<0){
+                Dash=-1;
+            }else{
+                Dash=Entry.IndexOf('-',At);
+            }
             if(At<=0||Dash<0
                 ||!int.TryParse(Entry.AsSpan(At+1,Dash-At-1),NumberStyles.None,CultureInfo.InvariantCulture,out var Start)
                 ||!int.TryParse(Entry.AsSpan(Dash+1),NumberStyles.None,CultureInfo.InvariantCulture,out var End)
@@ -154,7 +165,13 @@ public sealed class RuntimeAutomation{
         foreach(var Code in this.Input.Select(static Hold=>Hold.Code).Distinct(StringComparer.Ordinal)){
             var Active=this.Input.FirstOrDefault(Hold=>Hold.Code==Code&&Hold.Contains(Frame));
             var Held=Active.Code is not null;
-            if(Code=="MouseDeltaX"){if(Held){DeltaX+=Active.Value;}}else if(Code=="MouseDeltaY"){if(Held){DeltaY+=Active.Value;}}else if(Code.StartsWith("Mouse",StringComparison.Ordinal)){Window.InjectMouseButton(Code["Mouse".Length..],Held);}else if(Code.StartsWith("Gamepad",StringComparison.Ordinal)){Window.InjectGamepad(Code,Held?Active.Value:0f);}else{Window.InjectKey(Code,Held);}
+            if(Code=="MouseDeltaX"){if(Held){DeltaX+=Active.Value;}}else if(Code=="MouseDeltaY"){if(Held){DeltaY+=Active.Value;}}else if(Code.StartsWith("Mouse",StringComparison.Ordinal)){Window.InjectMouseButton(Code["Mouse".Length..],Held);}else if(Code.StartsWith("Gamepad",StringComparison.Ordinal)){float 選んだ値2;
+            if(Held){
+                選んだ値2=Active.Value;
+            }else{
+                選んだ値2=0f;
+            }
+            Window.InjectGamepad(Code,選んだ値2);}else{Window.InjectKey(Code,Held);}
         }
         if(DeltaX!=0f||DeltaY!=0f){Window.InjectMouseDelta(DeltaX,DeltaY);}
     }
@@ -204,7 +221,13 @@ public sealed class RuntimeAutomation{
         if(this.LumenActive){
             this.LumenFrames++;
         }
-        this.FrameMilliseconds.Add(this.FrameClock.IsRunning?this.FrameClock.ElapsedTicks*(1000f/System.Diagnostics.Stopwatch.Frequency):0f);
+        float 選んだ値3;
+        if(this.FrameClock.IsRunning){
+            選んだ値3=this.FrameClock.ElapsedTicks*(1000f/System.Diagnostics.Stopwatch.Frequency);
+        }else{
+            選んだ値3=0f;
+        }
+        this.FrameMilliseconds.Add(選んだ値3);
         this.FrameClock.Restart();
         if(this.Completed&&this.ReportPath is not null){
             this.WriteReport(Renderer,Host,Captured);

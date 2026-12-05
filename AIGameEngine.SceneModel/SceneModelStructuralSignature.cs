@@ -36,7 +36,13 @@ internal static class SceneModelStructuralSignature{
         StringBuilder Builder=new();
         Builder.Append(Model.Namespace??"(global)").Append('\u001d');
         Builder.Append(Model.ClassName).Append('\u001d');
-        Builder.Append(Model.IsStartupScene?"startup":"-").Append('\u001d');
+        string 選んだ値;
+        if(Model.IsStartupScene){
+            選んだ値="startup";
+        }else{
+            選んだ値="-";
+        }
+        Builder.Append(選んだ値).Append('\u001d');
         Builder.Append(Model.StartupOrder).Append('\u001e');
         if(Model.Root is{}Root){
             AppendNode(Builder,Root);

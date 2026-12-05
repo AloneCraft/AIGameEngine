@@ -139,7 +139,12 @@ public sealed unsafe partial class StageRenderer:IDisposable{
     /// <summary>メインパスとカメラプレビューのクリア色。環境設定に背景色があればそれを、なければ従来の <see cref="ClearColorVector"/> を使う（インスタンスごとに独立する）。</summary>
     private Vector4 BackgroundClearVector{
         get{
-            var Linear=this.EnvironmentSettings.Background is{}Color?StageRenderDefaults.HdrFromDisplay(Color):ClearColorVector;
+            Vector4 Linear;
+            if(this.EnvironmentSettings.Background is{}Color){
+                Linear=StageRenderDefaults.HdrFromDisplay(Color);
+            }else{
+                Linear=ClearColorVector;
+            }
             static float Encode(float Channel)=>MathF.Log2(1f+256f*MathF.Max(0f,Channel));
             return new(Encode(Linear.X),Encode(Linear.Y),Encode(Linear.Z),Linear.W);
         }
@@ -922,9 +927,12 @@ private void LoadShaderArtifact(string ShaderArtifactPath){
         try{
             HRESULT Hr=D3D12SerializeRootSignature(&RootSignatureDesc,D3D_ROOT_SIGNATURE_VERSION_1,&SignatureBlob,&ErrorBlob);
             if(Hr.FAILED){
-                var Error=ErrorBlob!=null
-                    ?new string((sbyte*)ErrorBlob->GetBufferPointer())
-                    :"(no error blob)";
+                string Error;
+                if(ErrorBlob!=null){
+                    Error=new string((sbyte*)ErrorBlob->GetBufferPointer());
+                }else{
+                    Error="(no error blob)";
+                }
                 throw new D3D12Exception("D3D12SerializeRootSignature",Hr.Value,"serializing the stage root signature",Error);
             }
             ID3D12RootSignature*RootSignature;
@@ -1286,7 +1294,12 @@ private void LoadShaderArtifact(string ShaderArtifactPath){
             return(ID3D12Resource*)Existing;
         }
         var Chain=Texture.PreparedMipChain??RenderTextureMipChain.Build(Texture,ColorSpace);
-        var LevelCount=MaterialMipLevelLimitForTesting>0?Math.Min(MaterialMipLevelLimitForTesting,Chain.Levels.Count):Chain.Levels.Count;
+        int LevelCount;
+        if(MaterialMipLevelLimitForTesting>0){
+            LevelCount=Math.Min(MaterialMipLevelLimitForTesting,Chain.Levels.Count);
+        }else{
+            LevelCount=Chain.Levels.Count;
+        }
         ID3D12Resource*Created=this.CreateTextureResource(Chain.Levels,LevelCount);
         this.ResidentTextures.Add(Key,(nint)Created);
         this.OwnedMaterialTextures.Add((nint)Created);
@@ -1706,9 +1719,12 @@ private void LoadShaderArtifact(string ShaderArtifactPath){
                 Inverse=Matrix4x4.Identity;
             }
             // ABI互換性のため予約済みの大気パケットを保持する。空の合成ではSceneDistanceを読む。
-            var DepthMapping=this.CurrentViewDepth.Encoding==RenderDepthEncoding.Logarithmic
-                ?new Vector3(1f,this.CurrentViewDepth.Projection.Curve.TransitionMeters,1f/this.CurrentViewDepth.Projection.InverseMaximumG)
-                :Vector3.Zero;
+            Vector3 DepthMapping;
+            if(this.CurrentViewDepth.Encoding==RenderDepthEncoding.Logarithmic){
+                DepthMapping=new Vector3(1f,this.CurrentViewDepth.Projection.Curve.TransitionMeters,1f/this.CurrentViewDepth.Projection.InverseMaximumG);
+            }else{
+                DepthMapping=Vector3.Zero;
+            }
             this.CurrentAtmosphereFrame=new AtmosphereFrame(
                 Atmosphere,Settings.SkyLight??new SkyLightSettings(0f,Vector3.Zero),Settings.Fog,
                 this.AtmosphereSunDirection,this.AtmosphereSunIlluminance,Settings.SunAngularRadiusRadians,
@@ -1721,7 +1737,13 @@ private void LoadShaderArtifact(string ShaderArtifactPath){
                 SkyLightEnabled=1f;
             }
         }
-        Vector4 SkyLightParams=new(SkyLightEnabled,Settings.Fog is null?0f:1f,this.CameraAltitudeMeters,0f);
+        float 選んだ値;
+        if(Settings.Fog is null){
+            選んだ値=0f;
+        }else{
+            選んだ値=1f;
+        }
+        Vector4 SkyLightParams=new(SkyLightEnabled,選んだ値,this.CameraAltitudeMeters,0f);
         Vector4 FogParams;
         if(Settings.Fog is PhysicalHeightFogSettings Fog){
             FogParams=new(Fog.RayOriginTerms(this.CameraAltitudeMeters),Fog.HeightFalloffPerMeter,1f-Fog.MaxOpacity,Fog.SkyAtmosphereContributionScale);
@@ -1739,9 +1761,12 @@ private void LoadShaderArtifact(string ShaderArtifactPath){
         Unsafe.CopyBlock(Slot+FramePhysicalFogParamsOffset,&FogParams,(uint)sizeof(Vector4));
         Unsafe.CopyBlock(Slot+FramePhysicalFogColorOffset,&FogColor,(uint)sizeof(Vector4));
         this.WriteGlobalIlluminationConstants(Slot);
-        var AmbientOcclusion=Settings.AmbientOcclusion is AmbientOcclusionSettings Occlusion
-            ?new Vector4(1f,Occlusion.Intensity,1f/this.Width,1f/this.Height)
-            :Vector4.Zero;
+        Vector4 AmbientOcclusion;
+        if(Settings.AmbientOcclusion is AmbientOcclusionSettings Occlusion){
+            AmbientOcclusion=new Vector4(1f,Occlusion.Intensity,1f/this.Width,1f/this.Height);
+        }else{
+            AmbientOcclusion=Vector4.Zero;
+        }
         Unsafe.CopyBlock(Slot+FrameAmbientOcclusionOffset,&AmbientOcclusion,(uint)sizeof(Vector4));
     }
     /// <summary>間接照明のシェーディングでAOを使う前に、物理的なシーン距離を生成する。</summary>
@@ -1844,9 +1869,12 @@ private void LoadShaderArtifact(string ShaderArtifactPath){
         Unsafe.CopyBlock(Slot+FrameGiGridCountsOffset,Counts,16);
         Unsafe.CopyBlock(Slot+FrameGiAtlasSizeOffset,&AtlasSize,(uint)sizeof(Vector4));
         // M0111：StageプログラムはLumen実行中だけLumen拡散出力（x）と反射出力（y）を読む。0なら従来の各フレーム経路を維持する。
-        var Lumen=this.LumenActiveThisFrame
-            ?new Vector4(1f,this.EnvironmentSettings.Lumen is{Reflections:true}&&this.Scalability.AllowsLumenReflections?1f:0f,0f,0f)
-            :Vector4.Zero;
+        Vector4 Lumen;
+        if(this.LumenActiveThisFrame){
+            Lumen=new Vector4(1f,this.EnvironmentSettings.Lumen is{Reflections:true}&&this.Scalability.AllowsLumenReflections?1f:0f,0f,0f);
+        }else{
+            Lumen=Vector4.Zero;
+        }
         Unsafe.CopyBlock(Slot+FrameLumenParamsOffset,&Lumen,(uint)sizeof(Vector4));
     }
     /// <summary>
@@ -1932,7 +1960,13 @@ private void LoadShaderArtifact(string ShaderArtifactPath){
         this.CommandList->SetPipelineState(ActivePipelineState);
         ID3D12DescriptorHeap*SrvHeap=this.SrvHeap;
         this.CommandList->SetDescriptorHeaps(1,&SrvHeap);
-        this.CommandList->SetGraphicsRootConstantBufferView(0,FrameConstantsAddress!=0?FrameConstantsAddress:this.GetFrameConstantsAddress(this.FrameIndex));
+        ulong 選んだ値2;
+        if(FrameConstantsAddress!=0){
+            選んだ値2=FrameConstantsAddress;
+        }else{
+            選んだ値2=this.GetFrameConstantsAddress(this.FrameIndex);
+        }
+        this.CommandList->SetGraphicsRootConstantBufferView(0,選んだ値2);
         this.CommandList->SetGraphicsRootDescriptorTable(10,this.GetGlobalIlluminationDescriptorTable());
         this.CommandList->SetGraphicsRootDescriptorTable(2,this.GetMaterialTextureTable());
         this.CommandList->SetGraphicsRootShaderResourceView(3,this.GetLocalLightsAddress(this.FrameIndex));
@@ -2119,8 +2153,14 @@ private void LoadShaderArtifact(string ShaderArtifactPath){
                     Candidates++;
                 }
             }
+            int 選んだ値3;
+            if(Preview.ExcludedObjectIndex>=0&&this.ObjectActive[Preview.ExcludedObjectIndex]){
+                選んだ値3=1;
+            }else{
+                選んだ値3=0;
+            }
             int DrawCalls=this.ActiveObjectCount-
-                (Preview.ExcludedObjectIndex>=0&&this.ObjectActive[Preview.ExcludedObjectIndex]?1:0);
+                選んだ値3;
             this.CameraPreviewDiagnostics[PreviewIndex]=
                 new RenderCameraPreviewDiagnostics(
                     this.ActiveObjectCount,Candidates,DrawCalls,
@@ -2788,9 +2828,14 @@ private void LoadShaderArtifact(string ShaderArtifactPath){
         Vector4 ClearColor=this.BackgroundClearVector;
         for(int PreviewIndex=0;PreviewIndex<this.CameraPreviewCount;PreviewIndex++){
             RenderCameraPreview Preview=this.EffectiveCameraPreviews[PreviewIndex];
-            var PipelineDesc=Preview.Depth.Encoding==RenderDepthEncoding.Observer
-                ?Wireframe?StagePipelines.ObserverWireframe:StagePipelines.Observer
-                :Wireframe?StagePipelines.CameraPreviewWireframe:StagePipelines.CameraPreview;
+            StagePipelineDesc PipelineDesc;
+            if(Preview.Depth.Encoding==RenderDepthEncoding.Observer){
+                PipelineDesc=Wireframe?StagePipelines.ObserverWireframe:StagePipelines.Observer;
+            }else if(Wireframe){
+                PipelineDesc=StagePipelines.CameraPreviewWireframe;
+            }else{
+                PipelineDesc=StagePipelines.CameraPreview;
+            }
             ID3D12PipelineState*Pipeline=this.ResolvePipelineState(PipelineDesc);
             RECT Rect=new(){
                 left=Preview.X,top=Preview.Y,

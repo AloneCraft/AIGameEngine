@@ -85,7 +85,13 @@ internal static class FabSocket{
         if(Reader.TokenType is not(JsonTokenType.StartArray or JsonTokenType.StartObject)){throw new JsonException();}
         if(!JsonDocument.TryParseValue(ref Reader,out var Document)){return false;}
         using(Document){
-            var Models=new HashSet<string>(OperatingSystem.IsWindows()?StringComparer.OrdinalIgnoreCase:StringComparer.Ordinal);
+            IEqualityComparer<string>選んだ値;
+            if(OperatingSystem.IsWindows()){
+                選んだ値=StringComparer.OrdinalIgnoreCase;
+            }else{
+                選んだ値=StringComparer.Ordinal;
+            }
+            var Models=new HashSet<string>(選んだ値);
             CollectModels(Document.RootElement,null,Models);
             Paths=Models.Order(StringComparer.OrdinalIgnoreCase).ToArray();
         }

@@ -253,8 +253,14 @@ public sealed class WorldCellRuntime{
                 if(Completion.Fault.Code!=WorldCellFaultCode.None&&!ValidateFault(Completion.Fault.Code,Completion.Cell,out Error)){return false;}
             }
             foreach(var Completion in Completions){
+                WorldCellState 選んだ値;
+                if(Completion.Fault.Code==WorldCellFaultCode.None){
+                    選んだ値=WorldCellState.Loaded;
+                }else{
+                    選んだ値=WorldCellState.Faulted;
+                }
                 this.SetStatus(Completion.Cell,
-                    Completion.Fault.Code==WorldCellFaultCode.None?WorldCellState.Loaded:WorldCellState.Faulted,
+                    選んだ値,
                     Completion.Fault);
             }
             Error=WorldCellOperationError.None;
@@ -293,7 +299,12 @@ public sealed class WorldCellRuntime{
             var CurrentSet=Current.ActiveCells.ToHashSet();
             foreach(var Cell in Desired){
                 var Status=this.Statuses[Cell];
-                var RequiredState=CurrentSet.Contains(Cell)?WorldCellState.Active:WorldCellState.Loaded;
+                WorldCellState RequiredState;
+                if(CurrentSet.Contains(Cell)){
+                    RequiredState=WorldCellState.Active;
+                }else{
+                    RequiredState=WorldCellState.Loaded;
+                }
                 if(Status.State!=RequiredState){Error=CreateError(WorldCellOperationErrorCode.CellNotLoaded,Cell,$"World cell must be {RequiredState}, but is {Status.State}.");return false;}
             }
             foreach(var Cell in CurrentSet){

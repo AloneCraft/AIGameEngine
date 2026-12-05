@@ -23,7 +23,12 @@ public static class StageRenderDefaults{
     /// </summary>
     public static IReadOnlyList<Pipeline.DirectionalShadowCascade>InitialDirectionalCascades(float AspectRatio,Vector3 DirectionTowardLight){
         var View=InitialViewSource.Resolve(AspectRatio);
-        var Invertible=View.Depth.Encoding==RenderDepthEncoding.Logarithmic?View.AuxiliaryViewProjection:View.ViewProjection;
+        Matrix4x4 Invertible;
+        if(View.Depth.Encoding==RenderDepthEncoding.Logarithmic){
+            Invertible=View.AuxiliaryViewProjection;
+        }else{
+            Invertible=View.ViewProjection;
+        }
         return Pipeline.DirectionalShadowCascades.Build(Invertible,View.CameraPosition,DirectionTowardLight);
     }
     public static readonly PixelColor ClearColor=new(89,140,217,255);

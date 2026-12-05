@@ -71,8 +71,14 @@ internal sealed class DebugAdapter:IDisposable{
                     if(Message.GetProperty("event").GetString()=="initialized"){this.Initialized.TrySetResult();}
                     this.Event?.Invoke(Message);
                 }else if(Type=="response"&&this.Pending.TryGetValue(Message.GetProperty("request_seq").GetInt32(),out var Completion)){
-                    if(Message.GetProperty("success").GetBoolean()){Completion.TrySetResult(Message);}else{Completion.TrySetException(new InvalidOperationException(
-                        Message.TryGetProperty("message",out var Error)?Error.GetString():"デバッガーの要求に失敗しました。"));}
+                    if(Message.GetProperty("success").GetBoolean()){Completion.TrySetResult(Message);}else{string?選んだ値;
+                    if(Message.TryGetProperty("message",out var Error)){
+                        選んだ値=Error.GetString();
+                    }else{
+                        選んだ値="デバッガーの要求に失敗しました。";
+                    }
+                    Completion.TrySetException(new InvalidOperationException(
+                        選んだ値));}
                 }
             }
         }catch(OperationCanceledException)when(Token.IsCancellationRequested){}catch(Exception Error){if(!Token.IsCancellationRequested){Failure=Error;}}finally{

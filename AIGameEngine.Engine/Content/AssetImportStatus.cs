@@ -7,7 +7,13 @@ public static class AssetImportStatus{
             var PathValue=StatusPath(Root,Source);if(PathValue is null){return Diagnostic;}
             Directory.CreateDirectory(Path.GetDirectoryName(PathValue)!);
             var Temporary=PathValue+"."+Guid.NewGuid().ToString("N")+".tmp";
-            try{File.WriteAllText(Temporary,Diagnostic.Length>4096?Diagnostic[..4096]:Diagnostic);File.Move(Temporary,PathValue,true);}finally{if(File.Exists(Temporary)){File.Delete(Temporary);}}
+            try{string 選んだ値;
+            if(Diagnostic.Length>4096){
+                選んだ値=Diagnostic[..4096];
+            }else{
+                選んだ値=Diagnostic;
+            }
+            File.WriteAllText(Temporary,選んだ値);File.Move(Temporary,PathValue,true);}finally{if(File.Exists(Temporary)){File.Delete(Temporary);}}
             return Diagnostic;
         }catch(Exception Error)when(Error is IOException or InvalidDataException or UnauthorizedAccessException or ArgumentException){return Diagnostic+"; IMPORT_STATUS_WRITE_FAILED: "+Error.Message;}
     }

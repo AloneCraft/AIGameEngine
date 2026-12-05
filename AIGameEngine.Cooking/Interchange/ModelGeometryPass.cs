@@ -67,7 +67,12 @@ internal static class ModelGeometryPass{
             var Tangents=new Vector4[V.Count];
             for(var Index=0;Index<V.Count;Index++){
                 var N=V.Normals[Index];var T=Tan[Index];var Ortho=T-N*Vector3.Dot(N,T);
-                var Safe=Ortho.LengthSquared()>1e-12f?Vector3.Normalize(Ortho):Vector3.Normalize(Vector3.Cross(MathF.Abs(N.Y)<0.99f?Vector3.UnitY:Vector3.UnitX,N));
+                Vector3 Safe;
+                if(Ortho.LengthSquared()>1e-12f){
+                    Safe=Vector3.Normalize(Ortho);
+                }else{
+                    Safe=Vector3.Normalize(Vector3.Cross(MathF.Abs(N.Y)<0.99f?Vector3.UnitY:Vector3.UnitX,N));
+                }
                 Tangents[Index]=new(Safe,Vector3.Dot(Vector3.Cross(N,Safe),Bitan[Index])<0f?-1f:1f);
             }
             V=V with{Tangents=[..Tangents]};

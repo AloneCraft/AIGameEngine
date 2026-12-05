@@ -224,7 +224,13 @@ public static class BlueprintLogicWriter{
             switch(Node.Class){
                 case"K2Node_Event":
                     var Custom=Node.Property("CustomFunctionName").Trim('"');
-                    return"event "+(Custom.Length>0?Custom:FunctionName(Node.Property("EventReference")));
+                    string 選んだ値;
+                    if(Custom.Length>0){
+                        選んだ値=Custom;
+                    }else{
+                        選んだ値=FunctionName(Node.Property("EventReference"));
+                    }
+                    return"event "+選んだ値;
                 case"K2Node_CustomEvent":
                     return"custom event "+Node.Property("CustomFunctionName").Trim('"');
                 case"K2Node_EnhancedInputAction":
@@ -302,7 +308,12 @@ public static class BlueprintLogicWriter{
         }
         private static string FunctionName(string Reference){
             var Fields=T3dDocument.ParseStruct(Reference);
-            var Member=Fields.TryGetValue("MemberName",out var Name)?Name.Trim('"'):"?";
+            string Member;
+            if(Fields.TryGetValue("MemberName",out var Name)){
+                Member=Name.Trim('"');
+            }else{
+                Member="?";
+            }
             if(Fields.TryGetValue("MemberParent",out var Parent)&&Parent.Length>0){
                 var Owner=T3dDocument.ShortName(Parent);
                 if(Owner is not("KismetMathLibrary"or"KismetSystemLibrary"or"KismetStringLibrary"or"KismetArrayLibrary"or"GameplayStatics")){
@@ -382,7 +393,13 @@ public static class BlueprintLogicWriter{
             }
             if(Node.Class=="K2Node_IfThenElse"){
                 var Condition=Node.Pins.FirstOrDefault(static Pin=>Pin.Name=="Condition");
-                return"if ("+(Condition is null?"?":this.Expression(Condition,0))+")";
+                string 選んだ値2;
+                if(Condition is null){
+                    選んだ値2="?";
+                }else{
+                    選んだ値2=this.Expression(Condition,0);
+                }
+                return"if ("+選んだ値2+")";
             }
             return this.Target(Node)+this.Label(Node)+this.Arguments(Node,0);
         }

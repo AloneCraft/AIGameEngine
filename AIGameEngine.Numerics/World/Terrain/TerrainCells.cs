@@ -178,7 +178,12 @@ public static class TerrainCells{
         var Center=SurfacePoint(Settings,Key.Face,Key.X*Step+Step/2,Key.Y*Step+Step/2,0);
         var SpanInMetres=Settings.SizeMeters/LogicalScalar.FromInt64(1L<<Key.Depth);
         // 球面へ正規化する前のセルの対角半径は √2×SpanInMetres 以下。格子の正規化と高さを含めて包む。
-        var Bound=Settings.Shape==TerrainShape.Sphere?AddClamped(SpanInMetres,SpanInMetres):SpanInMetres;
+        LogicalScalar Bound;
+        if(Settings.Shape==TerrainShape.Sphere){
+            Bound=AddClamped(SpanInMetres,SpanInMetres);
+        }else{
+            Bound=SpanInMetres;
+        }
         return(Center,AddClamped(Bound,Height));
         static LogicalScalar AddClamped(LogicalScalar Left,LogicalScalar Right){
             if(LogicalScalar.TryAdd(Left,Right,out var Sum)){
@@ -227,8 +232,20 @@ public static class TerrainCells{
             if(Near<=0){continue;}
             // u/n と v/n は半径によらず格子位置を表す。三角形もセルの四つの平面で囲まれる。
             Ranges[Face]=new(true,false,Lower(MinU),Upper(MaxU),Lower(MinV),Upper(MaxV));
-            LogicalScalar Lower(LogicalScalar Value)=>(LogicalScalar.One+Ratio(Value,Value<0?Near:Far)-RatioMargin)*HalfWidth;
-            LogicalScalar Upper(LogicalScalar Value)=>(LogicalScalar.One+Ratio(Value,Value<0?Far:Near)+RatioMargin)*HalfWidth;
+            LogicalScalar Lower(LogicalScalar Value){
+                var 基準=Far;
+                if(Value<0){
+                    基準=Near;
+                }
+                return(LogicalScalar.One+Ratio(Value,基準)-RatioMargin)*HalfWidth;
+            }
+            LogicalScalar Upper(LogicalScalar Value){
+                var 基準=Near;
+                if(Value<0){
+                    基準=Far;
+                }
+                return(LogicalScalar.One+Ratio(Value,基準)+RatioMargin)*HalfWidth;
+            }
         }
         static LogicalScalar Ratio(LogicalScalar Value,LogicalScalar Normal){
             if(Value>=Normal){
@@ -289,7 +306,12 @@ public static class TerrainCells{
     /// <summary>深さ <paramref name="Depth"/> のマスの一辺のおよその長さ（球は面の弧 π/2 × 半径を分けた長さ）。</summary>
     public static float EdgeLengthMeters(TerrainSettings Settings,int Depth){
         Settings.SizeMeters.TryToSingle(out var Size);
-        var Face=Settings.Shape==TerrainShape.Sphere?Size*MathF.PI/2f:Size;
+        float Face;
+        if(Settings.Shape==TerrainShape.Sphere){
+            Face=Size*MathF.PI/2f;
+        }else{
+            Face=Size;
+        }
         return MathF.ScaleB(Face,-Depth);
     }
     /// <summary>隣のマスとの深さの差を 1 までにする（粗すぎる隣を分ける）。</summary>
@@ -342,7 +364,16 @@ public static class TerrainCells{
         var Ax=Math.Abs(X);
         var Ay=Math.Abs(Y);
         var Az=Math.Abs(Z);
-        var Target=Ax>=Ay&&Ax>=Az?(X>0?0:1):Ay>=Az?(Y>0?2:3):(Z>0?4:5);
+        int Target;
+        if(Ax>=Ay&&Ax>=Az){
+            Target=X>0?0:1;
+        }else if(Ay>=Az){
+            Target=Y>0?2:3;
+        }else if(Z>0){
+            Target=4;
+        }else{
+            Target=5;
+        }
         var F=Faces[Target];
         var Normal=X*F.Nx+Y*F.Ny+Z*F.Nz;
         var U=X*F.Ux+Y*F.Uy+Z*F.Uz;

@@ -30,7 +30,12 @@ internal static class SceneDeclarationAnalyzer{
     internal static SceneModel Analyze(INamedTypeSymbol ClassSymbol,Compilation Compilation,CancellationToken CancellationToken){
         var Diagnostics=ImmutableArray.CreateBuilder<Diagnostic>();
         var ClassFullyQualifiedName=ComputeClassFullyQualifiedName(ClassSymbol);
-        var Namespace=ClassSymbol.ContainingNamespace.IsGlobalNamespace?null:ClassSymbol.ContainingNamespace.ToDisplayString();
+        string?Namespace;
+        if(ClassSymbol.ContainingNamespace.IsGlobalNamespace){
+            Namespace=null;
+        }else{
+            Namespace=ClassSymbol.ContainingNamespace.ToDisplayString();
+        }
         var ClassDeclaration=GetFirstDeclaration(ClassSymbol,CancellationToken);
         var FilePath=ClassDeclaration?.SyntaxTree.FilePath??string.Empty;
         var DeclarationPosition=ClassDeclaration?.SpanStart??0;
@@ -266,9 +271,13 @@ internal static class SceneDeclarationAnalyzer{
             ChildrenListLocation);
     }
     private static void ReportNodeShape(ExpressionSyntax Expression,NodePath Path,ImmutableArray<Diagnostic>.Builder Diagnostics,string SceneClassName){
-        Diagnostics.Add(Path.IsRoot
-            ?Diagnostic.Create(SceneDslDiagnostics.RootMustBeNodeCreation,Expression.GetLocation(),SceneClassName)
-            :Diagnostic.Create(SceneDslDiagnostics.ChildMustBeNodeCreation,Expression.GetLocation(),Expression.ToString()));
+        Diagnostic 選んだ値;
+        if(Path.IsRoot){
+            選んだ値=Diagnostic.Create(SceneDslDiagnostics.RootMustBeNodeCreation,Expression.GetLocation(),SceneClassName);
+        }else{
+            選んだ値=Diagnostic.Create(SceneDslDiagnostics.ChildMustBeNodeCreation,Expression.GetLocation(),Expression.ToString());
+        }
+        Diagnostics.Add(選んだ値);
     }
     private static string?ReadName(
         ExpressionSyntax Expression,
@@ -329,10 +338,13 @@ internal static class SceneDeclarationAnalyzer{
             // 随伴先の作者Componentを宣言すればSGが自動付与する。明示すると重複するので弾く。
             if(Type is INamedTypeSymbol NamedType
                 &&SceneTypePredicates.ImplementsRuntimeComponentInterface(NamedType,SemanticModel.Compilation)){
-                var AuthoredName=SceneTypePredicates.TryGetAuthoredComponentType(
-                                                                                 NamedType,SemanticModel.Compilation,out var Authored)
-                                     ?SceneTypePredicates.ToFullyQualifiedName(Authored)
-                                     :"(none)";
+                string AuthoredName;
+                if(SceneTypePredicates.TryGetAuthoredComponentType(
+                                                                                 NamedType,SemanticModel.Compilation,out var Authored)){
+                    AuthoredName=SceneTypePredicates.ToFullyQualifiedName(Authored);
+                }else{
+                    AuthoredName="(none)";
+                }
                 Diagnostics.Add(Diagnostic.Create(
                     SceneDslDiagnostics.RuntimeComponentType,Element.GetLocation(),TypeFullyQualifiedName,AuthoredName));
                 continue;

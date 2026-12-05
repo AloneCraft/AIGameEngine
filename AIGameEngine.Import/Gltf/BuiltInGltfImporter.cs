@@ -38,7 +38,12 @@ public sealed partial class BuiltInGltfImporter:IAssetImporter{
         Reader.JsonPreprocessor=Json=>VrmJson=Json;
         var Model=Reader.ReadSchema2(Path.GetFileName(Request.SourceUri));
         IsVrm|=Model.ExtensionsUsed.Contains("VRMC_vrm",StringComparer.Ordinal);
-        var Vrm=IsVrm?ReadVrmExtension(VrmJson):default;
+        System.Text.Json.JsonElement Vrm;
+        if(IsVrm){
+            Vrm=ReadVrmExtension(VrmJson);
+        }else{
+            Vrm=default;
+        }
         var Materials=ReadMaterials(Model,Context,Request.SourceUri);
         var Meshes=ImmutableArray.CreateBuilder<InterchangeMesh>();
         var MeshIndices=new Dictionary<MeshPrimitive,int>();
@@ -59,7 +64,13 @@ public sealed partial class BuiltInGltfImporter:IAssetImporter{
                     if(!Transform.PreservesTangentFrame){Tangents=[];}
                 }
                 var Colors=Primitive.GetVertexAccessor("COLOR_0")?.AsColorArray().ToImmutableArray()??[];
-                var Vertices=new InterchangeVertexStreams(Positions.Length,Positions,Normals,Tangents,Uv.IsEmpty?[]:[Uv],Colors.IsEmpty?[]:[Colors],ReadInfluences(Primitive,Positions.Length,Context,Request.SourceUri),[]);
+                ImmutableArray<ImmutableArray<Vector2>>選んだ値;
+                if(Uv.IsEmpty){
+                    選んだ値=[];
+                }else{
+                    選んだ値=[Uv];
+                }
+                var Vertices=new InterchangeVertexStreams(Positions.Length,Positions,Normals,Tangents,選んだ値,Colors.IsEmpty?[]:[Colors],ReadInfluences(Primitive,Positions.Length,Context,Request.SourceUri),[]);
                 var Material=Primitive.Material?.LogicalIndex??Model.LogicalMaterials.Count;
                 Meshes.Add(new($"{Mesh.Name??"mesh"}/{PrimitiveIndex}",Vertices,Indices,[new(0,Indices.Length,0)],[Material],[],
                     new(Positions.Aggregate(Vector3.Min),Positions.Aggregate(Vector3.Max))));
@@ -72,7 +83,13 @@ public sealed partial class BuiltInGltfImporter:IAssetImporter{
         void EnsureNode(Node Source){
             if(NodeMap.ContainsKey(Source)){return;}
             if(Source.VisualParent is{}Parent){EnsureNode(Parent);}
-            AddNode(Source,Source.VisualParent is{}Value?NodeMap[Value]:-1,false);
+            int 選んだ値2;
+            if(Source.VisualParent is{}Value){
+                選んだ値2=NodeMap[Value];
+            }else{
+                選んだ値2=-1;
+            }
+            AddNode(Source,選んだ値2,false);
         }
         void AddNode(Node Source,int Parent,bool Render){
             if(NodeMap.ContainsKey(Source)){return;}
@@ -85,7 +102,12 @@ public sealed partial class BuiltInGltfImporter:IAssetImporter{
             }else{
                 Primitives=null;
             }
-            var Single=Primitives?.Count==1?Primitives[0]:null;
+            MeshPrimitive?Single;
+            if(Primitives?.Count==1){
+                Single=Primitives[0];
+            }else{
+                Single=null;
+            }
             Nodes.Add(new(Source.Name??string.Empty,Parent,new(Translation,Rotation,Scale,InheritMode.Normal),Single is null?-1:MeshIndices[Single],Single is null?[]:[Single.Material?.LogicalIndex??Model.LogicalMaterials.Count],Single is null?-1:Source.Skin?.LogicalIndex??-1,-1,-1,InterchangeNodeFlags.None,[],[]));
             if(Primitives is{Count:>1}){
                 for(var PrimitiveIndex=0;PrimitiveIndex<Primitives.Count;PrimitiveIndex++){
@@ -96,10 +118,24 @@ public sealed partial class BuiltInGltfImporter:IAssetImporter{
             if(Render){foreach(var Child in Source.VisualChildren){AddNode(Child,Index,true);}}
         }
         var(Skeletons,Skins)=ReadSkins(Model,NodeMap);
-        var Humanoid=IsVrm?Vrm:ReadUnityHumanoid(VrmJson);
-        var MappingSource=IsVrm?InterchangeAvatar.Vrm1MappingSource:InterchangeAvatar.UnityMappingSource;
-        var Rig=Humanoid.ValueKind!=System.Text.Json.JsonValueKind.Undefined
-            ?new InterchangeRig([ReadHumanoidAvatar(Humanoid,Model,NodeMap,ref Skeletons,ref Skins,MappingSource)]):new InterchangeRig([]);
+        System.Text.Json.JsonElement Humanoid;
+        if(IsVrm){
+            Humanoid=Vrm;
+        }else{
+            Humanoid=ReadUnityHumanoid(VrmJson);
+        }
+        string MappingSource;
+        if(IsVrm){
+            MappingSource=InterchangeAvatar.Vrm1MappingSource;
+        }else{
+            MappingSource=InterchangeAvatar.UnityMappingSource;
+        }
+        InterchangeRig Rig;
+        if(Humanoid.ValueKind!=System.Text.Json.JsonValueKind.Undefined){
+            Rig=new InterchangeRig([ReadHumanoidAvatar(Humanoid,Model,NodeMap,ref Skeletons,ref Skins,MappingSource)]);
+        }else{
+            Rig=new InterchangeRig([]);
+        }
         return ValueTask.FromResult(new ImportResult(new InterchangeDocument{
             Space=new(InterchangeSpaceState.Source,SourceConvention.Gltf,1f,AssetFacing.Unknown,ReferencePoseKind.Unknown,UvOrigin.TopLeft,default,"glTF 2.0 source coordinates"),
             Nodes=Nodes.ToImmutable(),Meshes=Meshes.ToImmutable(),Materials=Materials,

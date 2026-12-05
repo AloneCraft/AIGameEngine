@@ -28,7 +28,12 @@ internal sealed class TextCanvas:Control{
         }
     }
     private(int Row,int Start)Position(){
-        var Start=this.Caret==0?0:this.Buffer.LastIndexOf('\n',this.Caret-1)+1;
+        int Start;
+        if(this.Caret==0){
+            Start=0;
+        }else{
+            Start=this.Buffer.LastIndexOf('\n',this.Caret-1)+1;
+        }
         return(this.Buffer.AsSpan(0,Start).Count('\n'),Start);
     }
     protected override void OnPaint(PaintEventArgs E){
@@ -79,7 +84,17 @@ internal sealed class TextCanvas:Control{
                 case Keys.C:case Keys.X:if(Max>Min){Clipboard.SetText(this.Buffer[Min..Max]);if(E.KeyCode==Keys.X){this.Insert("");}}break;
                 case Keys.V:this.Insert(Clipboard.GetText().Replace("\r\n","\n"));break;
                 case Keys.Z:case Keys.Y:
-                    var From=E.KeyCode==Keys.Z?this.UndoStack:this.RedoStack;var To=E.KeyCode==Keys.Z?this.RedoStack:this.UndoStack;
+                    Stack<(string,int)>From;
+                    if(E.KeyCode==Keys.Z){
+                        From=this.UndoStack;
+                    }else{
+                        From=this.RedoStack;
+                    }Stack<(string,int)>To;
+                    if(E.KeyCode==Keys.Z){
+                        To=this.RedoStack;
+                    }else{
+                        To=this.UndoStack;
+                    }
                     if(!this.Locked&&From.TryPop(out var Prev)){To.Push((this.Buffer,this.Caret));this.Buffer=Prev.Item1;this.Dirty=true;this.MoveCaret(Prev.Item2,false);}break;
                 default:return;
             }
@@ -90,7 +105,13 @@ internal sealed class TextCanvas:Control{
                 case Keys.Home:this.MoveCaret(Start,E.Shift);break;
                 case Keys.End:this.MoveCaret(End,E.Shift);break;
                 case Keys.Up:case Keys.Down:
-                    var Next=Math.Clamp(Row+(E.KeyCode==Keys.Up?-1:1),0,Lines.Length-1);
+                    int 選んだ値;
+                    if(E.KeyCode==Keys.Up){
+                        選んだ値=-1;
+                    }else{
+                        選んだ値=1;
+                    }
+                    var Next=Math.Clamp(Row+選んだ値,0,Lines.Length-1);
                     this.MoveCaret(Lines.Take(Next).Sum(l=>l.Length+1)+Math.Min(this.Caret-Start,Lines[Next].Length),E.Shift);break;
                 case Keys.Back:if(Max==Min){this.SelectionAnchor=Math.Max(0,this.Caret-1);}this.Insert("");break;
                 case Keys.Delete:if(Max==Min){this.SelectionAnchor=Math.Min(this.Buffer.Length,this.Caret+1);}this.Insert("");break;

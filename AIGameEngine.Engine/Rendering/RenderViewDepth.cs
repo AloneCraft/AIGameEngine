@@ -31,7 +31,12 @@ public readonly record struct RenderViewDepth{
         }
         var Z=new Vector3(ViewProjection.M13,ViewProjection.M23,ViewProjection.M33)/ViewProjection.M44;
         var Scale=MathF.Max(MathF.Abs(Z.X),MathF.Max(MathF.Abs(Z.Y),MathF.Abs(Z.Z)));
-        var Slope=Scale>0f?Scale*(Z/Scale).Length():0f;
+        float Slope;
+        if(Scale>0f){
+            Slope=Scale*(Z/Scale).Length();
+        }else{
+            Slope=0f;
+        }
         var Range=1f/Slope;
         var InverseMaximum=1f/RadialDepthCurve.Log2OnePlus(Range);
         if(!(float.IsFinite(Range)&&Range>0f&&float.IsFinite(InverseMaximum)&&InverseMaximum>0f)){

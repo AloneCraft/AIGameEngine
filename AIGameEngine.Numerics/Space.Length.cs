@@ -30,11 +30,22 @@ public static partial class Space<T>where T:unmanaged{
         Length=Divisor=default;
         Components=Value;
         if(!TryMagnitude<TMath>(Value.R,out var R)||!TryMagnitude<TMath>(Value.U,out var U)||!TryMagnitude<TMath>(Value.F,out var F)){return false;}
-        var Max=TMath.Compare(R,U)>=0?R:U;
+        T Max;
+        if(TMath.Compare(R,U)>=0){
+            Max=R;
+        }else{
+            Max=U;
+        }
         if(TMath.Compare(F,Max)>0){Max=F;}
         if(TMath.Compare(Max,TMath.Zero)==0){return true;}
         // 1 軸だけなら二乗・平方根のどちらにも丸めを持ち込まない。
-        var NonZero=(TMath.Compare(R,TMath.Zero)!=0?1:0)+(TMath.Compare(U,TMath.Zero)!=0?1:0)+(TMath.Compare(F,TMath.Zero)!=0?1:0);
+        int 選んだ値;
+        if(TMath.Compare(R,TMath.Zero)!=0){
+            選んだ値=1;
+        }else{
+            選んだ値=0;
+        }
+        var NonZero=選んだ値+(TMath.Compare(U,TMath.Zero)!=0?1:0)+(TMath.Compare(F,TMath.Zero)!=0?1:0);
         if(NonZero==1){Length=Divisor=Max;return true;}
         if(TMath.Compare(Max,TMath.One)>=0&&TryNorm<TMath>(Value,out Length)){
             Divisor=Length;

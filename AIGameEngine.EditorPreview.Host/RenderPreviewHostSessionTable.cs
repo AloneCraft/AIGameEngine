@@ -34,11 +34,15 @@ public sealed class RenderPreviewHostSessionTable:IDisposable{
         ArgumentNullException.ThrowIfNull(Request);
         string?ValidationError=RenderPreviewHostProtocol.Validate(Request);
         if(ValidationError is not null){
+            RenderPreviewHostResultState 選んだ値;
+            if(Request.ProtocolVersion==RenderPreviewHostProtocol.CurrentVersion){
+                選んだ値=RenderPreviewHostResultState.Failed;
+            }else{
+                選んだ値=RenderPreviewHostResultState.VersionMismatch;
+            }
             return Failure(
                 Request,
-                Request.ProtocolVersion==RenderPreviewHostProtocol.CurrentVersion
-                    ?RenderPreviewHostResultState.Failed
-                    :RenderPreviewHostResultState.VersionMismatch,
+                選んだ値,
                 Request.ProtocolVersion==RenderPreviewHostProtocol.CurrentVersion
                     ?"PREVIEW_REQUEST_INVALID"
                     :"PREVIEW_VERSION_MISMATCH",

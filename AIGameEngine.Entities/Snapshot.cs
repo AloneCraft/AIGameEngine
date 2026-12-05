@@ -115,7 +115,13 @@ public sealed class EcsSnapshotArchetypeDescriptor{
         if(Ordered.Length==0||Ordered.Any(static Component=>string.IsNullOrWhiteSpace(Component.TypeId)||string.IsNullOrWhiteSpace(Component.Shape))){throw new InvalidOperationException("Snapshot archetype components must have canonical descriptors.");}
         if(Ordered.Select(static Component=>Component.TypeId).Distinct(StringComparer.Ordinal).Count()!=Ordered.Length){throw new InvalidOperationException("Snapshot archetype component IDs must be unique.");}
         using var Hash=IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
-        foreach(var Component in Ordered){Append(Hash,Component.TypeId);Append(Hash,Component.Transient?"transient":"persistent");Append(Hash,Component.Shape);}
+        foreach(var Component in Ordered){Append(Hash,Component.TypeId);string 選んだ値;
+        if(Component.Transient){
+            選んだ値="transient";
+        }else{
+            選んだ値="persistent";
+        }
+        Append(Hash,選んだ値);Append(Hash,Component.Shape);}
         return new EcsSnapshotArchetypeDescriptor(Convert.ToHexString(Hash.GetHashAndReset()).ToLowerInvariant(),Ordered);
     }
     private static void Append(IncrementalHash Hash,string Value){
@@ -236,7 +242,13 @@ public static partial class EcsSnapshotArtifactCodec{
         var FormatVersion=BinaryPrimitives.ReadUInt32LittleEndian(Artifact[8..]);
         if(FormatVersion is not(Version or LegacyVersion)){Error=Create(EcsSnapshotErrorCode.UnsupportedVersion,$"Snapshot version {FormatVersion} is unsupported; this engine reads versions {LegacyVersion} and {Version}.");return false;}
         int PayloadLength=BinaryPrimitives.ReadInt32LittleEndian(Artifact[12..]);
-        if(PayloadLength<(FormatVersion==LegacyVersion?72:1)||PayloadLength>MaximumArtifactBytes||Artifact.Length!=HeaderSize+PayloadLength){Error=Create(EcsSnapshotErrorCode.InvalidLength,"Snapshot payload length is invalid.");return false;}
+        int 選んだ値2;
+        if(FormatVersion==LegacyVersion){
+            選んだ値2=72;
+        }else{
+            選んだ値2=1;
+        }
+        if(PayloadLength<選んだ値2||PayloadLength>MaximumArtifactBytes||Artifact.Length!=HeaderSize+PayloadLength){Error=Create(EcsSnapshotErrorCode.InvalidLength,"Snapshot payload length is invalid.");return false;}
         string Schema=Convert.ToHexString(Artifact.Slice(16,32)).ToLowerInvariant();
         if(!string.Equals(Schema,ExpectedSchema,StringComparison.Ordinal)){Error=Create(EcsSnapshotErrorCode.SchemaMismatch,$"Snapshot schema {Schema} does not match {ExpectedSchema}.");return false;}
         ReadOnlySpan<byte>Payload=Artifact[HeaderSize..];

@@ -78,20 +78,35 @@ public sealed partial class StudioPage{
             if(Precision.TryGetProperty("substepTiming",out var Timing)&&Timing.ValueKind==JsonValueKind.Object){
                 var Minimum=ReportValue(Timing,"minimum");
                 var Maximum=ReportValue(Timing,"maximum");
-                Panel.Children.Add(PhysicsText(ReportValue(Timing,"mode")=="adaptive"
-                    ?$"適応刻み {Minimum}～{Maximum} サブステップ"
-                    :$"固定刻み {Minimum} サブステップ"));
+                string 選んだ値;
+                if(ReportValue(Timing,"mode")=="adaptive"){
+                    選んだ値=$"適応刻み {Minimum}～{Maximum} サブステップ";
+                }else{
+                    選んだ値=$"固定刻み {Minimum} サブステップ";
+                }
+                Panel.Children.Add(PhysicsText(選んだ値));
                 if(Timing.TryGetProperty("lastCompleted",out var Last)&&Last.ValueKind==JsonValueKind.Object){
                     Panel.Children.Add(PhysicsText($"ティック {ReportValue(Last,"tick")} · {ReportValue(Last,"tickRateHz")} Hz · 実行 {ReportValue(Last,"count")} サブステップ"));
                     var Duration=FormatPhysicsDuration(Last,"substepSeconds");
                     var Final=FormatPhysicsDuration(Last,"lastSubstepSeconds");
-                    Panel.Children.Add(PhysicsText(Duration==Final?$"刻み時間 {Duration}":$"刻み時間 {Duration} · 最終 {Final}"));
+                    string 選んだ値2;
+                    if(Duration==Final){
+                        選んだ値2=$"刻み時間 {Duration}";
+                    }else{
+                        選んだ値2=$"刻み時間 {Duration} · 最終 {Final}";
+                    }
+                    Panel.Children.Add(PhysicsText(選んだ値2));
                 }else{
                     Panel.Children.Add(PhysicsText("実行した刻みの記録はありません。"));
                 }
             }
             if(Precision.TryGetProperty("localContactSolver",out var Solver)&&Solver.ValueKind==JsonValueKind.Object){
-                var Dispatch=ReportValue(Solver,"dispatch")=="parallel"?"並列":"直列";
+                string Dispatch;
+                if(ReportValue(Solver,"dispatch")=="parallel"){
+                    Dispatch="並列";
+                }else{
+                    Dispatch="直列";
+                }
                 var Summary=$"最終サブステップの領域内拘束 {ReportValue(Solver,"constraints")} 件 · {Dispatch} · ワーカー上限 {ReportValue(Solver,"workerLimit")}";
                 if(Solver.TryGetProperty("islands",out var Islands)&&Islands.ValueKind==JsonValueKind.Number){
                     Summary+=$" · 拘束グループ {ReportValue(Solver,"islands")}";
@@ -99,7 +114,12 @@ public sealed partial class StudioPage{
                 Panel.Children.Add(PhysicsText(Summary));
             }
             if(Precision.TryGetProperty("crossFrameContactSolver",out var CrossSolver)&&CrossSolver.ValueKind==JsonValueKind.Object){
-                var Dispatch=ReportValue(CrossSolver,"dispatch")=="parallel"?"並列":"直列";
+                string Dispatch;
+                if(ReportValue(CrossSolver,"dispatch")=="parallel"){
+                    Dispatch="並列";
+                }else{
+                    Dispatch="直列";
+                }
                 Panel.Children.Add(PhysicsText($"ティック {ReportValue(CrossSolver,"tick")} · 領域間拘束 {ReportValue(CrossSolver,"constraints")} 件 · 連成した領域内拘束 {ReportValue(CrossSolver,"coupledLocalConstraints")} 件"));
                 Panel.Children.Add(PhysicsText($"{Dispatch} · ワーカー上限 {ReportValue(CrossSolver,"workerLimit")} · 拘束グループ {ReportValue(CrossSolver,"islands")}"));
             }

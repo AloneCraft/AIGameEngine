@@ -104,12 +104,15 @@ public sealed class PhysicsTerrainRegion:IDisposable{
         }
         var Domain=this.Registry.Get(this.Frame);
         var World=Domain.MutableWorld;
-        var Commands=CommandTick is{}Tick&&Bodies.Length>0
-            ?World.Commands.Pending.Where(Entry=>Entry.TargetTick==Tick
+        ILookup<Entity,PhysicsCommand>?Commands;
+        if(CommandTick is{}Tick&&Bodies.Length>0){
+            Commands=World.Commands.Pending.Where(Entry=>Entry.TargetTick==Tick
                 &&Entry.Payload.Type is PhysicsCommandType.Force or PhysicsCommandType.ForceAtPoint
                     or PhysicsCommandType.Impulse or PhysicsCommandType.SetVelocity or PhysicsCommandType.Teleport)
-                .ToLookup(Entry=>Entry.Payload.Entity,Entry=>Entry.Payload)
-            :null;
+                .ToLookup(Entry=>Entry.Payload.Entity,Entry=>Entry.Payload);
+        }else{
+            Commands=null;
+        }
         try{
             foreach(var Body in Bodies){
                 var Status=World.PredictTerrainSweep(Body,Duration,Padding,out var Sweep,Snapshot,Commands?[Body]);
@@ -160,9 +163,13 @@ public sealed class PhysicsTerrainRegion:IDisposable{
         }
     }
     private bool Select(Logical.Vector3 Minimum,Logical.Vector3 Maximum){
-        var Found=this.BoundsCache is{}Cache
-            ?Cache.TrySelect(Minimum,Maximum,this.Selection,out var Count)
-            :TerrainCells.TrySelectCollisionCells(this.Settings,Minimum,Maximum,this.Selection,out Count);
+        bool Found;
+        int Count;
+        if(this.BoundsCache is{}Cache){
+            Found=Cache.TrySelect(Minimum,Maximum,this.Selection,out Count);
+        }else{
+            Found=TerrainCells.TrySelectCollisionCells(this.Settings,Minimum,Maximum,this.Selection,out Count);
+        }
         if(!Found){return false;}
         foreach(var Cell in this.Selection.AsSpan(0,Count)){
             if(this.Wanted.Add(Cell.Key)){
@@ -191,12 +198,21 @@ public sealed class PhysicsTerrainRegion:IDisposable{
                 Body=Body with{Collider=Collider};
                 var Registered=false;
                 try{
-                    var Status=this.Receiver is{}Owner
-                        ?this.Registry.SynchronizeMovingTerrainCell(this.Frame,Body,Frames,this.Frame,Owner.Frame,Owner.Body,this)
-                        :this.Registry.SynchronizeTerrainCell(this.Frame,Body,Frames,this.Frame);
+                    PhysicsUpdateStatus Status;
+                    if(this.Receiver is{}Owner){
+                        Status=this.Registry.SynchronizeMovingTerrainCell(this.Frame,Body,Frames,this.Frame,Owner.Frame,Owner.Body,this);
+                    }else{
+                        Status=this.Registry.SynchronizeTerrainCell(this.Frame,Body,Frames,this.Frame);
+                    }
                     if(Status!=PhysicsUpdateStatus.Success){return Status;}
                     Registered=true;
-                    this.Pending.Add(Key,new(Entity,OwnsShape?AssetId:null));
+                    string?選んだ値;
+                    if(OwnsShape){
+                        選んだ値=AssetId;
+                    }else{
+                        選んだ値=null;
+                    }
+                    this.Pending.Add(Key,new(Entity,選んだ値));
                 }finally{
                     if(!Registered&&OwnsShape){this.ReleasedShapes.Add(AssetId);}
                 }

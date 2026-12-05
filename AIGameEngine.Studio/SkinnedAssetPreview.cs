@@ -12,7 +12,13 @@ internal static class SkinnedAssetPreview{
         internal Vector3 Project(Matrix4x4[]Palette){
             var Position=Vector3.Zero;
             foreach(var(Joint,Weight)in this.Influences){Position+=Vector3.Transform(this.Position,Palette[Joint])*Weight;}
-            return CameraPoint(this.Influences.Length==0?this.Position:Position);
+            Vector3 選んだ値;
+            if(this.Influences.Length==0){
+                選んだ値=this.Position;
+            }else{
+                選んだ値=Position;
+            }
+            return CameraPoint(選んだ値);
         }
     }
     internal readonly record struct ThumbnailTriangle(ThumbnailVertex A,ThumbnailVertex B,ThumbnailVertex C,Vector4 Color);
@@ -27,7 +33,12 @@ internal static class SkinnedAssetPreview{
         foreach(var Node in Nodes){
             var Mesh=Scene.Meshes[Node.MeshIndex!.Value];
             var Influence=Mesh.Influences!;
-            var Color=Node.MaterialIndex is int Material?Scene.Materials[Material].BaseColorFactor:Vector4.One;
+            Vector4 Color;
+            if(Node.MaterialIndex is int Material){
+                Color=Scene.Materials[Material].BaseColorFactor;
+            }else{
+                Color=Vector4.One;
+            }
             ThumbnailVertex Vertex(int VertexIndex){
                 var Offset=VertexIndex*ImportedSkinInfluences.InfluencesPerVertex;
                 var Weights=new List<(ushort Joint,float Weight)>(ImportedSkinInfluences.InfluencesPerVertex);
@@ -82,7 +93,12 @@ internal static class SkinnedAssetPreview{
                 var Shape=this.Shapes[Index];
                 Shape.Points=new PointCollection{ThumbnailPoint(A-Center,Scale),ThumbnailPoint(B-Center,Scale),ThumbnailPoint(C-Center,Scale)};
                 var Normal=Vector3.Cross(B-A,C-A);
-                var Brightness=Normal.LengthSquared()>0?.4f+.6f*MathF.Abs(Vector3.Dot(Vector3.Normalize(Normal),Light)):.4f;
+                float Brightness;
+                if(Normal.LengthSquared()>0){
+                    Brightness=.4f+.6f*MathF.Abs(Vector3.Dot(Vector3.Normalize(Normal),Light));
+                }else{
+                    Brightness=.4f;
+                }
                 var Tint=this.Triangles[Index].Color;
                 byte Channel(float Value)=>(byte)Math.Clamp(255*MathF.Sqrt(Math.Max(0,Value)*Brightness),0f,255f);
                 ((SolidColorBrush)Shape.Fill).Color=Color.FromArgb(255,Channel(Tint.X),Channel(Tint.Y),Channel(Tint.Z));
@@ -125,7 +141,12 @@ internal static class SkinnedAssetPreview{
         var Palette=new Matrix4x4[Count];
         var Resolved=new bool[Count];
         var MeshPreview=new ThumbnailSurface(Canvas,Surface,MaximumTriangles);
-        var MarkerCount=MeshPreview.HasGeometry?0:Count;
+        int MarkerCount;
+        if(MeshPreview.HasGeometry){
+            MarkerCount=0;
+        }else{
+            MarkerCount=Count;
+        }
         var Tint=new SolidColorBrush(Color.FromArgb(255,118,202,235));
         var Lines=Enumerable.Range(0,MarkerCount).Select(_=>new Line{Stroke=Tint,StrokeThickness=1.4}).ToArray();
         var Markers=Enumerable.Range(0,MarkerCount).Select(_=>new Ellipse{Width=3,Height=3,Fill=Tint}).ToArray();
@@ -138,7 +159,13 @@ internal static class SkinnedAssetPreview{
                 *Matrix4x4.CreateFromQuaternion(Sample(Track?.Rotation,Time,Skin.RestRotations[Index],Quaternion.Slerp))
                 *Matrix4x4.CreateTranslation(Sample(Track?.Translation,Time,Skin.RestTranslations[Index],Vector3.Lerp));
             var Parent=Skin.ParentIndices[Index];
-            var Model=Local*(Parent<0?Skin.SkeletonTransform:Joint(Parent,Time));
+            Matrix4x4 選んだ値2;
+            if(Parent<0){
+                選んだ値2=Skin.SkeletonTransform;
+            }else{
+                選んだ値2=Joint(Parent,Time);
+            }
+            var Model=Local*選んだ値2;
             Resolved[Index]=true;
             return Joints[Index]=Model;
         }

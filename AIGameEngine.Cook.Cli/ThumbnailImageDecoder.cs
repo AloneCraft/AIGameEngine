@@ -100,7 +100,13 @@ internal static unsafe class ThumbnailImageDecoder{
             Hr=Factory->CreateFormatConverter(&Converter);
             if(Hr.FAILED){return ThumbnailDecodeResult.Failed($"IWICImagingFactory::CreateFormatConverter failed. HRESULT=0x{Hr.Value:X8}");}
             var RgbaFormat=GUID.GUID_WICPixelFormat32bppRGBA;
-            Hr=Converter->Initialize(Scaler==null?(IWICBitmapSource*)Frame:(IWICBitmapSource*)Scaler,&RgbaFormat,WICBitmapDitherTypeNone,null,0f,WICBitmapPaletteTypeCustom);
+            IWICBitmapSource*選んだ値;
+            if(Scaler==null){
+                選んだ値=(IWICBitmapSource*)Frame;
+            }else{
+                選んだ値=(IWICBitmapSource*)Scaler;
+            }
+            Hr=Converter->Initialize(選んだ値,&RgbaFormat,WICBitmapDitherTypeNone,null,0f,WICBitmapPaletteTypeCustom);
             if(Hr.FAILED){return ThumbnailDecodeResult.Failed($"IWICFormatConverter::Initialize failed. HRESULT=0x{Hr.Value:X8}");}
             var Size=(ulong)Width*Height*4;
             var Stride=Width*4;

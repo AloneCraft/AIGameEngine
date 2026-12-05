@@ -154,7 +154,13 @@ public sealed class RenderQualityPlan{
         }
         var Ldr=Builder.CreateTransient<LdrResource>(
             "LdrColor",RenderResourceDescriptor.Texture(Width,Height,"rgba8"));
-        Builder.AddPass(Profile.AcesToneMapping?"AcesToneMap":"LinearComposite",Pass=>{
+        string 選んだ値;
+        if(Profile.AcesToneMapping){
+            選んだ値="AcesToneMap";
+        }else{
+            選んだ値="LinearComposite";
+        }
+        Builder.AddPass(選んだ値,Pass=>{
             Pass.Read(Hdr);
             if(Bloom is{}BloomTexture){Pass.Read(BloomTexture);}
             Pass.Write(Ldr);

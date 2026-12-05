@@ -41,7 +41,12 @@ public sealed class SceneJsonDslAnalyzer:DiagnosticAnalyzer{
                 foreach(var Problem in Scene.Problems){
                     FileContext.ReportDiagnostic(Diagnostic.Create(Problem.Descriptor,Locate(File.Path,Text,Problem.Start,Problem.End),Problem.Arguments));
                 }
-                var ClassName=Scene.Namespace is null?Scene.ClassName:Scene.Namespace+"."+Scene.ClassName;
+                string ClassName;
+                if(Scene.Namespace is null){
+                    ClassName=Scene.ClassName;
+                }else{
+                    ClassName=Scene.Namespace+"."+Scene.ClassName;
+                }
                 if(Scene.StartupOrder is{}Order&&TopLevelValue(Text.ToString(),"startupOrder")is{}Value){
                     StartupScenes.Add((Order,ClassName,File.Path,Locate(File.Path,Text,Value.Start,Value.End)));
                 }

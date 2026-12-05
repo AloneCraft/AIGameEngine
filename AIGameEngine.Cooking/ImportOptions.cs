@@ -30,7 +30,12 @@ public static class ImportOptions{
         foreach(var Key in Values.Keys){if(!Declared.ContainsKey(Key)){throw new InvalidDataException($"IMP004: unknown option '{Key}'.");}}
         var Result=new SortedDictionary<string,string>(StringComparer.Ordinal);
         foreach(var(Name,Option)in Declared){
-            var Value=Values.TryGetValue(Name,out var Explicit)?Explicit:Option.DefaultValue;
+            string Value;
+            if(Values.TryGetValue(Name,out var Explicit)){
+                Value=Explicit;
+            }else{
+                Value=Option.DefaultValue;
+            }
             if(Value is null||(Option.AllowedValues.Length>0&&!Option.AllowedValues.Contains(Value,StringComparer.Ordinal))){throw new InvalidDataException($"IMP004: invalid value for option '{Name}'.");}
             Result.Add(Name,Value);
         }

@@ -111,7 +111,12 @@ public struct MoveIntent{
             this.HasWaypoint=false;
             return;
         }
-        var Target=this.HasWaypoint?this.Waypoint:this.Destination;
+        Logical128.Vector3 Target;
+        if(this.HasWaypoint){
+            Target=this.Waypoint;
+        }else{
+            Target=this.Destination;
+        }
         var Passing=this.HasWaypoint&&!this.WaypointIsEnd;
         var Planar=new Logical.Vector3(Target.R-Position.R,LogicalScalar.Zero,Target.F-Position.F);
         var HasDistance=LogicalScalar.TrySquareRoot(Planar.LengthSquared,out var Distance);
@@ -130,8 +135,20 @@ public struct MoveIntent{
         }
         // 経路の最後の点(Navigation の経路追従)には UE の固定の制動距離を使う。目的地へ直線で歩くときと、経路の通過点には使わない。
         var FixedRamp=this.HasWaypoint&&this.WaypointIsEnd&&Settings.FixedPathBrakingDistance>LogicalScalar.Zero;
-        var Ramp=FixedRamp?Settings.FixedPathBrakingDistance:Settings.Braking>LogicalScalar.Zero?Settings.WalkSpeed*Settings.WalkSpeed/(Settings.Braking*LogicalScalar.FromInt64(2)):LogicalScalar.One;
-        var Scale=Ramp>LogicalScalar.Zero?Distance/Ramp:LogicalScalar.One;
+        LogicalScalar Ramp;
+        if(FixedRamp){
+            Ramp=Settings.FixedPathBrakingDistance;
+        }else if(Settings.Braking>LogicalScalar.Zero){
+            Ramp=Settings.WalkSpeed*Settings.WalkSpeed/(Settings.Braking*LogicalScalar.FromInt64(2));
+        }else{
+            Ramp=LogicalScalar.One;
+        }
+        LogicalScalar Scale;
+        if(Ramp>LogicalScalar.Zero){
+            Scale=Distance/Ramp;
+        }else{
+            Scale=LogicalScalar.One;
+        }
         if(Scale<SlowestApproach){
             Scale=SlowestApproach;
         }else if(Scale>LogicalScalar.One){

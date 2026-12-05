@@ -165,7 +165,12 @@ public sealed class ParticleSimulation{
             Velocity=new Logical.Vector3(Velocity.R,Velocity.U-Gravity*Step,Velocity.F);
         }
         internal static LogicalScalar Scale(LogicalScalar StartScale,LogicalScalar EndScale,LogicalScalar Seconds,LogicalScalar Duration){
-            var Age=Duration>LogicalScalar.Zero?LogicalScalar.One-Seconds/Duration:LogicalScalar.One;
+            LogicalScalar Age;
+            if(Duration>LogicalScalar.Zero){
+                Age=LogicalScalar.One-Seconds/Duration;
+            }else{
+                Age=LogicalScalar.One;
+            }
             if(Age<LogicalScalar.Zero){
                 Age=LogicalScalar.Zero;
             }else if(Age>LogicalScalar.One){

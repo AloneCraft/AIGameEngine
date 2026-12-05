@@ -14,7 +14,13 @@ public static partial class SceneEditing{
                         throw new InvalidDataException($"部品の {Member} に対応する形式の素材が必要です。{PathName}");
                     }
                     var Clip=PathName.IndexOf(".glb:",StringComparison.OrdinalIgnoreCase);
-                    yield return Clip>=0?PathName[..(Clip+4)]:PathName;
+                    string 選んだ値;
+                    if(Clip>=0){
+                        選んだ値=PathName[..(Clip+4)];
+                    }else{
+                        選んだ値=PathName;
+                    }
+                    yield return 選んだ値;
                 }
             }
         }

@@ -114,7 +114,13 @@ public sealed class TilePyramid:IDisposable{
         var Weight=0f;
         for(var Dy=0;Dy<2;Dy++){
             for(var Dx=0;Dx<2;Dx++){
-                var W=(Dx==0?1f-Tx:Tx)*(Dy==0?1f-Ty:Ty);
+                float 選んだ値;
+                if(Dx==0){
+                    選んだ値=1f-Tx;
+                }else{
+                    選んだ値=Tx;
+                }
+                var W=選んだ値*(Dy==0?1f-Ty:Ty);
                 if(W<=0f){continue;}
                 var Value=this.Texel(Level,X0+Dx,Y0+Dy,Width,Height,Channel);
                 if(float.IsNaN(Value)){continue;}
@@ -223,7 +229,13 @@ public sealed class TilePyramid:IDisposable{
         var NoData=Reader.ReadSingle();
         var Unit=Reader.ReadString();
         if(Width<=0||Height<=0||Channels<=0||TileSize<=0||Levels<=0){throw new InvalidDataException("The tile pyramid header is invalid.");}
-        return new TilePyramidHeader(Width,Height,Channels,TileSize,Levels,Encoding,Projection,West,East,North,South,HasNoData?NoData:null,Unit);
+        float?選んだ値2;
+        if(HasNoData){
+            選んだ値2=NoData;
+        }else{
+            選んだ値2=null;
+        }
+        return new TilePyramidHeader(Width,Height,Channels,TileSize,Levels,Encoding,Projection,West,East,North,South,選んだ値2,Unit);
     }
     public void Dispose()=>this.Pack.Dispose();
 }

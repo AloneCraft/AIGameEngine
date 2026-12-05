@@ -17,7 +17,13 @@ public sealed partial class StudioPage{
         var Added=Lines.Add(Line);
         if(!Added){Lines.Remove(Line);}
         this.DebugPanel.Visibility=Visibility.Visible;
-        this.DebugLocation.Text=(Added?"設定 · ":"解除 · ")+Source.Path+" · "+Line+" 行";
+        string 選んだ値;
+        if(Added){
+            選んだ値="設定 · ";
+        }else{
+            選んだ値="解除 · ";
+        }
+        this.DebugLocation.Text=選んだ値+Source.Path+" · "+Line+" 行";
         this.DebugBreakpointList.Text=string.Join("   ",this.Breakpoints.Where(P=>P.Key.Game==Game&&P.Value.Count!=0)
             .Select(P=>P.Key.File+" · "+string.Join(", ",P.Value)));
     });
@@ -87,7 +93,13 @@ public sealed partial class StudioPage{
                         var Offset=CSharpSession.Offset(Text,JsonSerializer.SerializeToElement(new{line=Line-1,character=0}));
                         var End=Text.IndexOfAny(['\r','\n'],Offset);
                         this.Code.Focus(FocusState.Programmatic);
-                        this.Code.Select(Offset,(End<0?Text.Length:End)-Offset);
+                        int 選んだ値2;
+                        if(End<0){
+                            選んだ値2=Text.Length;
+                        }else{
+                            選んだ値2=End;
+                        }
+                        this.Code.Select(Offset,選んだ値2-Offset);
                     }
                 }
             }
@@ -103,7 +115,12 @@ public sealed partial class StudioPage{
             if(this.DebugSession==Session&&this.DebugFrame==Frame){
                 var Body=Reply.GetProperty("body");
                 var Value=Body.GetProperty("result").GetString()??"";
-                var Type=Body.TryGetProperty("type",out var TypeName)?TypeName.GetString():null;
+                string?Type;
+                if(Body.TryGetProperty("type",out var TypeName)){
+                    Type=TypeName.GetString();
+                }else{
+                    Type=null;
+                }
                 bool Numeric=Type switch{
                     "byte"or"sbyte"or"short"or"ushort"or"int"or"uint"or"long"or"ulong"or"nint"or"nuint"or"float"or"double"or"decimal"=>true,
                     "System.Byte"or"System.SByte"or"System.Int16"or"System.UInt16"or"System.Int32"or"System.UInt32"or"System.Int64"or"System.UInt64"or"System.IntPtr"or"System.UIntPtr"or"System.Single"or"System.Double"or"System.Decimal"=>true,

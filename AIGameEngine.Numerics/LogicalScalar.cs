@@ -34,8 +34,19 @@ public readonly struct LogicalScalar(Int128 Raw):IComparable<LogicalScalar>,IEqu
         var Fraction=Bits&0x7fffff;
         if(Exponent==0xff){return false;}
         if(Exponent==0&&Fraction==0){return true;}
-        var Significand=(UInt128)(Exponent==0?Fraction:Fraction|0x800000);
-        var Shift=Exponent==0?-85:Exponent-86;
+        uint 選んだ値;
+        if(Exponent==0){
+            選んだ値=Fraction;
+        }else{
+            選んだ値=Fraction|0x800000;
+        }
+        var Significand=(UInt128)選んだ値;
+        int Shift;
+        if(Exponent==0){
+            Shift=-85;
+        }else{
+            Shift=Exponent-86;
+        }
         UInt128 Magnitude;
         if(Shift>=0){
             if(Shift>=128||Significand>(UInt128.MaxValue>>Shift)){return false;}
@@ -68,8 +79,18 @@ public readonly struct LogicalScalar(Int128 Raw):IComparable<LogicalScalar>,IEqu
         if(Source.IsEmpty){return false;}
         var Dot=Source.IndexOf('.');
         if(Dot>=0&&Source[(Dot+1)..].IndexOf('.')>=0){return false;}
-        var IntegerPart=Dot<0?Source:Source[..Dot];
-        var FractionPart=Dot<0?ReadOnlySpan<char>.Empty:Source[(Dot+1)..];
+        ReadOnlySpan<char>IntegerPart;
+        if(Dot<0){
+            IntegerPart=Source;
+        }else{
+            IntegerPart=Source[..Dot];
+        }
+        ReadOnlySpan<char>FractionPart;
+        if(Dot<0){
+            FractionPart=ReadOnlySpan<char>.Empty;
+        }else{
+            FractionPart=Source[(Dot+1)..];
+        }
         if(IntegerPart.IsEmpty&&FractionPart.IsEmpty){return false;}
         UInt128 IntegerMagnitude=0;
         var MaximumIntegerMagnitude=(UInt128)1<<63;
@@ -123,7 +144,13 @@ public readonly struct LogicalScalar(Int128 Raw):IComparable<LogicalScalar>,IEqu
         var Magnitude=GetMagnitude(this.Raw);
         var IntegerPart=(ulong)(Magnitude>>64);
         var Fraction=(ulong)Magnitude;
-        if(Fraction==0){return string.Concat(Negative?"-":string.Empty,IntegerPart.ToString(CultureInfo.InvariantCulture));}
+        if(Fraction==0){string 選んだ値2;
+        if(Negative){
+            選んだ値2="-";
+        }else{
+            選んだ値2=string.Empty;
+        }
+        return string.Concat(選んだ値2,IntegerPart.ToString(CultureInfo.InvariantCulture));}
         Span<char>FractionDigits=stackalloc char[64];
         var Count=0;
         while(Fraction!=0){
@@ -131,7 +158,13 @@ public readonly struct LogicalScalar(Int128 Raw):IComparable<LogicalScalar>,IEqu
             FractionDigits[Count++]=(char)('0'+(uint)(Scaled>>64));
             Fraction=(ulong)Scaled;
         }
-        var Builder=new StringBuilder((Negative?1:0)+20+1+Count);
+        int 選んだ値3;
+        if(Negative){
+            選んだ値3=1;
+        }else{
+            選んだ値3=0;
+        }
+        var Builder=new StringBuilder(選んだ値3+20+1+Count);
         if(Negative){Builder.Append('-');}
         Builder.Append(IntegerPart.ToString(CultureInfo.InvariantCulture));
         Builder.Append('.');
@@ -163,7 +196,12 @@ public readonly struct LogicalScalar(Int128 Raw):IComparable<LogicalScalar>,IEqu
         }else{
             Magnitude=RoundRightToEven(Magnitude,FractionalBits-TargetFractionalBits);
         }
-        var Maximum=Negative?(UInt128)long.MaxValue+1:(UInt128)long.MaxValue;
+        UInt128 Maximum;
+        if(Negative){
+            Maximum=(UInt128)long.MaxValue+1;
+        }else{
+            Maximum=(UInt128)long.MaxValue;
+        }
         if(Magnitude>Maximum){return false;}
         if(Negative){
             if(Magnitude==(UInt128)long.MaxValue+1){
@@ -180,7 +218,12 @@ public readonly struct LogicalScalar(Int128 Raw):IComparable<LogicalScalar>,IEqu
         Result=default;
         if(SourceFractionalBits is<0 or>127){return false;}
         var Negative=RawValue<0;
-        var Magnitude=RawValue==long.MinValue?(UInt128)long.MaxValue+1:(UInt128)Math.Abs(RawValue);
+        UInt128 Magnitude;
+        if(RawValue==long.MinValue){
+            Magnitude=(UInt128)long.MaxValue+1;
+        }else{
+            Magnitude=(UInt128)Math.Abs(RawValue);
+        }
         if(SourceFractionalBits<=FractionalBits){
             var Shift=FractionalBits-SourceFractionalBits;
             if(Shift>=128||Magnitude>(UInt128.MaxValue>>Shift)){return false;}
@@ -238,7 +281,13 @@ public readonly struct LogicalScalar(Int128 Raw):IComparable<LogicalScalar>,IEqu
         // 整数ニュートン反復は切り捨て平方根を下回らない。上位桁で切り捨てた分を1足して補い、
         // 元の平方根の上限から、残りの桁を求める。
         var Shift=((int)UInt128.LeadingZeroCount(Magnitude)-64)&~1;
-        var Prefix=(ulong)(Shift>=0?Magnitude<<Shift:Magnitude>>-Shift);
+        UInt128 選んだ値4;
+        if(Shift>=0){
+            選んだ値4=Magnitude<<Shift;
+        }else{
+            選んだ値4=Magnitude>>-Shift;
+        }
+        var Prefix=(ulong)選んだ値4;
         ulong Estimate=1UL<<32;
         for(int Iteration=0;Iteration<4;Iteration++){
             Estimate=(Estimate+Prefix/Estimate)>>1;
@@ -473,7 +522,12 @@ public readonly struct LogicalScalar(Int128 Raw):IComparable<LogicalScalar>,IEqu
     }
     private static ulong SubtractBorrow(ref ulong Target,ulong Value,ulong Borrow){
         var Difference=unchecked(Target-Value);
-        var Next=Target<Value?1UL:0UL;
+        ulong Next;
+        if(Target<Value){
+            Next=1UL;
+        }else{
+            Next=0UL;
+        }
         var Result=unchecked(Difference-Borrow);
         if(Difference<Borrow){Next=1;}
         Target=Result;
@@ -481,7 +535,12 @@ public readonly struct LogicalScalar(Int128 Raw):IComparable<LogicalScalar>,IEqu
     }
     private static ulong AddCarry(ref ulong Target,ulong Value,ulong Carry){
         var Sum=unchecked(Target+Value);
-        var Next=Sum<Target?1UL:0UL;
+        ulong Next;
+        if(Sum<Target){
+            Next=1UL;
+        }else{
+            Next=0UL;
+        }
         var Result=unchecked(Sum+Carry);
         if(Result<Sum){Next=1;}
         Target=Result;
@@ -580,7 +639,13 @@ public readonly struct LogicalScalar(Int128 Raw):IComparable<LogicalScalar>,IEqu
         }
         private static ulong SubtractLimb(ulong Left,ulong Right,ref uint Borrow){
             var Subtrahend=(UInt128)Right+Borrow;
-            Borrow=(uint)((UInt128)Left<Subtrahend?1:0);
+            int 選んだ値5;
+            if((UInt128)Left<Subtrahend){
+                選んだ値5=1;
+            }else{
+                選んだ値5=0;
+            }
+            Borrow=(uint)選んだ値5;
             return unchecked((ulong)((UInt128)Left-Subtrahend));
         }
     }

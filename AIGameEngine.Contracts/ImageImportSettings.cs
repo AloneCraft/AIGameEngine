@@ -109,7 +109,13 @@ public sealed class ImageImportSettings{
             }else{
                 return Fallback;
             }}
-            bool ReadBool(string Name,bool Fallback){var Value=Read(Name,Fallback?"true":"false");return Value switch{"true"=>true,"false"=>false,_=>throw new ArgumentException("IMAGE_OPTION: invalid boolean "+Name)};}
+            bool ReadBool(string Name,bool Fallback){string 選んだ値;
+            if(Fallback){
+                選んだ値="true";
+            }else{
+                選んだ値="false";
+            }
+            var Value=Read(Name,選んだ値);return Value switch{"true"=>true,"false"=>false,_=>throw new ArgumentException("IMAGE_OPTION: invalid boolean "+Name)};}
             var Kind=Read("kind","texture")switch{"texture"=>ImageOutputKind.Texture,"image"=>ImageOutputKind.Image,_=>throw new ArgumentException("IMAGE_KIND: unknown output kind.")};
             var UsageToken=Read("usage","color");
             var Usage=Enum.GetValues(typeof(TextureUsage)).Cast<TextureUsage>().Where(U=>ImageOutputSettings.Token(U)==UsageToken).ToArray();

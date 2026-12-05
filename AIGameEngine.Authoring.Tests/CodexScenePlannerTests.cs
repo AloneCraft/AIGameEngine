@@ -46,7 +46,13 @@ public sealed class CodexScenePlannerTests{
     }
     private static ProcessStartInfo Fixture(string PowerShell,string Unix){
         var Win=OperatingSystem.IsWindows();
-        var Info=new ProcessStartInfo(Win?"powershell.exe":"/bin/sh"){
+        string 選んだ値;
+        if(Win){
+            選んだ値="powershell.exe";
+        }else{
+            選んだ値="/bin/sh";
+        }
+        var Info=new ProcessStartInfo(選んだ値){
             UseShellExecute=false,CreateNoWindow=true,RedirectStandardInput=true,RedirectStandardOutput=true,RedirectStandardError=true,
             StandardInputEncoding=new UTF8Encoding(false),StandardOutputEncoding=Encoding.UTF8,StandardErrorEncoding=Encoding.UTF8
         };

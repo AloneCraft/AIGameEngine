@@ -146,7 +146,12 @@ internal sealed class MetaballDrawing{
         var Tangents=new Vector4[Mesh.Positions.Length];
         for(int I=0;I<Uvs.Length;I++){
             var Normal=Mesh.Normals[I];
-            var Side=MathF.Abs(Normal.Y)<.99f?Vector3.UnitY:Vector3.UnitX;
+            Vector3 Side;
+            if(MathF.Abs(Normal.Y)<.99f){
+                Side=Vector3.UnitY;
+            }else{
+                Side=Vector3.UnitX;
+            }
             Tangents[I]=new(Vector3.Normalize(Vector3.Cross(Side,Normal)),1f);
             Uvs[I]=new(Mesh.Positions[I].X,Mesh.Positions[I].Z);
         }

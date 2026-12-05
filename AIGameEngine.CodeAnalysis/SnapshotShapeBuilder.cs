@@ -22,7 +22,12 @@ internal static class SnapshotShapeBuilder{
         return Types;
     }
     internal static INamedTypeSymbol?Resolve(Compilation Compilation,string Name){
-        var MetadataName=Name.StartsWith("global::",StringComparison.Ordinal)?Name.Substring(8):Name;
+        string MetadataName;
+        if(Name.StartsWith("global::",StringComparison.Ordinal)){
+            MetadataName=Name.Substring(8);
+        }else{
+            MetadataName=Name;
+        }
         while(true){
             if(Compilation.GetTypeByMetadataName(MetadataName)is{}Type){return Type;}
             var Separator=MetadataName.LastIndexOf('.');
@@ -88,7 +93,12 @@ internal static class SnapshotShapeBuilder{
             Name+="["+string.Join(",",Named.TypeArguments.Select(Argument=>TypeId(Argument,ProfileVector:ProfileVector)))+"]";
         }
         if(Type.ContainingType is{}Parent){return TypeId(Parent,IncludeTypeArguments,ProfileVector)+"+"+Name;}
-        var Namespace=Type.ContainingNamespace is{IsGlobalNamespace:false}Owner?Owner.ToDisplayString():null;
+        string?Namespace;
+        if(Type.ContainingNamespace is{IsGlobalNamespace:false}Owner){
+            Namespace=Owner.ToDisplayString();
+        }else{
+            Namespace=null;
+        }
         if(string.IsNullOrEmpty(Namespace)){
             return Name;
         }else{

@@ -220,8 +220,13 @@ public static partial class SceneEditing{
                         var Vector=new{R,U,F};
                         var Previous=Inspect(Draft,Id)["components"]!.AsArray().OfType<JsonObject>()
                             .Single(Part=>(string?)Part["type"]==TransformType)["members"]?[Member]?.ToJsonString()??"既定値";
-                        Update(SetTransform(Draft,Id,Member,Field=="rotation"?
-                            JsonSerializer.SerializeToElement(new{EulerRuf=Vector}):JsonSerializer.SerializeToElement(Vector)));
+                        JsonElement 選んだ値;
+                        if(Field=="rotation"){
+                            選んだ値=JsonSerializer.SerializeToElement(new{EulerRuf=Vector});
+                        }else{
+                            選んだ値=JsonSerializer.SerializeToElement(Vector);
+                        }
+                        Update(SetTransform(Draft,Id,Member,選んだ値));
                         Summary.Add($"{Label(Id)} · {Member} {Previous} → ({R}, {U}, {F})");
                         Changed=true;
                     }
@@ -260,7 +265,12 @@ public static partial class SceneEditing{
                     var Id=Entity("entity");
                     var Member=AiString(Step,"member",32);
                     var Value=Step.GetProperty("value");
-                    var Type=Member is"Activation"or"SoundPath"?DoorSwitchType:SlidingDoorType;
+                    string Type;
+                    if(Member is"Activation"or"SoundPath"){
+                        Type=DoorSwitchType;
+                    }else{
+                        Type=SlidingDoorType;
+                    }
                     var Part=FindComponent(Inspect(Draft,Id),Type);
                     var Valid=Member switch{
                         "Activation"=>Value.ValueKind==JsonValueKind.String&&Value.GetString()is"Enter"or"Interact",

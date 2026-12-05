@@ -69,7 +69,13 @@ public static class VirtualGeometryCodec{
                 Writer.Int(Group.FirstCluster);
                 Writer.Int(Group.ClusterCount);
             }
-            Writer.Int(Mesh.NormalMap is null?0:Mesh.NormalMapSize);
+            int 選んだ値;
+            if(Mesh.NormalMap is null){
+                選んだ値=0;
+            }else{
+                選んだ値=Mesh.NormalMapSize;
+            }
+            Writer.Int(選んだ値);
             if(Mesh.NormalMap is{}NormalMap){Writer.Raw(NormalMap);}
         }
         return Writer.ToArray();
@@ -96,7 +102,12 @@ public static class VirtualGeometryCodec{
             for(var Index=0;Index<ClusterCount;Index++){Clusters[Index]=new(Reader.Int(),Reader.Int(),Reader.Vector(),Reader.Float(),Reader.Int(),Reader.Int());}
             var Groups=new VirtualGeometryGroup[GroupCount];
             for(var Index=0;Index<GroupCount;Index++){Groups[Index]=new(Reader.Vector(),Reader.Float(),Reader.Float(),Reader.Int(),Reader.Int(),Reader.Int());}
-            var NormalMapSize=BlockVersion>=2?Reader.Count(MaximumNormalMapSize):0;
+            int NormalMapSize;
+            if(BlockVersion>=2){
+                NormalMapSize=Reader.Count(MaximumNormalMapSize);
+            }else{
+                NormalMapSize=0;
+            }
             byte[]?NormalMap=null;
             if(NormalMapSize>0){
                 Reader.Require((long)NormalMapSize*NormalMapSize*4);
@@ -132,14 +143,26 @@ public static class VirtualGeometryCodec{
             Require(Cluster.Group>=0&&Cluster.Group<Mesh.Groups.Length,"A cluster's group is out of range.");
             var Own=Mesh.Groups[Cluster.Group];
             Require(Index>=Own.FirstCluster&&Index<Own.FirstCluster+Own.ClusterCount,"A cluster is not inside the group that made it.");
-            Require(Cluster.ParentGroup==-1?Cluster.Group==Mesh.RootGroup:Cluster.ParentGroup>=0&&Cluster.ParentGroup<Mesh.Groups.Length&&Cluster.ParentGroup!=Cluster.Group,"A cluster's parent group is invalid.");
+            bool 選んだ真偽値2か;
+            if(Cluster.ParentGroup==-1){
+                選んだ真偽値2か=Cluster.Group==Mesh.RootGroup;
+            }else{
+                選んだ真偽値2か=Cluster.ParentGroup>=0&&Cluster.ParentGroup<Mesh.Groups.Length&&Cluster.ParentGroup!=Cluster.Group;
+            }
+            Require(選んだ真偽値2か,"A cluster's parent group is invalid.");
         }
         foreach(var Group in Mesh.Groups){
             Require(Finite(Group.BoundsCentre)&&float.IsFinite(Group.BoundsRadius)&&Group.BoundsRadius>=0f&&float.IsFinite(Group.Error)&&Group.Error>=0f,"A group's bounds or error are invalid.");
             Require(Group.Level>=0&&Group.Level<Mesh.LevelCount,"A group's level is out of range.");
             Require(Group.ClusterCount>=1&&Group.FirstCluster>=0&&(long)Group.FirstCluster+Group.ClusterCount<=Mesh.Clusters.Length,"A group's clusters are out of range.");
         }
-        Require(Mesh.NormalMap is null?Mesh.NormalMapSize==0:Mesh.NormalMapSize>=1&&Mesh.NormalMapSize<=MaximumNormalMapSize&&Mesh.NormalMap.Length==(long)Mesh.NormalMapSize*Mesh.NormalMapSize*4,
+        bool 選んだ真偽値3か;
+        if(Mesh.NormalMap is null){
+            選んだ真偽値3か=Mesh.NormalMapSize==0;
+        }else{
+            選んだ真偽値3か=Mesh.NormalMapSize>=1&&Mesh.NormalMapSize<=MaximumNormalMapSize&&Mesh.NormalMap.Length==(long)Mesh.NormalMapSize*Mesh.NormalMapSize*4;
+        }
+        Require(選んだ真偽値3か,
             "A virtual geometry normal map does not match its size.");
     }
     private static bool Finite(Vector3 Value)=>float.IsFinite(Value.X)&&float.IsFinite(Value.Y)&&float.IsFinite(Value.Z);
@@ -153,7 +176,13 @@ public static class VirtualGeometryCodec{
         /// <summary>-0 は 0 にして書く(同じ値が同じバイト列になるように)。</summary>
         public void Float(float Value){
             if(!float.IsFinite(Value)){throw new InvalidDataException("Virtual geometry holds a non-finite number.");}
-            BinaryPrimitives.WriteSingleLittleEndian(this.Scratch,Value==0f?0f:Value);
+            float 選んだ値4;
+            if(Value==0f){
+                選んだ値4=0f;
+            }else{
+                選んだ値4=Value;
+            }
+            BinaryPrimitives.WriteSingleLittleEndian(this.Scratch,選んだ値4);
             this.Bytes.AddRange(this.Scratch);
         }
         public void Vector(Vector3 Value){this.Float(Value.X);this.Float(Value.Y);this.Float(Value.Z);}

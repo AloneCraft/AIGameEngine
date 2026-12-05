@@ -27,7 +27,12 @@ internal static partial class AssetCatalogEmitter{
         static string Member(string Key)=>string.Concat(Key.Split(new[]{'_'},StringSplitOptions.RemoveEmptyEntries).Select(Part=>char.ToUpperInvariant(Part[0])+Part.Substring(1)));
         Lines.Add(Indent+"internal static class "+Name+" {");
         foreach(var Output in Image.Outputs){
-            var Type=Output.Kind==ImageOutputKind.Image?"ImageAsset":"TextureAsset";
+            string Type;
+            if(Output.Kind==ImageOutputKind.Image){
+                Type="ImageAsset";
+            }else{
+                Type="TextureAsset";
+            }
             Lines.Add(Indent+"    public static readonly global::AIGameEngine.Engine.Core.Authoring."+Type+" "+Member(Output.Key)+" = new(\""+Path+":"+Uri.EscapeDataString(Output.Key)+"\");");
         }
         var Default=Image.Outputs.Single(O=>O.Key==Image.DefaultOutput);

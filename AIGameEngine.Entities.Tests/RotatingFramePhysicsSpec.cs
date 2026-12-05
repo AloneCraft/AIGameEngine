@@ -160,7 +160,12 @@ public sealed class RotatingFramePhysicsSpec(ITestOutputHelper Output){
             }
         }
         var R=Abs(Value.R);var U=Abs(Value.U);var F=Abs(Value.F);
-        var Largest=R>U?R:U;
+        LogicalScalar Largest;
+        if(R>U){
+            Largest=R;
+        }else{
+            Largest=U;
+        }
         if(Largest>F){
             return Largest;
         }else{

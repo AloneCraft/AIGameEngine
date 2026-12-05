@@ -99,7 +99,13 @@ public sealed class BlendSpace2D{
             this.Initialized=true;
             return;
         }
-        var Step=Math.Clamp((float.IsFinite(DeltaSeconds)?Math.Max(DeltaSeconds,0f):0f)*this.InterpolationSpeed,0f,1f);
+        float 選んだ値;
+        if(float.IsFinite(DeltaSeconds)){
+            選んだ値=Math.Max(DeltaSeconds,0f);
+        }else{
+            選んだ値=0f;
+        }
+        var Step=Math.Clamp(選んだ値*this.InterpolationSpeed,0f,1f);
         var Total=0f;
         for(var Index=0;Index<this.Smoothed.Length;Index++){
             var Moved=this.Smoothed[Index]+((this.Target[Index]-this.Smoothed[Index])*Step);

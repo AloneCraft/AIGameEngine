@@ -162,7 +162,12 @@ public static class ShaderGraphEmitter{
         if(!Context.RegionById.TryGetValue(ParentRegionId,out var ParentRegion)){
             return false;
         }
-        var Members=Branch==ShaderGraphRegionBranch.Else?ParentRegion.ElseNodeIds:ParentRegion.NodeIds;
+        List<StableId>Members;
+        if(Branch==ShaderGraphRegionBranch.Else){
+            Members=ParentRegion.ElseNodeIds;
+        }else{
+            Members=ParentRegion.NodeIds;
+        }
         return Members.Contains(NodeId);
     }
     private static void EmitStructuredRegion(StructuredEmitContext Context,ShaderGraphRegion Region){
@@ -272,7 +277,12 @@ public static class ShaderGraphEmitter{
         Context.EmittedNodes.Add(NodeId);
     }
     private static void EmitLoopIndex(StructuredEmitContext Context,ShaderGraphNode Node){
-        var RegionId=Context.Membership.TryGetValue(Node.Id,out var MemberRegionId)?MemberRegionId:default;
+        StableId RegionId;
+        if(Context.Membership.TryGetValue(Node.Id,out var MemberRegionId)){
+            RegionId=MemberRegionId;
+        }else{
+            RegionId=default;
+        }
         var Seen=new HashSet<StableId>();
         while(!RegionId.IsEmpty&&Seen.Add(RegionId)&&Context.RegionById.TryGetValue(RegionId,out var Region)){
             if(Region.Kind==ShaderGraphRegionKind.ForRange&&Context.LoopIterators.TryGetValue(Region.Id,out var Iterator)){
@@ -602,7 +612,13 @@ public static class ShaderGraphEmitter{
         }
         var Builder=new StringBuilder(Name.Length);
         foreach(var Char in Name){
-            Builder.Append(char.IsLetterOrDigit(Char)||Char=='_'?Char:'_');
+            char 選んだ値;
+            if(char.IsLetterOrDigit(Char)||Char=='_'){
+                選んだ値=Char;
+            }else{
+                選んだ値='_';
+            }
+            Builder.Append(選んだ値);
         }
         var Result=Builder.ToString();
         if(Result.Length==0){

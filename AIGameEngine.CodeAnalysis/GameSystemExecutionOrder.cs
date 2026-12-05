@@ -116,7 +116,12 @@ internal static class GameSystemExecutionOrder{
                         System.ClassFullyQualifiedName,Attribute,Name));
                     continue;
                 }
-                var Impossible=Attribute==RunsAfterName?Target.Phase>System.Phase:Target.Phase<System.Phase;
+                bool Impossible;
+                if(Attribute==RunsAfterName){
+                    Impossible=Target.Phase>System.Phase;
+                }else{
+                    Impossible=Target.Phase<System.Phase;
+                }
                 if(Impossible){
                     Diagnostics.Add(Diagnostic.Create(
                         GameSystemDiagnostics.SystemOrderAgainstPhaseOrder,System.DeclarationLocation,

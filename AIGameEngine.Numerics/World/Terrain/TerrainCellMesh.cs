@@ -56,7 +56,12 @@ public sealed record TerrainCellMesh(TerrainCellKey Key,Logical.Vector3 Anchor,V
                 var Across=Local(A,B+1)-Local(A,B-1);
                 var Normal=Vector3.Cross(Across,Along);
                 // 外向き（球は中心から、平面は上）へそろえる。
-                var Outward=Settings.Shape==TerrainShape.Sphere?Positions[Index]+LocalOf(Anchor-Settings.Origin):Vector3.UnitY;
+                Vector3 Outward;
+                if(Settings.Shape==TerrainShape.Sphere){
+                    Outward=Positions[Index]+LocalOf(Anchor-Settings.Origin);
+                }else{
+                    Outward=Vector3.UnitY;
+                }
                 if(Vector3.Dot(Normal,Outward)<0f){Normal=-Normal;}
                 if(Normal.LengthSquared()>0f){
                     Normals[Index]=Vector3.Normalize(Normal);

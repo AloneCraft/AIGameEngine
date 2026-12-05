@@ -189,10 +189,13 @@ internal sealed unsafe class StageGlobalDistanceField:IDisposable{
             this.ClipValid[Level]=true;
         }
         // 前フレームからカメラがワールド上を移動した距離。この分だけ、静止物体のレンダリング空間上の平行移動が逆方向へ移動する。
-        var CameraDelta=this.HasPreviousOrigin
-            ?new Vector3(Settings.OriginVoxel.X-this.PreviousOrigin.X,Settings.OriginVoxel.Y-this.PreviousOrigin.Y,Settings.OriginVoxel.Z-this.PreviousOrigin.Z)*BaseVoxel
-                +(Settings.OriginRemainder-this.PreviousRemainder)
-            :Vector3.Zero;
+        Vector3 CameraDelta;
+        if(this.HasPreviousOrigin){
+            CameraDelta=new Vector3(Settings.OriginVoxel.X-this.PreviousOrigin.X,Settings.OriginVoxel.Y-this.PreviousOrigin.Y,Settings.OriginVoxel.Z-this.PreviousOrigin.Z)*BaseVoxel
+                +(Settings.OriginRemainder-this.PreviousRemainder);
+        }else{
+            CameraDelta=Vector3.Zero;
+        }
         if(this.Objects.Length<ObjectCount){
             Array.Resize(ref this.Objects,Math.Max(ObjectCount,this.Objects.Length*2));
         }
@@ -340,8 +343,20 @@ internal sealed unsafe class StageGlobalDistanceField:IDisposable{
         CommandList->SetComputeRootShaderResourceView(1,this.BrickRing.Address(FrameIndex,this.DummyBuffer));
         CommandList->SetComputeRootShaderResourceView(2,this.BrickObjectRing.Address(FrameIndex,this.DummyBuffer));
         CommandList->SetComputeRootShaderResourceView(3,this.ObjectRing.Address(FrameIndex,this.DummyBuffer));
-        CommandList->SetComputeRootShaderResourceView(4,(this.MeshRecordBuffer!=null?this.MeshRecordBuffer:this.DummyBuffer)->GetGPUVirtualAddress());
-        CommandList->SetComputeRootShaderResourceView(5,(this.MeshDistanceBuffer!=null?this.MeshDistanceBuffer:this.DummyBuffer)->GetGPUVirtualAddress());
+        ID3D12Resource*選んだ値;
+        if(this.MeshRecordBuffer!=null){
+            選んだ値=this.MeshRecordBuffer;
+        }else{
+            選んだ値=this.DummyBuffer;
+        }
+        CommandList->SetComputeRootShaderResourceView(4,選んだ値->GetGPUVirtualAddress());
+        ID3D12Resource*選んだ値2;
+        if(this.MeshDistanceBuffer!=null){
+            選んだ値2=this.MeshDistanceBuffer;
+        }else{
+            選んだ値2=this.DummyBuffer;
+        }
+        CommandList->SetComputeRootShaderResourceView(5,選んだ値2->GetGPUVirtualAddress());
         CommandList->SetComputeRootDescriptorTable(6,new D3D12_GPU_DESCRIPTOR_HANDLE(Start,0,this.DescriptorSize));
         CommandList->SetComputeRootDescriptorTable(7,new D3D12_GPU_DESCRIPTOR_HANDLE(Start,(int)UavSlot,this.DescriptorSize));
         CommandList->SetComputeRootUnorderedAccessView(8,TraceResults);
@@ -412,7 +427,13 @@ internal sealed unsafe class StageGlobalDistanceField:IDisposable{
         var Low=new Vector3(float.MaxValue);
         var High=new Vector3(float.MinValue);
         for(var Corner=0;Corner<8;Corner++){
-            var Point=new Vector3((Corner&1)==0?Minimum.X:Maximum.X,(Corner&2)==0?Minimum.Y:Maximum.Y,(Corner&4)==0?Minimum.Z:Maximum.Z);
+            float 選んだ値3;
+            if((Corner&1)==0){
+                選んだ値3=Minimum.X;
+            }else{
+                選んだ値3=Maximum.X;
+            }
+            var Point=new Vector3(選んだ値3,(Corner&2)==0?Minimum.Y:Maximum.Y,(Corner&4)==0?Minimum.Z:Maximum.Z);
             var Transformed=Vector3.Transform(Point,Matrix);
             Low=Vector3.Min(Low,Transformed);
             High=Vector3.Max(High,Transformed);
@@ -470,7 +491,13 @@ internal sealed unsafe class StageGlobalDistanceField:IDisposable{
         }
         // 使用しないレベルもレベル0を繰り返す形で、すべてのレベルスロットにビューを設定し、SRVテーブルを常に完全な状態にする。
         for(var Level=0;Level<MaximumLevels;Level++){
-            var Resource=this.Levels[Level<Wanted.Count?Level:0];
+            int 選んだ値4;
+            if(Level<Wanted.Count){
+                選んだ値4=Level;
+            }else{
+                選んだ値4=0;
+            }
+            var Resource=this.Levels[選んだ値4];
             D3D12_SHADER_RESOURCE_VIEW_DESC Srv=new(){Format=FieldFormat,ViewDimension=D3D12_SRV_DIMENSION.D3D12_SRV_DIMENSION_TEXTURE3D,Shader4ComponentMapping=(uint)TerraFX.Interop.DirectX.D3D12.D3D12_DEFAULT_SHADER_4_COMPONENT_MAPPING};
             Srv.Texture3D.MipLevels=1;
             this.Device.Device->CreateShaderResourceView(Resource,&Srv,this.CpuHandle(Level));

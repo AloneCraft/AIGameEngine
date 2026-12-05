@@ -274,8 +274,14 @@ internal static class SceneJsonSceneAnalyzer{
         var Type=Compilation.GetTypeByMetadataName(TypeName)??ResolveNestedType(TypeName,Compilation);
         if(Type is null||Type.IsGenericType||Type.TypeKind is not(TypeKind.Struct or TypeKind.Class)
             ||!Type.GetAttributes().Any(static Attribute=>Attribute.AttributeClass?.ToDisplayString()==DataAssetAttributeMetadataName)){
+            object 選んだ値;
+            if(Type is null){
+                選んだ値="no type with this full name is visible to the project";
+            }else{
+                選んだ値="the type is not a non-generic struct or class marked [DataAsset]";
+            }
             Problems.Add(new SceneJsonProblem(SceneJsonDiagnostics.UnknownComponentType,TypeValue.Start,TypeValue.End,TypeName,
-                Type is null?"no type with this full name is visible to the project":"the type is not a non-generic struct or class marked [DataAsset]"));
+                選んだ値));
             return null;
         }
         var Members=Document.Get("members");
@@ -561,7 +567,12 @@ internal static class SceneJsonSceneAnalyzer{
     /// </summary>
     internal static string KeyOf(ISymbol Symbol){
         if(AngleUnitOf(Symbol)is null){return Symbol.Name;}
-        var Type=Symbol is IParameterSymbol{ContainingSymbol:IMethodSymbol Method}?Method.ContainingType:Symbol.ContainingType;
+        INamedTypeSymbol Type;
+        if(Symbol is IParameterSymbol{ContainingSymbol:IMethodSymbol Method}){
+            Type=Method.ContainingType;
+        }else{
+            Type=Symbol.ContainingType;
+        }
         return SceneJsonAngles.KeyFor(Symbol.Name,Key=>IsNameTaken(Type,Key));
     }
     /// <summary>型に同名のメンバーがあるか、public コンストラクターに同名のパラメーターがあるか。</summary>
@@ -638,7 +649,13 @@ internal static class SceneJsonSceneAnalyzer{
         // 回転数の角度をメンバーの単位に変換すると、float で表せる値でもその単位では表せないことがある（度数への変換で1e37回転など）。
         // 無限大をリテラルとして書式化すると例外になり、アナライザー全体とジェネレーターが失敗していた（CS8785）。
         if(Type.SpecialType!=SpecialType.System_Double&&SceneTypePredicates.ToFullyQualifiedName(Type)!="global::AIGameEngine.Numerics.LogicalScalar"&&Unit is not null&&Angles.Turns&&NumberIn(Value,Angles,Unit)is{}Converted&&(float.IsInfinity(Converted)||float.IsNaN(Converted))){
-            return Mismatch($"the angle is beyond the range of float in {(Unit==SceneAngleUnit.Radians?"radians":"degrees")}");
+            string 選んだ値2;
+            if(Unit==SceneAngleUnit.Radians){
+                選んだ値2="radians";
+            }else{
+                選んだ値2="degrees";
+            }
+            return Mismatch($"the angle is beyond the range of float in {選んだ値2}");
         }
         if(Value.Kind==SceneJsonKind.Number&&SceneTypePredicates.ToFullyQualifiedName(Type)=="global::AIGameEngine.Numerics.LogicalScalar"){
             if(Unit is{}FixedUnit){
@@ -693,7 +710,12 @@ internal static class SceneJsonSceneAnalyzer{
             return AngleText(Value,Angles,Unit)+"f";
         }
         if(Value.Kind==SceneJsonKind.Array){
-            var Element=Type is IArrayTypeSymbol Array?Array.ElementType:ElementTypeOf(Type,Compilation);
+            ITypeSymbol?Element;
+            if(Type is IArrayTypeSymbol Array){
+                Element=Array.ElementType;
+            }else{
+                Element=ElementTypeOf(Type,Compilation);
+            }
             if(Element is null){return Mismatch("an array needs an array or collection member");}
             // 出力する配列生成式またはコレクション式はコンパイル必須。エラーを生成ファイルへ持ち込まない。
             if(Type is IArrayTypeSymbol{Rank:>1}){return Mismatch("a multidimensional array cannot be written in scene JSON; use an array of arrays");}
@@ -814,7 +836,13 @@ internal static class SceneJsonSceneAnalyzer{
     private static string RealLiteral(string Text,SceneJsonValue Value,string Suffix,Func<string,string>Mismatch){
         if(Value.Kind!=SceneJsonKind.Number){return Mismatch("expected a number");}
         if(SyntaxFactory.ParseToken(Text.TrimStart('-')+Suffix).ContainsDiagnostics){
-            return Mismatch("the number is beyond the range of "+(Suffix=="m"?"decimal":"double"));
+            string 選んだ値3;
+            if(Suffix=="m"){
+                選んだ値3="decimal";
+            }else{
+                選んだ値3="double";
+            }
+            return Mismatch("the number is beyond the range of "+選んだ値3);
         }
         return Text+Suffix;
     }
@@ -828,9 +856,13 @@ internal static class SceneJsonSceneAnalyzer{
         }else{
             // ulong の範囲を超える数字だけのテキストは、どちらの解析でも失敗する。整数がないのではなく範囲外。
             var Digits=Value.Text!.TrimStart('-');
-            return Mismatch(Digits.Length>0&&Digits.All(static Digit=>Digit>='0'&&Digit<='9')
-                ?"the integer is out of range"
-                :"expected an integer without a fraction or exponent");
+            string 選んだ値4;
+            if(Digits.Length>0&&Digits.All(static Digit=>Digit>='0'&&Digit<='9')){
+                選んだ値4="the integer is out of range";
+            }else{
+                選んだ値4="expected an integer without a fraction or exponent";
+            }
+            return Mismatch(選んだ値4);
         }
         if(!InRange){return Mismatch("the integer is out of range");}
         // 負のリテラルへキャストするときは括弧が必要。(short)(-5) が正しく、(short)-5 ではない。
@@ -863,7 +895,12 @@ internal static class SceneJsonSceneAnalyzer{
     /// CS0436）。Scene 自身の生成ファイル（<c>{FullName}.Scene.g.cs</c>。アナライザーまたはエディターから見えるコンパイル内のもの）は競合しない。
     /// </summary>
     private static string?ClassNameConflict(string?Namespace,string ClassName,Compilation Compilation){
-        var FullName=Namespace is null?ClassName:Namespace+"."+ClassName;
+        string FullName;
+        if(Namespace is null){
+            FullName=ClassName;
+        }else{
+            FullName=Namespace+"."+ClassName;
+        }
         foreach(var Type in Compilation.GetTypesByMetadataName(FullName)){
             var Declarations=Type.DeclaringSyntaxReferences.Where(static Reference=>
                 !Reference.SyntaxTree.FilePath.EndsWith(".Scene.g.cs",StringComparison.OrdinalIgnoreCase)).ToArray();

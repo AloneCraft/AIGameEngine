@@ -141,7 +141,12 @@ public sealed class RawRasterSource:IRasterSource{
             if(Last.EndsWith("<BYTES>",StringComparison.OrdinalIgnoreCase)){
                 Header=long.Parse(Last[..^7].Trim(),CultureInfo.InvariantCulture)-1;
             }else if(long.TryParse(Last,NumberStyles.Integer,CultureInfo.InvariantCulture,out var Record)&&Parts.Length==1){
-                var RecordBytes=AttachedRecordBytes>0?AttachedRecordBytes:Integer(Values,"RECORD_BYTES",0);
+                long RecordBytes;
+                if(AttachedRecordBytes>0){
+                    RecordBytes=AttachedRecordBytes;
+                }else{
+                    RecordBytes=Integer(Values,"RECORD_BYTES",0);
+                }
                 Header=(Record-1)*RecordBytes;
             }
         }
@@ -162,7 +167,12 @@ public sealed class RawRasterSource:IRasterSource{
         var Text=Encoding.ASCII.GetString(Head);
         if(!Text.StartsWith("PDS_VERSION_ID",StringComparison.Ordinal)&&!Text.StartsWith("ODL_VERSION_ID",StringComparison.Ordinal)){return null;}
         var End=Text.IndexOf("\nEND",StringComparison.Ordinal);
-        var Label=End>0?Text[..End]:Text;
+        string Label;
+        if(End>0){
+            Label=Text[..End];
+        }else{
+            Label=Text;
+        }
         foreach(var Line in Label.Split('\n')){
             var Parts=Line.Split('=');
             if(Parts.Length==2&&Parts[0].Trim().Equals("RECORD_BYTES",StringComparison.OrdinalIgnoreCase)){_=long.TryParse(Parts[1].Trim(),NumberStyles.Integer,CultureInfo.InvariantCulture,out RecordBytes);}
@@ -222,7 +232,12 @@ public sealed class TiffRasterSource:IRasterSource{
             var Magic=this.U16(Head[2..]);
             var Big=Magic==43;
             if(Magic!=42&&!Big){throw new InvalidDataException($"'{Path}' is not a TIFF file.");}
-            var Directory=Big?(long)this.U64(Head[8..]):this.U32(Head[4..]);
+            long Directory;
+            if(Big){
+                Directory=(long)this.U64(Head[8..]);
+            }else{
+                Directory=this.U32(Head[4..]);
+            }
             var Tags=this.ReadDirectory(Directory,Big);
             long Tag(int Id,long Default=-1){
                 if(Tags.TryGetValue(Id,out var Values)&&Values.Length>0){
@@ -264,8 +279,20 @@ public sealed class TiffRasterSource:IRasterSource{
             }else{
                 this.ChunkHeight=checked((int)Math.Min(Tag(278,this.Height),this.Height));
             }
-            this.ChunkOffsets=Tags[this.Tiled?324:273];
-            this.ChunkBytes=Tags[this.Tiled?325:279];
+            int 選んだ値;
+            if(this.Tiled){
+                選んだ値=324;
+            }else{
+                選んだ値=273;
+            }
+            this.ChunkOffsets=Tags[選んだ値];
+            int 選んだ値2;
+            if(this.Tiled){
+                選んだ値2=325;
+            }else{
+                選んだ値2=279;
+            }
+            this.ChunkBytes=Tags[選んだ値2];
             if(this.NoDataText is{}NoDataText&&float.TryParse(NoDataText,NumberStyles.Float,CultureInfo.InvariantCulture,out var NoDataValue)){this.NoData=NoDataValue*Scale+Offset;}
         }catch{
             this.Stream.Dispose();
@@ -286,8 +313,18 @@ public sealed class TiffRasterSource:IRasterSource{
     public void ReadRows(int Row,int Rows,Span<float>Destination){
         ArgumentOutOfRangeException.ThrowIfNegative(Row);
         ArgumentOutOfRangeException.ThrowIfGreaterThan(Row+Rows,this.Height);
-        var Planes=this.Planar?this.Channels:1;
-        var Interleaved=this.Planar?1:this.Channels;
+        int Planes;
+        if(this.Planar){
+            Planes=this.Channels;
+        }else{
+            Planes=1;
+        }
+        int Interleaved;
+        if(this.Planar){
+            Interleaved=1;
+        }else{
+            Interleaved=this.Channels;
+        }
         for(var Y=Row;Y<Row+Rows;Y++){
             var ChunkRow=Y/this.ChunkHeight;
             var InChunk=Y%this.ChunkHeight;
@@ -312,7 +349,12 @@ public sealed class TiffRasterSource:IRasterSource{
     /// <summary>塊を読んで伸ばし、予測を戻す（塊は帯かタイル。最後に読んだ塊を覚えておく）。</summary>
     private byte[]LoadChunk(int Index){
         if(Index==this.CachedChunk){return this.Chunk;}
-        var Interleaved=this.Planar?1:this.Channels;
+        int Interleaved;
+        if(this.Planar){
+            Interleaved=1;
+        }else{
+            Interleaved=this.Channels;
+        }
         var Expected=this.ChunkWidth*this.ChunkHeight*Interleaved*this.SampleBytes;
         var Raw=new byte[this.ChunkBytes[Index]];
         this.Stream.Position=this.ChunkOffsets[Index];
@@ -368,24 +410,61 @@ public sealed class TiffRasterSource:IRasterSource{
         var Result=new Dictionary<int,long[]>();
         this.Stream.Position=Offset;
         Span<byte>Count=stackalloc byte[8];
-        this.Stream.ReadExactly(Count[..(Big?8:2)]);
-        var Entries=Big?(long)this.U64(Count):this.U16(Count);
-        var EntryBytes=Big?20:12;
+        Index 選んだ値3;
+        if(Big){
+            選んだ値3=8;
+        }else{
+            選んだ値3=2;
+        }
+        this.Stream.ReadExactly(Count[..選んだ値3]);
+        long Entries;
+        if(Big){
+            Entries=(long)this.U64(Count);
+        }else{
+            Entries=this.U16(Count);
+        }
+        int EntryBytes;
+        if(Big){
+            EntryBytes=20;
+        }else{
+            EntryBytes=12;
+        }
         var Table=new byte[Entries*EntryBytes];
         this.Stream.ReadExactly(Table);
         for(var Entry=0;Entry<Entries;Entry++){
             var At=Table.AsSpan(Entry*EntryBytes,EntryBytes);
             int Tag=this.U16(At);
             int Type=this.U16(At[2..]);
-            var Values=Big?(long)this.U64(At[4..]):this.U32(At[4..]);
+            long Values;
+            if(Big){
+                Values=(long)this.U64(At[4..]);
+            }else{
+                Values=this.U32(At[4..]);
+            }
             var Size=Type switch{1 or 2 or 6 or 7=>1,3 or 8=>2,4 or 9 or 11 or 13=>4,_=>8};
-            var Inline=Big?8:4;
+            int Inline;
+            if(Big){
+                Inline=8;
+            }else{
+                Inline=4;
+            }
             var Bytes=checked((int)(Values*Size));
             byte[]Data;
             if(Bytes<=Inline){
-                Data=At.Slice(Big?12:8,Bytes).ToArray();
+                int 選んだ値4;
+                if(Big){
+                    選んだ値4=12;
+                }else{
+                    選んだ値4=8;
+                }
+                Data=At.Slice(選んだ値4,Bytes).ToArray();
             }else{
-                var Where=Big?(long)this.U64(At[12..]):this.U32(At[8..]);
+                long Where;
+                if(Big){
+                    Where=(long)this.U64(At[12..]);
+                }else{
+                    Where=this.U32(At[8..]);
+                }
                 var Back=this.Stream.Position;
                 this.Stream.Position=Where;
                 Data=new byte[Bytes];

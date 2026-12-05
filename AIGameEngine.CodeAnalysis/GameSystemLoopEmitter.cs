@@ -232,9 +232,13 @@ internal static class GameSystemLoopEmitter{
         Lines.Add("    }");
         Lines.Add($"    internal static void Run({BuildRunParameterList(Contexts)}) {{");
         Lines.Add("        GeneratedSystemSet Systems = default;");
-        Lines.Add(HasEngineHost
-            ?"        var Scheduler = EngineHost.FixedTicks;"
-            :"        var Scheduler = new global::AIGameEngine.Engine.Core.FixedTickScheduler();");
+        string 選んだ値;
+        if(HasEngineHost){
+            選んだ値="        var Scheduler = EngineHost.FixedTicks;";
+        }else{
+            選んだ値="        var Scheduler = new global::AIGameEngine.Engine.Core.FixedTickScheduler();";
+        }
+        Lines.Add(選んだ値);
         Lines.Add("        try {");
         Lines.Add($"            RunUntilStopped(ref State, ref Systems, ref Scheduler{BuildContextArgumentSuffix(Contexts)});");
         Lines.Add("        } finally {");
@@ -286,17 +290,25 @@ internal static class GameSystemLoopEmitter{
                 Lines.Add($"            while (Systems.{QueueField} is {{ }} {Read.ParameterName}Queue && Systems.{IndexField} < {Read.ParameterName}Queue.Count) {{");
                 Lines.Add("                if (!State.Enabled) return;");
                 Lines.Add($"                var {Read.ParameterName}Value = {Read.ParameterName}Queue[Systems.{IndexField}++];");
-                Lines.Add(Method.ReturnsBool
-                    ?$"                _ = Systems.{Binding.VariableName}.Update({BuildCallArguments(Method,null,ContextNameByFqn,FieldNameByComponentFqn,Plan)});"
-                    :$"                Systems.{Binding.VariableName}.Update({BuildCallArguments(Method,null,ContextNameByFqn,FieldNameByComponentFqn,Plan)});");
+                string 選んだ値2;
+                if(Method.ReturnsBool){
+                    選んだ値2=$"                _ = Systems.{Binding.VariableName}.Update({BuildCallArguments(Method,null,ContextNameByFqn,FieldNameByComponentFqn,Plan)});";
+                }else{
+                    選んだ値2=$"                Systems.{Binding.VariableName}.Update({BuildCallArguments(Method,null,ContextNameByFqn,FieldNameByComponentFqn,Plan)});";
+                }
+                Lines.Add(選んだ値2);
                 Lines.Add("            }");
                 continue;
             }
             if(Binding.System.IsWorldSystem&&Method.Components.Length==0){
                 Lines.Add("            if (!State.Enabled) return;");
-                Lines.Add(Method.ReturnsBool
-                    ?$"            if (!Systems.{Binding.VariableName}.Update({BuildCallArguments(Method,null,ContextNameByFqn,FieldNameByComponentFqn,Plan)})) return;"
-                    :$"            Systems.{Binding.VariableName}.Update({BuildCallArguments(Method,null,ContextNameByFqn,FieldNameByComponentFqn,Plan)});");
+                string 選んだ値3;
+                if(Method.ReturnsBool){
+                    選んだ値3=$"            if (!Systems.{Binding.VariableName}.Update({BuildCallArguments(Method,null,ContextNameByFqn,FieldNameByComponentFqn,Plan)})) return;";
+                }else{
+                    選んだ値3=$"            Systems.{Binding.VariableName}.Update({BuildCallArguments(Method,null,ContextNameByFqn,FieldNameByComponentFqn,Plan)});";
+                }
+                Lines.Add(選んだ値3);
                 continue;
             }
             var MethodMask=ComponentMask.Build(Method.Components.Select(Component=>ComponentIndexByType[Component.TypeFullyQualifiedName]),Registry.MaskWordCount);
@@ -313,9 +325,13 @@ internal static class GameSystemLoopEmitter{
                     Lines.Add($"                State.World.{Archetype.Name}.Mark{FieldNameByComponentFqn[Component.TypeFullyQualifiedName]}ChangedUnchecked(Index, Version);");
                 }
                 // ADR-0072：Entity System の結果は何も変えない（ループの最後のステートメント）。そのため bool は破棄する。
-                Lines.Add(Method.ReturnsBool
-                    ?$"                _ = Systems.{Binding.VariableName}.Update({BuildCallArguments(Method,Archetype,ContextNameByFqn,FieldNameByComponentFqn,Plan)});"
-                    :$"                Systems.{Binding.VariableName}.Update({BuildCallArguments(Method,Archetype,ContextNameByFqn,FieldNameByComponentFqn,Plan)});");
+                string 選んだ値4;
+                if(Method.ReturnsBool){
+                    選んだ値4=$"                _ = Systems.{Binding.VariableName}.Update({BuildCallArguments(Method,Archetype,ContextNameByFqn,FieldNameByComponentFqn,Plan)});";
+                }else{
+                    選んだ値4=$"                Systems.{Binding.VariableName}.Update({BuildCallArguments(Method,Archetype,ContextNameByFqn,FieldNameByComponentFqn,Plan)});";
+                }
+                Lines.Add(選んだ値4);
                 Lines.Add("            }");
             }
         }
@@ -363,11 +379,23 @@ internal static class GameSystemLoopEmitter{
                     break;
                 case GameSystemParameterRole.Component:
                     GameSystemComponentParameterModel Component=Method.Components[Slot.Index];
-                    Arguments.Add($"{(Component.IsReadOnly?"in ":"ref ")}State.World.{Archetype!.Value.Name}.Get{FieldNameByComponentFqn[Component.TypeFullyQualifiedName]}RefUnchecked(Index)");
+                    string 選んだ値5;
+                    if(Component.IsReadOnly){
+                        選んだ値5="in ";
+                    }else{
+                        選んだ値5="ref ";
+                    }
+                    Arguments.Add($"{選んだ値5}State.World.{Archetype!.Value.Name}.Get{FieldNameByComponentFqn[Component.TypeFullyQualifiedName]}RefUnchecked(Index)");
                     break;
                 case GameSystemParameterRole.Context:
                     GameSystemContextParameterModel Context=Method.Contexts[Slot.Index];
-                    Arguments.Add($"{(Context.IsReferenceType?string.Empty:"in ")}{ContextNameByFqn[Context.TypeFullyQualifiedName]}");
+                    string 選んだ値6;
+                    if(Context.IsReferenceType){
+                        選んだ値6=string.Empty;
+                    }else{
+                        選んだ値6="in ";
+                    }
+                    Arguments.Add($"{選んだ値6}{ContextNameByFqn[Context.TypeFullyQualifiedName]}");
                     break;
                 case GameSystemParameterRole.State:
                     Arguments.Add("ref State");

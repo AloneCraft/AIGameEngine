@@ -40,7 +40,12 @@ public static partial class SceneEditing{
         foreach(var(Node,Parent)in Walk(Scene["root"]!.AsObject())){
             if((string?)Node["id"]is not{Length:>0}Id){continue;}
             var Name=(string?)Node["name"];
-            var Label=string.IsNullOrWhiteSpace(Name)?Id:Name;
+            string Label;
+            if(string.IsNullOrWhiteSpace(Name)){
+                Label=Id;
+            }else{
+                Label=Name;
+            }
             if(Parent!=null&&Paths.TryGetValue(Parent,out var ParentPath)){Label=ParentPath+" / "+Label;}
             Paths.TryAdd(Id,Label);
             var Shape=PhysicsEndpoint(Node);

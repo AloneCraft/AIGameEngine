@@ -17,7 +17,13 @@ public struct WideFixedInteger:IComparable<WideFixedInteger>{
         if(Bytes.Length is not(8 or 16 or 24)){throw new ArgumentException("A fixed storage width is required.",nameof(Bytes));}
         WideFixedInteger Value=default;
         Span<ulong>Words=Value.Words;
-        Words.Fill((Bytes[^1]&128)==0?0UL:ulong.MaxValue);
+        ulong 選んだ値;
+        if((Bytes[^1]&128)==0){
+            選んだ値=0UL;
+        }else{
+            選んだ値=ulong.MaxValue;
+        }
+        Words.Fill(選んだ値);
         for(int Index=0;Index<Bytes.Length/8;Index++){
             Words[Index]=BinaryPrimitives.ReadUInt64LittleEndian(Bytes[(Index*8)..]);
         }
@@ -27,7 +33,12 @@ public struct WideFixedInteger:IComparable<WideFixedInteger>{
         if(Bytes.Length is not(8 or 16 or 24)){return false;}
         ReadOnlySpan<ulong>Source=this.Words;
         var Count=Bytes.Length/8;
-        var Sign=unchecked((long)Source[Count-1])<0?ulong.MaxValue:0UL;
+        ulong Sign;
+        if(unchecked((long)Source[Count-1])<0){
+            Sign=ulong.MaxValue;
+        }else{
+            Sign=0UL;
+        }
         for(int Index=Count;Index<Source.Length;Index++){
             if(Source[Index]!=Sign){return false;}
         }
@@ -46,7 +57,12 @@ public struct WideFixedInteger:IComparable<WideFixedInteger>{
     [AIGameEngine.Contracts.ExternalNumericAdapter]
     internal readonly bool TryToSingle(int FractionBits,out float Result){
         ReadOnlySpan<ulong>Source=this.Words;
-        var Sign=unchecked((long)Source[3])<0?ulong.MaxValue:0UL;
+        ulong Sign;
+        if(unchecked((long)Source[3])<0){
+            Sign=ulong.MaxValue;
+        }else{
+            Sign=0UL;
+        }
         if(Source[4..].ContainsAnyExcept(Sign)){Result=default;return false;}
         return FixedArithmetic.TryToSingle(Source[..4],FractionBits,out Result);
     }

@@ -107,9 +107,13 @@ internal static class GeneratedEditorPreviewBridgeEmitter{
             Lines.Add("        }");
         }
         Lines.Add("    }");
-        Lines.Add(HasSpatialIndex
-            ?"    internal static global::System.Guid EditorSpatialWorldId() => Initialized ? PreviewState.World.GlobalSpatialDebugWorldId : global::System.Guid.Empty;"
-            :"    internal static global::System.Guid EditorSpatialWorldId() => global::System.Guid.Empty;");
+        string 選んだ値;
+        if(HasSpatialIndex){
+            選んだ値="    internal static global::System.Guid EditorSpatialWorldId() => Initialized ? PreviewState.World.GlobalSpatialDebugWorldId : global::System.Guid.Empty;";
+        }else{
+            選んだ値="    internal static global::System.Guid EditorSpatialWorldId() => global::System.Guid.Empty;";
+        }
+        Lines.Add(選んだ値);
         Lines.Add("    internal static void TickOnChange() {");
         Lines.Add("        if (!Initialized || !PreviewState.Enabled) return;");
         if(HasEditorSystems){

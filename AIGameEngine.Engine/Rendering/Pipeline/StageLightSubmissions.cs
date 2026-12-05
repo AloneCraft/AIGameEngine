@@ -315,7 +315,13 @@ public sealed class StageLightSubmissions{
         for(int LocalIndex=0;LocalIndex<this.LocalLightCount;LocalIndex++){
             var Submission=this.Locals[Ranked[LocalIndex].Index];
             this.SelectedLocalsStorage.Add(Submission);
-            this.SelectedLocalTilesStorage.Add(StageLightPlanner.TryGetTileRange(Submission.Position,Submission.Range,ViewProjection,Width,Height,TileCountX,TileCountY,TileSizePixels,out var Tiles)?Tiles:null);
+            StageTileRange?選んだ値;
+            if(StageLightPlanner.TryGetTileRange(Submission.Position,Submission.Range,ViewProjection,Width,Height,TileCountX,TileCountY,TileSizePixels,out var Tiles)){
+                選んだ値=Tiles;
+            }else{
+                選んだ値=null;
+            }
+            this.SelectedLocalTilesStorage.Add(選んだ値);
         }
     }
     /// <summary>

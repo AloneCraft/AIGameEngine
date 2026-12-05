@@ -106,8 +106,14 @@ public sealed unsafe partial class StageRenderer{
     }
     private void WriteMaterialTextureView(int Index){
         var(Resource,Srgb)=this.MaterialTextureViews[Index];
+        DXGI_FORMAT 選んだ値;
+        if(Srgb){
+            選んだ値=MaterialColorTextureViewFormat;
+        }else{
+            選んだ値=MaterialTextureFormat;
+        }
         D3D12_SHADER_RESOURCE_VIEW_DESC Desc=new(){
-            Format=Srgb?MaterialColorTextureViewFormat:MaterialTextureFormat,
+            Format=選んだ値,
             ViewDimension=D3D12_SRV_DIMENSION_TEXTURE2D,
             Shader4ComponentMapping=(uint)TerraFX.Interop.DirectX.D3D12.D3D12_DEFAULT_SHADER_4_COMPONENT_MAPPING,
         };

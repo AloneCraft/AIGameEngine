@@ -38,7 +38,12 @@ public sealed class ModelAssetBundle:IDisposable,IAsyncDisposable{
         var IndexPath=Path.Combine(Root,"content-index.json");
         if(new FileInfo(IndexPath).Length>16*1024*1024){throw new InvalidDataException("Model content index exceeds its bound.");}
         CancellationToken.ThrowIfCancellationRequested();
-        var IndexBytes=OperatingSystem.IsBrowser()?File.ReadAllBytes(IndexPath):await File.ReadAllBytesAsync(IndexPath,CancellationToken).ConfigureAwait(false);
+        byte[]IndexBytes;
+        if(OperatingSystem.IsBrowser()){
+            IndexBytes=File.ReadAllBytes(IndexPath);
+        }else{
+            IndexBytes=await File.ReadAllBytesAsync(IndexPath,CancellationToken).ConfigureAwait(false);
+        }
         return ModelContentIndex.Read(IndexBytes);
     }
     private static async Task<ModelAssetBundle>OpenCoreAsync(string ContentDirectory,string SourceUri,bool Portable,

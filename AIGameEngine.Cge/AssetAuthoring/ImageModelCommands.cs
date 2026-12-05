@@ -25,7 +25,12 @@ internal static class ImageModelCommands{
                 }
             }
             if(Args[0]=="image"){
-                var Settings=Args.Length==5?JsonSerializer.Deserialize<ImageImportSettings>(File.ReadAllBytes(Args[4])):null;
+                ImageImportSettings?Settings;
+                if(Args.Length==5){
+                    Settings=JsonSerializer.Deserialize<ImageImportSettings>(File.ReadAllBytes(Args[4]));
+                }else{
+                    Settings=null;
+                }
                 var Snapshot=AssetAuthoringService.Execute(new(){RequestId=Guid.NewGuid(),RepositoryRoot=Root,SourcePath=Source});
                 var Command=Args[1]switch{"inspect"=>1,"register"=>4,"import"=>3,"apply"=>2,_=>throw new ArgumentException("Unknown image command.")};
                 var Result=ImageOutputCompiler.Execute(new(){RequestId=Guid.NewGuid(),Root=Root,SourcePath=Source,ImageCommand=Command,Settings=Settings,ExpectedMetadataHash=Snapshot.MetadataSha256});

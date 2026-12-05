@@ -121,7 +121,12 @@ public sealed class TerrainStreaming:IDisposable{
             State.HeightLevel=Settings.HeightLevel;
             this.Release(State);
             if(Settings.HeightTiles.Length>0){
-                var Path=System.IO.Path.IsPathRooted(Settings.HeightTiles)?Settings.HeightTiles:System.IO.Path.Combine(AppContext.BaseDirectory,Settings.HeightTiles);
+                string Path;
+                if(System.IO.Path.IsPathRooted(Settings.HeightTiles)){
+                    Path=Settings.HeightTiles;
+                }else{
+                    Path=System.IO.Path.Combine(AppContext.BaseDirectory,Settings.HeightTiles);
+                }
                 if(!File.Exists(Path)){
                     Runtime.Failure=TerrainFailure.HeightTilesMissing;
                     return;
@@ -145,7 +150,12 @@ public sealed class TerrainStreaming:IDisposable{
             State.Atlas=null;
             this.Release(State);
             if(Settings.VirtualTexture&&Settings.ColorTiles.Length>0){
-                var ColorPath=System.IO.Path.IsPathRooted(Settings.ColorTiles)?Settings.ColorTiles:System.IO.Path.Combine(AppContext.BaseDirectory,Settings.ColorTiles);
+                string ColorPath;
+                if(System.IO.Path.IsPathRooted(Settings.ColorTiles)){
+                    ColorPath=Settings.ColorTiles;
+                }else{
+                    ColorPath=System.IO.Path.Combine(AppContext.BaseDirectory,Settings.ColorTiles);
+                }
                 if(!File.Exists(ColorPath)){
                     Runtime.Failure=TerrainFailure.HeightTilesMissing;
                     return;
@@ -257,7 +267,12 @@ public sealed class TerrainStreaming:IDisposable{
     private static Vector4[]Tangents(Vector3[]Normals){
         var Result=new Vector4[Normals.Length];
         for(var Index=0;Index<Normals.Length;Index++){
-            var Side=MathF.Abs(Normals[Index].Y)<0.99f?Vector3.UnitY:Vector3.UnitX;
+            Vector3 Side;
+            if(MathF.Abs(Normals[Index].Y)<0.99f){
+                Side=Vector3.UnitY;
+            }else{
+                Side=Vector3.UnitX;
+            }
             Result[Index]=new Vector4(Vector3.Normalize(Vector3.Cross(Side,Normals[Index])),1f);
         }
         return Result;

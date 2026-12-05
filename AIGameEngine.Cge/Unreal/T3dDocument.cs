@@ -18,7 +18,13 @@ public sealed class T3dDocument{
             if(Line.StartsWith("Begin Object ",StringComparison.Ordinal)){
                 var Header=ParseHeader(Line);
                 if(!Document.ByPath.TryGetValue(Header.Path,out var Object)){
-                    Object=new T3dObject(Header.Name,Header.Path,Stack.Count>0?Stack.Peek():null);
+                    T3dObject?選んだ値;
+                    if(Stack.Count>0){
+                        選んだ値=Stack.Peek();
+                    }else{
+                        選んだ値=null;
+                    }
+                    Object=new T3dObject(Header.Name,Header.Path,選んだ値);
                     Document.ByPath.Add(Header.Path,Object);
                     if(Object.Parent is null){
                         Document.RootList.Add(Object);

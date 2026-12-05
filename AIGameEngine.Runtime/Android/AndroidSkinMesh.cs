@@ -38,7 +38,12 @@ internal sealed class AndroidSkinMesh(AndroidIndexedMesh BindMesh,StageSkinCreat
             Minimum=Vector3.Min(Minimum,Point);
             Maximum=Vector3.Max(Maximum,Point);
         }
-        var Bounds=Input.Length==0?default:new DirectionalShadowProjection.MeshBounds((Minimum+Maximum)*.5f,(Maximum-Minimum)*.5f);
+        DirectionalShadowProjection.MeshBounds Bounds;
+        if(Input.Length==0){
+            Bounds=default;
+        }else{
+            Bounds=new DirectionalShadowProjection.MeshBounds((Minimum+Maximum)*.5f,(Maximum-Minimum)*.5f);
+        }
         return new(Output,BindMesh.Indices16,BindMesh.Indices32,Bounds);
     }
     internal sealed class Pose(AndroidSkinMesh Source,Matrix4x4[]Palette,uint Revision){

@@ -59,7 +59,12 @@ internal static class ImportWorker{
         }catch(OperationCanceledException){
             AddDiagnostic(Diagnostics,new(ImportSeverity.Error,"IMP802","cge.worker@1",ImportPhase.Worker,"Import cancelled.",new(RequestPath)));
         }catch(Exception Error)when(Error is not OutOfMemoryException){
-            var Code=Error.Message.StartsWith("IMP",StringComparison.Ordinal)&&Error.Message.Length>=6&&Error.Message.AsSpan(3,3).ToArray().All(char.IsAsciiDigit)?Error.Message[..6]:"IMP801";
+            string Code;
+            if(Error.Message.StartsWith("IMP",StringComparison.Ordinal)&&Error.Message.Length>=6&&Error.Message.AsSpan(3,3).ToArray().All(char.IsAsciiDigit)){
+                Code=Error.Message[..6];
+            }else{
+                Code="IMP801";
+            }
             AddDiagnostic(Diagnostics,new(ImportSeverity.Error,Code,"cge.worker@1",ImportPhase.Worker,Error.Message,new(RequestPath)));
         }
         var Result=new ImportWorkerResult(OutputPath is not null,OutputPath,Context is null?[]:[..Context.ReadSet.Order(StringComparer.Ordinal)],[..Diagnostics.Take(256)]);
@@ -105,7 +110,13 @@ internal sealed class ImportFileContext:IImportContext{
     public IReadOnlyList<ExporterProfile>ExporterProfiles=>[];
     public void Report(ImportDiagnostic Diagnostic)=>ImportWorker.AddDiagnostic(this.Diagnostics,Diagnostic);
     internal string Resolve(string ProjectRelativePath){
-        var Full=Path.GetFullPath(Path.IsPathRooted(ProjectRelativePath)?ProjectRelativePath:Path.Combine(this.Root,ProjectRelativePath));
+        string 選んだ値;
+        if(Path.IsPathRooted(ProjectRelativePath)){
+            選んだ値=ProjectRelativePath;
+        }else{
+            選んだ値=Path.Combine(this.Root,ProjectRelativePath);
+        }
+        var Full=Path.GetFullPath(選んだ値);
         var Prefix=this.Root.TrimEnd(Path.DirectorySeparatorChar)+Path.DirectorySeparatorChar;
         if(!Full.StartsWith(Prefix,StringComparison.OrdinalIgnoreCase)){throw new InvalidDataException("IMP006: input escapes project directory.");}
         EnsureNoReparse(Full);

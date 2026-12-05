@@ -119,7 +119,12 @@ internal readonly struct PluginVersion:IComparable<PluginVersion>{
         Version=default;
         if(string.IsNullOrEmpty(Text)){return false;}
         var Separator=Text!.IndexOf('-');
-        var Core=Separator<0?Text:Text.Substring(0,Separator);
+        string Core;
+        if(Separator<0){
+            Core=Text;
+        }else{
+            Core=Text.Substring(0,Separator);
+        }
         string?Prerelease=null;
         if(Separator>=0){
             Prerelease=Text.Substring(Separator+1);
@@ -198,11 +203,22 @@ internal sealed class PluginVersionRange{
         if(string.IsNullOrWhiteSpace(Text)){return false;}
         var Constraints=ImmutableArray.CreateBuilder<(string,PluginVersion)>();
         foreach(var Part in Text!.Split([' '],StringSplitOptions.RemoveEmptyEntries)){
-            var Operator=Part.StartsWith(">=",StringComparison.Ordinal)||Part.StartsWith("<=",StringComparison.Ordinal)?Part.Substring(0,2)
-                :Part.StartsWith(">",StringComparison.Ordinal)||Part.StartsWith("<",StringComparison.Ordinal)||Part.StartsWith("=",StringComparison.Ordinal)?Part.Substring(0,1)
-                :string.Empty;
+            string Operator;
+            if(Part.StartsWith(">=",StringComparison.Ordinal)||Part.StartsWith("<=",StringComparison.Ordinal)){
+                Operator=Part.Substring(0,2);
+            }else if(Part.StartsWith(">",StringComparison.Ordinal)||Part.StartsWith("<",StringComparison.Ordinal)||Part.StartsWith("=",StringComparison.Ordinal)){
+                Operator=Part.Substring(0,1);
+            }else{
+                Operator=string.Empty;
+            }
             if(!PluginVersion.TryParse(Part.Substring(Operator.Length),out var Version)){return false;}
-            Constraints.Add((Operator.Length==0?"=":Operator,Version));
+            string 選んだ値;
+            if(Operator.Length==0){
+                選んだ値="=";
+            }else{
+                選んだ値=Operator;
+            }
+            Constraints.Add((選んだ値,Version));
         }
         Range=new PluginVersionRange(Constraints.ToImmutable());
         return true;

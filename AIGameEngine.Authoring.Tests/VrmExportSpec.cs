@@ -128,7 +128,13 @@ public sealed class VrmExportSpec{
             var Content=ReadGlbJson(Snapshot);
             Assert.Equal((int)HumanoidBone.Hips,(int?)Content["extras"]?[HumanoidBones.UnityGltfExtras]?["humanoid"]?["humanBones"]?["hips"]?["node"]);
             Assert.Equal("joint_custom_0",(string?)Content["nodes"]![0]!["name"]);
-            Assert.Equal(SeparateClothingSkin?2:1,Content["skins"]!.AsArray().Count);
+            int 選んだ値;
+            if(SeparateClothingSkin){
+                選んだ値=2;
+            }else{
+                選んだ値=1;
+            }
+            Assert.Equal(選んだ値,Content["skins"]!.AsArray().Count);
             var Before=File.ReadAllBytes(Snapshot);
             Mapping[0]!["boneName"]="Renamed without updating model";
             File.WriteAllText(Companion,Description.ToJsonString());

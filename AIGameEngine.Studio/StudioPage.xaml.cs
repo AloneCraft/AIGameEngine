@@ -252,8 +252,21 @@ public sealed partial class StudioPage:Page{
         this.FlushInspector();
         var Original=this.Current.Text;
         var Break=Original.IndexOfAny(['\r','\n']);
-        var Eol=Break<0?"\n":Original.AsSpan(Break).StartsWith("\r\n")?"\r\n":Original[Break].ToString();
-        var Saved=this.Workspace.Save(this.Game,this.Current.Path,this.HasChanges?this.Code.Text.ReplaceLineEndings(Eol):Original,this.Current.Revision);
+        string Eol;
+        if(Break<0){
+            Eol="\n";
+        }else if(Original.AsSpan(Break).StartsWith("\r\n")){
+            Eol="\r\n";
+        }else{
+            Eol=Original[Break].ToString();
+        }
+        string 選んだ値;
+        if(this.HasChanges){
+            選んだ値=this.Code.Text.ReplaceLineEndings(Eol);
+        }else{
+            選んだ値=Original;
+        }
+        var Saved=this.Workspace.Save(this.Game,this.Current.Path,選んだ値,this.Current.Revision);
         this.ExternalSceneDrafts.Remove((this.Game,Saved.Path));
         var Inspected=this.ActiveNodeId;
         this.Display(Saved);
@@ -340,7 +353,12 @@ public sealed partial class StudioPage:Page{
             if(Key!=null&&this.Current is{}OpenDocument){
                 var Staged=Review.Options.Open();
                 var Draft=Staged.Read(Name,OpenDocument.Path);
-                var Selection=string.Equals(this.OpenScenePath,Draft.Path,StringComparison.Ordinal)?this.ActiveNodeId:null;
+                string?Selection;
+                if(string.Equals(this.OpenScenePath,Draft.Path,StringComparison.Ordinal)){
+                    Selection=this.ActiveNodeId;
+                }else{
+                    Selection=null;
+                }
                 var Proposal=await BrowserStudioAi.ProposeFile(Key,Draft.Path,Draft.Text,Request,this.Lifetime.Token,Selection);
                 Reply=Proposal.Message;
                 if(Proposal.Replacement is{}Replacement&&Replacement!=Draft.Text){

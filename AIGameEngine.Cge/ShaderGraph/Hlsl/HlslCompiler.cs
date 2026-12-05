@@ -159,8 +159,14 @@ public static class HlslCompiler{
                     _=>HlslDiagnosticSeverity.Info,
                 };
                 var DiagnosticSource=Match.Groups["file"].Value;
+                string 選んだ値;
+                if(DiagnosticSource==CompilerSourceName){
+                    選んだ値=SourceName;
+                }else{
+                    選んだ値=DiagnosticSource;
+                }
                 Diagnostics.Add(new HlslDiagnostic(
-                    DiagnosticSource==CompilerSourceName?SourceName:DiagnosticSource,
+                    選んだ値,
                     int.Parse(Match.Groups["line"].Value),
                     int.Parse(Match.Groups["column"].Value),
                     Severity,

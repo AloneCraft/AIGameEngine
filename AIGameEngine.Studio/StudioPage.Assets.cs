@@ -111,7 +111,12 @@ public sealed partial class StudioPage{
         var Query=this.FileSearch.Text.Trim();
         this.AddStarterAssetRows(Query);
         var Game=this.Game;
-        var Sources=Game==null?[]:this.Workspace.ImportedAssets(Game);
+        AssetSource[]Sources;
+        if(Game==null){
+            Sources=[];
+        }else{
+            Sources=this.Workspace.ImportedAssets(Game);
+        }
         this.SourceLabels.Clear();
         foreach(var Group in Sources.GroupBy(Source=>Path.GetFileName(Source.Path),StringComparer.OrdinalIgnoreCase).Where(Group=>Group.Count()>1)){
             var Common=Path.GetDirectoryName(Group.First().Path);
@@ -127,8 +132,13 @@ public sealed partial class StudioPage{
         }
         foreach(var Source in Sources){
             var MatchesSource=(this.SourceLabels.GetValueOrDefault(Source.Path)??Path.GetFileName(Source.Path)).Contains(Query,StringComparison.OrdinalIgnoreCase);
-            var Children=MatchesSource?Source.Children:Source.Children.Where(Asset=>
+            ImportedAsset[]Children;
+            if(MatchesSource){
+                Children=Source.Children;
+            }else{
+                Children=Source.Children.Where(Asset=>
                 Asset.Name.Contains(Query,StringComparison.OrdinalIgnoreCase)||Asset.Kind.Contains(Query,StringComparison.OrdinalIgnoreCase)).ToArray();
+            }
             if(!MatchesSource&&Children.Length==0){continue;}
             var Items=new StackPanel{Spacing=2};
             var Reload=new Button{Content="元ファイルから再取り込み",Tag=Source.Path};
@@ -139,7 +149,12 @@ public sealed partial class StudioPage{
             Items.Children.Add(Replace);
             var Objects=new StackPanel{Spacing=2};
             foreach(var Asset in Children){
-                var Label=Asset.BlenderObject is{}Object?Asset.Name+" · "+Object.Type:Asset.Kind+" · "+Asset.Name;
+                string Label;
+                if(Asset.BlenderObject is{}Object){
+                    Label=Asset.Name+" · "+Object.Type;
+                }else{
+                    Label=Asset.Kind+" · "+Asset.Name;
+                }
                 var Row=this.CreateAssetRow(Game!,Source,Asset,Label);
                 Row.Click+=(_,_)=>this.SelectImportedAsset(Source,Asset);
                 Row.DragStarting+=(_,Args)=>{
@@ -150,7 +165,13 @@ public sealed partial class StudioPage{
                     Args.Data.RequestedOperation=DataPackageOperation.Copy;
                 };
                 Row.DropCompleted+=(_,_)=>this.DraggedAsset=null;
-                (Asset.BlenderObject==null?Items:Objects).Children.Add(Row);
+                StackPanel 選んだ値;
+                if(Asset.BlenderObject==null){
+                    選んだ値=Items;
+                }else{
+                    選んだ値=Objects;
+                }
+                選んだ値.Children.Add(Row);
                 if(Source.Id==SourceId&&Asset.Id==SelectedId){this.SelectImportedAsset(Source,Asset);}
             }
             if(Objects.Children.Count>0){
@@ -250,8 +271,12 @@ public sealed partial class StudioPage{
             !GameWorkspace.CanExportVrmAvatar(Source,Asset)){return;}
         var Token=this.Lifetime.Token;
         var Destination=this.AssetVrmOutput.Text.Trim().Trim('"');
-        var Metadata=GameWorkspace.VrmExportNeedsMetadata(Asset)
-            ?new VrmAvatarMetadata(this.AssetVrmName.Text.Trim(),this.AssetVrmAuthor.Text.Trim()):null;
+        VrmAvatarMetadata?Metadata;
+        if(GameWorkspace.VrmExportNeedsMetadata(Asset)){
+            Metadata=new VrmAvatarMetadata(this.AssetVrmName.Text.Trim(),this.AssetVrmAuthor.Text.Trim());
+        }else{
+            Metadata=null;
+        }
         this.AssetVrmExportForm.IsHitTestVisible=false;
         this.AssetVrmSave.IsEnabled=false;
         try{

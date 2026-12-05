@@ -27,7 +27,13 @@ public sealed partial class StudioPage{
                 !File.Name.Contains(Query,StringComparison.OrdinalIgnoreCase)){continue;}
             var Row=this.CreateStarterAssetRow(File.Name);
             Row.IsEnabled=this.Game!=null;
-            ToolTipService.SetToolTip(Row,this.Game==null?"ゲームを開くと取り込めます。":"選択中のゲームへ取り込む");
+            object 選んだ値;
+            if(this.Game==null){
+                選んだ値="ゲームを開くと取り込めます。";
+            }else{
+                選んだ値="選択中のゲームへ取り込む";
+            }
+            ToolTipService.SetToolTip(Row,選んだ値);
             Row.Click+=async(_,_)=>{
                 try{
                     this.Feedback("click",Row);

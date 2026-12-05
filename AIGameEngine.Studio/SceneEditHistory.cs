@@ -22,9 +22,25 @@ internal sealed class SceneEditHistory{
     internal bool CanUndo(string Text)=>this.Undo.Count>0&&SameText(this.Undo[^1].After.Text,Text);
     internal bool CanRedo(string Text)=>this.Redo.Count>0&&SameText(this.Redo[^1].Before.Text,Text);
     internal Draft?Move(string Text,bool Forward){
-        if(!(Forward?this.CanRedo(Text):this.CanUndo(Text))){return null;}
-        var From=Forward?this.Redo:this.Undo;
-        var To=Forward?this.Undo:this.Redo;
+        bool 選んだ真偽値か;
+        if(Forward){
+            選んだ真偽値か=this.CanRedo(Text);
+        }else{
+            選んだ真偽値か=this.CanUndo(Text);
+        }
+        if(!選んだ真偽値か){return null;}
+        List<Change>From;
+        if(Forward){
+            From=this.Redo;
+        }else{
+            From=this.Undo;
+        }
+        List<Change>To;
+        if(Forward){
+            To=this.Undo;
+        }else{
+            To=this.Redo;
+        }
         var Change=From[^1];
         From.RemoveAt(From.Count-1);
         To.Add(Change);

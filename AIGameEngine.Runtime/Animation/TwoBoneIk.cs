@@ -65,7 +65,13 @@ public static class TwoBoneIk{
         var NewUpper=UpperRotation*FirstTurn;
         var NewMiddle=MiddleRotation*FirstTurn*SecondTurn;
         var UpperParent=Skeleton.ParentOf(Upper);
-        var ParentRotation=RotationOf(UpperParent<0?Skeleton.RootTransform:Model[UpperParent]);
+        Matrix4x4 選んだ値;
+        if(UpperParent<0){
+            選んだ値=Skeleton.RootTransform;
+        }else{
+            選んだ値=Model[UpperParent];
+        }
+        var ParentRotation=RotationOf(選んだ値);
         Pose[Upper].Rotation=ToQuaternion(NewUpper*Matrix4x4.Transpose(ParentRotation));
         Pose[Middle].Rotation=ToQuaternion(NewMiddle*Matrix4x4.Transpose(NewUpper));
         Pose[End].Rotation=ToQuaternion(EndRotation*Matrix4x4.Transpose(NewMiddle));
@@ -82,7 +88,12 @@ public static class TwoBoneIk{
             if(Cosine>0f){
                 return Matrix4x4.Identity;
             }
-            var Other=MathF.Abs(From.X)<0.9f?Vector3.UnitX:Vector3.UnitY;
+            Vector3 Other;
+            if(MathF.Abs(From.X)<0.9f){
+                Other=Vector3.UnitX;
+            }else{
+                Other=Vector3.UnitY;
+            }
             return Matrix4x4.CreateFromAxisAngle(Vector3.Normalize(Vector3.Cross(From,Other)),MathF.PI);
         }
         return Matrix4x4.CreateFromAxisAngle(Axis/Sine,MathF.Atan2(Sine,Cosine));

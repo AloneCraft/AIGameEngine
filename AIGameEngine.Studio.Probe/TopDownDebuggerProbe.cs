@@ -44,7 +44,12 @@ internal sealed class TopDownDebuggerProbe(WorkspaceOptions Options,bool EditSco
         async Task DebugPickup(){
             const string Statement="Pickup.Collected=true;";
             var ScoreUpdate=Editor.Text.IndexOf("Score.Points=checked(",StringComparison.Ordinal);
-            var Offset=ScoreUpdate<0?-1:Editor.Text.IndexOf(Statement,ScoreUpdate,StringComparison.Ordinal);
+            int Offset;
+            if(ScoreUpdate<0){
+                Offset=-1;
+            }else{
+                Offset=Editor.Text.IndexOf(Statement,ScoreUpdate,StringComparison.Ordinal);
+            }
             if(Offset<0){throw new InvalidDataException("取得処理をコード画面で開けません。");}
             Editor.Select(Offset,0);
             Click("DebugBreakButton");

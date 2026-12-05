@@ -122,7 +122,12 @@ public static class RuntimeMeshSolidCut{
         while(Pending.TryDequeue(out var Cell)){
             if(!TrySplitCell(Cell,out var Convex,out var Split)){return false;}
             if(Convex){
-                var ShapeId=Shapes.Count==0&&Pending.Count==0?Id:FormattableString.Invariant($"{Id}.cell.{Shapes.Count:D4}");
+                string ShapeId;
+                if(Shapes.Count==0&&Pending.Count==0){
+                    ShapeId=Id;
+                }else{
+                    ShapeId=FormattableString.Invariant($"{Id}.cell.{Shapes.Count:D4}");
+                }
                 Shapes.Add(PhysicsShapeAsset.CreateConvexPolyhedron(ShapeId,Cell.Vertices,Cell.Indices));
                 continue;
             }

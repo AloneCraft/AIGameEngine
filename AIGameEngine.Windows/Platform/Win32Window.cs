@@ -30,7 +30,13 @@ public sealed unsafe class Win32Window:IDisposable{
     public event Action<int,int>?Resized;
     public Win32Window(Win32WindowOptions Options){
         ArgumentNullException.ThrowIfNull(Options);
-        this.InputAdapter=new Win32InputEventAdapter(Options.WindowId.IsValid?Options.WindowId:WindowId.Primary);
+        WindowId 選んだ値;
+        if(Options.WindowId.IsValid){
+            選んだ値=Options.WindowId;
+        }else{
+            選んだ値=WindowId.Primary;
+        }
+        this.InputAdapter=new Win32InputEventAdapter(選んだ値);
         this.IgnoreDeviceInput=Options.IgnoreDeviceInput;
         EnsureDpiAwareness();
         EnsureClassRegistered();

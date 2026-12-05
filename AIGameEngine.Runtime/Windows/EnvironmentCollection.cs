@@ -101,7 +101,12 @@ internal sealed class EnvironmentCollection{
         }
         var Fog=this.BuildFog();
         var Post=this.PostProcess;
-        var ToneMapperValue=Post?.ToneMapper==ToneMapperKind.UnrealFilmic?ToneMapper.UnrealFilmicSrgb:ToneMapper.LegacyAces;
+        ToneMapper ToneMapperValue;
+        if(Post?.ToneMapper==ToneMapperKind.UnrealFilmic){
+            ToneMapperValue=ToneMapper.UnrealFilmicSrgb;
+        }else{
+            ToneMapperValue=ToneMapper.LegacyAces;
+        }
         var Bloom=Post?.BloomIntensity??EnvironmentLightingSettings.Legacy.BloomIntensity;
         var SunRadius=(this.Atmosphere?.SunDiskAngleDegrees??0.5357f)*MathF.PI/360f;
         var GlobalIllumination=this.BuildGlobalIllumination();
@@ -116,7 +121,12 @@ internal sealed class EnvironmentCollection{
             this.InvalidReason="GlobalIlluminationVolume";
             GlobalIllumination=null;
         }
-        var Clouds=this.Clouds is VolumetricCloud C?ToCloudSettings(C,this.CameraHorizontalMeters,this.CloudSeconds):(VolumetricCloudSettings?)null;
+        VolumetricCloudSettings?Clouds;
+        if(this.Clouds is VolumetricCloud C){
+            Clouds=ToCloudSettings(C,this.CameraHorizontalMeters,this.CloudSeconds);
+        }else{
+            Clouds=(VolumetricCloudSettings?)null;
+        }
         if(Clouds is{IsValid:false}){
             // プローブボリュームと同様、雲の値が使用不能でも雲だけを無効にする。
             this.InvalidReason=nameof(VolumetricCloud);
@@ -142,13 +152,23 @@ internal sealed class EnvironmentCollection{
             this.InvalidReason=nameof(GlobalDistanceField);
             DistanceField=null;
         }
-        var Lumen=Post is PostProcessVolume Volume?ToLumenSettings(Volume):(LumenSettings?)null;
+        LumenSettings?Lumen;
+        if(Post is PostProcessVolume Volume){
+            Lumen=ToLumenSettings(Volume);
+        }else{
+            Lumen=(LumenSettings?)null;
+        }
         if(Lumen is{IsValid:false}){
             // Lumenの値が使用不能な場合はLumenだけを無効にする。プローブボリュームとスカイライトは維持する。
             this.InvalidReason=nameof(LumenSettings);
             Lumen=null;
         }
-        var Shadows=this.DirectionalShadows is DirectionalShadowRendering Policy?new AIGameEngine.Engine.Rendering.DirectionalShadowSettings(Policy.Mode,Policy.PageBudget,Policy.Compare,Policy.SoftShadows,Policy.SourceAngularDiameterDegrees,Policy.MaximumSoftShadowRadiusMeters):(AIGameEngine.Engine.Rendering.DirectionalShadowSettings?)null;
+        DirectionalShadowSettings?Shadows;
+        if(this.DirectionalShadows is DirectionalShadowRendering Policy){
+            Shadows=new AIGameEngine.Engine.Rendering.DirectionalShadowSettings(Policy.Mode,Policy.PageBudget,Policy.Compare,Policy.SoftShadows,Policy.SourceAngularDiameterDegrees,Policy.MaximumSoftShadowRadiusMeters);
+        }else{
+            Shadows=(AIGameEngine.Engine.Rendering.DirectionalShadowSettings?)null;
+        }
         return new EnvironmentLightingSettings(Atmosphere,Sky,Fog,this.Exposure(),ToneMapperValue,Bloom,SunRadius,GlobalIllumination,AmbientOcclusion,Clouds,Sphere,DistanceField,Lumen,Shadows){
             VignetteIntensity=Post?.DisplayVignette()??0f,
         };

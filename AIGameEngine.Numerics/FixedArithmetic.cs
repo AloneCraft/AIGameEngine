@@ -24,7 +24,13 @@ internal static class FixedArithmetic{
         }
         var LeftNegative=IsNegative(Left);
         var RightNegative=IsNegative(Right);
-        if((Subtract?LeftNegative!=RightNegative:LeftNegative==RightNegative)&&IsNegative(Value)!=LeftNegative){return false;}
+        bool 選んだ真偽値か;
+        if(Subtract){
+            選んだ真偽値か=LeftNegative!=RightNegative;
+        }else{
+            選んだ真偽値か=LeftNegative==RightNegative;
+        }
+        if(選んだ真偽値か&&IsNegative(Value)!=LeftNegative){return false;}
         Value.CopyTo(Destination);
         return true;
     }
@@ -36,8 +42,18 @@ internal static class FixedArithmetic{
         Magnitude(Right,B[..Right.Length]);
         Span<ulong>Product=stackalloc ulong[Left.Length*2];
         Product.Clear();
-        var ACount=Left.Length>4?UsedWords(A):Left.Length;
-        var BCount=Right.Length>4?UsedWords(B):Right.Length;
+        int ACount;
+        if(Left.Length>4){
+            ACount=UsedWords(A);
+        }else{
+            ACount=Left.Length;
+        }
+        int BCount;
+        if(Right.Length>4){
+            BCount=UsedWords(B);
+        }else{
+            BCount=Right.Length;
+        }
         for(var I=0;I<ACount;I++){
             ulong Carry=0;
             for(var J=0;J<BCount;J++){
@@ -149,10 +165,21 @@ internal static class FixedArithmetic{
         if((ulong)NE==ExponentMask||(ulong)DE==ExponentMask||DS==0||(Denominator&SignMask)!=0){return false;}
         if(NS==0||Scale==0){return true;}
         var Negative=((Numerator&SignMask)!=0)^(Scale<0);
-        var Factor=Scale<0?unchecked((ulong)(-(Scale+1)))+1:(ulong)Scale;
+        ulong Factor;
+        if(Scale<0){
+            Factor=unchecked((ulong)(-(Scale+1)))+1;
+        }else{
+            Factor=(ulong)Scale;
+        }
         UInt128 A=(UInt128)NS*Factor;
         UInt128 B=DS;
-        var Shift=(NE==0?1-Bias-MantissaBits:NE-Bias-MantissaBits)-(DE==0?1-Bias-MantissaBits:DE-Bias-MantissaBits);
+        int 選んだ値2;
+        if(NE==0){
+            選んだ値2=1-Bias-MantissaBits;
+        }else{
+            選んだ値2=NE-Bias-MantissaBits;
+        }
+        var Shift=選んだ値2-(DE==0?1-Bias-MantissaBits:DE-Bias-MantissaBits);
         var ABits=128-(int)UInt128.LeadingZeroCount(A);
         var BBits=64-System.Numerics.BitOperations.LeadingZeroCount(DS);
         UInt128 Q;
@@ -164,7 +191,12 @@ internal static class FixedArithmetic{
             B<<=-Shift;Q=A/B;HasRemainder=A%B!=0;
         }
         if(Negative&&HasRemainder){Q++;}
-        var Limit=Negative?(UInt128)long.MaxValue+1:(UInt128)long.MaxValue;
+        UInt128 Limit;
+        if(Negative){
+            Limit=(UInt128)long.MaxValue+1;
+        }else{
+            Limit=(UInt128)long.MaxValue;
+        }
         if(Q>Limit){return false;}
         if(Negative){
             if(Q==(UInt128)long.MaxValue+1){
@@ -200,7 +232,13 @@ internal static class FixedArithmetic{
         if((ulong)Exponent==ExponentMask){return false;}
         var SignificandValue=(Bits&((1UL<<MantissaBits)-1))|(Exponent==0?0UL:1UL<<MantissaBits);
         if(SignificandValue==0){Destination.Clear();return true;}
-        var Shift=FractionalBits+(Exponent==0?1-Bias-MantissaBits:Exponent-Bias-MantissaBits);
+        int 選んだ値3;
+        if(Exponent==0){
+            選んだ値3=1-Bias-MantissaBits;
+        }else{
+            選んだ値3=Exponent-Bias-MantissaBits;
+        }
+        var Shift=FractionalBits+選んだ値3;
         if(Shift>=Destination.Length*64){return false;}
         if(Shift<-64){Destination.Clear();return true;}
         Span<ulong>Significand=stackalloc ulong[8];Significand.Clear();Significand[0]=SignificandValue;
@@ -230,7 +268,12 @@ internal static class FixedArithmetic{
         var Highest=BitLength(MagnitudeValue)-1;
         if(Highest<0){return true;}
         var Exponent=Highest-FractionalBits;
-        var Shift=Exponent<1-Bias?FractionalBits+1-Bias-MantissaBits:Highest-MantissaBits;
+        int Shift;
+        if(Exponent<1-Bias){
+            Shift=FractionalBits+1-Bias-MantissaBits;
+        }else{
+            Shift=Highest-MantissaBits;
+        }
         Span<ulong>Rounded=stackalloc ulong[8];
         if(Shift>=0){
             ShiftRight(MagnitudeValue,Shift,Rounded);

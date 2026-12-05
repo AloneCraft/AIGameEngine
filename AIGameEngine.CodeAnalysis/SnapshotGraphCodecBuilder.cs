@@ -41,7 +41,12 @@ internal sealed class SnapshotGraphCodecBuilder(INamedTypeSymbol?ProfileVector){
         string Write;
         string Read;
         if(Type.SpecialType is SpecialType.System_Single or SpecialType.System_Double){
-            var Suffix=Type.SpecialType==SpecialType.System_Single?"Single":"Double";
+            string Suffix;
+            if(Type.SpecialType==SpecialType.System_Single){
+                Suffix="Single";
+            }else{
+                Suffix="Double";
+            }
             Write=$"global::AIGameEngine.Entities.EcsSnapshotValueCodec.Write{Suffix}(Writer, Value);";
             Read=$"var Value = global::AIGameEngine.Entities.EcsSnapshotValueCodec.Read{Suffix}(Element);\nglobal::AIGameEngine.Entities.EcsSnapshotValueCodec.Write{Suffix}(Writer, Value, Element, Precision);\nreturn Value;";
         }else if(Name=="global::AIGameEngine.Numerics.LogicalScalar"){
@@ -49,8 +54,14 @@ internal sealed class SnapshotGraphCodecBuilder(INamedTypeSymbol?ProfileVector){
             Read=$"{Name} Value;\nif (Precision?.ForeignProfile == true) Value = Precision.ReadScalar(Element);\nelse if (!{Name}.TryReadCanonical(global::AIGameEngine.Entities.EcsSnapshotValueCodec.ReadNumber(Element), out Value)) throw new global::System.Text.Json.JsonException(\"Snapshot number is outside the selected range.\");\nglobal::AIGameEngine.Entities.EcsSnapshotValueCodec.WriteReal(Writer, Value.ToStringInvariant(), Element, Precision);\nreturn Value;";
         }else if(Methods.Write is not null){
             Write=$"Writer.{Methods.Write}(Value);";
+            string 選んだ値;
+            if(Methods.Write=="WriteNumberValue"){
+                選んだ値="global::AIGameEngine.Entities.EcsSnapshotValueCodec.AssertNumber(Element, Value.ToString(global::System.Globalization.CultureInfo.InvariantCulture));\n";
+            }else{
+                選んだ値=string.Empty;
+            }
             Read=$"var Value = Element.{Methods.Read};\n"
-                +(Methods.Write=="WriteNumberValue"?"global::AIGameEngine.Entities.EcsSnapshotValueCodec.AssertNumber(Element, Value.ToString(global::System.Globalization.CultureInfo.InvariantCulture));\n":string.Empty)
+                +選んだ値
                 +Write+"\nreturn Value;";
         }else if(Type.SpecialType==SpecialType.System_Char){
             Write="Writer.WriteStringValue(Value.ToString());";
@@ -60,7 +71,13 @@ internal sealed class SnapshotGraphCodecBuilder(INamedTypeSymbol?ProfileVector){
             Write="Writer.WriteRawValue(Value.ToString(global::System.Globalization.CultureInfo.InvariantCulture), true);";
             Read=$"var Value = {Name}.Parse(Element.GetRawText(), global::System.Globalization.CultureInfo.InvariantCulture);\nglobal::AIGameEngine.Entities.EcsSnapshotValueCodec.AssertNumber(Element, Value.ToString(global::System.Globalization.CultureInfo.InvariantCulture));\n{Write}\nreturn Value;";
         }else if(StringValue(Type)is{}Parser){
-            Write="Writer.WriteStringValue(Value."+(Parser=="ParseInvariant"?"ToStringInvariant()":"ToString()")+");";
+            string 選んだ値2;
+            if(Parser=="ParseInvariant"){
+                選んだ値2="ToStringInvariant()";
+            }else{
+                選んだ値2="ToString()";
+            }
+            Write="Writer.WriteStringValue(Value."+選んだ値2+");";
             Read=$"var Value = {Name}.{Parser}(Element.GetString()!);\nglobal::AIGameEngine.Entities.EcsSnapshotValueCodec.AssertText(Element, Value.ToString());\n{Write}\nreturn Value;";
         }else if(Type is INamedTypeSymbol{OriginalDefinition.SpecialType:SpecialType.System_Nullable_T}Nullable){
             var Child=this.Visit(Nullable.TypeArguments[0]);
@@ -74,7 +91,12 @@ internal sealed class SnapshotGraphCodecBuilder(INamedTypeSymbol?ProfileVector){
         }else if(Type is INamedTypeSymbol{IsValueType:true}Structure){
             (Write,Read)=this.Object(Structure);
         }else{throw new NotSupportedException("Snapshot values must be strings or supported value types.");}
-        var WriteType=Type.SpecialType==SpecialType.System_String?Name+"?":Name;
+        string WriteType;
+        if(Type.SpecialType==SpecialType.System_String){
+            WriteType=Name+"?";
+        }else{
+            WriteType=Name;
+        }
         this.Writes[Index]=$"static void Write{Index}(global::System.Text.Json.Utf8JsonWriter Writer, {WriteType} Value) {{\n{Write}\n}}";
         this.Reads[Index]=$"static {Name} Read{Index}(global::System.Text.Json.JsonElement Element, global::System.Text.Json.Utf8JsonWriter Writer, EcsSnapshotProfileValues? Precision) {{\n{Read}\n}}";
         this.Active.Remove(Type);
@@ -126,7 +148,13 @@ internal sealed class SnapshotGraphCodecBuilder(INamedTypeSymbol?ProfileVector){
             var Value="MemberValue"+Reads.Count;
             var ReadMember=$"Read{Child}(Element.GetProperty({Literal}), Writer, Precision)";
             if(!Member.Writable&&Member.Name=="LengthSquared"&&(IsVector||IsQuaternion)){
-                Reads.Add($"Writer.WritePropertyName({Literal}); if (Precision?.ForeignProfile == true) {{ Writer.WriteStringValue(Precision.ReadSquaredLength(Element, {(IsQuaternion?"true":"false")}).ToStringInvariant()); }} else {{ {ReadMember}; }}");
+                string 選んだ値3;
+                if(IsQuaternion){
+                    選んだ値3="true";
+                }else{
+                    選んだ値3="false";
+                }
+                Reads.Add($"Writer.WritePropertyName({Literal}); if (Precision?.ForeignProfile == true) {{ Writer.WriteStringValue(Precision.ReadSquaredLength(Element, {選んだ値3}).ToStringInvariant()); }} else {{ {ReadMember}; }}");
             }else{
                 Reads.Add($"Writer.WritePropertyName({Literal}); var {Value} = {ReadMember};");
             }
@@ -135,8 +163,12 @@ internal sealed class SnapshotGraphCodecBuilder(INamedTypeSymbol?ProfileVector){
         Writes.Add("Writer.WriteEndObject();");
         var Name=Type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
         if(Constructed&&Arguments.Any(Argument=>!Values.ContainsKey(Argument))){throw new NotSupportedException("Ignored constructor state requires a dedicated static contract.");}
-        var NewValue=Constructed?$"new {Name}({string.Join(", ",Arguments.Select(Argument=>Values[Argument]))})"
-            :$"new {Name} {{ {string.Join(", ",Values.Select(static Pair=>"@"+Pair.Key+" = "+Pair.Value))} }}";
+        string NewValue;
+        if(Constructed){
+            NewValue=$"new {Name}({string.Join(", ",Arguments.Select(Argument=>Values[Argument]))})";
+        }else{
+            NewValue=$"new {Name} {{ {string.Join(", ",Values.Select(static Pair=>"@"+Pair.Key+" = "+Pair.Value))} }}";
+        }
         Reads.Add("Writer.WriteEndObject();");
         return(string.Join("\n",Writes),string.Join("\n",Reads)+"\nreturn "+NewValue+";");
     }
@@ -152,7 +184,12 @@ internal sealed class SnapshotGraphCodecBuilder(INamedTypeSymbol?ProfileVector){
                     break;
                 case"JsonIgnoreAttribute":
                     var Condition=Attribute.NamedArguments.FirstOrDefault(static Argument=>Argument.Key=="Condition");
-                    var Value=Condition.Key is null?1:Convert.ToInt32(Condition.Value.Value,global::System.Globalization.CultureInfo.InvariantCulture);
+                    int Value;
+                    if(Condition.Key is null){
+                        Value=1;
+                    }else{
+                        Value=Convert.ToInt32(Condition.Value.Value,global::System.Globalization.CultureInfo.InvariantCulture);
+                    }
                     if(Value is not(0 or 1)){throw new NotSupportedException("Conditional omission requires a dedicated static contract.");}
                     Ignored=Value==1;
                     break;

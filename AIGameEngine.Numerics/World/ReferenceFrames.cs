@@ -552,7 +552,13 @@ public sealed partial class ReferenceFrameGraph{
     private bool TryCommitCore(ulong Tick,bool Initialize,out ReferenceFrameSnapshot Snapshot,out ReferenceFrameError Error){
         var Candidate=new Dictionary<ReferenceFrameId,ReferenceFrameSnapshot.FrameNode>(this.Nodes);
         try{
-            if(Initialize?this.Version!=0:Tick<=this.Current.Tick){
+            bool 選んだ真偽値か;
+            if(Initialize){
+                選んだ真偽値か=this.Version!=0;
+            }else{
+                選んだ真偽値か=Tick<=this.Current.Tick;
+            }
+            if(選んだ真偽値か){
                 Snapshot=this.Current;
                 Error=CreateError(ReferenceFrameErrorCode.StaleTick,this.Root,Initialize?
                     "The initial frame snapshot may only be set before the first commit.":"Snapshot ticks must increase monotonically.");

@@ -34,7 +34,12 @@ public sealed partial class BuiltInGltfImporter{
             static IEnumerable<Node>Ancestors(Node Node){for(Node?Current=Node;Current is not null;Current=Current.VisualParent){yield return Current;}}
             var Deform=Skin.Joints.ToHashSet();
             var Common=Ancestors(Skin.Joints[0]).FirstOrDefault(Candidate=>Skin.Joints.All(Joint=>Ancestors(Joint).Contains(Candidate)));
-            var Parent=Common is not null&&Deform.Contains(Common)?Common.VisualParent:Common;
+            Node?Parent;
+            if(Common is not null&&Deform.Contains(Common)){
+                Parent=Common.VisualParent;
+            }else{
+                Parent=Common;
+            }
             var Closure=new HashSet<Node>();
             foreach(var Joint in Skin.Joints){for(Node?Current=Joint;Current is not null&&Current!=Parent;Current=Current.VisualParent){Closure.Add(Current);}}
             var Ordered=Closure.OrderBy(Joint=>NodeMap[Joint]).ToArray();

@@ -143,7 +143,13 @@ internal sealed class RenderRoster{
         foreach(var Slot in(ReadOnlySpan<byte>)[FractureMesh.OuterSlot,FractureMesh.InteriorSlot]){
             if(FragmentMeshBuilder.Build(Asset,Mesh.Fragment,Slot)is not{}Part){continue;}
             var MeshIndex=Renderer.AddMesh(Part);
-            Made.Add(new StageSceneDataBuilder.AssetObject(MeshIndex,Slot==FractureMesh.OuterSlot?Materials.Outer:Materials.Interior,Matrix4x4.Identity));
+            int 選んだ値;
+            if(Slot==FractureMesh.OuterSlot){
+                選んだ値=Materials.Outer;
+            }else{
+                選んだ値=Materials.Interior;
+            }
+            Made.Add(new StageSceneDataBuilder.AssetObject(MeshIndex,選んだ値,Matrix4x4.Identity));
         }
         Objects=[.. Made];
         return true;

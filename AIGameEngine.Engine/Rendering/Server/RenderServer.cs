@@ -198,7 +198,13 @@ public sealed class RenderServer:IDisposable{
     public void SetView(in RenderView View)=>this.SetViewSource(RenderViewSource.Fixed(View));
     /// <summary>物理カメラ入力を解決して送信し、サイズ変更や回復に備えて値を保持する。</summary>
     public void SetViewSource(in RenderViewSource Source){
-        var View=Source.Resolve(this.Backend.DirectionalShadows.Compare?Math.Max(1,this.Width/2):this.Width,this.Height);
+        int 選んだ値;
+        if(this.Backend.DirectionalShadows.Compare){
+            選んだ値=Math.Max(1,this.Width/2);
+        }else{
+            選んだ値=this.Width;
+        }
+        var View=Source.Resolve(選んだ値,this.Height);
         this.Backend.SetView(View);
         this.PendingFrame.RecordViewSource(Source);
     }

@@ -23,7 +23,12 @@ public static class ModelArtifactPreparation{
             var Mesh=Document.Meshes[MeshIndex];
             if(Mesh.Vertices.Influences is not null||Mesh.MorphTargets.Length!=0){continue;}
             var V=Mesh.Vertices;
-            var Uvs=V.TexCoords.Length>0?V.TexCoords[0]:default;
+            ImmutableArray<Vector2>Uvs;
+            if(V.TexCoords.Length>0){
+                Uvs=V.TexCoords[0];
+            }else{
+                Uvs=default;
+            }
             for(var SubmeshIndex=0;SubmeshIndex<Mesh.Submeshes.Length;SubmeshIndex++){
                 var Submesh=Mesh.Submeshes[SubmeshIndex];
                 if(Submesh.IndexCount<3){continue;}
@@ -129,7 +134,13 @@ public static class ModelArtifactPreparation{
         }
         PreparedModelArtifact Leaf(SubAssetKind SubKind,string Name,ContentArtifactKind Kind,byte[]Payload){
             var Key=new AssetKey(AssetId,SubAssetIdentity.Derive(SubKind,Name));
-            var Result=Validate(Key,Name,ContentArtifactCodec.Write(new(Kind,Provenance,LicenseReference is{}LicenseDependency?[LicenseDependency]:[],Payload)),Provenance);
+            IEnumerable<AssetArtifactReference>選んだ値;
+            if(LicenseReference is{}LicenseDependency){
+                選んだ値=[LicenseDependency];
+            }else{
+                選んだ値=[];
+            }
+            var Result=Validate(Key,Name,ContentArtifactCodec.Write(new(Kind,Provenance,選んだ値,Payload)),Provenance);
             Add(Result);
             return Result;
         }

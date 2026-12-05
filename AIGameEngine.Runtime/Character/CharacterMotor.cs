@@ -49,7 +49,12 @@ public sealed class CharacterMotor{
             Move/=InputAmount;
             InputAmount=LogicalScalar.One;
         }
-        var Direction=InputAmount.IsZero?Logical.Vector3.Zero:Move/InputAmount;
+        Logical128.Vector3 Direction;
+        if(InputAmount.IsZero){
+            Direction=Logical.Vector3.Zero;
+        }else{
+            Direction=Move/InputAmount;
+        }
         if(Input.JumpRequested&&State.Mode==CharacterMotionMode.Walking){
             State.Velocity=new Logical.Vector3(State.Velocity.R,Settings.JumpSpeed,State.Velocity.F);
             State.Mode=CharacterMotionMode.Falling;

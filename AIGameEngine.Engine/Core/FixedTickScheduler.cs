@@ -31,7 +31,12 @@ public sealed class FixedTickScheduler{
         if(CounterFrequency<=0){throw new ArgumentOutOfRangeException(nameof(CounterFrequency));}
         this.AccumulatedNumerator+=(Int128)ElapsedCounter*this.ConfiguredTickRate;
         var AttemptedSteps=this.AccumulatedNumerator/CounterFrequency;
-        var Steps=AttemptedSteps>this.ConfiguredMaximumStepsPerFrame?this.ConfiguredMaximumStepsPerFrame:(int)AttemptedSteps;
+        int Steps;
+        if(AttemptedSteps>this.ConfiguredMaximumStepsPerFrame){
+            Steps=this.ConfiguredMaximumStepsPerFrame;
+        }else{
+            Steps=(int)AttemptedSteps;
+        }
         this.AccumulatedNumerator-=(Int128)Steps*CounterFrequency;
         this.IsClamped=AttemptedSteps>this.ConfiguredMaximumStepsPerFrame;
         var ShouldReportOverrun=this.IsClamped&&!this.WasClamped;

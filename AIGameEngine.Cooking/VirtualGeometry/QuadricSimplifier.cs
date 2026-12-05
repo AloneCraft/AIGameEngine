@@ -157,7 +157,12 @@ public static class QuadricSimplifier{
             for(var Triangle=0;Triangle<this.Alive.Length;Triangle++){
                 for(var Corner=0;Corner<3;Corner++){
                     int A=this.Pos(Triangle,Corner),B=this.Pos(Triangle,(Corner+1)%3);
-                    var Key=A<B?(A,B):(B,A);
+                    (int,int)Key;
+                    if(A<B){
+                        Key=(A,B);
+                    }else{
+                        Key=(B,A);
+                    }
                     EdgeUse[Key]=EdgeUse.GetValueOrDefault(Key)+1;
                 }
             }
@@ -166,7 +171,13 @@ public static class QuadricSimplifier{
                 if(Area<=0f){continue;}
                 for(var Corner=0;Corner<3;Corner++){
                     int A=this.Pos(Triangle,Corner),B=this.Pos(Triangle,(Corner+1)%3);
-                    if(EdgeUse[A<B?(A,B):(B,A)]!=1){continue;}
+                    (int,int)選んだ値;
+                    if(A<B){
+                        選んだ値=(A,B);
+                    }else{
+                        選んだ値=(B,A);
+                    }
+                    if(EdgeUse[選んだ値]!=1){continue;}
                     var Edge=this.Positions[B]-this.Positions[A];
                     var Side=Vector3.Cross(Edge,Normal);
                     var Length=Side.Length();

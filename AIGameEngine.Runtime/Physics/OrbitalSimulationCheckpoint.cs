@@ -55,8 +55,14 @@ public sealed partial class PhysicsDomainRegistry{
         var Contacts=this.CaptureCheckpointContacts(State.World,Frames);
         int ContactBytes=Contacts.Sum(static Pair=>ContactHeaderSize+
             Pair.Contact.Patches.Sum(static Patch=>ContactPatchSize+Patch.Points.Length*ContactPointSize));
-        var Magic=Contacts.Any(static Pair=>Pair.Contact.RetainHighSpherePrecision)?ContactPrecisionCheckpointMagic
-            :DomainSubsteps.Any(static Entry=>Entry.Value.IsAdaptive)?AdaptiveCheckpointMagic:SimulationCheckpointMagic;
+        ReadOnlySpan<byte>Magic;
+        if(Contacts.Any(static Pair=>Pair.Contact.RetainHighSpherePrecision)){
+            Magic=ContactPrecisionCheckpointMagic;
+        }else if(DomainSubsteps.Any(static Entry=>Entry.Value.IsAdaptive)){
+            Magic=AdaptiveCheckpointMagic;
+        }else{
+            Magic=SimulationCheckpointMagic;
+        }
         byte[]Artifact=Allocate(Magic,checked(SimulationHeaderSize+4*sizeof(int)+Graph.Length+Orbit.Length+Ecs.Length
             +Update.Bindings.Length*BindingSize+DomainSubsteps.Length*DomainSize
             +BodyContinuations.Length*(RemainderSize+SleepStateSize)+Commands.Count*CommandSize+Dynamics.Count*DynamicsSize+ContactBytes),out var Data);
@@ -92,7 +98,12 @@ public sealed partial class PhysicsDomainRegistry{
         foreach(var(Frame,Steps)in DomainSubsteps){
             WriteId(ref Data,Frame.Value);
             // Fixed entries retain their original encoding; adaptive entries pack the maximum above the minimum.
-            var Encoded=Steps.IsAdaptive?(Steps.Maximum<<8)|Steps.Minimum:Steps.Minimum;
+            int Encoded;
+            if(Steps.IsAdaptive){
+                Encoded=(Steps.Maximum<<8)|Steps.Minimum;
+            }else{
+                Encoded=Steps.Minimum;
+            }
             BinaryPrimitives.WriteInt32LittleEndian(Data,Encoded);
             Data=Data[sizeof(int)..];
         }
@@ -194,7 +205,12 @@ public sealed partial class PhysicsDomainRegistry{
         ReferenceFrameSnapshot Frames,ReferenceFrameId Frame,in PhysicsCommand Command){
         bool Discarded=Command.TargetTick<=Frames.Tick||!State.World.IsAlive(Command.Entity);
         if(Discarded&&!Frames.Contains(Frame)){return;}
-        var Persistent=Discarded?default:State.World.GetPersistentEntityId(Command.Entity);
+        PersistentEntityId Persistent;
+        if(Discarded){
+            Persistent=default;
+        }else{
+            Persistent=State.World.GetPersistentEntityId(Command.Entity);
+        }
         if(!Discarded&&(!Persistent.IsValid||!Frames.Contains(Frame))){
             throw new InvalidOperationException("A pending checkpoint command requires a persistent target and an existing physics frame.");
         }
@@ -247,8 +263,23 @@ public sealed partial class PhysicsDomainRegistry{
         bool IncludesSleep=IncludesContacts||Artifact.StartsWith(SleepCheckpointMagic);
         bool IncludesCommands=IncludesSleep||Artifact.StartsWith(CommandCheckpointMagic);
         bool IncludesRemainders=IncludesCommands||Artifact.StartsWith(RemainderCheckpointMagic);
-        var Header=Open(Artifact,IncludesContactPrecision?ContactPrecisionCheckpointMagic:IncludesAdaptive?AdaptiveCheckpointMagic:IncludesContacts?SimulationCheckpointMagic:IncludesSleep?SleepCheckpointMagic:IncludesCommands?CommandCheckpointMagic:
-            IncludesRemainders?RemainderCheckpointMagic:PreviousSimulationCheckpointMagic,out var Data);
+        ReadOnlySpan<byte>選んだ値;
+        if(IncludesContactPrecision){
+            選んだ値=ContactPrecisionCheckpointMagic;
+        }else if(IncludesAdaptive){
+            選んだ値=AdaptiveCheckpointMagic;
+        }else if(IncludesContacts){
+            選んだ値=SimulationCheckpointMagic;
+        }else if(IncludesSleep){
+            選んだ値=SleepCheckpointMagic;
+        }else if(IncludesCommands){
+            選んだ値=CommandCheckpointMagic;
+        }else if(IncludesRemainders){
+            選んだ値=RemainderCheckpointMagic;
+        }else{
+            選んだ値=PreviousSimulationCheckpointMagic;
+        }
+        var Header=Open(Artifact,選んだ値,out var Data);
         if(Header==LogicalCheckpointStatus.NumericProfileMismatch){return OrbitalSimulationRestoreStatus.NumericProfileMismatch;}
         int AdditionalHeader;
         if(IncludesContacts){
@@ -341,7 +372,12 @@ public sealed partial class PhysicsDomainRegistry{
             var Frame=new ReferenceFrameId(ReadId(ref Data));
             int Steps=BinaryPrimitives.ReadInt32LittleEndian(Data);
             Data=Data[sizeof(int)..];
-            var Range=IncludesAdaptive&&Steps>64?new SubstepRange(Steps&255,Steps>>8):new SubstepRange(Steps,Steps);
+            SubstepRange Range;
+            if(IncludesAdaptive&&Steps>64){
+                Range=new SubstepRange(Steps&255,Steps>>8);
+            }else{
+                Range=new SubstepRange(Steps,Steps);
+            }
             if(!Frames.Current.Contains(Frame)||(I>0&&Frame.Value.CompareTo(PreviousFrame.Value)<=0)
                 ||Range.Maximum>64||Range.Minimum>Range.Maximum
                 ||(Steps>64&&Range.Minimum==Range.Maximum)

@@ -14,7 +14,12 @@ internal sealed class ImpactFractureStudioProbe(WorkspaceOptions Options):Applic
         const string Game="Impact Workshop";
         Workspace.Create(Game,"ThirdPerson");
         var ModelPath=Environment.GetEnvironmentVariable("STUDIO_IMPACT_MESH");
-        var Source=ModelPath is null?null:Workspace.ImportAssetAsync(Game,ModelPath,CancellationToken.None).GetAwaiter().GetResult();
+        AssetSource?Source;
+        if(ModelPath is null){
+            Source=null;
+        }else{
+            Source=Workspace.ImportAssetAsync(Game,ModelPath,CancellationToken.None).GetAwaiter().GetResult();
+        }
         var OpenMesh=Environment.GetEnvironmentVariable("STUDIO_IMPACT_OPEN_MESH")=="1";
         var Page=new StudioPage(Options,Game);
         var Window=new Window{Content=Page};
@@ -137,7 +142,13 @@ internal sealed class ImpactFractureStudioProbe(WorkspaceOptions Options):Applic
         Reloaded.Stop();
         Console.WriteLine("Studio の配置・衝突破壊の追加・設定・保存・Undo/Redo・再読込を確認しました。");
         Console.WriteLine("PROJECT "+Project);
-        Console.WriteLine((Mesh is null?"WALL-ID ":"MESH-ID ")+Added.Id);
+        string 選んだ値;
+        if(Mesh is null){
+            選んだ値="WALL-ID ";
+        }else{
+            選んだ値="MESH-ID ";
+        }
+        Console.WriteLine(選んだ値+Added.Id);
         if(Mesh is not null){Console.WriteLine("MODEL "+Mesh.AssetPath);}
         Expander Inspector()=>Find<StackPanel>("ComponentCards").Children.OfType<Expander>()
             .Single(Card=>Equals(Card.Header,"衝突破壊"));

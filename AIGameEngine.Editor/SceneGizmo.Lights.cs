@@ -154,9 +154,25 @@ internal sealed partial class SceneGizmo{
                 Ring(Center,Right*Radius,Up*Radius);
                 var End=Center+Right*Radius*Side;
                 Add([Center-Right*Radius,Origin,Center+Right*Radius]);
-                var Min=Field==Inner?.1f:Read("Cone",Inner,30);
-                var Max=Field==Inner?Read("Cone",Outer,45):180f;
-                Handle("Cone",Field,Angle,Min,Max,Center,End,Field==Inner?"内角":"外角");
+                float Min;
+                if(Field==Inner){
+                    Min=.1f;
+                }else{
+                    Min=Read("Cone",Inner,30);
+                }
+                float Max;
+                if(Field==Inner){
+                    Max=Read("Cone",Outer,45);
+                }else{
+                    Max=180f;
+                }
+                string 選んだ値;
+                if(Field==Inner){
+                    選んだ値="内角";
+                }else{
+                    選んだ値="外角";
+                }
+                Handle("Cone",Field,Angle,Min,Max,Center,End,選んだ値);
             }
             void Handle(string Member,string Field,float Value,float Min,float Max,Vector3 Start,Vector3 End,string Label){
                 if(this.Project(Start)is not{}A||this.Project(End)is not{}B){return;}

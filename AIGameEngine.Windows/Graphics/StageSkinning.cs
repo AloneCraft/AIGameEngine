@@ -88,7 +88,13 @@ internal sealed unsafe class StageSkinning:IDisposable{
         var Min=new Vector3(float.PositiveInfinity);var Max=new Vector3(float.NegativeInfinity);
         foreach(var Joint in Mesh.Palette){
             for(var I=0;I<8;I++){
-                var P=Vector3.Transform(new Vector3((I&1)==0?Minimum.X:Maximum.X,(I&2)==0?Minimum.Y:Maximum.Y,(I&4)==0?Minimum.Z:Maximum.Z),Joint);
+                float 選んだ値;
+                if((I&1)==0){
+                    選んだ値=Minimum.X;
+                }else{
+                    選んだ値=Maximum.X;
+                }
+                var P=Vector3.Transform(new Vector3(選んだ値,(I&2)==0?Minimum.Y:Maximum.Y,(I&4)==0?Minimum.Z:Maximum.Z),Joint);
                 Min=Vector3.Min(Min,P);Max=Vector3.Max(Max,P);
             }
         }

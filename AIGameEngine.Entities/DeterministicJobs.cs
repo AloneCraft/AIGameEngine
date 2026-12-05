@@ -93,7 +93,12 @@ public static class DeterministicJobRuntime{
         var PartitionCount=checked((Output.Length+Options.PartitionSize-1)/Options.PartitionSize);
         var Partitions=new PartitionResult<TEvent>[PartitionCount];
         var ActiveWorkers=0;
-        var MaximumConcurrency=Mode==DeterministicJobExecutionMode.SingleThread?1:0;
+        int MaximumConcurrency;
+        if(Mode==DeterministicJobExecutionMode.SingleThread){
+            MaximumConcurrency=1;
+        }else{
+            MaximumConcurrency=0;
+        }
         if(Mode==DeterministicJobExecutionMode.SingleThread){
             for(var PartitionId=0;PartitionId<PartitionCount;PartitionId++){
                 CancellationToken.ThrowIfCancellationRequested();

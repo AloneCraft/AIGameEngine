@@ -120,7 +120,13 @@ internal sealed class TopDownScoreReviewProbe(WorkspaceOptions Options,string Ev
         var ReviewLayer=Find<Grid>("ReviewLayer");
         Find<CheckBox>("Audio").IsChecked=false;
         var LiveChat=Course&&Environment.GetEnvironmentVariable("AIGE_TEST_LIVE_COURSE_CHAT")=="1";
-        using var Timeout=new CancellationTokenSource(TimeSpan.FromMinutes(LiveChat?10:2));
+        long 選んだ値;
+        if(LiveChat){
+            選んだ値=10;
+        }else{
+            選んだ値=2;
+        }
+        using var Timeout=new CancellationTokenSource(TimeSpan.FromMinutes(選んだ値));
         Directory.CreateDirectory(Evidence);
         var Fixture=Path.Combine(AppContext.BaseDirectory,"AIGameEngine.Studio.Probe.exe");
         if(!File.Exists(Fixture)){throw new FileNotFoundException("検証用の応答プロセスが見つかりません。",Fixture);}

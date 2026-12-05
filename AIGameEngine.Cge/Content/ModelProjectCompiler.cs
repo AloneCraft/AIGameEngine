@@ -15,7 +15,13 @@ public sealed class ModelProjectCompiler(string ProjectDirectory,string CookTool
     public Task<ModelContentCompileResult>CompileAsync(IEnumerable<string>SourcePaths,IReadOnlyDictionary<string,string>?GlobalOptions=null,bool Verify=false,CancellationToken CancellationToken=default){
         // Mutex は取得したスレッドで解放する必要がある。非同期コンパイルの継続が別スレッドへ移っても
         // 所有スレッドが変わらないよう、待機と解放を同じワーカースレッドに置く。
-        var Identity=Hash256.Compute(Encoding.UTF8.GetBytes(OperatingSystem.IsWindows()?this.ContentDirectory.ToUpperInvariant():this.ContentDirectory));
+        string 選んだ値;
+        if(OperatingSystem.IsWindows()){
+            選んだ値=this.ContentDirectory.ToUpperInvariant();
+        }else{
+            選んだ値=this.ContentDirectory;
+        }
+        var Identity=Hash256.Compute(Encoding.UTF8.GetBytes(選んだ値));
         return Task.Run(()=>{
             CancellationToken.ThrowIfCancellationRequested();
             using var Gate=new Mutex(false,"CSharpGameEngine.Models."+Identity);
@@ -34,7 +40,12 @@ public sealed class ModelProjectCompiler(string ProjectDirectory,string CookTool
         var OutputIdentity=Hash256.Compute(Encoding.UTF8.GetBytes(this.ContentDirectory));
         using var Gate=new FileStream(Path.Combine(Cache,"models-"+OutputIdentity+".lock"),FileMode.OpenOrCreate,FileAccess.ReadWrite,FileShare.None);
         var IndexPath=Path.Combine(this.ContentDirectory,"content-index.json");
-        var Previous=File.Exists(IndexPath)?ModelContentIndex.Read(await File.ReadAllBytesAsync(IndexPath,CancellationToken)):new ModelContentIndex([]);
+        ModelContentIndex Previous;
+        if(File.Exists(IndexPath)){
+            Previous=ModelContentIndex.Read(await File.ReadAllBytesAsync(IndexPath,CancellationToken));
+        }else{
+            Previous=new ModelContentIndex([]);
+        }
         string RootOf(string Source){
             if(!string.IsNullOrEmpty(TemplateRoot)&&Path.GetFullPath(Source).StartsWith(Path.Combine(Path.GetFullPath(TemplateRoot),"Assets")+Path.DirectorySeparatorChar,StringComparison.OrdinalIgnoreCase)){return TemplateRoot;}
             return this.ProjectDirectory;
@@ -51,24 +62,50 @@ public sealed class ModelProjectCompiler(string ProjectDirectory,string CookTool
                 var ProjectModels=Group.Where(Source=>Source.SourceRoot==this.ProjectDirectory).ToArray();
                 var TemplateModels=Group.Where(Source=>Source.SourceRoot!=this.ProjectDirectory).ToArray();
                 if(ProjectModels.Length>1||TemplateModels.Length>1){throw new InvalidDataException("IMP010: duplicate model source URI within the same asset folder.");}
-                var Selected=ProjectModels.Length==1?ProjectModels[0]:TemplateModels[0];
-                var Fallback=ProjectModels.Length==1&&TemplateModels.Length==1?TemplateModels[0]:default;
+                (string FullSource,string SourceRoot,string SourceUri)Selected;
+                if(ProjectModels.Length==1){
+                    Selected=ProjectModels[0];
+                }else{
+                    Selected=TemplateModels[0];
+                }
+                (string FullSource,string SourceRoot,string SourceUri)Fallback;
+                if(ProjectModels.Length==1&&TemplateModels.Length==1){
+                    Fallback=TemplateModels[0];
+                }else{
+                    Fallback=default;
+                }
                 return(Selected.FullSource,Selected.SourceRoot,Selected.SourceUri,TemplateSource:Fallback.FullSource,TemplateUri:Fallback.SourceUri);
             }).OrderBy(Source=>Source.FullSource,StringComparer.Ordinal).ToArray();
-        var Registry=Sources.Length==0?null:await ImporterRegistry.DiscoverAsync(this.CookToolPath,this.Modules,Path.Combine(Cache,"registry"),CancellationToken);
+        ImporterRegistry?Registry;
+        if(Sources.Length==0){
+            Registry=null;
+        }else{
+            Registry=await ImporterRegistry.DiscoverAsync(this.CookToolPath,this.Modules,Path.Combine(Cache,"registry"),CancellationToken);
+        }
         var Diagnostics=new List<ImportDiagnostic>();
         var Inputs=new List<ModelCompileInput>();
         foreach(var(FullSource,SourceRoot,SourceUri,TemplateSource,TemplateUri)in Sources){
             var AuthoredMetadataPath=ModelImportClient.Resolve(SourceRoot,SourceUri+".meta");
             var UseTemplateMetadata=TemplateSource!=null&&!File.Exists(AuthoredMetadataPath);
-            var MetadataPath=UseTemplateMetadata?TemplateSource+".meta":AuthoredMetadataPath;
+            string MetadataPath;
+            if(UseTemplateMetadata){
+                MetadataPath=TemplateSource+".meta";
+            }else{
+                MetadataPath=AuthoredMetadataPath;
+            }
             var Asset=new AssetId(StableId.FromName(ImplicitAssetNamespace,SourceUri));
             var Options=new SortedDictionary<string,string>(StringComparer.Ordinal);
             if(GlobalOptions is not null){foreach(var Pair in GlobalOptions){Options.Add(Pair.Key,Pair.Value);}}
             string?Identity=null;Hash256?MetadataHash=null;string?PlanError=null;
             if(File.Exists(MetadataPath)){
                 try{
-                    var Read=await ModelSourceMetadata.ReadAsync(UseTemplateMetadata?TemplateSource!:FullSource,UseTemplateMetadata?TemplateUri!:SourceUri,CancellationToken);
+                    string 選んだ値2;
+                    if(UseTemplateMetadata){
+                        選んだ値2=TemplateSource!;
+                    }else{
+                        選んだ値2=FullSource;
+                    }
+                    var Read=await ModelSourceMetadata.ReadAsync(選んだ値2,UseTemplateMetadata?TemplateUri!:SourceUri,CancellationToken);
                     var Metadata=Read.Metadata;MetadataHash=Read.Hash;
                     Asset=Metadata.AssetId;Identity=Metadata.Importer;
                     foreach(var Pair in Metadata.Options){if(!Options.ContainsKey(Pair.Key)){Options.Add(Pair.Key,Pair.Value);}}
@@ -85,7 +122,13 @@ public sealed class ModelProjectCompiler(string ProjectDirectory,string CookTool
                 var Selected=CapturedIdentity;
                 if(Selected is null){
                     var Candidates=Registry!.Candidates(Extension);
-                    if(Candidates.Count!=1){throw new InvalidDataException(Candidates.Count==0?"IMP002: no importer is registered for this model.":"IMP003: select a model importer in metadata.");}
+                    if(Candidates.Count!=1){string 選んだ値3;
+                    if(Candidates.Count==0){
+                        選んだ値3="IMP002: no importer is registered for this model.";
+                    }else{
+                        選んだ値3="IMP003: select a model importer in metadata.";
+                    }
+                    throw new InvalidDataException(選んだ値3);}
                     Selected=Candidates[0].Identity;
                     Diagnostics.Add(new(ImportSeverity.Warning,"IMP001","cge.content",ImportPhase.Read,$"Using implicit AssetId {CapturedAsset}; stable metadata is absent.",new(SourceUri)));
                 }

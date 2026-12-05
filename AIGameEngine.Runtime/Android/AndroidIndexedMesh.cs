@@ -15,8 +15,18 @@ internal sealed record AndroidIndexedMesh(float[]Vertices,short[]?Indices16,int[
         var Minimum=new Vector3(float.PositiveInfinity);
         var Maximum=new Vector3(float.NegativeInfinity);
         bool Fits16=Positions.Count<=ushort.MaxValue+1;
-        var Indices16=Fits16?new short[Indices.Count]:null;
-        var Indices32=Fits16?null:new int[Indices.Count];
+        short[]?Indices16;
+        if(Fits16){
+            Indices16=new short[Indices.Count];
+        }else{
+            Indices16=null;
+        }
+        int[]?Indices32;
+        if(Fits16){
+            Indices32=null;
+        }else{
+            Indices32=new int[Indices.Count];
+        }
         for(int I=0;I<Indices.Count;I++){
             int Index=checked((int)Indices[I]);
             var Point=Positions[Index];
@@ -25,7 +35,12 @@ internal sealed record AndroidIndexedMesh(float[]Vertices,short[]?Indices16,int[
             // Java の ShortBuffer に渡すため、符号付き配列に 16 ビットのパターンを保持する。
             if(Indices16!=null){Indices16[I]=unchecked((short)Index);}else{Indices32![I]=Index;}
         }
-        var Bounds=Indices.Count==0?default:new DirectionalShadowProjection.MeshBounds((Minimum+Maximum)*.5f,(Maximum-Minimum)*.5f);
+        DirectionalShadowProjection.MeshBounds Bounds;
+        if(Indices.Count==0){
+            Bounds=default;
+        }else{
+            Bounds=new DirectionalShadowProjection.MeshBounds((Minimum+Maximum)*.5f,(Maximum-Minimum)*.5f);
+        }
         return new(Vertices,Indices16,Indices32,Bounds);
     }
 }

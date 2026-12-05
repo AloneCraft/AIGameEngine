@@ -128,7 +128,13 @@ public sealed partial class StudioPage{
             }
             if(!Token.IsCancellationRequested){
                 Thumbnail.Host.Content=View;
-                AutomationProperties.SetHelpText(Thumbnail.Host,View==null?"プレビューを表示できる形状がありません。":"");
+                string 選んだ値;
+                if(View==null){
+                    選んだ値="プレビューを表示できる形状がありません。";
+                }else{
+                    選んだ値="";
+                }
+                AutomationProperties.SetHelpText(Thumbnail.Host,選んだ値);
             }
         }catch(OperationCanceledException)when(Token.IsCancellationRequested){
         }catch(Exception Error){

@@ -119,7 +119,13 @@ public sealed class ModelImportClient(string CookToolPath,string CacheDirectory)
     }
     internal static string Resolve(string Root,string Relative){
         Root=Path.GetFullPath(Root);
-        var Full=Path.GetFullPath(Path.IsPathRooted(Relative)?Relative:Path.Combine(Root,Relative));
+        string 選んだ値;
+        if(Path.IsPathRooted(Relative)){
+            選んだ値=Relative;
+        }else{
+            選んだ値=Path.Combine(Root,Relative);
+        }
+        var Full=Path.GetFullPath(選んだ値);
         if(!Full.StartsWith(Root.TrimEnd(Path.DirectorySeparatorChar,Path.AltDirectorySeparatorChar)+Path.DirectorySeparatorChar,StringComparison.OrdinalIgnoreCase)){throw new InvalidDataException("IMP006: source or read-set dependency escapes project root.");}
         for(var Entry=Full;Entry is not null;Entry=Path.GetDirectoryName(Entry)){
             if((File.Exists(Entry)||Directory.Exists(Entry))&&(File.GetAttributes(Entry)&FileAttributes.ReparsePoint)!=0){throw new InvalidDataException("IMP006: reparse-point dependencies are not allowed.");}

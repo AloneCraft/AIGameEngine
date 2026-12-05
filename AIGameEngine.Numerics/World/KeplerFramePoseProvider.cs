@@ -52,7 +52,12 @@ public sealed class KeplerFramePoseProvider{
             return Fail(KeplerPropagationErrorCode.ArithmeticOverflow,"Scaled mean motion is not representable.",out Error);
         }
         var Reverse=Time.Tick<this.Orbit.EpochTick;
-        var Elapsed=Reverse?this.Orbit.EpochTick-Time.Tick:Time.Tick-this.Orbit.EpochTick;
+        ulong Elapsed;
+        if(Reverse){
+            Elapsed=this.Orbit.EpochTick-Time.Tick;
+        }else{
+            Elapsed=Time.Tick-this.Orbit.EpochTick;
+        }
         // 基準時刻より前は位相を逆にたどる。速度は評価時刻を進めたときの微分で返す。
         var PhaseStep=EffectiveMotion;
         if(Reverse&&!LogicalScalar.TrySubtract(LogicalScalar.Zero,EffectiveMotion,out PhaseStep)){

@@ -40,7 +40,13 @@ internal static partial class RuntimeCutVisualGeometry{
         Parts=[];
         if(!Cut.Fragment.LocalCenter.TryToSingle(out var FragmentCenter)){return false;}
         var Center=FragmentCenter+ColliderCenter;
-        var CutFace=new Face(KeepPositive?-Plane.Normal:Plane.Normal,Plane.Origin-Center);
+        Vector3 選んだ値;
+        if(KeepPositive){
+            選んだ値=-Plane.Normal;
+        }else{
+            選んだ値=Plane.Normal;
+        }
+        var CutFace=new Face(選んだ値,Plane.Origin-Center);
         var Extent=Cut.Collision.Bounds.Max-Cut.Collision.Bounds.Min;
         if(!Extent.TryToSingle(out var Size)){return false;}
         var Tolerance=MathF.Max(2e-6f,MathF.Max(Size.X,MathF.Max(Size.Y,Size.Z))*2e-5f);
@@ -120,7 +126,13 @@ internal static partial class RuntimeCutVisualGeometry{
         bool Mirror,Span<Vertex>Triangle){
         var Mesh=Part.Mesh;
         for(int Corner=0;Corner<3;Corner++){
-            var VertexIndex=(int)Mesh.Indices[Index+(Mirror&&Corner>0?3-Corner:Corner)];
+            int 選んだ値2;
+            if(Mirror&&Corner>0){
+                選んだ値2=3-Corner;
+            }else{
+                選んだ値2=Corner;
+            }
+            var VertexIndex=(int)Mesh.Indices[Index+選んだ値2];
             if((uint)VertexIndex>=(uint)Mesh.Positions.Count){return false;}
             var Tangent=Mesh.Tangents[VertexIndex];
             var Position=Vector3.Transform(Mesh.Positions[VertexIndex],Part.Local)-Center;
@@ -193,7 +205,13 @@ internal static partial class RuntimeCutVisualGeometry{
             var T=new Vector3(Vertex.Tangent.X,Vertex.Tangent.Y,Vertex.Tangent.Z);
             T=Normalize(T-N*Vector3.Dot(N,T),TangentOf(N));
             Indices.Add((uint)Positions.Count);
-            Positions.Add(Vertex.Position);Normals.Add(N);Tangents.Add(new(T,Vertex.Tangent.W<0?-1:1));Uvs.Add(Vertex.Uv);
+            Positions.Add(Vertex.Position);Normals.Add(N);float 選んだ値3;
+            if(Vertex.Tangent.W<0){
+                選んだ値3=-1;
+            }else{
+                選んだ値3=1;
+            }
+            Tangents.Add(new(T,選んだ値3));Uvs.Add(Vertex.Uv);
         }
         internal StageMeshCreateInfo ToMesh()=>new(){Positions=Positions.ToArray(),Normals=Normals.ToArray(),
             Tangents=Tangents.ToArray(),Uvs=Uvs.ToArray(),Indices=Indices.ToArray()};

@@ -29,7 +29,13 @@ internal static class ThirdPersonGameplayEmitter{
             throw new NotSupportedException("The follow camera must use the arm's rotation and a field of view in (0, 180) degrees.");
         }
         // Unreal は bUseSeparateBrakingFriction が true の場合にのみ BrakingFriction を適用する。それ以外では GroundFriction を使い、どちらも BrakingFrictionFactor を掛ける。
-        var BrakingFriction=(Movement.UseSeparateBrakingFriction?Movement.BrakingFriction:Movement.GroundFriction)*Movement.BrakingFrictionFactor;
+        float 選んだ値;
+        if(Movement.UseSeparateBrakingFriction){
+            選んだ値=Movement.BrakingFriction;
+        }else{
+            選んだ値=Movement.GroundFriction;
+        }
+        var BrakingFriction=選んだ値*Movement.BrakingFrictionFactor;
         var FovY=2f*MathF.Atan(MathF.Tan(Character.Camera.FieldOfViewDegrees*MathF.PI/360f)/TemplateAspect);
         var Pivot=Character.OrbitCamera.RelativeLocationCm;
         var Builder=new StringBuilder();

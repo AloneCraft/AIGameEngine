@@ -207,7 +207,12 @@ public sealed class FractureState{
         var Best=-1;
         var BestDistance=LogicalScalar.Zero;
         foreach(var Fragment in Piece.Fragments){
-            var Site=this.Asset.Sites.Count==0?this.Asset.Fragments[Fragment].LocalCenter:this.Asset.Sites[Fragment];
+            Logical128.Vector3 Site;
+            if(this.Asset.Sites.Count==0){
+                Site=this.Asset.Fragments[Fragment].LocalCenter;
+            }else{
+                Site=this.Asset.Sites[Fragment];
+            }
             var Distance=(Site-SourcePoint).LengthSquared;
             if(Best<0||Distance<BestDistance){Best=Fragment;BestDistance=Distance;}
         }
@@ -231,7 +236,12 @@ public sealed class FractureState{
             foreach(var Bond in this.FragmentBonds[Current]){
                 if(this.Broken[Bond]){continue;}
                 var Value=this.Asset.Bonds[Bond];
-                var Other=Value.FirstFragment==Current?Value.SecondFragment:Value.FirstFragment;
+                int Other;
+                if(Value.FirstFragment==Current){
+                    Other=Value.SecondFragment;
+                }else{
+                    Other=Value.FirstFragment;
+                }
                 if(this.Distance[Other]>=0){continue;}
                 this.Distance[Other]=this.Distance[Current]+1;
                 Frontier.Enqueue(Other);
@@ -246,7 +256,14 @@ public sealed class FractureState{
             var First=this.Distance[Value.FirstFragment];
             var Second=this.Distance[Value.SecondFragment];
             if(First<0&&Second<0){continue;}
-            var Ring=First<0?Second:Second<0?First:Math.Min(First,Second);
+            int Ring;
+            if(First<0){
+                Ring=Second;
+            }else if(Second<0){
+                Ring=First;
+            }else{
+                Ring=Math.Min(First,Second);
+            }
             if(Ring>MaximumRings||Weights[Ring].IsZero){continue;}
             this.Strain[Bond]+=Weights[Ring];
             if(Lasting){this.Lasting[Bond]+=Weights[Ring];}
@@ -295,7 +312,12 @@ public sealed class FractureState{
         }
         List<int>Bonds=[];
         for(var Index=Start;Index<Breaks.Count;Index++){Bonds.Add(Breaks[Index].Bond);}
-        var Result=Bonds.Count==0?FractureStep.None:this.Apply(Bonds);
+        FractureStep Result;
+        if(Bonds.Count==0){
+            Result=FractureStep.None;
+        }else{
+            Result=this.Apply(Bonds);
+        }
         this.Carry(Raised);
         Array.Clear(this.Strain);
         Array.Clear(this.Lasting);
@@ -326,7 +348,12 @@ public sealed class FractureState{
     public FractureStep Replay(IReadOnlyList<int>Bonds,IReadOnlyList<FractureBondStrain>Raised){
         ArgumentNullException.ThrowIfNull(Bonds);
         ArgumentNullException.ThrowIfNull(Raised);
-        var Result=Bonds.Count==0?FractureStep.None:this.Apply(Bonds);
+        FractureStep Result;
+        if(Bonds.Count==0){
+            Result=FractureStep.None;
+        }else{
+            Result=this.Apply(Bonds);
+        }
         Array.Clear(this.Strain);
         Array.Clear(this.Lasting);
         this.Carry(null);
@@ -393,7 +420,12 @@ public sealed class FractureState{
         ArgumentNullException.ThrowIfNull(Piece);
         var Hash=14695981039346656037UL;
         foreach(var Fragment in Piece.Fragments){Hash=(Hash^(ulong)(uint)Fragment)*1099511628211UL;}
-        var Source=this.Asset.SourceHash.Length>16?this.Asset.SourceHash[..16]:this.Asset.SourceHash;
+        string Source;
+        if(this.Asset.SourceHash.Length>16){
+            Source=this.Asset.SourceHash[..16];
+        }else{
+            Source=this.Asset.SourceHash;
+        }
         return$"{Source}.piece.{Piece.Fragments.Count}.{Hash:x16}";
     }
     private FracturePiece CreatePiece(int[]Fragments,int Parent){
@@ -425,7 +457,12 @@ public sealed class FractureState{
                 foreach(var Bond in this.FragmentBonds[Current]){
                     if(this.Broken[Bond]){continue;}
                     var Value=this.Asset.Bonds[Bond];
-                    var Other=Value.FirstFragment==Current?Value.SecondFragment:Value.FirstFragment;
+                    int Other;
+                    if(Value.FirstFragment==Current){
+                        Other=Value.SecondFragment;
+                    }else{
+                        Other=Value.FirstFragment;
+                    }
                     if(!Members.Contains(Other)||!Seen.Add(Other)){continue;}
                     Part.Add(Other);
                     Frontier.Enqueue(Other);

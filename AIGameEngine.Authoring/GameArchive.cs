@@ -17,7 +17,12 @@ internal static partial class GameArchive{
         foreach(var Entry in Archive.Entries){
             Token.ThrowIfCancellationRequested();
             var IsDirectory=Entry.FullName.EndsWith('/');
-            var PathName=IsDirectory?Entry.FullName[..^1]:Entry.FullName;
+            string PathName;
+            if(IsDirectory){
+                PathName=Entry.FullName[..^1];
+            }else{
+                PathName=Entry.FullName;
+            }
             var Segments=PathName.Split('/');
             if(PathName.Length>512||Segments.Length>24||Segments.Any(InvalidSegment)
                 ||((Entry.ExternalAttributes>>16)&0xf000)==0xa000){

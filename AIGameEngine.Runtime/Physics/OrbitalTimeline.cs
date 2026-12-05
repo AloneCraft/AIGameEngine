@@ -59,9 +59,12 @@ public sealed partial class OrbitalTimeline{
             Tick=this.StartTick;
         }
         Orbit.OrbitalConservation Values=default;
-        var Status=Published.Tick>=this.StartTick&&Published.Tick<=this.EndTick
-            ?Orbit.GetOrbitalConservation<ProfileScalarMath>((AtEnd?this.End:this.Start).Bodies,default,out Values)
-            :OrbitalStepStatus.OutsideRetainedInterval;
+        OrbitalStepStatus Status;
+        if(Published.Tick>=this.StartTick&&Published.Tick<=this.EndTick){
+            Status=Orbit.GetOrbitalConservation<ProfileScalarMath>((AtEnd?this.End:this.Start).Bodies,default,out Values);
+        }else{
+            Status=OrbitalStepStatus.OutsideRetainedInterval;
+        }
         return new(Status,Published.Root,Published.Tick,Tick,this.BodyCount,this.MetresPerUnit,Values);
     }
     private OrbitalTimeline(int Count,ulong Tick,int LocalTicksPerSecond,int StepTicks,LogicalScalar Seconds,LogicalScalar MetresPerUnit){
@@ -155,7 +158,12 @@ public sealed partial class OrbitalTimeline{
     }
     public Logical.Vector3 GetDeferredPhysicalImpulse(int BodyIndex)=>this.Deferred[BodyIndex];
     private OrbitalStepStatus RestartFromSample(ulong Tick){
-        var Origin=Tick==this.EndTick?this.End:this.Start;
+        Endpoint Origin;
+        if(Tick==this.EndTick){
+            Origin=this.End;
+        }else{
+            Origin=this.Start;
+        }
         for(int Index=0;Index<this.Restart.Bodies.Length;Index++){
             var Status=this.ReadSample(Tick,Index,out var Sample);
             if(Status!=OrbitalStepStatus.Success){return Status;}
@@ -265,8 +273,12 @@ public sealed partial class OrbitalTimeline{
             var Status=Orbit.GetOrbitalAcceleration<ProfileScalarMath>(Point.Bodies,Index,out var Acceleration);
             if(Status!=OrbitalStepStatus.Success){return Status;}
             if(!Orbit.TryGetOrbitalVelocity<ProfileScalarMath>(Body,out var Velocity)){return OrbitalStepStatus.OutOfRange;}
-            var Position=KeepPosition?Point.Samples[Index].Position:
-                new Logical.Vector3(Body.Position.R,Body.Position.U,Body.Position.F)*this.MetresPerUnit;
+            Logical128.Vector3 Position;
+            if(KeepPosition){
+                Position=Point.Samples[Index].Position;
+            }else{
+                Position=new Logical.Vector3(Body.Position.R,Body.Position.U,Body.Position.F)*this.MetresPerUnit;
+            }
             Point.Samples[Index]=new(Position,
                 new Logical.Vector3(Velocity.R,Velocity.U,Velocity.F)*this.MetresPerUnit,
                 new Logical.Vector3(Acceleration.R,Acceleration.U,Acceleration.F)*this.MetresPerUnit);

@@ -101,12 +101,24 @@ public sealed class IncrementalContentCompiler{
                 var Results=await Task.WhenAll(Tasks).ConfigureAwait(false);
                 var Failure=Results.FirstOrDefault(static Result=>!Result.Succeeded);
                 if(Failure is not null){
-                    return Fail(Failure.Cancelled?ContentCompileStatus.Cancelled:ContentCompileStatus.CompilationFailed,Failure.Error);
+                    ContentCompileStatus 選んだ値;
+                    if(Failure.Cancelled){
+                        選んだ値=ContentCompileStatus.Cancelled;
+                    }else{
+                        選んだ値=ContentCompileStatus.CompilationFailed;
+                    }
+                    return Fail(選んだ値,Failure.Error);
                 }
                 foreach(var Result in Results){
                     Completed.Add(Result.Node.Key,Result.Publication);
                     Candidate[Result.Node.Key]=new StateEntry(Result.Node.Key,Result.Fingerprint,Result.Publication.Reference,Result.Publication.Address,Result.Node.Dependencies);
-                    (Result.Reused?Reused:Rebuilt).Add(Result.Node.Key);
+                    ImmutableArray<AssetKey>.Builder 選んだ値2;
+                    if(Result.Reused){
+                        選んだ値2=Reused;
+                    }else{
+                        選んだ値2=Rebuilt;
+                    }
+                    選んだ値2.Add(Result.Node.Key);
                     Pending.Remove(Result.Node.Key);
                 }
                 async Task<NodeCompileResult>ProcessWithGateAsync(ContentCompileNode Node){

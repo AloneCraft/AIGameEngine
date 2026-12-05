@@ -15,7 +15,13 @@ public sealed record LocomotionPlaybackField(string Member,string Label,string D
             CultureInfo.InvariantCulture,out var Number)&&float.IsFinite(Number)&&(this.StrictlyPositive?Number>0:Number>=0)){
             return;
         }
-        throw new InvalidDataException(this.Label+(this.StrictlyPositive?"は 0 より大きい数値を入力してください。":"は 0 以上の数値を入力してください。"));
+        string 選んだ値;
+        if(this.StrictlyPositive){
+            選んだ値="は 0 より大きい数値を入力してください。";
+        }else{
+            選んだ値="は 0 以上の数値を入力してください。";
+        }
+        throw new InvalidDataException(this.Label+選んだ値);
     }
 }
 /// <summary>インスペクターで編集するパーティクルの1項目。<see cref="Default"/> はシーンに値がないときに実行側が使う値。</summary>

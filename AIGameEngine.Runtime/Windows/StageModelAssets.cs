@@ -22,17 +22,32 @@ internal static class StageModelAssets{
         var World=new Matrix4x4[Model.Nodes.Length];
         var Geometry=new Dictionary<(int Mesh,int Submesh,int Skin),int>();
         // 取り込みで作った仮想ジオメトリ（M0130）。スキニングするメッシュには作らないので、静的なモデルだけが持つ。
-        var VirtualGeometry=!Skeletal&&!Portable?VirtualGeometryCodec.Read(Model).ToDictionary(static Entry=>(Entry.MeshIndex,Entry.SubmeshIndex),static Entry=>Entry.Mesh):null;
+        Dictionary<(int MeshIndex,int SubmeshIndex),VirtualGeometryMesh>?VirtualGeometry;
+        if(!Skeletal&&!Portable){
+            VirtualGeometry=VirtualGeometryCodec.Read(Model).ToDictionary(static Entry=>(Entry.MeshIndex,Entry.SubmeshIndex),static Entry=>Entry.Mesh);
+        }else{
+            VirtualGeometry=null;
+        }
         var Placements=new List<Placement>();var Skinned=new List<int>();
         for(var NodeIndex=0;NodeIndex<Model.Nodes.Length;NodeIndex++){
             var Node=Model.Nodes[NodeIndex];
             World[NodeIndex]=Node.Local.ToMatrix()*(Node.ParentIndex<0?Matrix4x4.Identity:World[Node.ParentIndex]);
             if(Node.MeshIndex<0){continue;}
             var Mesh=Bundle.Meshes[Node.MeshIndex];
-            var SkinIndex=Skeletal?Node.SkinIndex:-1;
+            int SkinIndex;
+            if(Skeletal){
+                SkinIndex=Node.SkinIndex;
+            }else{
+                SkinIndex=-1;
+            }
             for(var SubmeshIndex=0;SubmeshIndex<Mesh.Submeshes.Length;SubmeshIndex++){
                 var Submesh=Mesh.Submeshes[SubmeshIndex];
-                var Slots=Node.MaterialSlots.IsEmpty?Mesh.DefaultMaterials:Node.MaterialSlots;
+                System.Collections.Immutable.ImmutableArray<int>Slots;
+                if(Node.MaterialSlots.IsEmpty){
+                    Slots=Mesh.DefaultMaterials;
+                }else{
+                    Slots=Node.MaterialSlots;
+                }
                 if(Submesh.MaterialSlot<0||Submesh.MaterialSlot>=Slots.Length||Slots[Submesh.MaterialSlot]<0||Slots[Submesh.MaterialSlot]>=Model.Materials.Length){throw new InvalidDataException("A model draw has no valid material slot.");}
                 var Key=(Node.MeshIndex,SubmeshIndex,SkinIndex);
                 if(!Geometry.TryGetValue(Key,out var MeshIndex)){

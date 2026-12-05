@@ -17,7 +17,13 @@ internal static class ModelBinaryPayload{
         if(Shape.Kind==ModelBinaryKind.Single){
             var Number=Value.GetSingle();
             if(!float.IsFinite(Number)){throw new InvalidDataException("IMP102: nonfinite scalar.");}
-            Writer.Write(Number==0f?0f:Number);return;
+            float 選んだ値;
+            if(Number==0f){
+                選んだ値=0f;
+            }else{
+                選んだ値=Number;
+            }
+            Writer.Write(選んだ値);return;
         }
         if(Shape.Kind==ModelBinaryKind.Int32){Writer.Write(Value.GetInt32());return;}
         if(Shape.Kind==ModelBinaryKind.UInt32){Writer.Write(Value.GetUInt32());return;}

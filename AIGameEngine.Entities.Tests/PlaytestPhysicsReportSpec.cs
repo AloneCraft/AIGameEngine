@@ -28,7 +28,13 @@ public sealed class PlaytestPhysicsReportSpec{
             Assert.Equal("Success",Orbit.GetProperty("status").GetString());
             Assert.Equal(Root.ToString(),Orbit.GetProperty("inertialFrameId").GetString());
             Assert.Equal(Tick,Orbit.GetProperty("publishedTick").GetUInt64());
-            Assert.Equal(Tick==1?0UL:Tick,Orbit.GetProperty("integratedTick").GetUInt64());
+            ulong 選んだ値;
+            if(Tick==1){
+                選んだ値=0UL;
+            }else{
+                選んだ値=Tick;
+            }
+            Assert.Equal(選んだ値,Orbit.GetProperty("integratedTick").GetUInt64());
             Assert.Equal("1000",Orbit.GetProperty("metresPerLengthUnit").GetString());
             Assert.Equal("4",Orbit.GetProperty("linearMomentum").GetProperty("U").GetString());
             Assert.Equal("0",Orbit.GetProperty("linearMomentumResidual").GetProperty("U").GetString());
@@ -147,7 +153,14 @@ public sealed class PlaytestPhysicsReportSpec{
     [Theory][InlineData(0)][InlineData(1)][InlineData(2)]public void ReportIdentifiesTheKernelAndReasonForTheAcceptedSphereContact(int Scenario){
         var UsesLocalQ64=LogicalScalar.TotalBits==192&&LogicalScalar.FractionalBits==96;
         if(Scenario==2&&!UsesLocalQ64){return;}
-        var Expected=Scenario==1?"WideFixed":UsesLocalQ64?(Scenario==2?"Storage":"LocalQ64_64"):"Storage";
+        string Expected;
+        if(Scenario==1){
+            Expected="WideFixed";
+        }else if(UsesLocalQ64){
+            Expected=Scenario==2?"Storage":"LocalQ64_64";
+        }else{
+            Expected="Storage";
+        }
         var Reason=Scenario switch{
             0=>UsesLocalQ64?"ExactLocalGeometry":"StorageProfile",
             1=>UsesLocalQ64?"LocalGeometryNotExact":"StorageNeedsWiderArithmetic",

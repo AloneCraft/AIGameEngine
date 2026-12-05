@@ -34,9 +34,12 @@ public static class TrianglePixelVerifier{
             }
         }
         var Success=CenterDiffersFromBackground&&CornerFailures.Count==0;
-        var Details=Success
-            ?$"center={Center} differs from background={BackgroundColor}; all corners match background within tolerance {Tolerance}."
-            :BuildFailureDetails(CenterDiffersFromBackground,Center,BackgroundColor,CornerFailures);
+        string Details;
+        if(Success){
+            Details=$"center={Center} differs from background={BackgroundColor}; all corners match background within tolerance {Tolerance}.";
+        }else{
+            Details=BuildFailureDetails(CenterDiffersFromBackground,Center,BackgroundColor,CornerFailures);
+        }
         return new TriangleVerificationResult(Success,Center,Corners,Details);
     }
     private static string BuildFailureDetails(bool CenterDiffersFromBackground,PixelColor Center,PixelColor BackgroundColor,List<string>CornerFailures){

@@ -220,8 +220,14 @@ internal static class PreviewHostProcessStartInfo{
         bool IsDll=string.Equals(
             Path.GetExtension(FullPath),".dll",StringComparison.OrdinalIgnoreCase);
         string OwnedArguments=$"{HostArguments} --parent-process-id {OwnerProcessId}";
+        string 選んだ値;
+        if(IsDll){
+            選んだ値="dotnet";
+        }else{
+            選んだ値=FullPath;
+        }
         return new ProcessStartInfo(
-            IsDll?"dotnet":FullPath,
+            選んだ値,
             IsDll?$"{Quote(FullPath)} {OwnedArguments}":OwnedArguments){
             UseShellExecute=false,
             CreateNoWindow=true,
@@ -254,7 +260,13 @@ internal sealed class RenderPreviewHostProcessTransport:IDisposable{
         if(Volatile.Read(ref this.Disposed)!=0){throw new ObjectDisposedException(nameof(RenderPreviewHostProcessTransport));}
         using NamedPipeClientStream Pipe=new(
             ".",this.PipeName,PipeDirection.InOut,PipeOptions.Asynchronous);
-        Connect(Pipe,this.Process,this.ConnectedOnce?TimeSpan.FromSeconds(2):TimeSpan.FromSeconds(10));
+        TimeSpan 選んだ値2;
+        if(this.ConnectedOnce){
+            選んだ値2=TimeSpan.FromSeconds(2);
+        }else{
+            選んだ値2=TimeSpan.FromSeconds(10);
+        }
+        Connect(Pipe,this.Process,選んだ値2);
         this.ConnectedOnce=true;
         using var Limit=new CancellationTokenSource(this.ResponseTimeout);
         AIGameEngine.Bridge.Hosting.BridgeWireMessage.WriteAsync(Pipe,Request,Limit.Token).GetAwaiter().GetResult();

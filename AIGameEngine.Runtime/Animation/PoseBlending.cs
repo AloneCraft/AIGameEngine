@@ -60,7 +60,12 @@ public sealed class PoseMixer{
                 continue;
             }
             var Sum=this.Rotation[Joint];
-            var Rotation=Sum.LengthSquared()>1e-12f?Quaternion.Normalize(new Quaternion(Sum.X,Sum.Y,Sum.Z,Sum.W)):Quaternion.Identity;
+            Quaternion Rotation;
+            if(Sum.LengthSquared()>1e-12f){
+                Rotation=Quaternion.Normalize(new Quaternion(Sum.X,Sum.Y,Sum.Z,Sum.W));
+            }else{
+                Rotation=Quaternion.Identity;
+            }
             Pose[Joint]=new JointPose{Translation=this.Translation[Joint]/this.Total,Rotation=Rotation,Scale=this.Scale[Joint]/this.Total};
         }
     }
@@ -84,7 +89,13 @@ public sealed class PoseFade{
     public float Weight{get;private set;}
     /// <summary>UEのCubicブレンドオプション。時間の割合を0～1に制限してsmoothstepを適用する。</summary>
     public static float Cubic(float Fraction){
-        var Clamped=Math.Clamp(float.IsFinite(Fraction)?Fraction:0f,0f,1f);
+        float 選んだ値;
+        if(float.IsFinite(Fraction)){
+            選んだ値=Fraction;
+        }else{
+            選んだ値=0f;
+        }
+        var Clamped=Math.Clamp(選んだ値,0f,1f);
         return Clamped*Clamped*(3f-(2f*Clamped));
     }
     public void Start(float DurationSeconds){

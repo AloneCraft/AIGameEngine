@@ -78,7 +78,13 @@ public sealed unsafe partial class StageRenderer{
     private static bool IntersectsProjection(VirtualShadowBounds Object,Matrix4x4 Projection){
         Span<int>Outside=stackalloc int[6];
         for(var I=0;I<8;I++){
-            var P=Vector4.Transform(new Vector4((I&1)==0?Object.Minimum.X:Object.Maximum.X,(I&2)==0?Object.Minimum.Y:Object.Maximum.Y,(I&4)==0?Object.Minimum.Z:Object.Maximum.Z,1f),Projection);
+            float 選んだ値;
+            if((I&1)==0){
+                選んだ値=Object.Minimum.X;
+            }else{
+                選んだ値=Object.Maximum.X;
+            }
+            var P=Vector4.Transform(new Vector4(選んだ値,(I&2)==0?Object.Minimum.Y:Object.Maximum.Y,(I&4)==0?Object.Minimum.Z:Object.Maximum.Z,1f),Projection);
             if(P.X<-P.W){Outside[0]++;}if(P.X>P.W){Outside[1]++;}if(P.Y<-P.W){Outside[2]++;}if(P.Y>P.W){Outside[3]++;}if(P.Z<0f){Outside[4]++;}if(P.Z>P.W){Outside[5]++;}
         }
         return!Outside.Contains(8);

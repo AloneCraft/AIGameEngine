@@ -72,7 +72,12 @@ public sealed class Win32InputEventAdapter{
     /// </summary>
     public void InjectGamepad(string Code,float Value){
         var State=this.Injected;
-        var Amount=float.IsFinite(Value)?Value:0f;
+        float Amount;
+        if(float.IsFinite(Value)){
+            Amount=Value;
+        }else{
+            Amount=0f;
+        }
         State=Code switch{
             "GamepadLeftX"=>State with{LeftStick=new System.Numerics.Vector2(Amount,State.LeftStick.Y)},
             "GamepadLeftY"=>State with{LeftStick=new System.Numerics.Vector2(State.LeftStick.X,Amount)},
@@ -145,7 +150,12 @@ public sealed class Win32InputEventAdapter{
         if(Disconnect){this.Enqueue(Device,default,InputEventKind.Disconnected,InputValue.Zero,Reason);}
     }
     private void Enqueue(InputDeviceId Device,InputControl Control,InputEventKind Kind,InputValue Value,InputReleaseReason Reason=InputReleaseReason.None){
-        var Sequence=this.Sequences.TryGetValue(Device,out var Current)?checked(Current+1):1;
+        ulong Sequence;
+        if(this.Sequences.TryGetValue(Device,out var Current)){
+            Sequence=checked(Current+1);
+        }else{
+            Sequence=1;
+        }
         this.Sequences[Device]=Sequence;
         this.Pending.Add(new InputEvent(this.Clock(),this.WindowId,Device,Sequence,Control,Kind,Value,Reason));
     }

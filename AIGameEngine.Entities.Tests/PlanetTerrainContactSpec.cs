@@ -39,7 +39,12 @@ public sealed class PlanetTerrainContactSpec(ITestOutputHelper Output){
         var Radius=LogicalScalar.FromRatio(1,100);
         var Margin=LogicalScalar.FromRatio(1,20_000)*(Hit?-1:1);
         var Height=Radius+PhysicsNarrowPhase.TriangleHalfThickness+Margin;
-        var Start=Vertex?new Logical.Vector3(-1,0,1+Height):new Logical.Vector3(-1,Height,0);
+        Logical128.Vector3 Start;
+        if(Vertex){
+            Start=new Logical.Vector3(-1,0,1+Height);
+        }else{
+            Start=new Logical.Vector3(-1,Height,0);
+        }
         var Velocity=new Logical.Vector3(512,0,0);
         Assert.Equal(PhysicsUpdateStatus.Success,World.Upsert(new(Ball,2,new Collider{Shape=ColliderShape.Sphere,Radius=Radius,Material=Material},
             new RigidBody{Ccd=PhysicsCcdMode.ContinuousDynamic,GravityFactor=0,AllowSleep=false},Start,
@@ -48,7 +53,13 @@ public sealed class PlanetTerrainContactSpec(ITestOutputHelper Output){
         Assert.True(World.TryGetBodyState(Ball,out var End));
         if(Hit){
             Assert.Contains(World.Events,E=>E.Type==PhysicsEventType.ContactBegin&&E.Impulse>0);
-            Assert.True(Vertex?End.Velocity.Linear.F>0:End.Velocity.Linear.U>0);
+            bool 選んだ真偽値か;
+            if(Vertex){
+                選んだ真偽値か=End.Velocity.Linear.F>0;
+            }else{
+                選んだ真偽値か=End.Velocity.Linear.U>0;
+            }
+            Assert.True(選んだ真偽値か);
         }else{
             Assert.Empty(World.Events);
             Assert.Equal(Start+new Logical.Vector3(2,0,0),End.Position);
@@ -89,8 +100,14 @@ public sealed class PlanetTerrainContactSpec(ITestOutputHelper Output){
                 Shape=ColliderShape.Sphere,Radius=1,CollidesWith=PhysicsLayerMask.None
             },new RigidBody{Mass=1000,GravityFactor=0,AllowSleep=true},default,LogicalQuaternion.Identity,PhysicsVelocity.Zero)));
         }
-        var Status=SleepingOwner?World.SynchronizeTerrainCell(Tile,Frames,Root,Root,Owner)
-            :UseFrameMotion?World.SynchronizeMovingTerrainCell(Tile,Frames,Root,Root):World.SynchronizeTerrainCell(Tile,Frames,Root,Root);
+        PhysicsUpdateStatus Status;
+        if(SleepingOwner){
+            Status=World.SynchronizeTerrainCell(Tile,Frames,Root,Root,Owner);
+        }else if(UseFrameMotion){
+            Status=World.SynchronizeMovingTerrainCell(Tile,Frames,Root,Root);
+        }else{
+            Status=World.SynchronizeTerrainCell(Tile,Frames,Root,Root);
+        }
         Assert.Equal(PhysicsUpdateStatus.Success,Status);
         if(SleepingOwner){
             for(ulong Tick=1;Tick<=64;Tick++){World.Step(Tick,256);}
@@ -144,10 +161,29 @@ public sealed class PlanetTerrainContactSpec(ITestOutputHelper Output){
         var Root=ReferenceFrameId.Root;
         var Frame=ReferenceFrameId.Parse("00000000-0000-5000-8000-000000000052");
         var Graph=new ReferenceFrameGraph(Root);
-        var Far=new Logical.Vector3(LogicalScalar.FromInt64(LogicalScalar.TotalBits==64?100_000_000:149_597_870_700),0,0);
-        var Radius=LogicalScalar.FromInt64(LogicalScalar.TotalBits==64?10_000:6_371_000);
+        long 選んだ値2;
+        var 定数の条件8=LogicalScalar.TotalBits==64;
+        if(定数の条件8){
+            選んだ値2=100_000_000;
+        }else{
+            選んだ値2=149_597_870_700;
+        }
+        var Far=new Logical.Vector3(LogicalScalar.FromInt64(選んだ値2),0,0);
+        long 選んだ値3;
+        var 定数の条件7=LogicalScalar.TotalBits==64;
+        if(定数の条件7){
+            選んだ値3=10_000;
+        }else{
+            選んだ値3=6_371_000;
+        }
+        var Radius=LogicalScalar.FromInt64(選んだ値3);
         var Pose=FramePose.Identity with{Position=Far-new Logical.Vector3(0,1,0)};
-        var Motion=Rotating?new FrameMotion(default,new(0,0,512/Radius)):new FrameMotion(new(0,512,0),default);
+        FrameMotion Motion;
+        if(Rotating){
+            Motion=new FrameMotion(default,new(0,0,512/Radius));
+        }else{
+            Motion=new FrameMotion(new(0,512,0),default);
+        }
         Graph.Add(Frame,Root,Pose);
         Graph.SetPose(Frame,Pose,Motion);
         Assert.True(Graph.TryCommit(1,out var Frames,out var Error),Error.Message);
@@ -157,7 +193,12 @@ public sealed class PlanetTerrainContactSpec(ITestOutputHelper Output){
         var Material=new PhysicsMaterial{Restitution=1,Friction=0};
         World.Shapes.Add(PhysicsShapeAsset.CreateStaticTriangleMesh("prescribed-tile",
             [new(-4,0,-4),new(-4,0,4),new(4,0,0)],[0,1,2]));
-        var Offset=Rotating?new Logical.Vector3(Radius,0,0):default;
+        Logical128.Vector3 Offset;
+        if(Rotating){
+            Offset=new Logical.Vector3(Radius,0,0);
+        }else{
+            Offset=default;
+        }
         var Tile=new PhysicsBodyDescription(Cell,1,new Collider{
             Shape=ColliderShape.StaticTriangleMesh,Asset="prescribed-tile",Material=Material
         },null,Offset,LogicalQuaternion.Identity,PhysicsVelocity.Zero);
@@ -199,10 +240,28 @@ public sealed class PlanetTerrainContactSpec(ITestOutputHelper Output){
         var Owner=new Entity(3,1);
         var Cell=new Entity(1,1);
         var Ball=new Entity(2,1);
-        var Origin=new Logical.Vector3(0,LogicalScalar.TotalBits==64?100_000_000:149_597_870_700,0);
+        LogicalScalar 選んだ値4;
+        var 定数の条件6=LogicalScalar.TotalBits==64;
+        if(定数の条件6){
+            選んだ値4=100_000_000;
+        }else{
+            選んだ値4=149_597_870_700;
+        }
+        var Origin=new Logical.Vector3(0,選んだ値4,0);
         var Material=new PhysicsMaterial{Restitution=1,Friction=0};
-        var InitialVelocity=Rotating?Logical.Vector3.Zero:new Logical.Vector3(0,512,0);
-        var OwnerPosition=Origin+(Rotating?Logical.Vector3.Zero:new Logical.Vector3(0,-1,0));
+        Logical128.Vector3 InitialVelocity;
+        if(Rotating){
+            InitialVelocity=Logical.Vector3.Zero;
+        }else{
+            InitialVelocity=new Logical.Vector3(0,512,0);
+        }
+        Logical128.Vector3 選んだ値5;
+        if(Rotating){
+            選んだ値5=Logical.Vector3.Zero;
+        }else{
+            選んだ値5=new Logical.Vector3(0,-1,0);
+        }
+        var OwnerPosition=Origin+選んだ値5;
         Assert.Equal(PhysicsUpdateStatus.Success,World.Upsert(new(Owner,3,new Collider{
             Shape=ColliderShape.Sphere,Radius=1,CollidesWith=PhysicsLayerMask.None
         },new RigidBody{Mass=100,GravityFactor=0,AllowSleep=false},OwnerPosition,LogicalQuaternion.Identity,
@@ -212,13 +271,25 @@ public sealed class PlanetTerrainContactSpec(ITestOutputHelper Output){
         var Mesh=new Collider{Shape=ColliderShape.StaticTriangleMesh,Asset="swept-tile",Material=Material};
         var Tile=new PhysicsBodyDescription(Cell,1,Mesh,null,OwnerPosition,LogicalQuaternion.Identity,PhysicsVelocity.Zero);
         Assert.Equal(PhysicsUpdateStatus.Success,World.SynchronizeTerrainCell(Tile,Frames,Root,Root,Owner));
-        var Center=Origin+new Logical.Vector3(1,Rotating?1:0,MissesTriangle?3:0);
+        LogicalScalar 選んだ値6;
+        if(Rotating){
+            選んだ値6=1;
+        }else{
+            選んだ値6=0;
+        }
+        var Center=Origin+new Logical.Vector3(1,選んだ値6,MissesTriangle?3:0);
         var Sphere=new Collider{Shape=ColliderShape.Sphere,Radius=LogicalScalar.FromRatio(1,100),Material=Material};
         List<PhysicsShapeContact>InitialContacts=[];
         Assert.Equal(PhysicsQueryStatus.Success,World.CollectContacts(Sphere,Center,LogicalQuaternion.Identity,PhysicsLayerMask.All,InitialContacts).Status);
         Assert.Empty(InitialContacts);
+        PhysicsCcdMode 選んだ値7;
+        if(Continuous){
+            選んだ値7=PhysicsCcdMode.ContinuousDynamic;
+        }else{
+            選んだ値7=PhysicsCcdMode.Discrete;
+        }
         Assert.Equal(PhysicsUpdateStatus.Success,World.Upsert(new(Ball,2,Sphere,
-            new RigidBody{Ccd=Continuous?PhysicsCcdMode.ContinuousDynamic:PhysicsCcdMode.Discrete,GravityFactor=0,AllowSleep=false},Center,
+            new RigidBody{Ccd=選んだ値7,GravityFactor=0,AllowSleep=false},Center,
             LogicalQuaternion.Identity,PhysicsVelocity.Zero)));
         World.Step(1,256);
         Assert.DoesNotContain(World.Events,Event=>Event.Type==PhysicsEventType.Fault);
@@ -249,7 +320,14 @@ public sealed class PlanetTerrainContactSpec(ITestOutputHelper Output){
         var Planet=new Entity(100,1);
         var Cell=new Entity(1,1);
         var Ball=new Entity(2,1);
-        var Radius=LogicalScalar.FromInt64(LogicalScalar.TotalBits==64?10_000:6_371_000);
+        long 選んだ値8;
+        var 定数の条件5=LogicalScalar.TotalBits==64;
+        if(定数の条件5){
+            選んだ値8=10_000;
+        }else{
+            選んだ値8=6_371_000;
+        }
+        var Radius=LogicalScalar.FromInt64(選んだ値8);
         var Mass=LogicalScalar.TotalBits switch{
             192=>LogicalScalar.ParseInvariant("5970000000000000000000000"),
             128=>LogicalScalar.FromInt64(100_000_000_000_000),
@@ -445,7 +523,14 @@ public sealed class PlanetTerrainContactSpec(ITestOutputHelper Output){
         var GroundFrame=ReferenceFrameId.Parse("00000000-0000-5000-8000-000000000032");
         var Root=ReferenceFrameId.Root;
         var Graph=new ReferenceFrameGraph(Root);
-        var Far=new Logical.Vector3(LogicalScalar.FromInt64(LogicalScalar.TotalBits==64?100_000_000:149_597_870_700),0,0);
+        long 選んだ値9;
+        var 定数の条件4=LogicalScalar.TotalBits==64;
+        if(定数の条件4){
+            選んだ値9=100_000_000;
+        }else{
+            選んだ値9=149_597_870_700;
+        }
+        var Far=new Logical.Vector3(LogicalScalar.FromInt64(選んだ値9),0,0);
         Graph.Add(Parent,Root,FramePose.Identity with{Position=Far});
         Graph.Add(GroundFrame,Parent,FramePose.Identity);
         Assert.True(Graph.TryCommit(1,out _,out var Error),Error.Message);
@@ -550,7 +635,14 @@ public sealed class PlanetTerrainContactSpec(ITestOutputHelper Output){
         var Root=ReferenceFrameId.Root;
         var Earth=ReferenceFrameId.Parse("00000000-0000-5000-8000-000000000043");
         var Graph=new ReferenceFrameGraph(Root);
-        var Distance=LogicalScalar.FromInt64(LogicalScalar.TotalBits==64?100_000_000:149_597_870_700);
+        long 選んだ値10;
+        var 定数の条件3=LogicalScalar.TotalBits==64;
+        if(定数の条件3){
+            選んだ値10=100_000_000;
+        }else{
+            選んだ値10=149_597_870_700;
+        }
+        var Distance=LogicalScalar.FromInt64(選んだ値10);
         var Pose=new FramePose(new(Distance,0,0),new(0,1,0,0),Logical.Vector3.One);
         Graph.Add(Earth,Root,Pose);
         Assert.True(Graph.TryCommit(1,out var Initial,out var Error),Error.Message);
@@ -617,7 +709,12 @@ public sealed class PlanetTerrainContactSpec(ITestOutputHelper Output){
         Assert.True(Assert.Single(Registry.LastTerrainReactions.ToArray()).LinearImpulse.U<0);
         for(ulong Tick=3;Tick<=6;Tick++){
             var ReturnToFirst=Tick%2==1;
-            var Point=ReturnToFirst?First:Second;
+            Logical128.Vector3 Point;
+            if(ReturnToFirst){
+                Point=First;
+            }else{
+                Point=Second;
+            }
             Graph.SetPose(Earth,Pose with{Position=Pose.Position+new Logical.Vector3(0,0,(long)Tick*12)});
             Assert.True(Graph.TryCommit(Tick,out Moved,out Error),Error.Message);
             Assert.Equal(PhysicsUpdateStatus.Success,Region.Synchronize(Moved,Point-Padding,Point+Padding));
@@ -689,19 +786,39 @@ public sealed class PlanetTerrainContactSpec(ITestOutputHelper Output){
     [Theory][InlineData(0)][InlineData(1)][InlineData(2)][InlineData(3)][InlineData(4)]public void PredictedTerrainSweepContainsMotionFromARotatingFrame(int Term){
         var World=new DeterministicPhysicsWorld();
         var Ball=new Entity(1,1);
-        var Position=Term==1?Logical.Vector3.Zero:new(Term==4?1_000_000_000:128,0,0);
-        var Velocity=Term==1?new Logical.Vector3(0,0,16):default;
+        Logical128.Vector3 Position;
+        if(Term==1){
+            Position=Logical.Vector3.Zero;
+        }else{
+            Position=new(Term==4?1_000_000_000:128,0,0);
+        }
+        Logical128.Vector3 Velocity;
+        if(Term==1){
+            Velocity=new Logical.Vector3(0,0,16);
+        }else{
+            Velocity=default;
+        }
         var Spin=Term switch{
             2=>Logical.Vector3.Zero,
             3=>new(0,5,0),
             4=>new(0,LogicalScalar.FromRatio(73,1_000_000),0),
             _=>Logical.Vector3.UnitU
         };
-        var AngularAcceleration=Term==2?Logical.Vector3.UnitU:Logical.Vector3.Zero;
+        Logical128.Vector3 AngularAcceleration;
+        if(Term==2){
+            AngularAcceleration=Logical.Vector3.UnitU;
+        }else{
+            AngularAcceleration=Logical.Vector3.Zero;
+        }
         var Frame=new FrameDynamics(Spin,new(default,AngularAcceleration));
         Assert.Equal(PhysicsUpdateStatus.Success,World.Upsert(new(Ball,1,new Collider{Shape=ColliderShape.Sphere},
             new RigidBody{Mass=1,GravityFactor=0,AllowSleep=false},Position,LogicalQuaternion.Identity,new(){Linear=Velocity})));
-        var TickRate=Term==4?64:8;
+        int TickRate;
+        if(Term==4){
+            TickRate=64;
+        }else{
+            TickRate=8;
+        }
         var Dt=LogicalScalar.FromRatio(1,TickRate);
         Assert.Equal(PhysicsUpdateStatus.Success,World.PredictTerrainSweep(Ball,Dt,default,out var FromSnapshot,Frame));
         World.ConfigureFrameDynamics(Frame);
@@ -866,7 +983,13 @@ public sealed class PlanetTerrainContactSpec(ITestOutputHelper Output){
         World.Commands.SetVelocity(Tick+1,1,0,Ball,new(4096,-16,0),default);
         World.Commands.Impulse(Tick,2,0,new Entity(2,1),new(4096,0,0));
         var Duration=LogicalScalar.FromRatio(1,Rate);
-        var LandingR=-63+Sign*(Kind is PhysicsCommandType.Force or PhysicsCommandType.ForceAtPoint?12:24);
+        int 選んだ値11;
+        if(Kind is PhysicsCommandType.Force or PhysicsCommandType.ForceAtPoint){
+            選んだ値11=12;
+        }else{
+            選んだ値11=24;
+        }
+        var LandingR=-63+Sign*選んだ値11;
         Assert.Equal(PhysicsUpdateStatus.Success,Region.SynchronizeForBody(Frames,Ball,Duration));
         Assert.Equal(0,CountGroundHits(LandingR));
         Assert.Equal(PhysicsUpdateStatus.Success,Region.SynchronizeForBodyAtTick(Frames,Ball,Tick,Duration));
@@ -1041,7 +1164,12 @@ public sealed class PlanetTerrainContactSpec(ITestOutputHelper Output){
         Graph.SetPose(FloorFrame,FramePose.Identity with{Rotation=new(1,0,0,0)});
         Assert.True(Graph.TryCommit(2,out _,out Error),Error.Message);
         Registry.Step(2,Rate,true);
-        var Expected=ExceedCapacity?PhysicsUpdateStatus.CapacityExceeded:PhysicsUpdateStatus.Success;
+        PhysicsUpdateStatus Expected;
+        if(ExceedCapacity){
+            Expected=PhysicsUpdateStatus.CapacityExceeded;
+        }else{
+            Expected=PhysicsUpdateStatus.Success;
+        }
         Assert.Equal((2UL,Expected),Region.LastFixedStepSynchronization!.Value);
         Assert.Equal(4,Region.ActiveCellCount);
         Assert.Equal(Samples,Heights.Calls);
@@ -1144,7 +1272,14 @@ public sealed class PlanetTerrainContactSpec(ITestOutputHelper Output){
         Assert.NotNull(SeamLeft);
         Assert.NotNull(SeamRight);
         Assert.Equal(9,SeamLeft.WorldPositions.Intersect(SeamRight.WorldPositions).Count());
-        var Far=LogicalScalar.FromInt64(LogicalScalar.TotalBits==64?100_000_000:149_597_870_700);
+        long 選んだ値12;
+        var 定数の条件2=LogicalScalar.TotalBits==64;
+        if(定数の条件2){
+            選んだ値12=100_000_000;
+        }else{
+            選んだ値12=149_597_870_700;
+        }
+        var Far=LogicalScalar.FromInt64(選んだ値12);
         Assert.Equal(Simulate(0),Simulate(Far));
         (PhysicsBodyState Pinball,PhysicsBodyState Planet,Logical.Vector3 InertialVelocity)Simulate(LogicalScalar Distance){
             var Root=ReferenceFrameId.Root;
@@ -1255,7 +1390,14 @@ public sealed class PlanetTerrainContactSpec(ITestOutputHelper Output){
         Graph.Add(Tile,Earth,FramePose.Identity with{Position=Body.Position});
         Assert.True(Graph.TryCommit(1,out _,out var Error),Error.Message);
         // 1 tick = 1 時間。Q32.32 のみ親原点を圧縮し、地球半径と地形寸法は全形式共通にする。
-        var Axis=LogicalScalar.FromInt64(LogicalScalar.TotalBits==64?100_000_000:149_597_870_700);
+        long 選んだ値13;
+        var 定数の条件1=LogicalScalar.TotalBits==64;
+        if(定数の条件1){
+            選んだ値13=100_000_000;
+        }else{
+            選んだ値13=149_597_870_700;
+        }
+        var Axis=LogicalScalar.FromInt64(選んだ値13);
         var Provider=new KeplerFramePoseProvider(Orbit,new(Axis,LogicalScalar.ParseInvariant("0.0167"),
             0,0,0,0,LogicalScalar.ParseInvariant("0.000716784"),2));
         var Limit=LogicalScalar.FromRatio(1,10000);

@@ -76,7 +76,13 @@ internal readonly struct WideAngleScalar<TPrecision>(ulong Low,ulong Middle1,ulo
         Span<ulong>Input=stackalloc ulong[4];Value.CopyDigits(Input);
         Span<ulong>Operand=stackalloc ulong[4];Integer(IntegerValue,Operand);
         Span<ulong>Output=stackalloc ulong[4];
-        if(!(Divide?FixedArithmetic.TryDivide(Input,Operand,0,Output):FixedArithmetic.TryMultiply(Input,Operand,0,Output))){return false;}
+        bool 選んだ真偽値か;
+        if(Divide){
+            選んだ真偽値か=FixedArithmetic.TryDivide(Input,Operand,0,Output);
+        }else{
+            選んだ真偽値か=FixedArithmetic.TryMultiply(Input,Operand,0,Output);
+        }
+        if(!選んだ真偽値か){return false;}
         Result=FromDigits(Output);return true;
     }
     private static bool TryBinary(WideAngleScalar<TPrecision>Left,WideAngleScalar<TPrecision>Right,int Operation,out WideAngleScalar<TPrecision>Result){
@@ -144,5 +150,11 @@ internal readonly struct WideAngleScalar<TPrecision>(ulong Low,ulong Middle1,ulo
     public override int GetHashCode()=>HashCode.Combine(this.Low,this.Middle1,this.Middle2,this.High);
     private void CopyDigits(Span<ulong>Value){Value[0]=this.Low;Value[1]=this.Middle1;Value[2]=this.Middle2;Value[3]=unchecked((ulong)this.High);}
     private static WideAngleScalar<TPrecision>FromDigits(ReadOnlySpan<ulong>Value)=>new(Value[0],Value[1],Value[2],unchecked((long)Value[3]));
-    private static void Integer(long Value,Span<ulong>Digits){Digits.Fill(Value<0?ulong.MaxValue:0);Digits[0]=unchecked((ulong)Value);}
+    private static void Integer(long Value,Span<ulong>Digits){ulong 選んだ値2;
+    if(Value<0){
+        選んだ値2=ulong.MaxValue;
+    }else{
+        選んだ値2=0;
+    }
+    Digits.Fill(選んだ値2);Digits[0]=unchecked((ulong)Value);}
 }

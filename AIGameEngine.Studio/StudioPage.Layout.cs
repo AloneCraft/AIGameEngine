@@ -210,8 +210,14 @@ public sealed partial class StudioPage{
         }finally{if(this.ViewportLoad==Load){this.ViewportLoad=null;}}
     }
     private void HighlightSceneNode(){
+        int 選んだ値;
+        if(this.SceneGeometry is{}Geometry&&this.ActiveNodeId is{}Id){
+            選んだ値=Array.IndexOf(Geometry.Nodes,Id);
+        }else{
+            選んだ値=-1;
+        }
         this.NavigationPreview.HighlightNode(
-            this.SceneGeometry is{}Geometry&&this.ActiveNodeId is{}Id?Array.IndexOf(Geometry.Nodes,Id):-1);
+            選んだ値);
         this.UpdateDetails();
         this.DrawGizmo();
     }
@@ -240,7 +246,12 @@ public sealed partial class StudioPage{
         this.SourceDock.Visibility=VisibleWhen(Mode is StudioMode.Code or StudioMode.Specification);
         this.AssetWorkDock.Visibility=VisibleWhen(Mode==StudioMode.Assets);
         this.AiWorkDock.Visibility=VisibleWhen(Mode==StudioMode.Ai);
-        var NewThumbnailHost=Mode==StudioMode.Assets?this.ExpandedAssetThumbnailHost:this.AssetThumbnailHost;
+        Grid NewThumbnailHost;
+        if(Mode==StudioMode.Assets){
+            NewThumbnailHost=this.ExpandedAssetThumbnailHost;
+        }else{
+            NewThumbnailHost=this.AssetThumbnailHost;
+        }
         if(this.AssetThumbnail.Parent is Panel OldThumbnailHost&&OldThumbnailHost!=NewThumbnailHost){
             OldThumbnailHost.Children.Remove(this.AssetThumbnail);
             NewThumbnailHost.Children.Add(this.AssetThumbnail);
@@ -357,12 +368,47 @@ public sealed partial class StudioPage{
         var Project=!Focus&&this.ProjectPanelToggle.IsChecked==true;
         var Details=!Focus&&this.DetailsPanelToggle.IsChecked==true;
         var Available=Math.Max(0,this.WorkspaceGrid.ActualWidth-this.RailColumn.Width.Value-162);
-        var Desired=(Project?this.ProjectWidth:0)+(Details?this.DetailsWidth:0);
-        var Scale=this.WorkspaceGrid.ActualWidth<=0||Desired==0?1:Math.Min(1,Available/Desired);
-        this.ProjectColumn.Width=new(Project?Math.Max(128,this.ProjectWidth*Scale):0);
-        this.DetailsColumn.Width=new(Details?Math.Max(184,this.DetailsWidth*Scale):0);
-        this.ProjectGripColumn.Width=new(Project?4:0);
-        this.DetailsGripColumn.Width=new(Details?4:0);
+        double 選んだ値2;
+        if(Project){
+            選んだ値2=this.ProjectWidth;
+        }else{
+            選んだ値2=0;
+        }
+        var Desired=選んだ値2+(Details?this.DetailsWidth:0);
+        double Scale;
+        if(this.WorkspaceGrid.ActualWidth<=0||Desired==0){
+            Scale=1;
+        }else{
+            Scale=Math.Min(1,Available/Desired);
+        }
+        double 選んだ値3;
+        if(Project){
+            選んだ値3=Math.Max(128,this.ProjectWidth*Scale);
+        }else{
+            選んだ値3=0;
+        }
+        this.ProjectColumn.Width=new(選んだ値3);
+        double 選んだ値4;
+        if(Details){
+            選んだ値4=Math.Max(184,this.DetailsWidth*Scale);
+        }else{
+            選んだ値4=0;
+        }
+        this.DetailsColumn.Width=new(選んだ値4);
+        double 選んだ値5;
+        if(Project){
+            選んだ値5=4;
+        }else{
+            選んだ値5=0;
+        }
+        this.ProjectGripColumn.Width=new(選んだ値5);
+        double 選んだ値6;
+        if(Details){
+            選んだ値6=4;
+        }else{
+            選んだ値6=0;
+        }
+        this.DetailsGripColumn.Width=new(選んだ値6);
         this.ContentDock.Visibility=VisibleWhen(Project);
         this.DetailsPanel.Visibility=VisibleWhen(Details);
     }
@@ -436,7 +482,12 @@ public sealed partial class StudioPage{
                 LineStackingStrategy=LineStackingStrategy.BlockLineHeight,Opacity=.8,
                 FontWeight=Microsoft.UI.Text.FontWeights.SemiBold,Margin=new Thickness(1,0,1,0)});
             foreach(var PathName in Rows){
-                var Label=IsScenePath(PathName)?Path.GetFileNameWithoutExtension(PathName):Path.GetFileName(PathName);
+                string Label;
+                if(IsScenePath(PathName)){
+                    Label=Path.GetFileNameWithoutExtension(PathName);
+                }else{
+                    Label=Path.GetFileName(PathName);
+                }
                 var Content=new Grid{ColumnSpacing=1};
                 Content.ColumnDefinitions.Add(new ColumnDefinition{Width=GridLength.Auto});
                 Content.ColumnDefinitions.Add(new ColumnDefinition());
@@ -476,8 +527,12 @@ public sealed partial class StudioPage{
         this.Switching=true;
         try{
             var Query=this.FileSearch.Text.Trim();
-            var Results=Query.Length==0?this.LibraryFiles:
-                this.LibraryFiles.Where(Name=>Name.Contains(Query,StringComparison.OrdinalIgnoreCase)).ToArray();
+            string[]Results;
+            if(Query.Length==0){
+                Results=this.LibraryFiles;
+            }else{
+                Results=this.LibraryFiles.Where(Name=>Name.Contains(Query,StringComparison.OrdinalIgnoreCase)).ToArray();
+            }
             this.Files.ItemsSource=Results;
             this.Files.SelectedItem=Selected;
             this.RefreshGameProject(Results,Selected);

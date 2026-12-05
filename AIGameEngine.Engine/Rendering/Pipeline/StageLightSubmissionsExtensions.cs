@@ -49,7 +49,12 @@ public static class StageLightSubmissionsExtensions{
         _=PhysicalLightUnits.AreaNitsToNormalCandela(LuminanceNits,WidthMeters,HeightMeters);
         ValidateShadowSettings(ShadowBiasMeters);
         var Forward=NormalizeForward(LightForward);
-        var Reference=MathF.Abs(Vector3.Dot(Forward,Vector3.UnitY))>0.99f?Vector3.UnitX:Vector3.UnitY;
+        Vector3 Reference;
+        if(MathF.Abs(Vector3.Dot(Forward,Vector3.UnitY))>0.99f){
+            Reference=Vector3.UnitX;
+        }else{
+            Reference=Vector3.UnitY;
+        }
         var Right=Vector3.Normalize(Vector3.Cross(Reference,Forward));
         var Up=Vector3.Normalize(Vector3.Cross(Forward,Right));
         Lights.AddAreaLight(Position,Forward,Right,Up,LinearRgb,LuminanceNits,WidthMeters,HeightMeters,RangeMeters,

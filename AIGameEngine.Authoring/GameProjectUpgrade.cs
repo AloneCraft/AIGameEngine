@@ -50,9 +50,19 @@ internal static class GameProjectUpgrade{
             throw new InvalidDataException("カスタム SDK 構成のため、自動更新できません。");
         }
         Package.SetAttributeValue("Version",Version);
-        var Props=File.Exists(PropsPath)?XDocument.Load(PropsPath):new XDocument(new XElement("Project"));
+        XDocument Props;
+        if(File.Exists(PropsPath)){
+            Props=XDocument.Load(PropsPath);
+        }else{
+            Props=new XDocument(new XElement("Project"));
+        }
         var SolutionPath=Path.Combine(Directory,Name+".slnx");
-        var Solution=File.Exists(SolutionPath)?XDocument.Load(SolutionPath):null;
+        XDocument?Solution;
+        if(File.Exists(SolutionPath)){
+            Solution=XDocument.Load(SolutionPath);
+        }else{
+            Solution=null;
+        }
         bool PlatformPathsChanged=EnsurePlatformPaths(Props.Root!);
         bool VulkanCompilerChanged=EnsureAndroidVulkanCompiler(Props.Root!,Root);
         if(PlatformPathsChanged||VulkanCompilerChanged){

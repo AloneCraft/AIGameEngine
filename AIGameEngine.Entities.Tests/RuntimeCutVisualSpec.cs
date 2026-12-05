@@ -20,7 +20,12 @@ public sealed class RuntimeCutVisualSpec{
             Assert.Contains(Piece,Part=>Part.Material.Equals(Red));
             Assert.Contains(Piece,Part=>Part.Material.Equals(Blue));
             Assert.Single(Piece,Part=>Part.Material.Equals(Brown));
-            var Physics=Side==0?Shape.Negative:Shape.Positive;
+            PlaneCutPiece Physics;
+            if(Side==0){
+                Physics=Shape.Negative;
+            }else{
+                Physics=Shape.Positive;
+            }
             Assert.True(Physics.Fragment.LocalCenter.TryToSingle(out var Center));
             foreach(var Part in Piece.Where(Part=>!Part.Material.Equals(Brown))){
                 Assert.Equal(Matrix4x4.Identity,Part.Local);

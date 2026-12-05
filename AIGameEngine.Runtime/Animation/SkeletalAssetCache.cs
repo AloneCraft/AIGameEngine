@@ -46,7 +46,17 @@ public static class SkeletalAssetCache{
     public static AnimationClip Clip(string AssetPath,Skeleton Skeleton){
         var Separator=AssetPath.LastIndexOf(':');
         var HasSelector=Separator>1&&Separator>AssetPath.LastIndexOfAny(['\\','/']);
-        var Source=HasSelector?AssetPath[..Separator]:AssetPath;var Selector=HasSelector?AssetPath[(Separator+1)..]:null;
+        string Source;
+        if(HasSelector){
+            Source=AssetPath[..Separator];
+        }else{
+            Source=AssetPath;
+        }string?Selector;
+        if(HasSelector){
+            Selector=AssetPath[(Separator+1)..];
+        }else{
+            Selector=null;
+        }
         var FullPath=ResolvePath(Source);
         var Key=CacheKey(FullPath);
         lock(Gate){
@@ -54,10 +64,19 @@ public static class SkeletalAssetCache{
             var Root=AIGameEngine.Entities.ContentRoot.Directory;
             var SourceUri=Path.GetRelativePath(Root,FullPath).Replace('\\','/');
             using var Bundle=OpenBundle(SourceUri);
-            var Data=Selector is null?Bundle.Clips.FirstOrDefault():Bundle.Clips.SingleOrDefault(Value=>Value.Name==Selector);
+            ModelAnimationClipData?Data;
+            if(Selector is null){
+                Data=Bundle.Clips.FirstOrDefault();
+            }else{
+                Data=Bundle.Clips.SingleOrDefault(Value=>Value.Name==Selector);
+            }
             if(Data is null){throw new InvalidDataException("The saved animation model has no selected clip.");}
-            var Bound=Skeletons.TryGetValue(Key,out var SameAsset)&&ReferenceEquals(SameAsset,Skeleton)
-                ?AnimationClip.Bind(Data,Skeleton):BindClip(Data,Bundle,Skeleton);
+            AnimationClip Bound;
+            if(Skeletons.TryGetValue(Key,out var SameAsset)&&ReferenceEquals(SameAsset,Skeleton)){
+                Bound=AnimationClip.Bind(Data,Skeleton);
+            }else{
+                Bound=BindClip(Data,Bundle,Skeleton);
+            }
             if(Bound.BoundTrackCount==0){throw new InvalidDataException("The saved animation clip animates none of the skeleton joints.");}
             Clips.Add((Key,Selector,Skeleton),Bound);return Bound;
         }

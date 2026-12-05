@@ -64,7 +64,13 @@ public static partial class SceneEditing{
         }
         var Id=(string)Light["id"]!;
         var Text=Format(Scene);
-        return(JsonNode.DeepEquals(Scene,Parse(Doc))?Doc.Text:Text,Id);
+        string 選んだ値;
+        if(JsonNode.DeepEquals(Scene,Parse(Doc))){
+            選んだ値=Doc.Text;
+        }else{
+            選んだ値=Text;
+        }
+        return(選んだ値,Id);
         JsonObject AddNode(string Name){
             var Node=new JsonObject{["id"]=Guid.NewGuid().ToString("D"),["name"]=Name,["components"]=new JsonArray(),["children"]=new JsonArray()};
             (Root["children"]??=new JsonArray()).AsArray().Add((JsonNode)Node);

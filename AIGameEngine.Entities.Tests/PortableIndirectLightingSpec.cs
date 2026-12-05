@@ -159,7 +159,13 @@ public sealed class PortableIndirectLightingSpec{
         Tree.Resize(40);
         var Poses=new Matrix4x4[40];
         for(int Index=0;Index<Poses.Length;Index++){
-            var Pose=Matrix4x4.CreateScale(Index%2==0?-2:2,.8f,1.5f)*Matrix4x4.CreateRotationY(Index*.3f)
+            float 選んだ値;
+            if(Index%2==0){
+                選んだ値=-2;
+            }else{
+                選んだ値=2;
+            }
+            var Pose=Matrix4x4.CreateScale(選んだ値,.8f,1.5f)*Matrix4x4.CreateRotationY(Index*.3f)
                 *Matrix4x4.CreateTranslation(30*(Index%5)-60,4*(Index%3),40*(Index/5)-160);
             Assert.True(Matrix4x4.Invert(Pose,out var Inverse));
             Poses[Index]=Pose;

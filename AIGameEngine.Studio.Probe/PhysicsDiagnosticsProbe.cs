@@ -67,11 +67,20 @@ internal sealed class PhysicsDiagnosticsProbe(WorkspaceOptions Options,string Ou
     private async Task CheckReport(StudioPage Page,string ReportFile){
         using var Document=JsonDocument.Parse(File.ReadAllText(ReportFile));
         var Precision=Document.RootElement.GetProperty("physicsPrecision");
-        var Impacts=Precision.TryGetProperty("crossFrameSphereImpacts",out var Found)?Found.EnumerateArray().ToArray():[];
+        JsonElement[]Impacts;
+        if(Precision.TryGetProperty("crossFrameSphereImpacts",out var Found)){
+            Impacts=Found.EnumerateArray().ToArray();
+        }else{
+            Impacts=[];
+        }
         var HasOrbit=Precision.TryGetProperty("orbitalConservation",out var Orbit);
         var HasCrossSolver=Precision.TryGetProperty("crossFrameContactSolver",out var CrossSolver);
-        var Transitions=Precision.TryGetProperty("spherePrecisionTransitions",out var History)
-            ?History.EnumerateArray().ToArray():[];
+        JsonElement[]Transitions;
+        if(Precision.TryGetProperty("spherePrecisionTransitions",out var History)){
+            Transitions=History.EnumerateArray().ToArray();
+        }else{
+            Transitions=[];
+        }
         if(Impacts.Length==0&&!HasOrbit&&Transitions.Length==0&&!HasCrossSolver){
             throw new InvalidDataException("衝突、拘束ソルバー、精度切り替え、軌道の記録がありません。");
         }
@@ -92,7 +101,12 @@ internal sealed class PhysicsDiagnosticsProbe(WorkspaceOptions Options,string Ou
             var Tick=CrossSolver.GetProperty("tick").GetUInt64();
             var Constraints=CrossSolver.GetProperty("constraints").GetInt32();
             var Coupled=CrossSolver.GetProperty("coupledLocalConstraints").GetInt32();
-            var Dispatch=CrossSolver.GetProperty("dispatch").GetString()=="parallel"?"並列":"直列";
+            string Dispatch;
+            if(CrossSolver.GetProperty("dispatch").GetString()=="parallel"){
+                Dispatch="並列";
+            }else{
+                Dispatch="直列";
+            }
             var WorkerLimit=CrossSolver.GetProperty("workerLimit").GetInt32();
             var Islands=CrossSolver.GetProperty("islands").GetInt32();
             var Summary=$"ティック {Tick} · 領域間拘束 {Constraints} 件 · 連成した領域内拘束 {Coupled} 件";
@@ -154,9 +168,16 @@ internal sealed class PhysicsDiagnosticsProbe(WorkspaceOptions Options,string Ou
         if(!Popups(Page).OfType<Image>().Any(Image=>Image.Source!=null)){
             throw new InvalidDataException("プレイテストの画像が表示されません。");
         }
-        var EvidenceName=HasCrossSolver?"cross-frame-solver-ui.json":
-            Transitions.Length>0?"sphere-precision-history-ui.json":
-            HasOrbit?"orbital-physics-ui.json":"cross-frame-physics-ui.json";
+        string EvidenceName;
+        if(HasCrossSolver){
+            EvidenceName="cross-frame-solver-ui.json";
+        }else if(Transitions.Length>0){
+            EvidenceName="sphere-precision-history-ui.json";
+        }else if(HasOrbit){
+            EvidenceName="orbital-physics-ui.json";
+        }else{
+            EvidenceName="cross-frame-physics-ui.json";
+        }
         File.WriteAllText(Path.Combine(Output,EvidenceName),JsonSerializer.Serialize(new{
             ReportFile,Impacts=Impacts.Length,Transitions=Transitions.Length,Rows=Rows.Select(Row=>Row.Text).ToArray(),
         }));
@@ -255,7 +276,12 @@ internal sealed class PhysicsDiagnosticsProbe(WorkspaceOptions Options,string Ou
         var Rate=Executed.GetProperty("tickRateHz").GetInt32();
         var Count=Executed.GetProperty("count").GetInt32();
         var Rows=Popups(Page).OfType<TextBlock>().Select(Text=>Text.Text).ToArray();
-        var Setting=ExpectedMode=="adaptive"?$"適応刻み {Minimum}～{Maximum} サブステップ":$"固定刻み {Minimum} サブステップ";
+        string Setting;
+        if(ExpectedMode=="adaptive"){
+            Setting=$"適応刻み {Minimum}～{Maximum} サブステップ";
+        }else{
+            Setting=$"固定刻み {Minimum} サブステップ";
+        }
         var Step=$"ティック {Tick} · {Rate} Hz · 実行 {Count} サブステップ";
         var Duration=Rows.SingleOrDefault(Text=>Text.StartsWith("刻み時間 ",StringComparison.Ordinal));
         if(Mode!=ExpectedMode||(ExpectedMode=="adaptive"?Minimum>=Maximum:Minimum!=Maximum)

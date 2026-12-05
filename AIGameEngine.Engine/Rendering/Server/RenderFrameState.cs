@@ -278,7 +278,13 @@ internal sealed class RenderFrameState{
         return true;
     }
     public bool TryReplayView(IStageRenderBackend Renderer,int Width,int Height){
-        if(!this.TryResolveView(Renderer.DirectionalShadows.Compare?Math.Max(1,Width/2):Width,Height,out var View)){return false;}
+        int 選んだ値;
+        if(Renderer.DirectionalShadows.Compare){
+            選んだ値=Math.Max(1,Width/2);
+        }else{
+            選んだ値=Width;
+        }
+        if(!this.TryResolveView(選んだ値,Height,out var View)){return false;}
         Renderer.SetView(View);
         return true;
     }

@@ -103,8 +103,14 @@ public partial struct World{
         Logical.Vector3 Max=default;
         bool HasPoint=false;
         for(int Index=0;Index<8;Index++){
+            LogicalScalar 選んだ値;
+            if((Index&1)==0){
+                選んだ値=Bounds.Min.R;
+            }else{
+                選んだ値=Bounds.Max.R;
+            }
             Logical.Vector3 Point=new(
-                (Index&1)==0?Bounds.Min.R:Bounds.Max.R,
+                選んだ値,
                 (Index&2)==0?Bounds.Min.U:Bounds.Max.U,
                 (Index&4)==0?Bounds.Min.F:Bounds.Max.F);
             if(!TryTransformPoint(Transform,Point,out Logical.Vector3 Transformed)){
@@ -115,8 +121,20 @@ public partial struct World{
                 HasPoint=true;
                 continue;
             }
-            Min=new Logical.Vector3(Min.R<Transformed.R?Min.R:Transformed.R,Min.U<Transformed.U?Min.U:Transformed.U,Min.F<Transformed.F?Min.F:Transformed.F);
-            Max=new Logical.Vector3(Max.R>Transformed.R?Max.R:Transformed.R,Max.U>Transformed.U?Max.U:Transformed.U,Max.F>Transformed.F?Max.F:Transformed.F);
+            LogicalScalar 選んだ値2;
+            if(Min.R<Transformed.R){
+                選んだ値2=Min.R;
+            }else{
+                選んだ値2=Transformed.R;
+            }
+            Min=new Logical.Vector3(選んだ値2,Min.U<Transformed.U?Min.U:Transformed.U,Min.F<Transformed.F?Min.F:Transformed.F);
+            LogicalScalar 選んだ値3;
+            if(Max.R>Transformed.R){
+                選んだ値3=Max.R;
+            }else{
+                選んだ値3=Transformed.R;
+            }
+            Max=new Logical.Vector3(選んだ値3,Max.U>Transformed.U?Max.U:Transformed.U,Max.F>Transformed.F?Max.F:Transformed.F);
         }
         Result=new SpatialAabb(Min,Max);
         return true;

@@ -84,7 +84,13 @@ public sealed class AnimationClip{
             return(Low,0f);
         }
         var Span=Times[High]-Times[Low];
-        return(Low,Span>0f?(Time-Times[Low])/Span:0f);
+        float 選んだ値;
+        if(Span>0f){
+            選んだ値=(Time-Times[Low])/Span;
+        }else{
+            選んだ値=0f;
+        }
+        return(Low,選んだ値);
     }
     private static Vector3 SampleVector(ModelKeys<Vector3>Keys,float Time){
         var(Index,Fraction)=Locate(Keys,Time);

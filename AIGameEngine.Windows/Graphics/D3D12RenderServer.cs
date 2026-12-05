@@ -36,10 +36,13 @@ public static class D3D12RenderServer{
         }
         public IStageRenderBackend Create(int Width,int Height,IReadOnlyList<StageMeshCreateInfo>Meshes,
             IReadOnlyList<StageMaterialCreateInfo>Materials,IReadOnlyList<StageObjectCreateInfo>Objects,IStageShaderArtifact?LastKnownGood=null){
-            var Backend=LastKnownGood is null
-                ?StageRenderer.Create(this.Hwnd,Width,Height,this.DeviceOptions,this.ShaderArtifactPath,Meshes,Materials,Objects)
-                :StageRenderer.CreateFromLastKnownGood(this.Hwnd,Width,Height,this.DeviceOptions,this.ShaderArtifactPath,
+            StageRenderer Backend;
+            if(LastKnownGood is null){
+                Backend=StageRenderer.Create(this.Hwnd,Width,Height,this.DeviceOptions,this.ShaderArtifactPath,Meshes,Materials,Objects);
+            }else{
+                Backend=StageRenderer.CreateFromLastKnownGood(this.Hwnd,Width,Height,this.DeviceOptions,this.ShaderArtifactPath,
                     LastKnownGood as ShaderArtifactPackage??throw new ArgumentException("This provider cannot rebuild another provider's shader artifact.",nameof(LastKnownGood)),Meshes,Materials,Objects);
+            }
             this.Current=Backend;
             return Backend;
         }

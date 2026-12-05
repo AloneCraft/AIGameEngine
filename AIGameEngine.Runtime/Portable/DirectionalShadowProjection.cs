@@ -6,7 +6,12 @@ internal struct DirectionalShadowProjection{
     private Vector3 Low,High;
     internal DirectionalShadowProjection(Vector3 TowardLight,Vector3 WorldUp,Vector3 WorldRight){
         this.Forward=-TowardLight;
-        var Seed=MathF.Abs(Vector3.Dot(WorldUp,this.Forward))<.95f?WorldUp:WorldRight;
+        Vector3 Seed;
+        if(MathF.Abs(Vector3.Dot(WorldUp,this.Forward))<.95f){
+            Seed=WorldUp;
+        }else{
+            Seed=WorldRight;
+        }
         this.Right=Vector3.Normalize(Vector3.Cross(Seed,this.Forward));
         this.Up=Vector3.Cross(this.Forward,this.Right);
         this.Low=new(float.PositiveInfinity);

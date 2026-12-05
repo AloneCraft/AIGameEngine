@@ -187,8 +187,19 @@ internal sealed class PortableIndirectLighting{
             ref readonly var Entry=ref this.Instances[Index];
             var O=this.LocalProbeOrigins[Index];
             var D=this.LocalProbeDirections[Index*Directions.Length+RayIndex];
-            if(!Entry.Surface.Mesh.TrySurface(O,D,RayNear,Far,Entry.Invertible?null:Entry.Surface.Pose,out var Distance,out var LocalNormal)){continue;}
-            var WorldNormal=Entry.Invertible?Vector3.TransformNormal(LocalNormal,Matrix4x4.Transpose(Entry.Inverse)):LocalNormal;
+            Matrix4x4?選んだ値;
+            if(Entry.Invertible){
+                選んだ値=null;
+            }else{
+                選んだ値=Entry.Surface.Pose;
+            }
+            if(!Entry.Surface.Mesh.TrySurface(O,D,RayNear,Far,選んだ値,out var Distance,out var LocalNormal)){continue;}
+            Vector3 WorldNormal;
+            if(Entry.Invertible){
+                WorldNormal=Vector3.TransformNormal(LocalNormal,Matrix4x4.Transpose(Entry.Inverse));
+            }else{
+                WorldNormal=LocalNormal;
+            }
             if(WorldNormal==default){continue;}
             Far=Distance;
             Normal=Vector3.Normalize(WorldNormal);
@@ -203,9 +214,20 @@ internal sealed class PortableIndirectLighting{
         foreach(int Index in this.InstanceTree.Candidates(Origin,Direction,RayNear,Far)){
             ref readonly var Entry=ref this.Instances[Index];
             if(!Entry.Surface.CastsShadow){continue;}
-            var O=Entry.Invertible?Vector3.Transform(Origin,Entry.Inverse):Origin;
+            Vector3 O;
+            if(Entry.Invertible){
+                O=Vector3.Transform(Origin,Entry.Inverse);
+            }else{
+                O=Origin;
+            }
             var D=this.LocalShadowDirections[Index];
-            if(Entry.Surface.Mesh.IntersectsAny(O,D,RayNear,Far,Entry.Invertible?null:Entry.Surface.Pose)){return true;}
+            Matrix4x4?選んだ値2;
+            if(Entry.Invertible){
+                選んだ値2=null;
+            }else{
+                選んだ値2=Entry.Surface.Pose;
+            }
+            if(Entry.Surface.Mesh.IntersectsAny(O,D,RayNear,Far,選んだ値2)){return true;}
         }
         return false;
     }

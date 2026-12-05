@@ -92,7 +92,12 @@ public static class MetaballMesher{
         }
         Vector3 Position(int Index)=>Minimum+new Vector3(Index%XCount,(Index%ZStride)/XCount,Index/ZStride)*Step;
         uint Vertex(int InsideSample,int OutsideSample){
-            var Edge=InsideSample<OutsideSample?(InsideSample,OutsideSample):(OutsideSample,InsideSample);
+            (int,int)Edge;
+            if(InsideSample<OutsideSample){
+                Edge=(InsideSample,OutsideSample);
+            }else{
+                Edge=(OutsideSample,InsideSample);
+            }
             if(Vertices.TryGetValue(Edge,out var Existing)){return Existing;}
             var Fraction=(Field[InsideSample]-Iso)/(Field[InsideSample]-Field[OutsideSample]);
             var A=Position(InsideSample);
@@ -106,7 +111,13 @@ public static class MetaballMesher{
             }
             var Index=(uint)Positions.Count;
             Positions.Add(Point);
-            Normals.Add(IsFinite(Normal)&&Normal.LengthSquared()>1e-20f?Vector3.Normalize(Normal):Vector3.Normalize(B-A));
+            Vector3 選んだ値;
+            if(IsFinite(Normal)&&Normal.LengthSquared()>1e-20f){
+                選んだ値=Vector3.Normalize(Normal);
+            }else{
+                選んだ値=Vector3.Normalize(B-A);
+            }
+            Normals.Add(選んだ値);
             Vertices.Add(Edge,Index);
             return Index;
         }

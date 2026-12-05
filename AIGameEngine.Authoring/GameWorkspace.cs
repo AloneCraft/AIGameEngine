@@ -71,7 +71,13 @@ public sealed partial class GameWorkspace{
             File.WriteAllText(Path.Combine(Stage,".gitignore"),"bin/\nobj/\n.cge/\n.aige.local.props\n.authoring.lock\n");
             File.WriteAllText(Path.Combine(Stage,"game.json"),JsonSerializer.Serialize(new{template=Template}));
             File.Delete(Path.Combine(Stage,"nuget.config"));
-            TemplateAssets.Configure(Stage,this.EngineRoot,this.AssetRoot==null?null:Path.Combine(this.AssetRoot,Template));
+            string?選んだ値;
+            if(this.AssetRoot==null){
+                選んだ値=null;
+            }else{
+                選んだ値=Path.Combine(this.AssetRoot,Template);
+            }
+            TemplateAssets.Configure(Stage,this.EngineRoot,選んだ値);
             Directory.Move(Stage,Destination);
         }finally{
             if(Directory.Exists(Stage)){
@@ -122,9 +128,14 @@ public sealed partial class GameWorkspace{
             var Destination=this.GameDirectory(Name);
             if(Directory.Exists(Destination)||File.Exists(Destination)){throw new IOException("同名のゲームが存在します。");}
             var Template=TemplateOf(Stage);
-            var Source=this.AssetRoot!=null&&Directory.Exists(Path.Combine(this.AssetRoot,Template,"Assets"))
-                ?Path.Combine(this.AssetRoot,Template)
-                :Directory.Exists(Path.Combine(Stage,"Assets"))?Destination:null;
+            string?Source;
+            if(this.AssetRoot!=null&&Directory.Exists(Path.Combine(this.AssetRoot,Template,"Assets"))){
+                Source=Path.Combine(this.AssetRoot,Template);
+            }else if(Directory.Exists(Path.Combine(Stage,"Assets"))){
+                Source=Destination;
+            }else{
+                Source=null;
+            }
             TemplateAssets.Configure(Stage,this.EngineRoot,Source);
             Token.ThrowIfCancellationRequested();
             Directory.Move(Stage,Destination);
@@ -161,7 +172,12 @@ public sealed partial class GameWorkspace{
         var PathName=this.DocumentPath(Name,Relative);
         var Folder=Directory.CreateDirectory(Path.GetDirectoryName(PathName)!).FullName;
         using var Lock=new FileStream(Path.Combine(this.Open(Name),".authoring.lock"),FileMode.OpenOrCreate,FileAccess.ReadWrite,FileShare.None);
-        var Actual=File.Exists(PathName)?this.Read(Name,Relative).Revision:"new";
+        string Actual;
+        if(File.Exists(PathName)){
+            Actual=this.Read(Name,Relative).Revision;
+        }else{
+            Actual="new";
+        }
         if(Actual!=Revision){throw new IOException("他の編集が保存されています。再読込して変更を統合してください。");}
         if(Relative.EndsWith(".json",StringComparison.OrdinalIgnoreCase)){using var Parsed=JsonDocument.Parse(Text);}
         var Temporary=Path.Combine(Folder,"."+Guid.NewGuid().ToString("N")+".tmp");
@@ -198,8 +214,20 @@ public sealed partial class GameWorkspace{
         var Info=new ProcessStartInfo("dotnet"){WorkingDirectory=Dir,UseShellExecute=false,RedirectStandardOutput=true,RedirectStandardError=true,StandardOutputEncoding=Encoding.UTF8,StandardErrorEncoding=Encoding.UTF8,CreateNoWindow=true};
         Info.Environment["DOTNET_CLI_FORCE_UTF8_ENCODING"]="1";
         Info.Environment.Remove("OPENAI_API_KEY");
-        foreach(var Arg in new[]{Target=="Browser"?"publish":"build",Name+".csproj","--disable-build-servers","--nologo","--tl:off"}){Info.ArgumentList.Add(Arg);}
-        var IndexFlavor=(Vulkan?"AndroidVulkan":Target)+(Aot?"Aot":"");
+        string 選んだ値2;
+        if(Target=="Browser"){
+            選んだ値2="publish";
+        }else{
+            選んだ値2="build";
+        }
+        foreach(var Arg in new[]{選んだ値2,Name+".csproj","--disable-build-servers","--nologo","--tl:off"}){Info.ArgumentList.Add(Arg);}
+        string 選んだ値3;
+        if(Vulkan){
+            選んだ値3="AndroidVulkan";
+        }else{
+            選んだ値3=Target;
+        }
+        var IndexFlavor=選んだ値3+(Aot?"Aot":"");
         File.Delete(Path.Combine(Directory.CreateDirectory(Path.Combine(Cache.FullName,"inspector")).FullName,IndexFlavor+".index"));
         Info.ArgumentList.Add("-p:CgeStudioIndexFlavor="+IndexFlavor);
         if(Target!="Windows"){Info.ArgumentList.Add("-p:Platform="+Target);}
@@ -212,7 +240,13 @@ public sealed partial class GameWorkspace{
         if(Vulkan){
             Info.ArgumentList.Add("-p:CgeAndroidVulkanShaders=true");
             Info.ArgumentList.Add("-p:CgeAndroidVulkanDefault=true");
-            Info.ArgumentList.Add(LaunchAndroid?"-t:CgeRunAndroidVulkan":"-t:CgeBuildAndroidVulkan");
+            string 選んだ値4;
+            if(LaunchAndroid){
+                選んだ値4="-t:CgeRunAndroidVulkan";
+            }else{
+                選んだ値4="-t:CgeBuildAndroidVulkan";
+            }
+            Info.ArgumentList.Add(選んだ値4);
         }else if(LaunchAndroid){Info.ArgumentList.Add("-t:Run");}
         if(PublishDirectory!=null){Info.ArgumentList.Add("-o");Info.ArgumentList.Add(PublishDirectory);}
         using var Child=Process.Start(Info)??throw new IOException("dotnet を起動できません。");
@@ -240,14 +274,25 @@ public sealed partial class GameWorkspace{
             var Paths=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach(var Change in Changes){
                 var PathName=this.DocumentPath(Name,Change.Before.Path);
-                var Revision=File.Exists(PathName)?this.Read(Name,Change.Before.Path).Revision:"new";
+                string Revision;
+                if(File.Exists(PathName)){
+                    Revision=this.Read(Name,Change.Before.Path).Revision;
+                }else{
+                    Revision="new";
+                }
                 if(!Paths.Add(PathName)||Revision!=Change.Before.Revision){
                     throw new IOException("変更元のファイルが更新されています。読み直してください。 "+Change.Before.Path);
                 }
                 if(PathName.EndsWith(".json",StringComparison.OrdinalIgnoreCase)){using var Parsed=JsonDocument.Parse(Change.After);}
                 Directory.CreateDirectory(Path.GetDirectoryName(PathName)!);
                 var Temp=Path.Combine(Path.GetDirectoryName(PathName)!,"."+Guid.NewGuid().ToString("N"));
-                Staged.Add((PathName,Temp,Revision=="new"?null:Temp+".bak"));
+                string?選んだ値5;
+                if(Revision=="new"){
+                    選んだ値5=null;
+                }else{
+                    選んだ値5=Temp+".bak";
+                }
+                Staged.Add((PathName,Temp,選んだ値5));
                 File.WriteAllText(Temp,Change.After,new UTF8Encoding(false));
             }
             foreach(var FileEdit in Staged){

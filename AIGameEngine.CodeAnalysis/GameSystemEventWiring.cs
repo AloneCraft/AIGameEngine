@@ -25,9 +25,12 @@ internal static class GameSystemEventWiring{
         }
         var Result=ImmutableArray.CreateBuilder<GameSystemResult>(Systems.Length);
         foreach(var System in Systems){
-            var Received=System.Diagnostics.Length>0
-                ?[]
-                :System.Methods.SelectMany(static Method=>Method.EventReads).Select(static Read=>Read.EventTypeFullyQualifiedName).Distinct(StringComparer.Ordinal).ToList();
+            List<string>Received;
+            if(System.Diagnostics.Length>0){
+                Received=[];
+            }else{
+                Received=System.Methods.SelectMany(static Method=>Method.EventReads).Select(static Read=>Read.EventTypeFullyQualifiedName).Distinct(StringComparer.Ordinal).ToList();
+            }
             if(Received.Count==0){
                 Result.Add(System);
                 continue;
@@ -59,7 +62,13 @@ internal static class GameSystemEventWiring{
                 }
             }
             Diagnostics.AddRange(Mine);
-            Result.Add(Mine.Count>0?System.WithDiagnostics([.. Mine]):System.With(Phase,After.ToImmutable()));
+            GameSystemResult 選んだ値;
+            if(Mine.Count>0){
+                選んだ値=System.WithDiagnostics([.. Mine]);
+            }else{
+                選んだ値=System.With(Phase,After.ToImmutable());
+            }
+            Result.Add(選んだ値);
         }
         return Result.ToImmutable();
     }

@@ -192,7 +192,12 @@ public static class MeshDistanceFieldBuilder{
                     var W0=(Bu-Pu)*(Cv-Pv)-(Bv-Pv)*(Cu-Pu);
                     var W1=(Cu-Pu)*(Av-Pv)-(Cv-Pv)*(Au-Pu);
                     var W2=(Au-Pu)*(Bv-Pv)-(Av-Pv)*(Bu-Pu);
-                    var Inside=Area>0f?W0>=0f&&W1>=0f&&W2>=0f:W0<=0f&&W1<=0f&&W2<=0f;
+                    bool Inside;
+                    if(Area>0f){
+                        Inside=W0>=0f&&W1>=0f&&W2>=0f;
+                    }else{
+                        Inside=W0<=0f&&W1<=0f&&W2<=0f;
+                    }
                     if(!Inside){
                         continue;
                     }
@@ -257,7 +262,14 @@ public static class MeshDistanceFieldBuilder{
                 return NodeIndex;
             }
             var Extent=Maximum-Minimum;
-            var Axis=Extent.X>=Extent.Y&&Extent.X>=Extent.Z?0:Extent.Y>=Extent.Z?1:2;
+            int Axis;
+            if(Extent.X>=Extent.Y&&Extent.X>=Extent.Z){
+                Axis=0;
+            }else if(Extent.Y>=Extent.Z){
+                Axis=1;
+            }else{
+                Axis=2;
+            }
             float Key(int Triangle){
                 var Centroid=Source[Triangle].Centroid;
                 if(Axis==0){

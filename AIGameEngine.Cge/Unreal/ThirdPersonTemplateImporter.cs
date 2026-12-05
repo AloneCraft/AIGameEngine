@@ -102,7 +102,12 @@ internal static class ThirdPersonTemplateImporter{
         Builder.AppendLine("            },");
         var Sky=Lighting.SkyLight;
         Builder.Append("            new SkyLight { Intensity=").Append(F(Sky.Intensity));
-        var Lower=Sky.LowerHemisphereIsBlack?new float[3]:Sky.LowerHemisphereColor;
+        float[]Lower;
+        if(Sky.LowerHemisphereIsBlack){
+            Lower=new float[3];
+        }else{
+            Lower=Sky.LowerHemisphereColor;
+        }
         Builder.Append(",LowerHemisphereR=").Append(F(Lower[0])).Append(",LowerHemisphereG=").Append(F(Lower[1])).Append(",LowerHemisphereB=").Append(F(Lower[2])).AppendLine(" },");
         var Fog=Lighting.HeightFog;
         Builder.Append("            new ExponentialHeightFog { FogDensity=").Append(F(Fog.FogDensity)).Append(",FogHeightFalloff=").Append(F(Fog.FogHeightFalloff))
@@ -230,7 +235,12 @@ internal static class AnimationGlbCompactor{
             return Source.LogicalAnimations[0].Channels.Select(Channel=>Channel.TargetNode).Distinct().Count();
         }
         var Animation=Source.LogicalAnimations[0];
-        var Joints=Source.LogicalSkins.Count==1?Source.LogicalSkins[0].Joints.ToHashSet():Animation.Channels.Select(Channel=>Channel.TargetNode).ToHashSet();
+        HashSet<Node>Joints;
+        if(Source.LogicalSkins.Count==1){
+            Joints=Source.LogicalSkins[0].Joints.ToHashSet();
+        }else{
+            Joints=Animation.Channels.Select(Channel=>Channel.TargetNode).ToHashSet();
+        }
         var Target=ModelRoot.CreateModel();
         var TargetScene=Target.UseScene(0);
         var Copies=new Dictionary<SharpGLTF.Schema2.Node,SharpGLTF.Schema2.Node>();

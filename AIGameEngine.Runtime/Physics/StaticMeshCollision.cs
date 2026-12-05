@@ -42,7 +42,12 @@ internal struct StaticMeshColliderSync:ISystem{
             Domain.ReportSyncFailure(Entity,PhysicsFaultType.InvalidShape);
             return;
         }
-        var CollisionPath=string.IsNullOrEmpty(MeshCollider.CollisionMeshPath)?Mesh.AssetPath:MeshCollider.CollisionMeshPath;
+        string CollisionPath;
+        if(string.IsNullOrEmpty(MeshCollider.CollisionMeshPath)){
+            CollisionPath=Mesh.AssetPath;
+        }else{
+            CollisionPath=MeshCollider.CollisionMeshPath;
+        }
         PhysicsFaultType?Failure=Domain.StaticMeshPlacements.Resolve(Entity,State.World,Domain.Frame,CollisionPath,
             Domain.StaticMeshes,Domain.MutableWorld.Shapes,out string Id);
         if(Failure is{}Fault){

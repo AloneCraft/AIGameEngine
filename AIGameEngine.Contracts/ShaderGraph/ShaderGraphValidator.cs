@@ -119,7 +119,12 @@ public static class ShaderGraphValidator{
         var BranchMembership=new Dictionary<StableId,ShaderGraphRegionBranch>();
         var ControlOwners=new Dictionary<StableId,StableId>();
         foreach(var Region in RegionById.Values){
-            var PrimaryBranch=Region.Kind==ShaderGraphRegionKind.If?ShaderGraphRegionBranch.Then:ShaderGraphRegionBranch.Body;
+            ShaderGraphRegionBranch PrimaryBranch;
+            if(Region.Kind==ShaderGraphRegionKind.If){
+                PrimaryBranch=ShaderGraphRegionBranch.Then;
+            }else{
+                PrimaryBranch=ShaderGraphRegionBranch.Body;
+            }
             var Members=Region.NodeIds.Select(NodeId=>(NodeId,PrimaryBranch)).Concat(Region.ElseNodeIds.Select(NodeId=>(NodeId,ShaderGraphRegionBranch.Else)));
             foreach(var Member in Members){
                 var NodeId=Member.NodeId;
@@ -137,7 +142,12 @@ public static class ShaderGraphValidator{
                 }
             }
             if(Region.Kind==ShaderGraphRegionKind.Comment){continue;}
-            var ExpectedType=Region.Kind==ShaderGraphRegionKind.If?BuiltInNodeCatalog.IfRegionType:BuiltInNodeCatalog.ForRangeRegionType;
+            string ExpectedType;
+            if(Region.Kind==ShaderGraphRegionKind.If){
+                ExpectedType=BuiltInNodeCatalog.IfRegionType;
+            }else{
+                ExpectedType=BuiltInNodeCatalog.ForRangeRegionType;
+            }
             if(!NodeById.TryGetValue(Region.ControlNodeId,out var Control)||Control.Type!=ExpectedType){
                 Result.Diagnostics.Add(new ShaderGraphDiagnostic(ShaderGraphDiagnosticCode.RegionInvalidControl,ShaderGraphDiagnosticSeverity.Error,$"Region '{Region.Id}' requires a '{ExpectedType}' control node.",Region.ControlNodeId,Subgraph.Id,Region.Id));
             }else if(ControlOwners.ContainsKey(Region.ControlNodeId)){
@@ -167,7 +177,12 @@ public static class ShaderGraphValidator{
                 continue;
             }
             var OutputName=Node.GetArgumentValue("OutputName");
-            var Outputs=string.IsNullOrWhiteSpace(OutputName)?Subgraph.Outputs:Subgraph.Outputs.Where(Output=>Output.Name==OutputName).ToList();
+            List<ShaderGraphPort>Outputs;
+            if(string.IsNullOrWhiteSpace(OutputName)){
+                Outputs=Subgraph.Outputs;
+            }else{
+                Outputs=Subgraph.Outputs.Where(Output=>Output.Name==OutputName).ToList();
+            }
             if(!Outputs.Any(Output=>Output.Type==ValueType)){
                 Result.Diagnostics.Add(new ShaderGraphDiagnostic(ShaderGraphDiagnosticCode.ReturnInvalidScope,ShaderGraphDiagnosticSeverity.Error,$"Return node '{Node.Id}' does not match output '{OutputName}' and type '{ValueType}'.",Node.Id,Subgraph.Id));
             }

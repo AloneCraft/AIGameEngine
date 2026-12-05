@@ -31,7 +31,12 @@ public sealed class MetaballMesherSpec{
         void RecordEdge(int A,int B){
             Adjacent[A].Add(B);
             Adjacent[B].Add(A);
-            var Key=A<B?(A,B):(B,A);
+            (int,int)Key;
+            if(A<B){
+                Key=(A,B);
+            }else{
+                Key=(B,A);
+            }
             Edges[Key]=Edges.GetValueOrDefault(Key)+1;
         }
     }

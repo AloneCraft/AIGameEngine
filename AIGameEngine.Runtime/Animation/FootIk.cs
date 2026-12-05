@@ -110,7 +110,12 @@ public sealed class FootIkPose{
         }else{
             this.Target[Right]=0f;
         }
-        var Step=this.InterpolationSpeed>0f?Math.Clamp((float.IsFinite(DeltaSeconds)?Math.Max(DeltaSeconds,0f):0f)*this.InterpolationSpeed,0f,1f):1f;
+        float Step;
+        if(this.InterpolationSpeed>0f){
+            Step=Math.Clamp((float.IsFinite(DeltaSeconds)?Math.Max(DeltaSeconds,0f):0f)*this.InterpolationSpeed,0f,1f);
+        }else{
+            Step=1f;
+        }
         for(var Side=0;Side<2;Side++){
             if(this.Initialized){
                 this.Current[Side]=this.Current[Side]+((this.Target[Side]-this.Current[Side])*Step);
@@ -138,7 +143,12 @@ public sealed class FootIkPose{
             var Ankle=Model[this.Joints[(Side*4)+Foot]].Translation;
             Targets[Side]=Ankle+new Vector3(0f,this.Current[Side],0f);
             var BallJoint=this.Joints[(Side*4)+Ball];
-            var Toes=BallJoint>=0?Model[BallJoint].Translation-Ankle:Vector3.UnitZ;
+            Vector3 Toes;
+            if(BallJoint>=0){
+                Toes=Model[BallJoint].Translation-Ankle;
+            }else{
+                Toes=Vector3.UnitZ;
+            }
             Toes.Y=0f;
             if(Toes.LengthSquared()>1e-8f){
                 Bends[Side]=Vector3.Normalize(Toes);
@@ -148,7 +158,12 @@ public sealed class FootIkPose{
         }
         // 骨盤：骨盤の親座標系で表したモデル空間の移動量。
         var Parent=this.Skeleton.ParentOf(this.PelvisJoint);
-        var ParentModel=Parent<0?this.Skeleton.RootTransform:Model[Parent];
+        Matrix4x4 ParentModel;
+        if(Parent<0){
+            ParentModel=this.Skeleton.RootTransform;
+        }else{
+            ParentModel=Model[Parent];
+        }
         if(Matrix4x4.Invert(ParentModel,out var Inverse)){
             Local[this.PelvisJoint].Translation+=Vector3.TransformNormal(new Vector3(0f,this.PelvisCurrent,0f),Inverse);
         }

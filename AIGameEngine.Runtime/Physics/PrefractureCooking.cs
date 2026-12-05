@@ -457,10 +457,21 @@ public static partial class PrefractureCooker{
                 for(int Second=First+1;Second<Cells.Count;Second++){
                     var HasFirst=Cells[First].NeighborAreas.TryGetValue(Second,out LogicalScalar FirstArea);
                     var HasSecond=Cells[Second].NeighborAreas.TryGetValue(First,out LogicalScalar SecondArea);
-                    var Larger=FirstArea>SecondArea?FirstArea:SecondArea;
+                    LogicalScalar Larger;
+                    if(FirstArea>SecondArea){
+                        Larger=FirstArea;
+                    }else{
+                        Larger=SecondArea;
+                    }
                     if(!HasFirst||!HasSecond){
                         if(Larger>MinimumBondArea){
-                            Error=$"FRACTURE007: Fragments {First} and {Second} disagree on their shared face (one side has {(HasFirst?FirstArea:SecondArea).ToStringInvariant()} m², the other none).";
+                            LogicalScalar 選んだ値;
+                            if(HasFirst){
+                                選んだ値=FirstArea;
+                            }else{
+                                選んだ値=SecondArea;
+                            }
+                            Error=$"FRACTURE007: Fragments {First} and {Second} disagree on their shared face (one side has {選んだ値.ToStringInvariant()} m², the other none).";
                             return false;
                         }
                         continue;
@@ -469,7 +480,12 @@ public static partial class PrefractureCooker{
                         Error=$"FRACTURE007: Fragments {First} and {Second} disagree on their shared face ({FirstArea.ToStringInvariant()} m² and {SecondArea.ToStringInvariant()} m²).";
                         return false;
                     }
-                    var Area=FirstArea<SecondArea?FirstArea:SecondArea;
+                    LogicalScalar Area;
+                    if(FirstArea<SecondArea){
+                        Area=FirstArea;
+                    }else{
+                        Area=SecondArea;
+                    }
                     if(Area<=MinimumBondArea){continue;}
                     Bonds.Add(new FractureBond(First,Second,Area*Settings.BondStrengthPerArea,Area));
                 }
@@ -740,7 +756,12 @@ public static partial class PrefractureCooker{
                 NeighborAreas.TryGetValue(Face.Neighbor,out var Existing);
                 NeighborAreas[Face.Neighbor]=Existing+FaceArea;
             }
-            var Slot=Face.IsInterior?FractureMesh.InteriorSlot:FractureMesh.OuterSlot;
+            byte Slot;
+            if(Face.IsInterior){
+                Slot=FractureMesh.InteriorSlot;
+            }else{
+                Slot=FractureMesh.OuterSlot;
+            }
             int First=GetVertexIndex(WorldVertices,Face.Vertices[0]);
             for(int Index=1;Index<Face.Vertices.Count-1;Index++){
                 int Second=GetVertexIndex(WorldVertices,Face.Vertices[Index]);
@@ -854,7 +875,12 @@ public static partial class PrefractureCooker{
         var Root=1;
         while((Root+1)*(Root+1)<=FragmentCount){Root++;}
         if(FragmentCount-Root*Root>(Root+1)*(Root+1)-FragmentCount){Root++;}
-        var Wanted=RequestedClusters>0?RequestedClusters:Root;
+        int Wanted;
+        if(RequestedClusters>0){
+            Wanted=RequestedClusters;
+        }else{
+            Wanted=Root;
+        }
         Wanted=Math.Clamp(Wanted,1,FragmentCount);
         var TargetSize=(FragmentCount+Wanted-1)/Wanted;
         var Neighbors=new List<int>[FragmentCount];

@@ -115,7 +115,12 @@ public static class VehicleChaos{
         if(MaximumX<=LogicalScalar.Zero){return LogicalScalar.Zero;}
         var Step=MaximumX/LogicalScalar.FromInt64(Samples.Length-1);
         var Scaled=X/Step;
-        var StartIndex=Scaled<LogicalScalar.Zero?0:(int)Math.Min(int.MaxValue,LogicalNumeric.FloorToInt64(Scaled));
+        int StartIndex;
+        if(Scaled<LogicalScalar.Zero){
+            StartIndex=0;
+        }else{
+            StartIndex=(int)Math.Min(int.MaxValue,LogicalNumeric.FloorToInt64(Scaled));
+        }
         LogicalScalar Value;
         if(StartIndex>=Samples.Length-1){
             Value=Samples[^1];
@@ -141,7 +146,13 @@ public static class VehicleChaos{
     public static LogicalScalar InterpInput(in VehicleInputRate Rate,LogicalScalar DeltaSeconds,LogicalScalar Current,LogicalScalar Target){
         var Delta=Target-Current;
         var Rising=(Delta>LogicalScalar.Zero)==(Current>LogicalScalar.Zero)||(!Delta.IsZero&&Current.IsZero);
-        var MaximumDelta=DeltaSeconds*(Rising?Rate.RiseRate:Rate.FallRate);
+        LogicalScalar 選んだ値;
+        if(Rising){
+            選んだ値=Rate.RiseRate;
+        }else{
+            選んだ値=Rate.FallRate;
+        }
+        var MaximumDelta=DeltaSeconds*選んだ値;
         return Current+Clamp(Delta,-MaximumDelta,MaximumDelta);
     }
     /// <summary>UE の CalcControlFunction(線形か、符号を保った二乗)。</summary>
@@ -269,7 +280,12 @@ public sealed class VehicleAckermann{
     /// </summary>
     public LogicalScalar SteeringAngle(LogicalScalar Input,LogicalScalar MaximumSteerDegrees,LogicalScalar WheelSide){
         this.Angles(-Input,out var Left,out var Right);
-        var Angle=WheelSide<LogicalScalar.Zero?-Left:Right;
+        LogicalScalar Angle;
+        if(WheelSide<LogicalScalar.Zero){
+            Angle=-Left;
+        }else{
+            Angle=Right;
+        }
         if(this.MaximumAngle.IsZero){
             return LogicalScalar.Zero;
         }else{
@@ -344,7 +360,12 @@ public sealed class VehicleTuning{
         LogicalScalar MaximumForward=LogicalScalar.Zero,MaximumSide=LogicalScalar.Zero;
         for(var Index=0;Index<Count;Index++){
             var Mount=Mounts[Index];
-            var Wheel=Mount.Axle==VehicleAxle.Front?Setup.FrontWheel:Setup.RearWheel;
+            VehicleWheelSetup Wheel;
+            if(Mount.Axle==VehicleAxle.Front){
+                Wheel=Setup.FrontWheel;
+            }else{
+                Wheel=Setup.RearWheel;
+            }
             this.Wheels[Index]=Wheel;
             this.EngineEnabled[Index]=Setup.Differential switch{
                 VehicleDifferential.AllWheelDrive=>true,
@@ -366,7 +387,12 @@ public sealed class VehicleTuning{
                 var Axle=this.Mounts[Index].Axle;
                 var OnAxle=0;
                 for(var Other=0;Other<Count;Other++){if(this.Mounts[Other].Axle==Axle){OnAxle++;}}
-                var Split=Axle==VehicleAxle.Front?LogicalScalar.One-Setup.FrontRearSplit:Setup.FrontRearSplit;
+                LogicalScalar Split;
+                if(Axle==VehicleAxle.Front){
+                    Split=LogicalScalar.One-Setup.FrontRearSplit;
+                }else{
+                    Split=Setup.FrontRearSplit;
+                }
                 this.TorqueRatio[Index]=Split/LogicalScalar.FromInt64(OnAxle);
             }else{
                 this.TorqueRatio[Index]=LogicalScalar.One/LogicalScalar.FromInt64(Driven);
@@ -444,7 +470,13 @@ public sealed class VehicleTuning{
                 return this.Ackermann.SteeringAngle(Input,Maximum,WheelSide);
             case VehicleSteeringType.AngleRatio:
                 var Outside=Input*WheelSide>LogicalScalar.Zero;
-                return Input*(Outside?Maximum:Maximum*this.Setup.Steering.AngleRatio);
+                LogicalScalar 選んだ値2;
+                if(Outside){
+                    選んだ値2=Maximum;
+                }else{
+                    選んだ値2=Maximum*this.Setup.Steering.AngleRatio;
+                }
+                return Input*選んだ値2;
             default:
                 return Maximum*Input;
         }

@@ -148,7 +148,13 @@ internal sealed unsafe class StageAtmosphere:IDisposable{
         }else{
             this.CloudPanoramaKey=null;
         }
-        var State=new SkyLightKey(Key,this.CloudsDrawn?this.CloudSkyLightVersion:-1);
+        int 選んだ値;
+        if(this.CloudsDrawn){
+            選んだ値=this.CloudSkyLightVersion;
+        }else{
+            選んだ値=-1;
+        }
+        var State=new SkyLightKey(Key,選んだ値);
         if(this.SkyViewState!=State){
             this.DispatchSh(CommandList,FrameIndex,Constants);
             this.SkyViewState=State;
@@ -187,7 +193,12 @@ internal sealed unsafe class StageAtmosphere:IDisposable{
         CommandList->ResourceBarrier(2,Before);
         var Width=(uint)this.CloudPanoramaWidth;
         var Height=(uint)this.CloudPanoramaHeight;
-        var Threads=Everything?(X:Width,Y:Height):(X:(Width+3u)/4u,Y:(Height+3u)/4u);
+        (uint X,uint Y)Threads;
+        if(Everything){
+            Threads=(X:Width,Y:Height);
+        }else{
+            Threads=(X:(Width+3u)/4u,Y:(Height+3u)/4u);
+        }
         this.BindAndDispatch(CommandList,FrameIndex,PassCloudPanorama,Frame,UavCloudPanorama,Width,Height,
             GroupsX:(Threads.X+7u)/8u,GroupsY:(Threads.Y+7u)/8u,GroupsZ:1,CloudPhase:(uint)this.CloudRefreshPhase,CloudEverything:Everything);
         D3D12_RESOURCE_BARRIER*After=stackalloc D3D12_RESOURCE_BARRIER[2];
@@ -307,7 +318,13 @@ internal sealed unsafe class StageAtmosphere:IDisposable{
         var Sphere=Frame.SkySphere;
         Write(23,Sphere?.Center??Vector3.Zero,Sphere?.RadiusMeters??0f);
         Write(24,new Vector3(Frame.DepthMapping.X,Frame.DepthMapping.Y,Frame.DepthMapping.Z),0f);
-        Write(25,Frame.CameraPosition,Atmosphere.UseVerticalMultiScatteringSamples?1f:0f);
+        float 選んだ値2;
+        if(Atmosphere.UseVerticalMultiScatteringSamples){
+            選んだ値2=1f;
+        }else{
+            選んだ値2=0f;
+        }
+        Write(25,Frame.CameraPosition,選んだ値2);
     }
     private void EnsurePipeline(){
         if(this.PipelineState!=null){
@@ -413,7 +430,12 @@ internal sealed unsafe class StageAtmosphere:IDisposable{
         this.SkyRadianceMap=this.CreateLut(SkyRadianceMapSize,SkyRadianceMapSize,SrvSkyRadianceMap,UavSkyRadianceMap);
     }
     private ID3D12Resource*CreateCloudTexture(bool Volume,DXGI_FORMAT Format,ulong Width,uint Height,ushort SceneDistance,uint SrvSlot,uint UavSlot){
-        var Desc=Volume?D3D12_RESOURCE_DESC.Tex3D(Format,Width,Height,SceneDistance,1):D3D12_RESOURCE_DESC.Tex2D(Format,Width,Height,1,1);
+        D3D12_RESOURCE_DESC Desc;
+        if(Volume){
+            Desc=D3D12_RESOURCE_DESC.Tex3D(Format,Width,Height,SceneDistance,1);
+        }else{
+            Desc=D3D12_RESOURCE_DESC.Tex2D(Format,Width,Height,1,1);
+        }
         Desc.Flags|=D3D12_RESOURCE_FLAG_ALLOW_UNORDERED_ACCESS;
         D3D12_HEAP_PROPERTIES Heap=new(D3D12_HEAP_TYPE_DEFAULT);
         ID3D12Resource*Resource;

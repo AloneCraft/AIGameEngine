@@ -25,7 +25,12 @@ internal static class ModelPreviewGeometry{
             CancellationToken.ThrowIfCancellationRequested();var Node=Bundle.Model.Nodes[NodeIndex];
             World[NodeIndex]=Node.Local.ToMatrix()*(Node.ParentIndex<0?Matrix4x4.Identity:World[Node.ParentIndex]);
             if(Node.MeshIndex<0){continue;}
-            var Mesh=Bundle.Meshes[Node.MeshIndex];var Slots=Node.MaterialSlots.IsEmpty?Mesh.DefaultMaterials:Node.MaterialSlots;
+            var Mesh=Bundle.Meshes[Node.MeshIndex];System.Collections.Immutable.ImmutableArray<int>Slots;
+            if(Node.MaterialSlots.IsEmpty){
+                Slots=Mesh.DefaultMaterials;
+            }else{
+                Slots=Node.MaterialSlots;
+            }
             foreach(var Submesh in Mesh.Submeshes){
                 var MeshIndex=Meshes.Count;
                 Meshes.Add(new(){Positions=Flatten(Mesh.Positions),Normals=Flatten(Mesh.Normals),Indices=Mesh.Indices.AsSpan(Submesh.FirstIndex,Submesh.IndexCount).ToArray()});

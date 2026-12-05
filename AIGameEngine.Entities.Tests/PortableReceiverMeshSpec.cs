@@ -22,7 +22,13 @@ public sealed class PortableReceiverMeshSpec{
             Vertices[J]=P.X;Vertices[J+1]=P.Y;Vertices[J+2]=P.Z;
         }
         var Indices=Enumerable.Range(Offset,Points.Count).ToArray();
-        var Mesh=new PortableReceiverMesh(Vertices,IndexBits==16?Indices.Select(I=>unchecked((short)I)).ToArray():null,IndexBits==32?Indices:null);
+        short[]?選んだ値;
+        if(IndexBits==16){
+            選んだ値=Indices.Select(I=>unchecked((short)I)).ToArray();
+        }else{
+            選んだ値=null;
+        }
+        var Mesh=new PortableReceiverMesh(Vertices,選んだ値,IndexBits==32?Indices:null);
         Assert.True(Mesh.TryIntersect(Vector3.Zero,Vector3.UnitZ,.01f,100,null,out var First));
         Assert.Equal(2,First);
         Assert.True(Mesh.TryIntersect(Vector3.Zero,Vector3.UnitZ,3,7,null,out var Second));

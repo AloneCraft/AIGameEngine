@@ -101,7 +101,12 @@ public sealed class OrbitCameraSolver{
         if(!ControlRotation.TryRotate(Logical.Vector3.UnitF,out var Forward)){
             return false;
         }
-        var Length=Arm.Distance>LogicalScalar.Zero?Arm.Distance:LogicalScalar.Zero;
+        LogicalScalar Length;
+        if(Arm.Distance>LogicalScalar.Zero){
+            Length=Arm.Distance;
+        }else{
+            Length=LogicalScalar.Zero;
+        }
         if(Arm.Collide&&Arm.Radius>LogicalScalar.Zero){
             // アームに沿ったカプセル軸（ローカル+U）。制御回転後に+Rまわりへ4分の1回転する。
             if(!LogicalQuaternion.TryMultiply(ControlRotation,new LogicalQuaternion(HalfSqrtTwo,LogicalScalar.Zero,LogicalScalar.Zero,HalfSqrtTwo),out var AxisRotation)){
@@ -160,7 +165,13 @@ public static class CameraLag{
         if(Distance.LengthSquared<SmallDistanceSquared){
             return Target;
         }
-        var Fraction=Math.Clamp((float.IsFinite(DeltaSeconds)?Math.Max(DeltaSeconds,0f):0f)*Speed,0f,1f);
+        float 選んだ値;
+        if(float.IsFinite(DeltaSeconds)){
+            選んだ値=Math.Max(DeltaSeconds,0f);
+        }else{
+            選んだ値=0f;
+        }
+        var Fraction=Math.Clamp(選んだ値*Speed,0f,1f);
         return Current+(Distance*LogicalScalar.FromSingle(Fraction));
     }
     /// <summary>
@@ -206,7 +217,12 @@ public static class CameraLag{
         var Remaining=DeltaSeconds;
         var Result=Current;
         do{
-            var Amount=MaxTimeStep>0f?MathF.Min(MaxTimeStep,Remaining):Remaining;
+            float Amount;
+            if(MaxTimeStep>0f){
+                Amount=MathF.Min(MaxTimeStep,Remaining);
+            }else{
+                Amount=Remaining;
+            }
             Result=System.Numerics.Quaternion.Normalize(System.Numerics.Quaternion.Slerp(Result,Target,Math.Clamp(Amount*Speed,0f,1f)));
             Remaining-=Amount;
         }while(Remaining>1e-4f);

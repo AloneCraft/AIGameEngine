@@ -200,7 +200,12 @@ internal static class EmissiveTextureLuminance{
                 return true;
             case 1:
                 for(var Index=0;Index<Current.Length;Index++){
-                    var Left=Index>=BytesPerPixel?Current[Index-BytesPerPixel]:0;
+                    int Left;
+                    if(Index>=BytesPerPixel){
+                        Left=Current[Index-BytesPerPixel];
+                    }else{
+                        Left=0;
+                    }
                     Current[Index]=unchecked((byte)(Current[Index]+Left));
                 }
                 return true;
@@ -211,14 +216,29 @@ internal static class EmissiveTextureLuminance{
                 return true;
             case 3:
                 for(var Index=0;Index<Current.Length;Index++){
-                    var Left=Index>=BytesPerPixel?Current[Index-BytesPerPixel]:0;
+                    int Left;
+                    if(Index>=BytesPerPixel){
+                        Left=Current[Index-BytesPerPixel];
+                    }else{
+                        Left=0;
+                    }
                     Current[Index]=unchecked((byte)(Current[Index]+((Left+Previous[Index])/2)));
                 }
                 return true;
             case 4:
                 for(var Index=0;Index<Current.Length;Index++){
-                    var Left=Index>=BytesPerPixel?Current[Index-BytesPerPixel]:0;
-                    var UpperLeft=Index>=BytesPerPixel?Previous[Index-BytesPerPixel]:0;
+                    int Left;
+                    if(Index>=BytesPerPixel){
+                        Left=Current[Index-BytesPerPixel];
+                    }else{
+                        Left=0;
+                    }
+                    int UpperLeft;
+                    if(Index>=BytesPerPixel){
+                        UpperLeft=Previous[Index-BytesPerPixel];
+                    }else{
+                        UpperLeft=0;
+                    }
                     Current[Index]=unchecked((byte)(Current[Index]+Paeth(Left,Previous[Index],UpperLeft)));
                 }
                 return true;

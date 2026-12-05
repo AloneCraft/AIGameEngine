@@ -103,7 +103,13 @@ internal static class MeshReplacementVerification{
         if(index>=(uint)mesh.Positions.Length){throw new InvalidDataException("三角形の頂点索引が範囲外です。");}
         var v=mesh.Positions[(int)index];
         if(!float.IsFinite(v.X)||!float.IsFinite(v.Y)||!float.IsFinite(v.Z)){throw new InvalidDataException("メッシュの頂点座標は有限値が必要です。");}
-        return(v.X==0?0:v.X,v.Y==0?0:v.Y,v.Z==0?0:v.Z);
+        float 選んだ値;
+        if(v.X==0){
+            選んだ値=0;
+        }else{
+            選んだ値=v.X;
+        }
+        return(選んだ値,v.Y==0?0:v.Y,v.Z==0?0:v.Z);
     }
     private static void Write(Span<byte>bytes,MeshPoint point){
         BinaryPrimitives.WriteSingleLittleEndian(bytes,point.X);

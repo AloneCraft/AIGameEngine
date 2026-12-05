@@ -163,7 +163,13 @@ public sealed unsafe partial class StageRenderer{
             var Minimum=new Vector3(float.PositiveInfinity);
             var Maximum=new Vector3(float.NegativeInfinity);
             for(var Corner=0;Corner<8;Corner++){
-                var Point=Vector3.Transform(new Vector3((Corner&1)==0?Bounds.Minimum.X:Bounds.Maximum.X,(Corner&2)==0?Bounds.Minimum.Y:Bounds.Maximum.Y,(Corner&4)==0?Bounds.Minimum.Z:Bounds.Maximum.Z),this.ObjectTransforms[ObjectIndex]);
+                float 選んだ値;
+                if((Corner&1)==0){
+                    選んだ値=Bounds.Minimum.X;
+                }else{
+                    選んだ値=Bounds.Maximum.X;
+                }
+                var Point=Vector3.Transform(new Vector3(選んだ値,(Corner&2)==0?Bounds.Minimum.Y:Bounds.Maximum.Y,(Corner&4)==0?Bounds.Minimum.Z:Bounds.Maximum.Z),this.ObjectTransforms[ObjectIndex]);
                 Minimum=Vector3.Min(Minimum,Point);
                 Maximum=Vector3.Max(Maximum,Point);
             }

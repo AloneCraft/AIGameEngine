@@ -528,7 +528,12 @@ public sealed class ChunkList<T>{
         }
         var ChunkIndex=(RequiredCount-1) >> ChunkShift;
         if(ChunkIndex>=this.Chunks.Length){
-            var Length=this.Chunks.Length==0?1:this.Chunks.Length;
+            int Length;
+            if(this.Chunks.Length==0){
+                Length=1;
+            }else{
+                Length=this.Chunks.Length;
+            }
             while(Length<=ChunkIndex){
                 Length<<=1;
             }

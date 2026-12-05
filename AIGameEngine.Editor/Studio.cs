@@ -145,7 +145,13 @@ internal sealed class Studio:Form{
             TextRenderer.DrawText(G,S,this.Font,new Rectangle(X+5,Y,W-8,H),Color,TextFormatFlags.Left|TextFormatFlags.VerticalCenter|TextFormatFlags.EndEllipsis|TextFormatFlags.NoPrefix);
         }
         void Button(string S,int X,int Y,int W,int H,Action Click,bool Active=false){
-            var Rect=new Rectangle(X,Y,W,H);using var Fill=new SolidBrush(Active?Color.FromArgb(44,85,88):Color.FromArgb(36,43,52));
+            var Rect=new Rectangle(X,Y,W,H);Color 選んだ値;
+            if(Active){
+                選んだ値=Color.FromArgb(44,85,88);
+            }else{
+                選んだ値=Color.FromArgb(36,43,52);
+            }
+            using var Fill=new SolidBrush(選んだ値);
             G.FillRectangle(Fill,Rect);Label(S,X,Y,W,H,Color.WhiteSmoke);this.Buttons.Add((Rect,Click));
         }
         Label("AIGameEngine Studio",8,6,212,38,Color.White);
@@ -164,8 +170,20 @@ internal sealed class Studio:Form{
         var Split=(int)(this.ClientSize.Width*this.SplitRatio);
         Label(this.Game?.Name??"ゲーム",8,52,208,34,Color.Turquoise);
         Label("AI チャット",Split+8,61,152,33,Color.Turquoise);
-        Button(this.Busy?"取消":"送信",this.ClientSize.Width-80,this.ClientSize.Height-182,70,27,()=>{if(this.Busy){this.Operation?.Cancel();}else{this.Work(this.SendChat);}});
-        Label(this.Busy?"処理中…":"メッセージ",Split+8,this.ClientSize.Height-182,163,27,Color.Silver);
+        string 選んだ値2;
+        if(this.Busy){
+            選んだ値2="取消";
+        }else{
+            選んだ値2="送信";
+        }
+        Button(選んだ値2,this.ClientSize.Width-80,this.ClientSize.Height-182,70,27,()=>{if(this.Busy){this.Operation?.Cancel();}else{this.Work(this.SendChat);}});
+        string 選んだ値3;
+        if(this.Busy){
+            選んだ値3="処理中…";
+        }else{
+            選んだ値3="メッセージ";
+        }
+        Label(選んだ値3,Split+8,this.ClientSize.Height-182,163,27,Color.Silver);
         var TabX=226;
         foreach(var Tab in this.OpenTabs.AsEnumerable().Reverse().Take(Math.Max(1,(Split-226)/111))){
             Button(Path.GetFileName(Tab),TabX,62,108,31,()=>this.OpenDocument(Tab),this.Current?.Path==Tab);TabX+=111;
@@ -180,7 +198,12 @@ internal sealed class Studio:Form{
             Items.Add(("── シーン階層 ──",()=>{},false));
             var Depth=new Dictionary<string,int>();
             foreach(var Node in this.Nodes){
-                var Level=Node.Parent!=null&&Depth.TryGetValue(Node.Parent,out var ParentDepth)?ParentDepth+1:0;
+                int Level;
+                if(Node.Parent!=null&&Depth.TryGetValue(Node.Parent,out var ParentDepth)){
+                    Level=ParentDepth+1;
+                }else{
+                    Level=0;
+                }
                 Depth[Node.Id]=Level;Items.Add((new string(' ',Math.Min(12,Level*2))+Node.Name,()=>{
                     if(this.Gizmo!=null&&this.Preview!=null){this.SelectedNode=Node.Id;this.Gizmo.Select(Node.Id);this.Preview.UpdateFrame(this.Gizmo.Frame());}else{this.InspectNode(Node);}
                 },Node.Id==this.SelectedNode));
@@ -204,7 +227,12 @@ internal sealed class Studio:Form{
             while(Remaining.Length>0&&TextRenderer.MeasureText(Remaining,this.Transcript.Font).Width>Width){
                 var Lo=1;var Hi=Remaining.Length;
                 while(Lo<Hi){var Mid=(Lo+Hi+1)/2;if(TextRenderer.MeasureText(Remaining[..Mid],this.Transcript.Font).Width<=Width){Lo=Mid;}else{Hi=Mid-1;}}
-                var Break=Remaining.LastIndexOf(' ',Lo-1);var End=Break>Lo/2?Break+1:Lo;
+                var Break=Remaining.LastIndexOf(' ',Lo-1);int End;
+                if(Break>Lo/2){
+                    End=Break+1;
+                }else{
+                    End=Lo;
+                }
                 Lines.Add(Remaining[..End]);Remaining=Remaining[End..];
             }
             Lines.Add(Remaining);

@@ -66,7 +66,13 @@ public sealed partial class ReferenceFrameGraph{
                 if(!Pose.TryCanonicalize(out _)){return LogicalCheckpointStatus.InvalidData;}
                 var Motion=new FrameMotion(ReadVector(ref Data),ReadVector(ref Data));
                 var Acceleration=new FrameAcceleration(ReadVector(ref Data),ReadVector(ref Data));
-                Candidate.Nodes.Add(Id,new(Parent.IsValid?Parent:null,Pose,Motion,Acceleration));
+                ReferenceFrameId?選んだ値;
+                if(Parent.IsValid){
+                    選んだ値=Parent;
+                }else{
+                    選んだ値=null;
+                }
+                Candidate.Nodes.Add(Id,new(選んだ値,Pose,Motion,Acceleration));
             }
         }catch(InvalidDataException){return LogicalCheckpointStatus.InvalidData;}catch(OverflowException){return LogicalCheckpointStatus.InvalidData;}
         if(!Candidate.Nodes.TryGetValue(Root,out var RootNode)||RootNode!=new ReferenceFrameSnapshot.FrameNode(null,FramePose.Identity)

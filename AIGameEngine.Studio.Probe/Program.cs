@@ -98,7 +98,12 @@ internal static class Program{
         }
         if(Args.Contains("--topdown-native-edit")||Args.Contains("--firstperson-native-edit")){
             if(!NativeGpu){throw new ArgumentException("--native-webgpu が必要です。");}
-            var Template=Args.Contains("--firstperson-native-edit")?"FirstPerson":"TopDown";
+            string Template;
+            if(Args.Contains("--firstperson-native-edit")){
+                Template="FirstPerson";
+            }else{
+                Template="TopDown";
+            }
             Options.Open().Create(Template+" Win32 Edit Probe",Template);
             Builder.App(()=>new TopDownNativeEditProbe(Options,Output,Template)).Build().Run();
             return Environment.ExitCode;

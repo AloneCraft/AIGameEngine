@@ -16,7 +16,13 @@ internal sealed class AssetSearchProbe(WorkspaceOptions Options,string Output):A
         foreach(var Area in new[]{"North","South"}){
             var Folder=Directory.CreateDirectory(Path.Combine(Output,Area,"Models")).FullName;
             var Source=Path.Combine(Folder,FileName);
-            AssetReimportProbe.WriteTriangle(Source,Area=="North"?1:2,false,MeshName);
+            float 選んだ値;
+            if(Area=="North"){
+                選んだ値=1;
+            }else{
+                選んだ値=2;
+            }
+            AssetReimportProbe.WriteTriangle(Source,選んだ値,false,MeshName);
             Workspace.ImportAssetAsync(Game,Source,default).GetAwaiter().GetResult();
         }
     }
@@ -47,7 +53,12 @@ internal sealed class AssetSearchProbe(WorkspaceOptions Options,string Output):A
                         var Rows=(StackPanel)Group.Content;
                         if(Rows.Spacing!=2){Errors.Add("子素材の行間が変わりました。");}
                         var Mesh=Rows.Children.OfType<Button>().Single(Item=>AutomationProperties.GetName(Item).EndsWith(MeshName,StringComparison.Ordinal));
-                        var ExpectedSize=FontIndex==0?12:22;
+                        int ExpectedSize;
+                        if(FontIndex==0){
+                            ExpectedSize=12;
+                        }else{
+                            ExpectedSize=22;
+                        }
                         if(Group.FontSize!=ExpectedSize||Mesh.FontSize!=ExpectedSize||!Mesh.Padding.Equals(new Thickness(1))){
                             Errors.Add("素材見出し・子メッシュの文字サイズまたは内側の余白が設定と異なります。");
                         }

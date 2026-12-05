@@ -72,7 +72,12 @@ internal sealed partial class SceneGizmo{
         var ParentRotation=ParentOrientation??Quaternion.Identity;
         var WorldRotation=ParentRotation;
         if(Members!=null){
-            var Translation=OmitTranslation?Vector3.Zero:Vector(Members["Position"],Vector3.Zero);
+            Vector3 Translation;
+            if(OmitTranslation){
+                Translation=Vector3.Zero;
+            }else{
+                Translation=Vector(Members["Position"],Vector3.Zero);
+            }
             World=Matrix4x4.CreateScale(Vector(Members["Scale"],Vector3.One))*Matrix4x4.CreateFromQuaternion(Rotation(Members["Rotation"]))*Matrix4x4.CreateTranslation(Translation)*Parent;
             WorldRotation=Quaternion.Normalize(ParentRotation*Rotation(Members["Rotation"]));
             this.Handles.Add(new((string)Node["id"]!,Path,Members,Parent,World,ParentRotation,WorldRotation,Node));
@@ -169,7 +174,12 @@ internal sealed partial class SceneGizmo{
             }
             if(BestPlane>=0){return(4+BestPlane,0);}
         }
-        var Best=this.Mode=="Rotation"?8f:7f;
+        float Best;
+        if(this.Mode=="Rotation"){
+            Best=8f;
+        }else{
+            Best=7f;
+        }
         var Axis=-1;
         var Angle=0f;
         for(var I=0;I<3;I++){
@@ -224,7 +234,13 @@ internal sealed partial class SceneGizmo{
     private(Vector3 A,Vector3 B,Vector3 Normal)RingBasis(Handle Handle,int Axis){
         var Normal=this.WorldAxis(Handle,Axis);
         var Radius=Vector3.Distance(Handle.World.Translation,this.Tip(Handle,Axis))*.84f;
-        var A=Vector3.Normalize(Vector3.Cross(Normal,MathF.Abs(Normal.Y)>.9f?Vector3.UnitX:Vector3.UnitY))*Radius;
+        Vector3 選んだ値;
+        if(MathF.Abs(Normal.Y)>.9f){
+            選んだ値=Vector3.UnitX;
+        }else{
+            選んだ値=Vector3.UnitY;
+        }
+        var A=Vector3.Normalize(Vector3.Cross(Normal,選んだ値))*Radius;
         return(A,Vector3.Cross(Normal,A),Normal);
     }
     internal Vector2[]ScreenRotationRing(int Index)=>this.RingArc(Index,0,MathF.Tau,this.DisplayOffset);
@@ -322,7 +338,12 @@ internal sealed partial class SceneGizmo{
         var Rotation=SceneGizmo.Rotation(H.Members["Rotation"]);
         var Scale=Vector(H.Members["Scale"],Vector3.One);
         if(this.Mode=="Rotation"){
-            var Angle=this.ProjectedRotation?this.ProjectedAngle(Cursor):this.PlaneAngle(Cursor)??this.ProjectedAngle(Cursor);
+            float Angle;
+            if(this.ProjectedRotation){
+                Angle=this.ProjectedAngle(Cursor);
+            }else{
+                Angle=this.PlaneAngle(Cursor)??this.ProjectedAngle(Cursor);
+            }
             this.RawAngle+=MathF.IEEERemainder(Angle-this.LastAngle,MathF.Tau);
             this.LastAngle=Angle;
             var Step=this.RotationSnapDegrees*MathF.PI/180;
@@ -428,7 +449,13 @@ internal sealed partial class SceneGizmo{
         Frame.Objects=[new RenderPreviewObjectTransform{ObjectId=H.Path,SelectionWeight=1}];
         var Vertices=new List<RenderPreviewOverlayVertex>();
         for(var I=0;I<3;I++){
-            float[]Color=[I==0?1:.2f,I==1?1:.2f,I==2?1:.2f,1];
+            float 選んだ値2;
+            if(I==0){
+                選んだ値2=1;
+            }else{
+                選んだ値2=.2f;
+            }
+            float[]Color=[選んだ値2,I==1?1:.2f,I==2?1:.2f,1];
             foreach(var P in new[]{H.World.Translation,this.Tip(H,I)}){Vertices.Add(new(){Position=[P.X,P.Y,P.Z],Color=Color});}
         }
         Frame.OverlayLines=Vertices.ToArray();return Frame;

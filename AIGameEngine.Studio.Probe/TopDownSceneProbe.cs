@@ -30,8 +30,18 @@ internal sealed class TopDownSceneProbe(WorkspaceOptions Options,bool Creation=f
         }catch(Exception Error){Console.Error.WriteLine(Error);Environment.ExitCode=1;this.Exit();}
     }
     private async Task CheckCreation(StudioPage Page){
-        var Name=Template=="TopDown"?"TopDown Pickup":$"{Template} Studio";
-        var Scene=Template=="Vehicle"?"Scenes/Lvl_VehicleBasic.json":$"Scenes/Lvl_{Template}.json";
+        string Name;
+        if(Template=="TopDown"){
+            Name="TopDown Pickup";
+        }else{
+            Name=$"{Template} Studio";
+        }
+        string Scene;
+        if(Template=="Vehicle"){
+            Scene="Scenes/Lvl_VehicleBasic.json";
+        }else{
+            Scene=$"Scenes/Lvl_{Template}.json";
+        }
         T Find<T>(string Key)where T:FrameworkElement=>(T)Page.FindName(Key);
         void Click(Button Button)=>((IInvokeProvider)new ButtonAutomationPeer(Button)).Invoke();
         var Workspace=Options.Open();
@@ -384,7 +394,13 @@ internal sealed class TopDownSceneProbe(WorkspaceOptions Options,bool Creation=f
         Components.Add(Component("AIGameEngine.Runtime.Windows.ScreenText",new JsonObject{
             ["Text"]="Score  0",["Size"]=44,["OffsetX"]=30,["OffsetY"]=24,["ColorR"]=1,["ColorG"]=0.85,["ColorB"]=0.32
         }));
-        foreach(var(Name,R,F,Points,Slot)in new[]{("Copper Pickup",WithWall?2.079m:-4.4m,WithWall?8.9m:10.3m,10,1),("Gold Pickup",WithWall?2.079m:-5.5m,WithWall?11m:13.8m,25,2)}){
+        decimal 選んだ値;
+        if(WithWall){
+            選んだ値=2.079m;
+        }else{
+            選んだ値=-4.4m;
+        }
+        foreach(var(Name,R,F,Points,Slot)in new[]{("Copper Pickup",選んだ値,WithWall?8.9m:10.3m,10,1),("Gold Pickup",WithWall?2.079m:-5.5m,WithWall?11m:13.8m,25,2)}){
             Children.Add(new JsonObject{
                 ["id"]=Guid.NewGuid().ToString(),
                 ["name"]=Name,

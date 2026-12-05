@@ -71,7 +71,13 @@ public sealed class PlayerStarts{
             Rotation=LogicalQuaternion.Identity;
             return false;
         }
-        var Picked=this.Entries[Choice==PlayerStartChoice.First?0:(int)(Mix(Seed)%(ulong)this.Entries.Count)];
+        int 選んだ値;
+        if(Choice==PlayerStartChoice.First){
+            選んだ値=0;
+        }else{
+            選んだ値=(int)(Mix(Seed)%(ulong)this.Entries.Count);
+        }
+        var Picked=this.Entries[選んだ値];
         Position=Picked.Position;
         Rotation=Picked.Rotation;
         return true;

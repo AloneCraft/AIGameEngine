@@ -44,7 +44,12 @@ public static class InterchangeValidator{
                 }
             }
             foreach(var Morph in Mesh.MorphTargets){
-                var Count=Morph.SparseVertices.Length==0?V.Count:Morph.SparseVertices.Length;
+                int Count;
+                if(Morph.SparseVertices.Length==0){
+                    Count=V.Count;
+                }else{
+                    Count=Morph.SparseVertices.Length;
+                }
                 if(Morph.PositionDeltas.Length!=Count||(Morph.NormalDeltas.Length!=0&&Morph.NormalDeltas.Length!=Count)||(Morph.TangentDeltas.Length!=0&&Morph.TangentDeltas.Length!=Count)||Morph.SparseVertices.Any(Index=>!IndexIn(Index,V.Count))||Morph.SparseVertices.Distinct().Count()!=Morph.SparseVertices.Length){Error("IMP101","Morph target has invalid sparse streams.");}
                 if(!float.IsFinite(Morph.DefaultWeight)||Morph.PositionDeltas.Any(Value=>!Finite(Value))||Morph.NormalDeltas.Any(Value=>!Finite(Value))||Morph.TangentDeltas.Any(Value=>!Finite(Value))){Error("IMP102","Morph target contains nonfinite values.");}
                 foreach(var Between in Morph.InBetweens){

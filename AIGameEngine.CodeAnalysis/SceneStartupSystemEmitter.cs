@@ -100,9 +100,12 @@ internal static class SceneStartupSystemEmitter{
         Lines.Add($"        State.World.InstantiateSceneDeferred<{Scene.GlobalQualifiedName}>();");
         Lines.Add("    }");
         Lines.Add("}");
-        var HintName=Scene.Namespace is null
-            ?$"{Scene.ClassName}.StartupSystem.g.cs"
-            :$"{Scene.Namespace}.{Scene.ClassName}.StartupSystem.g.cs";
+        string HintName;
+        if(Scene.Namespace is null){
+            HintName=$"{Scene.ClassName}.StartupSystem.g.cs";
+        }else{
+            HintName=$"{Scene.Namespace}.{Scene.ClassName}.StartupSystem.g.cs";
+        }
         Context.AddSource(HintName,SourceText.From(string.Join("\n",Lines),Encoding.UTF8));
     }
     private static string HiddenSystemSimpleName(SceneEmitModel Scene)=>$"{Scene.ClassName}__StartupSystem";

@@ -60,7 +60,12 @@ public static partial class SceneEditing{
         foreach(var(Node,Parent)in Walk(Scene["root"]!.AsObject())){
             var Id=(string)Node["id"]!;
             var Name=(string?)Node["name"]??Id;
-            var Label=Parent!=null&&Paths.TryGetValue(Parent,out var Path)?Path+" / "+Name:Name;
+            string Label;
+            if(Parent!=null&&Paths.TryGetValue(Parent,out var Path)){
+                Label=Path+" / "+Name;
+            }else{
+                Label=Name;
+            }
             Paths[Id]=Label;
             if(Node["components"]is JsonArray Components&&Components.OfType<JsonObject>()
                 .Any(Entry=>(string?)Entry["type"]==SlidingDoorType)&&Guid.TryParse(Id,out _)){

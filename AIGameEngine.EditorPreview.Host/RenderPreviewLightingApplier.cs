@@ -18,7 +18,13 @@ internal static class RenderPreviewLightingApplier{
         ApplyLights(Server,Lighting);
     }
     internal static EnvironmentLightingSettings Environment(RenderPreviewLighting Lighting){
-        var Settings=EnvironmentLightingSettings.Legacy with{Background=Lighting.Background is{}Color?new PixelColor(ToByte(Color[0]),ToByte(Color[1]),ToByte(Color[2]),255):null};
+        PixelColor?選んだ値;
+        if(Lighting.Background is{}Color){
+            選んだ値=new PixelColor(ToByte(Color[0]),ToByte(Color[1]),ToByte(Color[2]),255);
+        }else{
+            選んだ値=null;
+        }
+        var Settings=EnvironmentLightingSettings.Legacy with{Background=選んだ値};
         if(Lighting.Environment is not{}Source){return Settings;}
         if(Source.Atmosphere){
             Settings=Settings with{Atmosphere=SkyAtmosphereSettings.Earth,SkyLight=new SkyLightSettings(Source.SkyLightIntensity,Vector3.Zero)};
@@ -26,8 +32,14 @@ internal static class RenderPreviewLightingApplier{
         if(Source.PhysicalExposure){
             Settings=Settings with{Exposure=new ExposureSettings(ExposureMode.PhysicalCamera,Source.ExposureEv100,Source.ExposureCompensation)};
         }
+        ToneMapper 選んだ値2;
+        if(Source.FilmicToneMapper){
+            選んだ値2=ToneMapper.UnrealFilmicSrgb;
+        }else{
+            選んだ値2=ToneMapper.LegacyAces;
+        }
         Settings=Settings with{
-            ToneMapper=Source.FilmicToneMapper?ToneMapper.UnrealFilmicSrgb:ToneMapper.LegacyAces,
+            ToneMapper=選んだ値2,
             BloomIntensity=Source.BloomIntensity,
             AmbientOcclusion=Source.AmbientOcclusion?new AmbientOcclusionSettings(0.5f,0.5f):null,
         };

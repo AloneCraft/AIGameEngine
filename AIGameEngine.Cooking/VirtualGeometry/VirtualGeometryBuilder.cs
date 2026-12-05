@@ -175,7 +175,12 @@ public static class VirtualGeometryBuilder{
             var Progress=false;
             if(Simplify&&Representation.Length>3){
                 // 最後に残った 1 つのまとまりは、隣が無いので外周を固定しない(閉じていない縁は簡略化が縁の面で守る)。
-                var Locks=OnlyGroup?new HashSet<uint>():this.BoundaryLocks(Representation);
+                HashSet<uint>Locks;
+                if(OnlyGroup){
+                    Locks=new HashSet<uint>();
+                }else{
+                    Locks=this.BoundaryLocks(Representation);
+                }
                 var Source=Representation.Length/3;
                 var Target=Math.Max(1,(int)MathF.Floor(Source*Settings.SimplificationRatio));
                 var Simplified=QuadricSimplifier.Simplify(this.SimplifierVertices,Representation,Locks,Target);
@@ -193,7 +198,12 @@ public static class VirtualGeometryBuilder{
             for(var Corner=0;Corner<Representation.Length;Corner+=3){
                 for(var Side=0;Side<3;Side++){
                     int A=this.PositionIdReadOnly(Representation[Corner+Side]),B=this.PositionIdReadOnly(Representation[Corner+(Side+1)%3]);
-                    var Key=A<B?(A,B):(B,A);
+                    (int,int)Key;
+                    if(A<B){
+                        Key=(A,B);
+                    }else{
+                        Key=(B,A);
+                    }
                     EdgeUse[Key]=EdgeUse.GetValueOrDefault(Key)+1;
                 }
             }
@@ -298,7 +308,14 @@ public static class VirtualGeometryBuilder{
                 Maximum=Vector3.Max(Maximum,C);
             }
             var Extent=Maximum-Minimum;
-            var Axis=Extent.X>=Extent.Y&&Extent.X>=Extent.Z?0:Extent.Y>=Extent.Z?1:2;
+            int Axis;
+            if(Extent.X>=Extent.Y&&Extent.X>=Extent.Z){
+                Axis=0;
+            }else if(Extent.Y>=Extent.Z){
+                Axis=1;
+            }else{
+                Axis=2;
+            }
             Array.Sort(Order,First,Count,Comparer<int>.Create((A,B)=>{
                 var Result=Centroids[A][Axis].CompareTo(Centroids[B][Axis]);
                 if(Result!=0){

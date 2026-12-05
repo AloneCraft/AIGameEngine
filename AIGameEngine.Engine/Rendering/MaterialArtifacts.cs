@@ -169,7 +169,13 @@ public static class RenderArtifactCodec{
             }
             Dependencies[Slot.Key]=Slot;
         }
-        var SlotStart=MaterialHeaderSize+(Definition.WorldGrid.HasValue?WorldGridSize:0);
+        int 選んだ値;
+        if(Definition.WorldGrid.HasValue){
+            選んだ値=WorldGridSize;
+        }else{
+            選んだ値=0;
+        }
+        var SlotStart=MaterialHeaderSize+選んだ値;
         byte[]Payload=new byte[MaterialPayloadSize+SlotStart-MaterialHeaderSize];
         BinaryPrimitives.WriteUInt32LittleEndian(Payload.AsSpan(0,4),MaterialMagic);
         BinaryPrimitives.WriteUInt16LittleEndian(Payload.AsSpan(4,2),Definition.WorldGrid.HasValue?(ushort)2:SchemaVersion);
@@ -265,7 +271,13 @@ public static class RenderArtifactCodec{
             return false;
         }
         var HasGrid=Payload.Length==MaterialPayloadSize+WorldGridSize;
-        var SlotStart=MaterialHeaderSize+(HasGrid?WorldGridSize:0);
+        int 選んだ値2;
+        if(HasGrid){
+            選んだ値2=WorldGridSize;
+        }else{
+            選んだ値2=0;
+        }
+        var SlotStart=MaterialHeaderSize+選んだ値2;
         StageWorldGrid?Grid;
         if(HasGrid){
             Grid=new(ReadSingle(Payload.Slice(48,4)),BinaryPrimitives.ReadInt32LittleEndian(Payload.Slice(52,4)),ReadSingle(Payload.Slice(56,4)),ReadVector3(Payload.Slice(60,12)),ReadVector3(Payload.Slice(72,12)),BinaryPrimitives.ReadUInt16LittleEndian(Payload.Slice(6,2))==3);
@@ -432,7 +444,13 @@ public sealed class RenderMaterialCatalog{
             return Existing.Resource;
         }
         if(!this.TextureResidency.TryGetValue(Artifact.ContentHash,out RenderTextureResource?Resource)){
-            Resource=new RenderTextureResource(Artifact.ContentHash,Width,Height,Pixels,Artifact.Payload.Length>=4&&BinaryPrimitives.ReadUInt32LittleEndian(Artifact.Payload.AsSpan())==0x31544743?ImageArtifactCodec.ReadTexture(Artifact.Payload.AsSpan()):null);
+            TextureOutputData?選んだ値3;
+            if(Artifact.Payload.Length>=4&&BinaryPrimitives.ReadUInt32LittleEndian(Artifact.Payload.AsSpan())==0x31544743){
+                選んだ値3=ImageArtifactCodec.ReadTexture(Artifact.Payload.AsSpan());
+            }else{
+                選んだ値3=null;
+            }
+            Resource=new RenderTextureResource(Artifact.ContentHash,Width,Height,Pixels,選んだ値3);
             this.TextureResidency.Add(Artifact.ContentHash,Resource);
         }
         this.Textures.Add(Key,new TextureRegistration(Address,Resource));

@@ -97,7 +97,12 @@ internal static class GameSystemAnalyzer{
             if(!RunsAfter.Contains(WindowFqn)){RunsAfter.Add(WindowFqn);}
         }
         var PhaseIsExplicit=false;
-        var Phase=MethodModels.Any(static Method=>Method.Components.Any(static Component=>Component.TypeFullyQualifiedName=="global::AIGameEngine.Entities.Bootstrap")||Method.Resources.Length>0)?0:1;
+        int Phase;
+        if(MethodModels.Any(static Method=>Method.Components.Any(static Component=>Component.TypeFullyQualifiedName=="global::AIGameEngine.Entities.Bootstrap")||Method.Resources.Length>0)){
+            Phase=0;
+        }else{
+            Phase=1;
+        }
         foreach(var Attribute in SystemSymbol.GetAttributes()){
             if(Attribute.AttributeClass?.ToDisplayString()==SystemPhaseAttributeMetadataName
                 &&Attribute.ConstructorArguments.Length==1){
@@ -117,8 +122,14 @@ internal static class GameSystemAnalyzer{
                 break;
             }
         }
+        string?選んだ値;
+        if(SystemSymbol.ContainingNamespace.IsGlobalNamespace){
+            選んだ値=null;
+        }else{
+            選んだ値=SystemSymbol.ContainingNamespace.ToDisplayString();
+        }
         return new GameSystemResult(
-            SystemSymbol.ContainingNamespace.IsGlobalNamespace?null:SystemSymbol.ContainingNamespace.ToDisplayString(),
+            選んだ値,
             SystemSymbol.Name,
             [.. MethodModels],
             Diagnostics.ToImmutable(),
@@ -161,7 +172,14 @@ internal static class GameSystemAnalyzer{
     private static GameSystemMethodModel?AnalyzeMethod(IMethodSymbol Method,ImmutableArray<Diagnostic>.Builder Diagnostics,bool IsWorldSystem){
         var IsSpawn=Method.Name==SpawnMethodName;
         var IsShutdown=Method.Name==ShutdownMethodName;
-        var Role=IsSpawn?GameSystemMethodRole.SpawnOnly:IsShutdown?GameSystemMethodRole.Shutdown:GameSystemMethodRole.Dispatch;
+        GameSystemMethodRole Role;
+        if(IsSpawn){
+            Role=GameSystemMethodRole.SpawnOnly;
+        }else if(IsShutdown){
+            Role=GameSystemMethodRole.Shutdown;
+        }else{
+            Role=GameSystemMethodRole.Dispatch;
+        }
         var IsValid=true;
         var MethodLocation=Method.Locations.FirstOrDefault()??Location.None;
         if(Method.IsStatic){
@@ -339,7 +357,12 @@ internal static class GameSystemAnalyzer{
             }
             // ref以外はContext。ただし`out`/`ref readonly`のような中途半端な渡し方は弾く。
             var IsReferenceType=Parameter.Type.IsReferenceType;
-            var RefKindOk=IsReferenceType?Parameter.RefKind==RefKind.None:Parameter.RefKind==RefKind.In;
+            bool RefKindOk;
+            if(IsReferenceType){
+                RefKindOk=Parameter.RefKind==RefKind.None;
+            }else{
+                RefKindOk=Parameter.RefKind==RefKind.In;
+            }
             if(!RefKindOk){
                 Diagnostics.Add(Diagnostic.Create(GameSystemDiagnostics.ContextParameterMustBeInOrByValue,Parameter.Locations.FirstOrDefault(),Parameter.Name,Method.Name,Parameter.RefKind.ToString()));
                 IsValid=false;
@@ -378,11 +401,14 @@ internal static class GameSystemAnalyzer{
             }
             // M0096 G：エンジンホストが実装するインターフェース（IPhysicsHost）はホストそのものを表すため、移植可能な
             // システムで受け取り、ループから既存のホストインスタンスを渡せる。
-            var ContextTypeFqn=Parameter.Type.TypeKind==TypeKind.Interface
+            string ContextTypeFqn;
+            if(Parameter.Type.TypeKind==TypeKind.Interface
                 &&Method.ContainingAssembly.GetTypeByMetadataName(EngineHostMetadataName)is{}EngineHost
-                &&EngineHost.AllInterfaces.Contains(Parameter.Type,SymbolEqualityComparer.Default)
-                    ?EngineHost.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)
-                    :ParameterTypeFqn;
+                &&EngineHost.AllInterfaces.Contains(Parameter.Type,SymbolEqualityComparer.Default)){
+                ContextTypeFqn=EngineHost.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
+            }else{
+                ContextTypeFqn=ParameterTypeFqn;
+            }
             if(!SeenContextTypes.Add(ContextTypeFqn)){
                 Diagnostics.Add(Diagnostic.Create(GameSystemDiagnostics.DuplicateContextParameter,Parameter.Locations.FirstOrDefault(),Method.Name,ContextTypeFqn));
                 IsValid=false;

@@ -98,7 +98,13 @@ public sealed class MovingShadowPageSpec{
         var ViaDetail=0;
         for(int Row=0;Row<16;Row++){
             foreach(var OldPosition in new[]{true,false}){
-                var Point=new Vector3(OldPosition?-.70f:.83f,(Row-7.5f)*.11f,0)-CameraOffset;
+                float 選んだ値;
+                if(OldPosition){
+                    選んだ値=-.70f;
+                }else{
+                    選んだ値=.83f;
+                }
+                var Point=new Vector3(選んだ値,(Row-7.5f)*.11f,0)-CameraOffset;
                 var Expected=!OldPosition;
                 var Detail=Sample(Point,Window.DetailPageSlots,VirtualShadowPageWindow.DetailSide,Window.DetailProjection);
                 var Outer=Sample(Point,Window.PageSlots,VirtualShadowPageWindow.Side,Window.Projection);

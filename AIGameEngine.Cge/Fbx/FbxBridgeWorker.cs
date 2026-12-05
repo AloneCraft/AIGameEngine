@@ -13,11 +13,20 @@ internal static class FbxBridgeWorker{
         foreach(var Diagnostic in Result.Diagnostics){
             Lines.Add(Diagnostic.ToString()??string.Empty);
         }
-        var Document=Result.Success
-                         ?FbxBridgeDocument.ForMesh(Result.Mesh!)
-                         :FbxBridgeDocument.ForFailure();
+        FbxBridgeDocument Document;
+        if(Result.Success){
+            Document=FbxBridgeDocument.ForMesh(Result.Mesh!);
+        }else{
+            Document=FbxBridgeDocument.ForFailure();
+        }
         var Json=JsonSerializer.Serialize(Document);
         File.WriteAllText(OutputPath,Json);
-        return(Result.Success?0:1,string.Join(Environment.NewLine,Lines));
+        int 選んだ値;
+        if(Result.Success){
+            選んだ値=0;
+        }else{
+            選んだ値=1;
+        }
+        return(選んだ値,string.Join(Environment.NewLine,Lines));
     }
 }

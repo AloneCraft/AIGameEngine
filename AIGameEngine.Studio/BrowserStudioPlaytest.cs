@@ -61,9 +61,12 @@ internal sealed class BrowserStudioPlaytest:IAsyncDisposable{
             }
             var Output=Path.Combine(Temp,"publish");
             bool Android=Target is"android"or"android-vulkan";
-            var Result=Android
-                ?await Workspace.DeployAndroid(Game.Name,Token,Aot:false,Vulkan:Target=="android-vulkan")
-                :await Workspace.PublishBrowserPreview(Game.Name,Output,Token);
+            BuildResult Result;
+            if(Android){
+                Result=await Workspace.DeployAndroid(Game.Name,Token,Aot:false,Vulkan:Target=="android-vulkan");
+            }else{
+                Result=await Workspace.PublishBrowserPreview(Game.Name,Output,Token);
+            }
             if(Result.ExitCode!=0){
                 var ProjectDirectory=Path.TrimEndingDirectorySeparator(Workspace.GameDirectory(Game.Name));
                 var OutputLog=Result.Output.Replace(ProjectDirectory+"\\","",StringComparison.OrdinalIgnoreCase)

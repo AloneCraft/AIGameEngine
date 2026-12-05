@@ -19,7 +19,12 @@ internal static class AssetAuthoringBridgeWorker{
                 }
                 if(Envelope.RootElement.TryGetProperty("ModelCommand",out _)){
                     var Model=JsonSerializer.Deserialize<AssetModelRequest>(RequestBytes,JsonOptions)??throw new ArgumentException("Model request required.");
-                    var ModelResult=Model.ModelCommand==4?ModelPreviewPreparation.RunAsync(Model,CancellationToken).GetAwaiter().GetResult():AIGameEngine.Import.Fbx.FbxModelCompiler.Execute(Model);
+                    AssetModelResult ModelResult;
+                    if(Model.ModelCommand==4){
+                        ModelResult=ModelPreviewPreparation.RunAsync(Model,CancellationToken).GetAwaiter().GetResult();
+                    }else{
+                        ModelResult=AIGameEngine.Import.Fbx.FbxModelCompiler.Execute(Model);
+                    }
                     CancellationToken.ThrowIfCancellationRequested();
                     WriteResultAtomically(ResultPath,JsonSerializer.SerializeToUtf8Bytes(ModelResult,JsonOptions));return(0,string.Empty);
                 }
@@ -36,7 +41,14 @@ internal static class AssetAuthoringBridgeWorker{
                 }
                 if(Envelope.RootElement.TryGetProperty("WorkspaceCommand",out _)){
                     var Inventory=JsonSerializer.Deserialize<AssetWorkspaceRequest>(RequestBytes,JsonOptions);
-                    var Projection=Inventory?.WorkspaceCommand==2?PreviewFont(Inventory):Inventory?.WorkspaceCommand==3?PreviewAudio(Inventory):AssetWorkspaceService.Inspect(Inventory!);
+                    AssetWorkspaceResult Projection;
+                    if(Inventory?.WorkspaceCommand==2){
+                        Projection=PreviewFont(Inventory);
+                    }else if(Inventory?.WorkspaceCommand==3){
+                        Projection=PreviewAudio(Inventory);
+                    }else{
+                        Projection=AssetWorkspaceService.Inspect(Inventory!);
+                    }
                     WriteResultAtomically(ResultPath,JsonSerializer.SerializeToUtf8Bytes(Projection,JsonOptions));
                     return(0,string.Empty);
                 }

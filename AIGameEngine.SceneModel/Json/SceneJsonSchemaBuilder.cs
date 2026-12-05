@@ -116,7 +116,13 @@ internal static class SceneJsonSchemaBuilder{
                 var MemberKey=SceneJsonSceneAnalyzer.KeyOf(Member.Symbol);
                 if(!Names.Add(MemberKey)){continue;}
                 var Schema=ValueSchema(Member.Type,Compilation,Definitions,Defined);
-                Properties.Add(MemberKey,AngleNote(Member.Symbol)is{Length:>0}Note?Described(Schema,Note.TrimEnd()):Schema);
+                SceneJsonOut 選んだ値;
+                if(AngleNote(Member.Symbol)is{Length:>0}Note){
+                    選んだ値=Described(Schema,Note.TrimEnd());
+                }else{
+                    選んだ値=Schema;
+                }
+                Properties.Add(MemberKey,選んだ値);
             }
             Definitions.Add(Key,SceneJsonOut.Object(Multiline:true)
                 .Add("type",SceneJsonOut.String("object"))

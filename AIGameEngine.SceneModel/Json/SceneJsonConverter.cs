@@ -19,7 +19,13 @@ internal static class SceneJsonConverter{
         var Values=ObjectValue(Type,Array.Empty<SceneValue>(),Members,null,Name,Problems,null);
         var Document=SceneJsonOut.Object(Multiline:true).Add("schemaVersion",SceneJsonOut.Number("3"))
             .Add("type",SceneJsonOut.String(Name)).Add("members",Values);
-        return new Result(Problems.Count==0?SceneJsonWriter.Write(Document):null,Problems);
+        string?選んだ値;
+        if(Problems.Count==0){
+            選んだ値=SceneJsonWriter.Write(Document);
+        }else{
+            選んだ値=null;
+        }
+        return new Result(選んだ値,Problems);
     }
     internal sealed class Result{
         internal Result(string?Text,IReadOnlyList<string>Problems){
@@ -44,7 +50,13 @@ internal static class SceneJsonConverter{
         Document.Add("className",SceneJsonOut.String(Model.ClassName));
         if(Model.IsStartupScene){Document.Add("startupOrder",SceneJsonOut.Number(Model.StartupOrder.ToString(CultureInfo.InvariantCulture)));}
         Document.Add("root",ConvertNode(Model.Root,Model.ClassFullyQualifiedName,IdFor,Problems));
-        return new Result(Problems.Count==0?SceneJsonWriter.Write(Document):null,Problems);
+        string?選んだ値2;
+        if(Problems.Count==0){
+            選んだ値2=SceneJsonWriter.Write(Document);
+        }else{
+            選んだ値2=null;
+        }
+        return new Result(選んだ値2,Problems);
     }
     /// <summary>Scene とノードパスから導出する安定したノード ID。変換結果を再現可能にする。</summary>
     internal static string NodeId(string SceneFullName,NodePath Path){
@@ -97,7 +109,13 @@ internal static class SceneJsonConverter{
                 continue;
             }
             var MemberSymbol=Member.MemberSymbol??(Type as INamedTypeSymbol is{}Named?SceneJsonSceneAnalyzer.FindSettableMemberSymbol(Named,Member.MemberName):null);
-            Result.Add(MemberSymbol is null?Member.MemberName:SceneJsonSceneAnalyzer.KeyOf(MemberSymbol),
+            string 選んだ値3;
+            if(MemberSymbol is null){
+                選んだ値3=Member.MemberName;
+            }else{
+                選んだ値3=SceneJsonSceneAnalyzer.KeyOf(MemberSymbol);
+            }
+            Result.Add(選んだ値3,
                 Value(Member.Value,$"{Where}.{Member.MemberName}",Problems,Unit??SceneJsonSceneAnalyzer.AngleUnitOf(MemberSymbol)));
         }
         return Result;

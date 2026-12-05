@@ -64,7 +64,13 @@ internal static class SceneJsonWriter{
                         WriteString(Builder,Properties[Index].Key);
                         Builder.Append(": ");
                         WriteValue(Builder,Properties[Index].Value,Indent+1);
-                        Builder.Append(Index+1<Properties.Count?",\n":"\n");
+                        string 選んだ値;
+                        if(Index+1<Properties.Count){
+                            選んだ値=",\n";
+                        }else{
+                            選んだ値="\n";
+                        }
+                        Builder.Append(選んだ値);
                     }
                     Builder.Append(' ',Indent*2).Append('}');
                     return;
@@ -90,7 +96,13 @@ internal static class SceneJsonWriter{
                     for(var Index=0;Index<Items.Count;Index++){
                         Builder.Append(' ',(Indent+1)*2);
                         WriteValue(Builder,Items[Index],Indent+1);
-                        Builder.Append(Index+1<Items.Count?",\n":"\n");
+                        string 選んだ値2;
+                        if(Index+1<Items.Count){
+                            選んだ値2=",\n";
+                        }else{
+                            選んだ値2="\n";
+                        }
+                        Builder.Append(選んだ値2);
                     }
                     Builder.Append(' ',Indent*2).Append(']');
                     return;

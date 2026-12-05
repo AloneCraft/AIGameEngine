@@ -69,7 +69,12 @@ public sealed class InputServer{
             this.HoldClocks[ActionId]=Clock;
         }
         if(Clock.HasAnswer&&Clock.AnsweredFrame==this.FrameNumber){return Clock.Answer;}
-        var Delta=float.IsFinite(DeltaSeconds)&&DeltaSeconds>0?DeltaSeconds:0;
+        float Delta;
+        if(float.IsFinite(DeltaSeconds)&&DeltaSeconds>0){
+            Delta=DeltaSeconds;
+        }else{
+            Delta=0;
+        }
         var Result=0f;
         if(Released){
             if(Clock.Active){
@@ -142,9 +147,12 @@ public sealed class InputServer{
             if(Binding.ActionId!=ActionId){continue;}
             if(this.ActiveContexts.Count>1&&this.ResolveContext(Binding.Control)?.Id!=Context.Id){continue;}
             if(!Binding.RequiredControls.All(Required=>this.ControlValues.Any(Pair=>Pair.Key.Control==Required&&!Pair.Value.IsZero))){continue;}
-            var Raw=IsRelative(Binding.Control)
-                ?this.RelativeFrame.GetValueOrDefault(Binding.Control)
-                :this.ControlValues.Where(Pair=>Pair.Key.Control==Binding.Control).Select(static Pair=>Pair.Value).FirstOrDefault();
+            InputValue Raw;
+            if(IsRelative(Binding.Control)){
+                Raw=this.RelativeFrame.GetValueOrDefault(Binding.Control);
+            }else{
+                Raw=this.ControlValues.Where(Pair=>Pair.Key.Control==Binding.Control).Select(static Pair=>Pair.Value).FirstOrDefault();
+            }
             if(Raw.IsZero){continue;}
             var Value=Transform(Raw,Binding);
             X+=Value.X;
@@ -174,7 +182,12 @@ public sealed class InputServer{
             }
             var Key=(EventValue.DeviceId,EventValue.Control);
             if(EventValue.Kind==InputEventKind.Pressed&&this.ControlValues.TryGetValue(Key,out var Existing)&&!Existing.IsZero){continue;}
-            var Raw=EventValue.Kind==InputEventKind.Released?InputValue.Zero:EventValue.Value;
+            InputValue Raw;
+            if(EventValue.Kind==InputEventKind.Released){
+                Raw=InputValue.Zero;
+            }else{
+                Raw=EventValue.Value;
+            }
             if(Raw.IsZero){this.ControlValues.Remove(Key);}else{this.ControlValues[Key]=Raw;}
             this.Evaluate(EventValue,Raw);
         }
@@ -199,7 +212,12 @@ public sealed class InputServer{
     private void ApplyWorldContexts(){
         if(this.StagedWorldContexts.Count==0&&this.PreviousWorldContexts.Count==0){return;}
         foreach(var Id in this.PreviousWorldContexts.Concat(this.StagedWorldContexts.Keys).Distinct().OrderBy(static Id=>Id.Value)){
-            var Active=this.StagedWorldContexts.TryGetValue(Id,out var Staged)?Staged:this.ConfiguredContexts.Contains(Id);
+            bool Active;
+            if(this.StagedWorldContexts.TryGetValue(Id,out var Staged)){
+                Active=Staged;
+            }else{
+                Active=this.ConfiguredContexts.Contains(Id);
+            }
             this.ChangeContextActive(Id,Active,this.LastEventTimestamp);
         }
         this.PreviousWorldContexts.Clear();
@@ -280,19 +298,39 @@ public sealed class InputServer{
         var Context=this.ResolveContext(EventValue.Control);
         if(Context is null){return;}
         foreach(var Binding in Context.Bindings.Where(Binding=>Binding.Control==EventValue.Control||Binding.RequiredControls.Contains(EventValue.Control)).OrderBy(static Binding=>Binding.ActionId.ToString(),StringComparer.Ordinal)){
-                var BindingRaw=Binding.Control==EventValue.Control?Raw:this.ControlValues.Where(Pair=>Pair.Key.Control==Binding.Control).Select(static Pair=>Pair.Value).FirstOrDefault();
+                InputValue BindingRaw;
+                if(Binding.Control==EventValue.Control){
+                    BindingRaw=Raw;
+                }else{
+                    BindingRaw=this.ControlValues.Where(Pair=>Pair.Key.Control==Binding.Control).Select(static Pair=>Pair.Value).FirstOrDefault();
+                }
                 var ChordSatisfied=Binding.RequiredControls.All(Required=>this.ControlValues.Any(Pair=>Pair.Key.Control==Required&&!Pair.Value.IsZero));
-                var Value=ChordSatisfied?Transform(BindingRaw,Binding):InputValue.Zero;
+                InputValue Value;
+                if(ChordSatisfied){
+                    Value=Transform(BindingRaw,Binding);
+                }else{
+                    Value=InputValue.Zero;
+                }
                 var WasActive=this.ActiveActions.TryGetValue(Binding.ActionId,out var Active);
                 if(Value.IsZero){
                     if(WasActive){
-                        var Reason=EventValue.ReleaseReason==InputReleaseReason.None?InputReleaseReason.PhysicalRelease:EventValue.ReleaseReason;
+                        InputReleaseReason Reason;
+                        if(EventValue.ReleaseReason==InputReleaseReason.None){
+                            Reason=InputReleaseReason.PhysicalRelease;
+                        }else{
+                            Reason=EventValue.ReleaseReason;
+                        }
                         this.Frame.Add(new InputActionValue(EventValue.Timestamp,EventValue.WindowId,EventValue.DeviceId,EventValue.Sequence,Context.Id,Binding.ActionId,InputActionPhase.Canceled,BindingRaw,Value,Reason));
                         this.ActiveActions.Remove(Binding.ActionId);
                     }
                     continue;
                 }
-                var Phase=WasActive?InputActionPhase.Performed:InputActionPhase.Started;
+                InputActionPhase Phase;
+                if(WasActive){
+                    Phase=InputActionPhase.Performed;
+                }else{
+                    Phase=InputActionPhase.Started;
+                }
                 if(WasActive&&Active.Value==Value){continue;}
                 this.ActiveActions[Binding.ActionId]=(Context.Id,EventValue.DeviceId,BindingRaw,Value);
                 this.Frame.Add(new InputActionValue(EventValue.Timestamp,EventValue.WindowId,EventValue.DeviceId,EventValue.Sequence,Context.Id,Binding.ActionId,Phase,BindingRaw,Value));
@@ -301,7 +339,13 @@ public sealed class InputServer{
     private void ReleaseDevice(InputEvent EventValue){
         foreach(var Key in this.ControlValues.Keys.Where(Key=>Key.DeviceId==EventValue.DeviceId).ToArray()){this.ControlValues.Remove(Key);}
         foreach(var Pair in this.ActiveActions.Where(Pair=>Pair.Value.DeviceId==EventValue.DeviceId).OrderBy(static Pair=>Pair.Key.ToString(),StringComparer.Ordinal).ToArray()){
-            this.Frame.Add(new InputActionValue(EventValue.Timestamp,EventValue.WindowId,EventValue.DeviceId,EventValue.Sequence,Pair.Value.ContextId,Pair.Key,InputActionPhase.Canceled,Pair.Value.RawValue,InputValue.Zero,EventValue.ReleaseReason==InputReleaseReason.None?InputReleaseReason.DeviceRemoved:EventValue.ReleaseReason));
+            InputReleaseReason 選んだ値;
+            if(EventValue.ReleaseReason==InputReleaseReason.None){
+                選んだ値=InputReleaseReason.DeviceRemoved;
+            }else{
+                選んだ値=EventValue.ReleaseReason;
+            }
+            this.Frame.Add(new InputActionValue(EventValue.Timestamp,EventValue.WindowId,EventValue.DeviceId,EventValue.Sequence,Pair.Value.ContextId,Pair.Key,InputActionPhase.Canceled,Pair.Value.RawValue,InputValue.Zero,選んだ値));
             this.ActiveActions.Remove(Pair.Key);
         }
     }
@@ -314,13 +358,23 @@ public sealed class InputServer{
         static float Apply(float Value,float DeadZone,float Scale){
             var Magnitude=Math.Abs(Value);
             if(Magnitude<=DeadZone){return 0;}
-            var Normalized=DeadZone>=1?0:(Magnitude-DeadZone)/(1-DeadZone);
+            float Normalized;
+            if(DeadZone>=1){
+                Normalized=0;
+            }else{
+                Normalized=(Magnitude-DeadZone)/(1-DeadZone);
+            }
             return MathF.CopySign(Normalized*Scale,Value);
         }
         if(Binding.Control.Kind is InputControlKind.Axis2D or InputControlKind.RelativeAxis2D){
             var Magnitude=MathF.Sqrt(Raw.X*Raw.X+Raw.Y*Raw.Y);
             if(Magnitude<=Binding.DeadZone||Magnitude==0){return InputValue.Zero;}
-            var Normalized=Binding.DeadZone>=1?0:(Magnitude-Binding.DeadZone)/(1-Binding.DeadZone);
+            float Normalized;
+            if(Binding.DeadZone>=1){
+                Normalized=0;
+            }else{
+                Normalized=(Magnitude-Binding.DeadZone)/(1-Binding.DeadZone);
+            }
             var Factor=Normalized*Binding.Scale/Magnitude;
             return new InputValue(Raw.X*Factor,Raw.Y*Factor);
         }

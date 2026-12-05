@@ -318,9 +318,12 @@ public static class ProceduralMeshFactory{
         var FirstRingIndex=Positions.Count;
         for(var Lat=1;Lat<=HemisphereRings;Lat++){
             var Fraction=Lat/(float)(HemisphereRings+1); // (0, 1)
-            var Theta=UpperHalf
-                ?Fraction*(MathF.PI/2f)                  // (0, pi/2)：極点から赤道へ。
-                :(MathF.PI/2f)+(Fraction*(MathF.PI/2f)); // (pi/2, pi)：赤道から極点へ。
+            float Theta;
+            if(UpperHalf){
+                Theta=Fraction*(MathF.PI/2f);
+            }else{
+                Theta=(MathF.PI/2f)+(Fraction*(MathF.PI/2f));
+            } // (pi/2, pi)：赤道から極点へ。
             var SinTheta=MathF.Sin(Theta);
             var CosTheta=MathF.Cos(Theta);
             for(var Lon=0;Lon<=Segments;Lon++){
@@ -344,7 +347,13 @@ public static class ProceduralMeshFactory{
             var X=MathF.Cos(Angle);
             var Z=MathF.Sin(Angle);
             Positions.Add(new RufVector(X*Radius,Y,Z*Radius));
-            Normals.Add(Radial?new RufVector(X,0,Z):CapNormal);
+            RufVector 選んだ値;
+            if(Radial){
+                選んだ値=new RufVector(X,0,Z);
+            }else{
+                選んだ値=CapNormal;
+            }
+            Normals.Add(選んだ値);
         }
         return RingStart;
     }

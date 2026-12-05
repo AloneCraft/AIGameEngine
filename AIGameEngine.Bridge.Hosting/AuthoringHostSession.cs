@@ -13,9 +13,12 @@ public static class AuthoringHostSession{
         if(Executor is null){throw new ArgumentNullException(nameof(Executor));}
         var ValidationError=AuthoringHostProtocol.Validate(Request);
         if(ValidationError is not null){
-            var State=Request.ProtocolVersion==AuthoringHostProtocol.CurrentVersion
-                ?AuthoringHostTerminalState.Failed
-                :AuthoringHostTerminalState.VersionMismatch;
+            AuthoringHostTerminalState State;
+            if(Request.ProtocolVersion==AuthoringHostProtocol.CurrentVersion){
+                State=AuthoringHostTerminalState.Failed;
+            }else{
+                State=AuthoringHostTerminalState.VersionMismatch;
+            }
             return Failure(Request,State,"HOST_REQUEST_INVALID",ValidationError);
         }
         object ProgressGate=new();

@@ -25,7 +25,13 @@ public struct WideBinaryInteger{
     public static WideBinaryInteger FromInt64(long Value){
         WideBinaryInteger Result=default;
         Span<ulong>Words=Result.Words;
-        Words.Fill(Value<0?ulong.MaxValue:0);
+        ulong 選んだ値;
+        if(Value<0){
+            選んだ値=ulong.MaxValue;
+        }else{
+            選んだ値=0;
+        }
+        Words.Fill(選んだ値);
         Words[0]=unchecked((ulong)Value);
         return Result;
     }
@@ -36,7 +42,12 @@ public struct WideBinaryInteger{
         return Value;
     }
     public readonly int GetBitLength(){
-        var Magnitude=this.Sign<0?Zero-this:this;
+        WideBinaryInteger Magnitude;
+        if(this.Sign<0){
+            Magnitude=Zero-this;
+        }else{
+            Magnitude=this;
+        }
         for(var Index=WordCount-1;Index>=0;Index--){
             var Word=Magnitude.Words[Index];
             if(Word!=0){return Index*64+BitOperations.Log2(Word)+1;}

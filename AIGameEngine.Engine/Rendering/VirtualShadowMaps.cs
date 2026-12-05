@@ -76,7 +76,12 @@ public sealed class VirtualShadowMapPlanner{
     public static float Footprint(float AlongX,float AlongY,float LowerBound){
         var Short=MathF.Min(AlongX,AlongY);
         var Long=MathF.Max(AlongX,AlongY);
-        var Footprint=float.IsFinite(Long)?MathF.Max(Short,Long*0.5f):Short;
+        float Footprint;
+        if(float.IsFinite(Long)){
+            Footprint=MathF.Max(Short,Long*0.5f);
+        }else{
+            Footprint=Short;
+        }
         if(float.IsFinite(Footprint)){
             return MathF.Max(Footprint,LowerBound);
         }else{
@@ -368,7 +373,13 @@ int VirtualShadowLevelForFootprint(float footprintMeters)
         var Low=new Vector3(float.PositiveInfinity);
         var High=new Vector3(float.NegativeInfinity);
         for(var Corner=0;Corner<8;Corner++){
-            var Point=Vector3.TransformNormal(new Vector3((Corner&1)==0?Minimum.X:Maximum.X,(Corner&2)==0?Minimum.Y:Maximum.Y,(Corner&4)==0?Minimum.Z:Maximum.Z),this.Rotation);
+            float 選んだ値;
+            if((Corner&1)==0){
+                選んだ値=Minimum.X;
+            }else{
+                選んだ値=Maximum.X;
+            }
+            var Point=Vector3.TransformNormal(new Vector3(選んだ値,(Corner&2)==0?Minimum.Y:Maximum.Y,(Corner&4)==0?Minimum.Z:Maximum.Z),this.Rotation);
             Low=Vector3.Min(Low,Point);
             High=Vector3.Max(High,Point);
         }

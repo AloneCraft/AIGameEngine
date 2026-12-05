@@ -57,7 +57,12 @@ public static class ClosedTriangleTopology{
         Error="";
         return true;
         void AddEdge(int From,int To,int Triangle){
-            var Key=From<To?(From,To):(To,From);
+            (int,int)Key;
+            if(From<To){
+                Key=(From,To);
+            }else{
+                Key=(To,From);
+            }
             Edges.TryGetValue(Key,out var Use);
             if(Use.Count==0){Use.FirstTriangle=Triangle;}else if(Use.Count==1){Use.SecondTriangle=Triangle;}
             Use.Count++;

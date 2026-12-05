@@ -144,7 +144,14 @@ public sealed class GenericSpaceSpec{
         Assert.Equal(0d,Length);
     }
     [Fact]public void CameraRelativePositionPreservesSmallDistancesAtLargeCoordinates(){
-        var Origin=LogicalScalar.FromInt64(LogicalScalar.TotalBits==64?1L<<29:1L<<56);
+        long 選んだ値;
+        var 定数の条件1=LogicalScalar.TotalBits==64;
+        if(定数の条件1){
+            選んだ値=1L<<29;
+        }else{
+            選んだ値=1L<<56;
+        }
+        var Origin=LogicalScalar.FromInt64(選んだ値);
         var Unit=LogicalScalar.One;
         var Point=Origin+Unit;
         Assert.True(Origin.TryToSingle(out var ProjectedOrigin));

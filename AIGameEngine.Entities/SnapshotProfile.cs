@@ -97,7 +97,12 @@ internal sealed class EcsSnapshotProfileValues(int Bits){
         // 約分済みの二進有理数 n/2^k は、正規の十進表記にちょうど k 桁の小数部を持つ。
         var Text=Field.GetString()!;
         var Dot=Text.IndexOf('.');
-        var Fraction=Dot<0?0:Text.Length-Dot-1;
+        int Fraction;
+        if(Dot<0){
+            Fraction=0;
+        }else{
+            Fraction=Text.Length-Dot-1;
+        }
         Span<byte>Raw=stackalloc byte[Bits/8];
         if(!NumericValueCodec.TryReadFixed(Bytes,Fraction,Raw)){throw new JsonException("Snapshot coordinate is outside the source fixed range.");}
         return Dyadic.FromBytes(Raw,Fraction);

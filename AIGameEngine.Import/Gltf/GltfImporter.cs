@@ -822,7 +822,12 @@ public static class GltfImporter{
             }else{
                 SafeTangent=ArbitraryTangentFor(N);
             }
-            var Handedness=Vector3.Dot(Vector3.Cross(N,SafeTangent),Bitan[I])<0f?-1f:1f;
+            float Handedness;
+            if(Vector3.Dot(Vector3.Cross(N,SafeTangent),Bitan[I])<0f){
+                Handedness=-1f;
+            }else{
+                Handedness=1f;
+            }
             Result[I]=new Vector4(SafeTangent,Handedness);
         }
         return Result;

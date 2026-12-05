@@ -65,7 +65,12 @@ public static class ObjectNormalMapBaker{
         Dilate(Normals,Filled,Size);
         var Pixels=new byte[Size*Size*4];
         for(var Index=0;Index<Normals.Length;Index++){
-            var Normal=Filled[Index]?Normals[Index]:Vector3.UnitZ;
+            Vector3 Normal;
+            if(Filled[Index]){
+                Normal=Normals[Index];
+            }else{
+                Normal=Vector3.UnitZ;
+            }
             Pixels[Index*4]=Encode(Normal.X);
             Pixels[Index*4+1]=Encode(Normal.Y);
             Pixels[Index*4+2]=Encode(Normal.Z);

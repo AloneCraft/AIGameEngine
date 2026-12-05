@@ -21,10 +21,20 @@ internal static class LanguageProbe{
         int At=Text.IndexOf("rover.Speed",StringComparison.Ordinal)+"rover.".Length;
         var Results=await Query("textDocument/completion",new{textDocument=Id,position=CSharpSession.Position(Text,At),
             context=new{triggerKind=2,triggerCharacter="."}});
-        var Items=Results.ValueKind==JsonValueKind.Array?Results:Results.GetProperty("items");
+        JsonElement Items;
+        if(Results.ValueKind==JsonValueKind.Array){
+            Items=Results;
+        }else{
+            Items=Results.GetProperty("items");
+        }
         if(!Items.EnumerateArray().Any(I=>I.GetProperty("label").GetString()=="Speed")){throw new InvalidDataException("メンバー補完に Speed がありません。");}
         var Logical=await Query("textDocument/completion",new{textDocument=Id,position=CSharpSession.Position(Text,Text.IndexOf("Logical.Vector3",StringComparison.Ordinal)+8)});
-        var Types=Logical.ValueKind==JsonValueKind.Array?Logical:Logical.GetProperty("items");
+        JsonElement Types;
+        if(Logical.ValueKind==JsonValueKind.Array){
+            Types=Logical;
+        }else{
+            Types=Logical.GetProperty("items");
+        }
         if(!Types.EnumerateArray().Any(I=>I.GetProperty("label").GetString()=="Vector3")){
             var Detail=await Query("textDocument/diagnostic",new{textDocument=Id});
             throw new InvalidDataException("Logical.Vector3: "+string.Join(", ",Types.EnumerateArray().Take(8).Select(I=>I.GetProperty("label").GetString()))+" / "+string.Join(" / ",Detail.GetProperty("items").EnumerateArray().Take(8).Select(I=>I.GetProperty("message").GetString())));
@@ -60,7 +70,12 @@ internal static class LanguageProbe{
         var Fixes=await Query("textDocument/codeAction",new{textDocument=Id,range=Issue.GetProperty("range"),context=new{diagnostics=new[]{Issue}}});
         var Fix=Fixes.EnumerateArray().First(I=>I.GetProperty("title").GetString()!.Contains("using System.Text",StringComparison.Ordinal));
         if(!Fix.TryGetProperty("edit",out var Edit)){Fix=await Query("codeAction/resolve",Fix);Edit=Fix.GetProperty("edit");}
-        var FixEdits=Edit.TryGetProperty("documentChanges",out var FixDocs)?FixDocs[0].GetProperty("edits"):Edit.GetProperty("changes").EnumerateObject().Single().Value;
+        JsonElement FixEdits;
+        if(Edit.TryGetProperty("documentChanges",out var FixDocs)){
+            FixEdits=FixDocs[0].GetProperty("edits");
+        }else{
+            FixEdits=Edit.GetProperty("changes").EnumerateObject().Single().Value;
+        }
         var FixedText=CSharpSession.Edit(Broken,FixEdits.EnumerateArray());
         if(!FixedText.Contains("using System.Text;")||Workspace.Read(Name,PathName)!=Doc){throw new InvalidDataException("未保存コードの検査・修正に失敗しました。 "+FixedText+" "+Edit.GetRawText());}
         var New=Workspace.Save(Name,Other.Path,Other.Text+"// MCP edit",Other.Revision);

@@ -86,7 +86,12 @@ public sealed class Skeleton{
         return new([..Data.JointNames],[..Data.ParentIndices],Rest,Inverse,Extra,Data.RootTransform,Avatar);
     }
     internal static Skeleton?MotionSource(ModelAssetBundle Bundle){
-        var Avatar=Bundle.Model.Avatars.Length==1?Bundle.Model.Avatars[0]:null;
+        ModelAvatarData?Avatar;
+        if(Bundle.Model.Avatars.Length==1){
+            Avatar=Bundle.Model.Avatars[0];
+        }else{
+            Avatar=null;
+        }
         if(Avatar is not null){
             var Data=Bundle.Skeletons[Avatar.SkeletonIndex];
             return FromModel(Data,new("",Avatar.SkeletonIndex,[],[],Matrix4x4.Identity),Avatar);

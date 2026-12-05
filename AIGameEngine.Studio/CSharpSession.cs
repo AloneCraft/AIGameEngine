@@ -156,7 +156,13 @@ internal sealed class CSharpSession:IDisposable{
             if(Text[End]=='\r'&&Start<Text.Length&&Text[Start]=='\n'){Start++;}
         }
         var Limit=Text.IndexOfAny(['\r','\n'],Start);
-        if(Column>(Limit<0?Text.Length:Limit)-Start){throw new InvalidDataException("列の範囲外です。");}
+        int 選んだ値;
+        if(Limit<0){
+            選んだ値=Text.Length;
+        }else{
+            選んだ値=Limit;
+        }
+        if(Column>選んだ値-Start){throw new InvalidDataException("列の範囲外です。");}
         return Start+Column;
     }
     internal static string Edit(string Text,IEnumerable<JsonElement>Changes){

@@ -46,7 +46,12 @@ public sealed partial class StudioPage{
         this.ShowSceneDraft(Scene,Text,Id);
     }
     private void ShowSceneDraft(Document Scene,string Text,string?Id){
-        var Saved=this.Current is{}Current&&Current.Path==Scene.Path?Current:Scene;
+        Document Saved;
+        if(this.Current is{}Current&&Current.Path==Scene.Path){
+            Saved=Current;
+        }else{
+            Saved=Scene;
+        }
         if(this.Game is{}Game&&this.ExternalSceneDrafts.TryGetValue((Game,Scene.Path),out var Draft)){Saved=Draft.Original;}
         // The editor normalizes line endings. Keep the saved baseline in the same representation as Code.Text.
         var SavedDisplay=this.DisplayedText;
@@ -77,8 +82,12 @@ public sealed partial class StudioPage{
     });
     private void AddWall(object Sender,RoutedEventArgs Args)=>this.Command(Sender,()=>{
         var Scene=this.SceneForEdit();
-        var Local=this.SelectedSurfacePosition is{}Position
-            ?ScenePreviewGeometry.RelativeToSceneRoot(Scene.Text,Position):System.Numerics.Vector3.Zero;
+        System.Numerics.Vector3 Local;
+        if(this.SelectedSurfacePosition is{}Position){
+            Local=ScenePreviewGeometry.RelativeToSceneRoot(Scene.Text,Position);
+        }else{
+            Local=System.Numerics.Vector3.Zero;
+        }
         var(Text,Id)=SceneEditing.AddWall(Scene,(decimal)Local.X,(decimal)Local.Y,(decimal)Local.Z);
         this.ShowSceneEdit(Scene,Text,Id);
     });
@@ -89,8 +98,12 @@ public sealed partial class StudioPage{
     });
     private void AddMetaball(object Sender,RoutedEventArgs Args)=>this.Command(Sender,()=>{
         var Scene=this.SceneForEdit();
-        var Local=this.SelectedSurfacePosition is{}Position
-            ?ScenePreviewGeometry.RelativeToSceneRoot(Scene.Text,Position):System.Numerics.Vector3.Zero;
+        System.Numerics.Vector3 Local;
+        if(this.SelectedSurfacePosition is{}Position){
+            Local=ScenePreviewGeometry.RelativeToSceneRoot(Scene.Text,Position);
+        }else{
+            Local=System.Numerics.Vector3.Zero;
+        }
         var(Text,Id)=SceneEditing.AddMetaball(Scene,(decimal)Local.X,(decimal)Local.Y,(decimal)Local.Z);
         this.ShowSceneEdit(Scene,Text,Id);
     });
@@ -101,8 +114,12 @@ public sealed partial class StudioPage{
     });
     private void AddSwitchCourse(object Sender,RoutedEventArgs Args)=>this.Command(Sender,()=>{
         var Scene=this.SceneForEdit();
-        var Local=this.SelectedSurfacePosition is{}Position
-            ?ScenePreviewGeometry.RelativeToSceneRoot(Scene.Text,Position):System.Numerics.Vector3.Zero;
+        System.Numerics.Vector3 Local;
+        if(this.SelectedSurfacePosition is{}Position){
+            Local=ScenePreviewGeometry.RelativeToSceneRoot(Scene.Text,Position);
+        }else{
+            Local=System.Numerics.Vector3.Zero;
+        }
         var(Text,Id)=SceneEditing.AddSwitchCourse(Scene,(decimal)Local.X,(decimal)Local.Y,(decimal)Local.Z);
         this.ShowSceneEdit(Scene,Text,Id);
     });
@@ -245,7 +262,13 @@ public sealed partial class StudioPage{
                     this.AddBoxColliderButton.IsEnabled=false;
                 }
                 var Body=new StackPanel{Spacing=2};
-                var Card=new InspectorExpander{Header=Type==SceneEditing.ImpactFractureType?"衝突破壊":Type.Split('.').Last(),Content=Body,
+                object 選んだ値;
+                if(Type==SceneEditing.ImpactFractureType){
+                    選んだ値="衝突破壊";
+                }else{
+                    選んだ値=Type.Split('.').Last();
+                }
+                var Card=new InspectorExpander{Header=選んだ値,Content=Body,
                     IsExpanded=this.ComponentCards.Children.Count==0||Type==SceneEditing.ImpactFractureType,
                     FontSize=12,CornerRadius=new CornerRadius(0),Padding=new Thickness(1),MinHeight=0,
                     HorizontalAlignment=HorizontalAlignment.Stretch,HorizontalContentAlignment=HorizontalAlignment.Stretch};
@@ -283,12 +306,23 @@ public sealed partial class StudioPage{
         var Coordinate=StudioNumberFormat.IsCoordinateMember(Name);
         if(Value is JsonObject Axes&&Axes.Count==3&&new[]{"R","U","F"}.All(Key=>Axes[Key]?.GetValueKind()==JsonValueKind.Number||
             (Coordinate&&Axes[Key]?.GetValueKind()==JsonValueKind.String))){
-            Parent.Children.Add(new TextBlock{Text=Coordinate?Name+" (m)":Name,FontWeight=Microsoft.UI.Text.FontWeights.SemiBold});
+            string 選んだ値2;
+            if(Coordinate){
+                選んだ値2=Name+" (m)";
+            }else{
+                選んだ値2=Name;
+            }
+            Parent.Children.Add(new TextBlock{Text=選んだ値2,FontWeight=Microsoft.UI.Text.FontWeights.SemiBold});
             var AxesRow=new Grid{ColumnSpacing=5};
             var Inputs=new Dictionary<string,TextBox>();
             foreach(var Key in new[]{"R","U","F"}){
                 var Original=Axes[Key]!;
-                var Raw=Original.GetValueKind()==JsonValueKind.String?Original.GetValue<string>():Original.ToJsonString();
+                string Raw;
+                if(Original.GetValueKind()==JsonValueKind.String){
+                    Raw=Original.GetValue<string>();
+                }else{
+                    Raw=Original.ToJsonString();
+                }
                 var AxisInput=new TextBox{Text=Raw,TextAlignment=TextAlignment.Right,MinWidth=0};
                 FrameworkElement AxisControl;
                 if(Coordinate){
@@ -349,7 +383,12 @@ public sealed partial class StudioPage{
             return()=>JsonValue.Create(Field.IsChecked==true);
         }
         var Kind=Value?.GetValueKind()??JsonValueKind.Null;
-        var Text=Kind==JsonValueKind.String?Value!.GetValue<string>():Value?.ToJsonString()??"null";
+        string Text;
+        if(Kind==JsonValueKind.String){
+            Text=Value!.GetValue<string>();
+        }else{
+            Text=Value?.ToJsonString()??"null";
+        }
         var Row=new Grid{ColumnSpacing=6};
         Row.ColumnDefinitions.Add(new(){Width=new GridLength(1,GridUnitType.Star)});
         Row.ColumnDefinitions.Add(new(){Width=new GridLength(1.4,GridUnitType.Star)});

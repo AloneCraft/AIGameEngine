@@ -173,13 +173,24 @@ public sealed partial class DeterministicPhysicsWorld{
             var Total=LogicalScalar.Zero;
             foreach(var Piece in Pieces){Total+=Piece.Fragment.Mass;}
             var Bodies=new PhysicsBodyDescription[Pieces.Length];
-            var Remaining=Source.RigidBody is{}Rigid?Rigid.Mass:Total;
+            LogicalScalar Remaining;
+            if(Source.RigidBody is{}Rigid){
+                Remaining=Rigid.Mass;
+            }else{
+                Remaining=Total;
+            }
             var NegativeMass=LogicalScalar.Zero;
             var PositiveMass=LogicalScalar.Zero;
             for(var Index=0;Index<Pieces.Length;Index++){
                 var Piece=Pieces[Index];
-                var Mass=Source.RigidBody is null?Piece.Fragment.Mass:
-                    Index==Pieces.Length-1?Remaining:Source.RigidBody.Value.Mass*(Piece.Fragment.Mass/Total);
+                LogicalScalar Mass;
+                if(Source.RigidBody is null){
+                    Mass=Piece.Fragment.Mass;
+                }else if(Index==Pieces.Length-1){
+                    Mass=Remaining;
+                }else{
+                    Mass=Source.RigidBody.Value.Mass*(Piece.Fragment.Mass/Total);
+                }
                 if(Mass<=LogicalScalar.Zero){
                     Error="CUT006: A cut fragment has no representable mass.";
                     return false;
@@ -208,7 +219,13 @@ public sealed partial class DeterministicPhysicsWorld{
         var Total=NegativeMass+PositiveMass;
         var Speed=Impulse/Total;
         var Limit=LogicalScalar.FromInt64(4);
-        var Relative=Axis*(Speed>Limit?Limit:Speed);
+        LogicalScalar 選んだ値;
+        if(Speed>Limit){
+            選んだ値=Limit;
+        }else{
+            選んだ値=Speed;
+        }
+        var Relative=Axis*選んだ値;
         return(-Relative*(PositiveMass/Total),Relative*(NegativeMass/Total));
     }
     private static PhysicsBodyDescription AddCutVelocity(PhysicsBodyDescription Body,Logical.Vector3 Difference)=>
@@ -217,7 +234,12 @@ public sealed partial class DeterministicPhysicsWorld{
         if(!Source.Rotation.TryRotate(Source.Collider.Center+Piece.Fragment.LocalCenter+GeometryOrigin,out var Offset)){
             throw new OverflowException("The fragment position is outside the logical range.");
         }
-        var Shape=Piece.Collision.Kind==PhysicsShapeAssetKind.Compound?ColliderShape.Compound:ColliderShape.ConvexAsset;
+        ColliderShape Shape;
+        if(Piece.Collision.Kind==PhysicsShapeAssetKind.Compound){
+            Shape=ColliderShape.Compound;
+        }else{
+            Shape=ColliderShape.ConvexAsset;
+        }
         var Collider=Source.Collider with{Shape=Shape,Asset=Piece.Collision.Id,Center=default};
         var Velocity=new PhysicsVelocity{
             Angular=Source.Velocity.Angular,

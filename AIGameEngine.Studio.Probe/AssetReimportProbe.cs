@@ -57,7 +57,12 @@ internal sealed class AssetReimportProbe(WorkspaceOptions Options,string SourceP
                             var Header=Tree.Children.OfType<Expander>().FirstOrDefault()?.Header;
                             throw new TimeoutException(Step+"が反映されません。 見出し: "+Header+" 状態: "+Find<TextBlock>("Status").Text);
                         }
-                        var Current=File.Exists(MeshFile)?File.ReadAllBytes(MeshFile):[];
+                        byte[]Current;
+                        if(File.Exists(MeshFile)){
+                            Current=File.ReadAllBytes(MeshFile);
+                        }else{
+                            Current=[];
+                        }
                         var Source=Tree.Children.OfType<Expander>().SingleOrDefault();
                         if(Current.Length>0&&!Current.SequenceEqual(Before)&&(string?)Source?.Header==Name+" · 最新"){
                             return Current;

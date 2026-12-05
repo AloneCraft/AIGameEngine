@@ -70,7 +70,13 @@ public static class ModelImportPipeline{
         ValidateBind(Document,Report);
         if(Document.Skins.Length>1&&!Diagnostics.Any(D=>D.Severity==ImportSeverity.Error)){Document=MergeSkins(Document,Report);}
         foreach(var Diagnostic in ValidateEngine(Document)){Report(Diagnostic.Severity,Diagnostic.Code,Diagnostic.Message);}
-        return new(Diagnostics.Any(D=>D.Severity==ImportSeverity.Error)?null:Document,[..Diagnostics.Take(256)]);
+        InterchangeDocument?選んだ値;
+        if(Diagnostics.Any(D=>D.Severity==ImportSeverity.Error)){
+            選んだ値=null;
+        }else{
+            選んだ値=Document;
+        }
+        return new(選んだ値,[..Diagnostics.Take(256)]);
     }
     private static InterchangeDocument Convert<TSource>(InterchangeDocument Document)where TSource:struct,ICoordinateConvention{
         var Unit=Document.Space.MetersPerUnit;
@@ -106,7 +112,12 @@ public static class ModelImportPipeline{
                 var Positions=Vertices.Positions.Select(Position).ToImmutableArray();
                 var Indices=Mesh.Indices.ToArray();
                 if(ConventionConversion<TSource,UnityCoordinateConvention>.IsMirror){for(var Index=0;Index<Indices.Length;Index+=3){(Indices[Index+1],Indices[Index+2])=(Indices[Index+2],Indices[Index+1]);}}
-                var Bounds=Positions.Length==0?default:new InterchangeBounds(Positions.Aggregate(Vector3.Min),Positions.Aggregate(Vector3.Max));
+                InterchangeBounds Bounds;
+                if(Positions.Length==0){
+                    Bounds=default;
+                }else{
+                    Bounds=new InterchangeBounds(Positions.Aggregate(Vector3.Min),Positions.Aggregate(Vector3.Max));
+                }
                 return Mesh with{
                     Vertices=Vertices with{
                         Positions=Positions,Normals=[..Vertices.Normals.Select(Direction)],Tangents=[..Vertices.Tangents.Select(Tangent)],Influences=NormalizeInfluences(Vertices.Influences,Vertices.Count),
@@ -144,7 +155,13 @@ public static class ModelImportPipeline{
         var Values=Keys.Values.ToArray();
         for(var Index=0;Index<Values.Length;Index++){
             var Value=Values[Index];
-            if(Index==0?Value.W<0f:Quaternion.Dot(Values[Index-1],Value)<0f){Values[Index]=new(-Value.X,-Value.Y,-Value.Z,-Value.W);}
+            bool 選んだ真偽値2か;
+            if(Index==0){
+                選んだ真偽値2か=Value.W<0f;
+            }else{
+                選んだ真偽値2か=Quaternion.Dot(Values[Index-1],Value)<0f;
+            }
+            if(選んだ真偽値2か){Values[Index]=new(-Value.X,-Value.Y,-Value.Z,-Value.W);}
         }
         return Keys with{Values=[..Values]};
     }
@@ -171,7 +188,12 @@ public static class ModelImportPipeline{
     private static string[]NamesFor(IEnumerable<string>Source,string Kind,Action<ImportSeverity,string,string>Report){
         var Seen=new HashSet<string>(StringComparer.Ordinal);
         return Source.Select((Name,Index)=>{
-            var Base=string.IsNullOrWhiteSpace(Name)?$"{Kind}[{Index}]":Name.Normalize(NormalizationForm.FormC);
+            string Base;
+            if(string.IsNullOrWhiteSpace(Name)){
+                Base=$"{Kind}[{Index}]";
+            }else{
+                Base=Name.Normalize(NormalizationForm.FormC);
+            }
             if(string.IsNullOrWhiteSpace(Name)){Report(ImportSeverity.Warning,"IMP150",$"Assigned structural name '{Base}'.");}
             var Result=Base;
             for(var Suffix=2;!Seen.Add(Result);Suffix++){Result=Base+"~"+Suffix;}
@@ -187,7 +209,12 @@ public static class ModelImportPipeline{
             var Node=Nodes[Index];
             var Ordinal=Siblings.GetValueOrDefault(Node.ParentIndex);
             Siblings[Node.ParentIndex]=Ordinal+1;
-            var Base=string.IsNullOrWhiteSpace(Node.Name)?(Node.ParentIndex<0?"":Names[Node.ParentIndex]+"/")+"_"+Ordinal:Node.Name.Normalize(NormalizationForm.FormC);
+            string Base;
+            if(string.IsNullOrWhiteSpace(Node.Name)){
+                Base=(Node.ParentIndex<0?"":Names[Node.ParentIndex]+"/")+"_"+Ordinal;
+            }else{
+                Base=Node.Name.Normalize(NormalizationForm.FormC);
+            }
             if(string.IsNullOrWhiteSpace(Node.Name)){Report(ImportSeverity.Warning,"IMP150",$"Assigned structural node name '{Base}'.");}
             var Name=Base;
             for(var Suffix=2;!Seen.Add(Name);Suffix++){Name=Base+"~"+Suffix;}

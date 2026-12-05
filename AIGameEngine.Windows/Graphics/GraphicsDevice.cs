@@ -62,7 +62,12 @@ public sealed unsafe class GraphicsDevice:IDisposable{
             if(Options.EnableDebugLayer){
                 Result.EnableDebugLayer(Options.EnableGpuBasedValidation);
             }
-            var FactoryFlags=Options.EnableDebugLayer?DXGI_CREATE_FACTORY_DEBUG:0u;
+            uint FactoryFlags;
+            if(Options.EnableDebugLayer){
+                FactoryFlags=DXGI_CREATE_FACTORY_DEBUG;
+            }else{
+                FactoryFlags=0u;
+            }
             IDXGIFactory4*Factory;
             D3D12Diagnostics.EnsureSuccess(
                 CreateDXGIFactory2(FactoryFlags,__uuidof<IDXGIFactory4>(),(void**)&Factory),
@@ -115,9 +120,12 @@ public sealed unsafe class GraphicsDevice:IDisposable{
                 if(Hr.FAILED){
                     continue;
                 }
-                var Description=Message->pDescription!=null
-                    ?new string(Message->pDescription)
-                    :string.Empty;
+                string Description;
+                if(Message->pDescription!=null){
+                    Description=new string(Message->pDescription);
+                }else{
+                    Description=string.Empty;
+                }
                 D3D12DebugMessage Record=new(Message->Severity,Message->Category,Message->ID,Description);
                 this.CollectedMessagesValue.Add(Record);
                 this.RenderMessagesValue.Add(Record.ToRenderDeviceMessage());
@@ -199,7 +207,13 @@ public sealed unsafe class GraphicsDevice:IDisposable{
         _=Adapter->GetDesc1(&Desc);
         Span<char>NameChars=Desc.Description;
         var NullIndex=NameChars.IndexOf('\0');
-        return new string(NullIndex>=0?NameChars[..NullIndex]:NameChars);
+        scoped ReadOnlySpan<char>選んだ値;
+        if(NullIndex>=0){
+            選んだ値=NameChars[..NullIndex];
+        }else{
+            選んだ値=NameChars;
+        }
+        return new string(選んだ値);
     }
     public void Dispose(){
         if(this.Disposed){

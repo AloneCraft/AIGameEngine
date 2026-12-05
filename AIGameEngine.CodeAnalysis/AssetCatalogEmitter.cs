@@ -28,7 +28,12 @@ internal static partial class AssetCatalogEmitter{
     /// どの<c>Assets/</c>の外でもない、または知らない拡張子なら null。
     /// </summary>
     internal static string?RelativeAssetPath(string FullPath,Microsoft.CodeAnalysis.Diagnostics.AnalyzerConfigOptions Options){
-        var Template=Options.TryGetValue("build_property.AigeTemplateDirectoryEncoded",out var Encoded)?GeneratorPath.Decode(Encoded):null;
+        string?Template;
+        if(Options.TryGetValue("build_property.AigeTemplateDirectoryEncoded",out var Encoded)){
+            Template=GeneratorPath.Decode(Encoded);
+        }else{
+            Template=null;
+        }
         return RelativeAssetPath(FullPath,SceneJsonDslAnalyzer.ProjectDirectoryOf(Options),SceneJsonDslAnalyzer.PluginRootsOf(Options),Template);
     }
     internal static string?RelativeAssetPath(string FullPath,string?ProjectDir,IReadOnlyList<PluginRoot>?PluginRoots=null,string?TemplateDirectory=null){
@@ -113,7 +118,13 @@ internal static partial class AssetCatalogEmitter{
     internal static void Emit(SourceProductionContext Context,ImmutableArray<string>AssetPaths,ImmutableArray<DataAssetModel>DataAssets=default,ImmutableArray<(string Path,string Json)>ImageMetadata=default){
         if(AssetPaths.IsEmpty){return;}
         Dictionary<string,DataAssetModel>DataByPath=new(StringComparer.Ordinal);
-        foreach(var Data in DataAssets.IsDefault?[]:DataAssets){
+        ImmutableArray<DataAssetModel>選んだ値;
+        if(DataAssets.IsDefault){
+            選んだ値=[];
+        }else{
+            選んだ値=DataAssets;
+        }
+        foreach(var Data in 選んだ値){
             foreach(var Problem in Data.Diagnostics){Context.ReportDiagnostic(Problem);}
             DataByPath[Data.RelativePath]=Data;
         }

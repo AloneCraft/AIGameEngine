@@ -14,16 +14,46 @@ internal static class StudioNumberFormat{
     internal static(string Normal,string Faint,string Exponent)Split(string value,int digits){
         digits=Math.Clamp(digits,0,MaxDigits);
         var exponentAt=value.IndexOfAny(['e','E']);
-        var mantissa=exponentAt<0?value:value[..exponentAt];
-        var exponent=exponentAt<0?"":value[exponentAt..];
+        string mantissa;
+        if(exponentAt<0){
+            mantissa=value;
+        }else{
+            mantissa=value[..exponentAt];
+        }
+        string exponent;
+        if(exponentAt<0){
+            exponent="";
+        }else{
+            exponent=value[exponentAt..];
+        }
         var point=mantissa.IndexOf('.');
-        var integer=point<0?mantissa:mantissa[..point];
-        var fraction=point<0?"":mantissa[(point+1)..];
-        var first=integer.StartsWith('-')?1:0;
+        string integer;
+        if(point<0){
+            integer=mantissa;
+        }else{
+            integer=mantissa[..point];
+        }
+        string fraction;
+        if(point<0){
+            fraction="";
+        }else{
+            fraction=mantissa[(point+1)..];
+        }
+        int first;
+        if(integer.StartsWith('-')){
+            first=1;
+        }else{
+            first=0;
+        }
         if(integer.Length==first||!integer.AsSpan(first).ContainsOnlyDigits()||
             !fraction.AsSpan().ContainsOnlyDigits()){return(value,"","");}
         var visible=Math.Min(digits,fraction.Length);
-        var normal=digits==0?integer:integer+"."+fraction[..visible].PadRight(digits,'0');
+        string normal;
+        if(digits==0){
+            normal=integer;
+        }else{
+            normal=integer+"."+fraction[..visible].PadRight(digits,'0');
+        }
         var faint=fraction[visible..];
         if(digits==0&&faint.Length>0){faint="."+faint;}
         return(normal,faint,exponent);

@@ -79,10 +79,14 @@ internal sealed partial class PhysicsDomainRuntime:IDisposable{
         if(!this.ManagedTerrain.Contains(Terrain.Entity)&&this.WorldStorage.TryGetBodyState(Terrain.Entity,out _)){
             return PhysicsUpdateStatus.InvalidInput;
         }
-        var Result=ReactionBody is{}Owner
-            ?this.WorldStorage.SynchronizeTerrainCell(Terrain,Frames,TerrainFrame,this.Frame,Owner)
-            :AdvanceWithFrame?this.WorldStorage.SynchronizeMovingTerrainCell(Terrain,Frames,TerrainFrame,this.Frame)
-            :this.WorldStorage.SynchronizeTerrainCell(Terrain,Frames,TerrainFrame,this.Frame);
+        PhysicsUpdateStatus Result;
+        if(ReactionBody is{}Owner){
+            Result=this.WorldStorage.SynchronizeTerrainCell(Terrain,Frames,TerrainFrame,this.Frame,Owner);
+        }else if(AdvanceWithFrame){
+            Result=this.WorldStorage.SynchronizeMovingTerrainCell(Terrain,Frames,TerrainFrame,this.Frame);
+        }else{
+            Result=this.WorldStorage.SynchronizeTerrainCell(Terrain,Frames,TerrainFrame,this.Frame);
+        }
         if(Result==PhysicsUpdateStatus.Success){this.ManagedTerrain.Add(Terrain.Entity);}
         return Result;
     }

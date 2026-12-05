@@ -103,9 +103,12 @@ public sealed partial class ViewportCheckPage:Page{
         var Initialized=this.Viewport.IsWebGpuInitialized;
         // Reattaching the canvas resets the property to null before the host reports a result.
         if(Initialized is{}Known){this.LastWebGpuInitializationFailed=!Known;}
-        var Summary=this.WorkspaceGeometry is{}Geometry
-            ?$"{this.WorkspaceScene?.Path} · {Geometry.Vertices.Length/ScenePreviewGeometry.VertexStride/3:N0} 三角形 · 未読み込みモデル {Geometry.MissingAssets}\n"
-            :"";
+        string Summary;
+        if(this.WorkspaceGeometry is{}Geometry){
+            Summary=$"{this.WorkspaceScene?.Path} · {Geometry.Vertices.Length/ScenePreviewGeometry.VertexStride/3:N0} 三角形 · 未読み込みモデル {Geometry.MissingAssets}\n";
+        }else{
+            Summary="";
+        }
         if(this.ViewportTab.IsChecked!=true){
             if(this.WorkspaceHost.Content==null){
                 this.ViewportStatus.Text="3D ビューポートを閉じています";

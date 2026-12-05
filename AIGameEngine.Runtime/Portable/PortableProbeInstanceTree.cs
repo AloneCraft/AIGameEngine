@@ -95,8 +95,18 @@ internal sealed class PortableProbeInstanceTree{
         }
         Array.Sort(this.Order,First,Count,Comparer<int>.Create((A,B)=>{
             var Left=this.InstanceBounds[A];var Right=this.InstanceBounds[B];
-            var X=Left.Valid?Left.Min[Axis]+Left.Max[Axis]:0;
-            var Y=Right.Valid?Right.Min[Axis]+Right.Max[Axis]:0;
+            float X;
+            if(Left.Valid){
+                X=Left.Min[Axis]+Left.Max[Axis];
+            }else{
+                X=0;
+            }
+            float Y;
+            if(Right.Valid){
+                Y=Right.Min[Axis]+Right.Max[Axis];
+            }else{
+                Y=0;
+            }
             int Order=X.CompareTo(Y);
             if(Order!=0){
                 return Order;

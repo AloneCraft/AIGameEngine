@@ -50,7 +50,12 @@ public readonly record struct RenderViewSource{
         if(!this.HasValue){throw new ArgumentException("A view source must be initialized.");}
         if(!float.IsFinite(SurfaceAspectRatio)||SurfaceAspectRatio<=0f){throw new ArgumentException("A view needs a positive finite aspect ratio.");}
         if(this.Kind==SourceKind.Fixed){return this.FixedView;}
-        var AspectRatio=this.AspectRatioOverride>0f?this.AspectRatioOverride:SurfaceAspectRatio;
+        float AspectRatio;
+        if(this.AspectRatioOverride>0f){
+            AspectRatio=this.AspectRatioOverride;
+        }else{
+            AspectRatio=SurfaceAspectRatio;
+        }
         if(!RadialDepthCurve.TryCreate(this.Parameters.TransitionMeters,out var Curve)
             ||!RadialDepthProjection.TryCreate(Curve,this.Parameters.NearZ,this.Parameters.FarZ,this.Parameters.FovYRadians,AspectRatio,out var Projection)){
             throw new ArgumentException("A logarithmic perspective view needs a positive finite curve, valid clip range and field of view.");

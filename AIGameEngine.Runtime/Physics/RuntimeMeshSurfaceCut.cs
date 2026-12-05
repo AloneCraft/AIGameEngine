@@ -68,7 +68,12 @@ public static class RuntimeMeshSurfaceCut{
             var Slot=Original.Slots[Index/3];
             if(Distances[A].IsZero&&Distances[B].IsZero&&Distances[C].IsZero){
                 var Face=Logical.Vector3.Cross(Vertices[B]-Vertices[A],Vertices[C]-Vertices[A]);
-                var Interior=Logical.Vector3.Dot(Face,Unit)>LogicalScalar.Zero?Negative:Positive;
+                List<Triangle>Interior;
+                if(Logical.Vector3.Dot(Face,Unit)>LogicalScalar.Zero){
+                    Interior=Negative;
+                }else{
+                    Interior=Positive;
+                }
                 Interior.Add(new(A,B,C,Slot,Index/3));
                 continue;
             }
@@ -102,7 +107,12 @@ public static class RuntimeMeshSurfaceCut{
         var SurfacePoints=Vertices.Select(Vertex=>Project(Vertex-Point,Drop)).ToArray();
         Error="CUT014: Section contours intersect, touch, contain a hole or cannot be triangulated.";
         if(!SeparateContours(Loops,SurfacePoints)){return false;}
-        var Orientation=Component(Unit,Drop)>LogicalScalar.Zero?1:-1;
+        int Orientation;
+        if(Component(Unit,Drop)>LogicalScalar.Zero){
+            Orientation=1;
+        }else{
+            Orientation=-1;
+        }
         foreach(var Loop in Loops){
             if(!Triangulate(Loop,SurfacePoints,Orientation,Negative,Positive)){return false;}
         }
@@ -135,7 +145,13 @@ public static class RuntimeMeshSurfaceCut{
                     }
                     Output[Count++]=Crossing;
                 }
-                if(KeepPositive?After>=LogicalScalar.Zero:After<=LogicalScalar.Zero){Output[Count++]=Current;}
+                bool 選んだ真偽値か;
+                if(KeepPositive){
+                    選んだ真偽値か=After>=LogicalScalar.Zero;
+                }else{
+                    選んだ真偽値か=After<=LogicalScalar.Zero;
+                }
+                if(選んだ真偽値か){Output[Count++]=Current;}
                 Previous=Current;
             }
             for(var Index=1;Index+1<Count;Index++){Side.Add(new(Output[0],Output[Index],Output[Index+1],Slot,Source));}

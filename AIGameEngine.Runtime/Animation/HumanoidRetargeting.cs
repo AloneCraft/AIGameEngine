@@ -60,7 +60,12 @@ internal sealed class HumanoidRetargeting{
             Target.Rest.CopyTo(Pose);
             foreach(int Joint in Target.ParentsFirstOrder){
                 int Parent=Target.ParentOf(Joint);
-                var ParentRotation=Parent<0?this.TargetRoot:TargetWorld[Parent];
+                Quaternion ParentRotation;
+                if(Parent<0){
+                    ParentRotation=this.TargetRoot;
+                }else{
+                    ParentRotation=TargetWorld[Parent];
+                }
                 int SourceJoint=this.SourceOfTarget[Joint];
                 if(SourceJoint>=0){
                     var Desired=SourceWorld[SourceJoint]*this.RotationOffset[Joint];

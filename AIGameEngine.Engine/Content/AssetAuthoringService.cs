@@ -40,7 +40,13 @@ public static class AssetAuthoringService{
     private static AssetAuthoringResult Inspect(Guid RequestId,AuthoringContext Context){
         if(!File.Exists(Context.MetadataPath)){
             AssetId Candidate=new(StableId.New());
-            return Success(RequestId,AssetAuthoringState.MissingMetadata,Context,Candidate,Context.Importer==ImageImportSettings.Importer?ImageImportSettings.Initial(Context.SourcePath).ToOptions():[],string.Empty,[Info("ASSET_METADATA_MISSING","Canonical metadata has not been created yet.")]);
+            IEnumerable<KeyValuePair<string,string>>選んだ値;
+            if(Context.Importer==ImageImportSettings.Importer){
+                選んだ値=ImageImportSettings.Initial(Context.SourcePath).ToOptions();
+            }else{
+                選んだ値=[];
+            }
+            return Success(RequestId,AssetAuthoringState.MissingMetadata,Context,Candidate,選んだ値,string.Empty,[Info("ASSET_METADATA_MISSING","Canonical metadata has not been created yet.")]);
         }
         byte[]Bytes=ReadBoundedMetadata(Context.MetadataPath);
         if(!AssetMetadata.TryParse(Bytes,out AssetMetadata?Metadata,out AssetMetadataError Error)||Metadata is null){

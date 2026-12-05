@@ -23,7 +23,12 @@ public static class FbxCompositeImporter{
         void Visit(A.Node Node,int Parent){
             if(SourceNodes.Count>=65535){throw new InvalidDataException("MODEL_LIMIT: maximum 65535 nodes.");}
             var Index=SourceNodes.Count;SourceNodes.Add(Node);Parents.Add(Parent);
-            var Base=string.IsNullOrWhiteSpace(Node.Name)?"@node:"+Index:Node.Name.Normalize();var Name=Base;var N=2;while(!Used.Add(Name)){Name=Base+"~"+N++;}Names.Add(Name);
+            string Base;
+            if(string.IsNullOrWhiteSpace(Node.Name)){
+                Base="@node:"+Index;
+            }else{
+                Base=Node.Name.Normalize();
+            }var Name=Base;var N=2;while(!Used.Add(Name)){Name=Base+"~"+N++;}Names.Add(Name);
             foreach(var Child in Node.Children){Visit(Child,Index);}
         }
         Visit(Scene.RootNode,-1);
@@ -46,18 +51,43 @@ public static class FbxCompositeImporter{
             return new(T,Quaternion.Normalize(Q),Scale);
         }
         var HasRig=Settings.Skeleton&&(Scene.Meshes.Any(M=>M.HasBones)||Scene.HasAnimations);
-        var Skeleton=HasRig?new ModelSkeletonData(Names[0],[..Names],[..Parents],[..SourceNodes.Select(Local)],
-            [..SourceNodes.Select(Node=>(byte)(Scene.Meshes.Any(M=>M.Bones.Any(B=>B.Name==Node.Name))?1:0))],Matrix4x4.Identity):null;
+        ModelSkeletonData?Skeleton;
+        if(HasRig){
+            Skeleton=new ModelSkeletonData(Names[0],[..Names],[..Parents],[..SourceNodes.Select(Local)],
+            [..SourceNodes.Select(Node=>(byte)(Scene.Meshes.Any(M=>M.Bones.Any(B=>B.Name==Node.Name))?1:0))],Matrix4x4.Identity);
+        }else{
+            Skeleton=null;
+        }
         var Meshes=new List<ModelMeshData>();var MeshNames=new HashSet<string>(StringComparer.Ordinal);var Skins=new List<ModelSkinData>();
         var SkinByMesh=new Dictionary<int,int>();
         if(Settings.Meshes){
             foreach(var Mesh in Scene.Meshes){
-                var Base=string.IsNullOrWhiteSpace(Mesh.Name)?"mesh["+Meshes.Count+"]":Mesh.Name.Normalize();var Name=Base;var Suffix=2;while(!MeshNames.Add(Name)){Name=Base+"~"+Suffix++;}
+                string Base;
+                if(string.IsNullOrWhiteSpace(Mesh.Name)){
+                    Base="mesh["+Meshes.Count+"]";
+                }else{
+                    Base=Mesh.Name.Normalize();
+                }var Name=Base;var Suffix=2;while(!MeshNames.Add(Name)){Name=Base+"~"+Suffix++;}
                 if(Mesh.VertexCount==0||Mesh.VertexCount>4194240){throw new InvalidDataException("MODEL_MESH: invalid vertex count.");}
-                var Positions=Mesh.Vertices.Select(Position).ToImmutableArray();var Normals=Mesh.HasNormals?Mesh.Normals.Select(Direction).ToImmutableArray():Enumerable.Repeat(Vector3.UnitY,Mesh.VertexCount).ToImmutableArray();
+                var Positions=Mesh.Vertices.Select(Position).ToImmutableArray();ImmutableArray<Vector3>Normals;
+                if(Mesh.HasNormals){
+                    Normals=Mesh.Normals.Select(Direction).ToImmutableArray();
+                }else{
+                    Normals=Enumerable.Repeat(Vector3.UnitY,Mesh.VertexCount).ToImmutableArray();
+                }
                 var Tangents=Enumerable.Range(0,Mesh.VertexCount).Select(I=>{
-                    var N=Normals[I];var T=Mesh.HasTangentBasis?Direction(Mesh.Tangents[I]):Vector3.Normalize(Vector3.Cross(MathF.Abs(N.Y)<.99f?Vector3.UnitY:Vector3.UnitX,N));
-                    var Sign=Mesh.HasTangentBasis&&Vector3.Dot(Vector3.Cross(N,T),Direction(Mesh.BiTangents[I]))>0f?-1f:1f;
+                    var N=Normals[I];Vector3 T;
+                    if(Mesh.HasTangentBasis){
+                        T=Direction(Mesh.Tangents[I]);
+                    }else{
+                        T=Vector3.Normalize(Vector3.Cross(MathF.Abs(N.Y)<.99f?Vector3.UnitY:Vector3.UnitX,N));
+                    }
+                    float Sign;
+                    if(Mesh.HasTangentBasis&&Vector3.Dot(Vector3.Cross(N,T),Direction(Mesh.BiTangents[I]))>0f){
+                        Sign=-1f;
+                    }else{
+                        Sign=1f;
+                    }
                     return new Vector4(T,Sign);
                 }).ToImmutableArray();
                 var Indices=Mesh.Faces.SelectMany(F=>F.IndexCount==3?new[]{(uint)F.Indices[0],(uint)F.Indices[2],(uint)F.Indices[1]}:throw new InvalidDataException("MODEL_TRIANGLES: triangulation failed.")).ToImmutableArray();
@@ -75,15 +105,31 @@ public static class FbxCompositeImporter{
                     var Bind=Enumerable.Repeat(Matrix4x4.Identity,SourceNodes.Count).ToArray();foreach(var Bone in Mesh.Bones){Bind[NodeIndex(Bone.Name)]=Matrix(Bone.OffsetMatrix);}
                     SkinByMesh[Meshes.Count]=Skins.Count;Skins.Add(new(Name,0,[..Enumerable.Range(0,SourceNodes.Count)],[..Bind],Matrix4x4.Identity));
                 }
-                var Material=Settings.Materials&&Mesh.MaterialIndex>=0&&Mesh.MaterialIndex<Scene.MaterialCount?Mesh.MaterialIndex:-1;
-                Meshes.Add(new(Name,Positions,Normals,Tangents,Mesh.HasTextureCoords(0)?[[..Mesh.TextureCoordinateChannels[0].Select(U=>new Vector2(U.X,1f-U.Y))]]:[],[],Indices,
+                int Material;
+                if(Settings.Materials&&Mesh.MaterialIndex>=0&&Mesh.MaterialIndex<Scene.MaterialCount){
+                    Material=Mesh.MaterialIndex;
+                }else{
+                    Material=-1;
+                }
+                ImmutableArray<ImmutableArray<Vector2>>選んだ値;
+                if(Mesh.HasTextureCoords(0)){
+                    選んだ値=[[..Mesh.TextureCoordinateChannels[0].Select(U=>new Vector2(U.X,1f-U.Y))]];
+                }else{
+                    選んだ値=[];
+                }
+                Meshes.Add(new(Name,Positions,Normals,Tangents,選んだ値,[],Indices,
                     [new(0,Indices.Length,Material<0?-1:0)],Material<0?[]:[Material],Influences,[],[],new(Positions.Aggregate(Vector3.Min),Positions.Aggregate(Vector3.Max))));
             }
         }
         var Nodes=new List<ModelNodeData>();var NewIndex=new int[SourceNodes.Count];
         for(var I=0;I<SourceNodes.Count;I++){
             var Node=SourceNodes[I];NewIndex[I]=Nodes.Count;
-            var Mesh=Settings.Meshes&&Node.MeshCount>0?Node.MeshIndices[0]:-1;
+            int Mesh;
+            if(Settings.Meshes&&Node.MeshCount>0){
+                Mesh=Node.MeshIndices[0];
+            }else{
+                Mesh=-1;
+            }
             ImmutableArray<int>Slots(int M){
                 if(M<0||!Settings.Materials||Scene.Meshes[M].MaterialIndex<0||Scene.Meshes[M].MaterialIndex>=Scene.MaterialCount){
                     return[];
@@ -97,8 +143,18 @@ public static class FbxCompositeImporter{
         var Clips=new List<ModelAnimationClipData>();var ClipNames=new HashSet<string>(StringComparer.Ordinal);
         if(Settings.Animations){
             foreach(var Animation in Scene.Animations){
-                var Rate=Animation.TicksPerSecond>0?Animation.TicksPerSecond:25d;
-                var Base=string.IsNullOrWhiteSpace(Animation.Name)?"take["+Clips.Count+"]":Animation.Name.Normalize();var Name=Base;var Suffix=2;while(!ClipNames.Add(Name)){Name=Base+"~"+Suffix++;}
+                double Rate;
+                if(Animation.TicksPerSecond>0){
+                    Rate=Animation.TicksPerSecond;
+                }else{
+                    Rate=25d;
+                }
+                string Base;
+                if(string.IsNullOrWhiteSpace(Animation.Name)){
+                    Base="take["+Clips.Count+"]";
+                }else{
+                    Base=Animation.Name.Normalize();
+                }var Name=Base;var Suffix=2;while(!ClipNames.Add(Name)){Name=Base+"~"+Suffix++;}
                 var Tracks=Animation.NodeAnimationChannels.Select(Channel=>{
                     var Target=NodeIndex(Channel.NodeName);
                     ModelKeys<Vector3>?VectorKeys(IEnumerable<A.VectorKey>Values,bool Translate){
@@ -124,10 +180,15 @@ public static class FbxCompositeImporter{
                 Clips.Add(ModelClipSplitter.Split(Take,Range));
             }
         }
-        var Materials=Settings.Materials?Scene.Materials.Select((M,I)=>{
+        ImmutableArray<CompositeMaterial>Materials;
+        if(Settings.Materials){
+            Materials=Scene.Materials.Select((M,I)=>{
             var Color=M.HasColorDiffuse?M.ColorDiffuse:new A.Color4D(1f,1f,1f,1f);var Emission=M.HasColorEmissive?M.ColorEmissive:new A.Color4D(0f,0f,0f,1f);
             return new CompositeMaterial(string.IsNullOrWhiteSpace(M.Name)?"material["+I+"]":M.Name.Normalize(),new(Color.R,Color.G,Color.B,Color.A),new(Emission.R,Emission.G,Emission.B),M.HasTextureDiffuse?M.TextureDiffuse.FilePath:null,M.HasTextureNormal?M.TextureNormal.FilePath:null,M.HasTextureEmissive?M.TextureEmissive.FilePath:null);
-        }).ToImmutableArray():[];
+        }).ToImmutableArray();
+        }else{
+            Materials=[];
+        }
         var Images=Scene.Textures.Select((T,I)=>new CompositeImage("*"+I,T.HasCompressedData?T.CompressedData:[],T.Width,T.Height,
             T.HasCompressedData?[]:T.NonCompressedData.SelectMany(P=>new[]{P.R,P.G,P.B,P.A}).ToArray())).ToImmutableArray();
         return new([..Nodes],[..Meshes],Materials,Skeleton,[..Skins],[..Clips],Images);

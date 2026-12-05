@@ -15,7 +15,12 @@ public sealed class OrbitalTimelineSpec{
         var Cell=WorldCellId.Parse("30000000-0000-5000-8000-000000000001");
         var AnchorId=PersistentEntityId.Parse("40000000-0000-5000-8000-000000000001");
         var BallId=PersistentEntityId.Parse("40000000-0000-5000-8000-000000000002");
-        var Tiny=RequireWidePrecision?LogicalScalar.One/LogicalScalar.FromInt64(1L<<40)/LogicalScalar.FromInt64(1L<<40):default;
+        LogicalScalar Tiny;
+        if(RequireWidePrecision){
+            Tiny=LogicalScalar.One/LogicalScalar.FromInt64(1L<<40)/LogicalScalar.FromInt64(1L<<40);
+        }else{
+            Tiny=default;
+        }
         var Position=new Logical.Vector3(1+Tiny,LogicalScalar.FromRatio(1,2),LogicalScalar.FromRatio(1,2));
         var Body=new RigidBody{Mass=1,GravityFactor=0,AllowSleep=false};
         var Source=new State(new World());
@@ -288,7 +293,14 @@ public sealed class OrbitalTimelineSpec{
         Assert.Equal(Before,After);
     }
     [Fact]public void SamplesAtFineTicksWithoutAdvancingTheOrbitUntilTheBoundary(){
-        var Distant=LogicalScalar.FromInt64(LogicalScalar.TotalBits==64?100_000_000:149_597_870_700);
+        long 選んだ値;
+        var 定数の条件2=LogicalScalar.TotalBits==64;
+        if(定数の条件2){
+            選んだ値=100_000_000;
+        }else{
+            選んだ値=149_597_870_700;
+        }
+        var Distant=LogicalScalar.FromInt64(選んだ値);
         Orbit.OrbitalBody[]Bodies=[new(1,2,new(Distant,0,0),new(new(16,0,0),default))];
         var Timeline=Create(Bodies,1000,32);
         Assert.Equal(OrbitalStepStatus.Success,Timeline.Sample(1016,0,out var Inside));
@@ -365,7 +377,13 @@ public sealed class OrbitalTimelineSpec{
         var OrbitFrame=ReferenceFrameId.Parse("00000000-0000-5000-8000-000000000094");
         var Surface=ReferenceFrameId.Parse("00000000-0000-5000-8000-000000000095");
         var Graph=new ReferenceFrameGraph(Root);
-        var OrbitOrigin=new Logical.Vector3(DistantChild?LogicalScalar.MaxValue-512:100,0,0);
+        LogicalScalar 選んだ値2;
+        if(DistantChild){
+            選んだ値2=LogicalScalar.MaxValue-512;
+        }else{
+            選んだ値2=100;
+        }
+        var OrbitOrigin=new Logical.Vector3(選んだ値2,0,0);
         var OrbitVelocity=new Logical.Vector3(2,0,0);
         var OrbitPose=FramePose.Identity with{Position=OrbitOrigin};
         Graph.Add(OrbitFrame,Root,OrbitPose);
@@ -426,7 +444,13 @@ public sealed class OrbitalTimelineSpec{
         Assert.True(Graph.Current.TryGetLocalKinematics(OrbitFrame,out var Kinematics,out _));
         Assert.Equal(Replanned.Velocity,Kinematics.Linear);
         Assert.True(Registry.World(ProbeFrame).TryGetBodyState(Probe,out var After));
-        Assert.Equal(DistantChild?Jump:-Jump,After.Velocity.Linear);
+        Logical128.Vector3 選んだ値3;
+        if(DistantChild){
+            選んだ値3=Jump;
+        }else{
+            選んだ値3=-Jump;
+        }
+        Assert.Equal(選んだ値3,After.Velocity.Linear);
         Assert.True(Graph.Current.TryTransformRigidMotionRelativeTo(After.Position,new(After.Velocity.Linear,After.Velocity.Angular),
             ProbeFrame,Root,OrbitOrigin,out _,out _,out var Inertial));
         Assert.Equal(OrbitVelocity,Inertial.Linear);
@@ -443,7 +467,14 @@ public sealed class OrbitalTimelineSpec{
         var Root=ReferenceFrameId.Root;
         var Earth=ReferenceFrameId.Parse("00000000-0000-5000-8000-000000000097");
         var Graph=new ReferenceFrameGraph(Root);
-        var Distance=LogicalScalar.FromInt64(LogicalScalar.TotalBits==64?100_000_000:149_597_870_700);
+        long 選んだ値4;
+        var 定数の条件1=LogicalScalar.TotalBits==64;
+        if(定数の条件1){
+            選んだ値4=100_000_000;
+        }else{
+            選んだ値4=149_597_870_700;
+        }
+        var Distance=LogicalScalar.FromInt64(選んだ値4);
         var OrbitPose=FramePose.Identity with{Position=new(Distance,0,0)};
         Graph.Add(Earth,Root,OrbitPose);
         Graph.SetPose(Earth,OrbitPose,new(new(24,0,0),default));

@@ -213,8 +213,20 @@ internal sealed class DeterministicAabbTree{
         }
     }
     private Node Rotate(Node Branch,bool PromoteRight){
-        Node Promoted=(PromoteRight?Branch.Right:Branch.Left)!;
-        Node Inner=(PromoteRight?Promoted.Left:Promoted.Right)!;
+        Node?選んだ値;
+        if(PromoteRight){
+            選んだ値=Branch.Right;
+        }else{
+            選んだ値=Branch.Left;
+        }
+        Node Promoted=選んだ値!;
+        Node?選んだ値2;
+        if(PromoteRight){
+            選んだ値2=Promoted.Left;
+        }else{
+            選んだ値2=Promoted.Right;
+        }
+        Node Inner=選んだ値2!;
         this.ReplaceSubtree(Branch,Promoted);
         if(PromoteRight){
             Branch.Right=Inner;

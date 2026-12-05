@@ -43,24 +43,34 @@ internal sealed class AiScenePlanProbe(WorkspaceOptions Options,bool Play=false,
                 Asset.GetProperty("Path").GetString()==PartPath&&Asset.GetProperty("Kind").GetString()=="scene_part"))){
             throw new InvalidDataException("CLI に指示とシーン部品の一覧が渡されませんでした。");
         }
-        var Plan=Instruction==PlayPrompt?"""
+        string Plan;
+        if(Instruction==PlayPrompt){
+            Plan="""
             {"message":"扉のコースと入口の目印を置きます。","operations":[
               {"op":"create_entity","name":"AI Probe Marker","ref":"marker","position":[13,1,4],"size":[1,1,1]},
               {"op":"create_door_course","ref":"course","position":[9,0,-7.5]},
               {"op":"set_door_property","entity":"@course.switch","member":"Activation","value":"Enter"}
             ]}
-            """:"""
+            """;
+        }else{
+            Plan="""
             {"message":"扉のコースと入口の目印を置きます。","operations":[
               {"op":"create_entity","name":"AI Probe Marker","ref":"marker","position":[2,1,4],"size":[1,1,1]},
               {"op":"place_scene_part","asset":"Parts/DoorCourse.part.json","ref":"course","position":[0,0,6]}
             ]}
             """;
+        }
         Console.WriteLine(JsonSerializer.Serialize(new{type="item.completed",item=new{type="agent_message",text=Plan}}));
     }
     protected override void OnLaunched(LaunchActivatedEventArgs Args){
         this.Resources.MergedDictionaries.Add(new XamlControlsResources());
         var Workspace=Options.Open();
-        var Template=Play?"ThirdPerson":"TopDown";
+        string Template;
+        if(Play){
+            Template="ThirdPerson";
+        }else{
+            Template="TopDown";
+        }
         var Path=Workspace.TemplateStartupScene(Template);
         Workspace.Create(Game,Template);
         var Original=Workspace.Read(Game,Path);
@@ -88,7 +98,13 @@ internal sealed class AiScenePlanProbe(WorkspaceOptions Options,bool Play=false,
         string Draft()=>Code.Text.ReplaceLineEndings("\n");
         var Baseline=Original.Text.ReplaceLineEndings("\n");
         var Live=this.ConfigureCli();
-        using var Deadline=new CancellationTokenSource(TimeSpan.FromSeconds(Live?260:25));
+        long 選んだ値;
+        if(Live){
+            選んだ値=260;
+        }else{
+            選んだ値=25;
+        }
+        using var Deadline=new CancellationTokenSource(TimeSpan.FromSeconds(選んだ値));
         Find<CheckBox>("Audio").IsChecked=false;
         ((IToggleProvider)new ToggleButtonAutomationPeer(Find<ToggleButton>("ChatTab"))).Toggle();
         await Wait(()=>Draft()==Baseline&&Find<Grid>("ChatDock").Visibility==Visibility.Visible);
@@ -132,7 +148,13 @@ internal sealed class AiScenePlanProbe(WorkspaceOptions Options,bool Play=false,
         Invoke(Settings.Children.OfType<Button>().Single(Button=>Equals(Button.Content,"再読込")));
         await Wait(()=>Status.Text=="再読込しました");
         Verify(Original with{Text=Draft()});
-        Console.WriteLine($"PASS Studio ({(Live?"official CLI":"CLI fixture")}): review, rejection, apply, Undo, Redo, save and reload.");
+        string 選んだ値2;
+        if(Live){
+            選んだ値2="official CLI";
+        }else{
+            選んだ値2="CLI fixture";
+        }
+        Console.WriteLine($"PASS Studio ({選んだ値2}): review, rejection, apply, Undo, Redo, save and reload.");
         if(Play){
             using var GameplayDeadline=new CancellationTokenSource(TimeSpan.FromMinutes(5));
             var Result=await Playtest.Run(Workspace,Game,56,"D@5-49",GameplayDeadline.Token);
@@ -160,7 +182,13 @@ internal sealed class AiScenePlanProbe(WorkspaceOptions Options,bool Play=false,
         var PromptBox=Find<TextBox>("Prompt");
         var History=Find<TextBox>("History");
         var Button=Find<Button>("DiscussAiDesignButton");
-        using var Deadline=new CancellationTokenSource(TimeSpan.FromSeconds(Live?260:25));
+        long 選んだ値3;
+        if(Live){
+            選んだ値3=260;
+        }else{
+            選んだ値3=25;
+        }
+        using var Deadline=new CancellationTokenSource(TimeSpan.FromSeconds(選んだ値3));
         var Before=Find<TextBox>("Code").Text;
         var First=await Send(DesignPrompt);
         var Second=await Send(DesignAnswer);
@@ -170,7 +198,13 @@ internal sealed class AiScenePlanProbe(WorkspaceOptions Options,bool Play=false,
             Workspace.Read(Game,Original.Path).Revision!=Original.Revision||Find<TextBox>("Code").Text!=Before){
             throw new InvalidDataException("相談の制約、担当、またはシーンの状態が一致しません。\n"+First+"\n"+Second);
         }
-        Console.WriteLine($"PASS Studio design ({(Live?"official CLI":"CLI fixture")}): follow-up, stated constraints and roles.\n{First}\n{Second}");
+        string 選んだ値4;
+        if(Live){
+            選んだ値4="official CLI";
+        }else{
+            選んだ値4="CLI fixture";
+        }
+        Console.WriteLine($"PASS Studio design ({選んだ値4}): follow-up, stated constraints and roles.\n{First}\n{Second}");
         async Task<string>Send(string Request){
             var Previous=History.Text.Length;
             PromptBox.Text=Request;
@@ -186,7 +220,13 @@ internal sealed class AiScenePlanProbe(WorkspaceOptions Options,bool Play=false,
     private bool ConfigureCli(){
         var Live=Environment.GetEnvironmentVariable("AIGE_TEST_LIVE_SCENE_PLAN")=="1";
         if(!Live){
-            var Fixture=Path.Combine(AppContext.BaseDirectory,OperatingSystem.IsWindows()?"AIGameEngine.Studio.Probe.exe":"AIGameEngine.Studio.Probe");
+            string 選んだ値5;
+            if(OperatingSystem.IsWindows()){
+                選んだ値5="AIGameEngine.Studio.Probe.exe";
+            }else{
+                選んだ値5="AIGameEngine.Studio.Probe";
+            }
+            var Fixture=Path.Combine(AppContext.BaseDirectory,選んだ値5);
             if(!File.Exists(Fixture)){throw new FileNotFoundException("CLI 検証用の実行ファイルが見つかりません。",Fixture);}
             Environment.SetEnvironmentVariable("AIGE_CODEX_EXECUTABLE",Fixture);
             Environment.SetEnvironmentVariable("AIGE_CODEX_SETTINGS",null);

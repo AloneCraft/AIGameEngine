@@ -39,7 +39,13 @@ public static partial class SceneEditing{
         var Mesh=Components.FirstOrDefault(C=>(string?)C["type"]=="AIGameEngine.Runtime.Animation.SkeletalMesh"||
             (!Animation&&(string?)C["type"]=="AIGameEngine.Runtime.Windows.StaticMesh"));
         if((string?)Mesh?["members"]?["AssetPath"]is not{Length:>0}Path){
-            throw new InvalidOperationException(Animation?"選択中の Entity にスケルタルメッシュが必要です。":"選択中の Entity にメッシュが必要です。");
+            string 選んだ値;
+            if(Animation){
+                選んだ値="選択中の Entity にスケルタルメッシュが必要です。";
+            }else{
+                選んだ値="選択中の Entity にメッシュが必要です。";
+            }
+            throw new InvalidOperationException(選んだ値);
         }
         if(Animation){
             var Motion=Components.FirstOrDefault(C=>(string?)C["type"]==ComponentForms.LocomotionType);
@@ -174,7 +180,12 @@ public static partial class SceneEditing{
     internal static IEnumerable<(JsonObject Node,string?Parent)>Walk(JsonObject Node,string?Parent=null){
         yield return(Node,Parent);
         if(Node["children"]is JsonArray Children){
-            var Id=Node["id"]is JsonValue Value&&Value.TryGetValue<string>(out var Key)?Key:null;
+            string?Id;
+            if(Node["id"]is JsonValue Value&&Value.TryGetValue<string>(out var Key)){
+                Id=Key;
+            }else{
+                Id=null;
+            }
             foreach(var Child in Children.OfType<JsonObject>()){
                 foreach(var Entry in Walk(Child,Id)){yield return Entry;}
             }

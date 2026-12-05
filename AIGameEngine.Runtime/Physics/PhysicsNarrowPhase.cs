@@ -318,7 +318,13 @@ internal sealed class PhysicsNarrowPhase{
         if(Shape.Collider.Shape==ColliderShape.Box){
             var Half=Shape.Collider.HalfExtents;
             for(var Index=0;Index<8;Index++){
-                var Local=new Logical.Vector3((Index&1)==0?-Half.R:Half.R,(Index&2)==0?-Half.U:Half.U,(Index&4)==0?-Half.F:Half.F);
+                LogicalScalar 選んだ値;
+                if((Index&1)==0){
+                    選んだ値=-Half.R;
+                }else{
+                    選んだ値=Half.R;
+                }
+                var Local=new Logical.Vector3(選んだ値,(Index&2)==0?-Half.U:Half.U,(Index&4)==0?-Half.F:Half.F);
                 if(!Shape.Rotation.TryRotate(Local,out var World)){return-1;}
                 Corners[Index]=Center+World;
             }
@@ -591,7 +597,13 @@ internal sealed class PhysicsNarrowPhase{
                     var Distance=(Points[Index]-Points[Chosen[Pick]]).LengthSquared;
                     if(Distance<Nearest){Nearest=Distance;}
                 }
-                if(Best<0?Nearest>LogicalScalar.Zero:Nearest>BestDistance+SameDistanceSquared){Best=Index;BestDistance=Nearest;}
+                bool 選んだ真偽値2か;
+                if(Best<0){
+                    選んだ真偽値2か=Nearest>LogicalScalar.Zero;
+                }else{
+                    選んだ真偽値2か=Nearest>BestDistance+SameDistanceSquared;
+                }
+                if(選んだ真偽値2か){Best=Index;BestDistance=Nearest;}
             }
             // 既に採用した点と重なる（0.1 mm以内の）点は、追加しても効果がない。
             if(Best<0||BestDistance<=EpaTolerance*EpaTolerance){
@@ -632,15 +644,40 @@ internal sealed class PhysicsNarrowPhase{
         var FirstCompound=First.Collider.Shape==ColliderShape.Compound;
         var SecondCompound=Second.Collider.Shape==ColliderShape.Compound;
         if(FirstCompound&&First.Asset is not{Kind:PhysicsShapeAssetKind.Compound}||SecondCompound&&Second.Asset is not{Kind:PhysicsShapeAssetKind.Compound}){return false;}
-        var FirstChildren=FirstCompound?First.Asset!.Children.Count:1;
-        var SecondChildren=SecondCompound?Second.Asset!.Children.Count:1;
-        var SecondWhole=SecondCompound?default:this.CalculateBounds(Second);
+        int FirstChildren;
+        if(FirstCompound){
+            FirstChildren=First.Asset!.Children.Count;
+        }else{
+            FirstChildren=1;
+        }
+        int SecondChildren;
+        if(SecondCompound){
+            SecondChildren=Second.Asset!.Children.Count;
+        }else{
+            SecondChildren=1;
+        }
+        PhysicsAabb SecondWhole;
+        if(SecondCompound){
+            SecondWhole=default;
+        }else{
+            SecondWhole=this.CalculateBounds(Second);
+        }
         for(var FirstIndex=0;FirstIndex<FirstChildren;FirstIndex++){
-            var FirstShape=FirstCompound?CompoundChild(First,First.Asset!.Children[FirstIndex]):First;
+            PhysicsCollisionShape FirstShape;
+            if(FirstCompound){
+                FirstShape=CompoundChild(First,First.Asset!.Children[FirstIndex]);
+            }else{
+                FirstShape=First;
+            }
             var FirstBounds=this.CalculateBounds(FirstShape);
             if(!SecondCompound&&!FirstBounds.Intersects(SecondWhole)){continue;}
             for(var SecondIndex=0;SecondIndex<SecondChildren;SecondIndex++){
-                var SecondShape=SecondCompound?CompoundChild(Second,Second.Asset!.Children[SecondIndex]):Second;
+                PhysicsCollisionShape SecondShape;
+                if(SecondCompound){
+                    SecondShape=CompoundChild(Second,Second.Asset!.Children[SecondIndex]);
+                }else{
+                    SecondShape=Second;
+                }
                 if(SecondCompound&&!FirstBounds.Intersects(this.CalculateBounds(SecondShape))){continue;}
                 this.ChildPatches.Clear();
                 if(!this.TryCreateContacts(FirstShape,SecondShape,this.ChildPatches)){continue;}
@@ -658,7 +695,12 @@ internal sealed class PhysicsNarrowPhase{
         Span<LogicalScalar>PatchDepths=stackalloc LogicalScalar[4];
         // 凸形状（箱形の床、別の破片）との接触は従来どおり1つの向きとする。M0124 で向きを増やしたところ、
         // 破壊サンプルの破片の落ち着き方が変わり、爆発が最後の箱に届かなくなった。1つのボディ内に複数の面向きがあるのはメッシュだけ。
-        var MostPatches=First.Collider.Shape==ColliderShape.StaticTriangleMesh||Second.Collider.Shape==ColliderShape.StaticTriangleMesh?MaximumContactPatches:1;
+        int MostPatches;
+        if(First.Collider.Shape==ColliderShape.StaticTriangleMesh||Second.Collider.Shape==ColliderShape.StaticTriangleMesh){
+            MostPatches=MaximumContactPatches;
+        }else{
+            MostPatches=1;
+        }
         while(Patches.Count-Before<MostPatches){
             var Deepest=-1;
             for(var Index=0;Index<this.CompoundCandidates.Count;Index++){
@@ -984,11 +1026,20 @@ internal sealed class PhysicsNarrowPhase{
                 MemberDepths[MemberCount++]=Depths[Index];
             }
             if(MemberCount==0){continue;}
-            var Kept=IsBox
-                ?DeepestFour(Members[..MemberCount],MemberDepths[..MemberCount],Patch,PatchDepths)
-                :SpreadPoints(Members[..MemberCount],MemberDepths[..MemberCount],Patch,PatchDepths);
+            int Kept;
+            if(IsBox){
+                Kept=DeepestFour(Members[..MemberCount],MemberDepths[..MemberCount],Patch,PatchDepths);
+            }else{
+                Kept=SpreadPoints(Members[..MemberCount],MemberDepths[..MemberCount],Patch,PatchDepths);
+            }
             // 接触法線は第1形状から第2形状へ向く。面法線はメッシュから形状へ向く。
-            Patches.Add(PhysicsContactCandidate.CreatePatch(MeshIsFirst?Normal:-Normal,Features[Seed],Patch,PatchDepths,Kept)with{SurfaceNormal=Normal});
+            Logical128.Vector3 選んだ値3;
+            if(MeshIsFirst){
+                選んだ値3=Normal;
+            }else{
+                選んだ値3=-Normal;
+            }
+            Patches.Add(PhysicsContactCandidate.CreatePatch(選んだ値3,Features[Seed],Patch,PatchDepths,Kept)with{SurfaceNormal=Normal});
         }
         return Patches.Count>Before;
     }
@@ -1345,8 +1396,14 @@ internal sealed class PhysicsNarrowPhase{
         Logical.Vector3 Normal=default;
         LogicalScalar Penetration=default;
         if(!UseFace&&!TrySpherePointContact(Delta,Radius,out Normal,out Penetration,out _)){return false;}
-        var SurfaceNormal=Wide?FaceToward(A,B,C,Center):
-            Geometry.TryGetUnitNormal(out var UnitFace)?OrientFace(UnitFace,Center-A):Logical.Vector3.Zero;
+        Logical128.Vector3 SurfaceNormal;
+        if(Wide){
+            SurfaceNormal=FaceToward(A,B,C,Center);
+        }else if(Geometry.TryGetUnitNormal(out var UnitFace)){
+            SurfaceNormal=OrientFace(UnitFace,Center-A);
+        }else{
+            SurfaceNormal=Logical.Vector3.Zero;
+        }
         if(UseFace){
             if(SurfaceNormal==Logical.Vector3.Zero){return false;}
             LogicalScalar BottomHeight=Logical.Vector3.Dot(SurfaceNormal,Bottom-A);
@@ -2587,8 +2644,14 @@ internal sealed class PhysicsNarrowPhase{
         for(int R=0;R<2;R++){
             for(int U=0;U<2;U++){
                 for(int F=0;F<2;F++){
+                    LogicalScalar 選んだ値4;
+                    if(R==0){
+                        選んだ値4=Bounds.Min.R;
+                    }else{
+                        選んだ値4=Bounds.Max.R;
+                    }
                     Logical.Vector3 Point=new(
-                        R==0?Bounds.Min.R:Bounds.Max.R,
+                        選んだ値4,
                         U==0?Bounds.Min.U:Bounds.Max.U,
                         F==0?Bounds.Min.F:Bounds.Max.F);
                     if(!Inverse.TryRotate(Point-Position,out Corners[Index++])){Local=default;return false;}
@@ -2707,7 +2770,13 @@ internal sealed class PhysicsNarrowPhase{
                 }else{
                     Local=this.TriangleC;
                 }
-                Local+=this.TriangleNormal*(Logical.Vector3.Dot(this.TriangleNormal,LocalDirection)>=LogicalScalar.Zero?TriangleHalfThickness:-TriangleHalfThickness);
+                LogicalScalar 選んだ値5;
+                if(Logical.Vector3.Dot(this.TriangleNormal,LocalDirection)>=LogicalScalar.Zero){
+                    選んだ値5=TriangleHalfThickness;
+                }else{
+                    選んだ値5=-TriangleHalfThickness;
+                }
+                Local+=this.TriangleNormal*選んだ値5;
             }else{
                 Local=this.Collider.Shape switch{
                     ColliderShape.Box=>new Logical.Vector3(

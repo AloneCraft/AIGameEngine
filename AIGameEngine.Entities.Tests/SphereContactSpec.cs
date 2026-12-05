@@ -99,7 +99,14 @@ public sealed class SphereContactSpec{
     [Fact]public void StoredTransverseDifferenceCanSeparateSpheresWhoseRoundedDistanceLooksTangent(){
         var Earth=LogicalScalar.FromInt64(6_371_000);
         var Small=LogicalScalar.FromRatio(1,200);
-        var Origin=LogicalScalar.FromInt64(LogicalScalar.TotalBits==64?100_000_000:149_597_870_700);
+        long 選んだ値;
+        var 定数の条件2=LogicalScalar.TotalBits==64;
+        if(定数の条件2){
+            選んだ値=100_000_000;
+        }else{
+            選んだ値=149_597_870_700;
+        }
+        var Origin=LogicalScalar.FromInt64(選んだ値);
         var Tiny=LogicalScalar.FromSingle(MathF.ScaleB(1,-LogicalScalar.FractionalBits));
         Assert.Equal(SphereContactStatus.Separated,Physics<LogicalScalar>.EvaluateSpheres<ProfileScalarMath>(
             new(Origin,0,0),new(Earth),new(Origin+Earth+Small,Tiny,0),new(Small),out _,out var Arithmetic));
@@ -140,7 +147,13 @@ public sealed class SphereContactSpec{
     [Fact]public void ExactOverlapSmallerThanTheDepthGridIsReportedAsInsufficientPrecision(){
         var Fraction=LogicalScalar.FractionalBits;
         var Quantum=LogicalScalar.FromSingle(MathF.ScaleB(1,-Fraction));
-        var Side=LogicalScalar.FromSingle(Fraction%2==0?MathF.ScaleB(7,-Fraction/2-2):MathF.ScaleB(5,-(Fraction+1)/2-1));
+        float 選んだ値2;
+        if(Fraction%2==0){
+            選んだ値2=MathF.ScaleB(7,-Fraction/2-2);
+        }else{
+            選んだ値2=MathF.ScaleB(5,-(Fraction+1)/2-1);
+        }
+        var Side=LogicalScalar.FromSingle(選んだ値2);
         Assert.Equal(SphereContactStatus.InsufficientPrecision,Physics<LogicalScalar>.EvaluateSpheres<ProfileScalarMath>(
             default,new(1),new(2-Quantum,Side,0),new(1),out var Contact,out var Arithmetic));
         Assert.Equal(SphereContactArithmetic.WideFixed,Arithmetic);
@@ -266,7 +279,13 @@ public sealed class SphereContactSpec{
         foreach(var(Origin,Resolved)in new[]{(0d,LocalResolved),(Orbit,DistantResolved)}){
             var Status=Physics<double>.EvaluateSpheres<FloatingPointMath<double>>(
                 new(Origin,0,0),new(Earth),new(Origin+Earth+.9*Small,0,0),new(Small),out _,out var Arithmetic);
-            Assert.Equal(Resolved?SphereContactStatus.Overlapping:SphereContactStatus.InsufficientPrecision,Status);
+            SphereContactStatus 選んだ値3;
+            if(Resolved){
+                選んだ値3=SphereContactStatus.Overlapping;
+            }else{
+                選んだ値3=SphereContactStatus.InsufficientPrecision;
+            }
+            Assert.Equal(選んだ値3,Status);
             Assert.Equal(SphereContactArithmetic.Storage,Arithmetic);
             Assert.Equal(SphereContactStatus.Separated,Physics<double>.EvaluateSpheres<FloatingPointMath<double>>(
                 new(Origin,0,0),new(Earth),new(Origin+Earth+1,0,0),new(Small),out _));
@@ -277,7 +296,14 @@ public sealed class SphereContactSpec{
         var Small=LogicalScalar.FromRatio(5,1000);
         var Altitude=LogicalScalar.FromRatio(3,1000);
         var Zero=LogicalScalar.Zero;
-        var Origin=LogicalScalar.FromInt64(LogicalScalar.TotalBits==64?1L<<28:1L<<56);
+        long 選んだ値4;
+        var 定数の条件1=LogicalScalar.TotalBits==64;
+        if(定数の条件1){
+            選んだ値4=1L<<28;
+        }else{
+            選んだ値4=1L<<56;
+        }
+        var Origin=LogicalScalar.FromInt64(選んだ値4);
         var Local=Physics<LogicalScalar>.EvaluateSpheres<ProfileScalarMath>(
             default,new(Earth),new(Earth+Altitude,Zero,Zero),new(Small),out var LocalContact);
         var Distant=Physics<LogicalScalar>.EvaluateSpheres<ProfileScalarMath>(

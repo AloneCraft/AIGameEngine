@@ -20,7 +20,13 @@ public static class UnrealLightSceneEmitter{
         }
         Vector3 Axis=Vector3.Normalize(Vector3.Cross(Vector3.UnitZ,TravelDirection));
         Quaternion Rotation=Quaternion.CreateFromAxisAngle(Axis,MathF.Acos(Dot));
-        return ToEulerRuf(Rotation.W<0f?Quaternion.Negate(Rotation):Rotation);
+        Quaternion 選んだ値;
+        if(Rotation.W<0f){
+            選んだ値=Quaternion.Negate(Rotation);
+        }else{
+            選んだ値=Rotation;
+        }
+        return ToEulerRuf(選んだ値);
     }
     /// <summary>
     /// <c>Transform</c> の後に、物理特性を持つ <c>DirectionalLight</c> 宣言を追加する。

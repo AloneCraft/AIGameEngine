@@ -41,8 +41,14 @@ internal sealed partial class AssetGltf(JsonObject Model,byte[]Binary){
         var Offsets=new int[Buffers.Count];
         for(var Index=0;Index<Buffers.Count;Index++){
             var Buffer=Buffers[Index]!.AsObject();
-            var Bytes=(string?)Buffer["uri"]is{}Uri?ReadResource(PathName,Uri):Index==0?OriginalBinary:
+            byte[]Bytes;
+            if((string?)Buffer["uri"]is{}Uri){
+                Bytes=ReadResource(PathName,Uri);
+            }else if(Index==0){
+                Bytes=OriginalBinary;
+            }else{
                 throw new InvalidDataException("バッファーの参照がありません。");
+            }
             var Length=(int)Buffer["byteLength"]!;
             if(Length<0||Length>Bytes.Length){throw new InvalidDataException("バッファーの長さが不正です。");}
             Offsets[Index]=Append(Combined,Bytes.AsSpan(0,Length));
@@ -54,9 +60,15 @@ internal sealed partial class AssetGltf(JsonObject Model,byte[]Binary){
         }
         foreach(var Item in ArrayOf(Model,"images").OfType<JsonObject>()){
             if((string?)Item["uri"]is not{}Uri){continue;}
-            var Mime=Uri.StartsWith("data:image/png;",StringComparison.OrdinalIgnoreCase)||Uri.EndsWith(".png",StringComparison.OrdinalIgnoreCase)
-                ?"image/png":Uri.StartsWith("data:image/jpeg;",StringComparison.OrdinalIgnoreCase)||Uri.EndsWith(".jpeg",StringComparison.OrdinalIgnoreCase)||
-                Uri.EndsWith(".jpg",StringComparison.OrdinalIgnoreCase)?"image/jpeg":null;
+            string?Mime;
+            if(Uri.StartsWith("data:image/png;",StringComparison.OrdinalIgnoreCase)||Uri.EndsWith(".png",StringComparison.OrdinalIgnoreCase)){
+                Mime="image/png";
+            }else if(Uri.StartsWith("data:image/jpeg;",StringComparison.OrdinalIgnoreCase)||Uri.EndsWith(".jpeg",StringComparison.OrdinalIgnoreCase)||
+                Uri.EndsWith(".jpg",StringComparison.OrdinalIgnoreCase)){
+                Mime="image/jpeg";
+            }else{
+                Mime=null;
+            }
             if(Mime==null){throw new InvalidDataException("埋め込み対象の画像は PNG または JPEG にしてください。 "+Uri);}
             var Bytes=ReadResource(PathName,Uri);
             Item["bufferView"]=Views.Count;
@@ -124,7 +136,13 @@ internal sealed partial class AssetGltf(JsonObject Model,byte[]Binary){
             var Id=GameWorkspace.AssetId("vrm-avatar");
             var Name=(string?)Avatar["meta"]?["name"];
             var PathName=WriteModel(Id,Model);
-            yield return new(Id,"メッシュ",string.IsNullOrWhiteSpace(Name)?"VRM アバター":Name,"VRM 1.0 · アバター全体",PathName,true);
+            string 選んだ値;
+            if(string.IsNullOrWhiteSpace(Name)){
+                選んだ値="VRM アバター";
+            }else{
+                選んだ値=Name;
+            }
+            yield return new(Id,"メッシュ",選んだ値,"VRM 1.0 · アバター全体",PathName,true);
         }else if(this.HasSkinnedMesh&&this.FindAvatarBones()is not null){
             Token.ThrowIfCancellationRequested();
             var Id=GameWorkspace.AssetId("humanoid-avatar");
@@ -149,8 +167,12 @@ internal sealed partial class AssetGltf(JsonObject Model,byte[]Binary){
                         var Anchors=Uses.Select(Entry=>NameOf(Entry.Node)).OfType<string>()
                             .Where(UniqueNodeNames.Contains).Order(StringComparer.Ordinal).ToArray();
                         // 識別できない変更は新しい子として提示し、既存配置と同じパスを上書きしない。
-                        var Identity=Anchors.Length>0?"nodes:"+JsonSerializer.Serialize(new{Name=NameOf(Item),Anchors})
-                            :"revision:"+(SourceRevision??=Revision())+":"+Index;
+                        string Identity;
+                        if(Anchors.Length>0){
+                            Identity="nodes:"+JsonSerializer.Serialize(new{Name=NameOf(Item),Anchors});
+                        }else{
+                            Identity="revision:"+(SourceRevision??=Revision())+":"+Index;
+                        }
                         Id=GameWorkspace.AssetId("gltf-mesh:"+Identity);
                     }
                     var SkinIndices=Uses.Where(Entry=>Entry.Node!["skin"]!=null).Select(Entry=>(int)Entry.Node!["skin"]!).Distinct().ToArray();
@@ -162,11 +184,27 @@ internal sealed partial class AssetGltf(JsonObject Model,byte[]Binary){
                         yield return new(Id,Kind,Name,"同じメッシュを複数の異なるスキンで使う配置は未対応です。");
                         continue;
                     }
-                    var SelectedNode=IsBlenderSource?Uses[0].NodeIndex:(int?)null;
-                    var SkinIndex=IsBlenderSource?(int?)Uses[0].Node!["skin"]??-1:SkinIndices.FirstOrDefault(-1);
+                    int?SelectedNode;
+                    if(IsBlenderSource){
+                        SelectedNode=Uses[0].NodeIndex;
+                    }else{
+                        SelectedNode=(int?)null;
+                    }
+                    int SkinIndex;
+                    if(IsBlenderSource){
+                        SkinIndex=(int?)Uses[0].Node!["skin"]??-1;
+                    }else{
+                        SkinIndex=SkinIndices.FirstOrDefault(-1);
+                    }
                     var PathName=WriteVariant(Id,Index,SkinIndex,SelectedNode);
                     var Detail=((JsonArray?)Item["primitives"])?.Count??0;
-                    yield return new(Id,Kind,Name,$"{Detail} プリミティブ · {(SkinIndex>=0?"スキンあり":"静的メッシュ")}",PathName,SkinIndex>=0);
+                    string 選んだ値2;
+                    if(SkinIndex>=0){
+                        選んだ値2="スキンあり";
+                    }else{
+                        選んだ値2="静的メッシュ";
+                    }
+                    yield return new(Id,Kind,Name,$"{Detail} プリミティブ · {選んだ値2}",PathName,SkinIndex>=0);
                 }else{
                     var Detail=Field switch{
                         "skins"=>string.Join(", ",ArrayOf(Item,"joints").Select(Joint=>{
@@ -178,7 +216,14 @@ internal sealed partial class AssetGltf(JsonObject Model,byte[]Binary){
                         "images"=>(string?)Item["mimeType"]??"画像",
                         _=>Item["pbrMetallicRoughness"]?.ToJsonString()??"glTF マテリアル"
                     };
-                    var ImageIndex=Field=="images"?Index:Field=="textures"?(int?)Item["source"]??-1:-1;
+                    int ImageIndex;
+                    if(Field=="images"){
+                        ImageIndex=Index;
+                    }else if(Field=="textures"){
+                        ImageIndex=(int?)Item["source"]??-1;
+                    }else{
+                        ImageIndex=-1;
+                    }
                     if(Field=="animations"&&PublishHumanoidMotion){
                         MotionPath??=WriteModel(GameWorkspace.AssetId("humanoid-clips"),Model);
                     }

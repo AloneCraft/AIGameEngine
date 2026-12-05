@@ -166,7 +166,12 @@ internal struct LevelLoad:ISystem{
     private static string?ProjectIfUsable(ref RenderCamera View,EditorCameraPose?Editor,bool HasSceneCamera,in Camera SceneCamera,RenderServer?Renderer){
         var Projected=View;
         ApplyProjection(ref Projected,Editor,HasSceneCamera,SceneCamera);
-        var Invalid=Renderer is null?null:InvalidProjectionProperty(Projected,Renderer.SurfaceWidth/(float)Renderer.SurfaceHeight);
+        string?Invalid;
+        if(Renderer is null){
+            Invalid=null;
+        }else{
+            Invalid=InvalidProjectionProperty(Projected,Renderer.SurfaceWidth/(float)Renderer.SurfaceHeight);
+        }
         if(Invalid is null){
             View=Projected;
         }
@@ -787,7 +792,12 @@ internal struct TransformSync:ISystem{
             }
             // ADR-0078/M0109：ゲーム実行中に変更されるマテリアル発光（車両のブレーキランプなど）。
             if(State.World.TryGetComponent(SourceEntity,out MeshEmissive Emissive)){
-                var Scale=float.IsFinite(Emissive.Scale)?MathF.Max(0f,Emissive.Scale):1f;
+                float Scale;
+                if(float.IsFinite(Emissive.Scale)){
+                    Scale=MathF.Max(0f,Emissive.Scale);
+                }else{
+                    Scale=1f;
+                }
                 Renderer.SetObjectEmissiveScale(Renderable.ObjectIndex,Scale);
                 Renderable.EmissiveApplied=true;
             }else if(Renderable.EmissiveApplied){

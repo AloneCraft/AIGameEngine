@@ -154,9 +154,13 @@ internal static class GameSystemTypesEmitter{
             Lines.Add($"        if ((this.ComponentEnabled{Words[Word]}.GetRefUnchecked(Index) & {Words[Word]}) != {Words[Word]}) return false;");
         }
         var LastWord=Words[Words.Length-1];
-        Lines.Add(Words.Length==1
-            ?$"        if ((this.ComponentEnabled{LastWord}.GetRefUnchecked(Index) & {LastWord}) != {LastWord}) return false;"
-            :$"        return (this.ComponentEnabled{LastWord}.GetRefUnchecked(Index) & {LastWord}) == {LastWord};");
+        string 選んだ値;
+        if(Words.Length==1){
+            選んだ値=$"        if ((this.ComponentEnabled{LastWord}.GetRefUnchecked(Index) & {LastWord}) != {LastWord}) return false;";
+        }else{
+            選んだ値=$"        return (this.ComponentEnabled{LastWord}.GetRefUnchecked(Index) & {LastWord}) == {LastWord};";
+        }
+        Lines.Add(選んだ値);
         if(Words.Length==1){Lines.Add("        return true;");}
         Lines.Add("    }");
         foreach((var TypeFqn,var FieldName)in Components){

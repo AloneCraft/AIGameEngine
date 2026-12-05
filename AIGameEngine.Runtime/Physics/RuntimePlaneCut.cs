@@ -62,7 +62,12 @@ public static partial class PrefractureCooker{
             Error="CUT003: The plane must cross the interior and create two representable fragments.";
             return false;
         }
-        var Larger=NegativeArea>PositiveArea?NegativeArea:PositiveArea;
+        LogicalScalar Larger;
+        if(NegativeArea>PositiveArea){
+            Larger=NegativeArea;
+        }else{
+            Larger=PositiveArea;
+        }
         if(Abs(NegativeArea-PositiveArea)>Larger/LogicalScalar.FromInt64(1000)+GeometryToleranceSquared){
             Error="CUT003: The two sides do not agree on the area of the cut.";
             return false;

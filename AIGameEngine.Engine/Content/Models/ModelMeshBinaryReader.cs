@@ -12,7 +12,12 @@ internal ref partial struct ModelPayloadReader{
         var Custom=Reader.ReadArray(ReadCustomStream);
         var DefaultMaterials=Reader.ReadArray(ReadInt,sizeof(int));
         var Indices=Reader.ReadArray(ReadUInt,sizeof(uint));
-        var Influences=Reader.ReadPresence()?Reader.ReadInfluences():null;
+        ModelSkinInfluences?Influences;
+        if(Reader.ReadPresence()){
+            Influences=Reader.ReadInfluences();
+        }else{
+            Influences=null;
+        }
         var Morphs=Reader.ReadArray(ReadMorph);
         var Name=Reader.ReadText();
         var Normals=Reader.ReadArray(ReadVector,3*sizeof(float));

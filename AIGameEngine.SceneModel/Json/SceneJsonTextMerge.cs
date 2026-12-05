@@ -188,9 +188,13 @@ internal static class SceneJsonTextMerge{
             for(var Before=Index-1;Before>=0&&After is null;Before--){
                 After=Old.Get(New.Properties[Before].Name);
             }
-            Edits.Add(After is null
-                ?new Edit(First.NameStart,First.NameStart,Text+","+Separator,Edits.Count)
-                :new Edit(After.End,After.End,","+Separator+Text,Edits.Count));
+            Edit 選んだ値;
+            if(After is null){
+                選んだ値=new Edit(First.NameStart,First.NameStart,Text+","+Separator,Edits.Count);
+            }else{
+                選んだ値=new Edit(After.End,After.End,","+Separator+Text,Edits.Count);
+            }
+            Edits.Add(選んだ値);
         }
         return true;
     }
@@ -254,14 +258,35 @@ internal static class SceneJsonTextMerge{
         NormalizeNumber(Old)is{}OldForm&&string.Equals(OldForm,NormalizeNumber(New),StringComparison.Ordinal);
     internal static string?NormalizeNumber(string Text){
         var Negative=Text.StartsWith("-",StringComparison.Ordinal);
-        var Body=Negative?Text.Substring(1):Text;
+        string Body;
+        if(Negative){
+            Body=Text.Substring(1);
+        }else{
+            Body=Text;
+        }
         var ExponentIndex=Body.IndexOfAny(['e','E']);
-        var Mantissa=ExponentIndex<0?Body:Body.Substring(0,ExponentIndex);
-        if(!int.TryParse(ExponentIndex<0?"0":Body.Substring(ExponentIndex+1),NumberStyles.AllowLeadingSign,CultureInfo.InvariantCulture,out var Exponent)){
+        string Mantissa;
+        if(ExponentIndex<0){
+            Mantissa=Body;
+        }else{
+            Mantissa=Body.Substring(0,ExponentIndex);
+        }
+        string 選んだ値2;
+        if(ExponentIndex<0){
+            選んだ値2="0";
+        }else{
+            選んだ値2=Body.Substring(ExponentIndex+1);
+        }
+        if(!int.TryParse(選んだ値2,NumberStyles.AllowLeadingSign,CultureInfo.InvariantCulture,out var Exponent)){
             return null;
         }
         var Dot=Mantissa.IndexOf('.');
-        var Digits=Dot<0?Mantissa:Mantissa.Remove(Dot,1);
+        string Digits;
+        if(Dot<0){
+            Digits=Mantissa;
+        }else{
+            Digits=Mantissa.Remove(Dot,1);
+        }
         if(Dot<0){
             Exponent+=Mantissa.Length;
         }else{
@@ -274,6 +299,12 @@ internal static class SceneJsonTextMerge{
         }
         Digits=Digits.Substring(Leading).TrimEnd('0');
         if(Digits.Length==0){return"0";}
-        return(Negative?"-":string.Empty)+"0."+Digits+"e"+Exponent.ToString(CultureInfo.InvariantCulture);
+        string 選んだ値3;
+        if(Negative){
+            選んだ値3="-";
+        }else{
+            選んだ値3=string.Empty;
+        }
+        return 選んだ値3+"0."+Digits+"e"+Exponent.ToString(CultureInfo.InvariantCulture);
     }
 }

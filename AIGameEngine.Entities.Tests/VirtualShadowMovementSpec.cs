@@ -80,7 +80,13 @@ public sealed class VirtualShadowMovementSpec{
         }
         Render(0);
         for(int I=0;I<5;I++){
-            Render(I%2==0?.0003f:-.0003f);
+            float 選んだ値;
+            if(I%2==0){
+                選んだ値=.0003f;
+            }else{
+                選んだ値=-.0003f;
+            }
+            Render(選んだ値);
             Assert.Empty(Window.PagesToRender);
         }
         Assert.True(SamplesShadow(0));

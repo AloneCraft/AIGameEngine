@@ -38,9 +38,13 @@ public sealed class NavMeshCooker:IAssetCooker{
             Directory.CreateDirectory(Path.GetDirectoryName(Destination)!);
             File.WriteAllBytes(Destination,Mesh!.ToBytes());
             Outputs.Add(Relative);
-            Messages.Add(Mesh.Polygons.Count==0
-                ?$"{SceneName}: warning NAV012: The navigation mesh '{Group.Key}' has no walkable surface; the volume holds no collision a character can stand on."
-                :$"{SceneName}: NavMesh '{Group.Key}': {Mesh.Polygons.Count} polygons, {Mesh.Portals.Count} portals, {Mesh.GridWidth}x{Mesh.GridDepth} cells.");
+            string 選んだ値;
+            if(Mesh.Polygons.Count==0){
+                選んだ値=$"{SceneName}: warning NAV012: The navigation mesh '{Group.Key}' has no walkable surface; the volume holds no collision a character can stand on.";
+            }else{
+                選んだ値=$"{SceneName}: NavMesh '{Group.Key}': {Mesh.Polygons.Count} polygons, {Mesh.Portals.Count} portals, {Mesh.GridWidth}x{Mesh.GridDepth} cells.";
+            }
+            Messages.Add(選んだ値);
         }
         return new CookResult(true,Outputs,Messages);
     }

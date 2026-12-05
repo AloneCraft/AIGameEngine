@@ -110,7 +110,12 @@ internal static class NavMeshBuilder{
             var Normal=Logical.Vector3.Cross(Triangle.B-Triangle.A,Triangle.C-Triangle.A);
             // 歩ける傾きは、向きによらない(物理の床も両面)。上向き・下向きの区別は、閉じた形の内側の床を見分けるためだけに使う。
             var SlopeAllowed=!Normal.LengthSquared.IsZero&&Normal.U*Normal.U>=this.WalkableCosineSquared*Normal.LengthSquared;
-            var Area=SlopeAllowed?Walkable:NoArea;
+            int Area;
+            if(SlopeAllowed){
+                Area=Walkable;
+            }else{
+                Area=NoArea;
+            }
             var FacesUp=SlopeAllowed&&Normal.U>LogicalScalar.Zero;
             var FacesDown=SlopeAllowed&&Normal.U<LogicalScalar.Zero;
             var MinR=Smaller(Smaller(Triangle.A.R,Triangle.B.R),Triangle.C.R);
@@ -174,7 +179,13 @@ internal static class NavMeshBuilder{
                     var Bottom=(int)Math.Clamp(FloorIndex(SpanMin,CellHeight),0,this.Steps);
                     var Top=(int)Math.Clamp(CeilIndex(SpanMax,CellHeight),Bottom+1,this.Steps+1);
                     var Fine=(int)Math.Clamp(LogicalNumeric.FloorQuotientClamped(SpanMax,CellHeight,FineUnits),0,int.MaxValue/2);
-                    this.AddSpan(X,Z,Bottom,Top,Area,FacesUp?Fine:NoFace,FacesDown?Fine:NoFace);
+                    int 選んだ値;
+                    if(FacesUp){
+                        選んだ値=Fine;
+                    }else{
+                        選んだ値=NoFace;
+                    }
+                    this.AddSpan(X,Z,Bottom,Top,Area,選んだ値,FacesDown?Fine:NoFace);
                 }
             }
         }
@@ -292,7 +303,12 @@ internal static class NavMeshBuilder{
                         var Span=Column[Index];
                         if(Span.Area==NoArea){continue;}
                         var Bottom=Span.Max;
-                        var Top=Index+1<Column.Count?Column[Index+1].Min:TopLimit;
+                        int Top;
+                        if(Index+1<Column.Count){
+                            Top=Column[Index+1].Min;
+                        }else{
+                            Top=TopLimit;
+                        }
                         var LowestNeighbour=TopLimit;
                         var AccessibleMin=Span.Max;
                         var AccessibleMax=Span.Max;
@@ -306,7 +322,12 @@ internal static class NavMeshBuilder{
                             var Neighbour=this.Columns[NeighbourX+NeighbourZ*this.Width];
                             // 無限の下から最初の span まで。
                             var NeighbourBottom=-this.WalkableClimb;
-                            var NeighbourTop=Neighbour is{Count:>0}?Neighbour[0].Min:TopLimit;
+                            int NeighbourTop;
+                            if(Neighbour is{Count:>0}){
+                                NeighbourTop=Neighbour[0].Min;
+                            }else{
+                                NeighbourTop=TopLimit;
+                            }
                             if(Math.Min(Top,NeighbourTop)-Math.Max(Bottom,NeighbourBottom)>this.WalkableHeight){
                                 LowestNeighbour=Math.Min(LowestNeighbour,NeighbourBottom-Bottom);
                             }
@@ -344,7 +365,12 @@ internal static class NavMeshBuilder{
                 if(Column is null){continue;}
                 for(var Index=0;Index<Column.Count;Index++){
                     var Span=Column[Index];
-                    var Top=Index+1<Column.Count?Column[Index+1].Min:TopLimit;
+                    int Top;
+                    if(Index+1<Column.Count){
+                        Top=Column[Index+1].Min;
+                    }else{
+                        Top=TopLimit;
+                    }
                     if(Top-Span.Max<this.WalkableHeight){
                         Span.Area=NoArea;
                         Column[Index]=Span;
@@ -366,7 +392,12 @@ internal static class NavMeshBuilder{
                 for(var Index=0;Index<Column.Count;Index++){
                     var Span=Column[Index];
                     if(Span.Area==NoArea){continue;}
-                    var Top=Index+1<Column.Count?Column[Index+1].Min:TopLimit;
+                    int Top;
+                    if(Index+1<Column.Count){
+                        Top=Column[Index+1].Min;
+                    }else{
+                        Top=TopLimit;
+                    }
                     Floors.Add(Span.Max);
                     Clearances.Add(Top-Span.Max);
                     Areas.Add(Span.Area);
@@ -511,7 +542,12 @@ internal static class NavMeshBuilder{
                 var Run=-1;
                 var RunStart=0;
                 for(var Z=Polygon.MinZ;Z<=Polygon.MaxZ;Z++){
-                    var Next=Z<Polygon.MaxZ?this.NeighbourPolygon(Polygon.MaxX-1,Z,Index,2,Polygons,Polygon.MaxX,true):-1;
+                    int Next;
+                    if(Z<Polygon.MaxZ){
+                        Next=this.NeighbourPolygon(Polygon.MaxX-1,Z,Index,2,Polygons,Polygon.MaxX,true);
+                    }else{
+                        Next=-1;
+                    }
                     if(Next==Run&&Next>=0){continue;}
                     if(Run>=0){Portals.Add(new NavPortal(Index,Run,Polygon.MaxX,RunStart,Polygon.MaxX,Z));}
                     Run=Next;
@@ -520,7 +556,12 @@ internal static class NavMeshBuilder{
                 Run=-1;
                 RunStart=0;
                 for(var X=Polygon.MinX;X<=Polygon.MaxX;X++){
-                    var Next=X<Polygon.MaxX?this.NeighbourPolygon(X,Polygon.MaxZ-1,Index,1,Polygons,Polygon.MaxZ,false):-1;
+                    int Next;
+                    if(X<Polygon.MaxX){
+                        Next=this.NeighbourPolygon(X,Polygon.MaxZ-1,Index,1,Polygons,Polygon.MaxZ,false);
+                    }else{
+                        Next=-1;
+                    }
                     if(Next==Run&&Next>=0){continue;}
                     if(Run>=0){Portals.Add(new NavPortal(Index,Run,RunStart,Polygon.MaxZ,X,Polygon.MaxZ));}
                     Run=Next;
@@ -541,7 +582,13 @@ internal static class NavMeshBuilder{
             var Found=this.PolygonOfSpan[Other];
             if(Found<0||Found==Polygon){return-1;}
             var Rectangle=Polygons[Found];
-            if((Right?Rectangle.MinX:Rectangle.MinZ)==BorderLine){
+            int 選んだ値2;
+            if(Right){
+                選んだ値2=Rectangle.MinX;
+            }else{
+                選んだ値2=Rectangle.MinZ;
+            }
+            if(選んだ値2==BorderLine){
                 return Found;
             }else{
                 return-1;

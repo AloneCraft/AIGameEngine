@@ -19,7 +19,12 @@ internal static class TileCommands{
             var Offset=0f;
             var Options=new TilePyramidCompileOptions();
             for(var Index=3;Index<Arguments.Length;Index++){
-                var Value=Index+1<Arguments.Length?Arguments[Index+1]:throw new ArgumentException($"'{Arguments[Index]}' needs a value.");
+                string Value;
+                if(Index+1<Arguments.Length){
+                    Value=Arguments[Index+1];
+                }else{
+                    throw new ArgumentException($"'{Arguments[Index]}' needs a value.");
+                }
                 switch(Arguments[Index]){
                     case"--raw":Raw=Value;break;
                     case"--scale":Scale=float.Parse(Value,CultureInfo.InvariantCulture);break;
@@ -57,7 +62,12 @@ internal static class TileCommands{
                 "int32"=>RasterSampleType.Int32,"uint32"=>RasterSampleType.UInt32,"float32"=>RasterSampleType.Float32,
                 _=>throw new ArgumentException($"Unknown sample type '{Parts[1]}'."),
             };
-            var Channels=Parts.Length>3?int.Parse(Parts[3],CultureInfo.InvariantCulture):1;
+            int Channels;
+            if(Parts.Length>3){
+                Channels=int.Parse(Parts[3],CultureInfo.InvariantCulture);
+            }else{
+                Channels=1;
+            }
             return new RawRasterSource(Input,new RawRasterDescription(int.Parse(Size[0],CultureInfo.InvariantCulture),int.Parse(Size[1],CultureInfo.InvariantCulture),Channels,Type,Parts[2]=="le",Scale,Offset));
         }
         var Extension=Path.GetExtension(Input).ToLowerInvariant();

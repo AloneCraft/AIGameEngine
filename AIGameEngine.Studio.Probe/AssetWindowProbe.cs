@@ -95,11 +95,21 @@ internal sealed partial class AssetWindowProbe(WorkspaceOptions Options,string G
                         }
                     }
                 }
-                var Label=Mesh.BlenderObject is{}Reference?Mesh.Name+" · "+Reference.Type:"メッシュ · "+Mesh.Name;
+                string Label;
+                if(Mesh.BlenderObject is{}Reference){
+                    Label=Mesh.Name+" · "+Reference.Type;
+                }else{
+                    Label="メッシュ · "+Mesh.Name;
+                }
                 var Thumbnail=Find<ContentControl>("AssetThumbnail");
                 var ClipAsset=Imported.Children.FirstOrDefault(Asset=>Asset.Kind=="アニメーション"&&
                     (Asset.Name=="Bounce"||Asset.Name.EndsWith("|Bounce",StringComparison.Ordinal)));
-                var Clip=ClipAsset==null?null:Items.Children.OfType<Button>().Single(Button=>Named(Button,"アニメーション · "+ClipAsset.Name));
+                Button?Clip;
+                if(ClipAsset==null){
+                    Clip=null;
+                }else{
+                    Clip=Items.Children.OfType<Button>().Single(Button=>Named(Button,"アニメーション · "+ClipAsset.Name));
+                }
                 if(FbxUpdate!=null&&(Clip==null||!Mesh.HasSkin||!Imported.Children.Any(Asset=>Asset.Kind=="ボーン")||
                     !Imported.Children.Any(Asset=>Asset.Kind=="マテリアル")||
                     !Imported.Children.Any(Asset=>Asset.Kind=="画像"&&Asset.PreviewImage!=null))){
@@ -144,7 +154,13 @@ internal sealed partial class AssetWindowProbe(WorkspaceOptions Options,string G
                     var ImageRow=Items.Children.OfType<Button>().Single(Button=>Named(Button,ImageAsset.Kind+" · "+ImageAsset.Name));
                     if(await RowPreview(ImageRow)is not Image{Source:not null}){throw new InvalidDataException("一覧に取り込んだ画像が表示されません。");}
                 }
-                var MeshRow=(Mesh.BlenderObject==null?Items:Rows).Children.OfType<Button>().Single(Button=>Named(Button,Label));
+                StackPanel 選んだ値;
+                if(Mesh.BlenderObject==null){
+                    選んだ値=Items;
+                }else{
+                    選んだ値=Rows;
+                }
+                var MeshRow=選んだ値.Children.OfType<Button>().Single(Button=>Named(Button,Label));
                 if(await RowPreview(MeshRow)is not Viewbox{Child:Canvas{Children.Count:>0}}){throw new InvalidDataException("一覧のメッシュ形状がありません。");}
                 Click(MeshRow);
                 await Task.Yield();
@@ -263,7 +279,12 @@ internal sealed partial class AssetWindowProbe(WorkspaceOptions Options,string G
                     while(true){
                         Timeout.Token.ThrowIfCancellationRequested();
                         var CurrentHeader=Tree.Children.OfType<Expander>().SingleOrDefault()?.Header;
-                        var Current=File.Exists(MeshFile)?File.ReadAllBytes(MeshFile):[];
+                        byte[]Current;
+                        if(File.Exists(MeshFile)){
+                            Current=File.ReadAllBytes(MeshFile);
+                        }else{
+                            Current=[];
+                        }
                         if(Current.Length>0&&!Current.SequenceEqual(Before)&&
                             Equals(CurrentHeader,Path.GetFileName(Imported.Path)+" · 最新")){break;}
                         await Task.Delay(100,Timeout.Token);

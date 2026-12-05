@@ -85,9 +85,13 @@ public sealed class RenderPreviewRuntimeSession:IRenderPreviewSession{
         RenderPreviewRuntimeView View=Request.RuntimeView
             ??throw new ArgumentException("The request does not ask for a runtime view.",nameof(Request));
         string AssemblyPath=Path.GetFullPath(View.AssemblyPath);
-        string ContentDirectory=Path.GetFullPath(string.IsNullOrWhiteSpace(View.ContentDirectory)
-            ?Path.GetDirectoryName(AssemblyPath)!
-            :View.ContentDirectory);
+        string 選んだ値;
+        if(string.IsNullOrWhiteSpace(View.ContentDirectory)){
+            選んだ値=Path.GetDirectoryName(AssemblyPath)!;
+        }else{
+            選んだ値=View.ContentDirectory;
+        }
+        string ContentDirectory=Path.GetFullPath(選んだ値);
         GameLoadContext Context=new(Path.GetDirectoryName(AssemblyPath)!);
         try{
             Type Bridge=Context.LoadFromAssemblyPath(AssemblyPath).GetType(BridgeTypeName,throwOnError:false)
@@ -165,7 +169,13 @@ public sealed class RenderPreviewRuntimeSession:IRenderPreviewSession{
         }catch(SceneJsonException){
             return;
         }
-        this.NodeIndexByPath=NodePaths(Nodes.Length>0?Nodes[0]:null);
+        SceneJsonValue?選んだ値2;
+        if(Nodes.Length>0){
+            選んだ値2=Nodes[0];
+        }else{
+            選んだ値2=null;
+        }
+        this.NodeIndexByPath=NodePaths(選んだ値2);
         this.DocumentText=SceneJson;
         this.DocumentNodes=Nodes;
         var Stale=Nodes.Length!=(int)Invoke(this.NodeCountMethod,[])!;
@@ -197,7 +207,13 @@ public sealed class RenderPreviewRuntimeSession:IRenderPreviewSession{
     private static Dictionary<string,int>NodePaths(SceneJsonValue?Root){
         Dictionary<string,int>Paths=new(StringComparer.Ordinal);
         void Visit(SceneJsonValue Node,string Path){
-            Paths[Path.Length==0?"(root)":Path]=Paths.Count;
+            string 選んだ値3;
+            if(Path.Length==0){
+                選んだ値3="(root)";
+            }else{
+                選んだ値3=Path;
+            }
+            Paths[選んだ値3]=Paths.Count;
             var Children=Node.Get("children")?.Items??[];
             for(var Index=0;Index<Children.Count;Index++){
                 Visit(Children[Index],Path.Length==0?Index.ToString(System.Globalization.CultureInfo.InvariantCulture):Path+"/"+Index.ToString(System.Globalization.CultureInfo.InvariantCulture));
@@ -342,7 +358,13 @@ public sealed class RenderPreviewRuntimeSession:IRenderPreviewSession{
             }
         }
         protected override nint LoadUnmanagedDll(string UnmanagedDllName){
-            string Candidate=Path.Combine(Directory,UnmanagedDllName.EndsWith(".dll",StringComparison.OrdinalIgnoreCase)?UnmanagedDllName:UnmanagedDllName+".dll");
+            string 選んだ値4;
+            if(UnmanagedDllName.EndsWith(".dll",StringComparison.OrdinalIgnoreCase)){
+                選んだ値4=UnmanagedDllName;
+            }else{
+                選んだ値4=UnmanagedDllName+".dll";
+            }
+            string Candidate=Path.Combine(Directory,選んだ値4);
             if(File.Exists(Candidate)){
                 return this.LoadUnmanagedDllFromPath(Candidate);
             }else{

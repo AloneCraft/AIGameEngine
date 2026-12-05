@@ -28,7 +28,13 @@ public sealed partial class ViewportCheckPage{
             this.WorkspaceTransformTools.Visibility=Visibility.Collapsed;
         }
         if(this.DraggingWorkspaceAxis){return;}
-        SceneGizmoOverlay.Draw(this.WorkspaceAxes,CanDraw?this.RefreshWorkspaceGizmo():null);
+        SceneGizmo?選んだ値;
+        if(CanDraw){
+            選んだ値=this.RefreshWorkspaceGizmo();
+        }else{
+            選んだ値=null;
+        }
+        SceneGizmoOverlay.Draw(this.WorkspaceAxes,選んだ値);
     }
     private SceneGizmo?RefreshWorkspaceGizmo(){
         if(this.WorkspaceScene is not{}Doc||this.WorkspaceSelection==null
@@ -96,7 +102,12 @@ public sealed partial class ViewportCheckPage{
         var Preview=Gizmo.PointerMove(Input.Point);
         this.Viewport.PreviewSun(Gizmo.SunPreview?.TowardSun());
         GizmoTiming.Log.Mark("transform",Input.Tick);
-        var Delta=Gizmo.Mode=="Position"?Preview.Translation:Vector3.Zero;
+        Vector3 Delta;
+        if(Gizmo.Mode=="Position"){
+            Delta=Preview.Translation;
+        }else{
+            Delta=Vector3.Zero;
+        }
         if(Input.Shift){
             var Step=Delta-this.WorkspaceDragDelta;
             this.WorkspaceCameraDelta+=Step;

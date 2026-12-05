@@ -94,7 +94,13 @@ internal static class GameSystemScheduleAnalyzer{
         foreach(GameSystemMethodModel Method in System.Methods){
             if(Method.Role!=GameSystemMethodRole.Dispatch){continue;}
             foreach(GameSystemComponentParameterModel Component in Method.Components){
-                (Component.IsReadOnly?Read:Write).Add(ComponentIndexByType[Component.TypeFullyQualifiedName]);
+                List<int>選んだ値;
+                if(Component.IsReadOnly){
+                    選んだ値=Read;
+                }else{
+                    選んだ値=Write;
+                }
+                選んだ値.Add(ComponentIndexByType[Component.TypeFullyQualifiedName]);
             }
         }
         return new(ComponentMask.Build(Read,WordCount),ComponentMask.Build(Write,WordCount));

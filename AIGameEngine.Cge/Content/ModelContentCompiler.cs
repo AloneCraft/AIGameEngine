@@ -18,7 +18,12 @@ public sealed class ModelContentCompiler(ContentAddressedStore Store,string Stat
             var Sources=Inputs.OrderBy(I=>I.SourceUri,StringComparer.Ordinal).ToArray();
             if(Sources.Select(I=>I.SourceUri).Distinct(StringComparer.Ordinal).Count()!=Sources.Length||Sources.Select(I=>I.AssetId).Distinct().Count()!=Sources.Length){throw new InvalidDataException("IMP010: duplicate source URI or asset identity.");}
             var HadIndex=File.Exists(this.IndexPath);
-            var Previous=HadIndex?ModelContentIndex.Read(await File.ReadAllBytesAsync(this.IndexPath,CancellationToken)):new ModelContentIndex([]);
+            ModelContentIndex Previous;
+            if(HadIndex){
+                Previous=ModelContentIndex.Read(await File.ReadAllBytesAsync(this.IndexPath,CancellationToken));
+            }else{
+                Previous=new ModelContentIndex([]);
+            }
             var Prepared=new List<PreparedModelSource>();
             var Failed=new HashSet<string>(StringComparer.Ordinal);
             var Diagnostics=ImmutableArray.CreateBuilder<ImportDiagnostic>();
@@ -33,8 +38,12 @@ public sealed class ModelContentCompiler(ContentAddressedStore Store,string Stat
                     Diagnostics.Add(new(ImportSeverity.Error,"IMP902","cge.content",ImportPhase.Write,Error.Message,new(Source.SourceUri)));
                 }
             }
-            var Compilation=Prepared.Count==0?new ContentCompileResult(ContentCompileStatus.Succeeded,[],[],new ContentArtifactIndex([]),string.Empty)
-                :await this.Compiler.CompileAsync(Prepared.SelectMany(P=>P.Nodes),Prepared.Select(P=>P.Root),1,CancellationToken);
+            ContentCompileResult Compilation;
+            if(Prepared.Count==0){
+                Compilation=new ContentCompileResult(ContentCompileStatus.Succeeded,[],[],new ContentArtifactIndex([]),string.Empty);
+            }else{
+                Compilation=await this.Compiler.CompileAsync(Prepared.SelectMany(P=>P.Nodes),Prepared.Select(P=>P.Root),1,CancellationToken);
+            }
             if(!Compilation.Succeeded){
                 Diagnostics.Add(new(ImportSeverity.Error,"IMP902","cge.content",ImportPhase.Write,Compilation.Error,new(string.Empty)));
                 return new(false,Previous,Diagnostics.ToImmutable(),Compilation);

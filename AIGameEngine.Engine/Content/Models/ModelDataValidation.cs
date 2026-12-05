@@ -25,7 +25,12 @@ internal static class ModelDataValidation{
                 Require(Mesh.Morphs.Length<=256,"Morph count exceeds its limit.");
                 foreach(var Morph in Mesh.Morphs){
                     Name(Morph.Name);
-                    var Length=Morph.SparseVertices.Length==0?Count:Morph.SparseVertices.Length;
+                    int Length;
+                    if(Morph.SparseVertices.Length==0){
+                        Length=Count;
+                    }else{
+                        Length=Morph.SparseVertices.Length;
+                    }
                     Require(Morph.SparseVertices.All(Index=>Index>=0&&Index<Count)&&Morph.SparseVertices.Distinct().Count()==Morph.SparseVertices.Length,"Morph vertices are invalid.");
                     Require(Morph.Positions.Length==Length&&(Morph.Normals.Length==0||Morph.Normals.Length==Length)&&(Morph.Tangents.Length==0||Morph.Tangents.Length==Length),"Morph stream lengths are invalid.");
                     foreach(var Between in Morph.InBetweens){Require(Between.Positions.Length==Length&&(Between.Normals.Length==0||Between.Normals.Length==Length)&&(Between.Tangents.Length==0||Between.Tangents.Length==Length),"Morph in-between stream lengths are invalid.");}

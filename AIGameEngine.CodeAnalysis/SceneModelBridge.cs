@@ -31,10 +31,16 @@ internal static class SceneModelBridge{
         }else{
             Root=null;
         }
+        string 選んだ値;
+        if(Scene.Namespace is null){
+            選んだ値=Scene.ClassName;
+        }else{
+            選んだ値=Scene.Namespace+"."+Scene.ClassName;
+        }
         return new SceneEmitModel(
             Scene.Namespace,
             Scene.ClassName,
-            Scene.Namespace is null?Scene.ClassName:Scene.Namespace+"."+Scene.ClassName,
+            選んだ値,
             Root,
             Root is{}Emitted?CountNodes(Emitted):0,
             Scene.StartupOrder.HasValue,

@@ -86,7 +86,12 @@ public sealed class VehicleMotor{
         var RawThrottle=Unit(Intent.Throttle);
         var RawBrake=Unit(Intent.Brake);
         var RawSteering=Signed(Intent.Steering);
-        var RawHandbrake=Intent.Handbrake?LogicalScalar.One:LogicalScalar.Zero;
+        LogicalScalar RawHandbrake;
+        if(Intent.Handbrake){
+            RawHandbrake=LogicalScalar.One;
+        }else{
+            RawHandbrake=LogicalScalar.Zero;
+        }
         if(Setup.ReverseAsBrake){
             if(RawBrake>VehicleChaos.KindaSmallNumber&&State.Gear>=0&&State.TargetGear>=0){SetGear(ref State,Tuning,-1,true);}else if(RawThrottle>VehicleChaos.KindaSmallNumber&&State.Gear<=0&&State.TargetGear<=0){SetGear(ref State,Tuning,1,true);}
         }else if(Setup.Transmission.Automatic&&RawThrottle>VehicleChaos.KindaSmallNumber&&State.Gear==0&&State.TargetGear==0){
@@ -220,14 +225,27 @@ public sealed class VehicleMotor{
         State.OnGround=OnGround>0;
         State.WheelsOnGround=OnGround;
         // UE の ApplyInput: エンジンへのアクセル(二乗)、ブレーキとエンジンブレーキとハンドブレーキのトルク。
-        var EngineThrottle=Tuning.HasEngine?Throttle*Throttle:LogicalScalar.Zero;
+        LogicalScalar EngineThrottle;
+        if(Tuning.HasEngine){
+            EngineThrottle=Throttle*Throttle;
+        }else{
+            EngineThrottle=LogicalScalar.Zero;
+        }
         State.EngineThrottle=EngineThrottle;
-        var EngineBrakingTorque=Tuning.HasEngine?State.EngineRpm*Setup.Engine.EngineBrakeEffect:LogicalScalar.Zero;
+        LogicalScalar EngineBrakingTorque;
+        if(Tuning.HasEngine){
+            EngineBrakingTorque=State.EngineRpm*Setup.Engine.EngineBrakeEffect;
+        }else{
+            EngineBrakingTorque=LogicalScalar.Zero;
+        }
         for(var Index=0;Index<Count;Index++){
             var Wheel=Tuning.Wheels[Index];
-            var EngineBrakingForce=Throttle<VehicleChaos.SmallNumber&&VehicleChaos.Abs(State.ForwardSpeed)>VehicleChaos.SmallNumber&&Tuning.EngineEnabled[Index]
-                ?EngineBrakingTorque
-                :LogicalScalar.Zero;
+            LogicalScalar EngineBrakingForce;
+            if(Throttle<VehicleChaos.SmallNumber&&VehicleChaos.Abs(State.ForwardSpeed)>VehicleChaos.SmallNumber&&Tuning.EngineEnabled[Index]){
+                EngineBrakingForce=EngineBrakingTorque;
+            }else{
+                EngineBrakingForce=LogicalScalar.Zero;
+            }
             if(Wheel.AffectedByBrake){
                 var BrakeTorque=Wheel.MaxBrakeTorque*Brake;
                 Wheels[Index].BrakeTorque=BrakeTorque+EngineBrakingForce;
@@ -243,7 +261,12 @@ public sealed class VehicleMotor{
             }
         }
         // UE の ApplyAerodynamics: 重心に、前後の空気抵抗と上下のダウンフォース(進む向きと逆の符号)。
-        var AirSign=State.ForwardSpeed<LogicalScalar.Zero?LogicalScalar.One:-LogicalScalar.One;
+        LogicalScalar AirSign;
+        if(State.ForwardSpeed<LogicalScalar.Zero){
+            AirSign=LogicalScalar.One;
+        }else{
+            AirSign=-LogicalScalar.One;
+        }
         var Common=VehicleChaos.AirDensity*State.ForwardSpeed*State.ForwardSpeed*AirSign;
         var Aerodynamic=Forward*(Tuning.DragConstant*Common)+Up*(Tuning.DownforceConstant*Common);
         if(!Aerodynamic.LengthSquared.IsZero){this.World.Commands.Force(Tick,Source,Sequence++,Body,Aerodynamic);}
@@ -309,7 +332,12 @@ public sealed class VehicleMotor{
             Wheels[Index].SteeringAngleDegrees=Tuning.WheelSteeringAngle(Index,SteeringInput);
         }
         // UE の ApplyWheelFrictionForces: 舵の向きのタイヤの力を、地面の法線と車の右から作る向きで、車輪の位置に加える。
-        var MassPerWheel=Count>0?Setup.Mass/LogicalScalar.FromInt64(Count):LogicalScalar.Zero;
+        LogicalScalar MassPerWheel;
+        if(Count>0){
+            MassPerWheel=Setup.Mass/LogicalScalar.FromInt64(Count);
+        }else{
+            MassPerWheel=LogicalScalar.Zero;
+        }
         for(var Index=0;Index<Count;Index++){
             var Wheel=Tuning.Wheels[Index];
             var Contact=Loads[Index]>VehicleChaos.SmallNumber;
@@ -362,7 +390,12 @@ public sealed class VehicleMotor{
         if(FreeRunning){
             var Torque=EngineThrottle*Tuning.EngineTorqueAt(State.EngineRpm);
             Omega+=Torque*DeltaSeconds/Engine.RevUpMoi;
-            var Fraction=MaximumOmega.IsZero?LogicalScalar.Zero:(Omega-VehicleChaos.Half*IdleOmega)/MaximumOmega;
+            LogicalScalar Fraction;
+            if(MaximumOmega.IsZero){
+                Fraction=LogicalScalar.Zero;
+            }else{
+                Fraction=(Omega-VehicleChaos.Half*IdleOmega)/MaximumOmega;
+            }
             Omega-=Engine.RevDownRate*Fraction*Fraction*DeltaSeconds;
         }else{
             var Target=VehicleChaos.Clamp(VehicleChaos.Abs(EngineRpmFromWheels),Engine.IdleRpm,Engine.MaxRpm)/VehicleChaos.RpmPerRadianPerSecond;
@@ -377,9 +410,21 @@ public sealed class VehicleMotor{
         var Transmission=Tuning.Setup.Transmission;
         if(Transmission.Automatic&&State.Gear==State.TargetGear&&AllowedToChangeGear){
             if(State.EngineRpm>=Transmission.ChangeUpRpm){
-                SetGear(ref State,Tuning,State.Gear>0?State.TargetGear+1:State.TargetGear-1,false);
+                int 選んだ値;
+                if(State.Gear>0){
+                    選んだ値=State.TargetGear+1;
+                }else{
+                    選んだ値=State.TargetGear-1;
+                }
+                SetGear(ref State,Tuning,選んだ値,false);
             }else if(State.EngineRpm<=Transmission.ChangeDownRpm&&Math.Abs(State.Gear)>1){
-                SetGear(ref State,Tuning,State.Gear>0?State.TargetGear-1:State.TargetGear+1,false);
+                int 選んだ値2;
+                if(State.Gear>0){
+                    選んだ値2=State.TargetGear-1;
+                }else{
+                    選んだ値2=State.TargetGear+1;
+                }
+                SetGear(ref State,Tuning,選んだ値2,false);
             }
         }
         if(State.Gear!=State.TargetGear){
@@ -433,7 +478,12 @@ public sealed class VehicleMotor{
         }else if(VehicleChaos.Abs(State.Omega)<Wheel.MaxWheelspinRotation){
             Excess=State.DriveTorque;
         }
-        var SlipOmega=Inertia.IsZero?LogicalScalar.Zero:VehicleChaos.Clamp(Excess/Inertia*DeltaSeconds,-Wheel.MaxWheelspinRotation,Wheel.MaxWheelspinRotation);
+        LogicalScalar SlipOmega;
+        if(Inertia.IsZero){
+            SlipOmega=LogicalScalar.Zero;
+        }else{
+            SlipOmega=VehicleChaos.Clamp(Excess/Inertia*DeltaSeconds,-Wheel.MaxWheelspinRotation,Wheel.MaxWheelspinRotation);
+        }
         if(Locked){
             State.Omega*=LockedSpinDecay;
         }else if(Contact){

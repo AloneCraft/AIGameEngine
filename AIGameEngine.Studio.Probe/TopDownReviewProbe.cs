@@ -107,9 +107,15 @@ internal sealed class TopDownReviewProbe(WorkspaceOptions Options,bool Live,stri
             ||Workspace.Read(Game,Code)!=OldCode||Workspace.Read(Game,Level)!=SavedLevel){
             throw new InvalidDataException("承認した移動速度、保存済みのレベル編集、または対象外の C# ファイルが一致しません。");
         }
-        Console.WriteLine(Live?"Studio の実 AI 応答と承認・保存を確認しました。":Captured!=null
-            ?"実 AI が保存した提案を Studio に読み込み、却下、選択承認、保存を確認しました。"
-            :"Studio で AI 差分の表示、却下、ファイル単位の承認を確認しました。");
+        string 選んだ値;
+        if(Live){
+            選んだ値="Studio の実 AI 応答と承認・保存を確認しました。";
+        }else if(Captured!=null){
+            選んだ値="実 AI が保存した提案を Studio に読み込み、却下、選択承認、保存を確認しました。";
+        }else{
+            選んだ値="Studio で AI 差分の表示、却下、ファイル単位の承認を確認しました。";
+        }
+        Console.WriteLine(選んだ値);
         Console.WriteLine("保存済みの床・Collider 編集を保持しました。 "+Workspace.GameDirectory(Game));
     }
     private static void CheckDiff(StackPanel Body){

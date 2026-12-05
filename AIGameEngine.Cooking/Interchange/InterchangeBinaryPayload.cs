@@ -32,7 +32,13 @@ internal static class InterchangeBinaryPayload{
         if(Type==typeof(float)){
             var Number=Value.GetSingle();
             if(!float.IsFinite(Number)){throw new InvalidDataException("IMP102: nonfinite scalar.");}
-            Writer.Write(Number==0f?0f:Number);return;
+            float 選んだ値;
+            if(Number==0f){
+                選んだ値=0f;
+            }else{
+                選んだ値=Number;
+            }
+            Writer.Write(選んだ値);return;
         }
         if(Type==typeof(int)){Writer.Write(Value.GetInt32());return;}
         if(Type==typeof(uint)){Writer.Write(Value.GetUInt32());return;}

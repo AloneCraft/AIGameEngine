@@ -9,18 +9,25 @@ public sealed partial class StudioPage{
         string Platform=>(Platform,false)
     };
     private async Task BuildForRun(string Name,string Target,bool Aot,bool LaunchAndroid,string?PublishDirectory=null){
-        var Result=LaunchAndroid
-            ?await this.Workspace.DeployAndroid(Name,this.Lifetime.Token,Aot,Vulkan:Target=="AndroidVulkan")
-            :PublishDirectory!=null
-                ?await this.Workspace.PublishBrowserPreview(Name,PublishDirectory,this.Lifetime.Token,Aot)
-                :await this.Workspace.Build(Name,this.Lifetime.Token,Target,Aot);
+        BuildResult Result;
+        if(LaunchAndroid){
+            Result=await this.Workspace.DeployAndroid(Name,this.Lifetime.Token,Aot,Vulkan:Target=="AndroidVulkan");
+        }else if(PublishDirectory!=null){
+            Result=await this.Workspace.PublishBrowserPreview(Name,PublishDirectory,this.Lifetime.Token,Aot);
+        }else{
+            Result=await this.Workspace.Build(Name,this.Lifetime.Token,Target,Aot);
+        }
         this.Inspector.Text=Result.Output;
         this.LogTab.IsChecked=true;
         this.Inspector.Visibility=Visibility.Visible;
         if(Result.ExitCode!=0){
-            throw new IOException(LaunchAndroid
-                ?"Android での実行に失敗しました。端末の接続と下部のビルドログを確認してください。"
-                :"ビルドに失敗しました。下部のビルドログを確認してください。");
+            string 選んだ値;
+            if(LaunchAndroid){
+                選んだ値="Android での実行に失敗しました。端末の接続と下部のビルドログを確認してください。";
+            }else{
+                選んだ値="ビルドに失敗しました。下部のビルドログを確認してください。";
+            }
+            throw new IOException(選んだ値);
         }
     }
     private async void RunGame(object Sender,RoutedEventArgs Args)=>await this.Run(Sender,Name=>{
@@ -38,7 +45,12 @@ public sealed partial class StudioPage{
             this.BrowserPreview=null;
             await Previous.DisposeAsync();
         }
-        var PublishDirectory=Target=="Browser"?Path.Combine(this.Workspace.GameDirectory(Name),".cge",Aot?"browser-preview-aot":"browser-preview"):null;
+        string?PublishDirectory;
+        if(Target=="Browser"){
+            PublishDirectory=Path.Combine(this.Workspace.GameDirectory(Name),".cge",Aot?"browser-preview-aot":"browser-preview");
+        }else{
+            PublishDirectory=null;
+        }
         await this.BuildForRun(Name,Target,Aot,Android,PublishDirectory);
         if(Target=="Browser"){
             var Root=Path.Combine(PublishDirectory!,"wwwroot");

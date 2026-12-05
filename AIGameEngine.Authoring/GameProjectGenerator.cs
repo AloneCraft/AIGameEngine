@@ -43,7 +43,13 @@ internal static class GameProjectGenerator{
     internal static string SafeIdentifier(string ProjectName){
         StringBuilder Builder=new();
         foreach(var Character in ProjectName??string.Empty){
-            Builder.Append(char.IsLetterOrDigit(Character)||Character=='_'?Character:'_');
+            char 選んだ値;
+            if(char.IsLetterOrDigit(Character)||Character=='_'){
+                選んだ値=Character;
+            }else{
+                選んだ値='_';
+            }
+            Builder.Append(選んだ値);
         }
         if(Builder.Length==0){
             return"Game";

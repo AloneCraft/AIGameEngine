@@ -43,7 +43,14 @@ public sealed class CoordinateConversionSpec{
         var Fine=LogicalScalar.FromSingle(MathF.ScaleB(1f,-LogicalScalar.FractionalBits));
         var Source=new Space<LogicalScalar>.Position(LogicalScalar.One,Fine,LogicalScalar.One+Fine);
         var Status=Space<LogicalScalar>.ConvertPosition<double,ProfileCoordinateEncoding,FloatingCoordinateEncoding<double>>(Source,out var Result);
-        Assert.Equal(LogicalScalar.FractionalBits>52?CoordinateConversionStatus.Rounded:CoordinateConversionStatus.Exact,Status);
+        CoordinateConversionStatus 選んだ値;
+        var 定数の条件1=LogicalScalar.FractionalBits>52;
+        if(定数の条件1){
+            選んだ値=CoordinateConversionStatus.Rounded;
+        }else{
+            選んだ値=CoordinateConversionStatus.Exact;
+        }
+        Assert.Equal(選んだ値,Status);
         Assert.Equal(Math.ScaleB(1,-LogicalScalar.FractionalBits),Result.U);
         Assert.Equal(1+Result.U,Result.F);
     }

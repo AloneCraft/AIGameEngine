@@ -172,8 +172,18 @@ public static partial class Physics<T>where T:unmanaged{
             }
         }
         var FirstIsLarger=TMath.Compare(First.Radius,Second.Radius)>=0;
-        var Large=FirstIsLarger?First.Radius:Second.Radius;
-        var Small=FirstIsLarger?Second.Radius:First.Radius;
+        T Large;
+        if(FirstIsLarger){
+            Large=First.Radius;
+        }else{
+            Large=Second.Radius;
+        }
+        T Small;
+        if(FirstIsLarger){
+            Small=Second.Radius;
+        }else{
+            Small=First.Radius;
+        }
         // 大きな半径との距離差を先に求め、小さな半径を加算時の丸めで失わない。
         if(!TMath.TrySubtract(Distance,Large,out var Gap)
             ||NeedsWideComparison<TMath>(Distance,Gap,Small)){
@@ -248,7 +258,12 @@ public static partial class Physics<T>where T:unmanaged{
         // 半径差の項を加えて接触点を求めるため、半径が中心間距離より大きい場合は平方根の小数部を増やす。
         var Guard=64+Math.Max(0,Radius.GetBitLength()-(Squared.GetBitLength()+1)/2);
         var ScaledRadius=Radius<<Guard;
-        var Root=Touching?ScaledRadius:WideBinaryInteger.SquareRoot(Squared,2*Guard);
+        WideBinaryInteger Root;
+        if(Touching){
+            Root=ScaledRadius;
+        }else{
+            Root=WideBinaryInteger.SquareRoot(Squared,2*Guard);
+        }
         if(!TryBinaryRatio<TMath>(Difference,ScaledRadius+Root,CommonExponent+Guard,out var Penetration)){return true;}
         if(!Touching&&TMath.Compare(Penetration,TMath.Zero)==0){
             Status=SphereContactStatus.InsufficientPrecision;return true;
@@ -284,8 +299,12 @@ public static partial class Physics<T>where T:unmanaged{
         where TMath:struct,IScalarMath<T>{
         if(Numerator.IsZero){Result=TMath.Zero;return true;}
         var Shift=60+Denominator.GetBitLength()-Numerator.GetBitLength();
-        var Quotient=Shift>=0?WideBinaryInteger.Divide(Numerator,Denominator,Shift)
-            :WideBinaryInteger.Divide(Numerator,Denominator<<-Shift,0);
+        WideBinaryInteger Quotient;
+        if(Shift>=0){
+            Quotient=WideBinaryInteger.Divide(Numerator,Denominator,Shift);
+        }else{
+            Quotient=WideBinaryInteger.Divide(Numerator,Denominator<<-Shift,0);
+        }
         return TMath.TryCreateFromBinaryParts(Quotient.ToInt64(),Exponent-Shift,out Result);
     }
     private static class FixedComparison<TMath>where TMath:struct,IScalarMath<T>{
@@ -331,7 +350,12 @@ public static partial class Physics<T>where T:unmanaged{
         var Ordering=Squared.CompareTo(RadiusSum*RadiusSum);
         if(Ordering>0){return SphereContactStatus.Separated;}
         var Touching=Ordering==0;
-        var Depth=Touching?default:RadiusSum-WideFixedInteger.SquareRoot(Squared,0);
+        WideFixedInteger Depth;
+        if(Touching){
+            Depth=default;
+        }else{
+            Depth=RadiusSum-WideFixedInteger.SquareRoot(Squared,0);
+        }
         if(!Touching&&Depth.IsZero){return SphereContactStatus.InsufficientPrecision;}
         if(!TMath.TryCreateFixedInteger(Depth,out var Penetration)){return SphereContactStatus.OutOfRange;}
         var RadiusDifference=FirstRadius-SecondRadius;
@@ -344,7 +368,12 @@ public static partial class Physics<T>where T:unmanaged{
         // 最大192ビットの半径を法線に掛けるので、法線に196ビットの小数部を確保する。
         const int GuardBits=196;
         // 二乗が厳密に一致した場合、中心距離は半径和。拡張した距離も丸めずに求められる。
-        var Root=Touching?RadiusSum<<GuardBits:WideFixedInteger.SquareRoot(Squared,2*GuardBits);
+        WideFixedInteger Root;
+        if(Touching){
+            Root=RadiusSum<<GuardBits;
+        }else{
+            Root=WideFixedInteger.SquareRoot(Squared,2*GuardBits);
+        }
         if(!TryWideContactAxis<TMath>(AR,R,RadiusDifference,Root,Fraction,GuardBits,out var PointR,out var NormalR)
             ||!TryWideContactAxis<TMath>(AU,U,RadiusDifference,Root,Fraction,GuardBits,out var PointU,out var NormalU)
             ||!TryWideContactAxis<TMath>(AF,F,RadiusDifference,Root,Fraction,GuardBits,out var PointF,out var NormalF)){

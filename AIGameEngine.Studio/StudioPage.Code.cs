@@ -103,7 +103,12 @@ public sealed partial class StudioPage{
             context=new{triggerKind=TriggerCharacter==null?1:2,triggerCharacter=TriggerCharacter}},Token);
         if(!this.Matches(C.Uri,C.Text)||this.Code.SelectionStart!=C.Cursor){return;}
         if(Response.ValueKind==JsonValueKind.Null){this.Present([]);return;}
-        var Items=Response.ValueKind==JsonValueKind.Array?Response:Response.GetProperty("items");
+        JsonElement Items;
+        if(Response.ValueKind==JsonValueKind.Array){
+            Items=Response;
+        }else{
+            Items=Response.GetProperty("items");
+        }
         int Start=C.Cursor;
         while(Start>0&&(char.IsLetterOrDigit(C.Text[Start-1])||C.Text[Start-1]=='_')){Start--;}
         var Prefix=C.Text[Start..C.Cursor];
@@ -113,7 +118,12 @@ public sealed partial class StudioPage{
                 var Item=I;
                 if(I.TryGetProperty("data",out _)){Item=await C.Server.Request("completionItem/resolve",I,this.Lifetime.Token);}
                 if(!this.Matches(C.Uri,C.Text)){return;}
-                var Replacement=Item.TryGetProperty("insertText",out var Insert)?Insert.GetString()!:I.GetProperty("label").GetString()!;
+                string Replacement;
+                if(Item.TryGetProperty("insertText",out var Insert)){
+                    Replacement=Insert.GetString()!;
+                }else{
+                    Replacement=I.GetProperty("label").GetString()!;
+                }
                 var Range=JsonSerializer.SerializeToElement(new{start=CSharpSession.Position(C.Text,Start),end=CSharpSession.Position(C.Text,C.Cursor)});
                 if(Item.TryGetProperty("textEdit",out var Edit)){
                     if(Edit.TryGetProperty("range",out var Standard)){
@@ -150,13 +160,31 @@ public sealed partial class StudioPage{
     private async Task Navigate(bool References){
         this.HideSuggestions();
         var C=await this.Context(this.Lifetime.Token);
-        var R=await C.Server.Request(References?"textDocument/references":"textDocument/definition",
+        string 選んだ値;
+        if(References){
+            選んだ値="textDocument/references";
+        }else{
+            選んだ値="textDocument/definition";
+        }
+        var R=await C.Server.Request(選んだ値,
             new{textDocument=new{uri=C.Uri},position=CSharpSession.Position(C.Text,C.Cursor),context=new{includeDeclaration=true}},this.Lifetime.Token);
         if(!this.Matches(C.Uri,C.Text)){return;}
         var Locations=R.ValueKind switch{JsonValueKind.Array=>R.EnumerateArray().ToArray(),JsonValueKind.Object=>[R],_=>[]};
         var Choices=Locations.Select(L=>{
-            var Uri=new Uri((L.TryGetProperty("uri",out var U)?U:L.GetProperty("targetUri")).GetString()!);
-            var Position=(L.TryGetProperty("range",out var Range)?Range:L.GetProperty("targetSelectionRange")).GetProperty("start");
+            JsonElement 選んだ値2;
+            if(L.TryGetProperty("uri",out var U)){
+                選んだ値2=U;
+            }else{
+                選んだ値2=L.GetProperty("targetUri");
+            }
+            var Uri=new Uri(選んだ値2.GetString()!);
+            JsonElement 選んだ値3;
+            if(L.TryGetProperty("range",out var Range)){
+                選んだ値3=Range;
+            }else{
+                選んだ値3=L.GetProperty("targetSelectionRange");
+            }
+            var Position=選んだ値3.GetProperty("start");
             return new Choice($"{Path.GetFileName(Uri.LocalPath)} · {Position.GetProperty("line").GetInt32()+1}",()=>this.OpenLocation(Uri,Position));
         }).ToArray();
         if(Choices.Length==1&&!References){await Choices[0].Pick();}else{this.Present(Choices);}
@@ -227,13 +255,19 @@ public sealed partial class StudioPage{
         var Range=new{start=CSharpSession.Position(C.Text,Start),end=CSharpSession.Position(C.Text,Start+Length)};
         var R=await C.Server.Request("textDocument/codeAction",new{textDocument=new{uri=C.Uri},range=Range,context=new{diagnostics=Local}},this.Lifetime.Token);
         if(!this.Matches(C.Uri,C.Text)){return;}
-        this.Present(R.ValueKind!=JsonValueKind.Array?[]:R.EnumerateArray().Where(A=>A.TryGetProperty("edit",out _)||A.TryGetProperty("data",out _)).Select(A=>
+        IEnumerable<Choice>選んだ値4;
+        if(R.ValueKind!=JsonValueKind.Array){
+            選んだ値4=[];
+        }else{
+            選んだ値4=R.EnumerateArray().Where(A=>A.TryGetProperty("edit",out _)||A.TryGetProperty("data",out _)).Select(A=>
             new Choice(A.GetProperty("title").GetString()!,async()=>{
                 var Action=A;
                 if(!Action.TryGetProperty("edit",out _)){Action=await C.Server.Request("codeAction/resolve",A,this.Lifetime.Token);}
                 if(!Action.TryGetProperty("edit",out var Edit)){throw new IOException("この修正には別のエディターコマンドが必要です。");}
                 if(this.Matches(C.Uri,C.Text)){await this.ApplyWorkspaceEdit(Edit,Before);}
-            })));
+            }));
+        }
+        this.Present(選んだ値4);
     });
     private async Task ApplyWorkspaceEdit(JsonElement Edit,Dictionary<string,Document>Before){
         if(Edit.ValueKind!=JsonValueKind.Object){this.Status.Text="変更箇所はありません。";return;}

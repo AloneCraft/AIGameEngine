@@ -20,7 +20,12 @@ public static class ImageOutputCompiler{
             var Snapshot=AssetAuthoringService.Execute(new(){RequestId=Request.RequestId,Command=AssetAuthoringCommand.Inspect,RepositoryRoot=Root,SourcePath=Source});
             if(!Snapshot.Success){throw new InvalidDataException(string.Join("; ",Snapshot.Diagnostics.Select(D=>D.Message)));}
             var Existing=Snapshot.State==AssetAuthoringState.Ready;
-            var Settings=Existing?ImageImportSettings.FromOptions(Snapshot.Options.ToDictionary(O=>O.Name,O=>O.Value)):ImageImportSettings.Initial(Source,Request.TargetUsage);
+            ImageImportSettings Settings;
+            if(Existing){
+                Settings=ImageImportSettings.FromOptions(Snapshot.Options.ToDictionary(O=>O.Name,O=>O.Value));
+            }else{
+                Settings=ImageImportSettings.Initial(Source,Request.TargetUsage);
+            }
             if(Request.ImageCommand is 2 or 6){Settings=Request.Settings??throw new ArgumentException("IMAGE_SETTINGS: settings required.");}
             if(Request.ImageCommand==5&&Request.TargetUsage is{}Usage&&!Settings.Outputs.Any(O=>O.Kind==ImageOutputKind.Texture&&O.Usage==Usage)){
                 var Output=ImageOutputSettings.For(Usage);var Key=Output.Key;var Suffix=2;
@@ -85,8 +90,20 @@ public static class ImageOutputCompiler{
                 Result[I]=Value;Result[I+1]=Value;Result[I+2]=Value;Result[I+3]=255;
             }
         }
-        var Chain=RenderTextureMipChain.Build(Width,Height,Result,Settings.IsSrgb?RenderTextureColorSpace.Srgb:RenderTextureColorSpace.Linear);
-        var Levels=Chain.Levels.Take(Settings.Mipmaps?Chain.Levels.Count:1).Select(Level=>new TextureMipData(Level.Width,Level.Height,Level.Pixels.ToArray())).ToArray();
+        RenderTextureColorSpace 選んだ値;
+        if(Settings.IsSrgb){
+            選んだ値=RenderTextureColorSpace.Srgb;
+        }else{
+            選んだ値=RenderTextureColorSpace.Linear;
+        }
+        var Chain=RenderTextureMipChain.Build(Width,Height,Result,選んだ値);
+        int 選んだ値2;
+        if(Settings.Mipmaps){
+            選んだ値2=Chain.Levels.Count;
+        }else{
+            選んだ値2=1;
+        }
+        var Levels=Chain.Levels.Take(選んだ値2).Select(Level=>new TextureMipData(Level.Width,Level.Height,Level.Pixels.ToArray())).ToArray();
         if(Settings.Usage==TextureUsage.Normal){foreach(var Level in Levels){for(var I=0;I<Level.Pixels.Length;I+=4){Normalize(Level.Pixels,I);}}}
         return new(Settings.IsSrgb,Levels);
     }
@@ -108,23 +125,47 @@ public static class ImageOutputCompiler{
         var Provenance=new ArtifactProvenance("cge.image/1-stb2.30.16",Path.GetRelativePath(Root,Source).Replace('\\','/'),Hash,ImageImportSettings.Importer,OptionsHash);
         var Outputs=new List<ImagePublishedOutput>();
         var ManifestPath=Path.Combine(Cache,Id+".json");
-        var Previous=File.Exists(ManifestPath)?JsonSerializer.Deserialize<ImageOutputManifest>(File.ReadAllBytes(ManifestPath)):null;
+        ImageOutputManifest?Previous;
+        if(File.Exists(ManifestPath)){
+            Previous=JsonSerializer.Deserialize<ImageOutputManifest>(File.ReadAllBytes(ManifestPath));
+        }else{
+            Previous=null;
+        }
         if(Previous is not null&&(Previous.Schema!="cge-image-outputs/1"||Previous.AssetId!=Id.ToString())){throw new InvalidDataException("IMAGE_CACHE: invalid previous manifest.");}
         foreach(var Output in Settings.Outputs){
-            var Profile=Output.Kind==ImageOutputKind.Image?new SortedDictionary<string,string>{{"kind","image"}}:new SortedDictionary<string,string>{
+            SortedDictionary<string,string>Profile;
+            if(Output.Kind==ImageOutputKind.Image){
+                Profile=new SortedDictionary<string,string>{{"kind","image"}};
+            }else{
+                Profile=new SortedDictionary<string,string>{
                 {"kind","texture"},{"usage",ImageOutputSettings.Token(Output.Usage)},{"flipGreen",Output.FlipGreen.ToString()},{"mipmaps",Output.Mipmaps.ToString()},
                 {"channel",Output.Channel},{"occlusion",Output.OcclusionChannel},{"roughness",Output.RoughnessChannel},{"metallic",Output.MetallicChannel},{"invertRoughness",Output.InvertRoughness.ToString()}};
+            }
             var ProfileHash=Hash256.Compute(JsonSerializer.SerializeToUtf8Bytes(Profile));
-            var Prior=Previous?.SourceHash==Hash.ToString()?Previous.Outputs.SingleOrDefault(P=>P.Key==Output.Key&&P.OptionsHash==ProfileHash.ToString()):null;
+            ImagePublishedOutput?Prior;
+            if(Previous?.SourceHash==Hash.ToString()){
+                Prior=Previous.Outputs.SingleOrDefault(P=>P.Key==Output.Key&&P.OptionsHash==ProfileHash.ToString());
+            }else{
+                Prior=null;
+            }
             if(Prior is not null){
                 var Envelope=Store.ReadAsync(Hash256.Parse(Prior.Address)).AsTask().GetAwaiter().GetResult();
                 if(ContentArtifactCodec.TryRead(Envelope.Span,out var Cached,out _)&&Cached is not null&&Cached.ContentHash.ToString()==Prior.ContentHash
                     &&Cached.Provenance.SourceUri==Provenance.SourceUri&&Cached.Provenance.ToolVersion==Provenance.ToolVersion){Outputs.Add(Prior);continue;}
             }
             var Key=new AssetKey(Id,Output.GetSubAssetId());
-            var Kind=Output.Kind==ImageOutputKind.Image?ContentArtifactKind.Image:ContentArtifactKind.Texture;
-            var Payload=Output.Kind==ImageOutputKind.Image?ImageArtifactCodec.WriteImage(new(Width,Height,Bytes[0]==137?"image/png":"image/jpeg",Bytes))
-                :ImageArtifactCodec.WriteTexture(BuildTexture(Width,Height,Pixels,Output));
+            ContentArtifactKind Kind;
+            if(Output.Kind==ImageOutputKind.Image){
+                Kind=ContentArtifactKind.Image;
+            }else{
+                Kind=ContentArtifactKind.Texture;
+            }
+            byte[]Payload;
+            if(Output.Kind==ImageOutputKind.Image){
+                Payload=ImageArtifactCodec.WriteImage(new(Width,Height,Bytes[0]==137?"image/png":"image/jpeg",Bytes));
+            }else{
+                Payload=ImageArtifactCodec.WriteTexture(BuildTexture(Width,Height,Pixels,Output));
+            }
             var Artifact=new ContentArtifact(Kind,Provenance with{OptionsHash=ProfileHash},null,Payload);
             var Published=Store.PublishAsync(Key,ContentArtifactCodec.Write(Artifact)).AsTask().GetAwaiter().GetResult();
             Outputs.Add(new(Output.Key,Output.Kind.ToString(),ImageOutputSettings.Token(Output.Usage),new AssetUri(Key).ToString(),Published.Reference.ContentHash.ToString(),Published.Address.ToString(),ProfileHash.ToString()));

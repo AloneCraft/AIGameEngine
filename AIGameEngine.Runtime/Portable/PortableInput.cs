@@ -24,10 +24,13 @@ internal sealed class PortableInput{
     private CursorPoint LatestPosition;
     internal void Resize(int Width,int Height)=>Volatile.Write(ref this.Aspect,Width>0&&Height>0?Width/(float)Height:0);
     internal void Point(float X,float Y,bool Inside,bool?Down=null){
-        var Event=Down is bool Pressed
-            ?CreateEvent(Pointer,new(InputDeviceKind.Mouse,"Left"),Pressed?InputEventKind.Pressed:InputEventKind.Released,
-                Pressed?InputValue.Pressed:InputValue.Zero)
-            :null;
+        InputEvent?Event;
+        if(Down is bool Pressed){
+            Event=CreateEvent(Pointer,new(InputDeviceKind.Mouse,"Left"),Pressed?InputEventKind.Pressed:InputEventKind.Released,
+                Pressed?InputValue.Pressed:InputValue.Zero);
+        }else{
+            Event=null;
+        }
         this.Pending.Enqueue((Event,new CursorPoint(X,Y,Inside)));
     }
     private InputEvent CreateEvent(InputDeviceId Device,InputControl Control,InputEventKind Kind,InputValue Value)=>

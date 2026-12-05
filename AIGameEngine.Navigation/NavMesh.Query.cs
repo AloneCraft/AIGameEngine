@@ -170,7 +170,12 @@ public sealed partial class NavMesh{
         var GoalX=this.ToSubUnits(Goal.R,this.Origin.R);
         var GoalZ=this.ToSubUnits(Goal.F,this.Origin.F);
         var GoalStep=this.ToSteps(Goal.U);
-        var GoalPolygon=this.Nearest(GoalX,GoalZ,GoalStep,this.ProjectionRadiusSubUnits,out var Located)?Located:-1;
+        int GoalPolygon;
+        if(this.Nearest(GoalX,GoalZ,GoalStep,this.ProjectionRadiusSubUnits,out var Located)){
+            GoalPolygon=Located;
+        }else{
+            GoalPolygon=-1;
+        }
         var Begin=this.Clamp(StartPolygon,StartX,StartZ);
         var Count=this.PolygonArray.Length;
         var Cost=new long[Count];
@@ -186,7 +191,12 @@ public sealed partial class NavMesh{
         Seen[StartPolygon]=true;
         PositionX[StartPolygon]=Begin.X;
         PositionZ[StartPolygon]=Begin.Z;
-        var GoalAim=GoalPolygon>=0?this.Clamp(GoalPolygon,GoalX,GoalZ):(X:GoalX,Z:GoalZ);
+        (long X,long Z)GoalAim;
+        if(GoalPolygon>=0){
+            GoalAim=this.Clamp(GoalPolygon,GoalX,GoalZ);
+        }else{
+            GoalAim=(X:GoalX,Z:GoalZ);
+        }
         Open.Push(Distance(Begin.X,Begin.Z,GoalAim.X,GoalAim.Z),StartPolygon);
         var Closest=StartPolygon;
         var ClosestDistance=long.MaxValue;
@@ -205,7 +215,12 @@ public sealed partial class NavMesh{
             }
             foreach(var PortalIndex in this.PortalsOfPolygon[Current]){
                 var Portal=this.PortalArray[PortalIndex];
-                var Other=Portal.PolygonA==Current?Portal.PolygonB:Portal.PolygonA;
+                int Other;
+                if(Portal.PolygonA==Current){
+                    Other=Portal.PolygonB;
+                }else{
+                    Other=Portal.PolygonA;
+                }
                 if(Closed[Other]){continue;}
                 // 境のうち、今の位置から目的地への最短の通り方に一番近い点を通るとして、その点までの費用を測る。目的地の多角形に入るときは、目的地までの残りも足す。
                 // (境の真ん中だと、大きな長方形どうしでは遠い側を回る経路を選んでしまう。)
@@ -234,8 +249,18 @@ public sealed partial class NavMesh{
                 Open.Push(NextCost+Heuristic,Other);
             }
         }
-        var End=Reached?GoalPolygon:Closest;
-        var EndPoint=Reached?GoalAim:this.Clamp(End,GoalX,GoalZ);
+        int End;
+        if(Reached){
+            End=GoalPolygon;
+        }else{
+            End=Closest;
+        }
+        (long X,long Z)EndPoint;
+        if(Reached){
+            EndPoint=GoalAim;
+        }else{
+            EndPoint=this.Clamp(End,GoalX,GoalZ);
+        }
         // 終わりから出発へ辿って、多角形の列(回廊)と、通る境を集める。
         List<int>Corridor=[];
         List<int>Gates=[];
@@ -255,16 +280,59 @@ public sealed partial class NavMesh{
     private static(long X,long Z)Crossing(NavPortal Portal,long Px,long Pz,long Gx,long Gz){
         var Vertical=Portal.X0==Portal.X1;
         // 境の線に垂直な軸を「縦」、沿う軸を「横」として同じ式で解く。
-        var Line=(Vertical?(long)Portal.X0:Portal.Z0)*SubUnits;
-        var From=Vertical?Px:Pz;
-        var FromAlong=Vertical?Pz:Px;
-        var To=Vertical?Gx:Gz;
-        var ToAlong=Vertical?Gz:Gx;
-        var Low=(Vertical?(long)Portal.Z0:Portal.X0)*SubUnits;
-        var High=(Vertical?(long)Portal.Z1:Portal.X1)*SubUnits;
+        long 選んだ値;
+        if(Vertical){
+            選んだ値=(long)Portal.X0;
+        }else{
+            選んだ値=Portal.Z0;
+        }
+        var Line=選んだ値*SubUnits;
+        long From;
+        if(Vertical){
+            From=Px;
+        }else{
+            From=Pz;
+        }
+        long FromAlong;
+        if(Vertical){
+            FromAlong=Pz;
+        }else{
+            FromAlong=Px;
+        }
+        long To;
+        if(Vertical){
+            To=Gx;
+        }else{
+            To=Gz;
+        }
+        long ToAlong;
+        if(Vertical){
+            ToAlong=Gz;
+        }else{
+            ToAlong=Gx;
+        }
+        long 選んだ値2;
+        if(Vertical){
+            選んだ値2=(long)Portal.Z0;
+        }else{
+            選んだ値2=Portal.X0;
+        }
+        var Low=選んだ値2*SubUnits;
+        long 選んだ値3;
+        if(Vertical){
+            選んだ値3=(long)Portal.Z1;
+        }else{
+            選んだ値3=Portal.X1;
+        }
+        var High=選んだ値3*SubUnits;
         var SideFrom=From-Line;
         var SideTo=To-Line;
-        var Mirrored=(SideFrom>=0&&SideTo>=0)||(SideFrom<=0&&SideTo<=0)?2*Line-To:To;
+        long Mirrored;
+        if((SideFrom>=0&&SideTo>=0)||(SideFrom<=0&&SideTo<=0)){
+            Mirrored=2*Line-To;
+        }else{
+            Mirrored=To;
+        }
         var Along=FromAlong;
         var Run=Mirrored-From;
         if(Run!=0){Along=FromAlong+(ToAlong-FromAlong)*(Line-From)/Run;}

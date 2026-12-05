@@ -42,7 +42,13 @@ public sealed partial class StudioPage{
             decimal Current(){
                 if(!decimal.TryParse(Read()?.ToString(),NumberStyles.Float,CultureInfo.InvariantCulture,out var Value)||
                     Value<Minimum||Value>Maximum||Whole&&Value!=decimal.Truncate(Value)){
-                    throw new InvalidDataException($"{Label} は {Minimum} から {Maximum} の{(Whole?"整数":"数値")}を入力してください。");
+                    string 選んだ値;
+                    if(Whole){
+                        選んだ値="整数";
+                    }else{
+                        選んだ値="数値";
+                    }
+                    throw new InvalidDataException($"{Label} は {Minimum} から {Maximum} の{選んだ値}を入力してください。");
                 }
                 return Value;
             }
@@ -65,7 +71,13 @@ public sealed partial class StudioPage{
         }else{
             PanelHeight=Math.Min(76,144/(1+Travel/2.2));
         }
-        double X=Right?18:122,Y=Height-PanelHeight-12;
+        double 選んだ値2;
+        if(Right){
+            選んだ値2=18;
+        }else{
+            選んだ値2=122;
+        }
+        double X=選んだ値2,Y=Height-PanelHeight-12;
         double Path;
         if(Right){
             Path=PanelWidth*Travel/2.6;
@@ -85,8 +97,20 @@ public sealed partial class StudioPage{
         void Sample(){
             double Tick=Scrub.Value,T=Tick/Duration;
             double Distance=Path*T*T*(3-2*T);
-            Canvas.SetLeft(Panel,X+(Right?Distance:0));
-            Canvas.SetTop(Panel,Y-(Right?0:Distance));
+            double 選んだ値3;
+            if(Right){
+                選んだ値3=Distance;
+            }else{
+                選んだ値3=0;
+            }
+            Canvas.SetLeft(Panel,X+選んだ値3);
+            double 選んだ値4;
+            if(Right){
+                選んだ値4=0;
+            }else{
+                選んだ値4=Distance;
+            }
+            Canvas.SetTop(Panel,Y-選んだ値4);
             var Open=Tick>0&&Tick*100>=(long)Passage*Duration;
             Status.Text=$"{Tick:0} / {Duration} ティック · {(Open?"通過可":"通過不可")}";
         }

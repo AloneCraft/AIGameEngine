@@ -75,10 +75,26 @@ internal static class FixedAngleMath<T>where T:struct,IFixedMathScalar<T>{
         Angle=default;
         if(X.IsZero&&Y.IsZero){return true;}
         if(X==T.MinValue||Y==T.MinValue){return false;}
-        var AbsoluteX=X<T.Zero?-X:X;
-        var AbsoluteY=Y<T.Zero?-Y:Y;
+        T AbsoluteX;
+        if(X<T.Zero){
+            AbsoluteX=-X;
+        }else{
+            AbsoluteX=X;
+        }
+        T AbsoluteY;
+        if(Y<T.Zero){
+            AbsoluteY=-Y;
+        }else{
+            AbsoluteY=Y;
+        }
         var Steep=AbsoluteY>AbsoluteX;
-        if(!T.TryDivide(Steep?AbsoluteX:AbsoluteY,Steep?AbsoluteY:AbsoluteX,out var Ratio)||!TryAtanUnit(Ratio,out var Base)){return false;}
+        T 選んだ値;
+        if(Steep){
+            選んだ値=AbsoluteX;
+        }else{
+            選んだ値=AbsoluteY;
+        }
+        if(!T.TryDivide(選んだ値,Steep?AbsoluteY:AbsoluteX,out var Ratio)||!TryAtanUnit(Ratio,out var Base)){return false;}
         if(Steep){Base=HalfPi-Base;}
         if(X<T.Zero){Base=Pi-Base;}
         if(Y<T.Zero){
@@ -109,7 +125,13 @@ internal static class FixedAngleMath<T>where T:struct,IFixedMathScalar<T>{
     /// <summary>k = 0 … 16 に対する (-1)^k / (2k + 1)。</summary>
     private static readonly T[]AtanSeries=BuildAtanSeries();
     private static T[]BuildAtanSeries(){
-        var Terms=new T[T.FractionalPrecision<=64?17:(T.FractionalPrecision+15)/4];
+        int 選んだ値2;
+        if(T.FractionalPrecision<=64){
+            選んだ値2=17;
+        }else{
+            選んだ値2=(T.FractionalPrecision+15)/4;
+        }
+        var Terms=new T[選んだ値2];
         for(var Index=0;Index<Terms.Length;Index++){
             var Term=Reciprocal(2*Index+1);
             if(Index%2==0){

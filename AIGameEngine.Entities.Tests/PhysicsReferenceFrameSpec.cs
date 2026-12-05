@@ -93,8 +93,18 @@ public sealed class PhysicsReferenceFrameSpec{
     }
     [Theory][InlineData(false)][InlineData(true)]public void CrossFrameFrictionRetainsAngularMomentumBelowTheSpinQuantum(bool LargeBodyFirst){
         var Graph=new ReferenceFrameGraph(ReferenceFrameId.Root);
-        var ShotFrame=LargeBodyFirst?Target:Source;
-        var LargeFrame=LargeBodyFirst?Source:Target;
+        ReferenceFrameId ShotFrame;
+        if(LargeBodyFirst){
+            ShotFrame=Target;
+        }else{
+            ShotFrame=Source;
+        }
+        ReferenceFrameId LargeFrame;
+        if(LargeBodyFirst){
+            LargeFrame=Source;
+        }else{
+            LargeFrame=Target;
+        }
         Graph.Add(ShotFrame,ReferenceFrameId.Root,FramePose.Identity);
         Graph.Add(LargeFrame,ReferenceFrameId.Root,FramePose.Identity with{Rotation=HalfTurn});
         Assert.True(Graph.TryCommit(1,out var Frames,out var Error),Error.Message);
@@ -140,16 +150,38 @@ public sealed class PhysicsReferenceFrameSpec{
     [Theory][InlineData(false,true,false)][InlineData(true,true,false)][InlineData(false,false,false)][InlineData(false,true,true)][InlineData(true,true,true)][InlineData(false,false,true)]public void CrossFrameSphereCcdUsesTheOffsetColliderArc(bool BallSecond,bool ExpectHit,bool FrameTurns){
         var Graph=new ReferenceFrameGraph(ReferenceFrameId.Root);
         Graph.Add(Parent,ReferenceFrameId.Root,FramePose.Identity with{Position=new(1_000_000_000,0,0)});
-        var BallFrame=BallSecond?Target:Source;
-        var OtherFrame=BallSecond?Source:Target;
+        ReferenceFrameId BallFrame;
+        if(BallSecond){
+            BallFrame=Target;
+        }else{
+            BallFrame=Source;
+        }
+        ReferenceFrameId OtherFrame;
+        if(BallSecond){
+            OtherFrame=Source;
+        }else{
+            OtherFrame=Target;
+        }
         Graph.Add(BallFrame,Parent,FramePose.Identity);
         Graph.Add(OtherFrame,Parent,FramePose.Identity with{Rotation=HalfTurn});
-        var TargetPosition=new Logical.Vector3(0,ExpectHit?2:-2,0);
+        LogicalScalar 選んだ値;
+        if(ExpectHit){
+            選んだ値=2;
+        }else{
+            選んだ値=-2;
+        }
+        var TargetPosition=new Logical.Vector3(0,選んだ値,0);
         if(FrameTurns){
             Assert.True(LogicalQuaternion.TryCreateAxisAngle(Logical.Vector3.UnitF,LogicalScalar.FromRatio(1_570_796,1_000_000),out var End));
             Graph.SetPose(BallFrame,FramePose.Identity with{Rotation=End},new FrameMotion(default,new(0,0,402)));
             var Diagonal=LogicalScalar.FromRatio(1414,1000);
-            TargetPosition=new(Diagonal,Diagonal,ExpectHit?0:4);
+            LogicalScalar 選んだ値2;
+            if(ExpectHit){
+                選んだ値2=0;
+            }else{
+                選んだ値2=4;
+            }
+            TargetPosition=new(Diagonal,Diagonal,選んだ値2);
         }
         Assert.True(Graph.TryCommit(1,out var Frames,out var Error),Error.Message);
         using var Registry=new PhysicsDomainRegistry(Frames.Contains);
@@ -236,9 +268,25 @@ public sealed class PhysicsReferenceFrameSpec{
         var Graph=new ReferenceFrameGraph(ReferenceFrameId.Root);
         var Outer=ReferenceFrameId.Parse("00000000-0000-5000-8000-000000000005");
         Graph.Add(Outer,ReferenceFrameId.Root,FramePose.Identity with{Position=new(Origin,0,0)});
-        Graph.Add(Parent,Outer,FramePose.Identity with{Position=new(Overflow?2:0,0,0)});
-        var BallFrame=PlanetFirst?Target:Source;
-        var PlanetFrame=PlanetFirst?Source:Target;
+        LogicalScalar 選んだ値3;
+        if(Overflow){
+            選んだ値3=2;
+        }else{
+            選んだ値3=0;
+        }
+        Graph.Add(Parent,Outer,FramePose.Identity with{Position=new(選んだ値3,0,0)});
+        ReferenceFrameId BallFrame;
+        if(PlanetFirst){
+            BallFrame=Target;
+        }else{
+            BallFrame=Source;
+        }
+        ReferenceFrameId PlanetFrame;
+        if(PlanetFirst){
+            PlanetFrame=Source;
+        }else{
+            PlanetFrame=Target;
+        }
         Graph.Add(BallFrame,Parent,FramePose.Identity);
         Graph.Add(PlanetFrame,Parent,FramePose.Identity with{Rotation=HalfTurn});
         Assert.True(Graph.TryCommit(1,out var Frames,out var Error),Error.Message);
@@ -286,10 +334,34 @@ public sealed class PhysicsReferenceFrameSpec{
         var Sample=Assert.Single(Registry.RecordedCrossFrameSphereImpacts!);
         Assert.Equal(1UL,Sample.Tick);
         Assert.True(Sample.Seconds>LogicalScalar.Zero&&Sample.Seconds<LogicalScalar.FromRatio(1,256));
-        Assert.Equal(PlanetFirst?PlanetFrame:BallFrame,Sample.FirstFrame);
-        Assert.Equal(PlanetFirst?BallFrame:PlanetFrame,Sample.SecondFrame);
-        Assert.Equal(PlanetFirst?Planet:Ball,Sample.Contact.Pair.First.Entity);
-        Assert.Equal(PlanetFirst?Ball:Planet,Sample.Contact.Pair.Second.Entity);
+        ReferenceFrameId 選んだ値4;
+        if(PlanetFirst){
+            選んだ値4=PlanetFrame;
+        }else{
+            選んだ値4=BallFrame;
+        }
+        Assert.Equal(選んだ値4,Sample.FirstFrame);
+        ReferenceFrameId 選んだ値5;
+        if(PlanetFirst){
+            選んだ値5=BallFrame;
+        }else{
+            選んだ値5=PlanetFrame;
+        }
+        Assert.Equal(選んだ値5,Sample.SecondFrame);
+        Entity 選んだ値6;
+        if(PlanetFirst){
+            選んだ値6=Planet;
+        }else{
+            選んだ値6=Ball;
+        }
+        Assert.Equal(選んだ値6,Sample.Contact.Pair.First.Entity);
+        Entity 選んだ値7;
+        if(PlanetFirst){
+            選んだ値7=Ball;
+        }else{
+            選んだ値7=Planet;
+        }
+        Assert.Equal(選んだ値7,Sample.Contact.Pair.Second.Entity);
         Assert.True(Sample.Penetration is{}Depth&&Depth>=LogicalScalar.Zero&&Depth<=LogicalScalar.FromRatio(1,1000));
         Assert.True(Sample.NormalImpulse>LogicalScalar.Zero);
         return(BallAfter,PlanetAfter,Sample.Seconds,Sample.NormalImpulse);
@@ -344,7 +416,13 @@ public sealed class PhysicsReferenceFrameSpec{
         Registry.ConfigureCrossFrameContacts(()=>Frames,1);
         Registry.BeginSynchronization();
         var Material=new PhysicsMaterial{Restitution=1,Friction=0};
-        var Shape=new Collider{Shape=Round?ColliderShape.Sphere:ColliderShape.Box,Radius=1,HalfExtents=new(1,1,1),Material=Material};
+        ColliderShape 選んだ値8;
+        if(Round){
+            選んだ値8=ColliderShape.Sphere;
+        }else{
+            選んだ値8=ColliderShape.Box;
+        }
+        var Shape=new Collider{Shape=選んだ値8,Radius=1,HalfExtents=new(1,1,1),Material=Material};
         if(Motion==3){Shape.Center=new(4,0,0);}
         var Surface=new Entity(2,1);
         Logical.Vector3 SurfacePosition;
@@ -353,7 +431,13 @@ public sealed class PhysicsReferenceFrameSpec{
         }else{
             SurfacePosition=default;
         }
-        var SurfaceVelocity=new PhysicsVelocity{Linear=Kinematic&&Motion==0?new(3,0,0):default};
+        Logical128.Vector3 選んだ値9;
+        if(Kinematic&&Motion==0){
+            選んだ値9=new(3,0,0);
+        }else{
+            選んだ値9=default;
+        }
+        var SurfaceVelocity=new PhysicsVelocity{Linear=選んだ値9};
         RigidBody?SurfaceBody;
         if(Kinematic){
             SurfaceBody=new RigidBody{Mass=1,MotionType=PhysicsMotionType.Kinematic};
@@ -393,8 +477,24 @@ public sealed class PhysicsReferenceFrameSpec{
             AssertNear(0,State.Velocity.Linear.F,Epsilon);
             return;
         }
-        AssertNear(Motion==0?-1024+2*SurfaceVelocity.Linear.R:Motion==1?2048:-8448,State.Velocity.Linear.R,LogicalScalar.FromRatio(1,10));
-        AssertNear(Motion==0?SurfaceVelocity.Linear.R*LogicalScalar.FromRatio(3,512):Motion==1?4:LogicalScalar.FromRatio(-33,2),
+        LogicalScalar 選んだ値10;
+        if(Motion==0){
+            選んだ値10=-1024+2*SurfaceVelocity.Linear.R;
+        }else if(Motion==1){
+            選んだ値10=2048;
+        }else{
+            選んだ値10=-8448;
+        }
+        AssertNear(選んだ値10,State.Velocity.Linear.R,LogicalScalar.FromRatio(1,10));
+        LogicalScalar 選んだ値11;
+        if(Motion==0){
+            選んだ値11=SurfaceVelocity.Linear.R*LogicalScalar.FromRatio(3,512);
+        }else if(Motion==1){
+            選んだ値11=4;
+        }else{
+            選んだ値11=LogicalScalar.FromRatio(-33,2);
+        }
+        AssertNear(選んだ値11,
             State.Position.R,LogicalScalar.FromRatio(1,1000));
         static void AssertNear(LogicalScalar Expected,LogicalScalar Actual,LogicalScalar Epsilon)=>
             Assert.True(Actual>=Expected-Epsilon&&Actual<=Expected+Epsilon,$"Expected {Expected}, actual {Actual}");
@@ -447,7 +547,12 @@ public sealed class PhysicsReferenceFrameSpec{
         Graph.Add(Target,Root,FramePose.Identity);
         Assert.True(Graph.TryCommit(1,out var Frames,out var Error),Error.Message);
         using var Registry=new PhysicsDomainRegistry(Frames.Contains);
-        var SurfaceFrame=SeparateFrames?Target:Root;
+        ReferenceFrameId SurfaceFrame;
+        if(SeparateFrames){
+            SurfaceFrame=Target;
+        }else{
+            SurfaceFrame=Root;
+        }
         Registry.ConfigureFrameSubsteps(SurfaceFrame,Substeps);
         Registry.ConfigureCrossFrameContacts(()=>Frames,1);
         Registry.BeginSynchronization();
@@ -496,7 +601,12 @@ public sealed class PhysicsReferenceFrameSpec{
         var Ball=new Entity(1,1);
         var Box=new Entity(2,1);
         var Radius=LogicalScalar.FromRatio(1,4);
-        var Height=Hit?2:-2;
+        int Height;
+        if(Hit){
+            Height=2;
+        }else{
+            Height=-2;
+        }
         var Material=new PhysicsMaterial{Restitution=1,Friction=0};
         var Spin=new Logical.Vector3(0,0,LogicalScalar.ParseInvariant("804.2477193189871"));
         Assert.Equal(PhysicsUpdateStatus.Success,World.Upsert(new(Ball,1,
@@ -548,7 +658,13 @@ public sealed class PhysicsReferenceFrameSpec{
         Registry.Step(1,256,true);
         Assert.True(Registry.World(Root).TryGetBodyState(Ball,out var Shot));
         var Epsilon=LogicalScalar.FromRatio(1,100_000);
-        AssertNear(LocalSphere?-1024:-1408,Shot.Velocity.Linear.R);
+        LogicalScalar 選んだ値12;
+        if(LocalSphere){
+            選んだ値12=-1024;
+        }else{
+            選んだ値12=-1408;
+        }
+        AssertNear(選んだ値12,Shot.Velocity.Linear.R);
         AssertNear(LogicalScalar.FromRatio(5,2)-(LocalSphere?3:6)*PhysicsNarrowPhase.TriangleHalfThickness,Shot.Position.R);
         if(LocalSphere){
             Assert.True(Registry.World(Root).TryGetBodyState(new Entity(2,1),out var Other));
@@ -571,7 +687,12 @@ public sealed class PhysicsReferenceFrameSpec{
         var Shared=ReferenceFrameId.Parse("00000000-0000-5000-8000-000000000102");
         var Moving=ReferenceFrameId.Parse("00000000-0000-5000-8000-000000000103");
         var Graph=new ReferenceFrameGraph(Root);
-        var Common=Wide?LogicalScalar.MaxValue-LogicalScalar.MaxValue/4:0;
+        LogicalScalar Common;
+        if(Wide){
+            Common=LogicalScalar.MaxValue-LogicalScalar.MaxValue/4;
+        }else{
+            Common=0;
+        }
         Graph.Add(Outer,Root,FramePose.Identity);
         Graph.Add(Shared,Outer,FramePose.Identity);
         Graph.SetPose(Outer,FramePose.Identity,new(new(Common,0,0),default),new(new(0,Common,0),default));
@@ -682,9 +803,21 @@ public sealed class PhysicsReferenceFrameSpec{
         var Quarter=LogicalScalar.FromRatio(1,4);
         var SourceOffset=LogicalScalar.MaxValue-3*Quarter;
         var TargetOffset=LogicalScalar.MaxValue-Quarter;
-        Graph.SetPose(Source,FramePose.Identity with{Position=new(PositionOverflows?SourceOffset:0,0,0)},
+        LogicalScalar 選んだ値13;
+        if(PositionOverflows){
+            選んだ値13=SourceOffset;
+        }else{
+            選んだ値13=0;
+        }
+        Graph.SetPose(Source,FramePose.Identity with{Position=new(選んだ値13,0,0)},
             new FrameMotion(new(PositionOverflows?3:SourceOffset,0,0),default));
-        Graph.SetPose(Target,FramePose.Identity with{Position=new(PositionOverflows?TargetOffset:0,0,0)},
+        LogicalScalar 選んだ値14;
+        if(PositionOverflows){
+            選んだ値14=TargetOffset;
+        }else{
+            選んだ値14=0;
+        }
+        Graph.SetPose(Target,FramePose.Identity with{Position=new(選んだ値14,0,0)},
             new FrameMotion(new(PositionOverflows?5:TargetOffset,0,0),default));
         Assert.True(Graph.TryCommit(1,out var Frames,out var FrameError),FrameError.Message);
         var Fraction=LogicalScalar.FromRatio(7,8);
@@ -692,8 +825,20 @@ public sealed class PhysicsReferenceFrameSpec{
             new PhysicsVelocity{Linear=new(Fraction,-1,2),Angular=new(0,1,0)},false,0);
         Assert.False(Body.TryExpressInMovingFrame(Frames,Source,Root,out _));
         Assert.True(Body.TryExpressInMovingFrame(Frames,Source,Target,out var Converted));
-        Assert.Equal(new Logical.Vector3(PositionOverflows?Fraction-2*Quarter:Fraction,2,-3),Converted.Position);
-        Assert.Equal(new Logical.Vector3(Fraction-(PositionOverflows?2:2*Quarter),-1,2),Converted.Velocity.Linear);
+        LogicalScalar 選んだ値15;
+        if(PositionOverflows){
+            選んだ値15=Fraction-2*Quarter;
+        }else{
+            選んだ値15=Fraction;
+        }
+        Assert.Equal(new Logical.Vector3(選んだ値15,2,-3),Converted.Position);
+        LogicalScalar 選んだ値16;
+        if(PositionOverflows){
+            選んだ値16=2;
+        }else{
+            選んだ値16=2*Quarter;
+        }
+        Assert.Equal(new Logical.Vector3(Fraction-選んだ値16,-1,2),Converted.Velocity.Linear);
         Assert.Equal(Body.Velocity.Angular,Converted.Velocity.Angular);
         Assert.True(Converted.TryExpressInMovingFrame(Frames,Target,Source,out var RoundTrip));
         Assert.Equal(Body,RoundTrip);
@@ -714,7 +859,12 @@ public sealed class PhysicsReferenceFrameSpec{
     [Theory][InlineData(false)][InlineData(true)]public void RotatingSiblingFramesPreserveRepresentableRigidMotionBeyondParentBounds(bool RotateAllAxes){
         var Quarter=LogicalScalar.FromRatio(1,4);
         var Half=2*Quarter;
-        var Orientation=RotateAllAxes?new LogicalQuaternion(Half,Half,Half,Half):HalfTurn;
+        LogicalQuaternion Orientation;
+        if(RotateAllAxes){
+            Orientation=new LogicalQuaternion(Half,Half,Half,Half);
+        }else{
+            Orientation=HalfTurn;
+        }
         var Local=new Logical.Vector3(-LogicalScalar.FromRatio(7,8),2,3);
         var Motion=new FrameMotion(new(Local.R,-1,2),new(0,1,0));
         var Near=FramesAt(default);
@@ -792,7 +942,14 @@ public sealed class PhysicsReferenceFrameSpec{
         var Graph=new ReferenceFrameGraph(ReferenceFrameId.Root);
         Graph.Add(Source,ReferenceFrameId.Root,FramePose.Identity);
         // 64 ビットでも位置は表現でき、木の面積だけが範囲を超える距離を選ぶ。
-        var Distance=1L<<(LogicalScalar.TotalBits==64?28:50);
+        int 選んだ値17;
+        var 定数の条件2=LogicalScalar.TotalBits==64;
+        if(定数の条件2){
+            選んだ値17=28;
+        }else{
+            選んだ値17=50;
+        }
+        var Distance=1L<<選んだ値17;
         Graph.Add(Target,ReferenceFrameId.Root,FramePose.Identity with{Position=new(Distance,Distance,0)});
         Assert.True(Graph.TryCommit(1,out var Frames,out var FrameError),FrameError.Message);
         var SourceWorld=new DeterministicPhysicsWorld();
@@ -895,7 +1052,14 @@ public sealed class PhysicsReferenceFrameSpec{
     }
     private static ReferenceFrameSnapshot CreateFrames(Logical.Vector3 TargetScale){
         var Graph=new ReferenceFrameGraph(ReferenceFrameId.Root);
-        var Distance=1L<<(LogicalScalar.TotalBits==64?29:60);
+        int 選んだ値18;
+        var 定数の条件1=LogicalScalar.TotalBits==64;
+        if(定数の条件1){
+            選んだ値18=29;
+        }else{
+            選んだ値18=60;
+        }
+        var Distance=1L<<選んだ値18;
         Graph.Add(Parent,ReferenceFrameId.Root,FramePose.Identity with{Position=new(Distance,0,0)});
         Graph.Add(Source,Parent,FramePose.Identity with{Position=new(3,0,0)});
         Graph.Add(Target,Parent,new FramePose(new(7,0,0),HalfTurn,TargetScale));
@@ -914,8 +1078,18 @@ public sealed class PhysicsReferenceFrameSpec{
             Registry.ConfigureContactWorkers(Workers);
             Registry.ConfigureCrossFrameContacts(()=>Frames);
             Registry.BeginSynchronization();
-            var FloorFrame=FloorInRoot?Root:Target;
-            var BallFrame=FloorInRoot?Target:Root;
+            ReferenceFrameId FloorFrame;
+            if(FloorInRoot){
+                FloorFrame=Root;
+            }else{
+                FloorFrame=Target;
+            }
+            ReferenceFrameId BallFrame;
+            if(FloorInRoot){
+                BallFrame=Target;
+            }else{
+                BallFrame=Root;
+            }
             var Floor=new Entity(1,1);
             var First=new Entity(2,1);
             var Second=new Entity(3,1);
@@ -925,8 +1099,19 @@ public sealed class PhysicsReferenceFrameSpec{
                 FloorDomain.MutableWorld.Shapes.Add(PhysicsShapeAsset.CreateStaticTriangleMesh(MeshId,
                     [new(-8,0,-4),new(-8,0,4),new(8,0,4),new(8,0,-4)],[0,1,2,0,2,3]));
             }
-            var FloorPosition=Shape==ColliderShape.Box?new Logical.Vector3(0,LogicalScalar.FromRatio(-1,2),0):default;
-            var FloorVelocity=new PhysicsVelocity{Linear=Kinematic?Logical.Vector3.UnitU:default};
+            Logical128.Vector3 FloorPosition;
+            if(Shape==ColliderShape.Box){
+                FloorPosition=new Logical.Vector3(0,LogicalScalar.FromRatio(-1,2),0);
+            }else{
+                FloorPosition=default;
+            }
+            Logical128.Vector3 選んだ値19;
+            if(Kinematic){
+                選んだ値19=Logical.Vector3.UnitU;
+            }else{
+                選んだ値19=default;
+            }
+            var FloorVelocity=new PhysicsVelocity{Linear=選んだ値19};
             RigidBody?FloorBody;
             if(Kinematic){
                 FloorBody=new RigidBody{Mass=1,MotionType=PhysicsMotionType.Kinematic};
@@ -939,8 +1124,18 @@ public sealed class PhysicsReferenceFrameSpec{
             },FloorBody,FloorPosition,LogicalQuaternion.Identity,FloorVelocity));
             var Sphere=new Collider{Shape=ColliderShape.Sphere,Radius=1};
             var Moving=new RigidBody{Mass=1,GravityFactor=0,AllowSleep=false,Ccd=PhysicsCcdMode.Discrete};
-            var CenterInBallFrame=FloorInRoot?-2:2;
-            var Height=Shape==ColliderShape.Sphere?4:1;
+            int CenterInBallFrame;
+            if(FloorInRoot){
+                CenterInBallFrame=-2;
+            }else{
+                CenterInBallFrame=2;
+            }
+            int Height;
+            if(Shape==ColliderShape.Sphere){
+                Height=4;
+            }else{
+                Height=1;
+            }
             Logical.Vector3 FirstVelocity;
             if(Shape==ColliderShape.Sphere){
                 FirstVelocity=new(3,-4,0);

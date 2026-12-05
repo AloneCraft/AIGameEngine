@@ -42,7 +42,13 @@ public sealed partial class StudioPage{
                     if(ImpactDefaults.ContainsKey(Key)&&!JsonNode.DeepEquals(Updated,Initial)&&
                         (!decimal.TryParse(Updated?.ToString(),NumberStyles.Float,CultureInfo.InvariantCulture,out var Number)||
                             (Key is"MinimumImpulse"or"Density"?Number<=0:Number<0||Number>1))){
-                        throw new InvalidDataException(Label+(Key is"MinimumImpulse"or"Density"?" に正の値を入力してください。":" に0から1の値を入力してください。"));
+                        string 選んだ値;
+                        if(Key is"MinimumImpulse"or"Density"){
+                            選んだ値=" に正の値を入力してください。";
+                        }else{
+                            選んだ値=" に0から1の値を入力してください。";
+                        }
+                        throw new InvalidDataException(Label+選んだ値);
                     }
                     if(Original is null&&JsonNode.DeepEquals(Updated,Initial)){
                         return null;
@@ -55,7 +61,12 @@ public sealed partial class StudioPage{
         }
         if(Type is ComponentForms.MetaballSurfaceType or ComponentForms.MetaballEmitterType){
             var Surface=Type==ComponentForms.MetaballSurfaceType;
-            var BallDefaults=Surface?new JsonObject{["Threshold"]=.3f,["Resolution"]=28}:new JsonObject{["Radius"]=1,["Strength"]=1};
+            JsonObject BallDefaults;
+            if(Surface){
+                BallDefaults=new JsonObject{["Threshold"]=.3f,["Resolution"]=28};
+            }else{
+                BallDefaults=new JsonObject{["Radius"]=1,["Strength"]=1};
+            }
             foreach(var Key in BallDefaults.Select(Pair=>Pair.Key).Concat(Members.Select(Pair=>Pair.Key)).Distinct(StringComparer.Ordinal)){
                 var Original=Members[Key];
                 var Initial=Original??BallDefaults[Key];

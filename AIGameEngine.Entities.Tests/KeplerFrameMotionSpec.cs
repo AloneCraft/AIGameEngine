@@ -13,7 +13,14 @@ public sealed class KeplerFrameMotionSpec(ITestOutputHelper Output){
         Graph.Add(Orbit,Root,FramePose.Identity);
         Graph.Add(Tile,Orbit,FramePose.Identity with{Position=new(6_371_000,0,0)});
         Assert.True(Graph.TryCommit(1,out _,out var Error),Error.Message);
-        var Axis=LogicalScalar.FromInt64(LogicalScalar.TotalBits==64?100_000_000:149_597_870_700);
+        long 選んだ値;
+        var 定数の条件1=LogicalScalar.TotalBits==64;
+        if(定数の条件1){
+            選んだ値=100_000_000;
+        }else{
+            選んだ値=149_597_870_700;
+        }
+        var Axis=LogicalScalar.FromInt64(選んだ値);
         var Provider=new KeplerFramePoseProvider(Orbit,new(Axis,0,0,0,0,0,
             LogicalScalar.ParseInvariant("0.00000000332"),2));
         const int Rate=60;

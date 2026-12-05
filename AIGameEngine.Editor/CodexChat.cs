@@ -12,7 +12,13 @@ internal sealed class CodexChat{
         var Args=new List<string>{Mcp,"--engine",Options.Engine,"--games",Options.Games};
         if(Options.Assets!=null){Args.AddRange(["--assets",Options.Assets]);}
         var Executable=Environment.GetEnvironmentVariable("AIGE_CODEX_EXECUTABLE");
-        var Info=new ProcessStartInfo(string.IsNullOrWhiteSpace(Executable)?OperatingSystem.IsWindows()?"codex.exe":"codex":Executable){
+        string 選んだ値;
+        if(string.IsNullOrWhiteSpace(Executable)){
+            選んだ値=OperatingSystem.IsWindows()?"codex.exe":"codex";
+        }else{
+            選んだ値=Executable;
+        }
+        var Info=new ProcessStartInfo(選んだ値){
             WorkingDirectory=Path.Combine(Options.Games,Game),UseShellExecute=false,CreateNoWindow=true,
             RedirectStandardInput=true,RedirectStandardOutput=true,RedirectStandardError=true,
             StandardInputEncoding=new UTF8Encoding(false),StandardOutputEncoding=Encoding.UTF8,StandardErrorEncoding=Encoding.UTF8
@@ -30,9 +36,12 @@ internal sealed class CodexChat{
         var Errors=Child.StandardError.ReadToEndAsync();
         var Response=new StringBuilder();
         try{
-            var Instructions=ReviewOnly
-                ?"現在のゲームは変更レビュー用の作業コピーです。AIGameEngine の MCP ツールで調査と編集を行い、保存した変更を読み直して確認してください。ビルドとプレイテストは依頼に含まれる場合に実行してください。"
-                :"AIGameEngine の MCP ツールで現在のゲームを調べ、依頼に応じて編集・ビルドしてください。";
+            string Instructions;
+            if(ReviewOnly){
+                Instructions="現在のゲームは変更レビュー用の作業コピーです。AIGameEngine の MCP ツールで調査と編集を行い、保存した変更を読み直して確認してください。ビルドとプレイテストは依頼に含まれる場合に実行してください。";
+            }else{
+                Instructions="AIGameEngine の MCP ツールで現在のゲームを調べ、依頼に応じて編集・ビルドしてください。";
+            }
             await Child.StandardInput.WriteLineAsync($"対象ゲームは {Game}。{Instructions}\n{Prompt}");
             Child.StandardInput.Close();
             while(await Child.StandardOutput.ReadLineAsync(Token)is{}Line){

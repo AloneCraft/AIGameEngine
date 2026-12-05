@@ -212,9 +212,20 @@ internal sealed unsafe class StageLumen:IDisposable{
     /// <summary>ティアごとの予算とサイズ（ADR-0078/M0111）。UnrealのHigh／Epicスケーラビリティに、PostProcessVolumeの品質設定を適用する。</summary>
     internal static LumenTier ResolveTier(in LumenSettings Settings,RenderScalability Scalability){
         var Epic=Scalability.GlobalIllumination>=ScalabilityLevel.Epic;
-        var ProbeTexels=(int)Math.Clamp(BitOperations.RoundUpToPowerOf2((uint)MathF.Round((Epic?16f:32f)/Settings.FinalGatherQuality)),8u,64u);
+        float 選んだ値;
+        if(Epic){
+            選んだ値=16f;
+        }else{
+            選んだ値=32f;
+        }
+        var ProbeTexels=(int)Math.Clamp(BitOperations.RoundUpToPowerOf2((uint)MathF.Round(選んだ値/Settings.FinalGatherQuality)),8u,64u);
         var Reflections=Settings.Reflections&&Scalability.AllowsLumenReflections;
-        var ReflectionDownsample=Scalability.Reflections>=ScalabilityLevel.Epic&&Settings.ReflectionQuality>=0.75f?1:2;
+        int ReflectionDownsample;
+        if(Scalability.Reflections>=ScalabilityLevel.Epic&&Settings.ReflectionQuality>=0.75f){
+            ReflectionDownsample=1;
+        }else{
+            ReflectionDownsample=2;
+        }
         return new LumenTier(
             AtlasTexels:Epic?2048:1024,
             MaximumCardTexels:Epic?128:64,
@@ -266,7 +277,12 @@ internal sealed unsafe class StageLumen:IDisposable{
         List<(float Distance,int Object,int Face)>Pending=[];
         for(var Index=0;Index<this.Objects.Length;Index++){
             ref var State=ref this.Objects[Index];
-            var Record=Index<ObjectCount&&Active[Index]?MeshRecord(MeshIndices[Index]):-1;
+            int Record;
+            if(Index<ObjectCount&&Active[Index]){
+                Record=MeshRecord(MeshIndices[Index]);
+            }else{
+                Record=-1;
+            }
             var Eligible=Record>=0&&IsFinite(Transforms[Index])&&Matrix4x4.Invert(Transforms[Index],out _);
             Vector3 BoxMinimum=default;
             Vector3 BoxMaximum=default;
@@ -532,7 +548,12 @@ internal sealed unsafe class StageLumen:IDisposable{
         // より細かいレベルほど頻繁に更新する。残り予算の3分の2をレベル0、さらにその残りの3分の2をレベル1へ割り当て、以降も同様。
         var Remaining=CacheBudget-this.CacheWork.Count;
         for(var Level=0;Level<Levels&&Remaining>0;Level++){
-            var Share=Level==Levels-1?Remaining:Math.Max(1,Remaining*2/3);
+            int Share;
+            if(Level==Levels-1){
+                Share=Remaining;
+            }else{
+                Share=Math.Max(1,Remaining*2/3);
+            }
             var PerLevel=Resolution*Resolution*Resolution;
             var First=Level*PerLevel;
             for(var Count=0;Count<Math.Min(Share,PerLevel);Count++){
@@ -628,7 +649,13 @@ internal sealed unsafe class StageLumen:IDisposable{
         var Low=new Vector3(float.MaxValue);
         var High=new Vector3(float.MinValue);
         for(var Corner=0;Corner<8;Corner++){
-            var Point=Vector3.Transform(new Vector3((Corner&1)==0?Minimum.X:Maximum.X,(Corner&2)==0?Minimum.Y:Maximum.Y,(Corner&4)==0?Minimum.Z:Maximum.Z),Matrix);
+            float 選んだ値2;
+            if((Corner&1)==0){
+                選んだ値2=Minimum.X;
+            }else{
+                選んだ値2=Maximum.X;
+            }
+            var Point=Vector3.Transform(new Vector3(選んだ値2,(Corner&2)==0?Minimum.Y:Maximum.Y,(Corner&4)==0?Minimum.Z:Maximum.Z),Matrix);
             Low=Vector3.Min(Low,Point);
             High=Vector3.Max(High,Point);
         }
@@ -753,8 +780,20 @@ internal sealed unsafe class StageLumen:IDisposable{
         CommandList->SetComputeRootShaderResourceView(3,this.CardRing.Address(FrameIndex,this.DummyBuffer));
         CommandList->SetComputeRootShaderResourceView(4,this.CellRing.Address(FrameIndex,this.DummyBuffer));
         CommandList->SetComputeRootShaderResourceView(5,this.CellObjectRing.Address(FrameIndex,this.DummyBuffer));
-        CommandList->SetComputeRootShaderResourceView(6,Bindings.Field.MeshRecordAddress!=0?Bindings.Field.MeshRecordAddress:this.DummyBuffer->GetGPUVirtualAddress());
-        CommandList->SetComputeRootShaderResourceView(7,Bindings.Field.MeshDistanceAddress!=0?Bindings.Field.MeshDistanceAddress:this.DummyBuffer->GetGPUVirtualAddress());
+        ulong 選んだ値3;
+        if(Bindings.Field.MeshRecordAddress!=0){
+            選んだ値3=Bindings.Field.MeshRecordAddress;
+        }else{
+            選んだ値3=this.DummyBuffer->GetGPUVirtualAddress();
+        }
+        CommandList->SetComputeRootShaderResourceView(6,選んだ値3);
+        ulong 選んだ値4;
+        if(Bindings.Field.MeshDistanceAddress!=0){
+            選んだ値4=Bindings.Field.MeshDistanceAddress;
+        }else{
+            選んだ値4=this.DummyBuffer->GetGPUVirtualAddress();
+        }
+        CommandList->SetComputeRootShaderResourceView(7,選んだ値4);
         CommandList->SetComputeRootShaderResourceView(8,Bindings.LocalLights);
         CommandList->SetComputeRootShaderResourceView(9,Bindings.SpotShadowProjections);
         CommandList->SetComputeRootShaderResourceView(10,Bindings.PointShadowProjections);
@@ -993,7 +1032,13 @@ internal sealed unsafe class StageLumen:IDisposable{
     /// <summary>変化したレンダラー所有リソースのディスクリプターを書き込む（GPUがアイドル、またはまだ読み込まれていないとき）。</summary>
     private void DescribeExternal(in LumenComputeBindings Bindings){
         for(var Level=0;Level<GlobalDistanceFieldSettings.MaximumClipmapCount;Level++){
-            var Resource=Bindings.Field.Level(Level<Bindings.Field.LevelCount?Level:0);
+            int 選んだ値5;
+            if(Level<Bindings.Field.LevelCount){
+                選んだ値5=Level;
+            }else{
+                選んだ値5=0;
+            }
+            var Resource=Bindings.Field.Level(選んだ値5);
             if(this.DescribedLevels[Level]==(nint)Resource){
                 continue;
             }
@@ -1381,7 +1426,13 @@ internal sealed unsafe class StageLumen:IDisposable{
                 }
             }
         }
-        return(Covered>0?Total/Covered:Vector3.Zero,Covered);
+        Vector3 選んだ値6;
+        if(Covered>0){
+            選んだ値6=Total/Covered;
+        }else{
+            選んだ値6=Vector3.Zero;
+        }
+        return(選んだ値6,Covered);
     }
     private(Vector4[]Texels,int Width,int Height)ReadHalfTexture(ID3D12Resource*Texture){
         if(Texture==null){

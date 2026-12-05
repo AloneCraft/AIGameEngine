@@ -17,7 +17,13 @@ internal static class Program{
                 return 0;
             }
             var Written=SceneSchemaExtractor.WriteIfChanged(Arguments[1],Schema);
-            Console.WriteLine($"CGE-SCENE-SCHEMA {(Written?"written":"unchanged")} path={Arguments[1]}");
+            string 選んだ値;
+            if(Written){
+                選んだ値="written";
+            }else{
+                選んだ値="unchanged";
+            }
+            Console.WriteLine($"CGE-SCENE-SCHEMA {選んだ値} path={Arguments[1]}");
             return 0;
         }catch(Exception Error)when(Error is IOException or BadImageFormatException or UnauthorizedAccessException){
             // MSBuild の標準形式で出力すると、MSB3073 だけでなく原因をスキーマの位置でビルド一覧に示せる。

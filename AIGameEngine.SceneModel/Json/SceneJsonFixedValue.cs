@@ -34,8 +34,18 @@ internal static class SceneJsonFixedValue{
         if(!TryProfile(Type,out var Bits,out var Fraction)||!TryRational(Text,out var Numerator,out var Denominator)){return false;}
         var Raw=Round(Numerator*(BigInteger.One<<Fraction),Denominator);
         if(!InRange(Raw,Bits)){return false;}
-        var ScaleNumerator=Unit==SceneAngleUnit.Radians?PiNumerator*2:new BigInteger(360);
-        var ScaleDenominator=Unit==SceneAngleUnit.Radians?PiDenominator:BigInteger.One;
+        BigInteger ScaleNumerator;
+        if(Unit==SceneAngleUnit.Radians){
+            ScaleNumerator=PiNumerator*2;
+        }else{
+            ScaleNumerator=new BigInteger(360);
+        }
+        BigInteger ScaleDenominator;
+        if(Unit==SceneAngleUnit.Radians){
+            ScaleDenominator=PiDenominator;
+        }else{
+            ScaleDenominator=BigInteger.One;
+        }
         var Divisor=(BigInteger.One<<Fraction)*ScaleNumerator;
         for(var Digits=0;Digits<=Fraction+5;Digits++){
             var Power=BigInteger.Pow(10,Digits);
@@ -88,14 +98,29 @@ internal static class SceneJsonFixedValue{
             ||Bits is not(64 or 128 or 192)||Fraction<0||Fraction>Bits-2){return false;}
         Error="the number is too long or has an unsupported exponent";
         if(string.IsNullOrEmpty(Text)||Text.Length>4096){return false;}
-        var Negative=Text[0]=='-';var Magnitude=Negative?Text.Substring(1):Text;
+        var Negative=Text[0]=='-';string Magnitude;
+        if(Negative){
+            Magnitude=Text.Substring(1);
+        }else{
+            Magnitude=Text;
+        }
         var ExponentIndex=Magnitude.IndexOfAny(['e','E']);var Exponent=0;
         if(ExponentIndex>=0){
             if(!int.TryParse(Magnitude.Substring(ExponentIndex+1),NumberStyles.AllowLeadingSign,CultureInfo.InvariantCulture,out Exponent)){return false;}
             Magnitude=Magnitude.Substring(0,ExponentIndex);
         }
-        var Point=Magnitude.IndexOf('.');var Scale=Point<0?0:Magnitude.Length-Point-1;
-        var Digits=Point<0?Magnitude:Magnitude.Remove(Point,1);
+        var Point=Magnitude.IndexOf('.');int Scale;
+        if(Point<0){
+            Scale=0;
+        }else{
+            Scale=Magnitude.Length-Point-1;
+        }
+        string Digits;
+        if(Point<0){
+            Digits=Magnitude;
+        }else{
+            Digits=Magnitude.Remove(Point,1);
+        }
         if(Digits.Length==0||Digits.Any(static Digit=>Digit<'0'||Digit>'9')){Error="expected a finite decimal number";return false;}
         var Coefficient=BigInteger.Parse(Digits,NumberStyles.None,CultureInfo.InvariantCulture);
         var Plain="0";

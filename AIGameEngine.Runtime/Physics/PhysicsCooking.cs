@@ -259,7 +259,12 @@ public sealed class PrefractureAsset{
         if(this.Sites.Count!=0&&this.Sites.Count!=this.Fragments.Count){return false;}
         if(this.Clusters.Count==0&&this.SubClusters.Count!=0){return false;}
         for(var Level=0;Level<this.ClusterLevelCount;Level++){
-            var Numbers=Level==0?this.Clusters:this.SubClusters[Level-1];
+            IReadOnlyList<int>Numbers;
+            if(Level==0){
+                Numbers=this.Clusters;
+            }else{
+                Numbers=this.SubClusters[Level-1];
+            }
             if(Numbers.Count!=this.Fragments.Count){return false;}
             // 正規の番号付け：クラスター番号は、自身より最小破片番号が小さいクラスターの数とする。
             var Next=0;

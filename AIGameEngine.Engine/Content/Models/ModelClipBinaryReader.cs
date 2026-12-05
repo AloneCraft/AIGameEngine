@@ -15,7 +15,12 @@ internal ref partial struct ModelPayloadReader{
         var Flags=BinaryPrimitives.ReadUInt32LittleEndian(Reader.Take(sizeof(uint)));
         var MorphWeights=Reader.ReadArray(ReadMorphWeight);
         var Name=Reader.ReadText();
-        var Root=Reader.ReadPresence()?Reader.ReadRootMotion():null;
+        ModelRootMotion?Root;
+        if(Reader.ReadPresence()){
+            Root=Reader.ReadRootMotion();
+        }else{
+            Root=null;
+        }
         var SourceFps=Reader.ReadSingle();
         var Start=Reader.ReadSingle();
         var Tracks=Reader.ReadArray(ReadTrack);
@@ -67,7 +72,13 @@ internal ref partial struct ModelPayloadReader{
     private ImmutableArray<T>ReadArray<T>(ReadElement<T>ReadElement,int MinimumBytes=1){
         var Count=this.ReadCount(MinimumBytes);
         if(Count==0){return[];}
-        var Values=ImmutableArray.CreateBuilder<T>(MinimumBytes==1?Math.Min(Count,256):Count);
+        int 選んだ値;
+        if(MinimumBytes==1){
+            選んだ値=Math.Min(Count,256);
+        }else{
+            選んだ値=Count;
+        }
+        var Values=ImmutableArray.CreateBuilder<T>(選んだ値);
         for(var Index=0;Index<Count;Index++){Values.Add(ReadElement(ref this));}
         if(Values.Count==Values.Capacity){
             return Values.MoveToImmutable();

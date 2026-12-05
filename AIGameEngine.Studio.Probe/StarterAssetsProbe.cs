@@ -30,7 +30,12 @@ internal sealed partial class StarterAssetsProbe(WorkspaceOptions Options,string
                 void Click(Button Button)=>((IInvokeProvider)new ButtonAutomationPeer(Button)).Invoke();
                 using var Timeout=new CancellationTokenSource(TimeSpan.FromSeconds(30));
                 var Workspace=Options.Open();
-                var Template=Course?"FirstPerson":"TopDown";
+                string Template;
+                if(Course){
+                    Template="FirstPerson";
+                }else{
+                    Template="TopDown";
+                }
                 var Scene=Workspace.TemplateStartupScene(Template);
                 var OldIds=SceneEditing.Outline(Workspace.Read(Game,Scene)).Select(Node=>Node.Id).ToHashSet();
                 Find<CheckBox>("Audio").IsChecked=false;

@@ -189,7 +189,12 @@ public sealed class FirstPersonRig{
                 continue;
             }
             var Parent=this.Skeleton.ParentOf(Joint);
-            var ParentModel=Parent<0?this.Skeleton.RootTransform:Model[Parent];
+            Matrix4x4 ParentModel;
+            if(Parent<0){
+                ParentModel=this.Skeleton.RootTransform;
+            }else{
+                ParentModel=Model[Parent];
+            }
             if(!Matrix4x4.Invert(ParentModel,out var ParentInverse)){
                 continue;
             }

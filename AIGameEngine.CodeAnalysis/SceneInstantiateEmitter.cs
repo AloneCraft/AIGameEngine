@@ -47,9 +47,13 @@ internal static class SceneInstantiateEmitter{
             Lines.Add($"namespace {Scene.Namespace};");
         }
         var Spawnable=SpawnSupport&&CanSpawnAt(Scene);
-        Lines.Add(Spawnable
-            ?$"partial class {Scene.ClassName} : {SceneDefinitionInterfaceFullyQualifiedName}, {SpawnableSceneInterfaceFullyQualifiedName} {{"
-            :$"partial class {Scene.ClassName} : {SceneDefinitionInterfaceFullyQualifiedName} {{");
+        string 選んだ値;
+        if(Spawnable){
+            選んだ値=$"partial class {Scene.ClassName} : {SceneDefinitionInterfaceFullyQualifiedName}, {SpawnableSceneInterfaceFullyQualifiedName} {{";
+        }else{
+            選んだ値=$"partial class {Scene.ClassName} : {SceneDefinitionInterfaceFullyQualifiedName} {{";
+        }
+        Lines.Add(選んだ値);
         Lines.Add("    /// <summary>Scene定義はRuntime instanceではないため、外部から構築できないようにする(ADR-0040)。</summary>");
         Lines.Add($"    private {Scene.ClassName}() {{");
         Lines.Add("    }");
@@ -59,7 +63,12 @@ internal static class SceneInstantiateEmitter{
         Lines.Add("    public static global::AIGameEngine.Contracts.AssetKey EntityPayload => EntityPayloadValue;");
         Lines.Add("    static global::AIGameEngine.Contracts.AssetKey global::AIGameEngine.Entities.ISceneDefinition.EntityPayload => EntityPayloadValue;");
         // ADR-0078/M0113：physics body を持つノードがあるシーンでは、instance ごとに ordinal を割り当て、2つ目以降の instance の stable ID が異なるようにします。
-        var Ordinal=HasPhysicsStableId(Root,RuntimeComponents)?$"        int StableIdOrdinal = World.TakeSceneOrdinal({BuildStableId(Scene.ClassFullyQualifiedName)}UL);":null;
+        string?Ordinal;
+        if(HasPhysicsStableId(Root,RuntimeComponents)){
+            Ordinal=$"        int StableIdOrdinal = World.TakeSceneOrdinal({BuildStableId(Scene.ClassFullyQualifiedName)}UL);";
+        }else{
+            Ordinal=null;
+        }
         var Definition=Microsoft.CodeAnalysis.CSharp.SymbolDisplay.FormatLiteral(Scene.ClassFullyQualifiedName,quote:true);
         Lines.Add($"    public static {SceneInstanceFullyQualifiedName} Instantiate(ref {WorldFullyQualifiedName} World) {{");
         Lines.Add($"        {SceneInstanceFullyQualifiedName} Instance = World.BeginSceneInstance({Definition});");
@@ -107,9 +116,12 @@ internal static class SceneInstantiateEmitter{
         Lines.Add("    }");
         Lines.Add("}");
         Lines.Add("");
-        var HintName=Scene.Namespace is null
-            ?$"{Scene.ClassName}.Scene.g.cs"
-            :$"{Scene.Namespace}.{Scene.ClassName}.Scene.g.cs";
+        string HintName;
+        if(Scene.Namespace is null){
+            HintName=$"{Scene.ClassName}.Scene.g.cs";
+        }else{
+            HintName=$"{Scene.Namespace}.{Scene.ClassName}.Scene.g.cs";
+        }
         Context.AddSource(HintName,SourceText.From(string.Join("\n",Lines),Encoding.UTF8));
     }
     /// <summary>
@@ -177,7 +189,12 @@ internal static class SceneInstantiateEmitter{
         }
         // node 名には任意の文字列を使えます。C# リテラルとして記述すれば、この1行コメントを途中で終わらせることはありません（改行、
         // または C# でも行末と見なされる U+2028 と U+0085 があると、名前の残りがコードに入ってしまいます）。
-        var NameComment=Node.Name is null?"(unnamed)":Microsoft.CodeAnalysis.CSharp.SymbolDisplay.FormatLiteral(Node.Name,quote:true);
+        string NameComment;
+        if(Node.Name is null){
+            NameComment="(unnamed)";
+        }else{
+            NameComment=Microsoft.CodeAnalysis.CSharp.SymbolDisplay.FormatLiteral(Node.Name,quote:true);
+        }
         Lines.Add($"        // [{Node.PathDisplay}] {NameComment}");
         var Archetype=Registry.FindArchetype([.. Components.Select(C=>ComponentIndexByType[C.TypeFullyQualifiedName])]);
         if(Archetype is not{}ArchetypeInfo){
@@ -198,10 +215,19 @@ internal static class SceneInstantiateEmitter{
             Lines.Add($"        if (!World.CanAttachToCell(Cell, {Node.LocalName}Persistent)) throw new global::System.InvalidOperationException(\"Persistent entity identity is already active.\");");
             Lines.Add($"        {EntityFullyQualifiedName} {Node.LocalName} = World.AttachToCell(Cell, {Node.LocalName}Persistent, global::AIGameEngine.Entities.{ArchetypeInfo.Name}.Create(ref World, {Arguments}));");
         }else{
-            var NodeId=Node.NodeId==Guid.Empty?string.Empty:$", global::System.Guid.Parse(\"{Node.NodeId:D}\")";
-            Lines.Add(Deferred
-                ?$"        {EntityFullyQualifiedName} {Node.LocalName} = World.AttachToSceneDeferred(Instance, World.CreateDeferred({DeferredArguments}){NodeId});"
-                :$"        {EntityFullyQualifiedName} {Node.LocalName} = World.AttachToScene(Instance, global::AIGameEngine.Entities.{ArchetypeInfo.Name}.Create(ref World, {Arguments}){NodeId});");
+            string NodeId;
+            if(Node.NodeId==Guid.Empty){
+                NodeId=string.Empty;
+            }else{
+                NodeId=$", global::System.Guid.Parse(\"{Node.NodeId:D}\")";
+            }
+            string 選んだ値2;
+            if(Deferred){
+                選んだ値2=$"        {EntityFullyQualifiedName} {Node.LocalName} = World.AttachToSceneDeferred(Instance, World.CreateDeferred({DeferredArguments}){NodeId});";
+            }else{
+                選んだ値2=$"        {EntityFullyQualifiedName} {Node.LocalName} = World.AttachToScene(Instance, global::AIGameEngine.Entities.{ArchetypeInfo.Name}.Create(ref World, {Arguments}){NodeId});";
+            }
+            Lines.Add(選んだ値2);
         }
         foreach(SceneEmitNode Child in Node.Children){
             EmitNode(Lines,Child,SceneFullyQualifiedName,Node.LocalName,Registry,ComponentIndexByType,RuntimeComponents,Deferred,Cell);

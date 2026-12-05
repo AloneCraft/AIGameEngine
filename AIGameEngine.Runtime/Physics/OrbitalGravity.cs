@@ -42,8 +42,18 @@ public static partial class Physics<T>where T:unmanaged{
                 ref readonly var Other=ref Bodies[J];
                 var Status=GetOrbitalSeparation<TMath>(Body,Other,out var Distance,out _);
                 if(Status!=OrbitalStepStatus.Success){return Status;}
-                var Small=TMath.Compare(Body.GravityParameter,Other.GravityParameter)<0?Body.GravityParameter:Other.GravityParameter;
-                var Large=TMath.Compare(Body.GravityParameter,Other.GravityParameter)<0?Other.GravityParameter:Body.GravityParameter;
+                T Small;
+                if(TMath.Compare(Body.GravityParameter,Other.GravityParameter)<0){
+                    Small=Body.GravityParameter;
+                }else{
+                    Small=Other.GravityParameter;
+                }
+                T Large;
+                if(TMath.Compare(Body.GravityParameter,Other.GravityParameter)<0){
+                    Large=Other.GravityParameter;
+                }else{
+                    Large=Body.GravityParameter;
+                }
                 if(!TMath.TryDivide(Large,Distance,out var Ratio)
                     ||!TMath.TryMultiply(Ratio,Small,out var Magnitude)
                     ||!TMath.TrySubtract(Potential,Magnitude,out Potential)){return OrbitalStepStatus.OutOfRange;}

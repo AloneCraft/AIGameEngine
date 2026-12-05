@@ -55,7 +55,12 @@ public static partial class SceneEditing{
                 Members["TargetNodeId"]=Ids[Target.GetValue<string>()];
             }
         }
-        var Id=(string?)Data["id"]is{}OldId?Ids[OldId]:Guid.NewGuid().ToString("D");
+        string Id;
+        if((string?)Data["id"]is{}OldId){
+            Id=Ids[OldId];
+        }else{
+            Id=Guid.NewGuid().ToString("D");
+        }
         return new JsonObject{["id"]=Id,["name"]=Data["name"]!.DeepClone(),["components"]=Components,["children"]=Children};
     }
     private static JsonObject ReadPart(Document Part){

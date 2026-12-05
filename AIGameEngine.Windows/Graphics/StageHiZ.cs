@@ -89,7 +89,13 @@ internal sealed unsafe class StageHiZ:IDisposable{
                 Constants[4]=0u;
             }
             CommandList->SetComputeRoot32BitConstants(0,ConstantCount,Constants,0);
-            CommandList->SetComputeRootDescriptorTable(1,new D3D12_GPU_DESCRIPTOR_HANDLE(Start,Level==0?0:Level,this.DescriptorSize));
+            int 選んだ値;
+            if(Level==0){
+                選んだ値=0;
+            }else{
+                選んだ値=Level;
+            }
+            CommandList->SetComputeRootDescriptorTable(1,new D3D12_GPU_DESCRIPTOR_HANDLE(Start,選んだ値,this.DescriptorSize));
             CommandList->SetComputeRootDescriptorTable(2,new D3D12_GPU_DESCRIPTOR_HANDLE(Start,1+this.Sizes.Length+Level,this.DescriptorSize));
             CommandList->Dispatch(((uint)Width+7u)/8u,((uint)Height+7u)/8u,1);
             D3D12_RESOURCE_BARRIER ToRead=D3D12_RESOURCE_BARRIER.InitTransition(this.Pyramid,D3D12_RESOURCE_STATE_UNORDERED_ACCESS,ReadableState,(uint)Level);

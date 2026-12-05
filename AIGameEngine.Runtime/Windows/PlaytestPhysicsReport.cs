@@ -21,7 +21,13 @@ internal static class PlaytestPhysicsReport{
         var LastStep=World?.LastCompletedStep;
         Writer.WriteNumber("substeps",LastStep?.Substeps??MinimumSubsteps);
         Writer.WriteStartObject("substepTiming");
-        Writer.WriteString("mode",MinimumSubsteps==MaximumSubsteps?"fixed":"adaptive");
+        string 選んだ値;
+        if(MinimumSubsteps==MaximumSubsteps){
+            選んだ値="fixed";
+        }else{
+            選んだ値="adaptive";
+        }
+        Writer.WriteString("mode",選んだ値);
         Writer.WriteNumber("minimum",MinimumSubsteps);
         Writer.WriteNumber("maximum",MaximumSubsteps);
         if(LastStep is{}Step){
@@ -40,7 +46,13 @@ internal static class PlaytestPhysicsReport{
         List<PhysicsContactManifold>Contacts=[];
         World?.CollectDiagnosticContactManifolds(Contacts,MaximumPairs+1);
         var Samples=Contacts.Take(MaximumPairs);
-        Writer.WriteString("contactKernelSelection",Samples.Any(Contact=>Contact.SphereArithmetic.HasValue)?"perContact":"notRecorded");
+        string 選んだ値2;
+        if(Samples.Any(Contact=>Contact.SphereArithmetic.HasValue)){
+            選んだ値2="perContact";
+        }else{
+            選んだ値2="notRecorded";
+        }
+        Writer.WriteString("contactKernelSelection",選んだ値2);
         if(World!=null){
             Writer.WriteNumber("bodyCount",World.BodyCount);
             if(World.LastContactSolve is{}Solve){
@@ -120,7 +132,13 @@ internal static class PlaytestPhysicsReport{
         Writer.WriteNumber("workerLimit",Solve.WorkerLimit);
         Writer.WriteNumber("constraints",Solve.ConstraintCount);
         if(Solve.IslandCount is{}Islands){Writer.WriteNumber("islands",Islands);}else{Writer.WriteNull("islands");}
-        Writer.WriteString("dispatch",Solve.UsedParallelDispatch?"parallel":"serial");
+        string 選んだ値3;
+        if(Solve.UsedParallelDispatch){
+            選んだ値3="parallel";
+        }else{
+            選んだ値3="serial";
+        }
+        Writer.WriteString("dispatch",選んだ値3);
     }
     private static void WriteOrbitalConservation(Utf8JsonWriter Writer,in OrbitalConservationSample Sample){
         Writer.WriteStartObject("orbitalConservation");

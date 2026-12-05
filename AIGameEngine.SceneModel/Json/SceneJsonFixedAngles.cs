@@ -29,8 +29,18 @@ internal static class SceneJsonFixedAngles{
     internal static bool TryTurnsToFixedText(string Text,SceneAngleUnit Unit,int Bits,int Fraction,out string FixedTextValue){
         FixedTextValue=string.Empty;
         if(!IsProfile(Bits,Fraction)||!TryRational(Text,out var Numerator,out var Denominator)){return false;}
-        var ScaleNumerator=Unit==SceneAngleUnit.Radians?PiNumerator*2:new BigInteger(360);
-        var ScaleDenominator=Unit==SceneAngleUnit.Radians?PiDenominator:BigInteger.One;
+        BigInteger ScaleNumerator;
+        if(Unit==SceneAngleUnit.Radians){
+            ScaleNumerator=PiNumerator*2;
+        }else{
+            ScaleNumerator=new BigInteger(360);
+        }
+        BigInteger ScaleDenominator;
+        if(Unit==SceneAngleUnit.Radians){
+            ScaleDenominator=PiDenominator;
+        }else{
+            ScaleDenominator=BigInteger.One;
+        }
         var Raw=Round(Numerator*ScaleNumerator*(BigInteger.One<<Fraction),Denominator*ScaleDenominator);
         if(!InRange(Raw,Bits)){return false;}
         FixedTextValue=FixedText(Raw,Fraction);
@@ -45,16 +55,33 @@ internal static class SceneJsonFixedAngles{
         if(Text.StartsWith("+",StringComparison.Ordinal)){Text=Text.Substring(1);}
         if(Text.Length>4096||!SceneJsonReader.IsNumber(Text)){return false;}
         var Negative=Text.StartsWith("-",StringComparison.Ordinal);
-        var Magnitude=Negative?Text.Substring(1):Text;
+        string Magnitude;
+        if(Negative){
+            Magnitude=Text.Substring(1);
+        }else{
+            Magnitude=Text;
+        }
         var E=Magnitude.IndexOfAny(['e','E']);var Exponent=0;
         if(E>=0){
             if(!int.TryParse(Magnitude.Substring(E+1),NumberStyles.AllowLeadingSign,CultureInfo.InvariantCulture,out Exponent)||Exponent is<-4096 or>4096){return false;}
             Magnitude=Magnitude.Substring(0,E);
         }
         var Point=Magnitude.IndexOf('.');
-        var Scale=(Point<0?0:Magnitude.Length-Point-1)-Exponent;
+        int 選んだ値;
+        if(Point<0){
+            選んだ値=0;
+        }else{
+            選んだ値=Magnitude.Length-Point-1;
+        }
+        var Scale=選んだ値-Exponent;
         if(Scale is<-4096 or>4096){return false;}
-        Numerator=BigInteger.Parse(Point<0?Magnitude:Magnitude.Remove(Point,1),CultureInfo.InvariantCulture);
+        string 選んだ値2;
+        if(Point<0){
+            選んだ値2=Magnitude;
+        }else{
+            選んだ値2=Magnitude.Remove(Point,1);
+        }
+        Numerator=BigInteger.Parse(選んだ値2,CultureInfo.InvariantCulture);
         if(Negative){Numerator=-Numerator;}
         if(Scale>0){Denominator=BigInteger.Pow(10,Scale);}else if(Scale<0){Numerator*=BigInteger.Pow(10,-Scale);}
         return true;

@@ -20,7 +20,12 @@ public static class FbxModelCompiler{
             if(!Snapshot.Success){throw new InvalidDataException(string.Join("; ",Snapshot.Diagnostics.Select(D=>D.Message)));}
             if(Request.ModelCommand==2&&Snapshot.State!=AssetAuthoringState.Ready){throw new InvalidDataException("MODEL_METADATA_MISSING: register the model explicitly.");}
             var Options=Snapshot.Options.ToDictionary(O=>O.Name,O=>O.Value,StringComparer.Ordinal);
-            var Settings=Request.ModelCommand==3?Request.Settings??throw new ArgumentException("Model settings required."):ModelImportSettings.FromOptions(Options);
+            ModelImportSettings Settings;
+            if(Request.ModelCommand==3){
+                Settings=Request.Settings??throw new ArgumentException("Model settings required.");
+            }else{
+                Settings=ModelImportSettings.FromOptions(Options);
+            }
             _=ModelImportSettings.FromOptions(Settings.ToOptions());
             if(Request.ModelCommand==3){
                 if(Request.ExpectedMetadataHash!=Snapshot.MetadataSha256){throw new IOException("MODEL_CONFLICT: metadata changed.");}
@@ -44,7 +49,12 @@ public static class FbxModelCompiler{
             var Provenance=new ArtifactProvenance("cge.fbx-composite/1-assimp4.1",Snapshot.SourceUri,Hash,Snapshot.Importer,Hash256.Compute(JsonSerializer.SerializeToUtf8Bytes(Options.OrderBy(P=>P.Key,StringComparer.Ordinal))));
             var Published=new List<ModelPublishedOutput>();var Reads=new Dictionary<string,Hash256>(StringComparer.OrdinalIgnoreCase);
             ModelReference Publish(string Name,SubAssetKind Kind,ContentArtifactKind ContentKind,byte[]Payload,IEnumerable<AssetArtifactReference>?Dependencies=null){
-                var IdentityName=Options.TryGetValue("subasset.alias."+SubAssetIdentity.KindName(Kind)+":"+Name,out var Alias)?Alias:Name;
+                string IdentityName;
+                if(Options.TryGetValue("subasset.alias."+SubAssetIdentity.KindName(Kind)+":"+Name,out var Alias)){
+                    IdentityName=Alias;
+                }else{
+                    IdentityName=Name;
+                }
                 var Key=new AssetKey(Id,SubAssetIdentity.Derive(Kind,IdentityName));var Artifact=new ContentArtifact(ContentKind,Provenance,Dependencies,Payload);
                 var Item=Store.PublishAsync(Key,ContentArtifactCodec.Write(Artifact)).AsTask().GetAwaiter().GetResult();
                 if(Published.Any(P=>P.Uri==new AssetUri(Key).ToString())){throw new InvalidDataException("MODEL_ID_COLLISION: "+IdentityName);}
@@ -75,7 +85,13 @@ public static class FbxModelCompiler{
                     Encoded=File.ReadAllBytes(PathValue);Reads[PathValue]=Hash256.Compute(Encoded);var Image=ImageOutputCompiler.DecodeEncoded(Encoded);Width=Image.Width;Height=Image.Height;Pixels=Image.Pixels;
                 }
                 if(!Published.Any(P=>P.Kind=="image"&&P.Name==Name)){
-                    Publish(Name,SubAssetKind.Image,ContentArtifactKind.Image,ImageArtifactCodec.WriteImage(new(Width,Height,Encoded[0]==137?"image/png":"image/jpeg",Encoded)));
+                    string 選んだ値;
+                    if(Encoded[0]==137){
+                        選んだ値="image/png";
+                    }else{
+                        選んだ値="image/jpeg";
+                    }
+                    Publish(Name,SubAssetKind.Image,ContentArtifactKind.Image,ImageArtifactCodec.WriteImage(new(Width,Height,選んだ値,Encoded)));
                 }
                 var Ref=Publish(CacheKey,SubAssetKind.Texture,ContentArtifactKind.Texture,ImageArtifactCodec.WriteTexture(ImageOutputCompiler.BuildTexture(Width,Height,Pixels,ImageOutputSettings.For(Usage)))).ToReference();TextureCache.Add(CacheKey,Ref);return Ref;
             }
@@ -87,7 +103,12 @@ public static class FbxModelCompiler{
                 Materials.Add(Publish(Material.Name,SubAssetKind.Material,ContentArtifactKind.Material,Artifact!.Payload.ToArray(),Artifact.Dependencies));
             }
             var Meshes=Model.Meshes.Select(M=>Publish(M.Name,SubAssetKind.Mesh,ContentArtifactKind.Mesh,ModelArtifactCodec.WriteMesh(M))).ToImmutableArray();
-            var Skeletons=Model.Skeleton is{}Rig?ImmutableArray.Create(Publish(Rig.Name,SubAssetKind.Skeleton,ContentArtifactKind.Skeleton,ModelArtifactCodec.WriteSkeleton(Rig))):[];
+            ImmutableArray<ModelReference>Skeletons;
+            if(Model.Skeleton is{}Rig){
+                Skeletons=ImmutableArray.Create(Publish(Rig.Name,SubAssetKind.Skeleton,ContentArtifactKind.Skeleton,ModelArtifactCodec.WriteSkeleton(Rig)));
+            }else{
+                Skeletons=[];
+            }
             foreach(var Clip in Model.Clips){Publish(Clip.Name,SubAssetKind.Clip,ContentArtifactKind.AnimationClip,ModelArtifactCodec.WriteClip(Clip));}
             var RootData=new ModelData(Path.GetFileNameWithoutExtension(Source).Normalize(),Model.Nodes,Meshes,[..Materials],Skeletons,Model.Skins,[],[],default);
             var RootArtifact=new ContentArtifact(ContentArtifactKind.Model,Provenance,Published.Select(P=>new AssetArtifactReference(AssetUri.Parse(P.Uri).Key,Hash256.Parse(P.Hash))),ModelArtifactCodec.WriteModel(RootData));

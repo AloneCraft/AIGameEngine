@@ -277,7 +277,12 @@ public sealed unsafe partial class StageRenderer{
         // 3. 物体ごとに塊を選ぶ。
         this.CommandList->SetComputeRootSignature(this.VirtualGeometrySelectionRootSignature);
         this.CommandList->SetPipelineState(this.VirtualGeometrySelectionPipeline);
-        var Flags=this.VirtualGeometryOcclusionThisFrame?StageVirtualGeometrySelectionFlags.Occlusion:StageVirtualGeometrySelectionFlags.None;
+        StageVirtualGeometrySelectionFlags Flags;
+        if(this.VirtualGeometryOcclusionThisFrame){
+            Flags=StageVirtualGeometrySelectionFlags.Occlusion;
+        }else{
+            Flags=StageVirtualGeometrySelectionFlags.None;
+        }
         for(var ObjectIndex=0;ObjectIndex<this.ObjectCount;ObjectIndex++){
             if(!this.VirtualGeometryObjects[ObjectIndex].Selected){continue;}
             this.DispatchVirtualGeometry(ObjectIndex,Flags);
@@ -363,14 +368,25 @@ public sealed unsafe partial class StageRenderer{
             ref var Mesh=ref this.VirtualGeometryMeshes[Object.MeshIndex];
             this.SetDrawConstants(ObjectIndex,Flags,Mesh.ObjectNormalMap);
             // 1 パス目と 2 パス目の番号は遮蔽の一覧の 2 つ目と 3 つ目の区画、引数は 1 つの置き場の 0 バイト目と 16 バイト目。
-            var Arguments=List==VirtualGeometryList.Selected?Object.DrawArguments:Object.PassArguments;
+            ID3D12Resource*Arguments;
+            if(List==VirtualGeometryList.Selected){
+                Arguments=Object.DrawArguments;
+            }else{
+                Arguments=Object.PassArguments;
+            }
             var Clusters=List switch{
                 VirtualGeometryList.FirstPass=>Object.Occlusion->GetGPUVirtualAddress()+(ulong)Object.Capacity*sizeof(uint),
                 VirtualGeometryList.SecondPass=>Object.Occlusion->GetGPUVirtualAddress()+(ulong)Object.Capacity*2*sizeof(uint),
                 _=>Object.VisibleClusters->GetGPUVirtualAddress(),
             };
             this.BindVirtualGeometry(RootParameter,Mesh,Clusters);
-            this.CommandList->ExecuteIndirect(this.VirtualGeometryCommandSignature,1,Arguments,List==VirtualGeometryList.SecondPass?(ulong)sizeof(D3D12_DRAW_ARGUMENTS):0ul,null,0);
+            ulong 選んだ値;
+            if(List==VirtualGeometryList.SecondPass){
+                選んだ値=(ulong)sizeof(D3D12_DRAW_ARGUMENTS);
+            }else{
+                選んだ値=0ul;
+            }
+            this.CommandList->ExecuteIndirect(this.VirtualGeometryCommandSignature,1,Arguments,選んだ値,null,0);
             Drawn++;
         }
         if(Drawn>0){this.CommandList->SetPipelineState(this.ResolvePipelineState(Desc));}

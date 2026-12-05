@@ -29,25 +29,39 @@ internal static class StandaloneEngineEmitter{
             "    private GeneratedSystemSet Systems;",
             "    private bool Disposed;",
         ];
-        Lines.Add(Hosted
-            ?"    private readonly global::AIGameEngine.Runtime.Windows.EngineHost Host;"
-            :"    private readonly WorldOwner Owner;");
-        Lines.Add(Hosted
-            ?"    internal Engine(global::AIGameEngine.Runtime.Windows.EngineHost Host) {"
-            :"    public Engine(int TickRate = 60, int MaximumStepsPerFrame = 8) {");
+        string 選んだ値;
+        if(Hosted){
+            選んだ値="    private readonly global::AIGameEngine.Runtime.Windows.EngineHost Host;";
+        }else{
+            選んだ値="    private readonly WorldOwner Owner;";
+        }
+        Lines.Add(選んだ値);
+        string 選んだ値2;
+        if(Hosted){
+            選んだ値2="    internal Engine(global::AIGameEngine.Runtime.Windows.EngineHost Host) {";
+        }else{
+            選んだ値2="    public Engine(int TickRate = 60, int MaximumStepsPerFrame = 8) {";
+        }
+        Lines.Add(選んだ値2);
         var Unsupported=CoordinateComponents.Select(static Component=>$"typeof(T) != typeof({CoordinateScalar(Component.TypeFullyQualifiedName)})").Distinct().ToList();
         if(Hosted||HasTransform){Unsupported.Add("typeof(T) != typeof(LogicalScalar)");}
         Lines.Add($"        if ({string.Join(" && ",Unsupported)}) throw new global::System.NotSupportedException($\"No ECS position is registered for {{typeof(T)}}.\");");
-        Lines.AddRange(Hosted?[
+        IEnumerable<string>選んだ値3;
+        if(Hosted){
+            選んだ値3=[
             "        this.Host = Host ?? throw new global::System.ArgumentNullException(nameof(Host));",
             "        this.Scheduler = Host.FixedTicks;",
             "        this.State = Host.CreateState();",
-        ]:[
+        ];
+        }else{
+            選んだ値3=[
             "        this.Scheduler = new FixedTickScheduler(TickRate, MaximumStepsPerFrame);",
             "        this.Owner = new WorldOwner();",
             "        this.State = this.Owner.CreateState();",
             "        this.State.SetSimulationTiming(0, TickRate, SystemPhase.FixedSimulation);",
-        ]);
+        ];
+        }
+        Lines.AddRange(選んだ値3);
         Lines.AddRange([
             "        this.State.Enabled = true;",
             "    }",
@@ -61,7 +75,12 @@ internal static class StandaloneEngineEmitter{
             var Type=Component.TypeFullyQualifiedName;
             var Scalar=CoordinateScalar(Type);
             var Value=$"Value{Component.Index}";
-            var Point=Type.EndsWith(">.Transform",StringComparison.Ordinal)?Value+".Position":Value;
+            string Point;
+            if(Type.EndsWith(">.Transform",StringComparison.Ordinal)){
+                Point=Value+".Position";
+            }else{
+                Point=Value;
+            }
             Lines.Add($"        if (typeof(T) == typeof({Scalar}) && World.TryGetComponent(Entity, out {Type} {Value})) {{");
             Lines.Add($"            Position = global::System.Runtime.CompilerServices.Unsafe.As<Space<{Scalar}>.Position, Space<T>.Position>(ref {Point});");
             Lines.Add("            return true;");
@@ -76,7 +95,12 @@ internal static class StandaloneEngineEmitter{
                 "        }",
             ]);
         }
-        var HostArgument=Hosted?", this.Host":string.Empty;
+        string HostArgument;
+        if(Hosted){
+            HostArgument=", this.Host";
+        }else{
+            HostArgument=string.Empty;
+        }
         Lines.AddRange([
             "        Position = default;",
             "        return false;",

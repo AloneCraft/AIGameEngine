@@ -21,8 +21,14 @@ internal static class SceneComponentSetCollector{
     private static void Walk(SceneEmitNode Node,bool IsRoot,List<IReadOnlyList<string>>Sets,SceneRuntimeComponentMap RuntimeComponents){
         // 実効構成の導出はSceneInstantiateEmitterと同じ1箇所を必ず共有する。ここがズレると
         // 「登録されていないArchetypeをCreateしようとする」という診断困難なビルド破壊になる。
+        string?選んだ値;
+        if(IsRoot){
+            選んだ値=null;
+        }else{
+            選んだ値="Parent";
+        }
         Sets.Add([.. SceneInstantiateEmitter
-            .BuildEffectiveComponents(Node,IsRoot?null:"Parent",RuntimeComponents)
+            .BuildEffectiveComponents(Node,選んだ値,RuntimeComponents)
             .Select(static C=>C.TypeFullyQualifiedName)]);
         foreach(SceneEmitNode Child in Node.Children){
             Walk(Child,IsRoot:false,Sets,RuntimeComponents);

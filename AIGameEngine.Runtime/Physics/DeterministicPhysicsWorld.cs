@@ -746,8 +746,12 @@ public sealed partial class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld{
         ValidateSubsteps(MaximumSubsteps);
         ArgumentOutOfRangeException.ThrowIfLessThan(MaximumSubsteps,MinimumSubsteps);
         var Duration=StepDuration(TickRate);
-        var Count=MinimumSubsteps==MaximumSubsteps
-            ?MinimumSubsteps:this.SelectAdaptiveSubsteps(Tick,Duration,MinimumSubsteps,MaximumSubsteps);
+        int Count;
+        if(MinimumSubsteps==MaximumSubsteps){
+            Count=MinimumSubsteps;
+        }else{
+            Count=this.SelectAdaptiveSubsteps(Tick,Duration,MinimumSubsteps,MaximumSubsteps);
+        }
         while(Count>MinimumSubsteps&&!TrySubstepDurations(Duration,Count,out _,out _)){Count/=2;}
         return Count;
     }
@@ -800,9 +804,12 @@ public sealed partial class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld{
                 }
                 if(Body.Velocity.Angular!=default||!Load.TorqueMagnitude.IsZero){
                     // Asset bounds are relative to the collider origin, which can differ from the rotation pivot.
-                    var Arm=AssetBounds is{}LocalBounds
-                        ?BoundsRadius(new(LocalBounds.Min+Shape.Center,LocalBounds.Max+Shape.Center))
-                        :Length(Shape.Center);
+                    LogicalScalar Arm;
+                    if(AssetBounds is{}LocalBounds){
+                        Arm=BoundsRadius(new(LocalBounds.Min+Shape.Center,LocalBounds.Max+Shape.Center));
+                    }else{
+                        Arm=Length(Shape.Center);
+                    }
                     // A centered sphere has no angular sweep; its offset can still move the surface.
                     if(AssetBounds is null&&Shape.Shape!=ColliderShape.Sphere){Arm+=Length(HalfExtent);}
                     var AngularTravel=Length(Body.Velocity.Angular*Duration);
@@ -850,7 +857,12 @@ public sealed partial class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld{
         try{
             for(int Index=0;Index<Substeps;Index++){
                 bool Last=Index==Substeps-1;
-                var Seconds=Last?Step.LastSubstepSeconds:Step.SubstepSeconds;
+                LogicalScalar Seconds;
+                if(Last){
+                    Seconds=Step.LastSubstepSeconds;
+                }else{
+                    Seconds=Step.SubstepSeconds;
+                }
                 if(this.AdvanceSubstepMotion(Tick,Seconds,First:Index==0,Last:Last,TrackCrossFrameSpheres:false)){
                     this.ResolveSphereSweeps(Tick,Seconds);
                 }
@@ -893,7 +905,12 @@ public sealed partial class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld{
     }
     internal static LogicalScalar StepDuration(int TickRate){
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(TickRate);
-        var Duration=TickRate==DefaultTickRate?DefaultDeltaSeconds:LogicalScalar.FromRatio(1,TickRate);
+        LogicalScalar Duration;
+        if(TickRate==DefaultTickRate){
+            Duration=DefaultDeltaSeconds;
+        }else{
+            Duration=LogicalScalar.FromRatio(1,TickRate);
+        }
         if(Duration.IsZero){throw new ArgumentOutOfRangeException(nameof(TickRate),"The step duration rounds to zero at the current logical precision.");}
         return Duration;
     }
@@ -1110,9 +1127,19 @@ public sealed partial class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld{
     private void AdvanceKinematicTarget(Body Body,in KinematicTargetMotion Target,ulong Tick,LogicalScalar Seconds,bool Last,bool Sweep){
         try{
             var Fraction=this.KinematicElapsed/this.KinematicTickDuration;
-            var Position=Last?Target.Target:Target.Start+(Target.Target-Target.Start)*Fraction;
+            Logical128.Vector3 Position;
+            if(Last){
+                Position=Target.Target;
+            }else{
+                Position=Target.Start+(Target.Target-Target.Start)*Fraction;
+            }
             var Spin=Target.Spin;
-            var Rotation=Last?Target.TargetRotation:IntegrateRotation(Target.StartRotation,Spin,this.KinematicElapsed);
+            LogicalQuaternion Rotation;
+            if(Last){
+                Rotation=Target.TargetRotation;
+            }else{
+                Rotation=IntegrateRotation(Target.StartRotation,Spin,this.KinematicElapsed);
+            }
             var Bounds=this.CalculateBounds(Body,Position,Rotation);
             if(Sweep){
                 var Delta=Position-Body.Position;
@@ -1367,7 +1394,13 @@ public sealed partial class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld{
         try{
             var Status=SweepSphereInterval(default,Offset,FirstDisplacement-SecondInFirst,
                 FirstBody.Collider.Radius,SecondBody.Collider.Radius,out Impact,out var Hit);
-            return new(Status,Hit?1:0);
+            int 選んだ値;
+            if(Hit){
+                選んだ値=1;
+            }else{
+                選んだ値=0;
+            }
+            return new(Status,選んだ値);
         }catch(OverflowException){return new(PhysicsQueryStatus.NumericOverflow,0);}
     }
     public PhysicsQueryResult Overlap(in PhysicsAabb Bounds,PhysicsLayerMask Layers,List<PhysicsOverlapHit>Results){
@@ -1414,7 +1447,13 @@ public sealed partial class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld{
             }
             var Margin=GravityMargin+Linear;
             if(!Spin.IsZero||!Turn.IsZero){
-                var PositionGain=Turn+(Spin.IsZero?LogicalScalar.Zero:Spin*Spin+LogicalNumeric.PrecisionStep);
+                LogicalScalar 選んだ値2;
+                if(Spin.IsZero){
+                    選んだ値2=LogicalScalar.Zero;
+                }else{
+                    選んだ値2=Spin*Spin+LogicalNumeric.PrecisionStep;
+                }
+                var PositionGain=Turn+選んだ値2;
                 var VelocityGain=2*Spin;
                 // M を加速度による最大移動量とすると、位置の変化と速さ×dt は |v|dt+M 以下。
                 // この二つを非慣性力へ戻して M の上限を解く。
@@ -1439,8 +1478,18 @@ public sealed partial class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld{
         static(LogicalScalar Linear,LogicalScalar Spin,LogicalScalar Turn)FrameTravel(FrameDynamics?Dynamics,LogicalScalar Dt){
             if(Dynamics is not{}Frame){return default;}
             var Guard=4*LogicalNumeric.PrecisionStep;
-            var Spin=Frame.AngularVelocity==default?LogicalScalar.Zero:Length(Frame.AngularVelocity*Dt)+Guard;
-            var Turn=Frame.Acceleration.Angular==default?LogicalScalar.Zero:Length(Frame.Acceleration.Angular*Dt*Dt)+Guard;
+            LogicalScalar Spin;
+            if(Frame.AngularVelocity==default){
+                Spin=LogicalScalar.Zero;
+            }else{
+                Spin=Length(Frame.AngularVelocity*Dt)+Guard;
+            }
+            LogicalScalar Turn;
+            if(Frame.Acceleration.Angular==default){
+                Turn=LogicalScalar.Zero;
+            }else{
+                Turn=Length(Frame.Acceleration.Angular*Dt*Dt)+Guard;
+            }
             return(Length(Frame.Acceleration.Linear*Dt*Dt),Spin,Turn);
         }
     }
@@ -1456,7 +1505,12 @@ public sealed partial class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld{
             if(!Command.Rotation.TryNormalize(out var TargetRotation)){return false;}
             // ApplyCommands は同じティックのコマンドを発行元と通番の順に適用してから積分する。
             var Order=(Command.SourceStableId,Command.Sequence);
-            var Comparison=LastOrder is{}Previous?Order.CompareTo(Previous):1;
+            int Comparison;
+            if(LastOrder is{}Previous){
+                Comparison=Order.CompareTo(Previous);
+            }else{
+                Comparison=1;
+            }
             if(Comparison>0){
                 LastOrder=Order;
                 Position=Command.Vector;
@@ -1509,8 +1563,15 @@ public sealed partial class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld{
         MinVelocity+=NegativeDelta+NegativeImpulse/Mass-GuardAxes(NegativeForce,ForceGuard)-GuardAxes(NegativeImpulse,ImpulseGuard);
         MaxVelocity+=PositiveDelta+PositiveImpulse/Mass+GuardAxes(PositiveForce,ForceGuard)+GuardAxes(PositiveImpulse,ImpulseGuard);
         return(MinVelocity*Duration,MaxVelocity*Duration);
-        static Logical.Vector3 GuardAxes(Logical.Vector3 Value,LogicalScalar Guard)=>new(
-            Value.R.IsZero?default:Guard,Value.U.IsZero?default:Guard,Value.F.IsZero?default:Guard);
+        static Logical.Vector3 GuardAxes(Logical.Vector3 Value,LogicalScalar Guard){
+            LogicalScalar 軸の値(LogicalScalar 成分){
+                if(成分.IsZero){
+                    return default;
+                }
+                return Guard;
+            }
+            return new(軸の値(Value.R),軸の値(Value.U),軸の値(Value.F));
+        }
     }
     private static Logical.Vector3 ComponentMin(Logical.Vector3 A,Logical.Vector3 B)=>new(Min(A.R,B.R),Min(A.U,B.U),Min(A.F,B.F));
     private static Logical.Vector3 ComponentMax(Logical.Vector3 A,Logical.Vector3 B)=>new(Max(A.R,B.R),Max(A.U,B.U),Max(A.F,B.F));
@@ -1600,8 +1661,18 @@ public sealed partial class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld{
         var Second=Contact.SecondResponse;
         // 領域外へ集約する地形の反作用は局所サブステップで確定済み。
         if(!IsPersistentConstraint(Contact)||Contact.CapturedTerrainReaction||First.Faulted||Second.Faulted){return false;}
-        var FirstId=IsDynamic(First)?First.StableId:0;
-        var SecondId=IsDynamic(Second)?Second.StableId:0;
+        ulong FirstId;
+        if(IsDynamic(First)){
+            FirstId=First.StableId;
+        }else{
+            FirstId=0;
+        }
+        ulong SecondId;
+        if(IsDynamic(Second)){
+            SecondId=Second.StableId;
+        }else{
+            SecondId=0;
+        }
         if(FirstId==0&&SecondId==0){return false;}
         Result=new(Index,FirstId,SecondId,StepSeconds);
         return true;
@@ -1655,9 +1726,18 @@ public sealed partial class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld{
         var Second=Other.Bodies[Contact.Pair.Second.StableId];
         if(!IsDynamic(First)||!(IsDynamic(Second)||IsCrossFrameStaticShape(Second)||IsIndependentKinematicCollider(Second)
             ||IsRoutedTerrain(Second))){return false;}
-        var SecondVelocity=Second.RigidBody==null?default:Second.Velocity;
-        var InputMotion=SecondPointVelocity is{}PointSpeed?new FrameMotion(PointSpeed,default)
-            :new FrameMotion(SecondVelocity.Linear,SecondVelocity.Angular);
+        PhysicsVelocity SecondVelocity;
+        if(Second.RigidBody==null){
+            SecondVelocity=default;
+        }else{
+            SecondVelocity=Second.Velocity;
+        }
+        FrameMotion InputMotion;
+        if(SecondPointVelocity is{}PointSpeed){
+            InputMotion=new FrameMotion(PointSpeed,default);
+        }else{
+            InputMotion=new FrameMotion(SecondVelocity.Linear,SecondVelocity.Angular);
+        }
         if(!Frames.TryTransformRigidMotionRelativeTo(SecondMotionPoint??Second.Position,InputMotion,
             SecondFrame,FirstFrame,First.Position,out var Center,out var SecondToFirst,out var Motion)){
             throw new OverflowException("Cross-frame contact motion cannot be represented in the receiving frame.");
@@ -1798,7 +1878,12 @@ public sealed partial class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld{
             var SecondMass=Second.RigidBody!.Value.Mass;
             // Divide by the larger mass first so that neither an inverse mass nor a sum of masses has to fit.
             var FirstIsLighter=FirstMass<=SecondMass;
-            var Ratio=FirstIsLighter?FirstMass/SecondMass:SecondMass/FirstMass;
+            LogicalScalar Ratio;
+            if(FirstIsLighter){
+                Ratio=FirstMass/SecondMass;
+            }else{
+                Ratio=SecondMass/FirstMass;
+            }
             var Smaller=Distance*Ratio/(LogicalScalar.One+Ratio);
             if(FirstIsLighter){
                 FirstDistance=Distance-Smaller;
@@ -1875,7 +1960,12 @@ public sealed partial class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld{
             }
             ulong?IslandId=null;
             if(ConstraintParents!=null&&IsPersistentConstraint(Contact)){
-                var Body=IsDynamic(Contact.FirstResponse)?Contact.FirstResponse:Contact.SecondResponse;
+                Body Body;
+                if(IsDynamic(Contact.FirstResponse)){
+                    Body=Contact.FirstResponse;
+                }else{
+                    Body=Contact.SecondResponse;
+                }
                 if(ConstraintParents.ContainsKey(Body)){
                     IslandId=FindContactRoot(ConstraintParents,Body).StableId;
                 }
@@ -2017,15 +2107,32 @@ public sealed partial class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld{
             if(Body.TerrainOwner is{}Owner){
                 Hash=((Hash^0x7eUL)*Prime^Owner.StableId)*Prime;
             }
-            Hash=(Hash^(Body.IsSleeping?1UL:0UL))*Prime;
+            ulong 選んだ値4;
+            if(Body.IsSleeping){
+                選んだ値4=1UL;
+            }else{
+                選んだ値4=0UL;
+            }
+            Hash=(Hash^選んだ値4)*Prime;
         }
         return Hash;
     }
     private static ulong HashScalar(ulong Hash,LogicalScalar Value,ulong Prime){
         Span<byte>Bytes=stackalloc byte[LogicalScalar.SerializedSize];
-        (Value==LogicalScalar.Zero?LogicalScalar.Zero:Value).WriteLittleEndian(Bytes);
+        LogicalScalar 選んだ値5;
+        if(Value==LogicalScalar.Zero){
+            選んだ値5=LogicalScalar.Zero;
+        }else{
+            選んだ値5=Value;
+        }
+        選んだ値5.WriteLittleEndian(Bytes);
         for(var Offset=0;Offset<Bytes.Length;Offset+=8){
-            var Bits=Bytes.Length-Offset>=8?System.Buffers.Binary.BinaryPrimitives.ReadUInt64LittleEndian(Bytes[Offset..]):System.Buffers.Binary.BinaryPrimitives.ReadUInt32LittleEndian(Bytes[Offset..]);
+            ulong Bits;
+            if(Bytes.Length-Offset>=8){
+                Bits=System.Buffers.Binary.BinaryPrimitives.ReadUInt64LittleEndian(Bytes[Offset..]);
+            }else{
+                Bits=System.Buffers.Binary.BinaryPrimitives.ReadUInt32LittleEndian(Bytes[Offset..]);
+            }
             Hash=(Hash^Bits)*Prime;
         }
         return Hash;
@@ -2117,7 +2224,12 @@ public sealed partial class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld{
         if(!LogicalQuaternion.TryMultiply(To,From.Conjugate(),out var Delta)){throw new OverflowException();}
         var Axis=new Logical.Vector3(Delta.R,Delta.U,Delta.F);
         if(Axis==default){return default;}
-        var Sign=Delta.W<LogicalScalar.Zero?-1:1;
+        int Sign;
+        if(Delta.W<LogicalScalar.Zero){
+            Sign=-1;
+        }else{
+            Sign=1;
+        }
         if(!Space<LogicalScalar>.TryLengthAndDirection<ProfileScalarMath>(new(Axis.R,Axis.U,Axis.F),out var Magnitude,out var Unit)
             ||!AIGameEngine.Numerics.LogicalMath.TryAtan2(Magnitude,Abs(Delta.W),out var HalfAngle)){throw new OverflowException();}
         return new Logical.Vector3(Unit.R,Unit.U,Unit.F)*(HalfAngle*(2*Sign)/Seconds);
@@ -2138,7 +2250,12 @@ public sealed partial class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld{
             Direction=new(Unit.R,Unit.U,Unit.F);
         }
         if(Distance.IsZero&&!RotatingSphere){return Predicted;}
-        var DistanceScale=Distance.IsZero?LogicalScalar.One:Distance;
+        LogicalScalar DistanceScale;
+        if(Distance.IsZero){
+            DistanceScale=LogicalScalar.One;
+        }else{
+            DistanceScale=Distance;
+        }
         PhysicsAabb StartBounds=this.CalculateBounds(Body,Previous);
         PhysicsAabb EndBounds=this.CalculateBounds(Body,Predicted);
         PhysicsAabb Swept=Combine(StartBounds,EndBounds);
@@ -2222,12 +2339,28 @@ public sealed partial class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld{
             }
         }
         if(!Found||HitBody is null){return Predicted;}
-        var Skin=HitSpherePair?Min(ContactSlop,Min(Body.Collider.Radius,HitBody.Collider.Radius)/16):ContactSlop;
+        LogicalScalar Skin;
+        if(HitSpherePair){
+            Skin=Min(ContactSlop,Min(Body.Collider.Radius,HitBody.Collider.Radius)/16);
+        }else{
+            Skin=ContactSlop;
+        }
         var OrderedImpact=ArcHit.HasValue||IsSphere&&!Body.Collider.IsTrigger&&Body.RigidBody?.Ccd==PhysicsCcdMode.ContinuousDynamic
             &&HitBody.Collider.Shape is ColliderShape.Sphere or ColliderShape.Box or ColliderShape.StaticTriangleMesh;
-        var Travel=OrderedImpact?Earliest:Max(LogicalScalar.Zero,Earliest-Skin);
+        LogicalScalar Travel;
+        if(OrderedImpact){
+            Travel=Earliest;
+        }else{
+            Travel=Max(LogicalScalar.Zero,Earliest-Skin);
+        }
         Stop=ArcHit??Travel/DistanceScale;
-        Logical.Vector3 Result=Previous+(ArcHit.HasValue?Displacement*Stop:Direction*Travel);
+        Logical128.Vector3 選んだ値6;
+        if(ArcHit.HasValue){
+            選んだ値6=Displacement*Stop;
+        }else{
+            選んだ値6=Direction*Travel;
+        }
+        Logical.Vector3 Result=Previous+選んだ値6;
         Body First;
         if(Body.StableId<HitBody.StableId){
             First=Body;
@@ -2248,7 +2381,13 @@ public sealed partial class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld{
         }
         var Point=HitSurfacePoint??(StartCenter+Direction*Earliest);
         if(HitSpherePair&&!ArcHit.HasValue){Point-=HitNormal*Body.Collider.Radius;}
-        PhysicsContactCandidate Contact=new(Point,Normal,ArcHit.HasValue?LogicalScalar.Zero:Skin,uint.MaxValue);
+        LogicalScalar 選んだ値7;
+        if(ArcHit.HasValue){
+            選んだ値7=LogicalScalar.Zero;
+        }else{
+            選んだ値7=Skin;
+        }
+        PhysicsContactCandidate Contact=new(Point,Normal,選んだ値7,uint.MaxValue);
         if(OrderedImpact){StaticContact=new(First.StableId,Second.StableId,Contact,ImpactRotation:HitRotation);}else{this.CcdContacts.Add(new(First.StableId,Second.StableId,Contact,Body.StableId));}
         return Result;
     }
@@ -2425,7 +2564,13 @@ public sealed partial class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld{
                 var RightId=Right.Body.StableId;
                 var Key=(Math.Min(LeftId,RightId),Math.Max(LeftId,RightId));
                 if(this.SolvedSpherePairs.ContainsKey(Key)){continue;}
-                this.SpherePairs.Add(LeftId<RightId?(I,J):(J,I));
+                (int,int)選んだ値8;
+                if(LeftId<RightId){
+                    選んだ値8=(I,J);
+                }else{
+                    選んだ値8=(J,I);
+                }
+                this.SpherePairs.Add(選んだ値8);
             }
         }
     }
@@ -2669,8 +2814,12 @@ public sealed partial class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld{
                     ||!Frames.TryGetLocalKinematics(Current,out var Motion,out var Acceleration)){return false;}
                 var Pose=Frames.GetPose(Current);
                 if(Pose.Scale!=Logical.Vector3.One){return false;}
-                var Trajectory=HasFixedRotationAxis(Motion.Angular,Acceleration.Angular)?null
-                    :new AngularTrajectory(Pose.Rotation,Motion.Angular,Acceleration.Angular,TickSeconds);
+                AngularTrajectory?Trajectory;
+                if(HasFixedRotationAxis(Motion.Angular,Acceleration.Angular)){
+                    Trajectory=null;
+                }else{
+                    Trajectory=new AngularTrajectory(Pose.Rotation,Motion.Angular,Acceleration.Angular,TickSeconds);
+                }
                 Path.Add(new(Current,Parent,Pose,Motion,Acceleration,Trajectory));
                 Current=Parent;
             }
@@ -2933,8 +3082,18 @@ public sealed partial class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld{
         var SecondFrame=Frames.Second;
         // 共通祖先の並進・回転は相対距離を変えない。狭域判定は共通祖先の軸で行う。
         var(FirstDepth,SecondDepth)=Frames.RelativeDepths();
-        var FirstTop=FirstDepth==0?default:FirstFrame.Path[FirstDepth-1];
-        var SecondTop=SecondDepth==0?default:SecondFrame.Path[SecondDepth-1];
+        CrossFrameMotionNode FirstTop;
+        if(FirstDepth==0){
+            FirstTop=default;
+        }else{
+            FirstTop=FirstFrame.Path[FirstDepth-1];
+        }
+        CrossFrameMotionNode SecondTop;
+        if(SecondDepth==0){
+            SecondTop=default;
+        }else{
+            SecondTop=SecondFrame.Path[SecondDepth-1];
+        }
         var EndOffset=SecondTop.EndPose.Position-FirstTop.EndPose.Position;
         var Translation=new CrossFrameLinearMotion(SecondTop.Motion.Linear-FirstTop.Motion.Linear,
             SecondTop.Acceleration.Linear-FirstTop.Acceleration.Linear);
@@ -3089,8 +3248,18 @@ public sealed partial class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld{
         var FirstFrame=Frames.First;
         var SecondFrame=Frames.Second;
         var(FirstDepth,SecondDepth)=Frames.RelativeDepths();
-        var FirstTop=FirstDepth==0?default:FirstFrame.Path[FirstDepth-1];
-        var SecondTop=SecondDepth==0?default:SecondFrame.Path[SecondDepth-1];
+        CrossFrameMotionNode FirstTop;
+        if(FirstDepth==0){
+            FirstTop=default;
+        }else{
+            FirstTop=FirstFrame.Path[FirstDepth-1];
+        }
+        CrossFrameMotionNode SecondTop;
+        if(SecondDepth==0){
+            SecondTop=default;
+        }else{
+            SecondTop=SecondFrame.Path[SecondDepth-1];
+        }
         var EndOffset=FirstTop.EndPose.Position-SecondTop.EndPose.Position;
         var Translation=new CrossFrameLinearMotion(FirstTop.Motion.Linear-SecondTop.Motion.Linear,
             FirstTop.Acceleration.Linear-SecondTop.Acceleration.Linear);
@@ -3116,11 +3285,16 @@ public sealed partial class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld{
             var BeforeEnd=Interval.TickEnd-End;
             var BallVelocity=Sphere.Displacement/Interval.FirstWindow.Seconds;
             var BallRadius=Sphere.MaxCenterRadius(Interval.FirstWindow.FractionAt(Start),Interval.FirstWindow.FractionAt(End));
-            var TerrainRadius=Moving is{}Track?BoundsRadius(Track.Bounds):Cell.Collider.Shape switch{
+            LogicalScalar TerrainRadius;
+            if(Moving is{}Track){
+                TerrainRadius=BoundsRadius(Track.Bounds);
+            }else{
+                TerrainRadius=Cell.Collider.Shape switch{
                 ColliderShape.Sphere=>Length(Cell.Position)+Length(Cell.Collider.Center)+Cell.Collider.Radius,
                 ColliderShape.Box=>BoundsRadius(Other.CalculateBounds(Cell)),
                 _=>Length(Cell.Position)+BoundsRadius(Cell.Asset!.Bounds)
             };
+            }
             var Travel=Max(Length(Translation.VelocityBefore(BeforeStart)),Length(Translation.VelocityBefore(BeforeEnd)))*Duration
                 +Length(BallVelocity*Duration)+Sphere.ArcTravelOver(Duration)
                 +FirstFrame.TravelBelowTop(FirstDepth,BallRadius,BeforeStart,BeforeEnd)
@@ -3139,7 +3313,12 @@ public sealed partial class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld{
                 var Before=Interval.TickEnd-Time;
                 var TerrainPosition=Cell.Position;
                 var TerrainRotation=Cell.Rotation;
-                var SurfaceMotion=Cell.RigidBody==null?default:Cell.Velocity;
+                PhysicsVelocity SurfaceMotion;
+                if(Cell.RigidBody==null){
+                    SurfaceMotion=default;
+                }else{
+                    SurfaceMotion=Cell.Velocity;
+                }
                 var TerrainVelocity=SurfaceMotion.Linear;
                 var TerrainSpin=SurfaceMotion.Angular;
                 if(Moving is{}Sample){
@@ -3236,9 +3415,19 @@ public sealed partial class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld{
                     -(Curved.PositionAt(SecondEnd)-OwnerStart);
                 var RelativeAcceleration=(FrameMotion.Acceleration*Duration)*Duration;
                 var Travel=Max(Length(RelativeLinear),Length(RelativeLinear+RelativeAcceleration))+Sphere.ArcTravelOver(Duration);
-                var InitialArm=Sphere.Arc.HasValue?Sphere.ArmAt(FirstStart):default;
+                Logical128.Vector3 InitialArm;
+                if(Sphere.Arc.HasValue){
+                    InitialArm=Sphere.ArmAt(FirstStart);
+                }else{
+                    InitialArm=default;
+                }
                 var CurveRadius=CrossFrameSurfaceSweepRadius(Cell,Sphere.Body.Collider.Radius);
-                var Slop=FrameMotion.Acceleration==default&&!Sphere.Arc.HasValue?ContactSlop:Min(ContactSlop,Sphere.Body.Collider.Radius/1_048_576);
+                LogicalScalar Slop;
+                if(FrameMotion.Acceleration==default&&!Sphere.Arc.HasValue){
+                    Slop=ContactSlop;
+                }else{
+                    Slop=Min(ContactSlop,Sphere.Body.Collider.Radius/1_048_576);
+                }
                 var TerrainSeconds=Interval.SecondWindow.Seconds;
                 var Span=SecondEnd-SecondStart;
                 if(Span.IsZero||!Other.TrySweepCurvedTerrainInterval(Curved,CurveRadius,Slop,SecondStart,SecondEnd,
@@ -3253,9 +3442,12 @@ public sealed partial class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld{
                     ||!ToTerrain.Conjugate().TryRotate(ContactFromOwner-RelativeCenterAt(TerrainTime),out var FromSphereCenter)){
                     throw new OverflowException("Cross-frame curved terrain cannot transform the impact point and normal.");
                 }
-                var Velocity=Moving.HasValue
-                    ?(Curved.PrescribedVelocity?.Linear??Curved.Delta/TerrainSeconds)+Logical.Vector3.Cross(Curved.Spin,ContactFromOwner)
-                    :PointVelocity(Cell.RigidBody==null?default:Cell.Velocity,ContactFromOwner);
+                Logical128.Vector3 Velocity;
+                if(Moving.HasValue){
+                    Velocity=(Curved.PrescribedVelocity?.Linear??Curved.Delta/TerrainSeconds)+Logical.Vector3.Cross(Curved.Spin,ContactFromOwner);
+                }else{
+                    Velocity=PointVelocity(Cell.RigidBody==null?default:Cell.Velocity,ContactFromOwner);
+                }
                 var ArmInSphere=Sphere.ArmAt(Interval.FirstWindow.FractionAt(TimeAtHit))+FromSphereCenter;
                 Best=new(TimeAtHit,NormalInSphere,Index,-1,(Sphere.Body.StableId,TerrainId),Interval.SecondOffsetAt(TimeAtHit)+CellOffset,
                     new(ArmInSphere,OwnerPosition+ContactFromOwner,Velocity),
@@ -3325,7 +3517,12 @@ public sealed partial class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld{
         var FirstTime=FirstWindow.FractionAt(Hit.Time);
         var SecondTime=SecondWindow.FractionAt(Hit.Time);
         var Position=A.Start+A.OffsetAt(FirstTime);
-        var FirstCenterOffset=Hit.UseBodyRotation?A.ArmAt(FirstTime):A.Center-A.Start;
+        Logical128.Vector3 FirstCenterOffset;
+        if(Hit.UseBodyRotation){
+            FirstCenterOffset=A.ArmAt(FirstTime);
+        }else{
+            FirstCenterOffset=A.Center-A.Start;
+        }
         var Arm=Hit.TerrainContact?.ArmInSphere??(FirstCenterOffset+Hit.Normal*A.Body.Collider.Radius);
         this.ClipSphereMotion(Hit.First,FirstTime,ApplyArc:Hit.UseBodyRotation);
         if(Hit.Second>=0){Other.ClipSphereMotion(Hit.Second,SecondTime,ApplyArc:Hit.UseBodyRotation);}
@@ -3397,8 +3594,18 @@ public sealed partial class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld{
         in SphereMotion First,LogicalScalar FirstTime,ReferenceFrameSnapshot Frames,ReferenceFrameId SecondFrame,
         ReferenceFrameId FirstFrame,Logical.Vector3 FrameOffset,bool UseBodyRotation){
         try{
-            var FirstCenter=UseBodyRotation?First.LocalCenterAt(FirstTime):First.CenterAt(FirstTime);
-            var SecondCenter=UseBodyRotation?Second.LocalCenterAt(SecondTime):Second.CenterAt(SecondTime);
+            Logical128.Vector3 FirstCenter;
+            if(UseBodyRotation){
+                FirstCenter=First.LocalCenterAt(FirstTime);
+            }else{
+                FirstCenter=First.CenterAt(FirstTime);
+            }
+            Logical128.Vector3 SecondCenter;
+            if(UseBodyRotation){
+                SecondCenter=Second.LocalCenterAt(SecondTime);
+            }else{
+                SecondCenter=Second.CenterAt(SecondTime);
+            }
             if(!Frames.TryTransformRigidPointRelativeTo(SecondCenter,SecondFrame,FirstFrame,FirstCenter,
                 out var Center,out _)){return null;}
             return MeasureSpherePenetration(default,First.Body.Collider.Radius,Center+FrameOffset,Second.Body.Collider.Radius);
@@ -3560,9 +3767,25 @@ public sealed partial class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld{
         out LogicalScalar Time,out Logical.Vector3 Normal){
         var FirstMoves=Start<First.Stop;
         var SecondMoves=Start<Second.Stop;
-        var PivotDelta=(SecondMoves?Second.Displacement:default)-(FirstMoves?First.Displacement:default);
-        var FirstSpin=FirstMoves?First.Arc?.AngularTravel??default:default;
-        var SecondSpin=SecondMoves?Second.Arc?.AngularTravel??default:default;
+        Logical128.Vector3 選んだ値9;
+        if(SecondMoves){
+            選んだ値9=Second.Displacement;
+        }else{
+            選んだ値9=default;
+        }
+        var PivotDelta=選んだ値9-(FirstMoves?First.Displacement:default);
+        Logical128.Vector3 FirstSpin;
+        if(FirstMoves){
+            FirstSpin=First.Arc?.AngularTravel??default;
+        }else{
+            FirstSpin=default;
+        }
+        Logical128.Vector3 SecondSpin;
+        if(SecondMoves){
+            SecondSpin=Second.Arc?.AngularTravel??default;
+        }else{
+            SecondSpin=default;
+        }
         var FirstTurn=Length(FirstSpin);
         var SecondTurn=Length(SecondSpin);
         var FirstBound=FirstTurn*Length(First.Body.Collider.Center);
@@ -3715,8 +3938,12 @@ public sealed partial class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld{
         if(!RetainHighPrecision&&FixedSphereContact.TryPrepareLocal(Pair.Geometry,out var Local)){
             this.LocalSphereContactBatch.Add((Pair,Local));
         }else{
-            var Reason=RetainHighPrecision?SphereContactPrecisionReason.RetainedHighPrecision
-                :SphereContactPrecisionReason.LocalGeometryNotExact;
+            SphereContactPrecisionReason Reason;
+            if(RetainHighPrecision){
+                Reason=SphereContactPrecisionReason.RetainedHighPrecision;
+            }else{
+                Reason=SphereContactPrecisionReason.LocalGeometryNotExact;
+            }
             this.WideSphereContactBatch.Add((Pair,Reason));
         }
         if(this.LocalSphereContactBatch.Count+this.WideSphereContactBatch.Count==SphereContactBatchCapacity){
@@ -3838,8 +4065,18 @@ public sealed partial class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld{
                     History.Dequeue();
                     this.SpherePrecisionTransitionsTruncated=true;
                 }
-                var From=Retained?FixedSphereContactPrecision.Q96_96:FixedSphereContactPrecision.Q64_64;
-                var To=Retained?FixedSphereContactPrecision.Q64_64:FixedSphereContactPrecision.Q96_96;
+                FixedSphereContactPrecision From;
+                if(Retained){
+                    From=FixedSphereContactPrecision.Q96_96;
+                }else{
+                    From=FixedSphereContactPrecision.Q64_64;
+                }
+                FixedSphereContactPrecision To;
+                if(Retained){
+                    To=FixedSphereContactPrecision.Q64_64;
+                }else{
+                    To=FixedSphereContactPrecision.Q96_96;
+                }
                 History.Enqueue(new(this.ContactBuildTick,BuildPairId(Key.First,Key.Second),From,To,Reason));
             }
         }
@@ -3904,7 +4141,13 @@ public sealed partial class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld{
             }
             // 接触キャッシュの安定 ID 順を各 Island の中でも維持する。
             foreach(var Contact in this.SolvingContacts){
-                Body Root=FindContactRoot(this.ContactParents,IsDynamic(Contact.FirstResponse)?Contact.FirstResponse:Contact.SecondResponse);
+                Body 選んだ値10;
+                if(IsDynamic(Contact.FirstResponse)){
+                    選んだ値10=Contact.FirstResponse;
+                }else{
+                    選んだ値10=Contact.SecondResponse;
+                }
+                Body Root=FindContactRoot(this.ContactParents,選んだ値10);
                 if(!this.ContactIslandByRoot.TryGetValue(Root,out var Island)){
                     if(IslandCount==this.ContactIslands.Count){this.ContactIslands.Add(new ContactIsland());}
                     Island=this.ContactIslands[IslandCount++];
@@ -4229,8 +4472,14 @@ public sealed partial class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld{
         var Inverse=Rotation.Conjugate();
         var Sum=Deferred+Impulse;
         if(!Inverse.TryRotate(Sum,out var Local)){throw new OverflowException();}
+        LogicalScalar 選んだ値11;
+        if(Inertia.R.IsZero){
+            選んだ値11=LogicalScalar.Zero;
+        }else{
+            選んだ値11=Local.R/Inertia.R;
+        }
         var LocalChange=new Logical.Vector3(
-            Inertia.R.IsZero?LogicalScalar.Zero:Local.R/Inertia.R,
+            選んだ値11,
             Inertia.U.IsZero?LogicalScalar.Zero:Local.U/Inertia.U,
             Inertia.F.IsZero?LogicalScalar.Zero:Local.F/Inertia.F);
         if(!Rotation.TryRotate(LocalChange,out var Change)){throw new OverflowException();}
@@ -4252,7 +4501,12 @@ public sealed partial class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld{
             return LogicalScalar.Zero;
         }
         var Sum=Deferred+Impulse;
-        var Change=Deferred.IsZero?Projected:Sum/Factors.R/Factors.U/Factors.F;
+        LogicalScalar Change;
+        if(Deferred.IsZero){
+            Change=Projected;
+        }else{
+            Change=Sum/Factors.R/Factors.U/Factors.F;
+        }
         // 除算と逆順に掛けて、表現できない慣性の積を作らずに反映分を求める。
         if(Change.IsZero){
             NextDeferred=Sum;
@@ -4341,8 +4595,14 @@ public sealed partial class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld{
         }
         LogicalQuaternion InverseRotation=Body.Rotation.Conjugate();
         if(!InverseRotation.TryRotate(WorldTorque,out Logical.Vector3 Local)){throw new OverflowException();}
+        LogicalScalar 選んだ値12;
+        if(Inertia.R.IsZero){
+            選んだ値12=LogicalScalar.Zero;
+        }else{
+            選んだ値12=Local.R/Inertia.R;
+        }
         Local=new Logical.Vector3(
-            Inertia.R.IsZero?LogicalScalar.Zero:Local.R/Inertia.R,
+            選んだ値12,
             Inertia.U.IsZero?LogicalScalar.Zero:Local.U/Inertia.U,
             Inertia.F.IsZero?LogicalScalar.Zero:Local.F/Inertia.F);
         if(Body.Rotation.TryRotate(Local,out Logical.Vector3 World)){

@@ -52,9 +52,24 @@ internal static class SceneGizmoOverlay{
             var Scale=Gizmo?.Mode=="Scale";
             for(var I=0;I<3;I++){
                 var Selected=Gizmo?.HighlightedAxis;
-                var PlaneSelected=Selected is>=4?SceneGizmo.PlaneAxes(Selected.Value-4):(-1,-1);
-                var Brush=Selected==I||PlaneSelected.Item1==I||PlaneSelected.Item2==I?this.Active:this.Brushes[I];
-                var Plane=Rotation?[]:Gizmo?.ScreenPlane(I)??[];
+                (int,int)PlaneSelected;
+                if(Selected is>=4){
+                    PlaneSelected=SceneGizmo.PlaneAxes(Selected.Value-4);
+                }else{
+                    PlaneSelected=(-1,-1);
+                }
+                SolidColorBrush Brush;
+                if(Selected==I||PlaneSelected.Item1==I||PlaneSelected.Item2==I){
+                    Brush=this.Active;
+                }else{
+                    Brush=this.Brushes[I];
+                }
+                Vector2[]Plane;
+                if(Rotation){
+                    Plane=[];
+                }else{
+                    Plane=Gizmo?.ScreenPlane(I)??[];
+                }
                 this.Planes[I].Visibility=Visible(Plane.Length==4);
                 if(Plane.Length==4){
                     if(Selected==4+I){
@@ -69,11 +84,21 @@ internal static class SceneGizmoOverlay{
                     }
                     SetPoints(this.Planes[I].Points,Plane);
                 }
-                var Ring=Rotation?Gizmo!.ScreenRotationRing(I):[];
+                Vector2[]Ring;
+                if(Rotation){
+                    Ring=Gizmo!.ScreenRotationRing(I);
+                }else{
+                    Ring=[];
+                }
                 var ShowRing=Ring.Length>1;
                 this.Rings[I].Visibility=Visible(ShowRing);
                 if(ShowRing){this.Rings[I].Stroke=Brush;SetPoints(this.Rings[I].Points,Ring);}
-                var Axis=Rotation?null:Gizmo?.ScreenAxis(I);
+                (Vector2 A,Vector2 B)?Axis;
+                if(Rotation){
+                    Axis=null;
+                }else{
+                    Axis=Gizmo?.ScreenAxis(I);
+                }
                 var ShowAxis=Axis is{}Segment&&Vector2.DistanceSquared(Segment.A,Segment.B)>=1;
                 this.Lines[I].Visibility=Visible(ShowAxis);
                 this.Arrows[I].Visibility=Visible(ShowAxis&&!Scale);
@@ -101,7 +126,13 @@ internal static class SceneGizmoOverlay{
             }else{
                 this.Center.Fill=this.White;
             }
-            this.Center.RadiusX=this.Center.RadiusY=Scale?0:6;
+            double 選んだ値;
+            if(Scale){
+                選んだ値=0;
+            }else{
+                選んだ値=6;
+            }
+            this.Center.RadiusX=this.Center.RadiusY=選んだ値;
             if(!Rotation&&Pivot is{}Middle){Place(this.Center,Middle,6);}
             var Points=Gizmo?.RotationSector()??[];
             var Radii=Gizmo?.RotationRadii()??[];

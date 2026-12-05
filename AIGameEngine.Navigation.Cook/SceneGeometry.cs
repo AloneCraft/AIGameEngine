@@ -109,7 +109,12 @@ internal sealed class SceneGeometry{
                 }
             }
         }
-        var Name=Node.TryGetProperty("name",out var NameElement)&&NameElement.ValueKind==JsonValueKind.String?NameElement.GetString():"(node)";
+        string?Name;
+        if(Node.TryGetProperty("name",out var NameElement)&&NameElement.ValueKind==JsonValueKind.String){
+            Name=NameElement.GetString();
+        }else{
+            Name="(node)";
+        }
         var World=Parent;
         if(Components.TryGetValue(TransformType,out var Transform)){
             if(!TryReadTransform(Transform,out var Local)||!LogicalAffineTransform.TryMultiply(Local,Parent,out World)){
@@ -221,7 +226,13 @@ internal sealed class SceneGeometry{
         if(Half.R<=LogicalScalar.Zero||Half.U<=LogicalScalar.Zero||Half.F<=LogicalScalar.Zero){Error=Problem("HalfExtents (all three must be positive)");return false;}
         var Corners=new Logical.Vector3[8];
         for(var Index=0;Index<8;Index++){
-            var Corner=new Logical.Vector3((Index&1)==0?-Half.R:Half.R,(Index&2)==0?-Half.U:Half.U,(Index&4)==0?-Half.F:Half.F);
+            LogicalScalar 選んだ値;
+            if((Index&1)==0){
+                選んだ値=-Half.R;
+            }else{
+                選んだ値=Half.R;
+            }
+            var Corner=new Logical.Vector3(選んだ値,(Index&2)==0?-Half.U:Half.U,(Index&4)==0?-Half.F:Half.F);
             if(!World.TryTransformPoint(Corner,out Corners[Index])){Error=Problem("placement");return false;}
         }
         var Low=Corners[0];
@@ -281,7 +292,13 @@ internal sealed class SceneGeometry{
             var A=Vertices[Mesh.Indices[Index]];
             var B=Vertices[Mesh.Indices[Index+1]];
             var C=Vertices[Mesh.Indices[Index+2]];
-            if(!Logical.Vector3.Cross(B-A,C-A).LengthSquared.IsZero){this.Triangles.Add(Mirrored?new NavTriangle(A,C,B):new NavTriangle(A,B,C));}
+            if(!Logical.Vector3.Cross(B-A,C-A).LengthSquared.IsZero){NavTriangle 選んだ値2;
+            if(Mirrored){
+                選んだ値2=new NavTriangle(A,C,B);
+            }else{
+                選んだ値2=new NavTriangle(A,B,C);
+            }
+            this.Triangles.Add(選んだ値2);}
         }
         return true;
     }
@@ -291,7 +308,12 @@ internal sealed class SceneGeometry{
     private bool TryAddCollider(JsonElement Members,LogicalAffineTransform World,string Scene,string Name,out string Error){
         Error=string.Empty;
         if(Members.ValueKind==JsonValueKind.Object&&Members.TryGetProperty("IsTrigger",out var Trigger)&&Trigger.ValueKind==JsonValueKind.True){return true;}
-        var Shape=Members.ValueKind==JsonValueKind.Object&&Members.TryGetProperty("Shape",out var ShapeElement)&&ShapeElement.ValueKind==JsonValueKind.String?ShapeElement.GetString():"Box";
+        string?Shape;
+        if(Members.ValueKind==JsonValueKind.Object&&Members.TryGetProperty("Shape",out var ShapeElement)&&ShapeElement.ValueKind==JsonValueKind.String){
+            Shape=ShapeElement.GetString();
+        }else{
+            Shape="Box";
+        }
         if(Shape!="Box"){
             this.Messages.Add($"{Scene}: warning NAV008: The {Shape} collider of '{Name}' adds no navigation geometry (only boxes and static meshes are read).");
             return true;

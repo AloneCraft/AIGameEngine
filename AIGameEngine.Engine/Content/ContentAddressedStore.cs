@@ -103,7 +103,12 @@ public sealed class ContentAddressedStore:IContentArtifactReader{
         }
         // Browser game frames read from the in-memory filesystem on the rendering thread.
         CancellationToken.ThrowIfCancellationRequested();
-        var Bytes=OperatingSystem.IsBrowser()?File.ReadAllBytes(PathValue):await File.ReadAllBytesAsync(PathValue,CancellationToken).ConfigureAwait(false);
+        byte[]Bytes;
+        if(OperatingSystem.IsBrowser()){
+            Bytes=File.ReadAllBytes(PathValue);
+        }else{
+            Bytes=await File.ReadAllBytesAsync(PathValue,CancellationToken).ConfigureAwait(false);
+        }
         if(Bytes.Length!=Information.Length||ContentArtifactCodec.ComputeAddress(Bytes)!=Address){
             throw new InvalidDataException("CAS artifact address does not match its bytes.");
         }

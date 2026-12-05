@@ -231,7 +231,12 @@ public struct RenderCamera{
     /// </summary>
     public readonly Matrix4x4 GetView(){
         var Eye=this.GetEyePosition();
-        var LookAtPoint=this.Distance>1e-4f?this.Target:Eye+this.GetForward();
+        Vector3 LookAtPoint;
+        if(this.Distance>1e-4f){
+            LookAtPoint=this.Target;
+        }else{
+            LookAtPoint=Eye+this.GetForward();
+        }
         return BuildViewMatrix(Eye,LookAtPoint,this.GetUp());
     }
     public readonly Matrix4x4 GetProjection(float AspectRatio){

@@ -82,7 +82,13 @@ public static class NumericValueCodec{
         var Limit=BigInteger.One<<(Destination.Length*8-1);
         if(Raw<-Limit||Raw>=Limit){return false;}
         Span<byte>Buffer=stackalloc byte[32];
-        Buffer.Fill(Raw.Sign<0?(byte)255:(byte)0);
+        byte 選んだ値;
+        if(Raw.Sign<0){
+            選んだ値=(byte)255;
+        }else{
+            選んだ値=(byte)0;
+        }
+        Buffer.Fill(選んだ値);
         if(!Raw.TryWriteBytes(Buffer,out _,false,false)){return false;}
         Buffer[..Destination.Length].CopyTo(Destination);
         return true;
@@ -108,7 +114,13 @@ public static class NumericValueCodec{
         var Exponent=(int)((Bits>>MantissaBits)&((1UL<<ExponentBits)-1));
         var Magnitude=new BigInteger(Bits&((1UL<<MantissaBits)-1));
         if(Exponent!=0){Magnitude|=BigInteger.One<<MantissaBits;}
-        var Power=(Exponent==0?1-Bias:Exponent-Bias)-MantissaBits;
+        int 選んだ値2;
+        if(Exponent==0){
+            選んだ値2=1-Bias;
+        }else{
+            選んだ値2=Exponent-Bias;
+        }
+        var Power=選んだ値2-MantissaBits;
         if((Bits>>(MantissaBits+ExponentBits))!=0){Magnitude=-Magnitude;}
         if(Power>0){
             return Encode(Magnitude<<Power,0);
@@ -123,12 +135,23 @@ public static class NumericValueCodec{
         if(!TryDecode(Source,out var Signed,out var Scale)){return false;}
         var Negative=Signed.Sign<0;
         var Magnitude=BigInteger.Abs(Signed);
-        var Raw=Scale>FractionalBits?RoundRight(Magnitude,Scale-FractionalBits):Magnitude<<(FractionalBits-Scale);
+        BigInteger Raw;
+        if(Scale>FractionalBits){
+            Raw=RoundRight(Magnitude,Scale-FractionalBits);
+        }else{
+            Raw=Magnitude<<(FractionalBits-Scale);
+        }
         if(Negative){Raw=-Raw;}
         var Limit=BigInteger.One<<(Destination.Length*8-1);
         if(Raw<-Limit||Raw>=Limit){return false;}
         Span<byte>Buffer=stackalloc byte[24];
-        Buffer.Fill(Raw.Sign<0?(byte)255:(byte)0);
+        byte 選んだ値3;
+        if(Raw.Sign<0){
+            選んだ値3=(byte)255;
+        }else{
+            選んだ値3=(byte)0;
+        }
+        Buffer.Fill(選んだ値3);
         if(!Raw.TryWriteBytes(Buffer,out _,false,false)){return false;}
         Buffer[..Destination.Length].CopyTo(Destination);
         return true;
@@ -157,14 +180,24 @@ public static class NumericValueCodec{
         // Subnormals have a fixed quantum; normal values keep MantissaBits+1 significant bits.
         var Quantum=Math.Max(Exponent-MantissaBits,1-Bias-MantissaBits);
         var Shift=Scale+Quantum;
-        var Rounded=Shift>0?RoundRight(Magnitude,Shift):Magnitude<<-Shift;
+        BigInteger Rounded;
+        if(Shift>0){
+            Rounded=RoundRight(Magnitude,Shift);
+        }else{
+            Rounded=Magnitude<<-Shift;
+        }
         if(Rounded.IsZero){return true;}
         var RoundedHighest=(int)Rounded.GetBitLength()-1;
         Exponent=RoundedHighest+Quantum;
         if(Exponent>Bias){return false;}
         if(Signed.Sign<0){Bits=1UL<<(MantissaBits+ExponentBits);}
         if(Exponent<1-Bias){Bits|=(ulong)Rounded;return true;}
-        var Significand=RoundedHighest>MantissaBits?Rounded>>(RoundedHighest-MantissaBits):Rounded<<(MantissaBits-RoundedHighest);
+        BigInteger Significand;
+        if(RoundedHighest>MantissaBits){
+            Significand=Rounded>>(RoundedHighest-MantissaBits);
+        }else{
+            Significand=Rounded<<(MantissaBits-RoundedHighest);
+        }
         Bits|=(ulong)(Exponent+Bias)<<MantissaBits;
         Bits|=(ulong)(Significand-(BigInteger.One<<MantissaBits));
         return true;
@@ -188,7 +221,12 @@ public static class NumericValueCodec{
         if(Magnitude.IsZero){Scale=0;}
         var Integer=Magnitude>>Scale;
         var Fraction=Magnitude-(Integer<<Scale);
-        var IntegerBytes=Integer.IsZero?Array.Empty<byte>():Integer.ToByteArray(true,false);
+        byte[]IntegerBytes;
+        if(Integer.IsZero){
+            IntegerBytes=Array.Empty<byte>();
+        }else{
+            IntegerBytes=Integer.ToByteArray(true,false);
+        }
         var FractionLength=(Scale+7)/8;
         if(IntegerBytes.Length>MaximumIntegerBytes||Scale>MaximumFractionBits){throw new ArgumentOutOfRangeException(nameof(Signed));}
         var Result=new byte[HeaderSize+IntegerBytes.Length+FractionLength];

@@ -27,7 +27,13 @@ public sealed partial class StudioPage{
             this.UsageNode==null||this.BuildTarget.SelectedItem is not ComboBoxItem target){return;}
         var path=Path.Combine(this.Workspace.GameDirectory(game),".cge","inspector",target.Tag+".index");
         var file=new FileInfo(path);
-        var version=(path,file.LastWriteTimeUtc,file.Exists?file.Length:0L);
+        long 選んだ値;
+        if(file.Exists){
+            選んだ値=file.Length;
+        }else{
+            選んだ値=0L;
+        }
+        var version=(path,file.LastWriteTimeUtc,選んだ値);
         if(this.SystemUsageVersion!=version){
             this.SystemUsageIndex=null;
             this.SystemMethods=null;
@@ -68,7 +74,13 @@ public sealed partial class StudioPage{
             var body=new StackPanel{Spacing=2};
             view.Content=body;
             if(methods==null||methods.Length==0){
-                body.Children.Add(new TextBlock{Text=methods==null?"システム情報を取得できません":"この型を直接引数に取る Update はありません"});
+                string 選んだ値2;
+                if(methods==null){
+                    選んだ値2="システム情報を取得できません";
+                }else{
+                    選んだ値2="この型を直接引数に取る Update はありません";
+                }
+                body.Children.Add(new TextBlock{Text=選んだ値2});
                 continue;
             }
             foreach(var method in methods){
@@ -89,12 +101,25 @@ public sealed partial class StudioPage{
                     ToolTipService.SetToolTip(link,(string?)method.Attribute("owner")+"."+(string?)method.Attribute("signature"));
                     link.Click+=async(_,_)=>await this.ShowSystemSource(method,name,link);
                     body.Children.Add(link);
-                    body.Children.Add(new TextBlock{Text=$"引数名  {name}    {(access=="in"?"読み取り":"読み書き可能")}",FontWeight=Microsoft.UI.Text.FontWeights.SemiBold});
+                    string 選んだ値3;
+                    if(access=="in"){
+                        選んだ値3="読み取り";
+                    }else{
+                        選んだ値3="読み書き可能";
+                    }
+                    body.Children.Add(new TextBlock{Text=$"引数名  {name}    {選んだ値3}",FontWeight=Microsoft.UI.Text.FontWeights.SemiBold});
                 }
                 var missing=method.Elements("component").Select(TypeName).Where(t=>!types.Contains(t)).Select(ShortName)
                     .Concat(method.Elements("parent").Select(TypeName).Where(t=>!parentTypes.Contains(t)).Select(t=>"親の "+ShortName(t))).Distinct().ToArray();
-                body.Children.Add(new TextBlock{Text=missing.Length>0?"不足 · "+string.Join("、",missing):
-                    (bool?)method.Attribute("conditional")==true?"構成一致 · 実行時に判定":"構成一致"});
+                string 選んだ値4;
+                if(missing.Length>0){
+                    選んだ値4="不足 · "+string.Join("、",missing);
+                }else if((bool?)method.Attribute("conditional")==true){
+                    選んだ値4="構成一致 · 実行時に判定";
+                }else{
+                    選んだ値4="構成一致";
+                }
+                body.Children.Add(new TextBlock{Text=選んだ値4});
             }
         }
     }

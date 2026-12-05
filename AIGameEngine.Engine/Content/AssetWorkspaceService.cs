@@ -40,7 +40,12 @@ public static class AssetWorkspaceService{
                                 Item.ImageSettings=ImageImportSettings.FromOptions(Metadata.Options);
                                 if(Item.ImageSettings.Outputs.Single(O=>O.Key==Item.ImageSettings.DefaultOutput).Kind==ImageOutputKind.Image){Item.Kind=AssetWorkspaceKind.Image;}
                             }
-                            var MetadataRoot=string.IsNullOrEmpty(Source.MetadataRoot)?Source.ProjectRoot:Source.MetadataRoot;
+                            string MetadataRoot;
+                            if(string.IsNullOrEmpty(Source.MetadataRoot)){
+                                MetadataRoot=Source.ProjectRoot;
+                            }else{
+                                MetadataRoot=Source.MetadataRoot;
+                            }
                             var Failure=AssetImportStatus.Read(MetadataRoot,Metadata.AssetId);
                             if(Failure.Length>0){Item.State=AssetWorkspaceState.ImportFailed;Item.Diagnostic="最新設定の取り込み失敗: "+Failure;}
                             if(!Source.ReadOnly&&Metadata.SourceUri!=Path.GetRelativePath(MetadataRoot,Source.SourcePath).Replace('\\','/')){

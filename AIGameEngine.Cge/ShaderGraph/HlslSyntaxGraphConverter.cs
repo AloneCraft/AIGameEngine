@@ -216,7 +216,12 @@ private static void ResetCollectionProperties(IEnumerable<HLSLSyntaxNode>Instanc
             foreach(var Argument in Node.Arguments.Where(Argument=>Argument.Name.StartsWith(HlslSyntaxGraphContract.PropertyPrefix,StringComparison.Ordinal))){
                 var Name=Argument.Name.Substring(HlslSyntaxGraphContract.PropertyPrefix.Length);
                 var Bracket=Name.IndexOf('[');
-                var PropertyName=Bracket<0?Name:Name.Substring(0,Bracket);
+                string PropertyName;
+                if(Bracket<0){
+                    PropertyName=Name;
+                }else{
+                    PropertyName=Name.Substring(0,Bracket);
+                }
                 var Property=Type.GetProperty(PropertyName,BindingFlags.Public|BindingFlags.Instance);
                 if(Property is null){
                     continue;

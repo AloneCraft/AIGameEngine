@@ -120,12 +120,42 @@ public static partial class Physics<T>where T:unmanaged{
         var Zero=TMath.Zero;
         var One=TMath.One;
         // 固定側の相対速度はゼロ。残差の除算には分母1を渡し、有効質量からは固定側を外す。
-        var FirstMass=First.IsFixed?One:First.Body.Mass.Value;
-        var SecondMass=Second.IsFixed?One:Second.Body.Mass.Value;
-        var LinearA=First.IsFixed?default:FirstMotion.Linear;
-        var LinearB=Second.IsFixed?default:SecondMotion.Linear;
-        var LinearRemainderA=First.IsFixed?default:FirstMotion.LinearRemainder;
-        var LinearRemainderB=Second.IsFixed?default:SecondMotion.LinearRemainder;
+        T FirstMass;
+        if(First.IsFixed){
+            FirstMass=One;
+        }else{
+            FirstMass=First.Body.Mass.Value;
+        }
+        T SecondMass;
+        if(Second.IsFixed){
+            SecondMass=One;
+        }else{
+            SecondMass=Second.Body.Mass.Value;
+        }
+        PhysicsComponents.Physics<T>.Velocity LinearA;
+        if(First.IsFixed){
+            LinearA=default;
+        }else{
+            LinearA=FirstMotion.Linear;
+        }
+        PhysicsComponents.Physics<T>.Velocity LinearB;
+        if(Second.IsFixed){
+            LinearB=default;
+        }else{
+            LinearB=SecondMotion.Linear;
+        }
+        PhysicsComponents.Physics<T>.LinearImpulseRemainder LinearRemainderA;
+        if(First.IsFixed){
+            LinearRemainderA=default;
+        }else{
+            LinearRemainderA=FirstMotion.LinearRemainder;
+        }
+        PhysicsComponents.Physics<T>.LinearImpulseRemainder LinearRemainderB;
+        if(Second.IsFixed){
+            LinearRemainderB=default;
+        }else{
+            LinearRemainderB=SecondMotion.LinearRemainder;
+        }
         if(Unsafe.AreSame(ref FirstMotion,ref SecondMotion)||(First.IsFixed&&Second.IsFixed)
             ||!TMath.IsFinite(FirstMass)||!TMath.IsFinite(SecondMass)
             ||TMath.Compare(FirstMass,Zero)<=0||TMath.Compare(SecondMass,Zero)<=0
@@ -156,7 +186,12 @@ public static partial class Physics<T>where T:unmanaged{
             ||!TMath.TrySubtract(Closing,TargetClosing,out var Change)){return false;}
         if(TMath.Compare(Change,Zero)==0){return true;}
         // J M^-1 J^T のうち並進項は換算質量の逆数。質量の逆数を直接作らずに解く。
-        var Reduced=First.IsFixed?SecondMass:FirstMass;
+        T Reduced;
+        if(First.IsFixed){
+            Reduced=SecondMass;
+        }else{
+            Reduced=FirstMass;
+        }
         if((!First.IsFixed&&!Second.IsFixed&&!TryReducedMass<TMath>(FirstMass,SecondMass,out Reduced))
             ||!TMath.TryAdd(ComplianceA,ComplianceB,out var Rotational)
             ||!TMath.TryMultiply(Reduced,Rotational,out var Scaled)

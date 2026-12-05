@@ -616,14 +616,25 @@ internal sealed unsafe class CubeViewport:WebGpuCanvasElement{
         var Lighting=this.PreviewLighting??this.SceneLighting;
         var Projection=Lighting?.ShadowProjection()??Matrix4x4.Identity;
         var HasShadow=Lighting?.ShadowBiasMeters is not null;
-        var Bias=HasShadow?Lighting!.ShadowBiasMeters!.Value/(2.1f*Lighting.Radius):0;
+        float Bias;
+        if(HasShadow){
+            Bias=Lighting!.ShadowBiasMeters!.Value/(2.1f*Lighting.Radius);
+        }else{
+            Bias=0;
+        }
         // System.Numerics の行ベクトル行列を WGSL の列順にそのまま渡す。
         var Preview=this.ActivePreview;
         var Drag=Preview.Transform;
         var Sun=Lighting?.SunRadiance??new Vector3(.64f);
         if(Lighting is{ExplicitSun:true,TowardLight.Y:<0}){Sun=Vector3.Zero;}
         var WorldOrigin=Lighting?.SceneOrigin;
-        var Altitude=(WorldOrigin is{}Origin&&Origin.U.TryToSingle(out var U)?U:0)+this.Position.Y;
+        float 選んだ値;
+        if(WorldOrigin is{}Origin&&Origin.U.TryToSingle(out var U)){
+            選んだ値=U;
+        }else{
+            選んだ値=0;
+        }
+        var Altitude=選んだ値+this.Position.Y;
         var FogSettings=new Vector4(0,0,0,Altitude*.001f);
         var FogColor=Vector4.Zero;
         if(Lighting?.HeightFog is{DensityPerMeter:>0,MaxOpacity:>0}Fog){
@@ -637,8 +648,18 @@ internal sealed unsafe class CubeViewport:WebGpuCanvasElement{
         var CloudOrigin=Vector4.Zero;
         var CloudAlbedo=Vector4.Zero;
         if(Lighting?.Clouds is{}Cloud&&WorldOrigin is{}Root){
-            var R=Root.R.TryToSingle(out var WorldR)?WorldR:0;
-            var F=Root.F.TryToSingle(out var WorldF)?WorldF:0;
+            float R;
+            if(Root.R.TryToSingle(out var WorldR)){
+                R=WorldR;
+            }else{
+                R=0;
+            }
+            float F;
+            if(Root.F.TryToSingle(out var WorldF)){
+                F=WorldF;
+            }else{
+                F=0;
+            }
             var Horizontal=new Vector2(R+this.Position.X,F+this.Position.Z)*.001f-Lighting.CloudWind*(float)Now;
             CloudLayer=new(Cloud.LayerBottomAltitudeKm,Cloud.LayerHeightKm,Cloud.DensityPerMeter,Cloud.Coverage);
             CloudTrace=new(Cloud.TracingStartMaxDistanceKm,Cloud.TracingMaxDistanceKm,Cloud.LayoutScaleKm,Cloud.StopTracingTransmittanceThreshold);

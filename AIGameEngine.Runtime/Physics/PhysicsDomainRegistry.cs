@@ -169,7 +169,13 @@ public sealed partial class PhysicsDomainRegistry(Func<ReferenceFrameId,bool>IsA
         var Min=Full.Max;
         var Max=Full.Min;
         for(var Corner=0;Corner<8;Corner++){
-            var Point=new Logical.Vector3((Corner&1)==0?Bounds.Min.R:Bounds.Max.R,
+            LogicalScalar 選んだ値;
+            if((Corner&1)==0){
+                選んだ値=Bounds.Min.R;
+            }else{
+                選んだ値=Bounds.Max.R;
+            }
+            var Point=new Logical.Vector3(選んだ値,
                 (Corner&2)==0?Bounds.Min.U:Bounds.Max.U,(Corner&4)==0?Bounds.Min.F:Bounds.Max.F);
             // A branch that cannot be expressed in this frame may still contain overlapping children.
             if(!Frames.TryTransformRigidPoint(Point,From,To,out var Projected,out _)){return Full;}
@@ -503,8 +509,18 @@ public sealed partial class PhysicsDomainRegistry(Func<ReferenceFrameId,bool>IsA
         }
     }
     internal void Step(ulong Tick,int TickRate,bool Simulate){
-        var Orbital=Simulate?this.OrbitalUpdate:null;
-        var CrossFrameSnapshot=Simulate&&this.DomainOrder.Count>1?this.CrossFrameContactSnapshot:null;
+        OrbitalFixedUpdate?Orbital;
+        if(Simulate){
+            Orbital=this.OrbitalUpdate;
+        }else{
+            Orbital=null;
+        }
+        Func<ReferenceFrameSnapshot>?CrossFrameSnapshot;
+        if(Simulate&&this.DomainOrder.Count>1){
+            CrossFrameSnapshot=this.CrossFrameContactSnapshot;
+        }else{
+            CrossFrameSnapshot=null;
+        }
         bool RestoringPhysics=Simulate&&(this.PendingBodyContinuations.Length!=0||this.PendingContactContinuations.Length!=0);
         foreach(var Entry in this.DomainOrder){Entry.Domain.EndSynchronization();}
         if(RestoringPhysics){this.ValidateCheckpointPhysicsContinuation();}
@@ -571,8 +587,12 @@ public sealed partial class PhysicsDomainRegistry(Func<ReferenceFrameId,bool>IsA
         }
         if(!HasContinuousSphere||LiveCount<2){return false;}
         // キャッシュ再生は領域内の状態の再現を担当し、ライブの掃引へは参加しない。
-        var LiveDomains=LiveCount==this.DomainOrder.Count?this.DomainOrder
-            :this.DomainOrder.Where(static Entry=>IsLive(Entry.Domain)).ToList();
+        List<(PhysicsDomainRuntime Domain,SubstepRange Substeps)>LiveDomains;
+        if(LiveCount==this.DomainOrder.Count){
+            LiveDomains=this.DomainOrder;
+        }else{
+            LiveDomains=this.DomainOrder.Where(static Entry=>IsLive(Entry.Domain)).ToList();
+        }
         // 固定ティック末尾の姿勢・速度と一定加速度から、各サブステップの相対並進を求める。
         var Frames=ReadFrames();
         var TickSeconds=DeterministicPhysicsWorld.StepDuration(TickRate);
@@ -617,7 +637,12 @@ public sealed partial class PhysicsDomainRegistry(Func<ReferenceFrameId,bool>IsA
                 foreach(var Domain in Domains){
                     if(Domain.Window.End==Time){
                         if(Domain.Substep>0){ReopenImpacts(Domain.Frame,Time);}
-                        var Seconds=Domain.IsLast?Domain.Step.LastSubstepSeconds:Domain.Step.SubstepSeconds;
+                        LogicalScalar Seconds;
+                        if(Domain.IsLast){
+                            Seconds=Domain.Step.LastSubstepSeconds;
+                        }else{
+                            Seconds=Domain.Step.SubstepSeconds;
+                        }
                         Domain.Window=new(Time,Seconds);
                         Domain.LocalCcd=Domain.World.AdvanceSubstepMotion(Tick,Seconds,Domain.Substep==0,Domain.IsLast,TrackCrossFrameSpheres:true);
                         if(Domain.LocalCcd){Domain.World.BeginSphereSweeps();}
@@ -644,7 +669,12 @@ public sealed partial class PhysicsDomainRegistry(Func<ReferenceFrameId,bool>IsA
         return true;
         DeterministicPhysicsWorld.CrossFrameRootMotion?GetMotion(ReferenceFrameId Frame){
             if(FrameMotions.TryGetValue(Frame,out var Cached)){return Cached;}
-            var Motion=DeterministicPhysicsWorld.CrossFrameRootMotion.TryCreate(Frames,Frame,TickSeconds,out var Created)?Created:null;
+            DeterministicPhysicsWorld.CrossFrameRootMotion?Motion;
+            if(DeterministicPhysicsWorld.CrossFrameRootMotion.TryCreate(Frames,Frame,TickSeconds,out var Created)){
+                Motion=Created;
+            }else{
+                Motion=null;
+            }
             FrameMotions.Add(Frame,Motion);
             return Motion;
         }
@@ -702,7 +732,12 @@ public sealed partial class PhysicsDomainRegistry(Func<ReferenceFrameId,bool>IsA
                     ReopenImpacts(FirstDomain.Frame,Earliest,Local.Key.First,Local.Key.Second);
                 }else{
                     var SecondDomain=Domains[Second];
-                    var Samples=this.CrossFrameImpactSamples is{Count:<=MaximumCrossFrameImpactSamples}Capture?Capture:null;
+                    List<CrossFrameSphereImpactSample>?Samples;
+                    if(this.CrossFrameImpactSamples is{Count:<=MaximumCrossFrameImpactSamples}Capture){
+                        Samples=Capture;
+                    }else{
+                        Samples=null;
+                    }
                     FirstDomain.World.ApplyCrossFrameSphereImpact(SecondDomain.World,Frames,FirstDomain.Frame,SecondDomain.Frame,
                         Cross,Tick,TickEnd,FirstDomain.Window,SecondDomain.Window,Samples);
                     ReopenImpacts(FirstDomain.Frame,Earliest,Cross.Key.First);

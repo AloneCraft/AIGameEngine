@@ -185,9 +185,12 @@ internal sealed class SceneValueReader(
             Elements.Add(Value);
             ElementTexts.Add(Value.EmitExpressionText);
         }
-        var EmitText=ResolvedType is IArrayTypeSymbol ArrayType
-            ?SceneEmitExpressionWriter.WriteArrayCreation(SceneEmitExpressionWriter.WriteTypeReference(ArrayType.ElementType),ElementTexts)
-            :"["+string.Join(", ",ElementTexts)+"]";
+        string EmitText;
+        if(ResolvedType is IArrayTypeSymbol ArrayType){
+            EmitText=SceneEmitExpressionWriter.WriteArrayCreation(SceneEmitExpressionWriter.WriteTypeReference(ArrayType.ElementType),ElementTexts);
+        }else{
+            EmitText="["+string.Join(", ",ElementTexts)+"]";
+        }
         return new SceneValue(
             SceneValueKind.Collection,
             ResolvedType,
@@ -277,11 +280,17 @@ internal sealed class SceneValueReader(
             // 出力しつつ、VSIX では実ファイルを解決する必要がある。参照種別を失わずに
             // ConstantValue も保持し、両者が同じ SceneModel を共有できるようにする。
             var StaticMemberConstant=this.SemanticModel.GetConstantValue(Expression,this.CancellationToken);
+            object?選んだ値;
+            if(StaticMemberConstant.HasValue){
+                選んだ値=StaticMemberConstant.Value;
+            }else{
+                選んだ値=null;
+            }
             return this.Create(
                 SceneValueKind.StaticMemberRef,
                 Expression,
                 ResolvedType,
-                StaticMemberConstant.HasValue?StaticMemberConstant.Value:null,
+                選んだ値,
                 StaticMember,
                 SceneEmitExpressionWriter.WriteSymbolReference(StaticMember));
         }

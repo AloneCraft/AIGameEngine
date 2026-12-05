@@ -35,7 +35,12 @@ public static class LogicalNumeric{
     public static LogicalScalar Tolerance(int MinimumFractionalBits,long Steps){
         LogicalScalar.TryFromScaledInt64(1,MinimumFractionalBits,out var Minimum);
         var Scaled=ScaleByRatio(PrecisionStep,Steps,1);
-        var Value=Minimum>Scaled?Minimum:Scaled;
+        LogicalScalar Value;
+        if(Minimum>Scaled){
+            Value=Minimum;
+        }else{
+            Value=Scaled;
+        }
         var Maximum=LogicalScalar.FromRatio(1,8);
         if(Value>Maximum){
             return Maximum;
@@ -112,9 +117,21 @@ public static class LogicalNumeric{
 #if !CGE_NUMERIC_FLOAT && !CGE_NUMERIC_DOUBLE
     private static void CopyDigits(LogicalScalar Value,Span<ulong>Output){
         Span<byte>Bytes=stackalloc byte[LogicalScalar.SerializedSize];Value.WriteLittleEndian(Bytes);
-        Output.Fill((Bytes[^1]&0x80)!=0?ulong.MaxValue:0);
+        ulong 選んだ値;
+        if((Bytes[^1]&0x80)!=0){
+            選んだ値=ulong.MaxValue;
+        }else{
+            選んだ値=0;
+        }
+        Output.Fill(選んだ値);
         for(var Index=0;Index<Bytes.Length/8;Index++){Output[Index]=BinaryPrimitives.ReadUInt64LittleEndian(Bytes[(Index*8)..]);}
     }
-    private static void Integer(long Value,Span<ulong>Output){Output.Fill(Value<0?ulong.MaxValue:0);Output[0]=unchecked((ulong)Value);}
+    private static void Integer(long Value,Span<ulong>Output){ulong 選んだ値2;
+    if(Value<0){
+        選んだ値2=ulong.MaxValue;
+    }else{
+        選んだ値2=0;
+    }
+    Output.Fill(選んだ値2);Output[0]=unchecked((ulong)Value);}
 #endif
 }

@@ -45,7 +45,12 @@ internal static class ShaderGraphDependencyComposition{
             }
             Composed.Dependencies.Clear();
             var SemanticHash=ShaderGraphCanonicalization.ComputeSemanticHash(Source);
-            var DependencyHash=DependencyRecords.Count==0?SemanticHash:Hash(string.Join("\n",new[]{SemanticHash}.Concat(DependencyRecords)));
+            string DependencyHash;
+            if(DependencyRecords.Count==0){
+                DependencyHash=SemanticHash;
+            }else{
+                DependencyHash=Hash(string.Join("\n",new[]{SemanticHash}.Concat(DependencyRecords)));
+            }
             return new ResolvedShaderGraph{
                 Source=Source,
                 Composed=Composed,

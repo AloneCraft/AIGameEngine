@@ -89,8 +89,14 @@ public sealed partial class StudioPage{
         this.FlowNodes.Children.Add(Row);
     }
     private Button FlowButton(FlowTarget Target,string Source,bool Entry){
+        string 選んだ値;
+        if(Entry){
+            選んだ値="◇  ";
+        }else{
+            選んだ値="↳  ";
+        }
         var Label=new TextBlock{
-            Text=(Entry?"◇  ":"↳  ")+Target.Label,TextWrapping=TextWrapping.Wrap,
+            Text=選んだ値+Target.Label,TextWrapping=TextWrapping.Wrap,
             MaxLines=2,TextTrimming=TextTrimming.CharacterEllipsis,
         };
         var Button=new Button{
@@ -118,7 +124,13 @@ public sealed partial class StudioPage{
                 or CommonForEachStatementSyntax or SwitchStatementSyntax or SwitchExpressionSyntax or ConditionalExpressionSyntax);
         if(Node==null){return null;}
         var After=Node.GetLastToken().GetNextToken();
-        FlowTarget Next(string Label)=>new(Label,After.RawKind!=0&&!After.Span.IsEmpty?After.Span:null);
+        FlowTarget Next(string Label){
+            TextSpan?後ろ=null;
+            if(After.RawKind!=0&&!After.Span.IsEmpty){
+                後ろ=After.Span;
+            }
+            return new(Label,後ろ);
+        }
         static FlowTarget Body(string Label,StatementSyntax Body)=>new(Label,Body.GetFirstToken().Span);
         static FlowTarget Condition(string Keyword,ExpressionSyntax Expression)=>new(Keyword+" "+Expression,Expression.Span);
         FlowView Loop(FlowTarget Test,StatementSyntax BodyNode,string Enter,string Exit)=>new(Test,

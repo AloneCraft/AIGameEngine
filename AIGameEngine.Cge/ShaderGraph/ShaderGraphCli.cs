@@ -30,7 +30,13 @@ internal static class ShaderGraphCli{
         }catch(Exception Exception){
             // MSBuild の Exec は標準形式の 1 行だけをエラーとして一覧表示し、残りの出力は MSB3073 のメッセージとして表示する。
             // 読み取り不能または存在しないファイルは作成者が修正する必要があるため、その行だけを示す。それ以外はトレースを維持する。
-            Console.Error.WriteLine((Arguments.Length>1?Arguments[1]+": ":string.Empty)+"error: "+Exception.Message);
+            string 選んだ値;
+            if(Arguments.Length>1){
+                選んだ値=Arguments[1]+": ";
+            }else{
+                選んだ値=string.Empty;
+            }
+            Console.Error.WriteLine(選んだ値+"error: "+Exception.Message);
             if(Exception is not(JsonException or InvalidDataException or IOException or UnauthorizedAccessException)){
                 Console.Error.WriteLine(Exception);
             }
@@ -148,8 +154,19 @@ internal static class ShaderGraphCli{
         }
         var GraphPath=Path.GetFullPath(Arguments[1]);
         var ArtifactPath=Path.GetFullPath(Arguments[2]);
-        var HlslPath=Arguments.Length>=4?Path.GetFullPath(Arguments[3]):Path.ChangeExtension(ArtifactPath,"generated.hlsl");
-        return BuildGraphArtifact(GraphPath,ArtifactPath,HlslPath,Arguments.Length==5?Arguments[4]:"Release",ShaderWorkerCount);
+        string HlslPath;
+        if(Arguments.Length>=4){
+            HlslPath=Path.GetFullPath(Arguments[3]);
+        }else{
+            HlslPath=Path.ChangeExtension(ArtifactPath,"generated.hlsl");
+        }
+        string 選んだ値2;
+        if(Arguments.Length==5){
+            選んだ値2=Arguments[4];
+        }else{
+            選んだ値2="Release";
+        }
+        return BuildGraphArtifact(GraphPath,ArtifactPath,HlslPath,選んだ値2,ShaderWorkerCount);
     }
     private static int BuildGraphArtifact(string GraphPath,string ArtifactPath,string HlslPath,string Configuration,int EntryWorkers){
         if(string.Equals(Path.GetExtension(GraphPath),".cgesubgraph",StringComparison.OrdinalIgnoreCase)){
@@ -185,7 +202,12 @@ internal static class ShaderGraphCli{
         var SourceHash=Convert.ToHexString(SHA256.HashData(Source));
         // Release では翻訳単位名を揃え、同じコードに別のファイル名が付いても DXIL を共有する。
         var SourceName=Path.GetFileName(SourcePath);
-        var CompilerSourceName=Debug?SourceName:"CgeShader.hlsl";
+        string CompilerSourceName;
+        if(Debug){
+            CompilerSourceName=SourceName;
+        }else{
+            CompilerSourceName="CgeShader.hlsl";
+        }
         var Identity=HashText($"{CompilerRecipe}:{DxcVersion}:{NativeCompilerFingerprint.Value}:{Debug}:{CompilerSourceName}:{SourceHash}");
         var Provenance=new ShaderCompilerProvenance(CompilerName,CompilerRecipe+"-"+Identity,DxcVersion);
         var Contracts=ShaderArtifactAbi.GetEntries(Target);
@@ -211,7 +233,13 @@ internal static class ShaderGraphCli{
                 Cached.SemanticHash=SemanticHash;
                 Cached.DependencyHash=DependencyHash;
                 if(!WriteArtifact(Cached,null)){return 1;}
-                Console.WriteLine($"{(SameGraph?"cache-hit":"bytecode-cache-hit")} {ArtifactPath} {DependencyHash}");
+                string 選んだ値3;
+                if(SameGraph){
+                    選んだ値3="cache-hit";
+                }else{
+                    選んだ値3="bytecode-cache-hit";
+                }
+                Console.WriteLine($"{選んだ値3} {ArtifactPath} {DependencyHash}");
                 return 0;
             }
             return CompileAndWrite(CachePath);
@@ -243,7 +271,13 @@ internal static class ShaderGraphCli{
                 var Compile=Results[Index];
                 foreach(var Diagnostic in Compile.Diagnostics){
                     var Mapping=SourceMap?.Entries.FirstOrDefault(Entry=>Diagnostic.Line>=Entry.StartLine&&Diagnostic.Line<=Entry.EndLine);
-                    Console.Error.WriteLine(Mapping is null?Diagnostic.ToString():$"{Diagnostic} [node {Mapping.NodeId}]");
+                    string 選んだ値4;
+                    if(Mapping is null){
+                        選んだ値4=Diagnostic.ToString();
+                    }else{
+                        選んだ値4=$"{Diagnostic} [node {Mapping.NodeId}]";
+                    }
+                    Console.Error.WriteLine(選んだ値4);
                 }
                 if(!Compile.Success){continue;}
                 var Reflection=JsonSerializer.SerializeToUtf8Bytes(new{

@@ -13,14 +13,24 @@ internal static class AssetCatalogLayout{
         foreach(var PathValue in Ordered){
             var Parts=PathValue.Replace('\\','/').Split('/');
             var Plugin=Parts.Length>3&&Parts[0]=="Plugins"&&Parts[2]=="Assets";
-            var Folders=Plugin?new[]{Parts[0],Parts[1]}.Concat(Parts.Skip(3).Take(Parts.Length-4)):Parts.Skip(1).Take(Parts.Length-2);
+            IEnumerable<string>Folders;
+            if(Plugin){
+                Folders=new[]{Parts[0],Parts[1]}.Concat(Parts.Skip(3).Take(Parts.Length-4));
+            }else{
+                Folders=Parts.Skip(1).Take(Parts.Length-2);
+            }
             var Current=Root;
             foreach(var Part in Folders){var Id=Identifier(Part);if(!Current.Children.TryGetValue(Id,out var Child)){Current.Children.Add(Id,Child=new Folder(Id));}Current=Child;}
         }
         foreach(var PathValue in Ordered){
             var Parts=PathValue.Replace('\\','/').Split('/');
             var Plugin=Parts.Length>3&&Parts[0]=="Plugins"&&Parts[2]=="Assets";
-            var Folders=Plugin?new[]{Parts[0],Parts[1]}.Concat(Parts.Skip(3).Take(Parts.Length-4)):Parts.Skip(1).Take(Parts.Length-2);
+            IEnumerable<string>Folders;
+            if(Plugin){
+                Folders=new[]{Parts[0],Parts[1]}.Concat(Parts.Skip(3).Take(Parts.Length-4));
+            }else{
+                Folders=Parts.Skip(1).Take(Parts.Length-2);
+            }
             var Current=Root;var Name="Assets";
             foreach(var Part in Folders){
                 var Id=Identifier(Part);
@@ -37,7 +47,13 @@ internal static class AssetCatalogLayout{
         return Result;
     }
     internal static string Identifier(string Raw){
-        var Builder=new StringBuilder();foreach(var Character in Raw){Builder.Append(char.IsLetterOrDigit(Character)||Character=='_'?Character:'_');}
+        var Builder=new StringBuilder();foreach(var Character in Raw){char 選んだ値;
+        if(char.IsLetterOrDigit(Character)||Character=='_'){
+            選んだ値=Character;
+        }else{
+            選んだ値='_';
+        }
+        Builder.Append(選んだ値);}
         if(Builder.Length==0||char.IsDigit(Builder[0])){Builder.Insert(0,'_');}
         var Text=Builder.ToString();if(SyntaxFacts.GetKeywordKind(Text)!=SyntaxKind.None){
             return"@"+Text;

@@ -149,8 +149,18 @@ public sealed class LocomotionStateMachine{
         }else{
             DeltaSeconds=0f;
         }
-        var Speed=float.IsFinite(Input.GroundSpeed)?Math.Max(Input.GroundSpeed,0f):0f;
-        var Direction=float.IsFinite(Input.Direction)?Input.Direction:0f;
+        float Speed;
+        if(float.IsFinite(Input.GroundSpeed)){
+            Speed=Math.Max(Input.GroundSpeed,0f);
+        }else{
+            Speed=0f;
+        }
+        float Direction;
+        if(float.IsFinite(Input.Direction)){
+            Direction=Input.Direction;
+        }else{
+            Direction=0f;
+        }
         this.StateTime+=DeltaSeconds;
         if(this.NextState(Input)is{}Next&&Next.State!=this.State){
             this.State=Next.State;
@@ -169,7 +179,13 @@ public sealed class LocomotionStateMachine{
     private readonly record struct Transition(LocomotionState State,float BlendSeconds);
     private Transition?NextState(in LocomotionInput Input){
         var Falling=Input.IsFalling;
-        var Airborne=new Transition(Input.VerticalSpeed>JumpVerticalSpeed?LocomotionState.Jump:LocomotionState.Fall,Input.VerticalSpeed>JumpVerticalSpeed?ToJumpBlendSeconds:ToFallBlendSeconds);
+        LocomotionState 選んだ値;
+        if(Input.VerticalSpeed>JumpVerticalSpeed){
+            選んだ値=LocomotionState.Jump;
+        }else{
+            選んだ値=LocomotionState.Fall;
+        }
+        var Airborne=new Transition(選んだ値,Input.VerticalSpeed>JumpVerticalSpeed?ToJumpBlendSeconds:ToFallBlendSeconds);
         switch(this.State){
             case LocomotionState.Locomotion:
                 if(Falling){
@@ -210,7 +226,12 @@ public sealed class LocomotionStateMachine{
     }
     private void UpdateLocomotion(float DeltaSeconds,float Speed,float Direction,bool ShouldMove,Span<JointPose>Output){
         var Count=this.Skeleton.JointCount;
-        var Wanted=ShouldMove?LocomotionMoveState.Move:LocomotionMoveState.Idle;
+        LocomotionMoveState Wanted;
+        if(ShouldMove){
+            Wanted=LocomotionMoveState.Move;
+        }else{
+            Wanted=LocomotionMoveState.Idle;
+        }
         if(Wanted!=this.MoveState){
             this.MoveState=Wanted;
             if(Wanted==LocomotionMoveState.Move){
@@ -218,7 +239,13 @@ public sealed class LocomotionStateMachine{
                 this.BlendSpace.Reset();
             }
             if(Wanted==LocomotionMoveState.Idle&&!this.Playback.LoopIdle){this.IdleTime=0f;}
-            this.MoveFade.Start(Wanted==LocomotionMoveState.Move?this.Playback.IdleToMoveSeconds:this.Playback.MoveToIdleSeconds);
+            float 選んだ値2;
+            if(Wanted==LocomotionMoveState.Move){
+                選んだ値2=this.Playback.IdleToMoveSeconds;
+            }else{
+                選んだ値2=this.Playback.MoveToIdleSeconds;
+            }
+            this.MoveFade.Start(選んだ値2);
         }
         this.IdleTime+=DeltaSeconds*this.Playback.Rate;
         if(this.MoveState==LocomotionMoveState.Idle){

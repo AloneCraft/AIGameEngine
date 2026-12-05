@@ -66,7 +66,13 @@ public sealed class Win32DashboardPanel:IDisposable{
     public void SetVisible(bool Visible){
         ObjectDisposedException.ThrowIf(this.Disposed,this);
         this.Visible=Visible;
-        _=ShowWindow(this.HandleValue,Visible?SwShowNoActivate:SwHide);
+        int 選んだ値;
+        if(Visible){
+            選んだ値=SwShowNoActivate;
+        }else{
+            選んだ値=SwHide;
+        }
+        _=ShowWindow(this.HandleValue,選んだ値);
     }
     public void SaveSnapshot(string PathValue){
         ObjectDisposedException.ThrowIf(this.Disposed,this);
@@ -130,7 +136,12 @@ public sealed class Win32DashboardPanel:IDisposable{
                         SuccessfulTextDraws+=Draw(MemoryDc,$"{Bar.Label}  {Bar.Value}/{Bar.Maximum}",Padding,ref Y,Width-Padding*2,(int)(22*Scale),BodyFont,Rgb(203,213,225));
                         var Track=new NativeRect(Padding,Y,Width-Padding,Math.Min(Height,Y+(int)(8*Scale)));
                         Fill(MemoryDc,Track,Rgb(51,65,85));
-                        var Ratio=Bar.Maximum<=0?0f:Math.Clamp((float)Bar.Value/Bar.Maximum,0f,1f);
+                        float Ratio;
+                        if(Bar.Maximum<=0){
+                            Ratio=0f;
+                        }else{
+                            Ratio=Math.Clamp((float)Bar.Value/Bar.Maximum,0f,1f);
+                        }
                         Fill(MemoryDc,new NativeRect(Track.Left,Track.Top,Track.Left+(int)((Track.Right-Track.Left)*Ratio),Track.Bottom),Rgb(56,189,248));
                         Y=Track.Bottom;
                     }
@@ -152,7 +163,13 @@ public sealed class Win32DashboardPanel:IDisposable{
         _=SetBkMode(Dc,1);_=SetTextColor(Dc,Rgb(148,163,184));var Old=SelectObject(Dc,Font);
         var Left=new NativeRect(X,Y,X+Width*55/100,Y+Height);var LeftResult=DrawText(Dc,Line.Label,-1,ref Left,DtLeft|DtSingleLine|DtNoPrefix);
         _=SetTextColor(Dc,Rgb(226,232,240));var Right=new NativeRect(X+Width*55/100,Y,X+Width,Y+Height);var RightResult=DrawText(Dc,Line.Value,-1,ref Right,DtLeft|DtSingleLine|DtNoPrefix);
-        _=SelectObject(Dc,Old);Y+=Height;return(LeftResult>0?1:0)+(RightResult>0?1:0);
+        _=SelectObject(Dc,Old);Y+=Height;int 選んだ値2;
+        if(LeftResult>0){
+            選んだ値2=1;
+        }else{
+            選んだ値2=0;
+        }
+        return 選んだ値2+(RightResult>0?1:0);
     }
     private static int Draw(nint Dc,string Text,int X,ref int Y,int Width,int Height,nint Font,uint Color){
         _=SetBkMode(Dc,1);_=SetTextColor(Dc,Color);var Old=SelectObject(Dc,Font);var Rect=new NativeRect(X,Y,X+Width,Y+Height);var Result=DrawText(Dc,Text,-1,ref Rect,DtLeft|DtSingleLine|DtNoPrefix);_=SelectObject(Dc,Old);Y+=Height;if(Result>0){

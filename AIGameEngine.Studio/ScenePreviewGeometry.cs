@@ -10,7 +10,12 @@ internal sealed partial record ScenePreviewGeometry(float[]Vertices,string[]Node
     internal float Exposure{get;init;}=1;
     internal bool ExplicitSun{get;init;}
     internal Matrix4x4 ShadowProjection(){
-        var Up=MathF.Abs(Vector3.Dot(this.TowardLight,Vector3.UnitY))>.95f?Vector3.UnitZ:Vector3.UnitY;
+        Vector3 Up;
+        if(MathF.Abs(Vector3.Dot(this.TowardLight,Vector3.UnitY))>.95f){
+            Up=Vector3.UnitZ;
+        }else{
+            Up=Vector3.UnitY;
+        }
         var Extent=this.Radius*1.05f;
         var View=Matrix4x4.CreateLookAt(this.Center+this.TowardLight*Extent,this.Center,Up);
         return View*Matrix4x4.CreateOrthographic(2*Extent,2*Extent,0,2*Extent);

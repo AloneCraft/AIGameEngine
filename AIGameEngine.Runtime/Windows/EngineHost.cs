@@ -492,13 +492,16 @@ public sealed class EngineHost:IDisposable,IPhysicsHost{
         throw new PlatformNotSupportedException("This target presents ECS meshes through PortableScene.");
 #else
         var Window=this.Window;
-        var Renderer=this.ExternalSurface is{}Surface
-            ?D3D12RenderServer.Create(Surface.Handle,Surface.Width,Surface.Height,Surface.DeviceOptions,
-                ShaderArtifactPath,Meshes,Materials,Objects)
-            :Window is not null
-                ?D3D12RenderServer.Create(Window.Handle,Window.ClientWidth,Window.ClientHeight,GraphicsDeviceOptionsResolver.FromEnvironment(),
-                    ShaderArtifactPath,Meshes,Materials,Objects)
-                :throw new InvalidOperationException("The host has no surface to render into.");
+        RenderServer Renderer;
+        if(this.ExternalSurface is{}Surface){
+            Renderer=D3D12RenderServer.Create(Surface.Handle,Surface.Width,Surface.Height,Surface.DeviceOptions,
+                ShaderArtifactPath,Meshes,Materials,Objects);
+        }else if(Window is not null){
+            Renderer=D3D12RenderServer.Create(Window.Handle,Window.ClientWidth,Window.ClientHeight,GraphicsDeviceOptionsResolver.FromEnvironment(),
+                    ShaderArtifactPath,Meshes,Materials,Objects);
+        }else{
+            throw new InvalidOperationException("The host has no surface to render into.");
+        }
         this.OwnRenderer(Renderer);
         if(Window is not null&&this.ExternalSurface is null){
             Window.Resized+=(Width,Height)=>Renderer.Resize(Width,Height);
@@ -600,7 +603,12 @@ public sealed class EngineHost:IDisposable,IPhysicsHost{
         ArgumentNullException.ThrowIfNull(Selected);
         if(this.Renderer is not{}Renderer){return;}
         foreach(var(Source,Objects)in this.RenderObjectsBySource){
-            var Weight=Selected.Contains(Source)?1f:0f;
+            float Weight;
+            if(Selected.Contains(Source)){
+                Weight=1f;
+            }else{
+                Weight=0f;
+            }
             foreach(var Object in Objects){Renderer.SetObjectSelectionWeight(Object,Weight);}
         }
     }

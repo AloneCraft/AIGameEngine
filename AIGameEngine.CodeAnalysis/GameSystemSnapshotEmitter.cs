@@ -68,9 +68,20 @@ internal static class GameSystemSnapshotEmitter{
             "        Document = null; ValuesRounded = false;",
         };
         if(HasProfiles){Lines.Add("        EcsSnapshotProfileSchema? Profile = null;");}
-        Lines.Add("        if (!global::AIGameEngine.Entities.EcsSnapshotArtifactCodec.TryRead(Artifact, SnapshotSchemaFingerprint, out var Source, out Error))"+(HasProfiles
-            ?" { if (Error.Code != EcsSnapshotErrorCode.SchemaMismatch || !EcsSnapshotProfileSchema.TryRead(Artifact, SnapshotProfiles.Value, out Profile, out Source, ref Error)) return false; }":" return false;"));
-        Lines.Add(HasProfiles?"        var SourcePrecision = new EcsSnapshotProfileValues(Profile?.Bits ?? 0);":"        var SourcePrecision = new EcsSnapshotProfileValues(0);");
+        string 選んだ値;
+        if(HasProfiles){
+            選んだ値=" { if (Error.Code != EcsSnapshotErrorCode.SchemaMismatch || !EcsSnapshotProfileSchema.TryRead(Artifact, SnapshotProfiles.Value, out Profile, out Source, ref Error)) return false; }";
+        }else{
+            選んだ値=" return false;";
+        }
+        Lines.Add("        if (!global::AIGameEngine.Entities.EcsSnapshotArtifactCodec.TryRead(Artifact, SnapshotSchemaFingerprint, out var Source, out Error))"+選んだ値);
+        string 選んだ値2;
+        if(HasProfiles){
+            選んだ値2="        var SourcePrecision = new EcsSnapshotProfileValues(Profile?.Bits ?? 0);";
+        }else{
+            選んだ値2="        var SourcePrecision = new EcsSnapshotProfileValues(0);";
+        }
+        Lines.Add(選んだ値2);
         Lines.AddRange([
             "        try {",
             "            var Original = Source!;",
@@ -78,7 +89,12 @@ internal static class GameSystemSnapshotEmitter{
             "            foreach (var Entity in Original.Entities) {",
             "                string? Key = null;",
         ]);
-        var KeyExpression=HasProfiles?"SourceKey":"Entity.ArchetypeKey";
+        string KeyExpression;
+        if(HasProfiles){
+            KeyExpression="SourceKey";
+        }else{
+            KeyExpression="Entity.ArchetypeKey";
+        }
         if(HasProfiles){Lines.Add("                var SourceKey = Profile is null ? Entity.ArchetypeKey : Profile.ArchetypeKey(Entity.ArchetypeKey);");}
         foreach(var Archetype in Registry.Archetypes){
             Lines.Add($"                if ({KeyExpression} == Snapshot{Archetype.Name}.Key) Key = Snapshot{Archetype.Name}.Key;");
@@ -88,12 +104,22 @@ internal static class GameSystemSnapshotEmitter{
             "                var Components = new global::System.Collections.Generic.List<global::AIGameEngine.Entities.EcsSnapshotComponentData>(Entity.Components.Count);",
             "                foreach (var Component in Entity.Components) {",
         ]);
-        var IdExpression=HasProfiles?"TypeId":"Component.TypeId";
+        string IdExpression;
+        if(HasProfiles){
+            IdExpression="TypeId";
+        }else{
+            IdExpression="Component.TypeId";
+        }
         if(HasProfiles){Lines.Add("                    var TypeId = Profile is null ? Component.TypeId : Profile.ComponentId(Component.TypeId);");}
         foreach(var Component in Registry.ComponentsByIndex.Where(Component=>!Schemas.IsTransient(Component.TypeFullyQualifiedName))){
             Lines.Add($"                    if ({IdExpression} == SnapshotComponent{Component.Index}.TypeId) {{");
             Lines.Add($"                        if (!DeserializeSnapshotComponent{Component.Index}(Component.Payload, out var Value{Component.Index}, out var Failure{Component.Index}, SourcePrecision)) {{ Error = new(global::AIGameEngine.Entities.EcsSnapshotErrorCode.ComponentMismatch, Failure{Component.Index}); return false; }}");
-            var TargetType=HasProfiles?$"TypeId = SnapshotComponent{Component.Index}.TypeId, ":string.Empty;
+            string TargetType;
+            if(HasProfiles){
+                TargetType=$"TypeId = SnapshotComponent{Component.Index}.TypeId, ";
+            }else{
+                TargetType=string.Empty;
+            }
             Lines.Add($"                        Components.Add(Component with {{ {TargetType}Payload = SerializeSnapshotComponent{Component.Index}(in Value{Component.Index}) }}); continue;");
             Lines.Add("                    }");
         }

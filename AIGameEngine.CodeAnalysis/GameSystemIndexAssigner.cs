@@ -98,7 +98,13 @@ internal static class GameSystemIndexAssigner{
                     Family=Type.Substring(0,Type.Length-"Transform".Length);
                 }
                 if(Family is null){continue;}
-                foreach(var Member in IsGameTransform?GameTransformMembers:SplitTransformMembers){
+                System.Collections.IEnumerable 選んだ値;
+                if(IsGameTransform){
+                    選んだ値=GameTransformMembers;
+                }else{
+                    選んだ値=SplitTransformMembers;
+                }
+                foreach(var Member in 選んだ値){
                     var Part=Family+Member;
                     if(ComponentIndexByType.TryGetValue(Part,out var PartIndex)&&Combo.Contains(PartIndex)){
                         Diagnostics.Add(Diagnostic.Create(GameSystemDiagnostics.ConflictingTransformComponents,Location.None,Type,Part));
@@ -133,7 +139,12 @@ internal static class GameSystemIndexAssigner{
             var TypeFqn=ComponentTypesByIndex[Index];
             // 型引数を含むC#の型表記は識別子に使えない。保存IDは別途SnapshotShapeBuilderが決める。
             var IsConstructed=TypeFqn.IndexOf('<')>=0;
-            var FieldName=IsConstructed?"__CgeGenericComponent"+Index:ExtractSimpleTypeName(TypeFqn);
+            string FieldName;
+            if(IsConstructed){
+                FieldName="__CgeGenericComponent"+Index;
+            }else{
+                FieldName=ExtractSimpleTypeName(TypeFqn);
+            }
             if(!IsConstructed&&SimpleNameCounts[FieldName]>1){
                 FieldName=QualifiedFieldName(TypeFqn);
             }
@@ -149,16 +160,22 @@ internal static class GameSystemIndexAssigner{
     /// <summary><c>global::Vehicles.Wheel</c> → <c>Vehicles_Wheel</c>.</summary>
     private static string QualifiedFieldName(string TypeFullyQualifiedName){
         const string GlobalPrefix="global::";
-        var Value=TypeFullyQualifiedName.StartsWith(GlobalPrefix,StringComparison.Ordinal)
-            ?TypeFullyQualifiedName.Substring(GlobalPrefix.Length)
-            :TypeFullyQualifiedName;
+        string Value;
+        if(TypeFullyQualifiedName.StartsWith(GlobalPrefix,StringComparison.Ordinal)){
+            Value=TypeFullyQualifiedName.Substring(GlobalPrefix.Length);
+        }else{
+            Value=TypeFullyQualifiedName;
+        }
         return Value.Replace('.','_');
     }
     internal static string ExtractSimpleTypeName(string TypeFullyQualifiedName){
         const string GlobalPrefix="global::";
-        var Value=TypeFullyQualifiedName.StartsWith(GlobalPrefix,StringComparison.Ordinal)
-            ?TypeFullyQualifiedName.Substring(GlobalPrefix.Length)
-            :TypeFullyQualifiedName;
+        string Value;
+        if(TypeFullyQualifiedName.StartsWith(GlobalPrefix,StringComparison.Ordinal)){
+            Value=TypeFullyQualifiedName.Substring(GlobalPrefix.Length);
+        }else{
+            Value=TypeFullyQualifiedName;
+        }
         var LastDot=Value.LastIndexOf('.');
         if(LastDot>=0){
             return Value.Substring(LastDot+1);

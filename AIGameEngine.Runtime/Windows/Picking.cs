@@ -56,7 +56,13 @@ public sealed class Picking{
         foreach(var Candidate in this.Hits){
             if(Candidate.Distance<Nearest.Distance){Nearest=Candidate;}
         }
-        Hit=new PickHit(Nearest.Entity,Nearest.Point,Nearest.Normal,Nearest.Distance.TryToSingle(out var Distance)?Distance:0f);
+        float 選んだ値;
+        if(Nearest.Distance.TryToSingle(out var Distance)){
+            選んだ値=Distance;
+        }else{
+            選んだ値=0f;
+        }
+        Hit=new PickHit(Nearest.Entity,Nearest.Point,Nearest.Normal,選んだ値);
         return true;
     }
     /// <summary>画面上の点から指定した物理領域を照会し、最も近いヒットをカメラの参照枠で返す。</summary>

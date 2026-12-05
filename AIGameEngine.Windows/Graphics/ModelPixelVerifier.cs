@@ -34,9 +34,12 @@ public static class ModelPixelVerifier{
         var CenterDiffersFromBackground=!IsClose(Center,BackgroundColor,Tolerance);
         var RatioInBand=ForegroundRatio>=MinForegroundRatio&&ForegroundRatio<=MaxForegroundRatio;
         var Success=CenterDiffersFromBackground&&RatioInBand;
-        var Details=Success
-            ?$"center={Center} differs from background={BackgroundColor}; foreground ratio={ForegroundRatio:P2} is within [{MinForegroundRatio:P0},{MaxForegroundRatio:P0}]."
-            :BuildFailureDetails(CenterDiffersFromBackground,RatioInBand,Center,BackgroundColor,ForegroundRatio,MinForegroundRatio,MaxForegroundRatio);
+        string Details;
+        if(Success){
+            Details=$"center={Center} differs from background={BackgroundColor}; foreground ratio={ForegroundRatio:P2} is within [{MinForegroundRatio:P0},{MaxForegroundRatio:P0}].";
+        }else{
+            Details=BuildFailureDetails(CenterDiffersFromBackground,RatioInBand,Center,BackgroundColor,ForegroundRatio,MinForegroundRatio,MaxForegroundRatio);
+        }
         return new ModelVerificationResult(Success,Center,ForegroundRatio,Details);
     }
     private static string BuildFailureDetails(bool CenterDiffersFromBackground,bool RatioInBand,PixelColor Center,PixelColor BackgroundColor,float ForegroundRatio,float MinForegroundRatio,float MaxForegroundRatio){

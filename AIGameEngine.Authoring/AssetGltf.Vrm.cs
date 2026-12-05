@@ -70,8 +70,12 @@ internal sealed partial class AssetGltf{
                 if(Role>=0&&!Mapped.TryAdd((HumanoidBone)Role,Joint)){Ambiguous.Add((HumanoidBone)Role);}
             }
             foreach(var Role in Ambiguous){Mapped.Remove(Role);}
-            var Candidate=HumanoidBones.Required.All(Mapped.ContainsKey)?Mapped:
-                HumanoidBones.FindUnrealMannequin(Names.Select(Name=>Name??"").ToArray());
+            Dictionary<HumanoidBone,int>?Candidate;
+            if(HumanoidBones.Required.All(Mapped.ContainsKey)){
+                Candidate=Mapped;
+            }else{
+                Candidate=HumanoidBones.FindUnrealMannequin(Names.Select(Name=>Name??"").ToArray());
+            }
             if(Candidate is null){continue;}
             if(Result is null){Result=new(Candidate);continue;}
             foreach(var(Role,Index)in Candidate){
@@ -240,8 +244,12 @@ internal sealed partial class AssetGltf{
         }
         var Scale=Vector(Node["scale"],Vector3.One);
         if(!PositiveScale(Scale)){throw new InvalidDataException("VRM の人型ボーンには正の拡縮値が必要です。");}
-        var Rotation=Node["rotation"]is JsonArray R&&R.Count==4
-            ?new Quaternion((float)R[0]!,(float)R[1]!,(float)R[2]!,(float)R[3]!):Quaternion.Identity;
+        Quaternion Rotation;
+        if(Node["rotation"]is JsonArray R&&R.Count==4){
+            Rotation=new Quaternion((float)R[0]!,(float)R[1]!,(float)R[2]!,(float)R[3]!);
+        }else{
+            Rotation=Quaternion.Identity;
+        }
         return Matrix4x4.CreateScale(Scale)*Matrix4x4.CreateFromQuaternion(Rotation)*Matrix4x4.CreateTranslation(Vector(Node["translation"],Vector3.Zero));
     }
     private static bool PositiveScale(Vector3 Scale)=>Scale.X>0&&Scale.Y>0&&Scale.Z>0&&float.IsFinite(Scale.LengthSquared());

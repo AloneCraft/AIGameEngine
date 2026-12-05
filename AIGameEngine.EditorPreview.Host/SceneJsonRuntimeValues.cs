@@ -86,8 +86,18 @@ internal static class SceneJsonRuntimeValues{
 #endif
     private static string AngleText(Type Type,string Turns,SceneAngleUnit Unit,string Where){
         if(Type.FullName=="AIGameEngine.Numerics.LogicalScalar"){
-            var Bits=Type.GetField("TotalBits",BindingFlags.Public|BindingFlags.Static)?.GetRawConstantValue()is int TotalBits?TotalBits:0;
-            var Fraction=Type.GetField("FractionalBits",BindingFlags.Public|BindingFlags.Static)?.GetRawConstantValue()is int FractionalBits?FractionalBits:-1;
+            int Bits;
+            if(Type.GetField("TotalBits",BindingFlags.Public|BindingFlags.Static)?.GetRawConstantValue()is int TotalBits){
+                Bits=TotalBits;
+            }else{
+                Bits=0;
+            }
+            int Fraction;
+            if(Type.GetField("FractionalBits",BindingFlags.Public|BindingFlags.Static)?.GetRawConstantValue()is int FractionalBits){
+                Fraction=FractionalBits;
+            }else{
+                Fraction=-1;
+            }
             if(SceneJsonFixedAngles.TryTurnsToFixedText(Turns,Unit,Bits,Fraction,out var Fixed)){
                 return Fixed;
             }else{
@@ -173,7 +183,12 @@ internal static class SceneJsonRuntimeValues{
         }
     }
     private static object Collection(Type Type,SceneJsonValue Value,string Where,Reading Reading,SceneAngleUnit?Unit){
-        var Element=Type.IsArray?Type.GetElementType():ElementType(Type);
+        Type?Element;
+        if(Type.IsArray){
+            Element=Type.GetElementType();
+        }else{
+            Element=ElementType(Type);
+        }
         if(Element is null){throw Mismatch(Where,Type,"an array needs an array or collection member");}
         var Items=Array.CreateInstance(Element,Value.Items.Count);
         for(var Index=0;Index<Items.Length;Index++){
@@ -218,7 +233,13 @@ internal static class SceneJsonRuntimeValues{
             &&Method.GetParameters().Skip(1).All(static Parameter=>Parameter.IsOptional));
     /// <summary><c>[CollectionBuilder]</c> 属性が指定するビルダー型。ゲーム自身の読み込み規則に合わせ、名前で照合する。</summary>
     private static Type?CollectionBuilder(Type Type){
-        if((Type.IsGenericType?Type.GetGenericTypeDefinition():Type).CustomAttributes
+        Type 選んだ値;
+        if(Type.IsGenericType){
+            選んだ値=Type.GetGenericTypeDefinition();
+        }else{
+            選んだ値=Type;
+        }
+        if(選んだ値.CustomAttributes
             .FirstOrDefault(static Attribute=>Attribute.AttributeType.FullName=="System.Runtime.CompilerServices.CollectionBuilderAttribute")
             ?.ConstructorArguments is[{Value:Type Builder},..]){
             return Builder;

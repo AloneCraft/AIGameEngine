@@ -103,7 +103,12 @@ public readonly record struct RadialDepthProjection{
     /// 接点を設定する（M0100）。
     /// </summary>
     public RadialConservativeDepth ConservativeDepthAt(float TangentViewDepth){
-        var Tangent=float.IsNaN(TangentViewDepth)?this.NearZ:Math.Clamp(TangentViewDepth,this.NearZ,this.FrustumCornerDistance);
+        float Tangent;
+        if(float.IsNaN(TangentViewDepth)){
+            Tangent=this.NearZ;
+        }else{
+            Tangent=Math.Clamp(TangentViewDepth,this.NearZ,this.FrustumCornerDistance);
+        }
         var Slope=1f/(MathF.Log(2f)*(this.Curve.TransitionMeters+Tangent));
         // 距離の二乗は単精度の範囲を超え得る。まず対数曲線の導関数を距離に掛ける。
         var TangentSlope=Tangent*Slope;

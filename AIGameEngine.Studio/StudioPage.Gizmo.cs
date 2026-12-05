@@ -90,7 +90,12 @@ public sealed partial class StudioPage{
     }
     private void DrawGizmo(){
         this.DrawPhysicsOverlay();
-        var Gizmo=this.SceneGeometry==null||this.NavigationPreview.IsWebGpuInitialized!=true?null:this.CreateGizmo(this.ViewportDocument);
+        SceneGizmo?Gizmo;
+        if(this.SceneGeometry==null||this.NavigationPreview.IsWebGpuInitialized!=true){
+            Gizmo=null;
+        }else{
+            Gizmo=this.CreateGizmo(this.ViewportDocument);
+        }
         SceneGizmoOverlay.Draw(this.GizmoCanvas,Gizmo);
         this.FrameSelectionButton.IsEnabled=Gizmo?.SelectedPosition!=null;
         this.SelectionTools.Visibility=VisibleWhen(this.SceneGeometry!=null);
@@ -154,7 +159,12 @@ public sealed partial class StudioPage{
         var Preview=Gizmo.PointerMove(Point);
         this.NavigationPreview.PreviewSun(Gizmo.SunPreview?.TowardSun());
         GizmoTiming.Log.Mark("transform",this.PendingGizmoInputTick);
-        var Delta=Gizmo.Mode=="Position"?Preview.Translation:Vector3.Zero;
+        Vector3 Delta;
+        if(Gizmo.Mode=="Position"){
+            Delta=Preview.Translation;
+        }else{
+            Delta=Vector3.Zero;
+        }
         if(this.PendingGizmoShift){
             var Step=Delta-this.PreviousDragDelta;
             this.CameraDragDelta+=Step;

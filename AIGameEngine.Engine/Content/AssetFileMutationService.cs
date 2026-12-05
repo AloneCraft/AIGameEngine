@@ -100,22 +100,42 @@ public static class AssetFileMutationService{
         if(File.Exists(Sidecar(Request.Source))){
             var Bytes=File.ReadAllBytes(Sidecar(Request.Source));
             if(!AssetMetadata.TryParse(Bytes,out var Metadata,out var Error)||Metadata is null){throw new InvalidDataException("Convert metadata before organizing the asset: "+Error.Message);}
-            var MetadataRoot=string.IsNullOrEmpty(Request.MetadataRoot)?Request.Root:Request.MetadataRoot;
+            string MetadataRoot;
+            if(string.IsNullOrEmpty(Request.MetadataRoot)){
+                MetadataRoot=Request.Root;
+            }else{
+                MetadataRoot=Request.MetadataRoot;
+            }
             if(!IsCopy&&Metadata.SourceUri!=Path.GetRelativePath(MetadataRoot,Request.Source).Replace('\\','/')){throw new InvalidDataException("ASSET_SOURCE_MISMATCH");}
             if(!IsDelete){
-                var NewId=IsCopy?AssetId.Parse(Guid.NewGuid().ToString("D")):Metadata.AssetId;
+                AssetId NewId;
+                if(IsCopy){
+                    NewId=AssetId.Parse(Guid.NewGuid().ToString("D"));
+                }else{
+                    NewId=Metadata.AssetId;
+                }
                 NewMetadata=AssetMetadata.Create(NewId,Path.GetRelativePath(MetadataRoot,Request.Destination).Replace('\\','/'),Metadata.Importer,Metadata.Options).ToCanonicalUtf8();
                 if(File.Exists(Path.Combine(Recovery,"metadata.after"))){NewMetadata=File.ReadAllBytes(Path.Combine(Recovery,"metadata.after"));}
             }
         }
         if(IsCopy&&NewMetadata is null&&ImageImportSettings.Supports(Request.Destination)){
-            var MetadataRoot=string.IsNullOrEmpty(Request.MetadataRoot)?Request.Root:Request.MetadataRoot;
+            string MetadataRoot;
+            if(string.IsNullOrEmpty(Request.MetadataRoot)){
+                MetadataRoot=Request.Root;
+            }else{
+                MetadataRoot=Request.MetadataRoot;
+            }
             var Settings=ImageImportSettings.Initial(Request.Destination,Request.TargetTextureUsage);
             NewMetadata=AssetMetadata.Create(AssetId.Parse(Guid.NewGuid().ToString("D")),Path.GetRelativePath(MetadataRoot,Request.Destination).Replace('\\','/'),ImageImportSettings.Importer,Settings.ToOptions()).ToCanonicalUtf8();
             if(File.Exists(Path.Combine(Recovery,"metadata.after"))){NewMetadata=File.ReadAllBytes(Path.Combine(Recovery,"metadata.after"));}
         }
         if(IsCopy&&NewMetadata is null&&Path.GetExtension(Request.Destination).Equals(".fbx",StringComparison.OrdinalIgnoreCase)){
-            var MetadataRoot=string.IsNullOrEmpty(Request.MetadataRoot)?Request.Root:Request.MetadataRoot;
+            string MetadataRoot;
+            if(string.IsNullOrEmpty(Request.MetadataRoot)){
+                MetadataRoot=Request.Root;
+            }else{
+                MetadataRoot=Request.MetadataRoot;
+            }
             NewMetadata=AssetMetadata.Create(AssetId.Parse(Guid.NewGuid().ToString("D")),Path.GetRelativePath(MetadataRoot,Request.Destination).Replace('\\','/'),"AssimpNet",new ModelImportSettings().ToOptions()).ToCanonicalUtf8();
             if(File.Exists(Path.Combine(Recovery,"metadata.after"))){NewMetadata=File.ReadAllBytes(Path.Combine(Recovery,"metadata.after"));}
         }
@@ -124,7 +144,12 @@ public static class AssetFileMutationService{
         File.WriteAllText(Path.Combine(Recovery,"operation.json"),JsonSerializer.Serialize(Request,AssetFileMutationJsonContext.Default.AssetFileMutationRequest));
         if(File.Exists(Sidecar(Request.Source))){File.Copy(Sidecar(Request.Source),Path.Combine(Recovery,"metadata.before"),true);}
         if(Request.Content.Length>0&&File.Exists(Request.Source)){File.Copy(Request.Source,Path.Combine(Recovery,"source.before"),true);}
-        var AfterSourceHash=Request.Content.Length>0||IsCreate&&!Request.Directory?Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(Request.Content))):Request.ExpectedSourceHash;
+        string AfterSourceHash;
+        if(Request.Content.Length>0||IsCreate&&!Request.Directory){
+            AfterSourceHash=Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(Request.Content)));
+        }else{
+            AfterSourceHash=Request.ExpectedSourceHash;
+        }
         File.WriteAllText(Path.Combine(Recovery,"source.after.sha256"),AfterSourceHash);
         File.WriteAllText(Path.Combine(Recovery,"metadata.after.sha256"),NewMetadata is null?string.Empty:Convert.ToHexStringLower(SHA256.HashData(NewMetadata)));
         if(NewMetadata is not null){File.WriteAllBytes(Path.Combine(Recovery,"metadata.after"),NewMetadata);}
@@ -151,7 +176,13 @@ public static class AssetFileMutationService{
             }
             if(!IsCopy&&!IsCreate&&File.Exists(Sidecar(Request.Source))){File.Delete(Sidecar(Request.Source));}
             if(NewMetadata is not null){WriteAtomic(Sidecar(Request.Destination),NewMetadata,Path.Combine(Recovery,"metadata.staged"));}
-            if(Hash(IsDelete?Path.Combine(Recovery,"source"):Request.Destination)!=AfterSourceHash
+            string 選んだ値;
+            if(IsDelete){
+                選んだ値=Path.Combine(Recovery,"source");
+            }else{
+                選んだ値=Request.Destination;
+            }
+            if(Hash(選んだ値)!=AfterSourceHash
                 ||Hash(Sidecar(Request.Destination))!=(NewMetadata is null?string.Empty:Convert.ToHexStringLower(SHA256.HashData(NewMetadata)))){throw new IOException("ASSET_FILE_CONFLICT: operation outputs changed during apply.");}
         }catch(Exception Error){
             try{Recover(Request,Recovery);}catch(Exception RecoveryError)when(RecoveryError is IOException or UnauthorizedAccessException){
@@ -175,7 +206,12 @@ public static class AssetFileMutationService{
         var IsCreate=Original.Operation==AssetFileOperation.Create;
         var IsDelete=Original.Operation==AssetFileOperation.Delete;
         var SamePath=string.Equals(Original.Source,Original.Destination,StringComparison.OrdinalIgnoreCase);
-        var Current=IsDelete?Path.Combine(Recovery,"source"):Original.Destination;
+        string Current;
+        if(IsDelete){
+            Current=Path.Combine(Recovery,"source");
+        }else{
+            Current=Original.Destination;
+        }
         var Intermediate=Path.Combine(Recovery,"case-rename");
         if(File.Exists(Path.Combine(Recovery,"case-recover"))){
             if(File.Exists(Intermediate)){throw new IOException("ASSET_RECOVERY_CONFLICT: multiple intermediate sources.");}
@@ -225,7 +261,12 @@ public static class AssetFileMutationService{
             ||Original.MetadataRoot!=Request.MetadataRoot||Original.ExpectedSourceHash!=Request.ExpectedSourceHash
             ||Original.ExpectedMetadataHash!=Request.ExpectedMetadataHash||Original.Content!=Request.Content){throw new InvalidOperationException("Recovery identity mismatch.");}
         var IsDelete=Original.Operation==AssetFileOperation.Delete;
-        var Current=IsDelete?Path.Combine(Recovery,"source"):Original.Destination;
+        string Current;
+        if(IsDelete){
+            Current=Path.Combine(Recovery,"source");
+        }else{
+            Current=Original.Destination;
+        }
         if(Hash(Current)!=File.ReadAllText(Path.Combine(Recovery,"source.after.sha256"))
             ||Hash(Sidecar(Original.Destination))!=File.ReadAllText(Path.Combine(Recovery,"metadata.after.sha256"))){throw new IOException("ASSET_UNDO_CONFLICT: operation outputs changed.");}
         if(Original.Operation is AssetFileOperation.Copy or AssetFileOperation.Duplicate or AssetFileOperation.Create){

@@ -77,7 +77,12 @@ internal static class DestructibleScene{
                 }
             }
         }
-        var Name=Node.TryGetProperty("name",out var NameElement)&&NameElement.ValueKind==JsonValueKind.String?NameElement.GetString()!:"(node)";
+        string Name;
+        if(Node.TryGetProperty("name",out var NameElement)&&NameElement.ValueKind==JsonValueKind.String){
+            Name=NameElement.GetString()!;
+        }else{
+            Name="(node)";
+        }
         if(Components.TryGetValue(DestructionDefaults.DestructibleType,out var Destructible)
             &&!TryReadDestructible(Destructible,Components,Name,SceneName,ProjectDirectory,Sources,out Error)){return false;}
         if(Node.TryGetProperty("children",out var Children)&&Children.ValueKind==JsonValueKind.Array){
@@ -152,7 +157,12 @@ internal static class DestructibleScene{
                 Error=Problem("DST006","has no Collider to cut and no SourceMesh.");
                 return false;
             }
-            var Shape=Collider.ValueKind==JsonValueKind.Object&&Collider.TryGetProperty("Shape",out var ShapeElement)&&ShapeElement.ValueKind==JsonValueKind.String?ShapeElement.GetString():"Box";
+            string?Shape;
+            if(Collider.ValueKind==JsonValueKind.Object&&Collider.TryGetProperty("Shape",out var ShapeElement)&&ShapeElement.ValueKind==JsonValueKind.String){
+                Shape=ShapeElement.GetString();
+            }else{
+                Shape="Box";
+            }
             if(Shape!="Box"){
                 Error=Problem("DST006",$"has a {Shape} collider; the cook cuts a box collider or a SourceMesh.");
                 return false;

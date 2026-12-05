@@ -187,10 +187,13 @@ public static class RenderVisibility{
                 &&PreviousStates[PreviousIndex].InstanceId.CompareTo(Instance.InstanceId)<0){
                 PreviousIndex++;
             }
-            var PriorLod=PreviousIndex<PreviousStates.Length
-                &&PreviousStates[PreviousIndex].InstanceId==Instance.InstanceId
-                ?PreviousStates[PreviousIndex].LodIndex
-                :-1;
+            int PriorLod;
+            if(PreviousIndex<PreviousStates.Length
+                &&PreviousStates[PreviousIndex].InstanceId==Instance.InstanceId){
+                PriorLod=PreviousStates[PreviousIndex].LodIndex;
+            }else{
+                PriorLod=-1;
+            }
             float Distance=DistanceToBounds(Instance.CameraRelativeBoundsCenter,Instance.BoundsRadius);
             int LodIndex=SelectLod(Instance,Lods,Distance,PriorLod,View.LodHysteresis);
             NextStates[SourceIndex]=new(Instance.InstanceId,LodIndex);

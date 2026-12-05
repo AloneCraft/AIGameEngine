@@ -132,7 +132,12 @@ internal sealed class StageSceneDataBuilder{
             :ModelAssetBundle.OpenAsync(ContentRoot.ModelDirectory,SourceUri)).GetAwaiter().GetResult();
         return CreateTemplate(Scene);
         AssetTemplate CreateTemplate(ModelAssetBundle Model){
-            var Fields=Portable?null:LoadDistanceFields(FullPath,Model);
+            MeshDistanceField?[]?Fields;
+            if(Portable){
+                Fields=null;
+            }else{
+                Fields=LoadDistanceFields(FullPath,Model);
+            }
             var Placements=StageModelAssets.AppendStatic(Model,Meshes,Materials,Fields,Portable,PortableBaseColor);
             if(Placements.Length==0){
                 throw new InvalidOperationException($"StaticMesh '{FullPath}' に描画可能なノードがありません。");

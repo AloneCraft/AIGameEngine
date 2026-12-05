@@ -77,7 +77,12 @@ internal static class ModelImportCommands{
                 if(Candidates.Count!=1){throw new InvalidDataException("IMP003: choose a registered importer explicitly with --importer.");}
                 Identity=Candidates[0].Identity;
             }
-            var AssetId=Asset is null?new AssetId(StableId.FromName(ImplicitAssetNamespace,SourceUri.Normalize(System.Text.NormalizationForm.FormC))):Contracts.AssetId.Parse(Asset);
+            AssetId AssetId;
+            if(Asset is null){
+                AssetId=new AssetId(StableId.FromName(ImplicitAssetNamespace,SourceUri.Normalize(System.Text.NormalizationForm.FormC)));
+            }else{
+                AssetId=Contracts.AssetId.Parse(Asset);
+            }
             if(Asset is null){Console.Error.WriteLine($"{SourceUri}: warning IMP001: using implicit AssetId {AssetId}; explicit metadata integration is pending.");}
             var Registration=Registry.Resolve(Identity,Extension);
             var Result=await new ModelImportClient(Cook,Path.Combine(Cache,"ir-cache")).ImportAsync(Registration,AssetId,Project,Arguments[1],Options,Verify,CancellationToken);

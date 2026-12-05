@@ -25,9 +25,21 @@ public static class LocalShadowPages{
     public static bool Intersects(Vector3 Minimum,Vector3 Maximum,in Matrix4x4 Projection){
         var AllOutside=63;
         for(var I=0;I<8;I++){
-            var P=Vector4.Transform(new Vector4((I&1)==0?Minimum.X:Maximum.X,(I&2)==0?Minimum.Y:Maximum.Y,
+            float 選んだ値;
+            if((I&1)==0){
+                選んだ値=Minimum.X;
+            }else{
+                選んだ値=Maximum.X;
+            }
+            var P=Vector4.Transform(new Vector4(選んだ値,(I&2)==0?Minimum.Y:Maximum.Y,
                 (I&4)==0?Minimum.Z:Maximum.Z,1f),Projection);
-            AllOutside&=(P.X<-P.W?1:0)|(P.X>P.W?2:0)|(P.Y<-P.W?4:0)|(P.Y>P.W?8:0)
+            int 選んだ値2;
+            if(P.X<-P.W){
+                選んだ値2=1;
+            }else{
+                選んだ値2=0;
+            }
+            AllOutside&=選んだ値2|(P.X>P.W?2:0)|(P.Y<-P.W?4:0)|(P.Y>P.W?8:0)
                 |(P.Z<0f?16:0)|(P.Z>P.W?32:0);
             if(AllOutside==0){return true;}
         }

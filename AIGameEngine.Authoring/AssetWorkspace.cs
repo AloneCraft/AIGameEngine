@@ -187,7 +187,12 @@ public sealed partial class GameWorkspace{
         }
         var Project=Open(Game);
         var Root=AssetImportDirectory(Game);
-        var PathComparison=OperatingSystem.IsWindows()?StringComparison.OrdinalIgnoreCase:StringComparison.Ordinal;
+        StringComparison PathComparison;
+        if(OperatingSystem.IsWindows()){
+            PathComparison=StringComparison.OrdinalIgnoreCase;
+        }else{
+            PathComparison=StringComparison.Ordinal;
+        }
         var Sources=ImportedAssets(Game);
         var Existing=Sources.FirstOrDefault(Item=>Item.Path.Equals(SourcePath,PathComparison));
         if(Replace!=null){
@@ -222,9 +227,12 @@ public sealed partial class GameWorkspace{
             if(Registered?.Id!=Prior?.Id||!string.Equals(Registered?.Path,Prior?.Path,PathComparison)){
                 throw new IOException("取り込み中に素材の登録が変わりました。素材一覧を更新してください。");
             }
-            var Children=Extension==".wav"
-                ?new[]{await ImportAudioAsync(ReadPath,Stage,RelativeFolder,Token).ConfigureAwait(false)}
-                :AssetGltf.Read(ReadPath).WriteAssets(Stage,RelativeFolder,Token,Extra,Prior).ToArray();
+            ImportedAsset[]Children;
+            if(Extension==".wav"){
+                Children=new[]{await ImportAudioAsync(ReadPath,Stage,RelativeFolder,Token).ConfigureAwait(false)};
+            }else{
+                Children=AssetGltf.Read(ReadPath).WriteAssets(Stage,RelativeFolder,Token,Extra,Prior).ToArray();
+            }
             var Catalog=new AssetSource(SourceId,SourcePath,Children);
             File.Delete(Path.Combine(Stage,"normalized.glb"));
             File.Delete(Path.Combine(Stage,"details.json"));
@@ -232,7 +240,13 @@ public sealed partial class GameWorkspace{
             Directory.CreateDirectory(Root);
             using var Lease=new FileStream(Path.Combine(Project,".authoring.lock"),FileMode.OpenOrCreate,FileAccess.ReadWrite,FileShare.None);
             Token.ThrowIfCancellationRequested();
-            if((File.Exists(Manifest)?File.ReadAllText(Manifest):null)!=PriorJson||
+            string?選んだ値;
+            if(File.Exists(Manifest)){
+                選んだ値=File.ReadAllText(Manifest);
+            }else{
+                選んだ値=null;
+            }
+            if(選んだ値!=PriorJson||
                 ImportedAssets(Game).Any(Item=>Item.Id!=SourceId&&Item.Path.Equals(SourcePath,PathComparison))){
                 throw new IOException("取り込み中に素材の登録が変わりました。素材一覧を更新してください。");
             }

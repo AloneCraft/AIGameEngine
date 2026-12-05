@@ -34,7 +34,12 @@ internal sealed record StudioLauncher(string?AssemblyPath){
     }
     internal async Task<StudioScene>OpenAsync(GameWorkspace Workspace,WorkspaceOptions Options,string Name,CancellationToken Token){
         _=Workspace.GameDirectory(Name);
-        var Comparison=OperatingSystem.IsWindows()?StringComparison.OrdinalIgnoreCase:StringComparison.Ordinal;
+        StringComparison Comparison;
+        if(OperatingSystem.IsWindows()){
+            Comparison=StringComparison.OrdinalIgnoreCase;
+        }else{
+            Comparison=StringComparison.Ordinal;
+        }
         Name=Workspace.Games().FirstOrDefault(Game=>Game.Equals(Name,Comparison))
             ??throw new DirectoryNotFoundException($"ゲーム {Name} が見つかりません。");
         var Directory=Workspace.GameDirectory(Name);
