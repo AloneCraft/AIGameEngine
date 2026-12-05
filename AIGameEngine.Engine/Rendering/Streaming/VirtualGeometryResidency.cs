@@ -169,7 +169,13 @@ public sealed class VirtualGeometryResidency{
         // 要求したまとまりのページ（描いている）と、そこへ届くのに要るページも、追い出さない。
         foreach(var(Group,_)in Requests){this.MarkUsed(Group,Frame,Visited);}
         var Ordered=Requests.ToArray();
-        Array.Sort(Ordered,static(Left,Right)=>Right.Priority!=Left.Priority?Right.Priority.CompareTo(Left.Priority):Left.Group.CompareTo(Right.Group));
+        Array.Sort(Ordered,static(Left,Right)=>{int 選んだ値;
+        if(Right.Priority!=Left.Priority){
+            選んだ値=Right.Priority.CompareTo(Left.Priority);
+        }else{
+            選んだ値=Left.Group.CompareTo(Right.Group);
+        }
+        return 選んだ値;});
         var Budget=PageBudget;
         var Changed=false;
         foreach(var(Group,_)in Ordered){

@@ -100,7 +100,17 @@ public static class TerrainCells{
             }
             Result.Add(new(Key,Coarser));
         }
-        Result.Sort(static(A,B)=>A.Key.Face!=B.Key.Face?A.Key.Face.CompareTo(B.Key.Face):A.Key.Depth!=B.Key.Depth?A.Key.Depth.CompareTo(B.Key.Depth):A.Key.Y!=B.Key.Y?A.Key.Y.CompareTo(B.Key.Y):A.Key.X.CompareTo(B.Key.X));
+        Result.Sort(static(A,B)=>{int 選んだ値;
+        if(A.Key.Face!=B.Key.Face){
+            選んだ値=A.Key.Face.CompareTo(B.Key.Face);
+        }else if(A.Key.Depth!=B.Key.Depth){
+            選んだ値=A.Key.Depth.CompareTo(B.Key.Depth);
+        }else if(A.Key.Y!=B.Key.Y){
+            選んだ値=A.Key.Y.CompareTo(B.Key.Y);
+        }else{
+            選んだ値=A.Key.X.CompareTo(B.Key.X);
+        }
+        return 選んだ値;});
         return Result;
     }
     /// <summary>掃引などの領域に重なり得る最深セルを選ぶ。出力不足の場合は false と件数 0 を返す。</summary>

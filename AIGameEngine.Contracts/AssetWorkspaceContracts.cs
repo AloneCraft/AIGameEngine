@@ -34,9 +34,23 @@ public sealed class AssetWorkspaceItem{
             if(this.Source.ReadOnly){
                 選んだ値=AssetWorkspaceCapabilities.None;
             }else{
-                選んだ値=AssetWorkspaceCapabilities.Edit|AssetWorkspaceCapabilities.Organize
-            |((this.Kind==AssetWorkspaceKind.Model||ImageImportSettings.Supports(this.Source.SourcePath))&&this.State==AssetWorkspaceState.MissingMetadata?AssetWorkspaceCapabilities.RegisterMetadata:AssetWorkspaceCapabilities.None)
-            |(this.Kind==AssetWorkspaceKind.Model&&this.State==AssetWorkspaceState.InvalidMetadata?AssetWorkspaceCapabilities.ConvertLegacyMetadata:AssetWorkspaceCapabilities.None);
+                AssetWorkspaceCapabilities 前の値2=AssetWorkspaceCapabilities.Edit|AssetWorkspaceCapabilities.Organize;
+                AssetWorkspaceCapabilities 選んだ値2;
+                if((this.Kind==AssetWorkspaceKind.Model||ImageImportSettings.Supports(this.Source.SourcePath))&&this.State==AssetWorkspaceState.MissingMetadata){
+                    選んだ値2=AssetWorkspaceCapabilities.RegisterMetadata;
+                }else{
+                    選んだ値2=AssetWorkspaceCapabilities.None;
+                }
+                AssetWorkspaceCapabilities 前の値3=前の値2
+            |選んだ値2;
+                AssetWorkspaceCapabilities 選んだ値3;
+                if(this.Kind==AssetWorkspaceKind.Model&&this.State==AssetWorkspaceState.InvalidMetadata){
+                    選んだ値3=AssetWorkspaceCapabilities.ConvertLegacyMetadata;
+                }else{
+                    選んだ値3=AssetWorkspaceCapabilities.None;
+                }
+                選んだ値=前の値3
+            |選んだ値3;
             }
             return 前の値
         |選んだ値;

@@ -6,7 +6,13 @@ internal static class AssetAuthoringBridgeCommand{
         if(ImageModelCommands.Run(Arguments)is{}AuthoringExit){return AuthoringExit;}
         if(BridgeServeCommand.TryParse(Arguments,out var PipeName,out var OwnerProcessId)){
             await BridgeServerHost.RunArgumentsAsync(
-                PipeName,(Arguments,Cancellation)=>Arguments.Length==2?AssetAuthoringBridgeWorker.Run(Arguments[0],Arguments[1],Cancellation):(2,"Two request paths are required."),TimeSpan.FromMinutes(15),OwnerProcessId:OwnerProcessId);
+                PipeName,(Arguments,Cancellation)=>{(int ExitCode,string Output)選んだ値;
+                if(Arguments.Length==2){
+                    選んだ値=AssetAuthoringBridgeWorker.Run(Arguments[0],Arguments[1],Cancellation);
+                }else{
+                    選んだ値=(2,"Two request paths are required.");
+                }
+                return 選んだ値;},TimeSpan.FromMinutes(15),OwnerProcessId:OwnerProcessId);
             return 0;
         }
         if(Arguments.Length!=2){

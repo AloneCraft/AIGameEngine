@@ -187,8 +187,22 @@ internal readonly struct PluginVersion:IComparable<PluginVersion>{
             return string.CompareOrdinal(LeftDigits,RightDigits);
         }
     }
-    public override string ToString()=>(this.Revision!=0?$"{this.Major}.{this.Minor}.{this.Patch}.{this.Revision}":$"{this.Major}.{this.Minor}.{this.Patch}")
-        +(this.Prerelease is null?string.Empty:"-"+this.Prerelease);
+    public override string ToString(){
+        string 選んだ値;
+        if(this.Revision!=0){
+            選んだ値=$"{this.Major}.{this.Minor}.{this.Patch}.{this.Revision}";
+        }else{
+            選んだ値=$"{this.Major}.{this.Minor}.{this.Patch}";
+        }
+        string 選んだ値2;
+        if(this.Prerelease is null){
+            選んだ値2=string.Empty;
+        }else{
+            選んだ値2="-"+this.Prerelease;
+        }
+        return 選んだ値
+        +選んだ値2;
+    }
 }
 /// <summary>
 /// すべて満たす必要がある、スペース区切りの制約。<c>&gt;=</c>、<c>&gt;</c>、<c>&lt;=</c>、<c>&lt;</c>、<c>=</c>、または演算子なしのバージョン（完全一致）。

@@ -4510,10 +4510,16 @@ public sealed partial class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld{
         }else{
             選んだ値5=Local.U/Inertia.U;
         }
+        LogicalScalar 選んだ値;
+        if(Inertia.F.IsZero){
+            選んだ値=LogicalScalar.Zero;
+        }else{
+            選んだ値=Local.F/Inertia.F;
+        }
         var LocalChange=new Logical.Vector3(
             選んだ値11,
             選んだ値5,
-            Inertia.F.IsZero?LogicalScalar.Zero:Local.F/Inertia.F);
+            選んだ値);
         if(!Rotation.TryRotate(LocalChange,out var Change)){throw new OverflowException();}
         if(Change==Logical.Vector3.Zero){
             Deferred=Sum;
@@ -4639,10 +4645,16 @@ public sealed partial class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld{
         }else{
             選んだ値6=Local.U/Inertia.U;
         }
+        LogicalScalar 選んだ値2;
+        if(Inertia.F.IsZero){
+            選んだ値2=LogicalScalar.Zero;
+        }else{
+            選んだ値2=Local.F/Inertia.F;
+        }
         Local=new Logical.Vector3(
             選んだ値12,
             選んだ値6,
-            Inertia.F.IsZero?LogicalScalar.Zero:Local.F/Inertia.F);
+            選んだ値2);
         if(Body.Rotation.TryRotate(Local,out Logical.Vector3 World)){
             return World;
         }else{

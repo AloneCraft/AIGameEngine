@@ -48,12 +48,18 @@ public static partial class SceneEditing{
             }
         }).Take(NodeLimit).Select(Entry=>new{
             id=(string?)Entry.Node["id"],parent=Entry.Parent,name=(string?)Entry.Node["name"],
-            components=(Entry.Node["components"]as JsonArray)?.OfType<JsonObject>().Select(Part=>new{
+            components=(Entry.Node["components"]as JsonArray)?.OfType<JsonObject>().Select(Part=>{return new{
                 type=(string?)Part["type"],members=(string?)Part["type"]is TransformType or DoorSwitchType or SlidingDoorType or DoorExitType
                     ?Part["members"]:null
-            }).ToArray()
+            };}).ToArray()
         }).ToArray();
-        var Catalog=Assets.OrderBy(Asset=>MentionedInRequest(Asset.Path)||MentionedInRequest(Asset.Name)?0:1)
+        var Catalog=Assets.OrderBy(Asset=>{int 選んだ値;
+        if(MentionedInRequest(Asset.Path)||MentionedInRequest(Asset.Name)){
+            選んだ値=0;
+        }else{
+            選んだ値=1;
+        }
+        return 選んだ値;})
             .Take(AssetLimit).ToArray();
         var NodeCount=Nodes.Length;
         var AssetCount=Catalog.Length;

@@ -78,8 +78,15 @@ public static partial class SceneEditing{
         }
         static JsonArray Components(JsonObject Node)=>(Node["components"]??=new JsonArray()).AsArray();
         static bool Has(JsonObject Node,string Type)=>
-            Node["components"]is JsonArray Items&&Items.OfType<JsonObject>().Any(Item=>(string?)Item["type"]==
-                (Type==SunPositionType?Type:LightingNamespace+Type));
+            Node["components"]is JsonArray Items&&Items.OfType<JsonObject>().Any(Item=>{string?前の値=(string?)Item["type"];
+            string 選んだ値2;
+            if(Type==SunPositionType){
+                選んだ値2=Type;
+            }else{
+                選んだ値2=LightingNamespace+Type;
+            }
+            return 前の値==
+                選んだ値2;});
         static Quaternion WorldRotation(JsonObject Node){
             var Value=(Node["components"]as JsonArray)?.OfType<JsonObject>()
                 .FirstOrDefault(Item=>(string?)Item["type"]=="AIGameEngine.Entities.Transform")?["members"]?["Rotation"];

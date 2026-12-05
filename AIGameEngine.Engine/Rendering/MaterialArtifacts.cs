@@ -189,7 +189,13 @@ public static class RenderArtifactCodec{
         Span<byte>前の値2=Payload.AsSpan(6,2);
         ushort 選んだ値3;
         if(Definition.WorldGrid is{}GridFlags){
-            選んだ値3=(ushort)(GridFlags.AnchorToObject?3:1);
+            int 選んだ値4;
+            if(GridFlags.AnchorToObject){
+                選んだ値4=3;
+            }else{
+                選んだ値4=1;
+            }
+            選んだ値3=(ushort)選んだ値4;
         }else{
             選んだ値3=(ushort)0;
         }

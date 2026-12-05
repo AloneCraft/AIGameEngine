@@ -281,7 +281,16 @@ internal static class InputActionsEmitter{
         /// <summary>生成コード用の float リテラル。suffix を付けた round-trip 形式です。</summary>
         private static string Float(float Value)=>Value.ToString("R",CultureInfo.InvariantCulture)+"f";
         /// <summary>pad binding の <c>DeadZone</c> と <c>Scale</c> の引数（scale が1の場合は省略）。</summary>
-        private static string Shaping(PadBinding Pad)=>", DeadZone: "+Float(Pad.DeadZone)+(Pad.Scale==1f?string.Empty:", Scale: "+Float(Pad.Scale));
+        private static string Shaping(PadBinding Pad){
+            string 前の値=", DeadZone: "+Float(Pad.DeadZone);
+            string 選んだ値;
+            if(Pad.Scale==1f){
+                選んだ値=string.Empty;
+            }else{
+                選んだ値=", Scale: "+Float(Pad.Scale);
+            }
+            return 前の値+選んだ値;
+        }
         internal IEnumerable<string>Bindings(){
             const string Core="global::AIGameEngine.Engine.Core";
             const string Input="global::AIGameEngine.Engine.Core";

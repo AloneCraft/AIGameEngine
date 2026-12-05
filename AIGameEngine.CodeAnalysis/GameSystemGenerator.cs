@@ -72,10 +72,13 @@ public sealed class GameSystemGenerator:IIncrementalGenerator{
                                          .Select(static(Result,_)=>Result!.Value);
         // ADR-0070：プロジェクト単位のシーン JSON Schema を定数として埋め込み、ビルドが
         // .cge/scene.schema.json に書き出す。VS の JSON エディターが未定義の型やメンバーに警告するために使う。
-        var SceneSchema=Context.CompilationProvider.Select(static(Compilation,_)=>
-            Compilation.GetTypeByMetadataName(SceneDslWellKnownNames.SceneInterfaceMetadataName)is null
-                ?null
-                :SceneJsonSchemaBuilder.Build(Compilation));
+        var SceneSchema=Context.CompilationProvider.Select(static(Compilation,_)=>{string?選んだ値;
+            if(Compilation.GetTypeByMetadataName(SceneDslWellKnownNames.SceneInterfaceMetadataName)is null){
+                選んだ値=null;
+            }else{
+                選んだ値=SceneJsonSchemaBuilder.Build(Compilation);
+            }
+            return 選んだ値;});
         Context.RegisterSourceOutput(SceneSchema,static(Spc,Schema)=>{
             if(Schema is null){return;}
             Spc.AddSource("GameSystem.SceneSchema.g.cs",

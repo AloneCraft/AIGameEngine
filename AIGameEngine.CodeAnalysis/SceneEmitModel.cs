@@ -153,14 +153,31 @@ internal readonly struct SceneEmitModel(
             &&this.DeclarationPosition==Other.DeclarationPosition;
     }
     public override bool Equals(object?Obj)=>Obj is SceneEmitModel Other&&this.Equals(Other);
-    public override int GetHashCode()=>SceneEmitEquality.Combine(
-        SceneEmitEquality.OrdinalHash(this.Namespace),
-        SceneEmitEquality.OrdinalHash(this.ClassName),
-        this.Root?.GetHashCode()??0,
+    public override int GetHashCode(){
+        int 前の値=SceneEmitEquality.OrdinalHash(this.Namespace);
+        int 前の値2=SceneEmitEquality.OrdinalHash(this.ClassName);
+        int 前の値3=this.Root?.GetHashCode()??0;
+        int 選んだ値;
+        if(this.IsStartupScene){
+            選んだ値=1;
+        }else{
+            選んだ値=0;
+        }
+        int 選んだ値2;
+        if(this.HasErrors){
+            選んだ値2=1;
+        }else{
+            選んだ値2=0;
+        }
+        return SceneEmitEquality.Combine(
+        前の値,
+        前の値2,
+        前の値3,
         this.TotalNodeCount,
-        this.IsStartupScene?1:0,
+        選んだ値,
         this.StartupOrder,
-        this.HasErrors?1:0,
+        選んだ値2,
         SceneEmitEquality.OrdinalHash(this.FilePath),
         this.DeclarationPosition);
+    }
 }

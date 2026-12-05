@@ -255,7 +255,8 @@ internal sealed partial class AssetGltf{
     private static bool PositiveScale(Vector3 Scale)=>Scale.X>0&&Scale.Y>0&&Scale.Z>0&&float.IsFinite(Scale.LengthSquared());
     private static bool IsLaterFingerJoint(HumanoidBone Role)=>Role>=HumanoidBone.LeftThumbMetacarpal&&
         ((int)Role-(int)HumanoidBone.LeftThumbMetacarpal)%3!=0;
-    private static HumanoidBone?ParentRole(HumanoidBone Role)=>Role switch{
+    private static HumanoidBone?ParentRole(HumanoidBone Role){
+        return Role switch{
         HumanoidBone.Hips=>null,
         HumanoidBone.Spine or HumanoidBone.LeftUpperLeg or HumanoidBone.RightUpperLeg=>HumanoidBone.Hips,
         HumanoidBone.Chest=>HumanoidBone.Spine,HumanoidBone.UpperChest=>HumanoidBone.Chest,
@@ -267,4 +268,5 @@ internal sealed partial class AssetGltf{
             Role<HumanoidBone.RightThumbMetacarpal?HumanoidBone.LeftHand:HumanoidBone.RightHand,
         _=>(HumanoidBone)((int)Role-1)
     };
+    }
 }

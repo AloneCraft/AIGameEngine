@@ -150,7 +150,16 @@ public sealed class RotatingFramePhysicsSpec(ITestOutputHelper Output){
         Assert.Equal(LogicalScalar.Zero,Dynamics.Acceleration.Linear.F);
         Assert.Equal(default,Dynamics.Acceleration.Angular);
     }
-    private static Logical.Vector3 FarOrigin()=>new(LogicalScalar.FromInt64(LogicalScalar.TotalBits==64?100_000_000:149_597_870_700),0,0);
+    private static Logical.Vector3 FarOrigin(){
+        long 選んだ値;
+        var 定数の条件1=LogicalScalar.TotalBits==64;
+        if(定数の条件1){
+            選んだ値=100_000_000;
+        }else{
+            選んだ値=149_597_870_700;
+        }
+        return new(LogicalScalar.FromInt64(選んだ値),0,0);
+    }
     private static LogicalScalar MaxComponent(Logical.Vector3 Value){
         static LogicalScalar Abs(LogicalScalar X){
             if(X<0){

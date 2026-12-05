@@ -54,7 +54,13 @@ public static class FbxCompositeImporter{
         ModelSkeletonData?Skeleton;
         if(HasRig){
             Skeleton=new ModelSkeletonData(Names[0],[..Names],[..Parents],[..SourceNodes.Select(Local)],
-            [..SourceNodes.Select(Node=>(byte)(Scene.Meshes.Any(M=>M.Bones.Any(B=>B.Name==Node.Name))?1:0))],Matrix4x4.Identity);
+            [..SourceNodes.Select(Node=>{int 選んだ値;
+            if(Scene.Meshes.Any(M=>M.Bones.Any(B=>B.Name==Node.Name))){
+                選んだ値=1;
+            }else{
+                選んだ値=0;
+            }
+            return(byte)選んだ値;})],Matrix4x4.Identity);
         }else{
             Skeleton=null;
         }
@@ -96,7 +102,13 @@ public static class FbxCompositeImporter{
                     }
                     return new Vector4(T,Sign);
                 }).ToImmutableArray();
-                var Indices=Mesh.Faces.SelectMany(F=>F.IndexCount==3?new[]{(uint)F.Indices[0],(uint)F.Indices[2],(uint)F.Indices[1]}:throw new InvalidDataException("MODEL_TRIANGLES: triangulation failed.")).ToImmutableArray();
+                var Indices=Mesh.Faces.SelectMany(F=>{IEnumerable<uint>選んだ値2;
+                if(F.IndexCount==3){
+                    選んだ値2=new[]{(uint)F.Indices[0],(uint)F.Indices[2],(uint)F.Indices[1]};
+                }else{
+                    throw new InvalidDataException("MODEL_TRIANGLES: triangulation failed.");
+                }
+                return 選んだ値2;}).ToImmutableArray();
                 ModelSkinInfluences?Influences=null;
                 if(HasRig&&Mesh.HasBones){
                     var VertexWeights=Enumerable.Range(0,Mesh.VertexCount).Select(_=>new List<(ushort Joint,float Weight)>()).ToArray();
@@ -150,7 +162,15 @@ public static class FbxCompositeImporter{
             }else{
                 選んだ値=NewIndex[Parents[I]];
             }
-            Nodes.Add(new(前の値,選んだ値,Local(Node),Mesh,Slots(Mesh),SkinByMesh.TryGetValue(Mesh,out var Skin)?Skin:-1,0));
+            ModelLocalTransform 前の値2=Local(Node);
+            ImmutableArray<int>前の値3=Slots(Mesh);
+            int 選んだ値3;
+            if(SkinByMesh.TryGetValue(Mesh,out var Skin)){
+                選んだ値3=Skin;
+            }else{
+                選んだ値3=-1;
+            }
+            Nodes.Add(new(前の値,選んだ値,前の値2,Mesh,前の値3,選んだ値3,0));
             if(Settings.Meshes){foreach(var Extra in Node.MeshIndices.Skip(1)){Nodes.Add(new(Names[I]+"/@mesh:"+Extra,NewIndex[I],new(Vector3.Zero,Quaternion.Identity,Vector3.One),Extra,Slots(Extra),SkinByMesh.TryGetValue(Extra,out var ExtraSkin)?ExtraSkin:-1,0));}}
         }
         var Clips=new List<ModelAnimationClipData>();var ClipNames=new HashSet<string>(StringComparer.Ordinal);
@@ -175,7 +195,13 @@ public static class FbxCompositeImporter{
                         if(Keys.Length==0){
                             return null;
                         }else{
-                            return new([..Keys.Select(K=>(float)(K.Time/Rate))],[..Keys.Select(K=>Translate?Position(K.Value):new Vector3(K.Value.X,K.Value.Y,K.Value.Z))],ModelInterpolation.Linear,[],[]);
+                            return new([..Keys.Select(K=>(float)(K.Time/Rate))],[..Keys.Select(K=>{Vector3 選んだ値4;
+                            if(Translate){
+                                選んだ値4=Position(K.Value);
+                            }else{
+                                選んだ値4=new Vector3(K.Value.X,K.Value.Y,K.Value.Z);
+                            }
+                            return 選んだ値4;})],ModelInterpolation.Linear,[],[]);
                         }
                     }
                     var RotationKeys=Channel.RotationKeys.GroupBy(K=>(float)(K.Time/Rate)).Select(G=>G.Last()).OrderBy(K=>K.Time).ToArray();
@@ -227,8 +253,21 @@ public static class FbxCompositeImporter{
         }else{
             Materials=[];
         }
-        var Images=Scene.Textures.Select((T,I)=>new CompositeImage("*"+I,T.HasCompressedData?T.CompressedData:[],T.Width,T.Height,
-            T.HasCompressedData?[]:T.NonCompressedData.SelectMany(P=>new[]{P.R,P.G,P.B,P.A}).ToArray())).ToImmutableArray();
+        var Images=Scene.Textures.Select((T,I)=>{string 前の値="*"+I;
+        byte[]選んだ値5;
+        if(T.HasCompressedData){
+            選んだ値5=T.CompressedData;
+        }else{
+            選んだ値5=[];
+        }
+        byte[]選んだ値;
+        if(T.HasCompressedData){
+            選んだ値=[];
+        }else{
+            選んだ値=T.NonCompressedData.SelectMany(P=>new[]{P.R,P.G,P.B,P.A}).ToArray();
+        }
+        return new CompositeImage(前の値,選んだ値5,T.Width,T.Height,
+            選んだ値);}).ToImmutableArray();
         return new([..Nodes],[..Meshes],Materials,Skeleton,[..Skins],[..Clips],Images);
     }
 }

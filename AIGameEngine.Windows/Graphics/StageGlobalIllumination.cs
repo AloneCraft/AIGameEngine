@@ -227,7 +227,15 @@ internal sealed unsafe class StageGlobalIllumination:IDisposable{
         }else{
             選んだ値=-1f;
         }
-        return new Vector2(前の値*選んだ値,(1f-MathF.Abs(N.X))*(N.Y>=0f?1f:-1f));
+        float 前の値2=前の値*選んだ値;
+        float 前の値3=(1f-MathF.Abs(N.X));
+        float 選んだ値2;
+        if(N.Y>=0f){
+            選んだ値2=1f;
+        }else{
+            選んだ値2=-1f;
+        }
+        return new Vector2(前の値2,前の値3*選んだ値2);
     }
     internal static Vector3 OctahedralDecode(Vector2 Encoded){
         var V=new Vector3(Encoded.X,Encoded.Y,1f-MathF.Abs(Encoded.X)-MathF.Abs(Encoded.Y));
@@ -239,7 +247,15 @@ internal sealed unsafe class StageGlobalIllumination:IDisposable{
             }else{
                 選んだ値2=-1f;
             }
-            V=new Vector3(前の値2*選んだ値2,(1f-MathF.Abs(Encoded.X))*(Encoded.Y>=0f?1f:-1f),V.Z);
+            float 前の値=前の値2*選んだ値2;
+            float 前の値4=(1f-MathF.Abs(Encoded.X));
+            float 選んだ値;
+            if(Encoded.Y>=0f){
+                選んだ値=1f;
+            }else{
+                選んだ値=-1f;
+            }
+            V=new Vector3(前の値,前の値4*選んだ値,V.Z);
         }
         return Vector3.Normalize(V);
     }

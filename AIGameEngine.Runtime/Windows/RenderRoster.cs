@@ -51,9 +51,17 @@ internal sealed class RenderRoster{
     /// <summary>レンダラーの余裕がなく、追加できなかったオブジェクト数。</summary>
     internal int DroppedObjects{get;private set;}
     internal bool IsBound(Entity Source)=>this.Bound.Contains(Source);
-    internal static(Vector3 Nits,float LuminanceScale)EmissionOf(in StageMaterialCreateInfo Material)=>(
-        Material.EmissiveNits!=Vector3.Zero?Material.EmissiveNits:Material.EmissiveFactor*100f,
+    internal static(Vector3 Nits,float LuminanceScale)EmissionOf(in StageMaterialCreateInfo Material){
+        Vector3 選んだ値;
+        if(Material.EmissiveNits!=Vector3.Zero){
+            選んだ値=Material.EmissiveNits;
+        }else{
+            選んだ値=Material.EmissiveFactor*100f;
+        }
+        return(
+        選んだ値,
         Material.EmissiveTextureLuminanceScale);
+    }
     internal static bool IsEmissive(Vector3 Nits)=>Nits.X>0f||Nits.Y>0f||Nits.Z>0f;
     /// <summary>
     /// 発光メッシュが周囲も照らすかどうか（ライトパッチ）。<see cref="MeshEmissive"/>を持つメッシュ（ADR-0078/M0109。ブレーキライトのようにゲーム実行中に

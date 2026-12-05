@@ -181,8 +181,14 @@ public sealed partial class PhysicsDomainRegistry(Func<ReferenceFrameId,bool>IsA
             }else{
                 選んだ値2=Bounds.Max.U;
             }
+            LogicalScalar 選んだ値3;
+            if((Corner&4)==0){
+                選んだ値3=Bounds.Min.F;
+            }else{
+                選んだ値3=Bounds.Max.F;
+            }
             var Point=new Logical.Vector3(選んだ値,
-                選んだ値2,(Corner&4)==0?Bounds.Min.F:Bounds.Max.F);
+                選んだ値2,選んだ値3);
             // A branch that cannot be expressed in this frame may still contain overlapping children.
             if(!Frames.TryTransformRigidPoint(Point,From,To,out var Projected,out _)){return Full;}
             Min=new(Lower(Min.R,Projected.R),Lower(Min.U,Projected.U),Lower(Min.F,Projected.F));

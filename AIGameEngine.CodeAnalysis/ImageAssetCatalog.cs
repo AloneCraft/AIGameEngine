@@ -17,7 +17,13 @@ internal static partial class AssetCatalogEmitter{
                     ||!Guid.TryParse(Root.Get("assetId")?.Text,out var Id)||Id==Guid.Empty||Root.Get("options")is not{Kind:SceneJsonKind.Object}Options){
                     throw new ArgumentException("Expected canonical image metadata schema 1 and cge.image.");
                 }
-                var Values=Options.Properties.ToDictionary(P=>P.Name,P=>P.Value.Kind==SceneJsonKind.String?P.Value.Text!:throw new ArgumentException("Image option values must be strings."),StringComparer.Ordinal);
+                var Values=Options.Properties.ToDictionary(P=>P.Name,P=>{string 選んだ値;
+                if(P.Value.Kind==SceneJsonKind.String){
+                    選んだ値=P.Value.Text!;
+                }else{
+                    throw new ArgumentException("Image option values must be strings.");
+                }
+                return 選んだ値;},StringComparer.Ordinal);
                 Result.Add(Path,ImageImportSettings.FromOptions(Values));
             }catch(Exception Error)when(Error is ArgumentException or SceneJsonException){Context.ReportDiagnostic(Diagnostic.Create(InvalidImage,Location.None,Path,Error.Message));}
         }

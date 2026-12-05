@@ -106,8 +106,20 @@ public sealed partial class BuiltInGltfImporter{
         var Ordered=RigNodes.Order().ToImmutableArray();
         var JointMap=Ordered.Select((Node,Joint)=>(Node,Joint)).ToDictionary(Pair=>Pair.Node,Pair=>Pair.Joint);
         var Deform=Skins.SelectMany(Skin=>Skin.JointMap.Select(Joint=>Skeletons[Skin.SkeletonIndex].JointNodes[Joint])).ToHashSet();
-        var Flags=Ordered.Select(Index=>(Deform.Contains(Index)?InterchangeJointFlags.Deform:InterchangeJointFlags.Helper)|
-            (ByIndex[Index].VisualChildren.Any(Child=>RigNodes.Contains(NodeMap[Child]))?InterchangeJointFlags.None:InterchangeJointFlags.Leaf));
+        var Flags=Ordered.Select(Index=>{InterchangeJointFlags 選んだ値;
+        if(Deform.Contains(Index)){
+            選んだ値=InterchangeJointFlags.Deform;
+        }else{
+            選んだ値=InterchangeJointFlags.Helper;
+        }
+        InterchangeJointFlags 選んだ値2;
+        if(ByIndex[Index].VisualChildren.Any(Child=>RigNodes.Contains(NodeMap[Child]))){
+            選んだ値2=InterchangeJointFlags.None;
+        }else{
+            選んだ値2=InterchangeJointFlags.Leaf;
+        }
+        return 選んだ値|
+            選んだ値2;});
         var Shared=new InterchangeSkeleton(Root.Name??"Humanoid",Ordered,[..Flags],Boundary is null?-1:NodeMap[Boundary]);
         return(Shared,[..Skins.Select(Skin=>Skin with{SkeletonIndex=0,JointMap=
             [..Skin.JointMap.Select(Joint=>JointMap[Skeletons[Skin.SkeletonIndex].JointNodes[Joint]])]})]);

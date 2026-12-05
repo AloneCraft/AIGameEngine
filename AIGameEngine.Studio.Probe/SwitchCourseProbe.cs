@@ -271,8 +271,15 @@ internal sealed class SwitchCourseProbe(WorkspaceOptions Options,bool Play):Appl
         }
         static TextBox Position(Expander Card,string Name)=>
             ((StackPanel)Card.Content).Children.OfType<Grid>().SelectMany(Row=>Row.Children.OfType<Grid>())
-                .SelectMany(Axis=>Axis.Children.OfType<FrameworkElement>()).Select(Control=>Control is TextBox Field?Field:
-                    Control is Grid Layer?Layer.Children.OfType<TextBox>().FirstOrDefault():null).OfType<TextBox>()
+                .SelectMany(Axis=>Axis.Children.OfType<FrameworkElement>()).Select(Control=>{TextBox?選んだ値;
+                if(Control is TextBox Field){
+                    選んだ値=Field;
+                }else if(Control is Grid Layer){
+                    選んだ値=Layer.Children.OfType<TextBox>().FirstOrDefault();
+                }else{
+                    選んだ値=null;
+                }
+                return 選んだ値;}).OfType<TextBox>()
                 .Single(Field=>AutomationProperties.GetName(Field)==Name);
     }
     private static void Verify(Document Scene){

@@ -238,7 +238,13 @@ internal sealed class SceneGeometry{
             }else{
                 選んだ値2=Half.U;
             }
-            var Corner=new Logical.Vector3(選んだ値,選んだ値2,(Index&4)==0?-Half.F:Half.F);
+            LogicalScalar 選んだ値3;
+            if((Index&4)==0){
+                選んだ値3=-Half.F;
+            }else{
+                選んだ値3=Half.F;
+            }
+            var Corner=new Logical.Vector3(選んだ値,選んだ値2,選んだ値3);
             if(!World.TryTransformPoint(Corner,out Corners[Index])){Error=Problem("placement");return false;}
         }
         var Low=Corners[0];

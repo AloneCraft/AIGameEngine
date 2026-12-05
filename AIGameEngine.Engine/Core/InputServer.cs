@@ -10,7 +10,21 @@ public abstract record InputModifier{
 }
 /// <summary>選択した軸を反転する。</summary>
 public sealed record InputNegateModifier(bool X=true,bool Y=true):InputModifier{
-    public override InputValue Apply(InputValue Value)=>new(this.X?-Value.X:Value.X,this.Y?-Value.Y:Value.Y);
+    public override InputValue Apply(InputValue Value){
+        float 選んだ値;
+        if(this.X){
+            選んだ値=-Value.X;
+        }else{
+            選んだ値=Value.X;
+        }
+        float 選んだ値2;
+        if(this.Y){
+            選んだ値2=-Value.Y;
+        }else{
+            選んだ値2=Value.Y;
+        }
+        return new(選んだ値,選んだ値2);
+    }
 }
 /// <summary>XとYを入れ替える（UnrealのSwizzle Input Axis Values。順序はYXZ）。たとえばキーを前方軸へ割り当てる場合に使う。</summary>
 public sealed record InputSwizzleModifier:InputModifier{
@@ -18,7 +32,21 @@ public sealed record InputSwizzleModifier:InputModifier{
 }
 /// <summary>選択した軸を0にする（M0108）。XまたはYだけに使うマウス移動量を、UnrealのMouseX／MouseYのように扱う。</summary>
 public sealed record InputMaskModifier(bool X=false,bool Y=false):InputModifier{
-    public override InputValue Apply(InputValue Value)=>new(this.X?0:Value.X,this.Y?0:Value.Y);
+    public override InputValue Apply(InputValue Value){
+        float 選んだ値2;
+        if(this.X){
+            選んだ値2=0;
+        }else{
+            選んだ値2=Value.X;
+        }
+        float 選んだ値;
+        if(this.Y){
+            選んだ値=0;
+        }else{
+            選んだ値=Value.Y;
+        }
+        return new(選んだ値2,選んだ値);
+    }
 }
 public sealed record InputBinding(InputActionId ActionId,InputControl Control,IReadOnlyList<InputControl>?Chord=null,float DeadZone=0,float Scale=1,bool Reserved=false,IReadOnlyList<InputModifier>?Modifiers=null){
     public IReadOnlyList<InputControl>RequiredControls=>this.Chord??[];
@@ -273,8 +301,13 @@ public sealed class InputServer{
         var Next=new Dictionary<InputContextId,InputContext>(this.DefaultContexts);
         foreach(var Group in Requested.GroupBy(static Entry=>Entry.Key.Context)){
             var Context=Next[Group.Key];
-            var Updated=Context.Bindings.Select(Binding=>Requested.TryGetValue((Group.Key,Binding.ActionId),out var Control)
-                ?Binding with{Control=Control}:Binding).ToArray();
+            var Updated=Context.Bindings.Select(Binding=>{InputBinding 選んだ値3;
+            if(Requested.TryGetValue((Group.Key,Binding.ActionId),out var Control)){
+                選んだ値3=Binding with{Control=Control};
+            }else{
+                選んだ値3=Binding;
+            }
+            return 選んだ値3;}).ToArray();
             foreach(var Entry in Group){
                 if(Updated.Any(Binding=>Binding.ActionId!=Entry.Key.Action&&Binding.Control==Entry.Value)){
                     Error="Input binding collision.";return false;

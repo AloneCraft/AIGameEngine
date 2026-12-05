@@ -92,10 +92,17 @@ internal sealed class PhysicsDiagnosticsProbe(WorkspaceOptions Options,string Ou
         var Open=Dialog.ShowAsync();
         using var Deadline=new CancellationTokenSource(TimeSpan.FromSeconds(30));
         var Close=await WaitFor(()=>Popups(Page).OfType<Button>().FirstOrDefault(B=>Equals(B.Content,"閉じる")),Deadline.Token);
-        await WaitFor(()=>Popups(Page).OfType<TextBlock>().FirstOrDefault(Row=>
-            HasOrbit?Row.Text=="軌道の保存量":Transitions.Length>0?Row.Text=="球接触の精度切り替え"
-                :HasCrossSolver?Row.Text.Contains(" · 領域間拘束 ",StringComparison.Ordinal)
-                :Row.Text.StartsWith("座標系をまたぐ球の衝突",StringComparison.Ordinal)),Deadline.Token);
+        await WaitFor(()=>Popups(Page).OfType<TextBlock>().FirstOrDefault(Row=>{bool 選んだ真偽値か;
+            if(HasOrbit){
+                選んだ真偽値か=Row.Text=="軌道の保存量";
+            }else if(Transitions.Length>0){
+                選んだ真偽値か=Row.Text=="球接触の精度切り替え";
+            }else if(HasCrossSolver){
+                選んだ真偽値か=Row.Text.Contains(" · 領域間拘束 ",StringComparison.Ordinal);
+            }else{
+                選んだ真偽値か=Row.Text.StartsWith("座標系をまたぐ球の衝突",StringComparison.Ordinal);
+            }
+            return 選んだ真偽値か;}),Deadline.Token);
         var Rows=Popups(Page).OfType<TextBlock>().ToArray();
         if(HasCrossSolver){
             var Tick=CrossSolver.GetProperty("tick").GetUInt64();
@@ -292,7 +299,13 @@ internal sealed class PhysicsDiagnosticsProbe(WorkspaceOptions Options,string Ou
         return[Setting,Step,Duration];
     }
     private async Task CheckGpuOverlay(StudioPage Page,Canvas Overlay,CheckBox Toggle,CancellationToken Token){
-        await WaitFor(()=>Overlay.Visibility==Visibility.Visible&&Popups(Page).Count()==0?Overlay:null,Token);
+        await WaitFor(()=>{Canvas?選んだ値2;
+        if(Overlay.Visibility==Visibility.Visible&&Popups(Page).Count()==0){
+            選んだ値2=Overlay;
+        }else{
+            選んだ値2=null;
+        }
+        return 選んだ値2;},Token);
         var Viewport=(Grid)Page.FindName("ViewportDock");
         var Preview=((ContentControl)((Grid)Page.FindName("MainViewport")).Children[0]).Content!;
         var Orbit=Preview.GetType().GetMethod("Orbit",BindingFlags.Instance|BindingFlags.NonPublic)
@@ -310,7 +323,13 @@ internal sealed class PhysicsDiagnosticsProbe(WorkspaceOptions Options,string Ou
         }
         Toggle.IsChecked=true;
         Orbit.Invoke(Preview,[.08f,0f]);
-        await WaitFor(()=>Targets.Select(Canvas.GetLeft).Where((X,I)=>Math.Abs(X-Before[I])>5).Count()==Targets.Length?Overlay:null,Token);
+        await WaitFor(()=>{Canvas?選んだ値3;
+        if(Targets.Select(Canvas.GetLeft).Where((X,I)=>Math.Abs(X-Before[I])>5).Count()==Targets.Length){
+            選んだ値3=Overlay;
+        }else{
+            選んだ値3=null;
+        }
+        return 選んだ値3;},Token);
         using var Moved=await Capture("overlay-after-orbit");
         if(Targets.Any(Target=>Target.Visibility!=Visibility.Visible||!HasMarker(Moved,Target))){
             throw new InvalidDataException("視点変更後の WebGPU の合成画像に接触点がありません。");

@@ -14,7 +14,13 @@ internal static class Program{
         }else{
             選んだ値=Args.ElementAtOrDefault(Index+1);
         }
+        string?選んだ値2;
+        if(Scene<0){
+            選んだ値2=null;
+        }else{
+            選んだ値2=Args.ElementAtOrDefault(Scene+1);
+        }
         Application.Run(new Studio(前の値,選んだ値,
-            Scene<0?null:Args.ElementAtOrDefault(Scene+1)));
+            選んだ値2));
     }
 }

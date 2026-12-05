@@ -162,10 +162,38 @@ public sealed class WorldCellSpatialIndex{
             internal readonly Node?Right;
             internal readonly Logical.Vector3 Minimum;
             internal readonly Logical.Vector3 Maximum;
-            private static Logical.Vector3 Min(Logical.Vector3 Left,Logical.Vector3 Right)=>new(
-                Left.R<Right.R?Left.R:Right.R,Left.U<Right.U?Left.U:Right.U,Left.F<Right.F?Left.F:Right.F);
-            private static Logical.Vector3 Max(Logical.Vector3 Left,Logical.Vector3 Right)=>new(
-                Left.R>Right.R?Left.R:Right.R,Left.U>Right.U?Left.U:Right.U,Left.F>Right.F?Left.F:Right.F);
+            private static Logical.Vector3 Min(Logical.Vector3 Left,Logical.Vector3 Right){
+                LogicalScalar 選んだ値;
+                if(Left.R<Right.R){
+                    選んだ値=Left.R;
+                }else{
+                    選んだ値=Right.R;
+                }
+                LogicalScalar 選んだ値2;
+                if(Left.U<Right.U){
+                    選んだ値2=Left.U;
+                }else{
+                    選んだ値2=Right.U;
+                }
+                return new(
+                選んだ値,選んだ値2,Left.F<Right.F?Left.F:Right.F);
+            }
+            private static Logical.Vector3 Max(Logical.Vector3 Left,Logical.Vector3 Right){
+                LogicalScalar 選んだ値2;
+                if(Left.R>Right.R){
+                    選んだ値2=Left.R;
+                }else{
+                    選んだ値2=Right.R;
+                }
+                LogicalScalar 選んだ値;
+                if(Left.U>Right.U){
+                    選んだ値=Left.U;
+                }else{
+                    選んだ値=Right.U;
+                }
+                return new(
+                選んだ値2,選んだ値,Left.F>Right.F?Left.F:Right.F);
+            }
         }
     }
 }

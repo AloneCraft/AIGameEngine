@@ -191,8 +191,16 @@ internal static partial class RuntimeCutVisualGeometry{
             return Fallback;
         }
     }
-    private static Vector3 TangentOf(Vector3 Normal)=>Vector3.Normalize(Vector3.Cross(
-        MathF.Abs(Normal.Y)<.9f?Vector3.UnitY:Vector3.UnitZ,Normal));
+    private static Vector3 TangentOf(Vector3 Normal){
+        Vector3 選んだ値;
+        if(MathF.Abs(Normal.Y)<.9f){
+            選んだ値=Vector3.UnitY;
+        }else{
+            選んだ値=Vector3.UnitZ;
+        }
+        return Vector3.Normalize(Vector3.Cross(
+        選んだ値,Normal));
+    }
     private sealed class MeshOutput{
         private readonly List<Vector3>Positions=[],Normals=[];
         private readonly List<Vector4>Tangents=[];

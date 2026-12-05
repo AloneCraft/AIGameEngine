@@ -51,7 +51,14 @@ public static partial class Space<T>where T:unmanaged{
         }else{
             選んだ値2=0;
         }
-        var NonZero=選んだ値+選んだ値2+(TMath.Compare(F,TMath.Zero)!=0?1:0);
+        int 前の値=選んだ値+選んだ値2;
+        int 選んだ値3;
+        if(TMath.Compare(F,TMath.Zero)!=0){
+            選んだ値3=1;
+        }else{
+            選んだ値3=0;
+        }
+        var NonZero=前の値+選んだ値3;
         if(NonZero==1){Length=Divisor=Max;return true;}
         if(TMath.Compare(Max,TMath.One)>=0&&TryNorm<TMath>(Value,out Length)){
             Divisor=Length;

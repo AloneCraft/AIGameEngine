@@ -53,7 +53,13 @@ public sealed unsafe partial class StageRenderer{
         var Input=new LumenFrameInput(this.EnvironmentSettings.Lumen!.Value,this.Scalability,this.EnvironmentSettings.DistanceField!.Value,Field.ClipmapConstants,Field.LevelCount,
             this.CurrentViewProjection,Inverse,this.CurrentCameraPosition,this.Width,this.Height,this.FramesRendered,this.AutoExposureActive,this.CurrentExposureScale());
         Lumen.Prepare(this.FrameIndex,Input,this.ObjectActive,this.ObjectMeshIndices,this.ObjectMaterialIndices,this.ObjectTransforms,this.ObjectEmissiveScales,this.ObjectCount,
-            Mesh=>Field.TryGetMeshRecord(Mesh,out var Record)?Record:-1,Mesh=>(this.MeshBoundsMinimums[Mesh],this.MeshBoundsMaximums[Mesh]),this.WaitForGpuIdle);
+            Mesh=>{int 選んだ値;
+            if(Field.TryGetMeshRecord(Mesh,out var Record)){
+                選んだ値=Record;
+            }else{
+                選んだ値=-1;
+            }
+            return 選んだ値;},Mesh=>(this.MeshBoundsMinimums[Mesh],this.MeshBoundsMaximums[Mesh]),this.WaitForGpuIdle);
         if(this.LumenDescriptorGeneration!=Lumen.Generation){
             this.WriteEnvironmentDescriptors();
         }

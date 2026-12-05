@@ -97,8 +97,15 @@ public sealed class SceneJsonDslAnalyzer:DiagnosticAnalyzer{
             return null;
         }
     }
-    internal static IReadOnlyList<PluginRoot>PluginRootsOf(AnalyzerConfigOptions GlobalOptions)=>
-        PluginRoot.Parse(GlobalOptions.TryGetValue(PluginRootsProperty,out var Value)?Value:null);
+    internal static IReadOnlyList<PluginRoot>PluginRootsOf(AnalyzerConfigOptions GlobalOptions){
+        string?選んだ値;
+        if(GlobalOptions.TryGetValue(PluginRootsProperty,out var Value)){
+            選んだ値=Value;
+        }else{
+            選んだ値=null;
+        }
+        return PluginRoot.Parse(選んだ値);
+    }
     internal static Location Locate(string Path,SourceText Text,int Start,int End){
         var Length=Text.Length;
         var SpanStart=System.Math.Min(System.Math.Max(Start,0),Length);

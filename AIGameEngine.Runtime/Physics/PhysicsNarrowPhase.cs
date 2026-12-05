@@ -68,9 +68,21 @@ internal readonly struct PhysicsContactCandidate{
         }else{
             選んだ値=default;
         }
+        Logical128.Vector3 選んだ値2;
+        if(Count>2){
+            選んだ値2=Points[2];
+        }else{
+            選んだ値2=default;
+        }
+        Logical128.Vector3 選んだ値3;
+        if(Count>3){
+            選んだ値3=Points[3];
+        }else{
+            選んだ値3=default;
+        }
         return new PhysicsContactCandidate(
             Normal,FeatureId,Count,
-            前の値,選んだ値,Count>2?Points[2]:default,Count>3?Points[3]:default,
+            前の値,選んだ値,選んだ値2,選んだ値3,
             Penetrations[0],Count>1?Penetrations[1]:default,Count>2?Penetrations[2]:default,Count>3?Penetrations[3]:default);
     }
     private static LogicalScalar Max(LogicalScalar Left,LogicalScalar Right){
@@ -337,7 +349,13 @@ internal sealed class PhysicsNarrowPhase{
                 }else{
                     選んだ値2=Half.U;
                 }
-                var Local=new Logical.Vector3(選んだ値,選んだ値2,(Index&4)==0?-Half.F:Half.F);
+                LogicalScalar 選んだ値3;
+                if((Index&4)==0){
+                    選んだ値3=-Half.F;
+                }else{
+                    選んだ値3=Half.F;
+                }
+                var Local=new Logical.Vector3(選んだ値,選んだ値2,選んだ値3);
                 if(!Shape.Rotation.TryRotate(Local,out var World)){return-1;}
                 Corners[Index]=Center+World;
             }
@@ -1810,7 +1828,15 @@ internal sealed class PhysicsNarrowPhase{
             AddBoundary(Times,ref Count,Start.U,End.U,Step.U,Half.U);
             AddBoundary(Times,ref Count,Start.F,End.F,Step.F,-Half.F);
             AddBoundary(Times,ref Count,Start.F,End.F,Step.F,Half.F);
-            Times[..Count].Sort(static(A,B)=>A<B?-1:A>B?1:0);
+            Times[..Count].Sort(static(A,B)=>{int 選んだ値;
+            if(A<B){
+                選んだ値=-1;
+            }else if(A>B){
+                選んだ値=1;
+            }else{
+                選んだ値=0;
+            }
+            return 選んだ値;});
             var Offset=Start-Closest;
             var Hit=false;
             for(var Index=1;Index<Count;Index++){
@@ -2669,10 +2695,16 @@ internal sealed class PhysicsNarrowPhase{
                     }else{
                         選んだ値3=Bounds.Max.U;
                     }
+                    LogicalScalar 選んだ値5;
+                    if(F==0){
+                        選んだ値5=Bounds.Min.F;
+                    }else{
+                        選んだ値5=Bounds.Max.F;
+                    }
                     Logical.Vector3 Point=new(
                         選んだ値4,
                         選んだ値3,
-                        F==0?Bounds.Min.F:Bounds.Max.F);
+                        選んだ値5);
                     if(!Inverse.TryRotate(Point-Position,out Corners[Index++])){Local=default;return false;}
                 }
             }

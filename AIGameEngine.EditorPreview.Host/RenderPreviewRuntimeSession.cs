@@ -248,7 +248,13 @@ public sealed class RenderPreviewRuntimeSession:IRenderPreviewSession{
         this.OverlayLines=CameraRelative(Frame.OverlayLines,this.Camera.Position);
         this.Selection=[.. Frame.Objects
             .Where(static Object=>Object.SelectionWeight>0f)
-            .Select(Object=>this.NodeIndexByPath.TryGetValue(Object.ObjectId,out var Index)?Index:-1)
+            .Select(Object=>{int 選んだ値;
+            if(this.NodeIndexByPath.TryGetValue(Object.ObjectId,out var Index)){
+                選んだ値=Index;
+            }else{
+                選んだ値=-1;
+            }
+            return 選んだ値;})
             .Where(static Index=>Index>=0)
             .Distinct()
             .Order()];

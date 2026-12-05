@@ -121,7 +121,13 @@ public static class ModelImportPipeline{
                 return Mesh with{
                     Vertices=Vertices with{
                         Positions=Positions,Normals=[..Vertices.Normals.Select(Direction)],Tangents=[..Vertices.Tangents.Select(Tangent)],Influences=NormalizeInfluences(Vertices.Influences,Vertices.Count),
-                        TexCoords=[..Vertices.TexCoords.Select(Set=>Set.Select(Value=>FlipUv?new Vector2(Value.X,1f-Value.Y):Value).ToImmutableArray())]
+                        TexCoords=[..Vertices.TexCoords.Select(Set=>Set.Select(Value=>{Vector2 選んだ値;
+                        if(FlipUv){
+                            選んだ値=new Vector2(Value.X,1f-Value.Y);
+                        }else{
+                            選んだ値=Value;
+                        }
+                        return 選んだ値;}).ToImmutableArray())]
                     },
                     Indices=[..Indices],Bounds=Bounds,
                     MorphTargets=[..Mesh.MorphTargets.Select(Morph=>Morph with{
@@ -132,10 +138,10 @@ public static class ModelImportPipeline{
             })],
             Skins=[..Document.Skins.Select(Skin=>Skin with{InverseBindMatrices=[..Skin.InverseBindMatrices.Select(Matrix)],BindShape=Matrix(Skin.BindShape)})],
             Materials=[..Document.Materials.Select(M=>M with{BaseColor=Uv(M.BaseColor),Normal=Uv(M.Normal),MetallicRoughness=Uv(M.MetallicRoughness),Emissive=Uv(M.Emissive),Occlusion=Uv(M.Occlusion)})],
-            Clips=[..Document.Clips.Select(Clip=>Clip with{
+            Clips=[..Document.Clips.Select(Clip=>{return Clip with{
                 Transforms=[..Clip.Transforms.Select(Track=>Track with{Translation=Map(Track.Translation,Position),Rotation=Hemisphere(Map(Track.Rotation,Rotation)),Scale=Map(Track.Scale,ConventionConversion<TSource,UnityCoordinateConvention>.Scale)})],
                 RootMotion=Clip.RootMotion is not{}Root?null:Root with{Translation=Map(Root.Translation,Position)!,Rotation=Hemisphere(Map(Root.Rotation,Rotation))!}
-            })],
+            };})],
             Rig=Document.Rig with{Avatars=[..Document.Rig.Avatars.Select(Avatar=>Avatar with{HipsHeightMeters=Avatar.HipsHeightMeters*Unit,RestToReference=[..Avatar.RestToReference.Select(RestRotation)]})]},
             Cameras=[..Document.Cameras.Select(Camera=>Camera with{NearMeters=Camera.NearMeters*Unit,FarMeters=Camera.FarMeters*Unit,OrthographicHeightMeters=Camera.OrthographicHeightMeters*Unit})],
             Lights=[..Document.Lights.Select(Light=>Light with{RangeMeters=Light.RangeMeters*Unit})]
@@ -318,7 +324,13 @@ public static class ModelImportPipeline{
                     Map[Joint]=UnifiedJoint;
                     continue;
                 }
-                int Existing=BindSlots.FindIndex(Index=>AllowDistinctBinds?InverseBind[Index]==Matrix:BindMatricesAgree(InverseBind[Index],Matrix));
+                int Existing=BindSlots.FindIndex(Index=>{bool 選んだ真偽値か;
+                if(AllowDistinctBinds){
+                    選んだ真偽値か=InverseBind[Index]==Matrix;
+                }else{
+                    選んだ真偽値か=BindMatricesAgree(InverseBind[Index],Matrix);
+                }
+                return 選んだ真偽値か;});
                 int Slot;
                 if(Existing>=0){Slot=BindSlots[Existing];}else{
                     if(!AllowDistinctBinds||BindJoints.Count>=65535){

@@ -68,9 +68,9 @@ internal sealed class TopDownNativeEditProbe(WorkspaceOptions Options,string Out
             let Id=(string?)Pick.Invoke(Geometry,[Ray.Origin,Ray.Direction,Ray.Near,Ray.Far])
             where Id!=null&&Accept(Id)
             select(Point,Id)).FirstOrDefault();
-        var Candidate=FindMesh(Id=>Existing.TryGetValue(Id,out var Node)&&
+        var Candidate=FindMesh(Id=>{return Existing.TryGetValue(Id,out var Node)&&
             (Template=="FirstPerson"?Node.Name.Contains("Floor",StringComparison.OrdinalIgnoreCase):
-            Node.Name.StartsWith("SM_",StringComparison.Ordinal)&&!Node.Name.Contains("Sky",StringComparison.OrdinalIgnoreCase)));
+            Node.Name.StartsWith("SM_",StringComparison.Ordinal)&&!Node.Name.Contains("Sky",StringComparison.OrdinalIgnoreCase));});
         if(Candidate.Id==null){throw new InvalidDataException("クリック検証用の既存メッシュが表示されていません。");}
         Move(new((float)Candidate.Point.X,(float)Candidate.Point.Y));
         Mouse.InjectMouseInput([new(){MouseOptions=InjectedInputMouseOptions.LeftDown},new(){MouseOptions=InjectedInputMouseOptions.LeftUp}]);

@@ -521,21 +521,39 @@ internal static class GameSystemLoopEmitter{
         "ref global::AIGameEngine.Entities.State State, ref GeneratedSystemSet Systems"+BuildContextParameterSuffix(Contexts)+", bool EditorOnly, bool RealtimeOnly";
     private static string BuildRunParameterList(List<ContextBinding>Contexts){
         List<string>Parameters=["ref global::AIGameEngine.Entities.State State"];
-        Parameters.AddRange(Contexts.Select(static Context=>$"{(Context.IsReferenceType?string.Empty:"in ")}{Context.TypeFullyQualifiedName} {Context.ParameterName}"));
+        Parameters.AddRange(Contexts.Select(static Context=>{string 選んだ値;
+        if(Context.IsReferenceType){
+            選んだ値=string.Empty;
+        }else{
+            選んだ値="in ";
+        }
+        return$"{選んだ値}{Context.TypeFullyQualifiedName} {Context.ParameterName}";}));
         return string.Join(", ",Parameters);
     }
     private static string BuildContextParameterSuffix(List<ContextBinding>Contexts){
         if(Contexts.Count==0){
             return string.Empty;
         }else{
-            return", "+string.Join(", ",Contexts.Select(static Context=>$"{(Context.IsReferenceType?string.Empty:"in ")}{Context.TypeFullyQualifiedName} {Context.ParameterName}"));
+            return", "+string.Join(", ",Contexts.Select(static Context=>{string 選んだ値2;
+            if(Context.IsReferenceType){
+                選んだ値2=string.Empty;
+            }else{
+                選んだ値2="in ";
+            }
+            return$"{選んだ値2}{Context.TypeFullyQualifiedName} {Context.ParameterName}";}));
         }
     }
     private static string BuildContextArgumentSuffix(List<ContextBinding>Contexts){
         if(Contexts.Count==0){
             return string.Empty;
         }else{
-            return", "+string.Join(", ",Contexts.Select(static Context=>$"{(Context.IsReferenceType?string.Empty:"in ")}{Context.ParameterName}"));
+            return", "+string.Join(", ",Contexts.Select(static Context=>{string 選んだ値3;
+            if(Context.IsReferenceType){
+                選んだ値3=string.Empty;
+            }else{
+                選んだ値3="in ";
+            }
+            return$"{選んだ値3}{Context.ParameterName}";}));
         }
     }
     private static string Bool(bool Value){

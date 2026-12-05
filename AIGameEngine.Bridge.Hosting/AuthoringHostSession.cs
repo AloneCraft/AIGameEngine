@@ -80,12 +80,14 @@ public static class AuthoringHostSession{
         if(string.IsNullOrWhiteSpace(Progress.Phase)){return"Progress phase is required.";}
         return null;
     }
-    private static AuthoringHostProgress CompleteProgress(AuthoringHostRequest Request,AuthoringHostProgress?Previous)=>new(){
+    private static AuthoringHostProgress CompleteProgress(AuthoringHostRequest Request,AuthoringHostProgress?Previous){
+        return new(){
         RequestId=Request.RequestId,
         Sequence=Previous is null?1:Previous.Sequence+1,
         Fraction=1f,
         Phase="Completed",
     };
+    }
     private static AuthoringHostResult Failure(
         AuthoringHostRequest Request,
         AuthoringHostTerminalState State,

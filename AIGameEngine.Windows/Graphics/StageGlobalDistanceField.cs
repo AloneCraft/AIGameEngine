@@ -439,7 +439,13 @@ internal sealed unsafe class StageGlobalDistanceField:IDisposable{
             }else{
                 選んだ値=Maximum.Y;
             }
-            var Point=new Vector3(選んだ値3,選んだ値,(Corner&4)==0?Minimum.Z:Maximum.Z);
+            float 選んだ値2;
+            if((Corner&4)==0){
+                選んだ値2=Minimum.Z;
+            }else{
+                選んだ値2=Maximum.Z;
+            }
+            var Point=new Vector3(選んだ値3,選んだ値,選んだ値2);
             var Transformed=Vector3.Transform(Point,Matrix);
             Low=Vector3.Min(Low,Transformed);
             High=Vector3.Max(High,Transformed);

@@ -195,8 +195,15 @@ public sealed partial class GameWorkspace{
         this.DeployAndroid(Name,Token,Aot:false);
     public Task<BuildResult>DeployAndroid(string Name,CancellationToken Token,bool Aot)=>
         this.DeployAndroid(Name,Token,Aot,Vulkan:false);
-    public Task<BuildResult>DeployAndroid(string Name,CancellationToken Token,bool Aot,bool Vulkan)=>
-        this.InvokeSdk(Name,Token,Vulkan?"AndroidVulkan":"Android",LaunchAndroid:true,Aot:Aot);
+    public Task<BuildResult>DeployAndroid(string Name,CancellationToken Token,bool Aot,bool Vulkan){
+        string 選んだ値;
+        if(Vulkan){
+            選んだ値="AndroidVulkan";
+        }else{
+            選んだ値="Android";
+        }
+        return this.InvokeSdk(Name,Token,選んだ値,LaunchAndroid:true,Aot:Aot);
+    }
     public Task<BuildResult>PublishBrowserPreview(string Name,string Output,CancellationToken Token=default)=>
         this.PublishBrowserPreview(Name,Output,Token,Aot:false);
     public Task<BuildResult>PublishBrowserPreview(string Name,string Output,CancellationToken Token,bool Aot)=>

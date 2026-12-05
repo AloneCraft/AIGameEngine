@@ -39,7 +39,15 @@ internal static class ModelGeometryPass{
                         if(Values.IsEmpty){
                             return[];
                         }else{
-                            return[..Map.Select(Vertex=>M.SparseVertices.IsEmpty?Values[Vertex]:Sparse.TryGetValue(Vertex,out var Index)?Values[Index]:Vector3.Zero)];
+                            return[..Map.Select(Vertex=>{Vector3 選んだ値;
+                            if(M.SparseVertices.IsEmpty){
+                                選んだ値=Values[Vertex];
+                            }else if(Sparse.TryGetValue(Vertex,out var Index)){
+                                選んだ値=Values[Index];
+                            }else{
+                                選んだ値=Vector3.Zero;
+                            }
+                            return 選んだ値;})];
                         }
                     }
                     return M with{SparseVertices=[],PositionDeltas=Deltas(M.PositionDeltas),NormalDeltas=Deltas(M.NormalDeltas),TangentDeltas=Deltas(M.TangentDeltas),

@@ -22,7 +22,15 @@ internal sealed class PortableInput{
     internal float AspectRatio=>Volatile.Read(ref this.Aspect);
     internal CursorPoint Cursor{get;private set;}
     private CursorPoint LatestPosition;
-    internal void Resize(int Width,int Height)=>Volatile.Write(ref this.Aspect,Width>0&&Height>0?Width/(float)Height:0);
+    internal void Resize(int Width,int Height){
+        float 選んだ値;
+        if(Width>0&&Height>0){
+            選んだ値=Width/(float)Height;
+        }else{
+            選んだ値=0;
+        }
+        Volatile.Write(ref this.Aspect,選んだ値);
+    }
     internal void Point(float X,float Y,bool Inside,bool?Down=null){
         InputEvent?Event;
         if(Down is bool Pressed){
@@ -37,7 +45,9 @@ internal sealed class PortableInput{
         new(new(Stopwatch.GetTimestamp()),WindowId.Primary,Device,(ulong)Interlocked.Increment(ref this.Sequence),Control,Kind,Value);
     private void Enqueue(InputDeviceId Device,InputControl Control,InputEventKind Kind,InputValue Value)=>
         this.Pending.Enqueue((CreateEvent(Device,Control,Kind,Value),null));
-    internal void Key(int Key,bool Down)=>Enqueue(Keyboard,new(InputDeviceKind.Keyboard,InputControls.KeyCode(Key)),Down?InputEventKind.Pressed:InputEventKind.Released,Down?InputValue.Pressed:InputValue.Zero);
+    internal void Key(int Key,bool Down){
+        Enqueue(Keyboard,new(InputDeviceKind.Keyboard,InputControls.KeyCode(Key)),Down?InputEventKind.Pressed:InputEventKind.Released,Down?InputValue.Pressed:InputValue.Zero);
+    }
     internal void Look(float X,float Y)=>Enqueue(Pointer,new(InputDeviceKind.Mouse,"Delta",InputControlKind.RelativeAxis2D),InputEventKind.ValueChanged,new(X,Y));
     internal void Move(float X,float Y){
         Enqueue(Stick,InputControls.GamepadLeftStick,InputEventKind.ValueChanged,new(X,Y));

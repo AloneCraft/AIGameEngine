@@ -68,8 +68,15 @@ internal sealed class ImpactFractureStudioProbe(WorkspaceOptions Options):Applic
         var Transform=(StackPanel)Find<StackPanel>("ComponentCards").Children.OfType<Expander>()
             .Single(Card=>Equals(Card.Header,"Transform")).Content;
         var Position=Transform.Children.OfType<Grid>().SelectMany(Row=>Row.Children.OfType<Grid>())
-            .SelectMany(Axis=>Axis.Children.OfType<FrameworkElement>()).Select(Control=>Control is TextBox Field?Field:
-                Control is Grid Layer?Layer.Children.OfType<TextBox>().FirstOrDefault():null).OfType<TextBox>()
+            .SelectMany(Axis=>Axis.Children.OfType<FrameworkElement>()).Select(Control=>{TextBox?選んだ値2;
+            if(Control is TextBox Field){
+                選んだ値2=Field;
+            }else if(Control is Grid Layer){
+                選んだ値2=Layer.Children.OfType<TextBox>().FirstOrDefault();
+            }else{
+                選んだ値2=null;
+            }
+            return 選んだ値2;}).OfType<TextBox>()
             .Where(Field=>AutomationProperties.GetName(Field).StartsWith("Position.",StringComparison.Ordinal))
             .ToDictionary(Field=>AutomationProperties.GetName(Field));
         if(Source is null){

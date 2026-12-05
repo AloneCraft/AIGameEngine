@@ -22,7 +22,15 @@ internal sealed class SceneJsonOut{
     internal static SceneJsonOut String(string Value)=>new(SceneJsonKind.String,Value??throw new ArgumentNullException(nameof(Value)),null,null,false);
     /// <summary>有効な JSON 数値である <paramref name="Text"/> をそのまま書き込む。</summary>
     internal static SceneJsonOut Number(string Text)=>new(SceneJsonKind.Number,Text,null,null,false);
-    internal static SceneJsonOut Boolean(bool Value)=>new(Value?SceneJsonKind.True:SceneJsonKind.False,null,null,null,false);
+    internal static SceneJsonOut Boolean(bool Value){
+        SceneJsonKind 選んだ値;
+        if(Value){
+            選んだ値=SceneJsonKind.True;
+        }else{
+            選んだ値=SceneJsonKind.False;
+        }
+        return new(選んだ値,null,null,null,false);
+    }
     internal static SceneJsonOut Null()=>new(SceneJsonKind.Null,null,null,null,false);
     internal SceneJsonOut Add(string Name,SceneJsonOut Value){
         if(this.Properties is null){throw new InvalidOperationException("Only objects have properties.");}

@@ -170,7 +170,13 @@ public sealed class ScreenUi{
                 return false;
             }
             float Scale=Math.Clamp(Math.Min(SurfaceWidth,SurfaceHeight)/Math.Max(1f,this.ReferenceShortestSide),MinimumScale,MaximumScale);
-            this.Elements.Sort(static(Left,Right)=>Left.Layer!=Right.Layer?Left.Layer.CompareTo(Right.Layer):Left.Order.CompareTo(Right.Order));
+            this.Elements.Sort(static(Left,Right)=>{int 選んだ値;
+            if(Left.Layer!=Right.Layer){
+                選んだ値=Left.Layer.CompareTo(Right.Layer);
+            }else{
+                選んだ値=Left.Order.CompareTo(Right.Order);
+            }
+            return 選んだ値;});
             RenderTextureResource?BatchTexture=null;
             RenderScreenShading BatchShading=RenderScreenShading.Image;
             int BatchFirst=0;

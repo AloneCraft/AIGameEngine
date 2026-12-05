@@ -115,10 +115,16 @@ public partial struct World{
             }else{
                 選んだ値4=Bounds.Max.U;
             }
+            LogicalScalar 選んだ値7;
+            if((Index&4)==0){
+                選んだ値7=Bounds.Min.F;
+            }else{
+                選んだ値7=Bounds.Max.F;
+            }
             Logical.Vector3 Point=new(
                 選んだ値,
                 選んだ値4,
-                (Index&4)==0?Bounds.Min.F:Bounds.Max.F);
+                選んだ値7);
             if(!TryTransformPoint(Transform,Point,out Logical.Vector3 Transformed)){
                 return false;
             }
@@ -139,7 +145,13 @@ public partial struct World{
             }else{
                 選んだ値5=Transformed.U;
             }
-            Min=new Logical.Vector3(選んだ値2,選んだ値5,Min.F<Transformed.F?Min.F:Transformed.F);
+            LogicalScalar 選んだ値8;
+            if(Min.F<Transformed.F){
+                選んだ値8=Min.F;
+            }else{
+                選んだ値8=Transformed.F;
+            }
+            Min=new Logical.Vector3(選んだ値2,選んだ値5,選んだ値8);
             LogicalScalar 選んだ値3;
             if(Max.R>Transformed.R){
                 選んだ値3=Max.R;
@@ -152,7 +164,13 @@ public partial struct World{
             }else{
                 選んだ値6=Transformed.U;
             }
-            Max=new Logical.Vector3(選んだ値3,選んだ値6,Max.F>Transformed.F?Max.F:Transformed.F);
+            LogicalScalar 選んだ値9;
+            if(Max.F>Transformed.F){
+                選んだ値9=Max.F;
+            }else{
+                選んだ値9=Transformed.F;
+            }
+            Max=new Logical.Vector3(選んだ値3,選んだ値6,選んだ値9);
         }
         Result=new SpatialAabb(Min,Max);
         return true;

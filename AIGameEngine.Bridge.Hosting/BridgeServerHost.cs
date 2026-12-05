@@ -17,9 +17,21 @@ public static class BridgeServerHost{
         CancellationToken CancellationToken=default,
         int?OwnerProcessId=null)=>RunArgumentsAsync(
             PipeName,
-            (Arguments,_)=>Handler(
-                Arguments.Length>0?Arguments[0]:string.Empty,
-                Arguments.Length>1?Arguments[1]:string.Empty),
+            (Arguments,_)=>{string 選んだ値;
+            if(Arguments.Length>0){
+                選んだ値=Arguments[0];
+            }else{
+                選んだ値=string.Empty;
+            }
+            string 選んだ値2;
+            if(Arguments.Length>1){
+                選んだ値2=Arguments[1];
+            }else{
+                選んだ値2=string.Empty;
+            }
+            return Handler(
+                選んだ値,
+                選んだ値2);},
             IdleTimeout,CancellationToken,OwnerProcessId);
     public static async Task RunArgumentsAsync(
         string PipeName,

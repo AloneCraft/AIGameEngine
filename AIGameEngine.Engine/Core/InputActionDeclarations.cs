@@ -144,7 +144,15 @@ public readonly struct Look(float X,float Y){
 public readonly struct Axis(float Value){
     public readonly float Value=Value;
     /// <summary>割り当ての合計から作る。-1から1に丸め、NaNと無限大は0にする(壊れた入力で車やカメラが飛ばないように)。</summary>
-    public static Axis FromSum(float Sum)=>new(float.IsFinite(Sum)?Math.Clamp(Sum,-1f,1f):0f);
+    public static Axis FromSum(float Sum){
+        float 選んだ値;
+        if(float.IsFinite(Sum)){
+            選んだ値=Math.Clamp(Sum,-1f,1f);
+        }else{
+            選んだ値=0f;
+        }
+        return new(選んだ値);
+    }
     /// <summary>そのまま数として使える(<c>Intent.Drive=Input.Throttle-Input.Brake</c>)。</summary>
     public static implicit operator float(Axis Source)=>Source.Value;
 }

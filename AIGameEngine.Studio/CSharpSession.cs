@@ -127,8 +127,13 @@ internal sealed class CSharpSession:IDisposable{
                     if(Data.TryGetProperty("id",out var ServerId)){
                         object?Result=Method.GetString()switch{
                             "workspace/workspaceFolders"=>new[]{new{uri=UriOf(this.Root),name=Path.GetFileName(this.Root)}},
-                            "workspace/configuration"=>Data.GetProperty("params").GetProperty("items").EnumerateArray().Select(I=>
-                                I.TryGetProperty("section",out var Section)&&Section.GetString()=="csharp"?(object?)new{analyzersEnabled=true}:null).ToArray(),
+                            "workspace/configuration"=>Data.GetProperty("params").GetProperty("items").EnumerateArray().Select(I=>{object?選んだ値;
+                                if(I.TryGetProperty("section",out var Section)&&Section.GetString()=="csharp"){
+                                    選んだ値=(object?)new{analyzersEnabled=true};
+                                }else{
+                                    選んだ値=null;
+                                }
+                                return 選んだ値;}).ToArray(),
                             _=>null};
                         await this.Write(new{jsonrpc="2.0",id=ServerId,result=Result}).ConfigureAwait(false);
                     }

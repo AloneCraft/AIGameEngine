@@ -87,12 +87,12 @@ internal sealed class TopDownDebuggerProbe(WorkspaceOptions Options,bool EditSco
             Click("DebugEvaluateButton");
             var Value=Find<TextBlock>("DebugValue");
             var Label=Find<TextBlock>("DebugResultExpression");
-            await WaitFor(()=>Label.Text=="Score.Points ="&&Value.Text==(EditScore?"11":"10")&&Value.TextAlignment==Microsoft.UI.Xaml.TextAlignment.Right,TimeSpan.FromSeconds(15));
+            await WaitFor(()=>{return Label.Text=="Score.Points ="&&Value.Text==(EditScore?"11":"10")&&Value.TextAlignment==Microsoft.UI.Xaml.TextAlignment.Right;},TimeSpan.FromSeconds(15));
             Console.WriteLine("Pickup breakpoint: "+Label.Text+" "+Value.Text);
             Click("DebugContinueButton");
             await WaitFor(()=>Location.Text.StartsWith("停止",StringComparison.Ordinal)&&Value.Text=="",TimeSpan.FromSeconds(30));
             Click("DebugEvaluateButton");
-            await WaitFor(()=>Label.Text=="Score.Points ="&&Value.Text==(EditScore?"37":"35"),TimeSpan.FromSeconds(15));
+            await WaitFor(()=>{return Label.Text=="Score.Points ="&&Value.Text==(EditScore?"37":"35");},TimeSpan.FromSeconds(15));
             Console.WriteLine("Pickup breakpoint after continue: "+Label.Text+" "+Value.Text);
             Click("DebugContinueButton");
             await WaitFor(()=>Location.Text=="デバッグが終了しました。",TimeSpan.FromSeconds(40));

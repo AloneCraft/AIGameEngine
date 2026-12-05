@@ -44,8 +44,20 @@ public sealed partial class BuiltInGltfImporter{
             foreach(var Joint in Skin.Joints){for(Node?Current=Joint;Current is not null&&Current!=Parent;Current=Current.VisualParent){Closure.Add(Current);}}
             var Ordered=Closure.OrderBy(Joint=>NodeMap[Joint]).ToArray();
             var JointMap=Ordered.Select((Joint,Index)=>(Joint,Index)).ToDictionary(static Pair=>Pair.Joint,static Pair=>Pair.Index);
-            var Flags=Ordered.Select(Joint=>(Deform.Contains(Joint)?InterchangeJointFlags.Deform:InterchangeJointFlags.Helper)
-                |(Joint.VisualChildren.Any(Closure.Contains)?InterchangeJointFlags.None:InterchangeJointFlags.Leaf)).ToImmutableArray();
+            var Flags=Ordered.Select(Joint=>{InterchangeJointFlags 選んだ値;
+            if(Deform.Contains(Joint)){
+                選んだ値=InterchangeJointFlags.Deform;
+            }else{
+                選んだ値=InterchangeJointFlags.Helper;
+            }
+            InterchangeJointFlags 選んだ値2;
+            if(Joint.VisualChildren.Any(Closure.Contains)){
+                選んだ値2=InterchangeJointFlags.None;
+            }else{
+                選んだ値2=InterchangeJointFlags.Leaf;
+            }
+            return 選んだ値
+                |選んだ値2;}).ToImmutableArray();
             var Name=Skin.Name??$"skin{Skins.Count}";
             Skeletons.Add(new(Name,[..Ordered.Select(Joint=>NodeMap[Joint])],Flags,Parent is null?-1:NodeMap[Parent]));
             Skins.Add(new(Name,Skeletons.Count-1,[..Skin.Joints.Select(Joint=>JointMap[Joint])],[..Skin.InverseBindMatrices],Matrix4x4.Identity,InterchangeSkinningMethod.LinearBlend));

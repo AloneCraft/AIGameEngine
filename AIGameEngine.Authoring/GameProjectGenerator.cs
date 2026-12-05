@@ -104,8 +104,8 @@ internal static class GameProjectGenerator{
     /// ゲームプロジェクトファイル：Game.props の規約は SDK パッケージから提供される。構成の一覧は復元前から宣言し、初回のパッケージ読み込みで CPS の構成数が変わらないようにする。
     /// テンプレートが使うエンジンプラグイン（<paramref name="Plugins"/>、テンプレートの <c>CgePlugins</c>、ADR-0079）も引き継ぐ。
     /// </summary>
-    internal static string ProjectFile(string RootNamespace,string EngineVersion,string Plugins="")=>
-        "<Project>\r\n"
+    internal static string ProjectFile(string RootNamespace,string EngineVersion,string Plugins=""){
+        string 前の値="<Project>\r\n"
         +"  <Import Project=\"Sdk.props\" Sdk=\"Microsoft.NET.Sdk.WebAssembly\" Condition=\"'$(Platform)' == 'Browser'\" />\r\n"
         +"  <Import Project=\"Sdk.props\" Sdk=\"Microsoft.NET.Sdk\" Condition=\"'$(Platform)' != 'Browser'\" />\r\n"
         +"  <!-- C# Game Engine game project. The CSharpGameEngine.Sdk package supplies the runtime, the ECS generator, the default shaders and the build conventions. -->\r\n"
@@ -118,8 +118,15 @@ internal static class GameProjectGenerator{
         +"    <TargetFramework Condition=\"'$(Platform)' == 'Browser'\">net10.0</TargetFramework>\r\n"
         +"    <RuntimeIdentifier Condition=\"'$(Platform)' != 'Android' and '$(Platform)' != 'Browser'\">win-x64</RuntimeIdentifier>\r\n"
         +"    <Platforms>AnyCPU;x64;Android;Browser</Platforms>\r\n"
-        +"    <RootNamespace>"+RootNamespace+"</RootNamespace>\r\n"
-        +(Plugins.Length==0?string.Empty:"    <CgePlugins>"+Plugins+"</CgePlugins>\r\n")
+        +"    <RootNamespace>"+RootNamespace+"</RootNamespace>\r\n";
+        string 選んだ値;
+        if(Plugins.Length==0){
+            選んだ値=string.Empty;
+        }else{
+            選んだ値="    <CgePlugins>"+Plugins+"</CgePlugins>\r\n";
+        }
+        return 前の値
+        +選んだ値
         +"  </PropertyGroup>\r\n"
         +"  <ItemGroup>\r\n"
         +"    <PackageReference Include=\""+SdkPackageId+"\" Version=\""+EngineVersion+"\" />\r\n"
@@ -127,6 +134,7 @@ internal static class GameProjectGenerator{
         +"  <Import Project=\"Sdk.targets\" Sdk=\"Microsoft.NET.Sdk.WebAssembly\" Condition=\"'$(Platform)' == 'Browser'\" />\r\n"
         +"  <Import Project=\"Sdk.targets\" Sdk=\"Microsoft.NET.Sdk\" Condition=\"'$(Platform)' != 'Browser'\" />\r\n"
         +"</Project>\r\n";
+    }
     /// <summary>
     /// テンプレートのソースプロジェクトで有効にするエンジンプラグイン：そのプロジェクト自身の <c>&lt;CgePlugins&gt;</c> の値、または空 (ADR-0079)。生成プロジェクトとテンプレートが同じゲームをビルドするため、これを記述する場所はテンプレート自身のプロジェクトファイルだけである。
     /// </summary>

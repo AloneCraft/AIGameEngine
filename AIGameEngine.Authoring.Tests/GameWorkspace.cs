@@ -45,8 +45,8 @@ public sealed class GameWorkspace{
             async Task<Dictionary<string,string>>Import(params string[]Names){
                 await File.WriteAllTextAsync(Source,JsonSerializer.Serialize(new{
                     asset=new{version="2.0"},scene=0,scenes=new[]{new{nodes=Enumerable.Range(0,Names.Length)}},
-                    nodes=Names.Select((Name,Index)=>new{name=NamedNodes?Name:null,mesh=Index}),
-                    meshes=Names.Select(Name=>new{name=MeshName,primitives=new[]{new{mode=Name=="Crate"?4:0,attributes=new{POSITION=0}}}}),
+                    nodes=Names.Select((Name,Index)=>{return new{name=NamedNodes?Name:null,mesh=Index};}),
+                    meshes=Names.Select(Name=>{return new{name=MeshName,primitives=new[]{new{mode=Name=="Crate"?4:0,attributes=new{POSITION=0}}}};}),
                     buffers=new[]{new{byteLength=36,uri="data:application/octet-stream;base64,"+Convert.ToBase64String(new byte[36])}},
                     bufferViews=new[]{new{buffer=0,byteLength=36}},
                     accessors=new[]{new{bufferView=0,componentType=5126,count=3,type="VEC3",

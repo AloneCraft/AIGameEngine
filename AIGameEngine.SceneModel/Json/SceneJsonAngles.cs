@@ -26,15 +26,47 @@ internal static class SceneJsonAngles{
         DegreesToRadians,
     }
     /// <summary>回転数で書き込まれた数値に対するメンバー値。</summary>
-    internal static float FromTurns(string Text,SceneAngleUnit Unit)=>Multiply(Text,Unit==SceneAngleUnit.Radians?Factor.TurnsToRadians:Factor.TurnsToDegrees);
+    internal static float FromTurns(string Text,SceneAngleUnit Unit){
+        Factor 選んだ値;
+        if(Unit==SceneAngleUnit.Radians){
+            選んだ値=Factor.TurnsToRadians;
+        }else{
+            選んだ値=Factor.TurnsToDegrees;
+        }
+        return Multiply(Text,選んだ値);
+    }
     /// <summary>度数で書き込まれた数値に対するメンバー値（エディターで使用する単位）。</summary>
-    internal static float FromDegrees(string Text,SceneAngleUnit Unit)=>Multiply(Text,Unit==SceneAngleUnit.Radians?Factor.DegreesToRadians:Factor.One);
-    internal static string FormatTurns(float Value,SceneAngleUnit Unit)=>Shortest(Value,Unit==SceneAngleUnit.Radians?Factor.TurnsToRadians:Factor.TurnsToDegrees);
+    internal static float FromDegrees(string Text,SceneAngleUnit Unit){
+        Factor 選んだ値2;
+        if(Unit==SceneAngleUnit.Radians){
+            選んだ値2=Factor.DegreesToRadians;
+        }else{
+            選んだ値2=Factor.One;
+        }
+        return Multiply(Text,選んだ値2);
+    }
+    internal static string FormatTurns(float Value,SceneAngleUnit Unit){
+        Factor 選んだ値3;
+        if(Unit==SceneAngleUnit.Radians){
+            選んだ値3=Factor.TurnsToRadians;
+        }else{
+            選んだ値3=Factor.TurnsToDegrees;
+        }
+        return Shortest(Value,選んだ値3);
+    }
 #if CGE_NUMERIC_ADAPTER
     [AIGameEngine.Contracts.ExternalNumericAdapter]
 #endif
     internal static string FormatTurns(double Value,SceneAngleUnit Unit)=>ShortestDouble(Value,Unit==SceneAngleUnit.Radians?Factor.TurnsToRadians:Factor.TurnsToDegrees);
-    internal static string FormatDegrees(float Value,SceneAngleUnit Unit)=>Shortest(Value,Unit==SceneAngleUnit.Radians?Factor.DegreesToRadians:Factor.One);
+    internal static string FormatDegrees(float Value,SceneAngleUnit Unit){
+        Factor 選んだ値4;
+        if(Unit==SceneAngleUnit.Radians){
+            選んだ値4=Factor.DegreesToRadians;
+        }else{
+            選んだ値4=Factor.One;
+        }
+        return Shortest(Value,選んだ値4);
+    }
 #if CGE_NUMERIC_ADAPTER
     [AIGameEngine.Contracts.ExternalNumericAdapter]
 #endif

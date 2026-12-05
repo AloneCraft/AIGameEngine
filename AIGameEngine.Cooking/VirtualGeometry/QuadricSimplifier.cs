@@ -45,7 +45,21 @@ public static class QuadricSimplifier{
         return new SimplifyResult(State.Output(),State.Error);
     }
     /// <summary>位置を同じかどうか比べる形にする(-0 を 0 にする)。</summary>
-    internal static Vector3 CanonicalPosition(Vector3 Position)=>new(Position.X==0f?0f:Position.X,Position.Y==0f?0f:Position.Y,Position.Z==0f?0f:Position.Z);
+    internal static Vector3 CanonicalPosition(Vector3 Position){
+        float 選んだ値;
+        if(Position.X==0f){
+            選んだ値=0f;
+        }else{
+            選んだ値=Position.X;
+        }
+        float 選んだ値2;
+        if(Position.Y==0f){
+            選んだ値2=0f;
+        }else{
+            選んだ値2=Position.Y;
+        }
+        return new(選んだ値,選んだ値2,Position.Z==0f?0f:Position.Z);
+    }
     /// <summary>対称な 4 × 4 の誤差の二次形式。p^T A p + 2 b·p + c を、面までの距離の二乗の和として持つ。</summary>
     private struct Quadric{
         public float A00,A01,A02,A11,A12,A22,B0,B1,B2,C;

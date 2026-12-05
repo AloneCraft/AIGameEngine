@@ -139,7 +139,15 @@ int VirtualShadowLevelForFootprint(float footprintMeters)
     /// <summary>光の向き <paramref name="TowardLight"/> の回転で求めた、段 <paramref name="Level"/> のページ（計画の前に要求を作る試験と、CPU の答え合わせに使う）。</summary>
     public static VirtualShadowPageKey PageOf(int Level,Vector3 Position,VirtualShadowAnchor Anchor,Vector3 TowardLight)=>KeyOf(Level,Vector3.TransformNormal(Position+Anchor.DrawingOriginOffset,LightRotation(Vector3.Normalize(TowardLight))));
     /// <summary>光の向きの回転（光へ向かう向きを奥に向ける。真上・真下の光では上を z にする）。</summary>
-    public static Matrix4x4 LightRotation(Vector3 TowardLight)=>Matrix4x4.CreateLookAt(Vector3.Zero,-TowardLight,MathF.Abs(TowardLight.Y)>0.99f?Vector3.UnitZ:Vector3.UnitY);
+    public static Matrix4x4 LightRotation(Vector3 TowardLight){
+        Vector3 選んだ値;
+        if(MathF.Abs(TowardLight.Y)>0.99f){
+            選んだ値=Vector3.UnitZ;
+        }else{
+            選んだ値=Vector3.UnitY;
+        }
+        return Matrix4x4.CreateLookAt(Vector3.Zero,-TowardLight,選んだ値);
+    }
     private static VirtualShadowPageKey KeyOf(int Level,Vector3 Light){
         var Width=PageWidthMeters(Level);
         return new(Level,(int)MathF.Floor(Light.X/Width),(int)MathF.Floor(Light.Y/Width));
@@ -206,9 +214,21 @@ int VirtualShadowLevelForFootprint(float footprintMeters)
         }
         // 全域のシャドウマップを持つ経路では、更新枠を先に詳細窓へ使う。
         // 仮想ページ自身がフォールバックを担う経路では、広い粗い段を先に用意する。
-        var Wanted=new SortedSet<VirtualShadowPageKey>(Comparer<VirtualShadowPageKey>.Create((A,B)=>
-            A.Level!=B.Level?(IncludeCoarseFallback?B.Level.CompareTo(A.Level):A.Level.CompareTo(B.Level)):
-            A.Y!=B.Y?A.Y.CompareTo(B.Y):A.X.CompareTo(B.X)));
+        var Wanted=new SortedSet<VirtualShadowPageKey>(Comparer<VirtualShadowPageKey>.Create((A,B)=>{int 選んだ値2;
+            if(A.Level!=B.Level){
+                int 選んだ値;
+                if(IncludeCoarseFallback){
+                    選んだ値=B.Level.CompareTo(A.Level);
+                }else{
+                    選んだ値=A.Level.CompareTo(B.Level);
+                }
+                選んだ値2=選んだ値;
+            }else if(A.Y!=B.Y){
+                選んだ値2=A.Y.CompareTo(B.Y);
+            }else{
+                選んだ値2=A.X.CompareTo(B.X);
+            }
+            return 選んだ値2;}));
         foreach(var Key in Requests){
             if((uint)Key.Level>=LevelCount){continue;}
             if(this.TableIndex(Key)>=0){Wanted.Add(Key);}
@@ -385,7 +405,13 @@ int VirtualShadowLevelForFootprint(float footprintMeters)
             }else{
                 選んだ値2=Maximum.Y;
             }
-            var Point=Vector3.TransformNormal(new Vector3(選んだ値,選んだ値2,(Corner&4)==0?Minimum.Z:Maximum.Z),this.Rotation);
+            float 選んだ値3;
+            if((Corner&4)==0){
+                選んだ値3=Minimum.Z;
+            }else{
+                選んだ値3=Maximum.Z;
+            }
+            var Point=Vector3.TransformNormal(new Vector3(選んだ値,選んだ値2,選んだ値3),this.Rotation);
             Low=Vector3.Min(Low,Point);
             High=Vector3.Max(High,Point);
         }

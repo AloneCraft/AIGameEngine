@@ -175,7 +175,13 @@ public sealed unsafe partial class StageRenderer{
                 }else{
                     選んだ値2=Bounds.Maximum.Y;
                 }
-                var Point=Vector3.Transform(new Vector3(選んだ値,選んだ値2,(Corner&4)==0?Bounds.Minimum.Z:Bounds.Maximum.Z),this.ObjectTransforms[ObjectIndex]);
+                float 選んだ値3;
+                if((Corner&4)==0){
+                    選んだ値3=Bounds.Minimum.Z;
+                }else{
+                    選んだ値3=Bounds.Maximum.Z;
+                }
+                var Point=Vector3.Transform(new Vector3(選んだ値,選んだ値2,選んだ値3),this.ObjectTransforms[ObjectIndex]);
                 Minimum=Vector3.Min(Minimum,Point);
                 Maximum=Vector3.Max(Maximum,Point);
             }

@@ -368,7 +368,13 @@ public sealed class PhysicsWorldImpactSpec{
             }else{
                 選んだ値3=Interior;
             }
-            Center=new Logical.Vector3(選んだ値3,OutsideFace?132:133,Interior);
+            LogicalScalar 選んだ値;
+            if(OutsideFace){
+                選んだ値=132;
+            }else{
+                選んだ値=133;
+            }
+            Center=new Logical.Vector3(選んだ値3,選んだ値,Interior);
         }else{
             Center=new Logical.Vector3(Edge-Interior,133,Edge-Interior);
         }
@@ -1335,7 +1341,13 @@ public sealed class PhysicsWorldImpactSpec{
         }else{
             選んだ値7=-1;
         }
-        var Second=Sphere(前の値6,Radius,1,new(100,選んだ値7*(BothRotate?4:2),0),default);
+        int 選んだ値2;
+        if(BothRotate){
+            選んだ値2=4;
+        }else{
+            選んだ値2=2;
+        }
+        var Second=Sphere(前の値6,Radius,1,new(100,選んだ値7*選んだ値2,0),default);
         First=First with{Collider=First.Collider with{Center=new(2,0,0)},
             RigidBody=First.RigidBody!.Value with{Ccd=PhysicsCcdMode.ContinuousDynamic},Velocity=new(){Angular=Spin}};
         if(BothRotate){Second=Second with{Collider=Second.Collider with{Center=new(2,0,0)},Velocity=new(){Angular=-Spin}};}

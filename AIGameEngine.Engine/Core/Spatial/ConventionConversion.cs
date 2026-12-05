@@ -16,7 +16,9 @@ public static class ConventionConversion<TSource,TTarget>where TSource:struct,IC
             Value.X*MathF.Abs(B.M12)+Value.Y*MathF.Abs(B.M22)+Value.Z*MathF.Abs(B.M32),
             Value.X*MathF.Abs(B.M13)+Value.Y*MathF.Abs(B.M23)+Value.Z*MathF.Abs(B.M33));
     }
-    public static Vector4 Tangent(Vector4 Value)=>new(Vector(new(Value.X,Value.Y,Value.Z)),IsMirror?-Value.W:Value.W);
+    public static Vector4 Tangent(Vector4 Value){
+        return new(Vector(new(Value.X,Value.Y,Value.Z)),IsMirror?-Value.W:Value.W);
+    }
     private static Matrix4x4 BuildBasis(){
         CoordinateBasisValidator.Validate<TSource>();
         CoordinateBasisValidator.Validate<TTarget>();

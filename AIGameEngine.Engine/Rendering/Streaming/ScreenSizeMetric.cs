@@ -52,7 +52,17 @@ public readonly record struct ScreenSizeMetric{
     public float SphereProjectedPixels(Vector3 CentreRelativeToCamera,float RadiusMeters)=>
         this.ProjectedPixels(2f*RadiusMeters,MathF.Max(CentreRelativeToCamera.Length()-RadiusMeters,this.MinimumDistanceMeters));
     /// <summary>シェーダーへ渡す 4 つの値（x 画素の係数、y 正射影なら 1、z 最小の距離、w 0）。<see cref="Hlsl"/> の <c>metric</c> 引数。</summary>
-    public Vector4 ShaderParameters=>new(this.PixelsPerMeter,this.IsOrthographic?1f:0f,this.MinimumDistanceMeters,0f);
+    public Vector4 ShaderParameters{
+        get{
+            float 選んだ値;
+            if(this.IsOrthographic){
+                選んだ値=1f;
+            }else{
+                選んだ値=0f;
+            }
+            return new(this.PixelsPerMeter,選んだ値,this.MinimumDistanceMeters,0f);
+        }
+    }
     /// <summary>
     /// シェーダー側の同じ式。計算シェーダーは取り込み（#include）を使えないので、使うシェーダー（VirtualGeometry.hlsl）はこの文字列を写して持ち、
     /// 写しが文字まで同じことを試験で固定する（M0130）。<see cref="ProjectedPixels"/> と <see cref="SphereProjectedPixels"/> と同じ順で計算する。

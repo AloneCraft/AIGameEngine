@@ -37,7 +37,9 @@ public static class FbxModelCompiler{
             var Bytes=File.ReadAllBytes(Source);var Hash=Hash256.Compute(Bytes);
             var Model=FbxCompositeImporter.Import(Source,Settings);
             var Entries=new List<ModelSubassetSummary>();
-            void Summary(string Name,SubAssetKind Kind)=>Entries.Add(new(){Name=Name,Kind=SubAssetIdentity.KindName(Kind),Id=SubAssetIdentity.Derive(Kind,Options.TryGetValue("subasset.alias."+SubAssetIdentity.KindName(Kind)+":"+Name,out var Alias)?Alias:Name).ToString()});
+            void Summary(string Name,SubAssetKind Kind){
+                Entries.Add(new(){Name=Name,Kind=SubAssetIdentity.KindName(Kind),Id=SubAssetIdentity.Derive(Kind,Options.TryGetValue("subasset.alias."+SubAssetIdentity.KindName(Kind)+":"+Name,out var Alias)?Alias:Name).ToString()});
+            }
             foreach(var Mesh in Model.Meshes){Summary(Mesh.Name,SubAssetKind.Mesh);}
             foreach(var Material in Model.Materials){Summary(Material.Name,SubAssetKind.Material);}
             if(Model.Skeleton is{}Skeleton){Summary(Skeleton.Name,SubAssetKind.Skeleton);}

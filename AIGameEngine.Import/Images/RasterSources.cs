@@ -32,7 +32,8 @@ internal static class RasterSamples{
         RasterSampleType.Int32 or RasterSampleType.UInt32 or RasterSampleType.Float32=>4,
         _=>8,
     };
-    internal static float Read(ReadOnlySpan<byte>Bytes,RasterSampleType Type,bool LittleEndian)=>Type switch{
+    internal static float Read(ReadOnlySpan<byte>Bytes,RasterSampleType Type,bool LittleEndian){
+        return Type switch{
         RasterSampleType.UInt8=>Bytes[0],
         RasterSampleType.Int16=>LittleEndian?BinaryPrimitives.ReadInt16LittleEndian(Bytes):BinaryPrimitives.ReadInt16BigEndian(Bytes),
         RasterSampleType.UInt16=>LittleEndian?BinaryPrimitives.ReadUInt16LittleEndian(Bytes):BinaryPrimitives.ReadUInt16BigEndian(Bytes),
@@ -41,6 +42,7 @@ internal static class RasterSamples{
         RasterSampleType.Float32=>LittleEndian?BinaryPrimitives.ReadSingleLittleEndian(Bytes):BinaryPrimitives.ReadSingleBigEndian(Bytes),
         _=>throw new NotSupportedException("64-bit floating point samples are not supported (the engine keeps raster values in float)."),
     };
+    }
 }
 /// <summary>
 /// 生の画像（NASA PDS3 の IMG など）。付いているラベル（先頭の <c>PDS_VERSION_ID</c>）か、同じ名前の <c>.LBL</c> か、<see cref="RawRasterDescription"/> で形を知る。

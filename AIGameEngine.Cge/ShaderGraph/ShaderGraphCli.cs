@@ -44,9 +44,22 @@ internal static class ShaderGraphCli{
         }
     }
     /// <summary>グラフ上の位置でビルドがエラーまたは警告として表示する、MSBuild 標準形式のグラフ診断。</summary>
-    private static string BuildMessage(string GraphPath,ShaderGraphDiagnostic Diagnostic)=>
-        $"{GraphPath}: {(Diagnostic.Severity==ShaderGraphDiagnosticSeverity.Error?"error":"warning")} {Diagnostic.Code}: {Diagnostic.Message}"
-        +(Diagnostic.NodeId is{}NodeId?$" [node {NodeId}]":string.Empty);
+    private static string BuildMessage(string GraphPath,ShaderGraphDiagnostic Diagnostic){
+        string 選んだ値;
+        if(Diagnostic.Severity==ShaderGraphDiagnosticSeverity.Error){
+            選んだ値="error";
+        }else{
+            選んだ値="warning";
+        }
+        string 選んだ値2;
+        if(Diagnostic.NodeId is{}NodeId){
+            選んだ値2=$" [node {NodeId}]";
+        }else{
+            選んだ値2=string.Empty;
+        }
+        return$"{GraphPath}: {選んだ値} {Diagnostic.Code}: {Diagnostic.Message}"
+        +選んだ値2;
+    }
     private static int BuildCompute(string[]Arguments){
         if(Arguments.Length<3||Arguments.Length>4){
             WriteUsage();

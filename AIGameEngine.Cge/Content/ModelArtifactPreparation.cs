@@ -93,7 +93,13 @@ public static class ModelArtifactPreparation{
             var JointMap=Joints.Select((Node,Index)=>(Node,Index)).ToDictionary(P=>P.Node,P=>P.Index);
             var Root=Matrix4x4.Identity;
             for(var Parent=Skeleton.RootParentNode;Parent>=0;Parent=Document.Nodes[Parent].ParentIndex){Root*=Document.Nodes[Parent].Local.ToMatrix();}
-            var Payload=new ModelSkeletonData(Skeleton.Name,[..Joints.Select(N=>Document.Nodes[N].Name)],[..Joints.Select(N=>JointMap.TryGetValue(Document.Nodes[N].ParentIndex,out var Parent)?Parent:-1)],
+            var Payload=new ModelSkeletonData(Skeleton.Name,[..Joints.Select(N=>Document.Nodes[N].Name)],[..Joints.Select(N=>{int 選んだ値;
+            if(JointMap.TryGetValue(Document.Nodes[N].ParentIndex,out var Parent)){
+                選んだ値=Parent;
+            }else{
+                選んだ値=-1;
+            }
+            return 選んだ値;})],
                 [..Joints.Select(N=>Pose(Document.Nodes[N].Local))],[..Skeleton.JointFlags.Select(F=>(byte)F)],Root);
             Skeletons.Add(ModelReference.From(Leaf(SubAssetKind.Skeleton,Skeleton.Name,ContentArtifactKind.Skeleton,ModelArtifactCodec.WriteSkeleton(Payload)).Reference));
         }

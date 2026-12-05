@@ -37,8 +37,14 @@ public static class LocalShadowPages{
             }else{
                 選んだ値3=Maximum.Y;
             }
+            float 選んだ値5;
+            if((I&4)==0){
+                選んだ値5=Minimum.Z;
+            }else{
+                選んだ値5=Maximum.Z;
+            }
             var P=Vector4.Transform(new Vector4(選んだ値,選んだ値3,
-                (I&4)==0?Minimum.Z:Maximum.Z,1f),Projection);
+                選んだ値5,1f),Projection);
             int 選んだ値2;
             if(P.X<-P.W){
                 選んだ値2=1;
@@ -51,7 +57,21 @@ public static class LocalShadowPages{
             }else{
                 選んだ値4=0;
             }
-            AllOutside&=選んだ値2|選んだ値4|(P.Y<-P.W?4:0)|(P.Y>P.W?8:0)
+            int 前の値=選んだ値2|選んだ値4;
+            int 選んだ値6;
+            if(P.Y<-P.W){
+                選んだ値6=4;
+            }else{
+                選んだ値6=0;
+            }
+            int 前の値2=前の値|選んだ値6;
+            int 選んだ値7;
+            if(P.Y>P.W){
+                選んだ値7=8;
+            }else{
+                選んだ値7=0;
+            }
+            AllOutside&=前の値2|選んだ値7
                 |(P.Z<0f?16:0)|(P.Z>P.W?32:0);
             if(AllOutside==0){return true;}
         }

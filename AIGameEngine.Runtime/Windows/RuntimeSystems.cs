@@ -72,11 +72,24 @@ internal struct Window:ISystem{
     }
 }
 internal static class LightValidation{
-    internal static int Count(Entity Entity,EcsWorld World)=>
-        (World.TryGetComponent(Entity,out DirectionalLight _)?1:0)
-        +(World.TryGetComponent(Entity,out PointLight _)?1:0)
+    internal static int Count(Entity Entity,EcsWorld World){
+        int 選んだ値;
+        if(World.TryGetComponent(Entity,out DirectionalLight _)){
+            選んだ値=1;
+        }else{
+            選んだ値=0;
+        }
+        int 選んだ値2;
+        if(World.TryGetComponent(Entity,out PointLight _)){
+            選んだ値2=1;
+        }else{
+            選んだ値2=0;
+        }
+        return 選んだ値
+        +選んだ値2
         +(World.TryGetComponent(Entity,out SpotLight _)?1:0)
         +(World.TryGetComponent(Entity,out RectAreaLight _)?1:0);
+    }
     internal static string?SceneFailure(Entity Entity,EcsWorld World){
         if(Count(Entity,World)!=1){return"LightMultiplicity";}
         if(!World.TryGetComponent(Entity,out Transform _)){return"Transform";}

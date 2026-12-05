@@ -111,8 +111,14 @@ public sealed class RuntimeCutVisualSpec{
             }
             return new(){
                 Positions=Points,Normals=Normals,Uvs=Points.Select(Uv).ToArray(),
-                Tangents=Normals.Select(Normal=>new Vector4(
-                    Vector3.Normalize(Vector3.Cross(MathF.Abs(Normal.Y)<.9f?Vector3.UnitY:Vector3.UnitZ,Normal)),1)).ToArray(),
+                Tangents=Normals.Select(Normal=>{Vector3 選んだ値;
+                if(MathF.Abs(Normal.Y)<.9f){
+                    選んだ値=Vector3.UnitY;
+                }else{
+                    選んだ値=Vector3.UnitZ;
+                }
+                return new Vector4(
+                    Vector3.Normalize(Vector3.Cross(選んだ値,Normal)),1);}).ToArray(),
                 Indices=Enumerable.Range(0,Points.Count).Select(Index=>(uint)Index).ToArray()
             };
         }
@@ -126,8 +132,14 @@ public sealed class RuntimeCutVisualSpec{
     }
     private static CutVisualPart[]Box(Matrix4x4 Local){
         var Mesh=ProceduralMeshFactory.CreateBox(new(2,2,2));
-        var Tangents=Mesh.Normals.Select(Normal=>new Vector4(Vector3.Normalize(Vector3.Cross(
-            MathF.Abs(Normal.Y)<.9f?Vector3.UnitY:Vector3.UnitZ,Normal)),1)).ToArray();
+        var Tangents=Mesh.Normals.Select(Normal=>{Vector3 選んだ値2;
+        if(MathF.Abs(Normal.Y)<.9f){
+            選んだ値2=Vector3.UnitY;
+        }else{
+            選んだ値2=Vector3.UnitZ;
+        }
+        return new Vector4(Vector3.Normalize(Vector3.Cross(
+            選んだ値2,Normal)),1);}).ToArray();
         var Uvs=Mesh.Positions.Select(Uv).ToArray();
         var Indices=Mesh.Indices;
         StageMeshCreateInfo Side(uint[]FaceIndices)=>new(){Positions=Mesh.Positions,Normals=Mesh.Normals,Tangents=Tangents,Uvs=Uvs,Indices=FaceIndices};

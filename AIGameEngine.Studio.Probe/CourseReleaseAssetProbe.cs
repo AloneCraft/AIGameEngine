@@ -46,7 +46,7 @@ internal sealed class CourseReleaseAssetProbe(WorkspaceOptions Options,string Re
         var initialHash=Hash();
         var tree=(StackPanel)page.FindName("AssetTree");
         var toggle=(ToggleButton)page.FindName("AssetLibraryToggle");
-        await Find(()=>Equals(((ComboBox)page.FindName("GamesBox")).SelectedItem,game)?page:null);
+        await Find(()=>{return Equals(((ComboBox)page.FindName("GamesBox")).SelectedItem,game)?page:null;});
         if(toggle.IsChecked!=true){((IToggleProvider)new ToggleButtonAutomationPeer(toggle)).Toggle();}
         var sourceName=Path.GetFileName(Source().Path);
         ((TextBox)page.FindName("FileSearch")).Text=sourceName;

@@ -97,7 +97,16 @@ internal readonly struct SnapshotSchemaMap(Dictionary<string,string>Expressions,
                 var Id=Shape.TypeId.Replace(Marker,ProfileName??string.Empty);
                 TypeIds[Name]=Id;
                 if(Shape.Transient){TransientTypes.Add(Name);}
-                string Descriptor(string IdExpression,string ShapeExpression)=>"new global::AIGameEngine.Entities.EcsSnapshotComponentDescriptor("+IdExpression+", "+(Shape.Transient?"true":"false")+", "+ShapeExpression+")";
+                string Descriptor(string IdExpression,string ShapeExpression){
+                    string 前の値="new global::AIGameEngine.Entities.EcsSnapshotComponentDescriptor("+IdExpression+", ";
+                    string 選んだ値;
+                    if(Shape.Transient){
+                        選んだ値="true";
+                    }else{
+                        選んだ値="false";
+                    }
+                    return 前の値+選んだ値+", "+ShapeExpression+")";
+                }
                 Expressions[Name]=Descriptor(SymbolDisplay.FormatLiteral(Id,true),SymbolDisplay.FormatLiteral(Shape.Shape.Replace(Marker,ProfileName??string.Empty),true));
                 if(Shape.TypeId.Contains(Marker)||Shape.Shape.Contains(Marker)){
                     ProfileExpressions[Name]=Descriptor(ProfileExpressionPart(Shape.TypeId),ProfileExpressionPart(Shape.Shape));
