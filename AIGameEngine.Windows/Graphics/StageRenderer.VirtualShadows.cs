@@ -65,12 +65,11 @@ public sealed unsafe partial class StageRenderer{
             var ObjectIndex=Object.Id;
             var Mesh=this.ObjectMeshIndices[ObjectIndex];
             this.SetDrawConstants(ObjectIndex);
-            fixed(D3D12_VERTEX_BUFFER_VIEW*Vertex=&this.VertexBufferViews[Mesh])
-            fixed(D3D12_INDEX_BUFFER_VIEW*Indices=&this.IndexBufferViews[Mesh]){
-                this.CommandList->IASetVertexBuffers(0,1,Vertex);
-                this.CommandList->IASetIndexBuffer(Indices);
-                this.CommandList->DrawIndexedInstanced(this.IndexCounts[Mesh],1,0,0,0);
-            }
+            var 頂点の範囲=this.VertexBufferViews[Mesh];
+            var 添字の範囲=this.IndexBufferViews[Mesh];
+            this.CommandList->IASetVertexBuffers(0,1,&頂点の範囲);
+            this.CommandList->IASetIndexBuffer(&添字の範囲);
+            this.CommandList->DrawIndexedInstanced(this.IndexCounts[Mesh],1,0,0,0);
         }
         if(this.VirtualGeometryShadowCasters.Count>0){
             _=this.DrawSelectedVirtualGeometry(StagePipelines.Shadow,ShadowVirtualGeometryVerticesRootParameter,this.VirtualGeometryShadowCasters.Contains);

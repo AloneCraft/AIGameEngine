@@ -41,25 +41,26 @@ public static class HlslCompiler{
             for(var I=0;I<ArgStrings.Count;I++){
                 NativeArgs[I]=Marshal.StringToHGlobalUni(ArgStrings[I]);
             }
-            fixed(byte*PSource=SourceBytes)
-            fixed(nint*PNativeArgs=NativeArgs){
-                DxcBuffer SourceBuffer=new(){
-                    Ptr=PSource,
-                    Size=(nuint)SourceBytes.Length,
-                    Encoding=DXC_CP_UTF8,
-                };
-                IDxcResult*LocalResult;
-                HRESULT Hr=Compiler->Compile(
-                    &SourceBuffer,
-                    (char**)PNativeArgs,
-                    (uint)NativeArgs.Length,
-                    pIncludeHandler:null,
-                    __uuidof<IDxcResult>(),
-                    (void**)&LocalResult);
-                Result=LocalResult;
-                if(Hr.FAILED){
-                    return HlslCompileResult.Failed([new HlslDiagnostic(SourceName,0,0,HlslDiagnosticSeverity.Error,
-                        $"IDxcCompiler3::Compile failed. HRESULT=0x{Hr.Value:X8}")]);
+            fixed(byte*PSource=SourceBytes){
+                fixed(nint*PNativeArgs=NativeArgs){
+                    DxcBuffer SourceBuffer=new(){
+                        Ptr=PSource,
+                        Size=(nuint)SourceBytes.Length,
+                        Encoding=DXC_CP_UTF8,
+                    };
+                    IDxcResult*LocalResult;
+                    HRESULT Hr=Compiler->Compile(
+                        &SourceBuffer,
+                        (char**)PNativeArgs,
+                        (uint)NativeArgs.Length,
+                        pIncludeHandler:null,
+                        __uuidof<IDxcResult>(),
+                        (void**)&LocalResult);
+                    Result=LocalResult;
+                    if(Hr.FAILED){
+                        return HlslCompileResult.Failed([new HlslDiagnostic(SourceName,0,0,HlslDiagnosticSeverity.Error,
+                            $"IDxcCompiler3::Compile failed. HRESULT=0x{Hr.Value:X8}")]);
+                    }
                 }
             }
             List<HlslDiagnostic>Diagnostics=ReadDiagnostics(Result,SourceName,CompilerSourceName);

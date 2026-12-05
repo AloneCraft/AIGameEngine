@@ -65,11 +65,10 @@ public sealed unsafe partial class StageRenderer{
         var SurfaceDepth=Lumen.SurfaceDsv;
         this.CommandList->OMSetRenderTargets(2,SurfaceTargets,FALSE,&SurfaceDepth);
         this.BindMainPassState(this.ResolvePipelineState(StagePipelines.LumenSurface));
-        fixed(D3D12_VIEWPORT*PViewport=&this.Viewport)
-        fixed(RECT*PScissorRect=&this.ScissorRect){
-            this.CommandList->RSSetViewports(1,PViewport);
-            this.CommandList->RSSetScissorRects(1,PScissorRect);
-        }
+        var 表示範囲=this.Viewport;
+        var 切り取り範囲=this.ScissorRect;
+        this.CommandList->RSSetViewports(1,&表示範囲);
+        this.CommandList->RSSetScissorRects(1,&切り取り範囲);
         this.CommandList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
         this.DrawObjects(ExcludedObjectIndex:-1,StagePipelines.LumenSurface);
         Lumen.EndSurface(this.CommandList);
@@ -103,12 +102,11 @@ public sealed unsafe partial class StageRenderer{
                 if(this.DrawVirtualGeometryProxy(Capture.ObjectIndex,StagePipelines.LumenCard,VirtualGeometryVerticesRootParameter,StageDrawFlags.MeshSpace)){continue;}
                 this.SetDrawConstants(Capture.ObjectIndex,StageDrawFlags.MeshSpace);
                 var MeshIndex=this.ObjectMeshIndices[Capture.ObjectIndex];
-                fixed(D3D12_VERTEX_BUFFER_VIEW*PVertexBufferView=&this.VertexBufferViews[MeshIndex])
-                fixed(D3D12_INDEX_BUFFER_VIEW*PIndexBufferView=&this.IndexBufferViews[MeshIndex]){
-                    this.CommandList->IASetVertexBuffers(0,1,PVertexBufferView);
-                    this.CommandList->IASetIndexBuffer(PIndexBufferView);
-                    this.CommandList->DrawIndexedInstanced(this.IndexCounts[MeshIndex],1,0,0,0);
-                }
+                var 頂点の範囲=this.VertexBufferViews[MeshIndex];
+                var 添字の範囲=this.IndexBufferViews[MeshIndex];
+                this.CommandList->IASetVertexBuffers(0,1,&頂点の範囲);
+                this.CommandList->IASetIndexBuffer(&添字の範囲);
+                this.CommandList->DrawIndexedInstanced(this.IndexCounts[MeshIndex],1,0,0,0);
             }
             Lumen.EndCaptures(this.CommandList);
         }

@@ -2612,12 +2612,11 @@ private void LoadShaderArtifact(string ShaderArtifactPath){
             if(!this.ObjectActive[I]||this.ObjectNoShadow[I]||this.SkipsNormalDraw(I,VariantAvailable)){continue;}
             var MeshIndex=this.ObjectMeshIndices[I];
             this.SetDrawConstants(I);
-            fixed(D3D12_VERTEX_BUFFER_VIEW*PVertexBufferView=&this.VertexBufferViews[MeshIndex])
-            fixed(D3D12_INDEX_BUFFER_VIEW*PIndexBufferView=&this.IndexBufferViews[MeshIndex]){
-                this.CommandList->IASetVertexBuffers(0,1,PVertexBufferView);
-                this.CommandList->IASetIndexBuffer(PIndexBufferView);
-                this.CommandList->DrawIndexedInstanced(this.IndexCounts[MeshIndex],1,0,0,0);
-            }
+            var 頂点の範囲=this.VertexBufferViews[MeshIndex];
+            var 添字の範囲=this.IndexBufferViews[MeshIndex];
+            this.CommandList->IASetVertexBuffers(0,1,&頂点の範囲);
+            this.CommandList->IASetIndexBuffer(&添字の範囲);
+            this.CommandList->DrawIndexedInstanced(this.IndexCounts[MeshIndex],1,0,0,0);
         }
         // 仮想ジオメトリの物体は、主ビューで選んだ塊で影を落とす（M0130 単位 5）。
         _=this.DrawSelectedVirtualGeometry(StagePipelines.Shadow,ShadowVirtualGeometryVerticesRootParameter,Index=>!this.ObjectNoShadow[Index]);
@@ -2634,11 +2633,10 @@ private void LoadShaderArtifact(string ShaderArtifactPath){
         this.CommandList->SetGraphicsRootSignature(this.RootSignature);
         this.CommandList->SetGraphicsRootConstantBufferView(
             0,this.GetFrameConstantsAddress(this.FrameIndex));
-        fixed(D3D12_VIEWPORT*PViewport=&this.Viewport)
-        fixed(RECT*PScissorRect=&this.ScissorRect){
-            this.CommandList->RSSetViewports(1,PViewport);
-            this.CommandList->RSSetScissorRects(1,PScissorRect);
-        }
+        var 表示範囲=this.Viewport;
+        var 切り取り範囲=this.ScissorRect;
+        this.CommandList->RSSetViewports(1,&表示範囲);
+        this.CommandList->RSSetScissorRects(1,&切り取り範囲);
         if(this.OverlayTriangleVertexCount>0){
             D3D12_VERTEX_BUFFER_VIEW View=new(){
                 BufferLocation=BaseAddress,
@@ -2771,15 +2769,12 @@ private void LoadShaderArtifact(string ShaderArtifactPath){
             }else if(this.SkipsNormalDraw(ObjectIndex,VariantAvailable)){continue;}
             int MeshIndex=this.ObjectMeshIndices[ObjectIndex];
             this.SetDrawConstants(ObjectIndex,Flags);
-            fixed(D3D12_VERTEX_BUFFER_VIEW*PVertexBufferView=
-                &this.VertexBufferViews[MeshIndex])
-            fixed(D3D12_INDEX_BUFFER_VIEW*PIndexBufferView=
-                &this.IndexBufferViews[MeshIndex]){
-                this.CommandList->IASetVertexBuffers(0,1,PVertexBufferView);
-                this.CommandList->IASetIndexBuffer(PIndexBufferView);
-                this.CommandList->DrawIndexedInstanced(
-                    this.IndexCounts[MeshIndex],1,0,0,0);
-            }
+            var 頂点の範囲=this.VertexBufferViews[MeshIndex];
+            var 添字の範囲=this.IndexBufferViews[MeshIndex];
+            this.CommandList->IASetVertexBuffers(0,1,&頂点の範囲);
+            this.CommandList->IASetIndexBuffer(&添字の範囲);
+            this.CommandList->DrawIndexedInstanced(
+                this.IndexCounts[MeshIndex],1,0,0,0);
         }
         if(Proxy){return;}
         var Drawn=this.DrawSelectedVirtualGeometry(Desc,VirtualGeometryVerticesRootParameter,ExcludedObjectIndex<0?null:Index=>Index!=ExcludedObjectIndex,Flags,List);
@@ -3036,11 +3031,10 @@ private void LoadShaderArtifact(string ShaderArtifactPath){
         this.CommandList->ClearRenderTargetView(HdrRtvHandle,(float*)&ClearColor,0,null);
         this.CommandList->ClearDepthStencilView(DsvHandle,D3D12_CLEAR_FLAGS.D3D12_CLEAR_FLAG_DEPTH,1.0f,0,0,null);
         this.BindMainPassState(Recording.MainPipeline);
-        fixed(D3D12_VIEWPORT*PViewport=&this.Viewport)
-        fixed(RECT*PScissorRect=&this.ScissorRect){
-            this.CommandList->RSSetViewports(1,PViewport);
-            this.CommandList->RSSetScissorRects(1,PScissorRect);
-        }
+        var 表示範囲=this.Viewport;
+        var 切り取り範囲=this.ScissorRect;
+        this.CommandList->RSSetViewports(1,&表示範囲);
+        this.CommandList->RSSetScissorRects(1,&切り取り範囲);
         this.CommandList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
         if(this.MainPassTimestampHeap!=null){
             this.CommandList->EndQuery(this.MainPassTimestampHeap,D3D12_QUERY_TYPE.D3D12_QUERY_TYPE_TIMESTAMP,this.FrameIndex*2);
@@ -3086,11 +3080,10 @@ private void LoadShaderArtifact(string ShaderArtifactPath){
             // ComputeによってグラフィックスPSOとディスクリプタヒープが置き換わるため、メインパスのバインド状態を
             // 復元してから、再びStageパイプラインでカメラプレビューを描画する。
             this.BindMainPassState(Recording.MainPipeline);
-            fixed(D3D12_VIEWPORT*PViewport=&this.Viewport)
-            fixed(RECT*PScissorRect=&this.ScissorRect){
-                this.CommandList->RSSetViewports(1,PViewport);
-                this.CommandList->RSSetScissorRects(1,PScissorRect);
-            }
+            var 表示範囲=this.Viewport;
+            var 切り取り範囲=this.ScissorRect;
+            this.CommandList->RSSetViewports(1,&表示範囲);
+            this.CommandList->RSSetScissorRects(1,&切り取り範囲);
         }
     }
     private void RecordPostProcess(){
@@ -3111,11 +3104,10 @@ private void LoadShaderArtifact(string ShaderArtifactPath){
             this.EnvironmentSettings.BloomIntensity,this.EnvironmentSettings.VignetteIntensity,0f,
         };
         this.CommandList->SetGraphicsRoot32BitConstants(1,4,PostProcessConstants,0);
-        fixed(D3D12_VIEWPORT*PViewport=&this.Viewport)
-        fixed(RECT*PScissorRect=&this.ScissorRect){
-            this.CommandList->RSSetViewports(1,PViewport);
-            this.CommandList->RSSetScissorRects(1,PScissorRect);
-        }
+        var 表示範囲=this.Viewport;
+        var 切り取り範囲=this.ScissorRect;
+        this.CommandList->RSSetViewports(1,&表示範囲);
+        this.CommandList->RSSetScissorRects(1,&切り取り範囲);
         this.CommandList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
         this.CommandList->DrawInstanced(3,1,0,0);
     }

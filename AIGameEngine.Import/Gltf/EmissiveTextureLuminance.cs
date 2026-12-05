@@ -126,16 +126,15 @@ internal static class EmissiveTextureLuminance{
             return false;
         }
         byte[]Decoded=new byte[DecodedLength];
-        using(var CompressedStream=new MemoryStream(Compressed.ToArray(),writable:false))
-        using(var Inflater=new ZLibStream(CompressedStream,CompressionMode.Decompress)){
-            var Written=0;
-            while(Written<Decoded.Length){
-                int Read=Inflater.Read(Decoded,Written,Decoded.Length-Written);
-                if(Read==0){
-                    return false;
-                }
-                Written+=Read;
+        using var CompressedStream=new MemoryStream(Compressed.ToArray(),writable:false);
+        using var Inflater=new ZLibStream(CompressedStream,CompressionMode.Decompress);
+        var Written=0;
+        while(Written<Decoded.Length){
+            int Read=Inflater.Read(Decoded,Written,Decoded.Length-Written);
+            if(Read==0){
+                return false;
             }
+            Written+=Read;
         }
         byte[]PreviousRow=new byte[RowBytes];
         byte[]CurrentRow=new byte[RowBytes];

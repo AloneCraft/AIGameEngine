@@ -11,6 +11,19 @@ namespace AIGameEngine.Windows.Graphics;
 /// Stage の描画契約をキーに、同じデバイスとルート署名で使う PSO を再利用する。
 /// </summary>
 public sealed unsafe partial class StageRenderer{
+    /// <summary>入力要素の意味名（D3D12 に渡す NUL 終端の文字列）。固定した配列に置くので、アドレスは動かない。</summary>
+    private static readonly byte[]入力の意味名=入力の意味名を固定する("POSITION\0NORMAL\0TANGENT\0TEXCOORD\0COLOR\0"u8);
+    private static readonly sbyte*POSITIONの意味名=意味名の場所(0);
+    private static readonly sbyte*NORMALの意味名=意味名の場所(9);
+    private static readonly sbyte*TANGENTの意味名=意味名の場所(16);
+    private static readonly sbyte*TEXCOORDの意味名=意味名の場所(24);
+    private static readonly sbyte*COLORの意味名=意味名の場所(33);
+    private static byte[]入力の意味名を固定する(ReadOnlySpan<byte>文字){
+        var 配列=GC.AllocateArray<byte>(文字.Length,pinned:true);
+        文字.CopyTo(配列);
+        return 配列;
+    }
+    private static sbyte*意味名の場所(int 位置)=>(sbyte*)System.Runtime.InteropServices.Marshal.UnsafeAddrOfPinnedArrayElement(入力の意味名,位置);
     private readonly Dictionary<StagePipelineDesc,nint>PipelineStates=new();
     private static readonly StagePipelineDesc[]InitialPipelines=[StagePipelines.Lit,StagePipelines.Shadow,StagePipelines.PostProcess];
     private void WarmPipelineStates(){
@@ -76,124 +89,123 @@ public sealed unsafe partial class StageRenderer{
     /// <summary>1 つの PSO を作る。設定は、値の各項目を D3D12 の設定へそのまま写したもの。</summary>
     private ID3D12PipelineState*CreatePipelineState(in StagePipelineDesc Desc,ShaderArtifactPackage Package){
         var VertexShader=Package.GetBytecode(Desc.VertexEntry);
-        var PixelShader=Desc.PixelEntry is null?[]:Package.GetBytecode(Desc.PixelEntry);
-        fixed(byte*PPosition="POSITION\0"u8)
-        fixed(byte*PNormal="NORMAL\0"u8)
-        fixed(byte*PTangent="TANGENT\0"u8)
-        fixed(byte*PTexCoord="TEXCOORD\0"u8)
-        fixed(byte*PColor="COLOR\0"u8)
-        fixed(byte*PVertexShader=VertexShader)
-        fixed(byte*PPixelShader=PixelShader){
-            var InputElements=stackalloc D3D12_INPUT_ELEMENT_DESC[4];
-            var InputElementCount=0u;
-            switch(Desc.InputLayout){
-                case StageInputLayout.Mesh:
-                    InputElements[0]=new(){SemanticName=(sbyte*)PPosition,Format=DXGI_FORMAT_R32G32B32_FLOAT,InputSlotClass=D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA};
-                    InputElements[1]=new(){SemanticName=(sbyte*)PNormal,Format=DXGI_FORMAT_R32G32B32_FLOAT,AlignedByteOffset=12,InputSlotClass=D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA};
-                    InputElements[2]=new(){SemanticName=(sbyte*)PTangent,Format=DXGI_FORMAT_R32G32B32A32_FLOAT,AlignedByteOffset=24,InputSlotClass=D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA};
-                    InputElements[3]=new(){SemanticName=(sbyte*)PTexCoord,Format=DXGI_FORMAT_R32G32_FLOAT,AlignedByteOffset=40,InputSlotClass=D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA};
-                    InputElementCount=4;
-                    break;
-                case StageInputLayout.OverlayColor:
-                    InputElements[0]=new(){SemanticName=(sbyte*)PPosition,Format=DXGI_FORMAT_R32G32B32_FLOAT,InputSlotClass=D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA};
-                    InputElements[1]=new(){SemanticName=(sbyte*)PColor,Format=DXGI_FORMAT_R32G32B32A32_FLOAT,AlignedByteOffset=12,InputSlotClass=D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA};
-                    InputElementCount=2;
-                    break;
-                case StageInputLayout.Screen:
-                    InputElements[0]=new(){SemanticName=(sbyte*)PPosition,Format=DXGI_FORMAT_R32G32_FLOAT,AlignedByteOffset=0,InputSlotClass=D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA};
-                    InputElements[1]=new(){SemanticName=(sbyte*)PTexCoord,Format=DXGI_FORMAT_R32G32_FLOAT,AlignedByteOffset=8,InputSlotClass=D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA};
-                    InputElements[2]=new(){SemanticName=(sbyte*)PColor,Format=DXGI_FORMAT_R32G32B32A32_FLOAT,AlignedByteOffset=16,InputSlotClass=D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA};
-                    InputElementCount=3;
-                    break;
-            }
-            D3D12_GRAPHICS_PIPELINE_STATE_DESC PsoDesc=new(){
-                pRootSignature=this.RootSignatureFor(Desc.RootSignature),
-                VS=new D3D12_SHADER_BYTECODE{pShaderBytecode=PVertexShader,BytecodeLength=(nuint)VertexShader.Length},
-                RasterizerState=D3D12_RASTERIZER_DESC.DEFAULT,
-                BlendState=D3D12_BLEND_DESC.DEFAULT,
-                DepthStencilState=D3D12_DEPTH_STENCIL_DESC.DEFAULT,
-                SampleMask=uint.MaxValue,
-                PrimitiveTopologyType=Desc.Topology==StagePrimitiveTopology.Line?D3D12_PRIMITIVE_TOPOLOGY_TYPE_LINE:D3D12_PRIMITIVE_TOPOLOGY_TYPE_TRIANGLE,
-                SampleDesc=new DXGI_SAMPLE_DESC(1,0),
-            };
-            if(InputElementCount>0){
-                PsoDesc.InputLayout=new D3D12_INPUT_LAYOUT_DESC{pInputElementDescs=InputElements,NumElements=InputElementCount};
-            }
-            if(Desc.PixelEntry is not null){
-                PsoDesc.PS=new D3D12_SHADER_BYTECODE{pShaderBytecode=PPixelShader,BytecodeLength=(nuint)PixelShader.Length};
-            }
-            PsoDesc.RasterizerState.CullMode=D3D12_CULL_MODE_NONE;
-            if(Desc.Fill==StageFillMode.Wireframe){
-                PsoDesc.RasterizerState.FillMode=D3D12_FILL_MODE.D3D12_FILL_MODE_WIREFRAME;
-            }else{
-                PsoDesc.RasterizerState.FillMode=D3D12_FILL_MODE.D3D12_FILL_MODE_SOLID;
-            }
-            if(Desc.DepthClip){
-                PsoDesc.RasterizerState.DepthClipEnable=TRUE;
-            }else{
-                PsoDesc.RasterizerState.DepthClipEnable=FALSE;
-            }
-            switch(Desc.Targets){
-                case StageRenderTargets.SceneColorAndDistance:
-                    PsoDesc.NumRenderTargets=2;
-                    PsoDesc.RTVFormats[0]=HdrColorFormat;
-                    PsoDesc.RTVFormats[1]=DXGI_FORMAT_R32_FLOAT;
-                    if(!Desc.WriteSceneDistance){
-                        PsoDesc.BlendState.IndependentBlendEnable=TRUE;
-                        PsoDesc.BlendState.RenderTarget[1].RenderTargetWriteMask=0;
-                    }
-                    break;
-                case StageRenderTargets.LumenSurface:
-                    PsoDesc.NumRenderTargets=2;
-                    PsoDesc.RTVFormats[0]=StageLumen.SurfaceNormalFormat;
-                    PsoDesc.RTVFormats[1]=StageLumen.SurfaceDistanceFormat;
-                    break;
-                case StageRenderTargets.LumenCard:
-                    PsoDesc.NumRenderTargets=3;
-                    PsoDesc.RTVFormats[0]=StageLumen.CardAlbedoFormat;
-                    PsoDesc.RTVFormats[1]=StageLumen.CardNormalFormat;
-                    PsoDesc.RTVFormats[2]=StageLumen.CardEmissiveFormat;
-                    break;
-                case StageRenderTargets.BackBuffer:
-                    PsoDesc.NumRenderTargets=1;
-                    PsoDesc.RTVFormats[0]=BackBufferFormat;
-                    break;
-                case StageRenderTargets.None:
-                    PsoDesc.NumRenderTargets=0;
-                    break;
-            }
-            PsoDesc.DSVFormat=Desc.Depth switch{
-                StageDepthTarget.Scene=>DepthBufferFormat,
-                StageDepthTarget.ShadowAtlas=>ShadowAtlasDsvFormat,
-                _=>DXGI_FORMAT_UNKNOWN,
-            };
-            if(!Desc.DepthTest){
-                PsoDesc.DepthStencilState.DepthEnable=FALSE;
-                PsoDesc.DepthStencilState.StencilEnable=FALSE;
-            }
-            if(Desc.Blend!=StageBlend.Opaque){
-                var KeepFrameAlpha=Desc.Blend==StageBlend.AlphaOverKeepingFrameAlpha;
-                PsoDesc.BlendState.RenderTarget[0]=new D3D12_RENDER_TARGET_BLEND_DESC{
-                    BlendEnable=TRUE,
-                    LogicOpEnable=FALSE,
-                    SrcBlend=D3D12_BLEND.D3D12_BLEND_SRC_ALPHA,
-                    DestBlend=D3D12_BLEND.D3D12_BLEND_INV_SRC_ALPHA,
-                    BlendOp=D3D12_BLEND_OP.D3D12_BLEND_OP_ADD,
-                    SrcBlendAlpha=KeepFrameAlpha?D3D12_BLEND.D3D12_BLEND_ZERO:D3D12_BLEND.D3D12_BLEND_ONE,
-                    DestBlendAlpha=KeepFrameAlpha?D3D12_BLEND.D3D12_BLEND_ONE:D3D12_BLEND.D3D12_BLEND_INV_SRC_ALPHA,
-                    BlendOpAlpha=D3D12_BLEND_OP.D3D12_BLEND_OP_ADD,
-                    LogicOp=D3D12_LOGIC_OP.D3D12_LOGIC_OP_NOOP,
-                    RenderTargetWriteMask=(byte)D3D12_COLOR_WRITE_ENABLE.D3D12_COLOR_WRITE_ENABLE_ALL,
+        byte[]PixelShader=[];
+        if(Desc.PixelEntry is not null){
+            PixelShader=Package.GetBytecode(Desc.PixelEntry);
+        }
+        fixed(byte*PVertexShader=VertexShader){
+            fixed(byte*PPixelShader=PixelShader){
+                var InputElements=stackalloc D3D12_INPUT_ELEMENT_DESC[4];
+                var InputElementCount=0u;
+                switch(Desc.InputLayout){
+                    case StageInputLayout.Mesh:
+                        InputElements[0]=new(){SemanticName=POSITIONの意味名,Format=DXGI_FORMAT_R32G32B32_FLOAT,InputSlotClass=D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA};
+                        InputElements[1]=new(){SemanticName=NORMALの意味名,Format=DXGI_FORMAT_R32G32B32_FLOAT,AlignedByteOffset=12,InputSlotClass=D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA};
+                        InputElements[2]=new(){SemanticName=TANGENTの意味名,Format=DXGI_FORMAT_R32G32B32A32_FLOAT,AlignedByteOffset=24,InputSlotClass=D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA};
+                        InputElements[3]=new(){SemanticName=TEXCOORDの意味名,Format=DXGI_FORMAT_R32G32_FLOAT,AlignedByteOffset=40,InputSlotClass=D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA};
+                        InputElementCount=4;
+                        break;
+                    case StageInputLayout.OverlayColor:
+                        InputElements[0]=new(){SemanticName=POSITIONの意味名,Format=DXGI_FORMAT_R32G32B32_FLOAT,InputSlotClass=D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA};
+                        InputElements[1]=new(){SemanticName=COLORの意味名,Format=DXGI_FORMAT_R32G32B32A32_FLOAT,AlignedByteOffset=12,InputSlotClass=D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA};
+                        InputElementCount=2;
+                        break;
+                    case StageInputLayout.Screen:
+                        InputElements[0]=new(){SemanticName=POSITIONの意味名,Format=DXGI_FORMAT_R32G32_FLOAT,AlignedByteOffset=0,InputSlotClass=D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA};
+                        InputElements[1]=new(){SemanticName=TEXCOORDの意味名,Format=DXGI_FORMAT_R32G32_FLOAT,AlignedByteOffset=8,InputSlotClass=D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA};
+                        InputElements[2]=new(){SemanticName=COLORの意味名,Format=DXGI_FORMAT_R32G32B32A32_FLOAT,AlignedByteOffset=16,InputSlotClass=D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA};
+                        InputElementCount=3;
+                        break;
+                }
+                D3D12_GRAPHICS_PIPELINE_STATE_DESC PsoDesc=new(){
+                    pRootSignature=this.RootSignatureFor(Desc.RootSignature),
+                    VS=new D3D12_SHADER_BYTECODE{pShaderBytecode=PVertexShader,BytecodeLength=(nuint)VertexShader.Length},
+                    RasterizerState=D3D12_RASTERIZER_DESC.DEFAULT,
+                    BlendState=D3D12_BLEND_DESC.DEFAULT,
+                    DepthStencilState=D3D12_DEPTH_STENCIL_DESC.DEFAULT,
+                    SampleMask=uint.MaxValue,
+                    PrimitiveTopologyType=Desc.Topology==StagePrimitiveTopology.Line?D3D12_PRIMITIVE_TOPOLOGY_TYPE_LINE:D3D12_PRIMITIVE_TOPOLOGY_TYPE_TRIANGLE,
+                    SampleDesc=new DXGI_SAMPLE_DESC(1,0),
                 };
+                if(InputElementCount>0){
+                    PsoDesc.InputLayout=new D3D12_INPUT_LAYOUT_DESC{pInputElementDescs=InputElements,NumElements=InputElementCount};
+                }
+                if(Desc.PixelEntry is not null){
+                    PsoDesc.PS=new D3D12_SHADER_BYTECODE{pShaderBytecode=PPixelShader,BytecodeLength=(nuint)PixelShader.Length};
+                }
+                PsoDesc.RasterizerState.CullMode=D3D12_CULL_MODE_NONE;
+                if(Desc.Fill==StageFillMode.Wireframe){
+                    PsoDesc.RasterizerState.FillMode=D3D12_FILL_MODE.D3D12_FILL_MODE_WIREFRAME;
+                }else{
+                    PsoDesc.RasterizerState.FillMode=D3D12_FILL_MODE.D3D12_FILL_MODE_SOLID;
+                }
+                if(Desc.DepthClip){
+                    PsoDesc.RasterizerState.DepthClipEnable=TRUE;
+                }else{
+                    PsoDesc.RasterizerState.DepthClipEnable=FALSE;
+                }
+                switch(Desc.Targets){
+                    case StageRenderTargets.SceneColorAndDistance:
+                        PsoDesc.NumRenderTargets=2;
+                        PsoDesc.RTVFormats[0]=HdrColorFormat;
+                        PsoDesc.RTVFormats[1]=DXGI_FORMAT_R32_FLOAT;
+                        if(!Desc.WriteSceneDistance){
+                            PsoDesc.BlendState.IndependentBlendEnable=TRUE;
+                            PsoDesc.BlendState.RenderTarget[1].RenderTargetWriteMask=0;
+                        }
+                        break;
+                    case StageRenderTargets.LumenSurface:
+                        PsoDesc.NumRenderTargets=2;
+                        PsoDesc.RTVFormats[0]=StageLumen.SurfaceNormalFormat;
+                        PsoDesc.RTVFormats[1]=StageLumen.SurfaceDistanceFormat;
+                        break;
+                    case StageRenderTargets.LumenCard:
+                        PsoDesc.NumRenderTargets=3;
+                        PsoDesc.RTVFormats[0]=StageLumen.CardAlbedoFormat;
+                        PsoDesc.RTVFormats[1]=StageLumen.CardNormalFormat;
+                        PsoDesc.RTVFormats[2]=StageLumen.CardEmissiveFormat;
+                        break;
+                    case StageRenderTargets.BackBuffer:
+                        PsoDesc.NumRenderTargets=1;
+                        PsoDesc.RTVFormats[0]=BackBufferFormat;
+                        break;
+                    case StageRenderTargets.None:
+                        PsoDesc.NumRenderTargets=0;
+                        break;
+                }
+                PsoDesc.DSVFormat=Desc.Depth switch{
+                    StageDepthTarget.Scene=>DepthBufferFormat,
+                    StageDepthTarget.ShadowAtlas=>ShadowAtlasDsvFormat,
+                    _=>DXGI_FORMAT_UNKNOWN,
+                };
+                if(!Desc.DepthTest){
+                    PsoDesc.DepthStencilState.DepthEnable=FALSE;
+                    PsoDesc.DepthStencilState.StencilEnable=FALSE;
+                }
+                if(Desc.Blend!=StageBlend.Opaque){
+                    var KeepFrameAlpha=Desc.Blend==StageBlend.AlphaOverKeepingFrameAlpha;
+                    PsoDesc.BlendState.RenderTarget[0]=new D3D12_RENDER_TARGET_BLEND_DESC{
+                        BlendEnable=TRUE,
+                        LogicOpEnable=FALSE,
+                        SrcBlend=D3D12_BLEND.D3D12_BLEND_SRC_ALPHA,
+                        DestBlend=D3D12_BLEND.D3D12_BLEND_INV_SRC_ALPHA,
+                        BlendOp=D3D12_BLEND_OP.D3D12_BLEND_OP_ADD,
+                        SrcBlendAlpha=KeepFrameAlpha?D3D12_BLEND.D3D12_BLEND_ZERO:D3D12_BLEND.D3D12_BLEND_ONE,
+                        DestBlendAlpha=KeepFrameAlpha?D3D12_BLEND.D3D12_BLEND_ONE:D3D12_BLEND.D3D12_BLEND_INV_SRC_ALPHA,
+                        BlendOpAlpha=D3D12_BLEND_OP.D3D12_BLEND_OP_ADD,
+                        LogicOp=D3D12_LOGIC_OP.D3D12_LOGIC_OP_NOOP,
+                        RenderTargetWriteMask=(byte)D3D12_COLOR_WRITE_ENABLE.D3D12_COLOR_WRITE_ENABLE_ALL,
+                    };
+                }
+                ID3D12PipelineState*Pipeline;
+                HRESULT Result=this.Device!.Device->CreateGraphicsPipelineState(&PsoDesc,__uuidof<ID3D12PipelineState>(),(void**)&Pipeline);
+                if(Result.FAILED){
+                    this.Device.PollDebugMessages();
+                    D3D12Diagnostics.EnsureSuccess(Result,"ID3D12Device::CreateGraphicsPipelineState",
+                        $"creating the Stage pipeline state {Desc.VertexEntry}/{Desc.PixelEntry??"(depth only)"}"+Environment.NewLine+string.Join(Environment.NewLine,this.Device.CollectedMessages));
+                }
+                return Pipeline;
             }
-            ID3D12PipelineState*Pipeline;
-            HRESULT Result=this.Device!.Device->CreateGraphicsPipelineState(&PsoDesc,__uuidof<ID3D12PipelineState>(),(void**)&Pipeline);
-            if(Result.FAILED){
-                this.Device.PollDebugMessages();
-                D3D12Diagnostics.EnsureSuccess(Result,"ID3D12Device::CreateGraphicsPipelineState",
-                    $"creating the Stage pipeline state {Desc.VertexEntry}/{Desc.PixelEntry??"(depth only)"}"+Environment.NewLine+string.Join(Environment.NewLine,this.Device.CollectedMessages));
-            }
-            return Pipeline;
         }
     }
 }

@@ -80,11 +80,10 @@ public sealed unsafe partial class StageRenderer{
         var HdrRtvHandle=this.HdrRenderTargetHandle;
         var DsvHandle=this.DsvHeap->GetCPUDescriptorHandleForHeapStart();
         this.CommandList->OMSetRenderTargets(2,&HdrRtvHandle,TRUE,&DsvHandle);
-        fixed(D3D12_VIEWPORT*PViewport=&this.Viewport)
-        fixed(TerraFX.Interop.Windows.RECT*PScissorRect=&this.ScissorRect){
-            this.CommandList->RSSetViewports(1,PViewport);
-            this.CommandList->RSSetScissorRects(1,PScissorRect);
-        }
+        var 表示範囲=this.Viewport;
+        var 切り取り範囲=this.ScissorRect;
+        this.CommandList->RSSetViewports(1,&表示範囲);
+        this.CommandList->RSSetScissorRects(1,&切り取り範囲);
         this.CommandList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
     }
     /// <summary>主パスの最後で、試験の印があれば Hi-Z を作る。計算の束縛に置き換わるので、後のパスのために印を立てる。</summary>

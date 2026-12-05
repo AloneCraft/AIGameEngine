@@ -41,21 +41,22 @@ public sealed unsafe class Win32Window:IDisposable{
         var WindowWidth=WindowRect.right-WindowRect.left;
         var WindowHeight=WindowRect.bottom-WindowRect.top;
         HWND Hwnd;
-        fixed(char*ClassName=Win32Window.ClassName)
-        fixed(char*Title=Options.Title){
-            Hwnd=CreateWindowExW(
-                0,
-                ClassName,
-                Title,
-                Style,
-                CW_USEDEFAULT,
-                CW_USEDEFAULT,
-                WindowWidth,
-                WindowHeight,
-                HWND.NULL,
-                HMENU.NULL,
-                GetModuleHandleForCurrentProcess(),
-                (void*)GCHandle.ToIntPtr(this.SelfHandle));
+        fixed(char*ClassName=Win32Window.ClassName){
+            fixed(char*Title=Options.Title){
+                Hwnd=CreateWindowExW(
+                    0,
+                    ClassName,
+                    Title,
+                    Style,
+                    CW_USEDEFAULT,
+                    CW_USEDEFAULT,
+                    WindowWidth,
+                    WindowHeight,
+                    HWND.NULL,
+                    HMENU.NULL,
+                    GetModuleHandleForCurrentProcess(),
+                    (void*)GCHandle.ToIntPtr(this.SelfHandle));
+            }
         }
         if(Hwnd==HWND.NULL){
             this.SelfHandle.Free();

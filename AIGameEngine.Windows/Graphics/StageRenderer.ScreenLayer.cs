@@ -123,11 +123,10 @@ public sealed unsafe partial class StageRenderer{
         this.CommandList->SetPipelineState(this.ResolvePipelineState(StagePipelines.Screen));
         ID3D12DescriptorHeap*Heap=this.ScreenSrvHeap;
         this.CommandList->SetDescriptorHeaps(1,&Heap);
-        fixed(D3D12_VIEWPORT*PViewport=&this.Viewport)
-        fixed(RECT*PScissorRect=&this.ScissorRect){
-            this.CommandList->RSSetViewports(1,PViewport);
-            this.CommandList->RSSetScissorRects(1,PScissorRect);
-        }
+        var 表示範囲=this.Viewport;
+        var 切り取り範囲=this.ScissorRect;
+        this.CommandList->RSSetViewports(1,&表示範囲);
+        this.CommandList->RSSetScissorRects(1,&切り取り範囲);
         this.CommandList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
         D3D12_VERTEX_BUFFER_VIEW View=new(){
             BufferLocation=this.ScreenVertexBuffer->GetGPUVirtualAddress()+((ulong)this.FrameIndex*(ulong)RenderScreenLayer.MaximumVertices*ScreenVertexStride),
