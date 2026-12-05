@@ -5,7 +5,7 @@ using AIGameEngine.Engine.Content.Models;
 using AIGameEngine.Contracts;
 namespace AIGameEngine.Entities.Tests;
 public sealed class ModelPayloadSpec{
-    [Fact]public void VersionOneMeshPreservesAllVertexStreamsAndSkinWeights(){
+    [Fact,Trait("Category","Unit")]public void VersionOneMeshPreservesAllVertexStreamsAndSkinWeights(){
         var Positions=new Vector3[]{new(1,2,3),new(2,3,4),new(3,4,5)};
         var Normals=new Vector3[]{Vector3.UnitY,Vector3.UnitY,Vector3.UnitY};
         var Tangents=new Vector4[]{new(1,0,0,-1),new(0,1,0,1),new(1,0,1,-1)};
@@ -25,14 +25,14 @@ public sealed class ModelPayloadSpec{
         Assert.Equal(0.75f,Decoded.Influences!.Weights[0]);
         Assert.Equal(float.Epsilon,Decoded.Custom[0].Values[^1]);
     }
-    [Fact]public void CanonicalClipRetainsItsExactFloatBitsThroughTheCodec(){
+    [Fact,Trait("Category","Unit")]public void CanonicalClipRetainsItsExactFloatBitsThroughTheCodec(){
         var Clip=new ModelAnimationClipData("Jump",0,1.0000001f,60,0,[],[],[],[],null);
         var Bytes=ModelArtifactCodec.WriteClip(Clip);
         var Decoded=ModelArtifactCodec.ReadClip(Bytes);
         Assert.Equal(BitConverter.SingleToInt32Bits(Clip.EndSeconds),BitConverter.SingleToInt32Bits(Decoded.EndSeconds));
         Assert.Equal(Bytes,ModelArtifactCodec.WriteClip(Decoded));
     }
-    [Fact]public void VersionOneClipPreservesAllTrackKindsAndOptionalData(){
+    [Fact,Trait("Category","Unit")]public void VersionOneClipPreservesAllTrackKindsAndOptionalData(){
         var Translation=new ModelKeys<Vector3>([0,1],[new(1,2,3),new(2,3,4)],ModelInterpolation.CubicSpline,
             [new(1,0,0),default],[default,new(0,0,1)]);
         var Rotation=new ModelKeys<Quaternion>([0,1],[Quaternion.Identity,new(0,1,0,0)],ModelInterpolation.Linear,[],[]);
@@ -48,12 +48,12 @@ public sealed class ModelPayloadSpec{
         Assert.Null(Decoded.Tracks[0].Scale);
         Assert.Equal("右",Decoded.Events[0].Payload);
     }
-    [Theory][InlineData(12,2)][InlineData(13,0xff)]public void ClipRejectsInvalidPresenceAndTruncatedCollections(int Offset,int Value){
+    [Theory,Trait("Category","Unit")][InlineData(12,2)][InlineData(13,0xff)]public void ClipRejectsInvalidPresenceAndTruncatedCollections(int Offset,int Value){
         var Bytes=ModelArtifactCodec.WriteClip(new("Idle",0,0,60,0,[],[],[],[],null));
         Bytes[Offset]=(byte)Value;
         Assert.Throws<InvalidDataException>(()=>ModelArtifactCodec.ReadClip(Bytes));
     }
-    [Theory][InlineData(int.MinValue)][InlineData(0x7f800000)][InlineData(0x7fc00000)]public void ClipRejectsNegativeZeroAndNonfiniteFloats(int Bits){
+    [Theory,Trait("Category","Unit")][InlineData(int.MinValue)][InlineData(0x7f800000)][InlineData(0x7fc00000)]public void ClipRejectsNegativeZeroAndNonfiniteFloats(int Bits){
         var Clip=new ModelAnimationClipData("Idle",0,0,60,0,[],[],[],[],null);
         var Bytes=ModelArtifactCodec.WriteClip(Clip);
         // v1 のヘッダー、ルートの存在フラグ、空の Curves の長さに続いて EndSeconds がある。
@@ -61,7 +61,7 @@ public sealed class ModelPayloadSpec{
         BinaryPrimitives.WriteInt32LittleEndian(Bytes.AsSpan(EndSecondsOffset),Bits);
         Assert.Throws<InvalidDataException>(()=>ModelArtifactCodec.ReadClip(Bytes));
     }
-    [Fact]public async Task IndexedModelReaderChecksFileAddressAndExpectedMetadata(){
+    [Fact,Trait("Category","Integration")]public async Task IndexedModelReaderChecksFileAddressAndExpectedMetadata(){
         var Root=Directory.CreateTempSubdirectory("aige-model-");
         try{
             var Key=new AssetKey(AssetId.Parse("00000000-0000-5000-8000-000000000001"),null);
@@ -87,7 +87,7 @@ public sealed class ModelPayloadSpec{
             Root.Delete(true);
         }
     }
-    [Fact]public async Task PortableCatalogSharesOnlyTheValidatedIndexForItsSession(){
+    [Fact,Trait("Category","Integration")]public async Task PortableCatalogSharesOnlyTheValidatedIndexForItsSession(){
         var Root=Directory.CreateTempSubdirectory("aige-model-catalog-");
         try{
             const string SourceUri="Assets/Preview.glb";

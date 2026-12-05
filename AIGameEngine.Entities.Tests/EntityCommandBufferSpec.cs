@@ -4,7 +4,7 @@ public sealed class EntityCommandBufferSpec{
     private static readonly WorldCellId CellA=WorldCellId.Parse("10000000-0000-0000-0000-000000000001");
     private static readonly WorldCellId CellB=WorldCellId.Parse("10000000-0000-0000-0000-000000000002");
     private static readonly PersistentEntityId PersistentA=PersistentEntityId.Parse("20000000-0000-0000-0000-000000000001");
-    [Fact]public void StructuralCommandsPreserveTheirGlobalEnqueueOrder(){
+    [Fact,Trait("Category","Unit")]public void StructuralCommandsPreserveTheirGlobalEnqueueOrder(){
         World World=new();
         State State=new(World){Enabled=true};
         var MoveThenDestroy=World.Create(new Position{X=1f});
@@ -18,7 +18,7 @@ public sealed class EntityCommandBufferSpec{
         Assert.False(World.IsAlive(DestroyThenMove));
         Assert.Equal(0,World.Archetype1.Count);
     }
-    [Fact]public void SceneAttachAndUnloadOutcomeDependsOnlyOnGlobalEnqueueOrder(){
+    [Fact,Trait("Category","Unit")]public void SceneAttachAndUnloadOutcomeDependsOnlyOnGlobalEnqueueOrder(){
         World AttachThenUnloadWorld=new();
         State AttachThenUnloadState=new(AttachThenUnloadWorld){Enabled=true};
         SceneInstance FirstOwner=AttachThenUnloadWorld.BeginSceneInstance();
@@ -42,7 +42,7 @@ public sealed class EntityCommandBufferSpec{
         Assert.False(UnloadThenAttachWorld.IsAlive(Destroyed));
         Assert.True(UnloadThenAttachWorld.IsSceneAlive(RejectedOwner));
     }
-    [Fact]public void DirectStructuralMutationIsRejectedDuringSystemExecution(){
+    [Fact,Trait("Category","Unit")]public void DirectStructuralMutationIsRejectedDuringSystemExecution(){
         World World=new();
         State State=new(World){Enabled=true};
         var Entity=World.Create(new Position());
@@ -64,7 +64,7 @@ public sealed class EntityCommandBufferSpec{
         Assert.True(World.TryGetComponent(Deferred,out Position Position));
         Assert.Equal(7f,Position.X);
     }
-    [Fact]public void CellUnloadAtPlaybackInvalidatesRuntimeAndPersistentHandles(){
+    [Fact,Trait("Category","Unit")]public void CellUnloadAtPlaybackInvalidatesRuntimeAndPersistentHandles(){
         World World=new();
         State State=new(World){Enabled=true};
         var Entity=World.AttachToCell(CellA,PersistentA,World.Create(new Position{X=1f}));
@@ -84,7 +84,7 @@ public sealed class EntityCommandBufferSpec{
         Assert.NotEqual(Entity.Generation,Replacement.Generation);
         Assert.False(World.TryResolve(PersistentA,out _));
     }
-    [Fact]public void SceneAndCellOwnershipAreMutuallyExclusive(){
+    [Fact,Trait("Category","Unit")]public void SceneAndCellOwnershipAreMutuallyExclusive(){
         World World=new();
         var Scene=World.BeginSceneInstance();
         var Entity=World.AttachToScene(Scene,World.Create(new Position()));
@@ -106,7 +106,7 @@ public sealed class EntityCommandBufferSpec{
         World.UnloadScene(SceneB);
         Assert.False(World.IsAlive(Entity));
     }
-    [Fact]public void DuplicatePersistentIdentityIsRejectedWithoutChangingEitherOwner(){
+    [Fact,Trait("Category","Unit")]public void DuplicatePersistentIdentityIsRejectedWithoutChangingEitherOwner(){
         World World=new();
         var First=World.AttachToCell(CellA,PersistentA,World.Create(new Position{X=1f}));
         var Second=World.Create(new Position{X=2f});

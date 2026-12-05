@@ -4,7 +4,7 @@ using AIGameEngine.Numerics;
 namespace AIGameEngine.Entities.Tests;
 public sealed class MovingShadowPageSpec{
     private readonly record struct DepthTile(Vector3 Low,Vector3 High);
-    [Fact]public void NewDetailPagesTakeTheBudgetBeforeDirtyOuterPages(){
+    [Fact,Trait("Category","Unit")]public void NewDetailPagesTakeTheBudgetBeforeDirtyOuterPages(){
         var Window=new VirtualShadowPageWindow();
         var Box=new VirtualShadowBounds(1,new(.1f,.1f,.9f),new(.4f,.5f,1),true,true);
         void Draw(Vector3 DetailFocus)=>Window.Plan(default,Vector3.Zero,Vector3.UnitZ,75,.005f,[Box],5,DetailFocus,3);
@@ -21,7 +21,7 @@ public sealed class MovingShadowPageSpec{
         Assert.Contains(Window.PagesToRender,Page=>Page.Key.Level==5);
         Assert.False(Window.HasPendingPages);
     }
-    [Fact]public void OuterPageFallsBackToTheSceneMapUntilItsOriginalSlotIsUpdated(){
+    [Fact,Trait("Category","Unit")]public void OuterPageFallsBackToTheSceneMapUntilItsOriginalSlotIsUpdated(){
         var Window=new VirtualShadowPageWindow();
         var Box=new VirtualShadowBounds(1,new(-5,-1.2f,.9f),new(5,2.1f,1),true,true);
         // 詳細窓の外で新しく遮られる床の点。外側の窓にある枠にも更新待ちが生じる。
@@ -47,7 +47,7 @@ public sealed class MovingShadowPageSpec{
         Assert.Equal(Original,OuterSlot());
         Assert.False(Window.HasPendingPages);
     }
-    [Fact]public void MovingCasterNeverLeavesItsPreviousDepthInEitherWindow(){
+    [Fact,Trait("Category","Unit")]public void MovingCasterNeverLeavesItsPreviousDepthInEitherWindow(){
         var Window=new VirtualShadowPageWindow();
         var Tiles=new DepthTile[VirtualShadowPageWindow.Capacity];
         var Anchor=new VirtualShadowAnchor(3000000000,-4000000000,0,new(64,128,0));

@@ -8,7 +8,7 @@ using Xunit.Abstractions;
 using Orbit=AIGameEngine.Runtime.Physics.Physics<AIGameEngine.Numerics.LogicalScalar>;
 namespace AIGameEngine.Entities.Tests;
 public sealed class OrbitalGravitySpec(ITestOutputHelper Output){
-    [Fact]public void OrbitalDiagnosticsKeepMomentumBelowThePrimaryDoubleResolution(){
+    [Fact,Trait("Category","Unit")]public void OrbitalDiagnosticsKeepMomentumBelowThePrimaryDoubleResolution(){
         Physics<double>.OrbitalBody[]Bodies=[
             new(1,1e16,new(1,0,0),new(new(0,1e16,0),new(0,1,0))),
             new(2,1e16,new(2,0,0),new(new(0,-1e16,0),default)),
@@ -17,7 +17,7 @@ public sealed class OrbitalGravitySpec(ITestOutputHelper Output){
             Physics<double>.GetOrbitalConservation<FloatingPointMath<double>>(Bodies,default,out var Values));
         Assert.Equal(1d,Values.LinearMomentum.Primary.U);
     }
-    [Fact]public void OrbitalDiagnosticsReportConservationInTheChosenInertialFrame(){
+    [Fact,Trait("Category","Unit")]public void OrbitalDiagnosticsReportConservationInTheChosenInertialFrame(){
         Orbit.OrbitalBody[]Bodies=[Body(1,2,3,0,4),Body(2,4,7,0,-8)];
         var Initial=Bodies.ToArray();
         Assert.Equal(OrbitalStepStatus.Success,Orbit.GetOrbitalConservation<ProfileScalarMath>(Bodies,default,out var Values));
@@ -34,7 +34,7 @@ public sealed class OrbitalGravitySpec(ITestOutputHelper Output){
         Assert.Equal(OrbitalStepStatus.CoincidentBodies,Orbit.GetOrbitalConservation<ProfileScalarMath>(Bodies,default,out var Invalid));
         Assert.Equal(default,Invalid);
     }
-    [Theory][InlineData(1800,20,500)][InlineData(900,6,130)]public void DirectGravityKeepsEarthMoonOrbitBoundForOneYear(int Seconds,int RadialLimit,int EndpointLimit){
+    [Theory,Trait("Category","Unit")][InlineData(1800,20,500)][InlineData(900,6,130)]public void DirectGravityKeepsEarthMoonOrbitBoundForOneYear(int Seconds,int RadialLimit,int EndpointLimit){
         // JPL DE440 の GM。積分する単位は km と s。初期条件は比較用の円軌道。
         var Earth=LogicalScalar.ParseInvariant("398600.435507");
         var Moon=LogicalScalar.ParseInvariant("4902.800118");
@@ -83,7 +83,7 @@ public sealed class OrbitalGravitySpec(ITestOutputHelper Output){
         Assert.InRange(MaxEnergyError,0,2e-6);
         Assert.InRange(MaxAngularError,0,1e-6);
     }
-    [Fact]public void TerrainCoverageFollowsTheEarthMoonOrbitAfterThirtyDays(){
+    [Fact,Trait("Category","Unit")]public void TerrainCoverageFollowsTheEarthMoonOrbitAfterThirtyDays(){
         const int TickRate=64;
         const int OrbitStepSeconds=900;
         const ulong Epoch=30UL*86_400*TickRate;
@@ -178,7 +178,7 @@ public sealed class OrbitalGravitySpec(ITestOutputHelper Output){
             Graph.SetPose(Frame,Pose,new(Sample.Velocity,default),new(Sample.Acceleration,default));
         }
     }
-    [Fact]public void ThreeBodyKicksAreReversibleAndAccelerationIncludesBothNeighbours(){
+    [Fact,Trait("Category","Unit")]public void ThreeBodyKicksAreReversibleAndAccelerationIncludesBothNeighbours(){
         Orbit.OrbitalBody[]Bodies=[Body(1,4,-2,0,1),Body(2,2,0,0,0),Body(3,12,2,0,-1)];
         var Initial=Bodies.ToArray();
         var Scratch=new Orbit.OrbitalBody[3];
@@ -189,7 +189,7 @@ public sealed class OrbitalGravitySpec(ITestOutputHelper Output){
         for(int I=0;I<8;I++){Assert.Equal(OrbitalStepStatus.Success,Orbit.StepOrbitalGravity<ProfileScalarMath>(Bodies,-Step,Scratch));}
         Assert.Equal(Initial,Bodies);
     }
-    [Fact]public void FailedSecondKickLeavesOriginalStateAvailableForARetry(){
+    [Fact,Trait("Category","Unit")]public void FailedSecondKickLeavesOriginalStateAvailableForARetry(){
         Orbit.OrbitalBody[]Bodies=[Body(1,1,0,0,0),Body(2,1,1,0,0)];
         var Initial=Bodies.ToArray();
         var Scratch=new Orbit.OrbitalBody[2];
@@ -199,7 +199,7 @@ public sealed class OrbitalGravitySpec(ITestOutputHelper Output){
         Assert.Equal(Initial,Bodies);
         Assert.Equal(OrbitalStepStatus.Success,Orbit.StepOrbitalGravity<ProfileScalarMath>(Bodies,LogicalScalar.FromRatio(1,2),Scratch));
     }
-    [Fact]public void PublishesIntegratedTranslationVelocityAndAccelerationInMetres(){
+    [Fact,Trait("Category","Unit")]public void PublishesIntegratedTranslationVelocityAndAccelerationInMetres(){
         var Root=ReferenceFrameId.Root;
         var Frame=ReferenceFrameId.Parse("00000000-0000-5000-8000-000000000081");
         var Graph=new ReferenceFrameGraph(Root);

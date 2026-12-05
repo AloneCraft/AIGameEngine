@@ -2,7 +2,7 @@ using AIGameEngine.Engine.Rendering;
 using AIGameEngine.Numerics;
 namespace AIGameEngine.Entities.Tests;
 public sealed class RadialRasterDepthSpec{
-    [Theory][InlineData(10f)][InlineData(1e20f)][InlineData(1e28f)]public void ConservativeRasterDepthRemainsFiniteAndBelowLogarithmicDepth(float Tangent){
+    [Theory,Trait("Category","Unit")][InlineData(10f)][InlineData(1e20f)][InlineData(1e28f)]public void ConservativeRasterDepthRemainsFiniteAndBelowLogarithmicDepth(float Tangent){
         Assert.True(RadialDepthProjection.TryCreate(RadialDepthCurve.Default,.01f,Tangent*2,1f,16f/9f,out var Projection));
         var Raster=Projection.ConservativeDepthAt(Tangent);
         Assert.True(float.IsFinite(Raster.Limit));

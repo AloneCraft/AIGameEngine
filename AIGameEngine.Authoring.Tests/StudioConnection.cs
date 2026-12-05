@@ -3,7 +3,7 @@ using Connection=AIGameEngine.Authoring.StudioConnection;
 using Target=AIGameEngine.Authoring.SceneEditing;
 namespace AIGameEngine.Authoring.Tests;
 public sealed class StudioConnection{
-    [Fact]public async Task SendAsync(){
+    [Fact,Trait("Category","Integration")]public async Task SendAsync(){
         var Project=Path.Combine(Path.GetTempPath(),Guid.NewGuid().ToString("N"));
         using var Lifetime=new CancellationTokenSource(TimeSpan.FromSeconds(10));
         var Server=Connection.ListenAsync(Project,(Request,_)=>{
@@ -27,7 +27,7 @@ public sealed class StudioConnection{
             await Server;
         }
     }
-    [Fact]public void ApplyBatch(){
+    [Fact,Trait("Category","Unit")]public void ApplyBatch(){
         const string Child="e5634005-b191-49ca-8e9f-1c4f6b41665a";
         const string Copy="54207f40-a7fe-457f-9321-9ef834d90cac";
         var Original=new Document("Scenes/World.json","""{"root":{"id":"root","name":"World"}}""","r1");

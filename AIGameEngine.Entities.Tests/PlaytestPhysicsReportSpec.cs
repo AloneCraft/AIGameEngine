@@ -8,7 +8,7 @@ using AIGameEngine.Engine.Rendering.View;
 using AIGameEngine.Numerics.World;
 namespace AIGameEngine.Entities.Tests;
 public sealed class PlaytestPhysicsReportSpec{
-    [Fact]public void OrbitalReportUsesAnIntegratedEndpointAtOrBeforeThePublishedTick(){
+    [Fact,Trait("Category","Unit")]public void OrbitalReportUsesAnIntegratedEndpointAtOrBeforeThePublishedTick(){
         var Root=ReferenceFrameId.Root;
         var Frame=ReferenceFrameId.Parse("00000000-0000-5000-8000-00000000006a");
         var Graph=new ReferenceFrameGraph(Root);
@@ -44,7 +44,7 @@ public sealed class PlaytestPhysicsReportSpec{
         Assert.Equal(0UL,Timeline!.StartTick);
         Assert.Equal(8UL,Timeline.EndTick);
     }
-    [Fact]public void ContactProjectionUsesImageAxesAndRejectsPointsOutsideTheView(){
+    [Fact,Trait("Category","Unit")]public void ContactProjectionUsesImageAxesAndRejectsPointsOutsideTheView(){
         var Camera=RenderCamera.CreateFirstPerson(Vector3.Zero);
         var View=RenderViewPolicy.FromCamera(Camera,16f/9f);
         Assert.Equal(new Vector2(.5f,.5f),PlaytestPhysicsReport.ProjectContact(new(0,0,4),View));
@@ -58,7 +58,7 @@ public sealed class PlaytestPhysicsReportSpec{
         Assert.Null(PlaytestPhysicsReport.ProjectContact(new(20,0,4),View));
         Assert.Null(PlaytestPhysicsReport.ProjectContact(new(0,0,Camera.FarZ*2),View));
     }
-    [Fact]public void UnavailableAndEmptyDomainsAreDistinguishable(){
+    [Fact,Trait("Category","Unit")]public void UnavailableAndEmptyDomainsAreDistinguishable(){
         var Unavailable=Report(null,ReferenceFrameId.Root);
         Assert.False(Unavailable.GetProperty("domainAvailable").GetBoolean());
         Assert.False(Unavailable.TryGetProperty("contactSamples",out _));
@@ -68,7 +68,7 @@ public sealed class PlaytestPhysicsReportSpec{
         Assert.Empty(Empty.GetProperty("contactSamples").EnumerateArray());
         Assert.False(Empty.GetProperty("contactSamplesTruncated").GetBoolean());
     }
-    [Fact]public void TimingSeparatesTheAdaptiveRangeFromTheCompletedLogicalStep(){
+    [Fact,Trait("Category","Unit")]public void TimingSeparatesTheAdaptiveRangeFromTheCompletedLogicalStep(){
         var World=new DeterministicPhysicsWorld();
         var Body=PhysicsBodyDescription.CreateStaticBox(new(1,1),default,new(1,1,1))with{
             RigidBody=new RigidBody{GravityFactor=LogicalScalar.Zero},
@@ -95,7 +95,7 @@ public sealed class PlaytestPhysicsReportSpec{
         Assert.Equal(0,Solver.GetProperty("constraints").GetInt32());
         Assert.Equal(JsonValueKind.Null,Solver.GetProperty("islands").ValueKind);
     }
-    [Fact]public void CachePlaybackDoesNotPassOffAStaleLiveStepAsTheCurrentTiming(){
+    [Fact,Trait("Category","Unit")]public void CachePlaybackDoesNotPassOffAStaleLiveStepAsTheCurrentTiming(){
         var World=new DeterministicPhysicsWorld();
         World.Step(1,60,2);
         Assert.True(World.TryApplyCacheFrame(new PhysicsCacheFrame(2,[],[]),out var Error),Error);
@@ -105,7 +105,7 @@ public sealed class PlaytestPhysicsReportSpec{
         Assert.Equal("fixed",Timing.GetProperty("mode").GetString());
         Assert.Equal(JsonValueKind.Null,Timing.GetProperty("lastCompleted").ValueKind);
     }
-    [Theory][InlineData(false)][InlineData(true)]public void ResettingTheWorldClearsTimingUntilAnotherStepCompletes(bool RemoveBodies){
+    [Theory,Trait("Category","Unit")][InlineData(false)][InlineData(true)]public void ResettingTheWorldClearsTimingUntilAnotherStepCompletes(bool RemoveBodies){
         var World=new DeterministicPhysicsWorld();
         World.Step(1,60,2);
         if(RemoveBodies){World.Clear();}else{World.Reset(0);}
@@ -115,7 +115,7 @@ public sealed class PlaytestPhysicsReportSpec{
         Assert.Equal(1UL,Report(World,ReferenceFrameId.Root)
             .GetProperty("substepTiming").GetProperty("lastCompleted").GetProperty("tick").GetUInt64());
     }
-    [Fact]public void SamplesPreserveFrameLocalPositionsAndExposeConversionLoss(){
+    [Fact,Trait("Category","Unit")]public void SamplesPreserveFrameLocalPositionsAndExposeConversionLoss(){
         var World=new DeterministicPhysicsWorld();
         var Base=LogicalScalar.FromInt64(65536)+LogicalScalar.FromRatio(1,1024);
         var Half=LogicalScalar.FromRatio(1,2);
@@ -150,7 +150,7 @@ public sealed class PlaytestPhysicsReportSpec{
         Assert.Equal(Point.Position.R.ToStringInvariant(),ReportedPoint.GetProperty("positionMetres").GetProperty("R").GetString());
         Assert.Equal(Point.Penetration.ToStringInvariant(),ReportedPoint.GetProperty("penetrationMetres").GetString());
     }
-    [Theory][InlineData(0)][InlineData(1)][InlineData(2)]public void ReportIdentifiesTheKernelAndReasonForTheAcceptedSphereContact(int Scenario){
+    [Theory,Trait("Category","Unit")][InlineData(0)][InlineData(1)][InlineData(2)]public void ReportIdentifiesTheKernelAndReasonForTheAcceptedSphereContact(int Scenario){
         var UsesLocalQ64=LogicalScalar.TotalBits==192&&LogicalScalar.FractionalBits==96;
         if(Scenario==2&&!UsesLocalQ64){return;}
         string Expected;
@@ -205,7 +205,7 @@ public sealed class PlaytestPhysicsReportSpec{
             Assert.Equal("RetainedHighPrecision",Continued.GetProperty("precisionReason").GetString());
         }
     }
-    [Fact]public void PrecisionHistoryRecordsNewAndRestoredLocalPrecisionWithBoundedRetention(){
+    [Fact,Trait("Category","Unit")]public void PrecisionHistoryRecordsNewAndRestoredLocalPrecisionWithBoundedRetention(){
         var World=new DeterministicPhysicsWorld();
         Assert.False(Report(World,ReferenceFrameId.Root).TryGetProperty("spherePrecisionTransitions",out _));
         World.EnableSpherePrecisionCapture();
@@ -251,7 +251,7 @@ public sealed class PlaytestPhysicsReportSpec{
         Assert.False(Precision.GetProperty("spherePrecisionTransitionsTruncated").GetBoolean());
         Assert.Equal(0,Precision.GetProperty("spherePrecisionTransitions").GetArrayLength());
     }
-    [Fact]public void ConstraintIslandsJoinDynamicBodiesThroughContactsAndKeepSharedStaticGroundSeparate(){
+    [Fact,Trait("Category","Unit")]public void ConstraintIslandsJoinDynamicBodiesThroughContactsAndKeepSharedStaticGroundSeparate(){
         var World=new DeterministicPhysicsWorld();
         var Floor=PhysicsBodyDescription.CreateStaticBox(new(1,1),new(0,-1,0),new(10,1,10));
         var Sphere=new Collider{Shape=ColliderShape.Sphere,Radius=LogicalScalar.FromRatio(1,2)};
@@ -277,7 +277,7 @@ public sealed class PlaytestPhysicsReportSpec{
             (Contact.GetProperty("firstEntityId").GetInt32(),Contact.GetProperty("secondEntityId").GetInt32())is var Pair
             &&(Pair==(First,Second)||Pair==(Second,First)));
     }
-    [Fact]public void CrossFrameImpactsKeepTheirOwnAxesAndDistinguishUnknownDepthFromZero(){
+    [Fact,Trait("Category","Unit")]public void CrossFrameImpactsKeepTheirOwnAxesAndDistinguishUnknownDepthFromZero(){
         var Root=ReferenceFrameId.Root;
         var Other=ReferenceFrameId.Parse("25559065-208a-4258-9614-0ea9741e7c5f");
         var Pair=new PhysicsContactCandidatePair(new(new(1,1),10),new(new(2,1),20));
@@ -298,7 +298,7 @@ public sealed class PlaytestPhysicsReportSpec{
         Assert.Equal("0",Values[0].GetProperty("penetrationMetres").GetString());
         Assert.Equal(JsonValueKind.Null,Values[1].GetProperty("penetrationMetres").ValueKind);
     }
-    [Fact]public void ReportSeparatesCrossFrameConstraintsFromCoupledLocalConstraints(){
+    [Fact,Trait("Category","Unit")]public void ReportSeparatesCrossFrameConstraintsFromCoupledLocalConstraints(){
         var Root=ReferenceFrameId.Root;
         Assert.False(Report(null,Root).TryGetProperty("crossFrameContactSolver",out _));
         var Precision=Report(null,Root,CrossSolve:new(21,new(4,2,3),7));

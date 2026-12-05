@@ -2,7 +2,7 @@ using System.Numerics;
 using AIGameEngine.Runtime.Portable;
 namespace AIGameEngine.Entities.Tests;
 public sealed class PortableReceiverMeshSpec{
-    [Theory][InlineData(0)][InlineData(16)][InlineData(32)]public void InterleavedIslandsKeepHolesAndChooseNearestVisibleTriangle(int IndexBits){
+    [Theory,Trait("Category","Unit")][InlineData(0)][InlineData(16)][InlineData(32)]public void InterleavedIslandsKeepHolesAndChooseNearestVisibleTriangle(int IndexBits){
         List<Vector3>Points=[];
         // 複数の葉になるよう奥・手前の面を交互に、空間順とは異なる順で登録する。
         for(int I=0;I<64;I++){
@@ -52,7 +52,7 @@ public sealed class PortableReceiverMeshSpec{
         Assert.False(Mesh.IntersectsAny(new(2,0,0),Vector3.UnitZ,0,100,null));
         Assert.False(Mesh.IntersectsAny(Vector3.Zero,Vector3.UnitZ,2.01f,6.99f,null));
     }
-    [Fact]public void AFlattenedMirroredMeshStillReceivesLightOnBothFaces(){
+    [Fact,Trait("Category","Unit")]public void AFlattenedMirroredMeshStillReceivesLightOnBothFaces(){
         float[]Vertices=[-1,-1,3,0,0,1,1,-1,3,0,0,1,0,1,3,0,0,1];
         var Mesh=new PortableReceiverMesh(Vertices);
         var Pose=Matrix4x4.CreateScale(-2,1,0)*Matrix4x4.CreateTranslation(0,0,5);
@@ -66,7 +66,7 @@ public sealed class PortableReceiverMeshSpec{
         Assert.False(Mesh.TryIntersect(Vector3.Zero,Vector3.UnitZ,0,100,Matrix4x4.CreateScale(0),out _));
         Assert.False(new PortableReceiverMesh([]).TryIntersect(Vector3.Zero,Vector3.UnitZ,0,100,null,out _));
     }
-    [Theory][InlineData(-90)][InlineData(90)]public void SharedEdgesAndThinTrianglesKeepTheirDepthAtDifferentMeshScales(int Exponent){
+    [Theory,Trait("Category","Unit")][InlineData(-90)][InlineData(90)]public void SharedEdgesAndThinTrianglesKeepTheirDepthAtDifferentMeshScales(int Exponent){
         float Width=MathF.ScaleB(1f,Exponent),Height=MathF.ScaleB(1f,Exponent-15);
         // XYの代わりにYZに面を置き、X主軸の斜めレイが対角線上を正確に通るようにする。
         float[]Vertices=[2,-Width,-Height,0,0,0,2,Width,-Height,0,0,0,2,Width,Height,0,0,0,2,-Width,Height,0,0,0];

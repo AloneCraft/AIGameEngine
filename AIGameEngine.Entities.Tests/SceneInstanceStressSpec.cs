@@ -18,7 +18,7 @@ public sealed class SceneInstanceStressSpec{
         World.EndSceneInstance(Instance,Root);
         return Instance;
     }
-    [Fact]public void RepeatedLoadUnload_ReusesEntitySlotsAndKeepsThePositionTableBounded(){
+    [Fact,Trait("Category","Unit")]public void RepeatedLoadUnload_ReusesEntitySlotsAndKeepsThePositionTableBounded(){
         const int Iterations=1000;
         World World=new();
         for(var Index=0;Index<Iterations;Index++){
@@ -31,7 +31,7 @@ public sealed class SceneInstanceStressSpec{
         Assert.Equal(0,World.Archetype0.Count);
         Assert.Equal(0,World.Archetype2.Count);
     }
-    [Fact]public void RepeatedLoadUnload_ReusesSceneSlotsSoTheSceneTableStaysConstant(){
+    [Fact,Trait("Category","Unit")]public void RepeatedLoadUnload_ReusesSceneSlotsSoTheSceneTableStaysConstant(){
         // Sceneスロットは再利用するので、こちらは増えない。
         World World=new();
         var First=Instantiate(ref World);
@@ -42,7 +42,7 @@ public sealed class SceneInstanceStressSpec{
             World.UnloadScene(Instance);
         }
     }
-    [Fact]public void ScenesLoadedWithoutUnloadingKeepDistinctSlots(){
+    [Fact,Trait("Category","Unit")]public void ScenesLoadedWithoutUnloadingKeepDistinctSlots(){
         World World=new();
         HashSet<int>Slots=[];
         for(var Index=0;Index<100;Index++){

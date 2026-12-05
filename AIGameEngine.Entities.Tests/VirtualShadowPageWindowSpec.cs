@@ -4,7 +4,7 @@ using AIGameEngine.Numerics;
 using AIGameEngine.Engine.Rendering.Pipeline;
 namespace AIGameEngine.Entities.Tests;
 public sealed class VirtualShadowPageWindowSpec{
-    [Fact]public void ColdPortableWindowRendersOnlyPagesPublishedToItsTwoShaderTables(){
+    [Fact,Trait("Category","Unit")]public void ColdPortableWindowRendersOnlyPagesPublishedToItsTwoShaderTables(){
         var Window=new VirtualShadowPageWindow();
         Window.Plan(default,Vector3.Zero,Vector3.UnitY,75,.001f,[],10,Vector3.Zero,8);
         var Published=Window.PageSlots.ToArray().Concat(Window.DetailPageSlots.ToArray()).Where(Slot=>Slot!=0).ToHashSet();
@@ -13,7 +13,7 @@ public sealed class VirtualShadowPageWindowSpec{
         Assert.All(Window.PagesToRender,Page=>Assert.Contains(Page.PhysicalIndex+1,Published));
         Assert.False(Window.HasPendingPages);
     }
-    [Fact]public void FullPageTableStillPublishesACoarseFallback(){
+    [Fact,Trait("Category","Unit")]public void FullPageTableStillPublishesACoarseFallback(){
         var Planner=new VirtualShadowMapPlanner();
         Planner.Plan(default,Vector3.Zero,Vector3.UnitY,[],[new(0,0,0)],2);
         Assert.Collection(Planner.PagesToRender,
@@ -21,7 +21,7 @@ public sealed class VirtualShadowPageWindowSpec{
             Fine=>Assert.Equal(0,Fine.Key.Level));
         Assert.Equal(2,Planner.Statistics.Ready);
     }
-    [Fact]public void LocalPerspectivePagesPreserveDepthAndMeetInsideTheGutter(){
+    [Fact,Trait("Category","Unit")]public void LocalPerspectivePagesPreserveDepthAndMeetInsideTheGutter(){
         var Projection=Matrix4x4.CreatePerspectiveFieldOfView(MathF.PI/2f,1f,.1f,20f);
         var Left=LocalShadowPages.ProjectionForPage(Projection,0);
         var Right=LocalShadowPages.ProjectionForPage(Projection,1);
@@ -39,7 +39,7 @@ public sealed class VirtualShadowPageWindowSpec{
         Assert.Equal(ShadowAtlasTile.FromIndex(1).X+PhysicalShadowAtlasPlan.TileSizePixels-LocalShadowPages.PhysicalSize,
             LocalShadowPages.PhysicalTile(ShadowAtlasTile.FromIndex(1),LocalShadowPages.Count-1).X);
     }
-    [Fact]public void WideViewKeepsDetailPagesFinerThanTheSceneMap(){
+    [Fact,Trait("Category","Unit")]public void WideViewKeepsDetailPagesFinerThanTheSceneMap(){
         const float CoarseTexelMeters=.04f;
         var Window=new VirtualShadowPageWindow();
         var Light=Vector3.Normalize(new Vector3(.3f,1,.6f));
@@ -57,7 +57,7 @@ public sealed class VirtualShadowPageWindowSpec{
     private static float TexelWidth(in Matrix4x4 Projection)=>
         2/(new Vector3(Projection.M11,Projection.M21,Projection.M31).Length()*
             VirtualShadowPageWindow.Side*VirtualShadowPageWindow.PageTexels);
-    [Fact]public void MovedCasterDoesNotExposeStalePagesWhileUpdatesArePending(){
+    [Fact,Trait("Category","Unit")]public void MovedCasterDoesNotExposeStalePagesWhileUpdatesArePending(){
         const float HalfWidth=.12f;
         var Window=new VirtualShadowPageWindow();
         var RenderedCenters=new float[VirtualShadowPageWindow.Capacity];
@@ -98,7 +98,7 @@ public sealed class VirtualShadowPageWindowSpec{
         if(InTileX<.02f||InTileX>.98f||InTileY<.02f||InTileY>.98f){return 0;}
         return Slots[(int)Y*Side+(int)X];
     }
-    [Fact]public void FocusedPagesShareTheAtlasAndKeepTheOriginalOuterProjection(){
+    [Fact,Trait("Category","Unit")]public void FocusedPagesShareTheAtlasAndKeepTheOriginalOuterProjection(){
         var Window=new VirtualShadowPageWindow();
         var Light=Vector3.Normalize(new Vector3(.3f,1,.6f));
         VirtualShadowBounds[]Casters=[new(1,new(-1),new(1),true,true)];
@@ -124,7 +124,7 @@ public sealed class VirtualShadowPageWindowSpec{
         Assert.All(Window.DetailPageSlots.ToArray(),Entry=>Assert.Equal(0,Entry));
         Assert.Equal(Before,Window.Projection);
     }
-    [Theory][InlineData(.30f)][InlineData(.95f)][InlineData(1.7f)]public void ReceiverFootprintFollowsRasterSizeAndIsInvariantUnderHandedness(float Fov){
+    [Theory,Trait("Category","Unit")][InlineData(.30f)][InlineData(.95f)][InlineData(1.7f)]public void ReceiverFootprintFollowsRasterSizeAndIsInvariantUnderHandedness(float Fov){
         static bool Plane(Vector3 Ray,float Near,float Far,out float Depth){
             Depth=10;
             return Depth>=Near&&Depth<=Far;

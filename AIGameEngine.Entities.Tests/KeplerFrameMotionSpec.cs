@@ -5,7 +5,7 @@ using AIGameEngine.Numerics.World;
 using Xunit.Abstractions;
 namespace AIGameEngine.Entities.Tests;
 public sealed class KeplerFrameMotionSpec(ITestOutputHelper Output){
-    [Fact]public void EnqueuedOrbitalMotionUsesMetresPerSecondAndDoesNotLeakIntoOrbitLocalSpace(){
+    [Fact,Trait("Category","Unit")]public void EnqueuedOrbitalMotionUsesMetresPerSecondAndDoesNotLeakIntoOrbitLocalSpace(){
         var Root=ReferenceFrameId.Root;
         var Orbit=ReferenceFrameId.Parse("00000000-0000-5000-8000-000000000041");
         var Tile=ReferenceFrameId.Parse("00000000-0000-5000-8000-000000000042");
@@ -36,7 +36,7 @@ public sealed class KeplerFrameMotionSpec(ITestOutputHelper Output){
         Assert.Equal(default,Back);
         Assert.Equal(default,Relative);
     }
-    [Fact]public void RigidMotionRotatesLocalVelocityAndAddsParentAngularVelocityAtThePoint(){
+    [Fact,Trait("Category","Unit")]public void RigidMotionRotatesLocalVelocityAndAddsParentAngularVelocityAtThePoint(){
         var Root=ReferenceFrameId.Root;
         var Frame=ReferenceFrameId.Parse("00000000-0000-5000-8000-000000000043");
         var Graph=new ReferenceFrameGraph(Root);
@@ -62,7 +62,7 @@ public sealed class KeplerFrameMotionSpec(ITestOutputHelper Output){
                 Difference.F>=-Limit&&Difference.F<=Limit,$"Expected {Expected}, got {Value}.");
         }
     }
-    [Theory][InlineData(1,false)][InlineData(1,true)][InlineData(-1,false)][InlineData(0,false)]public void LunarFrameVelocityFollowsItsPositionAcrossTheEpoch(int TimeScale,bool Retrograde){
+    [Theory,Trait("Category","Unit")][InlineData(1,false)][InlineData(1,true)][InlineData(-1,false)][InlineData(0,false)]public void LunarFrameVelocityFollowsItsPositionAcrossTheEpoch(int TimeScale,bool Retrograde){
         // 地月系の代表値。1 tick = 1 時間、位置は m、速度は m/tick。
         const double Axis=384_400_000;
         const long Century=876_600;

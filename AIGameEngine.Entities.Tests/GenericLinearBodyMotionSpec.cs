@@ -5,7 +5,7 @@ using Fixed192=AIGameEngine.Numerics.FixedScalar<AIGameEngine.Numerics.Q96_96>;
 using RuntimePhysics=AIGameEngine.Runtime.Physics;
 namespace AIGameEngine.Entities.Tests;
 public sealed class GenericLinearBodyMotionSpec{
-    [Fact]public void GenericRotationRetainsTheLogicalAxisAngleResultForForwardAndBackwardSteps(){
+    [Fact,Trait("Category","Unit")]public void GenericRotationRetainsTheLogicalAxisAngleResultForForwardAndBackwardSteps(){
         var Half=LogicalScalar.FromRatio(1,2);
         var Initial=new LogicalQuaternion(Half,Half,Half,Half);
         var Angular=new Logical.Vector3(1,2,-3);
@@ -20,7 +20,7 @@ public sealed class GenericLinearBodyMotionSpec{
             Assert.Equal(Expected,new LogicalQuaternion(Rotation.R,Rotation.U,Rotation.F,Rotation.W));
         }
     }
-    [Fact]public void GenericAngularStepAdvancesTheOrientationUsingTheDampedSpeed(){
+    [Fact,Trait("Category","Unit")]public void GenericAngularStepAdvancesTheOrientationUsingTheDampedSpeed(){
         var Pose=new Space<double>.Rotation(0,0,0,1);
         var Velocity=new Physics<double>.AngularVelocity(0,0,0);
         var Remainder=default(Physics<double>.AngularImpulseRemainder);
@@ -34,7 +34,7 @@ public sealed class GenericLinearBodyMotionSpec{
         Assert.InRange(Single.U,(float)Pose.U-1e-6f,(float)Pose.U+1e-6f);
         Assert.InRange(Single.W,(float)Pose.W-1e-6f,(float)Pose.W+1e-6f);
     }
-    [Fact]public void IndependentFixedFormatsAdvanceAndReverseAroundTheSameAxis(){
+    [Fact,Trait("Category","Unit")]public void IndependentFixedFormatsAdvanceAndReverseAroundTheSameAxis(){
         Verify<Fixed128,Fixed128>(Fixed128.One/Fixed128.FromInt64(2),Fixed128.FromInt64(2));
         Verify<Fixed192,Fixed192>(Fixed192.One/Fixed192.FromInt64(2),Fixed192.FromInt64(2));
         static void Verify<T,TMath>(T Half,T Two)where T:unmanaged where TMath:struct,IScalarMath<T>{
@@ -56,7 +56,7 @@ public sealed class GenericLinearBodyMotionSpec{
             Assert.Equal(1,ReturnedScalar,6);
         }
     }
-    [Fact]public void Fixed192CanReduceAnglesBeyondTheRangeOfTheDefaultWorldType(){
+    [Fact,Trait("Category","Unit")]public void Fixed192CanReduceAnglesBeyondTheRangeOfTheDefaultWorldType(){
         var Angle=new Fixed192(new(ulong.MaxValue,ulong.MaxValue,long.MaxValue));
         Assert.True(Fixed192.TrySinCos(Angle,out var Sin,out var Cos));
         Assert.True(Fixed192.TryToSingle(Sin,out var ProjectedSine));
@@ -66,7 +66,7 @@ public sealed class GenericLinearBodyMotionSpec{
         Assert.Equal((float)Math.Sin(Limit),ProjectedSine,6);
         Assert.Equal((float)Math.Cos(Limit),ProjectedCosine,6);
     }
-    [Fact]public void FixedRotationOverflowDoesNotCommitPartialTorqueUpdates(){
+    [Fact,Trait("Category","Unit")]public void FixedRotationOverflowDoesNotCommitPartialTorqueUpdates(){
         var One=Fixed192.One;
         var Rotation=new Space<Fixed192>.Rotation(default,default,default,One);
         var Original=Rotation;
@@ -80,7 +80,7 @@ public sealed class GenericLinearBodyMotionSpec{
         Assert.Equal(OriginalVelocity,Velocity);
         Assert.Equal(default,Remainder);
     }
-    [Fact]public void ContinuousTorqueAndDampingUseTheSameRufAxesAcrossScalarFamilies(){
+    [Fact,Trait("Category","Unit")]public void ContinuousTorqueAndDampingUseTheSameRufAxesAcrossScalarFamilies(){
         Verify<float,FloatingPointMath<float>>(.5f,2,4,8,16);
         Verify<double,FloatingPointMath<double>>(.5d,2,4,8,16);
         Verify<LogicalScalar,ProfileScalarMath>(LogicalScalar.FromRatio(1,2),2,4,8,16);
@@ -98,7 +98,7 @@ public sealed class GenericLinearBodyMotionSpec{
             Assert.Equal(default,Remainder);
         }
     }
-    [Fact]public void DampingScalesDeferredAngularMomentumAndInvalidUpdatesAreAtomic(){
+    [Fact,Trait("Category","Unit")]public void DampingScalesDeferredAngularMomentumAndInvalidUpdatesAreAtomic(){
         var Speed=new Physics<float>.AngularVelocity(16_777_216,0,0);
         var Remainder=default(Physics<float>.AngularImpulseRemainder);
         var Inertia=new Physics<float>.PrincipalInertia(4,1,2);
@@ -114,7 +114,7 @@ public sealed class GenericLinearBodyMotionSpec{
         Assert.Equal(new Physics<float>.AngularVelocity(8_388_608,0,0),Speed);
         Assert.Equal(new Physics<float>.AngularImpulseRemainder(.5f,0,0),Remainder);
     }
-    [Fact]public void GenericTorqueStepMatchesTheGameWorldAngularVelocityAndRemainder(){
+    [Fact,Trait("Category","Unit")]public void GenericTorqueStepMatchesTheGameWorldAngularVelocityAndRemainder(){
         var Id=new Entity(1,1);
         var World=new RuntimePhysics.DeterministicPhysicsWorld();
         var Body=RuntimePhysics.PhysicsBodyDescription.CreateDynamicBox(Id,default,Logical.Vector3.One,3)with{
@@ -132,7 +132,7 @@ public sealed class GenericLinearBodyMotionSpec{
         Assert.Equal(new Logical.Vector3(Velocity.R,Velocity.U,Velocity.F),Observed.Velocity.Angular);
         Assert.Equal(new Logical.Vector3(Remainder.R,Remainder.U,Remainder.F),Observed.DeferredAngularImpulse);
     }
-    [Fact]public void RotatedBodyKeepsAngularImpulseInDoubleUntilItsFloatSpeedCanRepresentTheChange(){
+    [Fact,Trait("Category","Unit")]public void RotatedBodyKeepsAngularImpulseInDoubleUntilItsFloatSpeedCanRepresentTheChange(){
         const float InitialSpin=1_073_741_824f;
         var Speed=new Physics<float>.AngularVelocity(InitialSpin,0,0);
         var Remainder=new Physics<double>.AngularImpulseRemainder(16_777_216d,0,0);
@@ -147,7 +147,7 @@ public sealed class GenericLinearBodyMotionSpec{
         Assert.Equal(new Physics<float>.AngularVelocity(InitialSpin+128,0,0),Speed);
         Assert.Equal(default,Remainder);
     }
-    [Fact]public void RotatedInertiaProjectsReferenceImpulseThroughTheCorrectLocalAxes(){
+    [Fact,Trait("Category","Unit")]public void RotatedInertiaProjectsReferenceImpulseThroughTheCorrectLocalAxes(){
         var Half=LogicalScalar.FromRatio(1,2);
         var Speed=default(Physics<LogicalScalar>.AngularVelocity);
         var Remainder=default(Physics<LogicalScalar>.AngularImpulseRemainder);
@@ -156,7 +156,7 @@ public sealed class GenericLinearBodyMotionSpec{
         Assert.Equal(new Physics<LogicalScalar>.AngularVelocity(1,1,1),Speed);
         Assert.Equal(default,Remainder);
     }
-    [Fact]public void ReferenceAngularRemainderKeepsItsDirectionWhenTheBodyRotates(){
+    [Fact,Trait("Category","Unit")]public void ReferenceAngularRemainderKeepsItsDirectionWhenTheBodyRotates(){
         const float InitialSpin=16_777_216f;
         var Speed=new Physics<float>.AngularVelocity(InitialSpin,0,0);
         var Remainder=default(Physics<float>.AngularImpulseRemainder);
@@ -174,7 +174,7 @@ public sealed class GenericLinearBodyMotionSpec{
         Assert.Equal(new Physics<float>.AngularVelocity(InitialSpin+2,0,0),Speed);
         Assert.Equal(default,Remainder);
     }
-    [Fact]public void OffCenterImpulseUsesEachPrincipalMomentInRufOrder(){
+    [Fact,Trait("Category","Unit")]public void OffCenterImpulseUsesEachPrincipalMomentInRufOrder(){
         Assert.True(Physics<LogicalScalar>.TryGetAngularImpulse<ProfileScalarMath>(new(1,2,3),new(4,-5,6),out var Impulse));
         Assert.Equal(new Physics<LogicalScalar>.AngularImpulse(27,6,-13),Impulse);
         var Speed=new Physics<LogicalScalar>.AngularVelocity(1,1,1);
@@ -184,7 +184,7 @@ public sealed class GenericLinearBodyMotionSpec{
         Assert.Equal(new Physics<LogicalScalar>.AngularVelocity(10,4,0),Speed);
         Assert.Equal(default,Remainder);
     }
-    [Fact]public void RoundedAngularImpulseAndInvalidInertiaPreserveUnappliedMomentum(){
+    [Fact,Trait("Category","Unit")]public void RoundedAngularImpulseAndInvalidInertiaPreserveUnappliedMomentum(){
         var Speed=new Physics<float>.AngularVelocity(16_777_216f,0,0);
         var Remainder=default(Physics<float>.AngularImpulseRemainder);
         Assert.True(Physics<float>.TryApplyPrincipalAngularImpulse<FloatingPointMath<float>>(
@@ -196,7 +196,7 @@ public sealed class GenericLinearBodyMotionSpec{
         Assert.Equal(new Physics<float>.AngularVelocity(16_777_216f,0,0),Speed);
         Assert.Equal(new Physics<float>.AngularImpulseRemainder(1,0,0),Remainder);
     }
-    [Fact]public void DoubleAccumulatorPreservesAChangeTooSmallForFloatMomentumAndSpeed(){
+    [Fact,Trait("Category","Unit")]public void DoubleAccumulatorPreservesAChangeTooSmallForFloatMomentumAndSpeed(){
         var Speed=new Physics<float>.Velocity(1_073_741_824f,0,0);
         var Remainder=new Physics<double>.LinearImpulseRemainder(16_777_216d,0,0);
         Assert.True(Physics<float>.TryApplyLinearImpulse<double,FloatingPointMath<double>,
@@ -205,7 +205,7 @@ public sealed class GenericLinearBodyMotionSpec{
         Assert.Equal(1_073_741_824f,Speed.R);
         Assert.Equal(16_777_217d,Remainder.R);
     }
-    [Fact]public void WiderFixedAccumulatorKeepsImpulseSmallerThanTheVelocityGrid(){
+    [Fact,Trait("Category","Unit")]public void WiderFixedAccumulatorKeepsImpulseSmallerThanTheVelocityGrid(){
         var Speed=new Physics<Fixed128>.Velocity(Fixed128.One,default,default);
         var Remainder=default(Physics<Fixed192>.LinearImpulseRemainder);
         var Divisor=Fixed192.FromInt64(1L<<40);
@@ -215,7 +215,7 @@ public sealed class GenericLinearBodyMotionSpec{
         Assert.Equal(Fixed128.One,Speed.R);
         Assert.Equal(Impulse,Remainder.R);
     }
-    [Fact]public void InexactWideningOfTheLastAxisKeepsAllStoredState(){
+    [Fact,Trait("Category","Unit")]public void InexactWideningOfTheLastAxisKeepsAllStoredState(){
         var Tiny=double.ScaleB(1d,-100);
         var Speed=new Physics<double>.Velocity(4,5,Tiny);
         var Remainder=new Physics<Fixed128>.LinearImpulseRemainder(Fixed128.One,default,default);
@@ -225,7 +225,7 @@ public sealed class GenericLinearBodyMotionSpec{
         Assert.Equal((4d,5d,Tiny),(Speed.R,Speed.U,Speed.F));
         Assert.Equal(OriginalRemainder,Remainder);
     }
-    [Fact]public void FloatImpulseAccumulatesWhenItCannotChangeTheStoredSpeed(){
+    [Fact,Trait("Category","Unit")]public void FloatImpulseAccumulatesWhenItCannotChangeTheStoredSpeed(){
         const float InitialSpeed=16_777_216f;
         var Speed=new Physics<float>.Velocity(InitialSpeed,-InitialSpeed,0);
         var Remainder=default(Physics<float>.LinearImpulseRemainder);
@@ -242,7 +242,7 @@ public sealed class GenericLinearBodyMotionSpec{
         Assert.Equal(-InitialSpeed-2,Speed.U);
         Assert.Equal(default,Remainder);
     }
-    [Fact]public void ImpulseOverflowOnTheLastAxisPreservesSpeedAndRemainder(){
+    [Fact,Trait("Category","Unit")]public void ImpulseOverflowOnTheLastAxisPreservesSpeedAndRemainder(){
         var Speed=new Physics<double>.Velocity(4,5,double.MaxValue);
         var Remainder=new Physics<double>.LinearImpulseRemainder(.25,-.25,0);
         Assert.False(Physics<double>.TryApplyLinearImpulse<FloatingPointMath<double>>(ref Speed,ref Remainder,
@@ -250,7 +250,7 @@ public sealed class GenericLinearBodyMotionSpec{
         Assert.Equal((4d,5d,double.MaxValue),(Speed.R,Speed.U,Speed.F));
         Assert.Equal(new Physics<double>.LinearImpulseRemainder(.25,-.25,0),Remainder);
     }
-    [Theory][InlineData(0)][InlineData(3)][InlineData(256)]public void ConstantForceGravityAndDampingMatchTheFixedSolver(int Damping){
+    [Theory,Trait("Category","Unit")][InlineData(0)][InlineData(3)][InlineData(256)]public void ConstantForceGravityAndDampingMatchTheFixedSolver(int Damping){
         const int Rate=64,Substeps=4;
         var Body=new Entity(1,1);
         var World=new RuntimePhysics.DeterministicPhysicsWorld();
@@ -280,7 +280,7 @@ public sealed class GenericLinearBodyMotionSpec{
         Assert.Equal(new Logical.Vector3(Position.R,Position.U,Position.F),State.Position);
         Assert.Equal(new Logical.Vector3(Velocity.R,Velocity.U,Velocity.F),State.Velocity.Linear);
     }
-    [Fact]public void GeneratedSystemsAdvanceBodiesInThreeNumericTypes(){
+    [Fact,Trait("Category","Unit")]public void GeneratedSystemsAdvanceBodiesInThreeNumericTypes(){
         using var Single=new Engine<float>(2);
         using var Double=new Engine<double>(2);
         using var Wide=new Engine<Fixed192>(2);
@@ -320,7 +320,7 @@ public sealed class GenericLinearBodyMotionSpec{
         Assert.Equal(Fixed192.FromInt64(2),RestoredBody.Mass.Value);
         Assert.Equal(Snapshot,Restored.World.CaptureSnapshot(Wide.FixedTick,EventHash));
     }
-    [Fact]public void GeneratedFixedUpdatePersistsTranslationAndRotationInTheSameBody(){
+    [Fact,Trait("Category","Unit")]public void GeneratedFixedUpdatePersistsTranslationAndRotationInTheSameBody(){
         using var Engine=new Engine<Fixed128>(2);
         using var Restored=new Engine<Fixed128>(2);
         var One=Fixed128.One;
@@ -359,7 +359,7 @@ public sealed class GenericLinearBodyMotionSpec{
             new Physics<Fixed128>.PrincipalInertia(One,One,One),
             new Physics<Fixed128>.Force(One,default,default),new Physics<Fixed128>.Torque(default,Two,default));
     }
-    [Fact]public void AngularFailureDoesNotCommitTheSuccessfulTranslation(){
+    [Fact,Trait("Category","Unit")]public void AngularFailureDoesNotCommitTheSuccessfulTranslation(){
         var Original=new Space<double>.Transform(new(4,5,6),new(0,0,0,1),new(2,2,2));
         var Transform=Original;
         var Velocity=new Physics<double>.Velocity(1,2,3);
@@ -373,7 +373,7 @@ public sealed class GenericLinearBodyMotionSpec{
         Assert.Equal(OriginalAngular,Angular);
         Assert.Equal(default,Remainder);
     }
-    [Fact]public void AFailureOnTheLastAxisKeepsAllPositionAndVelocityComponents(){
+    [Fact,Trait("Category","Unit")]public void AFailureOnTheLastAxisKeepsAllPositionAndVelocityComponents(){
         var Position=new Space<double>.Position(4,5,double.MaxValue);
         var Velocity=new Physics<double>.Velocity(1,-1,double.MaxValue);
         var Body=new Physics<double>.RigidBody(new(2));
@@ -382,7 +382,7 @@ public sealed class GenericLinearBodyMotionSpec{
         Assert.Equal((4d,5d,double.MaxValue),(Position.R,Position.U,Position.F));
         Assert.Equal((1d,-1d,double.MaxValue),(Velocity.R,Velocity.U,Velocity.F));
     }
-    [Theory][InlineData(0,.5)][InlineData(-2,.5)][InlineData(double.PositiveInfinity,.5)][InlineData(2,0)][InlineData(2,-.5)][InlineData(2,double.NaN)]public void RejectsInvalidMassOrTime(double Mass,double Seconds){
+    [Theory,Trait("Category","Unit")][InlineData(0,.5)][InlineData(-2,.5)][InlineData(double.PositiveInfinity,.5)][InlineData(2,0)][InlineData(2,-.5)][InlineData(2,double.NaN)]public void RejectsInvalidMassOrTime(double Mass,double Seconds){
         var Position=new Space<double>.Position(1,2,3);
         var Velocity=new Physics<double>.Velocity(4,5,6);
         Assert.False(Physics<double>.TryAdvanceLinear<FloatingPointMath<double>>(ref Position,ref Velocity,new(new(Mass)),default,Seconds));

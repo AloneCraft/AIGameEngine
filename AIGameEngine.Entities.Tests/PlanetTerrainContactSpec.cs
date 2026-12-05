@@ -25,7 +25,7 @@ public sealed class PlanetTerrainContactSpec(ITestOutputHelper Output){
         }
     }
     private static LogicalScalar MaxComponent(Logical.Vector3 V)=>Max(Abs(V.R),Max(Abs(V.U),Abs(V.F)));
-    [Theory][InlineData(false,false)][InlineData(false,true)][InlineData(true,false)][InlineData(true,true)]public void LinearTerrainSweepSeparatesCloseMissesFromEdgeAndVertexImpacts(bool Vertex,bool Hit){
+    [Theory,Trait("Category","Unit")][InlineData(false,false)][InlineData(false,true)][InlineData(true,false)][InlineData(true,true)]public void LinearTerrainSweepSeparatesCloseMissesFromEdgeAndVertexImpacts(bool Vertex,bool Hit){
         var Root=ReferenceFrameId.Root;
         var World=new DeterministicPhysicsWorld();
         var Cell=new Entity(1,1);
@@ -73,7 +73,7 @@ public sealed class PlanetTerrainContactSpec(ITestOutputHelper Output){
             Assert.Equal(Velocity,End.Velocity.Linear);
         }
     }
-    [Fact]public void TerrainReactionRetainsTheFractionLeftAfterANonzeroVelocityChange(){
+    [Fact,Trait("Category","Unit")]public void TerrainReactionRetainsTheFractionLeftAfterANonzeroVelocityChange(){
         var World=new DeterministicPhysicsWorld();
         var Owner=new Entity(1,1);
         Assert.Equal(PhysicsUpdateStatus.Success,World.Upsert(new(Owner,1,new Collider{Shape=ColliderShape.Sphere,Radius=1},
@@ -90,7 +90,7 @@ public sealed class PlanetTerrainContactSpec(ITestOutputHelper Output){
         Assert.Equal(Impulse,Third.Velocity.Linear);
         Assert.Equal(default,Third.DeferredLinearImpulse);
     }
-    [Theory][InlineData(false,false)][InlineData(true,false)][InlineData(false,true)]public void ContinuousSphereDoesNotTunnelThroughATerrainCellAtRestInItsDomain(bool UseFrameMotion,bool SleepingOwner){
+    [Theory,Trait("Category","Unit")][InlineData(false,false)][InlineData(true,false)][InlineData(false,true)]public void ContinuousSphereDoesNotTunnelThroughATerrainCellAtRestInItsDomain(bool UseFrameMotion,bool SleepingOwner){
         var Root=ReferenceFrameId.Root;
         var Frames=new ReferenceFrameGraph(Root).Current;
         var World=new DeterministicPhysicsWorld();
@@ -135,7 +135,7 @@ public sealed class PlanetTerrainContactSpec(ITestOutputHelper Output){
             Assert.True(After.Velocity.Linear.U<0);
         }
     }
-    [Fact]public void TerrainReactionCollectsSharesFromParallelIslandsInTheSameOrder(){
+    [Fact,Trait("Category","Unit")]public void TerrainReactionCollectsSharesFromParallelIslandsInTheSameOrder(){
         Assert.Equal(Run(1),Run(4));
         static TerrainReactionImpulse Run(int Workers){
             var Root=ReferenceFrameId.Root;
@@ -164,7 +164,7 @@ public sealed class PlanetTerrainContactSpec(ITestOutputHelper Output){
             return Reaction;
         }
     }
-    [Theory][InlineData(false,1,false)][InlineData(false,4,false)][InlineData(true,1,false)][InlineData(true,4,false)][InlineData(true,1,true)]public void PrescribedFrameSweepsTheTileOverOneTickAndThenWaitsForSynchronization(bool Rotating,int Substeps,bool Cancel){
+    [Theory,Trait("Category","Unit")][InlineData(false,1,false)][InlineData(false,4,false)][InlineData(true,1,false)][InlineData(true,4,false)][InlineData(true,1,true)]public void PrescribedFrameSweepsTheTileOverOneTickAndThenWaitsForSynchronization(bool Rotating,int Substeps,bool Cancel){
         var Root=ReferenceFrameId.Root;
         var Frame=ReferenceFrameId.Parse("00000000-0000-5000-8000-000000000052");
         var Graph=new ReferenceFrameGraph(Root);
@@ -240,7 +240,7 @@ public sealed class PlanetTerrainContactSpec(ITestOutputHelper Output){
         Assert.Equal(TileEnd.Position,TileNext.Position);
         Assert.Equal(TileEnd.Rotation,TileNext.Rotation);
     }
-    [Theory][InlineData(false,false,true)][InlineData(false,true,true)][InlineData(true,false,true)][InlineData(true,true,true)][InlineData(false,false,false)][InlineData(true,false,false)]public void ContinuousSphereFindsTerrainThatPassesBetweenEndpointPoses(bool Rotating,bool MissesTriangle,bool Continuous){
+    [Theory,Trait("Category","Unit")][InlineData(false,false,true)][InlineData(false,true,true)][InlineData(true,false,true)][InlineData(true,true,true)][InlineData(false,false,false)][InlineData(true,false,false)]public void ContinuousSphereFindsTerrainThatPassesBetweenEndpointPoses(bool Rotating,bool MissesTriangle,bool Continuous){
         var Root=ReferenceFrameId.Root;
         var Frames=new ReferenceFrameGraph(Root).Current;
         var World=new DeterministicPhysicsWorld();
@@ -332,7 +332,7 @@ public sealed class PlanetTerrainContactSpec(ITestOutputHelper Output){
         Assert.Contains(World.Events,Event=>Event.First==Cell&&Event.Second==Ball&&Event.Impulse>0);
         InRange(Abs(Point.Position.U-Center.U),0,LogicalScalar.FromRatio(2,100));
     }
-    [Fact]public void TerrainImpactConservesReactionBelowTheVelocityResolutionOfThePlanet(){
+    [Fact,Trait("Category","Unit")]public void TerrainImpactConservesReactionBelowTheVelocityResolutionOfThePlanet(){
         var Root=ReferenceFrameId.Root;
         var Frames=new ReferenceFrameGraph(Root).Current;
         var World=new DeterministicPhysicsWorld();
@@ -398,7 +398,7 @@ public sealed class PlanetTerrainContactSpec(ITestOutputHelper Output){
         Assert.Equal(default,Detached.DeferredLinearImpulse);
         Assert.Equal(default,Detached.DeferredAngularImpulse);
     }
-    [Theory][InlineData(false)][InlineData(true)]public void DiscreteContactsAcrossFramesPreserveRoutedTerrainReactions(bool RotateBallFrame){
+    [Theory,Trait("Category","Unit")][InlineData(false)][InlineData(true)]public void DiscreteContactsAcrossFramesPreserveRoutedTerrainReactions(bool RotateBallFrame){
         Assert.Equal(Simulate(1),Simulate(2));
         (PhysicsBodyState Planet,PhysicsBodyState First,PhysicsBodyState Second,TerrainReactionReport Reaction)Simulate(int Workers){
             var Root=ReferenceFrameId.Root;
@@ -463,7 +463,7 @@ public sealed class PlanetTerrainContactSpec(ITestOutputHelper Output){
             return(Owner,A,B,Reaction);
         }
     }
-    [Fact]public void CellsSharingOneReactionBodyProduceTheSameResultWithMultipleWorkers(){
+    [Fact,Trait("Category","Unit")]public void CellsSharingOneReactionBodyProduceTheSameResultWithMultipleWorkers(){
         var Serial=Simulate(1);
         var Parallel=Simulate(4);
         Assert.Equal(Serial.Hash,Parallel.Hash);
@@ -501,7 +501,7 @@ public sealed class PlanetTerrainContactSpec(ITestOutputHelper Output){
             }));
         }
     }
-    [Fact]public void BoundTerrainFollowsTheIntegratedPlanetPoseAndUpdatesItsQueryBounds(){
+    [Fact,Trait("Category","Unit")]public void BoundTerrainFollowsTheIntegratedPlanetPoseAndUpdatesItsQueryBounds(){
         var World=new DeterministicPhysicsWorld();
         var Planet=new Entity(100,1);
         var Cell=new Entity(1,1);
@@ -537,7 +537,7 @@ public sealed class PlanetTerrainContactSpec(ITestOutputHelper Output){
             PhysicsLayerMask.FromLayer(3),Hits).Status);
         Assert.Empty(Hits);
     }
-    [Fact]public void MovingTerrainUsesSurfacePointVelocityInTheContactSolver(){
+    [Fact,Trait("Category","Unit")]public void MovingTerrainUsesSurfacePointVelocityInTheContactSolver(){
         var Parent=ReferenceFrameId.Parse("00000000-0000-5000-8000-000000000031");
         var GroundFrame=ReferenceFrameId.Parse("00000000-0000-5000-8000-000000000032");
         var Root=ReferenceFrameId.Root;
@@ -624,7 +624,7 @@ public sealed class PlanetTerrainContactSpec(ITestOutputHelper Output){
             InRange(Abs(Relative.Linear.U-LocalState.Velocity.Linear.U),0,LogicalScalar.FromRatio(1,10000));
         }
     }
-    [Fact]public void LargeTriangleContactsPreservePinballDepthInsideAndOnSharedEdges(){
+    [Fact,Trait("Category","Unit")]public void LargeTriangleContactsPreservePinballDepthInsideAndOnSharedEdges(){
         var World=new DeterministicPhysicsWorld();
         var Origin=new Logical.Vector3(-73,-4,-79);
         World.Shapes.Add(PhysicsShapeAsset.CreateStaticTriangleMesh("tile",
@@ -650,7 +650,7 @@ public sealed class PlanetTerrainContactSpec(ITestOutputHelper Output){
             Assert.Empty(Contacts);
         }
     }
-    [Fact]public void MovingEarthCollisionRegionReusesCellsAndKeepsTheLastGoodCoverage(){
+    [Fact,Trait("Category","Unit")]public void MovingEarthCollisionRegionReusesCellsAndKeepsTheLastGoodCoverage(){
         var Root=ReferenceFrameId.Root;
         var Earth=ReferenceFrameId.Parse("00000000-0000-5000-8000-000000000043");
         var Graph=new ReferenceFrameGraph(Root);
@@ -762,7 +762,7 @@ public sealed class PlanetTerrainContactSpec(ITestOutputHelper Output){
             return 0;
         }
     }
-    [Fact]public void PredictedTerrainSweepContainsTheIntegratedOffsetSphere(){
+    [Fact,Trait("Category","Unit")]public void PredictedTerrainSweepContainsTheIntegratedOffsetSphere(){
         var World=new DeterministicPhysicsWorld();
         var Ball=new Entity(1,1);
         Assert.Equal(PhysicsUpdateStatus.Success,World.Upsert(new(Ball,1,new Collider{
@@ -783,7 +783,7 @@ public sealed class PlanetTerrainContactSpec(ITestOutputHelper Output){
         Assert.True(Actual.Bounds.Min.R<0);
         Assert.True(Sweep.Contains(Actual.Bounds));
     }
-    [Fact]public void PredictedTerrainSweepIncludesTranslationFromFrameAcceleration(){
+    [Fact,Trait("Category","Unit")]public void PredictedTerrainSweepIncludesTranslationFromFrameAcceleration(){
         var World=new DeterministicPhysicsWorld();
         var Ball=new Entity(1,1);
         var Acceleration=new Logical.Vector3(32,0,0);
@@ -802,7 +802,7 @@ public sealed class PlanetTerrainContactSpec(ITestOutputHelper Output){
         Assert.Equal(-2,Integrated.Position.R);
         Assert.True(Sweep.Contains(Integrated.Bounds),$"Expected {Sweep} to contain {Integrated.Bounds}.");
     }
-    [Theory][InlineData(0)][InlineData(1)][InlineData(2)][InlineData(3)][InlineData(4)]public void PredictedTerrainSweepContainsMotionFromARotatingFrame(int Term){
+    [Theory,Trait("Category","Unit")][InlineData(0)][InlineData(1)][InlineData(2)][InlineData(3)][InlineData(4)]public void PredictedTerrainSweepContainsMotionFromARotatingFrame(int Term){
         var World=new DeterministicPhysicsWorld();
         var Ball=new Entity(1,1);
         Logical.Vector3 Position;
@@ -858,7 +858,7 @@ public sealed class PlanetTerrainContactSpec(ITestOutputHelper Output){
         Assert.NotEqual(Position+Velocity*Dt,Integrated.Position);
         Assert.True(Sweep.Contains(Integrated.Bounds),$"The integrated bounds exceeded the prediction for term {Term}.");
     }
-    [Fact]public void RotatingFrameSnapshotLoadsTerrainForDeflectedCcdAndRetainsItWhenOverBudget(){
+    [Fact,Trait("Category","Unit")]public void RotatingFrameSnapshotLoadsTerrainForDeflectedCcdAndRetainsItWhenOverBudget(){
         var Root=ReferenceFrameId.Root;
         var Frame=ReferenceFrameId.Parse("00000000-0000-5000-8000-000000000049");
         var Graph=new ReferenceFrameGraph(Root);
@@ -910,7 +910,7 @@ public sealed class PlanetTerrainContactSpec(ITestOutputHelper Output){
             return Hits;
         }
     }
-    [Fact]public void TerrainRegionKeepsIndependentSweepsUnderASharedCellBudget(){
+    [Fact,Trait("Category","Unit")]public void TerrainRegionKeepsIndependentSweepsUnderASharedCellBudget(){
         var Frame=ReferenceFrameId.Root;
         var Frames=new ReferenceFrameGraph(Frame).Current;
         using var Registry=new PhysicsDomainRegistry(Id=>Frames.Contains(Id));
@@ -979,7 +979,7 @@ public sealed class PlanetTerrainContactSpec(ITestOutputHelper Output){
             return Hits;
         }
     }
-    [Theory][InlineData(PhysicsCommandType.Impulse,-1)][InlineData(PhysicsCommandType.SetVelocity,1)][InlineData(PhysicsCommandType.Force,1)][InlineData(PhysicsCommandType.ForceAtPoint,-1)]public void TerrainRegionPredictsQueuedMotionForTheRequestedTick(PhysicsCommandType Kind,int Sign){
+    [Theory,Trait("Category","Unit")][InlineData(PhysicsCommandType.Impulse,-1)][InlineData(PhysicsCommandType.SetVelocity,1)][InlineData(PhysicsCommandType.Force,1)][InlineData(PhysicsCommandType.ForceAtPoint,-1)]public void TerrainRegionPredictsQueuedMotionForTheRequestedTick(PhysicsCommandType Kind,int Sign){
         var Frame=ReferenceFrameId.Root;
         var Frames=new ReferenceFrameGraph(Frame).Current;
         using var Registry=new PhysicsDomainRegistry(Id=>Frames.Contains(Id));
@@ -1034,7 +1034,7 @@ public sealed class PlanetTerrainContactSpec(ITestOutputHelper Output){
             return Hits.Count;
         }
     }
-    [Fact]public void TerrainRegionLoadsOnlyTheFinalTeleportAndItsPostTeleportSweep(){
+    [Fact,Trait("Category","Unit")]public void TerrainRegionLoadsOnlyTheFinalTeleportAndItsPostTeleportSweep(){
         var Frame=ReferenceFrameId.Root;
         var Frames=new ReferenceFrameGraph(Frame).Current;
         using var Registry=new PhysicsDomainRegistry(Frames.Contains);
@@ -1095,7 +1095,7 @@ public sealed class PlanetTerrainContactSpec(ITestOutputHelper Output){
             return Hits.Count!=0;
         }
     }
-    [Fact]public void FixedStepLoadsQueuedTeleportTerrainBeforeIntegratingAndReportsFailures(){
+    [Fact,Trait("Category","Unit")]public void FixedStepLoadsQueuedTeleportTerrainBeforeIntegratingAndReportsFailures(){
         var Frame=ReferenceFrameId.Root;
         var Frames=new ReferenceFrameGraph(Frame).Current;
         using var Registry=new PhysicsDomainRegistry(Frames.Contains);
@@ -1153,7 +1153,7 @@ public sealed class PlanetTerrainContactSpec(ITestOutputHelper Output){
             return Focus;
         }
     }
-    [Theory][InlineData(false)][InlineData(true)]public void ReusedTerrainCellsRouteReactionInTheCurrentFrameEvenAtCapacity(bool ExceedCapacity){
+    [Theory,Trait("Category","Unit")][InlineData(false)][InlineData(true)]public void ReusedTerrainCellsRouteReactionInTheCurrentFrameEvenAtCapacity(bool ExceedCapacity){
         var Root=ReferenceFrameId.Root;
         var FloorFrame=ReferenceFrameId.Parse("00000000-0000-5000-8000-00000000004a");
         var Graph=new ReferenceFrameGraph(Root);
@@ -1215,7 +1215,7 @@ public sealed class PlanetTerrainContactSpec(ITestOutputHelper Output){
             return Entity;
         }
     }
-    [Fact]public void SphereCollisionProjectionRejectsUnreachableFacesButKeepsSharedBoundaries(){
+    [Fact,Trait("Category","Unit")]public void SphereCollisionProjectionRejectsUnreachableFacesButKeepsSharedBoundaries(){
         var Origin=new Logical.Vector3(100_000_000,-100_000_000,20_000_000);
         var Settings=new TerrainSettings(TerrainShape.Sphere,Origin,6_371_000,6,0,HeightRangeMeters:108);
         var Cells=new TerrainCell[6];
@@ -1230,7 +1230,7 @@ public sealed class PlanetTerrainContactSpec(ITestOutputHelper Output){
             }
         }
     }
-    [Fact]public void SphereCollisionProjectionKeepsVerticesAndEdgesAcrossAllFaces(){
+    [Fact,Trait("Category","Unit")]public void SphereCollisionProjectionKeepsVerticesAndEdgesAcrossAllFaces(){
         const int Depth=20;
         const int Quads=6;
         const int Width=1<<Depth;
@@ -1267,7 +1267,7 @@ public sealed class PlanetTerrainContactSpec(ITestOutputHelper Output){
             }
         }
     }
-    [Fact]public void EarthHierarchySelectsAdjacentCellsForASweptPinball(){
+    [Fact,Trait("Category","Unit")]public void EarthHierarchySelectsAdjacentCellsForASweptPinball(){
         const int Depth=20;
         var EarthRadius=LogicalScalar.FromInt64(6_371_000);
         var Settings=new TerrainSettings(TerrainShape.Sphere,default,EarthRadius,8,Depth,HeightRangeMeters:0);
@@ -1378,7 +1378,7 @@ public sealed class PlanetTerrainContactSpec(ITestOutputHelper Output){
             return(Ball,Owner,Motion.Linear);
         }
     }
-    [Fact]public void DetailedEarthSurfaceSupportsRaySphereAndImpulseAcrossRigidFrames(){
+    [Fact,Trait("Category","Unit")]public void DetailedEarthSurfaceSupportsRaySphereAndImpulseAcrossRigidFrames(){
         const int Depth=14;
         const int Grid=16;
         var Settings=new TerrainSettings(TerrainShape.Sphere,default,6_371_000,Grid,Depth);

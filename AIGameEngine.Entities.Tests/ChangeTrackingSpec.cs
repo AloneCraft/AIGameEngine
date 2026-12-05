@@ -1,6 +1,6 @@
 namespace AIGameEngine.Entities.Tests;
 public sealed class ChangeTrackingSpec{
-    [Fact]public void EnableBitsAndVersionsFilterOnlyMatchingLiveRows(){
+    [Fact,Trait("Category","Unit")]public void EnableBitsAndVersionsFilterOnlyMatchingLiveRows(){
         World World=new();
         var BeforeCreate=World.CaptureChangeVersion();
         var PositionOnly=World.Create(new Position{X=1f});
@@ -30,7 +30,7 @@ public sealed class ChangeTrackingSpec{
         Assert.Equal(BeforeIdempotentSet,World.CaptureChangeVersion());
         Assert.False(World.SetComponentEnabled(PositionOnly,EcsComponentType.Velocity,false));
     }
-    [Fact]public void ChangedQueryHonorsCapacityAndAllocatesNothingAfterWarmup(){
+    [Fact,Trait("Category","Unit")]public void ChangedQueryHonorsCapacityAndAllocatesNothingAfterWarmup(){
         World World=new();
         var Since=World.CaptureChangeVersion();
         for(var Index=0;Index<32;Index++){World.Create(new Position{X=Index});}
@@ -42,7 +42,7 @@ public sealed class ChangeTrackingSpec{
         Assert.Equal(7,Count);
         Assert.Equal(Before,After);
     }
-    [Fact]public void ArchetypeMovePreservesExistingEnableBitsAndEnablesOnlyNewComponents(){
+    [Fact,Trait("Category","Unit")]public void ArchetypeMovePreservesExistingEnableBitsAndEnablesOnlyNewComponents(){
         World World=new();
         State State=new(World);
         var Entity=World.Create(new Position());
@@ -54,7 +54,7 @@ public sealed class ChangeTrackingSpec{
         Assert.False(World.IsComponentEnabled(Entity,EcsComponentType.Position));
         Assert.True(World.IsComponentEnabled(Entity,EcsComponentType.Velocity));
     }
-    [Fact]public void ChangeVersionComparisonHandlesWrapAndRejectsAmbiguousHistory(){
+    [Fact,Trait("Category","Unit")]public void ChangeVersionComparisonHandlesWrapAndRejectsAmbiguousHistory(){
         Assert.True(new ChangeVersion(1).IsNewerThan(new ChangeVersion(uint.MaxValue)));
         Assert.True(new ChangeVersion(uint.MaxValue).IsNewerThan(new ChangeVersion(uint.MaxValue-1)));
         Assert.False(new ChangeVersion(4).IsNewerThan(new ChangeVersion(4)));

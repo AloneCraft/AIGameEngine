@@ -2,7 +2,7 @@ using AIGameEngine.Entities;
 using AIGameEngine.Runtime.Physics;
 namespace AIGameEngine.Entities.Tests;
 public sealed class RuntimePlaneCutSpec{
-    [Fact]public void DifferentImpactPositionsProduceDifferentPlanesAndMirroredFractures(){
+    [Fact,Trait("Category","Unit")]public void DifferentImpactPositionsProduceDifferentPlanesAndMirroredFractures(){
         var Left=BreakAt(-1);
         var Right=BreakAt(1);
         Assert.True(Left.Cut.Negative.Fragment.Mass>Left.Cut.Positive.Fragment.Mass);
@@ -22,7 +22,7 @@ public sealed class RuntimePlaneCutSpec{
             return(Cut!,Normal);
         }
     }
-    [Fact]public void ImpactSeparationAddsNoNetMomentumAndMovesThePartsApart(){
+    [Fact,Trait("Category","Unit")]public void ImpactSeparationAddsNoNetMomentumAndMovesThePartsApart(){
         var World=new DeterministicPhysicsWorld();
         var Wall=new Entity(1,1);
         Assert.Equal(PhysicsUpdateStatus.Success,World.Upsert(PhysicsBodyDescription.CreateStaticBox(Wall,default,new(1,1,1))));
@@ -33,7 +33,7 @@ public sealed class RuntimePlaneCutSpec{
         Assert.Equal(Logical.Vector3.Zero,Left*Cut.Negative.RigidBody!.Value.Mass+Right*Cut.Positive.RigidBody!.Value.Mass);
         Assert.Equal(new Logical.Vector3(2,0,0),Right-Left);
     }
-    [Fact]public void RecutKeepsAnEarlierCutSurfaceInTheInteriorMaterialSlot(){
+    [Fact,Trait("Category","Unit")]public void RecutKeepsAnEarlierCutSurfaceInTheInteriorMaterialSlot(){
         Assert.True(PrefractureCooker.TryCutBox(new(1,1,1),"first",default,Logical.Vector3.UnitR,1,out var First,out var Error),Error);
         var Source=First!.Positive;
         Assert.True(PrefractureCooker.TryCutConvex(Source.Collision,"second",default,Logical.Vector3.UnitF,1,
@@ -62,7 +62,7 @@ public sealed class RuntimePlaneCutSpec{
             Assert.Equal(2,NewFace);
         }
     }
-    [Fact]public void SplitBoxProducesCappedBodiesThatCollideAndCanBeCutAgain(){
+    [Fact,Trait("Category","Unit")]public void SplitBoxProducesCappedBodiesThatCollideAndCanBeCutAgain(){
         var World=new DeterministicPhysicsWorld();
         var Source=new Entity(1,1);
         var Negative=new Entity(2,1);
@@ -98,7 +98,7 @@ public sealed class RuntimePlaneCutSpec{
         Assert.False(World.TryGetBodyState(Positive,out _));
         Assert.Equal(4,World.BodyCount);
     }
-    [Fact]public void TangentCutOrOccupiedDestinationPreservesTheSourceAndShapeCatalog(){
+    [Fact,Trait("Category","Unit")]public void TangentCutOrOccupiedDestinationPreservesTheSourceAndShapeCatalog(){
         var World=new DeterministicPhysicsWorld();
         var Source=new Entity(1,1);
         var Occupied=new Entity(2,1);

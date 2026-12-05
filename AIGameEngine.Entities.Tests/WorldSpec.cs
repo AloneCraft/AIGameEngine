@@ -5,7 +5,7 @@ namespace AIGameEngine.Entities.Tests;
 /// 呼び出し側はArchetype名を一切書かない。
 /// </summary>
 public class WorldSpec{
-    [Fact]public void Create_AssignsSequentialEntityIds_AndAppendsToTheMatchingList(){
+    [Fact,Trait("Category","Unit")]public void Create_AssignsSequentialEntityIds_AndAppendsToTheMatchingList(){
         World World=new();
         var First=World.Create(new Position{X=1f});
         var Second=World.Create(new Position{X=2f});
@@ -15,7 +15,7 @@ public class WorldSpec{
         Assert.Equal(1f,World.Archetype0.GetPositionRefUnchecked(0).X);
         Assert.Equal(2f,World.Archetype0.GetPositionRefUnchecked(1).X);
     }
-    [Fact]public void Create_ResolvesTheArchetypeFromComponentTypesAlone(){
+    [Fact,Trait("Category","Unit")]public void Create_ResolvesTheArchetypeFromComponentTypesAlone(){
         World World=new();
         World.Create(new Position{X=1f});
         World.Create(new Position{X=2f},new Velocity{X=9f});
@@ -23,7 +23,7 @@ public class WorldSpec{
         Assert.Equal(1,World.Archetype1.Count);
         Assert.Equal(9f,World.Archetype1.GetVelocityRefUnchecked(0).X);
     }
-    [Fact]public void MoveArchetype_IsDeferredUntilPlayback(){
+    [Fact,Trait("Category","Unit")]public void MoveArchetype_IsDeferredUntilPlayback(){
         World World=new();
         State State=new(World);
         var Entity=World.Create(new Position{X=1f});
@@ -38,7 +38,7 @@ public class WorldSpec{
         Assert.Equal(7f,World.Archetype1.GetVelocityRefUnchecked(0).X);
         Assert.Equal(Entity,World.Archetype1.GetEntityRefUnchecked(0));
     }
-    [Fact]public void MoveArchetype_SwapBackRepairsTheMovedEntitysIndex(){
+    [Fact,Trait("Category","Unit")]public void MoveArchetype_SwapBackRepairsTheMovedEntitysIndex(){
         World World=new();
         State State=new(World);
         var First=World.Create(new Position{X=1f});
@@ -57,7 +57,7 @@ public class WorldSpec{
         Assert.Equal(Second,World.Archetype0.GetEntityRefUnchecked(0));
         Assert.Equal(2f,World.Archetype0.GetPositionRefUnchecked(0).X);
     }
-    [Fact]public void PlaybackStructuralChanges_ClearsTheCommandQueue(){
+    [Fact,Trait("Category","Unit")]public void PlaybackStructuralChanges_ClearsTheCommandQueue(){
         World World=new();
         State State=new(World);
         var Entity=World.Create(new Position());
@@ -67,7 +67,7 @@ public class WorldSpec{
         World.PlaybackStructuralChanges(ref State);
         Assert.Equal(1,World.Archetype1.Count);
     }
-    [Fact]public void State_CarriesTheWorldAndEnabledFlag(){
+    [Fact,Trait("Category","Unit")]public void State_CarriesTheWorldAndEnabledFlag(){
         World World=new();
         State State=new(World){Enabled=true};
         Assert.True(State.Enabled);

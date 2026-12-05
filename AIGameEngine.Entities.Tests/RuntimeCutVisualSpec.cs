@@ -10,7 +10,7 @@ public sealed class RuntimeCutVisualSpec{
     private static readonly StageMaterialCreateInfo Blue=Material(new(.05f,.05f,1));
     private static readonly StageMaterialCreateInfo Brown=Material(new(.6f,.3f,.1f));
     private static readonly StageMaterialCreateInfo Green=Material(new(.05f,.7f,.05f));
-    [Fact]public void ATranslatedMeshRetainsItsTwoMaterialsAndInterpolatedUvs(){
+    [Fact,Trait("Category","Unit")]public void ATranslatedMeshRetainsItsTwoMaterialsAndInterpolatedUvs(){
         var Offset=new Logical.Vector3(2,0,0);
         var Shape=CutBox();
         Assert.True(RuntimeCutVisualGeometry.TryBuild(Box(Matrix4x4.CreateTranslation(2,0,0)),Shape,Offset,Offset,
@@ -38,7 +38,7 @@ public sealed class RuntimeCutVisualSpec{
             Assert.All(Cap.Mesh.Positions,Position=>Assert.InRange(MathF.Abs(Position.X+Center.X),0,1e-6f));
         }
     }
-    [Fact]public void RecutKeepsThePriorCutMaterialAndCreatesANewOne(){
+    [Fact,Trait("Category","Unit")]public void RecutKeepsThePriorCutMaterialAndCreatesANewOne(){
         var First=CutBox();
         Assert.True(RuntimeCutVisualGeometry.TryBuild(Box(Matrix4x4.Identity),First,default,default,
             Logical.Vector3.UnitR,Brown,out var Pieces,out var Error),Error);
@@ -52,13 +52,13 @@ public sealed class RuntimeCutVisualSpec{
             Assert.Single(Piece,Part=>Part.Material.Equals(Green));
         });
     }
-    [Fact]public void AColliderThatDoesNotMatchTheRenderMeshDoesNotProduceParts(){
+    [Fact,Trait("Category","Unit")]public void AColliderThatDoesNotMatchTheRenderMeshDoesNotProduceParts(){
         Assert.False(RuntimeCutVisualGeometry.TryBuild(Box(Matrix4x4.CreateScale(.9f)),CutBox(),default,default,
             Logical.Vector3.UnitR,Brown,out var Pieces,out var Error));
         Assert.Empty(Pieces);
         Assert.StartsWith("CUT009:",Error);
     }
-    [Fact]public void ConcavePiecesKeepTheirMaterialsUvsAndThePriorCap(){
+    [Fact,Trait("Category","Unit")]public void ConcavePiecesKeepTheirMaterialsUvsAndThePriorCap(){
         var Collider=RuntimeMeshSurfaceCutSpec.Extrude([(0,0),(1,0),(2,0),(0,1),(2,1),(0,2),(2,2)]);
         var Point=new Logical.Vector3(0,0,LogicalScalar.FromRatio(3,2));
         Assert.True(RuntimeMeshSolidCut.TryCut(Collider,"concave",Point,Logical.Vector3.UnitF,1,out var Cut,out var Error),Error);

@@ -3,7 +3,7 @@ using SceneCommands=AIGameEngine.Authoring.SceneEditing;
 using SceneForms=AIGameEngine.Authoring.ComponentForms;
 namespace AIGameEngine.Authoring.Tests;
 public sealed class SceneAnimationAssignment{
-    [Fact]public void ImportedClipUpdatesOnlyTheSelectedMovementSlot(){
+    [Fact,Trait("Category","Unit")]public void ImportedClipUpdatesOnlyTheSelectedMovementSlot(){
         var Scene=new Document("Scenes/Hero.json","""
             {
               "root": {
@@ -30,7 +30,7 @@ public sealed class SceneAnimationAssignment{
         Assert.Equal("Assets/Hero.glb:Idle",(string?)Motion["Idle"]);
         Assert.Equal("Assets/Hero.glb:Walk",(string?)Motion["Walk"]);
     }
-    [Fact]public void PlaybackEditsKeepClipReferencesAndRejectInvalidValues(){
+    [Fact,Trait("Category","Unit")]public void PlaybackEditsKeepClipReferencesAndRejectInvalidValues(){
         var Scene=new Document("Scenes/Hero.json","""
             {"root":{"id":"hero","name":"Hero","children":[],"components":[
                 {"type":"AIGameEngine.Runtime.Animation.Locomotion","members":{"Idle":"Assets/Hero.glb:Idle"}}

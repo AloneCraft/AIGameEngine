@@ -4,7 +4,7 @@ using AIGameEngine.Numerics;
 using AIGameEngine.Runtime.Portable;
 namespace AIGameEngine.Entities.Tests;
 public sealed class PortableIndirectLightingSpec{
-    [Fact]public void FloorReceiverClearanceUsesTheVerticalProbeSpacing(){
+    [Fact,Trait("Category","Unit")]public void FloorReceiverClearanceUsesTheVerticalProbeSpacing(){
         var Volume=new GlobalIlluminationSettings(new(0,2.15f,0),new(20,1.85f,20),2.5f,8,0,1);
         var Lighting=new PortableIndirectLighting();
         var EyeToWorld=Matrix4x4.CreateRotationX(.53f);
@@ -14,7 +14,7 @@ public sealed class PortableIndirectLightingSpec{
         Assert.Equal(.3f/3.7f,Lighting.Packet[6].W,precision:6);
         Assert.Equal(578*4+8,Lighting.Packet.Length);
     }
-    [Fact]public void ShadowingTheBounceSourceRemovesTheColoredIndirectLightAtTheProbe(){
+    [Fact,Trait("Category","Unit")]public void ShadowingTheBounceSourceRemovesTheColoredIndirectLightAtTheProbe(){
         var Volume=new GlobalIlluminationSettings(new(0,1.5f,0),new(1,.5f,1),2,8,0,1);
         var Lighting=new PortableIndirectLighting();
         var Floor=new PortableReceiverMesh([-4,0,-4,0,1,0,4,0,-4,0,1,0,4,0,4,0,1,0,-4,0,4,0,1,0],
@@ -36,7 +36,7 @@ public sealed class PortableIndirectLightingSpec{
         Lighting.Update(Volume,Vector3.UnitY,Vector3.One,Shadows:true);
         Assert.Equal(First,Lighting.Packet[8]);
     }
-    [Fact]public void AStableVolumeCanStopRefreshingAfterEveryProbeSettles(){
+    [Fact,Trait("Category","Unit")]public void AStableVolumeCanStopRefreshingAfterEveryProbeSettles(){
         var Volume=new GlobalIlluminationSettings(new(0,1.5f,0),new(1,.5f,1),2,2,.5f,1);
         var Lighting=new PortableIndirectLighting();
         var Floor=new PortableReceiverMesh([-4,0,-4,0,1,0,4,0,-4,0,1,0,4,0,4,0,1,0,-4,0,4,0,1,0],
@@ -63,7 +63,7 @@ public sealed class PortableIndirectLightingSpec{
         Assert.All(Enumerable.Range(0,Volume.ProbeCount),Index=>
             Assert.Equal(Vector3.Zero,new Vector3(Lighting.Packet[8+4*Index].X,Lighting.Packet[8+4*Index].Y,Lighting.Packet[8+4*Index].Z)));
     }
-    [Fact]public void ConvergedProbesReuseSamplesUntilGeometryOrLightChanges(){
+    [Fact,Trait("Category","Unit")]public void ConvergedProbesReuseSamplesUntilGeometryOrLightChanges(){
         var Volume=new GlobalIlluminationSettings(new(0,1.5f,0),new(1,.5f,1),2,8,0,1);
         var Lighting=new PortableIndirectLighting();
         var Floor=new PortableReceiverMesh([-4,0,-4,0,1,0,4,0,-4,0,1,0,4,0,4,0,1,0,-4,0,4,0,1,0],
@@ -104,7 +104,7 @@ public sealed class PortableIndirectLightingSpec{
         Lighting.Update(Volume,Vector3.UnitY,Vector3.Zero,Shadows:false);
         Assert.Equal(new Vector4(0,0,0,1),Lighting.Packet[8]);
     }
-    [Fact]public void VolumeShorterThanRayNearStaysDisabledOnConsecutiveFrames(){
+    [Fact,Trait("Category","Unit")]public void VolumeShorterThanRayNearStaysDisabledOnConsecutiveFrames(){
         var Volume=new GlobalIlluminationSettings(Vector3.Zero,new(.0001f),1,8,0,1);
         var Lighting=new PortableIndirectLighting();
         Lighting.Begin(Volume,Matrix4x4.Identity,1,0);
@@ -115,7 +115,7 @@ public sealed class PortableIndirectLightingSpec{
         Assert.Equal(0,Lighting.Packet[4].W);
         Assert.Equal(Revision,Lighting.PacketRevision);
     }
-    [Fact]public void ReplacingThePoseRefreshesCachedRayTransforms(){
+    [Fact,Trait("Category","Unit")]public void ReplacingThePoseRefreshesCachedRayTransforms(){
         var Volume=new GlobalIlluminationSettings(new(0,1.5f,0),new(1,.5f,1),2,8,0,1);
         var Mesh=new PortableReceiverMesh([-4,0,-4,0,1,0,4,0,-4,0,1,0,4,0,4,0,1,0,-4,0,4,0,1,0],
             null,[0,1,2,0,2,3]);
@@ -134,7 +134,7 @@ public sealed class PortableIndirectLightingSpec{
         Fresh.Update(Volume,Vector3.UnitY,Vector3.One,Shadows:true);
         Assert.Equal(Fresh.Packet.ToArray(),Updated.Packet.ToArray());
     }
-    [Fact]public void InstanceHierarchyRefitsBoundsAndPreservesCandidateOrder(){
+    [Fact,Trait("Category","Unit")]public void InstanceHierarchyRefitsBoundsAndPreservesCandidateOrder(){
         var Mesh=new PortableReceiverMesh([-1,-1,3,0,0,1,1,-1,3,0,0,1,0,1,3,0,0,1]);
         var Tree=new PortableProbeInstanceTree();
         Tree.Resize(20);
@@ -153,7 +153,7 @@ public sealed class PortableIndirectLightingSpec{
         Tree.Prepare();
         Assert.Equal(new[]{5,10},Tree.Candidates(Origin,Vector3.UnitZ,.002f,10).ToArray());
     }
-    [Fact]public void InstanceHierarchyRetainsIntersectionsWithRotatedAndMirroredMeshes(){
+    [Fact,Trait("Category","Unit")]public void InstanceHierarchyRetainsIntersectionsWithRotatedAndMirroredMeshes(){
         var Mesh=new PortableReceiverMesh([-1,-1,3,0,0,1,1,-1,3,0,0,1,0,1,3,0,0,1]);
         var Tree=new PortableProbeInstanceTree();
         Tree.Resize(40);

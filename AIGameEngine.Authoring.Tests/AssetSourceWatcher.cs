@@ -4,7 +4,7 @@ namespace AIGameEngine.Authoring.Tests;
 public sealed class AssetSourceWatcher{
     private static readonly TimeSpan Quiet=TimeSpan.FromMilliseconds(150);
     private static readonly TimeSpan Settle=TimeSpan.FromMilliseconds(900);
-    [Fact,Trait("Category","Unit")]public async Task Watch(){
+    [Fact,Trait("Category","Integration")]public async Task Watch(){
         using var Folder=new TempFolder();
         {
             //Blender と同じく一時ファイルへ書いて元の名前へ置き換える保存を、1回の依頼として検知する
@@ -103,7 +103,7 @@ public sealed class AssetSourceWatcher{
             Assert.Single(Log.Errors);
         }
     }
-    [Fact,Trait("Category","Unit")]public async Task Request(){
+    [Fact,Trait("Category","Integration")]public async Task Request(){
         using var Folder=new TempFolder();
         {
             //内容が変わっていなくても依頼する
@@ -125,7 +125,7 @@ public sealed class AssetSourceWatcher{
             Assert.Empty(Log.Calls);
         }
     }
-    [Fact,Trait("Category","Unit")]public async Task Notify(){
+    [Fact,Trait("Category","Integration")]public async Task Notify(){
         using var Folder=new TempFolder();
         {
             //内容が変わっていなければ依頼しない
@@ -150,7 +150,7 @@ public sealed class AssetSourceWatcher{
             Assert.Equal(new[]{Source},Log.Calls);
         }
     }
-    [Fact,Trait("Category","Unit")]public async Task Dispose(){
+    [Fact,Trait("Category","Integration")]public async Task Dispose(){
         using var Folder=new TempFolder();
         {
             //破棄した後の保存は依頼しない

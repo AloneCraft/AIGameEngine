@@ -4,7 +4,7 @@ using Target=AIGameEngine.Authoring.ComponentForms;
 namespace AIGameEngine.Authoring.Tests;
 /// <summary>Studio の写しが実行側の部品のソースと一致することを確かめる。部品を変えたら写しも直す。</summary>
 public sealed class ComponentForms{
-    [Fact,Trait("Category","Unit")]public void LocomotionSlots(){
+    [Fact,Trait("Category","Integration")]public void LocomotionSlots(){
         {
             //クリップ欄が実行側の Locomotion の文字列メンバーと同じ名前・順序である
             var Body=StructBody("AIGameEngine.Runtime/Animation/AnimationComponents.cs","public struct Locomotion()");
@@ -17,7 +17,7 @@ public sealed class ComponentForms{
             Assert.Equal(new[]{"Idle","Walk","Jog","Jump","Fall","Land"},Target.LocomotionSlots.Where(Slot=>Slot.Required).Select(Slot=>Slot.Member));
         }
     }
-    [Fact,Trait("Category","Unit")]public void ParticleFields(){
+    [Fact,Trait("Category","Integration")]public void ParticleFields(){
         {
             //項目と既定値が実行側の ParticleBurst と一致する
             var Body=StructBody("AIGameEngine.Runtime/Windows/ParticleBurst.cs","public struct ParticleBurst()");
@@ -32,7 +32,7 @@ public sealed class ComponentForms{
             Assert.Equal(AIGameEngine.Runtime.Windows.ParticleSimulation.MaxCount,Target.ParticleFields.Single(Field=>Field.Member=="Count").Maximum);
         }
     }
-    [Fact,Trait("Category","Unit")]public void PrimitiveShapes(){
+    [Fact,Trait("Category","Integration")]public void PrimitiveShapes(){
         {
             //形状の一覧が実行側の PrimitiveType と同じ名前・順序である
             var Body=StructBody("AIGameEngine.Runtime/Windows/PrimitiveType.cs","public enum PrimitiveType");

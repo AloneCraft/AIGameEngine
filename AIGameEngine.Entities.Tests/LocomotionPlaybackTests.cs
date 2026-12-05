@@ -3,7 +3,7 @@ using AIGameEngine.Engine.Content.Models;
 using AIGameEngine.Runtime.Animation;
 namespace AIGameEngine.Entities.Tests;
 public sealed class LocomotionPlaybackTests{
-    [Fact]public void PlaybackRateAndIdleLoopControlTheSampledPose(){
+    [Fact,Trait("Category","Unit")]public void PlaybackRateAndIdleLoopControlTheSampledPose(){
         var Skeleton=MakeSkeleton();
         var Motion=Clip(Skeleton,0,1);
         var Clips=LocomotionClips.ForwardOnly(Motion,Motion,Motion,Motion,Motion,Motion);
@@ -19,7 +19,7 @@ public sealed class LocomotionPlaybackTests{
         Looping.Update(1f,default,Pose);
         Assert.Equal(.25f,Pose[0].Translation.X,4);
     }
-    [Fact]public void GroundTransitionUsesWallTimeAtDoublePlaybackRate(){
+    [Fact,Trait("Category","Unit")]public void GroundTransitionUsesWallTimeAtDoublePlaybackRate(){
         var Skeleton=MakeSkeleton();
         var Idle=Clip(Skeleton,0,0);
         var Walk=Clip(Skeleton,10,10);

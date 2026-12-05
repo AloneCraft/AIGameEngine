@@ -2,7 +2,7 @@ using Fixed192=AIGameEngine.Numerics.FixedScalar<AIGameEngine.Numerics.Q96_96>;
 using AIGameEngine.Contracts;
 namespace AIGameEngine.Entities.Tests;
 public sealed class GenericEngineSpec{
-    [Fact]public void RenderingReadsEcsPositionsBeforeRoundingToSinglePrecision(){
+    [Fact,Trait("Category","Unit")]public void RenderingReadsEcsPositionsBeforeRoundingToSinglePrecision(){
         using var Single=new Engine<float>();
         using var Double=new Engine<double>();
         using var Wide=new Engine<Fixed192>();
@@ -20,7 +20,7 @@ public sealed class GenericEngineSpec{
         Assert.Equal(.125f,RelativeB.X);
         Assert.Equal(MathF.ScaleB(1f,-33),RelativeC.X);
     }
-    [Fact]public void StandaloneLogicalEngineReadsTheGamesAuthoritativeTransform(){
+    [Fact,Trait("Category","Unit")]public void StandaloneLogicalEngineReadsTheGamesAuthoritativeTransform(){
         using var Engine=new Engine<LogicalScalar>();
         var R=LogicalScalar.FromInt64(1L<<26)+LogicalScalar.FromRatio(1,65536);
         var Pose=new Transform{Position=new(R,-LogicalScalar.One,LogicalScalar.One)};
@@ -46,7 +46,7 @@ public sealed class GenericEngineSpec{
         Assert.Equal(new LogicalQuaternion(0,1,0,0),Updated.Rotation);
         Assert.Equal(new Logical.Vector3(2,3,4),Updated.Scale);
     }
-    [Fact]public void PackedTransformSuppliesPositionWithoutASeparatePositionComponent(){
+    [Fact,Trait("Category","Unit")]public void PackedTransformSuppliesPositionWithoutASeparatePositionComponent(){
         using var Engine=new Engine<long>();
         var Origin=(1L<<60)+1;
         var Entity=Engine.World.Create(new Space<long>.Transform(new(Origin,-2,3),new(0,0,0,1),new(2,2,2)));
@@ -75,7 +75,7 @@ public sealed class GenericEngineSpec{
         Assert.True(Engine.World.TryGetComponent(Other,out Space<double>.Position Unchanged));
         Assert.Equal(10d,Unchanged.R);
     }
-    [Fact]public void EnginesAdvanceTheirOwnWorldAndRetainIndependentSystemState(){
+    [Fact,Trait("Category","Unit")]public void EnginesAdvanceTheirOwnWorldAndRetainIndependentSystemState(){
         using var Single=new Engine<float>();
         using var Double=new Engine<double>(120);
         using var Wide=new Engine<Fixed192>(30);

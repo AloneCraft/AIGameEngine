@@ -2,7 +2,7 @@ using AIGameEngine.Numerics;
 using AIGameEngine.Runtime.Physics;
 namespace AIGameEngine.Entities.Tests;
 public sealed class MeshFaceContactSpec{
-    [Fact]public void RayFilterReusesDirectionWithoutReusingTheSegment(){
+    [Fact,Trait("Category","Unit")]public void RayFilterReusesDirectionWithoutReusingTheSegment(){
         var Bounds=new PhysicsAabb(new(3,-1,-1),new(4,1,1));
         var Cache=new PhysicsShapeAsset.MeshRayFilter.DirectionCache();
         var Right=Logical.Vector3.UnitR;
@@ -15,7 +15,7 @@ public sealed class MeshFaceContactSpec{
         Assert.False(PastBounds.Intersects(Bounds));
         Assert.True(Reversed.Intersects(Bounds));
     }
-    [Fact]public void UntransformedStaticMeshUsesTheBoundsOfItsCookedVertices(){
+    [Fact,Trait("Category","Unit")]public void UntransformedStaticMeshUsesTheBoundsOfItsCookedVertices(){
         var Mesh=PhysicsShapeAsset.CreateStaticTriangleMesh("bounds",[new(-3,2,-5),new(7,6,-5),new(2,4,11)],[0,1,2]);
         var Collider=new Collider{Shape=ColliderShape.StaticTriangleMesh};
         var Shape=new PhysicsCollisionShape(Collider,default,LogicalQuaternion.Identity,Mesh);
@@ -29,7 +29,7 @@ public sealed class MeshFaceContactSpec{
         Assert.Equal(PhysicsNarrowPhase.CalculateBoundsUncached(Moved),NarrowPhase.CalculateBounds(Moved));
         Assert.Equal(Expected,NarrowPhase.CalculateBounds(Shape));
     }
-    [Fact]public void PlacedMeshKeepsTriangleOrderAndBoundsAfterFiltering(){
+    [Fact,Trait("Category","Unit")]public void PlacedMeshKeepsTriangleOrderAndBoundsAfterFiltering(){
         var Vertices=new List<Logical.Vector3>();
         var SourceIndices=new List<int>();
         for(var Triangle=0;Triangle<6;Triangle++){
@@ -52,7 +52,7 @@ public sealed class MeshFaceContactSpec{
         Assert.False(PhysicsShapeAsset.TryCreatePlacedTriangleMesh("empty",[ ..Vertices],[0,0,0],out _));
         Assert.Throws<ArgumentException>(()=>PhysicsShapeAsset.CreateStaticTriangleMesh("strict",Vertices,Source));
     }
-    [Fact]public void MovingAcrossASlopeRefreshesEndpointProjectionsForItsVertices(){
+    [Fact,Trait("Category","Unit")]public void MovingAcrossASlopeRefreshesEndpointProjectionsForItsVertices(){
         var Slope=PhysicsShapeAsset.CreateStaticTriangleMesh("slope",[new(-8,0,-8),new(8,4,-8),new(0,2,8)],[0,1,2]);
         var Mesh=new PhysicsCollisionShape(new Collider{Shape=ColliderShape.StaticTriangleMesh},default,LogicalQuaternion.Identity,Slope);
         var Half=LogicalScalar.FromRatio(1,2);
@@ -73,7 +73,7 @@ public sealed class MeshFaceContactSpec{
             Assert.Equal(ExpectedContact,ActualContact);
         }
     }
-    [Fact]public void VerticalFloorQueriesKeepTheNearestPointUntilHorizontalMovement(){
+    [Fact,Trait("Category","Unit")]public void VerticalFloorQueriesKeepTheNearestPointUntilHorizontalMovement(){
         var MeshAsset=PhysicsShapeAsset.CreateStaticTriangleMesh("floor",[new(-4,2,-4),new(4,2,-4),new(0,2,4)],[0,1,2]);
         var Mesh=new PhysicsCollisionShape(new Collider{Shape=ColliderShape.StaticTriangleMesh},default,LogicalQuaternion.Identity,MeshAsset);
         var Capsule=new Collider{Shape=ColliderShape.Capsule,Radius=1,HalfHeight=1};
@@ -94,7 +94,7 @@ public sealed class MeshFaceContactSpec{
             Assert.Equal(4-Height+PhysicsNarrowPhase.TriangleHalfThickness,Contact.Penetration);
         }
     }
-    [Fact]public void CapsuleQueriesOnOneFaceTrackSegmentLengthAndOrientation(){
+    [Fact,Trait("Category","Unit")]public void CapsuleQueriesOnOneFaceTrackSegmentLengthAndOrientation(){
         var Floor=PhysicsShapeAsset.CreateStaticTriangleMesh("floor",[new(-2,0,-2),new(2,0,-2),new(0,0,2)],[0,1,2]);
         var Mesh=new PhysicsCollisionShape(new Collider{Shape=ColliderShape.StaticTriangleMesh},default,LogicalQuaternion.Identity,Floor);
         var Half=LogicalScalar.FromRatio(1,2);
@@ -113,7 +113,7 @@ public sealed class MeshFaceContactSpec{
             }
         }
     }
-    [Theory][InlineData(1,3,false,1,0)][InlineData(3,1,false,1,0)][InlineData(-3,-1,false,-1,0)][InlineData(-1,-3,false,-1,0)][InlineData(-1,3,true,0,0)][InlineData(0,0,false,0,0)][InlineData(1,3,false,1,-1)]public void VerticalSegmentKeepsTheClosestPointOnTheFaceOrItsEdge(
+    [Theory,Trait("Category","Unit")][InlineData(1,3,false,1,0)][InlineData(3,1,false,1,0)][InlineData(-3,-1,false,-1,0)][InlineData(-1,-3,false,-1,0)][InlineData(-1,3,true,0,0)][InlineData(0,0,false,0,0)][InlineData(1,3,false,1,-1)]public void VerticalSegmentKeepsTheClosestPointOnTheFaceOrItsEdge(
         int StartHeight,int EndHeight,bool Crosses,int ClosestHeight,int Forward){
         var SegmentStart=new Logical.Vector3(1,StartHeight,Forward);
         var SegmentEnd=new Logical.Vector3(1,EndHeight,Forward);
@@ -122,7 +122,7 @@ public sealed class MeshFaceContactSpec{
         Assert.Equal(new Logical.Vector3(1,ClosestHeight,Forward),OnSegment);
         Assert.Equal(new Logical.Vector3(1,0,0),OnTriangle);
     }
-    [Theory][InlineData(0)][InlineData(1_000_000)]public void CapsuleKeepsFloorContactWhenAnotherTriangleIsOutsideItsReach(int Offset){
+    [Theory,Trait("Category","Unit")][InlineData(0)][InlineData(1_000_000)]public void CapsuleKeepsFloorContactWhenAnotherTriangleIsOutsideItsReach(int Offset){
         var Edge=LogicalScalar.FromRatio(3,4);
         var Asset=PhysicsShapeAsset.CreateStaticTriangleMesh("floor-and-corner",
             [new(Edge,0,Edge),new(2,0,Edge),new(Edge,0,2),new(-2,0,-2),new(2,0,-2),new(0,0,2)],

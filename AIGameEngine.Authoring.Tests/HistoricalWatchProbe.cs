@@ -5,7 +5,7 @@ using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 namespace AIGameEngine.Authoring.Tests;
 public sealed class HistoricalWatchProbe{
-    [Fact]public void ReadsOriginalValuesAtRepeatedSourceLocations(){
+    [Fact,Trait("Category","Unit")]public void ReadsOriginalValuesAtRepeatedSourceLocations(){
         const string Source="""
             public sealed class Enemy {
                 public int Hp { get; set; } = 80;

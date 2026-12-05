@@ -8,7 +8,7 @@ public sealed class PhysicsReferenceFrameSpec{
     private static readonly ReferenceFrameId Source=ReferenceFrameId.Parse("00000000-0000-5000-8000-000000000003");
     private static readonly ReferenceFrameId Target=ReferenceFrameId.Parse("00000000-0000-5000-8000-000000000004");
     private static readonly LogicalQuaternion HalfTurn=new(0,1,0,0);
-    [Theory][InlineData(10)][InlineData(11)]public void CachePlaybackDoesNotDisableCcdBetweenLiveFramesWithDifferentSubsteps(int TwiceInitialPosition){
+    [Theory,Trait("Category","Unit")][InlineData(10)][InlineData(11)]public void CachePlaybackDoesNotDisableCcdBetweenLiveFramesWithDifferentSubsteps(int TwiceInitialPosition){
         const int TickRate=256;
         var Root=ReferenceFrameId.Root;
         var Graph=new ReferenceFrameGraph(Root);
@@ -58,14 +58,14 @@ public sealed class PhysicsReferenceFrameSpec{
         Assert.Equal(2,Registry.Get(Source).MutableWorld.LastCompletedStep!.Value.Substeps);
         Assert.Equal(4,Registry.Get(Target).MutableWorld.LastCompletedStep!.Value.Substeps);
     }
-    [Fact]public void DomainUsesTheStableIdFromTheGeneratedEcsComponent(){
+    [Fact,Trait("Category","Unit")]public void DomainUsesTheStableIdFromTheGeneratedEcsComponent(){
         World World=new();
         var Explicit=World.Create(new PhysicsStableId{Value=201});
         var Fallback=World.Create(new PhysicsStableId{Value=0});
         Assert.Equal(201UL,PhysicsDomainRuntime.ResolveStableId(Explicit,World));
         Assert.Equal((ulong)Fallback.Id+1,PhysicsDomainRuntime.ResolveStableId(Fallback,World));
     }
-    [Fact]public void FrictionOnAMicroscopicSphereUsesRepresentableContactInverseMass(){
+    [Fact,Trait("Category","Unit")]public void FrictionOnAMicroscopicSphereUsesRepresentableContactInverseMass(){
         var Root=ReferenceFrameId.Root;
         var Graph=new ReferenceFrameGraph(Root);
         Graph.Add(Target,Root,FramePose.Identity);
@@ -91,7 +91,7 @@ public sealed class PhysicsReferenceFrameSpec{
             $"Tangential speed: {State.Velocity.Linear.U}");
         Assert.True(State.Velocity.Angular.F>0);
     }
-    [Theory][InlineData(false)][InlineData(true)]public void CrossFrameFrictionRetainsAngularMomentumBelowTheSpinQuantum(bool LargeBodyFirst){
+    [Theory,Trait("Category","Unit")][InlineData(false)][InlineData(true)]public void CrossFrameFrictionRetainsAngularMomentumBelowTheSpinQuantum(bool LargeBodyFirst){
         var Graph=new ReferenceFrameGraph(ReferenceFrameId.Root);
         ReferenceFrameId ShotFrame;
         if(LargeBodyFirst){
@@ -147,7 +147,7 @@ public sealed class PhysicsReferenceFrameSpec{
         var Tolerance=LogicalScalar.FromRatio(1,1000);
         Assert.True(ShotSpin>=ShotTorque-Tolerance&&ShotSpin<=ShotTorque+Tolerance);
     }
-    [Theory][InlineData(false,true,false)][InlineData(true,true,false)][InlineData(false,false,false)][InlineData(false,true,true)][InlineData(true,true,true)][InlineData(false,false,true)]public void CrossFrameSphereCcdUsesTheOffsetColliderArc(bool BallSecond,bool ExpectHit,bool FrameTurns){
+    [Theory,Trait("Category","Unit")][InlineData(false,true,false)][InlineData(true,true,false)][InlineData(false,false,false)][InlineData(false,true,true)][InlineData(true,true,true)][InlineData(false,false,true)]public void CrossFrameSphereCcdUsesTheOffsetColliderArc(bool BallSecond,bool ExpectHit,bool FrameTurns){
         var Graph=new ReferenceFrameGraph(ReferenceFrameId.Root);
         Graph.Add(Parent,ReferenceFrameId.Root,FramePose.Identity with{Position=new(1_000_000_000,0,0)});
         ReferenceFrameId BallFrame;
@@ -219,7 +219,7 @@ public sealed class PhysicsReferenceFrameSpec{
             Assert.True((After.Velocity.Linear+OtherVelocity).LengthSquared<LogicalScalar.FromRatio(1,100_000));
         }
     }
-    [Theory][InlineData(ColliderShape.Sphere,false)][InlineData(ColliderShape.Box,false)][InlineData(ColliderShape.StaticTriangleMesh,false)][InlineData(ColliderShape.Sphere,true)][InlineData(ColliderShape.Box,true)][InlineData(ColliderShape.StaticTriangleMesh,true)]public void OffsetSphereCcdHitsStaticShapesInAnotherFrame(ColliderShape Shape,bool FrameTurns){
+    [Theory,Trait("Category","Unit")][InlineData(ColliderShape.Sphere,false)][InlineData(ColliderShape.Box,false)][InlineData(ColliderShape.StaticTriangleMesh,false)][InlineData(ColliderShape.Sphere,true)][InlineData(ColliderShape.Box,true)][InlineData(ColliderShape.StaticTriangleMesh,true)]public void OffsetSphereCcdHitsStaticShapesInAnotherFrame(ColliderShape Shape,bool FrameTurns){
         var Graph=new ReferenceFrameGraph(ReferenceFrameId.Root);
         Graph.Add(Source,ReferenceFrameId.Root,FramePose.Identity);
         Graph.Add(Target,ReferenceFrameId.Root,FramePose.Identity);
@@ -261,7 +261,7 @@ public sealed class PhysicsReferenceFrameSpec{
         Assert.True(After.Velocity.Linear.R>0);
         Assert.NotEqual(Spin,After.Velocity.Angular);
     }
-    [Theory][InlineData(false)][InlineData(true)]public void GlancingCrossFrameCcdPreservesGiantBodyRecoilAndNormal(bool PlanetFirst){
+    [Theory,Trait("Category","Unit")][InlineData(false)][InlineData(true)]public void GlancingCrossFrameCcdPreservesGiantBodyRecoilAndNormal(bool PlanetFirst){
         var AtOrigin=GlancingImpact(PlanetFirst,0,Overflow:false);
         Assert.Equal(AtOrigin,GlancingImpact(PlanetFirst,1_000_000_000,Overflow:false));
         if(LogicalScalar.TryParseInvariant("9460730472580800",out var LightYear)){
@@ -372,7 +372,7 @@ public sealed class PhysicsReferenceFrameSpec{
         Assert.True(Sample.NormalImpulse>LogicalScalar.Zero);
         return(BallAfter,PlanetAfter,Sample.Seconds,Sample.NormalImpulse);
     }
-    [Theory][InlineData(6_371_000,100)][InlineData(695_700_000,100)][InlineData(6_371_000,1_000_000_000)]public void AStaticPlanetInAnotherFrameReflectsASmallSphere(long PlanetRadius,int DiameterDenominator){
+    [Theory,Trait("Category","Unit")][InlineData(6_371_000,100)][InlineData(695_700_000,100)][InlineData(6_371_000,1_000_000_000)]public void AStaticPlanetInAnotherFrameReflectsASmallSphere(long PlanetRadius,int DiameterDenominator){
         var Graph=new ReferenceFrameGraph(ReferenceFrameId.Root);
         Graph.Add(Parent,ReferenceFrameId.Root,FramePose.Identity with{Position=new(1_000_000_000,0,0)});
         Graph.Add(Source,Parent,FramePose.Identity);
@@ -398,7 +398,7 @@ public sealed class PhysicsReferenceFrameSpec{
         Assert.Equal(new Logical.Vector3(512,0,0),State.Velocity.Linear);
         Assert.Equal(new Logical.Vector3(Start,0,0),State.Position);
     }
-    [Theory][InlineData(0,false,false)][InlineData(1,false,false)][InlineData(2,false,false)][InlineData(3,false,false)][InlineData(2,true,false)][InlineData(3,true,false)][InlineData(0,false,true)][InlineData(2,true,true)][InlineData(3,false,true)][InlineData(3,true,true)]public void SphereSweepsASurfaceInAnotherFrame(int Motion,bool Round,bool Kinematic){
+    [Theory,Trait("Category","Unit")][InlineData(0,false,false)][InlineData(1,false,false)][InlineData(2,false,false)][InlineData(3,false,false)][InlineData(2,true,false)][InlineData(3,true,false)][InlineData(0,false,true)][InlineData(2,true,true)][InlineData(3,false,true)][InlineData(3,true,true)]public void SphereSweepsASurfaceInAnotherFrame(int Motion,bool Round,bool Kinematic){
         var Root=ReferenceFrameId.Root;
         var Graph=new ReferenceFrameGraph(Root);
         var Height=LogicalScalar.FromRatio(9,5);
@@ -513,7 +513,7 @@ public sealed class PhysicsReferenceFrameSpec{
         static void AssertNear(LogicalScalar Expected,LogicalScalar Actual,LogicalScalar Epsilon)=>
             Assert.True(Actual>=Expected-Epsilon&&Actual<=Expected+Epsilon,$"Expected {Expected}, actual {Actual}");
     }
-    [Theory][InlineData(false)][InlineData(true)]public void AcceleratingKinematicMeshSweepsAcrossASphere(bool Trigger){
+    [Theory,Trait("Category","Unit")][InlineData(false)][InlineData(true)]public void AcceleratingKinematicMeshSweepsAcrossASphere(bool Trigger){
         var Root=ReferenceFrameId.Root;
         var Graph=new ReferenceFrameGraph(Root);
         var EndPose=FramePose.Identity with{Position=new(LogicalScalar.FromRatio(-49,8),0,0)};
@@ -555,7 +555,7 @@ public sealed class PhysicsReferenceFrameSpec{
             Assert.Equal(LogicalScalar.Zero,State.Velocity.Linear.F);
         }
     }
-    [Theory][InlineData(false,1,false)][InlineData(false,4,false)][InlineData(true,1,false)][InlineData(true,4,false)][InlineData(false,1,true)][InlineData(true,1,true)]public void KinematicTargetPushesASphereAlongItsSweptPath(bool SeparateFrames,int Substeps,bool Turn){
+    [Theory,Trait("Category","Unit")][InlineData(false,1,false)][InlineData(false,4,false)][InlineData(true,1,false)][InlineData(true,4,false)][InlineData(false,1,true)][InlineData(true,1,true)]public void KinematicTargetPushesASphereAlongItsSweptPath(bool SeparateFrames,int Substeps,bool Turn){
         var Root=ReferenceFrameId.Root;
         var Graph=new ReferenceFrameGraph(Root);
         Graph.Add(Target,Root,FramePose.Identity);
@@ -634,7 +634,7 @@ public sealed class PhysicsReferenceFrameSpec{
         static void AssertNear(LogicalScalar Expected,LogicalScalar Actual,LogicalScalar Epsilon)=>
             Assert.True(Actual>=Expected-Epsilon&&Actual<=Expected+Epsilon,$"Expected {Expected}, actual {Actual}");
     }
-    [Theory][InlineData(true)][InlineData(false)]public void LocalKinematicTargetDetectsTheOffsetSphereArc(bool Hit){
+    [Theory,Trait("Category","Unit")][InlineData(true)][InlineData(false)]public void LocalKinematicTargetDetectsTheOffsetSphereArc(bool Hit){
         var World=new DeterministicPhysicsWorld();
         var Ball=new Entity(1,1);
         var Box=new Entity(2,1);
@@ -670,7 +670,7 @@ public sealed class PhysicsReferenceFrameSpec{
         Assert.Equal(Destination,BoxState.Position);
         Assert.Equal(default,BoxState.Velocity);
     }
-    [Theory][InlineData(1,false)][InlineData(4,false)][InlineData(1,true)][InlineData(4,true)]public void BallCanReturnToAPlaneAfterAnotherImpact(int Substeps,bool LocalSphere){
+    [Theory,Trait("Category","Unit")][InlineData(1,false)][InlineData(4,false)][InlineData(1,true)][InlineData(4,true)]public void BallCanReturnToAPlaneAfterAnotherImpact(int Substeps,bool LocalSphere){
         var Root=ReferenceFrameId.Root;
         var Graph=new ReferenceFrameGraph(Root);
         Graph.Add(Source,Root,FramePose.Identity);
@@ -738,7 +738,7 @@ public sealed class PhysicsReferenceFrameSpec{
                 null,new(X,0,0),LogicalQuaternion.Identity,default));
         }
     }
-    [Theory][InlineData(false)][InlineData(true)]public void SharedAcceleratingAncestorsDoNotHideAnImpact(bool Wide){
+    [Theory,Trait("Category","Unit")][InlineData(false)][InlineData(true)]public void SharedAcceleratingAncestorsDoNotHideAnImpact(bool Wide){
         var Root=ReferenceFrameId.Root;
         var Outer=ReferenceFrameId.Parse("00000000-0000-5000-8000-000000000101");
         var Shared=ReferenceFrameId.Parse("00000000-0000-5000-8000-000000000102");
@@ -781,7 +781,7 @@ public sealed class PhysicsReferenceFrameSpec{
             new(new Entity(Id,1),(ulong)Id,new Collider{Shape=ColliderShape.Sphere,Radius=1},null,
                 default,LogicalQuaternion.Identity,default);
     }
-    [Fact]public void RelativeAccelerationRetainsTheDifferenceBetweenTwoWideBranches(){
+    [Fact,Trait("Category","Unit")]public void RelativeAccelerationRetainsTheDifferenceBetweenTwoWideBranches(){
         var Root=ReferenceFrameId.Root;
         var TargetParent=ReferenceFrameId.Parse("00000000-0000-5000-8000-000000000005");
         var Graph=new ReferenceFrameGraph(Root);
@@ -803,7 +803,7 @@ public sealed class PhysicsReferenceFrameSpec{
             Graph.SetPose(Frame,Pose,default,new(new(Value,0,0),default));
         }
     }
-    [Fact]public void DistantSiblingFrames_PreservePositionAndMomentumInTheSameTick(){
+    [Fact,Trait("Category","Unit")]public void DistantSiblingFrames_PreservePositionAndMomentumInTheSameTick(){
         var Frames=CreateFrames(Logical.Vector3.One);
         var Fraction=LogicalScalar.FromRatio(1,1024);
         var Original=new PhysicsBodyState(new Entity(1,1),42,PhysicsMotionType.Dynamic,new(Fraction,2,3),
@@ -821,7 +821,7 @@ public sealed class PhysicsReferenceFrameSpec{
         Assert.True(Converted.TryExpressInFrame(Frames,Target,Source,out var Returned));
         Assert.Equal(Original,Returned);
     }
-    [Fact]public void SiblingTransferPreservesLocalPositionWhenParentPositionOverflows(){
+    [Fact,Trait("Category","Unit")]public void SiblingTransferPreservesLocalPositionWhenParentPositionOverflows(){
         var Graph=new ReferenceFrameGraph(ReferenceFrameId.Root);
         var Quarter=LogicalScalar.FromRatio(1,4);
         var NearLimit=LogicalScalar.MaxValue;
@@ -843,7 +843,7 @@ public sealed class PhysicsReferenceFrameSpec{
         Assert.True(TargetWorld.TryGetBodyState(Body.Entity,out var Stored));
         Assert.Equal(Moved,Stored);
     }
-    [Fact]public void ScaledAndMissingFrames_CannotExpressRigidBodyState(){
+    [Fact,Trait("Category","Unit")]public void ScaledAndMissingFrames_CannotExpressRigidBodyState(){
         var Frames=CreateFrames(new(2,1,1));
         var Body=new PhysicsBodyState(new Entity(1,1),42,PhysicsMotionType.Dynamic,default,
             new LogicalQuaternion(0,0,0,1-LogicalScalar.FromRatio(1,1L<<Math.Min(40,LogicalScalar.FractionalBits))),PhysicsVelocity.Zero,false,0);
@@ -852,7 +852,7 @@ public sealed class PhysicsReferenceFrameSpec{
         Assert.True(Body.TryExpressInFrame(Frames,Source,Source,out var Same));
         Assert.Equal(Body,Same);
     }
-    [Theory][InlineData(true)][InlineData(false)]public void MovingSiblingFramesPreserveRepresentablePositionAndVelocity(bool PositionOverflows){
+    [Theory,Trait("Category","Unit")][InlineData(true)][InlineData(false)]public void MovingSiblingFramesPreserveRepresentablePositionAndVelocity(bool PositionOverflows){
         var Root=ReferenceFrameId.Root;
         var Graph=new ReferenceFrameGraph(Root);
         Graph.Add(Source,Root,FramePose.Identity);
@@ -925,7 +925,7 @@ public sealed class PhysicsReferenceFrameSpec{
         Assert.True(TargetWorld.TryGetBodyState(Body.Entity,out var Stored));
         Assert.Equal(Moved,Stored);
     }
-    [Theory][InlineData(false)][InlineData(true)]public void RotatingSiblingFramesPreserveRepresentableRigidMotionBeyondParentBounds(bool RotateAllAxes){
+    [Theory,Trait("Category","Unit")][InlineData(false)][InlineData(true)]public void RotatingSiblingFramesPreserveRepresentableRigidMotionBeyondParentBounds(bool RotateAllAxes){
         var Quarter=LogicalScalar.FromRatio(1,4);
         var Half=2*Quarter;
         LogicalQuaternion Orientation;
@@ -971,7 +971,7 @@ public sealed class PhysicsReferenceFrameSpec{
             return Snapshot;
         }
     }
-    [Fact]public void Transfer_LeavesSourceIntactUntilCommandsAreApplied_AndContinuesInDestination(){
+    [Fact,Trait("Category","Unit")]public void Transfer_LeavesSourceIntactUntilCommandsAreApplied_AndContinuesInDestination(){
         var Frames=CreateFrames(Logical.Vector3.One);
         var SourceWorld=new DeterministicPhysicsWorld();
         var TargetWorld=new DeterministicPhysicsWorld();
@@ -1007,7 +1007,7 @@ public sealed class PhysicsReferenceFrameSpec{
         Assert.Equal(new Logical.Vector3(4,2,-3),Reset.Position);
         Assert.Equal(new Logical.Vector3(-4,0,0),Reset.Velocity.Linear);
     }
-    [Fact]public void Transfer_CanInsertRepresentableBoundsWhenTheTreeAreaOverflows(){
+    [Fact,Trait("Category","Unit")]public void Transfer_CanInsertRepresentableBoundsWhenTheTreeAreaOverflows(){
         var Graph=new ReferenceFrameGraph(ReferenceFrameId.Root);
         Graph.Add(Source,ReferenceFrameId.Root,FramePose.Identity);
         // 64 ビットでも位置は表現でき、木の面積だけが範囲を超える距離を選ぶ。
@@ -1038,7 +1038,7 @@ public sealed class PhysicsReferenceFrameSpec{
         Assert.Equal(PhysicsQueryStatus.Success,TargetWorld.Overlap(Query,PhysicsLayerMask.All,Hits).Status);
         Assert.Equal(Entity,Assert.Single(Hits).Entity);
     }
-    [Fact]public void AffineProjectionCanSubtractTheCameraBeforeNarrowingTheFrameTranslation(){
+    [Fact,Trait("Category","Unit")]public void AffineProjectionCanSubtractTheCameraBeforeNarrowingTheFrameTranslation(){
         var Root=ReferenceFrameId.Root;
         var Graph=new ReferenceFrameGraph(Root);
         var Eighth=LogicalScalar.FromRatio(1,8);
@@ -1064,7 +1064,7 @@ public sealed class PhysicsReferenceFrameSpec{
             Object,Source,Target,default,out var Rejected));
         Assert.Equal(default,Rejected);
     }
-    [Fact]public void RaycastReturnsSourceSpaceHitsFromARotatedSibling(){
+    [Fact,Trait("Category","Unit")]public void RaycastReturnsSourceSpaceHitsFromARotatedSibling(){
         var Frames=CreateFrames(Logical.Vector3.One);
         var TargetWorld=new DeterministicPhysicsWorld();
         var Box=PhysicsBodyDescription.CreateStaticBox(new Entity(1,1),default,Logical.Vector3.One);
@@ -1080,7 +1080,7 @@ public sealed class PhysicsReferenceFrameSpec{
             Ray.RaycastInFrame(ScaledFrames,Source,Target,TargetWorld,PhysicsLayerMask.All,Hits));
         Assert.Equal(2,Hits.Count);
     }
-    [Fact]public void RaycastAcrossFramesReturnsNearestFirstWithoutDuplicateOrPartialHits(){
+    [Fact,Trait("Category","Unit")]public void RaycastAcrossFramesReturnsNearestFirstWithoutDuplicateOrPartialHits(){
         var Frames=CreateFrames(Logical.Vector3.One);
         using var Registry=new PhysicsDomainRegistry(Frames.Contains);
         var Near=PhysicsBodyDescription.CreateStaticBox(new Entity(1,1),new(2,0,0),Logical.Vector3.One);
@@ -1100,7 +1100,7 @@ public sealed class PhysicsReferenceFrameSpec{
             Registry.RaycastAcrossFrames(Frames,Source,[Target,Missing],Ray,PhysicsLayerMask.All,Hits));
         Assert.Equal(Existing,Hits);
     }
-    [Fact]public void RaycastFindsASiblingColliderBeyondTheParentCoordinateLimit(){
+    [Fact,Trait("Category","Unit")]public void RaycastFindsASiblingColliderBeyondTheParentCoordinateLimit(){
         var Root=ReferenceFrameId.Root;
         var Graph=new ReferenceFrameGraph(Root);
         var Quarter=LogicalScalar.FromRatio(1,4);
@@ -1135,7 +1135,7 @@ public sealed class PhysicsReferenceFrameSpec{
         Assert.True(Graph.TryCommit(1,out var Frames,out var Error),Error.Message);
         return Frames;
     }
-    [Theory][InlineData(ColliderShape.Box,false,false)][InlineData(ColliderShape.Box,true,false)][InlineData(ColliderShape.Sphere,false,false)][InlineData(ColliderShape.Sphere,true,false)][InlineData(ColliderShape.StaticTriangleMesh,false,false)][InlineData(ColliderShape.StaticTriangleMesh,true,false)][InlineData(ColliderShape.Box,false,true)][InlineData(ColliderShape.Box,true,true)]public void SharedFloorInAnotherFrameSupportsIndependentIslands(ColliderShape Shape,bool FloorInRoot,bool Kinematic){
+    [Theory,Trait("Category","Unit")][InlineData(ColliderShape.Box,false,false)][InlineData(ColliderShape.Box,true,false)][InlineData(ColliderShape.Sphere,false,false)][InlineData(ColliderShape.Sphere,true,false)][InlineData(ColliderShape.StaticTriangleMesh,false,false)][InlineData(ColliderShape.StaticTriangleMesh,true,false)][InlineData(ColliderShape.Box,false,true)][InlineData(ColliderShape.Box,true,true)]public void SharedFloorInAnotherFrameSupportsIndependentIslands(ColliderShape Shape,bool FloorInRoot,bool Kinematic){
         Assert.Equal(Run(1),Run(2));
         (PhysicsBodyState First,PhysicsBodyState Second)Run(int Workers){
             var Root=ReferenceFrameId.Root;
@@ -1247,7 +1247,7 @@ public sealed class PhysicsReferenceFrameSpec{
             return(A,B);
         }
     }
-    [Fact]public void CrossFrameSolverReportCountsOnlyLocalConstraintsJoinedToItsIslands(){
+    [Fact,Trait("Category","Unit")]public void CrossFrameSolverReportCountsOnlyLocalConstraintsJoinedToItsIslands(){
         var Root=ReferenceFrameId.Root;
         var Graph=new ReferenceFrameGraph(Root);
         Graph.Add(Target,Root,FramePose.Identity);

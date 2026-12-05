@@ -4,7 +4,7 @@ using System.Xml.Linq;
 using Target=AIGameEngine.Authoring.SceneEditing;
 namespace AIGameEngine.Authoring.Tests;
 public sealed class ImpactFractureEditing{
-    [Fact]public void AddsTheComponentToTheExistingWallWithoutChangingItsSize(){
+    [Fact,Trait("Category","Unit")]public void AddsTheComponentToTheExistingWallWithoutChangingItsSize(){
         var Scene=new Document("Scenes/Impact.json","""{"root":{"id":"root","name":"Root","children":[]}}""","fixture");
         var(Added,Id)=Target.AddWall(Scene,Right:8,Forward:-4);
         Scene=Scene with{Text=Added};
@@ -31,7 +31,7 @@ public sealed class ImpactFractureEditing{
         Assert.Throws<InvalidDataException>(()=>Target.EditMembers(After,Id,[
             new(Target.ImpactFractureType,"BreakDepth",null,JsonValue.Create(1.5))]));
     }
-    [Fact]public void ImportedMeshGetsTheMatchingColliderWithoutChangingItsTransformOrMaterialReference(){
+    [Fact,Trait("Category","Unit")]public void ImportedMeshGetsTheMatchingColliderWithoutChangingItsTransformOrMaterialReference(){
         var Base=new Document("Scenes/Impact.json","""{"root":{"id":"root","children":[]}}""","fixture");
         var(Text,Id)=Target.AddImportedMesh(Base,"Solid","Assets/Imported/Solid.glb",false,10,2,-4);
         var Before=Base with{Text=Text};
@@ -51,7 +51,7 @@ public sealed class ImpactFractureEditing{
         var Different=Before with{Text=Target.SetCollisionMesh(Before,Id,"Assets/Box.glb")};
         Assert.Throws<InvalidOperationException>(()=>Target.AddImpactFracture(Different,Id));
     }
-    [Fact]public void EnablesTheProjectPluginOnceAndRetainsExistingPlugins(){
+    [Fact,Trait("Category","Integration")]public void EnablesTheProjectPluginOnceAndRetainsExistingPlugins(){
         var DirectoryName=Directory.CreateTempSubdirectory("aige-impact-project-").FullName;
         try{
             var PathName=Path.Combine(DirectoryName,"Fixture.csproj");

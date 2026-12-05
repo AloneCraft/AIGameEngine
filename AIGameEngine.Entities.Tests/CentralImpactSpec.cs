@@ -4,7 +4,7 @@ using PhysicsComponents=AIGameEngine.Runtime.Components.Physics;
 using Fixed192=AIGameEngine.Numerics.FixedScalar<AIGameEngine.Numerics.Q96_96>;
 namespace AIGameEngine.Entities.Tests;
 public sealed class CentralImpactSpec{
-    [Fact]public void ResidualMomentumCanDriveAContactBelowBothStoredSpeedQuanta(){
+    [Fact,Trait("Category","Unit")]public void ResidualMomentumCanDriveAContactBelowBothStoredSpeedQuanta(){
         const double Cruise=1L<<55;
         var FirstSpeed=new PhysicsComponents.Physics<float>.Velocity((float)Cruise,0,0);
         var SecondSpeed=new PhysicsComponents.Physics<double>.Velocity(Cruise,0,0);
@@ -25,7 +25,7 @@ public sealed class CentralImpactSpec{
             FloatingCoordinateEncoding<double>,FloatingCoordinateEncoding<double>,FloatingPointMath<double>>(
                 ref FirstSpeed,ref SecondSpeed,ref FirstRest,ref SecondRest,FirstBody,SecondBody,Contact,1,out _));
     }
-    [Fact]public void ResidualMomentumCanShowThatApparentlyClosingBodiesAreAlreadySeparating(){
+    [Fact,Trait("Category","Unit")]public void ResidualMomentumCanShowThatApparentlyClosingBodiesAreAlreadySeparating(){
         const float Cruise=1_073_741_824f;
         var FirstSpeed=new PhysicsComponents.Physics<float>.Velocity(Cruise,0,0);
         var SecondSpeed=new PhysicsComponents.Physics<double>.Velocity(Cruise-.25d,0,0);
@@ -41,7 +41,7 @@ public sealed class CentralImpactSpec{
         Assert.Equal(new PhysicsComponents.Physics<double>.LinearImpulseRemainder(-1,0,0),FirstRest);
         Assert.Equal(default,SecondRest);
     }
-    [Fact]public void MixedPrecisionContactAndResponsePreserveEqualAndOppositeMomentum(){
+    [Fact,Trait("Category","Unit")]public void MixedPrecisionContactAndResponsePreserveEqualAndOppositeMomentum(){
         var Radius=Fixed192.One/Fixed192.FromInt64(200);
         var EarthRadius=Fixed192.FromInt64(6_371_000);
         var HalfRadius=Radius/Fixed192.FromInt64(2);
@@ -63,7 +63,7 @@ public sealed class CentralImpactSpec{
         Assert.Equal(Impulse,(BallSpeed.R-Incoming)*BallMass+BallRest.R);
         Assert.True(Fixed192.Compare(BallSpeed.R,Fixed192.FromInt64(1_009))>0);
     }
-    [Fact]public void SecondVelocityOutOfRangeDoesNotCommitTheFirstSide(){
+    [Fact,Trait("Category","Unit")]public void SecondVelocityOutOfRangeDoesNotCommitTheFirstSide(){
         var FirstSpeed=new PhysicsComponents.Physics<double>.Velocity(float.MaxValue*2d,0,0);
         var SecondSpeed=new PhysicsComponents.Physics<float>.Velocity(float.MaxValue,0,0);
         var FirstRest=new PhysicsComponents.Physics<double>.LinearImpulseRemainder(0,.125,0);
@@ -80,7 +80,7 @@ public sealed class CentralImpactSpec{
         Assert.Equal(new PhysicsComponents.Physics<double>.LinearImpulseRemainder(0,-.125,0),SecondRest);
         Assert.Equal(0d,Impulse);
     }
-    [Fact]public void APlanetKeepsAReactionSmallerThanOneUlpOfItsExistingMomentum(){
+    [Fact,Trait("Category","Unit")]public void APlanetKeepsAReactionSmallerThanOneUlpOfItsExistingMomentum(){
         const double Planet=5.97e24;
         const double Ball=.0041;
         const double Speed=10;
@@ -99,7 +99,7 @@ public sealed class CentralImpactSpec{
         Assert.InRange((Impact.Second.Primary.R+Impact.Second.Residual.R)/Ball-CruiseSpeed,9.999999999,10.000000001);
         Assert.InRange(Impact.Impulse,.081999999999,.082000000001);
     }
-    [Fact]public void RepeatedImpulsesAccumulateBelowTheResolutionOfThePrimaryMomentum(){
+    [Fact,Trait("Category","Unit")]public void RepeatedImpulsesAccumulateBelowTheResolutionOfThePrimaryMomentum(){
         const double PlanetMass=5.97e24;
         const double Primary=1.25e29;
         var Planet=new Physics<double>.LinearMomentum(new(Primary,0,0),default);
@@ -114,7 +114,7 @@ public sealed class CentralImpactSpec{
         Assert.Equal(-32d,Planet.Residual.R);
         Assert.Equal(32d,Projectiles.Primary.R+Projectiles.Residual.R);
     }
-    [Fact]public void LargeMassesNeedNeitherTheProductNorTheInverseOfTheMasses(){
+    [Fact,Trait("Category","Unit")]public void LargeMassesNeedNeitherTheProductNorTheInverseOfTheMasses(){
         Assert.True(Physics<double>.TrySolveCentralImpact<FloatingPointMath<double>>(
             1e308,1e308,1,0,new(1,0,0),default,default,out var Impact));
         Assert.Equal(5e307,Impact.Impulse);
@@ -125,7 +125,7 @@ public sealed class CentralImpactSpec{
             1e308,1e308,2,0,new(1,0,0),default,Full,out var Failed));
         Assert.Equal(default,Failed);
     }
-    [Fact]public void OrdinaryFixedPointCollisionExchangesEqualAndOppositeMomentum(){
+    [Fact,Trait("Category","Unit")]public void OrdinaryFixedPointCollisionExchangesEqualAndOppositeMomentum(){
         var One=LogicalScalar.One;
         var Two=LogicalScalar.FromInt64(2);
         var Zero=LogicalScalar.Zero;

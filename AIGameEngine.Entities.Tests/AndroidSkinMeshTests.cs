@@ -5,7 +5,7 @@ using AIGameEngine.Runtime.Android;
 using AIGameEngine.Runtime.Portable;
 namespace AIGameEngine.Entities.Tests;
 public sealed class AndroidSkinMeshTests{
-    [Fact]public void PublishedPoseOwnsPaletteAndDeformsIndexedVertices(){
+    [Fact,Trait("Category","Unit")]public void PublishedPoseOwnsPaletteAndDeformsIndexedVertices(){
         var Base=AndroidIndexedMesh.Create([Vector3.Zero,Vector3.UnitX,Vector3.UnitY],
             [Vector3.UnitY,Vector3.UnitY,Vector3.UnitY],[0u,1u,2u]);
         ushort[]Joints=new ushort[24];
@@ -33,7 +33,7 @@ public sealed class AndroidSkinMeshTests{
         Assert.Same(Pose.Geometry,Pose.Geometry);
         Assert.Same(Next,Instance.Capture(Palette,3));
     }
-    [Fact]public void ShadowReceiverRefitUsesDeformedSurfaceAndKeepsOldSnapshot(){
+    [Fact,Trait("Category","Unit")]public void ShadowReceiverRefitUsesDeformedSurfaceAndKeepsOldSnapshot(){
         var Base=AndroidIndexedMesh.Create([Vector3.Zero,Vector3.UnitX,Vector3.UnitY],
             [Vector3.UnitZ,Vector3.UnitZ,Vector3.UnitZ],[0u,1u,2u]);
         float[]Weights=new float[24];

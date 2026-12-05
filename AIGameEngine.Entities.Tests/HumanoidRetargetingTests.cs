@@ -4,7 +4,7 @@ using AIGameEngine.Contracts;
 using AIGameEngine.Runtime.Animation;
 namespace AIGameEngine.Entities.Tests;
 public sealed class HumanoidRetargetingTests{
-    [Fact]public void MovesTheTargetEvenWhenNamesAndIntermediateJointsDiffer(){
+    [Fact,Trait("Category","Unit")]public void MovesTheTargetEvenWhenNamesAndIntermediateJointsDiffer(){
         var Turn=Quaternion.CreateFromAxisAngle(Vector3.UnitZ,MathF.PI/2);
         var Source=MakeRig("source",1f,Quaternion.Identity,Quaternion.CreateFromAxisAngle(Vector3.UnitX,.63f));
         var Target=MakeRig("target",2f,Quaternion.CreateFromAxisAngle(Vector3.UnitY,.92f),Quaternion.Identity);

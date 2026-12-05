@@ -3,7 +3,7 @@ using AIGameEngine.Engine.Content.Models;
 using AIGameEngine.Runtime.Animation;
 namespace AIGameEngine.Entities.Tests;
 public sealed class SkeletonSkinningTests{
-    [Fact]public void DifferentInverseBindsFollowTheSameAnimatedJoint(){
+    [Fact,Trait("Category","Unit")]public void DifferentInverseBindsFollowTheSameAnimatedJoint(){
         var Rig=new ModelSkeletonData("model",["hips","hand"],[-1,0],
             [new(new(0,2,0),Quaternion.Identity,Vector3.One),new(Vector3.UnitX,Quaternion.Identity,Vector3.One)],
             [0,0],Matrix4x4.Identity);

@@ -3,7 +3,7 @@ using AIGameEngine.Engine.Rendering;
 using AIGameEngine.Numerics;
 namespace AIGameEngine.Entities.Tests;
 public sealed class VirtualShadowMovementSpec{
-    [Fact]public void PlannerDistinguishesPagesWaitingForDepthFromUnallocatedPages(){
+    [Fact,Trait("Category","Unit")]public void PlannerDistinguishesPagesWaitingForDepthFromUnallocatedPages(){
         var Planner=new VirtualShadowMapPlanner();
         int Level=VirtualShadowMapPlanner.LevelCount-1;
         var Caster=new VirtualShadowBounds(1,new(90,0,90),new(110,3,110),true,true);
@@ -27,7 +27,7 @@ public sealed class VirtualShadowMovementSpec{
         Assert.Equal(4,Planner.Statistics.Ready);
         Assert.Equal(0,Planner.Statistics.Unavailable);
     }
-    [Fact]public void EarlierNewRequestCannotEvictAnAlreadyResidentRequestInTheSameFrame(){
+    [Fact,Trait("Category","Unit")]public void EarlierNewRequestCannotEvictAnAlreadyResidentRequestInTheSameFrame(){
         var Planner=new VirtualShadowMapPlanner();
         int Level=VirtualShadowMapPlanner.LevelCount-1;
         var Keep=new VirtualShadowPageKey(Level,1,0);
@@ -38,7 +38,7 @@ public sealed class VirtualShadowMovementSpec{
         Assert.Equal(1,Planner.Statistics.Reused);
         Assert.Equal(1,Planner.Statistics.Missing);
     }
-    [Fact]public void FinePagesRefreshOnTheLastSubMillimeterStep(){
+    [Fact,Trait("Category","Unit")]public void FinePagesRefreshOnTheLastSubMillimeterStep(){
         var Planner=new VirtualShadowMapPlanner();
         var Light=Vector3.UnitZ;
         var Center=new Vector3(1023.49f,2.1f,1026.46f);
@@ -61,7 +61,7 @@ public sealed class VirtualShadowMovementSpec{
         Plan(Stopped,Fine,Coarse);
         Assert.Empty(Planner.PagesToRender);
     }
-    [Fact]public void SlowCasterMovesItsShadowAndClearsItsOldPosition(){
+    [Fact,Trait("Category","Unit")]public void SlowCasterMovesItsShadowAndClearsItsOldPosition(){
         const float HalfWidth=.003f;
         var Window=new VirtualShadowPageWindow();
         var CentersInAtlas=new float[VirtualShadowPageWindow.Capacity];

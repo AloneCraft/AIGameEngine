@@ -2,7 +2,7 @@ using AIGameEngine.Numerics;
 using AIGameEngine.Runtime.Physics;
 namespace AIGameEngine.Entities.Tests;
 public sealed class PhysicsBroadphaseSpec{
-    [Fact]public void TreeStaysBalancedAndReturnsTheBruteForceMatchesInStableOrder(){
+    [Fact,Trait("Category","Unit")]public void TreeStaysBalancedAndReturnsTheBruteForceMatchesInStableOrder(){
         var Tree=new DeterministicAabbTree();
         var BoundsById=new SortedDictionary<ulong,PhysicsAabb>();
         for(ulong Id=1;Id<=256;Id++){

@@ -10,31 +10,31 @@ namespace AIGameEngine.Entities.Tests;
 /// </para>
 /// </summary>
 public sealed class EntityDestroySpec{
-    [Fact]public void CreatedEntityIsAlive(){
+    [Fact,Trait("Category","Unit")]public void CreatedEntityIsAlive(){
         World World=new();
         var Entity=World.Create(new Position{X=1f});
         Assert.True(World.IsAlive(Entity));
     }
-    [Fact]public void DestroyedEntityIsNoLongerAlive(){
+    [Fact,Trait("Category","Unit")]public void DestroyedEntityIsNoLongerAlive(){
         World World=new();
         var Entity=World.Create(new Position{X=1f});
         World.Destroy(Entity);
         Assert.False(World.IsAlive(Entity));
     }
-    [Fact]public void DestroyIsIdempotent(){
+    [Fact,Trait("Category","Unit")]public void DestroyIsIdempotent(){
         World World=new();
         var Entity=World.Create(new Position());
         World.Destroy(Entity);
         World.Destroy(Entity);
         Assert.False(World.IsAlive(Entity));
     }
-    [Fact]public void NeverSeenEntityIsNotAlive(){
+    [Fact,Trait("Category","Unit")]public void NeverSeenEntityIsNotAlive(){
         World World=new();
         Assert.False(World.IsAlive(new Entity(0)));
         Assert.False(World.IsAlive(new Entity(999)));
         Assert.False(World.IsAlive(new Entity(-1)));
     }
-    [Fact]public void DestroyedSlotIsReusedWithANewGeneration(){
+    [Fact,Trait("Category","Unit")]public void DestroyedSlotIsReusedWithANewGeneration(){
         World World=new();
         var First=World.Create(new Position{X=1f});
         World.Destroy(First);
@@ -44,7 +44,7 @@ public sealed class EntityDestroySpec{
         Assert.False(World.IsAlive(First));
         Assert.True(World.IsAlive(Second));
     }
-    [Fact]public void StaleGenerationCannotReadMoveOrDestroyTheReplacement(){
+    [Fact,Trait("Category","Unit")]public void StaleGenerationCannotReadMoveOrDestroyTheReplacement(){
         World World=new();
         State State=new(World){Enabled=true};
         var Stale=World.Create(new Position{X=1f});
@@ -58,14 +58,14 @@ public sealed class EntityDestroySpec{
         Assert.True(World.TryGetComponent(Current,out Position Position));
         Assert.Equal(2f,Position.X);
     }
-    [Fact]public void DefaultEntityIsNeverAlive(){
+    [Fact,Trait("Category","Unit")]public void DefaultEntityIsNeverAlive(){
         World World=new();
         var First=World.Create(new Position());
         Assert.False(World.IsAlive(default));
         Assert.True(World.IsAlive(First));
         Assert.NotEqual(0u,First.Generation);
     }
-    [Fact]public void SurvivingEntityKeepsItsIdentityAfterASwapBack(){
+    [Fact,Trait("Category","Unit")]public void SurvivingEntityKeepsItsIdentityAfterASwapBack(){
         // 末尾のEntityが消えた行へ座り直すが、Entity.Idは動かない。動くのはArchetype内の座席番号だけ。
         World World=new();
         var A=World.Create(new Position{X=1f});
@@ -78,7 +78,7 @@ public sealed class EntityDestroySpec{
         Assert.Equal(3f,World.Archetype0.GetPositionRefUnchecked(World.Archetype0.Count-1).X);
         Assert.Equal(2,World.Archetype0.Count);
     }
-    [Fact]public void DestroyingTheLastEntityDoesNotDisturbTheOthers(){
+    [Fact,Trait("Category","Unit")]public void DestroyingTheLastEntityDoesNotDisturbTheOthers(){
         World World=new();
         var A=World.Create(new Position{X=1f});
         var B=World.Create(new Position{X=2f});
@@ -87,7 +87,7 @@ public sealed class EntityDestroySpec{
         Assert.Equal(1,World.Archetype0.Count);
         Assert.Equal(1f,World.Archetype0.GetPositionRefUnchecked(0).X);
     }
-    [Fact]public void DeferredDestroyIsAppliedAtThePlaybackBarrier(){
+    [Fact,Trait("Category","Unit")]public void DeferredDestroyIsAppliedAtThePlaybackBarrier(){
         World World=new();
         State State=new(World){Enabled=true};
         var Entity=World.Create(new Position());
@@ -96,7 +96,7 @@ public sealed class EntityDestroySpec{
         World.PlaybackStructuralChanges(ref State);
         Assert.False(World.IsAlive(Entity));
     }
-    [Fact]public void DeferredDestroyQueueIsDrained(){
+    [Fact,Trait("Category","Unit")]public void DeferredDestroyQueueIsDrained(){
         World World=new();
         State State=new(World){Enabled=true};
         var Entity=World.Create(new Position());
@@ -105,7 +105,7 @@ public sealed class EntityDestroySpec{
         World.PlaybackStructuralChanges(ref State);
         Assert.False(World.IsAlive(Entity));
     }
-    [Fact]public void MoveThenDestroyInTheSameFrame_LeavesTheEntityDestroyed(){
+    [Fact,Trait("Category","Unit")]public void MoveThenDestroyInTheSameFrame_LeavesTheEntityDestroyed(){
         // プレイバックはMoveを先に、Destroyを後に適用する。逆順だと、破棄後の墓石行へ移動を
         // 適用して生き返らせてしまう。
         World World=new();
@@ -117,7 +117,7 @@ public sealed class EntityDestroySpec{
         Assert.False(World.IsAlive(Entity));
         Assert.Equal(0,World.Archetype1.Count);
     }
-    [Fact]public void MoveAppliedToAnAlreadyDestroyedEntityIsIgnored(){
+    [Fact,Trait("Category","Unit")]public void MoveAppliedToAnAlreadyDestroyedEntityIsIgnored(){
         World World=new();
         State State=new(World){Enabled=true};
         var Entity=World.Create(new Position{X=1f});

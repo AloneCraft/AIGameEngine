@@ -2,7 +2,7 @@ using AIGameEngine.Numerics;
 using Xunit;
 namespace AIGameEngine.Entities.Tests;
 public sealed class CoordinateConversionSpec{
-    [Fact]public void SinglePositionsWidenExactlyIncludingSubnormals(){
+    [Fact,Trait("Category","Unit")]public void SinglePositionsWidenExactlyIncludingSubnormals(){
         var Source=new Space<float>.Position(1.25f,-3.5f,float.Epsilon);
         var Status=Space<float>.ConvertPosition<double,FloatingCoordinateEncoding<float>,FloatingCoordinateEncoding<double>>(Source,out var Result);
         Assert.Equal(CoordinateConversionStatus.Exact,Status);
@@ -10,7 +10,7 @@ public sealed class CoordinateConversionSpec{
         Assert.Equal((double)Source.U,Result.U);
         Assert.Equal((double)Source.F,Result.F);
     }
-    [Fact]public void NarrowingUsesNearestEvenAndReportsLostPrecision(){
+    [Fact,Trait("Category","Unit")]public void NarrowingUsesNearestEvenAndReportsLostPrecision(){
         var Source=new Space<double>.Vector3(16_777_217d,16_777_219d,-double.Epsilon);
         var Status=Space<double>.ConvertVector<float,FloatingCoordinateEncoding<double>,FloatingCoordinateEncoding<float>>(Source,out var Result);
         Assert.Equal(CoordinateConversionStatus.Rounded,Status);
@@ -18,7 +18,7 @@ public sealed class CoordinateConversionSpec{
         Assert.Equal(16_777_220f,Result.U);
         Assert.Equal(0f,Result.F);
     }
-    [Fact]public void AFailedAxisLeavesNoPartiallyConvertedPosition(){
+    [Fact,Trait("Category","Unit")]public void AFailedAxisLeavesNoPartiallyConvertedPosition(){
         var Status=Space<double>.ConvertPosition<float,FloatingCoordinateEncoding<double>,FloatingCoordinateEncoding<float>>(
             new(1,double.MaxValue,3),out var Result);
         Assert.Equal(CoordinateConversionStatus.OutOfRange,Status);
@@ -28,7 +28,7 @@ public sealed class CoordinateConversionSpec{
         Assert.Equal(CoordinateConversionStatus.NonFinite,Status);
         Assert.Equal(default,Result);
     }
-    [Fact]public void FixedPointConversionDistinguishesExactAndRoundedValues(){
+    [Fact,Trait("Category","Unit")]public void FixedPointConversionDistinguishesExactAndRoundedValues(){
         var Tiny=Math.ScaleB(1,-LogicalScalar.FractionalBits-1);
         var Status=Space<double>.ConvertPosition<LogicalScalar,FloatingCoordinateEncoding<double>,ProfileCoordinateEncoding>(
             new(1.25,-2.5,Tiny),out var Fixed);
@@ -39,7 +39,7 @@ public sealed class CoordinateConversionSpec{
         Assert.Equal(1.25,Result.R);
         Assert.Equal(-2.5,Result.U);
     }
-    [Fact]public void FixedValuesAreComparedBeforeAnyIntermediateFloatingPointRounding(){
+    [Fact,Trait("Category","Unit")]public void FixedValuesAreComparedBeforeAnyIntermediateFloatingPointRounding(){
         var Fine=LogicalScalar.FromSingle(MathF.ScaleB(1f,-LogicalScalar.FractionalBits));
         var Source=new Space<LogicalScalar>.Position(LogicalScalar.One,Fine,LogicalScalar.One+Fine);
         var Status=Space<LogicalScalar>.ConvertPosition<double,ProfileCoordinateEncoding,FloatingCoordinateEncoding<double>>(Source,out var Result);
@@ -54,7 +54,7 @@ public sealed class CoordinateConversionSpec{
         Assert.Equal(Math.ScaleB(1,-LogicalScalar.FractionalBits),Result.U);
         Assert.Equal(1+Result.U,Result.F);
     }
-    [Fact]public void TransformRoundTripPreservesAllComponentsIncludingNonUniformScale(){
+    [Fact,Trait("Category","Unit")]public void TransformRoundTripPreservesAllComponentsIncludingNonUniformScale(){
         var Source=new Space<float>.Transform(new(-2.5f,0.25f,3),new(0.5f,-0.5f,0.5f,-0.5f),new(-2,4,0));
         var Status=Space<float>.ConvertTransform<LogicalScalar,FloatingCoordinateEncoding<float>,ProfileCoordinateEncoding>(Source,out var Fixed);
         Assert.Equal(CoordinateConversionStatus.Exact,Status);
@@ -62,7 +62,7 @@ public sealed class CoordinateConversionSpec{
         Assert.Equal(CoordinateConversionStatus.Exact,Status);
         Assert.Equal(Source,Result);
     }
-    [Fact]public void LateComponentFailureDiscardsTheEntireTransform(){
+    [Fact,Trait("Category","Unit")]public void LateComponentFailureDiscardsTheEntireTransform(){
         var Source=new Space<double>.Transform(new(1,2,3),new(0,0,0,double.BitIncrement(1)),new(2,-3,4));
         var Status=Space<double>.ConvertTransform<float,FloatingCoordinateEncoding<double>,FloatingCoordinateEncoding<float>>(Source,out var Result);
         Assert.Equal(CoordinateConversionStatus.Rounded,Status);
@@ -77,7 +77,7 @@ public sealed class CoordinateConversionSpec{
         Assert.Equal(CoordinateConversionStatus.NonFinite,Status);
         Assert.Equal(default,Result);
     }
-    [Fact]public void RayAndBoundsUseTheSameRoundingContractForEachEndpoint(){
+    [Fact,Trait("Category","Unit")]public void RayAndBoundsUseTheSameRoundingContractForEachEndpoint(){
         var Ray=new Space<double>.Ray(new(2,3,-1),new(0.125,16_777_217d,0));
         var Status=Space<double>.ConvertRay<float,FloatingCoordinateEncoding<double>,FloatingCoordinateEncoding<float>>(Ray,out var ConvertedRay);
         Assert.Equal(CoordinateConversionStatus.Rounded,Status);

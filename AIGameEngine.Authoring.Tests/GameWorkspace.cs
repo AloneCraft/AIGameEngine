@@ -5,7 +5,7 @@ namespace AIGameEngine.Authoring.Tests;
 public sealed class GameWorkspace{
     private const string Game="Clip Game";
     private const string SourceId="0123456789abcdef01234567";
-    [Fact]public async Task ReplacementRetainsRegistrationAcrossReopenAndRejectsConflicts(){
+    [Fact,Trait("Category","Integration")]public async Task ReplacementRetainsRegistrationAcrossReopenAndRejectsConflicts(){
         var Root=Directory.CreateTempSubdirectory("aige-replace-").FullName;
         try{
             var Project=Directory.CreateDirectory(Path.Combine(Root,Game)).FullName;
@@ -35,7 +35,7 @@ public sealed class GameWorkspace{
             Assert.Equal(2,Workspace.ImportedAssets(Game).Length);
         }finally{Directory.Delete(Root,true);}
     }
-    [Theory][InlineData("Shared",true)][InlineData(null,true)][InlineData(null,false)]public async Task ReorderedMeshesProtectPlacedReferences(string?MeshName,bool NamedNodes){
+    [Theory,Trait("Category","Integration")][InlineData("Shared",true)][InlineData(null,true)][InlineData(null,false)]public async Task ReorderedMeshesProtectPlacedReferences(string?MeshName,bool NamedNodes){
         var Root=Directory.CreateTempSubdirectory("aige-mesh-order-").FullName;
         try{
             var GameRoot=Directory.CreateDirectory(Path.Combine(Root,Game)).FullName;
@@ -84,7 +84,7 @@ public sealed class GameWorkspace{
             Assert.NotEqual(Before["Crate"],Remaining["Marker"]);
         }finally{Directory.Delete(Root,true);}
     }
-    [Fact,Trait("Category","Unit")]public async Task ImportAudioKeepsReferenceAndLastValidData(){
+    [Fact,Trait("Category","Integration")]public async Task ImportAudioKeepsReferenceAndLastValidData(){
         var Root=Directory.CreateTempSubdirectory("aige-audio-").FullName;
         try{
             var GameRoot=Directory.CreateDirectory(Path.Combine(Root,Game)).FullName;
@@ -121,7 +121,7 @@ public sealed class GameWorkspace{
         Wave.Write("data"u8);Wave.Write(Frames*2);Wave.Write(new byte[Frames*2]);
         return Buffer.ToArray();
     }
-    [Fact,Trait("Category","Unit")]public void LaunchProfilesForGenerationAndUpgrade(){
+    [Fact,Trait("Category","Integration")]public void LaunchProfilesForGenerationAndUpgrade(){
         var Root=Directory.CreateTempSubdirectory("aige-launch-").FullName;
         try{
             const string Name="Sample Game";
@@ -157,7 +157,7 @@ public sealed class GameWorkspace{
             Assert.Equal(Custom,File.ReadAllText(VisualStudio));
         }finally{Directory.Delete(Root,true);}
     }
-    [Fact,Trait("Category","Unit")]public void AnimationClipChoices(){
+    [Fact,Trait("Category","Integration")]public void AnimationClipChoices(){
         var Games=Directory.CreateDirectory(Path.Combine(Path.GetTempPath(),"aige-clips-"+Guid.NewGuid().ToString("N"))).FullName;
         try{
             var Workspace=new Target(ComponentForms.RepositoryRoot(),Games,null);

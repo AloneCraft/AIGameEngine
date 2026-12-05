@@ -2,7 +2,7 @@ using AIGameEngine.Contracts;
 using AIGameEngine.Runtime.Physics;
 namespace AIGameEngine.Entities.Tests;
 public sealed class PhysicsWorldDistanceJointsSpec{
-    [Fact]public void FixedAnchorAffectsNormalPhysicsTicksAndResetClearsRegistration(){
+    [Fact,Trait("Category","Unit")]public void FixedAnchorAffectsNormalPhysicsTicksAndResetClearsRegistration(){
         var Frame=ReferenceFrameId.Root;
         using var Registry=new PhysicsDomainRegistry(_=>true);
         Registry.SetFrame(Frame);
@@ -37,7 +37,7 @@ public sealed class PhysicsWorldDistanceJointsSpec{
             Registry.Step(Tick,1,true);
         }
     }
-    [Fact]public void MissingEndpointDoesNotApplyOtherJointsInTheBatch(){
+    [Fact,Trait("Category","Unit")]public void MissingEndpointDoesNotApplyOtherJointsInTheBatch(){
         var World=new DeterministicPhysicsWorld();
         var Fixed=new Entity(1,1);
         var Moving=new Entity(2,1);
@@ -52,7 +52,7 @@ public sealed class PhysicsWorldDistanceJointsSpec{
         Assert.True(World.TryGetBodyState(Moving,out var State));
         Assert.Equal(default,State.Velocity.Linear);
     }
-    [Fact]public void RestoredJointResolvesThePersistentTargetWithDifferentEntityHandles(){
+    [Fact,Trait("Category","Unit")]public void RestoredJointResolvesThePersistentTargetWithDifferentEntityHandles(){
         var Cell=WorldCellId.Parse("10000000-0000-5000-8000-000000000001");
         var OwnerId=PersistentEntityId.Parse("10000000-0000-5000-8000-000000000002");
         var AnchorId=PersistentEntityId.Parse("10000000-0000-5000-8000-000000000003");
@@ -97,7 +97,7 @@ public sealed class PhysicsWorldDistanceJointsSpec{
         Assert.Equal(1,Registry.GetSceneDistanceJointFailureCount(Frame));
         Assert.Null(Registry.GetLastDistanceJointSolve(Frame));
     }
-    [Fact]public void SceneJsonResolvesItsOwnAnchorAcrossImmediateAndDeferredInstances(){
+    [Fact,Trait("Category","Unit")]public void SceneJsonResolvesItsOwnAnchorAcrossImmediateAndDeferredInstances(){
         var State=new State(new World());
         ref var World=ref State.World;
         var A=DistanceJointSceneFixture.Instantiate(ref World);

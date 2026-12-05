@@ -2,7 +2,7 @@ using System.Numerics;
 using AIGameEngine.Engine.Core.Geometry;
 namespace AIGameEngine.Entities.Tests;
 public sealed class MetaballMesherSpec{
-    [Theory][InlineData(0.4f,1)][InlineData(1.3f,2)]public void TheSurfaceIsClosedAndCombinesAccordingToEmitterSeparation(float Distance,int ExpectedParts){
+    [Theory,Trait("Category","Unit")][InlineData(0.4f,1)][InlineData(1.3f,2)]public void TheSurfaceIsClosedAndCombinesAccordingToEmitterSeparation(float Distance,int ExpectedParts){
         var Mesh=MetaballMesher.Build([new(new(-Distance,0,0),1,1),new(new(Distance,0,0),1,1)],.3f,32);
         Assert.NotEmpty(Mesh.Indices);
         var Adjacent=new List<int>[Mesh.Positions.Length];
@@ -40,7 +40,7 @@ public sealed class MetaballMesherSpec{
             Edges[Key]=Edges.GetValueOrDefault(Key)+1;
         }
     }
-    [Fact]public void ThresholdAboveThePeakAndEmptyInputProduceNoSurface(){
+    [Fact,Trait("Category","Unit")]public void ThresholdAboveThePeakAndEmptyInputProduceNoSurface(){
         Assert.Empty(MetaballMesher.Build([new(Vector3.Zero,1,1)],2,24).Indices);
         Assert.Empty(MetaballMesher.Build([],0.5f,24).Indices);
     }

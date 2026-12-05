@@ -5,7 +5,7 @@ using System.Text.Json.Nodes;
 using AIGameEngine.Contracts;
 namespace AIGameEngine.Authoring.Tests;
 public sealed class VrmExportSpec{
-    [Fact]public async Task ExportsWholeAvatarAndReexportsItsRegisteredSnapshot(){
+    [Fact,Trait("Category","Integration")]public async Task ExportsWholeAvatarAndReexportsItsRegisteredSnapshot(){
         var Root=Directory.CreateTempSubdirectory("aige-vrm-").FullName;
         try{
             var Workspace=new AIGameEngine.Authoring.GameWorkspace(ComponentForms.RepositoryRoot(),Root,null);
@@ -37,7 +37,7 @@ public sealed class VrmExportSpec{
             Assert.True(JsonNode.DeepEquals(Gltf,ReadGlbJson(Reexport)));
         }finally{Directory.Delete(Root,true);}
     }
-    [Theory][InlineData(false)][InlineData(true)]public void SpreadsTheArmsOfAnAPoseOnlyInTheExport(bool MatrixArm){
+    [Theory,Trait("Category","Integration")][InlineData(false)][InlineData(true)]public void SpreadsTheArmsOfAnAPoseOnlyInTheExport(bool MatrixArm){
         var Root=Directory.CreateTempSubdirectory("aige-vrm-spread-").FullName;
         try{
             var Input=Path.Combine(Root,"start.gltf");
@@ -78,7 +78,7 @@ public sealed class VrmExportSpec{
             Assert.Equal(Json,File.ReadAllText(Input));
         }finally{Directory.Delete(Root,true);}
     }
-    [Fact]public void RejectsACrossedArmBeforeWriting(){
+    [Fact,Trait("Category","Integration")]public void RejectsACrossedArmBeforeWriting(){
         var Root=Directory.CreateTempSubdirectory("aige-vrm-pose-").FullName;
         try{
             var Input=Path.Combine(Root,"a-pose.gltf");
@@ -92,7 +92,7 @@ public sealed class VrmExportSpec{
             Assert.False(File.Exists(Output));
         }finally{Directory.Delete(Root,true);}
     }
-    [Theory][InlineData(false)][InlineData(true)]public async Task UnityAvatarUsesDeclaredNamesDuringReimportAndVrmExport(bool SeparateClothingSkin){
+    [Theory,Trait("Category","Integration")][InlineData(false)][InlineData(true)]public async Task UnityAvatarUsesDeclaredNamesDuringReimportAndVrmExport(bool SeparateClothingSkin){
         var Root=Directory.CreateTempSubdirectory("aige-unity-avatar-").FullName;
         try{
             var Workspace=new AIGameEngine.Authoring.GameWorkspace(ComponentForms.RepositoryRoot(),Root,null);

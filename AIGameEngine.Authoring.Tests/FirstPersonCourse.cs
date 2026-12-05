@@ -4,7 +4,7 @@ namespace AIGameEngine.Authoring.Tests;
 public sealed class CourseStorageCollection{}
 [Collection("Course storage")]
 public sealed class FirstPersonCourse{
-    [Fact]public void HierarchicalPartsAllocateFreshChildIdsAndValidateNestedReferences(){
+    [Fact,Trait("Category","Unit")]public void HierarchicalPartsAllocateFreshChildIdsAndValidateNestedReferences(){
         var Scene=new Document("Scenes/Level.json","""{"root":{"id":"root","name":"Level","children":[]}}""","r0");
         var Part=new Document("Parts/Course.part.json",
             """{"version":2,"name":"Course","components":[],"children":[{"name":"Checkpoint","components":[{"type":"Test.Marker","members":{"Number":1}}]}]}""","r0");
@@ -20,7 +20,7 @@ public sealed class FirstPersonCourse{
         Assert.Throws<InvalidDataException>(()=>global::AIGameEngine.Authoring.SceneEditing.PlacePart(Scene,
             Part with{Text=Part.Text.Replace("Test.Marker","AIGameEngine.Entities.Transform",StringComparison.Ordinal)}));
     }
-    [Fact]public void CapturedPartsRemapReferencesBetweenTheirOwnChildren(){
+    [Fact,Trait("Category","Unit")]public void CapturedPartsRemapReferencesBetweenTheirOwnChildren(){
         var Scene=new Document("Scenes/Room.json","""
             {"root":{"id":"root","name":"Room","children":[{"id":"group","name":"Puzzle","components":[],"children":[
                 {"id":"switch","name":"Switch","components":[{"type":"Test.Switch","members":{"TargetNodeId":"door"}}]},
@@ -43,7 +43,7 @@ public sealed class FirstPersonCourse{
             Assert.Equal(Door.Id,(string?)global::AIGameEngine.Authoring.SceneEditing.Inspect(Level,Switch.Id)["components"]![0]!["members"]!["TargetNodeId"]);
         }
     }
-    [Theory][InlineData(1,2)][InlineData(2,1)]public void OverlappingCheckpointsAcceptBothOrdersAndIgnoreReentry(int First,int Second){
+    [Theory,Trait("Category","Unit")][InlineData(1,2)][InlineData(2,1)]public void OverlappingCheckpointsAcceptBothOrdersAndIgnoreReentry(int First,int Second){
         var Course=new CheckpointCourse{RequiredCount=2};
         var Center=Logical.Vector3.Zero;
         var Extents=Logical.Vector3.One;
@@ -59,7 +59,7 @@ public sealed class FirstPersonCourse{
         Assert.False(Course.TryCollect(Second,Center,Center,Extents));
         Assert.Equal(2,Course.Count);
     }
-    [Fact]public void SaveImmediatelyAfterPickupThenLoadNewLoad(){
+    [Fact,Trait("Category","Integration")]public void SaveImmediatelyAfterPickupThenLoadNewLoad(){
         const string Setting="CGE_GAME_SAVE_DIRECTORY";
         var Previous=Environment.GetEnvironmentVariable(Setting);
         var Root=Path.Combine(AppContext.BaseDirectory,"course-progress-"+Guid.NewGuid().ToString("N"));

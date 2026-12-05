@@ -12,7 +12,7 @@ public partial struct MenuInputProbe{
     [Keys(Key.F7)]public Button Confirm;
 }
 public sealed class InputContextSpec{
-    [Fact]public void BindingSettingsRestoreTheAssignedKeyAndKeepThePreviousMapAfterFailure(){
+    [Fact,Trait("Category","Unit")]public void BindingSettingsRestoreTheAssignedKeyAndKeepThePreviousMapAfterFailure(){
         var Default=GeneratedInputActions.CreateServer();
         var Original=GameplayInputProbe.CreateContext();
         var Action=Assert.Single(Original.Bindings);
@@ -41,7 +41,7 @@ public sealed class InputContextSpec{
         Fresh.ProcessEvents([Press with{Timestamp=new(2),Control=Action.Control}]);
         Assert.Equal(Action.ActionId,Assert.Single(Fresh.CurrentFrame).ActionId);
     }
-    [Fact]public void WorldContextTakesPriorityAndReturnsToGeneratedDefaultsWhenRemoved(){
+    [Fact,Trait("Category","Unit")]public void WorldContextTakesPriorityAndReturnsToGeneratedDefaultsWhenRemoved(){
         var Server=GeneratedInputActions.CreateServer();
         var Gameplay=GameplayInputProbe.CreateContext();
         var Menu=MenuInputProbe.CreateContext();
