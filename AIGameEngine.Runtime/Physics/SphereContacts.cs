@@ -308,7 +308,14 @@ public static partial class Physics<T>where T:unmanaged{
         return TMath.TryCreateFromBinaryParts(Quotient.ToInt64(),Exponent-Shift,out Result);
     }
     private static class FixedComparison<TMath>where TMath:struct,IScalarMath<T>{
-        internal static readonly T Quantum=TMath.TryCreateFixedInteger(WideFixedInteger.One,out var Unit)?Unit:default;
+        internal static readonly T Quantum=刻み();
+        private static T 刻み(){
+            if(TMath.TryCreateFixedInteger(WideFixedInteger.One,out var Unit)){
+                return Unit;
+            }else{
+                return default;
+            }
+        }
     }
     private static bool NeedsWideComparison<TMath>(T Distance,T Gap,T Small)where TMath:struct,IScalarMath<T>{
         if(TMath.FixedFractionBits<0){return false;}

@@ -52,13 +52,24 @@ internal static class AndroidFilmicCurve{
     }
     private static float Channel(float Linear)=>Evaluate(Math.Clamp(MathF.Log10(MathF.Max(Linear,1e-6f)),-6,3));
     private static byte ToSrgbByte(float Linear){
-        var Srgb=Linear<=.0031308f?12.92f*Linear:1.055f*MathF.Pow(Linear,1f/2.4f)-.055f;
+        float Srgb;
+        if(Linear<=.0031308f){
+            Srgb=12.92f*Linear;
+        }else{
+            Srgb=1.055f*MathF.Pow(Linear,1f/2.4f)-.055f;
+        }
         return(byte)MathF.Round(255*Srgb);
     }
     private static float Evaluate(float Log){
         var Straight=Slope*(Log+StraightMatch);
-        var Toe=Log<ToeMatch?2*ToeScale/(1+MathF.Exp((-2*Slope/ToeScale)*(Log-ToeMatch))):Straight;
-        var Shoulder=Log>ShoulderMatch?1.04f-2*ShoulderScale/(1+MathF.Exp((2*Slope/ShoulderScale)*(Log-ShoulderMatch))):Straight;
+        var Toe=Straight;
+        if(Log<ToeMatch){
+            Toe=2*ToeScale/(1+MathF.Exp((-2*Slope/ToeScale)*(Log-ToeMatch)));
+        }
+        var Shoulder=Straight;
+        if(Log>ShoulderMatch){
+            Shoulder=1.04f-2*ShoulderScale/(1+MathF.Exp((2*Slope/ShoulderScale)*(Log-ShoulderMatch)));
+        }
         var T=1-Math.Clamp((Log-ToeMatch)/(ShoulderMatch-ToeMatch),0,1);
         return Toe+(Shoulder-Toe)*(3-2*T)*T*T;
     }

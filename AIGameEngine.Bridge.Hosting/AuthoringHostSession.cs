@@ -81,9 +81,15 @@ public static class AuthoringHostSession{
         return null;
     }
     private static AuthoringHostProgress CompleteProgress(AuthoringHostRequest Request,AuthoringHostProgress?Previous){
+        ulong 次の番号;
+        if(Previous is null){
+            次の番号=1;
+        }else{
+            次の番号=Previous.Sequence+1;
+        }
         return new(){
         RequestId=Request.RequestId,
-        Sequence=Previous is null?1:Previous.Sequence+1,
+        Sequence=次の番号,
         Fraction=1f,
         Phase="Completed",
     };

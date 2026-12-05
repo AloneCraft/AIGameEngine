@@ -95,7 +95,11 @@ internal sealed unsafe class StageAtmosphere:IDisposable{
     internal StageAtmosphere(GraphicsDevice Device,string StageArtifactPath,uint FrameCount){
         this.Device=Device;
         // WARP は CPU で描画する。CPU で使えるフレーム時間を保つため、パノラマ解像度とサンプル数を下げる（M0110）。GPU では高い方を使う。
-        (this.CloudPanoramaWidth,this.CloudPanoramaHeight,this.CloudViewSamples)=Device.IsWarp?(1024,256,24):(2048,512,48);
+        if(Device.IsWarp){
+            (this.CloudPanoramaWidth,this.CloudPanoramaHeight,this.CloudViewSamples)=(1024,256,24);
+        }else{
+            (this.CloudPanoramaWidth,this.CloudPanoramaHeight,this.CloudViewSamples)=(2048,512,48);
+        }
         this.FrameCount=FrameCount;
         this.ArtifactPath=Path.Combine(Path.GetDirectoryName(Path.GetFullPath(StageArtifactPath))??string.Empty,ArtifactFileName);
         this.ShBuffer=this.CreateBuffer(ShCoefficientCount*16,D3D12_RESOURCE_FLAG_ALLOW_UNORDERED_ACCESS,ShaderResourceState,"creating the sky light SH buffer");

@@ -96,7 +96,10 @@ public sealed class CharacterMotor{
         this.Settings=Settings;
         var Radius=Settings.CapsuleRadius;
         var SegmentHalf=Settings.CapsuleHalfHeight-Radius;
-        this.Capsule=new Collider{Shape=ColliderShape.Capsule,Radius=Radius,HalfHeight=SegmentHalf<LogicalScalar.Zero?LogicalScalar.Zero:SegmentHalf};
+        if(SegmentHalf<LogicalScalar.Zero){
+            SegmentHalf=LogicalScalar.Zero;
+        }
+        this.Capsule=new Collider{Shape=ColliderShape.Capsule,Radius=Radius,HalfHeight=SegmentHalf};
         LogicalMath.TrySinCos(Settings.MaxSlopeDegrees*DegreesToRadians,out _,out this.WalkableCos);
     }
     private void UpdateVelocity(ref CharacterMotionState State,Logical.Vector3 Direction,LogicalScalar InputAmount,LogicalScalar DeltaSeconds){
@@ -427,8 +430,12 @@ public sealed class CharacterMotor{
         var ContactStarted=CharacterPhysicsProfile.StartPhysicsDetail();
         try {
 #endif
+            LogicalScalar?歩ける傾き=null;
+            if(SupportOnly){
+                歩ける傾き=this.WalkableCos;
+            }
             this.World.CollectContacts(this.Capsule,Position,LogicalQuaternion.Identity,this.Settings.CollidesWith,this.Contacts,
-                SupportOnly?this.WalkableCos:null);
+                歩ける傾き);
 #if ANDROID || CGE_BROWSER_ECS_PROFILING
         }
         finally {

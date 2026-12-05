@@ -108,7 +108,10 @@ internal static class SceneJsonConverter{
                 Problems.Add($"{Where}: '{Member.MemberName}' is both a constructor argument and a member assignment.");
                 continue;
             }
-            var MemberSymbol=Member.MemberSymbol??(Type as INamedTypeSymbol is{}Named?SceneJsonSceneAnalyzer.FindSettableMemberSymbol(Named,Member.MemberName):null);
+            ISymbol?MemberSymbol=Member.MemberSymbol;
+            if(MemberSymbol is null&&Type is INamedTypeSymbol Named){
+                MemberSymbol=SceneJsonSceneAnalyzer.FindSettableMemberSymbol(Named,Member.MemberName);
+            }
             string 選んだ値3;
             if(MemberSymbol is null){
                 選んだ値3=Member.MemberName;

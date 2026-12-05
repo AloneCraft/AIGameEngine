@@ -411,8 +411,14 @@ public sealed class InputServer{
             var Factor=Normalized*Binding.Scale/Magnitude;
             return new InputValue(Raw.X*Factor,Raw.Y*Factor);
         }
+        if(Binding.Control.Kind==InputControlKind.Button){
+            if(Raw.IsZero){
+                return InputValue.Zero;
+            }else{
+                return new InputValue(Binding.Scale,0);
+            }
+        }
         return Binding.Control.Kind switch{
-            InputControlKind.Button=>Raw.IsZero?InputValue.Zero:new InputValue(Binding.Scale,0),
             InputControlKind.Axis1D or InputControlKind.RelativeAxis1D=>new InputValue(Apply(Raw.X,Binding.DeadZone,Binding.Scale),0),
             _=>InputValue.Zero,
         };

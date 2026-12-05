@@ -64,7 +64,7 @@ public sealed partial class ReferenceFrameGraph{
                 var Id=new ReferenceFrameId(ReadId(ref Data));
                 var Parent=new ReferenceFrameId(ReadId(ref Data));
                 if(!Id.IsValid||(I>0&&Id.Value.CompareTo(Previous.Value)<=0)
-                    ||(Id==Root?Parent.IsValid:!Parent.IsValid)){return LogicalCheckpointStatus.InvalidData;}
+                    ||(Id==Root)==Parent.IsValid){return LogicalCheckpointStatus.InvalidData;}
                 Previous=Id;
                 var Position=ReadVector(ref Data);
                 var Rotation=new LogicalQuaternion(ReadScalar(ref Data),ReadScalar(ref Data),ReadScalar(ref Data),ReadScalar(ref Data));

@@ -38,7 +38,10 @@ public static class FbxModelCompiler{
             var Model=FbxCompositeImporter.Import(Source,Settings);
             var Entries=new List<ModelSubassetSummary>();
             void Summary(string Name,SubAssetKind Kind){
-                Entries.Add(new(){Name=Name,Kind=SubAssetIdentity.KindName(Kind),Id=SubAssetIdentity.Derive(Kind,Options.TryGetValue("subasset.alias."+SubAssetIdentity.KindName(Kind)+":"+Name,out var Alias)?Alias:Name).ToString()});
+                if(!Options.TryGetValue("subasset.alias."+SubAssetIdentity.KindName(Kind)+":"+Name,out var Alias)){
+                    Alias=Name;
+                }
+                Entries.Add(new(){Name=Name,Kind=SubAssetIdentity.KindName(Kind),Id=SubAssetIdentity.Derive(Kind,Alias).ToString()});
             }
             foreach(var Mesh in Model.Meshes){Summary(Mesh.Name,SubAssetKind.Mesh);}
             foreach(var Material in Model.Materials){Summary(Material.Name,SubAssetKind.Material);}
@@ -123,6 +126,14 @@ public static class FbxModelCompiler{
             var Manifest=Path.Combine(Cache,Id+".json");var Temporary=Manifest+"."+Guid.NewGuid().ToString("N")+".tmp";
             try{File.WriteAllBytes(Temporary,JsonSerializer.SerializeToUtf8Bytes(new CompositeModelManifest("cge-model-outputs/1",Id.ToString(),Hash.ToString(),Published.ToArray())));File.Move(Temporary,Manifest,true);}finally{if(File.Exists(Temporary)){File.Delete(Temporary);}}
             Result.ManifestPath=Manifest;Result.Diagnostic=AssetImportStatus.Clear(Root,Source);return Result;
-        }catch(Exception Error)when(Error is not OutOfMemoryException and not StackOverflowException){return new(){RequestId=Request.RequestId,Diagnostic=Request.ModelCommand==2?AssetImportStatus.RecordFailure(Request.Root,Request.SourcePath,Error.Message):Error.Message};}
+        }catch(Exception Error)when(Error is not OutOfMemoryException and not StackOverflowException){
+            string 診断;
+            if(Request.ModelCommand==2){
+                診断=AssetImportStatus.RecordFailure(Request.Root,Request.SourcePath,Error.Message);
+            }else{
+                診断=Error.Message;
+            }
+            return new(){RequestId=Request.RequestId,Diagnostic=診断};
+        }
     }
 }

@@ -52,7 +52,13 @@ public sealed partial class StudioPage{
                 }
                 return Value;
             }
-            this.Fields.Add(new(Type,Key,Original,()=>Whole?JsonValue.Create((int)Current()):JsonValue.Create(Current())));
+            this.Fields.Add(new(Type,Key,Original,()=>{
+                if(Whole){
+                    return JsonValue.Create((int)Current());
+                }else{
+                    return JsonValue.Create(Current());
+                }
+            }));
             return Current;
         }
     }

@@ -44,7 +44,14 @@ internal sealed class EcsSnapshotProfileSchema(int Bits){
 /// <summary>旧形式が保存する長さの二乗を元の固定精度で検証し、復元先の成分から再計算する。</summary>
 internal sealed class EcsSnapshotProfileValues(int Bits){
     // スキーマで識別できるのは総ビット数まで。全成分・全 Entity に共通する小数部の桁数だけを候補に残す。
-    private readonly bool[]Rejected=Bits==0?[]:new bool[Bits-1];
+    private readonly bool[]Rejected=退ける候補の配列(Bits);
+    private static bool[]退ける候補の配列(int 桁数){
+        if(桁数==0){
+            return[];
+        }else{
+            return new bool[桁数-1];
+        }
+    }
     internal bool ForeignProfile=>Bits!=0;
     internal bool ValuesRounded{get;private set;}
     internal void CompareValue(JsonElement Source,string Converted){

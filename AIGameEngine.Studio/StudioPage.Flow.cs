@@ -105,11 +105,15 @@ public sealed partial class StudioPage{
         }else{
             選んだ値2=18;
         }
+        var 枠の色=Color.FromArgb(255,83,119,145);
+        if(Entry){
+            枠の色=Color.FromArgb(255,117,194,244);
+        }
         var Button=new Button{
             Content=Label,IsEnabled=Target.Span is{Length:>0},
             HorizontalAlignment=HorizontalAlignment.Stretch,HorizontalContentAlignment=HorizontalAlignment.Left,
             Margin=new Thickness(選んだ値2,0,0,0),
-            BorderBrush=new SolidColorBrush(Entry?Color.FromArgb(255,117,194,244):Color.FromArgb(255,83,119,145)),
+            BorderBrush=new SolidColorBrush(枠の色),
         };
         AutomationProperties.SetName(Button,Target.Label);
         Button.Click+=(_,_)=>{
@@ -141,10 +145,31 @@ public sealed partial class StudioPage{
         static FlowTarget Condition(string Keyword,ExpressionSyntax Expression)=>new(Keyword+" "+Expression,Expression.Span);
         FlowView Loop(FlowTarget Test,StatementSyntax BodyNode,string Enter,string Exit)=>new(Test,
             [Body(Enter,BodyNode),new("反復 ↺ 判定へ",Test.Span),Next(Exit)]);
+        FlowTarget 偽の行き先(IfStatementSyntax If){
+            if(If.Else is{}Else){
+                return Body("false · else の本体",Else.Statement);
+            }else{
+                return Next("false · if の次へ");
+            }
+        }
+        IEnumerable<FlowTarget>一致しないときの行き先(SwitchStatementSyntax Switch){
+            if(Switch.Sections.Any(S=>S.Labels.Any(L=>L is DefaultSwitchLabelSyntax))){
+                return[];
+            }else{
+                return[Next("一致なし · switch の次へ")];
+            }
+        }
+        static string 腕の条件(SwitchExpressionArmSyntax Arm){
+            if(Arm.WhenClause is{}When){
+                return" "+When;
+            }else{
+                return"";
+            }
+        }
         return Node switch{
             IfStatementSyntax If=>new(Condition("if",If.Condition),
                 [Body("true · if の本体",If.Statement),
-                    If.Else is{}Else?Body("false · else の本体",Else.Statement):Next("false · if の次へ")],Fork:true),
+                    偽の行き先(If)],Fork:true),
             ConditionalExpressionSyntax Conditional=>new(Condition("?:",Conditional.Condition),
                 [Condition("true ·",Conditional.WhenTrue),Condition("false ·",Conditional.WhenFalse)],Fork:true),
             WhileStatementSyntax While=>Loop(Condition("while",While.Condition),While.Statement,"true · ループ本体","false · ループの次へ"),
@@ -158,10 +183,10 @@ public sealed partial class StudioPage{
                     new("反復 ↺ 次の要素を確認",Each.Expression.Span)],Fork:true),
             SwitchStatementSyntax Switch=>new(Condition("switch",Switch.Expression),
                 Switch.Sections.SelectMany(S=>S.Labels.Select(L=>new FlowTarget(L.ToString(),L.Span)))
-                    .Concat(Switch.Sections.Any(S=>S.Labels.Any(L=>L is DefaultSwitchLabelSyntax))?[]:[Next("一致なし · switch の次へ")]),
+                    .Concat(一致しないときの行き先(Switch)),
                 Fork:Switch.Sections.Sum(S=>S.Labels.Count)==2&&Switch.Sections.Any(S=>S.Labels.Any(L=>L is DefaultSwitchLabelSyntax))),
             SwitchExpressionSyntax Switch=>new(Condition("switch",Switch.GoverningExpression),
-                Switch.Arms.Select(Arm=>new FlowTarget(Arm.Pattern+(Arm.WhenClause is{}When?" "+When:"")+" → "+Arm.Expression,Arm.Expression.Span)),
+                Switch.Arms.Select(Arm=>new FlowTarget(Arm.Pattern+腕の条件(Arm)+" → "+Arm.Expression,Arm.Expression.Span)),
                 Fork:Switch.Arms.Count==2),
             _=>null,
         };

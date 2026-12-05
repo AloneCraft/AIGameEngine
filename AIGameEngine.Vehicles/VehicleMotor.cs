@@ -348,7 +348,11 @@ public sealed class VehicleMotor{
                 WheelForward=LogicalScalar.Zero;
                 WheelSide=LogicalScalar.Zero;
             }
-            SimulateWheel(Wheel,Tuning.Inertia[Index],ref Wheels[Index],Contact,Contact?Loads[Index]:LogicalScalar.Zero,WheelForward,WheelSide,EngineBraking[Index],MassPerWheel,DeltaSeconds,out var Longitudinal,out var Lateral);
+            var 荷重=LogicalScalar.Zero;
+            if(Contact){
+                荷重=Loads[Index];
+            }
+            SimulateWheel(Wheel,Tuning.Inertia[Index],ref Wheels[Index],Contact,荷重,WheelForward,WheelSide,EngineBraking[Index],MassPerWheel,DeltaSeconds,out var Longitudinal,out var Lateral);
             if(!Contact||!Traced[Index]){continue;}
             var LocalLongitudinal=Longitudinal*Cos-Lateral*Sin;
             var LocalLateral=Longitudinal*Sin+Lateral*Cos;

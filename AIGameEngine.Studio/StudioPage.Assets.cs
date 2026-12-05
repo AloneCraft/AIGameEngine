@@ -440,15 +440,23 @@ public sealed partial class StudioPage{
         await this.ImportGate.WaitAsync(Token);
         try{
             if(this.Game!=Game){return;}
-            var Previous=Replace??this.Workspace.ImportedAssets(Game).FirstOrDefault(Item=>string.Equals(Item.Path,Key,
-                OperatingSystem.IsWindows()?StringComparison.OrdinalIgnoreCase:StringComparison.Ordinal));
+            var パスの比べ方=StringComparison.Ordinal;
+            if(OperatingSystem.IsWindows()){
+                パスの比べ方=StringComparison.OrdinalIgnoreCase;
+            }
+            var Previous=Replace??this.Workspace.ImportedAssets(Game).FirstOrDefault(Item=>string.Equals(Item.Path,Key,パスの比べ方));
             if(RegisteredOnly&&Previous==null){return;}
             this.SetSourceState(Previous?.Path??Key,"読み取り中");
             this.Status.Text=Path.GetFileName(Key)+" を読み取っています…";
             AssetSource Source;
             try{
-                Source=await Task.Run(()=>Previous==null?this.Workspace.ImportAssetAsync(Game,Key,Token):
-                    this.Workspace.ReplaceAssetSourceAsync(Game,Previous,Key,Token),Token);
+                Source=await Task.Run(()=>{
+                    if(Previous==null){
+                        return this.Workspace.ImportAssetAsync(Game,Key,Token);
+                    }else{
+                        return this.Workspace.ReplaceAssetSourceAsync(Game,Previous,Key,Token);
+                    }
+                },Token);
             }catch(OperationCanceledException)when(Token.IsCancellationRequested){
                 throw;
             }catch(Exception Error){

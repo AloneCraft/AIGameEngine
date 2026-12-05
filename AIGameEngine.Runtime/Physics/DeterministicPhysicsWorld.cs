@@ -784,12 +784,25 @@ public sealed partial class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld{
                 }else{
                     AssetBounds=null;
                 }
-                Logical.Vector3 HalfExtent=Shape.Shape switch{
-                    ColliderShape.Box=>Shape.HalfExtents,
-                    ColliderShape.Sphere=>new(Shape.Radius,Shape.Radius,Shape.Radius),
-                    ColliderShape.Capsule=>new(Shape.Radius,Shape.HalfHeight+Shape.Radius,Shape.Radius),
-                    _=>AssetBounds is{}Bounds?(Bounds.Max-Bounds.Min)/2:default,
-                };
+                Logical.Vector3 HalfExtent;
+                switch(Shape.Shape){
+                    case ColliderShape.Box:
+                        HalfExtent=Shape.HalfExtents;
+                        break;
+                    case ColliderShape.Sphere:
+                        HalfExtent=new(Shape.Radius,Shape.Radius,Shape.Radius);
+                        break;
+                    case ColliderShape.Capsule:
+                        HalfExtent=new(Shape.Radius,Shape.HalfHeight+Shape.Radius,Shape.Radius);
+                        break;
+                    default:{
+                        HalfExtent=default;
+                        if(AssetBounds is{}Bounds){
+                            HalfExtent=(Bounds.Max-Bounds.Min)/2;
+                        }
+                        break;
+                    }
+                }
                 var BodySize=Min(HalfExtent.R,Min(HalfExtent.U,HalfExtent.F));
                 if(BodySize>LogicalScalar.Zero){Size=Min(Size,BodySize);}
                 if(Body.PrescribedTerrain.HasValue){return Maximum;}
@@ -1268,8 +1281,12 @@ public sealed partial class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld{
                 PhysicsCollisionShape Target=this.CreateShape(Body);
                 if(Body.Collider.Shape==ColliderShape.StaticTriangleMesh){
                     foreach(PhysicsContactCandidate Contact in this.GetMeshQueryContacts(Query,Bounds,Target,WalkableCos)){
+                        var 面の法線=Contact.SurfaceNormal;
+                        if(面の法線.LengthSquared.IsZero){
+                            面の法線=-Contact.Normal;
+                        }
                         Results.Add(new PhysicsShapeContact(Body.Entity,StableId,Contact.Position,Contact.Normal,Contact.Penetration,
-                            Contact.SurfaceNormal.LengthSquared.IsZero?-Contact.Normal:Contact.SurfaceNormal)
+                            面の法線)
 #if CGE_BROWSER_ECS_PROFILING
                             { SourceCollider=Body.Collider.Asset,SourceTriangle=Contact.FeatureId }
 #endif
@@ -1765,11 +1782,15 @@ public sealed partial class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld{
         if(!SecondMotionPoint.HasValue){SecondSpeed+=Logical.Vector3.Cross(Motion.Angular,SecondArmInFirst);}
         var Approach=-Logical.Vector3.Dot(SecondSpeed-PointVelocity(First.Velocity,Contact.Offset),Contact.Normal);
         var Restitution=Min(First.Collider.Material.Restitution,Second.Collider.Material.Restitution);
+        var 跳ね返りの速さ=LogicalScalar.Zero;
+        if(Approach>RestitutionVelocityThreshold){
+            跳ね返りの速さ=Approach*Restitution;
+        }
         Constraint=new(){
             Contact=Contact,SecondArm=SecondArm,SecondToFirst=SecondToFirst,
             SecondIsDynamic=IsDynamic(Second),
             InitialSecondPointSpeed=SecondSpeed,InitialSecondVelocity=Second.Velocity,NormalInverseMass=Effective,
-            BounceSpeed=Approach>RestitutionVelocityThreshold?Approach*Restitution:LogicalScalar.Zero,
+            BounceSpeed=跳ね返りの速さ,
             Friction=Min(First.Collider.Material.Friction,Second.Collider.Material.Friction)
         };
         return true;
@@ -1818,11 +1839,12 @@ public sealed partial class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld{
             }
             if(!FirstToSecond.TryRotate(Value,out var OtherImpulse)){throw new OverflowException("Cross-frame contact impulse cannot be represented.");}
             var FirstImpulse=-Value;
-            return(
-                CalculateReaction(First,First.RigidBody!.Value.Mass,new(FirstImpulse,Logical.Vector3.Cross(FirstArm,FirstImpulse))),
-                Second.RigidBody is{MotionType:PhysicsMotionType.Dynamic,Mass:var SecondMass}
-                    ?CalculateReaction(Second,SecondMass,new(OtherImpulse,Logical.Vector3.Cross(SecondArm,OtherImpulse)))
-                    :new(Second.Velocity,Second.DeferredLinearImpulse,Second.DeferredAngularImpulse));
+            var 一つ目の反動=CalculateReaction(First,First.RigidBody!.Value.Mass,new(FirstImpulse,Logical.Vector3.Cross(FirstArm,FirstImpulse)));
+            if(Second.RigidBody is{MotionType:PhysicsMotionType.Dynamic,Mass:var SecondMass}){
+                return(一つ目の反動,CalculateReaction(Second,SecondMass,new(OtherImpulse,Logical.Vector3.Cross(SecondArm,OtherImpulse))));
+            }else{
+                return(一つ目の反動,new(Second.Velocity,Second.DeferredLinearImpulse,Second.DeferredAngularImpulse));
+            }
         }
     }
     internal void PublishCrossFrameWakeEvents(DeterministicPhysicsWorld Other,ulong Tick,in CrossFrameConstraint Constraint){
@@ -3430,9 +3452,16 @@ public sealed partial class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld{
                 }
                 var TerrainSeconds=Interval.SecondWindow.Seconds;
                 var Span=SecondEnd-SecondStart;
-                if(Span.IsZero||!Other.TrySweepCurvedTerrainInterval(Curved,CurveRadius,Slop,SecondStart,SecondEnd,
+                if(Span.IsZero){
+                    return;
+                }
+                Func<LogicalScalar,Logical.Vector3>?弧の変位の速さ=null;
+                if(Sphere.Arc.HasValue){
+                    弧の変位の速さ=ArcDisplacementVelocity;
+                }
+                if(!Other.TrySweepCurvedTerrainInterval(Curved,CurveRadius,Slop,SecondStart,SecondEnd,
                     TerrainSeconds,RelativeLinear,RelativeAcceleration,Travel,RelativeCenterAt,
-                    out var TerrainTime,out var ContactFromOwner,out var TerrainNormal,Sphere.Arc.HasValue?ArcDisplacementVelocity:null)){return;}
+                    out var TerrainTime,out var ContactFromOwner,out var TerrainNormal,弧の変位の速さ)){return;}
                 var TimeAtHit=Clamp(Interval.SecondWindow.TimeAt(TerrainTime),Start,End);
                 if(!CanSelect(TimeAtHit)){return;}
                 var OwnerPosition=Curved.PositionAt(TerrainTime);
@@ -3672,9 +3701,13 @@ public sealed partial class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld{
                 選んだ値3=LogicalScalar.Zero;
             }
             var Travel=前の値2+選んだ値3;
+            Func<LogicalScalar,Logical.Vector3>?弧の速さ=null;
+            if(UseArc){
+                弧の速さ=At=>Ball.LocalCenterVelocityAt(At,default)*Duration;
+            }
             if(this.TrySweepCurvedTerrainInterval(Terrain,Radius,ContactSlop,Start,End,DeltaSeconds,Relative,default,Travel,
                 At=>Ball.LocalCenterAt(At)-Ground.PositionAt(At),out var AtHit,out var FromOwner,out var HitNormal,
-                UseArc?At=>Ball.LocalCenterVelocityAt(At,default)*Duration:null)){
+                弧の速さ)){
                 Time=AtHit;
                 Outward=HitNormal;
                 Point=Terrain.PositionAt(Time)+FromOwner;

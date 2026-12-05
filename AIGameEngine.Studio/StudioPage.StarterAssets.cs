@@ -69,8 +69,12 @@ public sealed partial class StudioPage{
             var Panel=new StackPanel{Spacing=2};
             if(Games.Items.Count>0){Panel.Children.Add(Games);}
             Panel.Children.Add(Name);
+            var 二つ目のボタン="";
+            if(Games.Items.Count>0){
+                二つ目のボタン="既存を開く";
+            }
             var Dialog=new ContentDialog{Title=Path.GetFileNameWithoutExtension(PathName),Content=Panel,XamlRoot=this.XamlRoot,
-                PrimaryButtonText="作成して開く",SecondaryButtonText=Games.Items.Count>0?"既存を開く":"",
+                PrimaryButtonText="作成して開く",SecondaryButtonText=二つ目のボタン,
                 CloseButtonText="戻る",IsPrimaryButtonEnabled=false,IsSecondaryButtonEnabled=false};
             Games.SelectionChanged+=(_,_)=>Dialog.IsSecondaryButtonEnabled=Games.SelectedItem is string;
             Name.TextChanged+=(_,_)=>Dialog.IsPrimaryButtonEnabled=!string.IsNullOrWhiteSpace(Name.Text);

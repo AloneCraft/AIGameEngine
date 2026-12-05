@@ -114,7 +114,15 @@ public sealed partial class BuiltInGltfImporter:IAssetImporter{
             }else{
                 Single=null;
             }
-            Nodes.Add(new(Source.Name??string.Empty,Parent,new(Translation,Rotation,Scale,InheritMode.Normal),Single is null?-1:MeshIndices[Single],Single is null?[]:[Single.Material?.LogicalIndex??Model.LogicalMaterials.Count],Single is null?-1:Source.Skin?.LogicalIndex??-1,-1,-1,InterchangeNodeFlags.None,[],[]));
+            var メッシュの番号=-1;
+            ImmutableArray<int>素材の枠=[];
+            var スキンの番号=-1;
+            if(Single is not null){
+                メッシュの番号=MeshIndices[Single];
+                素材の枠=[Single.Material?.LogicalIndex??Model.LogicalMaterials.Count];
+                スキンの番号=Source.Skin?.LogicalIndex??-1;
+            }
+            Nodes.Add(new(Source.Name??string.Empty,Parent,new(Translation,Rotation,Scale,InheritMode.Normal),メッシュの番号,素材の枠,スキンの番号,-1,-1,InterchangeNodeFlags.None,[],[]));
             if(Primitives is{Count:>1}){
                 for(var PrimitiveIndex=0;PrimitiveIndex<Primitives.Count;PrimitiveIndex++){
                     var Primitive=Primitives[PrimitiveIndex];
@@ -210,11 +218,15 @@ public sealed partial class BuiltInGltfImporter:IAssetImporter{
                 var Mapping=Relative??new(Vector2.Zero,Vector2.One,0f);
                 return new(Value.LogicalIndex,0,new(Mapping.Offset,Mapping.Scale,Mapping.Rotation),1f);
             }
+            ImmutableArray<InterchangeBlock>区画=[];
+            if(Grid is not null){
+                区画=[Grid];
+            }
             Result.Add(new(){Name=Material.Name??string.Empty,BaseColorFactor=Base?.Color??Vector4.One,
                 MetallicFactor=Metallic?.GetFactor("MetallicFactor")??1f,RoughnessFactor=Metallic?.GetFactor("RoughnessFactor")??1f,
                 EmissiveFactor=Factor,EmissiveStrength=Strength,EmissiveNits=Factor*Strength*100f,
                 EmissiveTextureLuminanceScale=EmissiveTextureLuminance.CalculateOrIdentity(Emissive?.Texture?.PrimaryImage?.Content.Content.ToArray()),
-                BaseColor=Texture(Base),Normal=Texture(Material.FindChannel("Normal")),MetallicRoughness=Texture(Metallic),Emissive=Texture(Emissive),Blocks=Grid is null?[]:[Grid]});
+                BaseColor=Texture(Base),Normal=Texture(Material.FindChannel("Normal")),MetallicRoughness=Texture(Metallic),Emissive=Texture(Emissive),Blocks=区画});
             if(Unmapped.Count>0){
                 Context.Report(new(ImportSeverity.Warning,"IMP141",Identity,ImportPhase.Read,$"Material '{Material.Name}' maps {string.Join(", ",Unmapped)} with a texture transform that cannot be baked relative to UV0; those textures use UV0's mapping.",new(Source)));
             }

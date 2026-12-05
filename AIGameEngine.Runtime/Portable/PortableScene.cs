@@ -242,9 +242,14 @@ internal sealed partial class PortableScene{
                 List<Part>Built=[];
                 foreach(byte Slot in(ReadOnlySpan<byte>)[FractureMesh.OuterSlot,FractureMesh.InteriorSlot]){
                     if(FragmentMeshBuilder.Build(Asset,Fragment.Fragment,Slot)is not{}Mesh){continue;}
-                    var Color=Slot==FractureMesh.OuterSlot?Fragment.OuterColor:Fragment.InteriorColor;
+                    var Color=Fragment.InteriorColor;
+                    var 粗さ=.95f;
+                    if(Slot==FractureMesh.OuterSlot){
+                        Color=Fragment.OuterColor;
+                        粗さ=.8f;
+                    }
                     Built.Add(new(this.Store(Mesh.Positions,Mesh.Normals,Mesh.Indices),Matrix4x4.Identity,new(Color,1),
-                        Roughness:Slot==FractureMesh.OuterSlot?.8f:.95f));
+                        Roughness:粗さ));
                 }
                 Parts=[..Built];
             }
@@ -296,8 +301,10 @@ internal sealed partial class PortableScene{
         var CastsShadow=!HasVisibility||Visibility.CastsShadow;
         var VisibleToCamera=!HasVisibility||Visibility.VisibleToCamera;
         if(!CastsShadow&&!VisibleToCamera){return;}
-        var FirstPerson=Host.World.TryGetComponent(Entity,out FirstPersonView View)
-            ?FirstPersonViewWarp.CameraSpaceMatrix(View):Matrix4x4.Identity;
+        var FirstPerson=Matrix4x4.Identity;
+        if(Host.World.TryGetComponent(Entity,out FirstPersonView View)){
+            FirstPerson=FirstPersonViewWarp.CameraSpaceMatrix(View);
+        }
         foreach(var P in Parts){
             var Pose=P.Local*Relative;
             var GridPose=Pose;
@@ -346,16 +353,27 @@ internal sealed partial class PortableScene{
             Toward=-Vector3.Normalize(Light.Forward);
             Sun=new Vector3(Light.Color.R,Light.Color.G,Light.Color.B)*(.64f*Math.Clamp(Light.Illuminance.Lux/6,0,4));
         }
-        var Ambient=.36f*(Environment.SkyLight?.Intensity is float Sky&&float.IsFinite(Sky)?Math.Clamp(Sky,0,4):1);
+        var 空の強さ=1f;
+        if(Environment.SkyLight?.Intensity is float Sky&&float.IsFinite(Sky)){
+            空の強さ=Math.Clamp(Sky,0,4);
+        }
+        var Ambient=.36f*空の強さ;
         var Post=Environment.PostProcess;
+        float?手動の露出=null;
+        if(Post is{ExposureMethod:ExposureMethod.Manual}Manual){
+            手動の露出=Manual.MinEv100;
+        }
         var Exposure=ExposureSettings.PreviewScale(Post?.ExposureCompensation??0,
-            Post is{ExposureMethod:ExposureMethod.Manual}Manual?Manual.MinEv100:null);
+            手動の露出);
         var Filmic=Post?.ToneMapper==ToneMapperKind.UnrealFilmic;
         if(Filmic&&this.DirectionalLight is{}AuthoredSun){
             Sun=new Vector3(AuthoredSun.Color.R,AuthoredSun.Color.G,AuthoredSun.Color.B)*(AuthoredSun.Illuminance.Lux/MathF.PI);
         }
         var PhysicalAtmosphere=Environment.BuildAtmosphere();
-        var CameraAltitude=Host.CameraFrameLocalOrigin.M42.TryToSingle(out var Altitude)?Altitude:0f;
+        var CameraAltitude=0f;
+        if(Host.CameraFrameLocalOrigin.M42.TryToSingle(out var Altitude)){
+            CameraAltitude=Altitude;
+        }
         if(this.DirectionalLight is{IsValid:true}&&PhysicalAtmosphere is{IsValid:true}SkyAtmosphere){
             // Sky scattering takes the authored illuminance separately. Only surface lighting uses this attenuation.
             if(this.DirectionalTransmittance is not{}Cached||Cached.Atmosphere!=SkyAtmosphere||
@@ -414,21 +432,31 @@ internal sealed partial class PortableScene{
         }else{
             IndirectInput=null;
         }
+        Matrix4x4[]点光源の面=[];
+        if(this.LocalLighting.PointShadowProjectionCount!=0){
+            点光源の面=this.LocalLighting.PointFaceViewProjections.ToArray();
+        }
+        VolumetricCloudSettings?雲=null;
+        if(Environment.Clouds is{}Clouds){
+            雲=EnvironmentCollection.ToCloudSettings(Clouds,Environment.CameraHorizontalMeters,Environment.CloudSeconds);
+        }
+        var 大気の太陽=Vector3.Zero;
+        if(this.DirectionalLight is{IsValid:true}Solar){
+            大気の太陽=new Vector3(Solar.Color.R,Solar.Color.G,Solar.Color.B)*Solar.Illuminance.Lux;
+        }
         var Frame=new PortableFrame(this,Draws,this.Camera,Vector3.TransformNormal(Toward,this.View),Sun*Exposure,UpperAmbient,LowerAmbient,
             Vector3.TransformNormal(Vector3.UnitY,this.View),Vector3.TransformNormal(Vector3.UnitX,this.View),
             this.DirectionalLight?.Shadow?.Bias.Meters,AtmosphereRadiance,Filmic,Metering){ShadowView=PortableShadowView.Create(Host,Matrix4x4.Transpose(this.View),Toward),AmbientOcclusion=Occlusion,
                 LocalLights=this.LocalLighting.SelectedLocals.ToArray(),LocalShadowAllocations=this.LocalLighting.ShadowAllocations.ToArray(),
-                PointFaces=this.LocalLighting.PointShadowProjectionCount==0?[]:this.LocalLighting.PointFaceViewProjections.ToArray(),LocalExposure=Exposure,
+                PointFaces=点光源の面,LocalExposure=Exposure,
                 IndirectInput=IndirectInput,
                 VignetteIntensity=Post?.DisplayVignette()??0f,
                 Fog=Environment.BuildFog(),
                 AtmosphereAltitudeMeters=CameraAltitude,
                 AtmosphereExposure=Exposure,
                 Atmosphere=PhysicalAtmosphere,
-                Clouds=Environment.Clouds is{}Clouds
-                    ?EnvironmentCollection.ToCloudSettings(Clouds,Environment.CameraHorizontalMeters,Environment.CloudSeconds):null,
-                AtmosphereSun=this.DirectionalLight is{IsValid:true}Solar
-                    ?new Vector3(Solar.Color.R,Solar.Color.G,Solar.Color.B)*Solar.Illuminance.Lux:Vector3.Zero,
+                Clouds=雲,
+                AtmosphereSun=大気の太陽,
             };
 #if CGE_PLATFORM_ANDROID
         this.RetireAndroidSkins();

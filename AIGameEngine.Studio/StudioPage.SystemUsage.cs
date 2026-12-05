@@ -159,7 +159,13 @@ public sealed partial class StudioPage{
                 highlight.Inlines.Add(new Microsoft.UI.Xaml.Documents.Run{Text=value[..at.Character]});
                 highlight.Inlines.Add(new Microsoft.UI.Xaml.Documents.Run{Text=parameter.Identifier.Text,FontWeight=Microsoft.UI.Text.FontWeights.Bold});
                 highlight.Inlines.Add(new Microsoft.UI.Xaml.Documents.Run{Text=value[(at.Character+parameter.Identifier.Span.Length)..]});
-                var items=lines.Select((v,i)=>(object)(i==at.Line?highlight:v)).ToArray();
+                var items=lines.Select((v,i)=>{
+                    if(i==at.Line){
+                        return(object)highlight;
+                    }else{
+                        return(object)v;
+                    }
+                }).ToArray();
                 list.ItemsSource=items;
                 dialog.Title=Path.GetFileName(file)+" · "+line;
                 dialog.Content=list;

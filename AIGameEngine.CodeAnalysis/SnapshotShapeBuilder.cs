@@ -46,7 +46,13 @@ internal static class SnapshotShapeBuilder{
     internal static(string TypeId,bool Transient,string Shape)Build(INamedTypeSymbol Type,INamedTypeSymbol?ProfileVector){
         var Transient=Type.AllInterfaces.Any(static Interface=>TypeId(Interface)=="AIGameEngine.Entities.IRuntimeComponent")
             ||Type.GetAttributes().Any(static Attribute=>Attribute.AttributeClass is{}AttributeType&&TypeId(AttributeType)=="AIGameEngine.Entities.EcsSnapshotTransientAttribute");
-        return(TypeId(Type,ProfileVector:ProfileVector),Transient,Transient?"transient":Describe(Type,new HashSet<ITypeSymbol>(SymbolEqualityComparer.Default),ProfileVector));
+        string 形;
+        if(Transient){
+            形="transient";
+        }else{
+            形=Describe(Type,new HashSet<ITypeSymbol>(SymbolEqualityComparer.Default),ProfileVector);
+        }
+        return(TypeId(Type,ProfileVector:ProfileVector),Transient,形);
     }
     private static string Describe(ITypeSymbol Type,HashSet<ITypeSymbol>Stack,INamedTypeSymbol?ProfileVector){
         // 既存のコンポーネントが持つ値メンバーの記述を維持する。実体化した型引数はコンポーネント自体のIDに含める。

@@ -81,7 +81,10 @@ public sealed class T3dDocument{
         var Declared=Line.IndexOf("Class=",StringComparison.Ordinal);
         if(Declared>=0&&Line.IndexOf("Begin Object Class=",StringComparison.Ordinal)==0){
             var End=Line.IndexOf(' ',Declared);
-            Class=ShortName(Line[(Declared+"Class=".Length)..(End<0?Line.Length:End)]);
+            if(End<0){
+                End=Line.Length;
+            }
+            Class=ShortName(Line[(Declared+"Class=".Length)..End]);
         }
         return new Header(Class,Name,Path);
     }

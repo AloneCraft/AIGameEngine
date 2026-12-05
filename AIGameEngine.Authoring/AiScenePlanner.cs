@@ -23,8 +23,14 @@ public sealed class CodexScenePlanner(string Executable,string WorkingDirectory,
         if(Seconds!=null&&!int.TryParse(Seconds,out Limit)||Limit is<1 or>600){
             throw new InvalidDataException("CLI の制限時間は1〜600秒で指定してください。");
         }
+        string 既定の実行ファイル;
+        if(OperatingSystem.IsWindows()){
+            既定の実行ファイル="codex.exe";
+        }else{
+            既定の実行ファイル="codex";
+        }
         return new(
-            Environment.GetEnvironmentVariable("AIGE_CODEX_EXECUTABLE")??Settings?.Executable??(OperatingSystem.IsWindows()?"codex.exe":"codex"),
+            Environment.GetEnvironmentVariable("AIGE_CODEX_EXECUTABLE")??Settings?.Executable??既定の実行ファイル,
             Environment.GetEnvironmentVariable("AIGE_CODEX_WORKING_DIRECTORY")??Settings?.WorkingDirectory??AppContext.BaseDirectory,
             TimeSpan.FromSeconds(Limit),Environment.GetEnvironmentVariable("AIGE_CODEX_MODEL")??Settings?.Model,
             Settings?.ReasoningEffort,Settings?.EnvironmentSources);

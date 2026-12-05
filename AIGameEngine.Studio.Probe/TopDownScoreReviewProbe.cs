@@ -133,7 +133,11 @@ internal sealed class TopDownScoreReviewProbe(WorkspaceOptions Options,string Ev
         if(!LiveChat){Environment.SetEnvironmentVariable("AIGE_CODEX_EXECUTABLE",Fixture);}
         Environment.SetEnvironmentVariable("AIGE_TEST_TOPDOWN_SCORE_CHAT","1");
         ((IToggleProvider)new ToggleButtonAutomationPeer(Find<ToggleButton>("ChatTab"))).Toggle();
-        Find<TextBox>("Prompt").Text=LiveChat?"出口の必要数を2から1にする変更を提案して":Prompt;
+        var 送る依頼=Prompt;
+        if(LiveChat){
+            送る依頼="出口の必要数を2から1にする変更を提案して";
+        }
+        Find<TextBox>("Prompt").Text=送る依頼;
         Click("SendPromptButton");
         int 選んだ値2;
         if(LiveChat){

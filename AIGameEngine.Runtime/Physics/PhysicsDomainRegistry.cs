@@ -57,7 +57,14 @@ public sealed partial class PhysicsDomainRegistry(Func<ReferenceFrameId,bool>IsA
     private readonly List<CrossFrameIsland>CrossFrameIslands=[];
     private int CrossFrameWorkers=1;
     /// <summary>領域内の接触拘束を解くワーカー上限。ブラウザーでは1。</summary>
-    public int ContactWorkerLimit{get;private set;}=OperatingSystem.IsBrowser()?1:Environment.ProcessorCount;
+    public int ContactWorkerLimit{get;private set;}=既定のワーカー上限();
+    private static int 既定のワーカー上限(){
+        if(OperatingSystem.IsBrowser()){
+            return 1;
+        }else{
+            return Environment.ProcessorCount;
+        }
+    }
     internal CrossFrameContactSolveExecution?LastCrossFrameContactSolve{get;private set;}
     internal int LastCrossFrameIslandCount=>this.LastCrossFrameContactSolve?.Solve.IslandCount??0;
     private const int CrossFrameVelocityIterations=8;

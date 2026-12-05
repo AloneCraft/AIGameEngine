@@ -59,7 +59,11 @@ public sealed partial class BuiltInGltfImporter{
             return 選んだ値
                 |選んだ値2;}).ToImmutableArray();
             var Name=Skin.Name??$"skin{Skins.Count}";
-            Skeletons.Add(new(Name,[..Ordered.Select(Joint=>NodeMap[Joint])],Flags,Parent is null?-1:NodeMap[Parent]));
+            var 親の番号=-1;
+            if(Parent is not null){
+                親の番号=NodeMap[Parent];
+            }
+            Skeletons.Add(new(Name,[..Ordered.Select(Joint=>NodeMap[Joint])],Flags,親の番号));
             Skins.Add(new(Name,Skeletons.Count-1,[..Skin.Joints.Select(Joint=>JointMap[Joint])],[..Skin.InverseBindMatrices],Matrix4x4.Identity,InterchangeSkinningMethod.LinearBlend));
         }
         return(Skeletons.ToImmutable(),Skins.ToImmutable());
@@ -84,7 +88,11 @@ public sealed partial class BuiltInGltfImporter{
                     Context.Report(new(ImportSeverity.Warning,"IMP130",Identity,ImportPhase.Read,$"Animation '{Animation.Name}' cubic keys retain the existing linear-value playback contract.",new(Source)));
                     Values=[..Sampler.GetCubicKeys().Select(static Key=>(Key.Key,Key.Value.Value))];
                 }else{Values=[..Sampler.GetLinearKeys()];}
-                return new([..Values.Select(static Value=>Value.Time)],[..Values.Select(static Value=>Value.Value)],Sampler.InterpolationMode==AnimationInterpolationMode.STEP?InterchangeInterpolation.Step:InterchangeInterpolation.Linear,[],[]);
+                var 補間=InterchangeInterpolation.Linear;
+                if(Sampler.InterpolationMode==AnimationInterpolationMode.STEP){
+                    補間=InterchangeInterpolation.Step;
+                }
+                return new([..Values.Select(static Value=>Value.Time)],[..Values.Select(static Value=>Value.Value)],補間,[],[]);
             }
             Clips.Add(new(Animation.Name??string.Empty,0f,Duration,0f,InterchangeClipFlags.None,Tracks.ToImmutable(),[],[],[],[],null));
         }

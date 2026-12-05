@@ -57,7 +57,13 @@ internal static class SceneJsonAngles{
 #if CGE_NUMERIC_ADAPTER
     [AIGameEngine.Contracts.ExternalNumericAdapter]
 #endif
-    internal static string FormatTurns(double Value,SceneAngleUnit Unit)=>ShortestDouble(Value,Unit==SceneAngleUnit.Radians?Factor.TurnsToRadians:Factor.TurnsToDegrees);
+    internal static string FormatTurns(double Value,SceneAngleUnit Unit){
+        if(Unit==SceneAngleUnit.Radians){
+            return ShortestDouble(Value,Factor.TurnsToRadians);
+        }else{
+            return ShortestDouble(Value,Factor.TurnsToDegrees);
+        }
+    }
     internal static string FormatDegrees(float Value,SceneAngleUnit Unit){
         Factor 選んだ値4;
         if(Unit==SceneAngleUnit.Radians){
@@ -70,15 +76,37 @@ internal static class SceneJsonAngles{
 #if CGE_NUMERIC_ADAPTER
     [AIGameEngine.Contracts.ExternalNumericAdapter]
 #endif
-    internal static string FormatDegrees(double Value,SceneAngleUnit Unit)=>ShortestDouble(Value,Unit==SceneAngleUnit.Radians?Factor.DegreesToRadians:Factor.One);
+    internal static string FormatDegrees(double Value,SceneAngleUnit Unit){
+        if(Unit==SceneAngleUnit.Radians){
+            return ShortestDouble(Value,Factor.DegreesToRadians);
+        }else{
+            return ShortestDouble(Value,Factor.One);
+        }
+    }
 #if CGE_NUMERIC_ADAPTER
     [AIGameEngine.Contracts.ExternalNumericAdapter]
 #endif
-    internal static double FromTurnsDouble(double Value,SceneAngleUnit Unit)=>Value*(Unit==SceneAngleUnit.Radians?2d*Math.PI:360d);
+    internal static double FromTurnsDouble(double Value,SceneAngleUnit Unit){
+        double 係数;
+        if(Unit==SceneAngleUnit.Radians){
+            係数=2d*Math.PI;
+        }else{
+            係数=360d;
+        }
+        return Value*係数;
+    }
 #if CGE_NUMERIC_ADAPTER
     [AIGameEngine.Contracts.ExternalNumericAdapter]
 #endif
-    internal static double FromDegreesDouble(double Value,SceneAngleUnit Unit)=>Value*(Unit==SceneAngleUnit.Radians?Math.PI/180d:1d);
+    internal static double FromDegreesDouble(double Value,SceneAngleUnit Unit){
+        double 係数;
+        if(Unit==SceneAngleUnit.Radians){
+            係数=Math.PI/180d;
+        }else{
+            係数=1d;
+        }
+        return Value*係数;
+    }
     /// <summary>
     /// <paramref name="Name"/> という名前の角度メンバーまたはコンストラクターパラメーターに対する JSON キー。ドキュメントでは回転数を保持するため、末尾の単位名を除いた名前にする
     /// （<c>FovYRadians</c> は <c>FovY</c> になる。2026-10-01のユーザー判断で C# 側の名前は維持）。単位名を除くと空になる名前や、型内の別メンバー／パラメーターと

@@ -249,16 +249,18 @@ public sealed class RenderPreviewRenderSession:IRenderPreviewSession{
             for(int Index=0;Index<Materials.Length;Index++){
                 RenderPreviewMaterial Source=Scene.Materials[Index];
                 float[]Color=Source.BaseColor;
+                StageWorldGrid?格子=null;
+                if(Source.WorldGrid is{}Grid){
+                    格子=new StageWorldGrid(Grid.GridSizeMeters,Grid.SubGridDivisions,Grid.WireHalfWidth,
+                        new Vector3(Grid.GridColor[0],Grid.GridColor[1],Grid.GridColor[2]),
+                        new Vector3(Grid.SubGridColor[0],Grid.SubGridColor[1],Grid.SubGridColor[2]),Grid.AnchorToObject);
+                }
                 Materials[Index]=new StageMaterialCreateInfo{
                     BaseColorFactor=new Vector4(
                         Color[0],Color[1],Color[2],Color[3]),
                     RoughnessFactor=Source.Roughness,
                     MetallicFactor=Source.Metallic,
-                    WorldGrid=Source.WorldGrid is{}Grid
-                        ?new StageWorldGrid(Grid.GridSizeMeters,Grid.SubGridDivisions,Grid.WireHalfWidth,
-                            new Vector3(Grid.GridColor[0],Grid.GridColor[1],Grid.GridColor[2]),
-                            new Vector3(Grid.SubGridColor[0],Grid.SubGridColor[1],Grid.SubGridColor[2]),Grid.AnchorToObject)
-                        :null,
+                    WorldGrid=格子,
                 };
             }
             for(int Index=0;Index<Objects.Length;Index++){

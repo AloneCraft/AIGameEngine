@@ -28,7 +28,11 @@ public static class LogicalNumeric{
 #if CGE_NUMERIC_FLOAT || CGE_NUMERIC_DOUBLE
             return LogicalScalar.BitIncrement(LogicalScalar.One)-LogicalScalar.One;
 #else
-            return LogicalScalar.TryFromScaledInt64(1,LogicalScalar.FractionalBits,out var Value)?Value:throw new InvalidOperationException();
+            if(LogicalScalar.TryFromScaledInt64(1,LogicalScalar.FractionalBits,out var Value)){
+                return Value;
+            }else{
+                throw new InvalidOperationException();
+            }
 #endif
         }
     }
@@ -67,7 +71,13 @@ public static class LogicalNumeric{
 #if CGE_NUMERIC_FLOAT || CGE_NUMERIC_DOUBLE
         if(!LogicalScalar.IsFinite(Value)||!LogicalScalar.IsFinite(Divisor)){ throw new ArgumentOutOfRangeException(nameof(Value)); }
 #endif
-        return TryScaledFloorQuotient(Value,Divisor,Scale,out var Result)?Result:(Value<LogicalScalar.Zero)^(Scale<0)?long.MinValue:long.MaxValue;
+        if(TryScaledFloorQuotient(Value,Divisor,Scale,out var Result)){
+            return Result;
+        }else if((Value<LogicalScalar.Zero)^(Scale<0)){
+            return long.MinValue;
+        }else{
+            return long.MaxValue;
+        }
     }
     public static bool TryScaledFloorQuotient(LogicalScalar Value,LogicalScalar Divisor,long Scale,out long Result){
         Result=0;

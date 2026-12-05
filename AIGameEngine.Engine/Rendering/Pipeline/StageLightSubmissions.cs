@@ -31,8 +31,15 @@ public readonly struct StageLocalLight(
         :this(Type,Position,Range,Direction,InnerConeCos,ColorTimesIntensity,OuterConeCos,
             SelectionPriority,StableSubmissionOrder,CastsShadows,ShadowBiasMeters,
             Vector3.Zero,Vector3.Zero,0f,0f,
-            Type==StageLocalLightType.Point?PhysicalLightKind.Point:PhysicalLightKind.Spot){
+            物理的な光の種類(Type)){
         if(Type==StageLocalLightType.Area)throw new ArgumentOutOfRangeException(nameof(Type));
+    }
+    private static PhysicalLightKind 物理的な光の種類(StageLocalLightType 種類){
+        if(種類==StageLocalLightType.Point){
+            return PhysicalLightKind.Point;
+        }else{
+            return PhysicalLightKind.Spot;
+        }
     }
     public StageLocalLightType Type{get;}=Type;
     public Vector3 Position{get;}=Position;

@@ -70,7 +70,11 @@ public sealed partial class ViewportCheckPage:Page{
         var Ray=this.Viewport.PointerRay(new Windows.Foundation.Point(X-Origin.X,Y-Origin.Y));
         var Hit=Geometry.PickHit(Ray.Origin,Ray.Direction,Ray.Near,Ray.Far);
         this.SelectWorkspaceNode(Hit?.Id);
-        this.WorkspaceNodePicked?.Invoke(Scene,Hit?.Id,Hit is{}Found?Ray.Origin+Found.Distance*Ray.Direction:default);
+        Vector3 当たった位置=default;
+        if(Hit is{}Found){
+            当たった位置=Ray.Origin+Found.Distance*Ray.Direction;
+        }
+        this.WorkspaceNodePicked?.Invoke(Scene,Hit?.Id,当たった位置);
     }
     internal void SelectWorkspaceNode(string?Id){
         if(this.WorkspaceGeometry is not{}Geometry||Id==this.WorkspaceSelection){return;}

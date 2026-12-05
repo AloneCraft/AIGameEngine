@@ -2,7 +2,13 @@ using AIGameEngine.Authoring;
 namespace AIGameEngine.Studio;
 public sealed partial class StudioPage{
     private readonly SceneEditHistory SceneHistory=new();
-    private void SetSceneHistoryScope(string?Path)=>this.SceneHistory.Open(this.Game,Path is not null&&IsScenePath(Path)?Path:null);
+    private void SetSceneHistoryScope(string?Path){
+        string?シーンのパス=null;
+        if(Path is not null&&IsScenePath(Path)){
+            シーンのパス=Path;
+        }
+        this.SceneHistory.Open(this.Game,シーンのパス);
+    }
     private void RecordSceneEdit(Document Before,string After,string?Selection){
         this.SetSceneHistoryScope(Before.Path);
         this.SceneHistory.Record(Before.Text,After,this.ActiveNodeId,Selection);

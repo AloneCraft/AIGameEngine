@@ -232,14 +232,18 @@ internal static class PreviewHostProcessStartInfo{
         }else{
             選んだ値2=OwnedArguments;
         }
+        string 作業フォルダー;
+        if(string.IsNullOrWhiteSpace(WorkingDirectory)){
+            作業フォルダー=Path.GetDirectoryName(FullPath)??Environment.CurrentDirectory;
+        }else{
+            作業フォルダー=Path.GetFullPath(WorkingDirectory);
+        }
         return new ProcessStartInfo(
             選んだ値,
             選んだ値2){
             UseShellExecute=false,
             CreateNoWindow=true,
-            WorkingDirectory=string.IsNullOrWhiteSpace(WorkingDirectory)
-                ?Path.GetDirectoryName(FullPath)??Environment.CurrentDirectory
-                :Path.GetFullPath(WorkingDirectory),
+            WorkingDirectory=作業フォルダー,
         };
     }
     internal static string Quote(string Value)=>

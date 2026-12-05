@@ -140,12 +140,24 @@ public static class BlueprintLogicWriter{
         var Entry=Graph.Children.FirstOrDefault(static Child=>Child.Class=="AnimStateEntryNode");
         if(Entry is not null){
             var Target=Entry.Pins.Where(static Pin=>Pin.IsOutput).SelectMany(static Pin=>Pin.Links).Select(Link=>Context.Node(Link.Node)).FirstOrDefault(static Node=>Node is not null);
-            Builder.Append("  entry -> ").Append(Target is null?"?":StateName(Target)).Append('\n');
+            var 行き先の名前="?";
+            if(Target is not null){
+                行き先の名前=StateName(Target);
+            }
+            Builder.Append("  entry -> ").Append(行き先の名前).Append('\n');
         }
         foreach(var Transition in Graph.Children.Where(static Child=>Child.Class=="AnimStateTransitionNode")){
             var From=Transition.Pins.Where(static Pin=>!Pin.IsOutput).SelectMany(static Pin=>Pin.Links).Select(Link=>Context.Node(Link.Node)).FirstOrDefault(static Node=>Node is not null);
             var To=Transition.Pins.Where(static Pin=>Pin.IsOutput).SelectMany(static Pin=>Pin.Links).Select(Link=>Context.Node(Link.Node)).FirstOrDefault(static Node=>Node is not null);
-            Builder.Append("  transition ").Append(From is null?"?":StateName(From)).Append(" -> ").Append(To is null?"?":StateName(To));
+            var 元の名前="?";
+            if(From is not null){
+                元の名前=StateName(From);
+            }
+            var 先の名前="?";
+            if(To is not null){
+                先の名前=StateName(To);
+            }
+            Builder.Append("  transition ").Append(元の名前).Append(" -> ").Append(先の名前);
             foreach(var Key in new[]{"PriorityOrder","CrossfadeDuration","BlendMode","LogicType","Bidirectional","bAutomaticRuleBasedOnSequencePlayerInState","AutomaticRuleTriggerTime"}){
                 var Value=Transition.Property(Key);
                 if(Value.Length>0){

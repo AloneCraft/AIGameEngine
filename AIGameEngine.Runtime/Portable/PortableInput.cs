@@ -40,8 +40,12 @@ internal sealed class PortableInput{
             }else{
                 選んだ値=InputEventKind.Released;
             }
+            var 押した値=InputValue.Zero;
+            if(Pressed){
+                押した値=InputValue.Pressed;
+            }
             Event=CreateEvent(Pointer,new(InputDeviceKind.Mouse,"Left"),選んだ値,
-                Pressed?InputValue.Pressed:InputValue.Zero);
+                押した値);
         }else{
             Event=null;
         }
@@ -58,7 +62,11 @@ internal sealed class PortableInput{
         }else{
             選んだ値2=InputEventKind.Released;
         }
-        Enqueue(Keyboard,new(InputDeviceKind.Keyboard,InputControls.KeyCode(Key)),選んだ値2,Down?InputValue.Pressed:InputValue.Zero);
+        var キーの値=InputValue.Zero;
+        if(Down){
+            キーの値=InputValue.Pressed;
+        }
+        Enqueue(Keyboard,new(InputDeviceKind.Keyboard,InputControls.KeyCode(Key)),選んだ値2,キーの値);
     }
     internal void Look(float X,float Y)=>Enqueue(Pointer,new(InputDeviceKind.Mouse,"Delta",InputControlKind.RelativeAxis2D),InputEventKind.ValueChanged,new(X,Y));
     internal void Move(float X,float Y){
@@ -78,8 +86,12 @@ internal sealed class PortableInput{
             }else{
                 選んだ値3=InputEventKind.Released;
             }
+            var ボタンの値=InputValue.Zero;
+            if(Pressed){
+                ボタンの値=InputValue.Pressed;
+            }
             this.Enqueue(PhysicalPad,new(InputDeviceKind.Gamepad,Code),選んだ値3,
-                Pressed?InputValue.Pressed:InputValue.Zero);
+                ボタンの値);
         }
         this.PadButtons=Buttons;
         this.RecordStick(ref this.PadLeft,new(LeftX,LeftY),InputControls.GamepadLeftStick,InputControls.GamepadLeftX,InputControls.GamepadLeftY);

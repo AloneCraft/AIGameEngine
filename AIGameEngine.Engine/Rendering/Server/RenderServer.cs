@@ -499,13 +499,17 @@ public sealed class RenderServer:IDisposable{
         StageMeshCreateInfo[]Result=new StageMeshCreateInfo[Meshes.Count];
         for(int Index=0;Index<Meshes.Count;Index++){
             StageMeshCreateInfo Mesh=Meshes[Index];
+            StageSkinCreateInfo?スキン=null;
+            if(Mesh.Skin is{}Skin){
+                スキン=new StageSkinCreateInfo{JointCount=Skin.JointCount,JointIndices=[.. Skin.JointIndices],Weights=[.. Skin.Weights]};
+            }
             Result[Index]=new StageMeshCreateInfo{
                 Positions=[.. Mesh.Positions],
                 Normals=[.. Mesh.Normals],
                 Tangents=[.. Mesh.Tangents],
                 Uvs=[.. Mesh.Uvs],
                 Indices=[.. Mesh.Indices],
-                Skin=Mesh.Skin is{}Skin?new StageSkinCreateInfo{JointCount=Skin.JointCount,JointIndices=[.. Skin.JointIndices],Weights=[.. Skin.Weights]}:null,
+                Skin=スキン,
                 // ADR-0078/M0110：距離場は不変なのでコピー後も共有する（デバイス回復時は、この距離場からグローバル距離場を再構築する）。
                 DistanceField=Mesh.DistanceField,
                 // M0130：仮想ジオメトリも作った後は変えないので、コピー後も共有する。

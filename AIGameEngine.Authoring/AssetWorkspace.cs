@@ -204,7 +204,16 @@ public sealed partial class GameWorkspace{
             }
         }
         var Registered=Replace??Existing;
-        var SourceId=Registered?.Id??AssetId(OperatingSystem.IsWindows()?SourcePath.ToUpperInvariant():SourcePath);
+        var SourceId=Registered?.Id;
+        if(SourceId==null){
+            string 照合するパス;
+            if(OperatingSystem.IsWindows()){
+                照合するパス=SourcePath.ToUpperInvariant();
+            }else{
+                照合するパス=SourcePath;
+            }
+            SourceId=AssetId(照合するパス);
+        }
         if(Registered==null&&Sources.Any(Item=>Item.Id==SourceId)){SourceId=AssetId(Guid.NewGuid().ToString("N"));}
         var Destination=Path.Combine(Root,SourceId);
         var Stage=Directory.CreateDirectory(Path.Combine(Project,".asset-import-"+Guid.NewGuid().ToString("N"))).FullName;

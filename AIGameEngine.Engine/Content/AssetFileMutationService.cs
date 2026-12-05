@@ -189,8 +189,12 @@ public static class AssetFileMutationService{
             }else{
                 選んだ値2=Request.Destination;
             }
+            var 新しい付属の値=string.Empty;
+            if(NewMetadata is not null){
+                新しい付属の値=Convert.ToHexStringLower(SHA256.HashData(NewMetadata));
+            }
             if(Hash(選んだ値2)!=AfterSourceHash
-                ||Hash(Sidecar(Request.Destination))!=(NewMetadata is null?string.Empty:Convert.ToHexStringLower(SHA256.HashData(NewMetadata)))){throw new IOException("ASSET_FILE_CONFLICT: operation outputs changed during apply.");}
+                ||Hash(Sidecar(Request.Destination))!=新しい付属の値){throw new IOException("ASSET_FILE_CONFLICT: operation outputs changed during apply.");}
         }catch(Exception Error){
             try{Recover(Request,Recovery);}catch(Exception RecoveryError)when(RecoveryError is IOException or UnauthorizedAccessException){
                 throw new IOException("ASSET_RECOVERY_REQUIRED: rollback could not safely restore this operation.",new AggregateException(Error,RecoveryError));

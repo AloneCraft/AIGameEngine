@@ -230,8 +230,15 @@ public sealed partial class StudioPage{
         this.ShowProjectFiles();
         this.Code.Focus(FocusState.Programmatic);
     });
-    private void SetViewportMode(bool Show)=>this.SetStudioMode(Show?StudioMode.Scene:
-        IsSpecificationPath(this.Current?.Path)?StudioMode.Specification:StudioMode.Code);
+    private void SetViewportMode(bool Show){
+        if(Show){
+            this.SetStudioMode(StudioMode.Scene);
+        }else if(IsSpecificationPath(this.Current?.Path)){
+            this.SetStudioMode(StudioMode.Specification);
+        }else{
+            this.SetStudioMode(StudioMode.Code);
+        }
+    }
     private static bool IsSpecificationPath(string?PathName)=>PathName?.EndsWith(".md",StringComparison.OrdinalIgnoreCase)==true;
     private void SetStudioMode(StudioMode Mode){
         if(Mode!=StudioMode.Specification&&this.MermaidView!=null){this.CloseMermaidPreview();}
@@ -266,11 +273,19 @@ public sealed partial class StudioPage{
         this.UpdateDetails();
     }
     private void UpdateWorkTab(){
+        var 文書の題=this.Current?.Path;
+        if(文書の題==null){
+            if(this.ActiveMode==StudioMode.Specification){
+                文書の題="仕様";
+            }else{
+                文書の題="コード";
+            }
+        }
         var Title=this.ActiveMode switch{
             StudioMode.Scene=>this.ViewportTitle.Text,
             StudioMode.Assets=>"アセット",
             StudioMode.Ai=>"AI管理",
-            _=>this.Current?.Path??(this.ActiveMode==StudioMode.Specification?"仕様":"コード")
+            _=>文書の題
         };
         if(this.HasChanges){
             this.WorkTabTitle.Text=$"未保存 · {Title}";
@@ -522,8 +537,13 @@ public sealed partial class StudioPage{
             Row.IsChecked=(string)Row.Tag==this.Current?.Path;
         }
     }
-    private void ToggleLog(object Sender,RoutedEventArgs Args)=>
-        this.Inspector.Visibility=this.LogTab.IsChecked==true?Visibility.Visible:Visibility.Collapsed;
+    private void ToggleLog(object Sender,RoutedEventArgs Args){
+        if(this.LogTab.IsChecked==true){
+            this.Inspector.Visibility=Visibility.Visible;
+        }else{
+            this.Inspector.Visibility=Visibility.Collapsed;
+        }
+    }
     private void FilterFiles(object Sender,TextChangedEventArgs Args){
         if(this.Files!=null){this.ApplyFileFilter(this.Current?.Path);}
         if(this.AssetTree!=null&&this.AssetLibraryToggle.IsChecked==true){this.RefreshAssetLibrary();}

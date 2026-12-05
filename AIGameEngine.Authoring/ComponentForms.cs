@@ -12,7 +12,7 @@ public sealed record LocomotionPlaybackField(string Member,string Label,string D
             throw new InvalidDataException(this.Label+"にはオンまたはオフを指定してください。");
         }
         if(Value?.GetValueKind()==JsonValueKind.Number&&float.TryParse(Value.ToJsonString(),NumberStyles.Float,
-            CultureInfo.InvariantCulture,out var Number)&&float.IsFinite(Number)&&(this.StrictlyPositive?Number>0:Number>=0)){
+            CultureInfo.InvariantCulture,out var Number)&&float.IsFinite(Number)&&(Number>0||!this.StrictlyPositive&&Number>=0)){
             return;
         }
         string 選んだ値;

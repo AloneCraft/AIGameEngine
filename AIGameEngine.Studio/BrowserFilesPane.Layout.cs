@@ -70,12 +70,30 @@ public sealed partial class BrowserFilesPane{
             WorkspaceMode.Ai=>"右の AI パネルから、開いているファイルへの指示を送信できます。",
             _=>"左の一覧からファイルを開いてください。"
         };
-        this.FileName.Text=this.Mode switch{
-            WorkspaceMode.Scene=>this.IsScene?System.IO.Path.GetFileNameWithoutExtension(this.Current!.Path):"シーン",
-            WorkspaceMode.Assets=>"アセット",
-            WorkspaceMode.Ai=>"AI管理",
-            _=>ShowFile?this.Current!.Path:this.Mode==WorkspaceMode.Specification?"仕様":"コード"
-        };
+        switch(this.Mode){
+            case WorkspaceMode.Scene:
+                if(this.IsScene){
+                    this.FileName.Text=System.IO.Path.GetFileNameWithoutExtension(this.Current!.Path);
+                }else{
+                    this.FileName.Text="シーン";
+                }
+                break;
+            case WorkspaceMode.Assets:
+                this.FileName.Text="アセット";
+                break;
+            case WorkspaceMode.Ai:
+                this.FileName.Text="AI管理";
+                break;
+            default:
+                if(ShowFile){
+                    this.FileName.Text=this.Current!.Path;
+                }else if(this.Mode==WorkspaceMode.Specification){
+                    this.FileName.Text="仕様";
+                }else{
+                    this.FileName.Text="コード";
+                }
+                break;
+        }
         this.CheckTab(this.Modes,this.Mode.ToString());
         this.ViewportVisibilityChanged?.Invoke(Scene);
         this.UpdateRightView();
@@ -156,9 +174,28 @@ public sealed partial class BrowserFilesPane{
         var Project=!Focus&&this.ProjectToggle.IsChecked==true;
         var Details=!Focus&&this.DetailsToggle.IsChecked==true;
         var Available=Math.Max(0,this.ActualWidth-310);
-        var Scale=this.ActualWidth<=0?1:Math.Min(1,Available/((Project?236:0)+(Details?300:0)+1));
-        this.ProjectColumn.Width=new(Project?Math.Max(140,236*Scale):0);
-        this.DetailsColumn.Width=new(Details?Math.Max(172,300*Scale):0);
+        var 一覧の基準の幅=0;
+        if(Project){
+            一覧の基準の幅=236;
+        }
+        var 詳細の基準の幅=0;
+        if(Details){
+            詳細の基準の幅=300;
+        }
+        double Scale=1;
+        if(this.ActualWidth>0){
+            Scale=Math.Min(1,Available/(一覧の基準の幅+詳細の基準の幅+1));
+        }
+        double 一覧の幅=0;
+        if(Project){
+            一覧の幅=Math.Max(140,236*Scale);
+        }
+        double 詳細の幅=0;
+        if(Details){
+            詳細の幅=Math.Max(172,300*Scale);
+        }
+        this.ProjectColumn.Width=new(一覧の幅);
+        this.DetailsColumn.Width=new(詳細の幅);
         this.ProjectPane.Visibility=VisibleWhen(Project);
         this.DetailsPane.Visibility=VisibleWhen(Details);
         this.SetContentWorkspaceVisible(Project);

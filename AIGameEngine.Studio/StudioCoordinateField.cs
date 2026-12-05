@@ -18,8 +18,16 @@ internal static class StudioCoordinateField{
         grid.Children.Add(display);
         var transparent=new SolidColorBrush(Microsoft.UI.Colors.Transparent);
         var localForeground=input.ReadLocalValue(Control.ForegroundProperty);
-        SolidColorBrush ReadableForeground()=>localForeground as SolidColorBrush??new SolidColorBrush(
-            input.ActualTheme==ElementTheme.Dark?Microsoft.UI.Colors.White:Microsoft.UI.Colors.Black);
+        SolidColorBrush ReadableForeground(){
+            if(localForeground is SolidColorBrush 指定の色){
+                return 指定の色;
+            }
+            if(input.ActualTheme==ElementTheme.Dark){
+                return new SolidColorBrush(Microsoft.UI.Colors.White);
+            }else{
+                return new SolidColorBrush(Microsoft.UI.Colors.Black);
+            }
+        }
         void ShowValue(){
             var parts=StudioNumberFormat.Split(input.Text,digits);
             normal.Text=parts.Normal;

@@ -37,7 +37,12 @@ public sealed partial class Destruction{
             Meshes=[Asset.Negative.Mesh,Asset.Positive.Mesh],CollisionShapes=[Asset.Negative.Collision,Asset.Positive.Collision],Bonds=[]
         });
         if(Visuals.Length!=0){RuntimeCutVisualCache.Register(FullPath,Visuals);}
-        var Visibility=State.World.TryGetComponent(Source,out MeshVisibility SourceVisibility)?SourceVisibility:new MeshVisibility();
+        MeshVisibility Visibility;
+        if(State.World.TryGetComponent(Source,out MeshVisibility SourceVisibility)){
+            Visibility=SourceVisibility;
+        }else{
+            Visibility=new MeshVisibility();
+        }
         Negative=SpawnCutPiece(Path,0,Cut.Negative,Pose,OuterColor,CutColor,Visibility,FragmentSettings,ref State);
         Positive=SpawnCutPiece(Path,1,Cut.Positive,Pose,OuterColor,CutColor,Visibility,FragmentSettings,ref State);
         if(!Scene.IsNone){
@@ -95,7 +100,12 @@ public sealed partial class Destruction{
             CollisionShapes=[..Cut.Pieces.Select(Piece=>Piece.Collision)]
         });
         if(Visuals.Length!=0){RuntimeCutVisualCache.Register(FullPath,Visuals);}
-        var Visibility=State.World.TryGetComponent(Source,out MeshVisibility SourceVisibility)?SourceVisibility:new MeshVisibility();
+        MeshVisibility Visibility;
+        if(State.World.TryGetComponent(Source,out MeshVisibility SourceVisibility)){
+            Visibility=SourceVisibility;
+        }else{
+            Visibility=new MeshVisibility();
+        }
         var NewBodies=new Entity[Cut.Pieces.Length];
         for(var Index=0;Index<NewBodies.Length;Index++){
             var Body=SpawnCutPiece(Path,Index,Cut.Bodies[Index],Pose,OuterColor,CutColor,Visibility,FragmentSettings,ref State);
@@ -143,9 +153,13 @@ public sealed partial class Destruction{
         }
         if(Parts is null&&World.TryGetComponent(Source,out StaticMesh Imported)){
             var Scene=World.GetOwningScene(Source);
+            var 物理の回転=LogicalQuaternion.Identity;
+            if(World.TryGetComponent(Source,out PhysicsRotation Rotation)){
+                物理の回転=Rotation.Value;
+            }
             if(!PlacedMesh&&((World.TryGetComponent(Source,out Parent Parent)&&World.IsAlive(Parent.Value)&&
                 (Scene.IsNone||World.GetSceneRoot(Scene)!=Parent.Value||World.TryGetComponent(Parent.Value,out Transform _)))||
-                Pose.Rotation!=(World.TryGetComponent(Source,out PhysicsRotation Rotation)?Rotation.Value:LogicalQuaternion.Identity))){
+                Pose.Rotation!=物理の回転)){
                 Error="CUT009: The rendered mesh and collider need the same coordinate frame and rotation.";
                 return false;
             }
@@ -179,7 +193,10 @@ public sealed partial class Destruction{
             if(Scene.IsNone||World.GetSceneRoot(Scene)!=Parent.Value||World.TryGetComponent(Parent.Value,out Transform _)){return false;}
         }
         // PhysicsBodySync uses the collider dimensions directly for a static body. The unit box draws twice the half extents.
-        var PhysicalRotation=World.TryGetComponent(Source,out PhysicsRotation Rotation)?Rotation.Value:LogicalQuaternion.Identity;
+        var PhysicalRotation=LogicalQuaternion.Identity;
+        if(World.TryGetComponent(Source,out PhysicsRotation Rotation)){
+            PhysicalRotation=Rotation.Value;
+        }
         return PhysicalRotation==Pose.Rotation&&Pose.Scale/LogicalScalar.FromInt64(2)==Collider.HalfExtents;
     }
     private static FractureMesh?GetSourceFragment(Entity Source,AIGameEngine.Entities.World World){

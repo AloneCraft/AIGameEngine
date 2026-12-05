@@ -11,7 +11,14 @@ public sealed class ModelProjectCompiler(string ProjectDirectory,string CookTool
     private readonly string CookToolPath=Path.GetFullPath(CookToolPath);
     private readonly(string ModulePath,bool ProjectModule)[]Modules=[..Modules];
     private readonly string ContentDirectory=Path.GetFullPath(ContentDirectory);
-    private readonly string?ResourcesModule=ResourcesModule is null?null:Path.GetFullPath(ResourcesModule);
+    private readonly string?ResourcesModule=完全なパス(ResourcesModule);
+    private static string?完全なパス(string?パス){
+        if(パス is null){
+            return null;
+        }else{
+            return Path.GetFullPath(パス);
+        }
+    }
     public Task<ModelContentCompileResult>CompileAsync(IEnumerable<string>SourcePaths,IReadOnlyDictionary<string,string>?GlobalOptions=null,bool Verify=false,CancellationToken CancellationToken=default){
         // Mutex は取得したスレッドで解放する必要がある。非同期コンパイルの継続が別スレッドへ移っても
         // 所有スレッドが変わらないよう、待機と解放を同じワーカースレッドに置く。

@@ -62,7 +62,13 @@ public static class ImageOutputCompiler{
             }
             return Result;
         }catch(Exception Error)when(Error is IOException or InvalidDataException or UnauthorizedAccessException or ArgumentException or InvalidOperationException or OverflowException or NotSupportedException or JsonException){
-            return new(){RequestId=Request.RequestId,Diagnostic=Request.ImageCommand is 1 or 6?Error.Message:AssetImportStatus.RecordFailure(Request.Root,Request.SourcePath,Error.Message)};
+            string 診断;
+            if(Request.ImageCommand is 1 or 6){
+                診断=Error.Message;
+            }else{
+                診断=AssetImportStatus.RecordFailure(Request.Root,Request.SourcePath,Error.Message);
+            }
+            return new(){RequestId=Request.RequestId,Diagnostic=診断};
         }
     }
     internal static(int Width,int Height,byte[]Pixels)DecodeEncoded(byte[]Bytes){

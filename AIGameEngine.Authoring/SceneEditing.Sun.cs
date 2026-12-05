@@ -36,8 +36,14 @@ public static partial class SceneEditing{
         var Nodes=Walk(Root).ToArray();
         var HasSun=Nodes.Select(Entry=>Entry.Node).FirstOrDefault(Node=>Has(Node,SunPositionType));
         var Selected=Nodes.Select(Entry=>Entry.Node).FirstOrDefault(Node=>(string?)Node["id"]==SelectedId);
-        var Light=HasSun??(Selected!=null&&Has(Selected,"DirectionalLight")?Selected:
-            Nodes.Select(Entry=>Entry.Node).FirstOrDefault(Node=>Has(Node,"DirectionalLight")));
+        var Light=HasSun;
+        if(Light==null){
+            if(Selected!=null&&Has(Selected,"DirectionalLight")){
+                Light=Selected;
+            }else{
+                Light=Nodes.Select(Entry=>Entry.Node).FirstOrDefault(Node=>Has(Node,"DirectionalLight"));
+            }
+        }
         if(Light==null){
             Light=AddNode("太陽");
             Components(Light).Add((JsonNode)Component("AIGameEngine.Entities.Transform",new()));

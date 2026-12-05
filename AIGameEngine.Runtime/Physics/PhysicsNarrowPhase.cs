@@ -2117,11 +2117,26 @@ internal sealed class PhysicsNarrowPhase{
         Chord=RootGap*RootRadius*RootScale;
         return true;
     }
+    /// <summary>向きの成分が負なら値の符号を反転する（支持点の計算用）。</summary>
+    private static LogicalScalar 向きの符号を付ける(LogicalScalar 向き,LogicalScalar 値){
+        if(向き>=LogicalScalar.Zero){
+            return 値;
+        }else{
+            return-値;
+        }
+    }
     private static bool IsSweepBoundary(LogicalScalar Difference,LogicalScalar Width)=>!Width.IsZero&&Abs(Difference)<=Width;
 #if CGE_NUMERIC_FLOAT || CGE_NUMERIC_DOUBLE
     private static readonly LogicalScalar SphereSweepQuantum=default;
 #else
-    private static readonly LogicalScalar SphereSweepQuantum=ProfileScalarMath.TryCreateFixedInteger(WideFixedInteger.One,out var Unit)?Unit:default;
+    private static readonly LogicalScalar SphereSweepQuantum=球の掃引の刻み();
+    private static LogicalScalar 球の掃引の刻み(){
+        if(ProfileScalarMath.TryCreateFixedInteger(WideFixedInteger.One,out var Unit)){
+            return Unit;
+        }else{
+            return default;
+        }
+    }
 #endif
     private static bool TrySweepSphereWide(in PhysicsRay Ray,Logical.Vector3 Displacement,LogicalScalar MovingRadius,
         Logical.Vector3 Center,LogicalScalar TargetRadius,out LogicalScalar Distance,out Logical.Vector3 Normal,out bool Tangent){
@@ -2861,13 +2876,13 @@ internal sealed class PhysicsNarrowPhase{
             }else{
                 Local=this.Collider.Shape switch{
                     ColliderShape.Box=>new Logical.Vector3(
-                        LocalDirection.R>=LogicalScalar.Zero?this.Collider.HalfExtents.R:-this.Collider.HalfExtents.R,
-                        LocalDirection.U>=LogicalScalar.Zero?this.Collider.HalfExtents.U:-this.Collider.HalfExtents.U,
-                        LocalDirection.F>=LogicalScalar.Zero?this.Collider.HalfExtents.F:-this.Collider.HalfExtents.F),
+                        向きの符号を付ける(LocalDirection.R,this.Collider.HalfExtents.R),
+                        向きの符号を付ける(LocalDirection.U,this.Collider.HalfExtents.U),
+                        向きの符号を付ける(LocalDirection.F,this.Collider.HalfExtents.F)),
                     ColliderShape.Sphere=>NormalizeOrAxis(LocalDirection)*this.Collider.Radius,
                     ColliderShape.Capsule=>new Logical.Vector3(
                         LogicalScalar.Zero,
-                        LocalDirection.U>=LogicalScalar.Zero?this.Collider.HalfHeight:-this.Collider.HalfHeight,
+                        向きの符号を付ける(LocalDirection.U,this.Collider.HalfHeight),
                         LogicalScalar.Zero)+NormalizeOrAxis(LocalDirection)*this.Collider.Radius,
                     ColliderShape.ConvexAsset when this.Asset is{Kind:PhysicsShapeAssetKind.Convex}Asset=>Asset.Support(LocalDirection),
                     ColliderShape.StaticTriangleMesh when this.Asset is{}Mesh=>Mesh.Support(LocalDirection),

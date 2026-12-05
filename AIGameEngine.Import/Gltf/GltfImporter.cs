@@ -594,13 +594,17 @@ public static class GltfImporter{
             // 向きの符号を導出でき、別途反転する必要はない。
             Tangents=ComputeTangents(Positions,Normals,Uvs,Indices);
         }
+        ImportedSkinInfluences?影響=null;
+        if(RawInfluences is not null){
+            影響=RemapInfluences(RawInfluences,SourceVertices);
+        }
         return new ImportedMeshData{
             Positions=Positions,
             Normals=Normals,
             Tangents=Tangents,
             Uvs=Uvs,
             Indices=Indices,
-            Influences=RawInfluences is null?null:RemapInfluences(RawInfluences,SourceVertices),
+            Influences=影響,
         };
     }
     /// <summary>
@@ -716,6 +720,10 @@ public static class GltfImporter{
             }
             Matrices[Index]=GltfAxisConversion.ConvertMatrix(選んだ値);
         }
+        var 骨格の変換=Matrix4x4.Identity;
+        if(RootParent is not null){
+            骨格の変換=GltfAxisConversion.ConvertMatrix(RootParent.WorldMatrix);
+        }
         return new ImportedSkin{
             JointNames=Names,
             ParentIndices=Parents,
@@ -723,7 +731,7 @@ public static class GltfImporter{
             RestRotations=Rotations,
             RestScales=Scales,
             InverseBindMatrices=Matrices,
-            SkeletonTransform=RootParent is null?Matrix4x4.Identity:GltfAxisConversion.ConvertMatrix(RootParent.WorldMatrix),
+            SkeletonTransform=骨格の変換,
         };
     }
     /// <summary>

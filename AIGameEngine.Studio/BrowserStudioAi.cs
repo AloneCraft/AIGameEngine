@@ -56,7 +56,11 @@ internal static class BrowserStudioAi{
         Request.Host.Host=="127.0.0.1"&&Request.Headers["X-Aige-Studio"]=="proposal";
     private static(string?Key,string Model)ReadConfiguration(){
         var Model=Environment.GetEnvironmentVariable("AIGE_STUDIO_AI_MODEL")?.Trim();
-        return(Environment.GetEnvironmentVariable("OPENAI_API_KEY"),string.IsNullOrEmpty(Model)?DefaultModel:Model);
+        var APIキー=Environment.GetEnvironmentVariable("OPENAI_API_KEY");
+        if(string.IsNullOrEmpty(Model)){
+            Model=DefaultModel;
+        }
+        return(APIキー,Model);
     }
     internal static Task<(string Message,string?Replacement)>ProposeFile(
         string Key,string Path,string Text,string Prompt,CancellationToken Token,string?SelectedEntityId=null)=>

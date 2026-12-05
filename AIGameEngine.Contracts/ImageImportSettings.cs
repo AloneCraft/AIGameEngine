@@ -41,12 +41,19 @@ public sealed class ImageImportSettings{
         var Parts=Name.Split(new[]{'_','-','.'},StringSplitOptions.RemoveEmptyEntries);
         var Last=Parts.LastOrDefault()??string.Empty;
         var NormalConvention=Parts.Length>1&&Last is"dx"or"gl"&&Parts[Parts.Length-2]is"normal"or"nrm"or"n";
-        var Usage=Target??(NormalConvention?TextureUsage.Normal:Last switch{
-            "normal"or"nrm"or"n"=>TextureUsage.Normal,"mask"=>TextureUsage.Mask,
-            "metallic"or"metalness"=>TextureUsage.Metallic,"roughness"or"rough"=>TextureUsage.Roughness,
-            "ao"or"occlusion"=>TextureUsage.AmbientOcclusion,"orm"or"arm"or"mra"=>TextureUsage.Packed,
-            "emission"or"emissive"=>TextureUsage.Emission,_=>TextureUsage.Color
-        });
+        TextureUsage Usage;
+        if(Target is{}指定){
+            Usage=指定;
+        }else if(NormalConvention){
+            Usage=TextureUsage.Normal;
+        }else{
+            Usage=Last switch{
+                "normal"or"nrm"or"n"=>TextureUsage.Normal,"mask"=>TextureUsage.Mask,
+                "metallic"or"metalness"=>TextureUsage.Metallic,"roughness"or"rough"=>TextureUsage.Roughness,
+                "ao"or"occlusion"=>TextureUsage.AmbientOcclusion,"orm"or"arm"or"mra"=>TextureUsage.Packed,
+                "emission"or"emissive"=>TextureUsage.Emission,_=>TextureUsage.Color
+            };
+        }
         var Output=ImageOutputSettings.For(Usage);
         Output.FlipGreen=Usage==TextureUsage.Normal&&NormalConvention&&Last=="dx";
         if(Usage==TextureUsage.Packed){

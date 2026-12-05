@@ -121,6 +121,13 @@ internal readonly struct SnapshotSchemaMap(Dictionary<string,string>Expressions,
         var Required=Compilation.SyntaxTrees.Any(Tree=>RequiresSnapshot(Compilation,Tree));
         return new SnapshotSchemaMap(Expressions,Writers,Readers,TypeIds,TransientTypes,Required,ProfileExpressions,ProfileName);
     }
+    private static ITypeSymbol?条件付きの受け手の型(InvocationExpressionSyntax 呼び出し,SemanticModel 意味){
+        if(呼び出し.Ancestors().OfType<ConditionalAccessExpressionSyntax>().FirstOrDefault()is{}条件付き){
+            return 意味.GetTypeInfo(条件付き.Expression).Type;
+        }else{
+            return null;
+        }
+    }
     private static string ProfileExpressionPart(string Template)=>string.Join(" + VectorName + ",Template.Split(SnapshotShapeBuilder.ProfileVectorMarker).Select(static Part=>SymbolDisplay.FormatLiteral(Part,true)));
     private static bool RequiresSnapshot(Compilation Compilation,SyntaxTree Tree){
         SemanticModel?Model=null;
@@ -135,7 +142,7 @@ internal readonly struct SnapshotSchemaMap(Dictionary<string,string>Expressions,
             Model??=Compilation.GetSemanticModel(Tree);
             ITypeSymbol?Receiver=Invocation.Expression switch{
                 MemberAccessExpressionSyntax Access=>Model.GetTypeInfo(Access.Expression).Type,
-                MemberBindingExpressionSyntax=>Invocation.Ancestors().OfType<ConditionalAccessExpressionSyntax>().FirstOrDefault()is{}Conditional?Model.GetTypeInfo(Conditional.Expression).Type:null,
+                MemberBindingExpressionSyntax=>条件付きの受け手の型(Invocation,Model),
                 IdentifierNameSyntax=>Model.GetEnclosingSymbol(Invocation.SpanStart)?.ContainingType,
                 _=>null,
             };

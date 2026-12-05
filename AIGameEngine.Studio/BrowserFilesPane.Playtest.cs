@@ -22,11 +22,20 @@ public sealed partial class BrowserFilesPane{
         }
         await this.SavePending();
         var Target=AndroidTarget switch{"android"=>"Android","android-vulkan"=>"Android · Vulkan",_=>"WebGPU"};
-        var Endpoint=new Uri(BaseUri,AndroidTarget==null?".aige/studio/playtest":".aige/studio/playtest?target="+AndroidTarget);
+        var 行き先=".aige/studio/playtest";
+        if(AndroidTarget!=null){
+            行き先=".aige/studio/playtest?target="+AndroidTarget;
+        }
+        var Endpoint=new Uri(BaseUri,行き先);
         this.Status.Text="実行用のプロジェクトを準備しています…";
         using var Reply=JsonDocument.Parse(await BrowserProjectStorage.PlaytestProject(Current.Path[..Split],
-            Endpoint.AbsoluteUri,Percent=>this.Status.Text=Percent==100
-                ?$"{Target} 版をビルドしています…":$"実行用のプロジェクトを準備しています · {Percent}%"));
+            Endpoint.AbsoluteUri,Percent=>{
+                if(Percent==100){
+                    this.Status.Text=$"{Target} 版をビルドしています…";
+                }else{
+                    this.Status.Text=$"実行用のプロジェクトを準備しています · {Percent}%";
+                }
+            }));
         var Result=Reply.RootElement;
         if(AndroidTarget!=null&&Result.TryGetProperty("launched",out var Launched)&&Launched.ValueKind==JsonValueKind.True){
             if(AndroidTarget=="android-vulkan"){
@@ -44,8 +53,15 @@ public sealed partial class BrowserFilesPane{
             this.Status.Text="WebGPU 版をビルドしました。上のリンクで実行できます。";
             return;
         }
-        var DefaultError=AndroidTarget!=null?"Android SDK とデバッグ接続を確認してください。":"実行 URL を取得できませんでした。";
-        var BuildLog=(Result.TryGetProperty("message",out var Message)?Message.GetString():null)??DefaultError;
+        var DefaultError="実行 URL を取得できませんでした。";
+        if(AndroidTarget!=null){
+            DefaultError="Android SDK とデバッグ接続を確認してください。";
+        }
+        string?届いた文=null;
+        if(Result.TryGetProperty("message",out var Message)){
+            届いた文=Message.GetString();
+        }
+        var BuildLog=届いた文??DefaultError;
         var Errors=BuildLog.Split('\n').Select(Line=>Line.Trim())
             .Where(Line=>Regex.IsMatch(Line,@"(?:^|:\s+)error(?:\s+[A-Z]+\d+)?\s*:",RegexOptions.IgnoreCase|RegexOptions.CultureInvariant))
             .Distinct(StringComparer.Ordinal).Take(3).ToArray();

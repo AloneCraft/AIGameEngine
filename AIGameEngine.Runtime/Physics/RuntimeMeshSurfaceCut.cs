@@ -261,7 +261,11 @@ public static class RuntimeMeshSurfaceCut{
                 for(var EdgeA=0;EdgeA<A.Length;EdgeA++){
                     var NextA=(EdgeA+1)%A.Length;
                     if(Points[A[EdgeA]]==Points[A[NextA]]){return false;}
-                    for(var EdgeB=First==Second?EdgeA+1:0;EdgeB<B.Length;EdgeB++){
+                    var 最初の辺B=0;
+                    if(First==Second){
+                        最初の辺B=EdgeA+1;
+                    }
+                    for(var EdgeB=最初の辺B;EdgeB<B.Length;EdgeB++){
                         var NextB=(EdgeB+1)%B.Length;
                         if(First==Second&&(NextA==EdgeB||NextB==EdgeA)){continue;}
                         if(Intersects(Points[A[EdgeA]],Points[A[NextA]],Points[B[EdgeB]],Points[B[NextB]])){return false;}

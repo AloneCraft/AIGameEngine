@@ -42,8 +42,12 @@ public sealed class GameActivity:Activity{
             this.Window?.AddFlags(WindowManagerFlags.KeepScreenOn);
             this.VulkanProbeView=new SurfaceView(this);
             if(VulkanScene){PortableScene.OpenContent(Path.Combine(this.CacheDir!.AbsolutePath,"game"));}
+            SurfaceView?場面の表示=null;
+            if(VulkanScene){
+                場面の表示=this.VulkanProbeView;
+            }
             this.VulkanProbe=new AndroidVulkanSurfaceProbe{
-                SceneView=VulkanScene?this.VulkanProbeView:null,Continuous=VulkanLive,
+                SceneView=場面の表示,Continuous=VulkanLive,
                 RenderScale=this.Intent?.GetIntExtra("aige-vulkan-scale",0)??0,
                 DirectionalShadows=this.Intent?.GetBooleanExtra("aige-vulkan-shadows",true)??true,
                 VirtualShadows=this.Intent?.GetBooleanExtra("aige-vulkan-virtual-shadows",true)??true,
@@ -69,9 +73,12 @@ public sealed class GameActivity:Activity{
         PortableScene.OpenContent(Path.Combine(this.CacheDir!.AbsolutePath,"game"));
         this.Surface=new GLSurfaceView(this);
         this.Surface.SetEGLContextClientVersion(3);
+        bool?可視性の指定=null;
+        if(AndroidFrameReport.Enabled&&this.Intent?.HasExtra("aige-visibility-probe")==true){
+            可視性の指定=this.Intent.GetBooleanExtra("aige-visibility-probe",false);
+        }
         this.Surface.SetRenderer(new GameSurface{
-            VisibilityOverride=AndroidFrameReport.Enabled&&this.Intent?.HasExtra("aige-visibility-probe")==true
-                ?this.Intent.GetBooleanExtra("aige-visibility-probe",false):null,
+            VisibilityOverride=可視性の指定,
             CompareVisibility=AndroidFrameReport.Enabled&&this.Intent?.GetBooleanExtra("aige-visibility-compare",false)==true,
         });
         this.ConnectInput(this.Surface);
@@ -103,7 +110,13 @@ public sealed class GameActivity:Activity{
     private void RefreshScreenText()=>this.ScreenText?.PostInvalidate();
     private void RefreshInteraction(){
         if(this.InteractionButton is{}Action){
-            Action.Post(()=>Action.Visibility=AndroidGameHost.InteractionAvailable?ViewStates.Visible:ViewStates.Gone);
+            Action.Post(()=>{
+                if(AndroidGameHost.InteractionAvailable){
+                    Action.Visibility=ViewStates.Visible;
+                }else{
+                    Action.Visibility=ViewStates.Gone;
+                }
+            });
         }
     }
     private void ConnectInput(View View){

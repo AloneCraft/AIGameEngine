@@ -63,7 +63,7 @@ internal static class ThirdPersonGameplayEmitter{
         Builder.Append("                JumpSpeed=").Append(L(Movement.JumpZVelocityCm/100f)).Append(",AirControl=").Append(L(Movement.AirControl))
             .Append(",AirControlBoostMultiplier=").Append(L(Movement.AirControlBoostMultiplier)).Append(",AirControlBoostVelocityThreshold=").Append(L(Movement.AirControlBoostVelocityThresholdCm/100f)).AppendLine(",");
         Builder.Append("                GravityScale=").Append(L(Movement.GravityScale)).Append(",StepHeight=").Append(L(Movement.MaxStepHeightCm/100f)).Append(",MaxSlopeDegrees=").Append(L(Movement.MaxSlopeDegrees)).AppendLine(",");
-        Builder.Append("                TurnRateDegrees=").Append(L(Movement.RotationRateYawDegrees)).Append(",FaceMovement=").Append(Movement.FaceMovement?"true":"false").AppendLine(",");
+        Builder.Append("                TurnRateDegrees=").Append(L(Movement.RotationRateYawDegrees)).Append(",FaceMovement=").Append(真偽値の文字列(Movement.FaceMovement)).AppendLine(",");
         Builder.AppendLine("            },");
         Builder.AppendLine("            new CharacterMotionState(),");
         Builder.AppendLine("            new MoveIntent(),");
@@ -95,7 +95,7 @@ internal static class ThirdPersonGameplayEmitter{
         Builder.AppendLine("                Components=[");
         Builder.AppendLine("                    new Transform(),");
         Builder.Append("                    new OrbitCamera { Pivot=new Logical.Vector3(").Append(F(Pivot[1]/100f)).Append(',').Append(F(Pivot[2]/100f)).Append(',').Append(F(Pivot[0]/100f))
-            .Append("),Distance=").Append(L(Arm.TargetArmLengthCm/100f)).Append(",Radius=").Append(L(Arm.ProbeSizeCm/100f)).Append(",Collide=").Append(Arm.Collide?"true":"false").AppendLine(" },");
+            .Append("),Distance=").Append(L(Arm.TargetArmLengthCm/100f)).Append(",Radius=").Append(L(Arm.ProbeSizeCm/100f)).Append(",Collide=").Append(真偽値の文字列(Arm.Collide)).AppendLine(" },");
         Builder.Append("                    new Camera { Active=true,FovYRadians=").Append(F(FovY)).AppendLine(",FarZ=1000f },");
         Builder.AppendLine("                ],");
         Builder.AppendLine("            },");
@@ -106,6 +106,13 @@ internal static class ThirdPersonGameplayEmitter{
     }
     /// <summary>LogicalScalar フィールドには、Scene DSL が許可する暗黙変換を利用して float リテラルを設定する。</summary>
     private static string L(float Value)=>F(Value);
+    private static string 真偽値の文字列(bool 値){
+        if(値){
+            return"true";
+        }else{
+            return"false";
+        }
+    }
     /// <summary>度数で表した Unreal 相対 yaw に対する、キャラクター基準のメッシュのエンジン yaw。</summary>
     internal static float MeshYawRadians(float UnrealYawDegrees){
         var Degrees=(UnrealYawDegrees-90f)%360f;

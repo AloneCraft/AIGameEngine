@@ -48,10 +48,15 @@ public static partial class SceneEditing{
             }
         }).Take(NodeLimit).Select(Entry=>new{
             id=(string?)Entry.Node["id"],parent=Entry.Parent,name=(string?)Entry.Node["name"],
-            components=(Entry.Node["components"]as JsonArray)?.OfType<JsonObject>().Select(Part=>{return new{
-                type=(string?)Part["type"],members=(string?)Part["type"]is TransformType or DoorSwitchType or SlidingDoorType or DoorExitType
-                    ?Part["members"]:null
-            };}).ToArray()
+            components=(Entry.Node["components"]as JsonArray)?.OfType<JsonObject>().Select(Part=>{
+                JsonNode?選んだ値;
+                if((string?)Part["type"]is TransformType or DoorSwitchType or SlidingDoorType or DoorExitType){
+                    選んだ値=Part["members"];
+                }else{
+                    選んだ値=null;
+                }
+                return new{type=(string?)Part["type"],members=選んだ値};
+            }).ToArray()
         }).ToArray();
         var Catalog=Assets.OrderBy(Asset=>{int 選んだ値;
         if(MentionedInRequest(Asset.Path)||MentionedInRequest(Asset.Name)){
@@ -249,7 +254,12 @@ public static partial class SceneEditing{
                 case"add_box_collider":{
                     AiFields(Step,"op","entity","size");
                     var Id=Entity("entity");
-                    var(R,U,F)=Step.TryGetProperty("size",out var Size)?AiVector(Size,Positive:true):(1m,1m,1m);
+                    decimal R,U,F;
+                    if(Step.TryGetProperty("size",out var Size)){
+                        (R,U,F)=AiVector(Size,Positive:true);
+                    }else{
+                        (R,U,F)=(1m,1m,1m);
+                    }
                     Update(AddBoxCollider(Draft,Id));
                     Update(ApplyBatch(Draft,[new("set_member",Id,Component:PrimitiveColliderType,Member:"HalfExtents"){
                         Value=JsonSerializer.SerializeToElement(new{R=R/2,U=U/2,F=F/2})

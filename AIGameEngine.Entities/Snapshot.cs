@@ -146,7 +146,14 @@ public static class EcsSnapshotSchema{
 public static class EcsSnapshotComponentCodec<T>where T:struct{
     private static readonly JsonSerializerOptions Options=CreateOptions();
     public static bool IsTransient{get;}=typeof(IRuntimeComponent).IsAssignableFrom(typeof(T))||typeof(T).IsDefined(typeof(EcsSnapshotTransientAttribute),false);
-    public static EcsSnapshotComponentDescriptor Descriptor{get;}=new(CanonicalTypeId(typeof(T)),IsTransient,IsTransient?"transient":Describe(typeof(T),new HashSet<Type>()));
+    public static EcsSnapshotComponentDescriptor Descriptor{get;}=new(CanonicalTypeId(typeof(T)),IsTransient,形の記述());
+    private static string 形の記述(){
+        if(IsTransient){
+            return"transient";
+        }else{
+            return Describe(typeof(T),new HashSet<Type>());
+        }
+    }
     public static byte[]Serialize(in T Value){
         if(IsTransient){throw new InvalidOperationException($"Transient snapshot component {Descriptor.TypeId} has no payload.");}
         return JsonSerializer.SerializeToUtf8Bytes(Value,Options);

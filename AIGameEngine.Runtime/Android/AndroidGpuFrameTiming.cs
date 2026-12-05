@@ -153,7 +153,11 @@ internal sealed unsafe class AndroidGpuFrameTiming{
         var OcclusionCpu=Cpu(Pass.Occlusion);
         var GeometryCpu=Cpu(Pass.Geometry);
         var VisibilityCpu=Cpu(Pass.VisibilityDepth);
+        var 計り方="query";
+        if(this.Synchronous){
+            計り方="sync";
+        }
         global::Android.Util.Log.Info("AigeGpuReport",
-            $"frame={Sample.Frame} shadow_us={Elapsed(Pass.Shadows)} geometry_us={Receiver+Occlusion+Geometry+Visibility} display_us={Elapsed(Pass.Display)} shadow_cpu_us={Cpu(Pass.Shadows)} geometry_cpu_us={ReceiverCpu+OcclusionCpu+GeometryCpu+VisibilityCpu} display_cpu_us={Cpu(Pass.Display)} receiver_depth_us={Receiver} occlusion_us={Occlusion} main_geometry_us={Geometry} visibility_depth_us={Visibility} receiver_depth_cpu_us={ReceiverCpu} occlusion_cpu_us={OcclusionCpu} main_geometry_cpu_us={GeometryCpu} visibility_depth_cpu_us={VisibilityCpu} pass_mask={Sample.PassMask} resolution_pct={Sample.Resolution} virtual_pages={Sample.VirtualPages} mode={(this.Synchronous?"sync":"query")}");
+            $"frame={Sample.Frame} shadow_us={Elapsed(Pass.Shadows)} geometry_us={Receiver+Occlusion+Geometry+Visibility} display_us={Elapsed(Pass.Display)} shadow_cpu_us={Cpu(Pass.Shadows)} geometry_cpu_us={ReceiverCpu+OcclusionCpu+GeometryCpu+VisibilityCpu} display_cpu_us={Cpu(Pass.Display)} receiver_depth_us={Receiver} occlusion_us={Occlusion} main_geometry_us={Geometry} visibility_depth_us={Visibility} receiver_depth_cpu_us={ReceiverCpu} occlusion_cpu_us={OcclusionCpu} main_geometry_cpu_us={GeometryCpu} visibility_depth_cpu_us={VisibilityCpu} pass_mask={Sample.PassMask} resolution_pct={Sample.Resolution} virtual_pages={Sample.VirtualPages} mode={計り方}");
     }
 }

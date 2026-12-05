@@ -661,9 +661,19 @@ internal static class SceneJsonSceneAnalyzer{
             if(Unit is{}FixedUnit){
                 Angles.Values.Add(new SceneJsonAngleValue(Value.Start,Value.End,Value.Text!,FixedUnit,Type));
 #if CGE_SCENE_UPGRADE
-                if(!Angles.Turns){ return SceneJsonFixedValue.TryExpression(Type,Value.Text!,out var MemberUnitAngle,out var MemberUnitError)?MemberUnitAngle:Mismatch(MemberUnitError); }
+                if(!Angles.Turns){
+                    if(SceneJsonFixedValue.TryExpression(Type,Value.Text!,out var MemberUnitAngle,out var MemberUnitError)){
+                        return MemberUnitAngle;
+                    }else{
+                        return Mismatch(MemberUnitError);
+                    }
+                }
 #endif
-                return SceneJsonFixedValue.TryAngleFromTurns(Type,Value.Text!,FixedUnit,out var AngleExpression,out var AngleError)?AngleExpression:Mismatch(AngleError);
+                if(SceneJsonFixedValue.TryAngleFromTurns(Type,Value.Text!,FixedUnit,out var AngleExpression,out var AngleError)){
+                    return AngleExpression;
+                }else{
+                    return Mismatch(AngleError);
+                }
             }
             if(SceneJsonFixedValue.TryExpression(Type,AngleText(Value,Angles,Unit),out var Expression,out var Error)){
                 return Expression;

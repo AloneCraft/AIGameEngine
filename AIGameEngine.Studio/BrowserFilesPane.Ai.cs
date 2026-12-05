@@ -71,7 +71,10 @@ public sealed partial class BrowserFilesPane{
         var Prompt=this.AiPrompt.Text.Trim();
         if(Prompt.Length==0){return;}
         var Before=this.SceneDraft();
-        var Selection=this.IsScene?this.SelectedNode?.Id??this.PendingSelection:null;
+        string?Selection=null;
+        if(this.IsScene){
+            Selection=this.SelectedNode?.Id??this.PendingSelection;
+        }
         var Companions=this.AiCompanions(Before.Path);
         if(Encoding.UTF8.GetByteCount(Before.Text)>AiFileBytes){throw new IOException("AI に送るファイルは 256 KiB 以下にしてください。");}
         var Endpoint=ProposalEndpoint();
@@ -119,7 +122,13 @@ public sealed partial class BrowserFilesPane{
         }
         var ByPath=Files.ToDictionary(File=>File.Path,StringComparer.Ordinal);
         var Input=new JsonArray();
-        foreach(var File in Files){Input.Add((JsonNode)ProposalFile(File,File.Path==Before.Path?Selection:null));}
+        foreach(var File in Files){
+            string?ファイルの選択=null;
+            if(File.Path==Before.Path){
+                ファイルの選択=Selection;
+            }
+            Input.Add((JsonNode)ProposalFile(File,ファイルの選択));
+        }
         using var Response=await SendProposal(Endpoint,new JsonObject{["files"]=Input,["prompt"]=Prompt});
         var Root=Response.RootElement;
         var Message=Root.GetProperty("message").GetString()??"";
@@ -154,11 +163,25 @@ public sealed partial class BrowserFilesPane{
             throw new IOException("作業中のファイルが変わりました。提案を作り直してください。");
         }
         var Writes=Changes.Where(Change=>Change.Choice.IsChecked==true)
-            .Select(Change=>Change.Before.Path==Before.Path
-                ?(Before:Saved,After:Change.After.ReplaceLineEndings(Saved.Text.Contains("\r\n",StringComparison.Ordinal)?"\r\n":"\n"))
-                :(Before:Change.Before,After:Change.After)).ToArray();
+            .Select(Change=>{
+                if(Change.Before.Path==Before.Path){
+                    var 改行="\n";
+                    if(Saved.Text.Contains("\r\n",StringComparison.Ordinal)){
+                        改行="\r\n";
+                    }
+                    return(Before:Saved,After:Change.After.ReplaceLineEndings(改行));
+                }else{
+                    return(Before:Change.Before,After:Change.After);
+                }
+            }).ToArray();
         var Updated=await BrowserProjectStorage.SaveChanges(Writes);
-        this.RecordAiUndo(Updated,Writes.Select(Change=>Change.Before.Path==Before.Path?this.TextBeforeAi(Saved):Change.Before.Text).ToArray());
+        this.RecordAiUndo(Updated,Writes.Select(Change=>{
+            if(Change.Before.Path==Before.Path){
+                return this.TextBeforeAi(Saved);
+            }else{
+                return Change.Before.Text;
+            }
+        }).ToArray());
         if(Updated.Any(File=>File.Path==Before.Path)){this.PendingAiUndo=null;}
         await this.RefreshAiFiles(Updated,Before.Path,Selection);
         this.Status.Text=$"{Updated.Length} ファイルに提案を保存しました。";
@@ -171,7 +194,11 @@ public sealed partial class BrowserFilesPane{
             if(this.SceneMode.IsChecked==true){this.LoadHierarchy(Selection);}
         }
         if(Updated.FirstOrDefault(File=>File.Path==this.PreviewedScenePath)is{}Preview){
-            await this.UpdateScenePreview(Preview,Preview.Path==ActivePath?Selection:null,OpenViewport:false);
+            string?表示する選択=null;
+            if(Preview.Path==ActivePath){
+                表示する選択=Selection;
+            }
+            await this.UpdateScenePreview(Preview,表示する選択,OpenViewport:false);
         }
     }
     private static void ValidateAiChange(Document Before,string Replacement){

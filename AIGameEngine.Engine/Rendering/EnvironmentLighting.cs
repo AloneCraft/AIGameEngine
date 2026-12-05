@@ -306,7 +306,14 @@ public static class RenderScalabilityResolver{
     public static RenderScalability Resolve(bool IsWarp,string?GlobalIllumination,string?Reflections){
         var Default=RenderScalability.DefaultFor(IsWarp);
         var Gi=Parse(GlobalIllumination,GlobalIlluminationVariable)??Default.GlobalIllumination;
-        var Reflection=Parse(Reflections,ReflectionsVariable)??(string.IsNullOrWhiteSpace(GlobalIllumination)?Default.Reflections:Gi);
+        ScalabilityLevel Reflection;
+        if(Parse(Reflections,ReflectionsVariable)is{}指定){
+            Reflection=指定;
+        }else if(string.IsNullOrWhiteSpace(GlobalIllumination)){
+            Reflection=Default.Reflections;
+        }else{
+            Reflection=Gi;
+        }
         return new RenderScalability(Gi,Reflection);
     }
     private static ScalabilityLevel?Parse(string?Text,string Variable){

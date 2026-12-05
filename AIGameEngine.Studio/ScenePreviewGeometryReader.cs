@@ -242,7 +242,13 @@ internal sealed partial record ScenePreviewGeometry{
         }
         Visit(Root,Matrix4x4.Identity,IsRoot:true);
         if(Token.IsCancellationRequested){return null;}
-        var(Center,Radius)=Vertices.Count==0?(Vector3.Zero,1f):((Minimum+Maximum)*.5f,MathF.Max(1,(Maximum-Minimum).Length()*.5f));
+        Vector3 Center;
+        float Radius;
+        if(Vertices.Count==0){
+            (Center,Radius)=(Vector3.Zero,1f);
+        }else{
+            (Center,Radius)=((Minimum+Maximum)*.5f,MathF.Max(1,(Maximum-Minimum).Length()*.5f));
+        }
         return new(Vertices.ToArray(),Nodes.ToArray(),Center,Radius,Missing,
             LightDirection,SunRadiance,SkyRadiance,ShadowBiasMeters,AtmosphereRadiance,UseUnrealFilmic){
             SceneOrigin=Origin,HeightFog=HeightFog,Exposure=ExposureScale,ExplicitSun=HasExplicitSun,Clouds=Clouds,CloudWind=CloudWind,

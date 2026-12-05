@@ -685,6 +685,10 @@ internal sealed unsafe class CubeViewport:WebGpuCanvasElement{
         }else{
             選んだ値4=0;
         }
+        float 映画風のトーンの値=0;
+        if(Lighting?.UseUnrealFilmic==true){
+            映画風のトーンの値=1;
+        }
         var Camera=stackalloc Vector4[]{
             new(this.Yaw,this.Pitch,前の値,選んだ値2),new(this.Position,this.SelectedNode),
             new(Projection.M11,Projection.M12,Projection.M13,Projection.M14),
@@ -692,7 +696,7 @@ internal sealed unsafe class CubeViewport:WebGpuCanvasElement{
             new(Projection.M31,Projection.M32,Projection.M33,Projection.M34),
             new(Projection.M41,Projection.M42,Projection.M43,Projection.M44),
             new(Sun,Bias),new(Lighting?.SkyRadiance??new Vector3(.36f),選んだ値3),
-            new(Lighting?.AtmosphereRadiance??Vector3.Zero,Lighting?.UseUnrealFilmic==true?1:0),
+            new(Lighting?.AtmosphereRadiance??Vector3.Zero,映画風のトーンの値),
             new(Drag.M11,Drag.M12,Drag.M13,Drag.M14),new(Drag.M21,Drag.M22,Drag.M23,Drag.M24),
             new(Drag.M31,Drag.M32,Drag.M33,Drag.M34),new(Drag.M41,Drag.M42,Drag.M43,Drag.M44),
             new(Preview.First,Preview.End,0,0),

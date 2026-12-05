@@ -50,7 +50,10 @@ public sealed partial class BrowserFilesPane:UserControl{
     private async void CreateFile(object Sender,RoutedEventArgs Args)=>await this.Run(async()=>{
         await this.SavePending();
         var Path=this.TargetPath.Text.Trim();
-        var Text=Path.EndsWith(".json",StringComparison.OrdinalIgnoreCase)?"{}\n":"";
+        var Text="";
+        if(Path.EndsWith(".json",StringComparison.OrdinalIgnoreCase)){
+            Text="{}\n";
+        }
         this.Show(await BrowserProjectStorage.Save(Path,Text,null));
         await this.Refresh();
         this.Status.Text="作成しました。";
@@ -60,7 +63,11 @@ public sealed partial class BrowserFilesPane:UserControl{
         if(await BrowserProjectStorage.Pick()is not{}Pick){return;}
         await this.SavePending();
         var Path=this.TargetPath.Text.Trim();
-        this.Show(await BrowserProjectStorage.Save(Path.Length==0?Pick.Name:Path,Pick.Text,null));
+        var 保存先=Path;
+        if(Path.Length==0){
+            保存先=Pick.Name;
+        }
+        this.Show(await BrowserProjectStorage.Save(保存先,Pick.Text,null));
         await this.Refresh();
         this.Status.Text="取り込みました。";
     });
@@ -105,7 +112,10 @@ public sealed partial class BrowserFilesPane:UserControl{
             return;
         }
         var Project=Doc.Path[..Doc.Path.IndexOf('/')];
-        var Draft=this.Editor.Text==this.DisplayedText?null:Doc with{Text=this.TextForStorage(Doc)};
+        Document?Draft=null;
+        if(this.Editor.Text!=this.DisplayedText){
+            Draft=Doc with{Text=this.TextForStorage(Doc)};
+        }
         if(await BrowserProjectStorage.Export(Project,Draft,Percent=>this.Status.Text=$"ZIP を書き出しています · {Percent}%")){
             if(Draft is null){
                 this.Status.Text=Project+".zip を保存しました。";
@@ -137,15 +147,24 @@ public sealed partial class BrowserFilesPane:UserControl{
         this.Current=Saved;
         this.DisplayedText=this.Editor.Text;
     }
-    private string TextForStorage(Document Doc)=>this.Editor.Text.ReplaceLineEndings(
-        Doc.Text.Contains("\r\n",StringComparison.Ordinal)?"\r\n":"\n");
+    private string TextForStorage(Document Doc){
+        var 改行="\n";
+        if(Doc.Text.Contains("\r\n",StringComparison.Ordinal)){
+            改行="\r\n";
+        }
+        return this.Editor.Text.ReplaceLineEndings(改行);
+    }
     private void Show(Document Doc){
         this.PendingAiUndo=null;
         this.Current=Doc;
         this.Editor.Text=Doc.Text;
         this.DisplayedText=this.Editor.Text;
         this.SetSceneAvailable();
-        this.SetMode(IsSpecification(Doc.Path)?WorkspaceMode.Specification:WorkspaceMode.Files);
+        if(IsSpecification(Doc.Path)){
+            this.SetMode(WorkspaceMode.Specification);
+        }else{
+            this.SetMode(WorkspaceMode.Files);
+        }
     }
     private async Task Refresh(){
         this.Paths=(await BrowserProjectStorage.List()).ToArray();

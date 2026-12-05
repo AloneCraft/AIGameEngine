@@ -10,8 +10,8 @@ public sealed class ModelImportSettings{
         if(this.Clips is null||this.Clips.Length>64||this.Clips.Any(C=>C is null||string.IsNullOrWhiteSpace(C.Name)||string.IsNullOrWhiteSpace(C.Take)||C.Name.Length>256||C.Name.Any(char.IsControl)||C.StartFrame<0||C.EndFrame<=C.StartFrame)
             ||this.Clips.Select(C=>C.Name).Distinct(StringComparer.Ordinal).Count()!=this.Clips.Length){throw new ArgumentException("MODEL_CLIP_RANGE: invalid named frame range.");}
         var Values=new SortedDictionary<string,string>(StringComparer.Ordinal){
-        ["model.meshes"]=this.Meshes?"true":"false",["model.materials"]=this.Materials?"true":"false",
-        ["model.skeleton"]=this.Skeleton?"true":"false",["model.animations"]=this.Animations?"true":"false",["model.rig"]=this.Rig
+        ["model.meshes"]=真偽値の文字列(this.Meshes),["model.materials"]=真偽値の文字列(this.Materials),
+        ["model.skeleton"]=真偽値の文字列(this.Skeleton),["model.animations"]=真偽値の文字列(this.Animations),["model.rig"]=this.Rig
         };
         for(var I=0;I<this.Clips.Length;I++){
             var Prefix="model.clips."+I.ToString(System.Globalization.CultureInfo.InvariantCulture)+".";var Clip=this.Clips[I];
@@ -20,9 +20,23 @@ public sealed class ModelImportSettings{
         }
         return Values;
     }
+    private static string 真偽値の文字列(bool 値){
+        if(値){
+            return"true";
+        }else{
+            return"false";
+        }
+    }
     public static ModelImportSettings FromOptions(IReadOnlyDictionary<string,string>Options){
         bool Read(string Key)=>!Options.TryGetValue(Key,out var Value)||Value switch{"true"=>true,"false"=>false,_=>throw new ArgumentException("MODEL_OPTION: invalid boolean "+Key)};
-        var Result=new ModelImportSettings{Meshes=Read("model.meshes"),Materials=Read("model.materials"),Skeleton=Read("model.skeleton"),Animations=Read("model.animations"),Rig=Options.TryGetValue("model.rig",out var Rig)?Rig:"generic"};
+        var メッシュを読むか=Read("model.meshes");
+        var 素材を読むか=Read("model.materials");
+        var 骨格を読むか=Read("model.skeleton");
+        var 動きを読むか=Read("model.animations");
+        if(!Options.TryGetValue("model.rig",out var Rig)){
+            Rig="generic";
+        }
+        var Result=new ModelImportSettings{Meshes=メッシュを読むか,Materials=素材を読むか,Skeleton=骨格を読むか,Animations=動きを読むか,Rig=Rig};
         if(Result.Rig!="generic"){throw new ArgumentException("MODEL_RIG: only explicit Generic import is currently supported; Humanoid requires a configured retargeting processor.");}
         var Ranges=new List<ModelClipRange>();
         for(var I=0;I<64;I++){

@@ -77,7 +77,14 @@ public static class TerrainColor{
 /// </summary>
 public sealed class TerrainVirtualTexture(TerrainSettings Settings,ITerrainHeightField Heights,IReadOnlyList<ITerrainColorLayer>Layers,int PageTexels=64,Vector3?BaseColor=null){
     public const int Border=1;
-    public int PageTexels{get;}=PageTexels>=4?PageTexels:throw new ArgumentOutOfRangeException(nameof(PageTexels));
+    public int PageTexels{get;}=確かめたページの幅(PageTexels);
+    private static int 確かめたページの幅(int 幅){
+        if(幅>=4){
+            return 幅;
+        }else{
+            throw new ArgumentOutOfRangeException(nameof(PageTexels));
+        }
+    }
     /// <summary>縁を含めたページの一辺（テクセル）。</summary>
     public int PageStride=>this.PageTexels+2*Border;
     private readonly Vector3 Base=BaseColor??new Vector3(0.5f);

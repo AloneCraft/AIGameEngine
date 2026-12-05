@@ -118,9 +118,12 @@ public sealed partial class BrowserFilesPane{
         var Name=System.IO.Path.GetFileNameWithoutExtension(Source);
         var HasSkin=Model.Nodes.Any(Node=>Node.MeshIndex!=null&&Node.SkinIndex!=null);
         var Copy=!Source.StartsWith(Prefix+"Assets/",StringComparison.Ordinal);
-        var Relative=Copy
-            ?$"Assets/Imported/{Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(Bytes))}.glb"
-            :Source[Prefix.Length..];
+        string Relative;
+        if(Copy){
+            Relative=$"Assets/Imported/{Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(Bytes))}.glb";
+        }else{
+            Relative=Source[Prefix.Length..];
+        }
         var(Text,Id)=SceneEditing.AddImportedMesh(Draft,Name,Relative,HasSkin,0,0,0);
         if(Copy){
             // 元ファイルが変化しても、シーンは検証済みのバイト列を参照する。

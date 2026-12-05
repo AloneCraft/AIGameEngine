@@ -182,9 +182,13 @@ internal static class SceneInstantiateEmitter{
             if(Components[Index].TypeFullyQualifiedName=="global::AIGameEngine.Runtime.Physics.PhysicsStableId"){
                 ulong StableId=BuildStableId(SceneFullyQualifiedName+"/"+Node.PathDisplay);
                 // world cell の instance は node の ID を維持します（cell は永続化され、cell ごとに一度だけ作られます）。それ以外の instance では ordinal を混ぜます（M0113）。
-                Components[Index]=(Components[Index].TypeFullyQualifiedName,Cell
-                    ?$"new global::AIGameEngine.Runtime.Physics.PhysicsStableId {{ Value = {StableId}UL }}"
-                    :$"new global::AIGameEngine.Runtime.Physics.PhysicsStableId {{ Value = global::AIGameEngine.Entities.SceneStableIds.ForInstance({StableId}UL, StableIdOrdinal) }}");
+                string 生成する式;
+                if(Cell){
+                    生成する式=$"new global::AIGameEngine.Runtime.Physics.PhysicsStableId {{ Value = {StableId}UL }}";
+                }else{
+                    生成する式=$"new global::AIGameEngine.Runtime.Physics.PhysicsStableId {{ Value = global::AIGameEngine.Entities.SceneStableIds.ForInstance({StableId}UL, StableIdOrdinal) }}";
+                }
+                Components[Index]=(Components[Index].TypeFullyQualifiedName,生成する式);
             }
         }
         // node 名には任意の文字列を使えます。C# リテラルとして記述すれば、この1行コメントを途中で終わらせることはありません（改行、

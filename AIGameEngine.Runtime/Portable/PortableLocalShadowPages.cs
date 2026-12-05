@@ -60,7 +60,10 @@ internal sealed class PortableLocalShadowPages{
         this.Casters.Clear();
         var LightEnd=5+Frame.LocalLights.Length*16;
         var FaceEnd=LightEnd+Faces*16;
-        var DataEnd=Frame.LocalShadowAllocations.Length==0?LightEnd:FaceEnd+Capacity*4;
+        var DataEnd=LightEnd;
+        if(Frame.LocalShadowAllocations.Length!=0){
+            DataEnd=FaceEnd+Capacity*4;
+        }
         for(var I=0;I<DataEnd;I++){this.Plan.Add(0);}
         var Data=CollectionsMarshal.AsSpan(this.Plan);
         Data[0]=DataEnd-1;
@@ -75,7 +78,11 @@ internal sealed class PortableLocalShadowPages{
             Write(Data,Offset,new(Light.Position,Light.Range));
             Write(Data,Offset+4,new(Light.Direction,Light.InnerConeCos));
             Write(Data,Offset+8,new(Color,Light.OuterConeCos));
-            Write(Data,Offset+12,new(Light.Type==StageLocalLightType.Point?0:1,-1,Light.ShadowBiasMeters,0));
+            var 光の種類の番号=1;
+            if(Light.Type==StageLocalLightType.Point){
+                光の種類の番号=0;
+            }
+            Write(Data,Offset+12,new(光の種類の番号,-1,Light.ShadowBiasMeters,0));
         }
         if(Frame.LocalShadowAllocations.Length==0){
             this.ResidentCount=0;
@@ -94,11 +101,18 @@ internal sealed class PortableLocalShadowPages{
         var Slot=0;
         foreach(var Light in Frame.LocalShadowAllocations){
             var Point=Light.Kind==StageLocalLightType.Point;
-            var First=Point?Light.ProjectionIndex:StageLightSubmissions.MaxPointShadowProjections+Light.ProjectionIndex;
+            var First=StageLightSubmissions.MaxPointShadowProjections+Light.ProjectionIndex;
+            var FaceCount=1;
+            if(Point){
+                First=Light.ProjectionIndex;
+                FaceCount=StageShadowPlanner.PointFaceCount;
+            }
             this.Plan[5+Light.LocalIndex*16+13]=First;
-            var FaceCount=Point?StageShadowPlanner.PointFaceCount:1;
             for(var I=0;I<FaceCount;I++){
-                var Projection=Point?Frame.PointFaces[Light.ProjectionIndex+I]:Light.ViewProjection;
+                var Projection=Light.ViewProjection;
+                if(Point){
+                    Projection=Frame.PointFaces[Light.ProjectionIndex+I];
+                }
                 var Face=First+I;
                 Matrix(CollectionsMarshal.AsSpan(this.Plan),LightEnd+Face*16,Projection);
                 this.FaceCasters.Clear();

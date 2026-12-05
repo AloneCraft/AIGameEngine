@@ -72,9 +72,13 @@ internal static class StageModelAssets{
                         Skin=new(){JointCount=PaletteCount,JointIndices=Joints,Weights=Influences.Weights};
                     }
                     MeshIndex=Meshes.Count;Geometry.Add(Key,MeshIndex);
+                    StageVirtualGeometryCreateInfo?仮想ジオメトリ=null;
+                    if(VirtualGeometry is not null&&VirtualGeometry.TryGetValue((Node.MeshIndex,SubmeshIndex),out var Built)){
+                        仮想ジオメトリ=ToStage(Built);
+                    }
                     Meshes.Add(new(){Positions=Mesh.Positions,Normals=Mesh.Normals,Tangents=Mesh.Tangents,Uvs=Mesh.TextureCoordinates[0],
                         Indices=Mesh.Indices.AsSpan(Submesh.FirstIndex,Submesh.IndexCount).ToArray(),Skin=Skin,DistanceField=Fields?[Node.MeshIndex],
-                        VirtualGeometry=VirtualGeometry is not null&&VirtualGeometry.TryGetValue((Node.MeshIndex,SubmeshIndex),out var Built)?ToStage(Built):null});
+                        VirtualGeometry=仮想ジオメトリ});
                     if(Skin is not null){Skinned.Add(MeshIndex);}
                 }
                 int 前の値2=MaterialOffset+Slots[Submesh.MaterialSlot];
@@ -107,8 +111,11 @@ internal static class StageModelAssets{
             var Group=Mesh.Groups[Index];
             Groups[Index]=new(){BoundsCentre=Group.BoundsCentre,BoundsRadius=Group.BoundsRadius,Error=Group.Error,TriangleSize=TriangleSizes[Index]};
         }
-        return new(){Vertices=Vertices,Indices=Mesh.Indices,Clusters=Clusters,Groups=Groups,
-            ObjectNormalMap=Mesh.NormalMap is{}NormalMap?RenderArtifactCodec.CreateProceduralTexture(Mesh.NormalMapSize,Mesh.NormalMapSize,NormalMap):null};
+        RenderTextureResource?法線の画像=null;
+        if(Mesh.NormalMap is{}NormalMap){
+            法線の画像=RenderArtifactCodec.CreateProceduralTexture(Mesh.NormalMapSize,Mesh.NormalMapSize,NormalMap);
+        }
+        return new(){Vertices=Vertices,Indices=Mesh.Indices,Clusters=Clusters,Groups=Groups,ObjectNormalMap=法線の画像};
     }
     private static void AppendMaterials(ModelAssetBundle Bundle,List<StageMaterialCreateInfo>Materials,bool Portable,bool PortableBaseColor){
         if(Portable){

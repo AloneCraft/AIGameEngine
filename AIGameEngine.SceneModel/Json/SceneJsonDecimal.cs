@@ -96,8 +96,13 @@ internal static class SceneJsonDecimal{
 #if CGE_NUMERIC_ADAPTER
     [AIGameEngine.Contracts.ExternalNumericAdapter]
 #endif
-    private static int ComparePowerOfTen(BigInteger Numerator,BigInteger Denominator,int Power)=>
-        Power>=0?Numerator.CompareTo(Denominator*BigInteger.Pow(10,Power)):(Numerator*BigInteger.Pow(10,-Power)).CompareTo(Denominator);
+    private static int ComparePowerOfTen(BigInteger Numerator,BigInteger Denominator,int Power){
+        if(Power>=0){
+            return Numerator.CompareTo(Denominator*BigInteger.Pow(10,Power));
+        }else{
+            return(Numerator*BigInteger.Pow(10,-Power)).CompareTo(Denominator);
+        }
+    }
     /// <summary>
     /// <paramref name="Digits"/> 有効桁数へ偶数丸めした値。最初の桁の十進指数が <paramref name="TextExponent"/> となる、
     /// <paramref name="Digits"/> 桁の <paramref name="Significand"/> で表す。
@@ -204,8 +209,14 @@ internal static class SceneJsonDecimal{
             }
             LongPower=Exponent-選んだ値3;
         }
-        if(LongPower<-400||LongPower>400
-            ||!BigInteger.TryParse(Dot<0?Mantissa:Mantissa.Remove(Dot,1),NumberStyles.None,CultureInfo.InvariantCulture,out var Significand)){
+        if(LongPower<-400||LongPower>400){
+            return false;
+        }
+        var 数字の並び=Mantissa;
+        if(Dot>=0){
+            数字の並び=Mantissa.Remove(Dot,1);
+        }
+        if(!BigInteger.TryParse(数字の並び,NumberStyles.None,CultureInfo.InvariantCulture,out var Significand)){
             return false;
         }
         var Power=(int)LongPower;
@@ -218,9 +229,16 @@ internal static class SceneJsonDecimal{
                 return Parse(Negative,Significand,Power)==Double;
             }
             case decimal Exact:return decimal.TryParse(Text,NumberStyles.Float,CultureInfo.InvariantCulture,out var Read)&&Read==Exact;
-            case sbyte or byte or short or ushort or int or uint or long or ulong:
-                return Power>=0&&(Negative?-Significand:Significand)*BigInteger.Pow(10,Power)
-                    ==new BigInteger(Convert.ToDecimal(Value,CultureInfo.InvariantCulture));
+            case sbyte or byte or short or ushort or int or uint or long or ulong:{
+                if(Power<0){
+                    return false;
+                }
+                var 符号付きの値=Significand;
+                if(Negative){
+                    符号付きの値=-Significand;
+                }
+                return 符号付きの値*BigInteger.Pow(10,Power)==new BigInteger(Convert.ToDecimal(Value,CultureInfo.InvariantCulture));
+            }
             default:return false;
         }
     }
@@ -345,8 +363,13 @@ internal static class SceneJsonDecimal{
 #if CGE_NUMERIC_ADAPTER
     [AIGameEngine.Contracts.ExternalNumericAdapter]
 #endif
-    private static int ComparePowerOfTwo(BigInteger Numerator,BigInteger Denominator,int Power)=>
-        Power>=0?Numerator.CompareTo(Denominator<<Power):(Numerator<<-Power).CompareTo(Denominator);
+    private static int ComparePowerOfTwo(BigInteger Numerator,BigInteger Denominator,int Power){
+        if(Power>=0){
+            return Numerator.CompareTo(Denominator<<Power);
+        }else{
+            return(Numerator<<-Power).CompareTo(Denominator);
+        }
+    }
 #if CGE_NUMERIC_ADAPTER
     [AIGameEngine.Contracts.ExternalNumericAdapter]
 #endif

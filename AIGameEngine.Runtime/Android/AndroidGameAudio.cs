@@ -9,8 +9,16 @@ internal sealed class AndroidGameAudio:IDisposable{
     internal bool Play(PcmClip Clip,float Gain,float Pan){
         this.Reap();
         if(this.Voices.Count>=VoiceLimit||Clip.FrameCount==0){return false;}
-        var Left=Gain*(Pan>0?1-Pan:1);
-        var Right=Gain*(Pan<0?1+Pan:1);
+        var 左の係数=1f;
+        if(Pan>0){
+            左の係数=1-Pan;
+        }
+        var 右の係数=1f;
+        if(Pan<0){
+            右の係数=1+Pan;
+        }
+        var Left=Gain*左の係数;
+        var Right=Gain*右の係数;
         var Samples=new short[checked(Clip.FrameCount*2)];
         var Source=Clip.Samples;
         for(var Frame=0;Frame<Clip.FrameCount;Frame++){

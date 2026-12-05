@@ -141,8 +141,12 @@ public static class FbxCompositeImporter{
                 }else{
                     選んだ値2=0;
                 }
+                ImmutableArray<int>既定の素材=[];
+                if(Material>=0){
+                    既定の素材=[Material];
+                }
                 Meshes.Add(new(Name,Positions,Normals,Tangents,選んだ値,[],Indices,
-                    [new(0,Indices.Length,選んだ値2)],Material<0?[]:[Material],Influences,[],[],new(Positions.Aggregate(Vector3.Min),Positions.Aggregate(Vector3.Max))));
+                    [new(0,Indices.Length,選んだ値2)],既定の素材,Influences,[],[],new(Positions.Aggregate(Vector3.Min),Positions.Aggregate(Vector3.Max))));
             }
         }
         var Nodes=new List<ModelNodeData>();var NewIndex=new int[SourceNodes.Count];
@@ -177,7 +181,14 @@ public static class FbxCompositeImporter{
                 選んだ値3=-1;
             }
             Nodes.Add(new(前の値,選んだ値,前の値2,Mesh,前の値3,選んだ値3,0));
-            if(Settings.Meshes){foreach(var Extra in Node.MeshIndices.Skip(1)){Nodes.Add(new(Names[I]+"/@mesh:"+Extra,NewIndex[I],new(Vector3.Zero,Quaternion.Identity,Vector3.One),Extra,Slots(Extra),SkinByMesh.TryGetValue(Extra,out var ExtraSkin)?ExtraSkin:-1,0));}}
+            if(Settings.Meshes){
+                foreach(var Extra in Node.MeshIndices.Skip(1)){
+                    if(!SkinByMesh.TryGetValue(Extra,out var ExtraSkin)){
+                        ExtraSkin=-1;
+                    }
+                    Nodes.Add(new(Names[I]+"/@mesh:"+Extra,NewIndex[I],new(Vector3.Zero,Quaternion.Identity,Vector3.One),Extra,Slots(Extra),ExtraSkin,0));
+                }
+            }
         }
         var Clips=new List<ModelAnimationClipData>();var ClipNames=new HashSet<string>(StringComparer.Ordinal);
         if(Settings.Animations){
@@ -254,7 +265,19 @@ public static class FbxCompositeImporter{
             }else{
                 選んだ値4=M.Name.Normalize();
             }
-            return new CompositeMaterial(選んだ値4,new(Color.R,Color.G,Color.B,Color.A),new(Emission.R,Emission.G,Emission.B),M.HasTextureDiffuse?M.TextureDiffuse.FilePath:null,M.HasTextureNormal?M.TextureNormal.FilePath:null,M.HasTextureEmissive?M.TextureEmissive.FilePath:null);
+            string?色の画像=null;
+            if(M.HasTextureDiffuse){
+                色の画像=M.TextureDiffuse.FilePath;
+            }
+            string?法線の画像=null;
+            if(M.HasTextureNormal){
+                法線の画像=M.TextureNormal.FilePath;
+            }
+            string?発光の画像=null;
+            if(M.HasTextureEmissive){
+                発光の画像=M.TextureEmissive.FilePath;
+            }
+            return new CompositeMaterial(選んだ値4,new(Color.R,Color.G,Color.B,Color.A),new(Emission.R,Emission.G,Emission.B),色の画像,法線の画像,発光の画像);
         }).ToImmutableArray();
         }else{
             Materials=[];

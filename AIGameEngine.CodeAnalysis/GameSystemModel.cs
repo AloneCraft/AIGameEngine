@@ -110,15 +110,22 @@ internal readonly struct GameSystemMethodModel(
     /// </summary>
     internal readonly bool ReturnsBool=ReturnsBool;
     /// <summary>親から読むComponent(<c>in Parent&lt;T&gt;</c>)。子のArchetypeには<c>Parent</c>が暗黙に含まれる。</summary>
-    internal readonly ImmutableArray<GameSystemRelationParameterModel>Relations=Relations.IsDefault?ImmutableArray<GameSystemRelationParameterModel>.Empty:Relations;
+    internal readonly ImmutableArray<GameSystemRelationParameterModel>Relations=既定なら空(Relations);
     /// <summary><c>in T</c>で受ける<c>[InputActions]</c>のstruct。Entityには依存しない。</summary>
-    internal readonly ImmutableArray<GameSystemResourceParameterModel>Resources=Resources.IsDefault?ImmutableArray<GameSystemResourceParameterModel>.Empty:Resources;
+    internal readonly ImmutableArray<GameSystemResourceParameterModel>Resources=既定なら空(Resources);
     /// <summary>サービスとして渡す参照型引数(EngineHostのプロパティと<c>[EngineService]</c>のクラス)。</summary>
-    internal readonly ImmutableArray<GameSystemServiceParameterModel>Services=Services.IsDefault?ImmutableArray<GameSystemServiceParameterModel>.Empty:Services;
+    internal readonly ImmutableArray<GameSystemServiceParameterModel>Services=既定なら空(Services);
     /// <summary>このメソッドが受けるイベント(0または1種類)。あれば、Entityを回さずイベントごとに呼ぶ。</summary>
-    internal readonly ImmutableArray<GameSystemEventParameterModel>EventReads=EventReads.IsDefault?ImmutableArray<GameSystemEventParameterModel>.Empty:EventReads;
+    internal readonly ImmutableArray<GameSystemEventParameterModel>EventReads=既定なら空(EventReads);
     /// <summary>このメソッドが送るイベントの種類。</summary>
-    internal readonly ImmutableArray<GameSystemEventParameterModel>EventWrites=EventWrites.IsDefault?ImmutableArray<GameSystemEventParameterModel>.Empty:EventWrites;
+    internal readonly ImmutableArray<GameSystemEventParameterModel>EventWrites=既定なら空(EventWrites);
+    private static ImmutableArray<T>既定なら空<T>(ImmutableArray<T>値){
+        if(値.IsDefault){
+            return ImmutableArray<T>.Empty;
+        }else{
+            return 値;
+        }
+    }
     /// <summary>呼び出しにEngineHost(Context)が要るか。入力とホストのサービスは、どのSystemもEngineHostを名指ししなくても要求する。</summary>
     internal bool NeedsHost=>this.Resources.Length>0||this.Services.Any(static Service=>Service.NeedsHost);
 }

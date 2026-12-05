@@ -119,7 +119,13 @@ public sealed partial class StudioPage{
         while(Start>0&&(char.IsLetterOrDigit(C.Text[Start-1])||C.Text[Start-1]=='_')){Start--;}
         var Prefix=C.Text[Start..C.Cursor];
         this.Present(Items.EnumerateArray().Where(I=>I.GetProperty("label").GetString()!.Contains(Prefix,StringComparison.OrdinalIgnoreCase))
-            .OrderBy(I=>I.TryGetProperty("sortText",out var Sort)?Sort.GetString():I.GetProperty("label").GetString(),StringComparer.Ordinal)
+            .OrderBy(I=>{
+                if(I.TryGetProperty("sortText",out var Sort)){
+                    return Sort.GetString();
+                }else{
+                    return I.GetProperty("label").GetString();
+                }
+            },StringComparer.Ordinal)
             .Take(100).Select(I=>new Choice(I.GetProperty("label").GetString()!,async()=>{
                 var Item=I;
                 if(I.TryGetProperty("data",out _)){Item=await C.Server.Request("completionItem/resolve",I,this.Lifetime.Token);}

@@ -138,10 +138,14 @@ public static class ModelImportPipeline{
             })],
             Skins=[..Document.Skins.Select(Skin=>Skin with{InverseBindMatrices=[..Skin.InverseBindMatrices.Select(Matrix)],BindShape=Matrix(Skin.BindShape)})],
             Materials=[..Document.Materials.Select(M=>M with{BaseColor=Uv(M.BaseColor),Normal=Uv(M.Normal),MetallicRoughness=Uv(M.MetallicRoughness),Emissive=Uv(M.Emissive),Occlusion=Uv(M.Occlusion)})],
-            Clips=[..Document.Clips.Select(Clip=>{return Clip with{
-                Transforms=[..Clip.Transforms.Select(Track=>Track with{Translation=Map(Track.Translation,Position),Rotation=Hemisphere(Map(Track.Rotation,Rotation)),Scale=Map(Track.Scale,ConventionConversion<TSource,UnityCoordinateConvention>.Scale)})],
-                RootMotion=Clip.RootMotion is not{}Root?null:Root with{Translation=Map(Root.Translation,Position)!,Rotation=Hemisphere(Map(Root.Rotation,Rotation))!}
-            };})],
+            Clips=[..Document.Clips.Select(Clip=>{
+                var 変換した変形=Clip.Transforms.Select(Track=>Track with{Translation=Map(Track.Translation,Position),Rotation=Hemisphere(Map(Track.Rotation,Rotation)),Scale=Map(Track.Scale,ConventionConversion<TSource,UnityCoordinateConvention>.Scale)}).ToImmutableArray();
+                var 根の移動=Clip.RootMotion;
+                if(根の移動 is{}Root){
+                    根の移動=Root with{Translation=Map(Root.Translation,Position)!,Rotation=Hemisphere(Map(Root.Rotation,Rotation))!};
+                }
+                return Clip with{Transforms=変換した変形,RootMotion=根の移動};
+            })],
             Rig=Document.Rig with{Avatars=[..Document.Rig.Avatars.Select(Avatar=>Avatar with{HipsHeightMeters=Avatar.HipsHeightMeters*Unit,RestToReference=[..Avatar.RestToReference.Select(RestRotation)]})]},
             Cameras=[..Document.Cameras.Select(Camera=>Camera with{NearMeters=Camera.NearMeters*Unit,FarMeters=Camera.FarMeters*Unit,OrthographicHeightMeters=Camera.OrthographicHeightMeters*Unit})],
             Lights=[..Document.Lights.Select(Light=>Light with{RangeMeters=Light.RangeMeters*Unit})]

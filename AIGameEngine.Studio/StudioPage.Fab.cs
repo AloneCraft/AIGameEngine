@@ -28,7 +28,13 @@ public sealed partial class StudioPage{
                 var Paths=await this.ReceiveFabExport(SelectedPort);
                 if(Paths==null){return;}
                 if(Paths.Length==0){throw new InvalidDataException("Fab のデータに .blend、.fbx、.glb、.gltf のファイル参照がありません。Fab で書き出し形式を確認してください。");}
-                await this.ChooseFabFile(Paths,PathName=>this.Game==Game?this.ImportAssetPath(PathName):Task.CompletedTask);
+                await this.ChooseFabFile(Paths,PathName=>{
+                    if(this.Game==Game){
+                        return this.ImportAssetPath(PathName);
+                    }else{
+                        return Task.CompletedTask;
+                    }
+                });
                 break;
             case ContentDialogResult.Secondary:
                 await this.ImportFabFolder();
@@ -70,7 +76,13 @@ public sealed partial class StudioPage{
         var Files=await Task.Run(()=>ListFabFiles(PathName),this.Lifetime.Token);
         this.FabExportFolder=PathName;
         if(Files.Length==0){throw new InvalidDataException("このフォルダーに .blend、.fbx、.glb、.gltf が見つかりません。ZIP の場合は先に展開してください。");}
-        await this.ChooseFabFile(Files,FileName=>this.Game==Game?this.ImportAssetPath(Path.Combine(PathName,FileName)):Task.CompletedTask);
+        await this.ChooseFabFile(Files,FileName=>{
+            if(this.Game==Game){
+                return this.ImportAssetPath(Path.Combine(PathName,FileName));
+            }else{
+                return Task.CompletedTask;
+            }
+        });
     }
     private async Task ChooseFabFile(string[]Files,Func<string,Task>Import){
         var Choices=new ListView{ItemsSource=Files,MaxHeight=360,SelectionMode=ListViewSelectionMode.Single,

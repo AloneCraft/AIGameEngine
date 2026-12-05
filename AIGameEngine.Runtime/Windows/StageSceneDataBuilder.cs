@@ -123,13 +123,17 @@ internal sealed class StageSceneDataBuilder{
         if(Portable&&SkeletalAssetCache.UseLoadedAsset(FullPath,CreateTemplate)is{}Cached){return Cached;}
         var Root=ContentRoot.Directory;
         var SourceUri=Path.GetRelativePath(Root,FullPath).Replace('\\','/');
-        using var Scene=(Portable
+        Task<ModelAssetBundle>開く処理;
+        if(Portable){
 #if CGE_PLATFORM_ANDROID || CGE_PLATFORM_BROWSER
-            ?PortableScene.OpenModelBundle(SourceUri)
+            開く処理=PortableScene.OpenModelBundle(SourceUri);
 #else
-            ?ModelAssetBundle.OpenPortableAsync(ContentRoot.ModelDirectory,SourceUri)
+            開く処理=ModelAssetBundle.OpenPortableAsync(ContentRoot.ModelDirectory,SourceUri);
 #endif
-            :ModelAssetBundle.OpenAsync(ContentRoot.ModelDirectory,SourceUri)).GetAwaiter().GetResult();
+        }else{
+            開く処理=ModelAssetBundle.OpenAsync(ContentRoot.ModelDirectory,SourceUri);
+        }
+        using var Scene=開く処理.GetAwaiter().GetResult();
         return CreateTemplate(Scene);
         AssetTemplate CreateTemplate(ModelAssetBundle Model){
             MeshDistanceField?[]?Fields;

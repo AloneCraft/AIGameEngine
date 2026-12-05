@@ -24,10 +24,17 @@ internal sealed class PortableShadowReceivers{
         bool Found=false;
         for(int I=0;I<this.Count;I++){
             ref readonly var Entry=ref this.Instances[I];
-            var Origin=Entry.Invertible?Entry.Inverse.Translation:Vector3.Zero;
+            var Origin=Vector3.Zero;
             // 方向の大きさを保つと、ローカル空間でもレイのパラメーター t が視空間の Z のままになる。
-            var Direction=Entry.Invertible?Vector3.TransformNormal(ViewRay,Entry.Inverse):ViewRay;
-            if(Entry.Mesh.TryIntersect(Origin,Direction,NearZ,DepthZ,Entry.Invertible?null:Entry.Pose,out float Hit)){
+            var Direction=ViewRay;
+            Matrix4x4?姿勢=null;
+            if(Entry.Invertible){
+                Origin=Entry.Inverse.Translation;
+                Direction=Vector3.TransformNormal(ViewRay,Entry.Inverse);
+            }else{
+                姿勢=Entry.Pose;
+            }
+            if(Entry.Mesh.TryIntersect(Origin,Direction,NearZ,DepthZ,姿勢,out float Hit)){
                 DepthZ=Hit;Found=true;
             }
         }

@@ -10,6 +10,13 @@ namespace AIGameEngine.Studio;
 public sealed partial class StudioPage{
     private sealed record ClipOption(string Value,string Label);
     /// <summary>専用の表を持つ部品なら表を作って true を返す。表に含まれないメンバーは汎用の欄で表示する。</summary>
+    private static bool 衝撃の値が範囲外か(string 名前,decimal 値){
+        if(名前 is"MinimumImpulse"or"Density"){
+            return 値<=0;
+        }else{
+            return 値<0||値>1;
+        }
+    }
     private bool AddComponentForm(StackPanel Body,string Type,JsonObject Members,JsonObject Node){
         if(Type is SceneEditing.SlidingDoorType or SceneEditing.DoorSwitchType){
             this.AddDoorInteractionForm(Body,Type,Members);
@@ -41,7 +48,7 @@ public sealed partial class StudioPage{
                     }
                     if(ImpactDefaults.ContainsKey(Key)&&!JsonNode.DeepEquals(Updated,Initial)&&
                         (!decimal.TryParse(Updated?.ToString(),NumberStyles.Float,CultureInfo.InvariantCulture,out var Number)||
-                            (Key is"MinimumImpulse"or"Density"?Number<=0:Number<0||Number>1))){
+                            衝撃の値が範囲外か(Key,Number))){
                         string 選んだ値;
                         if(Key is"MinimumImpulse"or"Density"){
                             選んだ値=" に正の値を入力してください。";
@@ -97,7 +104,11 @@ public sealed partial class StudioPage{
                 var Initial=Original??Defaults[Key];
                 if(Type==SceneEditing.SunPositionType&&Key=="Mode"){
                     var Modes=new[]{"Manual","Geographic"};
-                    var Box=new ComboBox{ItemsSource=new[]{"手動","日時・場所"},SelectedIndex=Initial?.ToString()=="Geographic"?1:0};
+                    var 選んだモード=0;
+                    if(Initial?.ToString()=="Geographic"){
+                        選んだモード=1;
+                    }
+                    var Box=new ComboBox{ItemsSource=new[]{"手動","日時・場所"},SelectedIndex=選んだモード};
                     AutomationProperties.SetName(Box,"太陽の操作モード");
                     Body.Children.Add(Box);
                     Box.SelectionChanged+=(_,_)=>this.InspectorChanged();

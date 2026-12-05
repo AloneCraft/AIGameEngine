@@ -38,10 +38,14 @@ internal static class RenderPreviewLightingApplier{
         }else{
             選んだ値2=ToneMapper.LegacyAces;
         }
+        AmbientOcclusionSettings?遮蔽=null;
+        if(Source.AmbientOcclusion){
+            遮蔽=new AmbientOcclusionSettings(0.5f,0.5f);
+        }
         Settings=Settings with{
             ToneMapper=選んだ値2,
             BloomIntensity=Source.BloomIntensity,
-            AmbientOcclusion=Source.AmbientOcclusion?new AmbientOcclusionSettings(0.5f,0.5f):null,
+            AmbientOcclusion=遮蔽,
         };
         return Settings;
     }

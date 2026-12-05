@@ -126,7 +126,11 @@ public sealed partial class Destruction{
         var Dynamic=State.World.TryGetComponent(Root,out RigidBody Body)&&Body.MotionType==PhysicsMotionType.Dynamic;
         FractureState Fracture;
         try{
-            var Retention=FractureSettings.RetentionFor(Settings.StrainDecay,State.FixedTickRate>0?State.FixedTickRate:60);
+            var 刻みの速さ=State.FixedTickRate;
+            if(刻みの速さ<=0){
+                刻みの速さ=60;
+            }
+            var Retention=FractureSettings.RetentionFor(Settings.StrainDecay,刻みの速さ);
             Fracture=new FractureState(Asset,new FractureSettings(
                 Settings.ClusterStrengthScale,Settings.DamagePropagation,Settings.Anchor==DestructibleAnchor.Bottom&&!Dynamic,Retention));
         }catch(ArgumentOutOfRangeException Exception){
@@ -251,7 +255,10 @@ public sealed partial class Destruction{
             var Away=Body.Position-Center;
             var DistanceSquared=Away.LengthSquared;
             if(DistanceSquared>Settings.Radius*Settings.Radius||!LogicalScalar.TrySquareRoot(DistanceSquared,out var Distance)){continue;}
-            var Direction=Away.TryNormalize(out var Unit)?Unit:Logical.Vector3.UnitU;
+            var Direction=Logical.Vector3.UnitU;
+            if(Away.TryNormalize(out var Unit)){
+                Direction=Unit;
+            }
             var Speed=Settings.Speed*(LogicalScalar.One-Distance/Settings.Radius);
             Done.Add(Hit.StableId);
             Domain.Commands.Impulse(State.FixedTick+1,FieldSource(Field),this.Sequence++,Hit.Entity,Direction*(Speed*Rigid.Mass));
@@ -265,7 +272,11 @@ public sealed partial class Destruction{
     private void AddImpulse(Instance Instance,int Piece,Entity Body,Logical.Vector3 Point,LogicalScalar Impulse,bool Lasting,DeterministicPhysicsWorld World,ref State State){
         if(Impulse<=LogicalScalar.Zero||!Instance.State.TryGetPiece(Piece,out var Owner)){return;}
         if(!TryPose(Instance,Owner,Body,World,ref State,out var Position,out var Rotation)){return;}
-        var Local=Rotate(Rotation.Conjugate(),Point-Position)+(Owner.IsWhole?Logical.Vector3.Zero:Owner.Center);
+        var 破片の中心=Logical.Vector3.Zero;
+        if(!Owner.IsWhole){
+            破片の中心=Owner.Center;
+        }
+        var Local=Rotate(Rotation.Conjugate(),Point-Position)+破片の中心;
         Instance.State.AddImpulse(Instance.State.FragmentAt(Local,Owner),Impulse,Lasting);
     }
     /// <summary>単一の破壊可能オブジェクトに作用するワールド空間のひずみ球。各未破壊結合の現在位置（所属する破片のボディ上）で距離を測る。</summary>
@@ -276,10 +287,19 @@ public sealed partial class Destruction{
             if(Instance.State.IsBondBroken(Bond)){continue;}
             var Pair=Asset.Bonds[Bond];
             if(Instance.State.PieceOf(Pair.FirstFragment)is not{}Piece){continue;}
-            var Body=Piece.IsWhole?Instance.Root:Instance.Bodies.GetValueOrDefault(Piece.Id);
+            Entity Body;
+            if(Piece.IsWhole){
+                Body=Instance.Root;
+            }else{
+                Body=Instance.Bodies.GetValueOrDefault(Piece.Id);
+            }
             if(!TryPose(Instance,Piece,Body,World,ref State,out var Position,out var Rotation)){continue;}
             var Middle=(Asset.Fragments[Pair.FirstFragment].LocalCenter+Asset.Fragments[Pair.SecondFragment].LocalCenter)*Half;
-            var WorldMiddle=Position+Rotate(Rotation,Middle-(Piece.IsWhole?Logical.Vector3.Zero:Piece.Center));
+            var 破片の中心=Logical.Vector3.Zero;
+            if(!Piece.IsWhole){
+                破片の中心=Piece.Center;
+            }
+            var WorldMiddle=Position+Rotate(Rotation,Middle-破片の中心);
             var DistanceSquared=(WorldMiddle-Center).LengthSquared;
             if(DistanceSquared>Radius*Radius||!LogicalScalar.TrySquareRoot(DistanceSquared,out var Distance)){continue;}
             Instance.State.AddStrain(Bond,Strain*(LogicalScalar.One-Distance/Radius));
@@ -292,13 +312,25 @@ public sealed partial class Destruction{
     private void Split(Instance Instance,FractureStep Result,DeterministicPhysicsWorld World,ulong Tick,ref State State){
         Dictionary<int,(Logical.Vector3 Position,LogicalQuaternion Rotation,PhysicsVelocity Velocity,Logical.Vector3 Origin)>Old=[];
         foreach(var Piece in Result.Ended){
-            var Body=Piece.IsWhole?Instance.Root:Instance.Bodies.GetValueOrDefault(Piece.Id);
+            Entity Body;
+            if(Piece.IsWhole){
+                Body=Instance.Root;
+            }else{
+                Body=Instance.Bodies.GetValueOrDefault(Piece.Id);
+            }
             if(!TryPose(Instance,Piece,Body,World,ref State,out var Position,out var Rotation)){
-                Position=Logical.Vector3.Zero;
+Position=Logical.Vector3.Zero;
                 Rotation=LogicalQuaternion.Identity;
             }
-            var Velocity=World.TryGetBodyState(Body,out var Moving)&&Moving.MotionType==PhysicsMotionType.Dynamic?Moving.Velocity:PhysicsVelocity.Zero;
-            Old[Piece.Id]=(Position,Rotation,Velocity,Piece.IsWhole?Logical.Vector3.Zero:Piece.Center);
+            var Velocity=PhysicsVelocity.Zero;
+            if(World.TryGetBodyState(Body,out var Moving)&&Moving.MotionType==PhysicsMotionType.Dynamic){
+                Velocity=Moving.Velocity;
+            }
+            var 破片の中心=Logical.Vector3.Zero;
+            if(!Piece.IsWhole){
+                破片の中心=Piece.Center;
+            }
+            Old[Piece.Id]=(Position,Rotation,Velocity,破片の中心);
             if(Piece.IsWhole){
                 State.World.SetComponentEnabled(Instance.Root,EcsComponentType.Collider,false);
                 this.Owners.Remove(Instance.Root);
@@ -312,7 +344,10 @@ public sealed partial class Destruction{
         State.World.TryGetComponent(Instance.Root,out Transform RootTransform);
         // 破片数の上限はボディを作る前に適用する。まず古い分離破片を削除し、新たに生じた破片だけで上限を超える場合は、その先頭の破片を
         // 削除する（このティックに作成したボディは同じティック内には破棄できない）。
-        var Excess=Instance.Settings.FragmentBudget>0?Instance.Loose.Count+Result.Began.Count(static Piece=>!Piece.Anchored)-Instance.Settings.FragmentBudget:0;
+        var Excess=0;
+        if(Instance.Settings.FragmentBudget>0){
+            Excess=Instance.Loose.Count+Result.Began.Count(static Piece=>!Piece.Anchored)-Instance.Settings.FragmentBudget;
+        }
         while(Excess>0&&Instance.Loose.Count>0){
             this.RemovePiece(Instance,Instance.Loose[0].Piece,ref State);
             Excess--;
@@ -331,8 +366,12 @@ public sealed partial class Destruction{
             };
             var Shape=Instance.State.ShapeOf(Piece);
             World.Shapes.Add(Shape);
+            var 形の種類=ColliderShape.ConvexAsset;
+            if(Shape.Kind==PhysicsShapeAssetKind.Compound){
+                形の種類=ColliderShape.Compound;
+            }
             var Collider=Instance.Collider with{
-                Shape=Shape.Kind==PhysicsShapeAssetKind.Compound?ColliderShape.Compound:ColliderShape.ConvexAsset,
+                Shape=形の種類,
                 Asset=Shape.Id,
                 Center=Logical.Vector3.Zero,
                 IsTrigger=false,
@@ -344,11 +383,19 @@ public sealed partial class Destruction{
             if(Piece.Anchored){
                 Body=State.World.CreateDeferred(Placement,Collider,new PhysicsRotation{Value=Rotation},StableId,Tag);
             }else{
+                var 重力の倍率=LogicalScalar.One;
+                var 移動の減衰=LogicalScalar.Zero;
+                var 回転の減衰=LogicalScalar.Zero;
+                if(Instance.Dynamic){
+                    重力の倍率=Instance.Body.GravityFactor;
+                    移動の減衰=Instance.Body.LinearDamping;
+                    回転の減衰=Instance.Body.AngularDamping;
+                }
                 var Rigid=new RigidBody{
                     MotionType=PhysicsMotionType.Dynamic,Mass=Piece.Mass,AllowSleep=true,
-                    GravityFactor=Instance.Dynamic?Instance.Body.GravityFactor:LogicalScalar.One,
-                    LinearDamping=Instance.Dynamic?Instance.Body.LinearDamping:LogicalScalar.Zero,
-                    AngularDamping=Instance.Dynamic?Instance.Body.AngularDamping:LogicalScalar.Zero,
+                    GravityFactor=重力の倍率,
+                    LinearDamping=移動の減衰,
+                    AngularDamping=回転の減衰,
                 };
                 Body=State.World.CreateDeferred(Placement,Collider,Rigid,new PhysicsRotation{Value=Rotation},Velocity,StableId,Tag);
                 Instance.Loose.Add((Piece.Id,Tick));
@@ -371,7 +418,10 @@ public sealed partial class Destruction{
     private void Expire(Instance Instance,ulong Tick,ref State State){
         if(Instance.Settings.FragmentLifetime>LogicalScalar.Zero&&State.FixedTickRate>0){
             // 寿命を整数ティック数に換算する（最も近い値に丸め、最低1）。
-            var LifetimeTicks=(Instance.Settings.FragmentLifetime*LogicalScalar.FromInt64(State.FixedTickRate)).TryToScaledInt64(0,out var Whole)?(ulong)Math.Max(1L,Whole):ulong.MaxValue/2;
+            var LifetimeTicks=ulong.MaxValue/2;
+            if((Instance.Settings.FragmentLifetime*LogicalScalar.FromInt64(State.FixedTickRate)).TryToScaledInt64(0,out var Whole)){
+                LifetimeTicks=(ulong)Math.Max(1L,Whole);
+            }
             while(Instance.Loose.Count>0&&Tick>=Instance.Loose[0].Tick+LifetimeTicks){this.RemovePiece(Instance,Instance.Loose[0].Piece,ref State);}
         }
         if(Instance.Settings.FragmentBudget>0){

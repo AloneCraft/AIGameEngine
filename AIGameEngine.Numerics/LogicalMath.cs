@@ -46,6 +46,12 @@ public static class LogicalMath{
     private static MathValue Import(LogicalScalar Value)=>Value;
     private static bool TryExport(MathValue Value,out LogicalScalar Result){Result=Value;return true;}
 #endif
-    private static LogicalScalar Export(MathValue Value)=>TryExport(Value,out var Result)?Result:throw new OverflowException("The mathematical constant or result does not fit the selected numeric format.");
+    private static LogicalScalar Export(MathValue Value){
+        if(TryExport(Value,out var Result)){
+            return Result;
+        }else{
+            throw new OverflowException("The mathematical constant or result does not fit the selected numeric format.");
+        }
+    }
 }
 #endif

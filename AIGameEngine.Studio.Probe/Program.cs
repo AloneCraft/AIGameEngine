@@ -400,7 +400,7 @@ internal sealed class Probe(WorkspaceOptions Options,string Output,bool Language
             }
             if(Math.Abs(Gap-2)>.01||!Row.Padding.Equals(new Thickness(1))||Content.ColumnSpacing!=1
                 ||Name.CharacterSpacing!=-50||Name.ActualHeight<=0||Height<Name.ActualHeight+2-.01
-                ||(SmallHeight is null?Height>16:Height<=SmallHeight.Value)){
+                ||SmallHeight is null&&Height>16||SmallHeight is{}小さい行の高さ&&Height<=小さい行の高さ){
                 throw new InvalidDataException($"ゲーム一覧の余白が不正です。行高 {Height:F2} px、間隔 {Gap:F2} px。");
             }
             SmallHeight??=Height;

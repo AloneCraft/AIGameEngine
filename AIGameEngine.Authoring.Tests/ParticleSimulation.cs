@@ -187,7 +187,14 @@ public sealed class ParticleSimulation{
             return false;
         }
         internal struct Random(uint Seed){
-            private uint State=Seed==0u?0x9E3779B9u:Seed;
+            private uint State=最初の状態(Seed);
+            private static uint 最初の状態(uint 種){
+                if(種==0u){
+                    return 0x9E3779B9u;
+                }else{
+                    return 種;
+                }
+            }
             private uint Next(){
                 var Value=this.State;
                 Value^=Value<<13;

@@ -120,7 +120,11 @@ public sealed partial class BuiltInGltfImporter{
         }
         return 選んだ値|
             選んだ値2;});
-        var Shared=new InterchangeSkeleton(Root.Name??"Humanoid",Ordered,[..Flags],Boundary is null?-1:NodeMap[Boundary]);
+        var 境界の番号=-1;
+        if(Boundary is not null){
+            境界の番号=NodeMap[Boundary];
+        }
+        var Shared=new InterchangeSkeleton(Root.Name??"Humanoid",Ordered,[..Flags],境界の番号);
         return(Shared,[..Skins.Select(Skin=>Skin with{SkeletonIndex=0,JointMap=
             [..Skin.JointMap.Select(Joint=>JointMap[Skeletons[Skin.SkeletonIndex].JointNodes[Joint]])]})]);
     }

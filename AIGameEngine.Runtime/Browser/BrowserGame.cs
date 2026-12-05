@@ -98,7 +98,14 @@ public static partial class BrowserGame{
             Data[I++]=Grid.GridSizeMeters;Data[I++]=Grid.SubGridDivisions;Data[I++]=Grid.WireHalfWidth;Data[I++]=Draw.Roughness;
             Data[I++]=Grid.GridColor.X;Data[I++]=Grid.GridColor.Y;Data[I++]=Grid.GridColor.Z;Data[I++]=Draw.Metallic;
             Data[I++]=Grid.SubGridColor.X;Data[I++]=Grid.SubGridColor.Y;Data[I++]=Grid.SubGridColor.Z;
-            Data[I++]=(Draw.CastsShadow?1:0)|(Draw.VisibleToCamera?0:2);
+            var 影と表示の印=0;
+            if(Draw.CastsShadow){
+                影と表示の印|=1;
+            }
+            if(!Draw.VisibleToCamera){
+                影と表示の印|=2;
+            }
+            Data[I++]=影と表示の印;
             Data[I++]=BitConverter.UInt32BitsToSingle(Draw.MeshRevision);
             Data[I++]=Frame.Scene.SkinSourceIndex(Draw.Mesh)+1;
             Data[I++]=Draw.BaseColorTexture;
@@ -131,7 +138,10 @@ public static partial class BrowserGame{
     public static byte[]HeightFog(){
         if(Primary?.Latest is not{Fog:{IsValid:true,DensityPerMeter:>0f,MaxOpacity:>0f}Fog}Frame){return[];}
         var Color=Fog.InscatteringLuminance;
-        var SkyContribution=Frame.Atmosphere is{IsValid:true}?Fog.SkyAtmosphereContributionScale:0f;
+        var SkyContribution=0f;
+        if(Frame.Atmosphere is{IsValid:true}){
+            SkyContribution=Fog.SkyAtmosphereContributionScale;
+        }
         Span<float>Values=stackalloc float[8]{
             MathF.Min(float.MaxValue,Fog.RayOriginTerms(Frame.AtmosphereAltitudeMeters)),Fog.HeightFalloffPerMeter,Fog.MaxOpacity,SkyContribution,
             Color.X,Color.Y,Color.Z,Frame.AtmosphereExposure,
@@ -148,9 +158,19 @@ public static partial class BrowserGame{
         var Ground=Sky.GroundAlbedo;
         var Sun=Frame.AtmosphereSun;
         var Altitude=MathF.Max(1f,Frame.AtmosphereAltitudeMeters);
-        var Fog=Frame.Fog is{IsValid:true}Physical?Physical:default;
+        PhysicalHeightFogSettings Fog=default;
+        if(Frame.Fog is{IsValid:true}Physical){
+            Fog=Physical;
+        }
         var FogColor=Fog.InscatteringLuminance;
-        var Cloud=Frame.Clouds is{IsValid:true}Config?Config:default;
+        VolumetricCloudSettings Cloud=default;
+        if(Frame.Clouds is{IsValid:true}Config){
+            Cloud=Config;
+        }
+        var 縦の多重散乱=0f;
+        if(Sky.UseVerticalMultiScatteringSamples){
+            縦の多重散乱=1f;
+        }
         Span<float>Values=stackalloc float[52]{
             Sky.BottomRadiusKm,Sky.AtmosphereHeightKm,Altitude*.001f,Sky.MultiScatteringFactor,
             Rayleigh.X,Rayleigh.Y,Rayleigh.Z,Sky.RayleighScaleHeightKm,
@@ -158,7 +178,7 @@ public static partial class BrowserGame{
             Absorption.X,Absorption.Y,Absorption.Z,Sky.MieAnisotropy,
             Ozone.X,Ozone.Y,Ozone.Z,Sky.OzoneTipAltitudeKm,
             Ground.X,Ground.Y,Ground.Z,Sky.OzoneWidthKm,
-            Sun.X,Sun.Y,Sun.Z,Sky.UseVerticalMultiScatteringSamples?1f:0f,
+            Sun.X,Sun.Y,Sun.Z,縦の多重散乱,
             Fog.RayOriginTerms(Altitude),Fog.HeightFalloffPerMeter,Fog.MaxOpacity,Fog.SkyAtmosphereContributionScale,
             FogColor.X,FogColor.Y,FogColor.Z,Frame.AtmosphereExposure,
             Cloud.LayerBottomAltitudeKm,Cloud.LayerHeightKm,Cloud.DensityPerMeter,Cloud.Coverage,
@@ -185,8 +205,13 @@ public static partial class BrowserGame{
     [JSExport]
     public static void Resize(int Width,int Height)=>Primary?.Controls.Resize(Width,Height);
     [JSExport]
-    public static void Point(float X,float Y,bool Inside,int Button)=>
-        Primary?.Controls.Point(X,Y,Inside,Button<0?null:Button!=0);
+    public static void Point(float X,float Y,bool Inside,int Button){
+        bool?押したか=null;
+        if(Button>=0){
+            押したか=Button!=0;
+        }
+        Primary?.Controls.Point(X,Y,Inside,押したか);
+    }
     [JSExport]
     public static byte[]Mesh(int Index)=>Primary?.Mesh(Index)??[];
     [JSExport]

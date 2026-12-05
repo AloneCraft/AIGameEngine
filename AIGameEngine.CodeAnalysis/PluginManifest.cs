@@ -51,13 +51,21 @@ internal sealed class PluginManifest{
         var NameValue=Document.Get("Name");
         if(NameValue is not{Kind:SceneJsonKind.String,Text:{Length:>0}Name}||!IsIdentifier(Name)){
             Problem="\"Name\" must be a string that is a C# identifier (it names the plugin's folder and Assets.Plugins.<Name>).";
-            (ProblemStart,ProblemEnd)=NameValue is null?(Document.Start,Document.End):(NameValue.Start,NameValue.End);
+            if(NameValue is null){
+                (ProblemStart,ProblemEnd)=(Document.Start,Document.End);
+            }else{
+                (ProblemStart,ProblemEnd)=(NameValue.Start,NameValue.End);
+            }
             return null;
         }
         var VersionValue=Document.Get("Version");
         if(VersionValue is not{Kind:SceneJsonKind.String}||!PluginVersion.TryParse(VersionValue.Text,out var Version)){
             Problem="\"Version\" must be a string such as \"1.0.0\".";
-            (ProblemStart,ProblemEnd)=VersionValue is null?(Document.Start,Document.End):(VersionValue.Start,VersionValue.End);
+            if(VersionValue is null){
+                (ProblemStart,ProblemEnd)=(Document.Start,Document.End);
+            }else{
+                (ProblemStart,ProblemEnd)=(VersionValue.Start,VersionValue.End);
+            }
             return null;
         }
         string?EngineVersion=null;

@@ -82,8 +82,12 @@ public static class ModelArtifactPreparation{
         foreach(var Mesh in Document.Meshes){
             var V=Mesh.Vertices;
             if(V.Normals.Length!=V.Count||V.Tangents.Length!=V.Count){throw new InvalidDataException("IMP110: runtime mesh streams must be generated before artifact preparation.");}
+            ModelSkinInfluences?影響=null;
+            if(V.Influences is{}I){
+                影響=new(I.Joints,I.Weights);
+            }
             var Payload=new ModelMeshData(Mesh.Name,V.Positions,V.Normals,V.Tangents,V.TexCoords,V.Colors,Mesh.Indices,[..Mesh.Submeshes.Select(S=>new ModelSubmesh(S.FirstIndex,S.IndexCount,S.MaterialSlot))],Mesh.DefaultMaterials,
-                V.Influences is{}I?new(I.Joints,I.Weights):null,[..Mesh.MorphTargets.Select(M=>new ModelMorphTarget(M.Name,M.SparseVertices,M.PositionDeltas,M.NormalDeltas,M.TangentDeltas,M.DefaultWeight,[..M.InBetweens.Select(B=>new ModelMorphInBetween(B.Weight,B.PositionDeltas,B.NormalDeltas,B.TangentDeltas))]))],
+                影響,[..Mesh.MorphTargets.Select(M=>new ModelMorphTarget(M.Name,M.SparseVertices,M.PositionDeltas,M.NormalDeltas,M.TangentDeltas,M.DefaultWeight,[..M.InBetweens.Select(B=>new ModelMorphInBetween(B.Weight,B.PositionDeltas,B.NormalDeltas,B.TangentDeltas))]))],
                 [..V.Custom.Select(C=>new ModelCustomStream(C.Semantic,C.Components,C.Values))],new(Mesh.Bounds.Min,Mesh.Bounds.Max));
             Meshes.Add(ModelReference.From(Leaf(SubAssetKind.Mesh,Mesh.Name,ContentArtifactKind.Mesh,ModelArtifactCodec.WriteMesh(Payload)).Reference));
         }
@@ -104,11 +108,15 @@ public static class ModelArtifactPreparation{
             Skeletons.Add(ModelReference.From(Leaf(SubAssetKind.Skeleton,Skeleton.Name,ContentArtifactKind.Skeleton,ModelArtifactCodec.WriteSkeleton(Payload)).Reference));
         }
         foreach(var Clip in Document.Clips){
+            ModelRootMotion?根の移動=null;
+            if(Clip.RootMotion is{}R){
+                根の移動=new(R.NodeIndex,Keys(R.Translation)!,Keys(R.Rotation)!);
+            }
             var Payload=new ModelAnimationClipData(Clip.Name,Clip.StartSeconds,Clip.EndSeconds,Clip.SourceFramesPerSecond,(uint)Clip.Flags,
                 [..Clip.Transforms.Select(T=>new ModelTransformTrack(Document.Nodes[T.NodeIndex].Name,T.NodeIndex,Keys(T.Translation),Keys(T.Rotation),Keys(T.Scale)))],
                 [..Clip.MorphWeights.Select(T=>new ModelMorphWeightTrack(T.NodeIndex,T.TargetIndex,Keys(T.Weights)!))],
                 [..Clip.Curves.Select(C=>new ModelCurve(C.Name,Keys(C.Keys)!))],[..Clip.Events.Select(E=>new ModelAnimationEvent(E.TimeSeconds,E.Name,E.Payload))],
-                Clip.RootMotion is{}R?new(R.NodeIndex,Keys(R.Translation)!,Keys(R.Rotation)!):null);
+                根の移動);
             _=Leaf(SubAssetKind.Clip,Clip.Name,ContentArtifactKind.AnimationClip,ModelArtifactCodec.WriteClip(Payload));
         }
         var Materials=new List<ModelReference>();

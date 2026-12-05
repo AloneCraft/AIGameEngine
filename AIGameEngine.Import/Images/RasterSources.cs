@@ -33,15 +33,42 @@ internal static class RasterSamples{
         _=>8,
     };
     internal static float Read(ReadOnlySpan<byte>Bytes,RasterSampleType Type,bool LittleEndian){
-        return Type switch{
-        RasterSampleType.UInt8=>Bytes[0],
-        RasterSampleType.Int16=>LittleEndian?BinaryPrimitives.ReadInt16LittleEndian(Bytes):BinaryPrimitives.ReadInt16BigEndian(Bytes),
-        RasterSampleType.UInt16=>LittleEndian?BinaryPrimitives.ReadUInt16LittleEndian(Bytes):BinaryPrimitives.ReadUInt16BigEndian(Bytes),
-        RasterSampleType.Int32=>LittleEndian?BinaryPrimitives.ReadInt32LittleEndian(Bytes):BinaryPrimitives.ReadInt32BigEndian(Bytes),
-        RasterSampleType.UInt32=>LittleEndian?BinaryPrimitives.ReadUInt32LittleEndian(Bytes):BinaryPrimitives.ReadUInt32BigEndian(Bytes),
-        RasterSampleType.Float32=>LittleEndian?BinaryPrimitives.ReadSingleLittleEndian(Bytes):BinaryPrimitives.ReadSingleBigEndian(Bytes),
-        _=>throw new NotSupportedException("64-bit floating point samples are not supported (the engine keeps raster values in float)."),
-    };
+        switch(Type){
+            case RasterSampleType.UInt8:
+                return Bytes[0];
+            case RasterSampleType.Int16:
+                if(LittleEndian){
+                    return BinaryPrimitives.ReadInt16LittleEndian(Bytes);
+                }else{
+                    return BinaryPrimitives.ReadInt16BigEndian(Bytes);
+                }
+            case RasterSampleType.UInt16:
+                if(LittleEndian){
+                    return BinaryPrimitives.ReadUInt16LittleEndian(Bytes);
+                }else{
+                    return BinaryPrimitives.ReadUInt16BigEndian(Bytes);
+                }
+            case RasterSampleType.Int32:
+                if(LittleEndian){
+                    return BinaryPrimitives.ReadInt32LittleEndian(Bytes);
+                }else{
+                    return BinaryPrimitives.ReadInt32BigEndian(Bytes);
+                }
+            case RasterSampleType.UInt32:
+                if(LittleEndian){
+                    return BinaryPrimitives.ReadUInt32LittleEndian(Bytes);
+                }else{
+                    return BinaryPrimitives.ReadUInt32BigEndian(Bytes);
+                }
+            case RasterSampleType.Float32:
+                if(LittleEndian){
+                    return BinaryPrimitives.ReadSingleLittleEndian(Bytes);
+                }else{
+                    return BinaryPrimitives.ReadSingleBigEndian(Bytes);
+                }
+            default:
+                throw new NotSupportedException("64-bit floating point samples are not supported (the engine keeps raster values in float).");
+        }
     }
 }
 /// <summary>

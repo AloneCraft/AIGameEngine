@@ -263,6 +263,10 @@ internal sealed unsafe class StageLumen:IDisposable{
         }else{
             選んだ値7=12;
         }
+        var 一回に更新するプローブ数=256;
+        if(Epic){
+            一回に更新するプローブ数=1024;
+        }
         return new LumenTier(
             AtlasTexels:選んだ値2,
             MaximumCardTexels:選んだ値3,
@@ -272,7 +276,7 @@ internal sealed unsafe class StageLumen:IDisposable{
             CacheLevels:選んだ値6,
             CacheResolution:選んだ値7,
             CacheSpacingMeters:2f,
-            CacheProbesPerFrame:(int)((Epic?1024:256)*Settings.FinalGatherLightingUpdateSpeed),
+            CacheProbesPerFrame:(int)(一回に更新するプローブ数*Settings.FinalGatherLightingUpdateSpeed),
             ProbeTexels:ProbeTexels,
             Reflections:Reflections,
             ReflectionDownsample:ReflectionDownsample);

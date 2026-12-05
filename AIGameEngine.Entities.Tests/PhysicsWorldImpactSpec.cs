@@ -863,10 +863,14 @@ public sealed class PhysicsWorldImpactSpec{
         }else{
             選んだ値2=null;
         }
+        Logical.Vector3 床の速度=default;
+        if(KinematicSupport){
+            床の速度=Logical.Vector3.UnitF;
+        }
         var Floor=Sphere(FloorId,One,One,new(0,-1,0),default)with{
             Collider=new Collider{Shape=ColliderShape.Box,HalfExtents=new(200,1,4)},
             RigidBody=選んだ値2,
-            Velocity=new PhysicsVelocity{Linear=KinematicSupport?Logical.Vector3.UnitF:default},
+            Velocity=new PhysicsVelocity{Linear=床の速度},
         };
         List<PhysicsBodyDescription>Bodies=[Floor];
         const int StackCount=40;

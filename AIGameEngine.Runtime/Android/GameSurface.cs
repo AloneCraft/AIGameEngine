@@ -42,7 +42,10 @@ internal sealed class GameSurface:Java.Lang.Object,GLSurfaceView.IRenderer{
             var Z=new Vector3(Pose.M31,Pose.M32,Pose.M33);
             var YZ=Vector3.Cross(Y,Z);
             // 逆転置の余因子を使う。法線は頂点で正規化するため、行列式の符号だけが必要。
-            var Sign=Vector3.Dot(X,YZ)<0?-1f:1f;
+            var Sign=1f;
+            if(Vector3.Dot(X,YZ)<0){
+                Sign=-1f;
+            }
             return new(YZ*Sign,Vector3.Cross(Z,X)*Sign,Vector3.Cross(X,Y)*Sign);
         }
     }
@@ -733,10 +736,23 @@ internal sealed class GameSurface:Java.Lang.Object,GLSurfaceView.IRenderer{
         int[]Id=[0];
         GL.GlGenTextures(1,Id,0);var Texture=Id[0];
         GL.GlBindTexture(GL.GlTexture2d,Texture);
-        GL.GlTexImage2D(GL.GlTexture2d,0,Depth16?GL.GlDepthComponent16:GL3.GlDepthComponent24,
-            Width,Height,0,GL.GlDepthComponent,Depth16?GL.GlUnsignedShort:GL.GlUnsignedInt,null);
-        GL.GlTexParameteri(GL.GlTexture2d,GL.GlTextureMinFilter,Compare?GL.GlLinear:GL.GlNearest);
-        GL.GlTexParameteri(GL.GlTexture2d,GL.GlTextureMagFilter,Compare?GL.GlLinear:GL.GlNearest);
+        int 内部の形式;
+        int 値の型;
+        if(Depth16){
+            内部の形式=GL.GlDepthComponent16;
+            値の型=GL.GlUnsignedShort;
+        }else{
+            内部の形式=GL3.GlDepthComponent24;
+            値の型=GL.GlUnsignedInt;
+        }
+        GL.GlTexImage2D(GL.GlTexture2d,0,内部の形式,
+            Width,Height,0,GL.GlDepthComponent,値の型,null);
+        var 補間=GL.GlNearest;
+        if(Compare){
+            補間=GL.GlLinear;
+        }
+        GL.GlTexParameteri(GL.GlTexture2d,GL.GlTextureMinFilter,補間);
+        GL.GlTexParameteri(GL.GlTexture2d,GL.GlTextureMagFilter,補間);
         GL.GlTexParameteri(GL.GlTexture2d,GL.GlTextureWrapS,GL.GlClampToEdge);
         GL.GlTexParameteri(GL.GlTexture2d,GL.GlTextureWrapT,GL.GlClampToEdge);
         if(Compare){
@@ -811,7 +827,10 @@ internal sealed class GameSurface:Java.Lang.Object,GLSurfaceView.IRenderer{
         if(this.Framebuffer==0||this.Width<=0||this.Height<=0){return;}
         var Frame=AndroidGameHost.LatestFrame;
         var Report=AndroidFrameReport.Enabled&&Frame is{Draws.Length:>0};
-        var RenderStarted=Report&&AndroidFrameReport.RenderTimingEnabled?Stopwatch.GetTimestamp():0;
+        long RenderStarted=0;
+        if(Report&&AndroidFrameReport.RenderTimingEnabled){
+            RenderStarted=Stopwatch.GetTimestamp();
+        }
         long IndirectElapsed=0,IndirectUploadElapsed=0;
         if(Frame is{Draws.Length:>0}){
             long Now=Stopwatch.GetTimestamp();
@@ -829,7 +848,10 @@ internal sealed class GameSurface:Java.Lang.Object,GLSurfaceView.IRenderer{
         bool IndirectChanged=false;
         if(Frame?.IndirectInput is{}Input){
             if(this.Indirect==null||this.Indirect.RefreshPending||!SameScene){
-                var IndirectStarted=RenderStarted!=0?Stopwatch.GetTimestamp():0;
+                long IndirectStarted=0;
+                if(RenderStarted!=0){
+                    IndirectStarted=Stopwatch.GetTimestamp();
+                }
                 IndirectChanged=this.UpdateIndirect(Frame,Input,!SameScene,IndirectStarted!=0,out IndirectUploadElapsed);
                 if(IndirectStarted!=0){IndirectElapsed=Stopwatch.GetTimestamp()-IndirectStarted;}
             }
@@ -839,7 +861,10 @@ internal sealed class GameSurface:Java.Lang.Object,GLSurfaceView.IRenderer{
             this.HasIndirectTexture=false;
         }
         bool Reuse=this.HasHdrFrame&&!RefreshPages&&!IndirectChanged&&SameScene;
-        var Timing=Frame is{Draws.Length:>0}?this.GpuTiming:null;
+        AndroidGpuFrameTiming?Timing=null;
+        if(Frame is{Draws.Length:>0}){
+            Timing=this.GpuTiming;
+        }
         Timing?.StartFrame();
         Timing?.BeginPass(AndroidGpuFrameTiming.Pass.Shadows);
         if(!Reuse&&Frame!=null){
@@ -886,8 +911,17 @@ internal sealed class GameSurface:Java.Lang.Object,GLSurfaceView.IRenderer{
             if(Report){AndroidFrameReport.RecordDisplay(NewScene,Pages,this.Resolution.Percent,!Reuse,ToneMapped,Culled);}
         }
     }
-    private static Vector3 DisplayParameters(PortableFrame?Frame)=>new(
-        Frame?.AtmosphereRadiance is not null?1:0,Frame?.UnrealFilmic==true?1:0,Frame?.VignetteIntensity??0f);
+    private static Vector3 DisplayParameters(PortableFrame?Frame){
+        var 大気の印=0f;
+        if(Frame?.AtmosphereRadiance is not null){
+            大気の印=1f;
+        }
+        var 映画風のトーンの印=0f;
+        if(Frame?.UnrealFilmic==true){
+            映画風のトーンの印=1f;
+        }
+        return new(大気の印,映画風のトーンの印,Frame?.VignetteIntensity??0f);
+    }
     private bool Present(PortableFrame?Frame,bool Reuse,Vector3 Mode){
         if(!Reuse||!this.CanCacheDisplay||Frame is not{Draws.Length:>0}||!this.EnsureDisplayCache()){
             this.DrawDisplay(Mode,0);
@@ -1027,8 +1061,14 @@ internal sealed class GameSurface:Java.Lang.Object,GLSurfaceView.IRenderer{
             bool HasPages=this.NormalizedShadowBias>=0&&this.VirtualShadows.Ready;
             this.SubmitMatrix(this.VirtualProjection,this.VirtualShadows.WindowProjection);
             this.SubmitMatrix(this.DetailProjection,this.VirtualShadows.DetailProjection);
-            GL.GlUniform1f(this.VirtualBias,HasPages?this.VirtualShadows.Bias:-1);
-            GL.GlUniform1f(this.DetailBias,HasPages?this.VirtualShadows.DetailBias:-1);
+            var 仮想の影のずれ=-1f;
+            var 細部の影のずれ=-1f;
+            if(HasPages){
+                仮想の影のずれ=this.VirtualShadows.Bias;
+                細部の影のずれ=this.VirtualShadows.DetailBias;
+            }
+            GL.GlUniform1f(this.VirtualBias,仮想の影のずれ);
+            GL.GlUniform1f(this.DetailBias,細部の影のずれ);
             GL.GlUniform1i(this.VirtualSampler,2);
             if(HasPages){GL.GlUniform1iv(this.VirtualSlots,this.VirtualShadows.Slots.Length,this.VirtualShadows.Slots,0);}
             if(HasPages&&this.VirtualShadows.DetailBias>=0){GL.GlUniform1iv(this.DetailSlots,this.VirtualShadows.DetailSlots.Length,this.VirtualShadows.DetailSlots,0);}
@@ -1046,10 +1086,22 @@ internal sealed class GameSurface:Java.Lang.Object,GLSurfaceView.IRenderer{
             GL.GlActiveTexture(GL.GlTexture0+5);
             GL.GlBindTexture(GL.GlTexture2d,this.LocalLightTexture);
             GL.GlActiveTexture(GL.GlTexture0+6);
-            GL.GlBindTexture(GL.GlTexture2d,this.LocalShadowTexture==0?this.ShadowTexture:this.LocalShadowTexture);
-            GL.GlUniform1i(this.IndirectEnabled,this.HasIndirectTexture?1:0);
+            var 局所の影の画像=this.LocalShadowTexture;
+            if(局所の影の画像==0){
+                局所の影の画像=this.ShadowTexture;
+            }
+            GL.GlBindTexture(GL.GlTexture2d,局所の影の画像);
+            var 間接光の印=0;
+            if(this.HasIndirectTexture){
+                間接光の印=1;
+            }
+            GL.GlUniform1i(this.IndirectEnabled,間接光の印);
             GL.GlUniform1i(this.IndirectSampler,7);
-            GL.GlUniform1i(this.VisibilityEnabled,Visibility?1:0);
+            var 可視性の印=0;
+            if(Visibility){
+                可視性の印=1;
+            }
+            GL.GlUniform1i(this.VisibilityEnabled,可視性の印);
             GL.GlUniform1i(this.VisibilitySampler,8);
             if(Visibility){
                 GL.GlActiveTexture(GL.GlTexture0+8);
@@ -1059,7 +1111,12 @@ internal sealed class GameSurface:Java.Lang.Object,GLSurfaceView.IRenderer{
             GL.GlBindTexture(GL.GlTexture2d,this.IndirectTexture);
             GL.GlActiveTexture(GL.GlTexture0);
             StageWorldGrid?PreviousGrid=null;
-            var DrawCount=UseVisibleList?this.VisibleDraws.Count:Frame.Draws.Length;
+            int DrawCount;
+            if(UseVisibleList){
+                DrawCount=this.VisibleDraws.Count;
+            }else{
+                DrawCount=Frame.Draws.Length;
+            }
             for(var Index=0;Index<DrawCount;Index++){
                 PortableDraw D;
                 MeshBuffers B;
@@ -1101,8 +1158,12 @@ internal sealed class GameSurface:Java.Lang.Object,GLSurfaceView.IRenderer{
             (this.VisibilityTexture,this.VisibilityFramebuffer)=CreateDepthTarget(this.RenderWidth,this.RenderHeight,false,Depth16:true);
             this.VisibilityWidth=this.RenderWidth;this.VisibilityHeight=this.RenderHeight;
             if(AndroidFrameReport.Enabled){
+                var 自動の印=0;
+                if(this.VisibilityOverride==null){
+                    自動の印=1;
+                }
                 global::Android.Util.Log.Info("AigeVisibilityDepth",
-                    $"width={this.VisibilityWidth} height={this.VisibilityHeight} automatic={(this.VisibilityOverride==null?1:0)}");
+                    $"width={this.VisibilityWidth} height={this.VisibilityHeight} automatic={自動の印}");
             }
         }
         GL.GlBindFramebuffer(GL.GlFramebuffer,this.VisibilityFramebuffer);
@@ -1229,7 +1290,10 @@ internal sealed class GameSurface:Java.Lang.Object,GLSurfaceView.IRenderer{
         if(!FullUpload&&MemoryMarshal.AsBytes(Data).SequenceEqual(MemoryMarshal.AsBytes(this.IndirectStaging.AsSpan(0,Data.Length)))){
             return false;
         }
-        var UploadStarted=MeasureUpload?Stopwatch.GetTimestamp():0;
+        long UploadStarted=0;
+        if(MeasureUpload){
+            UploadStarted=Stopwatch.GetTimestamp();
+        }
         GL.GlActiveTexture(GL.GlTexture0+7);
         if(this.IndirectTexture==0){
             int[]Id=[0];
@@ -1391,7 +1455,11 @@ internal sealed class GameSurface:Java.Lang.Object,GLSurfaceView.IRenderer{
         GL3.GlBindVertexArray(Array[0]);
         int[]Ids=[0,0];
         GL.GlGenBuffers(2,Ids,0);
-        UploadVertices(Ids[0],Mesh,Revision==0?GL.GlStaticDraw:GL.GlDynamicDraw);
+        var 使い方=GL.GlDynamicDraw;
+        if(Revision==0){
+            使い方=GL.GlStaticDraw;
+        }
+        UploadVertices(Ids[0],Mesh,使い方);
         GL.GlEnableVertexAttribArray(0);
         GL.GlEnableVertexAttribArray(1);
         GL.GlVertexAttribPointer(0,3,GL.GlFloat,false,24,0);

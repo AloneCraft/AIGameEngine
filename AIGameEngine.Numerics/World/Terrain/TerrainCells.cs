@@ -158,7 +158,13 @@ public static class TerrainCells{
         while(PendingCount>0){
             var Key=Pending[--PendingCount];
             if(Settings.Shape==TerrainShape.Sphere&&!FaceRanges[Key.Face].Overlaps(Key,Settings.MaximumDepth)){continue;}
-            var(Center,Bound)=Cache is null?CalculateCollisionBounds(Settings,Key,Height):Cache.GetBounds(Key,Height);
+            Logical.Vector3 Center;
+            LogicalScalar Bound;
+            if(Cache is null){
+                (Center,Bound)=CalculateCollisionBounds(Settings,Key,Height);
+            }else{
+                (Center,Bound)=Cache.GetBounds(Key,Height);
+            }
             if(!Overlaps(Center.R,Minimum.R,Maximum.R,Bound)||!Overlaps(Center.U,Minimum.U,Maximum.U,Bound)
                 ||!Overlaps(Center.F,Minimum.F,Maximum.F,Bound)){continue;}
             if(Key.Depth==Settings.MaximumDepth){

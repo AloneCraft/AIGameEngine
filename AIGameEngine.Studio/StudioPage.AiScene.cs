@@ -92,16 +92,30 @@ public sealed partial class StudioPage{
         var Sources=this.Workspace.ImportedAssets(Game);
         var Files=Sources.SelectMany(Source=>Source.Children)
             .Where(Asset=>Asset.AssetPath!=null)
-            .Select(Asset=>new AiSceneAsset(Asset.AssetPath!,Asset.Name,
-                Asset.Kind==ImportedAsset.AudioKind?"audio":SceneEditing.IsCollisionMeshAssetPath(Asset.AssetPath!)&&
-                Asset.AnimationModelPath==null?"mesh":"other",Asset.HasSkin))
+            .Select(Asset=>{
+                string 種類;
+                if(Asset.Kind==ImportedAsset.AudioKind){
+                    種類="audio";
+                }else if(SceneEditing.IsCollisionMeshAssetPath(Asset.AssetPath!)&&Asset.AnimationModelPath==null){
+                    種類="mesh";
+                }else{
+                    種類="other";
+                }
+                return new AiSceneAsset(Asset.AssetPath!,Asset.Name,種類,Asset.HasSkin);
+            })
             .Where(Asset=>this.Workspace.IsAiSceneAssetAvailable(Game,Asset.Path));
         var Materials=Sources.SelectMany(Source=>Source.Children.Where(Asset=>Asset.Kind=="マテリアル")
             .Select(Asset=>new AiSceneAsset(Source.Id+"/"+Asset.Id,Asset.Name,"material")));
         var Parts=this.ScenePartsBox.Items.OfType<ComboBoxItem>().Where(Item=>Item.Tag is string&&Item.Content is string)
             .Select(Item=>new AiSceneAsset((string)Item.Tag,(string)Item.Content,"scene_part"));
         return Files.Concat(Materials).Concat(Parts).Distinct()
-            .OrderBy(Asset=>Asset.Kind is"mesh"or"audio"?0:1)
+            .OrderBy(Asset=>{
+                if(Asset.Kind is"mesh"or"audio"){
+                    return 0;
+                }else{
+                    return 1;
+                }
+            })
             .ThenBy(Asset=>Asset.Path,StringComparer.Ordinal).ToArray();
     }
     private void AppendAiSceneHistory(string Message){

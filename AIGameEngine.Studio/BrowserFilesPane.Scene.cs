@@ -8,7 +8,10 @@ namespace AIGameEngine.Studio;
 public sealed partial class BrowserFilesPane{
     private readonly SceneEditHistory SceneHistory=new();
     private void UpdateSceneHistoryControls(bool Ready){
-        var Visible=this.IsScene?Visibility.Visible:Visibility.Collapsed;
+        var Visible=Visibility.Collapsed;
+        if(this.IsScene){
+            Visible=Visibility.Visible;
+        }
         this.UndoScene.Visibility=Visible;
         this.RedoScene.Visibility=Visible;
         this.UndoScene.IsEnabled=Ready&&this.IsScene&&this.SceneHistory.CanUndo(this.Editor.Text);
@@ -25,13 +28,19 @@ public sealed partial class BrowserFilesPane{
     }
     private void UndoSceneEdit(object Sender,RoutedEventArgs Args)=>this.ReplaySceneEdit(false);
     private void RedoSceneEdit(object Sender,RoutedEventArgs Args)=>this.ReplaySceneEdit(true);
-    private void ReplaySceneEdit(bool Forward)=>this.EditScene(()=>{
-        if(this.SceneHistory.Move(this.Editor.Text,Forward)is not{}Draft){return;}
-        this.PendingSelection=Draft.Selection;
-        this.Editor.Text=Draft.Text;
-        this.UpdateSceneHistoryControls(this.Initialized);
-        if(this.SceneMode.IsChecked==true){this.LoadHierarchy(Draft.Selection);}
-    },Forward?"シーン編集をやり直しました。":"シーン編集を元に戻しました。");
+    private void ReplaySceneEdit(bool Forward){
+        var 知らせ="シーン編集を元に戻しました。";
+        if(Forward){
+            知らせ="シーン編集をやり直しました。";
+        }
+        this.EditScene(()=>{
+            if(this.SceneHistory.Move(this.Editor.Text,Forward)is not{}Draft){return;}
+            this.PendingSelection=Draft.Selection;
+            this.Editor.Text=Draft.Text;
+            this.UpdateSceneHistoryControls(this.Initialized);
+            if(this.SceneMode.IsChecked==true){this.LoadHierarchy(Draft.Selection);}
+        },知らせ);
+    }
     private void RefreshEditedScenePreview(){
         if(this.Current?.Path is{}Path&&Path==this.PreviewedScenePath){
             this.DisplayPreview(this.SceneDraft(),this.SelectedNode?.Id??this.PendingSelection,OpenViewport:false);
@@ -53,7 +62,11 @@ public sealed partial class BrowserFilesPane{
     internal event Action<string?>?PreviewSelectionChanged;
     private void SetSceneAvailable(){
         this.PlacementSurface=null;
-        this.SceneHistory.Open(null,this.IsScene?this.Current!.Path:null);
+        string?シーンのパス=null;
+        if(this.IsScene){
+            シーンのパス=this.Current!.Path;
+        }
+        this.SceneHistory.Open(null,シーンのパス);
         this.UpdateSceneHistoryControls(this.Initialized&&!this.Busy);
         if(this.IsScene){
             this.SceneMode.Visibility=Visibility.Visible;
@@ -156,7 +169,10 @@ public sealed partial class BrowserFilesPane{
         this.SceneNodes.Items.Clear();
         ListViewItem?Selected=null;
         foreach(var Node in Outline){
-            var Depth=Node.Parent==null?0:Depths[Node.Parent]+1;
+            var Depth=0;
+            if(Node.Parent!=null){
+                Depth=Depths[Node.Parent]+1;
+            }
             Depths.Add(Node.Id,Depth);
             var Row=new ListViewItem{Content=new TextBlock{Text=Node.Name,Margin=new Thickness(Math.Min(Depth,8)*12,0,0,0)},
                 Style=(Style)this.Resources["CompactBrowserListRow"],Tag=Node};
@@ -247,9 +263,15 @@ public sealed partial class BrowserFilesPane{
         var Editable=this.MemberName is not null&&this.CurrentMembers!=null;
         this.MemberValue.IsReadOnly=!Editable;
         this.ApplyMember.IsEnabled=Editable;
-        var Value=Editable?this.CurrentMembers![this.MemberName!]??this.PlaybackDefault(this.MemberName!):null;
-        var Edits=RetainInput?this.NumericInputs.Where(Input=>Input.Box.Text!=Input.OriginalText)
-            .ToDictionary(Input=>string.Join(".",Input.Path),Input=>Input.Box.Text):null;
+        JsonNode?Value=null;
+        if(Editable){
+            Value=this.CurrentMembers![this.MemberName!]??this.PlaybackDefault(this.MemberName!);
+        }
+        Dictionary<string,string>?Edits=null;
+        if(RetainInput){
+            Edits=this.NumericInputs.Where(Input=>Input.Box.Text!=Input.OriginalText)
+                .ToDictionary(Input=>string.Join(".",Input.Path),Input=>Input.Box.Text);
+        }
         this.NumericInputs.Clear();
         this.NumericMemberFields.Children.Clear();
         bool Coordinate=Editable&&StudioNumberFormat.IsCoordinateMember(this.MemberName!);
@@ -275,12 +297,26 @@ public sealed partial class BrowserFilesPane{
                 foreach(var Child in Children){AddFields(Child.Value!,[..Path,Child.Key]);}
                 return;
             }
-            var Raw=Node.GetValueKind()==JsonValueKind.String?Node.GetValue<string>():Node.ToJsonString();
+            string Raw;
+            if(Node.GetValueKind()==JsonValueKind.String){
+                Raw=Node.GetValue<string>();
+            }else{
+                Raw=Node.ToJsonString();
+            }
             var Key=string.Join(".",Path);
-            var Label=Path.Length==0?this.MemberName!:Key;
+            var Label=Key;
+            if(Path.Length==0){
+                Label=this.MemberName!;
+            }
             var Box=new TextBox{Text=Raw,TextAlignment=TextAlignment.Right,MinWidth=0,
                 Foreground=new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.Colors.White)};
-            Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(Box,Path.Length==0?Label:this.MemberName+"."+Key);
+            string 読み上げる名前;
+            if(Path.Length==0){
+                読み上げる名前=Label;
+            }else{
+                読み上げる名前=this.MemberName+"."+Key;
+            }
+            Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(Box,読み上げる名前);
             var Edited=Edits?.GetValueOrDefault(Key);
             FrameworkElement Control;
             if(Coordinate){
@@ -294,7 +330,11 @@ public sealed partial class BrowserFilesPane{
             var Row=new Grid{ColumnSpacing=2};
             Row.ColumnDefinitions.Add(new(){Width=GridLength.Auto});
             Row.ColumnDefinitions.Add(new(){Width=new GridLength(1,GridUnitType.Star)});
-            Row.Children.Add(new TextBlock{Text=Coordinate?Label+" (m)":Label,VerticalAlignment=VerticalAlignment.Center});
+            var 見出し=Label;
+            if(Coordinate){
+                見出し=Label+" (m)";
+            }
+            Row.Children.Add(new TextBlock{Text=見出し,VerticalAlignment=VerticalAlignment.Center});
             Grid.SetColumn(Control,1);
             Row.Children.Add(Control);
             this.NumericMemberFields.Children.Add(Row);
@@ -317,7 +357,12 @@ public sealed partial class BrowserFilesPane{
         if(this.SelectedNode is not{}Node||this.ComponentType is not{}Type||this.MemberName is not{}Member){return;}
         var Previous=this.CurrentMembers![Member];
         var Initial=Previous??this.PlaybackDefault(Member);
-        var Value=this.NumericInputs.Count==0?JsonNode.Parse(this.MemberValue.Text):Initial!.DeepClone();
+        JsonNode?Value;
+        if(this.NumericInputs.Count==0){
+            Value=JsonNode.Parse(this.MemberValue.Text);
+        }else{
+            Value=Initial!.DeepClone();
+        }
         foreach(var Input in this.NumericInputs){
             if(Input.Box.Text==Input.OriginalText){continue;}
             var Text=Input.Box.Text.Trim();
@@ -339,7 +384,13 @@ public sealed partial class BrowserFilesPane{
             &&!(Initial.GetValueKind()is JsonValueKind.True or JsonValueKind.False&&Value.GetValueKind()is JsonValueKind.True or JsonValueKind.False))){
             throw new InvalidDataException("プロパティと同じ種類の JSON 値を入力してください。");
         }
-        if(this.NumericInputs.Count>0?this.NumericInputs.All(Input=>Input.Box.Text==Input.OriginalText):JsonNode.DeepEquals(Initial,Value)){return;}
+        bool 変わっていないか;
+        if(this.NumericInputs.Count>0){
+            変わっていないか=this.NumericInputs.All(Input=>Input.Box.Text==Input.OriginalText);
+        }else{
+            変わっていないか=JsonNode.DeepEquals(Initial,Value);
+        }
+        if(変わっていないか){return;}
         var Before=this.SceneDraft();
         this.SetSceneDraft(Before,SceneEditing.EditMembers(Before,Node.Id,[new(Type,Member,Previous,Value)]),Node.Id);
         this.LoadHierarchy(Node.Id);
@@ -354,8 +405,10 @@ public sealed partial class BrowserFilesPane{
     });
     private void AddSceneWall(object Sender,RoutedEventArgs Args)=>this.EditScene(()=>{
         var Before=this.SceneDraft();
-        var Local=this.PlacementSurface is{}Hit&&Hit.Scene.Path==Before.Path&&Hit.Scene.Text==Before.Text&&Hit.Id==this.SelectedNode?.Id
-            ?ScenePreviewGeometry.RelativeToSceneRoot(Before.Text,Hit.Position):System.Numerics.Vector3.Zero;
+        var Local=System.Numerics.Vector3.Zero;
+        if(this.PlacementSurface is{}Hit&&Hit.Scene.Path==Before.Path&&Hit.Scene.Text==Before.Text&&Hit.Id==this.SelectedNode?.Id){
+            Local=ScenePreviewGeometry.RelativeToSceneRoot(Before.Text,Hit.Position);
+        }
         var(Text,Id)=SceneEditing.AddWall(Before,(decimal)Local.X,(decimal)Local.Y,(decimal)Local.Z);
         this.SetSceneDraft(Before,Text,Id);
         this.LoadHierarchy(Id);

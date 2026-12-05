@@ -116,6 +116,10 @@ public sealed unsafe partial class StageRenderer{
             }
             Lumen.EndCaptures(this.CommandList);
         }
+        ID3D12Resource*空の放射の画像=null;
+        if(this.EnvironmentSettings.Atmosphere is not null){
+            空の放射の画像=this.Atmosphere!.SkyRadianceMapResource;
+        }
         Lumen.RecordCompute(this.CommandList,this.FrameIndex,new LumenComputeBindings{
             FrameConstants=this.GetFrameConstantsAddress(this.FrameIndex),
             LocalLights=this.GetLocalLightsAddress(this.FrameIndex),
@@ -125,7 +129,7 @@ public sealed unsafe partial class StageRenderer{
             ExposureState=this.AutoExposureStage!.StateAddress,
             ExposureStateResource=this.AutoExposureStage.StateResource,
             ShadowAtlas=this.ShadowAtlas,
-            SkyMap=this.EnvironmentSettings.Atmosphere is not null?this.Atmosphere.SkyRadianceMapResource:null,
+            SkyMap=空の放射の画像,
             Field=Field,
         });
     }

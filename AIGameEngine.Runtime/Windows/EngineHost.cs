@@ -642,9 +642,12 @@ public sealed class EngineHost:IDisposable,IPhysicsHost{
 #if CGE_PLATFORM_ANDROID
         (MeasuredElapsedCounter,CounterFrequency)=global::AIGameEngine.Runtime.Android.AndroidGameHost.FrameTime(MeasuredElapsedCounter,CounterFrequency);
 #endif
-        var Time=this.Automation is null
-            ?(MeasuredElapsedCounter,CounterFrequency)
-            :RuntimeAutomation.FixedFrameTime(this.FixedTicks);
+        (long ElapsedCounter,long CounterFrequency)Time;
+        if(this.Automation is null){
+            Time=(MeasuredElapsedCounter,CounterFrequency);
+        }else{
+            Time=RuntimeAutomation.FixedFrameTime(this.FixedTicks);
+        }
         this.CloudClock.Advance(Time.Item1,Time.Item2);
         return Time;
     }

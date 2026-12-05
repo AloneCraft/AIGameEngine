@@ -256,10 +256,16 @@ public sealed unsafe partial class StageRenderer{
         var Written=0;
         foreach(ref var Object in this.VirtualGeometryObjects.AsSpan(0,this.ObjectCount)){
             if(!Object.Selected){continue;}
-            Barriers[Written++]=D3D12_RESOURCE_BARRIER.InitTransition(Object.DrawArguments,Object.Fresh?D3D12_RESOURCE_STATE_COMMON:D3D12_RESOURCE_STATE_INDIRECT_ARGUMENT,D3D12_RESOURCE_STATE_COPY_DEST);
-            Barriers[Written++]=D3D12_RESOURCE_BARRIER.InitTransition(Object.VisibleClusters,Object.Fresh?D3D12_RESOURCE_STATE_COMMON:D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE,D3D12_RESOURCE_STATE_UNORDERED_ACCESS);
-            Barriers[Written++]=D3D12_RESOURCE_BARRIER.InitTransition(Object.PassArguments,Object.Fresh?D3D12_RESOURCE_STATE_COMMON:D3D12_RESOURCE_STATE_INDIRECT_ARGUMENT,D3D12_RESOURCE_STATE_COPY_DEST);
-            Barriers[Written++]=D3D12_RESOURCE_BARRIER.InitTransition(Object.Occlusion,Object.Fresh?D3D12_RESOURCE_STATE_COMMON:D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE,D3D12_RESOURCE_STATE_UNORDERED_ACCESS);
+            var 引数の前の状態=D3D12_RESOURCE_STATE_INDIRECT_ARGUMENT;
+            var 読み取りの前の状態=D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE;
+            if(Object.Fresh){
+                引数の前の状態=D3D12_RESOURCE_STATE_COMMON;
+                読み取りの前の状態=D3D12_RESOURCE_STATE_COMMON;
+            }
+            Barriers[Written++]=D3D12_RESOURCE_BARRIER.InitTransition(Object.DrawArguments,引数の前の状態,D3D12_RESOURCE_STATE_COPY_DEST);
+            Barriers[Written++]=D3D12_RESOURCE_BARRIER.InitTransition(Object.VisibleClusters,読み取りの前の状態,D3D12_RESOURCE_STATE_UNORDERED_ACCESS);
+            Barriers[Written++]=D3D12_RESOURCE_BARRIER.InitTransition(Object.PassArguments,引数の前の状態,D3D12_RESOURCE_STATE_COPY_DEST);
+            Barriers[Written++]=D3D12_RESOURCE_BARRIER.InitTransition(Object.Occlusion,読み取りの前の状態,D3D12_RESOURCE_STATE_UNORDERED_ACCESS);
             Object.Fresh=false;
         }
         this.ResourceBarriers(Barriers,Written);
@@ -302,13 +308,17 @@ public sealed unsafe partial class StageRenderer{
         ref var Object=ref this.VirtualGeometryObjects[ObjectIndex];
         ref var Mesh=ref this.VirtualGeometryMeshes[Object.MeshIndex];
         var World=this.ObjectTransforms[ObjectIndex];
+        var 三角形の下限=0f;
+        if(Mesh.ObjectNormalMap!=0||this.VirtualGeometryTriangleFloorWithoutNormalMapForTesting){
+            三角形の下限=this.VirtualGeometryTriangleFloorPixels;
+        }
         StageVirtualGeometrySelection Selection=new(){
             World=World,
             CameraAndScale=new Vector4(this.CurrentCameraPosition,MaximumAxisScale(World)),
             Metric=VirtualGeometryMetric(this.CurrentViewProjection,this.Height).ShaderParameters,
             ClusterCount=Mesh.ClusterCount,
             ThresholdPixels=VirtualGeometryThresholdPixels,
-            TriangleFloorPixels=Mesh.ObjectNormalMap!=0||this.VirtualGeometryTriangleFloorWithoutNormalMapForTesting?this.VirtualGeometryTriangleFloorPixels:0f,
+            TriangleFloorPixels=三角形の下限,
             Flags=(uint)Flags,
         };
         this.CommandList->SetComputeRoot32BitConstants(0,VirtualGeometrySelectionConstantCount,&Selection,0);

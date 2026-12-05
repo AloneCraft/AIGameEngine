@@ -38,7 +38,10 @@ internal struct DestructionImpacts:ISystem{
         var Step=LogicalScalar.One/LogicalScalar.FromInt64(State.FixedTickRate);
         var Radius=Motion.CapsuleRadius;
         var SegmentHalf=Motion.CapsuleHalfHeight-Radius;
-        var Capsule=new Collider{Shape=ColliderShape.Capsule,Radius=Radius,HalfHeight=SegmentHalf<LogicalScalar.Zero?LogicalScalar.Zero:SegmentHalf};
+        if(SegmentHalf<LogicalScalar.Zero){
+            SegmentHalf=LogicalScalar.Zero;
+        }
+        var Capsule=new Collider{Shape=ColliderShape.Capsule,Radius=Radius,HalfHeight=SegmentHalf};
         List<PhysicsShapeContact>Contacts=[];
         Host.Physics.Active.MutableWorld.CollectContacts(Capsule,Transform.Position+Velocity*Step,LogicalQuaternion.Identity,Motion.CollidesWith,Contacts);
         var Sequence=0u;

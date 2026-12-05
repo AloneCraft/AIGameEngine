@@ -2842,7 +2842,11 @@ private void LoadShaderArtifact(string ShaderArtifactPath){
                 this.IndexCounts[MeshIndex],1,0,0,0);
         }
         if(Proxy){return;}
-        var Drawn=this.DrawSelectedVirtualGeometry(Desc,VirtualGeometryVerticesRootParameter,ExcludedObjectIndex<0?null:Index=>Index!=ExcludedObjectIndex,Flags,List);
+        Func<int,bool>?含める物体=null;
+        if(ExcludedObjectIndex>=0){
+            含める物体=Index=>Index!=ExcludedObjectIndex;
+        }
+        var Drawn=this.DrawSelectedVirtualGeometry(Desc,VirtualGeometryVerticesRootParameter,含める物体,Flags,List);
         if(CountForTesting){this.VirtualGeometryObjectsDrawnLastFrameForTesting=Drawn;}
     }
     private void RenderCameraPreviews(
@@ -3175,8 +3179,12 @@ private void LoadShaderArtifact(string ShaderArtifactPath){
         ID3D12DescriptorHeap*PostSrvHeap=this.HdrSrvHeap;
         this.CommandList->SetDescriptorHeaps(1,&PostSrvHeap);
         this.CommandList->SetGraphicsRootDescriptorTable(0,this.HdrSrvHeap->GetGPUDescriptorHandleForHeapStart());
+        var トーンマッパーの番号=0f;
+        if(this.EnvironmentSettings.ToneMapper==ToneMapper.UnrealFilmicSrgb){
+            トーンマッパーの番号=1f;
+        }
         float*PostProcessConstants=stackalloc float[4]{
-            this.EnvironmentSettings.ToneMapper==ToneMapper.UnrealFilmicSrgb?1f:0f,
+            トーンマッパーの番号,
             this.EnvironmentSettings.BloomIntensity,this.EnvironmentSettings.VignetteIntensity,0f,
         };
         this.CommandList->SetGraphicsRoot32BitConstants(1,4,PostProcessConstants,0);

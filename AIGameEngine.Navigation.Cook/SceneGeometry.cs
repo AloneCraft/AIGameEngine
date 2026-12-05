@@ -105,7 +105,11 @@ internal sealed class SceneGeometry{
         if(Node.TryGetProperty("components",out var List)&&List.ValueKind==JsonValueKind.Array){
             foreach(var Component in List.EnumerateArray()){
                 if(Component.ValueKind==JsonValueKind.Object&&Component.TryGetProperty("type",out var Type)&&Type.ValueKind==JsonValueKind.String){
-                    Components[Type.GetString()!]=Component.TryGetProperty("members",out var Members)&&Members.ValueKind==JsonValueKind.Object?Members:default;
+                    JsonElement 中身=default;
+                    if(Component.TryGetProperty("members",out var Members)&&Members.ValueKind==JsonValueKind.Object){
+                        中身=Members;
+                    }
+                    Components[Type.GetString()!]=中身;
                 }
             }
         }

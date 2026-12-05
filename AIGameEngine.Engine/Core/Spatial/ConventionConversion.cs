@@ -23,7 +23,14 @@ public static class ConventionConversion<TSource,TTarget>where TSource:struct,IC
             Value.X*MathF.Abs(B.M13)+Value.Y*MathF.Abs(B.M23)+Value.Z*MathF.Abs(B.M33));
     }
     public static Vector4 Tangent(Vector4 Value){
-        return new(Vector(new(Value.X,Value.Y,Value.Z)),IsMirror?-Value.W:Value.W);
+        var 向き=Vector(new(Value.X,Value.Y,Value.Z));
+        float 第四成分;
+        if(IsMirror){
+            第四成分=-Value.W;
+        }else{
+            第四成分=Value.W;
+        }
+        return new(向き,第四成分);
     }
     private static Matrix4x4 BuildBasis(){
         CoordinateBasisValidator.Validate<TSource>();
