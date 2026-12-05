@@ -5,6 +5,7 @@ using Microsoft.UI.Xaml.Automation.Peers;
 using Microsoft.UI.Xaml.Automation.Provider;
 using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Media;
+namespace AIGameEngine.Studio.Probe;
 internal sealed partial class StarterAssetsProbe(WorkspaceOptions Options,string Game,bool Course=false,string?FabSource=null,string?BlenderSource=null,bool Media=false):Application{
     private Window?Window;
     protected override void OnLaunched(LaunchActivatedEventArgs Args){

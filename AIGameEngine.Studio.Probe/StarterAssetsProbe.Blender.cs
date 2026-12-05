@@ -5,6 +5,7 @@ using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Automation.Peers;
 using Microsoft.UI.Xaml.Automation.Provider;
 using Microsoft.UI.Xaml.Controls.Primitives;
+namespace AIGameEngine.Studio.Probe;
 internal sealed partial class StarterAssetsProbe{
     private static async Task VerifyBlender(StudioPage Page,WorkspaceOptions Options,string Game,string SourcePath){
         T Find<T>(string Name)where T:FrameworkElement=>(T)Page.FindName(Name);

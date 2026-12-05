@@ -2,6 +2,7 @@ using AIGameEngine.Authoring;
 using AIGameEngine.Studio;
 using Microsoft.UI.Xaml.Automation.Peers;
 using Microsoft.UI.Xaml.Automation.Provider;
+namespace AIGameEngine.Studio.Probe;
 internal sealed class FirstPersonCourseDebuggerProbe(WorkspaceOptions Options):Application{
     private const string Game="FirstPerson Course",FileName="Gameplay/CheckpointCourse.cs";
     private Window?Host;

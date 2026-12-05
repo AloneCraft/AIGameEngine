@@ -8,6 +8,7 @@ using AIGameEngine.Studio;
 using AIGameEngine.Contracts;
 using AIGameEngine.Engine.Rendering;
 using AIGameEngine.Numerics;
+namespace AIGameEngine.Studio.Probe;
 internal static class SunAndPlaneProbe{
     internal static void Run(){
         Require(SolarPosition.TryCalculate(2026,6,21,12,0,0,0,0,out var Noon)

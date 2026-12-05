@@ -258,9 +258,10 @@ internal sealed class SceneGeometry{
                 if(this.ContentDirectory is null){throw new InvalidDataException("The model artifact directory was not supplied to navigation cooking.");}
                 using var Bundle=ModelAssetBundle.OpenAsync(this.ContentDirectory,SourceUri).GetAwaiter().GetResult();
                 var Geometry=ModelGeometry.FlattenStatic(Bundle);Mesh=([..Geometry.Positions],[..Geometry.Indices]);
-            }
-            // ModelAssetBundle は、索引に無いモデルを FileNotFoundException(FileName はそのモデル)で知らせる。他の I/O の失敗は NAV006 のまま。
-            catch(FileNotFoundException Missing)when(string.Equals(Missing.FileName,SourceUri,StringComparison.Ordinal)){this.MissingMeshes.Add(AssetPath);return true;}catch(Exception Failure)when(Failure is IOException or InvalidDataException or ArgumentException or InvalidOperationException){
+            }catch(FileNotFoundException Missing)when(string.Equals(Missing.FileName,SourceUri,StringComparison.Ordinal)){
+                // ModelAssetBundle は、索引に無いモデルを FileNotFoundException(FileName はそのモデル)で知らせる。他の I/O の失敗は NAV006 のまま。
+                this.MissingMeshes.Add(AssetPath);return true;
+            }catch(Exception Failure)when(Failure is IOException or InvalidDataException or ArgumentException or InvalidOperationException){
                 Error=$"{Scene}: error NAV006: The saved mesh '{AssetPath}' of '{Name}' could not be loaded: {Failure.Message}";return false;
             }
             this.Meshes[FullPath]=Mesh;

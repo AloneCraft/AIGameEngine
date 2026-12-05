@@ -3,6 +3,7 @@ using AIGameEngine.Engine.Rendering;
 using AIGameEngine.Numerics;
 using AIGameEngine.Runtime.Android;
 using AIGameEngine.Runtime.Portable;
+namespace AIGameEngine.Entities.Tests;
 public sealed class AndroidSkinMeshTests{
     [Fact]public void PublishedPoseOwnsPaletteAndDeformsIndexedVertices(){
         var Base=AndroidIndexedMesh.Create([Vector3.Zero,Vector3.UnitX,Vector3.UnitY],

@@ -8,6 +8,7 @@ using Microsoft.UI.Xaml.Controls.Primitives;
 /// 元ファイルの保存を Studio が自動で取り込み直すことを、Blender を使わずに確かめる。
 /// Studio を閉じている間の保存と、開いている間の Blender と同じ置き換え保存の両方を扱う。
 /// </summary>
+namespace AIGameEngine.Studio.Probe;
 internal sealed class AssetReimportProbe(WorkspaceOptions Options,string SourcePath,string MeshFile,string InitialMesh):Application{
     internal const string GameName="Asset Reimport Probe";
     private Window?Window;

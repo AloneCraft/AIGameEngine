@@ -3,6 +3,7 @@ using AIGameEngine.Studio;
 using Microsoft.UI.Xaml.Automation.Peers;
 using Microsoft.UI.Xaml.Automation.Provider;
 using Microsoft.UI.Xaml.Media;
+namespace AIGameEngine.Studio.Probe;
 internal sealed class FirstPersonCourseProbe(WorkspaceOptions Defaults):Application{
     private Window?Window;
     protected override void OnLaunched(LaunchActivatedEventArgs Args){

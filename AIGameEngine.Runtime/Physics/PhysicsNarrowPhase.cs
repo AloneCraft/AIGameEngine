@@ -1285,13 +1285,15 @@ internal sealed class PhysicsNarrowPhase{
         try{
 #endif
             ref var Geometry=ref Transformed;
+            var 恒等変換か=false;
 #if !CGE_NUMERIC_FLOAT && !CGE_NUMERIC_DOUBLE
             // 恒等変換ではアセットの頂点と全ビットが一致する。
             if(Mesh.Position==default&&Mesh.Rotation==LogicalQuaternion.Identity&&Mesh.Asset is{}Asset){
                 Geometry=ref this.GetLocalMeshFace(Asset,checked((int)Feature),A,B,C);
-            }else
+                恒等変換か=true;
+            }
 #endif
-            {
+            if(!恒等変換か){
                 Transformed=MeshFace.Create(null,0,A,B,C);
             }
             var Crossing=ClosestSegmentTriangle(Bottom,Top,A,B,C,ref Geometry,out var OnSegment,out var OnTriangle);

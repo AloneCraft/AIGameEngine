@@ -5,6 +5,7 @@ using AIGameEngine.Studio;
 using Microsoft.UI.Xaml.Automation.Peers;
 using Microsoft.UI.Xaml.Automation.Provider;
 using Microsoft.UI.Xaml.Controls.Primitives;
+namespace AIGameEngine.Studio.Probe;
 internal sealed class TopDownReviewProbe(WorkspaceOptions Options,bool Live,string?Captured):Application{
     private const string Game="TopDown AI";
     private const string Level="Scenes/Lvl_TopDown.json";

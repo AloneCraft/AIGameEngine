@@ -1,6 +1,7 @@
 using System.Numerics;
 using AIGameEngine.Engine.Content.Models;
 using AIGameEngine.Runtime.Animation;
+namespace AIGameEngine.Entities.Tests;
 public sealed class LocomotionPlaybackTests{
     [Fact]public void PlaybackRateAndIdleLoopControlTheSampledPose(){
         var Skeleton=MakeSkeleton();

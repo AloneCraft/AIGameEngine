@@ -6,6 +6,7 @@ using Microsoft.UI.Xaml.Automation.Provider;
 using Microsoft.UI.Xaml.Controls.Primitives;
 using ModelContextProtocol.Client;
 using ModelContextProtocol.Protocol;
+namespace AIGameEngine.Studio.Probe;
 internal sealed class TopDownScoreReviewProbe(WorkspaceOptions Options,string Evidence):Application{
     private static bool Course=>Environment.GetEnvironmentVariable("AIGE_TEST_FIRSTPERSON_COURSE_CHAT")=="1";
     private static string Game{

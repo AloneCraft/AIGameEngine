@@ -1,6 +1,7 @@
 using System.Text.Json;
 using AIGameEngine.Authoring;
 using AIGameEngine.Studio;
+namespace AIGameEngine.Studio.Probe;
 internal static class LanguageProbe{
     internal static async Task Run(WorkspaceOptions Options){
         const string Name="Studio Test";

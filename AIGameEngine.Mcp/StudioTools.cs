@@ -2,6 +2,7 @@ using System.ComponentModel;
 using System.Diagnostics;
 using AIGameEngine.Authoring;
 using ModelContextProtocol.Server;
+namespace AIGameEngine.Mcp;
 [McpServerToolType]
 internal sealed class StudioTools(GameWorkspace Workspace,WorkspaceOptions Options,StudioLauncher Launcher){
     [McpServerTool(Name="studio_open"),Description("Connect to Studio for this game, or launch Studio and open the game. Returns the open scene and its live revision.")]

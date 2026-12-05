@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using AIGameEngine.Authoring;
+namespace AIGameEngine.Studio.Probe;
 internal static class TopDownAuthoringProbe{
     internal static void Run(WorkspaceOptions Options){
         const string Name="TopDown Review";

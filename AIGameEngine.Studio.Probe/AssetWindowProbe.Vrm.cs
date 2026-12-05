@@ -5,6 +5,7 @@ using Microsoft.UI.Xaml.Automation.Peers;
 using Microsoft.UI.Xaml.Automation.Provider;
 using System.Buffers.Binary;
 using System.Text.Json.Nodes;
+namespace AIGameEngine.Studio.Probe;
 internal sealed partial class AssetWindowProbe{
     private async Task VerifyVrmExport(StudioPage Page,StackPanel Rows){
         static void Click(Button Control)=>((IInvokeProvider)new ButtonAutomationPeer(Control)).Invoke();

@@ -1004,15 +1004,8 @@ public sealed class PhysicsWorldImpactSpec{
         Assert.Equal(Logical.Vector3.UnitR,Contact.Normal);
         Assert.Equal(InitiallyOverlapping?-InitialGap:LogicalScalar.Zero,Contact.Penetration);
     }
-    [Theory][InlineData("0",64)]                         // 原点
-    [InlineData("1000",64)]                      // 1 km
-    [InlineData("6371000",64)]                   // 地球半径
-    [InlineData("384400000",64)]                 // 地球・月間距離
-    [InlineData("149597870700",128)]              // 1 AU
-    [InlineData("9460730472580800",128)]          // 1 光年
-    [InlineData("946073047258080000000",192)]     // 10 万光年
-    [InlineData("440000000000000000000000000",192)] // 観測可能な宇宙の半径の規模
-    public void DynamicEarthCcdIsInvariantAtEveryRepresentableOrigin(string DistanceMeters,int MinimumBits){
+    //原点、1 km、地球半径、地球・月間距離、1 AU、1 光年、10 万光年、観測可能な宇宙の半径の規模
+    [Theory][InlineData("0",64)][InlineData("1000",64)][InlineData("6371000",64)][InlineData("384400000",64)][InlineData("149597870700",128)][InlineData("9460730472580800",128)][InlineData("946073047258080000000",192)][InlineData("440000000000000000000000000",192)]public void DynamicEarthCcdIsInvariantAtEveryRepresentableOrigin(string DistanceMeters,int MinimumBits){
         var Fits=LogicalScalar.TryParseInvariant(DistanceMeters,out var Distance);
         Assert.Equal(LogicalScalar.TotalBits>=MinimumBits,Fits);
         if(!Fits){return;}

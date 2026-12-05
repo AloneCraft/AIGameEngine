@@ -2,6 +2,7 @@ using AIGameEngine.Authoring;
 using AIGameEngine.Studio;
 using Microsoft.UI.Xaml.Automation.Peers;
 using Microsoft.UI.Xaml.Automation.Provider;
+namespace AIGameEngine.Studio.Probe;
 internal sealed class TopDownDebuggerProbe(WorkspaceOptions Options,bool EditScore,bool StopAtBreakpoint=false):Application{
     private Window?Window;
     protected override void OnLaunched(LaunchActivatedEventArgs Args){

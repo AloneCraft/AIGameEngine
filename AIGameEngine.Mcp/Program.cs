@@ -6,14 +6,19 @@ using ModelContextProtocol.Server;
 using ModelContextProtocol.Protocol;
 using System.ComponentModel;
 using System.Text.Json;
-var Builder=Host.CreateApplicationBuilder();
-Builder.Logging.ClearProviders();
-Builder.Logging.AddConsole(Options=>Options.LogToStandardErrorThreshold=LogLevel.Trace);
-Builder.Services.AddSingleton(WorkspaceOptions.Parse(args));
-Builder.Services.AddSingleton(Services=>Services.GetRequiredService<WorkspaceOptions>().Open());
-Builder.Services.AddSingleton(StudioLauncher.Parse(args));
-Builder.Services.AddMcpServer().WithStdioServerTransport().WithTools<GameTools>().WithTools<StudioTools>();
-await Builder.Build().RunAsync();
+namespace AIGameEngine.Mcp;
+internal static class Program{
+    private static async Task Main(string[]args){
+        var Builder=Host.CreateApplicationBuilder();
+        Builder.Logging.ClearProviders();
+        Builder.Logging.AddConsole(Options=>Options.LogToStandardErrorThreshold=LogLevel.Trace);
+        Builder.Services.AddSingleton(WorkspaceOptions.Parse(args));
+        Builder.Services.AddSingleton(Services=>Services.GetRequiredService<WorkspaceOptions>().Open());
+        Builder.Services.AddSingleton(StudioLauncher.Parse(args));
+        Builder.Services.AddMcpServer().WithStdioServerTransport().WithTools<GameTools>().WithTools<StudioTools>();
+        await Builder.Build().RunAsync();
+    }
+}
 [McpServerToolType]
 internal sealed class GameTools(GameWorkspace Workspace){
     [McpServerTool(Name="list_templates"),Description("List playable ECS game templates.")]

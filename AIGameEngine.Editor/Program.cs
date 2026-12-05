@@ -1,5 +1,6 @@
 using AIGameEngine.Editor;
 using AIGameEngine.Authoring;
+namespace AIGameEngine.Editor;
 internal static class Program{
     [STAThread]
     private static void Main(string[]Args){

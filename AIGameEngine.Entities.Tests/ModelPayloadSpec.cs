@@ -3,6 +3,7 @@ using System.Numerics;
 using AIGameEngine.Engine.Content;
 using AIGameEngine.Engine.Content.Models;
 using AIGameEngine.Contracts;
+namespace AIGameEngine.Entities.Tests;
 public sealed class ModelPayloadSpec{
     [Fact]public void VersionOneMeshPreservesAllVertexStreamsAndSkinWeights(){
         var Positions=new Vector3[]{new(1,2,3),new(2,3,4),new(3,4,5)};

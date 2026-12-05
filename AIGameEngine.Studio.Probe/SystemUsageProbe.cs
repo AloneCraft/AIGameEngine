@@ -5,6 +5,7 @@ using AIGameEngine.Authoring;
 using AIGameEngine.Studio;
 using Microsoft.UI.Xaml.Automation.Peers;
 using Microsoft.UI.Xaml.Automation.Provider;
+namespace AIGameEngine.Studio.Probe;
 internal sealed class SystemUsageProbe(WorkspaceOptions options,string source):Application{
     private const string Game="Inspector Probe";
     private Window?window;

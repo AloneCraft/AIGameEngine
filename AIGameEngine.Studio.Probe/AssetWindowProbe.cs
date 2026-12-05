@@ -9,6 +9,7 @@ using System.Net;
 using System.Net.Sockets;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+namespace AIGameEngine.Studio.Probe;
 internal sealed partial class AssetWindowProbe(WorkspaceOptions Options,string Game,AssetSource Imported,ImportedAsset Mesh,string?FbxUpdate,bool VrmExport=false):Application{
     private Window?Window;
     private static IEnumerable<DependencyObject>AssetPopupDescendants(DependencyObject?Node){

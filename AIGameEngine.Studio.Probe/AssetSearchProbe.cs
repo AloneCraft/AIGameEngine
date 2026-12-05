@@ -4,6 +4,7 @@ using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Automation.Peers;
 using Microsoft.UI.Xaml.Automation.Provider;
 using Microsoft.UI.Xaml.Controls.Primitives;
+namespace AIGameEngine.Studio.Probe;
 internal sealed class AssetSearchProbe(WorkspaceOptions Options,string Output):Application{
     private const string Game="FirstPerson Search";
     private const string FileName="Level marker for the checkpoint entrance.gltf";

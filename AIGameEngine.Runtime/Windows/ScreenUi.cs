@@ -283,13 +283,16 @@ public sealed class ScreenUi{
         RenderTextureResource?Texture=null;
         try{
             byte[]?Bytes=this.ReadFile(Path);
-            if(Bytes is null){this.ReportOnce($"The image '{Path}' was not found.");}
+            if(Bytes is null){
+                this.ReportOnce($"The image '{Path}' was not found.");
+            }else{
 #if CGE_PLATFORM_ANDROID || CGE_PLATFORM_BROWSER
-            // ADR-0101 段階1：画像をほどく WIC は Windows にしか無い。
-            else { this.ReportOnce($"The image '{Path}' cannot be decoded on Android yet."); }
+                // ADR-0101 段階1：画像をほどく WIC は Windows にしか無い。
+                this.ReportOnce($"The image '{Path}' cannot be decoded on Android yet.");
 #else
-            else{Texture=RenderTextureArtifactAdapter.DecodeOptional(Bytes);}
+                Texture=RenderTextureArtifactAdapter.DecodeOptional(Bytes);
 #endif
+            }
         }catch(Exception Error)when(Error is InvalidDataException or IOException or UnauthorizedAccessException){
             this.ReportOnce($"The image '{Path}' could not be read: {Error.Message}");
         }

@@ -11,6 +11,7 @@ using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Media.Imaging;
 using SkiaSharp;
 using Ellipse=Microsoft.UI.Xaml.Shapes.Ellipse;
+namespace AIGameEngine.Studio.Probe;
 internal sealed class PhysicsDiagnosticsProbe(WorkspaceOptions Options,string Output,bool NativeGpu,string?ExpectedSubstepMode=null,
     string?ReportPath=null):Application{
     private const string Game="PhysicsProbe";

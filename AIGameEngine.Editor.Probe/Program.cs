@@ -1,6 +1,7 @@
 using AIGameEngine.Authoring;
 using AIGameEngine.Editor;
 using System.Drawing.Imaging;
+namespace AIGameEngine.Editor.Probe;
 internal static class Program{
     [STAThread]
     private static int Main(string[]Args){

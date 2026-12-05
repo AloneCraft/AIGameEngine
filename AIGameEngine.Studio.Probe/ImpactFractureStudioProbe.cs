@@ -6,6 +6,7 @@ using Microsoft.UI.Xaml.Automation.Provider;
 using Microsoft.UI.Xaml.Controls.Primitives;
 using System.Text.Json.Nodes;
 using System.Xml.Linq;
+namespace AIGameEngine.Studio.Probe;
 internal sealed class ImpactFractureStudioProbe(WorkspaceOptions Options):Application{
     protected override void OnLaunched(LaunchActivatedEventArgs Args){
         this.Resources.MergedDictionaries.Add(new XamlControlsResources());

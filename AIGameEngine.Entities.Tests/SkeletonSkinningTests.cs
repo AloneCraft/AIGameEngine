@@ -1,6 +1,7 @@
 using System.Numerics;
 using AIGameEngine.Engine.Content.Models;
 using AIGameEngine.Runtime.Animation;
+namespace AIGameEngine.Entities.Tests;
 public sealed class SkeletonSkinningTests{
     [Fact]public void DifferentInverseBindsFollowTheSameAnimatedJoint(){
         var Rig=new ModelSkeletonData("model",["hips","hand"],[-1,0],

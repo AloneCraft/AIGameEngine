@@ -9,6 +9,7 @@ using Microsoft.UI.Xaml.Controls.Primitives;
 /// <summary>
 /// 同じ素材の二つの配置に対して、形状の更新、改名後の参照の置き換えと保持を確かめる。
 /// </summary>
+namespace AIGameEngine.Studio.Probe;
 internal sealed class AssetReferenceProbe(WorkspaceOptions Options,string Game,string SourcePath,bool Reopen=false):Application{
     internal const string GameName="Asset Reference Probe";
     private const string ScenePath="Scenes/Lvl_FirstPerson.json";

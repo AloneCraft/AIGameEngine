@@ -2,6 +2,7 @@ using System.Numerics;
 using AIGameEngine.Engine.Content.Models;
 using AIGameEngine.Contracts;
 using AIGameEngine.Runtime.Animation;
+namespace AIGameEngine.Entities.Tests;
 public sealed class HumanoidRetargetingTests{
     [Fact]public void MovesTheTargetEvenWhenNamesAndIntermediateJointsDiffer(){
         var Turn=Quaternion.CreateFromAxisAngle(Vector3.UnitZ,MathF.PI/2);

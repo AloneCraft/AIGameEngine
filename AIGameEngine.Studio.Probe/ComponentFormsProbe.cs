@@ -10,6 +10,7 @@ using Microsoft.UI.Xaml.Automation.Provider;
 /// <summary>
 /// 移動アニメーションの割り当て表とパーティクルのカードで値を変え、変えた項目だけがシーンに保存されることを確かめる。
 /// </summary>
+namespace AIGameEngine.Studio.Probe;
 internal sealed class ComponentFormsProbe(WorkspaceOptions Options,string Output):Application{
     internal const string GameName="Component Forms Probe";
     internal const string ScenePath="Scenes/ProbeForms.json";

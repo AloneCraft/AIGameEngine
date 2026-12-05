@@ -11,6 +11,7 @@ using System.Numerics;
 using System.Reflection;
 using DrawingPoint=System.Drawing.Point;
 using DrawingSize=System.Drawing.Size;
+namespace AIGameEngine.Studio.Probe;
 internal sealed class TopDownSceneProbe(WorkspaceOptions Options,bool Creation=false,bool Pickup=false,string Template="TopDown",bool CameraLight=false,bool Particle=false):Application{
     private const string Game="TopDown UI";
     private Window?Window;

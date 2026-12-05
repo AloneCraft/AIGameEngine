@@ -5,6 +5,7 @@ using AIGameEngine.Studio;
 using Microsoft.UI.Xaml.Automation.Peers;
 using Microsoft.UI.Xaml.Automation.Provider;
 using Microsoft.UI.Xaml.Controls.Primitives;
+namespace AIGameEngine.Studio.Probe;
 internal sealed class AiScenePlanProbe(WorkspaceOptions Options,bool Play=false,bool Design=false):Application{
     private const string Game="AI Scene Plan";
     private const string PartPath="Parts/DoorCourse.part.json";

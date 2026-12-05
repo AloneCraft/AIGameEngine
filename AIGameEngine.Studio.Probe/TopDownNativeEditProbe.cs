@@ -13,6 +13,7 @@ using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Media;
 using Windows.Foundation;
 using Windows.UI.Input.Preview.Injection;
+namespace AIGameEngine.Studio.Probe;
 internal sealed class TopDownNativeEditProbe(WorkspaceOptions Options,string Output,string Template,string?ImportedSource=null):Application{
     private string Game{
         get{

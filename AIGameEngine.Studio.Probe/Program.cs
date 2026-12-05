@@ -11,6 +11,7 @@ using Microsoft.UI.Xaml.Media.Imaging;
 using Windows.UI.Input.Preview.Injection;
 using SkiaSharp;
 using Uno.UI.Hosting;
+namespace AIGameEngine.Studio.Probe;
 internal static class Program{
     [STAThread]
     private static int Main(string[]Args){

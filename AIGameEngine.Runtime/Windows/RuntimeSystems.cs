@@ -124,7 +124,7 @@ internal struct LevelLoad:ISystem{
     private Entity ReplacementCameraEntity;
     private bool HasReplacementCamera;
     public void Update(Entity Entity,ref Transform Transform,ref StaticMesh Mesh,ref State State){
-        if(!this.RosterCaptured)(this.PendingStaticMeshes??=[]).Add((Entity,Transform,Mesh));
+        if(!this.RosterCaptured){(this.PendingStaticMeshes??=[]).Add((Entity,Transform,Mesh));}
     }
     /// <summary>
     /// ビューで使う投影設定。Scene Designerがエディターカメラを指定した場合（ADR-0070 B1）は、その視野角とクリップ範囲を使い、
@@ -183,10 +183,10 @@ internal struct LevelLoad:ISystem{
         return null;
     }
     public void Update(Entity Entity,ref Transform Transform,ref PrimitiveMesh Mesh,ref State State){
-        if(!this.RosterCaptured)(this.PendingPrimitives??=[]).Add((Entity,Transform,Mesh));
+        if(!this.RosterCaptured){(this.PendingPrimitives??=[]).Add((Entity,Transform,Mesh));}
     }
     public void Update(Entity Entity,ref Transform Transform,ref SkeletalMesh Mesh,ref State State){
-        if(!this.RosterCaptured)(this.PendingSkeletalMeshes??=[]).Add((Entity,Transform,Mesh));
+        if(!this.RosterCaptured){(this.PendingSkeletalMeshes??=[]).Add((Entity,Transform,Mesh));}
     }
     public void Update(Entity Entity,ref Transform Transform,ref Camera Camera,ref State State){
         if(!this.RosterCaptured&&Camera.Active){

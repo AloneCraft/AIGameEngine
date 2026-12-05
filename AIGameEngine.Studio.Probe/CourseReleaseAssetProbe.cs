@@ -7,6 +7,7 @@ using Microsoft.UI.Xaml.Automation.Provider;
 using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Media;
 /// <summary>作業用コースに配置済みの三角形を別の元ファイルに差し替え、別プロセスで再読込する。</summary>
+namespace AIGameEngine.Studio.Probe;
 internal sealed class CourseReleaseAssetProbe(WorkspaceOptions Options,string Replacement,bool Reopen,bool Play):Application{
     protected override void OnLaunched(LaunchActivatedEventArgs args){
         Resources.MergedDictionaries.Add(new XamlControlsResources());
