@@ -4,9 +4,9 @@ namespace AIGameEngine.Entities.Tests;
 /// <c>PlaybackStructuralChanges</c>はいずれもGeneratorがComponent構成ごとに生成したオーバーロードで、
 /// 呼び出し側はArchetype名を一切書かない。
 /// </summary>
-public class WorldSpec{
+public partial class World{
     [Fact,Trait("Category","Unit")]public void Create_AssignsSequentialEntityIds_AndAppendsToTheMatchingList(){
-        World World=new();
+        Entities.World World=new();
         var First=World.Create(new Position{X=1f});
         var Second=World.Create(new Position{X=2f});
         Assert.Equal(0,First.Id);
@@ -16,7 +16,7 @@ public class WorldSpec{
         Assert.Equal(2f,World.Archetype0.GetPositionRefUnchecked(1).X);
     }
     [Fact,Trait("Category","Unit")]public void Create_ResolvesTheArchetypeFromComponentTypesAlone(){
-        World World=new();
+        Entities.World World=new();
         World.Create(new Position{X=1f});
         World.Create(new Position{X=2f},new Velocity{X=9f});
         Assert.Equal(1,World.Archetype0.Count);
@@ -24,7 +24,7 @@ public class WorldSpec{
         Assert.Equal(9f,World.Archetype1.GetVelocityRefUnchecked(0).X);
     }
     [Fact,Trait("Category","Unit")]public void MoveArchetype_IsDeferredUntilPlayback(){
-        World World=new();
+        Entities.World World=new();
         State State=new(World);
         var Entity=World.Create(new Position{X=1f});
         World.MoveArchetype(Entity,new Position{X=5f},new Velocity{X=7f},ref State);
@@ -39,7 +39,7 @@ public class WorldSpec{
         Assert.Equal(Entity,World.Archetype1.GetEntityRefUnchecked(0));
     }
     [Fact,Trait("Category","Unit")]public void MoveArchetype_SwapBackRepairsTheMovedEntitysIndex(){
-        World World=new();
+        Entities.World World=new();
         State State=new(World);
         var First=World.Create(new Position{X=1f});
         var Second=World.Create(new Position{X=2f});
@@ -58,7 +58,7 @@ public class WorldSpec{
         Assert.Equal(2f,World.Archetype0.GetPositionRefUnchecked(0).X);
     }
     [Fact,Trait("Category","Unit")]public void PlaybackStructuralChanges_ClearsTheCommandQueue(){
-        World World=new();
+        Entities.World World=new();
         State State=new(World);
         var Entity=World.Create(new Position());
         World.MoveArchetype(Entity,new Position(),new Velocity(),ref State);
@@ -68,7 +68,7 @@ public class WorldSpec{
         Assert.Equal(1,World.Archetype1.Count);
     }
     [Fact,Trait("Category","Unit")]public void State_CarriesTheWorldAndEnabledFlag(){
-        World World=new();
+        Entities.World World=new();
         State State=new(World){Enabled=true};
         Assert.True(State.Enabled);
         State.Enabled=false;

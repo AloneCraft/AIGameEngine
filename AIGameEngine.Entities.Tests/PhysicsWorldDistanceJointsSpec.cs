@@ -58,18 +58,18 @@ public sealed class PhysicsWorldDistanceJointsSpec{
         var AnchorId=PersistentEntityId.Parse("10000000-0000-5000-8000-000000000003");
         var Frame=ReferenceFrameId.Root;
         var Joint=new DistanceJoint{Target=AnchorId,RestLength=2,Stabilization=1};
-        var OwnerPose=new Transform{Position=new(3,0,0)};
+        var OwnerPose=new Entities.Transform{Position=new(3,0,0)};
         var Body=new RigidBody{Mass=1,GravityFactor=0,AllowSleep=false};
         using var Original=new Engine<LogicalScalar>();
         using var Restored=new Engine<LogicalScalar>();
         var OriginalOwner=Original.World.AttachToCell(Cell,OwnerId,Original.World.Create(OwnerPose,Joint));
-        var OriginalTarget=Original.World.AttachToCell(Cell,AnchorId,Original.World.Create(new Transform(),Body));
+        var OriginalTarget=Original.World.AttachToCell(Cell,AnchorId,Original.World.Create(new Entities.Transform(),Body));
         var EventHash=Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(ReadOnlySpan<byte>.Empty));
         var Snapshot=Original.World.CaptureSnapshot(0,EventHash);
-        Restored.World.Create(new Transform(),Body);
-        Restored.World.Create(new Transform(),Body);
-        var Target=Restored.World.AttachToCell(Cell,AnchorId,Restored.World.Create(new Transform(),Body));
-        var Owner=Restored.World.AttachToCell(Cell,OwnerId,Restored.World.Create(new Transform(),new DistanceJoint()));
+        Restored.World.Create(new Entities.Transform(),Body);
+        Restored.World.Create(new Entities.Transform(),Body);
+        var Target=Restored.World.AttachToCell(Cell,AnchorId,Restored.World.Create(new Entities.Transform(),Body));
+        var Owner=Restored.World.AttachToCell(Cell,OwnerId,Restored.World.Create(new Entities.Transform(),new DistanceJoint()));
         Assert.NotEqual(OriginalOwner,Owner);
         Assert.NotEqual(OriginalTarget,Target);
         var Restore=Restored.World.RestoreSnapshot(Snapshot);
@@ -98,7 +98,7 @@ public sealed class PhysicsWorldDistanceJointsSpec{
         Assert.Null(Registry.GetLastDistanceJointSolve(Frame));
     }
     [Fact,Trait("Category","Unit")]public void SceneJsonResolvesItsOwnAnchorAcrossImmediateAndDeferredInstances(){
-        var State=new State(new World());
+        var State=new State(new Entities.World());
         ref var World=ref State.World;
         var A=DistanceJointSceneFixture.Instantiate(ref World);
         var B=DistanceJointSceneFixture.InstantiateDeferred(ref World);
@@ -141,5 +141,5 @@ public sealed class PhysicsWorldDistanceJointsSpec{
 // Register the same scene component types as the hosted physics synchronization system.
 [RunsAfter(typeof(HealthSpawn))]
 internal struct ZDistanceJointSnapshotFixtureSystem:ISystem{
-    public void Update(in Transform Transform,in DistanceJoint Joint){}
+    public void Update(in Entities.Transform Transform,in DistanceJoint Joint){}
 }

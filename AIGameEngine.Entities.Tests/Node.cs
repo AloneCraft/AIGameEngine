@@ -17,17 +17,17 @@ namespace AIGameEngine.Entities.Tests;
 /// </para>
 /// </summary>
 #pragma warning disable SCENE114
-public sealed class SceneDslTypeSpec{
+public sealed class Node{
     [Fact,Trait("Category","Unit")]public void ConstructingANodeAtRuntimeThrows(){
-        Assert.Throws<NotSupportedException>(static()=>new Node());
+        Assert.Throws<NotSupportedException>(static()=>new Entities.Node());
     }
     [Fact,Trait("Category","Unit")]public void ObjectInitializerSyntaxAlsoThrowsBecauseItCallsTheConstructor(){
         // フィールド初期化子(Components/Children)はコンストラクター本体より前に走るが、
         // 例外はそのあと必ず投げられる。
-        Assert.Throws<NotSupportedException>(static()=>new Node{Name="Anything"});
+        Assert.Throws<NotSupportedException>(static()=>new Entities.Node{Name="Anything"});
     }
     [Fact,Trait("Category","Unit")]public void TheThrownMessagePointsAtTheSupportedApi(){
-        NotSupportedException Failure=Assert.Throws<NotSupportedException>(static()=>new Node());
+        NotSupportedException Failure=Assert.Throws<NotSupportedException>(static()=>new Entities.Node());
         Assert.Contains("InstantiateScene",Failure.Message,StringComparison.Ordinal);
     }
 }

@@ -1,13 +1,13 @@
 using AIGameEngine.Contracts;
 namespace AIGameEngine.Entities.Tests;
-public sealed class DeterministicJobRuntimeSpec{
+public sealed class DeterministicJobRuntime{
     private static readonly StableId SystemId=StableId.Parse("4a7578ca-9d2e-5935-9378-e0c927435720");
     [Fact,Trait("Category","Unit")]public async Task SingleAndScheduledExecutionProduceIdenticalStateAndEventOrder(){
         var Source=Enumerable.Range(0,4097).Select(static Value=>new JobState(Value,0)).ToArray();
         var Options=new DeterministicJobOptions(73,4);
-        var Single=await DeterministicJobRuntime.ExecuteAsync<TransformJob,JobState,JobEvent>(
+        var Single=await Entities.DeterministicJobRuntime.ExecuteAsync<TransformJob,JobState,JobEvent>(
             SystemId,new TransformJob(),Source,DeterministicJobExecutionMode.SingleThread,Options);
-        var Scheduled=await DeterministicJobRuntime.ExecuteAsync<TransformJob,JobState,JobEvent>(
+        var Scheduled=await Entities.DeterministicJobRuntime.ExecuteAsync<TransformJob,JobState,JobEvent>(
             SystemId,new TransformJob(),Source,DeterministicJobExecutionMode.Scheduled,Options);
         Assert.Equal(Single.States,Scheduled.States);
         Assert.Equal(Single.Events,Scheduled.Events);
@@ -18,7 +18,7 @@ public sealed class DeterministicJobRuntimeSpec{
     [Fact,Trait("Category","Unit")]public async Task ScheduledFailureIsReportedFromTheLowestPartitionAndDoesNotMutateInput(){
         var Source=Enumerable.Range(0,400).Select(static Value=>new JobState(Value,0)).ToArray();
         var Snapshot=Source.ToArray();
-        var Exception=await Assert.ThrowsAsync<DeterministicJobException>(async()=>await DeterministicJobRuntime.ExecuteAsync<FailingJob,JobState,JobEvent>(
+        var Exception=await Assert.ThrowsAsync<DeterministicJobException>(async()=>await Entities.DeterministicJobRuntime.ExecuteAsync<FailingJob,JobState,JobEvent>(
             SystemId,new FailingJob(),Source,DeterministicJobExecutionMode.Scheduled,new DeterministicJobOptions(50,4)).AsTask());
         Assert.Equal(1,Exception.PartitionId);
         Assert.Equal(75,Exception.Index);
@@ -26,12 +26,12 @@ public sealed class DeterministicJobRuntimeSpec{
     }
     [Fact,Trait("Category","Unit")]public async Task ScheduledExecutionRespectsTheWorkerBound(){
         var Source=new JobState[32];
-        var Result=await DeterministicJobRuntime.ExecuteAsync<ProbedJob,JobState,JobEvent>(
+        var Result=await Entities.DeterministicJobRuntime.ExecuteAsync<ProbedJob,JobState,JobEvent>(
             SystemId,new ProbedJob(),Source,DeterministicJobExecutionMode.Scheduled,new DeterministicJobOptions(1,3));
         Assert.InRange(Result.MaximumConcurrency,1,3);
     }
     [Fact,Trait("Category","Unit")]public async Task InvalidModeIsRejectedForAnEmptyInput(){
-        await Assert.ThrowsAsync<ArgumentOutOfRangeException>(async()=>await DeterministicJobRuntime.ExecuteAsync<TransformJob,JobState,JobEvent>(
+        await Assert.ThrowsAsync<ArgumentOutOfRangeException>(async()=>await Entities.DeterministicJobRuntime.ExecuteAsync<TransformJob,JobState,JobEvent>(
             SystemId,new TransformJob(),ReadOnlyMemory<JobState>.Empty,(DeterministicJobExecutionMode)byte.MaxValue,
             DeterministicJobOptions.Default).AsTask());
     }
@@ -40,7 +40,7 @@ public sealed class DeterministicJobRuntimeSpec{
         var Snapshot=Source.ToArray();
         using var Cancellation=new CancellationTokenSource();
         Cancellation.Cancel();
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(async()=>await DeterministicJobRuntime.ExecuteAsync<TransformJob,JobState,JobEvent>(
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(async()=>await Entities.DeterministicJobRuntime.ExecuteAsync<TransformJob,JobState,JobEvent>(
             SystemId,new TransformJob(),Source,DeterministicJobExecutionMode.Scheduled,
             new DeterministicJobOptions(1,2),Cancellation.Token).AsTask());
         Assert.Equal(Snapshot,Source);

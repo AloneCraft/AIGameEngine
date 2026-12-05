@@ -1,7 +1,7 @@
 namespace AIGameEngine.Entities.Tests;
-public class ChunkListSpec{
+public class ChunkList{
     [Fact,Trait("Category","Unit")]public void EnsureCapacity_GrowsAcrossChunkBoundaries_AndPreservesOrder(){
-        ChunkList<int>List=new();
+        Entities.ChunkList<int>List=new();
         for(var I=0;I<5000;I++){
             List.EnsureCapacity(I+1);
             List.GetRefUnchecked(I)=I;
@@ -12,7 +12,7 @@ public class ChunkListSpec{
         Assert.Equal(4999,List.GetRefUnchecked(4999));
     }
     [Fact,Trait("Category","Unit")]public void GetRefUnchecked_ReturnsByReference_SoTheStoredElementIsMutatedInPlace(){
-        ChunkList<Position>List=new();
+        Entities.ChunkList<Position>List=new();
         List.EnsureCapacity(1);
         List.GetRefUnchecked(0)=new Position{X=1f};
         ref var Slot=ref List.GetRefUnchecked(0);

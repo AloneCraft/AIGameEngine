@@ -3,7 +3,7 @@ using System.Text.Json.Nodes;
 using System.Xml.Linq;
 using Target=AIGameEngine.Authoring.SceneEditing;
 namespace AIGameEngine.Authoring.Tests;
-public sealed class ImpactFractureEditing{
+public sealed partial class SceneEditing{
     [Fact,Trait("Category","Unit")]public void AddsTheComponentToTheExistingWallWithoutChangingItsSize(){
         var Scene=new Document("Scenes/Impact.json","""{"root":{"id":"root","name":"Root","children":[]}}""","fixture");
         var(Added,Id)=Target.AddWall(Scene,Right:8,Forward:-4);

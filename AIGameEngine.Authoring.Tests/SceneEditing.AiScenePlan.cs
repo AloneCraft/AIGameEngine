@@ -2,7 +2,7 @@ using System.Text.Json;
 using AIGameEngine.Studio;
 using Editing=AIGameEngine.Authoring.SceneEditing;
 namespace AIGameEngine.Authoring.Tests;
-public sealed class AiScenePlanTests{
+public sealed partial class SceneEditing{
     private static readonly Document Scene=new("Scenes/Lvl.json",
         """{"root":{"id":"root","name":"Room","children":[],"components":[]}}""","revision");
     [Fact,Trait("Category","Unit")]public void OneHistoryStepRestoresAllPlacementsAndDoorLinks(){

@@ -1,7 +1,7 @@
 using System.Diagnostics;
 using System.Text;
 namespace AIGameEngine.Authoring.Tests;
-public sealed class CodexScenePlannerTests{
+public sealed class CodexScenePlanner{
     [Fact,Trait("Category","External")]public async Task StreamsDiagnosticsAndReturnsOnlyFinalAgentMessage(){
         var Diagnostics=new CaptureProgress();
         var Child=Fixture(
@@ -17,14 +17,14 @@ public sealed class CodexScenePlannerTests{
             echo '{"type":"turn.started"}'
             echo '{"type":"item.completed","item":{"type":"agent_message","text":"a plan"}}'
             """);
-        var Answer=await CodexScenePlanner.RunAsync(Child,"依頼",TimeSpan.FromSeconds(15),Diagnostics,CancellationToken.None);
+        var Answer=await Authoring.CodexScenePlanner.RunAsync(Child,"依頼",TimeSpan.FromSeconds(15),Diagnostics,CancellationToken.None);
         Assert.Equal("a plan",Answer);
         Assert.Contains(Diagnostics.Messages,Line=>Line.Contains("診断",StringComparison.Ordinal));
     }
     [Fact,Trait("Category","External")]public async Task ReportsNonzeroExitAndDoesNotExposeRawStderr(){
         var Child=Fixture("[void][Console]::In.ReadToEnd(); [Console]::Error.WriteLine('fixture-secret'); exit 7",
             "cat >/dev/null; echo fixture-secret >&2; exit 7");
-        var Failure=await Assert.ThrowsAsync<IOException>(()=>CodexScenePlanner.RunAsync(
+        var Failure=await Assert.ThrowsAsync<IOException>(()=>Authoring.CodexScenePlanner.RunAsync(
             Child,"request",TimeSpan.FromSeconds(15),null,CancellationToken.None));
         Assert.Contains("7",Failure.Message);
         Assert.DoesNotContain("fixture-secret",Failure.Message);
@@ -32,16 +32,16 @@ public sealed class CodexScenePlannerTests{
     [Fact,Trait("Category","External")]public async Task RejectsProposalFromAToolUsingRun(){
         const string Event="""{"type":"item.started","item":{"type":"command_execution"}}""";
         var Child=Fixture($"[void][Console]::In.ReadToEnd(); [Console]::WriteLine('{Event}')",$"cat >/dev/null; echo '{Event}'");
-        await Assert.ThrowsAsync<InvalidDataException>(()=>CodexScenePlanner.RunAsync(
+        await Assert.ThrowsAsync<InvalidDataException>(()=>Authoring.CodexScenePlanner.RunAsync(
             Child,"request",TimeSpan.FromSeconds(15),null,CancellationToken.None));
     }
     [Fact,Trait("Category","External")]public async Task DistinguishesDeadlineFromCallerCancellation(){
         var Deadline=Fixture("[void][Console]::In.ReadToEnd(); Start-Sleep -Seconds 30","cat >/dev/null; sleep 30");
-        await Assert.ThrowsAsync<TimeoutException>(()=>CodexScenePlanner.RunAsync(
+        await Assert.ThrowsAsync<TimeoutException>(()=>Authoring.CodexScenePlanner.RunAsync(
             Deadline,"request",TimeSpan.FromMilliseconds(250),null,CancellationToken.None));
         var Cancelled=Fixture("[void][Console]::In.ReadToEnd(); Start-Sleep -Seconds 30","cat >/dev/null; sleep 30");
         using var Cancel=new CancellationTokenSource(TimeSpan.FromMilliseconds(250));
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(()=>CodexScenePlanner.RunAsync(
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(()=>Authoring.CodexScenePlanner.RunAsync(
             Cancelled,"request",TimeSpan.FromSeconds(15),null,Cancel.Token));
     }
     private static ProcessStartInfo Fixture(string PowerShell,string Unix){

@@ -23,7 +23,7 @@ public sealed class GenericEngineSpec{
     [Fact,Trait("Category","Unit")]public void StandaloneLogicalEngineReadsTheGamesAuthoritativeTransform(){
         using var Engine=new Engine<LogicalScalar>();
         var R=LogicalScalar.FromInt64(1L<<26)+LogicalScalar.FromRatio(1,65536);
-        var Pose=new Transform{Position=new(R,-LogicalScalar.One,LogicalScalar.One)};
+        var Pose=new Entities.Transform{Position=new(R,-LogicalScalar.One,LogicalScalar.One)};
         var Entity=Engine.World.Create(Pose);
         Engine.Update(1,60);
         Assert.True(Engine.TryGetPosition(Entity,out var Position));
@@ -40,7 +40,7 @@ public sealed class GenericEngineSpec{
         Local.Rotation=new(0,1,0,0);
         Local.Scale=new(2,3,4);
         Assert.True(Engine.TrySetTransform(Entity,Local));
-        Assert.True(Engine.World.TryGetComponent(Entity,out Transform Updated));
+        Assert.True(Engine.World.TryGetComponent(Entity,out Entities.Transform Updated));
         Assert.Equal(Frame,Updated.Frame);
         Assert.Equal(new Logical.Vector3(R,-LogicalScalar.One,-7),Updated.Position);
         Assert.Equal(new LogicalQuaternion(0,1,0,0),Updated.Rotation);
@@ -112,7 +112,7 @@ public sealed class GenericEngineSpec{
 [SystemPhase(SystemPhase.FixedSimulation)]
 internal struct GenericEnginePositionSystem:ISystem{
     private int DoubleUpdates;
-    public void Spawn(ref Transform Pose){}
+    public void Spawn(ref Entities.Transform Pose){}
     public bool Update(Entity Entity,ref Space<long>.Transform Transform,ref State State){
         Transform.Position.R++;
         return true;

@@ -1,7 +1,7 @@
 using System.Text.Json.Nodes;
 using Target=AIGameEngine.Authoring.SceneEditing;
 namespace AIGameEngine.Authoring.Tests;
-public sealed class SceneEditing{
+public sealed partial class SceneEditing{
     private const string Type="AIGameEngine.Runtime.Animation.Locomotion";
     [Fact,Trait("Category","Unit")]public void MetaballPlacementKeepsEmitterParentsAndDistinctIdentitiesOnReload(){
         var Scene=new Document("Scenes/Lvl.json",

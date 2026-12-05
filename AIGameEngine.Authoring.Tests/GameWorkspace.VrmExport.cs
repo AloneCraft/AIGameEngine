@@ -4,7 +4,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using AIGameEngine.Contracts;
 namespace AIGameEngine.Authoring.Tests;
-public sealed class VrmExportSpec{
+public sealed partial class GameWorkspace{
     [Fact,Trait("Category","Integration")]public async Task ExportsWholeAvatarAndReexportsItsRegisteredSnapshot(){
         var Root=Directory.CreateTempSubdirectory("aige-vrm-").FullName;
         try{

@@ -7,9 +7,9 @@ namespace AIGameEngine.Entities.Tests;
 /// 新しいEntityへ化けないことを固定する。
 /// </para>
 /// </summary>
-public sealed class SceneInstanceStressSpec{
+public sealed partial class SceneInstance{
     private const int EntitiesPerScene=5;
-    private static SceneInstance Instantiate(ref World World){
+    private static Entities.SceneInstance Instantiate(ref Entities.World World){
         var Instance=World.BeginSceneInstance();
         var Root=World.AttachToScene(Instance,World.Create(new Position()));
         for(var Index=1;Index<EntitiesPerScene;Index++){
@@ -20,7 +20,7 @@ public sealed class SceneInstanceStressSpec{
     }
     [Fact,Trait("Category","Unit")]public void RepeatedLoadUnload_ReusesEntitySlotsAndKeepsThePositionTableBounded(){
         const int Iterations=1000;
-        World World=new();
+        Entities.World World=new();
         for(var Index=0;Index<Iterations;Index++){
             var Instance=Instantiate(ref World);
             World.UnloadScene(Instance);
@@ -33,7 +33,7 @@ public sealed class SceneInstanceStressSpec{
     }
     [Fact,Trait("Category","Unit")]public void RepeatedLoadUnload_ReusesSceneSlotsSoTheSceneTableStaysConstant(){
         // Sceneスロットは再利用するので、こちらは増えない。
-        World World=new();
+        Entities.World World=new();
         var First=Instantiate(ref World);
         World.UnloadScene(First);
         for(var Index=0;Index<1000;Index++){
@@ -43,7 +43,7 @@ public sealed class SceneInstanceStressSpec{
         }
     }
     [Fact,Trait("Category","Unit")]public void ScenesLoadedWithoutUnloadingKeepDistinctSlots(){
-        World World=new();
+        Entities.World World=new();
         HashSet<int>Slots=[];
         for(var Index=0;Index<100;Index++){
             Slots.Add(Instantiate(ref World).Slot);

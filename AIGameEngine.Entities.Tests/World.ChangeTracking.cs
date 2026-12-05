@@ -1,7 +1,7 @@
 namespace AIGameEngine.Entities.Tests;
-public sealed class ChangeTrackingSpec{
+public sealed partial class World{
     [Fact,Trait("Category","Unit")]public void EnableBitsAndVersionsFilterOnlyMatchingLiveRows(){
-        World World=new();
+        Entities.World World=new();
         var BeforeCreate=World.CaptureChangeVersion();
         var PositionOnly=World.Create(new Position{X=1f});
         var Moving=World.Create(new Position{X=2f},new Velocity{X=3f});
@@ -31,7 +31,7 @@ public sealed class ChangeTrackingSpec{
         Assert.False(World.SetComponentEnabled(PositionOnly,EcsComponentType.Velocity,false));
     }
     [Fact,Trait("Category","Unit")]public void ChangedQueryHonorsCapacityAndAllocatesNothingAfterWarmup(){
-        World World=new();
+        Entities.World World=new();
         var Since=World.CaptureChangeVersion();
         for(var Index=0;Index<32;Index++){World.Create(new Position{X=Index});}
         Span<Entity>Matches=stackalloc Entity[7];
@@ -43,7 +43,7 @@ public sealed class ChangeTrackingSpec{
         Assert.Equal(Before,After);
     }
     [Fact,Trait("Category","Unit")]public void ArchetypeMovePreservesExistingEnableBitsAndEnablesOnlyNewComponents(){
-        World World=new();
+        Entities.World World=new();
         State State=new(World);
         var Entity=World.Create(new Position());
         Assert.True(World.SetEntityEnabled(Entity,false));

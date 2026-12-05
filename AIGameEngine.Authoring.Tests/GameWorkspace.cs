@@ -2,7 +2,7 @@ using System.Text;
 using System.Text.Json;
 using Target=AIGameEngine.Authoring.GameWorkspace;
 namespace AIGameEngine.Authoring.Tests;
-public sealed class GameWorkspace{
+public sealed partial class GameWorkspace{
     private const string Game="Clip Game";
     private const string SourceId="0123456789abcdef01234567";
     [Fact,Trait("Category","Integration")]public async Task ReplacementRetainsRegistrationAcrossReopenAndRejectsConflicts(){

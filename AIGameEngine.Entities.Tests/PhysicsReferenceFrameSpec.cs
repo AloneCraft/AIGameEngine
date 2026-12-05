@@ -59,7 +59,7 @@ public sealed class PhysicsReferenceFrameSpec{
         Assert.Equal(4,Registry.Get(Target).MutableWorld.LastCompletedStep!.Value.Substeps);
     }
     [Fact,Trait("Category","Unit")]public void DomainUsesTheStableIdFromTheGeneratedEcsComponent(){
-        World World=new();
+        Entities.World World=new();
         var Explicit=World.Create(new PhysicsStableId{Value=201});
         var Fallback=World.Create(new PhysicsStableId{Value=0});
         Assert.Equal(201UL,PhysicsDomainRuntime.ResolveStableId(Explicit,World));

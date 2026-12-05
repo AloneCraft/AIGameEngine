@@ -352,7 +352,7 @@ public sealed class GenericLinearBodyMotionSpec{
         Assert.True(Restored.World.TryGetComponent(Target,out Physics<Fixed128>.AngularVelocity RestoredAngular));
         Assert.Equal(Angular,RestoredAngular);
         Assert.Equal(Snapshot,Restored.World.CaptureSnapshot(Engine.FixedTick,EventHash));
-        Entity Create(ref World World)=>World.Create(
+        Entity Create(ref Entities.World World)=>World.Create(
             new Space<Fixed128>.Transform(new(Origin,default,default),new(default,default,default,One),new(Two,Two,Two)),
             default(Physics<Fixed128>.Velocity),default(Physics<Fixed128>.AngularVelocity),
             default(Physics<Fixed128>.AngularImpulseRemainder),new Physics<Fixed128>.RigidBody(new(One)),

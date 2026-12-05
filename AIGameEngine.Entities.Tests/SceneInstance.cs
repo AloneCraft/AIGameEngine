@@ -8,9 +8,9 @@ namespace AIGameEngine.Entities.Tests;
 /// グローバル状態がどこにも無いこと</b>である。生成コード(Phase 4)はここで検証したAPIを呼ぶだけになる。
 /// </para>
 /// </summary>
-public sealed class SceneInstanceSpec{
+public sealed partial class SceneInstance{
     [Fact,Trait("Category","Unit")]public void SceneDefinitionBelongsToTheLiveOwnerAndDoesNotLeakOnSlotReuse(){
-        World World=new();
+        Entities.World World=new();
         var Scene=World.BeginSceneInstance("global::Example.Stage");
         var Entity=World.AttachToScene(Scene,World.Create(new Position()));
         World.EndSceneInstance(Scene,Entity);
@@ -23,7 +23,7 @@ public sealed class SceneInstanceSpec{
         Assert.Null(World.GetOwningSceneDefinition(Root));
     }
     /// <summary>生成された<c>Instantiate</c>が行うことを手で書いたもの。Phase 4以降はSGがこれを出す。</summary>
-    private static(SceneInstance Instance,Entity Root,Entity Child)Instantiate(ref World World,float Seed){
+    private static(Entities.SceneInstance Instance,Entity Root,Entity Child)Instantiate(ref Entities.World World,float Seed){
         var Instance=World.BeginSceneInstance();
         var Root=World.AttachToScene(Instance,World.Create(new Position{X=Seed}));
         var Child=World.AttachToScene(Instance,World.Create(new Position{X=Seed+1f},new Parent{Value=Root}));
@@ -31,7 +31,7 @@ public sealed class SceneInstanceSpec{
         return(Instance,Root,Child);
     }
     [Fact,Trait("Category","Unit")]public void InstantiatingTheSameSceneTwiceProducesIndependentInstances(){
-        World World=new();
+        Entities.World World=new();
         (var A,var RootA,_)=Instantiate(ref World,10f);
         (var B,var RootB,_)=Instantiate(ref World,20f);
         Assert.NotEqual(A,B);
@@ -42,7 +42,7 @@ public sealed class SceneInstanceSpec{
         Assert.Equal(RootB,World.GetSceneRoot(B));
     }
     [Fact,Trait("Category","Unit")]public void UnloadingOneSceneLeavesTheOtherUntouched(){
-        World World=new();
+        Entities.World World=new();
         (var A,var RootA,var ChildA)=Instantiate(ref World,10f);
         (var B,var RootB,var ChildB)=Instantiate(ref World,20f);
         World.UnloadScene(A);
@@ -54,20 +54,20 @@ public sealed class SceneInstanceSpec{
         Assert.True(World.IsAlive(ChildB));
     }
     [Fact,Trait("Category","Unit")]public void EntitiesReportTheSceneThatCreatedThem(){
-        World World=new();
+        Entities.World World=new();
         (var A,var RootA,var ChildA)=Instantiate(ref World,10f);
         Assert.Equal(A,World.GetOwningScene(RootA));
         Assert.Equal(A,World.GetOwningScene(ChildA));
     }
     [Fact,Trait("Category","Unit")]public void WorldOwnedEntitiesBelongToNoScene(){
         // Sceneに属さないWorld直属Entityも許可する。World.Createはそのまま使える。
-        World World=new();
+        Entities.World World=new();
         var Loose=World.Create(new Position{X=1f});
         Assert.True(World.IsAlive(Loose));
         Assert.True(World.GetOwningScene(Loose).IsNone);
     }
     [Fact,Trait("Category","Unit")]public void GameplayCanAttachARuntimeEntityToAScene(){
-        World World=new();
+        Entities.World World=new();
         (var A,_,_)=Instantiate(ref World,10f);
         var Spawned=World.AttachToScene(A,World.Create(new Position{X=99f}));
         Assert.Equal(A,World.GetOwningScene(Spawned));
@@ -75,7 +75,7 @@ public sealed class SceneInstanceSpec{
         Assert.False(World.IsAlive(Spawned));
     }
     [Fact,Trait("Category","Unit")]public void HandlesToAnUnloadedSceneAreRejected(){
-        World World=new();
+        Entities.World World=new();
         (var A,_,_)=Instantiate(ref World,10f);
         World.UnloadScene(A);
         Assert.False(World.IsSceneAlive(A));
@@ -85,7 +85,7 @@ public sealed class SceneInstanceSpec{
     }
     [Fact,Trait("Category","Unit")]public void ReusedSlotDoesNotResurrectAnOldHandle(){
         // SceneスロットはEntity Idと違って再利用する。だからこそ世代が要る(ABA問題)。
-        World World=new();
+        Entities.World World=new();
         (var A,_,_)=Instantiate(ref World,10f);
         World.UnloadScene(A);
         (var B,var RootB,_)=Instantiate(ref World,20f);
@@ -96,14 +96,14 @@ public sealed class SceneInstanceSpec{
         Assert.Equal(RootB,World.GetSceneRoot(B));
     }
     [Fact,Trait("Category","Unit")]public void DefaultAndNoneHandlesAreNeverAlive(){
-        World World=new();
+        Entities.World World=new();
         Instantiate(ref World,10f);
         Assert.False(World.IsSceneAlive(default));
-        Assert.False(World.IsSceneAlive(SceneInstance.None));
-        Assert.True(SceneInstance.None.IsNone);
+        Assert.False(World.IsSceneAlive(Entities.SceneInstance.None));
+        Assert.True(Entities.SceneInstance.None.IsNone);
     }
     [Fact,Trait("Category","Unit")]public void EntityDestroyedByGameplayIsSkippedDuringUnload(){
-        World World=new();
+        Entities.World World=new();
         (var A,var RootA,var ChildA)=Instantiate(ref World,10f);
         World.Destroy(ChildA);
         World.UnloadScene(A);
@@ -112,7 +112,7 @@ public sealed class SceneInstanceSpec{
         Assert.False(World.IsSceneAlive(A));
     }
     [Fact,Trait("Category","Unit")]public void DeferredUnloadIsAppliedAtThePlaybackBarrier(){
-        World World=new();
+        Entities.World World=new();
         State State=new(World){Enabled=true};
         (var A,var RootA,_)=Instantiate(ref World,10f);
         World.UnloadSceneDeferred(A,ref State);
@@ -122,7 +122,7 @@ public sealed class SceneInstanceSpec{
         Assert.False(World.IsSceneAlive(A));
     }
     [Fact,Trait("Category","Unit")]public void ThreeScenesCoexistInOneWorld(){
-        World World=new();
+        Entities.World World=new();
         (var A,var RootA,_)=Instantiate(ref World,10f);
         (var B,var RootB,_)=Instantiate(ref World,20f);
         (var C,var RootC,_)=Instantiate(ref World,30f);
@@ -136,7 +136,7 @@ public sealed class SceneInstanceSpec{
     }
     [Fact,Trait("Category","Unit")]public void ArchetypeMoveKeepsSceneOwnership(){
         // 位置表をタプルごと代入するとSceneSlotが消え、Archetype移動しただけでSceneから外れてしまう。
-        World World=new();
+        Entities.World World=new();
         State State=new(World){Enabled=true};
         (var A,var RootA,_)=Instantiate(ref World,10f);
         World.MoveArchetype(RootA,new Position{X=5f},new Velocity{X=1f},ref State);
@@ -148,7 +148,7 @@ public sealed class SceneInstanceSpec{
     [Fact,Trait("Category","Unit")]public void ReattachingAnEntityMovesOwnershipAndTheOldSceneNoLongerDestroysIt(){
         // 所有権は位置表のSceneSlotが正で、SceneInstanceSlot.Entitiesは追記のみの記録である。
         // 付け替え元のUnloadが新しいSceneのEntityを巻き添えに壊してはならない。
-        World World=new();
+        Entities.World World=new();
         (var A,_,_)=Instantiate(ref World,10f);
         (var B,_,_)=Instantiate(ref World,20f);
         var Moved=World.AttachToScene(A,World.Create(new Position{X=99f}));
@@ -163,7 +163,7 @@ public sealed class SceneInstanceSpec{
         // 閉集合Archetypeでは親のEntityハンドルがComponentデータの中に生で入る。親を含むSceneを
         // アンロードすると、他Scene/World直属の子が持つParent.Valueは死んだEntityを指す。
         // 親子を辿るSystemは必ずIsAliveでガードすること(ADR-0040 既知の制約)。
-        World World=new();
+        Entities.World World=new();
         (var A,var RootA,_)=Instantiate(ref World,10f);
         var Outsider=World.Create(new Position{X=1f},new Parent{Value=RootA});
         World.UnloadScene(A);

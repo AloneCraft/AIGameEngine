@@ -23,8 +23,8 @@ public sealed class OrbitalTimelineSpec{
         }
         var Position=new Logical.Vector3(1+Tiny,LogicalScalar.FromRatio(1,2),LogicalScalar.FromRatio(1,2));
         var Body=new RigidBody{Mass=1,GravityFactor=0,AllowSleep=false};
-        var Source=new State(new World());
-        var Restored=new State(new World());
+        var Source=new State(new Entities.World());
+        var Restored=new State(new Entities.World());
         var(Anchor,Ball)=Populate(ref Source);
         var(RestoredAnchor,RestoredBall)=Populate(ref Restored);
         var Graph=new ReferenceFrameGraph(Root);
@@ -74,9 +74,9 @@ public sealed class OrbitalTimelineSpec{
         Restored.SetSimulationTiming(3,64,SystemPhase.FixedSimulation);
         Assert.Equal(Registry.CaptureOrbitalCheckpoint(ref Source,EventHash),Target.CaptureOrbitalCheckpoint(ref Restored,EventHash));
         (Entity Anchor,Entity Ball)Populate(ref State State){
-            var Anchor=State.World.Create(new Transform(),Body);
+            var Anchor=State.World.Create(new Entities.Transform(),Body);
             State.World.AttachToCell(Cell,AnchorId,Anchor);
-            var Ball=State.World.Create(new Transform{Position=Position},Body);
+            var Ball=State.World.Create(new Entities.Transform{Position=Position},Body);
             State.World.AttachToCell(Cell,BallId,Ball);
             return(Anchor,Ball);
         }
@@ -552,5 +552,5 @@ public sealed class OrbitalTimelineSpec{
 }
 [RunsAfter(typeof(PhysicsStableIdSpawn))]
 internal struct OrbitalCheckpointBodySpawn:ISystem{
-    public void Spawn(ref Transform Pose,ref RigidBody Body){}
+    public void Spawn(ref Entities.Transform Pose,ref RigidBody Body){}
 }

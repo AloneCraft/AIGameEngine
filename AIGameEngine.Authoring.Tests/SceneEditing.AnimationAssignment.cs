@@ -2,7 +2,7 @@ using System.Text.Json.Nodes;
 using SceneCommands=AIGameEngine.Authoring.SceneEditing;
 using SceneForms=AIGameEngine.Authoring.ComponentForms;
 namespace AIGameEngine.Authoring.Tests;
-public sealed class SceneAnimationAssignment{
+public sealed partial class SceneEditing{
     [Fact,Trait("Category","Unit")]public void ImportedClipUpdatesOnlyTheSelectedMovementSlot(){
         var Scene=new Document("Scenes/Hero.json","""
             {

@@ -1,7 +1,7 @@
 using System.Text;
 using System.Text.Json;
 namespace AIGameEngine.Entities.Tests;
-public sealed class SnapshotValueCodecSpec{
+public sealed class EcsSnapshotValueCodec{
     [Fact,Trait("Category","Unit")]public void RestoringRoundedVectorsChecksOneSourcePrecisionAcrossEntities(){
         var Source=new EcsSnapshotProfileValues(64);
         using var First=JsonDocument.Parse("""{"F":"0","LengthSquared":"0","R":"0.5","U":"0"}""");
@@ -20,23 +20,23 @@ public sealed class SnapshotValueCodecSpec{
     [Fact,Trait("Category","Unit")]public void CanonicalSourceCanRoundWithoutBeingMistakenForCorruptData(){
         const string Text="{\"Value\":\"1.000000059604644775390625\"}";
         var Bytes=Encoding.UTF8.GetBytes(Text);using var Document=JsonDocument.Parse(Bytes);
-        var Root=Document.RootElement;EcsSnapshotValueCodec.AssertObject(Root,"Value");
+        var Root=Document.RootElement;Entities.EcsSnapshotValueCodec.AssertObject(Root,"Value");
         var Element=Root.GetProperty("Value");
-        Assert.Equal(1f,EcsSnapshotValueCodec.ReadSingle(Element));
-        Assert.Equal(1d+Math.ScaleB(1d,-24),EcsSnapshotValueCodec.ReadDouble(Element));
-        EcsSnapshotValueCodec.AssertCanonicalJson(Bytes,Root);
+        Assert.Equal(1f,Entities.EcsSnapshotValueCodec.ReadSingle(Element));
+        Assert.Equal(1d+Math.ScaleB(1d,-24),Entities.EcsSnapshotValueCodec.ReadDouble(Element));
+        Entities.EcsSnapshotValueCodec.AssertCanonicalJson(Bytes,Root);
     }
     [Theory,Trait("Category","Unit")][InlineData("{\"Value\":\"0.1\"}")][InlineData("{\"Value\":\"1.250\"}")][InlineData("{ \"Value\":\"1.25\"}")][InlineData("{\"Value\":\"1\\u002e25\"}")][InlineData("{\"Value\":\"1.25\",\"Value\":\"1.25\"}")][InlineData("{\"Other\":\"1.25\"}")]public void InvalidOrNoncanonicalSourceIsRejectedBeforePublication(string Text){
         var Bytes=Encoding.UTF8.GetBytes(Text);using var Document=JsonDocument.Parse(Bytes);
         Assert.Throws<JsonException>(()=>{
-            var Root=Document.RootElement;EcsSnapshotValueCodec.AssertObject(Root,"Value");
-            EcsSnapshotValueCodec.ReadSingle(Root.GetProperty("Value"));EcsSnapshotValueCodec.AssertCanonicalJson(Bytes,Root);
+            var Root=Document.RootElement;Entities.EcsSnapshotValueCodec.AssertObject(Root,"Value");
+            Entities.EcsSnapshotValueCodec.ReadSingle(Root.GetProperty("Value"));Entities.EcsSnapshotValueCodec.AssertCanonicalJson(Bytes,Root);
         });
     }
     [Theory,Trait("Category","Unit")][InlineData("1.25")][InlineData("1.250")]public void TheVersionOneJsonNumberIsRejected(string Text){
         // ADR-0098 §5 の D：版 1 の JSON 数値（共通の数値文字列になる前の形）は読まない。
         using var Document=JsonDocument.Parse(Text);
-        Assert.Throws<JsonException>(()=>EcsSnapshotValueCodec.ReadSingle(Document.RootElement));
-        Assert.Throws<JsonException>(()=>EcsSnapshotValueCodec.ReadDouble(Document.RootElement));
+        Assert.Throws<JsonException>(()=>Entities.EcsSnapshotValueCodec.ReadSingle(Document.RootElement));
+        Assert.Throws<JsonException>(()=>Entities.EcsSnapshotValueCodec.ReadDouble(Document.RootElement));
     }
 }

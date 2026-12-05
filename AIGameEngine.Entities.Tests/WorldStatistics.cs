@@ -1,7 +1,7 @@
 namespace AIGameEngine.Entities.Tests;
-public sealed class WorldStatisticsTests{
+public sealed class WorldStatistics{
     [Fact,Trait("Category","Unit")]public void GetStatistics_ReportsAliveSlotsAndDeferredCommands(){
-        World World=new();
+        Entities.World World=new();
         State State=new(World){Enabled=true};
         var First=World.Create(new Position());
         var Second=World.Create(new Position());
@@ -15,7 +15,7 @@ public sealed class WorldStatisticsTests{
         Assert.Equal(0,Statistics.PendingCellUnloadCount);
     }
     [Fact,Trait("Category","Unit")]public void GetStatistics_RemainsBoundedAcrossSlotReuse(){
-        World World=new();
+        Entities.World World=new();
         for(var Index=0;Index<10000;Index++){
             var Entity=World.Create(new Position());
             World.Destroy(Entity);
