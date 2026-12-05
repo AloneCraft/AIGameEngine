@@ -1,6 +1,13 @@
 {
   "日本語命名の対象外プロジェクト": [],
   "日本語命名の許可名": ["Program", "Main", "args", "Dispose", "Initialize"],
+  "名前空間の例外": [
+    {
+      "プロジェクト": "AIGameEngine.Numerics",
+      "名前空間": ["Logical128", "Logical192", "Logical64", "LogicalFloat", "LogicalDouble"],
+      "理由": "ゲームから見える精度の名前空間。ビルドの別名 Logical が、選んだ精度の名前空間を指す（build/CSharpGameEngine.NumericProfile.Aliases.props）。ゲームの作者が読むので英語のまま。"
+    }
+  ],
   "試験分類": ["Unit", "Integration", "External"],
   "除外フォルダー": ["bin", "obj", ".git", ".vs", "Work", "TestResults", "node_modules", "BenchmarkDotNet.Artifacts", "Templates", "Games", ".artifacts", ".wrangler", ".cge"]
 }

@@ -40,7 +40,7 @@
     <Content Include="Mermaid/LICENSE" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
   <ItemGroup Condition="$(TargetFramework.EndsWith('-browserwasm'))">
-    <Compile Remove="App.xaml.cs;StudioPage*.cs;StudioAudio.cs;CSharpSession.cs;BrowserGamePreview.cs;BrowserStudioAi.cs;BrowserStudioPlaytest.cs" />
+    <Compile Remove="App.xaml.cs;StudioPage*.cs;DebugAdapter.cs;FabSocket.cs;StudioAudio.cs;CSharpSession.cs;BrowserGamePreview.cs;BrowserStudioAi.cs;BrowserStudioPlaytest.cs" />
     <Compile Include="../AIGameEngine.Authoring/Document.cs;../AIGameEngine.Authoring/SceneEditing.cs;../AIGameEngine.Authoring/SceneEditing.DistanceJoints.cs;../AIGameEngine.Authoring/SceneEditing.Parts.cs;../AIGameEngine.Authoring/ChangeDescription.cs;../AIGameEngine.Authoring/GeometryBoxRule.cs;../AIGameEngine.Authoring/ComponentForms.cs" />
     <Compile Include="../AIGameEngine.Authoring/SceneEditing.Sun.cs" />
     <Compile Include="../AIGameEngine.Authoring/SceneEditing.Metaballs.cs" />

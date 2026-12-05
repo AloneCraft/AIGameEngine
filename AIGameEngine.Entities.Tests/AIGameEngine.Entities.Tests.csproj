@@ -37,7 +37,7 @@
     <Compile Include="../AIGameEngine.Runtime/Windows/PlaytestPhysicsReport.cs" Link="Diagnostics/PlaytestPhysicsReport.cs" />
     <Compile Include="../AIGameEngine.Runtime/Windows/RuntimeCutVisualGeometry.cs;../AIGameEngine.Runtime/Windows/RuntimeCutVisualGeometry.Solid.cs" Link="Rendering/%(Filename)%(Extension)" />
     <Compile Include="../AIGameEngine.Runtime/Physics/TriangleGeometry.cs" Link="Physics/TriangleGeometry.cs" />
-    <Compile Include="../AIGameEngine.Runtime/Physics/PhysicsDomainRegistry.cs;../AIGameEngine.Runtime/Physics/PhysicsWorldIntegration.cs;../AIGameEngine.Runtime/Physics/PhysicsWorldIntegration.DistanceJoints.cs;../AIGameEngine.Runtime/Physics/PhysicsTerrainRegion.cs" Link="Physics/%(Filename)%(Extension)" />
+    <Compile Include="../AIGameEngine.Runtime/Physics/PhysicsDomainRegistry.cs;../AIGameEngine.Runtime/Physics/PhysicsDomainRuntime.cs;../AIGameEngine.Runtime/Physics/PhysicsDomainRuntime.DistanceJoints.cs;../AIGameEngine.Runtime/Physics/PhysicsTerrainRegion.cs" Link="Physics/%(Filename)%(Extension)" />
     <Compile Include="../AIGameEngine.Runtime/Physics/OrbitalSimulationCheckpoint.cs" Link="Physics/OrbitalSimulationCheckpoint.cs" />
     <Compile Include="../AIGameEngine.Runtime/Physics/PhysicsCooking.cs;../AIGameEngine.Runtime/Physics/PrefractureCooking.cs;../AIGameEngine.Runtime/Physics/RuntimePlaneCut.cs;../AIGameEngine.Runtime/Physics/DeterministicPhysicsWorld.PlaneCut.cs" Link="Physics/%(Filename)%(Extension)" />
     <Compile Include="../AIGameEngine.Runtime/Physics/RuntimeMeshSurfaceCut.cs;../AIGameEngine.Runtime/Physics/RuntimeMeshSolidCut.cs" Link="Physics/%(Filename)%(Extension)" />

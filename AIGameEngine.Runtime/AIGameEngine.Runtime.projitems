@@ -14,10 +14,10 @@
     <Compile Include="$(MSBuildThisFileDirectory)Simulation/SimulationMessages.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Simulation/SimulationCache.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Physics/SphereContacts.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)Physics/CentralImpact.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)Physics/DistanceConstraint.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)Components/Physics/LinearBodyMotion.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)Components/Physics/AngularBodyMotion.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Physics/Physics.CentralImpact.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Physics/Physics.DistanceConstraint.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Components/Physics/Physics.LinearBodyMotion.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Components/Physics/Physics.AngularBodyMotion.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Physics/OrbitalGravity.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Physics/OrbitalTimeline.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Physics/OrbitalTimelineCheckpoint.cs" />
@@ -33,8 +33,8 @@
     <Compile Include="$(MSBuildThisFileDirectory)Physics/PhysicsShapeAssets.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Physics/PhysicsNarrowPhase.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Physics/TriangleGeometry.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)Physics/PhysicsWorldIntegration.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)Physics/PhysicsWorldIntegration.DistanceJoints.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Physics/PhysicsDomainRuntime.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Physics/PhysicsDomainRuntime.DistanceJoints.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Physics/PhysicsDomainRegistry.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Physics/PhysicsTerrainRegion.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Physics/OrbitalSimulationCheckpoint.cs" />

@@ -6,7 +6,7 @@
 
 GLB/glTF からの生成には、アクティブなシーンのスキンで VRM の必須ボーンを対応付けられる、Y 軸が上のモデルを使います。VRM の役割名、UE5 Manny/Quinn の関節名、または登録済みの Unity Humanoid Avatar の対応表から骨格を特定します。左右へ伸びた既存の T ポーズを使い、腕が外向きの A ポーズは書き出し用モデルの上腕と前腕の初期回転を補正します。元の素材と登録済みのデータを保ち、出力にもメッシュ、ウェイト、逆バインド行列を引き継ぎます。腕が交差しているなど補正方向を特定できない場合は、対象のボーンを示します。アバター名と作者は書き出し時に指定し、クリップは Studio で引き続き利用できます。 [VRM の初期姿勢](https://vrm.dev/vrm/vrm_features/)
 
-自動テストでは、メッシュ2点を持つモデルの書き出し、再取り込み、元ファイル削除後の登録済みスナップショットからの再出力、同名の出力保護、行列と TRS それぞれで記録した A ポーズの補正、腕を交差させたモデルの拒否を確認しました。 [ワークスペースの書き出し処理](../../../../Authoring/AssetVrmExport.cs)・[自動テスト](../../../../tests/AuthoringTests/VrmExportSpec.cs)
+自動テストでは、メッシュ2点を持つモデルの書き出し、再取り込み、元ファイル削除後の登録済みスナップショットからの再出力、同名の出力保護、行列と TRS それぞれで記録した A ポーズの補正、腕を交差させたモデルの拒否を確認しました。 [ワークスペースの書き出し処理](../../../../AIGameEngine.Authoring/GameWorkspace.AssetVrmExport.cs)・[自動テスト](../../../../tests/AuthoringTests/VrmExportSpec.cs)
 
 VRoid Studio では「着せ替え機能 → 新規作成 → 素体を追加」で、書き出した VRM ファイルを選びます。VRoid 編集機能の編集プロジェクトには `.vroid` 形式が必要です。 [VRoid 公式の素体インポート手順](https://vroid.pixiv.help/hc/ja/articles/38722733769241)・[VRoid Studio のファイル形式](https://vroid.pixiv.help/hc/en-us/articles/23731198070809)
 

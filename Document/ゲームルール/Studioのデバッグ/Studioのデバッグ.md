@@ -48,7 +48,7 @@ SDK dev.208 の TopDown Pickup では、取得処理のブレークポイント�
 - [編集と再ビルド後の記録](../../../.artifacts/verification/studio-debugger/edited.log)
 
 - [Studio のデバッグ操作](../../../Studio.Desktop/StudioPage.Debugger.cs)
-- [デバッガーへの接続](../../../Studio.Desktop/StudioPage.DebugAdapter.cs)
+- [デバッガーへの接続](../../../AIGameEngine.Studio/DebugAdapter.cs)
 - [取得処理の停止とウォッチの操作試験](../../../tests/StudioDesktopProbe/TopDownDebuggerProbe.cs)
 
 ## FirstPerson のチェックポイントで編集後に再停止する

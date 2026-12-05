@@ -49,6 +49,12 @@ public sealed class 構文規則{
             Assert.Equal(new[]{"SYN010"},仮環境.規則ID一覧("Common.Shared/Guard.cs",試験文字列.行("namespace Shared.Common;","","internal static class Guard{","}")));
         }
         {
+            //名指しの例外に挙げた名前空間は、そのプロジェクトでだけ許す
+            var 例外の例=試験文字列.行("namespace Precision64;","","public readonly struct Vector3{","}");
+            Assert.Empty(仮環境.規則ID一覧("AIGameEngine.Core/Vector3.cs",例外の例));
+            Assert.Equal(new[]{"SYN010"},仮環境.規則ID一覧("AIGameEngine.App/位置.cs",試験文字列.行("namespace Precision64;","","public readonly struct 位置{","}")));
+        }
+        {
             //ファイルスコープでない名前空間、名前空間の無い型は違反
             Assert.Equal(new[]{"SYN011"},仮環境.規則ID一覧("AIGameEngine.Core/Block.cs",試験文字列.行("namespace AIGameEngine.Core{","    public class Block{","    }","}")));
             Assert.Equal(new[]{"SYN012"},仮環境.規則ID一覧("AIGameEngine.Core/Global.cs",試験文字列.行("public class Global{","}")));
@@ -89,7 +95,7 @@ public sealed class 構文規則{
         試験パス.書き込む(ルート,"AIGameEngine.Core.Tests/AIGameEngine.Core.Tests.csproj","<Project />\n");
         試験パス.書き込む(ルート,"Common.Shared/Common.Shared.shproj","<Project />\n");
         試験パス.書き込む(ルート,"AIGameEngine.Core/Calculator.cs",試験文字列.行("namespace AIGameEngine.Core;","","public class Calculator{","    public int Add(int a,int b){","        return a+b;","    }","","    public int Divide(int a,int b){","        return a/b;","    }","}"));
-        var 設定値=new 設定{日本語命名の対象外プロジェクト=除外,日本語命名の許可名=new[]{"Program","Main","args"}};
+        var 設定値=new 設定{日本語命名の対象外プロジェクト=除外,日本語命名の許可名=new[]{"Program","Main","args"},名前空間の例外=new[]{new 名前空間の例外{プロジェクト="AIGameEngine.Core",名前空間=new[]{"Precision64"},理由="試験"}}};
         return new 仮リポジトリ(ルート,プロジェクト目録.読み込む(ルート,設定値),設定値);
     }
     /// <summary>検査結果は、規則の ID だけを返す。</summary>

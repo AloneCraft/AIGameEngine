@@ -112,6 +112,11 @@ public static class 構文規則{
         }
         var 期待値=期待される名前空間(プロジェクト,フルパス);
         var 実際=ファイルスコープ.Name.ToString();
+        foreach(var 例外 in 設定値.名前空間の例外){
+            if(例外.プロジェクト==プロジェクト.名前){
+                期待値.AddRange(例外.名前空間);
+            }
+        }
         if(!期待値.Contains(実際)){
             違反一覧.Add(位置から違反を作る(パス,構文木,ファイルスコープ.Name.SpanStart,"SYN010","名前空間は "+string.Join(" または ",期待値)+" にします（今は "+実際+"）。"));
         }
