@@ -101,8 +101,14 @@ public sealed class WorldCellStreamingService:IAsyncDisposable{
             var Completions=new WorldCellLoadCompletion[Wave.Length];
             for(var Index=0;Index<Wave.Length;Index++){
                 var Result=Results[Index];
-                Completions[Index]=new WorldCellLoadCompletion(Wave[Index],Result.Succeeded
-                    ?WorldCellFault.None:new WorldCellFault(Result.FaultCode,Result.Message));
+                WorldCellId 前の値=Wave[Index];
+                WorldCellFault 選んだ値;
+                if(Result.Succeeded){
+                    選んだ値=WorldCellFault.None;
+                }else{
+                    選んだ値=new WorldCellFault(Result.FaultCode,Result.Message);
+                }
+                Completions[Index]=new WorldCellLoadCompletion(前の値,選んだ値);
             }
             if(!this.Runtime.TryFinishLoads(Completions,out var CompleteError)){
                 foreach(var Cell in Wave){

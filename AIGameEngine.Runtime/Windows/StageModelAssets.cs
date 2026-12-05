@@ -31,7 +31,14 @@ internal static class StageModelAssets{
         var Placements=new List<Placement>();var Skinned=new List<int>();
         for(var NodeIndex=0;NodeIndex<Model.Nodes.Length;NodeIndex++){
             var Node=Model.Nodes[NodeIndex];
-            World[NodeIndex]=Node.Local.ToMatrix()*(Node.ParentIndex<0?Matrix4x4.Identity:World[Node.ParentIndex]);
+            Matrix4x4 前の値=Node.Local.ToMatrix();
+            Matrix4x4 選んだ値;
+            if(Node.ParentIndex<0){
+                選んだ値=Matrix4x4.Identity;
+            }else{
+                選んだ値=World[Node.ParentIndex];
+            }
+            World[NodeIndex]=前の値*選んだ値;
             if(Node.MeshIndex<0){continue;}
             var Mesh=Bundle.Meshes[Node.MeshIndex];
             int SkinIndex;
@@ -70,14 +77,14 @@ internal static class StageModelAssets{
                         VirtualGeometry=VirtualGeometry is not null&&VirtualGeometry.TryGetValue((Node.MeshIndex,SubmeshIndex),out var Built)?ToStage(Built):null});
                     if(Skin is not null){Skinned.Add(MeshIndex);}
                 }
-                int 前の値=MaterialOffset+Slots[Submesh.MaterialSlot];
-                Matrix4x4 選んだ値;
+                int 前の値2=MaterialOffset+Slots[Submesh.MaterialSlot];
+                Matrix4x4 選んだ値2;
                 if(SkinIndex>=0){
-                    選んだ値=Matrix4x4.Identity;
+                    選んだ値2=Matrix4x4.Identity;
                 }else{
-                    選んだ値=World[NodeIndex];
+                    選んだ値2=World[NodeIndex];
                 }
-                Placements.Add(new(MeshIndex,前の値,選んだ値));
+                Placements.Add(new(MeshIndex,前の値2,選んだ値2));
             }
         }
         return([..Placements],[..Skinned]);

@@ -80,10 +80,29 @@ internal readonly struct PhysicsContactCandidate{
         }else{
             選んだ値3=default;
         }
+        LogicalScalar 前の値2=Penetrations[0];
+        LogicalScalar 選んだ値4;
+        if(Count>1){
+            選んだ値4=Penetrations[1];
+        }else{
+            選んだ値4=default;
+        }
+        LogicalScalar 選んだ値5;
+        if(Count>2){
+            選んだ値5=Penetrations[2];
+        }else{
+            選んだ値5=default;
+        }
+        LogicalScalar 選んだ値6;
+        if(Count>3){
+            選んだ値6=Penetrations[3];
+        }else{
+            選んだ値6=default;
+        }
         return new PhysicsContactCandidate(
             Normal,FeatureId,Count,
             前の値,選んだ値,選んだ値2,選んだ値3,
-            Penetrations[0],Count>1?Penetrations[1]:default,Count>2?Penetrations[2]:default,Count>3?Penetrations[3]:default);
+            前の値2,選んだ値4,選んだ値5,選んだ値6);
     }
     private static LogicalScalar Max(LogicalScalar Left,LogicalScalar Right){
         if(Left>Right){

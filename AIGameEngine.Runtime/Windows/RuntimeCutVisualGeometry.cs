@@ -141,7 +141,13 @@ internal static partial class RuntimeCutVisualGeometry{
             var Uv=Mesh.Uvs[VertexIndex];
             if(!float.IsFinite(Position.LengthSquared())||!float.IsFinite(Uv.LengthSquared())||
                 !float.IsFinite(SurfaceTangent.LengthSquared())||!float.IsFinite(Tangent.W)){return false;}
-            Triangle[Corner]=new(Position,Normal,new(SurfaceTangent,Mirror?-Tangent.W:Tangent.W),Uv);
+            float 選んだ値;
+            if(Mirror){
+                選んだ値=-Tangent.W;
+            }else{
+                選んだ値=Tangent.W;
+            }
+            Triangle[Corner]=new(Position,Normal,new(SurfaceTangent,選んだ値),Uv);
         }
         return true;
     }

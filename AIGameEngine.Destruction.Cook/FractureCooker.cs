@@ -189,7 +189,25 @@ internal static class DestructibleScene{
     internal static PhysicsShapeAsset Box(string Id,Logical.Vector3 Center,Logical.Vector3 Half){
         Logical.Vector3[]Vertices=new Logical.Vector3[8];
         for(var Index=0;Index<8;Index++){
-            Vertices[Index]=Center+new Logical.Vector3((Index&1)==0?-Half.R:Half.R,(Index&2)==0?-Half.U:Half.U,(Index&4)==0?-Half.F:Half.F);
+            LogicalScalar 選んだ値;
+            if((Index&1)==0){
+                選んだ値=-Half.R;
+            }else{
+                選んだ値=Half.R;
+            }
+            LogicalScalar 選んだ値2;
+            if((Index&2)==0){
+                選んだ値2=-Half.U;
+            }else{
+                選んだ値2=Half.U;
+            }
+            LogicalScalar 選んだ値3;
+            if((Index&4)==0){
+                選んだ値3=-Half.F;
+            }else{
+                選んだ値3=Half.F;
+            }
+            Vertices[Index]=Center+new Logical.Vector3(選んだ値,選んだ値2,選んだ値3);
         }
         // 各面の外向き方向：-R、+R、-U、+U、-F、+F。
         int[]Indices=[0,4,6,0,6,2,1,3,7,1,7,5,0,1,5,0,5,4,2,6,7,2,7,3,0,2,3,0,3,1,4,5,7,4,7,6];

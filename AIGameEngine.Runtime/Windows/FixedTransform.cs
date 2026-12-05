@@ -168,9 +168,13 @@ public sealed class FixedTransformWorldResolver{
             FixedTransformStatus LocalStatus=FixedAffineTransform.TryFromTransform(Local,out FixedAffineTransform LocalWorld);
             if(LocalStatus!=FixedTransformStatus.Success){
                 World=default;
-                return this.StatusByEntity[Entity]=LocalStatus==FixedTransformStatus.NonInvertible
-                    ?FixedTransformResolveStatus.NonInvertible
-                    :FixedTransformResolveStatus.NumericOverflow;
+                FixedTransformResolveStatus 選んだ値;
+                if(LocalStatus==FixedTransformStatus.NonInvertible){
+                    選んだ値=FixedTransformResolveStatus.NonInvertible;
+                }else{
+                    選んだ値=FixedTransformResolveStatus.NumericOverflow;
+                }
+                return this.StatusByEntity[Entity]=選んだ値;
             }
             if(!GetParent(Entity,out Entity ParentEntity)){
                 this.WorldByEntity.Add(Entity,World=LocalWorld);
@@ -180,9 +184,13 @@ public sealed class FixedTransformWorldResolver{
                 ParentEntity,GetTransform,GetParent,out FixedAffineTransform ParentWorld);
             if(ParentStatus!=FixedTransformResolveStatus.Success){
                 World=default;
-                return this.StatusByEntity[Entity]=ParentStatus==FixedTransformResolveStatus.MissingTransform
-                    ?FixedTransformResolveStatus.DeadParent
-                    :ParentStatus;
+                FixedTransformResolveStatus 選んだ値2;
+                if(ParentStatus==FixedTransformResolveStatus.MissingTransform){
+                    選んだ値2=FixedTransformResolveStatus.DeadParent;
+                }else{
+                    選んだ値2=ParentStatus;
+                }
+                return this.StatusByEntity[Entity]=選んだ値2;
             }
             FixedTransformStatus ComposeStatus=FixedAffineTransform.TryMultiply(
                 LocalWorld,ParentWorld,out World);

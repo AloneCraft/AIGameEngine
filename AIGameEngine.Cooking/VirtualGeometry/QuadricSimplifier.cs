@@ -58,7 +58,13 @@ public static class QuadricSimplifier{
         }else{
             選んだ値2=Position.Y;
         }
-        return new(選んだ値,選んだ値2,Position.Z==0f?0f:Position.Z);
+        float 選んだ値3;
+        if(Position.Z==0f){
+            選んだ値3=0f;
+        }else{
+            選んだ値3=Position.Z;
+        }
+        return new(選んだ値,選んだ値2,選んだ値3);
     }
     /// <summary>対称な 4 × 4 の誤差の二次形式。p^T A p + 2 b·p + c を、面までの距離の二乗の和として持つ。</summary>
     private struct Quadric{

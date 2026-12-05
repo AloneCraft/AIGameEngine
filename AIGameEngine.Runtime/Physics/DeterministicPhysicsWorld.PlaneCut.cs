@@ -202,7 +202,14 @@ public sealed partial class DeterministicPhysicsWorld{
             if(SeparationImpulse>LogicalScalar.Zero){
                 var(NegativeDelta,PositiveDelta)=CutSeparation(Normal,SeparationImpulse,NegativeMass,PositiveMass);
                 for(var Index=0;Index<Bodies.Length;Index++){
-                    Bodies[Index]=AddCutVelocity(Bodies[Index],Index<Split.Negative.Count?NegativeDelta:PositiveDelta);
+                    PhysicsBodyDescription 前の値=Bodies[Index];
+                    Logical128.Vector3 選んだ値;
+                    if(Index<Split.Negative.Count){
+                        選んだ値=NegativeDelta;
+                    }else{
+                        選んだ値=PositiveDelta;
+                    }
+                    Bodies[Index]=AddCutVelocity(前の値,選んだ値);
                 }
             }
             Cut=new(Pieces,Bodies,Split.Negative.Count,Split.SourceBoundary,Split.SourceTriangles,Source.Collider.Center);

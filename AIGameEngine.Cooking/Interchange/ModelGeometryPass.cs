@@ -79,15 +79,21 @@ internal static class ModelGeometryPass{
                 if(Ortho.LengthSquared()>1e-12f){
                     Safe=Vector3.Normalize(Ortho);
                 }else{
-                    Vector3 選んだ値;
+                    Vector3 選んだ値2;
                     if(MathF.Abs(N.Y)<0.99f){
-                        選んだ値=Vector3.UnitY;
+                        選んだ値2=Vector3.UnitY;
                     }else{
-                        選んだ値=Vector3.UnitX;
+                        選んだ値2=Vector3.UnitX;
                     }
-                    Safe=Vector3.Normalize(Vector3.Cross(選んだ値,N));
+                    Safe=Vector3.Normalize(Vector3.Cross(選んだ値2,N));
                 }
-                Tangents[Index]=new(Safe,Vector3.Dot(Vector3.Cross(N,Safe),Bitan[Index])<0f?-1f:1f);
+                float 選んだ値;
+                if(Vector3.Dot(Vector3.Cross(N,Safe),Bitan[Index])<0f){
+                    選んだ値=-1f;
+                }else{
+                    選んだ値=1f;
+                }
+                Tangents[Index]=new(Safe,選んだ値);
             }
             V=V with{Tangents=[..Tangents]};
             Report(ImportSeverity.Info,"IMP110",$"'{Mesh.Name}': generated v1 Lengyel tangents.");

@@ -138,7 +138,13 @@ public static class MeshDistanceFieldBuilder{
                     var Index=(Z*ResolutionY+Y)*ResolutionX+X;
                     var Centre=BoundsMin+(new Vector3(X,Y,Z)+new Vector3(0.5f))*VoxelSize;
                     var Distance=Bvh.Nearest(Centre)/VoxelSize;
-                    Distances[Index]=(Half)(Parity[Index]>=2?-Distance:Distance);
+                    float 選んだ値;
+                    if(Parity[Index]>=2){
+                        選んだ値=-Distance;
+                    }else{
+                        選んだ値=Distance;
+                    }
+                    Distances[Index]=(Half)選んだ値;
                 }
             }
         }

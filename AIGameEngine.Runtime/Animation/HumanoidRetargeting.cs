@@ -93,7 +93,13 @@ internal sealed class HumanoidRetargeting{
     private static void WorldRotations(Skeleton Skeleton,ReadOnlySpan<JointPose>Pose,Quaternion Root,Span<Quaternion>World){
         foreach(int Joint in Skeleton.ParentsFirstOrder){
             int Parent=Skeleton.ParentOf(Joint);
-            World[Joint]=Quaternion.Normalize((Parent<0?Root:World[Parent])*Pose[Joint].Rotation);
+            Quaternion 選んだ値;
+            if(Parent<0){
+                選んだ値=Root;
+            }else{
+                選んだ値=World[Parent];
+            }
+            World[Joint]=Quaternion.Normalize(選んだ値*Pose[Joint].Rotation);
         }
     }
     private static float LegHeight(Skeleton Skeleton,IReadOnlyDictionary<HumanoidBone,int>Roles,Vector3 Hips){

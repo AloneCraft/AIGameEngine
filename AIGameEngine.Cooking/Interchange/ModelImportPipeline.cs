@@ -242,7 +242,14 @@ public static class ModelImportPipeline{
         var World=new Matrix4x4[Document.Nodes.Length];
         for(var Index=0;Index<World.Length;Index++){
             var Node=Document.Nodes[Index];
-            World[Index]=Node.Local.ToMatrix()*(Node.ParentIndex<0?Matrix4x4.Identity:World[Node.ParentIndex]);
+            Matrix4x4 前の値=Node.Local.ToMatrix();
+            Matrix4x4 選んだ値;
+            if(Node.ParentIndex<0){
+                選んだ値=Matrix4x4.Identity;
+            }else{
+                選んだ値=World[Node.ParentIndex];
+            }
+            World[Index]=前の値*選んだ値;
         }
         foreach(var Skin in Document.Skins){
             if(Skin.BindShape!=Matrix4x4.Identity){Report(ImportSeverity.Error,"IMP105",$"Skin '{Skin.Name}' requires bind-shape baking outside v1.");continue;}

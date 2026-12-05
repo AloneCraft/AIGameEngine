@@ -111,7 +111,14 @@ public sealed class Skeleton{
         }
         foreach(var Joint in this.EvaluationOrder){
             var Parent=this.Parents[Joint];
-            Model[Joint]=Local[Joint].ToMatrix()*(Parent<0?this.Root:Model[Parent]);
+            Matrix4x4 前の値=Local[Joint].ToMatrix();
+            Matrix4x4 選んだ値;
+            if(Parent<0){
+                選んだ値=this.Root;
+            }else{
+                選んだ値=Model[Parent];
+            }
+            Model[Joint]=前の値*選んだ値;
         }
     }
     /// <summary><paramref name="Local"/>の各ジョイントのモデル行列とスキニング行列を書き込む。</summary>
@@ -121,7 +128,14 @@ public sealed class Skeleton{
         }
         foreach(var Joint in this.EvaluationOrder){
             var Parent=this.Parents[Joint];
-            Model[Joint]=Local[Joint].ToMatrix()*(Parent<0?this.Root:Model[Parent]);
+            Matrix4x4 前の値2=Local[Joint].ToMatrix();
+            Matrix4x4 選んだ値2;
+            if(Parent<0){
+                選んだ値2=this.Root;
+            }else{
+                選んだ値2=Model[Parent];
+            }
+            Model[Joint]=前の値2*選んだ値2;
             Palette[Joint]=this.InverseBind[Joint]*Model[Joint];
         }
         int JointCount=this.JointCount;

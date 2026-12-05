@@ -708,7 +708,13 @@ public static class GltfImporter{
             Translations[Index]=GltfAxisConversion.ConvertVector(Translation);
             Rotations[Index]=GltfAxisConversion.ConvertRotation(Rotation);
             Scales[Index]=Scale;
-            Matrices[Index]=GltfAxisConversion.ConvertMatrix(Index<InverseBind.Count?InverseBind[Index]:Matrix4x4.Identity);
+            Matrix4x4 選んだ値;
+            if(Index<InverseBind.Count){
+                選んだ値=InverseBind[Index];
+            }else{
+                選んだ値=Matrix4x4.Identity;
+            }
+            Matrices[Index]=GltfAxisConversion.ConvertMatrix(選んだ値);
         }
         return new ImportedSkin{
             JointNames=Names,

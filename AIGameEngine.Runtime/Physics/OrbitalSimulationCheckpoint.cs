@@ -114,7 +114,19 @@ public sealed partial class PhysicsDomainRegistry{
             WriteVector(ref Data,Value.Linear.R,Value.Linear.U,Value.Linear.F);
             WriteVector(ref Data,Value.Angular.R,Value.Angular.U,Value.Angular.F);
             BinaryPrimitives.WriteUInt16LittleEndian(Data,Body.State.SleepTicks);
-            Data[2]=(byte)((Body.State.IsSleeping?1:0)|(Body.State.WakeRequested?2:0));
+            int 選んだ値;
+            if(Body.State.IsSleeping){
+                選んだ値=1;
+            }else{
+                選んだ値=0;
+            }
+            int 選んだ値2;
+            if(Body.State.WakeRequested){
+                選んだ値2=2;
+            }else{
+                選んだ値2=0;
+            }
+            Data[2]=(byte)(選んだ値|選んだ値2);
             Data=Data[SleepStateSize..];
         }
         foreach(var Item in Commands){
@@ -166,7 +178,19 @@ public sealed partial class PhysicsDomainRegistry{
         WriteId(ref Data,Pair.Frame.Value);
         BinaryPrimitives.WriteUInt64LittleEndian(Data,Pair.Contact.First);
         BinaryPrimitives.WriteUInt64LittleEndian(Data[8..],Pair.Contact.Second);
-        Data[16]=(byte)((Pair.Contact.IsTrigger?1:0)|(Pair.Contact.RetainHighSpherePrecision?2:0));
+        int 選んだ値2;
+        if(Pair.Contact.IsTrigger){
+            選んだ値2=1;
+        }else{
+            選んだ値2=0;
+        }
+        int 選んだ値;
+        if(Pair.Contact.RetainHighSpherePrecision){
+            選んだ値=2;
+        }else{
+            選んだ値=0;
+        }
+        Data[16]=(byte)(選んだ値2|選んだ値);
         Data[17]=(byte)Pair.Contact.Patches.Length;
         Data=Data[18..];
         foreach(var Patch in Pair.Contact.Patches){
@@ -175,7 +199,19 @@ public sealed partial class PhysicsDomainRegistry{
             Data=Data[5..];
             WriteVector(ref Data,Patch.Normal.R,Patch.Normal.U,Patch.Normal.F);
             foreach(var Point in Patch.Points){
-                Data[0]=(byte)((Point.Reaching?1:0)|(Point.Impacted?2:0));
+                int 選んだ値3;
+                if(Point.Reaching){
+                    選んだ値3=1;
+                }else{
+                    選んだ値3=0;
+                }
+                int 選んだ値4;
+                if(Point.Impacted){
+                    選んだ値4=2;
+                }else{
+                    選んだ値4=0;
+                }
+                Data[0]=(byte)(選んだ値3|選んだ値4);
                 Data=Data[1..];
                 WriteVector(ref Data,Point.Position.R,Point.Position.U,Point.Position.F);
                 WriteVector(ref Data,Point.Tangent.R,Point.Tangent.U,Point.Tangent.F);

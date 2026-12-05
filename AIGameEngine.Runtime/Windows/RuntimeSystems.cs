@@ -85,10 +85,24 @@ internal static class LightValidation{
         }else{
             選んだ値2=0;
         }
-        return 選んだ値
-        +選んだ値2
-        +(World.TryGetComponent(Entity,out SpotLight _)?1:0)
-        +(World.TryGetComponent(Entity,out RectAreaLight _)?1:0);
+        int 前の値=選んだ値
+        +選んだ値2;
+        int 選んだ値3;
+        if(World.TryGetComponent(Entity,out SpotLight _)){
+            選んだ値3=1;
+        }else{
+            選んだ値3=0;
+        }
+        int 前の値2=前の値
+        +選んだ値3;
+        int 選んだ値4;
+        if(World.TryGetComponent(Entity,out RectAreaLight _)){
+            選んだ値4=1;
+        }else{
+            選んだ値4=0;
+        }
+        return 前の値2
+        +選んだ値4;
     }
     internal static string?SceneFailure(Entity Entity,EcsWorld World){
         if(Count(Entity,World)!=1){return"LightMultiplicity";}

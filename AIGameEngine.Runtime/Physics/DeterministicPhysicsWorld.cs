@@ -3882,8 +3882,15 @@ public sealed partial class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld{
             Body.Rotation=IntegrateRotation(Body.Rotation,Body.Velocity.Angular,Duration);
         }
         this.Broadphase.Upsert(Body.StableId,this.CalculateBounds(Body));
-        this.SphereMotions[Index]=CreateSphereMotion(Body,Start,Center,Delta,Time,Time+Remaining*Limit,CanSweep:true,StaticContact,
-            Rotation,ResumeRotation?DeltaSeconds:LogicalScalar.Zero);
+        LogicalScalar 前の値=Time+Remaining*Limit;
+        LogicalScalar 選んだ値;
+        if(ResumeRotation){
+            選んだ値=DeltaSeconds;
+        }else{
+            選んだ値=LogicalScalar.Zero;
+        }
+        this.SphereMotions[Index]=CreateSphereMotion(Body,Start,Center,Delta,Time,前の値,CanSweep:true,StaticContact,
+            Rotation,選んだ値);
         // 更新した球が以前に衝突したペアを再探索する。同時刻のペアは解決済みのままにする。
         foreach(var(Pair,SolvedAt)in this.SolvedSpherePairs){
             if(SolvedAt<Time&&(Pair.First==Body.StableId||Pair.Second==Body.StableId)){

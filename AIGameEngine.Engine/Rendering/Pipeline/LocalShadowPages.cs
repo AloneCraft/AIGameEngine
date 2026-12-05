@@ -71,8 +71,22 @@ public static class LocalShadowPages{
             }else{
                 選んだ値7=0;
             }
-            AllOutside&=前の値2|選んだ値7
-                |(P.Z<0f?16:0)|(P.Z>P.W?32:0);
+            int 前の値3=前の値2|選んだ値7;
+            int 選んだ値8;
+            if(P.Z<0f){
+                選んだ値8=16;
+            }else{
+                選んだ値8=0;
+            }
+            int 前の値4=前の値3
+                |選んだ値8;
+            int 選んだ値9;
+            if(P.Z>P.W){
+                選んだ値9=32;
+            }else{
+                選んだ値9=0;
+            }
+            AllOutside&=前の値4|選んだ値9;
             if(AllOutside==0){return true;}
         }
         return false;

@@ -201,7 +201,13 @@ internal static class NavMeshBuilder{
         /// </summary>
         private static int Divide(Logical.Vector3[]Input,int InputCount,Logical.Vector3[]Near,Logical.Vector3[]Far,out int FarCount,LogicalScalar Plane,bool Horizontal){
             Span<LogicalScalar>Distance=stackalloc LogicalScalar[InputCount];
-            for(var Index=0;Index<InputCount;Index++){Distance[Index]=Plane-(Horizontal?Input[Index].R:Input[Index].F);}
+            for(var Index=0;Index<InputCount;Index++){LogicalScalar 選んだ値;
+            if(Horizontal){
+                選んだ値=Input[Index].R;
+            }else{
+                選んだ値=Input[Index].F;
+            }
+            Distance[Index]=Plane-選んだ値;}
             var NearCount=0;
             FarCount=0;
             for(int Index=0,Previous=InputCount-1;Index<InputCount;Previous=Index,Index++){

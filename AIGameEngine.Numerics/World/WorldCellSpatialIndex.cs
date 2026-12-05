@@ -175,8 +175,14 @@ public sealed class WorldCellSpatialIndex{
                 }else{
                     選んだ値2=Right.U;
                 }
+                LogicalScalar 選んだ値3;
+                if(Left.F<Right.F){
+                    選んだ値3=Left.F;
+                }else{
+                    選んだ値3=Right.F;
+                }
                 return new(
-                選んだ値,選んだ値2,Left.F<Right.F?Left.F:Right.F);
+                選んだ値,選んだ値2,選んだ値3);
             }
             private static Logical.Vector3 Max(Logical.Vector3 Left,Logical.Vector3 Right){
                 LogicalScalar 選んだ値2;
@@ -191,8 +197,14 @@ public sealed class WorldCellSpatialIndex{
                 }else{
                     選んだ値=Right.U;
                 }
+                LogicalScalar 選んだ値4;
+                if(Left.F>Right.F){
+                    選んだ値4=Left.F;
+                }else{
+                    選んだ値4=Right.F;
+                }
                 return new(
-                選んだ値2,選んだ値,Left.F>Right.F?Left.F:Right.F);
+                選んだ値2,選んだ値,選んだ値4);
             }
         }
     }

@@ -23,7 +23,14 @@ internal static class ModelPreviewGeometry{
         var Meshes=new List<RenderPreviewMesh>();var Objects=new List<RenderPreviewObject>();var World=new Matrix4x4[Bundle.Model.Nodes.Length];
         for(var NodeIndex=0;NodeIndex<World.Length;NodeIndex++){
             CancellationToken.ThrowIfCancellationRequested();var Node=Bundle.Model.Nodes[NodeIndex];
-            World[NodeIndex]=Node.Local.ToMatrix()*(Node.ParentIndex<0?Matrix4x4.Identity:World[Node.ParentIndex]);
+            Matrix4x4 前の値=Node.Local.ToMatrix();
+            Matrix4x4 選んだ値;
+            if(Node.ParentIndex<0){
+                選んだ値=Matrix4x4.Identity;
+            }else{
+                選んだ値=World[Node.ParentIndex];
+            }
+            World[NodeIndex]=前の値*選んだ値;
             if(Node.MeshIndex<0){continue;}
             var Mesh=Bundle.Meshes[Node.MeshIndex];System.Collections.Immutable.ImmutableArray<int>Slots;
             if(Node.MaterialSlots.IsEmpty){

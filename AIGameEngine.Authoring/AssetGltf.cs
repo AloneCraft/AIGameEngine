@@ -227,8 +227,15 @@ internal sealed partial class AssetGltf(JsonObject Model,byte[]Binary){
                     if(Field=="animations"&&PublishHumanoidMotion){
                         MotionPath??=WriteModel(GameWorkspace.AssetId("humanoid-clips"),Model);
                     }
-                    yield return new(Id,Kind,Name,Detail,SourceIndex:Index,PreviewImage:WriteImage(Stage,ImageIndex),
-                        AnimationModelPath:Field=="animations"?MotionPath:null);
+                    string?前の値=WriteImage(Stage,ImageIndex);
+                    string?選んだ値;
+                    if(Field=="animations"){
+                        選んだ値=MotionPath;
+                    }else{
+                        選んだ値=null;
+                    }
+                    yield return new(Id,Kind,Name,Detail,SourceIndex:Index,PreviewImage:前の値,
+                        AnimationModelPath:選んだ値);
                 }
             }
         }

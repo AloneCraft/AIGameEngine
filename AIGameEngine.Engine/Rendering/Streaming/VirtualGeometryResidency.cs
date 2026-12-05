@@ -330,7 +330,13 @@ public sealed class VirtualGeometryResidency{
             if(!Ready){break;}
             Ready=this.IsReady(Consumer,State);
         }
-        State[Group]=(sbyte)(Ready?1:-1);
+        int 選んだ値;
+        if(Ready){
+            選んだ値=1;
+        }else{
+            選んだ値=-1;
+        }
+        State[Group]=(sbyte)選んだ値;
         return Ready;
     }
 }

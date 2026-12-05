@@ -342,7 +342,25 @@ internal sealed class SceneGeometry{
         var Local=new Logical.Vector3[8];
         var Corners=new Logical.Vector3[8];
         for(var Index=0;Index<8;Index++){
-            Local[Index]=Center+new Logical.Vector3((Index&1)==0?-Half.R:Half.R,(Index&2)==0?-Half.U:Half.U,(Index&4)==0?-Half.F:Half.F);
+            LogicalScalar 選んだ値;
+            if((Index&1)==0){
+                選んだ値=-Half.R;
+            }else{
+                選んだ値=Half.R;
+            }
+            LogicalScalar 選んだ値2;
+            if((Index&2)==0){
+                選んだ値2=-Half.U;
+            }else{
+                選んだ値2=Half.U;
+            }
+            LogicalScalar 選んだ値3;
+            if((Index&4)==0){
+                選んだ値3=-Half.F;
+            }else{
+                選んだ値3=Half.F;
+            }
+            Local[Index]=Center+new Logical.Vector3(選んだ値,選んだ値2,選んだ値3);
             if(!World.TryTransformPoint(Local[Index],out Corners[Index])){
                 Error=$"{Scene}: error NAV007: The Collider of '{Name}' does not fit the coordinate range at its placement.";
                 return false;
