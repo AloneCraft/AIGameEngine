@@ -26,27 +26,6 @@
   </PropertyGroup>
   <Import Project="../AIGameEngine.Runtime/AIGameEngine.Runtime.projitems" Label="Shared" />
 
-  <ItemGroup>
-    <Compile Include="../AIGameEngine.Runtime/Input/InputBindingSettings.cs" Link="Input/InputBindingSettings.cs" />
-    <Compile Include="../AIGameEngine.Runtime/Portable/PortableReceiverMesh.cs" Link="Rendering/PortableReceiverMesh.cs" />
-    <Compile Include="../AIGameEngine.Runtime/Portable/DirectionalShadowProjection.cs" Link="Rendering/DirectionalShadowProjection.cs" />
-    <Compile Include="../AIGameEngine.Runtime/Android/AndroidIndexedMesh.cs;../AIGameEngine.Runtime/Android/AndroidSkinMesh.cs" Link="Rendering/%(Filename)%(Extension)" />
-    <Compile Include="../AIGameEngine.Runtime/Animation/Skeleton.cs;../AIGameEngine.Runtime/Animation/AnimationClip.cs;../AIGameEngine.Runtime/Animation/HumanoidRetargeting.cs;../AIGameEngine.Runtime/Animation/BlendSpace2D.cs;../AIGameEngine.Runtime/Animation/LocomotionStateMachine.cs;../AIGameEngine.Runtime/Animation/PoseBlending.cs" Link="Animation/%(Filename)%(Extension)" />
-    <Compile Include="../AIGameEngine.Runtime/Portable/PortableIndirectLighting.cs" Link="Rendering/PortableIndirectLighting.cs" />
-    <Compile Include="../AIGameEngine.Runtime/Portable/PortableProbeInstanceTree.cs" Link="Rendering/PortableProbeInstanceTree.cs" />
-    <Compile Include="../AIGameEngine.Runtime/Windows/PlaytestPhysicsReport.cs" Link="Diagnostics/PlaytestPhysicsReport.cs" />
-    <Compile Include="../AIGameEngine.Runtime/Windows/RuntimeCutVisualGeometry.cs;../AIGameEngine.Runtime/Windows/RuntimeCutVisualGeometry.Solid.cs" Link="Rendering/%(Filename)%(Extension)" />
-    <Compile Include="../AIGameEngine.Runtime/Physics/TriangleGeometry.cs" Link="Physics/TriangleGeometry.cs" />
-    <Compile Include="../AIGameEngine.Runtime/Physics/PhysicsDomainRegistry.cs;../AIGameEngine.Runtime/Physics/PhysicsDomainRuntime.cs;../AIGameEngine.Runtime/Physics/PhysicsDomainRuntime.DistanceJoints.cs;../AIGameEngine.Runtime/Physics/PhysicsTerrainRegion.cs" Link="Physics/%(Filename)%(Extension)" />
-    <Compile Include="../AIGameEngine.Runtime/Physics/OrbitalSimulationCheckpoint.cs" Link="Physics/OrbitalSimulationCheckpoint.cs" />
-    <Compile Include="../AIGameEngine.Runtime/Physics/PhysicsCooking.cs;../AIGameEngine.Runtime/Physics/PrefractureCooking.cs;../AIGameEngine.Runtime/Physics/RuntimePlaneCut.cs;../AIGameEngine.Runtime/Physics/DeterministicPhysicsWorld.PlaneCut.cs" Link="Physics/%(Filename)%(Extension)" />
-    <Compile Include="../AIGameEngine.Runtime/Physics/RuntimeMeshSurfaceCut.cs;../AIGameEngine.Runtime/Physics/RuntimeMeshSolidCut.cs" Link="Physics/%(Filename)%(Extension)" />
-    <Compile Include="../AIGameEngine.Runtime/Physics/DeterministicPhysicsWorld.cs;../AIGameEngine.Runtime/Physics/DeterministicPhysicsWorld.DistanceJoints.cs;../AIGameEngine.Runtime/Physics/DeterministicAabbTree.cs;../AIGameEngine.Runtime/Physics/PhysicsAabb.cs;../AIGameEngine.Runtime/Physics/PhysicsCache.cs;../AIGameEngine.Runtime/Physics/PhysicsComponents.cs;../AIGameEngine.Runtime/Physics/PhysicsContracts.cs;../AIGameEngine.Runtime/Physics/PhysicsDebug.cs;../AIGameEngine.Runtime/Physics/PhysicsNarrowPhase.cs;../AIGameEngine.Runtime/Physics/PhysicsShapeAssets.cs" Link="Physics/%(Filename)%(Extension)" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <AdditionalFiles Include="Scenes/DistanceJointSceneFixture.json" />
-  </ItemGroup>
 
   <Import Project="../build/CSharpGameEngine.NumericProfile.Aliases.props" />
 </Project>

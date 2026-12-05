@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <Using Include="AIGameEngine.Numerics" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../AIGameEngine.Engine/AIGameEngine.Engine.csproj" />
+    <ProjectReference Include="../AIGameEngine.Numerics/AIGameEngine.Numerics.csproj" />
+  </ItemGroup>
+  <Import Project="../build/CSharpGameEngine.NumericProfile.Aliases.props" />
+</Project>

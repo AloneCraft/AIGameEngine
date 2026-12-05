@@ -15,6 +15,7 @@
     <Platform Project="x64" />
   </Project>
   <Project Path="AIGameEngine.Engine/AIGameEngine.Engine.csproj" />
+  <Project Path="AIGameEngine.Engine.Tests/AIGameEngine.Engine.Tests.csproj" />
   <Project Path="AIGameEngine.Entities/AIGameEngine.Entities.csproj" />
   <Project Path="AIGameEngine.Entities.Tests/AIGameEngine.Entities.Tests.csproj" />
   <Project Path="AIGameEngine.Imaging/AIGameEngine.Imaging.shproj" />
@@ -23,7 +24,9 @@
   <Project Path="AIGameEngine.Navigation/AIGameEngine.Navigation.shproj" />
   <Project Path="AIGameEngine.Navigation.Cook/AIGameEngine.Navigation.Cook.csproj" />
   <Project Path="AIGameEngine.Numerics/AIGameEngine.Numerics.csproj" />
+  <Project Path="AIGameEngine.Numerics.Tests/AIGameEngine.Numerics.Tests.csproj" />
   <Project Path="AIGameEngine.Runtime/AIGameEngine.Runtime.shproj" />
+  <Project Path="AIGameEngine.Runtime.Tests/AIGameEngine.Runtime.Tests.csproj" />
   <Project Path="AIGameEngine.SceneModel/AIGameEngine.SceneModel.shproj" />
   <Project Path="AIGameEngine.Sdk/AIGameEngine.Sdk.csproj" />
   <Project Path="AIGameEngine.Studio/AIGameEngine.Studio.csproj" />

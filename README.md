@@ -373,14 +373,14 @@ ECS の位置と物理演算は固定小数点の論理座標を使います。�
 ## テストの実行
 
 ```powershell
-dotnet test "tests/ECSのテスト/ECSのテスト.csproj"
-dotnet test "tests/ECSのテスト/ECSのテスト.csproj" -p:CgeFixedBits=192
-dotnet test tests/AuthoringTests/AuthoringTests.csproj
-dotnet run --project tests/StudioDesktopProbe
-dotnet run --project tests/StudioDesktopProbe -- --language
-dotnet run --project tests/StudioDesktopProbe -- --asset-reimport
-dotnet run --project tests/StudioDesktopProbe -- --asset-references
-dotnet run --project tests/StudioDesktopProbe -- --component-forms
+dotnet test AIGameEngine.slnx --settings test.runsettings
+dotnet test AIGameEngine.Runtime.Tests --settings test.runsettings -p:CgeFixedBits=192
+dotnet test AIGameEngine.Authoring.Tests --settings test.runsettings
+dotnet run --project AIGameEngine.Studio.Probe
+dotnet run --project AIGameEngine.Studio.Probe -- --language
+dotnet run --project AIGameEngine.Studio.Probe -- --asset-reimport
+dotnet run --project AIGameEngine.Studio.Probe -- --asset-references
+dotnet run --project AIGameEngine.Studio.Probe -- --component-forms
 python -B tests/mcp_smoke.py --assets G:\GitHub\CSharpGameEngine\Templates
 python -B tests/mcp_smoke.py --assets G:\GitHub\CSharpGameEngine\Templates --build --play
 ```
