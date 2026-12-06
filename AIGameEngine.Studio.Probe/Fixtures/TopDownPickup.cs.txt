@@ -6,6 +6,7 @@ using AIGameEngine.Entities;
 using AIGameEngine.Navigation;
 using AIGameEngine.Numerics;
 using AIGameEngine.Engine.Rendering;
+using AIGameEngine.Engine.Rendering.Fonts;
 using AIGameEngine.Runtime.Character;
 using AIGameEngine.Runtime.Windows;
 
