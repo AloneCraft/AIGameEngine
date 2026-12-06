@@ -10,16 +10,6 @@
     ]
   },
   {
-    "Name": "AIGameEngine.Cook.Cli",
-    "Projects": [
-      {
-        "Path": "AIGameEngine.Cook.Cli\\AIGameEngine.Cook.Cli.csproj",
-        "Action": "Start",
-        "DebugTarget": "AIGameEngine.Cook.Cli"
-      }
-    ]
-  },
-  {
     "Name": "AIGameEngine.Mcp",
     "Projects": [
       {

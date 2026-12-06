@@ -45,7 +45,7 @@ def main():
         "TargetFramework": "net10.0", "OutputType": "Exe", "CgeGameProject": "true",
         "CgePlatform": "Browser", "CgeEngineMode": "Package",
         "AigeTemplateDirectory": str(game / "EmptyTemplate"), "CgeModelCompiler": str(args.cge.resolve()),
-        "CgeModelCookCli": str(args.tools.resolve() / "Cook" / "Cook.Cli.dll"),
+        "CgeModelCookCli": str(args.tools.resolve() / "Cge" / "AIGameEngine.Cge.dll"),
         "CgeModelImportModule": str(args.tools.resolve() / "ModelImport" / "Import.dll"),
     }
     for name, value in values.items():

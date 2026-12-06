@@ -11,8 +11,8 @@
     <!-- tools\Cge carries the shader-graph, scene-schema and content commands (Docs/refactoring-designs/20261117-command-tools-consolidation.md). -->
     <CgeShaderGraphCliExe>$(CgeEngineRoot)tools\Cge\AIGameEngine.Cge.exe</CgeShaderGraphCliExe>
     <CgeSceneSchemaCli>$(CgeEngineRoot)tools\Cge\AIGameEngine.Cge.dll</CgeSceneSchemaCli>
-    <!-- ADR-0079: run a plugin's Cook module with "dotnet $(CgeCookCli) cook <module.dll> <input> <output-directory>". -->
-    <CgeCookCli>$(CgeEngineRoot)tools\Cook\AIGameEngine.Cook.Cli.dll</CgeCookCli>
+    <!-- ADR-0079: run a plugin's Cook module with "dotnet $(CgeCookCli) cook-worker cook <module.dll> <input> <output-directory>". -->
+    <CgeCookCli>$(CgeEngineRoot)tools\Cge\AIGameEngine.Cge.dll</CgeCookCli>
     <CustomBeforeMicrosoftCommonTargets Condition="'$(CustomBeforeMicrosoftCommonTargets)' == ''">$(MSBuildThisFileDirectory)CSharpGameEngine.NumericProfile.BeforeCommon.targets</CustomBeforeMicrosoftCommonTargets>
   </PropertyGroup>
   <Import Project="$(MSBuildThisFileDirectory)CSharpGameEngine.Game.props" />

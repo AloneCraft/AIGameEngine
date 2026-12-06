@@ -23,8 +23,8 @@ internal static class ContentCommand{
         Console.Error.WriteLine(TileCommands.Usage);
         Console.Error.WriteLine("       "+PortableModelArchive.Usage);
         Console.Error.WriteLine("       "+MeshReplacementVerification.Usage);
-        Console.Error.WriteLine("       inspect <file.cgex> | explain <source> --cook <Cook.Cli.dll> --module <module.dll>");
-        Console.Error.WriteLine("       import-ir <source> --project <directory> --cook <Cook.Cli.dll> --module <module.dll> --out <file.cgex> [--importer <identity>] [--asset <guid>] [--option <name=value>] [--verify]");
+        Console.Error.WriteLine("       inspect <file.cgex> | explain <source> --cook <AIGameEngine.Cge.dll> --module <module.dll>");
+        Console.Error.WriteLine("       import-ir <source> --project <directory> --cook <AIGameEngine.Cge.dll> --module <module.dll> --out <file.cgex> [--importer <identity>] [--asset <guid>] [--option <name=value>] [--verify]");
         return 2;
     }
 }

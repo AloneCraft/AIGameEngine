@@ -1,5 +1,5 @@
 using System.Globalization;
-namespace AIGameEngine.Bridge.Hosting;
+namespace AIGameEngine.Cge.Bridge;
 /// <summary>
 /// 常駐ブリッジのコマンドライン：<c>--serve &lt;pipe&gt; [--parent-process-id &lt;pid&gt;]</c>。所有者はブリッジを起動した Visual Studio プロセスであり、ブリッジはその終了時に終了する。
 /// </summary>

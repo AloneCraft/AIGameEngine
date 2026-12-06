@@ -3,7 +3,7 @@ using System.Text.Json;
 using AIGameEngine.Contracts;
 using AIGameEngine.Cooking;
 using AIGameEngine.Cooking.Interchange;
-namespace AIGameEngine.Cook.Cli;
+namespace AIGameEngine.Cge.CookWorker;
 internal sealed record ImportWorkerRequest(string ImporterIdentity,string AssetId,string SourcePath,string ProjectDirectory,string ScratchDirectory,string OutputPath,IReadOnlyDictionary<string,string>Options);
 internal sealed record ImportWorkerResult(bool Success,string?OutputPath,ImmutableArray<string>ReadSet,ImmutableArray<ImportDiagnostic>Diagnostics);
 internal static class ImportWorker{

@@ -1,5 +1,5 @@
 using AIGameEngine.Contracts;
-namespace AIGameEngine.Bridge.Hosting;
+namespace AIGameEngine.Cge.Bridge;
 public sealed class AuthoringHostCrashedException:Exception{
     public AuthoringHostCrashedException(string Message):base(Message){}
 }

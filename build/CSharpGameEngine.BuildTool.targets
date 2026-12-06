@@ -1,6 +1,6 @@
 <Project InitialTargets="CgeRedirectBuildToolRuntimeFiles">
   <!--
-    Tools that game builds run while other builds may rebuild them (tools/Cge, tools/Cook.Cli).
+    Tools that game builds run while other builds may rebuild them (tools/Cge, which also runs Cook modules with its cook-worker command).
 
     The SDK rewrites <Name>.runtimeconfig.json and <Name>.deps.json in the output folder whenever project.assets.json is newer.
     Visual Studio's NuGet and the dotnet CLI's NuGet hash the same restore inputs differently, so each restore by the other one

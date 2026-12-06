@@ -8,6 +8,7 @@ public sealed class ImportProcessRunner(string CookToolPath){
         CancellationToken.ThrowIfCancellationRequested();
         var Start=new ProcessStartInfo("dotnet"){UseShellExecute=false,CreateNoWindow=true,RedirectStandardInput=true,RedirectStandardOutput=true,RedirectStandardError=true};
         Start.ArgumentList.Add(this.CookToolPath);
+        Start.ArgumentList.Add("cook-worker");
         foreach(var Argument in Arguments){Start.ArgumentList.Add(Argument);}
         using var Process=new Process{StartInfo=Start};
         if(!Process.Start()){throw new IOException("IMP801: failed to start import worker.");}

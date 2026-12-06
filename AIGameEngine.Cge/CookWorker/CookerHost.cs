@@ -1,7 +1,7 @@
 using System.Reflection;
 using System.Runtime.Loader;
 using AIGameEngine.Cooking;
-namespace AIGameEngine.Cook.Cli;
+namespace AIGameEngine.Cge.CookWorker;
 /// <summary>
 /// プラグインの Cook モジュールを読み込み、そのクッカーを実行する (ADR-0079)。DLL と依存関係は独自のアンロード可能なコンテキストに読み込む。一方、契約アセンブリはこのホストから取得し、両側で <see cref="IAssetCooker"/> が同じ型になるようにする。
 /// </summary>

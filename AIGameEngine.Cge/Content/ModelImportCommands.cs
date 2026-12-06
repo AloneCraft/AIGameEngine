@@ -50,7 +50,7 @@ internal static class ModelImportCommands{
                     default:throw new ArgumentException("Unknown or incomplete option: "+Arguments[Index]);
                 }
             }
-            if(Cook is null||Modules.Count==0){throw new ArgumentException("--cook <Cook.Cli.dll> and --module <module.dll> are required.");}
+            if(Cook is null||Modules.Count==0){throw new ArgumentException("--cook <AIGameEngine.Cge.dll> and --module <module.dll> are required.");}
             Project=Path.GetFullPath(Project);
             var Cache=Path.Combine(Project,"obj","cge-content");
             var Registry=await ImporterRegistry.DiscoverAsync(Cook,Modules,Path.Combine(Cache,"registry"),CancellationToken);

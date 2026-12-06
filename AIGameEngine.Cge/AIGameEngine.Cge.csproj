@@ -1,7 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!--
     The engine's command-line tools in one executable: "Cge <command> <arguments>" (Docs/refactoring-designs/20261117-command-tools-consolidation.md).
-    Each folder is one command and keeps its namespace. SceneJson.Cli, Physics.Cli and Cook.Cli stay separate (see the design).
+    Each folder is one command and keeps its namespace. cook-worker (CookWorker/) runs Cook modules and model imports; callers start it
+    as a process of its own ("dotnet AIGameEngine.Cge.dll cook-worker ..."), never inside the calling process (ADR-0079).
   -->
   <PropertyGroup>
     <OutputType>Exe</OutputType>
@@ -16,12 +17,6 @@
     <ProjectReference Include="../AIGameEngine.Cooking/AIGameEngine.Cooking.csproj" />
     <ProjectReference Include="../AIGameEngine.Engine/AIGameEngine.Engine.csproj" />
     <ProjectReference Include="../AIGameEngine.Import/AIGameEngine.Import.csproj" />
-    <!-- ADR-0023: the bridges' resident-server mode (the serve option after the command name). -->
-    <ProjectReference Include="../AIGameEngine.Bridge.Hosting/AIGameEngine.Bridge.Hosting.csproj" />
-    <!-- asset-authoring prepares models with Cook.Cli in a process of its own (copied to Cook/ below), never in this one. -->
-    <!-- Platform=AnyCPU, the platform the solution builds Cook.Cli with, rather than no platform: a build without one is a second
-         build into the same outputs that can collide with the solution's ("used by another process"). -->
-    <ProjectReference Include="../AIGameEngine.Cook.Cli/AIGameEngine.Cook.Cli.csproj" ReferenceOutputAssembly="false" SetPlatform="Platform=AnyCPU" GlobalPropertiesToRemove="RuntimeIdentifier;SelfContained" />
   </ItemGroup>
   <ItemGroup>
     <!-- shader-graph -->
@@ -39,21 +34,6 @@
     <!-- fbx and asset-authoring load AssimpNet's native assimp.dll (ADR-0009/0010); only those commands' processes load it. -->
     <Content Include="$([MSBuild]::NormalizePath('$(NuGetPackageRoot)','assimpnet/4.1.0/runtimes/win-x64/native/assimp.dll'))" Link="assimp.dll" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" Visible="false" />
   </ItemGroup>
-  <ItemGroup>
-  </ItemGroup>
-  <Target Name="CgeCopyModelProductionWorker" AfterTargets="Build">
-    <MSBuild Projects="../AIGameEngine.Cook.Cli/AIGameEngine.Cook.Cli.csproj" Targets="GetTargetPath" Properties="Configuration=$(Configuration);Platform=AnyCPU" RemoveProperties="RuntimeIdentifier;SelfContained">
-      <Output TaskParameter="TargetOutputs" ItemName="_CgeModelProductionWorker" />
-    </MSBuild>
-    <PropertyGroup><_CgeModelProductionWorkerDirectory>@(_CgeModelProductionWorker->'%(RootDir)%(Directory)')</_CgeModelProductionWorkerDirectory></PropertyGroup>
-    <ItemGroup><_CgeModelProductionWorkerFile Include="$(_CgeModelProductionWorkerDirectory)*" Exclude="$(_CgeModelProductionWorkerDirectory)*.pdb" /></ItemGroup>
-    <Copy SourceFiles="@(_CgeModelProductionWorkerFile)" DestinationFolder="$(TargetDir)Cook/" SkipUnchangedFiles="true" />
-  </Target>
-  <Target Name="CgePublishModelProductionWorker" AfterTargets="Publish" DependsOnTargets="CgeCopyModelProductionWorker">
-    <Error Condition="!Exists('$(TargetDir)Cook/AIGameEngine.Cook.Cli.dll')" Text="Model production worker is missing from the Cge build." />
-    <ItemGroup><_CgePublishedModelWorker Include="$(TargetDir)Cook/**/*" /></ItemGroup>
-    <Copy SourceFiles="@(_CgePublishedModelWorker)" DestinationFiles="@(_CgePublishedModelWorker->'$(PublishDir)Cook/%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
-  </Target>
   <!-- Game builds start this tool while other builds may rebuild it. -->
   <Import Project="../build/CSharpGameEngine.BuildTool.targets" />
 </Project>

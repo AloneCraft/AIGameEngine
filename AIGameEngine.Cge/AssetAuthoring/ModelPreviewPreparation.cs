@@ -20,7 +20,7 @@ internal static class ModelPreviewPreparation{
             }
             Sources=[..Sources.Concat(Selected).Distinct(StringComparer.OrdinalIgnoreCase)];
             var Content=Path.Combine(Root,"obj","cge-content","models");
-            var Tool=Path.Combine(AppContext.BaseDirectory,"Cook","AIGameEngine.Cook.Cli.dll");var Module=Path.Combine(AppContext.BaseDirectory,"AIGameEngine.Import.dll");
+            var Tool=Path.Combine(AppContext.BaseDirectory,"AIGameEngine.Cge.dll");var Module=Path.Combine(AppContext.BaseDirectory,"AIGameEngine.Import.dll");
             if(!File.Exists(Tool)||!File.Exists(Module)){throw new FileNotFoundException("Model production worker is unavailable.");}
             var Compiled=await new ModelProjectCompiler(Root,Tool,[(Module,true)],Content).CompileAsync(Sources,CancellationToken:CancellationToken);
             if(!Compiled.Succeeded){throw new InvalidDataException(string.Join("\n",Compiled.Diagnostics.Select(static Diagnostic=>Diagnostic.ToString())));}

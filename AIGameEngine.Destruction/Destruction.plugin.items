@@ -4,7 +4,7 @@
     after every property, so they must not use the CgePlugin* properties that each plugin overwrites.
 
     The build cooks the fractures: every scene of the game that holds a AIGameEngine.Destruction.Destructible is cooked with the plugin's
-    Cook module (Destruction.Cook) through Cook.Cli, in a process of its own, into
+    Cook module (Destruction.Cook) through the cook-worker command of tools/Cge, in a process of its own, into
     obj\...\cge-destruction\Assets\Destruction\<FractureAsset>.cgefracture, which is copied next to the game as Assets\Destruction\<FractureAsset>.cgefracture.
     The cook runs again when a scene, an asset or a tool is newer than the last run, and a failure is a build error (the Cook module prints
     "scene.json: error DSTnnn: message"). CgeCookDestruction is also the target the Visual Studio extension can run to cook without a full build.
@@ -34,12 +34,12 @@
     <!-- A game built on its own does not restore these tools; restore in a separate evaluation first (as the shader and scene schema tools do).
          Platform=AnyCPU and no numeric properties for the default setting, as the solution builds these tools: anything else is a
          second build into the same outputs, which can collide with the solution's ("used by another process"). -->
-    <MSBuild Condition="'@(CgeDestructionScene)' != ''" Projects="$(CgeEngineRoot)AIGameEngine.Cook.Cli/AIGameEngine.Cook.Cli.csproj" Targets="Restore"
-             Properties="Configuration=$(Configuration);Platform=AnyCPU;$(CgeNumericBuildProperties);MSBuildRestoreSessionId=$([System.Guid]::NewGuid())"
-             RemoveProperties="RuntimeIdentifier;SelfContained;PublishDir" BuildInParallel="false" />
-    <MSBuild Condition="'@(CgeDestructionScene)' != ''" Projects="$(CgeEngineRoot)AIGameEngine.Cook.Cli/AIGameEngine.Cook.Cli.csproj" Targets="Build"
-             Properties="Configuration=$(Configuration);Platform=AnyCPU;$(CgeNumericBuildProperties)"
-             RemoveProperties="RuntimeIdentifier;SelfContained;PublishDir" BuildInParallel="false">
+    <MSBuild Condition="'@(CgeDestructionScene)' != ''" Projects="$(CgeEngineRoot)AIGameEngine.Cge/AIGameEngine.Cge.csproj" Targets="Restore"
+             Properties="$(CgeToolBuildProperties);MSBuildRestoreSessionId=$([System.Guid]::NewGuid())"
+             RemoveProperties="$(CgeToolRemoveProperties)" BuildInParallel="false" />
+    <MSBuild Condition="'@(CgeDestructionScene)' != ''" Projects="$(CgeEngineRoot)AIGameEngine.Cge/AIGameEngine.Cge.csproj" Targets="Build"
+             Properties="$(CgeToolBuildProperties)"
+             RemoveProperties="$(CgeToolRemoveProperties)" BuildInParallel="false">
       <Output TaskParameter="TargetOutputs" ItemName="_CgeDestructionCookCliAssembly" />
     </MSBuild>
     <MSBuild Condition="'@(CgeDestructionScene)' != ''" Projects="$(CgeDestructionCookProject)" Targets="Restore"
@@ -60,7 +60,7 @@
           Inputs="@(AdditionalFiles);$(CgeCookCli);$(CgeDestructionCookModule)" Outputs="$(CgeDestructionCookDirectory).stamp">
     <RemoveDir Condition="'@(CgeDestructionScene)' != ''" Directories="$(CgeDestructionCookDirectory)" />
     <MakeDir Condition="'@(CgeDestructionScene)' != ''" Directories="$(CgeDestructionCookDirectory)" />
-    <Exec Condition="'@(CgeDestructionScene)' != ''" Command="dotnet &quot;$(CgeCookCli)&quot; cook &quot;$(CgeDestructionCookModule)&quot; &quot;%(CgeDestructionScene.FullPath)&quot; &quot;$(CgeDestructionCookDirectory)&quot; --project &quot;$(MSBuildProjectDirectory)&quot;" />
+    <Exec Condition="'@(CgeDestructionScene)' != ''" Command="dotnet &quot;$(CgeCookCli)&quot; cook-worker cook &quot;$(CgeDestructionCookModule)&quot; &quot;%(CgeDestructionScene.FullPath)&quot; &quot;$(CgeDestructionCookDirectory)&quot; --project &quot;$(MSBuildProjectDirectory)&quot;" />
     <Touch Files="$(CgeDestructionCookDirectory).stamp" AlwaysCreate="true" />
   </Target>
 

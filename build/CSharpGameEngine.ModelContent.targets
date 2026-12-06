@@ -7,7 +7,7 @@
          so MSBuild builds it once per game build and reuses the result. Keep these the same in all three files. -->
     <CgeToolBuildProperties Condition="'$(CgeToolBuildProperties)' == ''">Configuration=$(Configuration);Platform=AnyCPU</CgeToolBuildProperties>
     <CgeToolRemoveProperties Condition="'$(CgeToolRemoveProperties)' == ''">CgeGameProject;CgeDepthMapping;RuntimeIdentifier;SelfContained;PublishDir;TargetFramework;TargetFrameworks;OutputPath;BaseOutputPath;IntermediateOutputPath;BaseIntermediateOutputPath;CgeNumericMode;CgeFixedBits;CgeFractionalBits;CgeNumericProfileId</CgeToolRemoveProperties>
-    <CgeModelCookCli Condition="'$(CgeEngineMode)' == 'Package' and '$(CgeModelCookCli)' == ''">$(CgeEngineRoot)tools\Cook\AIGameEngine.Cook.Cli.dll</CgeModelCookCli>
+    <CgeModelCookCli Condition="'$(CgeEngineMode)' == 'Package' and '$(CgeModelCookCli)' == ''">$(CgeEngineRoot)tools\Cge\AIGameEngine.Cge.dll</CgeModelCookCli>
     <CgeModelImportModule Condition="'$(CgeEngineMode)' == 'Package' and '$(CgeModelImportModule)' == ''">$(CgeEngineRoot)tools\ModelImport\AIGameEngine.Import.dll</CgeModelImportModule>
   </PropertyGroup>
   <ItemGroup Condition="'$(CgeGameProject)' == 'true'">
@@ -21,7 +21,7 @@
   <Target Name="_CgeBuildModelTools" Condition="'$(CgeEngineMode)' == 'Source' and '$(DesignTimeBuild)' != 'true' and ('$(CgeCompileModels)' == 'true' or (('$(CgePlatform)' == 'Browser' or '$(CgePlatform)' == 'Android') and '$(CgeModelRuntimeDirectory)' != ''))">
     <ItemGroup>
       <_CgeModelToolProject Include="$(CgeEngineRoot)AIGameEngine.Cge/AIGameEngine.Cge.csproj" />
-      <_CgeModelToolProject Include="$(CgeEngineRoot)AIGameEngine.Cook.Cli/AIGameEngine.Cook.Cli.csproj;$(CgeEngineRoot)AIGameEngine.Import/AIGameEngine.Import.csproj" Condition="'$(CgeCompileModels)' == 'true'" />
+      <_CgeModelToolProject Include="$(CgeEngineRoot)AIGameEngine.Import/AIGameEngine.Import.csproj" Condition="'$(CgeCompileModels)' == 'true'" />
     </ItemGroup>
     <MSBuild Projects="@(_CgeModelToolProject)" Targets="Restore" BuildInParallel="false"
       Properties="$(CgeToolBuildProperties);MSBuildRestoreSessionId=$([System.Guid]::NewGuid())"
@@ -33,7 +33,8 @@
     </MSBuild>
     <PropertyGroup>
       <CgeModelCompiler>@(_CgeModelToolAssembly->WithMetadataValue('Filename','AIGameEngine.Cge')->'%(FullPath)')</CgeModelCompiler>
-      <CgeModelCookCli>@(_CgeModelToolAssembly->WithMetadataValue('Filename','AIGameEngine.Cook.Cli')->'%(FullPath)')</CgeModelCookCli>
+      <!-- The cook worker is the cook-worker command of the same tool. -->
+      <CgeModelCookCli>$(CgeModelCompiler)</CgeModelCookCli>
       <CgeModelImportModule>@(_CgeModelToolAssembly->WithMetadataValue('Filename','AIGameEngine.Import')->'%(FullPath)')</CgeModelImportModule>
     </PropertyGroup>
   </Target>

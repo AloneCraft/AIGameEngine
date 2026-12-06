@@ -4,7 +4,7 @@
     after every property, so they must not use the CgePlugin* properties that each plugin overwrites.
 
     The build bakes the navigation meshes: every scene of the game that holds a AIGameEngine.Navigation.NavMeshBounds is cooked with the plugin's
-    Cook module (Navigation.Cook) through Cook.Cli, in a process of its own, into
+    Cook module (Navigation.Cook) through the cook-worker command of tools/Cge, in a process of its own, into
     obj\...\cge-navigation\Assets\Navigation\<Id>.cgenav. Windows copies it next to the game and the portable targets embed it in the game assembly. The bake runs again when a scene, an asset or
     a tool is newer than the last run, and a failure is a build error (the Cook module prints "scene.json: error NAVnnn: message").
     CgeCookNavigation is also the target the Visual Studio extension runs for its "Cook navigation meshes" button.
@@ -34,12 +34,12 @@
     <!-- A game built on its own does not restore these tools; restore in a separate evaluation first (as the shader and scene schema tools do).
          Platform=AnyCPU and no numeric properties for the default setting, as the solution builds these tools: anything else is a
          second build into the same outputs, which can collide with the solution's ("used by another process"). -->
-    <MSBuild Condition="'@(CgeNavigationScene)' != ''" Projects="$(CgeEngineRoot)AIGameEngine.Cook.Cli/AIGameEngine.Cook.Cli.csproj" Targets="Restore"
-             Properties="Configuration=$(Configuration);Platform=AnyCPU;$(CgeNumericBuildProperties);MSBuildRestoreSessionId=$([System.Guid]::NewGuid())"
-             RemoveProperties="RuntimeIdentifier;SelfContained;PublishDir;TargetFramework;TargetFrameworks" BuildInParallel="false" />
-    <MSBuild Condition="'@(CgeNavigationScene)' != ''" Projects="$(CgeEngineRoot)AIGameEngine.Cook.Cli/AIGameEngine.Cook.Cli.csproj" Targets="Build"
-             Properties="Configuration=$(Configuration);Platform=AnyCPU;$(CgeNumericBuildProperties)"
-             RemoveProperties="RuntimeIdentifier;SelfContained;PublishDir;TargetFramework;TargetFrameworks" BuildInParallel="false">
+    <MSBuild Condition="'@(CgeNavigationScene)' != ''" Projects="$(CgeEngineRoot)AIGameEngine.Cge/AIGameEngine.Cge.csproj" Targets="Restore"
+             Properties="$(CgeToolBuildProperties);MSBuildRestoreSessionId=$([System.Guid]::NewGuid())"
+             RemoveProperties="$(CgeToolRemoveProperties)" BuildInParallel="false" />
+    <MSBuild Condition="'@(CgeNavigationScene)' != ''" Projects="$(CgeEngineRoot)AIGameEngine.Cge/AIGameEngine.Cge.csproj" Targets="Build"
+             Properties="$(CgeToolBuildProperties)"
+             RemoveProperties="$(CgeToolRemoveProperties)" BuildInParallel="false">
       <Output TaskParameter="TargetOutputs" ItemName="_CgeNavigationCookCliAssembly" />
     </MSBuild>
     <MSBuild Condition="'@(CgeNavigationScene)' != ''" Projects="$(CgeNavigationCookProject)" Targets="Restore"
@@ -60,7 +60,7 @@
           Inputs="@(AdditionalFiles);$(CgeCookCli);$(CgeNavigationCookModule)" Outputs="$(CgeNavigationCookDirectory).stamp">
     <RemoveDir Condition="'@(CgeNavigationScene)' != ''" Directories="$(CgeNavigationCookDirectory)" />
     <MakeDir Condition="'@(CgeNavigationScene)' != ''" Directories="$(CgeNavigationCookDirectory)" />
-    <Exec Condition="'@(CgeNavigationScene)' != ''" Command="dotnet &quot;$(CgeCookCli)&quot; cook &quot;$(CgeNavigationCookModule)&quot; &quot;%(CgeNavigationScene.FullPath)&quot; &quot;$(CgeNavigationCookDirectory)&quot; --project &quot;$(MSBuildProjectDirectory)&quot; --content-root &quot;$(CgeModelCookDirectory)&quot;" />
+    <Exec Condition="'@(CgeNavigationScene)' != ''" Command="dotnet &quot;$(CgeCookCli)&quot; cook-worker cook &quot;$(CgeNavigationCookModule)&quot; &quot;%(CgeNavigationScene.FullPath)&quot; &quot;$(CgeNavigationCookDirectory)&quot; --project &quot;$(MSBuildProjectDirectory)&quot; --content-root &quot;$(CgeModelCookDirectory)&quot;" />
     <Touch Files="$(CgeNavigationCookDirectory).stamp" AlwaysCreate="true" />
   </Target>
 

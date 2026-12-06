@@ -1,7 +1,7 @@
 using System.Buffers.Binary;
 using System.IO.Compression;
 using System.Text;
-namespace AIGameEngine.Imaging;
+namespace AIGameEngine.Cge.CookWorker;
 internal static class ThumbnailPng{
     /// <summary>Texture Editor の派生プレビューも出力するため、上限は AssetThumbnailRequest.MaximumImageEdge と同じ。</summary>
     private const int Edge=2048;

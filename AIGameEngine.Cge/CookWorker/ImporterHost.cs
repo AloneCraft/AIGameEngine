@@ -2,7 +2,7 @@ using System.Collections.Immutable;
 using System.Reflection;
 using AIGameEngine.Cooking;
 using AIGameEngine.Cooking.Interchange;
-namespace AIGameEngine.Cook.Cli;
+namespace AIGameEngine.Cge.CookWorker;
 internal sealed class ImporterHost:IDisposable{
     private readonly PluginModuleLoadContext Context;
     private ImporterHost(PluginModuleLoadContext Context,ImmutableArray<IAssetImporter>Importers,ImmutableArray<IModelProcessor>Processors){

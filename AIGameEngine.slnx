@@ -1,11 +1,9 @@
 <Solution>
   <Project Path="AIGameEngine.Authoring/AIGameEngine.Authoring.csproj" />
   <Project Path="AIGameEngine.Authoring.Tests/AIGameEngine.Authoring.Tests.csproj" />
-  <Project Path="AIGameEngine.Bridge.Hosting/AIGameEngine.Bridge.Hosting.csproj" />
   <Project Path="AIGameEngine.Cge/AIGameEngine.Cge.csproj" />
   <Project Path="AIGameEngine.CodeAnalysis/AIGameEngine.CodeAnalysis.csproj" />
   <Project Path="AIGameEngine.Contracts/AIGameEngine.Contracts.csproj" />
-  <Project Path="AIGameEngine.Cook.Cli/AIGameEngine.Cook.Cli.csproj" />
   <Project Path="AIGameEngine.Cooking/AIGameEngine.Cooking.csproj" />
   <Project Path="AIGameEngine.Destruction/AIGameEngine.Destruction.shproj" />
   <Project Path="AIGameEngine.Destruction.Cook/AIGameEngine.Destruction.Cook.csproj" />
@@ -13,7 +11,6 @@
   <Project Path="AIGameEngine.Engine.Tests/AIGameEngine.Engine.Tests.csproj" />
   <Project Path="AIGameEngine.Entities/AIGameEngine.Entities.csproj" />
   <Project Path="AIGameEngine.Entities.Tests/AIGameEngine.Entities.Tests.csproj" />
-  <Project Path="AIGameEngine.Imaging/AIGameEngine.Imaging.shproj" />
   <Project Path="AIGameEngine.Import/AIGameEngine.Import.csproj" />
   <Project Path="AIGameEngine.Mcp/AIGameEngine.Mcp.csproj" />
   <Project Path="AIGameEngine.Navigation/AIGameEngine.Navigation.shproj" />

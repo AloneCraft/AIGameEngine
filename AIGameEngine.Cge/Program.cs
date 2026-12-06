@@ -8,6 +8,7 @@ internal static class Program{
     internal static readonly(string Name,string Summary)[]Commands=[
         ("asset-authoring","Asset import, registration and model preview requests for the Visual Studio extension (bridge)"),
         ("content","Model content compilation, import and cache recovery"),
+        ("cook-worker","Run a Cook module or a model import in a process of its own (list, cook, describe, import-worker, thumbnail-image)"),
         ("fbx","Read an .fbx model into the editor's JSON document (bridge)"),
         ("font","Bake a TrueType font into a .cgefont distance-field atlas"),
         ("gltf","Read a .glb/.gltf model into the editor's JSON document (bridge)"),
@@ -29,6 +30,7 @@ internal static class Program{
         switch(Arguments[0]){
             case"asset-authoring":return await AIGameEngine.Cge.AssetAuthoring.AssetAuthoringBridgeCommand.RunAsync(Rest);
             case"content":return await AIGameEngine.Cge.Content.ContentCommand.RunAsync(Rest);
+            case"cook-worker":return await AIGameEngine.Cge.CookWorker.CookWorkerCommand.RunAsync(Rest);
             case"fbx":return await AIGameEngine.Cge.Fbx.FbxCommand.RunAsync(Rest);
             // font と shader-graph は Windows の機能(GDI+、DXC)を使う。対象は net10.0 なので、ここで確かめてから呼ぶ。
             case"font":if(OperatingSystem.IsWindowsVersionAtLeast(6,1)){
