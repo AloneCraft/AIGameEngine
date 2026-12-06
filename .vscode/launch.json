@@ -28,32 +28,6 @@
       }
     },
     {
-      "name": "AIGameEngine.Editor",
-      "type": "coreclr",
-      "request": "launch",
-      "preLaunchTask": "build AIGameEngine.Editor",
-      "program": "${workspaceFolder}/AIGameEngine.Editor/bin/Debug/net10.0-windows10.0.19041.0/AIGameEngine.Editor.dll",
-      "args": [],
-      "cwd": "${workspaceFolder}/AIGameEngine.Editor",
-      "console": "integratedTerminal",
-      "presentation": {
-        "order": 3
-      }
-    },
-    {
-      "name": "AIGameEngine.EditorPreview.Host",
-      "type": "coreclr",
-      "request": "launch",
-      "preLaunchTask": "build AIGameEngine.EditorPreview.Host",
-      "program": "${workspaceFolder}/AIGameEngine.EditorPreview.Host/bin/x64/Debug/net10.0-windows10.0.19041.0/AIGameEngine.EditorPreview.Host.dll",
-      "args": [],
-      "cwd": "${workspaceFolder}/AIGameEngine.EditorPreview.Host",
-      "console": "integratedTerminal",
-      "presentation": {
-        "order": 4
-      }
-    },
-    {
       "name": "AIGameEngine.Mcp",
       "type": "coreclr",
       "request": "launch",
@@ -63,7 +37,7 @@
       "cwd": "${workspaceFolder}/AIGameEngine.Mcp",
       "console": "integratedTerminal",
       "presentation": {
-        "order": 5
+        "order": 3
       }
     },
     {
@@ -76,7 +50,7 @@
       "cwd": "${workspaceFolder}/AIGameEngine.Studio",
       "console": "integratedTerminal",
       "presentation": {
-        "order": 6
+        "order": 4
       }
     },
     {

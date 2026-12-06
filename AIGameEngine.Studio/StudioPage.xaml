@@ -184,7 +184,6 @@
                         <Border Background="#40354F" HorizontalAlignment="Left" Padding="6,2">
                             <TextBlock x:Name="WorkTabTitle" Text="シーン" FontSize="12" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" MaxLines="1"/>
                         </Border>
-                        <Button x:Name="PreviewButton" Grid.Column="1" Content="ゲームシーンを開く" Click="OpenPreview"/>
                     </Grid>
                     <Grid Grid.Row="1">
                         <Grid x:Name="ViewportDock" AllowDrop="True" DragOver="AssetDragOver" Drop="AssetDrop">

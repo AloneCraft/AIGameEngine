@@ -26,30 +26,6 @@
       "problemMatcher": "$msCompile"
     },
     {
-      "label": "build AIGameEngine.Editor",
-      "type": "process",
-      "command": "dotnet",
-      "args": [
-        "build",
-        "${workspaceFolder}/AIGameEngine.Editor/AIGameEngine.Editor.csproj",
-        "-c",
-        "Debug"
-      ],
-      "problemMatcher": "$msCompile"
-    },
-    {
-      "label": "build AIGameEngine.EditorPreview.Host",
-      "type": "process",
-      "command": "dotnet",
-      "args": [
-        "build",
-        "${workspaceFolder}/AIGameEngine.EditorPreview.Host/AIGameEngine.EditorPreview.Host.csproj",
-        "-c",
-        "Debug"
-      ],
-      "problemMatcher": "$msCompile"
-    },
-    {
       "label": "build AIGameEngine.Mcp",
       "type": "process",
       "command": "dotnet",

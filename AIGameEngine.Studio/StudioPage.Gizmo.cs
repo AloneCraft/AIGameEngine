@@ -2,7 +2,6 @@ using System.Numerics;
 using Microsoft.UI.Xaml.Media;
 using Windows.System;
 using AIGameEngine.Authoring;
-using AIGameEngine.Editor;
 using AIGameEngine.Contracts;
 using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Input;

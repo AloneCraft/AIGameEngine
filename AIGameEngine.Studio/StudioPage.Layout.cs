@@ -263,7 +263,6 @@ public sealed partial class StudioPage{
             OldThumbnailHost.Children.Remove(this.AssetThumbnail);
             NewThumbnailHost.Children.Add(this.AssetThumbnail);
         }
-        this.PreviewButton.Visibility=VisibleWhen(Scene);
         if(Scene&&this.MainViewport.Children.Count==0){this.MainViewport.Children.Add(this.NavigationPreview.InputHost);}
         if(!Scene){
             this.ClearViewportInput();

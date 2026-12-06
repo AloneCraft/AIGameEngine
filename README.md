@@ -102,14 +102,13 @@ Windows の Studio では、先に「ビルド対象」で Android またはブ�
 
 同じ相対パスにプロジェクトとテンプレートの両方のモデルがある場合は、プロジェクトのモデルを優先します。プロジェクト側に `.meta` がなければテンプレート側のメタデータを使い、シーンで使うアセット ID を引き継ぎます。
 
-ゲーム作成にはエンジンのローカル SDK が必要です。Windows では次のコマンドで SDK と 3D 編集ホストを用意できます。別の OS でゲームを作成する場合は、同じリビジョンから作成した `.artifacts/packages` をエンジンルートに配置してください。
+ゲーム作成にはエンジンのローカル SDK が必要です。次のコマンドで SDK を用意できます。別の OS でゲームを作成する場合は、同じリビジョンから作成した `.artifacts/packages` をエンジンルートに配置してください。
 
 ```powershell
-dotnet pack packaging/Sdk/Sdk.csproj -c Release
-dotnet build Editor/Editor.csproj -c Debug
+dotnet pack AIGameEngine.Sdk/AIGameEngine.Sdk.csproj -c Release
 ```
 
-ThirdPerson、FirstPerson、TopDown、Vehicle からテンプレートを選び、ゲーム名を入力して「作成」を押します。ゲームは既定で `Games` 以下に生成されます。エディターの起動引数 `--games <フォルダー>` で変更できます。「3D 編集」は選択したゲームを Windows の D3D12 ホストで開きます。
+ThirdPerson、FirstPerson、TopDown、Vehicle からテンプレートを選び、ゲーム名を入力して「作成」を押します。ゲームは既定で `Games` 以下に生成されます。エディターの起動引数 `--games <フォルダー>` で変更できます。
 
 作成したゲーム自体をデバッグするときは、Visual Studio でゲーム名の `.slnx` を開くか、VS Code でゲームのフォルダーを開きます。VS Code のゲーム用構成は C# Dev Kit を使います。ゲーム名を選んで `F5` を押すと、そのゲームが起動対象になります。
 

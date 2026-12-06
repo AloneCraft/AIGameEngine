@@ -2,7 +2,6 @@ using System.Text.Json;
 using System.Numerics;
 using Microsoft.UI.Xaml.Media;
 using AIGameEngine.Authoring;
-using AIGameEngine.Editor;
 using AIGameEngine.Contracts;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;

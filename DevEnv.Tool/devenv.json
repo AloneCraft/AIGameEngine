@@ -20,10 +20,6 @@
   "除外フォルダー": ["bin", "obj", ".git", ".vs", "Work", "TestResults", "node_modules", "BenchmarkDotNet.Artifacts", "Templates", "Games", ".artifacts", ".wrangler", ".cge"],
   "プロジェクト別": {
     "AIGameEngine.Windows": {"台帳のプラットフォーム": "x64"},
-    "AIGameEngine.EditorPreview.Host": {
-      "台帳のプラットフォーム": "x64",
-      "起動ファイル": "bin/x64/Debug/net10.0-windows10.0.19041.0/AIGameEngine.EditorPreview.Host.dll"
-    },
     "AIGameEngine.Studio": {
       "起動ファイル": "bin/Debug/net10.0-desktop/AIGameEngine.Studio.dll",
       "追加の起動プロファイル": {

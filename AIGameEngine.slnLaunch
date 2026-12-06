@@ -20,26 +20,6 @@
     ]
   },
   {
-    "Name": "AIGameEngine.Editor",
-    "Projects": [
-      {
-        "Path": "AIGameEngine.Editor\\AIGameEngine.Editor.csproj",
-        "Action": "Start",
-        "DebugTarget": "AIGameEngine.Editor"
-      }
-    ]
-  },
-  {
-    "Name": "AIGameEngine.EditorPreview.Host",
-    "Projects": [
-      {
-        "Path": "AIGameEngine.EditorPreview.Host\\AIGameEngine.EditorPreview.Host.csproj",
-        "Action": "Start",
-        "DebugTarget": "AIGameEngine.EditorPreview.Host"
-      }
-    ]
-  },
-  {
     "Name": "AIGameEngine.Mcp",
     "Projects": [
       {

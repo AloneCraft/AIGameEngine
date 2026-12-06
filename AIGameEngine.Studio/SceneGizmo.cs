@@ -5,7 +5,7 @@ using System.Text.Json.Nodes;
 using AIGameEngine.Authoring;
 using AIGameEngine.Contracts;
 using AIGameEngine.Numerics;
-namespace AIGameEngine.Editor;
+namespace AIGameEngine.Studio;
 internal sealed partial class SceneGizmo{
     private sealed record Handle(string Id,string Path,JsonObject Members,Matrix4x4 Parent,Matrix4x4 World,Quaternion ParentRotation,Quaternion WorldRotation,JsonObject Node);
     private readonly List<Handle>Handles=[];

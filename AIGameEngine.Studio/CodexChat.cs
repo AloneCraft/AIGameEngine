@@ -2,7 +2,7 @@ using System.Diagnostics;
 using System.Text;
 using System.Text.Json;
 using AIGameEngine.Authoring;
-namespace AIGameEngine.Editor;
+namespace AIGameEngine.Studio;
 internal sealed class CodexChat{
     private string?Session;
     public async Task<string>Send(WorkspaceOptions Options,string Game,string Prompt,CancellationToken Token,IProgress<string>?Progress=null,bool ReviewOnly=false){

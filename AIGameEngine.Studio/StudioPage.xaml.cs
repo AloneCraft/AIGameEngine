@@ -2,7 +2,6 @@ using System.Diagnostics;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using AIGameEngine.Authoring;
-using AIGameEngine.Editor;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
@@ -32,7 +31,6 @@ public sealed partial class StudioPage:Page{
         if(InitialGame is null){this.GamesBox.SelectedIndex=0;}else{this.GamesBox.SelectedItem=InitialGame;}
         this.BuildButton.IsEnabled=OperatingSystem.IsWindows();
         this.RunGameButton.IsEnabled=OperatingSystem.IsWindows();
-        this.PreviewButton.IsEnabled=OperatingSystem.IsWindows();
         this.PhysicsDiagnosticsButton.IsEnabled=OperatingSystem.IsWindows();
     }
     public void Stop(){
@@ -417,19 +415,4 @@ public sealed partial class StudioPage:Page{
             this.RefreshSavedDocuments(Saved);
         }finally{this.Switching=WasSwitching;}
     }
-    private void OpenPreview(object Sender,RoutedEventArgs Args)=>this.Command(Sender,()=>{
-        this.SavePending();
-        if(this.Game==null){throw new InvalidOperationException("ゲームを開いてください。");}
-        var Config=typeof(StudioPage).Assembly.GetCustomAttributes(typeof(System.Reflection.AssemblyConfigurationAttribute),false)
-            .Cast<System.Reflection.AssemblyConfigurationAttribute>().Single().Configuration;
-        var Exe=Path.Combine(this.Options.Engine,"AIGameEngine.Editor","bin",Config,"net10.0-windows10.0.19041.0","AIGameEngine.Editor.exe");
-        if(!File.Exists(Exe)){throw new FileNotFoundException("3D 編集用ホストをビルドしてください。dotnet build Editor/Editor.csproj",Exe);}
-        var Info=new ProcessStartInfo(Exe){UseShellExecute=false};
-        foreach(var Arg in new[]{"--engine",this.Options.Engine,"--games",this.Options.Games,"--game",this.Game}){Info.ArgumentList.Add(Arg);}
-        var Scene=this.OpenScenePath??this.LibraryFiles.FirstOrDefault(IsScenePath);
-        if(Scene==null){throw new InvalidOperationException("開けるシーンがありません。");}
-        Info.ArgumentList.Add("--scene");Info.ArgumentList.Add(Scene);
-        if(this.Options.Assets!=null){Info.ArgumentList.Add("--assets");Info.ArgumentList.Add(this.Options.Assets);}
-        Process.Start(Info)?.Dispose();
-    });
 }

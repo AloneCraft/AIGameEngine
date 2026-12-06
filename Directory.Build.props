@@ -18,7 +18,7 @@
   <!-- プロジェクトの役割は名前で決める（.Tests・.Kit は試験、.Tool は開発用の道具）。
        エンジン本体のアセンブリは下の一覧。The analyzers read CgeEngineAssembly (ADR-0099). -->
   <PropertyGroup>
-    <_AigeEngineAssemblies>;AIGameEngine.Contracts;AIGameEngine.Engine;AIGameEngine.Entities;AIGameEngine.Numerics;AIGameEngine.Windows;AIGameEngine.CodeAnalysis;AIGameEngine.Cooking;AIGameEngine.Import;AIGameEngine.Cge;AIGameEngine.Cook.Cli;AIGameEngine.Bridge.Hosting;AIGameEngine.EditorPreview.Host;AIGameEngine.Navigation.Cook;AIGameEngine.Destruction.Cook;</_AigeEngineAssemblies>
+    <_AigeEngineAssemblies>;AIGameEngine.Contracts;AIGameEngine.Engine;AIGameEngine.Entities;AIGameEngine.Numerics;AIGameEngine.Windows;AIGameEngine.CodeAnalysis;AIGameEngine.Cooking;AIGameEngine.Import;AIGameEngine.Cge;AIGameEngine.Cook.Cli;AIGameEngine.Bridge.Hosting;AIGameEngine.Navigation.Cook;AIGameEngine.Destruction.Cook;</_AigeEngineAssemblies>
     <CgeTestProject Condition="'$(CgeTestProject)' == '' and ($(MSBuildProjectName.EndsWith('.Tests')) or $(MSBuildProjectName.EndsWith('.Kit')))">true</CgeTestProject>
     <CgeSkipEngineAnalyzerReference Condition="'$(CgeSkipEngineAnalyzerReference)' == '' and $(MSBuildProjectName.EndsWith('.Tool'))">true</CgeSkipEngineAnalyzerReference>
     <CgeEngineAssembly Condition="'$(CgeEngineAssembly)' == '' and $(_AigeEngineAssemblies.Contains(';$(MSBuildProjectName);'))">true</CgeEngineAssembly>

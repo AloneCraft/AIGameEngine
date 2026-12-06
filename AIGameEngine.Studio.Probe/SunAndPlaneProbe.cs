@@ -3,7 +3,6 @@ using System.Numerics;
 using System.Reflection;
 using System.Text.Json.Nodes;
 using AIGameEngine.Authoring;
-using AIGameEngine.Editor;
 using AIGameEngine.Studio;
 using AIGameEngine.Contracts;
 using AIGameEngine.Engine.Rendering;

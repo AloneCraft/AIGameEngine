@@ -7,8 +7,8 @@
   <ItemGroup>
     <Compile Include="../AIGameEngine.Studio/CSharpSession.cs" Link="CSharpSession.cs" />
     <Compile Include="../AIGameEngine.Studio/CameraFlight.cs" Link="CameraFlight.cs" />
-    <Compile Include="../AIGameEngine.Editor/SceneGizmo.cs" Link="SceneGizmo.cs" />
-    <Compile Include="../AIGameEngine.Editor/SceneGizmo.Lights.cs" Link="SceneGizmo.Lights.cs" />
+    <Compile Include="../AIGameEngine.Studio/SceneGizmo.cs" Link="SceneGizmo.cs" />
+    <Compile Include="../AIGameEngine.Studio/SceneGizmo.Lights.cs" Link="SceneGizmo.Lights.cs" />
     <Compile Include="../AIGameEngine.Runtime/Portable/PortableInput.cs" Link="PortableInput.cs" />
     <ProjectReference Include="../AIGameEngine.Studio/AIGameEngine.Studio.csproj" />
     <PackageReference Include="Uno.WinUI.Runtime.Headless" />

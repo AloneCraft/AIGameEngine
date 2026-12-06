@@ -126,7 +126,7 @@ public sealed partial class StudioPage{
                             var Value=System.Text.Json.JsonSerializer.SerializeToElement(new{
                                 Mode="Manual",Angles.AzimuthDegrees,Angles.ElevationDegrees,
                             });
-                            this.ShowSceneEdit(Scene,AIGameEngine.Editor.SceneGizmo.ApplyEdit(Scene,Id,Type+"/Direction",Value),Id);
+                            this.ShowSceneEdit(Scene,SceneGizmo.ApplyEdit(Scene,Id,Type+"/Direction",Value),Id);
                         });
                         Body.Children.Add(Manual);
                     }

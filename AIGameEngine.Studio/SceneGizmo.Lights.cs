@@ -5,7 +5,7 @@ using System.Text.Json.Nodes;
 using AIGameEngine.Authoring;
 using AIGameEngine.Engine.Rendering;
 using AIGameEngine.Numerics;
-namespace AIGameEngine.Editor;
+namespace AIGameEngine.Studio;
 internal sealed partial class SceneGizmo{
     private const string Lighting="AIGameEngine.Runtime.Lighting.";
     private const string Inner="InnerFullAngleDegrees";

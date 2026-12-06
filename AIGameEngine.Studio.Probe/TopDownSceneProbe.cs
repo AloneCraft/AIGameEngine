@@ -1,7 +1,6 @@
 using System.Text.Json.Nodes;
 using Microsoft.UI.Xaml.Media;
 using AIGameEngine.Authoring;
-using AIGameEngine.Editor;
 using AIGameEngine.Studio;
 using AIGameEngine.Contracts;
 using AIGameEngine.Numerics;

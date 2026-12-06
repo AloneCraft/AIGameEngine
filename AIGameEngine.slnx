@@ -9,11 +9,6 @@
   <Project Path="AIGameEngine.Cooking/AIGameEngine.Cooking.csproj" />
   <Project Path="AIGameEngine.Destruction/AIGameEngine.Destruction.shproj" />
   <Project Path="AIGameEngine.Destruction.Cook/AIGameEngine.Destruction.Cook.csproj" />
-  <Project Path="AIGameEngine.Editor/AIGameEngine.Editor.csproj" />
-  <Project Path="AIGameEngine.Editor.Probe/AIGameEngine.Editor.Probe.csproj" />
-  <Project Path="AIGameEngine.EditorPreview.Host/AIGameEngine.EditorPreview.Host.csproj">
-    <Platform Project="x64" />
-  </Project>
   <Project Path="AIGameEngine.Engine/AIGameEngine.Engine.csproj" />
   <Project Path="AIGameEngine.Engine.Tests/AIGameEngine.Engine.Tests.csproj" />
   <Project Path="AIGameEngine.Entities/AIGameEngine.Entities.csproj" />

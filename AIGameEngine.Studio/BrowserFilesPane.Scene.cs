@@ -139,7 +139,7 @@ public sealed partial class BrowserFilesPane{
             throw new IOException("作業中のシーンが変わりました。ファイル画面からプレビューを開き直してください。");
         }
         var Before=this.SceneDraft();
-        this.SetSceneDraft(Before,AIGameEngine.Editor.SceneGizmo.ApplyEdit(Before,Id,Member,Value),Id);
+        this.SetSceneDraft(Before,SceneGizmo.ApplyEdit(Before,Id,Member,Value),Id);
         this.SelectFromViewport(Id);
         this.DisplayPreview(this.SceneDraft(),Id,OpenViewport:false);
     }
@@ -241,7 +241,7 @@ public sealed partial class BrowserFilesPane{
             using var Value=JsonDocument.Parse(new JsonObject{
                 ["Mode"]="Manual",["AzimuthDegrees"]=Angles.AzimuthDegrees,["ElevationDegrees"]=Angles.ElevationDegrees,
             }.ToJsonString());
-            var Text=AIGameEngine.Editor.SceneGizmo.ApplyEdit(Before,Node.Id,SceneEditing.SunPositionType+"/Direction",Value.RootElement);
+            var Text=SceneGizmo.ApplyEdit(Before,Node.Id,SceneEditing.SunPositionType+"/Direction",Value.RootElement);
             this.SetSceneDraft(Before,Text,Node.Id);
         }catch(Exception Error){this.Status.Text=Error.Message;}
     }
