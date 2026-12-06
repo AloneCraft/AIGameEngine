@@ -3,7 +3,6 @@
 
   <ItemGroup>
     <PackageReference Include="MessagePack" />
-    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" />
   </ItemGroup>
 
   <ItemGroup>
@@ -13,8 +12,6 @@
     <ProjectReference Include="../AIGameEngine.Numerics/AIGameEngine.Numerics.csproj" />
     <Using Include="AIGameEngine.Numerics" />
     <Compile Include="../AIGameEngine.Runtime/Windows/ParticleSimulation.cs" Link="Shared/ParticleSimulation.cs" />
-    <Compile Include="../Templates/FirstPerson/Gameplay/CheckpointProgress.cs" Link="FirstPerson/CheckpointProgress.cs" />
-    <Compile Include="../Templates/FirstPerson/Gameplay/CourseProgressStore.cs" Link="FirstPerson/CourseProgressStore.cs" />
   </ItemGroup>
   <Import Project="../build/CSharpGameEngine.NumericProfile.Aliases.props" />
 </Project>

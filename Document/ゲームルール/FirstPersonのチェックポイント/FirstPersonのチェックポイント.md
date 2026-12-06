@@ -10,7 +10,8 @@
 - [取得・出口・HUD](../../../Templates/FirstPerson/Gameplay/CheckpointCourse.cs)
 - [取得範囲と進行状態](../../../Templates/FirstPerson/Gameplay/CheckpointProgress.cs)
 - [進行の保存形式](../../../Templates/FirstPerson/Gameplay/CourseProgressStore.cs)
-- [Studio の制作手順を実行する試験](../../../tests/StudioDesktopProbe/FirstPersonCourseProbe.cs)
+- [チェックポイントの取得の試験](../../../FirstPerson.Tests/CheckpointCourse.cs)・[進行の保存の試験](../../../FirstPerson.Tests/CourseProgressStore.cs)・[部品の配置の試験](../../../AIGameEngine.Authoring.Tests/SceneEditing.Parts.cs)
+- [Studio の制作手順を実行する試験](../../../AIGameEngine.Studio.Probe/FirstPersonCourseProbe.cs)
 
 ## 確認した範囲
 

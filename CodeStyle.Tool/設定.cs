@@ -7,6 +7,8 @@ public sealed class 設定{
     public IReadOnlyList<string>試験分類{get;init;}=new List<string>{"Unit","Integration","External"};
     /// <summary>プロジェクト名と置き場所から決まる名前空間（SYN010）の、名指しの例外。</summary>
     public IReadOnlyList<名前空間の例外>名前空間の例外{get;init;}=new List<名前空間の例外>();
+    /// <summary>除外フォルダーの中にあっても、試験の対象の型を探す先に加えるプロジェクト（ルートからの相対パス）。書式の検査はしない。</summary>
+    public IReadOnlyList<string>試験の対象に加えるプロジェクト{get;init;}=new List<string>();
     public IReadOnlyList<string>除外フォルダー{get;init;}=new List<string>{"bin","obj",".git",".vs","Work","TestResults","node_modules","BenchmarkDotNet.Artifacts"};
     public static 設定 読み込む(string ルート){
         var パス=Path.Combine(ルート,"CodeStyle.Tool","codestyle.json");

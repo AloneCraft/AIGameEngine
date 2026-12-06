@@ -24,6 +24,14 @@ public sealed class プロジェクト目録{
             var 相対=Path.GetRelativePath(ルート,フォルダー).Replace('\\','/');
             プロジェクト一覧.Add(new プロジェクト情報(Path.GetFileNameWithoutExtension(ファイル),フォルダー,相対,拡張子==".shproj"));
         }
+        foreach(var 相対パス in 設定値.試験の対象に加えるプロジェクト){
+            var ファイル=Path.GetFullPath(Path.Combine(ルート,相対パス));
+            if(!File.Exists(ファイル)){
+                throw new InvalidOperationException("試験の対象に加えるプロジェクトが見つかりません: "+相対パス);
+            }
+            var フォルダー=Path.GetDirectoryName(ファイル)!;
+            プロジェクト一覧.Add(new プロジェクト情報(Path.GetFileNameWithoutExtension(ファイル),フォルダー,Path.GetRelativePath(ルート,フォルダー).Replace('\\','/'),Path.GetExtension(ファイル)==".shproj"));
+        }
         return new プロジェクト目録(ルート,プロジェクト一覧,設定値);
     }
     /// <summary>ルートからの相対パス（区切りは /）。</summary>

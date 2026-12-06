@@ -39,6 +39,7 @@
   <Project Path="CodeStyle.Tool.Tests/CodeStyle.Tool.Tests.csproj" />
   <Project Path="DevEnv.Tool/DevEnv.Tool.csproj" />
   <Project Path="DevEnv.Tool.Tests/DevEnv.Tool.Tests.csproj" />
+  <Project Path="FirstPerson.Tests/FirstPerson.Tests.csproj" />
   <Project Path="Tests.Kit/Tests.Kit.csproj" />
   <Project Path="Templates/FirstPerson/FirstPerson.csproj">
     <Build Project="false" />
