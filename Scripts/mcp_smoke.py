@@ -24,7 +24,7 @@ def main():
     else:
         games = Path(tempfile.mkdtemp(prefix="mcp-", dir=evidence))
         (games / ".smoke-workspace").touch()
-    command = ["dotnet", str(root / "AIGameEngine.Mcp/bin/Debug/net10.0/AIGameEngine.Mcp.dll"),
+    command = ["dotnet", str(root / "AIGameEngine.Studio/bin/Debug/net10.0-desktop/AIGameEngine.Studio.dll"), "--mcp",
                "--engine", str(root), "--assets", str(args.assets), "--games", str(games)]
     with (games / "server.log").open("w", encoding="utf-8") as log, subprocess.Popen(
         command, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=log,

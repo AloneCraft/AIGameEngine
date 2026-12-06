@@ -272,10 +272,10 @@ C# のツールバーで「制御フロー」をオンにすると、カーソ�
 
 > ThirdPerson のキャラクターの WalkSpeed を調べて、現在の値の 1.5 倍にして。ビルド結果も確認して。
 
-外部 MCP クライアントはローカル stdio サーバーへ接続します。プロジェクト単位の `.mcp.json` を読むクライアントでは、このリポジトリを作業ディレクトリとして開いてください。Codex CLI に登録する場合は、ソリューションのルートで次を実行します。
+外部 MCP クライアントはローカル stdio サーバーへ接続します。サーバーは Studio の exe で、`--mcp` を付けて起動すると画面を開かずに MCP サーバーとして動きます。先に Studio をビルドしてください。サーバーが動いている間は Studio の DLL が使用中になるので、Studio をビルドし直すときはクライアントを止めます。プロジェクト単位の `.mcp.json` を読むクライアントでは、このリポジトリを作業ディレクトリとして開いてください。Codex CLI に登録する場合は、ソリューションのルートで次を実行します。
 
 ```powershell
-codex mcp add aigameengine -- dotnet (Resolve-Path .\Mcp\bin\Debug\net10.0\Mcp.dll).Path --engine (Get-Location).Path --games (Join-Path (Get-Location) Games)
+codex mcp add aigameengine -- dotnet (Resolve-Path .\AIGameEngine.Studio\bin\Debug\net10.0-desktop\AIGameEngine.Studio.dll).Path --mcp --engine (Get-Location).Path --games (Join-Path (Get-Location) Games)
 ```
 
 任意の作業ディレクトリから起動するクライアント向けに、この開発機での絶対パスの設定例も示します。
@@ -286,7 +286,8 @@ codex mcp add aigameengine -- dotnet (Resolve-Path .\Mcp\bin\Debug\net10.0\Mcp.d
     "aigameengine": {
       "command": "dotnet",
       "args": [
-        "G:\\GitHub\\AIGameEngine\\Mcp\\bin\\Debug\\net10.0\\Mcp.dll",
+        "G:\\GitHub\\AIGameEngine\\AIGameEngine.Studio\\bin\\Debug\\net10.0-desktop\\AIGameEngine.Studio.dll",
+        "--mcp",
         "--engine", "G:\\GitHub\\AIGameEngine",
         "--games", "G:\\GitHub\\AIGameEngine\\Games",
         "--assets", "G:\\GitHub\\CSharpGameEngine\\Templates"

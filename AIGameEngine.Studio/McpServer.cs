@@ -6,9 +6,10 @@ using ModelContextProtocol.Server;
 using ModelContextProtocol.Protocol;
 using System.ComponentModel;
 using System.Text.Json;
-namespace AIGameEngine.Mcp;
-internal static class Program{
-    private static async Task Main(string[]args){
+namespace AIGameEngine.Studio;
+/// <summary>Studio の exe を <c>--mcp</c> で起動したときの MCP サーバー（標準入出力）。画面は開かない。</summary>
+internal static class McpServer{
+    internal static async Task RunAsync(string[]args){
         var Builder=Host.CreateApplicationBuilder();
         Builder.Logging.ClearProviders();
         Builder.Logging.AddConsole(Options=>Options.LogToStandardErrorThreshold=LogLevel.Trace);

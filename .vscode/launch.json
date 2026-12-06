@@ -15,19 +15,6 @@
       }
     },
     {
-      "name": "AIGameEngine.Mcp",
-      "type": "coreclr",
-      "request": "launch",
-      "preLaunchTask": "build AIGameEngine.Mcp",
-      "program": "${workspaceFolder}/AIGameEngine.Mcp/bin/Debug/net10.0/AIGameEngine.Mcp.dll",
-      "args": [],
-      "cwd": "${workspaceFolder}/AIGameEngine.Mcp",
-      "console": "integratedTerminal",
-      "presentation": {
-        "order": 2
-      }
-    },
-    {
       "name": "AIGameEngine.Studio",
       "type": "coreclr",
       "request": "launch",
@@ -37,7 +24,7 @@
       "cwd": "${workspaceFolder}/AIGameEngine.Studio",
       "console": "integratedTerminal",
       "presentation": {
-        "order": 3
+        "order": 2
       }
     },
     {

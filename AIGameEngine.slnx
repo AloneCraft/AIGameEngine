@@ -12,7 +12,6 @@
   <Project Path="AIGameEngine.Entities/AIGameEngine.Entities.csproj" />
   <Project Path="AIGameEngine.Entities.Tests/AIGameEngine.Entities.Tests.csproj" />
   <Project Path="AIGameEngine.Import/AIGameEngine.Import.csproj" />
-  <Project Path="AIGameEngine.Mcp/AIGameEngine.Mcp.csproj" />
   <Project Path="AIGameEngine.Navigation/AIGameEngine.Navigation.shproj" />
   <Project Path="AIGameEngine.Navigation.Cook/AIGameEngine.Navigation.Cook.csproj" />
   <Project Path="AIGameEngine.Numerics/AIGameEngine.Numerics.csproj" />

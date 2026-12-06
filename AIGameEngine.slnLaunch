@@ -10,16 +10,6 @@
     ]
   },
   {
-    "Name": "AIGameEngine.Mcp",
-    "Projects": [
-      {
-        "Path": "AIGameEngine.Mcp\\AIGameEngine.Mcp.csproj",
-        "Action": "Start",
-        "DebugTarget": "AIGameEngine.Mcp"
-      }
-    ]
-  },
-  {
     "Name": "AIGameEngine.Studio",
     "Projects": [
       {

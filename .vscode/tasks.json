@@ -14,18 +14,6 @@
       "problemMatcher": "$msCompile"
     },
     {
-      "label": "build AIGameEngine.Mcp",
-      "type": "process",
-      "command": "dotnet",
-      "args": [
-        "build",
-        "${workspaceFolder}/AIGameEngine.Mcp/AIGameEngine.Mcp.csproj",
-        "-c",
-        "Debug"
-      ],
-      "problemMatcher": "$msCompile"
-    },
-    {
       "label": "build AIGameEngine.Studio",
       "type": "process",
       "command": "dotnet",

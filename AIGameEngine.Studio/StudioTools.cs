@@ -2,7 +2,7 @@ using System.ComponentModel;
 using System.Diagnostics;
 using AIGameEngine.Authoring;
 using ModelContextProtocol.Server;
-namespace AIGameEngine.Mcp;
+namespace AIGameEngine.Studio;
 [McpServerToolType]
 internal sealed class StudioTools(GameWorkspace Workspace,WorkspaceOptions Options,StudioLauncher Launcher){
     [McpServerTool(Name="studio_open"),Description("Connect to Studio for this game, or launch Studio and open the game. Returns the open scene and its live revision.")]
@@ -54,7 +54,8 @@ internal sealed record StudioLauncher(string?AssemblyPath){
             return await SendAsync(Directory,new("inspect"),750,Token);
         }catch(TimeoutException){
         }
-        var Assembly=this.AssemblyPath??FindStudio(Options.Engine);
+        // MCP サーバーは Studio の exe の中で動くので、既定では自分自身を画面つきで起動する。
+        var Assembly=this.AssemblyPath??typeof(StudioLauncher).Assembly.Location;
         var Start=new ProcessStartInfo("dotnet"){UseShellExecute=false,WorkingDirectory=Path.GetDirectoryName(Assembly)!,
             CreateNoWindow=true,RedirectStandardOutput=true,RedirectStandardError=true};
         foreach(var Argument in new[]{Assembly,"--engine",Options.Engine,"--games",Options.Games,"--game",Name}){
@@ -84,12 +85,5 @@ internal sealed record StudioLauncher(string?AssemblyPath){
         Timeout.CancelAfter(TimeSpan.FromMilliseconds(ConnectMilliseconds)+TimeSpan.FromSeconds(20));
         var Response=await StudioConnection.SendAsync(Directory,Request,ConnectMilliseconds,Timeout.Token);
         return Response.Scene??throw new InvalidOperationException(Response.Error??"Studio がシーンを返しませんでした。");
-    }
-    private static string FindStudio(string Engine){
-        foreach(var Configuration in new[]{"Release","Debug"}){
-            var Candidate=Path.Combine(Engine,"AIGameEngine.Studio","bin",Configuration,"net10.0-desktop","AIGameEngine.Studio.dll");
-            if(File.Exists(Candidate)){return Candidate;}
-        }
-        throw new FileNotFoundException("Studio をビルドするか、MCP サーバーの --studio に AIGameEngine.Studio.dll を指定してください。");
     }
 }

@@ -159,15 +159,13 @@ internal sealed class TopDownScoreReviewProbe(WorkspaceOptions Options,string Ev
         await WaitUntil(()=>Workspace.Read(Game,Level).Text==Original.Text);
         CheckSaved(Original.Text);
         Console.WriteLine($"AI review: {Initial} -> {AiValue} -> {Initial}");
-        var Assembly=Path.Combine(AppContext.BaseDirectory,"AIGameEngine.Mcp.dll");
-        if(!File.Exists(Assembly)){
-            var Configuration=typeof(TopDownScoreReviewProbe).Assembly.GetCustomAttributes(false)
-                .OfType<System.Reflection.AssemblyConfigurationAttribute>().Single().Configuration;
-            Assembly=Path.Combine(Options.Engine,"AIGameEngine.Mcp","bin",Configuration,"net10.0","AIGameEngine.Mcp.dll");
-        }
-        if(!File.Exists(Assembly)){throw new FileNotFoundException("MCP サーバーをビルドしてください。",Assembly);}
+        // MCP サーバーは Studio の exe（--mcp）。dotnet で起動するには隣に runtimeconfig.json が要るので、探査の出力ではなく Studio 自身の出力を使う。
+        var Configuration=typeof(TopDownScoreReviewProbe).Assembly.GetCustomAttributes(false)
+            .OfType<System.Reflection.AssemblyConfigurationAttribute>().Single().Configuration;
+        var Assembly=Path.Combine(Options.Engine,"AIGameEngine.Studio","bin",Configuration,"net10.0-desktop","AIGameEngine.Studio.dll");
+        if(!File.Exists(Assembly)){throw new FileNotFoundException("Studio をビルドしてください。",Assembly);}
         await using var Client=await McpClient.CreateAsync(new StdioClientTransport(new(){
-            Name="aigameengine-score-review",Command="dotnet",Arguments=[Assembly,"--engine",Options.Engine,"--games",Options.Games]
+            Name="aigameengine-score-review",Command="dotnet",Arguments=[Assembly,"--mcp","--engine",Options.Engine,"--games",Options.Games]
         }),cancellationToken:Timeout.Token);
         var Scene=await Call("studio_inspect_scene",new(){["name"]=Game});
         var Revision=Scene.GetProperty("revision").GetString();

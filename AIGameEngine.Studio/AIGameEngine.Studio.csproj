@@ -21,7 +21,7 @@
   <ItemGroup Condition="'$(TargetPlatformIdentifier)' != 'browserwasm' and !$(TargetFramework.EndsWith('-browserwasm'))">
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp" />
-    <PackageReference Include="ModelContextProtocol.Core" />
+    <PackageReference Include="ModelContextProtocol" />
     <PackageDownload Include="csharp-ls" Version="[0.28.0]" />
     <Content Include="csharp-ls.LICENSE" Link="language-server/LICENSE" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <Content Include="$(NuGetPackageRoot)csharp-ls/0.28.0/tools/net10.0/any/**/*"
@@ -29,7 +29,6 @@
              CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <ProjectReference Include="../AIGameEngine.Authoring/AIGameEngine.Authoring.csproj" />
     <ProjectReference Include="../AIGameEngine.Import/AIGameEngine.Import.csproj" />
-    <ProjectReference Include="../AIGameEngine.Mcp/AIGameEngine.Mcp.csproj" ReferenceOutputAssembly="false" />
     <!-- パーティクルのプレビューは実行側と同じ固定小数点の計算を使う。 -->
     <Compile Include="../AIGameEngine.Runtime/Windows/ParticleSimulation.cs" Link="Shared/ParticleSimulation.cs" />
     <Content Include="Sounds/*.wav" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
@@ -37,7 +36,7 @@
     <Content Include="Mermaid/LICENSE" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
   <ItemGroup Condition="$(TargetFramework.EndsWith('-browserwasm'))">
-    <Compile Remove="App.xaml.cs;StudioPage*.cs;DebugAdapter.cs;FabSocket.cs;CodexChat.cs;StudioAudio.cs;CSharpSession.cs;BrowserGamePreview.cs;BrowserStudioAi.cs;BrowserStudioPlaytest.cs" />
+    <Compile Remove="App.xaml.cs;StudioPage*.cs;DebugAdapter.cs;FabSocket.cs;CodexChat.cs;McpServer.cs;StudioTools.cs;StudioAudio.cs;CSharpSession.cs;BrowserGamePreview.cs;BrowserStudioAi.cs;BrowserStudioPlaytest.cs" />
     <Compile Include="../AIGameEngine.Authoring/Document.cs;../AIGameEngine.Authoring/SceneEditing.cs;../AIGameEngine.Authoring/SceneEditing.DistanceJoints.cs;../AIGameEngine.Authoring/SceneEditing.Parts.cs;../AIGameEngine.Authoring/ChangeDescription.cs;../AIGameEngine.Authoring/GeometryBoxRule.cs;../AIGameEngine.Authoring/ComponentForms.cs" />
     <Compile Include="../AIGameEngine.Authoring/SceneEditing.Sun.cs" />
     <Compile Include="../AIGameEngine.Authoring/SceneEditing.Metaballs.cs" />

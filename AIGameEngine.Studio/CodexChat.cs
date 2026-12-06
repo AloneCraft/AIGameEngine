@@ -6,10 +6,8 @@ namespace AIGameEngine.Studio;
 internal sealed class CodexChat{
     private string?Session;
     public async Task<string>Send(WorkspaceOptions Options,string Game,string Prompt,CancellationToken Token,IProgress<string>?Progress=null,bool ReviewOnly=false){
-        var Mcp=Path.Combine(Path.GetDirectoryName(typeof(CodexChat).Assembly.Location)!,"mcp","AIGameEngine.Mcp.dll");
-        if(!File.Exists(Mcp)){Mcp=Path.Combine(Options.Engine,"AIGameEngine.Mcp","bin",typeof(CodexChat).Assembly.GetCustomAttributes(typeof(System.Reflection.AssemblyConfigurationAttribute),false).OfType<System.Reflection.AssemblyConfigurationAttribute>().First().Configuration,"net10.0","AIGameEngine.Mcp.dll");}
-        if(!File.Exists(Mcp)){throw new FileNotFoundException("MCP サーバーをビルドしてください。",Mcp);}
-        var Args=new List<string>{Mcp,"--engine",Options.Engine,"--games",Options.Games};
+        // MCP サーバーは Studio 自身（--mcp）。
+        var Args=new List<string>{typeof(CodexChat).Assembly.Location,"--mcp","--engine",Options.Engine,"--games",Options.Games};
         if(Options.Assets!=null){Args.AddRange(["--assets",Options.Assets]);}
         var Executable=Environment.GetEnvironmentVariable("AIGE_CODEX_EXECUTABLE");
         string 選んだ値;

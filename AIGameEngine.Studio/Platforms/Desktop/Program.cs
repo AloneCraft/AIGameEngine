@@ -3,6 +3,10 @@ namespace AIGameEngine.Studio;
 internal static class Program{
     [STAThread]
     private static void Main(string[]Args){
+        if(Args is["--mcp",..]){
+            McpServer.RunAsync(Args[1..]).GetAwaiter().GetResult();
+            return;
+        }
         if(Args is["--serve-studio",var Root]){
             ServeStudio(Root).GetAwaiter().GetResult();
             return;
