@@ -22,10 +22,8 @@
   <Project Path="AIGameEngine.Windows/AIGameEngine.Windows.csproj">
     <Platform Project="x64" />
   </Project>
-  <Project Path="CodeStyle.Tool/CodeStyle.Tool.csproj" />
-  <Project Path="CodeStyle.Tool.Tests/CodeStyle.Tool.Tests.csproj" />
-  <Project Path="DevEnv.Tool/DevEnv.Tool.csproj" />
-  <Project Path="DevEnv.Tool.Tests/DevEnv.Tool.Tests.csproj" />
+  <Project Path="Dev.Tool/Dev.Tool.csproj" />
+  <Project Path="Dev.Tool.Tests/Dev.Tool.Tests.csproj" />
   <Project Path="Tests.Kit/Tests.Kit.csproj" />
   <Project Path="Templates/FirstPerson/FirstPerson.csproj">
     <Build Project="false" />

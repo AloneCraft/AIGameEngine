@@ -44,8 +44,9 @@
       "args": [
         "run",
         "--project",
-        "${workspaceFolder}/CodeStyle.Tool",
+        "${workspaceFolder}/Dev.Tool",
         "--",
+        "style",
         "check"
       ],
       "problemMatcher": []
@@ -57,8 +58,9 @@
       "args": [
         "run",
         "--project",
-        "${workspaceFolder}/CodeStyle.Tool",
+        "${workspaceFolder}/Dev.Tool",
         "--",
+        "style",
         "fix"
       ],
       "problemMatcher": []
@@ -70,8 +72,9 @@
       "args": [
         "run",
         "--project",
-        "${workspaceFolder}/DevEnv.Tool",
+        "${workspaceFolder}/Dev.Tool",
         "--",
+        "env",
         "check"
       ],
       "problemMatcher": []
@@ -83,8 +86,9 @@
       "args": [
         "run",
         "--project",
-        "${workspaceFolder}/DevEnv.Tool",
+        "${workspaceFolder}/Dev.Tool",
         "--",
+        "env",
         "sync"
       ],
       "problemMatcher": []

@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../Dev.Tool/Dev.Tool.csproj" />
+  </ItemGroup>
+</Project>

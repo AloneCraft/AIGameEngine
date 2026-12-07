@@ -1,5 +1,0 @@
-<Project Sdk="Microsoft.NET.Sdk">
-  <ItemGroup>
-    <ProjectReference Include="../DevEnv.Tool/DevEnv.Tool.csproj" />
-  </ItemGroup>
-</Project>

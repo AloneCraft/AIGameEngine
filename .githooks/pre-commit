@@ -1,18 +1,18 @@
 #!/bin/sh
 # コミットの前に、書式と構成を検査する。失敗したらコミットを止める。
-# 直し方: dotnet run --project CodeStyle.Tool -- fix   （書式）
-#         dotnet run --project DevEnv.Tool -- sync      （台帳・起動メニュー）
+# 直し方: dotnet run --project Dev.Tool -- style fix   （書式）
+#         dotnet run --project Dev.Tool -- env sync    （台帳・起動メニュー）
 # 飛ばすとき: SKIP_AIGAMEENGINE_CHECK=1 git commit ...（CI が同じ検査をするので、飛ばしても漏れは CI で見つかる）
 
 [ "$SKIP_AIGAMEENGINE_CHECK" = "1" ] && exit 0
 
-dotnet run --project CodeStyle.Tool -v q -- check || {
+dotnet run --project Dev.Tool -v q -- style check || {
     echo ""
-    echo "書式の違反があります。 dotnet run --project CodeStyle.Tool -- fix で直せるものは直せます。"
+    echo "書式の違反があります。 dotnet run --project Dev.Tool -- style fix で直せるものは直せます。"
     exit 1
 }
-dotnet run --project DevEnv.Tool -v q -- check || {
+dotnet run --project Dev.Tool -v q -- env check || {
     echo ""
-    echo "構成の違反があります。台帳や起動メニューのずれは dotnet run --project DevEnv.Tool -- sync で直せます。"
+    echo "構成の違反があります。台帳や起動メニューのずれは dotnet run --project Dev.Tool -- env sync で直せます。"
     exit 1
 }
