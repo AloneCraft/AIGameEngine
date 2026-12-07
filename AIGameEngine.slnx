@@ -1,6 +1,5 @@
 <Solution>
   <Project Path="AIGameEngine.Authoring/AIGameEngine.Authoring.csproj" />
-  <Project Path="AIGameEngine.Authoring.Tests/AIGameEngine.Authoring.Tests.csproj" />
   <Project Path="AIGameEngine.Cge/AIGameEngine.Cge.csproj" />
   <Project Path="AIGameEngine.CodeAnalysis/AIGameEngine.CodeAnalysis.csproj" />
   <Project Path="AIGameEngine.Contracts/AIGameEngine.Contracts.csproj" />
@@ -8,20 +7,17 @@
   <Project Path="AIGameEngine.Destruction/AIGameEngine.Destruction.shproj" />
   <Project Path="AIGameEngine.Destruction.Cook/AIGameEngine.Destruction.Cook.csproj" />
   <Project Path="AIGameEngine.Engine/AIGameEngine.Engine.csproj" />
-  <Project Path="AIGameEngine.Engine.Tests/AIGameEngine.Engine.Tests.csproj" />
   <Project Path="AIGameEngine.Entities/AIGameEngine.Entities.csproj" />
-  <Project Path="AIGameEngine.Entities.Tests/AIGameEngine.Entities.Tests.csproj" />
   <Project Path="AIGameEngine.Import/AIGameEngine.Import.csproj" />
   <Project Path="AIGameEngine.Navigation/AIGameEngine.Navigation.shproj" />
   <Project Path="AIGameEngine.Navigation.Cook/AIGameEngine.Navigation.Cook.csproj" />
   <Project Path="AIGameEngine.Numerics/AIGameEngine.Numerics.csproj" />
-  <Project Path="AIGameEngine.Numerics.Tests/AIGameEngine.Numerics.Tests.csproj" />
   <Project Path="AIGameEngine.Runtime/AIGameEngine.Runtime.shproj" />
-  <Project Path="AIGameEngine.Runtime.Tests/AIGameEngine.Runtime.Tests.csproj" />
   <Project Path="AIGameEngine.SceneModel/AIGameEngine.SceneModel.shproj" />
   <Project Path="AIGameEngine.Sdk/AIGameEngine.Sdk.csproj" />
   <Project Path="AIGameEngine.Studio/AIGameEngine.Studio.csproj" />
   <Project Path="AIGameEngine.Studio.Probe/AIGameEngine.Studio.Probe.csproj" />
+  <Project Path="AIGameEngine.Tests/AIGameEngine.Tests.csproj" />
   <Project Path="AIGameEngine.Vehicles/AIGameEngine.Vehicles.shproj" />
   <Project Path="AIGameEngine.Windows/AIGameEngine.Windows.csproj">
     <Platform Project="x64" />
@@ -30,7 +26,6 @@
   <Project Path="CodeStyle.Tool.Tests/CodeStyle.Tool.Tests.csproj" />
   <Project Path="DevEnv.Tool/DevEnv.Tool.csproj" />
   <Project Path="DevEnv.Tool.Tests/DevEnv.Tool.Tests.csproj" />
-  <Project Path="FirstPerson.Tests/FirstPerson.Tests.csproj" />
   <Project Path="Tests.Kit/Tests.Kit.csproj" />
   <Project Path="Templates/FirstPerson/FirstPerson.csproj">
     <Build Project="false" />

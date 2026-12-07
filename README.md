@@ -374,8 +374,8 @@ ECS の位置と物理演算は固定小数点の論理座標を使います。�
 
 ```powershell
 dotnet test AIGameEngine.slnx --settings test.runsettings
-dotnet test AIGameEngine.Runtime.Tests --settings test.runsettings -p:CgeFixedBits=192
-dotnet test AIGameEngine.Authoring.Tests --settings test.runsettings
+dotnet test AIGameEngine.Tests --settings test.runsettings -p:CgeFixedBits=192
+dotnet test AIGameEngine.Tests --settings test.runsettings --filter "Category=Unit"
 dotnet run --project AIGameEngine.Studio.Probe
 dotnet run --project AIGameEngine.Studio.Probe -- --language
 dotnet run --project AIGameEngine.Studio.Probe -- --asset-reimport

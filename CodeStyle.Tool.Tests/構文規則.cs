@@ -90,6 +90,13 @@ public sealed class 構文規則{
             Assert.Equal(new[]{"TST003"},仮環境.規則ID一覧("Game.Tests/Missing.cs",対象が無い例));
         }
         {
+            //試験プロジェクトが参照しているプロジェクトからも対象の型を探す（名前が対象のプロジェクトと対応しない、まとめた試験プロジェクト）
+            var 適合例=試験文字列.行("namespace Bundle.Tests;","","public sealed class Calculator{","    [Fact,Trait(\"Category\",\"Unit\")]public void Add(){","    }","}");
+            Assert.Empty(仮環境.規則ID一覧("Bundle.Tests/Calculator.cs",適合例));
+            var 対象が無い例=試験文字列.行("namespace Bundle.Tests;","","public sealed class Missing{","    [Fact,Trait(\"Category\",\"Unit\")]public void Pass(){","    }","}");
+            Assert.Equal(new[]{"TST003"},仮環境.規則ID一覧("Bundle.Tests/Missing.cs",対象が無い例));
+        }
+        {
             //構文エラーは検査できない
             Assert.Equal(new[]{"SYN000"},仮環境.規則ID一覧("AIGameEngine.Core/Broken.cs","public class Broken{ void M( }\n"));
         }
@@ -105,7 +112,8 @@ public sealed class 構文規則{
         試験パス.書き込む(ルート,"Templates/Game/Game.csproj","<Project />\n");
         試験パス.書き込む(ルート,"Templates/Game/Course.cs",試験文字列.行("namespace Game;","","public struct Course{","}"));
         試験パス.書き込む(ルート,"Game.Tests/Game.Tests.csproj","<Project />\n");
-        var 設定値=new 設定{日本語命名の対象外プロジェクト=除外.Append("Game.Tests").ToArray(),日本語命名の許可名=new[]{"Program","Main","args"},除外フォルダー=new[]{"bin","obj","Templates"},試験の対象に加えるプロジェクト=new[]{"Templates/Game/Game.csproj"},名前空間の例外=new[]{new 名前空間の例外{プロジェクト="AIGameEngine.Core",名前空間=new[]{"Precision64"},理由="試験"}}};
+        試験パス.書き込む(ルート,"Bundle.Tests/Bundle.Tests.csproj","<Project><ItemGroup><ProjectReference Include=\"../AIGameEngine.Core/AIGameEngine.Core.csproj\" /></ItemGroup></Project>\n");
+        var 設定値=new 設定{日本語命名の対象外プロジェクト=除外.Append("Game.Tests").Append("Bundle.Tests").ToArray(),日本語命名の許可名=new[]{"Program","Main","args"},除外フォルダー=new[]{"bin","obj","Templates"},試験の対象に加えるプロジェクト=new[]{"Templates/Game/Game.csproj"},名前空間の例外=new[]{new 名前空間の例外{プロジェクト="AIGameEngine.Core",名前空間=new[]{"Precision64"},理由="試験"}}};
         return new 仮リポジトリ(ルート,プロジェクト目録.読み込む(ルート,設定値),設定値);
     }
     /// <summary>検査結果は、規則の ID だけを返す。</summary>

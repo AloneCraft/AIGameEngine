@@ -53,6 +53,55 @@ public sealed class プロジェクト目録{
         }
         return 最良;
     }
+    /// <summary>
+    /// 試験の対象の型を探すプロジェクト。試験プロジェクトの名前から <c>.Tests</c> を除いたプロジェクトと、その csproj が
+    /// 参照（ProjectReference）・共有プロジェクトの取り込み（Import）・ソースの取り込み（Compile Include）をしているプロジェクト。
+    /// </summary>
+    public IReadOnlyList<string>試験の対象のプロジェクト(プロジェクト情報 試験){
+        var 結果=new List<string>{試験.名前.Substring(0,試験.名前.Length-".Tests".Length)};
+        var ファイル=Path.Combine(試験.フォルダー絶対パス,試験.名前+".csproj");
+        if(!File.Exists(ファイル)){
+            return 結果;
+        }
+        System.Xml.Linq.XDocument 文書;
+        try{
+            文書=System.Xml.Linq.XDocument.Load(ファイル);
+        }catch(System.Xml.XmlException){
+            return 結果;
+        }
+        var パス一覧=new List<string>();
+        foreach(var 要素 in 文書.Descendants()){
+            string?値=null;
+            if(要素.Name.LocalName is"ProjectReference"or"Compile"){
+                値=(string?)要素.Attribute("Include");
+            }else if(要素.Name.LocalName=="Import"&&(string?)要素.Attribute("Label")=="Shared"){
+                値=(string?)要素.Attribute("Project");
+            }
+            if(値 is null){
+                continue;
+            }
+            foreach(var 項目 in 値.Split(';',StringSplitOptions.RemoveEmptyEntries|StringSplitOptions.TrimEntries)){
+                if(項目.Contains("$(")){
+                    continue;
+                }
+                // ワイルドカードの前までをフォルダーとして扱う。
+                var 星=項目.IndexOf('*');
+                string 相対;
+                if(星>=0){
+                    相対=項目.Substring(0,星)+"x";
+                }else{
+                    相対=項目;
+                }
+                パス一覧.Add(Path.GetFullPath(Path.Combine(試験.フォルダー絶対パス,相対)));
+            }
+        }
+        foreach(var パス in パス一覧){
+            if(this.所属プロジェクト(パス)is{}先&&先.名前!=試験.名前&&!結果.Contains(先.名前)){
+                結果.Add(先.名前);
+            }
+        }
+        return 結果;
+    }
     /// <summary>最上位の型だけが対象。</summary>
     public TypeDeclarationSyntax?型を探す(IReadOnlyCollection<string>プロジェクト名一覧,string 型名){
         foreach(var プロジェクト in this.プロジェクト一覧){

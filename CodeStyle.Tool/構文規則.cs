@@ -151,10 +151,10 @@ public static class 構文規則{
                 違反一覧.Add(位置から違反を作る(パス,構文木,型.Identifier.SpanStart,"TST002","テストを置くプロジェクトの名前は .Tests で終わらせます。"));
                 continue;
             }
-            var 短い名前=プロジェクト.名前.Substring(0,プロジェクト.名前.Length-".Tests".Length);
-            var 対象物=目録.型を探す(new[]{短い名前},型.Identifier.Text);
+            var 探す先=目録.試験の対象のプロジェクト(プロジェクト);
+            var 対象物=目録.型を探す(探す先,型.Identifier.Text);
             if(対象物 is null){
-                違反一覧.Add(位置から違反を作る(パス,構文木,型.Identifier.SpanStart,"TST003","テストクラスの名前は対象のクラス名と同じにします。"+短い名前+" に "+型.Identifier.Text+" が見つかりません。"));
+                違反一覧.Add(位置から違反を作る(パス,構文木,型.Identifier.SpanStart,"TST003","テストクラスの名前は対象のクラス名と同じにします。"+string.Join("・",探す先)+" に "+型.Identifier.Text+" が見つかりません。"));
                 continue;
             }
             var 名前一覧=公開メンバー名(対象物);

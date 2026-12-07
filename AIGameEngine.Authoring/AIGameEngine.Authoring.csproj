@@ -1,5 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup><TargetFramework>net10.0</TargetFramework><CgeSkipEngineAnalyzerReference>true</CgeSkipEngineAnalyzerReference></PropertyGroup>
   <ItemGroup><ProjectReference Include="../AIGameEngine.Engine/AIGameEngine.Engine.csproj" /></ItemGroup>
-  <ItemGroup><InternalsVisibleTo Include="AIGameEngine.Authoring.Tests" /></ItemGroup>
+  <ItemGroup><InternalsVisibleTo Include="AIGameEngine.Tests" /></ItemGroup>
 </Project>
