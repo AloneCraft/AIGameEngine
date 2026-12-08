@@ -9,6 +9,6 @@
   <PropertyGroup>
     <CgeEngineVersion>0.1.0-dev.57</CgeEngineVersion>
     <!-- The standalone SDK has its own release identity. Existing plugin manifests use CgeEngineVersion. -->
-    <AigeSdkVersion>0.1.0-dev.240</AigeSdkVersion>
+    <AigeSdkVersion>0.1.0-dev.241</AigeSdkVersion>
   </PropertyGroup>
 </Project>

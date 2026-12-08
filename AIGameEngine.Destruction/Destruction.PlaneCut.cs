@@ -168,7 +168,7 @@ public sealed partial class Destruction{
                 List<StageMaterialCreateInfo>Materials=[];
                 var Model=StageSceneDataBuilder.LoadAsset(ContentRoot.Resolve(Imported.AssetPath),Meshes,Materials,
 #if CGE_PLATFORM_BROWSER || CGE_ANDROID_VULKAN_SHADERS
-                    Portable:true,PortableBaseColor:true);
+                    Portable:true,PortableTextures:true);
 #elif CGE_PLATFORM_ANDROID
                     Portable:true);
 #else

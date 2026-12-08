@@ -10,7 +10,7 @@ using AIGameEngine.Runtime.Windows;
 namespace AIGameEngine.Runtime.Portable;
 
 internal sealed partial class PortableScene {
-    private sealed record AndroidSkinModel(Part[] Parts,Dictionary<int,StageSkinCreateInfo> Skins);
+    private sealed record AndroidSkinModel(Part[] Parts,Dictionary<int,(StageSkinCreateInfo Skin,IReadOnlyList<Vector4>? Tangents)> Skins);
     private sealed record AndroidSkinInstance(string Path,AndroidSkinModel Model,Dictionary<int,AndroidSkinMesh> Meshes);
 
     private readonly Dictionary<string,AndroidSkinModel> AndroidSkinModels=new(StringComparer.Ordinal);
@@ -26,7 +26,7 @@ internal sealed partial class PortableScene {
         if(!this.AndroidSkins.TryGetValue(Entity,out var Instance)||Instance.Path!=Path){
             var Model=this.LoadAndroidSkinModel(Path);
             var Meshes=new Dictionary<int,AndroidSkinMesh>();
-            foreach(var (Index,Skin) in Model.Skins){Meshes.Add(Index,new(this.Mesh(Index),Skin));}
+            foreach(var (Index,(Skin,Tangents)) in Model.Skins){Meshes.Add(Index,new(this.Mesh(Index),Skin,Tangents));}
             this.AndroidSkins[Entity]=Instance=new(Path,Model,Meshes);
         }
         this.ActiveAndroidSkins.Add(Entity);
@@ -37,17 +37,31 @@ internal sealed partial class PortableScene {
         if(this.AndroidSkinModels.TryGetValue(Path,out var Cached)){return Cached;}
         var Meshes=new List<StageMeshCreateInfo>();
         var Materials=new List<StageMaterialCreateInfo>();
-        var (Placements,_)=StageModelAssets.AppendSkeletal(SkeletalAssetCache.Asset(Path),Meshes,Materials,Portable:true);
-        var Skins=new Dictionary<int,StageSkinCreateInfo>();
+#if CGE_ANDROID_VULKAN_SHADERS
+        bool 素材の画像=true;
+#else
+        bool 素材の画像=false;
+#endif
+        var (Placements,_)=StageModelAssets.AppendSkeletal(SkeletalAssetCache.Asset(Path),Meshes,Materials,Portable:true,PortableTextures:素材の画像);
+        var Skins=new Dictionary<int,(StageSkinCreateInfo,IReadOnlyList<Vector4>?)>();
         var Slots=Meshes.Select(Mesh=>{
             int Slot=this.Store(Mesh.Positions,Mesh.Normals,Mesh.Indices);
-            if(Mesh.Skin is { } Skin){Skins.Add(Slot,Skin);}
+            if(Mesh.Skin is { } Skin){
+                // 法線の画像に使う接線も、位置と法線と同じ重みで変形する（AndroidSkinMesh）。
+                IReadOnlyList<Vector4>? 接線=null;
+                if(素材の画像&&Mesh.Tangents.Count==Mesh.Positions.Count){接線=Mesh.Tangents;}
+                Skins.Add(Slot,(Skin,接線));
+            }
             return Slot;
         }).ToArray();
         var Parts=Placements.Select(Placement=>{
             var Material=Materials[Placement.MaterialIndex];
-            return new Part(Slots[Placement.MeshIndex],Placement.LocalTransform,Material.BaseColorFactor,
+            var Part=new Part(Slots[Placement.MeshIndex],Placement.LocalTransform,Material.BaseColorFactor,
                 Material.WorldGrid??default,Material.RoughnessFactor,Material.MetallicFactor);
+#if CGE_ANDROID_VULKAN_SHADERS
+            Part=Part with{Surface=AndroidSurface.Create(Meshes[Placement.MeshIndex],Material)};
+#endif
+            return Part;
         }).ToArray();
         var Model=new AndroidSkinModel(Parts,Skins);
         this.AndroidSkinModels.Add(Path,Model);

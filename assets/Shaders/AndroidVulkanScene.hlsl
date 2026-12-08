@@ -7,13 +7,15 @@ struct SceneObject {
     float4 DirectLight;    // w: ビュー空間のワールド上方向 Y
     float4 AmbientLight;   // w: ビュー空間のワールド上方向 Z
     row_major float4x4 EyeToShadow;
-    float4 ShadowSettings; // x: 正規化バイアス、負ならシャドウ無効。y: ベースカラー画像の有無。
+    float4 ShadowSettings; // x: 正規化バイアス、負ならシャドウ無効。y: 面の素材（画像と接線）の有無。
     float4 HeightFog;      // 原点の密度、下端からの減衰、最大不透明度
     float4 HeightFogColor;
     float4 SkyRight;       // xyz: ビュー空間の R 軸、w: カメラ高度 (km)
     float4 SkyColor;
     float4 SkySun;
     float4 CloudLayer, CloudTrace, CloudOrigin, CloudAlbedo;
+    float4 Material;       // x: 粗さ、y: metallic（素材の係数。画像の値を掛ける）
+    float4 Emission;       // rgb: 画面の光の単位の発光。発光の画像の線形の色を掛ける
 };
 
 [[vk::binding(0, 0)]] ConstantBuffer<SceneObject> Object;
@@ -38,14 +40,19 @@ struct VirtualPageData {
 // PortableLocalShadowPages.Packet の長さフィールドを除いた float4 レコード。
 [[vk::binding(5, 0)]] StructuredBuffer<float4> LocalLightPacket;
 [[vk::binding(6, 0)]] Texture2D<float> LocalShadowAtlas;
+// 面の素材。基本色と発光は sRGB の形式なので標本は線形の値になる。法線と metallic・粗さ（G が粗さ、B が metallic）はそのままの値。
 [[vk::binding(8, 0)]] Texture2D<float4> BaseColorImage;
-[[vk::binding(9, 0)]] SamplerState BaseColorSampler;
+[[vk::binding(9, 0)]] SamplerState SurfaceSampler;
+[[vk::binding(10, 0)]] Texture2D<float4> NormalImage;
+[[vk::binding(11, 0)]] Texture2D<float4> MetallicRoughnessImage;
+[[vk::binding(12, 0)]] Texture2D<float4> EmissiveImage;
 [[vk::push_constant]] ConstantBuffer<VirtualPageData> VirtualPage;
 
 struct SceneVertex {
     [[vk::location(0)]] float3 Position : POSITION;
     [[vk::location(1)]] float3 Normal : NORMAL;
     [[vk::location(2)]] float2 Uv : TEXCOORD0;
+    [[vk::location(3)]] float4 Tangent : TANGENT; // xyz: 接線、w: 従法線の符号
 };
 
 struct SceneFragment {
@@ -53,6 +60,7 @@ struct SceneFragment {
     [[vk::location(0)]] float3 Eye : TEXCOORD0;
     [[vk::location(1)]] float3 Normal : TEXCOORD1;
     [[vk::location(2)]] float2 Uv : TEXCOORD2;
+    [[vk::location(3)]] float4 Tangent : TEXCOORD3;
 };
 
 SceneFragment SceneVertexMain(SceneVertex input) {
@@ -60,6 +68,8 @@ SceneFragment SceneVertexMain(SceneVertex input) {
     output.Eye = mul(float4(input.Position, 1.0), Object.ModelToEye).xyz;
     output.Normal = mul(float4(input.Normal, 0.0), Object.NormalToEye).xyz;
     output.Uv = input.Uv;
+    // 接線は面に沿った向きなので、法線と違い姿勢の行列をそのまま掛ける。
+    output.Tangent = float4(mul(float4(input.Tangent.xyz, 0.0), Object.ModelToEye).xyz, input.Tangent.w);
     output.Clip = float4(output.Eye.xy * Object.Lens.xy, output.Eye.z - Object.Lens.z, output.Eye.z);
     return output;
 }
@@ -269,20 +279,91 @@ float3 ApplyHeightFog(float3 radiance, float verticalDistance, float distance) {
     return lerp(Object.HeightFogColor.rgb, radiance, transmission);
 }
 
-ScenePixel ShadeScene(SceneFragment input, float visibility, float3 localIrradiance) {
+struct SurfaceSample {
+    float3 Albedo;
+    float3 Normal;
+    float Roughness;
+    float Metallic;
+    float3 Emission;
+};
+
+// 面の素材を標本する。素材の有無は描画ごとに一様なので、微分は分岐の外で求めて SampleGrad に渡す。
+SurfaceSample SampleSurface(SceneFragment input) {
+    SurfaceSample surface;
+    surface.Albedo = Object.Albedo.rgb;
+    surface.Normal = normalize(input.Normal);
+    surface.Roughness = Object.Material.x;
+    surface.Metallic = Object.Material.y;
+    surface.Emission = Object.Emission.rgb;
+    float2 uvDx = ddx(input.Uv), uvDy = ddy(input.Uv);
+    [branch] if (Object.ShadowSettings.y > 0.5) {
+        surface.Albedo *= BaseColorImage.SampleGrad(SurfaceSampler, input.Uv, uvDx, uvDy).rgb;
+        float4 packed = MetallicRoughnessImage.SampleGrad(SurfaceSampler, input.Uv, uvDx, uvDy);
+        surface.Roughness *= packed.g;
+        surface.Metallic *= packed.b;
+        surface.Emission *= EmissiveImage.SampleGrad(SurfaceSampler, input.Uv, uvDx, uvDy).rgb;
+        float3 normalSample = NormalImage.SampleGrad(SurfaceSampler, input.Uv, uvDx, uvDy).rgb * 2.0 - 1.0;
+        // Windows の描画器と同じく、頂点の法線へ直交させた接線と符号付きの従法線で接空間を作る。接線が潰れた頂点は法線の画像を使わない。
+        float3 tangent = input.Tangent.xyz - surface.Normal * dot(surface.Normal, input.Tangent.xyz);
+        if (dot(tangent, tangent) > 1e-12 && dot(normalSample, normalSample) > 0.0) {
+            float3 t = normalize(tangent);
+            float3 b = cross(surface.Normal, t) * (input.Tangent.w >= 0.0 ? 1.0 : -1.0);
+            float3 n = normalize(normalSample);
+            surface.Normal = normalize(t * n.x + b * n.y + surface.Normal * n.z);
+        }
+    }
+    surface.Roughness = clamp(surface.Roughness, 0.045, 1.0);
+    surface.Metallic = saturate(surface.Metallic);
+    return surface;
+}
+
+// 一様な環境光に対する鏡面反射の割合（Karis の解析的な近似）。f0 は垂直に見たときの反射率。
+float3 EnvironmentSpecular(float3 f0, float roughness, float nDotV) {
+    float4 r = roughness * float4(-1.0, -0.0275, -0.572, 0.022) + float4(1.0, 0.0425, 1.04, -0.04);
+    float a004 = min(r.x * r.x, exp2(-9.28 * nDotV)) * r.x + r.y;
+    float2 ab = float2(-1.04, 1.04) * a004 + r.zw;
+    return f0 * ab.x + ab.y;
+}
+
+// DirectLight はランバートの 1/pi を含む。鏡面項はその単位に合わせて返す。
+float3 DirectionalResponse(SurfaceSample surface, float3 view, float nDotL) {
+    float3 halfVector = view + Object.TowardLight.xyz;
+    float3 halfDirection = halfVector * rsqrt(max(dot(halfVector, halfVector), 1e-10));
+    float nDotV = saturate(dot(surface.Normal, view)) + 1e-4;
+    float nDotH = saturate(dot(surface.Normal, halfDirection));
+    float vDotH = saturate(dot(view, halfDirection));
+    float roughness2 = surface.Roughness * surface.Roughness;
+    float alpha2 = roughness2 * roughness2;
+    float nDotH2 = nDotH * nDotH;
+    float denominator = (1.0 - nDotH2) + alpha2 * nDotH2;
+    float distribution = alpha2 / (denominator * denominator);
+    float viewVisibility = nDotL * sqrt(lerp(nDotV * nDotV, 1.0, alpha2));
+    float lightVisibility = nDotV * sqrt(lerp(nDotL * nDotL, 1.0, alpha2));
+    float smith = 0.5 / max(viewVisibility + lightVisibility, 1e-5);
+    float3 f0 = lerp(0.04, surface.Albedo, surface.Metallic);
+    float3 fresnel = f0 + (1.0 - f0) * pow(1.0 - vDotH, 5.0);
+    float3 diffuse = (1.0 - fresnel) * (1.0 - surface.Metallic) * surface.Albedo;
+    return diffuse + fresnel * (distribution * smith);
+}
+
+ScenePixel ShadeScene(SceneFragment input, SurfaceSample surface, float visibility, float3 localIrradiance) {
     float3 magnitude = abs(input.Eye);
     float largest = max(magnitude.x, max(magnitude.y, magnitude.z));
     // 広域座標では単精度の二乗和が範囲を超えるため、先に正規化する。
     float radius = largest > 1e18 ? largest * length(input.Eye / largest) : length(input.Eye);
     clip(Object.Lens.w - radius);
 
-    float cosine = saturate(dot(normalize(input.Normal), Object.TowardLight.xyz));
-    float3 albedo = Object.Albedo.rgb;
-    [branch] if (Object.ShadowSettings.y > 0.5) {
-        albedo *= BaseColorImage.Sample(BaseColorSampler, input.Uv).rgb;
+    float3 view = -input.Eye / max(radius, 1e-10);
+    float cosine = saturate(dot(surface.Normal, Object.TowardLight.xyz));
+    // 金属は拡散反射を持たない。環境からの光は反射の画像を持たないので、一様な環境光として鏡面反射も足す。
+    float3 specular = EnvironmentSpecular(lerp(0.04, surface.Albedo, surface.Metallic), surface.Roughness,
+                                          saturate(dot(surface.Normal, view)));
+    float3 radiance = (surface.Albedo * (1.0 - surface.Metallic) + specular) * (Object.AmbientLight.rgb + localIrradiance)
+        + surface.Emission;
+    [branch] if (cosine > 0.0 && visibility > 0.0) {
+        radiance += DirectionalResponse(surface, view, cosine) * Object.DirectLight.rgb * (cosine * visibility);
     }
-    float3 radiance = max(0.0, albedo * (Object.AmbientLight.rgb + cosine * visibility * Object.DirectLight.rgb + localIrradiance));
-    radiance = ApplyHeightFog(radiance, dot(input.Eye, WorldUpInView()), radius);
+    radiance = ApplyHeightFog(max(0.0, radiance), dot(input.Eye, WorldUpInView()), radius);
     ScenePixel output;
     output.Depth = log2(1.0 + radius) / log2(1.0 + Object.Lens.w);
     output.Color = float4(log2(1.0 + 256.0 * radiance), 1.0);
@@ -290,7 +371,7 @@ ScenePixel ShadeScene(SceneFragment input, float visibility, float3 localIrradia
 }
 
 ScenePixel SceneFragmentMain(SceneFragment input) {
-    return ShadeScene(input, 1.0, 0.0);
+    return ShadeScene(input, SampleSurface(input), 1.0, 0.0);
 }
 
 float CoarseVisibility(float3 eye) {
@@ -302,7 +383,7 @@ float CoarseVisibility(float3 eye) {
 }
 
 ScenePixel ShadowedSceneFragmentMain(SceneFragment input) {
-    return ShadeScene(input, CoarseVisibility(input.Eye), 0.0);
+    return ShadeScene(input, SampleSurface(input), CoarseVisibility(input.Eye), 0.0);
 }
 
 float VirtualDirectionalVisibility(float4 eye) {
@@ -337,19 +418,21 @@ float VirtualDirectionalVisibility(float4 eye) {
 }
 
 ScenePixel VirtualSceneFragmentMain(SceneFragment input) {
-    return ShadeScene(input, VirtualDirectionalVisibility(float4(input.Eye, 1.0)), 0.0);
+    return ShadeScene(input, SampleSurface(input), VirtualDirectionalVisibility(float4(input.Eye, 1.0)), 0.0);
 }
 
 ScenePixel LocalSceneFragmentMain(SceneFragment input) {
     float3 eyeDx = ddx(input.Eye), eyeDy = ddy(input.Eye);
-    return ShadeScene(input, CoarseVisibility(input.Eye),
-                      LocalIrradiance(input.Eye, eyeDx, eyeDy, normalize(input.Normal)));
+    SurfaceSample surface = SampleSurface(input);
+    return ShadeScene(input, surface, CoarseVisibility(input.Eye),
+                      LocalIrradiance(input.Eye, eyeDx, eyeDy, surface.Normal));
 }
 
 ScenePixel VirtualLocalSceneFragmentMain(SceneFragment input) {
     float3 eyeDx = ddx(input.Eye), eyeDy = ddy(input.Eye);
-    return ShadeScene(input, VirtualDirectionalVisibility(float4(input.Eye, 1.0)),
-                      LocalIrradiance(input.Eye, eyeDx, eyeDy, normalize(input.Normal)));
+    SurfaceSample surface = SampleSurface(input);
+    return ShadeScene(input, surface, VirtualDirectionalVisibility(float4(input.Eye, 1.0)),
+                      LocalIrradiance(input.Eye, eyeDx, eyeDy, surface.Normal));
 }
 
 struct DisplayFragment {

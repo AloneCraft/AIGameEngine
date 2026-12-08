@@ -1,22 +1,60 @@
 #if CGE_ANDROID_VULKAN_SHADERS
+using System.Numerics;
 using System.Runtime.InteropServices;
 using AIGameEngine.Contracts;
 using AIGameEngine.Engine.Rendering;
 using AIGameEngine.Numerics;
+using AIGameEngine.Runtime.Portable;
 
 namespace AIGameEngine.Runtime.Android;
 
 internal sealed partial class AndroidVulkanSurfaceProbe {
     private static unsafe partial class Vulkan {
-        private const uint BaseColorImageBinding=8,BaseColorSamplerBinding=9;
-        private sealed class BaseColorImages(nint Physical,nint Device):IDisposable {
-            private const int SrgbRgba8=43,MaximumImageDimension=4096;
-            private readonly Dictionary<Hash256,ImageResource> Images=[];
+        /// <summary>
+        /// 面の素材の画像の束縛。基本色、法線、metallic と粗さ、発光の順に 4 枚と、共通のサンプラー 1 つ（AndroidVulkanScene.hlsl）。
+        /// </summary>
+        private const uint BaseColorImageBinding=8,SurfaceSamplerBinding=9,NormalImageBinding=10,MetallicRoughnessImageBinding=11,EmissiveImageBinding=12;
+        private const int SurfaceImageCount=4;
+        /// <summary>面の素材の頂点の流れ（束縛 1）の 1 頂点の float の数。UV 2 個と接線 4 個（xyz と従法線の符号）。</summary>
+        private const int SurfaceVertexFloats=6;
+
+        /// <summary>
+        /// 面の素材の頂点の流れを作る。スキニングする描画は、その姿勢で変形した接線（<paramref name="Deformed"/>）を使う。
+        /// 素材のない描画は位置と法線の頂点バッファを同じ幅（6 個の float）で束縛し、シェーダーは画像を参照しない。
+        /// </summary>
+        private static float[] SurfaceVertices(AndroidSurface Surface,IReadOnlyList<Vector4>? Deformed){
+            var Tangents=Deformed??Surface.Tangents;
+            if(Surface.Uvs.Count!=Tangents.Count){throw new InvalidDataException("The UV count must match the tangent count.");}
+            var Output=new float[checked(Surface.Uvs.Count*SurfaceVertexFloats)];
+            for(int Vertex=0;Vertex<Surface.Uvs.Count;Vertex++){
+                var Uv=Surface.Uvs[Vertex];var Tangent=Tangents[Vertex];
+                int Offset=Vertex*SurfaceVertexFloats;
+                Output[Offset]=Uv.X;Output[Offset+1]=Uv.Y;
+                Output[Offset+2]=Tangent.X;Output[Offset+3]=Tangent.Y;Output[Offset+4]=Tangent.Z;Output[Offset+5]=Tangent.W;
+            }
+            return Output;
+        }
+        private static ReadOnlySpan<uint> SurfaceImageBindings=>[BaseColorImageBinding,NormalImageBinding,MetallicRoughnessImageBinding,EmissiveImageBinding];
+        /// <summary>
+        /// 面の素材の画像。内容のハッシュと色空間の組で 1 度だけ作るので、元のモデルと切断した破片が同じ画像を共有する。
+        /// 基本色と発光は sRGB の形式で作り、標本を線形の値にする。法線と metallic・粗さはそのままの値の形式で作る。
+        /// </summary>
+        private sealed class SurfaceImages(nint Physical,nint Device):IDisposable {
+            private const int UnormRgba8=37,SrgbRgba8=43,MaximumImageDimension=4096;
+            private readonly Dictionary<(Hash256,bool),ImageResource> Images=[];
             private readonly List<TextureUpload> Pending=[];
             internal ulong Sampler { get; private set; }
 
-            internal ulong View(RenderTextureResource Texture){
-                if(this.Images.TryGetValue(Texture.ContentHash,out var Existing)){return Existing.View;}
+            /// <summary>素材の 4 枚の画像の見え方を、束縛の順（<see cref="SurfaceImageBindings"/>）に返す。素材がなければ白い画像と平らな法線。</summary>
+            internal ulong[] Views(PortableSurface? Surface)=>[
+                this.View(Surface?.BaseColor??RenderMaterialDefaults.White,true),
+                this.View(Surface?.Normal??RenderMaterialDefaults.FlatNormal,false),
+                this.View(Surface?.MetallicRoughness??RenderMaterialDefaults.White,false),
+                this.View(Surface?.Emissive??RenderMaterialDefaults.White,true),
+            ];
+
+            private ulong View(RenderTextureResource Texture,bool Srgb){
+                if(this.Images.TryGetValue((Texture.ContentHash,Srgb),out var Existing)){return Existing.View;}
                 if(this.Sampler==0){
                     var Info=new SamplerCreateInfo{Type=31,MagFilter=1,MinFilter=1,MaxLod=0};
                     ulong Handle=0;
@@ -46,8 +84,14 @@ internal sealed partial class AndroidVulkanSurfaceProbe {
                 ImageResource? Image=null;
                 try{
                     Staging.Write(Pixels);
-                    Image=CreateImage(Physical,Device,(uint)Width,(uint)Height,SrgbRgba8,TransferDestinationUsage|4u,ColorAspect);
-                    this.Images.Add(Texture.ContentHash,Image);
+                    int Format;
+                    if(Srgb){
+                        Format=SrgbRgba8;
+                    }else{
+                        Format=UnormRgba8;
+                    }
+                    Image=CreateImage(Physical,Device,(uint)Width,(uint)Height,Format,TransferDestinationUsage|4u,ColorAspect);
+                    this.Images.Add((Texture.ContentHash,Srgb),Image);
                     this.Pending.Add(new(Staging,Image.Image,(uint)Width,(uint)Height));
                     return Image.View;
                 }catch{

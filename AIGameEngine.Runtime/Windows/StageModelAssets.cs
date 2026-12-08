@@ -9,16 +9,16 @@ namespace AIGameEngine.Runtime.Windows;
 internal static class StageModelAssets{
     internal readonly record struct Placement(int MeshIndex,int MaterialIndex,Matrix4x4 LocalTransform);
     internal static Placement[]AppendStatic(ModelAssetBundle Bundle,List<StageMeshCreateInfo>Meshes,List<StageMaterialCreateInfo>Materials,
-        MeshDistanceField?[]?Fields=null,bool Portable=false,bool PortableBaseColor=false)=>
-        Append(Bundle,Meshes,Materials,false,Fields,Portable,PortableBaseColor).Placements;
+        MeshDistanceField?[]?Fields=null,bool Portable=false,bool PortableTextures=false)=>
+        Append(Bundle,Meshes,Materials,false,Fields,Portable,PortableTextures).Placements;
     internal static(Placement[]Placements,int[]Skinned)AppendSkeletal(ModelAssetBundle Bundle,List<StageMeshCreateInfo>Meshes,List<StageMaterialCreateInfo>Materials,
-        bool Portable=false)=>Append(Bundle,Meshes,Materials,true,null,Portable);
-    private static(Placement[]Placements,int[]Skinned)Append(ModelAssetBundle Bundle,List<StageMeshCreateInfo>Meshes,List<StageMaterialCreateInfo>Materials,bool Skeletal,MeshDistanceField?[]?Fields,bool Portable,bool PortableBaseColor=false){
+        bool Portable=false,bool PortableTextures=false)=>Append(Bundle,Meshes,Materials,true,null,Portable,PortableTextures);
+    private static(Placement[]Placements,int[]Skinned)Append(ModelAssetBundle Bundle,List<StageMeshCreateInfo>Meshes,List<StageMaterialCreateInfo>Materials,bool Skeletal,MeshDistanceField?[]?Fields,bool Portable,bool PortableTextures=false){
         var Model=Bundle.Model;
         if(Skeletal&&Model.Skins.Length!=1){throw new InvalidDataException("A skeletal model must have exactly one normalized skin.");}
         if(Fields is not null&&Fields.Length!=Bundle.Meshes.Length){throw new ArgumentException("Distance field count differs from the model mesh count.",nameof(Fields));}
         var MaterialOffset=Materials.Count;
-        AppendMaterials(Bundle,Materials,Portable,PortableBaseColor);
+        AppendMaterials(Bundle,Materials,Portable,PortableTextures);
         var World=new Matrix4x4[Model.Nodes.Length];
         var Geometry=new Dictionary<(int Mesh,int Submesh,int Skin),int>();
         // 取り込みで作った仮想ジオメトリ（M0130）。スキニングするメッシュには作らないので、静的なモデルだけが持つ。
@@ -117,33 +117,38 @@ internal static class StageModelAssets{
         }
         return new(){Vertices=Vertices,Indices=Mesh.Indices,Clusters=Clusters,Groups=Groups,ObjectNormalMap=法線の画像};
     }
-    private static void AppendMaterials(ModelAssetBundle Bundle,List<StageMaterialCreateInfo>Materials,bool Portable,bool PortableBaseColor){
+    private static void AppendMaterials(ModelAssetBundle Bundle,List<StageMaterialCreateInfo>Materials,bool Portable,bool PortableTextures){
         if(Portable){
             Dictionary<AssetArtifactReference,RenderTextureResource>?Textures;
-            if(PortableBaseColor){
+            if(PortableTextures){
                 Textures=new();
             }else{
                 Textures=null;
             }
             RenderMaterialCatalog?TextureCatalog;
-            if(PortableBaseColor){
+            if(PortableTextures){
                 TextureCatalog=new();
             }else{
                 TextureCatalog=null;
             }
+            // Windows の描画器と同じ 4 枚（基本色、法線、metallic と粗さ、発光）を読む。必要な画像だけを読むので、未使用の画像は展開しない。
             foreach(var Reference in Bundle.Model.Materials){
                 var Bytes=Bundle.ReadEnvelopeAsync(Reference).AsTask().GetAwaiter().GetResult();
                 var Material=RenderArtifactCodec.ReadMaterialDefinition(Bytes.Span);
-                RenderTextureResource?BaseColor=null;
-                if(TextureCatalog is not null&&Textures is not null&&!Textures.TryGetValue(Material.BaseColorTexture,out BaseColor)){
-                    var Texture=Bundle.ReadEnvelopeAsync(ModelReference.From(Material.BaseColorTexture)).AsTask().GetAwaiter().GetResult();
-                    BaseColor=TextureCatalog.RegisterTexture(Material.BaseColorTexture.Key,Texture.Span);
-                    Textures.Add(Material.BaseColorTexture,BaseColor);
-                }
                 Materials.Add(new(){BaseColorFactor=Material.BaseColorFactor,RoughnessFactor=Material.RoughnessFactor,
                     MetallicFactor=Material.MetallicFactor,EmissiveNits=Material.EmissiveNits,
                     EmissiveTextureLuminanceScale=Material.EmissiveTextureLuminanceScale,WorldGrid=Material.WorldGrid,
-                    BaseColorTexture=BaseColor});
+                    BaseColorTexture=Resolve(Material.BaseColorTexture),NormalTexture=Resolve(Material.NormalTexture),
+                    MetallicRoughnessTexture=Resolve(Material.MetallicRoughnessTexture),EmissiveTexture=Resolve(Material.EmissiveTexture)});
+            }
+            RenderTextureResource?Resolve(AssetArtifactReference Reference){
+                if(TextureCatalog is null||Textures is null){return null;}
+                if(!Textures.TryGetValue(Reference,out var Resource)){
+                    var Texture=Bundle.ReadEnvelopeAsync(ModelReference.From(Reference)).AsTask().GetAwaiter().GetResult();
+                    Resource=TextureCatalog.RegisterTexture(Reference.Key,Texture.Span);
+                    Textures.Add(Reference,Resource);
+                }
+                return Resource;
             }
             return;
         }

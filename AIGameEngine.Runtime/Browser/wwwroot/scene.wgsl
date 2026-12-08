@@ -2,6 +2,8 @@ struct ObjectData {
     pose: mat4x4f, color: vec4f, lens: vec4f,
     gridPose: mat4x4f, grid: vec4f, gridColor: vec4f, subGridColor: vec4f,
     towardLightAndAmbient: vec4f, sun: vec4f, material: vec4f,
+    // rgb: 画面の光の単位の発光（nit に換算係数と露出を掛けた値）。発光の画像の線形の色を掛ける。
+    emissive: vec4f,
 }
 @group(0) @binding(0) var<uniform> obj: ObjectData;
 struct ShadowData { eyeToLight: mat4x4f, settings: vec4f, ambient: vec4f, lowerAmbient: vec4f, worldUp: vec4f }
@@ -24,10 +26,17 @@ struct GeometryFog { settings:vec4f, colorAndExposure:vec4f }
 @group(2) @binding(3) var<storage,read> geometrySkyAmbient:array<vec4f,1>;
 @group(2) @binding(4) var<storage,read> indirectLight:array<vec4f>;
 @group(2) @binding(5) var<storage,read> surfaceSkyAtlas:array<vec4f>;
-// UV を分けて、スキニングと影の頂点バッファを同じ形式のまま共有する。
-@group(3) @binding(0) var<storage,read> baseColorUvs:array<vec2f>;
-@group(3) @binding(1) var baseColorTexture:texture_2d<f32>;
-@group(3) @binding(2) var baseColorSampler:sampler;
+// 面の素材。UV と接線を分けて、スキニングと影の頂点バッファを同じ形式のまま共有する。画像を持たない描画は長さ 1 以下の空の配列を受け取る。
+// 基本色と発光は sRGB の画像として読むので、標本は線形の値になる。法線と metallic・粗さ（G が粗さ、B が metallic）はそのままの値として読む。
+@group(3) @binding(0) var<storage,read> surfaceUvs:array<vec2f>;
+// xyz: 接線（物体の空間、スキニングした描画では変形後）、w: 従法線の符号。
+@group(3) @binding(1) var<storage,read> surfaceTangents:array<vec4f>;
+@group(3) @binding(2) var baseColorTexture:texture_2d<f32>;
+@group(3) @binding(3) var normalTexture:texture_2d<f32>;
+@group(3) @binding(4) var metallicRoughnessTexture:texture_2d<f32>;
+@group(3) @binding(5) var emissiveTexture:texture_2d<f32>;
+@group(3) @binding(6) var surfaceSampler:sampler;
+fn hasSurface() -> bool { return arrayLength(&surfaceUvs)>1u; }
 fn indirectIllumination(eye:vec3f,normal:vec3f) -> vec4f {
     let settings=indirectLight[4];
     if(settings.w<=0.||dot(normal,normal)==0.){return vec4f(0,0,0,1);}
@@ -174,7 +183,7 @@ fn localIrradiance(eye:vec3f,eyeDx:vec3f,eyeDy:vec3f,normal:vec3f) -> vec3f {
 struct Raster {
     @builtin(position) clip:vec4f, @location(0) eye:vec3f, @location(2) gridPoint:vec3f,
     @location(3) coarse:vec3f, @location(4) fine:vec3f, @location(5) detail:vec3f, @location(6) normal:vec3f,
-    @location(7) uv:vec2f,
+    @location(7) uv:vec2f, @location(8) tangent:vec4f,
 }
 fn transformNormal(pose:mat4x4f,normal:vec3f) -> vec3f {
     let x=pose[0].xyz;
@@ -190,10 +199,13 @@ fn transformNormal(pose:mat4x4f,normal:vec3f) -> vec3f {
 @vertex fn vertex(@location(0) point: vec3f, @location(1) normal: vec3f,@builtin(vertex_index) index:u32) -> Raster {
     let eye=(obj.pose*vec4f(point,1)).xyz;
     let n=transformNormal(obj.pose,normal);
+    let objectTangent=surfaceTangents[min(index,arrayLength(&surfaceTangents)-1u)];
+    // 接線は面に沿った向きなので、法線と違い姿勢の行列をそのまま掛ける。
+    let tangent=vec4f((obj.pose*vec4f(objectTangent.xyz,0)).xyz,objectTangent.w);
     return Raster(vec4f(eye.xy*obj.lens.xy,eye.z-obj.lens.z,eye.z),eye,
         (obj.gridPose*vec4f(point,1)).xyz,
         (shadow.eyeToLight*vec4f(eye,1)).xyz,(virtualShadow.eyeToWindow*vec4f(eye,1)).xyz,
-        (virtualShadow.eyeToDetail*vec4f(eye,1)).xyz,n,baseColorUvs[min(index,arrayLength(&baseColorUvs)-1u)]);
+        (virtualShadow.eyeToDetail*vec4f(eye,1)).xyz,n,surfaceUvs[min(index,arrayLength(&surfaceUvs)-1u)],tangent);
 }
 fn sceneRadius(eye:vec3f) -> f32 {
     let largest=max(max(abs(eye.x),abs(eye.y)),abs(eye.z));
@@ -299,16 +311,23 @@ fn sampleVirtual(slot:u32,p:vec3f,dx:vec3f,dy:vec3f,side:f32,bias:f32) -> f32 {
     let slope=depthSlope(dx,dy,vec2f(2./(side*virtualShadow.texels.y)));
     return textureSampleCompareLevel(virtualAtlas,shadowSampler,uv,shadowDepth(p.z-max(bias,slope)));
 }
+// 一様な環境光に対する鏡面反射の割合（Karis の解析的な近似）。f0 は垂直に見たときの反射率。
+fn environmentSpecular(f0:vec3f,roughness:f32,nDotV:f32) -> vec3f {
+    let r=roughness*vec4f(-1.,-.0275,-.572,.022)+vec4f(1.,.0425,1.04,-.04);
+    let a004=min(r.x*r.x,exp2(-9.28*nDotV))*r.x+r.y;
+    let ab=vec2f(-1.04,1.04)*a004+r.zw;
+    return f0*ab.x+ab.y;
+}
 // obj.sun はランバートの 1/pi を含む。鏡面項はその単位に合わせて返す。
-fn directionalResponse(base:vec3f,normal:vec3f,eye:vec3f,towardLight:vec3f,nDotL:f32) -> vec3f {
+fn directionalResponse(base:vec3f,normal:vec3f,eye:vec3f,towardLight:vec3f,nDotL:f32,surfaceRoughness:f32,surfaceMetallic:f32) -> vec3f {
     let view=-eye*inverseSqrt(max(dot(eye,eye),1e-10));
     let halfVector=view+towardLight;
     let halfDirection=halfVector*inverseSqrt(max(dot(halfVector,halfVector),1e-10));
     let nDotV=clamp(dot(normal,view),0.,1.)+1e-4;
     let nDotH=clamp(dot(normal,halfDirection),0.,1.);
     let vDotH=clamp(dot(view,halfDirection),0.,1.);
-    let roughness=clamp(obj.material.x,.045,1.);
-    let metallic=clamp(obj.material.y,0.,1.);
+    let roughness=clamp(surfaceRoughness,.045,1.);
+    let metallic=clamp(surfaceMetallic,0.,1.);
     let roughness2=roughness*roughness;
     let alpha2=roughness2*roughness2;
     let nDotH2=nDotH*nDotH;
@@ -324,10 +343,28 @@ fn directionalResponse(base:vec3f,normal:vec3f,eye:vec3f,towardLight:vec3f,nDotL
 }
 @fragment fn fragment(input:Raster) -> Pixel {
     var color=obj.color.rgb;
+    var roughness=obj.material.x;
+    var metallic=obj.material.y;
+    var emission=obj.emissive.rgb;
+    var normal=vec3f(0.);
+    if(dot(input.normal,input.normal)>0.){normal=normalize(input.normal);}
     let uvDx=dpdx(input.uv);
     let uvDy=dpdy(input.uv);
-    if(arrayLength(&baseColorUvs)>1u){
-        color*=textureSampleGrad(baseColorTexture,baseColorSampler,input.uv,uvDx,uvDy).rgb;
+    // 素材の有無は描画ごとに一様なので、微分は一様な制御の流れのまま使える。
+    if(hasSurface()){
+        color*=textureSampleGrad(baseColorTexture,surfaceSampler,input.uv,uvDx,uvDy).rgb;
+        let packed=textureSampleGrad(metallicRoughnessTexture,surfaceSampler,input.uv,uvDx,uvDy);
+        roughness*=packed.g;
+        metallic*=packed.b;
+        emission*=textureSampleGrad(emissiveTexture,surfaceSampler,input.uv,uvDx,uvDy).rgb;
+        let normalSample=textureSampleGrad(normalTexture,surfaceSampler,input.uv,uvDx,uvDy).rgb*2.-1.;
+        // Windows の描画器と同じく、頂点の法線へ直交させた接線と符号付きの従法線で接空間を作る。接線が潰れた頂点は法線の画像を使わない。
+        let tangent=input.tangent.xyz-normal*dot(normal,input.tangent.xyz);
+        if(dot(normal,normal)>0. && dot(tangent,tangent)>1e-12 && dot(normalSample,normalSample)>0.){
+            let t=normalize(tangent);
+            let b=cross(normal,t)*select(-1.,1.,input.tangent.w>=0.);
+            normal=normalize(mat3x3f(t,b,normal)*normalize(normalSample));
+        }
     }
     // The grid flag is uniform for the draw, so derivatives stay in uniform control flow.
     if(obj.grid.x>0){
@@ -356,10 +393,8 @@ fn directionalResponse(base:vec3f,normal:vec3f,eye:vec3f,towardLight:vec3f,nDotL
     let eyeDx=dpdx(input.eye);
     let eyeDy=dpdy(input.eye);
     if(z>1.) {discard;}
-    var normal=vec3f(0.);
     var environmentIrradiance=shadow.ambient.rgb;
-    if(dot(input.normal,input.normal)>0.){
-        normal=normalize(input.normal);
+    if(dot(normal,normal)>0.){
         let upperWeight=.5+.5*clamp(dot(normal,shadow.worldUp.xyz),-1.,1.);
         environmentIrradiance=mix(shadow.lowerAmbient.rgb,shadow.ambient.rgb,upperWeight);
     }
@@ -389,13 +424,17 @@ fn directionalResponse(base:vec3f,normal:vec3f,eye:vec3f,towardLight:vec3f,nDotL
         }
         visibility=mix(visibility,detailVisibility,weight);
     }
-    let indirect=indirectIllumination(input.eye,input.normal);
-    let light=environmentIrradiance*min(ambientVisibility(input.eye,input.normal),indirect.w)
-        *surfaceSkyVisibility(input.eye,input.normal)+indirect.xyz
-        +localIrradiance(input.eye,eyeDx,eyeDy,input.normal);
-    var radiance=color*light;
+    let indirect=indirectIllumination(input.eye,normal);
+    let light=environmentIrradiance*min(ambientVisibility(input.eye,normal),indirect.w)
+        *surfaceSkyVisibility(input.eye,normal)+indirect.xyz
+        +localIrradiance(input.eye,eyeDx,eyeDy,normal);
+    // 金属は拡散反射を持たない（Windows の Lumen のカードと同じ）。環境からの光は、反射の画像を持たないので一様な環境光として鏡面反射も足す。
+    let surfaceMetallic=clamp(metallic,0.,1.);
+    let view=-input.eye*inverseSqrt(max(dot(input.eye,input.eye),1e-10));
+    let specular=environmentSpecular(mix(vec3f(.04),color,surfaceMetallic),clamp(roughness,.045,1.),clamp(dot(normal,view),0.,1.));
+    var radiance=(color*(1.-surfaceMetallic)+specular)*light+emission;
     if(directionalCosine>0. && visibility>0.){
-        let response=directionalResponse(color,normal,input.eye,obj.towardLightAndAmbient.xyz,directionalCosine);
+        let response=directionalResponse(color,normal,input.eye,obj.towardLightAndAmbient.xyz,directionalCosine,roughness,metallic);
         radiance+=response*obj.sun.rgb*(directionalCosine*visibility);
     }
     let fog=geometryFog.settings;

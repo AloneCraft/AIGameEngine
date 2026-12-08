@@ -32,7 +32,7 @@ internal sealed partial class AndroidVulkanSurfaceProbe {
             private LiveTargets? Targets;
             private PortableFrame? LastHdrFrame;
             private readonly (ImageViewResource View,FramebufferResource Target)[] Windows;
-            private readonly BaseColorImages BaseColors;
+            private readonly SurfaceImages SurfaceImages;
             private readonly LiveSubmitter Submitter=null!;
             private readonly LiveGpuTiming? GpuTiming;
             private readonly Dictionary<object,LiveMesh> Meshes=new(ReferenceEqualityComparer.Instance);
@@ -58,7 +58,7 @@ internal sealed partial class AndroidVulkanSurfaceProbe {
                 }
                 this.ReuseHdr=ReuseHdr;
                 this.Windows=new (ImageViewResource,FramebufferResource)[Images.Length];
-                this.BaseColors=new(Physical,Device);
+                this.SurfaceImages=new(Physical,Device);
                 try{
                     this.Scene=CreatePass(Device,HdrFormat,true,Shadowed:DirectionalShadows,VirtualShadows:VirtualShadows,LocalShadows:LocalShadows);
                     this.Display=CreatePass(Device,Format,false);
@@ -125,10 +125,9 @@ internal sealed partial class AndroidVulkanSurfaceProbe {
                     }else{
                         Gpu.UpdateVertices(Draw.Mesh);
                     }
-                    var BaseColor=Frame.Draws[Draw.Source].BaseColor;
-                    if(BaseColor!=null){Gpu.EnsureUvs(this.Physical,this.Device,BaseColor.Uvs);}
-                    ulong ColorView=this.BaseColors.View(BaseColor?.Texture??RenderMaterialDefaults.White);
-                    this.Descriptors!.BindBaseColor(I,ColorView,this.BaseColors.Sampler);
+                    var Source=Frame.Draws[Draw.Source];
+                    if(Source.Surface is { } Surface){Gpu.UpdateSurface(this.Physical,this.Device,Surface,Source.SkinPose?.Tangents);}
+                    this.Descriptors!.BindSurface(I,this.SurfaceImages.Views(Source.Surface?.Material),this.SurfaceImages.Sampler);
                     Gpu.LastUsed=CurrentSerial;
                 }
                 if(Draws.Length>0){this.UniformBuffer!.Write(this.UniformBytes.AsSpan(0,Draws.Length*UniformStride));}
@@ -150,7 +149,7 @@ internal sealed partial class AndroidVulkanSurfaceProbe {
                     this.LastHdrFrame=null;
                     throw;
                 }
-                this.BaseColors.CompleteUploads();
+                this.SurfaceImages.CompleteUploads();
                 this.Virtual?.Complete();
                 this.Local?.Complete();
                 this.LastHdrFrame=Frame;
@@ -301,7 +300,7 @@ internal sealed partial class AndroidVulkanSurfaceProbe {
             }
 
             private void Record(nint Command,uint Index,ReadOnlySpan<LiveDraw> Draws,bool RedrawShadow,ClearColor Background,bool DrawSky){
-                this.BaseColors.RecordUploads(Command);
+                this.SurfaceImages.RecordUploads(Command);
                 this.GpuTiming?.Begin(Command);
                 var Sets=this.Descriptors!.Sets;
                 if(RedrawShadow){
@@ -346,9 +345,9 @@ internal sealed partial class AndroidVulkanSurfaceProbe {
                         ulong Vertex=Mesh.Vertex.Handle,Offset=0;
                         vkCmdBindVertexBuffers(Command,0,1,&Vertex,&Offset);
                         if(!Shadow){
-                            // 画像を持たない描画では頂点バッファを UV スロットにも束縛する。シェーダーは画像を参照しない。
-                            ulong Uvs=Mesh.Uvs?.Handle??Vertex;
-                            vkCmdBindVertexBuffers(Command,1,1,&Uvs,&Offset);
+                            // 素材を持たない描画では、同じ幅の位置と法線の頂点バッファを素材の流れにも束縛する。シェーダーは画像を参照しない。
+                            ulong Surface=Mesh.Surface?.Handle??Vertex;
+                            vkCmdBindVertexBuffers(Command,1,1,&Surface,&Offset);
                         }
                         vkCmdBindIndexBuffer(Command,Mesh.Index.Handle,0,Mesh.IndexType);
                         Bound=Mesh;
@@ -363,7 +362,7 @@ internal sealed partial class AndroidVulkanSurfaceProbe {
                 this.Submitter?.Dispose();
                 this.GpuTiming?.Dispose();
                 this.Descriptors?.Dispose();
-                this.BaseColors.Dispose();
+                this.SurfaceImages.Dispose();
                 this.UniformBuffer?.Dispose();
                 foreach(var Mesh in this.Meshes.Values){Mesh.Dispose();}
                 this.Meshes.Clear();
@@ -403,7 +402,8 @@ internal sealed partial class AndroidVulkanSurfaceProbe {
         private sealed class LiveMesh:IDisposable {
             private AndroidIndexedMesh Geometry;
             internal readonly BufferResource Vertex,Index;
-            internal BufferResource? Uvs { get; private set; }
+            internal BufferResource? Surface { get; private set; }
+            private object? SurfaceSource;
             internal readonly uint Count,IndexType;
             internal int LastUsed;
 
@@ -436,17 +436,27 @@ internal sealed partial class AndroidVulkanSurfaceProbe {
                 this.Geometry=Mesh;
             }
 
-            internal void EnsureUvs(nint Physical,nint Device,IReadOnlyList<Vector2> Values){
-                if(this.Uvs!=null){return;}
-                if(Values.Count!=this.Geometry.Vertices.Length/6){throw new InvalidDataException("The UV count must match the mesh vertex count.");}
-                var Bytes=MemoryMarshal.AsBytes(Values.ToArray().AsSpan());
-                var Buffer=CreateBuffer(Physical,Device,(ulong)Bytes.Length,128);
-                try{Buffer.Write(Bytes);}
-                catch{Buffer.Dispose();throw;}
-                this.Uvs=Buffer;
+            /// <summary>
+            /// 面の素材の UV と接線を書く。動かないメッシュは 1 度だけ、スキニングするメッシュは姿勢の接線が変わるたびに書く。
+            /// </summary>
+            internal void UpdateSurface(nint Physical,nint Device,AndroidSurface Source,Vector4[]? Deformed){
+                // 同じメッシュを別の素材で描いても UV と接線は同じなので、メッシュの UV の並びを鍵にする。
+                object Key=(object?)Deformed??Source.Uvs;
+                if(ReferenceEquals(this.SurfaceSource,Key)){return;}
+                if(Source.Uvs.Count!=this.Geometry.Vertices.Length/6){throw new InvalidDataException("The UV count must match the mesh vertex count.");}
+                var Bytes=MemoryMarshal.AsBytes(SurfaceVertices(Source,Deformed).AsSpan());
+                if(this.Surface==null){
+                    var Buffer=CreateBuffer(Physical,Device,(ulong)Bytes.Length,128);
+                    try{Buffer.Write(Bytes);}
+                    catch{Buffer.Dispose();throw;}
+                    this.Surface=Buffer;
+                }else{
+                    this.Surface.Write(Bytes);
+                }
+                this.SurfaceSource=Key;
             }
 
-            public void Dispose(){this.Uvs?.Dispose();this.Index.Dispose();this.Vertex.Dispose();}
+            public void Dispose(){this.Surface?.Dispose();this.Index.Dispose();this.Vertex.Dispose();}
         }
     }
 }

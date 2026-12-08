@@ -78,7 +78,7 @@ internal sealed partial class AndroidVulkanSurfaceProbe {
                 Fragment=LoadShaderModule(Device,FragmentEntry,FragmentResource);
                 const uint SampledImage=2,UniformBuffer=6,StorageBuffer=7;
                 const uint FragmentStage=16,GeometryStages=17;
-                DescriptorBinding* ResourcesInfo=stackalloc DescriptorBinding[8];
+                DescriptorBinding* ResourcesInfo=stackalloc DescriptorBinding[12];
                 uint DescriptorCount=0;
                 ResourcesInfo[DescriptorCount++]=new(){Binding=Geometry?0u:1u,Kind=Geometry?UniformBuffer:SampledImage,
                     Count=1,Stages=Geometry?GeometryStages:FragmentStage};
@@ -94,8 +94,10 @@ internal sealed partial class AndroidVulkanSurfaceProbe {
                     ResourcesInfo[DescriptorCount++]=new(){Binding=6,Kind=SampledImage,Count=1,Stages=FragmentStage};
                 }
                 if(Kind is not (PassKind.Display or PassKind.DirectionalShadow or PassKind.VirtualShadow)){
-                    ResourcesInfo[DescriptorCount++]=new(){Binding=BaseColorImageBinding,Kind=SampledImage,Count=1,Stages=FragmentStage};
-                    ResourcesInfo[DescriptorCount++]=new(){Binding=BaseColorSamplerBinding,Kind=SamplerDescriptor,Count=1,Stages=FragmentStage};
+                    foreach(uint Binding in SurfaceImageBindings){
+                        ResourcesInfo[DescriptorCount++]=new(){Binding=Binding,Kind=SampledImage,Count=1,Stages=FragmentStage};
+                    }
+                    ResourcesInfo[DescriptorCount++]=new(){Binding=SurfaceSamplerBinding,Kind=SamplerDescriptor,Count=1,Stages=FragmentStage};
                 }
                 var Descriptor=new DescriptorLayoutInfo{Type=32,Count=DescriptorCount,Bindings=ResourcesInfo};
                 ulong Resources=0;
@@ -170,17 +172,19 @@ internal sealed partial class AndroidVulkanSurfaceProbe {
                     new(){Type=18,Stage=1,Module=Vertex,Name=VertexName},
                     new(){Type=18,Stage=16,Module=Fragment,Name=FragmentName}
                 };
+                // 頂点の流れ 0 は位置と法線、流れ 1 は面の素材の UV と接線（SurfaceVertexFloats 個の float）。
                 VertexBinding* Bindings=stackalloc VertexBinding[2]{
-                    new(){Stride=6*sizeof(float)},new(){Binding=1,Stride=2*sizeof(float)}
+                    new(){Stride=6*sizeof(float)},new(){Binding=1,Stride=SurfaceVertexFloats*sizeof(float)}
                 };
-                const uint Float2Format=103,Float3Format=106;
-                VertexAttribute* Attributes=stackalloc VertexAttribute[3]{
+                const uint Float2Format=103,Float3Format=106,Float4Format=109;
+                VertexAttribute* Attributes=stackalloc VertexAttribute[4]{
                     new(){Location=0,Format=Float3Format},
                     new(){Location=1,Format=Float3Format,Offset=3*sizeof(float)},
-                    new(){Location=2,Binding=1,Format=Float2Format}
+                    new(){Location=2,Binding=1,Format=Float2Format},
+                    new(){Location=3,Binding=1,Format=Float4Format,Offset=2*sizeof(float)}
                 };
                 var Inputs=new VertexInput{Type=19,BindingCount=Geometry?(DepthOnly?1u:2u):0u,Bindings=Geometry?Bindings:null,
-                    AttributeCount=Geometry?(DepthOnly?2u:3u):0u,Attributes=Geometry?Attributes:null};
+                    AttributeCount=Geometry?(DepthOnly?2u:4u):0u,Attributes=Geometry?Attributes:null};
                 var Assembly=new InputAssembly{Type=20,Topology=3};
                 var Viewport=new ViewportState{Type=22,ViewportCount=1,ScissorCount=1};
                 var Raster=new RasterState{Type=23,LineWidth=1};

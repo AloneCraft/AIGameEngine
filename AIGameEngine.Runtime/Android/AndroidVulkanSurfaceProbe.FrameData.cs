@@ -8,7 +8,7 @@ namespace AIGameEngine.Runtime.Android;
 
 internal sealed partial class AndroidVulkanSurfaceProbe {
     private static unsafe partial class Vulkan {
-        private sealed record FrameDrawData(float[] Vertices,Vector2[] Uvs,uint[] Indices,SceneUniform[] Uniforms,DrawRange[] Draws,AndroidBaseColor?[] BaseColors);
+        private sealed record FrameDrawData(float[] Vertices,float[] SurfaceVertices,uint[] Indices,SceneUniform[] Uniforms,DrawRange[] Draws,PortableSurface?[] Surfaces);
         private readonly record struct DrawRange(uint FirstIndex,uint IndexCount,int BaseVertex);
         private readonly record struct LiveDraw(object MeshIdentity,AndroidIndexedMesh Mesh,SceneUniform Uniform,bool Visible,bool CastsShadow,int Source);
 
@@ -20,10 +20,14 @@ internal sealed partial class AndroidVulkanSurfaceProbe {
             internal readonly Vector4 ShadowSettings;
             internal readonly Vector4 HeightFog,HeightFogColor;
             internal readonly Vector4 SkyRight,SkyColor,SkySun,CloudLayer,CloudTrace,CloudOrigin,CloudAlbedo;
+            /// <summary>x: 粗さ、y: metallic（素材の係数。画像の値を掛ける）。</summary>
+            internal readonly Vector4 Material;
+            /// <summary>rgb: 画面の光の単位の発光（nit に換算係数と露出を掛けた値）。発光の画像の線形の色を掛ける。</summary>
+            internal readonly Vector4 Emission;
 
             internal SceneUniform(in Matrix4x4 ModelToEye,in Matrix4x4 NormalToEye,Vector4 Lens,Vector4 Albedo,
                 Vector4 TowardLight,Vector4 DirectLight,Vector4 AmbientLight,in Matrix4x4 EyeToShadow,float ShadowBias,
-                Vector4 HeightFog,Vector4 HeightFogColor,PortableFrame Frame,bool HasBaseColor){
+                Vector4 HeightFog,Vector4 HeightFogColor,PortableFrame Frame,PortableDraw Draw){
                 this.ModelToEye=ModelToEye;
                 this.NormalToEye=NormalToEye;
                 this.Lens=Lens;
@@ -32,7 +36,15 @@ internal sealed partial class AndroidVulkanSurfaceProbe {
                 this.DirectLight=DirectLight;
                 this.AmbientLight=AmbientLight;
                 this.EyeToShadow=EyeToShadow;
-                this.ShadowSettings=new(ShadowBias,HasBaseColor?1:0,0,0);
+                float 素材の有無;
+                if(Draw.Surface!=null){
+                    素材の有無=1;
+                }else{
+                    素材の有無=0;
+                }
+                this.ShadowSettings=new(ShadowBias,素材の有無,0,0);
+                this.Material=new(Draw.Roughness,Draw.Metallic,0,0);
+                this.Emission=new((Draw.Surface?.Material.EmissiveNits??Vector3.Zero)*Frame.EmissiveScale,0);
                 this.HeightFog=HeightFog;
                 this.HeightFogColor=HeightFogColor;
                 this.SkyRight=new(Frame.WorldRight,Frame.AtmosphereAltitudeMeters*.001f);
@@ -54,8 +66,8 @@ internal sealed partial class AndroidVulkanSurfaceProbe {
             var LiveDraws=CreateLiveDraws(Frame,Width,Height);
             var Vertices=new List<float>();
             var Indices=new List<uint>();
-            var Uvs=new List<Vector2>();
-            var BaseColors=new AndroidBaseColor?[LiveDraws.Length];
+            var Surface=new List<float>();
+            var Surfaces=new PortableSurface?[LiveDraws.Length];
             var Uniforms=new SceneUniform[LiveDraws.Length];
             var Draws=new DrawRange[LiveDraws.Length];
             var MeshRanges=new Dictionary<AndroidIndexedMesh,DrawRange>(ReferenceEqualityComparer.Instance);
@@ -65,7 +77,7 @@ internal sealed partial class AndroidVulkanSurfaceProbe {
                 if(!MeshRanges.TryGetValue(Mesh,out var Range)){
                     Range=new((uint)Indices.Count,(uint)MeshIndexCount(Mesh),Vertices.Count/VertexComponents);
                     Vertices.AddRange(Mesh.Vertices);
-                    Uvs.AddRange(new Vector2[Mesh.Vertices.Length/VertexComponents]);
+                    Surface.AddRange(new float[Mesh.Vertices.Length/VertexComponents*SurfaceVertexFloats]);
                     if(Mesh.Indices16 is { } Indices16){
                         foreach(short Index in Indices16){Indices.Add(unchecked((ushort)Index));}
                     }else if(Mesh.Indices32 is { } Indices32){
@@ -75,13 +87,15 @@ internal sealed partial class AndroidVulkanSurfaceProbe {
                 }
                 Draws[I]=Range;
                 Uniforms[I]=LiveDraws[I].Uniform;
-                if(Frame.Draws[LiveDraws[I].Source].BaseColor is { } BaseColor){
-                    BaseColors[I]=BaseColor;
-                    for(int Vertex=0;Vertex<BaseColor.Uvs.Count;Vertex++){Uvs[Range.BaseVertex+Vertex]=BaseColor.Uvs[Vertex];}
+                var Draw=Frame.Draws[LiveDraws[I].Source];
+                if(Draw.Surface is { } DrawSurface){
+                    Surfaces[I]=DrawSurface.Material;
+                    var Values=SurfaceVertices(DrawSurface,Draw.SkinPose?.Tangents);
+                    for(int Value=0;Value<Values.Length;Value++){Surface[Range.BaseVertex*SurfaceVertexFloats+Value]=Values[Value];}
                 }
             }
 
-            return new(Vertices.ToArray(),Uvs.ToArray(),Indices.ToArray(),Uniforms,Draws,BaseColors);
+            return new(Vertices.ToArray(),Surface.ToArray(),Indices.ToArray(),Uniforms,Draws,Surfaces);
         }
 
         private static LiveDraw[] CreateLiveDraws(PortableFrame Frame,uint Width,uint Height,
@@ -113,7 +127,7 @@ internal sealed partial class AndroidVulkanSurfaceProbe {
                 bool CastsShadow=ShadowBias>=0&&Draw.CastsShadow;
                 if(!Visible&&!CastsShadow&&!(IncludeLocalCasters&&Draw.CastsShadow)){continue;}
                 Draws[Count++]=new((object?)Draw.SkinPose?.MeshIdentity??Mesh,Mesh,new(Draw.Pose,CreateNormalToEye(Draw.Pose),Lens,Draw.Color,TowardLight,DirectLight,AmbientLight,
-                    EyeToShadow,ShadowBias,HeightFog,HeightFogColor,Frame,Draw.BaseColor!=null),Visible,CastsShadow,Source);
+                    EyeToShadow,ShadowBias,HeightFog,HeightFogColor,Frame,Draw),Visible,CastsShadow,Source);
             }
 
             Array.Resize(ref Draws,Count);

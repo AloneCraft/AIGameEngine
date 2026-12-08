@@ -34,6 +34,34 @@ public sealed class AndroidSkinMesh{
         Assert.Same(Pose.Geometry,Pose.Geometry);
         Assert.Same(Next,Instance.Capture(Palette,3));
     }
+    [Fact,Trait("Category","Unit")]public void PublishedPoseDeformsTangentsWithTheSameWeights(){
+        var Base=AndroidIndexedMesh.Create([Vector3.Zero,Vector3.UnitX,Vector3.UnitY],
+            [Vector3.UnitZ,Vector3.UnitZ,Vector3.UnitZ],[0u,1u,2u]);
+        ushort[]Joints=new ushort[24];
+        float[]Weights=new float[24];
+        //頂点0は関節1だけ、頂点1は関節0と1を半分ずつ、頂点2は重みなし
+        Joints[0]=1;
+        Weights[0]=1;
+        Joints[9]=1;
+        Weights[8]=Weights[9]=.5f;
+        StageSkinCreateInfo Skin=new(){JointCount=2,JointIndices=Joints,Weights=Weights};
+        var Palette=new[]{Matrix4x4.Identity,new Matrix4x4(1,0,0,0,0,0,1,0,0,-1,0,0,4,0,0,1)};
+        {
+            //接線は平行移動を受けずに回り、w の従法線の符号はそのまま残る
+            var Tangents=new Runtime.Android.AndroidSkinMesh(Base,Skin,[new(0,1,0,-1),new(0,1,0,1),new(1,0,0,-1)]).Capture(Palette,1).Tangents;
+            Assert.NotNull(Tangents);
+            Assert.Equal(new Vector4(0,0,1,-1),Tangents[0]);
+            Assert.InRange(Tangents[1].Y,.707f,.708f);
+            Assert.InRange(Tangents[1].Z,.707f,.708f);
+            Assert.Equal(1,Tangents[1].W);
+            //重みのない頂点は変形前の接線を保つ
+            Assert.Equal(new Vector4(1,0,0,-1),Tangents[2]);
+        }
+        {
+            //変形前の接線を渡さなかったスキンは接線を持たない
+            Assert.Null(new Runtime.Android.AndroidSkinMesh(Base,Skin).Capture(Palette,1).Tangents);
+        }
+    }
     [Fact,Trait("Category","Unit")]public void ShadowReceiverRefitUsesDeformedSurfaceAndKeepsOldSnapshot(){
         var Base=AndroidIndexedMesh.Create([Vector3.Zero,Vector3.UnitX,Vector3.UnitY],
             [Vector3.UnitZ,Vector3.UnitZ,Vector3.UnitZ],[0u,1u,2u]);

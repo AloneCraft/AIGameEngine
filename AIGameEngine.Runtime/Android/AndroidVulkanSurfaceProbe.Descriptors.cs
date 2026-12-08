@@ -7,19 +7,25 @@ internal sealed partial class AndroidVulkanSurfaceProbe {
     private static unsafe partial class Vulkan {
         private const uint SamplerDescriptor=0,UniformDescriptor=6,StorageDescriptor=7,SampledImageDescriptor=2;
         private sealed class DrawDescriptors(nint Device,ulong Pool,ulong[] Sets,int SceneCount):IDisposable {
-            private readonly ulong[] BaseColorViews=new ulong[SceneCount];
+            private readonly ulong[] SurfaceViews=new ulong[checked(SceneCount*SurfaceImageCount)];
+            private readonly bool[] SamplerBound=new bool[SceneCount];
             internal ulong[] Sets { get; }=Sets;
-            internal void BindBaseColor(int Draw,ulong View,ulong Sampler){
-                ulong Previous=this.BaseColorViews[Draw];
-                if(Previous==View){return;}
+            /// <summary>描画の面の素材の 4 枚の画像（<see cref="SurfaceImageBindings"/> の順）を束縛する。前と同じ画像は書き直さない。</summary>
+            internal void BindSurface(int Draw,ReadOnlySpan<ulong> Views,ulong Sampler){
                 ulong Set=this.Sets[Draw];
-                if(Previous==0){
+                if(!this.SamplerBound[Draw]){
                     var Image=new DescriptorImage{Sampler=Sampler};
-                    var Write=new DescriptorWrite{Type=35,Set=Set,Binding=BaseColorSamplerBinding,Count=1,Kind=SamplerDescriptor,Image=&Image};
+                    var Write=new DescriptorWrite{Type=35,Set=Set,Binding=SurfaceSamplerBinding,Count=1,Kind=SamplerDescriptor,Image=&Image};
                     vkUpdateDescriptorSets(Device,1,&Write,0,0);
+                    this.SamplerBound[Draw]=true;
                 }
-                UpdateSampledImage(Device,Set,BaseColorImageBinding,View);
-                this.BaseColorViews[Draw]=View;
+                var Bindings=SurfaceImageBindings;
+                for(int I=0;I<SurfaceImageCount;I++){
+                    ref ulong Previous=ref this.SurfaceViews[Draw*SurfaceImageCount+I];
+                    if(Previous==Views[I]){continue;}
+                    UpdateSampledImage(Device,Set,Bindings[I],Views[I]);
+                    Previous=Views[I];
+                }
             }
             public void Dispose()=>vkDestroyDescriptorPool(Device,Pool,0);
         }
@@ -40,7 +46,7 @@ internal sealed partial class AndroidVulkanSurfaceProbe {
             var Sets=new ulong[Layouts.Length];
             DescriptorPoolSize* Sizes=stackalloc DescriptorPoolSize[4]{
                 new(){Kind=UniformDescriptor,Count=(uint)UniformCount+(Virtual?SceneCount:0)},
-                new(){Kind=SampledImageDescriptor,Count=1+SceneCount+(Shadows?SceneCount:0)+(Virtual?SceneCount:0)+(Local?SceneCount:0)},
+                new(){Kind=SampledImageDescriptor,Count=1+SceneCount*SurfaceImageCount+(Shadows?SceneCount:0)+(Virtual?SceneCount:0)+(Local?SceneCount:0)},
                 new(){Kind=SamplerDescriptor,Count=SceneCount},
                 new(){Kind=StorageDescriptor,Count=SceneCount}
             };

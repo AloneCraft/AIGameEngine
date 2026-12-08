@@ -2,10 +2,12 @@ import { dotnet } from "./_framework/dotnet.js";
 
 const canvas = document.querySelector("canvas");
 const status = document.querySelector("output");
-const headerSize=29, drawStride=52, uniformFloats=64;
-const drawFlagsOffset=48, meshRevisionOffset=49, skinSourceOffset=50, baseColorTextureOffset=51;
+const headerSize=29, drawStride=55, uniformFloats=68;
+const drawFlagsOffset=48, meshRevisionOffset=49, skinSourceOffset=50, surfaceOffset=51, emissiveOffset=52;
 const castsShadow=1,hiddenFromCamera=2;
-const roughnessOffset=40, metallicOffset=44, materialUniformOffset=60;
+const roughnessOffset=40, metallicOffset=44, materialUniformOffset=60, emissiveUniformOffset=64;
+// 変形前の頂点 1 つの float の数（PortableScene.CreateSkinSource）。位置、法線、関節 8、重み 8、接線 4。
+const skinRestFloats=26;
 const virtualUniformFloats=92, shadowUniformBytes=128, virtualPageHeader=19;
 const skyViewWorkgroups=48;
 const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
@@ -99,13 +101,14 @@ async function preparePipelines() {
         {binding:4,visibility:GPUShaderStage.FRAGMENT,buffer:{type:"read-only-storage"}},
         {binding:5,visibility:GPUShaderStage.FRAGMENT,buffer:{type:"read-only-storage"}},
     ]});
-    const baseColorLayout=device.createBindGroupLayout({entries:[
+    const surfaceLayout=device.createBindGroupLayout({entries:[
         {binding:0,visibility:GPUShaderStage.VERTEX|GPUShaderStage.FRAGMENT,buffer:{type:"read-only-storage"}},
-        {binding:1,visibility:GPUShaderStage.FRAGMENT,texture:{sampleType:"float"}},
-        {binding:2,visibility:GPUShaderStage.FRAGMENT,sampler:{type:"filtering"}},
+        {binding:1,visibility:GPUShaderStage.VERTEX,buffer:{type:"read-only-storage"}},
+        ...[2,3,4,5].map(binding=>({binding,visibility:GPUShaderStage.FRAGMENT,texture:{sampleType:"float"}})),
+        {binding:6,visibility:GPUShaderStage.FRAGMENT,sampler:{type:"filtering"}},
     ]});
     const geometryTask = device.createRenderPipelineAsync({
-        layout:device.createPipelineLayout({bindGroupLayouts:[objectLayout,shadowReadLayout,occlusionLayout,baseColorLayout]}),
+        layout:device.createPipelineLayout({bindGroupLayouts:[objectLayout,shadowReadLayout,occlusionLayout,surfaceLayout]}),
         vertex:{module,entryPoint:"vertex",buffers:[{arrayStride:24,attributes:[
             {shaderLocation:0,format:"float32x3",offset:0},{shaderLocation:1,format:"float32x3",offset:12}]}]},
         fragment:{module,entryPoint:"fragment",targets:[{format:"rgba16float"}]},
@@ -140,13 +143,13 @@ async function preparePipelines() {
         [meterPipeline,adaptPipeline],[skyMultiplePipeline,skyBakePipeline],skinPipeline]=await Promise.all([
         geometryTask,receiverTask,shadowTask,clearTask,presentTask,skyTask,exposureTask,bakeTask,skinTask
     ]);
-    return {device,format,objectLayout,shadowReadLayout,shadowWriteLayout,occlusionLayout,baseColorLayout,
+    return {device,format,objectLayout,shadowReadLayout,shadowWriteLayout,occlusionLayout,surfaceLayout,
         geometry,receiverPipeline,shadowPipeline,clearTile,present,skyPipeline,meterPipeline,adaptPipeline,
         skyMultiplePipeline,skyBakePipeline,skinPipeline};
 }
 async function start() {
     const [gpu,api]=await Promise.all([preparePipelines(),initializeRuntime()]);
-    const {device,format,objectLayout,shadowReadLayout,shadowWriteLayout,occlusionLayout,baseColorLayout,
+    const {device,format,objectLayout,shadowReadLayout,shadowWriteLayout,occlusionLayout,surfaceLayout,
         geometry,receiverPipeline,shadowPipeline,clearTile,present,skyPipeline,meterPipeline,adaptPipeline,
         skyMultiplePipeline,skyBakePipeline,skinPipeline}=gpu;
     const surface=canvas.getContext("webgpu");
@@ -264,50 +267,83 @@ async function start() {
         view.end();
     }
     const meshes = new Map(), objects = [];
-    const baseColorTextures=new Map(), baseColorUvs=new Map(), baseColorGroups=new Map();
-    const baseColorSampler=device.createSampler({addressModeU:"repeat",addressModeV:"repeat",minFilter:"linear",magFilter:"linear"});
+    // 面の素材（scene.wgsl の @group(3)）。画像は番号と色空間の組で 1 度だけ作り、元のモデルと切断した破片の描画で共有する。
+    const surfaceTextures=new Map(), surfaceUvs=new Map(), surfaceTangents=new Map(), surfaceGroups=new Map(), surfaceViewSets=new Map();
+    const surfaceSampler=device.createSampler({addressModeU:"repeat",addressModeV:"repeat",minFilter:"linear",magFilter:"linear"});
+    // 画像を持たない描画の空の配列。scene.wgsl は UV の配列の長さが 1 以下なら素材を引かない。
     const emptyUvs=device.createBuffer({size:8,usage:GPUBufferUsage.STORAGE});
-    function uploadBaseColor(width,height,pixels){
-        const resource=device.createTexture({size:[width,height],format:"rgba8unorm-srgb",
+    const emptyTangents=device.createBuffer({size:16,usage:GPUBufferUsage.STORAGE});
+    function uploadTexture(width,height,pixels,srgb){
+        // 基本色と発光は sRGB として読み、標本を線形の値にする。法線と metallic・粗さはそのままの値として読む。
+        const resource=device.createTexture({size:[width,height],format:srgb?"rgba8unorm-srgb":"rgba8unorm",
             usage:GPUTextureUsage.TEXTURE_BINDING|GPUTextureUsage.COPY_DST});
         device.queue.writeTexture({texture:resource},pixels,{bytesPerRow:width*4},[width,height]);
         return {resource,view:resource.createView()};
     }
-    function createBaseColorGroup(uvBuffer,view){
-        return device.createBindGroup({layout:baseColorLayout,entries:[
-            {binding:0,resource:{buffer:uvBuffer}},{binding:1,resource:view},{binding:2,resource:baseColorSampler},
+    function createSurfaceGroup(uvBuffer,tangentBuffer,views){
+        return device.createBindGroup({layout:surfaceLayout,entries:[
+            {binding:0,resource:{buffer:uvBuffer}},{binding:1,resource:{buffer:tangentBuffer}},
+            ...views.map((view,index)=>({binding:2+index,resource:view})),{binding:6,resource:surfaceSampler},
         ]});
     }
-    const whiteBaseColor=uploadBaseColor(1,1,new Uint8Array([255,255,255,255]));
-    const untexturedGroup=createBaseColorGroup(emptyUvs,whiteBaseColor.view);
-    function baseColorGroup(meshId,textureId){
-        if(!textureId)return untexturedGroup;
-        const key=meshId+":"+textureId;
-        let group=baseColorGroups.get(key);
-        if(group)return group;
-        let uvBuffer=baseColorUvs.get(meshId);
-        if(!uvBuffer){
-            const uvs=api.MeshBaseColorUvs(meshId);
-            if(!uvs.byteLength)throw Error("The textured mesh has no WebGPU texture coordinates.");
-            uvBuffer=device.createBuffer({size:uvs.byteLength,usage:GPUBufferUsage.STORAGE|GPUBufferUsage.COPY_DST});
-            device.queue.writeBuffer(uvBuffer,0,uvs);
-            baseColorUvs.set(meshId,uvBuffer);
+    const whiteTexture=uploadTexture(1,1,new Uint8Array([255,255,255,255]),false);
+    const untexturedGroup=createSurfaceGroup(emptyUvs,emptyTangents,Array(4).fill(whiteTexture.view));
+    function surfaceBuffer(cache,meshId,read,label){
+        let buffer=cache.get(meshId);
+        if(buffer)return buffer;
+        const bytes=read(meshId);
+        if(!bytes.byteLength)throw Error(`The textured mesh has no WebGPU ${label}.`);
+        buffer=device.createBuffer({size:bytes.byteLength,usage:GPUBufferUsage.STORAGE|GPUBufferUsage.COPY_DST});
+        device.queue.writeBuffer(buffer,0,bytes);
+        cache.set(meshId,buffer);
+        return buffer;
+    }
+    function surfaceTexture(id,srgb){
+        const key=id+(srgb?":srgb":":linear");
+        let texture=surfaceTextures.get(key);
+        if(texture)return texture.view;
+        const bytes=api.SurfaceTexture(id,device.limits.maxTextureDimension2D);
+        if(bytes.byteLength<12)throw Error("The WebGPU surface texture is missing.");
+        const header=new DataView(bytes.buffer,bytes.byteOffset,8);
+        const width=header.getUint32(0,true),height=header.getUint32(4,true);
+        if(!width||!height||width*height*4!==bytes.byteLength-8||
+            Math.max(width,height)>device.limits.maxTextureDimension2D){
+            throw Error("Invalid or unsupported WebGPU surface texture dimensions.");
         }
-        let texture=baseColorTextures.get(textureId);
-        if(!texture){
-            const bytes=api.BaseColorTexture(textureId,device.limits.maxTextureDimension2D);
-            if(bytes.byteLength<12)throw Error("The WebGPU base color texture is missing.");
-            const header=new DataView(bytes.buffer,bytes.byteOffset,8);
-            const width=header.getUint32(0,true),height=header.getUint32(4,true);
-            if(!width||!height||width*height*4!==bytes.byteLength-8||
-                Math.max(width,height)>device.limits.maxTextureDimension2D){
-                throw Error("Invalid or unsupported WebGPU base color texture dimensions.");
+        texture=uploadTexture(width,height,bytes.subarray(8),srgb);
+        surfaceTextures.set(key,texture);
+        return texture.view;
+    }
+    function surfaceViews(surface){
+        let views=surfaceViewSets.get(surface);
+        if(views)return views;
+        const bytes=api.SurfaceTextures(surface);
+        if(bytes.byteLength!==16)throw Error("The WebGPU surface material is missing.");
+        const ids=new Int32Array(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+16));
+        // 並びは基本色、法線、metallic と粗さ、発光。
+        views=[surfaceTexture(ids[0],true),surfaceTexture(ids[1],false),surfaceTexture(ids[2],false),surfaceTexture(ids[3],true)];
+        surfaceViewSets.set(surface,views);
+        return views;
+    }
+    function surfaceGroup(meshId,surface,sourceId,mesh){
+        if(!surface)return untexturedGroup;
+        if(sourceId>=0){
+            // スキニングする描画は、個体ごとの変形後の接線を使う。UV は元のメッシュの番号で引く。
+            mesh.surfaceGroups??=new Map();
+            let group=mesh.surfaceGroups.get(surface);
+            if(!group){
+                group=createSurfaceGroup(surfaceBuffer(surfaceUvs,sourceId,id=>api.MeshSurfaceUvs(id),"texture coordinates"),
+                    mesh.tangents,surfaceViews(surface));
+                mesh.surfaceGroups.set(surface,group);
             }
-            texture=uploadBaseColor(width,height,bytes.subarray(8));
-            baseColorTextures.set(textureId,texture);
+            return group;
         }
-        group=createBaseColorGroup(uvBuffer,texture.view);
-        baseColorGroups.set(key,group);
+        const key=meshId+":"+surface;
+        let group=surfaceGroups.get(key);
+        if(group)return group;
+        group=createSurfaceGroup(surfaceBuffer(surfaceUvs,meshId,id=>api.MeshSurfaceUvs(id),"texture coordinates"),
+            surfaceBuffer(surfaceTangents,meshId,id=>api.MeshSurfaceTangents(id),"tangents"),surfaceViews(surface));
+        surfaceGroups.set(key,group);
         return group;
     }
     const skinSources=new Map();
@@ -316,7 +352,7 @@ async function start() {
         let source=skinSources.get(sourceId);
         if(!source){
             const data=api.SkinVertices(sourceId);
-            const count=data.byteLength/(22*4);
+            const count=data.byteLength/(skinRestFloats*4);
             if(!Number.isInteger(count)||count===0)throw Error("Invalid WebGPU skin vertex data.");
             const buffer=device.createBuffer({label:"aige-skin-source",size:data.byteLength,
                 usage:GPUBufferUsage.STORAGE|GPUBufferUsage.COPY_DST});
@@ -326,17 +362,20 @@ async function start() {
         }
         const buffer=device.createBuffer({label:"aige-skin-deformed",size:source.count*24,
             usage:GPUBufferUsage.STORAGE|GPUBufferUsage.VERTEX});
+        const tangents=device.createBuffer({label:"aige-skin-tangents",size:source.count*16,usage:GPUBufferUsage.STORAGE});
         const palette=device.createBuffer({label:"aige-skin-palette",size:paletteBytes,
             usage:GPUBufferUsage.STORAGE|GPUBufferUsage.COPY_DST});
         const group=device.createBindGroup({layout:skinLayout,entries:[
             {binding:0,resource:{buffer:source.buffer}},
             {binding:1,resource:{buffer:palette}},
             {binding:2,resource:{buffer}},
+            {binding:3,resource:{buffer:tangents}},
         ]});
-        return {buffer,palette,group,count:source.count,sourceId};
+        return {buffer,tangents,palette,group,count:source.count,sourceId};
     }
     function releaseMesh(mesh){
         mesh?.buffer.destroy();
+        mesh?.tangents?.destroy();
         mesh?.palette?.destroy();
     }
     const objectUniforms=new Float32Array(uniformFloats);
@@ -480,11 +519,12 @@ async function start() {
         soundBuffers.clear();
         for(const mesh of meshes.values()){releaseMesh(mesh);}
         meshes.clear();
-        for(const buffer of baseColorUvs.values()){buffer.destroy();}
-        baseColorUvs.clear();
-        for(const texture of baseColorTextures.values()){texture.resource.destroy();}
-        baseColorTextures.clear();baseColorGroups.clear();
-        emptyUvs.destroy();whiteBaseColor.resource.destroy();
+        for(const buffer of surfaceUvs.values()){buffer.destroy();}
+        for(const buffer of surfaceTangents.values()){buffer.destroy();}
+        surfaceUvs.clear();surfaceTangents.clear();
+        for(const texture of surfaceTextures.values()){texture.resource.destroy();}
+        surfaceTextures.clear();surfaceGroups.clear();surfaceViewSets.clear();
+        emptyUvs.destroy();emptyTangents.destroy();whiteTexture.resource.destroy();
         for(const skin of skinSources.values()){skin.buffer.destroy();}
         skinSources.clear();
         audio?.close().catch(error=>console.warn("CGE-AUDIO-DEVICE-ERROR",error));
@@ -702,6 +742,7 @@ async function start() {
                 objectUniforms.set(frame.subarray(3,10),52);
                 objectUniforms[materialUniformOffset]=frame[i+roughnessOffset];
                 objectUniforms[materialUniformOffset+1]=frame[i+metallicOffset];
+                objectUniforms.set(frame.subarray(i+emissiveOffset,i+emissiveOffset+3),emissiveUniformOffset);
                 const object=objects[instance];
                 let dirty=!object.initialized;
                 for(let word=0;!dirty&&word<uniformFloats;word++){
@@ -774,12 +815,12 @@ async function start() {
             pass.setPipeline(geometry);
             pass.setBindGroup(1,shadowRead);
             pass.setBindGroup(2,occlusionGroup);
-            let previousBaseColor;
+            let previousSurface;
             for(let i=headerSize,instance=0;i<frame.length;i+=drawStride,instance++){
                 if(frame[i+drawFlagsOffset]&hiddenFromCamera) continue;
                 const id=frame[i],mesh=meshes.get(id);
-                const baseColor=baseColorGroup(id,frame[i+baseColorTextureOffset]);
-                if(baseColor!==previousBaseColor){pass.setBindGroup(3,baseColor);previousBaseColor=baseColor;}
+                const surface=surfaceGroup(id,frame[i+surfaceOffset],frame[i+skinSourceOffset]-1,mesh);
+                if(surface!==previousSurface){pass.setBindGroup(3,surface);previousSurface=surface;}
                 pass.setBindGroup(0,objects[instance].group);
                 pass.setVertexBuffer(0,mesh.buffer);
                 pass.draw(mesh.count);

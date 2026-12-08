@@ -53,7 +53,7 @@ internal sealed partial class PortableScene {
         if(!this.SkinModels.TryGetValue(PathName,out var Model)){
             var Meshes=new List<StageMeshCreateInfo>();
             var Materials=new List<StageMaterialCreateInfo>();
-            var (Placements,_)=StageModelAssets.AppendSkeletal(SkeletalAssetCache.Asset(PathName),Meshes,Materials,Portable:true);
+            var (Placements,_)=StageModelAssets.AppendSkeletal(SkeletalAssetCache.Asset(PathName),Meshes,Materials,Portable:true,PortableTextures:true);
             var MeshSlots=Meshes.Select(Mesh=>{
                 var Slot=this.Store(Mesh.Positions,Mesh.Normals,Mesh.Indices);
                 if(Mesh.Skin is { } Skin){this.SkinSources.Add(Slot,CreateSkinSource(Mesh,Skin));}
@@ -61,8 +61,11 @@ internal sealed partial class PortableScene {
             }).ToArray();
             var Parts=Placements.Select(Placement=>{
                 var Material=Materials[Placement.MaterialIndex];
-                return new Part(MeshSlots[Placement.MeshIndex],Placement.LocalTransform,Material.BaseColorFactor,
-                    Material.WorldGrid??default,Material.RoughnessFactor,Material.MetallicFactor);
+                var Slot=MeshSlots[Placement.MeshIndex];
+                // 素材の UV と接線は元のメッシュの番号で登録する。描画では各個体の変形後の接線を使う（game.js）。
+                return new Part(Slot,Placement.LocalTransform,Material.BaseColorFactor,
+                    Material.WorldGrid??default,Material.RoughnessFactor,Material.MetallicFactor){
+                    Surface=this.RegisterSurface(Slot,Meshes[Placement.MeshIndex],Material)};
             }).ToArray();
             this.SkinModels.Add(PathName,Model=new(Parts));
         }
@@ -95,8 +98,11 @@ internal sealed partial class PortableScene {
         return Instance;
     }
 
+    /// <summary>
+    /// 変形前の頂点（skinning.wgsl の rest）。位置 3、法線 3、関節 8、重み 8、接線 4 の 26 個の float を三角形ごとに展開した順で並べる。
+    /// </summary>
     private static SkinSource CreateSkinSource(StageMeshCreateInfo Mesh,StageSkinCreateInfo Skin){
-        const int Influences=8,Stride=6+2*Influences;
+        const int Influences=8,TangentOffset=6+2*Influences,Stride=TangentOffset+4;
         var Data=new float[checked(Mesh.Indices.Count*Stride)];
         var Min=new Vector3[Skin.JointCount+1];
         var Max=new Vector3[Min.Length];
@@ -107,6 +113,8 @@ internal sealed partial class PortableScene {
             var P=Mesh.Positions[(int)Index];var N=Mesh.Normals[(int)Index];
             Data[Offset]=P.X;Data[Offset+1]=P.Y;Data[Offset+2]=P.Z;
             Data[Offset+3]=N.X;Data[Offset+4]=N.Y;Data[Offset+5]=N.Z;
+            var T=PortableSurface.Tangent(Mesh,(int)Index);
+            Data[Offset+TangentOffset]=T.X;Data[Offset+TangentOffset+1]=T.Y;Data[Offset+TangentOffset+2]=T.Z;Data[Offset+TangentOffset+3]=T.W;
             float Total=0;
             for(int I=0;I<Influences;I++){
                 int Joint=Skin.JointIndices[(int)Index*Influences+I];

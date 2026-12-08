@@ -119,7 +119,7 @@ internal sealed class StageSceneDataBuilder{
             Templates,PrimitiveMeshIndices,PrimitiveMaterialIndex);
     }
     internal static AssetTemplate LoadAsset(string FullPath,List<StageMeshCreateInfo>Meshes,List<StageMaterialCreateInfo>Materials,
-        bool Portable=false,bool PortableBaseColor=false){
+        bool Portable=false,bool PortableTextures=false){
         if(Portable&&SkeletalAssetCache.UseLoadedAsset(FullPath,CreateTemplate)is{}Cached){return Cached;}
         var Root=ContentRoot.Directory;
         var SourceUri=Path.GetRelativePath(Root,FullPath).Replace('\\','/');
@@ -142,7 +142,7 @@ internal sealed class StageSceneDataBuilder{
             }else{
                 Fields=LoadDistanceFields(FullPath,Model);
             }
-            var Placements=StageModelAssets.AppendStatic(Model,Meshes,Materials,Fields,Portable,PortableBaseColor);
+            var Placements=StageModelAssets.AppendStatic(Model,Meshes,Materials,Fields,Portable,PortableTextures);
             if(Placements.Length==0){
                 throw new InvalidOperationException($"StaticMesh '{FullPath}' に描画可能なノードがありません。");
             }

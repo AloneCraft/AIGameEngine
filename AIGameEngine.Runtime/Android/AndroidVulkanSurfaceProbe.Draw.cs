@@ -25,9 +25,9 @@ internal sealed partial class AndroidVulkanSurfaceProbe {
             using var Target=CreateFramebuffer(Device,Scene.RenderPass,Size.Width,Size.Height,[Hdr.View,Depth.View]);
             var Vertices=MemoryMarshal.AsBytes(Data.Vertices.AsSpan());
             var Indices=MemoryMarshal.AsBytes(Data.Indices.AsSpan());
-            var Uvs=MemoryMarshal.AsBytes(Data.Uvs.AsSpan());
-            using var UvBuffer=CreateBuffer(Physical,Device,(ulong)Uvs.Length,128);
-            UvBuffer.Write(Uvs);
+            var Surface=MemoryMarshal.AsBytes(Data.SurfaceVertices.AsSpan());
+            using var SurfaceBuffer=CreateBuffer(Physical,Device,(ulong)Surface.Length,128);
+            SurfaceBuffer.Write(Surface);
             using var VertexBuffer=CreateBuffer(Physical,Device,(ulong)Vertices.Length,128);
             using var IndexBuffer=CreateBuffer(Physical,Device,(ulong)Indices.Length,64);
             VertexBuffer.Write(Vertices);
@@ -40,12 +40,11 @@ internal sealed partial class AndroidVulkanSurfaceProbe {
             }
             using var UniformBuffer=CreateBuffer(Physical,Device,(ulong)UniformBytes.Length,16);
             UniformBuffer.Write(UniformBytes);
-            using var BaseColors=new BaseColorImages(Physical,Device);
+            using var SurfaceImages=new SurfaceImages(Physical,Device);
             using var Descriptors=CreateDrawDescriptors(Device,Scene.Resources,Display.Resources,UniformBuffer.Handle,
                 (uint)UniformSize,Data.Draws.Length,Hdr.View);
             for(int I=0;I<Data.Draws.Length;I++){
-                ulong View=BaseColors.View(Data.BaseColors[I]?.Texture??RenderMaterialDefaults.White);
-                Descriptors.BindBaseColor(I,View,BaseColors.Sampler);
+                Descriptors.BindSurface(I,SurfaceImages.Views(Data.Surfaces[I]),SurfaceImages.Sampler);
             }
             int Pixels=checked((int)(Size.Width*Size.Height));
             int HdrBytes=checked(Pixels*8),DepthBytes=checked(Pixels*2);
@@ -58,9 +57,9 @@ internal sealed partial class AndroidVulkanSurfaceProbe {
                     Windows[I].Target=CreateFramebuffer(Device,Display.RenderPass,Size.Width,Size.Height,[Windows[I].View.Handle]);
                 }
                 uint Index=PresentImage(Device,Family,Swapchain,Images,(Command,ImageIndex,_)=>{
-                    BaseColors.RecordUploads(Command);
+                    SurfaceImages.RecordUploads(Command);
                     RecordDraws(Command,Size,Scene,Target.Handle,Display,Windows[ImageIndex].Target.Handle,
-                        VertexBuffer.Handle,UvBuffer.Handle,IndexBuffer.Handle,Data.Draws,Descriptors.Sets,SceneBackground(Frame));
+                        VertexBuffer.Handle,SurfaceBuffer.Handle,IndexBuffer.Handle,Data.Draws,Descriptors.Sets,SceneBackground(Frame));
                     RecordReadback(Command,Size,Hdr.Image,Depth.Image,HdrReadback.Handle,DepthReadback.Handle);
                 });
                 ReportReadback(Data,HdrReadback.Read(HdrBytes),DepthReadback.Read(DepthBytes));
@@ -71,13 +70,13 @@ internal sealed partial class AndroidVulkanSurfaceProbe {
         }
 
         private static void RecordDraws(nint Command,Extent2 Size,GraphicsPass Scene,ulong SceneTarget,
-            GraphicsPass Display,ulong DisplayTarget,ulong Vertices,ulong Uvs,ulong Indices,DrawRange[] Draws,ulong[] Descriptors,
+            GraphicsPass Display,ulong DisplayTarget,ulong Vertices,ulong Surface,ulong Indices,DrawRange[] Draws,ulong[] Descriptors,
             ClearColor Background){
             ClearColor* Clear=stackalloc ClearColor[2]{Background,new(){Red=1}};
             BeginDrawPass(Command,Size,Scene,SceneTarget,Clear,2);
             ulong Offset=0;
             vkCmdBindVertexBuffers(Command,0,1,&Vertices,&Offset);
-            vkCmdBindVertexBuffers(Command,1,1,&Uvs,&Offset);
+            vkCmdBindVertexBuffers(Command,1,1,&Surface,&Offset);
             vkCmdBindIndexBuffer(Command,Indices,0,1);
             for(int I=0;I<Draws.Length;I++){
                 ulong Set=Descriptors[I];

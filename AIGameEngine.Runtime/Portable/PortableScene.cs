@@ -23,16 +23,31 @@ internal sealed record PortableDraw(int Mesh,Matrix4x4 Pose,Vector4 Color,Matrix
     internal AndroidSkinMesh.Pose? SkinPose { get;init; }
     internal PortableProceduralMesh? Procedural { get;init; }
 #if CGE_ANDROID_VULKAN_SHADERS
-    internal AndroidBaseColor? BaseColor { get;init; }
+    internal AndroidSurface? Surface { get;init; }
 #endif
 #elif CGE_PLATFORM_BROWSER
-    internal int BaseColorTexture { get;init; }
+    /// <summary>面の素材の番号（<see cref="PortableScene.RegisterSurface"/>）。0 は画像も発光もない素材。</summary>
+    internal int Surface { get;init; }
 #endif
 }
 #if CGE_PLATFORM_ANDROID
 internal sealed record PortableProceduralMesh(AndroidIndexedMesh Geometry,PortableReceiverMesh Receiver);
 #if CGE_ANDROID_VULKAN_SHADERS
-internal sealed record AndroidBaseColor(IReadOnlyList<Vector2> Uvs,RenderTextureResource Texture);
+/// <summary>Android Vulkan の面の素材。メッシュの頂点ごとの UV と接線（元の頂点の並び）と、素材の画像の組。</summary>
+internal sealed record AndroidSurface(IReadOnlyList<Vector2> Uvs,IReadOnlyList<Vector4> Tangents,PortableSurface Material){
+    internal static AndroidSurface? Create(in StageMeshCreateInfo Mesh,in StageMaterialCreateInfo Material){
+        if(PortableSurface.From(Material) is not { } Surface){return null;}
+        IReadOnlyList<Vector4> Tangents;
+        if(Mesh.Tangents.Count==Mesh.Positions.Count){
+            Tangents=Mesh.Tangents;
+        }else{
+            var Generated=new Vector4[Mesh.Positions.Count];
+            for(int Vertex=0;Vertex<Generated.Length;Vertex++){Generated[Vertex]=PortableSurface.Tangent(Mesh,Vertex);}
+            Tangents=Generated;
+        }
+        return new(Mesh.Uvs,Tangents,Surface);
+    }
+}
 #endif
 #endif
 internal readonly record struct PortableIndirectInput(GlobalIlluminationSettings Volume,Matrix4x4 EyeToWorld,Vector3 Toward,Vector3 Radiance);
@@ -53,13 +68,15 @@ internal sealed record PortableFrame(PortableScene Scene,PortableDraw[]Draws,Cam
     internal SkyAtmosphereSettings?Atmosphere{get;init;}
     internal VolumetricCloudSettings?Clouds{get;init;}
     internal Vector3 AtmosphereSun{get;init;}
+    /// <summary>発光の輝度（nit）を、この画面の光の単位（露出を含む）へ換算する係数（<c>PortableSurface.EmissiveScale</c>）。</summary>
+    internal float EmissiveScale{get;init;}
 }
 internal sealed partial class PortableScene{
     private sealed record Part(int Mesh,Matrix4x4 Local,Vector4 Color,StageWorldGrid Grid=default,float Roughness=1f,float Metallic=0f,uint Revision=0){
 #if CGE_PLATFORM_BROWSER
-        internal int BaseColorTexture { get;init; }
+        internal int Surface { get;init; }
 #elif CGE_ANDROID_VULKAN_SHADERS
-        internal AndroidBaseColor? BaseColor { get;init; }
+        internal AndroidSurface? Surface { get;init; }
 #endif
     }
     private readonly Dictionary<PrimitiveType,Part[]>Primitives=[];
@@ -265,7 +282,7 @@ internal sealed partial class PortableScene{
             var Meshes=new List<StageMeshCreateInfo>();var Materials=new List<StageMaterialCreateInfo>();
             var Model=StageSceneDataBuilder.LoadAsset(ContentRoot.Resolve(PathName),Meshes,Materials,Portable:true
 #if CGE_PLATFORM_BROWSER || CGE_ANDROID_VULKAN_SHADERS
-                ,PortableBaseColor:true
+                ,PortableTextures:true
 #endif
             );
             var Ids=Meshes.Select(M=>this.Store(M.Positions,M.Normals,M.Indices)).ToArray();
@@ -278,15 +295,12 @@ internal sealed partial class PortableScene{
     private Part CreateModelPart(in StageMeshCreateInfo Mesh,in StageMaterialCreateInfo Material,Matrix4x4 Local,int Id){
         var Part=new Part(Id,Local,Material.BaseColorFactor,Material.WorldGrid??default,Material.RoughnessFactor,Material.MetallicFactor);
 #if CGE_PLATFORM_BROWSER
-        if(Material.BaseColorTexture is { } Texture){
-            return Part with{BaseColorTexture=this.RegisterBaseColor(Id,Mesh,Texture)};
-        }
+        return Part with{Surface=this.RegisterSurface(Id,Mesh,Material)};
 #elif CGE_ANDROID_VULKAN_SHADERS
-        if(Material.BaseColorTexture is { } Texture&&!ReferenceEquals(Texture,RenderMaterialDefaults.White)){
-            return Part with{BaseColor=new(Mesh.Uvs,Texture)};
-        }
-#endif
+        return Part with{Surface=AndroidSurface.Create(Mesh,Material)};
+#else
         return Part;
+#endif
     }
     private void Add(Entity Entity,EngineHost Host,Part[]Parts){
         if(RuntimeWorldTransform.TryGetCameraRelativeMatrix(Entity,Host.World,Host,out var Relative,out _)!=FixedTransformStatus.Success){return;}
@@ -323,14 +337,14 @@ internal sealed partial class PortableScene{
                 P.Roughness,P.Metallic,SkinPose?.MeshRevision??P.Revision){
                 SkinPose=SkinPose,Procedural=P.Revision==0?null:this.ProceduralMeshes[P.Mesh]
 #if CGE_ANDROID_VULKAN_SHADERS
-                ,BaseColor=P.BaseColor
+                ,Surface=P.Surface
 #endif
             });
 #else
             this.Draws.Add(new(P.Mesh,Pose*this.View*FirstPerson,P.Color,GridPose,Grid,CastsShadow,VisibleToCamera,P.Roughness,P.Metallic
 #if CGE_PLATFORM_BROWSER
                 ,P.Revision!=0?P.Revision:this.SkinnedMeshRevisions.GetValueOrDefault(P.Mesh)
-            ){BaseColorTexture=P.BaseColorTexture});
+            ){Surface=P.Surface});
 #else
             ));
 #endif
@@ -457,6 +471,9 @@ internal sealed partial class PortableScene{
                 Atmosphere=PhysicalAtmosphere,
                 Clouds=雲,
                 AtmosphereSun=大気の太陽,
+#if CGE_PLATFORM_BROWSER || CGE_ANDROID_VULKAN_SHADERS
+                EmissiveScale=PortableSurface.EmissiveScale(Filmic&&this.DirectionalLight is not null,this.DirectionalLight?.Illuminance.Lux)*Exposure,
+#endif
             };
 #if CGE_PLATFORM_ANDROID
         this.RetireAndroidSkins();

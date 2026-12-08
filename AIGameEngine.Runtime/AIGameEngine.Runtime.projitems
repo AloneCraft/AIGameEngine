@@ -149,7 +149,7 @@
     <Compile Include="$(MSBuildThisFileDirectory)Android/AndroidIndexedMesh.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Android/AndroidSkinMesh.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Android/AndroidViewCull.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)Android/AndroidVulkanSurfaceProbe.BaseColor.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Android/AndroidVulkanSurfaceProbe.Surface.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Android/AndroidVulkanSurfaceProbe.Descriptors.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Android/AndroidVulkanSurfaceProbe.Draw.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Android/AndroidVulkanSurfaceProbe.FrameData.cs" />
@@ -174,7 +174,8 @@
     <Compile Include="$(MSBuildThisFileDirectory)Portable/PortableProbeInstanceTree.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Portable/PortableReceiverMesh.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Portable/PortableScene.AndroidSkinning.cs" />
-    <Compile Include="$(MSBuildThisFileDirectory)Portable/PortableScene.BrowserBaseColor.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Portable/PortableScene.BrowserSurface.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Portable/PortableSurface.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Portable/PortableScene.BrowserSkinning.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Portable/PortableScene.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Portable/PortableShadowReceivers.cs" />

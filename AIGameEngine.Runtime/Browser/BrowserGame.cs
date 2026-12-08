@@ -63,7 +63,7 @@ public static partial class BrowserGame{
         var Frame=Primary?.Advance(Microseconds);
         if(Frame==null){return[];}
         const int HeaderSize=29;
-        const int DrawStride=52;
+        const int DrawStride=55;
         var Data=new float[HeaderSize+DrawStride*Frame.Draws.Length];
         Data[0]=Frame.Camera.FovYRadians;Data[1]=Frame.Camera.NearZ;Data[2]=Frame.Camera.FarZ;
         Data[3]=Frame.TowardLight.X;Data[4]=Frame.TowardLight.Y;Data[5]=Frame.TowardLight.Z;
@@ -108,7 +108,10 @@ public static partial class BrowserGame{
             Data[I++]=影と表示の印;
             Data[I++]=BitConverter.UInt32BitsToSingle(Draw.MeshRevision);
             Data[I++]=Frame.Scene.SkinSourceIndex(Draw.Mesh)+1;
-            Data[I++]=Draw.BaseColorTexture;
+            Data[I++]=Draw.Surface;
+            // 発光はこの画面の光の単位に換算した放射輝度で渡す（game.js が素材の定数へ写す）。
+            var Emission=Frame.Scene.SurfaceEmissiveNits(Draw.Surface)*Frame.EmissiveScale;
+            Data[I++]=Emission.X;Data[I++]=Emission.Y;Data[I++]=Emission.Z;
         }
         return MemoryMarshal.AsBytes(Data.AsSpan()).ToArray();
     }
@@ -215,9 +218,14 @@ public static partial class BrowserGame{
     [JSExport]
     public static byte[]Mesh(int Index)=>Primary?.Mesh(Index)??[];
     [JSExport]
-    public static byte[]MeshBaseColorUvs(int Index)=>Primary?.MeshBaseColorUvs(Index)??[];
+    public static byte[]MeshSurfaceUvs(int Index)=>Primary?.MeshSurfaceUvs(Index)??[];
     [JSExport]
-    public static byte[]BaseColorTexture(int Id,int MaximumDimension)=>Primary?.BaseColorTexture(Id,MaximumDimension)??[];
+    public static byte[]MeshSurfaceTangents(int Index)=>Primary?.MeshSurfaceTangents(Index)??[];
+    /// <summary>面の素材の 4 枚の画像の番号（基本色、法線、metallic と粗さ、発光）を int32 で返す。</summary>
+    [JSExport]
+    public static byte[]SurfaceTextures(int Surface)=>Primary?.SurfaceTextures(Surface)??[];
+    [JSExport]
+    public static byte[]SurfaceTexture(int Id,int MaximumDimension)=>Primary?.SurfaceTexture(Id,MaximumDimension)??[];
     [JSExport]
     public static byte[]SkinVertices(int Source)=>Primary?.SkinVertices(Source)??[];
     [JSExport]
@@ -327,8 +335,10 @@ internal sealed class BrowserGameSession:IDisposable{
         return this.Host.PortableScene.Latest;
     }
     internal byte[]Mesh(int Index)=>MemoryMarshal.AsBytes(this.Host.PortableScene.Mesh(Index).AsSpan()).ToArray();
-    internal byte[]MeshBaseColorUvs(int Index)=>this.Host.PortableScene.MeshBaseColorUvs(Index);
-    internal byte[]BaseColorTexture(int Id,int MaximumDimension)=>this.Host.PortableScene.BaseColorTextureBytes(Id,MaximumDimension);
+    internal byte[]MeshSurfaceUvs(int Index)=>this.Host.PortableScene.MeshSurfaceUvs(Index);
+    internal byte[]MeshSurfaceTangents(int Index)=>this.Host.PortableScene.MeshSurfaceTangents(Index);
+    internal byte[]SurfaceTextures(int Surface)=>MemoryMarshal.AsBytes(this.Host.PortableScene.SurfaceTextureIdsOf(Surface).AsSpan()).ToArray();
+    internal byte[]SurfaceTexture(int Id,int MaximumDimension)=>this.Host.PortableScene.SurfaceTextureBytes(Id,MaximumDimension);
     internal byte[]SkinVertices(int Source)=>this.Host.PortableScene.SkinVertices(Source);
     internal byte[]SkinPose(int Mesh)=>this.Host.PortableScene.SkinPose(Mesh);
     internal byte[]IndirectLight()=>MemoryMarshal.AsBytes(this.Host.PortableScene.IndirectLightPacket).ToArray();
