@@ -34,6 +34,9 @@
     <_CgeWindowsDefault>false</_CgeWindowsDefault>
     <_CgeWindowsDefault Condition="'$(CgePlatform)' == 'Windows' and '$(DesignTimeBuild)' != 'true'">true</_CgeWindowsDefault>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <!-- A Windows publish (dotnet publish) is one self-contained executable by default; CgeSingleFilePublish=false keeps the folder layout. -->
+    <CgeSingleFilePublish Condition="'$(CgeSingleFilePublish)' == '' and '$(CgePlatform)' == 'Windows' and '$(_IsPublishing)' == 'true'">true</CgeSingleFilePublish>
+    <SelfContained Condition="'$(SelfContained)' == '' and '$(CgeSingleFilePublish)' == 'true'">true</SelfContained>
     <SelfContained Condition="'$(SelfContained)' == '' and '$(CgePlatform)' == 'Windows'">false</SelfContained>
     <IsPackable>false</IsPackable>
     <EmitCompilerGeneratedFiles>true</EmitCompilerGeneratedFiles>
@@ -67,6 +70,18 @@
 
   <PropertyGroup Condition="'$(CgePlatform)' == 'Windows'">
     <RuntimeIdentifier Condition="'$(RuntimeIdentifier)' == ''">win-x64</RuntimeIdentifier>
+  </PropertyGroup>
+  <!-- The single-file publish carries the runtime, the engine and every published data file (models, shaders, fonts, assets) inside
+       the executable. The engine reads data from AppContext.BaseDirectory, which is the extraction folder of a bundled file. The game's
+       symbols are embedded and the engine's symbol files are left out, so the publish folder holds the executable alone. -->
+  <PropertyGroup Condition="'$(CgeSingleFilePublish)' == 'true'">
+    <PublishSingleFile>true</PublishSingleFile>
+    <IncludeAllContentForSelfExtract>true</IncludeAllContentForSelfExtract>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <DebugType>embedded</DebugType>
+    <AllowedReferenceRelatedFileExtensions>.xml</AllowedReferenceRelatedFileExtensions>
+    <PublishDocumentationFiles>false</PublishDocumentationFiles>
+    <PublishReferencesDocumentationFiles>false</PublishReferencesDocumentationFiles>
   </PropertyGroup>
 
   <!-- ADR-0101 stage 1: on Android the game's systems run without the Windows backend (no D3D12, XAudio2 or Win32 window).

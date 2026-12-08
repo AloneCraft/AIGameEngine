@@ -18,6 +18,8 @@ Edge の試験で、ブラウザー版 Studio の「WebGPU で実行」から同
 
 [連続発行と保存の試験結果](../../../.artifacts/verification/studio-rebuild-save/result.json)・[再ビルド後のタイトル画面](../../../.artifacts/verification/studio-rebuild-save/restored-after-rebuild-35.png)
 
+Windows 向けの発行は、実行環境とデータを入れた exe 1つになります。使い方と確認結果は [Windows の1ファイルの発行](Windowsの1ファイルの発行/Windowsの1ファイルの発行.md) にまとめました。
+
 ## 検証手順
 
 - Android は Release の CgeBuildAndroidVulkan ターゲットで署名付き APK を作成します。端末で起動し、タップで取得・HUD・効果音を確認し、アプリの再起動で得点を確認します。検証後は検証アプリを削除します。

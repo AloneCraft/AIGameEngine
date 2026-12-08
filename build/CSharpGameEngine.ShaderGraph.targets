@@ -80,8 +80,9 @@
     <WriteLinesToFile File="$(CgeShaderGraphIntermediateDirectory)publish-sources.txt" Lines="@(_CgeShaderArtifact->'%(FullPath)')" Overwrite="true" WriteOnlyWhenDifferent="true" Encoding="UTF-8" />
     <Exec Command="&quot;$(CgeShaderGraphCliExe)&quot; shader-graph publish-batch &quot;$(CgeShaderGraphIntermediateDirectory)publish-sources.txt&quot; &quot;$(TargetDir)Shaders&quot;" />
   </Target>
+  <!-- AfterTargets the list, not ComputeFilesToPublish: a single-file publish bundles the list before ComputeFilesToPublish runs. -->
   <Target Name="CollectCgeShaderArtifactsForPublish"
-          AfterTargets="ComputeFilesToPublish"
+          AfterTargets="ComputeResolvedFilesToPublishList"
           DependsOnTargets="CompileCgeShaderGraphs;CompileCgeComputeShaders"
           Condition="'@(CgeShaderGraph)' != '' or '@(CgeComputeShader)' != ''">
     <ItemGroup>

@@ -60,7 +60,9 @@
     </ItemGroup>
   </Target>
   <!-- PortableScene loads Cge.Models.zip. Only desktop needs the loose model files in the publish directory. -->
-  <Target Name="_CgePublishModelFiles" BeforeTargets="ComputeFilesToPublish" DependsOnTargets="CgePrepareModels"
+  <!-- AfterTargets the list, not around ComputeFilesToPublish: a single-file publish bundles the list inside ComputeFilesToPublish's
+       dependencies (GenerateSingleFileBundle), so files added later stay outside the executable. -->
+  <Target Name="_CgePublishModelFiles" AfterTargets="ComputeResolvedFilesToPublishList" DependsOnTargets="CgePrepareModels"
     Condition="'$(CgeGameProject)' == 'true' and '$(DesignTimeBuild)' != 'true' and '$(CgeCompileModels)' == 'true' and '$(CgePlatform)' != 'Browser' and '$(CgePlatform)' != 'Android'">
     <ItemGroup>
       <ResolvedFileToPublish Include="@(CgeModelRuntimeFile)">
