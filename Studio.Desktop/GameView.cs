@@ -1,0 +1,175 @@
+using System.Diagnostics;
+using System.IO.MemoryMappedFiles;
+using AIGameEngine.Editor;
+using CSharpGameEngine.Contracts;
+
+namespace AIGameEngine.Studio;
+
+/// <summary>ビルドしたゲームのどのシーンを描くか。</summary>
+internal sealed record GameViewSource(string Assembly,string Content,string SceneName);
+/// <summary>描いてほしい内容。前と同じなら、しばらくして描くのを休む。</summary>
+internal sealed record GameViewWant(string Scene,int Width,int Height,RenderPreviewEffects Effects,RenderPreviewTransformOverride? Dragged,ViewportMoment Moment);
+
+/// <summary>
+/// ゲームの描画を別のプロセスに頼み、できた絵を受け取る。やり取りは専用のスレッドで行い、画面のスレッドを待たせない。
+/// 知らせはすべて専用のスレッドから呼ぶ。
+/// </summary>
+internal sealed class GameView:IDisposable {
+    /// <summary>最後の変更から描き続ける時間。間接光が落ち着くまで待つ。</summary>
+    private static readonly TimeSpan Settle=TimeSpan.FromSeconds(2);
+    /// <summary>大きさの変更が、この時間だけ止まってから描き直しの準備をする。</summary>
+    private static readonly TimeSpan SizeHeld=TimeSpan.FromMilliseconds(120);
+    /// <summary>変化がない間の、描く間隔。動く物が毎秒 120 回の画面でも滑らかに見える速さ。</summary>
+    private static readonly TimeSpan Pace=TimeSpan.FromSeconds(1/120.0);
+    /// <summary>描く画素数の上限。これより広い画面では、絵を引き伸ばす。</summary>
+    private const double MostPixels=1920*1080;
+
+    private readonly string Host;
+    private readonly GameViewSource Source;
+    private readonly AutoResetEvent Wake=new(false);
+    private readonly object Gate=new();
+    private readonly Action Drawn;
+    private readonly Action<bool> StaleChanged;
+    private readonly Action<Exception> Failed;
+    private volatile GameViewWant Want;
+    private volatile bool Stopping;
+    private volatile RenderPreviewHostClient? Client;
+    // 書いている絵、できた絵、画面が読んでいる絵の 3 枚を回す。
+    private ViewportPicture Writing=new(),Ready=new(),Reading=new();
+    private bool HasReady;
+    /// <summary>できた絵の数。試験で、描き続けていないことを確かめる。</summary>
+    internal int Pictures{get;private set;}
+
+    internal GameView(string Host,GameViewSource Source,GameViewWant First,Action Drawn,Action<bool> StaleChanged,Action<Exception> Failed){
+        (this.Host,this.Source,this.Want)=(Host,Source,First);
+        (this.Drawn,this.StaleChanged,this.Failed)=(Drawn,StaleChanged,Failed);
+        new Thread(this.Run){IsBackground=true,Name="ゲームと同じ表示"}.Start();
+    }
+
+    internal void Ask(GameViewWant Next){
+        if(Next==this.Want){return;}
+        this.Want=Next;
+        this.Wake.Set();
+    }
+    /// <summary>まだ渡していない新しい絵。次に呼ぶまで、中身は変わらない。</summary>
+    internal ViewportPicture? Take(){
+        lock(this.Gate){
+            if(!this.HasReady){return null;}
+            this.HasReady=false;
+            (this.Reading,this.Ready)=(this.Ready,this.Reading);
+            return this.Reading;
+        }
+    }
+    /// <summary>待たずに止める。描画のプロセスは、専用のスレッドが片付ける。</summary>
+    public void Dispose(){
+        this.Stopping=true;
+        this.Wake.Set();
+        if(this.Client is { } Active){
+            _=Task.Run(()=>{
+                try{Active.Abort();}
+                catch(Exception Error)when(Error is IOException or TimeoutException or InvalidOperationException){Trace.WriteLine(Error.Message);}
+            });
+        }
+    }
+
+    private void Run(){
+        try{this.Work();}
+        catch(Exception Error){if(!this.Stopping){this.Failed(Error);}}
+        finally{this.Client=null;}
+    }
+    private void Work(){
+        if(!OperatingSystem.IsWindows()){throw new PlatformNotSupportedException("ゲームと同じ表示には Windows が必要です。");}
+        var Name="AIGameEngine.View."+Guid.NewGuid().ToString("N");
+        using var Memory=MemoryMappedFile.CreateNew(Name,RenderPreviewHostProtocol.MaximumImagePixels*4L);
+        using var View=Memory.CreateViewAccessor();
+        using var Client=RenderPreviewHostClient.Start(this.Host,TimeSpan.FromSeconds(120));
+        this.Client=Client;
+        if(this.Stopping){return;}
+        var Sent=this.Want;
+        var Size=Fit(Sent);
+        var Stale=Client.Open(0,Size.Width,Size.Height,Path.Combine(this.Source.Content,"Shaders","Stage.cgeshaderartifact"),
+            new RenderPreviewScene{Camera=CameraOf(Sent,Size)},
+            new RenderPreviewRuntimeView{AssemblyPath=this.Source.Assembly,ContentDirectory=this.Source.Content,SceneName=this.Source.SceneName,ImageName=Name},
+            Sent.Scene).BuildRequired;
+        if(Stale){this.StaleChanged(true);}
+        var Clock=Stopwatch.StartNew();
+        var (ChangedAt,SizeAt)=(TimeSpan.Zero,TimeSpan.Zero);
+        var AskedSize=Size;
+        // 描画を重ねて進めるので、受け取る絵は前に頼んだものになる。どの頼みの絵かを、ここから引く。
+        GameViewWant?[] Asked=[null,null,null];
+        while(!this.Stopping){
+            var Next=this.Want;
+            if(Next!=Sent){
+                ChangedAt=Clock.Elapsed;
+                // ドラッグをやめたときは、保存してある値へ戻すために、同じ文字でももう一度渡す。
+                if(Next.Scene!=Sent.Scene||(Sent.Dragged!=null&&Next.Dragged==null)){
+                    var Differs=Client.ReplaceScene(new RenderPreviewScene{Camera=CameraOf(Next,Size)},Next.Scene).BuildRequired;
+                    if(Differs!=Stale){
+                        Stale=Differs;
+                        this.StaleChanged(Stale);
+                    }
+                }
+                if(Fit(Next)!=AskedSize){(AskedSize,SizeAt)=(Fit(Next),Clock.Elapsed);}
+                Sent=Next;
+            }
+            if(Stale||(this.Pictures>0&&Clock.Elapsed-ChangedAt>Settle)){
+                this.Wake.WaitOne();
+                continue;
+            }
+            if(AskedSize!=Size&&Clock.Elapsed-SizeAt>=SizeHeld){
+                Size=AskedSize;
+                Client.Resize(Size.Width,Size.Height);
+            }
+            Asked=[Sent,..Asked.AsSpan(0,Asked.Length-1)];
+            var Began=Clock.Elapsed;
+            var Done=Client.Render(false,new RenderPreviewFrame{
+                Camera=CameraOf(Sent,Size),Effects=Sent.Effects,TransformOverrides=Sent.Dragged is { } Dragged?[Dragged]:[],
+            });
+            // 始めた直後と、大きさを変えた直後は、絵がまだない。
+            var Shown=Done.ImageWidth>0&&Done.ImageAge<Asked.Length?Asked[Done.ImageAge]:null;
+            if(Shown!=null){
+                // レベルの読み込みにかかった時間は、落ち着くまでの時間に数えない。
+                if(this.Pictures==0){ChangedAt=Clock.Elapsed;}
+                this.Copy(View,Done.ImageWidth,Done.ImageHeight,Shown.Moment);
+                this.Drawn();
+            }
+            // 今の頼みの絵がまだ届いていなければ、すぐに次を頼んで受け取る。
+            if(Shown!=Sent){continue;}
+            // 変化がなければ、間を空けて描く。
+            // 描いている間に受けた合図が残っていて、すぐに戻ることがあるので、頼みが替わったかを毎回確かめる。
+            while(this.Want==Sent&&!this.Stopping){
+                var Rest=Pace-(Clock.Elapsed-Began);
+                if(Rest<=TimeSpan.Zero){break;}
+                this.Wake.WaitOne(Rest);
+            }
+        }
+    }
+    private void Copy(MemoryMappedViewAccessor From,int Width,int Height,ViewportMoment Moment){
+        var To=this.Writing;
+        var Bytes=Width*Height*4;
+        if(To.Pixels.Length<Bytes){To.Pixels=new byte[Bytes];}
+        From.SafeMemoryMappedViewHandle.ReadSpan((ulong)From.PointerOffset,To.Pixels.AsSpan(0,Bytes));
+        (To.Width,To.Height,To.Moment)=(Width,Height,Moment);
+        lock(this.Gate){
+            (this.Writing,this.Ready)=(this.Ready,this.Writing);
+            this.HasReady=true;
+            this.Pictures++;
+        }
+    }
+    private static (int Width,int Height) Fit(GameViewWant Want){
+        var Shrink=Math.Min(1,Math.Sqrt(MostPixels/((double)Want.Width*Want.Height)));
+        return (Math.Max(1,(int)(Want.Width*Shrink)),Math.Max(1,(int)(Want.Height*Shrink)));
+    }
+    private static RenderPreviewCamera CameraOf(GameViewWant Want,(int Width,int Height) Size){
+        var (At,Turn)=(Want.Moment.Position,System.Numerics.Quaternion.CreateFromYawPitchRoll(Want.Moment.Yaw,Want.Moment.Pitch,0));
+        var Camera=new RenderPreviewCamera{
+            Position=[At.X,At.Y,At.Z],Rotation=[Turn.X,Turn.Y,Turn.Z,Turn.W],FovYRadians=2*MathF.Atan(.5f),NearZ=.04f,FarZ=10000,
+        };
+        // ゲームの描画はカメラの場所と向きだけを使う。約束の検査を通すために、射影の形を書いておく。
+        Camera.ViewProjection.Values[0]=2f*Size.Height/Size.Width;
+        Camera.ViewProjection.Values[5]=2;
+        Camera.ViewProjection.Values[11]=1;
+        Camera.ViewProjection.Values[15]=0;
+        return Camera;
+    }
+}

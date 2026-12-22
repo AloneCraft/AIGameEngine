@@ -11,11 +11,15 @@ using GpuBuffer=Silk.NET.WebGPU.Buffer;
 
 namespace AIGameEngine.Studio;
 
-internal sealed unsafe class CubeViewport:WebGpuCanvasElement{
-    private const string Shader="""
+internal sealed unsafe partial class CubeViewport:WebGpuCanvasElement{
+    private const string SceneShader="""
         struct Camera {
             angles: vec4f, position: vec4f, lightProjection: mat4x4f,
-            sun: vec4f, sky: vec4f, atmosphere: vec4f,
+            sun: vec4f, sky: vec4f, atmosphere: vec4f, toward: vec4f,
+            // chosen は光を出す物の番号の範囲と、ドラッグで動かす物の番号の範囲。
+            chosen: vec4f, cueAxis: vec4f, cueSide: vec4f, cueCenter: vec4f, moved: mat4x4f,
+            // outline は中心、線の半分の太さ、探す画素数。flow は流れ、模様の数、画素の倍率、面の光の強さ。
+            outline: vec4f, flow: vec4f, shade: vec4f, arc: array<vec4f,16>, exposure: vec4f,
         }
         @group(0) @binding(0) var<uniform> camera: Camera;
         @group(0) @binding(1) var encodedScene: texture_2d<f32>;
@@ -24,7 +28,7 @@ internal sealed unsafe class CubeViewport:WebGpuCanvasElement{
         struct Vertex { @builtin(position) position: vec4f, @location(0) color: vec3f, @location(1) distance: f32,
             @location(2) world: vec3f, @location(3) @interpolate(flat) isGround: u32,
             @location(4) @interpolate(flat) grid: vec3f, @location(5) mainColor: vec3f, @location(6) subColor: vec3f,
-            @location(7) @interpolate(flat) selected: u32, @location(8) direct: f32 }
+            @location(7) @interpolate(flat) selected: u32, @location(8) normal: vec3f, @location(9) near: vec3f }
         const points = array<vec3f,8>(
             vec3f(-1,-1,-1), vec3f(1,-1,-1), vec3f(1,1,-1), vec3f(-1,1,-1),
             vec3f(-1,-1,1), vec3f(1,-1,1), vec3f(1,1,1), vec3f(-1,1,1));
@@ -49,14 +53,24 @@ internal sealed unsafe class CubeViewport:WebGpuCanvasElement{
             return project(world,color,u32(i>=36u));
         }
         @vertex fn scene(@location(0) world:vec3f,@location(1) color:vec3f,@location(2) node:f32,
-            @location(3) grid:vec3f,@location(4) mainColor:vec3f,@location(5) subColor:vec3f,@location(6) direct:f32) -> Vertex {
-            var result=project(world,color,0u);
+            @location(3) grid:vec3f,@location(4) mainColor:vec3f,@location(5) subColor:vec3f,@location(6) normal:vec3f) -> Vertex {
+            var result=project(place(world,node),color,0u);
             result.grid=grid;
             result.mainColor=mainColor;
             result.subColor=subColor;
-            result.selected=u32(abs(node-camera.position.w)<.25);
-            result.direct=direct;
+            result.selected=u32(node>=camera.chosen.x-.25 && node<=camera.chosen.y+.25);
+            result.normal=normal;
+            if(dragged(node)){
+                // 面の向きは、拡縮で傾きが変わる分を補って回す。
+                let m=mat3x3f(camera.moved[0].xyz,camera.moved[1].xyz,camera.moved[2].xyz);
+                result.normal=mat3x3f(cross(m[1],m[2]),cross(m[2],m[0]),cross(m[0],m[1]))*normal*sign(determinant(m));
+            }
             return result;
+        }
+        fn dragged(node:f32) -> bool { return node>=camera.chosen.z-.25 && node<=camera.chosen.w+.25; }
+        fn place(world:vec3f,node:f32) -> vec3f {
+            if(dragged(node)){return (camera.moved*vec4f(world,1)).xyz;}
+            return world;
         }
         fn project(world:vec3f,color:vec3f,isGround:u32) -> Vertex {
             let p=world-camera.position.xyz;
@@ -67,7 +81,7 @@ internal sealed unsafe class CubeViewport:WebGpuCanvasElement{
             let y=p.y*tilt+z*tip;
             let distance=z*tilt-p.y*tip;
             return Vertex(vec4f(2*x/camera.angles.z,2*y,distance-.08,distance),color,distance,world,isGround,
-                vec3f(0),vec3f(0),vec3f(0),0u,0);
+                vec3f(0),vec3f(0),vec3f(0),0u,vec3f(0),p);
         }
         fn gridLine(distance:vec2f,width:vec2f,halfLine:f32) -> f32 {
             let footprint=max(width,vec2f(.000001));
@@ -113,12 +127,16 @@ internal sealed unsafe class CubeViewport:WebGpuCanvasElement{
                 let bias=max(camera.sun.w,texelDepthSpan);
                 visibility=textureSampleCompareLevel(shadowMap,shadowSampler,shadowUv,shadowDepth(projected.z-bias));
             }
-            var color=albedo*(camera.sky.xyz+camera.sun.xyz*v.direct*visibility);
-            color=select(color,mix(color,vec3f(.05,.8,1),.43),v.selected!=0u);
-            return encodePixel(color,v.distance);
+            let direct=max(0,dot(v.normal/max(length(v.normal),1e-6),camera.toward.xyz));
+            var color=albedo*(camera.sky.xyz+camera.sun.xyz*direct*visibility);
+            var pixel=encodePixel(color,v.distance);
+            // 選択の光は露出の計測に混ぜない。強さだけを A に書き、露出を合わせた後の線形の光に足す。
+            if(v.selected!=0u){pixel.color.a=2+passing(v.near);}
+            return pixel;
         }
+        fn logDepth(distance:f32) -> f32 { return min(1,log2(1+max(0,distance))/log2(10001.0)); }
         fn encodePixel(color:vec3f,distance:f32) -> Pixel {
-            return Pixel(vec4f(log2(vec3f(1)+color),1),min(1,log2(1+max(0,distance))/log2(10001.0)));
+            return Pixel(vec4f(log2(vec3f(1)+color),1),logDepth(distance));
         }
         struct SkyVertex { @builtin(position) position:vec4f, @location(0) screen:vec2f }
         @vertex fn sky_vs(@builtin(vertex_index) i:u32) -> SkyVertex {
@@ -132,11 +150,27 @@ internal sealed unsafe class CubeViewport:WebGpuCanvasElement{
         }
         @fragment fn display_fs(@builtin(position) position:vec4f) -> @location(0) vec4f {
             let encoded=textureLoad(encodedScene,vec2i(position.xy),0);
-            // 中間色の A は、地形・オブジェクトと大気背景を識別する。
-            if(camera.atmosphere.w>.5 && encoded.a>.5){
-                return vec4f(unrealFilmic(exp2(encoded.rgb)-1),1);
+            return vec4f(overlay(displayed(encoded,position.xy),vec2i(position.xy)),1);
+        }
+        // 線形の光を画面の色にする。明るさがそろうように、ゲーム用の scene.wgsl の display と同じ式を使う。
+        fn displayed(encoded:vec4f,position:vec2f) -> vec3f {
+            // シーンを開いていないときの見本の箱は、画面の色で描いてある。
+            if(camera.atmosphere.w<.5){return encoded.rgb;}
+            // ゲームの描画結果は、画面の色になっている。選んだ物の光だけを、線形の光に戻して足す。
+            if(camera.atmosphere.w>2.5){
+                let shown=pictured(position);
+                if(encoded.a<1.5){return shown;}
+                return clamp(linearToSrgb(mix(srgbToLinear(shown),vec3f(.36,.13,1.0),.34)+(encoded.a-2)*vec3f(.62,.56,.42)),vec3f(0),vec3f(1));
             }
-            return vec4f(encoded.rgb,1);
+            // 中間色の A は、0 が背景、1 が物、2 以上が選んだ物で、2 を超えた分が選択の光の強さ。
+            var c=exposed(encoded.rgb);
+            if(encoded.a>1.5){c=mix(c,vec3f(.36,.13,1.0),.34)+(encoded.a-2)*vec3f(.62,.56,.42);}
+            if(encoded.a<.5 && camera.toward.w>.5){return linearToSrgb(log2(1+c));}
+            if(encoded.a>.5 && camera.atmosphere.w>1.5){return linearToSrgb(unrealFilmic(c));}
+            return pow(c/(1+c),vec3f(1/2.2));
+        }
+        fn linearToSrgb(linear:vec3f) -> vec3f {
+            return select(1.055*pow(linear,vec3f(1/2.4))-.055,12.92*linear,linear<=vec3f(.0031308));
         }
         // ゲーム用シェーダーと同じ AP1 のカーブを使い、出力先の色空間へ戻す。
         fn unrealFilmic(linear:vec3f) -> vec3f {
@@ -174,13 +208,15 @@ internal sealed unsafe class CubeViewport:WebGpuCanvasElement{
             return clamp(fromAp1*restored,vec3f(0),vec3f(1));
         }
         fn shadowDepth(depth:f32) -> f32 { return log2(1+clamp(depth,0,1)); }
-        @vertex fn shadow_vs(@location(0) world:vec3f) -> @builtin(position) vec4f {
-            return camera.lightProjection*vec4f(world,1);
+        @vertex fn shadow_vs(@location(0) world:vec3f,@location(2) node:f32) -> @builtin(position) vec4f {
+            return camera.lightProjection*vec4f(place(world,node),1);
         }
         @fragment fn shadow_fs(@builtin(position) position:vec4f) -> @builtin(frag_depth) f32 {
             return shadowDepth(position.z);
         }
         """;
+
+    private const string Shader=SceneShader+"\n"+MarkShader+"\n"+ExposureShader+"\n"+PictureShader;
 
     private readonly Stopwatch Clock=Stopwatch.StartNew();
     private RenderPipeline* Pipeline;
@@ -203,7 +239,7 @@ internal sealed unsafe class CubeViewport:WebGpuCanvasElement{
     private Sampler* ShadowSampler;
     private bool ShadowDirty;
     private const uint ShadowSize=2048;
-    private const uint UniformSize=144;
+    private const uint UniformSize=38*16;
     private const uint SceneStride=ScenePreviewGeometry.VertexStride*sizeof(float);
     private ScenePreviewGeometry? SceneLighting;
     private float[]? SceneVertices,UploadedVertices;
@@ -212,6 +248,9 @@ internal sealed unsafe class CubeViewport:WebGpuCanvasElement{
     private TextureView* DepthView;
     private uint DepthWidth,DepthHeight;
     private Point? Pointer;
+    private bool Panning;
+    /// <summary>つかんだ場所の奥行き。平行移動で、その場所がポインターに付いてくるようにする。</summary>
+    private float PanDepth;
     private float Yaw,Pitch=.18f;
     private Vector3 Position=new(0,2.2f,-6);
     private FlightKeys Held;
@@ -224,6 +263,8 @@ internal sealed unsafe class CubeViewport:WebGpuCanvasElement{
     internal void ShowScene(float[]? Vertices,Vector3 Center,float Radius,bool Frame,ScenePreviewGeometry? Lighting=null){
         this.SceneVertices=Vertices;
         this.SceneLighting=Lighting;
+        this.Moved=null;
+        this.DraggedLight=null;
         this.ShadowDirty=true;
         if(Frame&&Vertices is {Length:>0}){
             this.Yaw=0;
@@ -234,6 +275,10 @@ internal sealed unsafe class CubeViewport:WebGpuCanvasElement{
         this.ViewChanged?.Invoke();
     }
     internal void HighlightNode(int Index){
+        if(Index!=this.SelectedNode){
+            this.ChosenAt=UiMotion.Now;
+            this.RestartCue();
+        }
         this.SelectedNode=Index;
         this.Invalidate();
     }
@@ -265,6 +310,8 @@ internal sealed unsafe class CubeViewport:WebGpuCanvasElement{
     }
 
     public CubeViewport(){
+        // 地がない部品はマウスの入力を受け取れず、選択も視点の操作も後ろの部品へ抜けてしまう。
+        this.Background=new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.Colors.Transparent);
         this.InputHost=new ContentControl{
             Content=this,IsTabStop=true,HorizontalContentAlignment=HorizontalAlignment.Stretch,VerticalContentAlignment=VerticalAlignment.Stretch,
         };
@@ -272,13 +319,27 @@ internal sealed unsafe class CubeViewport:WebGpuCanvasElement{
             this.InputHost.Focus(FocusState.Pointer);
             if(OperatingSystem.IsBrowser()){return;}
             var Point=Args.GetCurrentPoint(this);
-            if(Point.Properties.IsRightButtonPressed&&this.InputHost.CapturePointer(Args.Pointer)){this.Pointer=Point.Position;Args.Handled=true;}
+            var Middle=Point.Properties.IsMiddleButtonPressed;
+            if((Middle||Point.Properties.IsRightButtonPressed)&&this.InputHost.CapturePointer(Args.Pointer)){
+                this.Panning=Middle;
+                if(Middle){this.BeginPan(Point.Position);}
+                this.Pointer=Point.Position;
+                Args.Handled=true;
+            }
         };
         this.InputHost.PointerMoved+=(_,Args)=>{
             if(this.Pointer is not Point From){return;}
             var To=Args.GetCurrentPoint(this).Position;
-            this.Orbit((float)(To.X-From.X)*.006f,(float)(To.Y-From.Y)*.006f);
+            var X=(float)(To.X-From.X);
+            var Y=(float)(To.Y-From.Y);
+            if(this.Panning){this.Pan(X,Y);}else{this.Orbit(X*.006f,Y*.006f);}
             this.Pointer=To;
+        };
+        this.InputHost.PointerWheelChanged+=(_,Args)=>{
+            var Point=Args.GetCurrentPoint(this);
+            if(Point.Properties.MouseWheelDelta==0){return;}
+            this.Approach(Point.Position,Point.Properties.MouseWheelDelta/120f);
+            Args.Handled=true;
         };
         this.InputHost.PointerCaptureLost+=(_,_)=>this.Pointer=null;
         this.InputHost.PointerReleased+=(_,Args)=>{
@@ -307,7 +368,15 @@ internal sealed unsafe class CubeViewport:WebGpuCanvasElement{
             }
         };
         this.InputHost.LostFocus+=(_,_)=>this.ClearInput();
-        this.Unloaded+=(_,_)=>this.ClearInput();
+        this.Loaded+=(_,_)=>{
+            UiMotion.Tick-=this.StepMotion;
+            UiMotion.Tick+=this.StepMotion;
+            UiMotion.Start();
+        };
+        this.Unloaded+=(_,_)=>{
+            UiMotion.Tick-=this.StepMotion;
+            this.ClearInput();
+        };
     }
 
     internal void ClearInput(){this.Held=FlightKeys.None;this.Pointer=null;}
@@ -330,6 +399,30 @@ internal sealed unsafe class CubeViewport:WebGpuCanvasElement{
     internal void Orbit(float Yaw,float Pitch){
         this.Yaw+=Yaw;
         this.Pitch=Math.Clamp(this.Pitch+Pitch,-1.5f,1.5f);
+        this.Invalidate();
+        this.ViewChanged?.Invoke();
+    }
+
+    /// <summary>ポインターの下にある物の奥行き。何もなければ、シーンの中心の奥行きを使う。</summary>
+    private float DepthAt(Point At){
+        var Forward=this.ViewAxes().Forward;
+        var (Origin,Direction)=this.PointerRay(At);
+        var Target=this.SceneLighting?.PickPosition(Origin,Direction)??this.SceneLighting?.Center??Vector3.Zero;
+        var Depth=Vector3.Dot(Target-this.Position,Forward);
+        if(!float.IsFinite(Depth)){return 1;}
+        return MathF.Max(Depth,1);
+    }
+    internal void BeginPan(Point At)=>this.PanDepth=this.DepthAt(At);
+    /// <summary>視点を画面と平行に動かす。向きは変えない。</summary>
+    internal void Pan(float X,float Y){
+        var (Right,Up,_)=this.ViewAxes();
+        this.MoveView((Up*Y-Right*X)*(this.PanDepth/(float)Math.Max(1,this.ActualHeight)));
+    }
+    /// <summary>ポインターの指す方向へ、奥行きに比例して近づく。負の値では離れる。</summary>
+    internal void Approach(Point At,float Steps)=>
+        this.MoveView(this.PointerRay(At).Direction*(this.DepthAt(At)*(1-MathF.Pow(.88f,Steps))));
+    private void MoveView(Vector3 Offset){
+        this.Position+=Offset;
         this.Invalidate();
         this.ViewChanged?.Invoke();
     }
@@ -361,7 +454,7 @@ internal sealed unsafe class CubeViewport:WebGpuCanvasElement{
                 new(){Format=VertexFormat.Float32x3,Offset=28,ShaderLocation=3},
                 new(){Format=VertexFormat.Float32x3,Offset=40,ShaderLocation=4},
                 new(){Format=VertexFormat.Float32x3,Offset=52,ShaderLocation=5},
-                new(){Format=VertexFormat.Float32,Offset=64,ShaderLocation=6}
+                new(){Format=VertexFormat.Float32x3,Offset=64,ShaderLocation=6}
             };
             var VertexLayout=new VertexBufferLayout{ArrayStride=SceneStride,StepMode=VertexStepMode.Vertex,Attributes=Attributes,AttributeCount=7};
             PipelineSpec.Vertex.EntryPoint=SceneName;
@@ -397,6 +490,8 @@ internal sealed unsafe class CubeViewport:WebGpuCanvasElement{
             this.SkyGroup=this.CreateGroup(Context,this.SkyPipeline);
             if(this.Uniforms==null||this.Group==null||this.SceneGroup==null||this.SkyGroup==null){throw new InvalidOperationException("WebGPU の定数バッファーを作成できません。");}
             this.InitShadow(Context,Module,&VertexLayout);
+            this.InitMarks(Context,Module,&VertexLayout);
+            this.InitExposure(Context,Module);
         }catch{
             this.OnDestroy(Context);
             throw;
@@ -418,8 +513,10 @@ internal sealed unsafe class CubeViewport:WebGpuCanvasElement{
 
     private void InitShadow(WebGpuCanvasContext Context,ShaderModule* Module,VertexBufferLayout* VertexLayout){
         var Api=Context.Api;
+        var PositionAttributes=stackalloc VertexAttribute[]{VertexLayout->Attributes[0],VertexLayout->Attributes[2]};
         var PositionLayout=*VertexLayout;
-        PositionLayout.AttributeCount=1;
+        PositionLayout.AttributeCount=2;
+        PositionLayout.Attributes=PositionAttributes;
         fixed(byte* ShadowVertex="shadow_vs\0"u8,ShadowFragment="shadow_fs\0"u8){
             var Fragment=new FragmentState{Module=Module,EntryPoint=ShadowFragment};
             var Depth=new DepthStencilState{Format=TextureFormat.Depth24Plus,DepthWriteEnabled=true,DepthCompare=CompareFunction.Less};
@@ -500,60 +597,127 @@ internal sealed unsafe class CubeViewport:WebGpuCanvasElement{
             this.ReleaseFrameTargets(Api);
             var Specification=new TextureDescriptor{
                 Dimension=TextureDimension.Dimension2D,Format=TextureFormat.Depth24Plus,
-                Size=new Extent3D(Width,Height,1),MipLevelCount=1,SampleCount=1,Usage=TextureUsage.RenderAttachment,
+                Size=new Extent3D(Width,Height,1),MipLevelCount=1,SampleCount=1,
+                Usage=TextureUsage.RenderAttachment|TextureUsage.TextureBinding,
             };
             this.Depth=Api.DeviceCreateTexture(Context.Device,&Specification);
             if(this.Depth==null){throw new InvalidOperationException("WebGPU の深度テクスチャを作成できません。");}
             this.DepthView=Api.TextureCreateView(this.Depth,null);
             if(this.DepthView==null){throw new InvalidOperationException("WebGPU の深度ビューを作成できません。");}
             Specification.Format=TextureFormat.Rgba16float;
-            Specification.Usage=TextureUsage.RenderAttachment|TextureUsage.TextureBinding;
             this.EncodedScene=Api.DeviceCreateTexture(Context.Device,&Specification);
             if(this.EncodedScene==null){throw new InvalidOperationException("WebGPU の対数カラーテクスチャを作成できません。");}
             this.EncodedSceneView=Api.TextureCreateView(this.EncodedScene,null);
             if(this.EncodedSceneView==null){throw new InvalidOperationException("WebGPU の対数カラービューを作成できません。");}
-            var Layout=Api.RenderPipelineGetBindGroupLayout(this.DisplayPipeline,0);
-            try{
-                var Entries=stackalloc BindGroupEntry[]{
-                    new(){Binding=0,Buffer=this.Uniforms,Size=UniformSize},
-                    new(){Binding=1,TextureView=this.EncodedSceneView},
-                };
-                var GroupSpec=new BindGroupDescriptor{Layout=Layout,Entries=Entries,EntryCount=2};
-                this.DisplayGroup=Api.DeviceCreateBindGroup(Context.Device,&GroupSpec);
-            }finally{Api.BindGroupLayoutRelease(Layout);}
-            if(this.DisplayGroup==null){throw new InvalidOperationException("WebGPU の表示用バインドグループを作成できません。");}
+            this.CreateMarkTargets(Context,Width,Height);
+            this.MeterGroup=this.ExposureGroup(Context,this.MeterPipeline,true,true,true,false);
             (this.DepthWidth,this.DepthHeight)=(Width,Height);
         }
         var Now=this.Clock.Elapsed.TotalSeconds;
         var Move=CameraFlight.Step(this.Held,this.Yaw,(float)(Now-this.PreviousFrame),3.2f);
         this.Position+=Move;
         this.PreviousFrame=Now;
+        var Live=this.Moment;
+        this.Drawing?.Invoke(Live,(int)Width,(int)Height);
+        this.UploadPicture(Context);
+        if(this.DisplayGroup==null){
+            this.DisplayGroup=this.BindViews(Context,this.DisplayPipeline,true,true,
+                (1,(nint)this.EncodedSceneView),(5,(nint)this.MarkLayerView),(9,(nint)this.PictureView));
+        }
+        if(!this.ShowsPicture){this.DrawFrame(Context,Width,Height,Now);}
+        else{
+            this.Restore(this.PictureMoment!);
+            try{this.DrawFrame(Context,Width,Height,Now);}
+            finally{
+                (this.Position,this.Yaw,this.Pitch)=(Live.Position,Live.Yaw,Live.Pitch);
+                (this.Moved,this.DraggedLight)=(Live.Moved,Live.DraggedLight);
+            }
+        }
+        if(this.Animate||(this.Held&~FlightKeys.Fast)!=FlightKeys.None){this.Invalidate();}
+        if(Move!=Vector3.Zero){this.ViewChanged?.Invoke();}
+    }
+
+    private void DrawFrame(WebGpuCanvasContext Context,uint Width,uint Height,double Now){
+        var Api=Context.Api;
         var Lighting=this.SceneLighting;
-        var Projection=Lighting?.ShadowProjection()??Matrix4x4.Identity;
+        var Toward=this.TowardLight;
+        var SkyShade=Lighting?.SkyShade(Toward)??Vector3.One;
+        var Projection=Lighting?.ShadowProjection(Toward)??Matrix4x4.Identity;
         var HasShadow=Lighting?.ShadowBiasMeters is not null;
         var Bias=HasShadow?Lighting!.ShadowBiasMeters!.Value/(2.1f*Lighting.Radius):0;
+        var Moving=this.Moving;
+        var Motion=UiMotion.Now;
+        // 止めている間は、白い線をその場に残す。
+        if(Moving){this.OutlineFlow=(float)(Motion%1);}
+        var Turn=(Motion-this.CueFrom)/UiMotion.CueSeconds%1;
+        this.Marks.Begin(this.Position,this.ViewAxes(),new(Width,Height),(float)(Height/Math.Max(1,this.ActualHeight)),Moving?Turn:null);
+        this.DrawMarks?.Invoke(this.Marks);
+        this.UploadMarks(Context);
+        var Chosen=this.Outlined();
+        var Dragged=this.Moved is not null&&this.ChosenSpan is { } Branch?new Vector2(this.SelectedNode,Branch.LastNode):new(-2,-1);
+        var Moved=this.Moved??Matrix4x4.Identity;
+        var Scale=this.Marks.Scale;
+        var Landing=Moving?(float)(1-UiMotion.Ease((Motion-this.ChosenAt)/LandingSeconds)):0;
+        var Half=(OutlineWidth+(LandingWidth-OutlineWidth)*Landing)*.5f*Scale;
+        var Search=MathF.Ceiling(Half+1.5f*Scale+1);
+        (Vector2 Low,Vector2 High,Vector2 Center,float Periods) Shape=default;
+        var (CueAxis,CueSide,CueCenter,CueReach)=(Vector3.UnitX,Vector3.UnitY,Vector3.Zero,1f);
+        if(Chosen.Count>0&&this.ChosenSpan is { } Span){
+            Shape=this.MeasureOutline(Span);
+            if(this.Marks.Cue is { } Cue){
+                var Size=(Span.Maximum-Span.Minimum)*.5f;
+                CueCenter=(Span.Maximum+Span.Minimum)*.5f-this.Position;
+                CueReach=Size.Length();
+                if(Cue.Axis>=0){
+                    CueAxis=this.Marks.CueAxes[Cue.Axis];
+                    CueSide=this.Marks.CueAxes[(Cue.Axis+1)%3];
+                    CueReach=Vector3.Dot(Vector3.Abs(CueAxis),Size);
+                }
+                CueReach=MathF.Max(CueReach,.01f);
+            }
+        }
+        // 画面の色にする式。0 は見本の箱、1 はフィルム調を使わないシーン、2 はフィルム調のシーン、3 はゲームの描画結果。
+        var DisplayMode=0;
+        var Backdrop=new Color(.10,.18,.24,0);
+        if(this.SceneVertices!=null){
+            DisplayMode=this.ShowsPicture?3:Lighting?.UseUnrealFilmic==true?2:1;
+            // 空のないシーンの背景も、ゲームの背景と同じ光にする。log2(1+光) で書く。
+            Backdrop=new(.0732,.1289,.2456,0);
+        }
         // System.Numerics の行ベクトル行列を WGSL の列順にそのまま渡す。
         var Camera=stackalloc Vector4[]{
-            new(this.Yaw,this.Pitch,(float)Width/Height,this.Animate?(float)Now*.55f:.42f),new(this.Position,this.SelectedNode),
+            new(this.Yaw,this.Pitch,(float)Width/Height,this.Animate?(float)Now*.55f:.42f),new(this.Position,0),
             new(Projection.M11,Projection.M12,Projection.M13,Projection.M14),
             new(Projection.M21,Projection.M22,Projection.M23,Projection.M24),
             new(Projection.M31,Projection.M32,Projection.M33,Projection.M34),
             new(Projection.M41,Projection.M42,Projection.M43,Projection.M44),
-            new(Lighting?.SunRadiance??new Vector3(.64f),Bias),new(Lighting?.SkyRadiance??new Vector3(.36f),HasShadow?1:0),
-            new(Lighting?.AtmosphereRadiance??Vector3.Zero,Lighting?.UseUnrealFilmic==true?1:0),
+            new(Lighting?.SunRadiance??new Vector3(.64f),Bias),new((Lighting?.SkyRadiance??new Vector3(.36f))*SkyShade,HasShadow?1:0),
+            new((Lighting?.AtmosphereRadiance??Vector3.Zero)*SkyShade,DisplayMode),
+            new(Toward,Lighting?.AtmosphereRadiance==null?0:1),
+            Chosen.Count>0?new(this.SelectedNode,Chosen.LastNode,Dragged.X,Dragged.Y):new(-2,-1,Dragged.X,Dragged.Y),
+            new(CueAxis,this.Marks.CueMode=="Scale"?2:this.Marks.CueMode=="Rotation"?1:0),
+            new(CueSide,this.Marks.Cue?.Part??0),new(CueCenter,CueReach),
+            new(Moved.M11,Moved.M12,Moved.M13,Moved.M14),new(Moved.M21,Moved.M22,Moved.M23,Moved.M24),
+            new(Moved.M31,Moved.M32,Moved.M33,Moved.M34),new(Moved.M41,Moved.M42,Moved.M43,Moved.M44),
+            new(Shape.Center,Half,Search),new(this.OutlineFlow,Shape.Periods,Scale,this.Marks.Cue==null?0:1),
+            // 動きを止める設定では、白い破線の代わりに 1 本の明るい線にする。
+            new(UiMotion.Enabled?0:1,Landing,0,0),
+            default,default,default,default,default,default,default,default,default,default,default,default,default,default,default,default,
+            Lighting?.Metering is { } Metering?new(Metering,1):default,
         };
+        fixed(float* Lengths=this.Arc){System.Buffer.MemoryCopy(Lengths,Camera+21,ArcParts*sizeof(float),ArcParts*sizeof(float));}
         Api.QueueWriteBuffer(Context.Queue,this.Uniforms,0,Camera,UniformSize);
         var Encoder=Api.DeviceCreateCommandEncoder(Context.Device,null);
         try{
-            if(this.ShadowDirty&&HasShadow&&this.SceneBuffer!=null){
+            if(this.ShadowDirty&&HasShadow&&this.SceneBuffer!=null&&!this.ShowsPicture){
                 this.RenderShadow(Api,Encoder,this.SceneVertices!.Length/ScenePreviewGeometry.VertexStride);
             }
             var Color=new RenderPassColorAttachment{
                 View=this.EncodedSceneView,DepthSlice=uint.MaxValue,LoadOp=LoadOp.Clear,StoreOp=StoreOp.Store,
-                ClearValue=new Color(.10,.18,.24,0),
+                ClearValue=Backdrop,
             };
             var DepthAttachment=new RenderPassDepthStencilAttachment{
-                View=this.DepthView,DepthClearValue=1,DepthLoadOp=LoadOp.Clear,DepthStoreOp=StoreOp.Discard,StencilReadOnly=true,
+                View=this.DepthView,DepthClearValue=1,DepthLoadOp=LoadOp.Clear,DepthStoreOp=StoreOp.Store,StencilReadOnly=true,
             };
             var Descriptor=new RenderPassDescriptor{ColorAttachmentCount=1,ColorAttachments=&Color,DepthStencilAttachment=&DepthAttachment};
             var Pass=Api.CommandEncoderBeginRenderPass(Encoder,&Descriptor);
@@ -577,6 +741,10 @@ internal sealed unsafe class CubeViewport:WebGpuCanvasElement{
                 }
                 Api.RenderPassEncoderEnd(Pass);
             }finally{Api.RenderPassEncoderRelease(Pass);}
+            if(Lighting?.Metering!=null&&!this.ShowsPicture){this.MeterExposure(Api,Encoder,Width,Height);}
+            var Low=Vector2.Clamp(Shape.Low-new Vector2(Search),Vector2.Zero,this.Marks.Size);
+            var High=Vector2.Clamp(Shape.High+new Vector2(Search+1),Vector2.Zero,this.Marks.Size);
+            this.RenderMarks(Api,Encoder,Chosen,((uint)Low.X,(uint)Low.Y,(uint)High.X-(uint)Low.X,(uint)High.Y-(uint)Low.Y));
             Color.View=Context.TargetView;
             Descriptor.DepthStencilAttachment=null;
             var DisplayPass=Api.CommandEncoderBeginRenderPass(Encoder,&Descriptor);
@@ -587,14 +755,14 @@ internal sealed unsafe class CubeViewport:WebGpuCanvasElement{
                 Api.RenderPassEncoderEnd(DisplayPass);
             }finally{Api.RenderPassEncoderRelease(DisplayPass);}
             var Commands=Api.CommandEncoderFinish(Encoder,null);
-            try{Api.QueueSubmit(Context.Queue,1,&Commands);this.ShadowDirty=false;}
+            try{Api.QueueSubmit(Context.Queue,1,&Commands);this.ShadowDirty=this.ShowsPicture;}
             finally{Api.CommandBufferRelease(Commands);}
         }finally{Api.CommandEncoderRelease(Encoder);}
-        if(this.Animate||(this.Held&~FlightKeys.Fast)!=FlightKeys.None){this.Invalidate();}
-        if(Move!=Vector3.Zero){this.ViewChanged?.Invoke();}
     }
 
     private void ReleaseFrameTargets(WebGPU Api){
+        this.ReleaseMarkTargets(Api);
+        this.ReleaseMeterGroup(Api);
         if(this.DisplayGroup!=null){Api.BindGroupRelease(this.DisplayGroup);this.DisplayGroup=null;}
         if(this.EncodedSceneView!=null){Api.TextureViewRelease(this.EncodedSceneView);this.EncodedSceneView=null;}
         if(this.EncodedScene!=null){Api.TextureRelease(this.EncodedScene);this.EncodedScene=null;}
@@ -606,6 +774,9 @@ internal sealed unsafe class CubeViewport:WebGpuCanvasElement{
     protected override void OnDestroy(WebGpuCanvasContext Context){
         var Api=Context.Api;
         this.ReleaseFrameTargets(Api);
+        this.ReleaseMarks(Api);
+        this.ReleaseExposure(Api);
+        this.ReleasePicture(Api);
         if(this.Group!=null){Api.BindGroupRelease(this.Group);this.Group=null;}
         if(this.SceneGroup!=null){Api.BindGroupRelease(this.SceneGroup);this.SceneGroup=null;}
         if(this.SkyGroup!=null){Api.BindGroupRelease(this.SkyGroup);this.SkyGroup=null;}

@@ -15,7 +15,7 @@ public sealed partial class StudioPage {
 
     private async Task<(Document Before,string After)[]> ReviewChanges((Document Before,string After)[] Changes){
         var Files=new ListView{SelectionMode=ListViewSelectionMode.Single,MaxHeight=150};
-        var Diff=new TextBox{IsReadOnly=true,AcceptsReturn=true,TextWrapping=TextWrapping.Wrap,Height=245};
+        var Diff=new TextBox{IsReadOnly=true,AcceptsReturn=true,TextWrapping=TextWrapping.Wrap,Height=245,Style=(Style)this.Theme["UiArea"]};
         var Rows=Changes.Select(Change=>new CheckBox{Content=Change.Before.Path,IsChecked=true}).ToArray();
         foreach(var Row in Rows){Files.Items.Add(Row);}
         Files.SelectionChanged+=(_,Args)=>{
@@ -36,7 +36,7 @@ public sealed partial class StudioPage {
         }
         var Decision=new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
         this.ReviewDecision=Decision;
-        this.ReviewContent.Child=new StackPanel{Spacing=8,Children={Files,Diff}};
+        this.ReviewContent.Child=new StackPanel{Spacing=UiScale.Gap,Children={Files,Diff}};
         this.ApplyReviewButton.IsEnabled=true;
         this.ReviewLayer.Visibility=Visibility.Visible;
         try{

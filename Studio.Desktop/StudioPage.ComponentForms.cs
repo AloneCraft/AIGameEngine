@@ -12,28 +12,34 @@ namespace AIGameEngine.Studio;
 public sealed partial class StudioPage {
     private sealed record ClipOption(string Value,string Label);
 
-    /// <summary>専用の表を持つ部品なら表を作って true を返す。表に含まれないメンバーは汎用の欄で表示する。</summary>
-    private bool AddComponentForm(StackPanel Body,string Type,JsonObject Members,JsonObject Node){
-        HashSet<string> Covered;
+    /// <summary>専用の表を持つ部品なら表を作り、表に含めたメンバーの名前を返す。残りは共通の欄で表示する。</summary>
+    private HashSet<string> AddComponentForm(StackPanel Body,string Type,JsonObject Members,JsonObject Node,DetailLine Head){
         if(Type==ComponentForms.LocomotionType){
             var Mesh=(Node["components"] as JsonArray??[]).OfType<JsonObject>()
                 .FirstOrDefault(Component=>(string?)Component["type"]==ComponentForms.SkeletalMeshType);
-            this.LocomotionForm(Body,Type,Members,(string?)Mesh?["members"]?["AssetPath"]);
-            Covered=ComponentForms.LocomotionSlots.Select(Slot=>Slot.Member).ToHashSet(StringComparer.Ordinal);
-        }else if(Type==ComponentForms.ParticleBurstType){
-            this.ParticleForm(Body,Type,Members);
-            Covered=ComponentForms.ParticleFields.Select(Field=>Field.Member).ToHashSet(StringComparer.Ordinal);
-        }else{
-            return false;
+            this.LocomotionForm(Body,Type,Members,(string?)Mesh?["members"]?["AssetPath"],Head);
+            return ComponentForms.LocomotionSlots.Select(Slot=>Slot.Member).ToHashSet(StringComparer.Ordinal);
         }
-        foreach(var Pair in Members.Where(Pair=>!Covered.Contains(Pair.Key))){
-            var Read=this.PropertyField(Body,Pair.Key,Pair.Value);
-            this.Fields.Add(new(Type,Pair.Key,Pair.Value,Read));
+        if(Type==ComponentForms.ParticleBurstType){
+            this.ParticleForm(Body,Type,Members,Head);
+            return ComponentForms.ParticleFields.Select(Field=>Field.Member).ToHashSet(StringComparer.Ordinal);
         }
-        return true;
+        return [];
     }
 
-    private void LocomotionForm(StackPanel Body,string Type,JsonObject Members,string? MeshPath){
+    /// <summary>専用の表の値。シーンの元の値と比べ、変わったものだけを書く。</summary>
+    private void AddFormField(string Type,string Member,JsonNode? Original,Func<JsonNode?> Read)=>this.Fields.Add(new(()=>{
+        var Next=Read();
+        if(JsonNode.DeepEquals(Original,Next)){return null;}
+        return new(Type,Member,Original,Next);
+    },()=>Original=Read()));
+    private void AddFormLine(StackPanel Body,string Type,string Member,Grid Row,DetailLine Head,params Control[] Cells){
+        Body.Children.Add(Row);
+        this.Lines.Add(new(){Key=Type[(Type.LastIndexOf('.')+1)..]+"/"+Member,Root=Row,Parent=Head,
+            Cells=Cells.Select(Cell=>new DetailCell(()=>Cell)).ToArray()});
+    }
+
+    private void LocomotionForm(StackPanel Body,string Type,JsonObject Members,string? MeshPath,DetailLine Head){
         var Slots=ComponentForms.LocomotionSlots;
         ClipChoice[] Clips=[];
         if(this.Game is { } Game){
@@ -43,7 +49,7 @@ public sealed partial class StudioPage {
                 Body.Children.Add(new TextBlock{Text="クリップの候補を読めません。 "+Error.Message,TextWrapping=TextWrapping.Wrap});
             }
         }
-        Body.Children.Add(new TextBlock{Text="アニメーション割り当て",FontWeight=Microsoft.UI.Text.FontWeights.SemiBold});
+        Body.Children.Add(Ui.Line("film","アニメーション割り当て"));
         Body.Children.Add(new TextBlock{Opacity=.75,TextWrapping=TextWrapping.Wrap,
             Text="方向別の欄が空なら、その歩き・走りの「前」のクリップを使います。"});
         foreach(var Slot in Slots){
@@ -52,7 +58,7 @@ public sealed partial class StudioPage {
             var Empty="前のクリップを使う";
             if(Slot.Required){Empty="未設定";}
             var Items=new List<ClipOption>{new("",Empty)};
-            if(Current!=""&&Clips.All(Clip=>Clip.Value!=Current)){Items.Add(new(Current,"現在: "+Current));}
+            if(Current!=""&&Clips.All(Clip=>Clip.Value!=Current)){Items.Add(new(Current,"現在: "+Path.ChangeExtension(Ui.ShortPath(Current),null)));}
             Items.AddRange(Clips.Select(Clip=>new ClipOption(Clip.Value,Clip.Label)));
             var Box=new ComboBox{HorizontalAlignment=HorizontalAlignment.Stretch,ItemsSource=Items.Select(Item=>Item.Label).ToList()};
             Box.SelectedIndex=Items.FindIndex(Item=>Item.Value==Current);
@@ -72,26 +78,26 @@ public sealed partial class StudioPage {
                 ToolTipService.SetToolTip(Box,Items[Math.Max(Box.SelectedIndex,0)].Value);
                 this.InspectorChanged();
             };
-            var Row=new Grid{ColumnSpacing=6};
+            var Row=new Grid{ColumnSpacing=UiScale.Gap};
             Row.ColumnDefinitions.Add(new(){Width=new GridLength(1,GridUnitType.Star)});
-            Row.ColumnDefinitions.Add(new(){Width=new GridLength(1.8,GridUnitType.Star)});
+            Row.ColumnDefinitions.Add(new(){Width=new GridLength(2.6,GridUnitType.Star)});
             Grid.SetColumn(Box,1);
             Row.Children.Add(Label);
             Row.Children.Add(Box);
-            Body.Children.Add(Row);
-            this.Fields.Add(new(Type,Slot.Member,Original,()=>{
+            this.AddFormLine(Body,Type,Slot.Member,Row,Head,Box);
+            this.AddFormField(Type,Slot.Member,Original,()=>{
                 var Picked=Items[Math.Max(Box.SelectedIndex,0)].Value;
                 if(Original==null&&Picked==""){return null;}
                 return JsonValue.Create(Picked);
-            }));
+            });
         }
     }
 
-    private void ParticleForm(StackPanel Body,string Type,JsonObject Members){
+    private void ParticleForm(StackPanel Body,string Type,JsonObject Members,DetailLine Head){
         Body.Children.Add(new TextBlock{Opacity=.75,TextWrapping=TextWrapping.Wrap,
             Text="ノードの位置から一度だけ放出します。各粒子は寿命の間に、開始時から終了時の大きさへ一定の割合で変わります。同じシードなら毎回同じ飛び方になります。"});
         // プレビューは値を変えながら見るため、欄より上に置く。中身は欄を作った後で入れる。
-        var PreviewArea=new StackPanel{Spacing=6};
+        var PreviewArea=new StackPanel{Spacing=UiScale.Gap};
         Body.Children.Add(PreviewArea);
         var Readers=new Dictionary<string,Func<JsonNode?>>(StringComparer.Ordinal);
         Action? Refresh=null;
@@ -99,6 +105,7 @@ public sealed partial class StudioPage {
             Members.TryGetPropertyValue(Field.Member,out var Original);
             var Label=new TextBlock{Text=Field.Label,VerticalAlignment=VerticalAlignment.Center,TextWrapping=TextWrapping.Wrap};
             FrameworkElement Editor;
+            Control[] Cells;
             Func<JsonNode?> Read;
             if(Field.Kind==ParticleFieldKind.Shape){
                 var Shapes=ComponentForms.PrimitiveShapes.ToList();
@@ -109,6 +116,7 @@ public sealed partial class StudioPage {
                     Refresh?.Invoke();
                 };
                 Editor=Box;
+                Cells=[Box];
                 Read=()=>{
                     var Picked=Shapes[Math.Max(Box.SelectedIndex,0)];
                     if(Original==null&&Picked==Field.Default){return null;}
@@ -125,30 +133,32 @@ public sealed partial class StudioPage {
                     Refresh?.Invoke();
                 };
                 Editor=Input;
+                Cells=[Input];
                 if(Field.Kind==ParticleFieldKind.Seed){
-                    var Shuffle=new Button{Content="別の値"};
+                    var Shuffle=Ui.Button("reload","別の値");
                     AutomationProperties.SetName(Shuffle,"乱数シードを変える");
                     Shuffle.Click+=(_,_)=>Input.Text=Random.Shared.Next(1,int.MaxValue).ToString(CultureInfo.InvariantCulture);
-                    var Pair=new Grid{ColumnSpacing=4};
+                    var Pair=new Grid{ColumnSpacing=UiScale.Gap};
                     Pair.ColumnDefinitions.Add(new(){Width=new GridLength(1,GridUnitType.Star)});
                     Pair.ColumnDefinitions.Add(new(){Width=GridLength.Auto});
                     Grid.SetColumn(Shuffle,1);
                     Pair.Children.Add(Input);
                     Pair.Children.Add(Shuffle);
                     Editor=Pair;
+                    Cells=[Input,Shuffle];
                 }
                 Read=()=>ReadParticleField(Field,Original,Input.Text);
                 AutomationProperties.SetName(Input,Field.Label);
             }
             AutomationProperties.SetName(Editor,Field.Label);
-            var Row=new Grid{ColumnSpacing=6};
+            var Row=new Grid{ColumnSpacing=UiScale.Gap};
             Row.ColumnDefinitions.Add(new(){Width=new GridLength(1,GridUnitType.Star)});
-            Row.ColumnDefinitions.Add(new(){Width=new GridLength(1.4,GridUnitType.Star)});
+            Row.ColumnDefinitions.Add(new(){Width=new GridLength(1.5,GridUnitType.Star)});
             Grid.SetColumn(Editor,1);
             Row.Children.Add(Label);
             Row.Children.Add(Editor);
-            Body.Children.Add(Row);
-            this.Fields.Add(new(Type,Field.Member,Original,Read));
+            this.AddFormLine(Body,Type,Field.Member,Row,Head,Cells);
+            this.AddFormField(Type,Field.Member,Original,Read);
             Readers[Field.Member]=Read;
         }
         var Defaults=ComponentForms.ParticleFields.ToDictionary(Field=>Field.Member,Field=>Field.Default,StringComparer.Ordinal);

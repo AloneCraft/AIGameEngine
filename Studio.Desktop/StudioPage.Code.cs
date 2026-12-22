@@ -160,7 +160,7 @@ public sealed partial class StudioPage{
             var Lines=await File.ReadAllLinesAsync(Uri.LocalPath,this.Lifetime.Token);
             var At=Position.GetProperty("line").GetInt32();
             var Excerpt=string.Join("\n",Lines.Skip(Math.Max(0,At-4)).Take(16));
-            await new ContentDialog{XamlRoot=this.XamlRoot,Title=$"{Path.GetFileName(Uri.LocalPath)} · {At+1}",Content=new TextBox{Text=Excerpt,IsReadOnly=true,AcceptsReturn=true},CloseButtonText="閉じる"}.ShowAsync();
+            await new UiDialog{XamlRoot=this.XamlRoot,Title=$"{Path.GetFileName(Uri.LocalPath)} · {At+1}",Content=new TextBox{Text=Excerpt,IsReadOnly=true,AcceptsReturn=true},CloseButtonText="閉じる"}.ShowAsync();
         }
     }
     private async Task<JsonElement[]> CheckDiagnostics(CSharpSession Server,string Uri){
@@ -194,7 +194,7 @@ public sealed partial class StudioPage{
         this.HideSuggestions();var Caret=this.Code.SelectionStart;this.SavePending();this.Code.Select(Caret,0);
         var C=await this.Context(this.Lifetime.Token);
         var Name=new TextBox{Header="新しい識別子"};
-        var Dialog=new ContentDialog{XamlRoot=this.XamlRoot,Title="シンボルをリネーム",Content=Name,PrimaryButtonText="変更を確認",CloseButtonText="戻る"};
+        var Dialog=new UiDialog{XamlRoot=this.XamlRoot,Title="シンボルをリネーム",Content=Name,PrimaryButtonText="変更を確認",CloseButtonText="戻る"};
         if(await Dialog.ShowAsync()!=ContentDialogResult.Primary||string.IsNullOrWhiteSpace(Name.Text)){return;}
         var Before=this.Snapshot();
         var Edit=await C.Server.Request("textDocument/rename",new{textDocument=new{uri=C.Uri},position=CSharpSession.Position(C.Text,C.Cursor),newName=Name.Text},this.Lifetime.Token);
@@ -244,7 +244,7 @@ public sealed partial class StudioPage{
         }
         if(Prepared.Count==0){this.Status.Text="変更箇所はありません。";return;}
         var Summary=string.Join("\n",Prepared.Select(P=>P.Before.Path));
-        if(await new ContentDialog{XamlRoot=this.XamlRoot,Title=$"{Prepared.Count} ファイルの変更を適用",Content=new TextBlock{Text=Summary,TextWrapping=TextWrapping.Wrap},PrimaryButtonText="適用",CloseButtonText="戻る"}.ShowAsync()!=ContentDialogResult.Primary){return;}
+        if(await new UiDialog{XamlRoot=this.XamlRoot,Title=$"{Prepared.Count} ファイルの変更を適用",Content=new TextBlock{Text=Summary,TextWrapping=TextWrapping.Wrap},PrimaryButtonText="適用",CloseButtonText="戻る"}.ShowAsync()!=ContentDialogResult.Primary){return;}
         if(Name!=this.Game||this.HasChanges){throw new IOException("編集中の内容が変わりました。もう一度実行してください。");}
         this.Workspace.SaveRefactoring(Name,Prepared);
         this.CloseLanguage();

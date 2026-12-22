@@ -1,0 +1,228 @@
+using AIGameEngine.Authoring;
+using Microsoft.UI.Xaml.Automation;
+using Microsoft.UI.Xaml.Input;
+using Windows.System;
+
+namespace AIGameEngine.Studio;
+
+/// <summary>シーン階層の一覧。開閉、検索、名前の変更、一覧の中のキー操作。</summary>
+public sealed partial class StudioPage {
+    /// <summary>一覧の 1 行。<see cref="Row"/> の先頭の子は、選択中を示す左端の線。</summary>
+    private sealed class NodeRow {
+        internal required SceneEntry Entry{get;set;}
+        internal required string Icon{get;init;}
+        internal required bool HasChildren{get;init;}
+        internal required Grid Row{get;init;}
+        internal required TextBlock Label{get;init;}
+        internal UiIcon? Fold{get;init;}
+    }
+    private readonly List<NodeRow> NodeRows=[];
+    /// <summary>閉じている物の ID。シーンを開き直しても、開閉を保つ。</summary>
+    private readonly HashSet<string> FoldedNodes=new(StringComparer.Ordinal);
+    private Action<bool>? EndRename;
+
+    private NodeRow? FindNode(string? Id)=>this.NodeRows.FirstOrDefault(Node=>Node.Entry.Id==Id);
+
+    private void BuildNodeRows(Document Doc){
+        this.EndRename=null;
+        this.NodeRows.Clear();
+        var Types=SceneEditing.ComponentTypes(Doc);
+        var Entries=SceneEditing.Outline(Doc);
+        var Parents=Entries.Select(Entry=>Entry.Parent).OfType<string>().ToHashSet(StringComparer.Ordinal);
+        var Depths=new Dictionary<string,int>(StringComparer.Ordinal);
+        foreach(var Entry in Entries){
+            var Depth=0;
+            if(Entry.Parent!=null){Depth=Depths[Entry.Parent]+1;}
+            Depths[Entry.Id]=Depth;
+            this.NodeRows.Add(this.BuildNodeRow(Entry,Depth,UiNameRow.NodeIcon(Types[Entry.Id],Parents.Contains(Entry.Id)),Parents.Contains(Entry.Id)));
+        }
+        this.ShowNodeRows();
+        // 前のシーンで下まで送った位置が残ると、短いシーンでは 1 行も見えなくなる。
+        if((this.Nodes.SelectedItem??this.Nodes.Items.FirstOrDefault()) is { } First){
+            this.Nodes.UpdateLayout();
+            this.Nodes.ScrollIntoView(First);
+        }
+    }
+
+    private NodeRow BuildNodeRow(SceneEntry Entry,int Depth,string Icon,bool HasChildren){
+        var Row=new Grid{Tag=Entry};
+        var Mark=new Border{BorderBrush=Ui.Brush("UiVioletSoft"),BorderThickness=new Thickness(2,0,0,0),
+            HorizontalAlignment=HorizontalAlignment.Left,Visibility=Visibility.Collapsed,Opacity=0,IsHitTestVisible=false};
+        var Line=new Grid{ColumnSpacing=UiScale.Gap,Margin=new Thickness(2+Math.Min(Depth,7)*UiScale.Size(9),0,0,0)};
+        foreach(var Width in new[]{new GridLength(UiScale.Icon),GridLength.Auto,new GridLength(1,GridUnitType.Star)}){
+            Line.ColumnDefinitions.Add(new(){Width=Width});
+        }
+        UiIcon? Fold=null;
+        if(HasChildren){
+            Fold=new UiIcon("down"){Foreground=Ui.Brush("UiSub")};
+            var Press=new Border{Child=Fold,Background=Ui.Brush("UiClear")};
+            Press.PointerPressed+=(_,Args)=>{
+                Args.Handled=true;
+                this.FoldNode(Entry.Id,!this.FoldedNodes.Contains(Entry.Id));
+            };
+            Line.Children.Add(Press);
+        }
+        var Picture=new UiIcon(Icon);
+        Grid.SetColumn(Picture,1);
+        var Label=new TextBlock{Text=Entry.Name,TextTrimming=TextTrimming.CharacterEllipsis,VerticalAlignment=VerticalAlignment.Center};
+        Grid.SetColumn(Label,2);
+        Line.Children.Add(Picture);
+        Line.Children.Add(Label);
+        Row.Children.Add(Mark);
+        Row.Children.Add(Line);
+        AutomationProperties.SetName(Row,Entry.Name);
+        return new(){Entry=Entry,Icon=Icon,HasChildren=HasChildren,Row=Row,Label=Label,Fold=Fold};
+    }
+
+    /// <summary>開閉と検索に合う行だけを一覧に出す。検索中は、見つけた物の親も出す。</summary>
+    private void ShowNodeRows(){
+        var Words=this.NodeSearch.Text.Split([' ','　'],StringSplitOptions.RemoveEmptyEntries);
+        var Shown=new HashSet<string>(StringComparer.Ordinal);
+        if(Words.Length==0){
+            foreach(var Node in this.NodeRows){
+                if(Node.Entry.Parent is not { } Parent||Shown.Contains(Parent)&&!this.FoldedNodes.Contains(Parent)){Shown.Add(Node.Entry.Id);}
+            }
+        }else{
+            foreach(var Node in this.NodeRows.Where(Node=>Words.All(Word=>Node.Entry.Name.Contains(Word,StringComparison.OrdinalIgnoreCase)))){
+                for(var Up=Node;Up!=null&&Shown.Add(Up.Entry.Id);Up=this.FindNode(Up.Entry.Parent)){}
+            }
+        }
+        var WasChanging=this.ChangingNode;
+        this.ChangingNode=true;
+        try{
+            this.Nodes.Items.Clear();
+            foreach(var Node in this.NodeRows.Where(Node=>Shown.Contains(Node.Entry.Id))){
+                if(Node.Fold!=null){
+                    Node.Fold.Kind="down";
+                    if(Words.Length==0&&this.FoldedNodes.Contains(Node.Entry.Id)){Node.Fold.Kind="right";}
+                }
+                this.Nodes.Items.Add(Node.Row);
+            }
+            if(this.FindNode(this.ActiveNodeId)?.Row is { } Selected&&this.Nodes.Items.Contains(Selected)){this.Nodes.SelectedItem=Selected;}
+        }finally{this.ChangingNode=WasChanging;}
+    }
+
+    private void FilterNodes(object Sender,TextChangedEventArgs Args)=>this.ShowNodeRows();
+
+    private void FoldNode(string Id,bool Fold){
+        if(Fold){this.FoldedNodes.Add(Id);}else{this.FoldedNodes.Remove(Id);}
+        // 選んでいる物が隠れるときは、閉じた親を選ぶ。
+        var Hidden=false;
+        for(var Up=this.FindNode(this.ActiveNodeId);Fold&&Up!=null;Up=this.FindNode(Up.Entry.Parent)){Hidden|=Up.Entry.Parent==Id;}
+        this.ShowNodeRows();
+        if(Hidden){this.SelectNode(Id);}
+    }
+
+    /// <summary>物を選ぶ。検索や開閉で隠れていれば、見えるようにする。</summary>
+    private void SelectNode(string Id){
+        if(this.FindNode(Id) is not { } Node){return;}
+        if(!this.Nodes.Items.Contains(Node.Row)){
+            for(var Up=this.FindNode(Node.Entry.Parent);Up!=null;Up=this.FindNode(Up.Entry.Parent)){this.FoldedNodes.Remove(Up.Entry.Id);}
+            this.NodeSearch.Text="";
+            this.ShowNodeRows();
+        }
+        this.Nodes.SelectedItem=Node.Row;
+        this.Nodes.ScrollIntoView(Node.Row);
+    }
+
+    private bool FocusNodes(){
+        this.UpdateLayout();
+        if(this.Nodes.SelectedItem is { } Selected){
+            this.Nodes.ScrollIntoView(Selected);
+            if((this.Nodes.ContainerFromItem(Selected) as Control)?.Focus(FocusState.Keyboard)==true){return true;}
+        }
+        return this.Nodes.Focus(FocusState.Keyboard)||this.NodeSearch.Focus(FocusState.Keyboard);
+    }
+
+    private void NodesKeyDown(object Sender,KeyRoutedEventArgs Args){
+        if(this.EndRename!=null||KeyHeld(VirtualKey.Control)||KeyHeld(VirtualKey.Menu)||this.FindNode(this.ActiveNodeId) is not { } Node){return;}
+        var Folded=this.FoldedNodes.Contains(Node.Entry.Id);
+        switch(Args.Key){
+            case VirtualKey.F2:this.RenameNode(InDetail:false);break;
+            case VirtualKey.Enter:
+            case VirtualKey.Tab when !KeyHeld(VirtualKey.Shift):
+                if(!this.FocusDetail()){return;}
+                break;
+            case VirtualKey.Right:
+                if(!Node.HasChildren||!Folded){return;}
+                this.FoldNode(Node.Entry.Id,false);
+                this.FocusNodes();
+                break;
+            case VirtualKey.Left:
+                if(Node.HasChildren&&!Folded){this.FoldNode(Node.Entry.Id,true);}
+                else if(Node.Entry.Parent is { } Parent){this.SelectNode(Parent);}
+                else{return;}
+                this.FocusNodes();
+                break;
+            default:return;
+        }
+        Args.Handled=true;
+    }
+    private void NodeSearchKeyDown(object Sender,KeyRoutedEventArgs Args){
+        if(Args.Key is not (VirtualKey.Down or VirtualKey.Enter)||this.Nodes.Items.Count==0){return;}
+        Args.Handled=true;
+        if(this.Nodes.SelectedItem==null){this.Nodes.SelectedIndex=0;}
+        this.FocusNodes();
+    }
+
+    // ---- 名前の変更 ----
+
+    private void RenameFromDetail(object Sender,RoutedEventArgs Args)=>this.RenameNode(InDetail:true);
+
+    /// <summary>一覧の行か、詳細の先頭の上に入力欄を重ねる。</summary>
+    private void RenameNode(bool InDetail){
+        if(this.EndRename!=null||this.FindNode(this.ActiveNodeId) is not { } Node){return;}
+        if(!InDetail&&!this.Nodes.Items.Contains(Node.Row)){this.SelectNode(Node.Entry.Id);}
+        var Input=new TextBox{Text=Node.Entry.Name,Background=Ui.Brush("UiVioletDim")};
+        AutomationProperties.SetName(Input,"名前");
+        var Label=Node.Label;
+        if(InDetail){Label=this.EntityTitle;}
+        var Owner=(Grid)Label.Parent;
+        Grid.SetColumn(Input,Grid.GetColumn(Label));
+        Label.Visibility=Visibility.Collapsed;
+        Owner.Children.Add(Input);
+        this.EndRename=Keep=>{
+            this.EndRename=null;
+            Owner.Children.Remove(Input);
+            Label.Visibility=Visibility.Visible;
+            var Name=Input.Text.Trim();
+            if(!Keep||Name.Length==0||Name==Node.Entry.Name||this.Current is not { } Doc||!IsScenePath(Doc.Path)){return;}
+            try{
+                this.FlushInspector();
+                this.Code.Text=SceneEditing.RenameNode(Doc with{Text=this.Code.Text},Node.Entry.Id,Name);
+            }catch(Exception Error)when(Error is IOException or InvalidDataException or System.Text.Json.JsonException){
+                this.ShowError(Error);
+                return;
+            }
+            Node.Entry=Node.Entry with{Name=Name};
+            Node.Row.Tag=Node.Entry;
+            Node.Label.Text=Name;
+            AutomationProperties.SetName(Node.Row,Name);
+            this.EntityTitle.Text=Name;
+            this.ShowUnsaved();
+            this.Status.Text="名前を "+Name+" に変えました";
+        };
+        void Finish(bool Keep,bool Back){
+            this.EndRename?.Invoke(Keep);
+            if(Back&&InDetail){this.EntityHead.Focus(FocusState.Keyboard);}
+            else if(Back){this.FocusNodes();}
+            else{this.FocusDetail();}
+        }
+        Input.PreviewKeyDown+=(_,Args)=>{
+            switch(Args.Key){
+                case VirtualKey.Enter or VirtualKey.F2:Finish(Keep:true,Back:true);break;
+                case VirtualKey.Escape:Finish(Keep:false,Back:true);break;
+                case VirtualKey.Tab:Finish(Keep:true,Back:KeyHeld(VirtualKey.Shift));break;
+                default:return;
+            }
+            Args.Handled=true;
+        };
+        Input.LostFocus+=(_,_)=>{
+            if(Input.Parent!=null){this.EndRename?.Invoke(true);}
+        };
+        Input.Loaded+=(_,_)=>{
+            Input.Focus(FocusState.Programmatic);
+            Input.SelectAll();
+        };
+    }
+}

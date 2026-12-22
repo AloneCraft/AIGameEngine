@@ -1,0 +1,83 @@
+namespace AIGameEngine.Studio;
+
+/// <summary>名前だけの一覧の 1 行。種類に合うアイコンを付け、ファイルは名前を先に、フォルダーを後ろに薄く出す。</summary>
+public sealed partial class UiNameRow:UserControl {
+    public static readonly DependencyProperty ValueProperty=DependencyProperty.Register(
+        nameof(Value),typeof(string),typeof(UiNameRow),new PropertyMetadata("",(Target,_)=>((UiNameRow)Target).Draw()));
+    private string Kind="file";
+
+    public UiNameRow()=>this.IsTabStop=false;
+
+    public string Value{
+        get=>(string)this.GetValue(ValueProperty);
+        set=>this.SetValue(ValueProperty,value);
+    }
+    /// <summary>一覧の種類。<c>file</c>、<c>game</c>、<c>template</c>、<c>component</c>、<c>source</c>、<c>object</c> のどれか。</summary>
+    public string Set{
+        get=>this.Kind;
+        set{this.Kind=value;this.Draw();}
+    }
+
+    private void Draw(){
+        var Text=this.Value??"";
+        if(this.Kind!="file"){
+            this.Content=Ui.Line(this.Kind switch{
+                "template"=>TemplateIcon(Text),
+                "component"=>ComponentIcon(Text),
+                "group"=>"struct",
+                "source"=>"folder",
+                "object"=>"cube",
+                _=>"game",
+            },Text);
+            return;
+        }
+        var Folder=Path.GetDirectoryName(Text)?.Replace('\\','/');
+        this.Content=Ui.Line(FileIcon(Text),Path.GetFileName(Text),Folder);
+        ToolTipService.SetToolTip(this,Text);
+    }
+
+    private static string TemplateIcon(string Name)=>Name switch{
+        "FirstPerson"=>"eye",
+        "ThirdPerson"=>"person",
+        "TopDown"=>"top",
+        "Vehicle"=>"car",
+        _=>"game",
+    };
+
+    /// <summary>部品の型名（名前空間は付けても付けなくてもよい）に合うアイコン。</summary>
+    internal static string ComponentIcon(string Type)=>Type[(Type.LastIndexOf('.')+1)..] switch{
+        "Transform"=>"move",
+        "PlayerStart"=>"flag",
+        "Terrain"=>"ramp",
+        "ParticleBurst"=>"motion",
+        "MoveIntent" or "ClickDestination"=>"goto",
+        "PlayerActions"=>"keyboard",
+        "RigidBody" or "Collider" or "StaticMeshCollider"=>"contact",
+        var Name when Name.EndsWith("Light",StringComparison.Ordinal)=>"light",
+        var Name when Name.Contains("Sky")||Name.Contains("Cloud")||Name.Contains("Fog")=>"sky",
+        var Name when Name.Contains("Camera")||Name.Contains("View")=>"eye",
+        var Name when Name.Contains("Character")||Name.Contains("Skeletal")||Name.Contains("Locomotion")||Name.Contains("Pose")=>"person",
+        var Name when Name.Contains("Mesh")=>"mesh",
+        var Name when Name.Contains("Audio")=>"sound",
+        var Name when Name.Contains("Physics")=>"contact",
+        var Name when Name.Contains("Text")=>"text",
+        var Name when Name.Contains("PostProcess")||Name.Contains("Shadow")||Name.Contains("Illumination")=>"sliders",
+        _=>"struct",
+    };
+
+    /// <summary>シーンの物のアイコン。見た目や役割を表す部品を先に選ぶ。</summary>
+    internal static string NodeIcon(IReadOnlyList<string> Types,bool HasChildren){
+        foreach(var Icon in new[]{"light","sky","flag","person","eye","sound","motion","ramp","mesh"}){
+            if(Types.Any(Type=>ComponentIcon(Type)==Icon)){return Icon;}
+        }
+        if(HasChildren){return "folder";}
+        return "cube";
+    }
+
+    internal static string FileIcon(string PathName)=>Path.GetExtension(PathName).ToLowerInvariant() switch{
+        ".cs"=>"cs",
+        ".json" when PathName.StartsWith("Scenes/",StringComparison.OrdinalIgnoreCase)=>"cube",
+        ".json"=>"json",
+        _=>"file",
+    };
+}

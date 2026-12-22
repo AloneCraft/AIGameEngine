@@ -15,6 +15,8 @@ internal static class Program{
         var Defaults=WorkspaceOptions.Parse([]);
         var Engine=Defaults.Engine;
         var Output=Directory.CreateDirectory(Path.Combine(Engine,".artifacts","verification","uno-"+Guid.NewGuid().ToString("N"))).FullName;
+        // 利用者の文字の大きさなどの設定を、読みも書きもしない。
+        Environment.SetEnvironmentVariable("AIGE_STUDIO_SETTINGS",Path.Combine(Output,"studio-settings.json"));
         var NativeGpu=Args.Contains("--native-webgpu");
         var Builder=UnoPlatformHostBuilder.Create();
         if(NativeGpu){
@@ -91,6 +93,37 @@ internal static class Program{
         if(Args.Contains("--component-forms")){
             ComponentFormsProbe.Prepare(Options.Open());
             UnoPlatformHostBuilder.Create().App(()=>new ComponentFormsProbe(Options,Output))
+                .UseHeadless(Host=>Host.WithSize(1280,800)).Build().Run();
+            return Environment.ExitCode;
+        }
+        // 「ゲームと同じ表示」を確かめる。シーンを一時的に書き換えてビルドするので、試験用のゲームを渡す。最後に元へ戻す。
+        // 表示の試験（--studio-game-view=）と、時間のかかるビルドの試験（--studio-game-build=）を分ける。同じゲームで同時には動かさない。
+        const string ViewOption="--studio-game-view=",ViewBuildOption="--studio-game-build=";
+        if(Args.FirstOrDefault(Arg=>Arg.StartsWith(ViewOption,StringComparison.Ordinal)||Arg.StartsWith(ViewBuildOption,StringComparison.Ordinal)) is { } View){
+            Options=Options with{Games=Path.GetFullPath(View[(View.IndexOf('=')+1)..])};
+            var Part=View.StartsWith(ViewBuildOption,StringComparison.Ordinal)?StudioGpuProbe.Part.Build:StudioGpuProbe.Part.View;
+            UnoPlatformHostBuilder.Create().GraphicsBackend(Uno.UI.Composition.WebGpu.WebGpuBackend.CreateGraphicsProvider())
+                .App(()=>new StudioGpuProbe(Options,Output,Part)).UseWin32().Build().Run();
+            return Environment.ExitCode;
+        }
+        const string GpuOption="--studio-gpu-games=";
+        if(Args.FirstOrDefault(Arg=>Arg.StartsWith(GpuOption,StringComparison.Ordinal)) is { } Gpu){
+            Options=Options with{Games=Path.GetFullPath(Gpu[GpuOption.Length..])};
+            UnoPlatformHostBuilder.Create().GraphicsBackend(Uno.UI.Composition.WebGpu.WebGpuBackend.CreateGraphicsProvider())
+                .App(()=>new StudioGpuProbe(Options,Output,StudioGpuProbe.Part.Light)).UseWin32().Build().Run();
+            return Environment.ExitCode;
+        }
+        // ビルド済みのゲームが入ったフォルダーを渡すと、全部の物の詳細を開いて確かめる。ゲームは書き換えない。
+        const string BuiltOption="--studio-ui-games=";
+        if(Args.FirstOrDefault(Arg=>Arg.StartsWith(BuiltOption,StringComparison.Ordinal)) is { } Built){
+            Options=Options with{Games=Path.GetFullPath(Built[BuiltOption.Length..])};
+            UnoPlatformHostBuilder.Create().App(()=>new StudioUiProbe(Options,Output,true))
+                .UseHeadless(Host=>Host.WithSize(1280,800)).Build().Run();
+            return Environment.ExitCode;
+        }
+        if(Args.Contains("--studio-ui")){
+            StudioUiProbe.Prepare(Options.Open());
+            UnoPlatformHostBuilder.Create().App(()=>new StudioUiProbe(Options,Output))
                 .UseHeadless(Host=>Host.WithSize(1280,800)).Build().Run();
             return Environment.ExitCode;
         }
@@ -309,7 +342,7 @@ internal sealed class Probe(WorkspaceOptions Options,string Output):Application{
         }
         var Transform=Cards.Children.Cast<Expander>().First(C=>C.Header?.ToString()=="Transform");
         var Body=(StackPanel)Transform.Content;
-        var R=Body.Children.OfType<Grid>().SelectMany(Grid=>Grid.Children.OfType<TextBox>())
+        var R=AssetReferenceProbe.Descendants(Body).OfType<TextBox>()
             .Single(Input=>Microsoft.UI.Xaml.Automation.AutomationProperties.GetName(Input)=="Position.R");
         var ScenePath=(string)Files.SelectedItem;
         var Before=Workspace.Read("Studio Test",ScenePath);

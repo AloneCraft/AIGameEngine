@@ -19,8 +19,8 @@ internal sealed partial record ScenePreviewGeometry {
         var Models=new Dictionary<string,ImportedScene?>(StringComparer.Ordinal);
         var Vertices=new List<float>();
         var Nodes=new List<string>();
-        var Minimum=new Vector3(float.PositiveInfinity);
-        var Maximum=new Vector3(float.NegativeInfinity);
+        var Spans=new List<NodeSpan>();
+        var (Low,High)=(new Vector3(float.PositiveInfinity),new Vector3(float.NegativeInfinity));
         var Missing=0;
         var LightDirection=Vector3.Normalize(new Vector3(.3f,.8f,-.5f));
         var SunRadiance=new Vector3(.64f);
@@ -29,7 +29,11 @@ internal sealed partial record ScenePreviewGeometry {
         Vector3? AtmosphereRadiance=null;
         var ExposureScale=1f;
         var UseUnrealFilmic=false;
-        var HasSun=false;
+        Vector3? Metering=null;
+        string? SunNode=null;
+        var Lights=new List<string>();
+        var SunLux=-1f;
+        var SkyDepth=Vector3.Zero;
         float? ShadowBiasMeters=null;
         void ReadLighting(JsonObject Node,Matrix4x4 Parent){
             var Components=ComponentsOf(Node);
@@ -43,33 +47,46 @@ internal sealed partial record ScenePreviewGeometry {
                     var Rayleigh=new Vector3((float?)Members?["RayleighScatteringR"]??1,
                         (float?)Members?["RayleighScatteringG"]??1,(float?)Members?["RayleighScatteringB"]??1);
                     SkyTint=PreviewAtmosphere.SkyTint(Rayleigh);
-                    AtmosphereRadiance=PreviewAtmosphere.Radiance(Rayleigh,
-                        (float?)Members?["RayleighScatteringScale"]??.0331f,(float?)Members?["RayleighExponentialDistributionKm"]??8);
+                    var Scattering=(float?)Members?["RayleighScatteringScale"]??.0331f;
+                    var HeightKm=(float?)Members?["RayleighExponentialDistributionKm"]??8;
+                    AtmosphereRadiance=PreviewAtmosphere.Radiance(Rayleigh,Scattering,HeightKm);
+                    SkyDepth=Vector3.Clamp(Rayleigh*(Scattering*HeightKm),Vector3.Zero,new(4));
                 }
                 if((string?)Component["type"]=="CSharpGameEngine.Runtime.Lighting.PostProcessVolume"){
                     bool IsManual=Members?["ExposureMethod"]?.ToString() is null or "Manual";
-                    ExposureScale=ExposureSettings.PreviewScale((float?)Members?["ExposureCompensation"]??0,
-                        IsManual?((float?)Members?["MinEv100"]??0):null);
+                    // 書いていない値は、PostProcessVolume の既定値と同じにする。
+                    var Least=(float?)Members?["MinEv100"]??0;
+                    var Most=(float?)Members?["MaxEv100"]??0;
+                    var Compensation=(float?)Members?["ExposureCompensation"]??1;
+                    ExposureScale=ExposureSettings.PreviewScale(Compensation,IsManual?Least:null);
+                    Metering=null;
+                    if(!IsManual&&Least<=Most){Metering=new(Least,Most,Compensation);}
                     UseUnrealFilmic=((string?)Members?["ToneMapper"]??"UnrealFilmic")=="UnrealFilmic";
                 }
-                if(!HasSun&&(string?)Component["type"]=="CSharpGameEngine.Runtime.Lighting.DirectionalLight"){
+                if((string?)Component["type"]=="CSharpGameEngine.Runtime.Lighting.DirectionalLight"){
+                    Lights.Add((string)Node["id"]!);
+                    // 太陽は、いちばん明るい平行光源。同じ明るさなら先にある方を使う。
+                    var Lux=MathF.Max(0,(float?)Members?["Illuminance"]?["Lux"]??6);
                     var Direction=Vector3.TransformNormal(-Vector3.UnitZ,World);
-                    if(Direction.LengthSquared()>0){
+                    if(Direction.LengthSquared()>0&&Lux>SunLux){
+                        SunLux=Lux;
+                        SunNode=(string?)Node["id"];
                         LightDirection=Vector3.Normalize(Direction);
                         var Color=(JsonObject?)Members?["Color"];
-                        var Lux=(float?)Members?["Illuminance"]?["Lux"]??6;
                         // ランバート面から反射する放射輝度は、照度に拡散反射率を掛けて π で割る。
                         SunRadiance=new Vector3((float?)Color?["R"]??1,(float?)Color?["G"]??1,(float?)Color?["B"]??1)*
-                            (MathF.Max(0,Lux)/MathF.PI);
+                            (Lux/MathF.PI);
                         var Shadow=Components.FirstOrDefault(C=>(string?)C["type"]=="CSharpGameEngine.Runtime.Lighting.LightShadow");
+                        ShadowBiasMeters=null;
                         if(Shadow!=null){ShadowBiasMeters=MathF.Max(0,(float?)Shadow["members"]?["Bias"]?["Meters"]??.005f);}
-                        HasSun=true;
                     }
                 }
             }
             if(Node["children"] is JsonArray Children){foreach(var Child in Children.OfType<JsonObject>()){ReadLighting(Child,World);}}
         }
         ReadLighting(Root,Matrix4x4.Identity);
+        // フィルム調を使わないシーンでは、ゲームは照度を以前からの尺度で光に直す。
+        if(!UseUnrealFilmic&&SunLux>=0){SunRadiance*=.64f*Math.Clamp(SunLux/6,0,4)/MathF.Max(SunLux/MathF.PI,1e-6f);}
         SunRadiance*=ExposureScale;
         var SkyRadiance=SkyTint*(.36f*SkyIntensity*ExposureScale);
         AtmosphereRadiance*=ExposureScale;
@@ -81,9 +98,9 @@ internal sealed partial record ScenePreviewGeometry {
             foreach(var Index in Indices){
                 var Position=Vector3.Transform(Positions[(int)Index],World);
                 var Normal=Vector3.TransformNormal(Normals[(int)Index],NormalMatrix);
-                var Direct=Normal.LengthSquared()>0?MathF.Max(0,Vector3.Dot(Vector3.Normalize(Normal),LightDirection)):0;
-                Minimum=Vector3.Min(Minimum,Position);
-                Maximum=Vector3.Max(Maximum,Position);
+                if(Normal.LengthSquared()>0){Normal=Vector3.Normalize(Normal);}
+                Low=Vector3.Min(Low,Position);
+                High=Vector3.Max(High,Position);
                 Vertices.Add(Position.X);Vertices.Add(Position.Y);Vertices.Add(Position.Z);
                 Vertices.Add(Color.X);Vertices.Add(Color.Y);Vertices.Add(Color.Z);
                 Vertices.Add(NodeIndex);
@@ -92,7 +109,7 @@ internal sealed partial record ScenePreviewGeometry {
                 Vertices.Add(Grid?.GridSizeMeters??0);Vertices.Add(Grid?.SubGridDivisions??1);Vertices.Add(Grid?.WireHalfWidth??0);
                 Vertices.Add(Main.X);Vertices.Add(Main.Y);Vertices.Add(Main.Z);
                 Vertices.Add(Sub.X);Vertices.Add(Sub.Y);Vertices.Add(Sub.Z);
-                Vertices.Add(Direct);
+                Vertices.Add(Normal.X);Vertices.Add(Normal.Y);Vertices.Add(Normal.Z);
             }
         }
         ImportedScene? ReadModel(string AssetPath){
@@ -102,12 +119,16 @@ internal sealed partial record ScenePreviewGeometry {
             if(Imported==null){Missing++;}
             return Imported;
         }
-        void Visit(JsonObject Node,Matrix4x4 Parent){
+        // 戻り値は、子を含めた大きさ。
+        (Vector3 Low,Vector3 High) Visit(JsonObject Node,Matrix4x4 Parent){
             Token.ThrowIfCancellationRequested();
             var Components=ComponentsOf(Node);
             var World=WorldOf(Components,Parent);
             var Index=Nodes.Count;
+            var First=Vertices.Count/VertexStride;
             Nodes.Add((string)Node["id"]!);
+            Spans.Add(default);
+            (Low,High)=(new(float.PositiveInfinity),new(float.NegativeInfinity));
             foreach(var Component in Components){
                 var Members=Component["members"];
                 switch((string?)Component["type"]){
@@ -131,12 +152,22 @@ internal sealed partial record ScenePreviewGeometry {
                         break;
                 }
             }
-            if(Node["children"] is JsonArray Children){foreach(var Child in Children.OfType<JsonObject>()){Visit(Child,World);}}
+            var (Smallest,Largest)=(Low,High);
+            var Own=Vertices.Count/VertexStride-First;
+            if(Node["children"] is JsonArray Children){
+                foreach(var Child in Children.OfType<JsonObject>()){
+                    var Inner=Visit(Child,World);
+                    Smallest=Vector3.Min(Smallest,Inner.Low);
+                    Largest=Vector3.Max(Largest,Inner.High);
+                }
+            }
+            Spans[Index]=new(First,Own,Vertices.Count/VertexStride-First,Nodes.Count-1,Smallest,Largest);
+            return (Smallest,Largest);
         }
-        Visit(Root,Matrix4x4.Identity);
-        if(Vertices.Count==0){return new([],Nodes.ToArray(),Vector3.Zero,1,Missing,LightDirection,SunRadiance,SkyRadiance,ShadowBiasMeters,AtmosphereRadiance,UseUnrealFilmic);}
+        var (Minimum,Maximum)=Visit(Root,Matrix4x4.Identity);
+        if(Vertices.Count==0){return new([],Nodes.ToArray(),Vector3.Zero,1,Missing,LightDirection,SunRadiance,SkyRadiance,ShadowBiasMeters,AtmosphereRadiance,UseUnrealFilmic,Spans.ToArray(),SunNode,SkyDepth,Lights.ToArray(),Metering);}
         return new(Vertices.ToArray(),Nodes.ToArray(),(Minimum+Maximum)*.5f,MathF.Max(1,(Maximum-Minimum).Length()*.5f),
-            Missing,LightDirection,SunRadiance,SkyRadiance,ShadowBiasMeters,AtmosphereRadiance,UseUnrealFilmic);
+            Missing,LightDirection,SunRadiance,SkyRadiance,ShadowBiasMeters,AtmosphereRadiance,UseUnrealFilmic,Spans.ToArray(),SunNode,SkyDepth,Lights.ToArray(),Metering);
     }
 
     internal static IEnumerable<string> MeshAssets(string Text){

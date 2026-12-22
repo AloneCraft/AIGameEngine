@@ -2,7 +2,8 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 namespace AIGameEngine.Authoring;
 public sealed record SceneEntry(string Id,string? Parent,string Name);
-public sealed record SceneMemberEdit(string Component,string Member,JsonNode? Before,JsonNode? After);
+/// <param name="Remove">真なら値を取り除き、C# の既定値に戻す。</param>
+public sealed record SceneMemberEdit(string Component,string Member,JsonNode? Before,JsonNode? After,bool Remove=false);
 public static partial class SceneEditing {
     public static (string Text,string Id) AddGeneratedBox(Document Doc,string Name,GeometryBoxRule Size,decimal R,decimal U,decimal F){
         if(Size.R<=0||Size.U<=0||Size.F<=0){throw new ArgumentOutOfRangeException(nameof(Size),"寸法は正の値が必要です。");}
@@ -123,6 +124,19 @@ public static partial class SceneEditing {
     }
     public static SceneEntry[] Outline(Document Doc)=>Walk(Parse(Doc)["root"]!.AsObject())
         .Select(e=>new SceneEntry((string)e.Node["id"]!,e.Parent,(string?)e.Node["name"]??"")).ToArray();
+    /// <summary>各ノードが持つ部品の C# の型名。一覧で種類を見分けるために使う。</summary>
+    public static IReadOnlyDictionary<string,string[]> ComponentTypes(Document Doc)=>Walk(Parse(Doc)["root"]!.AsObject())
+        .ToDictionary(e=>(string)e.Node["id"]!,e=>(e.Node["components"] as JsonArray??[]).OfType<JsonObject>()
+            .Select(C=>(string?)C["type"]??"").ToArray(),StringComparer.Ordinal);
+    /// <summary>物の名前を変える。物の区別と参照は <c>id</c> で行うため、名前は重複してよい。</summary>
+    public static string RenameNode(Document Doc,string Id,string Name){
+        if(string.IsNullOrWhiteSpace(Name)){throw new ArgumentException("名前を入力してください。",nameof(Name));}
+        var Scene=Parse(Doc);
+        var Node=Find(Scene,Id);
+        if((string?)Node["name"]==Name){return Doc.Text;}
+        Node["name"]=Name;
+        return Format(Scene);
+    }
     public static void ValidateEntityIds(Document Doc){
         var Ids=new HashSet<string>(StringComparer.Ordinal);
         foreach(var (Node,_) in Walk(Parse(Doc)["root"]!.AsObject())){
@@ -164,6 +178,10 @@ public static partial class SceneEditing {
             var Present=Members!=null&&Members.TryGetPropertyValue(Edit.Member,out Value);
             if(Members==null||!JsonNode.DeepEquals(Value,Edit.Before)){
                 throw new IOException(Edit.Component+"."+Edit.Member+" はシーン編集で変更されています。");
+            }
+            if(Edit.Remove){
+                Members.Remove(Edit.Member);
+                continue;
             }
             if(!Present&&Edit.After==null){continue;}
             Members[Edit.Member]=Edit.After?.DeepClone();

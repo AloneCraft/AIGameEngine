@@ -5,26 +5,49 @@ namespace AIGameEngine.Studio;
 
 public sealed partial class StudioPage {
     private BrowserGamePreview? BrowserPreview;
-    private (string Platform,bool Aot) SelectedTarget=>(string)((ComboBoxItem)this.BuildTarget.SelectedItem).Tag switch {
+    private (string Platform,bool Aot) SelectedTarget=>this.TargetTag switch {
         "AndroidAot"=>("Android",true),
         "BrowserAot"=>("Browser",true),
         string Platform=>(Platform,false)
     };
 
     private async Task BuildForRun(string Name,string Target,bool Aot,bool LaunchAndroid,string? PublishDirectory=null){
-        var Result=LaunchAndroid
-            ?await this.Workspace.DeployAndroid(Name,this.Lifetime.Token,Aot)
-            :PublishDirectory!=null
-                ?await this.Workspace.PublishBrowserPreview(Name,PublishDirectory,this.Lifetime.Token,Aot)
-                :await this.Workspace.Build(Name,this.Lifetime.Token,Target,Aot);
+        await this.BuildTurn.WaitAsync(this.Lifetime.Token);
+        BuildResult Result;
+        var Began=DateTime.UtcNow;
+        try{
+            Result=LaunchAndroid
+                ?await this.Workspace.DeployAndroid(Name,this.Lifetime.Token,Aot)
+                :PublishDirectory!=null
+                    ?await this.Workspace.PublishBrowserPreview(Name,PublishDirectory,this.Lifetime.Token,Aot)
+                    :await this.Workspace.Build(Name,this.Lifetime.Token,Target,Aot);
+            if(Result.ExitCode==0&&Target=="Windows"){MarkBuilt(this.Workspace.GameDirectory(Name),Began);}
+        }finally{this.BuildTurn.Release();}
         this.Inspector.Text=Result.Output;
-        this.LogTab.IsChecked=true;
-        this.Inspector.Visibility=Visibility.Visible;
         if(Result.ExitCode!=0){
+            this.Inspector.Text=WithErrorsFirst(Result.Output);
+            this.LogTab.IsChecked=true;
+            // 直前に成功したときの型を使い続けるので、最新のコードとは違うことがあると知らせる。
+            this.CatalogStale=this.Catalog!=null;
+            this.RefreshDetail();
             throw new IOException(LaunchAndroid
                 ?"Android での実行に失敗しました。端末の接続と下部のビルドログを確認してください。"
                 :"ビルドに失敗しました。下部のビルドログを確認してください。");
         }
+        // ビルドで C# の型の一覧が新しくなるので、詳細の欄を合わせる。
+        this.ReadCatalog();
+        this.RefreshDetail();
+        if(Target=="Windows"){this.RestartGameView();}
+    }
+
+    /// <summary>長い出力の中からエラーの行を抜き出し、先頭に並べる。元の出力もその下に残す。</summary>
+    private static string WithErrorsFirst(string Output){
+        var Errors=Output.Split('\n').Select(Line=>Line.Trim()).Where(Line=>System.Text.RegularExpressions.Regex.IsMatch(Line,@"\berror [A-Z]+\d+"))
+            // MSBuild は同じエラーを最後にもう一度並べる。末尾のプロジェクトのパスは、どの行も同じなので省く。
+            .Select(Line=>System.Text.RegularExpressions.Regex.Replace(Line,@"\s*\[[^\[\]]+proj[^\[\]]*\]$","")).Distinct().ToArray();
+        if(Errors.Length==0){return Output;}
+        return $"エラー {Errors.Length} 件"+Environment.NewLine+string.Join(Environment.NewLine,Errors)
+            +Environment.NewLine+Environment.NewLine+"すべての出力"+Environment.NewLine+Output;
     }
 
     private async void RunGame(object Sender,RoutedEventArgs Args)=>await this.Run(Sender,async Name=>{

@@ -1,6 +1,8 @@
 using AIGameEngine.Authoring;
 using AIGameEngine.Editor;
 using CSharpGameEngine.Contracts;
+using System.Globalization;
+using System.Text.Json;
 using Microsoft.UI.Xaml.Input;
 using Windows.Foundation;
 using DrawingPoint=System.Drawing.Point;
@@ -11,17 +13,27 @@ namespace AIGameEngine.Studio;
 public sealed partial class StudioPage {
     private string GizmoMode="Position";
     private SceneGizmo? DragGizmo;
+    /// <summary>軸か数値をドラッグしている間は真。値を合わせる邪魔をしないように、動きを止める。</summary>
+    private bool EditingByDrag=>this.DragGizmo!=null||this.SunDragging||this.SunByKey||NumberCell.AnyDragging;
     private SceneGizmo? ViewGizmo;
+    private bool UnlinkedLight=>this.ActiveNodeId is { } Id&&this.SceneGeometry is { } Scene&&Scene.SkySun!=Id&&Scene.Lights.Contains(Id);
     private Document? GizmoDocument;
 
     private void SetGizmoMode(object Sender,RoutedEventArgs Args)=>this.Command(Sender,()=>{
-        this.GizmoMode=(string)((Button)Sender).Tag;
-        this.Status.Text=((Button)Sender).Content+" · 軸をドラッグ";
-        this.DrawGizmo();
+        this.SelectTool((string)((FrameworkElement)Sender).Tag);
     });
+    private void SelectTool(string Mode){
+        this.GizmoMode=Mode;
+        this.RestartCue();
+        foreach(var Tool in new[]{this.MoveTool,this.RotateTool,this.ScaleTool}){
+            Tool.IsChecked=(string)Tool.Tag==Mode;
+            if(Tool.IsChecked==true){this.Status.Text=Ui.GetLabel(Tool)+" · 軸をドラッグ";}
+        }
+        this.DrawGizmo();
+    }
 
-    private SceneGizmo? CreateGizmo(Document? Document){
-        if(Document==null||this.ActiveNodeId==null||this.NavigationPreview.ActualWidth<=0||this.NavigationPreview.ActualHeight<=0){return null;}
+    private SceneGizmo? CreateGizmo(Document? Document,string? Id=null){
+        if(Document==null||(Id??this.ActiveNodeId)==null||this.NavigationPreview.ActualWidth<=0||this.NavigationPreview.ActualHeight<=0){return null;}
         var (Eye,Rotation)=this.NavigationPreview.ViewPose;
         var Camera=new RenderPreviewCamera{
             Position=[Eye.X,Eye.Y,Eye.Z],Rotation=[Rotation.X,Rotation.Y,Rotation.Z,Rotation.W],
@@ -32,9 +44,11 @@ public sealed partial class StudioPage {
             this.ViewGizmo=new SceneGizmo(Document,Size,Camera);
             this.GizmoDocument=Document;
         }
+        this.ViewGizmo.SetView(Camera,Size);
         if(this.ViewGizmo!=this.DragGizmo){
-            this.ViewGizmo.SetView(Camera,Size);
             this.ViewGizmo.Mode=this.GizmoMode;
+            // 平行光源の場所と大きさには意味がない。空と連動しないときは、向きだけを変えられるようにする。
+            if(this.UnlinkedLight){this.ViewGizmo.Mode="Rotation";}
             this.ViewGizmo.Select(this.ActiveNodeId);
         }
         return this.ViewGizmo;
@@ -42,31 +56,94 @@ public sealed partial class StudioPage {
 
     private void DrawGizmo(){
         this.DrawPhysicsOverlay();
-        var Gizmo=this.SceneGeometry==null||this.NavigationPreview.IsWebGpuInitialized!=true?null:this.CreateGizmo(this.ViewportDocument);
-        SceneGizmoOverlay.Draw(this.GizmoCanvas,Gizmo);
+        this.LabelGizmo();
+        this.NavigationPreview.Invalidate();
+    }
+    /// <summary>いま見せるギズモ。3D 画面を出せないときと、シーンの文字を読めない間は null。</summary>
+    private SceneGizmo? ShownGizmo(){
+        if(this.SceneGeometry==null||this.NavigationPreview.IsWebGpuInitialized!=true){return null;}
+        try{return this.CreateGizmo(this.ViewportDocument) is { Selection:not null } Gizmo?Gizmo:null;}
+        catch(Exception Error)when(Error is JsonException or InvalidOperationException or FormatException){return null;}
+    }
+    private void LabelGizmo(){
+        SceneGizmoOverlay.Label(this.GizmoCanvas,this.ShownGizmo(),At=>this.NavigationPreview.ProjectStagePoint(At.X,At.Y,At.Z));
+        this.LabelSun();
+    }
+    private void DrawSceneMarks(SceneMarks Marks){
+        if(this.ShownGizmo() is { } Gizmo){
+            if(this.UnlinkedLight){DrawLightArrow(Marks,Gizmo);}
+            SceneGizmoOverlay.Draw(Marks,Gizmo);
+        }
+        this.DrawSun(Marks);
+    }
+
+    private static DrawingPoint GizmoPoint(Point At)=>new((int)Math.Round(At.X),(int)Math.Round(At.Y));
+    /// <summary>ドラッグ中は結果をその場で見せる。それ以外は、つかめる軸を黄色にする。</summary>
+    private void MoveGizmo(object Sender,PointerRoutedEventArgs Args){
+        var Place=Args.GetCurrentPoint(this.NavigationPreview).Position;
+        if(this.MoveSun(Place)){return;}
+        var At=GizmoPoint(Place);
+        if(this.DragGizmo is not { } Gizmo){
+            if(this.ShownGizmo()?.PointAt(At)==true){this.NavigationPreview.Invalidate();}
+            return;
+        }
+        Args.Handled=true;
+        Gizmo.PointerMove(At);
+        var Change=Gizmo.Edit();
+        this.DragValue=Change is { } Dragged?Gizmo.Override(Dragged.Id,Dragged.Member,Dragged.Value):null;
+        this.NavigationPreview.Preview(Gizmo.Moved());
+        this.LabelGizmo();
+        if(Change is { } Edit){this.Status.Text=DescribeEdit(Gizmo,Edit.Value);}
+    }
+    private static string DescribeEdit(SceneGizmo Gizmo,JsonElement Value){
+        var Axis=SceneGizmoOverlay.Names[Gizmo.Active];
+        if(Gizmo.Mode=="Rotation"){
+            return $"{Gizmo.SelectionName} · {Axis} の軸で "+(Gizmo.Turned*180/MathF.PI).ToString("0.00",CultureInfo.InvariantCulture)+"°";
+        }
+        return $"{Gizmo.SelectionName} · {(Gizmo.Mode=="Scale"?"拡縮":"位置")} {Axis} {Value.GetProperty(Axis)}";
+    }
+    private void CancelGizmoDrag(){
+        if(this.DragGizmo is not { } Gizmo){return;}
+        this.DragGizmo=null;
+        this.DragValue=null;
+        Gizmo.Cancel();
+        this.NavigationPreview.Preview(null);
+        this.FinishGizmoDrag();
+    }
+    private void FinishGizmoDrag(){
+        this.NavigationPreview.Adjusting=this.EditingByDrag;
+        this.CueFrom=UiMotion.Now;
+        this.DrawGizmo();
     }
 
     private bool BeginGizmoDrag(PointerRoutedEventArgs Args,Point Position){
         try{
             var Gizmo=this.CreateGizmo(this.ViewportDocument);
-            if(Gizmo==null||!Gizmo.TryBeginAxis(new DrawingPoint((int)Position.X,(int)Position.Y))||
+            if(Gizmo==null||!Gizmo.TryBeginAxis(GizmoPoint(Position))||
                 !this.NavigationPreview.InputHost.CapturePointer(Args.Pointer)){return false;}
             this.DragGizmo=Gizmo;
+            this.NavigationPreview.Adjusting=true;
+            this.LabelGizmo();
             Args.Handled=true;
             return true;
         }catch(Exception Error){this.ShowError(Error);return false;}
     }
 
     private void EndGizmoDrag(object Sender,PointerRoutedEventArgs Args){
-        if(this.DragGizmo is not { } Gizmo){return;}
+        if(this.EndSunDrag(Args)||this.DragGizmo is not { } Gizmo){return;}
         this.DragGizmo=null;
+        this.DragValue=null;
         this.NavigationPreview.InputHost.ReleasePointerCapture(Args.Pointer);
         Args.Handled=true;
         var Point=Args.GetCurrentPoint(this.NavigationPreview).Position;
+        var Before=this.ViewportDocument;
         this.Command(Sender,()=>{
-            if(Gizmo.PointerUp(new DrawingPoint((int)Point.X,(int)Point.Y)) is not { } Edit){return;}
+            if(Gizmo.PointerUp(GizmoPoint(Point)) is not { } Edit){return;}
             var Scene=this.SceneForEdit();
             this.ShowSceneEdit(Scene,SceneEditing.SetTransform(Scene,Edit.Id,Edit.Member,Edit.Value),Edit.Id);
         });
+        // 新しい形を読み込むときは、届くまで動かした見た目を保つ。値が変わらなかったときは元へ戻す。
+        if(this.ViewportDocument==Before){this.NavigationPreview.Preview(null);}
+        this.FinishGizmoDrag();
     }
 }

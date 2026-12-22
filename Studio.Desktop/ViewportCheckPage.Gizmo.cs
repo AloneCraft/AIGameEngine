@@ -20,8 +20,11 @@ public sealed partial class ViewportCheckPage {
         if(this.WorkspaceAxes==null){return;}
         var CanDraw=this.ViewportOpen&&this.WorkspaceGeometry!=null&&this.Viewport.IsWebGpuInitialized==true;
         this.TransformMode.Visibility=CanDraw?Visibility.Visible:Visibility.Collapsed;
-        if(this.DraggingWorkspaceAxis){return;}
-        SceneGizmoOverlay.Draw(this.WorkspaceAxes,CanDraw?this.RefreshWorkspaceGizmo():null);
+        SceneGizmoOverlay.Label(this.WorkspaceAxes,CanDraw?this.RefreshWorkspaceGizmo():null,At=>this.Viewport.ProjectStagePoint(At.X,At.Y,At.Z));
+        this.Viewport.Invalidate();
+    }
+    private void DrawWorkspaceMarks(SceneMarks Marks){
+        if(this.WorkspaceGeometry!=null&&this.RefreshWorkspaceGizmo() is { Selection:not null } Gizmo){SceneGizmoOverlay.Draw(Marks,Gizmo);}
     }
 
     private SceneGizmo? RefreshWorkspaceGizmo(){
@@ -34,8 +37,9 @@ public sealed partial class ViewportCheckPage {
         };
         var Size=new DrawingSize((int)this.ViewportHost.ActualWidth,(int)this.ViewportHost.ActualHeight);
         var Gizmo=this.CurrentWorkspaceGizmo??=new SceneGizmo(Doc,Size,Camera);
-        Gizmo.Select(this.WorkspaceSelection);
         Gizmo.SetView(Camera,Size);
+        if(this.DraggingWorkspaceAxis){return Gizmo;}
+        Gizmo.Select(this.WorkspaceSelection);
         Gizmo.Mode=(this.TransformMode.SelectedItem as ComboBoxItem)?.Tag as string??"Position";
         return Gizmo;
     }
@@ -51,26 +55,52 @@ public sealed partial class ViewportCheckPage {
             // 軸を掴んでいる間は投影を固定する。
             this.Viewport.ClearInput();
             this.DraggingWorkspaceAxis=true;
+            this.Viewport.Adjusting=true;
             return true;
         }
         this.PickWorkspaceNode(X,Y);
         return false;
     }
 
+    /// <summary>ドラッグ中は結果をその場で見せる。それ以外は、つかめる軸を黄色にする。</summary>
+    internal void MoveWorkspacePointer(double X,double Y){
+        if(!this.DraggingWorkspaceAxis){
+            if(this.ViewportOpen&&this.RefreshWorkspaceGizmo()?.PointAt(this.GizmoPoint(X,Y))==true){this.Viewport.Invalidate();}
+            return;
+        }
+        if(this.CurrentWorkspaceGizmo is not { } Gizmo){return;}
+        Gizmo.PointerMove(this.GizmoPoint(X,Y));
+        this.Viewport.Preview(Gizmo.Moved());
+        this.DrawWorkspaceGizmo();
+    }
+
     internal void EndWorkspacePointer(double X,double Y){
         if(!this.DraggingWorkspaceAxis||this.CurrentWorkspaceGizmo is not { } Gizmo||this.WorkspaceScene is not { } Doc){return;}
         this.DraggingWorkspaceAxis=false;
+        this.Viewport.Adjusting=false;
         try{
-            if(Gizmo.PointerUp(this.GizmoPoint(X,Y)) is { } Edit){
+            if(Gizmo.PointerUp(this.GizmoPoint(X,Y)) is not { } Edit){
+                this.Viewport.Preview(null);
+            }else{
                 this.WorkspaceTransformChanged?.Invoke(Doc,Edit.Id,Edit.Member,Edit.Value);
                 this.WorkspaceGizmoMessage="シーンに反映しました。ファイル画面から保存できます。";
             }
-        }catch(Exception Error){this.WorkspaceGizmoMessage=Error.Message;}
+        }catch(Exception Error){
+            this.Viewport.Preview(null);
+            this.WorkspaceGizmoMessage=Error.Message;
+        }
         this.ShowStatus();
         this.DrawWorkspaceGizmo();
     }
 
-    internal void CancelWorkspaceDrag()=>this.DraggingWorkspaceAxis=false;
+    internal void CancelWorkspaceDrag(){
+        if(!this.DraggingWorkspaceAxis){return;}
+        this.DraggingWorkspaceAxis=false;
+        this.CurrentWorkspaceGizmo?.Cancel();
+        this.Viewport.Adjusting=false;
+        this.Viewport.Preview(null);
+        this.DrawWorkspaceGizmo();
+    }
 
     private DrawingPoint GizmoPoint(double X,double Y){
         var Origin=this.ViewportHost.TransformToVisual(null).TransformPoint(new Windows.Foundation.Point());

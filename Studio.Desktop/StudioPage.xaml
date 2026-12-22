@@ -1,191 +1,336 @@
 <Page x:Class="AIGameEngine.Studio.StudioPage"
       xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
       xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-      Background="#101319" RequestedTheme="Dark">
-    <Grid>
-    <Grid x:Name="WorkspaceGrid">
+      xmlns:ui="using:AIGameEngine.Studio"
+      Background="#0B0A0F" Foreground="#EDEAF4" RequestedTheme="Dark">
+    <Page.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries><ui:StudioTheme/></ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </Page.Resources>
+    <Grid x:Name="Root">
+    <Grid x:Name="WorkspaceGrid" RowSpacing="2" Background="{StaticResource UiVoid}">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
-        <ScrollViewer HorizontalScrollBarVisibility="Auto" HorizontalScrollMode="Enabled" VerticalScrollMode="Disabled">
-            <StackPanel Orientation="Horizontal" Spacing="8" Margin="12,7">
-                <ComboBox x:Name="GamesBox" PlaceholderText="ゲームを開く" MinWidth="148" SelectionChanged="GameSelected"/>
-                <ComboBox x:Name="TemplatesBox" MinWidth="120" AutomationProperties.Name="ゲームテンプレート"/>
-                <TextBox x:Name="GameName" Width="130" PlaceholderText="新規ゲーム名"/>
-                <Button Content="作成" Click="CreateGame"/>
-                <Button Content="ZIP を開く" Click="ImportGameArchive"/>
-                <Button x:Name="SaveButton" Content="保存" Click="SaveFile"/>
-                <Button Content="再読込" Click="ReloadFile"/>
-                <Button Content="素材を接続" Click="BindAssets"/>
-                <Button Content="SDK 更新" Click="UpgradeGameSdk"/>
-                <ComboBox x:Name="BuildTarget" SelectedIndex="0" AutomationProperties.Name="ビルド対象">
-                    <ComboBoxItem Content="Windows · D3D12" Tag="Windows"/>
-                    <ComboBoxItem Content="Android · AOT" Tag="AndroidAot"/>
-                    <ComboBoxItem Content="Android · 通常" Tag="Android"/>
-                    <ComboBoxItem Content="ブラウザー · WebGPU AOT" Tag="BrowserAot"/>
-                    <ComboBoxItem Content="ブラウザー · WebGPU 通常" Tag="Browser"/>
-                </ComboBox>
-                <Button x:Name="BuildButton" Content="ビルド" Click="BuildGame"/>
-                <Button x:Name="RunGameButton" Content="実行" Click="RunGame"/>
-                <Button x:Name="PreviewButton" Content="ゲームシーンを開く" Click="OpenPreview"/>
-            </StackPanel>
-        </ScrollViewer>
 
-        <Grid Grid.Row="1" ColumnSpacing="1" Background="#343D4A">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="1.05*"/><ColumnDefinition Width="3.55*"/><ColumnDefinition Width="1.55*"/>
-            </Grid.ColumnDefinitions>
-            <Grid Background="#191E26" Padding="12" RowSpacing="10">
-                <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
-                <StackPanel Orientation="Horizontal" Spacing="6">
-                    <TextBlock Text="ライブラリ" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center"/>
-                    <ToggleButton x:Name="AssetLibraryToggle" Content="アセット" Checked="ToggleAssetLibrary" Unchecked="ToggleAssetLibrary"/>
-                </StackPanel>
-                <Grid x:Name="FileLibrary" Grid.Row="1" Grid.RowSpan="2" RowSpacing="8">
-                    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
-                <TextBox x:Name="FileSearch" PlaceholderText="ファイルを検索" TextChanged="FilterFiles"/>
-                <ListView x:Name="Files" Grid.Row="1" SelectionChanged="FileSelected">
-                    <ListView.ItemTemplate>
-                        <DataTemplate>
-                            <TextBlock Text="{Binding}" TextTrimming="CharacterEllipsis" ToolTipService.ToolTip="{Binding}"/>
-                        </DataTemplate>
-                    </ListView.ItemTemplate>
-                </ListView>
+        <!-- 上段 -->
+        <Grid x:Name="TopArea" ColumnSpacing="2" Background="{StaticResource UiPanel}">
+            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+            <StackPanel Orientation="Horizontal" Spacing="2" HorizontalAlignment="Left">
+                <Button x:Name="MenuButton" ui:Ui.Icon="menu" AutomationProperties.Name="メニュー" ToolTipService.ToolTip="メニュー" Click="OpenMainMenu"/>
+                <Button x:Name="GameButton" ui:Ui.Icon="game" ui:Ui.Label="ゲームを開く・作る" Click="OpenStart"/>
+            </StackPanel>
+            <StackPanel x:Name="ModeTabs" Grid.Column="1" Orientation="Horizontal" Spacing="2">
+                <ToggleButton x:Name="ViewportTab" ui:Ui.Icon="cube" ui:Ui.Label="シーン" Click="ShowViewport" IsChecked="True"/>
+                <ToggleButton x:Name="SourceTab" ui:Ui.Icon="code" ui:Ui.Label="コード" Click="ShowSource"/>
+            </StackPanel>
+            <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="2" HorizontalAlignment="Right">
+                <Button x:Name="FindButton" ui:Ui.Icon="search" ui:Ui.Label="探す" ui:Ui.Note="F1" ToolTipService.ToolTip="操作・ファイル・シーンの物を探す" Click="OpenFind"/>
+                <Grid>
+                    <Button x:Name="SaveButton" ui:Ui.Icon="save" ui:Ui.Label="保存" ToolTipService.ToolTip="保存（Ctrl+S）" Click="SaveFile"/>
+                    <!-- 未保存の印 -->
+                    <Ellipse x:Name="UnsavedMark" Width="5" Height="5" Fill="{StaticResource UiVioletSoft}" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False" Visibility="Collapsed"/>
                 </Grid>
-                <Grid x:Name="AssetLibrary" Grid.Row="1" Grid.RowSpan="2" RowSpacing="8" Visibility="Collapsed">
+                <Button x:Name="TargetButton" ui:Ui.Icon="windows" ui:Ui.Label="Windows" Click="OpenTargetMenu"/>
+                <Button x:Name="RunGameButton" Style="{StaticResource UiPrimary}" ui:Ui.Icon="run" ui:Ui.Label="実行" ToolTipService.ToolTip="ビルドして実行（F5）" Click="RunGame"/>
+            </StackPanel>
+        </Grid>
+
+        <Grid Grid.Row="1" ColumnSpacing="2">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition x:Name="LeftColumn" Width="236"/><ColumnDefinition Width="*"/><ColumnDefinition x:Name="RightColumn" Width="292"/>
+            </Grid.ColumnDefinitions>
+
+            <!-- 左：アセットとファイル -->
+            <Grid x:Name="LeftArea" RowSpacing="2">
+                <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+                <Grid ColumnSpacing="2">
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                    <ToggleButton x:Name="AssetLibraryToggle" ui:Ui.Icon="asset" ui:Ui.Label="アセット" Checked="ToggleAssetLibrary" Unchecked="ToggleAssetLibrary"/>
+                    <ToggleButton x:Name="FilesTab" Grid.Column="1" ui:Ui.Icon="file" ui:Ui.Label="ファイル" IsChecked="True" Click="ShowFileLibrary"/>
+                </Grid>
+                <Grid x:Name="FileLibrary" Grid.Row="1" RowSpacing="2">
+                    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+                    <Grid ColumnSpacing="2" Background="{StaticResource UiCell}">
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                        <ui:UiIcon Kind="search" Margin="1,0,0,0" Foreground="{StaticResource UiSub}"/>
+                        <TextBox x:Name="FileSearch" Grid.Column="1" PlaceholderText="ファイルを検索" AutomationProperties.Name="ファイルを検索" TextChanged="FilterFiles"/>
+                    </Grid>
+                    <ListView x:Name="Files" Grid.Row="1" AutomationProperties.Name="ファイル" SelectionChanged="FileSelected">
+                        <ListView.ItemTemplate>
+                            <DataTemplate><ui:UiNameRow Set="file" Value="{Binding}"/></DataTemplate>
+                        </ListView.ItemTemplate>
+                    </ListView>
+                </Grid>
+                <Grid x:Name="AssetLibrary" Grid.Row="1" RowSpacing="2" Visibility="Collapsed">
                     <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-                    <Button Content="アセットを取り込む" Click="ImportAssetSource"/>
-                    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
-                        <StackPanel x:Name="AssetTree" Spacing="5"/>
+                    <Grid ColumnSpacing="2" Background="{StaticResource UiCell}">
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                        <ui:UiIcon Kind="search" Margin="1,0,0,0" Foreground="{StaticResource UiSub}"/>
+                        <TextBox x:Name="AssetSearch" Grid.Column="1" PlaceholderText="アセットを検索" AutomationProperties.Name="アセットを検索" TextChanged="FilterAssets"/>
+                    </Grid>
+                    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Background="{StaticResource UiPanel}">
+                        <StackPanel x:Name="AssetTree" Spacing="2"/>
                     </ScrollViewer>
-                    <ScrollViewer Grid.Row="2" MaxHeight="180" VerticalScrollBarVisibility="Auto">
-                        <TextBlock x:Name="AssetDetail" TextWrapping="Wrap" IsTextSelectionEnabled="True"/>
-                    </ScrollViewer>
-                    <StackPanel Grid.Row="3" Spacing="6">
-                        <StackPanel Orientation="Horizontal" Spacing="6">
-                            <Button x:Name="AssetPreviewButton" Content="プレビュー" Click="PreviewSelectedAsset" IsEnabled="False"/>
-                            <Button x:Name="AssetPlaceButton" Content="原点に配置" Click="PlaceSelectedAsset" IsEnabled="False"/>
-                        </StackPanel>
-                        <Button x:Name="AssetApplyButton" Content="選択 Entity に適用" Click="ApplySelectedAsset" Visibility="Collapsed"/>
-                        <Button x:Name="AssetDimensionsButton" Content="生成寸法を変更" Click="EditAssetDimensions" Visibility="Collapsed"/>
-                        <Button x:Name="AssetBlenderButton" Content="Blender で編集" Click="EditBlenderObject" Visibility="Collapsed"/>
+                    <!-- 選んだアセットに使える操作だけを出す -->
+                    <StackPanel x:Name="AssetActions" Grid.Row="2" Spacing="2" Visibility="Collapsed">
+                        <ScrollViewer MaxHeight="160" VerticalScrollBarVisibility="Auto" Background="{StaticResource UiPanel}" Padding="1">
+                            <TextBlock x:Name="AssetDetail" TextWrapping="Wrap" IsTextSelectionEnabled="True" Foreground="{StaticResource UiSub}"/>
+                        </ScrollViewer>
+                        <Grid ColumnSpacing="2">
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                            <Button x:Name="AssetPreviewButton" ui:Ui.Icon="eye" ui:Ui.Label="プレビュー" Click="PreviewSelectedAsset" IsEnabled="False"/>
+                            <Button x:Name="AssetPlaceButton" Grid.Column="1" Style="{StaticResource UiPrimary}" ui:Ui.Icon="pin" ui:Ui.Label="原点に配置" Click="PlaceSelectedAsset" IsEnabled="False"/>
+                        </Grid>
+                        <Button x:Name="AssetApplyButton" ui:Ui.Icon="check" ui:Ui.Label="選択 Entity に適用" Click="ApplySelectedAsset" Visibility="Collapsed"/>
+                        <Button x:Name="AssetDimensionsButton" ui:Ui.Icon="scale" ui:Ui.Label="生成寸法を変更" Click="EditAssetDimensions" Visibility="Collapsed"/>
+                        <Button x:Name="AssetBlenderButton" ui:Ui.Icon="edit" ui:Ui.Label="Blender で編集" Click="EditBlenderObject" Visibility="Collapsed"/>
                     </StackPanel>
+                    <Button Grid.Row="3" ui:Ui.Icon="import" ui:Ui.Label="アセットを取り込む" Click="ImportAssetSource"/>
                 </Grid>
             </Grid>
-            <Grid Grid.Column="1" Background="#10161E">
+
+            <!-- 中央：シーンとコード -->
+            <Grid x:Name="CenterArea" Grid.Column="1" Background="{StaticResource UiPanel}">
                 <Grid x:Name="ViewportDock" AllowDrop="True" DragOver="AssetDragOver" Drop="AssetDrop">
-                    <Grid x:Name="MainViewport" Background="#142633"/>
+                    <Grid x:Name="MainViewport" Background="#15131B"/>
                     <Canvas x:Name="PhysicsViewportMarkers" IsHitTestVisible="False" Visibility="Collapsed"/>
                     <Canvas x:Name="GizmoCanvas" IsHitTestVisible="False"/>
-                    <Border HorizontalAlignment="Left" VerticalAlignment="Top" Background="#DD202D38" CornerRadius="5" Padding="10,6" Margin="14">
-                        <StackPanel Spacing="3">
-                            <TextBlock x:Name="ViewportTitle" Text="シーンビューポート" FontWeight="SemiBold"/>
-                            <TextBlock Text="WASD  移動   ·   右ドラッグ  視点   ·   Q / E  昇降" FontSize="12" Foreground="#B8D6E5"/>
-                            <TextBlock x:Name="SceneNotice" FontSize="12" TextWrapping="Wrap" MaxWidth="360"/>
-                            <StackPanel Orientation="Horizontal" Spacing="4">
-                                <Button Content="移動" Tag="Position" Click="SetGizmoMode"/>
-                                <Button Content="回転" Tag="Rotation" Click="SetGizmoMode"/>
-                                <Button Content="拡縮" Tag="Scale" Click="SetGizmoMode"/>
-                                <Button x:Name="PhysicsDiagnosticsButton" Content="物理精度" Click="RunPhysicsDiagnostics"/>
-                                <CheckBox x:Name="PhysicsOverlayToggle" Content="接触点" Visibility="Collapsed"
-                                          Checked="TogglePhysicsOverlay" Unchecked="TogglePhysicsOverlay"/>
-                            </StackPanel>
-                        </StackPanel>
-                    </Border>
-                    <TextBlock x:Name="ViewportNotice" HorizontalAlignment="Center" VerticalAlignment="Center"
-                               Text="WebGPU を初期化しています…" TextWrapping="Wrap" Margin="16"/>
+                    <StackPanel HorizontalAlignment="Left" VerticalAlignment="Top" Margin="1" Spacing="2" IsHitTestVisible="False">
+                        <!-- 明るい空の上でも読めるように、文字の後ろだけ暗くする。 -->
+                        <Border Background="#B817151D" HorizontalAlignment="Left">
+                            <TextBlock x:Name="ViewportHint" Margin="1" Foreground="#D8D2E8" Text="W A S D で移動　右ドラッグで見回す　中ドラッグで平行移動　ホイールで近づく　クリックで選ぶ"/>
+                        </Border>
+                        <Border Background="#B817151D" HorizontalAlignment="Left">
+                            <TextBlock x:Name="SceneNotice" TextWrapping="Wrap" MaxWidth="480" Foreground="{StaticResource UiWarn}"/>
+                        </Border>
+                        <Border x:Name="GameViewNoticeArea" Background="#B817151D" HorizontalAlignment="Left" Visibility="Collapsed">
+                            <TextBlock x:Name="GameViewNotice" Margin="1" TextWrapping="Wrap" MaxWidth="480" Foreground="#D8D2E8"/>
+                        </Border>
+                    </StackPanel>
+                    <TextBlock x:Name="ViewportNotice" HorizontalAlignment="Center" VerticalAlignment="Center" Text="WebGPU を初期化しています…" TextWrapping="Wrap" Margin="16"/>
+                    <StackPanel x:Name="SceneTools" Orientation="Horizontal" Spacing="2" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,2">
+                        <ToggleButton x:Name="MoveTool" Tag="Position" ui:Ui.Icon="move" ui:Ui.Label="移動" ToolTipService.ToolTip="移動（1）" IsChecked="True" Click="SetGizmoMode"/>
+                        <ToggleButton x:Name="RotateTool" Tag="Rotation" ui:Ui.Icon="rotate" ui:Ui.Label="回転" ToolTipService.ToolTip="回転（2）" Click="SetGizmoMode"/>
+                        <ToggleButton x:Name="ScaleTool" Tag="Scale" ui:Ui.Icon="scale" ui:Ui.Label="拡縮" ToolTipService.ToolTip="拡縮（3）" Click="SetGizmoMode"/>
+                        <Button x:Name="AddFloorButton" ui:Ui.Icon="floor" ui:Ui.Label="床を追加" Click="AddFloor"/>
+                        <Button x:Name="ViewMoreButton" ui:Ui.Icon="more" AutomationProperties.Name="表示の操作" ToolTipService.ToolTip="表示の操作" Click="OpenViewMenu"/>
+                    </StackPanel>
                 </Grid>
-            <Grid x:Name="SourceDock" Visibility="Collapsed" RowSpacing="6" Margin="10">
-                <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-                <TextBlock x:Name="FileTitle" Text="C# · シーン JSON" TextTrimming="CharacterEllipsis"/>
-                <ScrollViewer Grid.Row="1" HorizontalScrollMode="Enabled" HorizontalScrollBarVisibility="Auto" VerticalScrollMode="Disabled">
-                    <StackPanel x:Name="CodeTools" Orientation="Horizontal" Spacing="4">
-                        <ToggleButton x:Name="FlowToggle" Content="制御フロー" Checked="ToggleFlow" Unchecked="ToggleFlow"/>
-                        <Button Content="補完" Click="CompleteCode"/><Button Content="引数" Click="ShowSignature"/>
-                        <Button Content="定義" Click="GoToDefinition"/><Button Content="使用箇所" Click="FindReferences"/>
-                        <Button Content="リネーム" Click="RenameSymbol"/><Button Content="検査" Click="InspectCode"/><Button Content="修正" Click="QuickFix"/>
-                    </StackPanel>
-                </ScrollViewer>
-                <TextBox x:Name="Code" Grid.Row="2" AcceptsReturn="True" TextWrapping="NoWrap" KeyDown="CodeKeyDown" TextChanged="CodeChanged" SelectionChanged="FlowSelectionChanged"
-                         IsSpellCheckEnabled="False" VerticalContentAlignment="Top" FontFamily="Consolas, Menlo, monospace"
-                         IsReadOnly="True" ScrollViewer.VerticalScrollBarVisibility="Auto" ScrollViewer.HorizontalScrollBarVisibility="Auto"/>
-                <ListView x:Name="Suggestions" Grid.Row="3" Visibility="Collapsed" MaxHeight="180" IsItemClickEnabled="True" ItemClick="ChooseSuggestion"/>
-                <Border x:Name="FlowPanel" Grid.Row="4" Visibility="Collapsed" Background="#1C242E" CornerRadius="6" Padding="10">
-                    <StackPanel Spacing="6">
-                        <TextBlock x:Name="FlowStatus" Text="制御文の近くにカーソルを置いてください。" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
-                        <ScrollViewer MaxHeight="190" VerticalScrollBarVisibility="Auto">
-                            <StackPanel x:Name="FlowNodes" Spacing="4"/>
-                        </ScrollViewer>
-                    </StackPanel>
-                </Border>
-            </Grid>
-
-            </Grid>
-            <Grid Grid.Column="2" Background="#191E26" Padding="12" RowSpacing="9">
-                <Grid x:Name="SceneDock" RowSpacing="7">
-                    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/><RowDefinition Height="1.35*"/></Grid.RowDefinitions>
-                    <Grid ColumnSpacing="6">
-                        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                        <TextBlock Text="シーン階層" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center"/>
-                        <Button x:Name="AddFloorButton" Grid.Column="1" Content="床を追加" Click="AddFloor"/>
+                <Grid x:Name="SourceDock" Visibility="Collapsed" RowSpacing="2" Background="{StaticResource UiVoid}">
+                    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                    <Grid Background="{StaticResource UiPanel}" Padding="1" ColumnSpacing="2">
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                        <ui:UiIcon x:Name="FileIcon" Kind="file" Foreground="{StaticResource UiSub}"/>
+                        <TextBlock x:Name="FileTitle" Grid.Column="1" Text="C# · シーン JSON" TextTrimming="CharacterEllipsis"/>
                     </Grid>
-                    <ListView x:Name="Nodes" Grid.Row="1" SelectionChanged="NodeSelected"/>
-                    <TextBlock Grid.Row="2" Text="インスペクター" FontSize="16" FontWeight="SemiBold"/>
-                    <Grid Grid.Row="3">
-                    <ScrollViewer x:Name="ComponentView" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-                        <StackPanel Spacing="6">
-                            <TextBlock x:Name="EntityTitle" FontSize="17" FontWeight="SemiBold" TextWrapping="Wrap"/>
-                            <Button x:Name="AddBoxColliderButton" Content="ボックス Collider を追加" IsEnabled="False" Click="AddBoxCollider"/>
-                            <Button x:Name="EntityBlenderButton" Content="Blender で元オブジェクトを編集"
-                                    Visibility="Collapsed" Click="EditEntityBlenderObject"/>
-                            <StackPanel x:Name="ComponentCards" Spacing="6"/>
+                    <ScrollViewer Grid.Row="1" HorizontalScrollMode="Enabled" HorizontalScrollBarVisibility="Hidden" VerticalScrollMode="Disabled">
+                        <StackPanel x:Name="CodeTools" Orientation="Horizontal" Spacing="2">
+                            <ToggleButton x:Name="FlowToggle" ui:Ui.Icon="flow" ui:Ui.Label="制御フロー" Checked="ToggleFlow" Unchecked="ToggleFlow"/>
+                            <Button ui:Ui.Icon="text" ui:Ui.Label="補完" ToolTipService.ToolTip="Ctrl+Space" Click="CompleteCode"/>
+                            <Button ui:Ui.Icon="method" ui:Ui.Label="引数" Click="ShowSignature"/>
+                            <Button ui:Ui.Icon="goto" ui:Ui.Label="定義" ToolTipService.ToolTip="F12" Click="GoToDefinition"/>
+                            <Button ui:Ui.Icon="refs" ui:Ui.Label="使用箇所" Click="FindReferences"/>
+                            <Button ui:Ui.Icon="rename" ui:Ui.Label="名前を変更" ToolTipService.ToolTip="F2" Click="RenameSymbol"/>
+                            <Button ui:Ui.Icon="ok" ui:Ui.Label="検査" Click="InspectCode"/>
+                            <Button ui:Ui.Icon="bulb" ui:Ui.Label="修正" Click="QuickFix"/>
                         </StackPanel>
                     </ScrollViewer>
-
-                    </Grid>
+                    <TextBox x:Name="Code" Grid.Row="2" Style="{StaticResource UiArea}" TextWrapping="NoWrap" KeyDown="CodeKeyDown" TextChanged="CodeChanged" SelectionChanged="FlowSelectionChanged"
+                             IsSpellCheckEnabled="False" FontFamily="{ThemeResource UiCodeFont}" FontSize="{ThemeResource UiCode}" AutomationProperties.Name="コード"
+                             IsReadOnly="True" ScrollViewer.HorizontalScrollBarVisibility="Auto"/>
+                    <ListView x:Name="Suggestions" Grid.Row="3" Visibility="Collapsed" MaxHeight="180" IsItemClickEnabled="True" ItemClick="ChooseSuggestion" AutomationProperties.Name="候補"/>
+                    <Border x:Name="FlowPanel" Grid.Row="4" Visibility="Collapsed" Background="{StaticResource UiPanel}" Padding="1">
+                        <StackPanel Spacing="2">
+                            <TextBlock x:Name="FlowStatus" Text="制御文の近くにカーソルを置いてください。" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
+                            <ScrollViewer MaxHeight="190" VerticalScrollBarVisibility="Auto">
+                                <StackPanel x:Name="FlowNodes" Spacing="2"/>
+                            </ScrollViewer>
+                        </StackPanel>
+                    </Border>
                 </Grid>
-                <Grid x:Name="ChatDock" Visibility="Collapsed" RowSpacing="8">
-                    <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-                    <TextBox x:Name="History" IsReadOnly="True" AcceptsReturn="True" TextWrapping="Wrap"/>
-                    <TextBox x:Name="Prompt" Grid.Row="1" PlaceholderText="このゲームへの指示" AcceptsReturn="True" MaxHeight="120" TextWrapping="Wrap"/>
-                    <Button x:Name="SendPromptButton" Grid.Row="2" Content="送信" Click="SendPrompt"/>
+            </Grid>
+
+            <!-- 右：シーン階層と、詳細または AI -->
+            <Grid x:Name="RightArea" Grid.Column="2" RowSpacing="2">
+                <Grid.RowDefinitions><RowDefinition Height="44*"/><RowDefinition Height="56*"/></Grid.RowDefinitions>
+                <Grid x:Name="SceneDock" RowSpacing="2">
+                    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+                    <Grid ColumnSpacing="2" Background="{StaticResource UiCell}">
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                        <ui:UiIcon Kind="search" Margin="1,0,0,0" Foreground="{StaticResource UiSub}"/>
+                        <TextBox x:Name="NodeSearch" Grid.Column="1" PlaceholderText="シーン内を検索" AutomationProperties.Name="シーン内を検索" TextChanged="FilterNodes"/>
+                    </Grid>
+                    <ListView x:Name="Nodes" Grid.Row="1" AutomationProperties.Name="シーン階層" SelectionChanged="NodeSelected"/>
+                </Grid>
+                <Grid x:Name="LowerArea" Grid.Row="1" RowSpacing="2">
+                    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+                    <Grid ColumnSpacing="2">
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                        <ToggleButton x:Name="DetailTab" ui:Ui.Icon="sliders" ui:Ui.Label="詳細" IsChecked="True" Click="ShowDetail"/>
+                        <ToggleButton x:Name="ChatTab" Grid.Column="1" ui:Ui.Icon="ai" ui:Ui.Label="AI" Checked="ToggleChat" Unchecked="ToggleChat"/>
+                    </Grid>
+                    <ScrollViewer x:Name="ComponentView" Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" HorizontalScrollMode="Disabled">
+                        <StackPanel x:Name="DetailPanel" Spacing="2">
+                            <Button x:Name="EntityHead" Style="{StaticResource UiQuiet}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" AutomationProperties.Name="名前を変更" ToolTipService.ToolTip="名前を変更（F2）" Visibility="Collapsed" Click="RenameFromDetail">
+                                <Grid ColumnSpacing="2">
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                    <ui:UiIcon x:Name="EntityIcon" Kind="cube" Foreground="{StaticResource UiVioletSoft}"/>
+                                    <TextBlock x:Name="EntityTitle" Grid.Column="1" Foreground="{StaticResource UiInk}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                                </Grid>
+                            </Button>
+                            <TextBlock x:Name="CatalogNotice" Visibility="Collapsed" TextWrapping="Wrap" Margin="1" Foreground="{StaticResource UiSub}"/>
+                            <TextBlock x:Name="SunNotice" Visibility="Collapsed" TextWrapping="Wrap" Margin="1" Foreground="{StaticResource UiSub}"/>
+                            <StackPanel x:Name="ComponentCards" Spacing="2"/>
+                            <Button x:Name="AddBoxColliderButton" ui:Ui.Icon="cube" ui:Ui.Label="ボックス Collider を追加" IsEnabled="False" Visibility="Collapsed" Click="AddBoxCollider"/>
+                            <Button x:Name="EntityBlenderButton" ui:Ui.Icon="edit" ui:Ui.Label="Blender で元オブジェクトを編集" Visibility="Collapsed" Click="EditEntityBlenderObject"/>
+                        </StackPanel>
+                    </ScrollViewer>
+                    <Grid x:Name="ChatDock" Grid.Row="1" Visibility="Collapsed" RowSpacing="2">
+                        <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                        <TextBox x:Name="History" Style="{StaticResource UiArea}" IsReadOnly="True" TextWrapping="Wrap" AutomationProperties.Name="AI との会話"
+                                 PlaceholderText="選択中の物と開いているファイルを、AI に自動で伝えます。変更は確認してから適用します。"/>
+                        <TextBox x:Name="Prompt" Grid.Row="1" Style="{StaticResource UiArea}" Background="{StaticResource UiCell}" PlaceholderText="このゲームへの指示" AutomationProperties.Name="AI への指示" TextWrapping="Wrap" MaxHeight="160"/>
+                        <Button x:Name="SendPromptButton" Grid.Row="2" Style="{StaticResource UiPrimary}" ui:Ui.Icon="send" ui:Ui.Label="送信" Click="SendPrompt"/>
+                    </Grid>
                 </Grid>
             </Grid>
         </Grid>
-        <TextBox x:Name="Inspector" Grid.Row="2" Visibility="Collapsed" IsReadOnly="True" AcceptsReturn="True"
-                 TextWrapping="Wrap" MaxHeight="220" Margin="12,6"/>
-        <Grid Grid.Row="3" Background="#191E26" Padding="12,7" ColumnSpacing="10">
-            <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-            <StackPanel Orientation="Horizontal" Spacing="5">
-                <ToggleButton x:Name="ViewportTab" Content="ビューポート" Click="ShowViewport" IsChecked="True"/>
-                <ToggleButton x:Name="SourceTab" Content="コード" Click="ShowSource"/>
-                <ToggleButton x:Name="ChatTab" Content="AI チャット" Checked="ToggleChat" Unchecked="ToggleChat"/>
-                <ToggleButton x:Name="LogTab" Content="ビルドログ" Checked="ToggleLog" Unchecked="ToggleLog"/>
-            </StackPanel>
-            <Border x:Name="StatusPanel" Grid.Column="1" BorderThickness="2,0,0,0" BorderBrush="#66D7AE" Padding="8,0">
-                <TextBlock x:Name="Status" VerticalAlignment="Center" TextWrapping="Wrap" MaxLines="2" IsTextSelectionEnabled="True"
+
+        <!-- ビルドログ。押したときと、ビルドに失敗したときだけ開く。 -->
+        <TextBox x:Name="Inspector" Grid.Row="2" Style="{StaticResource UiArea}" Visibility="Collapsed" IsReadOnly="True" TextWrapping="Wrap" Height="150" FontFamily="{ThemeResource UiCodeFont}"
+                 AutomationProperties.Name="ビルドログ"/>
+
+        <!-- 下段 -->
+        <Grid x:Name="StatusArea" Grid.Row="3" Background="{StaticResource UiPanel}" ColumnSpacing="2">
+            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+            <Grid x:Name="StatusPanel" ColumnSpacing="2" Padding="1">
+                <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                <ui:UiIcon x:Name="StatusIcon" Kind="info" Foreground="{StaticResource UiSub}"/>
+                <TextBlock x:Name="Status" Grid.Column="1" VerticalAlignment="Center" TextWrapping="NoWrap" MaxLines="1" TextTrimming="CharacterEllipsis" IsTextSelectionEnabled="True"
                            AutomationProperties.LiveSetting="Polite" Text="ゲームを開くか、テンプレートから作成してください。"/>
-            </Border>
-            <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8">
-                <CheckBox x:Name="Motion" Content="動き" IsChecked="True" MinWidth="0"/>
-                <CheckBox x:Name="Audio" Content="操作音" IsChecked="True" MinWidth="0"/>
-            </StackPanel>
+            </Grid>
+            <ToggleButton x:Name="LogTab" Grid.Column="1" ui:Ui.Icon="log" ui:Ui.Label="ログ" Checked="ToggleLog" Unchecked="ToggleLog"/>
         </Grid>
     </Grid>
-    <Grid x:Name="ReviewLayer" Visibility="Collapsed" Background="#AA101319" KeyDown="ReviewKeyDown">
-        <Border MaxWidth="760" Margin="16" VerticalAlignment="Center" Background="#191E26"
-                BorderBrush="#343D4A" BorderThickness="1" CornerRadius="6" Padding="18">
+
+    <!-- メニュー。開いた一覧の外を押すと閉じる。 -->
+    <Grid x:Name="MenuLayer" Visibility="Collapsed" Background="{StaticResource UiClear}" PointerPressed="MenuLayerPressed" KeyDown="MenuKeyDown">
+        <StackPanel x:Name="MainMenu" Spacing="2" Background="{StaticResource UiVoid}" Padding="2" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="Collapsed">
+            <Button Style="{StaticResource UiMenuItem}" ui:Ui.Icon="game" ui:Ui.Label="ゲームを開く・作る" Click="OpenStart"/>
+            <Button Style="{StaticResource UiMenuItem}" ui:Ui.Icon="reload" ui:Ui.Label="再読込" Click="ReloadFile"/>
+            <Button Style="{StaticResource UiMenuItem}" ui:Ui.Icon="link" ui:Ui.Label="素材を接続" Click="BindAssets"/>
+            <Button Style="{StaticResource UiMenuItem}" ui:Ui.Icon="sdk" ui:Ui.Label="SDK を更新" Click="UpgradeGameSdk"/>
+            <Button x:Name="PanelsButton" Style="{StaticResource UiMenuItem}" ui:Ui.Icon="panel" ui:Ui.Label="左右のパネルを隠す" ui:Ui.Note="Ctrl+B" Click="TogglePanels"/>
+            <Grid ColumnSpacing="2">
+                <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                <ContentControl ui:Ui.Icon="size" ui:Ui.Label="文字の大きさ" Margin="1" IsTabStop="False" VerticalAlignment="Center"/>
+                <Button x:Name="SmallerButton" Grid.Column="1" ui:Ui.Icon="minus" AutomationProperties.Name="文字を小さくする" ToolTipService.ToolTip="Ctrl+−" Click="ShrinkText"/>
+                <Button x:Name="ScaleButton" Grid.Column="2" ui:Ui.Label="100%" ToolTipService.ToolTip="100% に戻す（Ctrl+0）" Click="ResetText"/>
+                <Button x:Name="LargerButton" Grid.Column="3" ui:Ui.Icon="plus" AutomationProperties.Name="文字を大きくする" ToolTipService.ToolTip="Ctrl+＋" Click="GrowText"/>
+            </Grid>
+            <Button Style="{StaticResource UiMenuItem}" ui:Ui.Icon="keyboard" ui:Ui.Label="キー操作の一覧" Click="OpenHelp"/>
+            <CheckBox x:Name="Motion" ui:Ui.Icon="motion" ui:Ui.Label="動き" IsChecked="True"/>
+            <CheckBox x:Name="Audio" ui:Ui.Icon="sound" ui:Ui.Label="操作音" IsChecked="True"/>
+        </StackPanel>
+        <StackPanel x:Name="TargetMenu" Spacing="2" Background="{StaticResource UiVoid}" Padding="2" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="Collapsed">
+            <Button Style="{StaticResource UiMenuItem}" Tag="Windows" ui:Ui.Icon="windows" ui:Ui.Label="Windows" ui:Ui.Note="D3D12" Click="ChooseTarget"/>
+            <Button Style="{StaticResource UiMenuItem}" Tag="AndroidAot" ui:Ui.Icon="phone" ui:Ui.Label="Android" ui:Ui.Note="AOT" Click="ChooseTarget"/>
+            <Button Style="{StaticResource UiMenuItem}" Tag="Android" ui:Ui.Icon="phone" ui:Ui.Label="Android" ui:Ui.Note="通常" Click="ChooseTarget"/>
+            <Button Style="{StaticResource UiMenuItem}" Tag="BrowserAot" ui:Ui.Icon="globe" ui:Ui.Label="ブラウザー" ui:Ui.Note="WebGPU AOT" Click="ChooseTarget"/>
+            <Button Style="{StaticResource UiMenuItem}" Tag="Browser" ui:Ui.Icon="globe" ui:Ui.Label="ブラウザー" ui:Ui.Note="WebGPU 通常" Click="ChooseTarget"/>
+            <Button x:Name="BuildButton" Style="{StaticResource UiMenuItem}" ui:Ui.Icon="log" ui:Ui.Label="実行せずにビルド" Click="BuildGame"/>
+        </StackPanel>
+        <StackPanel x:Name="ViewMenu" Spacing="2" Background="{StaticResource UiVoid}" Padding="2" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="Collapsed">
+            <ContentControl ui:Ui.Icon="eye" ui:Ui.Label="描画の種類" Margin="1" IsTabStop="False"/>
+            <Grid ColumnSpacing="2">
+                <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                <ToggleButton x:Name="LightViewButton" ui:Ui.Icon="cube" ui:Ui.Label="軽い表示" ToolTipService.ToolTip="ビルドせずに、すぐ出る"/>
+                <ToggleButton x:Name="GameViewButton" Grid.Column="1" ui:Ui.Icon="game" ui:Ui.Label="ゲームと同じ表示" ToolTipService.ToolTip="ビルドしたゲームの描画を使う"/>
+            </Grid>
+            <TextBlock x:Name="ViewReason" Margin="1" MaxWidth="300" TextWrapping="Wrap" Foreground="{StaticResource UiSub}" Visibility="Collapsed"/>
+            <ContentControl ui:Ui.Icon="sliders" ui:Ui.Label="ゲームと同じ表示で見せる効果" Margin="1" IsTabStop="False"/>
+            <CheckBox x:Name="EffectIndirect" ui:Ui.Icon="bulb" ui:Ui.Label="間接光"/>
+            <CheckBox x:Name="EffectFog" ui:Ui.Icon="material" ui:Ui.Label="霧"/>
+            <CheckBox x:Name="EffectClouds" ui:Ui.Icon="sky" ui:Ui.Label="雲"/>
+            <CheckBox x:Name="EffectBloom" ui:Ui.Icon="light" ui:Ui.Label="ブルーム"/>
+            <Button x:Name="PhysicsDiagnosticsButton" Style="{StaticResource UiMenuItem}" ui:Ui.Icon="target" ui:Ui.Label="物理精度を調べる" Click="RunPhysicsDiagnostics"/>
+            <CheckBox x:Name="PhysicsOverlayToggle" ui:Ui.Icon="contact" ui:Ui.Label="接触点を表示" Visibility="Collapsed" Checked="TogglePhysicsOverlay" Unchecked="TogglePhysicsOverlay"/>
+            <Button x:Name="PreviewButton" Style="{StaticResource UiMenuItem}" ui:Ui.Icon="window" ui:Ui.Label="別ウィンドウで開く" Click="OpenPreview"/>
+        </StackPanel>
+    </Grid>
+
+    <!-- 重ねて出す画面 -->
+    <Grid x:Name="StartSheet" Visibility="Collapsed" Background="{StaticResource UiShade}" KeyDown="SheetKeyDown">
+        <StackPanel MaxWidth="620" Margin="16" VerticalAlignment="Center" Spacing="2" Background="{StaticResource UiVoid}">
+            <Grid Background="{StaticResource UiPanel}" Padding="1" ColumnSpacing="2">
+                <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                <ui:UiIcon Kind="game"/><TextBlock Grid.Column="1" Text="ゲームを開く・作る" Style="{StaticResource UiTitleText}"/>
+            </Grid>
+            <ContentControl ui:Ui.Icon="folder" ui:Ui.Label="続きから" Margin="1" IsTabStop="False"/>
+            <ListView x:Name="GamesBox" MaxHeight="224" IsItemClickEnabled="True" AutomationProperties.Name="ゲーム" SelectionChanged="GameSelected" ItemClick="GameClicked">
+                <ListView.ItemTemplate><DataTemplate><ui:UiNameRow Set="game" Value="{Binding}"/></DataTemplate></ListView.ItemTemplate>
+            </ListView>
+            <ContentControl ui:Ui.Icon="plus" ui:Ui.Label="新しく作る" Margin="1" IsTabStop="False"/>
+            <ListView x:Name="TemplatesBox" AutomationProperties.Name="ゲームテンプレート">
+                <ListView.ItemTemplate><DataTemplate><ui:UiNameRow Set="template" Value="{Binding}"/></DataTemplate></ListView.ItemTemplate>
+            </ListView>
+            <Grid ColumnSpacing="2">
+                <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                <TextBox x:Name="GameName" PlaceholderText="ゲーム名" AutomationProperties.Name="新しいゲームの名前"/>
+                <Button x:Name="CreateButton" Grid.Column="1" Style="{StaticResource UiPrimary}" ui:Ui.Icon="plus" ui:Ui.Label="作成" Click="CreateGame"/>
+            </Grid>
+            <Grid ColumnSpacing="2">
+                <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                <Button ui:Ui.Icon="archive" ui:Ui.Label="ZIP を開く" Click="ImportGameArchive"/>
+                <Button Grid.Column="1" ui:Ui.Icon="close" ui:Ui.Label="戻る" Click="CloseSheets"/>
+            </Grid>
+        </StackPanel>
+    </Grid>
+    <Grid x:Name="FindSheet" Visibility="Collapsed" Background="{StaticResource UiShade}" KeyDown="FindKeyDown">
+        <StackPanel MaxWidth="640" Margin="16,80,16,16" VerticalAlignment="Top" Spacing="2" Background="{StaticResource UiVoid}">
+            <Grid ColumnSpacing="2" Background="{StaticResource UiCell}">
+                <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                <ui:UiIcon Kind="search" Margin="1,0,0,0" Foreground="{StaticResource UiSub}"/>
+                <TextBox x:Name="FindBox" Grid.Column="1" PlaceholderText="操作・ファイル・シーンの物を探す" AutomationProperties.Name="操作・ファイル・シーンの物を探す" TextChanged="FindChanged"/>
+            </Grid>
+            <ListView x:Name="FindResults" MaxHeight="480" IsItemClickEnabled="True" ItemClick="FindClicked" AutomationProperties.Name="見つかったもの"/>
+        </StackPanel>
+    </Grid>
+    <Grid x:Name="HelpSheet" Visibility="Collapsed" Background="{StaticResource UiShade}" KeyDown="SheetKeyDown">
+        <StackPanel MaxWidth="620" Margin="16" VerticalAlignment="Center" Spacing="2" Background="{StaticResource UiVoid}">
+            <Grid Background="{StaticResource UiPanel}" Padding="1" ColumnSpacing="2">
+                <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                <ui:UiIcon Kind="keyboard"/><TextBlock Grid.Column="1" Text="キー操作" Style="{StaticResource UiTitleText}"/>
+            </Grid>
+            <ScrollViewer MaxHeight="520" VerticalScrollBarVisibility="Auto"><StackPanel x:Name="HelpList" Background="{StaticResource UiPanel}" Padding="1" Spacing="2"/></ScrollViewer>
+            <Button x:Name="HelpClose" ui:Ui.Icon="close" ui:Ui.Label="閉じる" Click="CloseSheets"/>
+        </StackPanel>
+    </Grid>
+    <Grid x:Name="ReviewLayer" Visibility="Collapsed" Background="{StaticResource UiShade}" KeyDown="ReviewKeyDown">
+        <Border MaxWidth="760" Margin="16" VerticalAlignment="Center" Background="{StaticResource UiVoid}">
             <ScrollViewer VerticalScrollBarVisibility="Auto">
-                <StackPanel Spacing="12">
-                    <TextBlock Text="AI の変更を確認" FontSize="21" FontWeight="SemiBold"/>
+                <StackPanel Spacing="2">
+                    <Grid Background="{StaticResource UiPanel}" Padding="1" ColumnSpacing="2">
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                        <ui:UiIcon Kind="ai"/><TextBlock Grid.Column="1" Text="AI の変更を確認" Style="{StaticResource UiTitleText}"/>
+                    </Grid>
                     <Border x:Name="ReviewContent"/>
-                    <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
-                        <Button x:Name="RejectReviewButton" Content="却下" Click="RejectReview"/>
-                        <Button x:Name="ApplyReviewButton" Content="選択したファイルに適用" Click="ApplyReview"/>
-                    </StackPanel>
+                    <Grid ColumnSpacing="2">
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                        <Button x:Name="RejectReviewButton" ui:Ui.Icon="close" ui:Ui.Label="却下" Click="RejectReview"/>
+                        <Button x:Name="ApplyReviewButton" Grid.Column="1" Style="{StaticResource UiPrimary}" ui:Ui.Icon="check" ui:Ui.Label="選択したファイルに適用" Click="ApplyReview"/>
+                    </Grid>
                 </StackPanel>
             </ScrollViewer>
         </Border>
     </Grid>
+    <!-- 今どこかを示す動き。入力は下の部品へ通す。 -->
+    <Canvas x:Name="MotionLayer" IsHitTestVisible="False">
+        <Rectangle x:Name="RowLight" Visibility="Collapsed"/>
+        <Rectangle x:Name="BusyLight" Visibility="Collapsed"/>
+        <Rectangle x:Name="FocusRing" StrokeThickness="2" Visibility="Collapsed"/>
+    </Canvas>
     </Grid>
 </Page>

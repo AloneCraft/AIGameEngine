@@ -1,0 +1,87 @@
+using Microsoft.UI.Xaml.Automation;
+using Microsoft.UI.Xaml.Media;
+
+namespace AIGameEngine.Studio;
+
+/// <summary>
+/// ボタンや一覧の行に、アイコン・文字・補助の文字を同じ並びで入れる。
+/// XAML では <c>ui:Ui.Icon</c> と <c>ui:Ui.Label</c> を付け、コードでは <see cref="Button"/> などを使う。
+/// </summary>
+public static class Ui {
+    public static readonly DependencyProperty IconProperty=Register("Icon");
+    public static readonly DependencyProperty LabelProperty=Register("Label");
+    /// <summary>右端に薄く出す文字。キー操作や種類を書く。</summary>
+    public static readonly DependencyProperty NoteProperty=Register("Note");
+
+    private static DependencyProperty Register(string Name)=>DependencyProperty.RegisterAttached(
+        Name,typeof(string),typeof(Ui),new PropertyMetadata(null,(Target,_)=>Compose((ContentControl)Target)));
+
+    public static string? GetIcon(DependencyObject Target)=>(string?)Target.GetValue(IconProperty);
+    public static void SetIcon(DependencyObject Target,string? Value)=>Target.SetValue(IconProperty,Value);
+    public static string? GetLabel(DependencyObject Target)=>(string?)Target.GetValue(LabelProperty);
+    public static void SetLabel(DependencyObject Target,string? Value)=>Target.SetValue(LabelProperty,Value);
+    public static string? GetNote(DependencyObject Target)=>(string?)Target.GetValue(NoteProperty);
+    public static void SetNote(DependencyObject Target,string? Value)=>Target.SetValue(NoteProperty,Value);
+
+    private static void Compose(ContentControl Target){
+        var Label=GetLabel(Target);
+        if(!string.IsNullOrEmpty(Label)){AutomationProperties.SetName(Target,Label);}
+        Target.Content=Line(GetIcon(Target),Label,GetNote(Target));
+    }
+
+    /// <summary>アイコン、文字、右端の補助の文字を 2px 間隔で並べる。</summary>
+    internal static Grid Line(string? Icon,string? Label,string? Note=null,Brush? IconBrush=null){
+        var Row=new Grid{ColumnSpacing=UiScale.Gap};
+        if(!string.IsNullOrEmpty(Icon)){
+            var Picture=new UiIcon(Icon);
+            if(IconBrush!=null){Picture.Foreground=IconBrush;}
+            Row.ColumnDefinitions.Add(new(){Width=GridLength.Auto});
+            Row.Children.Add(Picture);
+        }
+        if(!string.IsNullOrEmpty(Label)){
+            Add(new TextBlock{Text=Label,TextTrimming=TextTrimming.CharacterEllipsis,VerticalAlignment=VerticalAlignment.Center},
+                new GridLength(1,GridUnitType.Star));
+        }
+        if(!string.IsNullOrEmpty(Note)){
+            Add(new TextBlock{Text=Note,Opacity=.7,Margin=new Thickness(10,0,0,0),VerticalAlignment=VerticalAlignment.Center},GridLength.Auto);
+        }
+        return Row;
+        void Add(TextBlock Text,GridLength Width){
+            Grid.SetColumn(Text,Row.ColumnDefinitions.Count);
+            Row.ColumnDefinitions.Add(new(){Width=Width});
+            Row.Children.Add(Text);
+        }
+    }
+
+    internal static Button Button(string Icon,string Label,Action? Click=null){
+        var Made=new Button();
+        SetIcon(Made,Icon);
+        SetLabel(Made,Label);
+        if(Click!=null){Made.Click+=(_,_)=>Click();}
+        return Made;
+    }
+
+    /// <summary>文字を出さず、アイコンだけにするボタン。名前は読み上げとポインターの説明に使う。</summary>
+    internal static Button IconButton(string Icon,string Name,Action? Click=null){
+        var Made=new Button();
+        SetIcon(Made,Icon);
+        AutomationProperties.SetName(Made,Name);
+        ToolTipService.SetToolTip(Made,Name);
+        if(Click!=null){Made.Click+=(_,_)=>Click();}
+        return Made;
+    }
+
+    internal static TextBlock Text(string Value,bool Quiet=false){
+        var Made=new TextBlock{Text=Value,TextWrapping=TextWrapping.Wrap};
+        if(Quiet){Made.Foreground=Brush("UiSub");}
+        return Made;
+    }
+
+    /// <summary>共通スタイルの色を取り出す。</summary>
+    /// <summary>ゲームの素材のパスなら、ファイル名だけにする。それ以外の文字はそのまま返す。</summary>
+    internal static string ShortPath(string Value){
+        if(!Value.StartsWith("Assets/",StringComparison.Ordinal)){return Value;}
+        return Value[(Value.LastIndexOf('/')+1)..];
+    }
+    internal static Brush Brush(string Key)=>(Brush)StudioTheme.Shared[Key];
+}

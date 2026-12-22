@@ -25,12 +25,12 @@ public sealed partial class StudioPage {
 
     /// <summary>プレビューを作り、設定を読み直して描き直す処理を返す。</summary>
     private Action AddParticlePreview(StackPanel Body,Func<ParticleBurstSettings> Read){
-        Body.Children.Add(new TextBlock{Text="動きのプレビュー",FontWeight=Microsoft.UI.Text.FontWeights.SemiBold});
+        Body.Children.Add(Ui.Line("motion","動きのプレビュー"));
         var View=new ComboBox{ItemsSource=new List<string>{"横から（R・U）","上から（R・F）"},SelectedIndex=0};
         AutomationProperties.SetName(View,"プレビューの向き");
-        var Play=new Button{Content="再生"};
+        var Play=Ui.Button("run","再生");
         AutomationProperties.SetName(Play,"プレビューを再生");
-        var Tools=new StackPanel{Orientation=Orientation.Horizontal,Spacing=6};
+        var Tools=new StackPanel{Orientation=Orientation.Horizontal,Spacing=UiScale.Gap};
         Tools.Children.Add(View);
         Tools.Children.Add(Play);
         var Surface=new Canvas{Width=PreviewWidth,Height=PreviewHeight,HorizontalAlignment=HorizontalAlignment.Left,

@@ -1,5 +1,6 @@
 using Microsoft.UI.Xaml.Automation;
 using AIGameEngine.Authoring;
+using Windows.System;
 
 namespace AIGameEngine.Studio;
 
@@ -19,21 +20,58 @@ public sealed partial class StudioPage{
         this.NavigationPreview.InputHost.PointerPressed+=(_,Args)=>{
             var Point=Args.GetCurrentPoint(this.NavigationPreview);
             if(!Point.Properties.IsLeftButtonPressed||this.SceneGeometry==null){return;}
-            if(this.BeginGizmoDrag(Args,Point.Position)){return;}
+            if(this.BeginSunDrag(Args,Point.Position)||this.BeginGizmoDrag(Args,Point.Position)){return;}
             var (Origin,Direction)=this.NavigationPreview.PointerRay(Point.Position);
             var Id=this.SceneGeometry.Pick(Origin,Direction);
-            if(Id!=null){this.Nodes.SelectedItem=this.Nodes.Items.OfType<Grid>().FirstOrDefault(Row=>((SceneEntry)Row.Tag).Id==Id);}
+            if(Id!=null){this.SelectNode(Id);}
         };
         this.NavigationPreview.InputHost.PointerReleased+=this.EndGizmoDrag;
-        this.NavigationPreview.InputHost.PointerCaptureLost+=(_,_)=>this.DragGizmo=null;
+        this.NavigationPreview.InputHost.PointerMoved+=this.MoveGizmo;
+        this.NavigationPreview.InputHost.PointerExited+=(_,_)=>{
+            if(this.DragGizmo==null&&this.ViewGizmo?.PointAt(null)==true){this.NavigationPreview.Invalidate();}
+        };
+        this.NavigationPreview.InputHost.PointerCaptureLost+=(_,_)=>{
+            this.CancelGizmoDrag();
+            if(this.SunDragging){this.CancelSun();}
+        };
+        this.NavigationPreview.InputHost.LostFocus+=(_,_)=>this.ReleaseSunKey();
+        this.NavigationPreview.InputHost.KeyUp+=(_,Args)=>{
+            if(Args.Key is VirtualKey.Control or VirtualKey.LeftControl or VirtualKey.RightControl){this.ReleaseSunKey();}
+        };
+        this.NavigationPreview.DrawMarks=this.DrawSceneMarks;
         this.NavigationPreview.SizeChanged+=(_,_)=>this.DrawGizmo();
-        this.NavigationPreview.ViewChanged+=()=>this.DispatcherQueue.TryEnqueue(this.DrawGizmo);
+        this.NavigationPreview.ViewChanged+=()=>this.DispatcherQueue.TryEnqueue(()=>{
+            // 操作の案内は、自分で視点を動かすまで出す。
+            if(this.NavigationPreview.InputHost.FocusState!=FocusState.Unfocused){this.ViewportHint.Visibility=Visibility.Collapsed;}
+            this.DrawGizmo();
+        });
+        this.NavigationPreview.InputHost.KeyDown+=(_,Args)=>{
+            if(Args.Handled){return;}
+            if(KeyHeld(VirtualKey.Control)){
+                if(Args.Key==VirtualKey.L){
+                    this.HoldSun();
+                    Args.Handled=true;
+                }
+                return;
+            }
+            switch(Args.Key){
+                case VirtualKey.Number1 or VirtualKey.NumberPad1:this.SelectTool("Position");break;
+                case VirtualKey.Number2 or VirtualKey.NumberPad2:this.SelectTool("Rotation");break;
+                case VirtualKey.Number3 or VirtualKey.NumberPad3:this.SelectTool("Scale");break;
+                case VirtualKey.Escape when this.EditingByDrag:this.CancelGizmoDrag();this.CancelSun();break;
+                case VirtualKey.F2:this.RenameNode(InDetail:false);break;
+                default:return;
+            }
+            Args.Handled=true;
+        };
         this.NavigationPreview.RegisterPropertyChangedCallback(CubeViewport.IsWebGpuInitializedProperty,(_,_)=>{
             this.ViewportNotice.Text=this.NavigationPreview.IsWebGpuInitialized==false
                 ?"WebGPU ビューポートを利用できません。":"WebGPU を初期化しています…";
             this.ViewportNotice.Visibility=this.NavigationPreview.IsWebGpuInitialized==true?Visibility.Collapsed:Visibility.Visible;
             this.DrawPhysicsOverlay();
+            this.UpdateGameView();
         });
+        this.InitializeGameView();
         this.SetViewportMode(true);
     }
 
@@ -57,15 +95,15 @@ public sealed partial class StudioPage{
         if(Doc==null||this.Game is not { } Name){
             this.SceneGeometry=null;
             this.NavigationPreview.ShowScene(null,default,1,false);
-            this.ViewportTitle.Text="シーンビューポート";
             this.SceneNotice.Text="";
+            this.UpdateGameView();
             return;
         }
         if(Frame){
             this.SceneGeometry=null;
             this.NavigationPreview.ShowScene([],default,1,false);
         }
-        this.ViewportTitle.Text=Path.GetFileNameWithoutExtension(Doc.Path);
+        this.UpdateGameView();
         this.SceneNotice.Text="シーンを読み込み中…";
         using var Load=CancellationTokenSource.CreateLinkedTokenSource(this.Lifetime.Token);
         this.ViewportLoad=Load;
@@ -93,6 +131,7 @@ public sealed partial class StudioPage{
     private void HighlightSceneNode(){
         this.NavigationPreview.HighlightNode(
             this.SceneGeometry is { } Geometry&&this.ActiveNodeId is { } Id?Array.IndexOf(Geometry.Nodes,Id):-1);
+        this.ShowSunNotice();
         this.DrawGizmo();
     }
     private void ShowSource(object Sender,RoutedEventArgs Args){
@@ -105,14 +144,27 @@ public sealed partial class StudioPage{
         this.ViewportDock.Visibility=Show?Visibility.Visible:Visibility.Collapsed;
         this.SourceDock.Visibility=Show?Visibility.Collapsed:Visibility.Visible;
         if(Show&&this.MainViewport.Children.Count==0){this.MainViewport.Children.Add(this.NavigationPreview.InputHost);}
-        if(!Show){this.MainViewport.Children.Clear();}
+        if(!Show){
+            this.MainViewport.Children.Clear();
+            UiMotion.Enter(this.SourceDock,SlideMs,6);
+        }
     }
 
     private void ToggleChat(object Sender,RoutedEventArgs Args){
         var Show=this.ChatTab.IsChecked==true;
         this.ChatDock.Visibility=Show?Visibility.Visible:Visibility.Collapsed;
-        this.SceneDock.Visibility=Show?Visibility.Collapsed:Visibility.Visible;
+        this.ComponentView.Visibility=Show?Visibility.Collapsed:Visibility.Visible;
+        this.DetailTab.IsChecked=!Show;
+        UiMotion.Enter(Show?this.ChatDock:this.ComponentView,SlideMs,6);
         if(Show){this.Prompt.Focus(FocusState.Programmatic);}
+    }
+    private void ShowDetail(object Sender,RoutedEventArgs Args){
+        this.ChatTab.IsChecked=false;
+        this.DetailTab.IsChecked=true;
+    }
+    private void ShowFileLibrary(object Sender,RoutedEventArgs Args){
+        this.AssetLibraryToggle.IsChecked=false;
+        this.FilesTab.IsChecked=true;
     }
     private void ToggleLog(object Sender,RoutedEventArgs Args)=>
         this.Inspector.Visibility=this.LogTab.IsChecked==true?Visibility.Visible:Visibility.Collapsed;

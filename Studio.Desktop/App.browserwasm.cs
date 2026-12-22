@@ -29,6 +29,7 @@ public sealed partial class App:Application{
         // Keep ownership with the last pointer target and clear it on browser focus loss.
         var ViewportActive=false;
         var Looking=false;
+        (double X,double Y)? PanFrom=null;
         int? DragPointer=null;
         ListenToDocument("pointerdown",Pointer=>{
             using(Pointer){
@@ -37,28 +38,51 @@ public sealed partial class App:Application{
                 var Button=Pointer.GetPropertyAsInt32("button");
                 ViewportActive=Page.ContainsViewportPoint(X,Y);
                 Looking=ViewportActive&&Button==2;
+                PanFrom=null;
+                if(ViewportActive&&Button==1){
+                    PanFrom=(X,Y);
+                    Page.BeginPan(X,Y);
+                }
                 if(ViewportActive&&Button==0&&Pointer.GetPropertyAsBoolean("isPrimary")&&Page.BeginWorkspacePointer(X,Y)){
                     DragPointer=Pointer.GetPropertyAsInt32("pointerId");
                 }
                 if(!ViewportActive){DragPointer=null;Page.ClearInput();}
             }
         },true);
+        // 中ボタンは視点の平行移動に使う。ブラウザーの自動スクロールは、mousedown の既定の動作を止めると始まらない。
+        ListenToDocument("mousedown",Pointer=>{
+            using(Pointer){
+                if(Pointer.GetPropertyAsInt32("button")==1&&Page.ContainsViewportPoint(Pointer.GetPropertyAsDouble("clientX"),Pointer.GetPropertyAsDouble("clientY"))){PreventDefault(Pointer);}
+            }
+        },true);
         ListenToDocument("pointermove",Pointer=>{
             using(Pointer){
-                if(!Looking||!Page.ViewportOpen){return;}
+                if(!Page.ViewportOpen){return;}
+                if(PanFrom is { } From){
+                    var X=Pointer.GetPropertyAsDouble("clientX");
+                    var Y=Pointer.GetPropertyAsDouble("clientY");
+                    Page.PanViewport((float)(X-From.X),(float)(Y-From.Y));
+                    PanFrom=(X,Y);
+                    return;
+                }
+                if(!Looking){
+                    Page.MoveWorkspacePointer(Pointer.GetPropertyAsDouble("clientX"),Pointer.GetPropertyAsDouble("clientY"));
+                    return;
+                }
                 Page.TurnViewport((float)Pointer.GetPropertyAsDouble("movementX"),(float)Pointer.GetPropertyAsDouble("movementY"));
             }
         },true);
         ListenToDocument("pointerup",Pointer=>{
             using(Pointer){
                 Looking=false;
+                PanFrom=null;
                 if(DragPointer==Pointer.GetPropertyAsInt32("pointerId")){
                     DragPointer=null;
                     Page.EndWorkspacePointer(Pointer.GetPropertyAsDouble("clientX"),Pointer.GetPropertyAsDouble("clientY"));
                 }
             }
         },true);
-        ListenToDocument("pointercancel",Pointer=>{using(Pointer){Looking=false;DragPointer=null;Page.CancelWorkspaceDrag();}},true);
+        ListenToDocument("pointercancel",Pointer=>{using(Pointer){Looking=false;PanFrom=null;DragPointer=null;Page.CancelWorkspaceDrag();}},true);
         ListenToDocument("contextmenu",Pointer=>{
             using(Pointer){
                 if(Page.ContainsViewportPoint(Pointer.GetPropertyAsDouble("clientX"),Pointer.GetPropertyAsDouble("clientY"))){PreventDefault(Pointer);}
@@ -69,7 +93,7 @@ public sealed partial class App:Application{
                 if(!ViewportActive||!Page.ViewportOpen){return;}
                 if(Pressed&&(Event.GetPropertyAsBoolean("ctrlKey")||Event.GetPropertyAsBoolean("altKey")||Event.GetPropertyAsBoolean("metaKey"))){return;}
                 var Code=Event.GetPropertyAsString("code");
-                if(Pressed&&Code is "Tab" or "Escape"){ViewportActive=false;Looking=false;DragPointer=null;Page.ClearInput();return;}
+                if(Pressed&&Code is "Tab" or "Escape"){ViewportActive=false;Looking=false;PanFrom=null;DragPointer=null;Page.ClearInput();return;}
                 var Movement=Code switch{
                     "KeyW"=>FlightKeys.Forward,"KeyS"=>FlightKeys.Back,"KeyA"=>FlightKeys.Left,"KeyD"=>FlightKeys.Right,
                     "KeyQ"=>FlightKeys.Down,"KeyE"=>FlightKeys.Up,"ShiftLeft" or "ShiftRight"=>FlightKeys.Fast,_=>FlightKeys.None,
@@ -79,7 +103,7 @@ public sealed partial class App:Application{
         }
         ListenToDocument("keydown",Event=>Key(Event,true),true);
         ListenToDocument("keyup",Event=>Key(Event,false),true);
-        ListenToWindow("blur",Event=>{using(Event){ViewportActive=false;Looking=false;DragPointer=null;Page.ClearInput();}},false);
+        ListenToWindow("blur",Event=>{using(Event){ViewportActive=false;Looking=false;PanFrom=null;DragPointer=null;Page.ClearInput();}},false);
     }
 
     [JSImport("globalThis.document.addEventListener")]

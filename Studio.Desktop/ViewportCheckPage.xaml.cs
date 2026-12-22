@@ -21,6 +21,13 @@ public sealed partial class ViewportCheckPage:Page{
     internal void TurnViewport(float X,float Y){
         if(!this.DraggingWorkspaceAxis){this.Viewport.Orbit(X*.006f,Y*.006f);}
     }
+    internal void BeginPan(double X,double Y){
+        var Origin=this.ViewportHost.TransformToVisual(null).TransformPoint(new Windows.Foundation.Point());
+        this.Viewport.BeginPan(new Windows.Foundation.Point(X-Origin.X,Y-Origin.Y));
+    }
+    internal void PanViewport(float X,float Y){
+        if(!this.DraggingWorkspaceAxis){this.Viewport.Pan(X,Y);}
+    }
     internal void AttachWorkspace(UIElement Pane){
         this.WorkspaceHost.Content=Pane;
         this.WorkspaceTab.Visibility=Visibility.Visible;
@@ -62,6 +69,7 @@ public sealed partial class ViewportCheckPage:Page{
         this.Viewport=new CubeViewport{
             HorizontalAlignment=HorizontalAlignment.Stretch,
             VerticalAlignment=VerticalAlignment.Stretch,
+            DrawMarks=this.DrawWorkspaceMarks,
         };
         AutomationProperties.SetName(this.Viewport.InputHost,"WebGPU 3D ビューポート");
         this.Viewport.RegisterPropertyChangedCallback(CubeViewport.IsWebGpuInitializedProperty,(_,_)=>{this.ShowStatus();this.DrawWorkspaceGizmo();});
@@ -83,7 +91,7 @@ public sealed partial class ViewportCheckPage:Page{
         this.ViewportStatus.Text=this.ViewportTab.IsChecked!=true
             ?this.WorkspaceHost.Content==null?"3D ビューポートを閉じています":""
             :Initialized switch{
-            true=>Summary+(this.WorkspaceGizmoMessage??"WASD で移動 · 右ドラッグで視点 · Q / E で昇降 · Shift で加速"),
+            true=>Summary+(this.WorkspaceGizmoMessage??"WASD で移動 · 右ドラッグで視点 · 中ドラッグで平行移動 · Q / E で昇降 · Shift で加速"),
             _ when this.LastWebGpuInitializationFailed=>"WebGPU 3D 描画を初期化できません。編集画面の表示には Skia を使用できます。",
             _=>"WebGPU を初期化しています…",
         };

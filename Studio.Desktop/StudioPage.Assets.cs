@@ -75,6 +75,7 @@ public sealed partial class StudioPage {
         var Show=this.AssetLibraryToggle.IsChecked==true;
         this.AssetLibrary.Visibility=Show?Visibility.Visible:Visibility.Collapsed;
         this.FileLibrary.Visibility=Show?Visibility.Collapsed:Visibility.Visible;
+        this.FilesTab.IsChecked=!Show;
         if(Show){this.RefreshAssetLibrary();}
     });
 
@@ -91,17 +92,21 @@ public sealed partial class StudioPage {
         this.AssetDimensionsButton.Visibility=Visibility.Collapsed;
         this.AssetBlenderButton.Visibility=Visibility.Collapsed;
         this.AssetDetail.Text="";
+        this.AssetActions.Visibility=Visibility.Collapsed;
         if(this.Game is not { } Game){return;}
         foreach(var Source in this.Workspace.ImportedAssets(Game)){
-            var Items=new StackPanel{Spacing=2};
-            var Reload=new Button{Content="元ファイルから再取り込み",Tag=Source.Path};
+            var Items=new StackPanel{Spacing=UiScale.Gap};
+            var Reload=Ui.Button("reload","元ファイルから再取り込み");
+            Reload.Tag=Source.Path;
+            Reload.HorizontalAlignment=HorizontalAlignment.Stretch;
             Reload.Click+=this.ReimportAssetSource;
             Items.Children.Add(Reload);
-            var Objects=new StackPanel{Spacing=2};
+            var Objects=new StackPanel{Spacing=UiScale.Gap};
             foreach(var Asset in Source.Children){
                 var Label=Asset.BlenderObject is { } Object?Asset.Name+" · "+Object.Type:Asset.Kind+" · "+Asset.Name;
-                var Row=new Button{Content=Label,CanDrag=CanPlace(Asset),
-                    HorizontalAlignment=HorizontalAlignment.Stretch,HorizontalContentAlignment=HorizontalAlignment.Left};
+                var Row=Ui.Button(AssetIcon(Asset),Label);
+                Row.CanDrag=CanPlace(Asset);
+                Row.HorizontalAlignment=HorizontalAlignment.Stretch;
                 Row.Click+=(_,_)=>this.SelectImportedAsset(Source,Asset);
                 Row.DragStarting+=(_,Args)=>{
                     if(!CanPlace(Asset)){Args.Cancel=true;return;}
@@ -116,28 +121,68 @@ public sealed partial class StudioPage {
             }
             if(Objects.Children.Count>0){
                 Items.Children.Insert(1,new Expander{Header=$"オブジェクト ({Objects.Children.Count})",
-                    Content=Objects,IsExpanded=true,HorizontalAlignment=HorizontalAlignment.Stretch,
-                    HorizontalContentAlignment=HorizontalAlignment.Stretch});
+                    Content=Objects,IsExpanded=true,HeaderTemplate=(DataTemplate)this.Theme["UiObjectHeader"]});
             }
             if(this.ReferenceReview(Source) is { } Review){Items.Children.Insert(1,Review);}
             var Header=new Expander{Header=this.SourceHeader(Source.Path),Content=Items,
-                IsExpanded=true,HorizontalAlignment=HorizontalAlignment.Stretch,HorizontalContentAlignment=HorizontalAlignment.Stretch};
+                IsExpanded=true,HeaderTemplate=(DataTemplate)this.Theme["UiSourceHeader"]};
             this.SourceHeaders[Source.Path]=Header;
             this.AssetTree.Children.Add(Header);
+        }
+        this.ApplyAssetFilter();
+    }
+
+    private void FilterAssets(object Sender,TextChangedEventArgs Args)=>this.ApplyAssetFilter();
+    /// <summary>名前か元ファイルが検索に合うものだけを出す。</summary>
+    private void ApplyAssetFilter(){
+        var Words=this.AssetSearch.Text.Split([' ','　'],StringSplitOptions.RemoveEmptyEntries);
+        bool Match(string Text)=>Words.All(Word=>Text.Contains(Word,StringComparison.OrdinalIgnoreCase));
+        foreach(var Source in this.AssetTree.Children.OfType<Expander>()){
+            var Whole=Match((string)Source.Header);
+            var Found=Whole;
+            foreach(var Item in ((StackPanel)Source.Content).Children){
+                if(Item is Button Row&&Row.Tag==null){Found|=Show(Row,Whole);}
+                if(Item is Expander{Content:StackPanel Objects} Group){
+                    var Any=Whole;
+                    foreach(var Child in Objects.Children.OfType<Button>()){Any|=Show(Child,Whole);}
+                    Group.Visibility=Any?Visibility.Visible:Visibility.Collapsed;
+                    Found|=Any;
+                }
+            }
+            Source.Visibility=Found?Visibility.Visible:Visibility.Collapsed;
+        }
+        bool Show(Button Row,bool Whole){
+            var Shown=Whole||Match(Ui.GetLabel(Row)??"");
+            Row.Visibility=Shown?Visibility.Visible:Visibility.Collapsed;
+            return Shown;
         }
     }
 
     private void SelectImportedAsset(AssetSource Source,ImportedAsset Asset){
         this.SelectedAsset=Asset;
         this.SelectedAssetSource=Source;
+        this.AssetActions.Visibility=Visibility.Visible;
         this.AssetDetail.Text=$"{Asset.Kind} · {Asset.Name}\n{Source.Path}\nID: {Source.Id}/{Asset.Id}\n{Asset.Detail}";
         this.AssetPreviewButton.IsEnabled=CanPlace(Asset)||Asset.PreviewImage!=null;
         this.AssetPlaceButton.IsEnabled=CanPlace(Asset);
+        foreach(var Action in new[]{this.AssetPreviewButton,this.AssetPlaceButton}){
+            Action.Visibility=Action.IsEnabled?Visibility.Visible:Visibility.Collapsed;
+        }
         this.AssetDimensionsButton.Visibility=Asset.Box!=null?Visibility.Visible:Visibility.Collapsed;
         this.AssetBlenderButton.Visibility=Asset.BlenderObject!=null?Visibility.Visible:Visibility.Collapsed;
         this.AssetBlenderButton.IsEnabled=Asset.BlenderObject is {Editable:true};
-        this.AssetApplyButton.Content=Asset.Kind=="アニメーション"?"選択 Entity の待機に設定":"選択 Entity に適用";
+        Ui.SetLabel(this.AssetApplyButton,Asset.Kind=="アニメーション"?"選択 Entity の待機に設定":"選択 Entity に適用");
         this.AssetApplyButton.Visibility=Asset.Kind is "アニメーション" or "マテリアル"?Visibility.Visible:Visibility.Collapsed;
+    }
+
+    private static string AssetIcon(ImportedAsset Asset){
+        if(Asset.BlenderObject!=null){return "cube";}
+        return Asset.Kind switch{
+            "アニメーション"=>"film",
+            "マテリアル"=>"material",
+            "画像" or "テクスチャ"=>"panel",
+            _=>"mesh",
+        };
     }
 
     /// <summary>
@@ -192,9 +237,9 @@ public sealed partial class StudioPage {
             if(this.SelectedAsset is not {Box:{ } Box} Asset||this.SelectedAssetSource is not { } Source){return;}
             TextBox Field(string Axis,decimal Value)=>new(){Header=Axis,Text=Value.ToString(System.Globalization.CultureInfo.CurrentCulture)};
             var R=Field("R · 幅",Box.R);var U=Field("U · 高さ",Box.U);var F=Field("F · 奥行",Box.F);
-            var Fields=new StackPanel{Spacing=8};
+            var Fields=new StackPanel{Spacing=UiScale.Gap};
             foreach(var FieldBox in new[]{R,U,F}){Fields.Children.Add(FieldBox);}
-            var Dialog=new ContentDialog{Title="生成するボックスの寸法",Content=Fields,XamlRoot=this.XamlRoot,
+            var Dialog=new UiDialog{Title="生成するボックスの寸法",Content=Fields,XamlRoot=this.XamlRoot,
                 PrimaryButtonText="反映",CloseButtonText="戻る"};
             if(await Dialog.ShowAsync()!=ContentDialogResult.Primary){return;}
             if(!decimal.TryParse(R.Text,out var RV)||!decimal.TryParse(U.Text,out var UV)||!decimal.TryParse(F.Text,out var FV)||
@@ -219,10 +264,10 @@ public sealed partial class StudioPage {
         try{
             if(this.Game==null){throw new InvalidOperationException("先にゲームを開いてください。");}
             var PathBox=new TextBox{Header="元ファイルのパス",PlaceholderText=".blend / .fbx / .glb / .gltf"};
-            var Panel=new StackPanel{Spacing=8};
+            var Panel=new StackPanel{Spacing=UiScale.Gap};
             Panel.Children.Add(new TextBlock{Text="Blender や Fab から取得したファイルを指定します。",TextWrapping=TextWrapping.Wrap});
             Panel.Children.Add(PathBox);
-            var Dialog=new ContentDialog{XamlRoot=this.XamlRoot,Title="アセットを取り込む",Content=Panel,
+            var Dialog=new UiDialog{XamlRoot=this.XamlRoot,Title="アセットを取り込む",Content=Panel,
                 PrimaryButtonText="取り込む",CloseButtonText="戻る",IsPrimaryButtonEnabled=false};
             PathBox.TextChanged+=(_,_)=>Dialog.IsPrimaryButtonEnabled=!string.IsNullOrWhiteSpace(PathBox.Text);
             if(await Dialog.ShowAsync()==ContentDialogResult.Primary){await this.ImportAssetPath(PathBox.Text.Trim().Trim('"'));}
@@ -324,7 +369,7 @@ public sealed partial class StudioPage {
                 var ImageSource=new Microsoft.UI.Xaml.Media.Imaging.BitmapImage();
                 await ImageSource.SetSourceAsync(RandomAccess);
                 var Image=new Image{Source=ImageSource,MaxWidth=420,MaxHeight=280};
-                await new ContentDialog{Title=Asset.Name,XamlRoot=this.XamlRoot,Content=Image,CloseButtonText="閉じる"}.ShowAsync();
+                await new UiDialog{Title=Asset.Name,XamlRoot=this.XamlRoot,Content=Image,CloseButtonText="閉じる"}.ShowAsync();
                 return;
             }
             if(!CanPlace(Asset)){return;}
@@ -335,7 +380,7 @@ public sealed partial class StudioPage {
             if(Geometry.Vertices.Length==0){throw new InvalidDataException("描画できるメッシュがありません。");}
             var Preview=new CubeViewport{Animate=false,Width=420,Height=280};
             Preview.ShowScene(Geometry.Vertices,Geometry.Center,Geometry.Radius,true,Geometry);
-            var Dialog=new ContentDialog{Title=Asset.Name,XamlRoot=this.XamlRoot,Content=Preview.InputHost,CloseButtonText="閉じる"};
+            var Dialog=new UiDialog{Title=Asset.Name,XamlRoot=this.XamlRoot,Content=Preview.InputHost,CloseButtonText="閉じる"};
             await Dialog.ShowAsync();
         }catch(Exception Error){this.ShowError(Error);}
     }

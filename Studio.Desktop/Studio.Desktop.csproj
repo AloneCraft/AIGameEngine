@@ -16,7 +16,7 @@
     <DefaultItemExcludes>$(DefaultItemExcludes);StudioPage.xaml</DefaultItemExcludes>
   </PropertyGroup>
   <PropertyGroup Condition="$(TargetFramework.EndsWith('-desktop'))">
-    <DefaultItemExcludes>$(DefaultItemExcludes);BrowserFilesPane.xaml;BrowserFilesPane*.cs;BrowserProjectStorage.cs;Assets/Fonts/*</DefaultItemExcludes>
+    <DefaultItemExcludes>$(DefaultItemExcludes);BrowserFilesPane.xaml;BrowserFilesPane*.cs;BrowserProjectStorage.cs</DefaultItemExcludes>
   </PropertyGroup>
   <ItemGroup Condition="'$(TargetPlatformIdentifier)' != 'browserwasm' and !$(TargetFramework.EndsWith('-browserwasm'))">
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
@@ -31,19 +31,40 @@
     <ProjectReference Include="../Mcp/Mcp.csproj" ReferenceOutputAssembly="false" />
     <Compile Include="../Editor/CodexChat.cs" Link="CodexChat.cs" />
     <Compile Include="../Editor/SceneGizmo.cs" Link="SceneGizmo.cs" />
+    <!-- 「ゲームと同じ表示」を描く別プロセスと、その呼び出し。 -->
+    <Compile Include="../Editor/RenderPreviewHostClient.cs" Link="RenderPreviewHostClient.cs" />
+    <ProjectReference Include="../tools/Bridge.Hosting/Bridge.Hosting.csproj" />
+    <ProjectReference Include="../tools/EditorPreview.Host/EditorPreview.Host.csproj" ReferenceOutputAssembly="false" SkipGetTargetFrameworkProperties="true"
+                      UndefineProperties="TargetFramework;RuntimeIdentifier;SelfContained" Condition="$([MSBuild]::IsOSPlatform('Windows'))" />
     <!-- パーティクルのプレビューは実行側と同じ固定小数点の計算を使う。 -->
     <ProjectReference Include="../src/Numerics/Numerics.csproj" />
     <Compile Include="../src/Runtime/Windows/ParticleSimulation.cs" Link="Shared/ParticleSimulation.cs" />
     <Content Include="Sounds/*.wav" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
   <ItemGroup Condition="$(TargetFramework.EndsWith('-browserwasm'))">
-    <Compile Remove="App.xaml.cs;StudioPage*.cs;StudioAudio.cs;CSharpSession.cs;BrowserGamePreview.cs;BrowserStudioAi.cs" />
-    <Compile Include="../Authoring/Document.cs;../Authoring/SceneEditing.cs;../Authoring/ChangeDescription.cs;../Authoring/GeometryBoxRule.cs" />
+    <Compile Remove="App.xaml.cs;StudioPage*.cs;GameView.cs;StudioAudio.cs;CSharpSession.cs;BrowserGamePreview.cs;BrowserStudioAi.cs" />
+    <!-- 詳細の欄の部品。ブラウザー版の画面を新しい配置にするときに含める。 -->
+    <Compile Remove="Ui/EditCell.cs;Ui/NumberCell.cs;Ui/ValueRow.cs" />
+    <Compile Include="../Authoring/Document.cs;../Authoring/SceneEditing.cs;../Authoring/ChangeDescription.cs;../Authoring/GeometryBoxRule.cs;../Authoring/NumberInput.cs;../Authoring/RotationValue.cs" />
     <Compile Include="../Editor/SceneGizmo.cs" Link="SceneGizmo.cs" />
     <Content Include="wwwroot/studio-storage.js;wwwroot/studio-archive.js" UnoDeploy="Root" />
     <ProjectReference Include="../src/Import/Import.csproj" />
   </ItemGroup>
   <Import Project="../build/CSharpGameEngine.NumericProfile.Aliases.props" Condition="$(TargetFramework.EndsWith('-desktop'))" />
+  <!-- 描画のプロセスは、アプリの隣の game-view フォルダーへ置く。出力の場所は、ビルドの設定で変わるので、毎回尋ねる。 -->
+  <Target Name="AddGameViewHost" BeforeTargets="AssignTargetPaths;GetCopyToOutputDirectoryItems;_GetCopyToOutputDirectoryItemsFromThisProject"
+          DependsOnTargets="ResolveProjectReferences" Condition="$(TargetFramework.EndsWith('-desktop')) and $([MSBuild]::IsOSPlatform('Windows'))">
+    <MSBuild Projects="../tools/EditorPreview.Host/EditorPreview.Host.csproj" Targets="GetTargetPath" Properties="Configuration=$(Configuration)"
+             RemoveProperties="TargetFramework;RuntimeIdentifier;SelfContained">
+      <Output TaskParameter="TargetOutputs" ItemName="GameViewHost" />
+    </MSBuild>
+    <PropertyGroup><GameViewHostFolder>@(GameViewHost->'%(RootDir)%(Directory)')</GameViewHostFolder></PropertyGroup>
+    <ItemGroup>
+      <GameViewHostFile Include="$(GameViewHostFolder)**/*" />
+      <None Include="@(GameViewHostFile)" Link="game-view/%(GameViewHostFile.RecursiveDir)%(GameViewHostFile.Filename)%(GameViewHostFile.Extension)"
+            CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    </ItemGroup>
+  </Target>
   <Target Name="UseDesktopFrameworkLogging" AfterTargets="UnoImplicitPackages" Condition="$(TargetFramework.EndsWith('-desktop'))">
     <!-- Microsoft.AspNetCore.App already supplies the console logger on desktop. -->
     <ItemGroup><PackageReference Remove="Microsoft.Extensions.Logging.Console" /></ItemGroup>

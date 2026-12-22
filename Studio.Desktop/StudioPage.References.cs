@@ -60,7 +60,7 @@ public sealed partial class StudioPage {
     /// <summary>元ファイルの子項目の上に置く、参照の確認欄。確認待ちがなければ null。</summary>
     private FrameworkElement? ReferenceReview(AssetSource Source){
         if(!this.PendingReferences.TryGetValue(Source.Path,out var Issues)||Issues.Length==0){return null;}
-        var Panel=new StackPanel{Spacing=6};
+        var Panel=new StackPanel{Spacing=UiScale.Gap};
         Panel.Children.Add(new TextBlock{TextWrapping=TextWrapping.Wrap,
             Text="元ファイルから消えた素材をシーンが参照しています。置き換え先を選んでください。"});
         var Choices=new List<ComboBox>();
@@ -80,12 +80,11 @@ public sealed partial class StudioPage {
             Row.Children.Add(Choice);
             Panel.Children.Add(Row);
         }
-        var Apply=new Button{Content="選んだ置き換えを適用"};
+        var Apply=Ui.Button("check","選んだ置き換えを適用");
         AutomationProperties.SetName(Apply,"参照の置き換えを適用 · "+Path.GetFileName(Source.Path));
         Apply.Click+=(Sender,_)=>this.Command(Sender,()=>this.ApplyReferenceChoices(Source.Path,Issues,Choices));
         Panel.Children.Add(Apply);
-        return new Border{Child=Panel,Padding=new Thickness(8),CornerRadius=new CornerRadius(6),BorderThickness=new Thickness(1),
-            BorderBrush=new Microsoft.UI.Xaml.Media.SolidColorBrush(Windows.UI.Color.FromArgb(255,230,180,80))};
+        return new Border{Child=Panel,Padding=new Thickness(1),BorderThickness=new Thickness(1),BorderBrush=Ui.Brush("UiWarn")};
     }
 
     private void ApplyReferenceChoices(string SourcePath,ImportedReferenceIssue[] Issues,IReadOnlyList<ComboBox> Choices){
@@ -104,7 +103,7 @@ public sealed partial class StudioPage {
         if(this.Current is { } Current&&Saved.FirstOrDefault(Doc=>Doc.Path==Current.Path) is { } Reloaded){
             var Inspected=this.ActiveNodeId;
             this.Display(Reloaded);
-            if(Inspected!=null){this.Nodes.SelectedItem=this.Nodes.Items.Cast<Grid>().FirstOrDefault(Row=>((SceneEntry)Row.Tag).Id==Inspected);}
+            if(Inspected!=null){this.SelectNode(Inspected);}
         }else if(this.ViewportDocument is { } Viewport&&Saved.FirstOrDefault(Doc=>Doc.Path==Viewport.Path) is { } Changed){
             this.RefreshSceneViewport(Changed,Reload:true);
         }

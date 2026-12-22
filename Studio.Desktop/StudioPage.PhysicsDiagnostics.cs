@@ -19,7 +19,7 @@ public sealed partial class StudioPage {
         try{
             var Frames=new NumberBox{Header="計測フレーム数",Value=120,Minimum=1,Maximum=600,SmallChange=1};
             var Input=new TextBox{Header="入力シーケンス（任意）",PlaceholderText="W@1-8;Space@4-5",MaxLength=2000};
-            var Request=new ContentDialog{
+            var Request=new UiDialog{
                 XamlRoot=this.XamlRoot,Title="物理精度のプレイテスト",PrimaryButtonText="計測",CloseButtonText="戻る",
                 Content=new StackPanel{Spacing=8,Children={Frames,Input}},
             };
@@ -44,7 +44,7 @@ public sealed partial class StudioPage {
             var Content=await this.BuildPhysicsDiagnostics(Result);
             this.Status.Text="物理精度の計測が完了しました";
             this.Feedback("saved",this.StatusPanel);
-            await new ContentDialog{
+            await new UiDialog{
                 XamlRoot=this.XamlRoot,Title="物理精度",Content=Content,CloseButtonText="閉じる",
             }.ShowAsync();
         }catch(OperationCanceledException)when(this.Lifetime.IsCancellationRequested){}

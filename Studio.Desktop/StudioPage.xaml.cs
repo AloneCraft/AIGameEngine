@@ -5,9 +5,7 @@ using AIGameEngine.Authoring;
 using AIGameEngine.Editor;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
-using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Media.Animation;
-using Windows.UI;
 
 namespace AIGameEngine.Studio;
 
@@ -19,6 +17,7 @@ public sealed partial class StudioPage:Page{
     private Document? Current;
     private string DisplayedText="";
     private Border? SelectedOutline;
+    private bool IsWorking;
 
     private bool Switching;
     private bool Reviewing;
@@ -27,6 +26,7 @@ public sealed partial class StudioPage:Page{
         this.Options=Options;
         this.Workspace=Options.Open();
         this.InitializeComponent();
+        this.InitializeShell();
         this.InitializeViewport();
         this.TemplatesBox.ItemsSource=this.Workspace.Templates;
         this.TemplatesBox.SelectedIndex=0;
@@ -36,10 +36,31 @@ public sealed partial class StudioPage:Page{
         this.RunGameButton.IsEnabled=OperatingSystem.IsWindows();
         this.PreviewButton.IsEnabled=OperatingSystem.IsWindows();
         this.PhysicsDiagnosticsButton.IsEnabled=OperatingSystem.IsWindows();
+        if(this.Game==null){this.StartSheet.Visibility=Visibility.Visible;}
     }
+
+    /// <summary>ビルドや AI の応答を待っている間は真。下段のアイコンに出す。</summary>
+    private bool Working{
+        get=>this.IsWorking;
+        set{
+            this.IsWorking=value;
+            this.ShowStatusIcon();
+        }
+    }
+    private void ShowStatusIcon(){
+        this.StatusIcon.Kind="info";
+        this.StatusIcon.Foreground=Ui.Brush("UiSub");
+        if(this.IsWorking){
+            this.StatusIcon.Kind="spin";
+            this.StatusIcon.Foreground=Ui.Brush("UiWarn");
+        }
+    }
+    private void ShowUnsaved()=>this.UnsavedMark.Visibility=this.HasChanges?Visibility.Visible:Visibility.Collapsed;
 
     public void Stop(){
         this.Lifetime.Cancel();
+        this.StopGameView();
+        UiScale.Changed-=this.ApplyTextScale;
         this.SourceWatcher?.Dispose();
         this.CloseLanguage();
         this.BrowserPreview?.DisposeAsync().AsTask().GetAwaiter().GetResult();
@@ -51,7 +72,7 @@ public sealed partial class StudioPage:Page{
     internal bool HasChanges=>this.Current!=null&&(this.DisplayedText!=this.Code.Text||this.InspectorDirty);
     private void Feedback(string Cue,FrameworkElement Target){
         if(!this.IsLoaded){return;}
-        if(this.Motion.IsChecked==true){
+        if(UiMotion.Enabled){
             var Animation=new DoubleAnimation{From=.48,To=1,Duration=new Duration(TimeSpan.FromMilliseconds(Cue=="saved"?300:165))};
             Storyboard.SetTarget(Animation,Target);
             Storyboard.SetTargetProperty(Animation,"Opacity");
@@ -70,6 +91,8 @@ public sealed partial class StudioPage:Page{
     }
     private void ShowError(Exception Error){
         this.Status.Text=Error.Message;
+        this.StatusIcon.Kind="error";
+        this.StatusIcon.Foreground=Ui.Brush("UiError");
         this.Feedback("error",this.StatusPanel);
     }
     private void CreateGame(object Sender,RoutedEventArgs Args)=>this.Command(Sender,()=>{
@@ -78,11 +101,12 @@ public sealed partial class StudioPage:Page{
         this.GamesBox.ItemsSource=this.Workspace.Games();
         this.GamesBox.SelectedItem=Created.Name;
         this.GameName.Text="";
+        this.CloseSheets();
     });
 
     private async void ImportGameArchive(object Sender,RoutedEventArgs Args){
         var Input=new TextBox{Header="プロジェクト ZIP のパス"};
-        var Dialog=new ContentDialog{XamlRoot=this.XamlRoot,RequestedTheme=ElementTheme.Dark,Title="ZIP を開く",
+        var Dialog=new UiDialog{XamlRoot=this.XamlRoot,Title="ZIP を開く",
             Content=Input,PrimaryButtonText="取り込む",CloseButtonText="戻る",IsPrimaryButtonEnabled=false};
         Input.TextChanged+=(_,_)=>Dialog.IsPrimaryButtonEnabled=!string.IsNullOrWhiteSpace(Input.Text);
         try{
@@ -99,6 +123,7 @@ public sealed partial class StudioPage:Page{
             },Token);
             this.GamesBox.ItemsSource=this.Workspace.Games();
             this.GamesBox.SelectedItem=Imported.Name;
+            this.CloseSheets();
             this.Status.Text=Imported.Name+" を取り込みました。";
             this.Feedback("saved",this.StatusPanel);
         }catch(Exception Error){this.ShowError(Error);}
@@ -113,17 +138,20 @@ public sealed partial class StudioPage:Page{
             this.Game=Name;
             this.OpenScenePath=null;
             this.CloseLanguage();
+            this.FoldedNodes.Clear();
+            this.LibraryFiles=Info.Files.ToArray();
             this.Display(null);
+            this.ReadCatalog();
             // 前のゲームの文書を閉じてから、新しいゲームのシーンで参照を確かめる。
             this.WatchAssetSources(CheckStale:true);
             if(this.AssetLibraryToggle.IsChecked==true){this.RefreshAssetLibrary();}
             this.History.Text="";
-            this.LibraryFiles=Info.Files.ToArray();
             this.FileSearch.Text="";
             this.ApplyFileFilter(null);
             this.Files.SelectedItem=this.LibraryFiles.FirstOrDefault(P=>IsScenePath(P)&&Path.GetFileName(P).StartsWith("Lvl_",StringComparison.OrdinalIgnoreCase))
                 ??this.LibraryFiles.FirstOrDefault(IsScenePath)??this.LibraryFiles.FirstOrDefault();
             this.SetViewportMode(true);
+            this.ShowGameName();
             this.Status.Text=Name+" · "+Info.Template;
         }catch(Exception Error){
             this.Switching=true;
@@ -157,25 +185,22 @@ public sealed partial class StudioPage:Page{
         this.DisplayedText=this.Code.Text;
         this.Code.IsReadOnly=Doc==null;
         this.FileTitle.Text=Doc?.Path??"C# · シーン JSON";
+        this.FileIcon.Kind=UiNameRow.FileIcon(Doc?.Path??"");
+        this.ShowUnsaved();
         if(this.SelectedOutline!=null){this.SelectedOutline.Visibility=Visibility.Collapsed;}
         this.SelectedOutline=null;
         this.ClearInspector();
-        if(Doc==null){this.Nodes.Items.Clear();this.RefreshSceneViewport(null);return;}
+        if(Doc==null){
+            this.NodeRows.Clear();
+            this.Nodes.Items.Clear();
+            this.RefreshSceneViewport(null);
+            return;
+        }
         if(!IsScenePath(Doc.Path)){this.Nodes.SelectedItem=null;return;}
         this.OpenScenePath=Doc.Path;
+        this.ShowGameName();
         this.RefreshSceneViewport(Doc);
-        this.Nodes.Items.Clear();
-        var Depths=new Dictionary<string,int>();
-        foreach(var Node in SceneEditing.Outline(Doc)){
-            int Depth=Node.Parent==null?0:Depths[Node.Parent]+1;
-            Depths[Node.Id]=Depth;
-            var Outline=new Border{BorderBrush=new SolidColorBrush(Color.FromArgb(255,102,215,174)),
-                BorderThickness=new Thickness(2),CornerRadius=new CornerRadius(4),Opacity=0,IsHitTestVisible=false};
-            var Row=new Grid{Margin=new Thickness(Math.Min(Depth,7)*9,0,0,0),Tag=Node};
-            Row.Children.Add(Outline);
-            Row.Children.Add(new TextBlock{Text=Node.Name,Margin=new Thickness(7,4,7,4)});
-            this.Nodes.Items.Add(Row);
-        }
+        this.BuildNodeRows(Doc);
     }
     private void SavePending(){
         if(this.HasChanges){this.Save();}
@@ -188,8 +213,14 @@ public sealed partial class StudioPage:Page{
         var Eol=Break<0?"\n":Original.AsSpan(Break).StartsWith("\r\n")?"\r\n":Original[Break].ToString();
         var Saved=this.Workspace.Save(this.Game,this.Current.Path,this.HasChanges?this.Code.Text.ReplaceLineEndings(Eol):Original,this.Current.Revision);
         var Inspected=this.ActiveNodeId;
+        var Focused=this.FocusedElement();
+        var InNodes=Contains(this.Nodes,Focused);
+        var InDetail=Contains(this.ComponentView,Focused);
         this.Display(Saved);
-        if(Inspected!=null){this.Nodes.SelectedItem=this.Nodes.Items.Cast<Grid>().FirstOrDefault(R=>((SceneEntry)R.Tag).Id==Inspected);}
+        if(Inspected!=null){this.SelectNode(Inspected);}
+        // 作り直した一覧と詳細で、保存する前の場所から操作を続けられるようにする。
+        if(InNodes){this.FocusNodes();}
+        if(InDetail){this.FocusDetail();}
         this.Status.Text="保存しました · "+Saved.Path;
         this.Feedback("saved",this.StatusPanel);
     }
@@ -199,13 +230,14 @@ public sealed partial class StudioPage:Page{
         this.SavePending();
         this.CloseLanguage();
         var Version=this.Workspace.UpgradeGameSdk(this.Game);
+        this.RestartGameView();
         this.Status.Text="ゲーム SDK を更新しました · "+Version;
         this.Feedback("saved",this.StatusPanel);
     });
     private async void BindAssets(object Sender,RoutedEventArgs Args){
         if(this.Game==null){this.Status.Text="素材を接続するゲームを開いてください。";return;}
         var Input=new TextBox{Header="4種類のテンプレートを含むフォルダー",Text=this.Options.Assets??""};
-        var Dialog=new ContentDialog{XamlRoot=this.XamlRoot,Title="素材フォルダー",Content=Input,PrimaryButtonText="接続",CloseButtonText="戻る"};
+        var Dialog=new UiDialog{XamlRoot=this.XamlRoot,Title="素材フォルダー",Content=Input,PrimaryButtonText="接続",CloseButtonText="戻る"};
         try{
             if(await Dialog.ShowAsync()!=ContentDialogResult.Primary){return;}
             var Next=this.Options with{Assets=Path.GetFullPath(Input.Text)};
@@ -223,7 +255,7 @@ public sealed partial class StudioPage:Page{
         if(this.Current==null||this.Game==null){return;}
         try{
             if(this.HasChanges){
-                var Dialog=new ContentDialog{XamlRoot=this.XamlRoot,Title="編集内容を破棄して読み直しますか？",PrimaryButtonText="読み直す",CloseButtonText="編集を続ける"};
+                var Dialog=new UiDialog{XamlRoot=this.XamlRoot,Title="編集内容を破棄して読み直しますか？",PrimaryButtonText="読み直す",CloseButtonText="編集を続ける"};
                 if(await Dialog.ShowAsync()!=ContentDialogResult.Primary){return;}
             }
             this.Display(this.Workspace.Read(this.Game,this.Current.Path));
@@ -238,9 +270,15 @@ public sealed partial class StudioPage:Page{
             this.Feedback("click",(FrameworkElement)Sender);
             this.WorkspaceGrid.IsHitTestVisible=false;
             this.IsEnabled=false;
+            this.Working=true;
             await Work(this.Game);
         }catch(Exception Error){this.ShowError(Error);}
-        finally{this.IsEnabled=true;this.WorkspaceGrid.IsHitTestVisible=true;}
+        finally{
+            this.IsEnabled=true;
+            this.WorkspaceGrid.IsHitTestVisible=true;
+            // 失敗の印は、次の操作まで残す。
+            if(this.StatusIcon.Kind=="error"){this.IsWorking=false;}else{this.Working=false;}
+        }
     }
     private async void BuildGame(object Sender,RoutedEventArgs Args)=>await this.Run(Sender,async Name=>{
         this.Status.Text="コンパイル中…";
