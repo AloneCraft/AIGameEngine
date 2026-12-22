@@ -1,0 +1,4 @@
+interface:
+  display_name: "AIGameEngine ゲーム開発"
+  short_description: "ゲームの企画からシーンや C# の変更、入力を再現する試遊まで進める"
+  default_prompt: "$aige-game-dev で TopDown のクリック移動を確かめ、修正前後を同じ入力で比較してください。"

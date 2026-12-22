@@ -164,6 +164,10 @@ python tools/UnrealExport/export_topdown_collision.py <衝突 JSON> Templates/To
 
 ## AI でゲームを編集する
 
+リポジトリ内の [ゲーム開発専用スキル](.agents/skills/aige-game-dev/SKILL.md) は、ゲームの企画、C# とシーンの変更、同じ入力での再試遊を扱います。Codex での呼び出し例は「`$aige-game-dev` で TopDown のクリック移動を確認して」です。Claude Code は `CLAUDE.md` が読み込む `AGENTS.md` から同じ手順を参照します。
+
+コマンドから利用するときは `dotnet build tools/GameHarness/GameHarness.csproj` を実行し、`dotnet tools/GameHarness/bin/Debug/net10.0/GameHarness.dll help` で操作一覧を表示します。[変更案と試遊シナリオの書き方](Document/AIによるゲーム開発/開発ハーネス/lv2.md) に実行例があります。
+
 C# を開くとコード支援の操作が表示されます。入力中の補完と `Ctrl+Space`、引数ヒント、定義へ移動（`F12`）、使用箇所、リネーム（`F2`）、コード検査、修正候補を利用できます。候補は上下キーと Tab または Enter で選択します。リネームと修正は適用するファイルを表示し、取得時点から内容が変わった場合は変更を中止します。
 
 C# のツールバーで「制御フロー」をオンにすると、カーソル位置の条件と分岐先をコードの下に表示します。`if / else`、`for`、`foreach`、`while`、`do / while`、`switch` 文と式、条件演算子 `?:` に対応しています。入れ子ではカーソルを含む最も内側の分岐を表示します。ノードを選ぶと対応する箇所がコード上で選択されます。Roslyn が現在のテキストを構文解析するため、編集中の内容も保存前に確認できます。
@@ -202,6 +206,9 @@ codex mcp add aigameengine -- dotnet (Resolve-Path .\Mcp\bin\Debug\net10.0\Mcp.d
 |---|---|
 | テンプレートとゲームを探す | `list_templates`、`list_games` |
 | ゲームを作成し、ファイルと素材の状態を取得する | `create_game`、`inspect_game`、`bind_assets` |
+| シーンの全体像と編集可能ファイルの版をまとめて取得する | `game_context` |
+| 複数の変更をまとめて確認し、版を照合して保存する | `review_game_changes`、`apply_game_changes` |
+| 入力シナリオを再生し、期待値と実測値を比較する | `play_game_scenario` |
 | シーンを必要なノードだけ読み、コンポーネントの値を変える | `scene_outline`、`inspect_node`、`set_component_member` |
 | C# またはシーン JSON を編集する | `read_document`、`save_document` |
 | .NET SDK でコンパイルする | `build_game` |

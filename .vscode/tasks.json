@@ -2,6 +2,14 @@
     "version": "2.0.0",
     "tasks": [
         {
+            "label": "ゲーム開発ハーネスをビルド",
+            "type": "process",
+            "command": "dotnet",
+            "args": ["build", "tools/GameHarness/GameHarness.csproj"],
+            "options": { "cwd": "${workspaceFolder}" },
+            "problemMatcher": "$msCompile"
+        },
+        {
             "label": "Studio をビルド",
             "type": "process",
             "command": "dotnet",

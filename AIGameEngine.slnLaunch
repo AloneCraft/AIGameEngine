@@ -4,5 +4,11 @@
         "Projects": [
             { "Path": "Studio.Desktop\\Studio.Desktop.csproj", "Action": "Start" }
         ]
+    },
+    {
+        "Name": "AIGameEngine Game Harness",
+        "Projects": [
+            { "Path": "tools\\GameHarness\\GameHarness.csproj", "Action": "Start" }
+        ]
     }
 ]

@@ -32,7 +32,8 @@ internal sealed class CodexChat {
             var Instructions=ReviewOnly
                 ?"現在のゲームは変更レビュー用の作業コピーです。AIGameEngine の MCP ツールで調査と編集を行い、保存した変更を読み直して確認してください。ビルドとプレイテストは依頼に含まれる場合に実行してください。"
                 :"AIGameEngine の MCP ツールで現在のゲームを調べ、依頼に応じて編集・ビルドしてください。";
-            await Child.StandardInput.WriteLineAsync($"対象ゲームは {Game}。{Instructions}\n{Prompt}");
+            const string Harness="game_context で対象の版と ID を確認できます。複数ファイルは review_game_changes で差分を確認してから同じ案を apply_game_changes に渡してください。試遊の判定には play_game_scenario の passed と sourcesUnchanged を確認してください。";
+            await Child.StandardInput.WriteLineAsync($"対象ゲームは {Game}。{Instructions}\n{Harness}\n{Prompt}");
             Child.StandardInput.Close();
             while(await Child.StandardOutput.ReadLineAsync(Token) is {} Line){
                 using var Event=JsonDocument.Parse(Line);

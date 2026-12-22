@@ -24,6 +24,15 @@ internal sealed class GameTools(GameWorkspace Workspace) {
     public GameInfo CreateGame(string name,string template)=>Workspace.Create(name,template);
     [McpServerTool(Name="inspect_game"),Description("List the game's C# and scene documents and report template asset availability.")]
     public GameInfo InspectGame(string name)=>Workspace.Inspect(name);
+    [McpServerTool(Name="game_context"),Description("Read file revisions and all scene outlines with stable entity IDs. Validates scene IDs.")]
+    public object GameContext(string name)=>GameDevelopment.Inspect(Workspace,name);
+    [McpServerTool(Name="review_game_changes"),Description("Preview a batch without saving. plan = {game, changes:[{path,revision,text} or {path,revision,members:[{id,component,member,before,after}]}]}. Use revision 'new' only for new files.")]
+    public object ReviewGameChanges(string name,JsonElement plan)=>GameDevelopment.Edit(Workspace,name,plan);
+    [McpServerTool(Name="apply_game_changes"),Description("Save the same plan as review_game_changes after checking all revisions. A conflict rejects the batch.")]
+    public object ApplyGameChanges(string name,JsonElement plan)=>GameDevelopment.Edit(Workspace,name,plan,true);
+    [McpServerTool(Name="play_game_scenario"),Description("Build and play on Windows WARP. scenario = {frames:8,input:'MouseLeft@1-2',cursorX:0.65,cursorY:0.55,expect:[{path:'focusHorizontalDistance',op:'ge',value:0.1}]}. Compare dotted report paths with eq/ge/le. Check passed and sourcesUnchanged.")]
+    public Task<ScenarioResult> PlayGameScenario(string name,JsonElement scenario,CancellationToken token)=>
+        GameDevelopment.Play(Workspace,name,scenario,token);
     [McpServerTool(Name="bind_assets"),Description("Bind the configured local template asset set to this game.")]
     public GameInfo BindAssets(string name){Workspace.BindAssets(name);return Workspace.Inspect(name);}
     [McpServerTool(Name="read_document"),Description("Read an editable C# or scene document with its revision for optimistic concurrency.")]

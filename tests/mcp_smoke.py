@@ -66,6 +66,7 @@ def main():
             assert "tools" in hello["capabilities"]
             send({"method": "notifications/initialized"})
             tools = {item["name"] for item in request("tools/list", {})["tools"]}
+            assert {"game_context", "review_game_changes", "apply_game_changes", "play_game_scenario"} <= tools
             assert {"scene_outline", "set_component_member", "save_document", "playtest_game", "add_floor", "add_box_collider"} <= tools
             for template in args.template or ["ThirdPerson", "FirstPerson", "TopDown", "Vehicle"]:
                 name = "検証 " + template
@@ -80,6 +81,18 @@ def main():
                 doc = value(call("read_document", name=name, path=path))
                 revision = field(doc, "revision")
                 text = field(doc, "text") + "\n// MCP smoke\n"
+                if template == "TopDown":
+                    context = value(call("game_context", name=name))
+                    assert any(field(f, "path") == path and field(f, "revision") == revision
+                               for f in field(context, "files"))
+                    plan = {"game": name, "changes": [{"path": path, "revision": revision, "text": text}]}
+                    assert not field(value(call("review_game_changes", name=name, plan=plan)), "applied")
+                    assert field(value(call("apply_game_changes", name=name, plan=plan)), "applied")
+                    call("apply_game_changes", name=name, plan=plan, expect_error=True)
+                    revision = field(value(call("read_document", name=name, path=path)), "revision")
+                    text += "// MCP save\n"
+                    call("play_game_scenario", name=name, scenario={"frames": 1, "input": "", "expect": []},
+                         expect_error=True)
                 call("save_document", name=name, path=path, revision=revision, text=text)
                 call("save_document", expect_error=True, name=name, path=path, revision=revision, text=text)
                 call("read_document", expect_error=True, name=name, path="../outside.cs")

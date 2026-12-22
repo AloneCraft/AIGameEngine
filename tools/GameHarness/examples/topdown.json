@@ -1,0 +1,13 @@
+{
+  "frames": 8,
+  "input": "MouseLeft@1-2",
+  "cursorX": 0.65,
+  "cursorY": 0.55,
+  "expect": [
+    { "path": "schema", "value": "cge-automation-report/1" },
+    { "path": "isWarp", "value": true },
+    { "path": "physicsPrecision.storageSelection", "value": "gameBuild" },
+    { "path": "renderObjectCounts.0", "op": "ge", "value": 1 },
+    { "path": "focusHorizontalDistance", "op": "ge", "value": 0.1 }
+  ]
+}

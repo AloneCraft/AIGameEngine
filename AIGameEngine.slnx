@@ -11,6 +11,7 @@
   <Project Path="tests/StudioProbe/StudioProbe.csproj" />
   <Project Path="tests/StudioDesktopProbe/StudioDesktopProbe.csproj" />
   <Project Path="Mcp/Mcp.csproj" />
+  <Project Path="tools/GameHarness/GameHarness.csproj" />
   <Project Path="packaging/Sdk/Sdk.csproj" />
   <Project Path="plugins/Destruction/Cook/Destruction.Cook.csproj" />
   <Project Path="plugins/Destruction/Runtime/Destruction.Runtime.shproj" />
