@@ -7,6 +7,7 @@ namespace CSharpGameEngine.Contracts;
 /// </summary>
 public static class RenderPreviewHostProtocol {
     /// <summary>
+    /// 15：窓に描かず、名前付き共有メモリへ画像を書くランタイムビュー、効果の入り切り、Render と同時のフレーム更新を追加した。
     /// 13：スケルタルのレスト姿勢境界と統計をホスト応答に追加した。
     /// 12：ホストによる静的 glTF 読み込みを追加した。
     /// 11（ADR-0090）：ホストによるスケルタル読み込み（RenderPreviewAssetSource）、
@@ -17,8 +18,10 @@ public static class RenderPreviewHostProtocol {
     /// 8（M0100）：遷移長と深度セレクターを導入した。7（M0097）：ランタイム診断スナップショットの
     /// コマンドとペイロードを削除した。
     /// </summary>
-    public const int CurrentVersion=14;
+    public const int CurrentVersion=15;
     public const int MaximumDimension=16_384;
+    /// <summary>共有メモリで受け渡す画像の最大の画素数（3840×2160）。</summary>
+    public const int MaximumImagePixels=3840*2160;
     public const int MaximumMeshCount=4_096;
     public const int MaximumMaterialCount=4_096;
     public const int MaximumObjectCount=100_000;
@@ -57,7 +60,8 @@ public static class RenderPreviewHostProtocol {
     }
 
     private static string?ValidateOpen(RenderPreviewHostRequest Request){
-        if(Request.SurfaceHandle==0){ return "Open requires a surface handle."; }
+        bool ToImage=Request.RuntimeView is { ImageName.Length:>0 };
+        if(Request.SurfaceHandle==0!=ToImage){ return "Open requires either a surface handle or a runtime view image."; }
         if(!ValidPositiveDimensions(Request.Width,Request.Height)){
             return $"Open dimensions must both be between 1 and {MaximumDimension}.";
         }
@@ -70,6 +74,7 @@ public static class RenderPreviewHostProtocol {
             }
             if(string.IsNullOrWhiteSpace(RuntimeView.SceneName)){ return "A runtime view requires the scene name."; }
         }
+        if(ToImage&&(long)Request.Width*Request.Height>MaximumImagePixels){ return $"A runtime view image must not exceed {MaximumImagePixels} pixels."; }
         return ValidateScene(Request.Scene);
     }
 
@@ -103,11 +108,11 @@ public static class RenderPreviewHostProtocol {
     }
 
     private static string?ValidateRender(RenderPreviewHostRequest Request){
-        if(Request.Scene is not null||Request.Frame is not null||Request.SurfaceHandle!=0||Request.Width!=0||Request.Height!=0
+        if(Request.Scene is not null||Request.SurfaceHandle!=0||Request.Width!=0||Request.Height!=0
             ||!string.IsNullOrEmpty(Request.ShaderArtifactPath)){
             return "Render must not include scene, surface, dimensions, or a shader artifact path.";
         }
-        return null;
+        return Request.Frame is null?null:ValidateFrame(Request.Frame);
     }
 
     private static string?ValidateUpdateFrame(RenderPreviewHostRequest Request){
@@ -115,28 +120,32 @@ public static class RenderPreviewHostProtocol {
             ||!string.IsNullOrEmpty(Request.ShaderArtifactPath)||Request.CaptureForVerification){
             return "UpdateFrame must not include scene, surface, dimensions, shader artifact, or capture.";
         }
-        if(Request.Frame?.Camera is null){ return "UpdateFrame requires a camera."; }
-        string?Error=ValidateCamera(Request.Frame.Camera,"Frame camera");
+        return Request.Frame is null?"UpdateFrame requires a camera.":ValidateFrame(Request.Frame);
+    }
+
+    private static string?ValidateFrame(RenderPreviewFrame Frame){
+        if(Frame.Camera is null){ return "UpdateFrame requires a camera."; }
+        string?Error=ValidateCamera(Frame.Camera,"Frame camera");
         if(Error is not null){ return Error; }
-        if(Request.Frame.Objects is null||Request.Frame.Objects.Length>MaximumObjectCount){
+        if(Frame.Objects is null||Frame.Objects.Length>MaximumObjectCount){
             return $"Frame object count must be between 0 and {MaximumObjectCount}.";
         }
         if(!Enum.IsDefined(
-            typeof(RenderPreviewPresentationMode),Request.Frame.PresentationMode)){
+            typeof(RenderPreviewPresentationMode),Frame.PresentationMode)){
             return "Frame presentation mode is unknown.";
         }
-        string?LightingError=RenderPreviewLightingValidation.Validate(Request.Frame.Lighting);
+        string?LightingError=RenderPreviewLightingValidation.Validate(Frame.Lighting);
         if(LightingError is not null){ return LightingError; }
-        string?SkeletalError=RenderPreviewSkeletalValidation.Validate(Request.Frame);
+        string?SkeletalError=RenderPreviewSkeletalValidation.Validate(Frame);
         if(SkeletalError is not null){ return SkeletalError; }
-        if(Request.Frame.OverlayTriangles is null||Request.Frame.OverlayLines is null){
+        if(Frame.OverlayTriangles is null||Frame.OverlayLines is null){
             return "Frame overlay arrays are required.";
         }
-        if(Request.Frame.TransformOverrides is null||Request.Frame.TransformOverrides.Length>MaximumObjectCount){
+        if(Frame.TransformOverrides is null||Frame.TransformOverrides.Length>MaximumObjectCount){
             return $"Frame transform override count must be between 0 and {MaximumObjectCount}.";
         }
-        for(int Index=0;Index<Request.Frame.TransformOverrides.Length;Index++){
-            RenderPreviewTransformOverride?Override=Request.Frame.TransformOverrides[Index];
+        for(int Index=0;Index<Frame.TransformOverrides.Length;Index++){
+            RenderPreviewTransformOverride?Override=Frame.TransformOverrides[Index];
             if(Override is null||string.IsNullOrWhiteSpace(Override.ObjectId)){
                 return $"Frame transform override {Index} needs an object identity.";
             }
@@ -145,12 +154,12 @@ public static class RenderPreviewHostProtocol {
                 return $"Frame transform override {Index} needs a finite position (3), rotation (4) and scale (3).";
             }
         }
-        if(Request.Frame.CameraPreviews is null
-            ||Request.Frame.CameraPreviews.Length>MaximumCameraPreviewCount){
+        if(Frame.CameraPreviews is null
+            ||Frame.CameraPreviews.Length>MaximumCameraPreviewCount){
             return $"Frame camera preview count must be between 0 and {MaximumCameraPreviewCount}.";
         }
-        for(int Index=0;Index<Request.Frame.CameraPreviews.Length;Index++){
-            RenderPreviewCameraPass?Preview=Request.Frame.CameraPreviews[Index];
+        for(int Index=0;Index<Frame.CameraPreviews.Length;Index++){
+            RenderPreviewCameraPass?Preview=Frame.CameraPreviews[Index];
             if(Preview is null){ return $"Frame camera preview {Index} is null."; }
             if(!ValidPositiveDimensions(Preview.Width,Preview.Height)){
                 return $"Frame camera preview {Index} dimensions must both be between 1 and {MaximumDimension}.";
@@ -168,33 +177,33 @@ public static class RenderPreviewHostProtocol {
         int OverlayVertexCount;
         try {
             OverlayVertexCount=checked(
-                Request.Frame.OverlayTriangles.Length
-                +Request.Frame.OverlayLines.Length);
+                Frame.OverlayTriangles.Length
+                +Frame.OverlayLines.Length);
         } catch(OverflowException){
             return $"Frame overlay exceeds {MaximumOverlayVertexCount} vertices.";
         }
         if(OverlayVertexCount>MaximumOverlayVertexCount){
             return $"Frame overlay exceeds {MaximumOverlayVertexCount} vertices.";
         }
-        if(Request.Frame.OverlayTriangles.Length%3!=0){
+        if(Frame.OverlayTriangles.Length%3!=0){
             return "Frame overlay triangle vertices must form complete triangles.";
         }
-        if(Request.Frame.OverlayLines.Length%2!=0){
+        if(Frame.OverlayLines.Length%2!=0){
             return "Frame overlay line vertices must form complete lines.";
         }
-        for(int Index=0;Index<Request.Frame.OverlayTriangles.Length;Index++){
+        for(int Index=0;Index<Frame.OverlayTriangles.Length;Index++){
             string?OverlayError=ValidateOverlayVertex(
-                Request.Frame.OverlayTriangles[Index],Index,"triangle");
+                Frame.OverlayTriangles[Index],Index,"triangle");
             if(OverlayError is not null){ return OverlayError; }
         }
-        for(int Index=0;Index<Request.Frame.OverlayLines.Length;Index++){
+        for(int Index=0;Index<Frame.OverlayLines.Length;Index++){
             string?OverlayError=ValidateOverlayVertex(
-                Request.Frame.OverlayLines[Index],Index,"line");
+                Frame.OverlayLines[Index],Index,"line");
             if(OverlayError is not null){ return OverlayError; }
         }
         HashSet<string>Ids=new(StringComparer.Ordinal);
-        for(int Index=0;Index<Request.Frame.Objects.Length;Index++){
-            RenderPreviewObjectTransform?Object=Request.Frame.Objects[Index];
+        for(int Index=0;Index<Frame.Objects.Length;Index++){
+            RenderPreviewObjectTransform?Object=Frame.Objects[Index];
             if(Object is null){ return $"Frame object {Index} is null."; }
             if(string.IsNullOrWhiteSpace(Object.ObjectId)){ return $"Frame object {Index} identity is required."; }
             if(!Ids.Add(Object.ObjectId)){ return $"Frame object identity is duplicated: {Object.ObjectId}."; }
@@ -205,8 +214,8 @@ public static class RenderPreviewHostProtocol {
                 return $"Frame object {Index} selection weight must be finite and between zero and one.";
             }
         }
-        for(int Index=0;Index<Request.Frame.CameraPreviews.Length;Index++){
-            string ExcludedObjectId=Request.Frame.CameraPreviews[Index].ExcludedObjectId;
+        for(int Index=0;Index<Frame.CameraPreviews.Length;Index++){
+            string ExcludedObjectId=Frame.CameraPreviews[Index].ExcludedObjectId;
             if(ExcludedObjectId.Length>0&&!Ids.Contains(ExcludedObjectId)){
                 return $"Frame camera preview {Index} excluded object is not in the frame roster: {ExcludedObjectId}.";
             }
@@ -437,6 +446,11 @@ public sealed class RenderPreviewRuntimeView {
     public string ContentDirectory { get;set; }=string.Empty;
     public string SceneName { get;set; }=string.Empty;
     public bool UseWarp { get;set; }
+    /// <summary>
+    /// 描いた画像を書く、名前付き共有メモリ（<see cref="RenderPreviewHostProtocol.MaximumImagePixels"/>×4 バイト）。
+    /// 指定すると窓を使わず、すき間のない RGBA を先頭から書く。応答の <see cref="RenderPreviewHostResponse.ImageWidth"/> が画像の大きさを示す。
+    /// </summary>
+    public string ImageName { get;set; }=string.Empty;
 }
 
 public sealed class RenderPreviewHostResponse {
@@ -448,6 +462,13 @@ public sealed class RenderPreviewHostResponse {
     public uint DeviceGeneration { get;set; }
     public ulong CompletedFence { get;set; }
     public string FrameHash { get;set; }=string.Empty;
+    /// <summary>
+    /// この要求で共有メモリへ書いた画像の大きさ。書いていなければ 0（レベルを読み込む前、最初のコマ、大きさを変えた直後）。
+    /// 要求と描画を重ねて進めるので、画像は <see cref="ImageAge"/> 回前の Render の内容になる。
+    /// </summary>
+    public int ImageWidth { get;set; }
+    public int ImageHeight { get;set; }
+    public int ImageAge { get;set; }
     public string DiagnosticCode { get;set; }=string.Empty;
     public string Message { get;set; }=string.Empty;
     public RenderPreviewCameraDiagnostics[]CameraPreviews { get;set; }=[];
@@ -491,6 +512,8 @@ public sealed class RenderPreviewScene {
 public sealed class RenderPreviewFrame {
     public RenderPreviewCamera?Camera { get;set; }
     public RenderPreviewPresentationMode PresentationMode { get;set; }
+    /// <summary>ランタイムビューで見せる効果。</summary>
+    public RenderPreviewEffects Effects { get;set; }=RenderPreviewEffects.All;
     /// <summary>プレビュー環境（照明・背景・環境）。null ならホストは直前の内容を変えない（最初のフレームではホストの従来の既定）。</summary>
     public RenderPreviewLighting?Lighting { get;set; }
     /// <summary>スケルタルアセットのアニメーション姿勢（ADR-0090）。null なら直前の姿勢を保つ（最初のフレームはバインド姿勢）。</summary>

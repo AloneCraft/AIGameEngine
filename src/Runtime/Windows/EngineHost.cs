@@ -81,6 +81,8 @@ public sealed class EngineHost:IDisposable,IPhysicsHost {
     internal ExternalRenderSurface?ExternalSurface { get;private set; }
 #endif
     internal EditorCameraPose?EditorCamera { get;private set; }
+    private CSharpGameEngine.Contracts.RenderPreviewEffects EditorEffects=CSharpGameEngine.Contracts.RenderPreviewEffects.All;
+    private FramePixelReader?EditorFrameReader;
     internal RenderServer?Renderer { get;private set; }
     internal InputServer Input { get;private set; }=new(new InputActionMap([]));
     internal RenderCamera RenderCamera { get;set; }
@@ -418,6 +420,40 @@ public sealed class EngineHost:IDisposable,IPhysicsHost {
 
     public void ClearEditorCamera()=>this.EditorCamera=null;
 
+    /// <summary>編集画面で見せる効果を選ぶ。シーンの Component は変えない。</summary>
+    public void SetEditorEffects(CSharpGameEngine.Contracts.RenderPreviewEffects Effects){
+        ObjectDisposedException.ThrowIf(this.Disposed,this);
+        this.EditorEffects=Effects;
+    }
+
+    /// <summary>
+    /// 毎コマの画素を、すき間のない RGBA で <paramref name="Destination"/> へ書く。入りきらない大きさのコマは例外にする。
+    /// 書き込み先は、このホストを破棄するまで有効でなければならない。
+    /// </summary>
+    public unsafe void SetEditorImage(nint Destination,long Capacity){
+        ObjectDisposedException.ThrowIf(this.Disposed,this);
+        this.EditorFrameReader=(Pixels,Width,Height,RowPitch,FramesAgo)=>{
+            var Row=Width*4;
+            if((long)Row*Height>Capacity){ throw new InvalidOperationException("The frame does not fit in the editor image."); }
+            if(Row==RowPitch){
+                Pixels[..(Row*Height)].CopyTo(new Span<byte>((byte*)Destination,Row*Height));
+            } else {
+                for(var Y=0;Y<Height;Y++){
+                    Pixels.Slice(Y*RowPitch,Row).CopyTo(new Span<byte>((byte*)Destination+(long)Y*Row,Row));
+                }
+            }
+            this.EditorImageAge=FramesAgo;
+        };
+        if(this.Renderer is { }Renderer){ Renderer.FrameReader=this.EditorFrameReader; }
+    }
+    private int EditorImageAge=-1;
+    /// <summary>前に呼んでから書いた画像が、何回前に描いたコマか。書いていなければ -1（レベルを読み込む前、最初のコマ、大きさを変えた直後）。</summary>
+    public int TakeEditorImageAge(){
+        var Age=this.EditorImageAge;
+        this.EditorImageAge=-1;
+        return Age;
+    }
+
 #if !CGE_PLATFORM_ANDROID && !CGE_PLATFORM_BROWSER
     internal Win32Window EnsureWindow(in AppHost App){
         ObjectDisposedException.ThrowIf(this.Disposed,this);
@@ -512,6 +548,7 @@ public sealed class EngineHost:IDisposable,IPhysicsHost {
         // ADR-0078/M0111：アダプターの既定のスケーラビリティを使う（GPUではLumen、WARPではプローブボリューム）。CGE_SCALABILITY_GI／_REFLECTIONSで個別に指定可能。
         Renderer.Scalability=RenderScalabilityResolver.FromEnvironment(Renderer.IsWarp);
         Renderer.LumenVisualization=RenderScalabilityResolver.VisualizationFromEnvironment();
+        if(this.EditorFrameReader is { }Reader){ Renderer.FrameReader=Reader; }
         this.Renderer=Renderer;
     }
 
@@ -696,6 +733,11 @@ public sealed class EngineHost:IDisposable,IPhysicsHost {
         if(!Settings.IsValid){
             Collected.InvalidReason="EnvironmentLightingSettings";
             Settings=EnvironmentLightingSettings.Legacy;
+        }
+        if(this.EditorEffects!=CSharpGameEngine.Contracts.RenderPreviewEffects.All){
+            Settings=EnvironmentCollection.Limit(Settings,this.EditorEffects);
+            // 単純な高さの霧は環境の設定とは別に送られているので、ここで消す。
+            if((this.EditorEffects&CSharpGameEngine.Contracts.RenderPreviewEffects.Fog)==0){ Renderer.SetFog(default); }
         }
         Renderer.SetEnvironmentLighting(Settings);
         if(this.HasCameraPose&&this.CameraFrameLocalOrigin.M42.TryToSingle(out var Altitude)){

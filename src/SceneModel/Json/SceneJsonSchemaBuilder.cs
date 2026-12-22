@@ -107,8 +107,8 @@ internal static class SceneJsonSchemaBuilder {
                 foreach(var Parameter in Constructor.Parameters){
                     var ParameterKey=SceneJsonSceneAnalyzer.KeyOf(Parameter);
                     if(Names.Add(ParameterKey)){
-                        Properties.Add(ParameterKey,Described(ValueSchema(Parameter.Type,Compilation,Definitions,Defined),
-                            AngleNote(Parameter)+"Constructor parameter of "+Type.Name+"."));
+                        Properties.Add(ParameterKey,Annotated(Described(ValueSchema(Parameter.Type,Compilation,Definitions,Defined),
+                            AngleNote(Parameter)+"Constructor parameter of "+Type.Name+"."),Parameter,ParameterKey));
                     }
                 }
             }
@@ -116,7 +116,7 @@ internal static class SceneJsonSchemaBuilder {
                 var MemberKey=SceneJsonSceneAnalyzer.KeyOf(Member.Symbol);
                 if(!Names.Add(MemberKey)){ continue; }
                 var Schema=ValueSchema(Member.Type,Compilation,Definitions,Defined);
-                Properties.Add(MemberKey,AngleNote(Member.Symbol) is { Length:>0 }Note?Described(Schema,Note.TrimEnd()):Schema);
+                Properties.Add(MemberKey,Annotated(AngleNote(Member.Symbol) is { Length:>0 }Note?Described(Schema,Note.TrimEnd()):Schema,Member.Symbol,MemberKey));
             }
             Definitions.Add(Key,SceneJsonOut.Object(Multiline:true)
                 .Add("type",SceneJsonOut.String("object"))
@@ -124,6 +124,38 @@ internal static class SceneJsonSchemaBuilder {
                 .Add("properties",Properties));
         }
         return SceneJsonOut.Object().Add("$ref",SceneJsonOut.String("#/definitions/"+Key));
+    }
+    /// <summary>
+    /// Studio の詳細の欄だけが使う情報を足す。JSON Schema の検査には影響しない。<c>x-summary</c> は C# の説明文、<c>x-member</c> は
+    /// JSON の名前と違うときの C# の名前、<c>x-angle</c> は角度の C# 側の単位。既定値（<c>default</c>）は、ビルド後に <c>Cge scene-schema</c> が足す。
+    /// </summary>
+    private static SceneJsonOut Annotated(SceneJsonOut Schema,ISymbol Symbol,string Key){
+        if(SummaryOf(Symbol) is { Length:>0 }Summary){ Schema.Add("x-summary",SceneJsonOut.String(Summary)); }
+        if(Key!=Symbol.Name){ Schema.Add("x-member",SceneJsonOut.String(Symbol.Name)); }
+        if(SceneJsonSceneAnalyzer.AngleUnitOf(Symbol) is { }Unit){
+            Schema.Add("x-angle",SceneJsonOut.String(Unit==SceneAngleUnit.Radians?"radians":"degrees"));
+        }
+        return Schema;
+    }
+    /// <summary>
+    /// C# の <c>summary</c> を 1 行の文にする。ゲームは XML 文書を出力しない設定でビルドするため、コンパイラーは説明文を普通のコメントとして扱う。
+    /// その場合は宣言の前にあるコメントから読む。
+    /// </summary>
+    private static string SummaryOf(ISymbol Symbol){
+        var Text=Symbol.GetDocumentationCommentXml()??string.Empty;
+        if(Text.Length==0){
+            var Declaration=Symbol.DeclaringSyntaxReferences.FirstOrDefault()?.GetSyntax()
+                .AncestorsAndSelf().FirstOrDefault(static Node=>Node is Microsoft.CodeAnalysis.CSharp.Syntax.MemberDeclarationSyntax);
+            if(Declaration is null||Symbol is IParameterSymbol){ return string.Empty; }
+            Text=string.Join("\n",Declaration.GetLeadingTrivia().ToFullString().Split('\n')
+                .Select(static Line=>Line.Trim()).Where(static Line=>Line.StartsWith("///",StringComparison.Ordinal)).Select(static Line=>Line.Substring(3)));
+        }
+        var Summary=System.Text.RegularExpressions.Regex.Match(Text,"<summary>(.*?)</summary>",System.Text.RegularExpressions.RegexOptions.Singleline).Groups[1].Value;
+        // <see cref="T:Name.Space.Type"/> は、最後の名前だけを残す。
+        Summary=System.Text.RegularExpressions.Regex.Replace(Summary,"<[a-z]+ (?:cref|langword|name|href)=\"(?:[^\"]*[.:])?([^\".:]+)\"\\s*/>","$1");
+        Summary=System.Text.RegularExpressions.Regex.Replace(Summary,"<[^>]+>",string.Empty);
+        Summary=System.Text.RegularExpressions.Regex.Replace(Summary,"\\s*\n\\s*",string.Empty);
+        return Summary.Replace("&lt;","<").Replace("&gt;",">").Replace("&quot;","\"").Replace("&amp;","&").Trim();
     }
     /// <summary>ADR-0074：C# の単位にかかわらず、角度メンバーの値はドキュメント内で回転数。</summary>
     private static string AngleNote(ISymbol Symbol)=>
@@ -146,7 +178,7 @@ internal static class SceneJsonSchemaBuilder {
         if(Type.TypeKind==TypeKind.Enum){
             var Names=SceneJsonOut.Array();
             foreach(var Field in Type.GetMembers().OfType<IFieldSymbol>().Where(static Field=>Field.HasConstantValue)){ Names.Add(SceneJsonOut.String(Field.Name)); }
-            return SceneJsonOut.Object().Add("enum",Names);
+            return SceneJsonOut.Object().Add("enum",Names).Add("x-type",SceneJsonOut.String(Type.Name));
         }
         switch(Type.SpecialType){
             case SpecialType.System_Boolean:return Typed("boolean");

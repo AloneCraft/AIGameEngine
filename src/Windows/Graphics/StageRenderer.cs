@@ -417,6 +417,8 @@ public sealed unsafe partial class StageRenderer:IDisposable {
     /// <summary>前フレームの送信時に記録したタイルリストの超過数。</summary>
     public int DroppedTileLightReferencesLastFrame { get;private set; }
 
+    /// <summary><see cref="FrameReader"/> へ毎コマの画素を渡す。</summary>
+    private StageFrameReadback?FrameReadback;
     private ID3D12Resource*ReadbackBuffer;
     private ulong ReadbackBufferSize;
     private D3D12_PLACED_SUBRESOURCE_FOOTPRINT ReadbackFootprint;
@@ -473,6 +475,11 @@ public sealed unsafe partial class StageRenderer:IDisposable {
     internal ulong CompletedFence=>this.Fence==null?0:this.Fence->GetCompletedValue();
 
     public PixelReadbackResult?LastCapturedFrame { get;private set;}
+    public FramePixelReader?FrameReader { get;set; }
+    /// <summary>書き換えない置き場（頂点、索引など）を GPU のメモリに作る。</summary>
+    private StageStaticBuffers?StaticBuffers;
+    /// <summary>段ごとの時間の計測。環境変数で頼んだときだけある。</summary>
+    private StagePassTimings?PassTimings;
 
     internal ShaderArtifactPackage LastKnownGoodShaderArtifact=>
         this.LastKnownGoodShaderPackage
@@ -690,9 +697,12 @@ public sealed unsafe partial class StageRenderer:IDisposable {
         this.ShadowRequests=new StageVirtualShadowRequests(this.Device,this.ShaderArtifactPath,FrameCount);
         this.AutoExposureStage=new StageAutoExposure(this.Device,this.ShaderArtifactPath,FrameCount);
         this.Atmosphere.ExposureStateAddress=this.AutoExposureStage.StateAddress;
-        this.Skinning=new StageSkinning(this.Device,this.ShaderArtifactPath,FrameCount);
+        this.StaticBuffers=new StageStaticBuffers(this.Device,Resource=>this.Retire((void*)Resource));
+        this.Skinning=new StageSkinning(this.Device,this.StaticBuffers,this.ShaderArtifactPath,FrameCount);
         this.GlobalDistanceField=new StageGlobalDistanceField(this.Device,this.ShaderArtifactPath,FrameCount);
-        this.Lumen=new StageLumen(this.Device,this.ShaderArtifactPath,FrameCount,FrameConstantsStride);
+        this.PassTimings=StagePassTimings.FromEnvironment(this.Device,FrameCount);
+        this.FrameReadback=new StageFrameReadback(this.Device,FrameCount);
+        this.Lumen=new StageLumen(this.Device,this.ShaderArtifactPath,FrameCount,FrameConstantsStride){ Timings=this.PassTimings };
         this.Scalability=RenderScalability.DefaultFor(this.Device.IsWarp);
         if(ValidatedShaderPackage is null){
             this.LoadShaderArtifact(this.ShaderArtifactPath);
@@ -1268,7 +1278,7 @@ private void LoadShaderArtifact(string ShaderArtifactPath){
         this.CreateIndexBuffer(Index,Mesh.Indices);
         this.SetVirtualGeometryMesh(Index,Mesh.VirtualGeometry);
         if(Mesh.Skin is{ }Skin){
-            // すべてのパスでスキニング済みコピーを描画する。アップロードヒープのバッファには、スキニング元のレスト姿勢を保持する。
+            // すべてのパスでスキニング済みコピーを描画する。頂点バッファには、スキニング元のレスト姿勢を保持する。
             this.VertexBufferViews[Index]=this.Skinning!.AddMesh(Index,this.VertexBuffers[Index],(uint)Mesh.Positions.Count,(uint)sizeof(Vertex),Skin.JointCount,Skin.JointIndices,Skin.Weights);
         }
         // M0110：スキニングメッシュは頂点が毎フレーム動くため、レスト姿勢の距離場では誤りになる。Unrealでもスキニングメッシュは対象外。
@@ -1354,7 +1364,7 @@ private void LoadShaderArtifact(string ShaderArtifactPath){
             this.CreateIndexBuffer(I,Mesh.Indices);
             this.SetVirtualGeometryMesh(I,Mesh.VirtualGeometry);
             if(Mesh.Skin is{ }Skin){
-                // すべてのパスでスキニング済みコピーを描画する。アップロードヒープのバッファには、スキニング元のレスト姿勢を保持する。
+                // すべてのパスでスキニング済みコピーを描画する。頂点バッファには、スキニング元のレスト姿勢を保持する。
                 this.VertexBufferViews[I]=this.Skinning!.AddMesh(I,this.VertexBuffers[I],(uint)Mesh.Positions.Count,(uint)sizeof(Vertex),Skin.JointCount,Skin.JointIndices,Skin.Weights);
             }
             this.GlobalDistanceField!.SetMesh(I,Mesh.Skin is null?Mesh.DistanceField:null);
@@ -1393,21 +1403,7 @@ private void LoadShaderArtifact(string ShaderArtifactPath){
         }
 
         var BufferSize=(uint)(sizeof(Vertex)*VertexCount);
-
-        D3D12_HEAP_PROPERTIES HeapProps=new(D3D12_HEAP_TYPE_UPLOAD);
-        D3D12_RESOURCE_DESC BufferDesc=D3D12_RESOURCE_DESC.Buffer(BufferSize);
-
-        ID3D12Resource*VertexBuffer;
-        D3D12Diagnostics.EnsureSuccess(this.Device!.Device->CreateCommittedResource(&HeapProps,D3D12_HEAP_FLAG_NONE,&BufferDesc,D3D12_RESOURCE_STATE_GENERIC_READ,pOptimizedClearValue:null,__uuidof<ID3D12Resource>(),(void**)&VertexBuffer),
-            "ID3D12Device::CreateCommittedResource","creating a stage vertex buffer (upload heap)");
-
-        D3D12_RANGE NoRead=new();
-        byte*Mapped;
-        D3D12Diagnostics.EnsureSuccess(VertexBuffer->Map(0,&NoRead,(void**)&Mapped),"ID3D12Resource::Map","mapping a stage vertex buffer");
-        fixed(Vertex*PVertices=Vertices){
-            Unsafe.CopyBlock(Mapped,PVertices,BufferSize);
-        }
-        VertexBuffer->Unmap(0,null);
+        var VertexBuffer=this.StaticBuffers!.Create<Vertex>(Vertices,"creating a stage vertex buffer");
 
         this.VertexBuffers[MeshIndex]=VertexBuffer;
         this.VertexBufferViews[MeshIndex]=new D3D12_VERTEX_BUFFER_VIEW {
@@ -1421,21 +1417,7 @@ private void LoadShaderArtifact(string ShaderArtifactPath){
         var IndexCount=Indices.Count;
         var IndexArray=Indices as uint[]??[.. Indices];
         var BufferSize=(uint)(sizeof(uint)*IndexCount);
-
-        D3D12_HEAP_PROPERTIES HeapProps=new(D3D12_HEAP_TYPE_UPLOAD);
-        D3D12_RESOURCE_DESC BufferDesc=D3D12_RESOURCE_DESC.Buffer(BufferSize);
-
-        ID3D12Resource*IndexBuffer;
-        D3D12Diagnostics.EnsureSuccess(this.Device!.Device->CreateCommittedResource(&HeapProps,D3D12_HEAP_FLAG_NONE,&BufferDesc,D3D12_RESOURCE_STATE_GENERIC_READ,pOptimizedClearValue:null,__uuidof<ID3D12Resource>(),(void**)&IndexBuffer),
-            "ID3D12Device::CreateCommittedResource","creating a stage index buffer (upload heap)");
-
-        D3D12_RANGE NoRead=new();
-        byte*Mapped;
-        D3D12Diagnostics.EnsureSuccess(IndexBuffer->Map(0,&NoRead,(void**)&Mapped),"ID3D12Resource::Map","mapping a stage index buffer");
-        fixed(uint*PIndices=IndexArray){
-            Unsafe.CopyBlock(Mapped,PIndices,BufferSize);
-        }
-        IndexBuffer->Unmap(0,null);
+        var IndexBuffer=this.StaticBuffers!.Create<uint>(IndexArray,"creating a stage index buffer");
 
         this.IndexBuffers[MeshIndex]=IndexBuffer;
         this.IndexCounts[MeshIndex]=(uint)IndexCount;
@@ -2074,6 +2056,8 @@ private void LoadShaderArtifact(string ShaderArtifactPath){
     private float NextAutoExposureDeltaSeconds(){
         var Now=this.AutoExposureClock.Elapsed;
         var DeltaSeconds=this.AutoExposureDeltaSecondsForTesting??Math.Clamp((Now-this.LastAutoExposureTime).Ticks/(float)TimeSpan.TicksPerSecond,0f,0.25f);
+        // 編集画面に渡す絵は、変化がないと描くのを休む。慣れる途中の明るさで止まらないように、慣れた後の値をすぐに使う。
+        if(this.FrameReader is not null&&this.AutoExposureDeltaSecondsForTesting is null){ DeltaSeconds=60f; }
         this.LastAutoExposureTime=Now;
         return DeltaSeconds;
     }
@@ -2876,6 +2860,7 @@ private void LoadShaderArtifact(string ShaderArtifactPath){
         }
 
         this.ReleaseReadbackBuffer();
+        this.FrameReadback?.ReleaseImages();
         this.ReleaseForwardPlusTileBuffer();
 
         if(this.DepthBuffer!=null){
@@ -3285,6 +3270,8 @@ private void LoadShaderArtifact(string ShaderArtifactPath){
         ID3D12CommandAllocator*Allocator= this.CommandAllocators[this.FrameIndex];
         D3D12Diagnostics.EnsureSuccess(Allocator->Reset(),"ID3D12CommandAllocator::Reset","resetting the frame command allocator");
         D3D12Diagnostics.EnsureSuccess(this.CommandList->Reset(Allocator,Recording.MainPipeline),"ID3D12GraphicsCommandList::Reset","resetting the graphics command list");
+        this.PassTimings?.Begin(this.CommandList,this.FrameIndex,this.Width,this.Height);
+        this.StaticBuffers!.Record(this.CommandList);
         foreach(var Pass in Plan.Passes){
             switch(Pass){
                 case StagePass.Skinning:this.RecordSkinning(ref Recording);break;
@@ -3313,16 +3300,24 @@ private void LoadShaderArtifact(string ShaderArtifactPath){
                 case StagePass.PresentTransition:this.RecordPresentTransition();break;
                 default:throw new ArgumentOutOfRangeException(nameof(Plan),Pass,"The Stage executor has no such pass.");
             }
+            this.PassTimings?.Mark(this.CommandList,Pass.ToString());
         }
+        this.PassTimings?.End(this.CommandList);
         D3D12Diagnostics.EnsureSuccess(this.CommandList->Close(),"ID3D12GraphicsCommandList::Close","closing the frame command list");
 
         ID3D12CommandList*CommandListBase=(ID3D12CommandList*)this.CommandList;
         this.Device!.CommandQueue->ExecuteCommandLists(1,&CommandListBase);
 
-        D3D12Diagnostics.EnsureSuccess(this.SwapChain->Present(1,0),"IDXGISwapChain3::Present","presenting the frame");
+        // 画素を渡すときは窓の画像に描いていない。表示の手続きは GPU を待たせるので、省く。
+        if(this.FrameReader is null){
+            D3D12Diagnostics.EnsureSuccess(this.SwapChain->Present(1,0),"IDXGISwapChain3::Present","presenting the frame");
+        }
 
-        var CapturedShadowTimingSlot=this.FrameIndex;
+        var SubmittedSlot=this.FrameIndex;
+        this.FrameReadback!.Submit(SubmittedSlot,this.Fence,this.FenceValues[SubmittedSlot]);
+        this.PassTimings?.MarkCpu("(送信と表示)");
         this.MoveToNextFrame();
+        this.PassTimings?.MarkCpu("(GPU を待つ)");
         this.Device.PollDebugMessages();
         this.FramesRendered++;
         this.LumenActiveLastFrame=this.LumenActiveThisFrame;
@@ -3334,10 +3329,15 @@ private void LoadShaderArtifact(string ShaderArtifactPath){
         this.DroppedTileLightReferencesLastFrame=this.DroppedTileLightReferencesThisFrameValue;
         this.DroppedTileLightReferencesThisFrameValue=0;
 
-        if(CaptureForVerification){
+        if(this.FrameReader is { }Reader){
+            // 次に使う枠のコマは、MoveToNextFrame が完了を待ってある。今送ったコマは待たない。
+            this.ReadShadowTimings(this.FrameIndex);
+            this.FrameReadback.Deliver(this.FrameIndex,(long)this.FramesRendered-1L,Reader);
+            this.PassTimings?.MarkCpu("(画素の写し)");
+        } else if(CaptureForVerification){
             this.WaitForGpuIdle();
-            this.ReadShadowTimings(CapturedShadowTimingSlot);
-            this.LastCapturedFrame= this.ReadBackCapturedFrame();
+            this.ReadShadowTimings(SubmittedSlot);
+            this.LastCapturedFrame=this.ReadBackCapturedFrame();
         }
         return true;
     }
@@ -3469,14 +3469,22 @@ private void LoadShaderArtifact(string ShaderArtifactPath){
             }
         }
     }
+    /// <summary>できた絵を描く画像。窓へ表示するときは窓の画像、毎コマの画素を渡すときは読み戻し用の画像。どちらも COMMON（表示と同じ状態）で始まり、COMMON へ戻す。</summary>
+    private ID3D12Resource*OpenOutput(out D3D12_CPU_DESCRIPTOR_HANDLE View){
+        if(this.FrameReader is not null){
+            return this.FrameReadback!.Open(this.FrameIndex,this.Width,this.Height,BackBufferFormat,out View);
+        }
+        var Index=this.SwapChain->GetCurrentBackBufferIndex();
+        View=new(this.RtvHeap->GetCPUDescriptorHandleForHeapStart(),(int)Index,this.RtvDescriptorSize);
+        return this.BackBuffers[Index];
+    }
     private void RecordPostProcess(){
-        ID3D12Resource*BackBuffer= this.BackBuffers[this.FrameIndex];
+        ID3D12Resource*BackBuffer=this.OpenOutput(out var RtvHandle);
         D3D12_RESOURCE_BARRIER ToHdrShaderResource=D3D12_RESOURCE_BARRIER.InitTransition(this.HdrColorBuffer,D3D12_RESOURCE_STATE_RENDER_TARGET,D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
         this.CommandList->ResourceBarrier(1,&ToHdrShaderResource);
 
         D3D12_RESOURCE_BARRIER ToBackBufferRenderTarget=D3D12_RESOURCE_BARRIER.InitTransition(BackBuffer,D3D12_RESOURCE_STATE_PRESENT,D3D12_RESOURCE_STATE_RENDER_TARGET);
         this.CommandList->ResourceBarrier(1,&ToBackBufferRenderTarget);
-        D3D12_CPU_DESCRIPTOR_HANDLE RtvHandle=new(this.RtvHeap->GetCPUDescriptorHandleForHeapStart(),(int)this.FrameIndex, this.RtvDescriptorSize);
         this.CommandList->OMSetRenderTargets(1,&RtvHandle,FALSE,null);
         this.CommandList->SetGraphicsRootSignature(this.PostProcessRootSignature);
         this.CommandList->SetPipelineState(this.PostProcessPipelineState);
@@ -3498,7 +3506,11 @@ private void LoadShaderArtifact(string ShaderArtifactPath){
         this.CommandList->DrawInstanced(3,1,0,0);
     }
     private void RecordCapture(){
-        ID3D12Resource*BackBuffer= this.BackBuffers[this.FrameIndex];
+        if(this.FrameReader is not null){
+            this.FrameReadback!.Record(this.CommandList,this.FrameIndex,(long)this.FramesRendered);
+            return;
+        }
+        ID3D12Resource*BackBuffer=this.OpenOutput(out _);
         this.EnsureReadbackBuffer();
 
         D3D12_RESOURCE_BARRIER ToCopySource=D3D12_RESOURCE_BARRIER.InitTransition(BackBuffer,D3D12_RESOURCE_STATE_RENDER_TARGET,D3D12_RESOURCE_STATE_COPY_SOURCE);
@@ -3514,7 +3526,7 @@ private void LoadShaderArtifact(string ShaderArtifactPath){
         this.CommandList->ResourceBarrier(1,&ToPresent);
     }
     private void RecordPresentTransition(){
-        ID3D12Resource*BackBuffer= this.BackBuffers[this.FrameIndex];
+        ID3D12Resource*BackBuffer=this.OpenOutput(out _);
         D3D12_RESOURCE_BARRIER ToPresent=D3D12_RESOURCE_BARRIER.InitTransition(BackBuffer,D3D12_RESOURCE_STATE_RENDER_TARGET,D3D12_RESOURCE_STATE_PRESENT);
         this.CommandList->ResourceBarrier(1,&ToPresent);
     }
@@ -3577,7 +3589,7 @@ private void LoadShaderArtifact(string ShaderArtifactPath){
         D3D12Diagnostics.EnsureSuccess(this.Device!.CommandQueue->Signal(this.Fence,CurrentFenceValue),"ID3D12CommandQueue::Signal","signaling the frame fence");
         this.SealRetirements(CurrentFenceValue);
 
-        this.FrameIndex= this.SwapChain->GetCurrentBackBufferIndex();
+        this.FrameIndex=(this.FrameIndex+1)%FrameCount;
 
         if(this.Fence->GetCompletedValue()< this.FenceValues[this.FrameIndex]){
             D3D12Diagnostics.EnsureSuccess(this.Fence->SetEventOnCompletion(this.FenceValues[this.FrameIndex], this.FenceEvent),"ID3D12Fence::SetEventOnCompletion","waiting for the next frame slot");
@@ -3614,6 +3626,7 @@ private void LoadShaderArtifact(string ShaderArtifactPath){
             // 削除／リセットされたデバイスはフェンスを通知できない。Render Serverが次の世代を作成できるよう、
             // ネイティブオブジェクトを解放する必要がある。
         }
+        this.StaticBuffers?.Release();
         this.ReleaseUploadRing();
         this.ReleaseReadbackBuffer();
         this.ReleaseForwardPlusTileBuffer();
@@ -3634,6 +3647,10 @@ private void LoadShaderArtifact(string ShaderArtifactPath){
         this.GlobalDistanceField?.Dispose();
         this.GlobalDistanceField=null;
         this.Lumen?.Dispose();
+        this.FrameReadback?.Dispose();
+        this.FrameReadback=null;
+        this.PassTimings?.Dispose();
+        this.PassTimings=null;
         this.DisposeVirtualShadows();
         this.Lumen=null;
 

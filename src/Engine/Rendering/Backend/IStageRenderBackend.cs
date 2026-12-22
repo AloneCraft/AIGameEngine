@@ -27,6 +27,11 @@ public interface IStageRenderBackend:IDisposable {
     float VirtualShadowGpuMilliseconds { get; }
     RenderScalability Scalability { get; set; }
     LumenVisualization LumenVisualization { get; set; }
+    /// <summary>
+    /// 設定すると、毎コマの画素を 1 コマ遅れで渡す。GPU が今のコマを描く間に、CPU は前のコマの画素を渡して次の準備へ進む。
+    /// 窓には見せないので、画面の更新を待たない。大きさを変えると、まだ渡していないコマは捨てる。
+    /// </summary>
+    FramePixelReader?FrameReader { get; set; }
     bool LumenActiveLastFrame { get; }
     IStageShaderArtifact LastKnownGoodShaderArtifact { get; }
     int AddMesh(StageMeshCreateInfo Mesh);

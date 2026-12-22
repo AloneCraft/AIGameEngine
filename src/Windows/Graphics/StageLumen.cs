@@ -53,6 +53,7 @@ internal sealed unsafe class StageLumen:IDisposable {
     private const uint PassReflectionResolve=6;
     private const uint PassVisualize=7;
     private const uint PassCount=8;
+    private static readonly string[]PassNames=["Lumen カードの照明","Lumen 放射輝度キャッシュ","Lumen プローブの追跡","Lumen プローブのならし","Lumen まとめ","Lumen 反射の追跡","Lumen 反射のならし","Lumen 可視化"];
     private const uint ConstantsStride=1024;
     private const uint FlagHistory=1;
     private const uint FlagSkyMap=2;
@@ -161,6 +162,7 @@ internal sealed unsafe class StageLumen:IDisposable {
     private ID3D12Resource*ReflectionTrace;
     private ID3D12Resource*Reflection;
     private ID3D12Resource*ReflectionHistory;
+    internal StagePassTimings?Timings { get;init; }
     private (int Width,int Height,int ProbeTexels,int ReflectionDownsample)?ScreenKey;
     private int ProbeCountX;
     private int ProbeCountY;
@@ -872,6 +874,7 @@ internal sealed unsafe class StageLumen:IDisposable {
         this.WriteConstants((float*)(this.ConstantsMapped+Slot*ConstantsStride),Pass,Flags);
         CommandList->SetComputeRootConstantBufferView(0,this.ConstantsBuffer->GetGPUVirtualAddress()+Slot*ConstantsStride);
         CommandList->Dispatch(GroupsX,GroupsY,GroupsZ);
+        this.Timings?.Mark(CommandList,PassNames[Pass]);
     }
     private void WriteConstants(float*Target,uint Pass,uint Flags){
         var Plan=this.Plan;

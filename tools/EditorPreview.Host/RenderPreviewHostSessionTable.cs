@@ -11,6 +11,10 @@ public interface IRenderPreviewSession:IDisposable {
     void ReplaceScene(RenderPreviewScene Scene,string SceneJson);
     /// <summary>ドキュメントによって構造が変更されたため、ビルド時の構造を表示するランタイムビュー (ADR-0070 B1)。</summary>
     bool BuildRequired=>false;
+    /// <summary>直前の Render で共有メモリへ書いた画像の大きさ。書いていなければ 0。</summary>
+    (int Width,int Height)ImageSize=>default;
+    /// <summary>その画像が、何回前の Render の内容か。</summary>
+    int ImageAge=>0;
     /// <summary>Spatial デバッグパイプ上のエディターワールドの ID (M0096)。該当するワールドのないセッションでは空。</summary>
     Guid EditorSpatialWorldId=>Guid.Empty;
     /// <summary>ホストが読み込んだスケルタルアセットの要約（ADR-0090）。ない場合は null。</summary>
@@ -76,6 +80,7 @@ public sealed class RenderPreviewHostSessionTable:IDisposable {
                     Current.Session.Resize(Request.Width,Request.Height);
                     break;
                 case RenderPreviewHostCommand.Render:
+                    if(Request.Frame is not null){ Current.Session.UpdateFrame(Request.Frame); }
                     Current.Session.Render(Request.CaptureForVerification);
                     break;
                 case RenderPreviewHostCommand.Close:
@@ -140,6 +145,9 @@ public sealed class RenderPreviewHostSessionTable:IDisposable {
             FrameHash=Session.LastFrameHash,
             CameraPreviews=Session.CameraPreviewDiagnostics,
             BuildRequired=Session.BuildRequired,
+            ImageWidth=Session.ImageSize.Width,
+            ImageHeight=Session.ImageSize.Height,
+            ImageAge=Session.ImageAge,
             EditorSpatialWorldId=Session.EditorSpatialWorldId,
             AssetSummary=Session.AssetSummary,
             StaticBounds=Session.StaticBounds,

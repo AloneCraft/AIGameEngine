@@ -16,6 +16,7 @@ internal static class Program {
                 Console.WriteLine($"CGE-SCENE-SCHEMA none assembly={Arguments[0]}");
                 return 0;
             }
+            Schema=SceneSchemaDefaults.Add(Arguments[0],Schema);
             var Written=SceneSchemaExtractor.WriteIfChanged(Arguments[1],Schema);
             Console.WriteLine($"CGE-SCENE-SCHEMA {(Written?"written":"unchanged")} path={Arguments[1]}");
             return 0;

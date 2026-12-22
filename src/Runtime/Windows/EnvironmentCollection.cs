@@ -113,6 +113,15 @@ internal sealed class EnvironmentCollection {
         var Shadows=this.DirectionalShadows is DirectionalShadowRendering Policy?new CSharpGameEngine.Rendering.DirectionalShadowSettings(Policy.Mode,Policy.PageBudget,Policy.Compare,Policy.SoftShadows,Policy.SourceAngularDiameterDegrees,Policy.MaximumSoftShadowRadiusMeters):(CSharpGameEngine.Rendering.DirectionalShadowSettings?)null;
         return new EnvironmentLightingSettings(Atmosphere,Sky,Fog,this.Exposure(),ToneMapperValue,Bloom,SunRadius,GlobalIllumination,AmbientOcclusion,Clouds,Sphere,DistanceField,Lumen,Shadows);
     }
+    /// <summary>編集画面で切っている効果を外す。</summary>
+    internal static EnvironmentLightingSettings Limit(in EnvironmentLightingSettings Settings,CSharpGameEngine.Contracts.RenderPreviewEffects Shown){
+        var Result=Settings;
+        if((Shown&CSharpGameEngine.Contracts.RenderPreviewEffects.GlobalIllumination)==0){ Result=Result with { GlobalIllumination=null,Lumen=null }; }
+        if((Shown&CSharpGameEngine.Contracts.RenderPreviewEffects.Fog)==0){ Result=Result with { Fog=null }; }
+        if((Shown&CSharpGameEngine.Contracts.RenderPreviewEffects.Clouds)==0){ Result=Result with { Clouds=null }; }
+        if((Shown&CSharpGameEngine.Contracts.RenderPreviewEffects.Bloom)==0){ Result=Result with { BloomIntensity=0f }; }
+        return Result;
+    }
     /// <summary>
     /// PostProcessVolumeから取得するレンダラーのLumen設定（ADR-0078/M0111）。GIも反射もLumenを使わなければnull。
     /// 反射にはLumenのGIが必要なので、Lumen反射だけを使うボリュームの場合、どちらも有効にしない。

@@ -1,4 +1,14 @@
 namespace CSharpGameEngine.Contracts;
+/// <summary>編集画面で入り切りできる効果。見え方だけを変え、シーンの値は変えない。</summary>
+[Flags]public enum RenderPreviewEffects {
+    None=0,
+    /// <summary>間接光（Lumen と、プローブによる間接光）。</summary>
+    GlobalIllumination=1,
+    Fog=2,
+    Clouds=4,
+    Bloom=8,
+    All=GlobalIllumination|Fog|Clouds|Bloom,
+}
 /// <summary>
 /// プレビューホストが毎フレーム受け取る照明と環境（プロトコル 10、M0127）。単位は <c>CSharpGameEngine.Lighting</c> の型付き値と同じ
 /// （照度は lux、光束は lm、距離は m、角度は度、色はリニア RGB）で、ホストは <c>RenderServer</c> の型付きライト API に変換する。

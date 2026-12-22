@@ -10,7 +10,15 @@
     <TargetFramework>net10.0</TargetFramework>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <IsPackable>false</IsPackable>
+    <DefineConstants>$(DefineConstants);CGE_NUMERIC_ADAPTER</DefineConstants>
   </PropertyGroup>
+  <ItemGroup>
+    <!-- scene-schema writes C# default values with the generator's own number and angle text. -->
+    <Compile Include="../../src/SceneModel/Json/SceneJson.cs" Link="SceneJson/SceneJson.cs" />
+    <Compile Include="../../src/SceneModel/Json/SceneJsonReader.cs" Link="SceneJson/SceneJsonReader.cs" />
+    <Compile Include="../../src/SceneModel/Json/SceneJsonAngles.cs" Link="SceneJson/SceneJsonAngles.cs" />
+    <Compile Include="../../src/SceneModel/Json/SceneJsonDecimal.cs" Link="SceneJson/SceneJsonDecimal.cs" />
+  </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\Contracts\Contracts.csproj" />
     <ProjectReference Include="..\..\src\Cooking\Cooking.csproj" />

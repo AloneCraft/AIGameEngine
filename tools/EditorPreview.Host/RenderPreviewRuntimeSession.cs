@@ -24,6 +24,11 @@ public sealed class RenderPreviewRuntimeSession:IRenderPreviewSession {
     private readonly Func<string,object>ParseLogicalScalar;
     private readonly MethodInfo OverlayMethod;
     private readonly MethodInfo SelectionMethod;
+    private readonly RenderPreviewImage?Image;
+    private readonly MethodInfo?EffectsMethod;
+    private readonly MethodInfo?TakeImageAgeMethod;
+    private RenderPreviewEffects Effects=RenderPreviewEffects.All;
+    private (int Width,int Height)Size;
     private const string TransformTypeName="CSharpGameEngine.Entities.Transform";
     private Dictionary<string,int>NodeIndexByPath=new(StringComparer.Ordinal){ ["(root)"]=0 };
     /// <summary>最後に適用したドキュメントとそのノードの先行順リスト。ドラッグ時の Transform 上書きの基準となる。</summary>
@@ -61,7 +66,12 @@ public sealed class RenderPreviewRuntimeSession:IRenderPreviewSession {
     private RenderPreviewRuntimeSession(
         GameLoadContext Context,MethodInfo RenderMethod,MethodInfo ResizeMethod,MethodInfo CaptureMethod,
         MethodInfo ShutdownMethod,MethodInfo NodeCountMethod,MethodInfo SetComponentMethod,MethodInfo OverlayMethod,
-        MethodInfo SelectionMethod,RenderPreviewCamera Camera,Func<string,object>ParseLogicalScalar){
+        MethodInfo SelectionMethod,RenderPreviewCamera Camera,Func<string,object>ParseLogicalScalar,
+        RenderPreviewImage?Image,MethodInfo?EffectsMethod,MethodInfo?TakeImageAgeMethod,(int Width,int Height)Size){
+        this.Image=Image;
+        this.EffectsMethod=EffectsMethod;
+        this.TakeImageAgeMethod=TakeImageAgeMethod;
+        this.Size=Size;
         this.Context=Context;
         this.RenderMethod=RenderMethod;
         this.ResizeMethod=ResizeMethod;
@@ -80,6 +90,8 @@ public sealed class RenderPreviewRuntimeSession:IRenderPreviewSession {
     public string LastFrameHash{get;private set;}=string.Empty;
     public RenderPreviewCameraDiagnostics[]CameraPreviewDiagnostics=>[];
     public bool BuildRequired{get;private set;}
+    public (int Width,int Height)ImageSize{get;private set;}
+    public int ImageAge{get;private set;}
 
     /// <summary><paramref name="Request"/> のランタイムビューを開く。要求にはそのビューを含める必要がある（<see cref="RenderPreviewHostRequest.RuntimeView"/> を参照）。</summary>
     public static RenderPreviewRuntimeSession Open(RenderPreviewHostRequest Request){
@@ -93,24 +105,31 @@ public sealed class RenderPreviewRuntimeSession:IRenderPreviewSession {
             ?Path.GetDirectoryName(AssemblyPath)!
             :View.ContentDirectory);
         GameLoadContext Context=new(Path.GetDirectoryName(AssemblyPath)!);
+        RenderPreviewImage?Image=null;
         try {
             Type Bridge=Context.LoadFromAssemblyPath(AssemblyPath).GetType(BridgeTypeName,throwOnError:false)
                 ??throw new InvalidOperationException("The game build has no Scene Designer runtime view; build it with this engine version.");
             MethodInfo Find(string Name)=>Bridge.GetMethod(Name,BindingFlags.Static|BindingFlags.NonPublic|BindingFlags.Public)
                 ??throw new InvalidOperationException($"The game build's runtime view has no {Name}; build it with this engine version.");
             MethodInfo Initialize=Find("InitializeRuntimeView");
+            var ToImage=View.ImageName.Length>0;
+            if(ToImage){ Image=new RenderPreviewImage(View.ImageName,Request.Width,Request.Height); }
             RenderPreviewRuntimeSession Session=new(
                 Context,Find("RenderRuntimeView"),Find("ResizeRuntimeView"),Find("CaptureRuntimeView"),Find("ShutdownRuntimeView"),
                 Find("RuntimeViewNodeCount"),Find("TrySetRuntimeViewComponent"),Find("SetRuntimeViewOverlay"),
-                Find("SetRuntimeViewSelection"),Request.Scene!.Camera!,Find("ParseRuntimeLogicalScalar").CreateDelegate<Func<string,object>>());
+                Find("SetRuntimeViewSelection"),Request.Scene!.Camera!,Find("ParseRuntimeLogicalScalar").CreateDelegate<Func<string,object>>(),
+                Image,ToImage?Find("SetRuntimeViewEffects"):null,ToImage?Find("TakeRuntimeViewImageAge"):null,(Request.Width,Request.Height));
+            var SetImage=ToImage?Find("SetRuntimeViewImage"):null;
             // false の結果はゲームのホストをすでに解放済みであり、アンロードする対象はコンテキストだけである。
-            if(Invoke(Initialize,[View.SceneName,ContentDirectory,(nint)Request.SurfaceHandle,Request.Width,Request.Height,View.UseWarp]) is not true){
+            if(Invoke(Initialize,[View.SceneName,ContentDirectory,Image?.Handle??(nint)Request.SurfaceHandle,Request.Width,Request.Height,View.UseWarp]) is not true){
                 throw new InvalidOperationException($"The game build does not contain the scene '{View.SceneName}'; build the project to show it.");
             }
+            if(SetImage is not null){ Invoke(SetImage,[Image!.Pixels,RenderPreviewImage.Capacity]); }
             if(Request.SceneJson.Length>0){ Session.ApplySceneDocument(Request.SceneJson); }
             Session.StartEditorWorld(Bridge,View.SceneName);
             return Session;
         } catch {
+            Image?.Dispose();
             Context.Unload();
             throw;
         }
@@ -234,6 +253,7 @@ public sealed class RenderPreviewRuntimeSession:IRenderPreviewSession {
 
     private void UpdateFrameLocked(RenderPreviewFrame Frame){
         this.Camera=Frame.Camera??throw new ArgumentException("A frame requires a camera.",nameof(Frame));
+        this.Effects=Frame.Effects;
         this.OverlayTriangles=CameraRelative(Frame.OverlayTriangles,this.Camera.Position);
         this.OverlayLines=CameraRelative(Frame.OverlayLines,this.Camera.Position);
         this.Selection=[.. Frame.Objects
@@ -294,7 +314,12 @@ public sealed class RenderPreviewRuntimeSession:IRenderPreviewSession {
     public void Resize(int Width,int Height){
         if(Width==0&&Height==0){ return; }
         lock(this.Gate){
+            if(this.Image is not null&&(long)Width*Height>RenderPreviewHostProtocol.MaximumImagePixels){
+                throw new ArgumentOutOfRangeException(nameof(Width),"The preview image is too large.");
+            }
             Invoke(this.ResizeMethod,[Width,Height]);
+            this.Size=(Width,Height);
+            this.ImageSize=default;
             this.LastFrameHash=string.Empty;
         }
     }
@@ -309,6 +334,7 @@ public sealed class RenderPreviewRuntimeSession:IRenderPreviewSession {
         // レベルの読み込み前（最初のフレーム）にはレンダラーがまだない。次のフレームで表示される。
         Invoke(this.OverlayMethod,[this.OverlayTriangles,this.OverlayLines]);
         Invoke(this.SelectionMethod,[this.Selection]);
+        if(this.EffectsMethod is { }SetEffects){ Invoke(SetEffects,[(int)this.Effects]); }
         if(Invoke(this.RenderMethod,[
             Camera.Position[0],Camera.Position[1],Camera.Position[2],
             Camera.Rotation[0],Camera.Rotation[1],Camera.Rotation[2],Camera.Rotation[3],
@@ -316,6 +342,10 @@ public sealed class RenderPreviewRuntimeSession:IRenderPreviewSession {
             throw new InvalidOperationException("The game's runtime view stopped.");
         }
         this.CompletedFence++;
+        if(this.TakeImageAgeMethod is { }TakeImageAge){
+            var Age=(int)Invoke(TakeImageAge,[])!;
+            (this.ImageSize,this.ImageAge)=Age>=0?(this.Size,Age):(default,0);
+        }
         if(CaptureForVerification){
             object Frame=Invoke(this.CaptureMethod,[])
                 ??throw new InvalidOperationException("The game's runtime view has no level to capture.");
@@ -340,7 +370,10 @@ public sealed class RenderPreviewRuntimeSession:IRenderPreviewSession {
                 }
                 Invoke(this.ShutdownMethod,[]);
             }
-            finally { this.Context.Unload(); }
+            finally {
+                this.Image?.Dispose();
+                this.Context.Unload();
+            }
         }
     }
 

@@ -46,11 +46,13 @@ internal sealed unsafe class StageSkinning:IDisposable {
         public ID3D12Resource*Output;
         public required Matrix4x4[]Palette;
     }
-    internal StageSkinning(GraphicsDevice Device,string StageArtifactPath,uint FrameCount){
+    internal StageSkinning(GraphicsDevice Device,StageStaticBuffers StaticBuffers,string StageArtifactPath,uint FrameCount){
         this.Device=Device;
+        this.StaticBuffers=StaticBuffers;
         this.FrameCount=FrameCount;
         this.ArtifactPath=Path.Combine(Path.GetDirectoryName(Path.GetFullPath(StageArtifactPath))??string.Empty,ArtifactFileName);
     }
+    private readonly StageStaticBuffers StaticBuffers;
     internal bool HasMeshes=>this.Meshes.Count>0;
     /// <summary>
     /// レスト頂点が<paramref name="RestVertices"/>にあるスキニングメッシュを登録する。パレットは恒等変換（バインド姿勢）から開始する。
@@ -70,7 +72,7 @@ internal sealed unsafe class StageSkinning:IDisposable {
             RestAddress=RestVertices->GetGPUVirtualAddress(),
             Palette=[.. Enumerable.Repeat(Matrix4x4.Identity,JointCount)],
         };
-        Mesh.Influences=this.CreateUploadBuffer(Packed,"creating a skin influence buffer");
+        Mesh.Influences=this.StaticBuffers.Create<uint>(Packed,"creating a skin influence buffer");
         D3D12_HEAP_PROPERTIES Heap=new(D3D12_HEAP_TYPE_DEFAULT);
         var Desc=D3D12_RESOURCE_DESC.Buffer((ulong)VertexCount*VertexStride,D3D12_RESOURCE_FLAG_ALLOW_UNORDERED_ACCESS);
         ID3D12Resource*Output;
@@ -215,22 +217,6 @@ internal sealed unsafe class StageSkinning:IDisposable {
                 "ID3D12Device::CreateComputePipelineState","creating the skinning pipeline");
             this.PipelineState=Pipeline;
         }
-    }
-    private ID3D12Resource*CreateUploadBuffer(uint[]Data,string Context){
-        var Size=(ulong)Data.Length*sizeof(uint);
-        D3D12_HEAP_PROPERTIES Heap=new(D3D12_HEAP_TYPE_UPLOAD);
-        var Desc=D3D12_RESOURCE_DESC.Buffer(Size);
-        ID3D12Resource*Buffer;
-        D3D12Diagnostics.EnsureSuccess(this.Device.Device->CreateCommittedResource(&Heap,D3D12_HEAP_FLAG_NONE,&Desc,D3D12_RESOURCE_STATE_GENERIC_READ,null,__uuidof<ID3D12Resource>(),(void**)&Buffer),
-            "ID3D12Device::CreateCommittedResource",Context);
-        D3D12_RANGE NoRead=new();
-        byte*Mapped;
-        D3D12Diagnostics.EnsureSuccess(Buffer->Map(0,&NoRead,(void**)&Mapped),"ID3D12Resource::Map",Context);
-        fixed(uint*Source=Data){
-            Unsafe.CopyBlock(Mapped,Source,(uint)Size);
-        }
-        Buffer->Unmap(0,null);
-        return Buffer;
     }
     private ID3D12RootSignature*CreateRootSignature(){
         D3D12_ROOT_PARAMETER*Parameters=stackalloc D3D12_ROOT_PARAMETER[5];

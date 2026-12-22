@@ -101,6 +101,15 @@ public sealed class RenderServer:IDisposable {
         }
     }
     private LumenVisualization LumenVisualizationValue;
+    /// <summary>設定すると、毎コマの画素を読み戻して渡す（別プロセスの編集画面用）。デバイス回復後も保持する。</summary>
+    public FramePixelReader?FrameReader{
+        get=>this.FrameReaderValue;
+        set{
+            this.FrameReaderValue=value;
+            this.Backend.FrameReader=value;
+        }
+    }
+    private FramePixelReader?FrameReaderValue;
     /// <summary>前フレームが、プローブボリュームとスカイライトの代わりに Lumen 相当の GI でシーンを照らしたか（M0111）。</summary>
     public bool LumenActive=>this.Backend.LumenActiveLastFrame;
 
@@ -413,7 +422,7 @@ public sealed class RenderServer:IDisposable {
 
     /// <summary>バックエンドの今の状態からフレームの計画を作り（同じ状態なら作り直さない）、光源を計画して実行する。表示できたらフレームの光源を閉じる。</summary>
     private void ExecuteFrame(IStageRenderBackend Renderer,bool CaptureForVerification){
-        var Plan=StagePipelinePlanner.Build(new StagePipelinePlanKey(Renderer.FrameInputs,CaptureForVerification));
+        var Plan=StagePipelinePlanner.Build(new StagePipelinePlanKey(Renderer.FrameInputs,CaptureForVerification||this.FrameReaderValue is not null));
         this.Lights.Plan(Renderer.LightPlanInputs);
         if(Renderer.Execute(Plan,this.Lights)){
             this.Lights.EndFrame();
@@ -461,6 +470,7 @@ public sealed class RenderServer:IDisposable {
                 Replacement.Scalability=Scalability;
             }
             Replacement.LumenVisualization=this.LumenVisualizationValue;
+            Replacement.FrameReader=this.FrameReaderValue;
             this.AppliedShaderPackage=ShaderPackage;
             this.FenceBase=CompletedFence;
             RenderFrameState RecoveryFrame=

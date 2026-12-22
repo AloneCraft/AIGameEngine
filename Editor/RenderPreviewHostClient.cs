@@ -130,7 +130,8 @@ internal sealed class RenderPreviewHostClient:IDisposable {
         });
     }
 
-    internal RenderPreviewHostResponse Render(bool captureForVerification){
+    /// <summary>1 コマ描く。<paramref name="frame"/> を渡すと、同じ往復でカメラなどを更新してから描く。</summary>
+    internal RenderPreviewHostResponse Render(bool captureForVerification,RenderPreviewFrame?frame=null){
         this.EnsureReady();
         return this.Send(new RenderPreviewHostRequest {
             RequestId=Guid.NewGuid(),
@@ -138,6 +139,7 @@ internal sealed class RenderPreviewHostClient:IDisposable {
             Sequence=++this.Sequence,
             Command=RenderPreviewHostCommand.Render,
             CaptureForVerification=captureForVerification,
+            Frame=frame,
         });
     }
 

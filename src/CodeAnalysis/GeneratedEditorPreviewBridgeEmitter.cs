@@ -193,6 +193,11 @@ internal static class GeneratedEditorPreviewBridgeEmitter {
         Lines.Add("        return ViewState.Enabled;");
         Lines.Add("    }");
         Lines.Add("    internal static void ResizeRuntimeView(int Width, int Height) => ViewHost?.ResizeExternalSurface(Width, Height);");
+        Lines.Add("    internal static void SetRuntimeViewEffects(int Effects) => ViewHost?.SetEditorEffects((global::CSharpGameEngine.Contracts.RenderPreviewEffects)Effects);");
+        Lines.Add("    /// <summary>Every following frame is also written to <paramref name=\"Destination\"/> as tightly packed RGBA8.</summary>");
+        Lines.Add("    internal static void SetRuntimeViewImage(nint Destination, long Capacity) => ViewHost?.SetEditorImage(Destination, Capacity);");
+        Lines.Add("    /// <summary>How many renders ago the image written since the last call was drawn; -1 when none was written.</summary>");
+        Lines.Add("    internal static int TakeRuntimeViewImageAge() => ViewHost?.TakeEditorImageAge() ?? -1;");
         Lines.Add("    /// <summary>Highlights the edited scene's nodes at <paramref name=\"NodeIndices\"/> (node pre-order).</summary>");
         Lines.Add("    internal static void SetRuntimeViewSelection(int[] NodeIndices) {");
         Lines.Add("        if (ViewHost is null) return;");

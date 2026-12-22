@@ -77,6 +77,7 @@ public sealed unsafe partial class StageRenderer {
         this.CommandList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
         this.DrawObjects(ExcludedObjectIndex:-1,StagePipelines.LumenSurface);
         Lumen.EndSurface(this.CommandList);
+        this.PassTimings?.Mark(this.CommandList,"Lumen 表面");
         // カード撮影：新しい各カードについて、メッシュだけをメッシュ自身の空間に描画し、カードの正射影を使う。
         if(Lumen.CaptureCount>0){
             Lumen.BeginCaptures(this.CommandList);
@@ -116,6 +117,7 @@ public sealed unsafe partial class StageRenderer {
             }
             Lumen.EndCaptures(this.CommandList);
         }
+        this.PassTimings?.Mark(this.CommandList,"Lumen カードの撮影");
         Lumen.RecordCompute(this.CommandList,this.FrameIndex,new LumenComputeBindings {
             FrameConstants=this.GetFrameConstantsAddress(this.FrameIndex),
             LocalLights=this.GetLocalLightsAddress(this.FrameIndex),
