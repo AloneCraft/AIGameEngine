@@ -1,0 +1,107 @@
+# 専用スキルとゲーム開発ハーネス（Lv2）
+
+[AI によるゲーム開発へ](../lv1.md) ・ [制作と検証の流れ](../制作と検証/lv2.md)
+
+ゲーム作者は「TopDown の歩行速度を少し落として。クリックで目的地へ向かうことも確認して」と依頼できる。AI は対象の版を調べ、変更案を作り、採用した版で同じ操作を試す。作者はシーンを開き直したり、試遊のためにゲーム画面へフォーカスを移したりする必要がない。
+
+## 三つの入口
+
+| 入口 | 用途 |
+| --- | --- |
+| [専用スキル `$aige-game-dev`](../../../.agents/skills/aige-game-dev/SKILL.md) | 依頼の解釈、確認のタイミング、追加指示の順序、変更と検証の進め方。Claude Code は `CLAUDE.md` から `AGENTS.md` を経て同じ手順を参照する |
+| [GameHarness](../../../tools/GameHarness/Program.cs) | ターミナルや自動テストで、コマンドごとに JSON を一つ返す |
+| [MCP](../../../Mcp/Program.cs) | Studio のチャットや外部 AI から、同じ編集と試遊を呼び出す。Studio のレビュー中は作業コピーだけを変更し、作者が選んだファイルを Studio が実体に反映する |
+
+CLI と MCP は [Authoring の共通処理](../../../Authoring/GameHarness/GameDevelopment.cs) を使う。シーンの ID、文書の版、保存時のロック、ビルド、試遊は既存の Authoring の処理に従う。CLI の JSON ファイルは MCP では `plan` または `scenario` のオブジェクトとして渡す。MCP にローカルのファイル名を読ませる必要はない。
+
+## 最初の試遊
+
+エンジンのルートから PowerShell で実行する。.NET SDK と [テンプレート素材](../../../README.md) が必要。ゲームを作成する前に、現在のエンジンと対応する SDK パッケージを用意する。
+
+```powershell
+dotnet pack packaging/Sdk/Sdk.csproj -c Release
+dotnet build tools/GameHarness/GameHarness.csproj
+$h = 'tools/GameHarness/bin/Debug/net10.0/GameHarness.dll'
+dotnet $h list
+dotnet $h new Walk TopDown
+dotnet $h context Walk
+dotnet $h play Walk tools/GameHarness/examples/topdown.json
+```
+
+既存のゲームには `new` を実行せずに `context` から始める。既定の保存先は `Games`。各コマンドの末尾に `--games PATH`、`--engine PATH`、`--assets PATH` を指定できる。`--assets` はテンプレート名のフォルダーを含む親を指し、新規作成時にゲームのローカル設定へ記録する。既存ゲームの素材登録を変更する場合は Studio または MCP の `bind_assets` を使う。
+
+### モデルの取り込み設定が合わないとき
+
+素材の `.glb.meta` または `.gltf.meta` が `aige.gltf` を指定し、ビルドで `IMP002` が出る場合は、次の手順で互換用のコピーを作れる。
+
+```powershell
+$copy = dotnet $h stage-assets TopDown | ConvertFrom-Json
+if (!$copy.ok) { throw $copy.message }
+dotnet $h new WalkCopy TopDown --assets $copy.result.assets
+dotnet $h play WalkCopy tools/GameHarness/examples/topdown.json
+```
+
+`stage-assets` は対象テンプレートの `Assets` をゲーム保存先の新しい `.assets-…` フォルダーに複製し、上記に該当するコピーの `importer` だけを `cge.gltf` に合わせる。`updated` で対象を確認できる。元のライブラリ、アセット ID、利用条件、他の設定は保持する。コピーはゲームが参照するため、使用中は保存しておく。
+
+## 変更案を作って反映する
+
+1. `context Walk` から対象シーンのパスと Entity の ID を得る。`node` でそのノードのコンポーネントと値を読む。
+2. 取得した `revision` と `before` を含む変更案を作る。次の例は TopDown の歩行速度を 6 から 5 に変える。テンプレートを変更済みの場合は現在値を確かめる。
+3. 差分を確認し、[自律レベル](../自律レベル/lv2.md) に応じて同じ案を反映する。
+
+```powershell
+$scene = 'Scenes/TopDownCharacter.json'
+$id = '79f4cf3b-c080-4c9e-97e7-48e462655d08'
+$node = dotnet $h node Walk $scene $id | ConvertFrom-Json
+if (!$node.ok) { throw $node.message }
+$plan = @{
+    game = 'Walk'
+    changes = @(@{
+        path = $scene
+        revision = $node.result.revision
+        members = @(@{
+            id = $id
+            component = 'CSharpGameEngine.Runtime.Character.CharacterMotion'
+            member = 'WalkSpeed'
+            before = 6
+            after = 5
+        })
+    })
+}
+$plan | ConvertTo-Json -Depth 8 | Set-Content -Encoding utf8 -Path .artifacts/walk-plan.json
+dotnet $h review Walk .artifacts/walk-plan.json
+```
+
+```powershell
+dotnet $h apply Walk .artifacts/walk-plan.json
+dotnet $h check Walk
+dotnet $h play Walk tools/GameHarness/examples/topdown.json
+```
+
+- 1 ファイルの変更は 1 件にまとめる。`members` は既存シーンの複数ノードを扱える。複合値を変えるときは残す成分も含めて値を渡す。
+- C# とシーン全文には `members` の代わりに `text` を使う。`read Walk Gameplay/ClickToMove.cs` で現在の全文と版を取得できる。新規ファイルには `revision` に `"new"` を指定する。
+- `review` は保存しない。`apply` では版と変更前の値を照合し、書き込み時にもう一度対象ファイルの版を確認する。競合時は変更案を残して現在の版を読み直す。人間の作業を保持して統合し、差分を再確認する。自動ブランチと履歴全体の保存は[別の仕様](../../変更履歴と復元/lv1.md)で扱う。
+- `check` は対象文書の読み込みと各シーン内の Entity ID の欠落・重複を検査する。コンパイルや値の意味の検証はビルドとゲーム固有の試験で行う。
+
+## 試遊を判定する
+
+[TopDown の入力例](../../../tools/GameHarness/examples/topdown.json) は画面上の相対位置 (0.65, 0.55) を左クリックする。8 フレームでカメラの親が水平に 0.1 m 以上動くことを検査する。TopDown では親がプレイヤー。移動開始が分かっても、目的地への到達や指定した歩行速度の正確さは別途測定する。
+
+| 設定 | 動作 |
+| --- | --- |
+| `frames` | 1～600。Windows のゲームをビルドし、D3D12 WARP で非表示実行する |
+| `input` | 0 始まり、末尾を含まない区間。`MouseLeft@1-2` は 1 フレーム分の押下。複数は `;` で区切り、無入力は空文字列 |
+| `cursorX`、`cursorY` | 0～1 の固定位置。省略時は中央。ホストのカーソルを移動しない |
+| `expect` | 1 件以上の `{path, op, value}`。既定の `eq` は JSON の一致、数値の `ge` と `le` は以上・以下。欠落パスは不合格 |
+| `path` | 例は `physicsPrecision.storageSelection` や `renderObjectCounts.0`。追加指標 `focusHorizontalDistance` は先頭と末尾の `focusPositions` の水平変位。親を観測できない場合は測定不能 |
+
+試遊の前後で C# とシーンの版を照合する。前後で異なる場合は `sourcesUnchanged` と `passed` がともに false になる。素材や SDK の同一性までは照合しない。完走時は `<ゲーム>/.cge/playtests/<実行ID>/` に `frame.png`、`report.json`、入力・版・判定をまとめた `result.json` が残る。
+
+CLI は成功時に `ok: true` と終了コード 0 を返す。ビルドコマンドの失敗・試遊の判定不一致は 1、入力不備・競合・試遊前のビルド失敗や実行エラーは 2、中断は 130。MCP の試遊は応答の `passed` と各検査結果を読む。
+
+## 対応範囲と再検証
+
+- Windows ホストのビルド先は `build GAME Windows`、`build GAME Android`、`build GAME Browser` から選択する。自動試遊は Windows 版。ブラウザーや実機の操作、音や遊び心地は別途確認する。
+- MCP では `game_context`、`review_game_changes`、`apply_game_changes`、`play_game_scenario` に対象の `name` を渡す。Studio における作業コピーの破棄後はコピー内の証拠も残らないため、採用版を再検証する。
+- [共通ハーネス用の設定](../../../tools/GameHarness/accept.json) は `aih accept --project . --config tools/GameHarness/accept.json` でビルドと編集試験を行う。単独では Debug ビルド後に `python -B tests/game_harness_smoke.py` を実行する。
+- 画像付きの回帰試験は `python -B tests/game_harness_smoke.py --play --assets <素材ライブラリ>`。専用のゲームを作り、無入力で移動条件だけが不合格になることと、クリック入力で合格することを確かめる。試験用のゲームと証拠は `.artifacts/verification` に残る。
