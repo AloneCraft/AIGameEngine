@@ -167,6 +167,14 @@ public sealed class EngineHost:IDisposable,IPhysicsHost {
     private ScreenUi?UiStorage;
     /// <summary>画面に文字と画像を出す入口(ADR-0078/M0104)。System の引数に <c>ScreenUi</c> と書くと、これが渡される。</summary>
     public ScreenUi Ui=>this.UiStorage??=new ScreenUi(this);
+
+    private InstancedMeshes?InstancedMeshesStorage;
+    /// <summary>同じメッシュを大勢まとめて描く入口。</summary>
+    public InstancedMeshes InstancedMeshes=>this.InstancedMeshesStorage??=new InstancedMeshes(this);
+
+    private TextInput?TextInputStorage;
+    /// <summary>文字の入力（日本語などの変換を含む）。</summary>
+    public TextInput TextInput=>this.TextInputStorage??=new TextInput(this);
     /// <summary>このフレームに集まった画面 UI をレンダラーへ渡す。何も無ければ画面レイヤーは設定しない(そのフレームは UI を描かない)。</summary>
     internal void SubmitScreenUi(){
         ObjectDisposedException.ThrowIf(this.Disposed,this);

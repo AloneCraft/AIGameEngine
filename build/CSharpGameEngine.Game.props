@@ -137,6 +137,7 @@
     <CgeComputeShader Include="$(CgeEngineShaderRoot)AmbientOcclusion.hlsl" />
     <CgeComputeShader Include="$(CgeEngineShaderRoot)LuminanceHistogram.hlsl" />
     <CgeComputeShader Include="$(CgeEngineShaderRoot)Skinning.hlsl" />
+    <CgeComputeShader Include="$(CgeEngineShaderRoot)MeshInstancing.hlsl" />
     <CgeComputeShader Include="$(CgeEngineShaderRoot)VirtualGeometry.hlsl" />
     <CgeComputeShader Include="$(CgeEngineShaderRoot)HiZ.hlsl" />
     <CgeComputeShader Include="$(CgeEngineShaderRoot)VirtualShadowRequest.hlsl" />

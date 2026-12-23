@@ -28,6 +28,23 @@ public sealed class RuntimeAutomation {
     /// </summary>
     public const string InputVariable="CGE_AUTOMATION_INPUT";
     public const string ReportVariable="CGE_AUTOMATION_REPORT";
+    /// <summary>
+    /// 入力する文字（日本語も可）。<c>フレーム番号:文字</c> を改行で区切る。文字の中の <c>\r</c>（確定）と <c>\b</c>（1 字消す）は、その 2 文字で書く。
+    /// ゲームが文字の入力を受け付けている（<see cref="TextInput"/>）フレームでだけ届く。
+    /// </summary>
+    public const string TextVariable="CGE_AUTOMATION_TEXT";
+    private readonly IReadOnlyList<(int Frame,string Text)>TextEntries=ParseText(Environment.GetEnvironmentVariable(TextVariable));
+    internal static IReadOnlyList<(int Frame,string Text)>ParseText(string?Value){
+        List<(int,string)>Result=[];
+        foreach(var Line in (Value??string.Empty).Split('\n',StringSplitOptions.RemoveEmptyEntries)){
+            var Colon=Line.IndexOf(':');
+            if(Colon<=0||!int.TryParse(Line.AsSpan(0,Colon),NumberStyles.None,CultureInfo.InvariantCulture,out var Frame)){
+                throw new InvalidOperationException($"{TextVariable} is invalid: '{Line}' is not Frame:Text.");
+            }
+            Result.Add((Frame,Line[(Colon+1)..].TrimEnd('\r').Replace("\\r","\r",StringComparison.Ordinal).Replace("\\b","\b",StringComparison.Ordinal)));
+        }
+        return Result;
+    }
     /// <summary>スクリプトで指定するカーソル位置。クライアント領域に対する<c>x,y</c>の割合（0～1、左上を原点）。これを使う実行では実カーソルを読み取らない。</summary>
     public const string CursorVariable="CGE_AUTOMATION_CURSOR";
     /// <summary>
@@ -161,6 +178,9 @@ public sealed class RuntimeAutomation {
             else { Window.InjectKey(Code,Held); }
         }
         if(DeltaX!=0f||DeltaY!=0f){ Window.InjectMouseDelta(DeltaX,DeltaY); }
+        foreach(var (At,Text) in this.TextEntries){
+            if(At==Frame){ Window.InjectText(Text); }
+        }
     }
 #endif
     /// <summary>ゲームがこれまでに要求したサウンド（ADR-0077）と、デバイスが実際に開始した数。検証時にレポートから読み取る。</summary>

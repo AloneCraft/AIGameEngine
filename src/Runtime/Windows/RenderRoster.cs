@@ -71,7 +71,8 @@ internal sealed class RenderRoster {
         &&(World.TryGetComponent(Source,out StaticMesh _)
             ||World.TryGetComponent(Source,out PrimitiveMesh _)
             ||World.TryGetComponent(Source,out CSharpGameEngine.Runtime.Animation.SkeletalMesh _)
-            ||World.TryGetComponent(Source,out FragmentMesh _));
+            ||World.TryGetComponent(Source,out FragmentMesh _)
+            ||World.TryGetComponent(Source,out InstancedMesh _));
     private readonly Dictionary<(string Path,int Fragment),StageSceneDataBuilder.AssetObject[]>FragmentObjects=new();
     private readonly Dictionary<(Vector3 Outer,Vector3 Interior),(int Outer,int Interior)>FragmentMaterials=new();
     /// <summary>
@@ -148,6 +149,21 @@ internal sealed class RenderRoster {
         var FullPath=ContentRoot.Resolve(Mesh.AssetPath);
         if(!this.TryGetStaticAsset(FullPath,Renderer,Host,out var Asset)){ return; }
         this.BindObjects(Source,in Transform,Asset.Objects,Renderer,Host,ref State);
+    }
+    /// <summary>まとめて描くメッシュと、その材質をレンダラーへ足す（<see cref="InstancedMeshes.Add"/>）。</summary>
+    internal (int Mesh,int Material)AddInstancedMesh(StageMeshCreateInfo Mesh,StageMaterialCreateInfo Material,RenderServer Renderer,EngineHost Host){
+        if(Renderer.FreeMaterialSlots<1){
+            throw new InvalidOperationException("The renderer has no room for the material of an instanced mesh.");
+        }
+        var MeshIndex=Renderer.AddMesh(Mesh);
+        var MaterialIndex=Renderer.AddMaterial(Material);
+        this.MaterialEmission.Add(EmissionOf(Material));
+        Host.AppendWorldGridMaterials(MaterialIndex,[Material]);
+        return (MeshIndex,MaterialIndex);
+    }
+    internal void BindInstancedMesh(Entity Source,in Transform Transform,int MeshIndex,int MaterialIndex,EngineHost Host,ref State State){
+        if(this.Bound.Contains(Source)||Host.Renderer is not{ }Renderer){ return; }
+        this.BindObjects(Source,in Transform,[new StageSceneDataBuilder.AssetObject(MeshIndex,MaterialIndex,Matrix4x4.Identity)],Renderer,Host,ref State);
     }
     internal void BindPrimitiveMesh(Entity Source,in Transform Transform,in PrimitiveMesh Mesh,EngineHost Host,ref State State){
         if(this.Bound.Contains(Source)||Host.Renderer is not{ }Renderer){ return; }

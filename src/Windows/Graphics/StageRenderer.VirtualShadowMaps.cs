@@ -167,7 +167,7 @@ public sealed unsafe partial class StageRenderer {
                 Minimum=Vector3.Min(Minimum,Point);
                 Maximum=Vector3.Max(Maximum,Point);
             }
-            this.ShadowMapObjects.Add(new(ObjectIndex,Minimum,Maximum,Visible:true,CastsShadow:!this.ObjectNoShadow[ObjectIndex],Deforming:this.Skinning.IsSkinned(Mesh),Mesh,this.ObjectTransforms[ObjectIndex]));
+            this.ShadowMapObjects.Add(new(ObjectIndex,Minimum,Maximum,Visible:true,CastsShadow:!this.ObjectNoShadow[ObjectIndex],Deforming:this.Skinning.IsSkinned(Mesh)||this.Instancing!.IsMoving(Mesh),Mesh,this.ObjectTransforms[ObjectIndex]));
         }
     }
     /// <summary>深度の記述子、ページ表と行列の定数、1×1 の仮の置き場（デバイスを作るとき）。</summary>

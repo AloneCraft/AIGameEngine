@@ -324,6 +324,20 @@ public sealed class RenderServer:IDisposable {
         this.PendingFrame.RecordSkinPalette(MeshIndex,Palette);
     }
 
+    /// <summary>
+    /// まとめて描くメッシュ（<see cref="StageMeshCreateInfo.Instancing"/>）を、次のフレームからどこに何人置くか。次に呼ぶまで同じ置き方で描く。
+    /// 動かないものは 1 回だけ渡せばよい。値はデバイス回復用に写しておく。
+    /// </summary>
+    public void SetMeshInstances(int MeshIndex,ReadOnlySpan<StageMeshInstance>Instances){
+        this.Backend.SetMeshInstances(MeshIndex,Instances);
+        if(!this.MeshInstances.TryGetValue(MeshIndex,out var Stored)||Stored.Values.Length<Instances.Length){
+            Stored.Values=new StageMeshInstance[Instances.Length];
+        }
+        Instances.CopyTo(Stored.Values);
+        this.MeshInstances[MeshIndex]=(Stored.Values,Instances.Length);
+    }
+    private readonly Dictionary<int,(StageMeshInstance[]Values,int Count)>MeshInstances=[];
+
     public void SetPresentationMode(RenderPresentationMode Mode){
         if(!Enum.IsDefined(Mode)){ throw new ArgumentOutOfRangeException(nameof(Mode)); }
         this.Backend.SetPresentationMode(Mode);
@@ -471,6 +485,9 @@ public sealed class RenderServer:IDisposable {
             }
             Replacement.LumenVisualization=this.LumenVisualizationValue;
             Replacement.FrameReader=this.FrameReaderValue;
+            foreach(var (MeshIndex,(Values,Count)) in this.MeshInstances){
+                Replacement.SetMeshInstances(MeshIndex,Values.AsSpan(0,Count));
+            }
             this.AppliedShaderPackage=ShaderPackage;
             this.FenceBase=CompletedFence;
             RenderFrameState RecoveryFrame=
@@ -553,6 +570,7 @@ public sealed class RenderServer:IDisposable {
                 DistanceField=Mesh.DistanceField,
                 // M0130：仮想ジオメトリも作った後は変えないので、コピー後も共有する。
                 VirtualGeometry=Mesh.VirtualGeometry,
+                Instancing=Mesh.Instancing is{ }Instancing?new StageInstancingCreateInfo { MaximumInstances=Instancing.MaximumInstances,Poses=[.. Instancing.Poses] }:null,
             };
         }
         return Result;
@@ -632,6 +650,11 @@ public sealed class RenderServer:IDisposable {
             Writer.Write(Field.BoundsMin.X); Writer.Write(Field.BoundsMin.Y); Writer.Write(Field.BoundsMin.Z);
             Writer.Write(Field.VoxelSize);
             foreach(Half Value in Field.Distances){ Writer.Write(Value); }
+        }
+        // まとめて描く設定も描画器に渡すデータの一部。無いメッシュは以前の識別情報を保つ。
+        if(Mesh.Instancing is{ }Instancing){
+            Writer.Write(Instancing.MaximumInstances);
+            Writer.Write(System.Runtime.InteropServices.MemoryMarshal.AsBytes<Matrix4x4>([.. Instancing.Poses]));
         }
         // M0130：仮想ジオメトリも描画器に渡すデータの一部。無いメッシュは以前の識別情報を保つ。
         if(Mesh.VirtualGeometry is{ }Geometry){

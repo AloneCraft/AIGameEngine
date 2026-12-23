@@ -251,6 +251,7 @@ public sealed unsafe partial class StageRenderer:IDisposable {
     private StageAmbientOcclusion?AmbientOcclusion;
     private StageAutoExposure?AutoExposureStage;
     private StageSkinning?Skinning;
+    private StageMeshInstancing?Instancing;
     private StageGlobalDistanceField?GlobalDistanceField;
     private bool AutoExposureInitialized;
     private readonly Stopwatch AutoExposureClock=Stopwatch.StartNew();
@@ -699,6 +700,7 @@ public sealed unsafe partial class StageRenderer:IDisposable {
         this.Atmosphere.ExposureStateAddress=this.AutoExposureStage.StateAddress;
         this.StaticBuffers=new StageStaticBuffers(this.Device,Resource=>this.Retire((void*)Resource));
         this.Skinning=new StageSkinning(this.Device,this.StaticBuffers,this.ShaderArtifactPath,FrameCount);
+        this.Instancing=new StageMeshInstancing(this.Device,this.StaticBuffers,this.ShaderArtifactPath,FrameCount);
         this.GlobalDistanceField=new StageGlobalDistanceField(this.Device,this.ShaderArtifactPath,FrameCount);
         this.PassTimings=StagePassTimings.FromEnvironment(this.Device,FrameCount);
         this.FrameReadback=new StageFrameReadback(this.Device,FrameCount);
@@ -1267,7 +1269,9 @@ private void LoadShaderArtifact(string ShaderArtifactPath){
             ||Mesh.Indices.Count==0){
             throw new ArgumentException("A mesh must have at least one vertex with matching Positions/Normals/Tangents/Uvs counts, and at least one index.",nameof(Mesh));
         }
-        if(Mesh.Skin is not null){
+        if(Mesh.Instancing is not null){
+            StageMeshInstancing.Validate(Mesh);
+        } else if(Mesh.Skin is not null){
             this.WaitForGpuIdle();
         }
         var Index=this.MeshCount;
@@ -1277,12 +1281,14 @@ private void LoadShaderArtifact(string ShaderArtifactPath){
         this.CreateVertexBuffer(Index,Mesh.Positions,Mesh.Normals,Mesh.Tangents,Mesh.Uvs);
         this.CreateIndexBuffer(Index,Mesh.Indices);
         this.SetVirtualGeometryMesh(Index,Mesh.VirtualGeometry);
-        if(Mesh.Skin is{ }Skin){
+        if(Mesh.Instancing is not null){
+            this.AddInstancing(Index,Mesh);
+        } else if(Mesh.Skin is{ }Skin){
             // すべてのパスでスキニング済みコピーを描画する。頂点バッファには、スキニング元のレスト姿勢を保持する。
             this.VertexBufferViews[Index]=this.Skinning!.AddMesh(Index,this.VertexBuffers[Index],(uint)Mesh.Positions.Count,(uint)sizeof(Vertex),Skin.JointCount,Skin.JointIndices,Skin.Weights);
         }
         // M0110：スキニングメッシュは頂点が毎フレーム動くため、レスト姿勢の距離場では誤りになる。Unrealでもスキニングメッシュは対象外。
-        this.GlobalDistanceField!.SetMesh(Index,Mesh.Skin is null?Mesh.DistanceField:null);
+        this.GlobalDistanceField!.SetMesh(Index,Mesh.Skin is null&&Mesh.Instancing is null?Mesh.DistanceField:null);
         this.MeshCount=Index+1;
         return Index;
     }
@@ -1300,8 +1306,9 @@ private void LoadShaderArtifact(string ShaderArtifactPath){
             ||Mesh.Indices.Count==0){
             throw new ArgumentException("A mesh must have at least one vertex with matching Positions/Normals/Tangents/Uvs counts, and at least one index.",nameof(Mesh));
         }
-        if(Mesh.Skin is not null||Mesh.VirtualGeometry is not null||this.Skinning!.IsSkinned(MeshIndex)||this.MeshHasVirtualGeometry(MeshIndex)){
-            throw new InvalidOperationException("Skinned and virtual geometry meshes cannot be replaced.");
+        if(Mesh.Skin is not null||Mesh.VirtualGeometry is not null||Mesh.Instancing is not null
+            ||this.Skinning!.IsSkinned(MeshIndex)||this.MeshHasVirtualGeometry(MeshIndex)||this.Instancing!.IsInstanced(MeshIndex)){
+            throw new InvalidOperationException("Skinned, virtual geometry and instanced meshes cannot be replaced.");
         }
         var OldVertices=this.VertexBuffers[MeshIndex];
         var OldIndices=this.IndexBuffers[MeshIndex];
@@ -1312,6 +1319,26 @@ private void LoadShaderArtifact(string ShaderArtifactPath){
         this.Retire(OldVertices);
         this.Retire(OldIndices);
         this.GlobalDistanceField!.SetMesh(MeshIndex,null);
+    }
+
+    /// <summary>まとめて描くメッシュにする。索引を全員分に替え、頂点は GPU が書き出したものを描く。最初は 0 人。</summary>
+    private void AddInstancing(int Index,in StageMeshCreateInfo Mesh){
+        this.VertexBufferViews[Index]=this.Instancing!.AddMesh(Index,Mesh,this.VertexBuffers[Index],(uint)sizeof(Vertex));
+        // 作ったばかりの 1 人分の索引は、まだどのフレームも使っていない。写す予定は StaticBuffers が持つ。
+        _=this.IndexBuffers[Index]->Release();
+        this.IndexBuffers[Index]=null;
+        this.CreateIndexBuffer(Index,StageMeshInstancing.RepeatIndices(Mesh.Indices,Mesh.Positions.Count,Mesh.Instancing!.MaximumInstances));
+        this.IndexCounts[Index]=0;
+    }
+
+    /// <summary>まとめて描くメッシュの、次のフレームからの置き方。</summary>
+    public void SetMeshInstances(int MeshIndex,ReadOnlySpan<StageMeshInstance>Instances){
+        this.ThrowIfDisposed();
+        var (IndexCount,Minimum,Maximum)=this.Instancing!.SetInstances(MeshIndex,Instances);
+        this.IndexCounts[MeshIndex]=IndexCount;
+        this.MeshBoundsMinimums[MeshIndex]=Minimum;
+        this.MeshBoundsMaximums[MeshIndex]=Maximum;
+        this.MeshBoundsCentres[MeshIndex]=(Minimum+Maximum)*0.5f;
     }
 
     private void GrowMeshArrays(int Required){
@@ -1363,11 +1390,13 @@ private void LoadShaderArtifact(string ShaderArtifactPath){
             this.CreateVertexBuffer(I,Mesh.Positions,Mesh.Normals,Mesh.Tangents,Mesh.Uvs);
             this.CreateIndexBuffer(I,Mesh.Indices);
             this.SetVirtualGeometryMesh(I,Mesh.VirtualGeometry);
-            if(Mesh.Skin is{ }Skin){
+            if(Mesh.Instancing is not null){
+                this.AddInstancing(I,Mesh);
+            } else if(Mesh.Skin is{ }Skin){
                 // すべてのパスでスキニング済みコピーを描画する。頂点バッファには、スキニング元のレスト姿勢を保持する。
                 this.VertexBufferViews[I]=this.Skinning!.AddMesh(I,this.VertexBuffers[I],(uint)Mesh.Positions.Count,(uint)sizeof(Vertex),Skin.JointCount,Skin.JointIndices,Skin.Weights);
             }
-            this.GlobalDistanceField!.SetMesh(I,Mesh.Skin is null?Mesh.DistanceField:null);
+            this.GlobalDistanceField!.SetMesh(I,Mesh.Skin is null&&Mesh.Instancing is null?Mesh.DistanceField:null);
         }
     }
 
@@ -3348,6 +3377,9 @@ private void LoadShaderArtifact(string ShaderArtifactPath){
             this.Skinning.Record(this.CommandList,this.FrameIndex);
             this.CommandList->SetPipelineState(Recording.MainPipeline);
         }
+        if(this.Instancing!.Record(this.CommandList,this.FrameIndex)){
+            this.CommandList->SetPipelineState(Recording.MainPipeline);
+        }
     }
     private void RecordFramePreparation(){
         this.LumenActiveThisFrame=this.LumenWanted;
@@ -3644,6 +3676,8 @@ private void LoadShaderArtifact(string ShaderArtifactPath){
         this.AutoExposureStage=null;
         this.Skinning?.Dispose();
         this.Skinning=null;
+        this.Instancing?.Dispose();
+        this.Instancing=null;
         this.GlobalDistanceField?.Dispose();
         this.GlobalDistanceField=null;
         this.Lumen?.Dispose();

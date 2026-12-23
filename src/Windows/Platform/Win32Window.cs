@@ -78,7 +78,7 @@ public sealed unsafe class Win32Window:IDisposable {
 
         this.Hwnd=Hwnd;
         this.RegisterRawInput();
-        // ウィンドウはテキスト入力を持たないため、入力メソッドもない。IME（ひらがな入力モードの日本語IMEなど）が開いていると、処理したキーは
+        // 文字の入力（SetTextInput）を始めるまでは、入力メソッドを外しておく。IME（ひらがな入力モードの日本語IMEなど）が開いていると、処理したキーは
         // VK_PROCESSKEYに変わり、W／A／S／Dがゲームへ届かなくなる。
         _=NativeImmAssociateContextEx((nint)Hwnd.Value,0,0);
         this.RefreshClientSize();
@@ -131,6 +131,44 @@ public sealed unsafe class Win32Window:IDisposable {
     }
 
     public bool IsMouseCaptured=> this.MouseCaptured;
+
+    private const uint DefaultInputContext=0x0010;
+    private readonly System.Text.StringBuilder Text=new();
+    private bool TextInputEnabled;
+
+    /// <summary>
+    /// 文字の入力を受け付けるか。受け付ける間だけ変換（日本語IMEなど）をつなぎ、変換中の文字の窓をクライアント領域の指定の位置に出す。
+    /// 切ると変換を外し、変換中の文字と受け取っていない文字を捨てる。
+    /// </summary>
+    public void SetTextInput(bool Enabled,int X,int Y){
+        ObjectDisposedException.ThrowIf(this.Disposed,this);
+        if(this.TextInputEnabled!=Enabled){
+            this.TextInputEnabled=Enabled;
+            this.Text.Clear();
+            // スクリプトによる自動実行では、実際のキーボードを使わないので、変換もつながない。
+            _=NativeImmAssociateContextEx((nint)this.Hwnd.Value,0,Enabled&&!this.IgnoreDeviceInput?DefaultInputContext:0);
+        }
+        var Context=Enabled?NativeImmGetContext((nint)this.Hwnd.Value):0;
+        if(Context!=0){
+            const uint AtPoint=0x0002;
+            NativeCompositionForm Form=new(){ Style=AtPoint,Position=new POINT { x=X,y=Y } };
+            _=NativeImmSetCompositionWindow(Context,&Form);
+            _=NativeImmReleaseContext((nint)this.Hwnd.Value,Context);
+        }
+    }
+
+    /// <summary>前の呼び出しからこれまでに入力された文字を返して消す。</summary>
+    public string TakeText(){
+        var Result=this.Text.ToString();
+        this.Text.Clear();
+        return Result;
+    }
+
+    /// <summary>この文字列を入力した場合と同様に記録する（スクリプトによる自動実行入力）。文字の入力を受け付けていなければ無視する。</summary>
+    public void InjectText(string Value){
+        ObjectDisposedException.ThrowIf(this.Disposed,this);
+        if(this.TextInputEnabled){ this.Text.Append(Value); }
+    }
 
     /// <summary>このウィンドウがキー入力を受け取った場合と同様に、キーボードキーを記録する（スクリプトによる自動実行入力）。</summary>
     public void InjectKey(string Code,bool Pressed){
@@ -325,6 +363,12 @@ public sealed unsafe class Win32Window:IDisposable {
                     return Msg==WM_SYSKEYUP?DefWindowProcW(Hwnd,Msg,WParam,LParam):0;
                 }
 
+            case WM_CHAR:
+                if(this.TextInputEnabled&&!this.IgnoreDeviceInput){
+                    this.Text.Append((char)WParam.Value.ToUInt64());
+                }
+                return 0;
+
             case WM_KILLFOCUS:
                 // 別ウィンドウが入力フォーカスを持っている間、キー状態は確実に追跡できない。Alt+Tab中に押したキーが復帰後も「押しっぱなし」にならないよう、
                 // すべての状態をクリアする。
@@ -422,6 +466,16 @@ public sealed unsafe class Win32Window:IDisposable {
     [DllImport("imm32.dll",EntryPoint="ImmAssociateContextEx")]
     [return:MarshalAs(UnmanagedType.Bool)]
     private static extern bool NativeImmAssociateContextEx(nint Hwnd,nint Context,uint Flags);
+    [StructLayout(LayoutKind.Sequential)]
+    private struct NativeCompositionForm { public uint Style;public POINT Position;public RECT Area; }
+    [DllImport("imm32.dll",EntryPoint="ImmGetContext")]
+    private static extern nint NativeImmGetContext(nint Hwnd);
+    [DllImport("imm32.dll",EntryPoint="ImmReleaseContext")]
+    [return:MarshalAs(UnmanagedType.Bool)]
+    private static extern bool NativeImmReleaseContext(nint Hwnd,nint Context);
+    [DllImport("imm32.dll",EntryPoint="ImmSetCompositionWindow")]
+    [return:MarshalAs(UnmanagedType.Bool)]
+    private static extern bool NativeImmSetCompositionWindow(nint Context,NativeCompositionForm*Form);
 
     [UnmanagedCallersOnly]
     private static LRESULT WndProc(HWND Hwnd,uint Msg,WPARAM WParam,LPARAM LParam){

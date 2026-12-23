@@ -1,0 +1,54 @@
+{
+  "$schema": "../.cge/scene.schema.json",
+  "schemaVersion": 3,
+  "namespace": "InstancingProbe.Scenes",
+  "className": "ProbeLevel",
+  "startupOrder": 1,
+  "root": {
+    "id": "7f7a5f0e-6f0e-4a0b-8d0a-0b9f3b1f2a01",
+    "name": "Level",
+    "components": [
+      { "type": "CSharpGameEngine.Runtime.Lighting.SkyAtmosphere", "members": {} },
+      { "type": "CSharpGameEngine.Runtime.Lighting.SkyLight", "members": { "Intensity": 1 } }
+    ],
+    "children": [
+      {
+        "id": "7f7a5f0e-6f0e-4a0b-8d0a-0b9f3b1f2a02",
+        "name": "Floor",
+        "components": [
+          { "type": "CSharpGameEngine.Entities.Transform", "members": { "Position": { "R": 0, "U": -0.5, "F": 0 }, "Scale": { "R": 60, "U": 1, "F": 60 } } },
+          { "type": "CSharpGameEngine.Runtime.Windows.PrimitiveMesh", "members": { "Type": "Box" } }
+        ],
+        "children": []
+      },
+      {
+        "id": "7f7a5f0e-6f0e-4a0b-8d0a-0b9f3b1f2a03",
+        "name": "Sun",
+        "components": [
+          { "type": "CSharpGameEngine.Entities.Transform", "members": { "Rotation": { "EulerRuf": { "R": 0.13, "U": 0.12, "F": 0 } } } },
+          { "type": "CSharpGameEngine.Runtime.Lighting.DirectionalLight", "members": { "Color": { "R": 1, "G": 1, "B": 1 }, "Illuminance": { "Lux": 6 } } },
+          { "type": "CSharpGameEngine.Runtime.Lighting.LightShadow", "members": { "Priority": 100, "Bias": { "Meters": 0.005 } } }
+        ],
+        "children": []
+      },
+      {
+        "id": "7f7a5f0e-6f0e-4a0b-8d0a-0b9f3b1f2a04",
+        "name": "Camera",
+        "components": [
+          { "type": "CSharpGameEngine.Entities.Transform", "members": { "Position": { "R": 0, "U": 7, "F": -14 }, "Rotation": { "EulerRuf": { "R": 0.06, "U": 0, "F": 0 } } } },
+          { "type": "CSharpGameEngine.Runtime.Windows.Camera", "members": { "Active": true, "FarZ": 20000 } }
+        ],
+        "children": []
+      },
+      {
+        "id": "7f7a5f0e-6f0e-4a0b-8d0a-0b9f3b1f2a05",
+        "name": "Probe",
+        "components": [
+          { "type": "CSharpGameEngine.Entities.Transform", "members": { "Position": { "R": 1, "U": 0, "F": 2 } } },
+          { "type": "InstancingProbe.ProbeOrigin", "members": {} }
+        ],
+        "children": []
+      }
+    ]
+  }
+}

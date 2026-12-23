@@ -1,0 +1,14 @@
+<Project>
+  <!-- tests/ の下でも、ゲームとして ECS のコードを生成する。 -->
+  <PropertyGroup>
+    <CgeTestProject>false</CgeTestProject>
+  </PropertyGroup>
+  <Import Project="Sdk.props" Sdk="Microsoft.NET.Sdk" />
+  <!-- まとめて描く機能（InstancedMeshes）と文字の入力（TextInput）を確かめる小さなゲーム。tests/instancing_smoke.py が、窓を出さずに動かして絵を比べる。 -->
+  <Import Project="..\..\build\CSharpGameEngine.Game.props" />
+  <PropertyGroup>
+    <RootNamespace>InstancingProbe</RootNamespace>
+    <AssemblyName>InstancingProbe</AssemblyName>
+  </PropertyGroup>
+  <Import Project="Sdk.targets" Sdk="Microsoft.NET.Sdk" />
+</Project>

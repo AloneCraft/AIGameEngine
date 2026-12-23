@@ -20,6 +20,8 @@ public readonly struct StageMeshCreateInfo {
     /// 上の通常の頂点と三角形は、観察者の表示、距離場、仮想ジオメトリの版の無い描画で使う。
     /// </summary>
     public Pipeline.StageVirtualGeometryCreateInfo?VirtualGeometry { get; init;}
+    /// <summary>同じメッシュを大勢まとめて描く設定。あれば、<c>SetMeshInstances</c> で渡した数だけ描く。距離場と仮想ジオメトリは使わない。</summary>
+    public StageInstancingCreateInfo?Instancing { get; init;}
 }
 /// <summary><see cref="JointCount"/> 個の行列パレットを参照する、頂点ごとの関節インデックスと重み（8組）。</summary>
 public sealed class StageSkinCreateInfo {

@@ -53,6 +53,8 @@ public interface IStageRenderBackend:IDisposable {
     void SetVirtualShadowAnchor(VirtualShadowAnchor Anchor);
     void SetObjectTransform(int ObjectIndex,Matrix4x4 World);
     void SetSkinPalette(int MeshIndex,ReadOnlySpan<Matrix4x4>Palette);
+    /// <summary>まとめて描くメッシュの置き方。変更するまで値を保持する。</summary>
+    void SetMeshInstances(int MeshIndex,ReadOnlySpan<StageMeshInstance>Instances);
     void SetPresentationMode(RenderPresentationMode Mode);
     void SetObjectVisibility(int ObjectIndex,bool VisibleInView,bool CastsShadow);
     void SetObjectEmissiveScale(int ObjectIndex,float Scale);
