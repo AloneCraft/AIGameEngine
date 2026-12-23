@@ -15,7 +15,7 @@ internal static class FontBaking {
     internal const int DefaultSize=64;
     internal const int DefaultSpread=8;
     internal const int DefaultSupersample=4;
-    internal const int AtlasWidth=1024;
+    internal const int DefaultAtlasWidth=1024;
     private const int PackingGap=1;
 
     /// <summary>指定がない場合にベイクする文字：印字可能な ASCII、Latin-1、および一般的な組版用句読点。</summary>
@@ -27,7 +27,7 @@ internal static class FontBaking {
         return CodePoints;
     }
 
-    internal static FontAtlas Bake(string FontPath,IReadOnlyList<int>CodePoints,int Size,int Spread,int Supersample){
+    internal static FontAtlas Bake(string FontPath,IReadOnlyList<int>CodePoints,int Size,int Spread,int Supersample,int AtlasWidth=DefaultAtlasWidth){
         if(Size<8){ throw new ArgumentOutOfRangeException(nameof(Size)); }
         using PrivateFontCollection Collection=new();
         Collection.AddFontFile(Path.GetFullPath(FontPath));
