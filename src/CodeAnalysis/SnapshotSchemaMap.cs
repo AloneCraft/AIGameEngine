@@ -61,8 +61,10 @@ internal readonly struct SnapshotSchemaMap(Dictionary<string,string>Expressions,
                 if(Shape.TypeId.Contains(Marker)||Shape.Shape.Contains(Marker)){
                     ProfileExpressions[Name]=Descriptor(ProfileExpressionPart(Shape.TypeId),ProfileExpressionPart(Shape.Shape));
                 }
-                if(!Shape.Transient){
-                    if(SnapshotGraphCodecBuilder.BuildPortable(Type,ProfileVector) is {}Graph){ Writers[Name]=Graph.Writer;Readers[Name]=Graph.Reader; }
+                if(SnapshotGraphCodecBuilder.BuildPortable(Type,ProfileVector) is {}Graph){
+                    // 保存しない部品も実行中の状態なので、要約値のために書き出しだけは作る。
+                    Writers[Name]=Graph.Writer;
+                    if(!Shape.Transient){ Readers[Name]=Graph.Reader; }
                 }
             }catch(NotSupportedException){
                 // 出力対象のComponentに限り、Emitterがビルド診断にする。

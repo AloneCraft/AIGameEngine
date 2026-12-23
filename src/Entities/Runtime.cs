@@ -103,6 +103,7 @@ internal struct EntityLocation(Entity Entity,Archetype Archetype,int Index) {
 internal sealed class WorldRuntimeState {
     internal int AliveEntityCount;
     internal uint ChangeVersion;
+    internal SimulationMeasurement?Measurement;
 }
 
 /// <summary>1つのECS Worldのストレージ位置を所有し、State値をコピーしても可変Worldの状態が分岐しないようにする。</summary>
@@ -244,13 +245,47 @@ public partial struct World {
     /// <summary>O(1)で読み取り専用の診断スナップショットを返す。</summary>
     public WorldStatistics GetStatistics()=>new(this.RuntimeState.AliveEntityCount,this.EntityArchetypeIndices.Count,this.Commands.Destroys,this.Commands.SceneUnloads,this.Commands.CellUnloads);
 
-    /// <summary>後続の生成済み変更クエリで使うため、完了したコンポーネント書き込み境界を記録する。</summary>
-    public ChangeVersion CaptureChangeVersion()=>new(this.RuntimeState.ChangeVersion);
+    /// <summary>シミュレーションの測定。入れると、生成されたループが時間と要約値を記録する。通常は null。</summary>
+    public SimulationMeasurement?Measurement{ readonly get=>this.RuntimeState.Measurement; set=>this.RuntimeState.Measurement=value; }
 
+    /// <summary>
+    /// 後続の生成済み変更クエリで使うため、完了したコンポーネント書き込み境界を記録する。
+    /// システムの実行中には呼べない。書き込みの番号はシステムの実行ごとに 1 つなので、途中の番号を基準にすると、同じシステムのその後の書き込みを見落とす。
+    /// </summary>
+    public ChangeVersion CaptureChangeVersion(){
+        if(this.Commands.IsSystemExecuting){
+            throw new InvalidOperationException("CaptureChangeVersion is forbidden during system execution: later writes of the running system share its change version and would be missed. Capture it between ticks or frames.");
+        }
+        return this.LatestChangeVersion;
+    }
+
+    internal ChangeVersion LatestChangeVersion=>new(this.RuntimeState.ChangeVersion);
+
+    /// <summary>新しい番号を割り当てる。生成されたループは、システムを動かす前に実行順で 1 つずつ取る。システムの外からの書き込みは、そのつど取る。</summary>
     internal ChangeVersion AdvanceChangeVersion(){
         this.RuntimeState.ChangeVersion=unchecked(this.RuntimeState.ChangeVersion+1);
         if(this.RuntimeState.ChangeVersion==0){ this.RuntimeState.ChangeVersion=1; }
         return new ChangeVersion(this.RuntimeState.ChangeVersion);
+    }
+
+    /// <summary>位置表と空き番号を要約値に足す。空き番号の順番は、次に作る Entity の番号を決めるので含める。</summary>
+    internal void AddEntityLocations(StateHasher Hasher){
+        Hasher.Add(this.EntityArchetypeIndices.Count);
+        for(var Index=0;Index<this.EntityArchetypeIndices.Count;Index++){
+            ref var Row=ref this.EntityArchetypeIndices.GetRefUnchecked(Index);
+            Hasher.Add(Row.Entity.Index);
+            Hasher.Add((ulong)Row.Entity.Generation);
+            Hasher.Add((int)Row.Archetype);
+            Hasher.Add(Row.Index);
+            Hasher.Add(Row.SceneSlot);
+            Hasher.Add(Row.Reserved);
+            Hasher.Add(Row.Cell.IsValid);
+            if(Row.Cell.IsValid){ Hasher.Add(Row.Cell.ToString()); }
+            Hasher.Add(Row.Persistent.IsValid);
+            if(Row.Persistent.IsValid){ Hasher.Add(Row.Persistent.ToString()); }
+        }
+        Hasher.Add(this.FreeEntityIndices.Count);
+        for(var Index=0;Index<this.FreeEntityIndices.Count;Index++){ Hasher.Add(this.FreeEntityIndices.GetRefUnchecked(Index)); }
     }
 
     internal uint GetSnapshotRevision(Entity Entity)=>this.IsAlive(Entity)
@@ -536,10 +571,52 @@ public partial struct World {
     }
 }
 
+/// <summary>SoA列を分ける単位。すべての列で同じ。</summary>
+internal static class ChunkLayout {
+    internal const int Shift=12;
+    internal const int Size=1<<Shift;
+}
+
+/// <summary>
+/// 変更番号の列。行ごとの番号に加えて、チャンクごとに「最後に変わった番号」を持つ。
+/// システムの間で取った番号と比べると、チャンクの番号が新しくなければ、中の行もすべて新しくない。そのため行を見ずに飛ばせる。
+/// システムの実行中に <c>SetComponentEnabled</c> などを呼ぶと、行の番号がチャンクの番号より新しくなることはある。どちらもそのシステムより前の境界より新しいので、結果は変わらない。
+/// </summary>
+internal sealed class ChangeVersionColumn {
+    private readonly ChunkList<ChangeVersion>Rows=new();
+    private ChangeVersion[]Chunks=[];
+
+    internal void EnsureCapacity(int RequiredCount){
+        this.Rows.EnsureCapacity(RequiredCount);
+        var Required=(RequiredCount+ChunkLayout.Size-1)>>ChunkLayout.Shift;
+        if(Required>this.Chunks.Length){ Array.Resize(ref this.Chunks,Math.Max(Required,this.Chunks.Length*2)); }
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal ChangeVersion GetUnchecked(int Index)=>this.Rows.GetRefUnchecked(Index);
+
+    /// <summary>行を書き換えたことを記録する。</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal void MarkUnchecked(int Index,ChangeVersion Version){
+        this.Rows.GetRefUnchecked(Index)=Version;
+        this.Chunks[Index>>ChunkLayout.Shift]=Version;
+    }
+
+    /// <summary>削除で空いた行へ別の行を移す。移った行の方が新しければ、移った先のチャンクの番号も進める。新しさは <paramref name="Latest"/> からの古さで比べるので、番号が一巡しても取り違えない。</summary>
+    internal void MoveUnchecked(int From,int To,ChangeVersion Latest){
+        var Version=this.Rows.GetRefUnchecked(From);
+        this.Rows.GetRefUnchecked(To)=Version;
+        ref var Chunk=ref this.Chunks[To>>ChunkLayout.Shift];
+        if(unchecked(Latest.Value-Version.Value)<unchecked(Latest.Value-Chunk.Value)){ Chunk=Version; }
+    }
+
+    internal bool IsChunkNewerThan(int Chunk,ChangeVersion Since)=>this.Chunks[Chunk].IsNewerThan(Since);
+}
+
 /// <summary>SoA列の物理ストレージ。論理長は所有者が管理する。</summary>
 public sealed class ChunkList<T>{
-    private const int ChunkShift=12;
-    private const int ChunkSize=1<<ChunkShift;
+    private const int ChunkShift=ChunkLayout.Shift;
+    private const int ChunkSize=ChunkLayout.Size;
     private const int ChunkMask=ChunkSize-1;
 
     private T[][]Chunks=[];

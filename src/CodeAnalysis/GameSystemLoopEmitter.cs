@@ -84,6 +84,7 @@ internal static class GameSystemLoopEmitter {
         Lines.Add("        State.World.PlaybackStructuralChanges(ref State);");
         Lines.Add($"        RunPhase(global::CSharpGameEngine.Entities.SystemPhase.PostPhysics, ref State, ref Systems{BuildContextArgumentSuffix(Contexts)}, EditorOnly, RealtimeOnly);");
         Lines.Add("        State.World.PlaybackStructuralChanges(ref State);");
+        Lines.Add("        if (State.World.Measurement is { } Measurement) Measurement.EndTick(State.FixedTick, Measurement.HashesTicks ? State.World.ComputeStateHash() : null);");
         Lines.Add("        if (State.Enabled) State.SetSimulationTiming(checked(State.FixedTick + 1UL), State.FixedTickRate, global::CSharpGameEngine.Entities.SystemPhase.FixedSimulation);");
         Lines.Add("    }");
         Lines.Add($"    internal static void RunBakeTick(ref global::CSharpGameEngine.Entities.State State, ref GeneratedSystemSet Systems{BuildContextParameterSuffix(Contexts)}) {{");
@@ -143,11 +144,14 @@ internal static class GameSystemLoopEmitter {
         Lines.Add("#endif");
         Lines.Add("        State.SetSimulationTiming(State.FixedTick, State.FixedTickRate, Phase);");
         Lines.Add("        State.World.BeginSystemExecution();");
+        Lines.Add("        var Measurement = State.World.Measurement;");
         Lines.Add("        try {");
         foreach(SystemBinding Binding in Systems){
             bool IsEditor=Binding.System.ExecuteInEditor;
             bool IsRealtime=Binding.System.RealtimeInEditor;
             Lines.Add($"        if (Phase == (global::CSharpGameEngine.Entities.SystemPhase){Binding.System.Phase} && (!EditorOnly || {Bool(IsEditor)}) && (!RealtimeOnly || {Bool(IsRealtime)})) {{");
+            Lines.Add($"            Measurement?.Begin(Phase, {SymbolDisplay.FormatLiteral(Binding.TypeReference.Replace("global::",string.Empty),quote:true)});");
+            if(WritesComponents(Binding,GameSystemMethodRole.Dispatch)){ Lines.Add("            var Version = State.World.AdvanceChangeVersion();"); }
             var ProfilePhysics=Binding.System.Phase==PhysicsSimulationPhase;
             if(ProfilePhysics){
                 Lines.Add("#if CGE_PLATFORM_ANDROID");
@@ -166,6 +170,7 @@ internal static class GameSystemLoopEmitter {
             Lines.Add("        }");
         }
         Lines.Add("        } finally {");
+        Lines.Add("            Measurement?.End();");
         Lines.Add("            State.World.EndSystemExecution();");
         Lines.Add("#if CGE_PLATFORM_ANDROID");
         Lines.Add("            if (AndroidPhaseStarted != 0) global::CSharpGameEngine.Runtime.Android.AndroidFrameReport.RecordPhase(Phase, AndroidPhaseStarted);");
@@ -237,6 +242,8 @@ internal static class GameSystemLoopEmitter {
         Lines.Add("    }");
         Lines.Add($"    internal static void RunUntilStopped(ref global::CSharpGameEngine.Entities.State State, ref GeneratedSystemSet Systems, ref global::CSharpGameEngine.Runtime.Simulation.FixedTickScheduler Scheduler{BuildContextParameterSuffix(Contexts)}) {{");
         Lines.Add("        var PreviousCounter = global::System.Diagnostics.Stopwatch.GetTimestamp();");
+        Lines.Add("        State.World.Measurement ??= global::CSharpGameEngine.Entities.SimulationMeasurement.FromEnvironment();");
+        Lines.Add("        try {");
         if(HasEngineHost){Lines.Add("        var StudioPlayback = global::CSharpGameEngine.Entities.StudioPlayback.Open();");}
         Lines.Add("            while (State.Enabled) {");
         Lines.Add("                var CurrentCounter = global::System.Diagnostics.Stopwatch.GetTimestamp();");
@@ -252,6 +259,9 @@ internal static class GameSystemLoopEmitter {
             Lines.Add($"                RunFrame(ref State, ref Systems, ref Scheduler, ElapsedCounter, global::System.Diagnostics.Stopwatch.Frequency{BuildContextArgumentSuffix(Contexts)});");
         }
         Lines.Add("            }");
+        Lines.Add("        } finally {");
+        Lines.Add("            State.World.Measurement?.Write(global::CSharpGameEngine.Entities.World.StateHashExcludedComponents);");
+        Lines.Add("        }");
         Lines.Add("    }");
         Lines.Add("}");
         Context.AddSource(HintName,SourceText.From(string.Join("\n",Lines),Encoding.UTF8));
@@ -301,9 +311,6 @@ internal static class GameSystemLoopEmitter {
                 Lines.Add("                if (!State.Enabled) return;");
                 Lines.Add($"                if (!State.World.{Archetype.Name}.IsEntityEnabledUnchecked(Index) || !State.World.{Archetype.Name}.AreComponentsEnabledUnchecked(Index, {ComponentMask.Literals(MethodMask)})) continue;");
                 Lines.AddRange(BuildRelationResolution(Method,Archetype,"                ",FieldNameByComponentFqn));
-                if(Method.Components.Any(static Component=>!Component.IsReadOnly)){
-                    Lines.Add("                var Version = State.World.AdvanceChangeVersion();");
-                }
                 foreach(GameSystemComponentParameterModel Component in Method.Components.Where(static Component=>!Component.IsReadOnly)){
                     Lines.Add($"                State.World.{Archetype.Name}.Mark{FieldNameByComponentFqn[Component.TypeFullyQualifiedName]}ChangedUnchecked(Index, Version);");
                 }
@@ -323,6 +330,8 @@ internal static class GameSystemLoopEmitter {
         Dictionary<string,string> ContextNameByFqn,LoopPlan Plan){
         List<string> Lines=[];
         foreach(SystemBinding Binding in Systems){
+            var Writes=WritesComponents(Binding,GameSystemMethodRole.Shutdown);
+            if(Writes){ Lines.AddRange(["        {","        var Version = State.World.AdvanceChangeVersion();"]); }
             foreach(GameSystemMethodModel Method in Binding.System.Methods.Reverse()){
                 if(Method.Role!=GameSystemMethodRole.Shutdown){ continue; }
                 if(Binding.System.IsWorldSystem&&Method.Components.Length==0){
@@ -336,9 +345,6 @@ internal static class GameSystemLoopEmitter {
                     Lines.Add($"        for (var Index = State.World.{Archetype.Name}.Count - 1; Index >= 0; Index--) {{");
                     Lines.Add($"            if (!State.World.{Archetype.Name}.IsEntityEnabledUnchecked(Index) || !State.World.{Archetype.Name}.AreComponentsEnabledUnchecked(Index, {ComponentMask.Literals(MethodMask)})) continue;");
                     Lines.AddRange(BuildRelationResolution(Method,Archetype,"            ",FieldNameByComponentFqn));
-                    if(Method.Components.Any(static Component=>!Component.IsReadOnly)){
-                        Lines.Add("            var Version = State.World.AdvanceChangeVersion();");
-                    }
                     foreach(GameSystemComponentParameterModel Component in Method.Components.Where(static Component=>!Component.IsReadOnly)){
                         Lines.Add($"            State.World.{Archetype.Name}.Mark{FieldNameByComponentFqn[Component.TypeFullyQualifiedName]}ChangedUnchecked(Index, Version);");
                     }
@@ -346,9 +352,17 @@ internal static class GameSystemLoopEmitter {
                     Lines.Add("        }");
                 }
             }
+            if(Writes){ Lines.Add("        }"); }
         }
         return Lines;
     }
+
+    /// <summary>
+    /// 変更番号が要るシステムか。番号はシステムの実行 1 回につき 1 つで、動かす前に実行順で取る。
+    /// 行ごとに World 全体の番号を進めると、並列に動かしたときに取り合いになり、番号が終わった順で変わる。
+    /// </summary>
+    private static bool WritesComponents(SystemBinding Binding,GameSystemMethodRole Role)=>
+        Binding.System.Methods.Any(Method=>Method.Role==Role&&Method.Components.Any(static Component=>!Component.IsReadOnly));
 
     private static string BuildCallArguments(GameSystemMethodModel Method,GameSystemArchetypeInfo? Archetype,
         Dictionary<string,string> ContextNameByFqn,Dictionary<string,string> FieldNameByComponentFqn,LoopPlan Plan){

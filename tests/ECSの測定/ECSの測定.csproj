@@ -1,0 +1,37 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+    <!-- 測定が目的なので、構成を指定しなくても最適化する。 -->
+    <Configuration Condition="'$(Configuration)' == ''">Release</Configuration>
+    <Optimize>true</Optimize>
+    <!-- 動いている間にコードが作り直されると、比べる 2 回の条件がそろわない。 -->
+    <TieredPGO>false</TieredPGO>
+    <TieredCompilation>false</TieredCompilation>
+    <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Using Include="CSharpGameEngine.Numerics" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- 生成されたループを、ゲームと同じようにこのプロジェクトの中で作る（ECSのテスト と同じ取り込み方）。 -->
+    <Compile Include="..\..\src\Entities\*.cs" Exclude="..\..\src\Entities\FixedTransform.cs;..\..\src\Entities\SpatialPartitioning.cs;..\..\src\Entities\SpatialWorld.cs;..\..\src\Entities\SpatialDebug.cs" Link="Entities\%(Filename)%(Extension)" />
+    <ProjectReference Include="..\..\src\Contracts\Contracts.csproj" />
+    <ProjectReference Include="..\..\src\Engine\Engine.csproj" />
+    <ProjectReference Include="..\..\src\Numerics\Numerics.csproj" />
+    <ProjectReference Include="..\..\src\CodeAnalysis\CodeAnalysis.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
+  </ItemGroup>
+  <PropertyGroup>
+    <!-- 実行時の部品のうち Simulation だけを使う。 -->
+    <CgeRuntimeSimulationOnly>true</CgeRuntimeSimulationOnly>
+  </PropertyGroup>
+  <Import Project="..\..\src\Runtime\Runtime.projitems" Label="Shared" />
+
+  <Import Project="../../build/CSharpGameEngine.NumericProfile.Aliases.props" />
+</Project>

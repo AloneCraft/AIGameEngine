@@ -64,7 +64,7 @@ internal static class GameSystemTypesEmitter {
 
         foreach((var TypeFqn,var FieldName)in Components){
             Lines.Add($"    private readonly ChunkList<{TypeFqn}> {ToColumnName(FieldName)} = new();");
-            Lines.Add($"    private readonly ChunkList<ChangeVersion> {ToVersionColumnName(FieldName)} = new();");
+            Lines.Add($"    private readonly ChangeVersionColumn {ToVersionColumnName(FieldName)} = new();");
         }
 
         Lines.Add("    public int Count { get; private set; }");
@@ -93,13 +93,13 @@ internal static class GameSystemTypesEmitter {
         for(var Word=0;Word<Words.Length;Word++){ Lines.Add($"        this.ComponentEnabled{Words[Word]}.GetRefUnchecked(Index) = {ComponentMask.Literal(Archetype.Mask[Word])};"); }
         foreach((var _,var FieldName)in Components){
             Lines.Add($"        this.{ToColumnName(FieldName)}.GetRefUnchecked(Index) = {FieldName};");
-            Lines.Add($"        this.{ToVersionColumnName(FieldName)}.GetRefUnchecked(Index) = Version;");
+            Lines.Add($"        this.{ToVersionColumnName(FieldName)}.MarkUnchecked(Index, Version);");
         }
 
         Lines.Add("        this.Count = Index + 1;");
         Lines.Add("    }");
         Lines.Add("    [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]");
-        Lines.Add("    internal bool RemoveAtSwapBack(int Index, out Entity MovedEntity) {");
+        Lines.Add("    internal bool RemoveAtSwapBack(int Index, ChangeVersion Latest, out Entity MovedEntity) {");
         Lines.Add("        this.AssertIndex(Index);");
         Lines.Add("        int Last = this.Count - 1;");
         Lines.Add("        if (Index != Last) {");
@@ -111,7 +111,7 @@ internal static class GameSystemTypesEmitter {
             var Column=ToColumnName(FieldName);
             Lines.Add($"            this.{Column}.GetRefUnchecked(Index) = this.{Column}.GetRefUnchecked(Last);");
             var VersionColumn=ToVersionColumnName(FieldName);
-            Lines.Add($"            this.{VersionColumn}.GetRefUnchecked(Index) = this.{VersionColumn}.GetRefUnchecked(Last);");
+            Lines.Add($"            this.{VersionColumn}.MoveUnchecked(Last, Index, Latest);");
         }
         Lines.Add("            this.ClearLast(Last);");
         Lines.Add("            this.Count = Last;");
@@ -126,7 +126,7 @@ internal static class GameSystemTypesEmitter {
         Lines.Add("        this.AssertIndex(Index);");
         foreach((var _,var FieldName)in Components){
             Lines.Add($"        this.{ToColumnName(FieldName)}.GetRefUnchecked(Index) = {FieldName};");
-            Lines.Add($"        this.{ToVersionColumnName(FieldName)}.GetRefUnchecked(Index) = Version;");
+            Lines.Add($"        this.{ToVersionColumnName(FieldName)}.MarkUnchecked(Index, Version);");
         }
         Lines.Add("    }");
         Lines.Add("    [global::System.Diagnostics.Conditional(\"DEBUG\")]");
@@ -139,7 +139,6 @@ internal static class GameSystemTypesEmitter {
         foreach(var Word in Words){ Lines.Add($"        this.ComponentEnabled{Word}.ClearAtUnchecked(Index);"); }
         foreach((var _,var FieldName)in Components){
             Lines.Add($"        this.{ToColumnName(FieldName)}.ClearAtUnchecked(Index);");
-            Lines.Add($"        this.{ToVersionColumnName(FieldName)}.ClearAtUnchecked(Index);");
         }
         Lines.Add("    }");
         Lines.Add("    public ref Entity GetEntityRefUnchecked(int Index) {");
@@ -193,22 +192,27 @@ internal static class GameSystemTypesEmitter {
             Lines.Add("        this.AssertIndex(Index);");
             Lines.Add($"        if (Enabled) this.ComponentEnabled{Word}.GetRefUnchecked(Index) |= 1UL << {Bit};");
             Lines.Add($"        else this.ComponentEnabled{Word}.GetRefUnchecked(Index) &= ~(1UL << {Bit});");
-            Lines.Add($"        this.{ToVersionColumnName(FieldName)}.GetRefUnchecked(Index) = Version;");
+            Lines.Add($"        this.{ToVersionColumnName(FieldName)}.MarkUnchecked(Index, Version);");
             Lines.Add("    }");
             Lines.Add($"    internal ChangeVersion Get{FieldName}ChangeVersionUnchecked(int Index) {{");
             Lines.Add("        this.AssertIndex(Index);");
-            Lines.Add($"        return this.{ToVersionColumnName(FieldName)}.GetRefUnchecked(Index);");
+            Lines.Add($"        return this.{ToVersionColumnName(FieldName)}.GetUnchecked(Index);");
             Lines.Add("    }");
             Lines.Add($"    internal void Mark{FieldName}ChangedUnchecked(int Index, ChangeVersion Version) {{");
             Lines.Add("        this.AssertIndex(Index);");
-            Lines.Add($"        this.{ToVersionColumnName(FieldName)}.GetRefUnchecked(Index) = Version;");
+            Lines.Add($"        this.{ToVersionColumnName(FieldName)}.MarkUnchecked(Index, Version);");
             Lines.Add("    }");
             Lines.Add($"    internal int Collect{FieldName}Changed(ChangeVersion Since, global::System.Span<Entity> Destination) {{");
             Lines.Add("        var Written = 0;");
-            Lines.Add("        for (var Index = 0; Index < this.Count && Written < Destination.Length; Index++) {");
-            Lines.Add($"            if (!this.IsEntityEnabledUnchecked(Index) || !this.Is{FieldName}EnabledUnchecked(Index)) continue;");
-            Lines.Add($"            if (!this.{ToVersionColumnName(FieldName)}.GetRefUnchecked(Index).IsNewerThan(Since)) continue;");
-            Lines.Add("            Destination[Written++] = this.Entities.GetRefUnchecked(Index);");
+            Lines.Add("        for (int Chunk = 0, Start = 0; Start < this.Count; Chunk++, Start += ChunkLayout.Size) {");
+            Lines.Add($"            if (!this.{ToVersionColumnName(FieldName)}.IsChunkNewerThan(Chunk, Since)) continue;");
+            Lines.Add("            var End = global::System.Math.Min(this.Count, Start + ChunkLayout.Size);");
+            Lines.Add("            for (var Index = Start; Index < End; Index++) {");
+            Lines.Add("                if (Written >= Destination.Length) return Written;");
+            Lines.Add($"                if (!this.IsEntityEnabledUnchecked(Index) || !this.Is{FieldName}EnabledUnchecked(Index)) continue;");
+            Lines.Add($"                if (!this.{ToVersionColumnName(FieldName)}.GetUnchecked(Index).IsNewerThan(Since)) continue;");
+            Lines.Add("                Destination[Written++] = this.Entities.GetRefUnchecked(Index);");
+            Lines.Add("            }");
             Lines.Add("        }");
             Lines.Add("        return Written;");
             Lines.Add("    }");

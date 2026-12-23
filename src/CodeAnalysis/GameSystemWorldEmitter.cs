@@ -286,7 +286,7 @@ internal static class GameSystemWorldEmitter {
 
         foreach(GameSystemArchetypeInfo Archetype in Registry.Archetypes){
             Lines.Add($"            case Archetype.{Archetype.Name}: {{");
-            Lines.Add($"                if (this.{Archetype.Name}.RemoveAtSwapBack(Index, out Entity MovedEntity)) {{");
+            Lines.Add($"                if (this.{Archetype.Name}.RemoveAtSwapBack(Index, this.LatestChangeVersion, out Entity MovedEntity)) {{");
             Lines.Add("                    this.EntityArchetypeIndices.GetRefUnchecked(MovedEntity.Id).Index = Index;");
             Lines.Add("                }");
             Lines.Add("                break;");
@@ -331,7 +331,7 @@ internal static class GameSystemWorldEmitter {
     /// <c>ApplyMove*</c>の世代付きliveness検証で安全に棄却される。
     /// </summary>
     private static List<string>BuildPlaybackMoveArchetypes(GameSystemRegistry Registry){
-        List<string>Lines=["    public void PlaybackStructuralChanges(ref State State) {","        for (int Index = 0; Index < this.Commands.Count; Index++) {","            ref var StructuralCommand = ref this.Commands.GetRefUnchecked(Index);","            if (StructuralCommand.Kind != EntityCommandKind.Move && StructuralCommand.Kind != EntityCommandKind.Create) {","                this.PlaybackNonMoveStructuralCommand(in StructuralCommand);","                continue;","            }","            ref var Command = ref this.MoveCommands.GetRefUnchecked(StructuralCommand.MoveIndex);","            switch (Command.Destination) {"];
+        List<string>Lines=["    public void PlaybackStructuralChanges(ref State State) {","        this.Measurement?.Begin(State.Phase, SimulationMeasurement.StructuralChanges);","        for (int Index = 0; Index < this.Commands.Count; Index++) {","            ref var StructuralCommand = ref this.Commands.GetRefUnchecked(Index);","            if (StructuralCommand.Kind != EntityCommandKind.Move && StructuralCommand.Kind != EntityCommandKind.Create) {","                this.PlaybackNonMoveStructuralCommand(in StructuralCommand);","                continue;","            }","            ref var Command = ref this.MoveCommands.GetRefUnchecked(StructuralCommand.MoveIndex);","            switch (Command.Destination) {"];
 
         foreach(GameSystemArchetypeInfo Archetype in Registry.Archetypes){
             Lines.Add($"                case Archetype.{Archetype.Name}:");
@@ -348,6 +348,7 @@ internal static class GameSystemWorldEmitter {
             Lines.Add($"        this.{Archetype.MoveCommandsFieldName}.Clear();");
         }
         Lines.Add("        this.Commands.CompletePlayback();");
+        Lines.Add("        this.Measurement?.End();");
         Lines.Add("    }");
         return Lines;
     }

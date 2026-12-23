@@ -58,6 +58,7 @@ internal static class GameSystemSnapshotEmitter {
         }
         Lines.AddRange(BuildReadDocument(Registry,Schemas,HasProfiles));
         Lines.AddRange(BuildCapture(Registry,Schemas));
+        Lines.AddRange(BuildStateHash(Registry,Schemas));
         Lines.AddRange(BuildRestore(Registry));
         Lines.AddRange(BuildValidate(Registry,Schemas));
         Lines.AddRange(BuildApply(Registry,Schemas));
@@ -174,6 +175,38 @@ internal static class GameSystemSnapshotEmitter {
         Lines.Add("            Result.Add(new(Location.Cell, Location.Persistent, ArchetypeKey, EntityEnabled, Components));");
         Lines.Add("        }");
         Lines.Add("        Entities = Result.ToArray();");
+        Lines.Add("    }");
+        return Lines;
+    }
+
+    /// <summary>
+    /// 測定用の要約値。保存と違い、セルに属さない Entity も含む全行を、行の順番ごと足す。変更番号は状態ではなく調べるための目印なので、足さない。
+    /// 保存しない部品（親への参照など）も実行中の状態なので足す。書き出し方を生成できない部品（クラスへの参照を持つものなど）は値を足さず、名前を <c>StateHashExcludedComponents</c> に出す。
+    /// </summary>
+    private static List<string>BuildStateHash(GameSystemRegistry Registry,SnapshotSchemaMap Schemas){
+        bool Excluded(GameSystemComponentInfo Component)=>Schemas.Writer(Component.TypeFullyQualifiedName) is null||Schemas.Issue(Component.TypeFullyQualifiedName) is not null;
+        List<string>Lines=[
+            "    /// <summary>要約値に値を含めない部品。</summary>",
+            $"    public static global::System.Collections.Generic.IReadOnlyList<string> StateHashExcludedComponents {{ get; }} = [{string.Join(", ",Registry.ComponentsByIndex.Where(Excluded).Select(Component=>Microsoft.CodeAnalysis.CSharp.SymbolDisplay.FormatLiteral(Schemas.TypeId(Component.TypeFullyQualifiedName),true)))}];",
+            "    public string ComputeStateHash() {",
+            "        if (this.Commands.Count != 0 || this.Commands.IsSystemExecuting) throw new global::System.InvalidOperationException(\"A state hash requires a completed structural barrier.\");",
+            "        using var Hasher = new StateHasher();",
+            "        this.AddEntityLocations(Hasher);",
+        ];
+        foreach(var Archetype in Registry.Archetypes){
+            Lines.Add($"        Hasher.Add(Snapshot{Archetype.Name}.Key);");
+            Lines.Add($"        Hasher.Add(this.{Archetype.Name}.Count);");
+            Lines.Add($"        for (var Index = 0; Index < this.{Archetype.Name}.Count; Index++) {{");
+            Lines.Add($"            Hasher.Add(this.{Archetype.Name}.GetEntityRefUnchecked(Index).Index);");
+            Lines.Add($"            Hasher.Add(this.{Archetype.Name}.IsEntityEnabledUnchecked(Index));");
+            for(var Word=0;Word<Registry.MaskWordCount;Word++){ Lines.Add($"            Hasher.Add(this.{Archetype.Name}.GetComponentEnabled{ComponentMask.WordName(Word)}Unchecked(Index));"); }
+            foreach(var Component in SortedComponents(Archetype,Registry,Schemas)){
+                if(Excluded(Component)){ continue; }
+                Lines.Add($"            Hasher.Add(SerializeSnapshotComponent{Component.Index}(in this.{Archetype.Name}.Get{Component.FieldName}RefUnchecked(Index)));");
+            }
+            Lines.Add("        }");
+        }
+        Lines.Add("        return Hasher.Finish();");
         Lines.Add("    }");
         return Lines;
     }

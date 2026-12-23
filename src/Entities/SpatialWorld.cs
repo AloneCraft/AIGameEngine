@@ -34,6 +34,7 @@ public partial struct World {
     public bool TryGetGlobalSpatialFailure(Entity Entity,out SpatialSyncFailure Failure)=>this.SpatialState.Failures.TryGetValue(Entity,out Failure);
     /// <summary>現在のWorldスナップショットを直ちに再構築する。呼び出しは単一スレッドで行うこと。</summary>
     public void RefreshGlobalSpatialIndex(){
+        this.Measurement?.Begin(SystemPhase.PostPhysics,SimulationMeasurement.SpatialIndex);
         this.SpatialState.Seen.Clear();
         this.SpatialState.Resolver.BeginFrame();
         this.SpatialState.Report=default;
@@ -49,6 +50,7 @@ public partial struct World {
             this.SpatialState.Failures.Remove(Entity);
         }
         SpatialDebugHub.Publish(this.SpatialState.DebugWorldId,this.SpatialState.Index);
+        this.Measurement?.End();
     }
     public void CompactGlobalSpatialIndex(){
         this.SpatialState.Index.Compact();
