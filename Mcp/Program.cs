@@ -30,7 +30,7 @@ internal sealed class GameTools(GameWorkspace Workspace) {
     public object ReviewGameChanges(string name,JsonElement plan)=>GameDevelopment.Edit(Workspace,name,plan);
     [McpServerTool(Name="apply_game_changes"),Description("Save the same plan as review_game_changes after checking all revisions. A conflict rejects the batch.")]
     public object ApplyGameChanges(string name,JsonElement plan)=>GameDevelopment.Edit(Workspace,name,plan,true);
-    [McpServerTool(Name="play_game_scenario"),Description("Build and play on Windows WARP. scenario = {frames:8,input:'MouseLeft@1-2',cursorX:0.65,cursorY:0.55,expect:[{path:'focusHorizontalDistance',op:'ge',value:0.1}]}. Compare dotted report paths with eq/ge/le. Check passed and sourcesUnchanged.")]
+    [McpServerTool(Name="play_game_scenario"),Description("Build and play on the Windows GPU (D3D12). Add adapter:'warp' to the scenario only for software rendering. scenario = {frames:8,input:'MouseLeft@1-2',cursorX:0.65,cursorY:0.55,expect:[{path:'focusHorizontalDistance',op:'ge',value:0.1}]}. Compare dotted report paths with eq/ge/le. Check passed and sourcesUnchanged.")]
     public Task<ScenarioResult> PlayGameScenario(string name,JsonElement scenario,CancellationToken token)=>
         GameDevelopment.Play(Workspace,name,scenario,token);
     [McpServerTool(Name="profile_game"),Description("Measure where a game spends its time. Builds an optimized Windows version, runs the same input on one thread and on the configured threads, and returns the time, rows, threads, measured parallel fraction (Amdahl), upper limit and the reason each slow system runs on one thread. request = {} or {frames:240,input:'W@1-60',cursorX:0.5,cursorY:0.5,repeats:2,workers:8,ticksPerFrame:1,compare:true,adapter:'hardware'}. Without compare the fractions are estimates and marked so. ticksPerFrame (1-8) is the number of fixed ticks per frame: 1 is normal play at 60 Hz, 8 is the catch-up limit. The full numbers are in the evidence file.")]
@@ -44,9 +44,9 @@ internal sealed class GameTools(GameWorkspace Workspace) {
     public Document SaveDocument(string name,string path,string text,string revision)=>Workspace.Save(name,path,text,revision);
     [McpServerTool(Name="build_game"),Description("Compile the game with the .NET SDK. Inspect ExitCode and Output for compiler and ECS generator diagnostics.")]
     public Task<BuildResult> BuildGame(string name,CancellationToken token,[Description("Windows, Android (native APK), or Browser (WebGPU site).")]string target="Windows")=>Workspace.Build(name,token,target);
-    [McpServerTool(Name="playtest_game"),Description("Run a Windows WARP playtest. Return a PNG and a report with the game's physics storage profile, active reference frame, sampled contact positions and float32 conversion error. Input format: W@1-8;Space@4-5.")]
-    public async Task<CallToolResult> PlaytestGame(string name,int frames=12,string input="",CancellationToken token=default){
-        var Result=await Playtest.Run(Workspace,name,frames,input,token);
+    [McpServerTool(Name="playtest_game"),Description("Run a playtest on the Windows GPU (D3D12). Set adapter to warp only for software rendering. Return a PNG and a report with the game's physics storage profile, active reference frame, sampled contact positions and float32 conversion error. Input format: W@1-8;Space@4-5.")]
+    public async Task<CallToolResult> PlaytestGame(string name,int frames=12,string input="",string adapter=Playtest.Hardware,CancellationToken token=default){
+        var Result=await Playtest.Run(Workspace,name,frames,input,0.5f,0.5f,adapter,token);
         return new CallToolResult{Content=[
             new TextContentBlock{Text=JsonSerializer.Serialize(Result)},
             ImageContentBlock.FromBytes(await File.ReadAllBytesAsync(Result.Screenshot,token),"image/png")

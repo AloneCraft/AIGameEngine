@@ -1,0 +1,20 @@
+{
+  "mode": "existing",
+  "files": {
+    "features/physics.baseline/feature.json": "8fc2d2f8f30a7336aed2e15c320a43cf250db996454ed80237e6c3a2f942059e",
+    "tests/ECSのテスト/ContactStackSpec.cs": "2ee249226391b58db9d5fba246964c3e0625fd00247f0c75fabaf493b8aa71fa",
+    "tests/EngineProbe/PhysicsProbe.cs": "02695ebb69ad105e4138682e90dff73394f2db480e72236f6adea7c2d3c61261"
+  },
+  "history": [
+    {
+      "utc": "2026-12-23T02:55:28Z",
+      "mode": "existing",
+      "reason": "最初の固定",
+      "changedFiles": [
+        "features/physics.baseline/feature.json",
+        "tests/ECSのテスト/ContactStackSpec.cs",
+        "tests/EngineProbe/PhysicsProbe.cs"
+      ]
+    }
+  ]
+}

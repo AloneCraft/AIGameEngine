@@ -111,7 +111,8 @@ public readonly record struct EnvironmentLightingSettings(
     GlobalDistanceFieldSettings?DistanceField=null,
     LumenSettings?Lumen=null,
     CSharpGameEngine.Rendering.DirectionalShadowSettings?DirectionalShadows=null,
-    PixelColor?Background=null){
+    PixelColor?Background=null,
+    ScreenEffectSettings?Effects=null){
     public static EnvironmentLightingSettings Legacy=>new(null,null,null,ExposureSettings.Legacy,ToneMapper.LegacyAces,1.8f,0.00465f);
     public bool IsValid=>(this.Atmosphere is null||this.Atmosphere.Value.IsValid)
         &&(this.SkyLight is null||this.SkyLight.Value.IsValid)
@@ -123,6 +124,7 @@ public readonly record struct EnvironmentLightingSettings(
         &&(this.DistanceField is null||this.DistanceField.Value.IsValid)
         &&(this.Lumen is null||this.Lumen.Value.IsValid)
         &&(this.DirectionalShadows is null||this.DirectionalShadows.Value.IsValid)
+        &&(this.Effects is null||this.Effects.Value.IsValid)
         &&this.Exposure.IsValid&&float.IsFinite(this.BloomIntensity)&&this.BloomIntensity>=0f
         &&float.IsFinite(this.SunAngularRadiusRadians)&&this.SunAngularRadiusRadians>0f&&this.SunAngularRadiusRadians<0.5f;
 }
@@ -304,6 +306,38 @@ public static class RenderScalabilityResolver {
             _=>throw new InvalidOperationException($"{Variable} must be low, medium, high or epic."),
         };
     }
+}
+/// <summary>
+/// シーンを描き終えた絵に掛ける効果。どの値も「無し」なら、その効果の計算はしない。
+/// <see cref="OriginMovedMeters"/> は、描画空間の原点（カメラ）が前のフレームから動いた量。動きのぶれに使う。
+/// </summary>
+/// <param name="FocusDistanceMeters">焦点の合う距離。0 なら被写界深度は無し。</param>
+/// <param name="ApertureFStop">絞り（F 値）。小さいほど大きくぼける。</param>
+/// <param name="SensorWidthMeters">撮像素子の幅。画角と合わせて焦点距離が決まる。</param>
+/// <param name="MotionBlurAmount">シャッターが開いている割合（0～1）。0 ならぶれは無し。</param>
+/// <param name="MotionBlurMaximumPercent">ぶれの長さの上限（画面の幅に対する％）。</param>
+/// <param name="BloomSpread">にじみの広がり（0～1）。0 なら、数画素だけのにじみ。</param>
+/// <param name="FogDistanceMeters">光の筋をたどる距離。0 なら体積の霧は無し。</param>
+/// <param name="FogAnisotropy">光が前へ散る度合い（-0.9～0.9）。</param>
+/// <param name="FogExtinctionScale">高さの霧の濃さに対する倍率。</param>
+public readonly record struct ScreenEffectSettings(
+    float FocusDistanceMeters,float ApertureFStop,float SensorWidthMeters,
+    float MotionBlurAmount,float MotionBlurMaximumPercent,float BloomSpread,
+    float Vignette,float ChromaticAberration,float Grain,float Saturation,float Contrast,Vector3 Tint,
+    float FogDistanceMeters,float FogAnisotropy,float FogExtinctionScale,Vector3 OriginMovedMeters){
+    public bool HasDepthOfField=>this.FocusDistanceMeters>0f;
+    public bool HasMotionBlur=>this.MotionBlurAmount>0f;
+    public bool HasWideBloom=>this.BloomSpread>0f;
+    public bool HasVolumetricFog=>this.FogDistanceMeters>0f&&this.FogExtinctionScale>0f;
+    /// <summary>最後の仕上げ（にじみを足す、色を直す）が要るか。</summary>
+    public bool HasFinish=>this.HasWideBloom||this.Vignette>0f||this.ChromaticAberration>0f||this.Grain>0f||this.Saturation!=1f||this.Contrast!=1f||this.Tint!=Vector3.One;
+    public bool IsActive=>this.HasDepthOfField||this.HasMotionBlur||this.HasVolumetricFog||this.HasFinish;
+    public bool IsValid=>Within(this.FocusDistanceMeters,0f,1e6f)&&Within(this.ApertureFStop,0.5f,64f)&&Within(this.SensorWidthMeters,1e-3f,1f)
+        &&Within(this.MotionBlurAmount,0f,1f)&&Within(this.MotionBlurMaximumPercent,0f,20f)&&Within(this.BloomSpread,0f,1f)
+        &&Within(this.Vignette,0f,4f)&&Within(this.ChromaticAberration,0f,10f)&&Within(this.Grain,0f,4f)&&Within(this.Saturation,0f,4f)&&Within(this.Contrast,0.1f,4f)
+        &&Within(this.Tint.X,0f,16f)&&Within(this.Tint.Y,0f,16f)&&Within(this.Tint.Z,0f,16f)
+        &&Within(this.FogDistanceMeters,0f,1e5f)&&Within(this.FogAnisotropy,-0.9f,0.9f)&&Within(this.FogExtinctionScale,0f,100f);
+    private static bool Within(float Value,float Minimum,float Maximum)=>Value>=Minimum&&Value<=Maximum;
 }
 /// <summary>
 /// スクリーンスペースで評価する間接光のアンビエントオクルージョン（ADR-0069、Unreal Engine の用語）。<see cref="Intensity"/> は遮蔽なし（0）から完全な遮蔽（

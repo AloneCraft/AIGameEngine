@@ -34,6 +34,10 @@ internal sealed class PortableScene {
     private Camera Camera=new();
     private DirectionalLightSubmission? DirectionalLight;
     internal float FovYRadians=>this.Camera.FovYRadians;
+    /// <summary>画面の縦に入る長さ[m]。透視なら 0。</summary>
+    internal float OrthographicSize=>this.Camera.PortableOrthographicSize;
+    internal PixelLookSettings PixelLook=>new(this.Camera.PixelWidth,this.Camera.PixelHeight,this.Camera.PixelColorLevels);
+    private bool ReportedCamera;
     internal PortableFrame? Latest { get;private set; }
     internal static void OpenContent(string Root){
         var Models=Path.Combine(Root,"Content","Models");
@@ -111,6 +115,13 @@ internal sealed class PortableScene {
         Forward=Vector3.Normalize(Forward);
         var Right=Vector3.Normalize(Vector3.Cross(Up,Forward));Up=Vector3.Cross(Forward,Right);
         this.View=new(Right.X,Up.X,Forward.X,0,Right.Y,Up.Y,Forward.Y,0,Right.Z,Up.Z,Forward.Z,0,0,0,0,1);
+        if(Camera.Projection==CameraProjection.Orthographic&&!CSharpGameEngine.Runtime.Windows.Camera.IsUsableOrthographicSize(Camera.OrthographicSize)){
+            // Windows と同じく、最後に使えた投影を保ち、項目名を知らせる。
+            if(!this.ReportedCamera){ Console.Error.WriteLine("Camera.OrthographicSize の値は使えません: "+Camera.OrthographicSize.ToString(System.Globalization.CultureInfo.InvariantCulture)); }
+            this.ReportedCamera=true;
+            return;
+        }
+        this.ReportedCamera=false;
         this.Camera=Camera;
     }
     internal void AddPrimitive(Entity Entity,PrimitiveType Type,EngineHost Host){
@@ -119,7 +130,9 @@ internal sealed class PortableScene {
             Parts=[new(this.Store(Mesh.Positions,Mesh.Normals,Mesh.Indices),Matrix4x4.Identity,new(.6f,.6f,.6f,1))];
             this.Primitives.Add(Type,Parts);
         }
-        this.Add(Entity,Host,Parts);
+        Vector4?Color=null;
+        if(Host.World.TryGetComponent(Entity,out PrimitiveMaterial Material)){ Color=Material.ToStage().BaseColorFactor; }
+        this.Add(Entity,Host,Parts,Color);
     }
     internal void AddModel(Entity Entity,string PathName,EngineHost Host){
         if(string.IsNullOrEmpty(PathName)){return;}
@@ -141,7 +154,7 @@ internal sealed class PortableScene {
         }
         return Parts;
     }
-    private void Add(Entity Entity,EngineHost Host,Part[] Parts){
+    private void Add(Entity Entity,EngineHost Host,Part[] Parts,Vector4?Color=null){
         if(RuntimeWorldTransform.TryGetCameraRelativeMatrix(Entity,Host.World,Host,out var Relative,out _)!=FixedTransformStatus.Success){return;}
         var CastsShadow=!Host.World.TryGetComponent(Entity,out MeshVisibility Visibility)||Visibility.CastsShadow;
         foreach(var P in Parts){
@@ -156,7 +169,7 @@ internal sealed class PortableScene {
                         EngineHost.ReduceToGridCell(Camera.M42,Cell),EngineHost.ReduceToGridCell(Camera.M43,Cell));
                 }else{Grid=default;}
             }
-            this.Draws.Add(new(P.Mesh,Pose*this.View,P.Color,GridPose,Grid,CastsShadow));
+            this.Draws.Add(new(P.Mesh,Pose*this.View,Color??P.Color,GridPose,Grid,CastsShadow));
         }
     }
     internal void AddDirectionalLight(DirectionalLightSubmission Light)=>this.DirectionalLight??=Light;

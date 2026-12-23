@@ -5,7 +5,7 @@
   "cursorY": 0.55,
   "expect": [
     { "path": "schema", "value": "cge-automation-report/1" },
-    { "path": "isWarp", "value": true },
+    { "path": "isWarp", "value": false },
     { "path": "physicsPrecision.storageSelection", "value": "gameBuild" },
     { "path": "renderObjectCounts.0", "op": "ge", "value": 1 },
     { "path": "focusHorizontalDistance", "op": "ge", "value": 0.1 }

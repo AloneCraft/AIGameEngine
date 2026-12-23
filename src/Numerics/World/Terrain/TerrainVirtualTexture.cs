@@ -74,9 +74,23 @@ public sealed class TerrainVirtualTexture(TerrainSettings Settings,ITerrainHeigh
     public byte[]ComposePage(TerrainCellKey Key){
         var Stride=this.PageStride;
         var Result=new byte[Stride*Stride*4];
+        // 傾きは右と下の隣のテクセルとの差なので、高さを 1 つ外まで先に求めて使い回す。
+        var Side=Stride+1;
+        var Points=new Vector3[Side*Side];
+        var Elevations=new float[Side*Side];
+        for(var Y=0;Y<Side;Y++){
+            for(var X=0;X<Side;X++){
+                var Point=this.PointAt(Key,(X-Border+0.5f)/this.PageTexels,(Y-Border+0.5f)/this.PageTexels);
+                Points[Y*Side+X]=Point;
+                Elevations[Y*Side+X]=Heights.Height(Point);
+            }
+        }
+        var Spacing=this.TexelSpacing(Key);
         for(var Y=0;Y<Stride;Y++){
             for(var X=0;X<Stride;X++){
-                var Color=this.Texel(Key,(X-Border+0.5f)/this.PageTexels,(Y-Border+0.5f)/this.PageTexels);
+                var Here=Y*Side+X;
+                var Height=Elevations[Here];
+                var Color=this.Blend(Points[Here],Height,SlopeOf(Elevations[Here+1]-Height,Elevations[Here+Side]-Height,Spacing));
                 var At=(Y*Stride+X)*4;
                 Result[At]=(byte)MathF.Round(TerrainColor.LinearToSrgb(Color.X)*255f);
                 Result[At+1]=(byte)MathF.Round(TerrainColor.LinearToSrgb(Color.Y)*255f);
@@ -90,7 +104,12 @@ public sealed class TerrainVirtualTexture(TerrainSettings Settings,ITerrainHeigh
     public Vector3 Texel(TerrainCellKey Key,float U,float V){
         var Point=this.PointAt(Key,U,V);
         var Height=Heights.Height(Point);
-        var Slope=this.Slope(Key,U,V,Height);
+        var Step=1f/this.PageTexels;
+        var Du=Heights.Height(this.PointAt(Key,U+Step,V))-Height;
+        var Dv=Heights.Height(this.PointAt(Key,U,V+Step))-Height;
+        return this.Blend(Point,Height,SlopeOf(Du,Dv,this.TexelSpacing(Key)));
+    }
+    private Vector3 Blend(Vector3 Point,float Height,float Slope){
         var Color=this.Base;
         foreach(var Layer in Layers){ Color=Layer.Apply(Point,Height,Slope,Color); }
         return Color;
@@ -104,13 +123,8 @@ public sealed class TerrainVirtualTexture(TerrainSettings Settings,ITerrainHeigh
         Settings.SizeMeters.TryToSingle(out var Size);
         return new Vector3(I/Settings.LatticeSize*Size-Size/2f,0f,J/Settings.LatticeSize*Size-Size/2f);
     }
-    /// <summary>傾き（0 = 平ら、1 = 垂直）。テクセルの間隔で高さの差を取る。</summary>
-    private float Slope(TerrainCellKey Key,float U,float V,float Height){
-        var Step=1f/this.PageTexels;
-        var Spacing=TerrainCells.EdgeLengthMeters(Settings,Key.Depth)*Step;
-        var Du=Heights.Height(this.PointAt(Key,U+Step,V))-Height;
-        var Dv=Heights.Height(this.PointAt(Key,U,V+Step))-Height;
-        var Normal=Vector3.Normalize(new Vector3(-Du,Spacing,-Dv));
-        return 1f-Normal.Y;
-    }
+    /// <summary>テクセルの間隔（メートル）。</summary>
+    private float TexelSpacing(TerrainCellKey Key)=>TerrainCells.EdgeLengthMeters(Settings,Key.Depth)/this.PageTexels;
+    /// <summary>傾き（0 = 平ら、1 = 垂直）。隣のテクセルとの高さの差から求める。</summary>
+    private static float SlopeOf(float Du,float Dv,float Spacing)=>1f-Vector3.Normalize(new Vector3(-Du,Spacing,-Dv)).Y;
 }

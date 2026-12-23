@@ -4,13 +4,13 @@
 // Root signature（host が所有する StageAmbientOcclusion）：b0 AoCB、t0-t1 table（物理シーン距離の
 // Texture2D<float>、blur source Texture2D<float>）、u0 table（出力の RWTexture2D<float>）。
 // 位置は inverse
-// view-projection から renderer のカメラ相対空間で再構築するため、任意の perspective camera matrix で動作します。
+// view-projection から renderer のカメラ相対空間で再構築するため、任意の透視と正投影の行列で動作します。
 cbuffer AoCB : register(b0)
 {
     row_major float4x4 InverseViewProjection;
-    float4 ViewDepthRow;       // view-projection の第4列：clip w（linear depth）= dot(float4(p, 1), row)
+    float4 ViewDepthRow;       // view-projection の第4列：clip w（linear depth、透視のとき）= dot(float4(p, 1), row)
     float4 CameraPosition;     // カメラ相対の眼の xyz
-    float4 AoParams;           // x = radius（m）、y = bias（m）、z = intensity、w = 深度が単位値のときの1メートルあたりピクセル数
+    float4 AoParams;           // x = radius（m）、y = bias（m）、z = intensity、w = 1メートルあたりのピクセル数（透視では深度が単位値のとき、正投影ではどこでも）
     uint4 Pass;                // x = 0 AO、1 horizontal blur、2 vertical blur。yz = texture size
 };
 Texture2D<float> SceneDistance : register(t0);
@@ -26,6 +26,20 @@ float PhysicalDistance(int2 pixel)
     return SceneDistance.Load(int3(pixel, 0));
 }
 
+// 正投影か（画面のどこでも光線が平行か）。このとき逆行列の w の列は、平行移動の行を除いて 0 になる。
+bool ParallelView()
+{
+    return all(float3(InverseViewProjection[0].w, InverseViewProjection[1].w, InverseViewProjection[2].w) == 0.0);
+}
+// 正投影の画素 ndc の、カメラから半径方向に distance だけ離れた点。光線はカメラを通らず、画面の位置だけ横へずれる。
+float3 ParallelPosition(float2 ndc, float distance)
+{
+    float4 nearPoint = mul(float4(ndc, 0.0, 1.0), InverseViewProjection);
+    float3 forward = normalize(InverseViewProjection[2].xyz);
+    float3 offset = nearPoint.xyz / nearPoint.w - CameraPosition.xyz;
+    float3 lateral = offset - forward * dot(offset, forward);
+    return CameraPosition.xyz + lateral + forward * sqrt(max(distance * distance - dot(lateral, lateral), 0.0));
+}
 float3 ViewPosition(int2 pixel)
 {
     float distance = PhysicalDistance(pixel);
@@ -37,12 +51,20 @@ float3 ViewPosition(int2 pixel)
     {
         return farPosition;
     }
+    if (ParallelView())
+    {
+        return ParallelPosition(ndc, distance);
+    }
     float3 direction = normalize(farPosition - CameraPosition.xyz);
     return CameraPosition.xyz + direction * distance;
 }
 
 float LinearDepth(float3 position)
 {
+    if (ParallelView())
+    {
+        return dot(position - CameraPosition.xyz, normalize(InverseViewProjection[2].xyz));
+    }
     return dot(float4(position, 1.0), ViewDepthRow);
 }
 
@@ -56,7 +78,12 @@ float3 ReconstructNormal(int2 pixel, float3 center)
     float3 dx = dot(right, right) < dot(left, left) ? right : left;
     float3 dy = dot(down, down) < dot(up, up) ? down : up;
     float3 n = normalize(cross(dy, dx));
-    return dot(n, CameraPosition.xyz - center) < 0.0 ? -n : n;
+    float3 towardView = CameraPosition.xyz - center;
+    if (ParallelView())
+    {
+        towardView = -InverseViewProjection[2].xyz;
+    }
+    return dot(n, towardView) < 0.0 ? -n : n;
 }
 
 float InterleavedGradientNoise(float2 pixel)
@@ -74,7 +101,11 @@ float ComputeObscurance(int2 pixel)
     float3 center = ViewPosition(pixel);
     float radius = AoParams.x;
     float radius2 = radius * radius;
-    float screenRadius = AoParams.w * radius / max(LinearDepth(center), 1e-3);
+    float screenRadius = AoParams.w * radius;
+    if (!ParallelView())
+    {
+        screenRadius /= max(LinearDepth(center), 1e-3);
+    }
     if (screenRadius < 1.0)
     {
         return 1.0;

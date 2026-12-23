@@ -4,12 +4,11 @@ namespace CSharpGameEngine.Runtime.Character;
 public static class PlayerControl {
     /// <summary>
     /// UnrealのAddControllerYaw/PitchInputと同様、度数で視点入力を加える。正のYawは画面右へ回転する。
-    /// <see cref="ViewAngles.YawDegrees"/>は+Fを+Rへ向けるが、右手系ビュー（Matrix4x4.CreateLookAt）では画面左に見えるため、
-    /// Yaw入力の符号を反転する。Yawは[-180, 180)の範囲へ折り返す。Pitchはコントローラーの上下限がどちらの順でも、その間に収める。
+    /// <see cref="ViewAngles.YawDegrees"/>は+Fを+Rへ向け、描画は+Rを画面右へ写すため、入力と同じ符号で足す。Yawは[-180, 180)の範囲へ折り返す。Pitchはコントローラーの上下限がどちらの順でも、その間に収める。
     /// </summary>
     public static void AddLook(ref ViewAngles Controller,float YawDegrees,float PitchDegrees){
         if(float.IsFinite(YawDegrees)){
-            var Yaw=(Controller.YawDegrees-YawDegrees)%360f;
+            var Yaw=(Controller.YawDegrees+YawDegrees)%360f;
             Controller.YawDegrees=Yaw>=180f?Yaw-360f:Yaw<-180f?Yaw+360f:Yaw;
         }
         if(float.IsFinite(PitchDegrees)){
@@ -53,9 +52,8 @@ public static class PlayerControl {
         var Yaw=Controller.YawDegrees*MathF.PI/180f;
         var Sin=MathF.Sin(Yaw);
         var Cos=MathF.Cos(Yaw);
-        // Yawによって+Fは+Rを向く。したがって前方は(sin, 0, cos)。右手系ビューで画面右に向く方向は
-        // Forward x Up = (-cos, 0, sin)。
-        return new Logical.Vector3(LogicalScalar.FromSingle(Forward*Sin-Right*Cos),LogicalScalar.Zero,LogicalScalar.FromSingle(Forward*Cos+Right*Sin));
+        // Yawによって+Fは+Rを向く。したがって前方は(sin, 0, cos)、画面右（Yawで回した+R）は(cos, 0, -sin)。
+        return new Logical.Vector3(LogicalScalar.FromSingle(Forward*Sin+Right*Cos),LogicalScalar.Zero,LogicalScalar.FromSingle(Forward*Cos-Right*Sin));
     }
 }
 /// <summary>

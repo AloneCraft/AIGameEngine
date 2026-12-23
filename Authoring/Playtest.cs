@@ -4,10 +4,10 @@ using System.Text.Json;
 namespace AIGameEngine.Authoring;
 public sealed record PlaytestResult(string Screenshot,JsonElement Report);
 public static class Playtest {
-    /// <summary>本物の GPU で描く。</summary>
-    internal const string Hardware="hardware";
-    /// <summary>GPU を使わないソフト描画。</summary>
-    internal const string Warp="warp";
+    /// <summary>本物の GPU で描く。省略時の描画装置。</summary>
+    public const string Hardware="hardware";
+    /// <summary>GPU を使わないソフト描画。GPU のない環境と、GPU による違いの切り分けに使う。</summary>
+    public const string Warp="warp";
     public static string AssemblyPath(GameWorkspace Workspace,string Game)=>AssemblyPath(Workspace,Game,"Debug");
     private static string AssemblyPath(GameWorkspace Workspace,string Game,string Configuration){
         var Debug=Path.Combine(Workspace.GameDirectory(Game),"bin",Configuration);
@@ -17,14 +17,17 @@ public static class Playtest {
     }
     public static Task<PlaytestResult> Run(GameWorkspace Workspace,string Game,int Frames,string Input,CancellationToken Token)=>
         Run(Workspace,Game,Frames,Input,0.5f,0.5f,Token);
-    public static async Task<PlaytestResult> Run(GameWorkspace Workspace,string Game,int Frames,string Input,float CursorX,float CursorY,CancellationToken Token)=>
-        await Run(Workspace,Game,Frames,Input,CursorX,CursorY,Warp,Release:false,null,Token);
+    public static Task<PlaytestResult> Run(GameWorkspace Workspace,string Game,int Frames,string Input,float CursorX,float CursorY,CancellationToken Token)=>
+        Run(Workspace,Game,Frames,Input,CursorX,CursorY,Hardware,Token);
+    public static async Task<PlaytestResult> Run(GameWorkspace Workspace,string Game,int Frames,string Input,float CursorX,float CursorY,string Adapter,CancellationToken Token)=>
+        await Run(Workspace,Game,Frames,Input,CursorX,CursorY,Adapter,Release:false,null,Token);
     /// <param name="Release">先に組み立ててある、最適化した版を動かすか。false なら Debug 版を組み立ててから動かす。</param>
     /// <param name="Variables">ゲームに渡す環境変数。</param>
     internal static async Task<PlaytestResult> Run(GameWorkspace Workspace,string Game,int Frames,string Input,float CursorX,float CursorY,string Adapter,bool Release,IReadOnlyDictionary<string,string>? Variables,CancellationToken Token){
         if(Frames is <1 or >600){throw new ArgumentOutOfRangeException(nameof(Frames));}
         if(!(CursorX>=0&&CursorX<=1&&CursorY>=0&&CursorY<=1)){throw new ArgumentOutOfRangeException(nameof(CursorX),"カーソルは 0～1 の範囲で指定してください。");}
-        if(!OperatingSystem.IsWindows()){throw new PlatformNotSupportedException("画像と物理精度を含むプレイテストには Windows の D3D12 WARP が必要です。");}
+        if(Adapter is not (Hardware or Warp)){throw new ArgumentException("描画装置は hardware か warp を指定してください。",nameof(Adapter));}
+        if(!OperatingSystem.IsWindows()){throw new PlatformNotSupportedException("画像と物理精度を含むプレイテストには Windows の D3D12 が必要です。");}
         if(!Release){
             var Build=await Workspace.Build(Game,Token);
             if(Build.ExitCode!=0){throw new InvalidOperationException(Build.Output);}
@@ -48,6 +51,8 @@ public static class Playtest {
         if(Child.ExitCode!=0||!File.Exists(Image)||!File.Exists(Report)){throw new IOException($"ゲームの実行結果を取得できません。{Child.ExitCode}\n{await Errors}\n{await Output}");}
         using var Parsed=JsonDocument.Parse(await File.ReadAllTextAsync(Report,Token));
         if(Parsed.RootElement.GetProperty("frames").GetInt32()!=Frames){throw new InvalidDataException("指定したフレーム数に達しませんでした。");}
+        // 指定と違う描画装置で動いた結果を、合格に数えない。
+        if(Parsed.RootElement.GetProperty("isWarp").GetBoolean()!=(Adapter==Warp)){throw new InvalidDataException($"指定した描画装置 {Adapter} で実行されませんでした。 {Report}");}
         if(Parsed.RootElement.GetProperty("d3d12Errors").GetInt32()!=0){throw new InvalidDataException("D3D12 がエラーを報告しました。 "+Report);}
         return new(Image,Parsed.RootElement.Clone());
     }

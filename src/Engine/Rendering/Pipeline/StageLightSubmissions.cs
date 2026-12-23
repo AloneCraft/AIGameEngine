@@ -300,8 +300,14 @@ public sealed class StageLightSubmissions {
         var Ranked=Rent(ref this.LocalRanks,this.Locals.Count);
         for(var Position=0;Position<Ranked.Length;Position++){
             var Submitted=this.Locals[Position];
-            Ranked[Position]=new StageLightRank(Position,Submitted.SelectionPriority,
-                StageLightPlanner.LocalScreenContribution(Submitted.ColorTimesIntensity,Submitted.Position,Submitted.Range,ViewProjection),Submitted.StableSubmissionOrder);
+            // 面の光は輝度（cd/m²）で持つので、面積を掛けて、点光源と同じ光度（cd）で比べる。
+            var Intensity=Submitted.ColorTimesIntensity;
+            if(Submitted.Type==StageLocalLightType.Area){ Intensity*=4f*Submitted.HalfWidth*Submitted.HalfHeight; }
+            // 光る材質から作った光は数が多い。置いた光を押し出さないように、いつも後に並べる。
+            var Priority=Submitted.SelectionPriority;
+            if(Submitted.ShadowKind==PhysicalLightKind.Emissive){ Priority=int.MinValue; }
+            Ranked[Position]=new StageLightRank(Position,Priority,
+                StageLightPlanner.LocalScreenContribution(Intensity,Submitted.Position,Submitted.Range,ViewProjection),Submitted.StableSubmissionOrder);
         }
         StageLightPlanner.SortLocal(Ranked);
         this.LocalLightCount=Math.Min(Ranked.Length,MaxLocalLights);

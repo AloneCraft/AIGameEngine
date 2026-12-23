@@ -21,6 +21,8 @@ namespace CSharpGameEngine.CodeAnalysis;
 /// </para>
 /// </summary>
 internal static class SceneInstantiateEmitter {
+    /// <summary>生成する1つのメソッドに並べる node の数の上限。</summary>
+    private const int NodesPerMethod=32;
     private const string EntityFullyQualifiedName="global::CSharpGameEngine.Entities.Entity";
     private const string WorldFullyQualifiedName="global::CSharpGameEngine.Entities.World";
     private const string SceneInstanceFullyQualifiedName="global::CSharpGameEngine.Entities.SceneInstance";
@@ -70,13 +72,44 @@ internal static class SceneInstantiateEmitter {
         // ADR-0078/M0113：physics body を持つノードがあるシーンでは、instance ごとに ordinal を割り当て、2つ目以降の instance の stable ID が異なるようにします。
         var Ordinal=HasPhysicsStableId(Root,RuntimeComponents)?$"        int StableIdOrdinal = World.TakeSceneOrdinal({BuildStableId(Scene.ClassFullyQualifiedName)}UL);":null;
         var Definition=Microsoft.CodeAnalysis.CSharp.SymbolDisplay.FormatLiteral(Scene.ClassFullyQualifiedName,quote:true);
+        var OrdinalParameter=Ordinal is null?string.Empty:", int StableIdOrdinal";
+        var OrdinalArgument=Ordinal is null?string.Empty:", StableIdOrdinal";
+        // 作る順（親が先）に並べた全部の node と、親の番号。
+        List<(SceneEmitNode Node,int Parent)>Nodes=[];
+        Flatten(Nodes,Root,-1);
+        List<string>Parts=[];
+
+        // 全部の node の生成を順に出し、root の Entity を指す式を返す。
+        // 1つのメソッドに並べると、ローカル変数が node の数に比例して増え、実行時にスタックがあふれる。
+        // 多いときは決まった数ずつ別のメソッドに分け、親は配列で受け渡す。作る順と値は分けないときと同じ。
+        string EmitTree(string Name,string Parameters,string Arguments,bool Deferred,bool Cell=false,string?RootTransformPlacement=null){
+            if(Nodes.Count<=NodesPerMethod){
+                foreach(var Entry in Nodes){
+                    EmitNode(Lines,Entry.Node,Scene.ClassFullyQualifiedName,Entry.Parent<0?null:Nodes[Entry.Parent].Node.LocalName,Registry,ComponentIndexByType,RuntimeComponents,Deferred,Cell,RootTransformPlacement);
+                }
+                return Root.LocalName;
+            }
+            Lines.Add($"        {EntityFullyQualifiedName}[] SceneNodes = new {EntityFullyQualifiedName}[{Nodes.Count}];");
+            for(int Start=0;Start<Nodes.Count;Start+=NodesPerMethod){
+                var Part=Name+(Start/NodesPerMethod);
+                Lines.Add($"        {Part}(ref World, SceneNodes{Arguments});");
+                Parts.Add($"    private static void {Part}(ref {WorldFullyQualifiedName} World, {EntityFullyQualifiedName}[] SceneNodes{Parameters}) {{");
+                for(int Index=Start;Index<Nodes.Count&&Index<Start+NodesPerMethod;Index++){
+                    var (Node,Parent)=Nodes[Index];
+                    EmitNode(Parts,Node,Scene.ClassFullyQualifiedName,Parent<0?null:$"SceneNodes[{Parent}]",Registry,ComponentIndexByType,RuntimeComponents,Deferred,Cell,RootTransformPlacement);
+                    Parts.Add($"        SceneNodes[{Index}] = {Node.LocalName};");
+                }
+                Parts.Add("    }");
+            }
+            return "SceneNodes[0]";
+        }
         Lines.Add($"    public static {SceneInstanceFullyQualifiedName} Instantiate(ref {WorldFullyQualifiedName} World) {{");
         Lines.Add($"        {SceneInstanceFullyQualifiedName} Instance = World.BeginSceneInstance({Definition});");
         if(Ordinal is not null){ Lines.Add(Ordinal); }
 
-        EmitNode(Lines,Root,Scene.ClassFullyQualifiedName,ParentLocalName:null,Registry,ComponentIndexByType,RuntimeComponents,Deferred:false);
+        var RootEntity=EmitTree("CgeInstantiate",$", {SceneInstanceFullyQualifiedName} Instance"+OrdinalParameter,", Instance"+OrdinalArgument,Deferred:false);
 
-        Lines.Add($"        World.EndSceneInstance(Instance, {Root.LocalName});");
+        Lines.Add($"        World.EndSceneInstance(Instance, {RootEntity});");
         Lines.Add("        return Instance;");
         Lines.Add("    }");
         Lines.Add($"    static {SceneInstanceFullyQualifiedName} {SceneDefinitionInterfaceFullyQualifiedName}.Instantiate(ref {WorldFullyQualifiedName} World) {{");
@@ -85,8 +118,8 @@ internal static class SceneInstantiateEmitter {
         Lines.Add($"    public static {SceneInstanceFullyQualifiedName} InstantiateDeferred(ref {WorldFullyQualifiedName} World) {{");
         Lines.Add($"        {SceneInstanceFullyQualifiedName} Instance = World.BeginSceneInstanceDeferred({Definition});");
         if(Ordinal is not null){ Lines.Add(Ordinal); }
-        EmitNode(Lines,Root,Scene.ClassFullyQualifiedName,ParentLocalName:null,Registry,ComponentIndexByType,RuntimeComponents,Deferred:true);
-        Lines.Add($"        World.EndSceneInstanceDeferred(Instance, {Root.LocalName});");
+        RootEntity=EmitTree("CgeInstantiateDeferred",$", {SceneInstanceFullyQualifiedName} Instance"+OrdinalParameter,", Instance"+OrdinalArgument,Deferred:true);
+        Lines.Add($"        World.EndSceneInstanceDeferred(Instance, {RootEntity});");
         Lines.Add("        return Instance;");
         Lines.Add("    }");
         Lines.Add($"    static {SceneInstanceFullyQualifiedName} {SceneDefinitionInterfaceFullyQualifiedName}.InstantiateDeferred(ref {WorldFullyQualifiedName} World) {{");
@@ -97,25 +130,26 @@ internal static class SceneInstantiateEmitter {
             Lines.Add($"    public static {SceneInstanceFullyQualifiedName} InstantiateDeferredAt(ref {WorldFullyQualifiedName} World, {LogicalVector3FullyQualifiedName} Position) {{");
             Lines.Add($"        {SceneInstanceFullyQualifiedName} Instance = World.BeginSceneInstanceDeferred();");
             if(Ordinal is not null){ Lines.Add(Ordinal); }
-            EmitNode(Lines,Root,Scene.ClassFullyQualifiedName,ParentLocalName:null,Registry,ComponentIndexByType,RuntimeComponents,Deferred:true,RootTransformPlacement:SceneSpawnFullyQualifiedName+".At({0}, Position)");
-            Lines.Add($"        World.EndSceneInstanceDeferred(Instance, {Root.LocalName});");
+            RootEntity=EmitTree("CgeInstantiateAtPosition",$", {SceneInstanceFullyQualifiedName} Instance, {LogicalVector3FullyQualifiedName} Position"+OrdinalParameter,", Instance, Position"+OrdinalArgument,Deferred:true,RootTransformPlacement:SceneSpawnFullyQualifiedName+".At({0}, Position)");
+            Lines.Add($"        World.EndSceneInstanceDeferred(Instance, {RootEntity});");
             Lines.Add("        return Instance;");
             Lines.Add("    }");
             Lines.Add($"    public static {SceneInstanceFullyQualifiedName} InstantiateDeferredAt(ref {WorldFullyQualifiedName} World, {LogicalVector3FullyQualifiedName} Position, {LogicalQuaternionFullyQualifiedName} Rotation) {{");
             Lines.Add($"        {SceneInstanceFullyQualifiedName} Instance = World.BeginSceneInstanceDeferred();");
             if(Ordinal is not null){ Lines.Add(Ordinal); }
-            EmitNode(Lines,Root,Scene.ClassFullyQualifiedName,ParentLocalName:null,Registry,ComponentIndexByType,RuntimeComponents,Deferred:true,RootTransformPlacement:SceneSpawnFullyQualifiedName+".At({0}, Position, Rotation)");
-            Lines.Add($"        World.EndSceneInstanceDeferred(Instance, {Root.LocalName});");
+            RootEntity=EmitTree("CgeInstantiateAtPose",$", {SceneInstanceFullyQualifiedName} Instance, {LogicalVector3FullyQualifiedName} Position, {LogicalQuaternionFullyQualifiedName} Rotation"+OrdinalParameter,", Instance, Position, Rotation"+OrdinalArgument,Deferred:true,RootTransformPlacement:SceneSpawnFullyQualifiedName+".At({0}, Position, Rotation)");
+            Lines.Add($"        World.EndSceneInstanceDeferred(Instance, {RootEntity});");
             Lines.Add("        return Instance;");
             Lines.Add("    }");
         }
         Lines.Add($"    public static void InstantiateCell(ref {WorldFullyQualifiedName} World, global::CSharpGameEngine.Contracts.WorldCellId Cell) {{");
         Lines.Add("        if (!Cell.IsValid) throw new global::System.ArgumentException(\"A valid world-cell ID is required.\", nameof(Cell));");
-        EmitNode(Lines,Root,Scene.ClassFullyQualifiedName,ParentLocalName:null,Registry,ComponentIndexByType,RuntimeComponents,Deferred:false,Cell:true);
+        EmitTree("CgeInstantiateCell",", global::CSharpGameEngine.Contracts.WorldCellId Cell",", Cell",Deferred:false,Cell:true);
         Lines.Add("    }");
         Lines.Add($"    static void {SceneDefinitionInterfaceFullyQualifiedName}.InstantiateCell(ref {WorldFullyQualifiedName} World, global::CSharpGameEngine.Contracts.WorldCellId Cell) {{");
         Lines.Add("        InstantiateCell(ref World, Cell);");
         Lines.Add("    }");
+        Lines.AddRange(Parts);
         Lines.Add("}");
         Lines.Add("");
 
@@ -225,9 +259,13 @@ internal static class SceneInstantiateEmitter {
                 ?$"        {EntityFullyQualifiedName} {Node.LocalName} = World.AttachToSceneDeferred(Instance, World.CreateDeferred({DeferredArguments}));"
                 :$"        {EntityFullyQualifiedName} {Node.LocalName} = World.AttachToScene(Instance, global::CSharpGameEngine.Entities.{ArchetypeInfo.Name}.Create(ref World, {Arguments}));");
         }
+    }
 
+    private static void Flatten(List<(SceneEmitNode Node,int Parent)>Nodes,SceneEmitNode Node,int Parent){
+        var Index=Nodes.Count;
+        Nodes.Add((Node,Parent));
         foreach(SceneEmitNode Child in Node.Children){
-            EmitNode(Lines,Child,SceneFullyQualifiedName,Node.LocalName,Registry,ComponentIndexByType,RuntimeComponents,Deferred,Cell);
+            Flatten(Nodes,Child,Index);
         }
     }
 

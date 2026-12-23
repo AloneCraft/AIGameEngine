@@ -17,7 +17,14 @@ internal sealed class PortableInput {
     internal CursorPoint Cursor { get;private set; }
     private CursorPoint LatestPosition;
 
-    internal void Resize(int Width,int Height)=>Volatile.Write(ref this.Aspect,Width>0&&Height>0?Width/(float)Height:0);
+    internal void Resize(int Width,int Height){
+        Volatile.Write(ref this.SurfaceWidth,Width);
+        Volatile.Write(ref this.SurfaceHeight,Height);
+        Volatile.Write(ref this.Aspect,Width>0&&Height>0?Width/(float)Height:0);
+    }
+    private int SurfaceWidth,SurfaceHeight;
+    /// <summary>指す位置の割合の元になる、画面の大きさ。</summary>
+    internal (int Width,int Height)Surface=>(Volatile.Read(ref this.SurfaceWidth),Volatile.Read(ref this.SurfaceHeight));
     internal void Point(float X,float Y,bool Inside,bool? Down=null){
         var Event=Down is bool Pressed
             ?CreateEvent(Pointer,new(InputDeviceKind.Mouse,"Left"),Pressed?InputEventKind.Pressed:InputEventKind.Released,

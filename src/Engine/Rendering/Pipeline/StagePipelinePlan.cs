@@ -34,10 +34,16 @@ public enum StagePass {
     ShadowComparison,
     /// <summary>空の合成。</summary>
     SkyComposite,
+    /// <summary>デカールと半透明の表面を、対数の色へ混ぜる。</summary>
+    BlendedSurfaces,
     /// <summary>自動露出の測光。</summary>
     ExposureMetering,
     /// <summary>Lumen の次フレーム用のシーン色の写しと、Lumen の可視化。</summary>
     LumenSceneCopy,
+    /// <summary>別のカメラの絵を材質の画像へ描く。主な描画の描画先を、その前に借りる。</summary>
+    SceneCaptures,
+    /// <summary>画面の効果（体積の霧、被写界深度、動きのぶれ、広いにじみ、色の仕上げ）。</summary>
+    ScreenEffects,
     /// <summary>主パスの後に compute が走ったら、主パスの束縛を戻す。</summary>
     RestoreMainBindings,
     /// <summary>カメラプレビュー。</summary>
@@ -116,12 +122,15 @@ public static class StagePipelinePlanner {
             StagePass.GlobalIllumination,
             StagePass.Lumen,
             StagePass.AmbientOcclusion,
+            StagePass.SceneCaptures,
             Inputs.ShadowComparison?StagePass.ShadowComparison:StagePass.MainPass,
         ];
         if(Inputs.Atmosphere){ Passes.Add(StagePass.SkyComposite); }
+        Passes.Add(StagePass.BlendedSurfaces);
         if(Inputs.AutoExposure){ Passes.Add(StagePass.ExposureMetering); }
         Passes.AddRange([
             StagePass.LumenSceneCopy,
+            StagePass.ScreenEffects,
             StagePass.RestoreMainBindings,
             StagePass.CameraPreviews,
             StagePass.PostProcess,
@@ -159,6 +168,7 @@ public static class StagePipelinePlanner {
                     case StagePass.Lumen:
                         Setup.ReadWrite(LumenHistory);
                         break;
+                    case StagePass.SceneCaptures:
                     case StagePass.MainPass:
                     case StagePass.ShadowComparison:
                         Setup.Read(ShadowAtlas);
@@ -168,6 +178,8 @@ public static class StagePipelinePlanner {
                         Setup.Write(Depth);
                         break;
                     case StagePass.SkyComposite:
+                    case StagePass.BlendedSurfaces:
+                    case StagePass.ScreenEffects:
                         Setup.Read(SceneDistance);
                         Setup.ReadWrite(HdrColor);
                         break;

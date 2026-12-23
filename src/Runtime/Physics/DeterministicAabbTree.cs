@@ -1,12 +1,19 @@
 namespace CSharpGameEngine.Runtime.Physics;
 
 /// <summary>単一書き込みの動的 AABB ツリー。同じコストになる挿入先は安定 ID で決定し、回転で木の高さを維持する。</summary>
+/// <remarks>
+/// 一度動いた葉は、枝へ知らせる箱（<see cref="Node.Fat"/>）に余裕を持たせて入れ直す。次に動いた先がその中なら、葉の正確な箱を書き換えるだけで、
+/// 木の形は変えない。問い合わせは葉の正確な箱で判定して ID 順に返すので、余裕は結果に影響しない。
+/// </remarks>
 internal sealed class DeterministicAabbTree {
     internal sealed class Node {
         internal Node? Parent;
         internal Node? Left;
         internal Node? Right;
+        /// <summary>葉は正確な箱。枝は子の <see cref="Fat"/> を合わせた箱。</summary>
         internal PhysicsAabb Bounds;
+        /// <summary>親の枝へ知らせる箱。葉は余裕を含み、枝は <see cref="Bounds"/> と同じ。</summary>
+        internal PhysicsAabb Fat;
         internal ulong StableId;
         internal ulong MinimumStableId;
         internal int Height;
@@ -34,16 +41,57 @@ internal sealed class DeterministicAabbTree {
     internal bool Upsert(ulong StableId,in PhysicsAabb Bounds){
         if(this.Leaves.TryGetValue(StableId,out Node? Existing)){
             if(Existing.Bounds==Bounds){ return false; }
+            if(Existing.Fat.Contains(Bounds)){
+                Existing.Bounds=Bounds;
+                return true;
+            }
             this.RemoveLeaf(Existing);
+            Existing.Fat=Loosen(Existing.Bounds,Bounds);
             Existing.Bounds=Bounds;
             Existing.MinimumStableId=StableId;
             this.InsertLeaf(Existing);
             return true;
         }
-        Node Leaf=new() { Bounds=Bounds,StableId=StableId,MinimumStableId=StableId };
+        Node Leaf=new() { Bounds=Bounds,Fat=Bounds,StableId=StableId,MinimumStableId=StableId };
         this.Leaves.Add(StableId,Leaf);
         this.InsertLeaf(Leaf);
         return true;
+    }
+
+    /// <summary>
+    /// 木の形を変えずに済むときだけ、葉の箱を書き換えて true を返す。false なら、呼び出し側が <see cref="Upsert"/> する。
+    /// 別々の ID なら、木を変えたり問い合わせたりしていない間は、複数のスレッドから同時に呼んでよい。
+    /// </summary>
+    internal bool TryMove(ulong StableId,in PhysicsAabb Bounds){
+        if(!this.Leaves.TryGetValue(StableId,out Node? Leaf)){ return false; }
+        if(Leaf.Bounds==Bounds){ return true; }
+        if(!Leaf.Fat.Contains(Bounds)){ return false; }
+        Leaf.Bounds=Bounds;
+        return true;
+    }
+
+    /// <summary>動いた葉の箱に、大きさの 8 分の 1 の余裕と、動いた向きに移動量の 4 倍の先回りを足す。</summary>
+    private static PhysicsAabb Loosen(in PhysicsAabb Previous,in PhysicsAabb Bounds){
+        var (MinR,MaxR)=Loosen(Previous.Min.R,Bounds.Min.R,Bounds.Max.R);
+        var (MinU,MaxU)=Loosen(Previous.Min.U,Bounds.Min.U,Bounds.Max.U);
+        var (MinF,MaxF)=Loosen(Previous.Min.F,Bounds.Min.F,Bounds.Max.F);
+        return new(new(MinR,MinU,MinF),new(MaxR,MaxU,MaxF));
+    }
+
+    private static (LogicalScalar Min,LogicalScalar Max) Loosen(LogicalScalar PreviousMin,LogicalScalar Minimum,LogicalScalar Maximum){
+        // 桁あふれする大きさの箱には、余裕を足さない。
+        if(!LogicalScalar.TrySubtract(Maximum,Minimum,out var Extent)){ return (Minimum,Maximum); }
+        var Margin=Extent/8;
+        var Low=LogicalScalar.TrySubtract(Minimum,Margin,out var Lower)?Lower:LogicalScalar.MinValue;
+        var High=LogicalScalar.TryAdd(Maximum,Margin,out var Upper)?Upper:LogicalScalar.MaxValue;
+        if(LogicalScalar.TrySubtract(Minimum,PreviousMin,out var Moved)&&LogicalScalar.TryMultiply(Moved,4,out var Ahead)){
+            if(Ahead>LogicalScalar.Zero){
+                High=LogicalScalar.TryAdd(High,Ahead,out var Far)?Far:LogicalScalar.MaxValue;
+            }else{
+                Low=LogicalScalar.TryAdd(Low,Ahead,out var Near)?Near:LogicalScalar.MinValue;
+            }
+        }
+        return (Low,High);
     }
 
     internal bool Remove(ulong StableId){
@@ -146,10 +194,10 @@ internal sealed class DeterministicAabbTree {
         while(!Sibling.IsLeaf){
             Node Left=Sibling.Left!;
             Node Right=Sibling.Right!;
-            PhysicsAabb LeftCombined=Combine(Left.Bounds,Leaf.Bounds);
-            PhysicsAabb RightCombined=Combine(Right.Bounds,Leaf.Bounds);
-            LogicalScalar LeftCost=SurfaceArea(LeftCombined)-SurfaceArea(Left.Bounds);
-            LogicalScalar RightCost=SurfaceArea(RightCombined)-SurfaceArea(Right.Bounds);
+            PhysicsAabb LeftCombined=Combine(Left.Fat,Leaf.Fat);
+            PhysicsAabb RightCombined=Combine(Right.Fat,Leaf.Fat);
+            LogicalScalar LeftCost=SurfaceArea(LeftCombined)-SurfaceArea(Left.Fat);
+            LogicalScalar RightCost=SurfaceArea(RightCombined)-SurfaceArea(Right.Fat);
             if(LeftCost<RightCost){
                 Sibling=Left;
             }
@@ -238,7 +286,8 @@ internal sealed class DeterministicAabbTree {
     private static void RefitBranch(Node Branch){
         Node Left=Branch.Left!;
         Node Right=Branch.Right!;
-        Branch.Bounds=Combine(Left.Bounds,Right.Bounds);
+        Branch.Bounds=Combine(Left.Fat,Right.Fat);
+        Branch.Fat=Branch.Bounds;
         Branch.MinimumStableId=Math.Min(Left.MinimumStableId,Right.MinimumStableId);
         Branch.Height=1+Math.Max(Left.Height,Right.Height);
     }

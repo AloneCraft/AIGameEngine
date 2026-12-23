@@ -9,8 +9,9 @@ namespace ColliderSyncProbe;
 internal struct ProbeEntities:ISystem {
     public void Spawn(ref Transform Transform){}
     public void Spawn(ref Transform Transform,ref Parent Parent){}
+    public void Spawn(ref Transform Transform,ref PrimitiveMesh Mesh,ref StaticMeshCollider Collider){}
     public void Spawn(ref Transform Transform,ref StaticMesh Mesh,ref StaticMeshCollider Collider){}
-    public void Spawn(ref Transform Transform,ref StaticMesh Mesh,ref StaticMeshCollider Collider,ref Parent Parent){}
+    public void Spawn(ref Transform Transform,ref PrimitiveMesh Mesh,ref StaticMeshCollider Collider,ref Parent Parent){}
 }
 /// <summary>
 /// 動かない当たり判定が、変わったときに必ず更新されることを確かめる。変わっていない物の登録は省かれるので、置き方を変える前に必ず 1 ティック以上そのまま動かす。
@@ -64,6 +65,10 @@ internal static class Probe {
         var Box=Session.Box(At(0,0,0));
         Session.Settle();
         Session.Top(Corner,Corner,Half);
+        Assert(Session.World.TrySetComponent(Box,new PrimitiveMesh { Type=PrimitiveType.Sphere }),"形を変えられない");
+        Session.Miss(Corner,Corner);
+        Session.Top(0,0,Half);
+        Assert(Session.World.TrySetComponent(Box,new PrimitiveMesh { Type=PrimitiveType.Box }),"形を戻せない");
         Session.Top(Corner,Corner,Half);
         Assert(Session.World.TrySetComponent(Box,new StaticMeshCollider { Layer=new PhysicsLayer(3) }),"層を変えられない");
         Session.Settle();
@@ -135,7 +140,7 @@ internal static class Probe {
         var Grand=Session.World.Create(At(0,0,0));
         var Left=Session.World.Create(At(-10,0,0),new Parent { Value=Grand });
         var Right=Session.World.Create(At(10,0,0),new Parent { Value=Grand });
-        var Box=Session.World.Create(At(1,0,0),new StaticMesh { AssetPath="Assets/Low.glb" },new StaticMeshCollider(),new Parent { Value=Left });
+        var Box=Session.World.Create(At(1,0,0),new PrimitiveMesh { Type=PrimitiveType.Box },new StaticMeshCollider(),new Parent { Value=Left });
         Session.Settle();
         Session.Top(-9,0,Half);
         // 親と、その親を動かす。
@@ -214,7 +219,7 @@ internal static class Probe {
         internal DeterministicPhysicsWorld Physics=>(DeterministicPhysicsWorld)this.Host.Physics.World(ReferenceFrameId.Root);
         internal ref World World=>ref this.Host.World;
         internal ulong Tick=>this.State.FixedTick;
-        internal Entity Box(Transform Transform)=>this.World.Create(Transform,new StaticMesh { AssetPath="Assets/Low.glb" },new StaticMeshCollider());
+        internal Entity Box(Transform Transform)=>this.World.Create(Transform,new PrimitiveMesh { Type=PrimitiveType.Box },new StaticMeshCollider());
         internal void Set(Entity Entity,Transform Transform)=>Assert(this.World.TrySetComponent(Entity,Transform),this.Name+"：動かせない");
         /// <summary>変えた直後の 1 ティックと、何も変えない 2 ティックを進める。</summary>
         internal void Settle(){

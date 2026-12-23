@@ -1,0 +1,17 @@
+{
+  "name": "AIGameEngine-EngineHarness",
+  "steps": [
+    {
+      "id": "build",
+      "type": "command",
+      "stage": 2,
+      "cmd": ["dotnet", "build", "tests/EngineHarnessTests/EngineHarnessTests.csproj", "--nologo"]
+    },
+    {
+      "id": "harness-tests",
+      "type": "command",
+      "stage": 3,
+      "cmd": ["dotnet", "test", "tests/EngineHarnessTests/EngineHarnessTests.csproj", "--no-build", "--nologo"]
+    }
+  ]
+}

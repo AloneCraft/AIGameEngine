@@ -35,6 +35,12 @@ public sealed class GameWorkspace{
                 Assert.Throws<IOException>(()=>Workspace.Inspect("Copied"));
             }
             {
+                //素材を自分で持つゲームは、テンプレートの素材なしで開ける
+                Put("Games/Original","""{"template":"Own"}""");
+                Assert.True(Workspace.Inspect("Original").AssetsAvailable);
+                Directory.Delete(Path.Combine(Root,"Games","Original"),true);
+            }
+            {
                 //元の場所のまま開き、編集も元のファイルへ保存する
                 Directory.CreateDirectory(Path.Combine(Root,"tests","Crowd","Scenes"));
                 Workspace.Save("Crowd","Scenes/Level.json","{}","new");

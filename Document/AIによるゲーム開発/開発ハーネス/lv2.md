@@ -89,7 +89,8 @@ dotnet $h play Walk tools/GameHarness/examples/topdown.json
 
 | 設定 | 動作 |
 | --- | --- |
-| `frames` | 1～600。Windows のゲームをビルドし、D3D12 WARP で非表示実行する |
+| `frames` | 1～600。Windows のゲームをビルドし、GPU（D3D12）で非表示実行する |
+| `adapter` | 省略時は `hardware`（GPU）。`warp` はソフト描画で、GPU のない環境や GPU による違いの切り分けに使う。指定と違う装置で動いたら失敗になる |
 | `input` | 0 始まり、末尾を含まない区間。`MouseLeft@1-2` は 1 フレーム分の押下。複数は `;` で区切り、無入力は空文字列 |
 | `cursorX`、`cursorY` | 0～1 の固定位置。省略時は中央。ホストのカーソルを移動しない |
 | `expect` | 1 件以上の `{path, op, value}`。既定の `eq` は JSON の一致、数値の `ge` と `le` は以上・以下。欠落パスは不合格 |

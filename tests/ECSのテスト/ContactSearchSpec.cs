@@ -26,7 +26,7 @@ public sealed class ContactSearchSpec {
                     Assert.Equal(Expected[Tick].Contacts,Actual[Tick].Contacts);
                 }
                 //実際に分けて動かしていること
-                Assert.True(HasSplit(Recorder),$"{Workers} 本で分かれていない");
+                foreach(var Section in new[]{"(接触を探す)","(位置の更新)","(範囲の更新)"}){ Assert.True(HasSplit(Recorder,Section),$"{Workers} 本で {Section} が分かれていない"); }
             }
             Assert.True(Single.CollectContactManifolds([])>50);
         }
@@ -40,6 +40,46 @@ public sealed class ContactSearchSpec {
             Assert.Equal(First.Select(static Step=>Step.Hash),Run(World,null).Select(static Step=>Step.Hash));
             World.ReleaseWorkers();
         }
+    }
+
+    [Fact,Trait("Category","Unit")]
+    public void OverflowWhileSearchingLeavesTheSameState(){
+        //途中の剛体の判定で桁あふれしても、そこまでの結果と、取り除いた後の進み方が、本数によらず同じ
+        var Expected=RunOverflow(1);
+        foreach(var Workers in new[]{8,20,0}){ Assert.Equal(Expected,RunOverflow(Workers)); }
+    }
+
+    /// <summary><paramref name="Workers"/> が 0 なら、本数を指定しない（自動）。</summary>
+    private static List<string>RunOverflow(int Workers){
+        var World=Fill(Workers==0?new():new(Workers));
+        //分けるかどうかは前の回の時間で決まるので、先に数回進める
+        for(var Tick=1UL;Tick<=3;Tick++){ World.Step(Tick); }
+        //半径が約 100 万の筒どうしは、範囲は求まるが、接触点の計算で桁あふれする。ほかの物から離して置く
+        var Size=LogicalScalar.FromInt64(1<<20);
+        var Huge=new Collider { Shape=ColliderShape.Capsule,Radius=Size,HalfHeight=Size };
+        var Far=LogicalScalar.FromInt64(1_000_000_000);
+        Add(World,4,Huge,null,new(Far,0,0));
+        Add(World,85000,Huge,1,new(Far+Size,Size/2,Size/3));
+        List<string>Result=[];
+        var Error=Assert.Throws<OverflowException>(()=>World.Step(4));
+        //分けて動かした回で起きたこと。分けたときだけ、仕事の後のまとめから投げる
+        if(Workers>1){ Assert.Contains("ContactSearch.Complete",Error.StackTrace); }
+        Snapshot(World,Result);
+        Assert.True(World.Remove(new Entity(85000,1)));
+        for(var Tick=5UL;Tick<=12;Tick++){
+            World.Step(Tick);
+            Snapshot(World,Result);
+        }
+        World.ReleaseWorkers();
+        return Result;
+    }
+
+    private static void Snapshot(DeterministicPhysicsWorld World,List<string>Result){
+        List<PhysicsContactManifold>Contacts=[];
+        World.CollectContactManifolds(Contacts);
+        Result.Add(World.ComputeStateHash().ToString("x16"));
+        Result.AddRange(World.Events.ToArray().Select(static Event=>Event.ToString()));
+        Result.AddRange(Contacts.Select(static Contact=>Contact.ToString()));
     }
 
     private static List<(ulong Hash,PhysicsEvent[] Events,string[] Contacts)>Run(DeterministicPhysicsWorld World,FrameRecorder?Recorder){
@@ -106,12 +146,12 @@ public sealed class ContactSearchSpec {
         Assert.Equal(PhysicsUpdateStatus.Success,World.Upsert(new(new Entity(Id,1),(ulong)Id,Collider,
             Mass is { }Value?new RigidBody { MotionType=PhysicsMotionType.Dynamic,Mass=Value }:null,Position,LogicalQuaternion.Identity,PhysicsVelocity.Zero)));
 
-    private static bool HasSplit(FrameRecorder Recorder){
+    private static bool HasSplit(FrameRecorder Recorder,string Name){
         ArrayBufferWriter<byte>Output=new();
         Recorder.Write(Output,8,null);
         using var Json=JsonDocument.Parse(Output.WrittenMemory);
-        //解く処理も分かれるので、探す処理の区間だけを見る
-        var Searching=Json.RootElement.GetProperty("sections").EnumerateArray().Where(static S=>S.GetProperty("name").GetString()=="(接触を探す)").Select(static S=>S.GetProperty("id").GetInt32()).ToHashSet();
+        //ほかの処理も分かれるので、指定した区間だけを見る
+        var Searching=Json.RootElement.GetProperty("sections").EnumerateArray().Where(S=>S.GetProperty("name").GetString()==Name).Select(static S=>S.GetProperty("id").GetInt32()).ToHashSet();
         return Json.RootElement.GetProperty("lanes").EnumerateArray().SelectMany(static Lane=>Lane.GetProperty("records").EnumerateArray())
             .Any(R=>R[1].GetInt32()==1&&Searching.Contains(R[2].GetInt32())&&R[6].GetInt32()>1);
     }

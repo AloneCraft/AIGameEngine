@@ -64,7 +64,9 @@
   </Target>
   <Target Name="_CgeCopyTiles" AfterTargets="CgeCompileTiles" Condition="'$(CgeGameProject)' == 'true' and '$(DesignTimeBuild)' != 'true' and '@(CgeTileSource)' != ''">
     <ItemGroup>
-      <Content Include="@(_CgeTileJob->'%(Index)');@(_CgeTileJob->'%(Pack)')">
+      <!-- Named separately so that %(Filename) below is the compiled file's name, not the source raster's. -->
+      <_CgeTileOutput Include="@(_CgeTileJob->'%(Index)');@(_CgeTileJob->'%(Pack)')" />
+      <Content Include="@(_CgeTileOutput)">
         <Link>Content\Tiles\%(Filename)%(Extension)</Link>
         <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
         <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>

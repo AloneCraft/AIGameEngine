@@ -1,0 +1,216 @@
+using System.IO.Pipes;
+using System.Reflection;
+using System.Runtime.InteropServices.WindowsRuntime;
+using System.Text;
+using System.Text.Json;
+using Microsoft.UI.Xaml.Automation;
+using Microsoft.UI.Xaml.Controls.Primitives;
+using Microsoft.UI.Xaml.Media.Imaging;
+using SkiaSharp;
+using Windows.System;
+
+namespace AIGameEngine.Studio;
+
+/// <summary>
+/// <c>--control</c> を付けて起動したときだけ開く、操作の受け口。<c>tools/StudioCli</c> が名前付きパイプで命令を送る。
+/// マウスやキーの入力は使わず、画面の部品を直接動かす。接続できるのは、この PC の同じ利用者だけ。
+/// </summary>
+public sealed partial class StudioPage{
+    internal const string ControlPipePrefix="aigameengine-studio-";
+
+    private sealed record ControlItem(string Kind,string Name,string Value,FrameworkElement Element);
+
+    private Window? ControlledWindow;
+
+    internal void StartControl(Window Window){
+        this.ControlledWindow=Window;
+        _=this.ServeControl(this.Lifetime.Token);
+    }
+
+    private async Task ServeControl(CancellationToken Token){
+        var Name=ControlPipePrefix+Environment.ProcessId;
+        while(!Token.IsCancellationRequested){
+            try{
+                await using var Pipe=new NamedPipeServerStream(Name,PipeDirection.InOut,1,PipeTransmissionMode.Byte,PipeOptions.Asynchronous|PipeOptions.CurrentUserOnly);
+                await Pipe.WaitForConnectionAsync(Token);
+                using var Reader=new StreamReader(Pipe,Encoding.UTF8,false,4096,true);
+                var Line=await Reader.ReadLineAsync(Token);
+                if(Line is null){continue;}
+                var Args=JsonSerializer.Deserialize<string[]>(Line)??[];
+                var Reply=await this.OnInterface(Args);
+                await Pipe.WriteAsync(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(new{ok=Reply.Ok,text=Reply.Text})+"\n"),Token);
+                await Pipe.FlushAsync(Token);
+                if(OperatingSystem.IsWindows()){Pipe.WaitForPipeDrain();}
+                //閉じる命令は、返事が届いてから実行する。
+                if(Reply.Ok&&Args is ["stop",..]){this.DispatcherQueue.TryEnqueue(()=>{if(this.TrySaveOnClose()){this.ControlledWindow?.Close();}});}
+            }catch(OperationCanceledException){
+                return;
+            }catch(Exception Error)when(Error is IOException or JsonException){
+                //相手が途中で切れた場合は、次の接続を待つ。
+            }
+        }
+    }
+
+    private Task<(bool Ok,string Text)> OnInterface(string[] Args){
+        var Done=new TaskCompletionSource<(bool,string)>(TaskCreationOptions.RunContinuationsAsynchronously);
+        if(!this.DispatcherQueue.TryEnqueue(async()=>{
+            try{
+                Done.SetResult((true,await this.RunControl(Args)));
+            }catch(Exception Error){
+                Done.SetResult((false,Error.Message));
+            }
+        })){Done.SetResult((false,"Studio は終了処理中です。"));}
+        return Done.Task;
+    }
+
+    private async Task<string> RunControl(string[] Args){
+        this.UpdateLayout();
+        switch(Args){
+            case ["ping"]:return "ok";
+            case ["list"]:return Describe(this.ControlItems(false));
+            case ["list","--all"]:return Describe(this.ControlItems(true));
+            case ["commands"]:return string.Join('\n',this.FindEntries().Where(static Entry=>Entry.Note=="操作").Select(static Entry=>Entry.Label));
+            case ["run",var Label]:{
+                var Entry=this.FindEntries().FirstOrDefault(Item=>Item.Note=="操作"&&Item.Label==Label)??throw new ArgumentException($"操作「{Label}」はありません。commands で一覧を見られます。");
+                this.CloseSheets();
+                Entry.Run();
+                return this.ControlStatus();
+            }
+            case ["click",var Target]:{
+                this.Activate(this.FindControl(Target,static Item=>Item.Kind!="文"));
+                return this.ControlStatus();
+            }
+            case ["set",var Target,var Value]:{
+                Assign(this.FindControl(Target,static Item=>Item.Kind is "入力" or "数" or "選択" or "切替"),Value);
+                return Value;
+            }
+            case ["cell",..var Points] when Points.Length is 2 or 4:{
+                var Numbers=Points.Select(int.Parse).ToArray();
+                var Map=this.OpenMap();
+                Map.ControlDrag(Numbers[0],Numbers[1],Numbers[^2],Numbers[^1]);
+                return Map.Report;
+            }
+            case ["key",var Key,..var Rest]:{
+                var Map=this.OpenMap();
+                if(!Map.ControlKey(Enum.Parse<VirtualKey>(Key,true),Rest.Contains("--ctrl"))){throw new ArgumentException("この道具では、そのキーは使いません: "+Key);}
+                return Map.Report;
+            }
+            case ["status"]:return this.ControlStatus();
+            case ["shot",var Path]:return await this.Shot(Path);
+            case ["stop",..var Rest]:{
+                if(this.MapEditor is {HasUnsaved:true}&&!Rest.Contains("--discard")){throw new InvalidOperationException("地図に保存していない変更があります。保存するか、--discard を付けてください。");}
+                return "閉じます。";
+            }
+            default:throw new ArgumentException("使えない命令です: "+string.Join(' ',Args));
+        }
+        static string Describe(IEnumerable<ControlItem> Items)=>string.Join('\n',Items.Select(static(Item,Index)=>$"#{Index}\t{Item.Kind}\t{Item.Name}\t{Item.Value}"));
+    }
+
+    private string ControlStatus()=>this.MapSheet.Visibility==Visibility.Visible&&this.MapEditor is {} Map?Map.Report:this.Status.Text;
+
+    private MapPane OpenMap()=>this.MapSheet.Visibility==Visibility.Visible&&this.MapEditor is {} Map?Map:throw new InvalidOperationException("地図エディタを開いてください（run 地図を編集）。");
+
+    /// <summary>利用者が触れる部品。シートを開いている間は、その中だけ。</summary>
+    private List<ControlItem> ControlItems(bool WithText){
+        DependencyObject Scope=new FrameworkElement[]{this.StartSheet,this.FindSheet,this.HelpSheet,this.ProfileSheet,this.MapSheet}.FirstOrDefault(static Sheet=>Sheet.Visibility==Visibility.Visible)??(DependencyObject)this;
+        var Items=new List<ControlItem>();
+        Visit(Scope);
+        return Items;
+        void Visit(DependencyObject Node){
+            if(Node is UIElement{Visibility:Visibility.Collapsed}){return;}
+            ControlItem? Found=Node switch{
+                CheckBox One=>new("切替",NameOf(One),One.IsChecked==true?"true":"false",One),
+                ToggleButton One=>new("切替",NameOf(One),One.IsChecked==true?"true":"false",One),
+                ButtonBase One=>new("押す",NameOf(One),"",One),
+                TextBox One=>new("入力",NameOf(One),One.Text,One),
+                NumberBox One=>new("数",NameOf(One),One.Value.ToString(System.Globalization.CultureInfo.InvariantCulture),One),
+                ComboBox One=>new("選択",NameOf(One),One.SelectedItem as string??"",One),
+                ListViewItem One=>new("行",NameOf(One),One.IsSelected?"選択中":"",One),
+                TextBlock One when WithText&&One.Text.Length>0=>new("文",One.Text,"",One),
+                _=>null,
+            };
+            if(Found is not null){
+                Items.Add(Found);
+                return;
+            }
+            var Count=VisualTreeHelper.GetChildrenCount(Node);
+            for(var Index=0;Index<Count;Index++){Visit(VisualTreeHelper.GetChild(Node,Index));}
+        }
+        static string NameOf(FrameworkElement Element){
+            var Name=AutomationProperties.GetName(Element);
+            if(Name.Length>0){return Name;}
+            if(Ui.GetLabel(Element) is {Length:>0} Label){return Label;}
+            var Own=Element switch{
+                TextBox One=>One.Header as string??One.PlaceholderText,
+                NumberBox One=>One.Header as string,
+                ContentControl{Content:string Text}=>Text,
+                _=>null,
+            };
+            return !string.IsNullOrEmpty(Own)?Own:FirstText(Element)??Element.Name;
+        }
+        static string? FirstText(DependencyObject Node){
+            if(Node is TextBlock{Text.Length:>0} Block){return Block.Text;}
+            var Count=VisualTreeHelper.GetChildrenCount(Node);
+            for(var Index=0;Index<Count;Index++){
+                if(FirstText(VisualTreeHelper.GetChild(Node,Index)) is {} Text){return Text;}
+            }
+            return null;
+        }
+    }
+
+    /// <summary>名前か、直前の <c>list</c> の番号（<c>#3</c>）で部品を 1 つに決める。</summary>
+    private FrameworkElement FindControl(string Target,Func<ControlItem,bool> Fits){
+        var Items=this.ControlItems(false);
+        if(Target.StartsWith('#')&&int.TryParse(Target.AsSpan(1),out var Number)){
+            return Number>=0&&Number<Items.Count?Items[Number].Element:throw new ArgumentException("その番号の部品はありません。");
+        }
+        var Matches=Items.Where(Item=>Item.Name==Target&&Fits(Item)).ToArray();
+        return Matches.Length switch{
+            1=>Matches[0].Element,
+            0=>throw new ArgumentException($"「{Target}」という部品はありません。list で一覧を見られます。"),
+            _=>throw new ArgumentException($"「{Target}」は {Matches.Length} 個あります。list の番号（#）で指定してください。"),
+        };
+    }
+
+    private void Activate(FrameworkElement Element){
+        if(Element is Control{IsEnabled:false}){throw new InvalidOperationException("その部品は、今は使えません。");}
+        switch(Element){
+            case ButtonBase Button:
+                //自動化の Toggle は Click を起こさないので、押したときと同じ処理を呼ぶ。
+                var Press=typeof(ButtonBase).GetMethod("OnClick",BindingFlags.Instance|BindingFlags.NonPublic)??throw new MissingMethodException("ButtonBase.OnClick");
+                Press.Invoke(Button,null);
+                return;
+            case ListViewItem Row:
+                DependencyObject? Parent=Row;
+                while(Parent is not null and not ListView){Parent=VisualTreeHelper.GetParent(Parent);}
+                var List=Parent as ListView??throw new InvalidOperationException("一覧が見つかりません。");
+                List.SelectedItem=List.ItemFromContainer(Row);
+                return;
+            default:throw new InvalidOperationException("その部品は押せません。set を使ってください。");
+        }
+    }
+
+    private static void Assign(FrameworkElement Element,string Value){
+        switch(Element){
+            case TextBox Box:Box.Text=Value;return;
+            case NumberBox Box:Box.Value=double.Parse(Value,System.Globalization.CultureInfo.InvariantCulture);return;
+            case ComboBox Box:
+                var Item=Box.Items.FirstOrDefault(One=>One as string==Value)??throw new ArgumentException($"選べるのは: {string.Join("、",Box.Items.OfType<string>())}");
+                Box.SelectedItem=Item;
+                return;
+            case ToggleButton Box:Box.IsChecked=bool.Parse(Value);return;
+            default:throw new InvalidOperationException("その部品には値を入れられません。");
+        }
+    }
+
+    private async Task<string> Shot(string Path){
+        var Picture=new RenderTargetBitmap();
+        await Picture.RenderAsync(this);
+        var Pixels=(await Picture.GetPixelsAsync()).ToArray();
+        using var Bitmap=new SKBitmap(new SKImageInfo(Picture.PixelWidth,Picture.PixelHeight,SKColorType.Bgra8888,SKAlphaType.Premul));
+        System.Runtime.InteropServices.Marshal.Copy(Pixels,0,Bitmap.GetPixels(),Pixels.Length);
+        using var Data=Bitmap.Encode(SKEncodedImageFormat.Png,100);
+        await File.WriteAllBytesAsync(Path,Data.ToArray());
+        return Path;
+    }
+}

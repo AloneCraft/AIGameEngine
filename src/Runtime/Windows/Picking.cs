@@ -21,11 +21,21 @@ public sealed class Picking {
     public const int MaxDistanceMeters=2000;
     /// <summary>
     /// カメラの姿勢と画角から、画面の点(左上が0、右下が1の割合)を通る光線を作る。画角は縦の視野角(ラジアン)で、
+    /// <paramref name="OrthographicSize"/>が 0 より大きければ正投影とし、向きをそろえて起点を横へずらす。
     /// <paramref name="AspectRatio"/>は幅÷高さ。数値が収まらないときは false。
     /// </summary>
-    internal static bool TryCreateRay(in LogicalAffineTransform Camera,float FovYRadians,float AspectRatio,float X,float Y,out PhysicsRay Ray){
+    internal static bool TryCreateRay(in LogicalAffineTransform Camera,float FovYRadians,float AspectRatio,float OrthographicSize,float X,float Y,out PhysicsRay Ray){
         Ray=default;
-        if(!(FovYRadians>0f&&FovYRadians<MathF.PI)||!(AspectRatio>0f)||!float.IsFinite(X)||!float.IsFinite(Y)){ return false; }
+        if(!(AspectRatio>0f)||!float.IsFinite(X)||!float.IsFinite(Y)){ return false; }
+        if(OrthographicSize>0f){
+            var Sideways=(X-0.5f)*OrthographicSize*AspectRatio;
+            var Upward=(0.5f-Y)*OrthographicSize;
+            if(!Camera.FAxis.TryNormalize(out var Ahead)||!Camera.RAxis.TryNormalize(out var ToRight)||!Camera.UAxis.TryNormalize(out var ToUp)
+                ||!LogicalScalar.TryFromSingle(Sideways,out var SidewaysMeters)||!LogicalScalar.TryFromSingle(Upward,out var UpwardMeters)){ return false; }
+            Ray=new PhysicsRay(Camera.Translation+ToRight*SidewaysMeters+ToUp*UpwardMeters,Ahead,LogicalScalar.FromInt64(MaxDistanceMeters));
+            return true;
+        }
+        if(!(FovYRadians>0f&&FovYRadians<MathF.PI)){ return false; }
         var Half=MathF.Tan(FovYRadians*0.5f);
         var Local=new Vector3((X*2f-1f)*Half*AspectRatio,(1f-Y*2f)*Half,1f);
         if(!Camera.RAxis.TryToSingle(out var Right)||!Camera.UAxis.TryToSingle(out var Up)||!Camera.FAxis.TryToSingle(out var Forward)){ return false; }

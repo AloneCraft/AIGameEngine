@@ -81,6 +81,10 @@ internal sealed class PhysicsNarrowPhase {
     private const int MaximumEpaVertices=64;
     private const int MaximumEpaFaces=128;
     private static readonly LogicalScalar EpaTolerance=LogicalScalar.FromSingle(0.0001f);
+    private static readonly LogicalScalar EdgeAxisMargin=LogicalScalar.FromSingle(0.0005f);
+    private static readonly LogicalScalar EdgeAxisRatio=LogicalScalar.FromSingle(0.05f);
+    /// <summary>触れている箱の面で、まだ浮いている角を予測の接触点として残す高さ。</summary>
+    private static readonly LogicalScalar BoxPatchMargin=LogicalScalar.FromSingle(0.02f);
     internal static readonly LogicalScalar TriangleHalfThickness=LogicalScalar.FromSingle(0.0005f);
     private static readonly bool DivideFaceWeightsDirectly=LogicalScalar.FractionalBits<=32;
     /// <summary>
@@ -280,8 +284,10 @@ internal sealed class PhysicsNarrowPhase {
         if(First.Collider.Shape==ColliderShape.Box&&Second.Collider.Shape==ColliderShape.Sphere){
             return TrySphereBoxContact(Second,First,true,out Contact);
         }
-        if(First.Collider.Shape==ColliderShape.Box&&Second.Collider.Shape==ColliderShape.Box
-            &&TryBoxBoxContact(First,Second,out Contact)){ return true; }
+        if(First.Collider.Shape==ColliderShape.Capsule&&HasCapsuleContact(Second)){ return TryCapsuleContact(First,Second,false,out Contact); }
+        if(Second.Collider.Shape==ColliderShape.Capsule&&HasCapsuleContact(First)){ return TryCapsuleContact(Second,First,true,out Contact); }
+        // 箱どうしは分離軸だけで接触の有無が決まる。離れている組を GJK へ回すと、触れているだけの面が 1 点の接触になり、積んだ箱が傾く。
+        if(First.Collider.Shape==ColliderShape.Box&&Second.Collider.Shape==ColliderShape.Box){ return TryBoxBoxContact(First,Second,out Contact); }
         // ADR-0078/M0113：凸多面体同士（少なくとも一方は破片などの多面体）。多くの場合、面の平面を使って判定する（TryPolytopeContact を参照）。
         if((IsPolyhedron(First)||IsPolyhedron(Second))&&HasPolytope(First)&&HasPolytope(Second)
             &&this.TryPolytopeContact(First,Second,out var Touching,out Contact)){ return Touching; }
@@ -1467,12 +1473,13 @@ internal sealed class PhysicsNarrowPhase {
         Count=ClipPolygon(PolygonB,Count,PolygonA,ReferenceCenter,-ReferenceAxes[ReferenceSide0],GetAxis(ReferenceExtents,ReferenceSide0));
         Count=ClipPolygon(PolygonA,Count,PolygonB,ReferenceCenter,ReferenceAxes[ReferenceSide1],GetAxis(ReferenceExtents,ReferenceSide1));
         Count=ClipPolygon(PolygonB,Count,PolygonA,ReferenceCenter,-ReferenceAxes[ReferenceSide1],GetAxis(ReferenceExtents,ReferenceSide1));
-        Span<Logical.Vector3> Points=stackalloc Logical.Vector3[4];
-        Span<LogicalScalar> Penetrations=stackalloc LogicalScalar[4];
+        Span<Logical.Vector3> Points=stackalloc Logical.Vector3[8];
+        Span<LogicalScalar> Penetrations=stackalloc LogicalScalar[8];
         int PointCount=0;
-        for(int Index=0;Index<Count&&PointCount<4;Index++){
+        for(int Index=0;Index<Count;Index++){
             LogicalScalar Separation=Logical.Vector3.Dot(PolygonA[Index]-ReferenceFaceCenter,ReferenceNormal);
-            if(Separation>EpaTolerance){ continue; }
+            // 少し浮いた角も予測の接触点（負の貫入量）として残す。残さないと、傾いた箱は支える角が毎ティック入れ替わって揺れ続ける。
+            if(Separation>BoxPatchMargin){ continue; }
             Logical.Vector3 Point=PolygonA[Index]-ReferenceNormal*(Separation/LogicalScalar.FromInt64(2));
             bool Duplicate=false;
             for(int Existing=0;Existing<PointCount;Existing++){
@@ -1480,12 +1487,19 @@ internal sealed class PhysicsNarrowPhase {
             }
             if(Duplicate){ continue; }
             Points[PointCount]=Point;
-            Penetrations[PointCount]=Max(EpaTolerance,-Separation);
+            Penetrations[PointCount]=Separation>EpaTolerance?-Separation:Max(EpaTolerance,-Separation);
             PointCount++;
         }
         if(PointCount==0){
             Contact=new PhysicsContactCandidate(
                 (FirstCenter+SecondCenter)/LogicalScalar.FromInt64(2),Normal,Minimum,Feature);
+            return true;
+        }
+        if(PointCount>4){
+            Span<Logical.Vector3> Patch=stackalloc Logical.Vector3[4];
+            Span<LogicalScalar> PatchDepths=stackalloc LogicalScalar[4];
+            var Kept=SpreadPoints(Points[..PointCount],Penetrations[..PointCount],Patch,PatchDepths);
+            Contact=PhysicsContactCandidate.CreatePatch(Normal,Feature,Patch,PatchDepths,Kept);
             return true;
         }
         Contact=PhysicsContactCandidate.CreatePatch(Normal,Feature,Points,Penetrations,PointCount);
@@ -1532,8 +1546,13 @@ internal sealed class PhysicsNarrowPhase {
         LogicalScalar FirstRadius=ProjectionRadius(First.Collider.HalfExtents,FirstAxes,Unit);
         LogicalScalar SecondRadius=ProjectionRadius(Second.Collider.HalfExtents,SecondAxes,Unit);
         LogicalScalar Overlap=FirstRadius+SecondRadius-Abs(Logical.Vector3.Dot(Delta,Unit));
-        if(Overlap<=LogicalScalar.Zero){ return false; }
-        if(Overlap<Minimum){
+        // ちょうど触れている面も接触に数える（丸めの幅は EpaTolerance）。
+        if(Overlap<-EpaTolerance){ return false; }
+        Overlap=Max(Overlap,LogicalScalar.Zero);
+        // 面がほぼそろった箱では、2 本の辺の外積も面の法線とほとんど同じ重なりになる。その僅差で辺を選ぶと接触が 1 点になるので、
+        // 辺は面よりはっきり浅いときだけ選ぶ。第 2 の箱の面も、僅差なら第 1 の箱の面を保ち、力積を引き継げるようにする。
+        LogicalScalar Bias=CandidateFeature<3?LogicalScalar.Zero:EdgeAxisMargin+Overlap*EdgeAxisRatio;
+        if(Overlap+Bias<Minimum){
             Minimum=Overlap;
             Best=Unit;
             Feature=CandidateFeature;
@@ -1893,6 +1912,172 @@ internal sealed class PhysicsNarrowPhase {
         return true;
     }
 
+    private static bool HasCapsuleContact(in PhysicsCollisionShape Other)=>Other.Collider.Shape is ColliderShape.Sphere or ColliderShape.Capsule or ColliderShape.Box;
+
+    /// <summary>カプセルと、球・カプセル・箱の接触。</summary>
+    /// <remarks>寝ているカプセルは両端の 2 点で支える。1 点だけでは、支える場所が端から端へ移り続けて揺れる。</remarks>
+    private static bool TryCapsuleContact(in PhysicsCollisionShape Capsule,in PhysicsCollisionShape Other,bool Reverse,out PhysicsContactCandidate Contact){
+        Contact=default;
+        if(!TryCapsuleSegment(Capsule,out var P,out var Q)){ return false; }
+        if(Other.Collider.Shape==ColliderShape.Box){ return TryCapsuleBoxContact(P,Q,Capsule.Collider.Radius,Other,Reverse,out Contact); }
+        if(!TryCapsuleSegment(Other,out var OtherP,out var OtherQ)){ return false; }
+        ClosestSegmentSegment(P,Q,OtherP,OtherQ,out var Near,out var Far);
+        if(!LogicalScalar.TryAdd(Capsule.Collider.Radius,Other.Collider.Radius,out var Reach)){ return false; }
+        var Delta=Far-Near;
+        Logical.Vector3 Normal;
+        LogicalScalar Penetration;
+        if(Delta==Logical.Vector3.Zero){
+            // 芯どうしが交わっている。両方に垂直な向きへ離す。
+            var Across=Logical.Vector3.Cross(Q-P,OtherQ-OtherP);
+            if(!Across.TryNormalize(out Normal)&&!ChoosePerpendicular(Q-P).TryNormalize(out Normal)){ Normal=Logical.Vector3.UnitU; }
+            Penetration=Reach;
+        }else if(!TrySpherePointContact(Delta,Reach,out Normal,out Penetration)){ return false; }
+        var Position=Near+Normal*(Capsule.Collider.Radius-Penetration/LogicalScalar.FromInt64(2));
+        Contact=new PhysicsContactCandidate(Position,Reverse?-Normal:Normal,Penetration,0);
+        return true;
+    }
+
+    /// <summary>芯の両端。球は 1 点に縮んだ芯とみなす。</summary>
+    private static bool TryCapsuleSegment(in PhysicsCollisionShape Shape,out Logical.Vector3 P,out Logical.Vector3 Q){
+        P=Q=default;
+        if(!TryColliderCenter(Shape,out var Center)){ return false; }
+        var Axis=Logical.Vector3.Zero;
+        if(Shape.Collider.Shape==ColliderShape.Capsule
+            &&!Shape.Rotation.TryRotate(new Logical.Vector3(LogicalScalar.Zero,Shape.Collider.HalfHeight,LogicalScalar.Zero),out Axis)){ return false; }
+        P=Center-Axis;
+        Q=Center+Axis;
+        return true;
+    }
+
+    private static bool TryCapsuleBoxContact(Logical.Vector3 WorldP,Logical.Vector3 WorldQ,LogicalScalar Radius,in PhysicsCollisionShape Box,bool Reverse,
+        out PhysicsContactCandidate Contact){
+        Contact=default;
+        if(!TryColliderCenter(Box,out var Center)){ return false; }
+        var Inverse=Box.Rotation.Conjugate();
+        if(!Inverse.TryRotate(WorldP-Center,out var P)||!Inverse.TryRotate(WorldQ-Center,out var Q)){ return false; }
+        var Half=Box.Collider.HalfExtents;
+        // 面から半径より離れた組はここで終わる。残りの計算は、カプセルの大きさの数だけを扱う。
+        for(var Axis=0;Axis<3;Axis++){
+            var Limit=PartOf(Half,Axis)+Radius;
+            if(Min(PartOf(P,Axis),PartOf(Q,Axis))>=Limit||Max(PartOf(P,Axis),PartOf(Q,Axis))<=-Limit){ return false; }
+        }
+        var Direction=Q-P;
+        var Time=NearestToBox(P,Direction,Half);
+        var OnSegment=P+Direction*Time;
+        var OnBox=new Logical.Vector3(Clamp(OnSegment.R,-Half.R,Half.R),Clamp(OnSegment.U,-Half.U,Half.U),Clamp(OnSegment.F,-Half.F,Half.F));
+        var Delta=OnSegment-OnBox;
+        Logical.Vector3 Normal;
+        LogicalScalar Penetration;
+        // 外にあるときは、箱から芯のいちばん近い点へ向く。芯が箱へ入っているときは、いちばん浅く抜ける面か辺を選ぶ。
+        var Face=-1;
+        if(Delta==Logical.Vector3.Zero){
+            Penetration=LogicalScalar.MaxValue;
+            Normal=default;
+            for(var Axis=0;Axis<3;Axis++){
+                var Below=PartOf(Half,Axis)-Min(PartOf(P,Axis),PartOf(Q,Axis));
+                var Above=PartOf(Half,Axis)+Max(PartOf(P,Axis),PartOf(Q,Axis));
+                if(Below<Penetration){ Penetration=Below;Face=Axis;Normal=UnitOf(Axis); }
+                if(Above<Penetration){ Penetration=Above;Face=Axis;Normal=-UnitOf(Axis); }
+            }
+            for(var Axis=0;Axis<3;Axis++){
+                if(!Logical.Vector3.Cross(Direction,UnitOf(Axis)).TryNormalize(out var Across)){ continue; }
+                if(Logical.Vector3.Dot(Across,OnSegment)<LogicalScalar.Zero){ Across=-Across; }
+                var Depth=Half.R*Abs(Across.R)+Half.U*Abs(Across.U)+Half.F*Abs(Across.F)-Logical.Vector3.Dot(Across,P);
+                // 面とほとんど同じ深さなら面を選ぶ。刻みごとに向きが入れ替わると揺れる。
+                if(Depth>=Penetration*SameOrientation){ continue; }
+                Penetration=Depth;
+                Face=-1;
+                Normal=Across;
+                var Corner=new Logical.Vector3(Across.R<LogicalScalar.Zero?-Half.R:Half.R,Across.U<LogicalScalar.Zero?-Half.U:Half.U,Across.F<LogicalScalar.Zero?-Half.F:Half.F);
+                var Along=UnitOf(Axis)*(PartOf(Half,Axis)*LogicalScalar.FromInt64(2));
+                var Start=Corner-UnitOf(Axis)*(PartOf(Corner,Axis)+PartOf(Half,Axis));
+                ClosestSegmentSegment(P,Q,Start,Start+Along,out _,out OnBox);
+            }
+            Penetration+=Radius;
+        }else{
+            if(!TrySpherePointContact(Delta,Radius,out Normal,out Penetration)){ return false; }
+            // 外へ出た成分が 1 つだけなら、面に触れている。
+            var Outside=0;
+            for(var Axis=0;Axis<3;Axis++){ if(!PartOf(Delta,Axis).IsZero){ Outside++;Face=Axis; } }
+            if(Outside!=1){ Face=-1; }
+        }
+        Span<Logical.Vector3>Points=stackalloc Logical.Vector3[4];
+        Span<LogicalScalar>Depths=stackalloc LogicalScalar[4];
+        var Count=0;
+        var Feature=0u;
+        if(Face>=0){
+            // 芯のうち面の真上にある部分の両端を、支える点にする。
+            var Start=LogicalScalar.Zero;
+            var End=LogicalScalar.One;
+            for(var Axis=0;Axis<3;Axis++){
+                if(Axis==Face||PartOf(Direction,Axis).IsZero){ continue; }
+                var Enter=(-PartOf(Half,Axis)-PartOf(P,Axis))/PartOf(Direction,Axis);
+                var Leave=(PartOf(Half,Axis)-PartOf(P,Axis))/PartOf(Direction,Axis);
+                if(Enter>Leave){ (Enter,Leave)=(Leave,Enter); }
+                Start=Max(Start,Enter);
+                End=Min(End,Leave);
+            }
+            var Up=PartOf(Normal,Face)<LogicalScalar.Zero?-LogicalScalar.One:LogicalScalar.One;
+            for(var Side=0;Side<2&&Start<End;Side++){
+                var Point=P+Direction*(Side==0?Start:End);
+                var Height=PartOf(Point,Face)*Up-PartOf(Half,Face);
+                var Depth=Radius-Height;
+                // 半径より高く浮いた端は、次の刻みでも届かない。
+                if(Depth<=-Radius){ continue; }
+                Points[Count]=Point-UnitOf(Face)*(Height*Up);
+                Depths[Count++]=Depth;
+                Feature|=1u<<Side;
+            }
+            Feature|=(uint)(Face*2+(Up<LogicalScalar.Zero?1:0)+1)<<2;
+        }
+        if(Count==0){
+            Points[0]=OnBox;
+            Depths[0]=Penetration;
+            Count=1;
+        }
+        for(var Index=0;Index<Count;Index++){
+            if(!Box.Rotation.TryRotate(Points[Index],out var Turned)){ return false; }
+            Points[Index]=Center+Turned;
+        }
+        if(!Box.Rotation.TryRotate(Normal,out var World)){ return false; }
+        // 接触の向きは、1 つ目の形から 2 つ目の形へ。ここまでは箱からカプセルへ向いている。
+        Contact=PhysicsContactCandidate.CreatePatch(Reverse?World:-World,Feature,Points,Depths,Count);
+        return true;
+    }
+
+    /// <summary>
+    /// 芯 P+D*t（t は 0～1）のうち、箱にいちばん近い点の t。距離の 2 乗の傾きは、箱の面をまたぐ所で折れる増えるだけの折れ線になるので、
+    /// 折れる所の間で 0 になる点を直接求められる。
+    /// </summary>
+    private static LogicalScalar NearestToBox(Logical.Vector3 P,Logical.Vector3 D,Logical.Vector3 Half){
+        var Low=LogicalScalar.Zero;
+        var High=LogicalScalar.One;
+        var LowSlope=Slope(Low);
+        var HighSlope=Slope(High);
+        if(LowSlope>=LogicalScalar.Zero){ return Low; }
+        if(HighSlope<=LogicalScalar.Zero){ return High; }
+        for(var Axis=0;Axis<3;Axis++){
+            if(PartOf(D,Axis).IsZero){ continue; }
+            for(var Side=0;Side<2;Side++){
+                var Bend=((Side==0?-PartOf(Half,Axis):PartOf(Half,Axis))-PartOf(P,Axis))/PartOf(D,Axis);
+                if(Bend<=Low||Bend>=High){ continue; }
+                var Value=Slope(Bend);
+                if(Value.IsZero){ return Bend; }
+                if(Value<LogicalScalar.Zero){ Low=Bend;LowSlope=Value; }
+                else{ High=Bend;HighSlope=Value; }
+            }
+        }
+        return Low+(High-Low)*(-LowSlope/(HighSlope-LowSlope));
+
+        LogicalScalar Slope(LogicalScalar Time){
+            var Point=P+D*Time;
+            return (Point.R-Clamp(Point.R,-Half.R,Half.R))*D.R+(Point.U-Clamp(Point.U,-Half.U,Half.U))*D.U+(Point.F-Clamp(Point.F,-Half.F,Half.F))*D.F;
+        }
+    }
+
+    private static LogicalScalar PartOf(Logical.Vector3 Value,int Axis)=>Axis switch { 0=>Value.R,1=>Value.U,_=>Value.F };
+    private static Logical.Vector3 UnitOf(int Axis)=>Axis switch { 0=>Logical.Vector3.UnitR,1=>Logical.Vector3.UnitU,_=>Logical.Vector3.UnitF };
+
     // 3 成分の二乗と半径の二乗はそれぞれ最大半量子丸められる。
     private static readonly LogicalScalar SpherePointSquareUncertainty=2*SphereSweepQuantum;
 
@@ -2222,11 +2407,15 @@ internal sealed class PhysicsNarrowPhase {
             LogicalScalar Projection=Logical.Vector3.Dot(Point.Difference,Face.Normal);
             if(Projection-Face.Distance<=EpaTolerance||VertexCount==MaximumEpaVertices){
                 Logical.Vector3 Normal=Face.Normal;
+                // 面の向きは、原点を含む形の外側として決まっている。触れているだけで深さが無いときだけ、中心の並びで選ぶ。
                 Logical.Vector3 CenterDelta=Second.Center-First.Center;
-                if(Logical.Vector3.Dot(Normal,CenterDelta)<LogicalScalar.Zero){ Normal=-Normal; }
-                Logical.Vector3 Position=(Vertices[Face.A].First+Vertices[Face.A].Second
-                    +Vertices[Face.B].First+Vertices[Face.B].Second
-                    +Vertices[Face.C].First+Vertices[Face.C].Second)/LogicalScalar.FromInt64(6);
+                if(Face.Distance<=EpaTolerance&&Logical.Vector3.Dot(Normal,CenterDelta)<LogicalScalar.Zero){ Normal=-Normal; }
+                // 3 頂点の平均では、大きな形の角へ引かれて、触れた場所から遠く離れる。原点にいちばん近い点の割合で混ぜる。
+                WeighFace(Vertices[Face.A].Difference,Vertices[Face.B].Difference,Vertices[Face.C].Difference,Face.Normal,Face.Distance,out var WeightB,out var WeightC);
+                var WeightA=LogicalScalar.One-WeightB-WeightC;
+                Logical.Vector3 Position=((Vertices[Face.A].First+Vertices[Face.A].Second)*WeightA
+                    +(Vertices[Face.B].First+Vertices[Face.B].Second)*WeightB
+                    +(Vertices[Face.C].First+Vertices[Face.C].Second)*WeightC)/LogicalScalar.FromInt64(2);
                 Contact=new PhysicsContactCandidate(Position,Normal,Max(Face.Distance,EpaTolerance),FeatureId);
                 return true;
             }
@@ -2247,6 +2436,18 @@ internal sealed class PhysicsNarrowPhase {
             }
         }
         return false;
+    }
+
+    /// <summary>面へ下ろした原点の足を、3 頂点の割合で表す。足が面の外へ丸めで出たら、面の中へ収める。</summary>
+    private static void WeighFace(Logical.Vector3 A,Logical.Vector3 B,Logical.Vector3 C,Logical.Vector3 Normal,LogicalScalar Distance,out LogicalScalar WeightB,out LogicalScalar WeightC){
+        var Foot=Normal*Distance;
+        var Area=Logical.Vector3.Dot(Normal,Logical.Vector3.Cross(B-A,C-A));
+        if(Area.IsZero){
+            WeightB=WeightC=LogicalScalar.FromRatio(1,3);
+            return;
+        }
+        WeightB=Clamp(Logical.Vector3.Dot(Normal,Logical.Vector3.Cross(Foot-A,C-A))/Area,LogicalScalar.Zero,LogicalScalar.One);
+        WeightC=Clamp(Logical.Vector3.Dot(Normal,Logical.Vector3.Cross(B-A,Foot-A))/Area,LogicalScalar.Zero,LogicalScalar.One-WeightB);
     }
 
     private static bool TryAppendFace(Span<SupportPoint> Vertices,Span<EpaFace> Faces,ref int Count,int A,int B,int C){

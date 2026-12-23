@@ -134,7 +134,7 @@ public sealed partial class StudioPage {
 
     // ---- 重ねて出す画面 ----
 
-    private bool SheetOpen=>new[]{this.StartSheet,this.FindSheet,this.HelpSheet,this.ProfileSheet,this.ReviewLayer}.Any(Sheet=>Sheet.Visibility==Visibility.Visible);
+    private bool SheetOpen=>new[]{this.StartSheet,this.FindSheet,this.HelpSheet,this.ProfileSheet,this.MapSheet,this.ReviewLayer}.Any(Sheet=>Sheet.Visibility==Visibility.Visible);
     private void ShowSheet(Grid Sheet){
         this.CloseMenus();
         this.CloseSheets();
@@ -142,7 +142,7 @@ public sealed partial class StudioPage {
         UiMotion.Enter(Sheet,MenuMs,0);
     }
     private void CloseSheets(){
-        foreach(var Sheet in new[]{this.StartSheet,this.FindSheet,this.HelpSheet,this.ProfileSheet}){Sheet.Visibility=Visibility.Collapsed;}
+        foreach(var Sheet in new[]{this.StartSheet,this.FindSheet,this.HelpSheet,this.ProfileSheet,this.MapSheet}){Sheet.Visibility=Visibility.Collapsed;}
     }
     private void CloseSheets(object Sender,RoutedEventArgs Args)=>this.CloseSheets();
     private void SheetKeyDown(object Sender,KeyRoutedEventArgs Args){

@@ -28,7 +28,8 @@
              CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <ProjectReference Include="../Authoring/Authoring.csproj" />
     <ProjectReference Include="../src/Import/Import.csproj" />
-    <ProjectReference Include="../Mcp/Mcp.csproj" ReferenceOutputAssembly="false" />
+    <!-- 動いている MCP が DLL をつかんでいる間も Studio を作れるように、StudioSkipMcp=true で外せる。 -->
+    <ProjectReference Include="../Mcp/Mcp.csproj" ReferenceOutputAssembly="false" Condition="'$(StudioSkipMcp)' != 'true'" />
     <Compile Include="../Editor/CodexChat.cs" Link="CodexChat.cs" />
     <Compile Include="../Editor/SceneGizmo.cs" Link="SceneGizmo.cs" />
     <!-- 「ゲームと同じ表示」を描く別プロセスと、その呼び出し。 -->

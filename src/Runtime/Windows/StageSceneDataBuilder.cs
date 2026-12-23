@@ -23,10 +23,12 @@ internal sealed class StageSceneDataBuilder {
         SkeletalInstance[]SkeletalInstances,
         Dictionary<string,AssetTemplate>StaticAssets,
         Dictionary<PrimitiveType,int>PrimitiveMeshIndices,
-        int PrimitiveMaterialIndex){
+        int PrimitiveMaterialIndex,
+        Dictionary<(Vector4 Color,float Roughness,float Metallic,Vector3 Emissive),int>PrimitiveMaterials){
         this.StaticAssets=StaticAssets;
         this.PrimitiveMeshIndices=PrimitiveMeshIndices;
         this.PrimitiveMaterialIndex=PrimitiveMaterialIndex;
+        this.PrimitiveMaterials=PrimitiveMaterials;
         this.SkinnedMeshes=SkinnedMeshes;
         this.SkeletalInstances=SkeletalInstances;
         this.Meshes=Meshes;
@@ -50,14 +52,17 @@ internal sealed class StageSceneDataBuilder {
     internal SkeletalInstance[]SkeletalInstances { get;}
     /// <summary>解決済みパスごとに記録した StaticMesh アセットのメッシュとマテリアル。後から生成した Entity が再利用する（M0105）。</summary>
     internal Dictionary<string,AssetTemplate>StaticAssets { get;}
-    /// <summary>各 PrimitiveMesh で使ったプリミティブ種別ごとのレンダラーメッシュと、全種別で共有する1つのマテリアル（M0105）。</summary>
+    /// <summary>各 PrimitiveMesh で使ったプリミティブ種別ごとのレンダラーメッシュと、PrimitiveMaterial の無いものが共有する1つのマテリアル（M0105）。</summary>
     internal Dictionary<PrimitiveType,int>PrimitiveMeshIndices { get;}
     internal int PrimitiveMaterialIndex { get;}
+    /// <summary><see cref="PrimitiveMaterial"/> の値ごとのマテリアル。後から生成した Entity が再利用する。</summary>
+    internal Dictionary<(Vector4 Color,float Roughness,float Metallic,Vector3 Emissive),int>PrimitiveMaterials { get;}
 
     public static StageSceneDataBuilder Build(
         IReadOnlyList<(Entity Entity,Transform Transform,StaticMesh Mesh)>StaticMeshes,
         IReadOnlyList<(Entity Entity,Transform Transform,PrimitiveMesh Mesh)>Primitives,
-        IReadOnlyList<(Entity Entity,Transform Transform,SkeletalMesh Mesh)>?SkeletalMeshes=null){
+        IReadOnlyList<(Entity Entity,Transform Transform,SkeletalMesh Mesh)>?SkeletalMeshes=null,
+        Func<Entity,PrimitiveMaterial?>?MaterialOf=null){
         List<StageMeshCreateInfo>Meshes=[];
         List<(Entity Entity,int[]MeshIndices)>SkinnedMeshes=[];
         List<SkeletalInstance>SkeletalInstances=[];
@@ -69,6 +74,7 @@ internal sealed class StageSceneDataBuilder {
         Dictionary<string,AssetTemplate>Templates=new(StringComparer.OrdinalIgnoreCase);
         Dictionary<PrimitiveType,int>PrimitiveMeshIndices=[];
         var PrimitiveMaterialIndex=-1;
+        Dictionary<(Vector4 Color,float Roughness,float Metallic,Vector3 Emissive),int>PrimitiveMaterialIndices=[];
 
         foreach(var Placement in StaticMeshes){
             var FullPath=ContentRoot.Resolve(Placement.Mesh.AssetPath);
@@ -99,7 +105,7 @@ internal sealed class StageSceneDataBuilder {
         }
 
         if(Primitives.Count>0){
-            // BuildPrimitiveRoster は、異なる種類ごとに、最初に現れた順でメッシュを1つ割り当てる。すべての種類でマテリアルを共有する。
+            // BuildPrimitiveRoster は、異なる種類ごとに、最初に現れた順でメッシュを1つ割り当てる。PrimitiveMaterial の無いものは既定のマテリアルを共有する。
             foreach(var Primitive in Primitives){
                 PrimitiveMeshIndices.TryAdd(Primitive.Mesh.Type,Meshes.Count+PrimitiveMeshIndices.Count);
             }
@@ -108,7 +114,20 @@ internal sealed class StageSceneDataBuilder {
                 PrimitiveRoster.Build([.. Primitives.Select(Item=>Item.Mesh.Type)],Meshes.Count,Materials.Count);
             Meshes.AddRange(PrimitiveMeshes);
             Materials.AddRange(PrimitiveMaterials);
-            Objects.AddRange(PrimitiveObjects);
+            for(var Index=0;Index<Primitives.Count;Index++){
+                if(MaterialOf?.Invoke(Primitives[Index].Entity) is not{ }Custom){
+                    Objects.Add(PrimitiveObjects[Index]);
+                    continue;
+                }
+                var Material=Custom.ToStage();
+                var Key=PrimitiveMaterial.KeyOf(Material);
+                if(!PrimitiveMaterialIndices.TryGetValue(Key,out var MaterialIndex)){
+                    MaterialIndex=Materials.Count;
+                    Materials.Add(Material);
+                    PrimitiveMaterialIndices.Add(Key,MaterialIndex);
+                }
+                Objects.Add(new StageObjectCreateInfo { MeshIndex=PrimitiveObjects[Index].MeshIndex,MaterialIndex=MaterialIndex });
+            }
             foreach(var Primitive in Primitives){
                 ObjectTransforms.Add(Primitive.Transform);
                 ObjectLocalTransforms.Add(Matrix4x4.Identity);
@@ -122,7 +141,7 @@ internal sealed class StageSceneDataBuilder {
 
         return new StageSceneDataBuilder([.. Meshes],[.. Materials],[.. Objects],
             [.. ObjectTransforms],[.. ObjectLocalTransforms],[.. SourceEntities],[.. SkinnedMeshes],[.. SkeletalInstances],
-            Templates,PrimitiveMeshIndices,PrimitiveMaterialIndex);
+            Templates,PrimitiveMeshIndices,PrimitiveMaterialIndex,PrimitiveMaterialIndices);
     }
 
     internal static AssetTemplate LoadAsset(string FullPath,List<StageMeshCreateInfo>Meshes,List<StageMaterialCreateInfo>Materials,

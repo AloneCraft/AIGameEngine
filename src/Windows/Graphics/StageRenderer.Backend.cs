@@ -7,5 +7,7 @@ public sealed unsafe partial class StageRenderer:IStageRenderBackend {
     ulong IStageRenderBackend.CompletedFence=>this.CompletedFence;
     bool IStageRenderBackend.LumenActiveLastFrame=>this.LumenActiveLastFrame;
     void IStageRenderBackend.SetCameraPreviews(ReadOnlySpan<RenderCameraPreview>Previews)=>this.SetCameraPreviews(Previews);
+    void IStageRenderBackend.SetGpuEffects(ReadOnlySpan<StageParticleField>Fields,ReadOnlySpan<StageGasVolume>Volumes)=>this.SetGpuEffects(Fields,Volumes);
+    void IStageRenderBackend.SetSceneCaptures(ReadOnlySpan<RenderSceneCapture>Captures)=>this.SetSceneCaptures(Captures);
     RenderCameraPreviewDiagnostics[]IStageRenderBackend.GetCameraPreviewDiagnostics()=>this.GetCameraPreviewDiagnostics();
 }

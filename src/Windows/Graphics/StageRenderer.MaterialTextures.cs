@@ -20,7 +20,7 @@ public sealed unsafe partial class StageRenderer {
     /// <summary>環境の表の中で、影の画像（t4）を置く位置。t12〜t19 の後ろ。</summary>
     private const int ShadowAtlasEnvironmentSlot=EnvironmentDescriptorCount;
     /// <summary>材質のテクスチャの配列が始まる、記述子の置き場の位置。</summary>
-    private const int MaterialTextureDescriptorBase=EnvironmentDescriptorCount+1;
+    private const int MaterialTextureDescriptorBase=BlendDescriptorBase+BlendDescriptorCount;
     /// <summary>テクスチャ 1 枚の見え方。基本色と発光は sRGB として、法線と metallic・粗さはそのままの値として読む（材質のどの欄で使うかで決まる）。</summary>
     private readonly List<(nint Resource,bool Srgb)>MaterialTextureViews=[];
     private readonly Dictionary<(nint Resource,bool Srgb),int>MaterialTextureViewIndices=[];
@@ -44,6 +44,8 @@ public sealed unsafe partial class StageRenderer {
         this.MaterialEmissiveNits=new Vector3[MaterialCapacity];
         this.MaterialWorldGrids=new StageWorldGrid?[MaterialCapacity];
         this.MaterialWorldGridAnchors=new Vector3[MaterialCapacity];
+        this.MaterialSurfaces=new StageSurface?[MaterialCapacity];
+        this.MaterialSurfaceData=new StageSurfaceData[MaterialCapacity];
         this.SrvDescriptorSize=this.Device!.Device->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV);
         this.CreateMaterialDescriptorHeap(MaterialCapacity*4);
     }
@@ -60,12 +62,15 @@ public sealed unsafe partial class StageRenderer {
         Array.Resize(ref this.MaterialEmissiveNits,Capacity);
         Array.Resize(ref this.MaterialWorldGrids,Capacity);
         Array.Resize(ref this.MaterialWorldGridAnchors,Capacity);
+        Array.Resize(ref this.MaterialSurfaces,Capacity);
+        Array.Resize(ref this.MaterialSurfaceData,Capacity);
         this.MaterialCapacity=Capacity;
         if(this.MaterialTableBuffer!=null){
             this.MaterialTableBuffer->Unmap(0,null);
             this.MaterialTableMapped=null;
             this.Retire(this.MaterialTableBuffer);
             this.MaterialTableBuffer=null;
+            this.GrowSurfaceTable();
             this.CreateUploadBuffer(checked(MaterialDataSize*(uint)this.MaterialCapacity*FrameCount),out this.MaterialTableBuffer,out this.MaterialTableMapped,"growing the material table");
         }
     }

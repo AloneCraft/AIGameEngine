@@ -1,0 +1,177 @@
+using System.Numerics;
+using CSharpGameEngine.Authoring;
+using CSharpGameEngine.Entities;
+#if !CGE_PLATFORM_ANDROID && !CGE_PLATFORM_BROWSER
+using CSharpGameEngine.Graphics.D3D12;
+#endif
+using CSharpGameEngine.Rendering;
+using CSharpGameEngine.Rendering.Pipeline;
+namespace CSharpGameEngine.Runtime.Windows;
+/// <summary>表面を、奥の絵とどう重ねるか。</summary>
+public enum SurfaceBlend {
+    /// <summary>不透明。</summary>
+    Opaque,
+    /// <summary>色の画像の透明な所を抜く。影も抜ける。</summary>
+    Masked,
+    /// <summary>奥が透ける。影は落とさず、周りも照らさない。</summary>
+    Translucent,
+    /// <summary>物の形の代わりに、物を包む箱の中にある表面へ絵を貼る。箱の +U の側から下へ向けて写す。基本形状の Cube に付けて使う。</summary>
+    Decal,
+}
+/// <summary>
+/// 描く物の表面の性質。基本形状にも、読み込んだメッシュや骨のあるメッシュにも付けられ、元の材質の代わりに使う。
+/// 値はいつ変えてもよく、次のフレームから見た目が変わる。画像は PNG などの素材のパスで、空なら使わない。
+/// <c>capture:名前</c> と書くと、その名前の <see cref="SceneCapture"/> が描いた絵になる。
+/// 部品を外しても、元の材質には戻らない。
+/// </summary>
+[SceneComponentOrder(SceneComponentCategory.Rendering,2)]
+public struct SurfaceMaterial() {
+    public SurfaceBlend Blend=SurfaceBlend.Opaque;
+    /// <summary>裏からも見えるか。無効なら、裏を向いた面を描かない。</summary>
+    public bool TwoSided=false;
+    /// <summary>表面の色（リニア RGB、0〜1）。色の画像があれば掛け合わせる。</summary>
+    public float ColorR=0.6f;
+    public float ColorG=0.6f;
+    public float ColorB=0.6f;
+    /// <summary>濃さ（0〜1）。半透明とデカールで使う。</summary>
+    public float Opacity=1f;
+    public float Roughness=0.6f;
+    public float Metallic=0f;
+    /// <summary>表面が光る強さ（リニア RGB、cd/m²）。</summary>
+    public float EmissiveR=0f;
+    public float EmissiveG=0f;
+    public float EmissiveB=0f;
+    /// <summary>色の画像。透明度は、抜き・半透明・デカールで使う。</summary>
+    public string?ColorMap="";
+    /// <summary>法線の画像（緑は上向き）。</summary>
+    public string?NormalMap="";
+    /// <summary>粗さ（緑）と金属らしさ（青）の画像。</summary>
+    public string?RoughnessMetallicMap="";
+    /// <summary>光る色の画像。</summary>
+    public string?EmissiveMap="";
+    /// <summary>画像を繰り返す回数と、ずらす量。ずらす量を毎フレーム変えると、模様が流れる。</summary>
+    public float TileU=1f;
+    public float TileV=1f;
+    public float OffsetU=0f;
+    public float OffsetV=0f;
+    /// <summary>抜くかどうかを決める透明度。これより小さい所を抜く。</summary>
+    public float MaskThreshold=0.5f;
+    /// <summary>奥の絵が曲がって見える強さ[m]。半透明で使う。</summary>
+    public float Refraction=0f;
+    /// <summary>高さの画像（明るいほど高い）と、彫り込む深さ[m]。</summary>
+    public string?HeightMap="";
+    public float HeightDepth=0f;
+    /// <summary>上に塗った透明な膜の強さ（0〜1）と、膜の粗さ。車の塗装など。</summary>
+    public float ClearCoat=0f;
+    public float ClearCoatRoughness=0.05f;
+    /// <summary>光が中へ入って明暗の境から回り込む幅（0〜1）と、回り込む光の色。皮膚やろうなど。</summary>
+    public float Scattering=0f;
+    public float ScatterR=1f;
+    public float ScatterG=0.35f;
+    public float ScatterB=0.2f;
+    /// <summary>2 つ目の層の量（0〜1）。雪・砂ぼこり・こけなど。</summary>
+    public float LayerAmount=0f;
+    /// <summary>層を上向きの面だけにのせる度合い（0 なら向きを見ない。1 なら横向きの面までのる）。</summary>
+    public float LayerSlope=0f;
+    /// <summary>層の境のぼかし。</summary>
+    public float LayerSoftness=0.1f;
+    /// <summary>層がのりやすい所ほど明るい画像。</summary>
+    public string?LayerMap="";
+    public float LayerR=0.9f;
+    public float LayerG=0.92f;
+    public float LayerB=0.95f;
+    public float LayerRoughness=0.8f;
+    public float LayerMetallic=0f;
+}
+public struct SurfaceMaterialRuntime:IRuntimeComponent<SurfaceMaterial> {
+    internal bool Applied;
+    internal SurfaceMaterial Shown;
+    internal int CaptureVersion;
+}
+/// <summary><see cref="SurfaceMaterial"/> の画像の読み込み。同じパスの画像は 1 度だけ読む。</summary>
+[EngineService]
+public sealed class SurfaceTextures {
+    private readonly Dictionary<string,RenderTextureResource?>Loaded=new(StringComparer.Ordinal);
+    private readonly List<string>DiagnosticList=[];
+    /// <summary>画像を読めなかった理由。1 つのパスにつき一度だけ記録する。</summary>
+    public IReadOnlyList<string>Diagnostics=>this.DiagnosticList;
+    private const string CapturePrefix="capture:";
+    private readonly Dictionary<string,RenderTextureResource>Captures=new(StringComparer.Ordinal);
+    /// <summary>描画先の画像を作るか作り直すたびに増える。材質が、名前から画像を引き直す合図になる。</summary>
+    internal int CaptureVersion { get;private set; }
+    /// <summary>名前の付いた描画先の画像。大きさが変わったときだけ作り直す。</summary>
+    internal RenderTextureResource CaptureTarget(string Name,int Width,int Height){
+        if(this.Captures.TryGetValue(Name,out var Known)&&Known.Width==Width&&Known.Height==Height){ return Known; }
+        var Created=RenderTextureResource.CreateRenderTarget(Width,Height);
+        this.Captures[Name]=Created;
+        this.CaptureVersion++;
+        return Created;
+    }
+    internal static bool UsesCapture(in SurfaceMaterial Value)=>IsCapture(Value.ColorMap)||IsCapture(Value.EmissiveMap);
+    private static bool IsCapture(string?Path)=>Path is not null&&Path.StartsWith(CapturePrefix,StringComparison.Ordinal);
+    internal RenderTextureResource?Load(string?Path){
+        if(string.IsNullOrEmpty(Path)){ return null; }
+        if(IsCapture(Path)){ return this.Captures.GetValueOrDefault(Path[CapturePrefix.Length..]); }
+        if(this.Loaded.TryGetValue(Path,out var Known)){ return Known; }
+        RenderTextureResource?Texture=null;
+        try {
+#if !CGE_PLATFORM_ANDROID && !CGE_PLATFORM_BROWSER
+            // ADR-0101 段階1：画像をほどく WIC は Windows にしか無い。ほかの機種では、画像なしの表面になる。
+            if(ScreenUi.ReadBesideTheGame(Path) is{ } Bytes){ Texture=RenderTextureArtifactAdapter.DecodeOptional(Bytes); }
+#endif
+            if(Texture is null){ this.DiagnosticList.Add($"The surface image '{Path}' was not found or is not an image."); }
+        } catch(Exception Error) when(Error is InvalidDataException or IOException or UnauthorizedAccessException){
+            this.DiagnosticList.Add($"The surface image '{Path}' could not be read: {Error.Message}");
+        }
+        this.Loaded.Add(Path,Texture);
+        return Texture;
+    }
+    internal StageMaterialCreateInfo ToStage(in SurfaceMaterial Value)=>new(){
+        BaseColorFactor=new Vector4(Ratio(Value.ColorR,0.6f),Ratio(Value.ColorG,0.6f),Ratio(Value.ColorB,0.6f),1f),
+        RoughnessFactor=Ratio(Value.Roughness,0.6f),
+        MetallicFactor=Ratio(Value.Metallic,0f),
+        EmissiveNits=new Vector3(Positive(Value.EmissiveR),Positive(Value.EmissiveG),Positive(Value.EmissiveB)),
+        BaseColorTexture=this.Load(Value.ColorMap),
+        NormalTexture=this.Load(Value.NormalMap),
+        MetallicRoughnessTexture=this.Load(Value.RoughnessMetallicMap),
+        EmissiveTexture=this.Load(Value.EmissiveMap),
+        Surface=new StageSurface {
+            Blend=(StageSurfaceBlend)Math.Clamp((int)Value.Blend,0,3),TwoSided=Value.TwoSided,
+            Opacity=Ratio(Value.Opacity,1f),MaskThreshold=Ratio(Value.MaskThreshold,0.5f),Refraction=Positive(Value.Refraction),
+            HeightTexture=this.Load(Value.HeightMap),ParallaxDepth=Positive(Value.HeightDepth),
+            ClearCoat=Ratio(Value.ClearCoat,0f),ClearCoatRoughness=Ratio(Value.ClearCoatRoughness,0.05f),
+            SubsurfaceWrap=Ratio(Value.Scattering,0f),SubsurfaceColor=new Vector3(Ratio(Value.ScatterR,1f),Ratio(Value.ScatterG,0.35f),Ratio(Value.ScatterB,0.2f)),
+            LayerAmount=Ratio(Value.LayerAmount,0f),LayerSlope=Ratio(Value.LayerSlope,0f),LayerSoftness=Ratio(Value.LayerSoftness,0.1f),LayerTexture=this.Load(Value.LayerMap),
+            LayerColor=new Vector3(Ratio(Value.LayerR,0.9f),Ratio(Value.LayerG,0.92f),Ratio(Value.LayerB,0.95f)),LayerRoughness=Ratio(Value.LayerRoughness,0.8f),LayerMetallic=Ratio(Value.LayerMetallic,0f),
+            UvScale=new Vector2(Finite(Value.TileU,1f),Finite(Value.TileV,1f)),UvOffset=new Vector2(Finite(Value.OffsetU,0f),Finite(Value.OffsetV,0f)),
+        },
+    };
+    private static float Finite(float Value,float Fallback){
+        if(!float.IsFinite(Value)){ return Fallback; }
+        return Value;
+    }
+    private static float Ratio(float Value,float Fallback)=>Math.Clamp(Finite(Value,Fallback),0f,1f);
+    private static float Positive(float Value)=>Math.Max(Finite(Value,0f),0f);
+}
+/// <summary>
+/// 割り当て済みの描画物へ、部品の表面を渡す。値が同じ間は何もしない。
+/// 描画物は Entity が出てくるたびに作り直されるので、描画物ごとの材質の番号は毎フレーム確かめる。
+/// </summary>
+[SystemPhase(SystemPhase.Presentation)]
+[RunsAfter(typeof(TransformSync))]
+internal struct SurfaceMaterialSync:ISystem {
+    public void Update(Entity Entity,in SurfaceMaterial Material,ref SurfaceMaterialRuntime Runtime,SurfaceTextures Textures,EngineHost Host){
+        if(Host.Roster is not{ } Roster||Host.Renderer is not{ } Renderer||!Host.HasRenderObjects(Entity)){
+            Runtime.Applied=false;
+            return;
+        }
+        var Changed=!Runtime.Applied||!Runtime.Shown.Equals(Material)||Runtime.CaptureVersion!=Textures.CaptureVersion&&SurfaceTextures.UsesCapture(in Material);
+        if(Changed){
+            Roster.SetSurface(Entity,Textures.ToStage(in Material),Renderer);
+            Runtime.Applied=true;
+            Runtime.Shown=Material;
+            Runtime.CaptureVersion=Textures.CaptureVersion;
+        }
+        Roster.ApplySurface(Entity,Renderer,Host);
+    }
+}

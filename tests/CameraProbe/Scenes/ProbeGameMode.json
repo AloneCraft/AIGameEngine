@@ -1,0 +1,16 @@
+{
+  "$schema": "../.cge/scene.schema.json",
+  "schemaVersion": 3,
+  "namespace": "CameraProbe.Scenes",
+  "className": "ProbeGameMode",
+  "startupOrder": 0,
+  "root": {
+    "id": "5b0e4c1a-7a35-4b0c-9d53-2f6c7e8a1d01",
+    "name": "GameMode",
+    "components": [
+      { "type": "CSharpGameEngine.Runtime.Windows.AppHost", "members": { "Title": "Camera Probe", "Width": 320, "Height": 180 } },
+      { "type": "CSharpGameEngine.Runtime.Windows.Level", "members": { "ShaderArtifactPath": "Shaders/Stage.cgeshaderartifact" } }
+    ],
+    "children": []
+  }
+}

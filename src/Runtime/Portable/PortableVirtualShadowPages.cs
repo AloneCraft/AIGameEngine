@@ -87,14 +87,17 @@ internal sealed class PortableVirtualShadowPages {
         if(RenderWidth>0&&RenderHeight>0){
             this.Receivers.Prepare(Frame.Scene,Frame.Draws);
             if(VirtualShadowReceiverPixels.TrySelect(RenderWidth,RenderHeight,Aspect,Frame.Camera.FovYRadians,Frame.Camera.NearZ,
-                Frame.Camera.FarZ,Frame.TowardLight,this.ProbeDepth,out var Receiver,out _,out var DetailLevel)){
+                Frame.Camera.FarZ,Frame.TowardLight,this.ProbeDepth,out var Receiver,out _,out var DetailLevel,
+                OrthographicSize:Frame.Camera.PortableOrthographicSize)){
                 DetailFocus=Vector3.TransformNormal(Receiver,View.ViewToWorld);
                 RequestedLevel=DetailLevel;
                 if(!float.IsFinite(Depth)){Depth=Receiver.Z;}
             }
         }
         if(!float.IsFinite(Depth)){this.Reset();return;}
-        var HalfSpan=Depth*MathF.Tan(Frame.Camera.FovYRadians*.5f)*MathF.Sqrt(1+Aspect*Aspect);
+        var HalfHeight=Frame.Camera.PortableOrthographicSize*.5f;
+        if(HalfHeight==0){HalfHeight=Depth*MathF.Tan(Frame.Camera.FovYRadians*.5f);}
+        var HalfSpan=HalfHeight*MathF.Sqrt(1+Aspect*Aspect);
         var Focus=Vector3.TransformNormal(new Vector3(0,0,Depth),View.ViewToWorld);
         // 注目点の周りを全体マップより細かくし、窓の外側は全体マップで覆う。
         var MaximumLevel=VirtualShadowMapPlanner.LevelForFootprint(CoarseTexelMeters);

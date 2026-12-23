@@ -78,8 +78,9 @@ public sealed unsafe partial class StageRenderer {
         for(int Index=0;Index<Batches.Length;Index++){
             this.ScreenBatchResources[Index]=this.GetOrCreateScreenTexture(Batches[Index].Texture);
         }
-        float ScaleX=2f/this.Width;
-        float ScaleY=2f/this.Height;
+        // 画面の UI と文字は、粗く描くときも出力の解像度で重ねる。
+        float ScaleX=2f/this.OutputWidth;
+        float ScaleY=2f/this.OutputHeight;
         byte*Destination=this.ScreenVertexMapped+((nuint)this.FrameIndex*(nuint)RenderScreenLayer.MaximumVertices*ScreenVertexStride);
         for(int Index=0;Index<Vertices.Length;Index++){
             ref readonly RenderScreenVertex Vertex=ref Vertices[Index];
@@ -140,11 +141,10 @@ public sealed unsafe partial class StageRenderer {
         this.CommandList->SetPipelineState(this.ScreenPipelineState);
         ID3D12DescriptorHeap*Heap=this.ScreenSrvHeap;
         this.CommandList->SetDescriptorHeaps(1,&Heap);
-        fixed(D3D12_VIEWPORT*PViewport=&this.Viewport)
-        fixed(RECT*PScissorRect=&this.ScissorRect){
-            this.CommandList->RSSetViewports(1,PViewport);
-            this.CommandList->RSSetScissorRects(1,PScissorRect);
-        }
+        var Area=new D3D12_VIEWPORT { Width=this.OutputWidth,Height=this.OutputHeight,MaxDepth=1f };
+        var Clip=new RECT { left=0,top=0,right=this.OutputWidth,bottom=this.OutputHeight };
+        this.CommandList->RSSetViewports(1,&Area);
+        this.CommandList->RSSetScissorRects(1,&Clip);
         this.CommandList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
         D3D12_VERTEX_BUFFER_VIEW View=new(){
             BufferLocation=this.ScreenVertexBuffer->GetGPUVirtualAddress()+((ulong)this.FrameIndex*(ulong)RenderScreenLayer.MaximumVertices*ScreenVertexStride),
@@ -168,10 +168,10 @@ public sealed unsafe partial class StageRenderer {
             if(Batch.VertexCount==0){ continue; }
             this.Device!.Device->CreateShaderResourceView(this.ScreenBatchResources[Index],&SrvDesc,new D3D12_CPU_DESCRIPTOR_HANDLE(CpuStart,FirstDescriptor+Index,this.SrvDescriptorSize));
             this.CommandList->SetGraphicsRootDescriptorTable(0,new D3D12_GPU_DESCRIPTOR_HANDLE(GpuStart,FirstDescriptor+Index,this.SrvDescriptorSize));
-            Constants[0]=Batch.Shading==RenderScreenShading.DistanceField?1f:0f;
-            Constants[1]=0f;
-            Constants[2]=0f;
-            Constants[3]=0f;
+            Constants[0]=(float)Batch.Shading;
+            Constants[1]=Batch.PixelScale;
+            Constants[2]=Batch.PixelOrigin.X;
+            Constants[3]=Batch.PixelOrigin.Y;
             this.CommandList->SetGraphicsRoot32BitConstants(1,ScreenRootConstantCount,Constants,0);
             this.CommandList->DrawInstanced((uint)Batch.VertexCount,1,(uint)Batch.FirstVertex,0);
         }

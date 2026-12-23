@@ -1,0 +1,58 @@
+{
+  "feature": "physics.baseline",
+  "purpose": "今ある剛体物理の、落下、積み重ね、再現性を保つ。関節などを加えるときの土台にする",
+  "outOfScope": ["関節、布、水などの新しい機能", "計算の速さ", "Android とブラウザーでの一致"],
+  "invariants": ["スレッドの数で結果を変えない", "剛体の位置と速度を固定小数点の論理座標で計算する"],
+  "oracle": ["十進数で計算した落下の式 g・dt²・n(n+1)/2", "1 本のスレッドで動かした結果", "既存の積み重ねの試験"],
+  "needsAuthor": [],
+  "documents": ["Document/物理演算/lv1.md"],
+  "sources": ["src/Runtime/Physics", "src/Numerics"],
+  "frozen": ["tests/EngineProbe/PhysicsProbe.cs", "tests/ECSのテスト/ContactStackSpec.cs"],
+  "checks": [
+    {
+      "id": "build-probe",
+      "stage": 1,
+      "purpose": "検査役のビルドが通る",
+      "run": ["dotnet", "build", "tests/EngineProbe/EngineProbe.csproj", "--nologo", "-m:8"]
+    },
+    {
+      "id": "build-tests",
+      "stage": 1,
+      "purpose": "ECS の試験のビルドが通る",
+      "run": ["dotnet", "build", "tests/ECSのテスト/ECSのテスト.csproj", "--nologo", "-m:8"]
+    },
+    {
+      "id": "free-fall",
+      "needs": ["build-probe"],
+      "stage": 2,
+      "purpose": "2 秒間の落下が式と一致する",
+      "run": ["dotnet", "tests/EngineProbe/bin/Debug/net10.0/EngineProbe.dll", "physics.free-fall", "{measure}"],
+      "timeoutSeconds": 60,
+      "expect": [
+        { "measure": "ticks", "value": 120 },
+        { "measure": "maxHeightErrorMetres", "op": "le", "value": 0.00001 }
+      ]
+    },
+    {
+      "id": "stack",
+      "needs": ["build-tests"],
+      "stage": 3,
+      "purpose": "積み重ねと接触の試験が合格する",
+      "run": ["dotnet", "test", "tests/ECSのテスト/ECSのテスト.csproj", "--no-build", "--nologo", "--filter", "FullyQualifiedName~ContactStackSpec", "--logger", "trx;LogFileName={trx}"],
+      "minTests": 3
+    },
+    {
+      "id": "worker-count",
+      "needs": ["build-probe"],
+      "stage": 5,
+      "purpose": "1 本と 8 本のスレッドで、全ティックの状態と出来事が一致する",
+      "run": ["dotnet", "tests/EngineProbe/bin/Debug/net10.0/EngineProbe.dll", "physics.worker-count", "{measure}"],
+      "timeoutSeconds": 120,
+      "expect": [
+        { "measure": "ticks", "value": 180 },
+        { "measure": "maxContacts", "op": "ge", "value": 32 },
+        { "measure": "firstDifferentTick", "value": 0 }
+      ]
+    }
+  ]
+}

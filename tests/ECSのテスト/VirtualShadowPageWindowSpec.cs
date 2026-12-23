@@ -55,12 +55,24 @@ public sealed class VirtualShadowPageWindowSpec {
         Assert.Equal(Before,Window.Projection);
     }
 
+    [Fact,Trait("Category","Unit")]
+    public void 正投影の受影点は奥行きによらず画素の大きさが同じ(){
+        // 縦 12 m を 600 点で描くので、1 点は 2 cm。光が正面から当たるので、光の平面でも 2 cm になる。
+        foreach(var Distance in new[]{1f,10f,90f}){
+            Assert.True(VirtualShadowReceiverPixels.TrySelect(800,600,4f/3,0,.04f,100,-Vector3.UnitZ,
+                (Vector3 Origin,Vector3 Ray,float Near,float Far,out float Depth)=>{Depth=Distance;return Ray==Vector3.UnitZ;},
+                out var Center,out var Footprint,out _,OrthographicSize:12));
+            Assert.Equal(new Vector3(.01f,-.01f,Distance),Center,(A,B)=>Vector3.Distance(A,B)<1e-5f);
+            Assert.Equal(.02f,Footprint,1e-5f);
+        }
+    }
+
     [Theory]
     [InlineData(.30f)]
     [InlineData(.95f)]
     [InlineData(1.7f)]
     public void ReceiverFootprintFollowsRasterSizeAndIsInvariantUnderHandedness(float Fov){
-        static bool Plane(Vector3 Ray,float Near,float Far,out float Depth){
+        static bool Plane(Vector3 Origin,Vector3 Ray,float Near,float Far,out float Depth){
             Depth=10;
             return Depth>=Near&&Depth<=Far;
         }

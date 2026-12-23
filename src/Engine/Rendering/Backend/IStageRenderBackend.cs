@@ -40,8 +40,14 @@ public interface IStageRenderBackend:IDisposable {
     /// <summary>書き換えられる画像の一部を、次のフレームの最初に送る（M0135）。画像がまだ描画器に無ければ何もしない（作るときに今の中身を使う）。</summary>
     void UpdateTextureRegion(RenderTextureResource Texture,int X,int Y,int Width,int Height,ReadOnlySpan<byte>Rgba8);
     int AddMaterial(StageMaterialCreateInfo Material);
+    /// <summary>材質の値と画像を差し替える。次のフレームから、この材質のすべての物体が変わる。</summary>
+    void SetMaterial(int MaterialIndex,StageMaterialCreateInfo Material);
+    /// <summary>物体の材質を取り替える。</summary>
+    void SetObjectMaterial(int ObjectIndex,int MaterialIndex);
     int AddObject(int MeshIndex,int MaterialIndex);
     void RemoveObject(int ObjectIndex);
+    /// <summary>粗く描く指定。<see cref="SetView"/> より前に渡す。</summary>
+    void SetPixelLook(PixelLookSettings Settings);
     void SetView(in RenderView View);
     void SetAmbientLight(Vector3 Color);
     void SetFog(FogParams Fog);
@@ -53,6 +59,8 @@ public interface IStageRenderBackend:IDisposable {
     void SetVirtualShadowAnchor(VirtualShadowAnchor Anchor);
     void SetObjectTransform(int ObjectIndex,Matrix4x4 World);
     void SetSkinPalette(int MeshIndex,ReadOnlySpan<Matrix4x4>Palette);
+    /// <summary>メッシュの頂点。変更するまで値を保持する。</summary>
+    void SetMeshVertices(int MeshIndex,ReadOnlySpan<StageDynamicVertex>Vertices);
     /// <summary>まとめて描くメッシュの置き方。変更するまで値を保持する。</summary>
     void SetMeshInstances(int MeshIndex,ReadOnlySpan<StageMeshInstance>Instances);
     void SetPresentationMode(RenderPresentationMode Mode);
@@ -62,6 +70,10 @@ public interface IStageRenderBackend:IDisposable {
     void SetOverlay(ReadOnlySpan<RenderOverlayVertex>Triangles,ReadOnlySpan<RenderOverlayVertex>Lines);
     void SetScreenLayer(ReadOnlySpan<RenderScreenVertex>Vertices,ReadOnlySpan<RenderScreenBatch>Batches);
     void SetCameraPreviews(ReadOnlySpan<RenderCameraPreview>Previews);
+    /// <summary>別のカメラの絵を描く画像の一覧。次に渡すまで、描き続ける。</summary>
+    void SetSceneCaptures(ReadOnlySpan<RenderSceneCapture>Captures);
+    /// <summary>GPU の粒子と煙の箱の一覧。次に渡すまで、描き続ける。</summary>
+    void SetGpuEffects(ReadOnlySpan<StageParticleField>Fields,ReadOnlySpan<StageGasVolume>Volumes);
     RenderCameraPreviewDiagnostics[]GetCameraPreviewDiagnostics();
     void Resize(int Width,int Height);
     /// <summary>計画を決める、この描画面の今の状態。</summary>

@@ -11,7 +11,23 @@ internal sealed class EnvironmentCollection {
     internal SkyAtmosphere?Atmosphere;
     internal DirectionalShadowRendering?DirectionalShadows;
     internal SkyLight?SkyLight;
-    internal PostProcessVolume?PostProcess;
+    private readonly List<(PostProcessVolume Value,float Weight)>PostProcessVolumes=[];
+    /// <summary>後処理の範囲を足す。<see cref="PostProcessVolume.Priority"/> の小さい順、同じなら足した順に効かせる。</summary>
+    internal void AddPostProcess(in PostProcessVolume Value,float Weight){
+        if(!(Weight>0f)){ return; }
+        var Index=this.PostProcessVolumes.Count;
+        while(Index>0&&this.PostProcessVolumes[Index-1].Value.Priority>Value.Priority){ Index--; }
+        this.PostProcessVolumes.Insert(Index,(Value,Weight));
+    }
+    /// <summary>カメラの場所で効いている後処理。1 つも無ければ null。いちばん下の範囲は、既定値の上に効かせる。</summary>
+    internal PostProcessVolume?PostProcess{
+        get{
+            if(this.PostProcessVolumes.Count==0){ return null; }
+            var Result=new PostProcessVolume();
+            foreach(var (Value,Weight) in this.PostProcessVolumes){ Result=PostProcessVolume.Mix(in Result,in Value,Weight); }
+            return Result;
+        }
+    }
     internal ExponentialHeightFog?Fog;
     internal GlobalIlluminationVolume?GlobalIllumination;
     /// <summary>このフレームの<see cref="GlobalIllumination"/>のカメラ相対中心。</summary>
@@ -28,13 +44,28 @@ internal sealed class EnvironmentCollection {
     internal Vector2 CameraHorizontalMeters;
     /// <summary>雲が動いたゲーム時間（秒）。EngineHostが<see cref="Build"/>前に設定する。</summary>
     internal float CloudSeconds;
+    /// <summary>描画空間の原点（カメラ）が、前のフレームから動いた量[m]。EngineHost が Build の前に設定する。続けて写していなければ NaN。</summary>
+    internal Vector3 OriginMovedMeters;
     internal bool AmbientSubmitted;
+    private ScreenEffectSettings?ScreenEffects(){
+        var Post=this.PostProcess??new PostProcessVolume();
+        var Fog=this.Fog is{ Volumetric:true } Volume?Volume:new ExponentialHeightFog { VolumetricDistanceMeters=0f };
+        var Settings=new ScreenEffectSettings(Post.FocusDistanceMeters,Post.ApertureFStop,Post.SensorWidthMillimeters*0.001f,Post.MotionBlurAmount,Post.MotionBlurMaximumPercent,Post.BloomSpread,
+            Post.VignetteIntensity,Post.ChromaticAberration,Post.FilmGrain,Post.Saturation,Post.Contrast,new Vector3(Post.TintR,Post.TintG,Post.TintB),
+            Fog.VolumetricDistanceMeters,Fog.VolumetricScatteringDistribution,Fog.VolumetricExtinctionScale,this.OriginMovedMeters);
+        if(!Settings.IsValid){
+            this.InvalidReason=nameof(ScreenEffectSettings);
+            return null;
+        }
+        if(!Settings.IsActive){ return null; }
+        return Settings;
+    }
     internal string?InvalidReason;
     internal void Reset(){
         this.Atmosphere=null;
         this.DirectionalShadows=null;
         this.SkyLight=null;
-        this.PostProcess=null;
+        this.PostProcessVolumes.Clear();
         this.Fog=null;
         this.GlobalIllumination=null;
         this.GlobalIlluminationCenter=Vector3.Zero;
@@ -111,13 +142,13 @@ internal sealed class EnvironmentCollection {
             Lumen=null;
         }
         var Shadows=this.DirectionalShadows is DirectionalShadowRendering Policy?new CSharpGameEngine.Rendering.DirectionalShadowSettings(Policy.Mode,Policy.PageBudget,Policy.Compare,Policy.SoftShadows,Policy.SourceAngularDiameterDegrees,Policy.MaximumSoftShadowRadiusMeters):(CSharpGameEngine.Rendering.DirectionalShadowSettings?)null;
-        return new EnvironmentLightingSettings(Atmosphere,Sky,Fog,this.Exposure(),ToneMapperValue,Bloom,SunRadius,GlobalIllumination,AmbientOcclusion,Clouds,Sphere,DistanceField,Lumen,Shadows);
+        return new EnvironmentLightingSettings(Atmosphere,Sky,Fog,this.Exposure(),ToneMapperValue,Bloom,SunRadius,GlobalIllumination,AmbientOcclusion,Clouds,Sphere,DistanceField,Lumen,Shadows,Effects:this.ScreenEffects());
     }
     /// <summary>編集画面で切っている効果を外す。</summary>
     internal static EnvironmentLightingSettings Limit(in EnvironmentLightingSettings Settings,CSharpGameEngine.Contracts.RenderPreviewEffects Shown){
         var Result=Settings;
         if((Shown&CSharpGameEngine.Contracts.RenderPreviewEffects.GlobalIllumination)==0){ Result=Result with { GlobalIllumination=null,Lumen=null }; }
-        if((Shown&CSharpGameEngine.Contracts.RenderPreviewEffects.Fog)==0){ Result=Result with { Fog=null }; }
+        if((Shown&CSharpGameEngine.Contracts.RenderPreviewEffects.Fog)==0){ Result=Result with { Fog=null };if(Result.Effects is{ }Effects){ Result=Result with { Effects=Effects with { FogDistanceMeters=0f } }; } }
         if((Shown&CSharpGameEngine.Contracts.RenderPreviewEffects.Clouds)==0){ Result=Result with { Clouds=null }; }
         if((Shown&CSharpGameEngine.Contracts.RenderPreviewEffects.Bloom)==0){ Result=Result with { BloomIntensity=0f }; }
         return Result;

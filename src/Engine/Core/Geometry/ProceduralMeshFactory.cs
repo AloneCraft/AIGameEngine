@@ -45,7 +45,7 @@ public static class ProceduralMeshFactory {
 
         uint[]Indices=[0,1,2,0,2,3];
 
-        return new ProceduralMeshData { Positions=ToXyzArray(Positions),Normals=ToXyzArray(Normals),Indices=Indices };
+        return new ProceduralMeshData { Positions=ToXyzArray(Positions),Normals=ToXyzArray(Normals),Uvs=[new(0f,1f),new(1f,1f),new(1f,0f),new(0f,0f)],Indices=Indices };
     }
 
     /// <summary>原点を中心とする軸平行ボックス（24頂点、各面に1つの法線）。各軸の寸法は<paramref name="Size"/>。</summary>
@@ -67,6 +67,7 @@ public static class ProceduralMeshFactory {
 
         RufVector[]Positions=new RufVector[Faces.Length*4];
         RufVector[]Normals=new RufVector[Faces.Length*4];
+        var Uvs=new Vector2[Faces.Length*4];
         var Indices=new uint[Faces.Length*6];
 
         for(var Face=0;Face<Faces.Length;Face++){
@@ -84,6 +85,11 @@ public static class ProceduralMeshFactory {
             for(var I=0;I<4;I++){
                 Normals[VertexBase+I]=Normal;
             }
+            // 面の U 軸は、外から見ると左を向く。
+            Uvs[VertexBase+0]=new(1f,1f);
+            Uvs[VertexBase+1]=new(0f,1f);
+            Uvs[VertexBase+2]=new(0f,0f);
+            Uvs[VertexBase+3]=new(1f,0f);
 
             var IndexBase=Face*6;
             Indices[IndexBase+0]=(uint)(VertexBase+0);
@@ -94,12 +100,12 @@ public static class ProceduralMeshFactory {
             Indices[IndexBase+5]=(uint)(VertexBase+3);
         }
 
-        return new ProceduralMeshData { Positions=ToXyzArray(Positions),Normals=ToXyzArray(Normals),Indices=Indices };
+        return new ProceduralMeshData { Positions=ToXyzArray(Positions),Normals=ToXyzArray(Normals),Uvs=Uvs,Indices=Indices };
     }
 
     /// <summary>
-    /// 原点を中心とするUV球。三角形が退化しないよう、極点は1頂点とし、最初／最後の内側リングに扇状につなぐ。
-    /// 極点を列ごとに複製して上下の帯を四角形でつなぐ単純な方法は使わない。
+    /// 原点を中心とするUV球。極点は、絵を貼る座標を列ごとに変えるため、列の数だけ同じ位置に置く。
+    /// 三角形が退化しないよう、最初／最後の内側リングへは扇状につなぐ。
     /// </summary>
     public static ProceduralMeshData CreateSphere(float Radius){
         if(Radius<=0f){
@@ -113,11 +119,10 @@ public static class ProceduralMeshFactory {
 
         List<RufVector>Positions=[];
         List<RufVector>Normals=[];
+        List<Vector2>Uvs=[];
         List<uint>Indices=[];
 
-        var NorthPoleIndex=Positions.Count;
-        Positions.Add(new RufVector(0,Radius,0));
-        Normals.Add(RufVector.Up);
+        var NorthPoleIndex=AddPole(Positions,Normals,Uvs,LongitudeSegments,Radius,RufVector.Up,0f);
 
         var FirstRingIndex=Positions.Count;
         for(var Lat=1;Lat<LatitudeSegments;Lat++){
@@ -129,15 +134,14 @@ public static class ProceduralMeshFactory {
                 RufVector Normal=new(MathF.Cos(Phi)*SinTheta,CosTheta,MathF.Sin(Phi)*SinTheta);
                 Positions.Add(Normal*Radius);
                 Normals.Add(Normal);
+                Uvs.Add(new((float)Lon/LongitudeSegments,(float)Lat/LatitudeSegments));
             }
         }
 
-        var SouthPoleIndex=Positions.Count;
-        Positions.Add(new RufVector(0,-Radius,0));
-        Normals.Add(-RufVector.Up);
+        var SouthPoleIndex=AddPole(Positions,Normals,Uvs,LongitudeSegments,-Radius,-RufVector.Up,1f);
 
         for(var Lon=0;Lon<LongitudeSegments;Lon++){
-            Indices.Add((uint)NorthPoleIndex);
+            Indices.Add((uint)(NorthPoleIndex+Lon));
             Indices.Add((uint)(FirstRingIndex+Lon));
             Indices.Add((uint)(FirstRingIndex+Lon+1));
         }
@@ -150,11 +154,11 @@ public static class ProceduralMeshFactory {
         var LastRingStart=FirstRingIndex+((RingCount-1)*RingStride);
         for(var Lon=0;Lon<LongitudeSegments;Lon++){
             Indices.Add((uint)(LastRingStart+Lon));
-            Indices.Add((uint)SouthPoleIndex);
+            Indices.Add((uint)(SouthPoleIndex+Lon));
             Indices.Add((uint)(LastRingStart+Lon+1));
         }
 
-        return new ProceduralMeshData { Positions=ToXyzArray(Positions),Normals=ToXyzArray(Normals),Indices=[.. Indices]};
+        return new ProceduralMeshData { Positions=ToXyzArray(Positions),Normals=ToXyzArray(Normals),Uvs=[.. Uvs],Indices=[.. Indices]};
     }
 
     /// <summary>原点を中心とする、Y軸に沿った軸平行の上下端付きシリンダー。</summary>
@@ -172,16 +176,18 @@ public static class ProceduralMeshFactory {
 
         List<RufVector>Positions=[];
         List<RufVector>Normals=[];
+        List<Vector2>Uvs=[];
         List<uint>Indices=[];
 
-        var SideTopStart=AddRing(Positions,Normals,Segments,Radius,HalfHeight,Radial:true);
-        var SideBottomStart=AddRing(Positions,Normals,Segments,Radius,-HalfHeight,Radial:true);
+        var SideTopStart=AddRing(Positions,Normals,Uvs,Segments,Radius,HalfHeight,Radial:true,V:0f);
+        var SideBottomStart=AddRing(Positions,Normals,Uvs,Segments,Radius,-HalfHeight,Radial:true,V:1f);
         AddQuadBand(Indices,SideTopStart,SideBottomStart,Segments);
 
         var TopCenterIndex=Positions.Count;
         Positions.Add(new RufVector(0,HalfHeight,0));
         Normals.Add(RufVector.Up);
-        var TopRingStart=AddRing(Positions,Normals,Segments,Radius,HalfHeight,Radial:false,CapNormal:RufVector.Up);
+        Uvs.Add(new(0.5f,0.5f));
+        var TopRingStart=AddRing(Positions,Normals,Uvs,Segments,Radius,HalfHeight,Radial:false,CapNormal:RufVector.Up);
         for(var I=0;I<Segments;I++){
             Indices.Add((uint)TopCenterIndex);
             Indices.Add((uint)(TopRingStart+I));
@@ -191,14 +197,15 @@ public static class ProceduralMeshFactory {
         var BottomCenterIndex=Positions.Count;
         Positions.Add(new RufVector(0,-HalfHeight,0));
         Normals.Add(-RufVector.Up);
-        var BottomRingStart=AddRing(Positions,Normals,Segments,Radius,-HalfHeight,Radial:false,CapNormal:-RufVector.Up);
+        Uvs.Add(new(0.5f,0.5f));
+        var BottomRingStart=AddRing(Positions,Normals,Uvs,Segments,Radius,-HalfHeight,Radial:false,CapNormal:-RufVector.Up);
         for(var I=0;I<Segments;I++){
             Indices.Add((uint)BottomCenterIndex);
             Indices.Add((uint)(BottomRingStart+I+1));
             Indices.Add((uint)(BottomRingStart+I));
         }
 
-        return new ProceduralMeshData { Positions=ToXyzArray(Positions),Normals=ToXyzArray(Normals),Indices=[.. Indices]};
+        return new ProceduralMeshData { Positions=ToXyzArray(Positions),Normals=ToXyzArray(Normals),Uvs=[.. Uvs],Indices=[.. Indices]};
     }
 
     /// <summary>原点を中心とする、Y軸に沿った軸平行の円錐。頂点は+height/2、蓋付きの円形底面は-height/2。</summary>
@@ -217,6 +224,7 @@ public static class ProceduralMeshFactory {
 
         List<RufVector>Positions=[];
         List<RufVector>Normals=[];
+        List<Vector2>Uvs=[];
         List<uint>Indices=[];
 
         // フラットシェーディングの側面では、各三角形に専用の3頂点を割り当てる（一部重複）。
@@ -232,6 +240,9 @@ public static class ProceduralMeshFactory {
             Positions.Add(Apex);Normals.Add(FaceNormal);
             Positions.Add(P0);Normals.Add(FaceNormal);
             Positions.Add(P1);Normals.Add(FaceNormal);
+            Uvs.Add(new((I+0.5f)/Segments,0f));
+            Uvs.Add(new((float)I/Segments,1f));
+            Uvs.Add(new((I+1f)/Segments,1f));
             Indices.Add((uint)BaseIndex);
             Indices.Add((uint)(BaseIndex+1));
             Indices.Add((uint)(BaseIndex+2));
@@ -240,14 +251,15 @@ public static class ProceduralMeshFactory {
         var BaseCenterIndex=Positions.Count;
         Positions.Add(new RufVector(0,-HalfHeight,0));
         Normals.Add(-RufVector.Up);
-        var BaseRingStart=AddRing(Positions,Normals,Segments,Radius,-HalfHeight,Radial:false,CapNormal:-RufVector.Up);
+        Uvs.Add(new(0.5f,0.5f));
+        var BaseRingStart=AddRing(Positions,Normals,Uvs,Segments,Radius,-HalfHeight,Radial:false,CapNormal:-RufVector.Up);
         for(var I=0;I<Segments;I++){
             Indices.Add((uint)BaseCenterIndex);
             Indices.Add((uint)(BaseRingStart+I+1));
             Indices.Add((uint)(BaseRingStart+I));
         }
 
-        return new ProceduralMeshData { Positions=ToXyzArray(Positions),Normals=ToXyzArray(Normals),Indices=[.. Indices]};
+        return new ProceduralMeshData { Positions=ToXyzArray(Positions),Normals=ToXyzArray(Normals),Uvs=[.. Uvs],Indices=[.. Indices]};
     }
 
     /// <summary>XZ平面上で原点を中心とするトーラス。自己交差を防ぐため、<paramref name="MinorRadius"/>（管の半径）は<paramref name="MajorRadius"/>（リングの半径）より小さくする。</summary>
@@ -270,6 +282,7 @@ public static class ProceduralMeshFactory {
 
         List<RufVector>Positions=[];
         List<RufVector>Normals=[];
+        List<Vector2>Uvs=[];
         List<uint>Indices=[];
 
         for(var I=0;I<=MajorSegments;I++){
@@ -285,6 +298,7 @@ public static class ProceduralMeshFactory {
 
                 Positions.Add(new RufVector(TubeRadius*CosTheta,MinorRadius*SinPhi,TubeRadius*SinTheta));
                 Normals.Add(new RufVector(CosPhi*CosTheta,SinPhi,CosPhi*SinTheta));
+                Uvs.Add(new((float)I/MajorSegments,1f-(float)J/MinorSegments));
             }
         }
 
@@ -292,7 +306,7 @@ public static class ProceduralMeshFactory {
             AddQuadBand(Indices,I*RingStride,(I+1)*RingStride,MinorSegments);
         }
 
-        return new ProceduralMeshData { Positions=ToXyzArray(Positions),Normals=ToXyzArray(Normals),Indices=[.. Indices]};
+        return new ProceduralMeshData { Positions=ToXyzArray(Positions),Normals=ToXyzArray(Normals),Uvs=[.. Uvs],Indices=[.. Indices]};
     }
 
     /// <summary>原点を中心とする平らな円盤。Y=0にあり、+Y方向を向く。</summary>
@@ -305,16 +319,17 @@ public static class ProceduralMeshFactory {
 
         List<RufVector>Positions=[RufVector.Zero];
         List<RufVector>Normals=[RufVector.Up];
+        List<Vector2>Uvs=[new(0.5f,0.5f)];
         List<uint>Indices=[];
 
-        var RingStart=AddRing(Positions,Normals,Segments,Radius,0f,Radial:false,CapNormal:RufVector.Up);
+        var RingStart=AddRing(Positions,Normals,Uvs,Segments,Radius,0f,Radial:false,CapNormal:RufVector.Up);
         for(var I=0;I<Segments;I++){
             Indices.Add(0);
             Indices.Add((uint)(RingStart+I));
             Indices.Add((uint)(RingStart+I+1));
         }
 
-        return new ProceduralMeshData { Positions=ToXyzArray(Positions),Normals=ToXyzArray(Normals),Indices=[.. Indices]};
+        return new ProceduralMeshData { Positions=ToXyzArray(Positions),Normals=ToXyzArray(Normals),Uvs=[.. Uvs],Indices=[.. Indices]};
     }
 
     /// <summary>
@@ -337,25 +352,22 @@ public static class ProceduralMeshFactory {
 
         List<RufVector>Positions=[];
         List<RufVector>Normals=[];
+        List<Vector2>Uvs=[];
         List<uint>Indices=[];
 
-        var TopPoleIndex=Positions.Count;
-        Positions.Add(new RufVector(0,CylinderHalfHeight+Radius,0));
-        Normals.Add(RufVector.Up);
+        var TopPoleIndex=AddPole(Positions,Normals,Uvs,Segments,CylinderHalfHeight+Radius,RufVector.Up,0f);
 
-        var TopFirstRing=AddHemisphereRings(Positions,Normals,Segments,HemisphereRings,Radius,CylinderHalfHeight,UpperHalf:true);
+        var TopFirstRing=AddHemisphereRings(Positions,Normals,Uvs,Segments,HemisphereRings,Radius,CylinderHalfHeight,UpperHalf:true);
 
-        var CylTopRing=AddRing(Positions,Normals,Segments,Radius,CylinderHalfHeight,Radial:true);
-        var CylBottomRing=AddRing(Positions,Normals,Segments,Radius,-CylinderHalfHeight,Radial:true);
+        var CylTopRing=AddRing(Positions,Normals,Uvs,Segments,Radius,CylinderHalfHeight,Radial:true,V:Radius/Height);
+        var CylBottomRing=AddRing(Positions,Normals,Uvs,Segments,Radius,-CylinderHalfHeight,Radial:true,V:1f-Radius/Height);
 
-        var BottomFirstRing=AddHemisphereRings(Positions,Normals,Segments,HemisphereRings,Radius,-CylinderHalfHeight,UpperHalf:false);
+        var BottomFirstRing=AddHemisphereRings(Positions,Normals,Uvs,Segments,HemisphereRings,Radius,-CylinderHalfHeight,UpperHalf:false);
 
-        var BottomPoleIndex=Positions.Count;
-        Positions.Add(new RufVector(0,-(CylinderHalfHeight+Radius),0));
-        Normals.Add(-RufVector.Up);
+        var BottomPoleIndex=AddPole(Positions,Normals,Uvs,Segments,-(CylinderHalfHeight+Radius),-RufVector.Up,1f);
 
         for(var Lon=0;Lon<Segments;Lon++){
-            Indices.Add((uint)TopPoleIndex);
+            Indices.Add((uint)(TopPoleIndex+Lon));
             Indices.Add((uint)(TopFirstRing+Lon));
             Indices.Add((uint)(TopFirstRing+Lon+1));
         }
@@ -377,18 +389,18 @@ public static class ProceduralMeshFactory {
         var LastBottomRing=BottomFirstRing+((HemisphereRings-1)*RingStride);
         for(var Lon=0;Lon<Segments;Lon++){
             Indices.Add((uint)(LastBottomRing+Lon));
-            Indices.Add((uint)BottomPoleIndex);
+            Indices.Add((uint)(BottomPoleIndex+Lon));
             Indices.Add((uint)(LastBottomRing+Lon+1));
         }
 
-        return new ProceduralMeshData { Positions=ToXyzArray(Positions),Normals=ToXyzArray(Normals),Indices=[.. Indices]};
+        return new ProceduralMeshData { Positions=ToXyzArray(Positions),Normals=ToXyzArray(Normals),Uvs=[.. Uvs],Indices=[.. Indices]};
     }
 
     /// <summary>
     /// <see cref="CreateCapsule"/>が作る半球の内側に、<paramref name="HemisphereRings"/>個の緯度リングを追加する。
     /// 極点と赤道は呼び出し元が別に追加するため、ここでは含めない。
     /// </summary>
-    private static int AddHemisphereRings(List<RufVector>Positions,List<RufVector>Normals,int Segments,int HemisphereRings,float Radius,float YOffset,bool UpperHalf){
+    private static int AddHemisphereRings(List<RufVector>Positions,List<RufVector>Normals,List<Vector2>Uvs,int Segments,int HemisphereRings,float Radius,float YOffset,bool UpperHalf){
         var FirstRingIndex=Positions.Count;
         for(var Lat=1;Lat<=HemisphereRings;Lat++){
             var Fraction=Lat/(float)(HemisphereRings+1); // (0, 1)
@@ -401,8 +413,10 @@ public static class ProceduralMeshFactory {
             for(var Lon=0;Lon<=Segments;Lon++){
                 var Phi=Lon*2f*MathF.PI/Segments;
                 RufVector Normal=new(MathF.Cos(Phi)*SinTheta,CosTheta,MathF.Sin(Phi)*SinTheta);
-                Positions.Add(new RufVector(Normal.R*Radius,YOffset+(Normal.U*Radius),Normal.F*Radius));
+                var Y=YOffset+(Normal.U*Radius);
+                Positions.Add(new RufVector(Normal.R*Radius,Y,Normal.F*Radius));
                 Normals.Add(Normal);
+                Uvs.Add(new((float)Lon/Segments,0.5f-Y/(2f*(MathF.Abs(YOffset)+Radius))));
             }
         }
 
@@ -412,19 +426,36 @@ public static class ProceduralMeshFactory {
     /// <summary>
     /// リングを追加する。頂点数は<paramref name="Segments"/>+1（継ぎ目を閉じる重複頂点を含めるため、<see cref="AddQuadBand"/>とインデックス計算を統一でき
     /// る）。<paramref name="Radial"/>では、半径方向の法線（シリンダー側面）と、呼び出し元が指定する平面法線<paramref name="CapNormal"/>（端面／円盤面）の
-    /// どちらを使うか選ぶ。
+    /// どちらを使うか選ぶ。絵を貼る座標は、側面では一周と<paramref name="V"/>、端面では上から見た円のとおりに決める。
     /// </summary>
-    private static int AddRing(List<RufVector>Positions,List<RufVector>Normals,int Segments,float Radius,float Y,bool Radial,RufVector CapNormal=default){
+    private static int AddRing(List<RufVector>Positions,List<RufVector>Normals,List<Vector2>Uvs,int Segments,float Radius,float Y,bool Radial,RufVector CapNormal=default,float V=0f){
         var RingStart=Positions.Count;
         for(var I=0;I<=Segments;I++){
             var Angle=I*2f*MathF.PI/Segments;
             var X=MathF.Cos(Angle);
             var Z=MathF.Sin(Angle);
             Positions.Add(new RufVector(X*Radius,Y,Z*Radius));
-            Normals.Add(Radial?new RufVector(X,0,Z):CapNormal);
+            if(Radial){
+                Normals.Add(new RufVector(X,0,Z));
+                Uvs.Add(new((float)I/Segments,V));
+            }else{
+                Normals.Add(CapNormal);
+                Uvs.Add(new(0.5f+0.5f*X,0.5f-0.5f*Z*CapNormal.U));
+            }
         }
 
         return RingStart;
+    }
+
+    /// <summary>極点を、列の数だけ同じ位置に置く。U は列の真ん中にする。</summary>
+    private static int AddPole(List<RufVector>Positions,List<RufVector>Normals,List<Vector2>Uvs,int Segments,float Y,RufVector Normal,float V){
+        var First=Positions.Count;
+        for(var I=0;I<Segments;I++){
+            Positions.Add(new RufVector(0,Y,0));
+            Normals.Add(Normal);
+            Uvs.Add(new((I+0.5f)/Segments,V));
+        }
+        return First;
     }
 
     /// <summary>同じ長さ（<paramref name="Segments"/>+1頂点）の2つのリング間を四角形でつなぐ。</summary>

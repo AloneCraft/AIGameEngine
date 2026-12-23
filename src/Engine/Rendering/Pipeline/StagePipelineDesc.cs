@@ -43,6 +43,8 @@ public enum StageRenderTargets {
     LumenCard,
     /// <summary>表示するバックバッファ。</summary>
     BackBuffer,
+    /// <summary>画面の効果の途中の画像（霧の光、物の動き）。</summary>
+    ScreenEffect,
 }
 /// <summary>深度バッファ。</summary>
 public enum StageDepthTarget {
@@ -155,7 +157,39 @@ public static class StagePipelines {
     public static StagePipelineDesc VirtualGeometryLumenCard{get;}=VirtualGeometryOf(LumenCard);
     /// <summary>影の、仮想ジオメトリの変種(主ビューで選んだ塊を描く)。</summary>
     public static StagePipelineDesc VirtualGeometryShadow{get;}=VirtualGeometryOf(Shadow);
+    /// <summary>
+    /// 特別な表面（<see cref="StageSurface"/>）の不透明な物体を描く変種。描き込む先は元の設定のまま、画素シェーダー（影では頂点シェーダーも）を差し替える。
+    /// 線だけの表示や観察ビューには変種が無いので null（普通の表面として描く）。
+    /// </summary>
+    public static StagePipelineDesc?Surface(in StagePipelineDesc Desc)=>(Desc.VertexEntry,Desc.PixelEntry,Desc.Fill) switch{
+        ("VSMain","PSMain" or "PreviewPSMain" or "PreviewCleanPSMain",StageFillMode.Solid)=>Desc with{ PixelEntry="SurfacePSMain" },
+        ("VSMain","SurfacePrepassPSMain",StageFillMode.Solid)=>Desc with{ PixelEntry="SurfaceNormalPSMain" },
+        ("VSShadowMain","ShadowPSMain",StageFillMode.Solid)=>Desc with{ VertexEntry="SurfaceShadowVSMain",PixelEntry="SurfaceShadowPSMain" },
+        _=>null,
+    };
+    private static StagePipelineDesc SurfaceOf(in StagePipelineDesc Desc)=>Surface(Desc)??throw new InvalidOperationException("The pipeline has no surface variant.");
+    /// <summary>照明済みの描画の、特別な表面の変種。</summary>
+    public static StagePipelineDesc SurfaceLit{get;}=SurfaceOf(Lit);
+    /// <summary>カメラプレビューの、特別な表面の変種。</summary>
+    public static StagePipelineDesc SurfaceCameraPreview{get;}=SurfaceOf(CameraPreview);
+    /// <summary>Lumen の画面の下書きの、特別な表面の変種。</summary>
+    public static StagePipelineDesc SurfaceLumenSurface{get;}=SurfaceOf(LumenSurface);
+    /// <summary>抜いた所を通す影。</summary>
+    public static StagePipelineDesc SurfaceShadow{get;}=SurfaceOf(Shadow);
+    /// <summary>半透明とデカール。描画先も深度も使わず、画素シェーダーが対数の色を読んで混ぜて書く。</summary>
+    public static StagePipelineDesc Blend{get;}=Lit with{ PixelEntry="BlendPSMain",Targets=StageRenderTargets.None,Depth=StageDepthTarget.None,DepthTest=false };
+    /// <summary>GPU の粒子。頂点は値の置き場から作る。</summary>
+    public static StagePipelineDesc Particles{get;}=Blend with{ VertexEntry="ParticleVSMain",PixelEntry="ParticlePSMain",InputLayout=StageInputLayout.None };
+    /// <summary>煙と炎の箱。値の置き場と、混ぜ方は粒子と同じ。</summary>
+    public static StagePipelineDesc Gas{get;}=Particles with{ VertexEntry="GasVSMain",PixelEntry="GasPSMain" };
+    /// <summary>体積の霧の光を、半分の大きさの画像へ描く。</summary>
+    public static StagePipelineDesc VolumetricFog{get;}=Blend with{ VertexEntry="FullscreenVS",PixelEntry="VolumetricFogPSMain",InputLayout=StageInputLayout.None,Targets=StageRenderTargets.ScreenEffect };
+    /// <summary>動いた物の、画面の上の動きを描く。</summary>
+    public static StagePipelineDesc ObjectMotion{get;}=Blend with{ PixelEntry="ObjectMotionPSMain",Targets=StageRenderTargets.ScreenEffect };
+    /// <summary>別のカメラの絵を、材質の画像へ写す。</summary>
+    public static StagePipelineDesc SceneCaptureCopy{get;}=PostProcess with{ PixelEntry="SceneCaptureCopyPS" };
     /// <summary>作る PSO のすべて。重複は無い。</summary>
     public static IReadOnlyList<StagePipelineDesc>All{get;}=[Lit,Presentation,Wireframe,CameraPreview,CameraPreviewWireframe,Observer,ObserverWireframe,LumenSurface,LumenCard,OverlayTriangles,OverlayLines,Shadow,PostProcess,Screen,VirtualGeometryLit,VirtualGeometryPresentation,VirtualGeometryWireframe,
-        VirtualGeometryCameraPreview,VirtualGeometryCameraPreviewWireframe,VirtualGeometryLumenSurface,VirtualGeometryLumenCard,VirtualGeometryShadow];
+        VirtualGeometryCameraPreview,VirtualGeometryCameraPreviewWireframe,VirtualGeometryLumenSurface,VirtualGeometryLumenCard,VirtualGeometryShadow,
+        SurfaceLit,SurfaceCameraPreview,SurfaceLumenSurface,SurfaceShadow,Blend,Particles,Gas,VolumetricFog,ObjectMotion,SceneCaptureCopy];
 }

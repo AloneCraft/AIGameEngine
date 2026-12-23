@@ -1,0 +1,26 @@
+[
+  {
+    "id": "weak-gravity",
+    "breaks": "重力がわずかに弱く、落ちる位置が 1 cm ほどずれる",
+    "file": "src/Runtime/Physics/DeterministicPhysicsWorld.cs",
+    "find": "LogicalScalar.FromSingle(-9.80665f)",
+    "replace": "LogicalScalar.FromSingle(-9.8f)",
+    "caughtBy": ["free-fall"]
+  },
+  {
+    "id": "no-friction",
+    "breaks": "摩擦が効かず、坂の箱が止まらない",
+    "file": "src/Runtime/Physics/DeterministicPhysicsWorld.cs",
+    "find": "var Maximum=Point.Friction*Pressed;",
+    "replace": "var Maximum=Point.Friction*Pressed*0;",
+    "caughtBy": ["stack"]
+  },
+  {
+    "id": "worker-dependent",
+    "breaks": "スレッドの数が 2 本以上のときだけ、結果がごくわずかに変わる",
+    "file": "src/Runtime/Physics/DeterministicPhysicsWorld.cs",
+    "find": "Body.Velocity.Linear+=Acceleration*DeltaSeconds;",
+    "replace": "Body.Velocity.Linear+=Acceleration*DeltaSeconds;\n                if(this.MaximumContactWorkers>1){ Body.Velocity.Linear+=Logical.Vector3.UnitR*LogicalScalar.FromRatio(1,1000000); }",
+    "caughtBy": ["worker-count"]
+  }
+]

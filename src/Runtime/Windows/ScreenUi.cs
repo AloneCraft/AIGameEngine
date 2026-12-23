@@ -54,6 +54,8 @@ public struct ScreenText {
     /// <summary>高いレイヤーの要素が低いレイヤーの要素を覆う。同一レイヤー内の描画順は未定義。</summary>
     public int Layer;
     public bool Visible;
+    /// <summary>ドット絵の画面の点にそろえて、ぼかさずに描く。<see cref="PixelScreen"/> と合わせて使う。</summary>
+    public bool Pixelated;
 
     public ScreenText(){
         this.Text=string.Empty;
@@ -88,6 +90,13 @@ public struct ScreenImage {
     public float ColorA;
     public int Layer;
     public bool Visible;
+    /// <summary>画像のうち描く範囲（画像の点）。<see cref="SourceWidth"/> が 0 なら画像の全部。</summary>
+    public float SourceX;
+    public float SourceY;
+    public float SourceWidth;
+    public float SourceHeight;
+    /// <summary>拡大してもぼかさず、画像の点をそのまま描く。</summary>
+    public bool Pixelated;
 
     public ScreenImage(){
         this.Image=string.Empty;
@@ -112,6 +121,12 @@ public sealed class ScreenUi {
     public const int MaximumElements=4096;
     private const float MinimumScale=0.1f;
     private const float MaximumScale=8f;
+    private float Zoom=1f;
+    private Vector2 Origin;
+    /// <summary>ドット絵の画面の大きさ。null なら、短辺が <see cref="ReferenceShortestSide"/> の座標。毎フレーム <see cref="PixelScreen"/> が書く。</summary>
+    internal (int Width,int Height)?Canvas { get;set; }
+    /// <summary><see cref="Canvas"/> の下に敷き、外側を覆う色。</summary>
+    internal Vector4 Backdrop { get;set; }
 
     private enum ElementKind:byte { Text,Image }
     private readonly record struct Element(ElementKind Kind,int Layer,int Order,int Index);
@@ -140,6 +155,9 @@ public sealed class ScreenUi {
     /// <summary>サイズとオフセットの基準となる画面の短辺の長さ。実際の描画面はこの値に合わせて拡大縮小する。</summary>
     public float ReferenceShortestSide { get;set; }=1080f;
 
+    /// <summary>基準の座標の 1 が、この大きさの画面で何ピクセルになるか。</summary>
+    internal static float ScaleOf(int SurfaceWidth,int SurfaceHeight,float ReferenceShortestSide)=>Math.Clamp(Math.Min(SurfaceWidth,SurfaceHeight)/Math.Max(1f,ReferenceShortestSide),MinimumScale,MaximumScale);
+
     /// <summary>フォントまたは画像の読み込みで発生した問題。一種類につき一度だけ記録する。</summary>
     public IReadOnlyList<string>Diagnostics=>this.DiagnosticList;
 
@@ -165,28 +183,42 @@ public sealed class ScreenUi {
         this.VertexBuffer.Clear();
         this.BatchBuffer.Clear();
         try {
-            if(this.Elements.Count==0||SurfaceWidth<=0||SurfaceHeight<=0){
+            if(this.Elements.Count==0&&this.Canvas is null||SurfaceWidth<=0||SurfaceHeight<=0){
                 Vertices=default;
                 Batches=default;
                 return false;
             }
-            float Scale=Math.Clamp(Math.Min(SurfaceWidth,SurfaceHeight)/Math.Max(1f,this.ReferenceShortestSide),MinimumScale,MaximumScale);
+            float Scale=ScaleOf(SurfaceWidth,SurfaceHeight,this.ReferenceShortestSide);
+            var AreaWidth=SurfaceWidth;
+            var AreaHeight=SurfaceHeight;
+            this.Origin=Vector2.Zero;
+            if(this.Canvas is{ }Dots){
+                Scale=PixelScale(SurfaceWidth,SurfaceHeight,Dots.Width,Dots.Height);
+                AreaWidth=(int)MathF.Round(Dots.Width*Scale);
+                AreaHeight=(int)MathF.Round(Dots.Height*Scale);
+                this.Origin=new(MathF.Floor((SurfaceWidth-AreaWidth)*0.5f),MathF.Floor((SurfaceHeight-AreaHeight)*0.5f));
+            }
+            this.Zoom=Scale;
             this.Elements.Sort(static(Left,Right)=>Left.Layer!=Right.Layer?Left.Layer.CompareTo(Right.Layer):Left.Order.CompareTo(Right.Order));
             RenderTextureResource?BatchTexture=null;
             RenderScreenShading BatchShading=RenderScreenShading.Image;
             int BatchFirst=0;
+            if(this.Canvas is not null){
+                this.AppendRectangle(Vector2.Zero,new(SurfaceWidth,SurfaceHeight),this.Backdrop);
+                BatchTexture=RenderMaterialDefaults.White;
+            }
             foreach(Element Element in this.Elements){
                 int Before=this.VertexBuffer.Count;
                 RenderTextureResource?Texture;
                 RenderScreenShading Shading;
                 if(Element.Kind==ElementKind.Text){
                     ScreenText Text=this.Texts[Element.Index];
-                    Texture=this.AppendText(in Text,SurfaceWidth,SurfaceHeight,Scale);
-                    Shading=RenderScreenShading.DistanceField;
+                    Texture=this.AppendText(in Text,AreaWidth,AreaHeight,Scale);
+                    Shading=Text.Pixelated?RenderScreenShading.PixelDistanceField:RenderScreenShading.DistanceField;
                 } else {
                     ScreenImage Image=this.Images[Element.Index];
-                    Texture=this.AppendImage(in Image,SurfaceWidth,SurfaceHeight,Scale);
-                    Shading=RenderScreenShading.Image;
+                    Texture=this.AppendImage(in Image,AreaWidth,AreaHeight,Scale);
+                    Shading=Image.Pixelated?RenderScreenShading.PixelImage:RenderScreenShading.Image;
                 }
                 if(Texture is null||this.VertexBuffer.Count==Before){
                     this.VertexBuffer.RemoveRange(Before,this.VertexBuffer.Count-Before);
@@ -199,7 +231,7 @@ public sealed class ScreenUi {
                 }
                 bool SameBatch=BatchTexture is not null&&ReferenceEquals(BatchTexture,Texture)&&BatchShading==Shading;
                 if(!SameBatch){
-                    if(BatchTexture is not null){ this.BatchBuffer.Add(new RenderScreenBatch(BatchTexture,BatchShading,BatchFirst,Before-BatchFirst)); }
+                    if(BatchTexture is not null){ this.BatchBuffer.Add(new RenderScreenBatch(BatchTexture,BatchShading,BatchFirst,Before-BatchFirst,this.Zoom,this.Origin)); }
                     if(this.BatchBuffer.Count>=RenderScreenLayer.MaximumBatches){
                         this.VertexBuffer.RemoveRange(Before,this.VertexBuffer.Count-Before);
                         this.ReportOnce("The screen UI uses more than "+RenderScreenLayer.MaximumBatches+" fonts and images in one frame; the rest are not drawn.");
@@ -211,7 +243,18 @@ public sealed class ScreenUi {
                     BatchFirst=Before;
                 }
             }
-            if(BatchTexture is not null){ this.BatchBuffer.Add(new RenderScreenBatch(BatchTexture,BatchShading,BatchFirst,this.VertexBuffer.Count-BatchFirst)); }
+            if(BatchTexture is not null){ this.BatchBuffer.Add(new RenderScreenBatch(BatchTexture,BatchShading,BatchFirst,this.VertexBuffer.Count-BatchFirst,this.Zoom,this.Origin)); }
+            // 画面の外へはみ出した絵を、上下左右の帯で隠す。
+            if(this.Canvas is not null&&this.Origin!=Vector2.Zero&&this.BatchBuffer.Count<RenderScreenLayer.MaximumBatches&&this.VertexBuffer.Count+24<=RenderScreenLayer.MaximumVertices){
+                var First=this.VertexBuffer.Count;
+                var Far=this.Origin+new Vector2(AreaWidth,AreaHeight);
+                var Cover=this.Backdrop with { W=1f };
+                this.AppendRectangle(Vector2.Zero,new(SurfaceWidth,this.Origin.Y),Cover);
+                this.AppendRectangle(new(0f,Far.Y),new(SurfaceWidth,SurfaceHeight),Cover);
+                this.AppendRectangle(new(0f,this.Origin.Y),new(this.Origin.X,Far.Y),Cover);
+                this.AppendRectangle(new(Far.X,this.Origin.Y),new(SurfaceWidth,Far.Y),Cover);
+                this.BatchBuffer.Add(new RenderScreenBatch(RenderMaterialDefaults.White,RenderScreenShading.Image,First,this.VertexBuffer.Count-First));
+            }
             if(this.BatchBuffer.Count==0){
                 Vertices=default;
                 Batches=default;
@@ -224,7 +267,22 @@ public sealed class ScreenUi {
             this.Elements.Clear();
             this.Texts.Clear();
             this.Images.Clear();
+            this.Canvas=null;
         }
+    }
+
+    /// <summary>ドット絵の画面を何倍で描くか。入るなら整数倍。画面のほうが小さいときは、収まる倍率。</summary>
+    internal static float PixelScale(int SurfaceWidth,int SurfaceHeight,int Width,int Height){
+        var Fit=Math.Min((float)SurfaceWidth/Width,(float)SurfaceHeight/Height);
+        return Fit>=1f?MathF.Floor(Fit):Fit;
+    }
+
+    private void AppendRectangle(Vector2 From,Vector2 To,Vector4 Color){
+        RenderScreenVertex A=new(From,Vector2.Zero,Color);
+        RenderScreenVertex B=new(new(To.X,From.Y),Vector2.UnitX,Color);
+        RenderScreenVertex C=new(new(From.X,To.Y),Vector2.UnitY,Color);
+        RenderScreenVertex D=new(To,Vector2.One,Color);
+        this.VertexBuffer.AddRange([A,B,C,B,D,C]);
     }
 
     private RenderTextureResource?AppendText(in ScreenText Text,int SurfaceWidth,int SurfaceHeight,float Scale){
@@ -233,7 +291,7 @@ public sealed class ScreenUi {
         if(Font is null){ return null; }
         float Pixels=Text.Size*Scale;
         Vector2 Box=ScreenTextLayout.Measure(Font,Text.Text,Pixels);
-        Vector2 TopLeft=ScreenUiPlacement.TopLeft(Text.Anchor,Text.Pivot,new Vector2(Text.OffsetX*Scale,Text.OffsetY*Scale),Box,SurfaceWidth,SurfaceHeight);
+        Vector2 TopLeft=ScreenUiPlacement.TopLeft(Text.Anchor,Text.Pivot,new Vector2(Text.OffsetX*Scale,Text.OffsetY*Scale),Box,SurfaceWidth,SurfaceHeight)+this.Origin;
         ScreenTextLayout.Append(this.VertexBuffer,Font,Text.Text,Pixels,Text.Alignment,TopLeft,ColorOf(Text.ColorR,Text.ColorG,Text.ColorB,Text.ColorA));
         return Font.Texture;
     }
@@ -249,18 +307,24 @@ public sealed class ScreenUi {
             RenderTextureResource?Loaded=this.LoadImage(Image.Image);
             if(Loaded is null){ return null; }
             Texture=Loaded;
-            if(Image.Width==0f){ Width=Texture.Width*Scale; }
-            if(Image.Height==0f){ Height=Texture.Height*Scale; }
+            if(Image.Width==0f){ Width=(Image.SourceWidth>0f?Image.SourceWidth:Texture.Width)*Scale; }
+            if(Image.Height==0f){ Height=(Image.SourceHeight>0f?Image.SourceHeight:Texture.Height)*Scale; }
         }
         if(!(Width>0f)||!(Height>0f)){ return null; }
-        Vector2 TopLeft=ScreenUiPlacement.TopLeft(Image.Anchor,Image.Pivot,new Vector2(Image.OffsetX*Scale,Image.OffsetY*Scale),new Vector2(Width,Height),SurfaceWidth,SurfaceHeight);
+        Vector2 TopLeft=ScreenUiPlacement.TopLeft(Image.Anchor,Image.Pivot,new Vector2(Image.OffsetX*Scale,Image.OffsetY*Scale),new Vector2(Width,Height),SurfaceWidth,SurfaceHeight)+this.Origin;
+        var From=Vector2.Zero;
+        var To=Vector2.One;
+        if(Image.SourceWidth>0f&&Image.SourceHeight>0f&&!string.IsNullOrEmpty(Image.Image)){
+            From=new(Image.SourceX/Texture.Width,Image.SourceY/Texture.Height);
+            To=From+new Vector2(Image.SourceWidth/Texture.Width,Image.SourceHeight/Texture.Height);
+        }
         Vector4 Color=ColorOf(Image.ColorR,Image.ColorG,Image.ColorB,Image.ColorA);
         float Right=TopLeft.X+Width;
         float Bottom=TopLeft.Y+Height;
-        RenderScreenVertex A=new(TopLeft,new Vector2(0f,0f),Color);
-        RenderScreenVertex B=new(new Vector2(Right,TopLeft.Y),new Vector2(1f,0f),Color);
-        RenderScreenVertex C=new(new Vector2(TopLeft.X,Bottom),new Vector2(0f,1f),Color);
-        RenderScreenVertex D=new(new Vector2(Right,Bottom),new Vector2(1f,1f),Color);
+        RenderScreenVertex A=new(TopLeft,From,Color);
+        RenderScreenVertex B=new(new Vector2(Right,TopLeft.Y),new Vector2(To.X,From.Y),Color);
+        RenderScreenVertex C=new(new Vector2(TopLeft.X,Bottom),new Vector2(From.X,To.Y),Color);
+        RenderScreenVertex D=new(new Vector2(Right,Bottom),To,Color);
         this.VertexBuffer.Add(A);
         this.VertexBuffer.Add(B);
         this.VertexBuffer.Add(C);
@@ -319,7 +383,7 @@ public sealed class ScreenUi {
         return Hash;
     }
 
-    private static byte[]?ReadBesideTheGame(string Path){
+    internal static byte[]?ReadBesideTheGame(string Path){
         string Full=System.IO.Path.IsPathRooted(Path)?Path:System.IO.Path.Combine(AppContext.BaseDirectory,Path);
         return File.Exists(Full)?File.ReadAllBytes(Full):null;
     }

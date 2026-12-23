@@ -1,0 +1,17 @@
+{
+  "utc": "2026-12-23T02:57:03Z",
+  "sourceFingerprint": "5fa6d40eb1df820e6aacebacf959c6def7efcf6fbaf8ddbff33c515f8e17cecd",
+  "freezeFingerprint": "3f50eb92dcdc525624a401d407b0215dd676cf6397697ab475557541846dd41c",
+  "checks": [
+    "build-probe",
+    "build-tests",
+    "free-fall",
+    "stack",
+    "worker-count"
+  ],
+  "mutants": [
+    "weak-gravity",
+    "no-friction",
+    "worker-dependent"
+  ]
+}

@@ -49,7 +49,7 @@ public sealed partial class BuiltInGltfImporter:IAssetImporter {
                 var Colors=Primitive.GetVertexAccessor("COLOR_0")?.AsColorArray().ToImmutableArray()??[];
                 var Vertices=new InterchangeVertexStreams(Positions.Length,Positions,Normals,Tangents,Uv.IsEmpty?[]:[Uv],Colors.IsEmpty?[]:[Colors],ReadInfluences(Primitive,Positions.Length,Context,Request.SourceUri),[]);
                 var Material=Primitive.Material?.LogicalIndex??Model.LogicalMaterials.Count;
-                Meshes.Add(new($"{Mesh.Name??"mesh"}/{PrimitiveIndex}",Vertices,Indices,[new(0,Indices.Length,0)],[Material],[],
+                Meshes.Add(new($"{Mesh.Name??"mesh"}/{PrimitiveIndex}",Vertices,Indices,[new(0,Indices.Length,0)],[Material],ReadMorphs(Mesh,Primitive,Positions.Length),
                     new(Positions.Aggregate(Vector3.Min),Positions.Aggregate(Vector3.Max))));
             }
         }

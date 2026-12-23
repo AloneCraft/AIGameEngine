@@ -36,6 +36,7 @@ internal sealed unsafe class StageAtmosphere:IDisposable {
     private const uint PassCloudPanorama=6;
     private const uint PassSkyRadianceMap=7;
     private const uint PassCount=8;
+    private const uint ConstantsPerFrame=PassCount+RenderSceneCapture.MaximumPerFrame;
     private const uint ConstantsStride=512;
     private const int TransmittanceWidth=256;
     private const int TransmittanceHeight=64;
@@ -204,7 +205,7 @@ internal sealed unsafe class StageAtmosphere:IDisposable {
         }
     }
     /// <summary>シーンの物理距離がゼロまたはスカイスフィアの背後にある場合、空を描画する。両方の描画先を RENDER_TARGET に戻す。</summary>
-    internal void CompositeSky(ID3D12GraphicsCommandList*CommandList,uint FrameIndex,in AtmosphereFrame Frame,ID3D12Resource*SceneDistance,ID3D12Resource*SceneColor,int Width,int Height,bool UseExposureState){
+    internal void CompositeSky(ID3D12GraphicsCommandList*CommandList,uint FrameIndex,in AtmosphereFrame Frame,ID3D12Resource*SceneDistance,ID3D12Resource*SceneColor,int Width,int Height,bool UseExposureState,int View=0){
         this.EnsurePipeline();
         this.EnsureLuts();
         this.WriteSceneDescriptors(SceneDistance,SceneColor);
@@ -214,7 +215,7 @@ internal sealed unsafe class StageAtmosphere:IDisposable {
         Before[2]=D3D12_RESOURCE_BARRIER.InitTransition(this.ShBuffer,ShaderResourceState,D3D12_RESOURCE_STATE_UNORDERED_ACCESS);
         CommandList->ResourceBarrier(3,Before);
         this.BindAndDispatch(CommandList,FrameIndex,PassSkyBackground,Frame,UavSceneColor,(uint)Width,(uint)Height,
-            GroupsX:((uint)Width+7u)/8u,GroupsY:((uint)Height+7u)/8u,GroupsZ:1,UseExposureState:UseExposureState);
+            GroupsX:((uint)Width+7u)/8u,GroupsY:((uint)Height+7u)/8u,GroupsZ:1,UseExposureState:UseExposureState,View:(uint)View);
         D3D12_RESOURCE_BARRIER*After=stackalloc D3D12_RESOURCE_BARRIER[3];
         After[0]=D3D12_RESOURCE_BARRIER.InitTransition(SceneDistance,D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE,D3D12_RESOURCE_STATE_RENDER_TARGET);
         After[1]=D3D12_RESOURCE_BARRIER.InitTransition(SceneColor,D3D12_RESOURCE_STATE_UNORDERED_ACCESS,D3D12_RESOURCE_STATE_RENDER_TARGET);
@@ -236,8 +237,9 @@ internal sealed unsafe class StageAtmosphere:IDisposable {
         CommandList->ResourceBarrier(1,&ToSrv);
     }
     private void BindAndDispatch(ID3D12GraphicsCommandList*CommandList,uint FrameIndex,uint Pass,in AtmosphereFrame Frame,uint UavSlot,uint Width,uint Height,
-        uint GroupsX,uint GroupsY,uint GroupsZ,bool UseExposureState=false,uint CloudPhase=0,bool CloudEverything=false){
-        var Slot=FrameIndex*PassCount+Pass;
+        uint GroupsX,uint GroupsY,uint GroupsZ,bool UseExposureState=false,uint CloudPhase=0,bool CloudEverything=false,uint View=0){
+        // 別のカメラの空は、主カメラの空と違う定数の置き場を使う。
+        var Slot=FrameIndex*ConstantsPerFrame+(View==0?Pass:PassCount+View-1);
         this.WriteConstants(Slot,Pass,Frame,Width,Height,UseExposureState,CloudPhase,CloudEverything);
         CommandList->SetComputeRootSignature(this.RootSignature);
         CommandList->SetPipelineState(this.PipelineState);
@@ -374,7 +376,7 @@ internal sealed unsafe class StageAtmosphere:IDisposable {
         }
     }
     private void CreateUploadConstants(){
-        var Size=(ulong)(this.FrameCount*PassCount*ConstantsStride);
+        var Size=(ulong)(this.FrameCount*ConstantsPerFrame*ConstantsStride);
         D3D12_HEAP_PROPERTIES Heap=new(D3D12_HEAP_TYPE_UPLOAD);
         var Desc=D3D12_RESOURCE_DESC.Buffer(Size);
         ID3D12Resource*Resource;

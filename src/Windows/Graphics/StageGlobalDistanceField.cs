@@ -52,6 +52,7 @@ internal sealed unsafe class StageGlobalDistanceField:IDisposable {
     private readonly List<MeshEntry?>MeshEntries=[];
     private readonly List<ushort>MeshHalves=[];
     private readonly List<MeshDistanceField>MeshFields=[];
+    private readonly Dictionary<MeshDistanceField,MeshEntry>FieldPlaces=[];
     private bool MeshDataDirty;
     private ID3D12Resource*MeshRecordBuffer;
     private ID3D12Resource*MeshDistanceBuffer;
@@ -78,7 +79,7 @@ internal sealed unsafe class StageGlobalDistanceField:IDisposable {
     /// <summary>直近の <see cref="Update"/> で距離場に含まれていたオブジェクト。</summary>
     internal int LastFieldObjects { get;private set; }
     /// <summary>距離場を持つレンダラーのメッシュ。</summary>
-    internal int MeshesWithFields=>this.MeshFields.Count;
+    internal int MeshesWithFields { get;private set; }
     internal int LevelCount=>this.Configuration?.Count??0;
     internal int Resolution=>this.Configuration?.Resolution??0;
     /// <summary>レベルごとの値（x はボクセルサイズ、y は切り捨て距離、z は解像度、w は 1 / 解像度）、レンダリング空間でのクリップ角、および角に対応するテクセル。</summary>
@@ -105,8 +106,15 @@ internal sealed unsafe class StageGlobalDistanceField:IDisposable {
         while(this.MeshEntries.Count<=MeshIndex){
             this.MeshEntries.Add(null);
         }
+        if(this.MeshEntries[MeshIndex] is not null){ this.MeshesWithFields--; }
         if(Field is null){
             this.MeshEntries[MeshIndex]=null;
+            return;
+        }
+        this.MeshesWithFields++;
+        // 形を入れ替えたり、同じ形をいくつも置いたりしても、距離の控えが増え続けないように、同じ距離場は 1 度だけ持つ。
+        if(this.FieldPlaces.TryGetValue(Field,out var Known)){
+            this.MeshEntries[MeshIndex]=Known;
             return;
         }
         var Record=this.MeshFields.Count;
@@ -115,7 +123,9 @@ internal sealed unsafe class StageGlobalDistanceField:IDisposable {
         foreach(var Value in Field.Distances){
             this.MeshHalves.Add(BitConverter.HalfToUInt16Bits(Value));
         }
-        this.MeshEntries[MeshIndex]=new MeshEntry(Record,Offset,Field.BoundsMin,Field.BoundsMax);
+        var Entry=new MeshEntry(Record,Offset,Field.BoundsMin,Field.BoundsMax);
+        this.FieldPlaces.Add(Field,Entry);
+        this.MeshEntries[MeshIndex]=Entry;
         this.MeshDataDirty=true;
     }
     /// <summary>

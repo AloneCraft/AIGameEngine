@@ -1,0 +1,24 @@
+{
+  "mode": "new",
+  "files": {
+    "Games/横スクロール見本/検査/Program.cs": "05c68db278cd80ca715e19a5b055cdf19fcfc3041bf312067ae0de147b5b7f2d",
+    "Games/横スクロール見本/検査/取り決め.md": "47b88108d54f345a17bb4c97e4e7968461a0225112ee6c750766c40f78815477",
+    "Games/横スクロール見本/検査/検査.csproj": "04b49fabbf68bc767aec17f6c3557100c2b1b2443547c449ae76de523207af12",
+    "features/sample.side-scroller/feature.json": "e2565a7036e6c9019eabb741f5adc11870c6bbd6c36eaf35049b0c3092e48ad6",
+    "tests/EngineProbe/SideScrollerProbe.cs": "722dc3cdf6a492e8f7e2da68fb275bf0b0f5721c1f3fbb10672327b9ce0b8511"
+  },
+  "history": [
+    {
+      "utc": "2026-12-23T09:30:30Z",
+      "mode": "new",
+      "reason": "最初の固定",
+      "changedFiles": [
+        "Games/横スクロール見本/検査/Program.cs",
+        "Games/横スクロール見本/検査/取り決め.md",
+        "Games/横スクロール見本/検査/検査.csproj",
+        "features/sample.side-scroller/feature.json",
+        "tests/EngineProbe/SideScrollerProbe.cs"
+      ]
+    }
+  ]
+}

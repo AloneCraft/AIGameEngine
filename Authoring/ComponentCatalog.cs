@@ -68,6 +68,9 @@ public sealed class ComponentCatalog {
         return new(Definitions,Types.Select(Type=>(string)Type!).ToHashSet(StringComparer.Ordinal));
     }
 
+    /// <summary>ゲームで使える部品の型名。</summary>
+    public IEnumerable<string> ComponentNames=>this.Names.Order(StringComparer.Ordinal);
+
     /// <summary>部品の型。C# の宣言が見つからなければ null。</summary>
     public FieldType? Component(string FullName){
         if(!this.Names.Contains(FullName)){return null;}

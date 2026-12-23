@@ -2,6 +2,22 @@
     "version": "2.0.0",
     "tasks": [
         {
+            "label": "森の手紙配達をビルド",
+            "type": "process",
+            "command": "dotnet",
+            "args": ["build", "Games/横スクロール見本/横スクロール見本.csproj", "-c", "Debug"],
+            "options": { "cwd": "${workspaceFolder}" },
+            "problemMatcher": "$msCompile"
+        },
+        {
+            "label": "機能開発ハーネスをビルド",
+            "type": "process",
+            "command": "dotnet",
+            "args": ["build", "tools/EngineHarness/EngineHarness.csproj"],
+            "options": { "cwd": "${workspaceFolder}" },
+            "problemMatcher": "$msCompile"
+        },
+        {
             "label": "ゲーム開発ハーネスをビルド",
             "type": "process",
             "command": "dotnet",

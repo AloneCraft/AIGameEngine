@@ -8,5 +8,8 @@ public readonly struct ProceduralMeshData {
 
     public required Vector3[]Normals { get; init;}
 
+    /// <summary>絵を貼る座標。外から見て、U は右、V は下へ増える。</summary>
+    public required Vector2[]Uvs { get; init;}
+
     public required uint[]Indices { get; init;}
 }

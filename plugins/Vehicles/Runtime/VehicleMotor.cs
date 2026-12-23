@@ -7,7 +7,7 @@ namespace CSharpGameEngine.Vehicles;
 /// ゲームのスレッドの入力の処理(後退と 1 速の選択、アクセルとブレーキの読み替え、入力の速さ、眠り)、光線のサスペンション、ブレーキのトルク、
 /// 空気抵抗、エンジンと変速、ばね・ダンパー・ロールバー、操舵、タイヤの摩擦。力は車輪ごとに 1 つにまとめて、その車輪の位置に
 /// <see cref="PhysicsCommands.ForceAtPoint"/> で加え、空気の力は重心に <see cref="PhysicsCommands.Force"/> で加える。物理世界がこの tick を進めるときに効く。
-/// UE の BP_VehicleAdvPawnBase の転倒の判定とリセットもここで行う。右はこのエンジンの座標系で、前 × 上(+R は左)。
+/// UE の BP_VehicleAdvPawnBase の転倒の判定とリセットもここで行う。右は上 × 前(向きが 0 のとき +R。描画でも画面の右に写る)。
 /// </summary>
 public sealed class VehicleMotor {
     /// <summary>UE の FSimpleWheelSim::Simulate の K(止めるのに要る力の係数)。</summary>
@@ -36,13 +36,13 @@ public sealed class VehicleMotor {
         this.Tunings.AddOrUpdate(Car.Wheels,Created);
         return Created;
     }
-    /// <summary>車体の前・右(前 × 上)・上の向き。</summary>
+    /// <summary>車体の前・右(上 × 前)・上の向き。</summary>
     public static void Basis(LogicalQuaternion Rotation,out Logical.Vector3 Forward,out Logical.Vector3 Right,out Logical.Vector3 Up){
         if(!Rotation.TryRotate(Logical.Vector3.UnitF,out Forward)||!Rotation.TryRotate(Logical.Vector3.UnitU,out Up)){
             Forward=Logical.Vector3.UnitF;
             Up=Logical.Vector3.UnitU;
         }
-        Right=Logical.Vector3.Cross(Forward,Up);
+        Right=Logical.Vector3.Cross(Up,Forward);
     }
     /// <summary>
     /// 車体の剛体 <paramref name="Body"/> に、<paramref name="Tick"/> の力の命令を積む。車の設定が無い、剛体が無い・動的でない、眠っているときは何もしない
@@ -334,8 +334,8 @@ public sealed class VehicleMotor {
             var LocalLongitudinal=Longitudinal*Cos-Lateral*Sin;
             var LocalLateral=Longitudinal*Sin+Lateral*Cos;
             var Normal=HitNormal[Index];
-            var GroundForward=Logical.Vector3.Cross(Normal,Right);
-            var GroundRight=Logical.Vector3.Cross(GroundForward,Normal);
+            var GroundForward=Logical.Vector3.Cross(Right,Normal);
+            var GroundRight=Logical.Vector3.Cross(Normal,GroundForward);
             WheelForce[Index]+=GroundForward*LocalLongitudinal+GroundRight*LocalLateral;
         }
         for(var Index=0;Index<Count;Index++){

@@ -134,9 +134,9 @@ public sealed class GameSystemParallelAnalyzerSpec {
     /// <summary>ゲームの実行部（src/Runtime）は渡していない。</summary>
     private static bool IsMissingRuntime(Diagnostic Diagnostic)=>Diagnostic.GetMessage().Contains("Runtime",StringComparison.Ordinal)||Diagnostic.GetMessage().Contains("Simulation",StringComparison.Ordinal);
 
-    private static readonly CSharpParseOptions Options=new(LanguageVersion.Preview);
+    internal static readonly CSharpParseOptions Options=new(LanguageVersion.Preview);
 
-    private static readonly Lazy<SyntaxTree[]>Engine=new(static ()=>{
+    internal static readonly Lazy<SyntaxTree[]>Engine=new(static ()=>{
         var Assembly=typeof(GameSystemParallelAnalyzerSpec).Assembly;
         return [..Assembly.GetManifestResourceNames().Where(static Name=>Name.StartsWith("Entities/",StringComparison.Ordinal)).Select(Name=>{
             using StreamReader Reader=new(Assembly.GetManifestResourceStream(Name)!);
@@ -144,7 +144,7 @@ public sealed class GameSystemParallelAnalyzerSpec {
         }),CSharpSyntaxTree.ParseText("global using System; global using System.IO; global using System.Linq; global using System.Collections.Generic; global using System.Threading; global using System.Threading.Tasks; global using CSharpGameEngine.Numerics;",Options)];
     });
 
-    private static readonly Lazy<MetadataReference[]>References=new(static ()=>[
+    internal static readonly Lazy<MetadataReference[]>References=new(static ()=>[
         ..((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!).Split(Path.PathSeparator)
             .Where(static Path=>System.IO.Path.GetFileNameWithoutExtension(Path) is { }Name&&(Name.StartsWith("System",StringComparison.Ordinal)||Name is "mscorlib" or "netstandard" or "Contracts" or "Numerics" or "Execution"))
             .Select(static Path=>MetadataReference.CreateFromFile(Path)),

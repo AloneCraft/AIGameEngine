@@ -424,6 +424,8 @@ public sealed class PhysicsShapeCatalog {
     }
 
     public bool TryGet(string Id,out PhysicsShapeAsset Asset)=>this.Assets.TryGetValue(Id,out Asset!);
+    /// <summary>もう使わない形を片付ける。使っているボディが物理に残っている間は呼ばない。</summary>
+    internal bool Remove(string Id)=>this.Assets.Remove(Id);
     internal void Clear()=>this.Assets.Clear();
 }
 

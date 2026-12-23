@@ -672,9 +672,36 @@ float3 PixelRay(float2 pixel)
     float4 farPoint = mul(float4(ndc, 1.0, 1.0), InverseViewProjection);
     return normalize(farPoint.xyz / farPoint.w - nearPoint.xyz / nearPoint.w);
 }
+// 正投影か（画面のどこでも光線が平行か）。このとき逆行列の w の列は、平行移動の行を除いて 0 になる。
+bool ParallelView()
+{
+    return all(float3(InverseViewProjection[0].w, InverseViewProjection[1].w, InverseViewProjection[2].w) == 0.0);
+}
+// 正投影の画素 ndc の、カメラから半径方向に distance だけ離れた点。光線はカメラを通らず、画面の位置だけ横へずれる。
+float3 ParallelPosition(float2 ndc, float distance)
+{
+    float4 nearPoint = mul(float4(ndc, 0.0, 1.0), InverseViewProjection);
+    float3 forward = normalize(InverseViewProjection[2].xyz);
+    float3 offset = nearPoint.xyz / nearPoint.w - Camera.xyz;
+    float3 lateral = offset - forward * dot(offset, forward);
+    return Camera.xyz + lateral + forward * sqrt(max(distance * distance - dot(lateral, lateral), 0.0));
+}
 float3 SurfacePosition(uint2 pixel, float distance)
 {
+    if (ParallelView())
+    {
+        return ParallelPosition(float2((pixel.x + 0.5) / (float)Screen.x * 2.0 - 1.0, 1.0 - (pixel.y + 0.5) / (float)Screen.y * 2.0), distance);
+    }
     return Camera.xyz + PixelRay((float2)pixel) * distance;
+}
+// surface から見る側への向き。
+float3 TowardView(float3 position)
+{
+    if (ParallelView())
+    {
+        return -normalize(InverseViewProjection[2].xyz);
+    }
+    return normalize(Camera.xyz - position);
 }
 float HistoryExposure()
 {
@@ -1322,7 +1349,7 @@ void ReflectionTraceMain(uint2 tracePixel)
     float3 n = normalize(surface.xyz);
     float roughness = surface.w;
     float3 p = SurfacePosition(pixel, distance);
-    float3 v = normalize(Camera.xyz - p);
+    float3 v = TowardView(p);
     float3 mirror = reflect(-v, n);
     float maximumRoughness = Trace.w;
     float3 rough = RoughSpecular(pixel, p, n, distance, mirror);
@@ -1431,7 +1458,7 @@ void ReflectionResolve(uint2 pixel)
     }
     else
     {
-        radiance = RoughSpecular(pixel, p, n, distance, reflect(-normalize(Camera.xyz - p), n));
+        radiance = RoughSpecular(pixel, p, n, distance, reflect(-TowardView(p), n));
         lowest = radiance;
         highest = radiance;
     }

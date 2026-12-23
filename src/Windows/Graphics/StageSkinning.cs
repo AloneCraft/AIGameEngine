@@ -41,7 +41,7 @@ internal sealed unsafe class StageSkinning:IDisposable {
         public required uint VertexStride;
         public required int JointCount;
         public required uint PaletteOffset;
-        public required ulong RestAddress;
+        public required ulong RestAddress { get;set; }
         public ID3D12Resource*Influences;
         public ID3D12Resource*Output;
         public required Matrix4x4[]Palette;
@@ -84,6 +84,8 @@ internal sealed unsafe class StageSkinning:IDisposable {
         this.ReleasePalette();
         return new D3D12_VERTEX_BUFFER_VIEW { BufferLocation=Output->GetGPUVirtualAddress(),StrideInBytes=VertexStride,SizeInBytes=VertexCount*VertexStride };
     }
+    /// <summary>骨で動かす前の頂点の場所を替える（モーフ）。</summary>
+    internal void SetRest(int MeshIndex,ulong Address)=>this.MeshesByIndex[MeshIndex].RestAddress=Address;
     internal bool IsSkinned(int MeshIndex)=>this.MeshesByIndex.ContainsKey(MeshIndex);
     internal (Vector3 Minimum,Vector3 Maximum)ConservativeBounds(int MeshIndex,Vector3 Minimum,Vector3 Maximum){
         if(!this.MeshesByIndex.TryGetValue(MeshIndex,out var Mesh)){ return(Minimum,Maximum); }

@@ -7,7 +7,9 @@ public sealed partial class App:Application{
     private readonly WorkspaceOptions? Options;
     private Window? StudioWindow;
 
-    internal App(WorkspaceOptions? Options=null){
+    private readonly bool Controlled;
+    internal App(WorkspaceOptions? Options=null,bool Controlled=false){
+        this.Controlled=Controlled;
         this.Options=Options;
         this.InitializeComponent();
     }
@@ -28,6 +30,12 @@ public sealed partial class App:Application{
         this.StudioWindow.Activated+=(_,Args)=>{if(Args.WindowActivationState==WindowActivationState.Deactivated){Studio.ClearViewportInput();}};
         this.StudioWindow.AppWindow.Closing+=(_,Args)=>Args.Cancel=!Studio.TrySaveOnClose();
         this.StudioWindow.Closed+=(_,_)=>Studio.Stop();
-        this.StudioWindow.Activate();
+        if(this.Controlled){
+            //コマンドから動かすときは、利用者が使っている窓からキー入力を奪わずに表示する。
+            this.StudioWindow.AppWindow.Show(false);
+            Studio.StartControl(this.StudioWindow);
+        }else{
+            this.StudioWindow.Activate();
+        }
     }
 }

@@ -21,13 +21,14 @@ internal sealed class PortableShadowReceivers {
         this.Scene=Scene;
         this.Count=Draws.Length;
     }
-    internal bool TryDepth(Vector3 ViewRay,float NearZ,float FarZ,out float DepthZ){
+    internal bool TryDepth(Vector3 ViewOrigin,Vector3 ViewRay,float NearZ,float FarZ,out float DepthZ){
         DepthZ=FarZ;
-        if(ViewRay.Z!=1||!float.IsFinite(ViewRay.X)||!float.IsFinite(ViewRay.Y)||!(NearZ>=0&&FarZ>=NearZ)){return false;}
+        if(ViewRay.Z!=1||!float.IsFinite(ViewRay.X)||!float.IsFinite(ViewRay.Y)||!float.IsFinite(ViewOrigin.X)||!float.IsFinite(ViewOrigin.Y)||!float.IsFinite(ViewOrigin.Z)||!(NearZ>=0&&FarZ>=NearZ)){return false;}
         bool Found=false;
         for(int I=0;I<this.Count;I++){
             ref readonly var Entry=ref this.Instances[I];
-            var Origin=Entry.Invertible?Entry.Inverse.Translation:Vector3.Zero;
+            var Origin=ViewOrigin;
+            if(Entry.Invertible){Origin=Vector3.Transform(ViewOrigin,Entry.Inverse);}
             // 方向の大きさを保つと、ローカル空間でもレイのパラメーター t が視空間の Z のままになる。
             var Direction=Entry.Invertible?Vector3.TransformNormal(ViewRay,Entry.Inverse):ViewRay;
             if(Entry.Mesh.TryIntersect(Origin,Direction,NearZ,DepthZ,Entry.Invertible?null:Entry.Pose,out float Hit)){

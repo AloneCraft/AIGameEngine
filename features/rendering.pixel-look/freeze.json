@@ -1,0 +1,37 @@
+{
+  "mode": "existing",
+  "files": {
+    "features/rendering.pixel-look/feature.json": "1faa4bf606d8fb6a338d48cdcdc69a7e6153fb52f7984aab8228953b5992cebb",
+    "features/rendering.pixel-look/off.png": "7f36222426893ee18dae113aeb110903b8be31cbd4fcf23d3f4ef87338f7c724",
+    "tests/ECSのテスト/PixelLookSpec.cs": "58bd7a030ebd9e1e022b857387ee41cf6a6228344abe510f1b3eb434617ade53",
+    "tests/EngineProbe/PixelLookProbe.cs": "b61717832574ff8a874004a239386ce1518cf0fd0593d056955896379b77cc74",
+    "tests/PixelLookProbe/Probe.cs": "dcc1e3f8ef06d01bc6ff9e43011929c7652b7c3ed783f391218fb6418ba35882",
+    "tests/PixelLookProbe/Scenes/Lvl_PixelLookProbe.json": "4e427da1301aeb82a9bf25839a4a03eaa9d75aed28317b7150d649c2efbd9263",
+    "tests/PixelLookProbe/Scenes/ProbeGameMode.json": "0f616faec4f29709281dea80a58ace453b6c020bb1800e8d4f775a9ccfd0dc32"
+  },
+  "history": [
+    {
+      "utc": "2026-12-23T07:49:02Z",
+      "mode": "new",
+      "reason": "最初の固定",
+      "changedFiles": [
+        "features/rendering.pixel-look/feature.json",
+        "features/rendering.pixel-look/off.png",
+        "tests/ECSのテスト/PixelLookSpec.cs",
+        "tests/EngineProbe/PixelLookProbe.cs",
+        "tests/PixelLookProbe/Probe.cs",
+        "tests/PixelLookProbe/Scenes/Lvl_PixelLookProbe.json",
+        "tests/PixelLookProbe/Scenes/ProbeGameMode.json"
+      ]
+    },
+    {
+      "utc": "2026-12-23T08:22:25Z",
+      "mode": "existing",
+      "reason": "色を段階にする処理を消しても合格してしまうため、各色が 4 段階の値だけであることの条件を足した。緩めた条件は無い。",
+      "changedFiles": [
+        "features/rendering.pixel-look/feature.json",
+        "tests/EngineProbe/PixelLookProbe.cs"
+      ]
+    }
+  ]
+}

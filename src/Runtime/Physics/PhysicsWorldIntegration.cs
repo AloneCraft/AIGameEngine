@@ -67,8 +67,40 @@ internal sealed class PhysicsDomainRuntime:IDisposable {
         finally { this.StateScratch.Clear(); }
     }
 
+    internal readonly record struct JointSocketPlace(string Name,Entity Body,Logical.Vector3 Position);
+    /// <summary>このティックの、関節のつなぎ先。</summary>
+    internal List<JointSocketPlace>JointSockets { get; }=[];
+
+    /// <summary>名前の合うつなぎ先のうち、いちばん近い物。同じ場面を何度も置いても、それぞれの中でつながる。</summary>
+    internal JointSocketPlace?FindJointSocket(string Name,Logical.Vector3 Near,Entity Except){
+        JointSocketPlace?Best=null;
+        LogicalScalar Distance=default;
+        foreach(var Socket in this.JointSockets){
+            if(Socket.Body==Except||!string.Equals(Socket.Name,Name,StringComparison.Ordinal)){ continue; }
+            var Offset=Socket.Position-Near;
+            var Far=Max(Magnitude(Offset.R),Max(Magnitude(Offset.U),Magnitude(Offset.F)));
+            if(Best is { } Held&&(Far>Distance||Far==Distance&&Socket.Body.Id>=Held.Body.Id)){ continue; }
+            Best=Socket;
+            Distance=Far;
+        }
+        return Best;
+    }
+    private static LogicalScalar Magnitude(LogicalScalar Value)=>Value<LogicalScalar.Zero?-Value:Value;
+    private static LogicalScalar Max(LogicalScalar Left,LogicalScalar Right)=>Left>Right?Left:Right;
+
+    internal void ApplyJoint(in PhysicsJointDescription Description,uint SnapshotRevision){
+        ObjectDisposedException.ThrowIf(this.Disposed,this);
+        switch(this.WorldStorage.UpsertJoint(Description,SnapshotRevision)){
+            case PhysicsUpdateStatus.Success:this.SyncFailures.Remove(Description.Entity);break;
+            case PhysicsUpdateStatus.InvalidMass:this.SyncFailures[Description.Entity]=PhysicsFaultType.InvalidMass;break;
+            default:this.SyncFailures[Description.Entity]=PhysicsFaultType.InvalidShape;break;
+        }
+    }
+
     internal void BeginSynchronization(){
         ObjectDisposedException.ThrowIf(this.Disposed,this);
+        this.JointSockets.Clear();
+        this.WorldStorage.BeginJointSynchronization();
         this.SeenEntities.Clear();
     }
 
@@ -150,6 +182,7 @@ internal sealed class PhysicsDomainRuntime:IDisposable {
 
     internal void EndSynchronization(){
         ObjectDisposedException.ThrowIf(this.Disposed,this);
+        this.WorldStorage.EndJointSynchronization();
         this.RemovalScratch.Clear();
         this.StateScratch.Clear();
         this.WorldStorage.CollectBodyStates(this.StateScratch);

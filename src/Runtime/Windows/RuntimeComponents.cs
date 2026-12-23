@@ -117,11 +117,8 @@ public struct HeightFog {
 
 /// <summary>実行時の初期一人称カメラ位置と向きを宣言する。</summary>
 /// <summary>
-/// 単一のオーディオリスナー(「耳」)。現時点では位置を持つだけの器で、<see cref="AudioSource"/>との
-/// 距離減衰計算は行わない — 閉集合Archetypeでは別Entityのコンポーネントを横断参照できないため
-/// (ADR-0033)、リスナーとソースが別Entityである以上、両者を1つのUpdateで同時に読むSystemは書けない。
-/// 距離減衰を実装する場合は、両者を同一Entityにまとめるか、値を毎フレームコピーする別の仕組みが要る
-/// (ADR-0039「既知の制約」参照)。
+/// 音を聞く「耳」。場面の中で 1 つだけ置く。<see cref="AudioSource"/> と、位置を指定した効果音の大きさと左右は、
+/// この Entity から見た位置で決まる。
 /// </summary>
 [SceneComponentOrder(SceneComponentCategory.Audio,0)]
 [SceneComponentIcon("Assets/Editor/ComponentIcons/AudioListener.svg")]
@@ -129,24 +126,33 @@ public struct AudioListener {
 }
 
 /// <summary>
-/// 単一のオーディオソース。AudioPlaybackSystemが毎フレーム<see cref="Volume"/>を<see cref="Voice"/>へ
-/// 反映し、終了時に破棄する(<see cref="DirectionalLight"/>の<c>Renderer</c>と同じ「作成時にコピー・
-/// 毎フレーム同期・終了時破棄」パターン)。<see cref="Voice"/>は<c>struct</c>を包む<c>Nullable&lt;T&gt;</c>
-/// であり、<see cref="Win32Window"/>等の参照型null許容フィールドと意味は同じ(未生成はnull)だが、
-/// ハンドル自体はネイティブポインタを持たない安全な値型(<c>AudioBackend.cs</c>参照)。
+/// 場面に置いて鳴らす音。<see cref="Playing"/> の間だけ鳴り、値の変更は次のフレームに効く。再生位置は <see cref="Elapsed"/> が持つので、
+/// 保存した場面は続きから鳴る。装置で鳴っている音は、この部品から毎フレーム導いた写しである。Entity が消えると音も止まる。
+/// Android とブラウザーでは、始まりに 1 回鳴らすだけで、繰り返しと途中の変更はまだ効かない。
 /// </summary>
 [SceneComponentOrder(SceneComponentCategory.Audio,10)]
 [SceneComponentIcon("Assets/Editor/ComponentIcons/AudioSource.svg")]
 public struct AudioSource {
+    /// <summary>鳴らす音の道（<c>Assets/Sounds/Wind.wav</c>）。</summary>
+    public string Sound="";
     public float Volume;
+    /// <summary>高さと速さの倍率。1/16 から 4 まで。</summary>
+    public float Pitch;
+    /// <summary>この距離（m）までは音量が下がらない。</summary>
     public float MinimumDistance;
+    /// <summary>この距離（m）で聞こえなくなる。</summary>
     public float MaximumDistance;
     public bool Loop;
-
+    /// <summary>true の間だけ鳴る。false にすると止まり、次は始めから鳴る。繰り返さない音は、終わると自分で false になる。</summary>
+    public bool Playing;
+    /// <summary>音の中の今の位置（秒）。</summary>
+    public float Elapsed;
 
     /// <summary>追加した直後から聞こえる音量。0だと無音で不具合に見える。</summary>
     public AudioSource(){
         this.Volume=1f;
+        this.Pitch=1f;
+        this.Playing=true;
         this.MinimumDistance=1f;
         this.MaximumDistance=100f;
     }
@@ -200,6 +206,10 @@ public struct EmissiveMeshLighting:IRuntimeComponent {
     public bool HasSourceEntity;
     public FixedTransformStatus LastTransformStatus;
     public FixedTransformResolveStatus LastWorldResolveStatus;
+    /// <summary>分けた光る面の控えと、分けたときの置き方・明るさ。向きと大きさが同じなら、場所だけずらして使う。</summary>
+    internal IReadOnlyList<EmissivePatch>?Patches;
+    internal Matrix4x4 PatchWorld;
+    internal Vector3 PatchNits;
 }
 
 /// <summary>AppHostに対応するランタイムマーカー。ウィンドウや入力サーバーは所有しない。</summary>

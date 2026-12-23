@@ -100,8 +100,16 @@ public static class StageLightSubmissionsExtensions {
             Lights.SubmitEmissivePatch(Patch,RangeMeters,CastsShadows,ShadowPriority,ShadowBiasMeters);
         }
     }
-    /// <summary>発光面のパッチ 1 つを、片面の矩形の光源として提出する。</summary>
+    /// <summary>光る面の光を打ち切る明るさ（lx）と、範囲の下限（m）。</summary>
+    private const float EmissiveCutoffLux=0.005f;
+    private const float MinimumEmissiveRangeMeters=0.25f;
+    /// <summary>
+    /// 発光面のパッチ 1 つを、片面の矩形の光源として提出する。範囲は <paramref name="RangeMeters"/> を限りとし、弱い光はほとんど届かなくなる所までに縮める。
+    /// 小さな字や印が、画面いっぱいの範囲を取らないようにするため。
+    /// </summary>
     public static void SubmitEmissivePatch(this StageLightSubmissions Lights,in EmissivePatch Patch,float RangeMeters,bool CastsShadows,int ShadowPriority,float ShadowBiasMeters){
+        var Reach=MathF.Sqrt(Patch.LuminanceNits*Patch.WidthMeters*Patch.HeightMeters/EmissiveCutoffLux);
+        RangeMeters=MathF.Min(RangeMeters,MathF.Max(Reach,MinimumEmissiveRangeMeters));
         Lights.AddAreaLight(Patch.Center,Patch.Forward,Patch.Right,Patch.Up,Patch.LinearRgb,Patch.LuminanceNits,
             Patch.WidthMeters,Patch.HeightMeters,RangeMeters,ShadowPriority,CastsShadows,ShadowBiasMeters,PhysicalLightKind.Emissive);
     }

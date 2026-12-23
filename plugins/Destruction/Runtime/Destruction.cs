@@ -220,6 +220,8 @@ public sealed class Destruction {
                 foreach(var Break in this.Breaks){ World.ReportBondBreak(Tick,Instance.Root,Instance.RootStableId,Break.Bond,Break.Strain); }
                 foreach(var Strain in this.Raised){ World.ReportBondStrain(Instance.RootStableId,Strain.Bond,Strain.Strain); }
             }
+            var Broken=Playback?this.RecordedBonds.Count:this.Breaks.Count;
+            var (BreakPosition,BreakStrain)=Broken>0?this.BreakPlace(Instance,Playback,World,in State):default;
             if(Result.Changed){ this.Split(Instance,Result,World,Tick,ref State); }
             this.Expire(Instance,Tick,ref State);
             if(State.World.TryGetComponent(Instance.Root,out DestructibleState Runtime)){
@@ -227,9 +229,51 @@ public sealed class Destruction {
                 Runtime.BrokenBonds=Instance.State.BrokenBondCount;
                 Runtime.Pieces=Instance.State.PieceCount;
                 Runtime.LoosePieces=Instance.Loose.Count;
+                if(Broken>0){
+                    Runtime.BreakSerial=unchecked(Runtime.BreakSerial+1);
+                    Runtime.LastBreakPosition=BreakPosition;
+                    Runtime.LastBreakBonds=Broken;
+                    Runtime.LastBreakStrain=BreakStrain;
+                }
                 State.World.TrySetComponent(Instance.Root,in Runtime);
             }
         }
+    }
+    /// <summary>このティックに切れた結合の平均の場所と、ひずみの合計。結合の場所は、つないでいた 2 つの破片の間とする。</summary>
+    private (Logical.Vector3 Position,LogicalScalar Strain)BreakPlace(Instance Instance,bool Playback,DeterministicPhysicsWorld World,in State State){
+        var Bonds=Instance.State.Asset.Bonds;
+        var Sum=Logical.Vector3.Zero;
+        var Strain=LogicalScalar.Zero;
+        var Count=0;
+        State.World.TryGetComponent(Instance.Root,out Transform Root);
+        void Add(int Bond,in State State){
+            foreach(var Fragment in (ReadOnlySpan<int>)[Bonds[Bond].FirstFragment,Bonds[Bond].SecondFragment]){
+                if(!State.World.TryGetComponent(Instance.Visuals[Fragment],out Transform Place)){ continue; }
+                Sum+=Place.Position-Root.Position;
+                Count++;
+            }
+        }
+        if(Playback){
+            foreach(var Break in World.BondBreaks){
+                if(Break.RootStableId!=Instance.RootStableId){ continue; }
+                Add(Break.Bond,in State);
+                Strain+=Break.Strain;
+            }
+        }else{
+            foreach(var Break in this.Breaks){
+                Add(Break.Bond,in State);
+                Strain+=Break.Strain;
+            }
+        }
+        return (Count>0?Root.Position+Sum*(LogicalScalar.One/LogicalScalar.FromInt64(Count)):Root.Position,Strain);
+    }
+    /// <summary>描画用の破片（<see cref="DestructionReplay"/>）。読み込まれていなければ空。</summary>
+    internal ReadOnlySpan<Entity>VisualsOf(Entity Root)=>this.Owners.TryGetValue(Root,out var Owner)?Owner.Instance.Visuals:this.FindVisuals(Root);
+    private ReadOnlySpan<Entity>FindVisuals(Entity Root){
+        foreach(var Instance in this.Instances.Values){
+            if(Instance.Root==Root){ return Instance.Visuals; }
+        }
+        return [];
     }
     /// <summary>フィールドの範囲内で動く各ボディを一度だけ外向きに押す（<see cref="ForceField"/>）。力積はボディの質量とフィールド速度の積で、距離に応じて弱まり、次のティックに適用される。</summary>
     internal void Push(Entity Field,Logical.Vector3 Center,in ForceField Settings,ref ForceFieldState Runtime,IPhysicsHost Host,ref State State){
@@ -415,7 +459,7 @@ public sealed class Destruction {
         return false;
     }
     /// <summary>ボディの描画とシミュレーションに使う回転。<c>PhysicsRotation</c> があればその値、なければ Transform の回転。</summary>
-    internal static LogicalQuaternion CurrentRotation(Entity Entity,CSharpGameEngine.Entities.World World,LogicalQuaternion Fallback)=>
+    internal static LogicalQuaternion CurrentRotation(Entity Entity,in CSharpGameEngine.Entities.World World,LogicalQuaternion Fallback)=>
         World.TryGetComponent(Entity,out PhysicsRotation Rotation)?Rotation.Value:Fallback;
     internal static Logical.Vector3 Rotate(LogicalQuaternion Rotation,Logical.Vector3 Value)=>
         Rotation.TryRotate(Value,out var Result)?Result:throw new OverflowException("A destructible's pose does not fit the logical range.");

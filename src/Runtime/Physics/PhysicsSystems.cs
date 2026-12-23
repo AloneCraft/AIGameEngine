@@ -1,4 +1,6 @@
 using CSharpGameEngine.Entities;
+using CSharpGameEngine.Runtime.Windows;
+using EcsWorld=CSharpGameEngine.Entities.World;
 
 namespace CSharpGameEngine.Runtime.Physics;
 
@@ -24,11 +26,33 @@ internal struct PhysicsBodySync:ISystem {
             return;
         }
         if(State.World.TryGetComponent(Entity,out RigidBody _)){ return; }
-        var Position=Transform.Position;
+        var World=Transform;
+        // 物理だけの向きがある物では、それを自分の向きとして使う。
+        if(State.World.TryGetComponent(Entity,out PhysicsRotation Rotation)){ World.Rotation=Rotation.Value; }
+        if(TryPlace(Entity,State.World,ref World) is { } Failure){
+            Domain.ReportSyncFailure(Entity,Failure);
+            return;
+        }
+        var Placed=Collider;
+        if(!ColliderPlacement.TryScale(ref Placed,World.Scale)){
+            Domain.ReportSyncFailure(Entity,PhysicsFaultType.InvalidScale);
+            return;
+        }
         PhysicsBodyDescription Description=new(
-            Entity,PhysicsDomainRuntime.ResolveStableId(Entity,State.World),Collider,null,
-            Position,ResolveRotation(Entity,ref State),PhysicsVelocity.Zero);
+            Entity,PhysicsDomainRuntime.ResolveStableId(Entity,State.World),Placed,null,
+            World.Position,World.Rotation,PhysicsVelocity.Zero);
         Domain.ApplyBody(Description);
+    }
+    /// <summary>親をたどって、自分の置き方を世界の置き方にする。成功なら null。</summary>
+    internal static PhysicsFaultType?TryPlace(Entity Entity,EcsWorld World,ref Transform Placement){
+        var Current=Entity;
+        while(World.TryGetComponent(Current,out Parent Parent)){
+            Current=Parent.Value;
+            if(!RuntimeWorldTransform.TryGetLocalTransform(Current,World,out var Outer,out var HasTransform)){ return PhysicsFaultType.InvalidHierarchy; }
+            if(HasTransform&&Outer.Frame!=Placement.Frame){ return PhysicsFaultType.ReferenceFrameMismatch; }
+            if(!ColliderPlacement.TryNest(ref Placement,in Outer)){ return PhysicsFaultType.InvalidScale; }
+        }
+        return null;
     }
 
     public void Update(Entity Entity,ref Transform Transform,ref Collider Collider,ref RigidBody RigidBody,IPhysicsHost Host,ref State State){
@@ -36,24 +60,24 @@ internal struct PhysicsBodySync:ISystem {
             Host.Physics.Active.ReportSyncFailure(Entity,PhysicsFaultType.ReferenceFrameMismatch);
             return;
         }
-        if(RigidBody.MotionType==PhysicsMotionType.Dynamic&&State.World.TryGetComponent(Entity,out Parent Parent)&&State.World.IsAlive(Parent.Value)){
-            Domain.ReportSyncFailure(Entity,PhysicsFaultType.InvalidHierarchy);
+        var World=Transform;
+        if(TryPlace(Entity,State.World,ref World) is { } Failure){
+            Domain.ReportSyncFailure(Entity,Failure);
             return;
         }
-        if(Transform.Scale!=Logical.Vector3.One){
+        if(World.Scale!=Logical.Vector3.One||Transform.Scale!=Logical.Vector3.One){
             Domain.ReportSyncFailure(Entity,PhysicsFaultType.InvalidScale);
             return;
         }
-        var Position=Transform.Position;
         State.World.TryGetComponent(Entity,out PhysicsVelocity Velocity);
         PhysicsBodyDescription Description=new(
             Entity,PhysicsDomainRuntime.ResolveStableId(Entity,State.World),Collider,RigidBody,
-            Position,ResolveRotation(Entity,ref State),Velocity);
+            World.Position,ResolveRotation(Entity,in World,ref State),Velocity);
         Domain.ApplyBody(Description,State.World.GetSnapshotRevision(Entity));
     }
 
-    private static LogicalQuaternion ResolveRotation(Entity Entity,ref State State)=>
-        State.World.TryGetComponent(Entity,out PhysicsRotation Rotation)?Rotation.Value:LogicalQuaternion.Identity;
+    private static LogicalQuaternion ResolveRotation(Entity Entity,in Transform Transform,ref State State)=>
+        State.World.TryGetComponent(Entity,out PhysicsRotation Rotation)?Rotation.Value:Transform.Rotation;
 
 }
 
@@ -61,6 +85,7 @@ internal struct PhysicsBodySync:ISystem {
 [SystemPhase(SystemPhase.PhysicsSimulation)]
 [ExecuteInEditor(Realtime=true)]
 [RunsAfter(typeof(StaticMeshColliderSync))]
+[RunsAfter(typeof(JointSync))]
 internal struct PhysicsStep:IWorldSystem {
     public void Update(IPhysicsHost Host,ref State State){
         Host.Physics.Step(State.FixedTick,State.FixedTickRate,State.ExecutionMode==EngineExecutionMode.Runtime);
@@ -71,15 +96,28 @@ internal struct PhysicsStep:IWorldSystem {
 [ExecuteInEditor(Realtime=true)]
 [RunsAfter(typeof(PhysicsStep))]
 internal struct PhysicsTransformWriteback:ISystem {
+    // 向きは、描画と子の物が見る Transform にも書く。PhysicsRotation が無い物では、Transform の向きが剛体の向きの正本になる。
+    public void Update(Entity Entity,ref Transform Transform,ref RigidBody RigidBody,IPhysicsHost Host,ref State State){
+        if(!Host.Physics.TryGetSimulatedDomain(Transform.Frame,out var Domain)
+            ||!Domain.World.TryGetBodyState(Entity,out PhysicsBodyState Body)
+            ||Body.MotionType is not (PhysicsMotionType.Dynamic or PhysicsMotionType.Kinematic)){
+            return;
+        }
+        // 剛体の状態は世界の座標。親がある物では、親から見た値に直して書く。
+        var Outer=new Transform { Frame=Transform.Frame };
+        if(PhysicsBodySync.TryPlace(Entity,State.World,ref Outer) is not null
+            ||!ColliderPlacement.TryLocalize(Body.Position,Body.Rotation,in Outer,out var Position,out var Rotation)){ return; }
+        Transform.Position=Position;
+        Transform.Rotation=Rotation;
+    }
     public void Update(
-        Entity Entity,ref Transform Transform,ref RigidBody RigidBody,ref PhysicsRotation Rotation,
+        Entity Entity,in Transform Transform,ref RigidBody RigidBody,ref PhysicsRotation Rotation,
         IPhysicsHost Host,ref State State){
         if(!Host.Physics.TryGetSimulatedDomain(Transform.Frame,out var Domain)
             ||!Domain.World.TryGetBodyState(Entity,out PhysicsBodyState Body)
             ||Body.MotionType is not (PhysicsMotionType.Dynamic or PhysicsMotionType.Kinematic)){
             return;
         }
-        Transform.Position=Body.Position;
         Rotation.Value=Body.Rotation;
     }
 }

@@ -23,6 +23,7 @@ public sealed record BuildResult(int ExitCode,string Output) {
 
 public sealed partial class GameWorkspace {
     private const string DemoTemplate="Demo";
+    private const string OwnAssetsTemplate="Own";
     private string DemosRoot=>Path.Combine(this.EngineRoot,"tests");
     public string EngineRoot { get; }
     public string GamesRoot { get; }
@@ -282,12 +283,13 @@ public sealed partial class GameWorkspace {
         if(!File.Exists(Path.Combine(Dir,"game.json"))){throw new IOException("ゲームが見つかりません。");}
         return Dir;
     }
-    /// <summary>デモは素材を自分で作るので、テンプレートの素材が要らない。</summary>
-    private bool AssetsAvailable(string Dir)=>this.IsDemoDirectory(Dir)||TemplateAssets.Available(Dir);
+    /// <summary>デモと、素材を自分で持つゲーム（template が <see cref="OwnAssetsTemplate"/>）は、テンプレートの素材が要らない。</summary>
+    private bool AssetsAvailable(string Dir)=>this.IsDemoDirectory(Dir)||ReadManifest(Dir).Template==OwnAssetsTemplate||TemplateAssets.Available(Dir);
     private string TemplateOf(string Dir){
         var Name=ReadManifest(Dir).Template;
         if(Name==DemoTemplate&&this.IsDemoDirectory(Dir)){return Name;}
-        return GameProjectGenerator.TemplateNames.Contains(Name)?Name!:throw new IOException("ゲームのテンプレートが不明です。");
+        if(Name==OwnAssetsTemplate){return Name;}
+        return GameProjectGenerator.TemplateNames.Contains(Name)?Name!:throw new IOException($"ゲーム「{Path.GetFileName(Dir)}」の game.json の template「{Name}」は使えません。Demo は tests の下のデモ専用です。素材を自分で持つゲームは Own にしてください。");
     }
     private static bool PathIsOrdinary(string Value)=>(File.GetAttributes(Value)&FileAttributes.ReparsePoint)==0;
     private static bool IsDocument(string Relative)=>Relative.EndsWith(".cs",StringComparison.OrdinalIgnoreCase)

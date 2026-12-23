@@ -58,6 +58,10 @@ internal sealed class RenderFrameState {
     private RenderCameraPreview[]CameraPreviews=[];
     private int CameraPreviewCount;
     private bool HasCameraPreviews;
+    private readonly List<RenderSceneCapture>SceneCaptures=[];
+    private bool HasSceneCaptures;
+    private StageParticleField[]?ParticleFields;
+    private StageGasVolume[]GasVolumes=[];
 
     public RenderFrameState(int ObjectCount){
         ArgumentOutOfRangeException.ThrowIfNegative(ObjectCount);
@@ -95,6 +99,8 @@ internal sealed class RenderFrameState {
         &&!this.HasOverlay
         &&!this.HasScreenLayer
         &&!this.HasCameraPreviews
+        &&!this.HasSceneCaptures
+        &&this.ParticleFields is null
         &&this.LightOrder.Count==0
         &&this.TouchedObjectIndices.Count==0&&this.TouchedSelectionIndices.Count==0&&this.TouchedVisibilityIndices.Count==0&&this.TouchedEmissiveIndices.Count==0
         &&this.TouchedSkinMeshes.Count==0;
@@ -165,10 +171,12 @@ internal sealed class RenderFrameState {
     }
     public void RecordEmissive(IReadOnlyList<EmissivePatch>Patches,float RangeMeters,bool CastsShadows,int ShadowPriority,float ShadowBiasMeters){
         for(var Index=0;Index<Patches.Count;Index++){
-            var Patch=Patches[Index];
-            this.LightOrder.Add(new(LightCommandKind.Emissive,this.EmissiveLights.Count));
-            this.EmissiveLights.Add(new(Patch,RangeMeters,CastsShadows,ShadowPriority,ShadowBiasMeters));
+            this.RecordEmissivePatch(Patches[Index],RangeMeters,CastsShadows,ShadowPriority,ShadowBiasMeters);
         }
+    }
+    public void RecordEmissivePatch(in EmissivePatch Patch,float RangeMeters,bool CastsShadows,int ShadowPriority,float ShadowBiasMeters){
+        this.LightOrder.Add(new(LightCommandKind.Emissive,this.EmissiveLights.Count));
+        this.EmissiveLights.Add(new(Patch,RangeMeters,CastsShadows,ShadowPriority,ShadowBiasMeters));
     }
     public void RecordObjectTransform(int ObjectIndex,in Matrix4x4 Transform){
         ArgumentOutOfRangeException.ThrowIfNegative(ObjectIndex);
@@ -264,6 +272,17 @@ internal sealed class RenderFrameState {
         this.HasCameraPreviews=true;
     }
 
+    public void RecordSceneCaptures(ReadOnlySpan<RenderSceneCapture>Captures){
+        this.SceneCaptures.Clear();
+        this.SceneCaptures.AddRange(Captures);
+        this.HasSceneCaptures=true;
+    }
+
+    public void RecordGpuEffects(ReadOnlySpan<StageParticleField>Fields,ReadOnlySpan<StageGasVolume>Volumes){
+        this.ParticleFields=Fields.ToArray();
+        this.GasVolumes=Volumes.ToArray();
+    }
+
     /// <summary>
     /// このフレームで設定されなかったレンダラーの永続設定を、直前の完了フレームから引き継ぐ。バックエンドは、環境光、フォグ、環境、カメラと描画原点の高度、ワールドグリッドの基準点、プレゼンテーションモードを
     /// 変更時まで保持する。そのため回復後の再生では、1度設定された値（Scene ビューではプレビュー作成時にだけ環境光を設定する）を最新フレームの値だけでなく復元する必要がある。
@@ -309,6 +328,7 @@ internal sealed class RenderFrameState {
 
     public bool TryReplayView(IStageRenderBackend Renderer,int Width,int Height){
         if(!this.TryResolveView(Renderer.DirectionalShadows.Compare?Math.Max(1,Width/2):Width,Height,out var View)){ return false; }
+        Renderer.SetPixelLook(this.ViewSource.PixelLook);
         Renderer.SetView(View);
         return true;
     }
@@ -370,6 +390,8 @@ internal sealed class RenderFrameState {
             Renderer.SetCameraPreviews(
                 this.CameraPreviews.AsSpan(0,this.CameraPreviewCount));
         }
+        if(this.HasSceneCaptures){ Renderer.SetSceneCaptures(System.Runtime.InteropServices.CollectionsMarshal.AsSpan(this.SceneCaptures)); }
+        if(this.ParticleFields is{ }Fields){ Renderer.SetGpuEffects(Fields,this.GasVolumes); }
     }
 
     public void Reset(){
@@ -389,6 +411,10 @@ internal sealed class RenderFrameState {
         this.ScreenVertexCount=0;
         this.ScreenBatchCount=0;
         this.HasCameraPreviews=false;
+        this.HasSceneCaptures=false;
+        this.SceneCaptures.Clear();
+        this.ParticleFields=null;
+        this.GasVolumes=[];
         this.OverlayTriangleCount=0;
         this.OverlayLineCount=0;
         this.CameraPreviewCount=0;

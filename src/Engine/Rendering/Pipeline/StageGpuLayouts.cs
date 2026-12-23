@@ -115,6 +115,39 @@ public struct StageMaterialData {
         return Data;
     }
 }
+/// <summary>特別な表面の表（Stage シェーダーの <c>SurfaceExtras</c>、t26）の 1 件。番号は材質の表と同じ。</summary>
+[StructLayout(LayoutKind.Sequential)]
+public struct StageSurfaceData {
+    public uint Blend;
+    /// <summary>1 なら裏からも見える。</summary>
+    public uint Flags;
+    public uint HeightTexture;
+    public uint LayerTexture;
+    public float Opacity;
+    public float MaskThreshold;
+    public float Refraction;
+    public float ParallaxDepth;
+    public float ClearCoat;
+    public float ClearCoatRoughness;
+    public float SubsurfaceWrap;
+    public float LayerAmount;
+    public Vector3 SubsurfaceColor;
+    public float LayerSlope;
+    public Vector3 LayerColor;
+    public float LayerSoftness;
+    public float LayerRoughness;
+    public float LayerMetallic;
+    public Vector2 UvScale;
+    public Vector2 UvOffset;
+    public Vector2 Padding;
+    public static StageSurfaceData Create(StageSurface Surface,uint HeightTexture,uint LayerTexture)=>new(){
+        Blend=(uint)Surface.Blend,Flags=Surface.TwoSided?1u:0u,HeightTexture=HeightTexture,LayerTexture=LayerTexture,
+        Opacity=Surface.Opacity,MaskThreshold=Surface.MaskThreshold,Refraction=Surface.Refraction,ParallaxDepth=Surface.HeightTexture is null?0f:Surface.ParallaxDepth,
+        ClearCoat=Surface.ClearCoat,ClearCoatRoughness=Surface.ClearCoatRoughness,SubsurfaceWrap=Surface.SubsurfaceWrap,SubsurfaceColor=Surface.SubsurfaceColor,
+        LayerAmount=Surface.LayerAmount,LayerSlope=Surface.LayerSlope,LayerSoftness=Surface.LayerSoftness,LayerColor=Surface.LayerColor,LayerRoughness=Surface.LayerRoughness,LayerMetallic=Surface.LayerMetallic,
+        UvScale=Surface.UvScale,UvOffset=Surface.UvOffset,
+    };
+}
 /// <summary>描画ごとの印（Stage シェーダーの <c>DrawFlags</c>）。</summary>
 [Flags]
 public enum StageDrawFlags:uint {
@@ -221,6 +254,7 @@ public static class StageGpuLayouts {
     public static readonly uint FrameConstantsSize=checked((uint)Marshal.SizeOf<StageFrameConstants>());
     public static readonly uint InstanceDataSize=checked((uint)Marshal.SizeOf<StageInstanceData>());
     public static readonly uint MaterialDataSize=checked((uint)Marshal.SizeOf<StageMaterialData>());
+    public static readonly uint SurfaceDataSize=checked((uint)Marshal.SizeOf<StageSurfaceData>());
     /// <summary>描画ごとのルート定数の、32 ビット値の個数。</summary>
     public static readonly uint DrawConstantCount=checked((uint)Marshal.SizeOf<StageDrawConstants>())/sizeof(uint);
     public static readonly uint VirtualGeometryVertexSize=checked((uint)Marshal.SizeOf<StageVirtualGeometryVertex>());

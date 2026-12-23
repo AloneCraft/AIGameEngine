@@ -1,0 +1,119 @@
+using System.Numerics;
+using CSharpGameEngine.Entities;
+namespace CSharpGameEngine.Runtime.Animation;
+/// <summary>
+/// <see cref="SkeletalMesh"/> に、選んだ動きを 1 つ流す。<see cref="Clip"/> を変えると、前の姿勢から <see cref="BlendSeconds"/> 秒かけて次の動きへ移る。
+/// 歩く人の動きには <see cref="Locomotion"/> を使う。両方を同じ Entity に付けない。
+/// </summary>
+[SceneComponentOrder(SceneComponentCategory.Rendering,4)]
+public struct AnimationPlayer() {
+    /// <summary>動きのファイル（<c>Assets/…</c>）。1 つのファイルに複数の動きがあるときは <c>道:動きの名前</c>。</summary>
+    public string Clip="";
+    /// <summary>速さの倍率。負なら逆向き。</summary>
+    public float Speed=1f;
+    public bool Loop=true;
+    public bool Playing=true;
+    /// <summary>動きの中の時刻（秒）。書き換えると、その時刻へ飛ぶ。</summary>
+    public float Time=0f;
+    public float BlendSeconds=0.2f;
+    /// <summary>
+    /// 動きに入っている根の関節の移動と向きで、Entity を動かす（ルートモーション）。足が地面を滑らない。固定ティックで進み、
+    /// 描く姿勢からは根の水平の移動と向きを除く。
+    /// </summary>
+    public bool RootMotion=false;
+    /// <summary>動きが別の骨格のために作られているときの、その骨格のモデル（<c>Assets/…</c>）。空なら同じ骨格。</summary>
+    public string RetargetFrom="";
+    /// <summary>名前が違う関節の組。<c>この骨格の名前=元の名前</c> を <c>;</c> で区切る。</summary>
+    public string RetargetJoints="";
+}
+public struct AnimationPlayerRuntime:IRuntimeComponent<AnimationPlayer> {
+    /// <summary>今流している動きの名前。</summary>
+    public string?Current;
+    public AnimationClip?Clip;
+    public PoseFade?Fade;
+    public JointPose[]?Target;
+    public JointPose[]?Pose;
+    public SkeletonRetarget?Retarget;
+    /// <summary>元の骨格での姿勢。</summary>
+    public JointPose[]?Source;
+    public Skeleton?SourceSkeleton;
+    internal JointPose[]?Scratch;
+    /// <summary>繰り返さない動きが端まで進んだか。</summary>
+    public bool Finished;
+    public string?Error;
+}
+[SystemPhase(SystemPhase.Presentation)]
+[RunsAfter(typeof(SkeletalMeshSetup))]
+[RunsAfter(typeof(LocomotionAnimation))]
+internal struct AnimationPlayerUpdate:ISystem {
+    /// <summary>処理落ちしたフレームで進める時間の上限（秒）。</summary>
+    private const float MaximumDeltaSeconds=0.1f;
+    public void Update(ref SkeletalMeshRuntime Mesh,ref AnimationPlayer Player,ref AnimationPlayerRuntime Runtime,in State State){
+        if(Mesh.Skeleton is not { } Skeleton||Mesh.Palette is null||Mesh.Model is null){ return; }
+        if(!string.Equals(Runtime.Current,Player.Clip,StringComparison.Ordinal)){
+            var First=Runtime.Clip is null;
+            Runtime.Current=Player.Clip;
+            Runtime.Error=null;
+            Runtime.Clip=null;
+            Runtime.Finished=false;
+            if(!First){ Player.Time=0f; }
+            if(!string.IsNullOrEmpty(Player.Clip)){
+                try {
+                    Runtime.Retarget=null;
+                    Runtime.SourceSkeleton=Skeleton;
+                    if(!string.IsNullOrEmpty(Player.RetargetFrom)){
+                        Runtime.SourceSkeleton=SkeletalAssetCache.Skeleton(Player.RetargetFrom);
+                        Runtime.Retarget=new(Runtime.SourceSkeleton,Skeleton,Player.RetargetJoints);
+                        Runtime.Source=new JointPose[Runtime.SourceSkeleton.JointCount];
+                    }
+                    Runtime.Clip=SkeletalAssetCache.Clip(Player.Clip,Runtime.SourceSkeleton);
+                }
+                catch(Exception Failure) when(Failure is InvalidDataException or IOException or ArgumentException or UnauthorizedAccessException){
+                    // 読めない動きは理由を残し、今の姿勢のままにする。
+                    Runtime.Error=Failure.Message;
+                }
+            }
+            Runtime.Fade??=new(Skeleton.Rest);
+            Runtime.Target??=new JointPose[Skeleton.JointCount];
+            Runtime.Pose??=new JointPose[Skeleton.JointCount];
+            Runtime.Fade.Start(First?0f:Player.BlendSeconds);
+        }
+        if(Runtime.Clip is not { } Clip||Runtime.Fade is not { } Fade||Runtime.Target is not { } Target||Runtime.Pose is not { } Pose){ return; }
+        var Delta=Math.Min(State.FrameDeltaSeconds,MaximumDeltaSeconds);
+        if(Player.Playing&&!Player.RootMotion&&float.IsFinite(Player.Speed)){ Player.Time+=Delta*Player.Speed; }
+        Runtime.Finished=!Player.Loop&&(Player.Speed>=0f&&Player.Time>=Clip.DurationSeconds||Player.Speed<0f&&Player.Time<=0f);
+        Player.Time=Clip.ClipTime(Player.Time,Player.Loop);
+        if(Runtime.Retarget is { } Retarget&&Runtime.Source is { } Source&&Runtime.SourceSkeleton is { } SourceSkeleton){
+            Clip.Sample(SourceSkeleton,Player.Time,Player.Loop,Source);
+            Retarget.Apply(Source,Target);
+        }else{
+            Clip.Sample(Skeleton,Player.Time,Player.Loop,Target);
+        }
+        if(Player.RootMotion){ RootMotion.Pin(Skeleton,Target); }
+        Fade.Apply(Delta,Target,Pose);
+        Mesh.Pose=Pose;
+        Skeleton.ComputePalette(Pose,Mesh.Model,Mesh.Palette);
+    }
+}
+[SystemPhase(SystemPhase.FixedSimulation)]
+internal struct RootMotionStep:ISystem {
+    /// <summary>Entity を、自分の向きから見て <paramref name="Step"/> だけ動かす。</summary>
+    internal static void Move(ref Transform Transform,in RootPlace Step){
+        var Local=AnimationMath.ToLogical(Step.Position);
+        Local=new(Local.R*Transform.Scale.R,Local.U*Transform.Scale.U,Local.F*Transform.Scale.F);
+        if(!Transform.Rotation.TryRotate(Local,out var Moved)
+            ||!LogicalQuaternion.TryMultiply(Transform.Rotation,AnimationMath.ToLogical(Quaternion.CreateFromAxisAngle(Vector3.UnitY,Step.Yaw)),out var Turned)
+            ||!Turned.TryNormalize(out var Rotation)){ return; }
+        Transform.Position+=Moved;
+        Transform.Rotation=Rotation;
+    }
+    public void Update(ref Transform Transform,ref AnimationPlayer Player,ref AnimationPlayerRuntime Runtime,in State State){
+        if(!Player.RootMotion||!Player.Playing||!float.IsFinite(Player.Speed)||Runtime.Clip is not { } Clip||Runtime.SourceSkeleton is not { } Skeleton
+            ||!string.Equals(Runtime.Current,Player.Clip,StringComparison.Ordinal)){ return; }
+        var Scratch=Runtime.Scratch;
+        if(Scratch is null||Scratch.Length!=Skeleton.JointCount){ Runtime.Scratch=Scratch=new JointPose[Skeleton.JointCount]; }
+        var Seconds=Player.Speed/State.FixedTickRate;
+        Move(ref Transform,RootMotion.Advance(Clip,Skeleton,Player.Time,Seconds,Player.Loop,Scratch));
+        Player.Time=Clip.ClipTime(Player.Time+Seconds,Player.Loop);
+    }
+}

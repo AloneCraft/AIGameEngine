@@ -7,8 +7,7 @@ public static class PrimitiveRoster {
     private static readonly Vector4 DefaultBaseColorFactor=new(0.6f,0.6f,0.6f,1f);
     /// <summary>
     /// 同じPrimitiveTypeは1つの共有StageMeshCreateInfoにまとめる（.glbのインポート経路がMeshとObjectを分離するのと同様）。
-    /// そのため、BoxをN個作ってもGPUメッシュバッファは1つで済む。すべてのプリミティブで1つのフラットな既定マテリアルを共有する。
-    /// Phase 6の範囲にプリミティブごとの色／マテリアルは含めない。
+    /// そのため、BoxをN個作ってもGPUメッシュバッファは1つで済む。返すマテリアルは、<see cref="PrimitiveMaterial"/>の無いプリミティブが共有する既定のもの。
     /// </summary>
     public static (StageMeshCreateInfo[]Meshes,StageMaterialCreateInfo[]Materials,StageObjectCreateInfo[]Objects)Build(
         IReadOnlyList<PrimitiveType>Types,int MeshIndexOffset,int MaterialIndexOffset){
@@ -53,15 +52,9 @@ public static class PrimitiveRoster {
         PrimitiveType.Capsule=>ProceduralMeshFactory.CreateCapsule(0.5f,2f),
         _=>throw new ArgumentOutOfRangeException(nameof(Type),Type,"Unknown PrimitiveType."),
     };
-    /// <summary>共有の非テクスチャマテリアルではUVを0のままにする。接線の生成は単一メッシュ構築処理と共有する。</summary>
     private static readonly System.Collections.Concurrent.ConcurrentDictionary<PrimitiveType,MeshDistanceField?>PrimitiveDistanceFields=new();
     private static StageMeshCreateInfo ToStageMesh(ProceduralMeshData Mesh){
-        var VertexCount=Mesh.Positions.Length;
-        var Uvs=new Vector2[VertexCount];
-        var Tangents=new Vector4[VertexCount];
-        for(var Index=0;Index<VertexCount;Index++){
-            Tangents[Index]=StageMeshGeometry.ArbitraryTangentFor(Mesh.Normals[Index]);
-        }
-        return new StageMeshCreateInfo { Positions=Mesh.Positions,Normals=Mesh.Normals,Tangents=Tangents,Uvs=Uvs,Indices=Mesh.Indices };
+        var Tangents=StageMeshGeometry.TangentsFor(Mesh.Positions,Mesh.Normals,Mesh.Uvs,Mesh.Indices);
+        return new StageMeshCreateInfo { Positions=Mesh.Positions,Normals=Mesh.Normals,Tangents=Tangents,Uvs=Mesh.Uvs,Indices=Mesh.Indices };
     }
 }

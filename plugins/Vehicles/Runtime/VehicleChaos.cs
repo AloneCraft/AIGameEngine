@@ -370,7 +370,7 @@ public sealed class VehicleTuning {
         var Setup=this.Wheels[Wheel];
         if(!Setup.AffectedBySteering){ return LogicalScalar.Zero; }
         var Maximum=Setup.MaxSteerAngleDegrees;
-        var WheelSide=-this.Mounts[Wheel].Position.R;
+        var WheelSide=this.Mounts[Wheel].Position.R;
         switch(this.Setup.Steering.Type){
             case VehicleSteeringType.Ackermann:
                 return this.Ackermann.SteeringAngle(Input,Maximum,WheelSide);

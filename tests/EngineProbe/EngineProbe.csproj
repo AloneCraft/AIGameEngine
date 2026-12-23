@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- 検査役。エンジンの中身を動かし、測った値を JSON に書く。合否は進行役（tools/EngineHarness）が決める。 -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>AIGameEngine.EngineProbe</RootNamespace>
+    <IsPackable>false</IsPackable>
+    <!-- 実行時の部品のうち Simulation だけを使う。 -->
+    <CgeRuntimeSimulationOnly>true</CgeRuntimeSimulationOnly>
+  </PropertyGroup>
+  <ItemGroup>
+    <Using Include="CSharpGameEngine.Numerics" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- ECS の型は生成器がこのプロジェクトの中で完成させるため、ソースを取り込む（ECSのテスト と同じ方法）。 -->
+    <Compile Include="..\..\src\Entities\*.cs" Exclude="..\..\src\Entities\FixedTransform.cs;..\..\src\Entities\SpatialPartitioning.cs;..\..\src\Entities\SpatialWorld.cs;..\..\src\Entities\SpatialDebug.cs" Link="Entities\%(Filename)%(Extension)" />
+    <Compile Include="..\..\src\Runtime\Physics\DeterministicPhysicsWorld*.cs;..\..\src\Runtime\Physics\DeterministicAabbTree.cs;..\..\src\Runtime\Physics\PhysicsAabb.cs;..\..\src\Runtime\Physics\PhysicsCache.cs;..\..\src\Runtime\Physics\PhysicsComponents.cs;..\..\src\Runtime\Physics\PhysicsContracts.cs;..\..\src\Runtime\Physics\PhysicsDebug.cs;..\..\src\Runtime\Physics\PhysicsJoints.cs;..\..\src\Runtime\Physics\PhysicsNarrowPhase.cs;..\..\src\Runtime\Physics\PhysicsShapeAssets.cs;..\..\src\Runtime\Physics\TriangleGeometry.cs" Link="Physics\%(Filename)%(Extension)" />
+    <ProjectReference Include="..\..\src\Contracts\Contracts.csproj" />
+    <ProjectReference Include="..\..\src\Engine\Engine.csproj" />
+    <ProjectReference Include="..\..\src\Execution\Execution.csproj" />
+    <ProjectReference Include="..\..\src\Numerics\Numerics.csproj" />
+    <ProjectReference Include="..\..\src\CodeAnalysis\CodeAnalysis.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
+  </ItemGroup>
+  <Import Project="..\..\src\Runtime\Runtime.projitems" Label="Shared" />
+  <Import Project="..\..\build\CSharpGameEngine.NumericProfile.Aliases.props" />
+</Project>

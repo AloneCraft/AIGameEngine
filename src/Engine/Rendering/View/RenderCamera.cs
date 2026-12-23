@@ -1,6 +1,7 @@
 using System.Numerics;
 using CSharpGameEngine.Authoring;
 using CSharpGameEngine.Rendering;
+using CSharpGameEngine.Rendering.Streaming;
 using CSharpGameEngine.Spatial.Abstractions;
 using CSharpGameEngine.Spatial.Unity;
 namespace CSharpGameEngine.Rendering.View;
@@ -21,6 +22,14 @@ public struct RenderCamera {
     public float Pitch;
     public float Distance;
     public float FovYRadians;
+    /// <summary>true なら遠近の無い正投影で描く。画面の縦に入る長さは <see cref="OrthographicSize"/>。</summary>
+    public bool Orthographic;
+    /// <summary>正投影で画面の縦に入る長さ（メートル）。横は画面の縦横比を掛ける。</summary>
+    public float OrthographicSize;
+    /// <summary>粗く描く大きさと色の段階数（<see cref="PixelLookSettings"/>）。0 は使わない。</summary>
+    public int PixelWidth;
+    public int PixelHeight;
+    public int PixelColorLevels;
     public float NearZ;
     public float FarZ;
     /// <summary>HDR 放射輝度をディスプレイ露出に変換するための EV100。0なら従来の露出を維持する。</summary>
@@ -228,7 +237,21 @@ public struct RenderCamera {
         return BuildViewMatrix(Eye,LookAtPoint,this.GetUp());
     }
     public readonly Matrix4x4 GetProjection(float AspectRatio){
+        if(this.Orthographic){ return Matrix4x4.CreateOrthographic(this.OrthographicSize*AspectRatio,this.OrthographicSize,this.NearZ,this.FarZ); }
         return Matrix4x4.CreatePerspectiveFieldOfView(this.FovYRadians,AspectRatio, this.NearZ, this.FarZ);
+    }
+    /// <summary>物の大きさが画面で何画素になるかを求める式。投影の値が使えないときは false。</summary>
+    public readonly bool TryGetScreenSizeMetric(int HeightPixels,out ScreenSizeMetric Metric){
+        Metric=default;
+        if(HeightPixels<=0||!(this.NearZ>0f)||!float.IsFinite(this.NearZ)){ return false; }
+        if(this.Orthographic){
+            if(!(this.OrthographicSize>0f)||!float.IsFinite(this.OrthographicSize)){ return false; }
+            Metric=ScreenSizeMetric.Orthographic(this.OrthographicSize,HeightPixels);
+            return true;
+        }
+        if(!(this.FovYRadians>0f&&this.FovYRadians<MathF.PI)){ return false; }
+        Metric=ScreenSizeMetric.Perspective(this.FovYRadians,HeightPixels,this.NearZ);
+        return true;
     }
     /// <summary>RUF の右方向を画面右へ写し、透視投影が使う −Z 前方を保つ。</summary>
     public static Matrix4x4 BuildViewMatrix(Vector3 Eye,Vector3 Target,Vector3 Up)=>RenderViewSource.BuildCameraView(Eye,Target,Up);

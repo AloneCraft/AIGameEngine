@@ -1,0 +1,239 @@
+{
+  "feature": "rendering.pixel-look",
+  "purpose": "3D を 320×180 などの小さな画面に描き、色を混ぜずに整数倍で拡大して、ドット絵のように見せる。どのゲームでも選べる",
+  "outOfScope": [
+    "手描きの絵を動かす仕組み",
+    "骨の動きのコマ数を落とす処理",
+    "ブラウン管の表示のまね",
+    "編集画面での表示"
+  ],
+  "invariants": [
+    "使わないゲームの画像を変えない",
+    "物理と ECS の位置を、点の幅に丸めない。丸めるのは描画に渡すカメラだけにする",
+    "深度と HDR の色を対数で符号化し、色数はトーンマッピングの後で減らす",
+    "Android が負荷に合わせて解像度を下げる処理で、選んだ解像度を変えない",
+    "日本語の文字は、出力の解像度で重ねる"
+  ],
+  "oracle": [
+    "拡大率は、縦と横のそれぞれで入る整数倍のうち小さい方。最小は 1。フル HD は 6、2560×1440 は 8、4K は 12",
+    "割り切れない画面では中央に置き、余りを黒くする。1366×768 では 4 倍の 1280×720 になる",
+    "拡大後の画像を拡大率ごとの四角に分けると、四角の中は全部同じ色になる",
+    "静止した物は、カメラが 1 点より小さく動く間は同じ画像になる",
+    "カメラは右へ 1 回に 0.01 m 動く。124 コマの間に 1.23 m、縦 180 点で 11.25 m なので 1 点は 1/16 m、約 20 点。2 倍の窓では絵が合計約 40 画素移る",
+    "色を 4 段階にすると、赤・緑・青の値は 0、85、170、255 だけになる"
+  ],
+  "needsAuthor": [],
+  "documents": [
+    "Document/AIによるゲーム開発/目標のゲーム/lv2.md"
+  ],
+  "sources": [
+    "src/Engine/Rendering",
+    "src/Windows/Graphics",
+    "src/Contracts/ShaderArtifacts",
+    "src/Runtime/Portable",
+    "src/Runtime/Browser",
+    "src/Runtime/Android",
+    "src/Runtime/Lighting",
+    "src/Numerics/PixelSnap.cs",
+    "assets/Shaders/Stage.cgeshadergraph",
+    "src/Runtime/Windows"
+  ],
+  "frozen": [
+    "tests/ECSのテスト/PixelLookSpec.cs",
+    "tests/EngineProbe/PixelLookProbe.cs",
+    "tests/PixelLookProbe/Probe.cs",
+    "tests/PixelLookProbe/Scenes/Lvl_PixelLookProbe.json",
+    "tests/PixelLookProbe/Scenes/ProbeGameMode.json",
+    "features/rendering.pixel-look/off.png"
+  ],
+  "checks": [
+    {
+      "id": "build-probe",
+      "stage": 1,
+      "purpose": "検査役のビルドが通る",
+      "run": [
+        "dotnet",
+        "build",
+        "tests/EngineProbe/EngineProbe.csproj",
+        "--nologo",
+        "-m:8"
+      ]
+    },
+    {
+      "id": "build-tests",
+      "stage": 1,
+      "purpose": "ECS の試験のビルドが通る",
+      "run": [
+        "dotnet",
+        "build",
+        "tests/ECSのテスト/ECSのテスト.csproj",
+        "--nologo",
+        "-m:8"
+      ]
+    },
+    {
+      "id": "build-game",
+      "stage": 1,
+      "purpose": "検査に使うゲームのビルドが通る",
+      "run": [
+        "dotnet",
+        "build",
+        "tests/PixelLookProbe/PixelLookProbe.csproj",
+        "--nologo",
+        "-m:8"
+      ]
+    },
+    {
+      "id": "build-web",
+      "stage": 1,
+      "purpose": "同じゲームを Web 版に書き出せる",
+      "run": [
+        "dotnet",
+        "publish",
+        "tests/PixelLookProbe/PixelLookProbe.csproj",
+        "-c",
+        "Debug",
+        "-p:Platform=Browser",
+        "--nologo",
+        "-m:8",
+        "-o",
+        "tests/PixelLookProbe/bin/web"
+      ]
+    },
+    {
+      "id": "layout",
+      "stage": 2,
+      "purpose": "拡大率、余白、カメラの丸め、色の段階が手計算と一致する",
+      "needs": [
+        "build-tests"
+      ],
+      "run": [
+        "dotnet",
+        "test",
+        "tests/ECSのテスト/ECSのテスト.csproj",
+        "--no-build",
+        "--nologo",
+        "--filter",
+        "FullyQualifiedName~PixelLookSpec",
+        "--logger",
+        "trx;LogFileName={trx}"
+      ],
+      "minTests": 1,
+      "startsFailing": true
+    },
+    {
+      "id": "image",
+      "stage": 3,
+      "purpose": "Windows の画像に、混ざった色と不ぞろいな点がない。使わない場合の画像も変わらない",
+      "needs": [
+        "build-probe",
+        "build-game"
+      ],
+      "run": [
+        "dotnet",
+        "tests/EngineProbe/bin/Debug/net10.0/EngineProbe.dll",
+        "rendering.pixel-look",
+        "{measure}"
+      ],
+      "timeoutSeconds": 240,
+      "expect": [
+        {
+          "measure": "scale",
+          "value": 6
+        },
+        {
+          "measure": "unevenBlocks",
+          "value": 0
+        },
+        {
+          "measure": "distinctColors",
+          "op": "le",
+          "value": 64
+        },
+        {
+          "measure": "distinctColors",
+          "op": "ge",
+          "value": 8
+        },
+        {
+          "measure": "changedPixelsWhenOff",
+          "value": 0
+        },
+        {
+          "measure": "letterboxViolations",
+          "value": 0
+        },
+        {
+          "measure": "offLevelColors",
+          "value": 0
+        }
+      ],
+      "startsFailing": true
+    },
+    {
+      "id": "scroll",
+      "stage": 3,
+      "purpose": "カメラをゆっくり動かしても、静止した物の形が変わらない",
+      "needs": [
+        "build-probe",
+        "build-game"
+      ],
+      "run": [
+        "dotnet",
+        "tests/EngineProbe/bin/Debug/net10.0/EngineProbe.dll",
+        "rendering.pixel-look-scroll",
+        "{measure}"
+      ],
+      "timeoutSeconds": 180,
+      "expect": [
+        {
+          "measure": "frames",
+          "op": "ge",
+          "value": 120
+        },
+        {
+          "measure": "shimmeringFrames",
+          "value": 0
+        },
+        {
+          "measure": "totalShiftPixels",
+          "op": "ge",
+          "value": 36
+        },
+        {
+          "measure": "totalShiftPixels",
+          "op": "le",
+          "value": 44
+        }
+      ],
+      "startsFailing": true
+    },
+    {
+      "id": "web-image",
+      "stage": 6,
+      "purpose": "Web 版の画像にも、混ざった色と不ぞろいな点がない",
+      "needs": [
+        "build-probe",
+        "build-web"
+      ],
+      "run": [
+        "dotnet",
+        "tests/EngineProbe/bin/Debug/net10.0/EngineProbe.dll",
+        "rendering.pixel-look-web",
+        "{measure}"
+      ],
+      "timeoutSeconds": 120,
+      "expect": [
+        {
+          "measure": "unevenBlocks",
+          "value": 0
+        },
+        {
+          "measure": "offLevelColors",
+          "value": 0
+        }
+      ],
+      "startsFailing": true
+    }
+  ]
+}

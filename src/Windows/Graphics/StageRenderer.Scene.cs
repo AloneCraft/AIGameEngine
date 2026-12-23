@@ -25,8 +25,12 @@ public sealed unsafe partial class StageRenderer {
     private void CreateSceneTables(){
         this.CreateUploadBuffer(checked(InstanceDataSize*(uint)this.ObjectCapacity*FrameCount),out this.InstanceTableBuffer,out this.InstanceTableMapped,"creating the instance table");
         this.CreateUploadBuffer(checked(MaterialDataSize*(uint)this.MaterialCapacity*FrameCount),out this.MaterialTableBuffer,out this.MaterialTableMapped,"creating the material table");
+        this.CreateSurfaceTable();
+        this.CreateMotionTable();
     }
     private void ReleaseSceneTables(){
+        this.ReleaseSurfaceTable();
+        this.ReleaseMotionTable();
         if(this.InstanceTableBuffer!=null){
             this.InstanceTableBuffer->Unmap(0,null);
             this.InstanceTableMapped=null;
@@ -78,15 +82,19 @@ public sealed unsafe partial class StageRenderer {
                 this.MaterialBaseColorFactors[MaterialIndex],this.MaterialRoughnessFactors[MaterialIndex],this.MaterialMetallicFactors[MaterialIndex],
                 this.MaterialEmissiveNits[MaterialIndex],this.MaterialWorldGrids[MaterialIndex],this.MaterialWorldGridAnchors[MaterialIndex],this.MaterialTextureIndices[MaterialIndex]);
         }
+        this.WriteSurfaceTable();
     }
     /// <summary>主パスのルートシグネチャへ、このフレームの物体の表と材質の表を束縛する。</summary>
     private void BindSceneTables(){
         this.CommandList->SetGraphicsRootShaderResourceView(InstanceTableRootParameter,this.InstanceTableBuffer->GetGPUVirtualAddress()+this.InstanceTableOffset(this.FrameIndex));
         this.CommandList->SetGraphicsRootShaderResourceView(MaterialTableRootParameter,this.MaterialTableBuffer->GetGPUVirtualAddress()+this.MaterialTableOffset(this.FrameIndex));
+        this.CommandList->SetGraphicsRootShaderResourceView(SurfaceTableRootParameter,this.SurfaceTableAddress);
+        this.CommandList->SetGraphicsRootShaderResourceView(MotionTableRootParameter,this.MotionTableAddress);
     }
-    /// <summary>影のルートシグネチャへ、このフレームの物体の表を束縛する。影は材質を読まない。</summary>
+    /// <summary>影のルートシグネチャへ、このフレームの物体の表と、抜いた表面が読む材質の表を束縛する。</summary>
     private void BindShadowInstanceTable(){
         this.CommandList->SetGraphicsRootShaderResourceView(ShadowInstanceTableRootParameter,this.InstanceTableBuffer->GetGPUVirtualAddress()+this.InstanceTableOffset(this.FrameIndex));
+        this.BindShadowSurfaceTables();
     }
     /// <summary>次の描画が描く物体を渡す。主パスと影のどちらのルートシグネチャでも、同じ番号の引数に同じ形で置く。</summary>
     private void SetDrawConstants(int ObjectIndex,StageDrawFlags Flags=StageDrawFlags.None,uint ObjectNormalMap=0){

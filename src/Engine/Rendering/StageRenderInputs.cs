@@ -22,7 +22,11 @@ public readonly struct StageMeshCreateInfo {
     public Pipeline.StageVirtualGeometryCreateInfo?VirtualGeometry { get; init;}
     /// <summary>同じメッシュを大勢まとめて描く設定。あれば、<c>SetMeshInstances</c> で渡した数だけ描く。距離場と仮想ジオメトリは使わない。</summary>
     public StageInstancingCreateInfo?Instancing { get; init;}
+    /// <summary>形の差分（モーフ）。描画器は使わず、頂点を作り直す側が <c>RenderServer.MeshSource</c> から読む。</summary>
+    public IReadOnlyList<StageMorphTarget>?Morphs { get; init;}
 }
+/// <summary>形の差分 1 つ。<paramref name="Vertices"/> の頂点だけが動く。</summary>
+public sealed record StageMorphTarget(string Name,int[]Vertices,Vector3[]Positions,Vector3[]Normals);
 /// <summary><see cref="JointCount"/> 個の行列パレットを参照する、頂点ごとの関節インデックスと重み（8組）。</summary>
 public sealed class StageSkinCreateInfo {
     public required int JointCount { get; init;}
@@ -48,6 +52,53 @@ public readonly struct StageMaterialCreateInfo() {
     public RenderTextureResource?MetallicRoughnessTexture { get; init;}
     /// <summary>通常のマテリアルでは null、そうでなければベースカラーの上にワールド空間で描画するプロシージャルグリッド（M0098）。</summary>
     public StageWorldGrid?WorldGrid { get; init;}
+    /// <summary>抜き・視差・皮膚・クリアコート・層・半透明・デカールの設定。null なら普通の不透明な表面で、今までの描き方のまま。</summary>
+    public StageSurface?Surface { get; init;}
+}
+/// <summary>表面を、下の絵とどう重ねるか。値はシェーダーの <c>SurfaceExtraData.Blend</c> と同じ。</summary>
+public enum StageSurfaceBlend:uint {
+    /// <summary>不透明。</summary>
+    Opaque,
+    /// <summary>基本色の画像の透明度がしきい値より小さい所を抜く。影も抜ける。</summary>
+    Masked,
+    /// <summary>奥が透ける。奥から順に重ねる。影は落とさない。</summary>
+    Translucent,
+    /// <summary>箱の中にある表面へ、箱の上の面から下へ向けて貼る。物体の形は描かない。</summary>
+    Decal,
+}
+/// <summary>普通の不透明な表面に無い性質（<see cref="StageMaterialCreateInfo.Surface"/>）。どの値も 0 なら、その性質は使わない。</summary>
+public sealed record StageSurface {
+    public StageSurfaceBlend Blend { get; init;}
+    /// <summary>裏からも見えるか。裏では法線を裏返して光を当てる。false なら裏の面を描かない。</summary>
+    public bool TwoSided { get; init;}
+    /// <summary>濃さ（0〜1）。半透明とデカールで使う。</summary>
+    public float Opacity { get; init;}=1f;
+    /// <summary>抜くかどうかを決める透明度のしきい値。</summary>
+    public float MaskThreshold { get; init;}=0.5f;
+    /// <summary>奥の絵のずれの強さ[m]。面の傾きに応じて、この距離だけ奥の点がずれて見える。</summary>
+    public float Refraction { get; init;}
+    /// <summary>高さの画像で彫り込む深さ[m]。</summary>
+    public float ParallaxDepth { get; init;}
+    public RenderTextureResource?HeightTexture { get; init;}
+    /// <summary>上に塗った透明な膜の強さ（0〜1）と粗さ。</summary>
+    public float ClearCoat { get; init;}
+    public float ClearCoatRoughness { get; init;}
+    /// <summary>光が中へ入って回り込む幅（0〜1）と、回り込む光の色。</summary>
+    public float SubsurfaceWrap { get; init;}
+    public Vector3 SubsurfaceColor { get; init;}
+    /// <summary>2 つ目の層の量（0〜1）、上を向いた面だけにのせる度合い（0 なら向きを見ない）、境のぼかし。</summary>
+    public float LayerAmount { get; init;}
+    public float LayerSlope { get; init;}
+    public float LayerSoftness { get; init;}
+    public Vector3 LayerColor { get; init;}
+    public float LayerRoughness { get; init;}
+    public float LayerMetallic { get; init;}
+    /// <summary>層がのりやすい所ほど明るい画像（赤）。</summary>
+    public RenderTextureResource?LayerTexture { get; init;}
+    public Vector2 UvScale { get; init;}=Vector2.One;
+    public Vector2 UvOffset { get; init;}
+    /// <summary>主な描画の後で、下の絵に混ぜる表面か。</summary>
+    public bool BlendsWithScene=>this.Blend is StageSurfaceBlend.Translucent or StageSurfaceBlend.Decal;
 }
 /// <summary>ワールド位置から各ピクセルのグリッドを生成するため、メッシュの大きさや UV にかかわらず床や壁で同じ大きさを保つ（シェーダーが支配的なワールド軸に沿って投影する）。マテリアルのベースカラーは線の間の表面色。</summary>
 /// <param name="GridSizeMeters">主グリッド線の間隔。</param>

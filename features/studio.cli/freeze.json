@@ -1,0 +1,34 @@
+{
+  "mode": "new",
+  "files": {
+    "features/studio.cli/feature.json": "6141a317413f2d965396361af780a0bc21e445ee3240e94b61b9fc3740826fd1",
+    "tests/EngineProbe/StudioCliProbe.cs": "b44ba78d1b1505380ad35a3cc19147594466ee32e084e1f473a6c5669721a0a6"
+  },
+  "history": [
+    {
+      "utc": "2026-12-23T11:04:57Z",
+      "mode": "new",
+      "reason": "最初の固定",
+      "changedFiles": [
+        "features/studio.cli/feature.json",
+        "tests/EngineProbe/StudioCliProbe.cs"
+      ]
+    },
+    {
+      "utc": "2026-12-23T11:16:35Z",
+      "mode": "new",
+      "reason": "試験に埋め込んだ画像が壊れていて読めなかった。条件は変えず、画像だけ作り直した",
+      "changedFiles": [
+        "tests/EngineProbe/StudioCliProbe.cs"
+      ]
+    },
+    {
+      "utc": "2026-12-23T11:17:17Z",
+      "mode": "new",
+      "reason": "機能票の実装ファイル名の誤りを直した（StudioControl.cs → StudioPage.Control.cs）。合格条件と試験は変えていない",
+      "changedFiles": [
+        "features/studio.cli/feature.json"
+      ]
+    }
+  ]
+}

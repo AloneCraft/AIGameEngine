@@ -76,6 +76,7 @@ public sealed unsafe partial class StageRenderer {
         "PostProcessPS"=>this.PostProcessPixelShaderBytecode,
         "ScreenVSMain"=>this.ScreenVertexShaderBytecode,
         "ScreenPSMain"=>this.ScreenPixelShaderBytecode,
+        _ when this.SurfaceBytecodes.TryGetValue(Entry,out var Surface)=>Surface,
         _=>throw new ArgumentOutOfRangeException(nameof(Entry),Entry,"The Stage shader artifact has no such entry."),
     };
     private ID3D12RootSignature*RootSignatureFor(StageRootSignature Signature)=>Signature switch{
@@ -157,6 +158,10 @@ public sealed unsafe partial class StageRenderer {
                     PsoDesc.RTVFormats[0]=StageLumen.CardAlbedoFormat;
                     PsoDesc.RTVFormats[1]=StageLumen.CardNormalFormat;
                     PsoDesc.RTVFormats[2]=StageLumen.CardEmissiveFormat;
+                    break;
+                case StageRenderTargets.ScreenEffect:
+                    PsoDesc.NumRenderTargets=1;
+                    PsoDesc.RTVFormats[0]=StageScreenEffects.TargetFormat;
                     break;
                 case StageRenderTargets.BackBuffer:
                     PsoDesc.NumRenderTargets=1;

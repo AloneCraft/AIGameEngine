@@ -46,8 +46,9 @@ public sealed class TilePyramid:IDisposable {
     private static ReadOnlySpan<byte>Magic=>"CGETILE1"u8;
     private readonly FileStream Pack;
     private readonly Dictionary<TileKey,(long Offset,int Length)>Index;
-    private readonly Dictionary<TileKey,float[]>Cache=[];
-    private readonly LinkedList<TileKey>CacheOrder=[];
+    private readonly Dictionary<TileKey,LinkedListNode<(TileKey Key,float[]Samples)>>Cache=[];
+    /// <summary>使った順。最後がいちばん新しい。</summary>
+    private readonly LinkedList<(TileKey Key,float[]Samples)>CacheOrder=[];
     private TilePyramid(TilePyramidHeader Header,Dictionary<TileKey,(long Offset,int Length)>Index,FileStream Pack){
         this.Header=Header;
         this.Index=Index;
@@ -76,10 +77,12 @@ public sealed class TilePyramid:IDisposable {
     public bool Contains(TileKey Key)=>this.Index.ContainsKey(Key);
     /// <summary>タイル 1 枚の値（TileSize × TileSize × Channels、行優先）。無いタイルは null。</summary>
     public float[]?ReadTile(TileKey Key){
+        // 隣り合う画素は続けて同じタイルを読む。
+        if(this.CacheOrder.Last is{ }Latest&&Latest.Value.Key==Key){ return Latest.Value.Samples; }
         if(this.Cache.TryGetValue(Key,out var Cached)){
-            this.CacheOrder.Remove(Key);
-            this.CacheOrder.AddLast(Key);
-            return Cached;
+            this.CacheOrder.Remove(Cached);
+            this.CacheOrder.AddLast(Cached);
+            return Cached.Value.Samples;
         }
         if(!this.Index.TryGetValue(Key,out var Where)){ return null; }
         var Compressed=new byte[Where.Length];
@@ -89,10 +92,9 @@ public sealed class TilePyramid:IDisposable {
         }
         var Samples=this.Header.TileSize*this.Header.TileSize*this.Header.Channels;
         var Result=DecodeTile(Compressed,Samples,this.Header.Encoding);
-        this.Cache[Key]=Result;
-        this.CacheOrder.AddLast(Key);
+        this.Cache[Key]=this.CacheOrder.AddLast((Key,Result));
         while(this.Cache.Count>this.CacheCapacity){
-            this.Cache.Remove(this.CacheOrder.First!.Value);
+            this.Cache.Remove(this.CacheOrder.First!.Value.Key);
             this.CacheOrder.RemoveFirst();
         }
         return Result;

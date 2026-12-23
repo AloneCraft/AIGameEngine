@@ -9,6 +9,7 @@
     <Compile Include="$(MSBuildThisFileDirectory)NavMesh.Query.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Navigation.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)NavigationComponents.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)CrowdAvoidance.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)NavigationDefaults.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)NavigationSystems.cs" />
     <Using Include="CSharpGameEngine.Navigation" />

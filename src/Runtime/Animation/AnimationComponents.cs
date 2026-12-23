@@ -15,6 +15,13 @@ public struct SkeletalMeshRuntime:IRuntimeComponent<SkeletalMesh> {
     /// <summary>関節ごとの逆バインド行列 × 関節モデル行列（行ベクトル）。アニメーターが姿勢を書き込むまでは単位行列。</summary>
     public Matrix4x4[]?Palette;
     public Matrix4x4[]?Model;
+    /// <summary>この描画フレームの姿勢（親から見た値）。動きを決める部品が書き、制御リグや物理がその後で直す。動きが無ければ静止した姿勢。</summary>
+    public JointPose[]?Pose;
+    /// <summary>動きの部品が無いときの姿勢。毎フレーム、静止した姿勢に戻す。</summary>
+    internal JointPose[]?RestPose;
+    internal (int Mesh,Windows.MorphedMesh Shape)[]?Morphs;
+    /// <summary>この描画フレームに集めた <see cref="RigGoal"/>。</summary>
+    internal List<(RigGoal Goal,Vector3 Place,Quaternion Turn)>?Goals;
     public string?Error;
 }
 /// <summary>

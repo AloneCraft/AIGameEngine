@@ -84,8 +84,45 @@ public struct DestructibleState:IRuntimeComponent<Destructible> {
     public int Pieces;
     /// <summary>生存中で分離した（移動中の）破片。</summary>
     public int LoosePieces;
+    /// <summary>
+    /// 結合が切れたティックごとに 1 増える。ゲームは前に見た値と比べて、音・粒子・得点などのきっかけにする。
+    /// 同じティックに切れた結合は、まとめて 1 回と数える。
+    /// </summary>
+    public int BreakSerial;
+    /// <summary>最後に切れた結合の平均の場所と、数と、かかったひずみの合計（N·s）。</summary>
+    public Logical.Vector3 LastBreakPosition;
+    public int LastBreakBonds;
+    public LogicalScalar LastBreakStrain;
     /// <summary>オブジェクトが壊れない理由（アセットがない、形式が不正、またはスケールが 1 でない）。壊せる場合は null。</summary>
     public string?Problem;
+}
+public enum DestructionReplayMode {
+    /// <summary>記録も再生もしない。記録は残る。</summary>
+    Off,
+    /// <summary>破片の動きを記録し続ける。<see cref="DestructionReplay.Seconds"/> より古い分は捨てる。</summary>
+    Record,
+    /// <summary>記録を再生する。物理はそのまま進み、破片の見た目だけが記録に従う。</summary>
+    Play,
+}
+/// <summary>
+/// 壊れる様子を遊んでいる間に記録し、好きな速さや逆向きで見せる。<see cref="Destructible"/> と同じ Entity に付ける。
+/// 当たりの形とゲームの状態は巻き戻さない。寿命で消えた破片は再生に出てこない。
+/// </summary>
+[SceneComponentOrder(SceneComponentCategory.Gameplay,43)]
+public struct DestructionReplay() {
+    public DestructionReplayMode Mode=DestructionReplayMode.Record;
+    /// <summary>残しておく長さ（秒）。</summary>
+    public float Seconds=6f;
+    /// <summary>再生の速さ。1 が元の速さ、負なら逆向き、0 なら <see cref="DestructionReplayState.Time"/> で止まる。</summary>
+    public float Speed=1f;
+}
+public struct DestructionReplayState:IRuntimeComponent<DestructionReplay> {
+    /// <summary>再生している所（記録の始めからの秒）。逆向きの再生は、記録の終わりから始まる。</summary>
+    public float Time;
+    /// <summary>記録の長さ（秒）。</summary>
+    public float Length;
+    internal DestructionReplayMode Previous;
+    internal DestructionRecording?Recording;
 }
 /// <summary>壊れた <see cref="Destructible"/> の破片から作られたボディ。破壊可能オブジェクトの Entity と、<c>FractureState</c> 内の破片番号を持つ。</summary>
 public struct DestructiblePiece {

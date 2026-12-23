@@ -3,7 +3,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 namespace AIGameEngine.Authoring;
 
-internal sealed record 試遊条件(int Frames,string Input,ReportExpectation[] Expect,float CursorX=0.5f,float CursorY=0.5f);
+internal sealed record 試遊条件(int Frames,string Input,ReportExpectation[] Expect,float CursorX=0.5f,float CursorY=0.5f,string Adapter=Playtest.Hardware);
 public sealed record ReportExpectation(string Path,JsonElement Value,string Op="eq");
 public sealed record ScenarioCheck(ReportExpectation Expected,JsonNode? Actual,bool Passed);
 public sealed record ScenarioResult(bool Passed,string Evidence,string Screenshot,bool SourcesUnchanged,ScenarioCheck[] Checks);
@@ -25,7 +25,7 @@ internal static class 試遊{
             }
         }
         var Before=版一覧(Workspace,Game);
-        var Run=await Playtest.Run(Workspace,Game,Scenario.Frames,Scenario.Input,Scenario.CursorX,Scenario.CursorY,Token);
+        var Run=await Playtest.Run(Workspace,Game,Scenario.Frames,Scenario.Input,Scenario.CursorX,Scenario.CursorY,Scenario.Adapter,Token);
         var Unchanged=Before.SequenceEqual(版一覧(Workspace,Game));
         var Report=JsonNode.Parse(Run.Report.GetRawText())!.AsObject();
         Report["focusHorizontalDistance"]=水平変位(Report["focusPositions"]);

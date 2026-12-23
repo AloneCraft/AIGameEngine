@@ -31,17 +31,23 @@ internal sealed class GameSurface:Java.Lang.Object,GLSurfaceView.IRenderer {
     private PortableScene? Scene;
     private int Geometry,Sky,Display,Framebuffer,Color,Depth,Width,Height;
     private int RenderWidth,RenderHeight;
+    /// <summary>粗く描くときの大きさ。使わないときは無効な値。</summary>
+    private PixelLookSettings PixelLookSettings;
+    private int ColorLevels;
+    /// <summary>投影の縦横比を決める大きさ。粗く描くときは画面ではなく粗い画面。</summary>
+    private (int Width,int Height)ViewSize=>this.PixelLookSettings.IsEnabled?(this.PixelLookSettings.Width,this.PixelLookSettings.Height):(this.Width,this.Height);
     private bool HasHdrFrame;
     private int DisplayCacheFramebuffer,DisplayCacheColor;
     private bool CanCacheDisplay,HasDisplayFrame;
     private long LastFrameTimestamp;
     private int Model,Tint,Lens,GridPose,Grid,GridColor,SubGridColor,TowardLight,Sun,Ambient;
     private int LowerAmbient,WorldUp;
-    private int SkyRadiance,SkyLens,DisplayMode;
+    private int SkyRadiance,SkyLens,DisplayMode,DisplayLevels;
     private int ShadowProgram,ShadowFramebuffer,ShadowTexture,ShadowModel,ShadowProjection;
     private int LightProjection,ShadowBias,ShadowSampler;
     private int VirtualShadowFramebuffer,VirtualShadowTexture,VirtualProjection,VirtualBias,VirtualSlots,VirtualSampler;
     private int DetailProjection,DetailBias,DetailSlots;
+    private int Parallel,ReceiverParallel,OcclusionParallel;
     private int ReceiverProgram,ReceiverModel,ReceiverLens,ReceiverTexture,ReceiverFramebuffer,ReceiverWidth,ReceiverHeight;
     private int AmbientOcclusion,ReceiverSampler,OcclusionSampler;
     private int ReceiverNormal,OcclusionProgram,OcclusionLens,OcclusionSettings,OcclusionTexture,OcclusionFramebuffer;
@@ -59,6 +65,21 @@ internal sealed class GameSurface:Java.Lang.Object,GLSurfaceView.IRenderer {
           return transformed*((dot(x,yz)<0.?-1.:1.)/magnitude);
         }
         """;
+    /// <summary>投影の値。lens は横と縦の倍率、近い面、遠い面。parallel が真なら正投影で、奥行きで割らずに画面へ写す。</summary>
+    private const string LensSource="""
+        uniform vec4 lens;
+        uniform bool parallel;
+        // 深度に使う距離。正投影では、広い画面の端も同じ奥行きになるよう、カメラの向きに測る。
+        float viewDistance(vec3 eye){return parallel?max(eye.z,0.):length(eye);}
+        """;
+    private const string ProjectSource="""
+        uniform vec4 lens;
+        uniform bool parallel;
+        vec4 project(vec3 eye){
+          if(parallel)return vec4(eye.xy*lens.xy,(eye.z-lens.z)/lens.w-1.,1.);
+          return vec4(eye.xy*lens.xy,eye.z-2.*lens.z,eye.z);
+        }
+        """;
     private static readonly string GeometryVertex=$$"""
         #version 300 es
         layout(location=0) in vec3 p;
@@ -69,7 +90,7 @@ internal sealed class GameSurface:Java.Lang.Object,GLSurfaceView.IRenderer {
         uniform mat4 lightProjection;
         uniform mat4 virtualProjection;
         uniform mat4 detailProjection;
-        uniform vec4 lens;
+        {{ProjectSource}}
         uniform vec3 towardLight;
         out vec3 position;
         out float light;
@@ -87,7 +108,7 @@ internal sealed class GameSurface:Java.Lang.Object,GLSurfaceView.IRenderer {
           gridPoint=grid.x>0.?(gridPose*vec4(p,1)).xyz:vec3(0.);
           surfaceNormal=transformNormal(model,n);
           light=max(0.,dot(surfaceNormal,towardLight));
-          gl_Position=vec4(position.xy*lens.xy,position.z-2.*lens.z,position.z);
+          gl_Position=project(position);
         }
         """;
     private static readonly string GeometryFragment=$$"""
@@ -101,7 +122,7 @@ internal sealed class GameSurface:Java.Lang.Object,GLSurfaceView.IRenderer {
         in vec3 detailShadowPosition;
         in vec3 surfaceNormal;
         uniform vec4 tint;
-        uniform vec4 lens;
+        {{LensSource}}
         uniform vec3 grid;
         uniform vec3 gridColor;
         uniform vec3 subGridColor;
@@ -183,11 +204,11 @@ internal sealed class GameSurface:Java.Lang.Object,GLSurfaceView.IRenderer {
         float ambientVisibility(float distance,float depthRange){
           if(ambientOcclusion.x==0.||dot(surfaceNormal,surfaceNormal)==0.)return 1.;
           ivec2 dims=textureSize(receiverDepth,0);
-          vec2 pixel=(position.xy*lens.xy/position.z*.5+.5)*vec2(dims)-.5;
+          vec2 pixel=(position.xy*lens.xy/(parallel?1.:position.z)*.5+.5)*vec2(dims)-.5;
           ivec2 first=ivec2(floor(pixel));
           vec2 fraction=fract(pixel);
           vec3 normal=normalize(surfaceNormal);
-          float tolerance=min(.25*ambientOcclusion.y,3.*distance/min(float(dims.x)*lens.x,float(dims.y)*lens.y));
+          float tolerance=min(.25*ambientOcclusion.y,3.*(parallel?1.:distance)/min(float(dims.x)*lens.x,float(dims.y)*lens.y));
           float weighted=0.,total=0.;
           for(int y=0;y<2;y++){
             for(int x=0;x<2;x++){
@@ -209,7 +230,7 @@ internal sealed class GameSurface:Java.Lang.Object,GLSurfaceView.IRenderer {
         void main(){
           // 描画単位で値が一定なので、グリッドの微分は一様な分岐内で求められる。
           vec3 surface=grid.x>0.?gridSurface():tint.rgb;
-          float distance=length(position),depthRange=log2(1.+lens.w);
+          float distance=viewDistance(position),depthRange=log2(1.+lens.w);
           float depth=log2(1.+distance)/depthRange;
           vec3 projected=coarseShadowPosition,fine=virtualShadowPosition;
           vec3 coarseDx=dFdx(projected),coarseDy=dFdy(projected);
@@ -261,42 +282,44 @@ internal sealed class GameSurface:Java.Lang.Object,GLSurfaceView.IRenderer {
         layout(location=0) in vec3 p;
         layout(location=1) in vec3 n;
         uniform mat4 model;
-        uniform vec4 lens;
+        {{ProjectSource}}
         out vec3 position;
         out vec3 surfaceNormal;
         {{TransformNormal}}
         void main(){
           position=(model*vec4(p,1)).xyz;
           surfaceNormal=transformNormal(model,n);
-          gl_Position=vec4(position.xy*lens.xy,position.z-2.*lens.z,position.z);
+          gl_Position=project(position);
         }
         """;
-    private const string ReceiverFragment="""
+    private static readonly string ReceiverFragment=$$"""
         #version 300 es
         precision highp float;
         in vec3 position;
         in vec3 surfaceNormal;
-        uniform vec4 lens;
+        {{LensSource}}
         out vec4 normal;
         void main(){
-          float depth=log2(1.+length(position))/log2(1.+lens.w);
+          float depth=log2(1.+viewDistance(position))/log2(1.+lens.w);
           if(depth>1.)discard;
           gl_FragDepth=depth;
           float squared=dot(surfaceNormal,surfaceNormal);
           normal=squared>0.?vec4(normalize(surfaceNormal)*.5+.5,1.):vec4(0.);
         }
         """;
-    private const string OcclusionFragment="""
+    private static readonly string OcclusionFragment=$$"""
         #version 300 es
         precision highp float;
         uniform highp sampler2D receiverDepth;
         uniform highp sampler2D receiverNormal;
-        uniform vec4 lens;
+        {{LensSource}}
         uniform vec2 settings;
         out vec4 visibility;
         vec3 positionAt(ivec2 pixel,vec2 dims,float encoded,float depthRange){
           vec2 ndc=(vec2(pixel)+.5)/dims*2.-1.;
-          return normalize(vec3(ndc/lens.xy,1.))*(exp2(encoded*depthRange)-1.);
+          float distance=exp2(encoded*depthRange)-1.;
+          if(parallel)return vec3(ndc/lens.xy,distance);
+          return normalize(vec3(ndc/lens.xy,1.))*distance;
         }
         void main(){
           ivec2 center=ivec2(gl_FragCoord.xy);
@@ -308,7 +331,7 @@ internal sealed class GameSurface:Java.Lang.Object,GLSurfaceView.IRenderer {
           vec3 position=positionAt(center,dims,depth,depthRange);
           vec3 normal=normalize(packedNormal.xyz*2.-1.);
           float radius=settings.y;
-          vec2 uv=gl_FragCoord.xy/dims,scale=.5*radius*lens.xy/position.z;
+          vec2 uv=gl_FragCoord.xy/dims,scale=.5*radius*lens.xy/(parallel?1.:position.z);
           const vec2 directions[8]=vec2[8](
             vec2(1,0),vec2(.707,.707),vec2(0,1),vec2(-.707,.707),
             vec2(-1,0),vec2(-.707,-.707),vec2(0,-1),vec2(.707,-.707));
@@ -360,12 +383,13 @@ internal sealed class GameSurface:Java.Lang.Object,GLSurfaceView.IRenderer {
         uniform sampler2D hdr;
         uniform highp sampler3D filmicCurve;
         uniform vec2 displayMode;
+        uniform float colorLevels;
         in vec2 uv;
         out vec4 color;
         vec3 linearToSrgb(vec3 linear){
           return mix(1.055*pow(linear,vec3(1./2.4))-.055,12.92*linear,lessThanEqual(linear,vec3(.0031308)));
         }
-        void main(){
+        void toneMap(){
           vec4 encoded=texture(hdr,uv);
           if(encoded.a>=.5 && displayMode.y>0.){
             const float side=float({{AndroidFilmicCurve.Side}});
@@ -378,6 +402,11 @@ internal sealed class GameSurface:Java.Lang.Object,GLSurfaceView.IRenderer {
           }else{
             color=vec4(pow(c/(1.+c),vec3(1./2.2)),1.);
           }
+        }
+        void main(){
+          toneMap();
+          // 粗く描くときは、色を赤・緑・青それぞれ決めた段階にする。
+          if(colorLevels>1.5){color.rgb=floor(clamp(color.rgb,0.,1.)*(colorLevels-1.)+.5)/(colorLevels-1.);}
         }
         """;
     private const string SkyFragment="""
@@ -429,6 +458,7 @@ internal sealed class GameSurface:Java.Lang.Object,GLSurfaceView.IRenderer {
         this.VirtualShadows.Reset();
         this.InitializeShadowTarget();
         this.Model=GL.GlGetUniformLocation(this.Geometry,"model");this.Tint=GL.GlGetUniformLocation(this.Geometry,"tint");this.Lens=GL.GlGetUniformLocation(this.Geometry,"lens");
+        this.Parallel=GL.GlGetUniformLocation(this.Geometry,"parallel");
         this.GridPose=GL.GlGetUniformLocation(this.Geometry,"gridPose");
         this.Grid=GL.GlGetUniformLocation(this.Geometry,"grid");
         this.GridColor=GL.GlGetUniformLocation(this.Geometry,"gridColor");
@@ -443,14 +473,17 @@ internal sealed class GameSurface:Java.Lang.Object,GLSurfaceView.IRenderer {
         this.OcclusionSampler=GL.GlGetUniformLocation(this.Geometry,"occlusion");
         this.ReceiverModel=GL.GlGetUniformLocation(this.ReceiverProgram,"model");
         this.ReceiverLens=GL.GlGetUniformLocation(this.ReceiverProgram,"lens");
+        this.ReceiverParallel=GL.GlGetUniformLocation(this.ReceiverProgram,"parallel");
         GL.GlUseProgram(this.OcclusionProgram);
         GL.GlUniform1i(GL.GlGetUniformLocation(this.OcclusionProgram,"receiverDepth"),3);
         GL.GlUniform1i(GL.GlGetUniformLocation(this.OcclusionProgram,"receiverNormal"),4);
         this.OcclusionLens=GL.GlGetUniformLocation(this.OcclusionProgram,"lens");
+        this.OcclusionParallel=GL.GlGetUniformLocation(this.OcclusionProgram,"parallel");
         this.OcclusionSettings=GL.GlGetUniformLocation(this.OcclusionProgram,"settings");
         this.SkyRadiance=GL.GlGetUniformLocation(this.Sky,"atmosphere");
         this.SkyLens=GL.GlGetUniformLocation(this.Sky,"rayScale");
         this.DisplayMode=GL.GlGetUniformLocation(this.Display,"displayMode");
+        this.DisplayLevels=GL.GlGetUniformLocation(this.Display,"colorLevels");
         this.ShadowModel=GL.GlGetUniformLocation(this.ShadowProgram,"model");
         this.ShadowProjection=GL.GlGetUniformLocation(this.ShadowProgram,"lightProjection");
         this.LightProjection=GL.GlGetUniformLocation(this.Geometry,"lightProjection");
@@ -540,6 +573,9 @@ internal sealed class GameSurface:Java.Lang.Object,GLSurfaceView.IRenderer {
     }
     private void ResizeRenderTarget(){
         int Width=this.Resolution.Scale(this.Width),Height=this.Resolution.Scale(this.Height);
+        // 選んだ粗い画面の大きさは、負荷に合わせた解像度の調整で変えない。
+        var Pixel=this.PixelLookSettings.IsEnabled;
+        if(Pixel){ (Width,Height)=(this.PixelLookSettings.Width,this.PixelLookSettings.Height); }
         if(this.RenderWidth==Width&&this.RenderHeight==Height){ return; }
         if(this.Framebuffer==0){
             int[] Id=[0];
@@ -549,7 +585,7 @@ internal sealed class GameSurface:Java.Lang.Object,GLSurfaceView.IRenderer {
         }
         GL.GlBindTexture(GL.GlTexture2d,this.Color);
         GL.GlTexImage2D(GL.GlTexture2d,0,GL.GlRgba,Width,Height,0,GL.GlRgba,GL.GlUnsignedByte,null);
-        int Filter=this.Resolution.Percent==100?GL.GlNearest:GL.GlLinear;
+        int Filter=Pixel||this.Resolution.Percent==100?GL.GlNearest:GL.GlLinear;
         GL.GlTexParameteri(GL.GlTexture2d,GL.GlTextureMinFilter,Filter);GL.GlTexParameteri(GL.GlTexture2d,GL.GlTextureMagFilter,Filter);
         GL.GlTexParameteri(GL.GlTexture2d,GL.GlTextureWrapS,GL.GlClampToEdge);
         GL.GlTexParameteri(GL.GlTexture2d,GL.GlTextureWrapT,GL.GlClampToEdge);
@@ -566,6 +602,17 @@ internal sealed class GameSurface:Java.Lang.Object,GLSurfaceView.IRenderer {
     public void OnDrawFrame(IGL10? Gl){
         if(this.Framebuffer==0||this.Width<=0||this.Height<=0){ return; }
         var Frame=AndroidGameHost.LatestFrame;
+        if(Frame!=null){
+            var Settings=new PixelLookSettings(Frame.Camera.PixelWidth,Frame.Camera.PixelHeight,Frame.Camera.PixelColorLevels);
+            this.ColorLevels=Settings.ColorLevels;
+            if(!Settings.IsEnabled){ Settings=default;this.ColorLevels=0; }
+            if((this.PixelLookSettings.Width,this.PixelLookSettings.Height)!=(Settings.Width,Settings.Height)){
+                this.PixelLookSettings=Settings;
+                this.RenderWidth=this.RenderHeight=0;
+                this.HasDisplayFrame=false;
+                this.ResizeRenderTarget();
+            }
+        }
         var Report=AndroidFrameReport.Enabled&&Frame is { Draws.Length:>0 };
         if(Frame is { Draws.Length:>0 }){
             long Now=Stopwatch.GetTimestamp();
@@ -634,7 +681,14 @@ internal sealed class GameSurface:Java.Lang.Object,GLSurfaceView.IRenderer {
     private void DrawDisplay(PortableFrame? Frame,int Target){
         GL3.GlBindVertexArray(0);
         GL.GlBindFramebuffer(GL.GlFramebuffer,Target);GL.GlViewport(0,0,this.Width,this.Height);
+        if(this.PixelLookSettings.IsEnabled){
+            // 整数倍で拡大して中央に置き、余りは黒にする。OpenGL の縦の原点は下。
+            GL.GlClearColor(0,0,0,1);GL.GlClear(GL.GlColorBufferBit);
+            var Layout=PixelLook.Layout(this.Width,this.Height,this.PixelLookSettings.Width,this.PixelLookSettings.Height);
+            GL.GlViewport(Layout.X,this.Height-(Layout.Y+Layout.Height),Layout.Width,Layout.Height);
+        }
         GL.GlDisable(GL.GlDepthTest);GL.GlUseProgram(this.Display);
+        GL.GlUniform1f(this.DisplayLevels,this.ColorLevels);
         GL.GlUniform2f(this.DisplayMode,Frame?.AtmosphereRadiance is not null?1:0,Frame?.UnrealFilmic==true?1:0);
         GL.GlBindTexture(GL.GlTexture2d,this.Color);GL.GlDrawArrays(GL.GlTriangles,0,3);
     }
@@ -661,9 +715,16 @@ internal sealed class GameSurface:Java.Lang.Object,GLSurfaceView.IRenderer {
         int Culled=0;
         float HalfFov=Frame is null?0:MathF.Tan(Frame.Camera.FovYRadians/2);
         float Y=Frame is null?0:1/HalfFov;
-        float X=Y*this.Height/this.Width;
+        int Parallel=0;
+        if(Frame?.Camera.PortableOrthographicSize is >0 and var Size){
+            Parallel=1;
+            Y=2/Size;
+            // 空の色は光線の傾きで決まる。平行な光線は傾かない。
+            HalfFov=0;
+        }
+        float X=Y*this.ViewSize.Height/this.ViewSize.Width;
         var Occlusion=Frame?.AmbientOcclusion;
-        if(Frame is not null&&Occlusion is { } Settings){this.RenderOcclusion(Frame,X,Y,Settings.Intensity,Settings.RadiusMeters);}
+        if(Frame is not null&&Occlusion is { } Settings){this.RenderOcclusion(Frame,X,Y,Parallel,Settings.Intensity,Settings.RadiusMeters);}
         else {this.DeleteReceiverDepth();}
         GL.GlViewport(0,0,this.RenderWidth,this.RenderHeight);GL.GlBindFramebuffer(GL.GlFramebuffer,this.Framebuffer);
         GL.GlClearColor(.24f,.29f,.35f,0);GL.GlClear(GL.GlColorBufferBit|GL.GlDepthBufferBit);
@@ -674,12 +735,13 @@ internal sealed class GameSurface:Java.Lang.Object,GLSurfaceView.IRenderer {
                 GL.GlDisable(GL.GlDepthTest);
                 GL.GlUseProgram(this.Sky);
                 GL.GlUniform3f(this.SkyRadiance,Atmosphere.X,Atmosphere.Y,Atmosphere.Z);
-                GL.GlUniform2f(this.SkyLens,HalfFov*this.Width/this.Height,HalfFov);
+                GL.GlUniform2f(this.SkyLens,HalfFov*this.ViewSize.Width/this.ViewSize.Height,HalfFov);
                 GL.GlDrawArrays(GL.GlTriangles,0,3);
             }
             GL.GlEnable(GL.GlDepthTest);
             GL.GlUseProgram(this.Geometry);
             GL.GlUniform4f(this.Lens,X,Y,C.NearZ,C.FarZ);
+            GL.GlUniform1i(this.Parallel,Parallel);
             GL.GlUniform3f(this.TowardLight,Frame.TowardLight.X,Frame.TowardLight.Y,Frame.TowardLight.Z);
             GL.GlUniform3f(this.Sun,Frame.Sun.X,Frame.Sun.Y,Frame.Sun.Z);
             GL.GlUniform3f(this.Ambient,Frame.Ambient.X,Frame.Ambient.Y,Frame.Ambient.Z);
@@ -711,7 +773,7 @@ internal sealed class GameSurface:Java.Lang.Object,GLSurfaceView.IRenderer {
             StageWorldGrid? PreviousGrid=null;
             foreach(var D in Frame.Draws){
                 var B=this.Buffers[D.Mesh];
-                if(AndroidViewCull.Outside(D.Pose,B.Bounds,X,Y,C.NearZ)){Culled++;continue;}
+                if(AndroidViewCull.Outside(D.Pose,B.Bounds,X,Y,C.NearZ,Parallel!=0)){Culled++;continue;}
                 this.SubmitMatrix(this.Model,D.Pose);
                 var Grid=D.Grid;
                 if(Grid.GridSizeMeters<=0){Grid=default;}
@@ -730,7 +792,7 @@ internal sealed class GameSurface:Java.Lang.Object,GLSurfaceView.IRenderer {
         }
         return Culled;
     }
-    private void RenderOcclusion(PortableFrame Frame,float X,float Y,float Intensity,float Radius){
+    private void RenderOcclusion(PortableFrame Frame,float X,float Y,int Parallel,float Intensity,float Radius){
         int Width=(this.RenderWidth+1)/2,Height=(this.RenderHeight+1)/2;
         if(this.ReceiverWidth!=Width||this.ReceiverHeight!=Height){
             this.DeleteReceiverDepth();
@@ -744,9 +806,10 @@ internal sealed class GameSurface:Java.Lang.Object,GLSurfaceView.IRenderer {
         GL.GlUseProgram(this.ReceiverProgram);
         var Camera=Frame.Camera;
         GL.GlUniform4f(this.ReceiverLens,X,Y,Camera.NearZ,Camera.FarZ);
+        GL.GlUniform1i(this.ReceiverParallel,Parallel);
         foreach(var Draw in Frame.Draws){
             var Buffer=this.Buffers[Draw.Mesh];
-            if(AndroidViewCull.Outside(Draw.Pose,Buffer.Bounds,X,Y,Camera.NearZ))continue;
+            if(AndroidViewCull.Outside(Draw.Pose,Buffer.Bounds,X,Y,Camera.NearZ,Parallel!=0))continue;
             this.SubmitMatrix(this.ReceiverModel,Draw.Pose);
             Buffer.Draw();
         }
@@ -755,6 +818,7 @@ internal sealed class GameSurface:Java.Lang.Object,GLSurfaceView.IRenderer {
         GL3.GlBindVertexArray(0);
         GL.GlUseProgram(this.OcclusionProgram);
         GL.GlUniform4f(this.OcclusionLens,X,Y,Camera.NearZ,Camera.FarZ);
+        GL.GlUniform1i(this.OcclusionParallel,Parallel);
         GL.GlUniform2f(this.OcclusionSettings,Intensity,Radius);
         GL.GlActiveTexture(GL.GlTexture3);
         GL.GlBindTexture(GL.GlTexture2d,this.ReceiverTexture);
@@ -808,12 +872,13 @@ internal sealed class GameSurface:Java.Lang.Object,GLSurfaceView.IRenderer {
     }
     private static bool SameVisualFrame(PortableFrame? Before,PortableFrame? After)=>
         Before!=null&&After!=null&&ReferenceEquals(Before.Scene,After.Scene)
-        &&Before.Camera.FovYRadians==After.Camera.FovYRadians&&Before.Camera.NearZ==After.Camera.NearZ
+        &&Before.Camera.FovYRadians==After.Camera.FovYRadians&&Before.Camera.PortableOrthographicSize==After.Camera.PortableOrthographicSize&&Before.Camera.NearZ==After.Camera.NearZ
         &&Before.Camera.FarZ==After.Camera.FarZ&&Before.TowardLight==After.TowardLight
         &&Before.WorldUp==After.WorldUp&&Before.WorldRight==After.WorldRight
         &&Before.Sun==After.Sun&&Before.Ambient==After.Ambient&&Before.AtmosphereRadiance==After.AtmosphereRadiance
         &&Before.LowerAmbient==After.LowerAmbient
         &&Before.AmbientOcclusion==After.AmbientOcclusion
+        &&Before.Camera.PixelWidth==After.Camera.PixelWidth&&Before.Camera.PixelHeight==After.Camera.PixelHeight&&Before.Camera.PixelColorLevels==After.Camera.PixelColorLevels
         &&Before.ShadowBiasMeters==After.ShadowBiasMeters&&Before.ShadowView==After.ShadowView
         &&Before.Draws.AsSpan().SequenceEqual(After.Draws);
     private void PrepareFrame(PortableFrame Frame){
@@ -838,7 +903,7 @@ internal sealed class GameSurface:Java.Lang.Object,GLSurfaceView.IRenderer {
             var ScaleX=new Vector3(Matrix.M11,Matrix.M21,Matrix.M31).Length();
             var ScaleY=new Vector3(Matrix.M12,Matrix.M22,Matrix.M32).Length();
             var CoarseTexelMeters=2/(ShadowSize*MathF.Max(ScaleX,ScaleY));
-            this.VirtualShadows.Prepare(Frame,this.RenderWidth,this.RenderHeight,this.Width/(float)this.Height,Bias,CoarseTexelMeters);
+            this.VirtualShadows.Prepare(Frame,this.RenderWidth,this.RenderHeight,this.ViewSize.Width/(float)this.ViewSize.Height,Bias,CoarseTexelMeters);
             if(this.VirtualShadows.Ready&&!this.VirtualShadows.DirtyPages.IsEmpty){this.RenderVirtualShadow(Frame);}
         }
     }

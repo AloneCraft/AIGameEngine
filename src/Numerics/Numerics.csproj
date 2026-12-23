@@ -6,6 +6,8 @@
     <Nullable>enable</Nullable>
     <AllowUnsafeBlocks>false</AllowUnsafeBlocks>
     <IsPackable>false</IsPackable>
+    <!-- 座標と物理のすべての演算がここを通る。Debug のゲームでも実時間で動くよう、常に最適化する。 -->
+    <Optimize>true</Optimize>
   </PropertyGroup>
 
   <ItemGroup>

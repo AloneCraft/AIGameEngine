@@ -144,7 +144,7 @@ public sealed partial class DeterministicPhysicsWorld {
             if(OtherId==Dynamic.StableId){ continue; }
             Body Other=this.Bodies[OtherId];
             if(Other.Faulted||Other.RigidBody is { MotionType:PhysicsMotionType.Dynamic }&&Other.StableId<Dynamic.StableId
-                ||!CanCollide(Dynamic,Other)){ continue; }
+                ||!CanCollide(Dynamic,Other)||this.AreJoined(Dynamic,Other)){ continue; }
             Body First=Dynamic.StableId<Other.StableId?Dynamic:Other;
             Body Second=ReferenceEquals(First,Dynamic)?Other:Dynamic;
             // ADR-0078/M0113：静的またはスリープ中のボディに接しているスリープ中のボディは、スリープに入ってから動いていないため、接触状態をそのまま保持する。

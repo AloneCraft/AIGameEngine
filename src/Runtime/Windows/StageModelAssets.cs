@@ -48,6 +48,7 @@ internal static class StageModelAssets {
                     MeshIndex=Meshes.Count;Geometry.Add(Key,MeshIndex);
                     Meshes.Add(new(){Positions=Mesh.Positions,Normals=Mesh.Normals,Tangents=Mesh.Tangents,Uvs=Mesh.TextureCoordinates[0],
                         Indices=Mesh.Indices.AsSpan(Submesh.FirstIndex,Submesh.IndexCount).ToArray(),Skin=Skin,DistanceField=Fields?[Node.MeshIndex],
+                        Morphs=Mesh.Morphs.IsEmpty?null:[.. Mesh.Morphs.Select(static Morph=>ToStage(Morph))],
                         VirtualGeometry=VirtualGeometry is not null&&VirtualGeometry.TryGetValue((Node.MeshIndex,SubmeshIndex),out var Built)?ToStage(Built):null});
                     if(Skin is not null){ Skinned.Add(MeshIndex); }
                 }
@@ -55,6 +56,18 @@ internal static class StageModelAssets {
             }
         }
         return ([..Placements],[..Skinned]);
+    }
+    /// <summary>動かない頂点を省く。</summary>
+    private static StageMorphTarget ToStage(ModelMorphTarget Morph){
+        List<int>Vertices=[];List<Vector3>Positions=[];List<Vector3>Normals=[];
+        for(var Index=0;Index<Morph.Positions.Length;Index++){
+            var Normal=Morph.Normals.IsEmpty?Vector3.Zero:Morph.Normals[Index];
+            if(Morph.Positions[Index]==Vector3.Zero&&Normal==Vector3.Zero){ continue; }
+            Vertices.Add(Morph.SparseVertices.IsEmpty?Index:Morph.SparseVertices[Index]);
+            Positions.Add(Morph.Positions[Index]);
+            Normals.Add(Normal);
+        }
+        return new(Morph.Name,[.. Vertices],[.. Positions],[.. Normals]);
     }
     /// <summary>仮想ジオメトリを、描画器の GPU の表の形へ写す。</summary>
     internal static StageVirtualGeometryCreateInfo ToStage(VirtualGeometryMesh Mesh){

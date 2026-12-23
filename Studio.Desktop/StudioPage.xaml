@@ -174,13 +174,20 @@
             <Grid x:Name="RightArea" Grid.Column="2" RowSpacing="2">
                 <Grid.RowDefinitions><RowDefinition Height="44*"/><RowDefinition Height="56*"/></Grid.RowDefinitions>
                 <Grid x:Name="SceneDock" RowSpacing="2">
-                    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+                    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
                     <Grid ColumnSpacing="2" Background="{StaticResource UiCell}">
                         <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
                         <ui:UiIcon Kind="search" Margin="1,0,0,0" Foreground="{StaticResource UiSub}"/>
                         <TextBox x:Name="NodeSearch" Grid.Column="1" PlaceholderText="シーン内を検索" AutomationProperties.Name="シーン内を検索" TextChanged="FilterNodes"/>
                     </Grid>
                     <ListView x:Name="Nodes" Grid.Row="1" AutomationProperties.Name="シーン階層" SelectionChanged="NodeSelected"/>
+                    <StackPanel x:Name="NodeTools" Grid.Row="2" Orientation="Horizontal" Spacing="2">
+                        <Button Content="追加" ToolTipService.ToolTip="選んでいる物の下に、空の物を追加" Click="AddEmptyNode"/>
+                        <Button Content="複製" Click="DuplicateSelectedNode"/>
+                        <Button Content="削除" Click="RemoveSelectedNode"/>
+                        <Button Content="部品を追加" Click="ChooseComponent"/>
+                        <Button Content="部品を外す" Click="ChooseRemovedComponent"/>
+                    </StackPanel>
                 </Grid>
                 <Grid x:Name="LowerArea" Grid.Row="1" RowSpacing="2">
                     <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
@@ -284,6 +291,7 @@
             <CheckBox x:Name="EffectBloom" ui:Ui.Icon="light" ui:Ui.Label="ブルーム"/>
             <Button x:Name="PhysicsDiagnosticsButton" Style="{StaticResource UiMenuItem}" ui:Ui.Icon="target" ui:Ui.Label="物理精度を調べる" Click="RunPhysicsDiagnostics"/>
             <Button x:Name="ProfileButton" Style="{StaticResource UiMenuItem}" ui:Ui.Icon="log" ui:Ui.Label="速さを調べる" Click="OpenProfile"/>
+            <Button x:Name="MapButton" Style="{StaticResource UiMenuItem}" ui:Ui.Icon="cube" ui:Ui.Label="地図を編集" Click="OpenMapEditor"/>
             <CheckBox x:Name="PhysicsOverlayToggle" ui:Ui.Icon="contact" ui:Ui.Label="接触点を表示" Visibility="Collapsed" Checked="TogglePhysicsOverlay" Unchecked="TogglePhysicsOverlay"/>
             <Button x:Name="PreviewButton" Style="{StaticResource UiMenuItem}" ui:Ui.Icon="window" ui:Ui.Label="別ウィンドウで開く" Click="OpenPreview"/>
         </StackPanel>
@@ -356,6 +364,17 @@
             </Grid>
             <TextBlock x:Name="ProfileMessage" Grid.Row="2" Margin="1" MaxHeight="120" TextWrapping="Wrap" Foreground="{StaticResource UiSub}"/>
             <ScrollViewer Grid.Row="3" VerticalScrollBarVisibility="Auto"><ContentControl x:Name="ProfileContent" IsTabStop="False" Margin="1" HorizontalContentAlignment="Stretch"/></ScrollViewer>
+        </Grid>
+    </Grid>
+    <Grid x:Name="MapSheet" Visibility="Collapsed" Background="{StaticResource UiShade}" KeyDown="SheetKeyDown">
+        <Grid Margin="16,40,16,16" RowSpacing="2" Background="{StaticResource UiVoid}">
+            <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+            <Grid Background="{StaticResource UiPanel}" Padding="1" ColumnSpacing="2">
+                <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                <ui:UiIcon Kind="cube"/><TextBlock Grid.Column="1" Text="地図を編集" Style="{StaticResource UiTitleText}"/>
+                <Button Grid.Column="2" ui:Ui.Icon="close" ui:Ui.Label="閉じる" Click="CloseSheets"/>
+            </Grid>
+            <ContentControl x:Name="MapContent" Grid.Row="1" IsTabStop="False" Margin="1" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"/>
         </Grid>
     </Grid>
     <Grid x:Name="ReviewLayer" Visibility="Collapsed" Background="{StaticResource UiShade}" KeyDown="ReviewKeyDown">

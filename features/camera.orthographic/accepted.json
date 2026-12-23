@@ -1,0 +1,25 @@
+{
+  "utc": "2026-12-23T08:53:22Z",
+  "sourceFingerprint": "49621c70e981403e1d4d4b9175ba292a422816a357f70ece4a6b591eeaea8efe",
+  "freezeFingerprint": "c0c0e024a19f087a5d2931c7e96bb616b905be1e513f21fca7dea74dae7845ff",
+  "checks": [
+    "build-probe",
+    "build-tests",
+    "build-game",
+    "build-web",
+    "projection",
+    "image",
+    "web-image"
+  ],
+  "mutants": [
+    "no-aspect-camera",
+    "no-aspect-view",
+    "pick-from-center",
+    "occlusion-as-perspective",
+    "shadow-as-perspective",
+    "indirect-as-perspective",
+    "perspective-as-parallel",
+    "wrong-invalid-name",
+    "web-divides-by-depth"
+  ]
+}

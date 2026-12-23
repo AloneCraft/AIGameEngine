@@ -49,6 +49,36 @@ public sealed class PhysicsBroadphaseSpec {
         VerifyQuery(Tree,BoundsById,Edge);
     }
 
+    [Fact]
+    public void SmallMovesKeepTheShapeAndStayExact(){
+        var Tree=new DeterministicAabbTree();
+        var BoundsById=new SortedDictionary<ulong,PhysicsAabb>();
+        for(ulong Id=1;Id<=64;Id++){
+            BoundsById.Add(Id,At((int)Id*4,0,0));
+            Tree.Upsert(Id,BoundsById[Id]);
+        }
+        //初めて動いた葉は入れ直すので、形を変えずには動かせない
+        Assert.False(Tree.TryMove(1,At(5,0,0)));
+        Assert.False(Tree.TryMove(999,At(5,0,0)));
+        for(ulong Id=1;Id<=64;Id++){
+            BoundsById[Id]=At((int)Id*4+1,0,0);
+            Tree.Upsert(Id,BoundsById[Id]);
+        }
+        VerifyTree(Tree,BoundsById);
+        //先回りの余裕の中なら、葉の正確な箱だけが変わる
+        List<PhysicsDebugTreeNode>Before=[];
+        Tree.CollectDebugNodes(Before,int.MaxValue);
+        for(ulong Id=1;Id<=64;Id++){
+            BoundsById[Id]=At((int)Id*4+2,0,0);
+            Assert.True(Tree.TryMove(Id,BoundsById[Id]));
+        }
+        List<PhysicsDebugTreeNode>After=[];
+        Tree.CollectDebugNodes(After,int.MaxValue);
+        Assert.Equal(Before.Where(static Node=>!Node.IsLeaf),After.Where(static Node=>!Node.IsLeaf));
+        VerifyTree(Tree,BoundsById);
+        for(var R=0;R<=270;R+=3){ VerifyQuery(Tree,BoundsById,At(R,0,0)); }
+    }
+
     private static PhysicsAabb At(int R,int U,int F)=>new(new(R-1,U-1,F-1),new(R+1,U+1,F+1));
 
     private static void VerifyQuery(DeterministicAabbTree Tree,SortedDictionary<ulong,PhysicsAabb> BoundsById,in PhysicsAabb Query){

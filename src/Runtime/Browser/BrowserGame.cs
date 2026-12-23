@@ -23,7 +23,7 @@ public static partial class BrowserGame {
     public static byte[] Frame(int Microseconds){
         var Frame=Primary?.Advance(Microseconds);
         if(Frame==null){return [];}
-        const int HeaderSize=28;
+        const int HeaderSize=32;
         const int DrawStride=49;
         var Data=new float[HeaderSize+DrawStride*Frame.Draws.Length];
         Data[0]=Frame.Camera.FovYRadians;Data[1]=Frame.Camera.NearZ;Data[2]=Frame.Camera.FarZ;
@@ -39,6 +39,11 @@ public static partial class BrowserGame {
         }
         Data[24]=Frame.UnrealFilmic?1:0;
         Data[25]=Frame.LowerAmbient.X;Data[26]=Frame.LowerAmbient.Y;Data[27]=Frame.LowerAmbient.Z;
+        Data[28]=Frame.Camera.PortableOrthographicSize;
+        var Pixel=new PixelLookSettings(Frame.Camera.PixelWidth,Frame.Camera.PixelHeight,Frame.Camera.PixelColorLevels);
+        if(Pixel.IsEnabled){
+            Data[29]=Pixel.Width;Data[30]=Pixel.Height;Data[31]=Pixel.ColorLevels;
+        }
         int I=HeaderSize;
         foreach(var Draw in Frame.Draws){
             Data[I++]=Draw.Mesh;var M=Draw.Pose;

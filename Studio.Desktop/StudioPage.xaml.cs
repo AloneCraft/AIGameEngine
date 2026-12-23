@@ -32,7 +32,8 @@ public sealed partial class StudioPage:Page{
         this.TemplatesBox.SelectedIndex=0;
         this.ShowDemos();
         this.GamesBox.ItemsSource=this.Workspace.Games();
-        this.GamesBox.SelectedIndex=0;
+        //開けないゲームを自動で選ぶと、何も操作していないのにエラーが出るので、開ける最初のゲームを選ぶ。
+        this.GamesBox.SelectedItem=this.Workspace.Games().FirstOrDefault(this.CanOpenGame);
         this.BuildButton.IsEnabled=OperatingSystem.IsWindows();
         this.RunGameButton.IsEnabled=OperatingSystem.IsWindows();
         this.PreviewButton.IsEnabled=OperatingSystem.IsWindows();
@@ -135,6 +136,14 @@ public sealed partial class StudioPage:Page{
         finally{this.IsEnabled=true;}
     }
 
+    private bool CanOpenGame(string Name){
+        try{
+            this.Workspace.Inspect(Name);
+            return true;
+        }catch(Exception Error)when(Error is IOException or UnauthorizedAccessException or InvalidOperationException or ArgumentException or System.Text.Json.JsonException or KeyNotFoundException){
+            return false;
+        }
+    }
     private void ShowDemos(){
         foreach(var Demo in this.Workspace.Demos()){
             var Row=new ListViewItem{Content=Ui.Line("game",Demo.Title,Demo.Name),Tag=Demo.Name,HorizontalContentAlignment=HorizontalAlignment.Stretch};

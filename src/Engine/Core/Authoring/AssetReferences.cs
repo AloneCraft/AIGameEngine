@@ -33,3 +33,9 @@ public readonly struct FontAsset(string Path) {
     public static implicit operator string(FontAsset Asset)=>Asset.Path;
     public override string ToString()=>this.Path;
 }
+/// <summary>状態木・時間割・動きの一覧など、部品が読む JSON のファイル。</summary>
+public readonly struct JsonAsset(string Path) {
+    public readonly string Path=Path;
+    public static implicit operator string(JsonAsset Asset)=>Asset.Path;
+    public override string ToString()=>this.Path;
+}

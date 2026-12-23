@@ -41,6 +41,14 @@ public sealed class RenderTextureResource {
         ArgumentOutOfRangeException.ThrowIfLessThan(Height,1);
         return new RenderTextureResource(Width,Height,ColorSpace);
     }
+    /// <summary>描画器が別のカメラの絵を描き込む画像（<see cref="RenderSceneCapture"/>）。描かれるまでは黒い。</summary>
+    public static RenderTextureResource CreateRenderTarget(int Width,int Height){
+        ArgumentOutOfRangeException.ThrowIfLessThan(Width,1);
+        ArgumentOutOfRangeException.ThrowIfLessThan(Height,1);
+        return new RenderTextureResource(Width,Height,RenderTextureColorSpace.Srgb){ IsRenderTarget=true };
+    }
+    /// <summary>描画器が描き込む画像か（<see cref="CreateRenderTarget"/>）。</summary>
+    public bool IsRenderTarget { get;private init; }
     private readonly RenderTextureMipChain?ImportedMipChain;
     /// <summary>書き換えられる画像か（<see cref="CreateDynamic"/>）。</summary>
     public bool IsDynamic { get; }

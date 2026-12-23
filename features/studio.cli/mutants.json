@@ -1,0 +1,32 @@
+[
+  {
+    "id": "always-open",
+    "breaks": "--control を付けなくても受け口を開く",
+    "file": "Studio.Desktop/Platforms/Desktop/Program.cs",
+    "find": "var Controlled=Args.Contains(\"--control\",StringComparer.Ordinal);",
+    "replace": "var Controlled=true;",
+    "caughtBy": [
+      "behavior"
+    ]
+  },
+  {
+    "id": "cell-ignores-position",
+    "breaks": "指定したマスではなく、左上のマスを押す",
+    "file": "Studio.Desktop/StudioPage.Control.cs",
+    "find": "Map.ControlDrag(Numbers[0],Numbers[1],Numbers[^2],Numbers[^1]);",
+    "replace": "Map.ControlDrag(0,0,0,0);",
+    "caughtBy": [
+      "behavior"
+    ]
+  },
+  {
+    "id": "choice-not-applied",
+    "breaks": "選択肢を指定しても、選ばれない",
+    "file": "Studio.Desktop/StudioPage.Control.cs",
+    "find": "Box.SelectedItem=Item;",
+    "replace": "_=Item;",
+    "caughtBy": [
+      "behavior"
+    ]
+  }
+]

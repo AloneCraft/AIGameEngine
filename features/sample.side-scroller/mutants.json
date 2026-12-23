@@ -1,0 +1,72 @@
+[
+  {
+    "id": "no-cut",
+    "breaks": "跳ぶボタンを離しても低くならない",
+    "file": "Games/横スクロール見本/遊び/仕組み.cs",
+    "find": "動き.Velocity=new Logical.Vector3(動き.Velocity.R,離した後の上限,動き.Velocity.F);",
+    "replace": "",
+    "caughtBy": [
+      "jump"
+    ]
+  },
+  {
+    "id": "high-cut",
+    "breaks": "離した後の上向きの速さを抑え足りない",
+    "file": "Games/横スクロール見本/遊び/仕組み.cs",
+    "find": "離した後の上限=LogicalScalar.FromInt64(3);",
+    "replace": "離した後の上限=LogicalScalar.FromInt64(6);",
+    "caughtBy": [
+      "jump"
+    ]
+  },
+  {
+    "id": "no-respawn",
+    "breaks": "穴に落ちても戻さない",
+    "file": "Games/横スクロール見本/遊び/仕組み.cs",
+    "find": "穴の底=LogicalScalar.FromInt64(-6);",
+    "replace": "穴の底=LogicalScalar.FromInt64(-60000);",
+    "caughtBy": [
+      "respawn"
+    ]
+  },
+  {
+    "id": "no-letter-gate",
+    "breaks": "手紙が足りなくても終わる",
+    "file": "Games/横スクロール見本/遊び/仕組み.cs",
+    "find": "this.全部==this.集めた&&",
+    "replace": "",
+    "caughtBy": [
+      "early"
+    ]
+  },
+  {
+    "id": "no-pickup",
+    "breaks": "手紙を拾えない",
+    "file": "Games/横スクロール見本/遊び/仕組み.cs",
+    "find": "var 幅=LogicalScalar.FromSingle(0.8f);",
+    "replace": "var 幅=LogicalScalar.FromSingle(0f);",
+    "caughtBy": [
+      "clear"
+    ]
+  },
+  {
+    "id": "raised-tile",
+    "breaks": "道の継ぎ目の 1 枚が段になる",
+    "file": "Games/横スクロール見本/Scenes/Lvl_森の手紙配達.json",
+    "find": "\"R\": 50.25,\n                \"U\": 99.75",
+    "replace": "\"R\": 50.25,\n                \"U\": 100.35",
+    "caughtBy": [
+      "seams"
+    ]
+  },
+  {
+    "id": "no-pixel",
+    "breaks": "粗く描かない",
+    "file": "Games/横スクロール見本/Scenes/Lvl_森の手紙配達.json",
+    "find": "\"PixelWidth\": 320",
+    "replace": "\"PixelWidth\": 0",
+    "caughtBy": [
+      "view"
+    ]
+  }
+]

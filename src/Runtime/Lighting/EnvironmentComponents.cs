@@ -108,6 +108,32 @@ public struct PostProcessVolume() {
     public float ExposureCompensation=1f;
     public ToneMapperKind ToneMapper=ToneMapperKind.UnrealFilmic;
     public float BloomIntensity=0.675f;
+    /// <summary>にじみの広がり（0～1）。0 なら数画素だけ、大きいほど画面に広く光がにじむ。</summary>
+    public float BloomSpread=0f;
+    /// <summary>焦点の合う距離（m）。0 なら、どこにも焦点が合う。</summary>
+    public float FocusDistanceMeters=0f;
+    /// <summary>絞り（F 値）。小さいほど、焦点の外れた所が大きくぼける。</summary>
+    public float ApertureFStop=4f;
+    /// <summary>撮像素子の幅（mm）。大きいほど、同じ画角でも大きくぼける。</summary>
+    public float SensorWidthMillimeters=24.576f;
+    /// <summary>動いた物とカメラのぶれ。1 フレームのうち、シャッターが開いている割合（0～1）。0 なら無し。</summary>
+    public float MotionBlurAmount=0f;
+    /// <summary>ぶれの長さの上限（画面の幅に対する％）。</summary>
+    public float MotionBlurMaximumPercent=5f;
+    /// <summary>画面の周りを暗くする強さ。</summary>
+    public float VignetteIntensity=0f;
+    /// <summary>画面の周りで、赤と青がずれる強さ。</summary>
+    public float ChromaticAberration=0f;
+    /// <summary>フィルムのような粒の強さ。</summary>
+    public float FilmGrain=0f;
+    /// <summary>鮮やかさ（0 で白黒、1 でそのまま）。</summary>
+    public float Saturation=1f;
+    /// <summary>明暗の差（1 でそのまま）。</summary>
+    public float Contrast=1f;
+    /// <summary>絵の全体に掛ける色。</summary>
+    public float TintR=1f;
+    public float TintG=1f;
+    public float TintB=1f;
     /// <summary>間接光に対するスクリーン空間アンビエントオクルージョンの強度。0でオフ、1はUnrealの既定値0.5。</summary>
     public float AmbientOcclusionIntensity=0.5f;
     /// <summary>ワールド空間でのアンビエントオクルージョン半径（m、Unrealでは200 cm）。</summary>
@@ -142,6 +168,56 @@ public struct PostProcessVolume() {
     public bool LumenReflectionsScreenTraces=true;
     /// <summary>サーフェスキャッシュの解像度を倍率指定（UnrealのSurface Cache Resolution、0.5～1）。</summary>
     public float LumenSurfaceCacheResolution=1f;
+    /// <summary>true ならどこでも効く。false なら、Entity の位置を中心とする箱（<see cref="HalfExtent"/>、Entity の回転と拡大に従う）の中だけで効く。</summary>
+    public bool Unbound=true;
+    /// <summary>箱の半分の大きさ（m）。</summary>
+    public Logical.Vector3 HalfExtent=new(LogicalScalar.One,LogicalScalar.One,LogicalScalar.One);
+    /// <summary>箱の外側で、だんだん効かなくなる幅（m）。0 なら境目で切り替わる。</summary>
+    public float BlendDistanceMeters=1f;
+    /// <summary>効き方（0～1）。1 ならこの値に置き換わる。</summary>
+    public float BlendWeight=1f;
+    /// <summary>重なったとき、大きいほうを後から効かせる。</summary>
+    public float Priority=0f;
+    /// <summary>箱の外側の面からカメラまでの距離（m、中なら 0）から求めた効き方。</summary>
+    internal readonly float WeightAt(float Outside){
+        var Weight=Math.Clamp(float.IsFinite(this.BlendWeight)?this.BlendWeight:0f,0f,1f);
+        if(this.Unbound||Outside<=0f){ return Weight; }
+        if(!(this.BlendDistanceMeters>Outside)){ return 0f; }
+        return Weight*(1f-Outside/this.BlendDistanceMeters);
+    }
+    /// <summary><paramref name="From"/> から <paramref name="To"/> へ、割合 <paramref name="Weight"/> だけ近づけた値。選ぶ値（方式と有無）は、半分を超えたら切り替わる。</summary>
+    internal static PostProcessVolume Mix(in PostProcessVolume From,in PostProcessVolume To,float Weight){
+        if(Weight>=1f){ return To; }
+        if(Weight<=0f){ return From; }
+        var Result=From;
+        if(Weight>=0.5f){ Result=To; }
+        Result.MinEv100=float.Lerp(From.MinEv100,To.MinEv100,Weight);
+        Result.MaxEv100=float.Lerp(From.MaxEv100,To.MaxEv100,Weight);
+        Result.AutoExposureSpeedUp=float.Lerp(From.AutoExposureSpeedUp,To.AutoExposureSpeedUp,Weight);
+        Result.AutoExposureSpeedDown=float.Lerp(From.AutoExposureSpeedDown,To.AutoExposureSpeedDown,Weight);
+        Result.ExposureCompensation=float.Lerp(From.ExposureCompensation,To.ExposureCompensation,Weight);
+        Result.BloomIntensity=float.Lerp(From.BloomIntensity,To.BloomIntensity,Weight);
+        // 焦点は、合わせる側とどこにも合う側の間を混ぜられないので、切り替える。ぼけの大きさは絞りで混ぜる。
+        Result.ApertureFStop=float.Lerp(From.ApertureFStop,To.ApertureFStop,Weight);
+        Result.BloomSpread=float.Lerp(From.BloomSpread,To.BloomSpread,Weight);
+        Result.SensorWidthMillimeters=float.Lerp(From.SensorWidthMillimeters,To.SensorWidthMillimeters,Weight);
+        Result.MotionBlurAmount=float.Lerp(From.MotionBlurAmount,To.MotionBlurAmount,Weight);
+        Result.MotionBlurMaximumPercent=float.Lerp(From.MotionBlurMaximumPercent,To.MotionBlurMaximumPercent,Weight);
+        Result.VignetteIntensity=float.Lerp(From.VignetteIntensity,To.VignetteIntensity,Weight);
+        Result.ChromaticAberration=float.Lerp(From.ChromaticAberration,To.ChromaticAberration,Weight);
+        Result.FilmGrain=float.Lerp(From.FilmGrain,To.FilmGrain,Weight);
+        Result.Saturation=float.Lerp(From.Saturation,To.Saturation,Weight);
+        Result.Contrast=float.Lerp(From.Contrast,To.Contrast,Weight);
+        Result.TintR=float.Lerp(From.TintR,To.TintR,Weight);
+        Result.TintG=float.Lerp(From.TintG,To.TintG,Weight);
+        Result.TintB=float.Lerp(From.TintB,To.TintB,Weight);
+        Result.AmbientOcclusionIntensity=float.Lerp(From.AmbientOcclusionIntensity,To.AmbientOcclusionIntensity,Weight);
+        Result.AmbientOcclusionRadiusMeters=float.Lerp(From.AmbientOcclusionRadiusMeters,To.AmbientOcclusionRadiusMeters,Weight);
+        // Lumen の細かさは、置き場の大きさを変えるので混ぜずに切り替える。色に掛ける値だけを混ぜる。
+        Result.LumenDiffuseColorBoost=float.Lerp(From.LumenDiffuseColorBoost,To.LumenDiffuseColorBoost,Weight);
+        Result.LumenSkylightLeaking=float.Lerp(From.LumenSkylightLeaking,To.LumenSkylightLeaking,Weight);
+        return Result;
+    }
 }
 /// <summary>
 /// Unreal Engineの指数型高さフォグ。<see cref="FogDensity"/>と<see cref="FogHeightFalloff"/>はUnrealで設定した値を保ち、
@@ -159,6 +235,14 @@ public struct ExponentialHeightFog() {
     public float InscatteringLuminanceG=0f;
     public float InscatteringLuminanceB=0f;
     public float SkyAtmosphereAmbientContributionScale=1f;
+    /// <summary>光の筋が見える霧（体積の霧）にするか。視線をたどり、影の中と外の明るさの違いを描く。</summary>
+    public bool Volumetric=false;
+    /// <summary>光の筋をたどる距離（m）。</summary>
+    public float VolumetricDistanceMeters=80f;
+    /// <summary>光が前へ散る度合い（-0.9～0.9）。大きいほど、光の方を見たときに明るい。</summary>
+    public float VolumetricScatteringDistribution=0.2f;
+    /// <summary>光の筋の濃さの倍率。</summary>
+    public float VolumetricExtinctionScale=1f;
 }
 /// <summary>
 /// 動的な拡散グローバルイルミネーションのプローブボリューム（ADR-0069）。EntityのTransform位置を中心とする軸平行ボックスで、回転とスケールは無視する。

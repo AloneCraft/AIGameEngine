@@ -1,0 +1,83 @@
+[
+  {
+    "id": "no-snap",
+    "breaks": "カメラの位置を点の幅にそろえない",
+    "file": "src/Runtime/Windows/RuntimeSystems.cs",
+    "find": "CameraWorld=LevelLoad.SnapToPixels(CameraWorld,Camera);",
+    "replace": "",
+    "caughtBy": [
+      "scroll"
+    ]
+  },
+  {
+    "id": "linear-sampling",
+    "breaks": "拡大するときに隣の色を混ぜる",
+    "file": "src/Windows/Graphics/StageRenderer.cs",
+    "find": "Pixel.IsEnabled?Pixel.ColorLevels:0f,Pixel.IsEnabled?1f:0f,",
+    "replace": "Pixel.IsEnabled?Pixel.ColorLevels:0f,0f,",
+    "caughtBy": [
+      "image"
+    ]
+  },
+  {
+    "id": "no-levels",
+    "breaks": "色を段階にしない",
+    "file": "src/Windows/Graphics/StageRenderer.cs",
+    "find": "Pixel.IsEnabled?Pixel.ColorLevels:0f,Pixel.IsEnabled?1f:0f,",
+    "replace": "0f,Pixel.IsEnabled?1f:0f,",
+    "caughtBy": [
+      "image"
+    ]
+  },
+  {
+    "id": "levels-when-off",
+    "breaks": "使わないゲームの色まで段階にする",
+    "file": "src/Windows/Graphics/StageRenderer.cs",
+    "find": "Pixel.IsEnabled?Pixel.ColorLevels:0f,Pixel.IsEnabled?1f:0f,",
+    "replace": "Pixel.IsEnabled?Pixel.ColorLevels:4f,Pixel.IsEnabled?1f:0f,",
+    "caughtBy": [
+      "image"
+    ]
+  },
+  {
+    "id": "larger-scale",
+    "breaks": "入りきらない倍率で拡大する",
+    "file": "src/Engine/Rendering/PixelLook.cs",
+    "find": "Math.Min(OutputWidth/PixelWidth,OutputHeight/PixelHeight)",
+    "replace": "Math.Max(OutputWidth/PixelWidth,OutputHeight/PixelHeight)",
+    "caughtBy": [
+      "layout"
+    ]
+  },
+  {
+    "id": "not-centered",
+    "breaks": "中央に置かない",
+    "file": "src/Engine/Rendering/PixelLook.cs",
+    "find": "(OutputWidth-Width)/2,(OutputHeight-Height)/2",
+    "replace": "0,0",
+    "caughtBy": [
+      "layout",
+      "image"
+    ]
+  },
+  {
+    "id": "web-stretch",
+    "breaks": "Web で整数倍に写さない",
+    "file": "src/Runtime/Browser/wwwroot/scene.wgsl",
+    "find": "if(environment.pixel.z>0.){",
+    "replace": "if(environment.pixel.z>1000.){",
+    "caughtBy": [
+      "web-image"
+    ]
+  },
+  {
+    "id": "web-no-levels",
+    "breaks": "Web で色を段階にしない",
+    "file": "src/Runtime/Browser/wwwroot/scene.wgsl",
+    "find": "if(levels>1.5){",
+    "replace": "if(levels>1000.){",
+    "caughtBy": [
+      "web-image"
+    ]
+  }
+]

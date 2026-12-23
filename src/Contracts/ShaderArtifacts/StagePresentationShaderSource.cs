@@ -32,7 +32,8 @@ float3 DecodeSceneColor(float3 encoded)
 }
 #line 1
 """;
-    public const string Source="""
+    public const string Source=Presentation+StageSurfaceShaderSource.Source;
+    private const string Presentation="""
 
 float ShadowPSMain(noperspective centroid float4 position : SV_Position) : SV_DepthGreaterEqual
 {
@@ -76,7 +77,7 @@ float4 PreviewSurfacePSMain(VertexOutput input)
         float3 tangent = normalize(input.Tangent.xyz - vertexNormal * dot(vertexNormal, input.Tangent.xyz));
         float3 bitangent = cross(vertexNormal, tangent) * input.Tangent.w;
         float3x3 tbn = float3x3(tangent, bitangent, vertexNormal);
-        float3 normalSampleTs = normalize(MaterialTextures[NonUniformResourceIndex(material.Textures.y)].Sample(LinearSampler, input.Uv).rgb * 2.0 - 1.0);
+        float3 normalSampleTs = normalize(MaterialTextures[NonUniformResourceIndex(material.Textures.y)].Sample(LinearSampler, input.Uv).rgb * (255.0 / 127.0) - 128.0 / 127.0);
         float3 normalWs = normalize(mul(normalSampleTs, tbn));
         return float4(saturate(normalWs * 0.5 + 0.5), 1.0);
     }
@@ -190,7 +191,8 @@ struct ScreenVertexOutput
 };
 
 // The screen layer (M0104): the game's UI over the tone-mapped frame. It uses the post-process root signature:
-// t0 is the batch's texture, s0 a linear clamp sampler and b0 four root constants (x: 0 image, 1 distance field).
+// t0 is the batch's texture, s0 a linear clamp sampler and b0 four root constants (x: 0 image, 1 distance field,
+// 2 unfiltered image, 3 distance field snapped to the dot grid of y pixels per dot starting at zw).
 Texture2D ScreenTexture : register(t0);
 SamplerState ScreenSampler : register(s0);
 cbuffer ScreenCB : register(b0)
@@ -210,6 +212,28 @@ ScreenVertexOutput ScreenVSMain(ScreenVertexInput input)
 
 float4 ScreenPSMain(ScreenVertexOutput input) : SV_Target
 {
+    if (ScreenParams.x > 2.5)
+    {
+        // Read the distance once at the centre of the dot this pixel belongs to, so a whole dot is on or off.
+        float2 dotCentre = ScreenParams.zw + (floor((input.Position.xy - ScreenParams.zw) / ScreenParams.y) + 0.5) * ScreenParams.y;
+        float2 delta = dotCentre - input.Position.xy;
+        float2 uv = input.Uv + ddx(input.Uv) * delta.x + ddy(input.Uv) * delta.y;
+        // A stroke thinner than a dot would vanish between two centres, so a dot is also on when the outline is up to a quarter dot away.
+        // Both neighbours are read one dot away from the same centre, so every pixel of the dot gets the same answer.
+        float centre = ScreenTexture.SampleLevel(ScreenSampler, uv, 0).a;
+        float across = ScreenTexture.SampleLevel(ScreenSampler, uv + ddx(input.Uv) * ScreenParams.y, 0).a;
+        float down = ScreenTexture.SampleLevel(ScreenSampler, uv + ddy(input.Uv) * ScreenParams.y, 0).a;
+        float perDot = max(abs(across - centre), abs(down - centre));
+        float inside = step(0.5 - 0.25 * min(perDot, 0.3), centre);
+        return float4(input.Color.rgb, input.Color.a * inside);
+    }
+    if (ScreenParams.x > 1.5)
+    {
+        uint width, height;
+        ScreenTexture.GetDimensions(width, height);
+        int2 at = clamp(int2(input.Uv * float2(width, height)), int2(0, 0), int2(width, height) - 1);
+        return ScreenTexture.Load(int3(at, 0)) * input.Color;
+    }
     float4 texel = ScreenTexture.Sample(ScreenSampler, input.Uv);
     if (ScreenParams.x > 0.5)
     {
@@ -230,7 +254,7 @@ float3 LumenShadingNormal(VertexOutput input)
     float3 tangent = normalize(input.Tangent.xyz - vertexNormal * dot(vertexNormal, input.Tangent.xyz));
     float3 bitangent = cross(vertexNormal, tangent) * input.Tangent.w;
     float3x3 tbn = float3x3(tangent, bitangent, vertexNormal);
-    float3 normalSampleTs = normalize(MaterialTextures[NonUniformResourceIndex(material.Textures.y)].Sample(LinearSampler, input.Uv).rgb * 2.0 - 1.0);
+    float3 normalSampleTs = normalize(MaterialTextures[NonUniformResourceIndex(material.Textures.y)].Sample(LinearSampler, input.Uv).rgb * (255.0 / 127.0) - 128.0 / 127.0);
     return normalize(mul(normalSampleTs, tbn));
 }
 

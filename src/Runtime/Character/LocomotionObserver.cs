@@ -16,8 +16,7 @@ public static class LocomotionObserver {
     /// <summary>
     /// ボディの向き（<paramref name="FacingR"/>／<paramref name="FacingF"/>。水平な単位ベクトル）から水平速度までの符号付き角度（−180～180度）。
     /// マネキンクリップで「右」とされる側、すなわちボディの向きが+Fの場合は+R方向への速度を正とする。
-    /// インポートされたスケルトンはUEのものと左右反転している（左手系エンジンの軸へ合わせてインポーターがglTFのZを反射し、
-    /// 右手系ビューでは画面左側が+Rになる）。クリップは名前に対応するジョイント側へ移動するため、
+    /// 描画でも+Rは画面右に写る。
     /// MF_Unarmed_*_Rightはキャラクターを+R方向へ移動させる（M0107、クリップの足の動きから測定）。速度がなければ0。
     /// </summary>
     public static float CalculateDirection(float VelocityR,float VelocityF,float FacingR,float FacingF){

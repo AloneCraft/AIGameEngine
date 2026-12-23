@@ -22,7 +22,7 @@ public readonly record struct AudioDeviceSnapshot(
     global::CSharpGameEngine.Audio.AudioVoiceRecoveryReport LastRecovery);
 
 /// <summary>1つの XAudio2 エンジン世代だけを所有する。回復処理は明示的に行う。作成に失敗しても Ready を装わず、無音フォールバックがネイティブハンドルを所有することもない。</summary>
-public sealed class AudioDeviceServer:IDisposable {
+public sealed class AudioDeviceServer:IDisposable,global::CSharpGameEngine.Audio.IAudioTrackOutput {
     private readonly Func<XAudio2EngineHandle>CreateEngine;
     private readonly Action<XAudio2EngineHandle>DestroyEngine;
     private readonly bool AllowSilentFallback;
@@ -155,7 +155,54 @@ public sealed class AudioDeviceServer:IDisposable {
         }
     }
 
+    private readonly Dictionary<int,(XAudio2VoiceHandle Voice,bool Mono)>Tracks=[];
+    private int NextTrack;
+
+    /// <summary>置いて鳴らす音を始める。装置が無いとき（無音モード）は false。</summary>
+    public bool TryStart(global::CSharpGameEngine.Audio.PcmClip Clip,bool Loop,int FromFrame,in global::CSharpGameEngine.Audio.AudioTrackLevels Levels,out int Track){
+        ObjectDisposedException.ThrowIf(this.State==AudioDeviceState.Disposed,this);
+        ArgumentNullException.ThrowIfNull(Clip);
+        Track=0;
+        if(this.Mode!=AudioBackendMode.XAudio2||!this.HasEngine||Clip.FrameCount==0){ return false; }
+        XAudio2VoiceHandle Voice=default;
+        try {
+            Voice=XAudio2Backend.CreateTrack(this.Engine,Clip,Loop,FromFrame,global::CSharpGameEngine.Audio.AudioPlayhead.MaximumPitch);
+            Apply(Voice,Clip.Channels==1,Levels);
+            XAudio2Backend.Start(Voice);
+        }
+        catch(AudioException Exception){
+            this.LastFailure=Exception.Message;
+            XAudio2Backend.DestroyVoice(Voice);
+            return false;
+        }
+        Track=++this.NextTrack;
+        this.Tracks.Add(Track,(Voice,Clip.Channels==1));
+        return true;
+    }
+
+    public bool TryUpdate(int Track,in global::CSharpGameEngine.Audio.AudioTrackLevels Levels){
+        if(!this.Tracks.TryGetValue(Track,out var Playing)){ return false; }
+        try { Apply(Playing.Voice,Playing.Mono,Levels); }
+        catch(AudioException Exception){
+            this.LastFailure=Exception.Message;
+            return false;
+        }
+        return true;
+    }
+
+    public void Stop(int Track){
+        if(this.Tracks.Remove(Track,out var Playing)){ XAudio2Backend.DestroyVoice(Playing.Voice); }
+    }
+
+    private static void Apply(in XAudio2VoiceHandle Voice,bool Mono,in global::CSharpGameEngine.Audio.AudioTrackLevels Levels){
+        XAudio2Backend.SetVolume(Voice,Math.Clamp(Levels.Gain,0f,4f));
+        XAudio2Backend.SetPitch(Voice,Levels.Pitch);
+        if(Mono){ XAudio2Backend.SetMonoPan(Voice,Levels.Pan); }
+    }
+
     private void ReleaseOneShots(){
+        foreach(var Playing in this.Tracks.Values){ XAudio2Backend.DestroyVoice(Playing.Voice); }
+        this.Tracks.Clear();
         foreach(var Voice in this.OneShots){ XAudio2Backend.DestroyVoice(Voice); }
         this.OneShots.Clear();
     }

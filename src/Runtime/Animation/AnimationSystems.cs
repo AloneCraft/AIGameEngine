@@ -12,6 +12,10 @@ internal struct SkeletalMeshSetup:ISystem {
             var Skeleton=SkeletalAssetCache.Skeleton(Mesh.AssetPath??string.Empty);
             Runtime.Palette=[.. Enumerable.Repeat(Matrix4x4.Identity,Skeleton.JointCount)];
             Runtime.Model=new Matrix4x4[Skeleton.JointCount];
+            Runtime.RestPose=[.. Skeleton.Rest];
+            Runtime.Pose=Runtime.RestPose;
+            Runtime.Goals=[];
+            Skeleton.ComputePalette(Runtime.Pose,Runtime.Model,Runtime.Palette);
             Runtime.Skeleton=Skeleton;
         }
         catch(Exception Ex) when(Ex is InvalidDataException or IOException or ArgumentException or UnauthorizedAccessException){
@@ -53,6 +57,7 @@ internal struct LocomotionAnimation:ISystem {
         }
         var DeltaSeconds=Math.Min(State.FrameDeltaSeconds,MaximumDeltaSeconds);
         Machine.Update(DeltaSeconds,new LocomotionInput(Animator.Speed,Animator.Direction,Animator.ShouldMove,Animator.Falling,Animator.VerticalSpeed),Pose);
+        Mesh.Pose=Pose;
         Skeleton.ComputePalette(Pose,Mesh.Model,Mesh.Palette);
     }
 }

@@ -14,10 +14,15 @@ public enum RenderScreenShading:byte {
     Image=0,
     /// <summary>テクスチャのアルファ値は符号付き距離を表す（輪郭で0.5、内側ほど大きい）。1つのアトラスから任意サイズのグリフを描画する。</summary>
     DistanceField=1,
+    /// <summary><see cref="Image"/> と同じだが、テクスチャの点を混ぜずにそのまま読む。</summary>
+    PixelImage=2,
+    /// <summary><see cref="DistanceField"/> を、ドット絵の画面の点ごとに 1 回だけ読み、輪郭をぼかさない。</summary>
+    PixelDistanceField=3,
 }
 
 /// <summary>単一のテクスチャを使って描画する三角形の連続範囲。頂点は完全な三角形を構成する。バッチは配列順に描画するため、後のバッチが前のバッチを覆う。</summary>
-public readonly record struct RenderScreenBatch(RenderTextureResource Texture,RenderScreenShading Shading,int FirstVertex,int VertexCount);
+/// <remarks><see cref="PixelScale"/> と <see cref="PixelOrigin"/> は、<see cref="RenderScreenShading.PixelDistanceField"/> が使う、ドット絵の画面の 1 点の大きさと左上の場所（描画面のピクセル）。</remarks>
+public readonly record struct RenderScreenBatch(RenderTextureResource Texture,RenderScreenShading Shading,int FirstVertex,int VertexCount,float PixelScale=1f,Vector2 PixelOrigin=default);
 
 /// <summary>スクリーンレイヤーの上限と検査条件。レンダラーとレイヤー構築コードで共有する。</summary>
 public static class RenderScreenLayer {
@@ -47,7 +52,7 @@ public static class RenderScreenLayer {
             if(Batch.Texture is null){
                 throw new ArgumentException("A screen batch needs a texture.",nameof(Batches));
             }
-            if(Batch.Shading is not (RenderScreenShading.Image or RenderScreenShading.DistanceField)){
+            if(Batch.Shading>RenderScreenShading.PixelDistanceField){
                 throw new ArgumentException("A screen batch has an unknown shading.",nameof(Batches));
             }
             if(Batch.FirstVertex<0||Batch.VertexCount<0||Batch.VertexCount%3!=0

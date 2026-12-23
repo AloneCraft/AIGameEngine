@@ -216,6 +216,18 @@ public sealed class EngineHost:IDisposable,IPhysicsHost {
 #if CGE_PLATFORM_ANDROID || CGE_PLATFORM_BROWSER
         var Aspect=this.PortableControls.AspectRatio;
         var Fov=this.PortableScene.FovYRadians;
+        var OrthographicSize=this.PortableScene.OrthographicSize;
+        var Pixel=this.PortableScene.PixelLook;
+        if(Pixel.IsEnabled){
+            // 粗く描くときは、拡大した四角の中だけが画面。Web では描く大きさがそのまま渡るので、変わらない。
+            var(SurfaceWidth,SurfaceHeight)=this.PortableControls.Surface;
+            if(SurfaceWidth<=0||SurfaceHeight<=0){ return false; }
+            var Layout=PixelLook.Layout(SurfaceWidth,SurfaceHeight,Pixel.Width,Pixel.Height);
+            if(!PixelLook.TryToPixel(Layout,X*SurfaceWidth,Y*SurfaceHeight,out var PixelX,out var PixelY)){ return false; }
+            X=PixelX/Pixel.Width;
+            Y=PixelY/Pixel.Height;
+            Aspect=Pixel.Width/(float)Pixel.Height;
+        }
 #else
         var Width=this.Window?.ClientWidth??0;
         var Height=this.Window?.ClientHeight??0;
@@ -225,9 +237,20 @@ public sealed class EngineHost:IDisposable,IPhysicsHost {
         }
         if(Width<=0||Height<=0){ return false; }
         var Aspect=Width/(float)Height;
+        var Pixel=new PixelLookSettings(this.RenderCamera.PixelWidth,this.RenderCamera.PixelHeight,this.RenderCamera.PixelColorLevels);
+        if(Pixel.IsEnabled){
+            // 粗く描くときは、拡大した四角の中だけが画面。余白を指したときは、光線を作らない。
+            var Layout=PixelLook.Layout(Width,Height,Pixel.Width,Pixel.Height);
+            if(!PixelLook.TryToPixel(Layout,X*Width,Y*Height,out var PixelX,out var PixelY)){ return false; }
+            X=PixelX/Pixel.Width;
+            Y=PixelY/Pixel.Height;
+            Aspect=Pixel.Width/(float)Pixel.Height;
+        }
         var Fov=this.RenderCamera.FovYRadians;
+        var OrthographicSize=0f;
+        if(this.RenderCamera.Orthographic){ OrthographicSize=this.RenderCamera.OrthographicSize; }
 #endif
-        return Picking.TryCreateRay(this.CameraFrameLocalOrigin.Logical,Fov,Aspect,X,Y,out Ray);
+        return Picking.TryCreateRay(this.CameraFrameLocalOrigin.Logical,Fov,Aspect,OrthographicSize,X,Y,out Ray);
     }
     /// <summary>M0096 G：物理とキャラクターのシステムが<see cref="IPhysicsHost"/>経由でアクセスする物理ドメイン。</summary>
     public PhysicsDomainRegistry Physics { get; }
@@ -603,6 +626,10 @@ public sealed class EngineHost:IDisposable,IPhysicsHost {
         return Reduced;
     }
 
+    private readonly List<RenderSceneCapture>SceneCaptures=[];
+    private bool SceneCapturesSubmitted;
+    /// <summary>このフレームに、別のカメラの絵を画像へ描く。</summary>
+    internal void AddSceneCapture(in RenderSceneCapture Capture)=>this.SceneCaptures.Add(Capture);
     /// <summary>このフレーム用の観測者インセットをキューに入れる（M0099）。レンダラーの最大数を超えるプレビューは破棄する。</summary>
     internal void AddRadialObserverPreview(in RenderCameraPreview Preview){
         if(this.RadialObserverPreviewCount<this.RadialObserverPreviews.Length){
@@ -658,6 +685,8 @@ public sealed class EngineHost:IDisposable,IPhysicsHost {
     /// <summary>スケルタルメッシュのEntityがスキニングしていたレンダラーメッシュを忘れる（M0107）。Entityが消え、メッシュは登録一覧のプールへ戻る。</summary>
     internal void UnregisterSkinnedMeshes(Entity Entity)=>this.SkinnedMeshIndices.Remove(Entity);
     /// <summary><paramref name="Source"/>に属するレンダラーオブジェクトがまだあるかどうか。</summary>
+    /// <summary><paramref name="Source"/> の描画物の番号。無ければ空。</summary>
+    internal IReadOnlyList<int>RenderObjectsOf(Entity Source)=>this.RenderObjectsBySource.TryGetValue(Source,out var Objects)?Objects:[];
     internal bool HasRenderObjects(Entity Source)=>this.RenderObjectsBySource.ContainsKey(Source);
 
     internal bool TryGetCameraPose(out FixedAffineTransform Origin,out ReferenceFrameId Frame){
@@ -701,7 +730,7 @@ public sealed class EngineHost:IDisposable,IPhysicsHost {
             Measured=CSharpGameEngine.Execution.FrameRecorder.Enter("(描画)");
             Renderer.RenderFrame(this.Automation?.CapturesNextFrame??false);
             CSharpGameEngine.Execution.FrameRecorder.Leave(Measured);
-            this.Automation?.RecordPresented(Renderer,this.AutomationCameraPosition(),this,this.Sound.FlushedRequests,this.AudioDevice?.OneShotsStarted??0,this.ScreenLayerFingerprint,this.AutomationFocusPosition);
+            this.Automation?.RecordPresented(Renderer,this.AutomationCameraPosition(),this,this.Sound.FlushedRequests+this.Sound.SourcesPlayed,(this.AudioDevice?.OneShotsStarted??0)+this.Sound.TracksStarted,this.ScreenLayerFingerprint,this.AutomationFocusPosition);
         }
 #else
         var Frame=this.PortableScene.Submit(this.Environment,this);
@@ -727,12 +756,24 @@ public sealed class EngineHost:IDisposable,IPhysicsHost {
         this.HasCameraPose&&this.CameraFrameLocalOrigin.M41.TryToSingle(out var R)&&this.CameraFrameLocalOrigin.M42.TryToSingle(out var U)&&this.CameraFrameLocalOrigin.M43.TryToSingle(out var F)
             ?new Vector3(R,U,F):null;
 
+    private (LogicalScalar R,LogicalScalar U,LogicalScalar F)?PreviousOrigin;
+    /// <summary>カメラが前のフレームから動いた量[m]。初めてのフレームと、表せないほど遠くへ移ったフレームは NaN。</summary>
+    private Vector3 MeasureOriginMove(){
+        var Before=this.PreviousOrigin;
+        this.PreviousOrigin=null;
+        if(!this.HasCameraPose){ return new(float.NaN); }
+        var Origin=this.CameraFrameLocalOrigin;
+        this.PreviousOrigin=(Origin.M41,Origin.M42,Origin.M43);
+        if(Before is{ }Last&&(Origin.M41-Last.R).TryToSingle(out var R)&&(Origin.M42-Last.U).TryToSingle(out var U)&&(Origin.M43-Last.F).TryToSingle(out var F)){ return new(R,U,F); }
+        return new(float.NaN);
+    }
     private void SubmitEnvironment(RenderServer Renderer){
         var Collected=this.Environment;
         if(this.HasCameraPose&&this.CameraFrameLocalOrigin.M41.TryToSingle(out var CameraR)&&this.CameraFrameLocalOrigin.M43.TryToSingle(out var CameraF)){
             Collected.CameraHorizontalMeters=new Vector2(CameraR,CameraF);
         }
         Collected.CloudSeconds=this.CloudClock.Seconds;
+        Collected.OriginMovedMeters=this.MeasureOriginMove();
         // M0110：グローバル距離場のボクセルはワールドグリッドに配置する。カメラを描画空間の原点とする。
         if(Collected.DistanceField is { }Field&&this.HasCameraPose
             &&WorldVoxelGrid.TryLocate(this.CameraFrameLocalOrigin.M41,Field.VoxelSizeMeters,out var VoxelR,out var RemainderR)
@@ -779,6 +820,11 @@ public sealed class EngineHost:IDisposable,IPhysicsHost {
             this.RadialObserverPreviewsSubmitted=this.RadialObserverPreviewCount>0;
         }
         this.RadialObserverPreviewCount=0;
+        if(this.SceneCaptures.Count>0||this.SceneCapturesSubmitted){
+            Renderer.SetSceneCaptures(System.Runtime.InteropServices.CollectionsMarshal.AsSpan(this.SceneCaptures));
+            this.SceneCapturesSubmitted=this.SceneCaptures.Count>0;
+            this.SceneCaptures.Clear();
+        }
         if(Settings.SkyLight is not null&&!Collected.AmbientSubmitted){
             // 平坦なアンビエント項はスカイライトの代用。撮影済みのスカイライトがあれば置き換える。
             Renderer.SetAmbientLight(Vector3.Zero);
@@ -791,6 +837,7 @@ public sealed class EngineHost:IDisposable,IPhysicsHost {
 #if !CGE_PLATFORM_ANDROID && !CGE_PLATFORM_BROWSER
         this.AudioDevice?.ReapOneShots();
 #endif
+        this.SoundStorage?.BeginSources();
         this.AudioSourcesStorage.Clear();
         this.AudioListenerFrameLocalPose=default;
         this.AudioListenerFrame=default;
@@ -825,8 +872,18 @@ public sealed class EngineHost:IDisposable,IPhysicsHost {
         return AudioSpatializer.TryCalculate(Relative.Translation,AudioSpatialParameters.Default,out Mix);
     }
 
+    /// <summary>耳の場所を、<paramref name="Place"/> から見た値で返す。耳が無ければ false。</summary>
+    internal bool TryListenerFrom(in FixedAffineTransform Place,ReferenceFrameId Frame,out Vector3 Ear){
+        Ear=default;
+        if(!this.HasAudioListener||RuntimeWorldTransform.TryToCameraRelativeMatrix(Place,Frame,this.AudioListenerFrameLocalPose,this.AudioListenerFrame,this.FrameSnapshot,out Matrix4x4 Relative)!=FixedTransformStatus.Success
+            ||!Matrix4x4.Invert(Relative,out var Inverse)){ return false; }
+        Ear=Inverse.Translation;
+        return true;
+    }
+
     internal bool TrySubmitAudioSource(Entity Entity,in FixedAffineTransform FrameLocalPose,
-        ReferenceFrameId Frame,float Volume,float MinimumDistance,float MaximumDistance,bool Loop){
+        ReferenceFrameId Frame,float Volume,float MinimumDistance,float MaximumDistance,bool Loop,out AudioSpatialMix Mix){
+        Mix=default;
         ObjectDisposedException.ThrowIf(this.Disposed,this);
         if(!this.HasAudioListener||!float.IsFinite(Volume)||Volume is <0f or >4f){ return false; }
         AudioSpatialParameters SpatialParameters;
@@ -836,7 +893,7 @@ public sealed class EngineHost:IDisposable,IPhysicsHost {
             FrameLocalPose,Frame,this.AudioListenerFrameLocalPose,this.AudioListenerFrame,
             this.FrameSnapshot,out Matrix4x4 Relative);
         if(Status!=FixedTransformStatus.Success){ return false; }
-        if(!AudioSpatializer.TryCalculate(Relative.Translation,SpatialParameters,out AudioSpatialMix Mix)){
+        if(!AudioSpatializer.TryCalculate(Relative.Translation,SpatialParameters,out Mix)){
             return false;
         }
         this.AudioSourcesStorage.Add(new AudioSourceSnapshot(

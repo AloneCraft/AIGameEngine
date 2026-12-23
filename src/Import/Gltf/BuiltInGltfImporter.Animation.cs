@@ -5,6 +5,25 @@ using CSharpGameEngine.Interchange;
 using SharpGLTF.Schema2;
 namespace CSharpGameEngine.Import.Gltf;
 public sealed partial class BuiltInGltfImporter {
+    /// <summary>形の差分（モーフ）。名前は、多くの道具が書く <c>extras.targetNames</c> から取る。</summary>
+    private static ImmutableArray<InterchangeMorphTarget>ReadMorphs(Mesh Mesh,MeshPrimitive Primitive,int Count){
+        var Names=Mesh.Extras?["targetNames"] as System.Text.Json.Nodes.JsonArray;
+        var Weights=Mesh.MorphWeights;
+        var Result=ImmutableArray.CreateBuilder<InterchangeMorphTarget>(Primitive.MorphTargetsCount);
+        for(var Index=0;Index<Primitive.MorphTargetsCount;Index++){
+            var Accessors=Primitive.GetMorphTargetAccessors(Index);
+            ImmutableArray<Vector3>Read(string Semantic){
+                if(!Accessors.TryGetValue(Semantic,out var Accessor)){ return []; }
+                if(Accessor.Count!=Count){ throw new InvalidDataException("IMP101: a glTF morph target differs from its primitive in vertex count."); }
+                return [..Accessor.AsVector3Array()];
+            }
+            var Positions=Read("POSITION");
+            if(Positions.IsEmpty){ Positions=[..new Vector3[Count]]; }
+            var Name=Index<(Names?.Count??0)?Names![Index]?.ToString():null;
+            Result.Add(new(Name??$"morph[{Index}]",[],Positions,Read("NORMAL"),Read("TANGENT"),Index<Weights.Count?Weights[Index]:0f,[]));
+        }
+        return Result.ToImmutable();
+    }
     private static InterchangeInfluences?ReadInfluences(MeshPrimitive Primitive,int Count,IImportContext Context,string Source){
         if(Primitive.GetVertexAccessor("JOINTS_0") is null){ return null; }
         var Joints=new ushort[checked(Count*8)];

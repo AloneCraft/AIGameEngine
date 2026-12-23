@@ -221,7 +221,7 @@ public sealed unsafe partial class StageRenderer {
             ref var Object=ref this.VirtualGeometryObjects[ObjectIndex];
             Object.Selected=false;
             var MeshIndex=this.ObjectMeshIndices[ObjectIndex];
-            if(!this.ObjectActive[ObjectIndex]||this.ObjectHiddenFromView[ObjectIndex]||!this.MeshHasVirtualGeometry(MeshIndex)){ continue; }
+            if(!this.ObjectActive[ObjectIndex]||this.ObjectHiddenFromView[ObjectIndex]||this.SurfaceOf(ObjectIndex) is not null||!this.MeshHasVirtualGeometry(MeshIndex)){ continue; }
             var Clusters=this.VirtualGeometryMeshes[MeshIndex].ClusterCount;
             if(Object.VisibleClusters==null||Object.MeshIndex!=MeshIndex||Object.Capacity<Clusters){
                 this.Retire(Object.VisibleClusters);

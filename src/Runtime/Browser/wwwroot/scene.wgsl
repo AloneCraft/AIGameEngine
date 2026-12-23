@@ -1,9 +1,15 @@
 struct ObjectData {
     pose: mat4x4f, color: vec4f, lens: vec4f,
     gridPose: mat4x4f, grid: vec4f, gridColor: vec4f, subGridColor: vec4f,
+    // sun.w: 正投影なら 1
     towardLightAndAmbient: vec4f, sun: vec4f,
 }
 @group(0) @binding(0) var<uniform> obj: ObjectData;
+fn parallelView() -> bool { return obj.sun.w>0.; }
+fn project(eye:vec3f) -> vec4f {
+    if(parallelView()){return vec4f(eye.xy*obj.lens.xy,(eye.z-obj.lens.z)/(2.*obj.lens.w),1.);}
+    return vec4f(eye.xy*obj.lens.xy,eye.z-obj.lens.z,eye.z);
+}
 struct ShadowData { eyeToLight: mat4x4f, settings: vec4f, ambient: vec4f, lowerAmbient: vec4f, worldUp: vec4f }
 @group(1) @binding(0) var<uniform> shadow: ShadowData;
 @group(1) @binding(1) var shadowMap: texture_depth_2d;
@@ -46,18 +52,20 @@ fn transformNormal(pose:mat4x4f,normal:vec3f) -> vec3f {
 @vertex fn vertex(@location(0) point: vec3f, @location(1) normal: vec3f) -> Raster {
     let eye=(obj.pose*vec4f(point,1)).xyz;
     let n=transformNormal(obj.pose,normal);
-    return Raster(vec4f(eye.xy*obj.lens.xy,eye.z-obj.lens.z,eye.z),eye,
+    return Raster(project(eye),eye,
         max(0.,dot(n,obj.towardLightAndAmbient.xyz)),(obj.gridPose*vec4f(point,1)).xyz,
         (shadow.eyeToLight*vec4f(eye,1)).xyz,(virtualShadow.eyeToWindow*vec4f(eye,1)).xyz,
         (virtualShadow.eyeToDetail*vec4f(eye,1)).xyz,n);
 }
 fn sceneDepth(eye:vec3f) -> f32 {
+    // 正投影では、広い画面の端も同じ奥行きになるよう、カメラの向きに測る。
+    if(parallelView()){return log2(1.+max(eye.z,0.))/log2(1.+obj.lens.w);}
     return log2(1.+length(eye))/log2(1.+obj.lens.w);
 }
 struct DepthReceiver { @builtin(position) clip:vec4f, @location(0) eye:vec3f }
 @vertex fn receiver_vertex(@location(0) point:vec3f) -> DepthReceiver {
     let eye=(obj.pose*vec4f(point,1)).xyz;
-    return DepthReceiver(vec4f(eye.xy*obj.lens.xy,eye.z-obj.lens.z,eye.z),eye);
+    return DepthReceiver(project(eye),eye);
 }
 @fragment fn receiver_fragment(input:DepthReceiver) -> @builtin(frag_depth) f32 {
     let depth=sceneDepth(input.eye);
@@ -72,8 +80,9 @@ fn ambientVisibility(eye:vec3f,normal:vec3f) -> f32 {
         vec2f(1,0),vec2f(.707,.707),vec2f(0,1),vec2f(-.707,.707),
         vec2f(-1,0),vec2f(-.707,-.707),vec2f(0,-1),vec2f(.707,-.707));
     let dims=vec2f(textureDimensions(receiverDepth));
-    let uv=eye.xy*obj.lens.xy/eye.z*vec2f(.5,-.5)+.5;
-    let scale=.5*radius*obj.lens.xy/eye.z;
+    let across=select(eye.z,1.,parallelView());
+    let uv=eye.xy*obj.lens.xy/across*vec2f(.5,-.5)+.5;
+    let scale=.5*radius*obj.lens.xy/across;
     let depthRange=log2(1.+obj.lens.w);
     var obscurance=0.;
     for(var i=0;i<8;i++){
@@ -85,8 +94,9 @@ fn ambientVisibility(eye:vec3f,normal:vec3f) -> f32 {
             let encoded=textureLoad(receiverDepth,pixel,0);
             if(encoded>=1.){continue;}
             let ndc=(vec2f(pixel)+.5)/dims*vec2f(2,-2)+vec2f(-1,1);
-            let ray=normalize(vec3f(ndc/obj.lens.xy,1.));
-            let samplePoint=ray*(exp2(encoded*depthRange)-1.);
+            let depth=exp2(encoded*depthRange)-1.;
+            var samplePoint=vec3f(ndc/obj.lens.xy,depth);
+            if(!parallelView()){samplePoint=normalize(vec3f(ndc/obj.lens.xy,1.))*depth;}
             let delta=samplePoint-eye;
             let distance=length(delta);
             if(distance<=radius*.02||distance>=radius){continue;}
@@ -204,7 +214,7 @@ fn sampleVirtual(slot:u32,p:vec3f,dx:vec3f,dy:vec3f,side:f32,bias:f32) -> f32 {
     return Pixel(vec4f(log2(vec3f(1)+256.*max(color*light,vec3f(0))),1),z);
 }
 @group(0) @binding(1) var hdr:texture_2d<f32>;
-struct EnvironmentData { atmosphere: vec4f, display: vec4f }
+struct EnvironmentData { atmosphere: vec4f, display: vec4f, pixel: vec4f }
 @group(0) @binding(2) var<uniform> environment:EnvironmentData;
 @group(0) @binding(3) var<storage,read> displayExposure:vec4f;
 struct ExposureMetering {
@@ -269,15 +279,30 @@ fn adaptExposure() {
     return vec4f(p*2.-1.,0.,1.);
 }
 @fragment fn display(@builtin(position) point:vec4f) -> @location(0) vec4f {
-    let encoded=textureLoad(hdr,vec2i(point.xy),0);
+    var at=vec2i(point.xy);
+    // 粗く描くときは、整数倍で写す。割り切れない余りは黒。
+    if(environment.pixel.z>0.){
+        let local=floor((point.xy-environment.pixel.xy)/environment.pixel.z);
+        if(any(local<vec2f(0.))||any(local>=environment.display.zw)){return vec4f(0.,0.,0.,1.);}
+        at=vec2i(local);
+    }
+    let color=toneMapped(at);
+    let levels=environment.pixel.w;
+    if(levels>1.5){
+        return vec4f(floor(saturate(color)*(levels-1.)+.5)/(levels-1.),1.);
+    }
+    return vec4f(color,1.);
+}
+fn toneMapped(at:vec2i) -> vec3f {
+    let encoded=textureLoad(hdr,at,0);
     let c=((exp2(encoded.rgb)-1.)/256.)*displayExposure.y;
     if(encoded.a<.5 && environment.atmosphere.w>0){
-        return vec4f(linearToSrgb(log2(1+c)),1);
+        return linearToSrgb(log2(1+c));
     }
     if(encoded.a>.5 && environment.display.x>0){
-        return vec4f(linearToSrgb(unrealFilmic(c)),1);
+        return linearToSrgb(unrealFilmic(c));
     }
-    return vec4f(pow(c/(1.+c),vec3f(1./2.2)),1.);
+    return pow(c/(1.+c),vec3f(1./2.2));
 }
 @fragment fn sky(@builtin(position) point:vec4f) -> @location(0) vec4f {
     let size=environment.display.zw;

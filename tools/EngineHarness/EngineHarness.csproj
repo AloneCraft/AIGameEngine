@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- 進行役。エンジンのビルドが壊れていても動くように、エンジンのプロジェクトを参照しない。 -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>AIGameEngine.EngineHarness</RootNamespace>
+    <CgeSkipEngineAnalyzerReference>true</CgeSkipEngineAnalyzerReference>
+  </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="EngineHarnessTests" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,92 @@
+[
+  {
+    "id": "no-aspect-camera",
+    "breaks": "横の長さに画面の縦横比を掛けず、絵が横に伸びる",
+    "file": "src/Engine/Rendering/View/RenderCamera.cs",
+    "find": "Matrix4x4.CreateOrthographic(this.OrthographicSize*AspectRatio,",
+    "replace": "Matrix4x4.CreateOrthographic(this.OrthographicSize,",
+    "caughtBy": [
+      "projection"
+    ]
+  },
+  {
+    "id": "no-aspect-view",
+    "breaks": "横の長さに画面の縦横比を掛けず、絵が横に伸びる",
+    "file": "src/Engine/Rendering/RenderViewSource.cs",
+    "find": "Matrix4x4.CreateOrthographic(this.OrthographicSize*AspectRatio,",
+    "replace": "Matrix4x4.CreateOrthographic(this.OrthographicSize,",
+    "caughtBy": [
+      "projection"
+    ]
+  },
+  {
+    "id": "pick-from-center",
+    "breaks": "画面のどこを指しても、光線がカメラの中心から出る",
+    "file": "src/Runtime/Windows/Picking.cs",
+    "find": "Camera.Translation+ToRight*SidewaysMeters+ToUp*UpwardMeters",
+    "replace": "Camera.Translation+(ToRight*SidewaysMeters+ToUp*UpwardMeters)*0",
+    "caughtBy": [
+      "image"
+    ]
+  },
+  {
+    "id": "occlusion-as-perspective",
+    "breaks": "遮蔽の計算だけが、正投影の画面を透視として読む",
+    "file": "assets/Shaders/AmbientOcclusion.hlsl",
+    "find": "InverseViewProjection[2].w) == 0.0);",
+    "replace": "InverseViewProjection[2].w) == 1234.0);",
+    "caughtBy": [
+      "image"
+    ]
+  },
+  {
+    "id": "shadow-as-perspective",
+    "breaks": "影の要求だけが、正投影の画面を透視として読む",
+    "file": "assets/Shaders/VirtualShadowRequest.hlsl",
+    "find": "InverseViewProjection[2].w) == 0.0);",
+    "replace": "InverseViewProjection[2].w) == 1234.0);",
+    "caughtBy": [
+      "image"
+    ]
+  },
+  {
+    "id": "indirect-as-perspective",
+    "breaks": "間接光の計算だけが、正投影の画面を透視として読む",
+    "file": "assets/Shaders/Lumen.hlsl",
+    "find": "InverseViewProjection[2].w) == 0.0);",
+    "replace": "InverseViewProjection[2].w) == 1234.0);",
+    "caughtBy": [
+      "image"
+    ]
+  },
+  {
+    "id": "perspective-as-parallel",
+    "breaks": "遮蔽の計算が、透視の画面まで正投影として読む",
+    "file": "assets/Shaders/AmbientOcclusion.hlsl",
+    "find": "InverseViewProjection[2].w) == 0.0);",
+    "replace": "InverseViewProjection[2].w) > -1234.0);",
+    "caughtBy": [
+      "image"
+    ]
+  },
+  {
+    "id": "wrong-invalid-name",
+    "breaks": "使えない長さを、別の項目の名前で報告する",
+    "file": "src/Runtime/Windows/RuntimeSystems.cs",
+    "find": "return nameof(Camera.OrthographicSize);",
+    "replace": "return nameof(Camera.Projection);",
+    "caughtBy": [
+      "image"
+    ]
+  },
+  {
+    "id": "web-divides-by-depth",
+    "breaks": "Web 版の絵だけに遠近が付く",
+    "file": "src/Runtime/Browser/wwwroot/scene.wgsl",
+    "find": "return vec4f(eye.xy*obj.lens.xy,(eye.z-obj.lens.z)/(2.*obj.lens.w),1.);",
+    "replace": "return vec4f(eye.xy*obj.lens.xy,eye.z-obj.lens.z,eye.z);",
+    "caughtBy": [
+      "web-image"
+    ]
+  }
+]

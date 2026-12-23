@@ -1,0 +1,16 @@
+{
+  "utc": "2026-12-23T11:28:09Z",
+  "sourceFingerprint": "3c618fda765c4737bae238628d50daa65811d97b00c7b62315262b8030c6dd46",
+  "freezeFingerprint": "ad5969e1d9ef61ed38a0c3ca509cc1df4ee8ee175d9b42f3d3fc8fd445685b60",
+  "checks": [
+    "build-studio",
+    "build-cli",
+    "build-probe",
+    "behavior"
+  ],
+  "mutants": [
+    "always-open",
+    "cell-ignores-position",
+    "choice-not-applied"
+  ]
+}

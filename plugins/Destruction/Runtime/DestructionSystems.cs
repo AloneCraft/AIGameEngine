@@ -100,6 +100,74 @@ internal struct DestructionFollow:ISystem {
         Transform.Rotation=Rotation;
     }
 }
+/// <summary>破片の姿勢の記録。1 コマは 1 ティックで、いちばん古いコマから順に並ぶ。</summary>
+internal sealed class DestructionRecording(int Fragments) {
+    internal readonly record struct Pose(bool Alive,Logical.Vector3 Position,LogicalQuaternion Rotation);
+    internal readonly int Fragments=Fragments;
+    private readonly List<Pose[]>Frames=[];
+    private int First;
+    internal int Count=>this.Frames.Count;
+    internal void Clear(){
+        this.Frames.Clear();
+        this.First=0;
+    }
+    /// <summary>次のコマの書き込み先。<paramref name="Limit"/> コマを超えたら、いちばん古いコマを使い回す。</summary>
+    internal Pose[]Next(int Limit){
+        if(this.Frames.Count<Limit){
+            var Frame=new Pose[this.Fragments];
+            // 一周した後で上限が増えたときも、古い順を保つ。
+            this.Frames.Insert(this.First==0?this.Frames.Count:this.First,Frame);
+            if(this.First!=0){ this.First++; }
+            return Frame;
+        }
+        var Oldest=this.Frames[this.First];
+        this.First=(this.First+1)%this.Frames.Count;
+        return Oldest;
+    }
+    internal Pose[]At(int Frame)=>this.Frames[(this.First+Frame)%this.Frames.Count];
+}
+/// <summary>破片の動きを記録し、再生中は破片の見た目を記録の姿勢に置く。</summary>
+[SystemPhase(SystemPhase.PostPhysics)]
+[RunsAfter(typeof(DestructionFollow))]
+internal struct DestructionReplayUpdate:ISystem {
+    public void Update(Entity Entity,in DestructionReplay Replay,ref DestructionReplayState Runtime,Destruction Destruction,ref State State){
+        var Visuals=Destruction.VisualsOf(Entity);
+        if(Visuals.Length==0||State.FixedTickRate<=0){ return; }
+        if(Runtime.Recording is null||Runtime.Recording.Fragments!=Visuals.Length){ Runtime.Recording=new(Visuals.Length); }
+        var Recording=Runtime.Recording;
+        var Entered=Runtime.Previous!=Replay.Mode;
+        Runtime.Previous=Replay.Mode;
+        if(Replay.Mode==DestructionReplayMode.Record){
+            if(Entered){ Recording.Clear(); }
+            var Frame=Recording.Next(Math.Clamp((int)(Replay.Seconds*State.FixedTickRate),2,36000));
+            for(var Index=0;Index<Visuals.Length;Index++){
+                Frame[Index]=State.World.TryGetComponent(Visuals[Index],out Transform Place)?new(true,Place.Position,Place.Rotation):default;
+            }
+            Runtime.Length=(Recording.Count-1)/(float)State.FixedTickRate;
+            Runtime.Time=Runtime.Length;
+            return;
+        }
+        if(Replay.Mode!=DestructionReplayMode.Play||Recording.Count<2){ return; }
+        Runtime.Time=Entered?(Replay.Speed<0f?Runtime.Length:0f):Math.Clamp(Runtime.Time+Replay.Speed/State.FixedTickRate,0f,Runtime.Length);
+        var At=Runtime.Time*State.FixedTickRate;
+        var Before=Math.Clamp((int)At,0,Recording.Count-2);
+        var Rest=LogicalScalar.FromSingle(Math.Clamp(At-Before,0f,1f));
+        var (From,To)=(Recording.At(Before),Recording.At(Before+1));
+        for(var Index=0;Index<Visuals.Length;Index++){
+            if(!From[Index].Alive||!To[Index].Alive||!State.World.TryGetComponent(Visuals[Index],out Transform Place)){ continue; }
+            Place.Position=From[Index].Position+(To[Index].Position-From[Index].Position)*Rest;
+            Place.Rotation=Blend(From[Index].Rotation,To[Index].Rotation,Rest);
+            State.World.TrySetComponent(Visuals[Index],in Place);
+        }
+    }
+    private static LogicalQuaternion Blend(LogicalQuaternion From,LogicalQuaternion To,LogicalScalar Rest){
+        var Keep=LogicalScalar.One-Rest;
+        // 同じ向きを表す 2 つの値のうち、近い方へ混ぜる。
+        if(From.R*To.R+From.U*To.U+From.F*To.F+From.W*To.W<LogicalScalar.Zero){ Rest=-Rest; }
+        LogicalQuaternion Mixed=new(From.R*Keep+To.R*Rest,From.U*Keep+To.U*Rest,From.F*Keep+To.F*Rest,From.W*Keep+To.W*Rest);
+        return Mixed.TryNormalize(out var Unit)?Unit:From;
+    }
+}
 /// <summary>Entity が消えた（シーンのアンロードまたは破棄）破壊可能オブジェクトのボディと描画用破片を、次のティックに削除する。破壊可能オブジェクトが消えたティック内に作成されたボディは、そのティック中には破棄できないため。</summary>
 [SystemPhase(SystemPhase.FixedSimulation)]
 internal struct DestructionOrphans:ISystem {

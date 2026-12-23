@@ -74,4 +74,43 @@ public sealed class SceneEditing{
             Assert.Throws<IOException>(()=>Target.EditMembers(Scene,"hero",[new("Missing.Type","Walk",null,"x.glb")]));
         }
     }
+    private static Document NodeDocument(string Text)=>new("Scenes/試し.json",Text,"");
+    private static string NodeRoot(Document Doc)=>AIGameEngine.Authoring.SceneEditing.Outline(Doc)[0].Id;
+
+    [Fact,Trait("Category","Unit")]public void BuildScene(){
+        var Doc=NodeDocument(AIGameEngine.Authoring.SceneEditing.NewScene("試し.場面","試し"));
+        var Root=NodeRoot(Doc);
+        var (WithRoom,Room)=AIGameEngine.Authoring.SceneEditing.AddNode(Doc,Root,"部屋");
+        Doc=NodeDocument(WithRoom);
+        var (WithBox,Box)=AIGameEngine.Authoring.SceneEditing.AddNode(Doc,Room,"箱");
+        Doc=NodeDocument(AIGameEngine.Authoring.SceneEditing.AddComponent(NodeDocument(WithBox),Box,"CSharpGameEngine.Runtime.Windows.PrimitiveMesh"));
+        {
+            //足した物と部品が並ぶ
+            Assert.Equal(new[]{"試し","部屋","箱"},AIGameEngine.Authoring.SceneEditing.Outline(Doc).Select(Entry=>Entry.Name));
+            Assert.Equal(2,AIGameEngine.Authoring.SceneEditing.ComponentTypes(Doc)[Box].Length);
+            Assert.Throws<InvalidOperationException>(()=>AIGameEngine.Authoring.SceneEditing.AddComponent(Doc,Box,"CSharpGameEngine.Runtime.Windows.PrimitiveMesh"));
+        }
+        {
+            //子ごと複製し、新しい id を振る
+            var (Text,Copy)=AIGameEngine.Authoring.SceneEditing.DuplicateNode(Doc,Room);
+            var Entries=AIGameEngine.Authoring.SceneEditing.Outline(NodeDocument(Text));
+            Assert.Equal(5,Entries.Length);
+            Assert.NotEqual(Room,Copy);
+            AIGameEngine.Authoring.SceneEditing.ValidateEntityIds(NodeDocument(Text));
+        }
+        {
+            //自分の子の下へは移せない
+            Assert.Throws<InvalidOperationException>(()=>AIGameEngine.Authoring.SceneEditing.MoveNode(Doc,Room,Box));
+            var Moved=AIGameEngine.Authoring.SceneEditing.Outline(NodeDocument(AIGameEngine.Authoring.SceneEditing.MoveNode(Doc,Box,Root)));
+            Assert.Equal(Root,Moved.Single(Entry=>Entry.Id==Box).Parent);
+        }
+        {
+            //部品と物を取り除く。位置の部品と一番上の物は残す
+            var Without=NodeDocument(AIGameEngine.Authoring.SceneEditing.RemoveComponent(Doc,Box,"CSharpGameEngine.Runtime.Windows.PrimitiveMesh"));
+            Assert.Single(AIGameEngine.Authoring.SceneEditing.ComponentTypes(Without)[Box]);
+            Assert.Throws<InvalidOperationException>(()=>AIGameEngine.Authoring.SceneEditing.RemoveComponent(Doc,Box,"CSharpGameEngine.Entities.Transform"));
+            Assert.Single(AIGameEngine.Authoring.SceneEditing.Outline(NodeDocument(AIGameEngine.Authoring.SceneEditing.RemoveNode(Doc,Room))));
+            Assert.Throws<InvalidOperationException>(()=>AIGameEngine.Authoring.SceneEditing.RemoveNode(Doc,Root));
+        }
+    }
 }

@@ -6,6 +6,7 @@ namespace CSharpGameEngine.Runtime.Windows;
 /// 1つのメッシュをどう描画するかを指定する（ADR-0078/M0107）。UEのプリミティブコンポーネントにおけるOwnerNoSee／OnlyOwnerSeeとCastShadowに相当する。
 /// <see cref="VisibleToCamera"/>が無効なメッシュはカメラに映らないが、影は落とす（例：一人称キャラクターのボディ）。
 /// <see cref="CastsShadow"/>が無効なら映るが、影は落とさない（例：一人称視点の腕）。このコンポーネントがないEntityは通常どおり描画され、影も落とす。
+/// 両方を無効にすると完全に隠れ、間接光にも、光る面としても働かない。
 /// </summary>
 [SceneComponentOrder(SceneComponentCategory.Rendering,10)]
 public struct MeshVisibility() {

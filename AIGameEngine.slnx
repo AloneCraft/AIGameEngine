@@ -11,7 +11,9 @@
   <Project Path="tests/StudioProbe/StudioProbe.csproj" />
   <Project Path="tests/StudioDesktopProbe/StudioDesktopProbe.csproj" />
   <Project Path="Mcp/Mcp.csproj" />
+  <Project Path="tools/EngineHarness/EngineHarness.csproj" />
   <Project Path="tools/GameHarness/GameHarness.csproj" />
+  <Project Path="tools/StudioCli/StudioCli.csproj" />
   <Project Path="packaging/Sdk/Sdk.csproj" />
   <Project Path="plugins/Destruction/Cook/Destruction.Cook.csproj" />
   <Project Path="plugins/Destruction/Runtime/Destruction.Runtime.shproj" />
@@ -36,9 +38,13 @@
   <Project Path="Templates/Vehicle/Vehicle.csproj"><Build Project="false" /></Project>
   <Project Path="tests/AuthoringTests/AuthoringTests.csproj" />
   <Project Path="tests/ECSのテスト/ECSのテスト.csproj" />
+  <Project Path="tests/CameraProbe/CameraProbe.csproj"><Build Project="false" /></Project>
   <Project Path="tests/ColliderSyncProbe/ColliderSyncProbe.csproj"><Build Project="false" /></Project>
+  <Project Path="tests/PixelLookProbe/PixelLookProbe.csproj"><Build Project="false" /></Project>
   <Project Path="tests/InstancingProbe/InstancingProbe.csproj"><Build Project="false" /></Project>
   <Project Path="tests/ECSの測定/ECSの測定.csproj" />
+  <Project Path="tests/EngineHarnessTests/EngineHarnessTests.csproj" />
+  <Project Path="tests/EngineProbe/EngineProbe.csproj" />
   <Project Path="tests/生成器のテスト/生成器のテスト.csproj" />
   <Project Path="tools/Bridge.Hosting/Bridge.Hosting.csproj" />
   <Project Path="tools/Cge/Cge.csproj" />
@@ -46,5 +52,9 @@
   <Project Path="tools/EditorPreview.Host/EditorPreview.Host.csproj">
     <Platform Project="x64" />
   </Project>
+  <Folder Name="/Games/">
+    <Project Path="Games/横スクロール見本/横スクロール見本.csproj"><Build Project="false" /></Project>
+    <Project Path="Games/横スクロール見本/検査/検査.csproj"><Build Project="false" /></Project>
+  </Folder>
 </Solution>
 

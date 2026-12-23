@@ -125,7 +125,7 @@ public sealed class FrameRecorderSpec {
 
     [Fact,Trait("Category","Unit")]
     public void RecordsThePhysicsStep(){
-        //接触を探す処理と解く処理が分かれ、解く処理は動いたスレッドごとに残る。記録の有無で状態は変わらない
+        //移動、接触を探す処理、解く処理の区間が残り、解く処理は動いたスレッドごとに残る。記録の有無で状態は変わらない
         static DeterministicPhysicsWorld Fill(DeterministicPhysicsWorld World){
             void Add(int Id,int?Mass,Logical.Vector3 Position,Logical.Vector3 Half)=>
                 Assert.Equal(PhysicsUpdateStatus.Success,World.Upsert(new(new Entity(Id,1),(ulong)Id,new Collider { Shape=ColliderShape.Box,HalfExtents=Half },
@@ -149,7 +149,7 @@ public sealed class FrameRecorderSpec {
             Assert.Equal(Expected,Actual);
         }
         using var Json=Read(Recorder);
-        Assert.Equal(["(接触を探す)","(接触を解く)"],Json.RootElement.GetProperty("sections").EnumerateArray().Select(static S=>S.GetProperty("name").GetString()));
+        Assert.Equal(["(位置の更新)","(接触を探す)","(接触を解く)","(範囲の更新)"],Json.RootElement.GetProperty("sections").EnumerateArray().Select(static S=>S.GetProperty("name").GetString()));
         Assert.Contains(Records(Json),static R=>R[1].GetInt32()==1&&R[5].GetInt32()>=64&&R[7].GetInt32()==64);
         //解く処理は、触れている塊ごとに 1 つの仕事になる。探す処理の分け方は時間で決まるので数えない
         var Solving=Json.RootElement.GetProperty("sections").EnumerateArray().Single(static S=>S.GetProperty("name").GetString()=="(接触を解く)").GetProperty("id").GetInt32();
@@ -162,7 +162,8 @@ public sealed class FrameRecorderSpec {
         Default.Step(1);
         DefaultRecorder.EndFrame();
         using var DefaultJson=Read(DefaultRecorder);
-        var Splits=Records(DefaultJson).Where(static R=>R[1].GetInt32()==1).Select(static R=>R[6].GetInt32());
+        var DefaultSolving=DefaultJson.RootElement.GetProperty("sections").EnumerateArray().Single(static S=>S.GetProperty("name").GetString()=="(接触を解く)").GetProperty("id").GetInt32();
+        var Splits=Records(DefaultJson).Where(R=>R[1].GetInt32()==1&&R[2].GetInt32()==DefaultSolving).Select(static R=>R[6].GetInt32());
         Assert.Equal(WorkerThreads.Count==1?[]:[WorkerThreads.Count],Splits);
         foreach(var World in new[]{Plain,Recorded,Default}){ World.ReleaseWorkers(); }
     }

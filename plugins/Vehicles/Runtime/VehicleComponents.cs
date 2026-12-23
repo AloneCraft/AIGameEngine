@@ -159,7 +159,7 @@ public struct VehicleWheelVisual {
     public static bool TryPose(in VehicleWheelVisual Visual,in VehicleWheelState Wheel,out Logical.Vector3 Position,out LogicalQuaternion Rotation){
         Position=Visual.RestPosition+Logical.Vector3.UnitU*Wheel.SuspensionOffset;
         Rotation=Visual.RestRotation;
-        return LogicalQuaternion.TryCreateAxisAngle(Logical.Vector3.UnitU,-(Wheel.SteeringAngleDegrees*VehicleChaos.RadiansPerDegree),out var Steer)
+        return LogicalQuaternion.TryCreateAxisAngle(Logical.Vector3.UnitU,Wheel.SteeringAngleDegrees*VehicleChaos.RadiansPerDegree,out var Steer)
             &&LogicalQuaternion.TryCreateAxisAngle(Logical.Vector3.UnitR,Wheel.AngularPosition,out var Spin)
             &&LogicalQuaternion.TryMultiply(Steer,Spin,out var SteerSpin)
             &&LogicalQuaternion.TryMultiply(SteerSpin,Visual.RestRotation,out Rotation)

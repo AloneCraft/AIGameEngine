@@ -17,10 +17,15 @@ namespace CSharpGameEngine.Runtime.Windows;
 internal sealed class RenderRoster {
     private readonly Dictionary<string,StageSceneDataBuilder.AssetTemplate>StaticAssets;
     private readonly Dictionary<PrimitiveType,int>PrimitiveMeshes;
-    private int PrimitiveMaterial;
+    private readonly Dictionary<PrimitiveType,StageMeshCreateInfo>PrimitiveShapes=[];
+    private readonly Dictionary<(Vector4 Color,float Roughness,float Metallic,Vector3 Emissive),int>PrimitiveMaterials;
+    private int DefaultPrimitiveMaterial;
     private readonly HashSet<Entity>Bound=[];
     private readonly Dictionary<int,StageMeshCreateInfo>EmissiveMeshes=[];
-    private readonly List<(Vector3 Nits,float LuminanceScale)>MaterialEmission=[];
+    /// <summary>
+    /// 光る材質の番号と発光。番号は描画サーバーが返した値を使う。地形などは材質を直接足すので、並び順から番号を決めない。
+    /// </summary>
+    private readonly Dictionary<int,(Vector3 Nits,float LuminanceScale)>MaterialEmission=[];
     private readonly HashSet<string>FailedAssets=new(StringComparer.OrdinalIgnoreCase);
     private readonly List<string>DiagnosticList=[];
     private readonly Dictionary<Entity,StageSceneDataBuilder.SkeletalInstance>SkeletalOwners=[];
@@ -29,9 +34,14 @@ internal sealed class RenderRoster {
     private RenderRoster(StageSceneDataBuilder Scene){
         this.StaticAssets=new(Scene.StaticAssets,StringComparer.OrdinalIgnoreCase);
         this.PrimitiveMeshes=new(Scene.PrimitiveMeshIndices);
-        this.PrimitiveMaterial=Scene.PrimitiveMaterialIndex;
+        this.DefaultPrimitiveMaterial=Scene.PrimitiveMaterialIndex;
+        this.PrimitiveMaterials=new(Scene.PrimitiveMaterials);
+        foreach(var (Type,MeshIndex) in Scene.PrimitiveMeshIndices){
+            this.PrimitiveShapes.Add(Type,Scene.Meshes[MeshIndex]);
+        }
+        var MaterialIndex=0;
         foreach(var Material in Scene.Materials){
-            this.MaterialEmission.Add(EmissionOf(Material));
+            this.NoteMaterial(MaterialIndex++,Material);
         }
         for(var Index=0;Index<Scene.Objects.Length;Index++){
             this.NoteEmissiveMesh(Scene.Objects[Index].MeshIndex,Scene.Objects[Index].MaterialIndex,Scene.Meshes[Scene.Objects[Index].MeshIndex]);
@@ -72,7 +82,65 @@ internal sealed class RenderRoster {
             ||World.TryGetComponent(Source,out PrimitiveMesh _)
             ||World.TryGetComponent(Source,out CSharpGameEngine.Runtime.Animation.SkeletalMesh _)
             ||World.TryGetComponent(Source,out FragmentMesh _)
-            ||World.TryGetComponent(Source,out InstancedMesh _));
+            ||World.TryGetComponent(Source,out InstancedMesh _)
+            ||World.TryGetComponent(Source,out WorldText _)
+            ||World.TryGetComponent(Source,out SplineMesh _)
+            ||World.TryGetComponent(Source,out Hair _)
+            ||World.TryGetComponent(Source,out Cloth _)
+            ||World.TryGetComponent(Source,out WaterSurface _)
+            ||World.TryGetComponent(Source,out Trail _)
+            ||World.TryGetComponent(Source,out Sprite _)
+            ||World.TryGetComponent(Source,out TileMap _)
+            ||World.TryGetComponent(Source,out ProceduralMesh _));
+    private readonly Dictionary<Entity,int>GeneratedOwners=[];
+    /// <summary>描かなくなった、部品から作った形の番号。次に作る形で使い直す。</summary>
+    private readonly Stack<int>FreeGenerated=[];
+    /// <summary><see cref="SurfaceMaterial"/> を付けた Entity が使う材質。値を後から変えるので、ほかの Entity とは共有しない。消えた Entity の材質は使い回す。</summary>
+    private readonly Dictionary<Entity,int>SurfaceOwners=[];
+    private readonly Stack<int>FreeSurfaces=[];
+    internal void SetSurface(Entity Source,StageMaterialCreateInfo Material,RenderServer Renderer){
+        if(!this.SurfaceOwners.TryGetValue(Source,out var Index)&&!this.FreeSurfaces.TryPop(out Index)){
+            this.SurfaceOwners.Add(Source,Renderer.AddMaterial(Material));
+            return;
+        }
+        this.SurfaceOwners[Source]=Index;
+        Renderer.SetMaterial(Index,Material);
+    }
+    internal void ApplySurface(Entity Source,RenderServer Renderer,EngineHost Host){
+        if(!this.SurfaceOwners.TryGetValue(Source,out var Material)){ return; }
+        foreach(var Object in Host.RenderObjectsOf(Source)){
+            if(Renderer.ObjectMaterial(Object)!=Material){ Renderer.SetObjectMaterial(Object,Material); }
+        }
+    }
+    /// <summary><see cref="SetGeneratedMesh"/> で作った形の、頂点だけを替える。索引と頂点の数は変えない。</summary>
+    internal bool SetGeneratedVertices(Entity Source,ReadOnlySpan<StageDynamicVertex>Vertices,RenderServer Renderer){
+        if(!this.GeneratedOwners.TryGetValue(Source,out var MeshIndex)){ return false; }
+        Renderer.SetMeshVertices(MeshIndex,Vertices);
+        return true;
+    }
+    /// <summary>
+    /// 部品の値から作った形（<see cref="WorldText"/>、<see cref="SplineMesh"/>）を Entity に割り当てる。2 回目からは形だけを差し替える。
+    /// まだ描けないとき（カメラの前など）は false を返すので、次のフレームにもう一度呼ぶ。
+    /// </summary>
+    internal bool SetGeneratedMesh(Entity Source,in Transform Transform,StageMeshCreateInfo Mesh,EngineHost Host,ref State State){
+        if(Host.Renderer is not { } Renderer){ return false; }
+        if(this.GeneratedOwners.TryGetValue(Source,out var MeshIndex)){
+            Renderer.ReplaceMesh(MeshIndex,Mesh);
+            return true;
+        }
+        // 別のメッシュの部品も付いている Entity は、先に割り当てた形だけを描く。
+        if(this.Bound.Contains(Source)){ return true; }
+        if(!State.World.TryGetComponent(Source,out PrimitiveMaterial Material)){ Material=new(); }
+        if(!this.TryGetPrimitiveMaterial(Material,Renderer,out var MaterialIndex)){ return false; }
+        if(this.FreeGenerated.TryPop(out MeshIndex)){ Renderer.ReplaceMesh(MeshIndex,Mesh); } else { MeshIndex=Renderer.AddMesh(Mesh); }
+        this.BindObjects(Source,in Transform,[new StageSceneDataBuilder.AssetObject(MeshIndex,MaterialIndex,Matrix4x4.Identity)],Renderer,Host,ref State);
+        if(!this.Bound.Contains(Source)){
+            this.FreeGenerated.Push(MeshIndex);
+            return false;
+        }
+        this.GeneratedOwners.Add(Source,MeshIndex);
+        return true;
+    }
     private readonly Dictionary<(string Path,int Fragment),StageSceneDataBuilder.AssetObject[]>FragmentObjects=new();
     private readonly Dictionary<(Vector3 Outer,Vector3 Interior),(int Outer,int Interior)>FragmentMaterials=new();
     /// <summary>
@@ -102,8 +170,8 @@ internal sealed class RenderRoster {
                 StageMaterialCreateInfo Outer=new(){ BaseColorFactor=new Vector4(Mesh.OuterColor,1f),RoughnessFactor=0.8f,MetallicFactor=0f };
                 StageMaterialCreateInfo Interior=new(){ BaseColorFactor=new Vector4(Mesh.InteriorColor,1f),RoughnessFactor=0.95f,MetallicFactor=0f };
                 Materials=(Renderer.AddMaterial(Outer),Renderer.AddMaterial(Interior));
-                this.MaterialEmission.Add(EmissionOf(Outer));
-                this.MaterialEmission.Add(EmissionOf(Interior));
+                this.NoteMaterial(Materials.Outer,Outer);
+                this.NoteMaterial(Materials.Interior,Interior);
                 this.FragmentMaterials.Add((Mesh.OuterColor,Mesh.InteriorColor),Materials);
             }
             List<StageSceneDataBuilder.AssetObject>Made=[];
@@ -117,8 +185,12 @@ internal sealed class RenderRoster {
         }
         this.BindObjects(Source,in Transform,Objects,Renderer,Host,ref State);
     }
+    private void NoteMaterial(int MaterialIndex,in StageMaterialCreateInfo Material){
+        var Emission=EmissionOf(Material);
+        if(IsEmissive(Emission.Nits)){ this.MaterialEmission[MaterialIndex]=Emission; }
+    }
     private void NoteEmissiveMesh(int MeshIndex,int MaterialIndex,StageMeshCreateInfo Mesh){
-        if(IsEmissive(this.MaterialEmission[MaterialIndex].Nits)&&HasLightPatchShape(Mesh)){
+        if(this.MaterialEmission.ContainsKey(MaterialIndex)&&HasLightPatchShape(Mesh)){
             this.EmissiveMeshes.TryAdd(MeshIndex,Mesh);
         }
     }
@@ -157,7 +229,7 @@ internal sealed class RenderRoster {
         }
         var MeshIndex=Renderer.AddMesh(Mesh);
         var MaterialIndex=Renderer.AddMaterial(Material);
-        this.MaterialEmission.Add(EmissionOf(Material));
+        this.NoteMaterial(MaterialIndex,Material);
         Host.AppendWorldGridMaterials(MaterialIndex,[Material]);
         return (MeshIndex,MaterialIndex);
     }
@@ -168,6 +240,10 @@ internal sealed class RenderRoster {
     internal void BindPrimitiveMesh(Entity Source,in Transform Transform,in PrimitiveMesh Mesh,EngineHost Host,ref State State){
         if(this.Bound.Contains(Source)||Host.Renderer is not{ }Renderer){ return; }
         if(!this.TryGetPrimitive(Mesh.Type,Renderer,out var MeshIndex,out var MaterialIndex)){ return; }
+        if(State.World.TryGetComponent(Source,out PrimitiveMaterial Custom)){
+            if(!this.TryGetPrimitiveMaterial(Custom,Renderer,out MaterialIndex)){ return; }
+            this.NoteEmissiveMesh(MeshIndex,MaterialIndex,this.PrimitiveShapes[Mesh.Type]);
+        }
         this.BindObjects(Source,in Transform,[new StageSceneDataBuilder.AssetObject(MeshIndex,MaterialIndex,Matrix4x4.Identity)],Renderer,Host,ref State);
     }
     /// <summary>
@@ -236,8 +312,7 @@ internal sealed class RenderRoster {
             Renderer.AddMesh(Mesh);
         }
         foreach(var Material in Materials){
-            Renderer.AddMaterial(Material);
-            this.MaterialEmission.Add(EmissionOf(Material));
+            this.NoteMaterial(Renderer.AddMaterial(Material),Material);
         }
         Host.AppendWorldGridMaterials(MaterialBase,Materials);
         var Objects=Template.Objects.Select(Object=>new StageSceneDataBuilder.AssetObject(MeshBase+Object.MeshIndex,MaterialBase+Object.MaterialIndex,Object.LocalTransform)).ToArray();
@@ -253,6 +328,8 @@ internal sealed class RenderRoster {
         }
         Host.UnregisterRenderObject(Source,ObjectIndex);
         this.Bound.Remove(Source);
+        if(this.GeneratedOwners.Remove(Source,out var Generated)){ this.FreeGenerated.Push(Generated); }
+        if(!Host.HasRenderObjects(Source)&&this.SurfaceOwners.Remove(Source,out var Surface)){ this.FreeSurfaces.Push(Surface); }
         if(this.SkeletalOwners.TryGetValue(Source,out var Owner)&&!Host.HasRenderObjects(Source)){
             // スケルタルEntityの最後のオブジェクトを破棄する。メッシュとマテリアルは次の同アセットEntity用に保持する。
             this.SkeletalOwners.Remove(Source);
@@ -290,8 +367,7 @@ internal sealed class RenderRoster {
                 LastTransformStatus=FixedTransformStatus.Success,
                 LastWorldResolveStatus=ResolveStatus,
             });
-            var Emission=this.MaterialEmission[Object.MaterialIndex];
-            if(IsEmissive(Emission.Nits)&&LightsTheScene(Source,State.World)&&this.EmissiveMeshes.TryGetValue(Object.MeshIndex,out var EmissiveMesh)){
+            if(this.MaterialEmission.TryGetValue(Object.MaterialIndex,out var Emission)&&LightsTheScene(Source,State.World)&&this.EmissiveMeshes.TryGetValue(Object.MeshIndex,out var EmissiveMesh)){
                 State.World.CreateDeferred(Transform,NewEmissiveLighting(Source,EmissiveMesh,Emission,Object.LocalTransform,CameraRelative,ResolveStatus));
             }
             Added++;
@@ -324,8 +400,7 @@ internal sealed class RenderRoster {
             Renderer.AddMesh(Mesh);
         }
         foreach(var Material in Materials){
-            Renderer.AddMaterial(Material);
-            this.MaterialEmission.Add(EmissionOf(Material));
+            this.NoteMaterial(Renderer.AddMaterial(Material),Material);
         }
         Host.AppendWorldGridMaterials(MaterialBase,Materials);
         Asset=new StageSceneDataBuilder.AssetTemplate([.. Loaded.Objects.Select(Object=>new StageSceneDataBuilder.AssetObject(MeshBase+Object.MeshIndex,MaterialBase+Object.MaterialIndex,Object.LocalTransform))]);
@@ -336,7 +411,7 @@ internal sealed class RenderRoster {
         return true;
     }
     private bool TryGetPrimitive(PrimitiveType Type,RenderServer Renderer,out int MeshIndex,out int MaterialIndex){
-        MaterialIndex=this.PrimitiveMaterial;
+        MaterialIndex=this.DefaultPrimitiveMaterial;
         if(this.PrimitiveMeshes.TryGetValue(Type,out MeshIndex)&&MaterialIndex>=0){ return true; }
         var Key="primitive:"+Type;
         if(this.FailedAssets.Contains(Key)){ return false; }
@@ -351,11 +426,27 @@ internal sealed class RenderRoster {
                 return false;
             }
             MaterialIndex=Renderer.AddMaterial(Materials[0]);
-            this.PrimitiveMaterial=MaterialIndex;
-            this.MaterialEmission.Add(EmissionOf(Materials[0]));
+            this.DefaultPrimitiveMaterial=MaterialIndex;
+            this.NoteMaterial(MaterialIndex,Materials[0]);
         }
         MeshIndex=Renderer.AddMesh(Meshes[0]);
         this.PrimitiveMeshes.Add(Type,MeshIndex);
+        this.PrimitiveShapes.Add(Type,Meshes[0]);
+        return true;
+    }
+    /// <summary>同じ値の材質は 1 つを共有する。空きが無ければ一度だけ報告し、描画しない。</summary>
+    private bool TryGetPrimitiveMaterial(in PrimitiveMaterial Custom,RenderServer Renderer,out int MaterialIndex){
+        var Material=Custom.ToStage();
+        var Key=PrimitiveMaterial.KeyOf(Material);
+        if(this.PrimitiveMaterials.TryGetValue(Key,out MaterialIndex)){ return true; }
+        if(Renderer.FreeMaterialSlots<1){
+            const string Full="primitive-material";
+            if(!this.FailedAssets.Contains(Full)){ this.Fail(Full,"The renderer has no room for the material of a primitive."); }
+            return false;
+        }
+        MaterialIndex=Renderer.AddMaterial(Material);
+        this.NoteMaterial(MaterialIndex,Material);
+        this.PrimitiveMaterials.Add(Key,MaterialIndex);
         return true;
     }
     private void Fail(string Key,string Message){

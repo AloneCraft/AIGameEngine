@@ -1,5 +1,11 @@
 [
     {
+        "Name": "森の手紙配達 (Windows)",
+        "Projects": [
+            { "Path": "Games\\横スクロール見本\\横スクロール見本.csproj", "Action": "Start" }
+        ]
+    },
+    {
         "Name": "AIGameEngine Studio",
         "Projects": [
             { "Path": "Studio.Desktop\\Studio.Desktop.csproj", "Action": "Start" }
@@ -9,6 +15,12 @@
         "Name": "AIGameEngine Game Harness",
         "Projects": [
             { "Path": "tools\\GameHarness\\GameHarness.csproj", "Action": "Start" }
+        ]
+    },
+    {
+        "Name": "AIGameEngine Engine Harness",
+        "Projects": [
+            { "Path": "tools\\EngineHarness\\EngineHarness.csproj", "Action": "Start" }
         ]
     }
 ]

@@ -54,11 +54,18 @@ public static class DirectionalShadowCascades {
         var Up=MathF.Abs(Toward.Y)>0.99f?Vector3.UnitZ:Vector3.UnitY;
         var LightRotation=Matrix4x4.CreateLookAt(Vector3.Zero,-Toward,Up);
         Matrix4x4.Invert(LightRotation,out var InverseLightRotation);
+        // 正投影では光線がカメラを通らないので、近い面の角を奥へ平行に動かす。
+        var Parallel=ViewProjection.M14==0f&&ViewProjection.M24==0f&&ViewProjection.M34==0f;
         var SliceNear=Near;
         Span<Vector3>SliceCorners=stackalloc Vector3[8];
         for(var Cascade=0;Cascade<Count;Cascade++){
             var SliceFar=SplitDistance(Cascade,Near,Far);
             for(var Corner=0;Corner<4;Corner++){
+                if(Parallel){
+                    SliceCorners[Corner]=NearCorners[Corner]+Forward*(SliceNear-Near);
+                    SliceCorners[Corner+4]=NearCorners[Corner]+Forward*(SliceFar-Near);
+                    continue;
+                }
                 var Ray=FarCorners[Corner]-CameraPosition;
                 var RayDepth=MathF.Max(Vector3.Dot(Ray,Forward),1e-4f);
                 SliceCorners[Corner]=CameraPosition+Ray*(SliceNear/RayDepth);

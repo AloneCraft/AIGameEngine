@@ -1,0 +1,133 @@
+{
+  "feature": "studio.cli",
+  "purpose": "起動中の Studio を、画面操作（カーソルとキーの代行）なしに、コマンドだけで動かせる",
+  "outOfScope": [
+    "ブラウザー版の Studio",
+    "3D の画面を指す操作とドラッグでの移動",
+    "別の PC からの接続"
+  ],
+  "invariants": [
+    "--control を付けずに起動した Studio は、受け口を開かない",
+    "受け口に接続できるのは、この PC の同じ利用者だけ",
+    "マウスとキーボードの入力を奪わない",
+    "編集の結果は、画面から操作した場合と同じになる"
+  ],
+  "oracle": [
+    "地図ファイルを読み直して、塗り、元に戻す、出来事の配置が指定どおりかを比べる"
+  ],
+  "needsAuthor": [],
+  "documents": [
+    "Document/Studioの操作コマンド/lv1.md"
+  ],
+  "sources": [
+    "tools/StudioCli",
+    "Studio.Desktop/StudioPage.Control.cs",
+    "Studio.Desktop/StudioPage.MapPane.cs",
+    "Studio.Desktop/App.xaml.cs",
+    "Studio.Desktop/Platforms/Desktop/Program.cs"
+  ],
+  "frozen": [
+    "tests/EngineProbe/StudioCliProbe.cs"
+  ],
+  "checks": [
+    {
+      "id": "build-studio",
+      "stage": 1,
+      "purpose": "ビルドが通る",
+      "run": [
+        "dotnet",
+        "build",
+        "Studio.Desktop/Studio.Desktop.csproj",
+        "-p:StudioSkipMcp=true",
+        "--nologo",
+        "-m:2",
+        "-nodeReuse:false"
+      ],
+      "timeoutSeconds": 900
+    },
+    {
+      "id": "build-cli",
+      "stage": 1,
+      "purpose": "ビルドが通る",
+      "run": [
+        "dotnet",
+        "build",
+        "tools/StudioCli/StudioCli.csproj",
+        "--nologo",
+        "-m:2",
+        "-nodeReuse:false"
+      ],
+      "timeoutSeconds": 900
+    },
+    {
+      "id": "build-probe",
+      "stage": 1,
+      "purpose": "ビルドが通る",
+      "run": [
+        "dotnet",
+        "build",
+        "tests/EngineProbe/EngineProbe.csproj",
+        "--nologo",
+        "-m:2",
+        "-nodeReuse:false"
+      ],
+      "timeoutSeconds": 900
+    },
+    {
+      "id": "behavior",
+      "stage": 2,
+      "purpose": "CLI だけで地図を編集して保存でき、受け口は指定したときだけ開く",
+      "needs": [
+        "build-studio",
+        "build-cli",
+        "build-probe"
+      ],
+      "run": [
+        "dotnet",
+        "tests/EngineProbe/bin/Debug/net10.0/EngineProbe.dll",
+        "studio.cli",
+        "{measure}"
+      ],
+      "timeoutSeconds": 600,
+      "expect": [
+        {
+          "measure": "started",
+          "value": 1
+        },
+        {
+          "measure": "painted",
+          "value": 1
+        },
+        {
+          "measure": "undone",
+          "value": 1
+        },
+        {
+          "measure": "eventPlaced",
+          "value": 1
+        },
+        {
+          "measure": "walked",
+          "value": 1
+        },
+        {
+          "measure": "shot",
+          "value": 1
+        },
+        {
+          "measure": "unknownRejected",
+          "value": 1
+        },
+        {
+          "measure": "stopped",
+          "value": 1
+        },
+        {
+          "measure": "closedByDefault",
+          "value": 1
+        }
+      ],
+      "startsFailing": true
+    }
+  ]
+}

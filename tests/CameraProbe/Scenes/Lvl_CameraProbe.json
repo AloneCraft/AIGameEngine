@@ -1,0 +1,321 @@
+{
+  "$schema": "../.cge/scene.schema.json",
+  "schemaVersion": 3,
+  "namespace": "CameraProbe.Scenes",
+  "className": "Lvl_CameraProbe",
+  "startupOrder": 1,
+  "root": {
+    "id": "5b0e4c1a-7a35-4b0c-9d53-2f6c7e8a1d11",
+    "name": "Level",
+    "components": [
+      {
+        "type": "CSharpGameEngine.Runtime.Lighting.SkyAtmosphere",
+        "members": {}
+      },
+      {
+        "type": "CSharpGameEngine.Runtime.Lighting.SkyLight",
+        "members": {
+          "Intensity": 1
+        }
+      },
+      {
+        "type": "CSharpGameEngine.Runtime.Lighting.PostProcessVolume",
+        "members": {
+          "BloomIntensity": 0
+        }
+      },
+      {
+        "type": "CSharpGameEngine.Runtime.Lighting.DirectionalShadowRendering",
+        "members": {
+          "Mode": "Virtual"
+        }
+      },
+      {
+        "type": "CSharpGameEngine.Runtime.Lighting.GlobalDistanceField",
+        "members": {}
+      }
+    ],
+    "children": [
+      {
+        "id": "5b0e4c1a-7a35-4b0c-9d53-2f6c7e8a1d12",
+        "name": "Wall",
+        "components": [
+          {
+            "type": "CSharpGameEngine.Entities.Transform",
+            "members": {
+              "Position": {
+                "R": 0,
+                "U": 3,
+                "F": 80
+              },
+              "Scale": {
+                "R": 200,
+                "U": 120,
+                "F": 1
+              }
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Windows.PrimitiveMesh",
+            "members": {
+              "Type": "Box"
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Physics.StaticMeshCollider",
+            "members": {}
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Windows.PrimitiveMaterial",
+            "members": {
+              "ColorR": 0.6,
+              "ColorG": 0.6,
+              "ColorB": 0.6,
+              "Roughness": 0.3
+            }
+          }
+        ],
+        "children": []
+      },
+      {
+        "id": "5b0e4c1a-7a35-4b0c-9d53-2f6c7e8a1d13",
+        "name": "NearBox",
+        "components": [
+          {
+            "type": "CSharpGameEngine.Entities.Transform",
+            "members": {
+              "Position": {
+                "R": -4,
+                "U": 4,
+                "F": 6
+              },
+              "Scale": {
+                "R": 1,
+                "U": 1,
+                "F": 1
+              }
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Windows.PrimitiveMesh",
+            "members": {
+              "Type": "Box"
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Physics.StaticMeshCollider",
+            "members": {}
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Windows.PrimitiveMaterial",
+            "members": {
+              "ColorR": 0.9,
+              "ColorG": 0.01,
+              "ColorB": 0.01
+            }
+          }
+        ],
+        "children": []
+      },
+      {
+        "id": "5b0e4c1a-7a35-4b0c-9d53-2f6c7e8a1d18",
+        "name": "EdgeBox",
+        "components": [
+          {
+            "type": "CSharpGameEngine.Entities.Transform",
+            "members": {
+              "Position": {
+                "R": -8,
+                "U": 0,
+                "F": 2
+              },
+              "Scale": {
+                "R": 1,
+                "U": 1,
+                "F": 1
+              }
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Windows.PrimitiveMesh",
+            "members": {
+              "Type": "Box"
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Physics.StaticMeshCollider",
+            "members": {}
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Windows.PrimitiveMaterial",
+            "members": {
+              "ColorR": 0.9,
+              "ColorG": 0.01,
+              "ColorB": 0.9
+            }
+          }
+        ],
+        "children": []
+      },
+      {
+        "id": "5b0e4c1a-7a35-4b0c-9d53-2f6c7e8a1d14",
+        "name": "FarBox",
+        "components": [
+          {
+            "type": "CSharpGameEngine.Entities.Transform",
+            "members": {
+              "Position": {
+                "R": 4,
+                "U": 4,
+                "F": 40
+              },
+              "Scale": {
+                "R": 1,
+                "U": 1,
+                "F": 1
+              }
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Windows.PrimitiveMesh",
+            "members": {
+              "Type": "Box"
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Physics.StaticMeshCollider",
+            "members": {}
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Windows.PrimitiveMaterial",
+            "members": {
+              "ColorR": 0.01,
+              "ColorG": 0.01,
+              "ColorB": 0.9
+            }
+          }
+        ],
+        "children": []
+      },
+      {
+        "id": "5b0e4c1a-7a35-4b0c-9d53-2f6c7e8a1d15",
+        "name": "Caster",
+        "components": [
+          {
+            "type": "CSharpGameEngine.Entities.Transform",
+            "members": {
+              "Position": {
+                "R": 0,
+                "U": 5.5,
+                "F": 77.5
+              },
+              "Scale": {
+                "R": 1,
+                "U": 1,
+                "F": 1
+              }
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Windows.PrimitiveMesh",
+            "members": {
+              "Type": "Box"
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Physics.StaticMeshCollider",
+            "members": {}
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Windows.PrimitiveMaterial",
+            "members": {
+              "ColorR": 0.01,
+              "ColorG": 0.9,
+              "ColorB": 0.01
+            }
+          },
+          {
+            "type": "CameraProbe.ProbeContact",
+            "members": {
+              "Forward": 1.5
+            }
+          }
+        ],
+        "children": []
+      },
+      {
+        "id": "5b0e4c1a-7a35-4b0c-9d53-2f6c7e8a1d16",
+        "name": "Sun",
+        "components": [
+          {
+            "type": "CSharpGameEngine.Entities.Transform",
+            "members": {
+              "Rotation": {
+                "EulerRuf": {
+                  "R": 0.125,
+                  "U": 0,
+                  "F": 0
+                }
+              }
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Lighting.DirectionalLight",
+            "members": {
+              "Color": {
+                "R": 1,
+                "G": 1,
+                "B": 1
+              },
+              "Illuminance": {
+                "Lux": 6
+              }
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Lighting.LightShadow",
+            "members": {
+              "Priority": 100,
+              "Bias": {
+                "Meters": 0.005
+              }
+            }
+          }
+        ],
+        "children": []
+      },
+      {
+        "id": "5b0e4c1a-7a35-4b0c-9d53-2f6c7e8a1d17",
+        "name": "Camera",
+        "components": [
+          {
+            "type": "CSharpGameEngine.Entities.Transform",
+            "members": {
+              "Position": {
+                "R": 0,
+                "U": 3,
+                "F": 0
+              }
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Windows.Camera",
+            "members": {
+              "Active": true,
+              "Projection": "Orthographic",
+              "OrthographicSize": 11.25,
+              "FarZ": 300
+            }
+          },
+          {
+            "type": "CameraProbe.ProbeCamera",
+            "members": {
+              "ChangeAfter": 20
+            }
+          }
+        ],
+        "children": []
+      }
+    ]
+  }
+}

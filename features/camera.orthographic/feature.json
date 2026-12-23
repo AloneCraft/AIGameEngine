@@ -1,0 +1,291 @@
+{
+  "feature": "camera.orthographic",
+  "purpose": "シーンのカメラを Orthographic にすると、Windows、Web、Android で遠近のない同じ構図になる。今は設定があるだけで、どの環境でも読まれていない",
+  "outOfScope": [
+    "描く解像度を下げる処理（rendering.pixel-look で扱う）",
+    "Studio の編集用カメラの操作",
+    "横スクロールの追従のしかた"
+  ],
+  "invariants": [
+    "Perspective のカメラの画像と深度を変えない",
+    "カメラの位置は論理座標で持ち、GPU へは相対座標を渡す",
+    "深度と HDR の色を対数で符号化する",
+    "使えない設定は、項目名を示して報告する"
+  ],
+  "oracle": [
+    "OrthographicSize は画面の縦に入る長さ（m）とする。横は画面の縦横比を掛ける",
+    "手計算の位置。縦 11.25 m を 180 点で描くと 1 m は 16 点になる",
+    "ポインターの光線は、画面のどこでも互いに平行になる",
+    "壁の面で同じ範囲が入る狭い画角の透視と、壁の上の遮蔽と間接光が同じになる"
+  ],
+  "needsAuthor": [],
+  "documents": [
+    "Document/AIによるゲーム開発/目標のゲーム/lv2.md"
+  ],
+  "sources": [
+    "src/Runtime/Windows/Camera.cs",
+    "src/Runtime/Windows/RuntimeSystems.cs",
+    "src/Runtime/Windows/EngineHost.cs",
+    "src/Runtime/Windows/Picking.cs",
+    "src/Engine/Rendering/View",
+    "src/Engine/Rendering/RenderViewSource.cs",
+    "src/Engine/Rendering/Pipeline/DirectionalShadowCascades.cs",
+    "src/Engine/Rendering/VirtualShadowReceiverPixels.cs",
+    "src/Runtime/Windows/Terrain.cs",
+    "src/Runtime/Windows/VirtualObject.cs",
+    "assets/Shaders/AmbientOcclusion.hlsl",
+    "assets/Shaders/VirtualShadowRequest.hlsl",
+    "assets/Shaders/Lumen.hlsl",
+    "assets/Shaders/Stage.cgeshadergraph",
+    "src/Runtime/Portable",
+    "src/Runtime/Browser",
+    "src/Runtime/Android"
+  ],
+  "frozen": [
+    "tests/ECSのテスト/OrthographicCameraSpec.cs",
+    "tests/EngineProbe/CameraProbe.cs",
+    "tests/EngineProbe/BrowserCapture.cs",
+    "tests/EngineProbe/PngImage.cs",
+    "tests/CameraProbe/Probe.cs",
+    "tests/CameraProbe/Scenes/Lvl_CameraProbe.json",
+    "tests/CameraProbe/Scenes/ProbeGameMode.json",
+    "features/camera.orthographic/perspective.png"
+  ],
+  "checks": [
+    {
+      "id": "build-probe",
+      "stage": 1,
+      "purpose": "検査役のビルドが通る",
+      "run": [
+        "dotnet",
+        "build",
+        "tests/EngineProbe/EngineProbe.csproj",
+        "--nologo",
+        "-m:8"
+      ]
+    },
+    {
+      "id": "build-tests",
+      "stage": 1,
+      "purpose": "ECS の試験のビルドが通る",
+      "run": [
+        "dotnet",
+        "build",
+        "tests/ECSのテスト/ECSのテスト.csproj",
+        "--nologo",
+        "-m:8"
+      ]
+    },
+    {
+      "id": "build-game",
+      "stage": 1,
+      "purpose": "絵を撮るための小さなゲームのビルドが通る",
+      "run": [
+        "dotnet",
+        "build",
+        "tests/CameraProbe/CameraProbe.csproj",
+        "--nologo",
+        "-m:8"
+      ]
+    },
+    {
+      "id": "build-web",
+      "stage": 1,
+      "purpose": "同じゲームを Web 版に書き出せる",
+      "run": [
+        "dotnet",
+        "publish",
+        "tests/CameraProbe/CameraProbe.csproj",
+        "-c",
+        "Debug",
+        "-p:Platform=Browser",
+        "--nologo",
+        "-m:8",
+        "-o",
+        "tests/CameraProbe/bin/web"
+      ]
+    },
+    {
+      "id": "projection",
+      "stage": 2,
+      "purpose": "位置と範囲外の値の扱いが手計算と一致する",
+      "needs": [
+        "build-tests"
+      ],
+      "run": [
+        "dotnet",
+        "test",
+        "tests/ECSのテスト/ECSのテスト.csproj",
+        "--no-build",
+        "--nologo",
+        "--filter",
+        "FullyQualifiedName~OrthographicCameraSpec",
+        "--logger",
+        "trx;LogFileName={trx}"
+      ],
+      "minTests": 1,
+      "startsFailing": true
+    },
+    {
+      "id": "image",
+      "stage": 3,
+      "purpose": "奥行きの違う箱が、手計算の位置に同じ点数で写る。影、壁の明るさ、物が触れる所の暗がり、指した位置、使えない値の報告も確かめる。透視の絵は見本と変わらない",
+      "needs": [
+        "build-probe",
+        "build-game"
+      ],
+      "run": [
+        "dotnet",
+        "tests/EngineProbe/bin/Debug/net10.0/EngineProbe.dll",
+        "camera.orthographic",
+        "{measure}"
+      ],
+      "timeoutSeconds": 240,
+      "expect": [
+        {
+          "measure": "nearBoxLeft",
+          "value": 88
+        },
+        {
+          "measure": "nearBoxWidthPixels",
+          "value": 16
+        },
+        {
+          "measure": "nearBoxHeightPixels",
+          "value": 16
+        },
+        {
+          "measure": "farBoxLeft",
+          "value": 216
+        },
+        {
+          "measure": "farBoxWidthPixels",
+          "value": 16
+        },
+        {
+          "measure": "edgeBoxLeft",
+          "value": 24
+        },
+        {
+          "measure": "edgeBoxWidthPixels",
+          "value": 16
+        },
+        {
+          "measure": "shadowHeightPixels",
+          "op": "ge",
+          "value": 31
+        },
+        {
+          "measure": "shadowHeightPixels",
+          "op": "le",
+          "value": 33
+        },
+        {
+          "measure": "wallBrightnessSpread",
+          "op": "le",
+          "value": 3
+        },
+        {
+          "measure": "contactOcclusionLevels",
+          "op": "ge",
+          "value": 3
+        },
+        {
+          "measure": "occlusionDifference",
+          "op": "le",
+          "value": 3
+        },
+        {
+          "measure": "indirectDifference",
+          "op": "le",
+          "value": 3
+        },
+        {
+          "measure": "nearPickErrorMeters",
+          "op": "le",
+          "value": 0.01
+        },
+        {
+          "measure": "farPickErrorMeters",
+          "op": "le",
+          "value": 0.01
+        },
+        {
+          "measure": "invalidReported",
+          "value": 1
+        },
+        {
+          "measure": "invalidChangedPixels",
+          "value": 0
+        },
+        {
+          "measure": "perspectiveChangedPixels",
+          "value": 0
+        }
+      ],
+      "startsFailing": true
+    },
+    {
+      "id": "web-image",
+      "stage": 6,
+      "purpose": "Web 版でも、同じ位置に同じ点数で写る",
+      "needs": [
+        "build-probe",
+        "build-web"
+      ],
+      "run": [
+        "dotnet",
+        "tests/EngineProbe/bin/Debug/net10.0/EngineProbe.dll",
+        "camera.orthographic-web",
+        "{measure}"
+      ],
+      "timeoutSeconds": 120,
+      "expect": [
+        {
+          "measure": "nearBoxLeft",
+          "value": 88
+        },
+        {
+          "measure": "nearBoxWidthPixels",
+          "value": 16
+        },
+        {
+          "measure": "nearBoxHeightPixels",
+          "value": 16
+        },
+        {
+          "measure": "farBoxLeft",
+          "value": 216
+        },
+        {
+          "measure": "farBoxWidthPixels",
+          "value": 16
+        },
+        {
+          "measure": "edgeBoxLeft",
+          "value": 24
+        },
+        {
+          "measure": "edgeBoxWidthPixels",
+          "value": 16
+        },
+        {
+          "measure": "shadowHeightPixels",
+          "op": "ge",
+          "value": 31
+        },
+        {
+          "measure": "shadowHeightPixels",
+          "op": "le",
+          "value": 33
+        },
+        {
+          "measure": "wallBrightnessSpread",
+          "op": "le",
+          "value": 3
+        }
+      ],
+      "startsFailing": true
+    }
+  ]
+}

@@ -34,7 +34,7 @@ public sealed partial class StudioPage {
             await this.Run(Sender,async Name=>{
                 this.ClearPhysicsOverlay();
                 if(this.ViewportDocument is { } Preview&&this.Workspace.Read(Name,Preview.Path)==Preview){Scene=Preview;}
-                this.Status.Text="D3D12 WARP で物理精度を計測しています…";
+                this.Status.Text="GPU で物理精度を計測しています…";
                 Result=await Playtest.Run(this.Workspace,Name,(int)Frames.Value,Input.Text,this.Lifetime.Token);
             });
             if(Result==null||this.Lifetime.IsCancellationRequested){return;}

@@ -1,0 +1,30 @@
+using System.Text.Json;
+using System.Text.Json.Nodes;
+
+namespace AIGameEngine.EngineProbe;
+
+/// <summary>測定を一つ行い、<c>{"measures":{名前:値}}</c> をファイルに書く。合否は決めない。</summary>
+internal static class Program{
+    private static readonly Dictionary<string,Func<JsonObject>> Probes=new(){
+        ["camera.orthographic"]=CameraProbe.Windows,
+        ["camera.orthographic-web"]=CameraProbe.Web,
+        ["rendering.pixel-look"]=PixelLookProbe.Windows,
+        ["rendering.pixel-look-scroll"]=PixelLookProbe.Scroll,
+        ["rendering.pixel-look-web"]=PixelLookProbe.Web,
+        ["sample.side-scroller-web"]=SideScrollerProbe.Web,
+        ["physics.free-fall"]=PhysicsProbe.FreeFall,
+        ["physics.worker-count"]=PhysicsProbe.WorkerCount,
+        ["studio.cli"]=StudioCliProbe.Run
+    };
+
+    private static int Main(string[] Args){
+        if(Args is not [var Name,var Output]||!Probes.TryGetValue(Name,out var Probe)){
+            Console.Error.WriteLine("使い方: EngineProbe 測定名 出力ファイル\n測定名: "+string.Join("、",Probes.Keys));
+            return 2;
+        }
+        var Text=new JsonObject{["measures"]=Probe()}.ToJsonString(new JsonSerializerOptions{WriteIndented=true});
+        File.WriteAllText(Output,Text);
+        Console.WriteLine(Text);
+        return 0;
+    }
+}

@@ -86,8 +86,8 @@ internal sealed class PhysicsDiagnosticsProbe(WorkspaceOptions Options,string Ou
             .OrderByDescending(File.GetLastWriteTimeUtc).First();
         using var Json=JsonDocument.Parse(File.ReadAllText(Report));
         var Run=Json.RootElement;
-        if(Run.GetProperty("frames").GetInt32()!=5||!Run.GetProperty("isWarp").GetBoolean()||Run.GetProperty("d3d12Errors").GetInt32()!=0){
-            throw new InvalidDataException("WARP の実行結果が条件を満たしません。");
+        if(Run.GetProperty("frames").GetInt32()!=5||Run.GetProperty("isWarp").GetBoolean()||Run.GetProperty("d3d12Errors").GetInt32()!=0){
+            throw new InvalidDataException("GPU の実行結果が条件を満たしません。");
         }
         var Physics=Run.GetProperty("physicsPrecision");
         string[] TimingRows=ExpectedSubstepMode==null?[]:CheckSubstepTiming(Page,Physics,ExpectedSubstepMode);

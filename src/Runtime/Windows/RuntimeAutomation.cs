@@ -254,7 +254,10 @@ public sealed class RuntimeAutomation {
         var Parts=Text.Split(',',StringSplitOptions.TrimEntries);
         return Parts.Length==2&&float.TryParse(Parts[0],NumberStyles.Float,CultureInfo.InvariantCulture,out var X)&&float.TryParse(Parts[1],NumberStyles.Float,CultureInfo.InvariantCulture,out var Y)?(X,Y):null;
     }
-    internal bool CapturesNextFrame=>this.CapturePath is not null&&this.PresentedFrames+1==this.ExitAfterFrames;
+    /// <summary>撮る絵の名前にこの文字があると、最後だけでなく毎フレーム撮り、番号に置き換えて保存する。</summary>
+    private const string FrameNumberToken="{frame}";
+    private bool CapturesEveryFrame=>this.CapturePath?.Contains(FrameNumberToken,StringComparison.Ordinal)==true&&this.PresentedFrames<this.ExitAfterFrames;
+    internal bool CapturesNextFrame=>this.CapturePath is not null&&this.PresentedFrames+1==this.ExitAfterFrames||this.CapturesEveryFrame;
     internal void RecordPresented(RenderServer Renderer,Vector3?CameraPosition,EngineHost Host,int AudioRequests=0,int AudioStarted=0,ulong ScreenLayerFingerprint=0,Vector3?FocusPosition=null){
         this.AudioRequests=AudioRequests;
         this.AudioStarted=AudioStarted;
@@ -285,7 +288,7 @@ public sealed class RuntimeAutomation {
             return;
         }
         var Frame=Renderer.LastCapturedFrame??throw new InvalidOperationException("The automation capture frame was not read back.");
-        WritePng(Frame,this.CapturePath!);
+        WritePng(Frame,this.CapturePath!.Replace(FrameNumberToken,this.PresentedFrames.ToString("D4",CultureInfo.InvariantCulture),StringComparison.Ordinal));
         // キャプチャ画像は検証の証拠となるため、
         // その証拠の適格性に関わるデバイス診断も隣に報告する（D3D12デバッグレイヤーのエラーがあれば、妥当に見える画像でも実行失敗とする）。
         foreach(var Message in Renderer.DebugMessages.Where(static Message=>Message.IsErrorOrWorse).Take(20)){

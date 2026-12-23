@@ -2,7 +2,7 @@ import { dotnet } from "./_framework/dotnet.js";
 
 const canvas = document.querySelector("canvas");
 const status = document.querySelector("output");
-const headerSize=28, drawStride=49, uniformFloats=60;
+const headerSize=32, drawStride=49, uniformFloats=60;
 const virtualUniformFloats=92, shadowUniformBytes=128, virtualPageHeader=19;
 const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
 const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
@@ -161,12 +161,19 @@ async function start() {
     const skyPipeline=await device.createRenderPipelineAsync({layout:"auto",vertex:{module,entryPoint:"screen"},
         fragment:{module,entryPoint:"sky",targets:[{format:"rgba16float"}]},primitive:{topology:"triangle-list"},
         depthStencil:{format:"depth24plus",depthCompare:"always",depthWriteEnabled:false}});
-    const environmentBuffer=device.createBuffer({label:"aige-environment",size:32,usage:GPUBufferUsage.UNIFORM|GPUBufferUsage.COPY_DST});
+    const environmentBuffer=device.createBuffer({label:"aige-environment",size:48,usage:GPUBufferUsage.UNIFORM|GPUBufferUsage.COPY_DST});
     const environmentEntry={binding:2,resource:{buffer:environmentBuffer}};
     const skyGroup=device.createBindGroup({layout:skyPipeline.getBindGroupLayout(0),entries:[environmentEntry]});
-    const environmentData=new Float32Array(8);
+    const environmentData=new Float32Array(12);
     const meshes = new Map(), objects = [];
     let hdr, depth, blit, meterGroup, previous, active = true, metering=false;
+    // 粗く描くときの大きさ（使わないときは null）と、実際に描く大きさ。
+    let pixel=null, renderWidth=0, renderHeight=0;
+    function outputLayout(){
+        if(!pixel) return null;
+        const scale=Math.max(1,Math.min(Math.floor(canvas.width/pixel.width),Math.floor(canvas.height/pixel.height)));
+        return {scale,x:Math.trunc((canvas.width-pixel.width*scale)/2),y:Math.trunc((canvas.height-pixel.height*scale)/2)};
+    }
     let audio, audioEnabled=false;
     const soundBuffers=new Map();
     let playing=0;
@@ -206,11 +213,13 @@ async function start() {
     function resize() {
         const width=Math.min(device.limits.maxTextureDimension2D,Math.max(1,Math.round(canvas.clientWidth*devicePixelRatio)));
         const height=Math.min(device.limits.maxTextureDimension2D,Math.max(1,Math.round(canvas.clientHeight*devicePixelRatio)));
-        if(hdr && canvas.width===width && canvas.height===height) return;
-        canvas.width=width;canvas.height=height;hdr?.destroy();depth?.destroy();
-        api.Resize(width,height);
-        hdr=device.createTexture({size:[width,height],format:"rgba16float",usage:GPUTextureUsage.RENDER_ATTACHMENT|GPUTextureUsage.TEXTURE_BINDING});
-        depth=device.createTexture({size:[width,height],format:"depth24plus",usage:GPUTextureUsage.RENDER_ATTACHMENT});
+        const nextWidth=pixel?pixel.width:width,nextHeight=pixel?pixel.height:height;
+        if(canvas.width!==width || canvas.height!==height){canvas.width=width;canvas.height=height;}
+        if(hdr && renderWidth===nextWidth && renderHeight===nextHeight) return;
+        renderWidth=nextWidth;renderHeight=nextHeight;hdr?.destroy();depth?.destroy();
+        api.Resize(renderWidth,renderHeight);
+        hdr=device.createTexture({size:[renderWidth,renderHeight],format:"rgba16float",usage:GPUTextureUsage.RENDER_ATTACHMENT|GPUTextureUsage.TEXTURE_BINDING});
+        depth=device.createTexture({size:[renderWidth,renderHeight],format:"depth24plus",usage:GPUTextureUsage.RENDER_ATTACHMENT});
         const hdrEntry={binding:1,resource:hdr.createView()};
         blit=device.createBindGroup({layout:present.getBindGroupLayout(0),
             entries:[hdrEntry,environmentEntry,{binding:3,resource:{buffer:exposureState}}]});
@@ -235,7 +244,7 @@ async function start() {
         const meter=encoder.beginComputePass({label:"aige-exposure-histogram"});
         meter.setPipeline(meterPipeline);
         meter.setBindGroup(0,meterGroup);
-        meter.dispatchWorkgroups(Math.ceil(Math.min(canvas.width,256)/8),Math.ceil(Math.min(canvas.height,256)/8));
+        meter.dispatchWorkgroups(Math.ceil(Math.min(renderWidth,256)/8),Math.ceil(Math.min(renderHeight,256)/8));
         meter.end();
         const adapt=encoder.beginComputePass({label:"aige-exposure-adapt"});
         adapt.setPipeline(adaptPipeline);
@@ -257,7 +266,7 @@ async function start() {
             occlusionGroup=inactiveOcclusion;
             return;
         }
-        const width=Math.ceil(canvas.width/2),height=Math.ceil(canvas.height/2);
+        const width=Math.ceil(renderWidth/2),height=Math.ceil(renderHeight/2);
         if(receiverDepth?.width===width&&receiverDepth.height===height)return;
         receiverDepth?.destroy();
         receiverDepth=device.createTexture({size:[width,height],format:"depth24plus",
@@ -280,7 +289,7 @@ async function start() {
         const scaleX=Math.hypot(shadowData[0],shadowData[4],shadowData[8]);
         const scaleY=Math.hypot(shadowData[1],shadowData[5],shadowData[9]);
         const coarseTexelMeters=2/(shadowSize*Math.max(scaleX,scaleY));
-        const bytes=enabled?api.ShadowPagesForViewport(canvas.width,canvas.height,coarseTexelMeters):null;
+        const bytes=enabled?api.ShadowPagesForViewport(renderWidth,renderHeight,coarseTexelMeters):null;
         if(!bytes?.length){
             device.queue.writeBuffer(virtualTable,0,virtualOff);
             return;
@@ -324,8 +333,12 @@ async function start() {
             const elapsed=previous===undefined?0:Math.min(1000,Math.max(0,time-previous));
             const bytes=api.Frame(Math.round(elapsed*1000));
             const frame=new Float32Array(bytes.buffer,bytes.byteOffset,bytes.byteLength/4);
+            pixel=frame[29]>0&&frame[30]>0?{width:frame[29],height:frame[30],levels:frame[31]}:null;
+            resize();
             updateOcclusion();
-            const y=1/Math.tan(frame[0]/2);
+            // 正投影（縦に入る長さが 0 より大きい）では、奥行きで割らずに画面へ写す。
+            const parallel=frame[28]>0;
+            const y=parallel?2/frame[28]:1/Math.tan(frame[0]/2);
             for(let i=headerSize,instance=0;i<frame.length;i+=drawStride,instance++) {
                 const id=frame[i];
                 if(!meshes.has(id)){
@@ -340,9 +353,10 @@ async function start() {
                     objects.push({buffer,group});
                 }
                 const uniforms=new Float32Array(uniformFloats);uniforms.set(frame.subarray(i+1,i+21));
-                uniforms.set([y*canvas.height/canvas.width,y,frame[1],frame[2]],20);
+                uniforms.set([y*renderHeight/renderWidth,y,frame[1],frame[2]],20);
                 uniforms.set(frame.subarray(i+21,i+drawStride),24);
                 uniforms.set(frame.subarray(3,10),52);
+                uniforms[59]=parallel?1:0;
                 device.queue.writeBuffer(objects[instance].buffer,0,uniforms);
             }
             const hasShadow=projectShadow(frame,meshes,shadowData);
@@ -352,9 +366,13 @@ async function start() {
             device.queue.writeBuffer(shadowBuffer,0,shadowData);
             environmentData.set(frame.subarray(20,24));
             environmentData[4]=frame[24]??0;
-            environmentData[5]=frame.length?1/y:0;
-            environmentData[6]=canvas.width;
-            environmentData[7]=canvas.height;
+            // 空の色は光線の傾きで決まる。平行な光線は傾かない。
+            environmentData[5]=frame.length&&!parallel?1/y:0;
+            environmentData[6]=renderWidth;
+            environmentData[7]=renderHeight;
+            // 拡大の位置と倍率、色の段階数。倍率 0 は拡大しない。
+            const layout=outputLayout();
+            environmentData.set(layout?[layout.x,layout.y,layout.scale,pixel.levels]:[0,0,0,0],8);
             device.queue.writeBuffer(environmentBuffer,0,environmentData);
             const encoder=device.createCommandEncoder();
             if(hasShadow){
@@ -418,8 +436,14 @@ async function start() {
     let pointer = null;
     function point(e, button = -1) {
         const area = canvas.getBoundingClientRect();
-        const x = (e.clientX - area.left) / area.width;
-        const y = (e.clientY - area.top) / area.height;
+        let x = (e.clientX - area.left) / area.width;
+        let y = (e.clientY - area.top) / area.height;
+        // 粗く描くときは、拡大した四角の中だけが画面。
+        const layout=outputLayout();
+        if(layout){
+            x=(x*canvas.width-layout.x)/(pixel.width*layout.scale);
+            y=(y*canvas.height-layout.y)/(pixel.height*layout.scale);
+        }
         api.Point(x,y,x>=0&&x<1&&y>=0&&y<1,button);
     }
     function cancelPointer() {

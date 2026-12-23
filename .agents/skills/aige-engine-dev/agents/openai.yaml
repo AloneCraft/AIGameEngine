@@ -1,0 +1,4 @@
+interface:
+  display_name: "AIGameEngine 機能開発"
+  short_description: "エンジンの機能を、機能票と固定した検査に沿って作る"
+  default_prompt: "$aige-engine-dev で physics.baseline の状態を調べ、合格しているか確かめてください。"

@@ -45,6 +45,10 @@ public sealed partial class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld {
         internal TerrainReactionImpulse TerrainReaction;
         /// <summary>ADR-0078/M0113：接触していたボディが削除または変更されたため、スリープ中のボディを次のステップ開始時に起こす（支持を失った可能性がある）。</summary>
         internal bool WakeRequested;
+        /// <summary>接触を解く間だけ使う、Island の中での番号。動的ボディは 1 つの Island にだけ属する。</summary>
+        internal int SolverSlot;
+        /// <summary>眠る組を決める間だけ使う印。</summary>
+        internal bool CanSleep;
     }
 
     internal struct CachedPoint {
@@ -144,7 +148,9 @@ public sealed partial class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld {
 
     private sealed class ContactIsland {
         internal readonly List<CachedContact> Contacts=[];
+        internal readonly List<JointConstraint> Joints=[];
         internal ExceptionDispatchInfo? Failure;
+        internal readonly ContactRowSolver Rows=new();
     }
 
     private sealed class PairKeyComparer:IComparer<(ulong First,ulong Second)> {
@@ -178,6 +184,8 @@ public sealed partial class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld {
     private static readonly LogicalScalar DefaultDeltaSeconds=LogicalScalar.FromSingle(1f/DefaultTickRate);
     private static readonly Logical.Vector3 Gravity=new(0,LogicalScalar.FromSingle(-9.80665f),0);
     private static readonly LogicalScalar SleepLinearSquared=LogicalScalar.FromSingle(0.0001f);
+    /// <summary>眠りに入る角速度の 2 乗。UE の既定値（毎秒 0.05 ラジアン）と同じ。</summary>
+    private static readonly LogicalScalar SleepAngularSquared=LogicalScalar.FromSingle(0.0025f);
     private static readonly LogicalScalar RestitutionVelocityThreshold=LogicalScalar.FromSingle(0.5f);
     private static readonly LogicalScalar PositionCorrection=LogicalScalar.FromSingle(0.8f);
     private static readonly LogicalScalar ContactSlop=LogicalScalar.FromSingle(0.0001f);
@@ -527,10 +535,10 @@ public sealed partial class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld {
             return false;
         }
         if(Body.TerrainOwner!=null||Body.AttachedTerrain!=null
-            ||this.Commands.Pending.Any(Command=>Command.Payload.Entity==Entity)
+            ||this.IsJoined(Body)||this.Commands.Pending.Any(Command=>Command.Payload.Entity==Entity)
             ||Target.Commands.Pending.Any(Command=>Command.Payload.Entity==Entity)
             ||this.ContactCache.Values.Any(Contact=>Contact.Active&&(Contact.First==Body||Contact.Second==Body))){
-            Error="A terrain binding, pending coordinate-dependent command or active contact still owns this body.";
+            Error="A terrain binding, joint, pending coordinate-dependent command or active contact still owns this body.";
             return false;
         }
         var Current=CaptureBodyState(Body);
@@ -589,6 +597,7 @@ public sealed partial class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld {
         if(Body.TerrainReactionOrigin.HasValue){this.TerrainReactionCaptureCount--;}
         this.DetachTerrainCell(Body);
         this.DetachOwnedTerrain(Body);
+        this.RemoveJointsOf(Body);
         this.Broadphase.Remove(StableId);
         this.Bodies.Remove(StableId);
         this.RemoveContactsFor(StableId);
@@ -617,11 +626,15 @@ public sealed partial class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld {
 
     public void Clear(){
         this.Bodies.Clear();
+        this.Joints.Clear();
+        this.JointIdByEntity.Clear();
+        this.JoinedPairs.Clear();
         this.TerrainReactionCaptureCount=0;
         this.BoundTerrain.Clear();
         this.MeshContactCache=null;
         this.NarrowPhase.ClearQueryCaches();
         this.Search?.ClearQueryCaches();
+        this.Motion?.ClearQueryCaches();
         this.StableIdByEntity.Clear();
         this.Broadphase.Clear();
         this.ContactCache.Clear();
@@ -633,6 +646,11 @@ public sealed partial class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld {
     }
 
     internal void Reset(ulong Tick){
+        foreach(var Joint in this.Joints.Values){
+            Joint.PointImpulse=Joint.TurnImpulse=default;
+            Joint.Broken=false;
+        }
+        this.RefreshJoinedPairs();
         this.MutableEvents.Clear();
         this.MutableBondBreaks.Clear();
         this.MutableBondStrains.Clear();
@@ -796,8 +814,11 @@ public sealed partial class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld {
         }
         this.SphereMotions.Clear();
         this.TerrainMotions.Clear();
+        // 球の掃引がないティックでは、ほかの剛体に左右されない剛体の移動を先に分けて済ませる。木の入れ直しと出来事は、下で剛体の順に行う。
+        if(!HasSphereCcd){ this.MoveBodies(DeltaSeconds); }
         for(int BodyIndex=0;BodyIndex<this.Bodies.Count;BodyIndex++){
             Body Body=this.Bodies.Values[BodyIndex];
+            if(!HasSphereCcd&&this.TryFinishMove(BodyIndex,Body,Tick)){ continue; }
             if(!Body.Faulted&&Body.PrescribedTerrain is { } Motion){
                 this.AdvancePrescribedTerrain(Body,Motion,Tick,DeltaSeconds,HasSphereCcd,Last);
             }else if(HasSphereCcd&&!Body.Faulted&&Body.IsSynchronizedTerrain&&Body.TerrainOwner==null){
@@ -820,36 +841,7 @@ public sealed partial class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld {
             LogicalQuaternion PreviousRotation=Body.Rotation;
             PhysicsVelocity PreviousVelocity=Body.Velocity;
             try {
-                Logical.Vector3 Acceleration=Gravity*RigidBody.GravityFactor;
-                if(this.ActiveFrameDynamics is { } Frame){
-                    var Spin=Frame.AngularVelocity;
-                    Acceleration-=Frame.Acceleration.Linear
-                        +Logical.Vector3.Cross(Frame.Acceleration.Angular,Body.Position)
-                        +Logical.Vector3.Cross(Spin,Logical.Vector3.Cross(Spin,Body.Position))
-                        +Logical.Vector3.Cross(Spin,Body.Velocity.Linear)*2;
-                    Body.Velocity.Angular-=(Frame.Acceleration.Angular+Logical.Vector3.Cross(Spin,Body.Velocity.Angular))*DeltaSeconds;
-                    if(Spin!=Logical.Vector3.Zero&&(Body.DeferredLinearImpulse!=Logical.Vector3.Zero
-                        ||Body.DeferredAngularImpulse!=Logical.Vector3.Zero)){
-                        // 残差は同じ慣性ベクトルを表し続けるよう、新しい局所軸へ回す。
-                        var ToNewAxes=IntegrateRotation(LogicalQuaternion.Identity,Spin,DeltaSeconds).Conjugate();
-                        if(!ToNewAxes.TryRotate(Body.DeferredLinearImpulse,out var Linear)
-                            ||!ToNewAxes.TryRotate(Body.DeferredAngularImpulse,out var Angular)){throw new OverflowException();}
-                        Body.DeferredLinearImpulse=Linear;
-                        Body.DeferredAngularImpulse=Angular;
-                    }
-                }
-                Body.Velocity.Linear+=Acceleration*DeltaSeconds;
-                // ADR-0078/M0109：UE（Chaos）の線形・角減衰。v × max(0, 1 - damping × Δt)。減衰が0なら速度は変化しない。
-                if(!RigidBody.LinearDamping.IsZero){
-                    var Factor=DampingFactor(RigidBody.LinearDamping,DeltaSeconds);
-                    Body.Velocity.Linear*=Factor;
-                    Body.DeferredLinearImpulse*=Factor;
-                }
-                if(!RigidBody.AngularDamping.IsZero){
-                    var Factor=DampingFactor(RigidBody.AngularDamping,DeltaSeconds);
-                    Body.Velocity.Angular*=Factor;
-                    Body.DeferredAngularImpulse*=Factor;
-                }
+                this.IntegrateVelocity(Body,RigidBody,DeltaSeconds);
                 var Displacement=Body.Velocity.Linear*DeltaSeconds;
                 Body.Position=this.IntegratePositionWithCcd(Body,PreviousPosition,Body.Position+Displacement,out var Stop);
                 Body.Rotation=IntegrateRotation(Body.Rotation,Body.Velocity.Angular,DeltaSeconds);
@@ -879,11 +871,8 @@ public sealed partial class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld {
         }
         this.UpdateBoundTerrainPoses(Tick);
         this.PublishContactEvents(Tick);
-        for(int BodyIndex=0;BodyIndex<this.Bodies.Count;BodyIndex++){
-            Body Body=this.Bodies.Values[BodyIndex];
-            if(Last&&!Body.Faulted&&Body.RigidBody is { MotionType:PhysicsMotionType.Dynamic }){ this.UpdateSleep(Body,Tick); }
-            if(Body.TerrainOwner==null){this.Broadphase.Upsert(Body.StableId,this.CalculateBounds(Body));}
-        }
+        this.SettleBodies(Last);
+        if(Last){ this.SleepRestedGroups(Tick); }
     }
 
     private void UpdateBoundTerrainPoses(ulong Tick){
@@ -1355,7 +1344,7 @@ public sealed partial class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld {
             }
             Hash=(Hash^(Body.IsSleeping?1UL:0UL))*Prime;
         }
-        return Hash;
+        return this.HashJoints(Hash,Prime);
     }
 
     private static ulong HashScalar(ulong Hash,LogicalScalar Value,ulong Prime){
@@ -1366,6 +1355,40 @@ public sealed partial class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld {
             Hash=(Hash^Bits)*Prime;
         }
         return Hash;
+    }
+
+    /// <summary>重力、座標系の見かけの力、減衰で、剛体 1 つの速度を進める。書き換えるのはこの剛体だけ。</summary>
+    private void IntegrateVelocity(Body Body,in RigidBody RigidBody,LogicalScalar DeltaSeconds){
+        Logical.Vector3 Acceleration=Gravity*RigidBody.GravityFactor;
+        if(this.ActiveFrameDynamics is { } Frame){
+            var Spin=Frame.AngularVelocity;
+            Acceleration-=Frame.Acceleration.Linear
+                +Logical.Vector3.Cross(Frame.Acceleration.Angular,Body.Position)
+                +Logical.Vector3.Cross(Spin,Logical.Vector3.Cross(Spin,Body.Position))
+                +Logical.Vector3.Cross(Spin,Body.Velocity.Linear)*2;
+            Body.Velocity.Angular-=(Frame.Acceleration.Angular+Logical.Vector3.Cross(Spin,Body.Velocity.Angular))*DeltaSeconds;
+            if(Spin!=Logical.Vector3.Zero&&(Body.DeferredLinearImpulse!=Logical.Vector3.Zero
+                ||Body.DeferredAngularImpulse!=Logical.Vector3.Zero)){
+                // 残差は同じ慣性ベクトルを表し続けるよう、新しい局所軸へ回す。
+                var ToNewAxes=IntegrateRotation(LogicalQuaternion.Identity,Spin,DeltaSeconds).Conjugate();
+                if(!ToNewAxes.TryRotate(Body.DeferredLinearImpulse,out var Linear)
+                    ||!ToNewAxes.TryRotate(Body.DeferredAngularImpulse,out var Angular)){throw new OverflowException();}
+                Body.DeferredLinearImpulse=Linear;
+                Body.DeferredAngularImpulse=Angular;
+            }
+        }
+        Body.Velocity.Linear+=Acceleration*DeltaSeconds;
+        // ADR-0078/M0109：UE（Chaos）の線形・角減衰。v × max(0, 1 - damping × Δt)。減衰が0なら速度は変化しない。
+        if(!RigidBody.LinearDamping.IsZero){
+            var Factor=DampingFactor(RigidBody.LinearDamping,DeltaSeconds);
+            Body.Velocity.Linear*=Factor;
+            Body.DeferredLinearImpulse*=Factor;
+        }
+        if(!RigidBody.AngularDamping.IsZero){
+            var Factor=DampingFactor(RigidBody.AngularDamping,DeltaSeconds);
+            Body.Velocity.Angular*=Factor;
+            Body.DeferredAngularImpulse*=Factor;
+        }
     }
 
     private void ApplyCommands(ulong Tick,LogicalScalar DeltaSeconds,bool First){
@@ -1470,7 +1493,7 @@ public sealed partial class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld {
         foreach(ulong StableId in this.QueryCandidates){
             if(StableId==Body.StableId){ continue; }
             Body Other=this.Bodies[StableId];
-            if(Other.RigidBody is not null||Other.Faulted||!CanCollide(Body,Other)){ continue; }
+            if(Other.RigidBody is not null||Other.Faulted||!CanCollide(Body,Other)||this.AreJoined(Body,Other)){ continue; }
             var SpherePair=IsSphere&&Other.Collider.Shape==ColliderShape.Sphere;
             LogicalScalar HitDistance;
             Logical.Vector3 RayNormal;
@@ -1545,7 +1568,7 @@ public sealed partial class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld {
             for(int J=I+1;J<this.SphereMotions.Count;J++){
                 var Right=this.SphereMotions[J];
                 if(Right.Bounds.Min.R>Left.Bounds.Max.R){break;}
-                if(!Left.CanSweep&&!Right.CanSweep||!Left.Bounds.Intersects(Right.Bounds)||!CanCollide(Left.Body,Right.Body)){continue;}
+                if(!Left.CanSweep&&!Right.CanSweep||!Left.Bounds.Intersects(Right.Bounds)||!CanCollide(Left.Body,Right.Body)||this.AreJoined(Left.Body,Right.Body)){continue;}
                 var LeftId=Left.Body.StableId;
                 var RightId=Right.Body.StableId;
                 var Key=(Math.Min(LeftId,RightId),Math.Max(LeftId,RightId));
@@ -1806,7 +1829,7 @@ public sealed partial class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld {
         var Deepest=LogicalScalar.Zero;
         foreach(var Candidate in Candidates){ if(Candidate.Penetration>Deepest){ Deepest=Candidate.Penetration; } }
         if(Contact.Active&&Contact.MaximumPenetration>=Deepest){ return; }
-        Array.Copy(Contact.Points,Contact.Previous,Contact.Points.Length);
+        Array.Copy(Contact.Points,Contact.Previous,Contact.PointCount);
         var PreviousPatches=Contact.Patches;
         Span<bool>Taken=stackalloc bool[PhysicsNarrowPhase.MaximumContactPatches];
         Span<int>PreviousStart=stackalloc int[PhysicsNarrowPhase.MaximumContactPatches];
@@ -1819,7 +1842,7 @@ public sealed partial class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld {
             PreviousFeature[Patch]=Contact.PatchFeature[Patch];
             PreviousNormal[Patch]=Contact.PatchNormal[Patch];
         }
-        Array.Clear(Contact.Points);
+        Array.Clear(Contact.Points,0,Contact.PointCount);
         var Count=0;
         var Patches=0;
         foreach(var Candidate in Candidates){
@@ -1857,6 +1880,7 @@ public sealed partial class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld {
     /// する。接触順に処理するため、同じ接触からは常に同じボディが起きる。
     /// </summary>
     private void SolveContacts(ulong Tick,LogicalScalar DeltaSeconds){
+        this.CollectSolvingJoints(Tick);
         this.SolvingContacts.Clear();
         for(int ContactIndex=0;ContactIndex<this.ContactCache.Count;ContactIndex++){
             CachedContact Contact=this.ContactCache.Values[ContactIndex];
@@ -1869,14 +1893,12 @@ public sealed partial class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld {
             if(SecondAwake&&First.IsSleeping&&IsDynamic(First)){ Wake(First,Tick,this.MutableEvents);FirstAwake=true; }
             if(FirstAwake||SecondAwake){ this.SolvingContacts.Add(Contact); }
         }
+        // 接触で起きた物に、関節でつながる物も起こす。
+        this.CollectSolvingJoints(Tick);
         try {
-            if(this.MaximumContactWorkers==1||this.SolvingContacts.Count<32){
-                CSharpGameEngine.Execution.FrameRecorder.Active?.AddRows(this.SolvingContacts.Count);
-                SolveContactIsland(this.SolvingContacts,DeltaSeconds);
-                return;
-            }
             this.SolveIndependentContacts(DeltaSeconds);
         } finally {
+            this.BreakJoints(Tick);
             this.SolvingContacts.Clear();
         }
     }
@@ -1890,6 +1912,16 @@ public sealed partial class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld {
             Parent=Grandparent;
         }
         return Body;
+    }
+
+    private ContactIsland IslandOf(Body Body,ref int IslandCount){
+        Body Root=this.FindContactRoot(Body);
+        if(!this.ContactIslandByRoot.TryGetValue(Root,out var Island)){
+            if(IslandCount==this.ContactIslands.Count){ this.ContactIslands.Add(new ContactIsland()); }
+            Island=this.ContactIslands[IslandCount++];
+            this.ContactIslandByRoot.Add(Root,Island);
+        }
+        return Island;
     }
 
     private void SolveIndependentContacts(LogicalScalar DeltaSeconds){
@@ -1906,20 +1938,28 @@ public sealed partial class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld {
                 if(Left.StableId<Right.StableId){ this.ContactParents[Right]=Left; }
                 else if(Right.StableId<Left.StableId){ this.ContactParents[Left]=Right; }
             }
+            foreach(var Joint in this.SolvingJoints){
+                bool FirstDynamic=IsDynamic(Joint.First),SecondDynamic=IsDynamic(Joint.Second);
+                if(FirstDynamic){ this.ContactParents.TryAdd(Joint.First,Joint.First); }
+                if(SecondDynamic){ this.ContactParents.TryAdd(Joint.Second,Joint.Second); }
+                if(!FirstDynamic||!SecondDynamic){ continue; }
+                Body Left=this.FindContactRoot(Joint.First),Right=this.FindContactRoot(Joint.Second);
+                if(Left.StableId<Right.StableId){ this.ContactParents[Right]=Left; }
+                else if(Right.StableId<Left.StableId){ this.ContactParents[Left]=Right; }
+            }
             // 接触キャッシュの安定 ID 順を各 Island の中でも維持する。
             foreach(var Contact in this.SolvingContacts){
-                Body Root=this.FindContactRoot(IsDynamic(Contact.FirstResponse)?Contact.FirstResponse:Contact.SecondResponse);
-                if(!this.ContactIslandByRoot.TryGetValue(Root,out var Island)){
-                    if(IslandCount==this.ContactIslands.Count){ this.ContactIslands.Add(new ContactIsland()); }
-                    Island=this.ContactIslands[IslandCount++];
-                    this.ContactIslandByRoot.Add(Root,Island);
-                }
-                Island.Contacts.Add(Contact);
+                this.IslandOf(IsDynamic(Contact.FirstResponse)?Contact.FirstResponse:Contact.SecondResponse,ref IslandCount).Contacts.Add(Contact);
             }
+            foreach(var Joint in this.SolvingJoints){ this.IslandOf(IsDynamic(Joint.First)?Joint.First:Joint.Second,ref IslandCount).Joints.Add(Joint); }
             var Recorder=CSharpGameEngine.Execution.FrameRecorder.Active;
-            if(IslandCount==1){
+            // 反復の回数は塊ごとに決まる。並列に解かないときも同じ塊に分けて、結果を並列数に頼らせない。
+            if(IslandCount==1||this.MaximumContactWorkers==1||this.SolvingContacts.Count+this.SolvingJoints.Count<32){
                 Recorder?.AddRows(this.SolvingContacts.Count);
-                SolveContactIsland(this.ContactIslands[0].Contacts,DeltaSeconds);
+                for(int Index=0;Index<IslandCount;Index++){
+                    ContactIsland Island=this.ContactIslands[Index];
+                    SolveContactIsland(Island.Contacts,Island.Joints,Island.Rows,DeltaSeconds);
+                }
                 return;
             }
             var (Started,Frame,Section)=Recorder is null?default:(System.Diagnostics.Stopwatch.GetTimestamp(),Recorder.CurrentFrame,Recorder.CurrentSection);
@@ -1928,7 +1968,7 @@ public sealed partial class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld {
             },Index=>{
                 ContactIsland Island=this.ContactIslands[Index];
                 var IslandStarted=Recorder is null?0:System.Diagnostics.Stopwatch.GetTimestamp();
-                try { SolveContactIsland(Island.Contacts,DeltaSeconds); }
+                try { SolveContactIsland(Island.Contacts,Island.Joints,Island.Rows,DeltaSeconds); }
                 catch(Exception Error){ Island.Failure=ExceptionDispatchInfo.Capture(Error); }
                 Recorder?.AddWork(Frame,Section,IslandStarted,1);
             });
@@ -1939,15 +1979,19 @@ public sealed partial class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld {
             this.ContactIslandByRoot.Clear();
             for(int Index=0;Index<IslandCount;Index++){
                 this.ContactIslands[Index].Contacts.Clear();
+                this.ContactIslands[Index].Joints.Clear();
                 this.ContactIslands[Index].Failure=null;
             }
         }
     }
 
-    private static void SolveContactIsland(List<CachedContact> Contacts,LogicalScalar DeltaSeconds){
+    private static void SolveContactIsland(List<CachedContact> Contacts,List<JointConstraint> Joints,ContactRowSolver Rows,LogicalScalar DeltaSeconds){
         foreach(var Contact in Contacts){
             for(int PointIndex=0;PointIndex<Contact.PointCount;PointIndex++){ PrepareBounce(Contact,PointIndex,DeltaSeconds); }
         }
+        if(Rows.TrySolve(Contacts,Joints,DeltaSeconds)){ return; }
+        // 質量が極端な物に触れている間は、関節を解けない。力をためずに、次のティックを待つ。
+        foreach(var Joint in Joints){ Joint.PointImpulse=Joint.TurnImpulse=default; }
         foreach(var Contact in Contacts){
             for(int PointIndex=0;PointIndex<Contact.PointCount;PointIndex++){
                 CachedPoint Point=Contact.Points[PointIndex];
@@ -1966,6 +2010,371 @@ public sealed partial class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld {
             foreach(var Contact in Contacts){
                 for(int PointIndex=0;PointIndex<Contact.PointCount;PointIndex++){ SolvePosition(Contact,PointIndex); }
             }
+        }
+    }
+
+    /// <summary>
+    /// 普通の大きさの質量・慣性・速度だけから成る Island を、拘束の行に直して解く。反復の間に変わらない値（てこの腕、慣性、有効質量）は
+    /// 行を作るときに 1 度だけ求める。摩擦は接触面の 2 方向の力積として持ち、摩擦円の中へ収めるので、すべる向きが変わっても支える力を失わない。
+    /// 丸めで消える力積を持ち越す必要がある極端な値と、地形への反作用を集める接触は <see cref="TrySolve"/> が false を返し、逐次の経路で解く。
+    /// </summary>
+    private sealed partial class ContactRowSolver {
+        private struct Motion {
+            internal Body Body;
+            internal Logical.Vector3 Linear;
+            internal Logical.Vector3 Angular;
+            /// <summary>めり込みの押し戻しで、このティックに動いた量。</summary>
+            internal Logical.Vector3 Pushed;
+            internal LogicalScalar InverseMass;
+            internal Logical.Vector3 InverseInertiaR;
+            internal Logical.Vector3 InverseInertiaU;
+            internal Logical.Vector3 InverseInertiaF;
+            internal readonly Logical.Vector3 Turn(Logical.Vector3 Torque)=>new(Logical.Vector3.Dot(this.InverseInertiaR,Torque),
+                Logical.Vector3.Dot(this.InverseInertiaU,Torque),Logical.Vector3.Dot(this.InverseInertiaF,Torque));
+        }
+
+        private struct Row {
+            internal Logical.Vector3 Axis;
+            internal Logical.Vector3 FirstLever;
+            internal Logical.Vector3 SecondLever;
+            internal Logical.Vector3 FirstTurn;
+            internal Logical.Vector3 SecondTurn;
+            internal LogicalScalar InverseEffective;
+            /// <summary>動的ボディの分だけで見た、目標の相対速度。動かない側の速度は差し引いてある。</summary>
+            internal LogicalScalar Target;
+            internal LogicalScalar Impulse;
+        }
+
+        private struct ContactPoint {
+            internal int First;
+            internal int Second;
+            internal LogicalScalar Friction;
+        }
+
+        private static readonly LogicalScalar MinimumMass=LogicalScalar.FromRatio(1,1024);
+        private static readonly LogicalScalar MaximumMass=LogicalScalar.FromInt64(1<<20);
+        private static readonly LogicalScalar MinimumInertia=LogicalScalar.FromRatio(1,1<<20);
+        private static readonly LogicalScalar MaximumInertia=LogicalScalar.FromInt64(1<<28);
+        private static readonly LogicalScalar MaximumSpeedSquared=LogicalScalar.FromInt64(1<<18);
+        private const int RowsPerPoint=3;
+        private const int SingleIterations=8;
+        /// <summary>動的ボディどうしが触れている Island の反復回数。重さは反復ごとに隣へ伝わるので、積んだ物には多く要る。</summary>
+        private const int StackIterations=16;
+        /// <summary>
+        /// 押し戻さずに残す重なり。ゼロまで押し戻すと、面が離れたり触れたりを繰り返して支える力が途切れ、積んだ物が跳ねる。
+        /// </summary>
+        private static readonly LogicalScalar RestingOverlap=LogicalScalar.FromSingle(0.004f);
+        /// <summary>残りの重なりを 1 反復で押し戻す割合。急に戻すと上の段を突き上げる。</summary>
+        private static readonly LogicalScalar SeparationRate=LogicalScalar.FromSingle(0.2f);
+        private bool HasStack;
+        private Motion[] Motions=[];
+        private Row[] Rows=[];
+        private ContactPoint[] Points=[];
+        private int MotionCount;
+
+        internal bool TrySolve(List<CachedContact> Contacts,List<JointConstraint> Joints,LogicalScalar DeltaSeconds){
+            if(Contacts.Count==0&&Joints.Count==0){ return true; }
+            var Jointed=Joints.Count>0;
+            var PointCount=0;
+            foreach(var Contact in Contacts){
+                PointCount+=Contact.PointCount;
+                if(IsMoving(Contact.FirstResponse)){ Contact.FirstResponse.SolverSlot=-1; }
+                if(IsMoving(Contact.SecondResponse)){ Contact.SecondResponse.SolverSlot=-1; }
+            }
+            foreach(var Joint in Joints){
+                if(IsMoving(Joint.First)){ Joint.First.SolverSlot=-1; }
+                if(IsMoving(Joint.Second)){ Joint.Second.SolverSlot=-1; }
+            }
+            this.MotionCount=0;
+            try {
+                foreach(var Joint in Joints){
+                    if(!this.TryAddMotion(Joint.First,true)||!this.TryAddMotion(Joint.Second,true)){ return false; }
+                }
+                this.JointedMotions=this.MotionCount;
+                foreach(var Contact in Contacts){
+                    if(!Jointed&&(Contact.KeepLinearRemainder||Contact.First.TerrainReactionOrigin is not null||Contact.Second.TerrainReactionOrigin is not null)
+                        ||!this.TryAddMotion(Contact.FirstResponse,Jointed)||!this.TryAddMotion(Contact.SecondResponse,Jointed)){ return false; }
+                }
+                if(this.Points.Length<PointCount){
+                    this.Points=new ContactPoint[Math.Max(PointCount,this.Points.Length*2)];
+                    this.Rows=new Row[this.Points.Length*RowsPerPoint];
+                }
+                this.HasStack=false;
+                this.SteadyJoints(Joints,DeltaSeconds);
+                this.BuildRows(Contacts,DeltaSeconds);
+                this.BuildJoints(Joints,DeltaSeconds);
+                // 1 回おきに逆順へ流す。同じ順だけでは、積んだ物の重さが 1 反復に 1 段ずつしか伝わらず、支える力が正解の周りで揺れ続ける。
+                var Iterations=this.HasStack?StackIterations:SingleIterations;
+                if(Jointed){ Iterations=PointCount==0&&this.JointRowCount==0?HoldIterations:JointIterations; }
+                for(int Iteration=0;Iteration<Iterations;Iteration+=2){
+                    for(int Index=Joints.Count-1;Index>=0;Index--){ this.SolveJoint(ref this.JointWorks[Index]); }
+                    for(int Index=PointCount-1;Index>=0;Index--){ this.SolvePoint(Index); }
+                    if(Jointed){ this.SolveHolds(Joints.Count); }
+                    for(int Index=0;Index<Joints.Count;Index++){ this.SolveJoint(ref this.JointWorks[Index]); }
+                    for(int Index=0;Index<PointCount;Index++){ this.SolvePoint(Index); }
+                    if(Jointed){ this.SolveHolds(Joints.Count); }
+                }
+                this.PublishJoints(Joints.Count,DeltaSeconds);
+                this.Publish(Contacts,DeltaSeconds);
+                for(int Iteration=0;Iteration<JointPositionIterations&&Jointed;Iteration++){ this.AlignJoints(Joints.Count); }
+                foreach(var Joint in Joints){ Measure(Joint); }
+                return true;
+            } finally {
+                Array.Clear(this.Motions,0,this.MotionCount);
+            }
+        }
+
+        private static bool IsMoving(Body Body)=>Body.RigidBody is { MotionType:PhysicsMotionType.Dynamic };
+
+        /// <summary>先頭からこの数までは、関節のある剛体。</summary>
+        private int JointedMotions;
+
+        private bool TryAddMotion(Body Body,bool Jointed){
+            if(Body.RigidBody is not { MotionType:PhysicsMotionType.Dynamic,Mass:var Mass }||Body.SolverSlot>=0){ return true; }
+            if(Mass<MinimumMass||Mass>MaximumMass||!Jointed&&(Body.DeferredLinearImpulse!=Logical.Vector3.Zero||Body.DeferredAngularImpulse!=Logical.Vector3.Zero
+                ||!IsOrdinary(Body.Velocity.Linear)||!IsOrdinary(Body.Velocity.Angular))){ return false; }
+            Logical.Vector3 Inertia;
+            if(Body.Collider.Shape==ColliderShape.Sphere){
+                var Radius=Body.Collider.Radius;
+                if(Radius>MaximumMass||!LogicalScalar.TryMultiply(Radius,Radius,out var Squared)
+                    ||!LogicalScalar.TryMultiply(LogicalScalar.FromSingle(0.4f)*Mass,Squared,out var Moment)){ return false; }
+                Inertia=new(Moment,Moment,Moment);
+            }else{
+                Inertia=CalculateInertia(Body,Mass);
+            }
+            if(!IsOrdinaryInertia(Inertia.R)||!IsOrdinaryInertia(Inertia.U)||!IsOrdinaryInertia(Inertia.F)){ return false; }
+            if(this.MotionCount==this.Motions.Length){ Array.Resize(ref this.Motions,Math.Max(16,this.Motions.Length*2)); }
+            Body.SolverSlot=this.MotionCount;
+            ref var Added=ref this.Motions[this.MotionCount++];
+            Added.Body=Body;
+            Added.Linear=Body.Velocity.Linear;
+            Added.Angular=Body.Velocity.Angular;
+            Added.InverseMass=LogicalScalar.One/Mass;
+            var Zero=LogicalScalar.Zero;
+            var Inverse=new Logical.Vector3(LogicalScalar.One/Inertia.R,LogicalScalar.One/Inertia.U,LogicalScalar.One/Inertia.F);
+            if(Body.Collider.Shape==ColliderShape.Sphere||Body.Rotation==LogicalQuaternion.Identity){
+                Added.InverseInertiaR=new(Inverse.R,Zero,Zero);
+                Added.InverseInertiaU=new(Zero,Inverse.U,Zero);
+                Added.InverseInertiaF=new(Zero,Zero,Inverse.F);
+                return true;
+            }
+            if(!Body.Rotation.TryRotate(Logical.Vector3.UnitR,out var AxisR)||!Body.Rotation.TryRotate(Logical.Vector3.UnitU,out var AxisU)
+                ||!Body.Rotation.TryRotate(Logical.Vector3.UnitF,out var AxisF)){ throw new OverflowException(); }
+            // ワールド軸の逆慣性は R・diag(1/I)・Rᵀ。
+            var ScaledR=AxisR*Inverse.R;
+            var ScaledU=AxisU*Inverse.U;
+            var ScaledF=AxisF*Inverse.F;
+            Added.InverseInertiaR=AxisR*ScaledR.R+AxisU*ScaledU.R+AxisF*ScaledF.R;
+            Added.InverseInertiaU=AxisR*ScaledR.U+AxisU*ScaledU.U+AxisF*ScaledF.U;
+            Added.InverseInertiaF=AxisR*ScaledR.F+AxisU*ScaledU.F+AxisF*ScaledF.F;
+            return true;
+        }
+
+        private static bool IsOrdinary(Logical.Vector3 Velocity){
+            var Limit=LogicalScalar.FromInt64(1<<9);
+            return Velocity.R<Limit&&Velocity.R>-Limit&&Velocity.U<Limit&&Velocity.U>-Limit&&Velocity.F<Limit&&Velocity.F>-Limit
+                &&Velocity.LengthSquared<MaximumSpeedSquared;
+        }
+
+        private static bool IsOrdinaryInertia(LogicalScalar Inertia)=>Inertia>=MinimumInertia&&Inertia<=MaximumInertia;
+
+        private void BuildRows(List<CachedContact> Contacts,LogicalScalar DeltaSeconds){
+            var Index=0;
+            foreach(var Contact in Contacts){
+                var First=Contact.FirstResponse;
+                var Second=Contact.SecondResponse;
+                var FirstSlot=IsMoving(First)?First.SolverSlot:-1;
+                var SecondSlot=IsMoving(Second)?Second.SolverSlot:-1;
+                this.HasStack|=FirstSlot>=0&&SecondSlot>=0;
+                var Friction=Min(Contact.First.Collider.Material.Friction,Contact.Second.Collider.Material.Friction);
+                for(int PointIndex=0;PointIndex<Contact.PointCount;PointIndex++,Index++){
+                    ref var Point=ref Contact.Points[PointIndex];
+                    this.Points[Index]=new ContactPoint { First=FirstSlot,Second=SecondSlot,Friction=Friction };
+                    var Fixed=Logical.Vector3.Zero;
+                    if(FirstSlot<0){ Fixed-=PointVelocity(First,Point.Position); }
+                    if(SecondSlot<0){ Fixed+=PointVelocity(Second,Point.Position); }
+                    var FirstArm=Point.Position-First.Position;
+                    var SecondArm=Point.Position-Second.Position;
+                    var Side=SideAxis(Point.Normal);
+                    var Held=Point.Tangent*Point.TangentImpulse;
+                    // このステップで面に届かない予測接触点は拘束しない。届く点は接触中の点と同じように拘束する。
+                    this.BuildRow(Index*RowsPerPoint,Point.Normal,FirstArm,SecondArm,FirstSlot,SecondSlot,Fixed,
+                        Point.Reaching?Point.Bounce:Point.Penetration/DeltaSeconds,Point.NormalImpulse);
+                    this.BuildRow(Index*RowsPerPoint+1,Side,FirstArm,SecondArm,FirstSlot,SecondSlot,Fixed,LogicalScalar.Zero,Logical.Vector3.Dot(Held,Side));
+                    var Across=Logical.Vector3.Cross(Point.Normal,Side);
+                    this.BuildRow(Index*RowsPerPoint+2,Across,FirstArm,SecondArm,FirstSlot,SecondSlot,Fixed,LogicalScalar.Zero,Logical.Vector3.Dot(Held,Across));
+                }
+            }
+        }
+
+        /// <summary>法線に垂直な単位ベクトル。成分がいちばん小さい軸との外積から作るので、法線だけで決まる。</summary>
+        private static Logical.Vector3 SideAxis(Logical.Vector3 Normal){
+            var R=Normal.R<LogicalScalar.Zero?-Normal.R:Normal.R;
+            var U=Normal.U<LogicalScalar.Zero?-Normal.U:Normal.U;
+            var F=Normal.F<LogicalScalar.Zero?-Normal.F:Normal.F;
+            var Least=R<=U&&R<=F?Logical.Vector3.UnitR:F<=U?Logical.Vector3.UnitF:Logical.Vector3.UnitU;
+            return Logical.Vector3.Cross(Normal,Least).TryNormalize(out var Unit)?Unit:Logical.Vector3.UnitR;
+        }
+
+        private void BuildRow(int Index,Logical.Vector3 Axis,Logical.Vector3 FirstArm,Logical.Vector3 SecondArm,int First,int Second,
+            Logical.Vector3 Fixed,LogicalScalar Target,LogicalScalar Impulse){
+            ref var Row=ref this.Rows[Index];
+            Row=default;
+            Row.Axis=Axis;
+            Row.Target=Target-Logical.Vector3.Dot(Fixed,Axis);
+            Row.Impulse=Impulse;
+            var Effective=LogicalScalar.Zero;
+            if(First>=0){
+                ref var Motion=ref this.Motions[First];
+                Row.FirstLever=Logical.Vector3.Cross(FirstArm,Axis);
+                Row.FirstTurn=Motion.Turn(Row.FirstLever);
+                Effective+=Motion.InverseMass+Logical.Vector3.Dot(Row.FirstLever,Row.FirstTurn);
+            }
+            if(Second>=0){
+                ref var Motion=ref this.Motions[Second];
+                Row.SecondLever=Logical.Vector3.Cross(SecondArm,Axis);
+                Row.SecondTurn=Motion.Turn(Row.SecondLever);
+                Effective+=Motion.InverseMass+Logical.Vector3.Dot(Row.SecondLever,Row.SecondTurn);
+            }
+            if(Effective>LogicalScalar.Zero){ Row.InverseEffective=LogicalScalar.One/Effective; }
+            this.Apply(in Row,First,Second,Impulse);
+        }
+
+        private LogicalScalar Correction(in Row Row,int First,int Second){
+            var Velocity=LogicalScalar.Zero;
+            if(Second>=0){
+                ref var Motion=ref this.Motions[Second];
+                Velocity=Logical.Vector3.Dot(Row.Axis,Motion.Linear)+Logical.Vector3.Dot(Row.SecondLever,Motion.Angular);
+            }
+            if(First>=0){
+                ref var Motion=ref this.Motions[First];
+                Velocity-=Logical.Vector3.Dot(Row.Axis,Motion.Linear)+Logical.Vector3.Dot(Row.FirstLever,Motion.Angular);
+            }
+            return (Row.Target-Velocity)*Row.InverseEffective;
+        }
+
+        private void Apply(in Row Row,int First,int Second,LogicalScalar Impulse){
+            if(Impulse.IsZero){ return; }
+            if(First>=0){
+                ref var Motion=ref this.Motions[First];
+                Motion.Linear-=Row.Axis*(Impulse*Motion.InverseMass);
+                Motion.Angular-=Row.FirstTurn*Impulse;
+            }
+            if(Second>=0){
+                ref var Motion=ref this.Motions[Second];
+                Motion.Linear+=Row.Axis*(Impulse*Motion.InverseMass);
+                Motion.Angular+=Row.SecondTurn*Impulse;
+            }
+        }
+
+        private void SolvePoint(int Index){
+            ref var Point=ref this.Points[Index];
+            ref var Normal=ref this.Rows[Index*RowsPerPoint];
+            var Pressed=Max(LogicalScalar.Zero,Normal.Impulse+this.Correction(in Normal,Point.First,Point.Second));
+            this.Apply(in Normal,Point.First,Point.Second,Pressed-Normal.Impulse);
+            Normal.Impulse=Pressed;
+
+            ref var Side=ref this.Rows[Index*RowsPerPoint+1];
+            ref var Across=ref this.Rows[Index*RowsPerPoint+2];
+            var Maximum=Point.Friction*Pressed;
+            var NextSide=LogicalScalar.Zero;
+            var NextAcross=LogicalScalar.Zero;
+            if(!Maximum.IsZero){
+                NextSide=Side.Impulse+this.Correction(in Side,Point.First,Point.Second);
+                NextAcross=Across.Impulse+this.Correction(in Across,Point.First,Point.Second);
+                var Held=NextSide*NextSide+NextAcross*NextAcross;
+                if(Held>Maximum*Maximum&&LogicalScalar.TrySquareRoot(Held,out var Length)){
+                    NextSide=NextSide*Maximum/Length;
+                    NextAcross=NextAcross*Maximum/Length;
+                }
+            }
+            this.Apply(in Side,Point.First,Point.Second,NextSide-Side.Impulse);
+            this.Apply(in Across,Point.First,Point.Second,NextAcross-Across.Impulse);
+            Side.Impulse=NextSide;
+            Across.Impulse=NextAcross;
+        }
+
+        private void Publish(List<CachedContact> Contacts,LogicalScalar DeltaSeconds){
+            var Index=0;
+            foreach(var Contact in Contacts){
+                for(int PointIndex=0;PointIndex<Contact.PointCount;PointIndex++,Index++){
+                    ref var Point=ref Contact.Points[PointIndex];
+                    ref var Side=ref this.Rows[Index*RowsPerPoint+1];
+                    ref var Across=ref this.Rows[Index*RowsPerPoint+2];
+                    Point.NormalImpulse=this.Rows[Index*RowsPerPoint].Impulse;
+                    var Held=Side.Axis*Side.Impulse+Across.Axis*Across.Impulse;
+                    Point.Tangent=Logical.Vector3.Zero;
+                    Point.TangentImpulse=LogicalScalar.Zero;
+                    if(Held.TryNormalize(out var Tangent)){
+                        Point.Tangent=Tangent;
+                        Point.TangentImpulse=Logical.Vector3.Dot(Held,Tangent);
+                    }
+                }
+            }
+            for(int Slot=0;Slot<this.MotionCount;Slot++){
+                ref var Motion=ref this.Motions[Slot];
+                this.TakeBackSupportedMotion(Slot,DeltaSeconds);
+                Motion.Body.Velocity=new PhysicsVelocity { Linear=Motion.Linear,Angular=Motion.Angular };
+            }
+            for(int Iteration=0;Iteration<4;Iteration+=2){
+                foreach(var Contact in Contacts){ this.Separate(Contact); }
+                for(int Contact=Contacts.Count-1;Contact>=0;Contact--){ this.Separate(Contacts[Contact]); }
+            }
+        }
+
+        /// <summary>
+        /// めり込みを位置だけで押し戻す。面の向きごとに最も深い点を使い、同じ反復の中でほかの接触が動かした分も差し引くので、
+        /// 積み重なった物でも下の段の押し戻しが上の段へ伝わる。
+        /// </summary>
+        private void Separate(CachedContact Contact){
+            var First=Contact.FirstResponse;
+            var Second=Contact.SecondResponse;
+            var FirstSlot=IsMoving(First)?First.SolverSlot:-1;
+            var SecondSlot=IsMoving(Second)?Second.SolverSlot:-1;
+            for(int Patch=0;Patch<Contact.Patches;Patch++){
+                var Start=Contact.PatchStart[Patch];
+                var Deepest=Start;
+                for(int Index=Start+1;Index<Start+Contact.PatchCount[Patch];Index++){
+                    if(Contact.Points[Index].Penetration>Contact.Points[Deepest].Penetration){ Deepest=Index; }
+                }
+                var Normal=Contact.PatchNormal[Patch];
+                var Depth=Contact.Points[Deepest].Penetration-RestingOverlap;
+                if(Depth<=LogicalScalar.Zero){ continue; }
+                if(SecondSlot>=0){ Depth-=Logical.Vector3.Dot(this.Motions[SecondSlot].Pushed,Normal); }
+                if(FirstSlot>=0){ Depth+=Logical.Vector3.Dot(this.Motions[FirstSlot].Pushed,Normal); }
+                if(Depth<=LogicalScalar.Zero){ continue; }
+                var FirstInverse=FirstSlot>=0?this.Motions[FirstSlot].InverseMass:LogicalScalar.Zero;
+                var SecondInverse=SecondSlot>=0?this.Motions[SecondSlot].InverseMass:LogicalScalar.Zero;
+                var Offset=Normal*(Depth*SeparationRate/(FirstInverse+SecondInverse));
+                if(FirstSlot>=0){ this.Push(FirstSlot,-Offset*FirstInverse); }
+                if(SecondSlot>=0){ this.Push(SecondSlot,Offset*SecondInverse); }
+            }
+        }
+
+        /// <summary>
+        /// 位置は接触を解く前の速度で進めてあるので、支えられて止まっている物も毎ティック g·Δt² だけ動いている。そのままでは坂の上の箱が
+        /// 摩擦で止まっていても滑り続け、積んだ物が揺れる。支える力が変えた速度の分を位置と向きからも差し引き、解いた後の速度で進めたのと
+        /// 同じ場所へ戻す。速度が大きく変わる衝突では、めり込みの押し戻しと連続衝突判定が位置を決めるので何もしない。
+        /// </summary>
+        private void TakeBackSupportedMotion(int Slot,LogicalScalar DeltaSeconds){
+            ref var Motion=ref this.Motions[Slot];
+            var Body=Motion.Body;
+            var Linear=Motion.Linear-Body.Velocity.Linear;
+            var Angular=Motion.Angular-Body.Velocity.Angular;
+            // 関節のある物は、いつも解いた後の速度で進める。振り子のように向きが変わり続ける物が、外へずれない。
+            if(Slot>=this.JointedMotions&&(!IsGentle(Linear)||!IsGentle(Angular))){ return; }
+            this.Push(Slot,Linear*DeltaSeconds);
+            Body.Rotation=IntegrateRotation(Body.Rotation,Angular,DeltaSeconds);
+        }
+
+        private static bool IsGentle(Logical.Vector3 Change)=>Change.R<RestitutionVelocityThreshold&&Change.R>-RestitutionVelocityThreshold
+            &&Change.U<RestitutionVelocityThreshold&&Change.U>-RestitutionVelocityThreshold
+            &&Change.F<RestitutionVelocityThreshold&&Change.F>-RestitutionVelocityThreshold;
+
+        private void Push(int Slot,Logical.Vector3 Offset){
+            ref var Motion=ref this.Motions[Slot];
+            Motion.Pushed+=Offset;
+            Motion.Body.Position+=Offset;
         }
     }
 
@@ -2351,18 +2760,59 @@ public sealed partial class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld {
         return Result;
     }
 
-    private void UpdateSleep(Body Body,ulong Tick){
-        if(Body.RigidBody is not { AllowSleep:true }){ Body.SleepTicks=0; return; }
-        if(Body.Velocity.Linear.LengthSquared<=SleepLinearSquared&&Body.Velocity.Angular.LengthSquared<=SleepLinearSquared){
-            if(Body.SleepTicks>=60){ return; }
-            if(++Body.SleepTicks==60){
-                Body.IsSleeping=true;
-                Body.Velocity=PhysicsVelocity.Zero;
-                this.MutableEvents.Add(new PhysicsEvent(Tick,BuildPairId(Body.StableId,Body.StableId),PhysicsEventType.Sleep,Body.Entity,default,default,default));
+    private const int RestTicksToSleep=60;
+
+    private static void CountRest(Body Body){
+        if(Body.IsSleeping){ return; }
+        var Rested=Body.RigidBody is { AllowSleep:true }
+            &&Body.Velocity.Linear.LengthSquared<=SleepLinearSquared&&Body.Velocity.Angular.LengthSquared<=SleepAngularSquared;
+        if(!Rested){ Body.SleepTicks=0; }
+        else if(Body.SleepTicks<RestTicksToSleep){ Body.SleepTicks++; }
+    }
+
+    /// <summary>
+    /// 触れ合っている動的ボディは、全部が静まったときに一緒に眠る。1 つずつ眠らせると、眠った物だけ重力も力積も受けずに次のティックで隣に
+    /// 起こされ、支える力が途切れて積んだ物が揺れ、いつまでも静まらない。
+    /// </summary>
+    private void SleepRestedGroups(ulong Tick){
+        var Ready=false;
+        for(int Index=0;Index<this.Bodies.Count;Index++){
+            Body Body=this.Bodies.Values[Index];
+            Body.CanSleep=IsAwakeDynamic(Body)&&Body.SleepTicks>=RestTicksToSleep;
+            Ready|=Body.CanSleep;
+        }
+        if(!Ready){ return; }
+        for(var Changed=true;Changed;){
+            Changed=false;
+            foreach(var Contact in this.ContactCache.Values){
+                if(!Contact.Active||Contact.IsTrigger){ continue; }
+                var First=Contact.FirstResponse;
+                var Second=Contact.SecondResponse;
+                if(!IsAwakeDynamic(First)||!IsAwakeDynamic(Second)||First.CanSleep==Second.CanSleep){ continue; }
+                First.CanSleep=Second.CanSleep=false;
+                Changed=true;
             }
         }
-        else {
-            Body.SleepTicks=0;
+        for(var Changed=true;Changed;){
+            Changed=false;
+            foreach(var Joint in this.Joints.Values){
+                if(Joint.Broken||!IsAwakeDynamic(Joint.First)||!IsAwakeDynamic(Joint.Second)||Joint.First.CanSleep==Joint.Second.CanSleep){ continue; }
+                Joint.First.CanSleep=Joint.Second.CanSleep=false;
+                Changed=true;
+            }
+            foreach(var Contact in this.ContactCache.Values){
+                if(!Changed||!Contact.Active||Contact.IsTrigger){ continue; }
+                var First=Contact.FirstResponse;
+                var Second=Contact.SecondResponse;
+                if(IsAwakeDynamic(First)&&IsAwakeDynamic(Second)&&First.CanSleep!=Second.CanSleep){ First.CanSleep=Second.CanSleep=false; }
+            }
+        }
+        for(int Index=0;Index<this.Bodies.Count;Index++){
+            Body Body=this.Bodies.Values[Index];
+            if(!Body.CanSleep){ continue; }
+            Body.IsSleeping=true;
+            Body.Velocity=PhysicsVelocity.Zero;
+            this.MutableEvents.Add(new PhysicsEvent(Tick,BuildPairId(Body.StableId,Body.StableId),PhysicsEventType.Sleep,Body.Entity,default,default,default));
         }
     }
 

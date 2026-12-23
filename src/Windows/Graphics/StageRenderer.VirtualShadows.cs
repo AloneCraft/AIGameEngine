@@ -58,6 +58,7 @@ public sealed unsafe partial class StageRenderer {
                 continue;
             }
             var ObjectIndex=Object.Id;
+            this.UseShadowPipelineFor(ObjectIndex);
             var Mesh=this.ObjectMeshIndices[ObjectIndex];
             this.SetDrawConstants(ObjectIndex);
             if(Mesh!=BoundMesh){
@@ -70,6 +71,7 @@ public sealed unsafe partial class StageRenderer {
             }
             this.CommandList->DrawIndexedInstanced(this.IndexCounts[Mesh],1,0,0,0);
         }
+        this.UseShadowPipelineFor(-1);
         if(this.VirtualGeometryShadowCasters.Count>0){
             _=this.DrawSelectedVirtualGeometry(StagePipelines.Shadow,ShadowVirtualGeometryVerticesRootParameter,this.VirtualGeometryShadowCasters.Contains);
         }

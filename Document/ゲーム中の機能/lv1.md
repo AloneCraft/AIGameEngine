@@ -1,0 +1,84 @@
+# ゲーム中の機能（音・材質・動き・粒子・世界）
+
+`Games/機能別サンプル` の展示で使い方を確かめられる部品の一覧と、守る決まりです。部品はシーンの JSON に書いて使います。
+
+## 部品の一覧
+
+| 機能 | 使う部品・型 |
+|---|---|
+| 鳴り続ける音 | `AudioSource` |
+| 遠近の無い写し方（正投影） | `Camera（Orthographic）` |
+| 選んだ動きを流す | `AnimationPlayer` |
+| 道をたどる | `Spline、SplineFollower` |
+| 道に沿った形 | `SplineMesh` |
+| 鎖でつなぐ | `Joint（球）、JointSocket` |
+| 扉と戻るばね | `Joint（蝶番、範囲、ばね）` |
+| モーターで回す | `Joint（モーター）` |
+| ばねの台 | `Joint（直動）` |
+| 外れるつなぎ目 | `Joint（固定、外れる力）` |
+| 出し続ける粒子 | `ParticleEmitter` |
+| 立体の文字 | `WorldText` |
+| 場所ごとの写し方 | `PostProcessVolume（範囲）` |
+| 透ける物 | `SurfaceMaterial（Blend、TwoSided、Refraction）` |
+| 抜き | `SurfaceMaterial（Blend=Masked、MaskThreshold）` |
+| 表面の取り替え | `SurfaceMaterial` |
+| 流れる模様 | `SurfaceMaterial（Offset）` |
+| 貼り絵（デカール） | `SurfaceMaterial（Blend=Decal）` |
+| 画面に映るカメラ（描画先テクスチャ） | `SceneCapture、SurfaceMaterial（capture:名前）` |
+| 彫り込み（視差） | `SurfaceMaterial（HeightMap、HeightDepth）` |
+| 光が中へ回り込む表面 | `SurfaceMaterial（Scattering）` |
+| 透明な膜（クリアコート） | `SurfaceMaterial（ClearCoat）` |
+| 重ねる層 | `SurfaceMaterial（Layer…）` |
+| ピントの合う距離（被写界深度） | `PostProcessVolume（FocusDistanceMeters、ApertureFStop）` |
+| 動きのぶれ | `PostProcessVolume（MotionBlurAmount）` |
+| 広い光のにじみ | `PostProcessVolume（BloomSpread）` |
+| 絵の仕上げ | `PostProcessVolume（Vignette、ChromaticAberration、FilmGrain、Saturation、Contrast、Tint）` |
+| 光の筋（体積の霧） | `ExponentialHeightFog（Volumetric）` |
+| 動きで進む体（ルートモーション） | `AnimationPlayer（RootMotion）` |
+| 表情（モーフ） | `MorphWeight` |
+| 体格の違う体へ動きを移す（リターゲット） | `AnimationPlayer（RetargetFrom、RetargetJoints）` |
+| 目で追い、手を伸ばす（制御リグ） | `RigGoal、JointAttachment` |
+| 動きを選んで歩く（モーションマッチング） | `MotionMatching` |
+| 決めた時刻に動かす演出（シーケンサー） | `Sequence、SequenceTarget` |
+| 力が抜ける体（ラグドールと物理アニメ） | `Ragdoll` |
+| 揺れる髪 | `Hair` |
+| 状態で行動を選ぶ（状態木） | `StateTree` |
+| よけ合う群衆（群衆の回避） | `CrowdAvoidance` |
+| はねる火花（たくさんの粒子） | `GpuParticles（Collides）` |
+| 動いた跡（リボン） | `Trail` |
+| 花火（粒子から粒子へ） | `GpuParticles（Source、Handoff）` |
+| 炎と煙（流れの計算） | `GasVolume、GasEmitter、SoftCollider` |
+| 風になびく布 | `Cloth、SoftCollider` |
+| 壊れた所から土けむり（壊れた知らせ） | `DestructibleState（BreakSerial、LastBreakPosition）` |
+| 光を受ける煙 | `GpuParticles（Look=Smoke）` |
+| 渦に集まる 20 万個 | `GpuParticles（Attraction、Vortex）` |
+| 波が立つ水面と、浮く物 | `WaterSurface、SoftCollider` |
+| 壊れる様子の記録と再生 | `DestructionReplay` |
+| 規則で植える | `Scatter` |
+| 近づくと読み込む区画 | `StreamedScene、SceneStreaming` |
+| 層を切り替える | `DataLayer、StreamedScene` |
+| 地形に筆を入れる | `TerrainBrush、TerrainCollider、Scatter（OnTerrain）` |
+| 動く絵の板 | `Sprite` |
+| 画面の部品 | `UiPanel、UiElement、UiInput` |
+| 計算で作る音 | `SynthSource` |
+| 通信で動きを写す | `NetworkSession、Replicated` |
+| 文字で並べる面 | `TileMap、TileMapCollider` |
+| 場所の響き | `ReverbZone` |
+| 計算で作る形（箱、曲がった板、帯） | `ProceduralMesh`、`ProceduralShape` |
+
+## コードから部品の組を作るとき
+
+- `CreateDeferred` で作る組は、System に `Spawn(ref A,ref B)` を宣言します。
+- シーンの読み込みと違い、実行時の部品（`IRuntimeComponent<T>`。例 `SurfaceMaterialRuntime`、`SpotLightRuntime`）は自動で付きません。一緒に渡します。渡さないと、材質・文字・明かりが効きません。
+
+## 明かりの選び方
+
+- 画面の 16 画素の区画ごとに、使える明かりの数には上限があります。
+- シーンに置いた光を、光る材質から作った光より先に選びます。
+- 光る面と面の光は、面積を掛けた明るさで比べます。
+- 光る面の光が届く範囲は、0.005 lx まで弱まる距離に縮めます（下限 0.25 m、上限 `RangeMeters`）。小さな字や印が画面全体の枠を取らないためです。
+
+## 確かめた範囲
+
+- 合格の基準は Windows です。
+- Android とブラウザーは、組み立てが通ることだけを確かめています。上の部品の表示と動作は確かめていません。

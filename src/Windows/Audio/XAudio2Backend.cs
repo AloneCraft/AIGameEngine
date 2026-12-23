@@ -94,6 +94,51 @@ public readonly unsafe struct XAudio2Backend:IAudioBackend<XAudio2EngineHandle,X
         return new XAudio2VoiceHandle(Voice.VoicePointer,(nint)Buffer);
     }
 
+    /// <summary>途中から鳴らせ、高さを <paramref name="MaximumPitch"/> 倍まで変えられるボイスを作り、音を渡す。</summary>
+    public static XAudio2VoiceHandle CreateTrack(in XAudio2EngineHandle Engine,PcmClip Clip,bool Loop,int FromFrame,float MaximumPitch){
+        var BlockAlign=(ushort)(Clip.Channels*(16/8));
+        WAVEFORMATEX Format=new(){
+            wFormatTag=(ushort)WAVE_FORMAT_PCM,
+            nChannels=(ushort)Clip.Channels,
+            nSamplesPerSec=(uint)Clip.SampleRate,
+            wBitsPerSample=16,
+            nBlockAlign=BlockAlign,
+            nAvgBytesPerSec=(uint)Clip.SampleRate*BlockAlign,
+            cbSize=0,
+        };
+        IXAudio2SourceVoice*Voice;
+        AudioDiagnostics.EnsureSuccess(
+            ((IXAudio2*)Engine.EnginePointer)->CreateSourceVoice(&Voice,&Format,0,MaximumPitch,null,null,null),
+            "IXAudio2::CreateSourceVoice","creating a track voice");
+        var ByteCount=Clip.Samples.Length*sizeof(short);
+        var Buffer=NativeMemory.Alloc((nuint)ByteCount);
+        Clip.Samples.CopyTo(new Span<short>(Buffer,Clip.Samples.Length));
+        var Handle=new XAudio2VoiceHandle((nint)Voice,(nint)Buffer);
+        XAUDIO2_BUFFER XaBuffer=new(){
+            Flags=(uint)XAUDIO2_END_OF_STREAM,
+            AudioBytes=(uint)ByteCount,
+            pAudioData=(byte*)Buffer,
+            PlayBegin=(uint)FromFrame,
+            LoopCount=(uint)(Loop?XAUDIO2_LOOP_INFINITE:0),
+        };
+        try {
+            AudioDiagnostics.EnsureSuccess(
+                Voice->SubmitSourceBuffer(&XaBuffer,null),
+                "IXAudio2SourceVoice::SubmitSourceBuffer","submitting a track");
+        }
+        catch(AudioException){
+            DestroyVoice(Handle);
+            throw;
+        }
+        return Handle;
+    }
+
+    /// <summary>高さと速さの倍率を変える。</summary>
+    public static void SetPitch(in XAudio2VoiceHandle Voice,float Pitch)=>
+        AudioDiagnostics.EnsureSuccess(
+            ((IXAudio2SourceVoice*)Voice.VoicePointer)->SetFrequencyRatio(Pitch,(uint)XAUDIO2_COMMIT_NOW),
+            "IXAudio2SourceVoice::SetFrequencyRatio","setting voice pitch");
+
     public static void Start(in XAudio2VoiceHandle Voice)=>
         AudioDiagnostics.EnsureSuccess(
             ((IXAudio2SourceVoice*)Voice.VoicePointer)->Start(0,(uint)XAUDIO2_COMMIT_NOW),

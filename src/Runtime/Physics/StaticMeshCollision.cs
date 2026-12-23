@@ -8,7 +8,7 @@ using CSharpGameEngine.Runtime.Windows;
 using EcsWorld=CSharpGameEngine.Entities.World;
 namespace CSharpGameEngine.Runtime.Physics;
 /// <summary>
-/// <see cref="StaticMesh"/> ノードの三角形メッシュを使って衝突させる（ADR-0067）。<see cref="CollisionMeshPath"/> を指定すると、衝突用に書き出した別のメッシュを使う。
+/// <see cref="StaticMesh"/> または <see cref="PrimitiveMesh"/> ノードの三角形メッシュを使って衝突させる（ADR-0067）。<see cref="CollisionMeshPath"/> を指定すると、衝突用に書き出した別のメッシュを使う。
 /// 三角形はアセットとワールド配置ごとに一度調理し、ノードのワールド変換全体（スケールを含む）を反映して、静的三角形メッシュのボディとして登録する。同じ Entity に
 /// <see cref="Collider"/> を併用しないこと。
 /// </summary>
@@ -24,7 +24,11 @@ public struct StaticMeshCollider() {
 [ExecuteInEditor(Realtime=true)]
 [RunsAfter(typeof(PhysicsBodySync))]
 internal struct StaticMeshColliderSync:ISystem {
-    public void Update(Entity Entity,ref Transform Transform,ref StaticMesh Mesh,ref StaticMeshCollider MeshCollider,IPhysicsHost Host,ref State State){
+    public void Update(Entity Entity,ref Transform Transform,ref StaticMesh Mesh,ref StaticMeshCollider MeshCollider,IPhysicsHost Host,ref State State)=>
+        Sync(Entity,Transform,Mesh.AssetPath,MeshCollider,Host,ref State);
+    public void Update(Entity Entity,ref Transform Transform,ref PrimitiveMesh Mesh,ref StaticMeshCollider MeshCollider,IPhysicsHost Host,ref State State)=>
+        Sync(Entity,Transform,StaticMeshCollisionCooker.PrimitivePath(Mesh.Type),MeshCollider,Host,ref State);
+    private static void Sync(Entity Entity,in Transform Transform,string MeshPath,in StaticMeshCollider MeshCollider,IPhysicsHost Host,ref State State){
         if(!Host.Physics.TryGetSimulatedDomain(Transform.Frame,out var Domain)){
             Host.Physics.Active.ReportSyncFailure(Entity,PhysicsFaultType.ReferenceFrameMismatch);
             return;
@@ -33,7 +37,7 @@ internal struct StaticMeshColliderSync:ISystem {
             Domain.ReportSyncFailure(Entity,PhysicsFaultType.InvalidShape);
             return;
         }
-        var CollisionPath=string.IsNullOrEmpty(MeshCollider.CollisionMeshPath)?Mesh.AssetPath:MeshCollider.CollisionMeshPath;
+        var CollisionPath=string.IsNullOrEmpty(MeshCollider.CollisionMeshPath)?MeshPath:MeshCollider.CollisionMeshPath;
         PhysicsFaultType? Failure=Domain.StaticMeshPlacements.Resolve(Entity,State.World,Domain.Frame,CollisionPath,
             Domain.StaticMeshes,Domain.MutableWorld.Shapes,out string Id);
         if(Failure is { } Fault){
@@ -99,8 +103,12 @@ internal sealed class StaticMeshColliderPlacements {
     private static Entity? ReadParent(Entity Entity,EcsWorld EcsWorld)=>
         EcsWorld.TryGetComponent(Entity,out Parent Parent)?Parent.Value:null;
 }
-/// <summary>StaticMesh の三角形を取り込み、ワールド配置済み三角形メッシュの形状アセットに調理する。</summary>
+/// <summary>StaticMesh と PrimitiveMesh の三角形を取り込み、ワールド配置済み三角形メッシュの形状アセットに調理する。</summary>
 internal sealed class StaticMeshCollisionCooker {
+    private const string PrimitivePrefix="primitive:";
+    private static readonly Dictionary<PrimitiveType,string>PrimitivePaths=Enum.GetValues<PrimitiveType>().ToDictionary(Type=>Type,Type=>PrimitivePrefix+Type);
+    /// <summary>ファイルを持たない基本形状を、アセットのパスと同じ引数で表す名前。</summary>
+    internal static string PrimitivePath(PrimitiveType Type)=>PrimitivePaths.GetValueOrDefault(Type,PrimitivePrefix);
     private readonly Dictionary<string,(Vector3[]Positions,int[]Indices)>Imported=new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string,string>ShapeIdByPlacement=[];
     private readonly Dictionary<(string AssetPath,LogicalAffineTransform World),string>ShapeIdByTransform=[];
@@ -121,7 +129,8 @@ internal sealed class StaticMeshCollisionCooker {
         return true;
     }
     private bool TryEnsureByPlacement(PhysicsShapeCatalog Shapes,string AssetPath,in LogicalAffineTransform World,out string Id,out string Error){
-        var FullPath=CSharpGameEngine.Entities.ContentRoot.Resolve(AssetPath);
+        var FullPath=AssetPath;
+        if(!AssetPath.StartsWith(PrimitivePrefix,StringComparison.Ordinal)){ FullPath=CSharpGameEngine.Entities.ContentRoot.Resolve(AssetPath); }
         var Placement=FullPath+"|"+World;
         Error=string.Empty;
         if(this.ShapeIdByPlacement.TryGetValue(Placement,out Id!)){
@@ -152,7 +161,7 @@ internal sealed class StaticMeshCollisionCooker {
             Error=$"StaticMesh '{AssetPath}' has no non-degenerate triangle.";
             return false;
         }
-        Id="static-mesh:"+Path.GetFileName(FullPath)+":"+Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(Placement)),0,8);
+        Id="static-mesh:"+Path.GetFileName(FullPath).Replace(':','-')+":"+Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(Placement)),0,8);
         if(!Shapes.TryGet(Id,out _)){
             Shapes.Add(PhysicsShapeAsset.CreateStaticTriangleMesh(Id,Vertices,Kept));
         }
@@ -167,6 +176,17 @@ internal sealed class StaticMeshCollisionCooker {
         }
         Positions=[];
         Indices=[];
+        if(FullPath.StartsWith(PrimitivePrefix,StringComparison.Ordinal)){
+            if(!Enum.TryParse(FullPath.AsSpan(PrimitivePrefix.Length),out PrimitiveType Type)){
+                Error=$"'{FullPath}' is not a known primitive.";
+                return false;
+            }
+            var Mesh=PrimitiveRoster.CreateProceduralMesh(Type);
+            Positions=[..Mesh.Positions];
+            Indices=[..Mesh.Indices.Select(Index=>(int)Index)];
+            this.Imported[FullPath]=(Positions,Indices);
+            return true;
+        }
         try {
             var Root=ContentRoot.Directory;var SourceUri=Path.GetRelativePath(Root,FullPath).Replace('\\','/');
 #if CGE_PLATFORM_ANDROID || CGE_PLATFORM_BROWSER

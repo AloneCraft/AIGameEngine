@@ -16,7 +16,8 @@ internal static class Program{
             Builder.App(()=>new App());
         }else{
             var Options=AIGameEngine.Authoring.WorkspaceOptions.Parse(Args);
-            Builder.App(()=>new App(Options));
+            var Controlled=Args.Contains("--control",StringComparer.Ordinal);
+            Builder.App(()=>new App(Options,Controlled));
         }
         Builder.UseX11().UseMacOS().UseWin32().Build().Run();
     }

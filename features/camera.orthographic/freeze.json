@@ -1,0 +1,53 @@
+{
+  "mode": "existing",
+  "files": {
+    "features/camera.orthographic/feature.json": "f22eaadec597df46ce4ae73872bfbfe2819785cd9f8bddb9a011b203c270251e",
+    "features/camera.orthographic/perspective.png": "c5d53db7a20b02e627f54a80714b02c0db6041bc1850758ba13550a0620d55e8",
+    "tests/CameraProbe/Probe.cs": "18a42e5766cc02aed14325533b95b8d1cecbe26edfcc721981e80ffd54611c59",
+    "tests/CameraProbe/Scenes/Lvl_CameraProbe.json": "cb73c16e0daf863c6391a4a57309dcaca202960e45e36b5720513bff25fbb229",
+    "tests/CameraProbe/Scenes/ProbeGameMode.json": "546c888d8106df0b18e58e339651631568ba0c654ae38bfb78063dcef67b395c",
+    "tests/ECSのテスト/OrthographicCameraSpec.cs": "fef134298ce2f6fa093dd5583ad32bc9baae871619ff8bf66fb6c13d06a1e49b",
+    "tests/EngineProbe/BrowserCapture.cs": "c1a2fc0a68dd3869e95d110f61cdcdf58ba16cdeb85f8a1244477a940ceb8d01",
+    "tests/EngineProbe/CameraProbe.cs": "9cadfb1c6a6a970e67ea36a13796214dcf518ace2abb56df503ff82d432061b2",
+    "tests/EngineProbe/PngImage.cs": "172ec781073be6173f9b697e87f1b73cda5dbf23fa463a14b9d9e49ca861eaec"
+  },
+  "history": [
+    {
+      "utc": "2026-12-23T03:41:30Z",
+      "mode": "new",
+      "reason": "最初の固定",
+      "changedFiles": [
+        "features/camera.orthographic/feature.json",
+        "features/camera.orthographic/perspective.png",
+        "tests/CameraProbe/Probe.cs",
+        "tests/CameraProbe/Scenes/Lvl_CameraProbe.json",
+        "tests/CameraProbe/Scenes/ProbeGameMode.json",
+        "tests/ECSのテスト/OrthographicCameraSpec.cs",
+        "tests/EngineProbe/BrowserCapture.cs",
+        "tests/EngineProbe/CameraProbe.cs",
+        "tests/EngineProbe/PngImage.cs"
+      ]
+    },
+    {
+      "utc": "2026-12-23T04:53:17Z",
+      "mode": "existing",
+      "reason": "実装後の見直し。色の見分けを差で判定し、Web の遅れの警告を失敗と数えないようにした。物が触れる所の遮蔽と間接光を、狭い画角の透視と比べる検査と、公開の行列の一致を調べる検査を加え、見る実装ファイルを増やした。前からある期待値は緩めていない。",
+      "changedFiles": [
+        "features/camera.orthographic/feature.json",
+        "tests/CameraProbe/Probe.cs",
+        "tests/CameraProbe/Scenes/Lvl_CameraProbe.json",
+        "tests/ECSのテスト/OrthographicCameraSpec.cs",
+        "tests/EngineProbe/BrowserCapture.cs",
+        "tests/EngineProbe/CameraProbe.cs"
+      ]
+    },
+    {
+      "utc": "2026-12-23T07:13:08Z",
+      "mode": "existing",
+      "reason": "凹凸なしの値 128 を傾きなしと読むように直したため、透視の見本絵を撮り直した。変わったのは日陰の面の数段の明るさだけ。利用者の承認あり。",
+      "changedFiles": [
+        "features/camera.orthographic/perspective.png"
+      ]
+    }
+  ]
+}

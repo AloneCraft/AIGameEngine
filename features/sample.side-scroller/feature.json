@@ -1,0 +1,320 @@
+{
+  "feature": "sample.side-scroller",
+  "purpose": "森を走って跳び、落ちた手紙を集めて家へ届けるオリジナルの横スクロール 1 面を、粗く描く 3D で遊べるようにする。Web で配れるところまで通す",
+  "outOfScope": [
+    "原作の絵、音、名前、地図",
+    "敵",
+    "2 面以降",
+    "地図画面と保存",
+    "2 人プレイ"
+  ],
+  "invariants": [
+    "同じ操作を再生すると、同じ結果になる",
+    "平らに並んだ地面の継ぎ目で引っかからない",
+    "穴に落ちたら、必ず再開できる",
+    "動きを固定ティックの数と論理座標で決める"
+  ],
+  "oracle": [
+    "記録した操作での到達",
+    "跳ぶ高さは、速さ 9 m/s と重力 9.80665×2 を毎秒 60 回で積み上げた手計算（長押し約 1.99 m、短押し約 0.62 m）",
+    "1 m を 16 点とし、画面には横 20 m、縦 11.25 m が入る",
+    "手紙の数と穴の場所は、場面の名前から数える"
+  ],
+  "needsAuthor": [],
+  "documents": [
+    "Document/AIによるゲーム開発/目標のゲーム/lv2.md"
+  ],
+  "sources": [
+    "Games/横スクロール見本",
+    "src/Runtime",
+    "src/Engine",
+    "src/Numerics",
+    "src/Windows",
+    "build",
+    "assets/Shaders"
+  ],
+  "frozen": [
+    "Games/横スクロール見本/検査",
+    "tests/EngineProbe/SideScrollerProbe.cs"
+  ],
+  "checks": [
+    {
+      "id": "build-check",
+      "stage": 1,
+      "purpose": "検査のビルドが通る",
+      "run": [
+        "dotnet",
+        "build",
+        "Games/横スクロール見本/検査/検査.csproj",
+        "--nologo",
+        "-m:8"
+      ]
+    },
+    {
+      "id": "build-game",
+      "stage": 1,
+      "purpose": "ゲームのビルドが通る",
+      "run": [
+        "dotnet",
+        "build",
+        "Games/横スクロール見本/横スクロール見本.csproj",
+        "--nologo",
+        "-m:8"
+      ]
+    },
+    {
+      "id": "build-probe",
+      "stage": 1,
+      "purpose": "検査役のビルドが通る",
+      "run": [
+        "dotnet",
+        "build",
+        "tests/EngineProbe/EngineProbe.csproj",
+        "--nologo",
+        "-m:8"
+      ]
+    },
+    {
+      "id": "build-web",
+      "stage": 1,
+      "purpose": "Web 版を書き出せる",
+      "run": [
+        "dotnet",
+        "publish",
+        "Games/横スクロール見本/横スクロール見本.csproj",
+        "-p:Platform=Browser",
+        "-o",
+        "Games/横スクロール見本/bin/web",
+        "--nologo",
+        "-m:8"
+      ],
+      "timeoutSeconds": 900
+    },
+    {
+      "id": "view",
+      "stage": 2,
+      "purpose": "320×180、縦 11.25 m のカメラ",
+      "needs": [
+        "build-check"
+      ],
+      "run": [
+        "dotnet",
+        "Games/横スクロール見本/検査/bin/Debug/net10.0/検査.dll",
+        "view",
+        "{measure}"
+      ],
+      "timeoutSeconds": 300,
+      "expect": [
+        {
+          "measure": "pixelWidth",
+          "op": "eq",
+          "value": 320
+        },
+        {
+          "measure": "pixelHeight",
+          "op": "eq",
+          "value": 180
+        },
+        {
+          "measure": "viewHeightMetres",
+          "op": "eq",
+          "value": 11.25
+        }
+      ],
+      "startsFailing": false
+    },
+    {
+      "id": "jump",
+      "stage": 2,
+      "purpose": "短く押すと低く、長く押すと高く跳ぶ。高さが手計算と一致する",
+      "needs": [
+        "build-game",
+        "build-check"
+      ],
+      "run": [
+        "dotnet",
+        "Games/横スクロール見本/検査/bin/Debug/net10.0/検査.dll",
+        "jump",
+        "{measure}"
+      ],
+      "timeoutSeconds": 300,
+      "expect": [
+        {
+          "measure": "shortJumpErrorMetres",
+          "op": "le",
+          "value": 0.01
+        },
+        {
+          "measure": "longJumpErrorMetres",
+          "op": "le",
+          "value": 0.01
+        },
+        {
+          "measure": "heightRatio",
+          "op": "ge",
+          "value": 1.5
+        }
+      ],
+      "startsFailing": true
+    },
+    {
+      "id": "seams",
+      "stage": 3,
+      "purpose": "地面の継ぎ目を、走る速さを変えて通っても止まらない",
+      "needs": [
+        "build-game",
+        "build-check"
+      ],
+      "run": [
+        "dotnet",
+        "Games/横スクロール見本/検査/bin/Debug/net10.0/検査.dll",
+        "seams",
+        "{measure}"
+      ],
+      "timeoutSeconds": 900,
+      "expect": [
+        {
+          "measure": "crossings",
+          "op": "ge",
+          "value": 1000
+        },
+        {
+          "measure": "stops",
+          "op": "eq",
+          "value": 0
+        }
+      ],
+      "startsFailing": true
+    },
+    {
+      "id": "clear",
+      "stage": 4,
+      "purpose": "記録した操作で手紙を全部届け、2 回の結果が一致する",
+      "needs": [
+        "build-game",
+        "build-check"
+      ],
+      "run": [
+        "dotnet",
+        "Games/横スクロール見本/検査/bin/Debug/net10.0/検査.dll",
+        "clear",
+        "{measure}"
+      ],
+      "timeoutSeconds": 600,
+      "expect": [
+        {
+          "measure": "cleared",
+          "op": "eq",
+          "value": true
+        },
+        {
+          "measure": "lettersMissing",
+          "op": "eq",
+          "value": 0
+        },
+        {
+          "measure": "letterCount",
+          "op": "ge",
+          "value": 5
+        },
+        {
+          "measure": "firstDifferentTick",
+          "op": "eq",
+          "value": 0
+        },
+        {
+          "measure": "clearSeconds",
+          "op": "ge",
+          "value": 30
+        }
+      ],
+      "startsFailing": true
+    },
+    {
+      "id": "early",
+      "stage": 4,
+      "purpose": "手紙が足りないまま家へ着いても、終わらない",
+      "needs": [
+        "build-game",
+        "build-check"
+      ],
+      "run": [
+        "dotnet",
+        "Games/横スクロール見本/検査/bin/Debug/net10.0/検査.dll",
+        "early",
+        "{measure}"
+      ],
+      "timeoutSeconds": 300,
+      "expect": [
+        {
+          "measure": "reachedHome",
+          "op": "eq",
+          "value": true
+        },
+        {
+          "measure": "clearedWithoutLetters",
+          "op": "eq",
+          "value": false
+        }
+      ],
+      "startsFailing": true
+    },
+    {
+      "id": "respawn",
+      "stage": 4,
+      "purpose": "すべての穴から再開できる",
+      "needs": [
+        "build-game",
+        "build-check"
+      ],
+      "run": [
+        "dotnet",
+        "Games/横スクロール見本/検査/bin/Debug/net10.0/検査.dll",
+        "respawn",
+        "{measure}"
+      ],
+      "timeoutSeconds": 300,
+      "expect": [
+        {
+          "measure": "places",
+          "op": "ge",
+          "value": 3
+        },
+        {
+          "measure": "stuck",
+          "op": "eq",
+          "value": 0
+        }
+      ],
+      "startsFailing": true
+    },
+    {
+      "id": "web-image",
+      "stage": 5,
+      "purpose": "Web 版がブラウザーで動き、整数倍で映る",
+      "needs": [
+        "build-probe",
+        "build-web"
+      ],
+      "run": [
+        "dotnet",
+        "tests/EngineProbe/bin/Debug/net10.0/EngineProbe.dll",
+        "sample.side-scroller-web",
+        "{measure}"
+      ],
+      "timeoutSeconds": 300,
+      "expect": [
+        {
+          "measure": "unevenBlocks",
+          "value": 0
+        },
+        {
+          "measure": "distinctColors",
+          "op": "ge",
+          "value": 8
+        }
+      ],
+      "startsFailing": false
+    }
+  ]
+}

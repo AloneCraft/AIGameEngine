@@ -105,7 +105,7 @@ internal struct VirtualObjectSelect:ISystem {
         }
         var Height=Host.Renderer?.SurfaceHeight??0;
         var Camera=Host.RenderCamera;
-        if(Height<=0||!(Camera.FovYRadians>0f&&Camera.FovYRadians<MathF.PI)||!(Camera.NearZ>0f)){
+        if(!Camera.TryGetScreenSizeMetric(Height,out var Metric)){
             Runtime.Failure=VirtualObjectFailure.NoCamera;
             return;
         }
@@ -114,7 +114,6 @@ internal struct VirtualObjectSelect:ISystem {
             return;
         }
         var Scale=MathF.Max(new Vector3(Matrix.M11,Matrix.M12,Matrix.M13).Length(),MathF.Max(new Vector3(Matrix.M21,Matrix.M22,Matrix.M23).Length(),new Vector3(Matrix.M31,Matrix.M32,Matrix.M33).Length()));
-        var Metric=ScreenSizeMetric.Perspective(Camera.FovYRadians,Height,Camera.NearZ);
         Runtime.Pixels=Metric.SphereProjectedPixels(Matrix.Translation,Settings.RadiusMeters*Scale);
         Runtime.Failure=VirtualObjectFailure.None;
         var Level=VirtualObjectSelector.Step(Enter,Settings.Hysteresis,Runtime.Pixels,Runtime.Level,Runtime.Started,Ready,out Runtime.Desired);
