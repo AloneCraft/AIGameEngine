@@ -59,7 +59,7 @@ dotnet run --project Studio.Desktop/Studio.Desktop.csproj -- --serve-studio <www
 
 エンジンに付いているデモは、上段のゲーム名を押して「エンジンのデモ」から開き、「実行」を押すと Windows で動きます。今あるのは、同じ形をまとめて描く機能と文字の入力のデモ（`tests/InstancingProbe`）です。箱と人形はゲームのコードが作るので、編集中の 3D 画面には床だけが出ます。`Probe` の `Crowd` に 65535 までの数を入れて実行すると、その数の小さな箱が波のように動きます。デモは写しを作らずに元の場所を開くため、保存した変更はエンジンの試験にも反映されます。`tests` の下のゲームのプロジェクトに `{ "template": "Demo", "title": "一覧に出す名前" }` と書いた `game.json` を置くと、一覧に増えます。フォルダーと `.csproj` は同じ名前にし、最初に開くレベルは `Scenes/Lvl_` で始まる名前にします。
 
-デスクトップ版で上段のゲーム名を押し、「ZIP を開く」に信頼できるプロジェクト ZIP のパスを指定すると、設定中のゲームフォルダーに展開します。ZIP 内の `.csproj` の名前でゲームが追加されます。同名のゲームがある場合は別のゲームフォルダーを指定して Studio を起動してください。素材ライブラリを設定済みの場合は同じテンプレートの素材を再接続します。必要に応じてメニューの「SDK を更新」を押し、実行先を選んでビルドします。
+デスクトップ版で上段のゲーム名を押し、「ZIP を開く」に信頼できるプロジェクト ZIP のパスを指定すると、設定中のゲームフォルダーに展開します。ZIP 内の `.csproj` の名前でゲームが追加されます。同名のゲームがある場合は別のゲームフォルダーを指定して Studio を起動してください。素材ライブラリを設定済みの場合は同じテンプレートの素材を再接続します。必要に応じて「ツール」メニューの「SDK を更新」を押し、実行先を選んでビルドします。
 
 同じ相対パスにプロジェクトとテンプレートの両方のモデルがある場合は、プロジェクトのモデルを優先します。プロジェクト側に `.meta` がなければテンプレート側のメタデータを使い、シーンで使うアセット ID を引き継ぎます。
 
@@ -74,7 +74,7 @@ ThirdPerson、FirstPerson、TopDown、Vehicle からテンプレートを選び�
 
 作成したゲーム自体をデバッグするときは、Visual Studio でゲーム名の `.slnx` を開くか、VS Code でゲームのフォルダーを開きます。VS Code のゲーム用構成は C# Dev Kit を使います。ゲーム名を選んで `F5` を押すと、そのゲームが起動対象になります。
 
-シーン階層で選択した行は短いアニメーションの後も輪郭が残ります。操作受付、選択、保存成功、失敗に別々の音を使います。メニューの「動き」と「操作音」で個別に切り替えられます。Linux の効果音は `paplay` または `aplay` を使用します。
+シーン階層で選択した行は短いアニメーションの後も輪郭が残ります。操作受付、選択、保存成功、失敗に別々の音を使います。「表示」メニューの「動き」と「操作音」で個別に切り替えられます。Linux の効果音は `paplay` または `aplay` を使用します。
 
 右下の「詳細」では、選択したオブジェクトの下に `Transform` などのコンポーネントが並びます。値の名前、順序、種類、既定値はゲームの C# から作ります。まだビルドしていないゲームでは、シーンに書かれた値だけが出ます。既定値と違う値は名前が明るくなり、横のボタンで既定値に戻せます。数値は計算式でも入力でき、左右へのドラッグでも変えられます。保存する値は丸めず、固定小数点の精度を保ちます。「保存」か `Ctrl+S` でシーンに反映します。
 
@@ -144,6 +144,8 @@ Android の署名済み APK は通常ビルドでは `bin/Android/Debug`、AOT �
 
 剛体物理は `<CgePhysicsSubsteps>4</CgePhysicsSubsteps>` を指定すると、各固定ティックを4分割して解きます。指定できる値は 1、2、4、8、16、32、64 で、既定は 1 です。ECS の更新周期と物理イベントのティック番号は固定ティックのままです。分割数を変更した場合も、対応する設定で物理キャッシュを作り直します。
 
+ゲームの計算に使うスレッドの数は、`<CgeWorkerThreads>Auto</CgeWorkerThreads>` で決めます。`Auto`（既定）は物理コアと同じ数を上限にし、処理ごとに何本に分けるかを自動で選びます。`1` にすると 1 本だけで動きます。1～1024 の数も指定できます。どの値でも計算の結果は同じです。環境変数 `CGE_WORKER_THREADS` があれば、起動時にそちらを使います。システムが 1 本で動く理由は、診断 SYSGEN046（情報）に出ます。
+
 参照座標枠を登録したあと、`Host.Physics.ConfigureFrameSubsteps(frame, 4)` でその枠を追加の物理領域として進められます。別の枠は異なる分割数を選べます。剛体へのコマンドは `Host.Physics.Commands(frame)` から送り、結果は `Host.GetPhysicsWorld(frame)` で読み取ります。各領域は同じ ECS ティックの終端で書き戻され、衝突は領域内で解決します。物理キャッシュは選択中の領域を記録し、その座標枠と分割数を照合します。
 
 固定された剛体座標枠の間で同じティックの状態を比較するときは、読み取った `PhysicsBodyState` を `TryExpressInFrame` で変換します。位置、姿勢、線速度・角速度、繰り越し中の力積を固定小数点のまま変換します。`Host.TryTransferRigidBody(entity, destination, out error)` は、ティックの合間に動的またはキネマティック剛体を同期済みの別領域へ移します。現在状態とリセット時の初期状態を変換し、ECS の座標枠も更新します。親子関係、接触中の拘束、予約済みコマンド、物理キャッシュ再生がある場合は、先にそれらの状態を解消する必要があります。重力を受ける剛体は両領域の上方向が一致する必要があります。
@@ -154,7 +156,7 @@ Android とブラウザーのゲーム描画にも、TopDown の素材に保存�
 
 両ターゲットはシーンの指向性ライトとスカイライトを使います。ライトの向きはシーン座標で解決するため、カメラを回してもステージ上で光が当たる向きは変わりません。
 
-既存の生成済みゲームで TopDown のタップ・クリック移動を利用する場合は、更新済み SDK をパッケージ化し、Studio で対象ゲームを開いて、メニューの「SDK を更新」を押します。旧テンプレートから作った Windows 用プロジェクトには Android とブラウザーの構成も追加します。バージョンは `build/CSharpGameEngine.Version.props` の `AigeSdkVersion` で確認できます。
+既存の生成済みゲームで TopDown のタップ・クリック移動を利用する場合は、更新済み SDK をパッケージ化し、Studio で対象ゲームを開いて、「ツール」メニューの「SDK を更新」を押します。旧テンプレートから作った Windows 用プロジェクトには Android とブラウザーの構成も追加します。バージョンは `build/CSharpGameEngine.Version.props` の `AigeSdkVersion` で確認できます。
 
 素材の参照元は `--assets <フォルダー>` または環境変数 `AIGE_TEMPLATE_ASSETS` で指定します。初期候補は、このリポジトリの隣にある `CSharpGameEngine\Templates` です。各テンプレートの `Assets` にある素材は元の場所から読み込み、モデル・シェーダー等のビルド出力は生成したゲーム側に置きます。別の PC では「素材」で参照先を選び直してください。出典は各テンプレートの `THIRD_PARTY_NOTICES.md` に記載しています。
 
@@ -213,6 +215,7 @@ codex mcp add aigameengine -- dotnet (Resolve-Path .\Mcp\bin\Debug\net10.0\Mcp.d
 | シーンの全体像と編集可能ファイルの版をまとめて取得する | `game_context` |
 | 複数の変更をまとめて確認し、版を照合して保存する | `review_game_changes`、`apply_game_changes` |
 | 入力シナリオを再生し、期待値と実測値を比較する | `play_game_scenario` |
+| 時間のかかる処理と、1 本でしか動かない理由を測る | `profile_game` |
 | シーンを必要なノードだけ読み、コンポーネントの値を変える | `scene_outline`、`inspect_node`、`set_component_member` |
 | C# またはシーン JSON を編集する | `read_document`、`save_document` |
 | .NET SDK でコンパイルする | `build_game` |
@@ -255,12 +258,13 @@ dotnet run --project tests/StudioDesktopProbe -- --asset-references
 dotnet run --project tests/StudioDesktopProbe -- --component-forms
 dotnet run --project tests/StudioDesktopProbe -- --studio-ui
 dotnet run --project tests/StudioDesktopProbe -- --studio-demo
+dotnet run --project tests/StudioDesktopProbe -- --studio-window
 dotnet build tests/InstancingProbe/InstancingProbe.csproj
 python -B tests/instancing_smoke.py
 python -B tests/mcp_smoke.py --assets G:\GitHub\CSharpGameEngine\Templates
 python -B tests/mcp_smoke.py --assets G:\GitHub\CSharpGameEngine\Templates --build --play
 ```
 
-`AuthoringTests` は元ファイルの監視を、Blender と同じ一時ファイルからの置き換え保存で確かめます。`--asset-reimport` は Blender を使わずに glTF を書き換え、Studio を閉じていた間の保存と、開いている間の保存が自動で取り込まれることを画面から確かめます。`--asset-references` は配置済みのメッシュの名前を元ファイルで変え、確認待ちの表示、提案どおりの置き換え、「変更しない」の扱いを確かめます。`--component-forms` は割り当て表とパーティクルの欄で値を変え、変えた項目だけが保存されることと、範囲外の値を保存しないことを確かめます。プレビューの点が共通の計算と同じ時刻・並び順で描かれることも確かめます。`--studio-ui` は、キーボードだけでの選択・編集・名前の変更・保存、文字の大きさ、C# の型から作る詳細の欄、ビルドに失敗したときの表示を確かめます。`--studio-ui-games=<フォルダー>` にビルド済みのゲームが 1 つ入ったフォルダーを渡すと、全部の物の詳細を開いて確かめます。`--studio-demo` は、本物の窓を出し、エンジンのデモを一覧から開いて実行し、箱と人形が描かれることを確かめます。`instancing_smoke.py` は同じデモを窓なしで動かし、まとめて描いた絵が、裏返した物も含めて 1 つずつ描いた絵と一致することを確かめます。`AuthoringTests` の `ParticleSimulation` は、共通にした計算が以前のゲーム側の式とビット単位で一致することを確かめます。
+`AuthoringTests` は元ファイルの監視を、Blender と同じ一時ファイルからの置き換え保存で確かめます。`--asset-reimport` は Blender を使わずに glTF を書き換え、Studio を閉じていた間の保存と、開いている間の保存が自動で取り込まれることを画面から確かめます。`--asset-references` は配置済みのメッシュの名前を元ファイルで変え、確認待ちの表示、提案どおりの置き換え、「変更しない」の扱いを確かめます。`--component-forms` は割り当て表とパーティクルの欄で値を変え、変えた項目だけが保存されることと、範囲外の値を保存しないことを確かめます。プレビューの点が共通の計算と同じ時刻・並び順で描かれることも確かめます。`--studio-ui` は、キーボードだけでの選択・編集・名前の変更・保存、文字の大きさ、C# の型から作る詳細の欄、ビルドに失敗したときの表示を確かめます。`--studio-ui-games=<フォルダー>` にビルド済みのゲームが 1 つ入ったフォルダーを渡すと、全部の物の詳細を開いて確かめます。`--studio-demo` は、本物の窓を出し、エンジンのデモを一覧から開いて実行し、箱と人形が描かれることを確かめます。`--studio-window` は、窓の上段で、つかむ場所、最大化、最小化、閉じるが動くことを確かめます。`instancing_smoke.py` は同じデモを窓なしで動かし、まとめて描いた絵が、裏返した物も含めて 1 つずつ描いた絵と一致することを確かめます。`AuthoringTests` の `ParticleSimulation` は、共通にした計算が以前のゲーム側の式とビット単位で一致することを確かめます。
 
 MCP 試験は独立した保存先でサーバーを起動します。4種それぞれで新規作成、ファイル編集、古いリビジョンでの保存拒否、シーンのメンバー変更を確認します。`--build --play` を指定すると各ゲームをコンパイルし、実行レポートのフレーム数と PNG を検査します。

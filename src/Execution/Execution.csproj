@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    ゲームの計算に使うスレッドを 1 か所で管理する。src/Entities はゲームごとのコンパイルに入るため、そこに置くと
+    1 つのプロセスに持ち主が複数できる。この DLL に置けば、どの World も同じスレッドを使う。
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AllowUnsafeBlocks>false</AllowUnsafeBlocks>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="ECSのテスト" />
+    <InternalsVisibleTo Include="ECSの測定" />
+  </ItemGroup>
+</Project>

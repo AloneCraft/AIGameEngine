@@ -60,6 +60,18 @@
     <Error Condition="$(CgeSimulationTickRate) &gt; 2147483647"
            Text="CgeSimulationTickRate exceeds the supported integer range." />
   </Target>
+  <!-- How many threads the game's calculations use. It never changes their result. CSharpGameEngine.Execution.WorkerThreads reads it at
+       startup from runtimeconfig.json; the environment variable CGE_WORKER_THREADS overrides it. -->
+  <PropertyGroup Condition="'$(CgeGameProject)' == 'true'">
+    <CgeWorkerThreads Condition="'$(CgeWorkerThreads)' == ''">Auto</CgeWorkerThreads>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(CgeGameProject)' == 'true'">
+    <RuntimeHostConfigurationOption Include="CSharpGameEngine.WorkerThreads" Value="$(CgeWorkerThreads)" />
+  </ItemGroup>
+  <Target Name="CgeValidateWorkerThreads" BeforeTargets="PrepareForBuild" Condition="'$(CgeGameProject)' == 'true'">
+    <Error Condition="!$([System.Text.RegularExpressions.Regex]::IsMatch('$(CgeWorkerThreads)', '^([Aa][Uu][Tt][Oo]|[1-9][0-9]{0,2}|10[01][0-9]|102[0-4])$'))"
+           Text="CgeWorkerThreads must be Auto or a number from 1 to 1024." />
+  </Target>
   <Target Name="CgeValidatePhysicsSubsteps" BeforeTargets="PrepareForBuild;CgeGenerateSimulationProfile"
           Condition="'$(CgeGameProject)' == 'true' and '$(CgePhysicsSubsteps)' != ''">
     <Error Condition="!$([System.Text.RegularExpressions.Regex]::IsMatch('$(CgePhysicsSubsteps)', '^(1|2|4|8|16|32|64)$'))"

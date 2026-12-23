@@ -54,7 +54,7 @@ public sealed class GameSystemGenerator:IIncrementalGenerator {
     public void Initialize(IncrementalGeneratorInitializationContext Context){
         var Candidates=Context.SyntaxProvider.CreateSyntaxProvider(
                                                                   static(Node,_)=>Node is TypeDeclarationSyntax { BaseList.Types.Count:>0 },
-                                                                  static(Ctx,_)=>TryAnalyzeSystem(Ctx));
+                                                                  static(Ctx,Ct)=>TryAnalyzeSystem(Ctx,Ct));
 
         var Systems=Candidates
                   .Where(static Result=>Result.HasValue)
@@ -243,6 +243,10 @@ public sealed class GameSystemGenerator:IIncrementalGenerator {
                 Spc.ReportDiagnostic(Diagnostic);
             }
 
+            foreach(var Diagnostic in GameSystemBatchPlanner.UnorderedConflicts(Registry)){
+                Spc.ReportDiagnostic(Diagnostic);
+            }
+
             GameSystemTypesEmitter.Emit(Spc,Registry);
             GameSystemWorldEmitter.Emit(Spc,Registry);
             GameSystemSnapshotEmitter.Emit(Spc,Registry,Source.Schemas);
@@ -269,7 +273,7 @@ public sealed class GameSystemGenerator:IIncrementalGenerator {
         });
     }
 
-    private static GameSystemResult?TryAnalyzeSystem(GeneratorSyntaxContext Ctx){
+    private static GameSystemResult?TryAnalyzeSystem(GeneratorSyntaxContext Ctx,CancellationToken Cancellation){
         if(Ctx.SemanticModel.GetDeclaredSymbol(Ctx.Node)is not INamedTypeSymbol Symbol){
             return null;
         }
@@ -279,6 +283,6 @@ public sealed class GameSystemGenerator:IIncrementalGenerator {
         var ImplementsISystem=Symbol.AllInterfaces.Any(static I=>
             I.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)==GameSystemAnalyzer.SystemInterfaceFullyQualifiedName);
 
-        return ImplementsISystem?GameSystemAnalyzer.Analyze(Symbol):null;
+        return ImplementsISystem?GameSystemAnalyzer.Analyze(Symbol,Ctx.SemanticModel.Compilation,Cancellation):null;
     }
 }

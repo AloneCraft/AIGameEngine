@@ -4,21 +4,32 @@ using System.Text.Json;
 namespace AIGameEngine.Authoring;
 public sealed record PlaytestResult(string Screenshot,JsonElement Report);
 public static class Playtest {
-    public static string AssemblyPath(GameWorkspace Workspace,string Game){
-        var Debug=Path.Combine(Workspace.GameDirectory(Game),"bin","Debug");
+    /// <summary>本物の GPU で描く。</summary>
+    internal const string Hardware="hardware";
+    /// <summary>GPU を使わないソフト描画。</summary>
+    internal const string Warp="warp";
+    public static string AssemblyPath(GameWorkspace Workspace,string Game)=>AssemblyPath(Workspace,Game,"Debug");
+    private static string AssemblyPath(GameWorkspace Workspace,string Game,string Configuration){
+        var Debug=Path.Combine(Workspace.GameDirectory(Game),"bin",Configuration);
         var PathName=Path.Combine(Debug,"net10.0-windows10.0.19041","win-x64",Game+".dll");
         if(!File.Exists(PathName)){PathName=Path.Combine(Debug,"net10.0-windows10.0.19041.0","win-x64",Game+".dll");}
         return File.Exists(PathName)?PathName:throw new FileNotFoundException("ゲームをビルドしてください。",PathName);
     }
     public static Task<PlaytestResult> Run(GameWorkspace Workspace,string Game,int Frames,string Input,CancellationToken Token)=>
         Run(Workspace,Game,Frames,Input,0.5f,0.5f,Token);
-    public static async Task<PlaytestResult> Run(GameWorkspace Workspace,string Game,int Frames,string Input,float CursorX,float CursorY,CancellationToken Token){
+    public static async Task<PlaytestResult> Run(GameWorkspace Workspace,string Game,int Frames,string Input,float CursorX,float CursorY,CancellationToken Token)=>
+        await Run(Workspace,Game,Frames,Input,CursorX,CursorY,Warp,Release:false,null,Token);
+    /// <param name="Release">先に組み立ててある、最適化した版を動かすか。false なら Debug 版を組み立ててから動かす。</param>
+    /// <param name="Variables">ゲームに渡す環境変数。</param>
+    internal static async Task<PlaytestResult> Run(GameWorkspace Workspace,string Game,int Frames,string Input,float CursorX,float CursorY,string Adapter,bool Release,IReadOnlyDictionary<string,string>? Variables,CancellationToken Token){
         if(Frames is <1 or >600){throw new ArgumentOutOfRangeException(nameof(Frames));}
         if(!(CursorX>=0&&CursorX<=1&&CursorY>=0&&CursorY<=1)){throw new ArgumentOutOfRangeException(nameof(CursorX),"カーソルは 0～1 の範囲で指定してください。");}
         if(!OperatingSystem.IsWindows()){throw new PlatformNotSupportedException("画像と物理精度を含むプレイテストには Windows の D3D12 WARP が必要です。");}
-        var Build=await Workspace.Build(Game,Token);
-        if(Build.ExitCode!=0){throw new InvalidOperationException(Build.Output);}
-        var Dll=AssemblyPath(Workspace,Game);
+        if(!Release){
+            var Build=await Workspace.Build(Game,Token);
+            if(Build.ExitCode!=0){throw new InvalidOperationException(Build.Output);}
+        }
+        var Dll=AssemblyPath(Workspace,Game,Release?"Release":"Debug");
         var Dir=Directory.CreateDirectory(Path.Combine(Workspace.GameDirectory(Game),".cge","playtests",Guid.NewGuid().ToString("N"))).FullName;
         var Image=Path.Combine(Dir,"frame.png");var Report=Path.Combine(Dir,"report.json");
         var Info=new ProcessStartInfo("dotnet"){WorkingDirectory=Path.GetDirectoryName(Dll)!,UseShellExecute=false,CreateNoWindow=true,RedirectStandardOutput=true,RedirectStandardError=true};
@@ -28,7 +39,8 @@ public static class Playtest {
         Info.Environment["CGE_AUTOMATION_CURSOR"]=FormattableString.Invariant($"{CursorX},{CursorY}");
         Info.Environment["CGE_AUTOMATION_REPORT"]=Report;
         Info.Environment["CGE_AUTOMATION_CAPTURE"]=Image;
-        Info.Environment["CGE_GRAPHICS_ADAPTER"]="warp";
+        Info.Environment["CGE_GRAPHICS_ADAPTER"]=Adapter;
+        foreach(var (Name,Value) in Variables??new Dictionary<string,string>()){Info.Environment[Name]=Value;}
         using var Child=Process.Start(Info)!;
         var Errors=Child.StandardError.ReadToEndAsync();var Output=Child.StandardOutput.ReadToEndAsync();
         using var Limit=CancellationTokenSource.CreateLinkedTokenSource(Token);Limit.CancelAfter(TimeSpan.FromMinutes(5));

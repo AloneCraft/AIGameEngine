@@ -134,12 +134,12 @@ public partial struct State(World World){
     public float InterpolationAlpha { get;internal set; }
     private int PendingSimulationSteps;
     private long LastFrameTimestamp;
-    public ulong FixedTick=>this.Timing.Tick;
-    public int FixedTickRate=>this.Timing.TickRate;
+    public readonly ulong FixedTick=>this.Timing.Tick;
+    public readonly int FixedTickRate=>this.Timing.TickRate;
     /// <summary>ADR-0072：前フレームからの実時間（秒）。フレーム内のシステム実行前に、生成されたループが設定する。</summary>
     public float FrameDeltaSeconds { get;internal set; }
     /// <summary>ADR-0072：固定シミュレーションティック1回分の時間（秒）。</summary>
-    public float FixedDeltaSeconds=>1f/this.FixedTickRate;
+    public readonly float FixedDeltaSeconds=>1f/this.FixedTickRate;
     /// <summary>呼び出し側（ゲームループ。固定ティックスケジューラーと同じカウンターを使う）が計測したフレーム。</summary>
     internal void SetFrameDelta(long ElapsedCounter,long CounterFrequency){
         this.FrameDeltaSeconds=CounterFrequency>0&&ElapsedCounter>0?(float)ElapsedCounter/CounterFrequency:0f;
@@ -151,7 +151,7 @@ public partial struct State(World World){
         this.FrameDeltaSeconds=this.LastFrameTimestamp==0?0f:(float)(Now-this.LastFrameTimestamp)/System.Diagnostics.Stopwatch.Frequency;
         this.LastFrameTimestamp=Now;
     }
-    public SystemPhase Phase=>this.Timing.Phase;
+    public readonly SystemPhase Phase=>this.Timing.Phase;
 
     public void SetSimulationTiming(ulong Tick,int TickRate,SystemPhase Phase){
         if(TickRate<=0){ throw new ArgumentOutOfRangeException(nameof(TickRate)); }
@@ -179,14 +179,16 @@ public partial struct State(World World){
     /// <summary>ホストモードを取得または設定する。ユーザー作成のStateではRuntimeが安全な既定値。</summary>
     public EngineExecutionMode ExecutionMode { get; set; }
 
-    public bool IsEditorPreview => this.ExecutionMode==EngineExecutionMode.EditorPreview;
+    public readonly bool IsEditorPreview => this.ExecutionMode==EngineExecutionMode.EditorPreview;
 
     internal State(WorldOwner Owner):this(default(World)){
         this.Owner=Owner??throw new ArgumentNullException(nameof(Owner));
         this.Timing=SimulationTiming.Default;
     }
 
-    public ref World World=>ref this.Owner.World;
+    public readonly ref World World=>ref this.Owner.World;
+    /// <summary>並列の仕事が World を読むときの入口。<c>ref</c> はスレッドをまたいで持てない。</summary>
+    internal readonly WorldOwner WorldOwner=>this.Owner;
 }
 
 [StructLayout(LayoutKind.Auto)]
@@ -227,13 +229,24 @@ public partial struct World {
     /// 生きているEntityかどうか。破棄されたEntityの行には<see cref="Archetype"/>の墓石が書かれ、
     /// slot再利用時にはGenerationが進むため、古いハンドルが別のEntityに化けることは構造的に起こらない。
     /// </summary>
-    public bool IsAlive(Entity Entity){
+    public readonly bool IsAlive(Entity Entity){
         if((uint)Entity.Index>=(uint)this.EntityArchetypeIndices.Count||Entity.Generation==0){
             return false;
         }
 
         ref var Row=ref this.EntityArchetypeIndices.GetRefUnchecked(Entity.Index);
         return Row.Archetype!=Archetype.None&&Row.Entity==Entity;
+    }
+
+    /// <summary>
+    /// 部品ごとの重載は生成器が作る。生成器自身がコードを調べるときは、まだ重載がないので、これで型を決める。
+    /// 重載がある型ではそちらが選ばれ、ここへ来るのは、どのシステムもシーンも使わない型だけである。
+    /// </summary>
+    [Obsolete("No system or scene uses this component type, so the World does not store it.",error:true)]
+    [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+    public readonly bool TryGetComponent<T>(Entity Entity,out T Value) where T:struct{
+        Value=default;
+        return false;
     }
 
     internal bool IsReserved(Entity Entity){
@@ -599,7 +612,9 @@ internal sealed class ChangeVersionColumn {
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal void MarkUnchecked(int Index,ChangeVersion Version){
         this.Rows.GetRefUnchecked(Index)=Version;
-        this.Chunks[Index>>ChunkLayout.Shift]=Version;
+        // 同じチャンクを複数のスレッドが受け持つ。毎行書くと、同じキャッシュ行を取り合って並列にした効果が消える。
+        ref var Chunk=ref this.Chunks[Index>>ChunkLayout.Shift];
+        if(Chunk.Value!=Version.Value){ Chunk=Version; }
     }
 
     /// <summary>削除で空いた行へ別の行を移す。移った行の方が新しければ、移った先のチャンクの番号も進める。新しさは <paramref name="Latest"/> からの古さで比べるので、番号が一巡しても取り違えない。</summary>

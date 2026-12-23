@@ -23,6 +23,7 @@
   <Project Path="src/Cooking/Cooking.csproj" />
   <Project Path="src/Engine/Engine.csproj" />
   <Project Path="src/Entities/Entities.csproj" />
+  <Project Path="src/Execution/Execution.csproj" />
   <Project Path="src/Import/Import.csproj" />
   <Project Path="src/Numerics/Numerics.csproj" />
   <Project Path="src/Runtime/Runtime.shproj" />
@@ -35,8 +36,10 @@
   <Project Path="Templates/Vehicle/Vehicle.csproj"><Build Project="false" /></Project>
   <Project Path="tests/AuthoringTests/AuthoringTests.csproj" />
   <Project Path="tests/ECSのテスト/ECSのテスト.csproj" />
+  <Project Path="tests/ColliderSyncProbe/ColliderSyncProbe.csproj"><Build Project="false" /></Project>
   <Project Path="tests/InstancingProbe/InstancingProbe.csproj"><Build Project="false" /></Project>
   <Project Path="tests/ECSの測定/ECSの測定.csproj" />
+  <Project Path="tests/生成器のテスト/生成器のテスト.csproj" />
   <Project Path="tools/Bridge.Hosting/Bridge.Hosting.csproj" />
   <Project Path="tools/Cge/Cge.csproj" />
   <Project Path="tools/Cook.Cli/Cook.Cli.csproj" />

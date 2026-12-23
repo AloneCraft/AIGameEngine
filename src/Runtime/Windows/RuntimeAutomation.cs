@@ -137,7 +137,16 @@ public sealed class RuntimeAutomation {
     /// 整数アキュムレーターを端数なしの整数ステップで進める（<see cref="EngineHost.FrameTime"/>）。
     /// </summary>
     internal static (long ElapsedCounter,long CounterFrequency)FixedFrameTime(FixedTickScheduler Scheduler)=>
-        (Scheduler.MaximumStepsPerFrame,Scheduler.TickRate);
+        (TicksPerFrame is { } Ticks?Math.Min(Ticks,Scheduler.MaximumStepsPerFrame):Scheduler.MaximumStepsPerFrame,Scheduler.TickRate);
+
+    /// <summary>1 フレームに進める固定ティックの数。省くと上限まで進める。速さを測るときに、普段の動き（60 Hz の画面なら 1）へ合わせる。</summary>
+    public const string TicksVariable="CGE_AUTOMATION_TICKS";
+    private static readonly int?TicksPerFrame=ParseTicks(Environment.GetEnvironmentVariable(TicksVariable));
+    internal static int?ParseTicks(string?Value){
+        if(string.IsNullOrEmpty(Value)){ return null; }
+        if(int.TryParse(Value,NumberStyles.None,CultureInfo.InvariantCulture,out var Ticks)&&Ticks>0){ return Ticks; }
+        throw new InvalidOperationException($"{TicksVariable} is invalid: '{Value}' is not a positive number.");
+    }
 
     /// <summary><see cref="InputVariable"/>を解析する。値が空なら何もスケジュールしない。</summary>
     public static bool TryParseInput(string?Text,out IReadOnlyList<RuntimeAutomationKeyHold>Holds,out string Error){

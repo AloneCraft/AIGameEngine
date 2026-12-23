@@ -5,6 +5,7 @@
   <Rule.Categories>
     <Category Name="Numerics" DisplayName="Position and simulation" />
     <Category Name="Rendering" DisplayName="Rendering" />
+    <Category Name="Execution" DisplayName="Threads" />
   </Rule.Categories>
   <EnumProperty Name="CgeFixedBits" DisplayName="Logical coordinate bits" Description="Fixed-point storage size, including the sign and fractional part." Category="Numerics">
     <EnumValue Name="64" DisplayName="64" />
@@ -16,4 +17,5 @@
       <NameValuePair Name="DependsOn" Value="CgeRuntime::CgeFixedBits" />
     </IntProperty.Metadata>
   </IntProperty>
+  <StringProperty Name="CgeWorkerThreads" DisplayName="Worker threads" Description="Auto uses one thread for each physical core. Use 1 to run every calculation on one thread, or a number up to 1024. The result of the simulation is the same for every value. The environment variable CGE_WORKER_THREADS overrides this value." Category="Execution" />
 </Rule>

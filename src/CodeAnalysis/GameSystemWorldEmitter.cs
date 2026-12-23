@@ -148,7 +148,7 @@ internal static class GameSystemWorldEmitter {
     private static List<string>BuildTryGetComponentOverload(int ComponentIndex,GameSystemRegistry Registry){
         GameSystemComponentInfo Component=Registry.ComponentsByIndex[ComponentIndex];
         List<string>Lines=[
-            $"    public bool TryGetComponent(Entity Entity,out {Component.TypeFullyQualifiedName} Value) {{",
+            $"    public readonly bool TryGetComponent(Entity Entity,out {Component.TypeFullyQualifiedName} Value) {{",
             "        Value = default;",
             "        if (!this.IsAlive(Entity)) {",
             "            return false;",
@@ -331,7 +331,7 @@ internal static class GameSystemWorldEmitter {
     /// <c>ApplyMove*</c>の世代付きliveness検証で安全に棄却される。
     /// </summary>
     private static List<string>BuildPlaybackMoveArchetypes(GameSystemRegistry Registry){
-        List<string>Lines=["    public void PlaybackStructuralChanges(ref State State) {","        this.Measurement?.Begin(State.Phase, SimulationMeasurement.StructuralChanges);","        for (int Index = 0; Index < this.Commands.Count; Index++) {","            ref var StructuralCommand = ref this.Commands.GetRefUnchecked(Index);","            if (StructuralCommand.Kind != EntityCommandKind.Move && StructuralCommand.Kind != EntityCommandKind.Create) {","                this.PlaybackNonMoveStructuralCommand(in StructuralCommand);","                continue;","            }","            ref var Command = ref this.MoveCommands.GetRefUnchecked(StructuralCommand.MoveIndex);","            switch (Command.Destination) {"];
+        List<string>Lines=["    public void PlaybackStructuralChanges(ref State State) {","        this.Measurement?.Begin(State.Phase, SimulationMeasurement.StructuralChanges);","        this.Measurement?.AddRows(this.Commands.Count);","        for (int Index = 0; Index < this.Commands.Count; Index++) {","            ref var StructuralCommand = ref this.Commands.GetRefUnchecked(Index);","            if (StructuralCommand.Kind != EntityCommandKind.Move && StructuralCommand.Kind != EntityCommandKind.Create) {","                this.PlaybackNonMoveStructuralCommand(in StructuralCommand);","                continue;","            }","            ref var Command = ref this.MoveCommands.GetRefUnchecked(StructuralCommand.MoveIndex);","            switch (Command.Destination) {"];
 
         foreach(GameSystemArchetypeInfo Archetype in Registry.Archetypes){
             Lines.Add($"                case Archetype.{Archetype.Name}:");

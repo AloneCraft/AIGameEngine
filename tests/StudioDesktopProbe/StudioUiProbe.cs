@@ -451,7 +451,7 @@ internal sealed class StudioUiProbe(WorkspaceOptions Options,string Output,bool 
             "AI を開くとシーン階層が消えます。");
         await this.Picture("chat");
         ((IToggleProvider)new ToggleButtonAutomationPeer(this.Find<Microsoft.UI.Xaml.Controls.Primitives.ToggleButton>("ChatTab"))).Toggle();
-        foreach(var (Name,File_) in new[]{("MenuButton","menu"),("TargetButton","target"),("ViewMoreButton","view")}){
+        foreach(var (Name,File_) in new[]{("FileMenuButton","menu-file"),("DisplayMenuButton","menu-display"),("ToolMenuButton","menu-tool"),("HelpMenuButton","menu-help"),("TargetButton","target"),("ViewMoreButton","view")}){
             await this.Click(this.Find<Button>(Name));
             await this.Picture(File_);
             await this.Press(VirtualKey.Escape);

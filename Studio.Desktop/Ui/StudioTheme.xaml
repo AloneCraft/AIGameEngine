@@ -22,6 +22,9 @@
     <SolidColorBrush x:Key="UiAxisRFill" Color="#4F2D39"/>
     <SolidColorBrush x:Key="UiAxisUFill" Color="#334638"/>
     <SolidColorBrush x:Key="UiAxisFFill" Color="#303B53"/>
+    <!-- 速さのグラフの 2 色。UiPanel の上で、色の見え方の違う人にも区別できることを確かめてある。 -->
+    <SolidColorBrush x:Key="ProfileSplit" Color="#3987E5"/>
+    <SolidColorBrush x:Key="ProfileSerial" Color="#D95926"/>
     <SolidColorBrush x:Key="UiOver" Color="#16FFFFFF"/>
     <SolidColorBrush x:Key="UiShade" Color="#D90B0A0F"/>
     <SolidColorBrush x:Key="UiClear" Color="#00000000"/>
@@ -91,6 +94,11 @@
     <Style x:Key="UiQuiet" TargetType="Button" BasedOn="{StaticResource UiButton}">
         <Setter Property="Background" Value="{StaticResource UiPanel}"/>
         <Setter Property="Foreground" Value="{StaticResource UiSub}"/>
+    </Style>
+    <!-- 上段の 1 段目に並べるもの。左右を広げて押しやすくする。 -->
+    <Style x:Key="UiBarItem" TargetType="Button" BasedOn="{StaticResource UiButton}">
+        <Setter Property="Background" Value="{StaticResource UiPanel}"/>
+        <Setter Property="Padding" Value="6,1"/>
     </Style>
     <Style x:Key="UiMenuItem" TargetType="Button" BasedOn="{StaticResource UiButton}">
         <Setter Property="HorizontalContentAlignment" Value="Stretch"/>

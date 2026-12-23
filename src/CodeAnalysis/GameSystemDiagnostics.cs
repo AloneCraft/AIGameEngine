@@ -327,9 +327,28 @@ internal static class GameSystemDiagnostics {
         defaultSeverity:DiagnosticSeverity.Error,
         isEnabledByDefault:true);
 
+    internal static readonly DiagnosticDescriptor SystemRunsOnOneThread=new(
+        id:"SYSGEN046",
+        title:"The system runs on one thread",
+        messageFormat:"'{0}' runs on one thread because {1}. {2}.",
+        category:Category,
+        defaultSeverity:DiagnosticSeverity.Info,
+        isEnabledByDefault:true);
+
+    internal static readonly DiagnosticDescriptor SystemOrderIsNotDeclared=new(
+        id:"SYSGEN047",
+        title:"A system shares components with others but declares no order",
+        messageFormat:"'{0}' shares components with systems it declares no order for. Only the names decide that it runs {1}. Add RunsAfter or RunsBefore where the order matters.",
+        category:Category,
+        defaultSeverity:DiagnosticSeverity.Info,
+        isEnabledByDefault:true);
+
     internal static void ReportAll(SourceProductionContext Context,GameSystemResult Result){
         foreach(var Diagnostic in Result.Diagnostics){
             Context.ReportDiagnostic(Diagnostic);
+        }
+        foreach(var Method in Result.Methods){
+            if(Method.SerialNotice is { }Notice){ Context.ReportDiagnostic(Notice); }
         }
     }
 }

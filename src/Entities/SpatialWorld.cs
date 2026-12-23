@@ -50,6 +50,7 @@ public partial struct World {
             this.SpatialState.Failures.Remove(Entity);
         }
         SpatialDebugHub.Publish(this.SpatialState.DebugWorldId,this.SpatialState.Index);
+        this.Measurement?.AddRows(this.SpatialState.Report.ScannedCount);
         this.Measurement?.End();
     }
     public void CompactGlobalSpatialIndex(){

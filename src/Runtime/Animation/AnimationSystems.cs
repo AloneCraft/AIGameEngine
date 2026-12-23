@@ -4,7 +4,7 @@ namespace CSharpGameEngine.Runtime.Animation;
 /// <summary>各 SkeletalMesh のスケルトンを読み込み、単位パレットのバインド姿勢で開始する。</summary>
 [SystemPhase(SystemPhase.Presentation)]
 internal struct SkeletalMeshSetup:ISystem {
-    public void Update(ref SkeletalMesh Mesh,ref SkeletalMeshRuntime Runtime,ref State State){
+    public void Update(ref SkeletalMesh Mesh,ref SkeletalMeshRuntime Runtime){
         if(Runtime.Skeleton is not null||Runtime.Error is not null){
             return;
         }
@@ -26,7 +26,7 @@ internal struct SkeletalMeshSetup:ISystem {
 internal struct LocomotionAnimation:ISystem {
     /// <summary>1フレームでアニメーションを進める最大ステップ幅。処理落ちしても状態全体を飛ばさないようにする。</summary>
     private const float MaximumDeltaSeconds=0.1f;
-    public void Update(ref SkeletalMeshRuntime Mesh,ref Locomotion Animator,ref LocomotionRuntime Runtime,ref State State){
+    public void Update(ref SkeletalMeshRuntime Mesh,ref Locomotion Animator,ref LocomotionRuntime Runtime,in State State){
         if(Mesh.Skeleton is not{ }Skeleton||Mesh.Palette is null||Mesh.Model is null||Runtime.Error is not null){
             return;
         }

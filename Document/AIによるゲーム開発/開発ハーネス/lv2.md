@@ -99,9 +99,19 @@ dotnet $h play Walk tools/GameHarness/examples/topdown.json
 
 CLI は成功時に `ok: true` と終了コード 0 を返す。ビルドコマンドの失敗・試遊の判定不一致は 1、入力不備・競合・試遊前のビルド失敗や実行エラーは 2、中断は 130。MCP の試遊は応答の `passed` と各検査結果を読む。
 
+## 速さを調べる
+
+`profile` は、最適化した版を組み立て、同じ入力を 1 本と複数本で動かして比べる。どこに時間がかかり、なぜ 1 本でしか動かず、直すと全体が何倍になるかを、長い順に返す。条件のファイルは省ける。
+
+```powershell
+dotnet $h profile Walk
+```
+
+条件の例は `{"frames":240,"input":"W@1-60","repeats":2}`。`workers` で本数を、`ticksPerFrame` で 1 フレームに進める固定ティックの数（1～8、既定は 1）を、`compare` を `false` にすると複数本だけを測る（並列化率は推定になる）。記録と全部の数値は `.cge/profiles` に残る。値の読み方は[測定の使い方](../../スケーラビリティ/測定と段階/lv2.md#プロファイラ)を参照。最適化は、この結果で長い処理から選ぶ。
+
 ## 対応範囲と再検証
 
 - Windows ホストのビルド先は `build GAME Windows`、`build GAME Android`、`build GAME Browser` から選択する。自動試遊は Windows 版。ブラウザーや実機の操作、音や遊び心地は別途確認する。
-- MCP では `game_context`、`review_game_changes`、`apply_game_changes`、`play_game_scenario` に対象の `name` を渡す。Studio における作業コピーの破棄後はコピー内の証拠も残らないため、採用版を再検証する。
+- MCP では `game_context`、`review_game_changes`、`apply_game_changes`、`play_game_scenario`、`profile_game` に対象の `name` を渡す。Studio における作業コピーの破棄後はコピー内の証拠も残らないため、採用版を再検証する。
 - [共通ハーネス用の設定](../../../tools/GameHarness/accept.json) は `aih accept --project . --config tools/GameHarness/accept.json` でビルドと編集試験を行う。単独では Debug ビルド後に `python -B tests/game_harness_smoke.py` を実行する。
 - 画像付きの回帰試験は `python -B tests/game_harness_smoke.py --play --assets <素材ライブラリ>`。専用のゲームを作り、無入力で移動条件だけが不合格になることと、クリック入力で合格することを確かめる。試験用のゲームと証拠は `.artifacts/verification` に残る。

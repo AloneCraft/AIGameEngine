@@ -1,0 +1,33 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- 生成器に短いソースを渡し、出てくる診断とコードを確かめる。 -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="4.14.0" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
+    <PackageReference Include="xunit" Version="2.9.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="3.1.4" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- 渡すソースから参照する DLL。試験のコードからは使わないが、出力フォルダーに要る。 -->
+    <ProjectReference Include="..\..\src\Contracts\Contracts.csproj" />
+    <ProjectReference Include="..\..\src\Execution\Execution.csproj" />
+    <ProjectReference Include="..\..\src\Numerics\Numerics.csproj" />
+    <ProjectReference Include="..\..\src\CodeAnalysis\CodeAnalysis.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- World と State は、ゲームのコンパイルの中で完成する（ADR-0033）。渡すソースと一緒にコンパイルする。 -->
+    <EmbeddedResource Include="..\..\src\Entities\*.cs" LogicalName="Entities/%(Filename)%(Extension)" />
+  </ItemGroup>
+</Project>

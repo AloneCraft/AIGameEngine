@@ -106,10 +106,11 @@ internal static class Program{
                 .App(()=>new StudioGpuProbe(Options,Output,Part)).UseWin32().Build().Run();
             return Environment.ExitCode;
         }
-        // エンジンのデモを、ゲームが 1 つもない Studio から開いて実行する。
-        if(Args.Contains("--studio-demo")){
+        // ゲームが 1 つもない Studio で、エンジンのデモを開いて実行する試験と、窓の上段の試験。
+        if(Args.Contains("--studio-demo")||Args.Contains("--studio-window")){
+            var Part=Args.Contains("--studio-demo")?StudioGpuProbe.Part.Demo:StudioGpuProbe.Part.TitleBar;
             UnoPlatformHostBuilder.Create().GraphicsBackend(Uno.UI.Composition.WebGpu.WebGpuBackend.CreateGraphicsProvider())
-                .App(()=>new StudioGpuProbe(Options,Output,StudioGpuProbe.Part.Demo)).UseWin32().Build().Run();
+                .App(()=>new StudioGpuProbe(Options,Output,Part)).UseWin32().Build().Run();
             return Environment.ExitCode;
         }
         const string GpuOption="--studio-gpu-games=";
@@ -130,6 +131,16 @@ internal static class Program{
         if(Args.Contains("--studio-ui")){
             StudioUiProbe.Prepare(Options.Open());
             UnoPlatformHostBuilder.Create().App(()=>new StudioUiProbe(Options,Output))
+                .UseHeadless(Host=>Host.WithSize(1280,800)).Build().Run();
+            return Environment.ExitCode;
+        }
+        // 速さを調べる画面。--studio-profile=<ゲームの置き場> は前に測った結果を見せ、--studio-profile-run=<ゲームの置き場> は実際に測る。
+        const string ProfileOption="--studio-profile";
+        if(Args.FirstOrDefault(Arg=>Arg.StartsWith(ProfileOption,StringComparison.Ordinal)) is { } Profile){
+            var Real=Profile.Contains('=');
+            if(Real){Options=Options with{Games=Path.GetFullPath(Profile[(Profile.IndexOf('=')+1)..])};}
+            else{ProfilePaneProbe.Prepare(Options.Open());}
+            UnoPlatformHostBuilder.Create().App(()=>new ProfilePaneProbe(Options,Output,Real,Profile.StartsWith("--studio-profile-run=",StringComparison.Ordinal)))
                 .UseHeadless(Host=>Host.WithSize(1280,800)).Build().Run();
             return Environment.ExitCode;
         }

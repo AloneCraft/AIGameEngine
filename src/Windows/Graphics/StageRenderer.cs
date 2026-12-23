@@ -3271,6 +3271,8 @@ private void LoadShaderArtifact(string ShaderArtifactPath){
     /// <summary>光源の計画に要る、描画面の今のビュー（主ビューのビュー投影、カスケード用の逆行列を取れるビュー投影、カメラの位置、Forward+ のタイル）。</summary>
     public StageLightPlanInputs LightPlanInputs=>new(this.CurrentViewProjection,this.InvertibleViewProjection,this.CurrentCameraPosition,
         this.Width,this.Height,this.ForwardPlusTileCountX,this.ForwardPlusTileCountY,ForwardPlusTileSizePixels);
+    /// <summary>プロファイラに出す、パスごとの区間の名前。</summary>
+    private static readonly string[]PassNames=[..Enum.GetNames<StagePass>().Select(static Name=>"("+Name+")")];
     /// <summary>1 フレームの記録の途中で、パスの間で受け渡す値。</summary>
     private struct FrameRecording {
         public ID3D12PipelineState*MainPipeline;
@@ -3295,6 +3297,7 @@ private void LoadShaderArtifact(string ShaderArtifactPath){
         }
         this.Lights=Lights;
         var CaptureForVerification=Plan.Key.Capture;
+        var Measured=Execution.FrameRecorder.Enter("(描画の命令を作る)");
         FrameRecording Recording=new(){ MainPipeline=this.ResolvePipelineState(Plan.MainPipeline),MainPipelineDesc=Plan.MainPipeline };
         ID3D12CommandAllocator*Allocator= this.CommandAllocators[this.FrameIndex];
         D3D12Diagnostics.EnsureSuccess(Allocator->Reset(),"ID3D12CommandAllocator::Reset","resetting the frame command allocator");
@@ -3302,6 +3305,7 @@ private void LoadShaderArtifact(string ShaderArtifactPath){
         this.PassTimings?.Begin(this.CommandList,this.FrameIndex,this.Width,this.Height);
         this.StaticBuffers!.Record(this.CommandList);
         foreach(var Pass in Plan.Passes){
+            var MeasuredPass=Execution.FrameRecorder.Enter(PassNames[(int)Pass]);
             switch(Pass){
                 case StagePass.Skinning:this.RecordSkinning(ref Recording);break;
                 case StagePass.SceneUpload:this.RecordSceneUpload();break;
@@ -3330,12 +3334,18 @@ private void LoadShaderArtifact(string ShaderArtifactPath){
                 default:throw new ArgumentOutOfRangeException(nameof(Plan),Pass,"The Stage executor has no such pass.");
             }
             this.PassTimings?.Mark(this.CommandList,Pass.ToString());
+            Execution.FrameRecorder.Leave(MeasuredPass);
         }
         this.PassTimings?.End(this.CommandList);
         D3D12Diagnostics.EnsureSuccess(this.CommandList->Close(),"ID3D12GraphicsCommandList::Close","closing the frame command list");
+        Execution.FrameRecorder.Leave(Measured);
 
+        Measured=Execution.FrameRecorder.Enter("(描画の命令を送る)");
         ID3D12CommandList*CommandListBase=(ID3D12CommandList*)this.CommandList;
         this.Device!.CommandQueue->ExecuteCommandLists(1,&CommandListBase);
+        Execution.FrameRecorder.Leave(Measured);
+        // 表示の手続きは、画面の更新か GPU が追いつくまで戻らないことがある。計算の時間とは分ける。
+        Measured=Execution.FrameRecorder.Enter("(画面と GPU を待つ)",Waits:true);
 
         // 画素を渡すときは窓の画像に描いていない。表示の手続きは GPU を待たせるので、省く。
         if(this.FrameReader is null){
@@ -3347,6 +3357,7 @@ private void LoadShaderArtifact(string ShaderArtifactPath){
         this.PassTimings?.MarkCpu("(送信と表示)");
         this.MoveToNextFrame();
         this.PassTimings?.MarkCpu("(GPU を待つ)");
+        Execution.FrameRecorder.Leave(Measured);
         this.Device.PollDebugMessages();
         this.FramesRendered++;
         this.LumenActiveLastFrame=this.LumenActiveThisFrame;
@@ -3364,7 +3375,9 @@ private void LoadShaderArtifact(string ShaderArtifactPath){
             this.FrameReadback.Deliver(this.FrameIndex,(long)this.FramesRendered-1L,Reader);
             this.PassTimings?.MarkCpu("(画素の写し)");
         } else if(CaptureForVerification){
+            Measured=Execution.FrameRecorder.Enter("(画面と GPU を待つ)",Waits:true);
             this.WaitForGpuIdle();
+            Execution.FrameRecorder.Leave(Measured);
             this.ReadShadowTimings(SubmittedSlot);
             this.LastCapturedFrame=this.ReadBackCapturedFrame();
         }

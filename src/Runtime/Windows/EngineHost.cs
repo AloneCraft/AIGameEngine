@@ -695,8 +695,12 @@ public sealed class EngineHost:IDisposable,IPhysicsHost {
         ObjectDisposedException.ThrowIf(this.Disposed,this);
 #if !CGE_PLATFORM_ANDROID && !CGE_PLATFORM_BROWSER
         if((this.ExternalSurface is not null||this.Window is { IsMinimized:false })&&this.Renderer is { } Renderer){
+            var Measured=CSharpGameEngine.Execution.FrameRecorder.Enter("(描画の設定)");
             this.SubmitEnvironment(Renderer);
+            CSharpGameEngine.Execution.FrameRecorder.Leave(Measured);
+            Measured=CSharpGameEngine.Execution.FrameRecorder.Enter("(描画)");
             Renderer.RenderFrame(this.Automation?.CapturesNextFrame??false);
+            CSharpGameEngine.Execution.FrameRecorder.Leave(Measured);
             this.Automation?.RecordPresented(Renderer,this.AutomationCameraPosition(),this,this.Sound.FlushedRequests,this.AudioDevice?.OneShotsStarted??0,this.ScreenLayerFingerprint,this.AutomationFocusPosition);
         }
 #else

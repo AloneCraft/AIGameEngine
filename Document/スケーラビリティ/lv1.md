@@ -4,7 +4,7 @@
 
 256 コアの CPU、NUMA、高速な SSD、イーサネット、GPU を使い切り、同じゲームのコードのまま大きな世界を動かせるようにする。
 
-この文書の設計はすべて案で、実装はまだない。コードから確認したことと測定値は「事実」、256 コアでの数値は「見積もり」と書き分ける。
+実装したのは段階 2（スレッドの管理と、並列のループ）までで、残りの設計は案である（[段階の一覧](測定と段階/lv2.md#段階と合格条件案)）。コードから確認したことと測定値は「事実」、256 コアでの数値は「見積もり」と書き分ける。
 
 ## どの層に手を入れるか（案）
 
@@ -30,7 +30,7 @@
 | 4. ランタイム | `src/Runtime`、`src/Windows`、`src/Engine/Rendering` | 物理、空間索引、描画、GPU | 大 | [標準システム](標準システム/lv2.md) |
 | 5. 入出力 | `src/Engine/Content`、`src/Numerics/World`、`src/Entities/Snapshot.cs` | 素材の読み込み、世界の読み込み、保存 | 中 | [入出力](入出力/lv2.md) |
 | 6. 複数 PC | 新しい通信のプロジェクト | 1 つの世界を複数の PC で分担する | 新規 | [複数 PC の分担](複数PCの分担/lv2.md) |
-| ゲームのコード | 各ゲーム | 原則そのまま。`ref State` を狭い引数に替えると並列で動く | 小 | [ECS の並列化](ECSの並列化/lv2.md#ゲーム作者から見た変化) |
+| ゲームのコード | 各ゲーム | 原則そのまま。読むだけのシステムは、`ref State` を `in State` に替えると並列で動く | 小 | [ECS の並列化](ECSの並列化/lv2.md#ゲーム作者から見た変化) |
 
 ## 資源ごとの使い方（案）
 
@@ -55,7 +55,7 @@
 | [生成ループ](../../src/CodeAnalysis/GameSystemLoopEmitter.cs#L310) | 全システムを 1 スレッドで、Entity を 1 件ずつ処理する |
 | [変更番号](../../src/Entities/Runtime.cs#L265) | システムの実行 1 回につき 1 つ進める（段階 1 で実装済み）。システムの外からの書き込みは 1 件ごとに進める |
 | [実行計画の解析](../../src/CodeAnalysis/GameSystemScheduleAnalyzer.cs) | システム間の依存関係を出力するが、実行には使っていない |
-| [物理](../../src/Runtime/Physics/DeterministicPhysicsWorld.cs#L1902) | 並列に動くのは、互いに触れていない接触の組を解く部分だけ |
+| [物理](../../src/Runtime/Physics/DeterministicPhysicsWorld.cs#L1902) | 並列に動くのは、触れている組を探す部分と、互いに触れていない塊を解く部分だけ |
 | [空間索引](../../src/Entities/SpatialPartitioning.cs#L148) | 毎フレーム 1 スレッドで更新する。問い合わせも作業用の領域を共有するため並列にできない |
 | [素材の読み込み](../../src/Engine/Content/ContentAddressedStore.cs#L109) | ファイル全体を管理ヒープに読み、1 スレッドで検証する |
 | [GPU](../../src/Windows/Graphics/GraphicsDevice.cs#L107) | 描画用の待ち行列 1 本で、描画と素材の転送を順に行う |

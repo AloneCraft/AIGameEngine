@@ -10,6 +10,8 @@ NUM002 | CSharpGameEngine.Numerics | Error | Compile-time numeric dependency pro
 NAME001 | CSharpGameEngine.Naming | Error | EnglishApiIdentifierAnalyzer
 SYSGEN044 | CSharpGameEngine.Entities.CodeGen | Error | Static snapshot value contract
 SYSGEN045 | CSharpGameEngine.Entities.CodeGen | Error | Conflicting transform components
+SYSGEN046 | CSharpGameEngine.Entities.CodeGen | Info | Why a system runs on one thread
+SYSGEN047 | CSharpGameEngine.Entities.CodeGen | Info | Two systems share a component without a declared order
 SYSGEN001 | CSharpGameEngine.Entities.CodeGen | Error | GameSystemDiagnostics
 SYSGEN002 | CSharpGameEngine.Entities.CodeGen | Error | GameSystemDiagnostics
 SYSGEN003 | CSharpGameEngine.Entities.CodeGen | Error | GameSystemDiagnostics

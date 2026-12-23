@@ -26,6 +26,7 @@
     <Compile Include="$(MSBuildThisFileDirectory)Physics\PhysicsAabb.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Physics\PhysicsShapeAssets.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Physics\PhysicsNarrowPhase.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Physics\DeterministicPhysicsWorld.Contacts.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Physics\TriangleGeometry.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Physics\PhysicsWorldIntegration.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Physics\PhysicsDomainRegistry.cs" />

@@ -37,7 +37,11 @@ public sealed partial class StudioPage:Page{
         this.RunGameButton.IsEnabled=OperatingSystem.IsWindows();
         this.PreviewButton.IsEnabled=OperatingSystem.IsWindows();
         this.PhysicsDiagnosticsButton.IsEnabled=OperatingSystem.IsWindows();
-        if(this.Game==null){this.StartSheet.Visibility=Visibility.Visible;}
+        this.ProfileButton.IsEnabled=OperatingSystem.IsWindows();
+        if(this.Game==null){
+            this.StartSheet.Visibility=Visibility.Visible;
+            this.Loaded+=(_,_)=>this.FocusStart();
+        }
     }
 
     /// <summary>ビルドや AI の応答を待っている間は真。下段のアイコンに出す。</summary>

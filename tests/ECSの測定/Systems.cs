@@ -110,6 +110,18 @@ internal struct FollowSystem:ISystem {
     }
 }
 
+/// <summary>時刻と、ほかの Entity の位置を読む。</summary>
+[SystemPhase(SystemPhase.PostPhysics)]
+internal struct ChaseSystem:ISystem {
+    public void Update(ref Chase Chase,in State State){
+        if(!State.World.TryGetComponent(Chase.Target,out Position Target)){ return; }
+        var Step=LogicalScalar.FromRatio(4,State.FixedTickRate);
+        Chase.R+=(Target.R-Chase.R)*Step;
+        Chase.U+=(Target.U-Chase.U)*Step;
+        Chase.F+=(Target.F-Chase.F)*Step;
+    }
+}
+
 /// <summary>測定するシーンが使う構成を宣言する。</summary>
 internal struct MeasurementShapes:ISystem {
     public void Spawn(ref Position Position,ref Velocity Velocity,ref Age Age){}

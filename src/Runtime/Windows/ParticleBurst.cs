@@ -94,7 +94,7 @@ internal struct ParticleBurstEmit:ISystem {
 [SystemPhase(SystemPhase.FixedSimulation)]
 [RunsBefore(typeof(LifetimeExpire))]
 internal struct ParticleMotion:ISystem {
-    public void Update(ref Transform Transform,ref Particle Particle,ref Lifetime Lifetime,ref State State){
+    public void Update(ref Transform Transform,ref Particle Particle,in Lifetime Lifetime,in State State){
         var Step=ParticleSimulation.TickStep(State.FixedTickRate);
         ParticleSimulation.Move(ref Transform.Position,ref Particle.Velocity,Particle.Gravity,Step);
         var Scale=ParticleSimulation.Scale(Particle.StartScale,Particle.EndScale,Lifetime.Seconds,Particle.Duration);

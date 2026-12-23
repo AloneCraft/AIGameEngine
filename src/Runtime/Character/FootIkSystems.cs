@@ -87,7 +87,7 @@ internal struct FootIkUpdate:ISystem {
 [SystemPhase(SystemPhase.Presentation)]
 [RunsAfter(typeof(FootIkUpdate))]
 internal struct FirstPersonPoseUpdate:ISystem {
-    public void Update(ref SkeletalMeshRuntime Mesh,ref FirstPersonPose Settings,ref FirstPersonPoseRuntime Runtime,in Parent<LocomotionRuntime> Body,ref State State){
+    public void Update(ref SkeletalMeshRuntime Mesh,ref FirstPersonPose Settings,ref FirstPersonPoseRuntime Runtime,in Parent<LocomotionRuntime> Body){
         if(Runtime.Error is not null||Mesh.Skeleton is not{ }Skeleton||Mesh.Model is null||Mesh.Palette is null||Body.Value.Pose is not{ }Source){
             return;
         }

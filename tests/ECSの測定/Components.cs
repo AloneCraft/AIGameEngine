@@ -50,4 +50,12 @@ public struct Offset {
     public LogicalScalar F;
 }
 
+/// <summary>ほかの Entity の位置を追いかける物。</summary>
+public struct Chase {
+    public Entity Target;
+    public LogicalScalar R;
+    public LogicalScalar U;
+    public LogicalScalar F;
+}
+
 public readonly record struct Expired(Entity Entity,int Births):IEvent;

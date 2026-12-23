@@ -65,6 +65,8 @@ public sealed unsafe partial class StageRenderer {
     private ID3D12DescriptorHeap*ShadowPageDsvHeap;
     private ID3D12Resource*ShadowPageTableBuffer;
     private byte*ShadowPageTableMapped;
+    /// <summary>フレームの枠ごとの、前に 0 でない値を書いた場所。次に同じ枠へ書くときに消す。</summary>
+    private readonly List<int>[]ShadowPageTableEntries=[..Enumerable.Range(0,FrameCount).Select(static _=>new List<int>())];
     /// <summary>ページの行列の定数（フレームごとに、置き場の数 + 試験の 1 つ）。</summary>
     private ID3D12Resource*ShadowPageProjectionBuffer;
     private byte*ShadowPageProjectionMapped;
@@ -93,7 +95,7 @@ public sealed unsafe partial class StageRenderer {
             CollectionsMarshal.AsSpan(this.ShadowMapRequests),PhysicalPages);
         this.ShadowMapPlannedThisFrame=true;
         this.ShadowPageLastFrameIndex=this.FrameIndex;
-        this.ShadowMapPlanner.PageTable.CopyTo(new Span<uint>(this.ShadowPageTableMapped+(ulong)this.FrameIndex*VirtualShadowMapPlanner.TableLength*4,VirtualShadowMapPlanner.TableLength));
+        this.UploadShadowPageTable();
         fixed(Matrix4x4*Projections=this.ShadowMapPlanner.Projections){ Unsafe.CopyBlock(Frame+FrameVirtualProjectionOffset,Projections,64u*VirtualShadowMapPlanner.LevelCount); }
         // x = 使う（比較表示の左は 0 にする）、y = このフレームのページ表の先頭、z = 1 m 先の 1 m の画素数（段の選び方の下限に使う）。
         *(Vector4*)(Frame+FrameVirtualParamsOffset)=new(1f,this.FrameIndex*VirtualShadowMapPlanner.TableLength,VirtualGeometryMetric(this.CurrentViewProjection,this.Height).ShaderParameters.X,0f);
@@ -138,6 +140,18 @@ public sealed unsafe partial class StageRenderer {
         this.CommandList->RSSetScissorRects(1,&Rect);
         this.DrawShadowCasters(Projection,this.ShadowMapObjects,VariantAvailable);
     }
+    /// <summary>ページ表のうち、前にこの枠へ書いた場所を消し、今ある場所だけを書く。表は 1 MB あるので、全部は写さない。</summary>
+    private void UploadShadowPageTable(){
+        var Target=(uint*)(this.ShadowPageTableMapped+(ulong)this.FrameIndex*VirtualShadowMapPlanner.TableLength*4);
+        var Entries=this.ShadowPageTableEntries[this.FrameIndex];
+        foreach(var Entry in Entries){ Target[Entry]=0; }
+        Entries.Clear();
+        var Table=this.ShadowMapPlanner.PageTable;
+        foreach(var Entry in this.ShadowMapPlanner.PageTableEntries){
+            Target[Entry]=Table[Entry];
+            Entries.Add(Entry);
+        }
+    }
     /// <summary>印（段 × 窓の中の 128 × 128）を、要求を作ったフレームの窓の位置でページの番号に直す。</summary>
     private void DecodeShadowRequests((int X,int Y)[]Origins){
         this.ShadowMapRequests.Clear();
@@ -178,6 +192,7 @@ public sealed unsafe partial class StageRenderer {
         this.ShadowPageDsvHeap=Heap;
         this.CreateUploadBuffer((uint)(VirtualShadowMapPlanner.TableLength*4*FrameCount),out this.ShadowPageTableBuffer,out this.ShadowPageTableMapped,"virtual shadow map page tables");
         Unsafe.InitBlock(this.ShadowPageTableMapped,0,(uint)(VirtualShadowMapPlanner.TableLength*4*FrameCount));
+        foreach(var Entries in this.ShadowPageTableEntries){ Entries.Clear(); }
         this.CreateUploadBuffer((uint)(ShadowPageProjectionsPerFrame*ConstantAlignment*FrameCount),out this.ShadowPageProjectionBuffer,out this.ShadowPageProjectionMapped,"virtual shadow map page projections");
         this.ShadowPageAtlas=this.CreateShadowDepthTexture(1,1,D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE,0,"virtual shadow map placeholder");
         this.ShadowPageAtlasPages=0;

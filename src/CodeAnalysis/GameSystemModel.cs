@@ -42,6 +42,8 @@ internal enum GameSystemParameterRole {
 /// 別途必要になる。
 /// </summary>
 internal readonly struct GameSystemParameterSlot(GameSystemParameterRole Role,int Index) {
+    /// <summary><c>State</c>を<c>in</c>か値渡しで受けるときの<see cref="Index"/>。<c>ref State</c>は0。</summary>
+    internal const int ReadOnlyState=1;
     internal readonly GameSystemParameterRole Role=Role;
     internal readonly int Index=Index;
 }
@@ -109,7 +111,10 @@ internal readonly struct GameSystemMethodModel(
         ImmutableArray<GameSystemResourceParameterModel>Resources=default,
         ImmutableArray<GameSystemServiceParameterModel>Services=default,
         ImmutableArray<GameSystemEventParameterModel>EventReads=default,
-        ImmutableArray<GameSystemEventParameterModel>EventWrites=default) {
+        ImmutableArray<GameSystemEventParameterModel>EventWrites=default,
+        bool IsParallel=false,
+        Diagnostic?SerialNotice=null,
+        ImmutableArray<string>Lookups=default) {
     internal readonly GameSystemMethodRole Role=Role;
     internal readonly bool HasLeadingEntityParameter=HasLeadingEntityParameter;
     internal readonly ImmutableArray<GameSystemComponentParameterModel>Components=Components;
@@ -131,6 +136,12 @@ internal readonly struct GameSystemMethodModel(
     internal readonly ImmutableArray<GameSystemEventParameterModel>EventReads=EventReads.IsDefault?ImmutableArray<GameSystemEventParameterModel>.Empty:EventReads;
     /// <summary>このメソッドが送るイベントの種類。</summary>
     internal readonly ImmutableArray<GameSystemEventParameterModel>EventWrites=EventWrites.IsDefault?ImmutableArray<GameSystemEventParameterModel>.Empty:EventWrites;
+    /// <summary>行ごとの呼び出しを、並列に動かしてよいと確かめたか。</summary>
+    internal readonly bool IsParallel=IsParallel;
+    /// <summary>行を回すのに並列にできない理由(SYSGEN046、情報)。1回だけ、またはイベントごとに呼ぶメソッドではnull。</summary>
+    internal readonly Diagnostic?SerialNotice=SerialNotice;
+    /// <summary>ほかのEntityから<c>State.World.TryGetComponent</c>で読む部品。並列にしてよいメソッドでだけ求める。</summary>
+    internal readonly ImmutableArray<string>Lookups=Lookups.IsDefault?ImmutableArray<string>.Empty:Lookups;
     /// <summary>呼び出しにEngineHost(Context)が要るか。入力とホストのサービスは、どのSystemもEngineHostを名指ししなくても要求する。</summary>
     internal bool NeedsHost=>this.Resources.Length>0||this.Services.Any(static Service=>Service.NeedsHost);
 }

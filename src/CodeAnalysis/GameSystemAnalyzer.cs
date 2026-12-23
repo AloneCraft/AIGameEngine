@@ -8,7 +8,7 @@ namespace CSharpGameEngine.CodeAnalysis;
 /// パラメータの役割はすべて構造的に判別する:
 /// <list type="number">
 /// <item>先頭・値渡し・型が<c>Entity</c> → Entityスロット(任意)</item>
-/// <item>末尾・<c>ref State</c> → Stateスロット(任意。ADR-0077)</item>
+/// <item>末尾・<c>ref State</c>、または読むだけの<c>in State</c>(値渡しも可) → Stateスロット(任意。ADR-0077)</item>
 /// <item><c>ref</c>の非nullable struct → 書き込むComponent</item>
 /// <item><c>in</c>の非nullable struct → 読み取るComponent(ADR-0077。旧<c>[ReadOnlyComponent]</c>は廃止)</item>
 /// <item>それ以外(参照型は値渡し) → Context</item>
@@ -40,7 +40,7 @@ internal static class GameSystemAnalyzer {
     private const string SpawnMethodName="Spawn";
     private const string ShutdownMethodName="Shutdown";
 
-    internal static GameSystemResult Analyze(INamedTypeSymbol SystemSymbol){
+    internal static GameSystemResult Analyze(INamedTypeSymbol SystemSymbol,Compilation Compilation,CancellationToken Cancellation){
         var Diagnostics=ImmutableArray.CreateBuilder<Diagnostic>();
 
         if(SystemSymbol.TypeKind!=TypeKind.Struct){
@@ -77,7 +77,7 @@ internal static class GameSystemAnalyzer {
         List<GameSystemMethodModel>MethodModels=[];
 
         foreach(var Method in Methods){
-            var Model=AnalyzeMethod(Method,Diagnostics,IsWorldSystem);
+            var Model=AnalyzeMethod(Method,Diagnostics,IsWorldSystem,Compilation,Cancellation);
 
             if(Model is { } Value){
                 MethodModels.Add(Value);
@@ -184,7 +184,7 @@ internal static class GameSystemAnalyzer {
         return Location.SourceSpan.Start;
     }
 
-    private static GameSystemMethodModel?AnalyzeMethod(IMethodSymbol Method,ImmutableArray<Diagnostic>.Builder Diagnostics,bool IsWorldSystem){
+    private static GameSystemMethodModel?AnalyzeMethod(IMethodSymbol Method,ImmutableArray<Diagnostic>.Builder Diagnostics,bool IsWorldSystem,Compilation Compilation,CancellationToken Cancellation){
         var IsSpawn=Method.Name==SpawnMethodName;
         var IsShutdown=Method.Name==ShutdownMethodName;
         var Role=IsSpawn?GameSystemMethodRole.SpawnOnly:IsShutdown?GameSystemMethodRole.Shutdown:GameSystemMethodRole.Dispatch;
@@ -247,7 +247,7 @@ internal static class GameSystemAnalyzer {
         }
 
         var HasTrailingState=Parameters.Length>ScanStart
-            &&Parameters[Parameters.Length-1].RefKind==RefKind.Ref
+            &&Parameters[Parameters.Length-1].RefKind is RefKind.Ref or RefKind.In or RefKind.None
             &&TypeFqn(Parameters[Parameters.Length-1])==StateFullyQualifiedName;
 
         if(IsSpawn){
@@ -257,7 +257,7 @@ internal static class GameSystemAnalyzer {
                 ScanEndExclusive=Parameters.Length-1;
             }
         } else if(HasTrailingState){
-            // ADR-0077：末尾の`ref State`は省略できる。ワールドやフレーム時間が不要なシステムは引数から省き、
+            // ADR-0077：末尾の`State`は省略できる。ワールドやフレーム時間が不要なシステムは引数から省き、
             // ループからも何も渡さない。
             ScanEndExclusive=Parameters.Length-1;
         }
@@ -457,7 +457,7 @@ internal static class GameSystemAnalyzer {
         }
 
         if(HasTrailingState&&!IsSpawn){
-            CallOrder.Add(new GameSystemParameterSlot(GameSystemParameterRole.State,0));
+            CallOrder.Add(new GameSystemParameterSlot(GameSystemParameterRole.State,Parameters[Parameters.Length-1].RefKind==RefKind.Ref?0:GameSystemParameterSlot.ReadOnlyState));
         }
 
         if(EventReads.Count>0&&(Components.Count>0||Relations.Count>0||HasLeadingEntity)){
@@ -487,8 +487,15 @@ internal static class GameSystemAnalyzer {
             return null;
         }
 
-        return new GameSystemMethodModel(Role,HasLeadingEntity,[.. Components],[.. Contexts],[.. CallOrder],GetDeclarationPosition(Method),
-            ReturnsBool:Role==GameSystemMethodRole.Dispatch&&!Method.ReturnsVoid,[.. Relations],[.. Resources],[.. Services],[.. EventReads],[.. EventWrites]);
+        GameSystemMethodModel Build(bool IsParallel,Diagnostic?Notice,ImmutableArray<string>Lookups=default)=>new(Role,HasLeadingEntity,[.. Components],[.. Contexts],[.. CallOrder],GetDeclarationPosition(Method),
+            ReturnsBool:Role==GameSystemMethodRole.Dispatch&&!Method.ReturnsVoid,[.. Relations],[.. Resources],[.. Services],[.. EventReads],[.. EventWrites],IsParallel,Notice,Lookups);
+        var Model=Build(IsParallel:false,Notice:null);
+        // 行を回さないメソッドは分けられないので、理由も出さない。
+        if(Role!=GameSystemMethodRole.Dispatch||Components.Count==0){ return Model; }
+        // 結果のDiagnosticsへは足さない。そこに1件でもあると、Systemが出力から外れる。
+        return GameSystemParallelAnalyzer.FindSerialReason(Method,Model,Compilation,out var Lookups,Cancellation) is { }Reason
+            ?Build(IsParallel:false,Diagnostic.Create(GameSystemDiagnostics.SystemRunsOnOneThread,MethodLocation,Method.ContainingType.Name,Reason.Reason,Reason.Fix))
+            :Build(IsParallel:true,Notice:null,Lookups);
     }
 
     private static string TypeFqn(IParameterSymbol Parameter)=>

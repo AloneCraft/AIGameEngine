@@ -78,20 +78,20 @@ internal struct Window:ISystem {
 }
 
 internal static class LightValidation {
-    internal static int Count(Entity Entity,EcsWorld World)=>
+    internal static int Count(Entity Entity,in EcsWorld World)=>
         (World.TryGetComponent(Entity,out DirectionalLight _)?1:0)
         +(World.TryGetComponent(Entity,out PointLight _)?1:0)
         +(World.TryGetComponent(Entity,out SpotLight _)?1:0)
         +(World.TryGetComponent(Entity,out RectAreaLight _)?1:0);
-    internal static string? SceneFailure(Entity Entity,EcsWorld World){
+    internal static string? SceneFailure(Entity Entity,in EcsWorld World){
         if(Count(Entity,World)!=1){return "LightMultiplicity";}
         if(!World.TryGetComponent(Entity,out Transform _)){return "Transform";}
         if(World.TryGetComponent(Entity,out LightShadow Shadow)&&!Shadow.Bias.IsValid){return "LightShadow.Bias";}
         return null;
     }
     /// <summary>ノードの<see cref="LightVisibility"/>によってライトが非表示になっている。通常どおり検査するが、描画には送信しない。</summary>
-    internal static bool Hidden(Entity Entity,EcsWorld World)=>World.TryGetComponent(Entity,out LightVisibility Visibility)&&!Visibility.Visible;
-    internal static LightShadowSettings? Shadow(Entity Entity,EcsWorld World)=>
+    internal static bool Hidden(Entity Entity,in EcsWorld World)=>World.TryGetComponent(Entity,out LightVisibility Visibility)&&!Visibility.Visible;
+    internal static LightShadowSettings? Shadow(Entity Entity,in EcsWorld World)=>
         World.TryGetComponent(Entity,out LightShadow Value)?new LightShadowSettings(Value.Priority,Value.Bias):null;
 }
 // ADR-0073：[SystemOrder]の下でPresentationシステムが持っていた順序を、1つのチェーンとして維持する。
@@ -100,7 +100,7 @@ internal static class LightValidation {
 [SystemPhase(SystemPhase.Presentation)]
 [RunsAfter(typeof(CSharpGameEngine.Runtime.Character.OrbitCameraUpdate))]
 internal struct LightShadowValidation:ISystem {
-    public void Update(Entity Entity,ref LightShadow Shadow,ref LightShadowRuntime Runtime,ref State State){
+    public void Update(Entity Entity,in LightShadow Shadow,ref LightShadowRuntime Runtime,in State State){
         Runtime.InvalidProperty=LightValidation.SceneFailure(Entity,State.World);
     }
 }

@@ -44,7 +44,7 @@ public sealed partial class StudioPage {
         if(UiScale.Steps.Contains(StudioSettings.TextPercent)){UiScale.Set(StudioSettings.TextPercent);}
         this.ApplyTextScale();
         UiScale.Changed+=this.ApplyTextScale;
-        foreach(var Menu in new[]{this.MainMenu,this.TargetMenu,this.ViewMenu}){
+        foreach(var Menu in this.Menus){
             foreach(var Item in Menu.Children.OfType<Button>()){Item.Click+=(_,_)=>this.CloseMenus();}
         }
         foreach(var (Key,Meaning) in Keys){
@@ -94,14 +94,16 @@ public sealed partial class StudioPage {
         var Top=At.Y+Anchor.ActualHeight+UiScale.Gap;
         if(Above){Top=At.Y-Menu.DesiredSize.Height-UiScale.Gap;}
         Menu.Margin=new Thickness(Left,Math.Max(0,Top),0,0);
+        this.UpdateWindowAreas();
         UiMotion.Enter(Menu,MenuMs,Above?6:-6);
         (FocusManager.FindFirstFocusableElement(Menu) as Control)?.Focus(FocusState.Keyboard);
     }
     private void CloseMenus(){
         this.MenuLayer.Visibility=Visibility.Collapsed;
-        foreach(var Menu in new[]{this.MainMenu,this.TargetMenu,this.ViewMenu}){Menu.Visibility=Visibility.Collapsed;}
+        foreach(var Menu in this.Menus){Menu.Visibility=Visibility.Collapsed;}
+        foreach(var (Title,_) in this.BarMenus){Title.Background=Ui.Brush("UiPanel");}
+        this.UpdateWindowAreas();
     }
-    private void OpenMainMenu(object Sender,RoutedEventArgs Args)=>this.ShowMenu(this.MainMenu,this.MenuButton);
     private void OpenTargetMenu(object Sender,RoutedEventArgs Args)=>this.ShowMenu(this.TargetMenu,this.TargetButton);
     private void OpenViewMenu(object Sender,RoutedEventArgs Args)=>this.ShowMenu(this.ViewMenu,this.ViewMoreButton,Above:true);
     private void MenuLayerPressed(object Sender,PointerRoutedEventArgs Args){
@@ -110,7 +112,7 @@ public sealed partial class StudioPage {
     private void MenuKeyDown(object Sender,KeyRoutedEventArgs Args){
         if(Args.Key==VirtualKey.Escape){
             Args.Handled=true;
-            var Back=this.MainMenu.Visibility==Visibility.Visible?this.MenuButton:
+            var Back=this.OpenBar>=0?this.BarMenus[this.OpenBar].Title:
                 this.TargetMenu.Visibility==Visibility.Visible?this.TargetButton:this.ViewMoreButton;
             this.CloseMenus();
             Back.Focus(FocusState.Keyboard);
@@ -118,6 +120,8 @@ public sealed partial class StudioPage {
             Args.Handled=true;
             FocusManager.TryMoveFocus(Args.Key==VirtualKey.Down?FocusNavigationDirection.Next:FocusNavigationDirection.Previous,
                 new FindNextElementOptions{SearchRoot=this.MenuLayer});
+        }else if(Args.Key is VirtualKey.Left or VirtualKey.Right){
+            Args.Handled=this.MoveBarMenu(Args.Key==VirtualKey.Right?1:-1);
         }
     }
     private void ChooseTarget(object Sender,RoutedEventArgs Args){
@@ -130,7 +134,7 @@ public sealed partial class StudioPage {
 
     // ---- 重ねて出す画面 ----
 
-    private bool SheetOpen=>new[]{this.StartSheet,this.FindSheet,this.HelpSheet,this.ReviewLayer}.Any(Sheet=>Sheet.Visibility==Visibility.Visible);
+    private bool SheetOpen=>new[]{this.StartSheet,this.FindSheet,this.HelpSheet,this.ProfileSheet,this.ReviewLayer}.Any(Sheet=>Sheet.Visibility==Visibility.Visible);
     private void ShowSheet(Grid Sheet){
         this.CloseMenus();
         this.CloseSheets();
@@ -138,7 +142,7 @@ public sealed partial class StudioPage {
         UiMotion.Enter(Sheet,MenuMs,0);
     }
     private void CloseSheets(){
-        foreach(var Sheet in new[]{this.StartSheet,this.FindSheet,this.HelpSheet}){Sheet.Visibility=Visibility.Collapsed;}
+        foreach(var Sheet in new[]{this.StartSheet,this.FindSheet,this.HelpSheet,this.ProfileSheet}){Sheet.Visibility=Visibility.Collapsed;}
     }
     private void CloseSheets(object Sender,RoutedEventArgs Args)=>this.CloseSheets();
     private void SheetKeyDown(object Sender,KeyRoutedEventArgs Args){
@@ -146,16 +150,28 @@ public sealed partial class StudioPage {
     }
     private void OpenStart(object Sender,RoutedEventArgs Args){
         this.ShowSheet(this.StartSheet);
-        this.GamesBox.Focus(FocusState.Programmatic);
+        this.FocusStart();
+    }
+    /// <summary>ゲームが 1 つもなければ、次にある一覧から始める。</summary>
+    private void FocusStart(){
+        if(this.StartSheet.Visibility==Visibility.Visible&&!this.GamesBox.Focus(FocusState.Programmatic)){
+            (FocusManager.FindFirstFocusableElement(this.StartSheet) as Control)?.Focus(FocusState.Programmatic);
+        }
     }
     private void OpenHelp(object Sender,RoutedEventArgs Args){
         this.ShowSheet(this.HelpSheet);
         this.HelpClose.Focus(FocusState.Programmatic);
     }
-    private void GameClicked(object Sender,ItemClickEventArgs Args)=>this.CloseSheets();
+    private void GameClicked(object Sender,ItemClickEventArgs Args){
+        this.CloseSheets();
+        // 開いた後は、シーンの物をすぐ選べるようにする。
+        this.DispatcherQueue.TryEnqueue(()=>{if(!this.SheetOpen){this.FocusNodes();}});
+    }
     private void ShowGameName(){
         Ui.SetLabel(this.GameButton,this.Game??"ゲームを開く・作る");
-        Ui.SetNote(this.GameButton,Path.GetFileNameWithoutExtension(this.OpenScenePath??""));
+        Ui.SetLabel(this.LevelName,Path.GetFileNameWithoutExtension(this.OpenScenePath??""));
+        this.LevelName.Visibility=this.OpenScenePath==null?Visibility.Collapsed:Visibility.Visible;
+        this.ShowWindowTitle();
     }
 
     // ---- 探す ----
@@ -182,10 +198,11 @@ public sealed partial class StudioPage {
         yield return new("light","太陽を動かす","操作",this.ShowSun);
         yield return new("cube","軽い表示","操作",()=>this.ChooseView(false));
         if(OperatingSystem.IsWindows()){yield return new("game","ゲームと同じ表示","操作",()=>this.ChooseView(true));}
+        if(OperatingSystem.IsWindows()){yield return new("log","速さを調べる","操作",()=>this.OpenProfile(this.ProfileButton,new RoutedEventArgs()));}
         yield return new("ai","AI に相談","操作",()=>this.ChatTab.IsChecked=true);
         yield return new("log","ログを開く","操作",()=>this.LogTab.IsChecked=true);
         yield return new("asset","アセットの一覧","操作",()=>this.AssetLibraryToggle.IsChecked=true);
-        foreach(var Menu in new[]{this.MainMenu,this.TargetMenu,this.ViewMenu}){
+        foreach(var Menu in this.Menus){
             foreach(var Item in Menu.Children.OfType<Button>()){
                 var Label=Ui.GetLabel(Item)!;
                 if(Menu==this.TargetMenu&&Item!=this.BuildButton){Label="実行先："+Label+" "+Ui.GetNote(Item);}
@@ -247,6 +264,7 @@ public sealed partial class StudioPage {
         this.ScaleButton.MinWidth=UiScale.Size(44);
         foreach(var Tab in new[]{this.ViewportTab,this.SourceTab}){Tab.MinWidth=UiScale.Size(76);}
         this.RunGameButton.MinWidth=UiScale.Size(76);
+        this.ApplyTitleScale();
         this.Prompt.MinHeight=UiScale.Row*4+UiScale.Gap;
         this.Inspector.Height=UiScale.Row*9;
         this.ApplyPanels();

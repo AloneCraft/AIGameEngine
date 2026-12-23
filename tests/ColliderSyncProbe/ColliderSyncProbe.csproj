@@ -1,0 +1,20 @@
+<Project>
+  <!-- tests/ の下でも、ゲームとして ECS のコードを生成する。 -->
+  <PropertyGroup>
+    <CgeTestProject>false</CgeTestProject>
+  </PropertyGroup>
+  <Import Project="Sdk.props" Sdk="Microsoft.NET.Sdk" />
+  <!-- 動かない当たり判定（StaticMeshCollider）の同期を、生成した実行順序のまま 1 ティックずつ動かして確かめる。窓も描画も使わない。合えば終了コード 0。 -->
+  <PropertyGroup>
+    <CgeIncludeDefaultStageShaders>false</CgeIncludeDefaultStageShaders>
+    <CgeIncludeDefaultFonts>false</CgeIncludeDefaultFonts>
+    <CgeGenerateMeshDistanceFields>false</CgeGenerateMeshDistanceFields>
+  </PropertyGroup>
+  <Import Project="..\..\build\CSharpGameEngine.Game.props" />
+  <PropertyGroup>
+    <RootNamespace>ColliderSyncProbe</RootNamespace>
+    <AssemblyName>ColliderSyncProbe</AssemblyName>
+    <StartupObject>ColliderSyncProbe.Probe</StartupObject>
+  </PropertyGroup>
+  <Import Project="Sdk.targets" Sdk="Microsoft.NET.Sdk" />
+</Project>

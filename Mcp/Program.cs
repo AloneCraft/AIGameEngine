@@ -33,6 +33,9 @@ internal sealed class GameTools(GameWorkspace Workspace) {
     [McpServerTool(Name="play_game_scenario"),Description("Build and play on Windows WARP. scenario = {frames:8,input:'MouseLeft@1-2',cursorX:0.65,cursorY:0.55,expect:[{path:'focusHorizontalDistance',op:'ge',value:0.1}]}. Compare dotted report paths with eq/ge/le. Check passed and sourcesUnchanged.")]
     public Task<ScenarioResult> PlayGameScenario(string name,JsonElement scenario,CancellationToken token)=>
         GameDevelopment.Play(Workspace,name,scenario,token);
+    [McpServerTool(Name="profile_game"),Description("Measure where a game spends its time. Builds an optimized Windows version, runs the same input on one thread and on the configured threads, and returns the time, rows, threads, measured parallel fraction (Amdahl), upper limit and the reason each slow system runs on one thread. request = {} or {frames:240,input:'W@1-60',cursorX:0.5,cursorY:0.5,repeats:2,workers:8,ticksPerFrame:1,compare:true,adapter:'hardware'}. Without compare the fractions are estimates and marked so. ticksPerFrame (1-8) is the number of fixed ticks per frame: 1 is normal play at 60 Hz, 8 is the catch-up limit. The full numbers are in the evidence file.")]
+    public async Task<object> ProfileGame(string name,JsonElement request,CancellationToken token)=>
+        ProfileText.Digest(await Profiling.Run(Workspace,name,request,token));
     [McpServerTool(Name="bind_assets"),Description("Bind the configured local template asset set to this game.")]
     public GameInfo BindAssets(string name){Workspace.BindAssets(name);return Workspace.Inspect(name);}
     [McpServerTool(Name="read_document"),Description("Read an editable C# or scene document with its revision for optimistic concurrency.")]

@@ -220,11 +220,7 @@ public sealed class PhysicsShapeAsset {
         return new PhysicsShapeAsset(Id,PhysicsShapeAssetKind.StaticTriangleMesh,VertexCopy,IndexCopy);
     }
 
-    /// <summary><see cref="Support"/> が全頂点を走査した回数。定常状態の境界問い合わせが頂点配列を走査しないことをテストで確認する。</summary>
-    internal long SupportScanCount;
-
     internal Logical.Vector3 Support(Logical.Vector3 Direction){
-        this.SupportScanCount++;
         int BestIndex=0;
         LogicalScalar Best=Logical.Vector3.Dot(this.VertexStorage[0],Direction);
         for(int Index=1;Index<this.VertexStorage.Length;Index++){

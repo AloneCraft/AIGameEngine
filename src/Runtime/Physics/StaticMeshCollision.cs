@@ -40,8 +40,10 @@ internal struct StaticMeshColliderSync:ISystem {
             Domain.ReportSyncFailure(Entity,Fault);
             return;
         }
+        ulong StableId=PhysicsDomainRuntime.ResolveStableId(Entity,State.World);
+        if(Domain.TryKeepStaticMesh(Entity,StableId,Id,MeshCollider.Layer,MeshCollider.Material)){ return; }
         Domain.ApplyBody(new PhysicsBodyDescription(
-            Entity,PhysicsDomainRuntime.ResolveStableId(Entity,State.World),
+            Entity,StableId,
             new Collider { Shape=ColliderShape.StaticTriangleMesh,Asset=Id,Layer=MeshCollider.Layer,Material=MeshCollider.Material },null,
             Logical.Vector3.Zero,LogicalQuaternion.Identity,PhysicsVelocity.Zero));
     }

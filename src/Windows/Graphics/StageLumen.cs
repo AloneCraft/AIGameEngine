@@ -142,6 +142,8 @@ internal sealed unsafe class StageLumen:IDisposable {
     private int CacheProbesPerRow;
     private LongVector3[]CacheSlotCoordinate=[];
     private bool[]CacheSlotKnown=[];
+    /// <summary>段ごとの、前に全部の置き場を見直したときの格子の最小の角。同じなら新しく覆った所はないので、見直しを省く。置き場を作り直したら null。</summary>
+    private readonly LongVector3?[]CacheLevelMinimum=new LongVector3?[GlobalDistanceFieldSettings.MaximumClipmapCount];
     private uint[]CacheValid=[];
     private int[]CacheStamp=[];
     private int CacheStampValue;
@@ -178,6 +180,8 @@ internal sealed unsafe class StageLumen:IDisposable {
     private readonly List<int>Records=[];
     private readonly List<Capture>Captures=[];
     private readonly List<(int Card,int Object,int Face,int Width,int Height)>LightCards=[];
+    /// <summary>撮影済みのカード（このフレームの記録の順）。順番に照らすとき、何番目かで引く。</summary>
+    private readonly List<(int Object,int Face)>CapturedCards=[];
     private int LightCursor;
     private int[]CellCounts=new int[GridSide*GridSide];
     private int[]CellStarts=new int[GridSide*GridSide];
@@ -311,6 +315,7 @@ internal sealed unsafe class StageLumen:IDisposable {
                 State.EmissiveScale=EmissiveScales[Index];
                 State.RelightAll=true;
             }
+            State.LitThisFrame=0;
             State.RecordIndex=this.Records.Count;
             State.MeshRecord=Record;
             this.Records.Add(Index);
@@ -323,7 +328,7 @@ internal sealed unsafe class StageLumen:IDisposable {
             ref var Card=ref State.Faces[Face];
             this.Captures.Add(new Capture(ObjectIndex,Face,LumenCards.CaptureProjection(Face,State.BoxMinimum,State.BoxMaximum),Card.X,Card.Y,Card.Width,Card.Height));
             State.Captured|=(byte)(1<<Face);
-            this.LightCards.Add((State.RecordIndex*LumenCards.FaceCount+Face,ObjectIndex,Face,Card.Width,Card.Height));
+            this.LightCard(ObjectIndex,ref State,Face);
         }
         Statistics.Captures=this.Captures.Count;
         Statistics.PendingCaptures=Pending.Count-this.Captures.Count;
@@ -332,54 +337,29 @@ internal sealed unsafe class StageLumen:IDisposable {
         foreach(var Light in this.LightCards){
             Texels+=Light.Width*Light.Height;
         }
-        var Candidates=0;
+        this.CapturedCards.Clear();
         foreach(var ObjectIndex in this.Records){
             ref var State=ref this.Objects[ObjectIndex];
             for(var Face=0;Face<LumenCards.FaceCount;Face++){
                 if((State.Captured&(1<<Face))!=0){
-                    Candidates++;
+                    this.CapturedCards.Add((ObjectIndex,Face));
                 }
             }
             if(!State.RelightAll){
                 continue;
             }
             for(var Face=0;Face<LumenCards.FaceCount;Face++){
-                if((State.Captured&(1<<Face))!=0&&!this.LightCards.Exists(Light=>Light.Object==ObjectIndex&&Light.Face==Face)){
-                    var Card=State.Faces[Face];
-                    this.LightCards.Add((State.RecordIndex*LumenCards.FaceCount+Face,ObjectIndex,Face,Card.Width,Card.Height));
-                    Texels+=Card.Width*Card.Height;
+                if((State.Captured&(1<<Face))!=0){
+                    Texels+=this.LightCard(ObjectIndex,ref State,Face);
                 }
             }
             State.RelightAll=false;
         }
-        if(Candidates>0){
-            var Visited=0;
-            while(Texels<Tier.CardTexelsPerFrame&&Visited<Candidates){
-                this.LightCursor%=Candidates;
-                var Ordinal=0;
-                var Found=false;
-                foreach(var ObjectIndex in this.Records){
-                    ref var State=ref this.Objects[ObjectIndex];
-                    for(var Face=0;Face<LumenCards.FaceCount&&!Found;Face++){
-                        if((State.Captured&(1<<Face))==0){
-                            continue;
-                        }
-                        if(Ordinal++==this.LightCursor){
-                            Found=true;
-                            if(!this.LightCards.Exists(Light=>Light.Object==ObjectIndex&&Light.Face==Face)){
-                                var Card=State.Faces[Face];
-                                this.LightCards.Add((State.RecordIndex*LumenCards.FaceCount+Face,ObjectIndex,Face,Card.Width,Card.Height));
-                                Texels+=Card.Width*Card.Height;
-                            }
-                        }
-                    }
-                    if(Found){
-                        break;
-                    }
-                }
-                this.LightCursor++;
-                Visited++;
-            }
+        for(var Visited=0;Texels<Tier.CardTexelsPerFrame&&Visited<this.CapturedCards.Count;Visited++){
+            this.LightCursor%=this.CapturedCards.Count;
+            var (ObjectIndex,Face)=this.CapturedCards[this.LightCursor];
+            Texels+=this.LightCard(ObjectIndex,ref this.Objects[ObjectIndex],Face);
+            this.LightCursor++;
         }
         Statistics.LitCards=this.LightCards.Count;
         Statistics.LitTexels=Texels;
@@ -455,17 +435,16 @@ internal sealed unsafe class StageLumen:IDisposable {
         this.CellObjectRing.Ensure(this,Math.Max(Running,1)*4,WaitForGpuIdle);
         var CellSlot=(uint*)this.CellRing.Slot(FrameIndex);
         var CellObjectSlot=(uint*)this.CellObjectRing.Slot(FrameIndex);
+        // 送り先は CPU から読むととても遅いメモリなので、書くだけにする。次に書く場所は CellStarts を進めて数える。
         for(var Cell=0;Cell<GridSide*GridSide;Cell++){
             CellSlot[Cell*2]=(uint)this.CellStarts[Cell];
-            CellSlot[Cell*2+1]=0;
+            CellSlot[Cell*2+1]=(uint)this.CellCounts[Cell];
         }
         for(var RecordIndex=0;RecordIndex<this.Records.Count;RecordIndex++){
             var (X0,Z0,X1,Z1)=Ranges[RecordIndex];
             for(var Z=Z0;Z<=Z1;Z++){
                 for(var X=X0;X<=X1;X++){
-                    var Cell=Z*GridSide+X;
-                    CellObjectSlot[CellSlot[Cell*2]+CellSlot[Cell*2+1]]=(uint)RecordIndex;
-                    CellSlot[Cell*2+1]++;
+                    CellObjectSlot[this.CellStarts[Z*GridSide+X]++]=(uint)RecordIndex;
                 }
             }
         }
@@ -493,6 +472,8 @@ internal sealed unsafe class StageLumen:IDisposable {
             CacheSlots[Level*4+1]=(uint)SlotY;
             CacheSlots[Level*4+2]=(uint)SlotZ;
             CacheSlots[Level*4+3]=(uint)First;
+            if(this.CacheLevelMinimum[Level]==Minimum){ continue; }
+            this.CacheLevelMinimum[Level]=Minimum;
             for(var Z=0;Z<Resolution;Z++){
                 for(var Y=0;Y<Resolution;Y++){
                     for(var X=0;X<Resolution;X++){
@@ -590,6 +571,14 @@ internal sealed unsafe class StageLumen:IDisposable {
         this.PlanPreviousExposure=this.PreviousExposure;
         this.PreviousExposure=Input.ManualExposure;
         return true;
+    }
+    /// <summary>カードをこのフレームの照明対象に加え、そのテクセル数を返す。もう入っていれば何もせず 0 を返す。</summary>
+    private int LightCard(int ObjectIndex,ref ObjectState State,int Face){
+        if((State.LitThisFrame&(1<<Face))!=0){ return 0; }
+        State.LitThisFrame|=(byte)(1<<Face);
+        var Card=State.Faces[Face];
+        this.LightCards.Add((State.RecordIndex*LumenCards.FaceCount+Face,ObjectIndex,Face,Card.Width,Card.Height));
+        return Card.Width*Card.Height;
     }
     private void Release(ref ObjectState State){
         for(var Face=0;Face<LumenCards.FaceCount;Face++){
@@ -1091,6 +1080,7 @@ internal sealed unsafe class StageLumen:IDisposable {
         this.WriteBufferViews(this.CacheIrradiance,this.CacheProbeCount*9,SrvCacheIrradiance,UavCacheIrradiance);
         this.CacheSlotCoordinate=new LongVector3[this.CacheProbeCount];
         this.CacheSlotKnown=new bool[this.CacheProbeCount];
+        Array.Clear(this.CacheLevelMinimum);
         this.CacheValid=new uint[this.CacheProbeCount];
         this.CacheStamp=new int[this.CacheProbeCount];
         Array.Clear(this.CacheCursor);
@@ -1425,6 +1415,8 @@ internal sealed unsafe class StageLumen:IDisposable {
         public int RecordIndex;
         public CardAllocation[]Faces;
         public byte Captured;
+        /// <summary>このフレームの照明対象に入れた面の印。</summary>
+        public byte LitThisFrame;
         public bool RelightAll;
         public float EmissiveScale;
         public Vector3 BoxMinimum;

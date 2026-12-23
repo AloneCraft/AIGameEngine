@@ -2,7 +2,7 @@ namespace CSharpGameEngine.Runtime.Physics;
 
 /// <summary>単一書き込みの動的 AABB ツリー。同じコストになる挿入先は安定 ID で決定し、回転で木の高さを維持する。</summary>
 internal sealed class DeterministicAabbTree {
-    private sealed class Node {
+    internal sealed class Node {
         internal Node? Parent;
         internal Node? Left;
         internal Node? Right;
@@ -13,8 +13,18 @@ internal sealed class DeterministicAabbTree {
         internal bool IsLeaf=>this.Left is null;
     }
 
+    /// <summary>問い合わせの作業用の置き場。木を変えない間は、別々の置き場を使って複数のスレッドから同時に問い合わせてよい。</summary>
+    internal sealed class QueryScratch {
+        private readonly Stack<Node> Nodes=[];
+        internal Stack<Node> Begin(){
+            this.Nodes.Clear();
+            return this.Nodes;
+        }
+        internal void Clear()=>this.Nodes.Clear();
+    }
+
     private readonly Dictionary<ulong,Node> Leaves=[];
-    private readonly Stack<Node> QueryStack=[];
+    private readonly QueryScratch OwnScratch=new();
     private readonly Stack<(Node Node,int Depth)>DebugStack=[];
     private readonly Stack<Node> FreeBranches=[];
     private Node? Root;
@@ -45,7 +55,7 @@ internal sealed class DeterministicAabbTree {
     internal void Clear(){
         this.Root=null;
         this.Leaves.Clear();
-        this.QueryStack.Clear();
+        this.OwnScratch.Clear();
         this.DebugStack.Clear();
         this.FreeBranches.Clear();
     }
@@ -76,13 +86,15 @@ internal sealed class DeterministicAabbTree {
         return Results.Count-Start;
     }
 
-    internal int Query(in PhysicsAabb Bounds,List<ulong> Results){
+    internal int Query(in PhysicsAabb Bounds,List<ulong> Results)=>this.Query(Bounds,Results,this.OwnScratch);
+
+    internal int Query(in PhysicsAabb Bounds,List<ulong> Results,QueryScratch Scratch){
         int Start=Results.Count;
         if(this.Root is null){ return 0; }
-        this.QueryStack.Clear();
-        this.QueryStack.Push(this.Root);
-        while(this.QueryStack.Count>0){
-            Node Node=this.QueryStack.Pop();
+        var Pending=Scratch.Begin();
+        Pending.Push(this.Root);
+        while(Pending.Count>0){
+            Node Node=Pending.Pop();
             if(!Node.Bounds.Intersects(Bounds)){ continue; }
             if(Node.IsLeaf){
                 Results.Add(Node.StableId);
@@ -91,12 +103,12 @@ internal sealed class DeterministicAabbTree {
             Node Left=Node.Left!;
             Node Right=Node.Right!;
             if(Left.MinimumStableId<Right.MinimumStableId){
-                this.QueryStack.Push(Right);
-                this.QueryStack.Push(Left);
+                Pending.Push(Right);
+                Pending.Push(Left);
             }
             else {
-                this.QueryStack.Push(Left);
-                this.QueryStack.Push(Right);
+                Pending.Push(Left);
+                Pending.Push(Right);
             }
         }
         int Count=Results.Count-Start;

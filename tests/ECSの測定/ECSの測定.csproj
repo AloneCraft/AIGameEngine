@@ -22,8 +22,11 @@
   <ItemGroup>
     <!-- 生成されたループを、ゲームと同じようにこのプロジェクトの中で作る（ECSのテスト と同じ取り込み方）。 -->
     <Compile Include="..\..\src\Entities\*.cs" Exclude="..\..\src\Entities\FixedTransform.cs;..\..\src\Entities\SpatialPartitioning.cs;..\..\src\Entities\SpatialWorld.cs;..\..\src\Entities\SpatialDebug.cs" Link="Entities\%(Filename)%(Extension)" />
+    <!-- 並列化率の計算と表示は、ゲームの記録と同じものを使う。 -->
+    <ProjectReference Include="..\..\Authoring\Authoring.csproj" />
     <ProjectReference Include="..\..\src\Contracts\Contracts.csproj" />
     <ProjectReference Include="..\..\src\Engine\Engine.csproj" />
+    <ProjectReference Include="..\..\src\Execution\Execution.csproj" />
     <ProjectReference Include="..\..\src\Numerics\Numerics.csproj" />
     <ProjectReference Include="..\..\src\CodeAnalysis\CodeAnalysis.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
   </ItemGroup>

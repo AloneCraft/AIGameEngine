@@ -30,6 +30,7 @@
   <ItemGroup>
     <ProjectReference Include="..\Contracts\Contracts.csproj" />
     <ProjectReference Include="..\Numerics\Numerics.csproj" />
+    <ProjectReference Include="..\Execution\Execution.csproj" />
   </ItemGroup>
 
 </Project>

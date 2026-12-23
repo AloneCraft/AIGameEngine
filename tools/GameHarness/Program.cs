@@ -36,7 +36,7 @@ internal static class Program{
             if(Words is [] or ["help"]){
                 return 出力("help",new{
                     Commands=new[]{"list","stage-assets TEMPLATE","new GAME TEMPLATE","context GAME","read GAME PATH","node GAME SCENE ID",
-                        "review GAME PLAN.json","apply GAME PLAN.json","check GAME","build GAME Windows|Android|Browser","play GAME SCENARIO.json"},
+                        "review GAME PLAN.json","apply GAME PLAN.json","check GAME","build GAME Windows|Android|Browser","play GAME SCENARIO.json","profile GAME [REQUEST.json]"},
                     Options="[--engine PATH] [--games PATH] [--assets PATH]",
                     Guide="Document/AIによるゲーム開発/開発ハーネス/lv2.md"
                 });
@@ -66,6 +66,9 @@ internal static class Program{
                 case ["play",var Game,var Scenario]:
                     var Result=await GameDevelopment.Play(Workspace,Game,JsonElement.Parse(File.ReadAllText(Scenario)),Token);
                     return 出力(Command,Result,Result.Passed);
+                case ["profile",var Game,..var Rest] when Rest.Length<2:
+                    var Request=JsonElement.Parse(Rest is [var RequestPath]?File.ReadAllText(RequestPath):"{}");
+                    return 出力(Command,ProfileText.Digest(await Profiling.Run(Workspace,Game,Request,Token)));
                 default:
                     throw new ArgumentException("コマンドと引数は help で確認できます。");
             }

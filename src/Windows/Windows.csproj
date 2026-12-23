@@ -11,6 +11,7 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../Engine/Engine.csproj" />
+    <ProjectReference Include="../Execution/Execution.csproj" />
     <ProjectReference Include="../Contracts/Contracts.csproj" />
     <Compile Include="../Entities/SceneComponentIconAttribute.cs" Link="Entities/SceneComponentIconAttribute.cs" />
     <Compile Include="../Entities/SceneComponentOrderAttribute.cs" Link="Entities/SceneComponentOrderAttribute.cs" />

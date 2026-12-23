@@ -187,6 +187,10 @@ public sealed partial class GameWorkspace {
     public Task<BuildResult> Build(string Name,CancellationToken Token,string Target,bool Aot)=>
         this.InvokeSdk(Name,Token,Target,Aot:Aot);
 
+    /// <summary>速さを測るための、最適化した Windows 版を作る。</summary>
+    internal Task<BuildResult> BuildRelease(string Name,CancellationToken Token)=>
+        this.InvokeSdk(Name,Token,"Windows",Release:true);
+
     public Task<BuildResult> DeployAndroid(string Name,CancellationToken Token=default)=>
         this.DeployAndroid(Name,Token,Aot:false);
 
@@ -199,7 +203,7 @@ public sealed partial class GameWorkspace {
     public Task<BuildResult> PublishBrowserPreview(string Name,string Output,CancellationToken Token,bool Aot)=>
         this.InvokeSdk(Name,Token,"Browser",PublishDirectory:Output,Aot:Aot);
 
-    private async Task<BuildResult> InvokeSdk(string Name,CancellationToken Token,string Target,bool LaunchAndroid=false,string? PublishDirectory=null,bool Aot=false){
+    private async Task<BuildResult> InvokeSdk(string Name,CancellationToken Token,string Target,bool LaunchAndroid=false,string? PublishDirectory=null,bool Aot=false,bool Release=false){
         if(Target is not ("Windows" or "Android" or "Browser")){throw new ArgumentException("Windows、Android、Browser からビルド対象を選んでください。",nameof(Target));}
         if(Aot&&Target=="Windows"){throw new ArgumentException("AOT 構成は Android とブラウザーで利用できます。",nameof(Target));}
         if(!OperatingSystem.IsWindows()){throw new PlatformNotSupportedException("現在のゲーム SDK と D3D12 ランタイムのビルドには Windows が必要です。");}
@@ -212,9 +216,11 @@ public sealed partial class GameWorkspace {
         Info.Environment["DOTNET_CLI_FORCE_UTF8_ENCODING"]="1";
         foreach(var Arg in new[]{Target=="Browser"?"publish":"build",Name+".csproj","--disable-build-servers","--nologo","--tl:off"}){Info.ArgumentList.Add(Arg);}
         if(Target!="Windows"){Info.ArgumentList.Add("-p:Platform="+Target);}
-        if(Aot){
+        if(Aot||Release){
             Info.ArgumentList.Add("-c");
             Info.ArgumentList.Add("Release");
+        }
+        if(Aot){
             Info.ArgumentList.Add("-p:RunAOTCompilation=true");
             if(Target=="Android"){Info.ArgumentList.Add("-p:AndroidEnableProfiledAot=false");}
         }

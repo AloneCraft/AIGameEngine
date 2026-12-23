@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Globalization;
 using System.Text;
+using CSharpGameEngine.Execution;
 
 namespace CSharpGameEngine.Entities;
 
@@ -14,12 +15,15 @@ public readonly record struct SimulationTickHash(ulong Tick,string Hash);
 /// シミュレーションの測定（診断用）。生成されたループが、<see cref="World.Measurement"/> に入っているときだけ使う。
 /// 時間は、システム、構造変更、空間索引の区間ごとに分ける。要約値は固定ティックごとに求め、2 回の実行を <see cref="FirstDifference"/> で比べる。
 /// 要約値の計算はキャッシュの中身を変えるので、時間を測る実行とは分ける。
+/// フレームごとの細かい記録は <see cref="FrameRecorder"/> に渡す。
 /// </summary>
-public sealed class SimulationMeasurement(bool MeasuresTimes,bool HashesTicks) {
+public sealed class SimulationMeasurement(bool MeasuresTimes,bool HashesTicks,FrameRecorder?Recorder=null) {
     /// <summary>区間ごとの時間を書き出すファイル。</summary>
     public const string TimingsVariable="CGE_SYSTEM_TIMINGS";
     /// <summary>ティックごとの要約値を書き出すファイル。</summary>
     public const string HashesVariable="CGE_STATE_HASHES";
+    /// <summary>直近のフレームの記録を、終わるときに JSON で書き出すファイル。</summary>
+    public const string ProfileVariable="CGE_PROFILE";
     public const string StructuralChanges="(構造変更)";
     public const string SpatialIndex="(空間索引)";
 
@@ -31,15 +35,19 @@ public sealed class SimulationMeasurement(bool MeasuresTimes,bool HashesTicks) {
         internal long Maximum;
     }
 
+    private static readonly string[]PhaseNames=Enum.GetNames<SystemPhase>();
+
     private readonly Dictionary<(SystemPhase Phase,string Name),Section>Sections=[];
     private readonly List<Section>Order=[];
     private readonly List<SimulationTickHash>TickHashes=[];
     private readonly string?TimingsPath;
     private readonly string?HashesPath;
+    private readonly string?ProfilePath;
     private Section?Current;
     private long Started;
 
-    private SimulationMeasurement(string?TimingsPath,string?HashesPath):this(TimingsPath is not null,HashesPath is not null){
+    private SimulationMeasurement(string?TimingsPath,string?HashesPath,string?ProfilePath):this(TimingsPath is not null,HashesPath is not null,ProfilePath is null?null:new FrameRecorder()){
+        this.ProfilePath=ProfilePath;
         this.TimingsPath=TimingsPath;
         this.HashesPath=HashesPath;
     }
@@ -48,18 +56,21 @@ public sealed class SimulationMeasurement(bool MeasuresTimes,bool HashesTicks) {
     internal static SimulationMeasurement?FromEnvironment(){
         var Timings=Environment.GetEnvironmentVariable(TimingsVariable) is { Length:>0 }First?First:null;
         var Hashes=Environment.GetEnvironmentVariable(HashesVariable) is { Length:>0 }Second?Second:null;
-        return Timings is null&&Hashes is null?null:new SimulationMeasurement(Timings,Hashes);
+        var Profile=Environment.GetEnvironmentVariable(ProfileVariable) is { Length:>0 }Third?Third:null;
+        return Timings is null&&Hashes is null&&Profile is null?null:new SimulationMeasurement(Timings,Hashes,Profile);
     }
 
     public bool MeasuresTimes{get;}=MeasuresTimes;
     public bool HashesTicks{get;}=HashesTicks;
+    public FrameRecorder?Recorder{get;}=Recorder;
     public int Ticks{get;private set;}
     public IReadOnlyList<SimulationTickHash>Hashes=>this.TickHashes;
 
     /// <summary>区間を始める。前の区間が続いていれば、同じ時刻で終える。</summary>
     internal void Begin(SystemPhase Phase,string Name){
+        this.Recorder?.Begin(PhaseNames[(int)Phase],Name);
         if(!this.MeasuresTimes){ return; }
-        this.End();
+        this.EndTime();
         if(!this.Sections.TryGetValue((Phase,Name),out var Next)){
             Next=new Section(Phase,Name);
             this.Sections.Add((Phase,Name),Next);
@@ -70,6 +81,17 @@ public sealed class SimulationMeasurement(bool MeasuresTimes,bool HashesTicks) {
     }
 
     internal void End(){
+        this.Recorder?.End();
+        this.EndTime();
+    }
+
+    /// <summary>今の区間が扱う行や命令の数を、記録に足す。</summary>
+    internal void AddRows(int Rows)=>this.Recorder?.AddRows(Rows);
+    internal void BeginFrame()=>this.Recorder?.BeginFrame();
+    internal void EndFrame()=>this.Recorder?.EndFrame();
+    internal void BeginTick()=>this.Recorder?.BeginTick();
+
+    private void EndTime(){
         if(this.Current is not { }Section){ return; }
         var Elapsed=Stopwatch.GetTimestamp()-this.Started;
         Section.Calls++;
@@ -80,6 +102,7 @@ public sealed class SimulationMeasurement(bool MeasuresTimes,bool HashesTicks) {
 
     internal void EndTick(ulong Tick,string?Hash){
         this.Ticks++;
+        this.Recorder?.EndTick(Tick);
         if(Hash is not null){ this.TickHashes.Add(new(Tick,Hash)); }
     }
 
@@ -107,7 +130,8 @@ public sealed class SimulationMeasurement(bool MeasuresTimes,bool HashesTicks) {
     }
 
     /// <summary>環境変数で指定された書き出し先へ、タブ区切りで書く。要約値に入らない部品は、一致の意味が変わるので名前を最後に書く。</summary>
-    internal void Write(IReadOnlyList<string>ExcludedComponents){
+    internal void Write(IReadOnlyList<string>ExcludedComponents,IReadOnlyDictionary<string,string>?SerialReasons=null){
+        if(this.ProfilePath is not null){ this.Recorder!.Write(this.ProfilePath,WorkerThreads.Count,SerialReasons); }
         if(this.TimingsPath is not null){
             StringBuilder Text=new("phase\tname\tcalls\ttotalNanoseconds\tmaximumNanoseconds\n");
             foreach(var Time in this.GetTimes()){

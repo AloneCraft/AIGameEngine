@@ -92,7 +92,7 @@ internal struct ForceFieldApply:ISystem {
 /// </summary>
 [SystemPhase(SystemPhase.PostPhysics)]
 internal struct DestructionFollow:ISystem {
-    public void Update(ref Transform Transform,ref DestructibleFragment Fragment,ref State State){
+    public void Update(ref Transform Transform,in DestructibleFragment Fragment,in State State){
         if(!State.World.TryGetComponent(Fragment.Body,out Transform Body)){ return; }
         var Rotation=Destruction.CurrentRotation(Fragment.Body,State.World,Body.Rotation);
         if(!Rotation.TryRotate(Fragment.Offset,out var Offset)){ return; }

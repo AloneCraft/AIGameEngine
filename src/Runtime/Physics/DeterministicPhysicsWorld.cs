@@ -1,4 +1,5 @@
 using System.Runtime.ExceptionServices;
+using System.Runtime.InteropServices;
 using CSharpGameEngine.Contracts;
 using CSharpGameEngine.Entities;
 using CSharpGameEngine.World;
@@ -16,7 +17,7 @@ internal readonly record struct PhysicsBodyContinuation(TerrainReactionImpulse I
 internal readonly record struct CompletedPhysicsStep(ulong Tick,int TickRate,int Substeps,LogicalScalar SubstepSeconds,LogicalScalar LastSubstepSeconds);
 
 /// <summary>ローカルのメートル座標領域に対する決定論的な剛体ワールド。外部からの操作とステップは単一の所有者が行う。</summary>
-public sealed class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld {
+public sealed partial class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld {
     private sealed class Body(in PhysicsBodyDescription Description,PhysicsShapeAsset? Asset) {
         internal readonly Entity Entity=Description.Entity;
         internal readonly ulong StableId=Description.StableId;
@@ -224,7 +225,7 @@ public sealed class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld {
     private readonly List<PhysicsBondBreak> MutableBondBreaks=[];
     private readonly List<PhysicsBondStrain> MutableBondStrains=[];
 
-    public DeterministicPhysicsWorld():this(Environment.ProcessorCount){}
+    public DeterministicPhysicsWorld():this(CSharpGameEngine.Execution.WorkerThreads.Count){}
 
     internal DeterministicPhysicsWorld(int MaximumContactWorkers){
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaximumContactWorkers);
@@ -424,6 +425,28 @@ public sealed class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld {
         return Status;
     }
 
+    private static readonly Collider DefaultCollider=new();
+
+    /// <summary>
+    /// 原点に置いた動かない三角形メッシュが、同じ形、層、素材のままあるか。true なら、同じ記述で <see cref="Synchronize(in PhysicsBodyDescription,uint)"/> を
+    /// 呼んでも何も変わらない。物理側の復元などで値がずれたボディは false になり、登録し直しで元へ戻る。
+    /// </summary>
+    internal bool HasStaticMesh(Entity Entity,ulong StableId,string ShapeId,PhysicsLayer Layer,in PhysicsMaterial Material){
+        if(!this.Bodies.TryGetValue(StableId,out var Body)||Body.Entity!=Entity){ return false; }
+        ref readonly var Collider=ref Body.Collider;
+        return Body.RigidBody is null&&!Body.Faulted&&!Body.IsSleeping&&Body.SleepTicks==0
+            &&!Body.IsSynchronizedTerrain&&Body.TerrainOwner is null&&Body.AttachedTerrain is null&&Body.PrescribedTerrain is null
+            &&Collider.Shape==ColliderShape.StaticTriangleMesh&&Collider.Asset==ShapeId&&Collider.Layer==Layer
+            &&Collider.Material.Friction==Material.Friction&&Collider.Material.Restitution==Material.Restitution
+            &&Collider.Center==DefaultCollider.Center&&Collider.HalfExtents==DefaultCollider.HalfExtents
+            &&Collider.Radius==DefaultCollider.Radius&&Collider.HalfHeight==DefaultCollider.HalfHeight
+            &&Collider.CollidesWith==DefaultCollider.CollidesWith&&!Collider.IsTrigger
+            &&Body.Position==Logical.Vector3.Zero&&Body.Rotation==LogicalQuaternion.Identity
+            &&Body.Velocity.Linear==Logical.Vector3.Zero&&Body.Velocity.Angular==Logical.Vector3.Zero
+            &&Body.DeferredLinearImpulse==Logical.Vector3.Zero&&Body.DeferredAngularImpulse==Logical.Vector3.Zero
+            &&this.Shapes.TryGet(ShapeId,out var Asset)&&ReferenceEquals(Asset,Body.Asset);
+    }
+
     internal PhysicsUpdateStatus Synchronize(in PhysicsBodyDescription Description,uint SnapshotRevision=0)=>
         this.Synchronize(Description,UpdateKinematicPose:false,SnapshotRevision:SnapshotRevision);
 
@@ -598,6 +621,7 @@ public sealed class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld {
         this.BoundTerrain.Clear();
         this.MeshContactCache=null;
         this.NarrowPhase.ClearQueryCaches();
+        this.Search?.ClearQueryCaches();
         this.StableIdByEntity.Clear();
         this.Broadphase.Clear();
         this.ContactCache.Clear();
@@ -844,8 +868,12 @@ public sealed class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld {
         }
         if(HasSphereCcd){this.ResolveSphereSweeps(Tick,DeltaSeconds);}
         this.UpdateBoundTerrainPoses(Tick);
+        var Measured=CSharpGameEngine.Execution.FrameRecorder.Enter("(接触を探す)");
         this.BuildContacts();
+        CSharpGameEngine.Execution.FrameRecorder.Leave(Measured);
+        Measured=CSharpGameEngine.Execution.FrameRecorder.Enter("(接触を解く)");
         this.SolveContacts(Tick,DeltaSeconds);
+        CSharpGameEngine.Execution.FrameRecorder.Leave(Measured);
         if(CaptureReactions){
             foreach(var Contact in this.ContactCache.Values){AccumulateTerrainReactions(Contact);}
         }
@@ -1758,58 +1786,22 @@ public sealed class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld {
         this.SphereMotions[Index]=CreateSphereMotion(Body,Start,Center,Delta,Time,Time+Remaining*Limit,CanSweep:true);
     }
 
-    private void BuildContacts(){
-        foreach(CcdContact Contact in this.CcdContacts){
-            if(this.Bodies.TryGetValue(Contact.First,out Body? First)&&this.Bodies.TryGetValue(Contact.Second,out Body? Second)){
-                this.PatchScratch.Clear();
-                this.PatchScratch.Add(Contact.Contact);
-                this.AddContact(First,Second,this.PatchScratch);
-                if(Contact.AppliedImpulse is { } Applied&&this.TryGetContact((Contact.First,Contact.Second),out var Hit)){
-                    Hit.SolvedAtImpact=true;
-                    Hit.ImpactImpulse+=Applied;
-                    Hit.Points[0].Impacted=true;
-                    Hit.Points[0].NormalImpulse=LogicalScalar.Zero;
-                    Hit.Points[0].TangentImpulse=LogicalScalar.Zero;
-                }
-            }
-        }
-        for(int BodyIndex=0;BodyIndex<this.Bodies.Count;BodyIndex++){
-            Body Dynamic=this.Bodies.Values[BodyIndex];
-            if(Dynamic.RigidBody is not { MotionType:PhysicsMotionType.Dynamic }||Dynamic.Faulted){ continue; }
-            PhysicsAabb DynamicBounds=this.CalculateBounds(Dynamic);
-            this.QueryCandidates.Clear();
-            this.Broadphase.Query(DynamicBounds,this.QueryCandidates);
-            foreach(ulong OtherId in this.QueryCandidates){
-                if(OtherId==Dynamic.StableId){ continue; }
-                Body Other=this.Bodies[OtherId];
-                if(Other.Faulted||Other.RigidBody is { MotionType:PhysicsMotionType.Dynamic }&&Other.StableId<Dynamic.StableId
-                    ||!CanCollide(Dynamic,Other)){ continue; }
-                Body First=Dynamic.StableId<Other.StableId?Dynamic:Other;
-                Body Second=ReferenceEquals(First,Dynamic)?Other:Dynamic;
-                // ADR-0078/M0113：静的またはスリープ中のボディに接しているスリープ中のボディは、スリープに入ってから動いていないため、接触状態をそのまま保持する。
-                // （狭域判定は行わず、ソルバーも処理しない）。静止した破片の山には、ティックごとの処理コストがかからない。
-                if(Dynamic.IsSleeping&&(Other.RigidBody is null||Other.RigidBody is { MotionType:PhysicsMotionType.Dynamic }&&Other.IsSleeping)){
-                    if(this.TryGetContact((First.StableId,Second.StableId),out CachedContact Held)){ Held.Active=true; }
-                    continue;
-                }
-                this.PatchScratch.Clear();
-                if(this.NarrowPhase.TryCreateContacts(this.CreateShape(First),this.CreateShape(Second),this.PatchScratch)){
-                    this.AddContact(First,Second,this.PatchScratch);
-                }
-            }
-        }
-    }
-
     /// <summary>
     /// このティックのボディ対の接触パッチを保存する（M0124：面の向きごとに1つ、最も深いものが先）。形状要素と法線（約18度以内）が前ティックのパッチと一致するパッチは、そのパッチのウォームスタート済み
     /// 力積を要素ごとに引き継ぐ。一致しない場合はゼロから始める。同じボディ対に同一ティック中2つ目の接触（CCD の接触に続いて狭域判定の接触が発生する場合など）があるときは、より深い場合に限って先の接触を
     /// 置き換える。
     /// </summary>
     private void AddContact(Body First,Body Second,List<PhysicsContactCandidate>Candidates){
-        (ulong First,ulong Second) Key=(First.StableId,Second.StableId);
-        if(!this.TryGetContact(Key,out CachedContact Contact)){
+        this.TryGetContact((First.StableId,Second.StableId),out CachedContact? Known);
+        this.AddContact(First,Second,Known,CollectionsMarshal.AsSpan(Candidates));
+    }
+
+    /// <param name="Known">この組の、前からある接触。なければ null。</param>
+    private void AddContact(Body First,Body Second,CachedContact? Known,ReadOnlySpan<PhysicsContactCandidate>Candidates){
+        var Contact=Known;
+        if(Contact is null){
             Contact=new CachedContact(First,Second);
-            this.ContactCache.Add(Key,Contact);
+            this.ContactCache.Add((First.StableId,Second.StableId),Contact);
         }
         var Deepest=LogicalScalar.Zero;
         foreach(var Candidate in Candidates){ if(Candidate.Penetration>Deepest){ Deepest=Candidate.Penetration; } }
@@ -1879,6 +1871,7 @@ public sealed class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld {
         }
         try {
             if(this.MaximumContactWorkers==1||this.SolvingContacts.Count<32){
+                CSharpGameEngine.Execution.FrameRecorder.Active?.AddRows(this.SolvingContacts.Count);
                 SolveContactIsland(this.SolvingContacts,DeltaSeconds);
                 return;
             }
@@ -1923,17 +1916,23 @@ public sealed class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld {
                 }
                 Island.Contacts.Add(Contact);
             }
+            var Recorder=CSharpGameEngine.Execution.FrameRecorder.Active;
             if(IslandCount==1){
+                Recorder?.AddRows(this.SolvingContacts.Count);
                 SolveContactIsland(this.ContactIslands[0].Contacts,DeltaSeconds);
                 return;
             }
+            var (Started,Frame,Section)=Recorder is null?default:(System.Diagnostics.Stopwatch.GetTimestamp(),Recorder.CurrentFrame,Recorder.CurrentSection);
             Parallel.For(0,IslandCount,new ParallelOptions {
                 MaxDegreeOfParallelism=this.MaximumContactWorkers,TaskScheduler=TaskScheduler.Default,
             },Index=>{
                 ContactIsland Island=this.ContactIslands[Index];
+                var IslandStarted=Recorder is null?0:System.Diagnostics.Stopwatch.GetTimestamp();
                 try { SolveContactIsland(Island.Contacts,DeltaSeconds); }
                 catch(Exception Error){ Island.Failure=ExceptionDispatchInfo.Capture(Error); }
+                Recorder?.AddWork(Frame,Section,IslandStarted,1);
             });
+            Recorder?.AddSplit(Started,this.SolvingContacts.Count,this.MaximumContactWorkers,IslandCount);
             for(int Index=0;Index<IslandCount;Index++){ this.ContactIslands[Index].Failure?.Throw(); }
         } finally {
             this.ContactParents.Clear();
@@ -2467,7 +2466,7 @@ public sealed class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld {
         &&First.TerrainOwner?.Faulted!=true&&Second.TerrainOwner?.Faulted!=true
         &&!ReferenceEquals(First.TerrainOwner??First,Second.TerrainOwner??Second);
 
-    private bool TryGetContact((ulong First,ulong Second) Key,out CachedContact Contact){
+    private bool TryGetContact((ulong First,ulong Second) Key,[System.Diagnostics.CodeAnalysis.NotNullWhen(true)]out CachedContact? Contact){
         int Minimum=0;
         int Maximum=this.ContactCache.Count-1;
         while(Minimum<=Maximum){
@@ -2482,7 +2481,7 @@ public sealed class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld {
             if(Result<0){ Minimum=Index+1; }
             else { Maximum=Index-1; }
         }
-        Contact=null!;
+        Contact=null;
         return false;
     }
 

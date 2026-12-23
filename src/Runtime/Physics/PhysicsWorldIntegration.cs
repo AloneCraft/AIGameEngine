@@ -107,6 +107,18 @@ internal sealed class PhysicsDomainRuntime:IDisposable {
         return this.WorldStorage.Remove(Entity);
     }
 
+    /// <summary>
+    /// 置いた三角形メッシュのボディが、この内容のまま物理ワールドにあれば、このティックも残して true を返す。違うか、なければ何もせず false
+    /// （呼び出し側が <see cref="ApplyBody"/> で登録する）。
+    /// </summary>
+    internal bool TryKeepStaticMesh(Entity Entity,ulong StableId,string ShapeId,PhysicsLayer Layer,in PhysicsMaterial Material){
+        ObjectDisposedException.ThrowIf(this.Disposed,this);
+        if(this.ManagedTerrain.Contains(Entity)||!this.WorldStorage.HasStaticMesh(Entity,StableId,ShapeId,Layer,Material)){ return false; }
+        this.SeenEntities.Add(Entity);
+        if(this.SyncFailures.Count>0){ this.SyncFailures.Remove(Entity); }
+        return true;
+    }
+
     internal void ApplyBody(in PhysicsBodyDescription Description,uint SnapshotRevision=0){
         ObjectDisposedException.ThrowIf(this.Disposed,this);
         if(this.ManagedTerrain.Contains(Description.Entity)){
@@ -158,6 +170,7 @@ internal sealed class PhysicsDomainRuntime:IDisposable {
         this.Disposed=true;
         PhysicsDebugHub.Remove(this.DebugId);
         this.WorldStorage.Reset(0);
+        this.WorldStorage.ReleaseWorkers();
         this.SeenEntities.Clear();
         this.ManagedTerrain.Clear();
         this.RemovalScratch.Clear();

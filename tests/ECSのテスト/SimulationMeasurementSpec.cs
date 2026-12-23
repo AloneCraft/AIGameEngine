@@ -97,6 +97,29 @@ public sealed class SimulationMeasurementSpec {
     }
 
     [Fact,Trait("Category","Unit")]
+    public void RecordsEachFrameOfTheGeneratedLoop(){
+        using TrackedLoop Loop=new();
+        Loop.World.Create(new Tracked());
+        CSharpGameEngine.Execution.FrameRecorder Recorder=new();
+        Loop.World.Measurement=new SimulationMeasurement(MeasuresTimes:false,HashesTicks:false,Recorder);
+        for(var Index=0;Index<3;Index++){ Loop.Tick(); }
+
+        System.Buffers.ArrayBufferWriter<byte>Output=new();
+        Recorder.Write(Output,1,CSharpGameEngine.Generated.GeneratedSerialReasons.Create());
+        using var Json=System.Text.Json.JsonDocument.Parse(Output.WrittenMemory);
+        var Sections=Json.RootElement.GetProperty("sections").EnumerateArray().ToArray();
+        var Tracked=Assert.Single(Sections,static S=>S.GetProperty("name").GetString()!.EndsWith(".TrackedSystem",StringComparison.Ordinal));
+        Assert.Equal("FixedSimulation",Tracked.GetProperty("group").GetString());
+        Assert.Contains("ref State",Tracked.GetProperty("serialReason").GetString());
+        Assert.Contains(Sections,static S=>S.GetProperty("name").GetString()==SimulationMeasurement.StructuralChanges);
+        Assert.All(Json.RootElement.GetProperty("frames").EnumerateArray(),static F=>Assert.Equal(1,F[3].GetInt32()));
+        //システムの区間は 1 ティックに 1 回で、回した行の数が入る
+        var Id=Tracked.GetProperty("id").GetInt32();
+        Assert.Equal([1,1,1],Json.RootElement.GetProperty("lanes")[0].GetProperty("records").EnumerateArray()
+            .Where(R=>R[1].GetInt32()==0&&R[2].GetInt32()==Id).Select(static R=>R[5].GetInt32()));
+    }
+
+    [Fact,Trait("Category","Unit")]
     public void FirstDifference(){
         SimulationTickHash[]Hashes=[new(3,"a"),new(4,"b"),new(5,"c")];
         {

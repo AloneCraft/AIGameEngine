@@ -8,7 +8,7 @@ public enum DeterministicJobExecutionMode:byte {
 }
 
 public readonly record struct DeterministicJobOptions(int PartitionSize,int MaximumWorkers) {
-    public static DeterministicJobOptions Default=>new(256,Math.Max(1,Environment.ProcessorCount));
+    public static DeterministicJobOptions Default=>new(256,CSharpGameEngine.Execution.WorkerThreads.Count);
     internal void Validate(){
         if(this.PartitionSize<=0){ throw new ArgumentOutOfRangeException(nameof(this.PartitionSize)); }
         if(this.MaximumWorkers<=0){ throw new ArgumentOutOfRangeException(nameof(this.MaximumWorkers)); }

@@ -16,8 +16,8 @@ using Windows.UI.Input.Preview.Injection;
 /// 本物の窓が画面に出る。ビルドの試験だけはゲームを書き換え、最後に戻す。途中で止まったときは、次の試験の始めに戻す。
 /// </summary>
 internal sealed partial class StudioGpuProbe(WorkspaceOptions Options,string Output,StudioGpuProbe.Part Test):Application{
-    /// <summary>軽い表示、ゲームと同じ表示、構成の変化とビルド、エンジンのデモ。</summary>
-    internal enum Part{Light,View,Build,Demo}
+    /// <summary>軽い表示、ゲームと同じ表示、構成の変化とビルド、エンジンのデモ、窓の上段。</summary>
+    internal enum Part{Light,View,Build,Demo,TitleBar}
     private Window? Window;
     private StudioPage Page=null!;
     private InputInjector Injector=null!;
@@ -25,16 +25,18 @@ internal sealed partial class StudioGpuProbe(WorkspaceOptions Options,string Out
     protected override void OnLaunched(LaunchActivatedEventArgs Args){
         this.Resources.MergedDictionaries.Add(new XamlControlsResources());
         // 軽い表示の試験では、裏でゲームをビルドしたり描いたりさせない。
-        File.WriteAllText(Environment.GetEnvironmentVariable("AIGE_STUDIO_SETTINGS")!,new JsonObject{["gameView"]=Test!=Part.Light}.ToJsonString());
-        if(Test!=Part.Demo){this.RestoreGame();}
+        File.WriteAllText(Environment.GetEnvironmentVariable("AIGE_STUDIO_SETTINGS")!,new JsonObject{["gameView"]=Test is not (Part.Light or Part.TitleBar)}.ToJsonString());
+        if(Test is not (Part.Demo or Part.TitleBar)){this.RestoreGame();}
         this.Page=new StudioPage(Options);
         this.Window=new Window{Content=this.Page};
+        this.Page.AttachWindow(this.Window);
         this.Page.Loaded+=async (_,_)=>{
             try{
                 switch(Test){
                     case Part.View:await this.CheckGameView();break;
                     case Part.Build:await this.CheckGameBuild();break;
                     case Part.Demo:await this.CheckDemo();break;
+                    case Part.TitleBar:await this.CheckTitleBar();break;
                     default:await this.Check();break;
                 }
                 Console.WriteLine("GPU で 3D 画面を確認しました。 "+Output);
