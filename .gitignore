@@ -4,7 +4,9 @@
 .vs/
 **/.cge/
 **/.authoring.lock
-Games/
+# 利用者のゲームは対象外。エンジンの見本だけは含める。
+Games/*
+!Games/横スクロール見本/
 **/*.user
 Templates/*/Assets/
 src/Entities/Generated/

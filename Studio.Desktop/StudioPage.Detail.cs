@@ -240,6 +240,20 @@ public sealed partial class StudioPage {
         }else if(Type.IsNumber){
             var Whole=Type.Kind==FieldKind.Integer;
             Add(new NumberCell(Name,null,null,Whole,Whole?1:.1m,()=>Number(At),Next=>Put(At,Next)));
+        }else if(Type.Kind==FieldKind.Text&&IsLongText(At.Length>0?At[^1]:Value.Member.Name,(string?)Saved)){
+            var Box=new TextBox{AcceptsReturn=true,TextWrapping=TextWrapping.Wrap,IsSpellCheckEnabled=false,MaxHeight=160,HorizontalAlignment=HorizontalAlignment.Stretch};
+            AutomationProperties.SetName(Box,Name);
+            // 入力欄は改行を CR で持つため、保存する形（LF）とそろえて比べる。
+            string Lines()=>Box.Text.Replace("\r\n","\n").Replace('\r','\n');
+            Sync=()=>{if(Lines()!=((string?)Value.Read(At)??"")){Box.Text=(string?)Value.Read(At)??"";}};
+            Sync();
+            Box.TextChanged+=(_,_)=>{
+                if(Lines()==((string?)Value.Read(At)??"")){return;}
+                Value.Write(JsonValue.Create(Lines()),At);
+                Touched();
+            };
+            Cells.Add(new(()=>Box));
+            Tools.AddCell(Box);
         }else if(Type.Kind==FieldKind.Text){
             Add(new TextCell(Name,()=>(string?)Value.Read(At)??"",Next=>Value.Write(JsonValue.Create(Next),At)));
         }else if(Type.Kind==FieldKind.Boolean){
@@ -296,6 +310,18 @@ public sealed partial class StudioPage {
         if(Cells.Count>0){this.Lines.Add(new(){Key=Key,Root=Row,Cells=Cells.ToArray(),Parent=Parent,Reset=Restore});}
     }
 
+    /// <summary>空の一覧に足す、最初の要素。</summary>
+    private static JsonNode? NewItem(FieldType? Type)=>Type?.Kind switch{
+        FieldKind.Number or FieldKind.Integer=>JsonValue.Create(0),
+        FieldKind.Boolean=>JsonValue.Create(false),
+        FieldKind.Text=>JsonValue.Create(""),
+        FieldKind.Choice=>JsonValue.Create(Type.Choices.FirstOrDefault()??""),
+        _=>new JsonObject(),
+    };
+
+    /// <summary>何行にもなる文章の欄。改行を含む値と、文章を入れる名前の欄。</summary>
+    private static bool IsLongText(string Name,string? Saved)=>Name is "説明" or "Text"||Saved?.Contains('\n')==true;
+
     /// <summary>ほかの値を持つ型と、並んだ値。見出しの下に展開する。</summary>
     private void AddGroup(StackPanel Body,MemberValue Value,FieldMember Member,FieldType Type,JsonNode? Saved,string[] At,string Key,DetailLine Parent,int Depth){
         var Members=Type.Members;
@@ -312,6 +338,21 @@ public sealed partial class StudioPage {
         Body.Children.Add(Section);
         var Head=new DetailLine{Key=Key,Root=Section,Cells=[new(()=>SectionHead(Section))],Section=Section,Parent=Parent};
         this.Lines.Add(Head);
+        if(Type.Kind==FieldKind.List){
+            // 一覧は、末尾を写して増やし、末尾を減らす。
+            void Change(Action<JsonArray> Edit){
+                var List=Value.Read(At)?.DeepClone() as JsonArray??new JsonArray();
+                Edit(List);
+                Value.Write(List,At);
+                this.InspectorChanged();
+                this.FlushInspector();
+                if(this.ActiveNodeId is { } Id){this.ShowNode(Id);}
+            }
+            var Grow=Ui.Button("plus",Member.Name+" に追加",()=>Change(List=>List.Add(List.Count>0?List[^1]?.DeepClone():NewItem(Type.Item))));
+            var Shrink=Ui.Button("minus",Member.Name+" の末尾を削除",()=>Change(List=>{if(List.Count>0){List.RemoveAt(List.Count-1);}}));
+            this.AddAction(Inner,Key+"/add",Grow,Head);
+            this.AddAction(Inner,Key+"/remove",Shrink,Head);
+        }
         foreach(var Item in Members.Where(Item=>!HiddenTypes.Contains(Item.Type.Name))){
             this.AddField(Inner,Value,Item,At.Append(Item.Name.Trim('[',']')).ToArray(),Key+"/"+Item.Name,Head,Depth+1);
         }

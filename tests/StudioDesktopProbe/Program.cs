@@ -90,6 +90,16 @@ internal static class Program{
                 .UseHeadless(Host=>Host.WithSize(1280,800)).Build().Run();
             return Environment.ExitCode;
         }
+        // 手本の場面を、画面の操作だけで作り直して比べる。--scene-authoring=<手本の場面の JSON>
+        const string RebuildOption="--scene-authoring=";
+        if(Args.FirstOrDefault(Arg=>Arg.StartsWith(RebuildOption,StringComparison.Ordinal)) is { } Rebuild){
+            var Example=Path.GetFullPath(Rebuild[RebuildOption.Length..]);
+            Options=Options with{Games=Path.Combine(Output,"scene-authoring-games")};
+            SceneAuthoringProbe.Prepare(Options.Open(),Example);
+            UnoPlatformHostBuilder.Create().App(()=>new SceneAuthoringProbe(Options,Output,Example))
+                .UseHeadless(Host=>Host.WithSize(1280,800)).Build().Run();
+            return Environment.ExitCode;
+        }
         if(Args.Contains("--component-forms")){
             ComponentFormsProbe.Prepare(Options.Open());
             UnoPlatformHostBuilder.Create().App(()=>new ComponentFormsProbe(Options,Output))

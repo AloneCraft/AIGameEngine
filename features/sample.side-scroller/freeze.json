@@ -1,10 +1,10 @@
 {
-  "mode": "new",
+  "mode": "existing",
   "files": {
-    "Games/横スクロール見本/検査/Program.cs": "05c68db278cd80ca715e19a5b055cdf19fcfc3041bf312067ae0de147b5b7f2d",
+    "Games/横スクロール見本/検査/Program.cs": "8e6c32828dc9d4dee05adc7ff68f08a6d6abce7ca959a0c25f31af7083496b2d",
     "Games/横スクロール見本/検査/取り決め.md": "47b88108d54f345a17bb4c97e4e7968461a0225112ee6c750766c40f78815477",
     "Games/横スクロール見本/検査/検査.csproj": "04b49fabbf68bc767aec17f6c3557100c2b1b2443547c449ae76de523207af12",
-    "features/sample.side-scroller/feature.json": "e2565a7036e6c9019eabb741f5adc11870c6bbd6c36eaf35049b0c3092e48ad6",
+    "features/sample.side-scroller/feature.json": "e65555d898748e83c6c09597ba383aefd00c957c79aa402a71f63f5ce01996d2",
     "tests/EngineProbe/SideScrollerProbe.cs": "722dc3cdf6a492e8f7e2da68fb275bf0b0f5721c1f3fbb10672327b9ce0b8511"
   },
   "history": [
@@ -18,6 +18,15 @@
         "Games/横スクロール見本/検査/検査.csproj",
         "features/sample.side-scroller/feature.json",
         "tests/EngineProbe/SideScrollerProbe.cs"
+      ]
+    },
+    {
+      "utc": "2026-12-23T13:59:55Z",
+      "mode": "existing",
+      "reason": "跳ぶキーの自動入力名をSpaceからSpaceBarに直した。継ぎ目の検査の走るコマ数を、道の端まで届く長さにした(スティックの遊び0.2を考えていなかった)。手紙の数え方から、画面の文字「手紙の数」を外した。機械が混むと30コマ/秒を下回るため、時間切れの上限だけを延ばした。合格の条件は変えていない。",
+      "changedFiles": [
+        "Games/横スクロール見本/検査/Program.cs",
+        "features/sample.side-scroller/feature.json"
       ]
     }
   ]

@@ -1,0 +1,22 @@
+<Project>
+  <!-- 森の手紙配達。粗く描く 3D の横スクロール 1 面の見本。 -->
+  <PropertyGroup>
+    <CgeTargetPlatforms>Windows;Android</CgeTargetPlatforms>
+  </PropertyGroup>
+  <!-- Web 版の中間ファイルを分け、Windows 版と混ざらないようにする。 -->
+  <PropertyGroup Condition="'$(Platform)' == 'Browser' or '$(Platform)' == 'Android'">
+    <BaseIntermediateOutputPath>$([MSBuild]::NormalizeDirectory('$(MSBuildProjectDirectory)', 'obj'))</BaseIntermediateOutputPath>
+    <MSBuildProjectExtensionsPath>$(MSBuildProjectDirectory)/obj/$(Platform)/</MSBuildProjectExtensionsPath>
+  </PropertyGroup>
+  <Import Project="Sdk.props" Sdk="Microsoft.NET.Sdk.WebAssembly" Condition="'$(Platform)' == 'Browser'" />
+  <Import Project="Sdk.props" Sdk="Microsoft.NET.Sdk" Condition="'$(Platform)' != 'Browser'" />
+  <Import Project="..\..\build\CSharpGameEngine.Game.props" />
+  <PropertyGroup>
+    <RootNamespace>横スクロール見本</RootNamespace>
+    <AssemblyName>横スクロール見本</AssemblyName>
+    <!-- 検査は別のプログラム。記録は操作の記録で、ゲームには入れない。 -->
+    <DefaultItemExcludes>$(DefaultItemExcludes);検査\**;記録\**</DefaultItemExcludes>
+  </PropertyGroup>
+  <Import Project="Sdk.targets" Sdk="Microsoft.NET.Sdk.WebAssembly" Condition="'$(Platform)' == 'Browser'" />
+  <Import Project="Sdk.targets" Sdk="Microsoft.NET.Sdk" Condition="'$(Platform)' != 'Browser'" />
+</Project>

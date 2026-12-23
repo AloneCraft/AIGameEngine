@@ -1,0 +1,28 @@
+{
+  "$schema": "../.cge/scene.schema.json",
+  "schemaVersion": 3,
+  "namespace": "横スクロール見本.Scenes",
+  "className": "GameMode",
+  "startupOrder": 0,
+  "root": {
+    "id": "0a4cc176-d910-5e86-bb3b-ae93cf6d9350",
+    "name": "GameMode",
+    "components": [
+      {
+        "type": "CSharpGameEngine.Runtime.Windows.AppHost",
+        "members": {
+          "Title": "森の手紙配達",
+          "Width": 1280,
+          "Height": 720
+        }
+      },
+      {
+        "type": "CSharpGameEngine.Runtime.Windows.Level",
+        "members": {
+          "ShaderArtifactPath": "Shaders/Stage.cgeshaderartifact"
+        }
+      }
+    ],
+    "children": []
+  }
+}

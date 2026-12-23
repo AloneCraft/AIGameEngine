@@ -182,6 +182,8 @@
                     </Grid>
                     <ListView x:Name="Nodes" Grid.Row="1" AutomationProperties.Name="シーン階層" SelectionChanged="NodeSelected"/>
                     <StackPanel x:Name="NodeTools" Grid.Row="2" Orientation="Horizontal" Spacing="2">
+                        <Button Content="新しい場面" Click="CreateScene"/>
+                        <Button Content="起動順" Click="ChooseStartupOrder"/>
                         <Button Content="追加" ToolTipService.ToolTip="選んでいる物の下に、空の物を追加" Click="AddEmptyNode"/>
                         <Button Content="複製" Click="DuplicateSelectedNode"/>
                         <Button Content="削除" Click="RemoveSelectedNode"/>

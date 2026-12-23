@@ -9,6 +9,60 @@ namespace AIGameEngine.Studio;
 public sealed partial class StudioPage {
     private string SelectedNode()=>this.ActiveNodeId??throw new InvalidOperationException("対象の物を選択してください。");
 
+    private void CreateScene(object Sender,RoutedEventArgs Args)=>this.Command(Sender,()=>{
+        var Game=this.Game??throw new InvalidOperationException("ゲームを開いてください。");
+        var Name=new TextBox{PlaceholderText="場面の名前",Width=240};
+        AutomationProperties.SetName(Name,"場面の名前");
+        var Make=new Button{Content="作成"};
+        AutomationProperties.SetName(Make,"場面を作成");
+        var Panel=new StackPanel{Spacing=4};
+        Panel.Children.Add(Name);
+        Panel.Children.Add(Make);
+        var Popup=new Flyout{Content=Panel};
+        Make.Click+=(_,_)=>this.Command(Make,()=>{
+            this.SavePending();
+            var Path_="Scenes/"+Name.Text+".json";
+            var Text=SceneEditing.NewScene(this.SceneNamespace(Game),Name.Text);
+            this.Workspace.Save(Game,Path_,Text,"new");
+            this.LibraryFiles=this.Workspace.Inspect(Game).Files.ToArray();
+            this.ApplyFileFilter(null);
+            this.Files.SelectedItem=Path_;
+            Popup.Hide();
+        });
+        Popup.ShowAt((FrameworkElement)Sender);
+    });
+
+    /// <summary>場面の C# の名前空間。ゲームにある場面と同じにし、場面がなければゲームの名前を使う。</summary>
+    private string SceneNamespace(string Game){
+        foreach(var File in this.LibraryFiles.Where(IsScenePath)){
+            if(System.Text.Json.Nodes.JsonNode.Parse(this.Workspace.Read(Game,File).Text)?["namespace"] is { } Found){return (string)Found!;}
+        }
+        return Game;
+    }
+
+    private void ChooseStartupOrder(object Sender,RoutedEventArgs Args)=>this.Command(Sender,()=>{
+        var Order=new TextBox{PlaceholderText="起動順（空なら指定なし）",Width=240,
+            Text=System.Text.Json.Nodes.JsonNode.Parse(this.SceneForEdit().Text)?["startupOrder"]?.ToJsonString()??""};
+        AutomationProperties.SetName(Order,"起動順");
+        var Apply=new Button{Content="反映"};
+        AutomationProperties.SetName(Apply,"起動順を反映");
+        var Panel=new StackPanel{Spacing=4};
+        Panel.Children.Add(Order);
+        Panel.Children.Add(Apply);
+        var Popup=new Flyout{Content=Panel};
+        Apply.Click+=(_,_)=>this.Command(Apply,()=>{
+            int? Value=null;
+            if(Order.Text.Trim().Length>0){
+                if(!int.TryParse(Order.Text,out var Number)){throw new InvalidOperationException("起動順は整数で入力してください。");}
+                Value=Number;
+            }
+            var Scene=this.SceneForEdit();
+            this.ShowSceneEdit(Scene,SceneEditing.SetStartupOrder(Scene,Value),this.ActiveNodeId??SceneEditing.Outline(Scene)[0].Id);
+            Popup.Hide();
+        });
+        Popup.ShowAt((FrameworkElement)Sender);
+    });
+
     private void AddEmptyNode(object Sender,RoutedEventArgs Args)=>this.Command(Sender,()=>{
         var Scene=this.SceneForEdit();
         var Parent=this.ActiveNodeId??SceneEditing.Outline(Scene)[0].Id;
@@ -53,7 +107,7 @@ public sealed partial class StudioPage {
     private void ChooseType(FrameworkElement Anchor,IReadOnlyList<string> Names,Action<string> Chosen){
         var Search=new TextBox{PlaceholderText="部品を検索",Width=320};
         AutomationProperties.SetName(Search,"部品を検索");
-        var List=new ListView{Height=320,IsItemClickEnabled=true,SelectionMode=ListViewSelectionMode.None};
+        var List=new ListView{Height=320,SelectionMode=ListViewSelectionMode.Single};
         AutomationProperties.SetName(List,"部品の一覧");
         void Fill()=>List.ItemsSource=Names.Where(Name=>Name.Contains(Search.Text,StringComparison.OrdinalIgnoreCase)).ToArray();
         Search.TextChanged+=(_,_)=>Fill();
@@ -62,9 +116,10 @@ public sealed partial class StudioPage {
         Panel.Children.Add(Search);
         Panel.Children.Add(List);
         var Popup=new Flyout{Content=Panel};
-        List.ItemClick+=(_,Click)=>{
+        List.SelectionChanged+=(_,_)=>{
+            if(List.SelectedItem is not string Picked){return;}
             Popup.Hide();
-            this.Command(Anchor,()=>Chosen((string)Click.ClickedItem));
+            this.Command(Anchor,()=>Chosen(Picked));
         };
         Popup.ShowAt(Anchor);
     }

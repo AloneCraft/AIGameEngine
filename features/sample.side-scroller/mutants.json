@@ -68,5 +68,15 @@
     "caughtBy": [
       "view"
     ]
+  },
+  {
+    "id": "web-stretch",
+    "breaks": "Web 版で整数倍にせず引き伸ばす",
+    "file": "src/Runtime/Browser/wwwroot/scene.wgsl",
+    "find": "if(environment.pixel.z>0.){",
+    "replace": "if(environment.pixel.z>1000.){",
+    "caughtBy": [
+      "web-image"
+    ]
   }
 ]

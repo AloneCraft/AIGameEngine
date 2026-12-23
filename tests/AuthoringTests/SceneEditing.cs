@@ -91,6 +91,12 @@ public sealed class SceneEditing{
             Assert.Throws<InvalidOperationException>(()=>AIGameEngine.Authoring.SceneEditing.AddComponent(Doc,Box,"CSharpGameEngine.Runtime.Windows.PrimitiveMesh"));
         }
         {
+            //起動順を指定して、消せる
+            var Ordered=NodeDocument(AIGameEngine.Authoring.SceneEditing.SetStartupOrder(Doc,2));
+            Assert.Equal(2,(int)JsonNode.Parse(Ordered.Text)!["startupOrder"]!);
+            Assert.Null(JsonNode.Parse(AIGameEngine.Authoring.SceneEditing.SetStartupOrder(Ordered,null))!["startupOrder"]);
+        }
+        {
             //子ごと複製し、新しい id を振る
             var (Text,Copy)=AIGameEngine.Authoring.SceneEditing.DuplicateNode(Doc,Room);
             var Entries=AIGameEngine.Authoring.SceneEditing.Outline(NodeDocument(Text));
@@ -105,10 +111,10 @@ public sealed class SceneEditing{
             Assert.Equal(Root,Moved.Single(Entry=>Entry.Id==Box).Parent);
         }
         {
-            //部品と物を取り除く。位置の部品と一番上の物は残す
+            //部品と物を取り除く。一番上の物は残す
             var Without=NodeDocument(AIGameEngine.Authoring.SceneEditing.RemoveComponent(Doc,Box,"CSharpGameEngine.Runtime.Windows.PrimitiveMesh"));
             Assert.Single(AIGameEngine.Authoring.SceneEditing.ComponentTypes(Without)[Box]);
-            Assert.Throws<InvalidOperationException>(()=>AIGameEngine.Authoring.SceneEditing.RemoveComponent(Doc,Box,"CSharpGameEngine.Entities.Transform"));
+            Assert.Single(AIGameEngine.Authoring.SceneEditing.ComponentTypes(NodeDocument(AIGameEngine.Authoring.SceneEditing.RemoveComponent(Doc,Box,"CSharpGameEngine.Entities.Transform")))[Box]);
             Assert.Single(AIGameEngine.Authoring.SceneEditing.Outline(NodeDocument(AIGameEngine.Authoring.SceneEditing.RemoveNode(Doc,Room))));
             Assert.Throws<InvalidOperationException>(()=>AIGameEngine.Authoring.SceneEditing.RemoveNode(Doc,Root));
         }

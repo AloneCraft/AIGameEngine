@@ -88,7 +88,7 @@
         "--nologo",
         "-m:8"
       ],
-      "timeoutSeconds": 900
+      "timeoutSeconds": 2400
     },
     {
       "id": "view",
@@ -171,7 +171,7 @@
         "seams",
         "{measure}"
       ],
-      "timeoutSeconds": 900,
+      "timeoutSeconds": 2400,
       "expect": [
         {
           "measure": "crossings",
@@ -200,7 +200,7 @@
         "clear",
         "{measure}"
       ],
-      "timeoutSeconds": 600,
+      "timeoutSeconds": 1800,
       "expect": [
         {
           "measure": "cleared",

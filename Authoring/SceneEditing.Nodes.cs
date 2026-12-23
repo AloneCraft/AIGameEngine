@@ -82,14 +82,21 @@ public static partial class SceneEditing {
         return Format(Scene);
     }
 
-    /// <summary>部品を外す。位置の部品は外せない。</summary>
+    /// <summary>部品を外す。位置の部品も外せる。まとめ役の物は位置を持たなくてよい。</summary>
     public static string RemoveComponent(Document Doc,string Id,string Type){
-        if(Type==TransformType){throw new InvalidOperationException("位置の部品は外せません。");}
         var Scene=Parse(Doc);
         var Components=Find(Scene,Id)["components"] as JsonArray;
         var Target=Components?.OfType<JsonObject>().FirstOrDefault(C=>(string?)C["type"]==Type)
             ??throw new InvalidOperationException("この物には、その部品がありません。");
         Components!.Remove(Target);
+        return Format(Scene);
+    }
+
+    /// <summary>ゲームの開始時に読み込む順を指定する。null なら指定を消す。</summary>
+    public static string SetStartupOrder(Document Doc,int? Order){
+        var Scene=Parse(Doc);
+        if(Order is { } Value){Scene["startupOrder"]=Value;}
+        else{Scene.Remove("startupOrder");}
         return Format(Scene);
     }
 
