@@ -1,3 +1,4 @@
+using CSharpGameEngine.Input;
 using CSharpGameEngine.Rendering.Server;
 using CSharpGameEngine.Rendering;
 using System.Buffers.Binary;
@@ -30,22 +31,50 @@ public sealed class RuntimeAutomation {
     public const string ReportVariable="CGE_AUTOMATION_REPORT";
     /// <summary>
     /// 入力する文字（日本語も可）。<c>フレーム番号:文字</c> を改行で区切る。文字の中の <c>\r</c>（確定）と <c>\b</c>（1 字消す）は、その 2 文字で書く。
+    /// 編集のキーは <c>\{Left}</c>、<c>\{Shift+Home}</c>、<c>\{Ctrl+V}</c> のように書く。使えるのは Left・Right・Home・End・Insert・Delete・Backspace と、Ctrl と英字。
     /// ゲームが文字の入力を受け付けている（<see cref="TextInput"/>）フレームでだけ届く。
     /// </summary>
     public const string TextVariable="CGE_AUTOMATION_TEXT";
-    private readonly IReadOnlyList<(int Frame,string Text)>TextEntries=ParseText(Environment.GetEnvironmentVariable(TextVariable));
-    internal static IReadOnlyList<(int Frame,string Text)>ParseText(string?Value){
-        List<(int,string)>Result=[];
+    private readonly IReadOnlyList<(int Frame,TextInputEvent[]Inputs)>TextEntries=ParseText(Environment.GetEnvironmentVariable(TextVariable));
+    internal static IReadOnlyList<(int Frame,TextInputEvent[]Inputs)>ParseText(string?Value){
+        List<(int,TextInputEvent[])>Result=[];
         foreach(var Line in (Value??string.Empty).Split('\n',StringSplitOptions.RemoveEmptyEntries)){
             var Colon=Line.IndexOf(':');
             if(Colon<=0||!int.TryParse(Line.AsSpan(0,Colon),NumberStyles.None,CultureInfo.InvariantCulture,out var Frame)){
                 throw new InvalidOperationException($"{TextVariable} is invalid: '{Line}' is not Frame:Text.");
             }
-            Result.Add((Frame,Line[(Colon+1)..].TrimEnd('\r').Replace("\\r","\r",StringComparison.Ordinal).Replace("\\b","\b",StringComparison.Ordinal)));
+            List<TextInputEvent>Inputs=[];
+            var Text=Line[(Colon+1)..].TrimEnd('\r');
+            for(var At=0;At<Text.Length;At++){
+                var Escape=Text[At]=='\\'&&At+1<Text.Length?Text[At+1]:'\0';
+                var Close=Escape=='{'?Text.IndexOf('}',At):-1;
+                if(Close>0){
+                    Inputs.Add(ParseEditKey(Text[(At+2)..Close]));
+                    At=Close;
+                } else if(Escape is 'r' or 'b'){
+                    Inputs.Add(new TextInputEvent(Escape=='r'?'\r':'\b'));
+                    At++;
+                } else {
+                    Inputs.Add(new TextInputEvent(Text[At]));
+                }
+            }
+            Result.Add((Frame,[.. Inputs]));
         }
         return Result;
     }
-    /// <summary>スクリプトで指定するカーソル位置。クライアント領域に対する<c>x,y</c>の割合（0～1、左上を原点）。これを使う実行では実カーソルを読み取らない。</summary>
+    private static TextInputEvent ParseEditKey(string Name){
+        var Parts=Name.Split('+');
+        var Shift=Parts[..^1].Contains("Shift");
+        var Control=Parts[..^1].Contains("Ctrl");
+        var Code=Parts[^1];
+        if(Parts[..^1].All(static Part=>Part is "Shift" or "Ctrl")){
+            if(Code=="Backspace"){ return new TextInputEvent(Control?'\u007f':'\b',TextEditKey.None,Shift,Control); }
+            if(Control&&Code.Length==1&&Code[0] is >='A' and <='Z'){ return new TextInputEvent((char)(Code[0]-'A'+1),TextEditKey.None,Shift,Control); }
+            if(Code is "Left" or "Right" or "Home" or "End" or "Insert" or "Delete"){ return new TextInputEvent('\0',Enum.Parse<TextEditKey>(Code),Shift,Control); }
+        }
+        throw new InvalidOperationException($"{TextVariable} is invalid: '{Name}' is not an editing key.");
+    }
+    /// <summary>スクリプトで指定するカーソル位置。クライアント領域に対する<c>x,y</c>の割合（0～1、左上を原点）。途中で動かすときは、<c>0.5,0.5;200:0.6,0.5</c> のように、動かす表示フレームの番号を前に付けて <c>;</c> で足す。これを使う実行では実カーソルを読み取らない。</summary>
     public const string CursorVariable="CGE_AUTOMATION_CURSOR";
     /// <summary>
     /// デバッグビュー：<c>r,u,f,yawDegrees,pitchDegrees</c>。シーンカメラを置き換え、カメラがぶら下がるEntityからのワールド空間オフセット位置に配置する。Yaw（U軸
@@ -178,8 +207,9 @@ public sealed class RuntimeAutomation {
             else { Window.InjectKey(Code,Held); }
         }
         if(DeltaX!=0f||DeltaY!=0f){ Window.InjectMouseDelta(DeltaX,DeltaY); }
-        foreach(var (At,Text) in this.TextEntries){
-            if(At==Frame){ Window.InjectText(Text); }
+        foreach(var (At,Inputs) in this.TextEntries){
+            if(At!=Frame){ continue; }
+            foreach(var Input in Inputs){ Window.InjectTextInput(Input); }
         }
     }
 #endif
@@ -197,9 +227,22 @@ public sealed class RuntimeAutomation {
         }
         return Values;
     }
-    internal (float X,float Y)? ScriptedCursor { get;}=ParseCursor(Environment.GetEnvironmentVariable(CursorVariable));
-    private static (float X,float Y)?ParseCursor(string?Text){
-        var Parts=(Text??string.Empty).Split(',',StringSplitOptions.TrimEntries);
+    internal (float X,float Y)? ScriptedCursor=>this.CursorMoves.LastOrDefault(Move=>Move.Frame<=this.PresentedFrames).At;
+    private readonly (int Frame,(float X,float Y)?At)[]CursorMoves=ParseCursorMoves(Environment.GetEnvironmentVariable(CursorVariable));
+    private static (int Frame,(float X,float Y)?At)[]ParseCursorMoves(string?Text){
+        List<(int,(float,float)?)>Result=[];
+        foreach(var Entry in (Text??string.Empty).Split(';',StringSplitOptions.TrimEntries|StringSplitOptions.RemoveEmptyEntries)){
+            var Colon=Entry.IndexOf(':');
+            var Frame=0;
+            if(Colon>=0&&!int.TryParse(Entry.AsSpan(0,Colon),NumberStyles.None,CultureInfo.InvariantCulture,out Frame)){
+                throw new InvalidOperationException($"{CursorVariable} is invalid: '{Entry}' is not [Frame:]x,y.");
+            }
+            Result.Add((Frame,ParseCursor(Entry[(Colon+1)..])));
+        }
+        return [.. Result];
+    }
+    private static (float X,float Y)?ParseCursor(string Text){
+        var Parts=Text.Split(',',StringSplitOptions.TrimEntries);
         return Parts.Length==2&&float.TryParse(Parts[0],NumberStyles.Float,CultureInfo.InvariantCulture,out var X)&&float.TryParse(Parts[1],NumberStyles.Float,CultureInfo.InvariantCulture,out var Y)?(X,Y):null;
     }
     internal bool CapturesNextFrame=>this.CapturePath is not null&&this.PresentedFrames+1==this.ExitAfterFrames;

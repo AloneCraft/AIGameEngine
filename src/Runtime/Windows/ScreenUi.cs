@@ -143,6 +143,9 @@ public sealed class ScreenUi {
     /// <summary>フォントまたは画像の読み込みで発生した問題。一種類につき一度だけ記録する。</summary>
     public IReadOnlyList<string>Diagnostics=>this.DiagnosticList;
 
+    /// <summary><paramref name="Size"/> の大きさで出したときの幅と高さ（<see cref="ScreenText"/> と同じ座標）。フォントが読めなければ 0。</summary>
+    public Vector2 MeasureText(string Font,string Text,float Size)=>this.LoadFont(Font) is{ }Loaded?ScreenTextLayout.Measure(Loaded,Text,Size):Vector2.Zero;
+
     public void Add(in ScreenText Text){
         if(!Text.Visible||string.IsNullOrEmpty(Text.Text)){ return; }
         if(this.Elements.Count>=MaximumElements){ this.ReportOnce("The screen UI has more than "+MaximumElements+" elements; the rest are not drawn."); return; }

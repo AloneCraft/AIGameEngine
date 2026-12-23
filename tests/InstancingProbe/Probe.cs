@@ -1,5 +1,6 @@
 using System.Numerics;
 using CSharpGameEngine.Entities;
+using CSharpGameEngine.Input;
 using CSharpGameEngine.Rendering;
 using CSharpGameEngine.Runtime.Windows;
 namespace InstancingProbe;
@@ -164,10 +165,11 @@ internal struct ProbeSetup:ISystem {
         throw new InvalidOperationException($"The engine accepted {What}.");
     }
 }
-/// <summary>文字の入力を確かめる。受け付ける前の文字は届かず、受け付けた後の文字は順に届くはず。</summary>
+/// <summary>文字の入力を確かめる。受け付ける前の文字は届かず、受け付けた後の文字と編集のキーは順に届き、文字の欄で編集できるはず。</summary>
 internal struct ProbeText:ISystem {
     private bool Begun;
     private bool Ended;
+    private TextField?Field;
     public void Update(in ProbeOrigin Origin,EngineHost Host){
         // 自動実行の番号は、画面に出したフレームの数。
         var Frame=Host.Automation?.PresentedFrames??0;
@@ -175,10 +177,14 @@ internal struct ProbeText:ISystem {
             this.Begun=true;
             Host.TextInput.Begin(20,20);
         }
-        var Text=Host.TextInput.Take();
+        var Events=Host.TextInput.TakeEvents();
+        this.Field??=new TextField(100);
+        foreach(var Input in Events){ _=this.Field.Apply(Input,Host.TextInput); }
+        var Text=string.Concat(Events.Where(static Input=>Input.Key==TextEditKey.None).Select(static Input=>Input.Character));
         if(Text.Length>0){ Console.WriteLine($"PROBE text {string.Join(' ',Text.Select(static Value=>((int)Value).ToString("X4",System.Globalization.CultureInfo.InvariantCulture)))}"); }
         if(!this.Ended&&Text.Contains('\r')){
             this.Ended=true;
+            Console.WriteLine($"PROBE field {string.Join(' ',this.Field.Text.Select(static Value=>((int)Value).ToString("X4",System.Globalization.CultureInfo.InvariantCulture)))}");
             Host.TextInput.End();
         }
     }

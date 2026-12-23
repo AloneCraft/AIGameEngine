@@ -1,5 +1,6 @@
 using System.Runtime.InteropServices;
 using CSharpGameEngine.Core;
+using CSharpGameEngine.Input;
 using TerraFX.Interop.Windows;
 using static TerraFX.Interop.Windows.GWLP;
 using static TerraFX.Interop.Windows.PM;
@@ -133,8 +134,9 @@ public sealed unsafe class Win32Window:IDisposable {
     public bool IsMouseCaptured=> this.MouseCaptured;
 
     private const uint DefaultInputContext=0x0010;
-    private readonly System.Text.StringBuilder Text=new();
+    private readonly List<TextInputEvent>TextInputs=[];
     private bool TextInputEnabled;
+    private (int X,int Y)CompositionPosition=(int.MinValue,int.MinValue);
 
     /// <summary>
     /// 文字の入力を受け付けるか。受け付ける間だけ変換（日本語IMEなど）をつなぎ、変換中の文字の窓をクライアント領域の指定の位置に出す。
@@ -144,11 +146,15 @@ public sealed unsafe class Win32Window:IDisposable {
         ObjectDisposedException.ThrowIf(this.Disposed,this);
         if(this.TextInputEnabled!=Enabled){
             this.TextInputEnabled=Enabled;
-            this.Text.Clear();
+            this.TextInputs.Clear();
+            this.CompositionPosition=(int.MinValue,int.MinValue);
             // スクリプトによる自動実行では、実際のキーボードを使わないので、変換もつながない。
             _=NativeImmAssociateContextEx((nint)this.Hwnd.Value,0,Enabled&&!this.IgnoreDeviceInput?DefaultInputContext:0);
         }
-        var Context=Enabled?NativeImmGetContext((nint)this.Hwnd.Value):0;
+        // 位置は毎フレーム渡されることがある。変わったときだけ伝える。
+        if(!Enabled||this.CompositionPosition==(X,Y)){ return; }
+        this.CompositionPosition=(X,Y);
+        var Context=NativeImmGetContext((nint)this.Hwnd.Value);
         if(Context!=0){
             const uint AtPoint=0x0002;
             NativeCompositionForm Form=new(){ Style=AtPoint,Position=new POINT { x=X,y=Y } };
@@ -157,17 +163,79 @@ public sealed unsafe class Win32Window:IDisposable {
         }
     }
 
-    /// <summary>前の呼び出しからこれまでに入力された文字を返して消す。</summary>
-    public string TakeText(){
-        var Result=this.Text.ToString();
-        this.Text.Clear();
+    /// <summary>前の呼び出しからこれまでに入力された文字と編集のキーを返して消す。</summary>
+    public IReadOnlyList<TextInputEvent>TakeTextInput(){
+        if(this.TextInputs.Count==0){ return []; }
+        TextInputEvent[]Result=[.. this.TextInputs];
+        this.TextInputs.Clear();
         return Result;
     }
 
-    /// <summary>この文字列を入力した場合と同様に記録する（スクリプトによる自動実行入力）。文字の入力を受け付けていなければ無視する。</summary>
-    public void InjectText(string Value){
+    /// <summary>これを入力した場合と同様に記録する（スクリプトによる自動実行入力）。文字の入力を受け付けていなければ無視する。</summary>
+    public void InjectTextInput(TextInputEvent Input){
         ObjectDisposedException.ThrowIf(this.Disposed,this);
-        if(this.TextInputEnabled){ this.Text.Append(Value); }
+        if(this.TextInputEnabled){ this.TextInputs.Add(Input); }
+    }
+
+    private void RecordTextInput(char Character,TextEditKey Key){
+        if(!this.TextInputEnabled||this.IgnoreDeviceInput){ return; }
+        this.TextInputs.Add(new TextInputEvent(Character,Key,GetKeyState(0x10)<0,GetKeyState(0x11)<0));
+    }
+
+    private const uint UnicodeText=13;
+    /// <summary>スクリプトによる自動実行では、利用者のクリップボードを読まず、書き換えない。代わりにここへ置く。</summary>
+    private string ScriptedClipboard=string.Empty;
+
+    /// <summary>クリップボードの文字。文字が無いか、ほかのアプリが使っていて開けなければ空。</summary>
+    public string ReadClipboardText(){
+        ObjectDisposedException.ThrowIf(this.Disposed,this);
+        if(this.IgnoreDeviceInput){ return this.ScriptedClipboard; }
+        if(!this.TryOpenClipboard()){ return string.Empty; }
+        try {
+            var Memory=(HGLOBAL)GetClipboardData(UnicodeText).Value;
+            var Characters=Memory==HGLOBAL.NULL?null:(char*)GlobalLock(Memory);
+            if(Characters is null){ return string.Empty; }
+            try {
+                // 終わりの印が無いデータでも、確保された範囲の外は読まない。
+                ReadOnlySpan<char>All=new(Characters,(int)Math.Min(GlobalSize(Memory)/sizeof(char),int.MaxValue));
+                var End=All.IndexOf('\0');
+                return new string(End<0?All:All[..End]);
+            } finally {
+                _=GlobalUnlock(Memory);
+            }
+        } finally {
+            _=CloseClipboard();
+        }
+    }
+
+    /// <summary>クリップボードの中身を、この文字に置き換える。ほかのアプリが使っていて開けなければ何もしない。</summary>
+    public void WriteClipboardText(string Text){
+        ObjectDisposedException.ThrowIf(this.Disposed,this);
+        ArgumentNullException.ThrowIfNull(Text);
+        if(this.IgnoreDeviceInput){ this.ScriptedClipboard=Text;return; }
+        const uint Moveable=0x0002;
+        var Memory=GlobalAlloc(Moveable,(nuint)(Text.Length+1)*sizeof(char));
+        if(Memory==HGLOBAL.NULL){ return; }
+        Span<char>Target=new(GlobalLock(Memory),Text.Length+1);
+        Text.CopyTo(Target);
+        Target[Text.Length]='\0';
+        _=GlobalUnlock(Memory);
+        var Given=false;
+        if(this.TryOpenClipboard()){
+            // 渡せたら、メモリの持ち主は Windows になる。
+            Given=EmptyClipboard()&&SetClipboardData(UnicodeText,(HANDLE)Memory.Value)!=HANDLE.NULL;
+            _=CloseClipboard();
+        }
+        if(!Given){ _=GlobalFree(Memory); }
+    }
+
+    /// <summary>ほかのアプリが開いている間は開けない。普通はすぐ閉じるので、少しだけ待つ。</summary>
+    private bool TryOpenClipboard(){
+        for(var Attempt=0;Attempt<10;Attempt++){
+            if(OpenClipboard(this.Hwnd)){ return true; }
+            Thread.Sleep(2);
+        }
+        return false;
     }
 
     /// <summary>このウィンドウがキー入力を受け取った場合と同様に、キーボードキーを記録する（スクリプトによる自動実行入力）。</summary>
@@ -348,6 +416,12 @@ public sealed unsafe class Win32Window:IDisposable {
                     if(!this.IgnoreDeviceInput){
                         this.InputAdapter.RecordKey(VirtualKeyCode,true);
                     }
+                    // 変換中のキーは VK_PROCESSKEY になるので、変換の操作はここに来ない。押し続けたときの繰り返しも 1 つずつ届く。
+                    var EditKey=Msg==WM_SYSKEYDOWN?TextEditKey.None:VirtualKeyCode switch {
+                        0x23=>TextEditKey.End,0x24=>TextEditKey.Home,0x25=>TextEditKey.Left,0x27=>TextEditKey.Right,0x2D=>TextEditKey.Insert,0x2E=>TextEditKey.Delete,
+                        _=>TextEditKey.None,
+                    };
+                    if(EditKey!=TextEditKey.None){ this.RecordTextInput('\0',EditKey); }
                     // SYSKEYはDefWindowProcWへ渡す必要がある（Alt+F4、システムメニューなど）。通常の
                     // WM_KEYDOWNは、既定のテキスト入力やアクセラレーター動作を維持する必要がないゲームウィンドウのため、
                     // すべて処理済みとして消費する。
@@ -364,9 +438,7 @@ public sealed unsafe class Win32Window:IDisposable {
                 }
 
             case WM_CHAR:
-                if(this.TextInputEnabled&&!this.IgnoreDeviceInput){
-                    this.Text.Append((char)WParam.Value.ToUInt64());
-                }
+                this.RecordTextInput((char)WParam.Value.ToUInt64(),TextEditKey.None);
                 return 0;
 
             case WM_KILLFOCUS:

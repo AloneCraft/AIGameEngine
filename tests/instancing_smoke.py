@@ -46,12 +46,14 @@ def run(program, folder, mode):
     picture = folder / f"{mode}.png"
     environment = dict(os.environ, INSTANCING_PROBE=mode, CGE_AUTOMATION_FRAMES=str(FRAMES), CGE_AUTOMATION_CAPTURE=str(picture),
                        CGE_AUTOMATION_REPORT=str(folder / f"{mode}.json"),
-                       CGE_AUTOMATION_TEXT="3:届かない\n20:駅前に\\b広場\n30:\\r\n40:もう届かない")
+                       CGE_AUTOMATION_TEXT="3:届かない\n20:駅前に\\b広場\\{Shift+Left}\\{Shift+Left}\\{Ctrl+X}\\{Home}\\{Ctrl+V}\n30:\\r\n40:もう届かない")
     result = subprocess.run([program], cwd=program.parent, env=environment, capture_output=True, encoding="utf-8", errors="replace", timeout=300)
     assert result.returncode == 0 and picture.exists(), (mode, result.returncode, result.stdout, result.stderr)
     texts = [line[len("PROBE text "):] for line in result.stdout.splitlines() if line.startswith("PROBE text ")]
-    expected = [" ".join(f"{ord(c):04X}" for c in text) for text in ("駅前に\b広場", "\r")]
+    expected = [" ".join(f"{ord(c):04X}" for c in text) for text in ("駅前に\b広場\x18\x16", "\r")]
     assert texts == expected, (texts, expected)
+    field = " ".join(f"{ord(c):04X}" for c in "広場駅前")
+    assert f"PROBE field {field}" in result.stdout.splitlines(), result.stdout
     if mode != "separate":
         assert "PROBE rejections ok" in result.stdout, result.stdout
     return read_png(picture)
