@@ -30,6 +30,7 @@ public sealed partial class StudioPage:Page{
         this.InitializeViewport();
         this.TemplatesBox.ItemsSource=this.Workspace.Templates;
         this.TemplatesBox.SelectedIndex=0;
+        this.ShowDemos();
         this.GamesBox.ItemsSource=this.Workspace.Games();
         this.GamesBox.SelectedIndex=0;
         this.BuildButton.IsEnabled=OperatingSystem.IsWindows();
@@ -130,8 +131,26 @@ public sealed partial class StudioPage:Page{
         finally{this.IsEnabled=true;}
     }
 
+    private void ShowDemos(){
+        foreach(var Demo in this.Workspace.Demos()){
+            var Row=new ListViewItem{Content=Ui.Line("game",Demo.Title,Demo.Name),Tag=Demo.Name,HorizontalContentAlignment=HorizontalAlignment.Stretch};
+            Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(Row,Demo.Title);
+            this.DemosBox.Items.Add(Row);
+        }
+        if(this.DemosBox.Items.Count==0){return;}
+        this.DemosTitle.Visibility=Visibility.Visible;
+        this.DemosBox.Visibility=Visibility.Visible;
+    }
+    /// <summary>ゲームとデモの 2 つの一覧のうち、開いているものがある方だけに印を付ける。</summary>
+    private void MarkOpenGame(){
+        this.Switching=true;
+        this.GamesBox.SelectedItem=this.GamesBox.Items.FirstOrDefault(Item=>Item is string Name&&Name==this.Game);
+        this.DemosBox.SelectedItem=this.DemosBox.Items.FirstOrDefault(Item=>Item is ListViewItem Row&&(string)Row.Tag==this.Game);
+        this.Switching=false;
+    }
     private void GameSelected(object Sender,SelectionChangedEventArgs Args){
-        if(this.Switching||this.GamesBox.SelectedItem is not string Name||Name==this.Game){return;}
+        var Chosen=((ListView)Sender).SelectedItem;
+        if(this.Switching||(Chosen as string??(Chosen as ListViewItem)?.Tag as string) is not { } Name||Name==this.Game){return;}
         try{
             this.SavePending();
             var Info=this.Workspace.Inspect(Name);
@@ -152,11 +171,10 @@ public sealed partial class StudioPage:Page{
                 ??this.LibraryFiles.FirstOrDefault(IsScenePath)??this.LibraryFiles.FirstOrDefault();
             this.SetViewportMode(true);
             this.ShowGameName();
+            this.MarkOpenGame();
             this.Status.Text=Name+" · "+Info.Template;
         }catch(Exception Error){
-            this.Switching=true;
-            this.GamesBox.SelectedItem=this.Game;
-            this.Switching=false;
+            this.MarkOpenGame();
             this.ShowError(Error);
         }
     }

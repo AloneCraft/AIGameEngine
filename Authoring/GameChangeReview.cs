@@ -7,6 +7,8 @@ public sealed class GameChangeReview:IDisposable {
     public WorkspaceOptions Options { get; }
 
     public GameChangeReview(WorkspaceOptions Options,GameWorkspace Original,string Name){
+        // 写した先からは、デモが参照するエンジンのソースが見つからず、ビルドできない。
+        if(Original.IsDemo(Name)){throw new InvalidOperationException("デモは AI での変更に対応していません。");}
         this.Original=Original;
         this.Name=Name;
         this.Baseline=Original.Inspect(Name).Files.ToDictionary(P=>P,P=>Original.Read(Name,P),StringComparer.Ordinal);

@@ -207,6 +207,8 @@ public sealed partial class StudioPage {
         var Built=File.GetLastWriteTimeUtc(Dll);
         var Marked=File.Exists(Mark(Folder))?File.GetLastWriteTimeUtc(Mark(Folder)):Built;
         if(Marked>Built){Built=Marked;}
+        // デモはエンジンのソースから作るので、Studio より古いビルドは、描画のプロセスと型が合わないことがある。
+        if(Workspace.IsDemo(Name)&&Directory.EnumerateFiles(Path.Combine(AppContext.BaseDirectory,ViewFolder),"*.dll").Any(File=>System.IO.File.GetLastWriteTimeUtc(File)>Built)){return false;}
         return Sources(Folder).All(File=>System.IO.File.GetLastWriteTimeUtc(File)<=Built);
     }
     private static IEnumerable<string> Sources(string Folder){

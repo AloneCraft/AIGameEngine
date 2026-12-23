@@ -3,6 +3,7 @@
 .artifacts/
 .vs/
 **/.cge/
+**/.authoring.lock
 Games/
 **/*.user
 Templates/*/Assets/

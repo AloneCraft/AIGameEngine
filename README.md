@@ -57,6 +57,8 @@ dotnet run --project Studio.Desktop/Studio.Desktop.csproj -- --serve-studio <www
 
 ブラウザー版では「フォルダーを取り込む」でプロジェクトのソース、素材、設定を OPFS にコピーできます。プロジェクト内のファイルを開き、編集内容を保存してから「ZIP を保存」を押すと、そのプロジェクトを書き出します。ZIP はストリームで直接ファイルに書き込み、保存先の選択に対応したブラウザーが必要です。ビルド出力、Git 履歴、マシン固有の素材参照は ZIP から除外します。
 
+エンジンに付いているデモは、上段のゲーム名を押して「エンジンのデモ」から開き、「実行」を押すと Windows で動きます。今あるのは、同じ形をまとめて描く機能と文字の入力のデモ（`tests/InstancingProbe`）です。箱と人形はゲームのコードが作るので、編集中の 3D 画面には床だけが出ます。`Probe` の `Crowd` に 65535 までの数を入れて実行すると、その数の小さな箱が波のように動きます。デモは写しを作らずに元の場所を開くため、保存した変更はエンジンの試験にも反映されます。`tests` の下のゲームのプロジェクトに `{ "template": "Demo", "title": "一覧に出す名前" }` と書いた `game.json` を置くと、一覧に増えます。フォルダーと `.csproj` は同じ名前にし、最初に開くレベルは `Scenes/Lvl_` で始まる名前にします。
+
 デスクトップ版で上段のゲーム名を押し、「ZIP を開く」に信頼できるプロジェクト ZIP のパスを指定すると、設定中のゲームフォルダーに展開します。ZIP 内の `.csproj` の名前でゲームが追加されます。同名のゲームがある場合は別のゲームフォルダーを指定して Studio を起動してください。素材ライブラリを設定済みの場合は同じテンプレートの素材を再接続します。必要に応じてメニューの「SDK を更新」を押し、実行先を選んでビルドします。
 
 同じ相対パスにプロジェクトとテンプレートの両方のモデルがある場合は、プロジェクトのモデルを優先します。プロジェクト側に `.meta` がなければテンプレート側のメタデータを使い、シーンで使うアセット ID を引き継ぎます。
@@ -252,10 +254,13 @@ dotnet run --project tests/StudioDesktopProbe -- --asset-reimport
 dotnet run --project tests/StudioDesktopProbe -- --asset-references
 dotnet run --project tests/StudioDesktopProbe -- --component-forms
 dotnet run --project tests/StudioDesktopProbe -- --studio-ui
+dotnet run --project tests/StudioDesktopProbe -- --studio-demo
+dotnet build tests/InstancingProbe/InstancingProbe.csproj
+python -B tests/instancing_smoke.py
 python -B tests/mcp_smoke.py --assets G:\GitHub\CSharpGameEngine\Templates
 python -B tests/mcp_smoke.py --assets G:\GitHub\CSharpGameEngine\Templates --build --play
 ```
 
-`AuthoringTests` は元ファイルの監視を、Blender と同じ一時ファイルからの置き換え保存で確かめます。`--asset-reimport` は Blender を使わずに glTF を書き換え、Studio を閉じていた間の保存と、開いている間の保存が自動で取り込まれることを画面から確かめます。`--asset-references` は配置済みのメッシュの名前を元ファイルで変え、確認待ちの表示、提案どおりの置き換え、「変更しない」の扱いを確かめます。`--component-forms` は割り当て表とパーティクルの欄で値を変え、変えた項目だけが保存されることと、範囲外の値を保存しないことを確かめます。プレビューの点が共通の計算と同じ時刻・並び順で描かれることも確かめます。`--studio-ui` は、キーボードだけでの選択・編集・名前の変更・保存、文字の大きさ、C# の型から作る詳細の欄、ビルドに失敗したときの表示を確かめます。`--studio-ui-games=<フォルダー>` にビルド済みのゲームが 1 つ入ったフォルダーを渡すと、全部の物の詳細を開いて確かめます。`AuthoringTests` の `ParticleSimulation` は、共通にした計算が以前のゲーム側の式とビット単位で一致することを確かめます。
+`AuthoringTests` は元ファイルの監視を、Blender と同じ一時ファイルからの置き換え保存で確かめます。`--asset-reimport` は Blender を使わずに glTF を書き換え、Studio を閉じていた間の保存と、開いている間の保存が自動で取り込まれることを画面から確かめます。`--asset-references` は配置済みのメッシュの名前を元ファイルで変え、確認待ちの表示、提案どおりの置き換え、「変更しない」の扱いを確かめます。`--component-forms` は割り当て表とパーティクルの欄で値を変え、変えた項目だけが保存されることと、範囲外の値を保存しないことを確かめます。プレビューの点が共通の計算と同じ時刻・並び順で描かれることも確かめます。`--studio-ui` は、キーボードだけでの選択・編集・名前の変更・保存、文字の大きさ、C# の型から作る詳細の欄、ビルドに失敗したときの表示を確かめます。`--studio-ui-games=<フォルダー>` にビルド済みのゲームが 1 つ入ったフォルダーを渡すと、全部の物の詳細を開いて確かめます。`--studio-demo` は、本物の窓を出し、エンジンのデモを一覧から開いて実行し、箱と人形が描かれることを確かめます。`instancing_smoke.py` は同じデモを窓なしで動かし、まとめて描いた絵が、裏返した物も含めて 1 つずつ描いた絵と一致することを確かめます。`AuthoringTests` の `ParticleSimulation` は、共通にした計算が以前のゲーム側の式とビット単位で一致することを確かめます。
 
 MCP 試験は独立した保存先でサーバーを起動します。4種それぞれで新規作成、ファイル編集、古いリビジョンでの保存拒否、シーンのメンバー変更を確認します。`--build --play` を指定すると各ゲームをコンパイルし、実行レポートのフレーム数と PNG を検査します。

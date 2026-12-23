@@ -8,6 +8,65 @@ public sealed class GameWorkspace{
     private const string Game="Clip Game";
     private const string SourceId="0123456789abcdef01234567";
 
+    [Fact,Trait("Category","Unit")]public void Demos(){
+        var Root=Directory.CreateDirectory(Path.Combine(Path.GetTempPath(),"aige-demos-"+Guid.NewGuid().ToString("N"))).FullName;
+        void Put(string Folder,string? Manifest){
+            var Dir=Directory.CreateDirectory(Path.Combine(Root,Folder)).FullName;
+            if(Manifest!=null){File.WriteAllText(Path.Combine(Dir,"game.json"),Manifest);}
+        }
+        try{
+            File.WriteAllText(Path.Combine(Root,"AIGameEngine.slnx"),"");
+            var Workspace=new Target(Root,Path.Combine(Root,"Games"),null);
+            {
+                //tests フォルダーがない配布版では空
+                Assert.Empty(Workspace.Demos());
+            }
+            Put("tests/Crowd","""{"template":"Demo","title":"大勢を描く"}""");
+            Put("tests/Plain","""{"template":"Demo"}""");
+            Put("tests/Not.A.Demo",null);
+            Put("tests/Copied","""{"template":"TopDown"}""");
+            Put("Games/Fake","""{"template":"Demo"}""");
+            {
+                //game.json の種類が Demo のものだけを出し、ゲームの一覧には混ぜない
+                Assert.Equal(new[]{new DemoInfo("Crowd","大勢を描く"),new DemoInfo("Plain","Plain")},Workspace.Demos());
+                Assert.Equal(new[]{"Fake"},Workspace.Games());
+                Assert.False(Workspace.IsDemo("Fake"));
+                Assert.Throws<IOException>(()=>Workspace.Inspect("Fake"));
+                Assert.Throws<IOException>(()=>Workspace.Inspect("Copied"));
+            }
+            {
+                //元の場所のまま開き、編集も元のファイルへ保存する
+                Directory.CreateDirectory(Path.Combine(Root,"tests","Crowd","Scenes"));
+                Workspace.Save("Crowd","Scenes/Level.json","{}","new");
+                var Info=Workspace.Inspect("Crowd");
+                Assert.True(Info.AssetsAvailable);
+                Assert.Equal(new[]{"Scenes/Level.json"},Info.Files);
+                Assert.True(File.Exists(Path.Combine(Root,"tests","Crowd","Scenes","Level.json")));
+            }
+            {
+                //エンジンのソースを直接使うデモではできない操作
+                Assert.Throws<InvalidOperationException>(()=>Workspace.UpgradeGameSdk("Crowd"));
+                Assert.Throws<InvalidOperationException>(()=>Workspace.BindAssets("Crowd"));
+                Assert.Throws<InvalidOperationException>(()=>new GameChangeReview(new(Root,Path.Combine(Root,"Games"),null),Workspace,"Crowd"));
+                Assert.Throws<IOException>(()=>Workspace.Create("Crowd","TopDown"));
+            }
+            {
+                //同じ名前のゲームがあれば、ゲームを開き、デモは出さない
+                Put("Games/Crowd","""{"template":"TopDown"}""");
+                Assert.Equal(Path.Combine(Root,"Games","Crowd"),Workspace.GameDirectory("Crowd"));
+                Assert.Equal(new[]{"Plain"},Workspace.Demos().Select(Demo=>Demo.Name));
+            }
+            {
+                //リポジトリのデモは、フォルダー名とプロジェクト名が同じで、レベルを持つ
+                var Real=new Target(ComponentForms.RepositoryRoot(),Path.Combine(Root,"None"),null);
+                Assert.NotEmpty(Real.Demos());
+                foreach(var Demo in Real.Demos()){
+                    Assert.True(File.Exists(Path.Combine(Real.GameDirectory(Demo.Name),Demo.Name+".csproj")));
+                    Assert.Contains(Real.Inspect(Demo.Name).Files,PathName=>PathName.StartsWith("Scenes/Lvl_",StringComparison.Ordinal));
+                }
+            }
+        }finally{Directory.Delete(Root,true);}
+    }
     [Fact,Trait("Category","Unit")]public void AnimationClipChoices(){
         var Games=Directory.CreateDirectory(Path.Combine(Path.GetTempPath(),"aige-clips-"+Guid.NewGuid().ToString("N"))).FullName;
         try{

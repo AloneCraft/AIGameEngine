@@ -7,6 +7,8 @@ using CSharpGameEngine.ProjectTemplates;
 
 namespace AIGameEngine.Authoring;
 
+/// <summary>エンジンに付いているデモ。<paramref name="Title"/> は、何を見せるデモか。</summary>
+public sealed record DemoInfo(string Name,string Title);
 public sealed record GameInfo(string Name,string Template,string[] Files,bool AssetsAvailable);
 public sealed record CompilerDiagnostic(string File,int Line,int Column,string Severity,string Code,string Message);
 public sealed record BuildResult(int ExitCode,string Output) {
@@ -20,6 +22,8 @@ public sealed record BuildResult(int ExitCode,string Output) {
 }
 
 public sealed partial class GameWorkspace {
+    private const string DemoTemplate="Demo";
+    private string DemosRoot=>Path.Combine(this.EngineRoot,"tests");
     public string EngineRoot { get; }
     public string GamesRoot { get; }
     public string? AssetRoot { get; }
@@ -37,6 +41,22 @@ public sealed partial class GameWorkspace {
     public string[] Games()=>Directory.EnumerateDirectories(this.GamesRoot)
         .Where(PathIsOrdinary).Where(p=>File.Exists(Path.Combine(p,"game.json")))
         .Select(p=>Path.GetFileName(p)).Where(n=>!n.StartsWith('.')).Order().ToArray();
+    /// <summary>
+    /// エンジンの試験を兼ねるデモ。<c>tests</c> の下で、<c>game.json</c> の <c>template</c> が <c>Demo</c> のフォルダー。
+    /// 写しを作らず元の場所を開くので、編集はエンジンの試験に反映される。同じ名前のゲームがあれば、そちらを優先して出さない。
+    /// </summary>
+    public DemoInfo[] Demos(){
+        if(!Directory.Exists(this.DemosRoot)){return [];}
+        return Directory.EnumerateDirectories(this.DemosRoot).Where(Dir=>File.Exists(Path.Combine(Dir,"game.json"))).Select(Dir=>Path.GetFileName(Dir)).Where(this.IsDemo).Order(StringComparer.Ordinal)
+            .Select(Name=>new DemoInfo(Name,ReadManifest(Path.Combine(this.DemosRoot,Name)).Title??Name)).ToArray();
+    }
+    public bool IsDemo(string Name)=>this.IsDemoDirectory(this.GameDirectory(Name));
+    private bool IsDemoDirectory(string Dir)=>Path.GetDirectoryName(Dir)==this.DemosRoot;
+    private static (string? Template,string? Title) ReadManifest(string Dir){
+        using var Manifest=JsonDocument.Parse(File.ReadAllText(Path.Combine(Dir,"game.json")));
+        var Title=Manifest.RootElement.TryGetProperty("title",out var Value)?Value.GetString():null;
+        return (Manifest.RootElement.GetProperty("template").GetString(),Title);
+    }
     public string GameDirectory(string Name){
         if(string.IsNullOrWhiteSpace(Name)||Name.Trim()!=Name||Name.Length>80
             ||Name.Any(c=>!char.IsLetterOrDigit(c)&&c!=' '&&c!='-'&&c!='_')
@@ -44,6 +64,10 @@ public sealed partial class GameWorkspace {
             throw new ArgumentException("ゲーム名には文字、数字、空白、ハイフン、下線を使用してください。");
         }
         var Dir=Path.Combine(this.GamesRoot,Name);
+        if(!Directory.Exists(Dir)){
+            var Demo=Path.Combine(this.DemosRoot,Name);
+            if(File.Exists(Path.Combine(Demo,"game.json"))&&ReadManifest(Demo).Template==DemoTemplate){Dir=Demo;}
+        }
         if(Directory.Exists(Dir)&&!PathIsOrdinary(Dir)){throw new IOException("ゲームのルートは通常のフォルダーにしてください。");}
         return Dir;
     }
@@ -82,6 +106,7 @@ public sealed partial class GameWorkspace {
         return Version;
     }
     public string UpgradeGameSdk(string Name){
+        if(this.IsDemo(Name)){throw new InvalidOperationException("デモはエンジンのソースを直接使うので、SDK の更新は要りません。");}
         var Version=this.AvailableSdkVersion();
         var Directory=this.Open(Name);
         var Cache=System.IO.Directory.CreateDirectory(Path.Combine(Directory,".cge"));
@@ -91,9 +116,10 @@ public sealed partial class GameWorkspace {
         return Version;
     }
     public void BindAssets(string Name){
+        if(this.IsDemo(Name)){throw new InvalidOperationException("デモはテンプレートの素材を使いません。");}
         var Dir=this.Open(Name);
         if(this.AssetRoot==null){throw new InvalidOperationException("--assets にテンプレート素材の親フォルダーを指定してください。");}
-        var Template=Path.Combine(this.AssetRoot,TemplateOf(Dir));
+        var Template=Path.Combine(this.AssetRoot,this.TemplateOf(Dir));
         if(!Directory.Exists(Path.Combine(Template,"Assets"))){throw new DirectoryNotFoundException(Template);}
         TemplateAssets.Configure(Dir,this.EngineRoot,Template);
     }
@@ -105,7 +131,7 @@ public sealed partial class GameWorkspace {
             var Name=GameArchive.Extract(Archive,Stage,Token,Progress);
             var Destination=this.GameDirectory(Name);
             if(Directory.Exists(Destination)||File.Exists(Destination)){throw new IOException("同名のゲームが存在します。");}
-            var Template=TemplateOf(Stage);
+            var Template=this.TemplateOf(Stage);
             var Source=this.AssetRoot!=null&&Directory.Exists(Path.Combine(this.AssetRoot,Template,"Assets"))
                 ?Path.Combine(this.AssetRoot,Template)
                 :Directory.Exists(Path.Combine(Stage,"Assets"))?Destination:null;
@@ -133,7 +159,7 @@ public sealed partial class GameWorkspace {
             }
         }
         Visit(Dir);
-        return new(Name,TemplateOf(Dir),Files.Order().ToArray(),TemplateAssets.Available(Dir));
+        return new(Name,this.TemplateOf(Dir),Files.Order().ToArray(),this.AssetsAvailable(Dir));
     }
     public Document Read(string Name,string Relative){
         var PathName=this.DocumentPath(Name,Relative);
@@ -178,7 +204,8 @@ public sealed partial class GameWorkspace {
         if(Aot&&Target=="Windows"){throw new ArgumentException("AOT 構成は Android とブラウザーで利用できます。",nameof(Target));}
         if(!OperatingSystem.IsWindows()){throw new PlatformNotSupportedException("現在のゲーム SDK と D3D12 ランタイムのビルドには Windows が必要です。");}
         var Dir=this.Open(Name);
-        if(!TemplateAssets.Available(Dir)){throw new IOException("テンプレートの素材を登録してください。");}
+        if(Target!="Windows"&&this.IsDemoDirectory(Dir)){throw new InvalidOperationException("デモは Windows で動かしてください。");}
+        if(!this.AssetsAvailable(Dir)){throw new IOException("テンプレートの素材を登録してください。");}
         var Cache=Directory.CreateDirectory(Path.Combine(Dir,".cge"));
         using var Lease=OpenBuildLock(Path.Combine(Cache.FullName,"build.lock"));
         var Info=new ProcessStartInfo("dotnet"){WorkingDirectory=Dir,UseShellExecute=false,RedirectStandardOutput=true,RedirectStandardError=true,StandardOutputEncoding=Encoding.UTF8,StandardErrorEncoding=Encoding.UTF8,CreateNoWindow=true};
@@ -249,9 +276,11 @@ public sealed partial class GameWorkspace {
         if(!File.Exists(Path.Combine(Dir,"game.json"))){throw new IOException("ゲームが見つかりません。");}
         return Dir;
     }
-    private static string TemplateOf(string Dir){
-        using var Manifest=JsonDocument.Parse(File.ReadAllText(Path.Combine(Dir,"game.json")));
-        var Name=Manifest.RootElement.GetProperty("template").GetString();
+    /// <summary>デモは素材を自分で作るので、テンプレートの素材が要らない。</summary>
+    private bool AssetsAvailable(string Dir)=>this.IsDemoDirectory(Dir)||TemplateAssets.Available(Dir);
+    private string TemplateOf(string Dir){
+        var Name=ReadManifest(Dir).Template;
+        if(Name==DemoTemplate&&this.IsDemoDirectory(Dir)){return Name;}
         return GameProjectGenerator.TemplateNames.Contains(Name)?Name!:throw new IOException("ゲームのテンプレートが不明です。");
     }
     private static bool PathIsOrdinary(string Value)=>(File.GetAttributes(Value)&FileAttributes.ReparsePoint)==0;

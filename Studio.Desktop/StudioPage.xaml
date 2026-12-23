@@ -272,6 +272,8 @@
             <ListView x:Name="GamesBox" MaxHeight="224" IsItemClickEnabled="True" AutomationProperties.Name="ゲーム" SelectionChanged="GameSelected" ItemClick="GameClicked">
                 <ListView.ItemTemplate><DataTemplate><ui:UiNameRow Set="game" Value="{Binding}"/></DataTemplate></ListView.ItemTemplate>
             </ListView>
+            <ContentControl x:Name="DemosTitle" ui:Ui.Icon="target" ui:Ui.Label="エンジンのデモ" Margin="1" IsTabStop="False" Visibility="Collapsed"/>
+            <ListView x:Name="DemosBox" MaxHeight="224" IsItemClickEnabled="True" AutomationProperties.Name="エンジンのデモ" Visibility="Collapsed" SelectionChanged="GameSelected" ItemClick="GameClicked"/>
             <ContentControl ui:Ui.Icon="plus" ui:Ui.Label="新しく作る" Margin="1" IsTabStop="False"/>
             <ListView x:Name="TemplatesBox" AutomationProperties.Name="ゲームテンプレート">
                 <ListView.ItemTemplate><DataTemplate><ui:UiNameRow Set="template" Value="{Binding}"/></DataTemplate></ListView.ItemTemplate>

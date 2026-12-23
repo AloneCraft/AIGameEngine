@@ -106,6 +106,12 @@ internal static class Program{
                 .App(()=>new StudioGpuProbe(Options,Output,Part)).UseWin32().Build().Run();
             return Environment.ExitCode;
         }
+        // エンジンのデモを、ゲームが 1 つもない Studio から開いて実行する。
+        if(Args.Contains("--studio-demo")){
+            UnoPlatformHostBuilder.Create().GraphicsBackend(Uno.UI.Composition.WebGpu.WebGpuBackend.CreateGraphicsProvider())
+                .App(()=>new StudioGpuProbe(Options,Output,StudioGpuProbe.Part.Demo)).UseWin32().Build().Run();
+            return Environment.ExitCode;
+        }
         const string GpuOption="--studio-gpu-games=";
         if(Args.FirstOrDefault(Arg=>Arg.StartsWith(GpuOption,StringComparison.Ordinal)) is { } Gpu){
             Options=Options with{Games=Path.GetFullPath(Gpu[GpuOption.Length..])};

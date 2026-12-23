@@ -62,7 +62,7 @@ public sealed partial class StudioPage {
                 };
             }
         }
-        foreach(var List in new[]{this.Files,this.Nodes,this.FindResults,this.GamesBox,this.TemplatesBox}){this.SlideRows(List);}
+        foreach(var List in new[]{this.Files,this.Nodes,this.FindResults,this.GamesBox,this.DemosBox,this.TemplatesBox}){this.SlideRows(List);}
         this.Root.AddHandler(UIElement.PointerMovedEvent,new PointerEventHandler((_,Args)=>this.PointIcon(Args.OriginalSource)),true);
         this.Root.AddHandler(UIElement.PointerExitedEvent,new PointerEventHandler((_,Args)=>{
             if(Args.OriginalSource==this.Root){this.PointIcon(null);}
