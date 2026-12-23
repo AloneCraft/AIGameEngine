@@ -82,4 +82,7 @@ if __name__ == "__main__":
         wrong, _ = difference(separate, run(program, folder, "empty"))
         print(f"empty: 違う画素 {wrong:.4%}（0 個にすると消えるので、大きく違うはず）")
         assert wrong > 0.05
+        wrong, _ = difference(separate, run(program, folder, "crowd"))
+        print(f"crowd: 違う画素 {wrong:.4%}（上限の数の箱を足すので、大きく違うはず）")
+        assert wrong > 0.05
     print("合格")

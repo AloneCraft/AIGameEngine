@@ -2,7 +2,7 @@
   "$schema": "../.cge/scene.schema.json",
   "schemaVersion": 3,
   "namespace": "InstancingProbe.Scenes",
-  "className": "ProbeLevel",
+  "className": "Lvl_InstancingProbe",
   "startupOrder": 1,
   "root": {
     "id": "7f7a5f0e-6f0e-4a0b-8d0a-0b9f3b1f2a01",
@@ -45,7 +45,7 @@
         "name": "Probe",
         "components": [
           { "type": "CSharpGameEngine.Entities.Transform", "members": { "Position": { "R": 1, "U": 0, "F": 2 } } },
-          { "type": "InstancingProbe.ProbeOrigin", "members": {} }
+          { "type": "InstancingProbe.ProbeOrigin", "members": { "Crowd": 0 } }
         ],
         "children": []
       }

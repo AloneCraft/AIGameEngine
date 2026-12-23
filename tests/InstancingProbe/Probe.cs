@@ -5,7 +5,8 @@ using CSharpGameEngine.Runtime.Windows;
 namespace InstancingProbe;
 /// <summary>箱と人形を並べる場所の原点。</summary>
 public struct ProbeOrigin {
-    public bool Unused;
+    /// <summary>後ろに並べて毎回動かす小さな箱の数（0～65535）。1 つのメッシュで描く。</summary>
+    public int Crowd;
 }
 /// <summary>試験の進み具合。原点の Entity に付く。</summary>
 public struct ProbeRuntime:IRuntimeComponent<ProbeOrigin> {
@@ -16,10 +17,13 @@ public struct ProbeRuntime:IRuntimeComponent<ProbeOrigin> {
 /// <summary>
 /// 同じ絵を 2 通りの方法で作る。環境変数 <c>INSTANCING_PROBE</c> が <c>separate</c> なら 1 つずつ別のメッシュを CPU で作って置き、
 /// <c>instanced</c> なら <see cref="InstancedMeshes"/> でまとめて描く。<c>recovered</c> は、まとめて描いた後で描画のデバイスを作り直す。<c>empty</c> は 0 個にする。
-/// 近くの箱と人形、遠く（2～8km）で重なる箱を置くので、位置、法線、骨、影、深度、色のどれが違っても絵が変わる。
+/// <c>crowd</c> は、置ける数の上限まで小さな箱を足して毎回動かす。
+/// 近くの箱と人形、遠く（2～8km）で重なる箱を置くので、位置、法線、骨、影、深度、色のどれが違っても絵が変わる。箱と人形の一部は、大きさをマイナスにして裏返す。
 /// </summary>
 internal struct ProbeSetup:ISystem {
     private static readonly string Mode=Environment.GetEnvironmentVariable("INSTANCING_PROBE")??"instanced";
+    private int CrowdHandle;
+    private StageMeshInstance[]?Crowd;
     public void Spawn(ref Transform Transform,ref InstancedMesh Mesh){}
     public void Update(ref Transform Transform,in ProbeOrigin Origin,ref ProbeRuntime Runtime,EngineHost Host,ref State State){
         var Meshes=Host.InstancedMeshes;
@@ -49,14 +53,34 @@ internal struct ProbeSetup:ISystem {
                 Host.Renderer.Resize(960,540);
             }
         }
+        this.MoveCrowd(Mode=="crowd"?StageInstancingCreateInfo.InstanceLimit:Math.Clamp(Origin.Crowd,0,StageInstancingCreateInfo.InstanceLimit),Runtime.Step,Transform,Meshes,ref State);
         Runtime.Step++;
+    }
+    /// <summary>小さな箱を格子に並べ、波のように上下させる。置き方は毎回すべて渡し直す。</summary>
+    private void MoveCrowd(int Count,int Step,in Transform Transform,InstancedMeshes Meshes,ref State State){
+        if(Count==0){ return; }
+        if(this.Crowd is null){
+            this.Crowd=new StageMeshInstance[Count];
+            this.CrowdHandle=Meshes.Add(Shapes.Box() with { Instancing=new StageInstancingCreateInfo { MaximumInstances=Count } },Shapes.Material());
+            State.World.CreateDeferred(Transform,new InstancedMesh { Handle=this.CrowdHandle });
+        }
+        var Side=(int)MathF.Ceiling(MathF.Sqrt(this.Crowd.Length));
+        for(var Index=0;Index<this.Crowd.Length;Index++){
+            var Column=Index%Side-Side/2;
+            var Row=Index/Side;
+            this.Crowd[Index]=new StageMeshInstance(new Vector3(Column*0.5f,0.4f+0.25f*MathF.Sin(Column*0.3f+Row*0.2f+Step*0.05f),12f+Row*0.5f)){
+                Scale=new Vector3(0.3f),
+                UvOffset=new Vector2(Index%Shapes.Colors.Length/(float)Shapes.Colors.Length,0f),
+            };
+        }
+        Meshes.Set(this.CrowdHandle,this.Crowd);
     }
     private static StageMeshInstance[]BoxInstances(float Shift){
         List<StageMeshInstance>Result=[];
         for(var Index=0;Index<24;Index++){
             Result.Add(new StageMeshInstance(new Vector3((Index%6-2.5f)*2.2f*Shift,0.6f,(Index/6)*2.4f)){
                 Rotation=Quaternion.CreateFromYawPitchRoll(Index*0.4f,Index*0.15f,0f),
-                Scale=new Vector3(0.5f+Index%3*0.4f,0.4f+Index%4*0.5f,0.8f),
+                Scale=new Vector3(0.5f+Index%3*0.4f,0.4f+Index%4*0.5f,0.8f)*Mirror(Index),
                 UvOffset=new Vector2(Index%Shapes.Colors.Length/(float)Shapes.Colors.Length,0f),
             });
         }
@@ -74,11 +98,18 @@ internal struct ProbeSetup:ISystem {
         }
         return [.. Result];
     }
+    /// <summary>5 個に 1 個ずつ、1 つの軸と、3 つの軸すべてを裏返す。どちらも形の表と裏が入れ替わるので、面の向きを直さないと黒くなる。</summary>
+    private static Vector3 Mirror(int Index)=>(Index%5) switch {
+        1=>new Vector3(-1f,1f,1f),
+        3=>-Vector3.One,
+        _=>Vector3.One,
+    };
     private static StageMeshInstance[]DollInstances()=>[
         new(new Vector3(-6f,0f,-3f)){ Pose=0,NextPose=0 },
         new(new Vector3(-3f,0f,-3f)){ Pose=1,NextPose=1,UvOffset=new Vector2(0.25f,0f) },
         new(new Vector3(0f,0f,-3f)){ Pose=1,NextPose=2,PoseBlend=0.4f,UvOffset=new Vector2(0.5f,0f),Rotation=Quaternion.CreateFromYawPitchRoll(0.7f,0f,0f) },
         new(new Vector3(3f,0f,-3f)){ Pose=2,NextPose=0,PoseBlend=0.75f,UvOffset=new Vector2(0.75f,0f),Scale=new Vector3(1.4f,0.8f,1.4f) },
+        new(new Vector3(6f,0f,-3f)){ Pose=1,NextPose=2,PoseBlend=0.4f,Scale=new Vector3(-1f,1f,1f) },
     ];
     private void Place(StageMeshCreateInfo Mesh,in Transform Transform,EngineHost Host,ref State State){
         // 1 個だけをまとめて描くのではなく、骨もまとめる設定も無いメッシュとして足す。

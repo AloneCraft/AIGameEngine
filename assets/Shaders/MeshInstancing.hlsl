@@ -98,10 +98,12 @@ void CSMain(uint3 id : SV_DispatchThreadID)
         tangent = rest.Tangent.x * row0.xyz + rest.Tangent.y * row1.xyz + rest.Tangent.z * row2.xyz;
     }
     // 軸ごとに大きさが違うとき、法線は大きさの逆数で変わる。割り算の代わりに、ほかの2軸の積を掛ける。
+    // この積は逆数に3軸の積を掛けたものなので、裏返し（3軸の積が負）では向きが逆になる。符号を戻す。
     float3 scale = instance.Scale;
+    float facing = scale.x * scale.y * scale.z < 0.0 ? -1.0 : 1.0;
     Vertex placed;
     placed.Position = Rotate(position * scale, instance.Rotation) + instance.Position;
-    placed.Normal = NormalizeOr(Rotate(normal * scale.yzx * scale.zxy, instance.Rotation), rest.Normal);
+    placed.Normal = NormalizeOr(Rotate(normal * scale.yzx * scale.zxy * facing, instance.Rotation), rest.Normal);
     placed.Tangent = float4(NormalizeOr(Rotate(tangent * scale, instance.Rotation), rest.Tangent.xyz), rest.Tangent.w);
     placed.Uv = rest.Uv + instance.UvOffset;
     OutputVertices[id.y * Control.x + id.x] = placed;
