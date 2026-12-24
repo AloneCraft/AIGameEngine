@@ -41,19 +41,21 @@ internal static class EffectProbe{
         };
     });
 
-    /// <summary>同じ数の粒を出したときの、GPU 全体の時間。順番の影響が出ないように、交互に 2 回ずつ測る。</summary>
+    /// <summary>同じ数の粒を出したときの、粒にかかる GPU の時間。粒のない場面の時間を引く。順番の影響が出ないように、交互に 2 回ずつ測る。</summary>
     internal static JsonObject Cost()=>InFolder(Folder=>{
         var Times=new Dictionary<string,List<double>>();
         var Adapter=string.Empty;
-        foreach(var Mode in new[]{"old glow smoke","glow smoke","glow smoke","old glow smoke"}){
+        foreach(var Mode in new[]{"none","old glow smoke","glow smoke","glow smoke","old glow smoke","none"}){
             var Run=GameRun.Start(Folder,"EffectProbe",CostFrames,1,("EFFECT_PROBE",Mode),("EFFECT_PROBE_RATE","4"));
             Adapter=(string)Run.Report["graphicsAdapter"]!;
             if(!Times.TryGetValue(Mode,out var Kept)){Times[Mode]=Kept=[];}
             Kept.Add(Run.GpuMilliseconds(TimedFrames));
         }
-        var (Old,New)=(Times["old glow smoke"].Min(),Times["glow smoke"].Min());
+        var Empty=Times["none"].Min();
+        var (Old,New)=(Times["old glow smoke"].Min()-Empty,Times["glow smoke"].Min()-Empty);
         return new(){
             ["graphicsAdapter"]=Adapter,
+            ["emptyGpuMilliseconds"]=Round(Empty),
             ["oldGpuMilliseconds"]=Round(Old),
             ["newGpuMilliseconds"]=Round(New),
             ["newPercentOfOld"]=Round(100*New/Old)

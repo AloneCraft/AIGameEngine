@@ -92,10 +92,10 @@
   },
   {
     "id": "whole-capacity",
-    "breaks": "生きている数によらず、置き場の全部を計算して描く",
+    "breaks": "生きている数によらず、置き場の 16 倍の計算を呼ぶ",
     "file": "src/Kernels/Shared/EffectKernels.cs",
     "find": "Args[UpdateArgs]=BlocksOf(Total);",
-    "replace": "Args[UpdateArgs]=BlocksOf(Plan.Capacity)*4u;",
+    "replace": "Args[UpdateArgs]=BlocksOf(Plan.Capacity)*16u;",
     "caughtBy": [
       "cost"
     ]
