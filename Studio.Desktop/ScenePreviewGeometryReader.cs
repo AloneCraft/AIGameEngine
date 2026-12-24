@@ -44,8 +44,9 @@ internal sealed partial record ScenePreviewGeometry {
                     SkyIntensity=Math.Clamp((float?)Members?["Intensity"]??1,0,4);
                 }
                 if((string?)Component["type"]=="CSharpGameEngine.Runtime.Lighting.SkyAtmosphere"){
-                    var Rayleigh=new Vector3((float?)Members?["RayleighScatteringR"]??1,
-                        (float?)Members?["RayleighScatteringG"]??1,(float?)Members?["RayleighScatteringB"]??1);
+                    // 書いていない値は、SkyAtmosphere の既定値（地球の青い空）と同じにする。
+                    var Rayleigh=new Vector3((float?)Members?["RayleighScatteringR"]??.175287f,
+                        (float?)Members?["RayleighScatteringG"]??.409607f,(float?)Members?["RayleighScatteringB"]??1);
                     SkyTint=PreviewAtmosphere.SkyTint(Rayleigh);
                     var Scattering=(float?)Members?["RayleighScatteringScale"]??.0331f;
                     var HeightKm=(float?)Members?["RayleighExponentialDistributionKm"]??8;

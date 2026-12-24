@@ -1,6 +1,6 @@
 {
   "feature": "studio.light-material",
-  "purpose": "Studio の「軽い表示」で、基本の形（PrimitiveMesh）が PrimitiveMaterial の色で見える",
+  "purpose": "Studio の「軽い表示」で、基本の形（PrimitiveMesh）が PrimitiveMaterial の色で見え、空がゲームの既定値の色で見える",
   "outOfScope": [
     "粗さ、金属らしさ、表面の光。「軽い表示」は、つやと、物が出す光を描かない",
     "モデル（GLB）の色",
@@ -8,10 +8,12 @@
   ],
   "invariants": [
     "材質がない物と、書いていない値は、ゲームの既定値と同じ灰色になる",
-    "PrimitiveMaterial の色は、同じ物の PrimitiveMesh だけに効く"
+    "PrimitiveMaterial の色は、同じ物の PrimitiveMesh だけに効く",
+    "SkyAtmosphere に書いていない散乱の値は、ゲームの既定値と同じになる"
   ],
   "oracle": [
-    "シーンの JSON に手で書いた色と、頂点に入った色を比べる"
+    "シーンの JSON に手で書いた色と、頂点に入った色を比べる",
+    "空の光を、ゲームの既定値から手で求めた値と比べる"
   ],
   "needsAuthor": [],
   "documents": [
@@ -35,7 +37,7 @@
       "id": "color",
       "needs": ["build-tests"],
       "stage": 2,
-      "purpose": "指定した色、既定の灰色、範囲の外の値、書き換えた後の色が、頂点の色になる",
+      "purpose": "指定した色、既定の灰色、範囲の外の値、書き換えた後の色が頂点の色になり、空の光がゲームの既定値から求めた値になる",
       "run": ["dotnet", "test", "tests/AuthoringTests/AuthoringTests.csproj", "--no-build", "--nologo", "--filter", "FullyQualifiedName~Tests.ScenePreviewGeometry", "--logger", "trx;LogFileName={trx}"],
       "startsFailing": true,
       "minTests": 1

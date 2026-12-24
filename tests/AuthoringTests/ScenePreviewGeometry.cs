@@ -50,5 +50,26 @@ public sealed class ScenePreviewGeometry{
             var After=Editing.EditMembers(Before,"box",[new(Material,"ColorB",.08m,.9m)]);
             Assert.Equal(new(.35f,.2f,.9f),ColorOf(After,"box"));
         }
+        // 空の色は、背景に出す光、物を照らす光、太陽が低いときの減り方の 3 つで決まる。
+        static void SkyIs(Vector3 Rayleigh,string Members){
+            var Sky=Target.Read(Scene(Node("root",$$"""{"type":"CSharpGameEngine.Runtime.Lighting.SkyAtmosphere"{{Members}}}""")),static _=>null,CancellationToken.None);
+            // 地球の大気の濃さ 0.0331／km と厚み 8 km。背景の光は、散乱の 2/3 乗に比例する。
+            Near(new Vector3(MathF.Cbrt(Rayleigh.X*Rayleigh.X),MathF.Cbrt(Rayleigh.Y*Rayleigh.Y),MathF.Cbrt(Rayleigh.Z*Rayleigh.Z))*.2648f,Sky.AtmosphereRadiance!.Value);
+            // 物を照らす光の色は、いちばん大きい成分を 1 にそろえてから、白を 3 割混ぜる。
+            var Peak=MathF.Max(Rayleigh.X,MathF.Max(Rayleigh.Y,Rayleigh.Z));
+            Near((new Vector3(.3f)+Rayleigh/Peak*.7f)*.36f,Sky.SkyRadiance);
+            Near(Rayleigh*.2648f,Sky.SkyDepth);
+        }
+        static void Near(Vector3 Expected,Vector3 Actual)=>Assert.True(Vector3.Distance(Expected,Actual)<1e-5f,$"期待 {Expected}、実際 {Actual}");
+        {
+            // 空の値を書いていなければ、ゲームの既定値と同じ青い空にする。
+            SkyIs(new(.175287f,.409607f,1),""","members":{}""");
+            SkyIs(new(.175287f,.409607f,1),"");
+        }
+        {
+            // 一部だけ書いた空は、書いた値を使い、残りを既定値にする。
+            SkyIs(new(1,.409607f,1),""","members":{"RayleighScatteringR":1}""");
+            SkyIs(new(.175287f,.8f,.5f),""","members":{"RayleighScatteringG":0.8,"RayleighScatteringB":0.5}""");
+        }
     }
 }

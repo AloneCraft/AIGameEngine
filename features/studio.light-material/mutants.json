@@ -30,5 +30,13 @@
     "find": "Math.Clamp((float?)Members?[Name]??.6f,0,1)",
     "replace": "((float?)Members?[Name]??.6f)",
     "caughtBy": ["color"]
+  },
+  {
+    "id": "gray-sky",
+    "breaks": "値を書いていない空が、青ではなく灰色になる",
+    "file": "Studio.Desktop/ScenePreviewGeometryReader.cs",
+    "find": "[\"RayleighScatteringR\"]??.175287f",
+    "replace": "[\"RayleighScatteringR\"]??1",
+    "caughtBy": ["color"]
   }
 ]
