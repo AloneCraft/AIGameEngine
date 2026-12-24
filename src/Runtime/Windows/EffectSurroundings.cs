@@ -1,6 +1,7 @@
 using System.Numerics;
 using CSharpGameEngine.Entities;
 using CSharpGameEngine.Numerics;
+using CSharpGameEngine.Runtime.Lighting;
 using CSharpGameEngine.Runtime.Physics;
 using CSharpGameEngine.Runtime.Windows;
 using EcsWorld=CSharpGameEngine.Entities.World;
@@ -108,6 +109,18 @@ internal sealed class EffectSurroundings(EcsWorld World,PhysicsDomainRuntime Phy
 internal struct EffectSceneBegin:IWorldSystem {
     public void Update(EffectServer Effects,IPhysicsHost Host,TerrainGround Ground,ref State State)=>
         Effects.Scene.Begin(new EffectSurroundings(State.World,Host.Physics.Active,Ground),State.FixedTick,State.FixedTickRate);
+}
+
+/// <summary>点いている平行光を、太陽として集める。</summary>
+[SystemPhase(SystemPhase.PostPhysics)]
+[RunsAfter(typeof(EffectSceneBegin))]
+[RunsBefore(typeof(EffectSceneReady))]
+internal struct SunLightGather:ISystem {
+    public void Update(Entity Entity,in DirectionalLight Light,EffectServer Effects,in State State){
+        if(!Light.Color.IsValid||!Light.Illuminance.IsValid||LightValidation.Hidden(Entity,State.World)||!Effects.TryPose(Entity,State.World,out var Pose)||Pose.Forward==Vector3.Zero){ return; }
+        var Sun=new EffectSun(-Pose.Forward,Light.Illuminance.Lux);
+        Effects.Scene.Put(in Sun);
+    }
 }
 
 /// <summary><see cref="WaterSurface"/> を、静かな水面として集める。</summary>

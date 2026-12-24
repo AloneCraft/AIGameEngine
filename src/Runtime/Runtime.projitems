@@ -164,6 +164,9 @@
     <Compile Include="$(MSBuildThisFileDirectory)Effects\EffectWater.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Effects\MeshSurface.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Effects\EffectShapes.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Effects\EffectCell.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Effects\EffectVolume.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Effects\SunLight.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Windows\Cloth.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Windows\WaterSurface.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Windows\Trail.cs" />

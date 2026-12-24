@@ -51,7 +51,7 @@ internal static class PortableRun {
         if(Device==PortableDevice.Browser){ Language=KernelLanguage.Wgsl; }
         return new(){
             Program=Programs.GetOrAdd((Work.Program,Language),static Key=>Fill(Key.Program,Key.Language)),
-            Ticks=Work.Ticks,Rows=Work.Rows,RowCount=Work.RowCount,Alpha=Work.Alpha,Centers=Work.Centers,BirthsAt=Work.BirthsAt,Births=Work.Births,Born=Work.Born,Shapes=Work.Shapes
+            Ticks=Work.Ticks,Rows=Work.Rows,RowCount=Work.RowCount,Alpha=Work.Alpha,Centers=Work.Centers,BirthsAt=Work.BirthsAt,Births=Work.Births,Born=Work.Born,Shapes=Work.Shapes,Fogs=Work.Fogs
         };
     }
 
@@ -70,8 +70,8 @@ internal static class PortableRun {
         var S=Program.Shared;
         return new(){
             Name=Program.Name,Capacity=Program.Capacity,Stride=Program.Stride,AgeWord=Program.AgeWord,LifeWord=Program.LifeWord,OwnerWord=Program.OwnerWord,
-            RowWords=Program.RowWords,CellWords=Program.CellWords,IsStill=Program.IsStill,Updates=[..Program.Updates.Select(Of)],Drawings=[..Program.Drawings.Select(Drawing)],
-            Shared=new(Of(S.Begin),Of(S.ClearCells),Of(S.CountAlive),Of(S.ListAlive),Of(S.GroupSums),Of(S.SpreadSums),Of(S.Measure),Of(S.CountDigits),Of(S.MoveDigits),Of(S.FindRows),Of(S.MeasureMesh),Of(S.JoinRibbons))
+            RowWords=Program.RowWords,CellWords=Program.CellWords,IsStill=Program.IsStill,Turns=Program.Turns,Boxes=Program.Boxes,Updates=[..Program.Updates.Select(Of)],Drawings=[..Program.Drawings.Select(Drawing)],
+            Shared=new(Of(S.Begin),Of(S.ClearCells),Of(S.CountAlive),Of(S.ListAlive),Of(S.GroupSums),Of(S.SpreadSums),Of(S.Measure),Of(S.CountDigits),Of(S.MoveDigits),Of(S.FindRows),Of(S.MeasureMesh),Of(S.JoinRibbons),Of(S.ClearBox))
         };
     }
     private static Dictionary<(string Key,KernelLanguage Language),string>Translate(){

@@ -43,6 +43,12 @@ internal abstract partial class KernelWriter {
     private void WriteParticleMain(KernelProgram Program,KernelParticles Particles,KernelPassBody Pass){
         this.OpenMain();
         this.Depth++;
+        if(Pass.Kind is KernelPassKind.Cells or KernelPassKind.Fog){
+            this.WriteCells(Program,Pass,new("Element",Program.Volume!.Cell));
+            this.Depth--;
+            this.Line("}");
+            return;
+        }
         this.Line(this.Uint("Capacity",Plan("Capacity")));
         var Element=new KernelVariable("Element",Program.Element);
         switch(Pass.Kind){
@@ -228,7 +234,15 @@ internal abstract partial class KernelWriter {
     /// <param name="Scope">変数の名前を分ける印。</param>
     /// <param name="Turn">乱数の始まりの番号。粒と刻みが同じなら、いつも同じ乱数になる。</param>
     private void RunStages(KernelProgram Program,IReadOnlyList<KernelStage>Stages,KernelVariable Element,string Scope,string Turn,KernelVariable?Event=null){
-        if(this.UsesCellBase){ this.Line($"CellBase=Owner*{Program.CellWords}u;"); }
+        if(this.UsesCellBase){
+            // 立体の格子の合計が、先に並ぶ。
+            var Sums=0L;
+            if(Program.Volume is { } Volume){ Sums=(long)Volume.Cells*Volume.Boxes*Volume.SumWords; }
+            var First=string.Empty;
+            if(Sums>0){ First=$"{Sums}u+"; }
+            this.Line($"CellBase={First}Owner*{Program.CellWords}u;");
+        }
+        if(Stages.Any(static Stage=>!Stage.IsOnCells&&(Stage.ReadsVolume||Stage.AddsVolume))){ this.OpenBox(Program); }
         var Inputs=new Dictionary<KernelType,KernelVariable>();
         for(var Number=0;Number<Program.InputTypes.Length;Number++){
             var Type=Program.InputTypes[Number];
@@ -253,7 +267,7 @@ internal abstract partial class KernelWriter {
         }
         foreach(var Stage in Stages){
             var Arguments=Stage.Roles.Select(Item=>(KernelExpression)new VariableExpression(Item.Role switch{
-                StageRole.Element=>Element,StageRole.Index=>new("Serial",KernelType.UInt),StageRole.Age=>new("Age",KernelType.Float),StageRole.Event=>Event!,StageRole.Random=>Random!,_=>Inputs[Item.Type]
+                StageRole.Element=>Element,StageRole.Index=>new("Serial",KernelType.UInt),StageRole.Age=>new("Age",KernelType.Float),StageRole.Event=>Event!,StageRole.Cell=>new("Here",Item.Type),StageRole.Random=>Random!,_=>Inputs[Item.Type]
             })).ToArray();
             KernelVariable?Result=null;
             if(Stage.Drawn!=null){ Result=new("Result",Stage.Drawn); }

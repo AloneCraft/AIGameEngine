@@ -29,6 +29,7 @@ internal sealed class HlslWriter:KernelWriter {
     }
     protected override string BitsToFloat(string Word)=>$"asfloat({Word})";
     protected override string FloatToBits(string Value)=>$"asuint({Value})";
+    protected override string PackHalves(string Low,string High)=>$"(f32tof16({Low})|(f32tof16({High})<<16u))";
     protected override string AddWord(string Target,string Value)=>$"InterlockedAdd({Target},{Value})";
 
     protected override string ThreadValue(string Name)=>$"static uint {Name};";

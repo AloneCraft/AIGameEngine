@@ -29,11 +29,13 @@ internal sealed class KernelFunction(string Name,KernelType Type) {
     /// <summary>直接触る、語の置き場の名前。</summary>
     internal HashSet<string>Buffers { get; }=[];
     internal bool WritesWords { get; set; }
+    /// <summary>立体の格子に足す。</summary>
+    internal bool AddsVolume { get; set; }
     /// <summary>翻訳できなかった。理由は報告済み。</summary>
     internal bool IsBroken { get; set; }
     /// <summary>呼ぶと、引数か格子を書き換える。</summary>
     internal bool HasEffects=>this.Parameters.Any(static Parameter=>Parameter.IsReference)||this.ChangesBuffers;
-    private bool ChangesBuffers=>this.WritesWords||this.AddedGrids.Count>0||this.Calls.Any(static Called=>Called.ChangesBuffers);
+    private bool ChangesBuffers=>this.WritesWords||this.AddsVolume||this.AddedGrids.Count>0||this.Calls.Any(static Called=>Called.ChangesBuffers);
     /// <summary>呼ぶ先も含めて触る、語の置き場の名前。</summary>
     internal IEnumerable<string>AllBuffers=>this.Buffers.Concat(this.Calls.SelectMany(static Called=>Called.AllBuffers));
 }

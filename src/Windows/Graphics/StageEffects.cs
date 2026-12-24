@@ -155,6 +155,12 @@ internal sealed unsafe class StageEffects(GraphicsDevice Device,string StageArti
                 if(Index<Work.Shapes.Length&&Work.Shapes[Index] is { } Shape){ this.VisibleMeshes.Add(new(Data,this.ShapeOf(Shape),(nint)Storage.Args,EffectSizes.MeshArgs(Program,Index)*sizeof(uint))); }
                 continue;
             }
+            if(Program.Drawings[Index].Look==EffectLook.Fog){
+                foreach(var Fog in Work.Fogs){
+                    if(Fog.Drawing==Index&&Storage.Schedule.Holds(Fog.Box)){ Visible.Add(new(true,36u,Fog.Center,this.FogValues(in Fog),Data+Fog.DrawnAt(Program)*sizeof(uint))); }
+                }
+                continue;
+            }
             if(Program.Drawings[Index].Look==EffectLook.Ribbon){
                 Visible.Add(new(false,0u,Middle,this.DrawValues(2f,0),Data,(nint)Storage.Args,EffectSizes.AllArgs*sizeof(uint)));
                 continue;
@@ -189,6 +195,22 @@ internal sealed unsafe class StageEffects(GraphicsDevice Device,string StageArti
         Values.Clear();
         Values[0]=Look;
         Values[1]=Header;
+        return Address;
+    }
+    /// <summary>煙の箱の、2 行分の値。1 行目は箱の行列と、濃さの倍率・炎の明るさ・煙の色、2 行目は逆行列と目の数。</summary>
+    private ulong FogValues(in EffectFogPlace Fog){
+        const int RowFloats=DrawValueFloats/2;
+        var Values=new Span<float>(this.Upload.Take(DrawValueFloats*sizeof(float),out var Address),DrawValueFloats);
+        Values.Clear();
+        var World=Matrix4x4.CreateScale(Fog.Size)*Matrix4x4.CreateTranslation(Fog.Center);
+        _=Matrix4x4.Invert(World,out var ToBox);
+        MemoryMarshal.Cast<float,Matrix4x4>(Values)[0]=World;
+        Values[16]=1f;
+        Values[17]=Fog.Fire;
+        Fog.Color.CopyTo(Values[18..]);
+        var Second=Values[RowFloats..];
+        MemoryMarshal.Cast<float,Matrix4x4>(Second)[0]=ToBox;
+        new Vector3(Fog.Box.CountR,Fog.Box.CountU,Fog.Box.CountF).CopyTo(Second[16..]);
         return Address;
     }
     /// <summary><see cref="Record"/> の一覧の 1 つを描く。</summary>
@@ -257,7 +279,7 @@ internal sealed unsafe class StageEffects(GraphicsDevice Device,string StageArti
         Storage.Args=this.CreateStorage(Sizes.ArgWords,D3D12_RESOURCE_STATE_INDIRECT_ARGUMENT);
         for(var Index=0;Index<Storage.Drawn.Length;Index++){
             RetireIfAny(Storage.Drawn[Index]);
-            Storage.Drawn[Index]=this.CreateStorage(Sizes.DrawnWords,ReadState);
+            Storage.Drawn[Index]=this.CreateStorage(Sizes.DrawnWordsOf(Index),ReadState);
         }
         Storage.Rows=Rows;
     }

@@ -20,6 +20,8 @@ internal sealed class KernelContext(Compilation Compilation,CancellationToken To
     /// <summary>使う struct。中に入る物から並ぶ。</summary>
     internal List<KernelType>StructTypes { get; }=[];
     internal List<KernelGrid>Grids { get; }=[];
+    /// <summary>効果が持つ立体の格子。なければ null。</summary>
+    internal KernelVolume?Volume { get; private set; }
 
     /// <summary>
     /// 書き出す名前。どの言語の予約語とも、ほかの名前とも重ならないように、最後に番号を付ける。
@@ -121,6 +123,36 @@ internal sealed class KernelContext(Compilation Compilation,CancellationToken To
         this.Grids.Add(Grid);
         return Grid;
     }
+    internal static bool IsVolume(ITypeSymbol?Symbol)=>IsEffectType(Symbol,"EffectVolume");
+    /// <summary>立体の格子の目の型に付いた印。</summary>
+    internal static AttributeData?VolumeOf(ITypeSymbol?Cell)=>Cell?.GetAttributes().FirstOrDefault(static Item=>IsEffectType(Item.AttributeClass,"EffectVolumeAttribute"));
+    /// <summary>使えない目なら、エラーを出して null を返す。</summary>
+    internal KernelVolume?RequireVolume(ITypeSymbol Cell,Location Location){
+        var Attribute=VolumeOf(Cell);
+        object?Named(string Name)=>Attribute?.NamedArguments.FirstOrDefault(Item=>Item.Key==Name).Value.Value;
+        KernelVolume?Fail(string Reason){
+            this.Problems.Report(KernelDiagnostics.GridUse,Location,Cell.Name,Reason);
+            return null;
+        }
+        if(Attribute==null){ return Fail("a cell of an EffectVolume needs [EffectVolume(Size=…,Resolution=…)]"); }
+        if(this.TypeOf(Cell) is not { Kind:KernelKind.Struct } Type||!Type.Members.All(static Member=>Member.Type.Kind is KernelKind.Float or KernelKind.Vector||KernelVolume.IsSum(Member))||Type.HasCurve||Type.HasTable){
+            return Fail("a cell can hold only float, Vector2, Vector3, Vector4, int and uint values");
+        }
+        if(this.Volume is { } Known){
+            if(Known.Cell==Type){ return Known; }
+            return Fail("an effect can have one EffectVolume");
+        }
+        var Cells=Named("Cells") as int? ??500_000;
+        var Boxes=Named("Boxes") as int? ??1;
+        // 値の置き場を入れ替えるときは 2 倍になる。
+        if(Cells is <64 or >MostCells||Boxes<1||(long)Cells*Boxes*Type.Words*2>MostVolumeWords){ return Fail($"Cells must be 64 to {MostCells}, Boxes 1 or more, and all boxes together can hold up to {MostVolumeWords/2} values"); }
+        if(Named("Size") is not string Size||Named("Resolution") is not string Resolution){ return Fail("set Size and Resolution in [EffectVolume] to the names of a Vector3 and an int of the effect"); }
+        return this.Volume=new(Type,Cells,Boxes,Size,Resolution);
+    }
+    /// <summary>1 度の呼び出しで動かせる、組の数の上限（65,535）に合わせた、目の数の上限。</summary>
+    private const int MostCells=4_000_000;
+    /// <summary>箱の置き場の、語の上限（256 MB）。1 度の呼び出しで、箱 1 つを 0 に戻せる大きさでもある。</summary>
+    private const long MostVolumeWords=1L<<26;
     private static bool IsWhole(KernelType Type)=>Type.Kind is KernelKind.Int or KernelKind.UInt||Type.Kind==KernelKind.Struct&&Type.Members.All(static Member=>IsWhole(Member.Type));
 
     /// <summary>

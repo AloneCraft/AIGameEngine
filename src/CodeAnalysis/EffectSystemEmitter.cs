@@ -137,13 +137,21 @@ internal static class EffectSystemEmitter {
             this.Line($"        Name={SymbolDisplay.FormatLiteral(Effect.ToDisplayString(),quote:true)},Capacity={Program.Capacity},Stride={Program.Stride},AgeWord={Particles.AgeWord},LifeWord={Particles.LifeWord},OwnerWord={Particles.OwnerWord},RowWords={Particles.RowWords},CellWords={Program.CellWords},");
             if(Particles.Loop is not null){ this.Line("        IsStill=true,"); }
             this.Line("        Shared=global::CSharpGameEngine.Generated.EffectSharedSet.Kernels,");
-            this.Line($"        Updates=[{string.Join(",\n            ",Kernels.Where(static Item=>Item.Pass.Kind is KernelPassKind.Update or KernelPassKind.Continue).Select(Kernel))}],");
+            var Updates=Kernels.Where(static Item=>Item.Pass.Kind is KernelPassKind.Update or KernelPassKind.Continue or KernelPassKind.Cells).ToArray();
+            this.Line($"        Updates=[{string.Join(",\n            ",Updates.Select(Kernel))}],");
+            if(Program.Boxes is { } Boxes){
+                this.Line($"        Turns=[{string.Join(",",Updates.Select(static Item=>{
+                    if(Item.Pass.Kind==KernelPassKind.Cells){ return Item.Pass.Turns; }
+                    return 0;
+                }))}],");
+                this.Line($"        Boxes=new({Boxes.Words},{Boxes.Sums},{Boxes.Cells},{Boxes.Boxes}),");
+            }
             this.Line("        Drawings=[");
             var Key="null";
             var Drawing=0;
             foreach(var Item in Kernels){
                 if(Item.Pass.Kind==KernelPassKind.Key){ Key=Kernel(Item); }
-                if(Item.Pass.Kind!=KernelPassKind.Draw){ continue; }
+                if(Item.Pass.Kind is not(KernelPassKind.Draw or KernelPassKind.Fog)){ continue; }
                 var Shown=Particles.Drawings[Drawing++];
                 var Mesh=string.Empty;
                 if(Shown.Mesh is not null){ Mesh="{ Mesh="+SymbolDisplay.FormatLiteral(Shown.Mesh,quote:true)+" }"; }
@@ -258,6 +266,7 @@ internal static class EffectSystemEmitter {
             this.Line("            var Writer=Group.Row(Placed,Anchor,out var Frame);");
             this.Line($"            {this.Holder}.Write(ref Writer,in Frame,{this.RowArguments}{this.SourceArguments(Type=>$"Effects.Gather<{Type}>(Entity,Placed,Anchor,in Frame,{this.Reach})")});");
             this.Line("        }");
+            if(Program.Boxes is { } Boxes){ this.Line($"        Group.Box(Placed,Effect.{Boxes.Size},Effect.{Boxes.Resolution});"); }
             for(var Kind=0;Kind<Particles.Births.Length;Kind++){
                 var Birth=Particles.Births[Kind];
                 if(Birth.Event is { } Event){
@@ -284,6 +293,15 @@ internal static class EffectSystemEmitter {
             this.Line("            var Writer=Group.Show(Placed,Anchor,Effects.CenterOf(Placed),out var Frame);");
             this.Line($"            {this.Holder}.Write(ref Writer,in Frame,{this.RowArguments}{this.SourceArguments(static Type=>$"Effects.Kept<{Type}>(Placed,Anchor)")});");
             this.Line("        }");
+            if(Program.Boxes is not null){ this.Line("        Group.ShowBox(Placed);"); }
+            for(var Drawing=0;Drawing<Particles.Drawings.Length;Drawing++){
+                var Shown=Particles.Drawings[Drawing];
+                if(Shown.Look!=KernelLook.Fog){ continue; }
+                var (Color,Fire)=("global::System.Numerics.Vector3.One","0f");
+                if(Shown.Color is { } Named){ Color="Effect."+Named; }
+                if(Shown.Fire is { } Lit){ Fire="Effect."+Lit; }
+                this.Line($"        Group.Fog(Placed,{Drawing},{Color},{Fire});");
+            }
             if(Particles.Loop is { } Loop){ this.Line($"        Group.Loop(Placed,{Whole(Loop.Count)},Effect.{Loop.Life});"); }
         });
     }

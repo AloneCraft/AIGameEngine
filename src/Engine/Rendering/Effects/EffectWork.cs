@@ -9,6 +9,24 @@ namespace CSharpGameEngine.Effects;
 /// <param name="Kind">生まれる段の番号。</param>
 public readonly record struct EffectBurst(int Row,uint Seed,uint Serial,int Kind,int Count);
 
+/// <summary>置いた物 1 つの、立体の格子の箱。</summary>
+/// <param name="Row">箱の記録がある行。</param>
+/// <param name="Slot">箱の置き場の番号。</param>
+/// <param name="Version">箱を作り直すたびに変わる番号。変わったら、前の値を捨てる。</param>
+public readonly record struct EffectBoxPlace(int Row,int Slot,int CountR,int CountU,int CountF,uint Version) {
+    public int Count=>this.CountR*this.CountU*this.CountF;
+}
+
+/// <summary>描く煙の箱 1 つ。</summary>
+/// <param name="Drawing">描く段の番号。</param>
+/// <param name="Center">描画空間での中心。</param>
+/// <param name="Color">煙の反射率。</param>
+/// <param name="Fire">いちばん熱い所の明るさ（nit）。</param>
+public readonly record struct EffectFogPlace(EffectBoxPlace Box,int Drawing,Vector3 Center,Vector3 Size,Vector3 Color,float Fire) {
+    /// <summary><c>Drawn</c> の中の、箱の先頭の語。</summary>
+    public uint DrawnAt(EffectProgram Program)=>(uint)this.Box.Slot*(uint)Program.Boxes!.Cells*EffectSizes.FogWords;
+}
+
 /// <summary>1 刻み分の、GPU に渡す値。<see cref="Given"/> には、置いた物の行、生まれる記録、出来事の値、曲線の表が続く。</summary>
 public sealed class EffectTick {
     /// <summary>1 から増える番号。間が空いたことを、GPU の側が見つけるために使う。</summary>
@@ -24,6 +42,8 @@ public sealed class EffectTick {
     public required uint[]Given { get; init; }
     /// <summary>生まれる記録のうち、置いたときに 1 度だけの物。</summary>
     public EffectBurst[]Bursts { get; init; }=[];
+    /// <summary>この刻みに進める箱。</summary>
+    public EffectBoxPlace[]Boxes { get; init; }=[];
     /// <summary>生まれる記録 1 つの語の数。始まりの番号、行、通し番号、段の番号と出来事の値の場所。</summary>
     private const int BirthWords=4;
     private const int EventShift=4;
@@ -52,7 +72,7 @@ public sealed class EffectTick {
         }
         return new(){
             Number=this.Number,Step=this.Step,Rows=this.Rows,BirthsAt=this.BirthsAt,Births=this.Births+Kept.Length,Born=Math.Min(this.Born+Born,Program.Capacity),
-            TablesAt=this.TablesAt+Moved,Given=Given,Bursts=[..Kept,..this.Bursts]
+            TablesAt=this.TablesAt+Moved,Given=Given,Bursts=[..Kept,..this.Bursts],Boxes=this.Boxes
         };
     }
 }
@@ -75,6 +95,8 @@ public sealed class EffectWork {
     public required Vector3[]Centers { get; init; }
     /// <summary>描く段ごとの形。形を置かない段では null。</summary>
     public EffectShape?[]Shapes { get; init; }=[];
+    /// <summary>描く煙の箱。</summary>
+    public EffectFogPlace[]Fogs { get; init; }=[];
     /// <summary>刻みだけを入れ替えた、同じ仕事。</summary>
-    public EffectWork With(EffectTick[]Ticks)=>new(){ Program=this.Program,Ticks=Ticks,Rows=this.Rows,RowCount=this.RowCount,Alpha=this.Alpha,Centers=this.Centers,BirthsAt=this.BirthsAt,Births=this.Births,Born=this.Born,Shapes=this.Shapes };
+    public EffectWork With(EffectTick[]Ticks)=>new(){ Program=this.Program,Ticks=Ticks,Rows=this.Rows,RowCount=this.RowCount,Alpha=this.Alpha,Centers=this.Centers,BirthsAt=this.BirthsAt,Births=this.Births,Born=this.Born,Shapes=this.Shapes,Fogs=this.Fogs };
 }

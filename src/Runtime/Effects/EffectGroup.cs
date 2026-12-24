@@ -22,6 +22,11 @@ public sealed class EffectPlacement {
     internal uint NextSerial;
     internal ulong FirstTick;
     internal bool IsSeen;
+    /// <summary>立体の格子の箱と、その置き場。箱がなければ負。</summary>
+    internal int Slot=-1;
+    internal EffectBox Box;
+    internal Logical.Vector3 BoxPlace;
+    internal uint BoxVersion;
     public int AnchorCount=>this.Anchors.Count;
 }
 
@@ -71,6 +76,11 @@ public sealed class EffectGroup {
     private int RowCount;
     private bool WasSubmitted;
     private bool IsShowing;
+    /// <summary>空いている箱の置き場。</summary>
+    private readonly Stack<int>FreeSlots=[];
+    private readonly List<EffectBoxPlace>Boxes=[];
+    private readonly List<EffectFogPlace>Fogs=[];
+    private uint LastBoxVersion;
 
     /// <param name="BirthKinds">生まれる段の数。</param>
     /// <param name="TickRate">1 秒の刻みの数。</param>
@@ -79,6 +89,7 @@ public sealed class EffectGroup {
         this.BirthKinds=BirthKinds;
         this.TickRate=TickRate;
         this.Events=new System.Collections.IList?[BirthKinds];
+        for(var Slot=(Program.Boxes?.Boxes??0)-1;Slot>=0;Slot--){ this.FreeSlots.Push(Slot); }
     }
 
     public EffectProgram Program { get; }
@@ -154,6 +165,48 @@ public sealed class EffectGroup {
     /// <summary>この刻みの行を書く。<see cref="EffectPlacement.AnchorCount"/> の全部に書く。</summary>
     public EffectWriter Row(EffectPlacement Placed,int Anchor,out EffectFrame Frame)=>this.Open(this.Rows,this.Tables,Placed,Anchor,Vector3.Zero,out Frame);
 
+    /// <summary>この刻みの、立体の格子の箱。<see cref="Row"/> で行を書いた後に呼ぶ。箱の置き場が空いていなければ、箱はできない。</summary>
+    public void Box(EffectPlacement Placed,Vector3 Size,int Resolution){
+        if(EffectBox.Of(Vector3.Zero,Size,Resolution,this.Program.Boxes!.Cells) is not { } Box){
+            this.CloseBox(Placed);
+            return;
+        }
+        var Moved=Vector3.Zero;
+        var IsNew=Placed.Slot<0;
+        if(IsNew){
+            if(!this.FreeSlots.TryPop(out Placed.Slot)){
+                Placed.Slot=-1;
+                return;
+            }
+        }else if((Placed.Pose.Place-Placed.BoxPlace).TryToSingle(out Moved)){
+            // 箱より遠くへ動いたら、残せる煙はない。
+            var Away=Vector3.Abs(Moved)-Size;
+            IsNew=Away.X>=0f||Away.Y>=0f||Away.Z>=0f||Box.Counts!=Placed.Box.Counts;
+        }else{
+            IsNew=true;
+        }
+        if(IsNew){
+            Moved=Vector3.Zero;
+            Placed.BoxVersion=++this.LastBoxVersion;
+        }
+        Placed.Box=Box;
+        Placed.BoxPlace=Placed.Pose.Place;
+        this.WriteBox(this.Rows,Placed,Moved);
+        this.Boxes.Add(PlaceOf(Placed));
+    }
+    private void CloseBox(EffectPlacement Placed){
+        if(Placed.Slot<0){ return; }
+        this.FreeSlots.Push(Placed.Slot);
+        Placed.Slot=-1;
+    }
+    private static EffectBoxPlace PlaceOf(EffectPlacement Placed)=>new(Placed.Anchors[0].Row,Placed.Slot,Placed.Box.CountR,Placed.Box.CountU,Placed.Box.CountF,Placed.BoxVersion);
+    private void WriteBox(uint[]Target,EffectPlacement Placed,Vector3 Moved){
+        for(var Anchor=0;Anchor<Placed.AnchorCount;Anchor++){
+            var End=(Placed.Anchors[Anchor].Row+1)*this.Program.RowWords;
+            (Placed.Box with{ Center=this.FrameOf(Placed,Anchor).Origin,Moved=Moved }).Write(Target.AsSpan(End-EffectBox.Words,EffectBox.Words),Placed.Slot);
+        }
+    }
+
     /// <summary>1 秒あたりの数で生む。端数は次の刻みへ回す。</summary>
     public void Emit(EffectPlacement Placed,int Kind,float PerSecond){
         var Owed=Placed.Owed[Kind]+MathF.Max(PerSecond,0f);
@@ -223,12 +276,13 @@ public sealed class EffectGroup {
             Record[3]=(uint)Item.Kind|(uint)(EventsAt+Item.EventAt)<<4;
             Born=Math.Min(Born+Item.Count,this.Program.Capacity);
         }
-        this.Ticks.Add(new(){ Number=this.Tick,Step=1f/this.TickRate,Rows=this.RowCount,BirthsAt=BirthsAt,Births=Ordered.Length,Born=Born,TablesAt=TablesAt,Given=Given,
+        this.Ticks.Add(new(){ Number=this.Tick,Step=1f/this.TickRate,Rows=this.RowCount,BirthsAt=BirthsAt,Births=Ordered.Length,Born=Born,TablesAt=TablesAt,Given=Given,Boxes=[..this.Boxes],
             Bursts=[..Ordered.Where(static Item=>Item.IsBurst).Select(static Item=>new EffectBurst(Item.Row,Item.Owner.Seed,Item.Serial,Item.Kind,Item.Count))] });
         this.SkippedTicks+=EffectBatch.Fit(this.Program,this.Ticks);
         this.Tick++;
         this.Births.Clear();
         this.EventWords.Clear();
+        this.Boxes.Clear();
         this.Tables.Clear();
         foreach(var Kept in this.Events){ Kept?.Clear(); }
         this.Rows.AsSpan(0,RowWords).Clear();
@@ -241,6 +295,7 @@ public sealed class EffectGroup {
         }
         foreach(var Entity in this.Gone){
             this.Placements.Remove(Entity,out var Placed);
+            this.CloseBox(Placed!);
             foreach(var Anchor in Placed!.Anchors){ this.Resting.Enqueue((Anchor.Row,this.Tick)); }
         }
     }
@@ -263,6 +318,18 @@ public sealed class EffectGroup {
         if(!this.IsShowing){ this.BeginShow(); }
         this.Centers[Placed.Anchors[Anchor].Row]=Center;
         return this.Open(this.Shown,this.ShownTables,Placed,Anchor,Center,out Frame);
+    }
+    /// <summary>描くときの箱。<see cref="Show"/> の後に呼ぶ。大きさは、最後の刻みの物を使う。</summary>
+    public void ShowBox(EffectPlacement Placed){
+        if(Placed.Slot>=0&&this.IsShowing){ this.WriteBox(this.Shown,Placed,Vector3.Zero); }
+    }
+    /// <summary>煙を描く。<see cref="ShowBox"/> の後に呼ぶ。</summary>
+    /// <param name="Drawing">描く段の番号。</param>
+    /// <param name="Color">煙の反射率。</param>
+    /// <param name="Fire">いちばん熱い所の明るさ（nit）。</param>
+    public void Fog(EffectPlacement Placed,int Drawing,Vector3 Color,float Fire){
+        if(Placed.Slot<0||!this.IsShowing){ return; }
+        this.Fogs.Add(new(PlaceOf(Placed),Drawing,this.Centers[Placed.Anchors[0].Row],Placed.Box.Size,Vector3.Max(Color,Vector3.Zero),MathF.Max(Fire,0f)));
     }
     /// <summary>状態を持たない粒を出す。<see cref="Show"/> の後に呼ぶ。</summary>
     /// <param name="Life">粒 1 つの寿命（秒）。</param>
@@ -315,8 +382,9 @@ public sealed class EffectGroup {
         }
         var (BirthsAt,Births,Born)=(0,0,0);
         if(this.Program.IsStill){ (BirthsAt,Births,Born)=this.WriteLoops(); }
-        EffectWork Work=new(){ Program=this.Program,Ticks=[..this.Ticks],Rows=this.Shown,RowCount=this.RowCount,Alpha=Alpha,Centers=this.Centers,BirthsAt=BirthsAt,Births=Births,Born=Born,Shapes=this.Shapes };
+        EffectWork Work=new(){ Program=this.Program,Ticks=[..this.Ticks],Rows=this.Shown,RowCount=this.RowCount,Alpha=Alpha,Centers=this.Centers,BirthsAt=BirthsAt,Births=Births,Born=Born,Shapes=this.Shapes,Fogs=[..this.Fogs] };
         this.Ticks.Clear();
+        this.Fogs.Clear();
         return Work;
     }
 }

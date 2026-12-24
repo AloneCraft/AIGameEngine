@@ -44,15 +44,38 @@ public readonly struct EffectSizes(EffectProgram Program,int Rows) {
             return this.SumsAt+Counts+BlocksOf(Counts);
         }
     }
-    public uint DataWords {
+    /// <summary>立体の格子の置き場の先頭。粒の置き場の後ろに続く。</summary>
+    public uint BoxesAt {
         get {
             if(this.IsSorted){ return this.KeysAt+4u*this.Capacity; }
             return this.KeysAt;
         }
     }
+    /// <summary>箱 1 つの、刻みをまたいで残す語の数と、刻みごとに 0 に戻す語の数。</summary>
+    public uint BoxWords=>PerBox(Program.Boxes?.Words??0);
+    public uint BoxSums=>PerBox(Program.Boxes?.Sums??0);
+    private uint PerBox(int Words)=>(uint)(Program.Boxes?.Cells??0)*(uint)Words;
+    private uint BoxCount=>(uint)(Program.Boxes?.Boxes??0);
+    public uint DataWords=>this.BoxesAt+this.BoxWords*this.BoxCount;
+    /// <summary>粒と粒の格子の先頭。立体の格子の合計が、先に並ぶ。</summary>
+    public uint CellsAt=>this.BoxSums*this.BoxCount;
     /// <summary>使わない置き場も、空にはできない。</summary>
-    public uint CellWords=>Math.Max((uint)Program.CellWords*(uint)Rows,4u);
-    public uint DrawnWords=>(this.Capacity+(uint)Rows)*EffectKernels.SpriteWords;
+    public uint CellWords=>Math.Max(this.CellsAt+(uint)Program.CellWords*(uint)Rows,4u);
+    /// <summary>描く煙の目 1 つの語の数。</summary>
+    public const uint FogWords=2u;
+    /// <summary>描く段 1 つの置き場の語の数。</summary>
+    public uint DrawnWordsOf(int Drawing){
+        if(Program.Drawings[Drawing].Look==EffectLook.Fog){ return this.PerBox((int)FogWords)*this.BoxCount; }
+        return (this.Capacity+(uint)Rows)*EffectKernels.SpriteWords;
+    }
+    /// <summary>いちばん大きい <see cref="DrawnWordsOf"/>。</summary>
+    public uint DrawnWords {
+        get {
+            var Most=(this.Capacity+(uint)Rows)*EffectKernels.SpriteWords;
+            for(var Drawing=0;Drawing<Program.Drawings.Length;Drawing++){ Most=Math.Max(Most,this.DrawnWordsOf(Drawing)); }
+            return Most;
+        }
+    }
     public uint ArgWords=>EffectKernels.RowArgs+(uint)Rows*EffectKernels.RowArgWords;
 }
 
@@ -69,6 +92,10 @@ public sealed class EffectSchedule(EffectProgram Program,bool IsMerged=false) {
     /// <summary>描く側が止まっていて、これより多くの刻みを見ていなければ、残った粒を捨てる。その間に、消えた物の行が別の物に使い回されたかもしれない。</summary>
     public const uint LongestGap=16u;
     private float LastStep;
+    /// <summary>箱の置き場ごとの、値が入っている箱の番号。</summary>
+    private readonly uint[]Versions=new uint[Program.Boxes?.Boxes??0];
+    /// <summary>1 刻みに奇数回入れ替わる値が、次に読む側。</summary>
+    private uint Side;
     /// <summary>1 刻みでも進めたか。進めるまでは、描く物がない。</summary>
     public bool HasStarted { get; private set; }=Program.IsStill;
 
@@ -83,7 +110,7 @@ public sealed class EffectSchedule(EffectProgram Program,bool IsMerged=false) {
             FromListAt=this.Sizes.ListsAt+From*this.Sizes.Capacity,ToListAt=this.Sizes.ListsAt+To*this.Sizes.Capacity,
             FromAliveAt=this.Sizes.StateAt+From,ToAliveAt=this.Sizes.StateAt+To,TotalAt=this.Sizes.StateAt+2u,DroppedAt=this.Sizes.StateAt+3u,
             SumsAt=this.Sizes.SumsAt,AgeWord=(uint)Program.AgeWord,LifeWord=(uint)Program.LifeWord,OwnerWord=(uint)Program.OwnerWord,
-            RowWords=(uint)Program.RowWords,Rows=(uint)Rows,Tick=this.LastTick,Step=this.LastStep,
+            RowWords=(uint)Program.RowWords,Rows=(uint)Rows,Tick=this.LastTick,Step=this.LastStep,BoxesAt=this.Sizes.BoxesAt,Side=this.Side,
         };
     }
 
@@ -108,14 +135,52 @@ public sealed class EffectSchedule(EffectProgram Program,bool IsMerged=false) {
         if(Cells>0u){
             var Clear=Plan;
             Clear.Count=Cells;
-            Commands.Run(Shared.ClearCells,Clear,GroupsOf((Cells+EffectKernels.ClearBlock-1u)/EffectKernels.ClearBlock));
+            Clear.KeysAt=this.Sizes.CellsAt;
+            Commands.Run(Shared.ClearCells,Clear,ClearGroups(Cells));
         }
-        foreach(var Update in Program.Updates){ Commands.RunIndirect(Update,Plan,EffectKernels.UpdateArgs); }
+        if(Plan.Fresh!=0u){ this.Versions.AsSpan().Clear(); }
+        foreach(var Box in Tick.Boxes){ this.OpenBox(Commands,in Plan,in Box); }
+        for(var Index=0;Index<Program.Updates.Length;Index++){
+            var Turns=0;
+            if(Index<Program.Turns.Length){ Turns=Program.Turns[Index]; }
+            if(Turns==0){
+                Commands.RunIndirect(Program.Updates[Index],Plan,EffectKernels.UpdateArgs);
+                continue;
+            }
+            foreach(var Box in Tick.Boxes){ RunBox(Commands,Program.Updates[Index],Plan,in Box,Turns); }
+        }
+        this.Side^=1u;
         var Blocks=GroupsOf(this.Sizes.Capacity);
         Commands.Run(Shared.CountAlive,Plan,GroupsOf(Blocks));
         this.SumUp(Commands,Plan,Blocks);
         Commands.Run(Shared.ListAlive,Plan,GroupsOf(Blocks));
     }
+    private static uint ClearGroups(uint Words)=>GroupsOf((Words+EffectKernels.ClearBlock-1u)/EffectKernels.ClearBlock);
+    /// <summary>箱の合計を 0 に戻し、初めて使う箱の値を消す。</summary>
+    private void OpenBox(IEffectCommands Commands,in EffectPlan Plan,in EffectBoxPlace Box){
+        var Clear=Plan;
+        if(this.Sizes.BoxSums>0u){
+            Clear.Count=this.Sizes.BoxSums;
+            Clear.KeysAt=(uint)Box.Slot*this.Sizes.BoxSums;
+            Commands.Run(Program.Shared.ClearCells,Clear,ClearGroups(Clear.Count));
+        }
+        if(this.Versions[Box.Slot]==Box.Version||this.Sizes.BoxWords==0u){ return; }
+        this.Versions[Box.Slot]=Box.Version;
+        Clear.Count=this.Sizes.BoxWords;
+        Clear.KeysAt=this.Sizes.BoxesAt+(uint)Box.Slot*this.Sizes.BoxWords;
+        Commands.Run(Program.Shared.ClearBox,Clear,ClearGroups(Clear.Count));
+    }
+    private static void RunBox(IEffectCommands Commands,EffectKernel Kernel,EffectPlan Plan,in EffectBoxPlace Box,int Turns){
+        Plan.BoxRow=(uint)Box.Row;
+        Plan.Count=(uint)Box.Count;
+        for(var Turn=0;Turn<Turns;Turn++){
+            Plan.Turn=(uint)Turn;
+            Commands.Run(Kernel,Plan,GroupsOf(Plan.Count));
+        }
+    }
+    /// <summary>箱の値が、もう計算してあるか。置いてから 1 刻みも進んでいない箱は、描く物がない。</summary>
+    public bool Holds(in EffectBoxPlace Box)=>this.HasStarted&&this.Versions[Box.Slot]==Box.Version;
+
     /// <summary>数の列を、自分より前の合計に置き換える。</summary>
     private void SumUp(IEffectCommands Commands,in EffectPlan Plan,uint Length){
         var Groups=GroupsOf(GroupsOf(Length));
@@ -125,9 +190,9 @@ public sealed class EffectSchedule(EffectProgram Program,bool IsMerged=false) {
 
     /// <summary>描く物を書く。刻みが進まなかったフレームでも呼ぶ。</summary>
     public void Draw(IEffectCommands Commands,ReadOnlySpan<uint>Rows,int RowCount,float Alpha,Vector3 Camera)=>
-        this.Draw(Commands,Rows,this.PlanOf(RowCount,Alpha),Camera,[]);
+        this.Draw(Commands,Rows,this.PlanOf(RowCount,Alpha),Camera,[],[]);
     /// <summary>1 フレーム分の仕事の、描く物を書く。状態を持たない粒は、これで描く。</summary>
-    public void Draw(IEffectCommands Commands,EffectWork Work,Vector3 Camera)=>this.Draw(Commands,Work.Rows,this.PlanOf(Work),Camera,Work.Shapes);
+    public void Draw(IEffectCommands Commands,EffectWork Work,Vector3 Camera)=>this.Draw(Commands,Work.Rows,this.PlanOf(Work),Camera,Work.Shapes,Work.Fogs);
     private EffectPlan PlanOf(int RowCount,float Alpha){
         var Plan=this.PlanOf(this.Bank^1u,this.Bank,RowCount);
         Plan.Alpha=Alpha;
@@ -145,7 +210,7 @@ public sealed class EffectSchedule(EffectProgram Program,bool IsMerged=false) {
         }
         return Plan;
     }
-    private void Draw(IEffectCommands Commands,ReadOnlySpan<uint>Rows,EffectPlan Plan,Vector3 Camera,EffectShape?[]Shapes){
+    private void Draw(IEffectCommands Commands,ReadOnlySpan<uint>Rows,EffectPlan Plan,Vector3 Camera,EffectShape?[]Shapes,EffectFogPlace[]Fogs){
         if(!this.HasStarted){ return; }
         var Shared=Program.Shared;
         if(IsMerged){ Plan.Merged=1u; }
@@ -155,6 +220,12 @@ public sealed class EffectSchedule(EffectProgram Program,bool IsMerged=false) {
         for(var Index=0;Index<Program.Drawings.Length;Index++){
             var Drawing=Program.Drawings[Index];
             Commands.UseDrawn(Index);
+            if(Drawing.Look==EffectLook.Fog){
+                foreach(var Fog in Fogs){
+                    if(Fog.Drawing==Index&&this.Holds(Fog.Box)){ RunBox(Commands,Drawing.Draw,Plan,Fog.Box,1); }
+                }
+                continue;
+            }
             if(Index<Shapes.Length&&Shapes[Index] is { } Shape){
                 var Measured=Plan;
                 Measured.Count=(EffectSizes.MeshArgs(Program,Index)-EffectKernels.MeshArgs)/4u;

@@ -51,10 +51,18 @@ internal static class EffectKernels {
         Args[UpdateArgs+2u]=1u;
     }
 
+    /// <summary><c>KeysAt</c> から <c>Count</c> 語を 0 にする。</summary>
     public static void ClearCells(uint Index,in EffectPlan Plan,EffectWords Cells){
         if(Index*ClearBlock>=Plan.Count){ return; }
         for(var Offset=0u;Offset<ClearBlock;Offset++){
-            if(Index*ClearBlock+Offset<Plan.Count){ Cells[Index*ClearBlock+Offset]=0u; }
+            if(Index*ClearBlock+Offset<Plan.Count){ Cells[Plan.KeysAt+Index*ClearBlock+Offset]=0u; }
+        }
+    }
+    /// <summary>新しい箱の、前に使った物の値を消す。</summary>
+    public static void ClearBox(uint Index,in EffectPlan Plan,EffectWords Data){
+        if(Index*ClearBlock>=Plan.Count){ return; }
+        for(var Offset=0u;Offset<ClearBlock;Offset++){
+            if(Index*ClearBlock+Offset<Plan.Count){ Data[Plan.KeysAt+Index*ClearBlock+Offset]=0u; }
         }
     }
 

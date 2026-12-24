@@ -45,6 +45,7 @@ internal class GlslWriter:KernelWriter {
     protected override string VectorEqual(string Left,string Right)=>$"({Left}=={Right})";
     protected override string BitsToFloat(string Word)=>$"uintBitsToFloat({Word})";
     protected override string FloatToBits(string Value)=>$"floatBitsToUint({Value})";
+    protected override string PackHalves(string Low,string High)=>$"packHalf2x16(vec2({Low},{High}))";
     protected override string AddWord(string Target,string Value)=>$"atomicAdd({Target},{Value})";
 
     protected override string ThreadValue(string Name)=>$"uint {Name};";

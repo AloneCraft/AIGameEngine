@@ -30,6 +30,8 @@ internal sealed class AndroidEffects:PortableEffects {
         internal int Cells;
         internal int Args;
         internal readonly int[]Drawn=new int[Drawings];
+        /// <summary>煙の箱ごとの、立体の画像。</summary>
+        internal readonly Dictionary<(int Drawing,int Slot),(int Texture,int CountR,int CountU,int CountF)>Fogs=[];
         /// <summary>頂点の計算で作った粒の数。計算機能で作ったときは負の数。</summary>
         internal int Count=-1;
     }
@@ -46,7 +48,7 @@ internal sealed class AndroidEffects:PortableEffects {
     private int Parameters,Given,GivenTexture,VertexArray;
     private int GatherTexture,GatherFramebuffer,ResultTexture,ResultFramebuffer,Width,Height,Filter;
     private int Combine;
-    private Look Glow,Smoke,Ribbon,Mesh;
+    private Look Glow,Smoke,Ribbon,Mesh,Fog;
     private ByteBuffer?Bytes;
     private int[]Words=[];
 
@@ -220,6 +222,87 @@ internal sealed class AndroidEffects:PortableEffects {
           result=vec4(tint.rgb*(ambient.rgb+sun.rgb*wrapped)*amount,amount);
         }
         """;
+    /// <summary>煙と炎の箱。箱の奥の面だけを描き、視線をたどる。式は、Windows 版の GasPSMain と同じ。</summary>
+    private const string FogVertex="""
+        #version 300 es
+        uniform mat4 view;
+        uniform vec4 lens;
+        uniform vec4 towardLight;
+        uniform vec4 center;
+        uniform vec4 size;
+        out vec3 at;
+        flat out vec3 outward;
+        void main(){
+          int face=gl_VertexID/6,corner=gl_VertexID%6;
+          float across=corner==1||corner==2||corner==4?.5:-.5;
+          float up=corner==2||corner==4||corner==5?.5:-.5;
+          float side=(face&1)!=0?.5:-.5;
+          vec3 local=vec3(across,up,side);
+          outward=vec3(0.,0.,side);
+          if(face/2==0){local=vec3(side,across,up);outward=vec3(side,0.,0.);}
+          if(face/2==1){local=vec3(across,side,up);outward=vec3(0.,side,0.);}
+          at=center.xyz+local*size.xyz;
+          vec3 eye=(view*vec4(at,1.)).xyz;
+          gl_Position=vec4(eye.xy*lens.xy,0.,towardLight.w>0.?1.:eye.z);
+        }
+        """;
+    private const string FogFragment="""
+        #version 300 es
+        precision highp float;
+        in vec3 at;
+        flat in vec3 outward;
+        uniform highp sampler2D sceneDepth;
+        uniform highp sampler3D fogCells;
+        uniform mat4 view;
+        uniform vec4 lens;
+        uniform vec4 towardLight;
+        uniform vec4 sun;
+        uniform vec4 ambient;
+        uniform vec4 center;
+        uniform vec4 size;
+        uniform vec4 smoke;
+        out vec4 result;
+        void main(){
+          bool parallel=towardLight.w>0.;
+          vec3 ray=normalize(parallel?vec3(view[0].z,view[1].z,view[2].z):at);
+          if(dot(ray,outward)<=0.)discard;
+          // 奥の面から手前へ戻る向きで、箱に入る点を求める。
+          vec3 last=(at-center.xyz)/size.xyz;
+          vec3 back=-ray/size.xyz;
+          vec3 inverted=1./mix(back,vec3(1e-7),lessThan(abs(back),vec3(1e-7)));
+          vec3 leave=max((-.5-last)*inverted,(.5-last)*inverted);
+          float ahead=dot(at,ray);
+          float span=min(leave.x,min(leave.y,leave.z));
+          if(!parallel)span=min(span,ahead);
+          float encoded=texelFetch(sceneDepth,ivec2(gl_FragCoord.xy),0).r;
+          float first=0.;
+          if(encoded<1.)first=max(ahead-(exp2(encoded*log2(1.+lens.w))-1.),0.);
+          if(span<=first)discard;
+          float width=(span-first)/64.;
+          float noise=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
+          float cosine=dot((view*vec4(ray,0.)).xyz,towardLight.xyz);
+          float base=max(1.1225-.7*cosine,1e-3);
+          vec3 sunColor=sun.rgb*(.8775/(4.*3.14159265*base*sqrt(base))*2.);
+          vec3 sum=vec3(0.);
+          float kept=1.;
+          // 手前から奥へたどる。
+          for(int index=0;index<64;index++){
+            vec3 place=last+back*(span-(float(index)+noise)*width)+.5;
+            // 箱の天井と横の面では薄くして、煙が平らに切れて見えないようにする。
+            vec3 side=min(place,1.-place);
+            float edge=smoothstep(0.,.12,min(min(side.x,side.z),1.-place.y));
+            vec3 gas=textureLod(fogCells,place,0.).rgb*vec3(edge,edge,1.);
+            float passes=exp(-gas.x*width);
+            vec3 light=ambient.rgb*(.35+.65*gas.z)+sunColor*gas.z;
+            float hot=clamp(gas.y,0.,1.);
+            vec3 flame=mix(vec3(1.,.13,.01),vec3(1.,.55,.18),smoothstep(.15,.8,hot))*(hot*hot*center.w*sun.w);
+            sum+=kept*(smoke.rgb*light*(1.-passes)+flame*width);
+            kept*=passes;
+            if(kept<.01)break;
+          }
+          result=vec4(sum,1.-kept);
+        }
+        """;
     private const string CoverVertex="""
         #version 300 es
         void main(){gl_Position=vec4(vec2((gl_VertexID<<1)&2,gl_VertexID&2)*2.-1.,0.,1.);}
@@ -262,6 +345,7 @@ internal sealed class AndroidEffects:PortableEffects {
         this.GatherTexture=this.GatherFramebuffer=this.ResultTexture=this.ResultFramebuffer=0;
         this.Combine=0;
         this.Mesh=default;
+        this.Fog=default;
         int[]Value=[0,0,0,0];
         GL.GlGetIntegerv(GL3.GlMajorVersion,Value,0);
         GL.GlGetIntegerv(GL3.GlMinorVersion,Value,1);
@@ -368,6 +452,9 @@ internal sealed class AndroidEffects:PortableEffects {
         }
     }
     private void Gather(IReadOnlyList<Shown>Drawings,in EffectView View,int Depth){
+        foreach(var Shown in Drawings){
+            if(Shown.Fog is { } Fog){ this.CopyFog(this.Places[Shown.Storage],Shown.Storage.Program,in Fog); }
+        }
         GL.GlBindFramebuffer(GL.GlFramebuffer,this.GatherFramebuffer);
         GL.GlViewport(0,0,this.Width,this.Height);
         GL.GlDisable(GL.GlDepthTest);
@@ -379,6 +466,10 @@ internal sealed class AndroidEffects:PortableEffects {
         GL3.GlBindVertexArray(this.VertexArray);
         foreach(var Shown in Drawings){
             if(Shown.Look==EffectLook.Mesh){ continue; }
+            if(Shown.Fog is { } Fog){
+                this.DrawFog(this.Places[Shown.Storage],in Fog,in View);
+                continue;
+            }
             var Used=Shown.Look switch{ EffectLook.Smoke=>this.Smoke,EffectLook.Ribbon=>this.Ribbon,_=>this.Glow };
             this.UseLook(in Used,in View);
             var Place=this.Places[Shown.Storage];
@@ -389,6 +480,38 @@ internal sealed class AndroidEffects:PortableEffects {
             FreeSlots(6);
         }
         GL.GlDisable(GL.GlBlend);
+    }
+    /// <summary>計算した目の値を、立体の画像に写す。画素の計算から置き場を読めない機材があるためである。</summary>
+    private void CopyFog(Buffers Place,EffectProgram Program,in EffectFogPlace Fog){
+        if(this.Fog.Program==0){
+            this.Fog=LookOf(FogVertex,FogFragment);
+            GL.GlUniform1i(GL.GlGetUniformLocation(this.Fog.Program,"fogCells"),1);
+        }
+        var Key=(Fog.Drawing,Fog.Box.Slot);
+        var Box=Fog.Box;
+        GL.GlActiveTexture(GL.GlTexture1);
+        if(!Place.Fogs.TryGetValue(Key,out var Known)||(Known.CountR,Known.CountU,Known.CountF)!=(Box.CountR,Box.CountU,Box.CountF)){
+            if(Known.Texture!=0){ GL.GlDeleteTextures(1,[Known.Texture],0); }
+            Known=(MakeTexture(GL.GlLinear,GL3.GlTexture3d),Box.CountR,Box.CountU,Box.CountF);
+            GL.GlTexParameteri(GL3.GlTexture3d,GL3.GlTextureWrapR,GL.GlClampToEdge);
+            GL3.GlTexImage3D(GL3.GlTexture3d,0,GL3.GlRgba16f,Box.CountR,Box.CountU,Box.CountF,0,GL.GlRgba,GL3.GlHalfFloat,null);
+            Place.Fogs[Key]=Known;
+        }
+        GL.GlBindTexture(GL3.GlTexture3d,Known.Texture);
+        GL31.GlMemoryBarrier(GL31.GlPixelBufferBarrierBit);
+        GL.GlBindBuffer(GL3.GlPixelUnpackBuffer,Place.Drawn[Fog.Drawing]);
+        GL3.GlTexSubImage3D(GL3.GlTexture3d,0,0,0,0,Box.CountR,Box.CountU,Box.CountF,GL.GlRgba,GL3.GlHalfFloat,checked((int)(Fog.DrawnAt(Program)*WordBytes)));
+        GL.GlBindBuffer(GL3.GlPixelUnpackBuffer,0);
+    }
+    private void DrawFog(Buffers Place,in EffectFogPlace Fog,in EffectView View){
+        this.UseLook(in this.Fog,in View);
+        GL.GlActiveTexture(GL.GlTexture1);
+        GL.GlBindTexture(GL3.GlTexture3d,Place.Fogs[(Fog.Drawing,Fog.Box.Slot)].Texture);
+        var Program=this.Fog.Program;
+        GL.GlUniform4f(GL.GlGetUniformLocation(Program,"center"),Fog.Center.X,Fog.Center.Y,Fog.Center.Z,Fog.Fire);
+        GL.GlUniform4f(GL.GlGetUniformLocation(Program,"size"),Fog.Size.X,Fog.Size.Y,Fog.Size.Z,0f);
+        GL.GlUniform4f(GL.GlGetUniformLocation(Program,"smoke"),Fog.Color.X,Fog.Color.Y,Fog.Color.Z,0f);
+        GL.GlDrawArrays(GL.GlTriangles,0,36);
     }
     private void UseLook(in Look Used,in EffectView View){
         GL.GlUseProgram(Used.Program);
@@ -417,7 +540,7 @@ internal sealed class AndroidEffects:PortableEffects {
         }
         if(IsGrown){
             ReleaseBuffers(this.Place.Drawn);
-            for(var Index=0;Index<this.Place.Drawn.Length;Index++){ this.Place.Drawn[Index]=MakeStorage(Sizes.DrawnWords); }
+            for(var Index=0;Index<this.Place.Drawn.Length;Index++){ this.Place.Drawn[Index]=MakeStorage(Sizes.DrawnWordsOf(Index)); }
         }
         if(this.HasCompute){
             GL3.GlBindBufferBase(GL31.GlShaderStorageBuffer,DataSlot,this.Place.Data);
@@ -431,6 +554,7 @@ internal sealed class AndroidEffects:PortableEffects {
         this.Places.Remove(Storage,out var Old);
         ReleaseBuffers(Old!.Data,Old.Cells,Old.Args);
         ReleaseBuffers(Old.Drawn);
+        foreach(var Fog in Old.Fogs.Values){ GL.GlDeleteTextures(1,[Fog.Texture],0); }
     }
     public override void UseGiven(ReadOnlySpan<uint>Words){
         this.Upload(GL31.GlShaderStorageBuffer,this.Given,Words);
@@ -535,14 +659,14 @@ internal sealed class AndroidEffects:PortableEffects {
         GL.GlActiveTexture(Unit);
         GL.GlBindTexture(GL.GlTexture2d,Texture);
     }
-    private static int MakeTexture(int Filter){
+    private static int MakeTexture(int Filter,int Kind=GL.GlTexture2d){
         int[]Id=[0];
         GL.GlGenTextures(1,Id,0);
-        GL.GlBindTexture(GL.GlTexture2d,Id[0]);
-        GL.GlTexParameteri(GL.GlTexture2d,GL.GlTextureMinFilter,Filter);
-        GL.GlTexParameteri(GL.GlTexture2d,GL.GlTextureMagFilter,Filter);
-        GL.GlTexParameteri(GL.GlTexture2d,GL.GlTextureWrapS,GL.GlClampToEdge);
-        GL.GlTexParameteri(GL.GlTexture2d,GL.GlTextureWrapT,GL.GlClampToEdge);
+        GL.GlBindTexture(Kind,Id[0]);
+        GL.GlTexParameteri(Kind,GL.GlTextureMinFilter,Filter);
+        GL.GlTexParameteri(Kind,GL.GlTextureMagFilter,Filter);
+        GL.GlTexParameteri(Kind,GL.GlTextureWrapS,GL.GlClampToEdge);
+        GL.GlTexParameteri(Kind,GL.GlTextureWrapT,GL.GlClampToEdge);
         return Id[0];
     }
     private static int MakeFramebuffer(int Texture){

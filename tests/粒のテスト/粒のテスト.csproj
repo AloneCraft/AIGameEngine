@@ -29,10 +29,11 @@
   <ItemGroup>
     <Compile Include="..\..\src\Entities\*.cs" Exclude="..\..\src\Entities\SpatialPartitioning.cs;..\..\src\Entities\SpatialWorld.cs;..\..\src\Entities\SpatialDebug.cs" Link="Entities\%(Filename)%(Extension)" />
     <Compile Include="..\..\src\Runtime\Effects\*.cs" Link="Effects\%(Filename)%(Extension)" />
+    <Compile Include="..\..\plugins\Smoke\Runtime\*.cs" Link="Smoke\%(Filename)%(Extension)" />
     <Compile Include="..\計算の変換のテスト\道具\ShaderTools.cs" Link="道具\ShaderTools.cs" />
     <!-- 見本と部品は、ここでコンパイルして CPU で動かし、同じ文字列を翻訳して GPU で動かす。 -->
     <Compile Include="..\..\tools\UnrealImport\Effects\UnrealGlow.cs" Link="見本\UnrealGlow.cs" />
-    <EmbeddedResource Include="見本\*.cs;..\..\tools\UnrealImport\Effects\UnrealGlow.cs;..\..\src\Runtime\Effects\Effect*.cs;..\..\src\Runtime\Effects\Motion.cs;..\..\src\Runtime\Effects\Wind.cs;..\..\src\Runtime\Effects\Scene*.cs;..\..\src\Runtime\Effects\MeshSurface.cs" LogicalName="%(Filename)%(Extension)" />
+    <EmbeddedResource Include="見本\*.cs;..\..\tools\UnrealImport\Effects\UnrealGlow.cs;..\..\src\Runtime\Effects\Effect*.cs;..\..\src\Runtime\Effects\Motion.cs;..\..\src\Runtime\Effects\Wind.cs;..\..\src\Runtime\Effects\Scene*.cs;..\..\src\Runtime\Effects\MeshSurface.cs;..\..\src\Runtime\Effects\SunLight.cs;..\..\plugins\Smoke\Runtime\Smoke.cs;..\..\plugins\Smoke\Runtime\SmokeSource.cs;..\..\assets\Shaders\GasVolume.hlsl" LogicalName="%(Filename)%(Extension)" />
     <!-- 持ち運び版の実行役は、製品のファイルをそのまま動かす。ブラウザーは本物を、Android は同じ形の呼び口を使う。 -->
     <Compile Include="..\..\src\Runtime\Portable\PortableEffects.cs;..\..\src\Runtime\Browser\BrowserEffects.cs;..\..\src\Runtime\Android\AndroidEffects.cs" Link="Effects\%(Filename)%(Extension)" />
     <EmbeddedResource Include="道具\effects.html;..\..\src\Runtime\Browser\wwwroot\effects.js;..\..\src\Runtime\Browser\wwwroot\effects.wgsl" LogicalName="%(Filename)%(Extension)" />

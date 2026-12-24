@@ -29,7 +29,14 @@ public sealed record EffectDrawing(EffectLook Look,EffectKernel Draw,EffectKerne
 }
 
 /// <summary>どの効果でも同じ計算の組。</summary>
-public sealed record EffectSharedKernels(EffectKernel Begin,EffectKernel ClearCells,EffectKernel CountAlive,EffectKernel ListAlive,EffectKernel GroupSums,EffectKernel SpreadSums,EffectKernel Measure,EffectKernel CountDigits,EffectKernel MoveDigits,EffectKernel FindRows,EffectKernel MeasureMesh,EffectKernel JoinRibbons);
+public sealed record EffectSharedKernels(EffectKernel Begin,EffectKernel ClearCells,EffectKernel CountAlive,EffectKernel ListAlive,EffectKernel GroupSums,EffectKernel SpreadSums,EffectKernel Measure,EffectKernel CountDigits,EffectKernel MoveDigits,EffectKernel FindRows,EffectKernel MeasureMesh,EffectKernel JoinRibbons,EffectKernel ClearBox);
+
+/// <summary>効果が持つ立体の格子の、置き場の形。</summary>
+/// <param name="Words">目 1 つの、刻みをまたいで残す語の数。</param>
+/// <param name="Sums">目 1 つの、刻みごとに 0 に戻す語の数。</param>
+/// <param name="Cells">箱 1 つの目の数の上限。</param>
+/// <param name="Boxes">同時に動く箱の数。</param>
+public sealed record EffectBoxes(int Words,int Sums,int Cells,int Boxes);
 
 /// <summary>翻訳した効果 1 種類。生成器が C# の宣言から作る。</summary>
 public sealed class EffectProgram {
@@ -49,6 +56,10 @@ public sealed class EffectProgram {
     public bool IsStill { get; init; }
     /// <summary>1 刻みの計算。先頭が、置き場の移し替えと誕生を受け持つ。</summary>
     public required EffectKernel[]Updates { get; init; }
+    /// <summary><see cref="Updates"/> の 1 つずつを、箱ごとに何回動かすか。0 なら、粒の計算。空なら、全部が粒の計算。</summary>
+    public int[]Turns { get; init; }=[];
+    /// <summary>立体の格子。なければ null。</summary>
+    public EffectBoxes?Boxes { get; init; }
     public required EffectDrawing[]Drawings { get; init; }
     public required EffectSharedKernels Shared { get; init; }
     /// <summary>奥から順に並べられる数の上限。</summary>

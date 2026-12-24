@@ -93,6 +93,25 @@ internal sealed class CellExpression(KernelGrid Grid,KernelExpression At):Kernel
     internal override IEnumerable<KernelExpression>Children=>[this.At];
 }
 
+/// <summary>立体の格子の、読み方。</summary>
+internal enum VolumeRead {
+    /// <summary>番号で選んだ目の値。</summary>
+    Cell,
+    /// <summary>場所の値。周りの 8 つの間を補う。</summary>
+    Place,
+    /// <summary>場所を含む目の番号と中心。</summary>
+    CellAt,
+    /// <summary>場所が箱の中か。</summary>
+    Contains
+}
+/// <summary>立体の格子を読む。値の 1 つだけを使うときは、その値だけを置き場から読む。</summary>
+internal sealed class VolumeExpression(KernelVolume Volume,VolumeRead Read,IReadOnlyList<KernelExpression>Arguments,KernelType Type):KernelExpression(Type) {
+    internal KernelVolume Volume { get; }=Volume;
+    internal VolumeRead Read { get; }=Read;
+    internal IReadOnlyList<KernelExpression>Arguments { get; }=Arguments;
+    internal override IEnumerable<KernelExpression>Children=>this.Arguments;
+}
+
 /// <summary>語の置き場の 1 語。読んだ値は、すぐ変数へ移してから使う。</summary>
 internal sealed class WordExpression(string Buffer,KernelExpression At):KernelExpression(KernelType.UInt) {
     internal string Buffer { get; }=Buffer;

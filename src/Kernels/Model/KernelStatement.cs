@@ -32,6 +32,14 @@ internal sealed class AddCellStatement(KernelGrid Grid,KernelExpression At,Kerne
     internal override IEnumerable<KernelExpression>Reads=>[this.At,this.Value];
 }
 
+/// <summary>立体の格子の目 1 つへ、整数の値を足す。</summary>
+internal sealed class AddVolumeStatement(KernelVolume Volume,IReadOnlyList<KernelExpression>Arguments):KernelStatement {
+    internal KernelVolume Volume { get; }=Volume;
+    /// <summary>R、U、F の番号と、足す値。</summary>
+    internal IReadOnlyList<KernelExpression>Arguments { get; }=Arguments;
+    internal override IEnumerable<KernelExpression>Reads=>this.Arguments;
+}
+
 internal sealed class IfStatement(KernelExpression Condition,IReadOnlyList<KernelStatement>Then,IReadOnlyList<KernelStatement>Else):KernelStatement {
     internal KernelExpression Condition { get; }=Condition;
     internal IReadOnlyList<KernelStatement>Then { get; }=Then;

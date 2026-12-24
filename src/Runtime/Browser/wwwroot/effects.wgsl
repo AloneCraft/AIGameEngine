@@ -91,6 +91,88 @@ fn puffNoise(at:vec2f)->f32 {
     let wrapped=saturate((dot(normal,scene.towardLight.xyz)+.6)/1.6);
     return vec4f(input.color.rgb*(scene.ambient.rgb+scene.sun.rgb*wrapped)*amount,amount);
 }
+// 煙と炎の箱。箱の奥の面だけを描き、視線をたどる。式は、Windows 版の GasPSMain と同じ。
+struct FogBox {
+    // w: いちばん熱い所の明るさ
+    center:vec4f,size:vec4f,color:vec4f,
+    // w: 箱の先頭の目の番号
+    counts:vec4u,
+}
+@group(0) @binding(4) var<uniform> fogPlace:FogBox;
+@group(0) @binding(5) var<storage,read> fogCells:array<vec2u>;
+struct FogFace {@builtin(position) clip:vec4f,@location(0) at:vec3f,@location(1) @interpolate(flat) outward:vec3f}
+@vertex fn fogBox(@builtin(vertex_index) index:u32)->FogFace {
+    let face=index/6u;
+    let corner=index%6u;
+    let across=select(-.5,.5,corner==1u||corner==2u||corner==4u);
+    let up=select(-.5,.5,corner==2u||corner==4u||corner==5u);
+    let side=select(-.5,.5,(face&1u)!=0u);
+    var local=vec3f(across,up,side);
+    var outward=vec3f(0.,0.,side);
+    if(face/2u==0u){local=vec3f(side,across,up);outward=vec3f(side,0.,0.);}
+    if(face/2u==1u){local=vec3f(across,side,up);outward=vec3f(0.,side,0.);}
+    let at=fogPlace.center.xyz+local*fogPlace.size.xyz;
+    let eye=(scene.view*vec4f(at,1.)).xyz;
+    var clip=vec4f(eye.xy*scene.lens.xy,eye.z*.5,eye.z);
+    if(scene.towardLight.w>0.){clip=vec4f(eye.xy*scene.lens.xy,.5,1.);}
+    return FogFace(clip,at,outward);
+}
+fn fogAt(place:vec3f)->vec3f {
+    let counts=vec3i(fogPlace.counts.xyz);
+    let at=clamp(place*vec3f(counts)-.5,vec3f(0.),vec3f(counts-1));
+    let cell=vec3i(at);
+    let part=at-vec3f(cell);
+    var sum=vec3f(0.);
+    for(var corner=0;corner<8;corner++){
+        let side=vec3i(corner&1,(corner>>1u)&1,corner>>2u);
+        let c=min(cell+side,counts-1);
+        let weight=mix(1.-part,part,vec3f(side));
+        let packed=fogCells[fogPlace.counts.w+u32(c.x+counts.x*(c.y+counts.y*c.z))];
+        sum+=vec3f(unpack2x16float(packed.x),unpack2x16float(packed.y).x)*(weight.x*weight.y*weight.z);
+    }
+    return sum;
+}
+@fragment fn fog(input:FogFace)->@location(0) vec4f {
+    let parallel=scene.towardLight.w>0.;
+    var ray=normalize(vec3f(scene.view[0].z,scene.view[1].z,scene.view[2].z));
+    if(!parallel){ray=normalize(input.at);}
+    let encoded=textureLoad(sceneDepth,vec2i(input.clip.xy),0);
+    if(dot(ray,input.outward)<=0.){discard;}
+    // 奥の面から手前へ戻る向きで、箱に入る点を求める。
+    let last=(input.at-fogPlace.center.xyz)/fogPlace.size.xyz;
+    let back=-ray/fogPlace.size.xyz;
+    let inverse=1./select(back,vec3f(1e-7),abs(back)<vec3f(1e-7));
+    let leave=max((-.5-last)*inverse,(.5-last)*inverse);
+    let ahead=dot(input.at,ray);
+    var span=min(leave.x,min(leave.y,leave.z));
+    if(!parallel){span=min(span,ahead);}
+    var first=0.;
+    if(encoded<1.){first=max(ahead-(exp2(encoded*log2(1.+scene.lens.w))-1.),0.);}
+    if(span<=first){discard;}
+    let width=(span-first)/64.;
+    let noise=fract(52.9829189*fract(dot(input.clip.xy,vec2f(.06711056,.00583715))));
+    let cosine=dot((scene.view*vec4f(ray,0.)).xyz,scene.towardLight.xyz);
+    let base=max(1.1225-.7*cosine,1e-3);
+    let sunColor=scene.sun.rgb*(.8775/(4.*3.14159265*base*sqrt(base))*2.);
+    var sum=vec3f(0.);
+    var kept=1.;
+    // 手前から奥へたどる。
+    for(var index=0;index<64;index++){
+        let place=last+back*(span-(f32(index)+noise)*width)+.5;
+        // 箱の天井と横の面では薄くして、煙が平らに切れて見えないようにする。
+        let side=min(place,1.-place);
+        let edge=smoothstep(0.,.12,min(min(side.x,side.z),1.-place.y));
+        let gas=fogAt(place)*vec3f(edge,edge,1.);
+        let passes=exp(-gas.x*width);
+        let light=scene.ambient.rgb*(.35+.65*gas.z)+sunColor*gas.z;
+        let hot=saturate(gas.y);
+        let flame=mix(vec3f(1.,.13,.01),vec3f(1.,.55,.18),smoothstep(.15,.8,hot))*(hot*hot*fogPlace.center.w*scene.sun.w);
+        sum+=kept*(fogPlace.color.rgb*light*(1.-passes)+flame*width);
+        kept*=passes;
+        if(kept<.01){break;}
+    }
+    return vec4f(sum,1.-kept);
+}
 // 粒ごとに置く形。不透明なので、集めずに、場面の色と深度へ直接書く。
 struct Solid {@builtin(position) clip:vec4f,@location(0) eye:vec3f,@location(1) normal:vec3f,@location(2) @interpolate(flat) color:vec4f}
 fn turnBy(turn:vec4f,value:vec3f)->vec3f {return value+2.*cross(turn.xyz,cross(turn.xyz,value)+turn.w*value);}

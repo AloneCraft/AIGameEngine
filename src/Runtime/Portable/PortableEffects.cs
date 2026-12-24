@@ -25,7 +25,8 @@ internal abstract class PortableEffects:IEffectCommands {
     /// <summary>描く物 1 つ。</summary>
     /// <param name="ArgsWord">描く数がある、引数の置き場の語の番号。</param>
     /// <param name="Shape">粒ごとに置く形。ほかの描き方では null。</param>
-    internal readonly record struct Shown(Storage Storage,int Drawing,EffectLook Look,float Distance,uint ArgsWord,EffectShape?Shape);
+    /// <param name="Fog">煙の箱。ほかの描き方では null。</param>
+    internal readonly record struct Shown(Storage Storage,int Drawing,EffectLook Look,float Distance,uint ArgsWord,EffectShape?Shape,EffectFogPlace?Fog=null);
 
     private readonly Dictionary<EffectProgram,Storage>Storages=[];
     private readonly List<Shown>Drawings=[];
@@ -98,6 +99,12 @@ internal abstract class PortableEffects:IEffectCommands {
             var Look=Program.Drawings[Index].Look;
             var ArgsWord=EffectSizes.QuadArgs;
             EffectShape?Shape=null;
+            if(Look==EffectLook.Fog){
+                foreach(var Fog in Work.Fogs){
+                    if(Fog.Drawing==Index&&Storage.Schedule.Holds(Fog.Box)){ this.Drawings.Add(new(Storage,Index,Look,Fog.Center.Length(),0u,null,Fog)); }
+                }
+                continue;
+            }
             if(Look==EffectLook.Mesh){
                 if(Index>=Work.Shapes.Length||Work.Shapes[Index] is not { } Found){ continue; }
                 Shape=Found;

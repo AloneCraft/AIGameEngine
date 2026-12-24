@@ -52,4 +52,12 @@ public struct EffectPlan {
     public uint Merged;
     /// <summary>1 なら、状態を持たない粒。描く数は <c>Born</c>、置いた物ごとの始まりは <c>Given</c> の記録にある。</summary>
     public uint Still;
+    /// <summary>立体の格子の計算で使う、置いた物の行。</summary>
+    public uint BoxRow;
+    /// <summary><c>Data</c> の中の、箱の置き場の先頭。</summary>
+    public uint BoxesAt;
+    /// <summary>くり返す段の、何度目か。</summary>
+    public uint Turn;
+    /// <summary>1 刻みに奇数回入れ替わる値が、どちらの置き場にあるか。刻みごとに 0 と 1 が入れ替わる。</summary>
+    public uint Side;
 }

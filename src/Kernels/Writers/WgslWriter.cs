@@ -40,6 +40,7 @@ internal sealed class WgslWriter:KernelWriter {
     }
     protected override string BitsToFloat(string Word)=>$"bitcast<f32>({Word})";
     protected override string FloatToBits(string Value)=>$"bitcast<u32>({Value})";
+    protected override string PackHalves(string Low,string High)=>$"pack2x16float(vec2<f32>({Low},{High}))";
     protected override string AddWord(string Target,string Value)=>$"atomicAdd(&{Target},{Value})";
     protected override string ReadCell(string Place,bool AddsCells){
         if(AddsCells){ return $"atomicLoad(&{Place})"; }

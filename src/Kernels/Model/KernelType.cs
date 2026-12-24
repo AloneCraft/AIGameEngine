@@ -53,6 +53,36 @@ internal sealed class KernelType {
     internal KernelMember?Find(string SourceName)=>this.Members.FirstOrDefault(Member=>Member.SourceName==SourceName);
 }
 
+/// <summary>
+/// 立体の格子。小数の値は <c>Data</c> の箱の置き場に、整数の値は <c>Cells</c> に置く。
+/// 値 1 つの分をまとめて並べるので、目の番号 I の W 番目の語は <c>始まり*目の上限+I*値の語の数+W</c> にある。
+/// </summary>
+internal sealed class KernelVolume(KernelType Cell,int Cells,int Boxes,string Size,string Resolution) {
+    /// <summary>行の後ろに付ける、箱の記録の語の数。</summary>
+    internal const int RowWords=16;
+    internal KernelType Cell { get; }=Cell;
+    /// <summary>箱 1 つの目の数の上限。</summary>
+    internal int Cells { get; }=Cells;
+    internal int Boxes { get; }=Boxes;
+    /// <summary>箱の大きさと、いちばん長い辺の目の数を持つ、効果の値の名前。</summary>
+    internal string Size { get; }=Size;
+    internal string Resolution { get; }=Resolution;
+    /// <summary>1 刻みに置き場を入れ替える回数。ここにない値は、置き場が 1 つで足りる。</summary>
+    internal Dictionary<KernelMember,int>Swaps { get; }=[];
+
+    internal static bool IsSum(KernelMember Member)=>Member.Type.Kind is KernelKind.Int or KernelKind.UInt;
+    private int WordsOf(KernelMember Member){
+        if(this.Swaps.ContainsKey(Member)){ return Member.Type.Words*2; }
+        return Member.Type.Words;
+    }
+    /// <summary>値の始まり。同じ置き場の、前にある値の語の数。</summary>
+    internal int StartOf(KernelMember Member)=>this.Cell.Members.TakeWhile(Item=>Item!=Member).Where(Item=>IsSum(Item)==IsSum(Member)).Sum(this.WordsOf);
+    /// <summary>目 1 つの、刻みをまたいで残す語の数。</summary>
+    internal int DataWords=>this.Cell.Members.Where(static Member=>!IsSum(Member)).Sum(this.WordsOf);
+    /// <summary>目 1 つの、刻みごとに 0 に戻す語の数。</summary>
+    internal int SumWords=>this.Cell.Members.Where(IsSum).Sum(static Member=>Member.Type.Words);
+}
+
 /// <summary>格子 1 つ。目の型ごとに 1 つある。</summary>
 internal sealed class KernelGrid(int Number,KernelType Cell,int Count,int Offset) {
     internal int Number { get; }=Number;

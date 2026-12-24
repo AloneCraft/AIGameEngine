@@ -27,6 +27,8 @@ internal sealed class BrowserEffects:PortableEffects {
     internal const uint CloseCode=7;
     /// <summary>粒ごとに置く形。形の番号、語の数、頂点ごとの場所と法線。初めて描くときに 1 度だけ書く。</summary>
     internal const uint ShapeCode=8;
+    /// <summary>煙の箱を描く。効果の番号、描く段の番号、箱の先頭の語、目の数 3 つ、中心、炎の明るさ、大きさ、色。</summary>
+    internal const uint FogCode=9;
     private readonly ArrayBufferWriter<uint>Words=new();
     private readonly Dictionary<string,uint>Numbers=new(StringComparer.Ordinal);
     private readonly List<string>Texts=[];
@@ -54,6 +56,12 @@ internal sealed class BrowserEffects:PortableEffects {
         Put(Values[28..],View.Ambient,0f);
         this.Words.Advance(HeaderWords);
         foreach(var Shown in this.Record(Batch)){
+            if(Shown.Fog is { } Fog){
+                static uint Bits(float Value)=>BitConverter.SingleToUInt32Bits(Value);
+                this.Write([FogCode,(uint)Shown.Storage.Id,(uint)Shown.Drawing,Fog.DrawnAt(Shown.Storage.Program),(uint)Fog.Box.CountR,(uint)Fog.Box.CountU,(uint)Fog.Box.CountF,
+                    Bits(Fog.Center.X),Bits(Fog.Center.Y),Bits(Fog.Center.Z),Bits(Fog.Fire),Bits(Fog.Size.X),Bits(Fog.Size.Y),Bits(Fog.Size.Z),Bits(Fog.Color.X),Bits(Fog.Color.Y),Bits(Fog.Color.Z)]);
+                continue;
+            }
             var Shape=0u;
             if(Shown.Shape is { } Found){ Shape=this.NumberOf(Found); }
             this.Write([ShowCode,(uint)Shown.Storage.Id,(uint)Shown.Drawing,(uint)Shown.Look,Shown.ArgsWord,Shape]);

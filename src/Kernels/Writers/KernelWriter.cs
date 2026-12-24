@@ -8,7 +8,8 @@ namespace CSharpGameEngine.Kernels;
 /// </summary>
 internal abstract partial class KernelWriter {
     private readonly StringBuilder Text=new();
-    private readonly SortedSet<string>Helpers=new(StringComparer.Ordinal);
+    /// <summary>使った順。先に使う物を呼ぶ関数は、必ず後ろに並ぶ。</summary>
+    private readonly List<string>Helpers=[];
     private int Depth;
     /// <summary>格子を、置いた物ごとに分けるか。</summary>
     private bool UsesCellBase;
@@ -54,19 +55,24 @@ internal abstract partial class KernelWriter {
 
     internal string Write(KernelProgram Program,KernelPassBody Pass){
         var AddsCells=!Pass.AddedGrids.IsEmpty;
-        this.UsesCellBase=Pass.Kind!=KernelPassKind.Plain&&(AddsCells||!Pass.ReadGrids.IsEmpty);
+        this.Volume=Program.Volume;
+        this.Use=Pass.Box;
+        // 立体の格子の整数の値も、同じ置き場に足す。
+        AddsCells|=Pass.Stages.Any(static Stage=>Stage.AddsVolume);
+        this.AddsCells=AddsCells;
+        this.UsesCellBase=Pass.Kind!=KernelPassKind.Plain&&!(Pass.AddedGrids.IsEmpty&&Pass.ReadGrids.IsEmpty);
         foreach(var Grid in Pass.ReadGrids){ this.WriteReadCell(Grid,AddsCells); }
         foreach(var Grid in Pass.AddedGrids){ this.WriteAddCell(Grid); }
         var Done=new HashSet<KernelFunction>();
         foreach(var Stage in Pass.Stages){ this.WriteFunction(Stage.Function,Done); }
         var Buffers=new HashSet<string>{ "Data" };
-        if(AddsCells||!Pass.ReadGrids.IsEmpty){ Buffers.Add("Cells"); }
+        if(AddsCells||!Pass.ReadGrids.IsEmpty||Program.Volume!=null){ Buffers.Add("Cells"); }
         if(Pass.Kind==KernelPassKind.Plain){
             if(Pass.Stages[0].Drawn!=null){ Buffers.Add("Drawn"); }
             this.WriteMain(Program,Pass);
         }else{
             Buffers.Add("Given");
-            if(Pass.Kind==KernelPassKind.Draw){ Buffers.Add("Drawn"); }
+            if(Pass.Kind is KernelPassKind.Draw or KernelPassKind.Fog){ Buffers.Add("Drawn"); }
             this.WriteParticleMain(Program,Program.Particles!,Pass);
         }
         return this.Finish(Program.StructTypes,Program.ParameterWords/4,Buffers,AddsCells);
@@ -86,6 +92,9 @@ internal abstract partial class KernelWriter {
         }
         this.WriteBuffers(ParameterRows,Buffers,AddsCells);
         if(this.UsesCellBase){ this.Line(this.ThreadValue("CellBase")); }
+        if(this.UsesBox){
+            foreach(var Name in new[]{ "BoxAt","BoxData","BoxSums" }){ this.Line(this.ThreadValue(Name)); }
+        }
         foreach(var Helper in this.Helpers){ this.Text.Append(Helper); }
         return this.Complete(this.Text.Append(Body).ToString());
     }
@@ -93,7 +102,9 @@ internal abstract partial class KernelWriter {
     protected void Line(string Content)=>this.Text.Append(' ',this.Depth*4).Append(Content).Append('\n');
     protected void Raw(string Content)=>this.Text.Append(Content);
     /// <summary>使ったときだけ、前に 1 度だけ書き出す関数。</summary>
-    protected void Require(string Helper)=>this.Helpers.Add(Helper);
+    protected void Require(string Helper){
+        if(!this.Helpers.Contains(Helper)){ this.Helpers.Add(Helper); }
+    }
     private void Block(string Head,Action Body){
         this.Line(Head+"{");
         this.Depth++;
@@ -217,6 +228,9 @@ internal abstract partial class KernelWriter {
             case AddCellStatement Add:
                 this.Line($"AddCell{Add.Grid.Number}({this.Value(Add.At)},{this.Value(Add.Value)});");
                 break;
+            case AddVolumeStatement Add:
+                this.AddToVolume(Add);
+                break;
             case IfStatement If:
                 this.Block("if"+this.Enclosed(If.Condition),()=>this.Statements(If.Then));
                 if(If.Else.Count>0){ this.Block("else",()=>this.Statements(If.Else)); }
@@ -263,6 +277,8 @@ internal abstract partial class KernelWriter {
             case ConstantExpression Constant:return this.Constant(Constant);
             case ZeroExpression Zero:return this.Zero(Zero.Type);
             case VariableExpression Variable:return this.Variable(Variable.Variable);
+            case MemberExpression { Target:VolumeExpression { Read:VolumeRead.Cell or VolumeRead.Place } Volume } Part:return this.VolumeText(Volume,Part.Member);
+            case VolumeExpression Volume:return this.VolumeText(Volume,null);
             case MemberExpression Member:return this.Value(Member.Target)+"."+Member.Member.Name;
             case UnaryExpression Unary:
                 var Sign=Unary.Operator switch{ KernelOperator.Negate=>"-",KernelOperator.Not=>"!",_=>"~" };

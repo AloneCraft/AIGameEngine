@@ -55,7 +55,11 @@ public enum KernelPassKind {
     /// <summary>奥から順に並べるための鍵を書く。</summary>
     Key,
     /// <summary>描く物を書く。</summary>
-    Draw
+    Draw,
+    /// <summary>立体の格子の目を 1 つずつ進める。置いた物の箱ごとに動かす。</summary>
+    Cells,
+    /// <summary>立体の格子から、描く煙を書く。</summary>
+    Fog
 }
 
 /// <summary>GPU の計算 1 回。中の段は、1 つの粒について書いた順に続けて動く。</summary>
@@ -81,17 +85,37 @@ public sealed class KernelPass {
     public ImmutableArray<string>Stores { get; }
     public ImmutableArray<string>CellReads { get; }
     public ImmutableArray<string>CellAdds { get; }
+    /// <summary>立体の格子の段を、1 刻みに動かす回数。</summary>
+    public int Turns { get; internal set; }=1;
 }
 
 /// <summary>描き方。値は <c>EffectLook</c> と同じ。</summary>
 public enum KernelLook {
-    Glow,Smoke,Ribbon,Mesh
+    Glow,Smoke,Ribbon,Mesh,Fog
 }
 
 /// <summary>描く段 1 つの、描き方と形の名前。</summary>
-public sealed class KernelDrawing(KernelLook Look,string?Mesh) {
+public sealed class KernelDrawing(KernelLook Look,string?Mesh,string?Color,string?Fire) {
     public KernelLook Look { get; }=Look;
     public string?Mesh { get; }=Mesh;
+    /// <summary>煙の反射率と、炎の明るさを持つ、効果の値の名前。</summary>
+    public string?Color { get; }=Color;
+    public string?Fire { get; }=Fire;
+}
+
+/// <summary>効果が持つ立体の格子の、大きさの決め方。</summary>
+/// <param name="Words">目 1 つの、刻みをまたいで残す語の数。</param>
+/// <param name="Sums">目 1 つの、刻みごとに 0 に戻す語の数。</param>
+/// <param name="Cells">箱 1 つの目の数の上限。</param>
+/// <param name="Size">箱の大きさを持つ、効果の値の名前。</param>
+/// <param name="Resolution">いちばん長い辺の目の数を持つ、効果の値の名前。</param>
+public sealed class KernelBoxes(int Words,int Sums,int Cells,int Boxes,string Size,string Resolution) {
+    public int Words { get; }=Words;
+    public int Sums { get; }=Sums;
+    public int Cells { get; }=Cells;
+    public int Boxes { get; }=Boxes;
+    public string Size { get; }=Size;
+    public string Resolution { get; }=Resolution;
 }
 
 /// <summary>粒が生まれる段 1 つ。</summary>
@@ -211,6 +235,10 @@ public sealed class KernelProgram {
             Inputs.Add(new(Type.SourceName,Words,Type.Words));
             Words+=Type.Words;
         }
+        if(Context.Volume!=null){
+            this.BoxWord=Words;
+            Words+=KernelVolume.RowWords;
+        }
         this.Inputs=Inputs.ToImmutable();
         this.ParameterWords=(Words+3)/4*4;
         if(Reader.IsManaged){
@@ -220,21 +248,48 @@ public sealed class KernelProgram {
             this.Particles=new([..Reader.Stages.Where(static Stage=>Stage.Birth!=null).Select(static Stage=>new KernelBirthStage(Stage.Name,Stage.Birth!.PerSecond,Stage.Birth.Count,KernelStruct.Of(Stage.Birth.Event)))],
                 [..Reader.Inputs.Select(static Type=>KernelStruct.Of(Type)!)],Words,this.PlaceOf("Age"),this.PlaceOf("Life"),this.PlaceOf(KernelParticles.Owner),
                 [..Reader.Stages.Where(static Stage=>Stage.Drawn!=null).Select(static Stage=>Stage.IsSorted)],
-                [..Reader.Stages.Where(static Stage=>Stage.Drawn!=null).Select(static Stage=>new KernelDrawing(Stage.Look,Stage.Mesh))],Loop);
+                [..Reader.Stages.Where(static Stage=>Stage.Drawn!=null).Select(static Stage=>new KernelDrawing(Stage.Look,Stage.Mesh,Stage.Color,Stage.Fire))],Loop);
         }
         this.Cells=[..Context.Grids.Select(static Grid=>new KernelCells(Grid.Cell.SourceName,Grid.Count,Grid.Offset,Grid.Cell.Words))];
         this.CellWords=Context.Grids.Sum(static Grid=>Grid.Count*Grid.Cell.Words);
         var Passes=ImmutableArray.CreateBuilder<KernelPass>();
-        foreach(var (Kind,Stages) in PassPlanner.Plan(Reader,Options.MergeStages)){
+        var Order=PassPlanner.Plan(Reader,Options.MergeStages).ToArray();
+        var Boxes=new Dictionary<IReadOnlyList<KernelStage>,VolumeUse>();
+        if(Context.Volume is { } Volume){
+            this.Volume=Volume;
+            // 書いた値を同じ段の隣が読むときは、別の置き場へ書いて、入れ替える。
+            var HasMoved=false;
+            foreach(var (Kind,Stages) in Order){
+                var Use=new VolumeUse();
+                Boxes.Add(Stages,Use);
+                HasMoved|=Kind==KernelPassKind.Cells;
+                Use.IsBeforeMove=!HasMoved&&Stages.Any(static Stage=>Stage.ReadsVolume);
+                if(Kind is KernelPassKind.Fog or KernelPassKind.Draw or KernelPassKind.Key){ continue; }
+                foreach(var Member in Volume.Swaps){ Use.Sides[Member.Key]=Member.Value&1; }
+                if(Kind!=KernelPassKind.Cells||Stages[0].IsCheckerboard){ continue; }
+                Use.Swapped.UnionWith(Access[Stages[0]].Writes);
+                Use.Swapped.IntersectWith(VolumeAccess.ReadsOf(Stages[0].Function));
+                foreach(var Member in Use.Swapped){
+                    Volume.Swaps.TryGetValue(Member,out var Known);
+                    Volume.Swaps[Member]=Known+Stages[0].Turns;
+                }
+            }
+            this.Boxes=new(Volume.DataWords,Volume.SumWords,Volume.Cells,Volume.Boxes,Volume.Size,Volume.Resolution);
+        }
+        foreach(var (Kind,Stages) in Order){
             var Written=new HashSet<KernelMember>(Stages.SelectMany(Stage=>Access[Stage].Writes));
             var Touched=new HashSet<KernelMember>(Stages.SelectMany(Stage=>Access[Stage].Reads).Concat(Written));
             // 置き場を移すので、触らない値も写す。
             if(Kind==KernelPassKind.Update){ Written=Touched=[..Kept]; }
-            var Body=new KernelPassBody(Kind,Stages,[..Kept.Where(Touched.Contains)],[..Kept.Where(Written.Contains)]);
+            var Own=(IEnumerable<KernelMember>)Kept;
+            if(Kind is KernelPassKind.Cells or KernelPassKind.Fog){ Own=this.Volume!.Cell.Members; }
+            var Body=new KernelPassBody(Kind,Stages,[..Own.Where(Touched.Contains)],[..Own.Where(Written.Contains)]);
+            if(Boxes.TryGetValue(Stages,out var Box)){ Body.Box=Box; }
             var Drawn=Stages.LastOrDefault()?.Drawn;
             var Pass=new KernelPass(Kind,[..Stages.Select(static Stage=>Stage.Name)],Drawn?.SourceName,Drawn?.Words??0,
                 [..Body.Loads.Select(static Member=>Member.SourceName)],[..Body.Stores.Select(static Member=>Member.SourceName)],
                 [..Body.ReadGrids.Select(static Grid=>Grid.Cell.SourceName)],[..Body.AddedGrids.Select(static Grid=>Grid.Cell.SourceName)]);
+            if(Kind==KernelPassKind.Cells){ Pass.Turns=Stages[0].Turns; }
             Passes.Add(Pass);
             this.Bodies[Pass]=Body;
         }
@@ -272,6 +327,11 @@ public sealed class KernelProgram {
     public int ParameterWords { get; }
     /// <summary>粒が生まれる段がなければ null。</summary>
     public KernelParticles?Particles { get; }
+    /// <summary>立体の格子。なければ null。</summary>
+    public KernelBoxes?Boxes { get; }
+    internal KernelVolume?Volume { get; }
+    /// <summary>行の中の、箱の記録の先頭。</summary>
+    internal int BoxWord { get; }
     public ImmutableArray<KernelCells>Cells { get; }
     public int CellWords { get; }
     /// <summary>動かす順。計算と計算の間では、前の書き込みが終わるのを待つ。</summary>
@@ -287,8 +347,19 @@ internal sealed class KernelPassBody(KernelPassKind Kind,IReadOnlyList<KernelSta
     internal IReadOnlyList<KernelStage>Stages { get; }=Stages;
     internal ImmutableArray<KernelMember>Loads { get; }=Loads;
     internal ImmutableArray<KernelMember>Stores { get; }=Stores;
+    internal VolumeUse Box { get; set; }=new();
     internal ImmutableArray<KernelGrid>ReadGrids { get; }=[..Stages.SelectMany(static Stage=>Stage.ReadGrids).Distinct().OrderBy(static Grid=>Grid.Number)];
     internal ImmutableArray<KernelGrid>AddedGrids { get; }=[..Stages.SelectMany(static Stage=>Stage.AddedGrids).Distinct().OrderBy(static Grid=>Grid.Number)];
+}
+
+/// <summary>計算 1 回が、立体の格子のどの置き場を使うか。</summary>
+internal sealed class VolumeUse {
+    /// <summary>その計算の前に、同じ刻みで入れ替えた回数の、下の 1 ビット。</summary>
+    internal Dictionary<KernelMember,int>Sides { get; }=[];
+    /// <summary>この計算が、もう一方の置き場へ書く値。</summary>
+    internal HashSet<KernelMember>Swapped { get; }=[];
+    /// <summary>その刻みの格子の段より先に、粒が読む。値は、箱が動く前の場所で書かれている。</summary>
+    internal bool IsBeforeMove { get; set; }
 }
 
 /// <summary>翻訳の結果。<see cref="Diagnostics"/> にエラーがあれば、<see cref="Program"/> は空になる。</summary>

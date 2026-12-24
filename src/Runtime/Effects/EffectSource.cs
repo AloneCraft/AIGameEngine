@@ -1,4 +1,5 @@
 using System.Numerics;
+using System.Runtime.InteropServices;
 using CSharpGameEngine.Entities;
 using CSharpGameEngine.Numerics;
 
@@ -92,6 +93,12 @@ public sealed class EffectScene {
     internal IEffectSurroundings?Surroundings { get; private set; }
     internal List<EffectWind>Winds { get; }=[];
     internal List<EffectWater>Waters { get; }=[];
+    /// <summary>種類ごとの <see cref="Kept{T}"/>。</summary>
+    private readonly Dictionary<Type,object>Others=[];
+    private sealed class Kept<T>:List<T> {
+        internal ulong Turn;
+    }
+    private ulong Turn;
 
     /// <summary>前の刻みで集めた物を捨てて、新しい刻みを始める。</summary>
     internal void Begin(IEffectSurroundings?Surroundings,ulong Tick,int TickRate){
@@ -100,11 +107,30 @@ public sealed class EffectScene {
         this.Time=Tick/Rate%LongestTime+Tick%Rate/(float)Rate;
         this.Winds.Clear();
         this.Waters.Clear();
+        this.Turn++;
     }
     /// <summary>この刻みだけ吹く風を足す。</summary>
     public void Add(in EffectWind Wind)=>this.Winds.Add(Wind);
     /// <summary>この刻みの水の広がりを足す。</summary>
     public void Add(EffectWater Water)=>this.Waters.Add(Water);
+    /// <summary>この刻みだけの値を足す。ゲームやプラグインの <see cref="IEffectSource"/> が、<see cref="All"/> で読む。</summary>
+    public void Put<T>(in T Item) where T:struct {
+        if(!this.Others.TryGetValue(typeof(T),out var Found)){
+            Found=new Kept<T>();
+            this.Others.Add(typeof(T),Found);
+        }
+        var Items=(Kept<T>)Found;
+        if(Items.Turn!=this.Turn){
+            Items.Turn=this.Turn;
+            Items.Clear();
+        }
+        Items.Add(Item);
+    }
+    /// <summary>この刻みに <see cref="Put"/> で足された値。足した順に並ぶ。</summary>
+    public ReadOnlySpan<T>All<T>() where T:struct {
+        if(this.Others.TryGetValue(typeof(T),out var Found)&&Found is Kept<T>Items&&Items.Turn==this.Turn){ return CollectionsMarshal.AsSpan(Items); }
+        return [];
+    }
 }
 
 /// <summary>
