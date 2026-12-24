@@ -6,6 +6,8 @@ namespace CSharpGameEngine.CodeAnalysis;
 
 internal static class GameSystemSnapshotEmitter {
     private const string HintName="GameSystem.Snapshot.g.cs";
+    /// <summary>保存する形の説明を、1 つの型と 1 つのメソッドに並べる数。</summary>
+    private const int DescriptorsPerType=64;
     internal static void Emit(SourceProductionContext Context,GameSystemRegistry Registry,SnapshotSchemaMap Schemas){
         var Invalid=false;
         foreach(var Component in Registry.ComponentsByIndex){
@@ -22,7 +24,7 @@ internal static class GameSystemSnapshotEmitter {
             "public partial struct World {",
         ];
         foreach(var Component in Registry.ComponentsByIndex){
-            Lines.Add($"    private static readonly global::CSharpGameEngine.Entities.EcsSnapshotComponentDescriptor SnapshotComponent{Component.Index} = CreateSnapshotComponent{Component.Index}();");
+            Lines.Add($"    private static global::CSharpGameEngine.Entities.EcsSnapshotComponentDescriptor SnapshotComponent{Component.Index} => SnapshotComponents{Component.Index/DescriptorsPerType}.Component{Component.Index};");
             Lines.Add($"    private static global::CSharpGameEngine.Entities.EcsSnapshotComponentDescriptor CreateSnapshotComponent{Component.Index}() => {Schemas.Get(Component.TypeFullyQualifiedName)};");
             if(Schemas.Issue(Component.TypeFullyQualifiedName) is not null){
                 var Message=Microsoft.CodeAnalysis.CSharp.SymbolDisplay.FormatLiteral($"Snapshot component {Component.TypeFullyQualifiedName} requires a static value codec.",true);
@@ -41,22 +43,44 @@ internal static class GameSystemSnapshotEmitter {
                 Lines.Add("    }");
             }
         }
+        // 初めの値を作る処理も 1 つの型に並べず、決まった数ずつの型に分ける。
+        for(var Start=0;Start<Registry.ComponentsByIndex.Length;Start+=DescriptorsPerType){
+            Lines.Add($"    private static class SnapshotComponents{Start/DescriptorsPerType} {{");
+            foreach(var Component in Registry.ComponentsByIndex.Skip(Start).Take(DescriptorsPerType)){ Lines.Add($"        internal static readonly global::CSharpGameEngine.Entities.EcsSnapshotComponentDescriptor Component{Component.Index} = CreateSnapshotComponent{Component.Index}();"); }
+            Lines.Add("    }");
+        }
+        for(var Start=0;Start<Registry.Archetypes.Length;Start+=DescriptorsPerType){
+            Lines.Add($"    private static class SnapshotArchetypes{Start/DescriptorsPerType} {{");
+            foreach(var Archetype in Registry.Archetypes.Skip(Start).Take(DescriptorsPerType)){ Lines.Add($"        internal static readonly global::CSharpGameEngine.Entities.EcsSnapshotArchetypeDescriptor {Archetype.Name} = CreateSnapshot{Archetype.Name}();"); }
+            Lines.Add($"        internal static readonly global::CSharpGameEngine.Entities.EcsSnapshotArchetypeDescriptor[] All = [{string.Join(", ",Registry.Archetypes.Skip(Start).Take(DescriptorsPerType).Select(static Archetype=>Archetype.Name))}];");
+            Lines.Add("    }");
+        }
+        var Blocks=0;
         foreach(var Archetype in Registry.Archetypes){
             string Descriptors=string.Join(", ",SortedComponents(Archetype,Registry,Schemas).Select(static Component=>$"SnapshotComponent{Component.Index}"));
-            Lines.Add($"    private static readonly global::CSharpGameEngine.Entities.EcsSnapshotArchetypeDescriptor Snapshot{Archetype.Name} = CreateSnapshot{Archetype.Name}();");
+            Lines.Add($"    private static global::CSharpGameEngine.Entities.EcsSnapshotArchetypeDescriptor Snapshot{Archetype.Name} => SnapshotArchetypes{Blocks/DescriptorsPerType}.{Archetype.Name};");
+            Blocks++;
             Lines.Add($"    private static global::CSharpGameEngine.Entities.EcsSnapshotArchetypeDescriptor CreateSnapshot{Archetype.Name}() => global::CSharpGameEngine.Entities.EcsSnapshotArchetypeDescriptor.Create({Descriptors});");
         }
-        string Archetypes=string.Join(", ",Registry.Archetypes.Select(static Archetype=>$"Snapshot{Archetype.Name}"));
-        Lines.Add($"    public static string SnapshotSchemaFingerprint {{ get; }} = global::CSharpGameEngine.Entities.EcsSnapshotSchema.ComputeFingerprint({Archetypes});");
+        string Archetypes=string.Join(", ",Enumerable.Range(0,(Registry.Archetypes.Length+DescriptorsPerType-1)/DescriptorsPerType).Select(static Block=>$".. SnapshotArchetypes{Block}.All"));
+        Lines.Add($"    public static string SnapshotSchemaFingerprint {{ get; }} = global::CSharpGameEngine.Entities.EcsSnapshotSchema.ComputeFingerprint([{Archetypes}]);");
         var HasProfiles=Registry.ComponentsByIndex.Any(Component=>Schemas.ProfileExpression(Component.TypeFullyQualifiedName) is not null);
         if(HasProfiles){
             var Widths=new[]{64,128,192}.Where(Bits=>$"Logical{Bits}.Vector3"!=Schemas.ProfileVectorName);
             Lines.Add("    private static readonly global::System.Lazy<EcsSnapshotProfileSchema?[]> SnapshotProfiles = new(() => ["+string.Join(", ",Widths.Select(static Bits=>$"BuildSnapshotProfile({Bits}, \"Logical{Bits}.Vector3\")"))+"]);");
-            Lines.Add($"    private static EcsSnapshotProfileSchema? BuildSnapshotProfile(int Bits, string VectorName) => EcsSnapshotProfileSchema.Create(Bits, [{Archetypes}], new() {{");
-            foreach(var Component in Registry.ComponentsByIndex){
-                if(Schemas.ProfileExpression(Component.TypeFullyQualifiedName) is {}Expression){ Lines.Add($"        [SnapshotComponent{Component.Index}] = {Expression},"); }
+            Lines.Add($"    private static EcsSnapshotProfileSchema? BuildSnapshotProfile(int Bits, string VectorName) => EcsSnapshotProfileSchema.Create(Bits, [{Archetypes}], CreateSnapshotProfileSources(Bits, VectorName));");
+            const string Sources="global::System.Collections.Generic.Dictionary<global::CSharpGameEngine.Entities.EcsSnapshotComponentDescriptor, global::CSharpGameEngine.Entities.EcsSnapshotComponentDescriptor>";
+            GameSystemComponentInfo[]Profiled=[.. Registry.ComponentsByIndex.Where(Component=>Schemas.ProfileExpression(Component.TypeFullyQualifiedName) is not null)];
+            Lines.Add($"    private static {Sources} CreateSnapshotProfileSources(int Bits, string VectorName) {{");
+            Lines.Add($"        var Sources = new {Sources}();");
+            for(var Start=0;Start<Profiled.Length;Start+=DescriptorsPerType){ Lines.Add($"        AddSnapshotProfileSources{Start/DescriptorsPerType}(Sources, Bits, VectorName);"); }
+            Lines.Add("        return Sources;");
+            Lines.Add("    }");
+            for(var Start=0;Start<Profiled.Length;Start+=DescriptorsPerType){
+                Lines.Add($"    private static void AddSnapshotProfileSources{Start/DescriptorsPerType}({Sources} Sources, int Bits, string VectorName) {{");
+                foreach(var Component in Profiled.Skip(Start).Take(DescriptorsPerType)){ Lines.Add($"        Sources[SnapshotComponent{Component.Index}] = {Schemas.ProfileExpression(Component.TypeFullyQualifiedName)};"); }
+                Lines.Add("    }");
             }
-            Lines.Add("    });");
         }
         Lines.AddRange(BuildReadDocument(Registry,Schemas,HasProfiles));
         Lines.AddRange(BuildCapture(Registry,Schemas));
@@ -437,16 +461,13 @@ internal static class GameSystemSnapshotEmitter {
             "        var Previous = this.EntityArchetypeIndices.GetRefUnchecked(Entity.Index).Archetype;",
             "        if (Previous == Destination) return;",
             "        var Version = this.AdvanceChangeVersion();",
-            "        int Row;",
-            "        switch (Destination) {",
+            "        var Row = ((int)Destination / 64) switch {".Replace("64",DescriptorsPerType.ToString(System.Globalization.CultureInfo.InvariantCulture)),
+            ..Enumerable.Range(0,(Registry.Archetypes.Length+DescriptorsPerType-1)/DescriptorsPerType).Select(static Block=>$"            {Block} => this.PlaceSnapshotRowBlock{Block}(Entity, Destination, Version),"),
+            "            _ => throw new global::System.InvalidOperationException(\"Validated snapshot entity lost its archetype.\"),",
+            "        };",
         ];
-        foreach(var Archetype in Registry.Archetypes){
-            Lines.Add($"            case Archetype.{Archetype.Name}: Row = this.Place{Archetype.Name}SnapshotRow(Entity, Version); break;");
-        }
         var Words=Enumerable.Range(0,Registry.MaskWordCount).Select(static Word=>"Enabled"+ComponentMask.WordName(Word)).ToArray();
         Lines.AddRange([
-            "            default: throw new global::System.InvalidOperationException(\"Validated snapshot entity lost its archetype.\");",
-            "        }",
             "        if (this.StorageOf(Previous) is { } Source) {",
             $"            Source.GetEffectiveEnableStateUnchecked(this.EntityArchetypeIndices.GetRefUnchecked(Entity.Index).Index, out var EntityIsEnabled, {string.Join(", ",Words.Select(static Word=>"out var "+Word))});",
             $"            this.StorageOf(Destination)!.SetEnableStateUnchecked(Row, EntityIsEnabled, {string.Join(", ",Words)});",
@@ -457,6 +478,12 @@ internal static class GameSystemSnapshotEmitter {
             "        Location.Index = Row;",
             "    }",
         ]);
+        for(var Start=0;Start<Registry.Archetypes.Length;Start+=DescriptorsPerType){
+            Lines.Add($"    private int PlaceSnapshotRowBlock{Start/DescriptorsPerType}(Entity Entity, Archetype Destination, ChangeVersion Version) => Destination switch {{");
+            foreach(var Archetype in Registry.Archetypes.Skip(Start).Take(DescriptorsPerType)){ Lines.Add($"        Archetype.{Archetype.Name} => this.Place{Archetype.Name}SnapshotRow(Entity, Version),"); }
+            Lines.Add("        _ => throw new global::System.InvalidOperationException(\"Validated snapshot entity lost its archetype.\"),");
+            Lines.Add("    };");
+        }
         foreach(var Archetype in Registry.Archetypes){
             Lines.Add($"    private int Place{Archetype.Name}SnapshotRow(Entity Entity, ChangeVersion Version) {{");
             Lines.Add($"        var Row = this.{Archetype.Name}.Count;");

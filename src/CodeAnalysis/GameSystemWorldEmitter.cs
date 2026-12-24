@@ -136,57 +136,63 @@ internal static class GameSystemWorldEmitter {
     /// </summary>
     private static List<string>BuildTrySetComponentOverload(int ComponentIndex,GameSystemRegistry Registry){
         GameSystemComponentInfo Component=Registry.ComponentsByIndex[ComponentIndex];
-        List<string>Lines=[
-            $"    public bool TrySetComponent(Entity Entity,in {Component.TypeFullyQualifiedName} Value) {{",
+        return BuildArchetypeSwitch($"bool TrySetComponent(Entity Entity,in {Component.TypeFullyQualifiedName} Value)",
+            $"bool TrySet{Component.FieldName}@(ref EntityLocation Location,in {Component.TypeFullyQualifiedName} Value)",$"this.TrySet{Component.FieldName}@(ref Location, in Value)",
+            string.Empty,ComponentIndex,Registry,Archetype=>[
+                $"                this.{Archetype.Name}.Get{Component.FieldName}RefUnchecked(Location.Index) = Value;",
+                $"                this.{Archetype.Name}.Mark{Component.FieldName}ChangedUnchecked(Location.Index, this.AdvanceChangeVersion());",
+            ]);
+    }
+
+    /// <summary>
+    /// 部品を持つ構成ごとに分かれる処理を出す。1 つのメソッドには決まった数までの構成しか並べず、
+    /// 多いときは構成の番号を <see cref="ArchetypesPerMethod"/> 個ずつに区切ったメソッドへ分ける。
+    /// </summary>
+    private static List<string>BuildArchetypeSwitch(string Entry,string Part,string Call,string First,int ComponentIndex,GameSystemRegistry Registry,Func<GameSystemArchetypeInfo,string[]>Body){
+        var Groups=Registry.Archetypes.Select(static (Archetype,Index)=>(Archetype,Index)).Where(Pair=>Pair.Archetype.ComponentIndices.Contains(ComponentIndex))
+            .GroupBy(static Pair=>Pair.Index/ArchetypesPerMethod).ToArray();
+        List<string>Lines=[$"    public {Entry} {{"];
+        if(First.Length>0){ Lines.Add("        "+First); }
+        Lines.AddRange([
             "        if (!this.IsAlive(Entity)) {",
             "            return false;",
             "        }",
             "        ref var Location = ref this.EntityArchetypeIndices.GetRefUnchecked(Entity.Id);",
-            "        switch (Location.Archetype) {",
-        ];
-        foreach(GameSystemArchetypeInfo Archetype in Registry.Archetypes){
-            if(!Archetype.ComponentIndices.Contains(ComponentIndex)){
-                continue;
+        ]);
+        void AddCases(IEnumerable<GameSystemArchetypeInfo>Archetypes){
+            Lines.Add("        switch (Location.Archetype) {");
+            foreach(GameSystemArchetypeInfo Archetype in Archetypes){
+                Lines.Add($"            case Archetype.{Archetype.Name}:");
+                Lines.AddRange(Body(Archetype));
+                Lines.Add("                return true;");
             }
-            Lines.Add($"            case Archetype.{Archetype.Name}:");
-            Lines.Add($"                this.{Archetype.Name}.Get{Component.FieldName}RefUnchecked(Location.Index) = Value;");
-            Lines.Add($"                this.{Archetype.Name}.Mark{Component.FieldName}ChangedUnchecked(Location.Index, this.AdvanceChangeVersion());");
-            Lines.Add("                return true;");
+            Lines.Add("            default:");
+            Lines.Add("                return false;");
+            Lines.Add("        }");
+            Lines.Add("    }");
         }
-        Lines.Add("            default:");
-        Lines.Add("                return false;");
-        Lines.Add("        }");
+        if(Groups.Length<2){
+            AddCases(Groups.SelectMany(static Group=>Group).Select(static Pair=>Pair.Archetype));
+            return Lines;
+        }
+        Lines.Add($"        return ((int)Location.Archetype / {ArchetypesPerMethod}) switch {{");
+        foreach(var Group in Groups){ Lines.Add($"            {Group.Key} => {Call.Replace("@","Block"+Group.Key)},"); }
+        Lines.Add("            _ => false,");
+        Lines.Add("        };");
         Lines.Add("    }");
+        foreach(var Group in Groups){
+            Lines.Add($"    private {Part.Replace("@","Block"+Group.Key)} {{");
+            if(First.Length>0){ Lines.Add("        "+First); }
+            AddCases(Group.Select(static Pair=>Pair.Archetype));
+        }
         return Lines;
     }
 
     private static List<string>BuildTryGetComponentOverload(int ComponentIndex,GameSystemRegistry Registry){
         GameSystemComponentInfo Component=Registry.ComponentsByIndex[ComponentIndex];
-        List<string>Lines=[
-            $"    public readonly bool TryGetComponent(Entity Entity,out {Component.TypeFullyQualifiedName} Value) {{",
-            "        Value = default;",
-            "        if (!this.IsAlive(Entity)) {",
-            "            return false;",
-            "        }",
-            "        ref var Location = ref this.EntityArchetypeIndices.GetRefUnchecked(Entity.Id);",
-            "        switch (Location.Archetype) {",
-        ];
-
-        foreach(GameSystemArchetypeInfo Archetype in Registry.Archetypes){
-            if(!Archetype.ComponentIndices.Contains(ComponentIndex)){
-                continue;
-            }
-
-            Lines.Add($"            case Archetype.{Archetype.Name}:");
-            Lines.Add($"                Value = this.{Archetype.Name}.Get{Component.FieldName}RefUnchecked(Location.Index);");
-            Lines.Add("                return true;");
-        }
-
-        Lines.Add("            default:");
-        Lines.Add("                return false;");
-        Lines.Add("        }");
-        Lines.Add("    }");
-        return Lines;
+        return BuildArchetypeSwitch($"readonly bool TryGetComponent(Entity Entity,out {Component.TypeFullyQualifiedName} Value)",
+            $"readonly bool TryGet{Component.FieldName}@(ref EntityLocation Location,out {Component.TypeFullyQualifiedName} Value)",$"this.TryGet{Component.FieldName}@(ref Location, out Value)",
+            "Value = default;",ComponentIndex,Registry,Archetype=>[$"                Value = this.{Archetype.Name}.Get{Component.FieldName}RefUnchecked(Location.Index);"]);
     }
 
     private static List<string>BuildChangeTracking(GameSystemRegistry Registry){

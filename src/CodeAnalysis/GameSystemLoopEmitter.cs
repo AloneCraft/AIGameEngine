@@ -294,7 +294,8 @@ internal static class GameSystemLoopEmitter {
         Lines.Add("        State.World.PlaybackStructuralChanges(ref State);");
         Lines.Add("    }");
         Lines.Add($"    internal static void Run({BuildRunParameterList(Contexts)}) {{");
-        Lines.Add("        GeneratedSystemSet Systems = default;");
+        // システムの値は数だけ大きくなるので、スタックに置かない。
+        Lines.Add("        ref var Systems = ref (new GeneratedSystemSet[1])[0];");
         Lines.Add(HasEngineHost
             ?"        var Scheduler = EngineHost.FixedTicks;"
             :"        var Scheduler = new global::CSharpGameEngine.Runtime.Simulation.FixedTickScheduler();");
