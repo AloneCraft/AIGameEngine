@@ -114,10 +114,7 @@
         "-m:4",
         "-nodeReuse:false"
       ],
-      "timeoutSeconds": 900,
-      "needs": [
-        "build-web"
-      ]
+      "timeoutSeconds": 900
     },
     {
       "id": "batches",

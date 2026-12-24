@@ -155,7 +155,7 @@ internal sealed class EffectBlocksProbe(WorkspaceOptions Options,string Output,s
                 await Save();
                 Check(Saved().Split('\n').Contains("        Motion.Drag(ref Dot.Velocity,Vector3.Zero,1f,Frame.Step);\r"),"足した文が、同じ字下げと改行で入る");
                 await Picture("effect-blocks.png");
-                if(Measure is not null){ File.WriteAllText(Measure,$"{{\"checks\":{Checked}}}"); }
+                if(Measure is not null){ File.WriteAllText(Measure,$"{{\"measures\":{{\"checks\":{Checked}}}}}"); }
                 Console.WriteLine("効果のブロックとノードの画面: 合格");
             }catch(Exception Error){
                 Console.Error.WriteLine(Error);
