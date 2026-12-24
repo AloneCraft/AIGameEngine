@@ -98,3 +98,4 @@ BEHAVIOR008 | CSharpGameEngine.Behaviour | Error | BehaviorGraphDiagnostics
 BEHAVIOR009 | CSharpGameEngine.Behaviour | Warning | BehaviorGraphDiagnostics
 BEHAVIOR010 | CSharpGameEngine.Behaviour | Error | BehaviorGraphDiagnostics
 BEHAVIOR011 | CSharpGameEngine.Behaviour | Error | BehaviorGraphDiagnostics
+BEHAVIOR012 | CSharpGameEngine.Behaviour | Error | BehaviorGraphDiagnostics

@@ -16,6 +16,8 @@ internal sealed class BehaviorNodeDeclaration(IPropertySymbol Symbol,Location Lo
     internal readonly InvocationExpressionSyntax?When=When;
     internal readonly List<(BehaviorNodeDeclaration Node,Location Location)>Children=[];
     internal BehaviorNodeDeclaration?Parent;
+    /// <summary><c>FormerName</c> に書いた、前の名前。</summary>
+    internal readonly List<string>FormerNames=[];
     internal string Name=>this.Symbol.Name;
 
     /// <summary>引数を、名前で取り出す。書いていなければ null。</summary>
@@ -61,6 +63,7 @@ internal sealed class BehaviorGraphDeclaration {
             Cancellation.ThrowIfCancellationRequested();
             Graph.ReadMember(Member,Compilation,Cancellation);
         }
+        if(!Graph.IsBroken){ Graph.ReadFormerNames(Cancellation); }
         if(!Graph.IsBroken){ Graph.Connect(); }
         if(!Graph.IsBroken&&Graph.Root is null){ Graph.IsBroken=true; }
         return Graph;
@@ -135,6 +138,33 @@ internal sealed class BehaviorGraphDeclaration {
         }
         this.Report(BehaviorGraphDiagnostics.Declaration,Inner.GetLocation(),Property.Name,
             "one declaration makes one node, so it must be a single call such as 'Sequence(…)', 'Do<…>()', or 'Wait(…)', with an optional '.When(…)'.");
+    }
+
+    /// <summary>前の名前を読む。前の名前で保存した物が、2 つのノードのどちらか分からなくなる書き方は断る。</summary>
+    private void ReadFormerNames(CancellationToken Cancellation){
+        Dictionary<string,BehaviorNodeDeclaration>Current=new(StringComparer.Ordinal);
+        foreach(var Node in this.Nodes){ Current.Add(Node.Name,Node); }
+        HashSet<string>Taken=new(StringComparer.Ordinal);
+        foreach(var Property in this.Type.GetMembers().OfType<IPropertySymbol>()){
+            foreach(var Attribute in Property.GetAttributes()){
+                if(Attribute.AttributeClass is not { }Kind||BehaviorGraphSymbols.Name(Kind)!=BehaviorGraphSymbols.FormerName||Attribute.ApplicationSyntaxReference is not { }Reference){ continue; }
+                if(Attribute.ConstructorArguments.FirstOrDefault().Value is not string Name){
+                    // null か、引数の間違い。後の方は、コンパイラーも知らせる。
+                    Refuse("it is not a name");
+                }else if(!Current.TryGetValue(Property.Name,out var Node)){
+                    Refuse("it is not a behavior node");
+                }else if(!SyntaxFacts.IsValidIdentifier(Name)){
+                    Refuse($"'{Name}' cannot be the name of a node");
+                }else if(Current.ContainsKey(Name)){
+                    Refuse($"'{Name}' is the name of a node now");
+                }else if(!Taken.Add(Name)){
+                    Refuse($"'{Name}' is already a former name of another node");
+                }else{
+                    Node.FormerNames.Add(Name);
+                }
+                void Refuse(string Reason)=>this.Report(BehaviorGraphDiagnostics.FormerName,Reference.GetSyntax(Cancellation).GetLocation(),Property.Name,Reason);
+            }
+        }
     }
 
     private void Connect(){

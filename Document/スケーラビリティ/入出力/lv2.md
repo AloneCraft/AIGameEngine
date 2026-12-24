@@ -33,7 +33,7 @@ SSD の性能を使い切り、読み込みの間もゲームを止めない。�
 | 区画に属さない Entity（普通のシーンの物、ゲーム中に作った物） | 番号と世代、部品の値、同じ部品の組の中での順番 | **保存した物に置き換える。** 無い物は作り、余分な物は消す |
 | 場面 | 種類、根、中の物の並び、空き番号 | 保存した物に置き換える |
 | 親（`Parent`）と物理の ID（`PhysicsStableId`） | 区画に属さない Entity の分だけ | 区画の物では、区画の場面が同じ値を作る |
-| 遊びの続きに要る実行中の値（関節の `JointState`、粒の `ParticleBurstRuntime` と `ParticleEmitterRuntime`、マス目の歩きの `GridMoverState`、行動の `StateTreeRuntime`、壊れる物の `DestructibleState`、`StrainFieldState`、`ForceFieldState`） | 区画に属さない Entity の分だけ | 区画の物では、生き続けている Entity の今の値を残す |
+| 遊びの続きに要る実行中の値（関節の `JointState`、粒の `ParticleBurstRuntime` と `ParticleEmitterRuntime`、マス目の歩きの `GridMoverState`、行動の `StateTreeRuntime` と `BehaviorGraphRuntime`、壊れる物の `DestructibleState`、`StrainFieldState`、`ForceFieldState`） | 区画に属さない Entity の分だけ | 区画の物では、生き続けている Entity の今の値を残す |
 | そのほかの `IRuntimeComponent<T>` と `[EcsSnapshotTransient]` の部品 | しない | 生き続けている Entity では今の値を残し、作り直した Entity では初めの値にする |
 | 組になる相手の無い `IRuntimeComponent` を持つ Entity（描画やインスタンスの物など） | しない | 触らない。元の物から、エンジンが作る。ただし、残らない場面に付いていれば消す |
 
@@ -77,6 +77,18 @@ SSD の性能を使い切り、読み込みの間もゲームを止めない。�
 [機能票 `behaviour.statetree-snapshot`](../../../features/behaviour.statetree-snapshot/feature.json) が、[検査用のゲーム](../../../tests/StateTreeProbe/Probe.cs)で、保存せずに進めた World と同じティックに同じ状態へ移ることを確かめる。
 
 **実行中の値を保存に入れる時は、値と文字列だけの読み書きできるプロパティにまとめる。** 保存の時だけ組み立てるので、ふだんの速さは変わらない。計算だけの公開プロパティは、`[JsonIgnore]` を付けて外す。外さないと、読み直しが断られる。
+
+#### Behavior Graph の続き
+
+`BehaviorGraphRuntime` は、実行中のノードの名前、数えたティックと回数、終わった子の結果、グラフの始まりからのティックを保存する。値と行動の状態は普通の部品なので、そのまま保存される。
+
+- ノードは名前で書く。`[FormerName]` があれば、前の名前の保存も引き継ぐ。
+- 実行中だったノードが無くなったか、種類やつなぎ先が変わった時は、`CGE-BEHAVIOR` で 1 回だけ知らせ、始めから動く。
+- 読み直した次の固定ティックまでは、読んだ値をそのまま持つ。進めずにもう一度保存しても、同じ中身になる。
+- 進み具合の部品の形は、ノードを変えても同じである。グラフの引数からだけ生まれた部品の組は、一覧の照合に数えない。数えると、ノードを 1 つ変えただけで、関係の無い物の保存まで読めなくなるためである。
+- 区画の物の進み具合は保存しない。生き続けている物の今の値を残す。
+
+[機能票 `behaviour.graph-snapshot`](../../../features/behaviour.graph-snapshot/feature.json) が、[検査用のゲーム](../../../tests/BehaviorGraphSnapshotProbe/Probe.cs)で確かめる。毎ティックの保存から読み直した World と、保存せずに進めた World が、同じティックに同じノードへ移る。書き換える前と後の版の間でも確かめる。
 
 #### エンジンが遊んでいる間に作る物
 

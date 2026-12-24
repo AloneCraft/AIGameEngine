@@ -14,6 +14,10 @@ internal abstract class BehaviorNodeFragment {
 
     internal int Index;
     internal string Name=string.Empty;
+    /// <summary>前の名前。別のグラフの中では、呼んだノードの前の名前との組を全部並べる。</summary>
+    internal string[]FormerNames=[];
+    /// <summary>保存に書く種類。種類が変わったノードは、続けられない。</summary>
+    internal string Kind=string.Empty;
     internal List<BehaviorNodeFragment>Children=[];
     /// <summary><c>When</c> の条件。無ければ null。</summary>
     internal string?Condition;

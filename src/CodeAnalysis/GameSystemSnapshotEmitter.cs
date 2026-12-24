@@ -44,7 +44,9 @@ internal static class GameSystemSnapshotEmitter {
             string Descriptors=string.Join(", ",SortedComponents(Archetype,Registry,Schemas).Select(static Component=>$"SnapshotComponent{Component.Index}"));
             Lines.Add($"    private static readonly global::CSharpGameEngine.Entities.EcsSnapshotArchetypeDescriptor Snapshot{Archetype.Name} = global::CSharpGameEngine.Entities.EcsSnapshotArchetypeDescriptor.Create({Descriptors});");
         }
-        string Archetypes=string.Join(", ",Registry.Archetypes.Select(static Archetype=>$"Snapshot{Archetype.Name}"));
+        string Archetypes=string.Join(", ",Registry.Archetypes.Where(static Archetype=>!Archetype.IsFromGraph).Select(static Archetype=>$"Snapshot{Archetype.Name}"));
+        // Behavior Graph のノードを変えても前の保存を読めるように、グラフの引数だけから生まれた構成は、形の要約値に入れない。
+        string FromGraphs=string.Join(", ",Registry.Archetypes.Where(static Archetype=>Archetype.IsFromGraph).Select(static Archetype=>$"Snapshot{Archetype.Name}"));
         Lines.Add($"    public static string SnapshotSchemaFingerprint {{ get; }} = global::CSharpGameEngine.Entities.EcsSnapshotSchema.ComputeFingerprint({Archetypes});");
         var HasProfiles=Registry.ComponentsByIndex.Any(Component=>Schemas.ProfileExpression(Component.TypeFullyQualifiedName) is not null);
         if(HasProfiles){
@@ -54,7 +56,7 @@ internal static class GameSystemSnapshotEmitter {
             foreach(var Component in Registry.ComponentsByIndex){
                 if(Schemas.ProfileExpression(Component.TypeFullyQualifiedName) is {}Expression){ Lines.Add($"        [SnapshotComponent{Component.Index}] = {Expression},"); }
             }
-            Lines.Add("    });");
+            Lines.Add(FromGraphs.Length>0?$"    }}, [{FromGraphs}]);":"    });");
         }
         Lines.AddRange(BuildReadDocument(Registry,Schemas,HasProfiles));
         Lines.AddRange(BuildCapture(Registry,Schemas));

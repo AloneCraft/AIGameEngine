@@ -51,7 +51,7 @@ internal static class BehaviorGraphAnalyzer {
             BehaviorPartTable Unused=new();
             foreach(var Node in Graph.Nodes.Where(static Node=>Node.Parent is null)){
                 BehaviorFlowBuilder Builder=new(Type,Node.Name==BehaviorGraphDeclaration.RootName?Parts:Unused,Declare,Cancellation);
-                var Made=Builder.Build(Graph,Node,string.Empty,null);
+                var Made=Builder.Build(Graph,Node,[string.Empty],null);
                 if(Node.Name==BehaviorGraphDeclaration.RootName){ Root=Made; }
             }
         }
@@ -113,16 +113,19 @@ internal sealed class BehaviorFlowBuilder(INamedTypeSymbol Host,BehaviorPartTabl
 
     /// <param name="Graph">ノードを書いたグラフ。</param>
     /// <param name="Node">作るノード。</param>
-    /// <param name="Prefix">呼んだノードの名前。<c>呼ぶ/</c> の形。</param>
+    /// <param name="Prefixes">呼んだノードの名前。<c>呼ぶ/</c> の形。2 つ目からは、前の名前。</param>
     /// <param name="Caller"><paramref name="Graph"/> を呼んだ、<see cref="Host"/> のグラフと場所。自分のグラフなら null。</param>
-    internal BehaviorNodeFragment?Build(BehaviorGraphDeclaration Graph,BehaviorNodeDeclaration Node,string Prefix,(BehaviorGraphDeclaration Graph,Location Location)?Caller){
+    internal BehaviorNodeFragment?Build(BehaviorGraphDeclaration Graph,BehaviorNodeDeclaration Node,string[]Prefixes,(BehaviorGraphDeclaration Graph,Location Location)?Caller){
         Cancellation.ThrowIfCancellationRequested();
         BehaviorExpressionWriter Writer=new(Node.Model,Graph,Host,Parts);
         var Index=this.Count++;
         try{
             if(this.Create(Graph,Node,Writer) is not { }Made){ return null; }
             Made.Index=Index;
-            Made.Name=Prefix+Node.Name;
+            string[]Names=[.. Prefixes.SelectMany(Prefix=>(string[])[Prefix+Node.Name,.. Node.FormerNames.Select(Name=>Prefix+Name)])];
+            Made.Name=Names[0];
+            Made.FormerNames=[.. Names.Skip(1)];
+            Made.Kind=Made is DoFragment Leaf?"Do "+Leaf.Action.TypeFullyQualifiedName.Replace("global::",string.Empty):Node.Word.Name;
             if(Node.WhenArgument("Condition") is { }Condition){
                 Made.Condition=Writer.Write(Condition);
                 if(Constant(Graph,Node,Node.WhenArgument("Abort"),"Abort",3) is not { }Abort){ return null; }
@@ -135,7 +138,7 @@ internal sealed class BehaviorFlowBuilder(INamedTypeSymbol Host,BehaviorPartTabl
                 Made.AbortsLower=Abort is 2 or 3&&InSelector;
             }
             foreach(var (Child,_) in Node.Children){
-                if(this.Build(Graph,Child,Prefix,Caller) is { }Built){ Made.Children.Add(Built); }
+                if(this.Build(Graph,Child,Prefixes,Caller) is { }Built){ Made.Children.Add(Built); }
             }
             if(BehaviorGraphAnalyzer.Called(Node) is { }Target){
                 var Other=Declare(Target);
@@ -143,7 +146,7 @@ internal sealed class BehaviorFlowBuilder(INamedTypeSymbol Host,BehaviorPartTabl
                     Graph.IsBroken=true;
                     return null;
                 }
-                if(this.Build(Other,Other.Root,Made.Name+"/",Caller??(Graph,Node.Call.GetLocation())) is { }Inner){ Made.Children.Add(Inner); }
+                if(this.Build(Other,Other.Root,[.. Names.Select(static Name=>Name+"/")],Caller??(Graph,Node.Call.GetLocation())) is { }Inner){ Made.Children.Add(Inner); }
                 if(Other.IsBroken){ Graph.IsBroken=true; }
             }
             if(Made is ParallelFragment&&Repeated(Made) is { }Action){

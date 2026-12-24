@@ -41,8 +41,10 @@ internal static class GameSystemIndexAssigner {
         List<string>ComponentTypesByIndex=[];
         HashSet<string>SeenComboKeys=new(StringComparer.Ordinal);
         List<List<int>>CombosInDiscoveryOrder=[];
+        // ほかの System、Spawn、シーンも使う構成。残りは、Behavior Graph の引数だけから生まれた構成。
+        HashSet<string>NamedComboKeys=new(StringComparer.Ordinal);
 
-        void RegisterSet(IReadOnlyList<string>ComponentTypeFqns){
+        void RegisterSet(IReadOnlyList<string>ComponentTypeFqns,bool IsFromGraph=false){
             List<int>Indices=new(ComponentTypeFqns.Count);
 
             foreach(var TypeFqn in ComponentTypeFqns){
@@ -60,6 +62,7 @@ internal static class GameSystemIndexAssigner {
             // 引数順と一致するようにするため。
             List<int>Sorted=[.. Indices];
             Sorted.Sort();
+            if(!IsFromGraph){ NamedComboKeys.Add(string.Join(",",Sorted)); }
 
             if(SeenComboKeys.Add(string.Join(",",Sorted))){
                 CombosInDiscoveryOrder.Add(Indices);
@@ -69,7 +72,7 @@ internal static class GameSystemIndexAssigner {
         foreach(var System in ValidSystems){
             foreach(var Method in System.Methods){
                 if(Method.Components.Length>0){
-                    RegisterSet([.. Method.Components.Select(static C=>C.TypeFullyQualifiedName)]);
+                    RegisterSet([.. Method.Components.Select(static C=>C.TypeFullyQualifiedName)],Method.IsBehaviorGraph);
                 }
 
                 // ADR-0077：Parent<T>の関係ではWorld.TryGetComponentを使い、別のエンティティからTを読み取る。そのためTには
@@ -122,7 +125,7 @@ internal static class GameSystemIndexAssigner {
                     }
                 }
             }
-            Archetypes.Add(new GameSystemArchetypeInfo($"Archetype{ArchetypeIndex}",[.. Combo],ComponentMask.Build(Combo,WordCount)));
+            Archetypes.Add(new GameSystemArchetypeInfo($"Archetype{ArchetypeIndex}",[.. Combo],ComponentMask.Build(Combo,WordCount),!NamedComboKeys.Contains(string.Join(",",Combo.OrderBy(static Index=>Index)))));
         }
 
         return new GameSystemRegistry(ComponentsByIndex,[.. Archetypes],[.. ValidSystems],Diagnostics.ToImmutable(),BehaviorActions);

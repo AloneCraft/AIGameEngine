@@ -503,7 +503,8 @@ internal static class GameSystemLoopEmitter {
         if(Method.IsBehaviorGraph){
             var ReadMask=ComponentMask.Build(Method.Components.Where(static Component=>!Component.IsAction).Select(Component=>ComponentIndexByType[Component.TypeFullyQualifiedName]),Registry.MaskWordCount);
             Lines.AddRange(BehaviorGraphEmitter.Row(Loop.System.TypeReference,Method,ComponentMask.Literals(ReadMask),FieldNameByComponentFqn,
-                [.. Method.EventWrites.Select(Event=>Plan.Events[Event.EventTypeFullyQualifiedName])]));
+                [.. Method.EventWrites.Select(Event=>Plan.Events[Event.EventTypeFullyQualifiedName])],
+                [.. BehaviorGraphWiring.Orphans(Registry,Loop.Archetype).Select(Index=>Registry.ComponentsByIndex[Index].FieldName)]));
         }else{
             Lines.Add($"            if (!Rows.IsEntityEnabledUnchecked(Index) || !Rows.AreComponentsEnabledUnchecked(Index, {ComponentMask.Literals(MethodMask)})) continue;");
             Lines.AddRange(BuildRelationResolution(Method,"Rows","World","            ",FieldNameByComponentFqn));

@@ -28,4 +28,6 @@ internal static class BehaviorGraphDiagnostics {
         "A scene or a Spawn method makes an entity with the behavior graph '{0}' but without {1}, so the graph would never run. Add the components to the entity.",Category,DiagnosticSeverity.Error,isEnabledByDefault:true);
     internal static readonly DiagnosticDescriptor SharedAction=new("BEHAVIOR011","Two behavior graphs on one entity use the same action",
         "A scene or a Spawn method makes an entity with the behavior graphs '{0}' and '{1}', and both use the action '{2}'. Use the action in only one of them.",Category,DiagnosticSeverity.Error,isEnabledByDefault:true);
+    internal static readonly DiagnosticDescriptor FormerName=new("BEHAVIOR012","A former name does not lead to one behavior node",
+        "The former name on '{0}' cannot be used: {1}. A saved name must lead to exactly one node.",Category,DiagnosticSeverity.Error,isEnabledByDefault:true);
 }

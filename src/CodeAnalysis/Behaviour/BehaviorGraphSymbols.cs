@@ -13,6 +13,7 @@ internal static class BehaviorGraphSymbols {
     private const string Node=Namespace+"BehaviorNode";
 
     internal static string Runtime(string Graph)=>Namespace+"BehaviorGraphRuntime<"+Graph+">";
+    internal const string FormerName=Namespace+"FormerNameAttribute";
     internal const string StoppedPrefix=Namespace+"BehaviorStopped<";
     internal static string Stopped(string Action)=>StoppedPrefix+Action+">";
     internal static string Name(ITypeSymbol Type)=>Type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);

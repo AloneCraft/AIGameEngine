@@ -231,7 +231,9 @@ internal readonly struct GameSystemComponentInfo(int Index,string TypeFullyQuali
 /// <c>World.Create</c>/<c>MoveArchetype</c>のパラメータ順もこれに従うため、呼び出し側は自分が
 /// 宣言したとおりの順序で引数を渡せる(内部インデックスの並びを知る必要がない)。
 /// </summary>
-internal readonly struct GameSystemArchetypeInfo(string Name,ImmutableArray<int>ComponentIndices,ImmutableArray<ulong>Mask) {
+internal readonly struct GameSystemArchetypeInfo(string Name,ImmutableArray<int>ComponentIndices,ImmutableArray<ulong>Mask,bool IsFromGraph=false) {
+    /// <summary>Behavior Graph の引数だけから生まれた構成か。ノードを変えると変わるので、保存の形には数えない。</summary>
+    internal readonly bool IsFromGraph=IsFromGraph;
     internal readonly string Name=Name;
     internal readonly ImmutableArray<int>ComponentIndices=ComponentIndices;
     /// <summary>このArchetypeが持つComponentのビット。語数はレジストリの全Archetypeで同じ(<see cref="ComponentMask"/>)。</summary>

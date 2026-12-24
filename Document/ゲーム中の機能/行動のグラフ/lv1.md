@@ -125,6 +125,7 @@ public struct 歩くをやめた:ISystem{
 | BEHAVIOR009 | どこにもつないでいないノード（警告） |
 | BEHAVIOR010 | シーンか `Spawn` で作る物に、グラフが使う部品が足りない |
 | BEHAVIOR011 | 同じ物に付けた 2 つのグラフが、同じ行動を使う |
+| BEHAVIOR012 | `[FormerName]` の名前が、1 つのノードに決まらない |
 
 BEHAVIOR010 は、`Update` の引数と同じ組で作った物までは調べません。`Update` の引数は、物の作り方を決めるものではないためです。
 
@@ -132,7 +133,28 @@ BEHAVIOR010 は、`Update` の引数と同じ組で作った物までは調べ�
 
 `BehaviorGraphRuntime<見張り>` の `IsRunning(番号)` で分かります。番号は `NodeNames` の並びです。別のグラフの中のノードは `呼ぶ/東へ` のような名前になります。
 
+## 保存と、名前の引き継ぎ
+
+ゲームの途中の保存には、今いるノードと、数えた時間や回数が入ります。読み直すと続きから動きます。終わった行動はやり直しません。
+
+ノードは番号でなく名前で保存します。ノードを足しても、並べ替えても、前の保存を読めます。名前を変えた時は、前の名前を書いておきます。
+
+```csharp
+[FormerName("Wait1")]
+static BehaviorNode 一息=>Wait(2);
+```
+
+- 前の名前は 2 つ以上付けられます。使わなくなった名前は、`[FormerName]` で引き継いだ後に、別のノードへ付け直さないでください。
+- 実行中だったノードが無くなったか、種類やつなぎ先が変わった時は、`CGE-BEHAVIOR` で 1 回だけ知らせ、始めから動きます。していた行動には `BehaviorStopped` が届きます。
+- 秒の値を変えた時、始めていた `Wait` と `Timeout` は、始めた時の長さで終わります。
+- 区画の物の進み具合は保存しません。生き続けている物は今の値を残します。
+- ゲームが使う部品の組が変わると、前の保存は読めません。これは、グラフに限らない決まりです。新しい種類の行動を足した時に起こります。
+- ノードを変えたために `Update` の引数だけで決まる部品の組が変わっても、保存の全体が読めなくなることはありません。ただし、その組で作っていた物があれば断ります。シーンか `Spawn` で宣言した組なら読めます。
+
+詳しい決まりは[入出力](../../スケーラビリティ/入出力/lv2.md#behavior-graph-の続き)にあります。
+
 ## 確かめ方
 
 [機能票 `behaviour.graph`](../../../features/behaviour.graph/feature.json) が、[検査用のゲーム](../../../tests/BehaviorGraphProbe/Probe.cs)と[生成器の試験](../../../tests/生成器のテスト/BehaviorGraphAnalyzerSpec.cs)で確かめます。
 [見張りの見本](../../../tests/BehaviorGraphProbe/Graphs.cs)は、見回り、見つけたら追い、見失ったら戻ります。
+保存は[機能票 `behaviour.graph-snapshot`](../../../features/behaviour.graph-snapshot/feature.json) が、[別の検査用のゲーム](../../../tests/BehaviorGraphSnapshotProbe/Probe.cs)で確かめます。

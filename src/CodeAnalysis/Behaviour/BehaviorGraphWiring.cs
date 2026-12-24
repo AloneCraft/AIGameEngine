@@ -61,6 +61,14 @@ internal static class BehaviorGraphWiring {
             :[];
     }
 
+    /// <summary>この構成にある行動のうち、どのグラフも使わないもの。</summary>
+    internal static IEnumerable<int>Orphans(GameSystemRegistry Registry,GameSystemArchetypeInfo Archetype){
+        HashSet<string>Used=new(Registry.ValidSystems.Select(GraphOf).Where(static Method=>Method is not null).Select(static Method=>Method!.Value.Components)
+            .Where(Components=>Components.All(Component=>Archetype.ComponentIndices.Any(Index=>Registry.ComponentsByIndex[Index].TypeFullyQualifiedName==Component.TypeFullyQualifiedName)))
+            .SelectMany(static Components=>Components.Where(static Component=>Component.IsAction).Select(static Component=>Component.TypeFullyQualifiedName)),StringComparer.Ordinal);
+        return StartsDisabled(Registry,Archetype).Where(Index=>!Used.Contains(Registry.ComponentsByIndex[Index].TypeFullyQualifiedName));
+    }
+
     /// <summary>グラフから作った System なら、そのメソッド。</summary>
     internal static GameSystemMethodModel?GraphOf(GameSystemResult System)=>
         System.Diagnostics.Length==0&&System.Methods.Length==1&&System.Methods[0].IsBehaviorGraph?System.Methods[0]:null;
