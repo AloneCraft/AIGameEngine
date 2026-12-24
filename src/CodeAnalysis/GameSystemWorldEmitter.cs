@@ -6,6 +6,10 @@ namespace CSharpGameEngine.CodeAnalysis;
 
 internal static class GameSystemWorldEmitter {
     private const string HintName="GameSystem.World.g.cs";
+    /// <summary>1 つの置き場に入れる Archetype の数。</summary>
+    private const int ArchetypesPerBlock=64;
+    /// <summary>構成ごとの呼び出しを 1 つのメソッドに並べる数。</summary>
+    internal const int ArchetypesPerMethod=64;
 
     internal static void Emit(SourceProductionContext Context,GameSystemRegistry Registry){
         List<string>Lines=[
@@ -44,16 +48,27 @@ internal static class GameSystemWorldEmitter {
             Lines.AddRange(BuildMoveCommandStruct(Archetype,Registry));
         }
 
+        // World は値で渡せる構造体なので、Archetype ごとの入れ物を直に持つと、構成の数だけ写しとスタックが大きくなる。
+        // 入れ物は決まった数ずつ class にまとめ、World はその参照だけを持つ。
+        for(var Start=0;Start<Registry.Archetypes.Length;Start+=ArchetypesPerBlock){
+            Lines.Add($"internal sealed class WorldArchetypes{Start/ArchetypesPerBlock} {{");
+            foreach(GameSystemArchetypeInfo Archetype in Registry.Archetypes.Skip(Start).Take(ArchetypesPerBlock)){
+                Lines.Add($"    internal readonly {Archetype.Name} {Archetype.Name} = new();");
+                Lines.Add($"    internal readonly ChunkBuffer<{Archetype.MoveCommandTypeName}> {Archetype.MoveCommandsFieldName} = new();");
+            }
+            Lines.Add("}");
+        }
+
         Lines.Add("public partial struct World() {");
-
-        foreach(GameSystemArchetypeInfo Archetype in Registry.Archetypes){
-            Lines.Add($"    public readonly {Archetype.Name} {Archetype.Name} = new();");
+        for(var Start=0;Start<Registry.Archetypes.Length;Start+=ArchetypesPerBlock){
+            var Block="Archetypes"+Start/ArchetypesPerBlock;
+            Lines.Add($"    private readonly World{Block} {Block} = new();");
+            foreach(GameSystemArchetypeInfo Archetype in Registry.Archetypes.Skip(Start).Take(ArchetypesPerBlock)){
+                Lines.Add($"    public readonly {Archetype.Name} {Archetype.Name} => this.{Block}.{Archetype.Name};");
+                Lines.Add($"    internal readonly ChunkBuffer<{Archetype.MoveCommandTypeName}> {Archetype.MoveCommandsFieldName} => this.{Block}.{Archetype.MoveCommandsFieldName};");
+            }
         }
-
         Lines.Add("    internal readonly ChunkBuffer<MoveCommandHeader> MoveCommands = new();");
-        foreach(GameSystemArchetypeInfo Archetype in Registry.Archetypes){
-            Lines.Add($"    internal readonly ChunkBuffer<{Archetype.MoveCommandTypeName}> {Archetype.MoveCommandsFieldName} = new();");
-        }
 
         foreach(GameSystemArchetypeInfo Archetype in Registry.Archetypes){
             Lines.AddRange(BuildCreateOverload(Archetype,Registry));
@@ -199,69 +214,47 @@ internal static class GameSystemWorldEmitter {
         Lines.Add("    public bool SetComponentEnabled(Entity Entity, EcsComponentType Component, bool Enabled) {");
         Lines.Add("        if (!this.IsAlive(Entity)) return false;");
         Lines.Add("        ref var Location = ref this.EntityArchetypeIndices.GetRefUnchecked(Entity.Id);");
-        Lines.Add("        switch (Component) {");
-        foreach(GameSystemComponentInfo Component in Registry.ComponentsByIndex){
-            Lines.Add($"            case EcsComponentType.{Component.FieldName}:");
-            Lines.Add("                switch (Location.Archetype) {");
-            foreach(GameSystemArchetypeInfo Archetype in Registry.Archetypes.Where(A=>A.ComponentIndices.Contains(Component.Index))){
-                Lines.Add($"                    case Archetype.{Archetype.Name}:");
-                Lines.Add($"                        if (this.{Archetype.Name}.Is{Component.FieldName}EnabledUnchecked(Location.Index) == Enabled) return true;");
-                Lines.Add($"                        this.{Archetype.Name}.Set{Component.FieldName}EnabledUnchecked(Location.Index, Enabled, this.AdvanceChangeVersion());");
-                Lines.Add("                        return true;");
-            }
-            Lines.Add("                    default: return false;");
-            Lines.Add("                }");
-        }
-        Lines.Add("            default: return false;");
-        Lines.Add("        }");
+        Lines.Add("        if (this.StorageOf(Location.Archetype) is not { } Storage || !Storage.HasComponent(Component)) return false;");
+        Lines.Add("        if (Storage.IsComponentEnabledUnchecked(Component, Location.Index) == Enabled) return true;");
+        Lines.Add("        Storage.SetComponentEnabledUnchecked(Component, Location.Index, Enabled, this.AdvanceChangeVersion());");
+        Lines.Add("        return true;");
         Lines.Add("    }");
         Lines.Add("    public bool IsComponentEnabled(Entity Entity, EcsComponentType Component) {");
         Lines.Add("        if (!this.IsAlive(Entity)) return false;");
         Lines.Add("        ref var Location = ref this.EntityArchetypeIndices.GetRefUnchecked(Entity.Id);");
-        Lines.Add("        switch (Component) {");
-        foreach(GameSystemComponentInfo Component in Registry.ComponentsByIndex){
-            Lines.Add($"            case EcsComponentType.{Component.FieldName}:");
-            Lines.Add("                return Location.Archetype switch {");
-            foreach(GameSystemArchetypeInfo Archetype in Registry.Archetypes.Where(A=>A.ComponentIndices.Contains(Component.Index))){
-                Lines.Add($"                    Archetype.{Archetype.Name} => this.{Archetype.Name}.Is{Component.FieldName}EnabledUnchecked(Location.Index),");
-            }
-            Lines.Add("                    _ => false,");
-            Lines.Add("                };");
-        }
-        Lines.Add("            default: return false;");
-        Lines.Add("        }");
+        Lines.Add("        return this.StorageOf(Location.Archetype) is { } Storage && Storage.HasComponent(Component) && Storage.IsComponentEnabledUnchecked(Component, Location.Index);");
         Lines.Add("    }");
         Lines.Add("    public bool TryGetComponentChangeVersion(Entity Entity, EcsComponentType Component, out ChangeVersion Version) {");
         Lines.Add("        Version = default;");
         Lines.Add("        if (!this.IsAlive(Entity)) return false;");
         Lines.Add("        ref var Location = ref this.EntityArchetypeIndices.GetRefUnchecked(Entity.Id);");
-        Lines.Add("        switch (Component) {");
-        foreach(GameSystemComponentInfo Component in Registry.ComponentsByIndex){
-            Lines.Add($"            case EcsComponentType.{Component.FieldName}:");
-            Lines.Add("                switch (Location.Archetype) {");
-            foreach(GameSystemArchetypeInfo Archetype in Registry.Archetypes.Where(A=>A.ComponentIndices.Contains(Component.Index))){
-                Lines.Add($"                    case Archetype.{Archetype.Name}: Version = this.{Archetype.Name}.Get{Component.FieldName}ChangeVersionUnchecked(Location.Index); return true;");
-            }
-            Lines.Add("                    default: return false;");
-            Lines.Add("                }");
-        }
-        Lines.Add("            default: return false;");
-        Lines.Add("        }");
+        Lines.Add("        if (this.StorageOf(Location.Archetype) is not { } Storage || !Storage.HasComponent(Component)) return false;");
+        Lines.Add("        Version = Storage.GetComponentChangeVersionUnchecked(Component, Location.Index);");
+        Lines.Add("        return true;");
         Lines.Add("    }");
-        Lines.Add("    public int CollectChanged(EcsComponentType Component, ChangeVersion Since, global::System.Span<Entity> Destination) {");
-        Lines.Add("        switch (Component) {");
+        Lines.Add("    public int CollectChanged(EcsComponentType Component, ChangeVersion Since, global::System.Span<Entity> Destination) => Component switch {");
         foreach(GameSystemComponentInfo Component in Registry.ComponentsByIndex){
-            Lines.Add($"            case EcsComponentType.{Component.FieldName}: {{");
-            Lines.Add("                var Written = 0;");
-            foreach(GameSystemArchetypeInfo Archetype in Registry.Archetypes.Where(A=>A.ComponentIndices.Contains(Component.Index))){
-                Lines.Add($"                Written += this.{Archetype.Name}.Collect{Component.FieldName}Changed(Since, Destination.Slice(Written));");
-            }
-            Lines.Add("                return Written;");
-            Lines.Add("            }");
+            Lines.Add($"        EcsComponentType.{Component.FieldName} => this.Collect{Component.FieldName}Changed(Since, Destination),");
         }
-        Lines.Add("            default: return 0;");
-        Lines.Add("        }");
-        Lines.Add("    }");
+        Lines.Add("        _ => 0,");
+        Lines.Add("    };");
+        // 部品ごとのメソッドに分け、構成が多い部品はさらに決まった数ずつ分ける。1 つに並べると、部品と構成の数だけスタックが大きくなる。
+        foreach(GameSystemComponentInfo Component in Registry.ComponentsByIndex){
+            var Collect=Registry.Archetypes.Where(A=>A.ComponentIndices.Contains(Component.Index)).ToArray();
+            for(var Start=0;Start==0||Start<Collect.Length;Start+=ArchetypesPerMethod){
+                var Next=Start+ArchetypesPerMethod;
+                var Name=Start==0?string.Empty:$"From{Start}";
+                Lines.Add($"    private int Collect{Component.FieldName}Changed{Name}(ChangeVersion Since, global::System.Span<Entity> Destination) {{");
+                Lines.Add("        var Written = 0;");
+                foreach(GameSystemArchetypeInfo Archetype in Collect.Skip(Start).Take(ArchetypesPerMethod)){
+                    Lines.Add($"        Written += this.{Archetype.Name}.Collect{Component.FieldName}Changed(Since, Destination.Slice(Written));");
+                }
+                Lines.Add(Next<Collect.Length
+                    ?$"        return Written + this.Collect{Component.FieldName}ChangedFrom{Next}(Since, Destination.Slice(Written));"
+                    :"        return Written;");
+                Lines.Add("    }");
+            }
+        }
         return Lines;
     }
 

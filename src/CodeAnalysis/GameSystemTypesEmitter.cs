@@ -145,6 +145,31 @@ internal static class GameSystemTypesEmitter {
         Lines.Add($"    internal void AddEnabledTo(StateHasher Hasher, int Index) {{");
         foreach(var Word in Words){ Lines.Add($"        Hasher.Add(this.ComponentEnabled{Word}.GetRefUnchecked(Index));"); }
         Lines.Add("    }");
+        Lines.Add("    internal bool HasComponent(EcsComponentType Component) => ((int)Component >> 6) switch {");
+        for(var Word=0;Word<Words.Length;Word++){ Lines.Add($"        {Word} => (this.Mask{Words[Word]} & (1UL << ((int)Component & 63))) != 0,"); }
+        Lines.Add("        _ => false,");
+        Lines.Add("    };");
+        Lines.Add("    private ChunkList<ulong> EnabledOf(EcsComponentType Component) => ((int)Component >> 6) switch {");
+        for(var Word=0;Word<Words.Length;Word++){ Lines.Add($"        {Word} => this.ComponentEnabled{Words[Word]},"); }
+        Lines.Add("        _ => throw new global::System.ArgumentOutOfRangeException(nameof(Component)),");
+        Lines.Add("    };");
+        Lines.Add("    /// <summary>この構成が持つ部品の、変更番号の列。持つことは HasComponent で先に確かめる。</summary>");
+        Lines.Add("    private protected abstract ChangeVersionColumn VersionsOf(EcsComponentType Component);");
+        Lines.Add("    internal bool IsComponentEnabledUnchecked(EcsComponentType Component, int Index) {");
+        Lines.Add("        this.AssertIndex(Index);");
+        Lines.Add("        return (this.EnabledOf(Component).GetRefUnchecked(Index) & (1UL << ((int)Component & 63))) != 0;");
+        Lines.Add("    }");
+        Lines.Add("    internal void SetComponentEnabledUnchecked(EcsComponentType Component, int Index, bool Enabled, ChangeVersion Version) {");
+        Lines.Add("        this.AssertIndex(Index);");
+        Lines.Add("        ref var Bits = ref this.EnabledOf(Component).GetRefUnchecked(Index);");
+        Lines.Add("        if (Enabled) Bits |= 1UL << ((int)Component & 63);");
+        Lines.Add("        else Bits &= ~(1UL << ((int)Component & 63));");
+        Lines.Add("        this.VersionsOf(Component).MarkUnchecked(Index, Version);");
+        Lines.Add("    }");
+        Lines.Add("    internal ChangeVersion GetComponentChangeVersionUnchecked(EcsComponentType Component, int Index) {");
+        Lines.Add("        this.AssertIndex(Index);");
+        Lines.Add("        return this.VersionsOf(Component).GetUnchecked(Index);");
+        Lines.Add("    }");
         Lines.Add("    private protected int CollectChanged(ChangeVersionColumn Versions, ChunkList<ulong> Enabled, ulong Bit, ChangeVersion Since, global::System.Span<Entity> Destination) {");
         Lines.Add("        var Written = 0;");
         Lines.Add("        for (int Chunk = 0, Start = 0; Start < this.Count; Chunk++, Start += ChunkLayout.Size) {");
@@ -176,6 +201,10 @@ internal static class GameSystemTypesEmitter {
             Lines.Add($"    private readonly ChangeVersionColumn {ToVersionColumnName(FieldName)} = new();");
         }
 
+        Lines.Add("    private protected override ChangeVersionColumn VersionsOf(EcsComponentType Component) => Component switch {");
+        foreach((var _,var FieldName)in Components){ Lines.Add($"        EcsComponentType.{FieldName} => this.{ToVersionColumnName(FieldName)},"); }
+        Lines.Add("        _ => throw new global::System.ArgumentOutOfRangeException(nameof(Component)),");
+        Lines.Add("    };");
         Lines.Add($"    public static Entity Create(ref World World, {Parameters}) {{");
         Lines.Add($"        var Entity = World.AllocateEntity(Archetype.{Archetype.Name}, World.{Archetype.Name}.Count);");
         Lines.Add("        var Version = World.AdvanceChangeVersion();");

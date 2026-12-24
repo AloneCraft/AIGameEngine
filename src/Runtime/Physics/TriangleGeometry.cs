@@ -23,7 +23,7 @@ internal static class TriangleGeometry {
         var Winding=RawPoint.Cross(Second-First,Third-First);
         return !Winding.IsZero&&OnSide(First,Second)&&OnSide(Second,Third)&&OnSide(Third,First);
 
-        bool OnSide(RawPoint Start,RawPoint End)=>
+        bool OnSide(in RawPoint Start,in RawPoint End)=>
             RawPoint.Dot(RawPoint.Cross(End-Start,Query-Start),Winding).CompareTo(default)>=0;
     }
 
@@ -47,7 +47,7 @@ internal static class TriangleGeometry {
         in Logical.Vector3 B,in Logical.Vector3 C)=>
         ClosestPoint(new(Point),new(A),new(B),new(C)).ToLogical();
 
-    private static RawPoint ClosestPoint(RawPoint Query,RawPoint First,RawPoint Second,RawPoint Third){
+    private static RawPoint ClosestPoint(in RawPoint Query,in RawPoint First,in RawPoint Second,in RawPoint Third){
         var AB=Second-First;
         var AC=Third-First;
         var AP=Query-First;
@@ -104,7 +104,7 @@ internal static class TriangleGeometry {
         return false;
     }
 
-    private static bool TryCrossing(RawPoint P,RawPoint Q,RawPoint A,RawPoint B,RawPoint C,out RawPoint Crossing){
+    private static bool TryCrossing(in RawPoint P,in RawPoint Q,in RawPoint A,in RawPoint B,in RawPoint C,out RawPoint Crossing){
         Crossing=default;
         // Möller–Trumbore の符号判定は、交点を座標格子へ丸める前に行う。
         var D=Q-P;
@@ -131,7 +131,7 @@ internal static class TriangleGeometry {
         return true;
     }
 
-    private static void CompareEdge(RawPoint P,RawPoint Q,RawPoint A,RawPoint B,
+    private static void CompareEdge(in RawPoint P,in RawPoint Q,in RawPoint A,in RawPoint B,
         ref RawPoint BestSegment,ref RawPoint BestTriangle,ref WideFixedInteger BestDistance){
         var D=Q-P;
         var E=B-A;
@@ -170,12 +170,12 @@ internal static class TriangleGeometry {
         Consider(OnSegment,ClampBlend(A,B,T,Divisor),ref BestSegment,ref BestTriangle,ref BestDistance);
     }
 
-    private static WideFixedInteger SquaredDistance(RawPoint Segment,RawPoint Triangle){
+    private static WideFixedInteger SquaredDistance(in RawPoint Segment,in RawPoint Triangle){
         var Delta=Triangle-Segment;
         return RawPoint.Dot(Delta,Delta);
     }
 
-    private static void Consider(RawPoint Segment,RawPoint Triangle,ref RawPoint BestSegment,
+    private static void Consider(in RawPoint Segment,in RawPoint Triangle,ref RawPoint BestSegment,
         ref RawPoint BestTriangle,ref WideFixedInteger BestDistance){
         var Distance=SquaredDistance(Segment,Triangle);
         if(Distance.CompareTo(BestDistance)>=0){return;}
@@ -184,12 +184,12 @@ internal static class TriangleGeometry {
         BestDistance=Distance;
     }
 
-    private static RawPoint ClampBlend(RawPoint First,RawPoint Second,WideFixedInteger Weight,WideFixedInteger Sum){
+    private static RawPoint ClampBlend(in RawPoint First,in RawPoint Second,in WideFixedInteger Weight,in WideFixedInteger Sum){
         if(Sum.IsZero||Weight.CompareTo(default)<=0){return First;}
         return Weight.CompareTo(Sum)>=0?Second:Blend(First,Second,Weight,Sum);
     }
 
-    private static RawPoint Blend(RawPoint First,RawPoint Second,WideFixedInteger Weight,WideFixedInteger Sum)=>
+    private static RawPoint Blend(in RawPoint First,in RawPoint Second,in WideFixedInteger Weight,in WideFixedInteger Sum)=>
         Sum.IsZero?First:(First*(Sum-Weight)+Second*Weight).RoundedQuotient(Sum);
 
     private readonly record struct RawPoint(WideFixedInteger R,WideFixedInteger U,WideFixedInteger F) {
@@ -198,22 +198,22 @@ internal static class TriangleGeometry {
 
         internal bool IsZero=>this.R.IsZero&&this.U.IsZero&&this.F.IsZero;
 
-        internal RawPoint RoundedQuotient(WideFixedInteger Divisor)=>
+        internal RawPoint RoundedQuotient(in WideFixedInteger Divisor)=>
             new(WideFixedInteger.Divide(this.R,Divisor,0),WideFixedInteger.Divide(this.U,Divisor,0),WideFixedInteger.Divide(this.F,Divisor,0));
 
         internal Logical.Vector3 ToLogical()=>new(ToLogical(this.R),ToLogical(this.U),ToLogical(this.F));
 
-        private static LogicalScalar ToLogical(WideFixedInteger Integer)=>
+        private static LogicalScalar ToLogical(in WideFixedInteger Integer)=>
             ProfileScalarMath.TryCreateFixedInteger(Integer,out var Result)?Result:throw new OverflowException();
 
-        internal static WideFixedInteger Dot(RawPoint Left,RawPoint Right)=>Left.R*Right.R+Left.U*Right.U+Left.F*Right.F;
-        internal static RawPoint Cross(RawPoint Left,RawPoint Right)=>
+        internal static WideFixedInteger Dot(in RawPoint Left,in RawPoint Right)=>Left.R*Right.R+Left.U*Right.U+Left.F*Right.F;
+        internal static RawPoint Cross(in RawPoint Left,in RawPoint Right)=>
             new(Left.U*Right.F-Left.F*Right.U,Left.F*Right.R-Left.R*Right.F,Left.R*Right.U-Left.U*Right.R);
 
-        public static RawPoint operator +(RawPoint Left,RawPoint Right)=>new(Left.R+Right.R,Left.U+Right.U,Left.F+Right.F);
-        public static RawPoint operator -(RawPoint Left,RawPoint Right)=>new(Left.R-Right.R,Left.U-Right.U,Left.F-Right.F);
-        public static RawPoint operator *(RawPoint Point,WideFixedInteger Weight)=>new(Point.R*Weight,Point.U*Weight,Point.F*Weight);
-        public static RawPoint operator <<(RawPoint Point,int Bits)=>new(Point.R<<Bits,Point.U<<Bits,Point.F<<Bits);
+        public static RawPoint operator +(in RawPoint Left,in RawPoint Right)=>new(Left.R+Right.R,Left.U+Right.U,Left.F+Right.F);
+        public static RawPoint operator -(in RawPoint Left,in RawPoint Right)=>new(Left.R-Right.R,Left.U-Right.U,Left.F-Right.F);
+        public static RawPoint operator *(in RawPoint Point,in WideFixedInteger Weight)=>new(Point.R*Weight,Point.U*Weight,Point.F*Weight);
+        public static RawPoint operator <<(in RawPoint Point,int Bits)=>new(Point.R<<Bits,Point.U<<Bits,Point.F<<Bits);
     }
 #endif
 }

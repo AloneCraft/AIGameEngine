@@ -9,6 +9,8 @@ namespace CSharpGameEngine.CodeAnalysis;
 /// <summary>永続的な、システム優先の固定フェーズ ECS ループを出力する。</summary>
 internal static class GameSystemLoopEmitter {
     private const string HintName="GameSystem.Loop.g.cs";
+    /// <summary>構成ごとの行のループを 1 つのメソッドに並べる数。</summary>
+    private const int RowLoopsPerMethod=16;
     private const string EngineHostTypeName="global::CSharpGameEngine.Runtime.Windows.EngineHost";
     private const int PhysicsSimulationPhase=2; // Entities.SystemPhase.PhysicsSimulation
 
@@ -172,6 +174,10 @@ internal static class GameSystemLoopEmitter {
         Lines.Add("        var Measurement = State.World.Measurement;");
         Lines.Add("        try {");
         var NextBatch=0;
+        // システムごとのメソッドに分ける。1 つに並べると、システムと構成の数だけローカル変数が増え、スタックが大きくなる。
+        // どのメソッドも、途中でやめて残りのシステムも動かさないときに false を返す。
+        List<string> SystemMethods=[];
+        var NextSystem=0;
         foreach(var (Phase,InPhase,Blocks) in Phases){
             Lines.Add($"        if (Phase == (global::CSharpGameEngine.Entities.SystemPhase){Phase}) {{");
             string? Measured=null;
@@ -186,37 +192,41 @@ internal static class GameSystemLoopEmitter {
                     :[.. Together[0].Steps.Select(static Step=>Step.System).Distinct().Select(System=>InPhase[System])];
                 var Name=string.Join(" + ",Members.Select(static Binding=>Binding.TypeReference.Replace("global::",string.Empty)));
                 var Conditions=Members.Select(EditorCondition).Distinct().ToArray();
-                Lines.Add($"        if ({(Conditions.Length==1?Conditions[0]:"true")}) {{");
+                var RunName="RunSystem"+NextSystem++;
+                Lines.Add($"        if (({(Conditions.Length==1?Conditions[0]:"true")}) && !{RunName}(Phase, ref State, ref Systems{BuildContextArgumentSuffix(Contexts)}, EditorOnly, RealtimeOnly)) return;");
+                List<string> Body=[$"    private static bool {RunName}(global::CSharpGameEngine.Entities.SystemPhase Phase, {BuildPhaseParameterList(Contexts)}) {{","        var Measurement = State.World.Measurement;"];
                 // 同じシステムが続くときは、1 つの区間のまま測る。
-                if(Name!=Measured){ Lines.Add($"            Measurement?.Begin(Phase, {SymbolDisplay.FormatLiteral(Name,quote:true)});"); }
+                if(Name!=Measured){ Body.Add($"            Measurement?.Begin(Phase, {SymbolDisplay.FormatLiteral(Name,quote:true)});"); }
                 Measured=Name;
                 if(Together[0].Steps.Length==0&&BuildRowCount(Together.Select(static Block=>Block.Method),Registry,ComponentIndexByType) is { }RowCount){
-                    Lines.Add($"            Measurement?.AddRows({RowCount});");
+                    Body.Add($"            Measurement?.AddRows({RowCount});");
                 }
                 if(Together.SelectMany(static Block=>Block.Steps.IsEmpty?[Block.Method]:Block.Steps.Select(static Step=>Step.Method))
                     .Any(static Method=>Method.Components.Any(static Component=>!Component.IsReadOnly))){
-                    Lines.Add("            var Version = State.World.AdvanceChangeVersion();");
+                    Body.Add("            var Version = State.World.AdvanceChangeVersion();");
                 }
                 var ProfilePhysics=Phase==PhysicsSimulationPhase;
                 if(ProfilePhysics){
-                    Lines.Add("#if CGE_PLATFORM_ANDROID");
-                    Lines.Add("            var AndroidSystemStarted = global::CSharpGameEngine.Runtime.Android.AndroidFrameReport.PhysicsSystemTimingEnabled ? global::System.Diagnostics.Stopwatch.GetTimestamp() : 0;");
-                    Lines.Add("            try {");
-                    Lines.Add("#endif");
+                    Body.Add("#if CGE_PLATFORM_ANDROID");
+                    Body.Add("            var AndroidSystemStarted = global::CSharpGameEngine.Runtime.Android.AndroidFrameReport.PhysicsSystemTimingEnabled ? global::System.Diagnostics.Stopwatch.GetTimestamp() : 0;");
+                    Body.Add("            try {");
+                    Body.Add("#endif");
                 }
                 if(Together[0].Steps.Length==0){
-                    Lines.AddRange(BuildSystemDispatch(Members[0],Together.Select(static Block=>Block.Method),Registry,ComponentIndexByType,FieldNameByComponentFqn,ContextNameByFqn,Plan));
+                    Body.AddRange(BuildSystemDispatch(Members[0],Together.Select(static Block=>Block.Method),Registry,ComponentIndexByType,FieldNameByComponentFqn,ContextNameByFqn,Plan,RunName,Contexts,SystemMethods));
                 } else {
-                    Lines.AddRange(BuildBatch(NextBatch++,Together[0].Steps,InPhase,Conditions.Length>1,RowLoops,ContextNameByFqn,Plan));
+                    Body.AddRange(BuildBatch(NextBatch++,Together[0].Steps,InPhase,Conditions.Length>1,RowLoops,ContextNameByFqn,Plan));
                 }
                 if(ProfilePhysics){
-                    Lines.Add("#if CGE_PLATFORM_ANDROID");
-                    Lines.Add("            } finally {");
-                    Lines.Add($"                if (AndroidSystemStarted != 0) global::CSharpGameEngine.Runtime.Android.AndroidFrameReport.RecordPhysicsSystem({SymbolDisplay.FormatLiteral(Name,quote:true)}, AndroidSystemStarted);");
-                    Lines.Add("            }");
-                    Lines.Add("#endif");
+                    Body.Add("#if CGE_PLATFORM_ANDROID");
+                    Body.Add("            } finally {");
+                    Body.Add($"                if (AndroidSystemStarted != 0) global::CSharpGameEngine.Runtime.Android.AndroidFrameReport.RecordPhysicsSystem({SymbolDisplay.FormatLiteral(Name,quote:true)}, AndroidSystemStarted);");
+                    Body.Add("            }");
+                    Body.Add("#endif");
                 }
-                Lines.Add("        }");
+                Body.Add("        return true;");
+                Body.Add("    }");
+                SystemMethods.AddRange(Body);
             }
             Lines.Add("        }");
         }
@@ -228,6 +238,7 @@ internal static class GameSystemLoopEmitter {
         Lines.Add("#endif");
         Lines.Add("        }");
         Lines.Add("    }");
+        Lines.AddRange(SystemMethods);
 
         // ADR-0070 B1：Scene Designer のランタイムビュー。ゲームが表示するのと同じワールドを表示する。
         // （すべての Presentation システム）。入力、シミュレーション、物理は進行させない。
@@ -361,8 +372,9 @@ internal static class GameSystemLoopEmitter {
     private static IEnumerable<string> BuildSystemDispatch(
         SystemBinding Binding,IEnumerable<GameSystemMethodModel> Methods,GameSystemRegistry Registry,
         Dictionary<string,int> ComponentIndexByType,Dictionary<string,string> FieldNameByComponentFqn,
-        Dictionary<string,string> ContextNameByFqn,LoopPlan Plan){
+        Dictionary<string,string> ContextNameByFqn,LoopPlan Plan,string RunName,List<ContextBinding> Contexts,List<string> SystemMethods){
         List<string> Lines=[];
+        var NextRows=0;
         foreach(GameSystemMethodModel Method in Methods){
             Lines.AddRange(BuildMethodInputs(Method,ContextNameByFqn,Plan));
             if(Method.EventReads.Length>0){
@@ -371,7 +383,7 @@ internal static class GameSystemLoopEmitter {
                 var QueueField=Plan.Events[Read.EventTypeFullyQualifiedName];
                 var IndexField=Plan.EventReads[ReadKey(Binding.System,Method)];
                 Lines.Add($"            while (Systems.{QueueField} is {{ }} {Read.ParameterName}Queue && Systems.{IndexField} < {Read.ParameterName}Queue.Count) {{");
-                Lines.Add("                if (!State.Enabled) return;");
+                Lines.Add("                if (!State.Enabled) return false;");
                 Lines.Add($"                var {Read.ParameterName}Value = {Read.ParameterName}Queue[Systems.{IndexField}++];");
                 Lines.Add(Method.ReturnsBool
                     ?$"                _ = Systems.{Binding.VariableName}.Update({BuildCallArguments(Method,null,ContextNameByFqn,FieldNameByComponentFqn,Plan)});"
@@ -380,27 +392,41 @@ internal static class GameSystemLoopEmitter {
                 continue;
             }
             if(Binding.System.IsWorldSystem&&Method.Components.Length==0){
-                Lines.Add("            if (!State.Enabled) return;");
+                Lines.Add("            if (!State.Enabled) return false;");
                 Lines.Add(Method.ReturnsBool
-                    ?$"            if (!Systems.{Binding.VariableName}.Update({BuildCallArguments(Method,null,ContextNameByFqn,FieldNameByComponentFqn,Plan)})) return;"
+                    ?$"            if (!Systems.{Binding.VariableName}.Update({BuildCallArguments(Method,null,ContextNameByFqn,FieldNameByComponentFqn,Plan)})) return false;"
                     :$"            Systems.{Binding.VariableName}.Update({BuildCallArguments(Method,null,ContextNameByFqn,FieldNameByComponentFqn,Plan)});");
                 continue;
             }
             var MethodMask=ComponentMask.Build(Method.Components.Select(Component=>ComponentIndexByType[Component.TypeFullyQualifiedName]),Registry.MaskWordCount);
-            foreach(GameSystemArchetypeInfo Archetype in Registry.Archetypes){
-                if(!ComponentMask.Contains(Archetype.Mask,MethodMask)){ continue; }
-                Lines.Add($"            for (var Index = State.World.{Archetype.Name}.Count - 1; Index >= 0; Index--) {{");
-                Lines.Add("                if (!State.Enabled) return;");
-                Lines.Add($"                if (!State.World.{Archetype.Name}.IsEntityEnabledUnchecked(Index) || !State.World.{Archetype.Name}.AreComponentsEnabledUnchecked(Index, {ComponentMask.Literals(MethodMask)})) continue;");
-                Lines.AddRange(BuildRelationResolution(Method,"State.World."+Archetype.Name,"State.World","                ",FieldNameByComponentFqn));
-                foreach(GameSystemComponentParameterModel Component in Method.Components.Where(static Component=>!Component.IsReadOnly)){
-                    Lines.Add($"                State.World.{Archetype.Name}.Mark{FieldNameByComponentFqn[Component.TypeFullyQualifiedName]}ChangedUnchecked(Index, Version);");
+            GameSystemArchetypeInfo[] Matches=[.. Registry.Archetypes.Where(Archetype=>ComponentMask.Contains(Archetype.Mask,MethodMask))];
+            var Writes=Method.Components.Any(static Component=>!Component.IsReadOnly);
+            for(var Start=0;Start<Matches.Length;Start+=RowLoopsPerMethod){
+                List<string> Rows=[];
+                foreach(GameSystemArchetypeInfo Archetype in Matches.Skip(Start).Take(RowLoopsPerMethod)){
+                    Rows.Add($"            for (var Index = State.World.{Archetype.Name}.Count - 1; Index >= 0; Index--) {{");
+                    Rows.Add("                if (!State.Enabled) return false;");
+                    Rows.Add($"                if (!State.World.{Archetype.Name}.IsEntityEnabledUnchecked(Index) || !State.World.{Archetype.Name}.AreComponentsEnabledUnchecked(Index, {ComponentMask.Literals(MethodMask)})) continue;");
+                    Rows.AddRange(BuildRelationResolution(Method,"State.World."+Archetype.Name,"State.World","                ",FieldNameByComponentFqn));
+                    foreach(GameSystemComponentParameterModel Component in Method.Components.Where(static Component=>!Component.IsReadOnly)){
+                        Rows.Add($"                State.World.{Archetype.Name}.Mark{FieldNameByComponentFqn[Component.TypeFullyQualifiedName]}ChangedUnchecked(Index, Version);");
+                    }
+                    // ADR-0072：Entity System の結果は何も変えない（ループの最後のステートメント）。そのため bool は破棄する。
+                    Rows.Add(Method.ReturnsBool
+                        ?$"                _ = Systems.{Binding.VariableName}.Update({BuildCallArguments(Method,Archetype,ContextNameByFqn,FieldNameByComponentFqn,Plan)});"
+                        :$"                Systems.{Binding.VariableName}.Update({BuildCallArguments(Method,Archetype,ContextNameByFqn,FieldNameByComponentFqn,Plan)});");
+                    Rows.Add("            }");
                 }
-                // ADR-0072：Entity System の結果は何も変えない（ループの最後のステートメント）。そのため bool は破棄する。
-                Lines.Add(Method.ReturnsBool
-                    ?$"                _ = Systems.{Binding.VariableName}.Update({BuildCallArguments(Method,Archetype,ContextNameByFqn,FieldNameByComponentFqn,Plan)});"
-                    :$"                Systems.{Binding.VariableName}.Update({BuildCallArguments(Method,Archetype,ContextNameByFqn,FieldNameByComponentFqn,Plan)});");
-                Lines.Add("            }");
+                if(Matches.Length<=RowLoopsPerMethod){
+                    Lines.AddRange(Rows);
+                    continue;
+                }
+                var Name=$"{RunName}Rows{NextRows++}";
+                Lines.Add($"            if (!{Name}(ref State, ref Systems{BuildContextArgumentSuffix(Contexts)}{(Writes?", Version":string.Empty)})) return false;");
+                SystemMethods.Add($"    private static bool {Name}(ref global::CSharpGameEngine.Entities.State State, ref GeneratedSystemSet Systems{BuildContextParameterSuffix(Contexts)}{(Writes?", global::CSharpGameEngine.Entities.ChangeVersion Version":string.Empty)}) {{");
+                SystemMethods.AddRange(Rows);
+                SystemMethods.Add("            return true;");
+                SystemMethods.Add("    }");
             }
         }
         return Lines;
@@ -424,7 +450,7 @@ internal static class GameSystemLoopEmitter {
         Dictionary<string,RowLoopBinding> RowLoops,Dictionary<string,string> ContextNameByFqn,LoopPlan Plan){
         // 並列にしてよいシステムは State に書かないので、行ごとに調べ直さなくてよい。
         List<string> Lines=[
-            "            if (!State.Enabled) return;",
+            "            if (!State.Enabled) return false;",
             $"            var Batch = (Systems.RowBatch{Batch} ??= new()).Begin();",
         ];
         HashSet<string> Prepared=new(StringComparer.Ordinal);
