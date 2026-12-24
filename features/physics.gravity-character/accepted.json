@@ -1,0 +1,39 @@
+{
+  "utc": "2026-12-24T17:40:57Z",
+  "sourceFingerprint": "e63cd5c8c80e76f4d736644fa96929588d18d05391b14414f1c206686653e85e",
+  "freezeFingerprint": "3b27b2bba5be9090ce724d17d198bec7383fc99850d6f546fd3ef9a4105997f5",
+  "checks": [
+    "build-probe",
+    "flat",
+    "planet",
+    "course",
+    "change",
+    "same"
+  ],
+  "mutants": [
+    "never-turns",
+    "ignores-turn-rate",
+    "slow-first-tick",
+    "contacts-in-world",
+    "upright-capsule",
+    "keeps-remainder",
+    "remainder-is-farther",
+    "walking-speed-stays",
+    "air-speed-turns",
+    "input-in-world",
+    "no-side-pull",
+    "weightless-stands-up",
+    "ignores-response",
+    "world-origin",
+    "hidden-memory",
+    "always-tilted",
+    "fixed-axis",
+    "steer-in-world",
+    "view-stays",
+    "landing-in-world",
+    "steps-in-world",
+    "animation-in-world",
+    "feet-in-world",
+    "near-parallel-overflow"
+  ]
+}
