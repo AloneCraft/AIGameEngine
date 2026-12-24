@@ -1,0 +1,35 @@
+{
+  "mode": "existing",
+  "files": {
+    "features/studio.light-material/feature.json": "e4df86f4bc865029a9b3c78f69970d9aafeca82aa8f480b3a6c7bddbae418c91",
+    "tests/AuthoringTests/ScenePreviewGeometry.cs": "8eb277b4ddc038f42a281212b5d0dc85d5b63995934a44f5759c46c0c8a66c38"
+  },
+  "history": [
+    {
+      "utc": "2026-12-24T13:27:24Z",
+      "mode": "new",
+      "reason": "最初の固定",
+      "changedFiles": [
+        "features/studio.light-material/feature.json",
+        "tests/AuthoringTests/ScenePreviewGeometry.cs"
+      ]
+    },
+    {
+      "utc": "2026-12-24T13:37:47Z",
+      "mode": "new",
+      "reason": "空の既定値の色を確かめる場合分けを加えた。物の色の検査は変えていない",
+      "changedFiles": [
+        "features/studio.light-material/feature.json",
+        "tests/AuthoringTests/ScenePreviewGeometry.cs"
+      ]
+    },
+    {
+      "utc": "2026-12-24T13:39:56Z",
+      "mode": "existing",
+      "reason": "空の光の期待値の式が、最大の成分を 1 にそろえる計算を抜かしていたので直した",
+      "changedFiles": [
+        "tests/AuthoringTests/ScenePreviewGeometry.cs"
+      ]
+    }
+  ]
+}
