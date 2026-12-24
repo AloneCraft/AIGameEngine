@@ -4,6 +4,7 @@ using CSharpGameEngine.Numerics;
 using CSharpGameEngine.Runtime.Animation;
 using CSharpGameEngine.Runtime.Physics;
 using CSharpGameEngine.Runtime.Windows;
+using EcsWorld=CSharpGameEngine.Entities.World;
 namespace CSharpGameEngine.Runtime.Character;
 /// <summary>
 /// キャラクターの足を地面へ合わせる（CR_Mannequin_FootIK、ADR-0078/M0107、<see cref="FootIk"/>を参照）。
@@ -36,8 +37,9 @@ internal struct FootIkUpdate:ISystem {
         float?Right=null;
         if(Tracing&&RuntimeWorldTransform.TryResolveWorld(Entity,State.World,out FixedAffineTransform World,out var Frame)==FixedTransformResolveStatus.Success&&Frame==Host.Physics.Frame){
             var Scratch=this.Hits??=[];
-            Left=GroundHeight(Scratch,Host.Physics.Active.MutableWorld,World,Ik.TraceOrigin(Mesh.Model,FootIkPose.Left),Settings.TraceTop,Settings.TraceBottom);
-            Right=GroundHeight(Scratch,Host.Physics.Active.MutableWorld,World,Ik.TraceOrigin(Mesh.Model,FootIkPose.Right),Settings.TraceTop,Settings.TraceBottom);
+            var Tilt=TiltAbove(Entity,State.World);
+            Left=GroundHeight(Scratch,Host.Physics.Active.MutableWorld,World,Ik.TraceOrigin(Mesh.Model,FootIkPose.Left),Settings.TraceTop,Settings.TraceBottom,Tilt);
+            Right=GroundHeight(Scratch,Host.Physics.Active.MutableWorld,World,Ik.TraceOrigin(Mesh.Model,FootIkPose.Right),Settings.TraceTop,Settings.TraceBottom,Tilt);
         }
         Ik.Update(Math.Min(State.FrameDeltaSeconds,MaximumDeltaSeconds),Tracing,Left,Right);
         if(Ik.IsNeutral){
@@ -46,11 +48,19 @@ internal struct FootIkUpdate:ISystem {
         Ik.Apply(Pose,Runtime.Scratch!);
         Skeleton.ComputePalette(Pose,Mesh.Model,Mesh.Palette);
     }
+    /// <summary><paramref name="Entity"/> か、その親のキャラクターの「上」。どれもキャラクターでなければ、まっすぐ。</summary>
+    internal static LogicalQuaternion TiltAbove(Entity Entity,EcsWorld World){
+        for(var Current=Entity;;){
+            if(World.TryGetComponent(Current,out CharacterMotionState Motion)){return CharacterTilt.Of(Motion.Tilt);}
+            if(!World.TryGetComponent(Current,out Parent Parent)){return LogicalQuaternion.Identity;}
+            Current=Parent.Value;
+        }
+    }
     /// <summary>
-    /// モデル空間のレイ開始位置より下にある地面の高さを、メッシュ原点（ノード原点。UEのコンポーネント原点）基準で表す。
+    /// モデル空間のレイ開始位置より下にある地面の高さを、メッシュ原点（ノード原点。UEのコンポーネント原点）基準で、<paramref name="Tilt"/> の「上」に沿って表す。
     /// レイの長さ以内に何も検出しない場合、または値を表現できない場合はnull。
     /// </summary>
-    internal static float?GroundHeight(List<PhysicsRayHit>Results,DeterministicPhysicsWorld Physics,in FixedAffineTransform World,Vector3 Origin,float TraceTop,float TraceBottom){
+    internal static float?GroundHeight(List<PhysicsRayHit>Results,DeterministicPhysicsWorld Physics,in FixedAffineTransform World,Vector3 Origin,float TraceTop,float TraceBottom,in LogicalQuaternion Tilt=default){
         if(!LogicalScalar.TryFromSingle(Origin.X,out var R)||!LogicalScalar.TryFromSingle(Origin.Y,out var U)||!LogicalScalar.TryFromSingle(Origin.Z,out var F)
             ||!World.Logical.TryTransformPoint(new Logical.Vector3(R,U,F),out var Start)){
             return null;
@@ -61,8 +71,10 @@ internal struct FootIkUpdate:ISystem {
         }
         Results.Clear();
         PhysicsQueryResult Result;
+        Logical.Vector3 Up;
         try {
-            Result=Physics.Raycast(new PhysicsRay(Start,new Logical.Vector3(LogicalScalar.Zero,-LogicalScalar.One,LogicalScalar.Zero),Distance),PhysicsLayerMask.All,Results);
+            Up=CharacterTilt.ToWorld(Tilt,Logical.Vector3.UnitU);
+            Result=Physics.Raycast(new PhysicsRay(Start,-Up,Distance),PhysicsLayerMask.All,Results);
         }
         catch(OverflowException){
             return null;
@@ -76,7 +88,7 @@ internal struct FootIkUpdate:ISystem {
                 Nearest=Candidate;
             }
         }
-        return (Nearest.Point.U-World.Logical.Translation.U).TryToSingle(out var Height)?Height:null;
+        return Logical.Vector3.Dot(Nearest.Point-World.Logical.Translation,Up).TryToSingle(out var Height)?Height:null;
     }
 }
 /// <summary>

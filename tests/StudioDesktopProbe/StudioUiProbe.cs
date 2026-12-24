@@ -524,7 +524,7 @@ internal sealed class StudioUiProbe(WorkspaceOptions Options,string Output,bool 
             "古い型を使っていることが詳細に出ません。");
         this.Named<TextBox>("Position.U");
         // 作業中は画面を操作できなくする。終わった後も、選んでいた行が見分けられること。
-        while(!this.Page.IsEnabled){await Task.Delay(30,Limit.Token);}
+        while(!this.Find<ContentControl>("WorkArea").IsEnabled){await Task.Delay(30,Limit.Token);}
         await this.Picture("build-failed");
         foreach(var List in new[]{Files,Nodes}){
             var Marked=List.Items.Select(Item=>List.ContainerFromItem(Item)).OfType<ListViewItem>().Where(Item=>

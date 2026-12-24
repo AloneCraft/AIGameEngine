@@ -30,7 +30,8 @@
   <ItemGroup>
     <!-- World と State は、ゲームのコンパイルの中で完成する（ADR-0033）。渡すソースと一緒にコンパイルする。 -->
     <EmbeddedResource Include="..\..\src\Entities\*.cs" LogicalName="Entities/%(Filename)%(Extension)" />
+    <EmbeddedResource Include="..\..\src\Runtime\Behaviour\BehaviorGraph.cs" LogicalName="Behaviour/BehaviorGraph.cs" />
     <!-- エンジンの標準のシステム。対象の環境ごとに、実行順を確かめる。 -->
-    <EmbeddedResource Include="..\..\src\Runtime\**\*.cs" LogicalName="Runtime/%(RecursiveDir)%(Filename)%(Extension)" />
+    <EmbeddedResource Include="..\..\src\Runtime\**\*.cs" Exclude="..\..\src\Runtime\Behaviour\BehaviorGraph.cs" LogicalName="Runtime/%(RecursiveDir)%(Filename)%(Extension)" />
   </ItemGroup>
 </Project>

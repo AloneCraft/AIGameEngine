@@ -11,11 +11,13 @@ namespace AIGameEngine.Compiler;
 /// </summary>
 internal sealed record CompileRequest(int Id,string CommandLine,string Directory,string References,string ResourcesFrom,Dictionary<string,string> Unsaved);
 
-/// <summary>返事の種類。1 つの頼みに、<see cref="Built"/> を 1 つ返し、作れたときは残りの知らせも後から送る。</summary>
+/// <summary>返事の種類。1 つの頼みに、<see cref="Built"/> を 1 つ返し、作れたときは、残りの知らせも後から送る。</summary>
 internal enum CompileStage {
     /// <summary>作ったアセンブリか、作れなかった理由。</summary>
     Built,
-    /// <summary>部品の型の一覧（<c>.cge/scene.schema.json</c>）を書き替えた。</summary>
+    /// <summary>作者の C# を動かして、部品の既定値を読み始める。次の <see cref="Types"/> までに止まったら、原因はその C# にある。</summary>
+    ReadingTypes,
+    /// <summary>部品の型の一覧（<c>.cge/scene.schema.json</c>）が、この版のものになった。中身が変わったなら Succeeded が真。書かなかったときは Failure に理由がある。</summary>
     Types,
     /// <summary>作った版を、普通のビルドと同じ検査にかけた結果。</summary>
     Checked,

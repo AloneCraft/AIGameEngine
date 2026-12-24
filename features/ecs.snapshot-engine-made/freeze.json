@@ -1,0 +1,28 @@
+{
+  "mode": "new",
+  "files": {
+    "features/ecs.snapshot-engine-made/feature.json": "24a48a79988441edb6191da0213bc1c70a26ccbf7afd19c9f13d1dc96e8242c1",
+    "tests/RestoreProbe/Probe.cs": "abf0c3cebd5582630927ad7be4c536c113f6642fc6f9c17e127a5bccbcdc1ba2",
+    "tests/RestoreProbe/Scenes/Room.json": "d57ccc0e6dfc7f5198d3ad1e1e1cf074b5050460a003d08c35162326679bcfe3"
+  },
+  "history": [
+    {
+      "utc": "2026-12-24T14:34:59Z",
+      "mode": "new",
+      "reason": "最初の固定",
+      "changedFiles": [
+        "features/ecs.snapshot-engine-made/feature.json",
+        "tests/RestoreProbe/Probe.cs",
+        "tests/RestoreProbe/Scenes/Room.json"
+      ]
+    },
+    {
+      "utc": "2026-12-24T14:42:51Z",
+      "mode": "new",
+      "reason": "場面を毎フレーム読み込み直す誤りを見逃していたので、読み込んだ回数も調べる",
+      "changedFiles": [
+        "tests/RestoreProbe/Probe.cs"
+      ]
+    }
+  ]
+}

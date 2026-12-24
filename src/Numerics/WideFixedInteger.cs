@@ -3,7 +3,7 @@ using System.Runtime.CompilerServices;
 
 namespace CSharpGameEngine.Numerics;
 
-/// <summary>固定小数点の保存整数を展開して計算する、1024ビットの一時値。</summary>
+/// <summary>固定小数点の保存整数を展開して計算する、1024ビットの一時値。128 バイトあるので、読むだけの引数は in で受け取り、呼ぶ側に写しを作らない。</summary>
 public struct WideFixedInteger:IComparable<WideFixedInteger> {
     [InlineArray(16)]
     private struct Words1024 {private ulong First;}
@@ -62,26 +62,26 @@ public struct WideFixedInteger:IComparable<WideFixedInteger> {
         return 0;
     }
 
-    public static WideFixedInteger operator +(WideFixedInteger Left,WideFixedInteger Right){
+    public static WideFixedInteger operator +(in WideFixedInteger Left,in WideFixedInteger Right){
         WideFixedInteger Result=default;
         return FixedArithmetic.TryAdd(Left.Words,Right.Words,Result.Words)?Result:throw new OverflowException();
     }
-    public static WideFixedInteger operator -(WideFixedInteger Left,WideFixedInteger Right){
+    public static WideFixedInteger operator -(in WideFixedInteger Left,in WideFixedInteger Right){
         WideFixedInteger Result=default;
         return FixedArithmetic.TrySubtract(Left.Words,Right.Words,Result.Words)?Result:throw new OverflowException();
     }
-    public static WideFixedInteger operator *(WideFixedInteger Left,WideFixedInteger Right){
+    public static WideFixedInteger operator *(in WideFixedInteger Left,in WideFixedInteger Right){
         WideFixedInteger Result=default;
         return FixedArithmetic.TryMultiply(Left.Words,Right.Words,0,Result.Words)?Result:throw new OverflowException();
     }
-    public static WideFixedInteger operator <<(WideFixedInteger Value,int Bits)=>Value*PowerOfTwo(Bits);
+    public static WideFixedInteger operator <<(in WideFixedInteger Value,int Bits)=>Value*PowerOfTwo(Bits);
 
-    public static WideFixedInteger Divide(WideFixedInteger Numerator,WideFixedInteger Denominator,int FractionBits){
+    public static WideFixedInteger Divide(in WideFixedInteger Numerator,in WideFixedInteger Denominator,int FractionBits){
         WideFixedInteger Result=default;
         return FixedArithmetic.TryDivide(Numerator.Words,Denominator.Words,FractionBits,Result.Words)?Result:throw new OverflowException();
     }
 
-    public static WideFixedInteger SquareRoot(WideFixedInteger Value,int FractionBits){
+    public static WideFixedInteger SquareRoot(in WideFixedInteger Value,int FractionBits){
         WideFixedInteger Result=default;
         return FixedArithmetic.TrySquareRoot(Value.Words,FractionBits,Result.Words)?Result:throw new OverflowException();
     }

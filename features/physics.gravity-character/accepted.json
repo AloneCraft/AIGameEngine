@@ -1,0 +1,42 @@
+{
+  "utc": "2026-12-24T21:11:10Z",
+  "sourceFingerprint": "0b7c141bdbfff557b4358622e907b546c1d40b16565070b3e34236e7a136d1cc",
+  "freezeFingerprint": "41d9b313d50d685d212de44678783c4b757e51d22b77ebad02ff8463f3493968",
+  "checks": [
+    "build-probe",
+    "flat",
+    "planet",
+    "course",
+    "landing",
+    "change",
+    "same"
+  ],
+  "mutants": [
+    "never-turns",
+    "ignores-turn-rate",
+    "slow-first-tick",
+    "contacts-in-world",
+    "upright-capsule",
+    "lands-by-remaining-speed",
+    "lands-only-when-sinking",
+    "lands-on-any-touch",
+    "remainder-is-farther",
+    "walking-speed-stays",
+    "air-speed-turns",
+    "input-in-world",
+    "no-side-pull",
+    "weightless-stands-up",
+    "ignores-response",
+    "world-origin",
+    "hidden-memory",
+    "tiny-tilt",
+    "fixed-axis",
+    "steer-in-world",
+    "view-stays",
+    "landing-in-world",
+    "steps-in-world",
+    "animation-in-world",
+    "feet-in-world",
+    "near-parallel-overflow"
+  ]
+}

@@ -23,6 +23,45 @@ public enum PhysicsCcdMode:byte {
     ContinuousDynamic,
 }
 
+/// <summary>物ごとに、場所で変わる重力に合わせるかどうか。</summary>
+public enum GravityResponse:byte {
+    /// <summary>その場所に <see cref="GravitySource"/> が効けばそれに従い、効かなければ <see cref="GravitySettings"/> に従う。</summary>
+    Local,
+    /// <summary>重力の源と <see cref="GravitySettings"/> に関係なく、いつも標準の下向きの重力を受ける。</summary>
+    Uniform,
+}
+
+/// <summary>座標枠の全体で、標準の重力と重力の源のどちらを使うか。</summary>
+public enum GravityMethod:byte {
+    /// <summary>源が効く場所は源。それ以外は標準の下向きの重力。</summary>
+    Automatic,
+    /// <summary>源をすべて無視する。</summary>
+    UniformOnly,
+    /// <summary>源が効かない場所は無重力にする。</summary>
+    SourcesOnly,
+}
+
+public enum GravityShape:byte {
+    /// <summary>源の場所へ引く。表面より外では距離の 2 乗に反比例し、内側では中心に近いほど弱い。</summary>
+    Center,
+    /// <summary>どこでも同じ強さで、源の Entity の下へ引く。</summary>
+    Direction,
+}
+
+public enum GravityArea:byte {
+    Unlimited,
+    Sphere,
+    /// <summary>源の Entity の向きにそろう箱。</summary>
+    Box,
+}
+
+public enum GravityMode:byte {
+    /// <summary>優先順位の低い源と、標準の重力を置き換える。</summary>
+    Replace,
+    /// <summary>優先順位に関係なく、選ばれた重力に足す。</summary>
+    Add,
+}
+
 public readonly record struct PhysicsLayer(byte Value);
 
 public readonly record struct PhysicsLayerMask(ulong Value) {
@@ -69,6 +108,37 @@ public struct RigidBody() {
     public LogicalScalar LinearDamping;
     /// <summary>UE の AngularDamping（1/s、ADR-0078/M0109）。角速度に同様の減衰を適用する（車両は空中で3、地上で0に設定する）。</summary>
     public LogicalScalar AngularDamping;
+    /// <summary>場所で変わる重力に合わせるか。<see cref="GravitySettings"/> より、この値を優先する。実行中に変えると次のティックから効く。</summary>
+    public GravityResponse GravityResponse;
+}
+
+/// <summary>
+/// 重力の源。Entity の Transform の位置と向きを使い、大きさ（拡大縮小）は使わない。長さはどれも m で書く。
+/// ほかの源と標準の重力とは、範囲の中で <see cref="Priority"/> が一番高い物だけが効き、同じなら足し合わせる。
+/// </summary>
+[SceneComponentOrder(SceneComponentCategory.Spatial,28)]
+public struct GravitySource() {
+    public bool Enabled = true;
+    public GravityShape Shape = GravityShape.Center;
+    /// <summary>強さ（m/s²）。<see cref="GravityShape.Center"/> では表面での強さ。負なら押し返す。</summary>
+    public LogicalScalar Acceleration = GravityQuery.RestingStrength;
+    /// <summary><see cref="GravityShape.Center"/> の表面の半径。</summary>
+    public LogicalScalar SurfaceRadius = LogicalScalar.One;
+    public GravityArea Area = GravityArea.Unlimited;
+    /// <summary><see cref="GravityArea.Sphere"/> の半径。</summary>
+    public LogicalScalar AreaRadius = LogicalScalar.FromInt64(10);
+    /// <summary><see cref="GravityArea.Box"/> の、中心から面までの長さ。</summary>
+    public Logical.Vector3 AreaHalfExtents = new(5,5,5);
+    /// <summary>範囲の端から内側へ、この幅で少しずつ効かせる。0 なら端で切り替わる。</summary>
+    public LogicalScalar BlendDistance;
+    public int Priority;
+    public GravityMode Mode = GravityMode.Replace;
+}
+
+/// <summary>この Entity の座標枠の全体で、どの重力を使うか。置かなければ <see cref="GravityMethod.Automatic"/>。実行中に変えると次のティックから効く。</summary>
+[SceneComponentOrder(SceneComponentCategory.Spatial,29)]
+public struct GravitySettings {
+    public GravityMethod Method;
 }
 
 /// <summary>物理の中での番号。場面が node ごとに決める。</summary>

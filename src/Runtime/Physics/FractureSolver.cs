@@ -1,3 +1,5 @@
+using System.Globalization;
+using System.Text;
 namespace CSharpGameEngine.Runtime.Physics;
 /// <summary>
 /// プロセスが読み込んだ調理済み事前破砕アセット（ADR-0078/M0113）。完全なパスで管理し、アセットは不変なので破壊プラグインとレンダラーで共有する。ファイルの長さまたは更新時刻が変わると再読み
@@ -69,6 +71,14 @@ public readonly record struct FractureSettings(LogicalScalar ClusterStrengthScal
 public readonly record struct FractureBondBreak(int Bond,LogicalScalar Strain);
 /// <summary>ステップ中に衝撃で内部ひずみが増加したボンドと、次のステップへ持ち越す内部ひずみ（M0124）。</summary>
 public readonly record struct FractureBondStrain(int Bond,LogicalScalar Strain);
+/// <summary>
+/// <see cref="FractureState"/> を保存できる値にしたもの。値の書き方を決めてあるので、同じ状態からは同じ文字列になる。
+/// </summary>
+/// <param name="Broken">切れたボンド。ボンドの番号の順に、4 本を 16 進の 1 文字にする。</param>
+/// <param name="Strain">内部ひずみが残るボンド。「番号:ひずみ」を番号の順に <c>;</c> でつなぐ。</param>
+/// <param name="Pieces">生存中の破片。「番号&lt;分離元:割れ片,割れ片」を番号の順に <c>;</c> でつなぐ。</param>
+/// <param name="NextPiece">次に分離する破片の番号。</param>
+public readonly record struct FractureMemory(string Broken,string Strain,string Pieces,int NextPiece);
 /// <summary>
 /// 破壊可能オブジェクトの破片1つ。連結した破片の集合が一体のボディとして動く（UE の cluster union）。<see cref="Center"/> は元形状の座標枠における重心で、ボディの
 /// 原点になる。破片0はオブジェクト全体を表し、最初に分割されるまでは設定された破壊可能オブジェクト自体のボディを使う。
@@ -169,7 +179,7 @@ public sealed class FractureState {
         }
         this.PieceOfFragment=new int[Count];
         this.Distance=new int[Count];
-        var Whole=this.CreatePiece([.. Enumerable.Range(0,Count)],-1);
+        var Whole=this.CreatePiece(this.NextPiece++,[.. Enumerable.Range(0,Count)],-1);
         this.LivePieces.Add(Whole.Id,Whole);
     }
     public PrefractureAsset Asset { get; }
@@ -177,6 +187,10 @@ public sealed class FractureState {
     /// <summary>ボンドは切れておらず、破片も削除されていない。破壊可能オブジェクトは設定されたボディのまま。</summary>
     public bool IsWhole=>this.LivePieces.Count==1&&this.LivePieces.ContainsKey(0);
     public int BrokenBondCount { get;private set; }
+    /// <summary><see cref="Save"/> の値が変わるたびに増える番号。入力の無いティックに、内部ひずみが決まった割合で薄れる分は数えない（<see cref="Age"/> で求まる）。</summary>
+    public int Changes { get;private set; }
+    /// <summary>内部ひずみが残るボンドがある。</summary>
+    public bool HasInternalStrain { get;private set; }
     public bool IsBondBroken(int Bond)=>this.Broken[Bond];
     /// <summary>各階層でクラスター内部にあるボンドの強度（N·s）。クラスター倍率を適用した値。</summary>
     public LogicalScalar StrengthOf(int Bond)=>this.Strength[Bond];
@@ -301,6 +315,8 @@ public sealed class FractureState {
     /// </summary>
     private void Carry(List<FractureBondStrain>?Raised){
         var Fraction=LogicalScalar.One/LogicalScalar.FromInt64(1<<20);
+        var Added=false;
+        var Left=false;
         for(var Bond=0;Bond<this.Internal.Length;Bond++){
             if(this.Broken[Bond]){
                 this.Internal[Bond]=LogicalScalar.Zero;
@@ -309,8 +325,17 @@ public sealed class FractureState {
             var Next=(this.Internal[Bond]+this.Lasting[Bond])*this.Settings.StrainRetention;
             if(Next<this.Strength[Bond]*Fraction){ Next=LogicalScalar.Zero; }
             this.Internal[Bond]=Next;
+            Added|=this.Lasting[Bond]>LogicalScalar.Zero;
+            Left|=!Next.IsZero;
             if(Raised is not null&&this.Lasting[Bond]>LogicalScalar.Zero&&Next>LogicalScalar.Zero){ Raised.Add(new FractureBondStrain(Bond,Next)); }
         }
+        if(Added||Left!=this.HasInternalStrain){ this.Changes++; }
+        this.HasInternalStrain=Left;
+    }
+    /// <summary>入力の無い <paramref name="Ticks"/> ティックを進めたときと同じだけ、内部ひずみを薄れさせる。</summary>
+    public void Age(long Ticks){
+        if(this.Settings.StrainRetention==LogicalScalar.One){ return; }
+        for(var Tick=0L;Tick<Ticks&&this.HasInternalStrain;Tick++){ this.Carry(null); }
     }
     /// <summary>
     /// 記録したティックを再生する（M0124）。まず <see cref="Apply"/> と同じ手順で記録済みボンドを切る。新たなひずみを加えずに未切断ボンドの内部ひずみを持ち越し、記録で増加したボンド
@@ -326,6 +351,10 @@ public sealed class FractureState {
         foreach(var Record in Raised){
             if((uint)Record.Bond<(uint)this.Internal.Length&&!this.Broken[Record.Bond]&&Record.Strain>=LogicalScalar.Zero){ this.Internal[Record.Bond]=Record.Strain; }
         }
+        if(Raised.Count>0){
+            this.HasInternalStrain=this.Internal.Any(static Value=>!Value.IsZero);
+            this.Changes++;
+        }
         return Result;
     }
     /// <summary>指定されたボンドを切り（記録済みティックの再生、またはゲーム側の選択）、分離した破片を分割する。同じボンドを切れば、<see cref="Resolve"/> と同じ破片になる。切断済みまたは不明なボンドは無視する。</summary>
@@ -336,6 +365,7 @@ public sealed class FractureState {
             if((uint)Bond>=(uint)this.Broken.Length||this.Broken[Bond]){ continue; }
             this.Broken[Bond]=true;
             this.BrokenBondCount++;
+            this.Changes++;
             var Value=this.Asset.Bonds[Bond];
             if(this.PieceOf(Value.FirstFragment) is { }FirstPiece){ Touched.Add(FirstPiece.Id); }
             if(this.PieceOf(Value.SecondFragment) is { }SecondPiece){ Touched.Add(SecondPiece.Id); }
@@ -349,7 +379,7 @@ public sealed class FractureState {
             this.LivePieces.Remove(Id);
             Ended.Add(Piece);
             foreach(var Part in Parts){
-                var Child=this.CreatePiece(Part,Piece.Id);
+                var Child=this.CreatePiece(this.NextPiece++,Part,Piece.Id);
                 this.LivePieces.Add(Child.Id,Child);
                 Began.Add(Child);
             }
@@ -357,7 +387,71 @@ public sealed class FractureState {
         return Ended.Count==0?FractureStep.None:new FractureStep(Ended,Began);
     }
     /// <summary>破片を削除する（寿命切れ、または破片数の上限到達）。その破片には以後ひずみを加えず、どの破片にも属さない状態にする。</summary>
-    public bool Remove(int PieceId)=>this.LivePieces.Remove(PieceId);
+    public bool Remove(int PieceId){
+        if(!this.LivePieces.Remove(PieceId)){ return false; }
+        this.Changes++;
+        return true;
+    }
+    /// <summary>ティックの間に残る状態。このティックに受けてまだ <see cref="Resolve"/> していないひずみは含まない。</summary>
+    public FractureMemory Save(){
+        var Bits=new StringBuilder((this.Broken.Length+3)/4);
+        for(var Start=0;Start<this.Broken.Length;Start+=4){
+            var Digit=0;
+            for(var Bond=Start;Bond<this.Broken.Length&&Bond<Start+4;Bond++){
+                if(this.Broken[Bond]){ Digit|=1<<(Bond-Start); }
+            }
+            Bits.Append("0123456789abcdef"[Digit]);
+        }
+        List<string>Strains=[];
+        for(var Bond=0;Bond<this.Internal.Length;Bond++){
+            if(!this.Internal[Bond].IsZero){ Strains.Add(string.Create(CultureInfo.InvariantCulture,$"{Bond}:{this.Internal[Bond].ToStringInvariant()}")); }
+        }
+        var Pieces=this.LivePieces.Values.Select(static Piece=>string.Create(CultureInfo.InvariantCulture,$"{Piece.Id}<{Piece.Parent}:{string.Join(',',Piece.Fragments)}"));
+        return new(Bits.ToString(),string.Join(';',Strains),string.Join(';',Pieces),this.NextPiece);
+    }
+    /// <summary>作ったばかりの状態を、<see cref="Save"/> した時の状態にする。素材に合わない値なら false で、この状態は使えない。</summary>
+    public bool TryLoad(in FractureMemory Memory){
+        if(Memory.Broken is null||Memory.Strain is null||Memory.Pieces is null||Memory.Broken.Length!=(this.Broken.Length+3)/4){ return false; }
+        this.BrokenBondCount=0;
+        for(var Index=0;Index<Memory.Broken.Length;Index++){
+            if(!char.IsAsciiHexDigitLower(Memory.Broken[Index])){ return false; }
+            var Digit=Convert.ToInt32(Memory.Broken[Index].ToString(),16);
+            for(var Bit=0;Bit<4;Bit++){
+                if((Digit&(1<<Bit))==0){ continue; }
+                var Bond=Index*4+Bit;
+                if(Bond>=this.Broken.Length){ return false; }
+                this.Broken[Bond]=true;
+                this.BrokenBondCount++;
+            }
+        }
+        this.HasInternalStrain=false;
+        foreach(var Entry in Memory.Strain.Split(';',StringSplitOptions.RemoveEmptyEntries)){
+            var Colon=Entry.IndexOf(':');
+            if(Colon<0||!TryIndex(Entry.AsSpan(0,Colon),this.Internal.Length,out var Bond)||this.Broken[Bond]
+                ||!LogicalScalar.TryParseInvariant(Entry[(Colon+1)..],out var Value)||Value<LogicalScalar.Zero){ return false; }
+            this.Internal[Bond]=Value;
+            this.HasInternalStrain|=!Value.IsZero;
+        }
+        this.LivePieces.Clear();
+        Array.Fill(this.PieceOfFragment,-1);
+        foreach(var Entry in Memory.Pieces.Split(';',StringSplitOptions.RemoveEmptyEntries)){
+            var From=Entry.IndexOf('<');
+            var Colon=Entry.IndexOf(':');
+            if(From<0||Colon<From||!TryIndex(Entry.AsSpan(0,From),Memory.NextPiece,out var Id)||this.LivePieces.ContainsKey(Id)
+                ||!int.TryParse(Entry.AsSpan(From+1,Colon-From-1),NumberStyles.AllowLeadingSign,CultureInfo.InvariantCulture,out var Parent)){ return false; }
+            List<int>Fragments=[];
+            foreach(var Text in Entry[(Colon+1)..].Split(',')){
+                if(!TryIndex(Text,this.PieceOfFragment.Length,out var Fragment)||this.PieceOfFragment[Fragment]>=0||Fragments.Count>0&&Fragments[^1]>=Fragment){ return false; }
+                this.PieceOfFragment[Fragment]=Id;
+                Fragments.Add(Fragment);
+            }
+            this.LivePieces.Add(Id,this.CreatePiece(Id,[.. Fragments],Parent));
+        }
+        this.NextPiece=Memory.NextPiece;
+        this.Changes++;
+        return true;
+    }
+    private static bool TryIndex(ReadOnlySpan<char>Text,int Count,out int Index)=>int.TryParse(Text,NumberStyles.None,CultureInfo.InvariantCulture,out Index)&&Index<Count;
     /// <summary>
     /// 破片のボディ座標枠（原点は <see cref="FracturePiece.Center"/>）における衝突形状。破片1つだけのボディには、その破片固有の凸多面体を使う。複数の破片からなる場合は、そ
     /// れぞれの多面体を結合した形状を使う（UE の cluster union における子形状の結合）。破片の組み合わせごとに一度だけ作成する。
@@ -385,7 +479,7 @@ public sealed class FractureState {
         var Source=this.Asset.SourceHash.Length>16?this.Asset.SourceHash[..16]:this.Asset.SourceHash;
         return $"{Source}.piece.{Piece.Fragments.Count}.{Hash:x16}";
     }
-    private FracturePiece CreatePiece(int[]Fragments,int Parent){
+    private FracturePiece CreatePiece(int Id,int[]Fragments,int Parent){
         var Mass=LogicalScalar.Zero;
         var Weighted=Logical.Vector3.Zero;
         var Anchored=false;
@@ -395,7 +489,7 @@ public sealed class FractureState {
             Weighted+=Value.LocalCenter*Value.Mass;
             Anchored|=this.Anchored[Fragment];
         }
-        var Piece=new FracturePiece(this.NextPiece++,Fragments,Anchored,Weighted/Mass,Mass,Parent);
+        var Piece=new FracturePiece(Id,Fragments,Anchored,Weighted/Mass,Mass,Parent);
         foreach(var Fragment in Fragments){ this.PieceOfFragment[Fragment]=Piece.Id; }
         return Piece;
     }

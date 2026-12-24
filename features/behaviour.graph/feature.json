@@ -1,0 +1,313 @@
+{
+  "feature": "behaviour.graph",
+  "purpose": "C# で書いた Behavior Graph を、名前を全部ビルド時に解決した System のコードにし、書いたとおりの行動を選んで動かす",
+  "outOfScope": [
+    "進み具合の保存（behaviour.graph-snapshot）",
+    "C# と図の相互変換、編集画面（studio.behaviour-graph）",
+    "StateTree の書き方と自動変換",
+    "経路、目標の追跡などの、できあがった行動"
+  ],
+  "invariants": [
+    "StateTree の公開 API と動きを変えない",
+    "グラフを使わないゲームの生成物と動きを変えない",
+    "グラフの正本は C# のコード 1 つだけにする",
+    "値と進み具合の正本を ECS の部品に置く",
+    "実行時に名前で探さず、Func を呼ばず、毎ティックのメモリ確保をしない",
+    "並列に動かしても、1 本で動かした時と同じ結果にする"
+  ],
+  "oracle": [
+    "決まりから手で求めた、ティックごとの行動（始めた、続けている、やめさせられた、終わった）",
+    "1 人だけで動かした時の動きと、2000 人を並列に動かした時の動きの一致"
+  ],
+  "needsAuthor": [],
+  "documents": [
+    "Document/ゲーム中の機能/lv1.md"
+  ],
+  "sources": [
+    "src/Runtime/Behaviour/BehaviorGraph.cs",
+    "src/CodeAnalysis/Behaviour",
+    "src/CodeAnalysis/GameSystemGenerator.cs",
+    "src/CodeAnalysis/GameSystemLoopEmitter.cs",
+    "src/CodeAnalysis/GameSystemTypesEmitter.cs",
+    "src/CodeAnalysis/GameSystemBatchPlanner.cs"
+  ],
+  "frozen": [
+    "tests/BehaviorGraphProbe/Probe.cs",
+    "tests/BehaviorGraphProbe/Graphs.cs",
+    "tests/BehaviorGraphProbe/Actions.cs",
+    "tests/BehaviorGraphProbe/Stands.cs",
+    "tests/BehaviorGraphProbe/Scenes/Post.json",
+    "tests/生成器のテスト/BehaviorGraphAnalyzerSpec.cs"
+  ],
+  "checks": [
+    {
+      "id": "build-probe",
+      "stage": 1,
+      "purpose": "検査用のゲームのビルドが通る",
+      "run": [
+        "dotnet",
+        "build",
+        "tests/BehaviorGraphProbe/BehaviorGraphProbe.csproj",
+        "-p:EnableWindowsTargeting=true",
+        "--nologo",
+        "-m:8"
+      ]
+    },
+    {
+      "id": "build-wide",
+      "stage": 1,
+      "purpose": "検査用のゲームの、192 ビットのビルドが通る",
+      "run": [
+        "dotnet",
+        "build",
+        "tests/BehaviorGraphProbe/BehaviorGraphProbe.csproj",
+        "-p:EnableWindowsTargeting=true",
+        "-p:CgeFixedBits=192",
+        "--nologo",
+        "-m:8"
+      ]
+    },
+    {
+      "id": "build-generator",
+      "stage": 1,
+      "purpose": "生成器の試験のビルドが通る",
+      "run": [
+        "dotnet",
+        "build",
+        "tests/生成器のテスト/生成器のテスト.csproj",
+        "--nologo",
+        "-m:8"
+      ]
+    },
+    {
+      "id": "flow",
+      "needs": [
+        "build-probe"
+      ],
+      "stage": 2,
+      "purpose": "順番、選択、同時が、手で求めた順に行動を選ぶ",
+      "run": [
+        "dotnet",
+        "tests/BehaviorGraphProbe/bin/Debug/net10.0-windows10.0.19041.0/win-x64/BehaviorGraphProbe.dll",
+        "flow",
+        "{measure}"
+      ],
+      "timeoutSeconds": 120,
+      "startsFailing": true,
+      "expect": [
+        {
+          "measure": "passed",
+          "value": 3
+        },
+        {
+          "measure": "failed",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "id": "wrap",
+      "needs": [
+        "build-probe"
+      ],
+      "stage": 2,
+      "purpose": "待つ、繰り返す、逆にする、間を空ける、時間切れが、手で求めたティックに起きる",
+      "run": [
+        "dotnet",
+        "tests/BehaviorGraphProbe/bin/Debug/net10.0-windows10.0.19041.0/win-x64/BehaviorGraphProbe.dll",
+        "wrap",
+        "{measure}"
+      ],
+      "timeoutSeconds": 120,
+      "startsFailing": true,
+      "expect": [
+        {
+          "measure": "passed",
+          "value": 5
+        },
+        {
+          "measure": "failed",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "id": "react",
+      "needs": [
+        "build-probe"
+      ],
+      "stage": 2,
+      "purpose": "条件の変わり目で割り込み、やめる時は中も全部やめ、失敗した枝を毎ティック試し直さない",
+      "run": [
+        "dotnet",
+        "tests/BehaviorGraphProbe/bin/Debug/net10.0-windows10.0.19041.0/win-x64/BehaviorGraphProbe.dll",
+        "react",
+        "{measure}"
+      ],
+      "timeoutSeconds": 120,
+      "startsFailing": true,
+      "expect": [
+        {
+          "measure": "passed",
+          "value": 6
+        },
+        {
+          "measure": "failed",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "id": "values",
+      "needs": [
+        "build-probe"
+      ],
+      "stage": 2,
+      "purpose": "条件と値の式が部品のフィールドを読み書きし、行動へ渡る",
+      "run": [
+        "dotnet",
+        "tests/BehaviorGraphProbe/bin/Debug/net10.0-windows10.0.19041.0/win-x64/BehaviorGraphProbe.dll",
+        "values",
+        "{measure}"
+      ],
+      "timeoutSeconds": 120,
+      "startsFailing": true,
+      "expect": [
+        {
+          "measure": "passed",
+          "value": 5
+        },
+        {
+          "measure": "failed",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "id": "refuse",
+      "needs": [
+        "build-generator"
+      ],
+      "stage": 2,
+      "purpose": "決めた書き方から外れたら場所と理由を付けて断り、行動の System をグラフの後に並べる",
+      "run": [
+        "dotnet",
+        "test",
+        "tests/生成器のテスト/生成器のテスト.csproj",
+        "--no-build",
+        "--nologo",
+        "--filter",
+        "FullyQualifiedName~BehaviorGraphAnalyzerSpec",
+        "--logger",
+        "trx;LogFileName={trx}"
+      ],
+      "timeoutSeconds": 300,
+      "minTests": 43,
+      "startsFailing": true
+    },
+    {
+      "id": "game",
+      "needs": [
+        "build-probe"
+      ],
+      "stage": 3,
+      "purpose": "別のグラフ、止める、途中で付ける、シーン、見張りの見本、大勢でも同じに動き、メモリを確保しない",
+      "run": [
+        "dotnet",
+        "tests/BehaviorGraphProbe/bin/Debug/net10.0-windows10.0.19041.0/win-x64/BehaviorGraphProbe.dll",
+        "game",
+        "{measure}"
+      ],
+      "timeoutSeconds": 120,
+      "startsFailing": true,
+      "expect": [
+        {
+          "measure": "passed",
+          "value": 8
+        },
+        {
+          "measure": "failed",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "id": "wrap-wide",
+      "needs": [
+        "build-wide"
+      ],
+      "stage": 3,
+      "purpose": "192 ビットでも同じに動く（wrap）",
+      "run": [
+        "dotnet",
+        "tests/BehaviorGraphProbe/bin/Debug/net10.0-windows10.0.19041.0/win-x64/fixed-192-96/BehaviorGraphProbe.dll",
+        "wrap",
+        "{measure}"
+      ],
+      "timeoutSeconds": 120,
+      "startsFailing": true,
+      "expect": [
+        {
+          "measure": "passed",
+          "value": 5
+        },
+        {
+          "measure": "failed",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "id": "values-wide",
+      "needs": [
+        "build-wide"
+      ],
+      "stage": 3,
+      "purpose": "192 ビットでも同じに動く（values）",
+      "run": [
+        "dotnet",
+        "tests/BehaviorGraphProbe/bin/Debug/net10.0-windows10.0.19041.0/win-x64/fixed-192-96/BehaviorGraphProbe.dll",
+        "values",
+        "{measure}"
+      ],
+      "timeoutSeconds": 120,
+      "startsFailing": true,
+      "expect": [
+        {
+          "measure": "passed",
+          "value": 5
+        },
+        {
+          "measure": "failed",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "id": "game-wide",
+      "needs": [
+        "build-wide"
+      ],
+      "stage": 3,
+      "purpose": "192 ビットでも同じに動く（game）",
+      "run": [
+        "dotnet",
+        "tests/BehaviorGraphProbe/bin/Debug/net10.0-windows10.0.19041.0/win-x64/fixed-192-96/BehaviorGraphProbe.dll",
+        "game",
+        "{measure}"
+      ],
+      "timeoutSeconds": 120,
+      "startsFailing": true,
+      "expect": [
+        {
+          "measure": "passed",
+          "value": 8
+        },
+        {
+          "measure": "failed",
+          "value": 0
+        }
+      ]
+    }
+  ]
+}

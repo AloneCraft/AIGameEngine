@@ -282,6 +282,8 @@ public sealed class VehicleMotor {
         else {
             for(var Index=0;Index<Count;Index++){ Wheels[Index].DriveTorque=LogicalScalar.Zero; }
         }
+        // 静止の荷重は、車のある場所の重力に合わせる。車が「どこでも同じ重力」を選んでいれば、そちらの強さになる。
+        var Strength=this.World.GravityStrength(Body);
         // UE の ApplySuspensionForces: ばね・ダンパーの力を車輪の位置に上向きに加え、タイヤの荷重を決める。外れた車輪は伸びきる。
         for(var Index=0;Index<Count;Index++){
             var Wheel=Tuning.Wheels[Index];
@@ -294,7 +296,7 @@ public sealed class VehicleMotor {
                 Wheels[Index].LastDisplacement=Displacement;
                 Wheels[Index].SpringForce=SpringForce;
                 WheelForce[Index]+=Up*SpringForce;
-                var Load=Wheel.WheelLoadRatio*SpringForce+(LogicalScalar.One-Wheel.WheelLoadRatio)*Tuning.RestingForce[Index];
+                var Load=Wheel.WheelLoadRatio*SpringForce+(LogicalScalar.One-Wheel.WheelLoadRatio)*(Tuning.RestingMass[Index]*Strength);
                 Wheels[Index].Load=Load;
                 Loads[Index]=Load;
                 Wheels[Index].SuspensionOffset=VehicleChaos.Clamp(Logical.Vector3.Dot(HitPoint[Index]-WheelWorld[Index],Up)+Wheel.Radius,-Wheel.SuspensionMaxDrop,Wheel.SuspensionMaxRaise);

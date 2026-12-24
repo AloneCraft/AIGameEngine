@@ -52,7 +52,11 @@ public sealed class GameChangeReview:IDisposable {
         this.Original.SaveChanges(this.Name,Changes);
     }
 
+    /// <summary>作業コピーを消す。止めた直後の AI のプロセスがまだ使っていることがあるので、1 秒ほどやり直す。</summary>
     public void Dispose(){
-        if(Directory.Exists(this.Options.Games)){Directory.Delete(this.Options.Games,true);}
+        for(var Retry=20;Directory.Exists(this.Options.Games);Retry--){
+            try{Directory.Delete(this.Options.Games,true);return;}
+            catch(Exception Error)when(Retry>0&&Error is (IOException or UnauthorizedAccessException)){Thread.Sleep(50);}
+        }
     }
 }

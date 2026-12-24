@@ -1,0 +1,252 @@
+{
+  "feature": "behaviour.graph-snapshot",
+  "purpose": "Behavior Graph で動く物を保存して読み直しても、今のノードの続きから動く。ノードを足したり名前を替えたりしたゲームでも、前の保存を読める",
+  "outOfScope": [
+    "区画の物（今までどおり、生きている物の今の値を残す）",
+    "部品を足したり、型の名前を替えたりした後の、前の保存（今の決まりのまま断る）",
+    "C# と図の相互変換、編集画面（studio.behaviour-graph）",
+    "保存の形と版"
+  ],
+  "invariants": [
+    "グラフを使わないゲームの生成物と、保存の形を変えない",
+    "保存しないゲームで、ノードが移るティックを変えない",
+    "進み具合の正本を ECS の部品に置く",
+    "進み具合の部品の公開する形は、ノードを変えても同じにする",
+    "毎ティックのメモリ確保をしない"
+  ],
+  "oracle": [
+    "保存せずに進めた世界。動いているノードの名前、行動を始めた数、動いた数、やめさせられた数、書いた値を、ティックごとに比べる",
+    "グラフを書き換える前のゲームを、別のプログラムとして動かした時の行動"
+  ],
+  "needsAuthor": [],
+  "documents": [
+    "Document/ゲーム中の機能/行動のグラフ/lv1.md",
+    "Document/スケーラビリティ/入出力/lv2.md"
+  ],
+  "sources": [
+    "src/Runtime/Behaviour/BehaviorGraph.cs",
+    "src/CodeAnalysis/Behaviour",
+    "src/CodeAnalysis/GameSystemIndexAssigner.cs",
+    "src/CodeAnalysis/GameSystemSnapshotEmitter.cs",
+    "src/Entities/SnapshotProfile.cs"
+  ],
+  "frozen": [
+    "tests/BehaviorGraphSnapshotProbe/Probe.cs",
+    "tests/BehaviorGraphSnapshotProbe/Graphs.cs",
+    "tests/BehaviorGraphSnapshotProbe/Actions.cs",
+    "tests/BehaviorGraphSnapshotProbe/Stands.cs",
+    "tests/BehaviorGraphSnapshotProbe/Edited.Before.cs",
+    "tests/BehaviorGraphSnapshotProbe/Edited.After.cs",
+    "tests/BehaviorGraphSnapshotProbe/BehaviorGraphSnapshotProbe.csproj",
+    "tests/生成器のテスト/BehaviorGraphFormerNameSpec.cs"
+  ],
+  "checks": [
+    {
+      "id": "build-probe",
+      "stage": 1,
+      "purpose": "検査用のゲームのビルドが通る",
+      "run": [
+        "dotnet",
+        "build",
+        "tests/BehaviorGraphSnapshotProbe/BehaviorGraphSnapshotProbe.csproj",
+        "-p:EnableWindowsTargeting=true",
+        "--nologo",
+        "-m:8"
+      ]
+    },
+    {
+      "id": "build-changed",
+      "stage": 1,
+      "purpose": "グラフを書き換えた後のゲームのビルドが通る",
+      "run": [
+        "dotnet",
+        "build",
+        "tests/BehaviorGraphSnapshotProbe/BehaviorGraphSnapshotProbe.csproj",
+        "-p:EnableWindowsTargeting=true",
+        "-p:GraphChanged=true",
+        "--nologo",
+        "-m:8"
+      ]
+    },
+    {
+      "id": "build-wide",
+      "stage": 1,
+      "purpose": "検査用のゲームの、192 ビットのビルドが通る",
+      "run": [
+        "dotnet",
+        "build",
+        "tests/BehaviorGraphSnapshotProbe/BehaviorGraphSnapshotProbe.csproj",
+        "-p:EnableWindowsTargeting=true",
+        "-p:CgeFixedBits=192",
+        "--nologo",
+        "-m:8"
+      ]
+    },
+    {
+      "id": "build-generator",
+      "stage": 1,
+      "purpose": "生成器の試験のビルドが通る",
+      "run": [
+        "dotnet",
+        "build",
+        "tests/生成器のテスト/生成器のテスト.csproj",
+        "--nologo",
+        "-m:8"
+      ]
+    },
+    {
+      "id": "resume",
+      "needs": [
+        "build-probe"
+      ],
+      "stage": 2,
+      "purpose": "どのティックの保存からも、保存しない世界と同じに続く",
+      "run": [
+        "dotnet",
+        "tests/BehaviorGraphSnapshotProbe/bin/Debug/net10.0-windows10.0.19041.0/win-x64/BehaviorGraphSnapshotProbe.dll",
+        "resume",
+        "{measure}"
+      ],
+      "timeoutSeconds": 180,
+      "startsFailing": true,
+      "expect": [
+        {
+          "measure": "passed",
+          "value": 4
+        },
+        {
+          "measure": "failed",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "id": "cell",
+      "needs": [
+        "build-probe"
+      ],
+      "stage": 2,
+      "purpose": "区画の物の扱いが変わらない",
+      "run": [
+        "dotnet",
+        "tests/BehaviorGraphSnapshotProbe/bin/Debug/net10.0-windows10.0.19041.0/win-x64/BehaviorGraphSnapshotProbe.dll",
+        "cell",
+        "{measure}"
+      ],
+      "timeoutSeconds": 180,
+      "startsFailing": false,
+      "expect": [
+        {
+          "measure": "passed",
+          "value": 1
+        },
+        {
+          "measure": "failed",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "id": "changed",
+      "needs": [
+        "build-probe",
+        "build-changed"
+      ],
+      "stage": 2,
+      "purpose": "グラフを書き換えた後のゲームで、前の保存の続きから動く。続けられなければ、1 回だけ知らせて始めから動く",
+      "run": [
+        "dotnet",
+        "tests/BehaviorGraphSnapshotProbe/bin/Debug/changed/net10.0-windows10.0.19041.0/win-x64/BehaviorGraphSnapshotProbe.dll",
+        "changed",
+        "{measure}"
+      ],
+      "timeoutSeconds": 180,
+      "startsFailing": true,
+      "expect": [
+        {
+          "measure": "passed",
+          "value": 10
+        },
+        {
+          "measure": "failed",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "id": "names",
+      "needs": [
+        "build-generator"
+      ],
+      "stage": 2,
+      "purpose": "前の名前から 1 つのノードに決まらない書き方を、場所と理由を付けて断る",
+      "run": [
+        "dotnet",
+        "test",
+        "tests/生成器のテスト/生成器のテスト.csproj",
+        "--no-build",
+        "--nologo",
+        "--filter",
+        "FullyQualifiedName~BehaviorGraphFormerNameSpec",
+        "--logger",
+        "trx;LogFileName={trx}"
+      ],
+      "timeoutSeconds": 300,
+      "minTests": 9,
+      "startsFailing": true
+    },
+    {
+      "id": "precision",
+      "needs": [
+        "build-probe",
+        "build-wide"
+      ],
+      "stage": 3,
+      "purpose": "192 ビットの世界の保存を読み直しても、続きから動く",
+      "run": [
+        "dotnet",
+        "tests/BehaviorGraphSnapshotProbe/bin/Debug/net10.0-windows10.0.19041.0/win-x64/BehaviorGraphSnapshotProbe.dll",
+        "precision",
+        "{measure}"
+      ],
+      "timeoutSeconds": 180,
+      "startsFailing": true,
+      "expect": [
+        {
+          "measure": "passed",
+          "value": 1
+        },
+        {
+          "measure": "failed",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "id": "resume-wide",
+      "needs": [
+        "build-wide"
+      ],
+      "stage": 3,
+      "purpose": "192 ビットでも、どのティックの保存からも同じに続く",
+      "run": [
+        "dotnet",
+        "tests/BehaviorGraphSnapshotProbe/bin/Debug/net10.0-windows10.0.19041.0/win-x64/fixed-192-96/BehaviorGraphSnapshotProbe.dll",
+        "resume",
+        "{measure}"
+      ],
+      "timeoutSeconds": 180,
+      "startsFailing": true,
+      "expect": [
+        {
+          "measure": "passed",
+          "value": 4
+        },
+        {
+          "measure": "failed",
+          "value": 0
+        }
+      ]
+    }
+  ]
+}

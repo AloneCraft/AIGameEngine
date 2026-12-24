@@ -22,6 +22,9 @@
   <!-- 残りは物理・アニメーション・キャラクター・光・Windows の画面と音。CgeRuntimeSimulationOnly が true のプロジェクトには入れない。 -->
   <ItemGroup Condition="'$(CgeRuntimeSimulationOnly)' != 'true'">
     <Compile Include="$(MSBuildThisFileDirectory)Physics\PhysicsComponents.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Physics\GravityQuery.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Physics\GravityField.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Physics\GravitySystems.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Physics\PhysicsContracts.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Physics\PhysicsAabb.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Physics\PhysicsShapeAssets.cs" />
@@ -60,6 +63,8 @@
     <Compile Include="$(MSBuildThisFileDirectory)Animation\RootMotion.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Animation\RigGoals.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Animation\RigSolver.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Behaviour\BehaviorGraph.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Behaviour\BehaviorGraphWatch.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Behaviour\StateTree.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Behaviour\StateTreeAsset.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Behaviour\Sequence.cs" />
@@ -75,6 +80,7 @@
     <Compile Include="$(MSBuildThisFileDirectory)Character\CharacterEvents.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Character\CharacterMotor.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Character\CharacterSystems.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Character\CharacterTilt.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Character\FootIkSystems.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Character\LocomotionObserver.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Character\PlayerCamera.cs" />
@@ -133,7 +139,10 @@
     <Compile Include="$(MSBuildThisFileDirectory)Windows\Scatter.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Windows\StreamedScene.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Windows\Sprites.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Ui\UiInput.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Ui\UiScreen.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Windows\UiLayout.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Windows\UiScreenView.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Windows\UiKit.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Windows\Pixel2D.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Windows\Synth.cs" />

@@ -38,6 +38,7 @@ public struct ParticleBurst() {
     public uint Seed=1u;
 }
 /// <summary><see cref="ParticleBurst"/>が一度発生済みかどうか。一度だけ発生する。</summary>
+[EcsSnapshotOutsideCells]
 public struct ParticleBurstRuntime:IRuntimeComponent<ParticleBurst> {
     public bool Emitted;
 }

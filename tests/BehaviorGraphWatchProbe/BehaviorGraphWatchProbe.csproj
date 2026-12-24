@@ -1,0 +1,26 @@
+<Project>
+  <!-- tests/ の下でも、ゲームとして ECS のコードを生成する。 -->
+  <PropertyGroup>
+    <CgeTestProject>false</CgeTestProject>
+  </PropertyGroup>
+  <Import Project="Sdk.props" Sdk="Microsoft.NET.Sdk" />
+  <!-- 動いているノードを、編集画面のためのファイルへ書くことを確かめる。窓も描画も使わない。合えば終了コード 0。 -->
+  <PropertyGroup>
+    <CgeIncludeDefaultStageShaders>false</CgeIncludeDefaultStageShaders>
+    <CgeIncludeDefaultFonts>false</CgeIncludeDefaultFonts>
+    <CgeGenerateMeshDistanceFields>false</CgeGenerateMeshDistanceFields>
+    <!-- モデルを使わないので変換の道具を動かさない。-p:EnableWindowsTargeting=true を渡すと、Linux でも組み立てて動かせる。 -->
+    <CgeCompileModels>false</CgeCompileModels>
+  </PropertyGroup>
+  <Import Project="..\..\build\CSharpGameEngine.Game.props" />
+  <PropertyGroup>
+    <RootNamespace>BehaviorGraphWatchProbe</RootNamespace>
+    <AssemblyName>BehaviorGraphWatchProbe</AssemblyName>
+    <StartupObject>BehaviorGraphWatchProbe.Probe</StartupObject>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- 編集画面が読むのと同じコードで読む。 -->
+    <Compile Include="..\..\Authoring\BehaviorGraphs\BehaviorGraphWatchFile.cs" Link="BehaviorGraphWatchFile.cs" />
+  </ItemGroup>
+  <Import Project="Sdk.targets" Sdk="Microsoft.NET.Sdk" />
+</Project>

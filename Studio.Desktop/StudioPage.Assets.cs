@@ -315,6 +315,7 @@ public sealed partial class StudioPage {
                 this.Status.Text+=$" · 確認が必要な参照が {Issues.Length} 件あります（アセット一覧）";
             }
             if(this.ViewportDocument is { } Doc){this.RefreshSceneViewport(Doc,Reload:true);}
+            this.RefreshGameView();
             this.Feedback("saved",this.StatusPanel);
         }finally{this.ImportGate.Release();}
     }

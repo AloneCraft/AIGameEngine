@@ -1,0 +1,23 @@
+<Project>
+  <!-- tests/ の下でも、ゲームとして ECS のコードを生成する。 -->
+  <PropertyGroup>
+    <CgeTestProject>false</CgeTestProject>
+  </PropertyGroup>
+  <Import Project="Sdk.props" Sdk="Microsoft.NET.Sdk" />
+  <!-- 壊れる物を含む世界を保存して読み直し、生成した実行順序のまま動かして、続きから同じように壊れることを確かめる。窓も描画も使わない。合えば終了コード 0。 -->
+  <PropertyGroup>
+    <CgePlugins>Destruction</CgePlugins>
+    <CgeIncludeDefaultStageShaders>false</CgeIncludeDefaultStageShaders>
+    <CgeIncludeDefaultFonts>false</CgeIncludeDefaultFonts>
+    <CgeGenerateMeshDistanceFields>false</CgeGenerateMeshDistanceFields>
+    <!-- モデルを使わないので変換の道具を動かさない。-p:EnableWindowsTargeting=true を渡すと、Linux でも組み立てて動かせる。 -->
+    <CgeCompileModels>false</CgeCompileModels>
+  </PropertyGroup>
+  <Import Project="..\..\build\CSharpGameEngine.Game.props" />
+  <PropertyGroup>
+    <RootNamespace>DestructionProbe</RootNamespace>
+    <AssemblyName>DestructionProbe</AssemblyName>
+    <StartupObject>DestructionProbe.Probe</StartupObject>
+  </PropertyGroup>
+  <Import Project="Sdk.targets" Sdk="Microsoft.NET.Sdk" />
+</Project>

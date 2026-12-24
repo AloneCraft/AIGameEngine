@@ -1,6 +1,7 @@
 using System.Numerics;
 using System.Text.Json;
 using CSharpGameEngine.Content.Models;
+using CSharpGameEngine.Cooking;
 using CSharpGameEngine.Numerics;
 namespace CSharpGameEngine.Navigation.Cook;
 /// <summary>ナビメッシュを作る領域(<c>NavMeshBounds</c>のノード)。同じ<see cref="Id"/>の領域は、1つのナビメッシュに合わせる。</summary>
@@ -40,23 +41,24 @@ internal sealed class SceneGeometry {
     /// <paramref name="InputScene"/>の領域を、<paramref name="ProjectDirectory"/>の<c>Scenes</c>にある起動シーン(<c>startupOrder</c>を持つもの)と<paramref name="InputScene"/>の
     /// 静的な衝突形状に対して作る。UE のレベルが、読み込まれている全レベルの形状でナビメッシュを作るのと同じ。起動時に読まれないシーン(実行中に出すもの)は含めない。
     /// </summary>
-    internal static bool TryLoad(string InputScene,string ProjectDirectory,out SceneGeometry Geometry,out string Error,string?ContentDirectory=null){
+    internal static bool TryLoad(string InputScene,string ProjectDirectory,out SceneGeometry Geometry,out string Error,string?ContentDirectory=null,CookScenes?Library=null){
         Geometry=new SceneGeometry(ProjectDirectory,ContentDirectory);
         Error=string.Empty;
         var Input=Path.GetFullPath(InputScene);
+        Library??=new CookScenes(ProjectDirectory);
         List<string>Scenes=[Input];
-        var ScenesDirectory=Path.Combine(ProjectDirectory,"Scenes");
-        if(Directory.Exists(ScenesDirectory)){
-            Scenes.AddRange(Directory.EnumerateFiles(ScenesDirectory,"*.json",SearchOption.AllDirectories).Select(Path.GetFullPath)
-                .Where(Path=>!string.Equals(Path,Input,StringComparison.OrdinalIgnoreCase)).OrderBy(static Path=>Path,StringComparer.Ordinal));
-        }
+        Scenes.AddRange(Library.Files.Where(Path=>!string.Equals(Path,Input,StringComparison.OrdinalIgnoreCase)));
         foreach(var Scene in Scenes){
+            var Own=string.Equals(Scene,Input,StringComparison.OrdinalIgnoreCase);
             JsonDocument Document;
+            List<string>Problems=[];
             try {
-                Document=JsonDocument.Parse(File.ReadAllText(Scene),new JsonDocumentOptions { AllowTrailingCommas=true,CommentHandling=JsonCommentHandling.Skip });
+                // 起動時に読まない場面は、展開もしない。
+                if(!Own&&!File.ReadAllText(Scene).Contains("\"startupOrder\"",StringComparison.Ordinal)){ continue; }
+                Document=Library.Read(Scene,Problems);
             }
             catch(Exception Exception)when(Exception is JsonException or IOException or UnauthorizedAccessException){
-                if(string.Equals(Scene,Input,StringComparison.OrdinalIgnoreCase)){
+                if(Own){
                     Error=$"{Path.GetFileName(Scene)}: error NAV001: The scene could not be read: {Exception.Message}";
                     return false;
                 }
@@ -65,7 +67,6 @@ internal sealed class SceneGeometry {
             }
             using(Document){
                 var Root=Document.RootElement;
-                var Own=string.Equals(Scene,Input,StringComparison.OrdinalIgnoreCase);
                 if(Root.ValueKind!=JsonValueKind.Object||!Root.TryGetProperty("root",out var RootNode)||RootNode.ValueKind!=JsonValueKind.Object){
                     if(Own){
                         Error=$"{Path.GetFileName(Scene)}: error NAV001: The file has no scene root.";
@@ -84,6 +85,7 @@ internal sealed class SceneGeometry {
                     Geometry.Messages.Add(Message.Replace(": error ",": warning ",StringComparison.Ordinal));
                     continue;
                 }
+                foreach(var Problem in Problems){ Geometry.Messages.Add($"{Path.GetFileName(Scene)}: warning NAV014: A placed scene adds no collision: {Problem}"); }
                 var KeepTriangles=Geometry.Triangles.Count;
                 if(!Geometry.TryReadNode(RootNode,LogicalAffineTransform.Identity,Path.GetFileName(Scene),Own,out Error)){
                     if(Own){ return false; }

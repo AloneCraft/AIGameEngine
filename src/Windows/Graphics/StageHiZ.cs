@@ -101,9 +101,11 @@ internal sealed unsafe class StageHiZ:IDisposable {
         }
         return Result;
     }
+    /// <summary>距離の画像を作り直した後に呼び出す。新しい画像が古いものと同じアドレスになることがあるので、次に使うときに必ずビューを書き直す。</summary>
+    internal void InvalidateSceneDescriptors()=>this.DescribedSceneDistance=null;
     private void EnsureSize(ID3D12Resource*SceneDistance,int ScreenWidth,int ScreenHeight){
         if(this.Pyramid!=null&&this.ScreenWidth==ScreenWidth&&this.ScreenHeight==ScreenHeight&&this.DescribedSceneDistance==SceneDistance){ return; }
-        // 作り直すのは画面の大きさが変わったときだけ（描画器が GPU の完了を待ってから距離の画像を作り直す）。
+        // 作り直すのは、画面の大きさか距離の画像が替わったときだけ（描画器が GPU の完了を待ってから距離の画像を作り直す）。
         this.ReleaseTargets();
         this.ScreenWidth=ScreenWidth;
         this.ScreenHeight=ScreenHeight;

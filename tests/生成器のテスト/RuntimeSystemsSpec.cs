@@ -50,6 +50,8 @@ public sealed class RuntimeSystemsSpec {
     }
 
     private static bool IsRuntime(string File,string[]Folders){
+        // BehaviorGraph.cs だけは、グラフの試験と分け合うために別の名前で入れてある。
+        if(File=="Behaviour/BehaviorGraph.cs"){ return true; }
         const string Root="Runtime/";
         if(!File.StartsWith(Root,StringComparison.Ordinal)){ return false; }
         var Relative=File[Root.Length..];

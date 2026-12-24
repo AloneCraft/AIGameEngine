@@ -1,0 +1,40 @@
+{
+  "utc": "2026-12-24T21:01:59Z",
+  "sourceFingerprint": "4f7c0a6a241992c1e291f07f67e2121578c7220bb15c5595b98fefc8d6024e6e",
+  "freezeFingerprint": "48c40f6da69536a9ce5d4e33b60fd6473a52983b43b7fc8e5fada02e43962a7f",
+  "checks": [
+    "build-tests",
+    "build-probe",
+    "build-world",
+    "field",
+    "motion",
+    "rules",
+    "world",
+    "workers"
+  ],
+  "mutants": [
+    "no-square",
+    "squared-distance",
+    "strong-inside",
+    "no-area",
+    "no-blend",
+    "low-priority-wins",
+    "insertion-order",
+    "silent-overflow",
+    "uniform-only-ignored",
+    "sources-only-ignored",
+    "response-ignored",
+    "transfer-ignores-response",
+    "thread-dependent",
+    "never-wakes",
+    "always-wakes",
+    "rest-not-recorded",
+    "checkpoint-forgets-rest",
+    "replay-forgets-rest",
+    "hash-without-sources",
+    "hash-without-response",
+    "frame-turn-ignored",
+    "first-made-settings",
+    "vehicle-fixed-load"
+  ]
+}
