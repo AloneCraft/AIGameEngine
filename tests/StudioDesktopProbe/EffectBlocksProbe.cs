@@ -155,9 +155,11 @@ internal sealed class EffectBlocksProbe(WorkspaceOptions Options,string Output,s
                 await Save();
                 Check(Saved().Split('\n').Contains("        Motion.Drag(ref Dot.Velocity,Vector3.Zero,1f,Frame.Step);\r"),"足した文が、同じ字下げと改行で入る");
                 await Picture("effect-blocks.png");
-                if(Measure is not null){ File.WriteAllText(Measure,$"{{\"measures\":{{\"checks\":{Checked}}}}}"); }
+                Report();
                 Console.WriteLine("効果のブロックとノードの画面: 合格");
             }catch(Exception Error){
+                // 画面が間違っていたときは、確かめられた数を残す。ほかの理由で止まったときは、測れなかったことにする。
+                if(Error is InvalidDataException){ Report(); }
                 Console.Error.WriteLine(Error);
                 Environment.ExitCode=1;
             }finally{
@@ -166,5 +168,8 @@ internal sealed class EffectBlocksProbe(WorkspaceOptions Options,string Output,s
             }
         };
         this.Window.Activate();
+        void Report(){
+            if(Measure is not null){ File.WriteAllText(Measure,$"{{\"measures\":{{\"checks\":{Checked}}}}}"); }
+        }
     }
 }

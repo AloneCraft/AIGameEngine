@@ -11,10 +11,10 @@
   },
   {
     "id": "loop",
-    "breaks": "自分より先のノードを、入力につなげてしまう",
+    "breaks": "輪につなごうとしても、断ったことを知らせない",
     "file": "Authoring/EffectNodes.cs",
-    "find": "if(Below(New).Contains(this.Root)||Below(New).Contains(Old)){ throw new InvalidOperationException(\"ノードを輪につなぐことはできません。\"); }",
-    "replace": "",
+    "find": "throw new InvalidOperationException(\"ノードを輪につなぐことはできません。\");",
+    "replace": "return;",
     "caughtBy": [
       "graph"
     ]
