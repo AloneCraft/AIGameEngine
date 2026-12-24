@@ -1,8 +1,8 @@
 {
-  "mode": "new",
+  "mode": "existing",
   "files": {
     "features/studio.cli/feature.json": "6141a317413f2d965396361af780a0bc21e445ee3240e94b61b9fc3740826fd1",
-    "tests/EngineProbe/StudioCliProbe.cs": "b44ba78d1b1505380ad35a3cc19147594466ee32e084e1f473a6c5669721a0a6"
+    "tests/EngineProbe/StudioCliProbe.cs": "39058346cce1d18e880ff273bf3e7196e9d3bc8eb57942e770ea100485c3d0bd"
   },
   "history": [
     {
@@ -28,6 +28,14 @@
       "reason": "機能票の実装ファイル名の誤りを直した（StudioControl.cs → StudioPage.Control.cs）。合格条件と試験は変えていない",
       "changedFiles": [
         "features/studio.cli/feature.json"
+      ]
+    },
+    {
+      "utc": "2026-12-24T13:19:55Z",
+      "mode": "existing",
+      "reason": "Linux でも測れるように、起動する Studio のファイル名を OS で分けた。合格条件は変えていない",
+      "changedFiles": [
+        "tests/EngineProbe/StudioCliProbe.cs"
       ]
     }
   ]
