@@ -41,11 +41,11 @@ internal static class EffectProbe{
         };
     });
 
-    /// <summary>同じ数の粒を出したときの、粒にかかる GPU の時間。粒のない場面の時間を引く。順番の影響が出ないように、交互に 2 回ずつ測る。</summary>
+    /// <summary>同じ数の粒を出したときの、粒にかかる GPU の時間。粒のない場面の時間を引く。順番の影響が出ないように、交互に 3 回ずつ測り、ほかの仕事に邪魔されなかった、いちばん短い時間を使う。</summary>
     internal static JsonObject Cost()=>InFolder(Folder=>{
         var Times=new Dictionary<string,List<double>>();
         var Adapter=string.Empty;
-        foreach(var Mode in new[]{"none","old glow smoke","glow smoke","glow smoke","old glow smoke","none"}){
+        foreach(var Mode in new[]{"none","old glow smoke","glow smoke","glow smoke","old glow smoke","none","none","glow smoke","old glow smoke"}){
             var Run=GameRun.Start(Folder,"EffectProbe",CostFrames,1,("EFFECT_PROBE",Mode),("EFFECT_PROBE_RATE","4"));
             Adapter=(string)Run.Report["graphicsAdapter"]!;
             if(!Times.TryGetValue(Mode,out var Kept)){Times[Mode]=Kept=[];}
