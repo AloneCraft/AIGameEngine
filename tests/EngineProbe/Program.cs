@@ -11,6 +11,7 @@ internal static class Program{
         ["camera.orthographic-web"]=CameraProbe.Web,
         ["effects.pictures"]=EffectProbe.Pictures,
         ["effects.cost"]=EffectProbe.Cost,
+        ["effects.values"]=EffectValuesProbe.Translations,
         ["lighting.phenomena"]=LightingProbe.Phenomena,
         ["lighting.jump"]=LightingProbe.Jump,
         ["lighting.pictures"]=LightingProbe.Pictures,

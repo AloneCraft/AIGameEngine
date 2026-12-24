@@ -100,6 +100,12 @@ internal static class Program{
                 .UseHeadless(Host=>Host.WithSize(1280,800)).Build().Run();
             return Environment.ExitCode;
         }
+        if(Args.Contains("--effect-blocks")){
+            EffectBlocksProbe.Prepare(Options.Open());
+            UnoPlatformHostBuilder.Create().App(()=>new EffectBlocksProbe(Options,Output))
+                .UseHeadless(Host=>Host.WithSize(1600,900)).Build().Run();
+            return Environment.ExitCode;
+        }
         if(Args.Contains("--component-forms")){
             ComponentFormsProbe.Prepare(Options.Open());
             UnoPlatformHostBuilder.Create().App(()=>new ComponentFormsProbe(Options,Output))

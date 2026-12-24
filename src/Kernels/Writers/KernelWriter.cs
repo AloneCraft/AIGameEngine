@@ -69,7 +69,7 @@ internal abstract partial class KernelWriter {
     private string Finish(IEnumerable<KernelType>StructTypes,int ParameterRows,ISet<string>Buffers,bool AddsCells){
         var Body=this.Text.ToString();
         // WebGPU は、宣言しても使わない置き場を自動の並びから外す。使う物だけを宣言すれば、宣言とつなぐ物がいつも一致する。
-        Buffers.IntersectWith([..Buffers.Where(Name=>Body.Contains(Name+"["))]);
+        Buffers.IntersectWith([..Buffers.Where(Name=>Body.Contains(Name+"[")||this.Helpers.Any(Helper=>Helper.Contains(Name+"[")))]);
         this.Text.Clear();
         this.Text.Append(this.Prologue);
         foreach(var Type in StructTypes){
@@ -265,7 +265,9 @@ internal abstract partial class KernelWriter {
             case BinaryExpression Binary:return this.Binary(Binary);
             case ConvertExpression Convert:return this.Convert(Convert);
             case ConstructExpression Construct:return this.NameOf(Construct.Type)+"("+string.Join(",",Construct.Parts.Select(this.Value))+")";
-            case IntrinsicExpression Intrinsic:return Intrinsic.Fragment.Write(this.Language,[..Intrinsic.Arguments.Select(this.Value)]);
+            case IntrinsicExpression Intrinsic:
+                Intrinsic.Fragment.Prepare?.Invoke(this);
+                return Intrinsic.Fragment.Write(this.Language,[..Intrinsic.Arguments.Select(this.Value)]);
             case CallExpression Call:return Call.Function.Name+"("+string.Join(",",Call.Arguments.Select(this.Value))+")";
             case WordExpression Word:return $"{Word.Buffer}[{this.Value(Word.At)}]";
             case CellExpression Cell:return $"ReadCell{Cell.Grid.Number}({this.Value(Cell.At)})";

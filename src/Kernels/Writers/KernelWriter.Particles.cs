@@ -6,6 +6,37 @@ internal abstract partial class KernelWriter {
         var Word=EffectPlanLayout.WordOf(Name);
         return $"Params[{Word/4}].{"xyzw"[Word%4]}";
     }
+    /// <summary>
+    /// 曲線の表から読む関数。表は、寿命を 64 に分けた 65 組の値が、下の端、上の端の順に続く。場所の 0 は「値がない」。
+    /// CPU の <c>CurveTable.Read</c> と同じ順で計算する。
+    /// </summary>
+    internal void RequireCurve(KernelType Type){
+        const int Steps=64;
+        var Size=Type.Words;
+        var Table=new KernelVariable("Table",KernelType.UInt);
+        var Life=new KernelVariable("Life",KernelType.Float);
+        var Spread=new KernelVariable("Spread",KernelType.Float);
+        string Real(string Digits)=>this.Number(KernelType.Float,Digits);
+        string Whole(int Value)=>this.Number(KernelType.UInt,Value.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        string Word(int Offset){
+            var Parts=Enumerable.Range(0,Size).Select(Item=>this.BitsToFloat($"Given[At+{Whole(Offset+Item)}]")).ToArray();
+            if(Size==1){ return Parts[0]; }
+            return $"{this.NameOf(Type)}({string.Join(",",Parts)})";
+        }
+        string Between(int Offset)=>$"{Word(Offset)}*({Real("1.0")}-Part)+{Word(Offset+Size)}*Part";
+        this.Require(string.Join("\n",
+            this.Signature("ReadCurve"+Size,string.Join(",",new[]{ Table,Life,Spread }.Select(this.Parameter)),Type)+"{",
+            $"    if(Table=={Whole(0)}){{ return {this.Zero(Type)}; }}",
+            "    "+this.Declaration("Place",KernelType.Float,Real("0.0")),
+            $"    if(Life>{Real("0.0")}){{ Place=min(Life,{Real("1.0")})*{Real(Steps+".0")}; }}",
+            "    "+this.Declaration("First",KernelType.UInt,$"min({this.NameOf(KernelType.UInt)}(Place),{Whole(Steps-1)})"),
+            "    "+this.Declaration("Part",KernelType.Float,$"Place-{this.NameOf(KernelType.Float)}(First)"),
+            "    "+this.Declaration("At",KernelType.UInt,$"{Plan("TablesAt")}+Table-{Whole(1)}+First*{Whole(Size)}"),
+            "    "+this.Declaration("Low",Type,Between(0)),
+            "    "+this.Declaration("High",Type,Between((Steps+1)*Size)),
+            $"    return Low*({Real("1.0")}-Spread)+High*Spread;",
+            "}",string.Empty));
+    }
     private string Uint(string Name,string Value)=>this.Declaration(Name,KernelType.UInt,Value);
     private static bool Uses(IEnumerable<KernelStage>Stages,StageRole Role)=>Stages.Any(Stage=>Stage.Roles.Any(Item=>Item.Role==Role));
 

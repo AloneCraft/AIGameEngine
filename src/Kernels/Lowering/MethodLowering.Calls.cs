@@ -211,6 +211,7 @@ internal sealed partial class MethodLowering {
     private KernelExpression Creation(IObjectCreationOperation Creation){
         var Type=this.Context.RequireType(Creation.Type,Creation.Syntax.GetLocation());
         if(Type==null){ return this.Broken(null); }
+        if(Type.HasCurve){ return this.Unsupported(Creation); }
         KernelExpression Value=new ZeroExpression(Type);
         if(Type.Kind==KernelKind.Vector){
             if(Creation.Arguments.Length>0){ Value=this.Vector(Creation,Type); }

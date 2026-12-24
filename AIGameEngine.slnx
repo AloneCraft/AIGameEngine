@@ -45,6 +45,7 @@
   <Project Path="tests/PixelLookProbe/PixelLookProbe.csproj"><Build Project="false" /></Project>
   <Project Path="tests/InstancingProbe/InstancingProbe.csproj"><Build Project="false" /></Project>
   <Project Path="tests/EffectProbe/EffectProbe.csproj"><Build Project="false" /></Project>
+  <Project Path="tests/EffectValuesProbe/EffectValuesProbe.csproj"><Build Project="false" /></Project>
   <Project Path="tests/MaterialProgramProbe/MaterialProgramProbe.csproj"><Build Project="false" /></Project>
   <Project Path="tests/ECSの測定/ECSの測定.csproj" />
   <Project Path="tests/EngineHarnessTests/EngineHarnessTests.csproj" />
@@ -57,6 +58,7 @@
   <Project Path="tests/画面UIのテスト/画面UIのテスト.csproj" />
   <Project Path="tests/計算の変換のテスト/計算の変換のテスト.csproj" />
   <Project Path="tests/粒のテスト/粒のテスト.csproj" />
+  <Project Path="tests/UnrealImportのテスト/UnrealImportのテスト.csproj" />
   <Project Path="tools/Bridge.Hosting/Bridge.Hosting.csproj" />
   <Project Path="tools/Cge/Cge.csproj" />
   <Project Path="tools/Cook.Cli/Cook.Cli.csproj" />

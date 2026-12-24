@@ -54,6 +54,10 @@ internal sealed class StageReader(KernelContext Context,INamedTypeSymbol Effect)
         }
         this.Element=this.Context.RequireType(this.ElementSymbol,this.ElementSymbol.Locations[0]);
         if(this.Element==null){ return; }
+        if(this.Element.HasCurve){
+            this.Fail(this.ElementSymbol.Locations[0],this.ElementSymbol.Name,"a particle cannot keep a curve (OverLife); put the curve in the effect and call At in a stage");
+            return;
+        }
         this.HasBirth=Methods.Any(IsBirth);
         foreach(var Method in Methods){ this.ReadStage(Method); }
         if(this.HasBirth){ this.CheckLimits(Methods); }
@@ -171,6 +175,7 @@ internal sealed class StageReader(KernelContext Context,INamedTypeSymbol Effect)
             this.Fail(Location,Method.Name,$"put '{Parameter.Name}' in a struct and take it with 'in'");
             return;
         }
+        if(Type.HasCurve&&!this.HasBirth){ this.Fail(Location,Method.Name,"curves (OverLife) can be used only in an effect with a stage that creates particles"); }
         if(!this.Inputs.Contains(Type)){ this.Inputs.Add(Type); }
         Roles.Add((StageRole.Input,Type));
     }

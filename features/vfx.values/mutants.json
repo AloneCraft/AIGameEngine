@@ -1,0 +1,82 @@
+[
+  {
+    "id": "no-spread",
+    "breaks": "粒ごとのばらつきの、上の端の曲線を読まない",
+    "file": "src/Kernels/Writers/KernelWriter.Particles.cs",
+    "find": "Between((Steps+1)*Size))",
+    "replace": "Between(0))",
+    "caughtBy": [
+      "curves"
+    ]
+  },
+  {
+    "id": "nearest",
+    "breaks": "表の間を結ばず、いちばん近い下の値を使う",
+    "file": "src/Kernels/Writers/KernelWriter.Particles.cs",
+    "find": "$\"Place-{this.NameOf(KernelType.Float)}(First)\"",
+    "replace": "Real(\"0.0\")",
+    "caughtBy": [
+      "curves"
+    ]
+  },
+  {
+    "id": "old-tables",
+    "breaks": "描くときに、刻みの表の場所のまま読む",
+    "file": "src/Engine/Rendering/Effects/EffectSchedule.cs",
+    "find": "        Plan.TablesAt=Plan.Rows*Plan.RowWords;\n",
+    "replace": "",
+    "caughtBy": [
+      "curves"
+    ]
+  },
+  {
+    "id": "straight-only",
+    "breaks": "UE の 3 次の曲線を、直線で読む",
+    "file": "tools/UnrealImport/NiagaraReader.cs",
+    "find": "if(Before.Mode!=\"RCIM_Cubic\")",
+    "replace": "if(true)",
+    "caughtBy": [
+      "import"
+    ]
+  },
+  {
+    "id": "radius",
+    "breaks": "UE の幅を、半分の大きさとして写す",
+    "file": "tools/UnrealImport/EffectScenes.cs",
+    "find": "Now.Sum()/Now.Length)*0.01",
+    "replace": "Now.Sum()/Now.Length)*0.005",
+    "caughtBy": [
+      "import"
+    ]
+  },
+  {
+    "id": "keep-blank-line",
+    "breaks": "ブロックを消すと、空の行が残る",
+    "file": "Authoring/EffectBlocks.cs",
+    "find": "(Start,End)=(Line,Next+1);",
+    "replace": "(Start,End)=(Line,Next);",
+    "caughtBy": [
+      "blocks"
+    ]
+  },
+  {
+    "id": "accept-anything",
+    "breaks": "式として読めない文字も書き込む",
+    "file": "Authoring/EffectBlocks.cs",
+    "find": "if(Expression.ContainsDiagnostics||",
+    "replace": "if(Text==null||",
+    "caughtBy": [
+      "blocks"
+    ]
+  },
+  {
+    "id": "always-build",
+    "breaks": "同じ計算でも、毎回翻訳する",
+    "file": "tools/Cge/ShaderGraph/EffectBuild.cs",
+    "find": "if(ShaderGraphCli.CanReuseArtifact(ArtifactPath,Target,Key,Key,Version)){ return false; }",
+    "replace": "",
+    "caughtBy": [
+      "translations"
+    ]
+  }
+]

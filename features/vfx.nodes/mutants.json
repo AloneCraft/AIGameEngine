@@ -1,0 +1,52 @@
+[
+  {
+    "id": "drop-brackets",
+    "breaks": "右側の同じ強さの式を、かっこなしで書く",
+    "file": "Authoring/EffectNodes.cs",
+    "find": "Write(Node.Inputs[1],Mine+1)",
+    "replace": "Write(Node.Inputs[1],Mine)",
+    "caughtBy": [
+      "graph"
+    ]
+  },
+  {
+    "id": "loop",
+    "breaks": "自分より先のノードを、入力につなげてしまう",
+    "file": "Authoring/EffectNodes.cs",
+    "find": "if(Below(New).Contains(this.Root)||Below(New).Contains(Old)){ throw new InvalidOperationException(\"ノードを輪につなぐことはできません。\"); }",
+    "replace": "",
+    "caughtBy": [
+      "graph"
+    ]
+  },
+  {
+    "id": "tidy-file",
+    "breaks": "保存のついでに、ファイル全体の空白を整える",
+    "file": "Authoring/EffectBlocks.cs",
+    "find": "return this.Source.Remove(Span.Start,Span.Length).Insert(Span.Start,Text);",
+    "replace": "return CSharpSyntaxTree.ParseText(this.Source.Remove(Span.Start,Span.Length).Insert(Span.Start,Text)).GetRoot().NormalizeWhitespace().ToFullString();",
+    "caughtBy": [
+      "screen"
+    ]
+  },
+  {
+    "id": "hide-error",
+    "breaks": "書き間違いの理由を見せない",
+    "file": "Studio.Desktop/StudioPage.Blocks.cs",
+    "find": "            this.SayBlocks(Error.Message);\n",
+    "replace": "",
+    "caughtBy": [
+      "screen"
+    ]
+  },
+  {
+    "id": "stale-graph",
+    "breaks": "ブロックを直しても、開いている図を作り直さない",
+    "file": "Studio.Desktop/StudioPage.Blocks.cs",
+    "find": "else if(this.ReopenTool?.Invoke()==false){",
+    "replace": "else if(this.ReopenTool==null){",
+    "caughtBy": [
+      "screen"
+    ]
+  }
+]

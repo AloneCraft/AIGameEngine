@@ -48,6 +48,8 @@ internal sealed class KernelContext(Compilation Compilation,CancellationToken To
             case "System.Numerics.Vector2":return KernelType.Vector2;
             case "System.Numerics.Vector3":return KernelType.Vector3;
             case "System.Numerics.Vector4":return KernelType.Vector4;
+            case "CSharpGameEngine.Effects.OverLife":return KernelType.Curve;
+            case "CSharpGameEngine.Effects.OverLife3":return KernelType.Curve3;
         }
         if(!this.Structs.TryGetValue(Named,out var Found)){
             Found=this.CreateStruct(Named);
@@ -90,6 +92,8 @@ internal sealed class KernelContext(Compilation Compilation,CancellationToken To
     }
 
     internal static bool IsEffectType(ITypeSymbol?Symbol,string Name)=>Symbol is INamedTypeSymbol Named&&Named.Name==Name&&Named.ContainingNamespace?.ToDisplayString()==EffectsNamespace;
+    /// <summary>寿命の間に変わる値か。</summary>
+    internal static bool IsCurve(ITypeSymbol?Symbol)=>IsEffectType(Symbol,"OverLife")||IsEffectType(Symbol,"OverLife3");
     internal static bool IsWords(ITypeSymbol?Symbol)=>IsEffectType(Symbol,"EffectWords");
     internal static bool IsEvent(ITypeSymbol Symbol)=>Symbol.AllInterfaces.Any(static Item=>Item.ToDisplayString()=="CSharpGameEngine.Entities.IEvent");
     /// <summary>世界の場所（<c>Logical.Vector3</c>）か。名前空間は、ゲームが選んだ精度ごとに違う。</summary>

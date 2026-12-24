@@ -15,6 +15,8 @@ internal sealed class IntrinsicFragment {
         this.Glsl=Glsl;
     }
     private IntrinsicFragment(string Same):this(Same,Same,Same){ }
+    /// <summary>呼ぶ関数を、書き出す計算に加える。エンジンが作る関数を呼ぶときだけ要る。</summary>
+    internal Action<KernelWriter>?Prepare { get; private set; }
 
     /// <summary>2 回以上書く引数は、先に変数へ入れておく。</summary>
     internal bool Repeats(int Argument){
@@ -85,6 +87,8 @@ internal sealed class IntrinsicFragment {
         Items["System.Numerics.Vector2.Reflect(System.Numerics.Vector2,System.Numerics.Vector2)"]=new("reflect({0},{1})");
         Items["System.Numerics.Vector3.Reflect(System.Numerics.Vector3,System.Numerics.Vector3)"]=new("reflect({0},{1})");
         Items["System.Numerics.Vector3.Cross(System.Numerics.Vector3,System.Numerics.Vector3)"]=new("cross({0},{1})");
+        Items["CSharpGameEngine.Effects.OverLife.At(float,float)"]=new("ReadCurve1({0},{1},{2})"){ Prepare=static Writer=>Writer.RequireCurve(KernelType.Float) };
+        Items["CSharpGameEngine.Effects.OverLife3.At(float,float)"]=new("ReadCurve3({0},{1},{2})"){ Prepare=static Writer=>Writer.RequireCurve(KernelType.Vector3) };
         return Items;
     }
 }

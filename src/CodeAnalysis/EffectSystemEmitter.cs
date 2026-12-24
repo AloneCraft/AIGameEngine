@@ -187,8 +187,10 @@ internal static class EffectSystemEmitter {
                 this.Line($"        Writer.Write(Frame.Local({Source}));");
             }else if(Type.TypeKind==TypeKind.Enum){
                 this.Line($"        Writer.Write(({((INamedTypeSymbol)Type).EnumUnderlyingType!.ToDisplayString()}){Source});");
-            }else if(HasBool(Type)&&Type.SpecialType!=SpecialType.System_Boolean){
-                // bool は GPU では 1 語なので、まとめて写せない。
+            }else if(KernelContext.IsCurve(Type)){
+                this.Line($"        Writer.Write({Source});");
+            }else if(IsMixed(Type)&&Type.SpecialType!=SpecialType.System_Boolean){
+                // bool と曲線は GPU では 1 語なので、まとめて写せない。
                 foreach(var Field in FieldsOf(Type)){
                     var Name=Field.Name;
                     if(Field.AssociatedSymbol is { } Owner){ Name=Owner.Name; }
@@ -201,7 +203,7 @@ internal static class EffectSystemEmitter {
             }
         }
         private static IEnumerable<IFieldSymbol>FieldsOf(ITypeSymbol Type)=>Type.GetMembers().OfType<IFieldSymbol>().Where(static Field=>!Field.IsStatic);
-        private static bool HasBool(ITypeSymbol Type)=>Type.SpecialType==SpecialType.System_Boolean||Type.SpecialType==SpecialType.None&&Type.TypeKind==TypeKind.Struct&&FieldsOf(Type).Any(static Field=>HasBool(Field.Type));
+        private static bool IsMixed(ITypeSymbol Type)=>Type.SpecialType==SpecialType.System_Boolean||KernelContext.IsCurve(Type)||Type.SpecialType==SpecialType.None&&Type.TypeKind==TypeKind.Struct&&FieldsOf(Type).Any(static Field=>IsMixed(Field.Type));
 
         private string Setting(string Name,string Type,string Missing){
             var Found=Effect.GetMembers(Name).OfType<IFieldSymbol>().Any(Field=>!Field.IsStatic&&Field.DeclaredAccessibility==Accessibility.Public&&Field.Type.ToDisplayString()==Type);

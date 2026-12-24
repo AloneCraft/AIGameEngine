@@ -30,7 +30,8 @@
     <Compile Include="..\..\src\Runtime\Effects\*.cs" Link="Effects\%(Filename)%(Extension)" />
     <Compile Include="..\計算の変換のテスト\道具\ShaderTools.cs" Link="道具\ShaderTools.cs" />
     <!-- 見本と部品は、ここでコンパイルして CPU で動かし、同じ文字列を翻訳して GPU で動かす。 -->
-    <EmbeddedResource Include="見本\*.cs;..\..\src\Runtime\Effects\Effect*.cs;..\..\src\Runtime\Effects\Motion.cs" LogicalName="%(Filename)%(Extension)" />
+    <Compile Include="..\..\tools\UnrealImport\Effects\UnrealGlow.cs" Link="見本\UnrealGlow.cs" />
+    <EmbeddedResource Include="見本\*.cs;..\..\tools\UnrealImport\Effects\UnrealGlow.cs;..\..\src\Runtime\Effects\Effect*.cs;..\..\src\Runtime\Effects\Motion.cs" LogicalName="%(Filename)%(Extension)" />
     <ProjectReference Include="..\..\src\Contracts\Contracts.csproj" />
     <ProjectReference Include="..\..\src\Engine\Engine.csproj" />
     <ProjectReference Include="..\..\src\Execution\Execution.csproj" />

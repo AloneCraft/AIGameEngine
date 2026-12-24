@@ -146,6 +146,8 @@
     <Compile Include="$(MSBuildThisFileDirectory)Windows\EffectShow.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Effects\EffectFrame.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Effects\EffectRandom.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Effects\EffectCurves.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Effects\EffectTables.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Effects\EffectSprite.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Effects\Motion.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Effects\EffectWriter.cs" />

@@ -1,0 +1,103 @@
+{
+  "feature": "vfx.nodes",
+  "purpose": "Studio で、効果のブロックの入力 1 つを、つながったノードの図として見せて直す。正本は C# の式で、図は開くたびに作る",
+  "outOfScope": [
+    "段や効果の全体を 1 枚の図にすること。段は列、文はブロックで見せる",
+    "ノードの場所を覚えること",
+    "線をマウスでつなぎ直すこと。つなぎ直しは、選んだノードへの操作で行う",
+    "ブラウザー版の Studio"
+  ],
+  "invariants": [
+    "触っていない行は 1 文字も変わらない。改行の種類も変わらない",
+    "図にできない式は、文字のまま見せ、書き換えない",
+    "式として読めない文字は書き込まない",
+    "書いた式を読み直すと、同じ図になる"
+  ],
+  "oracle": [
+    "保存したファイルの、行ごとの比べ",
+    "手で書いた式と図の組"
+  ],
+  "needsAuthor": [],
+  "documents": [
+    "Document/視覚効果/lv1.md",
+    "Document/視覚効果/計算の作り方/lv2.md",
+    "Document/エディタ/画面設計/lv2.md"
+  ],
+  "sources": [
+    "Authoring/EffectBlocks.cs",
+    "Authoring/EffectNodes.cs",
+    "Studio.Desktop/StudioPage.Blocks.cs",
+    "Studio.Desktop/StudioPage.EffectNodes.cs",
+    "Studio.Desktop/StudioPage.xaml"
+  ],
+  "frozen": [
+    "tests/AuthoringTests/EffectNodes.cs",
+    "tests/StudioDesktopProbe/EffectBlocksProbe.cs"
+  ],
+  "checks": [
+    {
+      "id": "build-authoring",
+      "stage": 1,
+      "purpose": "図を作る側と、その試験のビルドが通る",
+      "run": [
+        "dotnet",
+        "build",
+        "tests/AuthoringTests/AuthoringTests.csproj",
+        "--nologo",
+        "-m:4",
+        "-nodeReuse:false"
+      ],
+      "timeoutSeconds": 900
+    },
+    {
+      "id": "build-studio",
+      "stage": 1,
+      "purpose": "Studio と、画面の検査役のビルドが通る",
+      "run": [
+        "dotnet",
+        "build",
+        "tests/StudioDesktopProbe/StudioDesktopProbe.csproj",
+        "--nologo",
+        "-m:4",
+        "-nodeReuse:false",
+        "-p:StudioSkipMcp=true"
+      ],
+      "timeoutSeconds": 900
+    },
+    {
+      "id": "graph",
+      "stage": 2,
+      "purpose": "式と図が行き来でき、かっこの意味が変わらない",
+      "needs": [
+        "build-authoring"
+      ],
+      "run": [
+        "dotnet",
+        "test",
+        "tests/AuthoringTests/AuthoringTests.csproj",
+        "--no-build",
+        "--nologo",
+        "--filter",
+        "FullyQualifiedName~EffectNodesTest",
+        "--logger",
+        "trx;LogFileName={trx}"
+      ],
+      "timeoutSeconds": 300,
+      "minTests": 19
+    },
+    {
+      "id": "screen",
+      "stage": 3,
+      "purpose": "画面で直して保存した C# の、直した行だけが変わる。開き直した図が、保存したときの図と一致する",
+      "needs": [
+        "build-studio"
+      ],
+      "run": [
+        "dotnet",
+        "tests/StudioDesktopProbe/bin/Debug/net10.0-desktop/StudioDesktopProbe.dll",
+        "--effect-blocks"
+      ],
+      "timeoutSeconds": 300
+    }
+  ]
+}

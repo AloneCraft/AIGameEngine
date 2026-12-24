@@ -90,6 +90,7 @@ public sealed class EffectSchedule(EffectProgram Program) {
         Plan.Born=(uint)Tick.Born;
         Plan.Births=(uint)Tick.Births;
         Plan.BirthsAt=(uint)Tick.BirthsAt;
+        Plan.TablesAt=(uint)Tick.TablesAt;
         // 世界を作り直すと番号は 1 に戻るので、進んだ数は大きな数になる。
         if(!this.HasStarted||Passed is 0u or >LongestGap){ Plan.Fresh=1u; }
         this.HasStarted=true;
@@ -120,6 +121,7 @@ public sealed class EffectSchedule(EffectProgram Program) {
         var Shared=Program.Shared;
         var Plan=this.PlanOf(this.Bank^1u,this.Bank,RowCount);
         Plan.Alpha=Alpha;
+        Plan.TablesAt=Plan.Rows*Plan.RowWords;
         (Plan.CameraX,Plan.CameraY,Plan.CameraZ)=(Camera.X,Camera.Y,Camera.Z);
         Commands.UseGiven(Rows);
         Commands.Run(Shared.Measure,Plan,1u);

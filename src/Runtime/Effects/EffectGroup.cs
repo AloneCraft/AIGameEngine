@@ -57,6 +57,9 @@ public sealed class EffectGroup {
     private readonly System.Collections.IList?[]Events;
     private uint[]Rows=[];
     private uint[]Shown=[];
+    /// <summary>曲線の表。刻みの行で使う物と、描く行で使う物。</summary>
+    private readonly EffectTables Tables=new();
+    private readonly EffectTables ShownTables=new();
     private Vector3[]Centers=[];
     private int RowCount;
     private bool WasSubmitted;
@@ -127,7 +130,7 @@ public sealed class EffectGroup {
             Right=Placed.Pose.Right,Up=Placed.Pose.Up,Forward=Placed.Pose.Forward,Anchor=Used.Place
         };
     }
-    private EffectWriter Open(uint[]Target,EffectPlacement Placed,int Anchor,Vector3 Center,out EffectFrame Frame){
+    private EffectWriter Open(uint[]Target,EffectTables Tables,EffectPlacement Placed,int Anchor,Vector3 Center,out EffectFrame Frame){
         var Used=Placed.Anchors[Anchor];
         Frame=this.FrameOf(Placed,Anchor);
         var Row=Target.AsSpan(Used.Row*this.Program.RowWords,this.Program.RowWords);
@@ -135,10 +138,10 @@ public sealed class EffectGroup {
         Row[1]=Placed.Seed;
         var Header=new EffectWriter(Row[2..]);
         Header.Write(Center-Frame.Origin);
-        return new(Row[RowHeaderWords..]);
+        return new(Row[RowHeaderWords..],Tables);
     }
     /// <summary>この刻みの行を書く。<see cref="EffectPlacement.AnchorCount"/> の全部に書く。</summary>
-    public EffectWriter Row(EffectPlacement Placed,int Anchor,out EffectFrame Frame)=>this.Open(this.Rows,Placed,Anchor,Vector3.Zero,out Frame);
+    public EffectWriter Row(EffectPlacement Placed,int Anchor,out EffectFrame Frame)=>this.Open(this.Rows,this.Tables,Placed,Anchor,Vector3.Zero,out Frame);
 
     /// <summary>1 秒あたりの数で生む。端数は次の刻みへ回す。</summary>
     public void Emit(EffectPlacement Placed,int Kind,float PerSecond){
@@ -171,7 +174,7 @@ public sealed class EffectGroup {
         CollectionsMarshal.SetCount(this.EventWords,At+Words);
         Frame=this.FrameOf(Placed,0);
         this.Add(Placed,Kind,Count,At);
-        return new(CollectionsMarshal.AsSpan(this.EventWords)[At..]);
+        return new(CollectionsMarshal.AsSpan(this.EventWords)[At..],this.Tables);
     }
     private void Add(EffectPlacement Placed,int Kind,int Count,int EventAt){
         Count=Math.Clamp(Count,0,this.Program.Capacity);
@@ -188,9 +191,11 @@ public sealed class EffectGroup {
         var RowWords=this.RowCount*this.Program.RowWords;
         var BirthsAt=RowWords;
         var EventsAt=BirthsAt+Ordered.Length*BirthWords;
-        var Given=new uint[Math.Max(EventsAt+this.EventWords.Count,4)];
+        var TablesAt=EventsAt+this.EventWords.Count;
+        var Given=new uint[Math.Max(TablesAt+this.Tables.Count,4)];
         this.Rows.AsSpan(0,RowWords).CopyTo(Given);
         this.EventWords.CopyTo(Given,EventsAt);
+        this.Tables.CopyTo(Given,TablesAt);
         var Born=0;
         for(var Index=0;Index<Ordered.Length;Index++){
             var Item=Ordered[Index];
@@ -201,7 +206,7 @@ public sealed class EffectGroup {
             Record[3]=(uint)Item.Kind|(uint)(EventsAt+Item.EventAt)<<4;
             Born=Math.Min(Born+Item.Count,this.Program.Capacity);
         }
-        this.Ticks.Add(new(){ Number=this.Tick,Step=1f/this.TickRate,Rows=this.RowCount,BirthsAt=BirthsAt,Births=Ordered.Length,Born=Born,Given=Given });
+        this.Ticks.Add(new(){ Number=this.Tick,Step=1f/this.TickRate,Rows=this.RowCount,BirthsAt=BirthsAt,Births=Ordered.Length,Born=Born,TablesAt=TablesAt,Given=Given });
         if(this.Ticks.Count>MaximumTicks){
             this.Ticks.RemoveAt(0);
             this.SkippedTicks++;
@@ -209,6 +214,7 @@ public sealed class EffectGroup {
         this.Tick++;
         this.Births.Clear();
         this.EventWords.Clear();
+        this.Tables.Clear();
         foreach(var Kept in this.Events){ Kept?.Clear(); }
         this.Rows.AsSpan(0,RowWords).Clear();
         foreach(var Placed in this.Placements.Values){ Placed.IsSeen=false; }
@@ -241,7 +247,7 @@ public sealed class EffectGroup {
     public EffectWriter Show(EffectPlacement Placed,int Anchor,Vector3 Center,out EffectFrame Frame){
         if(!this.IsShowing){ this.BeginShow(); }
         this.Centers[Placed.Anchors[Anchor].Row]=Center;
-        return this.Open(this.Shown,Placed,Anchor,Center,out Frame);
+        return this.Open(this.Shown,this.ShownTables,Placed,Anchor,Center,out Frame);
     }
     /// <summary>描画の側へ渡す仕事。渡す物がなければ null。</summary>
     public EffectWork?Submit(float Alpha){
@@ -253,6 +259,13 @@ public sealed class EffectGroup {
         this.WasSubmitted=this.Placements.Count>0;
         if(!this.IsShowing){ this.BeginShow(); }
         this.IsShowing=false;
+        if(this.ShownTables.Count>0){
+            // 表は、いつも行のすぐ後ろに置く。
+            var TablesAt=this.RowCount*this.Program.RowWords;
+            Array.Resize(ref this.Shown,TablesAt+this.ShownTables.Count);
+            this.ShownTables.CopyTo(this.Shown,TablesAt);
+            this.ShownTables.Clear();
+        }
         EffectWork Work=new(){ Program=this.Program,Ticks=[..this.Ticks],Rows=this.Shown,RowCount=this.RowCount,Alpha=Alpha,Centers=this.Centers };
         this.Ticks.Clear();
         return Work;

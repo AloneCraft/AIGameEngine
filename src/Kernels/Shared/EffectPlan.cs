@@ -46,7 +46,8 @@ public struct EffectPlan {
     public uint KeysAt;
     public uint SortedAt;
     public uint Shift;
+    /// <summary><c>Given</c> の中の、曲線の表の先頭。</summary>
+    public uint TablesAt;
     public uint Reserved0;
     public uint Reserved1;
-    public uint Reserved2;
 }

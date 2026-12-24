@@ -19,6 +19,9 @@ internal sealed class KernelType {
     internal static readonly KernelType Int=new(KernelKind.Int,"int","int",[]);
     internal static readonly KernelType UInt=new(KernelKind.UInt,"uint","uint",[]);
     internal static readonly KernelType Float=new(KernelKind.Float,"float","float",[]);
+    /// <summary>寿命の間に変わる値。GPU では、曲線の表の場所を持つ 1 語になる。</summary>
+    internal static readonly KernelType Curve=new(KernelKind.UInt,"uint","CSharpGameEngine.Effects.OverLife",[]);
+    internal static readonly KernelType Curve3=new(KernelKind.UInt,"uint","CSharpGameEngine.Effects.OverLife3",[]);
     internal static readonly KernelType Vector2=Vector(2);
     internal static readonly KernelType Vector3=Vector(3);
     internal static readonly KernelType Vector4=Vector(4);
@@ -43,6 +46,7 @@ internal sealed class KernelType {
     internal ImmutableArray<KernelMember>Members { get; }
     /// <summary>32 ビットの語の数。</summary>
     internal int Words { get; }
+    internal bool HasCurve=>this==Curve||this==Curve3||this.Members.Any(static Member=>Member.Type.HasCurve);
     internal KernelMember?Find(string SourceName)=>this.Members.FirstOrDefault(Member=>Member.SourceName==SourceName);
 }
 
