@@ -114,7 +114,7 @@ internal sealed class EffectBlocksProbe(WorkspaceOptions Options,string Output,s
                 await Type("値 · Glow · Rate","45f");
                 await Save();
                 var Step=Saved();
-                Check(Changed(Start,Step) is [var Line]&&Step.Split('\n')[Line]=="    public float  Rate=45f;    // 空白が 2 つ\r","値を変えると、その行の値だけが変わる");
+                Check(Changed(Start,Step) is [var Line]&&Step.Split('\n').ElementAtOrDefault(Line)=="    public float  Rate=45f;    // 空白が 2 つ\r","値を変えると、その行の値だけが変わる");
 
                 Press(Named<Button>("ノード · Move/0:0"));
                 await Task.Delay(200);
@@ -130,7 +130,7 @@ internal sealed class EffectBlocksProbe(WorkspaceOptions Options,string Output,s
                 await Picture("effect-nodes.png");
                 await Save();
                 var Next=Saved();
-                Check(Changed(Step,Next) is [var Fall]&&Next.Split('\n')[Fall]=="        /* 下へ引く */ Motion.Fall(ref Dot.Velocity,9.8f*Glow.Rate,Frame.Step);\r","図で直した式だけが、C# の行に入る");
+                Check(Changed(Step,Next) is [var Fall]&&Next.Split('\n').ElementAtOrDefault(Fall)=="        /* 下へ引く */ Motion.Fall(ref Dot.Velocity,9.8f*Glow.Rate,Frame.Step);\r","図で直した式だけが、C# の行に入る");
 
                 // ファイルを離れて開き直す。
                 Find<ListView>("Files").SelectedItem="Program.cs";
