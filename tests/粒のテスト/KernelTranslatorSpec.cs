@@ -6,12 +6,12 @@ namespace CSharpGameEngine.Effects.Tests;
 
 /// <summary>粒が生まれる段の、書き間違いを見つける。</summary>
 public sealed class KernelTranslatorSpec {
-    private static ImmutableArrayView Translate(string Body,int Capacity=256){
+    internal static ImmutableArrayView Translate(string Body,int Capacity=256,params string[]Extra){
         var Head="using System;using System.Numerics;using CSharpGameEngine.Effects;using CSharpGameEngine.Entities;\npublic struct Hit:IEvent{ public Logical.Vector3 Place;public float Power;public string Note; }\n[Effect(Capacity="+Capacity+")]\npublic struct Fx{ public float Rate;public int Count;public string Name;public Logical.Vector3 Target;\n";
         var Options=new CSharpParseOptions(LanguageVersion.Preview);
-        string Part(string Name){ using var Reader=new StreamReader(typeof(KernelTranslatorSpec).Assembly.GetManifestResourceStream(Name)!);return Reader.ReadToEnd(); }
-        var Trees=new[]{ Head+Body+"\n}","global using Logical=Logical128;global using System;\n"+Part("EffectFrame.cs"),"using System;\n"+Part("EffectRandom.cs"),Part("EffectSprite.cs") }
-            .Select((Text,Index)=>CSharpSyntaxTree.ParseText(Text,Options,Index+".cs"));
+        static string Part(string Name){ using var Reader=new StreamReader(typeof(KernelTranslatorSpec).Assembly.GetManifestResourceStream(Name)!);return Reader.ReadToEnd(); }
+        string[]Texts=[Head+Body+"\n}","global using Logical=Logical128;global using System;\n"+Part("EffectFrame.cs"),"using System;\n"+Part("EffectRandom.cs"),Part("EffectSprite.cs"),..Extra.Select(static Name=>"using System;\n"+Part(Name))];
+        var Trees=Texts.Select((Text,Index)=>CSharpSyntaxTree.ParseText(Text,Options,Index+".cs"));
         var References=((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!).Split(Path.PathSeparator).Append(typeof(KernelTranslatorSpec).Assembly.Location).Distinct().Select(static File=>(MetadataReference)MetadataReference.CreateFromFile(File));
         var Compilation=CSharpCompilation.Create("Effects",Trees,References,new(OutputKind.DynamicallyLinkedLibrary));
         var Errors=Compilation.GetDiagnostics().Where(static Item=>Item.Severity==DiagnosticSeverity.Error).ToArray();
@@ -19,7 +19,7 @@ public sealed class KernelTranslatorSpec {
         var Result=KernelTranslator.Translate(Compilation,Compilation.Assembly.GetTypeByMetadataName("Fx")!);
         return new(Result.Program,[..Result.Diagnostics.Select(static Item=>Item.Id+":"+Item.Location.SourceTree!.GetText().Lines[Item.Location.GetLineSpan().StartLinePosition.Line].ToString().Trim())]);
     }
-    private sealed record ImmutableArrayView(KernelProgram?Program,string[]Problems);
+    internal sealed record ImmutableArrayView(KernelProgram?Program,string[]Problems);
 
     private const string Row="public struct Row{ public Vector3 Position;public float Age;public float Life; }\n";
     private const string Birth="[EffectBirth(PerSecond=nameof(Rate))]\npublic static void Born(ref Row Row,ref EffectRandom Random)=>Row.Life=Random.Unit();\n";

@@ -130,8 +130,8 @@ internal abstract class EffectGpu:IEffectCommands,IDisposable {
             Sources[(Key,KernelLanguage.Wgsl)]=Wgsl;
             Sources[(Key,KernelLanguage.Glsl)]=Glsl;
         }
-        foreach(var Name in new[]{ "Fountain","Puff" }){
-            var Result=KernelTranslator.Translate(Compilation,Compilation.Assembly.GetTypeByMetadataName("CSharpGameEngine.Effects.Tests."+Name)!);
+        foreach(var Type in typeof(EffectGpu).Assembly.GetTypes().Where(static Type=>Type.IsDefined(typeof(EffectAttribute),false))){
+            var Result=KernelTranslator.Translate(Compilation,Compilation.Assembly.GetTypeByMetadataName(Type.FullName!)!);
             Assert.True(Result.Program!=null,string.Join("\n",Result.Diagnostics));
             foreach(var Pass in Result.Program!.Passes){ Add(Result.Program.Write(Pass,KernelLanguage.Hlsl),Result.Program.Write(Pass,KernelLanguage.Wgsl),Result.Program.Write(Pass,KernelLanguage.Glsl)); }
         }

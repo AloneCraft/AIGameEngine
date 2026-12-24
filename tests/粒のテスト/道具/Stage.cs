@@ -6,7 +6,7 @@ using CSharpGameEngine.Runtime.Simulation;
 namespace CSharpGameEngine.Effects.Tests;
 
 /// <summary>生成した ECS とメインループで、効果を置いて動かす。時計だけを、試験が決めた間隔で進める。</summary>
-internal sealed class Stage {
+internal sealed partial class Stage {
     /// <summary>30、60、120 のどれでも割り切れる、1 秒の数。</summary>
     private const int Second=240;
     private readonly WorldOwner Owner=new();
