@@ -14,7 +14,11 @@
   <ItemGroup>
     <!-- ECS の型は生成器がこのプロジェクトの中で完成させるため、ソースを取り込む（ECSのテスト と同じ方法）。 -->
     <Compile Include="..\..\src\Entities\*.cs" Exclude="..\..\src\Entities\FixedTransform.cs;..\..\src\Entities\SpatialPartitioning.cs;..\..\src\Entities\SpatialWorld.cs;..\..\src\Entities\SpatialDebug.cs" Link="Entities\%(Filename)%(Extension)" />
-    <Compile Include="..\..\src\Runtime\Physics\DeterministicPhysicsWorld*.cs;..\..\src\Runtime\Physics\DeterministicAabbTree.cs;..\..\src\Runtime\Physics\PhysicsAabb.cs;..\..\src\Runtime\Physics\PhysicsCache.cs;..\..\src\Runtime\Physics\PhysicsComponents.cs;..\..\src\Runtime\Physics\PhysicsContracts.cs;..\..\src\Runtime\Physics\PhysicsDebug.cs;..\..\src\Runtime\Physics\PhysicsJoints.cs;..\..\src\Runtime\Physics\PhysicsNarrowPhase.cs;..\..\src\Runtime\Physics\PhysicsRayShapes.cs;..\..\src\Runtime\Physics\PhysicsShapeAssets.cs;..\..\src\Runtime\Physics\TriangleGeometry.cs" Link="Physics\%(Filename)%(Extension)" />
+    <Compile Include="..\..\src\Runtime\Physics\DeterministicPhysicsWorld*.cs;..\..\src\Runtime\Physics\DeterministicAabbTree.cs;..\..\src\Runtime\Physics\GravityQuery.cs;..\..\src\Runtime\Physics\GravityField.cs;..\..\src\Runtime\Physics\PhysicsAabb.cs;..\..\src\Runtime\Physics\PhysicsCache.cs;..\..\src\Runtime\Physics\PhysicsComponents.cs;..\..\src\Runtime\Physics\PhysicsContracts.cs;..\..\src\Runtime\Physics\PhysicsDebug.cs;..\..\src\Runtime\Physics\PhysicsJoints.cs;..\..\src\Runtime\Physics\PhysicsNarrowPhase.cs;..\..\src\Runtime\Physics\PhysicsRayShapes.cs;..\..\src\Runtime\Physics\PhysicsShapeAssets.cs;..\..\src\Runtime\Physics\TriangleGeometry.cs" Link="Physics\%(Filename)%(Extension)" />
+    <!-- 重力を使うキャラクター、乗り物、粒子の計算も、同じ場面で確かめる。 -->
+    <Compile Include="..\..\src\Runtime\Character\CharacterMotor.cs;..\..\src\Runtime\Character\CharacterTilt.cs;..\..\src\Runtime\Character\CharacterComponents.cs" Link="Character\%(Filename)%(Extension)" />
+    <Compile Include="..\..\src\Runtime\Windows\ParticleSimulation.cs" Link="Windows\%(Filename)%(Extension)" />
+    <Compile Include="..\..\plugins\Vehicles\Runtime\VehicleChaos.cs;..\..\plugins\Vehicles\Runtime\VehicleComponents.cs;..\..\plugins\Vehicles\Runtime\VehicleMotor.cs;..\..\plugins\Vehicles\Runtime\VehicleSetup.cs" Link="Vehicles\%(Filename)%(Extension)" />
     <Compile Include="..\StudioDesktopProbe\ChildProcessJob.cs" Link="ChildProcessJob.cs" />
     <ProjectReference Include="..\..\src\Contracts\Contracts.csproj" />
     <ProjectReference Include="..\..\src\Engine\Engine.csproj" />

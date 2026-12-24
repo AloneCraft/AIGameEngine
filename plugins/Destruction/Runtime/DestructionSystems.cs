@@ -36,7 +36,7 @@ internal struct DestructionImpacts:ISystem {
         var SegmentHalf=Motion.CapsuleHalfHeight-Radius;
         var Capsule=new Collider { Shape=ColliderShape.Capsule,Radius=Radius,HalfHeight=SegmentHalf<LogicalScalar.Zero?LogicalScalar.Zero:SegmentHalf };
         List<PhysicsShapeContact>Contacts=[];
-        Host.Physics.Active.MutableWorld.CollectContacts(Capsule,Transform.Position+Velocity*Step,LogicalQuaternion.Identity,Motion.CollidesWith,Contacts);
+        Host.Physics.Active.MutableWorld.CollectContacts(Capsule,Transform.Position+Velocity*Step,CharacterTilt.Of(Moving.Tilt),Motion.CollidesWith,Contacts);
         var Sequence=0u;
         foreach(var Contact in Contacts){
             if(!Destruction.Owns(Contact.Entity)){ continue; }

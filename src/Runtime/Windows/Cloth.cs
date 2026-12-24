@@ -3,6 +3,7 @@ using CSharpGameEngine.Contracts;
 using CSharpGameEngine.Entities;
 using CSharpGameEngine.Numerics;
 using CSharpGameEngine.Runtime.Animation;
+using CSharpGameEngine.Runtime.Physics;
 namespace CSharpGameEngine.Runtime.Windows;
 /// <summary>布の留め方。</summary>
 public enum ClothPin {
@@ -125,7 +126,7 @@ internal sealed class ClothSimulation {
                 }
                 var Old=this.Place[Index];
                 var Velocity=Old-this.Last[Index];
-                var Push=Up*(-9.8f*Settings.Gravity);
+                var Push=Up*(GravityQuery.Visual.Y*Settings.Gravity);
                 if(Blows){
                     // 面を正面から吹く風ほど、強く押す。場所ごとに少しずれた波が、布を伝わる。
                     var Normal=this.Sheet.Vertices[Index].Normal;

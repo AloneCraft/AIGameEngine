@@ -16,13 +16,17 @@ internal struct CharacterMotionUpdate:ISystem {
         }
         var World=Host.Physics.Active.MutableWorld;
         var Motor=Motors.GetValue(World,static Key=>new CharacterMotor(Key));
-        if(MovementState.Facing.LengthSquared.IsZero){
-            MovementState.Facing=CharacterMotor.FacingOf(Transform.Rotation);
-        }
         var Position=Transform.Position;
-        Input.Steer(Movement,Position);
+        try {
+            Motor.Begin(Movement,Position,ref Transform.Rotation,ref MovementState);
+        }
+        catch(OverflowException){
+            return;
+        }
+        Input.Steer(Movement,Position,MovementState.Tilt);
         var WasWalking=MovementState.Mode==CharacterMotionMode.Walking;
-        var WasVerticalSpeed=MovementState.Velocity.U;
+        var WasVerticalSpeed=MovementState.LocalVelocity.U;
+        var WasTilt=MovementState.Tilt;
         var JumpWanted=Input.JumpRequested;
         var DeltaSeconds=LogicalScalar.One/LogicalScalar.FromInt64(State.FixedTickRate);
         try {
@@ -34,7 +38,10 @@ internal struct CharacterMotionUpdate:ISystem {
         }
         Transform.Position=Position;
         if(Movement.FaceMovement){
-            Transform.Rotation=CharacterMotor.FacingRotation(MovementState.Facing);
+            Transform.Rotation=CharacterMotor.BodyRotation(MovementState);
+        }
+        else if(MovementState.Tilt!=WasTilt){
+            Transform.Rotation=CharacterTilt.ToWorld(MovementState.Tilt,CharacterTilt.ToLocal(WasTilt,Transform.Rotation));
         }
         // ADR-0077：このティックに起きたことを、サウンドやアニメーションの処理へ通知する。
         if(WasWalking&&JumpWanted&&MovementState.Mode==CharacterMotionMode.Falling){
@@ -49,8 +56,9 @@ internal struct CharacterMotionUpdate:ISystem {
             MovementState.StrideDistance=LogicalScalar.Zero;
         }
         if(MovementState.Mode==CharacterMotionMode.Walking&&Movement.StepLength>LogicalScalar.Zero){
-            var Sideways=MovementState.Velocity.R;
-            var Forward=MovementState.Velocity.F;
+            var Along=MovementState.LocalVelocity;
+            var Sideways=Along.R;
+            var Forward=Along.F;
             if(LogicalScalar.TrySquareRoot(Sideways*Sideways+Forward*Forward,out var Speed)){
                 MovementState.StrideDistance+=Speed*DeltaSeconds;
                 while(MovementState.StrideDistance>=Movement.StepLength){
@@ -62,6 +70,12 @@ internal struct CharacterMotionUpdate:ISystem {
             MovementState.StrideDistance=LogicalScalar.Zero;
         }
     }
+}
+/// <summary>キャラクターの今の「上」を、そのキャラクターの視点へ伝える。視点を読む入力とカメラは、ワールドの+Uではなく、この「上」を使う。</summary>
+[SystemPhase(SystemPhase.PhysicsSimulation)]
+[RunsAfter(typeof(CharacterMotionUpdate))]
+internal struct ViewTiltUpdate:ISystem {
+    public void Update(ref ViewAngles View,in CharacterMotionState MovementState)=>View.Tilt=CharacterTilt.Of(MovementState.Tilt);
 }
 /// <summary>
 /// 固定ティック後、レンダラーがカメラ姿勢を取得する前（CameraOriginSync、order 1）にスプリングアームカメラを配置する。

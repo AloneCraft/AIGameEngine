@@ -1,0 +1,466 @@
+{
+  "feature": "physics.gravity-character",
+  "purpose": "キャラクターとカメラの「上」を、その場所の重力の反対に合わせる。丸い小さな惑星のどこに立っても、足を地面に付けて歩き、跳べる。重力の向きが急に変わったら、体もカメラも少しずつ傾ける",
+  "outOfScope": [
+    "浮力、布、髪、粒子（段階 4）",
+    "引く相手を選ぶ設定（段階 5）",
+    "惑星の上での経路探索（ナビメッシュ）と、混雑を避ける動き",
+    "落ちた高さで消す KillZ を、惑星向けに作り直すこと",
+    "速さの合否"
+  ],
+  "invariants": [
+    "重力の源が無い場面の動きを、着地の判定のほかは最後の桁まで変えない",
+    "場面を重力ごと回しても、登れる坂と段が変わらない",
+    "スレッドの数、原点からの遠さ、保存と再開で結果を変えない",
+    "世界の座標と速度は固定小数点で計算する"
+  ],
+  "oracle": [
+    "キャラクターを変える前の版に、着地の判定の直しだけを入れた版で記録した、平らな場面の全部のティック",
+    "球の半径とカプセルの高さから決まる、体の中心の距離",
+    "距離の 2 乗に反比例する重力で、跳んで戻るまでの時間の式（エネルギーの保存から積分した式）",
+    "回す前の同じ場面",
+    "角度 ÷ 1 秒に回る角度"
+  ],
+  "needsAuthor": [
+    {
+      "question": "重力の向きが急に変わったとき、体とカメラをどう傾けるか",
+      "answer": "体もカメラも少しずつ傾ける（2026-12-24）"
+    }
+  ],
+  "documents": [
+    "Document/物理演算/重力の源/lv2.md"
+  ],
+  "sources": [
+    "src/Runtime/Character",
+    "src/Runtime/Physics",
+    "src/Numerics"
+  ],
+  "frozen": [
+    "tests/CharacterGravityProbe/Session.cs",
+    "tests/CharacterGravityProbe/Probe.cs",
+    "tests/CharacterGravityProbe/Flat.cs",
+    "tests/CharacterGravityProbe/Planet.cs",
+    "tests/CharacterGravityProbe/Course.cs",
+    "tests/CharacterGravityProbe/Landing.cs",
+    "tests/CharacterGravityProbe/Change.cs",
+    "features/physics.gravity-character/平らな場面の記録.json"
+  ],
+  "checks": [
+    {
+      "id": "build-probe",
+      "stage": 1,
+      "purpose": "ゲームの形の検査役（生成した実行順序）のビルドが通る",
+      "run": [
+        "dotnet",
+        "build",
+        "tests/CharacterGravityProbe/CharacterGravityProbe.csproj",
+        "--nologo",
+        "-m:8",
+        "-p:EnableWindowsTargeting=true",
+        "-p:CgeCopyAssets=false",
+        "-p:CgeCompileModels=false"
+      ],
+      "timeoutSeconds": 600
+    },
+    {
+      "id": "flat",
+      "needs": [
+        "build-probe"
+      ],
+      "stage": 3,
+      "purpose": "源の無い場面の動き、カメラ、アニメーションへ渡す値、足の下の高さが、変える前の版に着地の直しだけを入れた版と、全部のティックで同じ",
+      "run": [
+        "dotnet",
+        "tests/CharacterGravityProbe/bin/Debug/net10.0-windows10.0.19041.0/win-x64/CharacterGravityProbe.dll",
+        "flat",
+        "{measure}"
+      ],
+      "timeoutSeconds": 120,
+      "expect": [
+        {
+          "measure": "flatTicks",
+          "value": 1800
+        },
+        {
+          "measure": "flatDifferences",
+          "value": []
+        },
+        {
+          "measure": "flatCoverage",
+          "value": [
+            "Falling",
+            "Walking",
+            "カメラが物に当たって近づく",
+            "カメラが離れる",
+            "三角形の高い所に立つ",
+            "着地する",
+            "箱の高い所に立つ",
+            "足音",
+            "跳ぶ"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "planet",
+      "needs": [
+        "build-probe"
+      ],
+      "stage": 3,
+      "purpose": "半径 20 m の球を、離れずに 1 周する。横と裏側で跳んでも元の面に戻り、指した地点まで歩いて止まる",
+      "startsFailing": true,
+      "run": [
+        "dotnet",
+        "tests/CharacterGravityProbe/bin/Debug/net10.0-windows10.0.19041.0/win-x64/CharacterGravityProbe.dll",
+        "planet",
+        "{measure}"
+      ],
+      "timeoutSeconds": 120,
+      "expect": [
+        {
+          "measure": "lapTurns",
+          "op": "ge",
+          "value": 1
+        },
+        {
+          "measure": "lapFallingTicks",
+          "value": 0
+        },
+        {
+          "measure": "lapGapMetres",
+          "op": "le",
+          "value": 0.02
+        },
+        {
+          "measure": "lapSunkMetres",
+          "op": "le",
+          "value": 0.002
+        },
+        {
+          "measure": "lapOffPlaneMetres",
+          "op": "le",
+          "value": 0.01
+        },
+        {
+          "measure": "lapLeaningDegrees",
+          "op": "le",
+          "value": 0.5
+        },
+        {
+          "measure": "lapCameraLeaning",
+          "op": "le",
+          "value": 0.01
+        },
+        {
+          "measure": "lapCameraStepDegrees",
+          "op": "le",
+          "value": 0.5
+        },
+        {
+          "measure": "lapFootErrorMetres",
+          "op": "le",
+          "value": 0.02
+        },
+        {
+          "measure": "lapSpeedError",
+          "op": "le",
+          "value": 0.01
+        },
+        {
+          "measure": "lapSteps",
+          "op": "ge",
+          "value": 100
+        },
+        {
+          "measure": "lapAnimationError",
+          "op": "le",
+          "value": 0.01
+        },
+        {
+          "measure": "jumpTickError",
+          "op": "le",
+          "value": 1
+        },
+        {
+          "measure": "jumpHeightErrorMetres",
+          "op": "le",
+          "value": 0.02
+        },
+        {
+          "measure": "jumpDriftMetres",
+          "op": "le",
+          "value": 0.001
+        },
+        {
+          "measure": "jumpImpactError",
+          "op": "le",
+          "value": 0.03
+        },
+        {
+          "measure": "travelTicks",
+          "op": "le",
+          "value": 700
+        },
+        {
+          "measure": "travelOffPathMetres",
+          "op": "le",
+          "value": 0.01
+        },
+        {
+          "measure": "travelMissMetres",
+          "op": "le",
+          "value": 0.2
+        },
+        {
+          "measure": "travelStopped",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": "course",
+      "needs": [
+        "build-probe"
+      ],
+      "stage": 3,
+      "purpose": "場面を重力ごと 90 度、180 度、斜めに回しても、登れる坂と段、歩く道すじが変わらない",
+      "startsFailing": true,
+      "run": [
+        "dotnet",
+        "tests/CharacterGravityProbe/bin/Debug/net10.0-windows10.0.19041.0/win-x64/CharacterGravityProbe.dll",
+        "course",
+        "{measure}"
+      ],
+      "timeoutSeconds": 120,
+      "expect": [
+        {
+          "measure": "flatChoices",
+          "value": [
+            true,
+            false,
+            true,
+            false,
+            true,
+            true,
+            true,
+            true
+          ]
+        },
+        {
+          "measure": "turnedWrongChoices",
+          "value": []
+        },
+        {
+          "measure": "turnedMetres",
+          "op": "le",
+          "value": 0.001
+        },
+        {
+          "measure": "turnedModeDifferences",
+          "value": 0
+        },
+        {
+          "measure": "turnedComparedTicks",
+          "value": 11520
+        }
+      ]
+    },
+    {
+      "id": "landing",
+      "needs": [
+        "build-probe"
+      ],
+      "stage": 3,
+      "purpose": "平らな床、坂、三角形、箱のどれでも、着地したらすぐ歩く状態に戻る。跳んで段に乗れ、床から離れる途中では着地にならない",
+      "startsFailing": true,
+      "run": [
+        "dotnet",
+        "tests/CharacterGravityProbe/bin/Debug/net10.0-windows10.0.19041.0/win-x64/CharacterGravityProbe.dll",
+        "landing",
+        "{measure}"
+      ],
+      "timeoutSeconds": 120,
+      "expect": [
+        {
+          "measure": "levelHoveringTicks",
+          "value": 0
+        },
+        {
+          "measure": "slopeHoveringTicks",
+          "op": "le",
+          "value": 1
+        },
+        {
+          "measure": "fewestLandings",
+          "op": "ge",
+          "value": 3
+        },
+        {
+          "measure": "lostJumps",
+          "value": 0
+        },
+        {
+          "measure": "reachedLedges",
+          "value": 480
+        },
+        {
+          "measure": "risesFromInside",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": "change",
+      "needs": [
+        "build-probe"
+      ],
+      "stage": 3,
+      "purpose": "重力の向きが変わると、決めた速さで体とカメラが傾く。無重力では上を保ち、物ごとの値で源を無視できる",
+      "startsFailing": true,
+      "run": [
+        "dotnet",
+        "tests/CharacterGravityProbe/bin/Debug/net10.0-windows10.0.19041.0/win-x64/CharacterGravityProbe.dll",
+        "change",
+        "{measure}"
+      ],
+      "timeoutSeconds": 120,
+      "expect": [
+        {
+          "measure": "turnTicks",
+          "value": 15
+        },
+        {
+          "measure": "turnBodyStepDegrees",
+          "op": "le",
+          "value": 6.001
+        },
+        {
+          "measure": "turnCameraStepDegrees",
+          "op": "le",
+          "value": 6.001
+        },
+        {
+          "measure": "turnLands",
+          "value": true
+        },
+        {
+          "measure": "slowTicks",
+          "value": 60
+        },
+        {
+          "measure": "instantTicks",
+          "value": 1
+        },
+        {
+          "measure": "oppositeTicks",
+          "value": 30
+        },
+        {
+          "measure": "oppositeBodyStepDegrees",
+          "op": "le",
+          "value": 6.001
+        },
+        {
+          "measure": "oppositeLands",
+          "value": true
+        },
+        {
+          "measure": "oppositeFacingDegrees",
+          "op": "le",
+          "value": 1e-06
+        },
+        {
+          "measure": "weightlessLeaningDegrees",
+          "op": "le",
+          "value": 1e-06
+        },
+        {
+          "measure": "weightlessSpeedChange",
+          "op": "le",
+          "value": 1e-09
+        },
+        {
+          "measure": "weightlessSpeed",
+          "op": "ge",
+          "value": 5
+        },
+        {
+          "measure": "uniformDifferentTicks",
+          "value": 0
+        },
+        {
+          "measure": "localSameTicks",
+          "value": 0
+        },
+        {
+          "measure": "responseChangeError",
+          "op": "le",
+          "value": 1e-09
+        },
+        {
+          "measure": "responseChangeRises",
+          "value": true
+        },
+        {
+          "measure": "walkingTurnGround",
+          "value": true
+        },
+        {
+          "measure": "walkingTurnSpeedError",
+          "op": "le",
+          "value": 0.01
+        },
+        {
+          "measure": "airTurnSpeedError",
+          "op": "le",
+          "value": 1e-09
+        }
+      ]
+    },
+    {
+      "id": "same",
+      "needs": [
+        "build-probe"
+      ],
+      "stage": 3,
+      "purpose": "傾いている途中の保存と再開、遠い場所、スレッドの数で、結果が変わらない",
+      "run": [
+        "dotnet",
+        "tests/CharacterGravityProbe/bin/Debug/net10.0-windows10.0.19041.0/win-x64/CharacterGravityProbe.dll",
+        "same",
+        "{measure}"
+      ],
+      "timeoutSeconds": 120,
+      "expect": [
+        {
+          "measure": "snapshotRestored",
+          "value": true
+        },
+        {
+          "measure": "snapshotTicks",
+          "value": 130
+        },
+        {
+          "measure": "snapshotDifferentTicks",
+          "value": 0
+        },
+        {
+          "measure": "farTicks",
+          "value": 480
+        },
+        {
+          "measure": "farDifferentTicks",
+          "value": 0
+        },
+        {
+          "measure": "workerTicks",
+          "value": 240
+        },
+        {
+          "measure": "workerDifferentTicks",
+          "value": 0
+        }
+      ]
+    }
+  ]
+}

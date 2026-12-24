@@ -158,7 +158,6 @@ internal struct WaterBuoyancy:ISystem {
         Domain.World.Overlap(new PhysicsAabb(Center-new Logical.Vector3(Water.Width*Half,Water.Depth,Water.Length*Half),Center+new Logical.Vector3(Water.Width*Half,LogicalScalar.Zero,Water.Length*Half)),PhysicsLayerMask.All,Hits);
         Hits.Sort(static(Left,Right)=>Left.StableId.CompareTo(Right.StableId));
         var Step=LogicalScalar.One/LogicalScalar.FromInt64(State.FixedTickRate);
-        var Gravity=LogicalScalar.FromSingle(9.80665f);
         foreach(var Hit in Hits){
             if(!Domain.World.TryGetBodyState(Hit.Entity,out var Body)||Body.MotionType!=PhysicsMotionType.Dynamic
                 ||!State.World.TryGetComponent(Hit.Entity,out RigidBody Rigid)||!State.World.TryGetComponent(Hit.Entity,out Collider Collider)){ continue; }
@@ -168,7 +167,7 @@ internal struct WaterBuoyancy:ISystem {
             if(Under<=LogicalScalar.Zero){ continue; }
             if(Under>LogicalScalar.One){ Under=LogicalScalar.One; }
             // 押しのけた水の重さだけ、上へ押す。
-            var Lift=Volume*Under*Water.Density*LogicalScalar.FromInt64(1000)*Gravity*Step;
+            var Lift=Volume*Under*Water.Density*LogicalScalar.FromInt64(1000)*-GravityQuery.At(Body.Position).U*Step;
             var Slow=Water.Drag*Under*Step;
             if(Slow>Half){ Slow=Half; }
             var Impulse=Body.Velocity.Linear*(Rigid.Mass*-Slow)+new Logical.Vector3(LogicalScalar.Zero,Lift,LogicalScalar.Zero);
