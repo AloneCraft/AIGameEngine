@@ -40,7 +40,8 @@ public sealed partial class StudioPage {
         this.ApplyReviewButton.IsEnabled=true;
         this.ReviewLayer.Visibility=Visibility.Visible;
         try{
-            this.RejectReviewButton.Focus(FocusState.Programmatic);
+            // 閉じる前の確認が上に出ているときは、入力先を奪わない。
+            if(this.WaitingAsk is null){this.RejectReviewButton.Focus(FocusState.Programmatic);}
             return await Decision.Task.WaitAsync(this.Lifetime.Token)
                 ?Changes.Where((_,Index)=>Rows[Index].IsChecked==true).ToArray()
                 :[];

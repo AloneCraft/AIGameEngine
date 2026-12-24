@@ -403,7 +403,7 @@ internal sealed partial class StudioGpuProbe {
                 }
                 var Clock=Stopwatch.StartNew();
                 new ButtonAutomationPeer(this.Find<Button>("RunGameButton")).Invoke();
-                Require(this.Page.IsEnabled,"「実行」の間、画面を操作できません。");
+                Require(this.Find<ContentControl>("WorkArea").IsEnabled,"「実行」の間、画面を操作できません。");
                 await this.Until(()=>File.Exists(Picture)&&new FileInfo(Picture).Length>0,60,"実行しても、絵が出ません。 "+this.Find<TextBlock>("Status").Text);
                 Console.WriteLine($"「実行」から 2 コマ目の絵を保存するまで {Clock.Elapsed.TotalSeconds:0.0} 秒（先に用意{(Prepared?"した":"していない")}）");
                 await Task.Delay(1500);
