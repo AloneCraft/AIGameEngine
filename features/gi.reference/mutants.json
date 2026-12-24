@@ -1,0 +1,82 @@
+[
+  {
+    "id": "lose-light",
+    "breaks": "跳ね返るたびに、光を 2 % 失う",
+    "file": "tests/GiReference/PathTracer.cs",
+    "find": "Carried*=Step.Diffuse+Step.Specular;",
+    "replace": "Carried*=(Step.Diffuse+Step.Specular)*0.98;",
+    "caughtBy": ["analytic"]
+  },
+  {
+    "id": "count-panel-twice",
+    "breaks": "面の光を、二つの調べ方で 2 回足す",
+    "file": "tests/GiReference/PathTracer.cs",
+    "find": "return A/(A+B);",
+    "replace": "return Math.Min(1,A+B+1);",
+    "caughtBy": ["analytic"]
+  },
+  {
+    "id": "same-noise-in-batches",
+    "breaks": "どの組でも同じ乱数を使い、残った雑音を 0 と報告する",
+    "file": "tests/GiReference/Sampler.cs",
+    "find": "this.Key=Mix(Mix(Mix(Seed)+(uint)Pixel)+(uint)Batch);",
+    "replace": "this.Key=Mix(Mix(Mix(Seed)+(uint)Pixel)+(uint)(Batch*0));",
+    "caughtBy": ["tools"]
+  },
+  {
+    "id": "natural-log",
+    "breaks": "明るさの差を、2 倍で 1 段ではなく自然対数で数える",
+    "file": "tests/GiReference/ImageComparison.cs",
+    "find": "Math.Log2(",
+    "replace": "Math.Log(",
+    "caughtBy": ["tools"]
+  },
+  {
+    "id": "flip-power",
+    "breaks": "見た目の差で、色の差に掛ける累乗を間違える",
+    "file": "tests/GiReference/Flip.cs",
+    "find": "ColorPower=0.7,",
+    "replace": "ColorPower=0.75,",
+    "caughtBy": ["tools"]
+  },
+  {
+    "id": "skip-unknown-parts",
+    "breaks": "対応していない部品がある場面を、止めずに描く",
+    "file": "tests/GiReference/SceneReader.cs",
+    "find": "if(!Ignored.Contains(Kind)){Unknown.Add(Kind);}",
+    "replace": "",
+    "caughtBy": ["tools"]
+  },
+  {
+    "id": "float-before-subtract",
+    "breaks": "カメラとの差を求める前に、位置を double へ丸める",
+    "file": "tests/GiReference/SceneReader.cs",
+    "find": "new((double)(At.R-Origin.R),",
+    "replace": "new((double)At.R-(double)Origin.R,",
+    "caughtBy": ["scenes"]
+  },
+  {
+    "id": "person-does-not-bounce",
+    "breaks": "骨つきの人物を、場面に入れない",
+    "file": "tests/GiReference/SceneReader.cs",
+    "find": "case \"SkeletalMesh\":Shapes.AddRange(GlbReader.Read(Path.Combine(ContentRoot(FullPath),Word(Part,\"AssetPath\",\"\")),At,Item.Axes));break;",
+    "replace": "case \"SkeletalMesh\":break;",
+    "caughtBy": ["scenes"]
+  },
+  {
+    "id": "noise-by-thread",
+    "breaks": "乱数を、計算したスレッドの番号で変える",
+    "file": "tests/GiReference/Sampler.cs",
+    "find": "this.Index=BinaryReverse((uint)Index);",
+    "replace": "this.Index=BinaryReverse((uint)Index);this.Dimension=(uint)Environment.CurrentManagedThreadId;",
+    "caughtBy": ["repeat"]
+  },
+  {
+    "id": "judge-background",
+    "breaks": "光と関係のない背景の色まで、光の差として採点する",
+    "file": "tests/GiReference/Scorecard.cs",
+    "find": ".Map(DisplayCurve.Undo),Shade,Covered);",
+    "replace": ".Map(DisplayCurve.Undo),Shade);",
+    "caughtBy": ["scorecard"]
+  }
+]

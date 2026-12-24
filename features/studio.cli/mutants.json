@@ -28,5 +28,55 @@
     "caughtBy": [
       "behavior"
     ]
+  },
+  {
+    "id": "close-button-ignores-map",
+    "breaks": "× で閉じるとき、保存していない地図を尋ねずに捨てる",
+    "file": "Studio.Desktop/App.xaml.cs",
+    "find": "Args.Cancel=!Studio.ConfirmClose();",
+    "replace": "Args.Cancel=!Studio.TrySaveOnClose();",
+    "caughtBy": [
+      "behavior"
+    ]
+  },
+  {
+    "id": "exit-ignores-map",
+    "breaks": "「終了」で閉じるとき、保存していない地図を尋ねずに捨てる",
+    "file": "Studio.Desktop/StudioPage.TitleBar.cs",
+    "find": "if(this.ConfirmClose()){this.CloseHost();}",
+    "replace": "if(this.TrySaveOnClose()){this.CloseHost();}",
+    "caughtBy": [
+      "behavior"
+    ]
+  },
+  {
+    "id": "save-choice-skips-save",
+    "breaks": "「保存して閉じる」を選んでも、地図を保存しない",
+    "file": "Studio.Desktop/StudioPage.MapPane.cs",
+    "find": "if(!Map.Save()){",
+    "replace": "if(Map.OpenPath is null){",
+    "caughtBy": [
+      "behavior"
+    ]
+  },
+  {
+    "id": "discard-choice-saves",
+    "breaks": "「破棄して閉じる」を選んでも、地図を保存してしまう",
+    "file": "Studio.Desktop/StudioPage.MapPane.cs",
+    "find": "if(Ask.Go()){this.MapEditor?.Close();}",
+    "replace": "this.MapEditor?.Save();\n        if(Ask.Go()){this.MapEditor?.Close();}",
+    "caughtBy": [
+      "behavior"
+    ]
+  },
+  {
+    "id": "stop-discard-asks",
+    "breaks": "stop --discard でも尋ねて、閉じない",
+    "file": "Studio.Desktop/StudioPage.Control.cs",
+    "find": "this.DispatcherQueue.TryEnqueue(()=>this.CloseNow());",
+    "replace": "this.DispatcherQueue.TryEnqueue(()=>{if(this.ConfirmClose()){this.CloseHost();}});",
+    "caughtBy": [
+      "behavior"
+    ]
   }
 ]

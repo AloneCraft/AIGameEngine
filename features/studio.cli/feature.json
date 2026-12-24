@@ -10,7 +10,8 @@
     "--control を付けずに起動した Studio は、受け口を開かない",
     "受け口に接続できるのは、この PC の同じ利用者だけ",
     "マウスとキーボードの入力を奪わない",
-    "編集の結果は、画面から操作した場合と同じになる"
+    "編集の結果は、画面から操作した場合と同じになる",
+    "保存していない地図を、尋ねずに捨てない。捨てると指定した stop --discard だけは尋ねない"
   ],
   "oracle": [
     "地図ファイルを読み直して、塗り、元に戻す、出来事の配置が指定どおりかを比べる"
@@ -23,6 +24,7 @@
     "tools/StudioCli",
     "Studio.Desktop/StudioPage.Control.cs",
     "Studio.Desktop/StudioPage.MapPane.cs",
+    "Studio.Desktop/StudioPage.TitleBar.cs",
     "Studio.Desktop/App.xaml.cs",
     "Studio.Desktop/Platforms/Desktop/Program.cs"
   ],
@@ -76,7 +78,7 @@
     {
       "id": "behavior",
       "stage": 2,
-      "purpose": "CLI だけで地図を編集して保存でき、受け口は指定したときだけ開く",
+      "purpose": "CLI だけで地図を編集して保存でき、受け口は指定したときだけ開く。保存していない地図は、閉じる前に尋ねる",
       "needs": [
         "build-studio",
         "build-cli",
@@ -124,6 +126,22 @@
         },
         {
           "measure": "closedByDefault",
+          "value": 1
+        },
+        {
+          "measure": "closeButtonAsks",
+          "value": 1
+        },
+        {
+          "measure": "closeSaves",
+          "value": 1
+        },
+        {
+          "measure": "closeDiscards",
+          "value": 1
+        },
+        {
+          "measure": "stopDiscards",
           "value": 1
         }
       ],
