@@ -238,8 +238,8 @@
     "id": "vehicle-fixed-load",
     "breaks": "乗り物の静止の荷重が、場所の重力に合わない",
     "file": "plugins/Vehicles/Runtime/VehicleMotor.cs",
-    "find": "var Gravity=this.World.GravityStrength(Body);",
-    "replace": "var Gravity=GravityQuery.RestingStrength;",
+    "find": "var Strength=this.World.GravityStrength(Body);",
+    "replace": "var Strength=GravityQuery.RestingStrength;",
     "caughtBy": [
       "world"
     ]

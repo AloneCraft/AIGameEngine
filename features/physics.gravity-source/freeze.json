@@ -1,10 +1,10 @@
 {
-  "mode": "new",
+  "mode": "existing",
   "files": {
     "features/physics.gravity-source/feature.json": "4bda68456e0da913b3adeb4e84db71aa6268adef1ea2b36e6a056d660ff5a4c6",
     "tests/ECSのテスト/GravityFieldSpec.cs": "b3c84d1a98272b034809ad7ef004e5dab6730149cbcb6b3920d954470042d1a5",
     "tests/EngineProbe/GravitySourceProbe.cs": "c5d2a5f4802026a2793bcee5a0e026ecbac0c6d4af12a1cbc7aacc41e4b98815",
-    "tests/GravityWorldProbe/Probe.cs": "185f9baeb423a1aeb2b2072ea32151daad4386f8fde688073eea153f9fa11ac4"
+    "tests/GravityWorldProbe/Probe.cs": "758c23d0c388aa13a0aab968880293b4260fdcfc6e1a0550137ffa77e86768c3"
   },
   "history": [
     {
@@ -15,6 +15,14 @@
         "features/physics.gravity-source/feature.json",
         "tests/ECSのテスト/GravityFieldSpec.cs",
         "tests/EngineProbe/GravitySourceProbe.cs",
+        "tests/GravityWorldProbe/Probe.cs"
+      ]
+    },
+    {
+      "utc": "2026-12-24T15:15:21Z",
+      "mode": "existing",
+      "reason": "world の検査で、源を動かした後の期待値が誤っていた。物は前のティックで少し動いているのに、源が真横にあるものとして横の速さが変わらないことを求めていた。源を物の今の場所の真ん前へ置き、3 つの軸すべてを数式の値と比べる形へ直した",
+      "changedFiles": [
         "tests/GravityWorldProbe/Probe.cs"
       ]
     }
