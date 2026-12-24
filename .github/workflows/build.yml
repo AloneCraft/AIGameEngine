@@ -118,7 +118,10 @@ jobs:
             output: .artifacts/game/wwwroot
           - name: 横スクロール見本-Android
             workload: android
-            command: dotnet build Games/横スクロール見本/横スクロール見本.csproj -c Debug -p:Platform=Android
+            # Android の道具（Java）は、英語の Windows では日本語のフォルダーに書き出せない。英字の別名のフォルダーから組み立てる。
+            command: |
+              New-Item -ItemType Junction -Path Games/android-build -Target Games/横スクロール見本
+              dotnet build Games/android-build/横スクロール見本.csproj -c Debug -p:Platform=Android
             output: Games/横スクロール見本/bin/Android/Debug/**/*-Signed.apk
     steps:
       - uses: actions/checkout@v7
