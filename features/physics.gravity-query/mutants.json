@@ -108,8 +108,8 @@
     "id": "character-other-value",
     "breaks": "キャラクターだけ、単精度を経た前の値を使う",
     "file": "src/Runtime/Character/CharacterMotor.cs",
-    "find": "this.Pull.U*Settings",
-    "replace": "LogicalScalar.FromSingle(-9.80665f)*Settings",
+    "find": "this.Pull.U*FallScale",
+    "replace": "LogicalScalar.FromSingle(-9.80665f)*FallScale",
     "caughtBy": [
       "hashes"
     ]

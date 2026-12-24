@@ -187,9 +187,10 @@ public sealed class CharacterMotor {
                 AirControl*=Settings.AirControlBoostMultiplier;
             }
             Horizontal=CalculateVelocity(Horizontal,Direction,Settings.Acceleration*InputAmount*AirControl,LogicalScalar.Zero,LogicalScalar.Zero,Settings.AirBraking,Settings.WalkSpeed,DeltaSeconds);
-            Vertical+=this.Pull.U*Settings.GravityScale*DeltaSeconds;
+            var FallScale=Settings.GravityScale;
+            Vertical+=this.Pull.U*FallScale*DeltaSeconds;
             // 「上」が新しい重力の向きへ回っている間だけ、横へも引かれる。
-            Horizontal+=new Logical.Vector3(this.Pull.R,LogicalScalar.Zero,this.Pull.F)*Settings.GravityScale*DeltaSeconds;
+            Horizontal+=new Logical.Vector3(this.Pull.R,LogicalScalar.Zero,this.Pull.F)*FallScale*DeltaSeconds;
         }
         State.Velocity=new Logical.Vector3(Horizontal.R,Vertical,Horizontal.F);
     }

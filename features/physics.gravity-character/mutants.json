@@ -107,8 +107,8 @@
     "id": "no-side-pull",
     "breaks": "「上」が回っている間の、横への引きを落とす",
     "file": "src/Runtime/Character/CharacterMotor.cs",
-    "find": "new Logical.Vector3(this.Pull.R,LogicalScalar.Zero,this.Pull.F)*Settings",
-    "replace": "Logical.Vector3.Zero*Settings",
+    "find": "new Logical.Vector3(this.Pull.R,LogicalScalar.Zero,this.Pull.F)*FallScale",
+    "replace": "Logical.Vector3.Zero*FallScale",
     "caughtBy": [
       "change"
     ]

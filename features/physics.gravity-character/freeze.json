@@ -1,14 +1,14 @@
 {
-  "mode": "new",
+  "mode": "existing",
   "files": {
-    "features/physics.gravity-character/feature.json": "4c966438d5778f93ff3a376981da3bcc485cfabd9b954315ca08ffc41b6e0691",
-    "features/physics.gravity-character/平らな場面の記録.json": "e0c7fdd6d03aa72b213a5571375aba85da3e1fa5d9fefa325dce53546a6f2ec9",
-    "tests/CharacterGravityProbe/Change.cs": "f037b07ad9ca1143b80d9bcf41695428ff1135a2b3ba92099e6f512c9d604bb8",
-    "tests/CharacterGravityProbe/Course.cs": "50c53290fa42ba871d450f0c55572c9e1310cbbd0d9bd16ba041e394a1598465",
-    "tests/CharacterGravityProbe/Flat.cs": "ca69c9e883c67bd514582952b90da43217f4139c4cf10ca9c40e51862ac1fd0f",
-    "tests/CharacterGravityProbe/Planet.cs": "c321a61f6463bacc6f6707257471217dc6295de659df59dd034ff5429fa1aadd",
+    "features/physics.gravity-character/feature.json": "06e16eff001b1cfb593811c871ec10b7b68473968719e92620e559bca56a78e4",
+    "features/physics.gravity-character/平らな場面の記録.json": "7580bbf1ee5c0182cf3aab9edc28937dd7b9740f330cba4193e99ad6c4940b53",
+    "tests/CharacterGravityProbe/Change.cs": "a9d1a003d9fb16a48dbfadfc6c58dbb695a0c7fd78d19329e7de8507e467d0f0",
+    "tests/CharacterGravityProbe/Course.cs": "26bc0477af9bd257830325722ff968650a7fd2973505d634ba65433838469f73",
+    "tests/CharacterGravityProbe/Flat.cs": "1a1d3bc5fd3817590e4b4338005b9d45bff4d4fdddc7a7b57d509987f41e3b44",
+    "tests/CharacterGravityProbe/Planet.cs": "bfe1a7a5cb12c70a529c5e05ab6ee9acccf1a73fb846473e4103e75ca50f874e",
     "tests/CharacterGravityProbe/Probe.cs": "aeee227ddd900c9c2a02bdbbe0b0ad7c6b1cd290b3ef0e510e4ad26e1285ec36",
-    "tests/CharacterGravityProbe/Session.cs": "fe52803c820808f7d9ba82f7cf360247580f24236cc669de8ea3cbb456bd4d04"
+    "tests/CharacterGravityProbe/Session.cs": "4ed978df9c50c1bd1221aa4e17130fc693d68702a30421daa2aa96e998a760d2"
   },
   "history": [
     {
@@ -23,6 +23,20 @@
         "tests/CharacterGravityProbe/Flat.cs",
         "tests/CharacterGravityProbe/Planet.cs",
         "tests/CharacterGravityProbe/Probe.cs",
+        "tests/CharacterGravityProbe/Session.cs"
+      ]
+    },
+    {
+      "utc": "2026-12-24T17:21:47Z",
+      "mode": "existing",
+      "reason": "実装後に見つけた検査の誤りを直した。(1)検査役のカメラに記憶の部品が無く、カメラが動いていなかった。平らな場面は、変える前の版で記録し直した。(2)場所を文字にするとき型の名前だけになり、比べていなかった。(3)跳躍の式に、速度を先に進める計算の半ティック分を入れた。(4)源を無視する物の比較から、空中の減速を外した。(5)回した場面の比較を、平らな側の着地が遅れる所(前からの不具合)の手前までにした。代わりに跳ぶ時刻を3通りに増やし、比べた数の下限と、三角形の床の検査を加えた。(6)壊した実装で見つかった穴を塞ぐため、「上」が回るときの歩く速さと空中の速さの測定を加えた",
+      "changedFiles": [
+        "features/physics.gravity-character/feature.json",
+        "features/physics.gravity-character/平らな場面の記録.json",
+        "tests/CharacterGravityProbe/Change.cs",
+        "tests/CharacterGravityProbe/Course.cs",
+        "tests/CharacterGravityProbe/Flat.cs",
+        "tests/CharacterGravityProbe/Planet.cs",
         "tests/CharacterGravityProbe/Session.cs"
       ]
     }
