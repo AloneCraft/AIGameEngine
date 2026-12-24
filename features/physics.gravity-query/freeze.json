@@ -1,8 +1,8 @@
 {
   "mode": "existing",
   "files": {
-    "features/physics.gravity-query/feature.json": "281c6beee768e993c49ca8db6cb3291941abfb91d0ef900290fcd7be327dc311",
-    "features/physics.gravity-query/基準のハッシュ.json": "d9d0ea2db053e2e7a3f6d96f7edefc0490063a0fc387aa4bbcdfa79121e46134",
+    "features/physics.gravity-query/feature.json": "05eda1fc061517c9271561ec29ea05c7a45f8d1f7e51ca77d89327df30e140ed",
+    "features/physics.gravity-query/基準のハッシュ.json": "3501ad7eb9bb7a8e73d18e06eaeb79a253e50d177344c544012f9769a19a76d7",
     "tests/ECSのテスト/GravityQuerySpec.cs": "3480916d0126e02abaa951ce9c91939d27210bb5b8cf3e45af3a88d82bb9821d",
     "tests/EngineProbe/GravityProbe.cs": "9f6dee977b6737b93661c651036d99f85285a73706c3736c7e5e1f247edb5f27"
   },
@@ -36,6 +36,15 @@
         "features/physics.gravity-query/変える前のハッシュ.json",
         "tests/ECSのテスト/GravityQuerySpec.cs",
         "tests/EngineProbe/GravityProbe.cs"
+      ]
+    },
+    {
+      "utc": "2026-12-24T19:19:48Z",
+      "mode": "existing",
+      "reason": "作者の決定(2026-12-24「着地の不具合を直す」)で、着地の判定を直した。キャラクターのいる横スクロール見本だけ動きが変わるので、変える前の版に着地の直しだけを入れた版で記録を取り直した。ほかの6場面の記録は変わっていない",
+      "changedFiles": [
+        "features/physics.gravity-query/feature.json",
+        "features/physics.gravity-query/基準のハッシュ.json"
       ]
     }
   ]
