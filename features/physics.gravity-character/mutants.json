@@ -84,16 +84,6 @@
     ]
   },
   {
-    "id": "remainder-is-farther",
-    "breaks": "端数の差だけで段へ進み、低い壁へめり込む",
-    "file": "src/Runtime/Character/CharacterMotor.cs",
-    "find": "if(!this.Upright){Allowed=DistanceEpsilon;}",
-    "replace": "",
-    "caughtBy": [
-      "course"
-    ]
-  },
-  {
     "id": "walking-speed-stays",
     "breaks": "歩く速さの向きを、「上」と一緒に回さない",
     "file": "src/Runtime/Character/CharacterMotor.cs",

@@ -30,8 +30,6 @@ public sealed class CharacterMotor {
     private CharacterMotion Settings;
     private Collider Capsule;
     private LogicalScalar WalkableCos;
-    /// <summary>傾いた座標で水平の距離の2乗を比べるとき、これより小さい差(m²)は、座標を移すときの端数とみなす。</summary>
-    private static readonly LogicalScalar DistanceEpsilon=LogicalScalar.FromRatio(1,1_000_000_000);
     /// <summary>この弱さの重力(m/s²)では、向きがあてにならないので「上」を変えない。</summary>
     private static readonly LogicalScalar WeakestPull=LogicalScalar.FromRatio(1,1000);
     /// <summary>計算に使う座標の原点と、その座標からワールドへの回転。</summary>
@@ -256,13 +254,13 @@ public sealed class CharacterMotor {
         }
         var Stepped=Raised+new Logical.Vector3(Displacement.R,LogicalScalar.Zero,Displacement.F);
         var SteppedState=State with { Velocity=StartVelocity };
-        if(this.Resolve(ref Stepped,ref SteppedState)&&!this.IsFarther(Stepped,Position,Start)){
+        if(this.Resolve(ref Stepped,ref SteppedState)&&!IsFarther(Stepped,Position,Start)){
             return;
         }
         var Feet=Start.U-this.Settings.CapsuleHalfHeight;
         if(!this.TryFindFloor(Stepped,Displacement,this.Settings.StepHeight+FloorProbeDistance,out var FloorHeight,out var FloorPoint)
             ||FloorPoint-Feet>this.Settings.StepHeight+Skin
-            ||!this.IsFarther(Stepped,Position,Start)){
+            ||!IsFarther(Stepped,Position,Start)){
             return;
         }
         Position=new Logical.Vector3(Stepped.R,FloorHeight,Stepped.F);
@@ -546,12 +544,9 @@ public sealed class CharacterMotor {
         var Rotated=Facing*StepCos+Perpendicular*StepSin;
         return Rotated.TryNormalize(out var Result)?Result:Target;
     }
-    /// <summary><paramref name="Start"/> から水平に、<paramref name="Other"/> より遠いか。低い壁を押し続けると距離はちょうど等しくなるので、傾いた座標では端数の差を数えない。</summary>
-    private bool IsFarther(Logical.Vector3 Value,Logical.Vector3 Other,Logical.Vector3 Start){
-        var Allowed=LogicalScalar.Zero;
-        if(!this.Upright){Allowed=DistanceEpsilon;}
-        return HorizontalDistanceSquared(Value,Start)>HorizontalDistanceSquared(Other,Start)+Allowed;
-    }
+    /// <summary><paramref name="Start"/> から水平に、<paramref name="Other"/> より遠いか。</summary>
+    private static bool IsFarther(Logical.Vector3 Value,Logical.Vector3 Other,Logical.Vector3 Start)=>
+        HorizontalDistanceSquared(Value,Start)>HorizontalDistanceSquared(Other,Start);
     private static LogicalScalar HorizontalDistanceSquared(Logical.Vector3 Left,Logical.Vector3 Right){
         var R=Left.R-Right.R;
         var F=Left.F-Right.F;

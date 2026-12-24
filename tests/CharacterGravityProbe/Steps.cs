@@ -44,6 +44,7 @@ internal static class Steps {
         Result["boxPerchCentimetres"]=Perch(true);
         Result["trianglePerchCentimetres"]=Perch(false);
         Result["walkOffCentimetres"]=Math.Max(WalkOff(true),WalkOff(false));
+        Result["wallSunkMetres"]=Math.Max(Sunk(true),Sunk(false));
         Result["leapsOnto140"]=Leaps(140);
         Result["leapsOnto146"]=Leaps(146)+Leaps(150);
         Result["stairsUp"]=Stairs(true);
@@ -110,6 +111,26 @@ internal static class Steps {
             Session.Step();
         }
         return Out;
+    }
+
+    /// <summary>登れない低い壁を、正面と斜めから押し続ける。体が壁へめり込んだ長さの最大を返す。</summary>
+    [ExternalNumericAdapter]
+    private static double Sunk(bool Box){
+        var Deepest=0.0;
+        foreach(var Height in new[]{46,50,60,79}){
+            foreach(var Side in new[]{0,1,3}){
+                using Session Session=new();
+                Ground(Session,Box,Centimetre*Height);
+                var Hero=Session.Hero(new(2,1,0),LogicalQuaternion.Identity,new CharacterMotion{WalkSpeed=4},new ViewAngles());
+                for(var Tick=0;Tick<90;Tick++){
+                    Session.Set(Hero,Session.Intent(Hero) with{Direction=new(1,0,LogicalScalar.FromRatio(Side,2))});
+                    Session.Step();
+                    // 壁は R=3、体の半径は 0.35 m
+                    Deepest=Math.Max(Deepest,Planet.Number(Session.Place(Hero).Position.R)-2.65);
+                }
+            }
+        }
+        return Deepest;
     }
 
     /// <summary>決まった高さの箱と三角形へ、7 通りの間合いで走って跳ぶ。乗れた数を返す。</summary>

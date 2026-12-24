@@ -323,7 +323,7 @@
         "build-probe"
       ],
       "stage": 3,
-      "purpose": "箱と三角形のどちらで作った段も、歩く速さと向き、助走の有無によらず 45 cm まで登れ、46 cm は登れない。縁に立てる長さは両方とも同じで、跳び乗れる高さは伸びない",
+      "purpose": "箱と三角形のどちらで作った段も、歩く速さと向き、助走の有無によらず 45 cm まで登れ、46 cm は登れず、登れない壁へめり込まない。縁に立てる長さは両方とも同じで、跳び乗れる高さは伸びない",
       "startsFailing": true,
       "run": [
         "dotnet",
@@ -362,6 +362,11 @@
           "measure": "walkOffCentimetres",
           "op": "le",
           "value": 32
+        },
+        {
+          "measure": "wallSunkMetres",
+          "op": "le",
+          "value": 0.001
         },
         {
           "measure": "leapsOnto140",
