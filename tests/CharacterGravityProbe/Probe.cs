@@ -8,7 +8,7 @@ internal static class Probe {
         ["flat-record"]=Flat.Record,
         ["flat"]=Flat.Compare,
         ["planet"]=Planet.Walk,
-        ["course"]=Course.Compare,
+        ["course"]=Course.Compare,["landing"]=Landing.Measure,
         ["change"]=Change.Turning,
         ["same"]=Change.Same
     };

@@ -9,13 +9,13 @@
     "速さの合否"
   ],
   "invariants": [
-    "重力の源が無い場面の動きを、最後の桁まで変えない",
+    "重力の源が無い場面の動きを、着地の判定のほかは最後の桁まで変えない",
     "場面を重力ごと回しても、登れる坂と段が変わらない",
     "スレッドの数、原点からの遠さ、保存と再開で結果を変えない",
     "世界の座標と速度は固定小数点で計算する"
   ],
   "oracle": [
-    "キャラクターを変える前の版で記録した、平らな場面の全部のティック",
+    "キャラクターを変える前の版に、着地の判定の直しだけを入れた版で記録した、平らな場面の全部のティック",
     "球の半径とカプセルの高さから決まる、体の中心の距離",
     "距離の 2 乗に反比例する重力で、跳んで戻るまでの時間の式（エネルギーの保存から積分した式）",
     "回す前の同じ場面",
@@ -41,6 +41,7 @@
     "tests/CharacterGravityProbe/Flat.cs",
     "tests/CharacterGravityProbe/Planet.cs",
     "tests/CharacterGravityProbe/Course.cs",
+    "tests/CharacterGravityProbe/Landing.cs",
     "tests/CharacterGravityProbe/Change.cs",
     "features/physics.gravity-character/平らな場面の記録.json"
   ],
@@ -67,7 +68,7 @@
         "build-probe"
       ],
       "stage": 3,
-      "purpose": "源の無い場面の動き、カメラ、アニメーションへ渡す値、足の下の高さが、変える前の版と全部のティックで同じ",
+      "purpose": "源の無い場面の動き、カメラ、アニメーションへ渡す値、足の下の高さが、変える前の版に着地の直しだけを入れた版と、全部のティックで同じ",
       "run": [
         "dotnet",
         "tests/CharacterGravityProbe/bin/Debug/net10.0-windows10.0.19041.0/win-x64/CharacterGravityProbe.dll",
@@ -241,6 +242,7 @@
             false,
             true,
             true,
+            true,
             true
           ]
         },
@@ -259,12 +261,51 @@
         },
         {
           "measure": "turnedComparedTicks",
-          "op": "ge",
-          "value": 9500
+          "value": 11520
+        }
+      ]
+    },
+    {
+      "id": "landing",
+      "needs": [
+        "build-probe"
+      ],
+      "stage": 3,
+      "purpose": "平らな床、坂、三角形、箱のどれでも、着地したらすぐ歩く状態に戻る。跳んで段に乗れ、床から離れる途中では着地にならない",
+      "startsFailing": true,
+      "run": [
+        "dotnet",
+        "tests/CharacterGravityProbe/bin/Debug/net10.0-windows10.0.19041.0/win-x64/CharacterGravityProbe.dll",
+        "landing",
+        "{measure}"
+      ],
+      "timeoutSeconds": 120,
+      "expect": [
+        {
+          "measure": "levelHoveringTicks",
+          "value": 0
         },
         {
-          "measure": "turnedHoveringTicks",
+          "measure": "slopeHoveringTicks",
+          "op": "le",
+          "value": 1
+        },
+        {
+          "measure": "fewestLandings",
+          "op": "ge",
+          "value": 3
+        },
+        {
+          "measure": "lostJumps",
           "value": 0
+        },
+        {
+          "measure": "reachedLedges",
+          "value": 480
+        },
+        {
+          "measure": "risesFromInside",
+          "value": true
         }
       ]
     },

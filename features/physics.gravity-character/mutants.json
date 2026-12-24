@@ -35,7 +35,7 @@
     "id": "contacts-in-world",
     "breaks": "接触の向きを、キャラクターの座標へ戻さない",
     "file": "src/Runtime/Character/CharacterMotor.cs",
-    "find": "Normal=this.ToLocalDirection(Contact.Normal)",
+    "find": "Normal=this.ToLocal(Contact.Normal)",
     "replace": "Normal=Contact.Normal",
     "caughtBy": [
       "planet",
@@ -53,20 +53,41 @@
     ]
   },
   {
-    "id": "keeps-remainder",
-    "breaks": "接触の向きに端数を残し、床に着いても落下中のままになる",
+    "id": "lands-by-remaining-speed",
+    "breaks": "押し戻した後の速さだけで着地を決め、三角形の床や登り坂で落下中のままになる",
     "file": "src/Runtime/Character/CharacterMotor.cs",
-    "find": "Normal=this.ToLocalDirection(Contact.Normal)",
-    "replace": "Normal=this.ToLocal(Contact.Normal)",
+    "find": "this.Supports(Deepest)&&(Landing||",
+    "replace": "this.Supports(Deepest)&&(false||",
     "caughtBy": [
-      "course"
+      "landing",
+      "flat"
+    ]
+  },
+  {
+    "id": "lands-only-when-sinking",
+    "breaks": "上昇中を除いて着地を決め、急な登り坂で落下中のままになる",
+    "file": "src/Runtime/Character/CharacterMotor.cs",
+    "find": "var Landing=Logical",
+    "replace": "var Landing=State.Velocity.U<=LogicalScalar.Zero&&Logical",
+    "caughtBy": [
+      "landing"
+    ]
+  },
+  {
+    "id": "lands-on-any-touch",
+    "breaks": "面へ向かっているかを見ず、床から離れる途中でも、触れただけで着地する",
+    "file": "src/Runtime/Character/CharacterMotor.cs",
+    "find": "var Landing=Logical.Vector3.Dot(State.Velocity,Deepest.SurfaceNormal)<LogicalScalar.Zero",
+    "replace": "var Landing=true",
+    "caughtBy": [
+      "landing"
     ]
   },
   {
     "id": "remainder-is-farther",
     "breaks": "端数の差だけで段へ進み、低い壁へめり込む",
     "file": "src/Runtime/Character/CharacterMotor.cs",
-    "find": "if(!this.Upright){Allowed=AxisEpsilon;}",
+    "find": "if(!this.Upright){Allowed=DistanceEpsilon;}",
     "replace": "",
     "caughtBy": [
       "course"

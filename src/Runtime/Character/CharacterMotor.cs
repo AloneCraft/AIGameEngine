@@ -29,8 +29,8 @@ public sealed class CharacterMotor {
     private CharacterMotion Settings;
     private Collider Capsule;
     private LogicalScalar WalkableCos;
-    /// <summary>傾いた座標へ移した向きの成分が、0 か ±1 からこれより近ければ、移すときの端数とみなす。水平の距離の2乗を比べるときも同じ。</summary>
-    private static readonly LogicalScalar AxisEpsilon=LogicalScalar.FromRatio(1,1_000_000_000);
+    /// <summary>傾いた座標で水平の距離の2乗を比べるとき、これより小さい差(m²)は、座標を移すときの端数とみなす。</summary>
+    private static readonly LogicalScalar DistanceEpsilon=LogicalScalar.FromRatio(1,1_000_000_000);
     /// <summary>この弱さの重力(m/s²)では、向きがあてにならないので「上」を変えない。</summary>
     private static readonly LogicalScalar WeakestPull=LogicalScalar.FromRatio(1,1000);
     /// <summary>計算に使う座標の原点と、その座標からワールドへの回転。</summary>
@@ -105,17 +105,6 @@ public sealed class CharacterMotor {
         this.Pull=this.ToLocal(Acceleration);
     }
     private Logical.Vector3 ToLocal(in Logical.Vector3 Value)=>CharacterTilt.Rotate(this.Rotation.Conjugate(),Value);
-    /// <summary>接触の向きを移す。床の真上へ向く面は、まっすぐな座標と同じく、ちょうど真上にする。端数が残ると、着地したはずの速さがゼロにならない。</summary>
-    private Logical.Vector3 ToLocalDirection(in Logical.Vector3 Value){
-        var Local=this.ToLocal(Value);
-        return new(WithoutRemainder(Local.R),WithoutRemainder(Local.U),WithoutRemainder(Local.F));
-    }
-    private static LogicalScalar WithoutRemainder(LogicalScalar Value){
-        if(Value<AxisEpsilon&&Value>-AxisEpsilon){return LogicalScalar.Zero;}
-        if(Value>LogicalScalar.One-AxisEpsilon){return LogicalScalar.One;}
-        if(Value<AxisEpsilon-LogicalScalar.One){return -LogicalScalar.One;}
-        return Value;
-    }
     private Logical.Vector3 ToWorld(in Logical.Vector3 Value)=>CharacterTilt.Rotate(this.Rotation,Value);
     /// <summary>「上」を+Uとする座標での、固定ティック1回分。</summary>
     private void StepLocal(ref Logical.Vector3 Position,ref CharacterMotionState State,ref MoveIntent Input,LogicalScalar DeltaSeconds){
@@ -308,11 +297,15 @@ public sealed class CharacterMotor {
                 Blocked=true;
             }
             Position+=Push*(PushDistance+Skin);
+            // 床の面へ向かって動いていたら着地とする。押し戻した後の速さで決めると、坂を駆け上がるときや、
+            // 三角形の床で接触の向きがわずかに傾いて求まるときに、上向きの速さが残って着地できない。
+            // 床に触れていても、床から離れる向きに動いているとき(めり込んだ所からの跳び始めなど)は着地としない。
+            var Landing=Logical.Vector3.Dot(State.Velocity,Deepest.SurfaceNormal)<LogicalScalar.Zero;
             var Into=Logical.Vector3.Dot(State.Velocity,Push);
             if(Into<LogicalScalar.Zero){
                 State.Velocity-=Push*Into;
             }
-            if(State.Mode==CharacterMotionMode.Falling&&this.Supports(Deepest)&&State.Velocity.U<=LogicalScalar.Zero){
+            if(State.Mode==CharacterMotionMode.Falling&&this.Supports(Deepest)&&(Landing||State.Velocity.U<=LogicalScalar.Zero)){
                 State.Mode=CharacterMotionMode.Walking;
                 State.Velocity=new Logical.Vector3(State.Velocity.R,LogicalScalar.Zero,State.Velocity.F);
             }
@@ -483,7 +476,7 @@ public sealed class CharacterMotor {
                 SupportOnly&&this.Upright?this.WalkableCos:null);
             if(!this.Upright){
                 foreach(ref var Contact in CollectionsMarshal.AsSpan(this.Contacts)){
-                    Contact=Contact with { Point=this.ToLocal(Contact.Point-this.Origin),Normal=this.ToLocalDirection(Contact.Normal),SurfaceNormal=this.ToLocalDirection(Contact.SurfaceNormal) };
+                    Contact=Contact with { Point=this.ToLocal(Contact.Point-this.Origin),Normal=this.ToLocal(Contact.Normal),SurfaceNormal=this.ToLocal(Contact.SurfaceNormal) };
                 }
             }
 #if ANDROID
@@ -517,7 +510,7 @@ public sealed class CharacterMotor {
     /// <summary><paramref name="Start"/> から水平に、<paramref name="Other"/> より遠いか。低い壁を押し続けると距離はちょうど等しくなるので、傾いた座標では端数の差を数えない。</summary>
     private bool IsFarther(Logical.Vector3 Value,Logical.Vector3 Other,Logical.Vector3 Start){
         var Allowed=LogicalScalar.Zero;
-        if(!this.Upright){Allowed=AxisEpsilon;}
+        if(!this.Upright){Allowed=DistanceEpsilon;}
         return HorizontalDistanceSquared(Value,Start)>HorizontalDistanceSquared(Other,Start)+Allowed;
     }
     private static LogicalScalar HorizontalDistanceSquared(Logical.Vector3 Left,Logical.Vector3 Right){

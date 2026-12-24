@@ -20,25 +20,19 @@ internal static class Course {
     [ExternalNumericAdapter]
     internal static JsonObject Compare(){
         var Result=new JsonObject();
-        var Flat=new[]{Slope(44),Slope(46),Step(44),Step(47),Climb(70),Climb(60),Climb(80)};
+        var Flat=new[]{Slope(44),Slope(46),Step(44),Step(47),Climb(70),Climb(60),Climb(80),Triangles()};
         Result["flatChoices"]=Choices(Flat);
         var Wrong=new JsonArray();
         var Largest=0.0;
         var Modes=0;
         var Compared=0;
-        var FlatLate=0;
         foreach(var (Name,Axis,Angle) in Turns){
             Session.Require(LogicalQuaternion.TryCreateAxisAngle(Axis,LogicalMath.Pi*Angle/180,out var Turn));
-            var Turned=new[]{Slope(44,Turn),Slope(46,Turn),Step(44,Turn),Step(47,Turn),Climb(70,Turn),Climb(60,Turn),Climb(80,Turn)};
+            var Turned=new[]{Slope(44,Turn),Slope(46,Turn),Step(44,Turn),Step(47,Turn),Climb(70,Turn),Climb(60,Turn),Climb(80,Turn),Triangles(Turn)};
             if(!JsonNode.DeepEquals(Choices(Flat),Choices(Turned))){Wrong.Add(Name);}
             for(var Index=0;Index<Flat.Length;Index++){
                 for(var Tick=0;Tick<Flat[Index].Path.Count;Tick++){
                     var (Before,After)=(Flat[Index].Path[Tick],Turned[Index].Path[Tick]);
-                    // 平らな場面は、床に着いても落下中のままになることがある（前からの動き）。そこから先は道が分かれるので、比べるのは手前まで。
-                    if(!Before.Ground&&After.Ground){
-                        FlatLate++;
-                        break;
-                    }
                     Compared++;
                     Largest=Math.Max(Largest,Planet.Length(Before.Place-After.Place));
                     if(Before.Ground!=After.Ground){Modes++;}
@@ -49,23 +43,11 @@ internal static class Course {
         Result["turnedMetres"]=Largest;
         Result["turnedModeDifferences"]=Modes;
         Result["turnedComparedTicks"]=Compared;
-        Result["flatLateLandings"]=FlatLate;
-        Result["turnedHoveringTicks"]=Turns.Sum(static Case=>{
-            Session.Require(LogicalQuaternion.TryCreateAxisAngle(Case.Axis,LogicalMath.Pi*Case.Degrees/180,out var Turn));
-            return Hovering(Triangles(Turn));
-        });
-        // 平らな場面の動きは変えない約束なので、合否には使わず、数だけを残す
-        Result["flatHoveringTicks"]=Hovering(Triangles());
         return Result;
     }
 
     [ExternalNumericAdapter]
     private static JsonArray Choices(Trip[] Runs)=>new(Runs.Select(static Run=>(JsonNode)Run.Climbed).ToArray());
-
-    /// <summary>床に着いて高さが変わらないのに、落下中のままのティックの数。</summary>
-    [ExternalNumericAdapter]
-    private static int Hovering(Trip Run)=>Enumerable.Range(1,Run.Path.Count-1).Count(Tick=>!Run.Path[Tick].Ground&&!Run.Path[Tick-1].Ground
-        &&Math.Abs(Planet.Number(Run.Path[Tick].Place.U-Run.Path[Tick-1].Place.U))<1e-6);
 
     /// <summary>決まった角度（度）の坂を登れるか。登れる坂は 44.765 度まで。</summary>
     [ExternalNumericAdapter]
@@ -86,10 +68,7 @@ internal static class Course {
         return [];
     },static _=>new(1,0,0),LogicalScalar.FromRatio(2,5));
 
-    /// <summary>
-    /// 床と坂と階段の上を、向きを変え、跳びながら歩く。平らな場面では、三角形の床に着いても、歩く向きによって落下中のままになることがある（前からの動き）。
-    /// 比べる相手にそれが混ざりにくいように、床と坂は箱で作る。三角形の床への着地は <see cref="Triangles"/> で確かめる。
-    /// </summary>
+    /// <summary>箱の床と坂と階段の上を、向きを変え、跳びながら歩く。</summary>
     private static Trip Climb(int JumpTick,LogicalQuaternion? Turn=null)=>Run(Turn,Session=>{
         // 坂の面が、R=2 の床から R=12 の高さ 5 の床へつながる
         Session.Require(LogicalScalar.TrySquareRoot(125,out var Length));
