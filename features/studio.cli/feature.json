@@ -11,10 +11,12 @@
     "受け口に接続できるのは、この PC の同じ利用者だけ",
     "マウスとキーボードの入力を奪わない",
     "編集の結果は、画面から操作した場合と同じになる",
-    "保存していない地図を、尋ねずに捨てない。捨てると指定した stop --discard だけは尋ねない"
+    "保存していない地図を、尋ねずに捨てない。捨てると指定した stop --discard だけは尋ねない",
+    "地図に保存していない変更があるままゲームを切り替えようとしたら、保存、破棄、やめるを選ぶまで切り替えない"
   ],
   "oracle": [
-    "地図ファイルを読み直して、塗り、元に戻す、出来事の配置が指定どおりかを比べる"
+    "地図ファイルを読み直して、塗り、元に戻す、出来事の配置が指定どおりかを比べる",
+    "地図ファイルを読み直して、保存を選んだときだけ変わり、破棄、やめる、保存の失敗では変わらないかを比べる"
   ],
   "needsAuthor": [],
   "documents": [
@@ -25,11 +27,13 @@
     "Studio.Desktop/StudioPage.Control.cs",
     "Studio.Desktop/StudioPage.MapPane.cs",
     "Studio.Desktop/StudioPage.TitleBar.cs",
+    "Studio.Desktop/StudioPage.xaml.cs",
     "Studio.Desktop/App.xaml.cs",
     "Studio.Desktop/Platforms/Desktop/Program.cs"
   ],
   "frozen": [
-    "tests/EngineProbe/StudioCliProbe.cs"
+    "tests/EngineProbe/StudioCliProbe.cs",
+    "tests/EngineProbe/StudioUnsavedMapProbe.cs"
   ],
   "checks": [
     {
@@ -146,6 +150,49 @@
         }
       ],
       "startsFailing": true
+    },
+    {
+      "id": "unsaved-map",
+      "stage": 2,
+      "purpose": "ゲームを切り替えるとき、保存していない地図が黙って消えない。変更が無ければ尋ねない",
+      "needs": [
+        "build-studio",
+        "build-cli",
+        "build-probe"
+      ],
+      "run": [
+        "dotnet",
+        "tests/EngineProbe/bin/Debug/net10.0/EngineProbe.dll",
+        "studio.cli-unsaved",
+        "{measure}"
+      ],
+      "timeoutSeconds": 600,
+      "expect": [
+        {
+          "measure": "switchAsks",
+          "value": 1
+        },
+        {
+          "measure": "switchCancelKeeps",
+          "value": 1
+        },
+        {
+          "measure": "switchSaveRefused",
+          "value": 1
+        },
+        {
+          "measure": "switchSaves",
+          "value": 1
+        },
+        {
+          "measure": "switchDiscards",
+          "value": 1
+        },
+        {
+          "measure": "cleanCloses",
+          "value": 1
+        }
+      ]
     }
   ]
 }
