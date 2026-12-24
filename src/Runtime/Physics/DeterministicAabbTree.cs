@@ -71,6 +71,7 @@ internal sealed class DeterministicAabbTree {
     }
 
     /// <summary>動いた葉の箱に、大きさの 8 分の 1 の余裕と、動いた向きに移動量の 4 倍の先回りを足す。</summary>
+    /// <remarks>先回りは大きさの 4 倍までにする。瞬間移動した物に、移動した距離だけ大きい箱が残ると、問い合わせが無駄な枝まで調べる。</remarks>
     private static PhysicsAabb Loosen(in PhysicsAabb Previous,in PhysicsAabb Bounds){
         var (MinR,MaxR)=Loosen(Previous.Min.R,Bounds.Min.R,Bounds.Max.R);
         var (MinU,MaxU)=Loosen(Previous.Min.U,Bounds.Min.U,Bounds.Max.U);
@@ -85,6 +86,9 @@ internal sealed class DeterministicAabbTree {
         var Low=LogicalScalar.TrySubtract(Minimum,Margin,out var Lower)?Lower:LogicalScalar.MinValue;
         var High=LogicalScalar.TryAdd(Maximum,Margin,out var Upper)?Upper:LogicalScalar.MaxValue;
         if(LogicalScalar.TrySubtract(Minimum,PreviousMin,out var Moved)&&LogicalScalar.TryMultiply(Moved,4,out var Ahead)){
+            if(LogicalScalar.TryMultiply(Extent,4,out var Limit)){
+                if(Ahead>Limit){ Ahead=Limit; }else if(Ahead<-Limit){ Ahead=-Limit; }
+            }
             if(Ahead>LogicalScalar.Zero){
                 High=LogicalScalar.TryAdd(High,Ahead,out var Far)?Far:LogicalScalar.MaxValue;
             }else{

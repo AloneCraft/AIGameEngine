@@ -302,7 +302,7 @@ public sealed class CharacterMotor {
         var BisectionStarted=Android.AndroidFrameReport.StartPhysicsDetail();
 #endif
         for(var Iteration=0;Iteration<FloorBisections;Iteration++){
-            var Middle=(Free+Touching)*Half;
+            var Middle=Midpoint(Free,Touching);
             if(this.HasSupport(new Logical.Vector3(Position.R,Middle,Position.F),out var MiddlePoint)){
                 FloorPoint=MiddlePoint;
                 Touching=Middle;
@@ -345,6 +345,9 @@ public sealed class CharacterMotor {
         return LogicalScalar.TryAdd(NominalSurface,PhysicsNarrowPhase.TriangleHalfThickness,out var ContactSurface)
             &&this.CheckHorizontalFloor(Position,Free,Touching,ContactSurface,out Height,out VerifiedFloor);
     }
+    /// <summary>高さの中点。原点から遠くて和があふれるときだけ、差の半分を足す。</summary>
+    private static LogicalScalar Midpoint(LogicalScalar First,LogicalScalar Second)=>
+        LogicalScalar.TryAdd(First,Second,out var Sum)?Sum*Half:First+(Second-First)*Half;
     private bool CheckHorizontalFloor(Logical.Vector3 Position,LogicalScalar Free,LogicalScalar Touching,
         LogicalScalar Threshold,out LogicalScalar Height,out LogicalScalar VerifiedFloor){
         Height=Free;
@@ -352,7 +355,7 @@ public sealed class CharacterMotor {
         if(Threshold<Touching||Threshold>Free){ return false; }
         // 元の二分探索と同じ高さの格子上で候補を選ぶ。境界は通常の接触判定で検証する。
         for(int Index=0;Index<FloorBisections;Index++){
-            var Middle=(Free+Touching)*Half;
+            var Middle=Midpoint(Free,Touching);
             if(Middle<=Threshold){ Touching=Middle; }
             else { Free=Middle; }
         }

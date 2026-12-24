@@ -62,6 +62,12 @@ internal readonly struct PhysicsContactCandidate {
         0=>this.Penetration0,1=>this.Penetration1,2=>this.Penetration2,3=>this.Penetration3,_=>throw new ArgumentOutOfRangeException(nameof(Index)),
     };
 
+    /// <summary>接触点を <paramref name="Offset"/> だけ動かした写し。</summary>
+    internal PhysicsContactCandidate Translated(Logical.Vector3 Offset)=>new(
+        this.Normal,this.FeatureId,this.Count,
+        this.Point0+Offset,this.Count>1?this.Point1+Offset:default,this.Count>2?this.Point2+Offset:default,this.Count>3?this.Point3+Offset:default,
+        this.Penetration0,this.Penetration1,this.Penetration2,this.Penetration3) { SurfaceNormal=this.SurfaceNormal,SphereArithmetic=this.SphereArithmetic };
+
     internal static PhysicsContactCandidate CreatePatch(
         Logical.Vector3 Normal,uint FeatureId,Span<Logical.Vector3> Points,Span<LogicalScalar> Penetrations,int Count){
         if(Count is <1 or >4){ throw new ArgumentOutOfRangeException(nameof(Count)); }
@@ -87,6 +93,8 @@ internal sealed class PhysicsNarrowPhase {
     private static readonly LogicalScalar BoxPatchMargin=LogicalScalar.FromSingle(0.02f);
     internal static readonly LogicalScalar TriangleHalfThickness=LogicalScalar.FromSingle(0.0005f);
     private static readonly bool DivideFaceWeightsDirectly=LogicalScalar.FractionalBits<=32;
+    /// <summary>面の重みの分母（辺長の 4 乗の大きさ）がこれ以上なら、逆数を作らず直接割る。大きいほど逆数に残る桁が減り、辺長数 km で接触点が大きくずれる。</summary>
+    private static readonly LogicalScalar LargestReciprocalArea=DivideFaceWeightsDirectly?LogicalScalar.Zero:LogicalScalar.FromInt64(1L<<32);
     /// <summary>
     /// ボックスの角が接触パッチに含まれる、メッシュ面より上側の許容範囲（ADR-0078/M0109）。高速のボックスは、まず低い角から面に接触する（速度30 m/sなら1ティックに0.5 m進む）。接触し
     /// た角だけでパッチを作ると衝撃全体が2点に集中してボックスが回転するため、面のすぐ上にある角にも予測接触点として荷重を分担させる（深さを負の値とし、接触前に近づける速度を制限する）。
@@ -258,6 +266,14 @@ internal sealed class PhysicsNarrowPhase {
     /// 順に並べる。各パッチの法線は第1形状から第2形状へ向く。接触していない場合は false（何も追加しない）。
     /// </summary>
     internal bool TryCreateContacts(in PhysicsCollisionShape First,in PhysicsCollisionShape Second,List<PhysicsContactCandidate>Patches){
+        if(IsFar(First.Position)||IsFar(Second.Position)){
+            // 地形の基準点は物から離れていることがあるので、物の側を原点にする。
+            var Origin=First.Collider.Shape==ColliderShape.StaticTriangleMesh?Second.Position:First.Position;
+            var Start=Patches.Count;
+            var Found=this.TryCreateContacts(First with { Position=First.Position-Origin },Second with { Position=Second.Position-Origin },Patches);
+            Translate(Patches,Start,Origin);
+            return Found;
+        }
         if(First.Collider.Shape==ColliderShape.Compound||Second.Collider.Shape==ColliderShape.Compound){
             return this.TryCompoundContacts(First,Second,Patches);
         }
@@ -270,6 +286,17 @@ internal sealed class PhysicsNarrowPhase {
         if(!this.TryConvexPairContact(First,Second,out var Contact)){ return false; }
         Patches.Add(Contact);
         return true;
+    }
+
+    /// <summary>これより原点から遠いと、世界の座標どうしの和や射影が数値の範囲を超えることがある。</summary>
+    private static readonly LogicalScalar FarLimit=LogicalScalar.MaxValue/LogicalScalar.FromInt64(4);
+
+    /// <summary>遠い所の接触は、片方の位置を原点にずらして求める。原点の近くの計算は変えない。</summary>
+    private static bool IsFar(Logical.Vector3 Position)=>
+        Position.R>FarLimit||Position.R<-FarLimit||Position.U>FarLimit||Position.U<-FarLimit||Position.F>FarLimit||Position.F<-FarLimit;
+
+    private static void Translate(List<PhysicsContactCandidate>Patches,int Start,Logical.Vector3 Offset){
+        for(var Index=Start;Index<Patches.Count;Index++){ Patches[Index]=Patches[Index].Translated(Offset); }
     }
 
     private bool TryConvexPairContact(in PhysicsCollisionShape First,in PhysicsCollisionShape Second,out PhysicsContactCandidate Contact){
@@ -877,7 +904,7 @@ internal sealed class PhysicsNarrowPhase {
                 var Height=Heights[Index];
                 if(Height>=TriangleHalfThickness+BoxMeshSpeculativeMargin||Height<=Deepest){ continue; }
                 var Projected=Corners[Index]-Face*Height;
-                if(!InsideTriangle(Projected,A,B,C)){ continue; }
+                if(!ContainsFaceProjection(A,B,C,Projected)){ continue; }
                 var Depth=TriangleHalfThickness-Height;
                 // M0124：傾いた面の下に実際に入り込んだ角では、その角を囲む形状の側面が面の側にあるため、その真上の三角形上の点は内部に含まれる。
                 // （角から面の法線方向に進んでも、その角で交わる各面の範囲内にとどまる）。一方、
@@ -1040,14 +1067,6 @@ internal sealed class PhysicsNarrowPhase {
         return Count;
     }
 
-    /// <summary>三角形の平面上にある <paramref name="Point"/> が、辺を含めて三角形 ABC の内側にあるか。</summary>
-    private static bool InsideTriangle(Logical.Vector3 Point,Logical.Vector3 A,Logical.Vector3 B,Logical.Vector3 C){
-        Logical.Vector3 Normal=Logical.Vector3.Cross(B-A,C-A);
-        return Logical.Vector3.Dot(Logical.Vector3.Cross(B-A,Point-A),Normal)>=LogicalScalar.Zero
-            &&Logical.Vector3.Dot(Logical.Vector3.Cross(C-B,Point-B),Normal)>=LogicalScalar.Zero
-            &&Logical.Vector3.Dot(Logical.Vector3.Cross(A-C,Point-C),Normal)>=LogicalScalar.Zero;
-    }
-
     /// <summary>
     /// <paramref name="Mesh"/> 内で球またはカプセルが貫入している三角形をすべて返す。三角形順に並べ、法線は問い合わせ形状からメッシュへ向ける。床と壁の両方に接する場合など、
     /// キャラクター移動では最深の接触だけではなくすべてが必要になる。
@@ -1062,6 +1081,13 @@ internal sealed class PhysicsNarrowPhase {
         LogicalScalar? WalkableCos=null){
         if(Query.Collider.Shape is not (ColliderShape.Sphere or ColliderShape.Capsule)
             ||Mesh.Asset is not { Kind:PhysicsShapeAssetKind.StaticTriangleMesh } Asset){ return 0; }
+        if(IsFar(Query.Position)||IsFar(Mesh.Position)){
+            var Origin=Query.Position;
+            var First=Results.Count;
+            var Count=this.CollectMeshContacts(Query with { Position=default },Mesh with { Position=Mesh.Position-Origin },Results,CullTriangles,WalkableCos);
+            Translate(Results,First,Origin);
+            return Count;
+        }
         PhysicsAabb WorldBounds=this.CalculateBounds(Query);
         if(!TryTransformBoundsToLocal(WorldBounds,Mesh.Position,Mesh.Rotation,out PhysicsAabb LocalBounds)){ return 0; }
         this.TriangleCandidates.Clear();
@@ -1428,7 +1454,7 @@ internal sealed class PhysicsNarrowPhase {
         if(Feature>=6){
             ShapeProxy FirstProxy=new(First);
             ShapeProxy SecondProxy=new(Second);
-            Logical.Vector3 Position=(FirstProxy.Support(Normal)+SecondProxy.Support(-Normal))/LogicalScalar.FromInt64(2);
+            Logical.Vector3 Position=Midpoint(FirstProxy.Support(Normal),SecondProxy.Support(-Normal));
             Contact=new PhysicsContactCandidate(Position,Normal,Minimum,Feature);
             return true;
         }
@@ -1492,7 +1518,7 @@ internal sealed class PhysicsNarrowPhase {
         }
         if(PointCount==0){
             Contact=new PhysicsContactCandidate(
-                (FirstCenter+SecondCenter)/LogicalScalar.FromInt64(2),Normal,Minimum,Feature);
+                Midpoint(FirstCenter,SecondCenter),Normal,Minimum,Feature);
             return true;
         }
         if(PointCount>4){
@@ -1504,6 +1530,19 @@ internal sealed class PhysicsNarrowPhase {
         }
         Contact=PhysicsContactCandidate.CreatePatch(Normal,Feature,Points,Penetrations,PointCount);
         return true;
+    }
+
+    /// <summary>2 点の中点。座標の和が数値の範囲を超える遠い所でも求まる。超えないときは、和を 2 で割った値と同じになる。</summary>
+    private static Logical.Vector3 Midpoint(Logical.Vector3 First,Logical.Vector3 Second){
+        LogicalScalar Two=LogicalScalar.FromInt64(2);
+        if(LogicalScalar.TryAdd(First.R,Second.R,out _)&&LogicalScalar.TryAdd(First.U,Second.U,out _)&&LogicalScalar.TryAdd(First.F,Second.F,out _)){
+            return (First+Second)/Two;
+        }
+        return new(Half(First.R,Second.R),Half(First.U,Second.U),Half(First.F,Second.F));
+
+        // 和が超えるのは 2 つが同じ符号のときなので、差は超えない。
+        static LogicalScalar Half(LogicalScalar First,LogicalScalar Second)=>LogicalScalar.TryAdd(First,Second,out var Sum)
+            ?Sum/LogicalScalar.FromInt64(2):First+(Second-First)/LogicalScalar.FromInt64(2);
     }
 
     private static int ClipPolygon(
@@ -2222,7 +2261,7 @@ internal sealed class PhysicsNarrowPhase {
         // 面積の二乗に相当する分母は、辺長約49 mで約560万になる。Q32.32で逆数を
         // 先に丸めると接触点が mm 単位でずれるため、低小数精度では比を直接求める。
         LogicalScalar AreaSum=VA+VB+VC;
-        if(DivideFaceWeightsDirectly){ return A+AB*(VB/AreaSum)+AC*(VC/AreaSum); }
+        if(DivideFaceWeightsDirectly||AreaSum>=LargestReciprocalArea){ return A+AB*(VB/AreaSum)+AC*(VC/AreaSum); }
         LogicalScalar Denominator=LogicalScalar.One/AreaSum;
         if(Denominator.IsZero){return A+AB*(VB/AreaSum)+AC*(VC/AreaSum);}
         LogicalScalar FaceV=VB*Denominator;
@@ -2276,11 +2315,43 @@ internal sealed class PhysicsNarrowPhase {
         LogicalScalar Penetration=Logical.Vector3.Dot(FirstPoint-SecondPoint,Normal);
         if(Penetration<=LogicalScalar.Zero){ return false; }
         Contact=new PhysicsContactCandidate(
-            (FirstPoint+SecondPoint)/LogicalScalar.FromInt64(2),Normal,Penetration,FeatureId);
+            Midpoint(FirstPoint,SecondPoint),Normal,Penetration,FeatureId);
         return true;
     }
 
+    /// <summary>単体の成分がこれより大きいと、向きを求める外積の重ね掛けと長さの 2 乗があふれる（大きな三角形で起きる）。</summary>
+    private static readonly LogicalScalar LargestSimplexComponent=LogicalScalar.FromInt64(256);
+
     private static bool UpdateSimplex(Span<SupportPoint> Simplex,ref int Count,ref Logical.Vector3 Direction){
+        var Largest=LogicalScalar.Zero;
+        for(var Index=0;Index<Count;Index++){
+            var Value=Simplex[Index].Difference;
+            Largest=Max(Largest,Max(Abs(Value.R),Max(Abs(Value.U),Abs(Value.F))));
+        }
+        if(Largest<=LargestSimplexComponent){ return UpdateReducedSimplex(Simplex,ref Count,ref Direction); }
+        // 決めるのは向きと内外だけなので、縮めた写しで計算し、残った点は元の値へ戻す。
+        Span<SupportPoint> Original=stackalloc SupportPoint[4];
+        Span<Logical.Vector3> Reduced=stackalloc Logical.Vector3[4];
+        var Scale=LargestSimplexComponent/Largest;
+        var Total=Count;
+        for(var Index=0;Index<Total;Index++){
+            Original[Index]=Simplex[Index];
+            Reduced[Index]=Simplex[Index].Difference*Scale;
+            Simplex[Index]=Simplex[Index] with { Difference=Reduced[Index] };
+        }
+        var Inside=UpdateReducedSimplex(Simplex,ref Count,ref Direction);
+        for(var Kept=0;Kept<Count;Kept++){
+            for(var Index=0;Index<Total;Index++){
+                if(Simplex[Kept].Difference==Reduced[Index]){
+                    Simplex[Kept]=Original[Index];
+                    break;
+                }
+            }
+        }
+        return Inside;
+    }
+
+    private static bool UpdateReducedSimplex(Span<SupportPoint> Simplex,ref int Count,ref Logical.Vector3 Direction){
         return Count switch {
             2=>UpdateLine(Simplex,ref Count,ref Direction),
             3=>UpdateTriangle(Simplex,ref Count,ref Direction),
@@ -2556,8 +2627,9 @@ internal sealed class PhysicsNarrowPhase {
             this.TriangleA=A;
             this.TriangleB=B;
             this.TriangleC=C;
-            Logical.Vector3 Normal=Logical.Vector3.Cross(B-A,C-A);
-            this.TriangleNormal=Normal.TryNormalize(out Logical.Vector3 Unit)?Unit:Logical.Vector3.UnitU;
+            // A を見る側に指定すると、頂点の順で決まる向きのまま単位法線になる。大きい三角形でも桁あふれしない。
+            Logical.Vector3 Unit=FaceToward(A,B,C,A);
+            this.TriangleNormal=Unit==Logical.Vector3.Zero?Logical.Vector3.UnitU:Unit;
             this.IsTriangle=true;
         }
 

@@ -16,12 +16,30 @@ public sealed class SceneInstantiateEmitterSpec {
     private const string Source="""
         using CSharpGameEngine.Entities;
         namespace Sample;
-        public struct C1 { public int Value; }
-        public struct C2 { public long Value; }
+        public struct C1 { public int Value; /*Wide*/ }
+        public struct C2 { public long Value; /*Wide*/ }
         public struct C3 { public float Value; }
         public struct C4 { public double Value; }
         public struct C5 { public int Value; }
         public static class Runner {
+            /// <summary>作った物のうち、親が「(番号-1)/3 の物」になっている子の数。</summary>
+            public static int CountChildrenWithTheRightParent(){
+                var World=new CSharpGameEngine.Entities.World();
+                Scenes.Level.Instantiate(ref World);
+                Scenes.Level.InstantiateDeferred(ref World);
+                var State=new CSharpGameEngine.Entities.State();
+                World.PlaybackStructuralChanges(ref State);
+                var Right=0;
+                for(var Index=0;Index<10000;Index++){
+                    for(var Generation=0U;Generation<4;Generation++){
+                        var Entity=new CSharpGameEngine.Entities.Entity(Index,Generation);
+                        if(!World.IsAlive(Entity)||!World.TryGetComponent(Entity,out C1 Value)||Value.Value==0){ continue; }
+                        if(World.TryGetComponent(Entity,out CSharpGameEngine.Entities.Parent Parent)
+                            &&World.TryGetComponent(Parent.Value,out C1 Above)&&Above.Value==(Value.Value-1)/3){ Right++; }
+                    }
+                }
+                return Right;
+            }
             public static int Run(){
                 var World=new CSharpGameEngine.Entities.World();
                 Scenes.Level.Instantiate(ref World);
@@ -35,12 +53,14 @@ public sealed class SceneInstantiateEmitterSpec {
         """;
 
     [Theory,Trait("Category","Unit")]
-    [InlineData(3)]
-    [InlineData(1000)]
-    [InlineData(10000)]
-    public void Emit(int Nodes){
+    [InlineData(3,0)]
+    [InlineData(1000,0)]
+    // 1 つの物あたりの値が大きいと、1000 個でも分けない生成処理はスタックに収まらない。
+    [InlineData(1000,48)]
+    [InlineData(10000,0)]
+    public void Emit(int Nodes,int ExtraFields){
         // 生成した処理を、ゲームの主スレッドと同じ大きさ（1.5 MB）のスタックで動かす。収まらなければ、この試験の実行ごと落ちる。
-        var Run=Compile(Scene(Nodes)).GetType("Sample.Runner",throwOnError:true)!.GetMethod("Run")!;
+        var Run=Compile(Scene(Nodes),ExtraFields).GetType("Sample.Runner",throwOnError:true)!.GetMethod("Run")!;
         var Result=0;
         Exception?Failure=null;
         var Thread=new Thread(()=>{
@@ -50,6 +70,29 @@ public sealed class SceneInstantiateEmitterSpec {
         Thread.Join();
         Assert.Null(Failure);
         Assert.Equal((Nodes+1)*2*100000+Nodes+1,Result);
+    }
+
+    [Theory,Trait("Category","Unit")]
+    // 分けない数、分ける境目、何回も分ける数。親と子が別の関数に入る。
+    [InlineData(31)]
+    [InlineData(33)]
+    [InlineData(200)]
+    public void ParentsAcrossSplitMethods(int Nodes){
+        var Run=Compile(NestedScene(Nodes),0).GetType("Sample.Runner",throwOnError:true)!.GetMethod("CountChildrenWithTheRightParent")!;
+        Assert.Equal((Nodes-1)*2,(int)Run.Invoke(null,null)!);
+    }
+
+    /// <summary>番号 i の物の親が (i-1)/3 の、入れ子の場面。</summary>
+    private static string NestedScene(int Nodes){
+        string Node(int Index)=>string.Create(CultureInfo.InvariantCulture,$$$"""
+            {"id":"00000000-0000-0000-0001-{{{Index:D12}}}","name":"N{{{Index}}}","components":[
+            {"type":"CSharpGameEngine.Entities.Transform","members":{} },{"type":"Sample.C1","members":{"Value":{{{Index}}}}}],
+            "children":[{{{string.Join(",",Enumerable.Range(Index*3+1,3).Where(Child=>Child<Nodes).Select(Node))}}}]}
+            """);
+        return $$$"""
+            {"schemaVersion":3,"namespace":"Sample.Scenes","className":"Level",
+            "root":{"id":"00000000-0000-0000-0000-000000000001","name":"Level","components":[],"children":[{{{Node(0)}}}]}}
+            """;
     }
 
     private static string Scene(int Nodes){
@@ -69,9 +112,10 @@ public sealed class SceneInstantiateEmitterSpec {
             """;
     }
 
-    private static Assembly Compile(string Json){
+    private static Assembly Compile(string Json,int ExtraFields){
+        var Extra=string.Concat(Enumerable.Range(0,ExtraFields).Select(static Index=>string.Create(CultureInfo.InvariantCulture,$"public long Extra{Index};")));
         var Compilation=CSharpCompilation.Create("SceneSample"+Guid.NewGuid().ToString("N"),
-            [CSharpSyntaxTree.ParseText(Source,GameSystemParallelAnalyzerSpec.Options),CSharpSyntaxTree.ParseText("global using Logical=Logical128;",GameSystemParallelAnalyzerSpec.Options),..GameSystemParallelAnalyzerSpec.Engine.Value],
+            [CSharpSyntaxTree.ParseText(Source.Replace("/*Wide*/",Extra,StringComparison.Ordinal),GameSystemParallelAnalyzerSpec.Options),CSharpSyntaxTree.ParseText("global using Logical=Logical128;",GameSystemParallelAnalyzerSpec.Options),..GameSystemParallelAnalyzerSpec.Engine.Value],
             GameSystemParallelAnalyzerSpec.References.Value,
             new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary,nullableContextOptions:NullableContextOptions.Enable,allowUnsafe:true,optimizationLevel:OptimizationLevel.Release));
         var Project=Path.GetTempPath();

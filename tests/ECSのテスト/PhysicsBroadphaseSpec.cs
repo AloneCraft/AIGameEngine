@@ -79,6 +79,68 @@ public sealed class PhysicsBroadphaseSpec {
         for(var R=0;R<=270;R+=3){ VerifyQuery(Tree,BoundsById,At(R,0,0)); }
     }
 
+    [Fact]
+    public void RandomMovesNearAndAtTheLimitsStayExact(){
+        for(var Seed=0;Seed<200;Seed++){
+            var Random=new Random(Seed);
+            var Tree=new DeterministicAabbTree();
+            var BoundsById=new SortedDictionary<ulong,PhysicsAabb>();
+            for(var Step=0;Step<400;Step++){
+                var Id=(ulong)Random.Next(1,40);
+                if(Random.Next(10)==0){
+                    Assert.Equal(BoundsById.Remove(Id),Tree.Remove(Id));
+                    continue;
+                }
+                PhysicsAabb Box;
+                if(BoundsById.TryGetValue(Id,out var Old)&&Random.Next(3)!=0){
+                    //少しだけ動かす。端では止まる
+                    Box=new(new(Nudge(Old.Min.R,Old.Max.R,Random,out var MaxR),Old.Min.U,Old.Min.F),new(MaxR,Old.Max.U,Old.Max.F));
+                }else{
+                    var (MinR,MaxR)=Range(Random);
+                    var (MinU,MaxU)=Range(Random);
+                    var (MinF,MaxF)=Range(Random);
+                    Box=new(new(MinR,MinU,MinF),new(MaxR,MaxU,MaxF));
+                }
+                if(Tree.TryMove(Id,Box)){ Assert.True(BoundsById.ContainsKey(Id)); }else{ Tree.Upsert(Id,Box); }
+                BoundsById[Id]=Box;
+                var (QueryMin,QueryMax)=Range(Random);
+                VerifyQuery(Tree,BoundsById,new(new(QueryMin,QueryMin,QueryMin),new(QueryMax,QueryMax,QueryMax)));
+                VerifyQuery(Tree,BoundsById,Box);
+                if(Step%20==0){ VerifyTree(Tree,BoundsById); }
+            }
+        }
+
+        static LogicalScalar Nudge(LogicalScalar Min,LogicalScalar Max,Random Random,out LogicalScalar Moved){
+            LogicalScalar Delta=Random.Next(-3,4);
+            if(LogicalScalar.TryAdd(Min,Delta,out var Low)&&LogicalScalar.TryAdd(Max,Delta,out Moved)){ return Low; }
+            Moved=Max;
+            return Min;
+        }
+
+        static (LogicalScalar Min,LogicalScalar Max) Range(Random Random){
+            switch(Random.Next(8)){
+                case 0: return (LogicalScalar.MinValue,LogicalScalar.MinValue+Random.Next(1,9));
+                case 1: return (LogicalScalar.MaxValue-Random.Next(1,9),LogicalScalar.MaxValue);
+                case 2: return (LogicalScalar.MinValue,LogicalScalar.MaxValue);
+                default:
+                    LogicalScalar Center=Random.Next(-60,61);
+                    return (Center-Random.Next(0,4),Center+Random.Next(0,4));
+            }
+        }
+    }
+
+    [Fact]
+    public void TeleportedLeavesDoNotKeepHugeBoxes(){
+        var Tree=new DeterministicAabbTree();
+        //遠くに置いてある物を呼び出す（使い回し、復活など）
+        for(ulong Id=1;Id<=256;Id++){ Tree.Upsert(Id,At((int)Id*4,-100000,0)); }
+        for(ulong Id=1;Id<=256;Id++){ Tree.Upsert(Id,At((int)Id*4,0,0)); }
+        List<PhysicsDebugTreeNode>Nodes=[];
+        Tree.CollectDebugNodes(Nodes,int.MaxValue);
+        var Root=Nodes[0].Bounds;
+        Assert.True(Root.Max.U-Root.Min.U<=(LogicalScalar)32,$"根の箱の高さ {Root.Max.U-Root.Min.U}");
+    }
+
     private static PhysicsAabb At(int R,int U,int F)=>new(new(R-1,U-1,F-1),new(R+1,U+1,F+1));
 
     private static void VerifyQuery(DeterministicAabbTree Tree,SortedDictionary<ulong,PhysicsAabb> BoundsById,in PhysicsAabb Query){
