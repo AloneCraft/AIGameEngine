@@ -4,25 +4,32 @@ using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 namespace CSharpGameEngine.CodeAnalysis;
 /// <summary>増分生成へ渡すのは式の文字列だけ。シンボルを保持しない。</summary>
-internal readonly struct SnapshotSchemaMap(Dictionary<string,string>Expressions,Dictionary<string,string>Writers,Dictionary<string,string>Readers,Dictionary<string,string>TypeIds,HashSet<string>TransientTypes,bool SnapshotRequired,Dictionary<string,string>ProfileExpressions,string?ProfileVectorName):IEquatable<SnapshotSchemaMap> {
+internal readonly struct SnapshotSchemaMap(Dictionary<string,string>Expressions,Dictionary<string,string>Writers,Dictionary<string,string>Readers,Dictionary<string,string>TypeIds,HashSet<string>TransientTypes,HashSet<string>OutsideCellTypes,HashSet<string>DerivedTypes,bool SnapshotRequired,Dictionary<string,string>ProfileExpressions,string?ProfileVectorName):IEquatable<SnapshotSchemaMap> {
     private readonly Dictionary<string,string>Expressions=Expressions;
     private readonly Dictionary<string,string>Writers=Writers;
     private readonly Dictionary<string,string>Readers=Readers;
     private readonly Dictionary<string,string>TypeIds=TypeIds;
     private readonly HashSet<string>TransientTypes=TransientTypes;
+    private readonly HashSet<string>OutsideCellTypes=OutsideCellTypes;
+    private readonly HashSet<string>DerivedTypes=DerivedTypes;
     internal readonly bool SnapshotRequired=SnapshotRequired;
     internal readonly string?ProfileVectorName=ProfileVectorName;
     private readonly Dictionary<string,string>ProfileExpressions=ProfileExpressions;
     internal string?ProfileExpression(string Type)=>this.ProfileExpressions.TryGetValue(Type,out var Expression)?Expression:null;
-    private readonly string Key=ProfileVectorName+"\n"+SnapshotRequired+"\n"+string.Join("\n",Expressions.Concat(Writers).Concat(Readers).Concat(ProfileExpressions).OrderBy(static Pair=>Pair.Key,StringComparer.Ordinal).Select(static Pair=>Pair.Key+"="+Pair.Value));
+    private readonly string Key=ProfileVectorName+"\n"+SnapshotRequired+"\n"+string.Join("\n",OutsideCellTypes.OrderBy(static Name=>Name,StringComparer.Ordinal))+"\n"+string.Join("\n",DerivedTypes.OrderBy(static Name=>Name,StringComparer.Ordinal))+"\n"+string.Join("\n",Expressions.Concat(Writers).Concat(Readers).Concat(ProfileExpressions).OrderBy(static Pair=>Pair.Key,StringComparer.Ordinal).Select(static Pair=>Pair.Key+"="+Pair.Value));
     internal string?Reader(string Type)=>this.Readers.TryGetValue(Type,out var Body)?Body:null;
     internal string?Writer(string Type)=>this.Writers.TryGetValue(Type,out var Body)?Body:null;
     internal string Get(string Type)=>this.Expressions.TryGetValue(Type,out var Expression)?Expression:
         "new global::CSharpGameEngine.Entities.EcsSnapshotComponentDescriptor("+SymbolDisplay.FormatLiteral(this.TypeId(Type),true)+", false, \"unsupported\")";
     internal string TypeId(string Type)=>this.TypeIds.TryGetValue(Type,out var Id)?Id:Type.Replace("global::",string.Empty);
     internal bool IsTransient(string Type)=>this.TransientTypes.Contains(Type);
+    /// <summary>区画の Entity では保存せず、区画に属さない Entity では保存する。</summary>
+    internal bool IsOutsideCells(string Type)=>this.OutsideCellTypes.Contains(Type);
+    internal bool IsSaved(string Type)=>!this.IsTransient(Type)||this.IsOutsideCells(Type);
+    /// <summary>これを持つ Entity は、エンジンが作り直すので保存しない。</summary>
+    internal bool IsDerived(string Type)=>this.DerivedTypes.Contains(Type);
     internal string?Issue(string Type)=>!this.Expressions.ContainsKey(Type)?"its saved structure could not be resolved"
-        :!this.IsTransient(Type)&&(!this.Writers.ContainsKey(Type)||!this.Readers.ContainsKey(Type))?"its members or JSON rules need an explicit static codec":null;
+        :this.IsSaved(Type)&&(!this.Writers.ContainsKey(Type)||!this.Readers.ContainsKey(Type))?"its members or JSON rules need an explicit static codec":null;
     public bool Equals(SnapshotSchemaMap Other)=>this.Key==Other.Key;
     public override bool Equals(object?Other)=>Other is SnapshotSchemaMap Map&&this.Equals(Map);
     public override int GetHashCode()=>StringComparer.Ordinal.GetHashCode(this.Key);
@@ -43,6 +50,8 @@ internal readonly struct SnapshotSchemaMap(Dictionary<string,string>Expressions,
         var Readers=new Dictionary<string,string>(StringComparer.Ordinal);
         var TypeIds=new Dictionary<string,string>(StringComparer.Ordinal);
         var TransientTypes=new HashSet<string>(StringComparer.Ordinal);
+        var OutsideCellTypes=new HashSet<string>(StringComparer.Ordinal);
+        var DerivedTypes=new HashSet<string>(StringComparer.Ordinal);
         var ProfileExpressions=new Dictionary<string,string>(StringComparer.Ordinal);
         var ProfileVector=SnapshotShapeBuilder.FixedProfileVector(Compilation);
         var ProfileName=ProfileVector?.ToDisplayString();
@@ -56,6 +65,9 @@ internal readonly struct SnapshotSchemaMap(Dictionary<string,string>Expressions,
                 var Id=Shape.TypeId.Replace(Marker,ProfileName??string.Empty);
                 TypeIds[Name]=Id;
                 if(Shape.Transient){ TransientTypes.Add(Name); }
+                var OutsideCells=Shape.Transient&&SnapshotShapeBuilder.SavedOutsideCells(Type);
+                if(OutsideCells){ OutsideCellTypes.Add(Name); }
+                if(SnapshotShapeBuilder.Derived(Type)){ DerivedTypes.Add(Name); }
                 string Descriptor(string IdExpression,string ShapeExpression)=>"new global::CSharpGameEngine.Entities.EcsSnapshotComponentDescriptor("+IdExpression+", "+(Shape.Transient?"true":"false")+", "+ShapeExpression+")";
                 Expressions[Name]=Descriptor(SymbolDisplay.FormatLiteral(Id,true),SymbolDisplay.FormatLiteral(Shape.Shape.Replace(Marker,ProfileName??string.Empty),true));
                 if(Shape.TypeId.Contains(Marker)||Shape.Shape.Contains(Marker)){
@@ -64,14 +76,14 @@ internal readonly struct SnapshotSchemaMap(Dictionary<string,string>Expressions,
                 if(SnapshotGraphCodecBuilder.BuildPortable(Type,ProfileVector) is {}Graph){
                     // 保存しない部品も実行中の状態なので、要約値のために書き出しだけは作る。
                     Writers[Name]=Graph.Writer;
-                    if(!Shape.Transient){ Readers[Name]=Graph.Reader; }
+                    if(!Shape.Transient||OutsideCells){ Readers[Name]=Graph.Reader; }
                 }
             }catch(NotSupportedException){
                 // 出力対象のComponentに限り、Emitterがビルド診断にする。
             }
         }
         var Required=Compilation.SyntaxTrees.Any(Tree=>RequiresSnapshot(Compilation,Tree));
-        return new SnapshotSchemaMap(Expressions,Writers,Readers,TypeIds,TransientTypes,Required,ProfileExpressions,ProfileName);
+        return new SnapshotSchemaMap(Expressions,Writers,Readers,TypeIds,TransientTypes,OutsideCellTypes,DerivedTypes,Required,ProfileExpressions,ProfileName);
     }
     private static string ProfileExpressionPart(string Template)=>string.Join(" + VectorName + ",Template.Split(SnapshotShapeBuilder.ProfileVectorMarker).Select(static Part=>SymbolDisplay.FormatLiteral(Part,true)));
     private static bool RequiresSnapshot(Compilation Compilation,SyntaxTree Tree){

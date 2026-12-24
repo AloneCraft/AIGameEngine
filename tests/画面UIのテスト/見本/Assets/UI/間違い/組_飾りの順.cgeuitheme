@@ -1,0 +1,20 @@
+{
+  "schema": "cge-ui-theme/2",
+  "values": { "本文": "Assets/a.cgefont" },
+  "units": { "coin": "{0}" },
+  "scene": {
+    "奥": { "source": "Assets/a.png" },
+    "手前": { "source": "Assets/a.png", "layer": "front" },
+    "奥2": { "source": "Assets/a.png" }
+  },
+  "rules": {
+    "menu": {}, "group": {},
+    "value": { "font": "$本文" },
+    "text": { "font": "$本文" },
+    "item": { "font": "$本文", "decor": {
+      "下線": { "source": "Assets/a.png", "order": 1 } } },
+    "item:selected": { "decor": {
+      "下線": { "fill": "#FFFFFF" },
+      "三角": { "source": "Assets/a.png", "order": 1 } } }
+  }
+}

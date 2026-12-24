@@ -1,0 +1,17 @@
+{
+  "schema": "cge-ui-theme/2",
+  "values": { "本文": "Assets/a.cgefont", "赤": "#FF0000", "幅": 3 },
+  "scene": { "柄": { "source": "Assets/a.png" } },
+  "views": { "主": {
+    "がら": { "tilt": 3 },
+    "柄": { "layer": "front" }
+  } },
+  "rules": {
+    "text": {
+      "font": "$本分",
+      "color": "$本文",
+      "size": "$幅",
+      "fill": { "pick": ["$赤", "$青"] }
+    }
+  }
+}

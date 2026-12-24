@@ -258,6 +258,22 @@
         </Setter>
     </Style>
     <Style TargetType="TextBox" BasedOn="{StaticResource UiInput}"/>
+    <!-- 数の欄。中の入力欄を 1 行の入力欄と同じ形にする。 -->
+    <Style TargetType="NumberBox">
+        <Setter Property="MinWidth" Value="0"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="NumberBox">
+                    <Grid>
+                        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+                        <ContentPresenter x:Name="HeaderContentPresenter" Content="{TemplateBinding Header}" ContentTemplate="{TemplateBinding HeaderTemplate}"
+                                          Foreground="{StaticResource UiSub}" FontSize="{ThemeResource UiText}" FontFamily="{ThemeResource UiFont}" Visibility="Collapsed"/>
+                        <TextBox x:Name="InputBox" Grid.Row="1" Style="{StaticResource UiInput}" PlaceholderText="{TemplateBinding PlaceholderText}"/>
+                    </Grid>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
     <!-- 複数行の入力欄。 -->
     <Style x:Key="UiArea" TargetType="TextBox" BasedOn="{StaticResource UiInput}">
         <Setter Property="Background" Value="{StaticResource UiPanel}"/>

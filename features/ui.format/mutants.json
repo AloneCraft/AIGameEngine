@@ -1,0 +1,132 @@
+[
+  {
+    "id": "scope-before-state",
+    "breaks": "状態より先に inside の近さを比べ、使えない時の灰色が label の色に負ける",
+    "file": "src/Engine/Core/Ui/UiLook.cs",
+    "find": "(this.State,this.Scope,this.Container,this.Selector,this.Written).CompareTo((Other.State,Other.Scope,",
+    "replace": "(this.Scope,this.State,this.Container,this.Selector,this.Written).CompareTo((Other.Scope,Other.State,",
+    "caughtBy": [
+      "cascade"
+    ]
+  },
+  {
+    "id": "far-inside-wins",
+    "breaks": "inside が 2 つ当たる時に、遠い入れ物が勝つ",
+    "file": "src/Engine/Core/Ui/UiLook.cs",
+    "find": "Target.Containers.Count-Index",
+    "replace": "Index+1",
+    "caughtBy": [
+      "cascade"
+    ]
+  },
+  {
+    "id": "inherited-beats-written",
+    "breaks": "部品に書いた字の指定が、中の部品に直接書いた指定に勝つ",
+    "file": "src/Engine/Core/Ui/UiLook.cs",
+    "find": "Strength with { Written=0 }",
+    "replace": "Strength with { Written=2 }",
+    "caughtBy": [
+      "cascade"
+    ]
+  },
+  {
+    "id": "motion-crosses-states",
+    "breaks": "motion が別の状態の物と混ざる",
+    "file": "src/Engine/Core/Ui/UiLook.cs",
+    "find": "Offer(Key.Selector.State,Path,Strength,Value);",
+    "replace": "Offer(UiStates.None,Path,Strength,Value);",
+    "caughtBy": [
+      "cascade"
+    ]
+  },
+  {
+    "id": "group-adds-level",
+    "breaks": "まとまりに入ると段が増える",
+    "file": "src/Engine/Core/Ui/UiScreenDocument.cs",
+    "find": "if(Owner is { Kind:UiKind.Menu,IsOuterMenu:false }){ this.Level++; }",
+    "replace": "if(Owner is { Kind:UiKind.Group }||Owner is { Kind:UiKind.Menu,IsOuterMenu:false }){ this.Level++; }",
+    "caughtBy": [
+      "screen"
+    ]
+  },
+  {
+    "id": "deep-path-accepted",
+    "breaks": "{型.項目.項目} という、読めない値を通す",
+    "file": "src/Engine/Core/Ui/UiScreenDocument.cs",
+    "find": "Path.Length>2||",
+    "replace": "Path.Length>3||",
+    "caughtBy": [
+      "screen"
+    ]
+  },
+  {
+    "id": "line-off-by-two",
+    "breaks": "間違いの行番号が 2 行ずれる",
+    "file": "src/Engine/Core/Ui/UiJson.cs",
+    "find": "return new(this.File,Line+1,",
+    "replace": "return new(this.File,Line+3,",
+    "caughtBy": [
+      "command"
+    ]
+  },
+  {
+    "id": "duplicate-key-missed",
+    "breaks": "同じ鍵を 2 回書いても知らせない",
+    "file": "src/Engine/Core/Ui/UiJson.cs",
+    "find": "if(Seen.TryGetValue(Name,out var First)){",
+    "replace": "if(Seen.TryGetValue(Name,out var First)&&Name.Length==0){",
+    "caughtBy": [
+      "command"
+    ]
+  },
+  {
+    "id": "no-near-word",
+    "breaks": "近い言葉を教えない",
+    "file": "src/Engine/Core/Ui/UiKinds.cs",
+    "find": "if(Far<=Math.Max(Word.Length,Candidate.Length)/3&&",
+    "replace": "if(Far<0&&",
+    "caughtBy": [
+      "command"
+    ]
+  },
+  {
+    "id": "every-moves-rows",
+    "breaks": "押せる場所が時間で動く every を通す",
+    "file": "src/Engine/Core/Ui/UiLookReader.cs",
+    "find": "if(Entry.Is(UiLookRules.NoEvery)&&(",
+    "replace": "if(Entry.Is(UiLookRules.NoEvery)&&Json.Members.Count==0&&(",
+    "caughtBy": [
+      "command"
+    ]
+  },
+  {
+    "id": "thick-outline-passes",
+    "breaks": "字体に出せない太さの縁を通す",
+    "file": "src/Engine/Core/Ui/UiLookCheck.cs",
+    "find": ".Max()>Limit+0.0001f",
+    "replace": ".Max()>Limit*100f",
+    "caughtBy": [
+      "command"
+    ]
+  },
+  {
+    "id": "replaced-word-ignored",
+    "breaks": "手で決めた字ではなく、出ない元の字を字体で調べる",
+    "file": "src/Engine/Core/Ui/UiLookCheck.cs",
+    "find": "{ Main=Replaced.Text; }",
+    "replace": "{ Main=Written; }",
+    "caughtBy": [
+      "command"
+    ]
+  },
+  {
+    "id": "errors-exit-zero",
+    "breaks": "誤りがあっても終了コードが 0 になる",
+    "file": "tools/Cge/Ui/UiCommand.cs",
+    "find": "if(Problems.HasErrors){ return 1; }",
+    "replace": "if(Problems.Items.Count<0){ return 1; }",
+    "caughtBy": [
+      "command"
+    ]
+  }
+]

@@ -1,0 +1,20 @@
+{
+  "schema": "cge-ui-theme/2",
+  "rules": {
+    "item": {
+      "x": { "random": [0, 4], "every": 0.1 },
+      "tilt": { "random": [0, 4], "every": "open" },
+      "padding": [{ "random": [0, 4], "every": 1 }, 0],
+      "size": { "pick": [20, 30], "every": 1 },
+      "label": {
+        "font": { "cycle": ["Assets/a.cgefont", "Assets/b.cgefont"], "every": 1 },
+        "letters": { "tilt": { "random": [-9, 9], "every": 0.1 } }
+      }
+    },
+    "item:selected": {
+      "color": { "cycle": ["#FFFFFF", "#000000"] },
+      "fill": { "pick": ["#FFFFFF", "#000000"], "every": 0 },
+      "line": { "color": { "pick": ["#FFFFFF"], "every": "close" } }
+    }
+  }
+}

@@ -12,13 +12,13 @@ internal sealed class SnapshotGraphCodecBuilder(INamedTypeSymbol?ProfileVector) 
             var Builder=new SnapshotGraphCodecBuilder(ProfileVector);
             Builder.Visit(Type);
             var Writer="using var Buffer = new global::System.IO.MemoryStream();\n"
-                +"using (var Writer = new global::System.Text.Json.Utf8JsonWriter(Buffer)) { Write0(Writer, Value); }\n"
+                +"using (var Writer = new global::System.Text.Json.Utf8JsonWriter(Buffer)) { Write0(Writer, Value, References); }\n"
                 +"return Buffer.ToArray();\n"+string.Join("\n",Builder.Writes);
             var Parse=
                 "global::CSharpGameEngine.Entities.EcsSnapshotValueCodec.AssertCanonicalJson(Payload, Document.RootElement);\n"
                 +"using var Normalized = new global::System.IO.MemoryStream();\n"+Type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)+" Parsed;\n"
-                +"using (var Writer = new global::System.Text.Json.Utf8JsonWriter(Normalized)) { Parsed = Read0(Document.RootElement, Writer, SourcePrecision); }\n"
-                +"if (!global::System.MemoryExtensions.SequenceEqual<byte>(Normalized.ToArray(), $SERIALIZE$(in Parsed))) throw new global::System.Text.Json.JsonException(\"Snapshot constructor changed persisted state.\");\n";
+                +"using (var Writer = new global::System.Text.Json.Utf8JsonWriter(Normalized)) { Parsed = Read0(Document.RootElement, Writer, SourcePrecision, References); }\n"
+                +"if (!global::System.MemoryExtensions.SequenceEqual<byte>(Normalized.ToArray(), $SERIALIZE$(in Parsed, References))) throw new global::System.Text.Json.JsonException(\"Snapshot constructor changed persisted state.\");\n";
             var Reader="Value = default; Error = string.Empty;\n"
                 +"if (Payload is null || Payload.Length == 0) { Error = \"Empty snapshot component payload.\"; return false; }\n"
                 +"try {\nusing var Document = global::System.Text.Json.JsonDocument.Parse(Payload);\n"+Parse
@@ -44,6 +44,10 @@ internal sealed class SnapshotGraphCodecBuilder(INamedTypeSymbol?ProfileVector) 
             var Suffix=Type.SpecialType==SpecialType.System_Single?"Single":"Double";
             Write=$"global::CSharpGameEngine.Entities.EcsSnapshotValueCodec.Write{Suffix}(Writer, Value);";
             Read=$"var Value = global::CSharpGameEngine.Entities.EcsSnapshotValueCodec.Read{Suffix}(Element);\nglobal::CSharpGameEngine.Entities.EcsSnapshotValueCodec.Write{Suffix}(Writer, Value, Element, Precision);\nreturn Value;";
+        }else if(Name is "global::CSharpGameEngine.Entities.Entity" or "global::CSharpGameEngine.Entities.SceneInstance"){
+            // 番号と世代は World ごとに違うので、値のまま書かず、保存の中の番号にする。
+            Write="EcsSnapshotReferences.Write(Writer, Value, References);";
+            Read=$"return EcsSnapshotReferences.{(Name.EndsWith(".Entity",StringComparison.Ordinal)?"ReadEntity":"ReadScene")}(Element, Writer, References);";
         }else if(Name=="global::CSharpGameEngine.Numerics.LogicalScalar"){
             Write="Writer.WriteStringValue(Value.ToStringInvariant());";
             Read=$"{Name} Value;\nif (Precision?.ForeignProfile == true) Value = Precision.ReadScalar(Element);\nelse if (!{Name}.TryReadCanonical(global::CSharpGameEngine.Entities.EcsSnapshotValueCodec.ReadNumber(Element), out Value)) throw new global::System.Text.Json.JsonException(\"Snapshot number is outside the selected range.\");\nglobal::CSharpGameEngine.Entities.EcsSnapshotValueCodec.WriteReal(Writer, Value.ToStringInvariant(), Element, Precision);\nreturn Value;";
@@ -64,19 +68,19 @@ internal sealed class SnapshotGraphCodecBuilder(INamedTypeSymbol?ProfileVector) 
             Read=$"var Value = {Name}.{Parser}(Element.GetString()!);\nglobal::CSharpGameEngine.Entities.EcsSnapshotValueCodec.AssertText(Element, Value.ToString());\n{Write}\nreturn Value;";
         }else if(Type is INamedTypeSymbol {OriginalDefinition.SpecialType:SpecialType.System_Nullable_T}Nullable){
             var Child=this.Visit(Nullable.TypeArguments[0]);
-            Write=$"if (Value.HasValue) Write{Child}(Writer, Value.Value); else Writer.WriteNullValue();";
-            Read=$"if (Element.ValueKind == global::System.Text.Json.JsonValueKind.Null) {{ Writer.WriteNullValue(); return default({Name}); }} return Read{Child}(Element, Writer, Precision);";
+            Write=$"if (Value.HasValue) Write{Child}(Writer, Value.Value, References); else Writer.WriteNullValue();";
+            Read=$"if (Element.ValueKind == global::System.Text.Json.JsonValueKind.Null) {{ Writer.WriteNullValue(); return default({Name}); }} return Read{Child}(Element, Writer, Precision, References);";
         }else if(Type is INamedTypeSymbol {TypeKind:TypeKind.Enum}Enum){
             var Child=this.Visit(Enum.EnumUnderlyingType!);
             var Underlying=Enum.EnumUnderlyingType!.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
-            Write=$"Write{Child}(Writer, ({Underlying})Value);";
-            Read=$"return ({Name})Read{Child}(Element, Writer, Precision);";
+            Write=$"Write{Child}(Writer, ({Underlying})Value, References);";
+            Read=$"return ({Name})Read{Child}(Element, Writer, Precision, References);";
         }else if(Type is INamedTypeSymbol {IsValueType:true}Structure){
             (Write,Read)=this.Object(Structure);
         }else{ throw new NotSupportedException("Snapshot values must be strings or supported value types."); }
         var WriteType=Type.SpecialType==SpecialType.System_String?Name+"?":Name;
-        this.Writes[Index]=$"static void Write{Index}(global::System.Text.Json.Utf8JsonWriter Writer, {WriteType} Value) {{\n{Write}\n}}";
-        this.Reads[Index]=$"static {Name} Read{Index}(global::System.Text.Json.JsonElement Element, global::System.Text.Json.Utf8JsonWriter Writer, EcsSnapshotProfileValues? Precision) {{\n{Read}\n}}";
+        this.Writes[Index]=$"static void Write{Index}(global::System.Text.Json.Utf8JsonWriter Writer, {WriteType} Value, EcsSnapshotReferences? References) {{\n{Write}\n}}";
+        this.Reads[Index]=$"static {Name} Read{Index}(global::System.Text.Json.JsonElement Element, global::System.Text.Json.Utf8JsonWriter Writer, EcsSnapshotProfileValues? Precision, EcsSnapshotReferences References) {{\n{Read}\n}}";
         this.Active.Remove(Type);
         return Index;
     }
@@ -122,9 +126,9 @@ internal sealed class SnapshotGraphCodecBuilder(INamedTypeSymbol?ProfileVector) 
         foreach(var Member in Members){
             var Child=this.Visit(Member.Type);
             var Literal=SymbolDisplay.FormatLiteral(Member.JsonName,true);
-            Writes.Add($"Writer.WritePropertyName({Literal}); Write{Child}(Writer, Value.@{Member.Name});");
+            Writes.Add($"Writer.WritePropertyName({Literal}); Write{Child}(Writer, Value.@{Member.Name}, References);");
             var Value="MemberValue"+Reads.Count;
-            var ReadMember=$"Read{Child}(Element.GetProperty({Literal}), Writer, Precision)";
+            var ReadMember=$"Read{Child}(Element.GetProperty({Literal}), Writer, Precision, References)";
             if(!Member.Writable&&Member.Name=="LengthSquared"&&(IsVector||IsQuaternion)){
                 Reads.Add($"Writer.WritePropertyName({Literal}); if (Precision?.ForeignProfile == true) {{ Writer.WriteStringValue(Precision.ReadSquaredLength(Element, {(IsQuaternion?"true":"false")}).ToStringInvariant()); }} else {{ {ReadMember}; }}");
             }else{

@@ -1,0 +1,12 @@
+{
+  "schema": "cge-ui-theme/2",
+  "values": { "本文": "Assets/a.cgefont" },
+  "units": { "coin": "{0}" },
+  "rules": {
+    "menu": {}, "group": {},
+    "text": { "font": "$本文", "size": 40, "outline": { "width": 5 } },
+    "value": { "font": "$本文", "size": 40, "outline": { "width": 6 } },
+    "item": { "font": "$本文", "size": 40, "outline": { "width": 5 } },
+    "item:selected": { "label": { "size": 20 } }
+  }
+}

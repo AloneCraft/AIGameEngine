@@ -1,0 +1,8 @@
+{
+  "schema": "cge-ui/1", "kind": "screen", "name": "画面",
+  "children": [
+    { "kind": "text", "name": "文",
+      "text": "一つ目",
+      "text": "二つ目" }
+  ]
+}

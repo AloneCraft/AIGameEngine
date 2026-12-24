@@ -1,0 +1,13 @@
+{
+  "schema": "cge-ui-theme/2",
+  "values": { "本文": "Assets/a.cgefont" },
+  "units": { "coin": "{0}" },
+  "rules": {
+    "menu": { "gap": 1 },
+    "item": { "font": "$本文" },
+    "value": { "font": "$本文" },
+    "group": { "layout": "row",
+      "show": false },
+    "text": { "font": "$本文", "show": false }
+  }
+}

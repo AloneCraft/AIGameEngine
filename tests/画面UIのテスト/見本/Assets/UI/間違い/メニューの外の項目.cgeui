@@ -1,0 +1,11 @@
+{
+  "schema": "cge-ui/1", "kind": "screen", "name": "画面",
+  "children": [
+    { "kind": "menu", "name": "主", "text": "主", "children": [
+      { "kind": "text", "name": "中の文", "text": "押せる", "action": "する" }
+    ] },
+    { "kind": "text", "name": "ただの文", "text": "押せない" },
+    { "kind": "text", "name": "押せる文", "text": "押せる", "action": "する" },
+    { "kind": "item", "name": "外の項目", "text": "外", "action": "する" }
+  ]
+}

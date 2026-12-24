@@ -1,0 +1,31 @@
+{
+  "schema": "cge-ui/1", "kind": "screen", "name": "画面",
+  "pause": "yes",
+  "cancel": "{行}",
+  "children": [
+    { "kind": "item", "name": "一", "text": "一", "action": "する",
+      "enabled": "はい",
+      "access": "SS",
+      "icon": "arrow" },
+    { "kind": "item", "name": "二", "text": 2, "action": "する" },
+    { "kind": "item", "name": "三", "text": "{勇者.体力", "action": "する" },
+    { "kind": "item", "name": "四", "text": "{勇者の体力}", "action": "する" },
+    { "kind": "item", "name": "五", "text": "{行.名前}", "action": "する" },
+    { "kind": "item", "name": "六", "text": "六", "action": 5 },
+    { "kind": "item", "name": "七", "text": "七", "action": { "番号": 0 } },
+    { "kind": "item", "name": "八", "text": "八", "action": "上書き 保存" },
+    { "kind": "toggle", "name": "九", "text": "九", "value": 1,
+      "action": { "event": "変える", "値": 1 } },
+    { "kind": "gauge", "name": "十", "value": "100", "max": 100 },
+    { "kind": "slider", "name": "十一", "text": "十一", "value": "{設定.音量}", "action": "変える",
+      "min": 10, "max": 0,
+      "step": 0 },
+    { "kind": "text", "name": "十二", "text": "文", "reveal": 0 },
+    { "kind": "item", "name": "十三", "repeat": "{道具}", "sort": "名前", "text": "{行.名前}", "action": "する" },
+    { "kind": "item", "name": "十四", "text": "説明 {行}", "repeat": "道具", "action": { "event": "使う", "道具": "{行}" } },
+    { "kind": "image", "name": "十五", "source": "UI/顔.png" },
+    { "kind": "item", "name": "上/下", "text": "名前", "action": "する" },
+    { "kind": "item", "name": "十六", "text": "十六", "action": "する", "access": "あ" },
+    5
+  ]
+}
