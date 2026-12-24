@@ -1,3 +1,5 @@
+using System.Runtime.InteropServices;
+using CSharpGameEngine.Numerics;
 using CSharpGameEngine.Runtime.Physics;
 namespace CSharpGameEngine.Runtime.Character;
 /// <summary>
@@ -7,12 +9,13 @@ namespace CSharpGameEngine.Runtime.Character;
 ///（坂道でも水平速度を維持。Unrealと同じ）、それ以外の接触は壁として水平成分だけを押し出す。床は自身の法線が歩行可能な面なので、段差の端にも立てる。
 /// 歩行時はStepHeight以内の床へ吸着し、ブロックされた移動はStepHeightだけ高い位置から再試行する。
 /// ワールドへの変更は行わない。
+/// 計算はすべて、キャラクターの「上」を+Uとする座標で行う。「上」がワールドの+Uなら、その座標はワールドと同じで、変換は値を変えない。
+/// 傾いているときは、ティックの始めのカプセルの中心を原点にする。
 /// </summary>
 public sealed class CharacterMotor {
     public const int ResolveIterations=4;
     private const int MaximumSubSteps=16;
     private const int FloorBisections=10;
-    private static readonly LogicalScalar Gravity=LogicalScalar.FromSingle(9.80665f);
     private static readonly LogicalScalar Skin=LogicalScalar.FromSingle(0.001f);
     private static readonly LogicalScalar FloorProbeDistance=LogicalScalar.FromSingle(0.02f);
     private static readonly LogicalScalar SpeedEpsilon=LogicalScalar.FromSingle(0.001f);
@@ -26,6 +29,17 @@ public sealed class CharacterMotor {
     private CharacterMotion Settings;
     private Collider Capsule;
     private LogicalScalar WalkableCos;
+    /// <summary>傾いた座標で水平の距離の2乗を比べるとき、これより小さい差(m²)は、座標を移すときの端数とみなす。</summary>
+    private static readonly LogicalScalar DistanceEpsilon=LogicalScalar.FromRatio(1,1_000_000_000);
+    /// <summary>この弱さの重力(m/s²)では、向きがあてにならないので「上」を変えない。</summary>
+    private static readonly LogicalScalar WeakestPull=LogicalScalar.FromRatio(1,1000);
+    /// <summary>計算に使う座標の原点と、その座標からワールドへの回転。</summary>
+    private Logical.Vector3 Origin;
+    private LogicalQuaternion Rotation=LogicalQuaternion.Identity;
+    /// <summary>「上」がワールドの+U。水平な床だけに使える速い経路を選ぶ。</summary>
+    private bool Upright=true;
+    /// <summary>今の座標で表した、この場所の重力(m/s²)。</summary>
+    private Logical.Vector3 Pull;
     public CharacterMotor(DeterministicPhysicsWorld World){
         this.World=World??throw new ArgumentNullException(nameof(World));
     }
@@ -33,12 +47,74 @@ public sealed class CharacterMotor {
     public void Step(in CharacterMotion Settings,ref Logical.Vector3 Position,ref CharacterMotionState State,ref MoveIntent Input,LogicalScalar DeltaSeconds){
         // ワールドはティック間に変わるため、接触結果を再利用できるのはこの Step の中だけ。
         this.HasContactResult=false;
+        var Moving=State;
+        this.Face(Settings,Position,ref Moving,DeltaSeconds);
         this.Configure(Settings);
+        var Local=this.ToLocal(Position-this.Origin);
+        Moving.Velocity=this.ToLocal(Moving.Velocity);
+        Moving.Facing=this.ToLocal(Moving.Facing);
+        this.StepLocal(ref Local,ref Moving,ref Input,DeltaSeconds);
+        Position=this.Origin+this.ToWorld(Local);
+        Moving.Velocity=this.ToWorld(Moving.Velocity);
+        Moving.Facing=this.ToWorld(Moving.Facing);
+        State=Moving;
+    }
+    /// <summary>
+    /// 「上」がまだ決まっていないキャラクターを、その場所の重力の反対へすぐに向ける。<paramref name="Rotation"/> の向いている方は、できるだけ保つ。
+    /// 重力がまっすぐ下なら、<paramref name="Rotation"/> は変えない。
+    /// </summary>
+    internal void Begin(in CharacterMotion Settings,in Logical.Vector3 Position,ref LogicalQuaternion Rotation,ref CharacterMotionState State){
+        if(State.Tilt==default){
+            this.Face(Settings,Position,ref State,LogicalScalar.Zero);
+            if(!this.Upright){Rotation=CharacterTilt.ToWorld(State.Tilt,FacingRotation(FacingOf(CharacterTilt.ToLocal(State.Tilt,Rotation))));}
+        }
+        if(State.Facing.LengthSquared.IsZero){State.Facing=CharacterTilt.ToWorld(State.Tilt,FacingOf(CharacterTilt.ToLocal(State.Tilt,Rotation)));}
+    }
+    /// <summary>今の「上」と <see cref="CharacterMotionState.Facing"/> から決まる、体の回転。</summary>
+    internal static LogicalQuaternion BodyRotation(in CharacterMotionState State)=>
+        CharacterTilt.ToWorld(State.Tilt,FacingRotation(CharacterTilt.ToLocal(State.Tilt,State.Facing)));
+    /// <summary>「上」を重力の反対へ、1ティックに回れる分だけ回し、このティックの座標を決める。</summary>
+    private void Face(in CharacterMotion Settings,in Logical.Vector3 Position,ref CharacterMotionState State,LogicalScalar DeltaSeconds){
+        var Acceleration=GravityQuery.At(this.World.Gravity,Position,Settings.GravityResponse);
+        var Before=CharacterTilt.Of(State.Tilt);
+        var Up=CharacterTilt.Rotate(Before,Logical.Vector3.UnitU);
+        var Target=Up;
+        if(!Space<LogicalScalar>.TryLengthAndDirection<ProfileScalarMath>(new(Acceleration.R,Acceleration.U,Acceleration.F),out var Strength,out var Down)){throw new OverflowException();}
+        if(Strength>=WeakestPull){Target=new(-Down.R,-Down.U,-Down.F);}
+        var Limit=LogicalMath.Pi;
+        if(State.Tilt!=default&&Settings.UpTurnRateDegrees>LogicalScalar.Zero){Limit=Settings.UpTurnRateDegrees*DegreesToRadians*DeltaSeconds;}
+        State.Tilt=Before;
+        if(Target!=Up){
+            var Axis=State.Facing;
+            if(Axis.LengthSquared.IsZero){Axis=CharacterTilt.Rotate(Before,Logical.Vector3.UnitF);}
+            var Turn=CharacterTilt.Toward(Up,Target,Axis,Limit,out var Reached);
+            State.Tilt=CharacterTilt.Multiply(Turn,Before);
+            State.Facing=CharacterTilt.Rotate(Turn,State.Facing);
+            // 歩く速さは、足の下の面に沿って向きを変える。空中の速さは、ワールドの向きのまま保つ。
+            if(State.Mode==CharacterMotionMode.Walking){State.Velocity=CharacterTilt.Rotate(Turn,State.Velocity);}
+            Up=Target;
+            if(!Reached){Up=CharacterTilt.Rotate(State.Tilt,Logical.Vector3.UnitU);}
+        }
+        this.Upright=Up==Logical.Vector3.UnitU;
+        this.Origin=Logical.Vector3.Zero;
+        this.Rotation=LogicalQuaternion.Identity;
+        if(!this.Upright){
+            this.Origin=Position;
+            this.Rotation=State.Tilt;
+        }
+        this.Pull=this.ToLocal(Acceleration);
+    }
+    private Logical.Vector3 ToLocal(in Logical.Vector3 Value)=>CharacterTilt.Rotate(this.Rotation.Conjugate(),Value);
+    private Logical.Vector3 ToWorld(in Logical.Vector3 Value)=>CharacterTilt.Rotate(this.Rotation,Value);
+    /// <summary>「上」を+Uとする座標での、固定ティック1回分。</summary>
+    private void StepLocal(ref Logical.Vector3 Position,ref CharacterMotionState State,ref MoveIntent Input,LogicalScalar DeltaSeconds){
+        var Settings=this.Settings;
         if(Settings.ConstrainToPlane&&Settings.SnapToPlaneAtStart&&!State.PlaneSnapped){
             Position=this.ConstrainLocation(Position);
         }
         State.PlaneSnapped=true;
-        var Move=this.ConstrainDirection(new Logical.Vector3(Input.Direction.R,LogicalScalar.Zero,Input.Direction.F));
+        var Wanted=this.ToLocal(Input.Direction);
+        var Move=this.ConstrainDirection(new Logical.Vector3(Wanted.R,LogicalScalar.Zero,Wanted.F));
         var InputAmount=Length(Move);
         if(InputAmount>LogicalScalar.One){
             Move/=InputAmount;
@@ -79,7 +155,7 @@ public sealed class CharacterMotor {
         return new Logical.Vector3(Forward.R,LogicalScalar.Zero,Forward.F).TryNormalize(out var Facing)?Facing:Logical.Vector3.UnitF;
     }
     private void Configure(in CharacterMotion Settings){
-        this.Settings=Settings;
+        this.Settings=Settings with { PlaneNormal=this.ToLocal(Settings.PlaneNormal),PlaneOrigin=this.ToLocal(Settings.PlaneOrigin-this.Origin) };
         var Radius=Settings.CapsuleRadius;
         var SegmentHalf=Settings.CapsuleHalfHeight-Radius;
         this.Capsule=new Collider { Shape=ColliderShape.Capsule,Radius=Radius,HalfHeight=SegmentHalf<LogicalScalar.Zero?LogicalScalar.Zero:SegmentHalf };
@@ -100,7 +176,10 @@ public sealed class CharacterMotor {
                 AirControl*=Settings.AirControlBoostMultiplier;
             }
             Horizontal=CalculateVelocity(Horizontal,Direction,Settings.Acceleration*InputAmount*AirControl,LogicalScalar.Zero,LogicalScalar.Zero,Settings.AirBraking,Settings.WalkSpeed,DeltaSeconds);
-            Vertical-=Gravity*Settings.GravityScale*DeltaSeconds;
+            var FallScale=Settings.GravityScale;
+            Vertical+=this.Pull.U*FallScale*DeltaSeconds;
+            // 「上」が新しい重力の向きへ回っている間だけ、横へも引かれる。
+            Horizontal+=new Logical.Vector3(this.Pull.R,LogicalScalar.Zero,this.Pull.F)*FallScale*DeltaSeconds;
         }
         State.Velocity=new Logical.Vector3(Horizontal.R,Vertical,Horizontal.F);
     }
@@ -176,13 +255,13 @@ public sealed class CharacterMotor {
         }
         var Stepped=Raised+new Logical.Vector3(Displacement.R,LogicalScalar.Zero,Displacement.F);
         var SteppedState=State with { Velocity=StartVelocity };
-        if(this.Resolve(ref Stepped,ref SteppedState)&&HorizontalDistanceSquared(Stepped,Start)<=HorizontalDistanceSquared(Position,Start)){
+        if(this.Resolve(ref Stepped,ref SteppedState)&&!this.IsFarther(Stepped,Position,Start)){
             return;
         }
         var Feet=Start.U-this.Settings.CapsuleHalfHeight;
         if(!this.TryFindFloor(Stepped,this.Settings.StepHeight+FloorProbeDistance,out var FloorHeight,out var FloorPoint)
             ||FloorPoint-Feet>this.Settings.StepHeight+Skin
-            ||HorizontalDistanceSquared(Stepped,Start)<=HorizontalDistanceSquared(Position,Start)){
+            ||!this.IsFarther(Stepped,Position,Start)){
             return;
         }
         Position=new Logical.Vector3(Stepped.R,FloorHeight,Stepped.F);
@@ -218,11 +297,15 @@ public sealed class CharacterMotor {
                 Blocked=true;
             }
             Position+=Push*(PushDistance+Skin);
+            // 床の面へ向かって動いていたら着地とする。押し戻した後の速さで決めると、坂を駆け上がるときや、
+            // 三角形の床で接触の向きがわずかに傾いて求まるときに、上向きの速さが残って着地できない。
+            // 床に触れていても、床から離れる向きに動いているとき(めり込んだ所からの跳び始めなど)は着地としない。
+            var Landing=Logical.Vector3.Dot(State.Velocity,Deepest.SurfaceNormal)<LogicalScalar.Zero;
             var Into=Logical.Vector3.Dot(State.Velocity,Push);
             if(Into<LogicalScalar.Zero){
                 State.Velocity-=Push*Into;
             }
-            if(State.Mode==CharacterMotionMode.Falling&&this.Supports(Deepest)&&State.Velocity.U<=LogicalScalar.Zero){
+            if(State.Mode==CharacterMotionMode.Falling&&this.Supports(Deepest)&&(Landing||State.Velocity.U<=LogicalScalar.Zero)){
                 State.Mode=CharacterMotionMode.Walking;
                 State.Velocity=new Logical.Vector3(State.Velocity.R,LogicalScalar.Zero,State.Velocity.F);
             }
@@ -293,7 +376,7 @@ public sealed class CharacterMotor {
             return false;
         }
 #if !CGE_NUMERIC_FLOAT && !CGE_NUMERIC_DOUBLE
-        if(this.TryFindHorizontalFloor(Position,Free,Touching,FloorPoint,out Height,out var VerifiedFloor)){
+        if(this.Upright&&this.TryFindHorizontalFloor(Position,Free,Touching,FloorPoint,out Height,out var VerifiedFloor)){
             FloorPoint=VerifiedFloor;
             return true;
         }
@@ -388,8 +471,14 @@ public sealed class CharacterMotor {
         var ContactStarted=Android.AndroidFrameReport.StartPhysicsDetail();
         try {
 #endif
-            this.World.CollectContacts(this.Capsule,Position,LogicalQuaternion.Identity,this.Settings.CollidesWith,this.Contacts,
-                SupportOnly?this.WalkableCos:null);
+            // 登れない面を先に除く処理は、ワールドの+Uと面の角度を見るので、傾いているときは使わない。
+            this.World.CollectContacts(this.Capsule,this.Origin+this.ToWorld(Position),this.Rotation,this.Settings.CollidesWith,this.Contacts,
+                SupportOnly&&this.Upright?this.WalkableCos:null);
+            if(!this.Upright){
+                foreach(ref var Contact in CollectionsMarshal.AsSpan(this.Contacts)){
+                    Contact=Contact with { Point=this.ToLocal(Contact.Point-this.Origin),Normal=this.ToLocal(Contact.Normal),SurfaceNormal=this.ToLocal(Contact.SurfaceNormal) };
+                }
+            }
 #if ANDROID
         }
         finally {
@@ -417,6 +506,12 @@ public sealed class CharacterMotor {
         }
         var Rotated=Facing*StepCos+Perpendicular*StepSin;
         return Rotated.TryNormalize(out var Result)?Result:Target;
+    }
+    /// <summary><paramref name="Start"/> から水平に、<paramref name="Other"/> より遠いか。低い壁を押し続けると距離はちょうど等しくなるので、傾いた座標では端数の差を数えない。</summary>
+    private bool IsFarther(Logical.Vector3 Value,Logical.Vector3 Other,Logical.Vector3 Start){
+        var Allowed=LogicalScalar.Zero;
+        if(!this.Upright){Allowed=DistanceEpsilon;}
+        return HorizontalDistanceSquared(Value,Start)>HorizontalDistanceSquared(Other,Start)+Allowed;
     }
     private static LogicalScalar HorizontalDistanceSquared(Logical.Vector3 Left,Logical.Vector3 Right){
         var R=Left.R-Right.R;

@@ -49,24 +49,36 @@ public struct CharacterMotion() {
     public Logical.Vector3 PlaneOrigin=Logical.Vector3.Zero;
     /// <summary>UEのbSnapToPlaneAtStart。<see cref="ConstrainToPlane"/>が有効なら、最初のティックでキャラクターを平面上へ移動する。</summary>
     public bool SnapToPlaneAtStart=false;
+    /// <summary>場所で変わる重力に合わせるか。<see cref="GravitySettings"/> より、この値を優先する。実行中に変えると次のティックから効く。</summary>
+    public GravityResponse GravityResponse=GravityResponse.Local;
+    /// <summary>重力の向きが変わったとき、体と視点の「上」が1秒に回る角度。丸い地面を歩くときの小さな変化には遅れない。0以下ならすぐに向く。</summary>
+    [Angle(AngleUnit.Degrees)]
+    public LogicalScalar UpTurnRateDegrees=LogicalScalar.FromInt64(360);
 }
 /// <summary>権威ある移動状態。スナップショットの一部なので、リプレイも決定的に継続する。</summary>
 [SceneComponentOrder(SceneComponentCategory.Gameplay,11)]
 public struct CharacterMotionState {
+    /// <summary>ワールドの軸で表した速度(m/s)。</summary>
     public Logical.Vector3 Velocity;
     public CharacterMotionMode Mode;
-    /// <summary>水平面内の単位向き。最初のティックでTransformから初期化するまではゼロ。</summary>
+    /// <summary>今の「上」に直角な面の中の、ワールドの軸で表した単位向き。最初のティックでTransformから初期化するまではゼロ。</summary>
     public Logical.Vector3 Facing;
     /// <summary>前回の <see cref="Footstep"/> からの歩行距離(m)。</summary>
     public LogicalScalar StrideDistance;
     /// <summary>最初のティックが実行済みで、<see cref="CharacterMotion.SnapToPlaneAtStart"/>の処理も完了している。</summary>
     public bool PlaneSnapped;
+    /// <summary>ワールドの+Uを今の「上」へ移す回転。<see cref="CharacterMotion"/> の処理が重力から決める。最初のティックまでは、すべての成分がゼロ。</summary>
+    public LogicalQuaternion Tilt;
+    /// <summary>今の「上」。重力の反対の、ワールドの軸で表した単位ベクトル。</summary>
+    public readonly Logical.Vector3 Up=>CharacterTilt.ToWorld(this.Tilt,Logical.Vector3.UnitU);
+    /// <summary>今の「上」から見た速度(m/s)。Uが上る速さ、RとFが地面に沿う速さになる。</summary>
+    public readonly Logical.Vector3 LocalVelocity=>CharacterTilt.ToLocal(this.Tilt,this.Velocity);
     /// <summary>歩行可能な床に立っている間true（ADR-0077）。<see cref="Mode"/>から導出するため保存しない。</summary>
     public readonly bool OnGround=>this.Mode==CharacterMotionMode.Walking;
     public readonly bool Falling=>this.Mode==CharacterMotionMode.Falling;
 }
 /// <summary>
-/// プレイヤーがこの固定ティックで望む動作（ADR-0077）。ワールド空間の水平方向ベクトルは長さを最大1とし、加速度と速度の倍率となる。
+/// プレイヤーがこの固定ティックで望む動作（ADR-0077）。ワールドの軸で表した向きで、今の「上」に沿う成分は使わない。長さを最大1とし、加速度と速度の倍率となる。
 /// 次のティックで消費するジャンプ要求も含む。
 /// </summary>
 [SceneComponentOrder(SceneComponentCategory.Gameplay,12)]
@@ -104,20 +116,22 @@ public struct MoveIntent {
     private static readonly LogicalScalar SlowestApproach=LogicalScalar.FromSingle(0.25f);
     /// <summary>
     /// 目的地(<see cref="MoveTo"/>)、または経由点(<see cref="Waypoint"/>)へ向けて<see cref="Direction"/>を書く。毎tick、キャラクターの現在位置から呼ぶ。
+    /// 向きは、<paramref name="Tilt"/> の「上」(<see cref="CharacterMotionState.Tilt"/>)に直角な面の中で決める。丸い地面では、大円に沿って進む。
     /// 通過点でない地点には、制動距離の手前から長さを縮めて減速するので、行き過ぎずに止まる。着いたら目的地を取り消す。
     /// </summary>
-    public void Steer(in CharacterMotion Settings,Logical.Vector3 Position){
+    public void Steer(in CharacterMotion Settings,Logical.Vector3 Position,in LogicalQuaternion Tilt=default){
         if(!this.HasDestination){
             this.HasWaypoint=false;
             return;
         }
         var Target=this.HasWaypoint?this.Waypoint:this.Destination;
         var Passing=this.HasWaypoint&&!this.WaypointIsEnd;
-        var Planar=new Logical.Vector3(Target.R-Position.R,LogicalScalar.Zero,Target.F-Position.F);
+        var Offset=CharacterTilt.ToLocal(Tilt,Target-Position);
+        var Planar=new Logical.Vector3(Offset.R,LogicalScalar.Zero,Offset.F);
         var HasDistance=LogicalScalar.TrySquareRoot(Planar.LengthSquared,out var Distance);
         if(Passing){
             // 通過点: 最高速度のまま向ける。重なったときは向きを持たない(次の tick に置く側が次の点へ進める)。
-            this.Direction=HasDistance&&!Distance.IsZero?Planar/Distance:default;
+            this.Direction=HasDistance&&!Distance.IsZero?CharacterTilt.ToWorld(Tilt,Planar/Distance):default;
             return;
         }
         if(!HasDistance||Distance<=ArrivalRadius){
@@ -129,6 +143,6 @@ public struct MoveIntent {
         var Ramp=FixedRamp?Settings.FixedPathBrakingDistance:Settings.Braking>LogicalScalar.Zero?Settings.WalkSpeed*Settings.WalkSpeed/(Settings.Braking*LogicalScalar.FromInt64(2)):LogicalScalar.One;
         var Scale=Ramp>LogicalScalar.Zero?Distance/Ramp:LogicalScalar.One;
         Scale=Scale<SlowestApproach?SlowestApproach:Scale>LogicalScalar.One?LogicalScalar.One:Scale;
-        this.Direction=Planar/Distance*Scale;
+        this.Direction=CharacterTilt.ToWorld(Tilt,Planar/Distance*Scale);
     }
 }

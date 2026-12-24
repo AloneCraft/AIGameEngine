@@ -525,6 +525,7 @@ public sealed class Destruction {
                 var Rigid=new RigidBody {
                     MotionType=PhysicsMotionType.Dynamic,Mass=Piece.Mass,AllowSleep=true,
                     GravityFactor=Instance.Dynamic?Instance.Body.GravityFactor:LogicalScalar.One,
+                    GravityResponse=Instance.Dynamic?Instance.Body.GravityResponse:GravityResponse.Local,
                     LinearDamping=Instance.Dynamic?Instance.Body.LinearDamping:LogicalScalar.Zero,
                     AngularDamping=Instance.Dynamic?Instance.Body.AngularDamping:LogicalScalar.Zero,
                 };

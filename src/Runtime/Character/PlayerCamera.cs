@@ -19,25 +19,25 @@ public static class PlayerControl {
         }
     }
     /// <summary>
-    /// <see cref="ControlRotation"/>だけから取り出したYaw。<see cref="ViewAngles.YawDegrees"/>分、+U軸まわりに回転する。
+    /// <see cref="ControlRotation"/>だけから取り出したYaw。<see cref="ViewAngles.YawDegrees"/>分、視点の「上」(<see cref="ViewAngles.Tilt"/>)のまわりに回転する。
     /// UEのbUseControllerRotationYawがPawnへ与える挙動であり、ボディは視点に合わせて旋回するが、上／下は向かない（ADR-0078/M0107）。
     /// </summary>
     public static LogicalQuaternion YawRotation(in ViewAngles Controller){
         var HalfYaw=Controller.YawDegrees*MathF.PI/360f;
         var Yaw=new LogicalQuaternion(LogicalScalar.Zero,LogicalScalar.FromSingle(MathF.Sin(HalfYaw)),LogicalScalar.Zero,LogicalScalar.FromSingle(MathF.Cos(HalfYaw)));
-        return Yaw.TryNormalize(out var Result)?Result:LogicalQuaternion.Identity;
+        return Yaw.TryNormalize(out var Result)?CharacterTilt.ToWorld(Controller.Tilt,Result):LogicalQuaternion.Identity;
     }
-    /// <summary>+Fを制御方向へ向けるワールド回転。+RまわりのPitchを適用した後、+UまわりのYawを適用する。</summary>
+    /// <summary>+Fを制御方向へ向けるワールド回転。+RまわりのPitch、+UまわりのYaw、視点の「上」への傾き(<see cref="ViewAngles.Tilt"/>)の順に適用する。</summary>
     public static LogicalQuaternion ControlRotation(in ViewAngles Controller){
         var HalfYaw=Controller.YawDegrees*MathF.PI/360f;
         var HalfPitch=Controller.PitchDegrees*MathF.PI/360f;
         // +Rまわりの正回転では+Fが-U方向を向くため、上を見る角度は負になる。
         var Yaw=new LogicalQuaternion(LogicalScalar.Zero,LogicalScalar.FromSingle(MathF.Sin(HalfYaw)),LogicalScalar.Zero,LogicalScalar.FromSingle(MathF.Cos(HalfYaw)));
         var Pitch=new LogicalQuaternion(LogicalScalar.FromSingle(-MathF.Sin(HalfPitch)),LogicalScalar.Zero,LogicalScalar.Zero,LogicalScalar.FromSingle(MathF.Cos(HalfPitch)));
-        return LogicalQuaternion.TryMultiply(Yaw,Pitch,out var Product)&&Product.TryNormalize(out var Result)?Result:LogicalQuaternion.Identity;
+        return LogicalQuaternion.TryMultiply(Yaw,Pitch,out var Product)&&Product.TryNormalize(out var Result)?CharacterTilt.ToWorld(Controller.Tilt,Result):LogicalQuaternion.Identity;
     }
     /// <summary>
-    /// 制御Yawを基準にした2D移動入力（Xが右、Yが前方）に対応する、ワールド空間の水平移動方向。
+    /// 制御Yawを基準にした2D移動入力（Xが右、Yが前方）に対応する、視点の「上」に直角な移動方向。ワールドの軸で表す。
     /// 長さは1を上限として制限し、<see cref="MoveIntent.Direction"/>に使う。
     /// </summary>
     public static Logical.Vector3 MoveDirection(in ViewAngles Controller,float Right,float Forward){
@@ -53,7 +53,7 @@ public static class PlayerControl {
         var Sin=MathF.Sin(Yaw);
         var Cos=MathF.Cos(Yaw);
         // Yawによって+Fは+Rを向く。したがって前方は(sin, 0, cos)、画面右（Yawで回した+R）は(cos, 0, -sin)。
-        return new Logical.Vector3(LogicalScalar.FromSingle(Forward*Sin+Right*Cos),LogicalScalar.Zero,LogicalScalar.FromSingle(Forward*Cos-Right*Sin));
+        return CharacterTilt.ToWorld(Controller.Tilt,new Logical.Vector3(LogicalScalar.FromSingle(Forward*Sin+Right*Cos),LogicalScalar.Zero,LogicalScalar.FromSingle(Forward*Cos-Right*Sin)));
     }
 }
 /// <summary>

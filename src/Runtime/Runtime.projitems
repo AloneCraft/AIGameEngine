@@ -22,6 +22,9 @@
   <!-- 残りは物理・アニメーション・キャラクター・光・Windows の画面と音。CgeRuntimeSimulationOnly が true のプロジェクトには入れない。 -->
   <ItemGroup Condition="'$(CgeRuntimeSimulationOnly)' != 'true'">
     <Compile Include="$(MSBuildThisFileDirectory)Physics\PhysicsComponents.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Physics\GravityQuery.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Physics\GravityField.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Physics\GravitySystems.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Physics\PhysicsContracts.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Physics\PhysicsAabb.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Physics\PhysicsShapeAssets.cs" />
@@ -77,6 +80,7 @@
     <Compile Include="$(MSBuildThisFileDirectory)Character\CharacterEvents.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Character\CharacterMotor.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Character\CharacterSystems.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Character\CharacterTilt.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Character\FootIkSystems.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Character\LocomotionObserver.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Character\PlayerCamera.cs" />
