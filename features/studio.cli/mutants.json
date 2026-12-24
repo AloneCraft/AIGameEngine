@@ -28,5 +28,65 @@
     "caughtBy": [
       "behavior"
     ]
+  },
+  {
+    "id": "switch-not-asked",
+    "breaks": "ゲームの切り替えで尋ねず、保存していない地図が消える",
+    "file": "Studio.Desktop/StudioPage.xaml.cs",
+    "find": "if(this.AskBeforeSwitch(Name)){",
+    "replace": "if(Name.Length==0&&this.AskBeforeSwitch(Name)){",
+    "caughtBy": [
+      "unsaved-map"
+    ]
+  },
+  {
+    "id": "exit-not-asked",
+    "breaks": "「終了」と窓の × のボタンで尋ねずに閉じる",
+    "file": "Studio.Desktop/StudioPage.TitleBar.cs",
+    "find": "if(this.ConfirmClose()){",
+    "replace": "if(this.TrySaveOnClose()){",
+    "caughtBy": [
+      "unsaved-map"
+    ]
+  },
+  {
+    "id": "system-close-not-asked",
+    "breaks": "OS から届く「閉じる」（Alt+F4 など）で尋ねずに閉じる",
+    "file": "Studio.Desktop/App.xaml.cs",
+    "find": "!Studio.ConfirmClose()",
+    "replace": "!Studio.TrySaveOnClose()",
+    "caughtBy": [
+      "unsaved-map"
+    ]
+  },
+  {
+    "id": "save-failure-ignored",
+    "breaks": "地図を保存できなくても、そのまま切り替える",
+    "file": "Studio.Desktop/StudioPage.MapPane.cs",
+    "find": "if(!Map.Save()){",
+    "replace": "if(!Map.Save()&&Map.Report.Length==0){",
+    "caughtBy": [
+      "unsaved-map"
+    ]
+  },
+  {
+    "id": "discard-keeps-map",
+    "breaks": "破棄して切り替えても、捨てた変更が残る",
+    "file": "Studio.Desktop/StudioPage.MapPane.cs",
+    "find": "if(Ask.Go()){this.MapEditor?.Close();}",
+    "replace": "Ask.Go();",
+    "caughtBy": [
+      "unsaved-map"
+    ]
+  },
+  {
+    "id": "stop-discard-asks",
+    "breaks": "stop --discard が尋ねて止まり、閉じない",
+    "file": "Studio.Desktop/StudioPage.Control.cs",
+    "find": "TryEnqueue(()=>this.CloseNow());",
+    "replace": "TryEnqueue(()=>{if(this.ConfirmClose()){this.CloseHost();}});",
+    "caughtBy": [
+      "unsaved-map"
+    ]
   }
 ]
