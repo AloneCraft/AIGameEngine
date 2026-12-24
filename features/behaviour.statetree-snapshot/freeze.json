@@ -1,0 +1,26 @@
+{
+  "mode": "new",
+  "files": {
+    "features/behaviour.statetree-snapshot/feature.json": "803f777e214c745b966e7f50094aef3c94272b5ef700086085ebc8b36fbf9a75",
+    "tests/StateTreeProbe/Probe.cs": "e4fd734f0010c1a713e12587a4d96d2418bc974d0c1fe33e595ed77633b62bcb"
+  },
+  "history": [
+    {
+      "utc": "2026-12-24T16:37:24Z",
+      "mode": "new",
+      "reason": "最初の固定",
+      "changedFiles": [
+        "features/behaviour.statetree-snapshot/feature.json",
+        "tests/StateTreeProbe/Probe.cs"
+      ]
+    },
+    {
+      "utc": "2026-12-24T16:43:41Z",
+      "mode": "new",
+      "reason": "読み直した直後、ティックを進める前に値を渡す場合の検査を足した",
+      "changedFiles": [
+        "tests/StateTreeProbe/Probe.cs"
+      ]
+    }
+  ]
+}

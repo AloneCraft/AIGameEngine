@@ -98,6 +98,12 @@
 
 [機能票 `physics.ragdoll-follow`](../../features/physics.ragdoll-follow/feature.json) が、[検査用のゲーム](../../tests/RagdollProbe/Probe.cs)で確かめます。
 
+## StateTree を保存するとき
+
+- 今の状態、入ってからの時間、`Done`、`Set` で渡した値は、保存に入ります。読み直すと続きから動きます。
+- 保存のために特別に書くことはありません。`Memory` はエンジンが使う値です。
+- 保存した後に、JSON の状態の名前を変えると、その状態にいた物は始めからになります。[詳しい決まり](../スケーラビリティ/入出力/lv2.md#statetree-の続き)があります。
+
 ## 壊れる物の割れ方を読むとき
 
 - 割れたか、破片がいくつ残るかは、`DestructibleState` を読みます。
