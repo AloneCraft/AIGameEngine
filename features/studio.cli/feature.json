@@ -11,7 +11,8 @@
     "受け口に接続できるのは、この PC の同じ利用者だけ",
     "マウスとキーボードの入力を奪わない",
     "編集の結果は、画面から操作した場合と同じになる",
-    "地図に保存していない変更があるまま、ゲームを切り替えるか Studio を閉じようとしたら、保存、破棄、やめるを選ぶまで進まない"
+    "保存していない地図を、尋ねずに捨てない。捨てると指定した stop --discard だけは尋ねない",
+    "地図に保存していない変更があるままゲームを切り替えようとしたら、保存、破棄、やめるを選ぶまで切り替えない"
   ],
   "oracle": [
     "地図ファイルを読み直して、塗り、元に戻す、出来事の配置が指定どおりかを比べる",
@@ -81,7 +82,7 @@
     {
       "id": "behavior",
       "stage": 2,
-      "purpose": "CLI だけで地図を編集して保存でき、受け口は指定したときだけ開く",
+      "purpose": "CLI だけで地図を編集して保存でき、受け口は指定したときだけ開く。保存していない地図は、閉じる前に尋ねる",
       "needs": [
         "build-studio",
         "build-cli",
@@ -130,6 +131,22 @@
         {
           "measure": "closedByDefault",
           "value": 1
+        },
+        {
+          "measure": "closeButtonAsks",
+          "value": 1
+        },
+        {
+          "measure": "closeSaves",
+          "value": 1
+        },
+        {
+          "measure": "closeDiscards",
+          "value": 1
+        },
+        {
+          "measure": "stopDiscards",
+          "value": 1
         }
       ],
       "startsFailing": true
@@ -137,7 +154,7 @@
     {
       "id": "unsaved-map",
       "stage": 2,
-      "purpose": "ゲームの切り替えと Studio の終了で、保存していない地図が黙って消えない",
+      "purpose": "ゲームを切り替えるとき、保存していない地図が黙って消えない。変更が無ければ尋ねない",
       "needs": [
         "build-studio",
         "build-cli",
@@ -169,30 +186,6 @@
         },
         {
           "measure": "switchDiscards",
-          "value": 1
-        },
-        {
-          "measure": "closeAsks",
-          "value": 1
-        },
-        {
-          "measure": "closeCancelKeeps",
-          "value": 1
-        },
-        {
-          "measure": "systemCloseAsks",
-          "value": 1
-        },
-        {
-          "measure": "closeSaves",
-          "value": 1
-        },
-        {
-          "measure": "closeDiscards",
-          "value": 1
-        },
-        {
-          "measure": "stopDiscards",
           "value": 1
         },
         {

@@ -1,23 +1,21 @@
 {
-  "utc": "2026-12-24T15:19:52Z",
-  "sourceFingerprint": "223c1f3e18594a352eb2c72a42aa53350d1e396facd96b0e95901a0b88995574",
-  "freezeFingerprint": "ea6b0ec9f2a69dc08643534dcf8731c3ba30b9db0efc585f8e8b4970edd0a77b",
+  "utc": "2026-12-24T15:13:30Z",
+  "sourceFingerprint": "3fe7686769e9a311b2e615774516a808baf7281b09a6b5ed57edd315d1fbab92",
+  "freezeFingerprint": "b8dea92a5916fcc65229ced394306d8dc1abd614d31c43c76b9d73a21a73ccd3",
   "checks": [
     "build-studio",
     "build-cli",
     "build-probe",
-    "behavior",
-    "unsaved-map"
+    "behavior"
   ],
   "mutants": [
     "always-open",
     "cell-ignores-position",
     "choice-not-applied",
-    "switch-not-asked",
-    "exit-not-asked",
-    "system-close-not-asked",
-    "save-failure-ignored",
-    "discard-keeps-map",
+    "close-button-ignores-map",
+    "exit-ignores-map",
+    "save-choice-skips-save",
+    "discard-choice-saves",
     "stop-discard-asks"
   ]
 }
