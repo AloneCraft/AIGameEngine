@@ -1,0 +1,14 @@
+{
+  "schema": "cge-ui/1", "kind": "screen", "name": "画面",
+  "children": [
+    { "kind": "menu", "name": "主", "text": "主", "children": [
+      { "kind": "item", "name": "保存", "text": "保存", "action": "する", "access": "S" },
+      { "kind": "group", "name": "組", "children": [
+        { "kind": "item", "name": "設定", "text": "設定", "action": "する", "access": "s" }
+      ] },
+      { "kind": "menu", "name": "下", "text": "下", "children": [
+        { "kind": "item", "name": "下の保存", "text": "保存", "action": "する", "access": "S" }
+      ] }
+    ] }
+  ]
+}

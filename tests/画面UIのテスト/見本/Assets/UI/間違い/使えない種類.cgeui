@@ -1,0 +1,20 @@
+{
+  "schema": "cge-ui/1", "kind": "screen", "name": "画面",
+  "children": [
+    { "kind": "menu", "name": "主", "text": "主",
+      "icon": "file",
+      "children": [
+        { "kind": "item", "name": "項目", "text": "項目", "action": "する",
+          "max": 3,
+          "reveal": 0.1,
+          "pause": true,
+          "children": [] },
+        { "kind": "text", "name": "文", "text": "あ",
+          "help": "説明",
+          "icon": "file",
+          "repeat": "道具" },
+        { "kind": "item", "name": "並び", "text": "並び", "action": "する",
+          "sort": "{行.並び}" }
+      ] }
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "schema": "cge-ui-theme/2",
+  "scene": {
+    "へこみ": { "order": 10, "clip": [[0, 0], [10, 0], [2, 2], [0, 10]], "children": { "絵": { "source": "Assets/a.png" } } },
+    "切り口なし": { "order": 11,
+      "children": { "中": { "source": "Assets/a.png", "layer": "front" } } },
+    "空": { "order": 12, "fill": "#FFFFFF" },
+    "両方": { "order": 13, "points": [[0, 0], [1, 0], [0, 1]], "source": "Assets/a.png" },
+    "揺れる絵": { "order": 14, "source": "Assets/a.png", "jitter": 1 },
+    "連番": { "order": 15, "points": [[0, 0], [1, 0], [0, 1]], "frames": { "columns": 2, "count": 4, "rate": 8 } },
+    "連番の数": { "order": 16, "source": "Assets/a.png", "frames": { "columns": 2, "count": 4 } },
+    "層": { "order": 17, "source": "Assets/a.png", "layer": "middle" },
+    "点.付き": { "order": 18, "source": "Assets/a.png" },
+    "外側": { "clip": [[0, 0], [1, 0], [0, 1]], "order": 1, "children": {
+      "空": { "source": "Assets/a.png" } } }
+  },
+  "rules": {
+    "item": { "decor": {
+      "色だけ": { "fill": "#FFFFFF" },
+      "置く所": { "source": "Assets/a.png", "place": "top", "order": 1 }
+    } }
+  }
+}

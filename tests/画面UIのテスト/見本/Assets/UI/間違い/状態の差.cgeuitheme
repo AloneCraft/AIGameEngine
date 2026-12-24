@@ -1,0 +1,27 @@
+{
+  "schema": "cge-ui-theme/2",
+  "rules": {
+    "menu:open": {
+      "layout": "row",
+      "submenu": "below",
+      "place": "top",
+      "gap": 1,
+      "padding": 1,
+      "width": 1,
+      "height": 1,
+      "rows": 1,
+      "align": "end"
+    },
+    "item:selected": {
+      "label": { "grow": 1 }
+    },
+    "gauge:low": {
+      "low": 0.1,
+      "bar": { "height": 3 }
+    },
+    "item": {
+      "shift": [1, 0],
+      "motion": { "time": 1 }
+    }
+  }
+}
