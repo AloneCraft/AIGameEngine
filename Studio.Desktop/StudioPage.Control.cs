@@ -71,6 +71,7 @@ public sealed partial class StudioPage{
             case ["list","--all"]:return Describe(this.ControlItems(true));
             case ["commands"]:return string.Join('\n',this.FindEntries().Where(static Entry=>Entry.Note=="操作").Select(static Entry=>Entry.Label));
             case ["run",var Label]:{
+                if(this.WaitingGame is not null){throw new InvalidOperationException("先に、保存していない地図をどうするかを選んでください。"+this.MapAskText.Text);}
                 var Entry=this.FindEntries().FirstOrDefault(Item=>Item.Note=="操作"&&Item.Label==Label)??throw new ArgumentException($"操作「{Label}」はありません。commands で一覧を見られます。");
                 this.CloseSheets();
                 Entry.Run();
@@ -106,13 +107,17 @@ public sealed partial class StudioPage{
         static string Describe(IEnumerable<ControlItem> Items)=>string.Join('\n',Items.Select(static(Item,Index)=>$"#{Index}\t{Item.Kind}\t{Item.Name}\t{Item.Value}"));
     }
 
-    private string ControlStatus()=>this.MapSheet.Visibility==Visibility.Visible&&this.MapEditor is {} Map?Map.Report:this.Status.Text;
+    private string ControlStatus(){
+        if(this.WaitingGame is not null){return this.MapAskText.Text;}
+        if(this.MapSheet.Visibility==Visibility.Visible&&this.MapEditor is {} Map){return Map.Report;}
+        return this.Status.Text;
+    }
 
     private MapPane OpenMap()=>this.MapSheet.Visibility==Visibility.Visible&&this.MapEditor is {} Map?Map:throw new InvalidOperationException("地図エディタを開いてください（run 地図を編集）。");
 
     /// <summary>利用者が触れる部品。シートを開いている間は、その中だけ。</summary>
     private List<ControlItem> ControlItems(bool WithText){
-        DependencyObject Scope=new FrameworkElement[]{this.StartSheet,this.FindSheet,this.HelpSheet,this.ProfileSheet,this.MapSheet}.FirstOrDefault(static Sheet=>Sheet.Visibility==Visibility.Visible)??(DependencyObject)this;
+        DependencyObject Scope=new FrameworkElement[]{this.MapAskLayer,this.StartSheet,this.FindSheet,this.HelpSheet,this.ProfileSheet,this.MapSheet}.FirstOrDefault(static Sheet=>Sheet.Visibility==Visibility.Visible)??(DependencyObject)this;
         var Items=new List<ControlItem>();
         Visit(Scope);
         return Items;

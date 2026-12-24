@@ -167,6 +167,15 @@ public sealed partial class StudioPage:Page{
     private void GameSelected(object Sender,SelectionChangedEventArgs Args){
         var Chosen=((ListView)Sender).SelectedItem;
         if(this.Switching||(Chosen as string??(Chosen as ListViewItem)?.Tag as string) is not { } Name||Name==this.Game){return;}
+        if(this.AskUnsavedMap(Name)){
+            // マウスで押したときは、この処理の後に一覧が選択を決め直すので、それが済んでから印を戻す。
+            this.DispatcherQueue.TryEnqueue(this.MarkOpenGame);
+            return;
+        }
+        this.SwitchGame(Name);
+    }
+    /// <summary>切り替えられたときは真。失敗したときは元のゲームのまま、理由を下段に出す。</summary>
+    private bool SwitchGame(string Name){
         try{
             this.SavePending();
             var Info=this.Workspace.Inspect(Name);
@@ -190,9 +199,11 @@ public sealed partial class StudioPage:Page{
             this.ShowGameName();
             this.MarkOpenGame();
             this.Status.Text=Name+" · "+Info.Template;
+            return true;
         }catch(Exception Error){
             this.MarkOpenGame();
             this.ShowError(Error);
+            return false;
         }
     }
     private void FileSelected(object Sender,SelectionChangedEventArgs Args){

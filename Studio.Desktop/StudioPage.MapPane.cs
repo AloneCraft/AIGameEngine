@@ -23,6 +23,55 @@ public sealed partial class StudioPage{
             this.Status.Text="地図を開けませんでした。"+Error.Message;
         }
     }
+
+    // ---- 保存していない地図があるときの、ゲームの切り替え ----
+
+    //選び終わるまで切り替えを待たせているゲーム。
+    private string? WaitingGame;
+
+    /// <summary>地図に保存していない変更があれば、切り替えを待たせて、どうするかを選ばせる。</summary>
+    private bool AskUnsavedMap(string Name){
+        if(this.MapEditor is not {HasUnsaved:true} Map){return false;}
+        this.WaitingGame=Name;
+        this.MapAskText.Text=$"「{this.Game}」の地図 {Map.OpenPath} に、保存していない変更があります。「{Name}」へ切り替える前に、どうするかを選んでください。";
+        this.MapAskLayer.Visibility=Visibility.Visible;
+        this.MapAskCancel.Focus(FocusState.Programmatic);
+        return true;
+    }
+    private void SaveMapAndSwitch(object Sender,RoutedEventArgs Args){
+        if(this.WaitingGame is not {} Name||this.MapEditor is not {} Map){return;}
+        if(!Map.Save()){
+            //保存できない理由を見せたまま、破棄するか、やめるかを選べるようにする。
+            this.MapAskText.Text=Map.Report;
+            return;
+        }
+        this.CloseMapAsk();
+        this.SwitchGame(Name);
+        this.FocusAfterMapAsk();
+    }
+    private void DiscardMapAndSwitch(object Sender,RoutedEventArgs Args){
+        if(this.WaitingGame is not {} Name){return;}
+        this.CloseMapAsk();
+        //切り替えに失敗したときは元のゲームに残るので、変更も残す。
+        if(this.SwitchGame(Name)){this.MapEditor?.Close();}
+        this.FocusAfterMapAsk();
+    }
+    private void CancelMapSwitch(object Sender,RoutedEventArgs Args)=>this.CancelMapSwitch();
+    private void CancelMapSwitch(){
+        this.CloseMapAsk();
+        this.Status.Text="ゲームを切り替えませんでした。地図の変更は残っています。";
+        this.FocusAfterMapAsk();
+    }
+    private void MapAskKeyDown(object Sender,KeyRoutedEventArgs Args){
+        if(Args.Key==VirtualKey.Escape){Args.Handled=true;this.CancelMapSwitch();}
+    }
+    private void CloseMapAsk(){
+        this.WaitingGame=null;
+        this.MapAskLayer.Visibility=Visibility.Collapsed;
+    }
+    private void FocusAfterMapAsk(){
+        if(this.SheetOpen){this.FocusStart();}else{this.FocusNodes();}
+    }
 }
 
 /// <summary>
@@ -74,7 +123,7 @@ internal sealed class MapPane:UserControl{
         Top.Children.Add(this.NewWidth);
         Top.Children.Add(this.NewHeight);
         Top.Children.Add(Command("新しく作る",this.Create));
-        Top.Children.Add(Command("保存",this.Save));
+        Top.Children.Add(Command("保存",()=>this.Save()));
         Top.Children.Add(Command("元に戻す",()=>this.History(false)));
         Top.Children.Add(Command("やり直す",()=>this.History(true)));
         foreach(var (Which,Label) in Tools){
@@ -145,14 +194,21 @@ internal sealed class MapPane:UserControl{
 
     internal void Open(string GameRoot){
         if(GameRoot!=this.Root){
+            this.Close();
             this.Root=GameRoot;
-            this.MapPath=null;
-            this.Editing=null;
-            this.Picture.Source=null;
         }
         this.List();
         if(this.Editing is null&&this.Maps.Items.Count>0){this.Maps.SelectedIndex=0;}
         else if(this.Editing is null){this.Message.Text="地図がまだありません。名前と大きさを決めて「新しく作る」を押してください。";}
+    }
+
+    /// <summary>開いている地図を、保存せずに閉じる。次に開くときは、ファイルから読み直す。</summary>
+    internal void Close(){
+        this.Root="";
+        this.MapPath=null;
+        this.Editing=null;
+        this.Discard=null;
+        this.Picture.Source=null;
     }
 
     private void List(){
@@ -353,14 +409,15 @@ internal sealed class MapPane:UserControl{
         }
     }
 
-    private void Save(){
-        if(this.Editing is not {} Edit||this.MapPath is null){return;}
+    /// <summary>保存できたときは真。できなかった理由は <see cref="Report"/> に出す。</summary>
+    internal bool Save(){
+        if(this.Editing is not {} Edit||this.MapPath is null){return false;}
         try{
             var Target=Path.Combine(this.Root,this.MapPath);
             // 開いた後で外から書き換わっていたら、上書きしない。
             if(File.Exists(Target)&&!File.ReadAllBytes(Target).AsSpan().SequenceEqual(this.Saved)){
                 this.Message.Text="このファイルは開いた後に外で変わりました。上書きしませんでした。別の地図を選んでから開き直してください。";
-                return;
+                return false;
             }
             var Bytes=Edit.Map.ToBytes();
             File.WriteAllBytes(Target+".tmp",Bytes);
@@ -368,8 +425,10 @@ internal sealed class MapPane:UserControl{
             this.Saved=Bytes;
             Edit.MarkSaved();
             this.Message.Text="保存しました。ゲームには、次のビルドから反映します。";
+            return true;
         }catch(Exception Error)when(Error is IOException or UnauthorizedAccessException){
             this.Message.Text="保存できません。"+Error.Message;
+            return false;
         }
     }
 
@@ -450,6 +509,7 @@ internal sealed class MapPane:UserControl{
     }
 
     internal string Report=>this.Message.Text;
+    internal string? OpenPath=>this.MapPath;
     internal bool HasUnsaved=>this.Editing is {Changed:true};
 
     private void DrawTile(SKCanvas Surface,char Symbol,int X,int Y,int Size){

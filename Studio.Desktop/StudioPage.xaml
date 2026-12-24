@@ -417,6 +417,21 @@
             </ScrollViewer>
         </Border>
     </Grid>
+    <Grid x:Name="MapAskLayer" Visibility="Collapsed" Background="{StaticResource UiShade}" KeyDown="MapAskKeyDown">
+        <StackPanel MaxWidth="620" Margin="16" VerticalAlignment="Center" Spacing="2" Background="{StaticResource UiVoid}">
+            <Grid Background="{StaticResource UiPanel}" Padding="1" ColumnSpacing="2">
+                <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                <ui:UiIcon Kind="cube"/><TextBlock Grid.Column="1" Text="保存していない地図" Style="{StaticResource UiTitleText}"/>
+            </Grid>
+            <TextBlock x:Name="MapAskText" Margin="4" TextWrapping="Wrap"/>
+            <Grid ColumnSpacing="2">
+                <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                <Button x:Name="MapAskCancel" ui:Ui.Icon="close" ui:Ui.Label="やめる" Click="CancelMapSwitch"/>
+                <Button Grid.Column="1" ui:Ui.Icon="forward" ui:Ui.Label="破棄して切り替える" Click="DiscardMapAndSwitch"/>
+                <Button Grid.Column="2" Style="{StaticResource UiPrimary}" ui:Ui.Icon="save" ui:Ui.Label="保存して切り替える" Click="SaveMapAndSwitch"/>
+            </Grid>
+        </StackPanel>
+    </Grid>
     <!-- 窓のボタン。ゲームを選ぶ画面などが出ていても押せるように、いちばん上に置く。 -->
     <StackPanel x:Name="WindowButtons" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top" Visibility="Collapsed">
         <Button x:Name="MinimizeWindowButton" Style="{StaticResource UiBarItem}" ui:Ui.Icon="minus" AutomationProperties.Name="最小化" ToolTipService.ToolTip="最小化" IsTabStop="False" Click="MinimizeWindow"/>
