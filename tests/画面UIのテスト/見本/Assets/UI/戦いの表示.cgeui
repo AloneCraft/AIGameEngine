@@ -1,0 +1,10 @@
+{
+  "schema": "cge-ui/1",
+  "kind": "screen", "name": "戦いの表示",
+  "children": [
+    { "kind": "group", "name": "勇者の様子", "children": [
+      { "kind": "image", "name": "顔", "source": "{勇者.顔}" },
+      { "kind": "gauge", "name": "体力", "text": "HP", "value": "{勇者.体力}", "max": "{勇者.最大体力}" }
+    ] }
+  ]
+}

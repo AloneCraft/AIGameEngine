@@ -1,0 +1,29 @@
+{
+  "schema": "cge-ui-theme/2",
+  "rules": { "item": { "decor": { "三角": { "points": [[0, 0], [1, 0], [0, 1]] } } } },
+  "clips": {
+    "一": { "on": "item", "length": 1, "tracks": [] },
+    "二": { "on": "item:opend", "length": 1, "sound": "Assets/a.wav" },
+    "三": { "on": "value:selected", "length": 1, "sound": "Assets/a.wav" },
+    "四": { "length": 1, "sound": "Assets/a.mp3" },
+    "五": { "on": "item:selected", "tracks": [
+      { "property": "shift", "keys": [[0, [5, 0]], [1, [0, 0]]] }
+    ] },
+    "六": { "on": "item:selected", "length": 1, "tracks": [
+      { "property": "shift", "keys": [[0, [5, 0]], [1, [5, 0]]] },
+      { "property": "tilt", "keys": [[0, 5], [1, 1]] },
+      { "property": "scale", "keys": [[0, 2], [1, 0]] },
+      { "property": "color", "keys": [[0, "#FF0000"], [1, "#00FF00"]] },
+      { "property": "tilt", "keys": [[0.5, 5], [0.2, 0]] },
+      { "property": "tilt", "keys": [[0, 5], [2, 0]] },
+      { "property": "tilt", "keys": [[0, null], [1, 0]] },
+      { "property": "tilt", "keys": [[0], [1, 0]] },
+      { "property": "size", "keys": [[0, 5], [1, 0]] },
+      { "property": "color", "target": "lable", "keys": [[0, null]] },
+      { "property": "fill", "target": "decor.三画", "keys": [[0, null]] },
+      { "property": "color", "target": "decor.三角", "keys": [[0, null]] },
+      { "property": "tilt" },
+      { "keys": [[0, 0]] }
+    ] }
+  }
+}

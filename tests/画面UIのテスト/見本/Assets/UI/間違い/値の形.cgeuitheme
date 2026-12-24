@@ -1,0 +1,42 @@
+{
+  "schema": "cge-ui-theme/2",
+  "seed": "5",
+  "values": {
+    "赤": "red",
+    "別名": "$赤",
+    "はい": true
+  },
+  "icons": { "file": "文書.png" },
+  "units": {
+    "money": "円",
+    "coin": "{1} 枚"
+  },
+  "backdrop": { "saturation": -1 },
+  "rules": {
+    "item": {
+      "color": "#12",
+      "fill": "#GGGGGG",
+      "opacity": 2,
+      "size": 0,
+      "padding": [1, 2, 3],
+      "width": "half",
+      "x": { "random": [3, 1] },
+      "y": { "random": [3] },
+      "tilt": { "pick": [] },
+      "scale": [],
+      "line": { "color": { "random": [0, 1] }, "width": "1" },
+      "font": "Assets/Fonts/a.ttf",
+      "face": { "source": "Assets/a.png", "slice": -1 },
+      "points": [[0, 0], [1, 1]],
+      "label": 5,
+      "outline": null
+    },
+    "menu": { "rows": 1.5, "gap": -1 },
+    "toggle": { "parts": ["label", "label"] },
+    "value": { "parts": [["label", ["value"]]] },
+    "slider": { "parts": ["label", "value"] },
+    "gauge": { "parts": ["bar", "loss"], "low": 20 },
+    "group": { "show": "no", "fill": { "pick": ["#FFFFFF"], "random": [1, 2] } },
+    "text": []
+  }
+}

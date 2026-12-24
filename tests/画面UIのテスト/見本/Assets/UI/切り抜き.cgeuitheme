@@ -1,0 +1,65 @@
+{
+  "schema": "cge-ui-theme/2",
+  "seed": 5,
+  "values": { "黒": "#0A0A0A", "白": "#F5F5F5", "赤": "#E60012", "水色": "#27D3E8", "灰": "#808080", "本文": "Assets/Fonts/NotoSansJP-Black.cgefont" },
+  "units": { "money": "¥{0}" },
+  "backdrop": { "saturation": 0, "tint": "$赤" },
+  "scene": {
+    "切り口": {
+      "layer": "back", "place": "top-left",
+      "clip": [[1060, -40], [2600, -40], [2600, 1120], [720, 1120]],
+      "closed": { "shift": [1900, 0] },
+      "motion": { "time": 0.26, "ease": "out" },
+      "children": {
+        "柄": { "source": "Assets/UI/切り抜き/星.png", "order": 0, "closed": { "shift": [-1900, 0] }, "motion": { "time": 0.26, "ease": "out" } },
+        "人物": { "source": "Assets/UI/切り抜き/人物.png", "order": 1, "shift": [1100, 40], "closed": { "shift": [-400, 40] }, "motion": { "time": 0.26, "ease": "out" } }
+      }
+    }
+  },
+  "views": {
+    "ファイル": { "人物": { "shift": [1000, 90], "tilt": -5, "scale": 1.1, "motion": { "time": 0.35, "ease": "smooth" } } }
+  },
+  "rules": {
+    "menu": { "submenu": "replace", "place": "left", "gap": 4 },
+    "menu:open": { "opacity": 0, "shift": [-80, 0], "motion": { "time": 0.08 } },
+    "item": {
+      "height": 92, "x": [320, 358, 306, 372, 340], "tilt": { "random": [-4, 3] }, "parts": ["label"],
+      "font": "$本文", "size": 72, "color": "$白", "outline": { "color": "$黒", "width": 8 },
+      "label": {
+        "letters": {
+          "font": { "pick": ["Assets/Fonts/飾り太.cgefont", "Assets/Fonts/飾り筆.cgefont", "$本文"] },
+          "tilt": { "random": [-9, 9] }, "scale": { "random": [0.85, 1.2] }, "look": { "pick": ["plain", "plain", "inverted"] }
+        }
+      }
+    },
+    "item:selected": {
+      "color": "$水色",
+      "decor": {
+        "水色の三角": { "order": 0, "fill": "$水色", "points": [[-0.12, 0.5], [1.05, -0.1], [0.9, 1.0]], "jitter": { "random": [-0.03, 0.03], "every": 0.08 } },
+        "赤の三角": { "order": 1, "fill": "$赤", "points": [[1.12, 0.4], [0.1, 0.0], [0.2, 1.1]], "jitter": { "random": [-0.03, 0.03], "every": 0.11 } }
+      }
+    },
+    "item:disabled": { "color": "$灰" },
+    "item:closed": { "opacity": 0, "motion": { "delay": 0.3 } },
+    "item@2:closed": { "shift": [120, 0], "motion": { "time": 0.08, "delay": 0 } },
+    "group": { "gap": 4 },
+    "helpLine": { "place": "bottom-right", "font": "$本文", "size": 30, "color": "$白", "fill": "$黒", "padding": 10 },
+    "value#所持金": { "place": "top-right", "gap": 12, "font": "$本文", "size": 44, "color": "$白", "outline": { "color": "$黒", "width": 5 }, "label": { "size": 24, "outline": { "width": 3 } } }
+  },
+  "words": {
+    "設定": { "for": "設定", "text": "CONFIG", "letters": [{ "scale": 1.3, "tilt": -6 }, { "look": "inverted" }] }
+  },
+  "clips": {
+    "出た瞬間の赤": {
+      "on": "item@1:opened", "length": 0.34,
+      "tracks": [{ "target": "label", "property": "color", "keys": [[0, null], [0.3, "$赤"], [0.32, null]], "ease": "step" }]
+    },
+    "選んだ瞬間": {
+      "on": "item:selected", "length": 0.1, "sound": "Assets/UI/切り抜き/選ぶ.wav",
+      "tracks": [
+        { "target": "decor.水色の三角", "property": "points", "keys": [[0, [[-0.9, 0.7], [1.05, -0.1], [0.9, 1.0]]], [0.1, null]], "ease": "out" },
+        { "target": "label", "property": "color", "keys": [[0, "$赤"], [0.1, null]] }
+      ]
+    }
+  }
+}
