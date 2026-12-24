@@ -25,7 +25,7 @@ internal sealed partial class StudioGpuProbe {
             }
             var Clock=Stopwatch.StartNew();
             new ButtonAutomationPeer(this.Find<Button>("RunGameButton")).Invoke();
-            Require(this.Page.IsEnabled,"「実行」の間、画面を操作できません。");
+            Require(this.Find<ContentControl>("WorkArea").IsEnabled,"「実行」の間、画面を操作できません。");
             var Limit=TimeSpan.FromSeconds(180);
             var Ready=TimeSpan.Zero;
             while(true){

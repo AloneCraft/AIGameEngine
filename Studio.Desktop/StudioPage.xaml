@@ -9,6 +9,9 @@
         </ResourceDictionary>
     </Page.Resources>
     <Grid x:Name="Root">
+    <!-- 作業が終わるまで操作を止める部分。閉じる前の確認と窓のボタンは、作業中も押せるように外に置く。 -->
+    <ContentControl x:Name="WorkArea" IsTabStop="False" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch">
+    <Grid>
     <Grid x:Name="WorkspaceGrid" RowSpacing="2" Background="{StaticResource UiVoid}">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
@@ -422,6 +425,8 @@
             </ScrollViewer>
         </Border>
     </Grid>
+    </Grid>
+    </ContentControl>
     <Grid x:Name="MapAskLayer" Visibility="Collapsed" Background="{StaticResource UiShade}" KeyDown="MapAskKeyDown">
         <StackPanel MaxWidth="620" Margin="16" VerticalAlignment="Center" Spacing="2" Background="{StaticResource UiVoid}">
             <Grid Background="{StaticResource UiPanel}" Padding="1" ColumnSpacing="2">

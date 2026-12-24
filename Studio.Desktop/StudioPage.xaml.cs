@@ -122,7 +122,7 @@ public sealed partial class StudioPage:Page{
             if(await Dialog.ShowAsync()!=ContentDialogResult.Primary){return;}
             this.SavePending();
             var PathName=Path.GetFullPath(Input.Text.Trim().Trim('"'));
-            this.IsEnabled=false;
+            this.WorkArea.IsEnabled=false;
             this.Status.Text="ZIP を取り込んでいます…";
             var Token=this.Lifetime.Token;
             var Progress=new Progress<int>(Percent=>this.Status.Text=$"ZIP を取り込んでいます · {Percent}%");
@@ -136,7 +136,7 @@ public sealed partial class StudioPage:Page{
             this.Status.Text=Imported.Name+" を取り込みました。";
             this.Feedback("saved",this.StatusPanel);
         }catch(Exception Error){this.ShowError(Error);}
-        finally{this.IsEnabled=true;}
+        finally{this.WorkArea.IsEnabled=true;}
     }
 
     private bool CanOpenGame(string Name){
@@ -319,12 +319,12 @@ public sealed partial class StudioPage:Page{
             this.SavePending();
             this.Feedback("click",(FrameworkElement)Sender);
             this.WorkspaceGrid.IsHitTestVisible=false;
-            this.IsEnabled=false;
+            this.WorkArea.IsEnabled=false;
             this.Working=true;
             await Work(this.Game);
         }catch(Exception Error){this.ShowError(Error);}
         finally{
-            this.IsEnabled=true;
+            this.WorkArea.IsEnabled=true;
             this.WorkspaceGrid.IsHitTestVisible=true;
             // 失敗の印は、次の操作まで残す。
             if(this.StatusIcon.Kind=="error"){this.IsWorking=false;}else{this.Working=false;}
@@ -354,12 +354,12 @@ public sealed partial class StudioPage:Page{
             var Changes=Review.Changes();
             if(Changes.Length==0){this.Status.Text="AI の応答を受信しました";return;}
             this.Reviewing=true;
-            this.IsEnabled=true;
+            this.WorkArea.IsEnabled=true;
             try{
                 var Selected=await this.ReviewChanges(Changes);
                 if(Selected.Length==0){this.Status.Text="AI の変更を適用せずに終了しました";return;}
                 Review.Apply(Selected);
-            }finally{this.Reviewing=false;this.IsEnabled=false;}
+            }finally{this.Reviewing=false;this.WorkArea.IsEnabled=false;}
             var Previous=this.Current?.Path;
             this.Switching=true;
             try{
