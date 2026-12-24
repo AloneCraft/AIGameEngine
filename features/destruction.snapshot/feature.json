@@ -1,0 +1,124 @@
+{
+  "feature": "destruction.snapshot",
+  "purpose": "壊れる物を保存して読み直しても、二重や行方不明にならず、元と同じように壊れ続ける",
+  "outOfScope": [
+    "DestructionReplay の記録",
+    "保存した瞬間に、次のティックを待っている力とひずみ",
+    "物理の接触の計算の控え。触れ合う破片の場所は、ごくわずかに違う",
+    "保存の形と版",
+    "破片の描画"
+  ],
+  "invariants": [
+    "壊れ方の正本は ECS のコンポーネントに置く。サービスには、そこから作り直せる控えだけを持つ",
+    "保存と読み直しをしないゲームで、壊れ方、破片の番号、消える時刻を変えない",
+    "区画の Entity の保存の中身を変えない"
+  ],
+  "oracle": [
+    "保存した後もそのまま進めた元の World。同じ数のティックの後、状態の要約値と、破片ごとの割れ片を比べる"
+  ],
+  "needsAuthor": [],
+  "documents": [
+    "Document/スケーラビリティ/入出力/lv2.md",
+    "Document/ゲーム中の機能/lv1.md"
+  ],
+  "sources": [
+    "plugins/Destruction/Runtime",
+    "src/Runtime/Physics/FractureSolver.cs"
+  ],
+  "frozen": [
+    "tests/DestructionProbe/Probe.cs"
+  ],
+  "checks": [
+    {
+      "id": "build-probe",
+      "stage": 1,
+      "purpose": "Destruction プラグインを使う、検査用のゲームのビルドが通る",
+      "run": [
+        "dotnet",
+        "build",
+        "tests/DestructionProbe/DestructionProbe.csproj",
+        "--nologo",
+        "-p:EnableWindowsTargeting=true",
+        "-m:8"
+      ]
+    },
+    {
+      "id": "strain",
+      "needs": [
+        "build-probe"
+      ],
+      "stage": 2,
+      "purpose": "ひびと、溜まったひずみを覚えていて、読み直しただけでは増えない",
+      "run": [
+        "dotnet",
+        "tests/DestructionProbe/bin/Debug/net10.0-windows10.0.19041.0/win-x64/DestructionProbe.dll",
+        "strain",
+        "{measure}"
+      ],
+      "timeoutSeconds": 120,
+      "startsFailing": true,
+      "expect": [
+        {
+          "measure": "passed",
+          "value": 6
+        },
+        {
+          "measure": "failed",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "id": "fields",
+      "needs": [
+        "build-probe"
+      ],
+      "stage": 2,
+      "purpose": "場は、読み直した後にもう 1 回作用しない",
+      "run": [
+        "dotnet",
+        "tests/DestructionProbe/bin/Debug/net10.0-windows10.0.19041.0/win-x64/DestructionProbe.dll",
+        "fields",
+        "{measure}"
+      ],
+      "timeoutSeconds": 120,
+      "startsFailing": true,
+      "expect": [
+        {
+          "measure": "passed",
+          "value": 2
+        },
+        {
+          "measure": "failed",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "id": "broken",
+      "needs": [
+        "build-probe"
+      ],
+      "stage": 3,
+      "purpose": "割れた物、割れる前の物、消えた破片が、別の世界でも同じ世界でも元のとおりに戻り、同じように割れ続ける",
+      "run": [
+        "dotnet",
+        "tests/DestructionProbe/bin/Debug/net10.0-windows10.0.19041.0/win-x64/DestructionProbe.dll",
+        "broken",
+        "{measure}"
+      ],
+      "timeoutSeconds": 120,
+      "startsFailing": true,
+      "expect": [
+        {
+          "measure": "passed",
+          "value": 11
+        },
+        {
+          "measure": "failed",
+          "value": 0
+        }
+      ]
+    }
+  ]
+}

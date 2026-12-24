@@ -1,0 +1,22 @@
+<Project>
+  <!-- tests/ の下でも、ゲームとして ECS のコードを生成する。 -->
+  <PropertyGroup>
+    <CgeTestProject>false</CgeTestProject>
+  </PropertyGroup>
+  <Import Project="Sdk.props" Sdk="Microsoft.NET.Sdk" />
+  <!-- C# で書いた Behavior Graph を、生成した実行順序のまま動かして、書いたとおりの行動を選ぶことを確かめる。窓も描画も使わない。合えば終了コード 0。 -->
+  <PropertyGroup>
+    <CgeIncludeDefaultStageShaders>false</CgeIncludeDefaultStageShaders>
+    <CgeIncludeDefaultFonts>false</CgeIncludeDefaultFonts>
+    <CgeGenerateMeshDistanceFields>false</CgeGenerateMeshDistanceFields>
+    <!-- モデルを使わないので変換の道具を動かさない。-p:EnableWindowsTargeting=true を渡すと、Linux でも組み立てて動かせる。 -->
+    <CgeCompileModels>false</CgeCompileModels>
+  </PropertyGroup>
+  <Import Project="..\..\build\CSharpGameEngine.Game.props" />
+  <PropertyGroup>
+    <RootNamespace>BehaviorGraphProbe</RootNamespace>
+    <AssemblyName>BehaviorGraphProbe</AssemblyName>
+    <StartupObject>BehaviorGraphProbe.Probe</StartupObject>
+  </PropertyGroup>
+  <Import Project="Sdk.targets" Sdk="Microsoft.NET.Sdk" />
+</Project>

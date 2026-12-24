@@ -196,6 +196,8 @@ public sealed partial class StudioPage {
         }
         yield return new("cube","シーンを表示","操作",()=>this.ShowViewport(this.ViewportTab,new RoutedEventArgs()));
         yield return new("code","コードを表示","操作",()=>this.ShowSource(this.SourceTab,new RoutedEventArgs()));
+        if(this.GraphTab.Visibility==Visibility.Visible){yield return new("flow","行動のグラフを表示","操作",()=>this.ShowGraph(this.GraphTab,new RoutedEventArgs()));}
+        if(this.CanAnalyze){yield return new("flow","行動のグラフを足す","操作",()=>this.AddGraph(this.SourceTab,new RoutedEventArgs()));}
         yield return new("move","移動","操作",()=>this.SelectTool("Position"));
         yield return new("rotate","回転","操作",()=>this.SelectTool("Rotation"));
         yield return new("scale","拡縮","操作",()=>this.SelectTool("Scale"));
@@ -272,7 +274,7 @@ public sealed partial class StudioPage {
         this.RequestedTheme=ElementTheme.Dark;
         Ui.SetLabel(this.ScaleButton,UiScale.Percent+"%");
         this.ScaleButton.MinWidth=UiScale.Size(44);
-        foreach(var Tab in new[]{this.ViewportTab,this.SourceTab}){Tab.MinWidth=UiScale.Size(76);}
+        foreach(var Tab in new[]{this.ViewportTab,this.SourceTab,this.GraphTab}){Tab.MinWidth=UiScale.Size(76);}
         this.RunGameButton.MinWidth=UiScale.Size(76);
         this.ApplyTitleScale();
         this.Prompt.MinHeight=UiScale.Row*4+UiScale.Gap;
@@ -384,6 +386,10 @@ public sealed partial class StudioPage {
     }
     private bool FocusArea(FrameworkElement Area){
         if(Area==this.CenterArea){
+            if(this.GraphDock.Visibility==Visibility.Visible){
+                this.GraphPane.Select(this.GraphPane.Selected??BehaviorGraphView.RootName,Focus:true);
+                return true;
+            }
             return this.ViewportDock.Visibility==Visibility.Visible
                 ?this.NavigationPreview.InputHost.Focus(FocusState.Keyboard):this.Code.Focus(FocusState.Keyboard);
         }

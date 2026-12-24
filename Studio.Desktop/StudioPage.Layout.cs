@@ -138,15 +138,19 @@ public sealed partial class StudioPage{
         this.SetViewportMode(false);
         this.Code.Focus(FocusState.Programmatic);
     }
-    private void SetViewportMode(bool Show){
+    private void SetViewportMode(bool Show)=>this.SetCenter(Show?Center.Scene:Center.Code);
+    private void SetCenter(Center Shown){
+        var Show=Shown==Center.Scene;
         this.ViewportTab.IsChecked=Show;
-        this.SourceTab.IsChecked=!Show;
+        this.SourceTab.IsChecked=Shown==Center.Code;
+        this.GraphTab.IsChecked=Shown==Center.Graph;
         this.ViewportDock.Visibility=Show?Visibility.Visible:Visibility.Collapsed;
-        this.SourceDock.Visibility=Show?Visibility.Collapsed:Visibility.Visible;
+        this.SourceDock.Visibility=Shown==Center.Code?Visibility.Visible:Visibility.Collapsed;
+        this.GraphDock.Visibility=Shown==Center.Graph?Visibility.Visible:Visibility.Collapsed;
         if(Show&&this.MainViewport.Children.Count==0){this.MainViewport.Children.Add(this.NavigationPreview.InputHost);}
         if(!Show){
             this.MainViewport.Children.Clear();
-            UiMotion.Enter(this.SourceDock,SlideMs,6);
+            UiMotion.Enter(Shown==Center.Graph?this.GraphDock:this.SourceDock,SlideMs,6);
         }
     }
 

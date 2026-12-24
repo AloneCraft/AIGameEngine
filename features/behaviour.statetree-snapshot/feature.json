@@ -1,0 +1,164 @@
+{
+  "feature": "behaviour.statetree-snapshot",
+  "purpose": "StateTree を使う物を保存して読み直しても、今の状態の続きから動く",
+  "outOfScope": [
+    "区画の物（今までどおり、生きている物の今の値を残す）",
+    "経路、カメラの遅れ、Sequence など、ほかの実行中の部品",
+    "保存の形と版"
+  ],
+  "invariants": [
+    "StateTreeRuntime の今の公開 API を変えない",
+    "保存しないゲームで、状態が移るティックを変えない",
+    "状態と渡した値の正本を ECS の部品に置く",
+    "値を渡すだけのティックで、メモリを確保しない"
+  ],
+  "oracle": [
+    "保存した後もそのまま進めた元の World。ゲームから見える値（状態の名前、親、時間、入った知らせ、終わった知らせ）を、ティックごとに比べる"
+  ],
+  "needsAuthor": [],
+  "documents": [
+    "Document/スケーラビリティ/入出力/lv2.md",
+    "Document/ゲーム中の機能/lv1.md"
+  ],
+  "sources": [
+    "src/Runtime/Behaviour/StateTree.cs",
+    "src/Runtime/Behaviour/StateTreeAsset.cs"
+  ],
+  "frozen": [
+    "tests/StateTreeProbe/Probe.cs"
+  ],
+  "checks": [
+    {
+      "id": "build-probe",
+      "stage": 1,
+      "purpose": "検査用のゲームのビルドが通る",
+      "run": [
+        "dotnet",
+        "build",
+        "tests/StateTreeProbe/StateTreeProbe.csproj",
+        "--nologo",
+        "-p:EnableWindowsTargeting=true",
+        "-m:8"
+      ]
+    },
+    {
+      "id": "build-wide",
+      "stage": 1,
+      "purpose": "検査用のゲームの、192 ビットのビルドが通る",
+      "run": [
+        "dotnet",
+        "build",
+        "tests/StateTreeProbe/StateTreeProbe.csproj",
+        "--nologo",
+        "-p:EnableWindowsTargeting=true",
+        "-p:CgeFixedBits=192",
+        "-m:8"
+      ]
+    },
+    {
+      "id": "kept",
+      "needs": [
+        "build-probe"
+      ],
+      "stage": 2,
+      "purpose": "保存しない世界の動きと、区画の物の扱いが変わらない",
+      "run": [
+        "dotnet",
+        "tests/StateTreeProbe/bin/Debug/net10.0-windows10.0.19041.0/win-x64/StateTreeProbe.dll",
+        "kept",
+        "{measure}"
+      ],
+      "timeoutSeconds": 120,
+      "startsFailing": false,
+      "expect": [
+        {
+          "measure": "passed",
+          "value": 3
+        },
+        {
+          "measure": "failed",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "id": "resume",
+      "needs": [
+        "build-probe"
+      ],
+      "stage": 2,
+      "purpose": "別の世界でも、同じ世界を戻した時も、続きから同じティックに同じ状態へ移る",
+      "run": [
+        "dotnet",
+        "tests/StateTreeProbe/bin/Debug/net10.0-windows10.0.19041.0/win-x64/StateTreeProbe.dll",
+        "resume",
+        "{measure}"
+      ],
+      "timeoutSeconds": 120,
+      "startsFailing": true,
+      "expect": [
+        {
+          "measure": "passed",
+          "value": 9
+        },
+        {
+          "measure": "failed",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "id": "changed",
+      "needs": [
+        "build-probe"
+      ],
+      "stage": 3,
+      "purpose": "保存した後にファイルが変わっても、続けられれば続け、続けられなければ 1 回だけ知らせて始めからになる",
+      "run": [
+        "dotnet",
+        "tests/StateTreeProbe/bin/Debug/net10.0-windows10.0.19041.0/win-x64/StateTreeProbe.dll",
+        "changed",
+        "{measure}"
+      ],
+      "timeoutSeconds": 120,
+      "startsFailing": true,
+      "expect": [
+        {
+          "measure": "passed",
+          "value": 4
+        },
+        {
+          "measure": "failed",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "id": "precision",
+      "needs": [
+        "build-probe",
+        "build-wide"
+      ],
+      "stage": 3,
+      "purpose": "192 ビットの世界の保存を読み直しても、続きから動く",
+      "run": [
+        "dotnet",
+        "tests/StateTreeProbe/bin/Debug/net10.0-windows10.0.19041.0/win-x64/StateTreeProbe.dll",
+        "precision",
+        "{measure}"
+      ],
+      "timeoutSeconds": 120,
+      "startsFailing": true,
+      "expect": [
+        {
+          "measure": "passed",
+          "value": 1
+        },
+        {
+          "measure": "failed",
+          "value": 0
+        }
+      ]
+    }
+  ]
+}

@@ -63,6 +63,8 @@
     <Compile Include="$(MSBuildThisFileDirectory)Animation\RootMotion.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Animation\RigGoals.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Animation\RigSolver.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Behaviour\BehaviorGraph.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Behaviour\BehaviorGraphWatch.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Behaviour\StateTree.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Behaviour\StateTreeAsset.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Behaviour\Sequence.cs" />

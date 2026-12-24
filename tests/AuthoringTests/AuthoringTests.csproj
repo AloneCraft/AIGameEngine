@@ -27,5 +27,13 @@
     <Compile Include="..\..\Studio.Desktop\ScenePreviewGeometry.cs" Link="Shared\ScenePreviewGeometry.cs" />
     <Compile Include="..\..\Studio.Desktop\ScenePreviewGeometryReader.cs" Link="Shared\ScenePreviewGeometryReader.cs" />
   </ItemGroup>
+  <ItemGroup>
+    <!-- 編集したグラフの C# を、本物の生成器に通す。World と State は、ゲームのコンパイルの中で完成する（ADR-0033）。 -->
+    <ProjectReference Include="..\..\src\CodeAnalysis\CodeAnalysis.csproj" />
+    <ProjectReference Include="..\..\src\Contracts\Contracts.csproj" />
+    <ProjectReference Include="..\..\src\Execution\Execution.csproj" />
+    <EmbeddedResource Include="..\..\src\Entities\*.cs" LogicalName="Entities/%(Filename)%(Extension)" />
+    <EmbeddedResource Include="..\..\src\Runtime\Behaviour\BehaviorGraph*.cs" LogicalName="Behaviour/%(Filename)%(Extension)" />
+  </ItemGroup>
   <Import Project="..\..\build\CSharpGameEngine.NumericProfile.Aliases.props" />
 </Project>

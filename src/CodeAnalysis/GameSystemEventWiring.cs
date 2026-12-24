@@ -28,6 +28,7 @@ internal static class GameSystemEventWiring {
             }
         }
 
+        var BrokenGraph=Systems.Any(static System=>System.IsBrokenGraph);
         var Result=ImmutableArray.CreateBuilder<GameSystemResult>(Systems.Length);
         foreach(var System in Systems){
             var Received=System.Diagnostics.Length>0
@@ -43,6 +44,8 @@ internal static class GameSystemEventWiring {
             List<Diagnostic>Mine=[];
             foreach(var Event in Received){
                 var Name=ExtractSimpleTypeName(Event);
+                // グラフに間違いがあると送り手が消える。直す所はグラフなので、受け手には言わない。
+                if(!Senders.ContainsKey(Event)&&Event.StartsWith(BehaviorGraphSymbols.StoppedPrefix,StringComparison.Ordinal)&&BrokenGraph){ continue; }
                 if(!Senders.TryGetValue(Event,out var SenderList)||SenderList.All(Sender=>Sender.GlobalQualifiedName==System.GlobalQualifiedName)){
                     Diagnostics.Add(Diagnostic.Create(GameSystemDiagnostics.EventNeverSent,System.DeclarationLocation,System.ClassName,Name));
                     continue;
@@ -76,8 +79,7 @@ internal static class GameSystemEventWiring {
 
     private static string PhaseName(int Phase)=>Phase>=0&&Phase<PhaseNames.Length?PhaseNames[Phase]:Phase.ToString();
 
-    private static string ExtractSimpleTypeName(string Fqn){
-        var Dot=Fqn.LastIndexOf('.');
-        return Dot<0?Fqn:Fqn.Substring(Dot+1);
-    }
+    /// <summary>名前空間を外した名前。<c>global::A.Stopped&lt;global::B.Run></c> は <c>Stopped&lt;Run></c> になる。</summary>
+    private static string ExtractSimpleTypeName(string Fqn)=>
+        System.Text.RegularExpressions.Regex.Replace(Fqn,@"(global::)?([\w@]+\.)*(?=[\w@])",string.Empty);
 }

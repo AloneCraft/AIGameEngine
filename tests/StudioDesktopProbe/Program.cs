@@ -106,6 +106,14 @@ internal static class Program{
                 .UseHeadless(Host=>Host.WithSize(1280,800)).Build().Run();
             return Environment.ExitCode;
         }
+        // 行動のグラフを、画面の操作だけで書き換える。--behavior-graph=<結果を書くファイル>
+        const string GraphOption="--behavior-graph=";
+        if(Args.FirstOrDefault(Arg=>Arg.StartsWith(GraphOption,StringComparison.Ordinal)) is { } Graph){
+            BehaviorGraphPaneProbe.Prepare(Options.Games);
+            UnoPlatformHostBuilder.Create().App(()=>new BehaviorGraphPaneProbe(Options,Output,Graph[GraphOption.Length..]))
+                .UseHeadless(Host=>Host.WithSize(1700,900)).Build().Run();
+            return Environment.ExitCode;
+        }
         // 「ゲームと同じ表示」を確かめる。シーンを一時的に書き換えてビルドするので、試験用のゲームを渡す。最後に元へ戻す。
         // 表示の試験（--studio-game-view=）、時間のかかるビルドの試験（--studio-game-build=）、ブラウザーでの「実行」の試験（--studio-browser-run=）を分ける。同じゲームで同時には動かさない。
         const string ViewOption="--studio-game-view=",ViewBuildOption="--studio-game-build=",BrowserOption="--studio-browser-run=";

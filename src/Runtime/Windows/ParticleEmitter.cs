@@ -36,6 +36,7 @@ public struct ParticleEmitter() {
     public uint Seed=1u;
 }
 /// <summary>次の粒子までの端数と、乱数の続き。</summary>
+[EcsSnapshotOutsideCells]
 public struct ParticleEmitterRuntime:IRuntimeComponent<ParticleEmitter> {
     public bool Started;
     public int Bursts;
