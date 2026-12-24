@@ -147,7 +147,7 @@ internal sealed partial record ScenePreviewGeometry {
                         break;
                     case "CSharpGameEngine.Runtime.Windows.PrimitiveMesh":
                         if(PrimitiveMesh((string?)Members?["Type"]) is { } Primitive){
-                            Add(Primitive.Positions,Primitive.Normals,Primitive.Indices,World,new(.6f),Index);
+                            Add(Primitive.Positions,Primitive.Normals,Primitive.Indices,World,PrimitiveColor(Components),Index);
                         }
                         break;
                 }
@@ -219,6 +219,12 @@ internal sealed partial record ScenePreviewGeometry {
             return Quaternion.CreateFromYawPitchRoll(Angles.Y,Angles.X,Angles.Z);
         }
         return Quaternion.Normalize(new Quaternion(Vector(Object,Vector3.Zero),(float?)Object["W"]??1));
+    }
+    /// <summary>基本の形の色。既定値と範囲は、ゲームの PrimitiveMaterial と同じにする。</summary>
+    private static Vector3 PrimitiveColor(JsonObject[] Components){
+        var Members=Components.FirstOrDefault(C=>(string?)C["type"]=="CSharpGameEngine.Runtime.Windows.PrimitiveMaterial")?["members"];
+        return new(Channel("ColorR"),Channel("ColorG"),Channel("ColorB"));
+        float Channel(string Name)=>Math.Clamp((float?)Members?[Name]??.6f,0,1);
     }
     private static ProceduralMeshData? PrimitiveMesh(string? Shape)=>Shape switch {
         null or "Plane"=>ProceduralMeshFactory.CreatePlane(1,1),

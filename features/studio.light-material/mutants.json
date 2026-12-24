@@ -1,0 +1,34 @@
+[
+  {
+    "id": "fixed-gray",
+    "breaks": "PrimitiveMaterial を読まず、どの物も灰色にする",
+    "file": "Studio.Desktop/ScenePreviewGeometryReader.cs",
+    "find": "World,PrimitiveColor(Components),Index);",
+    "replace": "World,new(.6f),Index);",
+    "caughtBy": ["color"]
+  },
+  {
+    "id": "white-default",
+    "breaks": "書いていない値が、ゲームの既定の灰色ではなく白になる",
+    "file": "Studio.Desktop/ScenePreviewGeometryReader.cs",
+    "find": "(float?)Members?[Name]??.6f",
+    "replace": "(float?)Members?[Name]??1f",
+    "caughtBy": ["color"]
+  },
+  {
+    "id": "swapped-channels",
+    "breaks": "赤と青が入れ替わる",
+    "file": "Studio.Desktop/ScenePreviewGeometryReader.cs",
+    "find": "new(Channel(\"ColorR\"),Channel(\"ColorG\"),Channel(\"ColorB\"))",
+    "replace": "new(Channel(\"ColorB\"),Channel(\"ColorG\"),Channel(\"ColorR\"))",
+    "caughtBy": ["color"]
+  },
+  {
+    "id": "no-clamp",
+    "breaks": "1 を超える値と負の値が、そのまま光の計算に入る",
+    "file": "Studio.Desktop/ScenePreviewGeometryReader.cs",
+    "find": "Math.Clamp((float?)Members?[Name]??.6f,0,1)",
+    "replace": "((float?)Members?[Name]??.6f)",
+    "caughtBy": ["color"]
+  }
+]

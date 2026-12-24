@@ -1,0 +1,18 @@
+{
+  "mode": "new",
+  "files": {
+    "features/studio.light-material/feature.json": "8f233141563289a9d80740e5b59f5b0e54c80dfd3d57958f6762b100cbcf5e0d",
+    "tests/AuthoringTests/ScenePreviewGeometry.cs": "e9ef6a29a7f5e81addf9f8a4e1b1b4731f934c3e27493702a7c89739a0294d55"
+  },
+  "history": [
+    {
+      "utc": "2026-12-24T13:27:24Z",
+      "mode": "new",
+      "reason": "最初の固定",
+      "changedFiles": [
+        "features/studio.light-material/feature.json",
+        "tests/AuthoringTests/ScenePreviewGeometry.cs"
+      ]
+    }
+  ]
+}

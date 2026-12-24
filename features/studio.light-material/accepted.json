@@ -1,0 +1,15 @@
+{
+  "utc": "2026-12-24T13:30:41Z",
+  "sourceFingerprint": "b1b4c94db2b7003e3d29a0e79c7a38d710faba08fc17ae789b47da945c08e5e3",
+  "freezeFingerprint": "500f052af990244b4dbbd4b43e605d1cfa8d780877493a2ec2e095b6614a7139",
+  "checks": [
+    "build-tests",
+    "color"
+  ],
+  "mutants": [
+    "fixed-gray",
+    "white-default",
+    "swapped-channels",
+    "no-clamp"
+  ]
+}
