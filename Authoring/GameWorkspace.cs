@@ -223,7 +223,7 @@ public sealed partial class GameWorkspace {
     private async Task<BuildResult> InvokeSdk(string Name,CancellationToken Token,string Target,bool LaunchAndroid=false,string? PublishDirectory=null,bool Aot=false,bool Release=false,bool Live=false){
         if(Target is not ("Windows" or "Android" or "Browser")){throw new ArgumentException("Windows、Android、Browser からビルド対象を選んでください。",nameof(Target));}
         if(Aot&&Target=="Windows"){throw new ArgumentException("AOT 構成は Android とブラウザーで利用できます。",nameof(Target));}
-        if(!OperatingSystem.IsWindows()){throw new PlatformNotSupportedException("現在のゲーム SDK と D3D12 ランタイムのビルドには Windows が必要です。");}
+        if(Target=="Windows"&&!OperatingSystem.IsWindows()){throw new PlatformNotSupportedException("Windows 版のゲームと D3D12 ランタイムのビルドには Windows が必要です。");}
         var Dir=this.Open(Name);
         if(Target!="Windows"&&this.IsDemoDirectory(Dir)){throw new InvalidOperationException("デモは Windows で動かしてください。");}
         if(!this.AssetsAvailable(Dir)){throw new IOException("テンプレートの素材を登録してください。");}

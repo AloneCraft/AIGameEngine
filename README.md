@@ -139,6 +139,8 @@ dotnet build -c Debug -p:Platform=Android
 dotnet publish -c Debug -p:Platform=Browser
 ```
 
+ブラウザー版と Android 版は Linux でもビルドできます。Windows 版のゲームのビルドには Windows が必要です。Linux で日本語の名前のゲームを Android 向けにビルドするときは、文字の設定を UTF-8 にします（例: `LC_ALL=C.UTF-8`）。UTF-8 でないと、`ManifestMerger` のエラーで止まります。
+
 AOT でビルドする場合は次を実行します。ブラウザー版には .NET SDK の `wasm-tools` ワークロードが必要です。
 
 ```powershell

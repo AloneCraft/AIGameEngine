@@ -195,6 +195,7 @@ public partial struct State(World World){
 }
 
 [StructLayout(LayoutKind.Auto)]
+// 部品の組み合わせの数だけ大きくなる構造体（見本のゲームで約 2.8 KB）。補助のメソッドには in で渡す。値で渡すと呼ぶ側のスタックが膨らみ、Android の AOT が止まることがある。
 public partial struct World {
     /// <summary>
     /// Entityの位置表。行番号がそのまま<see cref="Entity.Id"/>であり、<b>ここではswap-backしない</b>
