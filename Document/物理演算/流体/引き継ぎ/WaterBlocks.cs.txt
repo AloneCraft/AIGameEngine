@@ -1,0 +1,233 @@
+using CSharpGameEngine.Entities;
+using CSharpGameEngine.Numerics;
+namespace CSharpGameEngine.Runtime.Physics;
+/// <summary>水をせき止める物の、今の置き方。</summary>
+internal readonly record struct BlockingBody(ulong StableId,Collider Collider,PhysicsShapeAsset?Asset,Logical.Vector3 Position,LogicalQuaternion Rotation);
+/// <summary>マスの上に浮いている物。<see cref="Bottom"/> と <see cref="Top"/> の間を、水は通れない。高さは範囲の中心が 0。</summary>
+internal readonly record struct WaterGate(int Index,long Bottom,long Top);
+/// <summary>
+/// 1 つの範囲の中で、水をせき止める物を、マスごとの底と門に直す。
+/// 少しでも重なるマスは全部ふさぐので、マスより薄い板も、斜めの板も漏れない。床に着いた物は底になり、床から浮いた物は、下のすき間と上だけを水が通る。
+/// </summary>
+internal sealed class WaterBlocks {
+    /// <summary>床とのすき間がこれ以下なら、床に着いているとみなす（1 cm）。</summary>
+    private const long Closed=(1L<<32)/100;
+    /// <summary>三角形の面だけの形は、上の面から床まで詰まっているとみなす。</summary>
+    private const long Ground=long.MinValue;
+    /// <summary>マスの境目ちょうどに置いた面が、丸めで隣のマスへはみ出さないための幅（マスの大きさが 1）。</summary>
+    private static readonly LogicalScalar Sliver=LogicalScalar.FromRatio(1,1000);
+    private const int Around=12;
+    private const int Rings=6;
+    private readonly record struct Piece(int Column,int Row,long Bottom,long Top);
+    private sealed class Solid {
+        internal BlockingBody Body;
+        internal Piece[]Pieces=[];
+        internal bool Seen;
+    }
+    private readonly SortedDictionary<ulong,Solid>Solids=[];
+    private readonly List<ulong>Gone=[];
+    private readonly List<WaterGate>Gates=[];
+    /// <summary>地形だけの底。</summary>
+    private long[]Bare=[];
+    private long[]Beds=[];
+    private bool Stale=true;
+    internal void SetGround(WaterFlowSolver Solver,int Column,int Row,long Level){
+        var Count=Solver.Grid.Columns*Solver.Grid.Rows;
+        if(this.Bare.Length!=Count){
+            this.Bare=new long[Count];
+            this.Beds=new long[Count];
+        }
+        this.Bare[Row*Solver.Grid.Columns+Column]=Level;
+        this.Stale=true;
+    }
+    /// <summary>範囲の置き方が変わった。全部の物を読み直す。</summary>
+    internal void Reset(){
+        this.Solids.Clear();
+        this.Stale=true;
+    }
+    internal void Begin(){
+        foreach(var Solid in this.Solids.Values){ Solid.Seen=false; }
+    }
+    /// <summary>物を 1 つ読む。前のティックから動いていなければ、何もしない。</summary>
+    internal void Add(in BlockingBody Body,in FixedAffineTransform Place,WaterFlowSolver Solver,LogicalScalar CellSize){
+        if(!this.Solids.TryGetValue(Body.StableId,out var Solid)){ this.Solids.Add(Body.StableId,Solid=new()); }
+        else if(Solid.Body==Body){
+            Solid.Seen=true;
+            return;
+        }
+        Solid.Body=Body;
+        Solid.Seen=true;
+        Solid.Pieces=Cut(in Body,in Place,Solver,CellSize);
+        this.Stale=true;
+    }
+    /// <summary>集めた物から、底と門を作り直す。変わったら true。</summary>
+    internal bool Apply(WaterFlowSolver Solver){
+        this.Gone.Clear();
+        foreach(var (Id,Solid) in this.Solids){
+            if(!Solid.Seen){ this.Gone.Add(Id); }
+        }
+        foreach(var Id in this.Gone){
+            this.Solids.Remove(Id);
+            this.Stale=true;
+        }
+        if(!this.Stale){ return false; }
+        this.Stale=false;
+        var Columns=Solver.Grid.Columns;
+        this.Bare.CopyTo(this.Beds,0);
+        // 床に着いた物を積み上げる。積んだ物の上に着いている物も、底になる。
+        bool Raised;
+        do{
+            Raised=false;
+            foreach(var Solid in this.Solids.Values){
+                foreach(ref readonly var Piece in Solid.Pieces.AsSpan()){
+                    ref var Bed=ref this.Beds[Piece.Row*Columns+Piece.Column];
+                    if(Piece.Top<=Bed||Piece.Bottom>Bed+Closed){ continue; }
+                    Bed=Piece.Top;
+                    Raised=true;
+                }
+            }
+        }while(Raised);
+        this.Gates.Clear();
+        foreach(var Solid in this.Solids.Values){
+            foreach(ref readonly var Piece in Solid.Pieces.AsSpan()){
+                if(Piece.Top>this.Beds[Piece.Row*Columns+Piece.Column]){ this.Gates.Add(new(Solver.Index(Piece.Column,Piece.Row),Piece.Bottom,Piece.Top)); }
+            }
+        }
+        for(var Row=0;Row<Solver.Grid.Rows;Row++){
+            for(var Column=0;Column<Columns;Column++){ Solver.SetBed(Column,Row,new(new(this.Beds[Row*Columns+Column]))); }
+        }
+        Solver.SetGates(this.Gates);
+        return true;
+    }
+    private static Piece[]Cut(in BlockingBody Body,in FixedAffineTransform Place,WaterFlowSolver Solver,LogicalScalar CellSize){
+        var Found=new Dictionary<(int Column,int Row),(long Bottom,long Top)>();
+        var Open=Body.Asset is{ Kind:PhysicsShapeAssetKind.StaticTriangleMesh };
+        foreach(var (Corners,Faces) in Surfaces(in Body)){
+            var Points=new Logical.Vector3[Corners.Count];
+            for(var Index=0;Index<Points.Length;Index++){
+                if(!Body.Rotation.TryRotate(Corners[Index]+Body.Collider.Center,out var Turned)){ return []; }
+                var Away=Turned+Body.Position-new Logical.Vector3(Place.M41,Place.M42,Place.M43);
+                Points[Index]=new((Away.R*Place.M11+Away.F*Place.M13)/CellSize+LogicalScalar.FromRatio(Solver.Grid.Columns,2),Away.U,
+                    (Away.R*Place.M31+Away.F*Place.M33)/CellSize+LogicalScalar.FromRatio(Solver.Grid.Rows,2));
+            }
+            for(var Face=0;Face<Faces.Count;Face+=3){ Cut(Points[Faces[Face]],Points[Faces[Face+1]],Points[Faces[Face+2]],Solver.Grid,Found); }
+        }
+        var Result=new Piece[Found.Count];
+        var Count=0;
+        foreach(var (Cell,Span) in Found){
+            var Bottom=Span.Bottom;
+            if(Open){ Bottom=Ground; }
+            Result[Count++]=new(Cell.Column,Cell.Row,Bottom,Span.Top);
+        }
+        return Result;
+    }
+    /// <summary>三角形を、行と列で切り分ける。切った所の一番低い点と高い点が、そのマスで占める高さになる。</summary>
+    private static void Cut(Logical.Vector3 A,Logical.Vector3 B,Logical.Vector3 C,WaterFlowGrid Grid,Dictionary<(int Column,int Row),(long Bottom,long Top)>Found){
+        Span<Logical.Vector3>Band=stackalloc Logical.Vector3[8];
+        Span<Logical.Vector3>Cell=stackalloc Logical.Vector3[10];
+        Span<Logical.Vector3>Spare=stackalloc Logical.Vector3[10];
+        ReadOnlySpan<Logical.Vector3>Whole=[A,B,C];
+        var (FirstRow,LastRow)=Reach(Whole,true,Grid.Rows);
+        for(var Row=FirstRow;Row<=LastRow;Row++){
+            var Count=Clip(Whole,Spare,true,LogicalScalar.FromInt64(Row),true);
+            Count=Clip(Spare[..Count],Band,true,LogicalScalar.FromInt64(Row+1),false);
+            if(Count==0){ continue; }
+            var (FirstColumn,LastColumn)=Reach(Band[..Count],false,Grid.Columns);
+            for(var Column=FirstColumn;Column<=LastColumn;Column++){
+                var Kept=Clip(Band[..Count],Spare,false,LogicalScalar.FromInt64(Column),true);
+                Kept=Clip(Spare[..Kept],Cell,false,LogicalScalar.FromInt64(Column+1),false);
+                if(Kept==0){ continue; }
+                var (Bottom,Top)=(long.MaxValue,long.MinValue);
+                foreach(ref readonly var Point in Cell[..Kept]){
+                    var Level=Narrow(Point.U);
+                    (Bottom,Top)=(Math.Min(Bottom,Level),Math.Max(Top,Level));
+                }
+                if(Found.TryGetValue((Column,Row),out var Known)){ (Bottom,Top)=(Math.Min(Bottom,Known.Bottom),Math.Max(Top,Known.Top)); }
+                Found[(Column,Row)]=(Bottom,Top);
+            }
+        }
+    }
+    /// <summary>範囲の中で、点の並びが重なる行（列）の、始めと終わり。</summary>
+    private static (int First,int Last)Reach(ReadOnlySpan<Logical.Vector3>Points,bool Rows,int Size){
+        var Low=Along(in Points[0],Rows);
+        var High=Low;
+        foreach(ref readonly var Point in Points){
+            var Value=Along(in Point,Rows);
+            if(Value<Low){ Low=Value; }
+            if(Value>High){ High=Value; }
+        }
+        Low+=Sliver;
+        High-=Sliver;
+        var Edge=LogicalScalar.FromInt64(Size);
+        if(High<=LogicalScalar.Zero||Low>=Edge){ return (0,-1); }
+        if(Low<LogicalScalar.Zero){ Low=LogicalScalar.Zero; }
+        if(High>Edge){ High=Edge; }
+        Low.TryToScaledInt64(32,out var From);
+        High.TryToScaledInt64(32,out var To);
+        return ((int)(From>>32),(int)((To+(1L<<32)-1)>>32)-1);
+    }
+    private static LogicalScalar Along(in Logical.Vector3 Point,bool Rows){
+        if(Rows){ return Point.F; }
+        return Point.R;
+    }
+    /// <summary>線 <paramref name="Edge"/> の片側に残る部分を、<paramref name="Result"/> へ書く。</summary>
+    private static int Clip(ReadOnlySpan<Logical.Vector3>Points,Span<Logical.Vector3>Result,bool Rows,LogicalScalar Edge,bool Above){
+        var Count=0;
+        for(var Index=0;Index<Points.Length;Index++){
+            ref readonly var Here=ref Points[Index];
+            ref readonly var Next=ref Points[(Index+1)%Points.Length];
+            var Near=Along(in Here,Rows)-Edge;
+            var Far=Along(in Next,Rows)-Edge;
+            if(!Above){ (Near,Far)=(-Near,-Far); }
+            if(Near>=LogicalScalar.Zero){ Result[Count++]=Here; }
+            if(Near>LogicalScalar.Zero&&Far<LogicalScalar.Zero||Near<LogicalScalar.Zero&&Far>LogicalScalar.Zero){ Result[Count++]=Here+(Next-Here)*(Near/(Near-Far)); }
+        }
+        return Count;
+    }
+    /// <summary>遠すぎる高さは、範囲の中では上限と同じことになる。</summary>
+    private static long Narrow(LogicalScalar Level){
+        var Highest=LogicalScalar.FromInt64(1<<20);
+        if(Level>Highest){ Level=Highest; }
+        if(Level<-Highest){ Level=-Highest; }
+        Level.TryToScaledInt64(32,out var Bits);
+        return Bits;
+    }
+    /// <summary>形を、三角形の並びで表す。球とカプセルは、内側に接する多面体にする。</summary>
+    private static IEnumerable<(IReadOnlyList<Logical.Vector3>Corners,IReadOnlyList<int>Faces)>Surfaces(in BlockingBody Body){
+        var Collider=Body.Collider;
+        switch(Collider.Shape){
+            case ColliderShape.Box:return [Box(Collider.HalfExtents)];
+            case ColliderShape.Sphere:return [Round(Collider.Radius,LogicalScalar.Zero)];
+            case ColliderShape.Capsule:return [Round(Collider.Radius,Collider.HalfHeight)];
+            default:
+                if(Body.Asset is null){ return []; }
+                if(Body.Asset.Kind==PhysicsShapeAssetKind.StaticTriangleMesh){ return [(Body.Asset.Vertices,Body.Asset.Indices)]; }
+                return WaterFloat.SurfacesOf(Body.Asset);
+        }
+    }
+    private static (IReadOnlyList<Logical.Vector3>,IReadOnlyList<int>)Box(Logical.Vector3 Size)=>(
+        [new(-Size.R,-Size.U,-Size.F),new(Size.R,-Size.U,-Size.F),new(-Size.R,Size.U,-Size.F),new(Size.R,Size.U,-Size.F),new(-Size.R,-Size.U,Size.F),new(Size.R,-Size.U,Size.F),new(-Size.R,Size.U,Size.F),Size],
+        [0,1,3,0,3,2,4,6,7,4,7,5,0,4,5,0,5,1,2,3,7,2,7,6,0,2,6,0,6,4,1,5,7,1,7,3]);
+    private static (IReadOnlyList<Logical.Vector3>,IReadOnlyList<int>)Round(LogicalScalar Radius,LogicalScalar HalfHeight){
+        List<Logical.Vector3>Corners=[];
+        List<int>Faces=[];
+        // 上半分と下半分の輪を、別々に置く。カプセルでは、間が胴になる。
+        for(var Ring=0;Ring<=Rings+1;Ring++){
+            var Lift=HalfHeight;
+            var Turn=Ring;
+            if(Ring<=Rings/2){ Lift=-HalfHeight; }else{ Turn--; }
+            LogicalQuaternion.TryCreateAxisAngle(Logical.Vector3.UnitF,Pi*LogicalScalar.FromRatio(Turn,Rings),out var Rise);
+            Rise.TryRotate(new(LogicalScalar.Zero,-Radius,LogicalScalar.Zero),out var Side);
+            for(var Step=0;Step<Around;Step++){
+                LogicalQuaternion.TryCreateAxisAngle(Logical.Vector3.UnitU,Pi*LogicalScalar.FromRatio(Step*2,Around),out var Spin);
+                Spin.TryRotate(Side,out var Point);
+                Corners.Add(new(Point.R,Point.U+Lift,Point.F));
+                if(Ring==0){ continue; }
+                var (Here,Next)=(Ring*Around+Step,Ring*Around+(Step+1)%Around);
+                Faces.AddRange([Here-Around,Next-Around,Next,Here-Around,Next,Here]);
+            }
+        }
+        return (Corners,Faces);
+    }
+    private static readonly LogicalScalar Pi=LogicalScalar.ParseInvariant("3.14159265358979323846");
+}

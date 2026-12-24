@@ -697,7 +697,7 @@ public sealed partial class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld {
     private int SelectAdaptiveSubsteps(ulong Tick,LogicalScalar Duration,int Minimum,int Maximum){
         foreach(var Pending in this.Commands.Pending){
             var Command=Pending.Payload;
-            if(Command.TargetTick==Tick&&Command.Type!=PhysicsCommandType.Sleep
+            if(Command.TargetTick==Tick&&Command.Type is not (PhysicsCommandType.Sleep or PhysicsCommandType.Water)
                 &&this.StableIdByEntity.TryGetValue(Command.Entity,out var Id)
                 &&this.Bodies[Id].RigidBody!=null){return Maximum;}
         }
@@ -1402,7 +1402,7 @@ public sealed partial class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld {
     private void ApplyCommands(ulong Tick,LogicalScalar DeltaSeconds,bool First){
         foreach(SimulationCommand Envelope in this.CommittedCommands){
             PhysicsCommand Command=Envelope.Payload;
-            if(!First&&Command.Type is not (PhysicsCommandType.Force or PhysicsCommandType.ForceAtPoint or PhysicsCommandType.Torque)){ continue; }
+            if(!First&&Command.Type is not (PhysicsCommandType.Force or PhysicsCommandType.ForceAtPoint or PhysicsCommandType.Torque or PhysicsCommandType.Water)){ continue; }
             if(!this.StableIdByEntity.TryGetValue(Command.Entity,out ulong StableId)||!this.Bodies.TryGetValue(StableId,out Body? Body)){ continue; }
             if(!First&&Body.Faulted){ continue; }
             Logical.Vector3 PreviousPosition=Body.Position;
@@ -1429,6 +1429,10 @@ public sealed partial class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld {
                     case PhysicsCommandType.Torque when Body.RigidBody is { MotionType:PhysicsMotionType.Dynamic }:
                         ApplyTorque(Body,Command.Vector,DeltaSeconds);
                         Wake(Body,Tick,this.MutableEvents);
+                        break;
+                    case PhysicsCommandType.Water when Body is { IsSleeping:false,RigidBody:{ MotionType:PhysicsMotionType.Dynamic } RigidBody }:
+                        Body.Velocity.Linear+=Command.Vector/RigidBody.Mass*DeltaSeconds;
+                        ApplyTorque(Body,Command.Point,DeltaSeconds);
                         break;
                     case PhysicsCommandType.SetVelocity when Body.RigidBody is { MotionType:PhysicsMotionType.Dynamic }:
                         Body.Velocity=new PhysicsVelocity { Linear=Command.Vector,Angular=Command.Point };

@@ -185,6 +185,11 @@ public enum PhysicsCommandType:byte {
     SetVelocity,
     /// <summary>動的ボディをただちにスリープさせて停止する（車両に対する UE の SetSleeping(true)、ADR-0078/M0109）。以後のコマンドで起きる。</summary>
     Sleep,
+    /// <summary>
+    /// 1 ティック分の、水が押す力。<see cref="PhysicsCommand.Vector"/> が力（N）、<see cref="PhysicsCommand.Point"/> が重心のまわりに回す力（N·m）。
+    /// 毎ティック掛かり続ける力なので、眠りに入るまでの数えを止めず、眠った物は起こさない。
+    /// </summary>
+    Water,
 }
 
 /// <summary>
@@ -211,6 +216,7 @@ public sealed class PhysicsCommands {
     public void SetVelocity(ulong Tick,ulong SourceStableId,uint Sequence,Entity Entity,Logical.Vector3 Linear,Logical.Vector3 Angular)=>this.Enqueue(Tick,SourceStableId,Sequence,PhysicsCommandType.SetVelocity,Entity,Linear,LogicalQuaternion.Identity,Angular);
     /// <summary>動的ボディを速度ゼロでスリープさせる（ADR-0078/M0109）。その後、力、力積、テレポート、速度設定のいずれかで起きる。</summary>
     public void Sleep(ulong Tick,ulong SourceStableId,uint Sequence,Entity Entity)=>this.Enqueue(Tick,SourceStableId,Sequence,PhysicsCommandType.Sleep,Entity,Logical.Vector3.Zero,LogicalQuaternion.Identity);
+    internal void Water(ulong Tick,ulong SourceStableId,uint Sequence,Entity Entity,Logical.Vector3 Force,Logical.Vector3 Torque)=>this.Enqueue(Tick,SourceStableId,Sequence,PhysicsCommandType.Water,Entity,Force,LogicalQuaternion.Identity,Torque);
     internal int Commit(ulong Tick,List<CSharpGameEngine.Runtime.Simulation.SimulationCommand<PhysicsCommand>> Results)=>this.Buffer.Commit(Tick,Results);
     private void Enqueue(ulong Tick,ulong SourceStableId,uint Sequence,PhysicsCommandType Type,Entity Entity,Logical.Vector3 Vector,LogicalQuaternion Rotation,Logical.Vector3 Point=default)=>
         this.Enqueue(new PhysicsCommand(Tick,SourceStableId,Sequence,Type,Entity,Vector,Rotation,Point));

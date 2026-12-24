@@ -1,0 +1,112 @@
+[
+  {
+    "id": "density-forgotten",
+    "breaks": "浮く力に水の重さを掛け忘れる",
+    "file": "src/Runtime/Physics/WaterFloat.cs",
+    "find": "var Lift=Under*Here.Density*WaterMass*this.Gravity;",
+    "replace": "var Lift=Under*WaterMass*this.Gravity;",
+    "caughtBy": [
+      "depth"
+    ]
+  },
+  {
+    "id": "box-only-volume",
+    "breaks": "複合の形の、1 つ目の部品だけを数える",
+    "file": "src/Runtime/Physics/WaterFloat.cs",
+    "find": "foreach(var Hull in HullsOf(Asset)){ Volume+=Hull.Volume; }",
+    "replace": "Volume=HullsOf(Asset)[0].Volume;",
+    "caughtBy": [
+      "depth"
+    ]
+  },
+  {
+    "id": "still-water-drag",
+    "breaks": "流れる水を、静止した水とみなして抵抗を掛ける",
+    "file": "src/Runtime/Physics/WaterFloat.cs",
+    "find": "var Pull=(Here.Flow-Speed)*",
+    "replace": "var Pull=(-Speed)*",
+    "caughtBy": [
+      "drift"
+    ]
+  },
+  {
+    "id": "push-at-centre",
+    "breaks": "浮く力を重心だけに掛ける",
+    "file": "src/Runtime/Physics/WaterFloat.cs",
+    "find": "Sum.Torque+new Logical.Vector3(-Sum.LiftF*Soft,LogicalScalar.Zero,Sum.LiftR*Soft)",
+    "replace": "Sum.Torque",
+    "caughtBy": [
+      "upright"
+    ]
+  },
+  {
+    "id": "springs-out",
+    "breaks": "軽い物を持ち上げる力を、まわりの水の重さで弱めない",
+    "file": "src/Runtime/Physics/WaterFloat.cs",
+    "find": "Lift=Weight+(Lift-Weight)*Soft;",
+    "replace": "Lift=Weight+(Lift-Weight);",
+    "caughtBy": [
+      "light"
+    ]
+  },
+  {
+    "id": "surface-under-flow",
+    "breaks": "流れる水と重なる平らな水面も答える",
+    "file": "src/Runtime/Windows/Waters.cs",
+    "find": "&&Bed<=Surface.Centre.U&&Level>=Surface.Bottom){ return true; }",
+    "replace": "&&Bed<=Surface.Centre.U&&Level>=Surface.Bottom){ return false; }",
+    "caughtBy": [
+      "game"
+    ]
+  },
+  {
+    "id": "sleeps-in-air",
+    "breaks": "水が引いても、眠った物を起こさない",
+    "file": "src/Runtime/Windows/Waters.cs",
+    "find": "if(Floating.Tick!=Tick){ this.Gone.Add(Entity); }",
+    "replace": "if(Floating.Tick>Tick){ this.Gone.Add(Entity); }",
+    "caughtBy": [
+      "game"
+    ]
+  },
+  {
+    "id": "flow-not-turned",
+    "breaks": "回した範囲の流れを、世界の向きへ直さない",
+    "file": "src/Runtime/Windows/WaterFlow.cs",
+    "find": "Speed=new(SpeedR*this.Place.M11+SpeedF*this.Place.M31,LogicalScalar.Zero,SpeedR*this.Place.M13+SpeedF*this.Place.M33);",
+    "replace": "Speed=new(SpeedR,LogicalScalar.Zero,SpeedF);",
+    "caughtBy": [
+      "game"
+    ]
+  },
+  {
+    "id": "too-many-columns",
+    "breaks": "形を細かく区切りすぎる",
+    "file": "src/Runtime/Physics/WaterFloat.cs",
+    "find": "private const int FewestColumns=6;\n    private const int MostColumns=16;",
+    "replace": "private const int FewestColumns=40;\n    private const int MostColumns=40;",
+    "caughtBy": [
+      "float-speed"
+    ]
+  },
+  {
+    "id": "source-any-floor",
+    "breaks": "水源を、高さが一番近い範囲ではなく、後から見つけた範囲へ入れる",
+    "file": "src/Runtime/Windows/WaterFlow.cs",
+    "find": "Rise>Distance||Rise==Distance&&Flow.StableId>Nearest.StableId",
+    "replace": "Rise<Distance||Rise==Distance&&Flow.StableId>Nearest.StableId",
+    "caughtBy": [
+      "water-game"
+    ]
+  },
+  {
+    "id": "needless-steps",
+    "breaks": "必要な回数の 2 倍に分けて計算する",
+    "file": "src/Runtime/Physics/WaterFlowSolver.cs",
+    "find": "this.Steps=(int)((Reach+One-1)/One);",
+    "replace": "this.Steps=(int)((Reach+One-1)/One)*2;",
+    "caughtBy": [
+      "water-speed"
+    ]
+  }
+]

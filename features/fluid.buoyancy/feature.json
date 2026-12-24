@@ -1,0 +1,465 @@
+{
+  "feature": "fluid.buoyancy",
+  "purpose": "水の高さと流れを、場所を渡して調べられる。物は、押しのけた水の重さで浮き、傾きを直し、流れに乗って運ばれる",
+  "outOfScope": [
+    "動く門と板、Blocks と Affects（fluid.gates で扱う）",
+    "物から水への作用（fluid.reaction で扱う）",
+    "泳ぐキャラクター、水の音",
+    "水面の傾きによる横向きの力（流れの速さを超えないように、抵抗だけで流す）",
+    "三角形メッシュの形（動かない物にしか使えない）"
+  ],
+  "invariants": [
+    "水が押す力の計算に float と double を使わない",
+    "流れに乗った物の速さが、流れの速さを超えない",
+    "同じ場所の水から、二重に浮く力を受けない",
+    "保存した所から続けた動き、並列数を変えた動き、原点から遠い場所の動きが、毎ティック一致する",
+    "変わらない水に浮いて眠った物は、眠ったままになる",
+    "既にある部品の保存の形とハッシュを変えない"
+  ],
+  "oracle": [
+    "押しのけた水の重さ＝物の重さ（箱、球の一部、円柱の一部、四角い台の体積の式）",
+    "与えた流れの速さ",
+    "水平と、与えた水面の傾き",
+    "同じゲームを、記録したとき、続けて動かしたとき、原点の近くで動かしたときの答え"
+  ],
+  "needsAuthor": [],
+  "documents": [
+    "Document/物理演算/流体/lv2.md"
+  ],
+  "sources": [
+    "src/Runtime/Physics",
+    "src/Runtime/Windows/WaterFlow.cs",
+    "src/Runtime/Windows/Waters.cs",
+    "src/Runtime/Windows/WaterSurface.cs"
+  ],
+  "frozen": [
+    "tests/EngineProbe/FloatProbe.cs",
+    "tests/EngineProbe/GameProcess.cs",
+    "tests/WaterBodyProbe/FloatGame.cs"
+  ],
+  "checks": [
+    {
+      "id": "build-probe",
+      "stage": 1,
+      "purpose": "最適化した測定用プログラムのビルドが通る",
+      "run": [
+        "dotnet",
+        "build",
+        "tests/EngineProbe/EngineProbe.csproj",
+        "-c",
+        "Release",
+        "--nologo",
+        "-m:8"
+      ]
+    },
+    {
+      "id": "build-game",
+      "stage": 1,
+      "purpose": "水と物を置いたゲームのビルドが通る",
+      "run": [
+        "dotnet",
+        "build",
+        "tests/WaterBodyProbe/WaterBodyProbe.csproj",
+        "-p:EnableWindowsTargeting=true",
+        "-p:CgeCompileModels=false",
+        "--nologo",
+        "-m:8"
+      ]
+    },
+    {
+      "id": "build-water-game",
+      "stage": 1,
+      "purpose": "段階 2 の、水だけのゲームのビルドが通る",
+      "run": [
+        "dotnet",
+        "build",
+        "tests/WaterFlowProbe/WaterFlowProbe.csproj",
+        "-p:EnableWindowsTargeting=true",
+        "-p:CgeCompileModels=false",
+        "--nologo",
+        "-m:8"
+      ]
+    },
+    {
+      "id": "depth",
+      "needs": [
+        "build-probe"
+      ],
+      "stage": 2,
+      "purpose": "箱、球、寝たカプセル、凸の形、複合の形が、重さと密度の式どおりの深さで釣り合う",
+      "run": [
+        "dotnet",
+        "tests/EngineProbe/bin/Release/net10.0/EngineProbe.dll",
+        "fluid.float-depth",
+        "{measure}"
+      ],
+      "expect": [
+        {
+          "measure": "worstErrorPercent",
+          "op": "le",
+          "value": 1
+        },
+        {
+          "measure": "shapes",
+          "op": "ge",
+          "value": 12
+        },
+        {
+          "measure": "nothingAbove",
+          "op": "eq",
+          "value": true
+        },
+        {
+          "measure": "fullUnder",
+          "op": "le",
+          "value": 1e-06
+        }
+      ],
+      "startsFailing": true
+    },
+    {
+      "id": "drift",
+      "needs": [
+        "build-probe"
+      ],
+      "stage": 2,
+      "purpose": "一様な流れに置いた物が流れの速さに近づき、追い越さず、止まった水では止まる",
+      "run": [
+        "dotnet",
+        "tests/EngineProbe/bin/Release/net10.0/EngineProbe.dll",
+        "fluid.float-drift",
+        "{measure}"
+      ],
+      "expect": [
+        {
+          "measure": "fastestShare",
+          "op": "le",
+          "value": 1.0001
+        },
+        {
+          "measure": "slowestShare",
+          "op": "ge",
+          "value": 0.95
+        },
+        {
+          "measure": "sidewaysShare",
+          "op": "le",
+          "value": 0.01
+        },
+        {
+          "measure": "stopSpeed",
+          "op": "le",
+          "value": 0.01
+        }
+      ],
+      "startsFailing": true
+    },
+    {
+      "id": "upright",
+      "needs": [
+        "build-probe"
+      ],
+      "stage": 2,
+      "purpose": "傾けた船が起き上がり、揺れが小さくなり、傾いた水面では水面に沿う",
+      "run": [
+        "dotnet",
+        "tests/EngineProbe/bin/Release/net10.0/EngineProbe.dll",
+        "fluid.float-upright",
+        "{measure}"
+      ],
+      "expect": [
+        {
+          "measure": "finalTiltDegrees",
+          "op": "le",
+          "value": 1
+        },
+        {
+          "measure": "firstSwingDegrees",
+          "op": "ge",
+          "value": 25
+        },
+        {
+          "measure": "swingsShrink",
+          "op": "eq",
+          "value": true
+        },
+        {
+          "measure": "slopeErrorPercent",
+          "op": "le",
+          "value": 3
+        },
+        {
+          "measure": "mirrorError",
+          "op": "le",
+          "value": 1e-06
+        }
+      ],
+      "startsFailing": true
+    },
+    {
+      "id": "light",
+      "needs": [
+        "build-probe"
+      ],
+      "stage": 2,
+      "purpose": "薄く軽い物を深く沈めて放しても、沈めた深さより高く跳ばず、水面で落ち着いて眠る",
+      "run": [
+        "dotnet",
+        "tests/EngineProbe/bin/Release/net10.0/EngineProbe.dll",
+        "fluid.float-light",
+        "{measure}"
+      ],
+      "expect": [
+        {
+          "measure": "highestMetres",
+          "op": "le",
+          "value": 1.5
+        },
+        {
+          "measure": "lateSpeed",
+          "op": "le",
+          "value": 0.01
+        },
+        {
+          "measure": "faults",
+          "op": "eq",
+          "value": 0
+        },
+        {
+          "measure": "sleptAtTick",
+          "op": "ge",
+          "value": 1
+        }
+      ],
+      "startsFailing": true
+    },
+    {
+      "id": "game",
+      "needs": [
+        "build-probe",
+        "build-game"
+      ],
+      "stage": 3,
+      "purpose": "部品を置いたゲームで、水を調べる入口、二重に浮かせないこと、起きること、保存と再開、遠い場所、並列数、記録の再生が決めたとおりになる",
+      "run": [
+        "dotnet",
+        "tests/EngineProbe/bin/Release/net10.0/EngineProbe.dll",
+        "fluid.float-game",
+        "{measure}"
+      ],
+      "expect": [
+        {
+          "measure": "sampleWrong",
+          "op": "eq",
+          "value": ""
+        },
+        {
+          "measure": "sampleSurfaceOutside",
+          "op": "eq",
+          "value": true
+        },
+        {
+          "measure": "turnedFlows",
+          "op": "eq",
+          "value": true
+        },
+        {
+          "measure": "turnedOutside",
+          "op": "eq",
+          "value": true
+        },
+        {
+          "measure": "depthErrorPercent",
+          "op": "le",
+          "value": 1
+        },
+        {
+          "measure": "overlapErrorPercent",
+          "op": "le",
+          "value": 1
+        },
+        {
+          "measure": "channelFastestShare",
+          "op": "le",
+          "value": 1.0001
+        },
+        {
+          "measure": "channelLastShare",
+          "op": "ge",
+          "value": 0.9
+        },
+        {
+          "measure": "channelMetres",
+          "op": "ge",
+          "value": 10
+        },
+        {
+          "measure": "channelFaults",
+          "op": "eq",
+          "value": 0
+        },
+        {
+          "measure": "sleeps",
+          "op": "eq",
+          "value": true
+        },
+        {
+          "measure": "staysAsleepTicks",
+          "op": "eq",
+          "value": 300
+        },
+        {
+          "measure": "raisedErrorMetres",
+          "op": "le",
+          "value": 0.01
+        },
+        {
+          "measure": "fallsWhenDrained",
+          "op": "eq",
+          "value": true
+        },
+        {
+          "measure": "pondSleeps",
+          "op": "eq",
+          "value": true
+        },
+        {
+          "measure": "pondFallsWhenMoved",
+          "op": "eq",
+          "value": true
+        },
+        {
+          "measure": "restored",
+          "op": "eq",
+          "value": true
+        },
+        {
+          "measure": "resumeDifferentTicks",
+          "op": "eq",
+          "value": 0
+        },
+        {
+          "measure": "resumeDistinctTicks",
+          "op": "eq",
+          "value": 120
+        },
+        {
+          "measure": "farSame",
+          "op": "eq",
+          "value": true
+        },
+        {
+          "measure": "threadsSame",
+          "op": "eq",
+          "value": true
+        },
+        {
+          "measure": "cacheLoaded",
+          "op": "eq",
+          "value": true
+        },
+        {
+          "measure": "cachePlaying",
+          "op": "eq",
+          "value": true
+        },
+        {
+          "measure": "cacheDifferentTicks",
+          "op": "eq",
+          "value": 0
+        }
+      ],
+      "startsFailing": true
+    },
+    {
+      "id": "water-game",
+      "needs": [
+        "build-probe",
+        "build-water-game"
+      ],
+      "stage": 3,
+      "purpose": "段階 2 の水のゲームが、同じ条件に合ったままになる",
+      "run": [
+        "dotnet",
+        "tests/EngineProbe/bin/Release/net10.0/EngineProbe.dll",
+        "fluid.game",
+        "{measure}"
+      ],
+      "expect": [
+        {
+          "measure": "resumeDifferentTicks",
+          "op": "eq",
+          "value": 0
+        },
+        {
+          "measure": "farSame",
+          "op": "eq",
+          "value": true
+        },
+        {
+          "measure": "sourceVolumeErrorPercent",
+          "op": "le",
+          "value": 0.01
+        },
+        {
+          "measure": "sourceOtherFloor",
+          "op": "eq",
+          "value": 0
+        },
+        {
+          "measure": "pictureWrong",
+          "op": "eq",
+          "value": ""
+        }
+      ]
+    },
+    {
+      "id": "float-speed",
+      "needs": [
+        "build-probe"
+      ],
+      "stage": 4,
+      "purpose": "100 個の箱が水から受ける力を、1 スレッドで 1 ティック 2 ms 以下で求める",
+      "run": [
+        "dotnet",
+        "tests/EngineProbe/bin/Release/net10.0/EngineProbe.dll",
+        "fluid.float-speed",
+        "{measure}"
+      ],
+      "expect": [
+        {
+          "measure": "millisecondsFor100",
+          "op": "le",
+          "value": 2
+        }
+      ],
+      "startsFailing": true
+    },
+    {
+      "id": "water-speed",
+      "needs": [
+        "build-probe"
+      ],
+      "stage": 4,
+      "purpose": "128×128 マスの水が、1 スレッドで 1 ティック 2 ms 以下のままになる",
+      "run": [
+        "dotnet",
+        "tests/EngineProbe/bin/Release/net10.0/EngineProbe.dll",
+        "fluid.speed",
+        "{measure}"
+      ],
+      "expect": [
+        {
+          "measure": "millisecondsPerTick",
+          "op": "le",
+          "value": 2
+        },
+        {
+          "measure": "activeBlocks",
+          "op": "ge",
+          "value": 64
+        }
+      ]
+    }
+  ]
+}

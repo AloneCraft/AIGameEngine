@@ -28,6 +28,10 @@ public struct WaterFlow() {
     public LogicalScalar StartLevel=LogicalScalar.Zero;
     /// <summary>底のざらつき。大きいほど遅く、深く流れる。浅い所ほど強く効く。</summary>
     public LogicalScalar Friction=LogicalScalar.FromRatio(1,100);
+    /// <summary>水の重さ（kg/m³ を 1000 で割った値）。大きいほど物が浮きやすい。流れ方は変わらない。</summary>
+    public LogicalScalar Density=LogicalScalar.One;
+    /// <summary>物が水から受ける抵抗（1 秒あたり）。大きいほど、物が早く流れの速さに近づく。</summary>
+    public LogicalScalar Drag=LogicalScalar.FromInt64(2);
     /// <summary>-R、+R、-F、+F の辺。</summary>
     public WaterFlowEdge LeftEdge=WaterFlowEdge.Wall;
     public WaterFlowEdge RightEdge=WaterFlowEdge.Wall;
@@ -89,7 +93,90 @@ public sealed class WaterFlows {
         internal int GroundVersion;
         internal bool Seen;
         internal readonly WaterFlowPicture Picture=new();
+        internal LogicalScalar Density;
+        internal LogicalScalar Drag;
+        /// <summary>水があるマスの、一番低い底と、一番高い水面。範囲の中心の高さが 0。水が無ければ <see cref="Highest"/> のほうが低い。</summary>
+        internal long Lowest;
+        internal long Highest;
+        /// <summary>このティックに、水、底、置き方のどれかが変わった。</summary>
+        internal bool Changed;
         internal readonly List<(int Column,int Row,FixedScalar<Q32_32> Amount)>Sources=[];
+        internal LogicalScalar CellSize { get;private set; }
+        /// <summary>1 m に並ぶマスの数。</summary>
+        private LogicalScalar CellsPerMetre;
+        internal void SetCellSize(){
+            this.CellSize=Cells(this.Solver);
+            this.CellsPerMetre=LogicalScalar.One/this.CellSize;
+        }
+        /// <summary>水がある所を囲む箱。水が無ければ false。</summary>
+        internal bool TryBounds(out PhysicsAabb Bounds){
+            Bounds=default;
+            if(this.Highest<this.Lowest){ return false; }
+            var Half=LogicalScalar.FromRatio(1,2);
+            var Across=this.CellSize*LogicalScalar.FromInt64(this.Solver.Grid.Columns)*Half;
+            var Along=this.CellSize*LogicalScalar.FromInt64(this.Solver.Grid.Rows)*Half;
+            var ReachR=Size(this.Place.M11)*Across+Size(this.Place.M31)*Along;
+            var ReachF=Size(this.Place.M13)*Across+Size(this.Place.M33)*Along;
+            Bounds=new(new(this.Place.M41-ReachR,this.Place.M42+Metres(this.Lowest),this.Place.M43-ReachF),new(this.Place.M41+ReachR,this.Place.M42+Metres(this.Highest),this.Place.M43+ReachF));
+            return true;
+            static LogicalScalar Size(LogicalScalar Value){
+                if(Value<LogicalScalar.Zero){ return -Value; }
+                return Value;
+            }
+        }
+        /// <summary>地点の水面と底の高さ、流れの速さ。世界の座標で答える。乾いている所では、水面が底と同じ高さになる。範囲の外では false。</summary>
+        internal bool TryRead(LogicalScalar R,LogicalScalar F,out LogicalScalar Level,out LogicalScalar Bed,out Logical.Vector3 Speed){
+            Level=Bed=default;
+            Speed=default;
+            var Grid=this.Solver.Grid;
+            var (AwayR,AwayF)=(R-this.Place.M41,F-this.Place.M43);
+            var Reach=this.CellSize*LogicalScalar.FromInt64(Grid.Columns+Grid.Rows);
+            if(AwayR>Reach||AwayR<-Reach||AwayF>Reach||AwayF<-Reach){ return false; }
+            var Across=(AwayR*this.Place.M11+AwayF*this.Place.M13)*this.CellsPerMetre+LogicalScalar.FromRatio(Grid.Columns,2);
+            var Along=(AwayR*this.Place.M31+AwayF*this.Place.M33)*this.CellsPerMetre+LogicalScalar.FromRatio(Grid.Rows,2);
+            if(Across<LogicalScalar.Zero||Along<LogicalScalar.Zero||Across>=LogicalScalar.FromInt64(Grid.Columns)||Along>=LogicalScalar.FromInt64(Grid.Rows)){ return false; }
+            var (Column,Row)=(Whole(Across),Whole(Along));
+            var Here=this.Solver.Index(Column,Row);
+            var Base=this.Solver.Bed(Column,Row).Raw.Value;
+            var Top=Base+this.Solver.Depth[Here].Raw.Value;
+            Bed=Level=this.Place.M42+Metres(Base);
+            if(Top-Base<=Shallow){ return true; }
+            // 流れは、マスの両側の境目の速さの間を補う。
+            var InColumn=Across-LogicalScalar.FromInt64(Column);
+            var InRow=Along-LogicalScalar.FromInt64(Row);
+            var SpeedR=Between(this.Solver.SpeedR[Here],this.Solver.SpeedR[Here+1],InColumn);
+            var SpeedF=Between(this.Solver.SpeedF[Here],this.Solver.SpeedF[Here+this.Solver.Stride],InRow);
+            Speed=new(SpeedR*this.Place.M11+SpeedF*this.Place.M31,LogicalScalar.Zero,SpeedR*this.Place.M13+SpeedF*this.Place.M33);
+            // 水面は、まわりの 4 マスの中心の間を補う。自分のマスとの差だけを足すので、静かな水面は補っても変わらない。
+            var Half=LogicalScalar.FromRatio(1,2);
+            var (SideR,WeightR)=Beside(InColumn,Half);
+            var (SideF,WeightF)=Beside(InRow,Half);
+            var Weight=(LogicalScalar.One-WeightR)*(LogicalScalar.One-WeightF);
+            var Rise=LogicalScalar.Zero;
+            foreach(var (Right,Front,Share) in (ReadOnlySpan<(int,int,LogicalScalar)>)[(SideR,0,WeightR*(LogicalScalar.One-WeightF)),(0,SideF,(LogicalScalar.One-WeightR)*WeightF),(SideR,SideF,WeightR*WeightF)]){
+                var (NearColumn,NearRow)=(Column+Right,Row+Front);
+                if(NearColumn<0||NearRow<0||NearColumn>=Grid.Columns||NearRow>=Grid.Rows){ continue; }
+                var NearBase=this.Solver.Bed(NearColumn,NearRow).Raw.Value;
+                var NearDepth=this.Solver.Depth[this.Solver.Index(NearColumn,NearRow)].Raw.Value;
+                // 乾いたマスと、段差で分かれた水面とは混ぜない。
+                if(NearDepth<=Shallow||Math.Max(NearBase,Base)>=Math.Min(NearBase+NearDepth,Top)){ continue; }
+                Rise+=Metres(NearBase+NearDepth-Top)*Share;
+                Weight+=Share;
+            }
+            Level=Bed+Metres(Top-Base)+Rise/Weight;
+            if(Level<Bed){ Level=Bed; }
+            return true;
+        }
+        /// <summary>隣のマスの向きと、隣の重み（マスの真ん中で 0、境目で半分）。</summary>
+        private static (int Side,LogicalScalar Weight)Beside(LogicalScalar Within,LogicalScalar Half){
+            if(Within<Half){ return (-1,Half-Within); }
+            return (1,Within-Half);
+        }
+        private static LogicalScalar Between(FixedScalar<Q32_32>First,FixedScalar<Q32_32>Second,LogicalScalar Share)=>Metres(First.Raw.Value)+Metres(Second.Raw.Value-First.Raw.Value)*Share;
+        private static LogicalScalar Metres(long Value){
+            LogicalScalar.TryFromScaledInt64(Value,32,out var Result);
+            return Result;
+        }
         /// <summary>範囲の中心から見た場所を、マスの大きさを 1 とする数にする。範囲の外なら false。</summary>
         internal bool TryLocate(Logical.Vector3 Place,out LogicalScalar Column,out LogicalScalar Row,out LogicalScalar Rise){
             Column=Row=Rise=default;
@@ -104,6 +191,8 @@ public sealed class WaterFlows {
             return Column>=LogicalScalar.Zero&&Row>=LogicalScalar.Zero&&Column<LogicalScalar.FromInt64(this.Solver.Grid.Columns)&&Row<LogicalScalar.FromInt64(this.Solver.Grid.Rows);
         }
     }
+    /// <summary>これより浅い水（1 mm）は、物に触れない。</summary>
+    private const long Shallow=(1L<<32)/1000;
     /// <summary>1 つの範囲のマスの数の上限。</summary>
     private const int MaximumCells=1<<20;
     /// <summary>1 ティックを分ける回数の上限。</summary>
@@ -124,6 +213,7 @@ public sealed class WaterFlows {
         foreach(var Flow in this.Flows.Values){
             if(!Flow.Seen){ (Gone??=[]).Add(Flow.Entity); }
             Flow.Seen=false;
+            Flow.Changed=false;
             Flow.Sources.Clear();
         }
         if(Gone is null){ return; }
@@ -152,11 +242,13 @@ public sealed class WaterFlows {
         if(Renewed){
             Flow.Solver=new(in Grid);
             if(Flow.Solver.Steps>MaximumSteps){ return PhysicsFaultType.InvalidShape; }
+            Flow.SetCellSize();
         }
         var Solver=Flow.Solver!;
         if(Renewed||Flow.GroundVersion!=Ground.Version||!Same(in Flow.Place,in Place)){
             Flow.Place=Place;
             Flow.GroundVersion=Ground.Version;
+            Flow.Changed=true;
             if(!ReadBeds(Flow,Ground)){ return PhysicsFaultType.NumericOverflow; }
         }
         var Length=Solver.Depth.Length;
@@ -171,6 +263,9 @@ public sealed class WaterFlows {
             Renewed=true;
         }
         Store(Solver,ref State);
+        Flow.Changed|=Renewed||Flow.Density!=Water.Density||Flow.Drag!=Water.Drag;
+        Flow.Density=Water.Density;
+        Flow.Drag=Water.Drag;
         Flow.StableId=StableId;
         Flow.Seen=true;
         this.Flows[Entity]=Flow;
@@ -189,7 +284,7 @@ public sealed class WaterFlows {
             ||!Near(Place.M31*Place.M31+Place.M32*Place.M32+Place.M33*Place.M33,LogicalScalar.One)){ return PhysicsFaultType.InvalidScale; }
         if(!Near(Place.M22,LogicalScalar.One)){ return PhysicsFaultType.InvalidQuaternion; }
         if(Water.Width<=LogicalScalar.Zero||Water.Length<=LogicalScalar.Zero||Water.CellSize<LogicalScalar.FromRatio(1,100)||Water.CellSize>LogicalScalar.FromInt64(100)
-            ||Water.MaximumDepth<LogicalScalar.FromRatio(1,100)||Water.MaximumDepth>LogicalScalar.FromInt64(100)||Water.Friction<LogicalScalar.Zero||Water.Friction>LogicalScalar.FromInt64(100)){ return PhysicsFaultType.InvalidShape; }
+            ||Water.MaximumDepth<LogicalScalar.FromRatio(1,100)||Water.MaximumDepth>LogicalScalar.FromInt64(100)||Water.Density<LogicalScalar.Zero||Water.Friction<LogicalScalar.Zero||Water.Friction>LogicalScalar.FromInt64(100)){ return PhysicsFaultType.InvalidShape; }
         return null;
     }
     private static bool TryGrid(in WaterFlow Water,int TickRate,out WaterFlowGrid Grid){
@@ -310,7 +405,7 @@ public sealed class WaterFlows {
         Value.TryToScaledInt64(32,out var Bits);
         return (int)(Bits>>32);
     }
-    internal void Step(Entity Entity,ref WaterFlowState State,PhysicsDomainRuntime Domain,ulong Tick){
+    internal void Step(Entity Entity,ref WaterFlowState State,PhysicsDomainRuntime Domain,Waters Waters,ulong Tick){
         if(!this.Flows.TryGetValue(Entity,out var Flow)||!Flow.Seen){ return; }
         var Solver=Flow.Solver;
         // 先に全部を足してから吸う。どの順番に集めても、同じ水が残る。
@@ -324,6 +419,8 @@ public sealed class WaterFlows {
         Store(Solver,ref State);
         (Flow.Picture.PreviousValues,Flow.Picture.DepthValues)=(Flow.Picture.DepthValues,Flow.Picture.PreviousValues);
         Copy(Flow,Tick);
+        Flow.Changed|=Solver.ActiveBlocks>0;
+        Waters.Add(Flow);
         if(Solver.Overflowed){ this.Report(Entity,PhysicsFaultType.NumericOverflow,Domain); }
     }
     /// <summary>正本を、読むための float の写しに直す。</summary>
@@ -345,16 +442,21 @@ public sealed class WaterFlows {
         Picture.Centre=new(Flow.Place.M41,Flow.Place.M42,Flow.Place.M43);
         Picture.Tick=Tick;
         var (Depth,SpeedR,SpeedF)=(Solver.Depth,Solver.SpeedR,Solver.SpeedF);
+        var (Lowest,Highest)=(long.MaxValue,long.MinValue);
         for(var Row=0;Row<Grid.Rows;Row++){
             var From=Solver.Index(0,Row);
             var To=Row*Grid.Columns;
             for(var Column=0;Column<Grid.Columns;Column++){
-                Picture.BedValues[To+Column]=Single(Solver.Bed(Column,Row).Raw.Value);
-                Picture.DepthValues[To+Column]=Single(Depth[From+Column].Raw.Value);
+                var Bed=Solver.Bed(Column,Row).Raw.Value;
+                var Deep=Depth[From+Column].Raw.Value;
+                if(Deep>Shallow){ (Lowest,Highest)=(Math.Min(Lowest,Bed),Math.Max(Highest,Bed+Deep)); }
+                Picture.BedValues[To+Column]=Single(Bed);
+                Picture.DepthValues[To+Column]=Single(Deep);
                 Picture.SpeedRValues[To+Column]=Single((SpeedR[From+Column].Raw.Value+SpeedR[From+Column+1].Raw.Value)/2);
                 Picture.SpeedFValues[To+Column]=Single((SpeedF[From+Column].Raw.Value+SpeedF[From+Column+Solver.Stride].Raw.Value)/2);
             }
         }
+        (Flow.Lowest,Flow.Highest)=(Lowest,Highest);
         static float Single(long Value)=>Value/4294967296f;
     }
 }
@@ -362,8 +464,9 @@ public sealed class WaterFlows {
 [RunsAfter(typeof(PhysicsSyncBegin))]
 [RunsBefore(typeof(PhysicsStep))]
 internal struct WaterFlowBegin:IWorldSystem {
-    public void Update(WaterFlows Flows,ref State State){
+    public void Update(WaterFlows Flows,Waters Waters,ref State State){
         if(State.ExecutionMode!=EngineExecutionMode.Runtime){ return; }
+        Waters.Begin();
         Flows.TickRate=State.FixedTickRate;
         Flows.Begin();
     }
@@ -391,8 +494,8 @@ internal struct WaterSourceCollect:ISystem {
 [RunsAfter(typeof(WaterSourceCollect))]
 [RunsBefore(typeof(PhysicsStep))]
 internal struct WaterFlowStep:ISystem {
-    public void Update(Entity Entity,in WaterFlow Water,ref WaterFlowState Saved,WaterFlows Flows,IPhysicsHost Host,ref State State){
-        if(State.ExecutionMode==EngineExecutionMode.Runtime){ Flows.Step(Entity,ref Saved,Host.Physics.Active,State.FixedTick); }
+    public void Update(Entity Entity,in WaterFlow Water,ref WaterFlowState Saved,WaterFlows Flows,Waters Waters,IPhysicsHost Host,ref State State){
+        if(State.ExecutionMode==EngineExecutionMode.Runtime){ Flows.Step(Entity,ref Saved,Host.Physics.Active,Waters,State.FixedTick); }
     }
 }
 /// <summary>水面の形。点はマスの角に置く。乾いた所の点は地面の下へ沈め、水際は地面との交わりで決まる。</summary>

@@ -6,7 +6,7 @@ using CSharpGameEngine.Runtime.Physics;
 namespace CSharpGameEngine.Runtime.Windows;
 /// <summary>
 /// 四角い水面。Entity の場所が、静かなときの水面の中心で、+U が上。<see cref="SoftCollider"/> が水面を横切ると波が立ち、縁ではね返る。
-/// 物理の剛体は、水面より下の割合だけ浮く力と抵抗を受ける。浮く力は、波ではなく静かな水面から決めるので、同じ入力からは同じ動きになる。
+/// 物理の剛体は、水面より下の体積だけ浮く力と抵抗を受ける（<see cref="Waters"/>）。浮く力は、波ではなく静かな水面から決めるので、同じ入力からは同じ動きになる。
 /// </summary>
 [SceneComponentOrder(SceneComponentCategory.Rendering,14)]
 public struct WaterSurface() {
@@ -28,7 +28,6 @@ public struct WaterSurface() {
 }
 public struct WaterSurfaceRuntime:IRuntimeComponent<WaterSurface> {
     internal WaterSimulation?Simulation;
-    internal uint Sequence;
 }
 /// <summary>水面の高さの動き。波の式を、点の並びの上で進める。</summary>
 internal sealed class WaterSimulation {
@@ -144,45 +143,13 @@ internal struct WaterSurfaceUpdate:ISystem {
         Roster.SetGeneratedVertices(Entity,Simulation.Sheet.Vertices,Renderer);
     }
 }
-/// <summary>水の中の剛体を浮かせる。力は次のティックに加わる。水面は水平とみなす。</summary>
+/// <summary>水面の置き方を、<see cref="Waters"/> へ渡す。</summary>
 [SystemPhase(SystemPhase.PhysicsSimulation)]
-[RunsAfter(typeof(PhysicsStep))]
-internal struct WaterBuoyancy:ISystem {
-    public void Update(Entity Entity,in Transform Transform,in WaterSurface Water,ref WaterSurfaceRuntime Runtime,IPhysicsHost Host,ref State State){
-        if(State.ExecutionMode!=EngineExecutionMode.Runtime||Transform.Frame!=Host.Physics.Frame||Water.Density<=LogicalScalar.Zero
-            ||RuntimeWorldTransform.TryResolveWorld(Entity,State.World,out var Placed)!=FixedTransformResolveStatus.Success){ return; }
-        var Center=new Logical.Vector3(Placed.M41,Placed.M42,Placed.M43);
-        var Half=LogicalScalar.One/LogicalScalar.FromInt64(2);
-        var Domain=Host.Physics.Active;
-        List<PhysicsOverlapHit>Hits=[];
-        Domain.World.Overlap(new PhysicsAabb(Center-new Logical.Vector3(Water.Width*Half,Water.Depth,Water.Length*Half),Center+new Logical.Vector3(Water.Width*Half,LogicalScalar.Zero,Water.Length*Half)),PhysicsLayerMask.All,Hits);
-        Hits.Sort(static(Left,Right)=>Left.StableId.CompareTo(Right.StableId));
-        var Step=LogicalScalar.One/LogicalScalar.FromInt64(State.FixedTickRate);
-        var Gravity=LogicalScalar.FromSingle(9.80665f);
-        foreach(var Hit in Hits){
-            if(!Domain.World.TryGetBodyState(Hit.Entity,out var Body)||Body.MotionType!=PhysicsMotionType.Dynamic
-                ||!State.World.TryGetComponent(Hit.Entity,out RigidBody Rigid)||!State.World.TryGetComponent(Hit.Entity,out Collider Collider)){ continue; }
-            var (Reach,Volume)=Size(in Collider);
-            if(Reach<=LogicalScalar.Zero||Rigid.Mass<=LogicalScalar.Zero){ continue; }
-            var Under=(Center.U-(Body.Position.U-Reach))/(Reach+Reach);
-            if(Under<=LogicalScalar.Zero){ continue; }
-            if(Under>LogicalScalar.One){ Under=LogicalScalar.One; }
-            // 押しのけた水の重さだけ、上へ押す。
-            var Lift=Volume*Under*Water.Density*LogicalScalar.FromInt64(1000)*Gravity*Step;
-            var Slow=Water.Drag*Under*Step;
-            if(Slow>Half){ Slow=Half; }
-            var Impulse=Body.Velocity.Linear*(Rigid.Mass*-Slow)+new Logical.Vector3(LogicalScalar.Zero,Lift,LogicalScalar.Zero);
-            Domain.Commands.Impulse(State.FixedTick+1,(1UL<<61)|(ulong)(uint)Entity.Index,Runtime.Sequence++,Hit.Entity,Impulse);
-        }
-    }
-    /// <summary>形の中心から上下の端までの長さと、体積。</summary>
-    internal static (LogicalScalar Reach,LogicalScalar Volume)Size(in Collider Collider){
-        var Pi=LogicalScalar.FromSingle(MathF.PI);
-        switch(Collider.Shape){
-            case ColliderShape.Sphere:return (Collider.Radius,Collider.Radius*Collider.Radius*Collider.Radius*Pi*LogicalScalar.FromInt64(4)/LogicalScalar.FromInt64(3));
-            case ColliderShape.Capsule:return (Collider.Radius+Collider.HalfHeight,Collider.Radius*Collider.Radius*Pi*(Collider.HalfHeight*LogicalScalar.FromInt64(2)+Collider.Radius*LogicalScalar.FromInt64(4)/LogicalScalar.FromInt64(3)));
-            case ColliderShape.Box:return (Collider.HalfExtents.U,Collider.HalfExtents.R*Collider.HalfExtents.U*Collider.HalfExtents.F*LogicalScalar.FromInt64(8));
-            default:return (LogicalScalar.Zero,LogicalScalar.Zero);
-        }
+[RunsAfter(typeof(WaterFlowBegin))]
+[RunsBefore(typeof(WaterFloatStep))]
+internal struct WaterSurfaceCollect:ISystem {
+    public void Update(Entity Entity,in Transform Transform,in WaterSurface Water,Waters Waters,IPhysicsHost Host,ref State State){
+        if(State.ExecutionMode!=EngineExecutionMode.Runtime||Transform.Frame!=Host.Physics.Frame||RuntimeWorldTransform.TryResolveWorld(Entity,State.World,out var Placed)!=FixedTransformResolveStatus.Success){ return; }
+        Waters.Add(Entity,PhysicsDomainRuntime.ResolveStableId(Entity,State.World),in Water,in Placed);
     }
 }
