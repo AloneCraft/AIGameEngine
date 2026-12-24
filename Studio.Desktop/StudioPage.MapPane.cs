@@ -24,49 +24,64 @@ public sealed partial class StudioPage{
         }
     }
 
-    // ---- 保存していない地図があるときの、ゲームの切り替え ----
+    // ---- 保存していない地図があるときの、ゲームの切り替えと、窓を閉じる操作 ----
 
-    //選び終わるまで切り替えを待たせているゲーム。
-    private string? WaitingGame;
+    /// <summary>選び終わるまで待たせている操作。<c>Go</c> は、できたときに真を返す。</summary>
+    private sealed record MapAsk(string Cancelled,Func<bool> Go);
+    private MapAsk? WaitingAsk;
 
-    /// <summary>地図に保存していない変更があれば、切り替えを待たせて、どうするかを選ばせる。</summary>
-    private bool AskUnsavedMap(string Name){
+    private bool AskBeforeSwitch(string Name)=>this.AskUnsavedMap($"「{Name}」へ切り替える","切り替える",new("ゲームを切り替えませんでした。",()=>this.SwitchGame(Name)));
+    /// <summary>窓を閉じてよいときは真。地図に保存していない変更があれば、閉じずに、どうするかを選ばせる。</summary>
+    internal bool ConfirmClose()=>!this.AskUnsavedMap("Studio を閉じる","閉じる",new("Studio を閉じませんでした。",this.CloseNow))&&this.TrySaveOnClose();
+    /// <summary>確認を済ませた後に閉じる。地図の保存していない変更は捨てる。</summary>
+    private bool CloseNow(){
+        if(!this.TrySaveOnClose()){return false;}
+        //閉じる途中で「閉じる前」の知らせがもう一度来ても、同じことを尋ねない。
+        this.MapEditor?.Close();
+        this.CloseHost();
+        return true;
+    }
+    private bool AskUnsavedMap(string Before,string Verb,MapAsk Ask){
         if(this.MapEditor is not {HasUnsaved:true} Map){return false;}
-        this.WaitingGame=Name;
-        this.MapAskText.Text=$"「{this.Game}」の地図 {Map.OpenPath} に、保存していない変更があります。「{Name}」へ切り替える前に、どうするかを選んでください。";
+        this.WaitingAsk=Ask;
+        this.MapAskText.Text=$"「{this.Game}」の地図 {Map.OpenPath} に、保存していない変更があります。{Before}前に、どうするかを選んでください。";
+        Ui.SetLabel(this.MapAskDiscard,"破棄して"+Verb);
+        Ui.SetLabel(this.MapAskSave,"保存して"+Verb);
+        this.CloseMenus();
         this.MapAskLayer.Visibility=Visibility.Visible;
         this.MapAskCancel.Focus(FocusState.Programmatic);
         return true;
     }
-    private void SaveMapAndSwitch(object Sender,RoutedEventArgs Args){
-        if(this.WaitingGame is not {} Name||this.MapEditor is not {} Map){return;}
+    private void SaveMapAndGo(object Sender,RoutedEventArgs Args){
+        if(this.WaitingAsk is not {} Ask||this.MapEditor is not {} Map){return;}
         if(!Map.Save()){
             //保存できない理由を見せたまま、破棄するか、やめるかを選べるようにする。
             this.MapAskText.Text=Map.Report;
             return;
         }
         this.CloseMapAsk();
-        this.SwitchGame(Name);
+        Ask.Go();
         this.FocusAfterMapAsk();
     }
-    private void DiscardMapAndSwitch(object Sender,RoutedEventArgs Args){
-        if(this.WaitingGame is not {} Name){return;}
+    private void DiscardMapAndGo(object Sender,RoutedEventArgs Args){
+        if(this.WaitingAsk is not {} Ask){return;}
         this.CloseMapAsk();
-        //切り替えに失敗したときは元のゲームに残るので、変更も残す。
-        if(this.SwitchGame(Name)){this.MapEditor?.Close();}
+        //できなかったときは元のゲームに残るので、変更も残す。
+        if(Ask.Go()){this.MapEditor?.Close();}
         this.FocusAfterMapAsk();
     }
-    private void CancelMapSwitch(object Sender,RoutedEventArgs Args)=>this.CancelMapSwitch();
-    private void CancelMapSwitch(){
+    private void CancelMapAsk(object Sender,RoutedEventArgs Args)=>this.CancelMapAsk();
+    private void CancelMapAsk(){
+        if(this.WaitingAsk is not {} Ask){return;}
         this.CloseMapAsk();
-        this.Status.Text="ゲームを切り替えませんでした。地図の変更は残っています。";
+        this.Status.Text=Ask.Cancelled+"地図の変更は残っています。";
         this.FocusAfterMapAsk();
     }
     private void MapAskKeyDown(object Sender,KeyRoutedEventArgs Args){
-        if(Args.Key==VirtualKey.Escape){Args.Handled=true;this.CancelMapSwitch();}
+        if(Args.Key==VirtualKey.Escape){Args.Handled=true;this.CancelMapAsk();}
     }
     private void CloseMapAsk(){
-        this.WaitingGame=null;
+        this.WaitingAsk=null;
         this.MapAskLayer.Visibility=Visibility.Collapsed;
     }
     private void FocusAfterMapAsk(){

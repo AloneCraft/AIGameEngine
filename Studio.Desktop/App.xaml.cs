@@ -28,12 +28,12 @@ public sealed partial class App:Application{
         this.StudioWindow=new Window{Content=Studio};
         Studio.AttachWindow(this.StudioWindow);
         this.StudioWindow.Activated+=(_,Args)=>{if(Args.WindowActivationState==WindowActivationState.Deactivated){Studio.ClearViewportInput();}};
-        this.StudioWindow.AppWindow.Closing+=(_,Args)=>Args.Cancel=!Studio.TrySaveOnClose();
+        this.StudioWindow.AppWindow.Closing+=(_,Args)=>Args.Cancel=!Studio.ConfirmClose();
         this.StudioWindow.Closed+=(_,_)=>Studio.Stop();
         if(this.Controlled){
             //コマンドから動かすときは、利用者が使っている窓からキー入力を奪わずに表示する。
             this.StudioWindow.AppWindow.Show(false);
-            Studio.StartControl(this.StudioWindow);
+            Studio.StartControl();
         }else{
             this.StudioWindow.Activate();
         }

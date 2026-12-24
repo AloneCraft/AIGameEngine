@@ -426,9 +426,9 @@
             <TextBlock x:Name="MapAskText" Margin="4" TextWrapping="Wrap"/>
             <Grid ColumnSpacing="2">
                 <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                <Button x:Name="MapAskCancel" ui:Ui.Icon="close" ui:Ui.Label="やめる" Click="CancelMapSwitch"/>
-                <Button Grid.Column="1" ui:Ui.Icon="forward" ui:Ui.Label="破棄して切り替える" Click="DiscardMapAndSwitch"/>
-                <Button Grid.Column="2" Style="{StaticResource UiPrimary}" ui:Ui.Icon="save" ui:Ui.Label="保存して切り替える" Click="SaveMapAndSwitch"/>
+                <Button x:Name="MapAskCancel" ui:Ui.Icon="close" ui:Ui.Label="やめる" Click="CancelMapAsk"/>
+                <Button x:Name="MapAskDiscard" Grid.Column="1" ui:Ui.Icon="forward" ui:Ui.Label="破棄して切り替える" Click="DiscardMapAndGo"/>
+                <Button x:Name="MapAskSave" Grid.Column="2" Style="{StaticResource UiPrimary}" ui:Ui.Icon="save" ui:Ui.Label="保存して切り替える" Click="SaveMapAndGo"/>
             </Grid>
         </StackPanel>
     </Grid>

@@ -167,7 +167,7 @@ public sealed partial class StudioPage:Page{
     private void GameSelected(object Sender,SelectionChangedEventArgs Args){
         var Chosen=((ListView)Sender).SelectedItem;
         if(this.Switching||(Chosen as string??(Chosen as ListViewItem)?.Tag as string) is not { } Name||Name==this.Game){return;}
-        if(this.AskUnsavedMap(Name)){
+        if(this.AskBeforeSwitch(Name)){
             // マウスで押したときは、この処理の後に一覧が選択を決め直すので、それが済んでから印を戻す。
             this.DispatcherQueue.TryEnqueue(this.MarkOpenGame);
             return;
