@@ -1,13 +1,14 @@
 {
   "mode": "existing",
   "files": {
-    "features/physics.gravity-character/feature.json": "06e16eff001b1cfb593811c871ec10b7b68473968719e92620e559bca56a78e4",
-    "features/physics.gravity-character/平らな場面の記録.json": "7580bbf1ee5c0182cf3aab9edc28937dd7b9740f330cba4193e99ad6c4940b53",
+    "features/physics.gravity-character/feature.json": "1618e3884a76bdaf29e7feec6701bfdfa047716ce559a5cb5498e17864d882c3",
+    "features/physics.gravity-character/平らな場面の記録.json": "5a5f35f9036b5ba30350193a18ba5335ee3a7df1219ba9e56d79f57006a47316",
     "tests/CharacterGravityProbe/Change.cs": "a9d1a003d9fb16a48dbfadfc6c58dbb695a0c7fd78d19329e7de8507e467d0f0",
-    "tests/CharacterGravityProbe/Course.cs": "26bc0477af9bd257830325722ff968650a7fd2973505d634ba65433838469f73",
+    "tests/CharacterGravityProbe/Course.cs": "12dc06d46805a57e7fc4c568cd3a4fd1acd58cdd8e37cfbcb04928f11e551e7f",
     "tests/CharacterGravityProbe/Flat.cs": "1a1d3bc5fd3817590e4b4338005b9d45bff4d4fdddc7a7b57d509987f41e3b44",
+    "tests/CharacterGravityProbe/Landing.cs": "664a661c29ddd93e31efb3f7911d58a1a8f2b91b693f2fd3cb708659c8734103",
     "tests/CharacterGravityProbe/Planet.cs": "bfe1a7a5cb12c70a529c5e05ab6ee9acccf1a73fb846473e4103e75ca50f874e",
-    "tests/CharacterGravityProbe/Probe.cs": "aeee227ddd900c9c2a02bdbbe0b0ad7c6b1cd290b3ef0e510e4ad26e1285ec36",
+    "tests/CharacterGravityProbe/Probe.cs": "5b947a902b8752c5dabc428f0057e1941c4d8b3049ab644acec6ecab79243098",
     "tests/CharacterGravityProbe/Session.cs": "4ed978df9c50c1bd1221aa4e17130fc693d68702a30421daa2aa96e998a760d2"
   },
   "history": [
@@ -38,6 +39,18 @@
         "tests/CharacterGravityProbe/Flat.cs",
         "tests/CharacterGravityProbe/Planet.cs",
         "tests/CharacterGravityProbe/Session.cs"
+      ]
+    },
+    {
+      "utc": "2026-12-24T20:00:46Z",
+      "mode": "existing",
+      "reason": "作者の決定(2026-12-24「着地の不具合を直す」)で、着地の判定を直した。平らな場面の記録は、変える前の版に着地の直しだけを入れた版で取り直した。回した場面の比較は、途中で打ち切るのをやめて全部の刻みに戻し、三角形の床の場面も加えた。着地の検査 landing を加えた",
+      "changedFiles": [
+        "features/physics.gravity-character/feature.json",
+        "features/physics.gravity-character/平らな場面の記録.json",
+        "tests/CharacterGravityProbe/Course.cs",
+        "tests/CharacterGravityProbe/Landing.cs",
+        "tests/CharacterGravityProbe/Probe.cs"
       ]
     }
   ]
