@@ -84,6 +84,13 @@ internal static class GameSystemAnalyzer {
             }
         }
 
+        return Declare(SystemSymbol,[.. MethodModels],Diagnostics.ToImmutable(),IsWorldSystem);
+    }
+
+    /// <summary>フェーズと順序の属性だけを読む。Behavior Graph のように、メソッドを別の所で作る型に使う。</summary>
+    internal static GameSystemResult AnalyzeDeclaration(INamedTypeSymbol Type,ImmutableArray<Diagnostic>Diagnostics)=>Declare(Type,[],Diagnostics,IsWorldSystem:false);
+
+    private static GameSystemResult Declare(INamedTypeSymbol SystemSymbol,ImmutableArray<GameSystemMethodModel>MethodModels,ImmutableArray<Diagnostic>Diagnostics,bool IsWorldSystem){
         var TypeLocation=SystemSymbol.Locations.FirstOrDefault()??Location.None;
         var ExecuteInEditor=false;
         var RealtimeInEditor=false;
@@ -140,8 +147,8 @@ internal static class GameSystemAnalyzer {
         return new GameSystemResult(
             SystemSymbol.ContainingNamespace.IsGlobalNamespace?null:SystemSymbol.ContainingNamespace.ToDisplayString(),
             SystemSymbol.Name,
-            [.. MethodModels],
-            Diagnostics.ToImmutable(),
+            MethodModels,
+            Diagnostics,
             ExecuteInEditor,
             RealtimeInEditor,
             Phase,

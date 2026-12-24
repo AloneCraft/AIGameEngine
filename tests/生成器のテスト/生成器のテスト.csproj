@@ -29,5 +29,6 @@
   <ItemGroup>
     <!-- World と State は、ゲームのコンパイルの中で完成する（ADR-0033）。渡すソースと一緒にコンパイルする。 -->
     <EmbeddedResource Include="..\..\src\Entities\*.cs" LogicalName="Entities/%(Filename)%(Extension)" />
+    <EmbeddedResource Include="..\..\src\Runtime\Behaviour\BehaviorGraph.cs" LogicalName="Behaviour/BehaviorGraph.cs" />
   </ItemGroup>
 </Project>

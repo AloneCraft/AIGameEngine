@@ -48,7 +48,12 @@ internal readonly struct GameSystemParameterSlot(GameSystemParameterRole Role,in
     internal readonly int Index=Index;
 }
 
-internal readonly struct GameSystemComponentParameterModel(string ParameterName,string TypeFullyQualifiedName,bool IsReadOnly) {
+/// <param name="ParameterName">引数の名前。</param>
+/// <param name="TypeFullyQualifiedName">部品の型。</param>
+/// <param name="IsReadOnly">読むだけか。</param>
+/// <param name="IsAction">Behavior Graph の行動か。グラフが有効と無効を決めるので、無効の行でも受け取る。</param>
+internal readonly struct GameSystemComponentParameterModel(string ParameterName,string TypeFullyQualifiedName,bool IsReadOnly,bool IsAction=false) {
+    internal readonly bool IsAction=IsAction;
     internal readonly string ParameterName=ParameterName;
     internal readonly string TypeFullyQualifiedName=TypeFullyQualifiedName;
     internal readonly bool IsReadOnly=IsReadOnly;
@@ -114,7 +119,10 @@ internal readonly struct GameSystemMethodModel(
         ImmutableArray<GameSystemEventParameterModel>EventWrites=default,
         bool IsParallel=false,
         Diagnostic?SerialNotice=null,
-        ImmutableArray<string>Lookups=default) {
+        ImmutableArray<string>Lookups=default,
+        bool IsBehaviorGraph=false) {
+    /// <summary>Behavior Graph から作ったメソッドか。行の回し方だけが、ほかの System と違う。</summary>
+    internal readonly bool IsBehaviorGraph=IsBehaviorGraph;
     internal readonly GameSystemMethodRole Role=Role;
     internal readonly bool HasLeadingEntityParameter=HasLeadingEntityParameter;
     internal readonly ImmutableArray<GameSystemComponentParameterModel>Components=Components;
@@ -186,11 +194,17 @@ internal readonly struct GameSystemResult(
     /// </summary>
     internal readonly int?StartupOrder=StartupOrder;
 
+    /// <summary>メソッドが 1 つも無いか。間違いがあって動かせない Behavior Graph は、こうなる。</summary>
+    internal bool IsBrokenGraph=>this.Methods.Length==0;
+
     /// <summary>[SystemPhase]を書いたか。書いていなければ、イベントの受け手の既定フェーズは送り手から決まる(ADR-0077)。</summary>
     internal readonly bool PhaseIsExplicit=PhaseIsExplicit;
 
     /// <summary>フェーズと「後に動く」対象だけを変えた写し(イベントの配線用)。</summary>
     internal GameSystemResult With(int Phase,ImmutableArray<string>RunsAfter)=>new(this.Namespace,this.ClassName,this.Methods,this.Diagnostics,this.ExecuteInEditor,this.RealtimeInEditor,Phase,this.IsWorldSystem,this.IsScheduled,RunsAfter,this.RunsBeforeSystemFullyQualifiedNames,this.DeclarationLocation,this.FilePath,this.DeclarationPosition,this.StartupOrder,this.PhaseIsExplicit);
+
+    /// <summary>メソッドだけを変えた写し。</summary>
+    internal GameSystemResult WithMethods(ImmutableArray<GameSystemMethodModel>Methods)=>new(this.Namespace,this.ClassName,Methods,this.Diagnostics,this.ExecuteInEditor,this.RealtimeInEditor,this.Phase,this.IsWorldSystem,this.IsScheduled,this.RunsAfterSystemFullyQualifiedNames,this.RunsBeforeSystemFullyQualifiedNames,this.DeclarationLocation,this.FilePath,this.DeclarationPosition,this.StartupOrder,this.PhaseIsExplicit);
 
     /// <summary>診断を足した写し。診断があるSystemは出力から丸ごと外れる。</summary>
     internal GameSystemResult WithDiagnostics(ImmutableArray<Diagnostic>Added)=>new(this.Namespace,this.ClassName,this.Methods,this.Diagnostics.AddRange(Added),this.ExecuteInEditor,this.RealtimeInEditor,this.Phase,this.IsWorldSystem,this.IsScheduled,this.RunsAfterSystemFullyQualifiedNames,this.RunsBeforeSystemFullyQualifiedNames,this.DeclarationLocation,this.FilePath,this.DeclarationPosition,this.StartupOrder,this.PhaseIsExplicit);
@@ -240,7 +254,10 @@ internal readonly struct GameSystemRegistry(
         ImmutableArray<GameSystemComponentInfo>ComponentsByIndex,
         ImmutableArray<GameSystemArchetypeInfo>Archetypes,
         ImmutableArray<GameSystemResult>ValidSystems,
-        ImmutableArray<Diagnostic>Diagnostics) {
+        ImmutableArray<Diagnostic>Diagnostics,
+        ImmutableHashSet<string>BehaviorActions) {
+    /// <summary><c>IBehaviorAction</c> の部品の型。</summary>
+    internal readonly ImmutableHashSet<string>BehaviorActions=BehaviorActions;
     internal readonly ImmutableArray<GameSystemComponentInfo>ComponentsByIndex=ComponentsByIndex;
     internal readonly ImmutableArray<GameSystemArchetypeInfo>Archetypes=Archetypes;
     internal readonly ImmutableArray<GameSystemResult>ValidSystems=ValidSystems;

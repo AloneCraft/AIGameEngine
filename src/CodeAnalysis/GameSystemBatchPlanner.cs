@@ -113,6 +113,8 @@ internal static class GameSystemBatchPlanner {
             foreach(GameSystemComponentParameterModel First in Left.Method.Components){
                 foreach(GameSystemComponentParameterModel Second in Right.Method.Components){
                     if(First.TypeFullyQualifiedName==Second.TypeFullyQualifiedName&&!(First.IsReadOnly&&Second.IsReadOnly)){ return First.TypeFullyQualifiedName; }
+                    // 行動の有効と無効は、1 つの物につき同じ場所に書く。別の行動でも、2 つのグラフが同時に書くと片方が消える。
+                    if(First.IsAction&&Second.IsAction){ return Second.TypeFullyQualifiedName; }
                 }
             }
         }

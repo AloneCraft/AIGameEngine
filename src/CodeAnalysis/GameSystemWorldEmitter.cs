@@ -350,6 +350,9 @@ internal static class GameSystemWorldEmitter {
             $"        this.StorageOf(Location.Archetype)!.GetEffectiveEnableStateUnchecked(Location.Index, out var EntityIsEnabled, {string.Join(", ",Enumerable.Range(0,Registry.MaskWordCount).Select(static Word=>"out var Enabled"+ComponentMask.WordName(Word)))});",
             $"        int DestinationIndex = this.{Archetype.Name}.Count;",
             $"        this.{Archetype.Name}.Add(Command.Entity, this.AdvanceChangeVersion(), {Parameters});",
+            // 新しく付いたグラフの行動は、始めるまで動かさない。前から持っていた部品は、そのままにする。
+            .. BehaviorGraphWiring.StartsDisabled(Registry,Archetype).Select(static Component=>
+                $"        if (!this.StorageOf(Location.Archetype)!.Has({Component})) Enabled{ComponentMask.WordName(ComponentMask.WordOf(Component))} &= ~(1UL << {ComponentMask.BitOf(Component)});"),
             $"        this.{Archetype.Name}.SetEnableStateUnchecked(DestinationIndex, EntityIsEnabled, {string.Join(", ",Enumerable.Range(0,Registry.MaskWordCount).Select(Word=>$"Enabled{ComponentMask.WordName(Word)}"))});",
             "        this.Detach(Command.Entity);",
             // タプルごと代入するとSceneSlotが消えてArchetype移動でScene所有権を失う。必ずフィールド単位で更新する。

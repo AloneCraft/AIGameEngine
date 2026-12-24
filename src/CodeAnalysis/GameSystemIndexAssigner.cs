@@ -34,7 +34,7 @@ internal static class GameSystemIndexAssigner {
 
     internal static GameSystemRegistry Assign(
         ImmutableArray<GameSystemResult>AllSystems,
-        IReadOnlyList<IReadOnlyList<string>>AdditionalComponentSets,string? GameTransformFamily){
+        IReadOnlyList<IReadOnlyList<string>>AdditionalComponentSets,string? GameTransformFamily,ImmutableHashSet<string>BehaviorActions){
         List<GameSystemResult>ValidSystems=GameSystemExecutionOrder.Order(AllSystems.Where(static S=>S.Diagnostics.Length==0));
 
         Dictionary<string,int>ComponentIndexByType=new(StringComparer.Ordinal);
@@ -125,7 +125,7 @@ internal static class GameSystemIndexAssigner {
             Archetypes.Add(new GameSystemArchetypeInfo($"Archetype{ArchetypeIndex}",[.. Combo],ComponentMask.Build(Combo,WordCount)));
         }
 
-        return new GameSystemRegistry(ComponentsByIndex,[.. Archetypes],[.. ValidSystems],Diagnostics.ToImmutable());
+        return new GameSystemRegistry(ComponentsByIndex,[.. Archetypes],[.. ValidSystems],Diagnostics.ToImmutable(),BehaviorActions);
     }
 
     private static readonly string[] SplitTransformMembers=["Position","Rotation","Scale"];

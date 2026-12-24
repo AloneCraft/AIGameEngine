@@ -142,6 +142,13 @@ internal static class GameSystemTypesEmitter {
         Lines.Add("        EntityIsEnabled = this.IsEntityEnabledUnchecked(Index);");
         foreach(var Word in Words){ Lines.Add($"        {Word} = this.ComponentEnabled{Word}.GetRefUnchecked(Index) | ~this.Mask{Word};"); }
         Lines.Add("    }");
+        if(Registry.ValidSystems.Any(static System=>BehaviorGraphWiring.GraphOf(System) is not null)){
+            Lines.Add("    /// <summary>この構成が、番号の部品を持つか。</summary>");
+            Lines.Add("    internal bool Has(int Component) => (Component >> 6) switch {");
+            for(var Word=0;Word<Words.Length;Word++){ Lines.Add($"        {Word} => (this.Mask{Words[Word]} & (1UL << (Component & 63))) != 0,"); }
+            Lines.Add("        _ => false,");
+            Lines.Add("    };");
+        }
         Lines.Add($"    internal void AddEnabledTo(StateHasher Hasher, int Index) {{");
         foreach(var Word in Words){ Lines.Add($"        Hasher.Add(this.ComponentEnabled{Word}.GetRefUnchecked(Index));"); }
         Lines.Add("    }");
@@ -195,6 +202,10 @@ internal static class GameSystemTypesEmitter {
         Lines.Add("    [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]");
         Lines.Add($"    internal void Add(Entity Entity, ChangeVersion Version, {Parameters}) {{");
         Lines.Add("        int Index = this.AddRow(Entity);");
+        // グラフの行動は、始めるまで動かさない。
+        foreach(var Component in BehaviorGraphWiring.StartsDisabled(Registry,Archetype)){
+            Lines.Add($"        this.ComponentEnabled{ComponentMask.WordName(ComponentMask.WordOf(Component))}.GetRefUnchecked(Index) &= ~(1UL << {ComponentMask.BitOf(Component)});");
+        }
         foreach((var _,var FieldName)in Components){
             Lines.Add($"        this.{ToColumnName(FieldName)}.EnsureCapacity(Index + 1);");
             Lines.Add($"        this.{ToVersionColumnName(FieldName)}.EnsureCapacity(Index + 1);");

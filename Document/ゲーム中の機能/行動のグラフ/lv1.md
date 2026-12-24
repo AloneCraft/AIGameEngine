@@ -1,0 +1,138 @@
+# 行動を選ぶグラフ（Behavior Graph）
+
+敵や住人が「次に何をするか」を選ぶ仕組みです。小さなノードを線でつないで書きます。
+正本は C# のコード 1 つだけです。ビルドの時に、ノードごとの関数を持つ System に変わります。実行時に名前で探すことはありません。
+
+## 書き方
+
+```csharp
+using CSharpGameEngine.Runtime.Behaviour;
+using static CSharpGameEngine.Runtime.Behaviour.BehaviorNodes;
+
+public partial struct 見張り:IBehaviorGraph{
+    static ref readonly 視界 B=>ref Read<視界>();   // 読む部品
+    static ref 記憶 M=>ref Write<記憶>();           // 書く部品
+
+    public static BehaviorNode Root=>Selector(追跡,巡回);
+    static BehaviorNode 追跡=>Do<追う>().When(B.距離<5);
+    static BehaviorNode 巡回=>Sequence(東へ,一息,数える);
+    static BehaviorNode 東へ=>Do(new 歩く{行き先=B.東});
+    static BehaviorNode 一息=>Wait(2);
+    static BehaviorNode 数える=>Set(ref M.回数,M.回数+1);
+}
+```
+
+- 1 つの宣言が 1 つのノードです。かっこの中に書いた名前が線になります。
+- 始まりは `Root` です。終わったら、次のティックに始めから行います。
+- 1 つのノードにつなげる親は 1 つだけです。同じことを 2 か所で行う時は、宣言を 2 つ書きます。
+- グラフの struct は、それ自体が部品です。シーンの物に付けると動きます。進み具合の部品 `BehaviorGraphRuntime<見張り>` は自動で付きます。
+- コードから物を作る時は、進み具合の部品も一緒に渡します。
+- 宣言の中身は実行されません。実行しようとすると例外になります。
+
+## 行動を作る
+
+行動は、部品と、それを受け取る普通の System で作ります。
+
+```csharp
+public struct 歩く:IBehaviorAction{
+    public Logical.Vector3 行き先;
+    public BehaviorResult Result{get;set;}
+}
+[SystemPhase(SystemPhase.PostPhysics)]
+public struct 歩くを行う:ISystem{
+    public void Update(ref Transform Transform,ref 歩く Walk,in State State){
+        if(着いた){ Walk.Result=BehaviorResult.Success; }
+    }
+}
+```
+
+- 行っている間だけ、行動の部品が有効になります。System は、行っている物だけで動きます。
+- 終わったら `Result` に `Success` か `Failure` を入れます。次のティックにグラフが先へ進みます。
+- 行動の部品は、グラフと同じ物に付けておきます。付け外しはしません。
+- 有効と無効はグラフが決めます。ゲームから切り替えても、次のティックに戻ります。
+- `Do(new 歩く{…})` は、始める時に 1 回だけ値を書きます。`Do<歩く>()` は、部品の値をそのまま使います。
+- 同じフェーズの System は、書かなくてもグラフの後に動きます。前に動かす時は `[RunsBefore(typeof(見張り))]` を付けます。
+- グラフにも `[SystemPhase]`、`[RunsAfter]`、`[RunsBefore]` を付けられます。フェーズは `FixedSimulation`（既定）、`PhysicsSimulation`、`PostPhysics` から選びます。
+
+途中でやめさせられた時に片付けるには、知らせを受け取ります。同じティックに 1 回だけ届きます。
+
+```csharp
+public struct 歩くをやめた:ISystem{
+    public void Update(in BehaviorStopped<歩く> Stopped,ref State State){ /* Stopped.Entity の片付け */ }
+}
+```
+
+同じ行動へ移った時は、次の行動の値を書いた後に知らせが届きます。前の値は残っていません。
+
+## ノードの種類
+
+| 書き方 | すること |
+| --- | --- |
+| `Sequence(甲,乙)` | 順番に行う。1 つ失敗したら失敗 |
+| `Selector(甲,乙)` | 上から試す。1 つ成功したら成功 |
+| `Parallel(甲,乙)` | 同時に行う。全部成功で成功、1 つ失敗で失敗 |
+| `Parallel(BehaviorCount.Any,BehaviorCount.All,甲,乙)` | 同時に行う。成功と失敗が、いくつそろえば終わるかを選ぶ |
+| `Repeat(甲)`、`Repeat(甲,3)`、`Repeat(甲,Until:BehaviorResult.Success)` | 繰り返す。1 ティックに 1 回まで |
+| `Invert(甲)` | 成功と失敗を逆にする |
+| `Cooldown(甲,2)` | 終わるか、やめてから 2 秒の間は、行わずに失敗する |
+| `Timeout(甲,2)` | 2 秒で終わらなければ、やめて失敗する |
+| `Condition(B.距離<5)` | 合えば成功、合わなければ失敗 |
+| `Wait(2)` | 2 秒待つ |
+| `Set(ref M.回数,M.回数+1)` | 値を書く |
+| `Do<歩く>()`、`Do(new 歩く{…})` | 行動を行う |
+| `Graph<別のグラフ>()` | 別のグラフを、ここへ入れる |
+
+- `Repeat` で `Until` を選ぶと、その結果になった時に成功します。回数のうちにならなければ失敗します。
+- `Parallel` は、どの子も 1 回ずつ進めてから、終わるかを決めます。成功と失敗が両方そろったら失敗です。
+- 秒は、固定ティックの数に直して数えます。`Wait` と `Timeout` の長さは、始める時に決まります。
+- グラフが無効の間は時間も止まり、行動も休みます。有効に戻すと途中から続きます。
+
+## 条件と割り込み
+
+条件は `.When(条件)` でノードに付けます。変わった時に何をやめるかを、2 つ目で選べます。
+
+| 選び方 | すること |
+| --- | --- |
+| `BehaviorAbort.Both`（既定） | 下の `Self` と `Lower` の両方 |
+| `BehaviorAbort.Self` | 合わなくなったら、このノードをやめる |
+| `BehaviorAbort.Lower` | 合うようになったら、`Selector` の中で後ろにあるノードをやめて、ここへ移る |
+| `BehaviorAbort.None` | 始める時だけ調べる |
+
+- 失敗した枝は、条件が一度崩れて、また合うまで試し直しません。
+- 行動が終わったのと条件が崩れたのが同じティックなら、やめる方が先です。
+
+## 式に書けるもの
+
+`Read` と `Write` の部品のフィールド、定数、比較、計算、`Exists(相手)` です。`Logical.Vector3` などのエンジンの数値の計算も使えます。
+`Exists` は、相手の Entity がまだいるかを調べます。
+
+ほかの関数、書き換わる共有の値、配列、中で計算するプロパティは使えません。難しい計算は、普通の System で済ませて部品のフィールドに書き、それを読みます。
+
+## 間違いの知らせ
+
+書き方が決まりから外れると、その場所と理由がビルドエラーになります。
+
+| 番号 | 理由 |
+| --- | --- |
+| BEHAVIOR001 | グラフの型が、名前空間に直接書いた `partial struct` でない |
+| BEHAVIOR002 | ノードの書き方が違う（名前の無い子、選び分け、二重の `When` など） |
+| BEHAVIOR003 | 2 か所からつないだノード、輪 |
+| BEHAVIOR004 | 式に使えないもの |
+| BEHAVIOR005 | 意味の無い設定（負の秒、0 回、子が無い、など） |
+| BEHAVIOR006 | 同時に行う子が、同じ行動を使う |
+| BEHAVIOR007 | グラフが自分を呼び続ける |
+| BEHAVIOR008 | 固定ティックでないフェーズ |
+| BEHAVIOR009 | どこにもつないでいないノード（警告） |
+| BEHAVIOR010 | シーンか `Spawn` で作る物に、グラフが使う部品が足りない |
+| BEHAVIOR011 | 同じ物に付けた 2 つのグラフが、同じ行動を使う |
+
+BEHAVIOR010 は、`Update` の引数と同じ組で作った物までは調べません。`Update` の引数は、物の作り方を決めるものではないためです。
+
+## 今どのノードにいるか
+
+`BehaviorGraphRuntime<見張り>` の `IsRunning(番号)` で分かります。番号は `NodeNames` の並びです。別のグラフの中のノードは `呼ぶ/東へ` のような名前になります。
+
+## 確かめ方
+
+[機能票 `behaviour.graph`](../../../features/behaviour.graph/feature.json) が、[検査用のゲーム](../../../tests/BehaviorGraphProbe/Probe.cs)と[生成器の試験](../../../tests/生成器のテスト/BehaviorGraphAnalyzerSpec.cs)で確かめます。
+[見張りの見本](../../../tests/BehaviorGraphProbe/Graphs.cs)は、見回り、見つけたら追い、見失ったら戻ります。
