@@ -18,6 +18,8 @@ public sealed partial class StudioPage {
     private FileSystemWatcher? CodeWatcher;
     private int CodeEdits;
     private PreparedGame? Prepared;
+    /// <summary>用意したゲームが、動いているノードを書くファイル。</summary>
+    private string PreparedWatch="";
     private int PreparedCount;
     /// <summary>素材や設定が変わったので、普通のビルドをしている。</summary>
     private bool LiveBuilding;
@@ -139,6 +141,8 @@ public sealed partial class StudioPage {
     }
     /// <summary>動かした後に届く、普通のビルドと同じ検査の結果。書いている途中のものは出さない。</summary>
     private void ShowCheck(LiveCompilation Found){
+        // 書いている途中の古い結果は、違うノードに付くので使わない。
+        if(!this.HasChanges){this.ShowGraphDiagnostics(Found.Diagnostics);}
         var Errors=Found.Diagnostics.Count(Item=>Item.Severity=="error");
         if(Errors==0||(this.HasChanges&&this.Current?.Path.EndsWith(".cs",StringComparison.OrdinalIgnoreCase)==true)){return;}
         this.Inspector.Text=WithErrorsFirst(Found.Output);
@@ -156,11 +160,15 @@ public sealed partial class StudioPage {
                 // 3D 画面の始まりを遅くしない。
                 await Task.Delay(TimeSpan.FromSeconds(3),this.Lifetime.Token);
                 if(Count!=this.PreparedCount||!File.Exists(Version.AssemblyPath)){return;}
-                this.Prepared=PreparedGame.Start(ViewHost,Version.AssemblyPath);
+                this.StartPrepared(Version);
             }
             await Task.Delay(PreparedLife,this.Lifetime.Token);
             if(Count==this.PreparedCount){this.DropPrepared();}
         });
+    }
+    private void StartPrepared(GameVersion Version){
+        this.PreparedWatch=NewWatchFile();
+        this.Prepared=PreparedGame.Start(ViewHost,Version.AssemblyPath,Info=>Info.Environment[BehaviorGraphWatchFile.Variable]=this.PreparedWatch);
     }
     private void DropPrepared(){
         this.Prepared?.Dispose();
@@ -170,18 +178,20 @@ public sealed partial class StudioPage {
         this.PreparedCount++;
         if(this.Prepared?.Fits(Version)!=true){
             this.DropPrepared();
-            this.Prepared=PreparedGame.Start(ViewHost,Version.AssemblyPath);
+            this.StartPrepared(Version);
         }
         var Used=this.Prepared!;
         this.Prepared=null;
-        this.WatchGame(Used.Run(Version),Used.Errors);
+        this.WatchGame(Used.Run(Version),Used.Errors,this.PreparedWatch);
+        this.WatchGraph(this.PreparedWatch);
         this.PrepareRun(Version);
     }
     /// <summary>ゲームが誤りで終わったら、理由をログに出す。</summary>
-    private async void WatchGame(Process Child,Task<string> Errors){
+    private async void WatchGame(Process Child,Task<string> Errors,string Watched){
         await this.Quietly(async()=>{
             using(Child){
                 await Child.WaitForExitAsync(this.Lifetime.Token);
+                this.StopGraphWatch(Watched);
                 if(Child.ExitCode==0){return;}
                 this.Inspector.Text=await Errors;
                 this.LogTab.IsChecked=true;

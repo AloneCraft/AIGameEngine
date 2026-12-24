@@ -1,0 +1,136 @@
+[
+  {
+    "id": "line-end-changed",
+    "breaks": "足した行だけ、改行の種類がファイルと違う",
+    "file": "Authoring/BehaviorGraphs/BehaviorGraphText.cs",
+    "find": "return At>0&&Text[At-1]=='\\r'?\"\\r\\n\":\"\\n\";",
+    "replace": "return At>0?\"\\n\":\"\\n\";",
+    "caughtBy": [
+      "edit"
+    ]
+  },
+  {
+    "id": "comment-moved",
+    "breaks": "行の終わりのコメントの前に、次の子を足す",
+    "file": "Authoring/BehaviorGraphs/BehaviorGraphText.cs",
+    "find": "return Comment==default?",
+    "replace": "return Comment.Span.Length>=0?",
+    "caughtBy": [
+      "edit"
+    ]
+  },
+  {
+    "id": "number-reused",
+    "breaks": "元に戻してから足すと、消した名前をもう一度使う",
+    "file": "Authoring/BehaviorGraphs/BehaviorGraphEditing.cs",
+    "find": "Restored.KeepNumbers(this.Layout);",
+    "replace": "",
+    "caughtBy": [
+      "edit"
+    ]
+  },
+  {
+    "id": "former-name-missing",
+    "breaks": "保存した名前を変えても、前の名前の印を付けない",
+    "file": "Authoring/BehaviorGraphs/BehaviorGraphEditing.cs",
+    "find": "Keep:this.SavedNames.Contains((Graph,Old))",
+    "replace": "Keep:this.SavedNames.Contains((Graph,Old+\"?\"))",
+    "caughtBy": [
+      "edit",
+      "pane"
+    ]
+  },
+  {
+    "id": "loop-connected",
+    "breaks": "線が輪になるつなぎ方を断らない",
+    "file": "Authoring/BehaviorGraphs/BehaviorGraphEditing.cs",
+    "find": "if(Above==Child){throw",
+    "replace": "if(Above==Child+\"?\"){throw",
+    "caughtBy": [
+      "edit"
+    ]
+  },
+  {
+    "id": "broken-value-written",
+    "breaks": "C# として読めない値を書いてしまう",
+    "file": "Authoring/BehaviorGraphs/BehaviorGraphEditing.cs",
+    "find": "if(Read.ContainsDiagnostics||Read.FullSpan.Length!=Text.Length||",
+    "replace": "if(",
+    "caughtBy": [
+      "edit",
+      "pane"
+    ]
+  },
+  {
+    "id": "place-lost",
+    "breaks": "名前を変えると、動かした場所を忘れる",
+    "file": "Authoring/BehaviorGraphs/BehaviorGraphEditing.cs",
+    "find": "Next.Rename(Graph,Old,New);",
+    "replace": "",
+    "caughtBy": [
+      "edit"
+    ]
+  },
+  {
+    "id": "gone-still-shown",
+    "breaks": "消えた物の様子を出し続ける",
+    "file": "src/Runtime/Behaviour/BehaviorGraphWatch.cs",
+    "find": "Newest-Item.Value.At>GoneMilliseconds",
+    "replace": "Newest-Item.Value.At<-GoneMilliseconds",
+    "caughtBy": [
+      "watch",
+      "watch-wide"
+    ]
+  },
+  {
+    "id": "stopped-shown-running",
+    "breaks": "動いていないノードを、動いていると書く",
+    "file": "src/Runtime/Behaviour/BehaviorGraphWatch.cs",
+    "find": "if(Entry.Running[Index]){",
+    "replace": "if(!Entry.Running[Index]){",
+    "caughtBy": [
+      "watch",
+      "watch-wide"
+    ]
+  },
+  {
+    "id": "link-dropped",
+    "breaks": "丸から引いても、つながらない",
+    "file": "Studio.Desktop/BehaviorGraphPane.cs",
+    "find": "this.Run(Editing=>Editing.Connect(this.Graph!,Drag.Card.Node,Target.Node));",
+    "replace": "_=Target.Node;",
+    "caughtBy": [
+      "pane"
+    ]
+  },
+  {
+    "id": "running-not-shown",
+    "breaks": "動いているノードに、色と言葉を付けない",
+    "file": "Studio.Desktop/BehaviorGraphPane.cs",
+    "find": "var IsRunning=Running.Contains(Name);",
+    "replace": "var IsRunning=Running.Contains(Name+\"?\");",
+    "caughtBy": [
+      "pane"
+    ]
+  },
+  {
+    "id": "save-rewrites-lines",
+    "breaks": "保存すると、触っていない行の改行まで変わる",
+    "file": "Studio.Desktop/StudioPage.BehaviorGraph.cs",
+    "find": "&&SameLines(this.Code.Text,Editing.Text)){return Editing.Text;}",
+    "replace": "&&SameLines(this.Code.Text,Editing.Text)){return Editing.Text.ReplaceLineEndings(\"\\n\");}",
+    "caughtBy": [
+      "pane"
+    ]
+  },
+  {
+    "id": "places-not-saved",
+    "breaks": "動かした場所をファイルに書かない",
+    "file": "Studio.Desktop/StudioPage.BehaviorGraph.cs",
+    "find": "BehaviorGraphFiles.SaveLayout(this.Workspace,this.Game!,this.Current!.Path,Editing.LayoutText);",
+    "replace": "",
+    "caughtBy": [
+      "pane"
+    ]
+  }
+]

@@ -47,6 +47,7 @@
   <Project Path="tests/RestoreProbe/RestoreProbe.csproj"><Build Project="false" /></Project>
   <Project Path="tests/BehaviorGraphProbe/BehaviorGraphProbe.csproj"><Build Project="false" /></Project>
   <Project Path="tests/BehaviorGraphSnapshotProbe/BehaviorGraphSnapshotProbe.csproj"><Build Project="false" /></Project>
+  <Project Path="tests/BehaviorGraphWatchProbe/BehaviorGraphWatchProbe.csproj"><Build Project="false" /></Project>
   <Project Path="tests/StateTreeProbe/StateTreeProbe.csproj"><Build Project="false" /></Project>
   <Project Path="tests/InstancingProbe/InstancingProbe.csproj"><Build Project="false" /></Project>
   <Project Path="tests/MaterialProgramProbe/MaterialProgramProbe.csproj"><Build Project="false" /></Project>
