@@ -308,7 +308,7 @@ public sealed partial class StudioPage {
 
     private void ShellWheel(object Sender,PointerRoutedEventArgs Args){
         // シーンの上のホイールは視点の移動に使う。
-        if(!KeyHeld(VirtualKey.Control)||this.PointIn(this.MainViewport,Args)){return;}
+        if(!this.WorkArea.IsEnabled||!KeyHeld(VirtualKey.Control)||this.PointIn(this.MainViewport,Args)){return;}
         var Delta=Args.GetCurrentPoint(this).Properties.MouseWheelDelta;
         if(Delta==0){return;}
         Args.Handled=true;
@@ -321,7 +321,7 @@ public sealed partial class StudioPage {
     }
 
     private void ShellKeyDown(object Sender,KeyRoutedEventArgs Args){
-        if(this.ReviewLayer.Visibility==Visibility.Visible||this.MapAskLayer.Visibility==Visibility.Visible){return;}
+        if(!this.WorkArea.IsEnabled||this.ReviewLayer.Visibility==Visibility.Visible||this.MapAskLayer.Visibility==Visibility.Visible){return;}
         var Control=KeyHeld(VirtualKey.Control);
         Args.Handled=this.ShellKey(Args.Key,Control,KeyHeld(VirtualKey.Shift))||Args.Handled;
     }

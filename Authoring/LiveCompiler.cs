@@ -142,6 +142,7 @@ public sealed class LiveCompiler:IDisposable {
         }
         File.Delete(Mark);
         using var Active=Process.Start(Info)??throw new IOException("dotnet を起動できません。");
+        using var Stopping=Active.KillWith(Token);
         var (Output,Error)=(Active.StandardOutput.ReadToEndAsync(CancellationToken.None),Active.StandardError.ReadToEndAsync(CancellationToken.None));
         try{await Active.WaitForExitAsync(Token);}
         catch(OperationCanceledException){

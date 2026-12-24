@@ -91,8 +91,10 @@ internal sealed class ProfilePaneProbe(WorkspaceOptions Options,string Output,bo
             this.Find<NumberBox>("ProfileFrames").Value=60;
             ((IInvokeProvider)new ButtonAutomationPeer(this.Find<Button>("ProfileRun"))).Invoke();
             await Task.Delay(500);
-            Require(!this.Page.IsEnabled,"測っている間も、ほかの操作ができます。");
-            for(var Wait=0;Wait<600&&!this.Page.IsEnabled;Wait++){await Task.Delay(500);}
+            var Work=this.Find<ContentControl>("WorkArea");
+            Require(!Work.IsEnabled&&!this.Find<Button>("ProfileRun").IsEnabled,"測っている間も、ほかの操作ができます。");
+            foreach(var Name in new[]{"CloseWindowButton","MapAskCancel","MapAskDiscard","MapAskSave"}){Require(this.Find<Button>(Name).IsEnabled,"測っている間、閉じる操作ができません。 "+Name);}
+            for(var Wait=0;Wait<600&&!Work.IsEnabled;Wait++){await Task.Delay(500);}
             var Message=this.Find<TextBlock>("ProfileMessage").Text;
             Require(Message.Contains("の結果。"),Message);
             Require(Profiling.Latest(Options.Open(),Path.GetFileName(Directory.GetDirectories(Options.Games).Single()))!=Before,"新しい結果がありません。");

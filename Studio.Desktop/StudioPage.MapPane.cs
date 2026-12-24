@@ -85,7 +85,8 @@ public sealed partial class StudioPage{
         this.MapAskLayer.Visibility=Visibility.Collapsed;
     }
     private void FocusAfterMapAsk(){
-        if(this.SheetOpen){this.FocusStart();}else{this.FocusNodes();}
+        if(this.ReviewLayer.Visibility==Visibility.Visible){this.RejectReviewButton.Focus(FocusState.Programmatic);}
+        else if(this.SheetOpen){this.FocusStart();}else{this.FocusNodes();}
     }
 }
 
