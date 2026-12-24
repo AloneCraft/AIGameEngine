@@ -1,5 +1,6 @@
 using System.Numerics;
 using System.Text.Json.Nodes;
+using AIGameEngine.Authoring;
 using CSharpGameEngine.Geometry;
 using CSharpGameEngine.Import.Gltf;
 using CSharpGameEngine.Rendering;
@@ -65,13 +66,17 @@ internal sealed partial record ScenePreviewGeometry {
                     UseUnrealFilmic=((string?)Members?["ToneMapper"]??"UnrealFilmic")=="UnrealFilmic";
                 }
                 if((string?)Component["type"]=="CSharpGameEngine.Runtime.Lighting.DirectionalLight"){
-                    Lights.Add((string)Node["id"]!);
+                    var Id=(string)Node["id"]!;
+                    var Written=SceneComposition.Placed(Id)==Id;
+                    if(Written){Lights.Add(Id);}
                     // 太陽は、いちばん明るい平行光源。同じ明るさなら先にある方を使う。
                     var Lux=MathF.Max(0,(float?)Members?["Illuminance"]?["Lux"]??6);
                     var Direction=Vector3.TransformNormal(-Vector3.UnitZ,World);
                     if(Direction.LengthSquared()>0&&Lux>SunLux){
                         SunLux=Lux;
-                        SunNode=(string?)Node["id"];
+                        // 置いた場面の中の太陽は、ここでは向きを変えられない。
+                        SunNode=null;
+                        if(Written){SunNode=Id;}
                         LightDirection=Vector3.Normalize(Direction);
                         var Color=(JsonObject?)Members?["Color"];
                         // ランバート面から反射する放射輝度は、照度に拡散反射率を掛けて π で割る。
@@ -127,7 +132,8 @@ internal sealed partial record ScenePreviewGeometry {
             var World=WorldOf(Components,Parent);
             var Index=Nodes.Count;
             var First=Vertices.Count/VertexStride;
-            Nodes.Add((string)Node["id"]!);
+            // 置いた場面の中の物は、置いた物として選ぶ。
+            Nodes.Add(SceneComposition.Placed((string)Node["id"]!));
             Spans.Add(default);
             (Low,High)=(new(float.PositiveInfinity),new(float.NegativeInfinity));
             foreach(var Component in Components){

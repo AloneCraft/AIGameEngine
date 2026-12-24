@@ -152,8 +152,13 @@ public static partial class SceneEditing {
     public static string SetTransform(Document Doc,string Id,string Member,JsonElement Value){
         if(Member is not ("Position" or "Rotation" or "Scale")){throw new ArgumentException("不明な Transform プロパティです。",nameof(Member));}
         var Scene=Parse(Doc);
-        var Transform=Find(Scene,Id)["components"]!.AsArray().OfType<JsonObject>()
-            .Single(C=>(string?)C["type"]=="CSharpGameEngine.Entities.Transform");
+        const string Type="CSharpGameEngine.Entities.Transform";
+        var Node=Find(Scene,Id);
+        // 置いた場面では、置き方を書いていないことがある。
+        if(Node["scene"]!=null&&Node["components"]==null){Node["components"]=new JsonArray();}
+        var Components=Node["components"]!.AsArray();
+        if(Node["scene"]!=null&&!Components.OfType<JsonObject>().Any(C=>(string?)C["type"]==Type)){Components.Add((JsonNode)Component(Type,new()));}
+        var Transform=Components.OfType<JsonObject>().Single(C=>(string?)C["type"]==Type);
         var Members=(Transform["members"]??=new JsonObject()).AsObject();
         Members[Member]=JsonNode.Parse(Value.GetRawText());
         return Format(Scene);
@@ -164,7 +169,7 @@ public static partial class SceneEditing {
     /// </summary>
     public static string EditMembers(Document Doc,string Id,IEnumerable<SceneMemberEdit> Edits){
         var Scene=Parse(Doc);
-        var Components=Find(Scene,Id)["components"]!.AsArray().OfType<JsonObject>().ToDictionary(C=>C["type"]!.GetValue<string>());
+        var Components=(Find(Scene,Id)["components"] as JsonArray??[]).OfType<JsonObject>().ToDictionary(C=>C["type"]!.GetValue<string>());
         foreach(var Edit in Edits){
             if(!Components.TryGetValue(Edit.Component,out var C)){
                 throw new IOException(Edit.Component+"."+Edit.Member+" はシーン編集で変更されています。");

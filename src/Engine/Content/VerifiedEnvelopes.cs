@@ -25,6 +25,7 @@ internal static class VerifiedEnvelopes {
     private static readonly ConcurrentDictionary<string,Known>Files=new(StringComparer.Ordinal);
     private static readonly Lock Gate=new();
     private static readonly LinkedList<byte[]>Kept=[];
+    private static readonly Dictionary<byte[],LinkedListNode<byte[]>>Places=[];
     private static readonly long MostKept=AppContext.GetData(KeptBytesName) is long Bytes?Bytes:0;
     /// <summary>ファイルの中身、取り出した本体、読み込んだ結果の 3 つが残る。</summary>
     private const long Copies=3;
@@ -47,18 +48,26 @@ internal static class VerifiedEnvelopes {
 
     /// <summary>前に検査したときからファイルが変わっていなければ、その中身。</summary>
     internal static byte[]? FindFile(FileInfo File){
-        if(!Files.TryGetValue(File.FullName,out var Found)||!Found.Bytes.TryGetTarget(out var Bytes)){ return null; }
-        return Found.Length==File.Length&&Found.Written==File.LastWriteTimeUtc?Bytes:null;
+        if(!Files.TryGetValue(File.FullName,out var Found)||!Found.Bytes.TryGetTarget(out var Bytes)
+            ||Found.Length!=File.Length||Found.Written!=File.LastWriteTimeUtc){ return null; }
+        Keep(Bytes);
+        return Bytes;
     }
     internal static void Add(FileInfo File,byte[]Bytes,Verified Result){
         Marks.AddOrUpdate(Bytes,Result);
         Files[File.FullName]=new(File.Length,File.LastWriteTimeUtc,new(Bytes));
-        if(MostKept<=0){ return; }
+        Keep(Bytes);
+    }
+    /// <summary>最後に使ったものとして残す。1 つで上限の半分を超えるものは残さない。ほかの中身をすべて追い出してしまうためである。</summary>
+    private static void Keep(byte[]Bytes){
+        if(Copies*Bytes.Length>MostKept/2){ return; }
         lock(Gate){
-            Kept.AddLast(Bytes);
-            KeptBytes+=Copies*Bytes.Length;
+            if(Places.Remove(Bytes,out var Place)){ Kept.Remove(Place); }
+            else { KeptBytes+=Copies*Bytes.Length; }
+            Places.Add(Bytes,Kept.AddLast(Bytes));
             while(KeptBytes>MostKept&&Kept.First is { }Oldest){
                 Kept.RemoveFirst();
+                Places.Remove(Oldest.Value);
                 KeptBytes-=Copies*Oldest.Value.Length;
             }
         }

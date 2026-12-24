@@ -6,9 +6,12 @@ namespace AIGameEngine.Studio;
 /// <summary>ブラウザーでの「実行」。土台を一度だけ発行し、次からはゲームの dll だけを作って配る。</summary>
 public sealed partial class StudioPage {
     /// <summary>ページから届いた誤りのうち、ログに残す数。毎コマ同じ誤りが出ても、増え続けないようにする。</summary>
-    private const int PageErrorLimit=20;
+    private const int PageLogLimit=20;
+    /// <summary>読み直させたページが、つながり直すのを待つ時間。</summary>
+    private static readonly TimeSpan ReloadLimit=TimeSpan.FromSeconds(10);
     private LiveGame? BrowserLive;
-    private readonly List<string> PageErrors=[];
+    private readonly List<string> PageLog=[];
+    private bool PageStopped;
     /// <summary>ページを開く方法。試験では、画面に出ないブラウザーに替える。</summary>
     private Action<string> OpenPage=Url=>{using var Browser=Process.Start(new ProcessStartInfo(Url){UseShellExecute=true});};
 
@@ -18,43 +21,72 @@ public sealed partial class StudioPage {
         this.LiveFor(Name);
         if(this.BrowserLive is not { } Live){
             this.BrowserLive=Live=new LiveGame(GameCompiler,this.Workspace,Name,LivePlatform.Browser);
-            Live.Building+=()=>this.DispatcherQueue.TryEnqueue(()=>{
-                if(this.BrowserLive==Live){this.Status.Text="ブラウザー用の土台を作っています。次からは速くなります…";}
-            });
+            void Tell(){if(this.BrowserLive==Live){this.Status.Text="ブラウザー用の土台を作っています。次からは速くなります…";}}
+            // 後に回すと、すぐに失敗したときの理由を上書きする。
+            Live.Building+=()=>{
+                if(this.DispatcherQueue.HasThreadAccess){Tell();}else{this.DispatcherQueue.TryEnqueue(Tell);}
+            };
         }
         var Version=await this.VersionToRun(Live,Token);
-        if(this.BrowserLive!=Live){throw new OperationCanceledException(Token);}
-        this.PageErrors.Clear();
+        this.PageLog.Clear();
+        this.PageStopped=false;
         if(this.BrowserPreview?.Live==null){
             await this.CloseBrowserPreview();
             var Pages=new BrowserLivePages(Name);
-            Pages.Failed+=Text=>this.DispatcherQueue.TryEnqueue(()=>{if(this.BrowserPreview?.Live==Pages){this.ShowPageError(Text);}});
-            this.BrowserPreview=await BrowserGamePreview.Start(this.Workspace.BrowserLiveRoot(Name),this.Lifetime.Token,Live:Pages);
+            Pages.Wrote+=(Text,Stopped)=>this.DispatcherQueue.TryEnqueue(()=>{if(this.BrowserPreview?.Live==Pages){this.ShowPageLog(Text,Stopped);}});
+            Token.ThrowIfCancellationRequested();
+            var Made=await BrowserGamePreview.Start(this.Workspace.BrowserLiveRoot(Name),this.Lifetime.Token,Live:Pages);
+            // 待つ間にゲームが切り替わったら、前のゲームを配らない。
+            if(Token.IsCancellationRequested||this.BrowserLive!=Live){
+                await Made.DisposeAsync();
+                throw new OperationCanceledException(Token);
+            }
+            this.BrowserPreview=Made;
         }
+        Token.ThrowIfCancellationRequested();
         var Preview=this.BrowserPreview;
         Preview.Live!.Set(Version.Code);
-        Token.ThrowIfCancellationRequested();
-        if(Preview.Live.Count>0){
-            Preview.Live.Reload();
+        var Reloaded=Preview.Live.Reload();
+        if(Reloaded){
+            // ゲームに終わらない処理があると、ページは読み直しの合図を受け取れない。
+            if(!await Preview.Live.Arrives(ReloadLimit,Token)){
+                Preview.Live.GiveUp();
+                throw new IOException("ブラウザーのページが応答しません。そのタブを閉じて、もう一度実行してください。");
+            }
             this.Status.Text="開いているページを新しい版にしました · "+Preview.Url;
-        }else{
-            this.OpenPage(Preview.Url);
-            this.Status.Text="ブラウザー · "+Preview.Url;
+        }else if(!await this.PageComes(Preview,Token)){
+            Preview.Live.Expect();
+            try{this.OpenPage(Preview.Url);}
+            catch{
+                Preview.Live.GiveUp();
+                throw;
+            }
         }
+        if(!Reloaded){this.Status.Text="ブラウザー · "+Preview.Url;}
         this.WarmBrowser(Live);
+    }
+    /// <summary>少し前に開いたか読み直させたページが、つながるのを待つ。そのページをもう閉じていれば偽。</summary>
+    private async Task<bool> PageComes(BrowserGamePreview Preview,CancellationToken Token){
+        var Left=Preview.Live!.Coming;
+        if(Left<=TimeSpan.Zero){return false;}
+        this.Status.Text="ページが開くのを待っています · "+Preview.Url;
+        return await Preview.Live.Arrives(Left,Token);
     }
     /// <summary>次に C# かシーンを変えたとき、すぐ作れるようにしておく。</summary>
     private async void WarmBrowser(LiveGame Live)=>await this.Quietly(async()=>{
         await Task.Delay(TimeSpan.FromSeconds(3),this.Lifetime.Token);
         if(this.BrowserLive==Live&&HasRoom){await Live.Prepare(new Dictionary<string,string>(),this.Lifetime.Token);}
     });
-    private void ShowPageError(string Text){
-        if(this.PageErrors.Count>=PageErrorLimit){return;}
-        this.PageErrors.Add(Text);
-        this.Inspector.Text=string.Join(Environment.NewLine+Environment.NewLine,this.PageErrors);
-        if(this.PageErrors.Count>1){return;}
+    /// <summary>動いているゲームの注意は、ログに載せるだけにする。止まった理由は、注意が多くても必ず先頭に出す。</summary>
+    private void ShowPageLog(string Text,bool Stopped){
+        var First=Stopped&&!this.PageStopped;
+        if(!First&&this.PageLog.Count>=PageLogLimit){return;}
+        this.PageLog.Insert(First?0:this.PageLog.Count,Text);
+        this.Inspector.Text=string.Join(Environment.NewLine+Environment.NewLine,this.PageLog);
+        if(!First){return;}
+        this.PageStopped=true;
         this.LogTab.IsChecked=true;
-        this.ShowError(new IOException("ブラウザーのゲームで誤りがありました。理由は下部のログにあります。"));
+        this.ShowError(new IOException("ブラウザーのゲームが、誤りで止まりました。理由は下部のログにあります。"));
     }
     private async Task CloseBrowserPreview(){
         if(this.BrowserPreview is not { } Previous){return;}

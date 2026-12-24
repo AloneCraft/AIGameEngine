@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Text.Json;
 using AIGameEngine.Authoring;
 using CSharpGameEngine.Contracts;
@@ -18,23 +19,64 @@ public sealed partial class StudioPage {
     private GameView? RunningView;
     private CancellationTokenSource? ViewStart;
     private (string Game,string Scene)? ViewTarget;
-    private RenderPreviewTransformOverride? DragValue;
-    /// <summary>描いている版。</summary>
+    /// <summary>ドラッグ中の値。ゲームの描画が付いてこられない間は、軽い表示で動きを見せる。</summary>
+    private RenderPreviewTransformOverride? DragValue{
+        get;
+        set{
+            var (Begins,Ends)=(field==null&&value!=null,field!=null&&value==null);
+            field=value;
+            if(Begins){this.WatchDrag();}
+            if(Ends){this.DragInLight=false;}
+            if(Begins||Ends){this.ShowViewState();}
+        }
+    }
+    /// <summary>ドラッグの間、新しい絵を待つ長さ。版の読み込み中は、数秒届かないことがある。</summary>
+    private static readonly TimeSpan LateDrag=TimeSpan.FromMilliseconds(250);
+    /// <summary>描いている版。差し替えを頼んだ後は、頼んだ版。</summary>
     private GameViewSource? ViewSource;
-    private DateTime ViewWritten;
-    /// <summary>物の構成が、描いている版と違う間は真。合わせている間は、前の絵を残す。</summary>
-    private bool ViewStale;
-    /// <summary>構成が違うまま時間がかかっているか、合わせられなかったので、軽い表示にしている。</summary>
-    private bool ViewHidden;
+    private string? ViewStamp;
     /// <summary>最後に版を作ったときの、シーンの文字。同じ文字で繰り返さない。</summary>
     private string? ViewBuiltFor;
+    /// <summary>最後に構成を調べたシーンの文字と、その構成。</summary>
+    private (string? Text,string? Shape) LastShape;
     private bool Matching,MatchAgain;
+
+    // 次の 7 つを変えたら ShowViewState を呼ぶ。知らせと、絵を出すかどうかは、そこだけで決める。
+
+    /// <summary>描いている版には、今のシーンにある物か部品が足りない。描画のプロセスが知らせる。</summary>
+    private bool ViewStale;
     /// <summary>描画のプロセスに、版の読み込みを頼んでいる。</summary>
     private bool ViewSwapping;
-    /// <summary>C# かシーンの誤りで始められなかった。シーンを直したら、もう一度試す。</summary>
-    private bool ViewBuildFailed;
+    /// <summary>頼んだ読み込みに、時間がかかっている。</summary>
+    private bool ViewSlow;
+    /// <summary>今の C# かシーンに誤りがあり、版を作れない。次に作れたときに消す。</summary>
+    private bool BuildFailed;
+    /// <summary>C# の誤りではない理由で、新しい版を作れなかった。ログにはないので、ここに出す。</summary>
+    private string? MatchProblem;
+    /// <summary>シーンを読めない間に、合わせる機会を逃した。読めるようになったら合わせる。</summary>
+    private bool MatchMissed;
+    /// <summary>最後に頼んだ版を始められなかった理由。</summary>
+    private string? SwapFailure;
+    /// <summary>ゲームと同じ表示をやめた理由。</summary>
+    private string? ViewFailure;
+
+    /// <summary>ドラッグの間に新しい絵が届かなくなったので、離すまで軽い表示にする。</summary>
+    private bool DragInLight;
+
+    /// <summary>やめたが、シーンを直したら、もう一度試す。</summary>
+    private bool ViewFailed;
+    /// <summary>構成が違うまま時間がかかっているか、合わせられなかったので、軽い表示にしている。</summary>
+    private bool ViewHidden;
+    /// <summary>描いている版と、今のシーンの構成が違う間は真。<see cref="ViewLate"/> は、それが長く続いている。</summary>
+    private bool ViewDiffers,ViewLate;
+    /// <summary>構成の違いが始まった回数。前の違いのための待ちを見分ける。</summary>
+    private int DifferCount;
     /// <summary>構成を合わせる間、前の絵を残す長さ。これより長ければ、足した物が見えるように軽い表示にする。</summary>
     private static readonly TimeSpan OldPictureTime=TimeSpan.FromSeconds(5);
+    /// <summary>差し替えがこれより長ければ、待っていることを知らせる。</summary>
+    private static readonly TimeSpan SwapNoticeTime=TimeSpan.FromSeconds(1);
+    /// <summary>新しい版を頼んでも、描画のプロセスがこれより長く進まなければ、作り直す。</summary>
+    private static readonly TimeSpan ViewStuckTime=TimeSpan.FromSeconds(10);
     /// <summary>残った古い版がこれより多ければ、描画のプロセスを作り直す。</summary>
     private const int MostUnreleased=4;
 
@@ -97,34 +139,109 @@ public sealed partial class StudioPage {
         if(Target!=this.ViewTarget){
             this.ViewTarget=Target;
             this.RestartGameView();
-        }else if(this.ViewBuildFailed&&this.ViewStart==null&&this.ViewportDocument?.Text!=this.ViewBuiltFor){this.RestartGameView();}
-        else if(this.ViewStale&&this.ViewportDocument?.Text!=this.ViewBuiltFor){this.MatchVersion();}
+        }else if(this.ViewStart==null){
+            if(this.ViewFailed&&this.ViewportDocument is { } Edited&&Edited.Text!=this.ViewBuiltFor){this.RestartGameView();}
+        }else if(!this.Matching&&(this.RunningView==null||this.NeedsMatch())){this.MatchVersion();}
+        this.ShowViewState();
         this.NavigationPreview.Invalidate();
+    }
+    private const string PreparingNotice="ゲームと同じ表示を準備しています…";
+    /// <summary>今の状態から、左上の知らせと、ゲームの絵を出すかどうかを決める。</summary>
+    private void ShowViewState(){
+        if(!OperatingSystem.IsWindows()){return;}
+        var Differs=this.ViewStale||this.IsReshaped;
+        if(Differs!=this.ViewDiffers){
+            (this.ViewDiffers,this.ViewLate)=(Differs,false);
+            if(Differs){this.HideLater(++this.DifferCount);}
+        }
+        // 物が足りない版には、ドラッグの値を渡せない。離した後も、合うまで軽い表示のままにする。
+        if(this.ViewStale&&this.DragValue!=null){this.ViewLate=true;}
+        // 作り直しも差し替えも終わったのに、まだ合わない。
+        var Settled=!this.Matching&&!this.ViewSwapping&&this.ViewportDocument?.Text==this.ViewBuiltFor;
+        var NoGame=Differs&&(this.ViewLate||this.BuildFailed||this.SwapFailure!=null||Settled);
+        var Hidden=this.ViewportDocument==null||this.DragInLight||NoGame;
+        if(Hidden!=this.ViewHidden){
+            this.ViewHidden=Hidden;
+            // 隠している間に届いた絵は捨てる。戻すときは、今の絵を描かせる。
+            if(Hidden){this.NavigationPreview.HidePicture();}
+            else{this.RunningView?.Redraw();}
+            this.NavigationPreview.Invalidate();
+        }
+        this.ShowViewNotice(this.ViewNotice(Differs,NoGame,Settled));
+    }
+    private string ViewNotice(bool Differs,bool Hidden,bool Settled){
+        if(this.LiveBuilding){return "素材か設定が変わったので、裏でビルドしています…";}
+        if(this.ViewFailure is { } Failure){return "ゲームと同じ表示にできないため、軽い表示にしています。"+Failure;}
+        if(this.ViewTarget==null||this.ViewportDocument==null){return "";}
+        if(this.RunningView is not { } View){return PreparingNotice;}
+        var Shown="前の版を表示しています。";
+        if(Hidden){Shown="軽い表示にしています。";}
+        if(this.MatchProblem is { } Reason){return "新しい版を作れないため、"+Shown+Reason;}
+        if(this.BuildFailed){return "ビルドに失敗したため、"+Shown+"理由はログにあります。";}
+        if(this.SwapFailure is { } Problem){return "新しい版を始められないため、"+Shown+Problem;}
+        if(Hidden&&Settled){return "作り直しても物の構成がゲームと合わないため、軽い表示にしています。";}
+        if(Differs){return "物の構成を合わせています…";}
+        if(this.ViewSwapping&&this.ViewSlow){return "新しい版を読み込んでいます…";}
+        if(View.Pictures==0){return PreparingNotice;}
+        return "";
+    }
+    /// <summary>ドラッグの間、絵が付いてくるかを見張る。</summary>
+    private async void WatchDrag(){
+        var (Seen,Since)=(this.NavigationPreview.ShownMoment,Stopwatch.GetTimestamp());
+        while(this.DragValue!=null&&!this.DragInLight){
+            if(!this.NavigationPreview.PictureLags||this.NavigationPreview.ShownMoment!=Seen){
+                (Seen,Since)=(this.NavigationPreview.ShownMoment,Stopwatch.GetTimestamp());
+            }else if(Stopwatch.GetElapsedTime(Since)>LateDrag){
+                this.DragInLight=true;
+                this.ShowViewState();
+            }
+            try{await Task.Delay(50,this.Lifetime.Token);}catch(OperationCanceledException){return;}
+        }
+    }
+    private async void HideLater(int Count){
+        try{await Task.Delay(OldPictureTime,this.Lifetime.Token);}catch(OperationCanceledException){return;}
+        if(!this.ViewDiffers||Count!=this.DifferCount){return;}
+        this.ViewLate=true;
+        this.ShowViewState();
+    }
+    /// <summary>描いている版と、今のシーンの構成が違うか。描画のプロセスは、外した部品に気づけないので、こちらでも比べる。</summary>
+    private bool IsReshaped=>this.RunningView?.Source.Shape is { } Old&&this.ViewportDocument is { } Now&&this.ShapeOf(Now.Text) is { } Shape&&Shape!=Old;
+    /// <summary>最後に版を作った後にシーンが変わり、描いている版では表せない。値だけの変更は、描いている版へそのまま渡せる。</summary>
+    private bool NeedsMatch()=>this.RunningView!=null&&this.ViewportDocument is { } Now
+        &&(this.MatchMissed||(this.ViewBuiltFor!=null&&Now.Text!=this.ViewBuiltFor&&(this.ViewStale||this.BuildFailed||this.SwapFailure!=null||this.IsReshaped)));
+    private string? ShapeOf(string Text){
+        if(this.LastShape.Text!=Text){this.LastShape=(Text,SceneShape.Of(this.ExpandScene(Text)));}
+        return this.LastShape.Shape;
     }
     private void StopGameView(){
         this.ViewStart?.Cancel();
         this.ViewStart?.Dispose();
         this.ViewStart=null;
+        (this.BuildFailed,this.MatchProblem)=(false,null);
         this.CloseView();
     }
     private void CloseView(){
         this.RunningView?.Dispose();
         this.RunningView=null;
         this.ViewSource=null;
-        (this.ViewStale,this.ViewHidden,this.ViewBroken,this.ViewSwapping)=(false,false,false,false);
+        (this.ViewStale,this.ViewSwapping,this.ViewSlow,this.SwapFailure)=(false,false,false,null);
         this.NavigationPreview.ConnectPicture(null,null);
+    }
+    /// <summary>ゲームのビルドか素材が変わった。3D 画面を合わせる。前に失敗して止まっていたら、最初から試す。</summary>
+    private void RefreshGameView(){
+        if(this.ViewTarget==null){return;}
+        if(this.ViewStart==null){this.RestartGameView();}
+        else{this.MatchVersion();}
     }
     /// <summary>描画のプロセスから作り直す。</summary>
     private void RestartGameView(){
         this.StopGameView();
-        (this.ViewBuiltFor,this.ViewBuildFailed)=(null,false);
-        if(this.ViewTarget==null){
-            this.ShowViewNotice("");
-            return;
+        (this.ViewBuiltFor,this.ViewFailed,this.ViewFailure)=(null,false,null);
+        if(this.ViewTarget!=null){
+            this.ViewStart=CancellationTokenSource.CreateLinkedTokenSource(this.Lifetime.Token);
+            this.MatchVersion();
         }
-        this.ViewStart=CancellationTokenSource.CreateLinkedTokenSource(this.Lifetime.Token);
-        this.ShowViewNotice("ゲームと同じ表示を準備しています…");
-        this.MatchVersion();
+        this.ShowViewState();
     }
 
     /// <summary>
@@ -141,133 +258,163 @@ public sealed partial class StudioPage {
                 var Token=Start.Token;
                 try{await this.MatchOnce(Token);}
                 catch(OperationCanceledException)when(Token.IsCancellationRequested){}
-                catch(GameBuildException Error){if(!Token.IsCancellationRequested){this.ExplainBuildError(Error);}}
-                catch(Exception Error)when(!this.Lifetime.IsCancellationRequested){if(!Token.IsCancellationRequested){this.FailGameView(Error.Message);}}
+                catch(GameBuildException Error){if(!Token.IsCancellationRequested&&!this.EditedWhileStarting()){this.ExplainBuildError(Error);}}
+                catch(Exception Error)when(!this.Lifetime.IsCancellationRequested){
+                    if(Token.IsCancellationRequested||this.EditedWhileStarting()){}
+                    // ほかの道具が書いている途中のファイルを読んだ、など。前の版を残し、次の変更でもう一度試す。
+                    else if(this.RunningView!=null){(this.BuildFailed,this.MatchProblem)=(true,Error.Message);}
+                    else{this.FailGameView(Error.Message);}
+                }
+                // 待つ間に、また構成が変わった。
+                this.MatchAgain|=this.NeedsMatch();
             }
-        }finally{this.Matching=false;}
+        }finally{
+            this.Matching=false;
+            this.ShowViewState();
+        }
+    }
+    /// <summary>まだ何も出ていない間に、待つ間の編集がある。失敗を確定せずに、その編集でもう一度試す。</summary>
+    private bool EditedWhileStarting(){
+        if(this.RunningView!=null){return false;}
+        if(this.ViewBuiltFor!=null&&this.ViewportDocument is { } Now&&Now.Text!=this.ViewBuiltFor){this.MatchAgain=true;}
+        return this.MatchAgain;
     }
     private async Task MatchOnce(CancellationToken Token){
+        this.MatchMissed=this.ViewportDocument==null;
         if(this.ViewTarget is not { } Target||this.ViewportDocument is not { } Scene){return;}
+        // 中に置いた場面は、外側の文が同じでも変わる。
+        (this.ExpandedScene,this.LastShape)=(default,default);
         var Live=this.LiveFor(Target.Game);
         // 少し古くても、前のビルドがあればすぐに出す。最新の版は、できてから替える。
         if(this.RunningView==null&&await Task.Run(Live.Shown,Token) is { } Shown){
             Token.ThrowIfCancellationRequested();
-            this.StartView(new(Shown,null),Scene);
+            // 前のビルドのときの構成は、分からない。
+            this.StartView(new(new(Shown,null),SceneName(Scene.Text)),Scene);
         }
         // 続けて起きる変更を 1 回にまとめる。
         await Task.Delay(120,Token);
         Scene=this.ViewportDocument??Scene;
         this.ViewBuiltFor=Scene.Text;
+        var Shape=this.ShapeOf(Scene.Text);
         var Version=await this.LatestVersion(Target.Game,new(){[Scene.Path]=Scene.Text},Token);
         Token.ThrowIfCancellationRequested();
         if(this.ViewStart?.Token!=Token){return;}
+        (this.BuildFailed,this.MatchProblem)=(false,null);
+        // 前の失敗で出した「最後に成功したときの値」の印を消す。
+        if(this.CatalogStale){this.RefreshTypes();}
         if(this.RunningView is not { } View||this.ViewSource is not { } Now||View.Unreleased>MostUnreleased
-            ||Now.Version.AssemblyPath!=Version.AssemblyPath||File.GetLastWriteTimeUtc(Version.AssemblyPath)!=this.ViewWritten){
-            // 普通のビルドをした後は、エンジンの dll も替わったかもしれないので、プロセスから作り直す。
-            this.StartView(Version,Scene);
+            ||Now.Version.AssemblyPath!=Version.AssemblyPath||Version.BuiltStamp()!=this.ViewStamp){
+            // 普通のビルドで、ゲームかエンジンの dll が替わった。プロセスから作り直す。
+            this.StartView(new(Version,SceneName(Scene.Text)){Shape=Shape},Scene);
         }else if(!SameCode(Now.Version.Code,Version.Code)){
-            this.ViewSource=new(Version,SceneName(Scene.Text));
+            this.ViewSource=new(Version,SceneName(Scene.Text)){Shape=Shape};
             this.ViewSwapping=true;
+            var Steps=View.Steps;
             View.Swap(this.ViewSource);
-        }else if(!this.ViewSwapping){
-            this.ViewBroken=false;
-            if(this.ViewStale){this.HideStaleView(NeverMatches);}
-            else if(View.Pictures>0){this.ShowViewNotice("");}
+            this.WatchSwap(View,Steps);
+        }else{
+            Now.Shape=Shape;
+            // 動いている版に戻った。
+            if(!this.ViewSwapping){this.SwapFailure=null;}
         }
         this.PrepareRun(Version);
+    }
+    /// <param name="Steps">頼んだときに、描画のプロセスがどこまで進んでいたか。</param>
+    private async void WatchSwap(GameView View,int Steps){
+        var Asked=this.ViewSource;
+        try{
+            await Task.Delay(SwapNoticeTime,this.Lifetime.Token);
+            if(this.RunningView==View&&this.ViewSwapping&&ReferenceEquals(this.ViewSource,Asked)){
+                this.ViewSlow=true;
+                this.ShowViewState();
+            }
+            await Task.Delay(ViewStuckTime-SwapNoticeTime,this.Lifetime.Token);
+        }catch(OperationCanceledException){return;}
+        // 前の版に終わらない処理がある。返事を待つ時間の上限まで待たずに、頼んだ版で始め直す。
+        if(this.RunningView==View&&this.ViewSwapping&&View.Steps==Steps){this.StartAsked();}
+    }
+    /// <summary>頼んだ版を、まだ試していないうちに、前の版が止まった。頼んだ版から始める。</summary>
+    private void StartAsked(){
+        if(this.ViewSource is { } Asked&&this.ViewportDocument is { } Scene){this.StartView(Asked,Scene);}
+        else{this.RestartGameView();}
+        this.ShowViewState();
     }
     private static bool SameCode(LiveAssembly? A,LiveAssembly? B)=>
         ReferenceEquals(A,B)||(A!=null&&B!=null&&A.Assembly.AsSpan().SequenceEqual(B.Assembly));
 
-    private void StartView(GameVersion Version,Document Scene){
+    private void StartView(GameViewSource Source,Document Scene){
         this.CloseView();
-        this.ViewSource=new(Version,SceneName(Scene.Text));
-        this.ViewWritten=File.GetLastWriteTimeUtc(Version.AssemblyPath);
+        this.ViewSource=Source;
+        this.ViewStamp=Source.Version.BuiltStamp();
         // 読み込んでいる間に編集した分も、最初から渡す。
         var Moment=new ViewportMoment(this.NavigationPreview.ViewPose.Position,0,0,null,null,null);
         GameView? Made=null;
-        Made=new GameView(ViewHost,this.ViewSource,this.WantView(Moment,this.ViewportDocument?.Text??Scene.Text,1280,720),
+        Made=new GameView(ViewHost,Source,this.WantView(Moment,this.ViewportDocument?.Text??Scene.Text,1280,720),
             Drawn:()=>this.OnView(Made,()=>{
-                if(!this.ViewStale&&!this.ViewBroken&&!this.LiveBuilding){this.ShowViewNotice("");}
+                if(this.ViewReason.Text.Length>0){this.ShowViewState();}
                 this.NavigationPreview.Invalidate();
             }),
-            StaleChanged:Stale=>this.OnView(Made,()=>this.ViewStaleChanged(Stale)),
-            Swapped:Problem=>this.OnView(Made,()=>{
-                (this.ViewBroken,this.ViewSwapping)=(Problem!=null,false);
-                if(Problem!=null){this.ShowViewNotice("新しい版を始められないため、前の版を表示しています。"+Problem.Message);}
-                else if(this.ViewStale&&!this.Matching&&this.ViewportDocument?.Text==this.ViewBuiltFor){this.HideStaleView(NeverMatches);}
-                this.NavigationPreview.Invalidate();
+            StaleChanged:Stale=>this.OnView(Made,()=>{
+                this.ViewStale=Stale;
+                this.MatchIfNeeded();
+            }),
+            Swapped:(Tried,Problem)=>this.OnView(Made,()=>{
+                // 次の版をもう頼んである。その結果を待つ。
+                if(!ReferenceEquals(this.ViewSource,Tried)){return;}
+                (this.ViewSwapping,this.ViewSlow,this.SwapFailure)=(false,false,Problem?.Message);
+                // 動いている版を覚え直す。同じ版をもう一度頼まれたら、もう一度試す。
+                if(Problem!=null){this.ViewSource=Made!.Source;}
+                // 替わる間に、構成を元に戻したかもしれない。
+                this.MatchIfNeeded();
             }),
             Failed:Error=>this.OnView(Made,()=>this.ExplainViewError(Error.Message)));
         this.RunningView=Made;
         this.NavigationPreview.ConnectPicture(
-            ()=>this.ViewHidden?null:Made.Take(),
+            ()=>{
+                var New=Made.Take();
+                return this.ViewHidden?null:New;
+            },
             (Now,Width,Height)=>{if(this.ViewportDocument is { } Shown){Made.Ask(this.WantView(Now,Shown.Text,Width,Height));}});
     }
     private static string ViewHost=>Path.Combine(AppContext.BaseDirectory,ViewFolder,"EditorPreview.Host.dll");
-    /// <summary>前の版を描き続けていて、その理由を出している。</summary>
-    private bool ViewBroken;
-
-    private void ViewStaleChanged(bool Stale){
-        this.ViewStale=Stale;
-        if(!Stale){
-            this.ViewHidden=false;
-            this.NavigationPreview.Invalidate();
-            return;
-        }
-        var Edited=this.ViewportDocument?.Text!=this.ViewBuiltFor;
-        // 版を作っているか替えている途中なら、その結果を待つ。
-        if(!Edited&&!this.Matching&&!this.ViewSwapping){
-            this.HideStaleView(NeverMatches);
-            return;
-        }
-        this.ShowViewNotice("物の構成を合わせています…");
-        this.HideLater(this.ViewSource);
-        if(Edited){this.MatchVersion();}
-    }
-    private const string NeverMatches="作り直しても物の構成がゲームと合わないため、軽い表示にしています。";
-    private async void HideLater(GameViewSource? Source){
-        try{await Task.Delay(OldPictureTime,this.Lifetime.Token);}catch(OperationCanceledException){return;}
-        if(this.ViewStale&&!this.ViewHidden&&this.ViewSource==Source){this.HideStaleView("物の構成を合わせています…");}
-    }
-    private void HideStaleView(string Reason){
-        this.ViewHidden=true;
-        this.NavigationPreview.HidePicture();
-        this.ShowViewNotice(Reason);
+    private void MatchIfNeeded(){
+        if(this.NeedsMatch()){this.MatchVersion();}
+        this.ShowViewState();
+        this.NavigationPreview.Invalidate();
     }
     /// <summary>C# かシーンに誤りがある。前の版があれば、それを描き続ける。</summary>
     private void ExplainBuildError(GameBuildException Error){
         this.Inspector.Text=WithErrorsFirst(Error.Output);
         this.CatalogStale=this.Catalog!=null;
-        if(this.RunningView==null){
-            this.FailGameView(Error.Message);
-            this.ViewBuildFailed=true;
-        }
-        else if(this.ViewStale){this.HideStaleView("ビルドに失敗したため、軽い表示にしています。理由はログにあります。");}
+        if(this.RunningView==null){this.FailGameView(Error.Message);}
         else{
-            this.ViewBroken=true;
-            this.ShowViewNotice("ビルドに失敗したため、前の版を表示しています。理由はログにあります。");
+            (this.BuildFailed,this.MatchProblem)=(true,null);
+            this.ShowViewState();
         }
     }
     private GameViewWant WantView(ViewportMoment Moment,string Scene,int Width,int Height)=>
-        new(Scene,Width,Height,this.ShownEffects,this.DragValue,Moment);
+        new(this.ExpandScene(Scene),Width,Height,this.ShownEffects,this.DragValue,Moment);
     /// <summary>止めた後に遅れて届いた知らせは捨てる。</summary>
     private void OnView(GameView? From,Action Then)=>this.DispatcherQueue.TryEnqueue(()=>{
         if(From!=null&&this.RunningView==From){Then();}
     });
     /// <summary>描画のプロセスが返した英語の理由のうち、直し方が決まっているもの。</summary>
     private void ExplainViewError(string Message){
-        if(this.Matching){
+        if(this.ViewSwapping&&!ReferenceEquals(this.RunningView?.Trying,this.ViewSource)){
+            this.StartAsked();
+        }else if(this.Matching){
             // 先に出した前の版が、今のシーンや Studio に合わなかった。最新の版ができたら始める。
             this.CloseView();
-            this.ShowViewNotice("ゲームと同じ表示を準備しています…");
+            this.ShowViewState();
         }else if(Message.Contains("build it with this engine version",StringComparison.Ordinal)){
-            this.FailGameView("ゲームの SDK が古いためです。左上のメニューの「SDK を更新」を選んでください。");
+            this.FailGameView("ゲームの SDK が古いためです。左上のメニューの「SDK を更新」を選んでください。",Again:false);
         }else{this.FailGameView(Message);}
     }
-    private void FailGameView(string Reason){
+    /// <param name="Again">シーンを直したら、もう一度試す。</param>
+    private void FailGameView(string Reason,bool Again=true){
         this.StopGameView();
-        this.ShowViewNotice("ゲームと同じ表示にできないため、軽い表示にしています。"+Reason);
+        (this.ViewFailed,this.ViewFailure)=(Again,Reason);
+        this.ShowViewState();
     }
 
     private static string SceneName(string Text){

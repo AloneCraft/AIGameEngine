@@ -60,6 +60,8 @@ internal sealed unsafe class StageAmbientOcclusion:IDisposable {
     internal ID3D12Resource*Result=>this.OcclusionA;
     /// <summary>画面サイズの半分（最低1ピクセル）。</summary>
     internal static (int Width,int Height) ResultSize(int ScreenWidth,int ScreenHeight)=>(Math.Max(ScreenWidth/2,1),Math.Max(ScreenHeight/2,1));
+    /// <summary>距離の画像を作り直した後に呼び出す。新しい画像が古いものと同じアドレスになることがあるので、次に使うときに必ずビューを書き直す。</summary>
+    internal void InvalidateSceneDescriptors()=>this.DescribedSceneDistance=null;
     /// <summary>描画先を作成またはリサイズする。古い描画先を GPU が使用していないことは呼び出し側が保証する。</summary>
     internal void EnsureSize(int ScreenWidth,int ScreenHeight,ID3D12Resource*SceneDistance){
         var (Width,Height)=ResultSize(ScreenWidth,ScreenHeight);

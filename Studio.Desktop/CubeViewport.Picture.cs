@@ -51,6 +51,11 @@ internal sealed unsafe partial class CubeViewport {
     /// <summary>届いた絵を下地にしている間は真。</summary>
     internal bool ShowsPicture=>this.PictureMoment!=null&&this.SceneVertices!=null;
 
+    /// <summary>いま下地にしている絵を頼んだ時点。軽い表示の間は null。</summary>
+    internal ViewportMoment? ShownMoment=>this.PictureMoment;
+    /// <summary>下地の絵の物か太陽が、いまのドラッグより前の位置にある。</summary>
+    internal bool PictureLags=>this.PictureMoment is { } Shown&&(Shown.Moved!=this.Moved||Shown.DraggedLight!=this.DraggedLight);
+
     internal void ConnectPicture(Func<ViewportPicture?>? Take,Action<ViewportMoment,int,int>? Drawing){
         (this.TakePicture,this.Drawing)=(Take,Drawing);
         this.HidePicture();

@@ -79,9 +79,16 @@ public sealed class CompilerCommandLine:IDisposable {
     /// <summary>ファイルを、コンパイラーと同じ読み方で読む。文字ではないファイルは空として渡す。</summary>
     public static SourceText ReadText(string Path){
         using var From=new FileStream(Path,FileMode.Open,FileAccess.Read,FileShare.ReadWrite|FileShare.Delete);
-        try{return SourceText.From(From,throwIfBinaryDetected:true);}
-        catch(InvalidDataException){return SourceText.From("",System.Text.Encoding.UTF8);}
+        try{
+            try{return SourceText.From(From,Strict,throwIfBinaryDetected:true);}
+            catch(System.Text.DecoderFallbackException){
+                // UTF-8 でなければ、OS の既定の文字コードで読む。日本語の Windows では Shift-JIS になる。
+                From.Position=0;
+                return SourceText.From(From,System.Text.CodePagesEncodingProvider.Instance.GetEncoding(0)??System.Text.Encoding.Latin1,throwIfBinaryDetected:true);
+            }
+        }catch(InvalidDataException){return SourceText.From("",System.Text.Encoding.UTF8);}
     }
+    private static readonly System.Text.UTF8Encoding Strict=new(encoderShouldEmitUTF8Identifier:false,throwOnInvalidBytes:true);
     /// <summary>ファイルの一覧だけが替わったとき、読み込んだ生成器を引き取る。</summary>
     internal void KeepAnalyzersOf(CompilerCommandLine Old)=>(this.Analyzers,Old.Analyzers)=(Old.Analyzers,null);
     public void Dispose()=>this.Analyzers?.Unload();

@@ -90,6 +90,8 @@ internal sealed unsafe class StageVirtualShadowRequests:IDisposable {
         this.Readback.MarkWritten(FrameIndex);
         this.LastFrameIndex=FrameIndex;
     }
+    /// <summary>距離の画像を作り直した後に呼び出す。新しい画像が古いものと同じアドレスになることがあるので、次に使うときに必ずビューを書き直す。</summary>
+    internal void InvalidateSceneDescriptors()=>this.DescribedSceneDistance=null;
     /// <summary>枠 <paramref name="FrameIndex"/> へ前に写した印を読む（その枠のフェンスが済んでいること）。まだ無ければ false。</summary>
     internal bool TryRead(uint FrameIndex,Span<uint>Destination)=>this.Readback is not null&&this.Readback.TryRead(FrameIndex,Destination);
     /// <summary>試験用: 最後に付けた印（読み戻しの輪の、そのフレームの枠から読む）。GPU が止まっていることは呼び出し側が保証する。</summary>

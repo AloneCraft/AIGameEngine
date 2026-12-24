@@ -134,10 +134,30 @@ public sealed partial class StudioPage {
 
     /// <summary>C# の型の一覧が変わったとき、入力した値を保ったまま欄を作り直す。</summary>
     private void RefreshDetail(){
-        if(this.ActiveNodeId is not { } Id){return;}
-        this.FlushInspector();
+        if(this.ActiveNodeId is not { } Id){
+            this.DetailWaiting=false;
+            return;
+        }
+        // 入力中の文字は、読めた分しか値に入っていない。作り直すと、残りが消える。
+        this.DetailWaiting=this.TypingDetail;
+        if(this.DetailWaiting){
+            this.RefreshDetailLater();
+            return;
+        }
+        try{
+            this.FlushInspector();
+            // コードの欄でシーンを書いている途中なら、読めるようになるまで待つ。
+            JsonDocument.Parse(this.Code.Text).Dispose();
+        }catch(Exception Error)when(Error is IOException or InvalidDataException or JsonException or InvalidOperationException or FormatException or ArgumentException){
+            // まだ値として読めない所がある。直してから作り直す。
+            this.DetailWaiting=true;
+            this.RefreshDetailLater();
+            return;
+        }
         this.ShowNode(Id);
     }
+    /// <summary>型の一覧は新しいが、入力の途中なので、欄をまだ作り直していない。</summary>
+    private bool DetailWaiting;
 
     private async void InspectorChanged(){
         this.ShowUnsaved();
@@ -156,6 +176,21 @@ public sealed partial class StudioPage {
             // 入力の途中か、コード側と食い違っている間は、前の表示を残す。
         }
     }
+    private bool RefreshingDetail;
+    /// <summary>入力かドラッグが終わるのを待って、欄を作り直す。</summary>
+    private async void RefreshDetailLater(){
+        if(this.RefreshingDetail){return;}
+        this.RefreshingDetail=true;
+        try{
+            while(this.DetailWaiting){
+                await Task.Delay(400,this.Lifetime.Token);
+                if(this.DetailWaiting&&!this.TypingDetail){this.RefreshDetailInPlace();}
+            }
+        }catch(OperationCanceledException)when(this.Lifetime.IsCancellationRequested){}
+        finally{this.RefreshingDetail=false;}
+    }
+    /// <summary>詳細の欄か名前に文字を入れているか、数値をドラッグしているか、色などを選ぶ小窓が開いている。</summary>
+    private bool TypingDetail=>NumberCell.AnyDragging||this.EndRename!=null||Microsoft.UI.Xaml.Media.VisualTreeHelper.GetOpenPopupsForXamlRoot(this.XamlRoot).Count>0||(this.FocusedElement() is TextBox{IsReadOnly:false} Box&&Contains(this.ComponentView,Box));
     private string InspectorText(Document Doc,string Id){
         var Edits=this.Fields.Select(Field=>Field.Edit()).OfType<SceneMemberEdit>().ToArray();
         return Edits.Length>0?SceneEditing.EditMembers(Doc with{Text=this.Code.Text},Id,Edits):this.Code.Text;
@@ -164,5 +199,7 @@ public sealed partial class StudioPage {
         if(!this.InspectorDirty||this.Current is not { } Doc||this.ActiveNodeId is not { } Id){return;}
         this.Code.Text=this.InspectorText(Doc,Id);
         foreach(var Field in this.Fields){Field.Accept();}
+        // 待っていた描き直しは、欄を作り直すと取り消される。書いた値を、ここで 3D 画面に出す。
+        if(this.ViewportDock.Visibility==Visibility.Visible){this.RefreshSceneViewport(Doc with{Text=this.Code.Text});}
     }
 }

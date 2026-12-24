@@ -31,7 +31,7 @@ public sealed partial class StudioPage {
         // ビルドで C# の型の一覧が新しくなるので、詳細の欄を合わせる。
         this.ReadCatalog();
         this.RefreshDetail();
-        if(Target=="Windows"){this.MatchVersion();}
+        if(Target=="Windows"){this.RefreshGameView();}
     }
     private void ShowBuildErrors(string Output){
         this.Inspector.Text=WithErrorsFirst(Output);
@@ -66,7 +66,10 @@ public sealed partial class StudioPage {
                 Ui.SetLabel(this.RunGameButton,StopLabel);
             }
             await Doing;
-        }catch(OperationCanceledException)when(Stop.IsCancellationRequested){this.Status.Text="中止しました";}
+        }catch(OperationCanceledException)when(Stop.IsCancellationRequested){
+            // ゲームを切り替えて止まったときは、次のゲームの名前を残す。
+            if(this.Game==Name){this.Status.Text="中止しました";}
+        }
         catch(Exception Error){this.ShowError(Error);}
         finally{
             this.RunStop=null;
@@ -90,8 +93,12 @@ public sealed partial class StudioPage {
     }
 
     private async Task<GameVersion> VersionToRun(LiveGame Live,CancellationToken Token){
-        try{return await this.LatestVersion(Live,[],Token);}
-        catch(GameBuildException Error){
+        try{
+            var Version=await this.LatestVersion(Live,[],Token,ToRun:true);
+            // 前の失敗で出した「最後に成功したときの値」の印を消す。
+            if(this.CatalogStale){this.RefreshTypes();}
+            return Version;
+        }catch(GameBuildException Error){
             this.ShowBuildErrors(Error.Output);
             throw new IOException("ビルドに失敗しました。下部のビルドログを確認してください。");
         }
@@ -100,8 +107,10 @@ public sealed partial class StudioPage {
         var (Target,Aot)=this.SelectedTarget;
         if(Target=="Windows"){
             this.Status.Text="ゲームを起動しています…";
-            this.StartGame(await this.VersionToRun(this.LiveFor(Name),Token));
+            await this.StartGame(Name,await this.VersionToRun(this.LiveFor(Name),Token),Token);
             this.Status.Text="Windows ゲームを起動しました";
+            // 普通のビルドをしたかもしれないので、3D 画面も同じ版にする。
+            this.RefreshGameView();
             this.Feedback("saved",this.StatusPanel);
             return;
         }

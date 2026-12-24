@@ -186,6 +186,8 @@ public sealed partial class StudioPage:Page{
         try{
             this.SavePending();
             var Info=this.Workspace.Inspect(Name);
+            // 前のゲームのビルドと「実行」を止める。次のゲームを待たせない。
+            this.RunStop?.Cancel();
             this.CloseLive();
             this.Game=Name;
             this.OpenScenePath=null;
@@ -206,6 +208,7 @@ public sealed partial class StudioPage:Page{
             this.ShowGameName();
             this.MarkOpenGame();
             this.Status.Text=Name+" · "+Info.Template;
+            this.TidyLater(this.Workspace,Name);
             return true;
         }catch(Exception Error){
             this.MarkOpenGame();
@@ -307,6 +310,7 @@ public sealed partial class StudioPage:Page{
             this.Options=Next;
             this.Workspace=NextWorkspace;
             if(this.ViewportDocument is { } Scene){this.RefreshSceneViewport(Scene,Reload:true);}
+            this.RefreshGameView();
             this.Status.Text="素材を接続しました";
             this.Feedback("saved",this.StatusPanel);
         }catch(Exception Error){this.ShowError(Error);}

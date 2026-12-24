@@ -101,7 +101,7 @@ internal static class SceneJsonRuntimeValues {
         if(Type.FullName=="CSharpGameEngine.Numerics.LogicalScalar"){
             if(Reading.ParseLogicalScalar is null){ throw Mismatch(Where,Type,"the game's generated numeric reader is required; rebuild the game"); }
             try {
-                var Parsed=Reading.ParseLogicalScalar(Text);
+                var Parsed=Reading.ParseLogicalScalar(WithoutExponent(Text));
                 if(Parsed.GetType()!=Type){ throw Mismatch(Where,Type,"the generated numeric reader does not match this game's profile"); }
                 return Parsed;
             }catch(Exception Error)when(Error is FormatException or OverflowException or ArgumentException){ throw Mismatch(Where,Type,Error.Message); }
@@ -139,6 +139,26 @@ internal static class SceneJsonRuntimeValues {
             }
         }
         throw Mismatch(Where,Type,"a number needs a numeric member or a type convertible from float");
+    }
+
+    /// <summary>
+    /// 指数表記を、同じ値の小数に直す。固定小数点の読み手は指数を受け付けないので、生成器も同じように直してから渡す。
+    /// 180° 回した物の向きのように、0 に近い float は "-4.371139E-08" と書かれる。
+    /// </summary>
+    private static string WithoutExponent(string Text){
+        var At=Text.IndexOfAny(['e','E']);
+        if(At<0){ return Text; }
+        if(!int.TryParse(Text.AsSpan(At+1),NumberStyles.AllowLeadingSign,CultureInfo.InvariantCulture,out var Exponent)||Exponent is < -4096 or > 4096){
+            throw new FormatException("the number has an unsupported exponent");
+        }
+        var Sign=Text[0]=='-'?"-":"";
+        var Magnitude=Text[Sign.Length..At];
+        var Point=Magnitude.IndexOf('.');
+        var Digits=Point<0?Magnitude:Magnitude.Remove(Point,1);
+        Point=(Point<0?Magnitude.Length:Point)+Exponent;
+        if(Point<=0){ return Sign+"0."+new string('0',-Point)+Digits; }
+        if(Point>=Digits.Length){ return Sign+Digits+new string('0',Point-Digits.Length); }
+        return Sign+Digits.Insert(Point,".");
     }
 
     /// <summary>コンパイラーがジェネレーターの実数リテラルを読み取る際の JSON 数値の形式（マイナス記号は別トークン）。</summary>

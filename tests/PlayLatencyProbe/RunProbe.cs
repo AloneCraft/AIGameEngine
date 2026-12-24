@@ -32,7 +32,7 @@ internal static class RunProbe {
             var Edited=await Live.Latest(new Dictionary<string,string>{[Code]=Text+$"\ninternal static class RunProbe{Index}{{}}\n"},default);
             var Compiled=Clock.Elapsed.TotalMilliseconds;
             File.Delete(Report+".json");
-            using var Child=Prepared.Run(Edited);
+            using var Child=await Prepared.Run(Edited);
             await Child.WaitForExitAsync();
             Console.WriteLine($"{Index} 回目 変更なしの確認 {Same,4:0} ms、ふつうの起動 {Cold,5:0} ms、C# 1 行のコンパイル {Compiled,5:0} ms、用意した起動 {Clock.Elapsed.TotalMilliseconds-Compiled,5:0} ms（終了 {Child.ExitCode}、報告 {File.Exists(Report+".json")}）");
         }
