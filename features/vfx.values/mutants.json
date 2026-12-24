@@ -34,7 +34,7 @@
     "breaks": "UE の 3 次の曲線を、直線で読む",
     "file": "tools/UnrealImport/NiagaraReader.cs",
     "find": "if(Before.Mode!=\"RCIM_Cubic\")",
-    "replace": "if(true)",
+    "replace": "if(Before.Mode!=\"なし\")",
     "caughtBy": [
       "import"
     ]

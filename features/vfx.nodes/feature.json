@@ -95,9 +95,17 @@
       "run": [
         "dotnet",
         "tests/StudioDesktopProbe/bin/Debug/net10.0-desktop/StudioDesktopProbe.dll",
-        "--effect-blocks"
+        "--effect-blocks",
+        "--measure={measure}"
       ],
-      "timeoutSeconds": 300
+      "timeoutSeconds": 300,
+      "expect": [
+        {
+          "measure": "checks",
+          "op": "eq",
+          "value": 13
+        }
+      ]
     }
   ]
 }

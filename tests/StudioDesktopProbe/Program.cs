@@ -102,7 +102,9 @@ internal static class Program{
         }
         if(Args.Contains("--effect-blocks")){
             EffectBlocksProbe.Prepare(Options.Open());
-            UnoPlatformHostBuilder.Create().App(()=>new EffectBlocksProbe(Options,Output))
+            const string MeasureOption="--measure=";
+            var Measure=Args.FirstOrDefault(static Arg=>Arg.StartsWith(MeasureOption,StringComparison.Ordinal))?[MeasureOption.Length..];
+            UnoPlatformHostBuilder.Create().App(()=>new EffectBlocksProbe(Options,Output,Measure))
                 .UseHeadless(Host=>Host.WithSize(1600,900)).Build().Run();
             return Environment.ExitCode;
         }

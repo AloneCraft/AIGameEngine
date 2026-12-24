@@ -10,7 +10,8 @@ using SkiaSharp;
 /// <summary>
 /// 効果をブロックとノードの画面で直し、保存した C# の変わった行だけが変わることと、開き直した図が同じことを確かめる。
 /// </summary>
-internal sealed class EffectBlocksProbe(WorkspaceOptions Options,string Output):Application {
+/// <param name="Measure">確かめた項目の数を書く JSON。書かないなら null。</param>
+internal sealed class EffectBlocksProbe(WorkspaceOptions Options,string Output,string?Measure):Application {
     internal const string GameName="Effect Blocks Probe";
     private const string EffectPath="Glow.cs";
     // 字下げ、空白、説明、改行の書き方が違う行を、わざと混ぜる。
@@ -37,6 +38,7 @@ internal sealed class EffectBlocksProbe(WorkspaceOptions Options,string Output):
         }
 
         """;
+    private static int Checked;
     private Window? Window;
 
     internal static void Prepare(GameWorkspace Workspace){
@@ -49,6 +51,7 @@ internal sealed class EffectBlocksProbe(WorkspaceOptions Options,string Output):
     }
     private static void Check(bool Right,string Text){
         if(!Right){ throw new InvalidDataException(Text); }
+        Checked++;
         Console.WriteLine("合格: "+Text);
     }
 
@@ -152,6 +155,7 @@ internal sealed class EffectBlocksProbe(WorkspaceOptions Options,string Output):
                 await Save();
                 Check(Saved().Split('\n').Contains("        Motion.Drag(ref Dot.Velocity,Vector3.Zero,1f,Frame.Step);\r"),"足した文が、同じ字下げと改行で入る");
                 await Picture("effect-blocks.png");
+                if(Measure is not null){ File.WriteAllText(Measure,$"{{\"checks\":{Checked}}}"); }
                 Console.WriteLine("効果のブロックとノードの画面: 合格");
             }catch(Exception Error){
                 Console.Error.WriteLine(Error);
