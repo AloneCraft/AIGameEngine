@@ -1036,10 +1036,14 @@ public sealed partial class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld {
     /// 接触点を返す。安定 ID、続いて形状要素で順序付ける。法線は問い合わせ形状からボディへ向ける。トリガーは対象外。
     /// </summary>
     public PhysicsQueryResult CollectContacts(in Collider Shape,in Logical.Vector3 Position,in LogicalQuaternion Rotation,PhysicsLayerMask Layers,List<PhysicsShapeContact> Results)=>
-        this.CollectContacts(Shape,Position,Rotation,Layers,Results,null);
+        this.CollectContacts(Shape,Position,Rotation,Layers,Results,null,Logical.Vector3.Zero);
 
+    /// <remarks>
+    /// 箱の辺や角では、触れている面が 2 つか 3 つあるが、接触点は 1 つしか返さない。<paramref name="Up"/> を渡すと、そのうちいちばん <paramref name="Up"/> を向いた面を
+    /// <see cref="PhysicsShapeContact.SurfaceNormal"/> に入れる。ゼロなら接触の向きのままにする。
+    /// </remarks>
     internal PhysicsQueryResult CollectContacts(in Collider Shape,in Logical.Vector3 Position,in LogicalQuaternion Rotation,PhysicsLayerMask Layers,
-        List<PhysicsShapeContact> Results,LogicalScalar? WalkableCos){
+        List<PhysicsShapeContact> Results,LogicalScalar? WalkableCos,Logical.Vector3 Up){
         ArgumentNullException.ThrowIfNull(Results);
         if(Shape.Shape is not (ColliderShape.Sphere or ColliderShape.Capsule)||Shape.Radius<=LogicalScalar.Zero||Shape.HalfHeight<LogicalScalar.Zero){
             return new PhysicsQueryResult(PhysicsQueryStatus.InvalidInput,0);
@@ -1062,7 +1066,8 @@ public sealed partial class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld {
                     }
                 }
                 else if(this.NarrowPhase.TryCreateContact(Query,Target,out PhysicsContactCandidate Contact)){
-                    Results.Add(new PhysicsShapeContact(Body.Entity,StableId,Contact.Position,Contact.Normal,Contact.Penetration,-Contact.Normal));
+                    Results.Add(new PhysicsShapeContact(Body.Entity,StableId,Contact.Position,Contact.Normal,Contact.Penetration,
+                        PhysicsNarrowPhase.UpwardFace(Target,-Contact.Normal,Up)));
                 }
             }
             return new PhysicsQueryResult(PhysicsQueryStatus.Success,Results.Count-Start);

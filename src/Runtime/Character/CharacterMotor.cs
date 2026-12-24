@@ -26,6 +26,7 @@ public sealed class CharacterMotor {
     private Logical.Vector3 LastContactPosition;
     private bool HasContactResult;
     private bool LastContactSupportOnly;
+    private bool LastContactForFloor;
     private CharacterMotion Settings;
     private Collider Capsule;
     private LogicalScalar WalkableCos;
@@ -214,7 +215,7 @@ public sealed class CharacterMotor {
             this.MoveSubStep(ref Position,ref State,SubDisplacement);
         }
         if(State.Mode==CharacterMotionMode.Walking){
-            if(this.TryFindFloor(Position,this.Settings.StepHeight+FloorProbeDistance,out var FloorHeight,out _)){
+            if(this.TryFindFloor(Position,State.Velocity,this.Settings.StepHeight+FloorProbeDistance,out var FloorHeight,out _)){
                 Position=new Logical.Vector3(Position.R,FloorHeight,Position.F);
             }
             else {
@@ -259,7 +260,7 @@ public sealed class CharacterMotor {
             return;
         }
         var Feet=Start.U-this.Settings.CapsuleHalfHeight;
-        if(!this.TryFindFloor(Stepped,this.Settings.StepHeight+FloorProbeDistance,out var FloorHeight,out var FloorPoint)
+        if(!this.TryFindFloor(Stepped,Displacement,this.Settings.StepHeight+FloorProbeDistance,out var FloorHeight,out var FloorPoint)
             ||FloorPoint-Feet>this.Settings.StepHeight+Skin
             ||!this.IsFarther(Stepped,Position,Start)){
             return;
@@ -317,14 +318,14 @@ public sealed class CharacterMotor {
     /// <summary>
     /// <paramref name="Position"/>より<paramref name="Distance"/>以内の下方にある、最も高い歩行可能な床面でカプセル中心が静止する高さ。
     /// Unrealの下向き床スイープと同様に、床を支える接触が見つかるまでカプセルを半径の半分ずつ下降させ、その後、最初に接触する高さを二分探索する。
-    /// 壁は無視するため、段差の端も上から検出できる（端に立つ）。カプセルが既に床へめり込んでいる場合は、真上へ持ち上げて抜け出す。
+    /// 壁は無視するため、段差の端も上から検出できる（端に立つ）。<paramref name="Heading"/> の向きに段があるときは、間を飛ばした端も探す。カプセルが既に床へめり込んでいる場合は、真上へ持ち上げて抜け出す。
     /// </summary>
-    private bool TryFindFloor(Logical.Vector3 Position,LogicalScalar Distance,out LogicalScalar Height,out LogicalScalar FloorPoint){
+    private bool TryFindFloor(Logical.Vector3 Position,Logical.Vector3 Heading,LogicalScalar Distance,out LogicalScalar Height,out LogicalScalar FloorPoint){
 #if ANDROID
         var FloorStarted=Android.AndroidFrameReport.StartPhysicsDetail();
         try {
 #endif
-        return this.FindFloor(Position,Distance,out Height,out FloorPoint);
+        return this.FindFloor(Position,Heading,Distance,out Height,out FloorPoint);
 #if ANDROID
         }
         finally {
@@ -333,13 +334,13 @@ public sealed class CharacterMotor {
 #endif
     }
 
-    private bool FindFloor(Logical.Vector3 Position,LogicalScalar Distance,out LogicalScalar Height,out LogicalScalar FloorPoint){
+    private bool FindFloor(Logical.Vector3 Position,Logical.Vector3 Heading,LogicalScalar Distance,out LogicalScalar Height,out LogicalScalar FloorPoint){
         Height=Position.U;
         FloorPoint=Position.U;
         if(this.HasSupport(Position,out FloorPoint)){
             var Lifted=Position;
             for(var Iteration=0;Iteration<ResolveIterations+2;Iteration++){
-                this.Collect(Lifted);
+                this.CollectFloor(Lifted);
                 var Rise=LogicalScalar.Zero;
                 foreach(var Contact in this.Contacts){
                     if(this.Supports(Contact)){
@@ -364,7 +365,12 @@ public sealed class CharacterMotor {
         var Hit=false;
         while(Free>Bottom){
             var Sample=Max(Free-StepSize,Bottom);
-            if(this.HasSupport(new Logical.Vector3(Position.R,Sample,Position.F),out var SamplePoint)){
+            var Supported=this.HasSupport(new Logical.Vector3(Position.R,Sample,Position.F),out var SamplePoint);
+            if(this.IsBeside(Heading)&&this.TryFindEdge(Position,Free,Sample,out Height,out var EdgePoint)){
+                FloorPoint=EdgePoint;
+                return true;
+            }
+            if(Supported){
                 FloorPoint=SamplePoint;
                 Touching=Sample;
                 Hit=true;
@@ -399,6 +405,29 @@ public sealed class CharacterMotor {
 #endif
         Height=Free;
         return true;
+    }
+
+    /// <summary>直前に調べた高さで、<paramref name="Heading"/> の向きにある壁か段の横腹に触れているか。段の端が、調べた高さの間にあるかもしれない。</summary>
+    private bool IsBeside(Logical.Vector3 Heading){
+        if(this.Contacts.Count==0||Heading.R.IsZero&&Heading.F.IsZero){return false;}
+        foreach(var Contact in this.Contacts){
+            if(Contact.Normal.U<=SpeedEpsilon&&Contact.Normal.U>=-SpeedEpsilon&&Contact.Normal.R*Heading.R+Contact.Normal.F*Heading.F>LogicalScalar.Zero){return true;}
+        }
+        return false;
+    }
+
+    /// <summary>
+    /// <paramref name="Free"/> から <paramref name="Beside"/> まで下ろすとき、最初に触れる所が歩ける面の端なら、その直前の高さを返す。
+    /// 段へ少ししか踏み込んでいないと、端がカプセルを支える高さの幅は狭く、半径の半分ずつの探索では飛び越える。
+    /// </summary>
+    private bool TryFindEdge(Logical.Vector3 Position,LogicalScalar Free,LogicalScalar Beside,out LogicalScalar Height,out LogicalScalar FloorPoint){
+        for(var Iteration=0;Iteration<FloorBisections;Iteration++){
+            var Middle=Midpoint(Free,Beside);
+            if(this.CollectFloor(Position with { U=Middle })>0){Beside=Middle;}
+            else{Free=Middle;}
+        }
+        Height=Free;
+        return this.HasSupport(Position with { U=Beside },out FloorPoint);
     }
 
     private bool TryFindHorizontalFloor(Logical.Vector3 Position,LogicalScalar Free,LogicalScalar Touching,LogicalScalar Floor,
@@ -447,11 +476,7 @@ public sealed class CharacterMotor {
     }
     /// <summary>支持接触がある場合true。<paramref name="PointHeight"/>は最も高い支持接触点の高さ。</summary>
     private bool HasSupport(Logical.Vector3 Position,out LogicalScalar PointHeight){
-#if CGE_NUMERIC_FLOAT || CGE_NUMERIC_DOUBLE
-        this.Collect(Position);
-#else
-        this.Collect(Position,SupportOnly:true);
-#endif
+        this.CollectFloor(Position);
         var Found=false;
         PointHeight=LogicalScalar.Zero;
         foreach(var Contact in this.Contacts){
@@ -462,8 +487,19 @@ public sealed class CharacterMotor {
         }
         return Found;
     }
-    private int Collect(Logical.Vector3 Position,bool SupportOnly=false){
-        if(this.HasContactResult&&Position==this.LastContactPosition&&(SupportOnly||!this.LastContactSupportOnly)){
+    /// <summary>
+    /// 歩いて立つ床を探すための接触。箱の角は、触れているうちいちばん上を向いた面とみなすので、三角形で作った段と同じ高さまで登れる。
+    /// 空中では使わない。角をかすめただけで着地して、跳び乗れる高さが伸びる。
+    /// </summary>
+    private int CollectFloor(Logical.Vector3 Position){
+#if CGE_NUMERIC_FLOAT || CGE_NUMERIC_DOUBLE
+        return this.Collect(Position,ForFloor:true);
+#else
+        return this.Collect(Position,SupportOnly:true,ForFloor:true);
+#endif
+    }
+    private int Collect(Logical.Vector3 Position,bool SupportOnly=false,bool ForFloor=false){
+        if(this.HasContactResult&&Position==this.LastContactPosition&&(SupportOnly||!this.LastContactSupportOnly)&&(ForFloor==this.LastContactForFloor||this.Contacts.Count==0)){
             return this.Contacts.Count;
         }
         this.Contacts.Clear();
@@ -472,8 +508,10 @@ public sealed class CharacterMotor {
         try {
 #endif
             // 登れない面を先に除く処理は、ワールドの+Uと面の角度を見るので、傾いているときは使わない。
+            var Up=Logical.Vector3.Zero;
+            if(ForFloor){Up=this.ToWorld(Logical.Vector3.UnitU);}
             this.World.CollectContacts(this.Capsule,this.Origin+this.ToWorld(Position),this.Rotation,this.Settings.CollidesWith,this.Contacts,
-                SupportOnly&&this.Upright?this.WalkableCos:null);
+                SupportOnly&&this.Upright?this.WalkableCos:null,Up);
             if(!this.Upright){
                 foreach(ref var Contact in CollectionsMarshal.AsSpan(this.Contacts)){
                     Contact=Contact with { Point=this.ToLocal(Contact.Point-this.Origin),Normal=this.ToLocal(Contact.Normal),SurfaceNormal=this.ToLocal(Contact.SurfaceNormal) };
@@ -486,6 +524,7 @@ public sealed class CharacterMotor {
         }
 #endif
         this.LastContactSupportOnly=SupportOnly;
+        this.LastContactForFloor=ForFloor;
         this.LastContactPosition=Position;
         this.HasContactResult=true;
         return this.Contacts.Count;

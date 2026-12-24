@@ -2116,6 +2116,30 @@ internal sealed class PhysicsNarrowPhase {
         }
     }
 
+    /// <summary>回した箱の軸と接触の向きの内積が、これより小さければ、回すときの端数とみなす。</summary>
+    private static readonly LogicalScalar TouchedFaceEpsilon=LogicalScalar.FromRatio(1,1_000_000);
+
+    /// <summary>
+    /// 箱に外から触れているとき、触れている面のうち、いちばん <paramref name="Up"/> を向いた面の外向きの法線。<paramref name="Outward"/> は箱から外への接触の向きで、触れている面の法線の間にある。
+    /// どの面よりも <paramref name="Outward"/> が <paramref name="Up"/> を向いているとき、箱ではないとき、横か下から触れているときは <paramref name="Outward"/> を返す。
+    /// </summary>
+    internal static Logical.Vector3 UpwardFace(in PhysicsCollisionShape Box,Logical.Vector3 Outward,Logical.Vector3 Up){
+        var Highest=Logical.Vector3.Dot(Outward,Up);
+        if(Highest<=LogicalScalar.Zero||Outward==Up||Box.Collider.Shape!=ColliderShape.Box){ return Outward; }
+        Span<Logical.Vector3>Axes=stackalloc Logical.Vector3[3];
+        if(!TryAxes(Box.Rotation,Axes)){ return Outward; }
+        var Result=Outward;
+        foreach(var Axis in Axes){
+            var Side=Logical.Vector3.Dot(Axis,Outward);
+            if(Abs(Side)<=TouchedFaceEpsilon){ continue; }
+            var Face=Axis;
+            if(Side<LogicalScalar.Zero){ Face=-Axis; }
+            var Height=Logical.Vector3.Dot(Face,Up);
+            if(Height>Highest){ Highest=Height;Result=Face; }
+        }
+        return Result;
+    }
+
     private static LogicalScalar PartOf(Logical.Vector3 Value,int Axis)=>Axis switch { 0=>Value.R,1=>Value.U,_=>Value.F };
     private static Logical.Vector3 UnitOf(int Axis)=>Axis switch { 0=>Logical.Vector3.UnitR,1=>Logical.Vector3.UnitU,_=>Logical.Vector3.UnitF };
 
