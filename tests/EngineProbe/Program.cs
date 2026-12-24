@@ -21,7 +21,8 @@ internal static class Program{
         ["sample.side-scroller-web"]=SideScrollerProbe.Web,
         ["physics.free-fall"]=PhysicsProbe.FreeFall,
         ["physics.worker-count"]=PhysicsProbe.WorkerCount,
-        ["studio.cli"]=StudioCliProbe.Run
+        ["studio.cli"]=StudioCliProbe.Run,
+        ["studio.cli-unsaved"]=StudioUnsavedMapProbe.Run
     };
 
     private static int Main(string[] Args){

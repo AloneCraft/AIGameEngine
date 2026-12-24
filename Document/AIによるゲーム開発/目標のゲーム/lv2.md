@@ -107,7 +107,7 @@ dotnet run --project Games/横スクロール見本/横スクロール見本.csp
 
 Visual Studio と VS Code では「森の手紙配達 (Windows)」を選んで F5 で起動します。Web 版は `dotnet publish Games/横スクロール見本/横スクロール見本.csproj -p:Platform=Browser -o 出力先` で書き出し、出力先の `wwwroot` を Web サーバーで開きます。`Games` の下で git の対象にするのは、この見本だけです。
 
-手紙の数などの画面の文字は、今は Windows だけに出ます。Web と Android では出ません。Android 版は APK まで作れますが、画面をさわる操作がなく、端末での動作は確かめていません。
+手紙の数などの画面の文字は、今は Windows だけに出ます。Web と Android では出ません。Android 版の APK は Linux で作れます。Windows では、フォルダーと素材の日本語の名前を Android の道具が扱えず、ビルドが止まります。Android 版には画面をさわる操作がなく、端末での動作は確かめていません。
 
 ## 合格の判定（案）
 
