@@ -82,6 +82,36 @@ public sealed class SceneInstantiateEmitterSpec {
         Assert.Equal((Nodes-1)*2,(int)Run.Invoke(null,null)!);
     }
 
+    /// <summary>
+    /// 部品、構成、物が増えても、生成したメソッドのローカル変数と World の大きさが増え続けないか。
+    /// どちらかが増え続けると、AOT のスタックが大きくなり、ゲームが育った所でビルドが止まる。
+    /// </summary>
+    [Fact,Trait("Category","Unit")]
+    public void LocalsDoNotGrow(){
+        var (SmallLocals,SmallFields)=Measure(12);
+        var (LargeLocals,LargeFields)=Measure(60);
+        Assert.InRange(LargeLocals.Count,1,SmallLocals.Count);
+        Assert.InRange(LargeFields,1,SmallFields);
+
+        static ((string Method,int Count) Locals,int Fields) Measure(int Parts){
+            var Code="using CSharpGameEngine.Entities;\nnamespace Sample;\n"+string.Concat(Enumerable.Range(0,Parts).Select(static Index=>string.Create(CultureInfo.InvariantCulture,$"public struct P{Index} {{ public int Value; }}\n")));
+            // 部品が 3 つの構成を部品の数だけ作り、それぞれを 6 個ずつ置く。
+            var Children=string.Join(",",Enumerable.Range(0,Parts*6).Select(Index=>string.Create(CultureInfo.InvariantCulture,$$$"""
+                {"id":"00000000-0000-0000-0001-{{{Index:D12}}}","name":"N{{{Index}}}","components":[
+                {"type":"Sample.P{{{Index%Parts}}}","members":{"Value":{{{Index}}}}},{"type":"Sample.P{{{(Index+1)%Parts}}}","members":{"Value":{{{Index}}}}}],"children":[]}
+                """)));
+            var Built=CompileWith(Code,$$$"""
+                {"schemaVersion":3,"namespace":"Sample.Scenes","className":"Level",
+                "root":{"id":"00000000-0000-0000-0000-000000000001","name":"Level","components":[{"type":"CSharpGameEngine.Entities.Transform","members":{} }],"children":[{{{Children}}}]}}
+                """,0);
+            const BindingFlags Declared=BindingFlags.Instance|BindingFlags.Static|BindingFlags.Public|BindingFlags.NonPublic|BindingFlags.DeclaredOnly;
+            var World=Built.GetType("CSharpGameEngine.Entities.World",throwOnError:true)!;
+            MethodBase[]Methods=[..World.GetMethods(Declared),..World.GetConstructors(Declared),..Built.GetType("Sample.Scenes.Level",throwOnError:true)!.GetMethods(Declared)];
+            return (Methods.Select(static Method=>(Method.Name,Method.GetMethodBody()?.LocalVariables.Count??0)).MaxBy(static Item=>Item.Item2),
+                World.GetFields(Declared).Count(static Field=>!Field.IsStatic));
+        }
+    }
+
     /// <summary>番号 i の物の親が (i-1)/3 の、入れ子の場面。</summary>
     private static string NestedScene(int Nodes){
         string Node(int Index)=>string.Create(CultureInfo.InvariantCulture,$$$"""

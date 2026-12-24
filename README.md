@@ -130,7 +130,7 @@ Windows の Studio で「実行」を押すと、編集中の内容を保存し�
 
 ビルド対象で「Android · AOT」または「ブラウザー · WebGPU AOT」を選ぶと、ビルドと実行に Release AOT を使います。従来のビルドは各対象の「通常」から選べます。ブラウザーの AOT 発行には `wasm-tools` ワークロードが必要です。
 
-Android のビルドでは、プロジェクト名から生成する既定のアセンブリ名の空白や非 ASCII 文字をアンダースコアに置き換えます。プロジェクト名には空白や日本語を使えます。
+Android のビルドでは、プロジェクト名から生成する既定のアセンブリ名の空白や非 ASCII 文字をアンダースコアに置き換えます。Windows で Android 版をビルドするときは、ゲームのフォルダーとプロジェクトの名前、`Assets` のファイル名を英数字にします。日本語の名前があると、`APT2265` か `APT2098` のエラーで止まります。
 
 生成したゲームのディレクトリで次を実行できます。
 
@@ -138,6 +138,8 @@ Android のビルドでは、プロジェクト名から生成する既定のア
 dotnet build -c Debug -p:Platform=Android
 dotnet publish -c Debug -p:Platform=Browser
 ```
+
+ブラウザー版と Android 版は Linux でもビルドできます。Windows 版のゲームのビルドには Windows が必要です。Linux で日本語の名前のゲームを Android 向けにビルドするときは、文字の設定を UTF-8 にします（例: `LC_ALL=C.UTF-8`）。UTF-8 でないと、`ManifestMerger` のエラーで止まります。
 
 AOT でビルドする場合は次を実行します。ブラウザー版には .NET SDK の `wasm-tools` ワークロードが必要です。
 

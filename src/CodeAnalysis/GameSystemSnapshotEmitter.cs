@@ -6,6 +6,8 @@ namespace CSharpGameEngine.CodeAnalysis;
 
 internal static class GameSystemSnapshotEmitter {
     private const string HintName="GameSystem.Snapshot.g.cs";
+    /// <summary>保存する形の説明を、1 つの型と 1 つのメソッドに並べる数。</summary>
+    private const int DescriptorsPerType=64;
     internal static void Emit(SourceProductionContext Context,GameSystemRegistry Registry,SnapshotSchemaMap Schemas){
         var Invalid=false;
         foreach(var Component in Registry.ComponentsByIndex){
@@ -22,7 +24,8 @@ internal static class GameSystemSnapshotEmitter {
             "public partial struct World {",
         ];
         foreach(var Component in Registry.ComponentsByIndex){
-            Lines.Add($"    private static readonly global::CSharpGameEngine.Entities.EcsSnapshotComponentDescriptor SnapshotComponent{Component.Index} = {Schemas.Get(Component.TypeFullyQualifiedName)};");
+            Lines.Add($"    private static global::CSharpGameEngine.Entities.EcsSnapshotComponentDescriptor SnapshotComponent{Component.Index} => SnapshotComponents{Component.Index/DescriptorsPerType}.Component{Component.Index};");
+            Lines.Add($"    private static global::CSharpGameEngine.Entities.EcsSnapshotComponentDescriptor CreateSnapshotComponent{Component.Index}() => {Schemas.Get(Component.TypeFullyQualifiedName)};");
             if(Schemas.Issue(Component.TypeFullyQualifiedName) is not null){
                 var Message=Microsoft.CodeAnalysis.CSharp.SymbolDisplay.FormatLiteral($"Snapshot component {Component.TypeFullyQualifiedName} requires a static value codec.",true);
                 Lines.Add($"    private static byte[] SerializeSnapshotComponent{Component.Index}(in {Component.TypeFullyQualifiedName} Value, EcsSnapshotReferences? References = null) => throw new global::System.NotSupportedException({Message});");
@@ -40,23 +43,50 @@ internal static class GameSystemSnapshotEmitter {
                 Lines.Add("    }");
             }
         }
+        // 初めの値を作る処理も 1 つの型に並べず、決まった数ずつの型に分ける。
+        for(var Start=0;Start<Registry.ComponentsByIndex.Length;Start+=DescriptorsPerType){
+            Lines.Add($"    private static class SnapshotComponents{Start/DescriptorsPerType} {{");
+            foreach(var Component in Registry.ComponentsByIndex.Skip(Start).Take(DescriptorsPerType)){ Lines.Add($"        internal static readonly global::CSharpGameEngine.Entities.EcsSnapshotComponentDescriptor Component{Component.Index} = CreateSnapshotComponent{Component.Index}();"); }
+            Lines.Add("    }");
+        }
+        for(var Start=0;Start<Registry.Archetypes.Length;Start+=DescriptorsPerType){
+            Lines.Add($"    private static class SnapshotArchetypes{Start/DescriptorsPerType} {{");
+            foreach(var Archetype in Registry.Archetypes.Skip(Start).Take(DescriptorsPerType)){ Lines.Add($"        internal static readonly global::CSharpGameEngine.Entities.EcsSnapshotArchetypeDescriptor {Archetype.Name} = CreateSnapshot{Archetype.Name}();"); }
+            GameSystemArchetypeInfo[]Block=[.. Registry.Archetypes.Skip(Start).Take(DescriptorsPerType)];
+            Lines.Add($"        internal static readonly global::CSharpGameEngine.Entities.EcsSnapshotArchetypeDescriptor[] All = [{string.Join(", ",Block.Where(static Archetype=>!Archetype.IsFromGraph).Select(static Archetype=>Archetype.Name))}];");
+            if(Block.Any(static Archetype=>Archetype.IsFromGraph)){ Lines.Add($"        internal static readonly global::CSharpGameEngine.Entities.EcsSnapshotArchetypeDescriptor[] FromGraphs = [{string.Join(", ",Block.Where(static Archetype=>Archetype.IsFromGraph).Select(static Archetype=>Archetype.Name))}];"); }
+            Lines.Add("    }");
+        }
+        var Blocks=0;
         foreach(var Archetype in Registry.Archetypes){
             string Descriptors=string.Join(", ",SortedComponents(Archetype,Registry,Schemas).Select(static Component=>$"SnapshotComponent{Component.Index}"));
-            Lines.Add($"    private static readonly global::CSharpGameEngine.Entities.EcsSnapshotArchetypeDescriptor Snapshot{Archetype.Name} = global::CSharpGameEngine.Entities.EcsSnapshotArchetypeDescriptor.Create({Descriptors});");
+            Lines.Add($"    private static global::CSharpGameEngine.Entities.EcsSnapshotArchetypeDescriptor Snapshot{Archetype.Name} => SnapshotArchetypes{Blocks/DescriptorsPerType}.{Archetype.Name};");
+            Blocks++;
+            Lines.Add($"    private static global::CSharpGameEngine.Entities.EcsSnapshotArchetypeDescriptor CreateSnapshot{Archetype.Name}() => global::CSharpGameEngine.Entities.EcsSnapshotArchetypeDescriptor.Create({Descriptors});");
         }
-        string Archetypes=string.Join(", ",Registry.Archetypes.Where(static Archetype=>!Archetype.IsFromGraph).Select(static Archetype=>$"Snapshot{Archetype.Name}"));
         // Behavior Graph のノードを変えても前の保存を読めるように、グラフの引数だけから生まれた構成は、形の要約値に入れない。
-        string FromGraphs=string.Join(", ",Registry.Archetypes.Where(static Archetype=>Archetype.IsFromGraph).Select(static Archetype=>$"Snapshot{Archetype.Name}"));
-        Lines.Add($"    public static string SnapshotSchemaFingerprint {{ get; }} = global::CSharpGameEngine.Entities.EcsSnapshotSchema.ComputeFingerprint({Archetypes});");
+        string Archetypes=string.Join(", ",Enumerable.Range(0,(Registry.Archetypes.Length+DescriptorsPerType-1)/DescriptorsPerType).Select(static Block=>$".. SnapshotArchetypes{Block}.All"));
+        string FromGraphs=string.Join(", ",Enumerable.Range(0,(Registry.Archetypes.Length+DescriptorsPerType-1)/DescriptorsPerType)
+            .Where(Block=>Registry.Archetypes.Skip(Block*DescriptorsPerType).Take(DescriptorsPerType).Any(static Archetype=>Archetype.IsFromGraph)).Select(static Block=>$".. SnapshotArchetypes{Block}.FromGraphs"));
+        if(FromGraphs.Length>0){ FromGraphs=$", [{FromGraphs}]"; }
+        Lines.Add($"    public static string SnapshotSchemaFingerprint {{ get; }} = global::CSharpGameEngine.Entities.EcsSnapshotSchema.ComputeFingerprint([{Archetypes}]);");
         var HasProfiles=Registry.ComponentsByIndex.Any(Component=>Schemas.ProfileExpression(Component.TypeFullyQualifiedName) is not null);
         if(HasProfiles){
             var Widths=new[]{64,128,192}.Where(Bits=>$"Logical{Bits}.Vector3"!=Schemas.ProfileVectorName);
             Lines.Add("    private static readonly global::System.Lazy<EcsSnapshotProfileSchema?[]> SnapshotProfiles = new(() => ["+string.Join(", ",Widths.Select(static Bits=>$"BuildSnapshotProfile({Bits}, \"Logical{Bits}.Vector3\")"))+"]);");
-            Lines.Add($"    private static EcsSnapshotProfileSchema? BuildSnapshotProfile(int Bits, string VectorName) => EcsSnapshotProfileSchema.Create(Bits, [{Archetypes}], new() {{");
-            foreach(var Component in Registry.ComponentsByIndex){
-                if(Schemas.ProfileExpression(Component.TypeFullyQualifiedName) is {}Expression){ Lines.Add($"        [SnapshotComponent{Component.Index}] = {Expression},"); }
+            Lines.Add($"    private static EcsSnapshotProfileSchema? BuildSnapshotProfile(int Bits, string VectorName) => EcsSnapshotProfileSchema.Create(Bits, [{Archetypes}], CreateSnapshotProfileSources(Bits, VectorName){FromGraphs});");
+            const string Sources="global::System.Collections.Generic.Dictionary<global::CSharpGameEngine.Entities.EcsSnapshotComponentDescriptor, global::CSharpGameEngine.Entities.EcsSnapshotComponentDescriptor>";
+            GameSystemComponentInfo[]Profiled=[.. Registry.ComponentsByIndex.Where(Component=>Schemas.ProfileExpression(Component.TypeFullyQualifiedName) is not null)];
+            Lines.Add($"    private static {Sources} CreateSnapshotProfileSources(int Bits, string VectorName) {{");
+            Lines.Add($"        var Sources = new {Sources}();");
+            for(var Start=0;Start<Profiled.Length;Start+=DescriptorsPerType){ Lines.Add($"        AddSnapshotProfileSources{Start/DescriptorsPerType}(Sources, Bits, VectorName);"); }
+            Lines.Add("        return Sources;");
+            Lines.Add("    }");
+            for(var Start=0;Start<Profiled.Length;Start+=DescriptorsPerType){
+                Lines.Add($"    private static void AddSnapshotProfileSources{Start/DescriptorsPerType}({Sources} Sources, int Bits, string VectorName) {{");
+                foreach(var Component in Profiled.Skip(Start).Take(DescriptorsPerType)){ Lines.Add($"        Sources[SnapshotComponent{Component.Index}] = {Schemas.ProfileExpression(Component.TypeFullyQualifiedName)};"); }
+                Lines.Add("    }");
             }
-            Lines.Add(FromGraphs.Length>0?$"    }}, [{FromGraphs}]);":"    });");
         }
         Lines.AddRange(BuildReadDocument(Registry,Schemas,HasProfiles));
         Lines.AddRange(BuildCapture(Registry,Schemas));
@@ -98,11 +128,7 @@ internal static class GameSystemSnapshotEmitter {
         var IdExpression=HasProfiles?"TypeId":"Component.TypeId";
         if(HasProfiles){Lines.Add("                    var TypeId = Profile is null ? Component.TypeId : Profile.ComponentId(Component.TypeId);");}
         foreach(var Component in Registry.ComponentsByIndex.Where(Component=>Schemas.IsSaved(Component.TypeFullyQualifiedName))){
-            Lines.Add($"                    if ({IdExpression} == SnapshotComponent{Component.Index}.TypeId) {{");
-            Lines.Add($"                        if (!DeserializeSnapshotComponent{Component.Index}(Component.Payload, out var Value{Component.Index}, out var Failure{Component.Index}, References, SourcePrecision)) {{ Error = new(global::CSharpGameEngine.Entities.EcsSnapshotErrorCode.ComponentMismatch, Failure{Component.Index}); return false; }}");
-            var TargetType=HasProfiles?$"TypeId = SnapshotComponent{Component.Index}.TypeId, ":string.Empty;
-            Lines.Add($"                        Components.Add(Component with {{ {TargetType}Payload = SerializeSnapshotComponent{Component.Index}(in Value{Component.Index}, References) }}); continue;");
-            Lines.Add("                    }");
+            Lines.Add($"                    if ({IdExpression} == SnapshotComponent{Component.Index}.TypeId) {{ if (!ReadSnapshotComponent{Component.Index}(Component, Components, References, SourcePrecision, out Error)) return false; continue; }}");
         }
         Lines.AddRange([
             "                    Error = new(global::CSharpGameEngine.Entities.EcsSnapshotErrorCode.ComponentMismatch, \"Snapshot component has no static value codec.\"); return false;",
@@ -118,6 +144,16 @@ internal static class GameSystemSnapshotEmitter {
             "        }",
             "    }",
         ]);
+        foreach(var Component in Registry.ComponentsByIndex.Where(Component=>Schemas.IsSaved(Component.TypeFullyQualifiedName))){
+            var TargetType=HasProfiles?$"TypeId = SnapshotComponent{Component.Index}.TypeId, ":string.Empty;
+            Lines.AddRange([
+                $"    private static bool ReadSnapshotComponent{Component.Index}(global::CSharpGameEngine.Entities.EcsSnapshotComponentData Component, global::System.Collections.Generic.List<global::CSharpGameEngine.Entities.EcsSnapshotComponentData> Components, EcsSnapshotReferences References, EcsSnapshotProfileValues SourcePrecision, out global::CSharpGameEngine.Entities.EcsSnapshotError Error) {{",
+                $"        if (!DeserializeSnapshotComponent{Component.Index}(Component.Payload, out var Value, out var Failure, References, SourcePrecision)) {{ Error = new(global::CSharpGameEngine.Entities.EcsSnapshotErrorCode.ComponentMismatch, Failure); return false; }}",
+                $"        Components.Add(Component with {{ {TargetType}Payload = SerializeSnapshotComponent{Component.Index}(in Value, References) }});",
+                "        Error = global::CSharpGameEngine.Entities.EcsSnapshotError.None; return true;",
+                "    }",
+            ]);
+        }
         return Lines;
     }
 
@@ -178,18 +214,7 @@ internal static class GameSystemSnapshotEmitter {
             "            switch (Location.Archetype) {",
         ];
         foreach(var Archetype in Registry.Archetypes){
-            Lines.Add($"                case Archetype.{Archetype.Name}:");
-            Lines.Add($"                    ArchetypeKey = Snapshot{Archetype.Name}.Key;");
-            Lines.Add($"                    EntityEnabled = this.{Archetype.Name}.IsEntityEnabledUnchecked(Location.Index);");
-            foreach(var Component in SortedComponents(Archetype,Registry,Schemas)){
-                if(!Schemas.IsSaved(Component.TypeFullyQualifiedName)){ continue; }
-                Lines.Add($"                    if ({SavedCondition(Component)}) {{");
-                Lines.Add($"                        ref var SnapshotValue{Component.Index} = ref this.{Archetype.Name}.Get{Component.FieldName}RefUnchecked(Location.Index);");
-                var Serialize=$"SerializeSnapshotComponent{Component.Index}";
-                Lines.Add($"                        Components.Add(new(SnapshotComponent{Component.Index}.TypeId, this.{Archetype.Name}.Is{Component.FieldName}EnabledUnchecked(Location.Index), {Serialize}(in SnapshotValue{Component.Index}, References)));");
-                Lines.Add("                    }");
-            }
-            Lines.Add("                    break;");
+            Lines.Add($"                case Archetype.{Archetype.Name}: ArchetypeKey = this.CaptureSnapshot{Archetype.Name}(Location.Index, OutsideCells, Components, References, out EntityEnabled); break;");
         }
         Lines.Add("                default: throw new global::System.InvalidOperationException(\"A live entity has no generated snapshot archetype.\");");
         Lines.Add("            }");
@@ -206,6 +231,17 @@ internal static class GameSystemSnapshotEmitter {
             "        Scene = this.CaptureSceneState(Outside, this.SnapshotReferenceOf);",
         ]);
         Lines.Add("    }");
+        // 構成ごとのメソッドに分ける。1 つに並べると、構成と部品の数だけローカル変数が増え、スタックが大きくなる。
+        foreach(var Archetype in Registry.Archetypes){
+            Lines.Add($"    private string CaptureSnapshot{Archetype.Name}(int Row, bool OutsideCells, global::System.Collections.Generic.List<global::CSharpGameEngine.Entities.EcsSnapshotComponentData> Components, EcsSnapshotReferences References, out bool EntityEnabled) {{");
+            Lines.Add($"        EntityEnabled = this.{Archetype.Name}.IsEntityEnabledUnchecked(Row);");
+            foreach(var Component in SortedComponents(Archetype,Registry,Schemas)){
+                if(!Schemas.IsSaved(Component.TypeFullyQualifiedName)){ continue; }
+                Lines.Add($"        if ({SavedCondition(Component)}) Components.Add(new(SnapshotComponent{Component.Index}.TypeId, this.{Archetype.Name}.Is{Component.FieldName}EnabledUnchecked(Row), SerializeSnapshotComponent{Component.Index}(in this.{Archetype.Name}.Get{Component.FieldName}RefUnchecked(Row), References)));");
+            }
+            Lines.Add($"        return Snapshot{Archetype.Name}.Key;");
+            Lines.Add("    }");
+        }
         return Lines;
     }
 
@@ -223,7 +259,11 @@ internal static class GameSystemSnapshotEmitter {
             "        using var Hasher = new StateHasher();",
             "        this.AddEntityLocations(Hasher);",
         ];
+        foreach(var Archetype in Registry.Archetypes){ Lines.Add($"        this.Add{Archetype.Name}State(Hasher);"); }
+        Lines.Add("        return Hasher.Finish();");
+        Lines.Add("    }");
         foreach(var Archetype in Registry.Archetypes){
+            Lines.Add($"    private void Add{Archetype.Name}State(StateHasher Hasher) {{");
             Lines.Add($"        Hasher.Add(Snapshot{Archetype.Name}.Key);");
             Lines.Add($"        Hasher.Add(this.{Archetype.Name}.Count);");
             Lines.Add($"        for (var Index = 0; Index < this.{Archetype.Name}.Count; Index++) {{");
@@ -235,9 +275,8 @@ internal static class GameSystemSnapshotEmitter {
                 Lines.Add($"            Hasher.Add(SerializeSnapshotComponent{Component.Index}(in this.{Archetype.Name}.Get{Component.FieldName}RefUnchecked(Index)));");
             }
             Lines.Add("        }");
+            Lines.Add("    }");
         }
-        Lines.Add("        return Hasher.Finish();");
-        Lines.Add("    }");
         return Lines;
     }
 
@@ -291,25 +330,31 @@ internal static class GameSystemSnapshotEmitter {
             "        switch (Archetype) {",
         ];
         foreach(var Archetype in Registry.Archetypes){
-            Lines.Add($"            case Archetype.{Archetype.Name}: {{");
-            Lines.Add($"                if (!global::System.String.Equals(Entry.ArchetypeKey, Snapshot{Archetype.Name}.Key, global::System.StringComparison.Ordinal)) {{ Error = new(global::CSharpGameEngine.Entities.EcsSnapshotErrorCode.ArchetypeMismatch, $\"Snapshot archetype does not match persistent entity {{Entry.Persistent}}.\"); return false; }}");
-            Lines.Add("                int ComponentIndex = 0;");
-            foreach(var Component in SortedComponents(Archetype,Registry,Schemas)){
-                if(!Schemas.IsSaved(Component.TypeFullyQualifiedName)){ continue; }
-                Lines.Add($"                if ({SavedCondition(Component)}) {{");
-                Lines.Add($"                    if ((uint)ComponentIndex >= (uint)Entry.Components.Count || !global::System.String.Equals(Entry.Components[ComponentIndex].TypeId, SnapshotComponent{Component.Index}.TypeId, global::System.StringComparison.Ordinal)) {{ Error = new(global::CSharpGameEngine.Entities.EcsSnapshotErrorCode.ComponentMismatch, $\"Snapshot component order does not match persistent entity {{Entry.Persistent}}.\"); return false; }}");
-                var Deserialize=Deserializer(Component,Schemas);
-                Lines.Add($"                    if (!{Deserialize}(Entry.Components[ComponentIndex].Payload, out _, out var ComponentError, References)) {{ Error = new(global::CSharpGameEngine.Entities.EcsSnapshotErrorCode.ComponentMismatch, ComponentError); return false; }}");
-                Lines.Add("                    ComponentIndex++;");
-                Lines.Add("                }");
-            }
-            Lines.Add("                if (ComponentIndex != Entry.Components.Count) { Error = new(global::CSharpGameEngine.Entities.EcsSnapshotErrorCode.ComponentMismatch, $\"Snapshot has unexpected components for persistent entity {Entry.Persistent}.\"); return false; }");
-            Lines.Add("                Error = global::CSharpGameEngine.Entities.EcsSnapshotError.None; return true;");
-            Lines.Add("            }");
+            Lines.Add($"            case Archetype.{Archetype.Name}: return Validate{Archetype.Name}(Entry, References, OutsideCells, out Error);");
         }
         Lines.Add("            default: Error = new(global::CSharpGameEngine.Entities.EcsSnapshotErrorCode.ArchetypeMismatch, \"Snapshot entity has no generated archetype.\"); return false;");
         Lines.Add("        }");
         Lines.Add("    }");
+        foreach(var Archetype in Registry.Archetypes){
+            Lines.Add($"    private static bool Validate{Archetype.Name}(global::CSharpGameEngine.Entities.EcsSnapshotEntityData Entry, EcsSnapshotReferences References, bool OutsideCells, out global::CSharpGameEngine.Entities.EcsSnapshotError Error) {{");
+            Lines.Add($"        if (!global::System.String.Equals(Entry.ArchetypeKey, Snapshot{Archetype.Name}.Key, global::System.StringComparison.Ordinal)) {{ Error = new(global::CSharpGameEngine.Entities.EcsSnapshotErrorCode.ArchetypeMismatch, $\"Snapshot archetype does not match persistent entity {{Entry.Persistent}}.\"); return false; }}");
+            Lines.Add("        int ComponentIndex = 0;");
+            foreach(var Component in SortedComponents(Archetype,Registry,Schemas)){
+                if(!Schemas.IsSaved(Component.TypeFullyQualifiedName)){ continue; }
+                Lines.Add($"        if (({SavedCondition(Component)}) && !ValidateSnapshotComponent{Component.Index}(Entry, ComponentIndex++, References, out Error)) return false;");
+            }
+            Lines.Add("        if (ComponentIndex != Entry.Components.Count) { Error = new(global::CSharpGameEngine.Entities.EcsSnapshotErrorCode.ComponentMismatch, $\"Snapshot has unexpected components for persistent entity {Entry.Persistent}.\"); return false; }");
+            Lines.Add("        Error = global::CSharpGameEngine.Entities.EcsSnapshotError.None; return true;");
+            Lines.Add("    }");
+        }
+        // 部品の値を置くのは、部品ごとのメソッドの中だけにする。構成どうしで同じメソッドを使う。
+        foreach(var Component in PlacedComponents(Registry,Schemas)){
+            Lines.Add($"    private static bool ValidateSnapshotComponent{Component.Index}(global::CSharpGameEngine.Entities.EcsSnapshotEntityData Entry, int ComponentIndex, EcsSnapshotReferences References, out global::CSharpGameEngine.Entities.EcsSnapshotError Error) {{");
+            Lines.Add($"        if ((uint)ComponentIndex >= (uint)Entry.Components.Count || !global::System.String.Equals(Entry.Components[ComponentIndex].TypeId, SnapshotComponent{Component.Index}.TypeId, global::System.StringComparison.Ordinal)) {{ Error = new(global::CSharpGameEngine.Entities.EcsSnapshotErrorCode.ComponentMismatch, $\"Snapshot component order does not match persistent entity {{Entry.Persistent}}.\"); return false; }}");
+            Lines.Add($"        if (!DeserializeSnapshotComponent{Component.Index}(Entry.Components[ComponentIndex].Payload, out _, out var ComponentError, References)) {{ Error = new(global::CSharpGameEngine.Entities.EcsSnapshotErrorCode.ComponentMismatch, ComponentError); return false; }}");
+            Lines.Add("        Error = global::CSharpGameEngine.Entities.EcsSnapshotError.None; return true;");
+            Lines.Add("    }");
+        }
         return Lines;
     }
 
@@ -325,32 +370,39 @@ internal static class GameSystemSnapshotEmitter {
             "    private void ApplySnapshotEntry(Entity Entity, global::CSharpGameEngine.Entities.EcsSnapshotEntityData Entry, EcsSnapshotReferences References, bool OutsideCells) {",
             "        ref var Location = ref this.EntityArchetypeIndices.GetRefUnchecked(Entity.Id);",
             "        var Version = this.AdvanceChangeVersion();",
-            "        int ComponentIndex = 0;",
             "        switch (Location.Archetype) {",
         ];
         foreach(var Archetype in Registry.Archetypes){
-            Lines.Add($"            case Archetype.{Archetype.Name}:");
-            foreach(var Component in SortedComponents(Archetype,Registry,Schemas)){
-                if(!Schemas.IsSaved(Component.TypeFullyQualifiedName)){ continue; }
-                Lines.Add($"                if ({SavedCondition(Component)}) {{");
-                Lines.Add($"                    {Deserializer(Component,Schemas)}(Entry.Components[ComponentIndex].Payload, out var SnapshotValue{Component.Index}, out _, References);");
-                Lines.Add($"                    ref var Current{Component.Index} = ref this.{Archetype.Name}.Get{Component.FieldName}RefUnchecked(Location.Index);");
-                Lines.Add("                    // 区画に属さない物は全部を毎回戻すので、同じ値の部品に「変わった」印を付けない。");
-                Lines.Add($"                    if (!OutsideCells || this.{Archetype.Name}.Is{Component.FieldName}EnabledUnchecked(Location.Index) != Entry.Components[ComponentIndex].Enabled || !global::System.MemoryExtensions.SequenceEqual<byte>(SerializeSnapshotComponent{Component.Index}(in Current{Component.Index}), SerializeSnapshotComponent{Component.Index}(in SnapshotValue{Component.Index}))) {{");
-                Lines.Add($"                        Current{Component.Index} = SnapshotValue{Component.Index};");
-                Lines.Add($"                        this.{Archetype.Name}.Set{Component.FieldName}EnabledUnchecked(Location.Index, Entry.Components[ComponentIndex].Enabled, Version);");
-                Lines.Add("                    }");
-                Lines.Add("                    ComponentIndex++;");
-                Lines.Add("                }");
-            }
-            Lines.Add($"                this.{Archetype.Name}.SetEntityEnabledUnchecked(Location.Index, Entry.Enabled);");
-            Lines.Add("                Location.SnapshotRevision = unchecked(Location.SnapshotRevision + 1);");
-            Lines.Add("                if (Location.SnapshotRevision == 0) Location.SnapshotRevision = 1;");
-            Lines.Add("                return;");
+            Lines.Add($"            case Archetype.{Archetype.Name}: this.Apply{Archetype.Name}Snapshot(Location.Index, Entry, References, OutsideCells, Version); break;");
         }
         Lines.Add("            default: throw new global::System.InvalidOperationException(\"Validated snapshot entity lost its archetype.\");");
         Lines.Add("        }");
+        Lines.Add("        Location.SnapshotRevision = unchecked(Location.SnapshotRevision + 1);");
+        Lines.Add("        if (Location.SnapshotRevision == 0) Location.SnapshotRevision = 1;");
         Lines.Add("    }");
+        foreach(var Archetype in Registry.Archetypes){
+            Lines.Add($"    private void Apply{Archetype.Name}Snapshot(int Row, global::CSharpGameEngine.Entities.EcsSnapshotEntityData Entry, EcsSnapshotReferences References, bool OutsideCells, ChangeVersion Version) {{");
+            GameSystemComponentInfo[]Saved=[.. SortedComponents(Archetype,Registry,Schemas).Where(Component=>Schemas.IsSaved(Component.TypeFullyQualifiedName))];
+            if(Saved.Length>0){ Lines.Add("        int ComponentIndex = 0;"); }
+            foreach(var Component in Saved){
+                Lines.Add($"        if ({SavedCondition(Component)}) {{");
+                Lines.Add("            var Saved = Entry.Components[ComponentIndex++];");
+                Lines.Add($"            if (RestoreSnapshotComponent{Component.Index}(Saved, ref this.{Archetype.Name}.Get{Component.FieldName}RefUnchecked(Row), this.{Archetype.Name}.Is{Component.FieldName}EnabledUnchecked(Row), References, OutsideCells)) this.{Archetype.Name}.Set{Component.FieldName}EnabledUnchecked(Row, Saved.Enabled, Version);");
+                Lines.Add("        }");
+            }
+            Lines.Add($"        this.{Archetype.Name}.SetEntityEnabledUnchecked(Row, Entry.Enabled);");
+            Lines.Add("    }");
+        }
+        foreach(var Component in PlacedComponents(Registry,Schemas)){
+            Lines.Add("    /// <returns>値か有効・無効を書き戻したか。</returns>");
+            Lines.Add($"    private static bool RestoreSnapshotComponent{Component.Index}(global::CSharpGameEngine.Entities.EcsSnapshotComponentData Saved, ref {Component.TypeFullyQualifiedName} Current, bool CurrentEnabled, EcsSnapshotReferences References, bool OutsideCells) {{");
+            Lines.Add($"        DeserializeSnapshotComponent{Component.Index}(Saved.Payload, out var Value, out _, References);");
+            Lines.Add("        // 区画に属さない物は全部を毎回戻すので、同じ値の部品に「変わった」印を付けない。");
+            Lines.Add($"        if (OutsideCells && CurrentEnabled == Saved.Enabled && global::System.MemoryExtensions.SequenceEqual<byte>(SerializeSnapshotComponent{Component.Index}(in Current), SerializeSnapshotComponent{Component.Index}(in Value))) return false;");
+            Lines.Add("        Current = Value;");
+            Lines.Add("        return true;");
+            Lines.Add("    }");
+        }
         return Lines;
     }
 
@@ -415,30 +467,13 @@ internal static class GameSystemSnapshotEmitter {
             "        var Previous = this.EntityArchetypeIndices.GetRefUnchecked(Entity.Index).Archetype;",
             "        if (Previous == Destination) return;",
             "        var Version = this.AdvanceChangeVersion();",
-            "        int Row;",
-            "        switch (Destination) {",
+            "        var Row = ((int)Destination / 64) switch {".Replace("64",DescriptorsPerType.ToString(System.Globalization.CultureInfo.InvariantCulture)),
+            ..Enumerable.Range(0,(Registry.Archetypes.Length+DescriptorsPerType-1)/DescriptorsPerType).Select(static Block=>$"            {Block} => this.PlaceSnapshotRowBlock{Block}(Entity, Destination, Version),"),
+            "            _ => throw new global::System.InvalidOperationException(\"Validated snapshot entity lost its archetype.\"),",
+            "        };",
         ];
-        foreach(var Archetype in Registry.Archetypes){
-            Lines.Add($"            case Archetype.{Archetype.Name}: {{");
-            Lines.Add($"                Row = this.{Archetype.Name}.Count;");
-            List<string>Values=[];
-            foreach(var Index in Archetype.ComponentIndices){
-                var Component=Registry.ComponentsByIndex[Index];
-                if(!Schemas.IsTransient(Component.TypeFullyQualifiedName)){
-                    Values.Add($"default({Component.TypeFullyQualifiedName})");
-                    continue;
-                }
-                Lines.Add($"                if (!this.TryGetComponent(Entity, out {Component.TypeFullyQualifiedName} Value{Index})) Value{Index} = new {Component.TypeFullyQualifiedName}();");
-                Values.Add($"Value{Index}");
-            }
-            Lines.Add($"                this.{Archetype.Name}.Add(Entity, Version, {string.Join(", ",Values)});");
-            Lines.Add("                break;");
-            Lines.Add("            }");
-        }
         var Words=Enumerable.Range(0,Registry.MaskWordCount).Select(static Word=>"Enabled"+ComponentMask.WordName(Word)).ToArray();
         Lines.AddRange([
-            "            default: throw new global::System.InvalidOperationException(\"Validated snapshot entity lost its archetype.\");",
-            "        }",
             "        if (this.StorageOf(Previous) is { } Source) {",
             $"            Source.GetEffectiveEnableStateUnchecked(this.EntityArchetypeIndices.GetRefUnchecked(Entity.Index).Index, out var EntityIsEnabled, {string.Join(", ",Words.Select(static Word=>"out var "+Word))});",
             $"            this.StorageOf(Destination)!.SetEnableStateUnchecked(Row, EntityIsEnabled, {string.Join(", ",Words)});",
@@ -449,6 +484,29 @@ internal static class GameSystemSnapshotEmitter {
             "        Location.Index = Row;",
             "    }",
         ]);
+        for(var Start=0;Start<Registry.Archetypes.Length;Start+=DescriptorsPerType){
+            Lines.Add($"    private int PlaceSnapshotRowBlock{Start/DescriptorsPerType}(Entity Entity, Archetype Destination, ChangeVersion Version) => Destination switch {{");
+            foreach(var Archetype in Registry.Archetypes.Skip(Start).Take(DescriptorsPerType)){ Lines.Add($"        Archetype.{Archetype.Name} => this.Place{Archetype.Name}SnapshotRow(Entity, Version),"); }
+            Lines.Add("        _ => throw new global::System.InvalidOperationException(\"Validated snapshot entity lost its archetype.\"),");
+            Lines.Add("    };");
+        }
+        foreach(var Archetype in Registry.Archetypes){
+            Lines.Add($"    private int Place{Archetype.Name}SnapshotRow(Entity Entity, ChangeVersion Version) {{");
+            Lines.Add($"        var Row = this.{Archetype.Name}.Count;");
+            List<string>Values=[];
+            foreach(var Index in Archetype.ComponentIndices){
+                var Component=Registry.ComponentsByIndex[Index];
+                if(!Schemas.IsTransient(Component.TypeFullyQualifiedName)){
+                    Values.Add($"default({Component.TypeFullyQualifiedName})");
+                    continue;
+                }
+                Lines.Add($"        if (!this.TryGetComponent(Entity, out {Component.TypeFullyQualifiedName} Value{Index})) Value{Index} = new {Component.TypeFullyQualifiedName}();");
+                Values.Add($"Value{Index}");
+            }
+            Lines.Add($"        this.{Archetype.Name}.Add(Entity, Version, {string.Join(", ",Values)});");
+            Lines.Add("        return Row;");
+            Lines.Add("    }");
+        }
         return Lines;
     }
 
@@ -457,7 +515,11 @@ internal static class GameSystemSnapshotEmitter {
         return Derived.Length==0?"false":"Archetype is "+string.Join(" or ",Derived);
     }
     private static string SavedCondition(GameSystemComponentInfo Component)=>$"!SnapshotComponent{Component.Index}.Transient || OutsideCells";
-    private static string Deserializer(GameSystemComponentInfo Component,SnapshotSchemaMap Schemas)=>$"DeserializeSnapshotComponent{Component.Index}";
+    /// <summary>どれかの構成に入り、保存もする部品。</summary>
+    private static IEnumerable<GameSystemComponentInfo>PlacedComponents(GameSystemRegistry Registry,SnapshotSchemaMap Schemas){
+        HashSet<int>Placed=[.. Registry.Archetypes.SelectMany(static Archetype=>Archetype.ComponentIndices)];
+        return Registry.ComponentsByIndex.Where(Component=>Placed.Contains(Component.Index)&&Schemas.IsSaved(Component.TypeFullyQualifiedName));
+    }
     private static IEnumerable<GameSystemComponentInfo>SortedComponents(GameSystemArchetypeInfo Archetype,GameSystemRegistry Registry,SnapshotSchemaMap Schemas)=>
         Archetype.ComponentIndices.Select(Index=>Registry.ComponentsByIndex[Index]).OrderBy(Component=>Schemas.TypeId(Component.TypeFullyQualifiedName),StringComparer.Ordinal);
 }

@@ -21,6 +21,7 @@
   <ItemGroup>
     <!-- 渡すソースから参照する DLL。試験のコードからは使わないが、出力フォルダーに要る。 -->
     <ProjectReference Include="..\..\src\Contracts\Contracts.csproj" />
+    <ProjectReference Include="..\..\src\Engine\Engine.csproj" />
     <ProjectReference Include="..\..\src\Execution\Execution.csproj" />
     <ProjectReference Include="..\..\src\Numerics\Numerics.csproj" />
     <ProjectReference Include="..\..\src\CodeAnalysis\CodeAnalysis.csproj" />
@@ -30,5 +31,7 @@
     <!-- World と State は、ゲームのコンパイルの中で完成する（ADR-0033）。渡すソースと一緒にコンパイルする。 -->
     <EmbeddedResource Include="..\..\src\Entities\*.cs" LogicalName="Entities/%(Filename)%(Extension)" />
     <EmbeddedResource Include="..\..\src\Runtime\Behaviour\BehaviorGraph.cs" LogicalName="Behaviour/BehaviorGraph.cs" />
+    <!-- エンジンの標準のシステム。対象の環境ごとに、実行順を確かめる。 -->
+    <EmbeddedResource Include="..\..\src\Runtime\**\*.cs" Exclude="..\..\src\Runtime\Behaviour\BehaviorGraph.cs" LogicalName="Runtime/%(RecursiveDir)%(Filename)%(Extension)" />
   </ItemGroup>
 </Project>
