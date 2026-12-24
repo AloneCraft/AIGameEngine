@@ -1,0 +1,28 @@
+{
+  "utc": "2026-12-23T17:08:40Z",
+  "sourceFingerprint": "ceaf55e267307235c395a3e60784336041d54661661b3102de27be4839fd59e5",
+  "freezeFingerprint": "fd7c496652c68a22ec32857c8b00677c156415c3b582f970f9a3d30d8f6ecb42",
+  "checks": [
+    "build-check",
+    "build-game",
+    "build-probe",
+    "build-web",
+    "view",
+    "jump",
+    "seams",
+    "clear",
+    "early",
+    "respawn",
+    "web-image"
+  ],
+  "mutants": [
+    "no-cut",
+    "high-cut",
+    "no-respawn",
+    "no-letter-gate",
+    "no-pickup",
+    "raised-tile",
+    "no-pixel",
+    "web-stretch"
+  ]
+}

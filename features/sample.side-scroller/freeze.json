@@ -1,7 +1,7 @@
 {
   "mode": "existing",
   "files": {
-    "Games/横スクロール見本/検査/Program.cs": "8e6c32828dc9d4dee05adc7ff68f08a6d6abce7ca959a0c25f31af7083496b2d",
+    "Games/横スクロール見本/検査/Program.cs": "bd9c825d9217716e0eb2941803f837c59c9c64104d99cd08a4941a7b6774246b",
     "Games/横スクロール見本/検査/取り決め.md": "47b88108d54f345a17bb4c97e4e7968461a0225112ee6c750766c40f78815477",
     "Games/横スクロール見本/検査/検査.csproj": "04b49fabbf68bc767aec17f6c3557100c2b1b2443547c449ae76de523207af12",
     "features/sample.side-scroller/feature.json": "e65555d898748e83c6c09597ba383aefd00c957c79aa402a71f63f5ce01996d2",
@@ -27,6 +27,14 @@
       "changedFiles": [
         "Games/横スクロール見本/検査/Program.cs",
         "features/sample.side-scroller/feature.json"
+      ]
+    },
+    {
+      "utc": "2026-12-23T16:13:14Z",
+      "mode": "existing",
+      "reason": "別のチャットが見本のコードの空白を詰めた(空白と改行だけの違いで、中身と合格の条件は同じ)。",
+      "changedFiles": [
+        "Games/横スクロール見本/検査/Program.cs"
       ]
     }
   ]

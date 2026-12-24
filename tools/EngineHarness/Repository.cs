@@ -62,7 +62,8 @@ internal sealed class Repository{
             }else if(Directory.Exists(Full)){
                 foreach(var Entry in Directory.EnumerateFiles(Full,"*",SearchOption.AllDirectories)){
                     var Relative=this.Relative(Entry);
-                    if(!Relative.Split('/').Any(Part=>Generated.Contains(Part,StringComparer.OrdinalIgnoreCase))){Files.Add(Relative);}
+                    //.authoring.lock は、ゲームを開いた道具が置く目印で、中身ではない
+                    if(!Relative.Split('/').Any(Part=>Generated.Contains(Part,StringComparer.OrdinalIgnoreCase))&&!Path.GetFileName(Relative).Equals(".authoring.lock",StringComparison.OrdinalIgnoreCase)){Files.Add(Relative);}
                 }
             }else{
                 throw new HarnessException("ファイルもフォルダーもありません: "+Item);

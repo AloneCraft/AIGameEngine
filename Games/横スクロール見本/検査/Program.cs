@@ -9,17 +9,17 @@ var Scene=Path.Combine(Game,"Scenes","Lvl_森の手紙配達.json");
 var Result=new Dictionary<string,object>();
 try{
     switch(args[0]){
-        case "view": View();break;
-        case "jump": Jump();break;
-        case "seams": Seams();break;
-        case "clear": Clear();break;
-        case "early": Early();break;
-        case "respawn": Respawn();break;
-        default: throw new ArgumentException(args[0]);
+        case"view":View();break;
+        case"jump":Jump();break;
+        case"seams":Seams();break;
+        case"clear":Clear();break;
+        case"early":Early();break;
+        case"respawn":Respawn();break;
+        default:throw new ArgumentException(args[0]);
     }
 }finally{
     File.WriteAllText(args[1],JsonSerializer.Serialize(new Dictionary<string,object>{["measures"]=Result}));
-    try{ Directory.Delete(Work,true); }catch(IOException){ }
+    try{Directory.Delete(Work,true);}catch(IOException){}
 }
 return 0;
 
@@ -32,14 +32,14 @@ List<Tick>Run(string Name,int Frames,string Input,string?Start){
     Info.Environment["CGE_AUTOMATION_TICKS"]="1";
     Info.Environment["CGE_AUTOMATION_INPUT"]=Input;
     Info.Environment["YOKO_TRACE"]=Trace;
-    if(Start!=null){ Info.Environment["YOKO_START"]=Start; }
+    if(Start!=null){Info.Environment["YOKO_START"]=Start;}
     using var Process=System.Diagnostics.Process.Start(Info)!;
     if(!Process.WaitForExit(900000)){
         Process.Kill(true);
         throw new TimeoutException(Name);
     }
-    if(Process.ExitCode!=0){ throw new InvalidOperationException($"{Name}: 終了コード {Process.ExitCode}"); }
-    if(!File.Exists(Trace)){ return []; }
+    if(Process.ExitCode!=0){throw new InvalidOperationException($"{Name}: 終了コード {Process.ExitCode}");}
+    if(!File.Exists(Trace)){return[];}
     return File.ReadLines(Trace).Select(Tick.Parse).ToList();
 }
 
@@ -49,20 +49,20 @@ IEnumerable<JsonElement>Nodes(){
     while(Pending.TryPop(out var Node)){
         yield return Node;
         if(Node.TryGetProperty("children",out var Children)){
-            foreach(var Child in Children.EnumerateArray()){ Pending.Push(Child); }
+            foreach(var Child in Children.EnumerateArray()){Pending.Push(Child);}
         }
     }
 }
 static string Name(JsonElement Node)=>Node.GetProperty("name").GetString()!;
-static JsonElement? Members(JsonElement Node,string Suffix){
+static JsonElement?Members(JsonElement Node,string Suffix){
     foreach(var Component in Node.GetProperty("components").EnumerateArray()){
-        if(Component.GetProperty("type").GetString()!.EndsWith(Suffix,StringComparison.Ordinal)){ return Component.GetProperty("members"); }
+        if(Component.GetProperty("type").GetString()!.EndsWith(Suffix,StringComparison.Ordinal)){return Component.GetProperty("members");}
     }
     return null;
 }
 static decimal Axis(JsonElement Node,string Member,string Name){
     var Value=Members(Node,".Transform")!.Value.GetProperty(Member).GetProperty(Name);
-    if(Value.ValueKind==JsonValueKind.String){ return decimal.Parse(Value.GetString()!,CultureInfo.InvariantCulture); }
+    if(Value.ValueKind==JsonValueKind.String){return decimal.Parse(Value.GetString()!,CultureInfo.InvariantCulture);}
     return Value.GetDecimal();
 }
 
@@ -79,14 +79,14 @@ void Jump(){
         const decimal Gravity=9.80665m*2m,Delta=1m/60m;
         decimal Speed=9m,Total=0m;
         for(var Index=1;;Index++){
-            if(Index==Held+1&&Speed>3m){ Speed=3m; }
+            if(Index==Held+1&&Speed>3m){Speed=3m;}
             Speed-=Gravity*Delta;
-            if(Speed<=0m){ return Total; }
+            if(Speed<=0m){return Total;}
             Total+=Speed*Delta;
         }
     }
     static decimal Measure(List<Tick>Ticks){
-        if(Ticks.Count<150){ return 0m; }
+        if(Ticks.Count<150){return 0m;}
         var Floor=Ticks[55].U;
         return Ticks.Skip(55).Max(Tick=>Tick.U)-Floor;
     }
@@ -101,20 +101,20 @@ void Jump(){
 
 void Seams(){
     int Crossings=0,Stops=0;
-    foreach(var (Speed,Frames) in new[]{(0.4,4300),(0.55,2500),(0.7,1800),(0.8,1500),(0.9,1350),(1.0,1200)}){
+    foreach(var(Speed,Frames)in new[]{(0.4,4300),(0.55,2500),(0.7,1800),(0.8,1500),(0.9,1350),(1.0,1200)}){
         var Ticks=Run("seams"+Crossings,Frames,"GamepadLeftX="+Speed.ToString(CultureInfo.InvariantCulture)+"@30-"+Frames,"1,100.75");
-        if(Ticks.Count<200){ Stops++;continue; }
+        if(Ticks.Count<200){Stops++;continue;}
         // スティックは 0.2 未満が遊びなので、走る速さは 6×(倒した量-0.2)/0.8。コマ数は道の端に着く長さにする。
         // 走り出して速さが落ち着いた後の 1 ティックごとの進みを調べる。
         var Steady=Ticks.Skip(150).TakeWhile(Tick=>Tick.R<99m).ToList();
         for(var Index=1;Index<Steady.Count;Index++){
             var Step=Steady[Index].R-Steady[Index-1].R;
             var Before=Steady[Math.Max(Index-1,1)].R-Steady[Math.Max(Index-1,1)-1].R;
-            if(Step<=0m||Step<Before*0.9m||!Steady[Index].Grounded){ Stops++; }
+            if(Step<=0m||Step<Before*0.9m||!Steady[Index].Grounded){Stops++;}
         }
         var Far=Ticks.Max(Tick=>Math.Min(Tick.R,99.5m));
         Crossings+=(int)Math.Floor((Far-1m)/0.5m);
-        if(Far<99m){ Stops++; }
+        if(Far<99m){Stops++;}
     }
     Result["crossings"]=Crossings;
     Result["stops"]=Stops;
@@ -139,7 +139,7 @@ void Clear(){
     Result["lettersMissing"]=First.Count==0?Letters:Letters-First[^1].Letters;
     Result["clearSeconds"]=Cleared<0?0.0:Cleared/60.0;
     var Different=First.Zip(Second).ToList().FindIndex(Pair=>Pair.First!=Pair.Second);
-    if(Different<0&&First.Count!=Second.Count){ Different=Math.Min(First.Count,Second.Count); }
+    if(Different<0&&First.Count!=Second.Count){Different=Math.Min(First.Count,Second.Count);}
     Result["firstDifferentTick"]=Different<0?0:Different+1;
     Result["ticks"]=First.Count;
 }
@@ -162,7 +162,7 @@ void Respawn(){
         var Ticks=Run("hole"+Stuck+Name(Hole),420,"D@30-150;D@330-345",Start.ToString(CultureInfo.InvariantCulture)+",0.75");
         var Fell=Ticks.FindIndex(Tick=>Tick.Deaths>0);
         var Recovered=Fell>=0&&Ticks.Count>400&&Ticks[320].Grounded&&Ticks[320].R<Left&&Ticks[^1].Grounded&&Ticks[^1].R>Ticks[320].R;
-        if(!Recovered){ Stuck++; }
+        if(!Recovered){Stuck++;}
     }
     Result["places"]=Holes.Count;
     Result["stuck"]=Stuck;

@@ -103,7 +103,11 @@ AI チャットで頼むだけで、次の 5 本と同じ種類のゲームを�
 dotnet run --project Games/横スクロール見本/横スクロール見本.csproj
 ```
 
+1 面の長さは、迷わず進んで約 40 秒です。当初の目安は 60～90 秒でしたが、作者が今の長さでよいと決めました。
+
 Visual Studio と VS Code では「森の手紙配達 (Windows)」を選んで F5 で起動します。Web 版は `dotnet publish Games/横スクロール見本/横スクロール見本.csproj -p:Platform=Browser -o 出力先` で書き出し、出力先の `wwwroot` を Web サーバーで開きます。`Games` の下で git の対象にするのは、この見本だけです。
+
+手紙の数などの画面の文字は、今は Windows だけに出ます。Web と Android では出ません。Android には画面をさわる操作がなく、日本語の名前のままでは組み立てられません。
 
 ## 合格の判定（案）
 
