@@ -1,0 +1,266 @@
+{
+  "feature": "vfx.points",
+  "purpose": "C# で書いた効果の粒を GPU で生み、一定の刻みで動かし、Windows の画面に板として描く。ECS は読むだけで、同じ種類の効果は 1 つの置き場を分け合う",
+  "outOfScope": [
+    "値の曲線、Studio の画面、Niagara の取り込み（段階 3）",
+    "ブラウザーと Android で動かすこと（段階 4）",
+    "距離場、風、流れる水、帯とメッシュ（段階 5）",
+    "本物の GPU での速さの判定。クラウドにはソフトウェアの描画しかないので、作者の PC で測る"
+  ],
+  "invariants": [
+    "GPU の結果を ECS へ戻さない",
+    "世界の場所は固定小数点のまま差を取り、GPU へは固定点からの差だけを送る",
+    "出る粒と乱数は、描画の間隔、計算の順番、ほかに置いた物によらない",
+    "効果が出すのは線形の輝度まで。深度と色の対数の符号化は、今の混ぜる表面の経路に任せる",
+    "生きている粒の数だけ計算し、その数だけ描く",
+    "残った粒を、後から置いた物に引き継がない"
+  ],
+  "oracle": [
+    "同じ C# を CPU で動かした答え（計算の順番と乱数の番号も、試験の側で別に書いた）",
+    "30、60、120 fps、原点と遠い場所では、ビットの一致",
+    "同じ動きの GpuParticles の絵。種だけを変えた 2 枚の差を、許す差の物差しにする",
+    "壁の中には粒が見えない"
+  ],
+  "needsAuthor": [],
+  "documents": [
+    "Document/視覚効果/lv1.md",
+    "Document/視覚効果/計算の作り方/lv2.md"
+  ],
+  "sources": [
+    "src/Kernels",
+    "src/Engine/Core/Effects",
+    "src/Engine/Rendering/Effects",
+    "src/Runtime/Effects",
+    "src/Runtime/Windows/EffectShow.cs",
+    "src/Windows/Graphics/StageEffects.cs",
+    "src/Windows/Graphics/StageGpuEffects.cs",
+    "src/Contracts/ShaderArtifacts/StageSurfaceShaderSource.cs",
+    "src/CodeAnalysis/EffectSystemEmitter.cs",
+    "tools/Cge/ShaderGraph/EffectBuild.cs",
+    "build/CSharpGameEngine.Effects.targets"
+  ],
+  "frozen": [
+    "tests/粒のテスト/EffectGroupSpec.cs",
+    "tests/粒のテスト/EffectRandomSpec.cs",
+    "tests/粒のテスト/EffectScheduleSpec.cs",
+    "tests/粒のテスト/KernelTranslatorSpec.cs",
+    "tests/粒のテスト/見本",
+    "tests/粒のテスト/道具",
+    "tests/EffectProbe/Effects.cs",
+    "tests/EffectProbe/Probe.cs",
+    "tests/EffectProbe/Scenes",
+    "tests/EngineProbe/EffectProbe.cs",
+    "tests/EngineProbe/GameRun.cs"
+  ],
+  "checks": [
+    {
+      "id": "build-tests",
+      "stage": 1,
+      "purpose": "変換器、生成器、試験のビルドが通る",
+      "run": [
+        "dotnet",
+        "build",
+        "tests/粒のテスト/粒のテスト.csproj",
+        "--nologo",
+        "-m:4",
+        "-nodeReuse:false"
+      ],
+      "timeoutSeconds": 900
+    },
+    {
+      "id": "build-probe",
+      "stage": 1,
+      "purpose": "検査役のビルドが通る",
+      "run": [
+        "dotnet",
+        "build",
+        "tests/EngineProbe/EngineProbe.csproj",
+        "--nologo",
+        "-m:4",
+        "-nodeReuse:false"
+      ],
+      "timeoutSeconds": 900
+    },
+    {
+      "id": "build-game",
+      "stage": 1,
+      "purpose": "効果のシェーダーを含むゲームのビルドが通る",
+      "run": [
+        "dotnet",
+        "build",
+        "tests/EffectProbe/EffectProbe.csproj",
+        "--nologo",
+        "-m:4",
+        "-nodeReuse:false"
+      ],
+      "timeoutSeconds": 900
+    },
+    {
+      "id": "birth-errors",
+      "stage": 2,
+      "purpose": "粒が生まれる段の書き間違いと、置き場に収まらない数が、正しい行のエラーになる",
+      "needs": [
+        "build-tests"
+      ],
+      "run": [
+        "dotnet",
+        "test",
+        "tests/粒のテスト/粒のテスト.csproj",
+        "--no-build",
+        "--nologo",
+        "--filter",
+        "FullyQualifiedName~KernelTranslatorSpec",
+        "--logger",
+        "trx;LogFileName={trx}"
+      ],
+      "timeoutSeconds": 300,
+      "minTests": 10
+    },
+    {
+      "id": "placement",
+      "stage": 2,
+      "purpose": "生まれる数の端数、固定点の移り変わり、行の使い回し、乱数が決まりどおり",
+      "needs": [
+        "build-tests"
+      ],
+      "run": [
+        "dotnet",
+        "test",
+        "tests/粒のテスト/粒のテスト.csproj",
+        "--no-build",
+        "--nologo",
+        "--filter",
+        "FullyQualifiedName~EffectGroupSpec|FullyQualifiedName~EffectRandomSpec",
+        "--logger",
+        "trx;LogFileName={trx}"
+      ],
+      "timeoutSeconds": 300,
+      "minTests": 9
+    },
+    {
+      "id": "particles",
+      "stage": 3,
+      "purpose": "GPU の粒が CPU の答えと合う。fps、原点からの距離、置いた数を変えても混ざらず、ずれない",
+      "needs": [
+        "build-tests"
+      ],
+      "run": [
+        "dotnet",
+        "test",
+        "tests/粒のテスト/粒のテスト.csproj",
+        "--no-build",
+        "--nologo",
+        "--filter",
+        "FullyQualifiedName~EffectScheduleSpec",
+        "--logger",
+        "trx;LogFileName={trx}"
+      ],
+      "timeoutSeconds": 300,
+      "minTests": 14,
+      "requires": [
+        "vulkaninfo"
+      ]
+    },
+    {
+      "id": "pictures",
+      "stage": 4,
+      "purpose": "Windows の絵が GpuParticles と同じ明るさと散らばりになり、壁に隠れ、遠い原点でも変わらない",
+      "needs": [
+        "build-probe",
+        "build-game"
+      ],
+      "run": [
+        "dotnet",
+        "tests/EngineProbe/bin/Debug/net10.0/EngineProbe.dll",
+        "effects.pictures",
+        "{measure}"
+      ],
+      "timeoutSeconds": 600,
+      "expect": [
+        {
+          "measure": "glowApartPercentOfSeeds",
+          "op": "le",
+          "value": 200
+        },
+        {
+          "measure": "smokeApartPercentOfSeeds",
+          "op": "le",
+          "value": 250
+        },
+        {
+          "measure": "glowStrengthPercent",
+          "op": "ge",
+          "value": 92
+        },
+        {
+          "measure": "glowStrengthPercent",
+          "op": "le",
+          "value": 108
+        },
+        {
+          "measure": "smokeStrengthPercent",
+          "op": "ge",
+          "value": 90
+        },
+        {
+          "measure": "smokeStrengthPercent",
+          "op": "le",
+          "value": 110
+        },
+        {
+          "measure": "manyStrengthPercent",
+          "op": "ge",
+          "value": 92
+        },
+        {
+          "measure": "manyStrengthPercent",
+          "op": "le",
+          "value": 108
+        },
+        {
+          "measure": "glowChangedPixels",
+          "op": "ge",
+          "value": 20000
+        },
+        {
+          "measure": "glowOverWallPixels",
+          "op": "le",
+          "value": 800
+        },
+        {
+          "measure": "smokeOverWallPixels",
+          "op": "le",
+          "value": 800
+        },
+        {
+          "measure": "farChangedPixels",
+          "op": "eq",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "id": "cost",
+      "stage": 5,
+      "purpose": "同じ数の粒で、GPU 全体の時間が GpuParticles より遅くない（測定のぶれ 10 % を許す）",
+      "needs": [
+        "build-probe",
+        "build-game"
+      ],
+      "run": [
+        "dotnet",
+        "tests/EngineProbe/bin/Debug/net10.0/EngineProbe.dll",
+        "effects.cost",
+        "{measure}"
+      ],
+      "timeoutSeconds": 900,
+      "expect": [
+        {
+          "measure": "newPercentOfOld",
+          "op": "le",
+          "value": 110
+        }
+      ]
+    }
+  ]
+}

@@ -58,6 +58,8 @@ public sealed class EffectSchedule(EffectProgram Program) {
     /// <summary>最後に書いた置き場。</summary>
     private uint Bank;
     private uint LastTick;
+    /// <summary>描く側が止まっていて、これより多くの刻みを見ていなければ、残った粒を捨てる。その間に、消えた物の行が別の物に使い回されたかもしれない。</summary>
+    public const uint LongestGap=16u;
     private float LastStep;
     /// <summary>1 刻みでも進めたか。進めるまでは、描く物がない。</summary>
     public bool HasStarted { get; private set; }
@@ -80,6 +82,7 @@ public sealed class EffectSchedule(EffectProgram Program) {
     /// <summary>1 刻み進める。</summary>
     public void Advance(IEffectCommands Commands,EffectTick Tick){
         var Shared=Program.Shared;
+        var Passed=unchecked((uint)Tick.Number-this.LastTick);
         this.LastTick=unchecked((uint)Tick.Number);
         this.LastStep=Tick.Step;
         var Plan=this.PlanOf(this.Bank,this.Bank^1u,Tick.Rows);
@@ -87,7 +90,8 @@ public sealed class EffectSchedule(EffectProgram Program) {
         Plan.Born=(uint)Tick.Born;
         Plan.Births=(uint)Tick.Births;
         Plan.BirthsAt=(uint)Tick.BirthsAt;
-        if(!this.HasStarted){ Plan.Fresh=1u; }
+        // 世界を作り直すと番号は 1 に戻るので、進んだ数は大きな数になる。
+        if(!this.HasStarted||Passed is 0u or >LongestGap){ Plan.Fresh=1u; }
         this.HasStarted=true;
         Commands.UseGiven(Tick.Given);
         Commands.Run(Shared.Begin,Plan,1u);

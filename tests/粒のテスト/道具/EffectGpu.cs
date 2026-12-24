@@ -13,7 +13,7 @@ internal abstract class EffectGpu:IEffectCommands,IDisposable {
     private readonly EffectSchedule Schedule;
     private int Rows;
     private int Drawing;
-    private ulong LastTick;
+    private EffectWork?LastWork;
     private protected abstract void Create(int Slot,uint Words,bool Keep=false);
     private protected abstract void Write(int Slot,ReadOnlySpan<uint>Words);
     private protected abstract uint[]Read(int Slot);
@@ -63,9 +63,10 @@ internal abstract class EffectGpu:IEffectCommands,IDisposable {
 
     internal void Advance(EffectWork Work){
         Assert.Same(this.Program,Work.Program);
+        // 描く側と同じく、同じ仕事を 2 度は進めない。番号では決めない。世界を作り直すと、番号は 1 に戻る。
+        if(ReferenceEquals(Work,this.LastWork)){ return; }
+        this.LastWork=Work;
         foreach(var Tick in Work.Ticks){
-            if(Tick.Number<=this.LastTick){ continue; }
-            this.LastTick=Tick.Number;
             this.Resize(Tick.Rows);
             this.Schedule.Advance(this,Tick);
         }
@@ -134,7 +135,6 @@ internal abstract class EffectGpu:IEffectCommands,IDisposable {
             Assert.True(Result.Program!=null,string.Join("\n",Result.Diagnostics));
             foreach(var Pass in Result.Program!.Passes){ Add(Result.Program.Write(Pass,KernelLanguage.Hlsl),Result.Program.Write(Pass,KernelLanguage.Wgsl),Result.Program.Write(Pass,KernelLanguage.Glsl)); }
         }
-        if(Environment.GetEnvironmentVariable("EFFECT_DUMP") is { } Folder){ foreach(var (Name,Text) in Sources){ File.WriteAllText(Path.Combine(Folder,Name.Key+"."+Name.Language),Text); } }
         foreach(var Kernel in SharedKernels.Translate(References)){ Add(Kernel.Hlsl,Kernel.Wgsl,Kernel.Glsl); }
         return true;
     }

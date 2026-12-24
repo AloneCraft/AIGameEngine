@@ -4,7 +4,7 @@ namespace CSharpGameEngine.Effects;
 
 /// <summary>1 刻み分の、GPU に渡す値。<see cref="Given"/> には、置いた物の行、生まれる記録、出来事の値が続く。</summary>
 public sealed class EffectTick {
-    /// <summary>1 から増える番号。同じ番号を 2 度渡しても、進むのは 1 度だけ。</summary>
+    /// <summary>1 から増える番号。間が空いたことを、GPU の側が見つけるために使う。</summary>
     public required ulong Number { get; init; }
     public required float Step { get; init; }
     public required int Rows { get; init; }

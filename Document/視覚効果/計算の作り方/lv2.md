@@ -1,10 +1,10 @@
-# 計算の作り方（Lv2・段階 1 を実装済み）
+# 計算の作り方（Lv2・段階 2 まで実装済み）
 
 [視覚効果へ](../lv1.md) ・ [流体と形の計算](../流体と形の計算/lv2.md) ・ [機能票と検査](../../機能開発ハーネス/機能票と検査/lv2.md)
 
 **1 つの C# の宣言から、値の置き場、GPU の計算、CPU の答え合わせ、Studio の画面を作る。**
 
-C# を 3 つの言語に直す所は[実装した](#段階-1-で作ったもの事実)。動かす所、描く所、Studio の画面は、まだない。
+C# を 3 つの言語に直す所と、[Windows で粒を動かして描く所](#段階-2-で作ったもの事実)を実装した。ブラウザーと Android で動かす所、値の曲線、Studio の画面は、まだない。
 
 ## 段階 1 で作ったもの（事実）
 
@@ -14,8 +14,6 @@ C# を 3 つの言語に直す所は[実装した](#段階-1-で作ったもの�
 | `src/Engine/Core/Effects` | C# に書く印。`[Effect]`、`[EffectCells]`、`EffectGrid<T>` |
 | `tests/計算の変換のテスト` | 同じ C# を CPU と GPU で動かして比べる試験 |
 | [`features/vfx.kernel`](../../../features/vfx.kernel/feature.json) | 機能票、壊した実装 |
-
-まだソース生成器につないでいないので、ゲームのビルドではエラーも計算も出ない。つなぐのは段階 2 で行う。
 
 ### 段の引数
 
@@ -28,7 +26,7 @@ C# を 3 つの言語に直す所は[実装した](#段階-1-で作ったもの�
 | `in` のほかの `struct` | 全部の粒に同じ値 |
 | `uint` を 1 つ | 粒の番号 |
 
-粒の型は、効果の中で宣言した `struct` である。出来事を受ける段（`Born`）は、段階 2 まで `KERNEL007` で止める。
+粒の型は、効果の中で宣言した `struct` である。粒が生まれる段は[段階 2](#粒が生まれて消えるまで)で足した。
 
 ### エラーの番号
 
@@ -62,6 +60,68 @@ C# を 3 つの言語に直す所は[実装した](#段階-1-で作ったもの�
 | 範囲の外の小数は、端の整数になる | 言語ごとに違う | 端で止めてから直す。NaN の答えは決めない |
 | `in` の値とプロパティは、写しに対して書き換える | 元を書き換えるか、エラーになる | 写しを作る |
 | 格子の外 | 別の場所を壊すおそれがある | 足した物は捨て、読むと 0 にする |
+
+## 段階 2 で作ったもの（事実）
+
+`[Effect]` の付いた部品をシーンに置くだけで、粒が出る。ゲームの側に System は要らない。見本は [`tests/EffectProbe/Effects.cs`](../../../tests/EffectProbe/Effects.cs) にある。
+
+```csharp
+[Effect(Capacity=4096)]
+public struct Sparks(){
+    public float Rate=300f;
+    public uint Seed;           // 0 なら、置いた物ごとに自動で決まる
+    public float Importance;    // 置き場が足りないとき、大きい物から生まれる
+    public struct Spark{
+        public Vector3 Position;
+        public Vector3 Velocity;
+        public float Age;       // エンジンが 1 刻みずつ足す
+        public float Life;      // Age がこれに届くと消える
+    }
+    [EffectBirth(PerSecond=nameof(Rate))]
+    public static void Spray(ref Spark Spark,in EffectFrame Frame,ref EffectRandom Random){
+        Spark.Position=Frame.Origin;
+        Spark.Velocity=Frame.Turn(Random.OnSphere())*3f;
+        Spark.Life=Random.Range(1f,2f);
+    }
+    public static void Move(ref Spark Spark,in EffectFrame Frame){
+        Motion.Fall(ref Spark.Velocity,9.8f,Frame.Step);
+        Motion.Move(ref Spark.Position,Spark.Velocity,Frame.Step);
+    }
+    public static EffectSprite Draw(in Spark Spark)=>new(Spark.Position,0.03f,new(4000f,2000f,600f));
+}
+```
+
+| 置き場所 | 中身 |
+| --- | --- |
+| `src/Engine/Rendering/Effects` | 環境によらない、計算の順番と置き場の並び |
+| `src/Runtime/Effects` | `EffectFrame`、`EffectRandom`、`EffectSprite`、部品 `Motion`、ECS から値を集める所 |
+| `src/CodeAnalysis/EffectSystemEmitter.cs` | 効果ごとの System と、送る値の書き方を作る生成器 |
+| `src/Windows/Graphics/StageEffects.cs` | Direct3D 12 の実行役 |
+| `build/CSharpGameEngine.Effects.targets` | ビルドの後に、計算を `Shaders/Effects` へ翻訳する。中身が同じ計算は作り直さない |
+| `tests/粒のテスト`、`tests/EffectProbe` | CPU の答えとの比較と、Windows の絵と時間の比較 |
+| [`features/vfx.points`](../../../features/vfx.points/feature.json) | 機能票、壊した実装 |
+
+### 粒が生まれて消えるまで
+
+| 書き方 | いつ生まれるか |
+| --- | --- |
+| `[EffectBirth(PerSecond=nameof(Rate))]` | 1 秒に `Rate` 個。1 個に満たない分は次の刻みへ回す |
+| `[EffectBirth(Count=nameof(First))]` | 置いたときに 1 度だけ `First` 個 |
+| 引数に `in` の `IEvent` | 出来事 1 件につき `Count` 個（書かなければ 1 個）。置いた物の全部が、同じ出来事を受ける |
+
+- `in` で受けられるのは、効果そのもの、`EffectFrame`、同じ Entity に付いたほかの部品である。
+- 粒の場所は、置いた物の固定点からの差（m、世界の向き）で持つ。世界の場所は `Frame.Local(場所)` で直す。
+- 置いた物を動かすと、出ていた粒はその場に残る。置いた物を消すと、粒も消える。
+- 煙は `[EffectDraw(Look=EffectLook.Smoke)]` で描く。奥から並べて、後ろを隠す。
+
+### 上限
+
+| 物 | 上限 | 超えたとき |
+| --- | --- | --- |
+| 効果 1 種類の粒 | 1,048,576 個。煙は 65,536 個 | `KERNEL007` で止める |
+| 粒が生まれる段 | 16 個 | `KERNEL007` で止める |
+| 1 フレームに進める刻み | 8 | 古い刻みを捨てて数える |
+| 光る粒とガラスの前後 | 効果 1 種類を 1 回で描くので、置いた所の平均の距離で並ぶ | 離して置いた効果の間にガラスがあると、前後が合わないことがある |
 
 ## 書き方（採用案）
 
@@ -196,7 +256,7 @@ Android で 3.1 を使えない機材では、下の「状態を持たない粒�
 
 ### 時刻と乱数
 
-- 計算は 1/60 秒の一定の刻みで進め、描画では前後の刻みの間を補う。1 フレームに最大 4 刻みとし、超えた分は捨てて診断に数える。
+- 計算は 1/60 秒の一定の刻みで進め、描画では前後の刻みの間を補う。1 フレームに最大 8 刻みとし、超えた分は捨てて診断に数える。
 - 生まれる数も刻みごとに決め、出来事の粒は、起きたティックに当たる刻みで生む。描画の間隔では、出る粒が変わらない。
 - 乱数は、効果の種、粒の通し番号、使う場所の番号から直接求める。時刻や計算の順番を混ぜない。
 - 同じ GPU では、同じ刻みを進めれば同じ絵になることを目標にする。**GPU の機種が違えば、小さな差が出る。**
@@ -246,6 +306,21 @@ HLSL と GLSL は Vulkan で、WGSL は WebGPU（Dawn）で動かした。HLSL �
 | D3D12 用の DXIL への翻訳 | 通った。動かしてはいない |
 
 動かした GPU は、どちらもソフトウェアの代わり（llvmpipe と SwiftShader）である。**本物の GPU、D3D12、Android の機材では動かしていない。** 速さも測っていない。
+
+### 段階 2 の実装で確かめたこと（測定）
+
+計算は 3 つの言語で動かして CPU の答えと比べた。絵と時間は、Direct3D 12 のゲームを Wine と llvmpipe（ソフトウェアの描画）で動かして測った。
+
+| 確かめたこと | 結果 |
+| --- | --- |
+| 粒の数、通し番号、値 | 数と番号は CPU と完全に一致。値の差は 0.2 % 以下 |
+| 30、60、120 fps | 同じ時刻の粒が 1 ビットも違わない |
+| 原点から 1 兆 m 離した場面の絵 | 1 画素も違わない |
+| 100 か所に置いた効果 | 1 か所ずつ動かした答えと一致し、混ざらない |
+| `GpuParticles` と同じ動きを書いた絵 | 明るさの合計は 97～101 %。散らばりの差は、同じ粒の種だけを変えた差の 1.2～1.6 倍 |
+| 同じ数の粒での GPU 全体の時間 | `GpuParticles` の 78 %（359 ms と 457 ms） |
+
+**本物の GPU では測っていない。** 時間の比は、作者の PC で `EngineProbe effects.cost` を動かして確かめる必要がある。
 
 ## 検査
 

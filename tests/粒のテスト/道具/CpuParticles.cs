@@ -51,7 +51,7 @@ internal abstract class CpuParticles<TParticle> where TParticle:struct {
 
 internal sealed class CpuFountain:CpuParticles<Fountain.Spark> {
     internal required Fountain Effect { get; set; }
-    private double Owed;
+    private decimal Owed;
     protected override ref float AgeOf(ref Fountain.Spark Value)=>ref Value.Age;
     protected override float LifeOf(in Fountain.Spark Value)=>Value.Life;
     protected override void Update(ref Fountain.Spark Value,ref EffectRandom Random){
@@ -59,9 +59,9 @@ internal sealed class CpuFountain:CpuParticles<Fountain.Spark> {
         Fountain.Move(ref Value,this.Frame,ref Random);
     }
     protected override void Bear(){
-        this.Owed+=this.Effect.Rate/60d;
-        var Whole=(int)Math.Floor(this.Owed);
-        this.Owed-=Whole;
+        this.Owed+=(decimal)this.Effect.Rate;
+        var Whole=(int)Math.Floor(this.Owed/60m);
+        this.Owed-=Whole*60m;
         this.Add(Whole,(ref Fountain.Spark Value,ref EffectRandom Random,uint _)=>Fountain.Spray(ref Value,this.Effect,this.Frame,ref Random));
         if(this.Tick==1u){ this.Add(this.Effect.First,(ref Fountain.Spark Value,ref EffectRandom Random,uint _)=>Fountain.Pop(ref Value,this.Frame,ref Random)); }
     }

@@ -546,7 +546,8 @@ void BlendPSMain(VertexOutput input)
     BlendTarget[pixel] = float4(EncodeSceneColor(float4(max(blended, 0.0), 1.0)).rgb, 1.0);
 }
 
-// 粒子（StageGpuEffects）。Instances の代わりに 2 行の値を束縛する。1 行目の先頭が 1 なら煙、0 なら光。
+// 粒子（StageGpuEffects、StageEffects）。Instances の代わりに 2 行の値を束縛する。1 行目の先頭が 1 なら煙、0 なら光。
+// 2 番目が 0 でなければ、その数から 1 を引いた行の Size に、最初に描く粒の番号が整数のまま入っている。
 struct ParticleSprite
 {
     float3 Center;
@@ -566,7 +567,9 @@ struct ParticleVertex
 };
 ParticleVertex ParticleVSMain(uint vertex : SV_VertexID)
 {
-    ParticleSprite sprite = ParticleSprites[vertex / 6u];
+    uint header = uint(Instances[0].World[0].y);
+    uint first = header != 0u ? asuint(ParticleSprites[header - 1u].Size) : 0u;
+    ParticleSprite sprite = ParticleSprites[first + vertex / 6u];
     uint corner = vertex % 6u;
     float2 at = float2(corner == 1u || corner == 2u || corner == 4u ? 1.0 : -1.0, corner == 2u || corner == 4u || corner == 5u ? 1.0 : -1.0);
     float3 right = normalize(InverseViewProjection[0].xyz);

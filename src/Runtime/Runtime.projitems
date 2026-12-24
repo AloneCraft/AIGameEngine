@@ -143,6 +143,14 @@
     <Compile Include="$(MSBuildThisFileDirectory)Windows\SoftCollider.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Windows\GpuParticles.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Windows\GasVolume.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Windows\EffectShow.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Effects\EffectFrame.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Effects\EffectRandom.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Effects\EffectSprite.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Effects\Motion.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Effects\EffectWriter.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Effects\EffectGroup.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Effects\EffectServer.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Windows\Cloth.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Windows\WaterSurface.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Windows\Trail.cs" />

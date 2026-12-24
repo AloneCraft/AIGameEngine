@@ -19,6 +19,7 @@
   <Import Project="$(MSBuildThisFileDirectory)build\CSharpGameEngine.NumericProfile.props" Condition="'$(CgeNumericProfileLateImport)' == 'true' and '$(CgeNumericProfileApplied)' != 'true'" />
   <Import Project="$(MSBuildThisFileDirectory)build\CSharpGameEngine.RenderProfile.props" Condition="'$(CgeGameProject)' == 'true' and '$(CgeRenderProfileApplied)' != 'true'" />
   <Import Project="$(MSBuildThisFileDirectory)build\CSharpGameEngine.ShaderGraph.targets" />
+  <Import Project="$(MSBuildThisFileDirectory)build\CSharpGameEngine.Effects.targets" />
   <Import Project="$(MSBuildThisFileDirectory)build\CSharpGameEngine.SceneSchema.targets" />
   <Import Project="$(MSBuildThisFileDirectory)build\CSharpGameEngine.Showcase.targets" />
   <Import Project="$(MSBuildThisFileDirectory)build\CSharpGameEngine.StartupProjects.targets" />

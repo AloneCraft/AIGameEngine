@@ -203,7 +203,13 @@ public sealed class KernelProgram {
         this.Passes=Passes.ToImmutable();
     }
     internal int WordOf(string Name)=>this.Fields.First(Field=>Field.Name==Name).Offset;
-    private static int CapacityOf(INamedTypeSymbol Effect){
+    /// <summary>粒の置き場の上限。描く側の <c>EffectProgram</c> と同じ値。</summary>
+    internal const int MaximumCapacity=1<<20;
+    /// <summary>奥から並べる粒の上限。</summary>
+    internal const int MaximumSorted=1<<16;
+    /// <summary>生まれた段の番号は 4 ビットで送る。</summary>
+    internal const int MaximumBirthStages=16;
+    internal static int CapacityOf(INamedTypeSymbol Effect){
         const int Default=1024;
         var Attribute=Effect.GetAttributes().FirstOrDefault(static Item=>KernelContext.IsEffectType(Item.AttributeClass,"EffectAttribute"));
         if(Attribute?.NamedArguments.FirstOrDefault(static Item=>Item.Key=="Capacity").Value.Value is int Capacity){ return Capacity; }

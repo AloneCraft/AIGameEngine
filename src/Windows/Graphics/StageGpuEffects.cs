@@ -33,8 +33,8 @@ internal sealed unsafe class StageGpuEffects(GraphicsDevice Device,string StageA
     private ID3D12RootSignature*RootSignature;
     private ID3D12PipelineState*ParticlePipeline;
     private ID3D12PipelineState*GasPipeline;
-    /// <summary>描く 1 組。</summary>
-    internal readonly record struct Drawn(bool Gas,uint VertexCount,Vector3 Center,ulong Values,ulong Data);
+    /// <summary>描く 1 組。<paramref name="Args"/> があれば、頂点の数を GPU の置き場の <paramref name="ArgsAt"/> バイト目から読む。</summary>
+    internal readonly record struct Drawn(bool Gas,uint VertexCount,Vector3 Center,ulong Values,ulong Data,nint Args=0,ulong ArgsAt=0);
     internal List<Drawn>Visible { get; }=[];
     private sealed class Effect {
         public required ulong Shape;

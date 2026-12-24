@@ -15,8 +15,8 @@ public sealed class EffectPlacement {
     internal float Importance;
     /// <summary>粒を測る固定点。先頭が今の物で、後ろは、前に生まれた粒が残っている間だけ使う。</summary>
     internal readonly List<EffectAnchor>Anchors=[];
-    /// <summary>生まれる段ごとの、まだ 1 個に満たない分。</summary>
-    internal double[]Owed=[];
+    /// <summary>生まれる段ごとの、まだ 1 個に満たない分。1 秒の刻みの数を掛けた値で持つので、割り切れない速さでもずれない。</summary>
+    internal float[]Owed=[];
     internal uint NextSerial;
     internal ulong FirstTick;
     internal bool IsSeen;
@@ -38,7 +38,7 @@ public sealed class EffectGroup {
     /// <summary>前の固定点を残す刻みの数（1 分）。</summary>
     private const ulong AnchorTicks=3600;
     /// <summary>消えた物の行を、ほかの物に使い回すまでの刻みの数。その間に、残った粒が消える。</summary>
-    private const ulong RowRest=16;
+    private const ulong RowRest=EffectSchedule.LongestGap;
     private const int RowHeaderWords=8;
     private const int BirthWords=4;
     /// <summary>置いた物の番号は、並べ替えの鍵の 16 ビットに入れる。</summary>
@@ -84,7 +84,7 @@ public sealed class EffectGroup {
         if(Seed==0u){ Seed=((uint)Entity.Index*2654435761u^(uint)Entity.Generation)|1u; }
         if(!this.Placements.TryGetValue(Entity,out var Placed)){
             if(this.TakeRow() is not { } First){ return null; }
-            Placed=new(){ Pose=Pose,Seed=Seed,Importance=Importance,Owed=new double[this.BirthKinds],FirstTick=this.Tick };
+            Placed=new(){ Pose=Pose,Seed=Seed,Importance=Importance,Owed=new float[this.BirthKinds],FirstTick=this.Tick };
             Placed.Anchors.Add(new(First,Pose.Place,this.Tick));
             this.Placements.Add(Entity,Placed);
         }
@@ -120,8 +120,10 @@ public sealed class EffectGroup {
     private EffectFrame FrameOf(EffectPlacement Placed,int Anchor){
         var Used=Placed.Anchors[Anchor];
         if(!(Placed.Pose.Place-Used.Place).TryToSingle(out var Origin)){ Origin=Vector3.Zero; }
+        var Passed=this.Tick-Placed.FirstTick;
+        var Rate=(ulong)this.TickRate;
         return new(){
-            Step=1f/this.TickRate,Time=(float)((this.Tick-Placed.FirstTick)/(double)this.TickRate),Origin=Origin,
+            Step=1f/this.TickRate,Time=Passed/Rate+Passed%Rate/(float)Rate,Origin=Origin,
             Right=Placed.Pose.Right,Up=Placed.Pose.Up,Forward=Placed.Pose.Forward,Anchor=Used.Place
         };
     }
@@ -140,11 +142,11 @@ public sealed class EffectGroup {
 
     /// <summary>1 秒あたりの数で生む。端数は次の刻みへ回す。</summary>
     public void Emit(EffectPlacement Placed,int Kind,float PerSecond){
-        var Owed=Placed.Owed[Kind]+Math.Max(PerSecond,0f)/(double)this.TickRate;
-        if(!double.IsFinite(Owed)){ Owed=0d; }
-        var Whole=Math.Min(Math.Floor(Owed),this.Program.Capacity);
-        Placed.Owed[Kind]=Owed-Math.Floor(Owed);
-        this.Add(Placed,Kind,(int)Whole,0);
+        var Owed=Placed.Owed[Kind]+MathF.Max(PerSecond,0f);
+        if(!float.IsFinite(Owed)){ Owed=0f; }
+        var Whole=MathF.Floor(Owed/this.TickRate);
+        Placed.Owed[Kind]=MathF.Max(Owed-Whole*this.TickRate,0f);
+        this.Add(Placed,Kind,(int)MathF.Min(Whole,this.Program.Capacity),0);
     }
     /// <summary>置いた刻みにだけ、まとめて生む。</summary>
     public void Burst(EffectPlacement Placed,int Kind,int Count){

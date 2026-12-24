@@ -6,8 +6,8 @@ namespace CSharpGameEngine.Effects.Tests;
 
 /// <summary>粒が生まれる段の、書き間違いを見つける。</summary>
 public sealed class KernelTranslatorSpec {
-    private static ImmutableArrayView Translate(string Body){
-        const string Head="using System;using System.Numerics;using CSharpGameEngine.Effects;using CSharpGameEngine.Entities;\npublic struct Hit:IEvent{ public Logical.Vector3 Place;public float Power;public string Note; }\n[Effect(Capacity=256)]\npublic struct Fx{ public float Rate;public int Count;public string Name;public Logical.Vector3 Target;\n";
+    private static ImmutableArrayView Translate(string Body,int Capacity=256){
+        var Head="using System;using System.Numerics;using CSharpGameEngine.Effects;using CSharpGameEngine.Entities;\npublic struct Hit:IEvent{ public Logical.Vector3 Place;public float Power;public string Note; }\n[Effect(Capacity="+Capacity+")]\npublic struct Fx{ public float Rate;public int Count;public string Name;public Logical.Vector3 Target;\n";
         var Options=new CSharpParseOptions(LanguageVersion.Preview);
         string Part(string Name){ using var Reader=new StreamReader(typeof(KernelTranslatorSpec).Assembly.GetManifestResourceStream(Name)!);return Reader.ReadToEnd(); }
         var Trees=new[]{ Head+Body+"\n}","global using Logical=Logical128;global using System;\n"+Part("EffectFrame.cs"),"using System;\n"+Part("EffectRandom.cs"),Part("EffectSprite.cs") }
@@ -59,5 +59,26 @@ public sealed class KernelTranslatorSpec {
         var (Program,Problems)=Translate(Body);
         Assert.True(Program==null,Name);
         Assert.Equal([Wanted],Problems.Distinct());
+    }
+    [Fact]public void Translate_ReportsLimits(){
+        const string Fx="KERNEL007:public struct Fx{ public float Rate;public int Count;public string Name;public Logical.Vector3 Target;";
+        const string Smoke=Row+Birth+"[EffectDraw(Look=EffectLook.Smoke)]\n"+Show;
+        {
+            //並べ替えない粒は 1,048,576 個まで
+            Assert.Empty(Translate(Row+Birth+Show,1<<20).Problems);
+            Assert.Equal([Fx],Translate(Row+Birth+Show,(1<<20)+1).Problems);
+            Assert.Equal([Fx],Translate(Row+Birth+Show,0).Problems);
+        }
+        {
+            //奥から並べる粒は 65,536 個まで
+            Assert.Empty(Translate(Smoke,1<<16).Problems);
+            Assert.Equal([Fx],Translate(Smoke,(1<<16)+1).Problems);
+        }
+        {
+            //生まれる段は 16 個まで。17 個目の行を示す
+            static string Births(int Count)=>string.Concat(Enumerable.Range(1,Count).Select(static Index=>$"[EffectBirth(PerSecond=nameof(Rate))]\npublic static void Born{Index}(ref Row Row)=>Row.Life=1f;\n"));
+            Assert.Empty(Translate(Row+Births(16)+Show).Problems);
+            Assert.Equal(["KERNEL007:public static void Born17(ref Row Row)=>Row.Life=1f;"],Translate(Row+Births(17)+Show).Problems.Select(static Item=>Item.Replace("[EffectBirth(PerSecond=nameof(Rate))]","")));
+        }
     }
 }

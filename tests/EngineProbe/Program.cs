@@ -9,6 +9,8 @@ internal static class Program{
     private static readonly Dictionary<string,Func<JsonObject>> Probes=new(){
         ["camera.orthographic"]=CameraProbe.Windows,
         ["camera.orthographic-web"]=CameraProbe.Web,
+        ["effects.pictures"]=EffectProbe.Pictures,
+        ["effects.cost"]=EffectProbe.Cost,
         ["lighting.phenomena"]=LightingProbe.Phenomena,
         ["lighting.jump"]=LightingProbe.Jump,
         ["lighting.pictures"]=LightingProbe.Pictures,

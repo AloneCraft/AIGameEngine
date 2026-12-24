@@ -270,4 +270,33 @@ public sealed class EffectScheduleSpec {
         Assert.Equal(230,Counts[2u]);
         Assert.InRange(Counts[3u],2,3);
     }
+
+    [Fact]public void LongestGap(){
+        static Particle[]After(int Missed,bool Restart){
+            var Stage=new Stage();
+            Stage.Add(At(Logical.Vector3.Zero),new Fountain{ Seed=1u,First=0,Rate=600f });
+            using var Gpu=EffectGpu.Start(FountainEffect.Program,KernelLanguage.Hlsl);
+            for(var Tick=0;Tick<20;Tick++){ Gpu.Advance(Only(Stage.Frame(),"Fountain")); }
+            Assert.Equal(200,Gpu.Particles().Length);
+            if(Restart){
+                Stage=new();
+                Stage.Add(At(Logical.Vector3.Zero),new Fountain{ Seed=1u,First=0,Rate=600f });
+            }
+            for(var Tick=0;Tick<Missed;Tick++){ Stage.Frame(); }
+            Gpu.Advance(Only(Stage.Frame(),"Fountain"));
+            return Gpu.Particles();
+        }
+        {
+            //描く側が短く止まっただけなら、残りの粒は続く
+            Assert.Equal(210,After(15,false).Length);
+        }
+        {
+            //長く止まっていたら、残った粒を捨てて始め直す
+            Assert.Equal(10,After(16,false).Length);
+        }
+        {
+            //世界を作り直したら、前の世界の粒は残らない
+            Assert.Equal(10,After(0,true).Length);
+        }
+    }
 }

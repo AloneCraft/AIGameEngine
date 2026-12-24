@@ -1,6 +1,7 @@
 using CSharpGameEngine.Rendering.Pipeline;
 using CSharpGameEngine.Rendering.Backend;
 using System.Numerics;
+using CSharpGameEngine.Effects;
 using CSharpGameEngine.Contracts;
 using CSharpGameEngine.Core;
 using CSharpGameEngine.Rendering;
@@ -446,6 +447,12 @@ public sealed class RenderServer:IDisposable {
     public void SetGpuEffects(ReadOnlySpan<StageParticleField>Fields,ReadOnlySpan<StageGasVolume>Volumes){
         this.Backend.SetGpuEffects(Fields,Volumes);
         this.PendingFrame.RecordGpuEffects(Fields,Volumes);
+    }
+
+    /// <summary>C# で書いた効果の、このフレームの仕事。毎フレーム渡す。渡さないフレームは、進めずに同じ物を描く。</summary>
+    public void SetEffects(ReadOnlySpan<EffectWork>Works){
+        this.Backend.SetEffects(Works);
+        this.PendingFrame.RecordEffects(Works);
     }
 
     public RenderCameraPreviewDiagnostics[]GetCameraPreviewDiagnostics()=>

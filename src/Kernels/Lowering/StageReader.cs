@@ -56,9 +56,21 @@ internal sealed class StageReader(KernelContext Context,INamedTypeSymbol Effect)
         if(this.Element==null){ return; }
         this.HasBirth=Methods.Any(IsBirth);
         foreach(var Method in Methods){ this.ReadStage(Method); }
+        if(this.HasBirth){ this.CheckLimits(Methods); }
         if(!this.HasBirth||this.Element.Find("Age")?.Type==KernelType.Float&&this.Element.Find("Life")?.Type==KernelType.Float){ return; }
         var Born=Methods.First(IsBirth);
         this.Fail(Born.Locations[0],Born.Name,$"particles that are born need 'public float Age' and 'public float Life' in '{this.ElementSymbol.Name}'; a particle lives while Age is less than Life");
+    }
+    /// <summary>粒の置き場、並べ替え、生まれた段の番号の、どれも表せる数に収まるか。</summary>
+    private void CheckLimits(IMethodSymbol[]Methods){
+        var Capacity=KernelProgram.CapacityOf(this.Effect);
+        var Most=KernelProgram.MaximumCapacity;
+        if(this.Stages.Any(static Stage=>Stage.IsSorted)){ Most=KernelProgram.MaximumSorted; }
+        if(Capacity<1||Capacity>Most){
+            this.Fail(this.Effect.Locations[0],this.Effect.Name,$"Capacity must be 1 to {KernelProgram.MaximumCapacity}, and 1 to {KernelProgram.MaximumSorted} when the particles are sorted (EffectLook.Smoke); it is {Capacity}");
+        }
+        var Born=Methods.Where(IsBirth).ToArray();
+        if(Born.Length>KernelProgram.MaximumBirthStages){ this.Fail(Born[KernelProgram.MaximumBirthStages].Locations[0],Born[KernelProgram.MaximumBirthStages].Name,$"an effect can have up to {KernelProgram.MaximumBirthStages} stages that create particles"); }
     }
     private static AttributeData?Find(IMethodSymbol Method,string Name)=>Method.GetAttributes().FirstOrDefault(Item=>KernelContext.IsEffectType(Item.AttributeClass,Name));
     private static bool IsBirth(IMethodSymbol Method)=>Method.IsStatic&&(Find(Method,"EffectBirthAttribute")!=null||Method.Parameters.Any(static Parameter=>KernelContext.IsEvent(Parameter.Type)));
