@@ -14,6 +14,7 @@ public enum OrbitalSimulationRestoreStatus : byte {
 }
 
 public sealed partial class PhysicsDomainRegistry {
+    private static ReadOnlySpan<byte> GravityCheckpointMagic=>"CGEOPS07"u8;
     private static ReadOnlySpan<byte> AdaptiveCheckpointMagic=>"CGEOPS06"u8;
     private static ReadOnlySpan<byte> SimulationCheckpointMagic=>"CGEOPS05"u8;
     private static ReadOnlySpan<byte> SleepCheckpointMagic=>"CGEOPS04"u8;
@@ -25,6 +26,7 @@ public sealed partial class PhysicsDomainRegistry {
     private const int DomainSize=IdSize+sizeof(int);
     private static int RemainderSize=>2*IdSize+6*LogicalScalar.SerializedSize;
     private const int SleepStateSize=sizeof(ushort)+sizeof(byte);
+    private static int RestingGravitySize=>3*LogicalScalar.SerializedSize;
     private static int DynamicsSize=>IdSize+9*LogicalScalar.SerializedSize;
     private const int CommandHeaderSize=2*sizeof(ulong)+sizeof(uint)+sizeof(byte);
     private static int CommandSize=>2*IdSize+CommandHeaderSize+10*LogicalScalar.SerializedSize;
@@ -58,10 +60,13 @@ public sealed partial class PhysicsDomainRegistry {
         var Contacts=this.CaptureCheckpointContacts(State.World,Frames);
         int ContactBytes=Contacts.Sum(static Pair=>ContactHeaderSize+
             Pair.Contact.Patches.Sum(static Patch=>ContactPatchSize+Patch.Points.Length*ContactPointSize));
-        var Magic=DomainSubsteps.Any(static Entry=>Entry.Value.IsAdaptive)?AdaptiveCheckpointMagic:SimulationCheckpointMagic;
+        // 源に引かれたまま眠っている物がある保存だけ、眠ったときの重力も書く形式にする。
+        bool IncludesGravity=BodyContinuations.Any(static Body=>Body.State.RestingGravity.HasValue);
+        var Magic=IncludesGravity?GravityCheckpointMagic
+            :DomainSubsteps.Any(static Entry=>Entry.Value.IsAdaptive)?AdaptiveCheckpointMagic:SimulationCheckpointMagic;
         byte[] Artifact=Allocate(Magic,checked(SimulationHeaderSize+4*sizeof(int)+Graph.Length+Orbit.Length+Ecs.Length
             +Update.Bindings.Length*BindingSize+DomainSubsteps.Length*DomainSize
-            +BodyContinuations.Length*(RemainderSize+SleepStateSize)+Commands.Count*CommandSize+Dynamics.Count*DynamicsSize+ContactBytes),out var Data);
+            +BodyContinuations.Length*(RemainderSize+SleepStateSize+(IncludesGravity?RestingGravitySize:0))+Commands.Count*CommandSize+Dynamics.Count*DynamicsSize+ContactBytes),out var Data);
         WriteId(ref Data,this.Frame.Value);
         BinaryPrimitives.WriteInt32LittleEndian(Data,this.Substeps);
         BinaryPrimitives.WriteInt32LittleEndian(Data[4..],Graph.Length);
@@ -107,6 +112,10 @@ public sealed partial class PhysicsDomainRegistry {
             BinaryPrimitives.WriteUInt16LittleEndian(Data,Body.State.SleepTicks);
             Data[2]=(byte)((Body.State.IsSleeping?1:0)|(Body.State.WakeRequested?2:0));
             Data=Data[SleepStateSize..];
+            if(IncludesGravity){
+                var Resting=Body.State.RestingGravity??GravityQuery.Everywhere;
+                WriteVector(ref Data,Resting.R,Resting.U,Resting.F);
+            }
         }
         foreach(var Item in Commands){
             WriteId(ref Data,Item.Frame.Value);
@@ -248,12 +257,13 @@ public sealed partial class PhysicsDomainRegistry {
         Graph=null;
         if(this.OrbitalUpdate!=null||this.Domains.Count!=0||this.FrameSubsteps.Count!=0
             ||State.ExecutionMode!=EngineExecutionMode.Runtime){return OrbitalSimulationRestoreStatus.TargetAlreadyStarted;}
-        bool IncludesAdaptive=Artifact.StartsWith(AdaptiveCheckpointMagic);
+        bool IncludesGravity=Artifact.StartsWith(GravityCheckpointMagic);
+        bool IncludesAdaptive=IncludesGravity||Artifact.StartsWith(AdaptiveCheckpointMagic);
         bool IncludesContacts=IncludesAdaptive||Artifact.StartsWith(SimulationCheckpointMagic);
         bool IncludesSleep=IncludesContacts||Artifact.StartsWith(SleepCheckpointMagic);
         bool IncludesCommands=IncludesSleep||Artifact.StartsWith(CommandCheckpointMagic);
         bool IncludesRemainders=IncludesCommands||Artifact.StartsWith(RemainderCheckpointMagic);
-        var Header=Open(Artifact,IncludesAdaptive?AdaptiveCheckpointMagic:IncludesContacts?SimulationCheckpointMagic:IncludesSleep?SleepCheckpointMagic:IncludesCommands?CommandCheckpointMagic:
+        var Header=Open(Artifact,IncludesGravity?GravityCheckpointMagic:IncludesAdaptive?AdaptiveCheckpointMagic:IncludesContacts?SimulationCheckpointMagic:IncludesSleep?SleepCheckpointMagic:IncludesCommands?CommandCheckpointMagic:
             IncludesRemainders?RemainderCheckpointMagic:PreviousSimulationCheckpointMagic,out var Data);
         if(Header==LogicalCheckpointStatus.NumericProfileMismatch){return OrbitalSimulationRestoreStatus.NumericProfileMismatch;}
         int AdditionalHeader=IncludesContacts?4*sizeof(int):IncludesSleep?3*sizeof(int):IncludesCommands?2*sizeof(int):IncludesRemainders?sizeof(int):0;
@@ -272,7 +282,7 @@ public sealed partial class PhysicsDomainRegistry {
         Data=Data[(24+AdditionalHeader)..];
         if(GraphSize<=0||OrbitSize<=0||EcsSize<=0||BindingCount<=0||DomainCount<0||RemainderCount<0||CommandCount<0||DynamicsCount<0||ContactBytes<0
             ||Data.Length!=(long)GraphSize+OrbitSize+EcsSize+(long)BindingCount*BindingSize+(long)DomainCount*DomainSize
-                +(long)RemainderCount*(RemainderSize+(IncludesSleep?SleepStateSize:0))+(long)CommandCount*CommandSize
+                +(long)RemainderCount*(RemainderSize+(IncludesSleep?SleepStateSize:0)+(IncludesGravity?RestingGravitySize:0))+(long)CommandCount*CommandSize
                 +(long)DynamicsCount*DynamicsSize+ContactBytes){
             return OrbitalSimulationRestoreStatus.InvalidData;
         }
@@ -346,7 +356,14 @@ public sealed partial class PhysicsDomainRegistry {
                 Data=Data[SleepStateSize..];
                 if(Flags>3||SleepTicks>60){return OrbitalSimulationRestoreStatus.InvalidData;}
             }
-            var Continuation=new PhysicsBodyContinuation(Impulse,SleepTicks,(Flags&1)!=0,(Flags&2)!=0);
+            Logical.Vector3? RestingGravity=null;
+            if(IncludesGravity){
+                try{RestingGravity=ReadCheckpointVector(ref Data);}
+                catch(InvalidDataException){return OrbitalSimulationRestoreStatus.InvalidData;}
+                if(RestingGravity==GravityQuery.Everywhere){RestingGravity=null;}
+                else if((Flags&1)==0){return OrbitalSimulationRestoreStatus.InvalidData;}
+            }
+            var Continuation=new PhysicsBodyContinuation(Impulse,SleepTicks,(Flags&1)!=0,(Flags&2)!=0,RestingGravity);
             if(Continuation==default){return OrbitalSimulationRestoreStatus.InvalidData;}
             BodyContinuations[I]=new(Frame,Persistent,Entity,Continuation);
             PreviousPersistent=Persistent;

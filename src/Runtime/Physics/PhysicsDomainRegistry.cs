@@ -269,6 +269,7 @@ public sealed partial class PhysicsDomainRegistry(Func<ReferenceFrameId,bool>IsA
     internal int GetSubsteps(ReferenceFrameId Frame)=>this.GetSubstepRange(Frame).Minimum;
 
     internal void BeginSynchronization(){
+        this.BeginGravity();
         var Selected=this.Active;
         this.SimulatedDomains.Clear();
         this.DomainOrder.Clear();

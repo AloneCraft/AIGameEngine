@@ -7,7 +7,7 @@ namespace CSharpGameEngine.Runtime.Physics;
 /// 「この場所の重力」を答える、ただ一つの入口。重力の値と向きはここだけに書き、使う側は必ずここへ聞く。
 /// 値は標準重力加速度の一つだけで、見た目用の単精度の値もここから作る。
 /// </summary>
-internal static class GravityQuery{
+internal static partial class GravityQuery{
     /// <summary>標準重力加速度（m/s²）。単精度を経ると、最後のほうの桁がずれる。</summary>
     private static readonly LogicalScalar Standard=LogicalScalar.ParseInvariant("9.80665");
     private static readonly Logical.Vector3 Down=new(0,-Standard,0);

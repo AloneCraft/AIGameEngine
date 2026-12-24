@@ -256,8 +256,8 @@ public sealed class VehicleTuning {
     public LogicalScalar[]SprungMass { get; }
     /// <summary>ダンパーの係数(N·s/m。UE の ComputeDamping、縮みと伸びで同じ)。</summary>
     public LogicalScalar[]Damping { get; }
-    /// <summary>静止の荷重(N。ばね上の質量 × 重力)。</summary>
-    public LogicalScalar[]RestingForce { get; }
+    /// <summary>静止の荷重を決める質量(kg。負にならないばね上の質量)。毎 tick、車のある場所の重力の強さを掛ける。</summary>
+    public LogicalScalar[]RestingMass { get; }
     /// <summary>車輪の回転の慣性(kg·m²。0.5 × 質量 × 半径²)。</summary>
     public LogicalScalar[]Inertia { get; }
     /// <summary>同じ車軸の左右の組(ロールバー)。</summary>
@@ -314,12 +314,12 @@ public sealed class VehicleTuning {
         }
         this.SprungMass=VehicleChaos.SprungMasses(Positions,Setup.Mass);
         this.Damping=new LogicalScalar[Count];
-        this.RestingForce=new LogicalScalar[Count];
+        this.RestingMass=new LogicalScalar[Count];
         for(var Index=0;Index<Count;Index++){
             var Mass=VehicleChaos.Max(this.SprungMass[Index],LogicalScalar.Zero);
             var Ratio=VehicleChaos.Clamp(this.Wheels[Index].SuspensionDampingRatio,LogicalScalar.Zero,LogicalScalar.One);
             this.Damping[Index]=Ratio*LogicalScalar.FromInt64(2)*VehicleChaos.Sqrt(this.Wheels[Index].SpringRate*Mass);
-            this.RestingForce[Index]=Mass*GravityQuery.RestingStrength;
+            this.RestingMass[Index]=Mass;
         }
         List<(int,int)>Axles=[];
         foreach(var Axle in new[]{VehicleAxle.Front,VehicleAxle.Rear}){

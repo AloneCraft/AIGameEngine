@@ -23,6 +23,8 @@
   <ItemGroup Condition="'$(CgeRuntimeSimulationOnly)' != 'true'">
     <Compile Include="$(MSBuildThisFileDirectory)Physics\PhysicsComponents.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Physics\GravityQuery.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Physics\GravityField.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Physics\GravitySystems.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Physics\PhysicsContracts.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Physics\PhysicsAabb.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Physics\PhysicsShapeAssets.cs" />

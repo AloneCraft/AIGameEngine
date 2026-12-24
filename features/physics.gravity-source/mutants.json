@@ -1,0 +1,247 @@
+[
+  {
+    "id": "no-square",
+    "breaks": "引力が距離の 1 乗でしか弱くならない",
+    "file": "src/Runtime/Physics/GravityField.cs",
+    "find": "Inward*(Source.Acceleration*Ratio*Ratio)",
+    "replace": "Inward*(Source.Acceleration*Ratio)",
+    "caughtBy": [
+      "field",
+      "motion"
+    ]
+  },
+  {
+    "id": "squared-distance",
+    "breaks": "距離を先に 2 乗して、遠い源であふれる",
+    "file": "src/Runtime/Physics/GravityField.cs",
+    "find": "Inward*(Source.Acceleration*Ratio*Ratio)",
+    "replace": "Inward*(Source.Acceleration*(Source.SurfaceRadius*Source.SurfaceRadius/(Distance*Distance)))",
+    "caughtBy": [
+      "field"
+    ]
+  },
+  {
+    "id": "strong-inside",
+    "breaks": "表面の内側でも、表面と同じ強さで引く",
+    "file": "src/Runtime/Physics/GravityField.cs",
+    "find": "Inward*(Source.Acceleration*(Distance/Source.SurfaceRadius))",
+    "replace": "Inward*Source.Acceleration",
+    "caughtBy": [
+      "field"
+    ]
+  },
+  {
+    "id": "no-area",
+    "breaks": "範囲の外でも源が効く",
+    "file": "src/Runtime/Physics/GravityField.cs",
+    "find": "if(Depth<LogicalScalar.Zero){return LogicalScalar.Zero;}",
+    "replace": "if(Depth<LogicalScalar.Zero){return LogicalScalar.One;}",
+    "caughtBy": [
+      "field",
+      "motion",
+      "rules",
+      "world"
+    ]
+  },
+  {
+    "id": "no-blend",
+    "breaks": "端の幅を無視して、いきなり切り替わる",
+    "file": "src/Runtime/Physics/GravityField.cs",
+    "find": "if(Depth>=Source.BlendDistance)",
+    "replace": "if(Depth>=LogicalScalar.Zero)",
+    "caughtBy": [
+      "field",
+      "motion"
+    ]
+  },
+  {
+    "id": "low-priority-wins",
+    "breaks": "優先順位の低い源が勝つ",
+    "file": "src/Runtime/Physics/GravityField.cs",
+    "find": "return Left.Source.Priority>Right.Source.Priority;",
+    "replace": "return Left.Source.Priority<Right.Source.Priority;",
+    "caughtBy": [
+      "field"
+    ]
+  },
+  {
+    "id": "insertion-order",
+    "breaks": "源を加えた順番で答えが変わる",
+    "file": "src/Runtime/Physics/GravityField.cs",
+    "find": "while(Index>0&&IsBefore(Item,Target[Index-1])){Index--;}",
+    "replace": "",
+    "caughtBy": [
+      "field"
+    ]
+  },
+  {
+    "id": "silent-overflow",
+    "breaks": "距離を表せない源を、黙って無視する",
+    "file": "src/Runtime/Physics/GravityField.cs",
+    "find": "out var Inward)){throw new OverflowException();}",
+    "replace": "out var Inward)){return Logical.Vector3.Zero;}",
+    "caughtBy": [
+      "field",
+      "motion"
+    ]
+  },
+  {
+    "id": "uniform-only-ignored",
+    "breaks": "「標準の重力だけ」でも源が効く",
+    "file": "src/Runtime/Physics/GravityField.cs",
+    "find": "this.UsesSources=Method!=GravityMethod.UniformOnly;",
+    "replace": "this.UsesSources=true;",
+    "caughtBy": [
+      "field",
+      "rules",
+      "world"
+    ]
+  },
+  {
+    "id": "sources-only-ignored",
+    "breaks": "「源だけ」でも、範囲の外で標準の重力が残る",
+    "file": "src/Runtime/Physics/GravityField.cs",
+    "find": "if(Method==GravityMethod.SourcesOnly){this.Outside=Logical.Vector3.Zero;}",
+    "replace": "",
+    "caughtBy": [
+      "field",
+      "rules",
+      "world"
+    ]
+  },
+  {
+    "id": "response-ignored",
+    "breaks": "物ごとの値を無視する",
+    "file": "src/Runtime/Physics/GravityField.cs",
+    "find": "if(Response==GravityResponse.Uniform){return Down;}",
+    "replace": "",
+    "caughtBy": [
+      "field",
+      "rules",
+      "world"
+    ]
+  },
+  {
+    "id": "transfer-ignores-response",
+    "breaks": "標準の重力のままの物が、傾いた座標枠へ移れてしまう",
+    "file": "src/Runtime/Physics/GravityField.cs",
+    "find": "Response==GravityResponse.Uniform||Field.UsesEverywhere(Position)",
+    "replace": "Field.UsesEverywhere(Position)",
+    "caughtBy": [
+      "world"
+    ]
+  },
+  {
+    "id": "thread-dependent",
+    "breaks": "計算したスレッドで、重力がごくわずかに変わる",
+    "file": "src/Runtime/Physics/GravityField.cs",
+    "find": "Result+=this.Outside*Remaining;",
+    "replace": "Result+=this.Outside*Remaining+new Logical.Vector3(0,LogicalScalar.FromRatio(Environment.CurrentManagedThreadId,1000000000),0);",
+    "caughtBy": [
+      "workers"
+    ]
+  },
+  {
+    "id": "never-wakes",
+    "breaks": "重力が変わっても、休んでいる物を起こさない",
+    "file": "src/Runtime/Physics/DeterministicPhysicsWorld.cs",
+    "find": "Body.WakeRequested=GravityQuery.At(this.Gravity,Body.Position,RigidBody.GravityResponse)!=Body.RestingGravity;",
+    "replace": "_=GravityQuery.At(this.Gravity,Body.Position,RigidBody.GravityResponse);",
+    "caughtBy": [
+      "rules",
+      "world"
+    ]
+  },
+  {
+    "id": "always-wakes",
+    "breaks": "重力が変わらなくても、休んでいる物を毎ティック起こす",
+    "file": "src/Runtime/Physics/DeterministicPhysicsWorld.cs",
+    "find": "Body.WakeRequested=GravityQuery.At(this.Gravity,Body.Position,RigidBody.GravityResponse)!=Body.RestingGravity;",
+    "replace": "Body.WakeRequested=true;",
+    "caughtBy": [
+      "rules",
+      "world"
+    ]
+  },
+  {
+    "id": "rest-not-recorded",
+    "breaks": "眠ったときの重力を覚えない",
+    "file": "src/Runtime/Physics/DeterministicPhysicsWorld.cs",
+    "find": "            this.RecordRestingGravity(Body);\n            this.MutableEvents.Add(",
+    "replace": "            this.MutableEvents.Add(",
+    "caughtBy": [
+      "rules",
+      "world"
+    ]
+  },
+  {
+    "id": "checkpoint-forgets-rest",
+    "breaks": "軌道の保存からの再開で、眠ったときの重力を忘れる",
+    "file": "src/Runtime/Physics/DeterministicPhysicsWorld.cs",
+    "find": "Body.RestingGravity=State.RestingGravity??GravityQuery.Everywhere;",
+    "replace": "Body.RestingGravity=GravityQuery.Everywhere;",
+    "caughtBy": [
+      "world"
+    ]
+  },
+  {
+    "id": "replay-forgets-rest",
+    "breaks": "再生した物の、眠ったときの重力を忘れる",
+    "file": "src/Runtime/Physics/DeterministicPhysicsWorld.cs",
+    "find": "            this.RecordRestingGravity(Body);\n            this.Broadphase.Upsert(",
+    "replace": "            this.Broadphase.Upsert(",
+    "caughtBy": [
+      "world"
+    ]
+  },
+  {
+    "id": "hash-without-sources",
+    "breaks": "重力の源の違いがハッシュに出ない",
+    "file": "src/Runtime/Physics/DeterministicPhysicsWorld.cs",
+    "find": "        Hash=this.Gravity.AddTo(Hash,static(Value,Item)=>HashScalar(Value,Item,Prime));\n",
+    "replace": "",
+    "caughtBy": [
+      "workers"
+    ]
+  },
+  {
+    "id": "hash-without-response",
+    "breaks": "物ごとの値の違いがハッシュに出ない",
+    "file": "src/Runtime/Physics/DeterministicPhysicsWorld.cs",
+    "find": "Hash=((Hash^0x6aUL)*Prime^(ulong)RigidBody.GravityResponse)*Prime;",
+    "replace": "",
+    "caughtBy": [
+      "workers"
+    ]
+  },
+  {
+    "id": "frame-turn-ignored",
+    "breaks": "別の座標枠の源の、向きを直さない",
+    "file": "src/Runtime/Physics/GravitySystems.cs",
+    "find": "return LogicalQuaternion.TryMultiply(Turn,Item.Rotation,out Rotation);",
+    "replace": "Rotation=Item.Rotation;return true;",
+    "caughtBy": [
+      "world"
+    ]
+  },
+  {
+    "id": "first-made-settings",
+    "breaks": "決め方がいくつもあるとき、作った順番で決まる",
+    "file": "src/Runtime/Physics/GravitySystems.cs",
+    "find": "&&Held.StableId<=StableId",
+    "replace": "",
+    "caughtBy": [
+      "world"
+    ]
+  },
+  {
+    "id": "vehicle-fixed-load",
+    "breaks": "乗り物の静止の荷重が、場所の重力に合わない",
+    "file": "plugins/Vehicles/Runtime/VehicleMotor.cs",
+    "find": "var Gravity=this.World.GravityStrength(Body);",
+    "replace": "var Gravity=GravityQuery.RestingStrength;",
+    "caughtBy": [
+      "world"
+    ]
+  }
+]

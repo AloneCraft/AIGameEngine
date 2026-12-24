@@ -1,0 +1,22 @@
+{
+  "mode": "new",
+  "files": {
+    "features/physics.gravity-source/feature.json": "4bda68456e0da913b3adeb4e84db71aa6268adef1ea2b36e6a056d660ff5a4c6",
+    "tests/ECSのテスト/GravityFieldSpec.cs": "b3c84d1a98272b034809ad7ef004e5dab6730149cbcb6b3920d954470042d1a5",
+    "tests/EngineProbe/GravitySourceProbe.cs": "c5d2a5f4802026a2793bcee5a0e026ecbac0c6d4af12a1cbc7aacc41e4b98815",
+    "tests/GravityWorldProbe/Probe.cs": "185f9baeb423a1aeb2b2072ea32151daad4386f8fde688073eea153f9fa11ac4"
+  },
+  "history": [
+    {
+      "utc": "2026-12-24T14:51:05Z",
+      "mode": "new",
+      "reason": "最初の固定",
+      "changedFiles": [
+        "features/physics.gravity-source/feature.json",
+        "tests/ECSのテスト/GravityFieldSpec.cs",
+        "tests/EngineProbe/GravitySourceProbe.cs",
+        "tests/GravityWorldProbe/Probe.cs"
+      ]
+    }
+  ]
+}

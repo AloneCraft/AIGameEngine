@@ -259,7 +259,7 @@ public sealed class EngineHost:IDisposable,IPhysicsHost {
     public PhysicsCachePlaybackState PhysicsCacheState=>this.Physics.Active.CacheState;
 
     public EngineHost(){
-        this.Physics=new PhysicsDomainRegistry(Frame=>this.FrameSnapshot.Contains(Frame)) {Substeps=PhysicsSubsteps};
+        this.Physics=new PhysicsDomainRegistry(Frame=>this.FrameSnapshot.Contains(Frame)) {Substeps=PhysicsSubsteps,FrameSnapshots=()=>this.FrameSnapshot};
     }
 
     private const string SubstepCacheDomainPrefix="physics-substeps-";
@@ -388,6 +388,7 @@ public sealed class EngineHost:IDisposable,IPhysicsHost {
     }
 
     public bool TryGetPhysicsSyncFailure(Entity Entity,out PhysicsFaultType Failure){
+        if(this.Physics.TryGetGravityFailure(Entity,out Failure)){return true;}
         if(this.World.TryGetComponent(Entity,out Transform Transform)
             &&this.Physics.TryGetSimulatedDomain(Transform.Frame,out var Domain)){
             return Domain.TryGetSyncFailure(Entity,out Failure);

@@ -79,8 +79,8 @@
     "id": "ignores-factor",
     "breaks": "物ごとの倍率を掛けない",
     "file": "src/Runtime/Physics/DeterministicPhysicsWorld.cs",
-    "find": "Acceleration=GravityQuery.At(Body.Position)*RigidBody.GravityFactor;",
-    "replace": "Acceleration=GravityQuery.At(Body.Position);",
+    "find": "Acceleration=this.GravityOn(Body.Position,RigidBody);",
+    "replace": "Acceleration=GravityQuery.At(this.Gravity,Body.Position,RigidBody.GravityResponse);",
     "caughtBy": [
       "hashes"
     ]
@@ -89,7 +89,7 @@
     "id": "prediction-without-gravity",
     "breaks": "細かく刻む判断だけ、重力を忘れる",
     "file": "src/Runtime/Physics/DeterministicPhysicsWorld.cs",
-    "find": "Length((GravityQuery.At(Body.Position)*RigidBody.GravityFactor)*Duration)*Duration",
+    "find": "Length(this.GravityOn(Body.Position,RigidBody)*Duration)*Duration",
     "replace": "Length((GravityQuery.At(Body.Position)*0)*Duration)*Duration",
     "caughtBy": [
       "hashes"
@@ -109,8 +109,8 @@
     "id": "worker-dependent",
     "breaks": "スレッドが 2 本以上のときだけ、重力がごくわずかに変わる",
     "file": "src/Runtime/Physics/DeterministicPhysicsWorld.cs",
-    "find": "Acceleration=GravityQuery.At(Body.Position)*RigidBody.GravityFactor;",
-    "replace": "Acceleration=GravityQuery.At(Body.Position)*RigidBody.GravityFactor;\n        if(this.MaximumContactWorkers>1){ Acceleration*=LogicalScalar.FromRatio(1000001,1000000); }",
+    "find": "Acceleration=this.GravityOn(Body.Position,RigidBody);",
+    "replace": "Acceleration=this.GravityOn(Body.Position,RigidBody);\n        if(this.MaximumContactWorkers>1){ Acceleration*=LogicalScalar.FromRatio(1000001,1000000); }",
     "caughtBy": [
       "hashes"
     ]
@@ -119,7 +119,7 @@
     "id": "direct-read",
     "breaks": "剛体の側に、重力の値をもう一度書く",
     "file": "src/Runtime/Physics/DeterministicPhysicsWorld.cs",
-    "find": "Acceleration=GravityQuery.At(Body.Position)*RigidBody.GravityFactor;",
+    "find": "Acceleration=this.GravityOn(Body.Position,RigidBody);",
     "replace": "Acceleration=new Logical.Vector3(0,LogicalScalar.FromSingle(-9.80665f),0)*RigidBody.GravityFactor;",
     "caughtBy": [
       "readers"
