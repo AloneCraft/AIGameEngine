@@ -1,0 +1,33 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    視覚効果の C# を GPU の計算に翻訳し、同じ C# を CPU で動かした答えと比べる。
+    HLSL と GLSL は Vulkan、WGSL は WebGPU（Dawn）で動かす。どれも試験だけで使い、製品には入れない。
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>CSharpGameEngine.Kernels.Tests</RootNamespace>
+    <IsPackable>false</IsPackable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <CgeSkipEngineAnalyzerReference>true</CgeSkipEngineAnalyzerReference>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
+    <PackageReference Include="xunit" Version="2.9.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="3.1.4" />
+    <PackageReference Include="Silk.NET.Vulkan" Version="2.23.0" />
+    <PackageReference Include="Vortice.Dxc" Version="3.9.0" />
+    <PackageReference Include="Vortice.ShaderCompiler" Version="1.10.0" />
+    <PackageReference Include="WebGPUSharp" Version="0.5.8" />
+  </ItemGroup>
+  <ItemGroup>
+    <Using Include="Xunit" />
+    <ProjectReference Include="..\..\src\Engine\Engine.csproj" />
+    <ProjectReference Include="..\..\src\Entities\Entities.csproj" />
+    <ProjectReference Include="..\..\src\Kernels\Kernels.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- 見本は、試験の中でコンパイルする。 -->
+    <Compile Remove="見本\**\*.cs" />
+    <EmbeddedResource Include="見本\*.cs" LogicalName="%(Filename)%(Extension)" />
+  </ItemGroup>
+</Project>

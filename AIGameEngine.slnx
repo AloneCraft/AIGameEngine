@@ -27,6 +27,7 @@
   <Project Path="src/Entities/Entities.csproj" />
   <Project Path="src/Execution/Execution.csproj" />
   <Project Path="src/Import/Import.csproj" />
+  <Project Path="src/Kernels/Kernels.csproj" />
   <Project Path="src/Numerics/Numerics.csproj" />
   <Project Path="src/Runtime/Runtime.shproj" />
   <Project Path="src/Windows/Windows.csproj">
@@ -51,6 +52,7 @@
   <Project Path="tests/EngineProbe/EngineProbe.csproj" />
   <Project Path="tests/生成器のテスト/生成器のテスト.csproj" />
   <Project Path="tests/画面UIのテスト/画面UIのテスト.csproj" />
+  <Project Path="tests/計算の変換のテスト/計算の変換のテスト.csproj" />
   <Project Path="tools/Bridge.Hosting/Bridge.Hosting.csproj" />
   <Project Path="tools/Cge/Cge.csproj" />
   <Project Path="tools/Cook.Cli/Cook.Cli.csproj" />
