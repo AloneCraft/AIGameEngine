@@ -1,13 +1,14 @@
 {
-  "utc": "2026-12-24T20:11:24Z",
-  "sourceFingerprint": "1ed91add4c15d451dab3550b8f87fbd2de765eae1bfc156680c347cf5a0a9857",
-  "freezeFingerprint": "41d9b313d50d685d212de44678783c4b757e51d22b77ebad02ff8463f3493968",
+  "utc": "2026-12-24T22:27:59Z",
+  "sourceFingerprint": "dc3bc0c385beedffbb14027e217d21f819c2e62ba26743b3d917dbc2c64934a5",
+  "freezeFingerprint": "1abb5805b4ebc594ec13b7ca30ffade372bf743cb2a4965932c09bf7a8eba34b",
   "checks": [
     "build-probe",
     "flat",
     "planet",
     "course",
     "landing",
+    "steps",
     "change",
     "same"
   ],
@@ -20,7 +21,6 @@
     "lands-by-remaining-speed",
     "lands-only-when-sinking",
     "lands-on-any-touch",
-    "remainder-is-farther",
     "walking-speed-stays",
     "air-speed-turns",
     "input-in-world",
@@ -37,6 +37,13 @@
     "steps-in-world",
     "animation-in-world",
     "feet-in-world",
-    "near-parallel-overflow"
+    "near-parallel-overflow",
+    "box-corner-is-slope",
+    "corner-lands-in-air",
+    "box-up-in-world",
+    "skips-step-edge",
+    "edge-from-any-side",
+    "climbs-any-height",
+    "untouched-face"
   ]
 }

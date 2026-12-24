@@ -1,15 +1,16 @@
 {
   "mode": "existing",
   "files": {
-    "features/physics.gravity-character/feature.json": "1618e3884a76bdaf29e7feec6701bfdfa047716ce559a5cb5498e17864d882c3",
-    "features/physics.gravity-character/平らな場面の記録.json": "5a5f35f9036b5ba30350193a18ba5335ee3a7df1219ba9e56d79f57006a47316",
+    "features/physics.gravity-character/feature.json": "5e23a195248e244cdbc8b44ec261fa630e325d87845bb9b0d3f84c3cda1e58be",
+    "features/physics.gravity-character/平らな場面の記録.json": "75b09428652849afa065e50f19793f4f01b48d312c9f2b2f61322c2e14f4a0d8",
     "tests/CharacterGravityProbe/Change.cs": "a9d1a003d9fb16a48dbfadfc6c58dbb695a0c7fd78d19329e7de8507e467d0f0",
-    "tests/CharacterGravityProbe/Course.cs": "12dc06d46805a57e7fc4c568cd3a4fd1acd58cdd8e37cfbcb04928f11e551e7f",
+    "tests/CharacterGravityProbe/Course.cs": "e7888a67c0ac0782961434125c752e10af3e69e66204a1000ffb9514970fad4c",
     "tests/CharacterGravityProbe/Flat.cs": "1a1d3bc5fd3817590e4b4338005b9d45bff4d4fdddc7a7b57d509987f41e3b44",
     "tests/CharacterGravityProbe/Landing.cs": "664a661c29ddd93e31efb3f7911d58a1a8f2b91b693f2fd3cb708659c8734103",
     "tests/CharacterGravityProbe/Planet.cs": "bfe1a7a5cb12c70a529c5e05ab6ee9acccf1a73fb846473e4103e75ca50f874e",
-    "tests/CharacterGravityProbe/Probe.cs": "5b947a902b8752c5dabc428f0057e1941c4d8b3049ab644acec6ecab79243098",
-    "tests/CharacterGravityProbe/Session.cs": "4ed978df9c50c1bd1221aa4e17130fc693d68702a30421daa2aa96e998a760d2"
+    "tests/CharacterGravityProbe/Probe.cs": "1399aa6a972cde0eb1f5442d2821dd3b625cc745542ef52a1b407f9995fd0673",
+    "tests/CharacterGravityProbe/Session.cs": "4ed978df9c50c1bd1221aa4e17130fc693d68702a30421daa2aa96e998a760d2",
+    "tests/CharacterGravityProbe/Steps.cs": "54299a680c4fd582d9eedff6dae7517f1f3ea73b6e3909998f3ecf5ca3b3f82c"
   },
   "history": [
     {
@@ -51,6 +52,18 @@
         "tests/CharacterGravityProbe/Course.cs",
         "tests/CharacterGravityProbe/Landing.cs",
         "tests/CharacterGravityProbe/Probe.cs"
+      ]
+    },
+    {
+      "utc": "2026-12-24T22:13:27Z",
+      "mode": "existing",
+      "reason": "作者の決定(2026-12-24「箱の段も直す」「三角形と同じ30 cm」)で、箱の段の登り方を直した。基準の記録は、変える前の版に着地と箱の段の直しだけを入れた版で取り直した。 検査 steps を加え、回した場面の比較に箱の段を加えた",
+      "changedFiles": [
+        "features/physics.gravity-character/feature.json",
+        "features/physics.gravity-character/平らな場面の記録.json",
+        "tests/CharacterGravityProbe/Course.cs",
+        "tests/CharacterGravityProbe/Probe.cs",
+        "tests/CharacterGravityProbe/Steps.cs"
       ]
     }
   ]
