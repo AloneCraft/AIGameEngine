@@ -50,6 +50,8 @@
   <Project Path="tests/MaterialProgramProbe/MaterialProgramProbe.csproj"><Build Project="false" /></Project>
   <Project Path="tests/ECSの測定/ECSの測定.csproj" />
   <Project Path="tests/EngineHarnessTests/EngineHarnessTests.csproj" />
+  <Project Path="tests/GiReference/GiReference.csproj" />
+  <Project Path="tests/GiReferenceTests/GiReferenceTests.csproj" />
   <Project Path="tests/GameCompilerのテスト/GameCompilerのテスト.csproj" />
   <Project Path="tests/PlayLatencyProbe/PlayLatencyProbe.csproj" />
   <Project Path="tests/EngineProbe/EngineProbe.csproj" />

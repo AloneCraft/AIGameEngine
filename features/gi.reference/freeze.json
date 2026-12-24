@@ -1,0 +1,52 @@
+{
+  "mode": "new",
+  "files": {
+    "features/gi.reference/feature.json": "aa95d8972d0070f359eb799ae0b45b0235a4d73f907e52eff1bf752330f0be72",
+    "tests/GiReference/Analytic.cs": "3c2a74ab501f586839f6786ff332ac58790473f4cd0d23380c5d8755af8e6512",
+    "tests/GiReference/Probes.cs": "f5fe58709a4aad372bcc0c8be36b3cfb341ff0e736fb4085cb93a3506547f28b",
+    "tests/GiReference/Scenes/Cave.json": "0b997fe83a46d2bb2d29bc3bd603572b4540c2f3d45f7bb3e88d750629cc1188",
+    "tests/GiReference/Scenes/ColorRoom.json": "2702da16a2ce2fe499ac2afb321945e57e39da126f091bc5a6b569f01751a2c7",
+    "tests/GiReference/Scenes/DoorRooms.json": "91062dd10125652ee4b8d4676c441275f2ce6f23fdbe7b57c2425e0d9eb8a004",
+    "tests/GiReference/Scenes/Gloss.json": "f9fe7677f83465c20eddbb3bcda37adc2f4d9899429f86b2288dfa76e4334225",
+    "tests/GiReference/Scenes/Outdoor.json": "dc8195cf5e3e6ec99098d88648f3b2416d9355a6e7988552e289ffd398061cca",
+    "tests/GiReference/Scenes/list.json": "38044e8718acd243d89917e5f467dbcf1540915f27c5e8f51819175e653bb139",
+    "tests/GiReferenceTests/Analytic.cs": "9d4f6c62042cc6f869b16f5140d15305ef03410e2888a597f8a5d6f29dac716e",
+    "tests/GiReferenceTests/Flip.cs": "26361dce1bf82bfe2f643f025eca358a1d37d1fac6985ef42ca31a642a87ea92",
+    "tests/GiReferenceTests/GiReferenceTests.csproj": "e9f7f0805b59d57ae0468ef0a340497f709133ce4c78c945f2670bae81167d28",
+    "tests/GiReferenceTests/ImageComparison.cs": "142e002c6e9994d593fe72e08a9efc6647156edeee0f61f6dcf309d9340946f3",
+    "tests/GiReferenceTests/LinearImage.cs": "e146ea9d7d0fa1943a48753fa2399637a543e17cb1b950e23ad1c54653c17f93",
+    "tests/GiReferenceTests/PathTracer.cs": "a034b83ad82058bdb5fff44b3d704ba8f8a935ddd3d23c76a5ca8f36fb62c2d6",
+    "tests/GiReferenceTests/Sampler.cs": "2cfea1b22492c8a8175f65339d62103840be6bc9ba8962eb35bdade0b3dd5d57",
+    "tests/GiReferenceTests/SceneReader.cs": "5c7ad4b8b99657ec6ed8f96f425efd9c3586b5e960e74e30bd428a6de12fe671",
+    "tests/LightingProbe/Assets/Person.glb": "88ece528c8b02d5f8475af162f2507447472b5d84aeacd18c17fccd887775d9f",
+    "tests/LightingProbe/Scenes/Lvl_LightingProbe.json": "58900a84669b3e2ea90887ccbdd5997724cb50535ce163012119a6408e13b845"
+  },
+  "history": [
+    {
+      "utc": "2026-12-24T13:32:49Z",
+      "mode": "new",
+      "reason": "最初の固定",
+      "changedFiles": [
+        "features/gi.reference/feature.json",
+        "tests/GiReference/Analytic.cs",
+        "tests/GiReference/Probes.cs",
+        "tests/GiReference/Scenes/Cave.json",
+        "tests/GiReference/Scenes/ColorRoom.json",
+        "tests/GiReference/Scenes/DoorRooms.json",
+        "tests/GiReference/Scenes/Gloss.json",
+        "tests/GiReference/Scenes/Outdoor.json",
+        "tests/GiReference/Scenes/list.json",
+        "tests/GiReferenceTests/Analytic.cs",
+        "tests/GiReferenceTests/Flip.cs",
+        "tests/GiReferenceTests/GiReferenceTests.csproj",
+        "tests/GiReferenceTests/ImageComparison.cs",
+        "tests/GiReferenceTests/LinearImage.cs",
+        "tests/GiReferenceTests/PathTracer.cs",
+        "tests/GiReferenceTests/Sampler.cs",
+        "tests/GiReferenceTests/SceneReader.cs",
+        "tests/LightingProbe/Assets/Person.glb",
+        "tests/LightingProbe/Scenes/Lvl_LightingProbe.json"
+      ]
+    }
+  ]
+}
