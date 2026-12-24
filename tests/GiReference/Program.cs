@@ -99,8 +99,11 @@ internal static class Program{
         foreach(var Name in Names){
             var Scene=SceneReader.Load(Name);
             Console.WriteLine($"{Name}（{Scene.Purpose}）");
-            var (Picture,Rounds)=Studio.Paint(Scene,Width,Height,(int)Number(Settings,"samples",1024),Seed,Number(Settings,"stop",0),(int)Number(Settings,"threads",0),static Item=>
-                Console.WriteLine($"  光線 {Item.Samples,6} 本: 雑音 {Item.NoisePercent:F2} %、半分の量との差 {Item.ChangePercent:F2} %、{Item.Seconds:F1} 秒"));
+            var (Picture,Rounds)=Studio.Paint(Scene,Width,Height,(int)Number(Settings,"samples",1024),Seed,Number(Settings,"stop",0),(int)Number(Settings,"threads",0),static Item=>{
+                var Change="";
+                if(double.IsFinite(Item.ChangePercent)){Change=$"、半分の量との差 {Item.ChangePercent:F2} %";}
+                Console.WriteLine($"  光線 {Item.Samples,6} 本: 雑音 {Item.NoisePercent:F2} %{Change}、{Item.Seconds:F1} 秒");
+            });
             Studio.Save(Scene,Picture,Rounds,Seed,Output(Settings));
         }
         Console.WriteLine("保存した場所: "+Output(Settings));
