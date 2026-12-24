@@ -40,21 +40,29 @@
   <Project Path="tests/ECSのテスト/ECSのテスト.csproj" />
   <Project Path="tests/CameraProbe/CameraProbe.csproj"><Build Project="false" /></Project>
   <Project Path="tests/ColliderSyncProbe/ColliderSyncProbe.csproj"><Build Project="false" /></Project>
+  <Project Path="tests/LightingProbe/LightingProbe.csproj"><Build Project="false" /></Project>
   <Project Path="tests/PixelLookProbe/PixelLookProbe.csproj"><Build Project="false" /></Project>
   <Project Path="tests/InstancingProbe/InstancingProbe.csproj"><Build Project="false" /></Project>
+  <Project Path="tests/MaterialProgramProbe/MaterialProgramProbe.csproj"><Build Project="false" /></Project>
   <Project Path="tests/ECSの測定/ECSの測定.csproj" />
   <Project Path="tests/EngineHarnessTests/EngineHarnessTests.csproj" />
+  <Project Path="tests/GameCompilerのテスト/GameCompilerのテスト.csproj" />
+  <Project Path="tests/PlayLatencyProbe/PlayLatencyProbe.csproj" />
   <Project Path="tests/EngineProbe/EngineProbe.csproj" />
   <Project Path="tests/生成器のテスト/生成器のテスト.csproj" />
   <Project Path="tools/Bridge.Hosting/Bridge.Hosting.csproj" />
   <Project Path="tools/Cge/Cge.csproj" />
   <Project Path="tools/Cook.Cli/Cook.Cli.csproj" />
+  <Project Path="tools/GameCompiler/GameCompiler.csproj" />
+  <Project Path="tools/UnrealImport/UnrealImport.csproj" />
   <Project Path="tools/EditorPreview.Host/EditorPreview.Host.csproj">
     <Platform Project="x64" />
   </Project>
   <Folder Name="/Games/">
     <Project Path="Games/横スクロール見本/横スクロール見本.csproj"><Build Project="false" /></Project>
     <Project Path="Games/横スクロール見本/検査/検査.csproj"><Build Project="false" /></Project>
+    <Project Path="Games/灯守の旅/灯守の旅.csproj"><Build Project="false" /></Project>
+    <Project Path="Games/灯守の旅/試験/試験.csproj"><Build Project="false" /></Project>
   </Folder>
 </Solution>
 

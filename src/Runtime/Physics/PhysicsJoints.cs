@@ -18,7 +18,7 @@ public enum JointType:byte {
 
 /// <summary>
 /// 2 つの剛体をつなぐ関節。関節の Entity を置いた場所がつなぐ点になり、その +U が軸になる。つなぐ位置は、両方の剛体がそろった最初の
-/// ティックに決まる。距離の関節では、2 つ目の点は相手の剛体の <see cref="JointSocket"/> の場所になる。
+/// ティックに決まる。距離の関節では、2 つ目の点は相手の剛体の <see cref="JointSocket"/> の場所になる（<see cref="SharedPoint"/> なら関節の場所）。
 /// </summary>
 [SceneComponentOrder(SceneComponentCategory.Spatial,26)]
 public struct Joint() {
@@ -27,6 +27,8 @@ public struct Joint() {
     public string First="";
     /// <summary>2 つ目の剛体の名前。同じ名前が複数あるときは、関節にいちばん近い物を選ぶ。空なら世界に固定する。</summary>
     public string Second="";
+    /// <summary>距離の関節で、2 つ目の点も、相手の <see cref="JointSocket"/> の場所でなく関節の場所にするか。伸び縮みする 1 点のつなぎになる。</summary>
+    public bool SharedPoint;
     /// <summary>つないだ 2 つの剛体どうしもぶつかるか。</summary>
     public bool CollideConnected;
     /// <summary>動ける範囲を区切るか。角度は蝶番と球のひねり、長さは直動と距離で使う。</summary>

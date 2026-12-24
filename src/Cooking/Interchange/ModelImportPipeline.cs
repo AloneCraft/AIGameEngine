@@ -187,9 +187,18 @@ public static class ModelImportPipeline {
             if(Skin.BindShape!=Matrix4x4.Identity){ Report(ImportSeverity.Error,"IMP105",$"Skin '{Skin.Name}' requires bind-shape baking outside v1.");continue; }
             var Skeleton=Document.Skeletons[Skin.SkeletonIndex];
             for(var Joint=0;Joint<Skin.JointMap.Length;Joint++){
-                var Palette=Skin.InverseBindMatrices[Joint]*World[Skeleton.JointNodes[Skin.JointMap[Joint]]];
+                var Rest=World[Skeleton.JointNodes[Skin.JointMap[Joint]]];
+                var Palette=Skin.InverseBindMatrices[Joint]*Rest;
+                // 位置の丸めの誤差は、原点から遠い関節ほど大きい。1 m を超えたら、その距離に比べて測る。
+                var Reach=MathF.Max(1f,Rest.Translation.Length());
                 var Error=0f;
-                for(var Row=0;Row<4;Row++){ for(var Column=0;Column<4;Column++){ Error=MathF.Max(Error,MathF.Abs(Palette[Row,Column]-(Row==Column?1f:0f))); } }
+                for(var Row=0;Row<4;Row++){
+                    for(var Column=0;Column<4;Column++){
+                        var Difference=MathF.Abs(Palette[Row,Column]-(Row==Column?1f:0f));
+                        if(Row==3){ Difference/=Reach; }
+                        Error=MathF.Max(Error,Difference);
+                    }
+                }
                 if(Error>1e-4f){ Report(ImportSeverity.Error,"IMP105",$"Skin '{Skin.Name}' joint {Joint} rest palette differs from identity ({Error}).");break; }
             }
         }

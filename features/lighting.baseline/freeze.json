@@ -1,0 +1,65 @@
+{
+  "mode": "new",
+  "files": {
+    "features/lighting.baseline/feature.json": "ff3059dc95e845e3c9965a6718691cb444eb8a3d41ef86e45f54eb405a0b43d3",
+    "features/lighting.baseline/room-point-epic.png": "2693ac24f456934496cbf61e03e38e7f177be99d4e46b1055a7de7936e8562ab",
+    "features/lighting.baseline/room-point-high.png": "f59c4f7ca854029a4ce378a86483eb937cd2795a56fb9a2e6ac3621f3cfba3ac",
+    "features/lighting.baseline/room-point-low.png": "6ef79f0f4e5c497a3e7c28644ffd1aed5928b27247b126871f69ef581a75ed10",
+    "features/lighting.baseline/room-sun-epic.png": "406b2fcb76c87e1675e145021354aa27d4c7f5048950cd76850ab99b3b4a6109",
+    "features/lighting.baseline/room-sun-high.png": "d0a034e84f5fab9f92ea331ce7e2fea3ef7434616602a277a23d2bee5a5601f9",
+    "features/lighting.baseline/room-sun-low.png": "e88c239a2314e8b7d668daf4efda305ea7462533cea1d41cefa884b2216f3125",
+    "tests/EngineProbe/LightingProbe.cs": "6bcbf7202d4fdfc3f7023be1fbe9eceaf2053721d2afcd1b8e83683333429502",
+    "tests/LightingProbe/Assets/Person.glb": "88ece528c8b02d5f8475af162f2507447472b5d84aeacd18c17fccd887775d9f",
+    "tests/LightingProbe/Probe.cs": "e971633966213c80d11d92f80ff0e92aa6f2611a7fa03ecf9f98296890f7d19a",
+    "tests/LightingProbe/Scenes/Lvl_LightingProbe.json": "58900a84669b3e2ea90887ccbdd5997724cb50535ce163012119a6408e13b845",
+    "tests/LightingProbe/Scenes/ProbeGameMode.json": "125a740e03640d64cda8a66db653111c86872648e7f43c6e538632de81701445"
+  },
+  "history": [
+    {
+      "utc": "2026-12-24T06:40:33Z",
+      "mode": "new",
+      "reason": "最初の固定",
+      "changedFiles": [
+        "features/lighting.baseline/feature.json",
+        "features/lighting.baseline/room-point-epic.png",
+        "features/lighting.baseline/room-point-high.png",
+        "features/lighting.baseline/room-point-low.png",
+        "features/lighting.baseline/room-sun-epic.png",
+        "features/lighting.baseline/room-sun-high.png",
+        "features/lighting.baseline/room-sun-low.png",
+        "tests/EngineProbe/LightingProbe.cs",
+        "tests/LightingProbe/Assets/Person.glb",
+        "tests/LightingProbe/Probe.cs",
+        "tests/LightingProbe/Scenes/Lvl_LightingProbe.json",
+        "tests/LightingProbe/Scenes/ProbeGameMode.json"
+      ]
+    },
+    {
+      "utc": "2026-12-24T07:53:37Z",
+      "mode": "new",
+      "reason": "GPU の周波数の揺れで同じ仕事の時間が 3 割変わり、2 回の差が幅を超えた。上限は変えず、他の処理が GPU を使った回を測り直し、最大 4 回のうち速い 2 回を比べる形に変えた",
+      "changedFiles": [
+        "features/lighting.baseline/feature.json",
+        "tests/EngineProbe/LightingProbe.cs"
+      ]
+    },
+    {
+      "utc": "2026-12-24T09:17:10Z",
+      "mode": "new",
+      "reason": "壊した実装を見つけられなかったため、名残の幅を狭め、2コマ目も合否に使う。箱の跳ね返りが無いとき0で割って止まる不具合を直した。",
+      "changedFiles": [
+        "features/lighting.baseline/feature.json",
+        "tests/EngineProbe/LightingProbe.cs"
+      ]
+    },
+    {
+      "utc": "2026-12-24T09:58:37Z",
+      "mode": "new",
+      "reason": "測定中にほかの処理が GPU を使ったとき、空くまで最大10分待ってから測り直す。許す割り込みの上限と合否の幅は変えない。",
+      "changedFiles": [
+        "features/lighting.baseline/feature.json",
+        "tests/EngineProbe/LightingProbe.cs"
+      ]
+    }
+  ]
+}

@@ -95,6 +95,23 @@ internal sealed class RenderPreviewHostClient:IDisposable {
         return Response;
     }
 
+    /// <summary>プロセスを残したまま、新しいゲームに替える。失敗しても前のゲームは動き続け、続けて使える。</summary>
+    internal RenderPreviewHostResponse Swap(int Width,int Height,string ShaderArtifactPath,RenderPreviewScene Scene,RenderPreviewRuntimeView RuntimeView,string SceneJson){
+        this.EnsureReady();
+        return this.Send(new RenderPreviewHostRequest {
+            RequestId=Guid.NewGuid(),
+            SessionId=this.SessionId,
+            Sequence=++this.Sequence,
+            Command=RenderPreviewHostCommand.Swap,
+            Width=Width,
+            Height=Height,
+            ShaderArtifactPath=ShaderArtifactPath,
+            Scene=Scene,
+            RuntimeView=RuntimeView,
+            SceneJson=SceneJson,
+        },responseFailureIsTerminal:false);
+    }
+
     internal RenderPreviewHostResponse ReplaceScene(RenderPreviewScene Scene,string SceneJson=""){
         this.EnsureReady();
         return this.Send(new RenderPreviewHostRequest {

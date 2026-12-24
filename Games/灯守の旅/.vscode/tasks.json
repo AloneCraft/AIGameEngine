@@ -1,0 +1,12 @@
+{
+    "version": "2.0.0",
+    "tasks": [
+        {
+            "label": "灯守の旅をビルド",
+            "type": "process",
+            "command": "dotnet",
+            "args": ["build", "灯守の旅.csproj"],
+            "problemMatcher": "$msCompile"
+        }
+    ]
+}

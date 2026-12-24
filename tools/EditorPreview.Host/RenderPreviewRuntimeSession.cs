@@ -1,5 +1,4 @@
 using System.Reflection;
-using System.Runtime.Loader;
 using System.Security.Cryptography;
 using CSharpGameEngine.Contracts;
 using CSharpGameEngine.SceneAnalysis.Json;
@@ -7,14 +6,14 @@ using CSharpGameEngine.SceneAnalysis.Json;
 namespace CSharpGameEngine.EditorPreview.Host;
 
 /// <summary>
-/// ADR-0070 B1：プレビューセッションは、ゲーム自身のランタイムを通してビルド済みゲームのワールドを表示する。ゲームアセンブリは独自のアンロード可能コンテキストに読み込むため、その静的データ（コンテンツルート、ランタイムビュー）はこのセッションに属し、次回のビルド時には新しく読み込まれる。ゲームが生成した <c>GeneratedEditorPreviewBridge</c> がワールドをインスタンス化し、Designer のカメラから Scene ビューのサーフェスへ Presentation システムを実行する。
+/// ADR-0070 B1：プレビューセッションは、ゲーム自身のランタイムを通してビルド済みゲームのワールドを表示する。ゲームアセンブリは独自のアンロード可能コンテキスト（<see cref="GameAssemblies"/>）に読み込むため、その静的データ（コンテンツルート、ランタイムビュー）はこのセッションに属し、次回のビルド時には新しく読み込まれる。ゲームが生成した <c>GeneratedEditorPreviewBridge</c> がワールドをインスタンス化し、Designer のカメラから Scene ビューのサーフェスへ Presentation システムを実行する。
 /// <para>
 /// M0096 (ADR-0047)：同じブリッジは、編集済みシーンの第 2 のワールドであるエディターワールドも実行する。<c>[ExecuteInEditor(Realtime=true)]</c> システムは Spatial と Physics のデバッグオーバーレイ用に 15 Hz で tick する。tick と各要求は 1 つのロック内で実行されるため、ブリッジで 2 つの呼び出しが同時に実行されることはない。
 /// </para>
 /// </summary>
 public sealed class RenderPreviewRuntimeSession:IRenderPreviewSession {
     private const string BridgeTypeName="CSharpGameEngine.Generated.GeneratedEditorPreviewBridge";
-    private readonly GameLoadContext Context;
+    private readonly GameAssemblies Context;
     private readonly MethodInfo RenderMethod;
     private readonly MethodInfo ResizeMethod;
     private readonly MethodInfo CaptureMethod;
@@ -64,7 +63,7 @@ public sealed class RenderPreviewRuntimeSession:IRenderPreviewSession {
     }
 
     private RenderPreviewRuntimeSession(
-        GameLoadContext Context,MethodInfo RenderMethod,MethodInfo ResizeMethod,MethodInfo CaptureMethod,
+        GameAssemblies Context,MethodInfo RenderMethod,MethodInfo ResizeMethod,MethodInfo CaptureMethod,
         MethodInfo ShutdownMethod,MethodInfo NodeCountMethod,MethodInfo SetComponentMethod,MethodInfo OverlayMethod,
         MethodInfo SelectionMethod,RenderPreviewCamera Camera,Func<string,object>ParseLogicalScalar,
         RenderPreviewImage?Image,MethodInfo?EffectsMethod,MethodInfo?TakeImageAgeMethod,(int Width,int Height)Size){
@@ -98,20 +97,25 @@ public sealed class RenderPreviewRuntimeSession:IRenderPreviewSession {
         ArgumentNullException.ThrowIfNull(Request);
         string?Error=RenderPreviewHostProtocol.Validate(Request);
         if(Error is not null){ throw new ArgumentException(Error,nameof(Request)); }
+        return OpenUnchecked(Request);
+    }
+    /// <summary>シーンの名前が空なら、ゲームが最初に始めるシーンだけを開く。</summary>
+    internal static RenderPreviewRuntimeSession OpenUnchecked(RenderPreviewHostRequest Request){
         RenderPreviewRuntimeView View=Request.RuntimeView
             ??throw new ArgumentException("The request does not ask for a runtime view.",nameof(Request));
         string AssemblyPath=Path.GetFullPath(View.AssemblyPath);
         string ContentDirectory=Path.GetFullPath(string.IsNullOrWhiteSpace(View.ContentDirectory)
             ?Path.GetDirectoryName(AssemblyPath)!
             :View.ContentDirectory);
-        GameLoadContext Context=new(Path.GetDirectoryName(AssemblyPath)!);
+        GameAssemblies Context=GameAssemblies.Load(View,AssemblyPath);
         RenderPreviewImage?Image=null;
         try {
-            Type Bridge=Context.LoadFromAssemblyPath(AssemblyPath).GetType(BridgeTypeName,throwOnError:false)
+            Type Bridge=Context.Game.GetType(BridgeTypeName,throwOnError:false)
                 ??throw new InvalidOperationException("The game build has no Scene Designer runtime view; build it with this engine version.");
             MethodInfo Find(string Name)=>Bridge.GetMethod(Name,BindingFlags.Static|BindingFlags.NonPublic|BindingFlags.Public)
                 ??throw new InvalidOperationException($"The game build's runtime view has no {Name}; build it with this engine version.");
             MethodInfo Initialize=Find("InitializeRuntimeView");
+            GraphicsKeeper.Keep(View.UseWarp);
             var ToImage=View.ImageName.Length>0;
             if(ToImage){ Image=new RenderPreviewImage(View.ImageName,Request.Width,Request.Height); }
             RenderPreviewRuntimeSession Session=new(
@@ -121,12 +125,13 @@ public sealed class RenderPreviewRuntimeSession:IRenderPreviewSession {
                 Image,ToImage?Find("SetRuntimeViewEffects"):null,ToImage?Find("TakeRuntimeViewImageAge"):null,(Request.Width,Request.Height));
             var SetImage=ToImage?Find("SetRuntimeViewImage"):null;
             // false の結果はゲームのホストをすでに解放済みであり、アンロードする対象はコンテキストだけである。
-            if(Invoke(Initialize,[View.SceneName,ContentDirectory,Image?.Handle??(nint)Request.SurfaceHandle,Request.Width,Request.Height,View.UseWarp]) is not true){
+            var SceneName=View.SceneName.Length>0?View.SceneName:null;
+            if(Invoke(Initialize,[SceneName,ContentDirectory,Image?.Handle??(nint)Request.SurfaceHandle,Request.Width,Request.Height,View.UseWarp]) is not true){
                 throw new InvalidOperationException($"The game build does not contain the scene '{View.SceneName}'; build the project to show it.");
             }
             if(SetImage is not null){ Invoke(SetImage,[Image!.Pixels,RenderPreviewImage.Capacity]); }
             if(Request.SceneJson.Length>0){ Session.ApplySceneDocument(Request.SceneJson); }
-            Session.StartEditorWorld(Bridge,View.SceneName);
+            if(SceneName is not null){ Session.StartEditorWorld(Bridge,SceneName); }
             return Session;
         } catch {
             Image?.Dispose();
@@ -220,7 +225,7 @@ public sealed class RenderPreviewRuntimeSession:IRenderPreviewSession {
     }
 
     /// <summary>ゲームビルドから見たコンポーネント型。ゲーム独自のコンテキストに読み込まれたアセンブリから取得する。</summary>
-    private Type?FindType(string FullName)=>SceneJsonRuntimeValues.FindType(this.Context.Assemblies,FullName);
+    private Type?FindType(string FullName)=>SceneJsonRuntimeValues.FindType(this.Context.All,FullName);
 
     /// <summary>デザイナーのノードパス（"(root)"、"0"、"0/1"）を先行順インデックスへ対応付けたもの。</summary>
     private static Dictionary<string,int>NodePaths(SceneJsonValue?Root){
@@ -384,18 +389,6 @@ public sealed class RenderPreviewRuntimeSession:IRenderPreviewSession {
         } catch(TargetInvocationException Error)when(Error.InnerException is not null){
             System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(Error.InnerException).Throw();
             throw;
-        }
-    }
-
-    /// <summary>ゲームの依存関係はゲーム自身のディレクトリから解決し、フレームワークは既定のコンテキストから取得する。</summary>
-    private sealed class GameLoadContext(string Directory):AssemblyLoadContext("CSharpGameEngine.RuntimeView",isCollectible:true) {
-        protected override Assembly?Load(AssemblyName Name){
-            string Candidate=Path.Combine(Directory,Name.Name+".dll");
-            return File.Exists(Candidate)?this.LoadFromAssemblyPath(Candidate):null;
-        }
-        protected override nint LoadUnmanagedDll(string UnmanagedDllName){
-            string Candidate=Path.Combine(Directory,UnmanagedDllName.EndsWith(".dll",StringComparison.OrdinalIgnoreCase)?UnmanagedDllName:UnmanagedDllName+".dll");
-            return File.Exists(Candidate)?this.LoadUnmanagedDllFromPath(Candidate):0;
         }
     }
 }

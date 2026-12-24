@@ -1,0 +1,10 @@
+{
+  "schema": "cge-ui-theme/1",
+  "font": "Assets/Fonts/NotoSansJP.cgefont",
+  "fontSize": 11,
+  "cursor": "→",
+  "lineHeight": 13,
+  "padding": 6,
+  "window": "#122028F5",
+  "border": "#D6AA5C"
+}

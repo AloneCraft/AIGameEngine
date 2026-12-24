@@ -24,7 +24,19 @@ public readonly struct StageMeshCreateInfo {
     public StageInstancingCreateInfo?Instancing { get; init;}
     /// <summary>形の差分（モーフ）。描画器は使わず、頂点を作り直す側が <c>RenderServer.MeshSource</c> から読む。</summary>
     public IReadOnlyList<StageMorphTarget>?Morphs { get; init;}
+    /// <summary>頂点ごとの色と、2〜4 枚目の貼り位置。材質の計算だけが読む。無ければ、色は白、貼り位置は 1 枚目と同じ。</summary>
+    public IReadOnlyList<Pipeline.StageVertexExtra>?Extras { get; init;}
 }
+/// <summary>翻訳を終えた材質の計算 1 つ。描画器は、同じ物（参照）を使う材質の PSO を共有する。</summary>
+public sealed class StageMaterialProgram(ShaderArtifacts.MaterialProgramDocument Document,ShaderArtifacts.ShaderArtifactDocument Artifact) {
+    private readonly Dictionary<string,byte[]>Bytecodes=Artifact.Entries.ToDictionary(static Entry=>Entry.LogicalName,static Entry=>Entry.Dxil,StringComparer.Ordinal);
+    public ShaderArtifacts.MaterialProgramDocument Document { get; }=Document;
+    /// <summary>計算の中身の印。</summary>
+    public string Hash { get; }=Artifact.SemanticHash;
+    public byte[]Bytecode(string Entry)=>this.Bytecodes.TryGetValue(Entry,out var Found)?Found:throw new InvalidDataException($"The material program has no entry '{Entry}'.");
+}
+/// <summary>材質の計算へ渡す値。<paramref name="Values"/> と <paramref name="Textures"/> は、計算のファイルに書いた順に並べる。</summary>
+public sealed record StageMaterialProgramInputs(StageMaterialProgram Program,Vector4[]Values,RenderTextureResource?[]Textures);
 /// <summary>形の差分 1 つ。<paramref name="Vertices"/> の頂点だけが動く。</summary>
 public sealed record StageMorphTarget(string Name,int[]Vertices,Vector3[]Positions,Vector3[]Normals);
 /// <summary><see cref="JointCount"/> 個の行列パレットを参照する、頂点ごとの関節インデックスと重み（8組）。</summary>
@@ -97,6 +109,8 @@ public sealed record StageSurface {
     public RenderTextureResource?LayerTexture { get; init;}
     public Vector2 UvScale { get; init;}=Vector2.One;
     public Vector2 UvOffset { get; init;}
+    /// <summary>表面の色や形を求める計算。あれば、重ね方と裏の見え方としきい値のほかの値は使わない。</summary>
+    public StageMaterialProgramInputs?Program { get; init;}
     /// <summary>主な描画の後で、下の絵に混ぜる表面か。</summary>
     public bool BlendsWithScene=>this.Blend is StageSurfaceBlend.Translucent or StageSurfaceBlend.Decal;
 }

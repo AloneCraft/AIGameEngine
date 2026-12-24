@@ -30,7 +30,9 @@ struct SurfaceExtraData
     float LayerMetallic;
     float2 UvScale;
     float2 UvOffset;
-    float2 Padding;
+    // 材質の計算が読む、ProgramRows の行の始まり。
+    uint ProgramRows;
+    float Padding;
 };
 StructuredBuffer<SurfaceExtraData> SurfaceExtras : register(t26);
 Texture2D<float> BlendDistance : register(t27);
@@ -218,6 +220,7 @@ float3 LightSpecialSurface(SurfaceData surface, SurfaceExtraData extra, float4 p
         coat.Roughness = max(extra.ClearCoatRoughness, 0.045);
         coat.Normal = surface.VertexNormal;
         coat.Emissive = 0.0;
+        coat.DielectricF0 = 0.04;
         float facing = saturate(dot(coat.Normal, SurfaceViewDirection(surface.Position)));
         float reflected = (0.04 + 0.96 * pow(1.0 - facing, 5.0)) * extra.ClearCoat;
         color = lerp(color, fogOnly, reflected) + (EvaluateSurfaceLighting(coat, pixelPosition) - fogOnly) * extra.ClearCoat;
@@ -498,6 +501,8 @@ void BlendPSMain(VertexOutput input)
         surface.VertexNormal = normal;
         surface.Normal = normalize(tangent * bump.x + bitangent * bump.y + normal * max(bump.z, 1e-3));
         surface.Emissive = MaterialTextures[NonUniformResourceIndex(material.Textures.w)].SampleGrad(LinearSampler, uv, uvDx, uvDy).rgb * material.EmissiveNits.xyz * Instances[input.Instance].EmissiveScale;
+        surface.DielectricF0 = 0.04;
+        surface.Occlusion = 1.0;
         float3 up = normalize(row1);
         float amount = saturate(color.a * extra.Opacity) * smoothstep(0.1, 0.45, dot(normal, up)) * smoothstep(0.5, 0.42, abs(local.y));
         float3 decalFog;

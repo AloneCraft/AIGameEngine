@@ -79,8 +79,16 @@ public static class MeshDistanceFieldBuilder {
     /// <summary>メッシュの最長辺に沿うボクセル数。余白を含む（Unreal はサイズに応じて解像度を最大128まで変更する。48なら WARP とメモリの使用量を抑えられる）。</summary>
     public const int DefaultMaximumResolution=48;
     private const int Margin=2;
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<Hash256,MeshDistanceField?>Fixed=new();
+    /// <summary>
+    /// 決まった形（箱や球など、数の限られたもの）の距離場。プロセスで一度だけ作り、使い回す。
+    /// エンジン側に置くので、Studio がゲームのアセンブリを新しくしても残る。
+    /// </summary>
+    public static MeshDistanceField?BuildFixed(IReadOnlyList<Vector3>Positions,IReadOnlyList<uint>Indices,int Workers=1)=>
+        Fixed.GetOrAdd(MeshDistanceField.ComputeMeshHash(Positions,Indices),_=>Build(Positions,Indices,DefaultMaximumResolution,Workers));
+    /// <param name="Workers">同時に使うスレッドの数。ボクセルは互いに独立なので、結果は数によらない。</param>
     /// <summary>メッシュの距離場。面積のある三角形がない（空のメッシュ、または点と線のみのメッシュ）場合は null。有限でない頂点位置や、頂点数を超えるインデックスがある場合は例外をスローする。</summary>
-    public static MeshDistanceField?Build(IReadOnlyList<Vector3>Positions,IReadOnlyList<uint>Indices,int MaximumResolution=DefaultMaximumResolution){
+    public static MeshDistanceField?Build(IReadOnlyList<Vector3>Positions,IReadOnlyList<uint>Indices,int MaximumResolution=DefaultMaximumResolution,int Workers=1){
         ArgumentNullException.ThrowIfNull(Positions);
         ArgumentNullException.ThrowIfNull(Indices);
         if(MaximumResolution<8||MaximumResolution>MeshDistanceFieldCodec.MaximumResolution){
@@ -132,7 +140,7 @@ public static class MeshDistanceFieldBuilder {
             CountCrossings(Triangles,RayAxis,ResolutionX,ResolutionY,ResolutionZ,BoundsMin,VoxelSize,Parity);
         }
         var Distances=new Half[Parity.Length];
-        for(var Z=0;Z<ResolutionZ;Z++){
+        void Layer(int Z){
             for(var Y=0;Y<ResolutionY;Y++){
                 for(var X=0;X<ResolutionX;X++){
                     var Index=(Z*ResolutionY+Y)*ResolutionX+X;
@@ -141,6 +149,11 @@ public static class MeshDistanceFieldBuilder {
                     Distances[Index]=(Half)(Parity[Index]>=2?-Distance:Distance);
                 }
             }
+        }
+        if(Workers>1){
+            Parallel.For(0,ResolutionZ,new ParallelOptions { MaxDegreeOfParallelism=Workers },Layer);
+        } else {
+            for(var Z=0;Z<ResolutionZ;Z++){ Layer(Z); }
         }
         var Hash=MeshDistanceField.ComputeMeshHash(Positions,Indices);
         return new MeshDistanceField(Hash,ResolutionX,ResolutionY,ResolutionZ,BoundsMin,VoxelSize,Distances);

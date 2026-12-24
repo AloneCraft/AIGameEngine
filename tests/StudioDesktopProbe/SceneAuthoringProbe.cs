@@ -13,21 +13,74 @@ using Microsoft.UI.Xaml.Media;
 /// </summary>
 internal sealed class SceneAuthoringProbe(WorkspaceOptions Options,string Output,string Example):Application {
     private const string GameName="Scene Authoring Probe";
-    private const string SceneName="作り直し";
+    // 場面の型の名前は手本と同じにする。手本の場面はどれもファイル名と同じ。
+    private string SceneName=>Path.GetFileNameWithoutExtension(Example);
     private const string TransformType="CSharpGameEngine.Entities.Transform";
     private Window? Window;
 
+    /// <summary>手本のファイルがあるゲームの場所（game.json のあるフォルダー）。</summary>
+    private static string GameRoot(string Example){
+        var Folder=Path.GetDirectoryName(Example)!;
+        while(!File.Exists(Path.Combine(Folder,"game.json"))){Folder=Path.GetDirectoryName(Folder)??throw new InvalidOperationException("ゲームの中のファイルを指定してください。");}
+        return Folder;
+    }
+
     /// <summary>手本のゲームから、部品の一覧だけを写した空のゲームを用意する。</summary>
     internal static void Prepare(GameWorkspace Workspace,string Example){
-        var Source=Path.GetDirectoryName(Path.GetDirectoryName(Example))!;
+        var Source=GameRoot(Example);
         var Game=Workspace.GameDirectory(GameName);
         if(Directory.Exists(Game)){Directory.Delete(Game,true);}
         Directory.CreateDirectory(Path.Combine(Game,"Scenes"));
         Directory.CreateDirectory(Path.Combine(Game,".cge"));
         File.WriteAllText(Path.Combine(Game,"game.json"),"""{"template":"Own"}""");
         File.Copy(Path.Combine(Source,ComponentCatalog.RelativePath),Path.Combine(Game,ComponentCatalog.RelativePath));
-        var Namespace=(string)JsonNode.Parse(File.ReadAllText(Example))!["namespace"]!;
+        // 動きのクリップの候補は、ゲームの素材から作られる。
+        var Assets=Path.Combine(Source,"Assets");
+        foreach(var File_ in Directory.Exists(Assets)?Directory.EnumerateFiles(Assets,"*",SearchOption.AllDirectories):[]){
+            var Copy=Path.Combine(Game,"Assets",Path.GetRelativePath(Assets,File_));
+            Directory.CreateDirectory(Path.GetDirectoryName(Copy)!);
+            File.Copy(File_,Copy);
+        }
+        // 素材を作り直すときは、手本の素材を写さない。
+        var Namespace=(string?)JsonNode.Parse(File.ReadAllText(Example))!["namespace"];
+        if(Namespace==null){
+            Directory.Delete(Path.Combine(Game,"Assets"),true);
+            Namespace="Probe";
+        }
         File.WriteAllText(Path.Combine(Game,"Scenes","空.json"),SceneEditing.NewScene(Namespace,"空"));
+    }
+
+    /// <summary>素材の画面で、欄とボタンだけを使って同じ中身を作る。</summary>
+    private async Task MakeData(StudioPage Page,Button Open,JsonNode Target,string Relative){
+        void Press(Button Button)=>((IInvokeProvider)new ButtonAutomationPeer(Button)).Invoke();
+        T In<T>(string Label) where T:FrameworkElement=>VisualTreeHelper.GetOpenPopupsForXamlRoot(Page.XamlRoot)
+            .SelectMany(Popup=>Parts(Popup.Child)).OfType<T>().Last(Item=>AutomationProperties.GetName(Item)==Label);
+        Press(Open);
+        await Task.Delay(300);
+        In<TextBox>("素材の場所").Text=Relative;
+        Press(In<Button>("素材を組で作る"));
+        async Task Fill(JsonNode Node,string Path_,string Prefix){
+            var Items=Node is JsonObject Group
+                ?Group.Select(Pair=>(Name:Pair.Key,Value:Pair.Value!)).ToArray()
+                :((JsonArray)Node).Select((Value,Index)=>(Name:Index.ToString(),Value:Value!)).ToArray();
+            foreach(var (Name,Value) in Items){
+                var Kind=Value is JsonObject?"組":Value is JsonArray?"一覧":Value.GetValueKind() switch{
+                    JsonValueKind.Number=>"数",JsonValueKind.True or JsonValueKind.False=>"真偽",_=>"文字"};
+                if(Node is JsonObject){In<TextBox>(Path_+" に足す名前").Text=Name;}
+                In<ComboBox>(Path_+" に足す種類").SelectedItem=Kind;
+                Press(In<Button>(Path_+" に足す"));
+                await Task.Delay(20);
+                if(Value is JsonObject or JsonArray){
+                    await Fill(Value,Prefix+Name,Prefix+Name+".");
+                }else{
+                    In<TextBox>(Prefix+Name).Text=Value.GetValueKind()==JsonValueKind.String?(string)Value!:Value.ToJsonString();
+                    await Task.Delay(20);
+                }
+            }
+        }
+        await Fill(Target,"全体","");
+        Press(In<Button>("素材を保存"));
+        await Task.Delay(300);
     }
 
     private static IEnumerable<DependencyObject> Tree(DependencyObject Node){
@@ -73,6 +126,15 @@ internal sealed class SceneAuthoringProbe(WorkspaceOptions Options,string Output
                     .SelectMany(Popup=>Tree(Popup.Child)).OfType<T>().Last(Item=>AutomationProperties.GetName(Item)==Label);
 
                 var Target=JsonNode.Parse(File.ReadAllText(Example))!.AsObject();
+                if(Target["namespace"]==null){
+                    var Relative=Path.GetRelativePath(GameRoot(Example),Example).Replace('\\','/');
+                    await this.MakeData(Page,Tool("素材"),Target,Relative);
+                    var Built=Workspace.ReadDataAsset(GameName,Relative);
+                    if(!JsonNode.DeepEquals(Target,Built)){Missing.Add("素材が違う "+Built.ToJsonString());}
+                    File.WriteAllText(Path.Combine(Output,"scene-authoring.txt"),"素材を作り直しました。違い "+Missing.Count+" 件。\n"+string.Join("\n",Missing));
+                    Console.WriteLine(File.ReadAllText(Path.Combine(Output,"scene-authoring.txt")));
+                    Environment.Exit(Missing.Count==0?0:1);
+                }
                 Find<ListView>("Files").SelectedItem="Scenes/空.json";
                 await Task.Delay(300);
                 Invoke(Tool("新しい場面"));
@@ -80,7 +142,7 @@ internal sealed class SceneAuthoringProbe(WorkspaceOptions Options,string Output
                 InPopup<TextBox>("場面の名前").Text=SceneName;
                 Invoke(InPopup<Button>("場面を作成"));
                 await Task.Delay(300);
-                const string Made="Scenes/"+SceneName+".json";
+                var Made="Scenes/"+SceneName+".json";
                 if(!File.Exists(Path.Combine(Workspace.GameDirectory(GameName),Made))){throw new InvalidDataException("場面を作れません。 "+Status.Text);}
 
                 Grid Row(string Id)=>Nodes.Items.Cast<Grid>().Single(Item=>((SceneEntry)Item.Tag).Id==Id);
@@ -114,7 +176,13 @@ internal sealed class SceneAuthoringProbe(WorkspaceOptions Options,string Output
                     if(Value is JsonArray Array){return Array.SelectMany((Item,Index)=>Leaves(Path+"."+Index,Item));}
                     return [(Path,Value)];
                 }
-                async Task Fill(string Node,string Type,JsonObject Members){
+                // 移動アニメーションと粒の放出は専用の欄で、欄の名前は値の名前でなく見出し。
+                string FieldName(string Type,string Path)=>Type==ComponentForms.LocomotionType
+                    ?ComponentForms.LocomotionSlots.Where(Slot=>Slot.Member==Path).Select(Slot=>"クリップ · "+Slot.Label).FirstOrDefault()??Path
+                    :Type==ComponentForms.ParticleBurstType
+                    ?ComponentForms.ParticleFields.Where(Field=>Field.Member==Path).Select(Field=>Field.Label).FirstOrDefault()??Path
+                    :Path;
+                async Task Fill(string Node,string Type,JsonObject Members,string? Mesh){
                     var Card=Cards.Children.OfType<Expander>().FirstOrDefault(Item=>(string?)ToolTipService.GetToolTip(Item)==Type);
                     if(Card==null){Missing.Add(Node+": 部品の欄がない "+Type+" 出ている欄="+string.Join(",",Cards.Children.OfType<Expander>().Select(Item=>Item.Header))+" 状態="+Status.Text);return;}
                     if(!Card.IsExpanded){Card.IsExpanded=true;}
@@ -132,16 +200,30 @@ internal sealed class SceneAuthoringProbe(WorkspaceOptions Options,string Output
                             await Task.Delay(100);
                         }
                     }
+                    async Task Keep(){
+                        // 手本に書かれている値は、既定値と同じでも場面に書く。
+                        // 中に値を持つ欄は、内側の欄のボタンでも書ける。
+                        foreach(var Field in Members.SelectMany(Member=>Leaves(Member.Key,Member.Value).Select(Leaf=>Leaf.Path).Prepend(Member.Key))){
+                            var Pin=Parts(Card.Content).OfType<Button>().FirstOrDefault(Item=>AutomationProperties.GetName(Item)==Field+" を場面に書く");
+                            if(Pin!=null){Invoke(Pin);await Wait();}
+                        }
+                    }
                     foreach(var Member in Members){
                         foreach(var (Path,Value) in Leaves(Member.Key,Member.Value)){
-                            var Control=Parts(Card.Content).OfType<Control>().FirstOrDefault(Item=>AutomationProperties.GetName(Item)==Path);
+                            var Control=Parts(Card.Content).OfType<Control>().FirstOrDefault(Item=>AutomationProperties.GetName(Item)==FieldName(Type,Path));
                             var Text=Value?.GetValueKind()==JsonValueKind.String?(string)Value!:Value?.ToJsonString()??"";
                             if(Control is TextBox Box){Box.Text=Text;}
                             else if(Control is CheckBox Check){Check.IsChecked=Value?.GetValueKind()==JsonValueKind.True;}
-                            else if(Control is ComboBox Combo){Combo.SelectedItem=Text;}
+                            else if(Control is ComboBox Combo){
+                                if(Type==ComponentForms.LocomotionType&&ComponentForms.LocomotionSlots.Any(Slot=>Slot.Member==Path)){
+                                    Text=Workspace.AnimationClipChoices(GameName,Mesh,[]).FirstOrDefault(Choice=>Choice.Value==Text)?.Label??Text;
+                                }
+                                Combo.SelectedItem=Text;
+                            }
                             else{Missing.Add(Node+": 欄がない "+Type[(Type.LastIndexOf('.')+1)..]+"."+Path+" 出ている欄="+string.Join(",",Parts(Card.Content).OfType<Control>().Select(Item=>AutomationProperties.GetName(Item)).Where(Item=>Item.Length>0).Distinct().Take(12)));}
                         }
                     }
+                    await Keep();
                     await Wait();
                 }
                 async Task Build(JsonObject Node,string Id){
@@ -151,7 +233,10 @@ internal sealed class SceneAuthoringProbe(WorkspaceOptions Options,string Output
                     foreach(var Component in Node["components"]!.AsArray().OfType<JsonObject>()){
                         var Type=(string)Component["type"]!;
                         if(Type!=TransformType){await Choose(Type);}
-                        if(Component["members"] is JsonObject Members&&Members.Count>0){await Fill(Name,Type,Members);}
+                        if(Component["members"] is JsonObject Members&&Members.Count>0){
+                            var Mesh=Node["components"]!.AsArray().OfType<JsonObject>().FirstOrDefault(Item=>(string?)Item["type"]==ComponentForms.SkeletalMeshType);
+                            await Fill(Name,Type,Members,(string?)Mesh?["members"]?["AssetPath"]);
+                        }
                     }
                     if(!Node["components"]!.AsArray().OfType<JsonObject>().Any(Item=>(string?)Item["type"]==TransformType)){
                         await Select(Id);
@@ -179,8 +264,11 @@ internal sealed class SceneAuthoringProbe(WorkspaceOptions Options,string Output
                 Invoke(Find<Button>("SaveButton"));
                 await Task.Delay(200);
                 var Saved=JsonNode.Parse(Workspace.Read(GameName,Made).Text)!.AsObject();
+                // 絵と動きを手本と比べられるように、作った場面を手本と同じ名前で残す。
+                var Kept=Directory.CreateDirectory(Path.Combine(Output,"scene-authoring-result")).FullName;
+                File.WriteAllText(Path.Combine(Kept,Path.GetFileName(Example)),Workspace.Read(GameName,Made).Text);
                 var Count=0;
-                foreach(var Key in new[]{"startupOrder","namespace","schemaVersion"}){
+                foreach(var Key in new[]{"startupOrder","namespace","className","schemaVersion"}){
                     if(!JsonNode.DeepEquals(Target[Key],Saved[Key])){Missing.Add("場面の欄が違う "+Key+" 手本="+Target[Key]?.ToJsonString()+" 作り直し="+Saved[Key]?.ToJsonString());}
                 }
                 Compare(Target["root"]!.AsObject(),Saved["root"]!.AsObject(),ComponentCatalog.Load(Workspace.GameDirectory(GameName))!,Missing,ref Count);
@@ -210,8 +298,10 @@ internal sealed class SceneAuthoringProbe(WorkspaceOptions Options,string Output
             if(!Parts.TryGetValue(Type,out var Found)){Differences.Add(Name+": 部品がない "+Short);continue;}
             foreach(var Member in Part["members"] as JsonObject??new JsonObject()){
                 var Value=(Found["members"] as JsonObject)?[Member.Key];
-                // 書かれていない値は、C# の既定値で動く。
-                Value??=Catalog.Component(Type)?.Members.FirstOrDefault(Item=>Item.Name==Member.Key)?.Default;
+                // 粒の放出の専用の欄は、既定の形を選んだままなら書かない。形の名前なので、書かなくても同じ。
+                if(Value==null&&Type==ComponentForms.ParticleBurstType){Value=Catalog.Component(Type)?.Members.FirstOrDefault(Item=>Item.Name==Member.Key)?.Default;}
+                // 回転を書かないことは、どの軸も回さないのと同じ。
+                if(Value==null&&Member.Value is JsonObject Written&&Written["EulerRuf"] is JsonObject Turn&&Turn.All(Axis=>Axis.Value!.ToJsonString()=="0")){continue;}
                 if(!Same(Member.Value,Value)){Differences.Add($"{Name}: 値が違う {Short}.{Member.Key} 手本={Member.Value?.ToJsonString()} 作り直し={Value?.ToJsonString()??"なし"}");}
             }
         }

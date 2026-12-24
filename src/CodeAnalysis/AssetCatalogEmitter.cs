@@ -12,16 +12,17 @@ namespace CSharpGameEngine.CodeAnalysis;
 /// ADR-0077 stage 7: <c>Assets/</c> の下のファイルから、型付きのアセット参照 <c>Assets.Sounds.Jump</c> を生成する。
 /// ファイルの一覧(AdditionalFiles)だけを使い、中身は読まない。<c>.wav</c> は <c>SoundAsset</c>、<c>.glb</c>/<c>.gltf</c>/<c>.fbx</c> は
 /// <c>ModelAsset</c>、<c>.png</c>/<c>.jpg</c> は <c>TextureAsset</c>、<c>.cgefont</c> は <c>FontAsset</c>、<c>.json</c> は <c>JsonAsset</c>。シーン JSON が <c>"Assets/…"</c> で書いたパスに対応するファイルが
-/// 無ければ SCENE208(エラー)にする。
+/// 無ければ SCENE208(エラー)にする。プラグインが組み立ての途中で作るファイル（<c>CgeCookedAssetExtensions</c> の拡張子）は、ここからは見えないので調べない。
 /// </summary>
 internal static partial class AssetCatalogEmitter {
     internal const string HintName="GameSystem.Assets.g.cs";
-    private static readonly Regex AssetPathPattern=new("\"((?:Plugins/[^\"/\\\\]+/)?Assets/[^\"\\\\]+)\"",RegexOptions.Compiled);
+    /// <summary>1 つの値に、「|」で区切って何個も書く項目がある（<c>MeshMaterials.Paths</c>）。</summary>
+    private static readonly Regex AssetPathPattern=new("(?<=[\"|])((?:Plugins/[^\"/\\\\|]+/)?Assets/[^\"\\\\|]+)(?=[\"|])",RegexOptions.Compiled);
 
     internal static readonly DiagnosticDescriptor MissingAsset=new(
         id:"SCENE208",
         title:"A scene refers to an asset file that does not exist",
-        messageFormat:"The asset '{0}' is not a file of the project (Assets must hold a .wav, .glb, .gltf, .fbx, .png, .jpg or .json with this path)",
+        messageFormat:"The asset '{0}' is not a file of the project (Assets must hold a .wav, .glb, .gltf, .fbx, .png, .jpg, .hdr, .dds, .json, .cgeplaces or .cgesurface with this path)",
         category:"CSharpGameEngine.Entities.CodeGen",
         defaultSeverity:DiagnosticSeverity.Error,
         isEnabledByDefault:true);
@@ -79,10 +80,14 @@ internal static partial class AssetCatalogEmitter {
         return Extension switch {
             ".wav"=>"SoundAsset",
             ".glb" or ".gltf" or ".fbx"=>"ModelAsset",
-            ".png" or ".jpg" or ".jpeg"=>"TextureAsset",
+            ".png" or ".jpg" or ".jpeg" or ".hdr" or ".dds"=>"TextureAsset",
             ".cgefont"=>"FontAsset",
             // 地図、タイル定義、画面の見た目は、中身が JSON。
             ".json" or ".cgemap" or ".cgetileset" or ".cgeuitheme"=>"JsonAsset",
+            // たくさん置く形の、置き方の並び。
+            ".cgeplaces"=>"PlacementsAsset",
+            // 表面を求める計算。
+            ".cgesurface"=>"MaterialProgramAsset",
             DataAssetExtension=>DataAssetKind,
             _=>null,
         };
@@ -143,13 +148,18 @@ internal static partial class AssetCatalogEmitter {
         Context.AddSource(HintName,SourceText.From(string.Join("\n",Lines),Encoding.UTF8));
     }
 
-    internal static void ReportMissing(SourceProductionContext Context,ImmutableArray<string>AssetPaths,ImmutableArray<(string Path,SourceText Text)>Scenes){
+    /// <summary>プラグインが組み立ての途中で作るファイルの拡張子を「|」でつないだ文字。無ければ空。</summary>
+    internal static string CookedExtensionsOf(Microsoft.CodeAnalysis.Diagnostics.AnalyzerConfigOptions Options)=>
+        Options.TryGetValue("build_property.CgeCookedAssetExtensions",out var Extensions)?Extensions:"";
+
+    internal static void ReportMissing(SourceProductionContext Context,ImmutableArray<string>AssetPaths,ImmutableArray<(string Path,SourceText Text)>Scenes,string CookedExtensions=""){
+        var Cooked=CookedExtensions.Split(['|'],StringSplitOptions.RemoveEmptyEntries);
         var Known=new HashSet<string>(AssetPaths,StringComparer.OrdinalIgnoreCase);
         foreach(var (Path,Text) in Scenes.OrderBy(static S=>S.Path,StringComparer.Ordinal)){
             var Source=Text.ToString();
             foreach(Match Found in AssetPathPattern.Matches(Source)){
                 var Asset=Found.Groups[1].Value;
-                if(Known.Contains(Asset)){ continue; }
+                if(Known.Contains(Asset)||Cooked.Contains(System.IO.Path.GetExtension(Asset),StringComparer.OrdinalIgnoreCase)){ continue; }
                 var Span=new TextSpan(Found.Groups[1].Index,Found.Groups[1].Length);
                 Context.ReportDiagnostic(Diagnostic.Create(MissingAsset,Location.Create(Path,Span,Text.Lines.GetLinePositionSpan(Span)),Asset));
             }
@@ -174,16 +184,16 @@ internal static partial class AssetCatalogEmitter {
         Lines.Add($"{Indent}}}");
     }
 
-    private sealed class Folder(string RawName) {
-        internal readonly string Name=AssetCatalogLayout.Identifier(RawName);
+    private sealed class Folder(string Name) {
+        internal readonly string Name=Name;
         internal readonly List<(string Name,string Kind,string Path)>Entries=[];
         internal readonly List<Folder>Children=[];
 
         internal Folder Child(string Raw){
-            var Wanted=AssetCatalogLayout.Identifier(Raw);
+            var Wanted=AssetCatalogLayout.FolderName(this.Name,Raw);
             var Existing=this.Children.FirstOrDefault(Child=>Child.Name==Wanted);
             if(Existing is not null){ return Existing; }
-            var Created=new Folder(Raw);
+            var Created=new Folder(Wanted);
             this.Children.Add(Created);
             return Created;
         }

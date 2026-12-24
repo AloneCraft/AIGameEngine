@@ -30,6 +30,7 @@ internal static class GameSystemTypesEmitter {
         }
         Lines.Add("}");
 
+        if(Registry.Archetypes.Length>0){ Lines.AddRange(BuildStorageBase(Registry)); }
         foreach(GameSystemArchetypeInfo Archetype in Registry.Archetypes){
             Lines.AddRange(BuildArchetypeStorage(Archetype,Registry));
         }
@@ -48,26 +49,127 @@ internal static class GameSystemTypesEmitter {
         return Components;
     }
 
+    private const string StorageBaseName="ArchetypeStorage";
+    /// <summary>
+    /// どの Archetype にも同じ処理（Entity の列、有効かどうかの列、変わった行の列挙）を、1 度だけ書く基底クラス。
+    /// Archetype ごとに書くと、コードが「Archetype の数 × mask の語の数」に比例して増える。
+    /// </summary>
+    private static List<string>BuildStorageBase(GameSystemRegistry Registry){
+        // mask word ごとに ChunkList を1つ使用します（ComponentEnabledLow、ComponentEnabledHigh、ComponentEnabledWord2、...）。
+        string[]Words=[.. Enumerable.Range(0,Registry.MaskWordCount).Select(ComponentMask.WordName)];
+        List<string>Lines=[
+            $"public abstract class {StorageBaseName} : IArchetype {{",
+            "    private protected readonly ChunkList<Entity> Entities = new();",
+            "    private protected readonly ChunkList<bool> EntityEnabled = new();",
+        ];
+        foreach(var Word in Words){
+            Lines.Add($"    private protected readonly ChunkList<ulong> ComponentEnabled{Word} = new();");
+            Lines.Add($"    private readonly ulong Mask{Word};");
+        }
+        Lines.Add("    public int Count { get; private protected set; }");
+        Lines.Add($"    private protected {StorageBaseName}({ComponentMask.Parameters(Words.Length)}) {{");
+        foreach(var Word in Words){ Lines.Add($"        this.Mask{Word} = {Word};"); }
+        Lines.Add("    }");
+        Lines.Add("    [global::System.Diagnostics.Conditional(\"DEBUG\")]");
+        Lines.Add("    private protected void AssertIndex(int Index) {");
+        Lines.Add("        global::System.Diagnostics.Debug.Assert((uint)Index < (uint)this.Count, \"CGE-ECS-UNCHECKED-003: archetype index must be valid; remove this assertion after hot-path validation.\");");
+        Lines.Add("    }");
+        Lines.Add("    /// <summary>行を 1 つ足す場所を空け、その番号を返す。Component の列を書き終えてから Count を進める。</summary>");
+        Lines.Add("    private protected int AddRow(Entity Entity) {");
+        Lines.Add("        int Index = this.Count;");
+        Lines.Add("        this.Entities.EnsureCapacity(Index + 1);");
+        Lines.Add("        this.EntityEnabled.EnsureCapacity(Index + 1);");
+        foreach(var Word in Words){ Lines.Add($"        this.ComponentEnabled{Word}.EnsureCapacity(Index + 1);"); }
+        Lines.Add("        this.Entities.GetRefUnchecked(Index) = Entity;");
+        Lines.Add("        this.EntityEnabled.GetRefUnchecked(Index) = true;");
+        foreach(var Word in Words){ Lines.Add($"        this.ComponentEnabled{Word}.GetRefUnchecked(Index) = this.Mask{Word};"); }
+        Lines.Add("        return Index;");
+        Lines.Add("    }");
+        Lines.Add("    private protected Entity MoveRow(int From, int To) {");
+        Lines.Add("        var Moved = this.Entities.GetRefUnchecked(From);");
+        Lines.Add("        this.Entities.GetRefUnchecked(To) = Moved;");
+        Lines.Add("        this.EntityEnabled.GetRefUnchecked(To) = this.EntityEnabled.GetRefUnchecked(From);");
+        foreach(var Word in Words){ Lines.Add($"        this.ComponentEnabled{Word}.GetRefUnchecked(To) = this.ComponentEnabled{Word}.GetRefUnchecked(From);"); }
+        Lines.Add("        return Moved;");
+        Lines.Add("    }");
+        Lines.Add("    private protected void ClearRow(int Index) {");
+        Lines.Add("        this.Entities.ClearAtUnchecked(Index);");
+        Lines.Add("        this.EntityEnabled.ClearAtUnchecked(Index);");
+        foreach(var Word in Words){ Lines.Add($"        this.ComponentEnabled{Word}.ClearAtUnchecked(Index);"); }
+        Lines.Add("    }");
+        Lines.Add("    internal abstract bool RemoveAtSwapBack(int Index, ChangeVersion Latest, out Entity MovedEntity);");
+        Lines.Add("    public ref Entity GetEntityRefUnchecked(int Index) {");
+        Lines.Add("        this.AssertIndex(Index);");
+        Lines.Add("        return ref this.Entities.GetRefUnchecked(Index);");
+        Lines.Add("    }");
+        Lines.Add("    internal bool IsEntityEnabledUnchecked(int Index) {");
+        Lines.Add("        this.AssertIndex(Index);");
+        Lines.Add("        return this.EntityEnabled.GetRefUnchecked(Index);");
+        Lines.Add("    }");
+        Lines.Add("    internal void SetEntityEnabledUnchecked(int Index, bool Enabled) {");
+        Lines.Add("        this.AssertIndex(Index);");
+        Lines.Add("        this.EntityEnabled.GetRefUnchecked(Index) = Enabled;");
+        Lines.Add("    }");
+        foreach(var Word in Words){
+            Lines.Add($"    internal ulong GetComponentEnabled{Word}Unchecked(int Index) {{");
+            Lines.Add("        this.AssertIndex(Index);");
+            Lines.Add($"        return this.ComponentEnabled{Word}.GetRefUnchecked(Index);");
+            Lines.Add("    }");
+        }
+        Lines.Add($"    internal void SetEnableStateUnchecked(int Index, bool EntityIsEnabled, {ComponentMask.Parameters(Words.Length)}) {{");
+        Lines.Add("        this.AssertIndex(Index);");
+        Lines.Add("        this.EntityEnabled.GetRefUnchecked(Index) = EntityIsEnabled;");
+        foreach(var Word in Words){ Lines.Add($"        this.ComponentEnabled{Word}.GetRefUnchecked(Index) = {Word} & this.Mask{Word};"); }
+        Lines.Add("    }");
+        Lines.Add($"    internal bool AreComponentsEnabledUnchecked(int Index, {ComponentMask.Parameters(Words.Length)}) {{");
+        Lines.Add("        this.AssertIndex(Index);");
+        for(var Word=0;Word<Words.Length-1;Word++){
+            Lines.Add($"        if ((this.ComponentEnabled{Words[Word]}.GetRefUnchecked(Index) & {Words[Word]}) != {Words[Word]}) return false;");
+        }
+        var LastWord=Words[Words.Length-1];
+        Lines.Add(Words.Length==1
+            ?$"        if ((this.ComponentEnabled{LastWord}.GetRefUnchecked(Index) & {LastWord}) != {LastWord}) return false;"
+            :$"        return (this.ComponentEnabled{LastWord}.GetRefUnchecked(Index) & {LastWord}) == {LastWord};");
+        if(Words.Length==1){ Lines.Add("        return true;"); }
+        Lines.Add("    }");
+        Lines.Add($"    internal void GetEffectiveEnableStateUnchecked(int Index, out bool EntityIsEnabled, {string.Join(", ",Words.Select(static Word=>"out ulong "+Word))}) {{");
+        Lines.Add("        EntityIsEnabled = this.IsEntityEnabledUnchecked(Index);");
+        foreach(var Word in Words){ Lines.Add($"        {Word} = this.ComponentEnabled{Word}.GetRefUnchecked(Index) | ~this.Mask{Word};"); }
+        Lines.Add("    }");
+        Lines.Add($"    internal void AddEnabledTo(StateHasher Hasher, int Index) {{");
+        foreach(var Word in Words){ Lines.Add($"        Hasher.Add(this.ComponentEnabled{Word}.GetRefUnchecked(Index));"); }
+        Lines.Add("    }");
+        Lines.Add("    private protected int CollectChanged(ChangeVersionColumn Versions, ChunkList<ulong> Enabled, ulong Bit, ChangeVersion Since, global::System.Span<Entity> Destination) {");
+        Lines.Add("        var Written = 0;");
+        Lines.Add("        for (int Chunk = 0, Start = 0; Start < this.Count; Chunk++, Start += ChunkLayout.Size) {");
+        Lines.Add("            if (!Versions.IsChunkNewerThan(Chunk, Since)) continue;");
+        Lines.Add("            var End = global::System.Math.Min(this.Count, Start + ChunkLayout.Size);");
+        Lines.Add("            for (var Index = Start; Index < End; Index++) {");
+        Lines.Add("                if (Written >= Destination.Length) return Written;");
+        Lines.Add("                if (!this.IsEntityEnabledUnchecked(Index) || (Enabled.GetRefUnchecked(Index) & Bit) == 0) continue;");
+        Lines.Add("                if (!Versions.GetUnchecked(Index).IsNewerThan(Since)) continue;");
+        Lines.Add("                Destination[Written++] = this.Entities.GetRefUnchecked(Index);");
+        Lines.Add("            }");
+        Lines.Add("        }");
+        Lines.Add("        return Written;");
+        Lines.Add("    }");
+        Lines.Add("}");
+        return Lines;
+    }
+
     private static List<string>BuildArchetypeStorage(GameSystemArchetypeInfo Archetype,GameSystemRegistry Registry){
         List<(string TypeFullyQualifiedName,string FieldName)>Components=BuildComponentFields(Archetype,Registry);
         var Parameters=string.Join(", ",Components.Select(C=> $"{C.TypeFullyQualifiedName} {C.FieldName}"));
         var Arguments=string.Join(", ",Components.Select(C=>C.FieldName));
-        // mask word ごとに ChunkList を1つ使用します（ComponentEnabledLow、ComponentEnabledHigh、ComponentEnabledWord2、...）。
-        string[]Words=[.. Enumerable.Range(0,Registry.MaskWordCount).Select(ComponentMask.WordName)];
-
         List<string>Lines=[
-            $"public sealed class {Archetype.Name} : IArchetype {{",
-            "    private readonly ChunkList<Entity> Entities = new();",
-            "    private readonly ChunkList<bool> EntityEnabled = new();",
+            $"public sealed class {Archetype.Name}() : {StorageBaseName}({ComponentMask.Literals(Archetype.Mask)}) {{",
         ];
-        foreach(var Word in Words){ Lines.Add($"    private readonly ChunkList<ulong> ComponentEnabled{Word} = new();"); }
 
         foreach((var TypeFqn,var FieldName)in Components){
             Lines.Add($"    private readonly ChunkList<{TypeFqn}> {ToColumnName(FieldName)} = new();");
             Lines.Add($"    private readonly ChangeVersionColumn {ToVersionColumnName(FieldName)} = new();");
         }
 
-        Lines.Add("    public int Count { get; private set; }");
         Lines.Add($"    public static Entity Create(ref World World, {Parameters}) {{");
         Lines.Add($"        var Entity = World.AllocateEntity(Archetype.{Archetype.Name}, World.{Archetype.Name}.Count);");
         Lines.Add("        var Version = World.AdvanceChangeVersion();");
@@ -76,21 +178,22 @@ internal static class GameSystemTypesEmitter {
         Lines.Add($"        World.{Archetype.Name}.Add(Entity, Version, {Arguments});");
         Lines.Add("        return Entity;");
         Lines.Add("    }");
+        // 場面の node を 1 つ作る。作り方（すぐ・後で・区画に）の違いをここに集め、場面の側には node の値だけを書く。
+        Lines.Add($"    internal static Entity Place(ref World World, in SceneBuild Build, string Path, {Parameters}) {{");
+        Lines.Add($"        if (Build.Deferred) return World.AttachToSceneDeferred(Build.Instance, World.CreateDeferred({Arguments}));");
+        Lines.Add($"        if (!Build.InCell) return World.AttachToScene(Build.Instance, Create(ref World, {Arguments}));");
+        Lines.Add("        var Persistent = Build.Persistent(Path);");
+        Lines.Add("        SceneBuild.AssertAttachable(World.CanAttachToCell(Build.Cell, Persistent));");
+        Lines.Add($"        return World.AttachToCell(Build.Cell, Persistent, Create(ref World, {Arguments}));");
+        Lines.Add("    }");
         Lines.Add("    [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]");
         Lines.Add($"    internal void Add(Entity Entity, ChangeVersion Version, {Parameters}) {{");
-        Lines.Add("        int Index = this.Count;");
-        Lines.Add("        this.Entities.EnsureCapacity(Index + 1);");
-        Lines.Add("        this.EntityEnabled.EnsureCapacity(Index + 1);");
-        foreach(var Word in Words){ Lines.Add($"        this.ComponentEnabled{Word}.EnsureCapacity(Index + 1);"); }
-
+        Lines.Add("        int Index = this.AddRow(Entity);");
         foreach((var _,var FieldName)in Components){
             Lines.Add($"        this.{ToColumnName(FieldName)}.EnsureCapacity(Index + 1);");
             Lines.Add($"        this.{ToVersionColumnName(FieldName)}.EnsureCapacity(Index + 1);");
         }
 
-        Lines.Add("        this.Entities.GetRefUnchecked(Index) = Entity;");
-        Lines.Add("        this.EntityEnabled.GetRefUnchecked(Index) = true;");
-        for(var Word=0;Word<Words.Length;Word++){ Lines.Add($"        this.ComponentEnabled{Words[Word]}.GetRefUnchecked(Index) = {ComponentMask.Literal(Archetype.Mask[Word])};"); }
         foreach((var _,var FieldName)in Components){
             Lines.Add($"        this.{ToColumnName(FieldName)}.GetRefUnchecked(Index) = {FieldName};");
             Lines.Add($"        this.{ToVersionColumnName(FieldName)}.MarkUnchecked(Index, Version);");
@@ -98,15 +201,11 @@ internal static class GameSystemTypesEmitter {
 
         Lines.Add("        this.Count = Index + 1;");
         Lines.Add("    }");
-        Lines.Add("    [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]");
-        Lines.Add("    internal bool RemoveAtSwapBack(int Index, ChangeVersion Latest, out Entity MovedEntity) {");
+        Lines.Add("    internal override bool RemoveAtSwapBack(int Index, ChangeVersion Latest, out Entity MovedEntity) {");
         Lines.Add("        this.AssertIndex(Index);");
         Lines.Add("        int Last = this.Count - 1;");
         Lines.Add("        if (Index != Last) {");
-        Lines.Add("            MovedEntity = this.Entities.GetRefUnchecked(Last);");
-        Lines.Add("            this.Entities.GetRefUnchecked(Index) = MovedEntity;");
-        Lines.Add("            this.EntityEnabled.GetRefUnchecked(Index) = this.EntityEnabled.GetRefUnchecked(Last);");
-        foreach(var Word in Words){ Lines.Add($"            this.ComponentEnabled{Word}.GetRefUnchecked(Index) = this.ComponentEnabled{Word}.GetRefUnchecked(Last);"); }
+        Lines.Add("            MovedEntity = this.MoveRow(Last, Index);");
         foreach((var _,var FieldName)in Components){
             var Column=ToColumnName(FieldName);
             Lines.Add($"            this.{Column}.GetRefUnchecked(Index) = this.{Column}.GetRefUnchecked(Last);");
@@ -129,53 +228,12 @@ internal static class GameSystemTypesEmitter {
             Lines.Add($"        this.{ToVersionColumnName(FieldName)}.MarkUnchecked(Index, Version);");
         }
         Lines.Add("    }");
-        Lines.Add("    [global::System.Diagnostics.Conditional(\"DEBUG\")]");
-        Lines.Add("    private void AssertIndex(int Index) {");
-        Lines.Add("        global::System.Diagnostics.Debug.Assert((uint)Index < (uint)this.Count, \"CGE-ECS-UNCHECKED-003: archetype index must be valid; remove this assertion after hot-path validation.\");");
-        Lines.Add("    }");
         Lines.Add("    private void ClearLast(int Index) {");
-        Lines.Add("        this.Entities.ClearAtUnchecked(Index);");
-        Lines.Add("        this.EntityEnabled.ClearAtUnchecked(Index);");
-        foreach(var Word in Words){ Lines.Add($"        this.ComponentEnabled{Word}.ClearAtUnchecked(Index);"); }
+        Lines.Add("        this.ClearRow(Index);");
         foreach((var _,var FieldName)in Components){
             Lines.Add($"        this.{ToColumnName(FieldName)}.ClearAtUnchecked(Index);");
         }
         Lines.Add("    }");
-        Lines.Add("    public ref Entity GetEntityRefUnchecked(int Index) {");
-        Lines.Add("        this.AssertIndex(Index);");
-        Lines.Add("        return ref this.Entities.GetRefUnchecked(Index);");
-        Lines.Add("    }");
-        Lines.Add("    internal bool IsEntityEnabledUnchecked(int Index) {");
-        Lines.Add("        this.AssertIndex(Index);");
-        Lines.Add("        return this.EntityEnabled.GetRefUnchecked(Index);");
-        Lines.Add("    }");
-        Lines.Add("    internal void SetEntityEnabledUnchecked(int Index, bool Enabled) {");
-        Lines.Add("        this.AssertIndex(Index);");
-        Lines.Add("        this.EntityEnabled.GetRefUnchecked(Index) = Enabled;");
-        Lines.Add("    }");
-        foreach(var Word in Words){
-            Lines.Add($"    internal ulong GetComponentEnabled{Word}Unchecked(int Index) {{");
-            Lines.Add("        this.AssertIndex(Index);");
-            Lines.Add($"        return this.ComponentEnabled{Word}.GetRefUnchecked(Index);");
-            Lines.Add("    }");
-        }
-        Lines.Add($"    internal void SetEnableStateUnchecked(int Index, bool EntityIsEnabled, {ComponentMask.Parameters(Words.Length)}) {{");
-        Lines.Add("        this.AssertIndex(Index);");
-        Lines.Add("        this.EntityEnabled.GetRefUnchecked(Index) = EntityIsEnabled;");
-        foreach(var Word in Words){ Lines.Add($"        this.ComponentEnabled{Word}.GetRefUnchecked(Index) = {Word};"); }
-        Lines.Add("    }");
-        Lines.Add($"    internal bool AreComponentsEnabledUnchecked(int Index, {ComponentMask.Parameters(Words.Length)}) {{");
-        Lines.Add("        this.AssertIndex(Index);");
-        for(var Word=0;Word<Words.Length-1;Word++){
-            Lines.Add($"        if ((this.ComponentEnabled{Words[Word]}.GetRefUnchecked(Index) & {Words[Word]}) != {Words[Word]}) return false;");
-        }
-        var LastWord=Words[Words.Length-1];
-        Lines.Add(Words.Length==1
-            ?$"        if ((this.ComponentEnabled{LastWord}.GetRefUnchecked(Index) & {LastWord}) != {LastWord}) return false;"
-            :$"        return (this.ComponentEnabled{LastWord}.GetRefUnchecked(Index) & {LastWord}) == {LastWord};");
-        if(Words.Length==1){ Lines.Add("        return true;"); }
-        Lines.Add("    }");
-
         foreach((var TypeFqn,var FieldName)in Components){
             var Component=Registry.ComponentsByIndex.Single(C=>C.TypeFullyQualifiedName==TypeFqn);
             var Word=ComponentMask.WordName(ComponentMask.WordOf(Component.Index));
@@ -203,18 +261,7 @@ internal static class GameSystemTypesEmitter {
             Lines.Add($"        this.{ToVersionColumnName(FieldName)}.MarkUnchecked(Index, Version);");
             Lines.Add("    }");
             Lines.Add($"    internal int Collect{FieldName}Changed(ChangeVersion Since, global::System.Span<Entity> Destination) {{");
-            Lines.Add("        var Written = 0;");
-            Lines.Add("        for (int Chunk = 0, Start = 0; Start < this.Count; Chunk++, Start += ChunkLayout.Size) {");
-            Lines.Add($"            if (!this.{ToVersionColumnName(FieldName)}.IsChunkNewerThan(Chunk, Since)) continue;");
-            Lines.Add("            var End = global::System.Math.Min(this.Count, Start + ChunkLayout.Size);");
-            Lines.Add("            for (var Index = Start; Index < End; Index++) {");
-            Lines.Add("                if (Written >= Destination.Length) return Written;");
-            Lines.Add($"                if (!this.IsEntityEnabledUnchecked(Index) || !this.Is{FieldName}EnabledUnchecked(Index)) continue;");
-            Lines.Add($"                if (!this.{ToVersionColumnName(FieldName)}.GetUnchecked(Index).IsNewerThan(Since)) continue;");
-            Lines.Add("                Destination[Written++] = this.Entities.GetRefUnchecked(Index);");
-            Lines.Add("            }");
-            Lines.Add("        }");
-            Lines.Add("        return Written;");
+            Lines.Add($"        return this.CollectChanged(this.{ToVersionColumnName(FieldName)}, this.ComponentEnabled{Word}, 1UL << {Bit}, Since, Destination);");
             Lines.Add("    }");
         }
 

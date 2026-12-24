@@ -44,7 +44,7 @@ internal struct JointSync:ISystem {
         if(!string.IsNullOrEmpty(Joint.Second)){
             if(Domain.FindJointSocket(Joint.Second,Place.Position,First) is not { } Socket){ return false; }
             Second=Socket.Body;
-            if(Joint.Type==JointType.Distance){ SecondPoint=Socket.Position; }
+            if(Joint.Type==JointType.Distance&&!Joint.SharedPoint){ SecondPoint=Socket.Position; }
         }
         if(!TryAttach(Domain,First,FirstPoint,Place.Rotation,out Memory.Placement.FirstPoint,out Memory.Placement.FirstFrame)
             ||!TryAttach(Domain,Second,SecondPoint,Place.Rotation,out Memory.Placement.SecondPoint,out Memory.Placement.SecondFrame)){ return false; }

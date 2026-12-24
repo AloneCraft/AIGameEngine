@@ -17,6 +17,7 @@ internal static class ShaderGraphCli {
                 "validate"=>Validate(Arguments),
                 "build"=>Build(Arguments),
                 "build-compute"=>BuildCompute(Arguments),
+                "build-programs"=>MaterialProgramBuild.Run(Arguments),
                 "build-distance-fields"=>BuildDistanceFields(Arguments),
                 "dump-hlsl"=>DumpHlsl(Arguments),
                 "publish"=>Publish(Arguments),
@@ -101,14 +102,31 @@ internal static class ShaderGraphCli {
     /// <summary>
     /// ADR-0078/M0110：1 つの glTF のメッシュ距離場をビルド時に作成する。シェーダー成果物と同様にゲーム開始前にジオメトリを準備するが、ライティングはベイクしない。インポーター順にメッシュ 1 つにつき 1 エントリを作る。スキニングのみで描画されるメッシュには距離場を作らない。同じファイルがある場合は変更しない。
     /// </summary>
+    /// <summary>一覧の 1 行は「形のファイル|成果物のファイル」。形ごとに起動し直さず、1 回でまとめて作る。</summary>
     private static int BuildDistanceFields(string[]Arguments) {
-        if(Arguments.Length!=4) {
+        if(Arguments.Length==4) {
+            return BuildDistanceField(Arguments[1],Arguments[2],Arguments[3]);
+        }
+        if(Arguments.Length!=3) {
             WriteUsage();
             return 2;
         }
-        string SourcePath=Arguments[2].Replace('\\','/');
-        string OutputPath=Path.GetFullPath(Arguments[3]);
-        using var Scene=CSharpGameEngine.Content.Models.ModelAssetBundle.OpenAsync(Arguments[1],SourcePath).GetAwaiter().GetResult();
+        var Failed=0;
+        Parallel.ForEach(File.ReadAllLines(Arguments[2]).Where(static Line=>Line.Length>0).Select(static Line=>Line.Split('|')),
+            new ParallelOptions{ MaxDegreeOfParallelism=Math.Clamp(Environment.ProcessorCount/2,1,8) },Job=>{
+            try {
+                if(BuildDistanceField(Arguments[1],Job[0],Job[1])!=0) { _=Interlocked.Increment(ref Failed); }
+            } catch(Exception Error) when(Error is InvalidDataException or IOException or UnauthorizedAccessException or JsonException) {
+                Console.Error.WriteLine($"{Job[0]}: error MSDF001: {Error.Message}");
+                _=Interlocked.Increment(ref Failed);
+            }
+        });
+        return Failed==0?0:1;
+    }
+    private static int BuildDistanceField(string ContentDirectory,string Source,string Output) {
+        string SourcePath=Source.Replace('\\','/');
+        string OutputPath=Path.GetFullPath(Output);
+        using var Scene=CSharpGameEngine.Content.Models.ModelAssetBundle.OpenAsync(ContentDirectory,SourcePath).GetAwaiter().GetResult();
         var Rigid=Scene.Model.Nodes.Where(Node=>Node.SkinIndex<0&&Node.MeshIndex>=0).Select(Node=>Node.MeshIndex).ToHashSet();
         var Skinned=Scene.Model.Nodes.Where(Node=>Node.SkinIndex>=0&&Node.MeshIndex>=0).Select(Node=>Node.MeshIndex).Where(Index=>!Rigid.Contains(Index)).ToHashSet();
         IReadOnlyList<(CSharpGameEngine.Contracts.Hash256 MeshHash,CSharpGameEngine.Rendering.MeshDistanceField?Field)>Previous=[];
@@ -347,7 +365,7 @@ internal static class ShaderGraphCli {
             _=>throw new ArgumentOutOfRangeException(nameof(Target)),
         };
     }
-    private static string ComputePsoKey(byte[]Dxil,string AbiHash,string EntryName) {
+    internal static string ComputePsoKey(byte[]Dxil,string AbiHash,string EntryName) {
         using var Hash=SHA256.Create();
         var Metadata=Encoding.UTF8.GetBytes(AbiHash+":"+EntryName);
         var Bytes=new byte[Dxil.Length+Metadata.Length];
@@ -358,7 +376,7 @@ internal static class ShaderGraphCli {
     private static void WriteAtomicText(string OutputPath,string TextValue) {
         WriteAtomicBytes(OutputPath,new UTF8Encoding(false).GetBytes(TextValue));
     }
-    private static void WriteAtomicBytes(string OutputPath,byte[]Bytes) {
+    internal static void WriteAtomicBytes(string OutputPath,byte[]Bytes) {
         var DirectoryPath=Path.GetDirectoryName(OutputPath);
         if(!string.IsNullOrEmpty(DirectoryPath)) {
             Directory.CreateDirectory(DirectoryPath);
@@ -385,7 +403,9 @@ internal static class ShaderGraphCli {
         Console.Error.WriteLine("validate <graph>");
         Console.Error.WriteLine("build <graph> <artifact> [generated-hlsl] [Debug|Release]");
         Console.Error.WriteLine("build-compute <hlsl> <artifact> [Debug|Release]");
+        Console.Error.WriteLine("build-programs <stage-hlsl> <list> [Debug|Release]");
         Console.Error.WriteLine("build-distance-fields <model-content-directory> <source-uri> <output.cgesdf>");
+        Console.Error.WriteLine("build-distance-fields <model-content-directory> <list>");
         Console.Error.WriteLine("dump-hlsl <graph> [output]");
         Console.Error.WriteLine("publish <artifact> <output>");
         Console.Error.WriteLine("extract-subgraph-internal <root-graph> <subgraph> <name> <indices>");

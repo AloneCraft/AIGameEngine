@@ -133,6 +133,45 @@ public readonly unsafe struct XAudio2Backend:IAudioBackend<XAudio2EngineHandle,X
         return Handle;
     }
 
+    /// <summary>作り続ける音を受け取るボイスを作る。標本は 32 ビットの小数。</summary>
+    internal static XAudio2VoiceHandle CreateStream(in XAudio2EngineHandle Engine,int SampleRate,int Channels,int Blocks,int BlockFrames,float MaximumPitch){
+        var BlockAlign=(ushort)(Channels*sizeof(float));
+        WAVEFORMATEX Format=new(){
+            wFormatTag=(ushort)WAVE_FORMAT_IEEE_FLOAT,
+            nChannels=(ushort)Channels,
+            nSamplesPerSec=(uint)SampleRate,
+            wBitsPerSample=32,
+            nBlockAlign=BlockAlign,
+            nAvgBytesPerSec=(uint)SampleRate*BlockAlign,
+            cbSize=0,
+        };
+        IXAudio2SourceVoice*Voice;
+        AudioDiagnostics.EnsureSuccess(
+            ((IXAudio2*)Engine.EnginePointer)->CreateSourceVoice(&Voice,&Format,0,MaximumPitch,null,null,null),
+            "IXAudio2::CreateSourceVoice","creating a stream voice");
+        return new XAudio2VoiceHandle((nint)Voice,(nint)NativeMemory.Alloc((nuint)(Blocks*BlockFrames*BlockAlign)));
+    }
+
+    /// <summary>ためておき場の <paramref name="Slot"/> 番目へ区切りを写して渡す。鳴り終えていない場所を選んではいけない。</summary>
+    internal static void SubmitBlock(in XAudio2VoiceHandle Voice,int Slot,ReadOnlySpan<float>Block){
+        var Target=(float*)Voice.BufferDataPointer+(nint)Slot*Block.Length;
+        Block.CopyTo(new Span<float>(Target,Block.Length));
+        XAUDIO2_BUFFER XaBuffer=new(){
+            AudioBytes=(uint)(Block.Length*sizeof(float)),
+            pAudioData=(byte*)Target,
+        };
+        AudioDiagnostics.EnsureSuccess(
+            ((IXAudio2SourceVoice*)Voice.VoicePointer)->SubmitSourceBuffer(&XaBuffer,null),
+            "IXAudio2SourceVoice::SubmitSourceBuffer","submitting a stream block");
+    }
+
+    /// <summary>まだ鳴り終えていないバッファの数。</summary>
+    internal static int QueuedBuffers(in XAudio2VoiceHandle Voice){
+        XAUDIO2_VOICE_STATE State;
+        ((IXAudio2SourceVoice*)Voice.VoicePointer)->GetState(&State,(uint)XAUDIO2_VOICE_NOSAMPLESPLAYED);
+        return (int)State.BuffersQueued;
+    }
+
     /// <summary>高さと速さの倍率を変える。</summary>
     public static void SetPitch(in XAudio2VoiceHandle Voice,float Pitch)=>
         AudioDiagnostics.EnsureSuccess(

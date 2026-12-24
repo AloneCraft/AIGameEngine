@@ -241,7 +241,7 @@ internal sealed unsafe class StageLumen:IDisposable {
     /// このフレームの計画を立て、レコードをアップロードする。<paramref name="MeshRecord"/>はグローバル距離場におけるレンダラーメッシュのレコード
     ///（なければ-1）、<paramref name="MeshBounds"/>はその頂点境界を表す。距離場がまだなくLumenを実行できない場合はfalse。
     /// </summary>
-    internal bool Prepare(uint FrameIndex,in LumenFrameInput Input,ReadOnlySpan<bool>Active,ReadOnlySpan<int>MeshIndices,ReadOnlySpan<int>MaterialIndices,
+    internal bool Prepare(uint FrameIndex,in LumenFrameInput Input,ReadOnlySpan<bool>Active,ReadOnlySpan<int>MeshIndices,ReadOnlySpan<int>MaterialIndices,ReadOnlySpan<int>MaterialVersions,
         ReadOnlySpan<Matrix4x4>Transforms,ReadOnlySpan<float>EmissiveScales,int ObjectCount,Func<int,int>MeshRecord,Func<int,(Vector3 Minimum,Vector3 Maximum)>MeshBounds,
         Action WaitForGpuIdle){
         this.EnsurePipeline();
@@ -286,7 +286,12 @@ internal sealed unsafe class StageLumen:IDisposable {
                 continue;
             }
             if(!State.Tracked){
-                State=new ObjectState { Tracked=true,Mesh=MeshIndices[Index],Material=MaterialIndices[Index],Faces=new CardAllocation[LumenCards.FaceCount],EmissiveScale=EmissiveScales[Index] };
+                State=new ObjectState { Tracked=true,Mesh=MeshIndices[Index],Material=MaterialIndices[Index],MaterialVersion=MaterialVersions[MaterialIndices[Index]],Faces=new CardAllocation[LumenCards.FaceCount],EmissiveScale=EmissiveScales[Index] };
+            }
+            if(State.MaterialVersion!=MaterialVersions[State.Material]){
+                // 材質の中身が変わったので、カードの場所はそのままで撮り直す。
+                State.MaterialVersion=MaterialVersions[State.Material];
+                State.Captured=0;
             }
             State.BoxMinimum=BoxMinimum;
             State.BoxMaximum=BoxMaximum;
@@ -1411,6 +1416,7 @@ internal sealed unsafe class StageLumen:IDisposable {
         public bool Tracked;
         public int Mesh;
         public int Material;
+        public int MaterialVersion;
         public int MeshRecord;
         public int RecordIndex;
         public CardAllocation[]Faces;

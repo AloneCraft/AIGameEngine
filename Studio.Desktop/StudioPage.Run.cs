@@ -11,25 +11,19 @@ public sealed partial class StudioPage {
         string Platform=>(Platform,false)
     };
 
-    private async Task BuildForRun(string Name,string Target,bool Aot,bool LaunchAndroid,string? PublishDirectory=null){
-        await this.BuildTurn.WaitAsync(this.Lifetime.Token);
+    private async Task BuildForRun(string Name,string Target,bool Aot,bool LaunchAndroid,CancellationToken Token,string? PublishDirectory=null){
+        await this.BuildTurn.WaitAsync(Token);
         BuildResult Result;
-        var Began=DateTime.UtcNow;
         try{
             Result=LaunchAndroid
-                ?await this.Workspace.DeployAndroid(Name,this.Lifetime.Token,Aot)
+                ?await this.Workspace.DeployAndroid(Name,Token,Aot)
                 :PublishDirectory!=null
-                    ?await this.Workspace.PublishBrowserPreview(Name,PublishDirectory,this.Lifetime.Token,Aot)
-                    :await this.Workspace.Build(Name,this.Lifetime.Token,Target,Aot);
-            if(Result.ExitCode==0&&Target=="Windows"){MarkBuilt(this.Workspace.GameDirectory(Name),Began);}
+                    ?await this.Workspace.PublishBrowserPreview(Name,PublishDirectory,Token,Aot)
+                    :await this.Workspace.Build(Name,Token,Target,Aot);
         }finally{this.BuildTurn.Release();}
         this.Inspector.Text=Result.Output;
         if(Result.ExitCode!=0){
-            this.Inspector.Text=WithErrorsFirst(Result.Output);
-            this.LogTab.IsChecked=true;
-            // 直前に成功したときの型を使い続けるので、最新のコードとは違うことがあると知らせる。
-            this.CatalogStale=this.Catalog!=null;
-            this.RefreshDetail();
+            this.ShowBuildErrors(Result.Output);
             throw new IOException(LaunchAndroid
                 ?"Android での実行に失敗しました。端末の接続と下部のビルドログを確認してください。"
                 :"ビルドに失敗しました。下部のビルドログを確認してください。");
@@ -37,8 +31,53 @@ public sealed partial class StudioPage {
         // ビルドで C# の型の一覧が新しくなるので、詳細の欄を合わせる。
         this.ReadCatalog();
         this.RefreshDetail();
-        if(Target=="Windows"){this.RestartGameView();}
+        if(Target=="Windows"){this.MatchVersion();}
     }
+    private void ShowBuildErrors(string Output){
+        this.Inspector.Text=WithErrorsFirst(Output);
+        this.LogTab.IsChecked=true;
+        // 直前に成功したときの型を使い続けるので、最新のコードとは違うことがあると知らせる。
+        this.CatalogStale=this.Catalog!=null;
+        this.RefreshDetail();
+    }
+
+    private CancellationTokenSource? RunStop;
+    /// <summary>
+    /// ビルドと実行の準備。待つ間も編集を続けられる。長くかかるときは、「実行」ボタンが「中止」になる。
+    /// </summary>
+    private async Task RunAside(object Sender,Func<string,CancellationToken,Task> Work){
+        if(this.RunStop is { } Active){
+            // 続けて 2 回押しただけでは止めない。
+            if(Ui.GetLabel(this.RunGameButton)==StopLabel){Active.Cancel();}
+            return;
+        }
+        if(this.Game is not { } Name){this.Status.Text="ゲームを開いてください。";return;}
+        using var Stop=CancellationTokenSource.CreateLinkedTokenSource(this.Lifetime.Token);
+        var (Icon,Label)=(Ui.GetIcon(this.RunGameButton),Ui.GetLabel(this.RunGameButton));
+        try{
+            this.SavePending();
+            this.Feedback("click",(FrameworkElement)Sender);
+            this.RunStop=Stop;
+            this.BuildButton.IsEnabled=false;
+            this.Working=true;
+            var Doing=Work(Name,Stop.Token);
+            if(await Task.WhenAny(Doing,Task.Delay(500,Stop.Token))!=Doing){
+                Ui.SetIcon(this.RunGameButton,"close");
+                Ui.SetLabel(this.RunGameButton,StopLabel);
+            }
+            await Doing;
+        }catch(OperationCanceledException)when(Stop.IsCancellationRequested){this.Status.Text="中止しました";}
+        catch(Exception Error){this.ShowError(Error);}
+        finally{
+            this.RunStop=null;
+            Ui.SetIcon(this.RunGameButton,Icon);
+            Ui.SetLabel(this.RunGameButton,Label);
+            this.BuildButton.IsEnabled=true;
+            // 失敗の印は、次の操作まで残す。
+            if(this.StatusIcon.Kind=="error"){this.IsWorking=false;}else{this.Working=false;}
+        }
+    }
+    private const string StopLabel="中止";
 
     /// <summary>長い出力の中からエラーの行を抜き出し、先頭に並べる。元の出力もその下に残す。</summary>
     private static string WithErrorsFirst(string Output){
@@ -50,33 +89,45 @@ public sealed partial class StudioPage {
             +Environment.NewLine+Environment.NewLine+"すべての出力"+Environment.NewLine+Output;
     }
 
-    private async void RunGame(object Sender,RoutedEventArgs Args)=>await this.Run(Sender,async Name=>{
-        var (Target,Aot)=this.SelectedTarget;
-        this.Status.Text=Target=="Android"?"Android 端末にインストールしています…":"実行用にビルドしています…";
-        if(Target=="Browser"&&this.BrowserPreview is { } Previous){
-            this.BrowserPreview=null;
-            await Previous.DisposeAsync();
+    private async Task<GameVersion> VersionToRun(LiveGame Live,CancellationToken Token){
+        try{return await this.LatestVersion(Live,[],Token);}
+        catch(GameBuildException Error){
+            this.ShowBuildErrors(Error.Output);
+            throw new IOException("ビルドに失敗しました。下部のビルドログを確認してください。");
         }
-        var PublishDirectory=Target=="Browser"?Path.Combine(this.Workspace.GameDirectory(Name),".cge",Aot?"browser-preview-aot":"browser-preview"):null;
-        await this.BuildForRun(Name,Target,Aot,Target=="Android",PublishDirectory);
+    }
+    private async void RunGame(object Sender,RoutedEventArgs Args)=>await this.RunAside(Sender,async(Name,Token)=>{
+        var (Target,Aot)=this.SelectedTarget;
+        if(Target=="Windows"){
+            this.Status.Text="ゲームを起動しています…";
+            this.StartGame(await this.VersionToRun(this.LiveFor(Name),Token));
+            this.Status.Text="Windows ゲームを起動しました";
+            this.Feedback("saved",this.StatusPanel);
+            return;
+        }
+        if(Target=="Browser"&&!Aot){
+            await this.RunInBrowser(Name,Token);
+            this.Feedback("saved",this.StatusPanel);
+            return;
+        }
+        this.Status.Text=Target=="Android"?"Android 端末にインストールしています…":"実行用にビルドしています…";
+        await this.CloseBrowserPreview();
+        var PublishDirectory=Target=="Browser"?Path.Combine(this.Workspace.GameDirectory(Name),".cge","browser-preview-aot"):null;
+        // 発行するたびに名前の違うファイルができ、前のものが残り続けるので、先に片付ける。
+        if(PublishDirectory!=null&&Directory.Exists(PublishDirectory)){Directory.Delete(PublishDirectory,recursive:true);}
+        await this.BuildForRun(Name,Target,Aot,Target=="Android",Token,PublishDirectory);
         if(Target=="Browser"){
             var Root=Path.Combine(PublishDirectory!,"wwwroot");
             var Preview=await BrowserGamePreview.Start(Root,this.Lifetime.Token);
             try{
-                this.Lifetime.Token.ThrowIfCancellationRequested();
-                using var Browser=Process.Start(new ProcessStartInfo(Preview.Url){UseShellExecute=true});
+                Token.ThrowIfCancellationRequested();
+                this.OpenPage(Preview.Url);
             }catch{
                 await Preview.DisposeAsync();
                 throw;
             }
             this.BrowserPreview=Preview;
             this.Status.Text="ブラウザー · "+Preview.Url;
-        }else if(Target=="Windows"){
-            var Dll=Playtest.AssemblyPath(this.Workspace,Name);
-            var Info=new ProcessStartInfo("dotnet"){WorkingDirectory=Path.GetDirectoryName(Dll)!,UseShellExecute=false,CreateNoWindow=true};
-            Info.ArgumentList.Add(Dll);
-            using var GameProcess=Process.Start(Info)??throw new IOException("ゲームを起動できません。");
-            this.Status.Text="Windows ゲームを起動しました";
         }else{
             this.Status.Text="Android 端末で起動しました";
         }

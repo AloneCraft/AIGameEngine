@@ -1,0 +1,16 @@
+{
+  "$schema": "../.cge/scene.schema.json",
+  "schemaVersion": 3,
+  "namespace": "灯守の旅.舞台",
+  "className": "起動",
+  "startupOrder": 0,
+  "root": {
+    "id": "0b3f4a52-8f2e-4b55-9a10-6f2c51b0a001",
+    "name": "起動",
+    "components": [
+      {"type": "CSharpGameEngine.Runtime.Windows.AppHost", "members": {"Title": "灯守の旅", "Width": 1280, "Height": 960, "CaptureMouse": false}},
+      {"type": "CSharpGameEngine.Runtime.Windows.Level", "members": {"ShaderArtifactPath": "Shaders/Stage.cgeshaderartifact"}}
+    ],
+    "children": []
+  }
+}

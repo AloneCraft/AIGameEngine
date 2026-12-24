@@ -15,7 +15,10 @@ namespace CSharpGameEngine.Graphics.D3D12;
 public sealed unsafe partial class StageRenderer {
     /// <summary>主パスのルートシグネチャで、動いた物の行列の表（t29）を置く引数の番号。</summary>
     private const uint MotionTableRootParameter=BlendTableRootParameter+1;
-    private const uint MainRootParameterCount=MotionTableRootParameter+1;
+    /// <summary>主パスのルートシグネチャで、材質の計算の値（t30）と頂点の追加の値（t31）を置く引数の番号。</summary>
+    private const uint ProgramRowsRootParameter=MotionTableRootParameter+1;
+    private const uint VertexExtrasRootParameter=ProgramRowsRootParameter+1;
+    private const uint MainRootParameterCount=VertexExtrasRootParameter+1;
     /// <summary>1 フレームに、物ごとの動きを描く数の上限。超えた分は、カメラの動きだけでぼかす。</summary>
     private const int MaximumMovedObjects=4096;
     private StageScreenEffects?ScreenEffects;

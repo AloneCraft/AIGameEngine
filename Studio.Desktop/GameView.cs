@@ -1,12 +1,13 @@
 using System.Diagnostics;
 using System.IO.MemoryMappedFiles;
+using AIGameEngine.Authoring;
 using AIGameEngine.Editor;
 using CSharpGameEngine.Contracts;
 
 namespace AIGameEngine.Studio;
 
-/// <summary>ビルドしたゲームのどのシーンを描くか。</summary>
-internal sealed record GameViewSource(string Assembly,string Content,string SceneName);
+/// <summary>どの版のゲームの、どのシーンを描くか。</summary>
+internal sealed record GameViewSource(GameVersion Version,string SceneName);
 /// <summary>描いてほしい内容。前と同じなら、しばらくして描くのを休む。</summary>
 internal sealed record GameViewWant(string Scene,int Width,int Height,RenderPreviewEffects Effects,RenderPreviewTransformOverride? Dragged,ViewportMoment Moment);
 
@@ -25,11 +26,13 @@ internal sealed class GameView:IDisposable {
     private const double MostPixels=1920*1080;
 
     private readonly string Host;
-    private readonly GameViewSource Source;
+    private GameViewSource Source;
+    private GameViewSource? Next;
     private readonly AutoResetEvent Wake=new(false);
     private readonly object Gate=new();
     private readonly Action Drawn;
     private readonly Action<bool> StaleChanged;
+    private readonly Action<Exception?> Swapped;
     private readonly Action<Exception> Failed;
     private volatile GameViewWant Want;
     private volatile bool Stopping;
@@ -39,16 +42,26 @@ internal sealed class GameView:IDisposable {
     private bool HasReady;
     /// <summary>できた絵の数。試験で、描き続けていないことを確かめる。</summary>
     internal int Pictures{get;private set;}
+    /// <summary>描画のプロセスに残っている、使い終わった古い版の数。</summary>
+    internal int Unreleased{get;private set;}
 
-    internal GameView(string Host,GameViewSource Source,GameViewWant First,Action Drawn,Action<bool> StaleChanged,Action<Exception> Failed){
+    internal GameView(string Host,GameViewSource Source,GameViewWant First,Action Drawn,Action<bool> StaleChanged,Action<Exception?> Swapped,Action<Exception> Failed){
         (this.Host,this.Source,this.Want)=(Host,Source,First);
-        (this.Drawn,this.StaleChanged,this.Failed)=(Drawn,StaleChanged,Failed);
+        (this.Drawn,this.StaleChanged,this.Swapped,this.Failed)=(Drawn,StaleChanged,Swapped,Failed);
         new Thread(this.Run){IsBackground=true,Name="ゲームと同じ表示"}.Start();
     }
 
     internal void Ask(GameViewWant Next){
         if(Next==this.Want){return;}
         this.Want=Next;
+        this.Wake.Set();
+    }
+    /// <summary>
+    /// プロセスを残したまま、新しい版に替える。最初の絵ができるまで、前の絵が残る。
+    /// 終わったら <c>Swapped</c> で知らせる。替えられなかったときは、理由を付けて、前の版を描き続ける。
+    /// </summary>
+    internal void Swap(GameViewSource Source){
+        Volatile.Write(ref this.Next,Source);
         this.Wake.Set();
     }
     /// <summary>まだ渡していない新しい絵。次に呼ぶまで、中身は変わらない。</summary>
@@ -87,17 +100,38 @@ internal sealed class GameView:IDisposable {
         if(this.Stopping){return;}
         var Sent=this.Want;
         var Size=Fit(Sent);
-        var Stale=Client.Open(0,Size.Width,Size.Height,Path.Combine(this.Source.Content,"Shaders","Stage.cgeshaderartifact"),
-            new RenderPreviewScene{Camera=CameraOf(Sent,Size)},
-            new RenderPreviewRuntimeView{AssemblyPath=this.Source.Assembly,ContentDirectory=this.Source.Content,SceneName=this.Source.SceneName,ImageName=Name},
-            Sent.Scene).BuildRequired;
+        var Stale=false;
+        WithCode(this.Source,Name,(Shader,Runtime)=>Stale=Client.Open(0,Size.Width,Size.Height,Shader,new RenderPreviewScene{Camera=CameraOf(Sent,Size)},Runtime,Sent.Scene).BuildRequired);
         if(Stale){this.StaleChanged(true);}
         var Clock=Stopwatch.StartNew();
         var (ChangedAt,SizeAt)=(TimeSpan.Zero,TimeSpan.Zero);
         var AskedSize=Size;
         // 描画を重ねて進めるので、受け取る絵は前に頼んだものになる。どの頼みの絵かを、ここから引く。
         GameViewWant?[] Asked=[null,null,null];
+        // 今の版の絵が、もう届いたか。届くまでは休まない。
+        var Arrived=false;
         while(!this.Stopping){
+            if(Interlocked.Exchange(ref this.Next,null) is { } Newer){
+                var (OldSent,OldSize,Before)=(Sent,Size,Stale);
+                Sent=this.Want;
+                AskedSize=Size=Fit(Sent);
+                Exception? Problem=null;
+                var SwapAt=Clock.Elapsed;
+                try{
+                    WithCode(Newer,Name,(Shader,Runtime)=>Stale=Client.Swap(Size.Width,Size.Height,Shader,new RenderPreviewScene{Camera=CameraOf(Sent,Size)},Runtime,Sent.Scene).BuildRequired);
+                    this.Source=Newer;
+                    // 前の版に頼んだ絵は、もう届かない。
+                    Asked=[null,null,null];
+                    Arrived=false;
+                }catch(RenderPreviewHostException Error)when(!Error.SessionTerminated){
+                    // 前の版は、前に頼んだままの状態で続いている。
+                    (Problem,Sent,Size)=(Error,OldSent,OldSize);
+                }
+                // 替わった後もまだ合わないときも、もう一度知らせる。
+                if(Stale||Before){this.StaleChanged(Stale);}
+                Trace.WriteLine($"差し替えを受け付けた {(Clock.Elapsed-SwapAt).TotalMilliseconds:0} ms");
+                this.Swapped(Problem);
+            }
             var Next=this.Want;
             if(Next!=Sent){
                 ChangedAt=Clock.Elapsed;
@@ -112,7 +146,7 @@ internal sealed class GameView:IDisposable {
                 if(Fit(Next)!=AskedSize){(AskedSize,SizeAt)=(Fit(Next),Clock.Elapsed);}
                 Sent=Next;
             }
-            if(Stale||(this.Pictures>0&&Clock.Elapsed-ChangedAt>Settle)){
+            if(Arrived&&Clock.Elapsed-ChangedAt>Settle){
                 this.Wake.WaitOne();
                 continue;
             }
@@ -123,13 +157,19 @@ internal sealed class GameView:IDisposable {
             Asked=[Sent,..Asked.AsSpan(0,Asked.Length-1)];
             var Began=Clock.Elapsed;
             var Done=Client.Render(false,new RenderPreviewFrame{
-                Camera=CameraOf(Sent,Size),Effects=Sent.Effects,TransformOverrides=Sent.Dragged is { } Dragged?[Dragged]:[],
+                Camera=CameraOf(Sent,Size),Effects=Sent.Effects,
+                // 構成が違う間は、番号がずれて、ほかの物を動かしてしまう。
+                TransformOverrides=Sent.Dragged is { } Dragged&&!Stale?[Dragged]:[],
             });
+            this.Unreleased=Done.UnreleasedGames;
             // 始めた直後と、大きさを変えた直後は、絵がまだない。
             var Shown=Done.ImageWidth>0&&Done.ImageAge<Asked.Length?Asked[Done.ImageAge]:null;
             if(Shown!=null){
                 // レベルの読み込みにかかった時間は、落ち着くまでの時間に数えない。
-                if(this.Pictures==0){ChangedAt=Clock.Elapsed;}
+                if(!Arrived){
+                    (Arrived,ChangedAt)=(true,Clock.Elapsed);
+                    Trace.WriteLine("今の版の最初の絵が届いた");
+                }
                 this.Copy(View,Done.ImageWidth,Done.ImageHeight,Shown.Moment);
                 this.Drawn();
             }
@@ -137,12 +177,30 @@ internal sealed class GameView:IDisposable {
             if(Shown!=Sent){continue;}
             // 変化がなければ、間を空けて描く。
             // 描いている間に受けた合図が残っていて、すぐに戻ることがあるので、頼みが替わったかを毎回確かめる。
-            while(this.Want==Sent&&!this.Stopping){
+            while(this.Want==Sent&&Volatile.Read(ref this.Next)==null&&!this.Stopping){
                 var Rest=Pace-(Clock.Elapsed-Began);
                 if(Rest<=TimeSpan.Zero){break;}
                 this.Wake.WaitOne(Rest);
             }
         }
+    }
+    /// <summary>メモリの中で作った dll は、共有メモリで渡す。ファイルには書かない。</summary>
+    private static void WithCode(GameViewSource Source,string Image,Action<string,RenderPreviewRuntimeView> Send){
+        var Content=Path.GetDirectoryName(Source.Version.AssemblyPath)!;
+        var Runtime=new RenderPreviewRuntimeView{AssemblyPath=Source.Version.AssemblyPath,ContentDirectory=Content,SceneName=Source.SceneName,ImageName=Image};
+        var Shader=Path.Combine(Content,"Shaders","Stage.cgeshaderartifact");
+        if(Source.Version.Code is not { } Code){
+            Send(Shader,Runtime);
+            return;
+        }
+        Runtime.CodeName="AIGameEngine.Code."+Guid.NewGuid().ToString("N");
+        (Runtime.AssemblyLength,Runtime.SymbolsLength)=(Code.Assembly.Length,Code.Symbols.Length);
+        using var Memory=MemoryMappedFile.CreateNew(Runtime.CodeName,(long)Code.Assembly.Length+Code.Symbols.Length);
+        using(var To=Memory.CreateViewStream()){
+            To.Write(Code.Assembly);
+            To.Write(Code.Symbols);
+        }
+        Send(Shader,Runtime);
     }
     private void Copy(MemoryMappedViewAccessor From,int Width,int Height,ViewportMoment Moment){
         var To=this.Writing;

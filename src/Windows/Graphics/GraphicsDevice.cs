@@ -48,6 +48,9 @@ public sealed unsafe class GraphicsDevice:IDisposable {
 
     public ID3D12Device*Device=> this.DeviceHandle;
 
+    /// <summary>ドライバーの更新や停止で、装置が使えなくなったか。</summary>
+    public bool IsRemoved=> this.DeviceHandle==null||this.DeviceHandle->GetDeviceRemovedReason().FAILED;
+
     public ID3D12CommandQueue*CommandQueue=> this.CommandQueueHandle;
 
     /// <summary>実行形式の障害注入テスト専用。実際の D3D12 デバイス削除経路を呼び出す。</summary>

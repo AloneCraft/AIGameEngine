@@ -1,0 +1,8 @@
+//@value Color = 1,1,1
+//@value Shine "Shine" = 0.4
+//@value Metal = 0
+void MaterialSurface(MaterialInputs m,inout MaterialOutputs o){
+    o.BaseColor=Color.rgb;
+    o.Roughness=Shine.x;
+    o.Metallic=Metal.x;
+}

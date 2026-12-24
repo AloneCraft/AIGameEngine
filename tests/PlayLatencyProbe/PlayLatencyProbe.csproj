@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- 編集してから動くまでの時間とメモリを測る。合否は決めない。 -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+    <CgeSkipEngineAnalyzerReference>true</CgeSkipEngineAnalyzerReference>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../Editor/RenderPreviewHostClient.cs" Link="RenderPreviewHostClient.cs" />
+    <ProjectReference Include="../../Authoring/Authoring.csproj" />
+    <ProjectReference Include="../../src/Contracts/Contracts.csproj" />
+    <ProjectReference Include="../../tools/Bridge.Hosting/Bridge.Hosting.csproj" />
+  </ItemGroup>
+</Project>

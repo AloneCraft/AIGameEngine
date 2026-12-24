@@ -28,6 +28,8 @@ internal sealed partial class StudioGpuProbe {
         var Picture=Path.Combine(Output,"demo-run.png");
         Environment.SetEnvironmentVariable("CGE_AUTOMATION_FRAMES","60");
         Environment.SetEnvironmentVariable("CGE_AUTOMATION_CAPTURE",Picture);
+        // 先に用意してあるプロセスには、この設定が届いていない。
+        typeof(StudioPage).GetMethod("DropPrepared",Hidden)!.Invoke(this.Page,null);
         new ButtonAutomationPeer(this.Find<Button>("RunGameButton")).Invoke();
         await this.Until(()=>File.Exists(Picture)&&new FileInfo(Picture).Length>0,150,"デモを実行しても、絵が出ません。 "+this.Find<TextBlock>("Status").Text);
         await Task.Delay(500);

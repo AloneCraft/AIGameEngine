@@ -12,15 +12,23 @@ public sealed partial class BuiltInGltfImporter {
         var Result=ImmutableArray.CreateBuilder<InterchangeMorphTarget>(Primitive.MorphTargetsCount);
         for(var Index=0;Index<Primitive.MorphTargetsCount;Index++){
             var Accessors=Primitive.GetMorphTargetAccessors(Index);
-            ImmutableArray<Vector3>Read(string Semantic){
-                if(!Accessors.TryGetValue(Semantic,out var Accessor)){ return []; }
+            IReadOnlyList<Vector3>?Read(string Semantic){
+                if(!Accessors.TryGetValue(Semantic,out var Accessor)){ return null; }
                 if(Accessor.Count!=Count){ throw new InvalidDataException("IMP101: a glTF morph target differs from its primitive in vertex count."); }
-                return [..Accessor.AsVector3Array()];
+                return Accessor.AsVector3Array();
             }
-            var Positions=Read("POSITION");
-            if(Positions.IsEmpty){ Positions=[..new Vector3[Count]]; }
+            var (Positions,Normals,Tangents)=(Read("POSITION"),Read("NORMAL"),Read("TANGENT"));
+            // 顔の表情のように、差分の数が多くても、1 つずつが動かす頂点は少ない。動く頂点だけを残す。
+            var Moved=ImmutableArray.CreateBuilder<int>();
+            for(var Vertex=0;Vertex<Count;Vertex++){
+                if((Positions is not null&&Positions[Vertex]!=default)||(Normals is not null&&Normals[Vertex]!=default)||(Tangents is not null&&Tangents[Vertex]!=default)){ Moved.Add(Vertex); }
+            }
+            // 並びが空なら「全部の頂点」の意味になる。何も動かさない差分は、動かない頂点を 1 つだけ持つ。
+            if(Moved.Count==0){ Moved.Add(0); }
+            var Vertices=Moved.ToImmutable();
+            ImmutableArray<Vector3>Pick(IReadOnlyList<Vector3>?Values)=>Values is null?[]:[..Vertices.Select(Vertex=>Values[Vertex])];
             var Name=Index<(Names?.Count??0)?Names![Index]?.ToString():null;
-            Result.Add(new(Name??$"morph[{Index}]",[],Positions,Read("NORMAL"),Read("TANGENT"),Index<Weights.Count?Weights[Index]:0f,[]));
+            Result.Add(new(Name??$"morph[{Index}]",Vertices,Positions is null?[..new Vector3[Vertices.Length]]:Pick(Positions),Pick(Normals),Pick(Tangents),Index<Weights.Count?Weights[Index]:0f,[]));
         }
         return Result.ToImmutable();
     }

@@ -714,10 +714,12 @@ public sealed class EngineHost:IDisposable,IPhysicsHost {
             ?(MeasuredElapsedCounter,CounterFrequency)
             :RuntimeAutomation.FixedFrameTime(this.FixedTicks);
         this.CloudClock.Advance(Time.Item1,Time.Item2);
+        this.LastFrameSeconds=Time.Item2>0?(float)Time.Item1/Time.Item2:0f;
         return Time;
     }
     /// <summary>雲の移動に使うゲーム時間（ADR-0078/M0110）。各フレームの経過時間を使うため、自動実行時の雲はどのアダプターでも同じになる。</summary>
     private EnvironmentClock CloudClock;
+    private float LastFrameSeconds;
 
     /// <summary>1フレームを表示する。自動検証が規定フレーム数に達したらfalseを返し、ループ終了を要求する。</summary>
     internal bool Present(){
@@ -793,6 +795,7 @@ public sealed class EngineHost:IDisposable,IPhysicsHost {
             if((this.EditorEffects&CSharpGameEngine.Contracts.RenderPreviewEffects.Fog)==0){ Renderer.SetFog(default); }
         }
         Renderer.SetEnvironmentLighting(Settings);
+        Renderer.SetMaterialTime(this.CloudClock.Seconds,this.LastFrameSeconds);
         if(this.HasCameraPose&&this.CameraFrameLocalOrigin.M42.TryToSingle(out var Altitude)){
             Renderer.SetCameraAltitude(Altitude);
             // カメラは描画空間の原点なので、描画空間の高さもここから始まる。

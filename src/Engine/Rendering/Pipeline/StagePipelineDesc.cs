@@ -79,6 +79,7 @@ public enum StageBlend {
 /// <param name="Depth">深度バッファ。</param>
 /// <param name="DepthTest">深度の比較と書き込みをするか。</param>
 /// <param name="Blend">色の混ぜ方。</param>
+/// <param name="Program">材質の計算の番号（描画器が付ける、1 から）。0 なら Stage のシェーダー。</param>
 public readonly record struct StagePipelineDesc(
     string VertexEntry,
     string?PixelEntry,
@@ -91,7 +92,8 @@ public readonly record struct StagePipelineDesc(
     bool DepthClip,
     StageDepthTarget Depth,
     bool DepthTest,
-    StageBlend Blend);
+    StageBlend Blend,
+    int Program=0);
 /// <summary>Stage が使う PSO の一覧。L0 は起動時とシェーダー成果物の再読み込み時に、ここにあるものをすべて作る。</summary>
 public static class StagePipelines {
     private static StagePipelineDesc Mesh(string PixelEntry,StageFillMode Fill=StageFillMode.Solid,string VertexEntry="VSMain",StageRenderTargets Targets=StageRenderTargets.SceneColorAndDistance,bool WriteSceneDistance=true)=>
@@ -165,6 +167,18 @@ public static class StagePipelines {
         ("VSMain","PSMain" or "PreviewPSMain" or "PreviewCleanPSMain",StageFillMode.Solid)=>Desc with{ PixelEntry="SurfacePSMain" },
         ("VSMain","SurfacePrepassPSMain",StageFillMode.Solid)=>Desc with{ PixelEntry="SurfaceNormalPSMain" },
         ("VSShadowMain","ShadowPSMain",StageFillMode.Solid)=>Desc with{ VertexEntry="SurfaceShadowVSMain",PixelEntry="SurfaceShadowPSMain" },
+        _=>null,
+    };
+    /// <summary>
+    /// 材質の計算 <paramref name="Program"/> で描く変種。描き込む先は元の設定のまま、頂点と画素の両方のシェーダーを、その材質の物に差し替える。
+    /// 線だけの表示や観察ビューには変種が無いので null。初めて使うときに作る。
+    /// </summary>
+    public static StagePipelineDesc?MaterialProgram(in StagePipelineDesc Desc,int Program)=>(Desc.VertexEntry,Desc.PixelEntry,Desc.Fill) switch{
+        ("VSMain","PSMain" or "PreviewPSMain" or "PreviewCleanPSMain",StageFillMode.Solid)=>Desc with{ VertexEntry="ProgramVSMain",PixelEntry="ProgramPSMain",Program=Program },
+        ("VSMain","SurfacePrepassPSMain",StageFillMode.Solid)=>Desc with{ VertexEntry="ProgramVSMain",PixelEntry="ProgramNormalPSMain",Program=Program },
+        ("VSMain","LumenCardPSMain",StageFillMode.Solid)=>Desc with{ VertexEntry="ProgramVSMain",PixelEntry="ProgramCardPSMain",Program=Program },
+        ("VSMain","BlendPSMain",StageFillMode.Solid)=>Desc with{ VertexEntry="ProgramVSMain",PixelEntry="ProgramBlendPSMain",Program=Program },
+        ("VSShadowMain","ShadowPSMain",StageFillMode.Solid)=>Desc with{ VertexEntry="ProgramShadowVSMain",PixelEntry="ProgramShadowPSMain",Program=Program },
         _=>null,
     };
     private static StagePipelineDesc SurfaceOf(in StagePipelineDesc Desc)=>Surface(Desc)??throw new InvalidOperationException("The pipeline has no surface variant.");

@@ -153,12 +153,31 @@
                             <Button ui:Ui.Icon="rename" ui:Ui.Label="名前を変更" ToolTipService.ToolTip="F2" Click="RenameSymbol"/>
                             <Button ui:Ui.Icon="ok" ui:Ui.Label="検査" Click="InspectCode"/>
                             <Button ui:Ui.Icon="bulb" ui:Ui.Label="修正" Click="QuickFix"/>
+                            <ToggleButton x:Name="DependencyToggle" ui:Ui.Icon="refs" ui:Ui.Label="依存関係" Checked="ToggleDependencies" Unchecked="ToggleDependencies"/>
                         </StackPanel>
                     </ScrollViewer>
-                    <TextBox x:Name="Code" Grid.Row="2" Style="{StaticResource UiArea}" TextWrapping="NoWrap" KeyDown="CodeKeyDown" TextChanged="CodeChanged" SelectionChanged="FlowSelectionChanged"
+                    <Grid Grid.Row="2">
+                    <TextBox x:Name="Code" Style="{StaticResource UiArea}" TextWrapping="NoWrap" TextChanged="CodeChanged" SelectionChanged="FlowSelectionChanged"
                              IsSpellCheckEnabled="False" FontFamily="{ThemeResource UiCodeFont}" FontSize="{ThemeResource UiCode}" AutomationProperties.Name="コード"
                              IsReadOnly="True" ScrollViewer.HorizontalScrollBarVisibility="Auto"/>
-                    <ListView x:Name="Suggestions" Grid.Row="3" Visibility="Collapsed" MaxHeight="180" IsItemClickEnabled="True" ItemClick="ChooseSuggestion" AutomationProperties.Name="候補"/>
+                        <!-- 色付きの文字。下の TextBox の文字は透明にして、操作は TextBox が受ける。 -->
+                        <Canvas x:Name="CodeLayer" IsHitTestVisible="False">
+                            <!-- 画面全体の文字の設定（固定の行の高さ）を受け継ぐと、TextBox の文字と行がずれる。 -->
+                            <TextBlock x:Name="CodeColors" Style="{x:Null}" FontFamily="{ThemeResource UiCodeFont}" FontSize="{ThemeResource UiCode}" TextWrapping="NoWrap" Visibility="Collapsed"/>
+                        </Canvas>
+                        <Canvas x:Name="CodePopups">
+                            <ListView x:Name="Suggestions" Visibility="Collapsed" Width="320" MaxHeight="200" Background="{StaticResource UiCell}" BorderBrush="{StaticResource UiViolet}" BorderThickness="1"
+                                      IsItemClickEnabled="True" ItemClick="ChooseSuggestion" AutomationProperties.Name="候補"/>
+                            <Border x:Name="CodeHint" Visibility="Collapsed" IsHitTestVisible="False" MaxWidth="560" Padding="4,2" Background="{StaticResource UiCell}" BorderBrush="{StaticResource UiViolet}" BorderThickness="1">
+                                <TextBlock x:Name="HintText" TextWrapping="Wrap" MaxLines="14" FontFamily="{ThemeResource UiCodeFont}" AutomationProperties.LiveSetting="Polite"/>
+                            </Border>
+                        </Canvas>
+                    </Grid>
+                    <Border x:Name="DependencyPanel" Grid.Row="3" Visibility="Collapsed" Background="{StaticResource UiPanel}" Padding="1">
+                        <ScrollViewer MaxHeight="220" VerticalScrollBarVisibility="Auto">
+                            <StackPanel x:Name="DependencyRows" Spacing="1"/>
+                        </ScrollViewer>
+                    </Border>
                     <Border x:Name="FlowPanel" Grid.Row="4" Visibility="Collapsed" Background="{StaticResource UiPanel}" Padding="1">
                         <StackPanel Spacing="2">
                             <TextBlock x:Name="FlowStatus" Text="制御文の近くにカーソルを置いてください。" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
@@ -184,6 +203,7 @@
                     <StackPanel x:Name="NodeTools" Grid.Row="2" Orientation="Horizontal" Spacing="2">
                         <Button Content="新しい場面" Click="CreateScene"/>
                         <Button Content="起動順" Click="ChooseStartupOrder"/>
+                        <Button Content="素材" ToolTipService.ToolTip="演出や状態の木などの素材を作る" Click="EditDataAsset"/>
                         <Button Content="追加" ToolTipService.ToolTip="選んでいる物の下に、空の物を追加" Click="AddEmptyNode"/>
                         <Button Content="複製" Click="DuplicateSelectedNode"/>
                         <Button Content="削除" Click="RemoveSelectedNode"/>

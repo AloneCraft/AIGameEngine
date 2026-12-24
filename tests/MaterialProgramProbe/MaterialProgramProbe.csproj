@@ -1,0 +1,14 @@
+<Project>
+  <!-- tests/ の下でも、ゲームとして ECS のコードを生成する。 -->
+  <PropertyGroup>
+    <CgeTestProject>false</CgeTestProject>
+  </PropertyGroup>
+  <Import Project="Sdk.props" Sdk="Microsoft.NET.Sdk" />
+  <!-- 材質の計算（.cgesurface）を確かめる小さなゲーム。tests/material_program_smoke.py が、窓を出さずに動かして絵を比べる。 -->
+  <Import Project="..\..\build\CSharpGameEngine.Game.props" />
+  <PropertyGroup>
+    <RootNamespace>MaterialProgramProbe</RootNamespace>
+    <AssemblyName>MaterialProgramProbe</AssemblyName>
+  </PropertyGroup>
+  <Import Project="Sdk.targets" Sdk="Microsoft.NET.Sdk" />
+</Project>

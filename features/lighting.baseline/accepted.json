@@ -1,0 +1,21 @@
+{
+  "utc": "2026-12-24T10:15:04Z",
+  "sourceFingerprint": "bac4ae2ec1e7c5d860dc5efb50a9a2d26416f21a0dcc632189f18a11d040220c",
+  "freezeFingerprint": "9176062d7e8019867eb0df5f2f5c3ece3aba1bc21b3c43eac9fa5c119d07aa5f",
+  "checks": [
+    "build-probe",
+    "build-game",
+    "phenomena",
+    "jump",
+    "pictures",
+    "cost-point",
+    "cost-sun"
+  ],
+  "mutants": [
+    "no-box-field",
+    "drop-history",
+    "half-probes",
+    "average-only",
+    "missing-lumen"
+  ]
+}

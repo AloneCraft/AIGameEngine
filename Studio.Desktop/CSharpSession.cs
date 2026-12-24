@@ -22,6 +22,8 @@ internal sealed class CSharpSession:IDisposable{
     internal string Root{get;}
     internal Task Ready{get;}
     internal bool PullDiagnostics{get;private set;}
+    /// <summary>semanticTokens の種類の番号に対応する名前。サーバーが対応しないときは空。</summary>
+    internal string[] TokenTypes{get;private set;}=[];
     internal ConcurrentDictionary<string,JsonElement> Diagnostics{get;}=new();
     internal static string UriOf(string FileName)=>new Uri(Path.GetFullPath(FileName)).AbsoluteUri;
 
@@ -36,6 +38,9 @@ internal sealed class CSharpSession:IDisposable{
         Info.Environment["DOTNET_CLI_TELEMETRY_OPTOUT"]="1";
         Info.Environment["MSBUILDDISABLENODEREUSE"]="1";
         Info.Environment["EnableWindowsTargeting"]="true";
+        // 解析部品の DLL をつかんだままにしてビルドを止めないように、コピーを読み込ませる。
+        Info.Environment["CustomAfterMicrosoftCommonTargets"]=Path.Combine(Path.GetDirectoryName(Dll)!,"ShadowAnalyzers.targets");
+        Info.Environment["CgeShadowAnalyzerDirectory"]=ShadowAnalyzerDirectory();
         this.Server=Process.Start(Info)??throw new IOException("C# 言語サーバーを開始できません。");
         this.Server.ErrorDataReceived+=(_,E)=>{if(E.Data!=null){Debug.WriteLine(E.Data);Trace?.Invoke(E.Data);}};
         this.Server.BeginErrorReadLine();
@@ -43,6 +48,14 @@ internal sealed class CSharpSession:IDisposable{
         this.Output=new(this.Server.StandardOutput.BaseStream);
         _=Task.Run(this.Listen);
         this.Ready=this.Initialize();
+    }
+    private static string ShadowAnalyzerDirectory(){
+        var Folder=Directory.CreateDirectory(Path.Combine(Path.GetTempPath(),"AIGameEngine","analyzers"));
+        // 前に作ったコピーを片付ける。別の Studio が使用中のものは消せないので残す。
+        foreach(var Old in Folder.GetDirectories().Where(Item=>Item.CreationTimeUtc<DateTime.UtcNow.AddDays(-1))){
+            try{Old.Delete(true);}catch(Exception Error)when(Error is IOException or UnauthorizedAccessException){}
+        }
+        return Folder.FullName;
     }
     private async Task Initialize(){
         if(!File.Exists(Path.Combine(this.Root,"obj","project.assets.json"))){
@@ -58,10 +71,15 @@ internal sealed class CSharpSession:IDisposable{
         var Folder=new{uri=UriOf(this.Root),name=Path.GetFileName(this.Root)};
         var Result=await this.Request("initialize",new{processId=Environment.ProcessId,rootUri=Folder.uri,workspaceFolders=new[]{Folder},
             capabilities=new{window=new{workDoneProgress=true},general=new{positionEncodings=new[]{"utf-16"}},workspace=new{configuration=true,workspaceFolders=true,workspaceEdit=new{documentChanges=true}},
-                textDocument=new{completion=new{completionItem=new{snippetSupport=false,resolveSupport=new{properties=new[]{"additionalTextEdits","textEdit","documentation"}}}},
+                textDocument=new{semanticTokens=new{requests=new{full=true},formats=new[]{"relative"},tokenModifiers=Array.Empty<string>(),
+                    tokenTypes=new[]{"namespace","type","class","enum","interface","struct","typeParameter","parameter","variable","property","enumMember","event","function","method","macro","keyword","modifier","comment","string","number","regexp","operator"}},
+                    hover=new{contentFormat=new[]{"plaintext","markdown"}},completion=new{completionItem=new{snippetSupport=false,resolveSupport=new{properties=new[]{"additionalTextEdits","textEdit","documentation"}}}},
                     codeAction=new{codeActionLiteralSupport=new{codeActionKind=new{valueSet=new[]{"quickfix","refactor"}}},resolveSupport=new{properties=new[]{"edit"}}},
                     diagnostic=new{dynamicRegistration=false},publishDiagnostics=new{relatedInformation=true}}},initializationOptions=new{csharp=new{analyzersEnabled=true}}},this.Lifetime.Token).ConfigureAwait(false);
         this.PullDiagnostics=Result.GetProperty("capabilities").TryGetProperty("diagnosticProvider",out var D)&&D.ValueKind is JsonValueKind.Object or JsonValueKind.True;
+        if(Result.GetProperty("capabilities").TryGetProperty("semanticTokensProvider",out var Tokens)){
+            this.TokenTypes=Tokens.GetProperty("legend").GetProperty("tokenTypes").EnumerateArray().Select(Item=>Item.GetString()!).ToArray();
+        }
         await this.Notify("initialized",new{}).ConfigureAwait(false);
     }
     internal async Task Notify(string Method,object Parameters){

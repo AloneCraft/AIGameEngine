@@ -12,6 +12,7 @@ internal struct ProbeEntities:ISystem {
     public void Spawn(ref Transform Transform,ref PrimitiveMesh Mesh,ref StaticMeshCollider Collider){}
     public void Spawn(ref Transform Transform,ref StaticMesh Mesh,ref StaticMeshCollider Collider){}
     public void Spawn(ref Transform Transform,ref PrimitiveMesh Mesh,ref StaticMeshCollider Collider,ref Parent Parent){}
+    public void Spawn(ref Transform Transform,ref PlacedMeshes Mesh,ref StaticMeshCollider Collider){}
 }
 /// <summary>
 /// 動かない当たり判定が、変わったときに必ず更新されることを確かめる。変わっていない物の登録は省かれるので、置き方を変える前に必ず 1 ティック以上そのまま動かす。
@@ -28,6 +29,7 @@ internal static class Probe {
         Run("移動、回転、拡大",Placement);
         Run("形、層、素材",Shape);
         Run("モデルのファイル",Model);
+        Run("並べた形",Placed);
         Run("追加、削除",Lifetime);
         Run("有効、無効",Enabled);
         Run("親",Hierarchy);
@@ -97,6 +99,23 @@ internal static class Probe {
         Session.Top(0,0,Tall);
         Assert(Session.World.TrySetComponent(Box,new StaticMeshCollider()),"当たり判定のモデルを戻せない");
         Session.Top(0,0,Half);
+        Session.Bodies(1);
+    }
+    private static void Placed(Session Session){
+        // Two.cgeplaces は 2 つ。R=-3 はそのまま、R=4 は高さだけ 3 倍。Low.collision.json は、上の面だけ高さ 1m に上げた箱。
+        const string Low="Assets/Low.glb",Two="Assets/Two.cgeplaces";
+        var Box=Session.World.Create(At(0,0,0),new PlacedMeshes { AssetPath=Low,PlacementsPath=Two },new StaticMeshCollider());
+        Session.Settle();
+        Session.Top(-3,0,Half);
+        Session.Top(4,0,1+Half);
+        Session.Miss(0,0);
+        Session.Set(Box,At(10,2,0));
+        Session.Top(7,0,2+Half);
+        Session.Miss(-3,0);
+        // 当たりだけに、凸の形を使う指定。
+        Assert(Session.World.TrySetComponent(Box,new StaticMeshCollider { CollisionMeshPath="Assets/Low.collision.json" }),"当たりの形を変えられない");
+        Session.Top(7,0,3);
+        Session.Top(14,0,5);
         Session.Bodies(1);
     }
     private static void Lifetime(Session Session){

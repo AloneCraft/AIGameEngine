@@ -10,7 +10,7 @@ namespace CSharpGameEngine.CodeAnalysis;
 /// <para>
 /// <b>生成コードに<c>Node</c>も<c>object[]</c>も<c>IScene</c>も現れない。</b>Runtimeで
 /// 「Nodeオブジェクトグラフを作る → <c>object[]</c>を走査する → Component型を判定する → AddComponentする」
-/// という処理は一切行わず、コンパイル時に確定したComponent構成から<c>ArchetypeNN.Create</c>を直接呼ぶ。
+/// という処理は一切行わず、コンパイル時に確定したComponent構成から<c>ArchetypeNN.Place</c>を直接呼ぶ。
 /// Scene authoringの抽象はRuntimeのホットパスから完全に消える。
 /// </para>
 ///
@@ -23,6 +23,8 @@ namespace CSharpGameEngine.CodeAnalysis;
 internal static class SceneInstantiateEmitter {
     /// <summary>生成する1つのメソッドに並べる node の数の上限。</summary>
     private const int NodesPerMethod=32;
+    /// <summary>これより短い式は、同じ値でもまとめない（関数にしても短くならないため）。</summary>
+    private const int SharedValueLength=256;
     private const string EntityFullyQualifiedName="global::CSharpGameEngine.Entities.Entity";
     private const string WorldFullyQualifiedName="global::CSharpGameEngine.Entities.World";
     private const string SceneInstanceFullyQualifiedName="global::CSharpGameEngine.Entities.SceneInstance";
@@ -32,7 +34,8 @@ internal static class SceneInstantiateEmitter {
     internal const string SceneNodeTagFullyQualifiedName="global::CSharpGameEngine.Entities.SceneNodeTag";
     internal const string TransformFullyQualifiedName="global::CSharpGameEngine.Entities.Transform";
     private const string SpawnableSceneInterfaceFullyQualifiedName="global::CSharpGameEngine.Entities.ISpawnableScene";
-    private const string SceneSpawnFullyQualifiedName="global::CSharpGameEngine.Entities.SceneSpawn";
+    private const string SceneBuildFullyQualifiedName="global::CSharpGameEngine.Entities.SceneBuild";
+    private const string PhysicsStableIdFullyQualifiedName="global::CSharpGameEngine.Runtime.Physics.PhysicsStableId";
     private const string LogicalVector3FullyQualifiedName="Logical.Vector3";
     private const string LogicalQuaternionFullyQualifiedName="global::CSharpGameEngine.Numerics.LogicalQuaternion";
 
@@ -72,84 +75,42 @@ internal static class SceneInstantiateEmitter {
         // ADR-0078/M0113：physics body を持つノードがあるシーンでは、instance ごとに ordinal を割り当て、2つ目以降の instance の stable ID が異なるようにします。
         var Ordinal=HasPhysicsStableId(Root,RuntimeComponents)?$"        int StableIdOrdinal = World.TakeSceneOrdinal({BuildStableId(Scene.ClassFullyQualifiedName)}UL);":null;
         var Definition=Microsoft.CodeAnalysis.CSharp.SymbolDisplay.FormatLiteral(Scene.ClassFullyQualifiedName,quote:true);
-        var OrdinalParameter=Ordinal is null?string.Empty:", int StableIdOrdinal";
-        var OrdinalArgument=Ordinal is null?string.Empty:", StableIdOrdinal";
+        var OrdinalArgument=Ordinal is null?"0":"StableIdOrdinal";
         // 作る順（親が先）に並べた全部の node と、親の番号。
         List<(SceneEmitNode Node,int Parent)>Nodes=[];
         Flatten(Nodes,Root,-1);
-        List<string>Parts=[];
-
-        // 全部の node の生成を順に出し、root の Entity を指す式を返す。
-        // 1つのメソッドに並べると、ローカル変数が node の数に比例して増え、実行時にスタックがあふれる。
-        // 多いときは決まった数ずつ別のメソッドに分け、親は配列で受け渡す。作る順と値は分けないときと同じ。
-        string EmitTree(string Name,string Parameters,string Arguments,bool Deferred,bool Cell=false,string?RootTransformPlacement=null){
-            if(Nodes.Count<=NodesPerMethod){
-                foreach(var Entry in Nodes){
-                    EmitNode(Lines,Entry.Node,Scene.ClassFullyQualifiedName,Entry.Parent<0?null:Nodes[Entry.Parent].Node.LocalName,Registry,ComponentIndexByType,RuntimeComponents,Deferred,Cell,RootTransformPlacement);
-                }
-                return Root.LocalName;
-            }
-            Lines.Add($"        {EntityFullyQualifiedName}[] SceneNodes = new {EntityFullyQualifiedName}[{Nodes.Count}];");
-            for(int Start=0;Start<Nodes.Count;Start+=NodesPerMethod){
-                var Part=Name+(Start/NodesPerMethod);
-                Lines.Add($"        {Part}(ref World, SceneNodes{Arguments});");
-                Parts.Add($"    private static void {Part}(ref {WorldFullyQualifiedName} World, {EntityFullyQualifiedName}[] SceneNodes{Parameters}) {{");
-                for(int Index=Start;Index<Nodes.Count&&Index<Start+NodesPerMethod;Index++){
-                    var (Node,Parent)=Nodes[Index];
-                    EmitNode(Parts,Node,Scene.ClassFullyQualifiedName,Parent<0?null:$"SceneNodes[{Parent}]",Registry,ComponentIndexByType,RuntimeComponents,Deferred,Cell,RootTransformPlacement);
-                    Parts.Add($"        SceneNodes[{Index}] = {Node.LocalName};");
-                }
-                Parts.Add("    }");
-            }
-            return "SceneNodes[0]";
+        // どの作り方でも、Entity を作るのは CgeBuild だけ。場面の中身を 1 度だけ書く。
+        void EmitEntry(string Signature,string Begin,string Build,string End){
+            Lines.Add($"    public static {SceneInstanceFullyQualifiedName} {Signature} {{");
+            Lines.Add($"        {SceneInstanceFullyQualifiedName} Instance = World.{Begin};");
+            if(Ordinal is not null){ Lines.Add(Ordinal); }
+            Lines.Add($"        World.{End}(Instance, CgeBuild(ref World, {SceneBuildFullyQualifiedName}.{Build}));");
+            Lines.Add("        return Instance;");
+            Lines.Add("    }");
         }
-        Lines.Add($"    public static {SceneInstanceFullyQualifiedName} Instantiate(ref {WorldFullyQualifiedName} World) {{");
-        Lines.Add($"        {SceneInstanceFullyQualifiedName} Instance = World.BeginSceneInstance({Definition});");
-        if(Ordinal is not null){ Lines.Add(Ordinal); }
-
-        var RootEntity=EmitTree("CgeInstantiate",$", {SceneInstanceFullyQualifiedName} Instance"+OrdinalParameter,", Instance"+OrdinalArgument,Deferred:false);
-
-        Lines.Add($"        World.EndSceneInstance(Instance, {RootEntity});");
-        Lines.Add("        return Instance;");
-        Lines.Add("    }");
+        EmitEntry($"Instantiate(ref {WorldFullyQualifiedName} World)",$"BeginSceneInstance({Definition})",$"Now(Instance, {OrdinalArgument})","EndSceneInstance");
         Lines.Add($"    static {SceneInstanceFullyQualifiedName} {SceneDefinitionInterfaceFullyQualifiedName}.Instantiate(ref {WorldFullyQualifiedName} World) {{");
         Lines.Add("        return Instantiate(ref World);");
         Lines.Add("    }");
-        Lines.Add($"    public static {SceneInstanceFullyQualifiedName} InstantiateDeferred(ref {WorldFullyQualifiedName} World) {{");
-        Lines.Add($"        {SceneInstanceFullyQualifiedName} Instance = World.BeginSceneInstanceDeferred({Definition});");
-        if(Ordinal is not null){ Lines.Add(Ordinal); }
-        RootEntity=EmitTree("CgeInstantiateDeferred",$", {SceneInstanceFullyQualifiedName} Instance"+OrdinalParameter,", Instance"+OrdinalArgument,Deferred:true);
-        Lines.Add($"        World.EndSceneInstanceDeferred(Instance, {RootEntity});");
-        Lines.Add("        return Instance;");
-        Lines.Add("    }");
+        EmitEntry($"InstantiateDeferred(ref {WorldFullyQualifiedName} World)",$"BeginSceneInstanceDeferred({Definition})",$"Later(Instance, {OrdinalArgument})","EndSceneInstanceDeferred");
         Lines.Add($"    static {SceneInstanceFullyQualifiedName} {SceneDefinitionInterfaceFullyQualifiedName}.InstantiateDeferred(ref {WorldFullyQualifiedName} World) {{");
         Lines.Add("        return InstantiateDeferred(ref World);");
         Lines.Add("    }");
         if(Spawnable){
             // ADR-0078/M0105：同じ deferred construction を行い、root の Transform をゲームが渡す position（と rotation）に置き換えます。
-            Lines.Add($"    public static {SceneInstanceFullyQualifiedName} InstantiateDeferredAt(ref {WorldFullyQualifiedName} World, {LogicalVector3FullyQualifiedName} Position) {{");
-            Lines.Add($"        {SceneInstanceFullyQualifiedName} Instance = World.BeginSceneInstanceDeferred();");
-            if(Ordinal is not null){ Lines.Add(Ordinal); }
-            RootEntity=EmitTree("CgeInstantiateAtPosition",$", {SceneInstanceFullyQualifiedName} Instance, {LogicalVector3FullyQualifiedName} Position"+OrdinalParameter,", Instance, Position"+OrdinalArgument,Deferred:true,RootTransformPlacement:SceneSpawnFullyQualifiedName+".At({0}, Position)");
-            Lines.Add($"        World.EndSceneInstanceDeferred(Instance, {RootEntity});");
-            Lines.Add("        return Instance;");
-            Lines.Add("    }");
-            Lines.Add($"    public static {SceneInstanceFullyQualifiedName} InstantiateDeferredAt(ref {WorldFullyQualifiedName} World, {LogicalVector3FullyQualifiedName} Position, {LogicalQuaternionFullyQualifiedName} Rotation) {{");
-            Lines.Add($"        {SceneInstanceFullyQualifiedName} Instance = World.BeginSceneInstanceDeferred();");
-            if(Ordinal is not null){ Lines.Add(Ordinal); }
-            RootEntity=EmitTree("CgeInstantiateAtPose",$", {SceneInstanceFullyQualifiedName} Instance, {LogicalVector3FullyQualifiedName} Position, {LogicalQuaternionFullyQualifiedName} Rotation"+OrdinalParameter,", Instance, Position, Rotation"+OrdinalArgument,Deferred:true,RootTransformPlacement:SceneSpawnFullyQualifiedName+".At({0}, Position, Rotation)");
-            Lines.Add($"        World.EndSceneInstanceDeferred(Instance, {RootEntity});");
-            Lines.Add("        return Instance;");
-            Lines.Add("    }");
+            EmitEntry($"InstantiateDeferredAt(ref {WorldFullyQualifiedName} World, {LogicalVector3FullyQualifiedName} Position)",
+                "BeginSceneInstanceDeferred()",$"At(Instance, {OrdinalArgument}, Position)","EndSceneInstanceDeferred");
+            EmitEntry($"InstantiateDeferredAt(ref {WorldFullyQualifiedName} World, {LogicalVector3FullyQualifiedName} Position, {LogicalQuaternionFullyQualifiedName} Rotation)",
+                "BeginSceneInstanceDeferred()",$"At(Instance, {OrdinalArgument}, Position, Rotation)","EndSceneInstanceDeferred");
         }
         Lines.Add($"    public static void InstantiateCell(ref {WorldFullyQualifiedName} World, global::CSharpGameEngine.Contracts.WorldCellId Cell) {{");
         Lines.Add("        if (!Cell.IsValid) throw new global::System.ArgumentException(\"A valid world-cell ID is required.\", nameof(Cell));");
-        EmitTree("CgeInstantiateCell",", global::CSharpGameEngine.Contracts.WorldCellId Cell",", Cell",Deferred:false,Cell:true);
+        Lines.Add($"        CgeBuild(ref World, {SceneBuildFullyQualifiedName}.ForCell(Cell, {Definition}));");
         Lines.Add("    }");
         Lines.Add($"    static void {SceneDefinitionInterfaceFullyQualifiedName}.InstantiateCell(ref {WorldFullyQualifiedName} World, global::CSharpGameEngine.Contracts.WorldCellId Cell) {{");
         Lines.Add("        InstantiateCell(ref World, Cell);");
         Lines.Add("    }");
-        Lines.AddRange(Parts);
+        EmitBuild(Lines,Nodes,Scene.ClassFullyQualifiedName,Registry,ComponentIndexByType,RuntimeComponents);
         Lines.Add("}");
         Lines.Add("");
 
@@ -198,67 +159,101 @@ internal static class SceneInstantiateEmitter {
         return Components;
     }
 
+    /// <summary>
+    /// 全部の node を作る順に作り、root の Entity を返す CgeBuild を出す。
+    /// 1つのメソッドに並べると、ローカル変数が node の数に比例して増え、実行時にスタックがあふれる。
+    /// 多いときは決まった数ずつ別のメソッドに分け、親は配列で受け渡す。作る順と値は分けないときと同じ。
+    /// </summary>
+    private static void EmitBuild(List<string>Lines,List<(SceneEmitNode Node,int Parent)>Nodes,string SceneFullyQualifiedName,GameSystemRegistry Registry,
+        Dictionary<string,int>ComponentIndexByType,SceneRuntimeComponentMap RuntimeComponents){
+        const string Signature="(ref "+WorldFullyQualifiedName+" World, in "+SceneBuildFullyQualifiedName+" Build";
+        List<string>Shared=[];
+        var Values=ShareValues(Nodes,Shared);
+        Lines.Add($"    private static {EntityFullyQualifiedName} CgeBuild{Signature}) {{");
+        if(Nodes.Count<=NodesPerMethod){
+            foreach(var (Node,Parent) in Nodes){
+                EmitNode(Lines,Node,$"{EntityFullyQualifiedName} {Node.LocalName}",SceneFullyQualifiedName,Parent<0?null:Nodes[Parent].Node.LocalName,Registry,ComponentIndexByType,RuntimeComponents,Values);
+            }
+            Lines.Add($"        return {Nodes[0].Node.LocalName};");
+            Lines.Add("    }");
+        } else {
+            Lines.Add($"        {EntityFullyQualifiedName}[] SceneNodes = new {EntityFullyQualifiedName}[{Nodes.Count}];");
+            for(int Start=0;Start<Nodes.Count;Start+=NodesPerMethod){ Lines.Add($"        CgeBuild{Start/NodesPerMethod}(ref World, in Build, SceneNodes);"); }
+            Lines.Add("        return SceneNodes[0];");
+            Lines.Add("    }");
+            for(int Start=0;Start<Nodes.Count;Start+=NodesPerMethod){
+                Lines.Add($"    private static void CgeBuild{Start/NodesPerMethod}{Signature}, {EntityFullyQualifiedName}[] SceneNodes) {{");
+                for(int Index=Start;Index<Nodes.Count&&Index<Start+NodesPerMethod;Index++){
+                    var (Node,Parent)=Nodes[Index];
+                    EmitNode(Lines,Node,$"SceneNodes[{Index}]",SceneFullyQualifiedName,Parent<0?null:$"SceneNodes[{Parent}]",Registry,ComponentIndexByType,RuntimeComponents,Values);
+                }
+                Lines.Add("    }");
+            }
+        }
+        Lines.AddRange(Shared);
+    }
+
+    /// <summary>
+    /// 同じ部品の同じ値が何度も出てくる長い式を、1 つの関数にまとめる（同じ物をたくさん置いた場面で、コードが物の数に比例して増えないように）。
+    /// 呼ぶたびに新しい値を作るので、並びなどの参照は物どうしで共有されない。
+    /// </summary>
+    private static Dictionary<string,string>ShareValues(List<(SceneEmitNode Node,int Parent)>Nodes,List<string>Lines){
+        Dictionary<string,(string Type,int Count)>Seen=new(StringComparer.Ordinal);
+        List<string>Order=[];
+        foreach(var (Node,_) in Nodes){
+            foreach(var Component in Node.Components){
+                if(Component.EmitExpressionText is not { } Text||Text.Length<SharedValueLength){ continue; }
+                if(Seen.TryGetValue(Text,out var Found)){ Seen[Text]=(Found.Type,Found.Count+1); } else {
+                    Seen.Add(Text,(Component.TypeFullyQualifiedName,1));
+                    Order.Add(Text);
+                }
+            }
+        }
+        Dictionary<string,string>Values=new(StringComparer.Ordinal);
+        foreach(var Text in Order){
+            if(Seen[Text].Count<2){ continue; }
+            var Name="CgeValue"+Values.Count;
+            Lines.Add($"    private static {Seen[Text].Type} {Name}() => {Text};");
+            Values.Add(Text,Name+"()");
+        }
+        return Values;
+    }
+
     private static void EmitNode(
         List<string>Lines,
         SceneEmitNode Node,
+        string Target,
         string SceneFullyQualifiedName,
         string?ParentLocalName,
         GameSystemRegistry Registry,
         Dictionary<string,int>ComponentIndexByType,
         SceneRuntimeComponentMap RuntimeComponents,
-        bool Deferred,
-        bool Cell=false,
-        string?RootTransformPlacement=null){
-        var Components=BuildEffectiveComponents(Node,ParentLocalName,RuntimeComponents);
-        if(RootTransformPlacement is not null&&ParentLocalName is null){
-            // ゲームの position（と rotation）で置き換えられるように包んだ、root の記述済み Transform。
-            for(int Index=0;Index<Components.Count;Index++){
-                if(Components[Index].TypeFullyQualifiedName==TransformFullyQualifiedName&&Components[Index].EmitExpressionText is { }Authored){
-                    Components[Index]=(TransformFullyQualifiedName,string.Format(RootTransformPlacement,Authored));
-                }
+        Dictionary<string,string>SharedValues){
+        // Createのパラメータ順はArchetypeの宣言順なので、初期化式もその順へ並べ替える。
+        Dictionary<int,string?>ExpressionByIndex=[];
+        foreach(var (Type,Authored) in BuildEffectiveComponents(Node,ParentLocalName,RuntimeComponents)){
+            var Expression=Authored;
+            if(Type==PhysicsStableIdFullyQualifiedName){
+                Expression=$"new {PhysicsStableIdFullyQualifiedName} {{ Value = Build.StableId({BuildStableId(SceneFullyQualifiedName+"/"+Node.PathDisplay)}UL) }}";
+            } else if(Expression is not null){
+                if(SharedValues.TryGetValue(Expression,out var Shared)){ Expression=Shared; }
+                // root の Transform は、ゲームが渡す position（と rotation）で置き換えられるように包む。
+                if(ParentLocalName is null&&Type==TransformFullyQualifiedName){ Expression=$"Build.Root({Expression})"; }
             }
-        }
-        for(int Index=0;Index<Components.Count;Index++){
-            if(Components[Index].TypeFullyQualifiedName=="global::CSharpGameEngine.Runtime.Physics.PhysicsStableId"){
-                ulong StableId=BuildStableId(SceneFullyQualifiedName+"/"+Node.PathDisplay);
-                // world cell の instance は node の ID を維持します（cell は永続化され、cell ごとに一度だけ作られます）。それ以外の instance では ordinal を混ぜます（M0113）。
-                Components[Index]=(Components[Index].TypeFullyQualifiedName,Cell
-                    ?$"new global::CSharpGameEngine.Runtime.Physics.PhysicsStableId {{ Value = {StableId}UL }}"
-                    :$"new global::CSharpGameEngine.Runtime.Physics.PhysicsStableId {{ Value = global::CSharpGameEngine.Entities.SceneStableIds.ForInstance({StableId}UL, StableIdOrdinal) }}");
-            }
+            ExpressionByIndex[ComponentIndexByType[Type]]=Expression;
         }
         // node 名には任意の文字列を使えます。C# リテラルとして記述すれば、この1行コメントを途中で終わらせることはありません（改行、
         // または C# でも行末と見なされる U+2028 と U+0085 があると、名前の残りがコードに入ってしまいます）。
         var NameComment=Node.Name is null?"(unnamed)":Microsoft.CodeAnalysis.CSharp.SymbolDisplay.FormatLiteral(Node.Name,quote:true);
         Lines.Add($"        // [{Node.PathDisplay}] {NameComment}");
 
-        var Archetype=Registry.FindArchetype([.. Components.Select(C=>ComponentIndexByType[C.TypeFullyQualifiedName])]);
-
-        if(Archetype is not { } ArchetypeInfo){
+        if(Registry.FindArchetype([.. ExpressionByIndex.Keys]) is not { } ArchetypeInfo){
             // SceneComponentSetCollectorがScene形状も登録しているため、通常ここには到達しない。
             Lines.Add($"        // ERROR: no archetype registered for node '{Node.PathDisplay}'");
             return;
         }
-
-        // Createのパラメータ順はArchetypeの宣言順なので、初期化式もその順へ並べ替える。
-        Dictionary<int,string?>ExpressionByIndex=[];
-
-        foreach((var TypeFqn,var Expression)in Components){
-            ExpressionByIndex[ComponentIndexByType[TypeFqn]]=Expression;
-        }
-
         var Arguments=string.Join(", ",ArchetypeInfo.ComponentIndices.Select(I=>ExpressionByIndex[I]??"default"));
-        var DeferredArguments=string.Join(", ",ArchetypeInfo.ComponentIndices.Select(I=>
-            ExpressionByIndex[I]??$"default({Registry.ComponentsByIndex[I].TypeFullyQualifiedName})"));
-        if(Cell){
-            Lines.Add($"        var {Node.LocalName}Persistent = new global::CSharpGameEngine.Contracts.PersistentEntityId(global::CSharpGameEngine.Core.StableId.FromName(Cell.Value, \"{SceneFullyQualifiedName}/{Node.PathDisplay}\"));");
-            Lines.Add($"        if (!World.CanAttachToCell(Cell, {Node.LocalName}Persistent)) throw new global::System.InvalidOperationException(\"Persistent entity identity is already active.\");");
-            Lines.Add($"        {EntityFullyQualifiedName} {Node.LocalName} = World.AttachToCell(Cell, {Node.LocalName}Persistent, global::CSharpGameEngine.Entities.{ArchetypeInfo.Name}.Create(ref World, {Arguments}));");
-        }else {
-            Lines.Add(Deferred
-                ?$"        {EntityFullyQualifiedName} {Node.LocalName} = World.AttachToSceneDeferred(Instance, World.CreateDeferred({DeferredArguments}));"
-                :$"        {EntityFullyQualifiedName} {Node.LocalName} = World.AttachToScene(Instance, global::CSharpGameEngine.Entities.{ArchetypeInfo.Name}.Create(ref World, {Arguments}));");
-        }
+        Lines.Add($"        {Target} = global::CSharpGameEngine.Entities.{ArchetypeInfo.Name}.Place(ref World, in Build, \"{Node.PathDisplay}\", {Arguments});");
     }
 
     private static void Flatten(List<(SceneEmitNode Node,int Parent)>Nodes,SceneEmitNode Node,int Parent){
@@ -271,7 +266,7 @@ internal static class SceneInstantiateEmitter {
 
     /// <summary>node またはその子孫が physics stable ID（<c>Collider</c> の runtime companion）を得るかどうか。</summary>
     private static bool HasPhysicsStableId(SceneEmitNode Node,SceneRuntimeComponentMap RuntimeComponents)=>
-        BuildEffectiveComponents(Node,null,RuntimeComponents).Any(static Component=>Component.TypeFullyQualifiedName=="global::CSharpGameEngine.Runtime.Physics.PhysicsStableId")
+        BuildEffectiveComponents(Node,null,RuntimeComponents).Any(static Component=>Component.TypeFullyQualifiedName==PhysicsStableIdFullyQualifiedName)
         ||Node.Children.Any(Child=>HasPhysicsStableId(Child,RuntimeComponents));
 
     private static ulong BuildStableId(string Value){

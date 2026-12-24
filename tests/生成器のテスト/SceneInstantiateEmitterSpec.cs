@@ -112,15 +112,40 @@ public sealed class SceneInstantiateEmitterSpec {
             """;
     }
 
-    private static Assembly Compile(string Json,int ExtraFields){
+    /// <summary>場面のファイルを解析器に通し、報告された誤りを返す。</summary>
+    internal static async Task<ImmutableArray<Diagnostic>>Analyze(params (string Name,string Json)[] Scenes){
+        var Project=Path.GetTempPath();
+        return await Prepare(0).WithAnalyzers([new SceneJsonDslAnalyzer()],
+            new AnalyzerOptions([..Scenes.Select(Scene=>new Text(Path.Combine(Project,"Scenes",Scene.Name+".json"),Scene.Json))],new ProjectOptions(Project))).GetAnalyzerDiagnosticsAsync();
+    }
+
+    /// <summary>無い素材を場面に書いたら知らせる。ただし、プラグインが組み立ての途中で作ると申告した拡張子は、無くても知らせない。</summary>
+    [Fact,Trait("Category","Unit")]
+    public void ReportMissing(){
+        const string Json="""{"schemaVersion":3,"nodes":[{"id":"a","name":"Assets/Destruction/A.cgefracture","components":{}},{"id":"b","name":"Assets/B.wav","components":{}}]}""";
+        static string[] Missing(string?Cooked){
+            var Project=Path.GetTempPath();
+            var Driver=CSharpGeneratorDriver.Create([new GameSystemGenerator().AsSourceGenerator()],
+                [new Text(Path.Combine(Project,"Scenes","Level.json"),Json)],GameSystemParallelAnalyzerSpec.Options,new ProjectOptions(Project,Cooked)).RunGenerators(Prepare(0));
+            return [.. Driver.GetRunResult().Diagnostics.Where(static Diagnostic=>Diagnostic.Id=="SCENE208").Select(static Diagnostic=>Diagnostic.GetMessage(CultureInfo.InvariantCulture).Split('\'')[1]).Order(StringComparer.Ordinal)];
+        }
+        Assert.Equal(["Assets/B.wav","Assets/Destruction/A.cgefracture"],Missing(null));
+        Assert.Equal(["Assets/B.wav"],Missing("|.cgefracture"));
+    }
+
+    private static CSharpCompilation Prepare(int ExtraFields){
         var Extra=string.Concat(Enumerable.Range(0,ExtraFields).Select(static Index=>string.Create(CultureInfo.InvariantCulture,$"public long Extra{Index};")));
-        var Compilation=CSharpCompilation.Create("SceneSample"+Guid.NewGuid().ToString("N"),
+        return CSharpCompilation.Create("SceneSample"+Guid.NewGuid().ToString("N"),
             [CSharpSyntaxTree.ParseText(Source.Replace("/*Wide*/",Extra,StringComparison.Ordinal),GameSystemParallelAnalyzerSpec.Options),CSharpSyntaxTree.ParseText("global using Logical=Logical128;",GameSystemParallelAnalyzerSpec.Options),..GameSystemParallelAnalyzerSpec.Engine.Value],
             GameSystemParallelAnalyzerSpec.References.Value,
             new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary,nullableContextOptions:NullableContextOptions.Enable,allowUnsafe:true,optimizationLevel:OptimizationLevel.Release));
+    }
+
+    internal static Assembly Compile(string Json,int ExtraFields,params (string Name,string Json)[] Others){
+        var Compilation=Prepare(ExtraFields);
         var Project=Path.GetTempPath();
         var Driver=CSharpGeneratorDriver.Create([new GameSystemGenerator().AsSourceGenerator()],
-            [new Text(Path.Combine(Project,"Scenes","Level.json"),Json)],GameSystemParallelAnalyzerSpec.Options,new ProjectOptions(Project)).RunGenerators(Compilation);
+            [new Text(Path.Combine(Project,"Scenes","Level.json"),Json),..Others.Select(Scene=>new Text(Path.Combine(Project,"Scenes",Scene.Name+".json"),Scene.Json))],GameSystemParallelAnalyzerSpec.Options,new ProjectOptions(Project)).RunGenerators(Compilation);
         var Result=Driver.GetRunResult();
         Assert.Empty(Result.Diagnostics.Where(static Diagnostic=>Diagnostic.Severity==DiagnosticSeverity.Error));
         // 場面の生成に要るファイルだけを組み立てる。ほかの生成コードは実行部（src/Runtime など）を呼ぶ。
@@ -142,14 +167,14 @@ public sealed class SceneInstantiateEmitterSpec {
         public override SourceText GetText(CancellationToken CancellationToken=default)=>SourceText.From(Content,Encoding.UTF8);
     }
 
-    private sealed class ProjectOptions(string Directory):AnalyzerConfigOptionsProvider {
-        private readonly AnalyzerConfigOptions Global=new Values(Directory);
+    private sealed class ProjectOptions(string Directory,string?Cooked=null):AnalyzerConfigOptionsProvider {
+        private readonly AnalyzerConfigOptions Global=new Values(Directory,Cooked);
         public override AnalyzerConfigOptions GlobalOptions=>this.Global;
         public override AnalyzerConfigOptions GetOptions(SyntaxTree Tree)=>this.Global;
         public override AnalyzerConfigOptions GetOptions(AdditionalText TextFile)=>this.Global;
-        private sealed class Values(string Directory):AnalyzerConfigOptions {
+        private sealed class Values(string Directory,string?Cooked):AnalyzerConfigOptions {
             public override bool TryGetValue(string Key,[NotNullWhen(true)]out string?Value){
-                Value=Key=="build_property.ProjectDir"?Directory:null;
+                Value=Key switch{ "build_property.ProjectDir"=>Directory,"build_property.CgeCookedAssetExtensions"=>Cooked,_=>null };
                 return Value is not null;
             }
         }

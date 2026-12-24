@@ -12,10 +12,11 @@ public sealed partial class StudioPage{
     private int Version;
     private CancellationTokenSource? CompletionPending;
     private readonly SemaphoreSlim SyncGate=new(1,1);
-    private sealed record Choice(string Label,Func<Task> Pick){public override string ToString()=>this.Label;}
+    private sealed record Choice(string Label,Func<Task> Pick,Func<CancellationToken,Task<string?>>? Explain=null){public override string ToString()=>this.Label;}
     private bool CanAnalyze=>this.Game!=null&&this.Current?.Path.EndsWith(".cs",StringComparison.OrdinalIgnoreCase)==true;
     private void HideSuggestions(){
         this.CompletionPending?.Cancel();
+        if(this.CodeHint!=null){this.HideHover();}
         if(this.Suggestions!=null){this.Suggestions.Visibility=Visibility.Collapsed;this.Suggestions.ItemsSource=null;}
     }
     private void CloseLanguage(){
@@ -51,7 +52,30 @@ public sealed partial class StudioPage{
         var Items=Values.ToArray();
         this.Suggestions.ItemsSource=Items;this.Suggestions.SelectedIndex=Items.Length==0?-1:0;
         this.Suggestions.Visibility=Items.Length==0?Visibility.Collapsed:Visibility.Visible;
+        if(Items.Length!=0){
+            this.Suggestions.Measure(new Windows.Foundation.Size(double.PositiveInfinity,double.PositiveInfinity));
+            this.Put(this.Suggestions,this.CaretPoint(this.Code.SelectionStart));
+            this.DescribeSuggestion(this.Suggestions,null);
+        }
         if(Items.Length==0){this.Status.Text="該当する候補はありません。";}
+    }
+    private async void DescribeSuggestion(object Sender,SelectionChangedEventArgs? Args){
+        if(this.Suggestions.SelectedItem is not Choice{Explain:{ } Explain} Item){return;}
+        this.HoverPending?.Cancel();
+        var Pending=CancellationTokenSource.CreateLinkedTokenSource(this.Lifetime.Token);
+        this.HoverPending=Pending;
+        try{
+            var Text=await Explain(Pending.Token);
+            if(Pending.IsCancellationRequested||this.Suggestions.SelectedItem!=(object)Item||this.Suggestions.Visibility!=Visibility.Visible){return;}
+            if(Text==null){this.HideHint();return;}
+            var Left=Canvas.GetLeft(this.Suggestions)+this.Suggestions.Width+2;
+            // 右に場所がないときは、一覧の左に出す。
+            if(Left+240>this.CodePopups.ActualWidth){Left=Math.Max(0,Canvas.GetLeft(this.Suggestions)-362);}
+            this.ShowHint([new Microsoft.UI.Xaml.Documents.Run{Text=Text}],new(Left,Canvas.GetTop(this.Suggestions)),
+                Math.Clamp(this.CodePopups.ActualWidth-Left,240,360));
+        }catch(OperationCanceledException){}
+        catch(Exception Error){if(!Pending.IsCancellationRequested){this.Status.Text=Error.GetBaseException().Message;}}
+        finally{if(this.HoverPending==Pending){this.HoverPending=null;}Pending.Dispose();}
     }
     private async void ChooseSuggestion(object Sender,ItemClickEventArgs Args){
         if(Args.ClickedItem is Choice Item){this.HideSuggestions();await this.GuardCode(Item.Pick);}
@@ -72,21 +96,25 @@ public sealed partial class StudioPage{
         catch(Exception Error){if(!Pending.IsCancellationRequested){this.Status.Text=Error.GetBaseException().Message;}}
         finally{if(this.CompletionPending==Pending){this.CompletionPending=null;}Pending.Dispose();}
     }
-    private async void CodeKeyDown(object Sender,KeyRoutedEventArgs Args){
+    private void CodeKeyDown(object Sender,KeyRoutedEventArgs Args){
         bool Ctrl=(Microsoft.UI.Input.InputKeyboardSource.GetKeyStateForCurrentThread(VirtualKey.Control)&Windows.UI.Core.CoreVirtualKeyStates.Down)!=0;
-        if(Ctrl&&Args.Key==VirtualKey.Space){Args.Handled=true;this.CompleteCode(Sender,Args);return;}
+        if(Ctrl&&Args.Key==VirtualKey.Space){this.Consume(Args,()=>this.CompleteCode(Sender,Args));return;}
         if(Args.Key==VirtualKey.F12){Args.Handled=true;this.GoToDefinition(Sender,Args);return;}
         if(Args.Key==VirtualKey.F2){Args.Handled=true;this.RenameSymbol(Sender,Args);return;}
-        if(this.Suggestions.Visibility!=Visibility.Visible){return;}
-        if(Args.Key==VirtualKey.Escape){Args.Handled=true;this.HideSuggestions();}
+        if(this.Suggestions.Visibility!=Visibility.Visible){
+            if(Args.Key==VirtualKey.Escape&&this.CodeHint.Visibility==Visibility.Visible){this.Consume(Args,this.HideHover);}
+            return;
+        }
+        if(Args.Key==VirtualKey.Escape){this.Consume(Args,this.HideSuggestions);}
         if(Args.Key is VirtualKey.Down or VirtualKey.Up){
-            Args.Handled=true;
             int Direction=Args.Key==VirtualKey.Down?1:-1;
-            this.Suggestions.SelectedIndex=Math.Clamp(this.Suggestions.SelectedIndex+Direction,0,this.Suggestions.Items.Count-1);
-            this.Suggestions.ScrollIntoView(this.Suggestions.SelectedItem);
+            this.Consume(Args,()=>{
+                this.Suggestions.SelectedIndex=Math.Clamp(this.Suggestions.SelectedIndex+Direction,0,this.Suggestions.Items.Count-1);
+                this.Suggestions.ScrollIntoView(this.Suggestions.SelectedItem);
+            });
         }
         if(Args.Key is VirtualKey.Tab or VirtualKey.Enter&&this.Suggestions.SelectedItem is Choice Item){
-            Args.Handled=true;this.HideSuggestions();await this.GuardCode(Item.Pick);
+            this.Consume(Args,async ()=>{this.HideSuggestions();await this.GuardCode(Item.Pick);});
         }
     }
     private async void CompleteCode(object Sender,RoutedEventArgs Args){this.HideSuggestions();await this.GuardCode(()=>this.Complete(this.Lifetime.Token));}
@@ -120,18 +148,46 @@ public sealed partial class StudioPage{
                     }
                 }
                 this.Code.Text=CSharpSession.Edit(C.Text,Changes);this.Code.Select(Caret,0);this.Code.Focus(FocusState.Programmatic);
+            },async Cancel=>{
+                var Item=await C.Server.Request("completionItem/resolve",I,Cancel);
+                var Detail=Item.TryGetProperty("detail",out var D)?D.GetString():null;
+                var Documentation=Item.TryGetProperty("documentation",out var Doc)?Plain(Doc):null;
+                var Text=string.Join("\n",new[]{Detail,Documentation}.Where(Part=>!string.IsNullOrWhiteSpace(Part)));
+                return Text.Length==0?null:Text;
             })));
     }
     private bool Matches(string Uri,string Text)=>this.CanAnalyze&&this.OpenUri==Uri&&this.Code.Text==Text
         &&CSharpSession.UriOf(Path.Combine(this.Workspace.GameDirectory(this.Game!),this.Current!.Path))==Uri;
-    private async void ShowSignature(object Sender,RoutedEventArgs Args)=>await this.GuardCode(()=>this.Signature(this.Lifetime.Token));
+    private async void ShowSignature(object Sender,RoutedEventArgs Args){this.HideSuggestions();await this.GuardCode(()=>this.Signature(this.Lifetime.Token));}
     private async Task Signature(CancellationToken Token){
         var C=await this.Context(Token);
         var R=await C.Server.Request("textDocument/signatureHelp",new{textDocument=new{uri=C.Uri},position=CSharpSession.Position(C.Text,C.Cursor)},Token);
         if(!this.Matches(C.Uri,C.Text)){return;}
-        if(R.ValueKind==JsonValueKind.Object&&R.TryGetProperty("signatures",out var Items)){
-            this.Status.Text=string.Join("  /  ",Items.EnumerateArray().Take(6).Select(I=>I.GetProperty("label").GetString()));
+        if(R.ValueKind!=JsonValueKind.Object||!R.TryGetProperty("signatures",out var Items)||Items.GetArrayLength()==0){
+            this.HideHint();
+            this.Status.Text="この場所に引数の説明はありません。";
+            return;
         }
+        var Active=R.TryGetProperty("activeSignature",out var S)&&S.ValueKind==JsonValueKind.Number?S.GetInt32():0;
+        var Argument=R.TryGetProperty("activeParameter",out var P)&&P.ValueKind==JsonValueKind.Number?P.GetInt32():0;
+        var Parts=new List<Microsoft.UI.Xaml.Documents.Inline>();
+        foreach(var (Item,Index) in Items.EnumerateArray().Select((Item,Index)=>(Item,Index)).OrderBy(Pair=>Pair.Index!=Active).Take(6)){
+            var Label=Item.GetProperty("label").GetString()!;
+            var (Start,Length)=Index==Active?ParameterSpan(Item,Label,Argument):(0,0);
+            if(Parts.Count!=0){Parts.Add(new Microsoft.UI.Xaml.Documents.LineBreak());}
+            Parts.Add(new Microsoft.UI.Xaml.Documents.Run{Text=Label[..Start]});
+            Parts.Add(new Microsoft.UI.Xaml.Documents.Run{Text=Label.Substring(Start,Length),FontWeight=Microsoft.UI.Text.FontWeights.Bold,Foreground=CodeBrushes[CodeKind.Variable]});
+            Parts.Add(new Microsoft.UI.Xaml.Documents.Run{Text=Label[(Start+Length)..]});
+        }
+        this.ShowHint(Parts,this.CaretPoint(C.Cursor));
+    }
+    /// <summary>引数の説明の文字の中で、今書いている引数が占める範囲。分からなければ長さ 0。</summary>
+    private static (int Start,int Length) ParameterSpan(JsonElement Signature,string Label,int Argument){
+        if(!Signature.TryGetProperty("parameters",out var Parameters)||Argument<0||Argument>=Parameters.GetArrayLength()){return (0,0);}
+        var Name=Parameters[Argument].GetProperty("label");
+        if(Name.ValueKind==JsonValueKind.Array){return (Name[0].GetInt32(),Name[1].GetInt32()-Name[0].GetInt32());}
+        var Start=Label.IndexOf(Name.GetString()!,StringComparison.Ordinal);
+        return Start<0?(0,0):(Start,Name.GetString()!.Length);
     }
     private async void GoToDefinition(object Sender,RoutedEventArgs Args)=>await this.GuardCode(()=>this.Navigate(false));
     private async void FindReferences(object Sender,RoutedEventArgs Args)=>await this.GuardCode(()=>this.Navigate(true));

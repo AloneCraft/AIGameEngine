@@ -11,6 +11,23 @@ public sealed class ModelImportClient(string CookToolPath,string CacheDirectory)
     private readonly ImportProcessRunner Runner=new(CookToolPath);
     private readonly string CacheDirectory=Path.GetFullPath(CacheDirectory);
     private static readonly Hash256 EngineHash=Hash256.Compute(File.ReadAllBytes(typeof(ModelImportPipeline).Assembly.Location));
+    /// <summary>前の取り込みがそのまま使えるときだけ、入力の印と知らせを返す。取り込んだ中身は読まない。</summary>
+    internal async Task<(Hash256 SourceHash,ImmutableArray<ImportDiagnostic>Diagnostics)?>FindReusableAsync(ImporterRegistration Registration,AssetId AssetId,string ProjectDirectory,string SourcePath,IReadOnlyDictionary<string,string>Options,CancellationToken CancellationToken){
+        var Catalog=Path.Combine(this.CacheDirectory,AssetId+".import.json");
+        if(!File.Exists(Catalog)){ return null; }
+        var Root=Path.TrimEndingDirectorySeparator(Path.GetFullPath(ProjectDirectory));
+        var Uri=Path.GetRelativePath(Root,Resolve(Root,SourcePath)).Replace('\\','/');
+        var OptionsHash=Hash256.Compute(JsonSerializer.SerializeToUtf8Bytes(ImportOptions.Resolve(Registration.Descriptor,Registration.Processors,Options)));
+        ImportCacheEntry?Previous;
+        try { Previous=JsonSerializer.Deserialize<ImportCacheEntry>(await ReadBoundedAsync(Catalog,4*1024*1024,CancellationToken)); }
+        catch(JsonException){ return null; }
+        if(Previous?.ReadSet is null||Previous.Diagnostics is null||!Previous.ReadSet.Contains(Uri,StringComparer.Ordinal)||!IsCurrent(Previous,Registration,OptionsHash)){ return null; }
+        var Fingerprint=await FingerprintForAsync(Root,Previous.ReadSet,Registration,OptionsHash,CancellationToken);
+        if(Previous.Fingerprint!=Fingerprint.ToString()){ return null; }
+        return (Fingerprint,[..Previous.Diagnostics]);
+    }
+    private static bool IsCurrent(ImportCacheEntry Previous,ImporterRegistration Registration,Hash256 OptionsHash)=>
+        Previous.Importer==Registration.Descriptor.Identity&&Previous.ModuleHash==Registration.ModuleHash.ToString()&&Previous.OptionsHash==OptionsHash.ToString();
     public async Task<ModelSourceImportResult>ImportAsync(ImporterRegistration Registration,AssetId AssetId,string ProjectDirectory,string SourcePath,IReadOnlyDictionary<string,string>Options,bool Verify=false,CancellationToken CancellationToken=default){
         CancellationToken.ThrowIfCancellationRequested();
         if(!AssetId.IsValid){ throw new ArgumentException("A valid AssetId is required.",nameof(AssetId)); }
@@ -30,7 +47,7 @@ public sealed class ModelImportClient(string CookToolPath,string CacheDirectory)
         }
         var Reads=(Previous?.ReadSet??[]).Append(Uri).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToArray();
         var Fingerprint=await FingerprintForAsync(Root,Reads,Registration,OptionsHash,CancellationToken);
-        if(!Verify&&Previous is not null&&Previous.Importer==Registration.Descriptor.Identity&&Previous.ModuleHash==Registration.ModuleHash.ToString()&&Previous.OptionsHash==OptionsHash.ToString()&&Previous.Fingerprint==Fingerprint.ToString()){
+        if(!Verify&&Previous is not null&&IsCurrent(Previous,Registration,OptionsHash)&&Previous.Fingerprint==Fingerprint.ToString()){
             var IrHash=Hash256.Parse(Previous.IrHash);
             var PathValue=Path.Combine(this.CacheDirectory,IrHash+".cgex");
             var Bytes=await ReadBoundedAsync(PathValue,InterchangeCodec.DefaultMaximumBytes,CancellationToken);

@@ -41,6 +41,7 @@ internal sealed class RenderFrameState {
     private bool HasRenderOriginAltitude;
     private VirtualShadowAnchor ShadowAnchor;
     private bool HasShadowAnchor;
+    private (float Seconds,float DeltaSeconds)?MaterialTime;
     private RenderPresentationMode PresentationMode;
     private bool HasAmbientLight;
     private bool HasFog;
@@ -93,7 +94,7 @@ internal sealed class RenderFrameState {
 
     public bool IsEmpty=>
         !this.ViewSource.HasValue&&!this.HasAmbientLight&&!this.HasFog
-        &&!this.HasEnvironment&&!this.HasCameraAltitude&&!this.HasRenderOriginAltitude&&!this.HasShadowAnchor
+        &&!this.HasEnvironment&&!this.HasCameraAltitude&&!this.HasRenderOriginAltitude&&!this.HasShadowAnchor&&this.MaterialTime is null
         &&this.WorldGridAnchors.Count==0
         &&!this.HasPresentationMode
         &&!this.HasOverlay
@@ -143,6 +144,7 @@ internal sealed class RenderFrameState {
         this.HasRenderOriginAltitude=true;
     }
 
+    public void RecordMaterialTime(float Seconds,float DeltaSeconds)=>this.MaterialTime=(Seconds,DeltaSeconds);
     public void RecordVirtualShadowAnchor(VirtualShadowAnchor Anchor){
         this.ShadowAnchor=Anchor;
         this.HasShadowAnchor=true;
@@ -295,6 +297,7 @@ internal sealed class RenderFrameState {
         if(!this.HasCameraAltitude&&Previous.HasCameraAltitude){ this.RecordCameraAltitude(Previous.CameraAltitude); }
         if(!this.HasRenderOriginAltitude&&Previous.HasRenderOriginAltitude){ this.RecordRenderOriginAltitude(Previous.RenderOriginAltitude); }
         if(!this.HasShadowAnchor&&Previous.HasShadowAnchor){ this.RecordVirtualShadowAnchor(Previous.ShadowAnchor); }
+        this.MaterialTime??=Previous.MaterialTime;
         foreach(var (MaterialIndex,Anchor) in Previous.WorldGridAnchors){
             this.WorldGridAnchors.TryAdd(MaterialIndex,Anchor);
         }
@@ -343,6 +346,7 @@ internal sealed class RenderFrameState {
         if(this.HasCameraAltitude){ Renderer.SetCameraAltitude(this.CameraAltitude); }
         if(this.HasRenderOriginAltitude){ Renderer.SetRenderOriginAltitude(this.RenderOriginAltitude); }
         if(this.HasShadowAnchor){ Renderer.SetVirtualShadowAnchor(this.ShadowAnchor); }
+        if(this.MaterialTime is{ }Time){ Renderer.SetMaterialTime(Time.Seconds,Time.DeltaSeconds); }
         foreach(var (MaterialIndex,Anchor) in this.WorldGridAnchors){
             Renderer.SetWorldGridAnchor(MaterialIndex,Anchor);
         }
@@ -404,6 +408,7 @@ internal sealed class RenderFrameState {
         this.HasCameraAltitude=false;
         this.HasRenderOriginAltitude=false;
         this.HasShadowAnchor=false;
+        this.MaterialTime=null;
         this.WorldGridAnchors.Clear();
         this.HasPresentationMode=false;
         this.HasOverlay=false;

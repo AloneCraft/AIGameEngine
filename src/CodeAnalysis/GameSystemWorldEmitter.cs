@@ -179,39 +179,23 @@ internal static class GameSystemWorldEmitter {
             "    public bool IsEntityEnabled(Entity Entity) {",
             "        if (!this.IsAlive(Entity)) return false;",
             "        ref var Location = ref this.EntityArchetypeIndices.GetRefUnchecked(Entity.Id);",
-            "        return Location.Archetype switch {",
+            "        return this.StorageOf(Location.Archetype) is { } Storage && Storage.IsEntityEnabledUnchecked(Location.Index);",
+            "    }",
+            "    public bool SetEntityEnabled(Entity Entity, bool Enabled) {",
+            "        if (!this.IsAlive(Entity)) return false;",
+            "        ref var Location = ref this.EntityArchetypeIndices.GetRefUnchecked(Entity.Id);",
+            "        if (this.StorageOf(Location.Archetype) is not { } Storage) return false;",
+            "        Storage.SetEntityEnabledUnchecked(Location.Index, Enabled);",
+            "        return true;",
+            "    }",
+            "    /// <summary>Archetype の行の入れ物。どれも同じに扱える処理は、ここから呼ぶ。墓石（None）には無い。</summary>",
+            "    private readonly ArchetypeStorage? StorageOf(Archetype Archetype) => Archetype switch {",
         ];
         foreach(GameSystemArchetypeInfo Archetype in Registry.Archetypes){
-            Lines.Add($"            Archetype.{Archetype.Name} => this.{Archetype.Name}.IsEntityEnabledUnchecked(Location.Index),");
+            Lines.Add($"        Archetype.{Archetype.Name} => this.{Archetype.Name},");
         }
-        Lines.Add("            _ => false,");
-        Lines.Add("        };");
-        Lines.Add("    }");
-        Lines.Add("    public bool SetEntityEnabled(Entity Entity, bool Enabled) {");
-        Lines.Add("        if (!this.IsAlive(Entity)) return false;");
-        Lines.Add("        ref var Location = ref this.EntityArchetypeIndices.GetRefUnchecked(Entity.Id);");
-        Lines.Add("        switch (Location.Archetype) {");
-        foreach(GameSystemArchetypeInfo Archetype in Registry.Archetypes){
-            Lines.Add($"            case Archetype.{Archetype.Name}: this.{Archetype.Name}.SetEntityEnabledUnchecked(Location.Index, Enabled); return true;");
-        }
-        Lines.Add("            default: return false;");
-        Lines.Add("        }");
-        Lines.Add("    }");
-        var WordCount=Registry.MaskWordCount;
-        Lines.Add("    private void GetEffectiveEnableState(in EntityLocation Location, out bool EntityIsEnabled, "+string.Join(", ",Enumerable.Range(0,WordCount).Select(static Word=>"out ulong "+ComponentMask.WordName(Word)))+") {");
-        Lines.Add("        switch (Location.Archetype) {");
-        foreach(GameSystemArchetypeInfo Archetype in Registry.Archetypes){
-            Lines.Add($"            case Archetype.{Archetype.Name}:");
-            Lines.Add($"                EntityIsEnabled = this.{Archetype.Name}.IsEntityEnabledUnchecked(Location.Index);");
-            for(var Word=0;Word<WordCount;Word++){
-                var Name=ComponentMask.WordName(Word);
-                Lines.Add($"                {Name} = this.{Archetype.Name}.GetComponentEnabled{Name}Unchecked(Location.Index) | ~{ComponentMask.Literal(Archetype.Mask[Word])};");
-            }
-            Lines.Add("                return;");
-        }
-        Lines.Add("            default: throw new global::System.ArgumentOutOfRangeException(nameof(Location));");
-        Lines.Add("        }");
-        Lines.Add("    }");
+        Lines.Add("        _ => null,");
+        Lines.Add("    };");
         Lines.Add("    public bool SetComponentEnabled(Entity Entity, EcsComponentType Component, bool Enabled) {");
         Lines.Add("        if (!this.IsAlive(Entity)) return false;");
         Lines.Add("        ref var Location = ref this.EntityArchetypeIndices.GetRefUnchecked(Entity.Id);");
@@ -282,22 +266,18 @@ internal static class GameSystemWorldEmitter {
     }
 
     private static List<string>BuildDetach(GameSystemRegistry Registry){
-        List<string>Lines=["    private void Detach(Entity Entity) {","        ref var EntityArchetypeIndex = ref this.EntityArchetypeIndices.GetRefUnchecked(Entity.Id);","        int Index = EntityArchetypeIndex.Index;","        switch (EntityArchetypeIndex.Archetype) {"];
-
-        foreach(GameSystemArchetypeInfo Archetype in Registry.Archetypes){
-            Lines.Add($"            case Archetype.{Archetype.Name}: {{");
-            Lines.Add($"                if (this.{Archetype.Name}.RemoveAtSwapBack(Index, this.LatestChangeVersion, out Entity MovedEntity)) {{");
-            Lines.Add("                    this.EntityArchetypeIndices.GetRefUnchecked(MovedEntity.Id).Index = Index;");
-            Lines.Add("                }");
-            Lines.Add("                break;");
-            Lines.Add("            }");
-        }
-
-        // 墓石(既に破棄済み)は何もしない。Destroyが冪等であることの土台。
-        Lines.Add("            case Archetype.None: break;");
-        Lines.Add("            default: throw new global::System.ArgumentOutOfRangeException();");
-        Lines.Add("        }");
-        Lines.Add("    }");
+        List<string>Lines=[
+            "    private void Detach(Entity Entity) {",
+            "        ref var EntityArchetypeIndex = ref this.EntityArchetypeIndices.GetRefUnchecked(Entity.Id);",
+            "        int Index = EntityArchetypeIndex.Index;",
+            // 墓石(既に破棄済み)は何もしない。Destroyが冪等であることの土台。
+            "        if (EntityArchetypeIndex.Archetype == Archetype.None) return;",
+            "        if (this.StorageOf(EntityArchetypeIndex.Archetype) is not { } Storage) throw new global::System.ArgumentOutOfRangeException();",
+            "        if (Storage.RemoveAtSwapBack(Index, this.LatestChangeVersion, out Entity MovedEntity)) {",
+            "            this.EntityArchetypeIndices.GetRefUnchecked(MovedEntity.Id).Index = Index;",
+            "        }",
+            "    }",
+        ];
         return Lines;
     }
 
@@ -367,10 +347,10 @@ internal static class GameSystemWorldEmitter {
             $"            this.{Archetype.Name}.Overwrite(Location.Index, this.AdvanceChangeVersion(), {Parameters});",
             "            return;",
             "        }",
-            $"        this.GetEffectiveEnableState(in Location, out var EntityIsEnabled, {string.Join(", ",Enumerable.Range(0,Registry.MaskWordCount).Select(static Word=>"out var Enabled"+ComponentMask.WordName(Word)))});",
+            $"        this.StorageOf(Location.Archetype)!.GetEffectiveEnableStateUnchecked(Location.Index, out var EntityIsEnabled, {string.Join(", ",Enumerable.Range(0,Registry.MaskWordCount).Select(static Word=>"out var Enabled"+ComponentMask.WordName(Word)))});",
             $"        int DestinationIndex = this.{Archetype.Name}.Count;",
             $"        this.{Archetype.Name}.Add(Command.Entity, this.AdvanceChangeVersion(), {Parameters});",
-            $"        this.{Archetype.Name}.SetEnableStateUnchecked(DestinationIndex, EntityIsEnabled, {string.Join(", ",Enumerable.Range(0,Registry.MaskWordCount).Select(Word=>$"Enabled{ComponentMask.WordName(Word)} & {ComponentMask.Literal(Archetype.Mask[Word])}"))});",
+            $"        this.{Archetype.Name}.SetEnableStateUnchecked(DestinationIndex, EntityIsEnabled, {string.Join(", ",Enumerable.Range(0,Registry.MaskWordCount).Select(Word=>$"Enabled{ComponentMask.WordName(Word)}"))});",
             "        this.Detach(Command.Entity);",
             // タプルごと代入するとSceneSlotが消えてArchetype移動でScene所有権を失う。必ずフィールド単位で更新する。
             "        ref var Updated = ref this.EntityArchetypeIndices.GetRefUnchecked(Command.Entity.Id);",

@@ -16,7 +16,7 @@
       <_CgeNumericProfileFile>$(IntermediateOutputPath)NumericBuildProfile.g.cs</_CgeNumericProfileFile>
       <_CgeNumericProfileSource>namespace CSharpGameEngine.Numerics%3B internal static class NumericBuildProfile { internal const int TotalBits = $(CgeFixedBits)%3B internal const int FractionalBits = $(CgeFractionalBits)%3B }</_CgeNumericProfileSource>
     </PropertyGroup>
-    <WriteLinesToFile File="$(_CgeNumericProfileFile)" Lines="$(_CgeNumericProfileSource)" Overwrite="true" WriteOnlyWhenDifferent="true" Encoding="UTF-8" />
+    <WriteLinesToFile File="$(_CgeNumericProfileFile)" Lines="$(_CgeNumericProfileSource)" Overwrite="true" WriteOnlyWhenDifferent="true" />
     <ItemGroup>
       <Compile Include="$(_CgeNumericProfileFile)" />
       <FileWrites Include="$(_CgeNumericProfileFile)" />

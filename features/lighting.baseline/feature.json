@@ -1,0 +1,313 @@
+{
+  "feature": "lighting.baseline",
+  "purpose": "今の照明の動き、絵、GPU 時間、GPU メモリを記録し、後の変更で悪くなっていないかを同じ条件で比べられるようにする",
+  "outOfScope": [
+    "照明の不具合を直すこと。遠い点光源、瞬間移動の名残、骨つきの形の跳ね返りは、今の動きとして固定する",
+    "経路追跡などで作る、正しい答えの絵との比較",
+    "Web と Android、ソフト描画での記録",
+    "直接光、拡散、鏡面を別々に書き出すこと"
+  ],
+  "invariants": [
+    "計測を使わないゲームの絵と、画面の更新を待つ動きを変えない",
+    "計測を使っても、絵は 1 点も変わらない",
+    "別の方式や別の機材に切り替わった結果を、記録に入れない",
+    "検査のための処理を、場面専用として製品のコードに入れない"
+  ],
+  "oracle": [
+    "床の照度は 3 つの光で同じ 200 lx にする。点光源の光束は 200 × 4π × 距離の 2 乗。差が 1/512 以下なら同じ明るさとみなす",
+    "弱まり方の式は距離の 4 乗を使う。太陽の距離 1.496e11 m の 4 乗は float の上限 3.4e38 を超えるので、今は 0 になる",
+    "白い壁は灰色なので、赤みは赤い物からの跳ね返りだけになる。同じ大きさの普通の箱を 100% とする",
+    "赤い部屋と青い部屋から同じ場所へ飛ぶと、絵の違いは前の場所の名残だけになる。名残が無ければ 0%",
+    "プローブ式は点光源を集めない。点光源だけの部屋では、影の中が 0 になる",
+    "同じ場面を 2 回撮ると、入力が同じなので同じ絵になる",
+    "GPU メモリは、決まった分と、画素の数に比例する分の合計とみなし、2 つの大きさから解く",
+    "GPU は負荷が軽いと周波数を下げ、同じ仕事の時間が 3 割ほど変わる。速い側の時間が本来の仕事の量に近いので、速い 2 回を比べる"
+  ],
+  "needsAuthor": [],
+  "documents": [
+    "Document/照明/比べ方と段階/lv2.md"
+  ],
+  "sources": [
+    "src/Engine/Rendering",
+    "src/Windows/Graphics",
+    "src/Runtime/Lighting",
+    "src/Runtime/Windows",
+    "src/Contracts/ShaderArtifacts",
+    "assets/Shaders"
+  ],
+  "frozen": [
+    "tests/EngineProbe/LightingProbe.cs",
+    "tests/LightingProbe/Probe.cs",
+    "tests/LightingProbe/Scenes/Lvl_LightingProbe.json",
+    "tests/LightingProbe/Scenes/ProbeGameMode.json",
+    "tests/LightingProbe/Assets/Person.glb",
+    "features/lighting.baseline/room-point-low.png",
+    "features/lighting.baseline/room-point-high.png",
+    "features/lighting.baseline/room-point-epic.png",
+    "features/lighting.baseline/room-sun-low.png",
+    "features/lighting.baseline/room-sun-high.png",
+    "features/lighting.baseline/room-sun-epic.png"
+  ],
+  "checks": [
+    {
+      "id": "build-probe",
+      "stage": 1,
+      "purpose": "検査役のビルドが通る",
+      "run": [
+        "dotnet",
+        "build",
+        "tests/EngineProbe/EngineProbe.csproj",
+        "--nologo",
+        "-m:8"
+      ]
+    },
+    {
+      "id": "build-game",
+      "stage": 1,
+      "purpose": "検査に使うゲームのビルドが通る",
+      "run": [
+        "dotnet",
+        "build",
+        "tests/LightingProbe/LightingProbe.csproj",
+        "--nologo",
+        "-m:8"
+      ]
+    },
+    {
+      "id": "phenomena",
+      "stage": 3,
+      "purpose": "太陽の距離の点光源は消え、骨つきの形は画面の外から跳ね返らず、プローブ式は点光源を跳ね返さない（今の動き）",
+      "needs": [
+        "build-probe",
+        "build-game"
+      ],
+      "run": [
+        "dotnet",
+        "tests/EngineProbe/bin/Debug/net10.0/EngineProbe.dll",
+        "lighting.phenomena",
+        "{measure}"
+      ],
+      "timeoutSeconds": 300,
+      "expect": [
+        {
+          "measure": "nearPointLightPercent",
+          "op": "ge",
+          "value": 99.8
+        },
+        {
+          "measure": "nearPointLightPercent",
+          "op": "le",
+          "value": 100.2
+        },
+        {
+          "measure": "farPointLightPercent",
+          "value": 0
+        },
+        {
+          "measure": "boxRednessPercent",
+          "op": "ge",
+          "value": 15
+        },
+        {
+          "measure": "offScreenBoxRednessPercent",
+          "op": "ge",
+          "value": 15
+        },
+        {
+          "measure": "skinnedBouncePercentOfBox",
+          "op": "le",
+          "value": 35
+        },
+        {
+          "measure": "offScreenSkinnedBouncePercentOfBox",
+          "op": "le",
+          "value": 1
+        },
+        {
+          "measure": "cardShadeLuminance",
+          "op": "ge",
+          "value": 0.1
+        },
+        {
+          "measure": "probeShadeLuminance",
+          "op": "le",
+          "value": 0.001
+        }
+      ]
+    },
+    {
+      "id": "jump",
+      "stage": 3,
+      "purpose": "カメラを飛ばした 1 コマ目から、物と光の位置が合う。前の場所の名残は、8～20 コマで 1 % 以下になる（今の動き）",
+      "needs": [
+        "build-probe",
+        "build-game"
+      ],
+      "run": [
+        "dotnet",
+        "tests/EngineProbe/bin/Debug/net10.0/EngineProbe.dll",
+        "lighting.jump",
+        "{measure}"
+      ],
+      "timeoutSeconds": 300,
+      "expect": [
+        {
+          "measure": "framesAfterJump",
+          "op": "ge",
+          "value": 300
+        },
+        {
+          "measure": "firstFrameMismatchPercent",
+          "op": "le",
+          "value": 1
+        },
+        {
+          "measure": "secondFrameMismatchPercent",
+          "op": "le",
+          "value": 1
+        },
+        {
+          "measure": "leftoverPercentFrame2",
+          "op": "ge",
+          "value": 1.8
+        },
+        {
+          "measure": "leftoverPercentFrame2",
+          "op": "le",
+          "value": 3.5
+        },
+        {
+          "measure": "leftoverPercentFrame30",
+          "op": "le",
+          "value": 1
+        },
+        {
+          "measure": "leftoverPercentLast",
+          "op": "le",
+          "value": 1
+        },
+        {
+          "measure": "framesUntilOnePercent",
+          "op": "ge",
+          "value": 8
+        },
+        {
+          "measure": "framesUntilOnePercent",
+          "op": "le",
+          "value": 20
+        }
+      ]
+    },
+    {
+      "id": "pictures",
+      "stage": 3,
+      "purpose": "同じ場面を 2 回撮って同じ絵になり、残した基準の絵とも合う",
+      "needs": [
+        "build-probe",
+        "build-game"
+      ],
+      "run": [
+        "dotnet",
+        "tests/EngineProbe/bin/Debug/net10.0/EngineProbe.dll",
+        "lighting.pictures",
+        "{measure}"
+      ],
+      "timeoutSeconds": 300,
+      "expect": [
+        {
+          "measure": "pictures",
+          "value": 6
+        },
+        {
+          "measure": "repeatMaximumLevels",
+          "op": "le",
+          "value": 1
+        },
+        {
+          "measure": "repeatMeanPercent",
+          "op": "le",
+          "value": 0.05
+        },
+        {
+          "measure": "referenceMeanPercent",
+          "op": "le",
+          "value": 0.5
+        }
+      ]
+    },
+    {
+      "id": "cost-point",
+      "stage": 4,
+      "purpose": "点光源の部屋で、描画の段ごとの GPU 時間と、品質の段ごとの GPU メモリが出て、最大 4 回のうち速い 2 回の差が幅に入る。他の処理が GPU を使った回は数えない",
+      "needs": [
+        "build-probe",
+        "build-game"
+      ],
+      "run": [
+        "dotnet",
+        "tests/EngineProbe/bin/Debug/net10.0/EngineProbe.dll",
+        "lighting.cost-point",
+        "{measure}"
+      ],
+      "timeoutSeconds": 1200,
+      "expect": [
+        {
+          "measure": "configurations",
+          "value": 6
+        },
+        {
+          "measure": "missingPasses",
+          "value": 0
+        },
+        {
+          "measure": "repeatGpuPercent",
+          "op": "le",
+          "value": 10
+        },
+        {
+          "measure": "repeatMemoryPercent",
+          "op": "le",
+          "value": 2
+        }
+      ],
+      "startsFailing": true
+    },
+    {
+      "id": "cost-sun",
+      "stage": 4,
+      "purpose": "平行光の部屋で、同じことを確かめる",
+      "needs": [
+        "build-probe",
+        "build-game"
+      ],
+      "run": [
+        "dotnet",
+        "tests/EngineProbe/bin/Debug/net10.0/EngineProbe.dll",
+        "lighting.cost-sun",
+        "{measure}"
+      ],
+      "timeoutSeconds": 1200,
+      "expect": [
+        {
+          "measure": "configurations",
+          "value": 6
+        },
+        {
+          "measure": "missingPasses",
+          "value": 0
+        },
+        {
+          "measure": "repeatGpuPercent",
+          "op": "le",
+          "value": 10
+        },
+        {
+          "measure": "repeatMemoryPercent",
+          "op": "le",
+          "value": 2
+        }
+      ],
+      "startsFailing": true
+    }
+  ]
+}

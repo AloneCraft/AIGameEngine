@@ -1,0 +1,26 @@
+{
+  "mode": "existing",
+  "files": {
+    "features/scene.instances/feature.json": "923be3ec0a20677a790ed2cfd61f42fa3358c274ffd45e8c7bf18b7c5a1930b2",
+    "tests/生成器のテスト/SceneJsonComposerSpec.cs": "9e063809df922923eb4ef702feb6a2b51a2b072767178b18cb18207448abb06a"
+  },
+  "history": [
+    {
+      "utc": "2026-12-24T00:53:27Z",
+      "mode": "new",
+      "reason": "最初の固定",
+      "changedFiles": [
+        "features/scene.instances/feature.json",
+        "tests/生成器のテスト/SceneJsonComposerSpec.cs"
+      ]
+    },
+    {
+      "utc": "2026-12-24T01:02:32Z",
+      "mode": "existing",
+      "reason": "値を 1 つ変えたとき書かなかった値が残るかを調べる試験を足した。既存の検査は変えていない",
+      "changedFiles": [
+        "tests/生成器のテスト/SceneJsonComposerSpec.cs"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+<Project>
+  <!--
+    普通のビルドがコンパイラーへ渡す引数を、1 行に 1 つずつ書き出す。コンパイルはしない。
+    CustomAfterMicrosoftCommonTargets で渡すので、ゲームの .csproj も SDK も変えずに使える。
+  -->
+  <Target Name="AigeCaptureCompilation" DependsOnTargets="Compile">
+    <Error Condition="'@(CscCommandLineArgs)' == ''" Text="コンパイラーの引数を取り出せませんでした。" />
+    <WriteLinesToFile File="$(AigeCompilationFile)" Lines="@(CscCommandLineArgs)" Overwrite="true" Encoding="UTF-8" />
+  </Target>
+</Project>

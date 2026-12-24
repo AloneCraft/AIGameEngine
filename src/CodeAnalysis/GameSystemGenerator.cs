@@ -63,12 +63,22 @@ public sealed class GameSystemGenerator:IIncrementalGenerator {
         // ADR-0070：シーンは Scenes\**\*.json の AdditionalFiles (SceneFiles)。C# のシーンクラスはビルドしない (SCENE206)。
         // それらの診断は SceneJsonDslAnalyzer が担当する。ここでは出力するかどうかだけを判断する。
         // シンボルに依存しない SceneEmitModels だけを後段へ渡す (SceneModelBridge を参照)。
+        // 場面は、ほかの場面を部品として置ける。どれかの場面が変わったときだけ、一覧を作り直す。
+        var SceneTexts=Context.AdditionalTextsProvider
+                              .Combine(Context.AnalyzerConfigOptionsProvider)
+                              .Where(static Pair=>SceneJsonDslAnalyzer.IsSceneFile(Pair.Left.Path,Pair.Right.GlobalOptions))
+                              .Select(static(Pair,Ct)=>(Pair.Left.Path,Text:Pair.Left.GetText(Ct)))
+                              .Where(static Pair=>Pair.Text is not null)
+                              .Select(static(Pair,_)=>(Pair.Path,Text:Pair.Text!))
+                              .Collect();
+        var SceneLibrary=SceneTexts.Select(static(Texts,_)=>SceneJsonLibrary.Build(Texts.Select(static Pair=>new KeyValuePair<string,string>(Pair.Path,Pair.Text.ToString()))));
         var JsonSceneDeclarations=Context.AdditionalTextsProvider
                                          .Combine(Context.AnalyzerConfigOptionsProvider)
                                          .Where(static Pair=>SceneJsonDslAnalyzer.IsSceneFile(Pair.Left.Path,Pair.Right.GlobalOptions))
                                          .Select(static(Pair,_)=>Pair.Left)
                                          .Combine(Context.CompilationProvider)
-                                         .Select(static(Pair,Ct)=>SceneModelBridge.TryAnalyzeJson(Pair.Left,Pair.Right,Ct))
+                                         .Combine(SceneLibrary)
+                                         .Select(static(Data,Ct)=>SceneModelBridge.TryAnalyzeJson(Data.Left.Left,Data.Left.Right,Data.Right,Ct))
                                          .Where(static Result=>Result.HasValue)
                                          .Select(static(Result,_)=>Result!.Value);
         // ADR-0070：プロジェクト単位のシーン JSON Schema を定数として埋め込み、ビルドが
@@ -107,13 +117,6 @@ public sealed class GameSystemGenerator:IIncrementalGenerator {
                               .Where(static Path=>Path is not null)
                               .Select(static(Path,_)=>Path!)
                               .Collect();
-        var SceneTexts=Context.AdditionalTextsProvider
-                              .Combine(Context.AnalyzerConfigOptionsProvider)
-                              .Where(static Pair=>SceneJsonDslAnalyzer.IsSceneFile(Pair.Left.Path,Pair.Right.GlobalOptions))
-                              .Select(static(Pair,Ct)=>(Pair.Left.Path,Text:Pair.Left.GetText(Ct)))
-                              .Where(static Pair=>Pair.Text is not null)
-                              .Select(static(Pair,_)=>(Pair.Path,Text:Pair.Text!))
-                              .Collect();
         // ADR-0079：データアセット (*.cgeasset) もカタログのメンバーであり、その JSON 値はシーンコンポーネントと同様にコンパイルされる。
         var DataAssets=Context.AdditionalTextsProvider
                               .Combine(Context.AnalyzerConfigOptionsProvider)
@@ -135,8 +138,9 @@ public sealed class GameSystemGenerator:IIncrementalGenerator {
         Context.RegisterSourceOutput(AssetPaths.Combine(DataAssets).Combine(ImageMetadata).Combine(RuntimeGate),static(Spc,Data)=>{
             if(Data.Right.HasRuntimeMarker){ AssetCatalogEmitter.Emit(Spc,Data.Left.Left.Left,Data.Left.Left.Right,Data.Left.Right); }
         });
-        Context.RegisterSourceOutput(AssetPaths.Combine(SceneTexts).Combine(RuntimeGate),static(Spc,Data)=>{
-            if(Data.Right.HasRuntimeMarker){ AssetCatalogEmitter.ReportMissing(Spc,Data.Left.Left,Data.Left.Right); }
+        var CookedExtensions=Context.AnalyzerConfigOptionsProvider.Select(static(Options,_)=>AssetCatalogEmitter.CookedExtensionsOf(Options.GlobalOptions));
+        Context.RegisterSourceOutput(AssetPaths.Combine(SceneTexts).Combine(CookedExtensions).Combine(RuntimeGate),static(Spc,Data)=>{
+            if(Data.Right.HasRuntimeMarker){ AssetCatalogEmitter.ReportMissing(Spc,Data.Left.Left.Left,Data.Left.Left.Right,Data.Left.Right); }
         });
 
         // ADR-0077 ステージ 4：[InputActions] 構造体を入力マップとフレームごとの Read に変換する。

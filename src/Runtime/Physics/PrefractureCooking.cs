@@ -163,7 +163,7 @@ public static class PrefractureArtifact {
     /// <summary><see cref="Write"/> が書き込み、<see cref="TryRead(Stream,out PrefractureAsset?,out string)"/> が読むただ一つのバージョン。</summary>
     public const int Version=3;
     private const int MaximumStringBytes=4096;
-    private const int MaximumFragments=256;
+    internal const int MaximumFragments=1024;
     private const int MaximumVerticesPerFragment=65_536;
     private const int MaximumIndicesPerFragment=1_000_000;
 
@@ -897,7 +897,7 @@ public static class PrefractureCooker {
     /// クラスター内の破片とボンドだけを使って、破片数の平方根に最も近い整数個のクラスターに分割する。ただし破片が2つ以下なら1クラスターとし、個々の破片の段までまとまりを保つ。各レベルのクラスター番号は、
     /// 最小破片番号の順に正規化する。そのため、下位階層のクラスターは上位階層のクラスター内に入れ子になる。
     /// </summary>
-    private static int[][]BuildClusterLevels(int FragmentCount,IReadOnlyList<FractureBond>Bonds,int RequestedClusters,int LevelCount){
+    internal static int[][]BuildClusterLevels(int FragmentCount,IReadOnlyList<FractureBond>Bonds,int RequestedClusters,int LevelCount){
         var Levels=new int[LevelCount][];
         Levels[0]=BuildClusters([.. Enumerable.Range(0,FragmentCount)],Bonds,RequestedClusters);
         for(var Level=1;Level<LevelCount;Level++){

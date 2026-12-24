@@ -1,0 +1,6 @@
+//@blend Additive
+//@lighting Unlit
+//@twosided
+void MaterialSurface(MaterialInputs m,inout MaterialOutputs o){
+    o.Emissive=float3(0.2,0.6,1.0)*(1.0-abs(dot(m.Normal,m.View)));
+}

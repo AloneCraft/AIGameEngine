@@ -1,0 +1,531 @@
+{
+  "$schema": "../.cge/scene.schema.json",
+  "schemaVersion": 3,
+  "namespace": "MaterialProgramProbe.Scenes",
+  "className": "Lvl_MaterialProgramProbe",
+  "startupOrder": 1,
+  "root": {
+    "id": "5c1d0a7e-6f0e-4a0b-8d0a-000000000014",
+    "name": "Level",
+    "components": [
+      {
+        "type": "CSharpGameEngine.Runtime.Lighting.SkyAtmosphere",
+        "members": {}
+      },
+      {
+        "type": "CSharpGameEngine.Runtime.Lighting.SkyLight",
+        "members": {
+          "Intensity": 1
+        }
+      }
+    ],
+    "children": [
+      {
+        "id": "5c1d0a7e-6f0e-4a0b-8d0a-000000000001",
+        "name": "Floor",
+        "components": [
+          {
+            "type": "CSharpGameEngine.Entities.Transform",
+            "members": {
+              "Position": {
+                "R": 0,
+                "U": -0.5,
+                "F": 0
+              },
+              "Scale": {
+                "R": 60,
+                "U": 1,
+                "F": 60
+              }
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Windows.PrimitiveMesh",
+            "members": {
+              "Type": "Box"
+            }
+          }
+        ],
+        "children": []
+      },
+      {
+        "id": "5c1d0a7e-6f0e-4a0b-8d0a-000000000002",
+        "name": "Sun",
+        "components": [
+          {
+            "type": "CSharpGameEngine.Entities.Transform",
+            "members": {
+              "Position": {
+                "R": 0,
+                "U": 0,
+                "F": 0
+              },
+              "Scale": {
+                "R": 1,
+                "U": 1,
+                "F": 1
+              },
+              "Rotation": {
+                "EulerRuf": {
+                  "R": 0.13,
+                  "U": 0.12,
+                  "F": 0
+                }
+              }
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Lighting.DirectionalLight",
+            "members": {
+              "Color": {
+                "R": 1,
+                "G": 1,
+                "B": 1
+              },
+              "Illuminance": {
+                "Lux": 6
+              }
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Lighting.LightShadow",
+            "members": {
+              "Priority": 100,
+              "Bias": {
+                "Meters": 0.005
+              }
+            }
+          }
+        ],
+        "children": []
+      },
+      {
+        "id": "5c1d0a7e-6f0e-4a0b-8d0a-000000000003",
+        "name": "Camera",
+        "components": [
+          {
+            "type": "CSharpGameEngine.Entities.Transform",
+            "members": {
+              "Position": {
+                "R": 0,
+                "U": 5,
+                "F": -11
+              },
+              "Scale": {
+                "R": 1,
+                "U": 1,
+                "F": 1
+              },
+              "Rotation": {
+                "EulerRuf": {
+                  "R": 0.05,
+                  "U": 0,
+                  "F": 0
+                }
+              }
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Windows.Camera",
+            "members": {
+              "Active": true,
+              "FarZ": 20000
+            }
+          }
+        ],
+        "children": []
+      },
+      {
+        "id": "5c1d0a7e-6f0e-4a0b-8d0a-000000000004",
+        "name": "Opaque",
+        "components": [
+          {
+            "type": "CSharpGameEngine.Entities.Transform",
+            "members": {
+              "Position": {
+                "R": -6,
+                "U": 1,
+                "F": 0
+              },
+              "Scale": {
+                "R": 1.6,
+                "U": 1.6,
+                "F": 1.6
+              }
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Windows.PrimitiveMesh",
+            "members": {
+              "Type": "Sphere"
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Windows.SurfaceMaterial",
+            "members": {
+              "ColorR": 0.7,
+              "ColorG": 0.25,
+              "ColorB": 0.1,
+              "Roughness": 0.4,
+              "Metallic": 0.0,
+              "Program": "Assets/Opaque.cgesurface",
+              "ProgramValues": "Color=0.7,0.25,0.1"
+            }
+          },
+          {
+            "type": "MaterialProgramProbe.Compared",
+            "members": {}
+          }
+        ],
+        "children": []
+      },
+      {
+        "id": "5c1d0a7e-6f0e-4a0b-8d0a-000000000005",
+        "name": "Metal",
+        "components": [
+          {
+            "type": "CSharpGameEngine.Entities.Transform",
+            "members": {
+              "Position": {
+                "R": -3.5,
+                "U": 1,
+                "F": 0
+              },
+              "Scale": {
+                "R": 1.6,
+                "U": 1.6,
+                "F": 1.6
+              }
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Windows.PrimitiveMesh",
+            "members": {
+              "Type": "Sphere"
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Windows.SurfaceMaterial",
+            "members": {
+              "ColorR": 0.7,
+              "ColorG": 0.25,
+              "ColorB": 0.1,
+              "Roughness": 0.4,
+              "Metallic": 1.0,
+              "Program": "Assets/Opaque.cgesurface",
+              "ProgramValues": "Color=0.7,0.25,0.1;Metal=1"
+            }
+          },
+          {
+            "type": "MaterialProgramProbe.Compared",
+            "members": {}
+          }
+        ],
+        "children": []
+      },
+      {
+        "id": "5c1d0a7e-6f0e-4a0b-8d0a-000000000006",
+        "name": "Glass",
+        "components": [
+          {
+            "type": "CSharpGameEngine.Entities.Transform",
+            "members": {
+              "Position": {
+                "R": -1,
+                "U": 1,
+                "F": 0
+              },
+              "Scale": {
+                "R": 1.6,
+                "U": 1.6,
+                "F": 1.6
+              }
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Windows.PrimitiveMesh",
+            "members": {
+              "Type": "Box"
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Windows.SurfaceMaterial",
+            "members": {
+              "ColorR": 0.7,
+              "ColorG": 0.25,
+              "ColorB": 0.1,
+              "Roughness": 0.4,
+              "Metallic": 0.0,
+              "Blend": "Translucent",
+              "Opacity": 0.5,
+              "Program": "Assets/Glass.cgesurface"
+            }
+          },
+          {
+            "type": "MaterialProgramProbe.Compared",
+            "members": {}
+          }
+        ],
+        "children": []
+      },
+      {
+        "id": "5c1d0a7e-6f0e-4a0b-8d0a-000000000007",
+        "name": "Decal",
+        "components": [
+          {
+            "type": "CSharpGameEngine.Entities.Transform",
+            "members": {
+              "Position": {
+                "R": 1.8,
+                "U": 0,
+                "F": 0
+              },
+              "Scale": {
+                "R": 2,
+                "U": 2,
+                "F": 2
+              }
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Windows.PrimitiveMesh",
+            "members": {
+              "Type": "Box"
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Windows.SurfaceMaterial",
+            "members": {
+              "ColorR": 0.7,
+              "ColorG": 0.25,
+              "ColorB": 0.1,
+              "Roughness": 0.4,
+              "Metallic": 0.0,
+              "Blend": "Decal",
+              "Opacity": 0.8,
+              "Program": "Assets/Decal.cgesurface"
+            }
+          },
+          {
+            "type": "MaterialProgramProbe.Compared",
+            "members": {}
+          }
+        ],
+        "children": []
+      },
+      {
+        "id": "5c1d0a7e-6f0e-4a0b-8d0a-000000000008",
+        "name": "Light",
+        "components": [
+          {
+            "type": "CSharpGameEngine.Entities.Transform",
+            "members": {
+              "Position": {
+                "R": 4.5,
+                "U": 1,
+                "F": 0
+              },
+              "Scale": {
+                "R": 1.6,
+                "U": 1.6,
+                "F": 1.6
+              }
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Windows.PrimitiveMesh",
+            "members": {
+              "Type": "Box"
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Windows.SurfaceMaterial",
+            "members": {
+              "ColorR": 0,
+              "ColorG": 0,
+              "ColorB": 0,
+              "EmissiveR": 2,
+              "EmissiveG": 1,
+              "EmissiveB": 0.2,
+              "Program": "Assets/Glow.cgesurface"
+            }
+          },
+          {
+            "type": "MaterialProgramProbe.Compared",
+            "members": {}
+          }
+        ],
+        "children": []
+      },
+      {
+        "id": "5c1d0a7e-6f0e-4a0b-8d0a-000000000009",
+        "name": "Holes",
+        "components": [
+          {
+            "type": "CSharpGameEngine.Entities.Transform",
+            "members": {
+              "Position": {
+                "R": -5,
+                "U": 1.2,
+                "F": 5
+              },
+              "Scale": {
+                "R": 2,
+                "U": 2,
+                "F": 2
+              }
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Windows.PrimitiveMesh",
+            "members": {
+              "Type": "Box"
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Windows.SurfaceMaterial",
+            "members": {
+              "TwoSided": true,
+              "Program": "Assets/Holes.cgesurface"
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Windows.MeshVisibility",
+            "members": {}
+          },
+          {
+            "type": "MaterialProgramProbe.OnlyWithPrograms",
+            "members": {}
+          }
+        ],
+        "children": []
+      },
+      {
+        "id": "5c1d0a7e-6f0e-4a0b-8d0a-000000000010",
+        "name": "Wave",
+        "components": [
+          {
+            "type": "CSharpGameEngine.Entities.Transform",
+            "members": {
+              "Position": {
+                "R": -1.5,
+                "U": 1.2,
+                "F": 5
+              },
+              "Scale": {
+                "R": 2,
+                "U": 2,
+                "F": 2
+              }
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Windows.PrimitiveMesh",
+            "members": {
+              "Type": "Sphere"
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Windows.SurfaceMaterial",
+            "members": {
+              "Program": "Assets/Wave.cgesurface"
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Windows.MeshVisibility",
+            "members": {}
+          },
+          {
+            "type": "MaterialProgramProbe.OnlyWithPrograms",
+            "members": {}
+          }
+        ],
+        "children": []
+      },
+      {
+        "id": "5c1d0a7e-6f0e-4a0b-8d0a-000000000011",
+        "name": "Add",
+        "components": [
+          {
+            "type": "CSharpGameEngine.Entities.Transform",
+            "members": {
+              "Position": {
+                "R": 2,
+                "U": 1.2,
+                "F": 5
+              },
+              "Scale": {
+                "R": 2,
+                "U": 2,
+                "F": 2
+              }
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Windows.PrimitiveMesh",
+            "members": {
+              "Type": "Box"
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Windows.SurfaceMaterial",
+            "members": {
+              "Program": "Assets/Add.cgesurface"
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Windows.MeshVisibility",
+            "members": {}
+          },
+          {
+            "type": "MaterialProgramProbe.OnlyWithPrograms",
+            "members": {}
+          }
+        ],
+        "children": []
+      },
+      {
+        "id": "5c1d0a7e-6f0e-4a0b-8d0a-000000000012",
+        "name": "Lens",
+        "components": [
+          {
+            "type": "CSharpGameEngine.Entities.Transform",
+            "members": {
+              "Position": {
+                "R": 5.5,
+                "U": 1.2,
+                "F": 5
+              },
+              "Scale": {
+                "R": 2,
+                "U": 2,
+                "F": 2
+              }
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Windows.PrimitiveMesh",
+            "members": {
+              "Type": "Sphere"
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Windows.SurfaceMaterial",
+            "members": {
+              "Program": "Assets/Lens.cgesurface"
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Windows.MeshVisibility",
+            "members": {}
+          },
+          {
+            "type": "MaterialProgramProbe.OnlyWithPrograms",
+            "members": {}
+          }
+        ],
+        "children": []
+      }
+    ]
+  }
+}

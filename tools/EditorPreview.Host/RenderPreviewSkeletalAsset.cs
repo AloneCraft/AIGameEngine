@@ -57,8 +57,7 @@ internal sealed class RenderPreviewSkeletalAsset {
         var MaterialOffset=Materials.Count;
         Meshes.AddRange(this.Meshes);
         Materials.AddRange(this.Materials);
-        var Placements=this.Placements.Select(Value=>new StageModelAssets.Placement(
-            Value.MeshIndex-this.MeshOffset+MeshOffset,Value.MaterialIndex-this.MaterialOffset+MaterialOffset,Value.LocalTransform)).ToArray();
+        var Placements=this.Placements.Select(Value=>Value with { MeshIndex=Value.MeshIndex-this.MeshOffset+MeshOffset,MaterialIndex=Value.MaterialIndex-this.MaterialOffset+MaterialOffset }).ToArray();
         var Skinned=this.SkinnedMeshIndices.Select(Index=>Index-this.MeshOffset+MeshOffset).ToArray();
         var Attached=new RenderPreviewSkeletalAsset(this.Skeleton,this.Clips,Skinned,Placements,this.Summary){
             Meshes=this.Meshes,Materials=this.Materials,MeshPath=this.MeshPath,AnimationPath=this.AnimationPath,

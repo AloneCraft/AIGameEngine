@@ -209,6 +209,7 @@ void Advance(uint index)
             float around = Unit(state) * 6.2831853;
             float out_ = sqrt(Unit(state)) * OriginAndSpread.w;
             direction = normalize(UpAndSpeed.xyz + (RightAndShape.xyz * cos(around) + ForwardAndSpeedJitter.xyz * sin(around)) * out_);
+            direction = Shift.w > 0.0 ? normalize(lerp(direction, OnSphere(state), Shift.w) + float3(0.0, 1e-5, 0.0)) : direction;
             // 1 フレームにたくさん出るとき、出た時刻をずらして、かたまりに見えないようにする。
             gone = Unit(state) * Clock.x;
         }

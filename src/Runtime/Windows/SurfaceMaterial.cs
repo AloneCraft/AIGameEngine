@@ -6,6 +6,7 @@ using CSharpGameEngine.Graphics.D3D12;
 #endif
 using CSharpGameEngine.Rendering;
 using CSharpGameEngine.Rendering.Pipeline;
+using CSharpGameEngine.ShaderArtifacts;
 namespace CSharpGameEngine.Runtime.Windows;
 /// <summary>表面を、奥の絵とどう重ねるか。</summary>
 public enum SurfaceBlend {
@@ -82,6 +83,15 @@ public struct SurfaceMaterial() {
     public float LayerB=0.95f;
     public float LayerRoughness=0.8f;
     public float LayerMetallic=0f;
+    /// <summary>
+    /// 表面を求める計算の素材（<c>名前.cgesurface</c>）。あれば、上の値のうち <see cref="TwoSided"/> と <see cref="MaskThreshold"/> のほかは使わず、
+    /// 重ね方も計算のファイルで決まる。
+    /// </summary>
+    public string?Program="";
+    /// <summary>
+    /// 計算へ渡す値。<c>名前=1,0.5,0;絵の名前=Assets/絵.png</c> のように <c>;</c> で区切る。書かない値は、計算のファイルの既定値になる。
+    /// </summary>
+    public string?ProgramValues="";
 }
 public struct SurfaceMaterialRuntime:IRuntimeComponent<SurfaceMaterial> {
     internal bool Applied;
@@ -96,6 +106,19 @@ public sealed class SurfaceTextures {
     /// <summary>画像を読めなかった理由。1 つのパスにつき一度だけ記録する。</summary>
     public IReadOnlyList<string>Diagnostics=>this.DiagnosticList;
     private const string CapturePrefix="capture:";
+    private readonly Dictionary<string,SurfaceMaterial?>Surfaces=new(StringComparer.Ordinal);
+    /// <summary>材質の素材（<see cref="MeshMaterials"/>）。同じパスは 1 度だけ読む。</summary>
+    internal SurfaceMaterial?Surface(string Path){
+        if(this.Surfaces.TryGetValue(Path,out var Known)){ return Known; }
+        SurfaceMaterial?Read=null;
+        try {
+            if(ScreenUi.ReadBesideTheGame(Path) is{ }Bytes){ Read=MeshMaterials.Read(Bytes); } else { this.DiagnosticList.Add($"The material '{Path}' was not found."); }
+        } catch(Exception Error) when(Error is System.Text.Json.JsonException or IOException or UnauthorizedAccessException){
+            this.DiagnosticList.Add($"The material '{Path}' could not be read: {Error.Message}");
+        }
+        this.Surfaces.Add(Path,Read);
+        return Read;
+    }
     private readonly Dictionary<string,RenderTextureResource>Captures=new(StringComparer.Ordinal);
     /// <summary>描画先の画像を作るか作り直すたびに増える。材質が、名前から画像を引き直す合図になる。</summary>
     internal int CaptureVersion { get;private set; }
@@ -107,7 +130,76 @@ public sealed class SurfaceTextures {
         this.CaptureVersion++;
         return Created;
     }
-    internal static bool UsesCapture(in SurfaceMaterial Value)=>IsCapture(Value.ColorMap)||IsCapture(Value.EmissiveMap);
+    internal static bool UsesCapture(in SurfaceMaterial Value)=>IsCapture(Value.ColorMap)||IsCapture(Value.EmissiveMap)
+        ||Value.ProgramValues is{ }Values&&Values.Contains("="+CapturePrefix,StringComparison.Ordinal);
+    private readonly Dictionary<string,StageMaterialProgram?>Programs=new(StringComparer.Ordinal);
+    /// <summary>翻訳を終えた計算。同じパスは 1 度だけ読む。</summary>
+    private StageMaterialProgram?LoadProgram(string Path){
+        if(this.Programs.TryGetValue(Path,out var Known)){ return Known; }
+        StageMaterialProgram?Read=null;
+        try {
+            if(ScreenUi.ReadBesideTheGame(Path) is{ }Text&&ScreenUi.ReadBesideTheGame(Path+MaterialProgramDocument.ArtifactSuffix) is{ }Bytes){
+                using var Stream=new MemoryStream(Bytes);
+                if(ShaderArtifactSerializer.TryRead(Stream,ShaderArtifactTargetKind.MaterialProgram,ShaderArtifactAbi.GetHash(ShaderArtifactTargetKind.MaterialProgram),out var Artifact,out var Error)&&Artifact is not null){
+                    Read=new(MaterialProgramDocument.Parse(System.Text.Encoding.UTF8.GetString(Text)),Artifact);
+                } else {
+                    this.DiagnosticList.Add($"The material program '{Path}' could not be read: {Error}");
+                }
+            } else {
+                this.DiagnosticList.Add($"The material program '{Path}' or its compiled file was not found.");
+            }
+        } catch(Exception Error) when(Error is InvalidDataException or IOException or UnauthorizedAccessException){
+            this.DiagnosticList.Add($"The material program '{Path}' could not be read: {Error.Message}");
+        }
+        this.Programs.Add(Path,Read);
+        return Read;
+    }
+    private StageMaterialProgramInputs?ProgramInputs(in SurfaceMaterial Value){
+        if(string.IsNullOrEmpty(Value.Program)||this.LoadProgram(Value.Program) is not{ }Program){ return null; }
+        var Document=Program.Document;
+        var Values=new Vector4[Document.Values.Count];
+        for(var Index=0;Index<Values.Length;Index++){ Values[Index]=ToRow(Document.Values[Index].Default); }
+        var Textures=new RenderTextureResource?[Document.Textures.Count];
+        var Replaced=new bool[Textures.Length];
+        foreach(var Part in (Value.ProgramValues??string.Empty).AsSpan().Split(';')){
+            var Entry=Value.ProgramValues.AsSpan()[Part];
+            var Split=Entry.IndexOf('=');
+            if(Split<0){ continue; }
+            var Name=Entry[..Split].Trim();
+            var Text=Entry[(Split+1)..].Trim();
+            for(var Index=0;Index<Values.Length;Index++){
+                if(!Name.SequenceEqual(Document.Values[Index].Name)){ continue; }
+                try {
+                    Values[Index]=ToRow(MaterialProgramDocument.ReadNumbers(Text.ToString()));
+                } catch(InvalidDataException Error){
+                    var Message=$"The value '{Name}' of the material program '{Value.Program}' is not usable: {Error.Message}";
+                    if(!this.DiagnosticList.Contains(Message)){ this.DiagnosticList.Add(Message); }
+                }
+            }
+            for(var Index=0;Index<Textures.Length;Index++){
+                if(!Name.SequenceEqual(Document.Textures[Index].Name)){ continue; }
+                Textures[Index]=this.Load(Text.ToString());
+                Replaced[Index]=true;
+            }
+        }
+        for(var Index=0;Index<Textures.Length;Index++){
+            if(!Replaced[Index]){ Textures[Index]=this.Load(Document.Textures[Index].Path); }
+        }
+        return new(Program,Values,Textures);
+    }
+    /// <summary>成分が 1 つだけの値は、4 つの成分すべてに入れる。足りない成分は 0。</summary>
+    private static Vector4 ToRow(float[]Numbers)=>Numbers.Length switch{
+        1=>new(Numbers[0]),
+        2=>new(Numbers[0],Numbers[1],0f,0f),
+        3=>new(Numbers[0],Numbers[1],Numbers[2],0f),
+        _=>new(Numbers[0],Numbers[1],Numbers[2],Numbers[3]),
+    };
+    private static StageSurfaceBlend BlendOf(MaterialProgramBlend Blend)=>Blend switch{
+        MaterialProgramBlend.Opaque=>StageSurfaceBlend.Opaque,
+        MaterialProgramBlend.Masked=>StageSurfaceBlend.Masked,
+        MaterialProgramBlend.Decal=>StageSurfaceBlend.Decal,
+        _=>StageSurfaceBlend.Translucent,
+    };
     private static bool IsCapture(string?Path)=>Path is not null&&Path.StartsWith(CapturePrefix,StringComparison.Ordinal);
     internal RenderTextureResource?Load(string?Path){
         if(string.IsNullOrEmpty(Path)){ return null; }
@@ -126,7 +218,15 @@ public sealed class SurfaceTextures {
         this.Loaded.Add(Path,Texture);
         return Texture;
     }
-    internal StageMaterialCreateInfo ToStage(in SurfaceMaterial Value)=>new(){
+    internal StageMaterialCreateInfo ToStage(in SurfaceMaterial Value){
+        if(this.ProgramInputs(in Value) is not{ }Inputs){ return this.ToPlainStage(in Value); }
+        var Document=Inputs.Program.Document;
+        return new(){
+            BaseColorFactor=new Vector4(0.5f,0.5f,0.5f,1f),RoughnessFactor=0.6f,MetallicFactor=0f,
+            Surface=new StageSurface { Blend=BlendOf(Document.Blend),TwoSided=Value.TwoSided||Document.TwoSided,MaskThreshold=Ratio(Value.MaskThreshold,0.5f),Program=Inputs },
+        };
+    }
+    private StageMaterialCreateInfo ToPlainStage(in SurfaceMaterial Value)=>new(){
         BaseColorFactor=new Vector4(Ratio(Value.ColorR,0.6f),Ratio(Value.ColorG,0.6f),Ratio(Value.ColorB,0.6f),1f),
         RoughnessFactor=Ratio(Value.Roughness,0.6f),
         MetallicFactor=Ratio(Value.Metallic,0f),

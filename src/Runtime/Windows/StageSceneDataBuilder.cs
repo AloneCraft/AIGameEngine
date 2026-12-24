@@ -160,7 +160,7 @@ internal sealed class StageSceneDataBuilder {
             if(Placements.Length==0){
                 throw new InvalidOperationException($"StaticMesh '{FullPath}' に描画可能なノードがありません。");
             }
-            return new AssetTemplate([.. Placements.Select(Item=>new AssetObject(Item.MeshIndex,Item.MaterialIndex,Item.LocalTransform))]);
+            return new AssetTemplate([.. Placements.Select(Item=>new AssetObject(Item.MeshIndex,Item.MaterialIndex,Item.LocalTransform,Item.Node,Item.Slot))]);
         }
     }
 
@@ -192,11 +192,12 @@ internal sealed class StageSceneDataBuilder {
     internal static (AssetTemplate Template,int[]SkinnedMeshIndices)LoadSkeletalAsset(string AssetPath,List<StageMeshCreateInfo>Meshes,List<StageMaterialCreateInfo>Materials){
         var Imported=SkeletalAssetCache.Asset(AssetPath);
         var (Placements,Skinned)=StageModelAssets.AppendSkeletal(Imported,Meshes,Materials);
-        return (new AssetTemplate([.. Placements.Select(Item=>new AssetObject(Item.MeshIndex,Item.MaterialIndex,Item.LocalTransform))]),Skinned);
+        return (new AssetTemplate([.. Placements.Select(Item=>new AssetObject(Item.MeshIndex,Item.MaterialIndex,Item.LocalTransform,Item.Node,Item.Slot))]),Skinned);
     }
 
     internal sealed record AssetTemplate(AssetObject[]Objects);
     /// <summary>SkeletalMesh Entity がレンダラーで使う情報。元アセット、そのオブジェクト、スキニングするレンダラーメッシュ。</summary>
     internal sealed record SkeletalInstance(Entity Entity,string FullPath,AssetTemplate Template,int[]SkinnedMeshIndices);
-    internal readonly record struct AssetObject(int MeshIndex,int MaterialIndex,Matrix4x4 LocalTransform);
+    /// <summary>描く部分 1 つ。<c>Node</c> は元のノードの名前、<c>Slot</c> はモデルの中での材質の番号（モデルから作った部分だけが持つ）。</summary>
+    internal readonly record struct AssetObject(int MeshIndex,int MaterialIndex,Matrix4x4 LocalTransform,string?Node=null,int Slot=-1);
 }

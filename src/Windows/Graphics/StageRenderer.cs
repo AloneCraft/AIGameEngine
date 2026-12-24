@@ -325,7 +325,7 @@ public sealed unsafe partial class StageRenderer:IDisposable {
     private Vector3[]MaterialWorldGridAnchors=[];
 
     // オブジェクト単位（objectIndexでインデックス化）。ObjectCountはこれまで割り当てたスロット数。オブジェクトを削除するとそのスロットは
-    // 次のAddObjectで再利用する。ObjectCapacityは定数バッファに収容できる数（M0105）。
+    // 次のAddObjectで再利用する。ObjectCapacityは今の物体の表に収まる数で、足りなければ倍に広げる。
     private int ObjectCount;
     private int ObjectCapacity;
     private bool[]ObjectActive=[];
@@ -1024,9 +1024,10 @@ private void LoadShaderArtifact(string ShaderArtifactPath){
             RegisterSpace=1,
         };
 
+        // 画像と繰り返しの読み方は、頂点を動かす材質の計算も使う。
         D3D12_ROOT_PARAMETER TextureParam=new(){
             ParameterType=D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE,
-            ShaderVisibility=D3D12_SHADER_VISIBILITY_PIXEL,
+            ShaderVisibility=D3D12_SHADER_VISIBILITY_ALL,
         };
 
         // M0110：マテリアルテクスチャにはミップがある。異方性フィルタリング（Unrealの既定r.MaxAnisotropy 8）で斜めの面を鮮明に保つ。
@@ -1040,7 +1041,7 @@ private void LoadShaderArtifact(string ShaderArtifactPath){
             BorderColor=D3D12_STATIC_BORDER_COLOR_OPAQUE_WHITE,
             MaxLOD=float.MaxValue,
             ShaderRegister=0,
-            ShaderVisibility=D3D12_SHADER_VISIBILITY_PIXEL,
+            ShaderVisibility=D3D12_SHADER_VISIBILITY_ALL,
         };
 
         D3D12_STATIC_SAMPLER_DESC ShadowSampler=new(){
@@ -1139,7 +1140,10 @@ private void LoadShaderArtifact(string ShaderArtifactPath){
             RootParams[VirtualGeometryVerticesRootParameter+Index].Descriptor=new D3D12_ROOT_DESCRIPTOR { ShaderRegister=22+Index,RegisterSpace=0 };
         }
         // 特別な表面の表（t26）と、混ぜる描画が読む距離・色の写し（t27・t28）と書く色（u0）。
-        RootParams[SurfaceTableRootParameter]=PixelTable(26);
+        RootParams[SurfaceTableRootParameter]=ProgramTable(26);
+        // 材質の計算の値（t30）と、頂点の追加の値（t31）。
+        RootParams[ProgramRowsRootParameter]=ProgramTable(30);
+        RootParams[VertexExtrasRootParameter]=ProgramTable(31);
         RootParams[MotionTableRootParameter]=PixelTable(29);
         // 粒子と煙は、頂点シェーダーからも読む。
         RootParams[MotionTableRootParameter].ShaderVisibility=D3D12_SHADER_VISIBILITY_ALL;
@@ -1191,7 +1195,7 @@ private void LoadShaderArtifact(string ShaderArtifactPath){
         FrameParam.Descriptor=new D3D12_ROOT_DESCRIPTOR { ShaderRegister=0,RegisterSpace=0 };
         D3D12_ROOT_PARAMETER DrawParam=new(){ ParameterType=D3D12_ROOT_PARAMETER_TYPE_32BIT_CONSTANTS,ShaderVisibility=D3D12_SHADER_VISIBILITY_VERTEX };
         DrawParam.Constants=new D3D12_ROOT_CONSTANTS { ShaderRegister=1,RegisterSpace=0,Num32BitValues=DrawConstantCount };
-        D3D12_ROOT_PARAMETER InstanceTableParam=new(){ ParameterType=D3D12_ROOT_PARAMETER_TYPE_SRV,ShaderVisibility=D3D12_SHADER_VISIBILITY_VERTEX };
+        D3D12_ROOT_PARAMETER InstanceTableParam=new(){ ParameterType=D3D12_ROOT_PARAMETER_TYPE_SRV,ShaderVisibility=D3D12_SHADER_VISIBILITY_ALL };
         InstanceTableParam.Descriptor=new D3D12_ROOT_DESCRIPTOR { ShaderRegister=20,RegisterSpace=0 };
         D3D12_ROOT_PARAMETER*RootParams=stackalloc D3D12_ROOT_PARAMETER[(int)ShadowRootParameterCount];
         RootParams[0]=FrameParam;
@@ -1204,13 +1208,15 @@ private void LoadShaderArtifact(string ShaderArtifactPath){
         }
         // 抜いた表面の影が読む、材質の表・特別な表面の表・材質の画像。
         RootParams[ShadowMaterialTableRootParameter]=PixelTable(21);
-        RootParams[ShadowSurfaceTableRootParameter]=PixelTable(26);
+        RootParams[ShadowSurfaceTableRootParameter]=ProgramTable(26);
+        RootParams[ShadowProgramRowsRootParameter]=ProgramTable(30);
+        RootParams[ShadowVertexExtrasRootParameter]=ProgramTable(31);
         D3D12_DESCRIPTOR_RANGE TextureRange=new(){ RangeType=D3D12_DESCRIPTOR_RANGE_TYPE_SRV,NumDescriptors=uint.MaxValue,RegisterSpace=1 };
-        RootParams[ShadowTextureTableRootParameter]=new(){ ParameterType=D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE,ShaderVisibility=D3D12_SHADER_VISIBILITY_PIXEL };
+        RootParams[ShadowTextureTableRootParameter]=new(){ ParameterType=D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE,ShaderVisibility=D3D12_SHADER_VISIBILITY_ALL };
         RootParams[ShadowTextureTableRootParameter].DescriptorTable=new D3D12_ROOT_DESCRIPTOR_TABLE { NumDescriptorRanges=1,pDescriptorRanges=&TextureRange };
         D3D12_STATIC_SAMPLER_DESC MaskSampler=new(){
             Filter=D3D12_FILTER.D3D12_FILTER_MIN_MAG_MIP_LINEAR,AddressU=D3D12_TEXTURE_ADDRESS_MODE_WRAP,AddressV=D3D12_TEXTURE_ADDRESS_MODE_WRAP,AddressW=D3D12_TEXTURE_ADDRESS_MODE_WRAP,
-            MaxLOD=float.MaxValue,ShaderVisibility=D3D12_SHADER_VISIBILITY_PIXEL,
+            MaxLOD=float.MaxValue,ShaderVisibility=D3D12_SHADER_VISIBILITY_ALL,
         };
         D3D12_ROOT_SIGNATURE_DESC RootSignatureDesc=new(){ NumParameters=ShadowRootParameterCount,pParameters=RootParams,NumStaticSamplers=1,pStaticSamplers=&MaskSampler,Flags=D3D12_ROOT_SIGNATURE_FLAG_ALLOW_INPUT_ASSEMBLER_INPUT_LAYOUT };
         ID3DBlob*SignatureBlob=null;
@@ -1315,6 +1321,7 @@ private void LoadShaderArtifact(string ShaderArtifactPath){
         (this.MeshBoundsMinimums[Index],this.MeshBoundsMaximums[Index])=Bounds(Mesh.Positions);
         this.CreateVertexBuffer(Index,Mesh.Positions,Mesh.Normals,Mesh.Tangents,Mesh.Uvs);
         this.CreateIndexBuffer(Index,Mesh.Indices);
+        this.SetVertexExtras(Index,Mesh.Extras);
         this.SetVirtualGeometryMesh(Index,Mesh.VirtualGeometry);
         if(Mesh.Instancing is not null){
             this.AddInstancing(Index,Mesh);
@@ -1351,6 +1358,7 @@ private void LoadShaderArtifact(string ShaderArtifactPath){
         (this.MeshBoundsMinimums[MeshIndex],this.MeshBoundsMaximums[MeshIndex])=Bounds(Mesh.Positions);
         this.CreateVertexBuffer(MeshIndex,Mesh.Positions,Mesh.Normals,Mesh.Tangents,Mesh.Uvs);
         this.CreateIndexBuffer(MeshIndex,Mesh.Indices);
+        this.SetVertexExtras(MeshIndex,Mesh.Extras);
         this.Retire(OldVertices);
         this.Retire(OldIndices);
         var OldDynamic=this.DynamicMeshes!.Remove(MeshIndex);
@@ -1426,6 +1434,7 @@ private void LoadShaderArtifact(string ShaderArtifactPath){
             (this.MeshBoundsMinimums[I],this.MeshBoundsMaximums[I])=Bounds(Mesh.Positions);
             this.CreateVertexBuffer(I,Mesh.Positions,Mesh.Normals,Mesh.Tangents,Mesh.Uvs);
             this.CreateIndexBuffer(I,Mesh.Indices);
+            this.SetVertexExtras(I,Mesh.Extras);
             this.SetVirtualGeometryMesh(I,Mesh.VirtualGeometry);
             if(Mesh.Instancing is not null){
                 this.AddInstancing(I,Mesh);
@@ -1607,7 +1616,7 @@ private void LoadShaderArtifact(string ShaderArtifactPath){
     private ID3D12Resource*CreateTextureResource(IReadOnlyList<RenderTextureMipLevel>Levels,int LevelCount,bool RenderTarget=false){
         var Base=Levels[0];
         D3D12_RESOURCE_DESC TextureDesc=D3D12_RESOURCE_DESC.Tex2D(
-            MaterialTextureResourceFormat,(uint)Base.Width,(uint)Base.Height,mipLevels:(ushort)LevelCount);
+            Base.IsHalf?DXGI_FORMAT_R16G16B16A16_FLOAT:MaterialTextureResourceFormat,(uint)Base.Width,(uint)Base.Height,mipLevels:(ushort)LevelCount);
         if(RenderTarget){ TextureDesc.Flags|=D3D12_RESOURCE_FLAG_ALLOW_RENDER_TARGET; }
 
         D3D12_HEAP_PROPERTIES DefaultHeapProps=new(D3D12_HEAP_TYPE_DEFAULT);
@@ -1629,14 +1638,14 @@ private void LoadShaderArtifact(string ShaderArtifactPath){
             D3D12Diagnostics.EnsureSuccess(this.Device.Device->CreateCommittedResource(&UploadHeapProps,D3D12_HEAP_FLAG_NONE,&StagingDesc,D3D12_RESOURCE_STATE_GENERIC_READ,pOptimizedClearValue:null,__uuidof<ID3D12Resource>(),(void**)&Staging),
                 "ID3D12Device::CreateCommittedResource","creating a material texture upload staging buffer");
             // GetCopyableFootprintsのRowPitchは256バイト境界。デコード済み画像は隙間なく
-            // 配置される（stride = Width*4）。Width*4が256の倍数でなければ行ピッチは一致
+            // 配置される（stride = Width*1 画素のバイト数）。それが256の倍数でなければ行ピッチは一致
             // しないため、テクスチャの行ピッチを守るには一括CopyBlockではなく行ごとにコピーする。
             D3D12_RANGE NoRead=new();
             byte*Mapped;
             D3D12Diagnostics.EnsureSuccess(Staging->Map(0,&NoRead,(void**)&Mapped),"ID3D12Resource::Map","mapping a material texture upload staging buffer");
             for(var Level=0;Level<LevelCount;Level++){
                 var Source=Levels[Level];
-                var SrcRowPitch=(uint)Source.Width*4;
+                var SrcRowPitch=(uint)(Source.Width*Source.BytesPerPixel);
                 var DstRowPitch=Footprints[Level].Footprint.RowPitch;
                 var Destination=Mapped+Footprints[Level].Offset;
                 fixed(byte*PSrc=Source.Pixels){
@@ -1679,9 +1688,28 @@ private void LoadShaderArtifact(string ShaderArtifactPath){
         }
     }
 
+    /// <summary>物体をもう 1 つ置けるようにする。足りなければ倍に広げ、物体の表も作り直す。古い表は、それを読んだかもしれないフレームが済んでから放す。</summary>
+    private void EnsureObjectCapacity(int Count){
+        if(Count<=this.ObjectCapacity){ return; }
+        var Before=this.ObjectCapacity;
+        var Capacity=Math.Max(Count,Before*2);
+        Array.Resize(ref this.ObjectMeshIndices,Capacity);
+        Array.Resize(ref this.ObjectMaterialIndices,Capacity);
+        Array.Resize(ref this.ObjectTransforms,Capacity);
+        Array.Resize(ref this.ObjectSelectionWeights,Capacity);
+        Array.Resize(ref this.ObjectActive,Capacity);
+        Array.Resize(ref this.ObjectHiddenFromView,Capacity);
+        Array.Resize(ref this.ObjectNoShadow,Capacity);
+        Array.Resize(ref this.ObjectInScene,Capacity);
+        Array.Resize(ref this.ObjectEmissiveScales,Capacity);
+        Array.Fill(this.ObjectEmissiveScales,1f,Before,Capacity-Before);
+        this.ObjectCapacity=Capacity;
+        this.GrowInstanceTable();
+    }
+
     /// <summary>
     /// 作成後に描画オブジェクトを1つ追加する（M0105）。ゲーム実行中にEntityを生成する場合に使う。
-    /// 削除済みオブジェクトのスロットがあれば再利用する。オブジェクトインデックスを返し、<see cref="DynamicObjectHeadroom"/>を使い切った場合は-1。
+    /// 削除済みオブジェクトのスロットがあれば再利用する。オブジェクトの数に上限は無く、足りなければ物体の表を広げる。
     /// オブジェクトは原点から開始するため、他のオブジェクトと同様に毎フレーム変換を設定する。現在のフレームの定数だけを書き込むため、
     /// 処理中のフレームは既に渡された値で描画を続ける。
     /// </summary>
@@ -1695,10 +1723,9 @@ private void LoadShaderArtifact(string ShaderArtifactPath){
         if(this.FreeObjectSlots.Count>0){
             Index=this.FreeObjectSlots[^1];
             this.FreeObjectSlots.RemoveAt(this.FreeObjectSlots.Count-1);
-        } else if(this.ObjectCount<this.ObjectCapacity){
-            Index=this.ObjectCount++;
         } else {
-            return -1;
+            this.EnsureObjectCapacity(this.ObjectCount+1);
+            Index=this.ObjectCount++;
         }
         this.ObjectMeshIndices[Index]=MeshIndex;
         this.ObjectMaterialIndices[Index]=MaterialIndex;
@@ -3082,7 +3109,7 @@ private void LoadShaderArtifact(string ShaderArtifactPath){
             if(!this.ObjectActive[I]||this.ObjectNoShadow[I]||this.BlendsWithScene(I)||this.SkipsNormalDraw(I,VariantAvailable)){ continue; }
             this.UseShadowPipelineFor(I);
             var MeshIndex= this.ObjectMeshIndices[I];
-            this.SetDrawConstants(I);
+            this.SetDrawConstants(I,this.BindVertexExtras(I,ShadowVertexExtrasRootParameter));
             fixed(D3D12_VERTEX_BUFFER_VIEW*PVertexBufferView=&this.VertexBufferViews[MeshIndex])
             fixed(D3D12_INDEX_BUFFER_VIEW*PIndexBufferView=&this.IndexBufferViews[MeshIndex]){
                 this.CommandList->IASetVertexBuffers(0,1,PVertexBufferView);
@@ -3478,7 +3505,10 @@ private void LoadShaderArtifact(string ShaderArtifactPath){
 
         // 画素を渡すときは窓の画像に描いていない。表示の手続きは GPU を待たせるので、省く。
         if(this.FrameReader is null){
-            D3D12Diagnostics.EnsureSuccess(this.SwapChain->Present(1,0),"IDXGISwapChain3::Present","presenting the frame");
+            // 段ごとの時間を測る間は、画面の更新を待たない。待つと GPU のクロックが下がり、時間が延びる。
+            var Interval=1u;
+            if(this.PassTimings is not null){ Interval=0; }
+            D3D12Diagnostics.EnsureSuccess(this.SwapChain->Present(Interval,0),"IDXGISwapChain3::Present","presenting the frame");
         }
 
         var SubmittedSlot=this.FrameIndex;

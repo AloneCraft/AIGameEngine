@@ -29,7 +29,7 @@ internal sealed class RenderPreviewStaticAsset {
         var MeshOffset=Meshes.Count;
         var MaterialOffset=Materials.Count;
         Meshes.AddRange(this.Meshes);Materials.AddRange(this.Materials);
-        var Placements=this.Placements.Select(Value=>new StageModelAssets.Placement(Value.MeshIndex-this.MeshOffset+MeshOffset,Value.MaterialIndex-this.MaterialOffset+MaterialOffset,Value.LocalTransform)).ToArray();
+        var Placements=this.Placements.Select(Value=>Value with { MeshIndex=Value.MeshIndex-this.MeshOffset+MeshOffset,MaterialIndex=Value.MaterialIndex-this.MaterialOffset+MaterialOffset }).ToArray();
         return new RenderPreviewStaticAsset(this.PathValue,this.Meshes,this.Materials,Placements,MeshOffset,MaterialOffset,this.Bounds);
     }
 }

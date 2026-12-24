@@ -16,6 +16,9 @@ public struct ParticleEmitter() {
     public PrimitiveType Shape=PrimitiveType.Sphere;
     /// <summary>1 秒に出す数。</summary>
     public LogicalScalar Rate=LogicalScalar.FromInt64(20);
+    /// <summary>値が増えるたびに、<see cref="BurstCount"/> 個をまとめて出す（1 回に <see cref="MaxAlive"/> 個まで）。</summary>
+    public int Bursts=0;
+    public int BurstCount=0;
     /// <summary>粒子の寿命（秒）。</summary>
     public LogicalScalar Lifetime=LogicalScalar.One;
     /// <summary>出る速さ（m/s）。</summary>
@@ -23,18 +26,19 @@ public struct ParticleEmitter() {
     /// <summary>速さのばらつき（割合）。</summary>
     public LogicalScalar SpeedJitter=LogicalScalar.Zero;
     /// <summary>横への広がり。0 ならまっすぐ、1 なら 45 度の円すい。</summary>
-    public LogicalScalar Spread=LogicalScalar.FromSingle(0.3f);
+    public LogicalScalar Spread=LogicalScalar.ParseInvariant("0.3");
     /// <summary>出る場所の広さ（この Entity から見た、箱の半分の大きさ、m）。</summary>
     public Logical.Vector3 Area=default;
     /// <summary>下へ引く加速度（m/s²）。負なら浮き上がる。</summary>
     public LogicalScalar Gravity=LogicalScalar.Zero;
-    public LogicalScalar StartScale=LogicalScalar.FromSingle(0.1f);
+    public LogicalScalar StartScale=LogicalScalar.ParseInvariant("0.1");
     public LogicalScalar EndScale=LogicalScalar.Zero;
     public uint Seed=1u;
 }
 /// <summary>次の粒子までの端数と、乱数の続き。</summary>
 public struct ParticleEmitterRuntime:IRuntimeComponent<ParticleEmitter> {
     public bool Started;
+    public int Bursts;
     public LogicalScalar Owed;
     public ParticleRandom Random;
 }
@@ -47,14 +51,20 @@ internal struct ParticleEmitterEmit:ISystem {
     public void Update(Entity Entity,ref Transform Transform,ref ParticleEmitter Emitter,ref ParticleEmitterRuntime Runtime,ref State State){
         if(!Runtime.Started){
             Runtime.Started=true;
+            Runtime.Bursts=Emitter.Bursts;
             Runtime.Random=new ParticleRandom(Emitter.Seed);
         }
         var Duration=ParticleSimulation.Duration(Emitter.Lifetime);
-        if(!Emitter.Emitting||Emitter.Rate<=LogicalScalar.Zero||Duration<=LogicalScalar.Zero){ return; }
-        var Limit=LogicalScalar.FromInt64(ParticleEmitter.MaxAlive)/Duration;
-        var Rate=Emitter.Rate;
-        if(Rate>Limit){ Rate=Limit; }
-        Runtime.Owed+=Rate*ParticleSimulation.TickStep(State.FixedTickRate);
+        var Burst=Math.Clamp((long)Math.Max(Emitter.Bursts-Runtime.Bursts,0)*Math.Max(Emitter.BurstCount,0),0,ParticleEmitter.MaxAlive);
+        Runtime.Bursts=Emitter.Bursts;
+        if(Duration<=LogicalScalar.Zero){ return; }
+        if(Emitter.Emitting&&Emitter.Rate>LogicalScalar.Zero){
+            var Limit=LogicalScalar.FromInt64(ParticleEmitter.MaxAlive)/Duration;
+            var Rate=Emitter.Rate;
+            if(Rate>Limit){ Rate=Limit; }
+            Runtime.Owed+=Rate*ParticleSimulation.TickStep(State.FixedTickRate);
+        } else if(Burst==0){ return; }
+        Runtime.Owed+=LogicalScalar.FromInt64(Burst);
         if(Runtime.Owed<LogicalScalar.One||RuntimeWorldTransform.TryResolveWorld(Entity,State.World,out var World)!=FixedTransformResolveStatus.Success){ return; }
         var RAxis=new Logical.Vector3(World.M11,World.M12,World.M13);
         var UAxis=new Logical.Vector3(World.M21,World.M22,World.M23);

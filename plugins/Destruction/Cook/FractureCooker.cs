@@ -5,7 +5,13 @@ using CSharpGameEngine.Numerics;
 using CSharpGameEngine.Runtime.Physics;
 namespace CSharpGameEngine.Destruction.Cook;
 /// <summary>調理側が読み取った、シーン内の <c>Destructible</c> 1つ。元形状と分割設定を保持する。</summary>
-internal sealed record DestructibleSource(string Name,string Node,PhysicsShapeAsset Source,PrefractureCookSettings Settings,string SourceDescription);
+/// <param name="Pieces">割ってある形を使うとき（<c>PreCut</c>）の、破片ごとの頂点。このとき <paramref name="Source"/> は無い。</param>
+internal sealed record DestructibleSource(string Name,string Node,PhysicsShapeAsset?Source,IReadOnlyList<System.Numerics.Vector3[]>?Pieces,string Fingerprint,PrefractureCookSettings Settings,string SourceDescription){
+    internal bool TryFracture(out PrefractureAsset?Asset,out string Error){
+        if(this.Pieces is { }Pieces){ return PrefractureAssembler.TryAssemble(Pieces,this.Fingerprint,this.Settings,out Asset,out Error); }
+        return PrefractureCooker.TryGenerate(this.Source!,this.Settings,out Asset,out Error);
+    }
+}
 /// <summary>
 /// シーン内のすべての <c>CSharpGameEngine.Destruction.Destructible</c> を事前破砕する（ADR-0078/M0113、UE の Fracture モード）
 /// 。出力先は <c>Assets/Destruction/&lt;FractureAsset&gt;.cgefracture</c>。元形状はノードの座標枠における <c>Center</c> と
@@ -27,11 +33,11 @@ public sealed class FractureCooker:IAssetCooker {
         foreach(var Group in Sources.GroupBy(static Source=>Source.Name,StringComparer.Ordinal).OrderBy(static Group=>Group.Key,StringComparer.Ordinal)){
             var First=Group.First();
             foreach(var Other in Group.Skip(1)){
-                if(Other.Settings!=First.Settings||Other.Source.Fingerprint!=First.Source.Fingerprint){
+                if(Other.Settings!=First.Settings||Other.Fingerprint!=First.Fingerprint){
                     return CookResult.Failure($"{SceneName}: error DST010: The destructibles '{First.Node}' and '{Other.Node}' share the FractureAsset '{Group.Key}' but not the source or the cut; give one of them another name.");
                 }
             }
-            if(!PrefractureCooker.TryGenerate(First.Source,First.Settings,out var Asset,out var FractureError)||Asset is null){
+            if(!First.TryFracture(out var Asset,out var FractureError)||Asset is null){
                 return CookResult.Failure($"{SceneName}: error DST008: The destructible '{First.Node}' ({First.SourceDescription}) could not be fractured: {FractureError}");
             }
             var Relative=DestructionDefaults.AssetPath(Group.Key);
@@ -97,6 +103,7 @@ internal static class DestructibleScene {
         var ClusterCount=DestructionDefaults.ClusterCount;
         var ClusterLevels=DestructionDefaults.ClusterLevels;
         var SourceMesh=string.Empty;
+        var PreCut=false;
         var Density=LogicalScalar.FromInt64(DestructionDefaults.Density);
         var Strength=LogicalScalar.FromInt64(DestructionDefaults.BondStrength);
         if(Members.ValueKind==JsonValueKind.Object){
@@ -107,6 +114,10 @@ internal static class DestructibleScene {
             if(Members.TryGetProperty("SourceMesh",out var MeshElement)){
                 if(MeshElement.ValueKind!=JsonValueKind.String){ Error=Problem("DST011","has an unreadable SourceMesh."); return false; }
                 SourceMesh=MeshElement.GetString()!;
+            }
+            if(Members.TryGetProperty("PreCut",out var CutElement)){
+                if(CutElement.ValueKind is not (JsonValueKind.True or JsonValueKind.False)){ Error=Problem("DST011","has an unreadable PreCut."); return false; }
+                PreCut=CutElement.GetBoolean();
             }
             if(!TryReadInt(Members,"FragmentCount",ref FragmentCount)||!TryReadInt(Members,"Seed",ref Seed)||!TryReadInt(Members,"ClusterCount",ref ClusterCount)
                 ||!TryReadInt(Members,"ClusterLevels",ref ClusterLevels)){
@@ -122,7 +133,7 @@ internal static class DestructibleScene {
             Error=Problem("DST001",$"names no valid FractureAsset ('{FractureAsset}': 1 to 64 letters, digits, '-', '_' and '.').");
             return false;
         }
-        if(FragmentCount is <2 or >256){
+        if(!PreCut&&FragmentCount is <2 or >256){
             Error=Problem("DST003",$"asks for {FragmentCount} fragments; a fracture has 2 to 256.");
             return false;
         }
@@ -133,6 +144,14 @@ internal static class DestructibleScene {
         if(ClusterLevels is <1 or >PrefractureCookSettings.MaximumClusterLevels){
             Error=Problem("DST003",$"asks for {ClusterLevels} cluster levels; a fracture has 1 to {PrefractureCookSettings.MaximumClusterLevels}.");
             return false;
+        }
+        if(PreCut){
+            if(!TryLoadPieces(SourceMesh,ProjectDirectory,out var Pieces,out var Fingerprint,out var PieceError)){
+                Error=Problem("DST007",PieceError);
+                return false;
+            }
+            Sources.Add(new DestructibleSource(FractureAsset,Node,null,Pieces,Fingerprint,new PrefractureCookSettings(Pieces.Count,0,Density,Strength,ClusterCount,ClusterLevels),$"pre-cut {SourceMesh}"));
+            return true;
         }
         if(Components.TryGetValue(TransformType,out var Transform)&&Transform.ValueKind==JsonValueKind.Object&&Transform.TryGetProperty("Scale",out var ScaleElement)){
             if(!TryReadVector(ScaleElement,Logical.Vector3.One,out var Scale)||Scale!=Logical.Vector3.One){
@@ -174,7 +193,7 @@ internal static class DestructibleScene {
             Source=Box(FractureAsset,Center,Half);
             Description=$"box {Half.R.ToStringInvariant()} x {Half.U.ToStringInvariant()} x {Half.F.ToStringInvariant()} m half extents";
         }
-        Sources.Add(new DestructibleSource(FractureAsset,Node,Source,new PrefractureCookSettings(FragmentCount,Seed,Density,Strength,ClusterCount,ClusterLevels),Description));
+        Sources.Add(new DestructibleSource(FractureAsset,Node,Source,null,Source.Fingerprint,new PrefractureCookSettings(FragmentCount,Seed,Density,Strength,ClusterCount,ClusterLevels),Description));
         return true;
     }
     /// <summary>ノードの座標枠内にある、外向きの巻き順を持つ12個の三角形で構成した閉じたボックス。</summary>
@@ -224,6 +243,31 @@ internal static class DestructibleScene {
             Error=$"names the SourceMesh '{AssetPath}', which is not a usable triangle mesh: {Exception.Message}";
             return false;
         }
+    }
+    /// <summary>割ってある形の、破片ごとの頂点。同じ名前のノードを 1 つの破片とし、名前の順に並べる（描くときの並べ方と同じ）。</summary>
+    private static bool TryLoadPieces(string AssetPath,string ProjectDirectory,out IReadOnlyList<System.Numerics.Vector3[]>Pieces,out string Fingerprint,out string Error){
+        Pieces=[];
+        Fingerprint=string.Empty;
+        Error=string.Empty;
+        if(AssetPath.Length==0){
+            Error="is PreCut but names no SourceMesh.";
+            return false;
+        }
+        var FullPath=Path.GetFullPath(Path.Combine(ProjectDirectory,AssetPath.Replace('/',Path.DirectorySeparatorChar)));
+        if(!File.Exists(FullPath)){
+            Error=$"names the SourceMesh '{AssetPath}', which was not found.";
+            return false;
+        }
+        var Result=GltfImporter.ImportScene(FullPath);
+        if(!Result.Success||Result.Scene is not { }Imported){
+            Error=$"names the SourceMesh '{AssetPath}', which could not be imported: {string.Join("; ",Result.Diagnostics)}";
+            return false;
+        }
+        using var Stream=File.OpenRead(FullPath);
+        Fingerprint=Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(Stream));
+        Pieces=[.. Imported.Nodes.Where(static Item=>Item.MeshIndex is not null).GroupBy(static Item=>Item.Name,StringComparer.Ordinal).OrderBy(static Group=>Group.Key,StringComparer.Ordinal)
+            .Select(Group=>Group.SelectMany(Item=>Imported.Meshes[Item.MeshIndex!.Value].Positions.Select(Position=>System.Numerics.Vector3.Transform(Position,Item.WorldTransform))).ToArray())];
+        return true;
     }
     private static bool TryReadInt(JsonElement Members,string Name,ref int Value){
         if(!Members.TryGetProperty(Name,out var Element)){ return true; }

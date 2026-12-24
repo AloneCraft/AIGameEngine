@@ -898,6 +898,16 @@ internal struct StaticMeshBind:ISystem {
     }
 }
 
+/// <summary><see cref="PlacedMeshes"/> に対して同じ処理を行う。</summary>
+[SystemPhase(SystemPhase.Presentation)]
+[RunsAfter(typeof(CameraOriginSync))]
+[RunsBefore(typeof(TransformSync))]
+internal struct PlacedMeshesBind:ISystem {
+    public void Update(Entity Entity,ref Transform Transform,ref PlacedMeshes Mesh,EngineHost Host,ref State State){
+        Host.Roster?.BindPlacedMeshes(Entity,in Transform,in Mesh,Host,ref State);
+    }
+}
+
 /// <summary><see cref="PrimitiveMesh"/> に対して同じ処理を行う（ADR-0078/M0105）。</summary>
 [SystemPhase(SystemPhase.Presentation)]
 [RunsAfter(typeof(CameraOriginSync))]
@@ -1007,6 +1017,7 @@ internal struct ScreenUiSubmit:ISystem {
 
 [SystemPhase(SystemPhase.Presentation)]
 [RunsAfter(typeof(ScreenUiSubmit))]
+[RunsAfter(typeof(TransformSync))]
 internal struct Present:ISystem {
     public void Update(ref LevelRuntime Runtime,EngineHost Host,ref State State){
         Host.Sound.Flush(Math.Clamp(State.FrameDeltaSeconds,0f,0.25f));

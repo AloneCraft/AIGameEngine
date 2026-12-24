@@ -41,6 +41,24 @@ public sealed class RenderTextureResource {
         ArgumentOutOfRangeException.ThrowIfLessThan(Height,1);
         return new RenderTextureResource(Width,Height,ColorSpace);
     }
+    private RenderTextureResource(int Width,int Height,byte[]Half,Hash256 ContentHash){
+        this.ContentHash=ContentHash;
+        this.Width=Width;
+        this.Height=Height;
+        this.PixelsStorage=Half;
+        this.PreparedColorSpace=RenderTextureColorSpace.Linear;
+        this.IsHalf=true;
+        this.ImportedMipChain=RenderTextureMipChain.BuildHalf(Width,Height,Half);
+    }
+    /// <summary>1 成分が 16 ビット小数の画像（<see cref="HalfImageDecoder"/>）。値はそのまま読み、色の符号化はしない。</summary>
+    public static RenderTextureResource CreateHalf(int Width,int Height,byte[]Rgba16Float){
+        ArgumentOutOfRangeException.ThrowIfLessThan(Width,1);
+        ArgumentOutOfRangeException.ThrowIfLessThan(Height,1);
+        if(Rgba16Float.Length!=checked(Width*Height*8)){ throw new ArgumentException("The RGBA16F byte length does not match the texture dimensions.",nameof(Rgba16Float)); }
+        return new(Width,Height,Rgba16Float,Hash256.Compute(System.Text.Encoding.ASCII.GetBytes($"half {Width} {Height} {Hash256.Compute(Rgba16Float)}")));
+    }
+    /// <summary>1 成分が 16 ビット小数か。そうでなければ 8 ビット。</summary>
+    public bool IsHalf { get; }
     /// <summary>描画器が別のカメラの絵を描き込む画像（<see cref="RenderSceneCapture"/>）。描かれるまでは黒い。</summary>
     public static RenderTextureResource CreateRenderTarget(int Width,int Height){
         ArgumentOutOfRangeException.ThrowIfLessThan(Width,1);
@@ -74,6 +92,11 @@ public sealed class RenderTextureResource {
         float ClampedV=Math.Clamp(V,0f,1f);
         int X=Math.Min(this.Width-1,(int)(ClampedU*this.Width));
         int Y=Math.Min(this.Height-1,(int)(ClampedV*this.Height));
+        if(this.IsHalf){
+            var Pixel=this.PixelsStorage.AsSpan((Y*this.Width+X)*8);
+            return new Vector4((float)BinaryPrimitives.ReadHalfLittleEndian(Pixel),(float)BinaryPrimitives.ReadHalfLittleEndian(Pixel[2..]),
+                (float)BinaryPrimitives.ReadHalfLittleEndian(Pixel[4..]),(float)BinaryPrimitives.ReadHalfLittleEndian(Pixel[6..]));
+        }
         int Offset=(Y*this.Width+X)*4;
         const float Scale=1f/255f;
         return new Vector4(
@@ -200,8 +223,10 @@ public static class RenderArtifactCodec {
             ContentArtifactKind.Material,Provenance,Dependencies.Values,Payload));
     }
 
+    /// <param name="Imported">取り込みで作ったミップ付きの画像なら、その全段。</param>
     internal static bool TryReadTexture(
-        ContentArtifact Artifact,out int Width,out int Height,out byte[]Pixels,out string Error){
+        ContentArtifact Artifact,out int Width,out int Height,out byte[]Pixels,out TextureOutputData?Imported,out string Error){
+        Imported=null;
         Width=0;
         Height=0;
         Pixels=[];
@@ -212,7 +237,7 @@ public static class RenderArtifactCodec {
         }
         ReadOnlySpan<byte>Payload=Artifact.Payload.AsSpan();
         if(Payload.Length>=4&&BinaryPrimitives.ReadUInt32LittleEndian(Payload)==0x31544743){
-            try { var Texture=ImageArtifactCodec.ReadTexture(Payload);Width=Texture.Levels[0].Width;Height=Texture.Levels[0].Height;Pixels=Texture.Levels[0].Pixels;return true; }
+            try { Imported=ImageArtifactCodec.ReadTexture(Payload);Width=Imported.Levels[0].Width;Height=Imported.Levels[0].Height;Pixels=Imported.Levels[0].Pixels;return true; }
             catch(Exception Failure)when(Failure is IOException or ArgumentException or OverflowException){ Error=Failure.Message;return false; }
         }
         if(Payload.Length<TextureHeaderSize
@@ -246,11 +271,11 @@ public static class RenderArtifactCodec {
     }
 
     /// <summary>素材の設定とテクスチャ参照を読み取る。参照先のテクスチャは展開しない。</summary>
-    public static RenderMaterialArtifactDefinition ReadMaterialDefinition(ReadOnlySpan<byte>Envelope){
-        if(!ContentArtifactCodec.TryRead(Envelope,out var Artifact,out var Error)||Artifact is null){
+    public static RenderMaterialArtifactDefinition ReadMaterialDefinition(ReadOnlyMemory<byte>Envelope){
+        if(!VerifiedEnvelopes.TryRead(Envelope,out var Verified,out var Error)||Verified is null){
             throw new InvalidDataException($"Material envelope is invalid: {Error.Field}: {Error.Message}");
         }
-        if(!TryReadMaterial(Artifact,out var Definition,out var PayloadError)){
+        if(!TryReadMaterial(Verified.Artifact,out var Definition,out var PayloadError)){
             throw new InvalidDataException(PayloadError);
         }
         return Definition;
@@ -426,19 +451,12 @@ public sealed class RenderMaterialCatalog {
     public int ResidentTextureCount=>this.TextureResidency.Count;
     public int MaterialCount=>this.Materials.Count;
 
-    public RenderTextureResource RegisterTexture(AssetKey Key,ReadOnlySpan<byte>Envelope){
+    public RenderTextureResource RegisterTexture(AssetKey Key,ReadOnlyMemory<byte>Envelope){
         if(!Key.IsValid){ throw new ArgumentException("A valid texture AssetKey is required.",nameof(Key)); }
-        byte[]CanonicalEnvelope=Envelope.ToArray();
-        if(!ContentArtifactCodec.TryRead(
-            CanonicalEnvelope,out ContentArtifact?Artifact,out ContentArtifactError Error)
-            ||Artifact is null){
+        if(!VerifiedEnvelopes.TryRead(Envelope,out var Verified,out ContentArtifactError Error)||Verified is null){
             throw new InvalidDataException($"Texture envelope is invalid: {Error.Field}: {Error.Message}");
         }
-        if(!RenderArtifactCodec.TryReadTexture(
-            Artifact,out int Width,out int Height,out byte[]Pixels,out string PayloadError)){
-            throw new InvalidDataException(PayloadError);
-        }
-        Hash256 Address=ContentArtifactCodec.ComputeAddress(CanonicalEnvelope);
+        var (Address,Artifact)=(Verified.Address,Verified.Artifact);
         if(this.Textures.TryGetValue(Key,out TextureRegistration?Existing)){
             if(Existing.Address!=Address){
                 throw new InvalidOperationException($"Texture AssetKey is already bound to another artifact: {Key}.");
@@ -446,18 +464,20 @@ public sealed class RenderMaterialCatalog {
             return Existing.Resource;
         }
         if(!this.TextureResidency.TryGetValue(Artifact.ContentHash,out RenderTextureResource?Resource)){
-            Resource=new RenderTextureResource(Artifact.ContentHash,Width,Height,Pixels,Artifact.Payload.Length>=4&&BinaryPrimitives.ReadUInt32LittleEndian(Artifact.Payload.AsSpan())==0x31544743?ImageArtifactCodec.ReadTexture(Artifact.Payload.AsSpan()):null);
+            if(!RenderArtifactCodec.TryReadTexture(Artifact,out int Width,out int Height,out byte[]Pixels,out var Imported,out string PayloadError)){
+                throw new InvalidDataException(PayloadError);
+            }
+            Resource=new RenderTextureResource(Artifact.ContentHash,Width,Height,Pixels,Imported);
             this.TextureResidency.Add(Artifact.ContentHash,Resource);
         }
         this.Textures.Add(Key,new TextureRegistration(Address,Resource));
         return Resource;
     }
 
-    public RenderMaterialResource RegisterMaterial(AssetKey Key,ReadOnlySpan<byte>Envelope){
+    public RenderMaterialResource RegisterMaterial(AssetKey Key,ReadOnlyMemory<byte>Envelope){
         if(!Key.IsValid){ throw new ArgumentException("A valid material AssetKey is required.",nameof(Key)); }
-        byte[]CanonicalEnvelope=Envelope.ToArray();
-        var Definition=RenderArtifactCodec.ReadMaterialDefinition(CanonicalEnvelope);
-        Hash256 Address=ContentArtifactCodec.ComputeAddress(CanonicalEnvelope);
+        var Definition=RenderArtifactCodec.ReadMaterialDefinition(Envelope);
+        Hash256 Address=VerifiedEnvelopes.AddressOf(Envelope);
         if(this.Materials.TryGetValue(Key,out MaterialRegistration?Existing)){
             if(Existing.Address!=Address){
                 throw new InvalidOperationException($"Material AssetKey is already bound to another artifact: {Key}.");

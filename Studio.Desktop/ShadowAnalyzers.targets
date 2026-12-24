@@ -1,0 +1,22 @@
+<Project>
+  <!--
+    Studio が起動する C# 言語サーバーだけが読み込む(CSharpSession が CustomAfterMicrosoftCommonTargets で渡す)。
+    言語サーバーは解析部品の DLL を開いたままにする。プロジェクト参照で作った部品(src/CodeAnalysis など)を
+    そのまま渡すと、動いている間はビルドが上書きできないので、内容ごとのフォルダーへコピーして渡す。
+    NuGet の部品は書き換わらないので、そのまま使う。
+  -->
+  <Target Name="CgeShadowAnalyzers" BeforeTargets="CoreCompile" DependsOnTargets="ResolveProjectReferences"
+          Condition="'$(CgeShadowAnalyzerDirectory)' != ''">
+    <ItemGroup>
+      <CgeBuiltAnalyzer Include="@(Analyzer)" Condition="'%(Analyzer.MSBuildSourceProjectFile)' != '' and Exists('%(Analyzer.FullPath)')" />
+      <Analyzer Remove="@(CgeBuiltAnalyzer)" />
+    </ItemGroup>
+    <GetFileHash Files="@(CgeBuiltAnalyzer)" Condition="'@(CgeBuiltAnalyzer)' != ''">
+      <Output TaskParameter="Items" ItemName="CgeHashedAnalyzer" />
+    </GetFileHash>
+    <Copy SourceFiles="@(CgeHashedAnalyzer)" DestinationFiles="@(CgeHashedAnalyzer->'$(CgeShadowAnalyzerDirectory)/%(FileHash)/%(Filename)%(Extension)')"
+          SkipUnchangedFiles="true" Condition="'@(CgeHashedAnalyzer)' != ''">
+      <Output TaskParameter="DestinationFiles" ItemName="Analyzer" />
+    </Copy>
+  </Target>
+</Project>

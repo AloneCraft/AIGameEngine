@@ -62,14 +62,19 @@ internal static partial class PhysicsDebugHub {
 
     private static async Task ServerLoopAsync(){
         if(OperatingSystem.IsBrowser()){return;}
-        while(true){
+        var Ending=GameLifetime.Ending;
+        while(!Ending.IsCancellationRequested){
             try {
                 using NamedPipeServerStream Pipe=new(PipeName,PipeDirection.InOut,1,PipeTransmissionMode.Byte,PipeOptions.Asynchronous);
-                await Pipe.WaitForConnectionAsync().ConfigureAwait(false);
+                await Pipe.WaitForConnectionAsync(Ending).ConfigureAwait(false);
                 await HandleAsync(Pipe).ConfigureAwait(false);
             }
             catch(Exception Exception)when(Exception is IOException or UnauthorizedAccessException or JsonException or InvalidDataException){
                 // デバッグ用通信処理がゲームを終了させてはならない。
+                // 名前がまだ使われている（替えたばかりの古い版が閉じる前など）なら、間を空けて試す。
+                await Task.Delay(250,CancellationToken.None).ConfigureAwait(false);
+            }catch(OperationCanceledException){
+                return;
             }
         }
     }

@@ -1,0 +1,6 @@
+//@value Shine = 2,1,0.2
+void MaterialSurface(MaterialInputs m,inout MaterialOutputs o){
+    o.BaseColor=0.0;
+    o.Roughness=0.6;
+    o.Emissive=Shine.rgb;
+}

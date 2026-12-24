@@ -26,8 +26,11 @@ internal static class BrowserCapture{
             "--user-data-dir="+Profile,"about:blank"}){
             Info.ArgumentList.Add(Argument);
         }
+        // 測定が強制終了されると finally は動かない。そのときもブラウザーを残さない。
+        using var Job=new ChildProcessJob();
         using var Child=Process.Start(Info)!;
         try{
+            Job.Add(Child);
             using var Page=await Connect(Profile,Limit.Token);
             await Page.Send("Runtime.enable",[],Limit.Token);
             await Page.Send("Emulation.setDeviceMetricsOverride",new(){["width"]=Width,["height"]=Height,["deviceScaleFactor"]=1,["mobile"]=false},Limit.Token);

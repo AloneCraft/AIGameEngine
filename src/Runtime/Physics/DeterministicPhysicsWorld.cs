@@ -960,7 +960,11 @@ public sealed partial class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld {
         this.TerrainMotions.Add(new(Cell,Start,Rotation,Delta,Stop,Spin,Turn,new(Swept.Min-Padding,Swept.Max+Padding),Offset,PrescribedVelocity));
     }
 
-    public PhysicsQueryResult Raycast(in PhysicsRay Ray,PhysicsLayerMask Layers,List<PhysicsRayHit> Results){
+    /// <summary>線に当たる物を、近い順に返す。箱・球・カプセル・凸の形・三角形メッシュは、形そのもので判定する。トリガーも含む。</summary>
+    public PhysicsQueryResult Raycast(in PhysicsRay Ray,PhysicsLayerMask Layers,List<PhysicsRayHit> Results)=>this.Raycast(Ray,Layers,Results,true);
+
+    /// <param name="Exact">false なら、メッシュ以外は囲む箱で判定する。</param>
+    private PhysicsQueryResult Raycast(in PhysicsRay Ray,PhysicsLayerMask Layers,List<PhysicsRayHit> Results,bool Exact){
         ArgumentNullException.ThrowIfNull(Results);
         if(Ray.MaxDistance<LogicalScalar.Zero||Ray.Direction.LengthSquared.IsZero){
             return new PhysicsQueryResult(PhysicsQueryStatus.InvalidInput,0);
@@ -984,6 +988,10 @@ public sealed partial class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld {
                     continue;
                 }
                 if(TryRayAabb(Ray,CalculateBounds(Body),out LogicalScalar Distance,out Logical.Vector3 Normal)){
+                    if(Exact&&PhysicsRayShapes.TryCast(Ray,this.CreateShape(Body),out bool Hit,out LogicalScalar ShapeDistance,out Logical.Vector3 ShapeNormal)){
+                        if(!Hit){ continue; }
+                        (Distance,Normal)=(ShapeDistance,ShapeNormal);
+                    }
                     Results.Add(new PhysicsRayHit(Body.Entity,StableId,Distance,Ray.Origin+Ray.Direction*Distance,Normal));
                 }
             }
@@ -1005,7 +1013,7 @@ public sealed partial class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld {
         Logical.Vector3 HalfExtents=ShapeHalfExtents(Shape);
         PhysicsRay Ray=new(Origin,Direction,Distance);
         this.SweepRayHits.Clear();
-        PhysicsQueryResult RayResult=this.Raycast(Ray,Layers,this.SweepRayHits);
+        PhysicsQueryResult RayResult=this.Raycast(Ray,Layers,this.SweepRayHits,false);
         if(RayResult.Status!=PhysicsQueryStatus.Success){ return new PhysicsQueryResult(RayResult.Status,0); }
         foreach(PhysicsRayHit Hit in this.SweepRayHits){
             LogicalScalar ExpandedDistance=Max(LogicalScalar.Zero,Hit.Distance-Max(HalfExtents.R,Max(HalfExtents.U,HalfExtents.F)));

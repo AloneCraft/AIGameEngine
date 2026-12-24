@@ -131,7 +131,7 @@ public sealed class TerrainGround:IDisposable {
             Ground.Tiles=Terrain.HeightTiles;
             Ground.Level=Terrain.HeightLevel;
             if(!string.IsNullOrEmpty(Terrain.HeightTiles)){
-                var Path=System.IO.Path.IsPathRooted(Terrain.HeightTiles)?Terrain.HeightTiles:System.IO.Path.Combine(AppContext.BaseDirectory,Terrain.HeightTiles);
+                var Path=System.IO.Path.IsPathRooted(Terrain.HeightTiles)?Terrain.HeightTiles:System.IO.Path.Combine(ContentRoot.Directory,Terrain.HeightTiles);
                 if(File.Exists(Path)){
                     Ground.Pyramid=TilePyramid.Open(Path);
                     Ground.Base=new TilePyramidHeightField(Ground.Pyramid,Terrain.HeightLevel);

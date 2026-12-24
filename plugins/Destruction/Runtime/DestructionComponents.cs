@@ -18,7 +18,8 @@ public enum DestructibleAnchor:byte {
 /// <see cref="OuterColor"/>、切断面は <see cref="InteriorColor"/>）、衝突物の力積で結合にひずみを加える。過去の衝撃による内部ひずみは
 /// <see cref="StrainDecay"/> に従って減衰し、その値を含むひずみが強度に達すると結合が切れる。分離した部分は独立したボディになり、固定された破片は動かない。破片は分離から
 /// <see cref="FragmentLifetime"/> 秒後に削除され、一度に存在できる分離破片は最大 <see cref="FragmentBudget"/> 個で、古いものから削除される。
-/// ノードのスケールは 1 でなければならない。サイズはコライダーで決まる。
+/// 道具で割ってある形を使うときは <see cref="PreCut"/> にする。
+/// ノードの大きさ（スケール）を変えると、破片の重さは体積に、結合の強さは面積に合わせて変わる。ただしビルドが分割する物では、サイズはコライダーで決め、スケールは 1 にする。
 /// </summary>
 [SceneComponentOrder(SceneComponentCategory.Spatial,22)]
 public struct Destructible() {
@@ -40,10 +41,20 @@ public struct Destructible() {
     public int ClusterLevels=DestructionDefaults.ClusterLevels;
     /// <summary>コライダーのボックスの代わりに分割する、ゲームのフォルダー内にある閉じた凸形状の <c>.glb</c>。空ならボックスを使う。</summary>
     public string SourceMesh=string.Empty;
+    /// <summary>
+    /// <see cref="SourceMesh"/> は、すでに割ってある形である。形を持つノード（名前の順）が、そのまま 1 つずつの破片になる。破片は凸でなくてもよく、当たりは凸の形で包む。
+    /// 描くときは、<see cref="SourceMesh"/> の形と材質をそのまま使う。<see cref="FragmentCount"/>・<see cref="Seed"/> と色は使わない。
+    /// 当たりには、<c>Collider</c> の <c>Shape</c> を <c>Compound</c>、<c>Asset</c> を <c>Assets/Destruction/&lt;name&gt;.cgefracture</c> にすると、破片の形を全部まとめて使える。
+    /// </summary>
+    public bool PreCut=false;
+    /// <summary><see cref="PreCut"/> の形の材質を替える。モデルの材質の番号の順に、<c>MeshMaterials.Paths</c> と同じ書き方で並べる。</summary>
+    public string Materials=string.Empty;
     /// <summary>破片の密度（kg/m³。木材は約500、コンクリートは約2400）。</summary>
     public LogicalScalar Density=LogicalScalar.FromInt64(DestructionDefaults.Density);
     /// <summary>結合が切れるまでに、面積1平方メートルあたりが受けるひずみ（N·s/m²）。ひずみは力積であり、質量100 kgのキャラクターが速度6 m/sで衝突すると600 N·sになる。</summary>
     public LogicalScalar BondStrength=LogicalScalar.FromInt64(DestructionDefaults.BondStrength);
+    /// <summary>正なら、触れる面積に関係なく、どの結合もこのひずみ（N·s）で切れる（UE の Damage Threshold）。</summary>
+    public LogicalScalar BreakStrain=LogicalScalar.Zero;
     /// <summary>同じクラスター内の結合を、クラスター間の結合よりどれだけ強くするか。両破片を含むクラスターの各階層で一度ずつ適用するため、衝撃でまず最上位のクラスター全体が外れ、続いて下位クラスター、最後に個々の破片が分離する。</summary>
     public LogicalScalar ClusterStrengthScale=LogicalScalar.FromInt64(2);
     /// <summary>
@@ -93,7 +104,7 @@ public struct DestructibleState:IRuntimeComponent<Destructible> {
     public Logical.Vector3 LastBreakPosition;
     public int LastBreakBonds;
     public LogicalScalar LastBreakStrain;
-    /// <summary>オブジェクトが壊れない理由（アセットがない、形式が不正、またはスケールが 1 でない）。壊せる場合は null。</summary>
+    /// <summary>オブジェクトが壊れない理由（アセットがない、形式が不正、または大きさが使えない）。壊せる場合は null。</summary>
     public string?Problem;
 }
 public enum DestructionReplayMode {

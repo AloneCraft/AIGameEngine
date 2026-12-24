@@ -46,6 +46,9 @@ public sealed unsafe partial class StageRenderer {
         this.MaterialWorldGridAnchors=new Vector3[MaterialCapacity];
         this.MaterialSurfaces=new StageSurface?[MaterialCapacity];
         this.MaterialSurfaceData=new StageSurfaceData[MaterialCapacity];
+        this.MaterialPrograms=new int[MaterialCapacity];
+        this.MaterialVersions=new int[MaterialCapacity];
+        this.MaterialProgramRows=new (int First,int Count)[MaterialCapacity];
         this.SrvDescriptorSize=this.Device!.Device->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV);
         this.CreateMaterialDescriptorHeap(MaterialCapacity*4);
     }
@@ -64,6 +67,9 @@ public sealed unsafe partial class StageRenderer {
         Array.Resize(ref this.MaterialWorldGridAnchors,Capacity);
         Array.Resize(ref this.MaterialSurfaces,Capacity);
         Array.Resize(ref this.MaterialSurfaceData,Capacity);
+        Array.Resize(ref this.MaterialPrograms,Capacity);
+        Array.Resize(ref this.MaterialVersions,Capacity);
+        Array.Resize(ref this.MaterialProgramRows,Capacity);
         this.MaterialCapacity=Capacity;
         if(this.MaterialTableBuffer!=null){
             this.MaterialTableBuffer->Unmap(0,null);
@@ -117,6 +123,8 @@ public sealed unsafe partial class StageRenderer {
             ViewDimension=D3D12_SRV_DIMENSION_TEXTURE2D,
             Shader4ComponentMapping=(uint)TerraFX.Interop.DirectX.D3D12.D3D12_DEFAULT_SHADER_4_COMPONENT_MAPPING,
         };
+        // 小数の画像は、どの欄で使っても値をそのまま読む。
+        if(((ID3D12Resource*)Resource)->GetDesc().Format==DXGI_FORMAT.DXGI_FORMAT_R16G16B16A16_FLOAT){ Desc.Format=DXGI_FORMAT.DXGI_FORMAT_R16G16B16A16_FLOAT; }
         // テクスチャの全ミップ（M0110）。-1はD3D12で「最も詳細なレベルからすべて」を意味する。
         Desc.Texture2D.MipLevels=uint.MaxValue;
         var Handle=new D3D12_CPU_DESCRIPTOR_HANDLE(this.SrvHeap->GetCPUDescriptorHandleForHeapStart(),MaterialTextureDescriptorBase+Index,this.SrvDescriptorSize);

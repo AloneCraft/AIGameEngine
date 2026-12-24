@@ -46,7 +46,7 @@
   <ItemGroup Condition="'$(MSBuildProjectName)' == 'Destruction.Cook'">
     <Compile Include="$(CgeEngineRoot)plugins\Destruction\Cook\*.cs" />
     <Compile Include="$(CgeEngineRoot)plugins\Destruction\Runtime\DestructionDefaults.cs" />
-    <Compile Include="$(CgeEngineRoot)src\Runtime\Physics\PhysicsShapeAssets.cs;$(CgeEngineRoot)src\Runtime\Physics\PhysicsCooking.cs;$(CgeEngineRoot)src\Runtime\Physics\PrefractureCooking.cs;$(CgeEngineRoot)src\Runtime\Physics\PhysicsAabb.cs" />
+    <Compile Include="$(CgeEngineRoot)src\Runtime\Physics\PhysicsShapeAssets.cs;$(CgeEngineRoot)src\Runtime\Physics\PhysicsCooking.cs;$(CgeEngineRoot)src\Runtime\Physics\PrefractureCooking.cs;$(CgeEngineRoot)src\Runtime\Physics\PrefractureAssembler.cs;$(CgeEngineRoot)src\Runtime\Physics\ConvexHull.cs;$(CgeEngineRoot)src\Runtime\Physics\PhysicsAabb.cs" />
     <Using Include="CSharpGameEngine.Numerics" />
   </ItemGroup>
   <Import Project="$(CgeEngineRoot)build\CSharpGameEngine.NumericProfile.props" />

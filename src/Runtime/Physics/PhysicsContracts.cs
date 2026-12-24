@@ -218,7 +218,7 @@ public sealed class PhysicsCommands {
         this.Buffer.Enqueue(new CSharpGameEngine.Runtime.Simulation.SimulationCommand<PhysicsCommand>(
             Command.TargetTick,Command.SourceStableId,Command.Sequence,Command));
 }
-/// <summary>動かない当たりを、<see cref="Transform"/> の拡大と親の置き方に合わせる計算。</summary>
+/// <summary>当たりを、<see cref="Transform"/> の拡大と親の置き方に合わせる計算。</summary>
 internal static class ColliderPlacement {
     /// <summary>当たりの寸法に拡大を掛ける。その形で表せない拡大（球の縦横の違う拡大など）と、大きさが 0 になる拡大では false。</summary>
     internal static bool TryScale(ref Collider Collider,in Logical.Vector3 Scale){
@@ -265,16 +265,21 @@ internal static class ColliderPlacement {
         Inner.Scale=Scale;
         return true;
     }
-    /// <summary>世界での位置と向きを、拡大の無い親から見た値にする。</summary>
+    /// <summary>世界での位置と向きを、親から見た値にする。親の大きさが 0 の向きがあるときと、数の範囲を超えるときは false。</summary>
     internal static bool TryLocalize(Logical.Vector3 WorldPosition,LogicalQuaternion WorldRotation,in Transform Outer,out Logical.Vector3 Position,out LogicalQuaternion Rotation){
         Position=default;
         Rotation=WorldRotation;
         if(!LogicalScalar.TrySubtract(WorldPosition.R,Outer.Position.R,out var R)||!LogicalScalar.TrySubtract(WorldPosition.U,Outer.Position.U,out var U)
             ||!LogicalScalar.TrySubtract(WorldPosition.F,Outer.Position.F,out var F)){ return false; }
         Position=new(R,U,F);
-        if(Outer.Rotation==LogicalQuaternion.Identity){ return true; }
-        var Inverse=Outer.Rotation.Conjugate();
-        return Inverse.TryRotate(Position,out Position)&&LogicalQuaternion.TryMultiply(Inverse,WorldRotation,out var Product)&&Product.TryNormalize(out Rotation);
+        if(Outer.Rotation!=LogicalQuaternion.Identity){
+            var Inverse=Outer.Rotation.Conjugate();
+            if(!Inverse.TryRotate(Position,out Position)||!LogicalQuaternion.TryMultiply(Inverse,WorldRotation,out var Product)||!Product.TryNormalize(out Rotation)){ return false; }
+        }
+        if(Outer.Scale==Logical.Vector3.One){ return true; }
+        if(!LogicalScalar.TryDivide(Position.R,Outer.Scale.R,out R)||!LogicalScalar.TryDivide(Position.U,Outer.Scale.U,out U)||!LogicalScalar.TryDivide(Position.F,Outer.Scale.F,out F)){ return false; }
+        Position=new(R,U,F);
+        return true;
     }
     private static LogicalScalar Magnitude(LogicalScalar Value){
         if(Value<LogicalScalar.Zero){ return -Value; }

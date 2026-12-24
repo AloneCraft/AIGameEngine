@@ -68,6 +68,11 @@ public sealed class RenderPreviewHostSessionTable:IDisposable {
                 Current.Session);
         }
 
+        if(Request.Command==RenderPreviewHostCommand.Swap){
+            Current.LastSequence=Request.Sequence;
+            return this.Swap(Request,Current);
+        }
+
         try {
             switch(Request.Command){
                 case RenderPreviewHostCommand.ReplaceScene:
@@ -111,6 +116,22 @@ public sealed class RenderPreviewHostSessionTable:IDisposable {
         this.Sessions.Clear();
     }
 
+    /// <summary>新しい方が始められたときだけ替える。始められなければ、前のセッションをそのまま続ける。</summary>
+    private RenderPreviewHostResponse Swap(RenderPreviewHostRequest Request,Entry Current){
+        IRenderPreviewSession Next;
+        try {
+            Next=this.Factory(Request)
+                ??throw new InvalidOperationException("Preview session factory returned null.");
+        } catch(Exception Error){
+            return Failure(Request,RenderPreviewHostResultState.Failed,"PREVIEW_SWAP_FAILED",Error.Message,Current.Session);
+        }
+        var Old=Current.Session;
+        Current.Session=Next;
+        try { Old.Dispose(); }
+        catch(Exception Error){ Console.Error.WriteLine($"The previous game did not shut down: {Error.Message}"); }
+        return Success(Request,Next);
+    }
+
     private RenderPreviewHostResponse Open(RenderPreviewHostRequest Request){
         if(Request.Sequence!=1){
             return Failure(Request,RenderPreviewHostResultState.StaleSequence,
@@ -148,6 +169,7 @@ public sealed class RenderPreviewHostSessionTable:IDisposable {
             ImageWidth=Session.ImageSize.Width,
             ImageHeight=Session.ImageSize.Height,
             ImageAge=Session.ImageAge,
+            UnreleasedGames=GameAssemblies.Unreleased,
             EditorSpatialWorldId=Session.EditorSpatialWorldId,
             AssetSummary=Session.AssetSummary,
             StaticBounds=Session.StaticBounds,
@@ -180,7 +202,7 @@ public sealed class RenderPreviewHostSessionTable:IDisposable {
         };
 
     private sealed class Entry(IRenderPreviewSession Session,ulong LastSequence) {
-        public IRenderPreviewSession Session{get;}=Session;
+        public IRenderPreviewSession Session{get;set;}=Session;
         public ulong LastSequence{get;set;}=LastSequence;
     }
 }

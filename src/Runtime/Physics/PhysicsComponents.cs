@@ -50,6 +50,7 @@ public struct Collider() {
     public PhysicsMaterial Material = new();
     public PhysicsLayer Layer;
     public PhysicsLayerMask CollidesWith = PhysicsLayerMask.All;
+    /// <summary>形の素材の名前。凸の形では、<c>Assets/</c> で始まる JSON（<c>{"convex":[{"vertices":[…],"indices":[…]}]}</c>）の場所も書ける。</summary>
     public string? Asset;
     public bool IsTrigger;
 }

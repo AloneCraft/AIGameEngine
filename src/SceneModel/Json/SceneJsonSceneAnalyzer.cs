@@ -146,7 +146,8 @@ internal static class SceneJsonSceneAnalyzer {
     /// 現行版（<see cref="SchemaVersion"/>）のシーンだけを読む。ビルド、生成器、エディターはこの入口を使う。旧版の文書と、C# の単位名を含む角度キーは、
     /// 変換コマンドを示す問題にする（ADR-0098 §5 規則 2：旧版を読む経路をランタイムと生成器に残さない）。
     /// </summary>
-    internal static SceneJsonScene Analyze(string Text,Compilation Compilation)=>Analyze(Text,Compilation,AcceptEarlierVersions:false);
+    /// <param name="Library">部品として置ける場面。<c>scene</c> を書いた物は、先に <see cref="SceneJsonComposer"/> で展開する。</param>
+    internal static SceneJsonScene Analyze(string Text,Compilation Compilation,SceneJsonLibrary?Library=null)=>Analyze(Text,Compilation,AcceptEarlierVersions:false,Library);
 #if CGE_SCENE_UPGRADE
     /// <summary>
     /// バージョン1〜3を読む。<c>tools/SceneJson.Cli/SceneJsonAngleUpgrade.cs</c> だけが使う。解析器の値の組み立てに織り込まれた旧版の分岐と
@@ -154,7 +155,7 @@ internal static class SceneJsonSceneAnalyzer {
     /// </summary>
     internal static SceneJsonScene AnalyzeEarlierVersion(string Text,Compilation Compilation)=>Analyze(Text,Compilation,AcceptEarlierVersions:true);
 #endif
-    private static SceneJsonScene Analyze(string Text,Compilation Compilation,bool AcceptEarlierVersions){
+    private static SceneJsonScene Analyze(string Text,Compilation Compilation,bool AcceptEarlierVersions,SceneJsonLibrary?Library=null){
         List<SceneJsonProblem>Problems=[];
         SceneJsonValue Document;
         try {
@@ -168,6 +169,7 @@ internal static class SceneJsonSceneAnalyzer {
             return new SceneJsonScene(null,string.Empty,null,null,Problems.ToImmutableArray());
         }
         RejectUnknownKeys(Document,DocumentKeys,"document",Problems);
+        Document=SceneJsonComposer.Compose(Document,Library??SceneJsonLibrary.Empty,(Start,End,Message)=>Problems.Add(new SceneJsonProblem(SceneJsonDiagnostics.InvalidDocument,Start,End,Message)));
         var Version=Document.Get("schemaVersion");
         var DocumentVersion=SchemaVersion;
         if(Version is { Kind:SceneJsonKind.Number,Text:"3" }||AcceptEarlierVersions&&Version is { Kind:SceneJsonKind.Number,Text:"1" or "2" }){

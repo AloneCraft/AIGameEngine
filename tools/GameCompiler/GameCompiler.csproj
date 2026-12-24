@@ -1,0 +1,37 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- 編集中のゲームをメモリの中でコンパイルする部品。ファイルの読み書きとプロセスの起動は CompilerCommandLine だけが行う。 -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+    <RootNamespace>AIGameEngine.Compiler</RootNamespace>
+    <AssemblyName>AIGameEngine.GameCompiler</AssemblyName>
+    <CgeSkipEngineAnalyzerReference>true</CgeSkipEngineAnalyzerReference>
+    <!-- 測定した結果（Document/ビルド/編集中のビルド/lv2.md）で選んだ設定。短い命の記憶が多いので、サーバー用の GC を小さく使う。 -->
+    <ServerGarbageCollection>true</ServerGarbageCollection>
+    <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
+    <TieredPGO>false</TieredPGO>
+    <SatelliteResourceLanguages>ja</SatelliteResourceLanguages>
+  </PropertyGroup>
+  <ItemGroup>
+    <RuntimeHostConfigurationOption Include="System.GC.HeapCount" Value="4" />
+    <RuntimeHostConfigurationOption Include="System.GC.ConserveMemory" Value="5" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="5.3.0" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- 部品の型の一覧（scene.schema.json）を、普通のビルドと同じコードで作る。 -->
+    <Compile Include="../Cge/SceneSchema/*.cs" Link="SceneSchema/%(Filename)%(Extension)" />
+    <Compile Include="../../src/SceneModel/Json/SceneJson.cs;../../src/SceneModel/Json/SceneJsonReader.cs;../../src/SceneModel/Json/SceneJsonAngles.cs;../../src/SceneModel/Json/SceneJsonDecimal.cs" Link="SceneJson/%(Filename)%(Extension)" />
+    <Compile Include="../../src/Contracts/ExternalNumericAdapterAttribute.cs" Link="SceneJson/ExternalNumericAdapterAttribute.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <Content Include="CaptureCompilation.targets" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="GameCompilerのテスト" />
+  </ItemGroup>
+</Project>

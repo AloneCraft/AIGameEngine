@@ -1,0 +1,7 @@
+//@offset
+//@normal
+float3 MaterialOffset(MaterialInputs m){ return m.VertexNormal*sin(m.WorldPosition.y*12.0+m.Time*4.0)*0.15; }
+float3 MaterialNormal(MaterialInputs m){ return m.VertexNormal+0.3*sin(m.WorldPosition*20.0); }
+void MaterialSurface(MaterialInputs m,inout MaterialOutputs o){
+    o.BaseColor=frac(m.WorldPosition);
+}

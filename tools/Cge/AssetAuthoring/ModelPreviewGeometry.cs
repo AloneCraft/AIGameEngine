@@ -12,11 +12,11 @@ internal static class ModelPreviewGeometry {
         if(Bundle.Index.Resolve(Source.SourceUri,ContentArtifactKind.Model).ContentHash.ToString()!=Source.ModelHash){ throw new InvalidDataException("Prepared model hash differs from the requested preview."); }
         var Materials=new List<RenderPreviewMaterial>();var Catalog=new RenderMaterialCatalog();
         foreach(var Entry in Bundle.Manifest.Entries.Where(static Entry=>Entry.Kind==ContentArtifactKind.Texture)){
-            var Bytes=await Bundle.ReadEnvelopeAsync(ModelReference.From(Entry.Reference),CancellationToken);Catalog.RegisterTexture(Entry.Reference.Key,Bytes.Span);
+            var Bytes=await Bundle.ReadEnvelopeAsync(ModelReference.From(Entry.Reference),CancellationToken);Catalog.RegisterTexture(Entry.Reference.Key,Bytes);
         }
         foreach(var Reference in Bundle.Model.Materials){
             var Bytes=await Bundle.ReadEnvelopeAsync(Reference,CancellationToken);
-            var Material=Catalog.RegisterMaterial(Reference.ToReference().Key,Bytes.Span);
+            var Material=Catalog.RegisterMaterial(Reference.ToReference().Key,Bytes);
             Materials.Add(new(){BaseColor=[Material.BaseColorFactor.X,Material.BaseColorFactor.Y,Material.BaseColorFactor.Z,Material.BaseColorFactor.W],Roughness=Material.RoughnessFactor,Metallic=Material.MetallicFactor,
                 WorldGrid=Material.WorldGrid is{}Grid?new(){GridSizeMeters=Grid.GridSizeMeters,SubGridDivisions=Grid.SubGridDivisions,WireHalfWidth=Grid.WireHalfWidth,GridColor=[Grid.GridColor.X,Grid.GridColor.Y,Grid.GridColor.Z],SubGridColor=[Grid.SubGridColor.X,Grid.SubGridColor.Y,Grid.SubGridColor.Z],AnchorToObject=Grid.AnchorToObject}:null});
         }

@@ -27,7 +27,7 @@ public sealed class Destruction {
     private readonly SortedDictionary<ulong,Instance>Instances=[];
     private readonly Dictionary<Entity,(Instance Instance,int Piece)>Owners=[];
     private readonly List<(Entity Body,Logical.Vector3 Point,LogicalScalar Impulse)>PendingImpulses=[];
-    private readonly List<(Logical.Vector3 Center,LogicalScalar Radius,LogicalScalar Strain)>PendingStrain=[];
+    private readonly List<Func<Logical.Vector3,LogicalScalar>>PendingStrain=[];
     private readonly Dictionary<Entity,HashSet<ulong>>Pushed=[];
     private readonly List<PhysicsContactManifold>Manifolds=[];
     private readonly List<FractureBondBreak>Breaks=[];
@@ -77,8 +77,15 @@ public sealed class Destruction {
     /// <paramref name="Strain"/>（N·s）を加える（UE の External Strain field）。この固定ティックの破壊処理で解決する。
     /// </summary>
     public void ApplyStrain(Logical.Vector3 Center,LogicalScalar Radius,LogicalScalar Strain){
-        if(Radius>LogicalScalar.Zero&&Strain>LogicalScalar.Zero){ this.PendingStrain.Add((Center,Radius,Strain)); }
+        if(Radius<=LogicalScalar.Zero||Strain<=LogicalScalar.Zero){ return; }
+        this.PendingStrain.Add(Place=>{
+            var DistanceSquared=(Place-Center).LengthSquared;
+            if(DistanceSquared>Radius*Radius||!LogicalScalar.TrySquareRoot(DistanceSquared,out var Distance)){ return LogicalScalar.Zero; }
+            return Strain*(LogicalScalar.One-Distance/Radius);
+        });
     }
+    /// <summary>すべての結合に、その場所（ワールド座標）で <paramref name="Strain"/> が返すひずみ（N·s）を加える。球で表せない形の場に使う。0 以下の値は加えない。この固定ティックの破壊処理で解決する。</summary>
+    public void ApplyStrain(Func<Logical.Vector3,LogicalScalar>Strain)=>this.PendingStrain.Add(Strain);
     /// <summary>破壊可能オブジェクト（または破片のボディ）をワールド座標上の点で力積（N·s）により叩く。その位置の破片と隣接破片にひずみを加える。衝撃なので、結合の内部ひずみにも加算する（M0124）。</summary>
     public void ApplyImpulse(Entity Body,Logical.Vector3 Point,LogicalScalar Impulse){
         if(Impulse>LogicalScalar.Zero&&this.Owners.ContainsKey(Body)){ this.PendingImpulses.Add((Body,Point,Impulse)); }
@@ -110,8 +117,8 @@ public sealed class Destruction {
             this.Fail(ref Runtime,$"DST001: The Destructible of {Root} names no valid FractureAsset ('{Settings.FractureAsset}': letters, digits, '-', '_' and '.').");
             return;
         }
-        if(Transform.Scale!=Logical.Vector3.One){
-            this.Fail(ref Runtime,$"DST004: The Destructible of {Root} has a scale; give the size with its Collider and keep the scale at one.");
+        if(!TryPlace(Root,State.World,out var Place)||Place.Scale.R.IsZero||Place.Scale.U.IsZero||Place.Scale.F.IsZero){
+            this.Fail(ref Runtime,$"DST004: The Destructible of {Root} has a scale of zero or a parent that skews it.");
             return;
         }
         var Path=DestructionDefaults.AssetPath(Settings.FractureAsset);
@@ -119,12 +126,13 @@ public sealed class Destruction {
             this.Fail(ref Runtime,"DST002: "+Error);
             return;
         }
+        Asset=this.Scaled(Path,Asset,in Place.Scale);
         var Dynamic=State.World.TryGetComponent(Root,out RigidBody Body)&&Body.MotionType==PhysicsMotionType.Dynamic;
         FractureState Fracture;
         try {
             var Retention=FractureSettings.RetentionFor(Settings.StrainDecay,State.FixedTickRate>0?State.FixedTickRate:60);
             Fracture=new FractureState(Asset,new FractureSettings(
-                Settings.ClusterStrengthScale,Settings.DamagePropagation,Settings.Anchor==DestructibleAnchor.Bottom&&!Dynamic,Retention));
+                Settings.ClusterStrengthScale,Settings.DamagePropagation,Settings.Anchor==DestructibleAnchor.Bottom&&!Dynamic,Retention,Settings.BreakStrain));
         }
         catch(ArgumentOutOfRangeException Exception){
             this.Fail(ref Runtime,$"DST003: The Destructible of {Root} has unusable settings: {Exception.Message}");
@@ -138,12 +146,14 @@ public sealed class Destruction {
             return;
         }
         this.Owners[Root]=(Instance,0);
-        var Rotation=CurrentRotation(Root,State.World,Transform.Rotation);
+        var Rotation=Place.Rotation;
+        string?Model=null;
+        if(Settings.PreCut){ Model=Settings.SourceMesh; }
         for(var Fragment=0;Fragment<Asset.Fragments.Count;Fragment++){
             var Offset=Asset.Fragments[Fragment].LocalCenter;
             Instance.Visuals[Fragment]=State.World.CreateDeferred(
-                new Transform { Frame=Transform.Frame,Position=Transform.Position+Rotate(Rotation,Offset),Rotation=Rotation,Scale=Logical.Vector3.One },
-                new FragmentMesh { AssetPath=Path,Fragment=Fragment,OuterColor=Settings.OuterColor,InteriorColor=Settings.InteriorColor },
+                new Transform { Frame=Place.Frame,Position=Place.Position+Rotate(Rotation,Offset),Rotation=Rotation,Scale=Place.Scale },
+                new FragmentMesh { AssetPath=Path,Fragment=Fragment,OuterColor=Settings.OuterColor,InteriorColor=Settings.InteriorColor,ModelPath=Model,Materials=Settings.Materials },
                 new DestructibleFragment { Root=Root,Fragment=Fragment,Body=Root,Offset=Offset });
         }
         Runtime.Loaded=true;
@@ -187,8 +197,8 @@ public sealed class Destruction {
             foreach(var (Body,Point,Impulse,Lasting) in this.PendingHits){
                 if(this.Owners.TryGetValue(Body,out var Owner)){ this.AddImpulse(Owner.Instance,Owner.Piece,Body,Point,Impulse,Lasting,World,ref State); }
             }
-            foreach(var (Center,Radius,Strain) in this.PendingStrain){
-                foreach(var Instance in this.Instances.Values){ this.AddStrainSphere(Instance,Center,Radius,Strain,World,ref State); }
+            foreach(var Strain in this.PendingStrain){
+                foreach(var Instance in this.Instances.Values){ this.AddStrainField(Instance,Strain,World,ref State); }
             }
         }
         this.PendingImpulses.Clear();
@@ -245,7 +255,7 @@ public sealed class Destruction {
         var Sum=Logical.Vector3.Zero;
         var Strain=LogicalScalar.Zero;
         var Count=0;
-        State.World.TryGetComponent(Instance.Root,out Transform Root);
+        TryPlace(Instance.Root,State.World,out var Root);
         void Add(int Bond,in State State){
             foreach(var Fragment in (ReadOnlySpan<int>)[Bonds[Bond].FirstFragment,Bonds[Bond].SecondFragment]){
                 if(!State.World.TryGetComponent(Instance.Visuals[Fragment],out Transform Place)){ continue; }
@@ -310,8 +320,8 @@ public sealed class Destruction {
         var Local=Rotate(Rotation.Conjugate(),Point-Position)+(Owner.IsWhole?Logical.Vector3.Zero:Owner.Center);
         Instance.State.AddImpulse(Instance.State.FragmentAt(Local,Owner),Impulse,Lasting);
     }
-    /// <summary>単一の破壊可能オブジェクトに作用するワールド空間のひずみ球。各未破壊結合の現在位置（所属する破片のボディ上）で距離を測る。</summary>
-    private void AddStrainSphere(Instance Instance,Logical.Vector3 Center,LogicalScalar Radius,LogicalScalar Strain,DeterministicPhysicsWorld World,ref State State){
+    /// <summary>単一の破壊可能オブジェクトに作用するワールド空間のひずみの場。各未破壊結合の現在位置（所属する破片のボディ上）の値を加える。</summary>
+    private void AddStrainField(Instance Instance,Func<Logical.Vector3,LogicalScalar>Strain,DeterministicPhysicsWorld World,ref State State){
         var Asset=Instance.State.Asset;
         var Half=LogicalScalar.One/LogicalScalar.FromInt64(2);
         for(var Bond=0;Bond<Asset.Bonds.Count;Bond++){
@@ -322,9 +332,8 @@ public sealed class Destruction {
             if(!TryPose(Instance,Piece,Body,World,ref State,out var Position,out var Rotation)){ continue; }
             var Middle=(Asset.Fragments[Pair.FirstFragment].LocalCenter+Asset.Fragments[Pair.SecondFragment].LocalCenter)*Half;
             var WorldMiddle=Position+Rotate(Rotation,Middle-(Piece.IsWhole?Logical.Vector3.Zero:Piece.Center));
-            var DistanceSquared=(WorldMiddle-Center).LengthSquared;
-            if(DistanceSquared>Radius*Radius||!LogicalScalar.TrySquareRoot(DistanceSquared,out var Distance)){ continue; }
-            Instance.State.AddStrain(Bond,Strain*(LogicalScalar.One-Distance/Radius));
+            var Amount=Strain(WorldMiddle);
+            if(Amount>LogicalScalar.Zero){ Instance.State.AddStrain(Bond,Amount); }
         }
     }
     /// <summary>
@@ -449,14 +458,29 @@ public sealed class Destruction {
             Rotation=Physical.Rotation;
             return true;
         }
-        if(State.World.TryGetComponent(Body,out Transform Transform)){
-            Position=Transform.Position;
-            Rotation=CurrentRotation(Body,State.World,Transform.Rotation);
+        if(TryPlace(Body,State.World,out var Place)){
+            Position=Place.Position;
+            Rotation=Place.Rotation;
             return true;
         }
         Position=default;
         Rotation=LogicalQuaternion.Identity;
         return false;
+    }
+    /// <summary>親をたどった、世界での置き方。</summary>
+    internal static bool TryPlace(Entity Entity,in CSharpGameEngine.Entities.World World,out Transform Place){
+        if(!World.TryGetComponent(Entity,out Place)||PhysicsBodySync.TryPlace(Entity,World,ref Place) is not null){ return false; }
+        Place.Rotation=CurrentRotation(Entity,World,Place.Rotation);
+        return true;
+    }
+    private readonly Dictionary<(string Path,Logical.Vector3 Scale),(PrefractureAsset Source,PrefractureAsset Result)>ScaledAssets=[];
+    /// <summary>大きさを掛けた素材。同じ大きさの物は 1 つを共有する。</summary>
+    private PrefractureAsset Scaled(string Path,PrefractureAsset Asset,in Logical.Vector3 Scale){
+        if(Scale==Logical.Vector3.One){ return Asset; }
+        if(this.ScaledAssets.TryGetValue((Path,Scale),out var Known)&&ReferenceEquals(Known.Source,Asset)){ return Known.Result; }
+        var Result=PrefractureAssembler.Scale(Asset,in Scale);
+        this.ScaledAssets[(Path,Scale)]=(Asset,Result);
+        return Result;
     }
     /// <summary>ボディの描画とシミュレーションに使う回転。<c>PhysicsRotation</c> があればその値、なければ Transform の回転。</summary>
     internal static LogicalQuaternion CurrentRotation(Entity Entity,in CSharpGameEngine.Entities.World World,LogicalQuaternion Fallback)=>

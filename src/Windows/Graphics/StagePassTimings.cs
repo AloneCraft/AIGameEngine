@@ -6,11 +6,12 @@ using static TerraFX.Interop.Windows.Windows;
 namespace CSharpGameEngine.Graphics.D3D12;
 /// <summary>
 /// 1 フレームの段ごとの時間を、GPU と CPU で測る（診断用）。環境変数 <see cref="FileVariable"/> にファイルを書いたときだけ作る。
-/// GPU の時間は、同じフレームの枠がまた回ってきたときに待たずに読む。<see cref="FramesPerReport"/> フレームごとに、平均をファイルへ足す。
+/// GPU の時間は、同じフレームの枠がまた回ってきたときに待たずに読む。<see cref="FramesVariable"/> のフレームごとに、平均をファイルへ足す。
 /// </summary>
 internal sealed unsafe class StagePassTimings:IDisposable {
     internal const string FileVariable="CGE_PASS_TIMINGS";
-    private const int FramesPerReport=60;
+    /// <summary>平均するフレームの数。省くと 60。1 なら、1 フレームごとの値になる。</summary>
+    internal const string FramesVariable="CGE_PASS_TIMINGS_FRAMES";
     private const int MaximumMarks=64;
     private readonly string Path;
     private readonly float GpuMilliseconds;
@@ -18,7 +19,9 @@ internal sealed unsafe class StagePassTimings:IDisposable {
     private readonly List<string>[]Names;
     private readonly Dictionary<string,(float Gpu,float Cpu)>Totals=[];
     private readonly List<string>Order=[];
+    private readonly int FramesPerReport;
     private ID3D12QueryHeap*Heap;
+    private IDXGIAdapter3*Adapter;
     private long LastCpu;
     private int Frames;
     private uint Frame;
@@ -29,6 +32,7 @@ internal sealed unsafe class StagePassTimings:IDisposable {
 
     private StagePassTimings(GraphicsDevice Device,uint FrameCount,string Path){
         this.Path=Path;
+        this.FramesPerReport=ParseFrames(Environment.GetEnvironmentVariable(FramesVariable));
         this.Names=[.. Enumerable.Range(0,(int)FrameCount).Select(static _=>new List<string>())];
         D3D12_QUERY_HEAP_DESC Desc=new(){ Type=D3D12_QUERY_HEAP_TYPE.D3D12_QUERY_HEAP_TYPE_TIMESTAMP,Count=FrameCount*MaximumMarks };
         ID3D12QueryHeap*Query;
@@ -38,7 +42,16 @@ internal sealed unsafe class StagePassTimings:IDisposable {
         ulong Frequency;
         D3D12Diagnostics.EnsureSuccess(Device.CommandQueue->GetTimestampFrequency(&Frequency),"ID3D12CommandQueue::GetTimestampFrequency","reading the pass timing frequency");
         this.GpuMilliseconds=1000f/Frequency;
+        IDXGIAdapter3*Adapter;
+        D3D12Diagnostics.EnsureSuccess(Device.Factory->EnumAdapterByLuid(Device.Device->GetAdapterLuid(),__uuidof<IDXGIAdapter3>(),(void**)&Adapter),"IDXGIFactory4::EnumAdapterByLuid","reading the GPU memory in use");
+        this.Adapter=Adapter;
         this.LastCpu=Stopwatch.GetTimestamp();
+    }
+
+    internal static int ParseFrames(string?Value){
+        if(string.IsNullOrEmpty(Value)){ return 60; }
+        if(int.TryParse(Value,NumberStyles.None,CultureInfo.InvariantCulture,out var Frames)&&Frames>0){ return Frames; }
+        throw new InvalidOperationException($"{FramesVariable} is invalid: '{Value}' is not a positive number.");
     }
 
     /// <summary>フレームの記録を始める。この枠を前に使ったときの GPU の時間を、先に足し込む。</summary>
@@ -58,7 +71,7 @@ internal sealed unsafe class StagePassTimings:IDisposable {
             for(var Index=1;Index<Names.Count;Index++){ this.Add(Names[Index],(Stamps[Index]-Stamps[Index-1])*this.GpuMilliseconds,0); }
             this.Add("(GPU 全体)",(Stamps[Names.Count-1]-Stamps[0])*this.GpuMilliseconds,0);
             this.Frames++;
-            if(this.Frames==FramesPerReport){ this.Report(); }
+            if(this.Frames==this.FramesPerReport){ this.Report(); }
         }
         Names.Clear();
         this.Mark(CommandList,"(フレームの外)");
@@ -94,6 +107,10 @@ internal sealed unsafe class StagePassTimings:IDisposable {
             var (Gpu,Cpu)=this.Totals[Name];
             Text.AppendLine(string.Create(CultureInfo.InvariantCulture,$"{Name}\t{Gpu/this.Frames:0.000}\t{Cpu/this.Frames:0.000}"));
         }
+        // このプロセスが使っている、GPU 専用のメモリの合計。段ごとには分けられない。
+        DXGI_QUERY_VIDEO_MEMORY_INFO Memory;
+        D3D12Diagnostics.EnsureSuccess(this.Adapter->QueryVideoMemoryInfo(0,DXGI_MEMORY_SEGMENT_GROUP.DXGI_MEMORY_SEGMENT_GROUP_LOCAL,&Memory),"IDXGIAdapter3::QueryVideoMemoryInfo","reading the GPU memory in use");
+        Text.AppendLine(string.Create(CultureInfo.InvariantCulture,$"(GPU メモリ バイト)\t{Memory.CurrentUsage}"));
         File.AppendAllText(this.Path,Text.ToString());
         this.Totals.Clear();
         this.Order.Clear();
@@ -102,6 +119,10 @@ internal sealed unsafe class StagePassTimings:IDisposable {
 
     public void Dispose(){
         this.Readback.Dispose();
+        if(this.Adapter!=null){
+            _=this.Adapter->Release();
+            this.Adapter=null;
+        }
         if(this.Heap!=null){
             _=this.Heap->Release();
             this.Heap=null;

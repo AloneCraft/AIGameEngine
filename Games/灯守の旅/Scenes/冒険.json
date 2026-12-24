@@ -1,0 +1,67 @@
+{
+  "$schema": "../.cge/scene.schema.json",
+  "schemaVersion": 3,
+  "namespace": "灯守の旅.舞台",
+  "className": "冒険の場面",
+  "startupOrder": 1,
+  "root": {
+    "id": "0b3f4a52-8f2e-4b55-9a10-6f2c51b0a002",
+    "name": "冒険の場面",
+    "components": [],
+    "children": [
+      {
+        "id": "0b3f4a52-8f2e-4b55-9a10-6f2c51b0a003",
+        "name": "耳とカメラ",
+        "components": [
+          {"type": "CSharpGameEngine.Entities.Transform", "members": {"Position": {"R": 0, "U": 0, "F": 0}}},
+          {"type": "CSharpGameEngine.Runtime.Windows.Camera", "members": {"Active": true}},
+          {"type": "CSharpGameEngine.Runtime.Windows.AudioListener", "members": {}}
+        ],
+        "children": []
+      },
+      {
+        "id": "0b3f4a52-8f2e-4b55-9a10-6f2c51b0a007",
+        "name": "描画の置き石（形が1つも無いと起動できないため。カメラの後ろに置く）",
+        "components": [
+          {"type": "CSharpGameEngine.Entities.Transform", "members": {"Position": {"R": 0, "U": 0, "F": -10}, "Scale": {"R": 0.1, "U": 0.1, "F": 0.1}}},
+          {"type": "CSharpGameEngine.Runtime.Windows.PrimitiveMesh", "members": {}}
+        ],
+        "children": []
+      },
+      {
+        "id": "0b3f4a52-8f2e-4b55-9a10-6f2c51b0a004",
+        "name": "冒険",
+        "components": [
+          {"type": "灯守の旅.冒険", "members": {}},
+          {"type": "CSharpGameEngine.Runtime.Windows.PixelScreen", "members": {"Width": 256, "Height": 240}},
+          {"type": "CSharpGameEngine.Runtime.Windows.TileMapView", "members": {"Map": "Assets/地図/村.cgemap"}},
+          {"type": "CSharpGameEngine.Runtime.Windows.GridMover", "members": {"X": 12, "Y": 10, "StepSeconds": 0.16}},
+          {"type": "CSharpGameEngine.Runtime.Windows.ScreenFade", "members": {"Seconds": 0.3, "Layer": 1000}}
+        ],
+        "children": []
+      },
+      {
+        "id": "0b3f4a52-8f2e-4b55-9a10-6f2c51b0a005",
+        "name": "曲",
+        "components": [
+          {"type": "CSharpGameEngine.Entities.Transform", "members": {"Position": {"R": 0, "U": 0, "F": 0}}},
+          {"type": "灯守の旅.曲の音", "members": {}},
+          {"type": "CSharpGameEngine.Runtime.Windows.AudioSource", "members": {"Volume": 0.22, "Loop": true, "Playing": false}},
+          {"type": "CSharpGameEngine.Runtime.Windows.SynthSource", "members": {"Wave": "Square", "Notes": "-", "NoteSeconds": 0.2, "Sustain": 0.5, "Cutoff": 2400}}
+        ],
+        "children": []
+      },
+      {
+        "id": "0b3f4a52-8f2e-4b55-9a10-6f2c51b0a006",
+        "name": "効果音",
+        "components": [
+          {"type": "CSharpGameEngine.Entities.Transform", "members": {"Position": {"R": 0, "U": 0, "F": 0}}},
+          {"type": "灯守の旅.効果の音", "members": {}},
+          {"type": "CSharpGameEngine.Runtime.Windows.AudioSource", "members": {"Volume": 0.35, "Loop": false, "Playing": false}},
+          {"type": "CSharpGameEngine.Runtime.Windows.SynthSource", "members": {"Wave": "Square", "Notes": "-", "NoteSeconds": 0.06}}
+        ],
+        "children": []
+      }
+    ]
+  }
+}

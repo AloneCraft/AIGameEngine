@@ -1,3 +1,4 @@
+using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 
@@ -8,6 +9,12 @@ internal static class Program{
     private static readonly Dictionary<string,Func<JsonObject>> Probes=new(){
         ["camera.orthographic"]=CameraProbe.Windows,
         ["camera.orthographic-web"]=CameraProbe.Web,
+        ["lighting.phenomena"]=LightingProbe.Phenomena,
+        ["lighting.jump"]=LightingProbe.Jump,
+        ["lighting.pictures"]=LightingProbe.Pictures,
+        ["lighting.record"]=LightingProbe.Record,
+        ["lighting.cost-point"]=LightingProbe.CostPoint,
+        ["lighting.cost-sun"]=LightingProbe.CostSun,
         ["rendering.pixel-look"]=PixelLookProbe.Windows,
         ["rendering.pixel-look-scroll"]=PixelLookProbe.Scroll,
         ["rendering.pixel-look-web"]=PixelLookProbe.Web,
@@ -22,7 +29,7 @@ internal static class Program{
             Console.Error.WriteLine("使い方: EngineProbe 測定名 出力ファイル\n測定名: "+string.Join("、",Probes.Keys));
             return 2;
         }
-        var Text=new JsonObject{["measures"]=Probe()}.ToJsonString(new JsonSerializerOptions{WriteIndented=true});
+        var Text=new JsonObject{["measures"]=Probe()}.ToJsonString(new JsonSerializerOptions{WriteIndented=true,Encoder=JavaScriptEncoder.UnsafeRelaxedJsonEscaping});
         File.WriteAllText(Output,Text);
         Console.WriteLine(Text);
         return 0;

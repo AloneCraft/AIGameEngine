@@ -32,7 +32,7 @@ public struct OrbitCamera() {
     /// <summary>親のローカル座標系でのピボット位置（Unrealのスプリングアーム相対位置）。</summary>
     public Logical.Vector3 Pivot=Logical.Vector3.Zero;
     public LogicalScalar Distance=LogicalScalar.FromSingle(3f);
-    public LogicalScalar Radius=LogicalScalar.FromSingle(0.12f);
+    public LogicalScalar Radius=LogicalScalar.ParseInvariant("0.12");
     public bool Collide=true;
     public PhysicsLayerMask CollidesWith=PhysicsLayerMask.All;
     /// <summary>

@@ -1,0 +1,40 @@
+{
+  "feature": "scene.instances",
+  "purpose": "場面の中に別の場面を部品として置き、場面を受け継いで一部だけ変えられる。場面とプレハブを同じ仕組みにする",
+  "outOfScope": ["実行中に場面ファイルを読み直すこと", "Studio で中の物を変える操作（次の機能票で扱う）"],
+  "invariants": [
+    "展開は組み立て時に終え、実行時に場面の木をたどらない",
+    "入れ子を使わない場面の生成コードを変えない",
+    "解決できない場面、輪になった参照、見つからない変更先は、黙って捨てずに組み立ての誤りにする"
+  ],
+  "oracle": ["同じ中身を入れ子なしで手書きした場面から作った世界"],
+  "needsAuthor": [],
+  "documents": ["Document/ゲームプロジェクト/lv1.md"],
+  "sources": ["src/SceneModel/Json", "src/CodeAnalysis"],
+  "frozen": ["tests/生成器のテスト/SceneJsonComposerSpec.cs"],
+  "checks": [
+    {
+      "id": "build-tests",
+      "stage": 1,
+      "purpose": "生成器の試験のビルドが通る",
+      "run": ["dotnet", "build", "tests/生成器のテスト/生成器のテスト.csproj", "--nologo", "-m:8"]
+    },
+    {
+      "id": "compose",
+      "needs": ["build-tests"],
+      "stage": 2,
+      "purpose": "置く、受け継ぐ、変える、外す、足す、の結果が手書きの場面と一致し、誤りを報告する",
+      "run": ["dotnet", "test", "tests/生成器のテスト/生成器のテスト.csproj", "--no-build", "--nologo", "--filter", "FullyQualifiedName~SceneJsonComposerSpec", "--logger", "trx;LogFileName={trx}"],
+      "startsFailing": true,
+      "minTests": 10
+    },
+    {
+      "id": "existing-scenes",
+      "needs": ["build-tests"],
+      "stage": 3,
+      "purpose": "入れ子を使わない場面の生成が変わらない",
+      "run": ["dotnet", "test", "tests/生成器のテスト/生成器のテスト.csproj", "--no-build", "--nologo", "--filter", "FullyQualifiedName~SceneInstantiateEmitterSpec", "--logger", "trx;LogFileName={trx}"],
+      "minTests": 7
+    }
+  ]
+}

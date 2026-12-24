@@ -20,12 +20,12 @@ namespace CSharpGameEngine.CodeAnalysis;
 /// </summary>
 internal static class SceneModelBridge {
     /// <summary>ADR-0070：シーンJSON文書。エンジンプロジェクト外、またはテキストがない場合は<c>null</c>。</summary>
-    internal static SceneEmitModel?TryAnalyzeJson(AdditionalText File,Compilation Compilation,CancellationToken CancellationToken){
+    internal static SceneEmitModel?TryAnalyzeJson(AdditionalText File,Compilation Compilation,SceneJsonLibrary Library,CancellationToken CancellationToken){
         if(Compilation.GetTypeByMetadataName(SceneDslWellKnownNames.SceneInterfaceMetadataName) is null
             ||File.GetText(CancellationToken) is not { }Text){
             return null;
         }
-        var Scene=SceneJsonSceneAnalyzer.Analyze(Text.ToString(),Compilation);
+        var Scene=SceneJsonSceneAnalyzer.Analyze(Text.ToString(),Compilation,Library);
         var AddSampleSpatialBounds=string.Equals(Scene.Namespace,"UserEcsProject.Scenes",StringComparison.Ordinal);
         SceneEmitNode?Root=Scene.Root is { }JsonRoot?ToEmitNode(JsonRoot,AddSampleSpatialBounds):null;
         return new SceneEmitModel(

@@ -26,6 +26,7 @@
     <Compile Include="$(MSBuildThisFileDirectory)Physics\PhysicsAabb.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Physics\PhysicsShapeAssets.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Physics\PhysicsNarrowPhase.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Physics\PhysicsRayShapes.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Physics\DeterministicPhysicsWorld.Contacts.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Physics\DeterministicPhysicsWorld.Motion.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Physics\TriangleGeometry.cs" />
@@ -34,6 +35,9 @@
     <Compile Include="$(MSBuildThisFileDirectory)Physics\OrbitalSimulationCheckpoint.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Physics\PhysicsSystems.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Physics\StaticMeshCollision.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Physics\ConvexCollision.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Physics\ConvexHull.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Physics\PrefractureAssembler.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Physics\DeterministicAabbTree.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Physics\DeterministicPhysicsWorld.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Physics\DeterministicPhysicsWorld.Joints.cs" />
@@ -120,6 +124,7 @@
     <Compile Include="$(MSBuildThisFileDirectory)Windows\ParticleEmitter.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Windows\ParticleSimulation.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Windows\Splines.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Windows\BentMesh.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Windows\MorphTargets.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Windows\Hair.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Windows\DynamicStrips.cs" />
@@ -132,6 +137,7 @@
     <Compile Include="$(MSBuildThisFileDirectory)Windows\UiKit.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Windows\Pixel2D.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Windows\Synth.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Windows\SoundProgram.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Windows\Network.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Windows\ProceduralMesh.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Windows\SoftCollider.cs" />
@@ -143,6 +149,8 @@
     <Compile Include="$(MSBuildThisFileDirectory)Windows\WorldText.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Windows\SceneCapture.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Windows\SurfaceMaterial.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Windows\MeshMaterials.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Windows\PlacedMeshes.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Windows\RuntimeWorldTransform.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Windows\RuntimeSystems.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Windows\RuntimeAutomation.cs" />

@@ -290,13 +290,14 @@ public static class ShippingContentManifestBuilder {
                 throw new InvalidDataException($"Reachable artifact is absent from the published index: {Reference.Key}.");
             }
             ReadOnlyMemory<byte>Bytes=await Reader.ReadAsync(Address,CancellationToken).ConfigureAwait(false);
-            if(!ContentArtifactCodec.TryRead(Bytes.Span,out var Artifact,out var Error)||Artifact is null){
+            if(!VerifiedEnvelopes.TryRead(Bytes,out var Verified,out var Error)||Verified is null){
                 throw new InvalidDataException($"Reachable artifact is invalid: {Reference.Key}: {Error.Field}: {Error.Message}");
             }
+            var Artifact=Verified.Artifact;
             if(Artifact.ContentHash!=Reference.ContentHash){
                 throw new InvalidDataException($"Reachable artifact content hash does not match its reference: {Reference.Key}.");
             }
-            if(ContentArtifactCodec.ComputeAddress(Bytes.ToArray())!=Address){
+            if(Verified.Address!=Address){
                 throw new InvalidDataException($"Reachable artifact address does not match its bytes: {Reference.Key}.");
             }
             var Entry=new ShippingContentManifestEntry(
@@ -317,8 +318,10 @@ internal static class ManifestArtifactValidator {
         Artifact=null;
         Error=string.Empty;
         if(Bytes.Length!=Entry.EnvelopeByteLength){ Error="Artifact byte length does not match the manifest.";return false; }
-        if(ContentArtifactCodec.ComputeAddress(Bytes.ToArray())!=Entry.Address){ Error="Artifact address does not match the manifest.";return false; }
-        if(!ContentArtifactCodec.TryRead(Bytes.Span,out Artifact,out var ArtifactError)||Artifact is null){
+        var Verified=VerifiedEnvelopes.Find(Bytes);
+        if(VerifiedEnvelopes.AddressOf(Bytes)!=Entry.Address){ Error="Artifact address does not match the manifest.";return false; }
+        Artifact=Verified?.Artifact;
+        if(Artifact is null&&(!ContentArtifactCodec.TryRead(Bytes.Span,out Artifact,out var ArtifactError)||Artifact is null)){
             Error=$"{ArtifactError.Field}: {ArtifactError.Message}";
             return false;
         }

@@ -22,6 +22,7 @@
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="5.3.0" />
     <PackageDownload Include="csharp-ls" Version="[0.28.0]" />
+    <Content Include="ShadowAnalyzers.targets" Link="language-server/ShadowAnalyzers.targets" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <Content Include="csharp-ls.LICENSE" Link="language-server/LICENSE" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <Content Include="$(NuGetPackageRoot)csharp-ls/0.28.0/tools/net10.0/any/**/*"
              Link="language-server/%(RecursiveDir)%(Filename)%(Extension)"
@@ -37,13 +38,16 @@
     <ProjectReference Include="../tools/Bridge.Hosting/Bridge.Hosting.csproj" />
     <ProjectReference Include="../tools/EditorPreview.Host/EditorPreview.Host.csproj" ReferenceOutputAssembly="false" SkipGetTargetFrameworkProperties="true"
                       UndefineProperties="TargetFramework;RuntimeIdentifier;SelfContained" Condition="$([MSBuild]::IsOSPlatform('Windows'))" />
+    <!-- 編集中のゲームをメモリの中で作る別プロセス。 -->
+    <ProjectReference Include="../tools/GameCompiler/GameCompiler.csproj" ReferenceOutputAssembly="false" SkipGetTargetFrameworkProperties="true"
+                      UndefineProperties="TargetFramework;RuntimeIdentifier;SelfContained" Condition="$([MSBuild]::IsOSPlatform('Windows'))" />
     <!-- パーティクルのプレビューは実行側と同じ固定小数点の計算を使う。 -->
     <ProjectReference Include="../src/Numerics/Numerics.csproj" />
     <Compile Include="../src/Runtime/Windows/ParticleSimulation.cs" Link="Shared/ParticleSimulation.cs" />
     <Content Include="Sounds/*.wav" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
   <ItemGroup Condition="$(TargetFramework.EndsWith('-browserwasm'))">
-    <Compile Remove="App.xaml.cs;ProfilePane.cs;StudioPage*.cs;GameView.cs;StudioAudio.cs;CSharpSession.cs;BrowserGamePreview.cs;BrowserStudioAi.cs" />
+    <Compile Remove="App.xaml.cs;ProfilePane.cs;StudioPage*.cs;GameView.cs;StudioAudio.cs;CSharpSession.cs;CodeColoring.cs;CodeDependencies.cs;BrowserGamePreview.cs;BrowserLivePages.cs;BrowserStudioAi.cs" />
     <!-- 詳細の欄の部品。ブラウザー版の画面を新しい配置にするときに含める。 -->
     <Compile Remove="Ui/EditCell.cs;Ui/NumberCell.cs;Ui/ValueRow.cs" />
     <Compile Include="../Authoring/Document.cs;../Authoring/SceneEditing.cs;../Authoring/ChangeDescription.cs;../Authoring/GeometryBoxRule.cs;../Authoring/NumberInput.cs;../Authoring/RotationValue.cs" />
@@ -52,7 +56,7 @@
     <ProjectReference Include="../src/Import/Import.csproj" />
   </ItemGroup>
   <Import Project="../build/CSharpGameEngine.NumericProfile.Aliases.props" Condition="$(TargetFramework.EndsWith('-desktop'))" />
-  <!-- 描画のプロセスは、アプリの隣の game-view フォルダーへ置く。出力の場所は、ビルドの設定で変わるので、毎回尋ねる。 -->
+  <!-- 描画のプロセスとコンパイラーは、アプリの隣の game-view と game-compiler フォルダーへ置く。出力の場所は、ビルドの設定で変わるので、毎回尋ねる。 -->
   <Target Name="AddGameViewHost" BeforeTargets="AssignTargetPaths;GetCopyToOutputDirectoryItems;_GetCopyToOutputDirectoryItemsFromThisProject"
           DependsOnTargets="ResolveProjectReferences" Condition="$(TargetFramework.EndsWith('-desktop')) and $([MSBuild]::IsOSPlatform('Windows'))">
     <MSBuild Projects="../tools/EditorPreview.Host/EditorPreview.Host.csproj" Targets="GetTargetPath" Properties="Configuration=$(Configuration)"
@@ -60,7 +64,15 @@
       <Output TaskParameter="TargetOutputs" ItemName="GameViewHost" />
     </MSBuild>
     <PropertyGroup><GameViewHostFolder>@(GameViewHost->'%(RootDir)%(Directory)')</GameViewHostFolder></PropertyGroup>
+    <MSBuild Projects="../tools/GameCompiler/GameCompiler.csproj" Targets="GetTargetPath" Properties="Configuration=$(Configuration)"
+             RemoveProperties="TargetFramework;RuntimeIdentifier;SelfContained">
+      <Output TaskParameter="TargetOutputs" ItemName="GameCompilerTool" />
+    </MSBuild>
+    <PropertyGroup><GameCompilerFolder>@(GameCompilerTool->'%(RootDir)%(Directory)')</GameCompilerFolder></PropertyGroup>
     <ItemGroup>
+      <GameCompilerFile Include="$(GameCompilerFolder)**/*" />
+      <None Include="@(GameCompilerFile)" Link="game-compiler/%(GameCompilerFile.RecursiveDir)%(GameCompilerFile.Filename)%(GameCompilerFile.Extension)"
+            CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
       <GameViewHostFile Include="$(GameViewHostFolder)**/*" />
       <None Include="@(GameViewHostFile)" Link="game-view/%(GameViewHostFile.RecursiveDir)%(GameViewHostFile.Filename)%(GameViewHostFile.Extension)"
             CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />

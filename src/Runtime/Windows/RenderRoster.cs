@@ -14,7 +14,7 @@ namespace CSharpGameEngine.Runtime.Windows;
 /// 同じアセットを使う次のEntityで再利用するため、何度再出現させてもレンダラーが増え続けない。
 /// 追従対象外の変更は、既に描画中のEntityに対する<see cref="StaticMesh.AssetPath"/>の変更。
 /// </summary>
-internal sealed class RenderRoster {
+internal sealed partial class RenderRoster {
     private readonly Dictionary<string,StageSceneDataBuilder.AssetTemplate>StaticAssets;
     private readonly Dictionary<PrimitiveType,int>PrimitiveMeshes;
     private readonly Dictionary<PrimitiveType,StageMeshCreateInfo>PrimitiveShapes=[];
@@ -83,8 +83,10 @@ internal sealed class RenderRoster {
             ||World.TryGetComponent(Source,out CSharpGameEngine.Runtime.Animation.SkeletalMesh _)
             ||World.TryGetComponent(Source,out FragmentMesh _)
             ||World.TryGetComponent(Source,out InstancedMesh _)
+            ||World.TryGetComponent(Source,out PlacedMeshes _)
             ||World.TryGetComponent(Source,out WorldText _)
             ||World.TryGetComponent(Source,out SplineMesh _)
+            ||World.TryGetComponent(Source,out BentMesh _)
             ||World.TryGetComponent(Source,out Hair _)
             ||World.TryGetComponent(Source,out Cloth _)
             ||World.TryGetComponent(Source,out WaterSurface _)
@@ -111,6 +113,70 @@ internal sealed class RenderRoster {
         foreach(var Object in Host.RenderObjectsOf(Source)){
             if(Renderer.ObjectMaterial(Object)!=Material){ Renderer.SetObjectMaterial(Object,Material); }
         }
+    }
+    /// <summary>材質の素材を、描画器の材質の番号に直した物。同じ素材は、いくつの物に使っても 1 つを共有する。</summary>
+    private readonly Dictionary<string,(int Index,int CaptureVersion)>SharedSurfaces=new(StringComparer.Ordinal);
+    private readonly Dictionary<string,string[]>SurfaceLists=new(StringComparer.Ordinal);
+    /// <summary><see cref="PlacedMeshes"/> が 1 か所に置く部分の数。同じ部分の並びが、置いた数だけ繰り返される。</summary>
+    private readonly Dictionary<Entity,int>PlacedParts=[];
+    /// <summary>置いた物ごとの材質の値（<see cref="PlacedMeshes.ValuesPath"/>）。何番目の並びが、どの組の値を使うか。</summary>
+    private readonly record struct PlacedValues(int[]Groups,string[]Values);
+    private readonly Dictionary<Entity,PlacedValues>PlacedValuesOf=[];
+    /// <summary><see cref="MeshMaterials"/> のとおりに、形の部分ごとの材質を替える。</summary>
+    internal void ApplySurfaces(Entity Source,string Paths,SurfaceTextures Textures,RenderServer Renderer,EngineHost Host){
+        string[]?Slots;
+        if(Paths.Contains(MeshMaterials.Override)){
+            // 値を毎フレーム変えることがあるので、並びを貯めない。
+            if(!this.OwnLists.TryGetValue(Source,out var Own)||Own.Paths!=Paths){ this.OwnLists[Source]=Own=(Paths,Paths.Split(MeshMaterials.Separator)); }
+            Slots=Own.Slots;
+        } else if(!this.SurfaceLists.TryGetValue(Paths,out Slots)){ this.SurfaceLists.Add(Paths,Slots=Paths.Split(MeshMaterials.Separator)); }
+        var Objects=Host.RenderObjectsOf(Source);
+        if(!this.PlacedParts.TryGetValue(Source,out var Parts)){ Parts=Objects.Count; }
+        var HasValues=this.PlacedValuesOf.TryGetValue(Source,out var Placed);
+        for(var Index=0;Index<Objects.Count;Index++){
+            var Part=Index%Parts;
+            if(Part>=Slots.Length||Slots[Part].Length==0){ continue; }
+            var Slot=Slots[Part];
+            var Own=Part;
+            if(HasValues&&Placed.Groups[Index/Parts] is var Group&&Placed.Values[Group].Length>0){
+                Slot=MeshMaterials.With(Slot,Placed.Values[Group]);
+                Own+=(Group+1)*Parts;
+            }
+            var Material=Slot.Contains(MeshMaterials.Override)?this.OwnSurface(Source,Own,Slot,Textures,Renderer):this.SharedSurface(Slot,Textures,Renderer);
+            if(Material>=0&&Renderer.ObjectMaterial(Objects[Index])!=Material){ Renderer.SetObjectMaterial(Objects[Index],Material); }
+        }
+    }
+    /// <summary>値を書き加えた部分だけが使う材質。消えた Entity の材質は使い回す。</summary>
+    private readonly Dictionary<Entity,Dictionary<int,(int Index,string Shown,int CaptureVersion)>>OwnSurfaces=[];
+    private readonly Dictionary<Entity,(string Paths,string[]Slots)>OwnLists=[];
+    private int OwnSurface(Entity Source,int Part,string Slot,SurfaceTextures Textures,RenderServer Renderer){
+        if(!this.OwnSurfaces.TryGetValue(Source,out var Parts)){ this.OwnSurfaces.Add(Source,Parts=[]); }
+        var Found=Parts.TryGetValue(Part,out var Known);
+        if(Found&&Known.Shown==Slot&&Known.CaptureVersion==Textures.CaptureVersion){ return Known.Index; }
+        var Split=Slot.IndexOf(MeshMaterials.Override);
+        if(Textures.Surface(Slot[..Split]) is not{ }Surface){ return -1; }
+        // 後に書いた値が優先されるので、素材の値の後ろに足す。
+        Surface.ProgramValues=Surface.ProgramValues+";"+Slot[(Split+1)..];
+        var Index=Known.Index;
+        var Material=Textures.ToStage(in Surface);
+        if(!Found&&!this.FreeSurfaces.TryPop(out Index)){ Index=Renderer.AddMaterial(Material); } else { Renderer.SetMaterial(Index,Material); }
+        Parts[Part]=(Index,Slot,Textures.CaptureVersion);
+        return Index;
+    }
+    private int SharedSurface(string Path,SurfaceTextures Textures,RenderServer Renderer){
+        var Found=this.SharedSurfaces.TryGetValue(Path,out var Known);
+        if(Found&&(Known.Index<0||Known.CaptureVersion==Textures.CaptureVersion)){ return Known.Index; }
+        var Index=-1;
+        if(Textures.Surface(Path) is{ }Surface){
+            if(!Found){
+                Index=Renderer.AddMaterial(Textures.ToStage(in Surface));
+            } else {
+                Index=Known.Index;
+                if(SurfaceTextures.UsesCapture(in Surface)){ Renderer.SetMaterial(Index,Textures.ToStage(in Surface)); }
+            }
+        }
+        this.SharedSurfaces[Path]=(Index,Textures.CaptureVersion);
+        return Index;
     }
     /// <summary><see cref="SetGeneratedMesh"/> で作った形の、頂点だけを替える。索引と頂点の数は変えない。</summary>
     internal bool SetGeneratedVertices(Entity Source,ReadOnlySpan<StageDynamicVertex>Vertices,RenderServer Renderer){
@@ -152,6 +218,10 @@ internal sealed class RenderRoster {
         if(string.IsNullOrEmpty(Mesh.AssetPath)){ return; }
         var FullPath=ContentRoot.Resolve(Mesh.AssetPath);
         if(this.FailedAssets.Contains(FullPath)){ return; }
+        if(!string.IsNullOrEmpty(Mesh.ModelPath)){
+            this.BindFragmentModel(Source,in Transform,in Mesh,FullPath,Renderer,Host,ref State);
+            return;
+        }
         if(!this.FragmentObjects.TryGetValue((FullPath,Mesh.Fragment),out var Objects)){
             if(!PrefractureAssetCache.TryGet(FullPath,out var Asset,out var Error)){
                 this.Fail(FullPath,Error);
@@ -184,6 +254,44 @@ internal sealed class RenderRoster {
             this.FragmentObjects.Add((FullPath,Mesh.Fragment),Objects);
         }
         this.BindObjects(Source,in Transform,Objects,Renderer,Host,ref State);
+    }
+    /// <summary>モデルの、破片ごとの部分。形を持つノードを名前の順に並べた物。</summary>
+    private readonly Dictionary<string,StageSceneDataBuilder.AssetObject[][]>FragmentModels=new(StringComparer.Ordinal);
+    private StageSceneDataBuilder.AssetObject[]FragmentParts(string ModelPath,int Fragment){
+        if(!this.FragmentModels.TryGetValue(ModelPath,out var Nodes)){
+            if(!this.StaticAssets.TryGetValue(ModelPath,out var Model)){ return []; }
+            Nodes=[.. Model.Objects.GroupBy(static Object=>Object.Node??string.Empty,StringComparer.Ordinal).OrderBy(static Group=>Group.Key,StringComparer.Ordinal).Select(static Group=>Group.ToArray())];
+            this.FragmentModels.Add(ModelPath,Nodes);
+        }
+        if((uint)Fragment>=(uint)Nodes.Length){ return []; }
+        return Nodes[Fragment];
+    }
+    private void BindFragmentModel(Entity Source,in Transform Transform,in FragmentMesh Mesh,string FullPath,RenderServer Renderer,EngineHost Host,ref State State){
+        var ModelPath=ContentRoot.Resolve(Mesh.ModelPath!);
+        if(!this.TryGetStaticAsset(ModelPath,Renderer,Host,out _)){ return; }
+        if(!PrefractureAssetCache.TryGet(FullPath,out var Asset,out var Error)){
+            this.Fail(FullPath,Error);
+            return;
+        }
+        var Parts=this.FragmentParts(ModelPath,Mesh.Fragment);
+        if(Parts.Length==0||(uint)Mesh.Fragment>=(uint)Asset.Fragments.Count||!Asset.Fragments[Mesh.Fragment].LocalCenter.TryToSingle(out var Center)){
+            var Key=$"{ModelPath}#{Mesh.Fragment}";
+            if(!this.FailedAssets.Contains(Key)){ this.Fail(Key,$"The model '{ModelPath}' has no node for the fragment {Mesh.Fragment}."); }
+            return;
+        }
+        // モデルの頂点は壊れる物の座標なので、破片の中心を原点に直す。
+        var ToCenter=Matrix4x4.CreateTranslation(-Center);
+        this.BindObjects(Source,in Transform,[.. Parts.Select(Part=>Part with { LocalTransform=Part.LocalTransform*ToCenter })],Renderer,Host,ref State);
+    }
+    private readonly Dictionary<(string Model,int Fragment,string Materials),string>FragmentPaths=[];
+    internal void ApplyFragmentSurfaces(Entity Source,in FragmentMesh Mesh,SurfaceTextures Textures,RenderServer Renderer,EngineHost Host){
+        var Key=(Mesh.ModelPath!,Mesh.Fragment,Mesh.Materials!);
+        if(!this.FragmentPaths.TryGetValue(Key,out var Paths)){
+            var Slots=Mesh.Materials!.Split(MeshMaterials.Separator);
+            Paths=string.Join(MeshMaterials.Separator,this.FragmentParts(ContentRoot.Resolve(Mesh.ModelPath!),Mesh.Fragment).Select(Part=>Slots.ElementAtOrDefault(Part.Slot)??string.Empty));
+            this.FragmentPaths.Add(Key,Paths);
+        }
+        this.ApplySurfaces(Source,Paths,Textures,Renderer,Host);
     }
     private void NoteMaterial(int MaterialIndex,in StageMaterialCreateInfo Material){
         var Emission=EmissionOf(Material);
@@ -221,6 +329,77 @@ internal sealed class RenderRoster {
         var FullPath=ContentRoot.Resolve(Mesh.AssetPath);
         if(!this.TryGetStaticAsset(FullPath,Renderer,Host,out var Asset)){ return; }
         this.BindObjects(Source,in Transform,Asset.Objects,Renderer,Host,ref State);
+    }
+    /// <summary>1 つの頂点バッファにまとめて描く大きさの上限。これを超える形は、物体を 1 つずつ足して、同じ形を共有する。</summary>
+    private const long PlacedVertexLimit=1_000_000;
+    /// <summary>
+    /// これより大きい物（囲む球の半径、m）を含む並びは、まとめて描かない。まとめた形は距離場を持てず、光の跳ね返りにも、光をさえぎる物にもならないため。
+    /// 小さな物は、もともと距離場の升目より細かく、間接光にほとんど効かない。
+    /// </summary>
+    private const float PlacedMergeRadius=0.5f;
+    private static bool IsSmall(StageMeshInstance[]Places,StageSceneDataBuilder.AssetObject[]Parts,RenderServer Renderer){
+        var Size=0f;
+        foreach(var Part in Parts){
+            foreach(var Position in Renderer.MeshSource(Part.MeshIndex).Positions){ Size=Math.Max(Size,Position.LengthSquared()); }
+        }
+        var Scale=Places.Max(static Place=>Math.Max(MathF.Abs(Place.Scale.X),Math.Max(MathF.Abs(Place.Scale.Y),MathF.Abs(Place.Scale.Z))));
+        return MathF.Sqrt(Size)*Scale<=PlacedMergeRadius;
+    }
+    private readonly Dictionary<(string Asset,string Placements,string Values),(StageSceneDataBuilder.AssetObject[]Objects,PlacedValues Values)>PlacedObjects=new();
+    internal void BindPlacedMeshes(Entity Source,in Transform Transform,in PlacedMeshes Mesh,EngineHost Host,ref State State){
+        if(this.Bound.Contains(Source)||Host.Renderer is not{ }Renderer){ return; }
+        var Key=(Mesh.AssetPath??"",Mesh.PlacementsPath??"",Mesh.ValuesPath??"");
+        if(!this.PlacedObjects.TryGetValue(Key,out var Made)){
+            Made=this.LoadPlacedMeshes(Key.Item1,Key.Item2,Key.Item3,Renderer,Host);
+            this.PlacedObjects.Add(Key,Made);
+        }
+        if(Made.Objects.Length==0){ return; }
+        this.BindObjects(Source,in Transform,Made.Objects,Renderer,Host,ref State);
+        if(!this.Bound.Contains(Source)){ return; }
+        this.PlacedParts[Source]=this.StaticAssets.TryGetValue(ContentRoot.Resolve(Key.Item1),out var Asset)?Asset.Objects.Length:Made.Objects.Length;
+        if(Made.Values.Values is not null){ this.PlacedValuesOf[Source]=Made.Values; }
+    }
+    private (StageSceneDataBuilder.AssetObject[],PlacedValues)LoadPlacedMeshes(string AssetPath,string PlacementsPath,string ValuesPath,RenderServer Renderer,EngineHost Host){
+        if(AssetPath.Length==0||PlacementsPath.Length==0){
+            this.DiagnosticList.Add("A PlacedMeshes component needs both an asset and a placement file.");
+            return ([],default);
+        }
+        StageMeshInstance[]Places;
+        string[]?Values=null;
+        try {
+            Places=PlacedMeshes.Read(ScreenUi.ReadBesideTheGame(PlacementsPath)??throw new FileNotFoundException("The file was not found."));
+            if(ValuesPath.Length>0){ Values=PlacedMeshes.ReadValues(ScreenUi.ReadBesideTheGame(ValuesPath)??throw new FileNotFoundException($"The value file '{ValuesPath}' was not found."),Places.Length); }
+        } catch(Exception Error) when(Error is InvalidDataException or IOException or UnauthorizedAccessException){
+            this.DiagnosticList.Add($"The placement file '{PlacementsPath}' could not be read: {Error.Message}");
+            return ([],default);
+        }
+        if(Places.Length==0||!this.TryGetStaticAsset(ContentRoot.Resolve(AssetPath),Renderer,Host,out var Asset)){ return ([],default); }
+        if(Values is null){ return (this.PlaceObjects(Places,Asset.Objects,Renderer),default); }
+        // 材質の値が同じ物をまとめる。まとめた数だけ描く回数が増えるので、1 つずつには分けない。
+        var Groups=Places.Zip(Values).GroupBy(static Pair=>Pair.Second,static Pair=>Pair.First,StringComparer.Ordinal).ToArray();
+        List<StageSceneDataBuilder.AssetObject>Objects=[];
+        List<int>GroupOf=[];
+        for(var Group=0;Group<Groups.Length;Group++){
+            var Made=this.PlaceObjects([.. Groups[Group]],Asset.Objects,Renderer);
+            Objects.AddRange(Made);
+            GroupOf.AddRange(Enumerable.Repeat(Group,Made.Length/Asset.Objects.Length));
+        }
+        return ([.. Objects],new([.. GroupOf],[.. Groups.Select(static Group=>Group.Key)]));
+    }
+    private StageSceneDataBuilder.AssetObject[]PlaceObjects(StageMeshInstance[]Places,StageSceneDataBuilder.AssetObject[]Parts,RenderServer Renderer){
+        var Vertices=Parts.Sum(Object=>(long)Renderer.MeshSource(Object.MeshIndex).Positions.Count);
+        if(Vertices*Places.Length<=PlacedVertexLimit&&Places.Length<=StageInstancingCreateInfo.InstanceLimit&&Parts.All(static Object=>Object.LocalTransform.IsIdentity)
+            &&IsSmall(Places,Parts,Renderer)){
+            return [.. Parts.Select(Object=>{
+                var Whole=Renderer.AddMesh(Renderer.MeshSource(Object.MeshIndex) with { VirtualGeometry=null,DistanceField=null,Morphs=null,Instancing=new StageInstancingCreateInfo { MaximumInstances=Places.Length } });
+                Renderer.SetMeshInstances(Whole,Places);
+                return new StageSceneDataBuilder.AssetObject(Whole,Object.MaterialIndex,Matrix4x4.Identity);
+            })];
+        }
+        return [.. Places.SelectMany(Place=>{
+            var Local=Matrix4x4.CreateScale(Place.Scale)*Matrix4x4.CreateFromQuaternion(Place.Rotation)*Matrix4x4.CreateTranslation(Place.Position);
+            return Parts.Select(Object=>Object with { LocalTransform=Object.LocalTransform*Local });
+        })];
     }
     /// <summary>まとめて描くメッシュと、その材質をレンダラーへ足す（<see cref="InstancedMeshes.Add"/>）。</summary>
     internal (int Mesh,int Material)AddInstancedMesh(StageMeshCreateInfo Mesh,StageMaterialCreateInfo Material,RenderServer Renderer,EngineHost Host){
@@ -328,7 +507,14 @@ internal sealed class RenderRoster {
         }
         Host.UnregisterRenderObject(Source,ObjectIndex);
         this.Bound.Remove(Source);
+        this.PlacedParts.Remove(Source);
+        this.PlacedValuesOf.Remove(Source);
         if(this.GeneratedOwners.Remove(Source,out var Generated)){ this.FreeGenerated.Push(Generated); }
+        this.ReleaseBentMesh(Source);
+        if(!Host.HasRenderObjects(Source)&&this.OwnSurfaces.Remove(Source,out var Parts)){
+            foreach(var (Index,_,_) in Parts.Values){ this.FreeSurfaces.Push(Index); }
+            this.OwnLists.Remove(Source);
+        }
         if(!Host.HasRenderObjects(Source)&&this.SurfaceOwners.Remove(Source,out var Surface)){ this.FreeSurfaces.Push(Surface); }
         if(this.SkeletalOwners.TryGetValue(Source,out var Owner)&&!Host.HasRenderObjects(Source)){
             // スケルタルEntityの最後のオブジェクトを破棄する。メッシュとマテリアルは次の同アセットEntity用に保持する。
@@ -350,7 +536,7 @@ internal sealed class RenderRoster {
                 this.DroppedObjects++;
                 if(!this.ReportedHeadroom){
                     this.ReportedHeadroom=true;
-                    this.DiagnosticList.Add($"The renderer has no room for more than {StageRenderLimits.DynamicObjectHeadroom} objects added after the level loaded; the rest are not drawn.");
+                    this.DiagnosticList.Add("The renderer has no room for more objects added after the level loaded; the rest are not drawn.");
                 }
                 continue;
             }
@@ -403,7 +589,7 @@ internal sealed class RenderRoster {
             this.NoteMaterial(Renderer.AddMaterial(Material),Material);
         }
         Host.AppendWorldGridMaterials(MaterialBase,Materials);
-        Asset=new StageSceneDataBuilder.AssetTemplate([.. Loaded.Objects.Select(Object=>new StageSceneDataBuilder.AssetObject(MeshBase+Object.MeshIndex,MaterialBase+Object.MaterialIndex,Object.LocalTransform))]);
+        Asset=new StageSceneDataBuilder.AssetTemplate([.. Loaded.Objects.Select(Object=>Object with { MeshIndex=MeshBase+Object.MeshIndex,MaterialIndex=MaterialBase+Object.MaterialIndex })]);
         foreach(var Object in Loaded.Objects){
             this.NoteEmissiveMesh(MeshBase+Object.MeshIndex,MaterialBase+Object.MaterialIndex,Meshes[Object.MeshIndex]);
         }

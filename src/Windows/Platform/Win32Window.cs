@@ -16,7 +16,11 @@ namespace CSharpGameEngine.Platform.Windows;
 /// スレッドセーフではないため、作成、メッセージ処理、破棄はすべて同じスレッドで実行すること。
 /// </summary>
 public sealed unsafe class Win32Window:IDisposable {
-    private const string ClassName="CSharpGameEngine.Win32Window";
+    /// <summary>ゲームの dll を読み込むプロセスが、自分の窓の種類に付ける名前の終わり。ゲームの側と重ならないようにする。</summary>
+    public const string ClassSuffixName="CSharpGameEngine.WindowClassSuffix";
+    /// <summary>窓の種類の名前はプロセスで 1 つしか登録できない。この dll を 2 つ読むプロセス（Studio の描画）では、別の名前を付ける。</summary>
+    private static readonly string ClassName="CSharpGameEngine.Win32Window"+(AppContext.GetData(ClassSuffixName) as string)+
+        (System.Runtime.Loader.AssemblyLoadContext.GetLoadContext(typeof(Win32Window).Assembly)==System.Runtime.Loader.AssemblyLoadContext.Default?"":"."+Guid.NewGuid().ToString("N"));
     private const uint RidInput=0x10000003;
     private const uint RidevDevNotify=0x00002000;
     private static readonly char*IDC_ARROW=(char*)0x7F00;

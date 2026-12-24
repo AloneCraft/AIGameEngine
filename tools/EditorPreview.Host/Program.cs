@@ -23,6 +23,13 @@ if(args.Length==3&&args[0]=="--thumbnail"){
     catch(Exception Error){ Console.Error.WriteLine(Error.Message);Environment.ExitCode=1; }
     return;
 }
+AppContext.SetData(CSharpGameEngine.Platform.Windows.Win32Window.ClassSuffixName,".Host");
+// 版を替えるたびに同じ素材を読み直すので、検査の済んだ中身を残しておく。
+AppContext.SetData("CSharpGameEngine.KeptContentBytes",192L<<20);
+if(args.Length==3&&args[0]=="--run-game"){
+    Environment.ExitCode=GameRunner.Run(args[1],args[2]);
+    return;
+}
 string? renderServerPipe=ReadOption(args,"--render-server");
 if(renderServerPipe is not null){
     try{

@@ -1,0 +1,105 @@
+using System.Text.Json;
+using System.Text.Json.Nodes;
+namespace AIGameEngine.UnrealImport;
+/// <summary>UE の部品（Component）1 つ。Blueprint の書き出しとマップの書き出しで、同じ形に読む。</summary>
+internal sealed class Part{
+    internal required string Name { get; init; }
+    /// <summary><c>/Script/Engine.StaticMeshComponent</c> の、点より後ろ。</summary>
+    internal required string Class { get; init; }
+    internal required string ClassPath { get; init; }
+    internal string? Parent { get; set; }
+    /// <summary>場所を持つ部品か。持たない部品（移動の計算など）は、場面には置かない。</summary>
+    internal bool HasPlace { get; init; }
+    internal Place Relative { get; set; }=Place.Identity;
+    internal Place World { get; init; }=Place.Identity;
+    internal bool Visible { get; set; }=true;
+    internal string? Mesh { get; init; }
+    /// <summary>この部品を持つ、置いた物。地形の画像のように、物の中にしか無い素材を読むとき使う。</summary>
+    internal UnrealObject? Owner { get; set; }
+    internal string?[] Materials { get; init; }=[];
+    internal Place[]? Instances { get; init; }
+    internal JsonElement? Light { get; init; }
+    internal JsonElement? Text { get; init; }
+    /// <summary>文字の並べ方のために、部品の上へずらした量（cm）。</summary>
+    internal double Up { get; set; }
+    /// <summary>UE の明るさの値に掛けると、正面の光度（カンデラ）になる数。</summary>
+    internal double CandelaScale { get; set; }
+    internal string Collision { get; init; }="";
+    /// <summary>物理で動かす、と図が後から決めることのある部品か。</summary>
+    internal bool MayMove { get; set; }
+    /// <summary>歩く体（Character）の根の部品だけが持つ、歩き方の部品。</summary>
+    internal Part? Movement { get; set; }
+    /// <summary>歩く体の、見た目の部品か。</summary>
+    internal bool IsWalkerMesh { get; set; }
+    /// <summary>画面の部品なら、その見た目と置き方。</summary>
+    internal JsonObject? Card { get; init; }
+    /// <summary>中に別の画面の Blueprint を置いた部品なら、そのクラスの場所。</summary>
+    internal string? Nested { get; init; }
+    /// <summary>既定と違う値。文字のまま持つ。</summary>
+    internal Dictionary<string,string> Values { get; }=new(StringComparer.Ordinal);
+    internal static Part Read(JsonElement Row){
+        var ClassPath=Row.GetProperty("class").GetString()!;
+        var HasRelative=Row.TryGetProperty("relative",out var Relative);
+        var HasWorld=Row.TryGetProperty("world",out var World);
+        return new(){
+            Name=Row.GetProperty("name").GetString()!,ClassPath=ClassPath,Class=ClassPath[(ClassPath.LastIndexOf('.')+1)..],
+            Parent=Text_(Row,"parent"),HasPlace=HasRelative||HasWorld,
+            Relative=PlaceOf(HasRelative,Relative),World=PlaceOf(HasWorld,World),
+            Visible=!Row.TryGetProperty("visible",out var Visible)||Visible.GetBoolean(),
+            Mesh=Text_(Row,"mesh"),
+            Materials=ReadMaterials(Row),
+            Instances=ReadInstances(Row),
+            Light=Element(Row,"light"),Text=Element(Row,"text"),
+            Collision=Text_(Row,"collision")??"",
+        };
+    }
+    private static Place PlaceOf(bool Has,JsonElement Value){
+        if(Has){ return Place.Read(Value); }
+        return Place.Identity;
+    }
+    private static string?[] ReadMaterials(JsonElement Row){
+        if(!Row.TryGetProperty("materials",out var Items)){ return []; }
+        return [.. Items.EnumerateArray().Select(static Item=>Item.GetString())];
+    }
+    private static Place[]? ReadInstances(JsonElement Row){
+        if(!Row.TryGetProperty("instances",out var Items)){ return null; }
+        return [.. Items.EnumerateArray().Select(Place.Read)];
+    }
+    private static JsonElement? Element(JsonElement Row,string Name){
+        if(Row.TryGetProperty(Name,out var Found)){ return Found.Clone(); }
+        return null;
+    }
+    private static string? Text_(JsonElement Row,string Name){
+        if(Row.TryGetProperty(Name,out var Found)&&Found.ValueKind==JsonValueKind.String){ return Found.GetString(); }
+        return null;
+    }
+    /// <summary>親の Blueprint で決めた値を受け継ぐ。書き出しには、親と違う値しか無い。</summary>
+    internal void Inherit(Part Parent){
+        foreach(var (Name,Value) in Parent.Values){ this.Values.TryAdd(Name,Value); }
+        this.MayMove|=Parent.MayMove;
+    }
+    /// <summary>歩く体なら、根と見た目の部品に印を付ける。UE の Character は、カプセルの寸法と当たりの既定が、ただのカプセルと違う。</summary>
+    internal static void MarkWalker(Part? Movement,Part Root,IEnumerable<Part> Parts){
+        if(Movement is null||Root.Class!="CapsuleComponent"){ return; }
+        Root.Movement=Movement;
+        Root.MayMove=true;
+        Root.Values.TryAdd("CapsuleRadius","34");
+        Root.Values.TryAdd("CapsuleHalfHeight","88");
+        foreach(var Part in Parts){ Part.IsWalkerMesh|=Part.Name=="Mesh"&&Part.Class=="SkeletalMeshComponent"; }
+    }
+    internal void Take(UnrealObject? Object){
+        if(Object is null){ return; }
+        foreach(var (Name,Value) in Object.Properties){ this.Values[Name]=Value; }
+        if(UnrealText.Bool(this.Values.GetValueOrDefault("bHiddenInGame"),false)){ this.Visible=false; }
+    }
+    internal string? Value(string Name)=>this.Values.GetValueOrDefault(Name);
+    internal double Number(string Name,double Fallback)=>UnrealText.Number(this.Value(Name),Fallback);
+}
+/// <summary>場面の物 1 つに付ける部品。型の名前と、値。</summary>
+internal sealed class Pieces{
+    internal List<(string Type,JsonObject Members)> Items { get; }=[];
+    /// <summary>置き方と名前の印のほかに、何も無いか。</summary>
+    internal bool Bare=>this.Items.TrueForAll(static Item=>Item.Type==Convert.TransformType||Item.Type.EndsWith(".UE.UE部品",StringComparison.Ordinal));
+    internal void Add(string Type,JsonObject? Members=null)=>this.Items.Add((Type,Members??[]));
+    internal JsonArray ToJson()=>[.. this.Items.Select(static Item=>(JsonNode)new JsonObject{ ["type"]=Item.Type,["members"]=Item.Members.DeepClone() })];
+}

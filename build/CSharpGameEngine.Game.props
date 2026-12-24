@@ -103,7 +103,7 @@
     <AdditionalFiles Include="Scenes\**\*.json" />
     <!-- ADR-0077: the file list of Assets (not the contents) becomes the typed catalog Assets.* and lets the generator check
          the paths that scenes name. -->
-    <AdditionalFiles Include="Assets\**\*.wav;Assets\**\*.glb;Assets\**\*.gltf;Assets\**\*.fbx;Assets\**\*.png;Assets\**\*.jpg;Assets\**\*.jpeg;Assets\**\*.cgefont;Assets\**\*.json;Assets\**\*.cgemap;Assets\**\*.cgetileset;Assets\**\*.cgeuitheme" Exclude="Assets\Editor\**" />
+    <AdditionalFiles Include="Assets\**\*.wav;Assets\**\*.glb;Assets\**\*.gltf;Assets\**\*.fbx;Assets\**\*.png;Assets\**\*.jpg;Assets\**\*.jpeg;Assets\**\*.hdr;Assets\**\*.dds;Assets\**\*.cgefont;Assets\**\*.json;Assets\**\*.cgemap;Assets\**\*.cgetileset;Assets\**\*.cgeuitheme;Assets\**\*.cgeplaces;Assets\**\*.cgesurface" Exclude="Assets\Editor\**" />
     <!-- ADR-0079: a data asset's contents are read too; the generator compiles each into its [DataAsset] type's value. -->
     <AdditionalFiles Include="Assets\**\*.meta" Exclude="Assets\Editor\**" />
     <AdditionalFiles Include="Assets\**\*.cgeasset" />
@@ -113,6 +113,8 @@
     <CompilerVisibleProperty Include="CgeEngineVersion" />
     <CompilerVisibleProperty Include="CgeProjectDirectory" />
     <CompilerVisibleProperty Include="CgePluginRootsEncoded" />
+    <!-- "|"-separated extensions of the files that a plugin's cook makes during the build. The generator cannot see them, so SCENE208 skips them. -->
+    <CompilerVisibleProperty Include="CgeCookedAssetExtensions" />
     <!-- NAME001 (ADR-0099) checks the engine runtime source a game compiles only when this is true: the repository's own
          games set it in Directory.Build.props. A user's game leaves it unset, so its names are not checked. -->
     <CompilerVisibleProperty Include="CgeEnforceEnglishApi" />
@@ -156,6 +158,12 @@
 
   <ItemGroup Condition="'$(CgeGenerateMeshDistanceFields)' == 'true'">
     <CgeMeshDistanceFieldSource Include="Assets\**\*.glb" Exclude="Assets\Editor\**" />
+  </ItemGroup>
+
+  <!-- Material programs: each Assets\**\*.cgesurface is compiled with the Stage shader (CSharpGameEngine.ShaderGraph.targets). *.hlsl under Assets may be included by them. -->
+  <ItemGroup Condition="'$(CgeIncludeDefaultStageShaders)' == 'true'">
+    <CgeMaterialProgram Include="Assets\**\*.cgesurface" Exclude="Assets\Editor\**" />
+    <CgeMaterialProgramInclude Include="Assets\**\*.hlsl" Exclude="Assets\Editor\**" />
   </ItemGroup>
 
   <ItemGroup Condition="'$(CgeCopyAssets)' == 'true'">

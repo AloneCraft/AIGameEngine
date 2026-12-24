@@ -1,0 +1,16 @@
+{
+  "$schema": "../.cge/scene.schema.json",
+  "schemaVersion": 3,
+  "namespace": "LightingProbe.Scenes",
+  "className": "ProbeGameMode",
+  "startupOrder": 0,
+  "root": {
+    "id": "0d9b8f1e-5b0c-5c0e-9a53-3c1f6a0f7b11",
+    "name": "GameMode",
+    "components": [
+      { "type": "CSharpGameEngine.Runtime.Windows.AppHost", "members": { "Title": "Lighting Probe", "Width": 960, "Height": 540 } },
+      { "type": "CSharpGameEngine.Runtime.Windows.Level", "members": { "ShaderArtifactPath": "Shaders/Stage.cgeshaderartifact" } }
+    ],
+    "children": []
+  }
+}

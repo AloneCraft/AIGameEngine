@@ -27,10 +27,12 @@ public sealed unsafe partial class StageRenderer {
         this.CreateUploadBuffer(checked(MaterialDataSize*(uint)this.MaterialCapacity*FrameCount),out this.MaterialTableBuffer,out this.MaterialTableMapped,"creating the material table");
         this.CreateSurfaceTable();
         this.CreateMotionTable();
+        this.CreateProgramTables();
     }
     private void ReleaseSceneTables(){
         this.ReleaseSurfaceTable();
         this.ReleaseMotionTable();
+        this.ReleaseProgramTables();
         if(this.InstanceTableBuffer!=null){
             this.InstanceTableBuffer->Unmap(0,null);
             this.InstanceTableMapped=null;
@@ -43,6 +45,14 @@ public sealed unsafe partial class StageRenderer {
             _=this.MaterialTableBuffer->Release();
             this.MaterialTableBuffer=null;
         }
+    }
+    private void GrowInstanceTable(){
+        if(this.InstanceTableBuffer==null){ return; }
+        this.InstanceTableBuffer->Unmap(0,null);
+        this.InstanceTableMapped=null;
+        this.Retire(this.InstanceTableBuffer);
+        this.InstanceTableBuffer=null;
+        this.CreateUploadBuffer(checked(InstanceDataSize*(uint)this.ObjectCapacity*FrameCount),out this.InstanceTableBuffer,out this.InstanceTableMapped,"growing the instance table");
     }
     private ulong InstanceTableOffset(uint FrameIndex)=>(ulong)FrameIndex*(ulong)this.ObjectCapacity*InstanceDataSize;
     private ulong MaterialTableOffset(uint FrameIndex)=>(ulong)FrameIndex*(ulong)this.MaterialCapacity*MaterialDataSize;
@@ -83,6 +93,7 @@ public sealed unsafe partial class StageRenderer {
                 this.MaterialEmissiveNits[MaterialIndex],this.MaterialWorldGrids[MaterialIndex],this.MaterialWorldGridAnchors[MaterialIndex],this.MaterialTextureIndices[MaterialIndex]);
         }
         this.WriteSurfaceTable();
+        this.WriteProgramRows();
     }
     /// <summary>主パスのルートシグネチャへ、このフレームの物体の表と材質の表を束縛する。</summary>
     private void BindSceneTables(){
@@ -90,6 +101,8 @@ public sealed unsafe partial class StageRenderer {
         this.CommandList->SetGraphicsRootShaderResourceView(MaterialTableRootParameter,this.MaterialTableBuffer->GetGPUVirtualAddress()+this.MaterialTableOffset(this.FrameIndex));
         this.CommandList->SetGraphicsRootShaderResourceView(SurfaceTableRootParameter,this.SurfaceTableAddress);
         this.CommandList->SetGraphicsRootShaderResourceView(MotionTableRootParameter,this.MotionTableAddress);
+        this.CommandList->SetGraphicsRootShaderResourceView(ProgramRowsRootParameter,this.ProgramRowsAddress);
+        this.CommandList->SetGraphicsRootShaderResourceView(VertexExtrasRootParameter,this.NoVertexExtras->GetGPUVirtualAddress());
     }
     /// <summary>影のルートシグネチャへ、このフレームの物体の表と、抜いた表面が読む材質の表を束縛する。</summary>
     private void BindShadowInstanceTable(){

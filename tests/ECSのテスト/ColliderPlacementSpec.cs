@@ -58,7 +58,7 @@ public sealed class ColliderPlacementSpec {
     [Fact]public void TryLocalize(){
         // 親の中の置き方 → 世界 → 親の中、と往復して元に戻る。
         var HalfTurn=new LogicalQuaternion(0,1,0,0);
-        foreach(var Outer in new[]{new Transform(),new Transform { Position=new(5,6,7) },new Transform { Position=new(5,6,7),Rotation=HalfTurn }}){
+        foreach(var Outer in new[]{new Transform(),new Transform { Position=new(5,6,7) },new Transform { Position=new(5,6,7),Rotation=HalfTurn },new Transform { Position=new(5,6,7),Rotation=HalfTurn,Scale=new(2,2,2) }}){
             var World=new Transform { Position=new(1,2,3),Rotation=HalfTurn };
             Assert.True(ColliderPlacement.TryNest(ref World,in Outer));
             Assert.True(ColliderPlacement.TryLocalize(World.Position,World.Rotation,in Outer,out var Position,out var Rotation));

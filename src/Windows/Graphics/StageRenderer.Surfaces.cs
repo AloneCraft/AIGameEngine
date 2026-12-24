@@ -21,7 +21,9 @@ public sealed unsafe partial class StageRenderer {
     private const uint ShadowMaterialTableRootParameter=ShadowVirtualGeometryVerticesRootParameter+VirtualGeometryRootParameterCount;
     private const uint ShadowSurfaceTableRootParameter=ShadowMaterialTableRootParameter+1;
     private const uint ShadowTextureTableRootParameter=ShadowSurfaceTableRootParameter+1;
-    private const uint ShadowRootParameterCount=ShadowTextureTableRootParameter+1;
+    private const uint ShadowProgramRowsRootParameter=ShadowTextureTableRootParameter+1;
+    private const uint ShadowVertexExtrasRootParameter=ShadowProgramRowsRootParameter+1;
+    private const uint ShadowRootParameterCount=ShadowVertexExtrasRootParameter+1;
     /// <summary>記述子の置き場で、混ぜる描画の画像（距離、色の写し、書く色）が始まる位置。影の画像の次。</summary>
     private const int BlendDescriptorBase=ShadowAtlasEnvironmentSlot+1;
     private const int BlendDescriptorCount=3;
@@ -29,13 +31,16 @@ public sealed unsafe partial class StageRenderer {
     private Dictionary<string,byte[]>SurfaceBytecodes=[];
     private StageSurface?[]MaterialSurfaces=[];
     private StageSurfaceData[]MaterialSurfaceData=[];
+    /// <summary>材質の中身を差し替えた回数。間接光のカードが、古い色のまま残らないように見る。</summary>
+    private int[]MaterialVersions=[];
     private ID3D12Resource*SurfaceTableBuffer;
     private byte*SurfaceTableMapped;
     /// <summary>混ぜる描画の前のシーン色の写し（対数のまま）。奥の絵をずらす表面があるフレームだけ写す。</summary>
     private ID3D12Resource*SceneColorCopy;
     private readonly List<int>SpecialSurfaceObjects=[];
     private readonly List<(int Object,float Distance)>BlendedObjects=[];
-    private bool MaskedShadowPipelineActive;
+    /// <summary>今の影の描き方。0 は普通の影、-1 は抜いた影、正の数は材質の計算の番号。</summary>
+    private int ActiveShadowPipeline;
     private bool?BlendingSupportedValue;
     /// <summary>直近のフレームで混ぜて描いた物体の数（診断と試験用）。</summary>
     internal int BlendedObjectsLastFrame { get;private set; }
@@ -67,6 +72,7 @@ public sealed unsafe partial class StageRenderer {
         ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(MaterialIndex,this.MaterialCount);
         var Blended=this.MaterialSurfaces[MaterialIndex] is{ BlendsWithScene:true };
         this.SetUpMaterial(MaterialIndex,Material);
+        this.MaterialVersions[MaterialIndex]++;
         if(Blended==(Material.Surface is{ BlendsWithScene:true })){ return; }
         for(var ObjectIndex=0;ObjectIndex<this.ObjectCount;ObjectIndex++){
             if(this.ObjectMaterialIndices[ObjectIndex]==MaterialIndex){ this.RefreshObjectInScene(ObjectIndex); }
@@ -85,9 +91,12 @@ public sealed unsafe partial class StageRenderer {
         this.MaterialSurfaces[MaterialIndex]=Surface;
         if(Surface is null){
             this.MaterialSurfaceData[MaterialIndex]=default;
+            this.ReleaseProgramRows(MaterialIndex);
+            this.MaterialPrograms[MaterialIndex]=0;
             return;
         }
-        this.MaterialSurfaceData[MaterialIndex]=StageSurfaceData.Create(Surface,this.SurfaceTexture(Surface.HeightTexture),this.SurfaceTexture(Surface.LayerTexture));
+        var Rows=this.SetUpProgram(MaterialIndex,Surface.Program);
+        this.MaterialSurfaceData[MaterialIndex]=StageSurfaceData.Create(Surface,this.SurfaceTexture(Surface.HeightTexture),this.SurfaceTexture(Surface.LayerTexture),Rows);
     }
     private uint SurfaceTexture(RenderTextureResource?Texture)=>
         this.GetOrAddMaterialTextureView((nint)this.GetOrCreateMaterialTexture(Texture??RenderMaterialDefaults.White,RenderTextureColorSpace.Linear),Srgb:false);
@@ -116,14 +125,25 @@ public sealed unsafe partial class StageRenderer {
         this.CommandList->SetGraphicsRootShaderResourceView(ShadowMaterialTableRootParameter,this.MaterialTableBuffer->GetGPUVirtualAddress()+this.MaterialTableOffset(this.FrameIndex));
         this.CommandList->SetGraphicsRootShaderResourceView(ShadowSurfaceTableRootParameter,this.SurfaceTableAddress);
         this.CommandList->SetGraphicsRootDescriptorTable(ShadowTextureTableRootParameter,this.GetMaterialTextureTable());
-        this.MaskedShadowPipelineActive=false;
+        this.CommandList->SetGraphicsRootShaderResourceView(ShadowProgramRowsRootParameter,this.ProgramRowsAddress);
+        this.CommandList->SetGraphicsRootShaderResourceView(ShadowVertexExtrasRootParameter,this.NoVertexExtras->GetGPUVirtualAddress());
+        this.ActiveShadowPipeline=0;
     }
     /// <summary>次の影の物体に合わせて、普通の影と抜いた影の描き方を切り替える。-1 なら普通の影へ戻す。</summary>
     private void UseShadowPipelineFor(int ObjectIndex){
-        var Masked=ObjectIndex>=0&&this.SurfaceOf(ObjectIndex) is{ Blend:StageSurfaceBlend.Masked };
-        if(Masked==this.MaskedShadowPipelineActive){ return; }
-        this.MaskedShadowPipelineActive=Masked;
-        this.CommandList->SetPipelineState(this.ResolvePipelineState(Masked?StagePipelines.SurfaceShadow:StagePipelines.Shadow));
+        var Wanted=0;
+        if(ObjectIndex>=0&&this.SurfaceOf(ObjectIndex) is{ }Surface){
+            if(Surface.Program is{ }Inputs){
+                if(Inputs.Program.Document.HasOwnShadow){ Wanted=this.ProgramOf(ObjectIndex); }
+            } else if(Surface.Blend==StageSurfaceBlend.Masked){ Wanted=-1; }
+        }
+        if(Wanted==this.ActiveShadowPipeline){ return; }
+        this.ActiveShadowPipeline=Wanted;
+        this.CommandList->SetPipelineState(Wanted switch{
+            0=>this.ResolvePipelineState(StagePipelines.Shadow),
+            -1=>this.ResolvePipelineState(StagePipelines.SurfaceShadow),
+            _=>this.ProgramPipeline(StagePipelines.Shadow,Wanted),
+        });
     }
     /// <summary>特別な表面を描く PSO。照明以外の表示や変種の無い描画では null（普通の表面として描く）。</summary>
     private ID3D12PipelineState*SurfacePipelineFor(in StagePipelineDesc Desc){
@@ -133,15 +153,31 @@ public sealed unsafe partial class StageRenderer {
     /// <summary><see cref="DrawObjects"/> が後回しにした、特別な不透明の表面を描く。描いたら <paramref name="Desc"/> の PSO へ戻す。</summary>
     private void DrawSpecialSurfaces(ID3D12PipelineState*Pipeline,in StagePipelineDesc Desc){
         if(this.SpecialSurfaceObjects.Count==0){ return; }
-        if(Pipeline!=null){ this.CommandList->SetPipelineState(Pipeline); }
-        foreach(var ObjectIndex in this.SpecialSurfaceObjects){ this.DrawPlainMesh(ObjectIndex); }
+        var Base=this.ResolvePipelineState(Desc);
+        if(Pipeline==null){ Pipeline=Base; }
+        // 同じ計算の物を続けて描き、描き方の切り替えを減らす。
+        this.SpecialSurfaceObjects.Sort((Left,Right)=>{
+            var Order=this.ProgramOf(Left).CompareTo(this.ProgramOf(Right));
+            return Order!=0?Order:Left.CompareTo(Right);
+        });
+        var Bound=Base;
+        foreach(var ObjectIndex in this.SpecialSurfaceObjects){
+            var Wanted=Pipeline;
+            var Program=this.ProgramOf(ObjectIndex);
+            if(Program>0){ Wanted=this.PresentationMode==RenderPresentationMode.Lit?this.ProgramPipeline(Desc,Program):Base; }
+            if(Wanted!=Bound){
+                Bound=Wanted;
+                this.CommandList->SetPipelineState(Wanted);
+            }
+            this.DrawPlainMesh(ObjectIndex);
+        }
         this.SpecialSurfaceObjects.Clear();
-        if(Pipeline!=null){ this.CommandList->SetPipelineState(this.ResolvePipelineState(Desc)); }
+        if(Bound!=Base){ this.CommandList->SetPipelineState(Base); }
     }
     /// <summary><paramref name="Mode"/> があれば、表示モードの代わりにその値を渡す。</summary>
     private void DrawPlainMesh(int ObjectIndex,uint?Mode=null){
         var MeshIndex=this.ObjectMeshIndices[ObjectIndex];
-        this.SetDrawConstants(ObjectIndex);
+        this.SetDrawConstants(ObjectIndex,this.BindVertexExtras(ObjectIndex,VertexExtrasRootParameter));
         if(Mode is{ }Value){ this.CommandList->SetGraphicsRoot32BitConstants(DrawConstantsRootParameter,1,&Value,1); }
         fixed(D3D12_VERTEX_BUFFER_VIEW*Vertices=&this.VertexBufferViews[MeshIndex])
         fixed(D3D12_INDEX_BUFFER_VIEW*Indices=&this.IndexBufferViews[MeshIndex]){
@@ -190,9 +226,9 @@ public sealed unsafe partial class StageRenderer {
         var Refracts=false;
         for(var ObjectIndex=0;ObjectIndex<this.ObjectCount;ObjectIndex++){
             if(!this.ObjectActive[ObjectIndex]||this.ObjectHiddenFromView[ObjectIndex]||this.SurfaceOf(ObjectIndex) is not{ BlendsWithScene:true }Surface){ continue; }
-            if(Surface.Opacity<=0f&&Surface.Refraction<=0f&&Surface.Blend==StageSurfaceBlend.Decal){ continue; }
+            if(Surface.Program is null&&Surface.Opacity<=0f&&Surface.Refraction<=0f&&Surface.Blend==StageSurfaceBlend.Decal){ continue; }
             var Decal=Surface.Blend==StageSurfaceBlend.Decal;
-            Refracts|=!Decal&&Surface.Refraction>0f;
+            if(Surface.Program is{ }Inputs){ Refracts|=Inputs.Program.Document.ReadsScene; } else { Refracts|=!Decal&&Surface.Refraction>0f; }
             var Centre=Vector3.Transform(this.MeshBoundsCentres[this.ObjectMeshIndices[ObjectIndex]],this.ObjectTransforms[ObjectIndex]);
             this.BlendedObjects.Add((ObjectIndex,Decal?float.PositiveInfinity:Vector3.Distance(Centre,Eye)));
         }
@@ -224,11 +260,14 @@ public sealed unsafe partial class StageRenderer {
         this.CommandList->RSSetScissorRects(1,&Scissor);
         this.CommandList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
         var Bound=StagePipelines.Blend;
+        var BoundProgram=0;
         foreach(var (ObjectIndex,_) in this.BlendedObjects){
             var Wanted=ObjectIndex>=0?StagePipelines.Blend:this.VisibleEffects[-1-ObjectIndex].Gas?StagePipelines.Gas:StagePipelines.Particles;
-            if(Wanted!=Bound){
+            var Program=ObjectIndex>=0?this.ProgramOf(ObjectIndex):0;
+            if(Wanted!=Bound||Program!=BoundProgram){
                 Bound=Wanted;
-                this.CommandList->SetPipelineState(this.ResolvePipelineState(Wanted));
+                BoundProgram=Program;
+                this.CommandList->SetPipelineState(Program>0?this.ProgramPipeline(Wanted,Program):this.ResolvePipelineState(Wanted));
             }
             if(ObjectIndex>=0){ this.DrawPlainMesh(ObjectIndex); } else { this.DrawEffect(this.VisibleEffects[-1-ObjectIndex]); }
         }

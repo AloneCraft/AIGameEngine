@@ -8,10 +8,13 @@ using Microsoft.Extensions.Hosting;
 
 namespace AIGameEngine.Studio;
 
-internal sealed class BrowserGamePreview(WebApplication Host,string Url,PhysicalFileProvider Files):IAsyncDisposable {
+internal sealed class BrowserGamePreview(WebApplication Host,string Url,PhysicalFileProvider Files,BrowserLivePages? Live):IAsyncDisposable {
     internal string Url{get;}=Url;
+    /// <summary>編集中の版を配るときの、開いているページとのやり取り。配布用の形をそのまま配るときは null。</summary>
+    internal BrowserLivePages? Live{get;}=Live;
 
-    internal static async Task<BrowserGamePreview> Start(string Root,CancellationToken Token,bool ServeStudio=false,int Port=0){
+    /// <param name="Live">編集中の版を配るなら、そのやり取り。</param>
+    internal static async Task<BrowserGamePreview> Start(string Root,CancellationToken Token,bool ServeStudio=false,int Port=0,BrowserLivePages? Live=null){
         if(!File.Exists(Path.Combine(Root,"index.html"))){throw new FileNotFoundException("発行したブラウザー版の index.html が見つかりません。",Root);}
         var Files=new PhysicalFileProvider(Root);
         WebApplication? Host=null;
@@ -25,13 +28,15 @@ internal sealed class BrowserGamePreview(WebApplication Host,string Url,Physical
             Builder.Services.Configure<HostOptions>(Options=>Options.ShutdownTimeout=TimeSpan.FromSeconds(2));
             Host=Builder.Build();
             if(ServeStudio){BrowserStudioAi.Map(Host);}
+            Live?.Map(Host,Root);
             Host.UseDefaultFiles(new DefaultFilesOptions{FileProvider=Files});
             Host.UseStaticFiles(new StaticFileOptions{
                 FileProvider=Files,ContentTypeProvider=Types,ServeUnknownFileTypes=true,
-                OnPrepareResponse=Response=>Response.Context.Response.Headers["Cache-Control"]="no-store"
+                // 編集中は同じ土台を何度も読むので、変わっていないことだけを確かめて使い回させる。
+                OnPrepareResponse=Response=>Response.Context.Response.Headers["Cache-Control"]=Live==null?"no-store":"no-cache"
             });
             await Host.StartAsync(Token);
-            return new(Host,Host.Urls.Single(),Files);
+            return new(Host,Host.Urls.Single(),Files,Live);
         }catch{
             if(Host!=null){await Host.DisposeAsync();}
             Files.Dispose();

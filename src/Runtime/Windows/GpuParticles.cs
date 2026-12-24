@@ -37,6 +37,8 @@ public struct GpuParticles() {
     public float SpeedJitter=0.3f;
     /// <summary>横への広がり。0 ならまっすぐ、1 なら 45 度の円すい。</summary>
     public float Spread=0.4f;
+    /// <summary>四方へ散る割合。0 なら +U の向き、1 ならどの向きにも同じように出る（はじける粒）。</summary>
+    public float Scatter=0f;
     /// <summary>出る範囲（この Entity から見た半分の大きさ、m）。</summary>
     public Vector3 Area=Vector3.Zero;
     /// <summary>出る範囲を、箱でなく丸くする。</summary>
@@ -204,7 +206,7 @@ internal struct GpuParticlesUpdate:ISystem {
             SizesStretchFade=new(MathF.Max(Particles.StartSize,0f),MathF.Max(Particles.EndSize,0f),MathF.Max(Particles.Stretch,0f),Math.Clamp(Particles.FadeIn,0f,1f)),
             StartColor=With(Particles.StartColor*Light,Math.Clamp(Particles.StartOpacity,0f,1f)),
             EndColor=With(Particles.EndColor*Light,Math.Clamp(Particles.EndOpacity,0f,1f)),
-            Shift=With(Shift,0f),
+            Shift=With(Shift,Math.Clamp(Particles.Scatter,0f,1f)),
         };
         Collector.Add(Particles.Name,Particles.Source,new StageParticleField(GpuEffectCollector.KeyOf(Entity,0u),Capacity,Particles.Look,Particles.Handoff,0ul,Runtime.Serial,First,Born,Particles.Seed,Settings));
     }

@@ -99,13 +99,15 @@ internal static partial class SpatialDebugHub {
     }
     private static async Task ServeAsync(){
         if(OperatingSystem.IsBrowser()){return;}
-        while(true){
+        var Ending=GameLifetime.Ending;
+        while(!Ending.IsCancellationRequested){
             NamedPipeServerStream Pipe=new(PipeName,PipeDirection.InOut,NamedPipeServerStream.MaxAllowedServerInstances,PipeTransmissionMode.Byte,PipeOptions.Asynchronous|PipeOptions.CurrentUserOnly);
             try {
-                await Pipe.WaitForConnectionAsync().ConfigureAwait(false);
+                await Pipe.WaitForConnectionAsync(Ending).ConfigureAwait(false);
                 _=HandleAsync(Pipe);
             } catch {
                 Pipe.Dispose();
+                if(Ending.IsCancellationRequested){ return; }
                 await Task.Delay(250).ConfigureAwait(false);
             }
         }

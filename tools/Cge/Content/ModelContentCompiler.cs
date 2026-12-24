@@ -4,10 +4,14 @@ using CSharpGameEngine.Content.Models;
 using CSharpGameEngine.Contracts;
 using CSharpGameEngine.Cooking;
 namespace CSharpGameEngine.ContentCompiler;
-public sealed record ModelCompileInput(AssetId AssetId,string SourceUri,Func<CancellationToken,Task<PreparedModelSource>>Prepare);
+public sealed record ModelCompileInput(AssetId AssetId,string SourceUri,Func<CancellationToken,Task<PreparedModelSource>>Prepare,long SourceBytes=0);
 public sealed record ModelContentCompileResult(bool Succeeded,ModelContentIndex Index,ImmutableArray<ImportDiagnostic>Diagnostics,ContentCompileResult?Compilation);
 /// <summary>変更のない増分コンパイラーを呼び出す前に、ソースの失敗を解決する。</summary>
 public sealed class ModelContentCompiler(ContentAddressedStore Store,string StatePath,string IndexPath) {
+    /// <summary>同時に準備する数。1 個の準備は、別のプロセスの起動を含む。</summary>
+    private static readonly int Concurrency=Math.Min(4,Environment.ProcessorCount);
+    /// <summary>これより大きい入力は、メモリが足りなくならないように 1 個ずつ準備する。</summary>
+    private const long LargeSourceBytes=64L*1024*1024;
     private readonly IncrementalContentCompiler Compiler=new(Store,StatePath);
     private readonly ContentAddressedStore ArtifactStore=Store;
     private readonly string IndexPath=Path.GetFullPath(IndexPath);
@@ -22,20 +26,30 @@ public sealed class ModelContentCompiler(ContentAddressedStore Store,string Stat
             var Prepared=new List<PreparedModelSource>();
             var Failed=new HashSet<string>(StringComparer.Ordinal);
             var Diagnostics=ImmutableArray.CreateBuilder<ImportDiagnostic>();
-            foreach(var Source in Sources){
-                CancellationToken.ThrowIfCancellationRequested();
-                try {
-                    var Value=await Source.Prepare(CancellationToken);
-                    if(Value.AssetId!=Source.AssetId||Value.SourceUri!=Source.SourceUri){ throw new InvalidDataException("IMP902: prepared source identity differs from its request."); }
-                    Prepared.Add(Value);
-                } catch(OperationCanceledException){ throw; }
-                catch(Exception Error) when(Error is IOException or InvalidDataException or ArgumentException){
-                    Failed.Add(Source.SourceUri);
-                    Diagnostics.Add(new(ImportSeverity.Error,"IMP902","cge.content",ImportPhase.Write,Error.Message,new(Source.SourceUri)));
-                }
+            // 準備は並列に進め、結果は入力の順に並べる。準備した中身はすぐ保管庫へ書き、入力の数が増えてもメモリに溜めない。
+            var Values=new PreparedModelSource?[Sources.Length];
+            var Errors=new string?[Sources.Length];
+            using(var Large=new SemaphoreSlim(1,1)){
+                await Parallel.ForEachAsync(Enumerable.Range(0,Sources.Length),new ParallelOptions { MaxDegreeOfParallelism=Concurrency,CancellationToken=CancellationToken },async(Index,Token)=>{
+                    var Source=Sources[Index];
+                    var IsLarge=Source.SourceBytes>LargeSourceBytes;
+                    if(IsLarge){ await Large.WaitAsync(Token); }
+                    try {
+                        var Value=await Source.Prepare(Token);
+                        if(Value.AssetId!=Source.AssetId||Value.SourceUri!=Source.SourceUri){ throw new InvalidDataException("IMP902: prepared source identity differs from its request."); }
+                        Values[Index]=await ModelArtifactPreparation.StoreAsync(this.ArtifactStore,Value,Token);
+                    } catch(OperationCanceledException){ throw; }
+                    catch(Exception Error) when(Error is IOException or InvalidDataException or ArgumentException){ Errors[Index]=Error.Message; }
+                    finally { if(IsLarge){ Large.Release(); } }
+                });
+            }
+            for(var Position=0;Position<Sources.Length;Position++){
+                if(Values[Position] is{ }Ready){ Prepared.Add(Ready);continue; }
+                Failed.Add(Sources[Position].SourceUri);
+                Diagnostics.Add(new(ImportSeverity.Error,"IMP902","cge.content",ImportPhase.Write,Errors[Position]??string.Empty,new(Sources[Position].SourceUri)));
             }
             var Compilation=Prepared.Count==0?new ContentCompileResult(ContentCompileStatus.Succeeded,[],[],new ContentArtifactIndex([]),string.Empty)
-                :await this.Compiler.CompileAsync(Prepared.SelectMany(P=>P.Nodes),Prepared.Select(P=>P.Root),1,CancellationToken);
+                :await this.Compiler.CompileAsync(Prepared.SelectMany(P=>P.Nodes),Prepared.Select(P=>P.Root),Concurrency,CancellationToken);
             if(!Compilation.Succeeded){
                 Diagnostics.Add(new(ImportSeverity.Error,"IMP902","cge.content",ImportPhase.Write,Compilation.Error,new(string.Empty)));
                 return new(false,Previous,Diagnostics.ToImmutable(),Compilation);
@@ -43,7 +57,7 @@ public sealed class ModelContentCompiler(ContentAddressedStore Store,string Stat
             var Entries=new List<ModelContentEntry>();
             foreach(var Source in Prepared){
                 foreach(var Artifact in Source.Artifacts){
-                    Entries.Add(new(Source.SourceUri,Source.AssetId.ToString(),Artifact.Name,Artifact.Kind,new AssetUri(Artifact.Key).ToString(),Artifact.Reference.ContentHash.ToString(),Artifact.Address.ToString(),Artifact.Envelope.Length,false));
+                    Entries.Add(new(Source.SourceUri,Source.AssetId.ToString(),Artifact.Name,Artifact.Kind,new AssetUri(Artifact.Key).ToString(),Artifact.Reference.ContentHash.ToString(),Artifact.Address.ToString(),Artifact.EnvelopeBytes,false));
                 }
             }
             foreach(var Group in Previous.Entries.Where(E=>Failed.Contains(E.SourceUri)).GroupBy(static Entry=>Entry.SourceUri)){

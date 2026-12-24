@@ -13,10 +13,10 @@ public enum CharacterMotionMode:byte {
 /// </summary>
 [SceneComponentOrder(SceneComponentCategory.Gameplay,10)]
 public struct CharacterMotion() {
-    public LogicalScalar CapsuleRadius=LogicalScalar.FromSingle(0.35f);
-    public LogicalScalar CapsuleHalfHeight=LogicalScalar.FromSingle(0.9f);
+    public LogicalScalar CapsuleRadius=LogicalScalar.ParseInvariant("0.35");
+    public LogicalScalar CapsuleHalfHeight=LogicalScalar.ParseInvariant("0.9");
     public LogicalScalar WalkSpeed=LogicalScalar.FromSingle(6f);
-    public LogicalScalar MinAnalogWalkSpeed=LogicalScalar.FromSingle(0.2f);
+    public LogicalScalar MinAnalogWalkSpeed=LogicalScalar.ParseInvariant("0.2");
     public LogicalScalar Acceleration=LogicalScalar.FromSingle(15f);
     public LogicalScalar Braking=LogicalScalar.FromSingle(20f);
     public LogicalScalar AirBraking=LogicalScalar.FromSingle(15f);
@@ -26,18 +26,18 @@ public struct CharacterMotion() {
     /// <summary>入力がないブレーキ中の摩擦（Unreal独自のブレーキ摩擦に係数を掛けた値）。</summary>
     public LogicalScalar BrakingFriction=LogicalScalar.Zero;
     public LogicalScalar JumpSpeed=LogicalScalar.FromSingle(5f);
-    public LogicalScalar AirControl=LogicalScalar.FromSingle(0.35f);
+    public LogicalScalar AirControl=LogicalScalar.ParseInvariant("0.35");
     public LogicalScalar AirControlBoostMultiplier=LogicalScalar.FromSingle(2f);
     public LogicalScalar AirControlBoostVelocityThreshold=LogicalScalar.FromSingle(0.25f);
     public LogicalScalar GravityScale=LogicalScalar.One;
-    public LogicalScalar StepHeight=LogicalScalar.FromSingle(0.45f);
+    public LogicalScalar StepHeight=LogicalScalar.ParseInvariant("0.45");
     [Angle(AngleUnit.Degrees)]
-    public LogicalScalar MaxSlopeDegrees=LogicalScalar.FromSingle(44.765083f);
+    public LogicalScalar MaxSlopeDegrees=LogicalScalar.ParseInvariant("44.765083");
     [Angle(AngleUnit.Degrees)]
     public LogicalScalar TurnRateDegrees=LogicalScalar.FromSingle(500f);
     public bool FaceMovement=true;
     /// <summary>地面を歩いて、この距離(m)進むごとに <see cref="Footstep"/> を1回送る。0以下なら送らない。</summary>
-    public LogicalScalar StepLength=LogicalScalar.FromSingle(1.2f);
+    public LogicalScalar StepLength=LogicalScalar.ParseInvariant("1.2");
     public PhysicsLayerMask CollidesWith=PhysicsLayerMask.All;
     /// <summary>
     /// UEのbConstrainToPlane（ADR-0078/M0107）。入力、速度、すべての移動を、<see cref="PlaneNormal"/>を法線とする

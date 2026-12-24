@@ -204,7 +204,23 @@ public sealed partial class GameWorkspace {
     public Task<BuildResult> PublishBrowserPreview(string Name,string Output,CancellationToken Token,bool Aot)=>
         this.InvokeSdk(Name,Token,"Browser",PublishDirectory:Output,Aot:Aot);
 
-    private async Task<BuildResult> InvokeSdk(string Name,CancellationToken Token,string Target,bool LaunchAndroid=false,string? PublishDirectory=null,bool Aot=false,bool Release=false){
+    /// <summary>
+    /// 編集中にブラウザーで動かすための土台。ゲームの dll だけを後から差し替えるので、使われていない API も削らずに残す。
+    /// 手元で配るだけなので圧縮はしない。名前に中身の印を付けると、作るたびに古いファイルが残るので付けない。
+    /// </summary>
+    internal static readonly string[] BrowserLiveSettings=["-p:Platform=Browser","-p:PublishTrimmed=false","-p:WasmEnableWebcil=false","-p:CompressionEnabled=false","-p:WasmFingerprintAssets=false"];
+    private string BrowserLiveDirectory(string Name)=>Path.Combine(this.GameDirectory(Name),".cge","browser-live");
+    /// <summary>土台の、ブラウザーへ配るフォルダー。</summary>
+    public string BrowserLiveRoot(string Name)=>Path.Combine(this.BrowserLiveDirectory(Name),"wwwroot");
+    /// <summary>土台の中の、ゲームの dll。まだなければ null。</summary>
+    public string? BrowserLiveAssembly(string Name){
+        var PathName=Path.Combine(this.BrowserLiveRoot(Name),"_framework",Name+".dll");
+        return File.Exists(PathName)?PathName:null;
+    }
+    internal Task<BuildResult> PublishBrowserLive(string Name,CancellationToken Token)=>
+        this.InvokeSdk(Name,Token,"Browser",PublishDirectory:this.BrowserLiveDirectory(Name),Live:true);
+
+    private async Task<BuildResult> InvokeSdk(string Name,CancellationToken Token,string Target,bool LaunchAndroid=false,string? PublishDirectory=null,bool Aot=false,bool Release=false,bool Live=false){
         if(Target is not ("Windows" or "Android" or "Browser")){throw new ArgumentException("Windows、Android、Browser からビルド対象を選んでください。",nameof(Target));}
         if(Aot&&Target=="Windows"){throw new ArgumentException("AOT 構成は Android とブラウザーで利用できます。",nameof(Target));}
         if(!OperatingSystem.IsWindows()){throw new PlatformNotSupportedException("現在のゲーム SDK と D3D12 ランタイムのビルドには Windows が必要です。");}
@@ -215,8 +231,12 @@ public sealed partial class GameWorkspace {
         using var Lease=OpenBuildLock(Path.Combine(Cache.FullName,"build.lock"));
         var Info=new ProcessStartInfo("dotnet"){WorkingDirectory=Dir,UseShellExecute=false,RedirectStandardOutput=true,RedirectStandardError=true,StandardOutputEncoding=Encoding.UTF8,StandardErrorEncoding=Encoding.UTF8,CreateNoWindow=true};
         Info.Environment["DOTNET_CLI_FORCE_UTF8_ENCODING"]="1";
-        foreach(var Arg in new[]{Target=="Browser"?"publish":"build",Name+".csproj","--disable-build-servers","--nologo","--tl:off"}){Info.ArgumentList.Add(Arg);}
-        if(Target!="Windows"){Info.ArgumentList.Add("-p:Platform="+Target);}
+        // コンパイラーだけは常駐させる。2 回目からのコンパイルが 4 分の 1 ほどの時間になる。解析器の dll は写しを読むので、つかまない。
+        // MSBuild は常駐させない。タスクの dll をつかみ、出力の終わりも待てなくなる。
+        foreach(var Arg in new[]{Target=="Browser"?"publish":"build",Name+".csproj","-nodeReuse:false","--nologo","--tl:off"}){Info.ArgumentList.Add(Arg);}
+        if(Live){
+            foreach(var Setting in BrowserLiveSettings){Info.ArgumentList.Add(Setting);}
+        }else if(Target!="Windows"){Info.ArgumentList.Add("-p:Platform="+Target);}
         if(Aot||Release){
             Info.ArgumentList.Add("-c");
             Info.ArgumentList.Add("Release");
@@ -227,10 +247,14 @@ public sealed partial class GameWorkspace {
         }
         if(LaunchAndroid){Info.ArgumentList.Add("-t:Run");}
         if(PublishDirectory!=null){Info.ArgumentList.Add("-o");Info.ArgumentList.Add(PublishDirectory);}
+        // Studio や MCP が次に「変更なし」を見分けられるように、始める前のファイルの様子を残す。
+        var Freshness=Live?new BuildFreshness(this,Name,LivePlatform.Browser):Target=="Windows"&&!Release?new BuildFreshness(this,Name):null;
+        var Before=Freshness?.Take();
         using var Child=Process.Start(Info)??throw new IOException("dotnet を起動できません。");
         var Out=Child.StandardOutput.ReadToEndAsync();
         var Error=Child.StandardError.ReadToEndAsync();
         try{await Child.WaitForExitAsync(Token);}catch(OperationCanceledException){if(!Child.HasExited){Child.Kill(true);}await Child.WaitForExitAsync();throw;}
+        if(Child.ExitCode==0&&Freshness!=null){Freshness.Save(Before!,Live?this.BrowserLiveAssembly(Name)??throw new FileNotFoundException("発行したブラウザー版に、ゲームの dll がありません。"):Playtest.AssemblyPath(this,Name));}
         return new(Child.ExitCode,await Out+await Error);
     }
     public void SaveRefactoring(string Name,IReadOnlyList<(Document Before,string After)> Changes){

@@ -23,7 +23,7 @@ public static class PrimitiveRoster {
         for(var Index=0;Index<DistinctTypes.Count;Index++){
             var Mesh=ToStageMesh(CreateProceduralMesh(DistinctTypes[Index]));
             // M0110：プリミティブはビルドではなくここで生成するため、距離場もここで（プロセスごとに一度）作る。
-            Meshes[Index]=Mesh with { DistanceField=PrimitiveDistanceFields.GetOrAdd(DistinctTypes[Index],_=>MeshDistanceFieldBuilder.Build(Mesh.Positions,Mesh.Indices)) };
+            Meshes[Index]=Mesh with { DistanceField=MeshDistanceFieldBuilder.BuildFixed(Mesh.Positions,Mesh.Indices,CSharpGameEngine.Execution.WorkerThreads.Count) };
         }
         StageMaterialCreateInfo[]Materials=[
             new StageMaterialCreateInfo { BaseColorFactor=DefaultBaseColorFactor,RoughnessFactor=1f,MetallicFactor=0f },
@@ -52,7 +52,6 @@ public static class PrimitiveRoster {
         PrimitiveType.Capsule=>ProceduralMeshFactory.CreateCapsule(0.5f,2f),
         _=>throw new ArgumentOutOfRangeException(nameof(Type),Type,"Unknown PrimitiveType."),
     };
-    private static readonly System.Collections.Concurrent.ConcurrentDictionary<PrimitiveType,MeshDistanceField?>PrimitiveDistanceFields=new();
     private static StageMeshCreateInfo ToStageMesh(ProceduralMeshData Mesh){
         var Tangents=StageMeshGeometry.TangentsFor(Mesh.Positions,Mesh.Normals,Mesh.Uvs,Mesh.Indices);
         return new StageMeshCreateInfo { Positions=Mesh.Positions,Normals=Mesh.Normals,Tangents=Tangents,Uvs=Mesh.Uvs,Indices=Mesh.Indices };

@@ -174,6 +174,7 @@ public sealed partial class StudioPage {
         Grid.SetColumn(Tools,1);
         Action? Sync=null;
         Button? Reset=null;
+        Button? Pin=null;
         // 回転の既定値は型の一覧に出ないため、3 つの角度がすべて 0 かどうかで決める。
         bool IsMoved(){
             if(Turn){return RotationValue.Read(Value.Read(At)).Any(Angle=>NumberInput.Shorten(Angle,6)!="0");}
@@ -183,6 +184,11 @@ public sealed partial class StudioPage {
             var Changed=IsMoved();
             Text.Foreground=Ui.Brush(Changed?"UiInk":"UiSub");
             if(Reset!=null){Reset.Visibility=Changed&&this.Catalog!=null?Visibility.Visible:Visibility.Collapsed;}
+            // 書かれていない値は、欄にいる間だけ「場面に書く」を出す。
+            if(Pin!=null){
+                var Here=Row.XamlRoot!=null&&Contains(Row,this.FocusedElement());
+                Pin.Visibility=Here&&!Changed&&!Value.IsWritten&&this.Catalog!=null?Visibility.Visible:Visibility.Collapsed;
+            }
         }
         void Touched(){
             Mark();
@@ -303,6 +309,18 @@ public sealed partial class StudioPage {
         Label.ColumnDefinitions.Add(new(){Width=GridLength.Auto});
         Grid.SetColumn(Reset,Label.ColumnDefinitions.Count-1);
         Label.Children.Add(Reset);
+        // 既定値と同じ値も場面に書けるようにする。書けば、C# の既定値が変わっても値が保たれ、数の丸めも欄の表示どおりになる。
+        Pin=Ui.IconButton("pin",Name+" を場面に書く",()=>{
+            if(Value.IsWritten||Value.Read(At) is not { } Shown){return;}
+            Value.Write(Shown.DeepClone(),At);
+            Touched();
+        });
+        Pin.IsTabStop=false;
+        Pin.Padding=new Thickness(0);
+        Grid.SetColumn(Pin,Label.ColumnDefinitions.Count-1);
+        Label.Children.Add(Pin);
+        Row.GotFocus+=(_,_)=>Mark();
+        Row.LostFocus+=(_,_)=>Mark();
         Mark();
         Row.Children.Add(Label);
         Row.Children.Add(Tools);

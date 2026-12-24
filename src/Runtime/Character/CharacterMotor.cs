@@ -345,9 +345,8 @@ public sealed class CharacterMotor {
         return LogicalScalar.TryAdd(NominalSurface,PhysicsNarrowPhase.TriangleHalfThickness,out var ContactSurface)
             &&this.CheckHorizontalFloor(Position,Free,Touching,ContactSurface,out Height,out VerifiedFloor);
     }
-    /// <summary>高さの中点。原点から遠くて和があふれるときだけ、差の半分を足す。</summary>
-    private static LogicalScalar Midpoint(LogicalScalar First,LogicalScalar Second)=>
-        LogicalScalar.TryAdd(First,Second,out var Sum)?Sum*Half:First+(Second-First)*Half;
+    /// <summary>高さの中点。和の半分は、端数の切り捨て方が原点からの向きで変わる。差は場所によらないので、差の半分を足す。</summary>
+    private static LogicalScalar Midpoint(LogicalScalar First,LogicalScalar Second)=>First+(Second-First)*Half;
     private bool CheckHorizontalFloor(Logical.Vector3 Position,LogicalScalar Free,LogicalScalar Touching,
         LogicalScalar Threshold,out LogicalScalar Height,out LogicalScalar VerifiedFloor){
         Height=Free;

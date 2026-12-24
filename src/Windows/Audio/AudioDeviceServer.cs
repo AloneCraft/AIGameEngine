@@ -22,7 +22,7 @@ public readonly record struct AudioDeviceSnapshot(
     global::CSharpGameEngine.Audio.AudioVoiceRecoveryReport LastRecovery);
 
 /// <summary>1つの XAudio2 エンジン世代だけを所有する。回復処理は明示的に行う。作成に失敗しても Ready を装わず、無音フォールバックがネイティブハンドルを所有することもない。</summary>
-public sealed class AudioDeviceServer:IDisposable,global::CSharpGameEngine.Audio.IAudioTrackOutput {
+public sealed class AudioDeviceServer:IDisposable,global::CSharpGameEngine.Audio.IAudioTrackOutput,global::CSharpGameEngine.Audio.IAudioStreamOutput {
     private readonly Func<XAudio2EngineHandle>CreateEngine;
     private readonly Action<XAudio2EngineHandle>DestroyEngine;
     private readonly bool AllowSilentFallback;
@@ -194,6 +194,66 @@ public sealed class AudioDeviceServer:IDisposable,global::CSharpGameEngine.Audio
         if(this.Tracks.Remove(Track,out var Playing)){ XAudio2Backend.DestroyVoice(Playing.Voice); }
     }
 
+    /// <summary>作り続ける音の口。<c>Next</c> は次に書く場所。</summary>
+    private struct StreamVoice {
+        internal XAudio2VoiceHandle Voice;
+        internal bool Mono;
+        internal int Next;
+    }
+    private const int StreamSlots=global::CSharpGameEngine.Audio.SoundStreamPlayer.BlocksAhead+2;
+    private readonly Dictionary<int,StreamVoice>Streams=[];
+
+    bool global::CSharpGameEngine.Audio.IAudioStreamOutput.TryOpen(int SampleRate,int Channels,in global::CSharpGameEngine.Audio.AudioTrackLevels Levels,out int Track){
+        ObjectDisposedException.ThrowIf(this.State==AudioDeviceState.Disposed,this);
+        Track=0;
+        if(this.Mode!=AudioBackendMode.XAudio2||!this.HasEngine){ return false; }
+        XAudio2VoiceHandle Voice=default;
+        try {
+            Voice=XAudio2Backend.CreateStream(this.Engine,SampleRate,Channels,StreamSlots,global::CSharpGameEngine.Audio.SoundStreamPlayer.BlockFrames,global::CSharpGameEngine.Audio.AudioPlayhead.MaximumPitch);
+            Apply(Voice,Channels==1,Levels);
+            XAudio2Backend.Start(Voice);
+        }
+        catch(AudioException Exception){
+            this.LastFailure=Exception.Message;
+            XAudio2Backend.DestroyVoice(Voice);
+            return false;
+        }
+        Track=++this.NextTrack;
+        this.Streams.Add(Track,new(){ Voice=Voice,Mono=Channels==1 });
+        return true;
+    }
+
+    int global::CSharpGameEngine.Audio.IAudioStreamOutput.Queued(int Track){
+        if(!this.Streams.TryGetValue(Track,out var Playing)){ return -1; }
+        return XAudio2Backend.QueuedBuffers(Playing.Voice);
+    }
+
+    bool global::CSharpGameEngine.Audio.IAudioStreamOutput.Write(int Track,ReadOnlySpan<float>Block){
+        if(!this.Streams.TryGetValue(Track,out var Playing)||XAudio2Backend.QueuedBuffers(Playing.Voice)>=StreamSlots){ return false; }
+        try { XAudio2Backend.SubmitBlock(Playing.Voice,Playing.Next,Block); }
+        catch(AudioException Exception){
+            this.LastFailure=Exception.Message;
+            return false;
+        }
+        Playing.Next=(Playing.Next+1)%StreamSlots;
+        this.Streams[Track]=Playing;
+        return true;
+    }
+
+    bool global::CSharpGameEngine.Audio.IAudioStreamOutput.TryUpdate(int Track,in global::CSharpGameEngine.Audio.AudioTrackLevels Levels){
+        if(!this.Streams.TryGetValue(Track,out var Playing)){ return false; }
+        try { Apply(Playing.Voice,Playing.Mono,Levels); }
+        catch(AudioException Exception){
+            this.LastFailure=Exception.Message;
+            return false;
+        }
+        return true;
+    }
+
+    void global::CSharpGameEngine.Audio.IAudioStreamOutput.Stop(int Track){
+        if(this.Streams.Remove(Track,out var Playing)){ XAudio2Backend.DestroyVoice(Playing.Voice); }
+    }
+
     private static void Apply(in XAudio2VoiceHandle Voice,bool Mono,in global::CSharpGameEngine.Audio.AudioTrackLevels Levels){
         XAudio2Backend.SetVolume(Voice,Math.Clamp(Levels.Gain,0f,4f));
         XAudio2Backend.SetPitch(Voice,Levels.Pitch);
@@ -203,6 +263,8 @@ public sealed class AudioDeviceServer:IDisposable,global::CSharpGameEngine.Audio
     private void ReleaseOneShots(){
         foreach(var Playing in this.Tracks.Values){ XAudio2Backend.DestroyVoice(Playing.Voice); }
         this.Tracks.Clear();
+        foreach(var Playing in this.Streams.Values){ XAudio2Backend.DestroyVoice(Playing.Voice); }
+        this.Streams.Clear();
         foreach(var Voice in this.OneShots){ XAudio2Backend.DestroyVoice(Voice); }
         this.OneShots.Clear();
     }

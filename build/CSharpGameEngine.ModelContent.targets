@@ -46,7 +46,7 @@
     </PropertyGroup>
     <Error Condition="!Exists('$(CgeModelCompiler)') or !Exists('$(CgeModelCookCli)') or !Exists('$(CgeModelImportModule)')" Text="CGE model production tools are missing from the selected engine installation." />
     <MakeDir Directories="$([System.IO.Path]::GetDirectoryName('$(CgeModelInputList)'))" />
-    <WriteLinesToFile File="$(CgeModelInputList)" Lines="@(CgeModelSource->'%(FullPath)')" Encoding="UTF-8" Overwrite="true" WriteOnlyWhenDifferent="true" />
+    <WriteLinesToFile File="$(CgeModelInputList)" Lines="@(CgeModelSource->'%(FullPath)')" Overwrite="true" WriteOnlyWhenDifferent="true" />
     <Exec Command="dotnet &quot;$(CgeModelCompiler)&quot; content compile-project --project &quot;$(MSBuildProjectDirectory)&quot; --template-root &quot;$(AigeTemplateDirectory)&quot; --cook &quot;$(CgeModelCookCli)&quot; --module &quot;$(CgeModelImportModule)&quot; --resources-module &quot;$(CgeModelImportModule)&quot; --inputs &quot;$(CgeModelInputList)&quot; --out &quot;$(CgeModelCookDirectory)&quot; --copy-to &quot;$(CgeModelRuntimeDirectory)&quot; --file-list &quot;$(CgeModelRuntimeFileList)&quot;" StandardOutputImportance="Low" />
     <ReadLinesFromFile File="$(CgeModelRuntimeFileList)"><Output TaskParameter="Lines" ItemName="CgeModelRuntimeFile" /></ReadLinesFromFile>
     <ItemGroup>

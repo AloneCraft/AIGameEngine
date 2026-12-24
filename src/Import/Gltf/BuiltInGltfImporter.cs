@@ -7,7 +7,7 @@ using SharpGLTF.Schema2;
 namespace CSharpGameEngine.Import.Gltf;
 public sealed partial class BuiltInGltfImporter:IAssetImporter {
     internal const string Identity="cge.gltf";
-    public ImporterDescriptor Descriptor=>new(Identity,1,"glTF 2.0",[".gltf",".glb"],100,"CSharpGameEngine",ImporterIsolation.PerImport,ImporterDeterminism.Deterministic,
+    public ImporterDescriptor Descriptor=>new(Identity,2,"glTF 2.0",[".gltf",".glb"],100,"CSharpGameEngine",ImporterIsolation.PerImport,ImporterDeterminism.Deterministic,
         ImportCapabilities.Mesh|ImportCapabilities.Scene|ImportCapabilities.Materials|ImportCapabilities.Skin|ImportCapabilities.Animation,[],[],[]);
     public ImportSniffResult Sniff(ImportSniffRequest Request)=>Path.GetExtension(Request.SourcePath).ToLowerInvariant() is ".gltf" or ".glb"?ImportSniffResult.Definite:ImportSniffResult.Rejected;
     public ValueTask<ImportResult>ImportAsync(ImportRequest Request,IImportContext Context,CancellationToken CancellationToken){
@@ -46,8 +46,10 @@ public sealed partial class BuiltInGltfImporter:IAssetImporter {
                     Uv=[..Uv.Select(Transform.Apply)];
                     if(!Transform.PreservesTangentFrame){ Tangents=[]; }
                 }
+                ImmutableArray<ImmutableArray<Vector2>>Uvs=Uv.IsEmpty?[]:[Uv];
+                for(var Set=1;Set<4&&Uvs.Length==Set&&Primitive.GetVertexAccessor($"TEXCOORD_{Set}") is{ }Accessor;Set++){ Uvs=Uvs.Add([..Accessor.AsVector2Array()]); }
                 var Colors=Primitive.GetVertexAccessor("COLOR_0")?.AsColorArray().ToImmutableArray()??[];
-                var Vertices=new InterchangeVertexStreams(Positions.Length,Positions,Normals,Tangents,Uv.IsEmpty?[]:[Uv],Colors.IsEmpty?[]:[Colors],ReadInfluences(Primitive,Positions.Length,Context,Request.SourceUri),[]);
+                var Vertices=new InterchangeVertexStreams(Positions.Length,Positions,Normals,Tangents,Uvs,Colors.IsEmpty?[]:[Colors],ReadInfluences(Primitive,Positions.Length,Context,Request.SourceUri),[]);
                 var Material=Primitive.Material?.LogicalIndex??Model.LogicalMaterials.Count;
                 Meshes.Add(new($"{Mesh.Name??"mesh"}/{PrimitiveIndex}",Vertices,Indices,[new(0,Indices.Length,0)],[Material],ReadMorphs(Mesh,Primitive,Positions.Length),
                     new(Positions.Aggregate(Vector3.Min),Positions.Aggregate(Vector3.Max))));

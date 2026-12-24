@@ -17,6 +17,12 @@ public struct FragmentMesh {
     public Vector3 OuterColor;
     /// <summary>切断面の線形RGB。</summary>
     public Vector3 InteriorColor;
+    /// <summary>
+    /// 破片の見た目に使うモデル。形を持つノードを名前の順に並べ、<see cref="Fragment"/> 番目のノードを描く。空なら、アセットの当たりの形を色だけで描く。
+    /// </summary>
+    public string?ModelPath;
+    /// <summary>モデルの材質の番号の順に、<see cref="MeshMaterials.Paths"/> と同じ書き方で並べた材質。空ならモデルの材質のまま。</summary>
+    public string?Materials;
 }
 /// <summary>ADR-0078/M0113：<see cref="FragmentMesh"/>を持ち、まだ描画されていないEntityに、レンダラーオブジェクトを割り当てる。</summary>
 [SystemPhase(SystemPhase.Presentation)]
@@ -25,6 +31,15 @@ public struct FragmentMesh {
 internal struct FragmentMeshBind:ISystem {
     public void Update(Entity Entity,ref Transform Transform,ref FragmentMesh Mesh,EngineHost Host,ref State State){
         Host.Roster?.BindFragmentMesh(Entity,in Transform,in Mesh,Host,ref State);
+    }
+}
+/// <summary>モデルで描く破片の材質を替える。</summary>
+[SystemPhase(SystemPhase.Presentation)]
+[RunsAfter(typeof(TransformSync))]
+internal struct FragmentMaterialsSync:ISystem {
+    public void Update(Entity Entity,in FragmentMesh Mesh,SurfaceTextures Textures,EngineHost Host,ref State State){
+        if(string.IsNullOrEmpty(Mesh.Materials)||string.IsNullOrEmpty(Mesh.ModelPath)||Host.Roster is not{ }Roster||Host.Renderer is not{ }Renderer||!Host.HasRenderObjects(Entity)){ return; }
+        Roster.ApplyFragmentSurfaces(Entity,in Mesh,Textures,Renderer,Host);
     }
 }
 /// <summary>破片のレンダラーメッシュ。破片のローカル座標系にある、単一マテリアルスロットのフラットシェーディング三角形。</summary>

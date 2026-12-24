@@ -8,6 +8,8 @@
     <CgePluginEnabled>false</CgePluginEnabled>
     <CgePluginEnabled Condition="'$(_CgePluginLocation)' != 'Engine' or $([System.String]::Copy(';$(CgePlugins);').Contains(';Destruction;'))">true</CgePluginEnabled>
     <CgePluginRoots Condition="'$(CgePluginEnabled)' == 'true'">$(CgePluginRoots)|Destruction=$(MSBuildThisFileDirectory)</CgePluginRoots>
+    <!-- The cook writes these files, so a scene may name one that Assets does not hold (Collider.Asset of a compound). -->
+    <CgeCookedAssetExtensions Condition="'$(CgePluginEnabled)' == 'true'">$(CgeCookedAssetExtensions)|.cgefracture</CgeCookedAssetExtensions>
   </PropertyGroup>
   <Import Project="$(MSBuildThisFileDirectory)Destruction.plugin.items" Condition="'$(CgePluginEnabled)' == 'true'" />
 </Project>

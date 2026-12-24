@@ -28,6 +28,8 @@ public sealed partial class StudioPage:Page{
         this.InitializeComponent();
         this.InitializeShell();
         this.InitializeViewport();
+        this.InitializeCodeView();
+        this.InitializeLive();
         this.TemplatesBox.ItemsSource=this.Workspace.Templates;
         this.TemplatesBox.SelectedIndex=0;
         this.ShowDemos();
@@ -66,6 +68,7 @@ public sealed partial class StudioPage:Page{
     public void Stop(){
         this.Lifetime.Cancel();
         this.StopGameView();
+        this.CloseLive();
         UiScale.Changed-=this.ApplyTextScale;
         this.SourceWatcher?.Dispose();
         this.CloseLanguage();
@@ -167,6 +170,7 @@ public sealed partial class StudioPage:Page{
         try{
             this.SavePending();
             var Info=this.Workspace.Inspect(Name);
+            this.CloseLive();
             this.Game=Name;
             this.OpenScenePath=null;
             this.CloseLanguage();
@@ -213,6 +217,9 @@ public sealed partial class StudioPage:Page{
         this.CodeTools.Visibility=Doc?.Path.EndsWith(".cs",StringComparison.OrdinalIgnoreCase)==true?Visibility.Visible:Visibility.Collapsed;
         this.Code.Text=Doc?.Text??"";
         this.RefreshFlow();
+        // 同じ文字を開き直したときは TextChanged が出ないので、ここでも色を付ける。
+        this.ColorCode();
+        this.RefreshDependencies();
         this.DisplayedText=this.Code.Text;
         this.Code.IsReadOnly=Doc==null;
         this.FileTitle.Text=Doc?.Path??"C# · シーン JSON";
@@ -260,6 +267,7 @@ public sealed partial class StudioPage:Page{
         if(this.Game==null){throw new InvalidOperationException("ゲームを開いてください。");}
         this.SavePending();
         this.CloseLanguage();
+        this.CloseLive();
         var Version=this.Workspace.UpgradeGameSdk(this.Game);
         this.RestartGameView();
         this.Status.Text="ゲーム SDK を更新しました · "+Version;
@@ -311,10 +319,10 @@ public sealed partial class StudioPage:Page{
             if(this.StatusIcon.Kind=="error"){this.IsWorking=false;}else{this.Working=false;}
         }
     }
-    private async void BuildGame(object Sender,RoutedEventArgs Args)=>await this.Run(Sender,async Name=>{
+    private async void BuildGame(object Sender,RoutedEventArgs Args)=>await this.RunAside(Sender,async(Name,Token)=>{
         this.Status.Text="コンパイル中…";
         var (Target,Aot)=this.SelectedTarget;
-        await this.BuildForRun(Name,Target,Aot,false);
+        await this.BuildForRun(Name,Target,Aot,false,Token);
         this.Status.Text="ビルドに成功しました";
         this.Feedback("saved",this.StatusPanel);
     });

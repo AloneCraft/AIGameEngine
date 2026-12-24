@@ -1,5 +1,6 @@
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using Target=AIGameEngine.Authoring.GameWorkspace;
 
 namespace AIGameEngine.Authoring.Tests;
@@ -105,6 +106,38 @@ public sealed class GameWorkspace{
                 //取り込みフォルダーのメッシュと、ゲームの外のフォルダーは候補にしない
                 var Choices=Workspace.AnimationClipChoices(Game,null,[MeshPath+":Wave","../Outside/x.glb","Assets/Missing/y.glb"]);
                 Assert.Empty(Choices);
+            }
+            {
+                //何も設定していなくても、取り込み素材でないメッシュと同じフォルダーの GLB を出す
+                var Choices=Workspace.AnimationClipChoices(Game,"Assets/Anims/Idle.glb",[]);
+                Assert.Equal(new[]{"Idle","Run","Walk"},Choices.Select(Choice=>Choice.Label));
+            }
+        }finally{
+            Directory.Delete(Games,true);
+        }
+    }
+
+    [Fact,Trait("Category","Unit")]public void DataAssets(){
+        var Games=Directory.CreateDirectory(Path.Combine(Path.GetTempPath(),"aige-data-"+Guid.NewGuid().ToString("N"))).FullName;
+        try{
+            var Workspace=new Target(ComponentForms.RepositoryRoot(),Games,null);
+            File.WriteAllText(Path.Combine(Directory.CreateDirectory(Path.Combine(Games,Game)).FullName,"game.json"),"{}");
+            {
+                //素材がなければ空
+                Assert.Empty(Workspace.DataAssets(Game));
+            }
+            {
+                //保存した中身を、そのまま読み戻せる
+                var Data=JsonNode.Parse("{\"状態\":[{\"名前\":\"見回る\",\"秒\":1.5}]}")!;
+                Workspace.SaveDataAsset(Game,"Assets/行動/歩き.json",Data);
+                Assert.Equal(new[]{"Assets/行動/歩き.json"},Workspace.DataAssets(Game));
+                Assert.True(JsonNode.DeepEquals(Data,Workspace.ReadDataAsset(Game,"Assets/行動/歩き.json")));
+            }
+            {
+                //Assets の外と、JSON でないファイルは扱わない
+                Assert.Throws<ArgumentException>(()=>Workspace.ReadDataAsset(Game,"game.json"));
+                Assert.Throws<ArgumentException>(()=>Workspace.SaveDataAsset(Game,"Assets/../../x.json",new JsonObject()));
+                Assert.Throws<ArgumentException>(()=>Workspace.SaveDataAsset(Game,"Assets/x.txt",new JsonObject()));
             }
         }finally{
             Directory.Delete(Games,true);

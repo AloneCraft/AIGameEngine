@@ -52,6 +52,8 @@ public sealed class ComponentForms{
         if(Expression=="LogicalScalar.One"){return "1";}
         var Single=Regex.Match(Expression,@"^LogicalScalar\.FromSingle\(([0-9.]+)f\)$");
         if(Single.Success){return Single.Groups[1].Value;}
+        var Invariant=Regex.Match(Expression,@"^LogicalScalar\.ParseInvariant\(""([0-9.]+)""\)$");
+        if(Invariant.Success){return Invariant.Groups[1].Value;}
         var Enum=Regex.Match(Expression,@"^PrimitiveType\.(\w+)$");
         if(Enum.Success){return Enum.Groups[1].Value;}
         var Number=Regex.Match(Expression,@"^(\d+)u?$");

@@ -7,7 +7,7 @@
     "tests/CameraProbe/Scenes/Lvl_CameraProbe.json": "cb73c16e0daf863c6391a4a57309dcaca202960e45e36b5720513bff25fbb229",
     "tests/CameraProbe/Scenes/ProbeGameMode.json": "546c888d8106df0b18e58e339651631568ba0c654ae38bfb78063dcef67b395c",
     "tests/ECSのテスト/OrthographicCameraSpec.cs": "fef134298ce2f6fa093dd5583ad32bc9baae871619ff8bf66fb6c13d06a1e49b",
-    "tests/EngineProbe/BrowserCapture.cs": "c1a2fc0a68dd3869e95d110f61cdcdf58ba16cdeb85f8a1244477a940ceb8d01",
+    "tests/EngineProbe/BrowserCapture.cs": "88155eba184d8a0ffb9ed546d000d228594bcdf680b4ff74553bf2278981b9d8",
     "tests/EngineProbe/CameraProbe.cs": "9cadfb1c6a6a970e67ea36a13796214dcf518ace2abb56df503ff82d432061b2",
     "tests/EngineProbe/PngImage.cs": "172ec781073be6173f9b697e87f1b73cda5dbf23fa463a14b9d9e49ca861eaec"
   },
@@ -47,6 +47,14 @@
       "reason": "凹凸なしの値 128 を傾きなしと読むように直したため、透視の見本絵を撮り直した。変わったのは日陰の面の数段の明るさだけ。利用者の承認あり。",
       "changedFiles": [
         "features/camera.orthographic/perspective.png"
+      ]
+    },
+    {
+      "utc": "2026-12-24T12:31:19Z",
+      "mode": "existing",
+      "reason": "Web 版の撮影で、測定が強制終了されると画面に出さないブラウザーが残り、CPU を使い続ける不具合を直した。BrowserCapture.cs で、ブラウザーを Windows のジョブに入れ、測定と一緒に必ず終わるようにした。撮り方、判定、期待値は変えていない。利用者の承認あり。",
+      "changedFiles": [
+        "tests/EngineProbe/BrowserCapture.cs"
       ]
     }
   ]

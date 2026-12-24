@@ -1,0 +1,7 @@
+//@blend Translucent
+//@readsscene
+void MaterialSurface(MaterialInputs m,inout MaterialOutputs o){
+    o.BaseColor=1.0;
+    o.Opacity=0.1;
+    o.Refraction=0.5;
+}

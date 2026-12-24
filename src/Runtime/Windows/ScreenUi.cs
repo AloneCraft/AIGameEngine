@@ -384,7 +384,7 @@ public sealed class ScreenUi {
     }
 
     internal static byte[]?ReadBesideTheGame(string Path){
-        string Full=System.IO.Path.IsPathRooted(Path)?Path:System.IO.Path.Combine(AppContext.BaseDirectory,Path);
+        string Full=System.IO.Path.IsPathRooted(Path)?Path:System.IO.Path.Combine(ContentRoot.Directory,Path);
         return File.Exists(Full)?File.ReadAllBytes(Full):null;
     }
 

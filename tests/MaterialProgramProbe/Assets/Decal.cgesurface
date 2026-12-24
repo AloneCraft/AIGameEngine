@@ -1,0 +1,6 @@
+//@blend Decal
+void MaterialSurface(MaterialInputs m,inout MaterialOutputs o){
+    o.BaseColor=float3(0.7,0.25,0.1);
+    o.Roughness=0.4;
+    o.Opacity=0.8;
+}

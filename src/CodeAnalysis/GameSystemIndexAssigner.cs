@@ -27,10 +27,10 @@ namespace CSharpGameEngine.CodeAnalysis;
 /// </summary>
 internal static class GameSystemIndexAssigner {
     /// <summary>
-    /// Component型数の上限(SYSGEN026)。マスクは64型ごとに1語を足す(<see cref="ComponentMask"/>)。プラグインがゲームと同じ番号の
-    /// 空間を使うため、二語(128)から八語に広げた(ADR-0079)。
+    /// Component型数の上限(SYSGEN026)。マスクは64型ごとに1語を足す(<see cref="ComponentMask"/>)。プラグインはゲームと同じ番号の
+    /// 空間を使う(ADR-0079)。上限は 16 語。
     /// </summary>
-    internal const int MaxComponentTypes=512;
+    internal const int MaxComponentTypes=1024;
 
     internal static GameSystemRegistry Assign(
         ImmutableArray<GameSystemResult>AllSystems,

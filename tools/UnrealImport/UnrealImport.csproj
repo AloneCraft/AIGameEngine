@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- tools/UnrealExport が書き出した UE の素材・Blueprint・マップを、このエンジンのゲームの素材・場面・C# に直す道具。 -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>AIGameEngine.UnrealImport</RootNamespace>
+    <CgeSkipEngineAnalyzerReference>true</CgeSkipEngineAnalyzerReference>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- 変換先のゲームが持つ「UE と同じ名前の関数」の一覧を、C# のソースから読む。 -->
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="4.14.0" />
+    <PackageReference Include="System.IO.Hashing" Version="10.0.0" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- 材質の計算が読む共通の関数。取り込むときにゲームへ書く。 -->
+    <EmbeddedResource Include="Surfaces\UE.hlsl" LogicalName="UE.hlsl" />
+  </ItemGroup>
+</Project>

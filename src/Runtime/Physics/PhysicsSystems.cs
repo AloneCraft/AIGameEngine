@@ -34,7 +34,7 @@ internal struct PhysicsBodySync:ISystem {
             return;
         }
         var Placed=Collider;
-        if(!ColliderPlacement.TryScale(ref Placed,World.Scale)){
+        if(!Domain.TryScale(ref Placed,World.Scale)){
             Domain.ReportSyncFailure(Entity,PhysicsFaultType.InvalidScale);
             return;
         }
@@ -65,13 +65,15 @@ internal struct PhysicsBodySync:ISystem {
             Domain.ReportSyncFailure(Entity,Failure);
             return;
         }
-        if(World.Scale!=Logical.Vector3.One||Transform.Scale!=Logical.Vector3.One){
+        // 当たりの寸法だけを拡大する。質量は RigidBody に書いた値のまま使う。
+        var Placed=Collider;
+        if(!Domain.TryScale(ref Placed,World.Scale)){
             Domain.ReportSyncFailure(Entity,PhysicsFaultType.InvalidScale);
             return;
         }
         State.World.TryGetComponent(Entity,out PhysicsVelocity Velocity);
         PhysicsBodyDescription Description=new(
-            Entity,PhysicsDomainRuntime.ResolveStableId(Entity,State.World),Collider,RigidBody,
+            Entity,PhysicsDomainRuntime.ResolveStableId(Entity,State.World),Placed,RigidBody,
             World.Position,ResolveRotation(Entity,in World,ref State),Velocity);
         Domain.ApplyBody(Description,State.World.GetSnapshotRevision(Entity));
     }

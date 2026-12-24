@@ -115,6 +115,7 @@ public sealed class ContentAddressedStore:IContentArtifactReader {
         if(Information.Length<=0||Information.Length>this.MaximumArtifactBytes){
             throw new InvalidDataException("CAS artifact length exceeds the configured bounds.");
         }
+        if(VerifiedEnvelopes.FindFile(Information) is { }Known&&VerifiedEnvelopes.Find(Known) is { }Same&&Same.Address==Address){ return (Known,Same.Artifact); }
         // Browser game frames read from the in-memory filesystem on the rendering thread.
         CancellationToken.ThrowIfCancellationRequested();
         var Bytes=OperatingSystem.IsBrowser()?File.ReadAllBytes(PathValue):await File.ReadAllBytesAsync(PathValue,CancellationToken).ConfigureAwait(false);
@@ -124,6 +125,7 @@ public sealed class ContentAddressedStore:IContentArtifactReader {
         if(!ContentArtifactCodec.TryRead(Bytes,out var Artifact,out var Error)||Artifact is null){
             throw new InvalidDataException($"CAS artifact envelope is invalid: {Error.Field}: {Error.Message}");
         }
+        VerifiedEnvelopes.Add(Information,Bytes,new(Address,Artifact));
         return (Bytes,Artifact);
     }
     public async ValueTask<ImmutableArray<string>>ExportAsync(IEnumerable<PublishedContentArtifact>Artifacts,string DestinationDirectory,CancellationToken CancellationToken=default){
@@ -189,6 +191,8 @@ public sealed class ContentAddressedStore:IContentArtifactReader {
         File.Move(Source,Destination,false);
     }
 
+    /// <summary>中身があるかだけを調べる。正しさは読むときに確かめる。</summary>
+    public bool Contains(Hash256 Address)=>Address.IsValid&&File.Exists(this.GetObjectPath(Address));
     private string GetObjectPath(Hash256 Address){
         var Text=Address.ToString();
         return Path.Combine(this.ObjectsDirectory,Text.Substring(0,2),Text+".cgea");

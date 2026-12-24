@@ -88,7 +88,8 @@
       <_CgeSimulationProfileFile>$(IntermediateOutputPath)SimulationBuildProfile.g.cs</_CgeSimulationProfileFile>
       <_CgeSimulationProfileSource>namespace CSharpGameEngine.Runtime.Simulation%3B internal static class SimulationBuildProfile { internal const int TickRate = $(_CgeSimulationTickRate)%3B internal const int PhysicsSubsteps = $(_CgePhysicsSubsteps)%3B }</_CgeSimulationProfileSource>
     </PropertyGroup>
-    <WriteLinesToFile File="$(_CgeSimulationProfileFile)" Lines="$(_CgeSimulationProfileSource)" Overwrite="true" WriteOnlyWhenDifferent="true" Encoding="UTF-8" />
+    <!-- Encoding を指定しない（既定も UTF-8）。指定すると、SDK 10 の MSBuild は BOM の分だけ違うと見て毎回書き直し、変更がなくても作り直しになる。 -->
+    <WriteLinesToFile File="$(_CgeSimulationProfileFile)" Lines="$(_CgeSimulationProfileSource)" Overwrite="true" WriteOnlyWhenDifferent="true" />
     <ItemGroup>
       <Compile Include="$(_CgeSimulationProfileFile)" />
       <FileWrites Include="$(_CgeSimulationProfileFile)" />

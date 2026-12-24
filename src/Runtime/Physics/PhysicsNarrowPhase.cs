@@ -1532,17 +1532,18 @@ internal sealed class PhysicsNarrowPhase {
         return true;
     }
 
-    /// <summary>2 点の中点。座標の和が数値の範囲を超える遠い所でも求まる。超えないときは、和を 2 で割った値と同じになる。</summary>
+    /// <summary>
+    /// 2 点の中点。和の半分は、端数の切り捨て方が原点からの向きで変わり、和が数値の範囲を超える遠い所では求まらない。
+    /// 差は場所によらないので、差の半分を足す。差が範囲を超えるのは 2 点の符号が逆のときだけで、そのときの和は超えない。
+    /// </summary>
     private static Logical.Vector3 Midpoint(Logical.Vector3 First,Logical.Vector3 Second){
-        LogicalScalar Two=LogicalScalar.FromInt64(2);
-        if(LogicalScalar.TryAdd(First.R,Second.R,out _)&&LogicalScalar.TryAdd(First.U,Second.U,out _)&&LogicalScalar.TryAdd(First.F,Second.F,out _)){
+        return new(Middle(First.R,Second.R),Middle(First.U,Second.U),Middle(First.F,Second.F));
+
+        static LogicalScalar Middle(LogicalScalar First,LogicalScalar Second){
+            var Two=LogicalScalar.FromInt64(2);
+            if(LogicalScalar.TrySubtract(Second,First,out var Difference)){ return First+Difference/Two; }
             return (First+Second)/Two;
         }
-        return new(Half(First.R,Second.R),Half(First.U,Second.U),Half(First.F,Second.F));
-
-        // 和が超えるのは 2 つが同じ符号のときなので、差は超えない。
-        static LogicalScalar Half(LogicalScalar First,LogicalScalar Second)=>LogicalScalar.TryAdd(First,Second,out var Sum)
-            ?Sum/LogicalScalar.FromInt64(2):First+(Second-First)/LogicalScalar.FromInt64(2);
     }
 
     private static int ClipPolygon(

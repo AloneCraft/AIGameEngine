@@ -4,6 +4,8 @@ public enum ShaderArtifactTargetKind:byte {
     Stage=1,
     // 値2と3は廃止済み。再利用してはならない。
     Compute=4,
+    /// <summary>材質の計算（<see cref="MaterialProgramDocument"/>）。入口は計算ごとに違う。</summary>
+    MaterialProgram=5,
 }
 public enum ShaderArtifactEntryStage:byte {
     Unknown=0,

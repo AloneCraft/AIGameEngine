@@ -199,7 +199,7 @@ internal static class GameSystemSnapshotEmitter {
             Lines.Add($"        for (var Index = 0; Index < this.{Archetype.Name}.Count; Index++) {{");
             Lines.Add($"            Hasher.Add(this.{Archetype.Name}.GetEntityRefUnchecked(Index).Index);");
             Lines.Add($"            Hasher.Add(this.{Archetype.Name}.IsEntityEnabledUnchecked(Index));");
-            for(var Word=0;Word<Registry.MaskWordCount;Word++){ Lines.Add($"            Hasher.Add(this.{Archetype.Name}.GetComponentEnabled{ComponentMask.WordName(Word)}Unchecked(Index));"); }
+            Lines.Add($"            this.{Archetype.Name}.AddEnabledTo(Hasher, Index);");
             foreach(var Component in SortedComponents(Archetype,Registry,Schemas)){
                 if(Excluded(Component)){ continue; }
                 Lines.Add($"            Hasher.Add(SerializeSnapshotComponent{Component.Index}(in this.{Archetype.Name}.Get{Component.FieldName}RefUnchecked(Index)));");

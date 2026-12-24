@@ -1,5 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup><TargetFramework>net10.0</TargetFramework><CgeSkipEngineAnalyzerReference>true</CgeSkipEngineAnalyzerReference></PropertyGroup>
-  <ItemGroup><Compile Include="../tools/ProjectTemplates/GameProjectGenerator.cs" Link="GameProjectGenerator.cs" /></ItemGroup>
-  <ItemGroup><InternalsVisibleTo Include="AuthoringTests;StudioDesktopProbe" /></ItemGroup>
+  <ItemGroup><Compile Include="../tools/ProjectTemplates/GameProjectGenerator.cs" Link="GameProjectGenerator.cs" /><Compile Include="../tools/GameCompiler/CompilerWire.cs" Link="CompilerWire.cs" /></ItemGroup>
+  <ItemGroup><InternalsVisibleTo Include="AuthoringTests;StudioDesktopProbe;PlayLatencyProbe" /></ItemGroup>
 </Project>

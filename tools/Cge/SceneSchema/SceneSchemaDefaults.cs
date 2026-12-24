@@ -15,12 +15,15 @@ internal static class SceneSchemaDefaults {
     private const string Reference="#/definitions/";
     private const string TypeKey="type:";
     private const int MaximumDepth=8;
-    internal static string Add(string AssemblyPath,string Schema){
+    internal static string Add(string AssemblyPath,string Schema)=>Add(File.ReadAllBytes(AssemblyPath),Path.GetDirectoryName(Path.GetFullPath(AssemblyPath))!,Schema);
+    /// <param name="Assembly">ゲームの DLL の中身。ファイルになっていなくてもよい。</param>
+    /// <param name="References">参照する DLL があるフォルダー。</param>
+    internal static string Add(byte[]Assembly,string References,string Schema){
         if(JsonNode.Parse(Schema) is not JsonObject Document||Document["definitions"] is not JsonObject Definitions||
             Definitions["component"]?["properties"]?["type"]?["enum"] is not JsonArray Names){ return Schema; }
-        var Context=new GameContext(Path.GetDirectoryName(Path.GetFullPath(AssemblyPath))!);
+        var Context=new GameContext(References);
         try {
-            var Game=Context.LoadFromAssemblyPath(Path.GetFullPath(AssemblyPath));
+            var Game=Context.LoadFromStream(new MemoryStream(Assembly,writable:false));
             var Assemblies=Game.GetReferencedAssemblies().Select(Context.TryLoad).Prepend(Game).OfType<Assembly>().ToArray();
             foreach(var Name in Names.Select(static Item=>(string)Item!)){
                 try {
@@ -88,11 +91,11 @@ internal static class SceneSchemaDefaults {
         if(FromSingle is not null&&Value.Equals(FromSingle.Invoke(null,[Single]))){ return JsonNode.Parse(Single.ToString("R",CultureInfo.InvariantCulture)); }
         return JsonNode.Parse(Exact);
     }
-    /// <summary>ゲームの DLL を、このツールが使う同名の DLL と混ぜずに読む。</summary>
+    /// <summary>ゲームの DLL を、このツールが使う同名の DLL と混ぜずに読む。メモリへ写すので、読んでいる間もビルドで置き換えられる。</summary>
     private sealed class GameContext(string Directory):AssemblyLoadContext("CSharpGameEngine.SceneSchemaDefaults",isCollectible:true) {
         protected override Assembly?Load(AssemblyName Name){
             var Candidate=Path.Combine(Directory,Name.Name+".dll");
-            return File.Exists(Candidate)?this.LoadFromAssemblyPath(Candidate):null;
+            return File.Exists(Candidate)?this.LoadFromStream(new MemoryStream(File.ReadAllBytes(Candidate),writable:false)):null;
         }
         internal Assembly?TryLoad(AssemblyName Name)=>this.Load(Name);
     }

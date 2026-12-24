@@ -58,7 +58,10 @@ public sealed class ModelProjectCompiler(string ProjectDirectory,string CookTool
                 return (Selected.FullSource,Selected.SourceRoot,Selected.SourceUri,TemplateSource:Fallback.FullSource,TemplateUri:Fallback.SourceUri);
             }).OrderBy(Source=>Source.FullSource,StringComparer.Ordinal).ToArray();
         var Registry=Sources.Length==0?null:await ImporterRegistry.DiscoverAsync(this.CookToolPath,this.Modules,Path.Combine(Cache,"registry"),CancellationToken);
-        var Diagnostics=new List<ImportDiagnostic>();
+        var Store=new ContentAddressedStore(this.ContentDirectory);
+        var Reuse=new ModelPreparationCache(Store,Path.Combine(Cache,"prepared-"+OutputIdentity),[this.CookToolPath,..this.Modules.Select(static Module=>Module.ModulePath),..this.ResourcesModule is{ }Extra?[Extra]:Array.Empty<string>()]);
+        // 準備は並列に進むので、知らせは入力ごとに分けて集め、最後に入力の順に並べる。
+        var Diagnostics=new List<List<ImportDiagnostic>>();
         var Inputs=new List<ModelCompileInput>();
         foreach(var (FullSource,SourceRoot,SourceUri,TemplateSource,TemplateUri) in Sources){
             var AuthoredMetadataPath=ModelImportClient.Resolve(SourceRoot,SourceUri+".meta");
@@ -81,6 +84,8 @@ public sealed class ModelProjectCompiler(string ProjectDirectory,string CookTool
                 }
             }
             var CapturedAsset=Asset;var CapturedIdentity=Identity;var CapturedError=PlanError;var CapturedHash=MetadataHash;
+            var Notes=new List<ImportDiagnostic>();
+            Diagnostics.Add(Notes);
             Inputs.Add(new(CapturedAsset,SourceUri,async Token=>{
                 if(CapturedError is not null){ throw new InvalidDataException(CapturedError); }
                 var Extension=Path.GetExtension(FullSource);
@@ -89,22 +94,32 @@ public sealed class ModelProjectCompiler(string ProjectDirectory,string CookTool
                     var Candidates=Registry!.Candidates(Extension);
                     if(Candidates.Count!=1){ throw new InvalidDataException(Candidates.Count==0?"IMP002: no importer is registered for this model.":"IMP003: select a model importer in metadata."); }
                     Selected=Candidates[0].Identity;
-                    Diagnostics.Add(new(ImportSeverity.Warning,"IMP001","cge.content",ImportPhase.Read,$"Using implicit AssetId {CapturedAsset}; stable metadata is absent.",new(SourceUri)));
+                    Notes.Add(new(ImportSeverity.Warning,"IMP001","cge.content",ImportPhase.Read,$"Using implicit AssetId {CapturedAsset}; stable metadata is absent.",new(SourceUri)));
                 }
                 var Registration=Registry!.Resolve(Selected,Extension);
-                var Imported=await new ModelImportClient(this.CookToolPath,Path.Combine(Cache,"ir-cache")).ImportAsync(Registration,CapturedAsset,SourceRoot,SourceUri,Options,Verify,Token);
-                Diagnostics.AddRange(Imported.Diagnostics);
-                if(Imported.Document is null){ throw new InvalidDataException("IMP101: model import failed."); }
                 var Resolved=ImportOptions.Resolve(Registration.Descriptor,Registration.Processors,Options);
                 var OptionsHash=Hash256.Compute(System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(Resolved));
+                var Client=new ModelImportClient(this.CookToolPath,Path.Combine(Cache,"ir-cache"));
+                if(!Verify&&await Client.FindReusableAsync(Registration,CapturedAsset,SourceRoot,SourceUri,Options,Token) is{ }Known
+                    &&await Reuse.FindAsync(CapturedAsset,SourceUri,Known.SourceHash,OptionsHash,Registration.Descriptor.Identity,Token) is{ }Ready){
+                    if(UseTemplateMetadata&&File.Exists(AuthoredMetadataPath)||!await ModelSourceMetadata.UnchangedAsync(MetadataPath,CapturedHash,Token)){
+                        throw new InvalidDataException("IMP901: model metadata changed during preparation.");
+                    }
+                    Notes.AddRange(Known.Diagnostics);
+                    return Ready;
+                }
+                var Imported=await Client.ImportAsync(Registration,CapturedAsset,SourceRoot,SourceUri,Options,Verify,Token);
+                Notes.AddRange(Imported.Diagnostics);
+                if(Imported.Document is null){ throw new InvalidDataException("IMP101: model import failed."); }
                 var Resources=await new ModelResourceClient(this.CookToolPath,this.ResourcesModule??Registration.ModulePath,SourceRoot,Cache).PrepareAsync(CapturedAsset,Imported.Document,Imported.SourceHash,OptionsHash,ModelArtifactPreparation.CurrentToolVersion,Verify,Token);
                 if(UseTemplateMetadata&&File.Exists(AuthoredMetadataPath)||!await ModelSourceMetadata.UnchangedAsync(MetadataPath,CapturedHash,Token)){
                     throw new InvalidDataException("IMP901: model metadata changed during preparation.");
                 }
-                return ModelArtifactPreparation.Prepare(CapturedAsset,Imported.Document,Imported.SourceHash,OptionsHash,ModelArtifactPreparation.CurrentToolVersion,Resources,Resolved.TryGetValue(Cooking.ImportOptions.VirtualGeometryEnabled,out var VirtualGeometry)&&VirtualGeometry=="true");
-            }));
+                var Made=ModelArtifactPreparation.Prepare(CapturedAsset,Imported.Document,Imported.SourceHash,OptionsHash,ModelArtifactPreparation.CurrentToolVersion,Resources,Resolved.TryGetValue(Cooking.ImportOptions.VirtualGeometryEnabled,out var VirtualGeometry)&&VirtualGeometry=="true");
+                return await Reuse.SaveAsync(await ModelArtifactPreparation.StoreAsync(Store,Made,Token),Token);
+            },new FileInfo(FullSource) is{ Exists:true }Info?Info.Length:0));
         }
-        var Result=await new ModelContentCompiler(new ContentAddressedStore(this.ContentDirectory),Path.Combine(Cache,"model-state-"+OutputIdentity+".json"),IndexPath).CompileAsync(Inputs,CancellationToken);
-        return Result with {Diagnostics=[..Diagnostics,..Result.Diagnostics]};
+        var Result=await new ModelContentCompiler(Store,Path.Combine(Cache,"model-state-"+OutputIdentity+".json"),IndexPath).CompileAsync(Inputs,CancellationToken);
+        return Result with {Diagnostics=[..Diagnostics.SelectMany(static Notes=>Notes),..Result.Diagnostics]};
     }
 }

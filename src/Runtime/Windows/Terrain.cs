@@ -128,7 +128,7 @@ public sealed class TerrainStreaming:IDisposable {
             State.HeightLevel=Settings.HeightLevel;
             this.Release(State);
             if(Settings.HeightTiles.Length>0){
-                var Path=System.IO.Path.IsPathRooted(Settings.HeightTiles)?Settings.HeightTiles:System.IO.Path.Combine(AppContext.BaseDirectory,Settings.HeightTiles);
+                var Path=System.IO.Path.IsPathRooted(Settings.HeightTiles)?Settings.HeightTiles:System.IO.Path.Combine(ContentRoot.Directory,Settings.HeightTiles);
                 if(!File.Exists(Path)){
                     Runtime.Failure=TerrainFailure.HeightTilesMissing;
                     return;
@@ -153,7 +153,7 @@ public sealed class TerrainStreaming:IDisposable {
             State.Atlas=null;
             this.Release(State);
             if(Settings.VirtualTexture&&Settings.ColorTiles.Length>0){
-                var ColorPath=System.IO.Path.IsPathRooted(Settings.ColorTiles)?Settings.ColorTiles:System.IO.Path.Combine(AppContext.BaseDirectory,Settings.ColorTiles);
+                var ColorPath=System.IO.Path.IsPathRooted(Settings.ColorTiles)?Settings.ColorTiles:System.IO.Path.Combine(ContentRoot.Directory,Settings.ColorTiles);
                 if(!File.Exists(ColorPath)){
                     Runtime.Failure=TerrainFailure.HeightTilesMissing;
                     return;

@@ -6,10 +6,11 @@ public enum RenderTextureColorSpace:byte {
     /// <summary>sRGB 符号化色（ベースカラーと発光マップ）。RGB はリニア光にデコードして平均した後、再符号化する。アルファはリニア値として扱う。</summary>
     Srgb=1,
 }
-/// <summary><see cref="RenderTextureMipChain"/> のミップレベル1つ。RGBA8 の行を隙間なく格納する。</summary>
+/// <summary><see cref="RenderTextureMipChain"/> のミップレベル1つ。RGBA8（小数の画像では RGBA16F）の行を隙間なく格納する。</summary>
 public sealed class RenderTextureMipLevel {
     private readonly byte[]PixelsStorage;
-    internal RenderTextureMipLevel(int Width,int Height,byte[]Pixels){
+    internal RenderTextureMipLevel(int Width,int Height,byte[]Pixels,bool IsHalf=false){
+        this.IsHalf=IsHalf;
         this.Width=Width;
         this.Height=Height;
         this.PixelsStorage=Pixels;
@@ -17,6 +18,8 @@ public sealed class RenderTextureMipLevel {
     public int Width { get; }
     public int Height { get; }
     public ReadOnlySpan<byte>Pixels=>this.PixelsStorage;
+    public bool IsHalf { get; }
+    public int BytesPerPixel=>this.IsHalf?8:4;
 }
 /// <summary>
 /// マテリアルテクスチャの全ミップチェーン（M0110）。テクスチャのアップロード時に CPU 上で作成する。結果はテクセルと色空間だけで決まり、実行マシンに依存しない。各レベルは直前の半分にする（端数は
@@ -87,7 +90,7 @@ public sealed class RenderTextureMipChain {
     /// <summary>小さいミップレベルを持たないテクスチャ単独のチェーン（スクリーンレイヤーのアップロード対象。グリフや画像を元のサイズで描画する）。</summary>
     public static RenderTextureMipChain TopLevelOnly(RenderTextureResource Texture){
         ArgumentNullException.ThrowIfNull(Texture);
-        return new RenderTextureMipChain([new RenderTextureMipLevel(Texture.Width,Texture.Height,Texture.Pixels.ToArray())]);
+        return new RenderTextureMipChain([new RenderTextureMipLevel(Texture.Width,Texture.Height,Texture.Pixels.ToArray(),Texture.IsHalf)]);
     }
     /// <summary><paramref name="Texture"/> の全レベルを生成する。レベル0はテクスチャ自体。</summary>
     public static RenderTextureMipChain Build(RenderTextureResource Texture,RenderTextureColorSpace ColorSpace){
@@ -130,6 +133,30 @@ public sealed class RenderTextureMipChain {
             Wide=Reduced;
             SourceWidth=TargetWidth;
             SourceHeight=TargetHeight;
+        }
+        return new RenderTextureMipChain(Levels);
+    }
+    /// <summary>1 成分が 16 ビット小数の画像の全レベル。1 つ上のレベルの、対応する 2×2 の平均を取る。</summary>
+    internal static RenderTextureMipChain BuildHalf(int Width,int Height,byte[]Pixels){
+        var Levels=new RenderTextureMipLevel[LevelCount(Width,Height)];
+        Levels[0]=new RenderTextureMipLevel(Width,Height,Pixels,IsHalf:true);
+        for(var Level=1;Level<Levels.Length;Level++){
+            var Source=System.Runtime.InteropServices.MemoryMarshal.Cast<byte,Half>(Levels[Level-1].Pixels);
+            var (SourceWidth,SourceHeight)=(Levels[Level-1].Width,Levels[Level-1].Height);
+            var (TargetWidth,TargetHeight)=(Math.Max(1,SourceWidth>>1),Math.Max(1,SourceHeight>>1));
+            var Bytes=new byte[TargetWidth*TargetHeight*8];
+            var Target=System.Runtime.InteropServices.MemoryMarshal.Cast<byte,Half>(Bytes.AsSpan());
+            for(var Y=0;Y<TargetHeight;Y++){
+                var (Top,Bottom)=(Math.Min(Y*2,SourceHeight-1)*SourceWidth,Math.Min(Y*2+1,SourceHeight-1)*SourceWidth);
+                for(var X=0;X<TargetWidth;X++){
+                    var (Left,Right)=(Math.Min(X*2,SourceWidth-1),Math.Min(X*2+1,SourceWidth-1));
+                    for(var Channel=0;Channel<4;Channel++){
+                        Target[(Y*TargetWidth+X)*4+Channel]=(Half)(((float)Source[(Top+Left)*4+Channel]+(float)Source[(Top+Right)*4+Channel]
+                            +(float)Source[(Bottom+Left)*4+Channel]+(float)Source[(Bottom+Right)*4+Channel])*0.25f);
+                    }
+                }
+            }
+            Levels[Level]=new RenderTextureMipLevel(TargetWidth,TargetHeight,Bytes,IsHalf:true);
         }
         return new RenderTextureMipChain(Levels);
     }

@@ -56,7 +56,7 @@ public sealed unsafe partial class StageRenderer {
         }
         var Input=new LumenFrameInput(this.EnvironmentSettings.Lumen!.Value,this.Scalability,this.EnvironmentSettings.DistanceField!.Value,Field.ClipmapConstants,Field.LevelCount,
             this.CurrentViewProjection,Inverse,this.CurrentCameraPosition,this.Width,this.Height,this.FramesRendered,this.AutoExposureActive,this.CurrentExposureScale());
-        Lumen.Prepare(this.FrameIndex,Input,this.ObjectInScene,this.ObjectMeshIndices,this.ObjectMaterialIndices,this.ObjectTransforms,this.ObjectEmissiveScales,this.ObjectCount,
+        Lumen.Prepare(this.FrameIndex,Input,this.ObjectInScene,this.ObjectMeshIndices,this.ObjectMaterialIndices,this.MaterialVersions,this.ObjectTransforms,this.ObjectEmissiveScales,this.ObjectCount,
             Mesh=>Field.TryGetMeshRecord(Mesh,out var Record)?Record:-1,Mesh=>(this.MeshBoundsMinimums[Mesh],this.MeshBoundsMaximums[Mesh]),this.WaitForGpuIdle);
         if(this.LumenDescriptorGeneration!=Lumen.Generation){
             this.WriteEnvironmentDescriptors();
@@ -105,8 +105,11 @@ public sealed unsafe partial class StageRenderer {
                 this.CommandList->SetGraphicsRootConstantBufferView(0,Lumen.CaptureFrameAddress(this.FrameIndex,Index));
                 // メッシュを自身の空間で描く。カードのシェーダーは世界格子を使わず、材質本来の発光を書く（実行時の物体の倍率はカード照明が掛ける）。
                 // 仮想ジオメトリのメッシュは、代理メッシュ（根の段の塊）を撮る。カードは粗い照明に使うので細かさは要らない（M0130 単位 5）。
-                if(this.DrawVirtualGeometryProxy(Capture.ObjectIndex,StagePipelines.LumenCard,VirtualGeometryVerticesRootParameter,StageDrawFlags.MeshSpace)){ continue; }
-                this.SetDrawConstants(Capture.ObjectIndex,StageDrawFlags.MeshSpace);
+                var Program=this.ProgramOf(Capture.ObjectIndex);
+                if(Program>0){
+                    this.CommandList->SetPipelineState(this.ProgramPipeline(StagePipelines.LumenCard,Program));
+                } else if(this.DrawVirtualGeometryProxy(Capture.ObjectIndex,StagePipelines.LumenCard,VirtualGeometryVerticesRootParameter,StageDrawFlags.MeshSpace)){ continue; }
+                this.SetDrawConstants(Capture.ObjectIndex,StageDrawFlags.MeshSpace|this.BindVertexExtras(Capture.ObjectIndex,VertexExtrasRootParameter));
                 var MeshIndex=this.ObjectMeshIndices[Capture.ObjectIndex];
                 fixed(D3D12_VERTEX_BUFFER_VIEW*PVertexBufferView=&this.VertexBufferViews[MeshIndex])
                 fixed(D3D12_INDEX_BUFFER_VIEW*PIndexBufferView=&this.IndexBufferViews[MeshIndex]){
@@ -114,6 +117,7 @@ public sealed unsafe partial class StageRenderer {
                     this.CommandList->IASetIndexBuffer(PIndexBufferView);
                     this.CommandList->DrawIndexedInstanced(this.IndexCounts[MeshIndex],1,0,0,0);
                 }
+                if(Program>0){ this.CommandList->SetPipelineState(this.LumenCardPipelineState); }
             }
             Lumen.EndCaptures(this.CommandList);
         }

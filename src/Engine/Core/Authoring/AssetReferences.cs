@@ -39,3 +39,15 @@ public readonly struct JsonAsset(string Path) {
     public static implicit operator string(JsonAsset Asset)=>Asset.Path;
     public override string ToString()=>this.Path;
 }
+/// <summary><c>SurfaceMaterial.Program</c> が読む、表面を求める計算(<c>.cgesurface</c>)。</summary>
+public readonly struct MaterialProgramAsset(string Path) {
+    public readonly string Path=Path;
+    public static implicit operator string(MaterialProgramAsset Asset)=>Asset.Path;
+    public override string ToString()=>this.Path;
+}
+/// <summary><c>PlacedMeshes</c> が読む、置き方の並び(<c>.cgeplaces</c>)。</summary>
+public readonly struct PlacementsAsset(string Path) {
+    public readonly string Path=Path;
+    public static implicit operator string(PlacementsAsset Asset)=>Asset.Path;
+    public override string ToString()=>this.Path;
+}

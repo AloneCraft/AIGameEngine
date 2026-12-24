@@ -8,7 +8,8 @@ using CSharpGameEngine.Contracts;
 using CSharpGameEngine.Cooking;
 using CSharpGameEngine.Interchange;
 namespace CSharpGameEngine.ContentCompiler;
-public sealed record PreparedModelArtifact(AssetKey Key,ContentArtifactKind Kind,string Name,byte[]Envelope,AssetArtifactReference Reference,Hash256 Address,ImmutableArray<AssetKey>Dependencies);
+/// <summary>準備した中身 1 個。保管庫へ書いた後は <paramref name="Envelope"/> を空にして、長さだけを残す。</summary>
+public sealed record PreparedModelArtifact(AssetKey Key,ContentArtifactKind Kind,string Name,byte[]Envelope,AssetArtifactReference Reference,Hash256 Address,ImmutableArray<AssetKey>Dependencies,int EnvelopeBytes);
 public sealed record PreparedModelSource(AssetId AssetId,string SourceUri,ImmutableArray<PreparedModelArtifact>Artifacts,ImmutableArray<ContentCompileNode>Nodes,AssetKey Root);
 /// <summary>コンパイルノードを公開する前に、すべての変換とエンベロープ検証を完了する。</summary>
 public static class ModelArtifactPreparation {
@@ -118,7 +119,7 @@ public static class ModelArtifactPreparation {
             }
         }
         var Nodes=Artifacts.Select(A=>{
-            ReadOnlyMemory<byte>Snapshot=A.Envelope.ToArray();
+            ReadOnlyMemory<byte>Snapshot=A.Envelope;
             return new ContentCompileNode(A.Key,Provenance.SourceUri,SourceHash,ToolVersion,Provenance.ImporterIdentity,OptionsHash,A.Dependencies,(_,_)=>ValueTask.FromResult(Snapshot));
         }).ToImmutableArray();
         _=ContentCompileGraph.Create(Nodes);
@@ -137,8 +138,26 @@ public static class ModelArtifactPreparation {
     public static PreparedModelArtifact Validate(AssetKey Key,string Name,byte[]Envelope,ArtifactProvenance Provenance){
         if(!Key.IsValid||!ContentArtifactCodec.TryRead(Envelope,out var Artifact,out var Error)||Artifact is null){ throw new InvalidDataException("IMP902: invalid prepared envelope."); }
         if(Artifact.Provenance!=Provenance||!Envelope.AsSpan().SequenceEqual(ContentArtifactCodec.Write(Artifact))){ throw new InvalidDataException("IMP902: resource envelope is noncanonical or has inconsistent provenance."); }
-        return new(Key,Artifact.Kind,Name,Envelope,new(Key,Artifact.ContentHash),ContentArtifactCodec.ComputeAddress(Envelope),[..Artifact.Dependencies.Select(D=>D.Key)]);
+        return new(Key,Artifact.Kind,Name,Envelope,new(Key,Artifact.ContentHash),ContentArtifactCodec.ComputeAddress(Envelope),[..Artifact.Dependencies.Select(D=>D.Key)],Envelope.Length);
     }
+    /// <summary>準備した中身を保管庫へ書き、メモリから放す。以後は、使うときに保管庫から読む。</summary>
+    internal static async Task<PreparedModelSource>StoreAsync(ContentAddressedStore Store,PreparedModelSource Source,CancellationToken CancellationToken){
+        if(Source.Artifacts.All(static Artifact=>Artifact.Envelope.Length==0)){ return Source; }
+        var Artifacts=ImmutableArray.CreateBuilder<PreparedModelArtifact>(Source.Artifacts.Length);
+        foreach(var Artifact in Source.Artifacts){
+            var Published=await Store.PublishAsync(Artifact.Key,Artifact.Envelope,CancellationToken);
+            if(Published.Address!=Artifact.Address||Published.Reference!=Artifact.Reference){ throw new InvalidDataException("IMP902: stored artifact differs from its prepared identity."); }
+            Artifacts.Add(Artifact with { Envelope=[] });
+        }
+        var First=Source.Nodes[0];
+        return Stored(Store,Source.AssetId,Source.SourceUri,Artifacts.MoveToImmutable(),First.SourceHash,First.OptionsHash,First.ToolVersion,First.ImporterIdentity);
+    }
+    /// <summary>保管庫にある中身から、コンパイルノードを組み立てる。</summary>
+    internal static PreparedModelSource Stored(ContentAddressedStore Store,AssetId AssetId,string SourceUri,ImmutableArray<PreparedModelArtifact>Artifacts,Hash256 SourceHash,Hash256 OptionsHash,string ToolVersion,string ImporterIdentity)=>
+        new(AssetId,SourceUri,Artifacts,[..Artifacts.Select(Artifact=>{
+            var Address=Artifact.Address;
+            return new ContentCompileNode(Artifact.Key,SourceUri,SourceHash,ToolVersion,ImporterIdentity,OptionsHash,Artifact.Dependencies,(_,Token)=>Store.ReadAsync(Address,Token));
+        })],new AssetKey(AssetId,null));
     private static ModelLocalTransform Pose(InterchangeTransform T)=>new(T.Translation,T.Rotation,T.Scale);
     private static ModelKeys<T>?Keys<T>(InterchangeKeys<T>?K) where T:struct=>K is null?null:new(K.Times,K.Values,(ModelInterpolation)K.Interpolation,K.InTangents,K.OutTangents);
 }

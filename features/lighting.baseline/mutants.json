@@ -1,0 +1,62 @@
+[
+  {
+    "id": "no-box-field",
+    "breaks": "普通の箱から距離場を外す",
+    "file": "src/Runtime/Windows/PrimitiveRoster.cs",
+    "find": "Meshes[Index]=Mesh with { DistanceField=",
+    "replace": "Meshes[Index]=Mesh;_=new { DistanceField=",
+    "caughtBy": [
+      "phenomena"
+    ]
+  },
+  {
+    "id": "drop-history",
+    "breaks": "間接光の履歴を毎コマ捨てる",
+    "file": "src/Windows/Graphics/StageLumen.cs",
+    "find": "this.HistoryValid=true;",
+    "replace": "this.HistoryValid=false;",
+    "caughtBy": [
+      "jump"
+    ]
+  },
+  {
+    "id": "present-any-time",
+    "breaks": "物の位置を渡す前に、画面へ出してしまう順番に戻す",
+    "file": "src/Runtime/Windows/RuntimeSystems.cs",
+    "find": "[RunsAfter(typeof(ScreenUiSubmit))]\n[RunsAfter(typeof(TransformSync))]",
+    "replace": "[RunsAfter(typeof(ScreenUiSubmit))]",
+    "caughtBy": [
+      "jump"
+    ]
+  },
+  {
+    "id": "half-probes",
+    "breaks": "プローブ式の間接光を半分の強さにする",
+    "file": "src/Runtime/Windows/EnvironmentCollection.cs",
+    "find": "G.ProbeSpacingMeters,G.ProbesPerFrame,G.Hysteresis,G.Intensity)",
+    "replace": "G.ProbeSpacingMeters,G.ProbesPerFrame,G.Hysteresis,G.Intensity*0.5f)",
+    "caughtBy": [
+      "pictures"
+    ]
+  },
+  {
+    "id": "average-only",
+    "breaks": "1 フレームごとの指定を無視する",
+    "file": "src/Windows/Graphics/StagePassTimings.cs",
+    "find": "if(this.Frames==this.FramesPerReport)",
+    "replace": "if(this.Frames==60)",
+    "caughtBy": [
+      "cost-point"
+    ]
+  },
+  {
+    "id": "missing-lumen",
+    "breaks": "間接光の段の時間を記録しない",
+    "file": "src/Windows/Graphics/StageLumen.cs",
+    "find": "this.Timings?.Mark(CommandList,PassNames[Pass]);",
+    "replace": "",
+    "caughtBy": [
+      "cost-sun"
+    ]
+  }
+]

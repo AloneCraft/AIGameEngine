@@ -1,6 +1,7 @@
 using System.Numerics;
 namespace CSharpGameEngine.Rendering;
 public static class StageRenderLimits {
+    /// <summary>作成後に足す物体と材質のために、最初に空けておく数。使い切ったら広げるので、上限ではない。</summary>
     public const int DynamicObjectHeadroom=4096;
     public const int DynamicMaterialHeadroom=256;
 }

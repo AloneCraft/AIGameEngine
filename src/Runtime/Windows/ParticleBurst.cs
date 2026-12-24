@@ -21,7 +21,7 @@ public struct ParticleBurst() {
     /// <summary>パーティクル数。0～<see cref="MaxCount"/>。</summary>
     public int Count=8;
     /// <summary>1つのパーティクルの寿命（秒）。</summary>
-    public LogicalScalar Lifetime=LogicalScalar.FromSingle(0.7f);
+    public LogicalScalar Lifetime=LogicalScalar.ParseInvariant("0.7");
     /// <summary>誕生時のパーティクルの進行方向に沿った速度（m/s）。0なら誕生位置にとどまる。</summary>
     public LogicalScalar Speed=LogicalScalar.Zero;
     /// <summary><see cref="Speed"/>と比較したパーティクル速度の増減率（その速度に対する割合。0.25なら±25 %）。</summary>

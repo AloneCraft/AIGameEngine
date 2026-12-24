@@ -1,0 +1,7 @@
+//@blend Masked
+//@texture Paint = Assets/Checker.png srgb
+void MaterialSurface(MaterialInputs m,inout MaterialOutputs o){
+    float2 cell=frac(m.WorldPosition.xy*2.0);
+    o.OpacityMask=all(cell>0.25)?0.0:1.0;
+    o.BaseColor=Paint.Sample(LinearSampler,m.Uv0).rgb;
+}

@@ -48,7 +48,7 @@ public struct StageParticleSettings {
     /// <summary>色（光る粒子は輝度、煙は反射率）。w＝濃さ。</summary>
     public Vector4 StartColor;
     public Vector4 EndColor;
-    /// <summary>固定点を動かしたとき、前の値に足す量。</summary>
+    /// <summary>固定点を動かしたとき、前の値に足す量。w＝出る向きが四方へ散る割合。</summary>
     public Vector4 Shift;
 }
 /// <summary>1 組の GPU の粒子。<see cref="Key"/> が同じ間、粒子は GPU の中で生き続ける。</summary>

@@ -28,6 +28,12 @@ internal sealed class PhysicsDomainRuntime:IDisposable {
     /// <summary>調理済み StaticMeshCollider の三角形。再生時に再利用できるよう、領域の存続中保持する。</summary>
     internal StaticMeshCollisionCooker StaticMeshes { get; }=new();
     internal StaticMeshColliderPlacements StaticMeshPlacements { get; }=new();
+    private ConvexCollisionCooker ConvexFiles { get; }=new();
+    /// <summary>物の大きさを当たりに掛ける。素材のファイルに書いた凸の形は、その大きさの形を用意して指し替える。</summary>
+    internal bool TryScale(ref Collider Collider,in Logical.Vector3 Scale){
+        if(ConvexCollisionCooker.Handles(Collider)){ return this.ConvexFiles.TryResolve(this.WorldStorage.Shapes,Scale,ref Collider); }
+        return ColliderPlacement.TryScale(ref Collider,Scale);
+    }
     internal PhysicsCachePlaybackState CacheState=>this.CachePlayer?.State??PhysicsCachePlaybackState.Stopped;
     internal bool IsManagedTerrain(Entity Entity)=>this.ManagedTerrain.Contains(Entity);
 

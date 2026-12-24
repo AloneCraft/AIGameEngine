@@ -1,0 +1,42 @@
+[
+  {
+    "id": "drop-unwritten-members",
+    "breaks": "値を 1 つ変えると、書かなかった値まで消える",
+    "file": "src/SceneModel/Json/SceneJsonComposer.cs",
+    "find": "Properties.Add(Members.Properties.FirstOrDefault(Item=>Item.Name==Property.Name)??Property);",
+    "replace": "if(Members.Properties.FirstOrDefault(Item=>Item.Name==Property.Name) is { }Written){ Properties.Add(Written); }",
+    "caughtBy": [
+      "compose"
+    ]
+  },
+  {
+    "id": "same-ids",
+    "breaks": "同じ場面を 2 つ置くと、中の物の id が重なる",
+    "file": "src/SceneModel/Json/SceneJsonComposer.cs",
+    "find": "Prefix+\"/\"+Value.Text",
+    "replace": "Value.Text!",
+    "caughtBy": [
+      "compose"
+    ]
+  },
+  {
+    "id": "silent-missing",
+    "breaks": "見つからない変更先を黙って捨てる",
+    "file": "src/SceneModel/Json/SceneJsonComposer.cs",
+    "find": "if(!Found){ Report(",
+    "replace": "if(!Found&&Target.Text!.Length==0){ Report(",
+    "caughtBy": [
+      "compose"
+    ]
+  },
+  {
+    "id": "first-parent",
+    "breaks": "物が多い場面で、親をすべて一番上の物にする",
+    "file": "src/CodeAnalysis/SceneInstantiateEmitter.cs",
+    "find": "$\"SceneNodes[{Parent}]\"",
+    "replace": "\"SceneNodes[0]\"",
+    "caughtBy": [
+      "existing-scenes"
+    ]
+  }
+]

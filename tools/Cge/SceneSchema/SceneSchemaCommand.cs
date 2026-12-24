@@ -33,8 +33,11 @@ internal static class SceneSchemaExtractor {
     internal const string FieldName="Json";
     /// <summary>文字列定数 <c>CSharpGameEngine.Generated.CgeGeneratedSceneSchema.Json</c> を読み取る。</summary>
     internal static bool TryRead(string AssemblyPath,out string Schema){
-        Schema=string.Empty;
         using var Stream=File.OpenRead(AssemblyPath);
+        return TryRead(Stream,out Schema);
+    }
+    internal static bool TryRead(Stream Stream,out string Schema){
+        Schema=string.Empty;
         using var Pe=new PEReader(Stream);
         if(!Pe.HasMetadata){ return false; }
         var Reader=Pe.GetMetadataReader();

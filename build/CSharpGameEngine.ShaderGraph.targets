@@ -13,6 +13,7 @@
          Set this to Debug to step through the shaders in a graphics debugger. -->
     <CgeShaderConfiguration Condition="'$(CgeShaderConfiguration)' == ''">Release</CgeShaderConfiguration>
     <CgeShaderGraphIntermediateDirectory>$(IntermediateOutputPath)ShaderGraph\</CgeShaderGraphIntermediateDirectory>
+    <CgeMaterialProgramIntermediateDirectory>$(IntermediateOutputPath)MaterialPrograms\</CgeMaterialProgramIntermediateDirectory>
     <CgeMeshDistanceFieldIntermediateDirectory>$(IntermediateOutputPath)DistanceFields\</CgeMeshDistanceFieldIntermediateDirectory>
   </PropertyGroup>
   <Target Name="BuildCgeShaderGraphCli" BeforeTargets="CompileCgeShaderGraphs;CompileCgeComputeShaders;CompileCgeMeshDistanceFields" Condition="('@(CgeShaderGraph)' != '' or '@(CgeComputeShader)' != '' or '@(CgeMeshDistanceFieldSource)' != '') and '$(CgeEngineMode)' != 'Package'">
@@ -44,6 +45,29 @@
     <Touch Files="@(CgeShaderGraph->'$(CgeShaderGraphIntermediateDirectory)%(Filename).cgeshaderartifact')" />
   </Target>
   <!--
+    Material programs (CgeMaterialProgram, Game.props: the game's Assets\**\*.cgesurface): each is compiled with the Stage shader in front of it and
+    copied next to the game as Assets\<path>.cgesurface.cgeshaderartifact. One CLI call builds them all and skips the ones whose text did not change.
+    The Stage shader's text is an input, so a changed Stage shader rebuilds them all.
+  -->
+  <Target Name="CompileCgeMaterialPrograms" BeforeTargets="PrepareForBuild" DependsOnTargets="CompileCgeShaderGraphs"
+          Condition="'@(CgeMaterialProgram)' != '' and '$(DesignTimeBuild)' != 'true'"
+          Inputs="@(CgeMaterialProgram);@(CgeMaterialProgramInclude);$(CgeShaderGraphIntermediateDirectory)Stage.generated.hlsl;$(CgeShaderGraphCliExe)"
+          Outputs="$(CgeMaterialProgramIntermediateDirectory)programs.stamp">
+    <MakeDir Directories="$(CgeMaterialProgramIntermediateDirectory)" />
+    <WriteLinesToFile File="$(CgeMaterialProgramIntermediateDirectory)programs.txt" Overwrite="true"
+                      Lines="@(CgeMaterialProgram->'Assets/%(RecursiveDir)%(Filename)%(Extension)|$(CgeMaterialProgramIntermediateDirectory)%(RecursiveDir)%(Filename)%(Extension).cgeshaderartifact')" />
+    <Exec WorkingDirectory="$(MSBuildProjectDirectory)" Command="&quot;$(CgeShaderGraphCliExe)&quot; shader-graph build-programs &quot;$(CgeShaderGraphIntermediateDirectory)Stage.generated.hlsl&quot; &quot;$(CgeMaterialProgramIntermediateDirectory)programs.txt&quot; &quot;$(CgeShaderConfiguration)&quot;" />
+    <Touch Files="$(CgeMaterialProgramIntermediateDirectory)programs.stamp" AlwaysCreate="true" />
+  </Target>
+  <Target Name="CollectCgeMaterialPrograms" BeforeTargets="AssignTargetPaths" DependsOnTargets="CompileCgeMaterialPrograms"
+          Condition="'@(CgeMaterialProgram)' != '' and '$(DesignTimeBuild)' != 'true'">
+    <ItemGroup>
+      <None Include="@(CgeMaterialProgram->'$(CgeMaterialProgramIntermediateDirectory)%(RecursiveDir)%(Filename)%(Extension).cgeshaderartifact')"
+            Link="Assets\%(CgeMaterialProgram.RecursiveDir)%(CgeMaterialProgram.Filename)%(CgeMaterialProgram.Extension).cgeshaderartifact"
+            CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    </ItemGroup>
+  </Target>
+  <!--
     ADR-0078/M0110: the mesh distance fields of every model in CgeMeshDistanceFieldSource (Game.props: the game's Assets\**\*.glb), made from prepared artifacts by the same
     CLI as the shader artifacts into obj\...\DistanceFields\ and copied next to the game as Assets\<path>.glb.cgesdf, where the runtime looks for them
     when it loads the model. One file per source, rebuilt when its inputs change. It is geometry made ahead of the game; no lighting is baked.
@@ -53,7 +77,10 @@
           Inputs="@(CgeMeshDistanceFieldSource);$(CgeModelCookDirectory)\content-index.json;$(CgeShaderGraphCliExe)"
           Outputs="@(CgeMeshDistanceFieldSource->'$(CgeMeshDistanceFieldIntermediateDirectory)%(RecursiveDir)%(Filename)%(Extension).cgesdf')">
     <MakeDir Directories="$(CgeMeshDistanceFieldIntermediateDirectory)" />
-    <Exec Command="&quot;$(CgeShaderGraphCliExe)&quot; shader-graph build-distance-fields &quot;$(CgeModelCookDirectory)&quot; &quot;Assets/%(CgeMeshDistanceFieldSource.RecursiveDir)%(CgeMeshDistanceFieldSource.Filename)%(CgeMeshDistanceFieldSource.Extension)&quot; &quot;$(CgeMeshDistanceFieldIntermediateDirectory)%(CgeMeshDistanceFieldSource.RecursiveDir)%(CgeMeshDistanceFieldSource.Filename)%(CgeMeshDistanceFieldSource.Extension).cgesdf&quot;" />
+    <!-- One run for the whole list: starting the CLI once per model took longer than the work. -->
+    <WriteLinesToFile File="$(CgeMeshDistanceFieldIntermediateDirectory)models.txt" Overwrite="true"
+                      Lines="@(CgeMeshDistanceFieldSource->'Assets/%(RecursiveDir)%(Filename)%(Extension)|$(CgeMeshDistanceFieldIntermediateDirectory)%(RecursiveDir)%(Filename)%(Extension).cgesdf')" />
+    <Exec WorkingDirectory="$(MSBuildProjectDirectory)" Command="&quot;$(CgeShaderGraphCliExe)&quot; shader-graph build-distance-fields &quot;$(CgeModelCookDirectory)&quot; &quot;$(CgeMeshDistanceFieldIntermediateDirectory)models.txt&quot;" />
     <Touch Files="@(CgeMeshDistanceFieldSource->'$(CgeMeshDistanceFieldIntermediateDirectory)%(RecursiveDir)%(Filename)%(Extension).cgesdf')" />
   </Target>
   <Target Name="CollectCgeMeshDistanceFields" BeforeTargets="AssignTargetPaths" DependsOnTargets="CompileCgeMeshDistanceFields"

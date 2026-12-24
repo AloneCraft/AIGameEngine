@@ -22,7 +22,7 @@ public struct Ragdoll() {
     /// <summary>骨の太さ（骨の長さに対する割合）。</summary>
     public float Thickness=0.22f;
     /// <summary>関節が開ける角度。</summary>
-    [Angle(AngleUnit.Radians)]public LogicalScalar SwingLimit=LogicalScalar.FromSingle(0.9f);
+    [Angle(AngleUnit.Radians)]public LogicalScalar SwingLimit=LogicalScalar.ParseInvariant("0.9");
     /// <summary>体どうしはぶつけず、この層の物として扱う。</summary>
     public PhysicsLayer Layer=new(30);
     /// <summary>物理から動きへ戻る時間（秒）。</summary>

@@ -54,9 +54,10 @@ public static class PrefractureAssetCache {
 /// 各段のクラスターについて、ボンドの強度を一度ずつ乗算する（UE の階層別ダメージしきい値。M0124：最上位クラスター間のボンドが最も弱く、衝撃でまずクラスター全体が外れ、より強い衝撃で下位クラスター
 /// 、さらに強い衝撃で個々の破片が分離する）。<see cref="DamagePropagation"/> は、力積のうち衝撃点から一つ先の破片のボンドに伝わる割合（UE のダメージ伝播係数）で、隣接輪
 /// ごとに適用する。<see cref="StrainRetention"/>（M0124、0～1）は、ボンドの内部ひずみを次のティックにどれだけ保持するかを示す（1 − decay × Δt）。既定値の
-/// 0では保持しない（毎ティックで独立する M0113 の動作）。1ではすべて保持する。
+/// 0では保持しない（毎ティックで独立する M0113 の動作）。1ではすべて保持する。<see cref="UniformStrength"/> が正なら、触れる面積から決めた強さの代わりに、
+/// すべてのボンドの強さ（N·s）をこの値にする（UE の Damage Threshold）。
 /// </summary>
-public readonly record struct FractureSettings(LogicalScalar ClusterStrengthScale,LogicalScalar DamagePropagation,bool AnchorBottom,LogicalScalar StrainRetention=default){
+public readonly record struct FractureSettings(LogicalScalar ClusterStrengthScale,LogicalScalar DamagePropagation,bool AnchorBottom,LogicalScalar StrainRetention=default,LogicalScalar UniformStrength=default){
     /// <summary>減衰率（1/s）とティックレート（ティック/s）から求める保持率。速度の物理減衰と同様、max(0, 1 − decay / rate)。</summary>
     public static LogicalScalar RetentionFor(LogicalScalar DecayPerSecond,int TicksPerSecond){
         if(DecayPerSecond<LogicalScalar.Zero||TicksPerSecond<=0){ throw new ArgumentOutOfRangeException(nameof(DecayPerSecond),"The strain decay must be zero or more and the tick rate positive."); }
@@ -142,6 +143,7 @@ public sealed class FractureState {
             var Value=Asset.Bonds[Bond];
             // 両方の破片を同じ階層のクラスターが含む場合、各階層で一度適用する（M0124。一階層なら同じクラスター内で一度、M0113 と同様）。
             var Strength=Value.Strength;
+            if(Settings.UniformStrength>LogicalScalar.Zero){ Strength=Settings.UniformStrength; }
             for(var Level=Asset.SharedClusterLevels(Value.FirstFragment,Value.SecondFragment);Level>0;Level--){ Strength*=Settings.ClusterStrengthScale; }
             this.Strength[Bond]=Strength;
             Lists[Value.FirstFragment].Add(Bond);

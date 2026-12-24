@@ -59,7 +59,7 @@
 | 層を切り替える | `DataLayer、StreamedScene` |
 | 地形に筆を入れる | `TerrainBrush、TerrainCollider、Scatter（OnTerrain）` |
 | 動く絵の板 | `Sprite` |
-| 画面の部品 | `UiPanel、UiElement、UiInput` |
+| 画面の部品（[作り直しの設計案](../ゲーム画面のUI/lv1.md)がある） | `UiPanel、UiElement、UiInput` |
 | 計算で作る音 | `SynthSource` |
 | 通信で動きを写す | `NetworkSession、Replicated` |
 | 文字で並べる面 | `TileMap、TileMapCollider` |

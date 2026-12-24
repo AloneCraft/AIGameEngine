@@ -7,7 +7,7 @@ namespace CSharpGameEngine.Runtime.Windows;
 /// <c>EngineHost.Sound</c> を渡す。鳴らす要求は貯めておき、そのフレームの最後(<c>Present</c>の直前)にまとめて処理する。
 /// その時点ではリスナー(<c>AudioListener</c>)の姿勢が確定しているので、System の実行順を気にしなくてよい。
 /// </summary>
-public sealed class Audio {
+public sealed partial class Audio {
     /// <summary>1フレームに受け付ける要求の上限。これを超える分は捨てる(音の洪水でデバイスを詰まらせない)。</summary>
     public const int MaxRequestsPerFrame=32;
     private readonly EngineHost Host;
@@ -49,6 +49,7 @@ public sealed class Audio {
             Source.Elapsed=0f;
             return;
         }
+        if(this.DriveProgram(Entity,ref Source,in Mix,DeltaSeconds)){ return; }
         var Clip=this.Load(Source.Sound);
         if(Clip is null||Clip.FrameCount==0){
             Source.Playing=false;
@@ -158,6 +159,7 @@ public sealed class Audio {
     /// <summary>貯めた要求をデバイスへ渡す。フレームの最後に1回呼ぶ。</summary>
     internal void Flush(float DeltaSeconds){
         this.DriveEchoes(DeltaSeconds);
+        this.EndPrograms();
 #if !CGE_PLATFORM_ANDROID && !CGE_PLATFORM_BROWSER
         this.Tracks?.End();
         this.EchoTracks?.End();
@@ -206,7 +208,7 @@ public sealed class Audio {
         }
         return File.ReadAllBytes(ContentRoot.Resolve(Sound));
 #else
-        return File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory,Sound));
+        return File.ReadAllBytes(Path.Combine(ContentRoot.Directory,Sound));
 #endif
     }
     private readonly record struct Request(string Sound,Entity Source,bool Local,float Volume);

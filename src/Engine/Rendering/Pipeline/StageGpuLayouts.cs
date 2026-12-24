@@ -139,8 +139,11 @@ public struct StageSurfaceData {
     public float LayerMetallic;
     public Vector2 UvScale;
     public Vector2 UvOffset;
-    public Vector2 Padding;
-    public static StageSurfaceData Create(StageSurface Surface,uint HeightTexture,uint LayerTexture)=>new(){
+    /// <summary>材質の計算が受け取る値が、値の並び（t30）の何行目から始まるか。</summary>
+    public uint ProgramRows;
+    public float Padding;
+    public static StageSurfaceData Create(StageSurface Surface,uint HeightTexture,uint LayerTexture,uint ProgramRows=0)=>new(){
+        ProgramRows=ProgramRows,
         Blend=(uint)Surface.Blend,Flags=Surface.TwoSided?1u:0u,HeightTexture=HeightTexture,LayerTexture=LayerTexture,
         Opacity=Surface.Opacity,MaskThreshold=Surface.MaskThreshold,Refraction=Surface.Refraction,ParallaxDepth=Surface.HeightTexture is null?0f:Surface.ParallaxDepth,
         ClearCoat=Surface.ClearCoat,ClearCoatRoughness=Surface.ClearCoatRoughness,SubsurfaceWrap=Surface.SubsurfaceWrap,SubsurfaceColor=Surface.SubsurfaceColor,
@@ -154,6 +157,19 @@ public enum StageDrawFlags:uint {
     None=0,
     /// <summary>物体のメッシュを、メッシュ自身の空間で描く（Lumen のカード撮影）。</summary>
     MeshSpace=1,
+    /// <summary>頂点の追加の値（色と 2〜4 枚目の貼り位置、t31）がある。</summary>
+    VertexExtras=2,
+}
+/// <summary>頂点の追加の値（Stage シェーダーの <c>VertexExtras</c>、t31）の 1 件。並びは、形の頂点と同じ。</summary>
+[StructLayout(LayoutKind.Sequential)]
+public struct StageVertexExtra {
+    public Vector4 Color;
+    public Vector2 Uv1;
+    public Vector2 Uv2;
+    public Vector2 Uv3;
+    /// <summary>頂点の数。最初の 1 件だけに、描画器が書く。</summary>
+    public uint VertexCount;
+    public float Padding;
 }
 /// <summary>描画ごとのルート定数（Stage シェーダーの <c>DrawCB</c>、b1）。</summary>
 [StructLayout(LayoutKind.Sequential)]

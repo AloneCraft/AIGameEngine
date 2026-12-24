@@ -59,6 +59,7 @@ public sealed partial class GameWorkspace {
     /// <summary>
     /// 移動アニメーションの欄に出すクリップの候補。取り込んだ骨格には、同じ元ファイルのクリップのうち、その骨格を動かすものを出す。
     /// 設定済みのクリップファイルと同じフォルダーの GLB も候補にする（1ファイルに1クリップの素材向け）。
+    /// 取り込み素材でないメッシュは、同じフォルダーの GLB も候補にする（まだ何も設定していない部品でも選べるように）。
     /// 取り込みフォルダーにはメッシュの GLB も並ぶため、そこは同じフォルダーの候補に含めない。
     /// </summary>
     public ClipChoice[] AnimationClipChoices(string Game,string? MeshPath,IEnumerable<string> Current){
@@ -78,7 +79,7 @@ public sealed partial class GameWorkspace {
             }
         }
         var Folders=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        foreach(var Value in Current.Where(Value=>!string.IsNullOrWhiteSpace(Value))){
+        foreach(var Value in Current.Append(MeshPath??"").Where(Value=>!string.IsNullOrWhiteSpace(Value))){
             var FilePart=ClipFile(Value);
             var Slash=FilePart.LastIndexOf('/');
             if(Slash<=0||FilePart.StartsWith(Imported,StringComparison.Ordinal)){continue;}

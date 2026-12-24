@@ -60,7 +60,7 @@ public sealed unsafe partial class StageRenderer {
             var ObjectIndex=Object.Id;
             this.UseShadowPipelineFor(ObjectIndex);
             var Mesh=this.ObjectMeshIndices[ObjectIndex];
-            this.SetDrawConstants(ObjectIndex);
+            this.SetDrawConstants(ObjectIndex,this.BindVertexExtras(ObjectIndex,ShadowVertexExtrasRootParameter));
             if(Mesh!=BoundMesh){
                 BoundMesh=Mesh;
                 fixed(D3D12_VERTEX_BUFFER_VIEW*Vertex=&this.VertexBufferViews[Mesh])

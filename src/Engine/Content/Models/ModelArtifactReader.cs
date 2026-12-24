@@ -19,7 +19,11 @@ public sealed class ModelArtifactReader(IContentArtifactReader Reader,ModelConte
             }
             Artifact=Decoded;
         }
-        if(!Bytes.Span.SequenceEqual(ContentArtifactCodec.Write(Artifact))){ throw new InvalidDataException("Model artifact is invalid or noncanonical."); }
+        var Verified=VerifiedEnvelopes.Find(Bytes);
+        if(Verified is not { Canonical:true }){
+            if(!Bytes.Span.SequenceEqual(ContentArtifactCodec.Write(Artifact))){ throw new InvalidDataException("Model artifact is invalid or noncanonical."); }
+            if(Verified is not null){ Verified.Canonical=true; }
+        }
         var Hash=Artifact.ContentHash.ToString();
         if(Entries.Any(Entry=>Entry.EnvelopeBytes!=Bytes.Length||Entry.Kind!=Artifact.Kind||Entry.Hash!=Hash||Entry.SourceUri!=Artifact.Provenance.SourceUri)){
             throw new InvalidDataException("Model envelope differs from its indexed hash, kind, provenance or size.");

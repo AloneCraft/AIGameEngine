@@ -185,7 +185,7 @@ internal static class GameSystemDiagnostics {
 
     /// <summary>
     /// Archetypeの一致判定はSource Generator内の<c>ulong</c>の語の並びで行う(<see cref="ComponentMask"/>)。
-    /// 1–64型は1語、65–128型は2語で、64型ごとに1語を足す。上限(ADR-0079で512)を超えたら明示的に拒否する。
+    /// 1–64型は1語、65–128型は2語で、64型ごとに1語を足す。上限(<see cref="GameSystemIndexAssigner.MaxComponentTypes"/>)を超えたら明示的に拒否する。
     /// </summary>
     internal static readonly DiagnosticDescriptor TooManyComponentTypes=new(
         id:"SYSGEN026",

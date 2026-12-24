@@ -215,8 +215,8 @@ public sealed class RenderServer:IDisposable {
     }
 
     /// <summary>
-    /// 描画するオブジェクトを1つ追加し（M0105）、そのインデックスを返す。レンダラーの余剰容量（<see cref="StageRenderLimits.DynamicObjectHeadroom"/>
-    /// ）を使い切った場合は -1 を返す。削除済みオブジェクトのインデックスは再利用する。<see cref="SetObjectTransform"/> で配置されるまでは原点に置く。
+    /// 描画するオブジェクトを1つ追加し（M0105）、そのインデックスを返す。受け付けられない描画器では -1 を返す。
+    /// 削除済みオブジェクトのインデックスは再利用する。<see cref="SetObjectTransform"/> で配置されるまでは原点に置く。
     /// </summary>
     public int AddObject(int MeshIndex,int MaterialIndex){
         var Index=this.Backend.AddObject(MeshIndex,MaterialIndex);
@@ -299,6 +299,11 @@ public sealed class RenderServer:IDisposable {
     public void SetVirtualShadowAnchor(VirtualShadowAnchor Anchor){
         this.Backend.SetVirtualShadowAnchor(Anchor);
         this.PendingFrame.RecordVirtualShadowAnchor(Anchor);
+    }
+    /// <summary>材質の計算が読む、始まってからの秒と、前のフレームからの秒。変更するまで値を保持する。</summary>
+    public void SetMaterialTime(float Seconds,float DeltaSeconds){
+        this.Backend.SetMaterialTime(Seconds,DeltaSeconds);
+        this.PendingFrame.RecordMaterialTime(Seconds,DeltaSeconds);
     }
     public void SetWorldGridAnchor(int MaterialIndex,Vector3 Anchor){
         this.Backend.SetWorldGridAnchor(MaterialIndex,Anchor);
@@ -631,6 +636,7 @@ public sealed class RenderServer:IDisposable {
                 // M0130：仮想ジオメトリも作った後は変えないので、コピー後も共有する。
                 VirtualGeometry=Mesh.VirtualGeometry,
                 Morphs=Mesh.Morphs,
+                Extras=Mesh.Extras is null?null:[.. Mesh.Extras],
                 Instancing=Mesh.Instancing is{ }Instancing?new StageInstancingCreateInfo { MaximumInstances=Instancing.MaximumInstances,Poses=[.. Instancing.Poses] }:null,
             };
         }
@@ -717,6 +723,8 @@ public sealed class RenderServer:IDisposable {
             Writer.Write(Instancing.MaximumInstances);
             Writer.Write(System.Runtime.InteropServices.MemoryMarshal.AsBytes<Matrix4x4>([.. Instancing.Poses]));
         }
+        // 頂点の追加の値も描画器に渡すデータの一部。無いメッシュは以前の識別情報を保つ。
+        if(Mesh.Extras is{ }Extras){ Writer.Write(System.Runtime.InteropServices.MemoryMarshal.AsBytes<Pipeline.StageVertexExtra>([.. Extras])); }
         // M0130：仮想ジオメトリも描画器に渡すデータの一部。無いメッシュは以前の識別情報を保つ。
         if(Mesh.VirtualGeometry is{ }Geometry){
             Writer.Write(Geometry.Vertices.Length);
@@ -754,6 +762,11 @@ public sealed class RenderServer:IDisposable {
             Writer.Write(Surface.ToString());
             WriteTexture(Writer,Surface.HeightTexture);
             WriteTexture(Writer,Surface.LayerTexture);
+            if(Surface.Program is{ }Program){
+                Writer.Write(Program.Program.Hash);
+                Writer.Write(System.Runtime.InteropServices.MemoryMarshal.AsBytes<Vector4>(Program.Values));
+                foreach(var Texture in Program.Textures){ WriteTexture(Writer,Texture); }
+            }
         }
         Writer.Write(Material.WorldGrid is not null);
         if(Material.WorldGrid is{ }Grid){

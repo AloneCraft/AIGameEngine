@@ -58,6 +58,10 @@ public sealed unsafe partial class StageRenderer {
     private void ReleaseAllPipelineStates(){
         ReleasePipelineStates(this.UsePipelineStates(new Dictionary<StagePipelineDesc,nint>()));
     }
+    private byte[]BytecodeFor(string Entry,int Program){
+        if(Program>0){ return this.Programs[Program-1].Bytecode(Entry); }
+        return this.BytecodeFor(Entry);
+    }
     private byte[]BytecodeFor(string Entry)=>Entry switch{
         "VSMain"=>this.VertexShaderBytecode,
         "PSMain"=>this.PixelShaderBytecode,
@@ -88,8 +92,8 @@ public sealed unsafe partial class StageRenderer {
     };
     /// <summary>1 つの PSO を作る。設定は、値の各項目を D3D12 の設定へそのまま写したもの。</summary>
     private ID3D12PipelineState*CreatePipelineState(in StagePipelineDesc Desc){
-        var VertexShader=this.BytecodeFor(Desc.VertexEntry);
-        var PixelShader=Desc.PixelEntry is null?[]:this.BytecodeFor(Desc.PixelEntry);
+        var VertexShader=this.BytecodeFor(Desc.VertexEntry,Desc.Program);
+        var PixelShader=Desc.PixelEntry is null?[]:this.BytecodeFor(Desc.PixelEntry,Desc.Program);
         fixed(byte*PPosition="POSITION\0"u8)
         fixed(byte*PNormal="NORMAL\0"u8)
         fixed(byte*PTangent="TANGENT\0"u8)

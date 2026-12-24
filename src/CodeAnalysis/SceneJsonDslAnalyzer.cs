@@ -32,12 +32,16 @@ public sealed class SceneJsonDslAnalyzer:DiagnosticAnalyzer {
             }
             ConcurrentBag<(int Order,string ClassName,string Path,Location Location)>StartupScenes=[];
             ConcurrentBag<(string ClassName,string Path,Location Location)>Scenes=[];
+            // 部品として置いた場面をたどるため、全部の場面を先に読む。
+            var GlobalOptions=CompilationStart.Options.AnalyzerConfigOptionsProvider.GlobalOptions;
+            var Library=SceneJsonLibrary.Build(CompilationStart.Options.AdditionalFiles.Where(File=>IsSceneFile(File.Path,GlobalOptions))
+                .Select(File=>new System.Collections.Generic.KeyValuePair<string,string>(File.Path,File.GetText(CompilationStart.CancellationToken)?.ToString()??string.Empty)));
             CompilationStart.RegisterAdditionalFileAction(FileContext=>{
                 var File=FileContext.AdditionalFile;
                 if(!IsSceneFile(File.Path,FileContext.Options.AnalyzerConfigOptionsProvider.GlobalOptions)||File.GetText(FileContext.CancellationToken) is not { }Text){
                     return;
                 }
-                var Scene=SceneJsonSceneAnalyzer.Analyze(Text.ToString(),FileContext.Compilation);
+                var Scene=SceneJsonSceneAnalyzer.Analyze(Text.ToString(),FileContext.Compilation,Library);
                 foreach(var Problem in Scene.Problems){
                     FileContext.ReportDiagnostic(Diagnostic.Create(Problem.Descriptor,Locate(File.Path,Text,Problem.Start,Problem.End),Problem.Arguments));
                 }

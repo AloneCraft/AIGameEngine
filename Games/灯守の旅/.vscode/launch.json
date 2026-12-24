@@ -1,0 +1,14 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "灯守の旅",
+            "type": "coreclr",
+            "request": "launch",
+            "preLaunchTask": "灯守の旅をビルド",
+            "program": "${workspaceFolder}/bin/Debug/net10.0-windows/灯守の旅.dll",
+            "cwd": "${workspaceFolder}",
+            "console": "internalConsole"
+        }
+    ]
+}

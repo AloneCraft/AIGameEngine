@@ -7,6 +7,7 @@ namespace CSharpGameEngine.Contracts;
 /// </summary>
 public static class RenderPreviewHostProtocol {
     /// <summary>
+    /// 16：プロセスを残したまま、メモリで渡したゲームへ替える <see cref="RenderPreviewHostCommand.Swap"/> を追加した。
     /// 15：窓に描かず、名前付き共有メモリへ画像を書くランタイムビュー、効果の入り切り、Render と同時のフレーム更新を追加した。
     /// 13：スケルタルのレスト姿勢境界と統計をホスト応答に追加した。
     /// 12：ホストによる静的 glTF 読み込みを追加した。
@@ -18,7 +19,7 @@ public static class RenderPreviewHostProtocol {
     /// 8（M0100）：遷移長と深度セレクターを導入した。7（M0097）：ランタイム診断スナップショットの
     /// コマンドとペイロードを削除した。
     /// </summary>
-    public const int CurrentVersion=15;
+    public const int CurrentVersion=16;
     public const int MaximumDimension=16_384;
     /// <summary>共有メモリで受け渡す画像の最大の画素数（3840×2160）。</summary>
     public const int MaximumImagePixels=3840*2160;
@@ -41,15 +42,16 @@ public static class RenderPreviewHostProtocol {
         if(!Enum.IsDefined(typeof(RenderPreviewHostCommand),Request.Command)){
             return "Render preview host command is unknown.";
         }
-        if(Request.RuntimeView is not null&&Request.Command!=RenderPreviewHostCommand.Open){
-            return "Only Open may request a runtime view.";
+        if(Request.RuntimeView is not null&&Request.Command is not (RenderPreviewHostCommand.Open or RenderPreviewHostCommand.Swap)){
+            return "Only Open and Swap may request a runtime view.";
         }
-        if(Request.SceneJson.Length>0&&Request.Command is not (RenderPreviewHostCommand.Open or RenderPreviewHostCommand.ReplaceScene)){
-            return "Only Open and ReplaceScene carry a scene document.";
+        if(Request.SceneJson.Length>0&&Request.Command is not (RenderPreviewHostCommand.Open or RenderPreviewHostCommand.Swap or RenderPreviewHostCommand.ReplaceScene)){
+            return "Only Open, Swap and ReplaceScene carry a scene document.";
         }
 
         return Request.Command switch {
             RenderPreviewHostCommand.Open=>ValidateOpen(Request),
+            RenderPreviewHostCommand.Swap=>Request.RuntimeView is null?"Swap requires a runtime view.":ValidateOpen(Request),
             RenderPreviewHostCommand.ReplaceScene=>ValidateReplaceScene(Request),
             RenderPreviewHostCommand.UpdateFrame=>ValidateUpdateFrame(Request),
             RenderPreviewHostCommand.Resize=>ValidateResize(Request),
@@ -73,6 +75,9 @@ public static class RenderPreviewHostProtocol {
                 return "A runtime view requires the game assembly path.";
             }
             if(string.IsNullOrWhiteSpace(RuntimeView.SceneName)){ return "A runtime view requires the scene name."; }
+            if(RuntimeView.CodeName.Length>0!=(RuntimeView.AssemblyLength>0)||RuntimeView.AssemblyLength<0||RuntimeView.SymbolsLength<0){
+                return "A runtime view in memory requires both the memory name and the assembly length.";
+            }
         }
         if(ToImage&&(long)Request.Width*Request.Height>MaximumImagePixels){ return $"A runtime view image must not exceed {MaximumImagePixels} pixels."; }
         return ValidateScene(Request.Scene);
@@ -396,6 +401,11 @@ public enum RenderPreviewHostCommand:byte {
     Resize,
     Render,
     Close,
+    /// <summary>
+    /// 開いているランタイムビューを、新しいゲームに替える。中身は <see cref="Open"/> と同じ。
+    /// 失敗したら、前のゲームを出し続ける。
+    /// </summary>
+    Swap,
 }
 
 public enum RenderPreviewHostResultState:byte {
@@ -451,6 +461,13 @@ public sealed class RenderPreviewRuntimeView {
     /// 指定すると窓を使わず、すき間のない RGBA を先頭から書く。応答の <see cref="RenderPreviewHostResponse.ImageWidth"/> が画像の大きさを示す。
     /// </summary>
     public string ImageName { get;set; }=string.Empty;
+    /// <summary>
+    /// ゲームのアセンブリとシンボルを続けて置いた、名前付き共有メモリ。空なら <see cref="AssemblyPath"/> のファイルを読む。
+    /// 指定しても、参照する dll は <see cref="AssemblyPath"/> のフォルダーから読む。
+    /// </summary>
+    public string CodeName { get;set; }=string.Empty;
+    public int AssemblyLength { get;set; }
+    public int SymbolsLength { get;set; }
 }
 
 public sealed class RenderPreviewHostResponse {
@@ -469,6 +486,8 @@ public sealed class RenderPreviewHostResponse {
     public int ImageWidth { get;set; }
     public int ImageHeight { get;set; }
     public int ImageAge { get;set; }
+    /// <summary>使い終えたのに、まだ記憶に残っている古いゲームの数。増え続けるなら、プロセスを作り直す。</summary>
+    public int UnreleasedGames { get;set; }
     public string DiagnosticCode { get;set; }=string.Empty;
     public string Message { get;set; }=string.Empty;
     public RenderPreviewCameraDiagnostics[]CameraPreviews { get;set; }=[];

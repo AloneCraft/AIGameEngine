@@ -6,7 +6,9 @@ using CSharpGameEngine.Rendering;
 using CSharpGameEngine.Rendering.Pipeline;
 namespace CSharpGameEngine.Runtime.Windows;
 internal static class StageModelAssets {
-    internal readonly record struct Placement(int MeshIndex,int MaterialIndex,Matrix4x4 LocalTransform);
+    /// <param name="Node">元のノードの名前。</param>
+    /// <param name="Slot">モデルの中での材質の番号。</param>
+    internal readonly record struct Placement(int MeshIndex,int MaterialIndex,Matrix4x4 LocalTransform,string Node,int Slot);
     internal static Placement[]AppendStatic(ModelAssetBundle Bundle,List<StageMeshCreateInfo>Meshes,List<StageMaterialCreateInfo>Materials,
         MeshDistanceField?[]?Fields=null,bool Portable=false)=>Append(Bundle,Meshes,Materials,false,Fields,Portable).Placements;
     internal static (Placement[]Placements,int[]Skinned)AppendSkeletal(ModelAssetBundle Bundle,List<StageMeshCreateInfo>Meshes,List<StageMaterialCreateInfo>Materials)=>Append(Bundle,Meshes,Materials,true,null,false);
@@ -48,14 +50,25 @@ internal static class StageModelAssets {
                     MeshIndex=Meshes.Count;Geometry.Add(Key,MeshIndex);
                     Meshes.Add(new(){Positions=Mesh.Positions,Normals=Mesh.Normals,Tangents=Mesh.Tangents,Uvs=Mesh.TextureCoordinates[0],
                         Indices=Mesh.Indices.AsSpan(Submesh.FirstIndex,Submesh.IndexCount).ToArray(),Skin=Skin,DistanceField=Fields?[Node.MeshIndex],
+                        Extras=Extras(Mesh),
                         Morphs=Mesh.Morphs.IsEmpty?null:[.. Mesh.Morphs.Select(static Morph=>ToStage(Morph))],
                         VirtualGeometry=VirtualGeometry is not null&&VirtualGeometry.TryGetValue((Node.MeshIndex,SubmeshIndex),out var Built)?ToStage(Built):null});
                     if(Skin is not null){ Skinned.Add(MeshIndex); }
                 }
-                Placements.Add(new(MeshIndex,MaterialOffset+Slots[Submesh.MaterialSlot],SkinIndex>=0?Matrix4x4.Identity:World[NodeIndex]));
+                Placements.Add(new(MeshIndex,MaterialOffset+Slots[Submesh.MaterialSlot],SkinIndex>=0?Matrix4x4.Identity:World[NodeIndex],Node.Name,Slots[Submesh.MaterialSlot]));
             }
         }
         return ([..Placements],[..Skinned]);
+    }
+    /// <summary>頂点の色と 2 枚目からの貼り位置。どちらも無い形では null。</summary>
+    private static StageVertexExtra[]?Extras(ModelMeshData Mesh){
+        if(Mesh.Colors.IsEmpty&&Mesh.TextureCoordinates.Length<2){ return null; }
+        var Extras=new StageVertexExtra[Mesh.Positions.Length];
+        Vector2 Uv(int Set,int Vertex)=>Mesh.TextureCoordinates[Set<Mesh.TextureCoordinates.Length?Set:0][Vertex];
+        for(var Vertex=0;Vertex<Extras.Length;Vertex++){
+            Extras[Vertex]=new(){ Color=Mesh.Colors.IsEmpty?Vector4.One:Mesh.Colors[0][Vertex],Uv1=Uv(1,Vertex),Uv2=Uv(2,Vertex),Uv3=Uv(3,Vertex) };
+        }
+        return Extras;
     }
     /// <summary>動かない頂点を省く。</summary>
     private static StageMorphTarget ToStage(ModelMorphTarget Morph){
@@ -94,7 +107,7 @@ internal static class StageModelAssets {
         if(Portable){
             foreach(var Reference in Bundle.Model.Materials){
                 var Bytes=Bundle.ReadEnvelopeAsync(Reference).AsTask().GetAwaiter().GetResult();
-                var Material=RenderArtifactCodec.ReadMaterialDefinition(Bytes.Span);
+                var Material=RenderArtifactCodec.ReadMaterialDefinition(Bytes);
                 Materials.Add(new(){BaseColorFactor=Material.BaseColorFactor,RoughnessFactor=Material.RoughnessFactor,
                     MetallicFactor=Material.MetallicFactor,EmissiveNits=Material.EmissiveNits,
                     EmissiveTextureLuminanceScale=Material.EmissiveTextureLuminanceScale,WorldGrid=Material.WorldGrid});
@@ -104,11 +117,11 @@ internal static class StageModelAssets {
         var Catalog=new RenderMaterialCatalog();
         foreach(var Entry in Bundle.Manifest.Entries.Where(static Entry=>Entry.Kind==ContentArtifactKind.Texture)){
             var Bytes=Bundle.ReadEnvelopeAsync(ModelReference.From(Entry.Reference)).AsTask().GetAwaiter().GetResult();
-            Catalog.RegisterTexture(Entry.Reference.Key,Bytes.Span);
+            Catalog.RegisterTexture(Entry.Reference.Key,Bytes);
         }
         foreach(var Reference in Bundle.Model.Materials){
             var Bytes=Bundle.ReadEnvelopeAsync(Reference).AsTask().GetAwaiter().GetResult();
-            var Material=Catalog.RegisterMaterial(Reference.ToReference().Key,Bytes.Span);
+            var Material=Catalog.RegisterMaterial(Reference.ToReference().Key,Bytes);
             Materials.Add(new(){BaseColorFactor=Material.BaseColorFactor,RoughnessFactor=Material.RoughnessFactor,MetallicFactor=Material.MetallicFactor,
                 EmissiveNits=Material.EmissiveNits,EmissiveTextureLuminanceScale=Material.EmissiveTextureLuminanceScale,BaseColorTexture=Material.BaseColorTexture,
                 NormalTexture=Material.NormalTexture,MetallicRoughnessTexture=Material.MetallicRoughnessTexture,EmissiveTexture=Material.EmissiveTexture,WorldGrid=Material.WorldGrid});
