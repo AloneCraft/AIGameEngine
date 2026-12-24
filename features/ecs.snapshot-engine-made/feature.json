@@ -1,0 +1,185 @@
+{
+  "feature": "ecs.snapshot-engine-made",
+  "purpose": "エンジンが遊んでいる間に作った物も、保存と読み直しで二重にも行方不明にもならず、同じ動きで続く",
+  "outOfScope": [
+    "壊れる物（Destruction プラグイン）のひびと破片",
+    "StateTree、経路、カメラの遅れなど、読み直した後に始めからやり直す部品",
+    "ラグドールの Strength の効き方",
+    "保存の形と版"
+  ],
+  "invariants": [
+    "ゲーム世界の状態は ECS のコンポーネントを正本とする。System やサービスの控えだけに持たない",
+    "区画の Entity の保存の中身を変えない",
+    "保存と読み直しをしないゲームの動きを変えない"
+  ],
+  "oracle": [
+    "保存した後もそのまま進めた元の World。同じ数のフレームの後、状態の要約値を比べる",
+    "読み直す前と同じ個数"
+  ],
+  "needsAuthor": [],
+  "documents": [
+    "Document/スケーラビリティ/入出力/lv2.md",
+    "Document/ゲーム中の機能/lv1.md"
+  ],
+  "sources": [
+    "src/Entities",
+    "src/CodeAnalysis",
+    "src/Runtime/Animation/Ragdoll.cs",
+    "src/Runtime/Physics/PhysicsJoints.cs",
+    "src/Runtime/Physics/JointSystems.cs",
+    "src/Runtime/Physics/OrbitalSimulationCheckpoint.cs",
+    "src/Runtime/Windows/StreamedScene.cs",
+    "src/Runtime/Windows/ParticleBurst.cs",
+    "src/Runtime/Windows/ParticleEmitter.cs",
+    "src/Runtime/Windows/ParticleSimulation.cs",
+    "src/Runtime/Windows/Pixel2D.cs"
+  ],
+  "frozen": [
+    "tests/RestoreProbe/Probe.cs",
+    "tests/RestoreProbe/Scenes/Room.json"
+  ],
+  "checks": [
+    {
+      "id": "build-probe",
+      "stage": 1,
+      "purpose": "エンジンの実行部を丸ごと含む、検査用のゲームのビルドが通る",
+      "run": [
+        "dotnet",
+        "build",
+        "tests/RestoreProbe/RestoreProbe.csproj",
+        "--nologo",
+        "-p:EnableWindowsTargeting=true",
+        "-m:8"
+      ]
+    },
+    {
+      "id": "streamed",
+      "needs": [
+        "build-probe"
+      ],
+      "stage": 2,
+      "purpose": "近づくと読み込む場面が、読み直した後も 1 つだけあり、離れると片付く",
+      "run": [
+        "dotnet",
+        "tests/RestoreProbe/bin/Debug/net10.0-windows10.0.19041.0/win-x64/RestoreProbe.dll",
+        "streamed",
+        "{measure}"
+      ],
+      "timeoutSeconds": 120,
+      "startsFailing": true,
+      "expect": [
+        {
+          "measure": "passed",
+          "value": 5
+        },
+        {
+          "measure": "failed",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "id": "joint",
+      "needs": [
+        "build-probe"
+      ],
+      "stage": 2,
+      "purpose": "関節が、つないだ時の角度と、壊れたことを覚えている",
+      "run": [
+        "dotnet",
+        "tests/RestoreProbe/bin/Debug/net10.0-windows10.0.19041.0/win-x64/RestoreProbe.dll",
+        "joint",
+        "{measure}"
+      ],
+      "timeoutSeconds": 120,
+      "startsFailing": true,
+      "expect": [
+        {
+          "measure": "passed",
+          "value": 2
+        },
+        {
+          "measure": "failed",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "id": "progress",
+      "needs": [
+        "build-probe"
+      ],
+      "stage": 2,
+      "purpose": "粒の一斉発生が二度起きず、粒の発生器とマス目の歩きが続きから進む",
+      "run": [
+        "dotnet",
+        "tests/RestoreProbe/bin/Debug/net10.0-windows10.0.19041.0/win-x64/RestoreProbe.dll",
+        "progress",
+        "{measure}"
+      ],
+      "timeoutSeconds": 120,
+      "startsFailing": true,
+      "expect": [
+        {
+          "measure": "passed",
+          "value": 3
+        },
+        {
+          "measure": "failed",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "id": "ragdoll",
+      "needs": [
+        "build-probe"
+      ],
+      "stage": 3,
+      "purpose": "ラグドールの骨が、数も姿勢も元の World と同じまま続く",
+      "run": [
+        "dotnet",
+        "tests/RestoreProbe/bin/Debug/net10.0-windows10.0.19041.0/win-x64/RestoreProbe.dll",
+        "ragdoll",
+        "{measure}"
+      ],
+      "timeoutSeconds": 120,
+      "startsFailing": true,
+      "expect": [
+        {
+          "measure": "passed",
+          "value": 6
+        },
+        {
+          "measure": "failed",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "id": "orbit",
+      "needs": [
+        "build-probe"
+      ],
+      "stage": 3,
+      "purpose": "軌道の途中保存に区画の外の物も入り、続けた後の途中保存が 1 バイトも違わない",
+      "run": [
+        "dotnet",
+        "tests/RestoreProbe/bin/Debug/net10.0-windows10.0.19041.0/win-x64/RestoreProbe.dll",
+        "orbit",
+        "{measure}"
+      ],
+      "timeoutSeconds": 120,
+      "expect": [
+        {
+          "measure": "passed",
+          "value": 1
+        },
+        {
+          "measure": "failed",
+          "value": 0
+        }
+      ]
+    }
+  ]
+}

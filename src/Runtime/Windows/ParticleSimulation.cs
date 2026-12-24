@@ -119,7 +119,8 @@ public readonly record struct ParticleState(int Index,Logical.Vector3 Position,L
 
 /// <summary>小さな決定的ジェネレーター（xorshift32）。すべてのマシンで同じバーストを再現するため、システムの乱数生成器は使わない。</summary>
 public struct ParticleRandom(uint Seed) {
-    private uint State=InitialState(Seed);
+    /// <summary>乱数の続き。保存に入るよう公開する。</summary>
+    public uint State=InitialState(Seed);
     /// <summary>xorshift は状態0から抜け出せないため、シード0には固定の値を使う。</summary>
     private static uint InitialState(uint Seed){
         if(Seed==0u){

@@ -1,0 +1,7 @@
+{
+    "profiles": {
+        "RestoreProbe (Windows)": {
+            "commandName": "Project"
+        }
+    }
+}
