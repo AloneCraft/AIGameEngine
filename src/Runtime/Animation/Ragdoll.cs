@@ -210,10 +210,12 @@ internal struct RagdollBuild:ISystem {
 [SystemPhase(SystemPhase.PhysicsSimulation)]
 [RunsBefore(typeof(PhysicsSyncBegin))]
 internal struct RagdollDrive:ISystem {
+    /// <summary>物理の命令の送り元の番号。命令は番号の小さい順に効く。速度を置き換えるので、いちばん先に効かせて、同じティックにゲームが加える力や力積を消さない。</summary>
+    private const ulong CommandSource=0;
     public void Update(Entity Entity,ref JointState Memory,in RagdollBody Tag){
         if(Memory.Second==default){ Memory.Second=Entity; }
     }
-    public void Update(Entity Entity,ref Transform Transform,ref PhysicsRotation Rotation,ref PhysicsVelocity Velocity,in RigidBody Body,in RagdollBody Tag,ref State State){
+    public void Update(Entity Entity,in Transform Transform,in PhysicsRotation Rotation,in PhysicsVelocity Velocity,in RigidBody Body,in RagdollBody Tag,IPhysicsHost Host,ref State State){
         if(!State.World.TryGetComponent(Tag.Owner,out RagdollRuntime Runtime)||!State.World.TryGetComponent(Tag.Owner,out Ragdoll Settings)||Runtime.Bones is not { } Bones
             ||(uint)Tag.Bone>=(uint)Bones.Bodies.Length||Bones.Bodies[Tag.Bone]!=Entity){
             if(!Waits(Tag.Owner,in State.World)){ State.World.DestroyDeferred(Entity,ref State); }
@@ -222,11 +224,10 @@ internal struct RagdollDrive:ISystem {
         var Kinematic=Body.MotionType==PhysicsMotionType.Kinematic;
         if(!Kinematic&&!(Settings.Strength>LogicalScalar.Zero)||Runtime.Animated is not { } Animated
             ||!State.World.TryGetComponent(Tag.Owner,out Transform Owner)||RuntimeWorldTransform.TryResolveWorld(Tag.Owner,State.World,out FixedAffineTransform World,out _)!=FixedTransformResolveStatus.Success
-            ||!RagdollBuild.TryPlace(in World,Bones.BodyPlace(Tag.Bone,Animated),in Owner,out var Goal)){ return; }
+            ||!RagdollBuild.TryPlace(in World,Bones.BodyPlace(Tag.Bone,Animated),in Owner,out var Goal)||!Host.Physics.TryGetSimulatedDomain(Transform.Frame,out var Domain)){ return; }
+        // 動いている剛体の置き方と速度は物理が正本を持ち、ECS に書いても取り込まれない。命令で渡す。
         if(Kinematic){
-            Transform.Position=Goal.Position;
-            Transform.Rotation=Goal.Rotation;
-            Rotation.Value=Goal.Rotation;
+            Domain.Commands.SetKinematicTarget(State.FixedTick,CommandSource,(uint)Entity.Index,Entity,Goal.Position,Goal.Rotation);
             return;
         }
         // 1 ティックで届く速さに、強さの割合だけ近づける。
@@ -234,11 +235,12 @@ internal struct RagdollDrive:ISystem {
         var Weight=Settings.Strength;
         if(Weight>LogicalScalar.One){ Weight=LogicalScalar.One; }
         var Reach=Rate*LogicalScalar.FromSingle(0.35f);
-        Velocity.Linear+=((Goal.Position-Transform.Position)*Reach-Velocity.Linear)*Weight;
+        var Linear=Velocity.Linear+((Goal.Position-Transform.Position)*Reach-Velocity.Linear)*Weight;
         if(!LogicalQuaternion.TryMultiply(Goal.Rotation,Rotation.Value.Conjugate(),out var Turn)){ return; }
         var Sign=LogicalScalar.FromInt64(2);
         if(Turn.W<LogicalScalar.Zero){ Sign=-Sign; }
-        Velocity.Angular+=(new Logical.Vector3(Turn.R,Turn.U,Turn.F)*(Sign*Reach)-Velocity.Angular)*Weight;
+        var Angular=Velocity.Angular+(new Logical.Vector3(Turn.R,Turn.U,Turn.F)*(Sign*Reach)-Velocity.Angular)*Weight;
+        Domain.Commands.SetVelocity(State.FixedTick,CommandSource,(uint)Entity.Index,Entity,Linear,Angular);
     }
     /// <summary>読み直した直後で、持ち主の骨格がまだ届いていない。届けば <see cref="RagdollAdopt"/> が引き取る。</summary>
     private static bool Waits(Entity Owner,in Entities.World World)=>
