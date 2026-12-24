@@ -251,6 +251,7 @@ public sealed partial class GameWorkspace {
         var Freshness=Live?new BuildFreshness(this,Name,LivePlatform.Browser):Target=="Windows"&&!Release?new BuildFreshness(this,Name):null;
         var Before=Freshness?.Take();
         using var Child=Process.Start(Info)??throw new IOException("dotnet を起動できません。");
+        using var Stopping=Child.KillWith(Token);
         var Out=Child.StandardOutput.ReadToEndAsync();
         var Error=Child.StandardError.ReadToEndAsync();
         try{await Child.WaitForExitAsync(Token);}catch(OperationCanceledException){if(!Child.HasExited){Child.Kill(true);}await Child.WaitForExitAsync();throw;}

@@ -13,6 +13,7 @@ public sealed partial class StudioPage:Page{
     private WorkspaceOptions Options;
     private GameWorkspace Workspace;
     private readonly CancellationTokenSource Lifetime=new();
+    private GameChangeReview? LastReview;
     private string? Game;
     private Document? Current;
     private string DisplayedText="";
@@ -67,6 +68,9 @@ public sealed partial class StudioPage:Page{
 
     public void Stop(){
         this.Lifetime.Cancel();
+        // この後は SendPrompt の続きが動かないことがあるので、AI の作業コピーをここで消す。
+        try{this.LastReview?.Dispose();}
+        catch(Exception Error)when(Error is IOException or UnauthorizedAccessException){Trace.WriteLine(Error.Message);}
         this.StopGameView();
         this.CloseLive();
         UiScale.Changed-=this.ApplyTextScale;
@@ -343,6 +347,7 @@ public sealed partial class StudioPage:Page{
         await this.Run(Sender,async Name=>{
             this.Status.Text="AI が作業中…";
             using var Review=new GameChangeReview(this.Options,this.Workspace,Name);
+            this.LastReview=Review;
             var Context=new List<string>();
             if(this.Current is { } Doc){Context.Add("開いているファイル "+Doc.Path);}
             if(this.OpenScenePath is { } Scene){Context.Add("シーン "+Scene);}
