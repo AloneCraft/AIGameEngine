@@ -1,11 +1,11 @@
 {
-  "mode": "new",
+  "mode": "existing",
   "files": {
-    "features/ui.format/feature.json": "8631553fe3242dfcee9b0db08b31048cbc14f7667d33bab971cc58c7eef619f3",
-    "tests/画面UIのテスト/Samples.cs": "6f7a6ca716563cef3aa6ffe33b79d80e0932c9de1f5470900189853ef7179ab9",
-    "tests/画面UIのテスト/UiCommandSpec.cs": "566da50dc5e06e3b643919119669a5e500bf67f30f09dcfa23ac275d8c05c296",
-    "tests/画面UIのテスト/UiLookSpec.cs": "81ed1197d21dd5ddf35f5935a5690e5632242b05e03368291b5fb95dafb72401",
-    "tests/画面UIのテスト/UiScreenDocumentSpec.cs": "fd650688187a6df59cb5207e81561553b623152ac8c183c74678e981e271ae71",
+    "features/ui.format/feature.json": "44a8afedadf63cf5810702697caf902ab380b04d544303b5c825018b96667c57",
+    "tests/画面UIのテスト/Samples.cs": "09bd8e0082773aef1484e7f8e895d7e4b0f809c10c668ba0d1dee4a62d8aca5a",
+    "tests/画面UIのテスト/UiCommandSpec.cs": "421beb83bb0322a09e2815af66891a2de7923e4559d98f52f2828dbd9c9215e0",
+    "tests/画面UIのテスト/UiLookSpec.cs": "ffb1b5bbe0fa97c127f434f2bc32ebb805a106d23541d1fbbc8459e77494b0ee",
+    "tests/画面UIのテスト/UiScreenDocumentSpec.cs": "f5b4a7d49c6a5cc9c1c5d64ad91f2e9c5c8f1dd2a782f0629785991b66a5e62a",
     "tests/画面UIのテスト/見本/Assets/UI/メニュー.cgeui": "4be742f45bcb88041017482210fe62343831cca196f8e773def8f3f78467d4a7",
     "tests/画面UIのテスト/見本/Assets/UI/会話画面.cgeui": "22f16b0b3251ceb7425a2cdbee165900744f52dc2b2cd9be25199164f329295c",
     "tests/画面UIのテスト/見本/Assets/UI/切り抜き.cgeuitheme": "de383f7ad319f03776c2ba1acc81f453bad58e58ce1f56e3f65a3f4fb6eddfb7",
@@ -36,7 +36,7 @@
     "tests/画面UIのテスト/見本/Assets/UI/間違い/状態の差.cgeuitheme": "4460f62b1cccec65fa0a2c11aa133bba06b5aa98e4d15c460c1b60e478512057",
     "tests/画面UIのテスト/見本/Assets/UI/間違い/知らない言葉.cgeui": "11f3ef1a94780b7b9b4dd525609a922fb98d7c6cbc1bae26455e172aeee29230",
     "tests/画面UIのテスト/見本/Assets/UI/間違い/知らない言葉.cgeuitheme": "4142d5e2b9cba349bfe9f790dc364cf0eda905712e613d93cca9ced589e71874",
-    "tests/画面UIのテスト/見本/Assets/UI/間違い/答え.json": "6f3834aa3e0f8079bc442d98e9ee9d0fc147660a6b648e8671e82a995bb3c2d0",
+    "tests/画面UIのテスト/見本/Assets/UI/間違い/答え.json": "c503723ab47dd43bac40c85efeaeb1194245470bf6f7699fffdc22aba9212013",
     "tests/画面UIのテスト/見本/Assets/UI/間違い/組_まとまり.cgeuitheme": "ae980939eb7592244c13af75f83afac81f1949295e681925f625292e67c9b042",
     "tests/画面UIのテスト/見本/Assets/UI/間違い/組_一字ずつ.cgeuitheme": "b7d60c256d030ff361604258572b1fea08ea70aa13ab2faaa11301611f7ef377",
     "tests/画面UIのテスト/見本/Assets/UI/間違い/組_使わない言葉.cgeuitheme": "5e11269278ed4ce6cd5b77a5ee7bad5c9a066bad5f0ccf422048159c0e8cf28d",
@@ -116,6 +116,19 @@
         "tests/画面UIのテスト/見本/Assets/UI/間違い/選ぶ字の重なり.cgeui",
         "tests/画面UIのテスト/見本/Assets/UI/間違い/鍵の形.cgeuitheme",
         "tests/画面UIのテスト/見本/Assets/UI/間違い/飾り.cgeuitheme"
+      ]
+    },
+    {
+      "utc": "2026-12-24T13:38:30Z",
+      "mode": "existing",
+      "reason": "実装した後に試験を直した。(1) 手で数えた答えの誤りを 2 つ直した（上書き保存の行 12→10、鍵の数 3→4）。(2) 見本の値を 1 つずつ壊す試験 5 件と、手で決めた字を字体で調べる試験を足した。(3) 壊した版 no-near-word を見逃したので、近い言葉の答え 18 個を、一覧に混ざるだけでは合格しない形に厳しくした。(4) 最低件数を実際の件数に合わせた。緩めた検査は無い",
+      "changedFiles": [
+        "features/ui.format/feature.json",
+        "tests/画面UIのテスト/Samples.cs",
+        "tests/画面UIのテスト/UiCommandSpec.cs",
+        "tests/画面UIのテスト/UiLookSpec.cs",
+        "tests/画面UIのテスト/UiScreenDocumentSpec.cs",
+        "tests/画面UIのテスト/見本/Assets/UI/間違い/答え.json"
       ]
     }
   ]
