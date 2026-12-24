@@ -18,9 +18,10 @@ public sealed class EffectBatch {
         this.Works=Works;
         if(Before is null||Interlocked.CompareExchange(ref Before.Stage,Passed,Waiting)!=Waiting){ return; }
         this.Works=[..Works.Select(Work=>{
-            if(Array.Find(Before.Works,Item=>ReferenceEquals(Item.Program,Work.Program)) is not { Ticks.Length:>0 } Old){ return Work; }
+            if(Array.Find(Before.Works,Item=>ReferenceEquals(Item.Key,Work.Key)) is not { Ticks.Length:>0 } Old){ return Work; }
             List<EffectTick>Ticks=[..Old.Ticks,..Work.Ticks];
-            Fit(Work.Program,Ticks);
+            // 時刻を外から決める効果では、写しを残す刻みを捨てると、後で戻れなくなる。
+            if(Work.Owner is null){ Fit(Work.Program,Ticks); }
             return Work.With([..Ticks]);
         })];
     }

@@ -28,6 +28,13 @@ public sealed class EffectPlacement {
     internal Logical.Vector3 BoxPlace;
     internal uint BoxVersion;
     public int AnchorCount=>this.Anchors.Count;
+    /// <summary>今の値の写し。</summary>
+    internal EffectPlacement Copy(){
+        var Result=new EffectPlacement{ Pose=this.Pose,Seed=this.Seed,Importance=this.Importance,Owed=[..this.Owed],NextSerial=this.NextSerial,FirstTick=this.FirstTick,Slot=this.Slot,Box=this.Box,BoxPlace=this.BoxPlace,BoxVersion=this.BoxVersion };
+        Result.Anchors.AddRange(this.Anchors);
+        foreach(var (Key,Words) in this.Gathered){ Result.Gathered.Add(Key,Words); }
+        return Result;
+    }
 }
 
 /// <summary>固定点 1 つ。GPU の行 1 つを使う。</summary>
@@ -74,6 +81,8 @@ public sealed class EffectGroup {
     private readonly EffectTables ShownTables=new();
     private Vector3[]Centers=[];
     private int RowCount;
+    /// <summary>今までで、いちばん多かった行の数。時刻を戻して行が減っても、GPU には前の粒が残っているので、描く行は減らさない。</summary>
+    private int MostRows;
     private bool WasSubmitted;
     private bool IsShowing;
     /// <summary>空いている箱の置き場。</summary>
@@ -81,10 +90,19 @@ public sealed class EffectGroup {
     private readonly List<EffectBoxPlace>Boxes=[];
     private readonly List<EffectFogPlace>Fogs=[];
     private uint LastBoxVersion;
+    /// <summary>時刻を外から決めるときの記録。ふつうの効果では null。</summary>
+    private readonly EffectHistory?History;
+    private uint Take;
+    /// <summary>時刻が遠くへ飛んだときに、1 度に進める刻みの上限。何フレームかに分けて追いつく。</summary>
+    private const int MaximumReplay=64;
+    /// <summary>最後に合わせた時刻が、前から少しだけ進んだか。止まっているか、飛んだときは、刻みの間を補わない。</summary>
+    private bool IsFlowing=true;
 
     /// <param name="BirthKinds">生まれる段の数。</param>
     /// <param name="TickRate">1 秒の刻みの数。</param>
-    public EffectGroup(EffectProgram Program,int BirthKinds,int TickRate){
+    /// <param name="HasClock">時刻を <see cref="Aim"/> で決めるか。置く物は 1 つだけにする。</param>
+    public EffectGroup(EffectProgram Program,int BirthKinds,int TickRate,bool HasClock=false){
+        if(HasClock){ this.History=new(Program); }
         this.Program=Program;
         this.BirthKinds=BirthKinds;
         this.TickRate=TickRate;
@@ -101,6 +119,67 @@ public sealed class EffectGroup {
     /// <summary>描く段ごとの形。形を置かない段では null。</summary>
     internal EffectShape?[]Shapes { get; set; }=[];
 
+    /// <summary>この固定ティックに、値を集めて進める回数。ふつうの効果では、いつも 1。</summary>
+    public int Turns { get; private set; }=1;
+    /// <summary>時刻を外から決めるときの、CPU の側の記録。</summary>
+    internal sealed record Past(ulong Tick,int RowCount,(int Row,ulong Tick)[]Resting,uint LastBoxVersion,int[]FreeSlots,(Entity Entity,EffectPlacement Placed)[]Placements);
+    private Past Remember()=>new(this.Tick,this.RowCount,[..this.Resting],this.LastBoxVersion,[..this.FreeSlots],[..this.Placements.Select(static Item=>(Item.Key,Item.Value.Copy()))]);
+    private void Recall(Past Past){
+        this.Tick=Past.Tick;
+        this.RowCount=Past.RowCount;
+        this.LastBoxVersion=Past.LastBoxVersion;
+        this.Resting.Clear();
+        foreach(var Item in Past.Resting){ this.Resting.Enqueue(Item); }
+        this.FreeSlots.Clear();
+        foreach(var Slot in Past.FreeSlots.Reverse()){ this.FreeSlots.Push(Slot); }
+        this.Placements.Clear();
+        foreach(var (Entity,Placed) in Past.Placements){ this.Placements.Add(Entity,Placed.Copy()); }
+    }
+
+    /// <summary>
+    /// 効果の時刻を、始めから <paramref name="Target"/> 刻み進んだ所に合わせる。1 度通った刻みは、記録した値で進める。その先は、今の値で進める。
+    /// </summary>
+    /// <param name="Take">前と違えば、記録を捨てて、始めから進め直す。</param>
+    internal void Aim(ulong Target,uint Take=0u){
+        var Now=this.Tick-1ul;
+        this.IsFlowing=Target>Now&&Target-Now<=MaximumTicks;
+        this.Turns=1;
+        if(this.Program.IsStill){
+            // 粒は番号と時刻だけで決まるので、記録は要らない。
+            this.Tick=Math.Max(Target,1ul);
+            if(Target==0ul){
+                this.Turns=0;
+                this.Placements.Clear();
+            }
+            return;
+        }
+        if(Take!=this.Take){
+            this.Take=Take;
+            this.History!.Clear();
+            Now=this.Return(Now,0ul);
+        }
+        if(Target<Now||Target>Now&&this.History!.Last>Now){ Now=this.Return(Now,Target); }
+        // 記録のない先。1 度に全部は進めず、何回かの固定ティックに分けて追いつく。
+        this.Turns=(int)Math.Min(Target-Now,MaximumReplay);
+    }
+    /// <summary>記録した刻みを、もう一度進める。戻り値は、たどり着いた刻み。</summary>
+    private ulong Return(ulong Now,ulong Target){
+        var Again=this.History!.Seek(Now,Target,out var Reached,out var After);
+        // 置き場を戻すなら、まだ渡していない刻みは要らない。写しを残す刻みがあるときは、後で使うので進める。
+        if((Again.Length==0||Again[0].ReturnTo is not null)&&!this.Ticks.Exists(static Tick=>Tick.KeepAs!=EffectTick.NoSlot)){ this.Ticks.Clear(); }
+        this.Ticks.AddRange(Again);
+        this.Recall(After??new(1ul,0,[],0u,[..Enumerable.Range(0,this.Program.Boxes?.Boxes??0)],[]));
+        return Reached;
+    }
+    /// <summary>この固定ティックの 1 回分を、集め終えた。</summary>
+    public void EndTurn(){
+        if(this.History is not null){ this.CommitTick(); }
+    }
+    /// <summary>この固定ティックに来た出来事を捨てる。</summary>
+    internal void ForgetEvents(){
+        foreach(var Kept in this.Events){ Kept?.Clear(); }
+    }
+
     /// <summary>この刻みで置いてある物を伝える。伝えなかった物は、刻みの終わりに、粒と一緒に消える。</summary>
     /// <param name="Seed">0 なら、Entity から決める。</param>
     public EffectPlacement?Place(Entity Entity,in EffectPose Pose,uint Seed=0u,float Importance=0f){
@@ -108,6 +187,7 @@ public sealed class EffectGroup {
         if(!this.Placements.TryGetValue(Entity,out var Placed)){
             if(this.TakeRow() is not { } First){ return null; }
             Placed=new(){ Pose=Pose,Seed=Seed,Importance=Importance,Owed=new float[this.BirthKinds],FirstTick=this.Tick };
+            if(this.History is not null){ Placed.FirstTick=1ul; }
             Placed.Anchors.Add(new(First,Pose.Place,this.Tick));
             this.Placements.Add(Entity,Placed);
         }
@@ -136,6 +216,7 @@ public sealed class EffectGroup {
         if(this.Resting.TryPeek(out var Rested)&&this.Tick-Rested.Tick>=RowRest){ return this.Resting.Dequeue().Row; }
         if(this.RowCount>=MaximumRows){ return null; }
         this.RowCount++;
+        this.MostRows=Math.Max(this.MostRows,this.RowCount);
         var Words=this.RowCount*this.Program.RowWords;
         if(this.Rows.Length<Words){ Array.Resize(ref this.Rows,Math.Max(Words,this.Rows.Length*2)); }
         return this.RowCount-1;
@@ -276,17 +357,22 @@ public sealed class EffectGroup {
             Record[3]=(uint)Item.Kind|(uint)(EventsAt+Item.EventAt)<<4;
             Born=Math.Min(Born+Item.Count,this.Program.Capacity);
         }
-        this.Ticks.Add(new(){ Number=this.Tick,Step=1f/this.TickRate,Rows=this.RowCount,BirthsAt=BirthsAt,Births=Ordered.Length,Born=Born,TablesAt=TablesAt,Given=Given,Boxes=[..this.Boxes],
-            Bursts=[..Ordered.Where(static Item=>Item.IsBurst).Select(static Item=>new EffectBurst(Item.Row,Item.Owner.Seed,Item.Serial,Item.Kind,Item.Count))] });
-        this.SkippedTicks+=EffectBatch.Fit(this.Program,this.Ticks);
+        var Made=new EffectTick{ Number=this.Tick,Step=1f/this.TickRate,Rows=this.RowCount,BirthsAt=BirthsAt,Births=Ordered.Length,Born=Born,TablesAt=TablesAt,Given=Given,Boxes=[..this.Boxes],
+            Bursts=[..Ordered.Where(static Item=>Item.IsBurst).Select(static Item=>new EffectBurst(Item.Row,Item.Owner.Seed,Item.Serial,Item.Kind,Item.Count))] };
         this.Tick++;
         this.Births.Clear();
         this.EventWords.Clear();
         this.Boxes.Clear();
         this.Tables.Clear();
-        foreach(var Kept in this.Events){ Kept?.Clear(); }
+        this.ForgetEvents();
         this.Rows.AsSpan(0,RowWords).Clear();
         foreach(var Placed in this.Placements.Values){ Placed.IsSeen=false; }
+        if(this.History is not null){
+            this.Ticks.Add(this.History.Add(Made,this.Remember()));
+            return;
+        }
+        this.Ticks.Add(Made);
+        this.SkippedTicks+=EffectBatch.Fit(this.Program,this.Ticks);
     }
     private void RemoveGone(){
         this.Gone.Clear();
@@ -302,10 +388,10 @@ public sealed class EffectGroup {
 
     /// <summary>描く行は描画の側へ渡すので、フレームごとに新しく作る。</summary>
     private void BeginShow(){
-        var Words=this.RowCount*this.Program.RowWords;
+        var Words=this.MostRows*this.Program.RowWords;
         this.IsShowing=true;
         this.Shown=new uint[Math.Max(Words,4)];
-        this.Centers=new Vector3[this.RowCount];
+        this.Centers=new Vector3[this.MostRows];
     }
     /// <summary>まだ刻みを進めていない物は null。</summary>
     public EffectPlacement?Find(Entity Entity){
@@ -366,7 +452,8 @@ public sealed class EffectGroup {
     /// <summary>描画の側へ渡す仕事。渡す物がなければ null。</summary>
     public EffectWork?Submit(float Alpha){
         // 全部なくなった後も、1 度だけ渡して、残った粒を消す。
-        if(this.Placements.Count==0&&!this.WasSubmitted){
+        // 時刻を外から決める効果は、見えない間も、写しを残すために渡し続ける。
+        if(this.Placements.Count==0&&!this.WasSubmitted&&this.History is null){
             this.Ticks.Clear();
             return null;
         }
@@ -375,15 +462,22 @@ public sealed class EffectGroup {
         this.IsShowing=false;
         if(this.ShownTables.Count>0){
             // 表は、いつも行のすぐ後ろに置く。
-            var TablesAt=this.RowCount*this.Program.RowWords;
+            var TablesAt=this.MostRows*this.Program.RowWords;
             Array.Resize(ref this.Shown,TablesAt+this.ShownTables.Count);
             this.ShownTables.CopyTo(this.Shown,TablesAt);
             this.ShownTables.Clear();
         }
         var (BirthsAt,Births,Born)=(0,0,0);
         if(this.Program.IsStill){ (BirthsAt,Births,Born)=this.WriteLoops(); }
-        EffectWork Work=new(){ Program=this.Program,Ticks=[..this.Ticks],Rows=this.Shown,RowCount=this.RowCount,Alpha=Alpha,Centers=this.Centers,BirthsAt=BirthsAt,Births=Births,Born=Born,Shapes=this.Shapes,Fogs=[..this.Fogs] };
-        this.Ticks.Clear();
+        object?Owner=null;
+        var Given=this.Ticks.Count;
+        if(this.History is not null){
+            Owner=this;
+            Given=Math.Min(Given,MaximumReplay);
+            if(!this.IsFlowing||Given<this.Ticks.Count){ Alpha=1f; }
+        }
+        EffectWork Work=new(){ Program=this.Program,Owner=Owner,Ticks=[..this.Ticks.Take(Given)],Rows=this.Shown,RowCount=this.MostRows,Alpha=Alpha,Centers=this.Centers,BirthsAt=BirthsAt,Births=Births,Born=Born,Shapes=this.Shapes,Fogs=[..this.Fogs] };
+        this.Ticks.RemoveRange(0,Given);
         this.Fogs.Clear();
         return Work;
     }

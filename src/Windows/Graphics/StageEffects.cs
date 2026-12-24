@@ -28,7 +28,7 @@ internal sealed unsafe class StageEffects(GraphicsDevice Device,string StageArti
     private const ulong ConstantAlignment=256;
     private const D3D12_RESOURCE_STATES ReadState=D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE|D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE;
     private readonly string ArtifactFolder=Path.Combine(Path.GetDirectoryName(Path.GetFullPath(StageArtifactPath))??string.Empty,"Effects");
-    private readonly Dictionary<EffectProgram,Storage>Storages=[];
+    private readonly Dictionary<object,Storage>Storages=[];
     /// <summary>中身が同じ計算は、効果が違っても 1 つのパイプラインを使う。</summary>
     private readonly Dictionary<string,nint>Pipelines=[];
     private readonly UploadPages[]Uploads=[.. Enumerable.Range(0,(int)FrameCount).Select(_=>new UploadPages(Device))];
@@ -51,6 +51,9 @@ internal sealed unsafe class StageEffects(GraphicsDevice Device,string StageArti
     /// <summary>効果 1 種類の、GPU の置き場。</summary>
     private sealed class Storage(EffectProgram Program) {
         internal readonly EffectSchedule Schedule=new(Program);
+        /// <summary><see cref="Data"/> の写し。時刻を外から決める効果だけが使う。</summary>
+        internal readonly Dictionary<int,nint>Kept=[];
+        internal readonly ulong DataBytes=new EffectSizes(Program,0).DataWords*(ulong)sizeof(uint);
         internal readonly ID3D12Resource*[]Drawn=new ID3D12Resource*[Program.Drawings.Length];
         internal ID3D12Resource*Data;
         internal ID3D12Resource*Cells;
@@ -118,9 +121,9 @@ internal sealed unsafe class StageEffects(GraphicsDevice Device,string StageArti
     }
     private void Record(EffectWork Work,bool Advances,List<StageGpuEffects.Drawn>Visible){
         var Program=Work.Program;
-        if(!this.Storages.TryGetValue(Program,out var Storage)){
+        if(!this.Storages.TryGetValue(Work.Key,out var Storage)){
             Storage=new(Program){ Data=this.CreateStorage(new EffectSizes(Program,0).DataWords,D3D12_RESOURCE_STATE_UNORDERED_ACCESS) };
-            this.Storages.Add(Program,Storage);
+            this.Storages.Add(Work.Key,Storage);
         }
         this.Current=Storage;
         Storage.Used=true;
@@ -241,6 +244,23 @@ internal sealed unsafe class StageEffects(GraphicsDevice Device,string StageArti
         this.CommandList->SetComputeRootUnorderedAccessView(ArgsParameter,this.Current.Args->GetGPUVirtualAddress());
         this.Wait();
     }
+    public void Keep(int Slot){
+        if(!this.Current.Kept.TryGetValue(Slot,out var Kept)){
+            Kept=(nint)CreateBuffer(Device,D3D12_HEAP_TYPE_DEFAULT,this.Current.DataBytes,D3D12_RESOURCE_FLAG_NONE,D3D12_RESOURCE_STATE_COPY_DEST);
+            this.Current.Kept.Add(Slot,Kept);
+        }
+        this.Turn(this.Current.Data,D3D12_RESOURCE_STATE_UNORDERED_ACCESS,D3D12_RESOURCE_STATE_COPY_SOURCE);
+        this.CommandList->CopyBufferRegion((ID3D12Resource*)Kept,0,this.Current.Data,0,this.Current.DataBytes);
+        this.Turn(this.Current.Data,D3D12_RESOURCE_STATE_COPY_SOURCE,D3D12_RESOURCE_STATE_UNORDERED_ACCESS);
+    }
+    public void Return(int Slot){
+        var Kept=(ID3D12Resource*)this.Current.Kept[Slot];
+        this.Turn(Kept,D3D12_RESOURCE_STATE_COPY_DEST,D3D12_RESOURCE_STATE_COPY_SOURCE);
+        this.Turn(this.Current.Data,D3D12_RESOURCE_STATE_UNORDERED_ACCESS,D3D12_RESOURCE_STATE_COPY_DEST);
+        this.CommandList->CopyBufferRegion(this.Current.Data,0,Kept,0,this.Current.DataBytes);
+        this.Turn(this.Current.Data,D3D12_RESOURCE_STATE_COPY_DEST,D3D12_RESOURCE_STATE_UNORDERED_ACCESS);
+        this.Turn(Kept,D3D12_RESOURCE_STATE_COPY_SOURCE,D3D12_RESOURCE_STATE_COPY_DEST);
+    }
     private void Use(EffectKernel Kernel,in EffectPlan Plan){
         this.CommandList->SetPipelineState(this.PipelineOf(Kernel));
         // 続く計算の多くは同じ見出しを使う。
@@ -287,17 +307,18 @@ internal sealed unsafe class StageEffects(GraphicsDevice Device,string StageArti
         if(Resource!=null){ Retire(Resource); }
     }
     private void ReleaseUnused(){
-        List<EffectProgram>?Gone=null;
-        foreach(var (Program,Storage) in this.Storages){
-            if(!Storage.Used){ (Gone??=[]).Add(Program); }
+        List<object>?Gone=null;
+        foreach(var (Key,Storage) in this.Storages){
+            if(!Storage.Used){ (Gone??=[]).Add(Key); }
         }
         if(Gone is null){ return; }
-        foreach(var Program in Gone){
-            this.Storages.Remove(Program,out var Storage);
+        foreach(var Key in Gone){
+            this.Storages.Remove(Key,out var Storage);
             this.RetireIfAny(Storage!.Data);
             this.RetireIfAny(Storage.Cells);
             this.RetireIfAny(Storage.Args);
             foreach(var Drawn in Storage.Drawn){ this.RetireIfAny(Drawn); }
+            foreach(var Kept in Storage.Kept.Values){ Retire((ID3D12Resource*)Kept); }
         }
     }
 
@@ -366,6 +387,7 @@ internal sealed unsafe class StageEffects(GraphicsDevice Device,string StageArti
             foreach(var Drawn in Storage.Drawn){
                 if(Drawn!=null){ _=Drawn->Release(); }
             }
+            foreach(var Kept in Storage.Kept.Values){ _=((ID3D12Resource*)Kept)->Release(); }
         }
         this.Storages.Clear();
         foreach(var Shape in this.Shapes.Values){ _=((ID3D12Resource*)Shape)->Release(); }

@@ -14,7 +14,9 @@ internal readonly record struct EffectView(Matrix4x4 View,Vector4 Lens,bool IsPa
 /// </summary>
 internal abstract class PortableEffects:IEffectCommands {
     /// <summary>効果 1 種類の、GPU の置き場。</summary>
-    internal sealed class Storage(EffectProgram Program,int Id) {
+    internal sealed class Storage(object Key,EffectProgram Program,int Id) {
+        /// <summary><see cref="EffectWork.Key"/>。</summary>
+        internal object Key { get; }=Key;
         internal EffectProgram Program { get; }=Program;
         internal int Id { get; }=Id;
         internal EffectSchedule Schedule { get; }=new(Program,IsMerged:true);
@@ -28,7 +30,7 @@ internal abstract class PortableEffects:IEffectCommands {
     /// <param name="Fog">煙の箱。ほかの描き方では null。</param>
     internal readonly record struct Shown(Storage Storage,int Drawing,EffectLook Look,float Distance,uint ArgsWord,EffectShape?Shape,EffectFogPlace?Fog=null);
 
-    private readonly Dictionary<EffectProgram,Storage>Storages=[];
+    private readonly Dictionary<object,Storage>Storages=[];
     private readonly List<Shown>Drawings=[];
     private int NextId=1;
     /// <summary>命令を出している間の、効果。</summary>
@@ -45,6 +47,8 @@ internal abstract class PortableEffects:IEffectCommands {
     public abstract void UseDrawn(int Drawing);
     public abstract void Run(EffectKernel Kernel,in EffectPlan Plan,uint Groups);
     public abstract void RunIndirect(EffectKernel Kernel,in EffectPlan Plan,uint ArgsWord);
+    public abstract void Keep(int Slot);
+    public abstract void Return(int Slot);
     /// <summary>描く物を書く。</summary>
     protected virtual void Prepare(EffectWork Work)=>this.Current.Schedule.Draw(this,Work,Vector3.Zero);
 
@@ -60,7 +64,7 @@ internal abstract class PortableEffects:IEffectCommands {
             }
         }
         foreach(var Storage in this.Storages.Values.Where(static Item=>!Item.IsUsed).ToArray()){
-            this.Storages.Remove(Storage.Program);
+            this.Storages.Remove(Storage.Key);
             this.Close(Storage);
         }
         this.Drawings.Sort(static (Left,Right)=>Right.Distance.CompareTo(Left.Distance));
@@ -68,9 +72,9 @@ internal abstract class PortableEffects:IEffectCommands {
     }
     private void Record(EffectWork Work,bool Advances){
         var Program=Work.Program;
-        if(!this.Storages.TryGetValue(Program,out var Storage)){
-            Storage=new(Program,this.NextId++);
-            this.Storages.Add(Program,Storage);
+        if(!this.Storages.TryGetValue(Work.Key,out var Storage)){
+            Storage=new(Work.Key,Program,this.NextId++);
+            this.Storages.Add(Work.Key,Storage);
         }
         this.Current=Storage;
         Storage.IsUsed=true;

@@ -11,6 +11,10 @@ public interface IEffectCommands {
     void Run(EffectKernel Kernel,in EffectPlan Plan,uint Groups);
     /// <summary>組の数を、<c>Args</c> の語から読む。</summary>
     void RunIndirect(EffectKernel Kernel,in EffectPlan Plan,uint ArgsWord);
+    /// <summary><c>Data</c> の置き場を、番号の付いた写しに取っておく。</summary>
+    void Keep(int Slot)=>throw new NotSupportedException();
+    /// <summary><see cref="Keep"/> で取った写しを、<c>Data</c> の置き場へ戻す。</summary>
+    void Return(int Slot)=>throw new NotSupportedException();
 }
 
 /// <summary>置き場ごとの語の数。置いた物の数が増えたときに作り直すのは、<c>Cells</c>、<c>Drawn</c>、<c>Args</c> だけでよい。</summary>
@@ -114,8 +118,29 @@ public sealed class EffectSchedule(EffectProgram Program,bool IsMerged=false) {
         };
     }
 
+    /// <summary>写しを取ったときの、置き場の外に持つ値。</summary>
+    private sealed record Past(uint Bank,uint LastTick,float LastStep,uint Side,uint[]Versions);
+    private readonly Dictionary<int,Past>Kept=[];
+    private void Return(IEffectCommands Commands,int Slot){
+        if(!this.Kept.TryGetValue(Slot,out var Past)){
+            // 置き場の始め。中身は、次の刻みが空にする。
+            (this.Bank,this.LastTick,this.Side,this.HasStarted)=(0u,0u,0u,false);
+            return;
+        }
+        Commands.Return(Slot);
+        (this.Bank,this.LastTick,this.LastStep,this.Side,this.HasStarted)=(Past.Bank,Past.LastTick,Past.LastStep,Past.Side,true);
+        Past.Versions.CopyTo(this.Versions,0);
+    }
+
     /// <summary>1 刻み進める。</summary>
     public void Advance(IEffectCommands Commands,EffectTick Tick){
+        if(Tick.ReturnTo is { } Slot){ this.Return(Commands,Slot); }
+        this.Step(Commands,Tick);
+        if(Tick.KeepAs==EffectTick.NoSlot){ return; }
+        Commands.Keep(Tick.KeepAs);
+        this.Kept[Tick.KeepAs]=new(this.Bank,this.LastTick,this.LastStep,this.Side,[..this.Versions]);
+    }
+    private void Step(IEffectCommands Commands,EffectTick Tick){
         var Shared=Program.Shared;
         var Passed=unchecked((uint)Tick.Number-this.LastTick);
         this.LastTick=unchecked((uint)Tick.Number);

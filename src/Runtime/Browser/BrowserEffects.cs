@@ -29,6 +29,10 @@ internal sealed class BrowserEffects:PortableEffects {
     internal const uint ShapeCode=8;
     /// <summary>煙の箱を描く。効果の番号、描く段の番号、箱の先頭の語、目の数 3 つ、中心、炎の明るさ、大きさ、色。</summary>
     internal const uint FogCode=9;
+    /// <summary>粒の置き場の写しを残す。写しの番号。</summary>
+    internal const uint KeepCode=10;
+    /// <summary>写しを粒の置き場へ戻す。写しの番号。</summary>
+    internal const uint ReturnCode=11;
     private readonly ArrayBufferWriter<uint>Words=new();
     private readonly Dictionary<string,uint>Numbers=new(StringComparer.Ordinal);
     private readonly List<string>Texts=[];
@@ -94,6 +98,8 @@ internal sealed class BrowserEffects:PortableEffects {
     public override void UseDrawn(int Drawing)=>this.Write([DrawnCode,(uint)Drawing]);
     public override void Run(EffectKernel Kernel,in EffectPlan Plan,uint Groups)=>this.Write(RunCode,Kernel,in Plan,Groups);
     public override void RunIndirect(EffectKernel Kernel,in EffectPlan Plan,uint ArgsWord)=>this.Write(RunIndirectCode,Kernel,in Plan,ArgsWord);
+    public override void Keep(int Slot)=>this.Write([KeepCode,(uint)Slot]);
+    public override void Return(int Slot)=>this.Write([ReturnCode,(uint)Slot]);
     private void Write(uint Code,EffectKernel Kernel,in EffectPlan Plan,uint Count){
         if(!this.Numbers.TryGetValue(Kernel.Key,out var Number)){
             Number=(uint)this.Texts.Count;

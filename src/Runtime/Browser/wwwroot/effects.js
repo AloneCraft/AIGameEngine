@@ -1,6 +1,6 @@
 // C# で書いた効果を WebGPU で動かす。計算の順番は C# の EffectSchedule が決め、BrowserEffects が数の列にする。ここは、その列を読んで命令を出すだけ。
 const headerWords=40,planWords=36,spriteBytes=48,pointBytes=24;
-const open=1,given=2,drawn=3,run=4,runIndirect=5,show=6,close=7,shape=8,fog=9;
+const open=1,given=2,drawn=3,run=4,runIndirect=5,show=6,close=7,shape=8,fog=9,keep=10,giveBack=11;
 const ribbonLook=2,meshLook=3,liquidLook=5;
 const viewBytes=160;
 
@@ -52,7 +52,7 @@ export async function createEffects(device,api) {
     function release(id) {
         const old=storages.get(id);
         storages.delete(id);
-        for(const buffer of [old.data,old.cells,old.args,...old.drawn]) buffer.destroy();
+        for(const buffer of [old.data,old.cells,old.args,...old.drawn,...old.kept.values()]) buffer.destroy();
     }
     /** 粒を進め、描く物を書く。描く物の一覧を返す。 */
     function advance(encoder,lensX,lensY) {
@@ -67,7 +67,7 @@ export async function createEffects(device,api) {
                 case open: {
                     const [id,isNew,isGrown,dataWords,cellWords,drawnWords,argWords,drawings]=words.subarray(at,at+8);
                     at+=8;
-                    if(isNew) storages.set(id,{data:storage(dataWords,"aige-effect-data"),drawn:[]});
+                    if(isNew) storages.set(id,{data:storage(dataWords,"aige-effect-data",GPUBufferUsage.COPY_SRC|GPUBufferUsage.COPY_DST),drawn:[],kept:new Map()});
                     current=storages.get(id);
                     if(isGrown) {
                         for(const buffer of [current.cells,current.args,...current.drawn]) buffer?.destroy();
@@ -92,6 +92,7 @@ export async function createEffects(device,api) {
                     at+=2+planWords;
                     break;
                 }
+                case keep: case giveBack: calls.push({slot:words[at],isKeep:words[at-1]===keep,storage:current}); at++; break;
                 case show: shown.push({storage:storages.get(words[at]),drawing:words[at+1],look:words[at+2],argsWord:words[at+3],shape:shapes.get(words[at+4])}); at+=5; break;
                 case fog: {
                     const [look,id,drawing,first,r,u,f]=words.subarray(at,at+7);
@@ -121,8 +122,21 @@ export async function createEffects(device,api) {
         if(calls.length) {
             const planUpload=pack("aige-effect-plans",plans,GPUBufferUsage.UNIFORM);
             const valueUpload=pack("aige-effect-values",values,GPUBufferUsage.STORAGE);
-            const pass=encoder.beginComputePass({label:"aige-effects"});
-            calls.forEach((call,index)=>{
+            let pass,index=-1;
+            for(const call of calls) {
+                if(call.slot!==undefined) {
+                    // 置き場の写しは、計算のまとまりの外でしか作れない。
+                    pass?.end();
+                    pass=undefined;
+                    const {data,kept}=call.storage;
+                    if(!kept.has(call.slot)) kept.set(call.slot,device.createBuffer({label:"aige-effect-kept",size:data.size,usage:GPUBufferUsage.COPY_SRC|GPUBufferUsage.COPY_DST}));
+                    const copy=kept.get(call.slot);
+                    if(call.isKeep) encoder.copyBufferToBuffer(data,0,copy,0,data.size);
+                    else encoder.copyBufferToBuffer(copy,0,data,0,data.size);
+                    continue;
+                }
+                index++;
+                pass??=encoder.beginComputePass({label:"aige-effects"});
                 const {data,cells,args,drawn}=call.storage;
                 const resources=[
                     {buffer:planUpload.buffer,offset:planUpload.offsets[index],size:planWords*4},{buffer:data},{buffer:cells},{buffer:drawn[call.target]},
@@ -133,8 +147,8 @@ export async function createEffects(device,api) {
                     entries:call.kernel.slots.map(binding=>({binding,resource:resources[binding]}))}));
                 if(call.isIndirect) pass.dispatchWorkgroupsIndirect(args,call.count*4);
                 else pass.dispatchWorkgroups(call.count);
-            });
-            pass.end();
+            }
+            pass?.end();
         }
         return shown;
     }

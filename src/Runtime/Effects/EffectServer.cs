@@ -16,8 +16,12 @@ public sealed class EffectServer {
     private Logical.Vector3 Camera;
     private bool WasSubmitted;
     private EffectBatch?Last;
+    /// <summary>時刻を外から決める物の、時刻（始めからの刻みの数）と、撮り直しの番号。</summary>
+    private readonly Dictionary<Entity,(ulong Tick,uint Take)>Clocks=[];
+    /// <summary>時刻を外から決める物の組。ほかの物の粒を戻さないように、置き場を分ける。</summary>
+    private readonly Dictionary<(EffectProgram Program,Entity Entity),(EffectGroup Group,bool IsSeen)>Clocked=[];
     /// <summary>新しい順でない、使っている組の一覧。診断に使う。</summary>
-    public IReadOnlyCollection<EffectGroup>All=>this.Groups.Values;
+    public IReadOnlyCollection<EffectGroup>All=>[..this.Groups.Values,..this.Clocked.Values.Select(static Item=>Item.Group)];
 
     public EffectGroup Group(EffectProgram Program,int BirthKinds,int TickRate){
         if(!this.Groups.TryGetValue(Program,out var Group)){
@@ -25,6 +29,33 @@ public sealed class EffectServer {
             this.Groups.Add(Program,Group);
         }
         return Group;
+    }
+    /// <summary>この刻みの、効果の時刻を決める。値を集める System より前に呼ぶ。</summary>
+    internal void SetClock(Entity Entity,in EffectClock Clock,int TickRate){
+        // 固定小数点では、1/60 秒を 60 回足しても 1 秒に少し足りない。
+        const long Slack=1024;
+        var Ticks=LogicalNumeric.FloorQuotientClamped(Clock.Time*LogicalScalar.FromInt64(TickRate*Slack)+LogicalScalar.One,LogicalScalar.FromInt64(Slack));
+        this.Clocks[Entity]=((ulong)Math.Max(Ticks,0L),Clock.Take);
+    }
+    /// <summary>この刻みの値を集める組。<see cref="EffectGroup.Turns"/> 回集めて、1 回ごとに <see cref="EffectGroup.EndTurn"/> を呼ぶ。</summary>
+    public EffectGroup Open(Entity Entity,EffectProgram Program,int BirthKinds,int TickRate){
+        if(!this.Clocks.TryGetValue(Entity,out var Time)){ return this.Group(Program,BirthKinds,TickRate); }
+        if(!this.Clocked.TryGetValue((Program,Entity),out var Found)){ Found.Group=new(Program,BirthKinds,TickRate,HasClock:true); }
+        this.Clocked[(Program,Entity)]=(Found.Group,true);
+        Found.Group.Aim(Time.Tick,Time.Take);
+        return Found.Group;
+    }
+    /// <summary>描く値を書く組。まだ刻みを進めていなければ null。</summary>
+    public EffectGroup?Find(Entity Entity,EffectProgram Program){
+        if(this.Clocked.TryGetValue((Program,Entity),out var Found)){ return Found.Group; }
+        return this.Groups.GetValueOrDefault(Program);
+    }
+    /// <summary>出来事を、同じ種類の効果の全部に伝える。</summary>
+    public void Hear<T>(EffectProgram Program,int BirthKinds,int TickRate,int Kind,in T Event) where T:struct {
+        this.Group(Program,BirthKinds,TickRate).Hear(Kind,in Event);
+        foreach(var (Key,Item) in this.Clocked){
+            if(ReferenceEquals(Key.Program,Program)){ Item.Group.Hear(Kind,in Event); }
+        }
     }
     public bool TryPose(Entity Entity,EcsWorld World,out EffectPose Pose){
         Pose=default;
@@ -52,6 +83,15 @@ public sealed class EffectServer {
     /// <summary>集めた値を 1 刻みにまとめる。</summary>
     internal void CommitTick(){
         foreach(var Group in this.Groups.Values){ Group.CommitTick(); }
+        this.Clocks.Clear();
+        foreach(var (Key,Item) in this.Clocked.ToArray()){
+            Item.Group.ForgetEvents();
+            if(Item.IsSeen){
+                this.Clocked[Key]=(Item.Group,false);
+            }else{
+                this.Clocked.Remove(Key);
+            }
+        }
     }
     /// <summary>このフレームの、描画空間の原点。</summary>
     public void LookFrom(Logical.Vector3 Camera)=>this.Camera=Camera;
@@ -62,7 +102,7 @@ public sealed class EffectServer {
     /// <summary>描画の側へ渡す仕事を集める。渡す物も、消す物もなければ null。</summary>
     public EffectWork[]?Submit(float Alpha){
         this.Works.Clear();
-        foreach(var Group in this.Groups.Values){
+        foreach(var Group in this.All){
             this.FindShapes(Group);
             if(Group.Submit(Alpha) is { } Work){ this.Works.Add(Work); }
         }

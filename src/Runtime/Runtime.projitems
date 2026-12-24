@@ -154,6 +154,8 @@
     <Compile Include="$(MSBuildThisFileDirectory)Effects\EffectWriter.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Effects\EffectGroup.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Effects\EffectServer.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Effects\EffectHistory.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Effects\EffectClock.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Effects\EffectTable.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Effects\EffectSource.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Effects\EffectRibbon.cs" />

@@ -59,6 +59,11 @@ internal abstract class EffectGpu:IEffectCommands,IDisposable {
         this.Runs++;
         this.DispatchIndirect(Kernel,ArgsWord);
     }
+    private readonly Dictionary<int,uint[]>Kept=[];
+    /// <summary>残っている写しの数。</summary>
+    internal int KeptCount=>this.Kept.Count;
+    public void Keep(int Slot)=>this.Kept[Slot]=this.Read(Data);
+    public void Return(int Slot)=>this.Write(Data,this.Kept[Slot]);
     private void WritePlan(EffectPlan Plan)=>this.Write(Parameters,System.Runtime.InteropServices.MemoryMarshal.Cast<EffectPlan,uint>(new Span<EffectPlan>(ref Plan)));
 
     internal void Advance(EffectWork Work){

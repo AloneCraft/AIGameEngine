@@ -231,7 +231,7 @@ internal static class EffectSystemEmitter {
             if(Found){ return "Effect."+Name; }
             return Missing;
         }
-        private string Group=>$"Effects.Group({this.Holder}.Program,{Particles.Births.Length},State.FixedTickRate)";
+        private string Kind=>$"{this.Holder}.Program,{Particles.Births.Length},State.FixedTickRate";
         private string Place=>$"!Effects.TryPose(Entity,State.World,out var Pose)||Group.Place(Entity,in Pose,{this.Setting("Seed","uint","0u")},{this.Setting("Importance","float","0f")}) is not {{ }} Placed";
         private void WriteSystem(string Name,string Attributes,string Parameters,Action WriteBody){
             this.Systems.Add(Name);
@@ -251,15 +251,19 @@ internal static class EffectSystemEmitter {
         private static string Whole(string Name)=>$"(int)Effect.{Name}";
 
         private void WriteTick()=>this.WriteSystem(this.Holder+"Tick",Phase("PostPhysics")+After("EffectSceneReady")+Before("EffectTickCommit"),$"{Entities}Entity Entity,{this.RowParameters}",()=>{
-            this.Line($"        var Group={this.Group};");
+            // 時刻を外から決める効果は、1 度に 0 回か、何回か進める。
+            this.Line($"        var Group=Effects.Open(Entity,{this.Kind});");
+            this.Line("        for(var Turn=0;Turn<Group.Turns;Turn++){");
             this.Line($"        if({this.Place}){{ return; }}");
             // 状態を持たない粒は、描くときの値だけで決まる。
             if(Particles.Loop is not null){
-                if(this.Sources.Length==0){ return; }
-                this.Line("        for(var Anchor=0;Anchor<Placed.AnchorCount;Anchor++){");
-                this.Line("            var Frame=Group.FrameOf(Placed,Anchor);");
-                foreach(var Input in this.Sources){ this.Line($"            Effects.Gather<{this.Full(Input.TypeName)}>(Entity,Placed,Anchor,in Frame,{this.Reach});"); }
-                this.Line("        }");
+                if(this.Sources.Length>0){
+                    this.Line("        for(var Anchor=0;Anchor<Placed.AnchorCount;Anchor++){");
+                    this.Line("            var Frame=Group.FrameOf(Placed,Anchor);");
+                    foreach(var Input in this.Sources){ this.Line($"            Effects.Gather<{this.Full(Input.TypeName)}>(Entity,Placed,Anchor,in Frame,{this.Reach});"); }
+                    this.Line("        }");
+                }
+                this.WriteEndTurn();
                 return;
             }
             this.Line("        for(var Anchor=0;Anchor<Placed.AnchorCount;Anchor++){");
@@ -282,13 +286,17 @@ internal static class EffectSystemEmitter {
                     this.Line($"        Group.Burst(Placed,{Kind},{Whole(Birth.Count!)});");
                 }
             }
+            this.WriteEndTurn();
         });
+        private void WriteEndTurn(){
+            this.Line("        Group.EndTurn();");
+            this.Line("        }");
+        }
         /// <summary>出来事をためる System。段階（phase）は書かないので、出来事を送る System の後ろに自動で並ぶ。粒は、次に値を集めるときに生まれる。</summary>
         private void WriteReaction(int Kind,KernelBirthStage Birth,KernelStruct Event)=>
-            this.WriteSystem(this.Holder+Birth.Name,string.Empty,$"in {this.Full(Event.TypeName)} Event",()=>this.Line($"        {this.Group}.Hear({Kind},in Event);"));
+            this.WriteSystem(this.Holder+Birth.Name,string.Empty,$"in {this.Full(Event.TypeName)} Event",()=>this.Line($"        Effects.Hear({this.Kind},{Kind},in Event);"));
         private void WriteShow()=>this.WriteSystem(this.Holder+"Show",Phase("Presentation")+After("EffectShowBegin")+Before("EffectShowCommit"),$"{Entities}Entity Entity,{this.RowParameters}",()=>{
-            this.Line($"        var Group={this.Group};");
-            this.Line("        if(Group.Find(Entity) is not { } Placed){ return; }");
+            this.Line($"        if(Effects.Find(Entity,{this.Holder}.Program) is not {{ }} Group||Group.Find(Entity) is not {{ }} Placed){{ return; }}");
             this.Line("        for(var Anchor=0;Anchor<Placed.AnchorCount;Anchor++){");
             this.Line("            var Writer=Group.Show(Placed,Anchor,Effects.CenterOf(Placed),out var Frame);");
             this.Line($"            {this.Holder}.Write(ref Writer,in Frame,{this.RowArguments}{this.SourceArguments(static Type=>$"Effects.Kept<{Type}>(Placed,Anchor)")});");

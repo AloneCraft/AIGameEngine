@@ -34,6 +34,9 @@ internal sealed class AndroidEffects:PortableEffects {
         internal readonly Dictionary<(int Drawing,int Slot),(int Texture,int CountR,int CountU,int CountF)>Fogs=[];
         /// <summary>頂点の計算で作った粒の数。計算機能で作ったときは負の数。</summary>
         internal int Count=-1;
+        /// <summary><see cref="Data"/> の写し。</summary>
+        internal readonly Dictionary<int,int>Kept=[];
+        internal int DataBytes;
     }
     private readonly record struct Look(int Program,int View,int Lens,int TowardLight,int Sun,int Ambient);
     private readonly Dictionary<Storage,Buffers>Places=[];
@@ -595,7 +598,10 @@ internal sealed class AndroidEffects:PortableEffects {
         }
         this.Place=this.Places[this.Current];
         if(this.HasCompute){
-            if(IsNew){ this.Place.Data=MakeStorage(Sizes.DataWords); }
+            if(IsNew){
+                this.Place.Data=MakeStorage(Sizes.DataWords);
+                this.Place.DataBytes=checked((int)(Sizes.DataWords*WordBytes));
+            }
             if(IsGrown){
                 ReleaseBuffers(this.Place.Cells,this.Place.Args);
                 this.Place.Cells=MakeStorage(Sizes.CellWords);
@@ -618,6 +624,7 @@ internal sealed class AndroidEffects:PortableEffects {
         this.Places.Remove(Storage,out var Old);
         ReleaseBuffers(Old!.Data,Old.Cells,Old.Args);
         ReleaseBuffers(Old.Drawn);
+        ReleaseBuffers([..Old.Kept.Values]);
         foreach(var Fog in Old.Fogs.Values){ GL.GlDeleteTextures(1,[Fog.Texture],0); }
     }
     public override void UseGiven(ReadOnlySpan<uint>Words){
@@ -635,6 +642,20 @@ internal sealed class AndroidEffects:PortableEffects {
         GL.GlBindBuffer(GL31.GlDispatchIndirectBuffer,this.Place.Args);
         GL31.GlDispatchComputeIndirect(ArgsWord*WordBytes);
         GL31.GlMemoryBarrier(Barriers);
+    }
+    public override void Keep(int Slot){
+        if(!this.Place.Kept.TryGetValue(Slot,out var Copy)){
+            Copy=MakeStorage((uint)this.Place.DataBytes/WordBytes);
+            this.Place.Kept.Add(Slot,Copy);
+        }
+        this.CopyData(this.Place.Data,Copy);
+    }
+    public override void Return(int Slot)=>this.CopyData(this.Place.Kept[Slot],this.Place.Data);
+    private void CopyData(int From,int To){
+        GL31.GlMemoryBarrier(GL31.GlBufferUpdateBarrierBit);
+        GL.GlBindBuffer(GL3.GlCopyReadBuffer,From);
+        GL.GlBindBuffer(GL3.GlCopyWriteBuffer,To);
+        GL3.GlCopyBufferSubData(GL3.GlCopyReadBuffer,GL3.GlCopyWriteBuffer,0,0,this.Place.DataBytes);
     }
     private void Use(EffectKernel Kernel,in EffectPlan Plan){
         if(!this.Kernels.TryGetValue(Kernel.Key,out var Program)){

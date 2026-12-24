@@ -44,10 +44,22 @@ public sealed class EffectTick {
     public EffectBurst[]Bursts { get; init; }=[];
     /// <summary>この刻みに進める箱。</summary>
     public EffectBoxPlace[]Boxes { get; init; }=[];
+    /// <summary><see cref="ReturnTo"/> が置き場の始めの、何もない所を指すときの番号。</summary>
+    public const int Start=-1;
+    public const int NoSlot=-1;
+    /// <summary>この刻みを進める前に、GPU の置き場を戻す写しの番号。続きから進めるなら null。</summary>
+    public int?ReturnTo { get; init; }
+    /// <summary>この刻みを進めた後に、GPU の置き場の写しを残す番号。残さなければ <see cref="NoSlot"/>。</summary>
+    public int KeepAs { get; init; }=NoSlot;
     /// <summary>生まれる記録 1 つの語の数。始まりの番号、行、通し番号、段の番号と出来事の値の場所。</summary>
     private const int BirthWords=4;
     private const int EventShift=4;
 
+    /// <summary>写しの扱いだけを変えた、同じ刻み。</summary>
+    public EffectTick With(int?ReturnTo,int KeepAs)=>new(){
+        Number=this.Number,Step=this.Step,Rows=this.Rows,BirthsAt=this.BirthsAt,Births=this.Births,Born=this.Born,TablesAt=this.TablesAt,Given=this.Given,Bursts=this.Bursts,Boxes=this.Boxes,
+        ReturnTo=ReturnTo,KeepAs=KeepAs
+    };
     /// <summary>飛ばされた刻みの <paramref name="Late"/> を、この刻みで先に生む。もうない物の分は捨てる。</summary>
     internal EffectTick With(EffectProgram Program,EffectBurst[]Late){
         var Kept=Late.Where(Item=>Item.Row<this.Rows&&this.Given[Item.Row*Program.RowWords]!=0u&&this.Given[Item.Row*Program.RowWords+1]==Item.Seed).ToArray();
@@ -80,6 +92,10 @@ public sealed class EffectTick {
 /// <summary>効果 1 種類の、1 フレーム分の仕事。</summary>
 public sealed class EffectWork {
     public required EffectProgram Program { get; init; }
+    /// <summary>時刻を外から決める効果の、置き場の持ち主。ほかの物と置き場を分け合う効果では null。</summary>
+    public object?Owner { get; init; }
+    /// <summary>GPU の置き場を見分ける印。同じ物を渡し続ける間、置き場が残る。</summary>
+    public object Key=>this.Owner??this.Program;
     /// <summary>前の <see cref="EffectWork"/> より後の刻み。古い順。</summary>
     public required EffectTick[]Ticks { get; init; }
     /// <summary>描くときの、置いた物の行。すぐ後ろに、曲線の表が続く。状態を持たない粒では、その後ろに、置いた物ごとの記録（始まりの番号、行、数、寿命の刻み）が続く。</summary>
@@ -98,5 +114,5 @@ public sealed class EffectWork {
     /// <summary>描く煙の箱。</summary>
     public EffectFogPlace[]Fogs { get; init; }=[];
     /// <summary>刻みだけを入れ替えた、同じ仕事。</summary>
-    public EffectWork With(EffectTick[]Ticks)=>new(){ Program=this.Program,Ticks=Ticks,Rows=this.Rows,RowCount=this.RowCount,Alpha=this.Alpha,Centers=this.Centers,BirthsAt=this.BirthsAt,Births=this.Births,Born=this.Born,Shapes=this.Shapes,Fogs=this.Fogs };
+    public EffectWork With(EffectTick[]Ticks)=>new(){ Program=this.Program,Owner=this.Owner,Ticks=Ticks,Rows=this.Rows,RowCount=this.RowCount,Alpha=this.Alpha,Centers=this.Centers,BirthsAt=this.BirthsAt,Births=this.Births,Born=this.Born,Shapes=this.Shapes,Fogs=this.Fogs };
 }

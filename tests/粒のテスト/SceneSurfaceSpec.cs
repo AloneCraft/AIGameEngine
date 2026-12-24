@@ -185,5 +185,22 @@ public sealed class SceneSurfaceSpec {
             Assert.InRange(Chips.Average(static Chip=>Chip.Hits),Cpu.Alive.Average(static Item=>Item.Value.Hits)*0.95,Cpu.Alive.Average(static Item=>Item.Value.Hits)*1.05);
         }finally{ Tests.Stage.Surround(null); }
     }
+    [Fact]public void CollideMoving(){
+        //横へ 3 m/s、上へ 1 m/s で動く床に、止まった粒が触れる
+        var Around=new Around{ Pieces={ EffectPiece.Box(new(0f,-0.5f,0f),new(5f,0.5f,5f),Quaternion.Identity,new(3f,1f,0f)) } };
+        var Scene=Read(Around,Near(4f));
+        {
+            //こすれる床なら、床と一緒に動く
+            var (Position,Velocity)=(new Vector3(0f,0.02f,0f),Vector3.Zero);
+            Assert.True(Motion.Collide(ref Position,ref Velocity,Scene,0.05f,0f,1f));
+            Assert.InRange(Vector3.Distance(Velocity,new(3f,1f,0f)),0f,1e-4f);
+        }
+        {
+            //滑る床なら、押し上げられるだけで、横には動かない。はね返る割合は、床から見た速さに掛かる
+            var (Position,Velocity)=(new Vector3(0f,0.02f,0f),new Vector3(0f,-1f,0f));
+            Assert.True(Motion.Collide(ref Position,ref Velocity,Scene,0.05f,0.5f,0f));
+            Assert.InRange(Vector3.Distance(Velocity,new(0f,2f,0f)),0f,1e-4f);
+        }
+    }
     private static Rubble.Chip As(Particle Particle)=>MemoryMarshal.Cast<uint,Rubble.Chip>(Particle.Words)[0];
 }
