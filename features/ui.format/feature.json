@@ -1,0 +1,123 @@
+{
+  "feature": "ui.format",
+  "purpose": "ゲーム画面の意味を書く .cgeui と、見え方を書く .cgeuitheme（cge-ui-theme/2）を読み、決めた順に重ね、書き間違いを保存した時点で直せる形にして返す",
+  "outOfScope": [
+    "並べ方、描画、入力、UiScreen（段階 2 以降）",
+    "型とイベントの名前が C# に本当にあるかの検査（段階 3。ソース生成器が行う）",
+    "ソース生成器とゲームのビルドへの組み込み（段階 3）",
+    "前の形式 cge-ui-theme/1 を消すこと（段階 7）"
+  ],
+  "invariants": [
+    "環境と ECS を知らない、普通の C# にする",
+    "ファイルの中の順番を入れ替えても、重ねた結果が同じになる",
+    "間違いが 1 つあっても止まらず、残りも全部調べる",
+    "間違いには、ファイル名、行番号、正しい書き方か近い言葉を必ず付ける",
+    "前の形式 cge-ui-theme/1 を、今までどおり読める",
+    "調べていない物を、結果の notChecked に書く"
+  ],
+  "oracle": [
+    "設計書「重ねる順」から手で並べた、36 個の鍵の強さの表",
+    "間違いの見本に、読み込みの実装より先に印を付けて決めた、行と種類の答えの表",
+    "設計書に載っている JSON そのもの"
+  ],
+  "needsAuthor": [],
+  "documents": [
+    "Document/ゲーム画面のUI/実装と段階/lv2.md",
+    "Document/ゲーム画面のUI/画面ファイル/lv2.md",
+    "Document/ゲーム画面のUI/見た目ファイル/lv2.md",
+    "Document/ゲーム画面のUI/動きと乱数/lv2.md"
+  ],
+  "sources": [
+    "src/Engine/Core/Ui",
+    "tools/Cge/Ui"
+  ],
+  "frozen": [
+    "tests/画面UIのテスト/Samples.cs",
+    "tests/画面UIのテスト/UiCommandSpec.cs",
+    "tests/画面UIのテスト/UiLookSpec.cs",
+    "tests/画面UIのテスト/UiScreenDocumentSpec.cs",
+    "tests/画面UIのテスト/見本"
+  ],
+  "checks": [
+    {
+      "id": "build-tests",
+      "stage": 1,
+      "purpose": "試験とコマンドのビルドが通る",
+      "run": [
+        "dotnet",
+        "build",
+        "tests/画面UIのテスト/画面UIのテスト.csproj",
+        "--nologo",
+        "-m:4",
+        "-nodeReuse:false"
+      ],
+      "timeoutSeconds": 900
+    },
+    {
+      "id": "screen",
+      "stage": 2,
+      "purpose": "画面ファイルを読み、段、押せる物、値のつなぎが設計書と一致する",
+      "needs": [
+        "build-tests"
+      ],
+      "run": [
+        "dotnet",
+        "test",
+        "tests/画面UIのテスト/画面UIのテスト.csproj",
+        "--no-build",
+        "--nologo",
+        "--filter",
+        "FullyQualifiedName~UiScreenDocumentSpec",
+        "--logger",
+        "trx;LogFileName={trx}"
+      ],
+      "timeoutSeconds": 300,
+      "minTests": 5,
+      "startsFailing": true
+    },
+    {
+      "id": "cascade",
+      "stage": 2,
+      "purpose": "重ねる順が手で並べた表と一致し、書いた順によらない。土台とまとめても同じ決まりで重なる",
+      "needs": [
+        "build-tests"
+      ],
+      "run": [
+        "dotnet",
+        "test",
+        "tests/画面UIのテスト/画面UIのテスト.csproj",
+        "--no-build",
+        "--nologo",
+        "--filter",
+        "FullyQualifiedName~UiLookSpec",
+        "--logger",
+        "trx;LogFileName={trx}"
+      ],
+      "timeoutSeconds": 300,
+      "minTests": 8,
+      "startsFailing": true
+    },
+    {
+      "id": "command",
+      "stage": 3,
+      "purpose": "見本が通り、間違いの見本が全部、正しい行と直し方で見つかる",
+      "needs": [
+        "build-tests"
+      ],
+      "run": [
+        "dotnet",
+        "test",
+        "tests/画面UIのテスト/画面UIのテスト.csproj",
+        "--no-build",
+        "--nologo",
+        "--filter",
+        "FullyQualifiedName~UiCommandSpec",
+        "--logger",
+        "trx;LogFileName={trx}"
+      ],
+      "timeoutSeconds": 300,
+      "minTests": 49,
+      "startsFailing": true
+    }
+  ]
+}

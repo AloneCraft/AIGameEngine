@@ -141,6 +141,8 @@ public struct GravitySettings {
     public GravityMethod Method;
 }
 
+/// <summary>物理の中での番号。場面が node ごとに決める。</summary>
+[EcsSnapshotOutsideCells]
 public struct PhysicsStableId:IRuntimeComponent<Collider> {
     public ulong Value;
 }

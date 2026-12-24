@@ -1,0 +1,10 @@
+{
+  "schema": "cge-ui/1", "kind": "screen", "name": "画面",
+  "children": [
+    { "kind": "text", "name": "文", "text": "あ",
+      "color": "#FFFFFF",
+      "x": 10,
+      "motion": { "time": 1 },
+      "position": "top" }
+  ]
+}

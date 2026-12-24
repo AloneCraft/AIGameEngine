@@ -1,0 +1,13 @@
+{
+  "schema": "cge-ui/1", "kind": "screen", "name": "画面",
+  "children": [
+    { "kind": "menu", "name": "主", "text": "主", "children": [
+      { "kind": "group", "name": "行", "repeat": "道具", "children": [
+        { "kind": "menu", "name": "中のメニュー", "text": "中", "children": [] },
+        { "kind": "value", "name": "個数", "repeat": "効果", "value": "{行.数}" },
+        { "kind": "text", "name": "説明", "text": "{行.説明}", "reveal": 0.1 },
+        { "kind": "item", "name": "使う", "text": "{行.名前}", "action": "する", "access": "U" }
+      ] }
+    ] }
+  ]
+}

@@ -21,8 +21,8 @@ namespace CSharpGameEngine.CodeAnalysis;
 /// </para>
 /// </summary>
 internal static class SceneInstantiateEmitter {
-    /// <summary>生成する1つのメソッドに並べる node の数の上限。</summary>
-    private const int NodesPerMethod=32;
+    /// <summary>生成する1つのメソッドに並べる部品の数の上限。node は途中で分けないので、部品がこれより多い node は 1 つで 1 メソッドにする。</summary>
+    private const int ComponentsPerMethod=32;
     /// <summary>これより短い式は、同じ値でもまとめない（関数にしても短くならないため）。</summary>
     private const int SharedValueLength=256;
     private const string EntityFullyQualifiedName="global::CSharpGameEngine.Entities.Entity";
@@ -162,7 +162,7 @@ internal static class SceneInstantiateEmitter {
     /// <summary>
     /// 全部の node を作る順に作り、root の Entity を返す CgeBuild を出す。
     /// 1つのメソッドに並べると、ローカル変数が node の数に比例して増え、実行時にスタックがあふれる。
-    /// 多いときは決まった数ずつ別のメソッドに分け、親は配列で受け渡す。作る順と値は分けないときと同じ。
+    /// 多いときは部品の数で区切って別のメソッドに分け、親は配列で受け渡す。作る順と値は分けないときと同じ。
     /// </summary>
     private static void EmitBuild(List<string>Lines,List<(SceneEmitNode Node,int Parent)>Nodes,string SceneFullyQualifiedName,GameSystemRegistry Registry,
         Dictionary<string,int>ComponentIndexByType,SceneRuntimeComponentMap RuntimeComponents){
@@ -170,7 +170,8 @@ internal static class SceneInstantiateEmitter {
         List<string>Shared=[];
         var Values=ShareValues(Nodes,Shared);
         Lines.Add($"    private static {EntityFullyQualifiedName} CgeBuild{Signature}) {{");
-        if(Nodes.Count<=NodesPerMethod){
+        var Starts=SplitNodes(Nodes,RuntimeComponents);
+        if(Starts.Count==1){
             foreach(var (Node,Parent) in Nodes){
                 EmitNode(Lines,Node,$"{EntityFullyQualifiedName} {Node.LocalName}",SceneFullyQualifiedName,Parent<0?null:Nodes[Parent].Node.LocalName,Registry,ComponentIndexByType,RuntimeComponents,Values);
             }
@@ -178,12 +179,14 @@ internal static class SceneInstantiateEmitter {
             Lines.Add("    }");
         } else {
             Lines.Add($"        {EntityFullyQualifiedName}[] SceneNodes = new {EntityFullyQualifiedName}[{Nodes.Count}];");
-            for(int Start=0;Start<Nodes.Count;Start+=NodesPerMethod){ Lines.Add($"        CgeBuild{Start/NodesPerMethod}(ref World, in Build, SceneNodes);"); }
+            for(int Part=0;Part<Starts.Count;Part++){ Lines.Add($"        CgeBuild{Part}(ref World, in Build, SceneNodes);"); }
             Lines.Add("        return SceneNodes[0];");
             Lines.Add("    }");
-            for(int Start=0;Start<Nodes.Count;Start+=NodesPerMethod){
-                Lines.Add($"    private static void CgeBuild{Start/NodesPerMethod}{Signature}, {EntityFullyQualifiedName}[] SceneNodes) {{");
-                for(int Index=Start;Index<Nodes.Count&&Index<Start+NodesPerMethod;Index++){
+            for(int Part=0;Part<Starts.Count;Part++){
+                Lines.Add($"    private static void CgeBuild{Part}{Signature}, {EntityFullyQualifiedName}[] SceneNodes) {{");
+                var End=Nodes.Count;
+                if(Part+1<Starts.Count){ End=Starts[Part+1]; }
+                for(int Index=Starts[Part];Index<End;Index++){
                     var (Node,Parent)=Nodes[Index];
                     EmitNode(Lines,Node,$"SceneNodes[{Index}]",SceneFullyQualifiedName,Parent<0?null:$"SceneNodes[{Parent}]",Registry,ComponentIndexByType,RuntimeComponents,Values);
                 }
@@ -191,6 +194,22 @@ internal static class SceneInstantiateEmitter {
             }
         }
         Lines.AddRange(Shared);
+    }
+
+    /// <summary>各メソッドが受け持つ最初の node の番号。スタックは node の数でなく部品の値の数で決まるので、部品の数で区切る。</summary>
+    private static List<int>SplitNodes(List<(SceneEmitNode Node,int Parent)>Nodes,SceneRuntimeComponentMap RuntimeComponents){
+        List<int>Starts=[0];
+        var Components=0;
+        for(int Index=0;Index<Nodes.Count;Index++){
+            var (Node,Parent)=Nodes[Index];
+            var Count=BuildEffectiveComponents(Node,Parent<0?null:Node.LocalName,RuntimeComponents).Count;
+            if(Components>0&&Components+Count>ComponentsPerMethod){
+                Starts.Add(Index);
+                Components=0;
+            }
+            Components+=Count;
+        }
+        return Starts;
     }
 
     /// <summary>

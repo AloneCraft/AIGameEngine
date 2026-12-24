@@ -20,12 +20,20 @@ public sealed partial class StudioPage{
 
     private sealed record ControlItem(string Kind,string Name,string Value,FrameworkElement Element);
 
-    private Window? ControlledWindow;
+    //命令を実行している間と、その命令で窓を閉じることになったときに真。
+    private bool Answering,ClosesAfterAnswer;
 
-    internal void StartControl(Window Window){
-        this.ControlledWindow=Window;
-        _=this.ServeControl(this.Lifetime.Token);
+    /// <summary>窓を閉じる。コマンドで閉じるときは、返事が届くまで待つ。</summary>
+    private void CloseHost(){
+        if(this.Answering){
+            this.ClosesAfterAnswer=true;
+            this.Status.Text="閉じます。";
+            return;
+        }
+        this.HostWindow?.Close();
     }
+
+    internal void StartControl()=>_=this.ServeControl(this.Lifetime.Token);
 
     private async Task ServeControl(CancellationToken Token){
         var Name=ControlPipePrefix+Environment.ProcessId;
@@ -38,11 +46,15 @@ public sealed partial class StudioPage{
                 if(Line is null){continue;}
                 var Args=JsonSerializer.Deserialize<string[]>(Line)??[];
                 var Reply=await this.OnInterface(Args);
-                await Pipe.WriteAsync(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(new{ok=Reply.Ok,text=Reply.Text})+"\n"),Token);
-                await Pipe.FlushAsync(Token);
-                if(OperatingSystem.IsWindows()){Pipe.WaitForPipeDrain();}
+                try{
+                    await Pipe.WriteAsync(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(new{ok=Reply.Ok,text=Reply.Text})+"\n"),Token);
+                    await Pipe.FlushAsync(Token);
+                    if(OperatingSystem.IsWindows()){Pipe.WaitForPipeDrain();}
+                }finally{
+                    if(this.ClosesAfterAnswer){this.DispatcherQueue.TryEnqueue(()=>this.HostWindow?.Close());}
+                }
                 //閉じる命令は、返事が届いてから実行する。
-                if(Reply.Ok&&Args is ["stop",..]){this.DispatcherQueue.TryEnqueue(()=>{if(this.TrySaveOnClose()){this.ControlledWindow?.Close();}});}
+                if(Reply.Ok&&Args is ["stop",..]){this.DispatcherQueue.TryEnqueue(()=>this.CloseNow());}
             }catch(OperationCanceledException){
                 return;
             }catch(Exception Error)when(Error is IOException or JsonException){
@@ -54,11 +66,15 @@ public sealed partial class StudioPage{
     private Task<(bool Ok,string Text)> OnInterface(string[] Args){
         var Done=new TaskCompletionSource<(bool,string)>(TaskCreationOptions.RunContinuationsAsynchronously);
         if(!this.DispatcherQueue.TryEnqueue(async()=>{
+            (bool,string) Reply;
+            this.Answering=true;
             try{
-                Done.SetResult((true,await this.RunControl(Args)));
+                Reply=(true,await this.RunControl(Args));
             }catch(Exception Error){
-                Done.SetResult((false,Error.Message));
+                Reply=(false,Error.Message);
             }
+            this.Answering=false;
+            Done.SetResult(Reply);
         })){Done.SetResult((false,"Studio は終了処理中です。"));}
         return Done.Task;
     }
@@ -71,6 +87,7 @@ public sealed partial class StudioPage{
             case ["list","--all"]:return Describe(this.ControlItems(true));
             case ["commands"]:return string.Join('\n',this.FindEntries().Where(static Entry=>Entry.Note=="操作").Select(static Entry=>Entry.Label));
             case ["run",var Label]:{
+                if(this.WaitingAsk is not null){throw new InvalidOperationException("先に、保存していない地図をどうするかを選んでください。"+this.MapAskText.Text);}
                 var Entry=this.FindEntries().FirstOrDefault(Item=>Item.Note=="操作"&&Item.Label==Label)??throw new ArgumentException($"操作「{Label}」はありません。commands で一覧を見られます。");
                 this.CloseSheets();
                 Entry.Run();
@@ -96,6 +113,10 @@ public sealed partial class StudioPage{
                 return Map.Report;
             }
             case ["status"]:return this.ControlStatus();
+            case ["size",var Width,var Height]:{
+                (this.HostWindow??throw new InvalidOperationException("窓がありません。")).AppWindow.Resize(new(int.Parse(Width),int.Parse(Height)));
+                return Width+"x"+Height;
+            }
             case ["shot",var Path]:return await this.Shot(Path);
             case ["stop",..var Rest]:{
                 if(this.MapEditor is {HasUnsaved:true}&&!Rest.Contains("--discard")){throw new InvalidOperationException("地図に保存していない変更があります。保存するか、--discard を付けてください。");}
@@ -106,13 +127,17 @@ public sealed partial class StudioPage{
         static string Describe(IEnumerable<ControlItem> Items)=>string.Join('\n',Items.Select(static(Item,Index)=>$"#{Index}\t{Item.Kind}\t{Item.Name}\t{Item.Value}"));
     }
 
-    private string ControlStatus()=>this.MapSheet.Visibility==Visibility.Visible&&this.MapEditor is {} Map?Map.Report:this.Status.Text;
+    private string ControlStatus(){
+        if(this.WaitingAsk is not null){return this.MapAskText.Text;}
+        if(this.MapSheet.Visibility==Visibility.Visible&&this.MapEditor is {} Map){return Map.Report;}
+        return this.Status.Text;
+    }
 
     private MapPane OpenMap()=>this.MapSheet.Visibility==Visibility.Visible&&this.MapEditor is {} Map?Map:throw new InvalidOperationException("地図エディタを開いてください（run 地図を編集）。");
 
     /// <summary>利用者が触れる部品。シートを開いている間は、その中だけ。</summary>
     private List<ControlItem> ControlItems(bool WithText){
-        DependencyObject Scope=new FrameworkElement[]{this.StartSheet,this.FindSheet,this.HelpSheet,this.ProfileSheet,this.MapSheet}.FirstOrDefault(static Sheet=>Sheet.Visibility==Visibility.Visible)??(DependencyObject)this;
+        DependencyObject Scope=new FrameworkElement[]{this.MapAskLayer,this.StartSheet,this.FindSheet,this.HelpSheet,this.ProfileSheet,this.MapSheet}.FirstOrDefault(static Sheet=>Sheet.Visibility==Visibility.Visible)??(DependencyObject)this;
         var Items=new List<ControlItem>();
         Visit(Scope);
         return Items;

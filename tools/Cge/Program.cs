@@ -15,6 +15,7 @@ internal static class Program {
         ("primitive","Write a primitive shape (Box, Sphere, ...) as a .glb (bridge)"),
         ("scene-schema","Copy the scene JSON Schema out of a game assembly"),
         ("shader-graph","Compile shader graphs and compute shaders, publish artifacts, build distance fields"),
+        ("ui","Check game screen files (.cgeui) and look files (.cgeuitheme)"),
         ("unreal","Import Unreal Engine level and template exports"),
     ];
 
@@ -38,12 +39,19 @@ internal static class Program {
             case "primitive":return await CSharpGameEngine.Primitive.Cli.PrimitiveCommand.RunAsync(Rest);
             case "scene-schema":return CSharpGameEngine.SceneSchema.Cli.Program.Run(Rest);
             case "shader-graph":return OperatingSystem.IsWindowsVersionAtLeast(6,1)?CSharpGameEngine.ShaderGraph.Cli.ShaderGraphCli.Run(Rest):WindowsOnly(Arguments[0]);
+            case "ui":return UiOnStandardOutput(Rest);
             case "unreal":return CSharpGameEngine.Unreal.SceneImporter.UnrealCommand.Run(Rest);
             default:
                 Console.Error.WriteLine($"Unknown command: {Arguments[0]}");
                 WriteUsage(Console.Error);
                 return 2;
         }
+    }
+
+    /// <summary>画面の UI のコマンドは、日本語の入った JSON を返す。環境の文字コードによらず UTF-8 で書く。</summary>
+    private static int UiOnStandardOutput(string[]Arguments){
+        using var Output=new StreamWriter(Console.OpenStandardOutput());
+        return CSharpGameEngine.Ui.Cli.UiCommand.Run(Arguments,Output,Console.Error);
     }
 
     private static int WindowsOnly(string Command){

@@ -28,7 +28,8 @@ internal static class Program{
         ["physics.gravity-record"]=GravityProbe.Record,
         ["physics.free-fall"]=PhysicsProbe.FreeFall,
         ["physics.worker-count"]=PhysicsProbe.WorkerCount,
-        ["studio.cli"]=StudioCliProbe.Run
+        ["studio.cli"]=StudioCliProbe.Run,
+        ["studio.cli-unsaved"]=StudioUnsavedMapProbe.Run
     };
 
     private static int Main(string[] Args){

@@ -237,6 +237,20 @@ public sealed class ChangeTrackingSpec {
             Assert.True(Column.IsChunkNewerThan(1,new(10)));
         }
         {
+            //入れ替えると番号も入れ替わり、どちらのチャンクも、入ってきた行より古くならない
+            ChangeVersionColumn Swapped=new();
+            Swapped.EnsureCapacity(1);
+            Swapped.EnsureCapacity(ChunkLayout.Size+1);
+            Swapped.MarkUnchecked(0,new(5));
+            Swapped.MarkUnchecked(ChunkLayout.Size,new(9));
+            Swapped.SwapUnchecked(0,ChunkLayout.Size,new(9));
+            Assert.Equal((new ChangeVersion(9),new ChangeVersion(5)),(Swapped.GetUnchecked(0),Swapped.GetUnchecked(ChunkLayout.Size)));
+            Assert.True(Swapped.IsChunkNewerThan(0,new(8)));
+            Swapped.SwapUnchecked(0,ChunkLayout.Size,new(9));
+            Assert.Equal((new ChangeVersion(5),new ChangeVersion(9)),(Swapped.GetUnchecked(0),Swapped.GetUnchecked(ChunkLayout.Size)));
+            Assert.True(Swapped.IsChunkNewerThan(1,new(8)));
+        }
+        {
             //番号が一巡した後も、移した行の新しさを取り違えない
             ChangeVersionColumn Wrapped=new();
             Wrapped.EnsureCapacity(1);

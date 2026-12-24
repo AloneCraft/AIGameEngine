@@ -22,7 +22,8 @@ public sealed class ModelProjectCompiler(string ProjectDirectory,string CookTool
             using var Gate=new Mutex(false,"CSharpGameEngine.Models."+Identity);
             var Acquired=false;
             try {
-                try { Acquired=WaitHandle.WaitAny([Gate,CancellationToken.WaitHandle])==0; }
+                // 名前付き Mutex を中止の合図と一緒に WaitAny で待つと、Windows 以外では例外になる。短く区切って待ち、その間に中止を確かめる。
+                try { while(!(Acquired=Gate.WaitOne(50))){ CancellationToken.ThrowIfCancellationRequested(); } }
                 catch(AbandonedMutexException){ Acquired=true; }
                 CancellationToken.ThrowIfCancellationRequested();
                 return this.CompileExclusiveAsync(SourcePaths,GlobalOptions,Verify,CancellationToken).GetAwaiter().GetResult();

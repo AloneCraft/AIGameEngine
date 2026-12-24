@@ -1,0 +1,10 @@
+{
+  "schema": "cge-ui/1", "kind": "screen", "name": "画面",
+  "children": [
+    { "kind": "text", "name": "文", "text": "あ" },
+    { "kind": "group", "name": "組", "children": [
+      { "kind": "text", "name": "文", "text": "い" },
+      { "kind": "text", "name": "画面", "text": "う" }
+    ] }
+  ]
+}
