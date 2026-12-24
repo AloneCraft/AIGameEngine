@@ -175,11 +175,11 @@
     ]
   },
   {
-    "id": "always-tilted",
-    "breaks": "まっすぐな場面も、傾いた座標の計算を通す",
+    "id": "tiny-tilt",
+    "breaks": "まっすぐな場面の「上」に、10 億分の 1 の端数を残す",
     "file": "src/Runtime/Character/CharacterMotor.cs",
-    "find": "this.Upright=Up==Logical.Vector3.UnitU;",
-    "replace": "this.Upright=false;",
+    "find": "Target=new(-Down.R,-Down.U,-Down.F);",
+    "replace": "Target=new(-Down.R+LogicalScalar.FromRatio(1,1_000_000_000),-Down.U,-Down.F);",
     "caughtBy": [
       "flat"
     ]
