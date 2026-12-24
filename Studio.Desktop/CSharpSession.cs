@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using AIGameEngine.Authoring;
 
 namespace AIGameEngine.Studio;
 
@@ -63,6 +64,7 @@ internal sealed class CSharpSession:IDisposable{
             var Config=new ProcessStartInfo("dotnet"){WorkingDirectory=this.Root,UseShellExecute=false,CreateNoWindow=true,RedirectStandardOutput=true,RedirectStandardError=true};
             foreach(var Arg in new[]{"restore",Project,"-p:EnableWindowsTargeting=true","--verbosity","quiet"}){Config.ArgumentList.Add(Arg);}
             using var Restore=Process.Start(Config)??throw new IOException("コード解析に必要な参照を復元できません。");
+            using var Stopping=Restore.KillWith(this.Lifetime.Token);
             var Log=Restore.StandardOutput.ReadToEndAsync();var Errors=Restore.StandardError.ReadToEndAsync();
             try{await Restore.WaitForExitAsync(this.Lifetime.Token).ConfigureAwait(false);}
             finally{if(!Restore.HasExited){Restore.Kill(true);await Restore.WaitForExitAsync().ConfigureAwait(false);}}
