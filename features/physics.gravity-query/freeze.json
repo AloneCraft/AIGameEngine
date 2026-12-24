@@ -1,10 +1,10 @@
 {
   "mode": "existing",
   "files": {
-    "features/physics.gravity-query/feature.json": "6a11bcf6cd6a0dcc1e051443f701512cb67c92c7b2c925a51e538c0e27bcf833",
-    "features/physics.gravity-query/変える前のハッシュ.json": "5c8e79b7ec3ee1dd10796be33c107312501b8a54c67f76d8f91a26df56e5b296",
-    "tests/ECSのテスト/GravityQuerySpec.cs": "297365f692e1bc621a639646a6f1b60fb9144a3bf3b21a7e514a9e5e0fbf1adc",
-    "tests/EngineProbe/GravityProbe.cs": "20638a6a0d54749ed324ec65f72522064cbc0ce42eb61bf6ac8f4d9177ded2b5"
+    "features/physics.gravity-query/feature.json": "281c6beee768e993c49ca8db6cb3291941abfb91d0ef900290fcd7be327dc311",
+    "features/physics.gravity-query/基準のハッシュ.json": "d9d0ea2db053e2e7a3f6d96f7edefc0490063a0fc387aa4bbcdfa79121e46134",
+    "tests/ECSのテスト/GravityQuerySpec.cs": "3480916d0126e02abaa951ce9c91939d27210bb5b8cf3e45af3a88d82bb9821d",
+    "tests/EngineProbe/GravityProbe.cs": "9f6dee977b6737b93661c651036d99f85285a73706c3736c7e5e1f247edb5f27"
   },
   "history": [
     {
@@ -24,6 +24,18 @@
       "reason": "正解の値の書き間違い（単精度の 9.80665 を十進数で書いた値）を直し、高い場所でも答えが変わらないことを調べる場所を足した。検査は強くなり、緩めた所は無い",
       "changedFiles": [
         "tests/ECSのテスト/GravityQuerySpec.cs"
+      ]
+    },
+    {
+      "utc": "2026-12-24T14:30:06Z",
+      "mode": "existing",
+      "reason": "作者の決定（2026-12-24「揃えて」）で、3 通りあった重力の値を標準重力加速度 9.80665 にそろえた。動きが変わるので、記録は、入口を作る前の版にそろえた値だけを書いた版で取り直した。検査役のコメントにあった、車輪の荷重の既定値の書き間違いも直した",
+      "changedFiles": [
+        "features/physics.gravity-query/feature.json",
+        "features/physics.gravity-query/基準のハッシュ.json",
+        "features/physics.gravity-query/変える前のハッシュ.json",
+        "tests/ECSのテスト/GravityQuerySpec.cs",
+        "tests/EngineProbe/GravityProbe.cs"
       ]
     }
   ]

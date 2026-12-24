@@ -3,8 +3,19 @@
     "id": "weak-gravity",
     "breaks": "重力がわずかに弱い",
     "file": "src/Runtime/Physics/GravityQuery.cs",
-    "find": "LogicalScalar.FromSingle(-9.80665f)",
-    "replace": "LogicalScalar.FromSingle(-9.8066f)",
+    "find": "LogicalScalar.ParseInvariant(\"9.80665\")",
+    "replace": "LogicalScalar.ParseInvariant(\"9.8066\")",
+    "caughtBy": [
+      "answers",
+      "hashes"
+    ]
+  },
+  {
+    "id": "through-single",
+    "breaks": "全体の値が、単精度を経た前の値に戻る",
+    "file": "src/Runtime/Physics/GravityQuery.cs",
+    "find": "LogicalScalar.ParseInvariant(\"9.80665\")",
+    "replace": "LogicalScalar.FromSingle(9.80665f)",
     "caughtBy": [
       "answers",
       "hashes"
@@ -23,10 +34,10 @@
   },
   {
     "id": "resting-through-single",
-    "breaks": "乗り物の静止の荷重が、単精度を経た値に変わる",
+    "breaks": "乗り物の静止の荷重だけ、単精度を経た値に変わる",
     "file": "src/Runtime/Physics/GravityQuery.cs",
-    "find": "LogicalScalar.ParseInvariant(\"9.80665\")",
-    "replace": "LogicalScalar.FromSingle(9.80665f)",
+    "find": "RestingStrength=>Standard;",
+    "replace": "RestingStrength=>LogicalScalar.FromSingle(9.80665f);",
     "caughtBy": [
       "answers",
       "hashes"
@@ -44,11 +55,11 @@
     ]
   },
   {
-    "id": "visual-unified",
-    "breaks": "布と髪の値を、物理の値にそろえてしまう",
+    "id": "visual-old-value",
+    "breaks": "布と髪だけ、前の 9.8 に戻る",
     "file": "src/Runtime/Physics/GravityQuery.cs",
-    "find": "new(0f,-9.8f,0f)",
-    "replace": "new(0f,-9.80665f,0f)",
+    "find": "Visual=>VisualDown;",
+    "replace": "Visual=>new(0f,-9.8f,0f);",
     "caughtBy": [
       "answers"
     ]
@@ -86,10 +97,10 @@
   },
   {
     "id": "character-other-value",
-    "breaks": "キャラクターだけ、乗り物用の値を使う",
+    "breaks": "キャラクターだけ、単精度を経た前の値を使う",
     "file": "src/Runtime/Character/CharacterMotor.cs",
     "find": "GravityQuery.At(Position).U*Settings",
-    "replace": "-GravityQuery.RestingStrength*Settings",
+    "replace": "LogicalScalar.FromSingle(-9.80665f)*Settings",
     "caughtBy": [
       "hashes"
     ]

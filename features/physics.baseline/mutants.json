@@ -3,8 +3,8 @@
     "id": "weak-gravity",
     "breaks": "重力がわずかに弱く、落ちる位置が 1 cm ほどずれる",
     "file": "src/Runtime/Physics/GravityQuery.cs",
-    "find": "LogicalScalar.FromSingle(-9.80665f)",
-    "replace": "LogicalScalar.FromSingle(-9.8f)",
+    "find": "LogicalScalar.ParseInvariant(\"9.80665\")",
+    "replace": "LogicalScalar.ParseInvariant(\"9.8\")",
     "caughtBy": ["free-fall"]
   },
   {

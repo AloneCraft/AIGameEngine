@@ -14,11 +14,11 @@ using CSharpGameEngine.World;
 namespace AIGameEngine.EngineProbe;
 
 /// <summary>
-/// 重力の入口を 1 つにする前と後で、動きが変わらないことを測る。
+/// 重力の入口を 1 つにして値をそろえても、値のほかは動きが変わらないことを測る。
 /// 場面の計算は重力の入口の名前を使わないので、入口を作る前の版でも同じコードで記録を作れる。
 /// </summary>
 internal static partial class GravityProbe{
-    private const string RecordPath="features/physics.gravity-query/変える前のハッシュ.json";
+    private const string RecordPath="features/physics.gravity-query/基準のハッシュ.json";
     private const string EntrancePath="src/Runtime/Physics/GravityQuery.cs";
     private const int ManyWorkers=8;
     private static readonly (string Name,Func<int,List<ulong>> Run)[] Scenes=[
@@ -31,7 +31,7 @@ internal static partial class GravityProbe{
         ("粒子",Particles)
     ];
 
-    /// <summary>1 本のスレッドで動かした、全部の刻みのハッシュ。変える前の版で 1 回だけ作り、固定する。</summary>
+    /// <summary>1 本のスレッドで動かした、全部の刻みのハッシュ。入口を作る前の版に、そろえた値だけを書いた版で作り、固定する。</summary>
     internal static JsonObject Record(){
         var Result=new JsonObject();
         foreach(var (Name,Run) in Scenes){
@@ -40,7 +40,7 @@ internal static partial class GravityProbe{
         return Result;
     }
 
-    /// <summary>今の版を 1 本と 8 本で動かし、変える前の記録と全部の刻みを比べる。</summary>
+    /// <summary>今の版を 1 本と 8 本で動かし、固定した記録と全部の刻みを比べる。</summary>
     internal static JsonObject Compare(){
         var Expected=JsonNode.Parse(File.ReadAllText(Path.Combine(Root(),RecordPath)))!["measures"]!.AsObject();
         var Ticks=0;
@@ -268,7 +268,7 @@ internal static partial class GravityProbe{
             Wheels=Written.GetProperty("Wheels").EnumerateArray().Select(Wheel=>new VehicleWheelMount{
                 Position=Vector(Wheel.GetProperty("Position")),Axle=Enum.Parse<VehicleAxle>(Wheel.GetProperty("Axle").GetString()!)}).ToArray()
         };
-        // 静止の荷重を、車輪の荷重に半分だけ混ぜる。既定の値では混ぜないので、荷重の計算が結果に現れない。
+        // 静止の荷重を、車輪の荷重に半分だけ混ぜる。既定の値が変わっても、荷重の計算が結果に現れるようにする。
         Car.Setup.FrontWheel.WheelLoadRatio=LogicalScalar.FromRatio(1,2);
         Car.Setup.RearWheel.WheelLoadRatio=LogicalScalar.FromRatio(1,2);
         var Motor=new VehicleMotor(World);

@@ -1,7 +1,7 @@
 {
-  "utc": "2026-12-24T13:53:20Z",
-  "sourceFingerprint": "9bf62fd0c1cc2d8566e44e9703784491c56a3f699c3d34e522c3ca35964e5d67",
-  "freezeFingerprint": "7c24cfff709c5a77803cb7e14e8f8e20d0291d40a540340dcb5d5cf8e8ca43e2",
+  "utc": "2026-12-24T14:35:22Z",
+  "sourceFingerprint": "e5494ffc7d0674c6a94ba49fb85ce0970479302ea6127015f72a34d1120b21c9",
+  "freezeFingerprint": "fa26c08db81b5754916d1e1498e976934acc87197dcca626c4e1f59719d4ee53",
   "checks": [
     "build-probe",
     "build-tests",
@@ -11,10 +11,11 @@
   ],
   "mutants": [
     "weak-gravity",
+    "through-single",
     "place-dependent",
     "resting-through-single",
     "particles-rise",
-    "visual-unified",
+    "visual-old-value",
     "tilted-transfer",
     "ignores-factor",
     "prediction-without-gravity",
