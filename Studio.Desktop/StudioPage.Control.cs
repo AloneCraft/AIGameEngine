@@ -89,6 +89,7 @@ public sealed partial class StudioPage{
             case ["run",var Label]:{
                 if(this.WaitingAsk is not null){throw new InvalidOperationException("先に、保存していない地図をどうするかを選んでください。"+this.MapAskText.Text);}
                 var Entry=this.FindEntries().FirstOrDefault(Item=>Item.Note=="操作"&&Item.Label==Label)??throw new ArgumentException($"操作「{Label}」はありません。commands で一覧を見られます。");
+                Entry.RequireUsable();
                 this.CloseSheets();
                 Entry.Run();
                 return this.ControlStatus();
