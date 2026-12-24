@@ -129,6 +129,8 @@ dotnet build -c Debug -p:Platform=Android
 dotnet publish -c Debug -p:Platform=Browser
 ```
 
+ブラウザー版は Linux でも発行できます。Windows 版のゲームのビルドには Windows が必要です。
+
 AOT でビルドする場合は次を実行します。ブラウザー版には .NET SDK の `wasm-tools` ワークロードが必要です。
 
 ```powershell
