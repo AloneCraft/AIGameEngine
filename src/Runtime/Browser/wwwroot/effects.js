@@ -1,17 +1,17 @@
 // C# で書いた効果を WebGPU で動かす。計算の順番は C# の EffectSchedule が決め、BrowserEffects が数の列にする。ここは、その列を読んで命令を出すだけ。
 const headerWords=40,planWords=36,spriteBytes=48,pointBytes=24;
 const open=1,given=2,drawn=3,run=4,runIndirect=5,show=6,close=7,shape=8,fog=9;
-const ribbonLook=2,meshLook=3,fogLook=4;
+const ribbonLook=2,meshLook=3,liquidLook=5;
 const viewBytes=160;
 
 export async function createEffects(device,api) {
     const code=await (await fetch("./effects.wgsl")).text();
     const module=device.createShaderModule({label:"aige-effect-sprites",code});
-    const storages=new Map(),shapes=new Map(),kernels=[],uploads=new Map();
+    const storages=new Map(),boxPipelines=new Map(),shapes=new Map(),kernels=[],uploads=new Map();
     const alignment=Math.max(device.limits.minUniformBufferOffsetAlignment,device.limits.minStorageBufferOffsetAlignment);
     const viewBuffer=device.createBuffer({label:"aige-effect-view",size:viewBytes,usage:GPUBufferUsage.UNIFORM|GPUBufferUsage.COPY_DST});
     const viewData=new Float32Array(viewBytes/4);
-    let looks,fogPipeline,meshPipeline,combinePipeline,gathered,combined,groups,sceneViews;
+    let looks,meshPipeline,combinePipeline,gathered,combined,groups,sceneViews;
 
     // 粒 1 つ分の値。first は、シェーダーでの最初の番号。
     const particleAt=first=>({arrayStride:spriteBytes,stepMode:"instance",attributes:[0,1,2].map(index=>({shaderLocation:first+index,format:"float32x4",offset:index*16}))});
@@ -94,15 +94,15 @@ export async function createEffects(device,api) {
                 }
                 case show: shown.push({storage:storages.get(words[at]),drawing:words[at+1],look:words[at+2],argsWord:words[at+3],shape:shapes.get(words[at+4])}); at+=5; break;
                 case fog: {
-                    const [id,drawing,first,r,u,f]=words.subarray(at,at+6);
-                    const reals=new Float32Array(words.buffer,words.byteOffset+(at+6)*4,10);
-                    at+=16;
+                    const [look,id,drawing,first,r,u,f]=words.subarray(at,at+7);
+                    const reals=new Float32Array(words.buffer,words.byteOffset+(at+7)*4,10);
+                    at+=17;
                     // シェーダーの FogBox と同じ並び。
                     const box=new ArrayBuffer(64);
                     new Float32Array(box).set(reals.subarray(0,7));
                     new Float32Array(box).set(reals.subarray(7),8);
                     new Uint32Array(box).set([r,u,f,first/2],12);
-                    shown.push({storage:storages.get(id),drawing,look:fogLook,box:new Uint8Array(box)});
+                    shown.push({storage:storages.get(id),drawing,look,box:new Uint8Array(box)});
                     break;
                 }
                 case shape: {
@@ -176,19 +176,19 @@ export async function createEffects(device,api) {
             groups.push(device.createBindGroup({layout:combinePipeline.getBindGroupLayout(0),
                 entries:[{binding:2,resource:color.createView()},{binding:3,resource:sceneViews.gathered}]}));
         }
-        const boxes=gatheredOnes.filter(({look})=>look===fogLook);
+        const boxes=gatheredOnes.filter(({box})=>box);
         if(boxes.length) {
-            fogPipeline??=device.createRenderPipeline({label:"aige-effect-fog",layout:"auto",vertex:{module,entryPoint:"fogBox"},
-                fragment:{module,entryPoint:"fog",targets:[{format:"rgba16float",blend:{
-                    color:{srcFactor:"one",dstFactor:"one-minus-src-alpha"},alpha:{srcFactor:"zero",dstFactor:"one-minus-src-alpha"}}}]},primitive:{topology:"triangle-list"}});
+            for(const {look} of boxes) if(!boxPipelines.has(look)) boxPipelines.set(look,device.createRenderPipeline({label:"aige-effect-box",layout:"auto",vertex:{module,entryPoint:"fogBox"},
+                fragment:{module,entryPoint:look===liquidLook?"liquid":"fog",targets:[{format:"rgba16float",blend:{
+                    color:{srcFactor:"one",dstFactor:"one-minus-src-alpha"},alpha:{srcFactor:"zero",dstFactor:"one-minus-src-alpha"}}}]},primitive:{topology:"triangle-list"}}));
             const {buffer,offsets}=pack("aige-effect-fogs",boxes.map(({box})=>box),GPUBufferUsage.UNIFORM);
-            boxes.forEach((item,index)=>{item.group=device.createBindGroup({layout:fogPipeline.getBindGroupLayout(0),entries:[{binding:0,resource:{buffer:viewBuffer}},
+            boxes.forEach((item,index)=>{item.group=device.createBindGroup({layout:boxPipelines.get(item.look).getBindGroupLayout(0),entries:[{binding:0,resource:{buffer:viewBuffer}},
                 {binding:1,resource:depth.createView()},{binding:4,resource:{buffer,offset:offsets[index],size:64}},{binding:5,resource:{buffer:item.storage.drawn[item.drawing]}}]});});
         }
         const pass=encoder.beginRenderPass({label:"aige-effect-gather",colorAttachments:[{view:sceneViews.gathered,loadOp:"clear",storeOp:"store",clearValue:[0,0,0,1]}]});
         for(const {storage,drawing,look,argsWord,group} of gatheredOnes) {
-            if(look===fogLook) {
-                pass.setPipeline(fogPipeline);
+            if(group) {
+                pass.setPipeline(boxPipelines.get(look));
                 pass.setBindGroup(0,group);
                 pass.draw(36);
                 continue;

@@ -30,3 +30,9 @@ public struct EffectFog(float Density,float Heat=0f,float Light=1f) {
     /// <summary>太陽の光が、途中の煙に消されずに届く割合（0～1）。</summary>
     public float Light=Light;
 }
+
+/// <summary>格子の段が返す、描く水の目 1 つ。<see cref="Fill"/> が半分になる所に、水面を描く。</summary>
+public struct EffectLiquid(float Fill) {
+    /// <summary>水の量。すき間なく入っていれば 1。</summary>
+    public float Fill=Fill;
+}

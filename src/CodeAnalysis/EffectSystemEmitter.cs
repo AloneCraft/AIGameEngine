@@ -296,11 +296,11 @@ internal static class EffectSystemEmitter {
             if(Program.Boxes is not null){ this.Line("        Group.ShowBox(Placed);"); }
             for(var Drawing=0;Drawing<Particles.Drawings.Length;Drawing++){
                 var Shown=Particles.Drawings[Drawing];
-                if(Shown.Look!=KernelLook.Fog){ continue; }
-                var (Color,Fire)=("global::System.Numerics.Vector3.One","0f");
+                if(!Shown.IsVolume){ continue; }
+                var (Color,Strength)=("global::System.Numerics.Vector3.One","0f");
                 if(Shown.Color is { } Named){ Color="Effect."+Named; }
-                if(Shown.Fire is { } Lit){ Fire="Effect."+Lit; }
-                this.Line($"        Group.Fog(Placed,{Drawing},{Color},{Fire});");
+                if(Shown.Strength is { } Lit){ Strength="Effect."+Lit; }
+                this.Line($"        Group.Fog(Placed,{Drawing},{Color},{Strength});");
             }
             if(Particles.Loop is { } Loop){ this.Line($"        Group.Loop(Placed,{Whole(Loop.Count)},Effect.{Loop.Life});"); }
         });

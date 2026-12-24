@@ -48,7 +48,7 @@ internal sealed class AndroidEffects:PortableEffects {
     private int Parameters,Given,GivenTexture,VertexArray;
     private int GatherTexture,GatherFramebuffer,ResultTexture,ResultFramebuffer,Width,Height,Filter;
     private int Combine;
-    private Look Glow,Smoke,Ribbon,Mesh,Fog;
+    private Look Glow,Smoke,Ribbon,Mesh,Fog,Liquid;
     private ByteBuffer?Bytes;
     private int[]Words=[];
 
@@ -246,7 +246,8 @@ internal sealed class AndroidEffects:PortableEffects {
           gl_Position=vec4(eye.xy*lens.xy,0.,towardLight.w>0.?1.:eye.z);
         }
         """;
-    private const string FogFragment="""
+    /// <summary>視線が箱の中を通る範囲。煙と水で使う。</summary>
+    private const string FogPath="""
         #version 300 es
         precision highp float;
         in vec3 at;
@@ -262,22 +263,31 @@ internal sealed class AndroidEffects:PortableEffects {
         uniform vec4 size;
         uniform vec4 smoke;
         out vec4 result;
-        void main(){
+        vec3 ray,last,back;
+        float first,span;
+        // 奥の面から手前へ戻る長さで、first から span まで。
+        void traceBox(){
           bool parallel=towardLight.w>0.;
-          vec3 ray=normalize(parallel?vec3(view[0].z,view[1].z,view[2].z):at);
+          ray=normalize(parallel?vec3(view[0].z,view[1].z,view[2].z):at);
           if(dot(ray,outward)<=0.)discard;
           // 奥の面から手前へ戻る向きで、箱に入る点を求める。
-          vec3 last=(at-center.xyz)/size.xyz;
-          vec3 back=-ray/size.xyz;
+          last=(at-center.xyz)/size.xyz;
+          back=-ray/size.xyz;
           vec3 inverted=1./mix(back,vec3(1e-7),lessThan(abs(back),vec3(1e-7)));
           vec3 leave=max((-.5-last)*inverted,(.5-last)*inverted);
           float ahead=dot(at,ray);
-          float span=min(leave.x,min(leave.y,leave.z));
+          span=min(leave.x,min(leave.y,leave.z));
           if(!parallel)span=min(span,ahead);
           float encoded=texelFetch(sceneDepth,ivec2(gl_FragCoord.xy),0).r;
-          float first=0.;
+          first=0.;
           if(encoded<1.)first=max(ahead-(exp2(encoded*log2(1.+lens.w))-1.),0.);
           if(span<=first)discard;
+        }
+
+        """;
+    private const string FogFragment=FogPath+"""
+        void main(){
+          traceBox();
           float width=(span-first)/64.;
           float noise=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
           float cosine=dot((view*vec4(ray,0.)).xyz,towardLight.xyz);
@@ -301,6 +311,51 @@ internal sealed class AndroidEffects:PortableEffects {
             if(kept<.01)break;
           }
           result=vec4(sum,1.-kept);
+        }
+        """;
+    /// <summary>水の箱。水の量が半分になる所を水面とする。奥の絵は、まげずに透かす。式は、ブラウザー版と同じ。</summary>
+    private const string LiquidFragment=FogPath+"""
+        float fillAt(vec3 place){return textureLod(fogCells,place,0.).r;}
+        void main(){
+          traceBox();
+          float width=(span-first)/96.;
+          float noise=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
+          float depth=0.,hit=-1.;
+          bool wasInside=true;
+          for(int index=0;index<96;index++){
+            float from=span-(float(index)+noise)*width;
+            bool inside=fillAt(last+back*from+.5)>.5;
+            if(inside&&!wasInside&&hit<0.){
+              // 最初に水へ入る所を、細かく探す。
+              float dry=from+width;
+              hit=from;
+              for(int halving=0;halving<6;halving++){
+                float middle=(dry+hit)*.5;
+                if(fillAt(last+back*middle+.5)>.5)hit=middle;else dry=middle;
+              }
+            }
+            if(inside)depth+=width;
+            wasInside=inside;
+          }
+          if(depth<=0.)discard;
+          float opacity=1.-exp(-center.w*depth);
+          // 水の中から見ているときは、面がないので、濁りだけを足す。
+          if(hit<0.){result=vec4(smoke.rgb*ambient.rgb*opacity,opacity);return;}
+          vec3 place=last+back*hit+.5;
+          vec3 side=1./vec3(textureSize(fogCells,0));
+          vec3 slope=vec3(
+            fillAt(place-vec3(side.x,0.,0.))-fillAt(place+vec3(side.x,0.,0.)),
+            fillAt(place-vec3(0.,side.y,0.))-fillAt(place+vec3(0.,side.y,0.)),
+            fillAt(place-vec3(0.,0.,side.z))-fillAt(place+vec3(0.,0.,side.z)))/(side*size.xyz);
+          vec3 normal=normalize(slope-ray*1e-5);
+          normal=normalize(normal-ray*max(.02+dot(normal,ray),0.));
+          float fresnel=.02+.98*pow(1.-clamp(-dot(normal,ray),0.,1.),5.);
+          vec3 seen=(view*vec4(normal,0.)).xyz;
+          vec3 halfway=normalize(towardLight.xyz-(view*vec4(ray,0.)).xyz);
+          float lit=clamp(dot(seen,towardLight.xyz),0.,1.);
+          float shine=(.02+.98*pow(1.-clamp(dot(halfway,towardLight.xyz),0.,1.),5.))*pow(clamp(dot(seen,halfway),0.,1.),400.)*16.*lit;
+          vec3 light=smoke.rgb*opacity*(ambient.rgb+sun.rgb*lit);
+          result=vec4(light*(1.-fresnel)+ambient.rgb*fresnel+sun.rgb*shine*3.14159265,1.-(1.-opacity)*(1.-fresnel));
         }
         """;
     private const string CoverVertex="""
@@ -345,7 +400,7 @@ internal sealed class AndroidEffects:PortableEffects {
         this.GatherTexture=this.GatherFramebuffer=this.ResultTexture=this.ResultFramebuffer=0;
         this.Combine=0;
         this.Mesh=default;
-        this.Fog=default;
+        this.Fog=this.Liquid=default;
         int[]Value=[0,0,0,0];
         GL.GlGetIntegerv(GL3.GlMajorVersion,Value,0);
         GL.GlGetIntegerv(GL3.GlMinorVersion,Value,1);
@@ -467,7 +522,7 @@ internal sealed class AndroidEffects:PortableEffects {
         foreach(var Shown in Drawings){
             if(Shown.Look==EffectLook.Mesh){ continue; }
             if(Shown.Fog is { } Fog){
-                this.DrawFog(this.Places[Shown.Storage],in Fog,in View);
+                this.DrawFog(this.Places[Shown.Storage],this.BoxLook(Shown.Look),in Fog,in View);
                 continue;
             }
             var Used=Shown.Look switch{ EffectLook.Smoke=>this.Smoke,EffectLook.Ribbon=>this.Ribbon,_=>this.Glow };
@@ -483,10 +538,6 @@ internal sealed class AndroidEffects:PortableEffects {
     }
     /// <summary>計算した目の値を、立体の画像に写す。画素の計算から置き場を読めない機材があるためである。</summary>
     private void CopyFog(Buffers Place,EffectProgram Program,in EffectFogPlace Fog){
-        if(this.Fog.Program==0){
-            this.Fog=LookOf(FogVertex,FogFragment);
-            GL.GlUniform1i(GL.GlGetUniformLocation(this.Fog.Program,"fogCells"),1);
-        }
         var Key=(Fog.Drawing,Fog.Box.Slot);
         var Box=Fog.Box;
         GL.GlActiveTexture(GL.GlTexture1);
@@ -503,12 +554,25 @@ internal sealed class AndroidEffects:PortableEffects {
         GL3.GlTexSubImage3D(GL3.GlTexture3d,0,0,0,0,Box.CountR,Box.CountU,Box.CountF,GL.GlRgba,GL3.GlHalfFloat,checked((int)(Fog.DrawnAt(Program)*WordBytes)));
         GL.GlBindBuffer(GL3.GlPixelUnpackBuffer,0);
     }
-    private void DrawFog(Buffers Place,in EffectFogPlace Fog,in EffectView View){
-        this.UseLook(in this.Fog,in View);
+    private Look BoxLook(EffectLook Kind){
+        static Look Make(string Fragment){
+            var Made=LookOf(FogVertex,Fragment);
+            GL.GlUniform1i(GL.GlGetUniformLocation(Made.Program,"fogCells"),1);
+            return Made;
+        }
+        if(Kind==EffectLook.Liquid){
+            if(this.Liquid.Program==0){ this.Liquid=Make(LiquidFragment); }
+            return this.Liquid;
+        }
+        if(this.Fog.Program==0){ this.Fog=Make(FogFragment); }
+        return this.Fog;
+    }
+    private void DrawFog(Buffers Place,Look Used,in EffectFogPlace Fog,in EffectView View){
+        this.UseLook(in Used,in View);
         GL.GlActiveTexture(GL.GlTexture1);
         GL.GlBindTexture(GL3.GlTexture3d,Place.Fogs[(Fog.Drawing,Fog.Box.Slot)].Texture);
-        var Program=this.Fog.Program;
-        GL.GlUniform4f(GL.GlGetUniformLocation(Program,"center"),Fog.Center.X,Fog.Center.Y,Fog.Center.Z,Fog.Fire);
+        var Program=Used.Program;
+        GL.GlUniform4f(GL.GlGetUniformLocation(Program,"center"),Fog.Center.X,Fog.Center.Y,Fog.Center.Z,Fog.Strength);
         GL.GlUniform4f(GL.GlGetUniformLocation(Program,"size"),Fog.Size.X,Fog.Size.Y,Fog.Size.Z,0f);
         GL.GlUniform4f(GL.GlGetUniformLocation(Program,"smoke"),Fog.Color.X,Fog.Color.Y,Fog.Color.Z,0f);
         GL.GlDrawArrays(GL.GlTriangles,0,36);

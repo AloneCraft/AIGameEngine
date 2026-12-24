@@ -39,7 +39,9 @@ public enum EffectLook {
     /// <summary>粒ごとに置く立体。<c>EffectMesh</c> を返す段は、いつもこれになる。</summary>
     Mesh,
     /// <summary>立体の格子に詰まった煙と炎。<c>EffectFog</c> を返す段は、いつもこれになる。</summary>
-    Fog
+    Fog,
+    /// <summary>立体の格子に入った水。<c>EffectLiquid</c> を返す段は、いつもこれになる。</summary>
+    Liquid
 }
 
 /// <summary>描く段の設定。省くと、光を足す。</summary>
@@ -48,10 +50,12 @@ public sealed class EffectDrawAttribute:Attribute {
     public EffectLook Look { get; set; }
     /// <summary><c>EffectMesh</c> を返す段で使う形。<c>Cube</c> か <c>Sphere</c>、またはモデルのアセットの場所。</summary>
     public string?Mesh { get; set; }
-    /// <summary><c>EffectFog</c> を返す段で使う、煙の反射率を持つ効果の値の名前（<c>Vector3</c>）。省くと白。</summary>
+    /// <summary><c>EffectFog</c> と <c>EffectLiquid</c> を返す段で使う、煙や水の濁りの反射率を持つ効果の値の名前（<c>Vector3</c>）。省くと白。</summary>
     public string?Color { get; set; }
     /// <summary><c>EffectFog</c> を返す段で使う、いちばん熱い所の明るさ（nit）を持つ効果の値の名前（<c>float</c>）。省くと光らない。</summary>
     public string?Fire { get; set; }
+    /// <summary><c>EffectLiquid</c> を返す段で使う、1 m 進む間に光をさえぎる濁りの濃さを持つ効果の値の名前（<c>float</c>）。省くと、濁りのない水になる。</summary>
+    public string?Murk { get; set; }
 }
 
 /// <summary>

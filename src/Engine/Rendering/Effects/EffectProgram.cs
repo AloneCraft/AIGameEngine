@@ -26,6 +26,8 @@ public sealed class EffectShape(string Name,float[]Points) {
 public sealed record EffectDrawing(EffectLook Look,EffectKernel Draw,EffectKernel?SortKey,string VertexText="") {
     /// <summary>描く形の名前。形を置く描き方だけが持つ。</summary>
     public string?Mesh { get; init; }
+    /// <summary>立体の格子を描くか。</summary>
+    public bool IsVolume=>this.Look is EffectLook.Fog or EffectLook.Liquid;
 }
 
 /// <summary>どの効果でも同じ計算の組。</summary>

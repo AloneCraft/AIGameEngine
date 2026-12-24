@@ -99,7 +99,7 @@ internal abstract class PortableEffects:IEffectCommands {
             var Look=Program.Drawings[Index].Look;
             var ArgsWord=EffectSizes.QuadArgs;
             EffectShape?Shape=null;
-            if(Look==EffectLook.Fog){
+            if(Program.Drawings[Index].IsVolume){
                 foreach(var Fog in Work.Fogs){
                     if(Fog.Drawing==Index&&Storage.Schedule.Holds(Fog.Box)){ this.Drawings.Add(new(Storage,Index,Look,Fog.Center.Length(),0u,null,Fog)); }
                 }

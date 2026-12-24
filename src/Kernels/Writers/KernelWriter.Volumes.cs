@@ -220,6 +220,11 @@ internal abstract partial class KernelWriter {
             var Result=new VariableExpression(new("Result",Stage.Drawn!));
             string Shown(string Name)=>this.Value(new MemberExpression(Result,Stage.Drawn!.Find(Name)!));
             this.Line(this.Uint("Put",$"(Slot*{Program.Volume!.Cells}u+Index)*{FogWords}u"));
+            if(Stage.Look==KernelLook.Liquid){
+                this.Line($"Drawn[Put]={this.PackHalves(Shown("Fill"),this.Real("0.0"))};");
+                this.Line("Drawn[Put+1u]=0u;");
+                return;
+            }
             this.Line($"Drawn[Put]={this.PackHalves(Shown("Density"),Shown("Heat"))};");
             this.Line($"Drawn[Put+1u]={this.PackHalves(Shown("Light"),this.Real("0.0"))};");
             return;

@@ -65,7 +65,7 @@ public readonly struct EffectSizes(EffectProgram Program,int Rows) {
     public const uint FogWords=2u;
     /// <summary>描く段 1 つの置き場の語の数。</summary>
     public uint DrawnWordsOf(int Drawing){
-        if(Program.Drawings[Drawing].Look==EffectLook.Fog){ return this.PerBox((int)FogWords)*this.BoxCount; }
+        if(Program.Drawings[Drawing].IsVolume){ return this.PerBox((int)FogWords)*this.BoxCount; }
         return (this.Capacity+(uint)Rows)*EffectKernels.SpriteWords;
     }
     /// <summary>いちばん大きい <see cref="DrawnWordsOf"/>。</summary>
@@ -220,7 +220,7 @@ public sealed class EffectSchedule(EffectProgram Program,bool IsMerged=false) {
         for(var Index=0;Index<Program.Drawings.Length;Index++){
             var Drawing=Program.Drawings[Index];
             Commands.UseDrawn(Index);
-            if(Drawing.Look==EffectLook.Fog){
+            if(Drawing.IsVolume){
                 foreach(var Fog in Fogs){
                     if(Fog.Drawing==Index&&this.Holds(Fog.Box)){ RunBox(Commands,Drawing.Draw,Plan,Fog.Box,1); }
                 }

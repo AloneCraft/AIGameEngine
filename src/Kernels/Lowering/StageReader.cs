@@ -45,9 +45,9 @@ internal sealed class KernelStage(string Name,KernelFunction Function,ImmutableA
     /// <summary>1 刻みに動かす回数。</summary>
     internal int Turns { get; set; }=1;
     internal bool IsCheckerboard { get; set; }
-    /// <summary>煙の反射率と、炎の明るさを持つ、効果の値の名前。</summary>
+    /// <summary>煙や水の反射率と、炎の明るさか水の濁りを持つ、効果の値の名前。</summary>
     internal string?Color { get; set; }
-    internal string?Fire { get; set; }
+    internal string?Strength { get; set; }
 }
 
 /// <summary>公開の静的メソッドを段として読む。役割は、引数の形だけで決める。</summary>
@@ -191,8 +191,8 @@ internal sealed class StageReader(KernelContext Context,INamedTypeSymbol Effect)
         KernelType?Drawn=null;
         if(!Method.ReturnsVoid){
             Drawn=this.Context.RequireType(Method.ReturnType,Method.Locations[0]);
-            if(this.IsManaged&&ShapeOf(Method.ReturnType)==null){ this.Fail(Method.Locations[0],Method.Name,"return an EffectSprite, an EffectRibbon, an EffectMesh or an EffectFog"); }
-            if(this.IsManaged&&IsOnCells!=(ShapeOf(Method.ReturnType)==KernelLook.Fog)){ this.Fail(Method.Locations[0],Method.Name,"a stage that works on cells returns an EffectFog, and only it can"); }
+            if(this.IsManaged&&ShapeOf(Method.ReturnType)==null){ this.Fail(Method.Locations[0],Method.Name,"return an EffectSprite, an EffectRibbon, an EffectMesh, an EffectFog or an EffectLiquid"); }
+            if(this.IsManaged&&IsOnCells!=(ShapeOf(Method.ReturnType) is KernelLook.Fog or KernelLook.Liquid)){ this.Fail(Method.Locations[0],Method.Name,"a stage that works on cells returns an EffectFog or an EffectLiquid, and only it can"); }
             if(Elements[0].RefKind==RefKind.Ref){ this.Fail(Method.Locations[0],Method.Name,"a stage that returns what to draw must take the particle with 'in'"); }
         }else if(Elements[0].RefKind==RefKind.In&&Added.Count==0&&!AddsVolume){
             this.Fail(Method.Locations[0],Method.Name,"it changes nothing; take the particle with 'ref', add to a grid, or return what to draw");
@@ -222,6 +222,7 @@ internal sealed class StageReader(KernelContext Context,INamedTypeSymbol Effect)
         if(KernelContext.IsEffectType(Type,"EffectRibbon")){ return KernelLook.Ribbon; }
         if(KernelContext.IsEffectType(Type,"EffectMesh")){ return KernelLook.Mesh; }
         if(KernelContext.IsEffectType(Type,"EffectFog")){ return KernelLook.Fog; }
+        if(KernelContext.IsEffectType(Type,"EffectLiquid")){ return KernelLook.Liquid; }
         return null;
     }
     private void ReadTurns(IMethodSymbol Method,KernelStage Stage){
@@ -242,13 +243,14 @@ internal sealed class StageReader(KernelContext Context,INamedTypeSymbol Effect)
         }
         Stage.Mesh=Named("Mesh") as string;
         if(Look==KernelLook.Mesh==string.IsNullOrEmpty(Stage.Mesh)){ this.Fail(Method.Locations[0],Method.Name,"set Mesh in [EffectDraw] for an EffectMesh, and only for it"); }
-        string?Value(string Name,Func<ITypeSymbol,bool>Fits,string Kind){
+        string?Value(string Name,string For,bool IsFor,Func<ITypeSymbol,bool>Fits,string Kind){
             if(Named(Name) is not string Found){ return null; }
-            if(Look!=KernelLook.Fog||this.TypeOf(Found) is not { } Type||!Fits(Type)){ this.Fail(Method.Locations[0],Method.Name,$"{Name} is for an EffectFog, and names a {Kind} of '{this.Effect.Name}'"); }
+            if(!IsFor||this.TypeOf(Found) is not { } Type||!Fits(Type)){ this.Fail(Method.Locations[0],Method.Name,$"{Name} is for an {For}, and names a {Kind} of '{this.Effect.Name}'"); }
             return Found;
         }
-        Stage.Color=Value("Color",static Type=>Type.ToDisplayString()=="System.Numerics.Vector3","Vector3");
-        Stage.Fire=Value("Fire",static Type=>Type.SpecialType==SpecialType.System_Single,"float");
+        Stage.Color=Value("Color","EffectFog or an EffectLiquid",Look is KernelLook.Fog or KernelLook.Liquid,static Type=>Type.ToDisplayString()=="System.Numerics.Vector3","Vector3");
+        static bool IsFloat(ITypeSymbol Type)=>Type.SpecialType==SpecialType.System_Single;
+        Stage.Strength=Value("Fire","EffectFog",Look==KernelLook.Fog,IsFloat,"float")??Value("Murk","EffectLiquid",Look==KernelLook.Liquid,IsFloat,"float");
         // 帯の線は、保存した粒を生まれた順につなぐ。
         if(Look==KernelLook.Ribbon&&this.IsStill){ this.Fail(Method.Locations[0],Method.Name,"an effect with [EffectLoop] keeps no particles, so a ribbon cannot join them"); }
     }

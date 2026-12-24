@@ -58,8 +58,8 @@ internal sealed class BrowserEffects:PortableEffects {
         foreach(var Shown in this.Record(Batch)){
             if(Shown.Fog is { } Fog){
                 static uint Bits(float Value)=>BitConverter.SingleToUInt32Bits(Value);
-                this.Write([FogCode,(uint)Shown.Storage.Id,(uint)Shown.Drawing,Fog.DrawnAt(Shown.Storage.Program),(uint)Fog.Box.CountR,(uint)Fog.Box.CountU,(uint)Fog.Box.CountF,
-                    Bits(Fog.Center.X),Bits(Fog.Center.Y),Bits(Fog.Center.Z),Bits(Fog.Fire),Bits(Fog.Size.X),Bits(Fog.Size.Y),Bits(Fog.Size.Z),Bits(Fog.Color.X),Bits(Fog.Color.Y),Bits(Fog.Color.Z)]);
+                this.Write([FogCode,(uint)Shown.Look,(uint)Shown.Storage.Id,(uint)Shown.Drawing,Fog.DrawnAt(Shown.Storage.Program),(uint)Fog.Box.CountR,(uint)Fog.Box.CountU,(uint)Fog.Box.CountF,
+                    Bits(Fog.Center.X),Bits(Fog.Center.Y),Bits(Fog.Center.Z),Bits(Fog.Strength),Bits(Fog.Size.X),Bits(Fog.Size.Y),Bits(Fog.Size.Z),Bits(Fog.Color.X),Bits(Fog.Color.Y),Bits(Fog.Color.Z)]);
                 continue;
             }
             var Shape=0u;

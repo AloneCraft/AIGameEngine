@@ -91,16 +91,18 @@ public sealed class KernelPass {
 
 /// <summary>描き方。値は <c>EffectLook</c> と同じ。</summary>
 public enum KernelLook {
-    Glow,Smoke,Ribbon,Mesh,Fog
+    Glow,Smoke,Ribbon,Mesh,Fog,Liquid
 }
 
 /// <summary>描く段 1 つの、描き方と形の名前。</summary>
-public sealed class KernelDrawing(KernelLook Look,string?Mesh,string?Color,string?Fire) {
+public sealed class KernelDrawing(KernelLook Look,string?Mesh,string?Color,string?Strength) {
     public KernelLook Look { get; }=Look;
     public string?Mesh { get; }=Mesh;
-    /// <summary>煙の反射率と、炎の明るさを持つ、効果の値の名前。</summary>
+    /// <summary>立体の格子を描くか。</summary>
+    public bool IsVolume=>this.Look is KernelLook.Fog or KernelLook.Liquid;
+    /// <summary>煙や水の反射率と、炎の明るさか水の濁りを持つ、効果の値の名前。</summary>
     public string?Color { get; }=Color;
-    public string?Fire { get; }=Fire;
+    public string?Strength { get; }=Strength;
 }
 
 /// <summary>効果が持つ立体の格子の、大きさの決め方。</summary>
@@ -248,7 +250,7 @@ public sealed class KernelProgram {
             this.Particles=new([..Reader.Stages.Where(static Stage=>Stage.Birth!=null).Select(static Stage=>new KernelBirthStage(Stage.Name,Stage.Birth!.PerSecond,Stage.Birth.Count,KernelStruct.Of(Stage.Birth.Event)))],
                 [..Reader.Inputs.Select(static Type=>KernelStruct.Of(Type)!)],Words,this.PlaceOf("Age"),this.PlaceOf("Life"),this.PlaceOf(KernelParticles.Owner),
                 [..Reader.Stages.Where(static Stage=>Stage.Drawn!=null).Select(static Stage=>Stage.IsSorted)],
-                [..Reader.Stages.Where(static Stage=>Stage.Drawn!=null).Select(static Stage=>new KernelDrawing(Stage.Look,Stage.Mesh,Stage.Color,Stage.Fire))],Loop);
+                [..Reader.Stages.Where(static Stage=>Stage.Drawn!=null).Select(static Stage=>new KernelDrawing(Stage.Look,Stage.Mesh,Stage.Color,Stage.Strength))],Loop);
         }
         this.Cells=[..Context.Grids.Select(static Grid=>new KernelCells(Grid.Cell.SourceName,Grid.Count,Grid.Offset,Grid.Cell.Words))];
         this.CellWords=Context.Grids.Sum(static Grid=>Grid.Count*Grid.Cell.Words);

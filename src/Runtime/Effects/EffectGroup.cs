@@ -323,13 +323,13 @@ public sealed class EffectGroup {
     public void ShowBox(EffectPlacement Placed){
         if(Placed.Slot>=0&&this.IsShowing){ this.WriteBox(this.Shown,Placed,Vector3.Zero); }
     }
-    /// <summary>煙を描く。<see cref="ShowBox"/> の後に呼ぶ。</summary>
+    /// <summary>煙か水を描く。<see cref="ShowBox"/> の後に呼ぶ。</summary>
     /// <param name="Drawing">描く段の番号。</param>
-    /// <param name="Color">煙の反射率。</param>
-    /// <param name="Fire">いちばん熱い所の明るさ（nit）。</param>
-    public void Fog(EffectPlacement Placed,int Drawing,Vector3 Color,float Fire){
+    /// <param name="Color">煙や水の反射率。</param>
+    /// <param name="Strength">煙では、いちばん熱い所の明るさ（nit）。水では、1 m あたりの濁り。</param>
+    public void Fog(EffectPlacement Placed,int Drawing,Vector3 Color,float Strength){
         if(Placed.Slot<0||!this.IsShowing){ return; }
-        this.Fogs.Add(new(PlaceOf(Placed),Drawing,this.Centers[Placed.Anchors[0].Row],Placed.Box.Size,Vector3.Max(Color,Vector3.Zero),MathF.Max(Fire,0f)));
+        this.Fogs.Add(new(PlaceOf(Placed),Drawing,this.Centers[Placed.Anchors[0].Row],Placed.Box.Size,Vector3.Max(Color,Vector3.Zero),MathF.Max(Strength,0f)));
     }
     /// <summary>状態を持たない粒を出す。<see cref="Show"/> の後に呼ぶ。</summary>
     /// <param name="Life">粒 1 つの寿命（秒）。</param>

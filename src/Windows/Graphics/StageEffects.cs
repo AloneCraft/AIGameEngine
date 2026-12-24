@@ -155,9 +155,9 @@ internal sealed unsafe class StageEffects(GraphicsDevice Device,string StageArti
                 if(Index<Work.Shapes.Length&&Work.Shapes[Index] is { } Shape){ this.VisibleMeshes.Add(new(Data,this.ShapeOf(Shape),(nint)Storage.Args,EffectSizes.MeshArgs(Program,Index)*sizeof(uint))); }
                 continue;
             }
-            if(Program.Drawings[Index].Look==EffectLook.Fog){
+            if(Program.Drawings[Index].IsVolume){
                 foreach(var Fog in Work.Fogs){
-                    if(Fog.Drawing==Index&&Storage.Schedule.Holds(Fog.Box)){ Visible.Add(new(true,36u,Fog.Center,this.FogValues(in Fog),Data+Fog.DrawnAt(Program)*sizeof(uint))); }
+                    if(Fog.Drawing==Index&&Storage.Schedule.Holds(Fog.Box)){ Visible.Add(new(true,36u,Fog.Center,this.FogValues(in Fog),Data+Fog.DrawnAt(Program)*sizeof(uint),Liquid:Program.Drawings[Index].Look==EffectLook.Liquid)); }
                 }
                 continue;
             }
@@ -197,7 +197,7 @@ internal sealed unsafe class StageEffects(GraphicsDevice Device,string StageArti
         Values[1]=Header;
         return Address;
     }
-    /// <summary>煙の箱の、2 行分の値。1 行目は箱の行列と、濃さの倍率・炎の明るさ・煙の色、2 行目は逆行列と目の数。</summary>
+    /// <summary>煙か水の箱の、2 行分の値。1 行目は箱の行列と、濃さの倍率・炎の明るさか水の濁り・色、2 行目は逆行列と目の数。</summary>
     private ulong FogValues(in EffectFogPlace Fog){
         const int RowFloats=DrawValueFloats/2;
         var Values=new Span<float>(this.Upload.Take(DrawValueFloats*sizeof(float),out var Address),DrawValueFloats);
@@ -206,7 +206,7 @@ internal sealed unsafe class StageEffects(GraphicsDevice Device,string StageArti
         _=Matrix4x4.Invert(World,out var ToBox);
         MemoryMarshal.Cast<float,Matrix4x4>(Values)[0]=World;
         Values[16]=1f;
-        Values[17]=Fog.Fire;
+        Values[17]=Fog.Strength;
         Fog.Color.CopyTo(Values[18..]);
         var Second=Values[RowFloats..];
         MemoryMarshal.Cast<float,Matrix4x4>(Second)[0]=ToBox;

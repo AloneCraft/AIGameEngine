@@ -66,6 +66,11 @@ public sealed unsafe partial class StageRenderer {
         }
         this.BindSceneTables();
     }
+    private static StagePipelineDesc PipelineOf(in StageGpuEffects.Drawn Effect){
+        if(Effect.Liquid){ return StagePipelines.Liquid; }
+        if(Effect.Gas){ return StagePipelines.Gas; }
+        return StagePipelines.Particles;
+    }
     private void DrawEffect(in StageGpuEffects.Drawn Effect){
         this.CommandList->SetGraphicsRootShaderResourceView(InstanceTableRootParameter,Effect.Values);
         this.CommandList->SetGraphicsRootShaderResourceView(MotionTableRootParameter,Effect.Data);

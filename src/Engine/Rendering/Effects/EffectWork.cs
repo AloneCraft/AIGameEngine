@@ -17,12 +17,12 @@ public readonly record struct EffectBoxPlace(int Row,int Slot,int CountR,int Cou
     public int Count=>this.CountR*this.CountU*this.CountF;
 }
 
-/// <summary>描く煙の箱 1 つ。</summary>
+/// <summary>描く煙か水の箱 1 つ。</summary>
 /// <param name="Drawing">描く段の番号。</param>
 /// <param name="Center">描画空間での中心。</param>
-/// <param name="Color">煙の反射率。</param>
-/// <param name="Fire">いちばん熱い所の明るさ（nit）。</param>
-public readonly record struct EffectFogPlace(EffectBoxPlace Box,int Drawing,Vector3 Center,Vector3 Size,Vector3 Color,float Fire) {
+/// <param name="Color">煙や水の反射率。</param>
+/// <param name="Strength">煙では、いちばん熱い所の明るさ（nit）。水では、1 m あたりの濁り。</param>
+public readonly record struct EffectFogPlace(EffectBoxPlace Box,int Drawing,Vector3 Center,Vector3 Size,Vector3 Color,float Strength) {
     /// <summary><c>Drawn</c> の中の、箱の先頭の語。</summary>
     public uint DrawnAt(EffectProgram Program)=>(uint)this.Box.Slot*(uint)Program.Boxes!.Cells*EffectSizes.FogWords;
 }

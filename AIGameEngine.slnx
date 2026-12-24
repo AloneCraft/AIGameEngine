@@ -1,6 +1,7 @@
 <Solution>
   <Folder Name="/Shared Items/">
     <File Path="src/Runtime/Runtime.projitems" />
+    <File Path="plugins/Liquid/Runtime/Liquid.Runtime.projitems" />
     <File Path="plugins/Smoke/Runtime/Smoke.Runtime.projitems" />
     <File Path="plugins/Vehicles/Runtime/Vehicles.Runtime.projitems" />
     <File Path="plugins/Navigation/Runtime/Navigation.Runtime.projitems" />
@@ -20,6 +21,7 @@
   <Project Path="plugins/Destruction/Runtime/Destruction.Runtime.shproj" />
   <Project Path="plugins/Navigation/Cook/Navigation.Cook.csproj" />
   <Project Path="plugins/Navigation/Runtime/Navigation.Runtime.shproj" />
+  <Project Path="plugins/Liquid/Runtime/Liquid.Runtime.shproj" />
   <Project Path="plugins/Smoke/Runtime/Smoke.Runtime.shproj" />
   <Project Path="plugins/Vehicles/Runtime/Vehicles.Runtime.shproj" />
   <Project Path="src/CodeAnalysis/CodeAnalysis.csproj" />
@@ -49,6 +51,7 @@
   <Project Path="tests/EffectProbe/EffectProbe.csproj"><Build Project="false" /></Project>
   <Project Path="tests/EffectPortableProbe/EffectPortableProbe.csproj"><Build Project="false" /></Project>
   <Project Path="tests/EffectSourcesProbe/EffectSourcesProbe.csproj"><Build Project="false" /></Project>
+  <Project Path="tests/EffectSplashProbe/EffectSplashProbe.csproj"><Build Project="false" /></Project>
   <Project Path="tests/EffectVolumeProbe/EffectVolumeProbe.csproj"><Build Project="false" /></Project>
   <Project Path="tests/EffectValuesProbe/EffectValuesProbe.csproj"><Build Project="false" /></Project>
   <Project Path="tests/MaterialProgramProbe/MaterialProgramProbe.csproj"><Build Project="false" /></Project>

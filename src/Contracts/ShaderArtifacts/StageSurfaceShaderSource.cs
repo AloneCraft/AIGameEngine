@@ -799,19 +799,24 @@ float3 GasAt(float3 at, int3 cells)
     }
     return sum;
 }
-void GasPSMain(GasVertex input)
+// 視線が箱の中を通る範囲。奥の面から手前へ戻る長さで、first から span まで。
+struct GasPath
+{
+    float3 Ray;
+    float3 Last;
+    float3 Back;
+    float First;
+    float Span;
+};
+bool TraceGasBox(GasVertex input, out GasPath path)
 {
     float3 ray = -SurfaceViewDirection(input.WorldPosition);
+    path = (GasPath)0;
     if (dot(ray, input.Outward) <= 0.0)
     {
-        return;
+        return false;
     }
-    uint2 pixel = uint2(input.Position.xy);
-    float sceneDistance = BlendDistance[pixel];
-    int3 cells = int3(Instances[1].ConservativeRasterDepth, Instances[1].EmissiveScale);
-    float3 color = float3(Instances[0].EmissiveScale, Instances[0].SelectionWeight, asfloat(Instances[0].Material));
-    float thickness = Instances[0].ConservativeRasterDepth.x;
-    float fire = Instances[0].ConservativeRasterDepth.y;
+    float sceneDistance = BlendDistance[uint2(input.Position.xy)];
     // 奥の面から手前へ戻る向きで、箱に入る点を求める。平行投影でも同じ式になる。
     float3 last = mul(float4(input.WorldPosition, 1.0), Instances[1].World).xyz;
     float3 back = mul(float4(-ray, 0.0), Instances[1].World).xyz;
@@ -827,10 +832,30 @@ void GasPSMain(GasVertex input)
         float3 surface = ScenePosition(input.WorldPosition, ray, sceneDistance);
         first = max(dot(input.WorldPosition - surface, ray), 0.0);
     }
-    if (span <= first)
+    path.Ray = ray;
+    path.Last = last;
+    path.Back = back;
+    path.First = first;
+    path.Span = span;
+    return span > first;
+}
+void GasPSMain(GasVertex input)
+{
+    GasPath path;
+    if (!TraceGasBox(input, path))
     {
         return;
     }
+    float3 ray = path.Ray;
+    float3 last = path.Last;
+    float3 back = path.Back;
+    float first = path.First;
+    float span = path.Span;
+    uint2 pixel = uint2(input.Position.xy);
+    int3 cells = int3(Instances[1].ConservativeRasterDepth, Instances[1].EmissiveScale);
+    float3 color = float3(Instances[0].EmissiveScale, Instances[0].SelectionWeight, asfloat(Instances[0].Material));
+    float thickness = Instances[0].ConservativeRasterDepth.x;
+    float fire = Instances[0].ConservativeRasterDepth.y;
     const int steps = 64;
     float width = (span - first) / steps;
     float noise = frac(52.9829189 * frac(dot(input.Position.xy, float2(0.06711056, 0.00583715))));
@@ -867,6 +892,99 @@ void GasPSMain(GasVertex input)
     }
     float3 background = DecodeSceneColor(BlendTarget[pixel].rgb);
     BlendTarget[pixel] = float4(EncodeSceneColor(float4(background * kept + sum * SceneExposure(), 1.0)).rgb, 1.0);
+}
+
+// 水の箱。水の量が半分になる所を水面とし、面の光は、ほかの表面と同じ計算で求める。
+void LiquidPSMain(GasVertex input)
+{
+    GasPath path;
+    if (!TraceGasBox(input, path))
+    {
+        return;
+    }
+    uint2 pixel = uint2(input.Position.xy);
+    int3 cells = int3(Instances[1].ConservativeRasterDepth, Instances[1].EmissiveScale);
+    float3 color = float3(Instances[0].EmissiveScale, Instances[0].SelectionWeight, asfloat(Instances[0].Material));
+    float murk = Instances[0].ConservativeRasterDepth.y;
+    const int steps = 96;
+    float width = (path.Span - path.First) / steps;
+    float noise = frac(52.9829189 * frac(dot(input.Position.xy, float2(0.06711056, 0.00583715))));
+    float depth = 0.0;
+    float hit = -1.0;
+    bool wasInside = true;
+    for (int index = 0; index < steps; index++)
+    {
+        float from = path.Span - (float(index) + noise) * width;
+        bool inside = GasAt(path.Last + path.Back * from + 0.5, cells).x > 0.5;
+        if (inside && !wasInside && hit < 0.0)
+        {
+            // 最初に水へ入る所を、細かく探す。
+            float dry = from + width;
+            hit = from;
+            for (int halving = 0; halving < 6; halving++)
+            {
+                float middle = (dry + hit) * 0.5;
+                if (GasAt(path.Last + path.Back * middle + 0.5, cells).x > 0.5)
+                {
+                    hit = middle;
+                }
+                else
+                {
+                    dry = middle;
+                }
+            }
+        }
+        depth += inside ? width : 0.0;
+        wasInside = inside;
+    }
+    if (depth <= 0.0)
+    {
+        return;
+    }
+    float opacity = 1.0 - exp(-murk * depth);
+    float3 background = DecodeSceneColor(BlendTarget[pixel].rgb);
+    // 水の中から見ているときは、面がないので、濁りだけを足す。
+    if (hit < 0.0)
+    {
+        float3 surround = AirLight(input.WorldPosition - path.Ray * path.Span, path.Ray, 0.0) * color * SceneExposure();
+        BlendTarget[pixel] = float4(EncodeSceneColor(float4(lerp(background, surround, opacity), 1.0)).rgb, 1.0);
+        return;
+    }
+    float3 view = -path.Ray;
+    float3 at = path.Last + path.Back * hit + 0.5;
+    float3 side = 1.0 / float3(cells);
+    float3 slope = float3(
+        GasAt(at - float3(side.x, 0.0, 0.0), cells).x - GasAt(at + float3(side.x, 0.0, 0.0), cells).x,
+        GasAt(at - float3(0.0, side.y, 0.0), cells).x - GasAt(at + float3(0.0, side.y, 0.0), cells).x,
+        GasAt(at - float3(0.0, 0.0, side.z), cells).x - GasAt(at + float3(0.0, 0.0, side.z), cells).x) * float3(cells);
+    float3 normal = normalize(mul(slope, (float3x3)Instances[1].World) + view * 1e-5);
+    normal = normalize(normal + view * max(0.02 - dot(normal, view), 0.0));
+    SurfaceData surface;
+    surface.Position = input.WorldPosition - path.Ray * hit;
+    surface.BaseColor = color * opacity;
+    surface.Roughness = 0.08;
+    surface.Metallic = 0.0;
+    surface.VertexNormal = normal;
+    surface.Normal = normal;
+    surface.Emissive = 0.0;
+    surface.DielectricF0 = 0.02;
+    surface.Occlusion = 1.0;
+    // 水の厚みに合わせて、奥の絵をずらして見せる。ずらした先が手前の物なら、ずらさない。
+    float bend = depth * 0.25;
+    float4 bentClip = mul(float4(surface.Position - normal * bend, 1.0), ViewProjection);
+    float4 hereClip = mul(float4(surface.Position - view * bend, 1.0), ViewProjection);
+    float2 shift = (bentClip.xy / bentClip.w - hereClip.xy / hereClip.w) * float2(0.5, -0.5) * ViewportSize.xy;
+    int2 target = clamp(int2(input.Position.xy + shift), int2(0, 0), int2(ViewportSize.xy) - 1);
+    float targetDistance = BlendDistance[target];
+    if (targetDistance <= 0.0 || targetDistance > distance(surface.Position, CameraPositionWS.xyz))
+    {
+        background = DecodeSceneColor(BlendSceneCopy[target].rgb);
+    }
+    float fresnel = 0.02 + 0.98 * pow(1.0 - saturate(dot(normal, view)), 5.0);
+    float3 fogOnly;
+    float3 lit = LightSpecialSurface(surface, (SurfaceExtraData)0, input.Position, fogOnly);
+    float3 blended = background * (1.0 - opacity) * (1.0 - fresnel) + (lit - fogOnly) + fogOnly * opacity;
+    BlendTarget[pixel] = float4(EncodeSceneColor(float4(max(blended, 0.0), 1.0)).rgb, 1.0);
 }
 """;
 }

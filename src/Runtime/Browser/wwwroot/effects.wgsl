@@ -132,12 +132,14 @@ fn fogAt(place:vec3f)->vec3f {
     }
     return sum;
 }
-@fragment fn fog(input:FogFace)->@location(0) vec4f {
+// 視線が箱の中を通る範囲。奥の面から手前へ戻る長さで、first から span まで。
+struct FogPath {ray:vec3f,last:vec3f,back:vec3f,first:f32,span:f32}
+fn traceFog(input:FogFace)->FogPath {
     let parallel=scene.towardLight.w>0.;
     var ray=normalize(vec3f(scene.view[0].z,scene.view[1].z,scene.view[2].z));
     if(!parallel){ray=normalize(input.at);}
     let encoded=textureLoad(sceneDepth,vec2i(input.clip.xy),0);
-    if(dot(ray,input.outward)<=0.){discard;}
+    if(dot(ray,input.outward)<=0.){return FogPath(ray,vec3f(0.),vec3f(0.),0.,0.);}
     // 奥の面から手前へ戻る向きで、箱に入る点を求める。
     let last=(input.at-fogPlace.center.xyz)/fogPlace.size.xyz;
     let back=-ray/fogPlace.size.xyz;
@@ -148,7 +150,16 @@ fn fogAt(place:vec3f)->vec3f {
     if(!parallel){span=min(span,ahead);}
     var first=0.;
     if(encoded<1.){first=max(ahead-(exp2(encoded*log2(1.+scene.lens.w))-1.),0.);}
-    if(span<=first){discard;}
+    return FogPath(ray,last,back,first,span);
+}
+@fragment fn fog(input:FogFace)->@location(0) vec4f {
+    let path=traceFog(input);
+    if(path.span<=path.first){discard;}
+    let ray=path.ray;
+    let last=path.last;
+    let back=path.back;
+    let span=path.span;
+    let first=path.first;
     let width=(span-first)/64.;
     let noise=fract(52.9829189*fract(dot(input.clip.xy,vec2f(.06711056,.00583715))));
     let cosine=dot((scene.view*vec4f(ray,0.)).xyz,scene.towardLight.xyz);
@@ -172,6 +183,51 @@ fn fogAt(place:vec3f)->vec3f {
         if(kept<.01){break;}
     }
     return vec4f(sum,1.-kept);
+}
+// 水の箱。水の量が半分になる所を水面とする。奥の絵は、まげずに透かす。
+@fragment fn liquid(input:FogFace)->@location(0) vec4f {
+    let path=traceFog(input);
+    if(path.span<=path.first){discard;}
+    let width=(path.span-path.first)/96.;
+    let noise=fract(52.9829189*fract(dot(input.clip.xy,vec2f(.06711056,.00583715))));
+    var depth=0.;
+    var hit=-1.;
+    var wasInside=true;
+    for(var index=0;index<96;index++){
+        let back=path.span-(f32(index)+noise)*width;
+        let inside=fogAt(path.last+path.back*back+.5).x>.5;
+        if(inside&&!wasInside&&hit<0.){
+            // 最初に水へ入る所を、細かく探す。
+            var dry=back+width;
+            hit=back;
+            for(var halving=0;halving<6;halving++){
+                let middle=(dry+hit)*.5;
+                if(fogAt(path.last+path.back*middle+.5).x>.5){hit=middle;}else{dry=middle;}
+            }
+        }
+        if(inside){depth+=width;}
+        wasInside=inside;
+    }
+    if(depth<=0.){discard;}
+    let opacity=1.-exp(-fogPlace.center.w*depth);
+    // 水の中から見ているときは、面がないので、濁りだけを足す。
+    if(hit<0.){return vec4f(fogPlace.color.rgb*scene.ambient.rgb*opacity,opacity);}
+    let at=path.last+path.back*hit+.5;
+    let side=1./vec3f(fogPlace.counts.xyz);
+    let slope=vec3f(
+        fogAt(at-vec3f(side.x,0.,0.)).x-fogAt(at+vec3f(side.x,0.,0.)).x,
+        fogAt(at-vec3f(0.,side.y,0.)).x-fogAt(at+vec3f(0.,side.y,0.)).x,
+        fogAt(at-vec3f(0.,0.,side.z)).x-fogAt(at+vec3f(0.,0.,side.z)).x)/(side*fogPlace.size.xyz);
+    var normal=normalize(slope-path.ray*1e-5);
+    normal=normalize(normal-path.ray*max(.02+dot(normal,path.ray),0.));
+    let facing=saturate(-dot(normal,path.ray));
+    let fresnel=.02+.98*pow(1.-facing,5.);
+    // towardLight は、カメラから見た向き。
+    let seen=(scene.view*vec4f(normal,0.)).xyz;
+    let halfway=normalize(scene.towardLight.xyz-(scene.view*vec4f(path.ray,0.)).xyz);
+    let shine=(.02+.98*pow(1.-saturate(dot(halfway,scene.towardLight.xyz)),5.))*pow(saturate(dot(seen,halfway)),400.)*16.*saturate(dot(seen,scene.towardLight.xyz));
+    let light=fogPlace.color.rgb*opacity*(scene.ambient.rgb+scene.sun.rgb*saturate(dot(seen,scene.towardLight.xyz)));
+    return vec4f(light*(1.-fresnel)+scene.ambient.rgb*fresnel+scene.sun.rgb*shine*3.14159265,1.-(1.-opacity)*(1.-fresnel));
 }
 // 粒ごとに置く形。不透明なので、集めずに、場面の色と深度へ直接書く。
 struct Solid {@builtin(position) clip:vec4f,@location(0) eye:vec3f,@location(1) normal:vec3f,@location(2) @interpolate(flat) color:vec4f}
