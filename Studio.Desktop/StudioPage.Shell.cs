@@ -11,7 +11,13 @@ namespace AIGameEngine.Studio;
 
 /// <summary>メニュー、重ねて出す画面、「探す」、文字の大きさ、どこでも使えるキー操作。</summary>
 public sealed partial class StudioPage {
-    private sealed record FindEntry(string Icon,string Label,string Note,Action Run);
+    /// <param name="Target">この操作で押すボタン。ボタンを押さない操作なら null。</param>
+    private sealed record FindEntry(string Icon,string Label,string Note,Action Run,Button? Target=null){
+        /// <summary>無効なボタンの操作は、黙って飛ばさずに断る。</summary>
+        public void RequireUsable(){
+            if(this.Target is {IsEnabled:false}){throw new InvalidOperationException($"「{this.Label}」は、今は使えません。");}
+        }
+    }
     private string TargetTag="Windows";
     private bool PanelsHidden;
 
@@ -184,11 +190,9 @@ public sealed partial class StudioPage {
     }
     private void FindChanged(object Sender,TextChangedEventArgs Args)=>this.ShowFound();
     private IEnumerable<FindEntry> FindEntries(){
-        void Press(Button Target){
-            if(Target.IsEnabled){new Microsoft.UI.Xaml.Automation.Peers.ButtonAutomationPeer(Target).Invoke();}
-        }
+        static FindEntry Press(string Icon,string Label,Button Target)=>new(Icon,Label,"操作",()=>new Microsoft.UI.Xaml.Automation.Peers.ButtonAutomationPeer(Target).Invoke(),Target);
         foreach(var Target in new[]{this.SaveButton,this.RunGameButton,this.AddFloorButton}){
-            yield return new(Ui.GetIcon(Target)!,Ui.GetLabel(Target)!,"操作",()=>Press(Target));
+            yield return Press(Ui.GetIcon(Target)!,Ui.GetLabel(Target)!,Target);
         }
         yield return new("cube","シーンを表示","操作",()=>this.ShowViewport(this.ViewportTab,new RoutedEventArgs()));
         yield return new("code","コードを表示","操作",()=>this.ShowSource(this.SourceTab,new RoutedEventArgs()));
@@ -208,7 +212,10 @@ public sealed partial class StudioPage {
             foreach(var Item in Menu.Children.OfType<Button>()){
                 var Label=Ui.GetLabel(Item)!;
                 if(Menu==this.TargetMenu&&Item!=this.BuildButton){Label="実行先："+Label+" "+Ui.GetNote(Item);}
-                yield return new(Ui.GetIcon(Item)!,Label,"操作",()=>Press(Item));
+                var Target=Item;
+                // 「終了」は、題名の帯の × と同じく、作業中も使えるようにする。
+                if(Item==this.ExitButton){Target=this.CloseWindowButton;}
+                yield return Press(Ui.GetIcon(Item)!,Label,Target);
             }
         }
         foreach(var Name in this.LibraryFiles){
@@ -234,7 +241,10 @@ public sealed partial class StudioPage {
     private void RunFound(object? Row){
         if((Row as FrameworkElement)?.Tag is not FindEntry Entry){return;}
         this.CloseSheets();
-        try{Entry.Run();}catch(Exception Error){this.ShowError(Error);}
+        try{
+            Entry.RequireUsable();
+            Entry.Run();
+        }catch(Exception Error){this.ShowError(Error);}
     }
     private void FindClicked(object Sender,ItemClickEventArgs Args)=>this.RunFound(Args.ClickedItem);
     private void FindKeyDown(object Sender,KeyRoutedEventArgs Args){
