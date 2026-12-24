@@ -1,0 +1,82 @@
+[
+  {
+    "id": "clock-seed",
+    "breaks": "時刻を種に混ぜる",
+    "file": "plugins/Recipes/Cook/RecipeFile.cs",
+    "find": "new(this.Seed,0u)",
+    "replace": "new(this.Seed^(uint)(Environment.TickCount64/1000L),0u)",
+    "caughtBy": [
+      "same"
+    ]
+  },
+  {
+    "id": "left-handed",
+    "breaks": "奥行きを逆にしても、三角形の回り方を直さない",
+    "file": "plugins/Recipes/Cook/GlbWriter.cs",
+    "find": "(Indices[Index+1],Indices[Index+2])=(Indices[Index+2],Indices[Index+1]);",
+    "replace": "",
+    "caughtBy": [
+      "shape"
+    ]
+  },
+  {
+    "id": "loose-frames",
+    "breaks": "飛ばしたコマが、元の動きと合うかを確かめない",
+    "file": "plugins/Recipes/Cook/MotionBaker.cs",
+    "find": "To-From<LongestGap&&IsClose(From,To+1)",
+    "replace": "To-From<LongestGap",
+    "caughtBy": [
+      "motion"
+    ]
+  },
+  {
+    "id": "no-join",
+    "breaks": "終わりと始めを混ぜない",
+    "file": "plugins/Recipes/Cook/MotionBaker.cs",
+    "find": "        if(Mixed<=0){ return Frames; }",
+    "replace": "        if(Mixed>=0){ return Frames[..(Last+1)]; }",
+    "caughtBy": [
+      "motion"
+    ]
+  },
+  {
+    "id": "inside-out",
+    "breaks": "面の向きを裏返しにする",
+    "file": "plugins/Recipes/Runtime/MotionSurface.cs",
+    "find": "Vector3.Cross(Second,First)",
+    "replace": "Vector3.Cross(First,Second)",
+    "caughtBy": [
+      "motion"
+    ]
+  },
+  {
+    "id": "plain-colors",
+    "breaks": "絵の色を sRGB に直さない",
+    "file": "plugins/Recipes/Cook/PictureBaker.cs",
+    "find": "            return 1.055f*MathF.Pow(Value,1f/2.4f)-0.055f;",
+    "replace": "            return Value;",
+    "caughtBy": [
+      "picture"
+    ]
+  },
+  {
+    "id": "silent-names",
+    "breaks": "知らない名前を黙って無視する",
+    "file": "plugins/Recipes/Cook/RecipeFile.cs",
+    "find": "Order(StringComparer.Ordinal).FirstOrDefault() is { } Unknown",
+    "replace": "Order(StringComparer.Ordinal).FirstOrDefault(static _=>false) is { } Unknown",
+    "caughtBy": [
+      "mistakes"
+    ]
+  },
+  {
+    "id": "drop-plugin-shape",
+    "breaks": "プラグインの部品から作った形を、次のフレームで片付ける",
+    "file": "src/Runtime/Windows/RenderRoster.cs",
+    "find": "World.IsAlive(Source)&&this.PluginOwners.TryGetValue(Source,out var HasPart)&&HasPart(Source,World)",
+    "replace": "World.IsAlive(Source)&&this.PluginOwners.Count<0",
+    "caughtBy": [
+      "pictures"
+    ]
+  }
+]

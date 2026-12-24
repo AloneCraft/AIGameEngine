@@ -140,6 +140,7 @@
     <Compile Include="$(MSBuildThisFileDirectory)Windows\SoundProgram.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Windows\Network.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Windows\ProceduralMesh.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Windows\ProceduralShape.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Windows\SoftCollider.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Windows\GpuParticles.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Windows\GasVolume.cs" />

@@ -1,0 +1,87 @@
+<Project>
+  <!--
+    What the enabled Recipes plugin adds to the game (ADR-0079). Paths are written with MSBuildThisFileDirectory: items are evaluated
+    after every property, so they must not use the CgePlugin* properties that each plugin overwrites.
+
+    The build bakes every Assets\**\*.cgerecipe with the plugin's Cook module through Cook.Cli, in a process of its own. The results are
+    ordinary assets: Assets\Baked\<Name>.glb (a shape), .cgemotion (a motion), .png and .glow.png (a moving picture). A recipe is baked
+    again only when it, a C# file under Recipes\ or the module is newer than its last run, or when its results are gone. A failure is a
+    build error (the module prints "Name.cgerecipe: error RCPnnn: message", and C# errors with their file and line).
+    CgeBakeRecipes is also the target to bake without a full build.
+  -->
+  <Import Project="$(MSBuildThisFileDirectory)Runtime\Recipes.Runtime.projitems" Label="Shared" />
+  <PropertyGroup>
+    <CgeRecipesCookProject>$(MSBuildThisFileDirectory)Cook\Recipes.Cook.csproj</CgeRecipesCookProject>
+    <!-- PackageMode: the SDK package carries the built Cook module next to its sources; SourceMode builds it (_CgeBuildRecipeTools). -->
+    <CgeRecipesCookModule Condition="'$(CgeEngineMode)' == 'Package'">$(MSBuildThisFileDirectory)Cook\lib\Recipes.Cook.dll</CgeRecipesCookModule>
+    <!-- Bake every recipe twice and fail when the bytes differ, so a clock or a hash order in a recipe is found at once. -->
+    <CgeVerifyRecipes Condition="'$(CgeVerifyRecipes)' == ''">true</CgeVerifyRecipes>
+  </PropertyGroup>
+  <ItemGroup>
+    <AdditionalFiles Include="$(MSBuildThisFileDirectory)Recipes.cgeplugin" />
+    <CgeRecipe Include="Assets\**\*.cgerecipe" Exclude="Assets\Editor\**;Assets\Baked\**" />
+    <CgeRecipeCode Include="Recipes\**\*.cs" />
+    <!-- The recipe is a source, not something the game reads. -->
+    <None Update="Assets\**\*.cgerecipe" CopyToOutputDirectory="Never" CopyToPublishDirectory="Never" />
+  </ItemGroup>
+  <!-- Recipes run in the cook, not in the game. An editor still sees them in the project, for completion and errors. -->
+  <ItemGroup Condition="'$(DesignTimeBuild)' != 'true'">
+    <Compile Remove="Recipes\**\*.cs" />
+  </ItemGroup>
+
+  <Target Name="_CgeBuildRecipeTools" Condition="'@(CgeRecipe)' != '' and '$(DesignTimeBuild)' != 'true' and '$(CgeEngineMode)' != 'Package'">
+    <!-- A game built on its own does not restore these tools; restore in a separate evaluation first (as the model tools do). The same
+         properties as those, so MSBuild builds Cook.Cli once per game build. -->
+    <ItemGroup>
+      <_CgeRecipeToolProject Include="$(CgeEngineRoot)tools\Cook.Cli\Cook.Cli.csproj;$(CgeRecipesCookProject)" />
+    </ItemGroup>
+    <MSBuild Projects="@(_CgeRecipeToolProject)" Targets="Restore" BuildInParallel="false"
+             Properties="$(CgeToolBuildProperties);MSBuildRestoreSessionId=$([System.Guid]::NewGuid())"
+             RemoveProperties="$(CgeToolRemoveProperties)" />
+    <MSBuild Projects="@(_CgeRecipeToolProject)" Targets="Build" BuildInParallel="false"
+             Properties="$(CgeToolBuildProperties)"
+             RemoveProperties="$(CgeToolRemoveProperties)">
+      <Output TaskParameter="TargetOutputs" ItemName="_CgeRecipeToolAssembly" />
+    </MSBuild>
+    <PropertyGroup>
+      <CgeRecipeCookCli>@(_CgeRecipeToolAssembly->WithMetadataValue('Filename','Cook.Cli')->'%(FullPath)')</CgeRecipeCookCli>
+      <CgeRecipesCookModule>@(_CgeRecipeToolAssembly->WithMetadataValue('Filename','Recipes.Cook')->'%(FullPath)')</CgeRecipesCookModule>
+    </PropertyGroup>
+  </Target>
+
+  <Target Name="_CgeFindBakedRecipes" DependsOnTargets="_CgeBuildRecipeTools" Condition="'@(CgeRecipe)' != '' and '$(DesignTimeBuild)' != 'true'">
+    <PropertyGroup>
+      <CgeRecipeCookCli Condition="'$(CgeEngineMode)' == 'Package'">$(CgeModelCookCli)</CgeRecipeCookCli>
+    </PropertyGroup>
+    <ItemGroup>
+      <!-- The marks are shared by every platform and configuration of the game, because the results are. -->
+      <CgeRecipe><Mark>$(MSBuildProjectDirectory)\obj\cge-recipes\%(RecursiveDir)%(Filename).stamp</Mark></CgeRecipe>
+      <CgeRecipe><Baked>$(MSBuildProjectDirectory)\Assets\Baked\%(RecursiveDir)%(Filename)</Baked></CgeRecipe>
+      <_CgeLostRecipe Include="@(CgeRecipe)" Condition="!Exists('%(Baked).glb') and !Exists('%(Baked).png') and !Exists('%(Baked).cgemotion')" />
+    </ItemGroup>
+    <Delete Files="@(_CgeLostRecipe->'%(Mark)')" />
+  </Target>
+
+  <Target Name="_CgeRunRecipes" DependsOnTargets="_CgeFindBakedRecipes" Condition="'@(CgeRecipe)' != '' and '$(DesignTimeBuild)' != 'true'"
+          Inputs="@(CgeRecipe);@(CgeRecipeCode);$(CgeRecipeCookCli);$(CgeRecipesCookModule)" Outputs="%(CgeRecipe.Mark)">
+    <PropertyGroup>
+      <_CgeRecipeVerify Condition="'$(CgeVerifyRecipes)' == 'true'"> --verify</_CgeRecipeVerify>
+    </PropertyGroup>
+    <Exec Command="dotnet &quot;$(CgeRecipeCookCli)&quot; cook &quot;$(CgeRecipesCookModule)&quot; &quot;%(CgeRecipe.FullPath)&quot; &quot;$(MSBuildProjectDirectory)&quot; --project &quot;$(MSBuildProjectDirectory)&quot;$(_CgeRecipeVerify)" />
+    <MakeDir Directories="$(MSBuildProjectDirectory)\obj\cge-recipes\%(CgeRecipe.RecursiveDir)" />
+    <Touch Files="%(CgeRecipe.Mark)" AlwaysCreate="true" ForceTouch="true" />
+  </Target>
+
+  <!-- Before everything that reads the lists of assets: the first build must see the files that it has just baked. -->
+  <Target Name="CgeBakeRecipes" BeforeTargets="PrepareForBuild;CgePrepareModels;AssignTargetPaths" DependsOnTargets="_CgeRunRecipes"
+          Condition="'@(CgeRecipe)' != '' and '$(DesignTimeBuild)' != 'true'">
+    <ItemGroup>
+      <_CgeBakedShape Include="Assets\**\*.glb" Exclude="@(CgeModelSource);Assets\Editor\**" />
+      <CgeModelSource Include="@(_CgeBakedShape)" />
+      <CgeMeshDistanceFieldSource Include="@(_CgeBakedShape)" Condition="'$(CgeGenerateMeshDistanceFields)' == 'true'" />
+      <AdditionalFiles Include="Assets\Baked\**\*.glb;Assets\Baked\**\*.png" Exclude="@(AdditionalFiles)" />
+      <None Include="Assets\Baked\**\*.glb;Assets\Baked\**\*.png;Assets\Baked\**\*.cgemotion" Exclude="@(None)" CopyToOutputDirectory="PreserveNewest" />
+      <None Condition="'$(CgeCompileModels)' == 'true' and '%(Extension)' == '.glb'" CopyToOutputDirectory="Never" CopyToPublishDirectory="Never" />
+    </ItemGroup>
+  </Target>
+</Project>

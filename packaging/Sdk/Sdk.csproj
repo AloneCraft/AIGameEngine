@@ -96,9 +96,15 @@
     <MSBuild Projects="$(CgeRepositoryRoot)plugins\Destruction\Cook\Destruction.Cook.csproj" Targets="Build" Properties="Configuration=$(Configuration)" RemoveProperties="$(CgePayloadRemoveProperties)">
       <Output TaskParameter="TargetOutputs" ItemName="_CgeDestructionCookModule" />
     </MSBuild>
+    <!-- ADR-0079: the Recipes plugin's Cook module, with the C# compiler that it needs, the same way. -->
+    <MSBuild Projects="$(CgeRepositoryRoot)plugins\Recipes\Cook\Recipes.Cook.csproj" Targets="Restore" Properties="Configuration=$(Configuration);MSBuildRestoreSessionId=$([System.Guid]::NewGuid())" RemoveProperties="$(CgePayloadRemoveProperties)" BuildInParallel="false" />
+    <MSBuild Projects="$(CgeRepositoryRoot)plugins\Recipes\Cook\Recipes.Cook.csproj" Targets="Build" Properties="Configuration=$(Configuration)" RemoveProperties="$(CgePayloadRemoveProperties)">
+      <Output TaskParameter="TargetOutputs" ItemName="_CgeRecipesCookModule" />
+    </MSBuild>
     <PropertyGroup>
       <_CgeNavigationCookDirectory>@(_CgeNavigationCookModule->'%(RootDir)%(Directory)')</_CgeNavigationCookDirectory>
       <_CgeDestructionCookDirectory>@(_CgeDestructionCookModule->'%(RootDir)%(Directory)')</_CgeDestructionCookDirectory>
+      <_CgeRecipesCookDirectory>@(_CgeRecipesCookModule->'%(RootDir)%(Directory)')</_CgeRecipesCookDirectory>
       <_CgeCookCliDirectory>@(_CgeCookCli->'%(RootDir)%(Directory)')</_CgeCookCliDirectory>
       <_CgeToolDirectory>@(_CgeTool->'%(RootDir)%(Directory)')</_CgeToolDirectory>
       <_CgeModelImportDirectory>@(_CgeModelImport->'%(RootDir)%(Directory)')</_CgeModelImportDirectory>
@@ -113,6 +119,7 @@
       <!-- The Cook module with its dependencies (the host shares CSharpGameEngine.Cooking with it, so that one is left out). -->
       <None Include="$(_CgeNavigationCookDirectory)*" Exclude="$(_CgeNavigationCookDirectory)*.pdb;$(_CgeNavigationCookDirectory)Cooking.dll" Pack="true" PackagePath="plugins\Navigation\Cook\lib\" />
       <None Include="$(_CgeDestructionCookDirectory)*" Exclude="$(_CgeDestructionCookDirectory)*.pdb;$(_CgeDestructionCookDirectory)Cooking.dll" Pack="true" PackagePath="plugins\Destruction\Cook\lib\" />
+      <None Include="$(_CgeRecipesCookDirectory)*" Exclude="$(_CgeRecipesCookDirectory)*.pdb;$(_CgeRecipesCookDirectory)Cooking.dll" Pack="true" PackagePath="plugins\Recipes\Cook\lib\" />
       <!-- ADR-0079: runs a plugin's Cook module in its own process (top level only, for the same reason as above). -->
       <None Include="$(_CgeCookCliDirectory)*" Exclude="$(_CgeCookCliDirectory)*.pdb" Pack="true" PackagePath="tools\Cook\" />
       <None Include="$(_CgeModelImportDirectory)*" Exclude="$(_CgeModelImportDirectory)*.pdb" Pack="true" PackagePath="tools\ModelImport\" />

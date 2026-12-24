@@ -65,6 +65,8 @@
 | 文字で並べる面 | `TileMap、TileMapCollider` |
 | 場所の響き | `ReverbZone` |
 | 計算で作る形（箱、曲がった板、帯） | `ProceduralMesh`、`ProceduralShape` |
+| 流れる煙と水（プラグイン `Smoke`、`Liquid`） | `Smoke`、`SmokeSource`、`Liquid`、`LiquidSource` |
+| ビルドのときに C# から焼く形、動き、絵（[書き方](../視覚効果/流体と形の計算/lv2.md#形と動きを焼く事実)。プラグイン `Recipes`） | `ShapeMotion`、`StaticMesh`、`Sprite` |
 
 ## コードから部品の組を作るとき
 

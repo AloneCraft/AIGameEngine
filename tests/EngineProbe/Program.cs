@@ -16,6 +16,7 @@ internal static class Program{
         ["effects.volume"]=EffectVolumeProbe.Pictures,
         ["effects.volume-cost"]=EffectVolumeProbe.Cost,
         ["effects.sequence"]=EffectSequenceProbe.Pictures,
+        ["effects.recipe"]=EffectRecipeProbe.Pictures,
         ["effects.splash"]=EffectSplashProbe.Pictures,
         ["effects.splash-cost"]=EffectSplashProbe.Cost,
         ["effects.values"]=EffectValuesProbe.Translations,

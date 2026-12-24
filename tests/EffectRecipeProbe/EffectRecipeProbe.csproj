@@ -1,0 +1,25 @@
+<Project>
+  <!-- tests/ の下でも、ゲームとして ECS のコードを生成する。 -->
+  <PropertyGroup>
+    <CgeTestProject>false</CgeTestProject>
+    <CgeTargetPlatforms>Windows</CgeTargetPlatforms>
+  </PropertyGroup>
+  <!-- Web 版の中間ファイルを分け、Windows 版と混ざらないようにする。 -->
+  <PropertyGroup Condition="'$(Platform)' == 'Browser' or '$(Platform)' == 'Android'">
+    <BaseIntermediateOutputPath>$([MSBuild]::NormalizeDirectory('$(MSBuildProjectDirectory)', 'obj'))</BaseIntermediateOutputPath>
+    <MSBuildProjectExtensionsPath>$(MSBuildProjectDirectory)/obj/$(Platform)/</MSBuildProjectExtensionsPath>
+  </PropertyGroup>
+  <Import Project="Sdk.props" Sdk="Microsoft.NET.Sdk.WebAssembly" Condition="'$(Platform)' == 'Browser'" />
+  <Import Project="Sdk.props" Sdk="Microsoft.NET.Sdk" Condition="'$(Platform)' != 'Browser'" />
+  <!-- 作り方から焼いた形、動き、絵が、ゲームに出ることを確かめる小さなゲーム。tests/EngineProbe が動かして絵を比べる。 -->
+  <Import Project="..\..\build\CSharpGameEngine.Game.props" />
+  <PropertyGroup>
+    <RootNamespace>EffectRecipeProbe</RootNamespace>
+    <AssemblyName>EffectRecipeProbe</AssemblyName>
+    <CgePlugins>Recipes</CgePlugins>
+    <!-- 焼いた .glb を、ゲームが読む形に直すところまで確かめる。 -->
+    <CgeCompileModels>true</CgeCompileModels>
+  </PropertyGroup>
+  <Import Project="Sdk.targets" Sdk="Microsoft.NET.Sdk.WebAssembly" Condition="'$(Platform)' == 'Browser'" />
+  <Import Project="Sdk.targets" Sdk="Microsoft.NET.Sdk" Condition="'$(Platform)' != 'Browser'" />
+</Project>
