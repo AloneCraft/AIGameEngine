@@ -25,17 +25,17 @@ internal static class GameSystemSnapshotEmitter {
             Lines.Add($"    private static readonly global::CSharpGameEngine.Entities.EcsSnapshotComponentDescriptor SnapshotComponent{Component.Index} = {Schemas.Get(Component.TypeFullyQualifiedName)};");
             if(Schemas.Issue(Component.TypeFullyQualifiedName) is not null){
                 var Message=Microsoft.CodeAnalysis.CSharp.SymbolDisplay.FormatLiteral($"Snapshot component {Component.TypeFullyQualifiedName} requires a static value codec.",true);
-                Lines.Add($"    private static byte[] SerializeSnapshotComponent{Component.Index}(in {Component.TypeFullyQualifiedName} Value) => throw new global::System.NotSupportedException({Message});");
-                Lines.Add($"    private static bool DeserializeSnapshotComponent{Component.Index}(byte[] Payload, out {Component.TypeFullyQualifiedName} Value, out string Error, EcsSnapshotProfileValues? SourcePrecision = null) {{ Value = default; Error = {Message}; return false; }}");
+                Lines.Add($"    private static byte[] SerializeSnapshotComponent{Component.Index}(in {Component.TypeFullyQualifiedName} Value, EcsSnapshotReferences? References = null) => throw new global::System.NotSupportedException({Message});");
+                Lines.Add($"    private static bool DeserializeSnapshotComponent{Component.Index}(byte[] Payload, out {Component.TypeFullyQualifiedName} Value, out string Error, EcsSnapshotReferences References, EcsSnapshotProfileValues? SourcePrecision = null) {{ Value = default; Error = {Message}; return false; }}");
                 continue;
             }
             if(Schemas.Writer(Component.TypeFullyQualifiedName) is {}Body){
-                Lines.Add($"    private static byte[] SerializeSnapshotComponent{Component.Index}(in {Component.TypeFullyQualifiedName} Value) {{");
+                Lines.Add($"    private static byte[] SerializeSnapshotComponent{Component.Index}(in {Component.TypeFullyQualifiedName} Value, EcsSnapshotReferences? References = null) {{");
                 Lines.Add(Body);
                 Lines.Add("    }");
             }
             if(Schemas.Reader(Component.TypeFullyQualifiedName) is {}Reader){
-                Lines.Add($"    private static bool DeserializeSnapshotComponent{Component.Index}(byte[] Payload, out {Component.TypeFullyQualifiedName} Value, out string Error, EcsSnapshotProfileValues? SourcePrecision = null) {{");
+                Lines.Add($"    private static bool DeserializeSnapshotComponent{Component.Index}(byte[] Payload, out {Component.TypeFullyQualifiedName} Value, out string Error, EcsSnapshotReferences References, EcsSnapshotProfileValues? SourcePrecision = null) {{");
                 Lines.Add(Reader.Replace("$SERIALIZE$",$"SerializeSnapshotComponent{Component.Index}"));
                 Lines.Add("    }");
             }
@@ -62,12 +62,13 @@ internal static class GameSystemSnapshotEmitter {
         Lines.AddRange(BuildRestore(Registry));
         Lines.AddRange(BuildValidate(Registry,Schemas));
         Lines.AddRange(BuildApply(Registry,Schemas));
+        if(!Registry.Archetypes.IsEmpty){ Lines.AddRange(BuildRestoreScene(Registry,Schemas)); }
         Lines.Add("}");
         Context.AddSource(HintName,SourceText.From(string.Join(((char)10).ToString(),Lines),Encoding.UTF8));
     }
     private static List<string>BuildReadDocument(GameSystemRegistry Registry,SnapshotSchemaMap Schemas,bool HasProfiles){
         var Lines=new List<string>{
-            "    private static bool TryReadSnapshotArtifact(global::System.ReadOnlySpan<byte> Artifact, out global::CSharpGameEngine.Entities.EcsSnapshotDocument? Document, out global::CSharpGameEngine.Entities.EcsSnapshotError Error, out bool ValuesRounded) {",
+            "    private static bool TryReadSnapshotArtifact(global::System.ReadOnlySpan<byte> Artifact, out global::CSharpGameEngine.Entities.EcsSnapshotDocument? Document, out global::CSharpGameEngine.Entities.EcsSnapshotError Error, out bool ValuesRounded, global::System.Func<Entity, EcsSnapshotReference>? ReferenceOf = null, global::System.Func<SceneInstance, int>? SceneOf = null) {",
             "        Document = null; ValuesRounded = false;",
         };
         if(HasProfiles){Lines.Add("        EcsSnapshotProfileSchema? Profile = null;");}
@@ -77,8 +78,9 @@ internal static class GameSystemSnapshotEmitter {
         Lines.AddRange([
             "        try {",
             "            var Original = Source!;",
-            "            var Entities = new global::System.Collections.Generic.List<global::CSharpGameEngine.Entities.EcsSnapshotEntityData>(Original.Entities.Count);",
-            "            foreach (var Entity in Original.Entities) {",
+            "            var References = new EcsSnapshotDocumentReferences(Original.Scene, ReferenceOf, SceneOf);",
+            "            var Entities = new global::System.Collections.Generic.List<global::CSharpGameEngine.Entities.EcsSnapshotEntityData>(Original.Entities.Count + (Original.Scene?.Entities.Count ?? 0));",
+            "            foreach (var Entity in Original.Scene is null ? Original.Entities : Original.Entities.Concat(Original.Scene.Entities.Select(static Entry => Entry.Data))) {",
             "                string? Key = null;",
         ]);
         var KeyExpression=HasProfiles?"SourceKey":"Entity.ArchetypeKey";
@@ -93,11 +95,11 @@ internal static class GameSystemSnapshotEmitter {
         ]);
         var IdExpression=HasProfiles?"TypeId":"Component.TypeId";
         if(HasProfiles){Lines.Add("                    var TypeId = Profile is null ? Component.TypeId : Profile.ComponentId(Component.TypeId);");}
-        foreach(var Component in Registry.ComponentsByIndex.Where(Component=>!Schemas.IsTransient(Component.TypeFullyQualifiedName))){
+        foreach(var Component in Registry.ComponentsByIndex.Where(Component=>Schemas.IsSaved(Component.TypeFullyQualifiedName))){
             Lines.Add($"                    if ({IdExpression} == SnapshotComponent{Component.Index}.TypeId) {{");
-            Lines.Add($"                        if (!DeserializeSnapshotComponent{Component.Index}(Component.Payload, out var Value{Component.Index}, out var Failure{Component.Index}, SourcePrecision)) {{ Error = new(global::CSharpGameEngine.Entities.EcsSnapshotErrorCode.ComponentMismatch, Failure{Component.Index}); return false; }}");
+            Lines.Add($"                        if (!DeserializeSnapshotComponent{Component.Index}(Component.Payload, out var Value{Component.Index}, out var Failure{Component.Index}, References, SourcePrecision)) {{ Error = new(global::CSharpGameEngine.Entities.EcsSnapshotErrorCode.ComponentMismatch, Failure{Component.Index}); return false; }}");
             var TargetType=HasProfiles?$"TypeId = SnapshotComponent{Component.Index}.TypeId, ":string.Empty;
-            Lines.Add($"                        Components.Add(Component with {{ {TargetType}Payload = SerializeSnapshotComponent{Component.Index}(in Value{Component.Index}) }}); continue;");
+            Lines.Add($"                        Components.Add(Component with {{ {TargetType}Payload = SerializeSnapshotComponent{Component.Index}(in Value{Component.Index}, References) }}); continue;");
             Lines.Add("                    }");
         }
         Lines.AddRange([
@@ -105,7 +107,9 @@ internal static class GameSystemSnapshotEmitter {
             "                }",
             "                Entities.Add(Entity with { ArchetypeKey = Key, Components = Components.ToArray() });",
             "            }",
-            "            Document = global::CSharpGameEngine.Entities.EcsSnapshotArtifactCodec.CreateDocument(SnapshotSchemaFingerprint, Original.Tick, Original.EventHash, Original.CapturedCells, Entities);",
+            "            var CellCount = Original.Entities.Count;",
+            "            var Scene = Original.Scene is null ? null : Original.Scene with { Entities = Original.Scene.Entities.Select((Entry, Index) => Entry with { Data = Entities[CellCount + Index] }).ToArray() };",
+            "            Document = global::CSharpGameEngine.Entities.EcsSnapshotArtifactCodec.CreateDocument(SnapshotSchemaFingerprint, Original.Tick, Original.EventHash, Original.CapturedCells, Entities.Take(CellCount), Scene);",
             "            ValuesRounded = SourcePrecision.ValuesRounded; Error = global::CSharpGameEngine.Entities.EcsSnapshotError.None; return true;",
             "        } catch (global::System.Exception Failure) when (Failure is global::System.ArgumentException or global::System.OverflowException or global::System.InvalidOperationException or global::System.Text.Json.JsonException) {",
             "            Error = new(global::CSharpGameEngine.Entities.EcsSnapshotErrorCode.InvalidPayload, Failure.Message); return false;",
@@ -135,22 +139,37 @@ internal static class GameSystemSnapshotEmitter {
             ];
         }
         List<string>Lines=[
+            "    /// <summary>World の全部を保存する。区画に属さない Entity と場面も入る。エンジンが作り直す Entity（描画やインスタンスの物など）は入らない。</summary>",
             "    public byte[] CaptureSnapshot(ulong Tick, string EventHash) {",
-            "        this.CaptureSnapshotState(out var Cells, out var Entities);",
-            "        return global::CSharpGameEngine.Entities.EcsSnapshotArtifactCodec.Write(SnapshotSchemaFingerprint, Tick, EventHash, Cells, Entities);",
+            "        this.CaptureSnapshotState(out var Cells, out var Entities, out var Scene);",
+            "        return global::CSharpGameEngine.Entities.EcsSnapshotArtifactCodec.Write(SnapshotSchemaFingerprint, Tick, EventHash, Cells, Entities, Scene);",
             "    }",
+            "    /// <summary>今の World を保存し、読み込まれていない区画は前の保存から引き継ぐ。前の保存は、この World が最後に読み直した物か、その後に書いた物に限る。別の World の保存では、区画の物が指す相手を正しく直せない。</summary>",
             "    public byte[] UpdateSnapshot(global::System.ReadOnlySpan<byte> PreviousArtifact, ulong Tick, string EventHash) {",
-            "        if (!TryReadSnapshotArtifact(PreviousArtifact, out var Previous, out var Error, out _)) throw new global::System.IO.InvalidDataException(Error.Message);",
-            "        this.CaptureSnapshotState(out var Cells, out var Entities);",
-            "        return global::CSharpGameEngine.Entities.EcsSnapshotArtifactCodec.Merge(Previous!, SnapshotSchemaFingerprint, Tick, EventHash, Cells, Entities);",
+            "        var World = this;",
+            "        if (!TryReadSnapshotArtifact(PreviousArtifact, out var Previous, out var Error, out _, Saved => World.SnapshotReferenceOf(World.CurrentOf(Saved)), Saved => World.CurrentOf(Saved) is var Current && World.IsSceneAlive(Current) ? Current.Slot : -1)) throw new global::System.IO.InvalidDataException(Error.Message);",
+            "        this.CaptureSnapshotState(out var Cells, out var Entities, out var Scene);",
+            "        return global::CSharpGameEngine.Entities.EcsSnapshotArtifactCodec.Merge(Previous!, SnapshotSchemaFingerprint, Tick, EventHash, Cells, Entities, Scene);",
             "    }",
-            "    private void CaptureSnapshotState(out global::CSharpGameEngine.Contracts.WorldCellId[] Cells, out global::CSharpGameEngine.Entities.EcsSnapshotEntityData[] Entities) {",
+            "    private EcsSnapshotReference SnapshotReferenceOf(Entity Entity) {",
+            "        if (!this.IsAlive(Entity)) return EcsSnapshotReference.None;",
+            "        ref var Location = ref this.EntityArchetypeIndices.GetRefUnchecked(Entity.Index);",
+            "        if (Location.Cell.IsValid) return EcsSnapshotReference.Of(Location.Persistent);",
+            "        return IsSnapshotDerived(Location.Archetype) ? EcsSnapshotReference.None : EcsSnapshotReference.At(Entity.Index);",
+            "    }",
+            "    /// <summary>エンジンがほかの物から作り直す Entity の部品の組か。</summary>",
+            $"    private static bool IsSnapshotDerived(Archetype Archetype) => {DerivedPattern(Registry,Schemas)};",
+            "    private void CaptureSnapshotState(out global::CSharpGameEngine.Contracts.WorldCellId[] Cells, out global::CSharpGameEngine.Entities.EcsSnapshotEntityData[] Entities, out EcsSnapshotSceneState Scene) {",
             "        if (this.Commands.Count != 0 || this.Commands.IsSystemExecuting) throw new global::System.InvalidOperationException(\"Snapshot capture requires a completed structural barrier.\");",
             "        Cells = this.CellEntities.Keys.OrderBy(static Cell => Cell).ToArray();",
             "        var Result = new global::System.Collections.Generic.List<global::CSharpGameEngine.Entities.EcsSnapshotEntityData>();",
+            "        var Outside = new global::System.Collections.Generic.List<EcsSnapshotSceneEntity>();",
+            "        var References = new EcsSnapshotWorldReferences(this, this.SnapshotReferenceOf, new());",
             "        for (int Slot = 0; Slot < this.EntityArchetypeIndices.Count; Slot++) {",
             "            ref var Location = ref this.EntityArchetypeIndices.GetRefUnchecked(Slot);",
-            "            if (!Location.Cell.IsValid || !Location.Persistent.IsValid || !this.IsAlive(Location.Entity)) continue;",
+            "            if (!this.IsAlive(Location.Entity)) continue;",
+            "            var OutsideCells = !Location.Cell.IsValid;",
+            "            if (OutsideCells && IsSnapshotDerived(Location.Archetype)) continue;",
             "            var Components = new global::System.Collections.Generic.List<global::CSharpGameEngine.Entities.EcsSnapshotComponentData>();",
             "            string ArchetypeKey;",
             "            bool EntityEnabled;",
@@ -161,20 +180,29 @@ internal static class GameSystemSnapshotEmitter {
             Lines.Add($"                    ArchetypeKey = Snapshot{Archetype.Name}.Key;");
             Lines.Add($"                    EntityEnabled = this.{Archetype.Name}.IsEntityEnabledUnchecked(Location.Index);");
             foreach(var Component in SortedComponents(Archetype,Registry,Schemas)){
-                if(Schemas.IsTransient(Component.TypeFullyQualifiedName)){ continue; }
-                Lines.Add($"                    if (!SnapshotComponent{Component.Index}.Transient) {{");
+                if(!Schemas.IsSaved(Component.TypeFullyQualifiedName)){ continue; }
+                Lines.Add($"                    if ({SavedCondition(Component)}) {{");
                 Lines.Add($"                        ref var SnapshotValue{Component.Index} = ref this.{Archetype.Name}.Get{Component.FieldName}RefUnchecked(Location.Index);");
                 var Serialize=$"SerializeSnapshotComponent{Component.Index}";
-                Lines.Add($"                        Components.Add(new(SnapshotComponent{Component.Index}.TypeId, this.{Archetype.Name}.Is{Component.FieldName}EnabledUnchecked(Location.Index), {Serialize}(in SnapshotValue{Component.Index})));");
+                Lines.Add($"                        Components.Add(new(SnapshotComponent{Component.Index}.TypeId, this.{Archetype.Name}.Is{Component.FieldName}EnabledUnchecked(Location.Index), {Serialize}(in SnapshotValue{Component.Index}, References)));");
                 Lines.Add("                    }");
             }
             Lines.Add("                    break;");
         }
         Lines.Add("                default: throw new global::System.InvalidOperationException(\"A live entity has no generated snapshot archetype.\");");
         Lines.Add("            }");
-        Lines.Add("            Result.Add(new(Location.Cell, Location.Persistent, ArchetypeKey, EntityEnabled, Components));");
-        Lines.Add("        }");
-        Lines.Add("        Entities = Result.ToArray();");
+        Lines.AddRange([
+            "            var Data = new global::CSharpGameEngine.Entities.EcsSnapshotEntityData(Location.Cell, Location.Persistent, ArchetypeKey, EntityEnabled, Components);",
+            "            if (OutsideCells) Outside.Add(new(Location.Entity, Location.SceneSlot, Location.Index, Data)); else Result.Add(Data);",
+            "        }",
+            "        Entities = Result.ToArray();",
+            "        // 行の番号は、保存する物だけを数えた順番にする。保存しない物が間に挟まっていても、保存は変わらない。",
+            "        foreach (var Group in Outside.Select(static (Entry, Index) => (Entry, Index)).GroupBy(static Pair => Pair.Entry.Data.ArchetypeKey).ToArray()) {",
+            "            var Row = 0;",
+            "            foreach (var Pair in Group.OrderBy(static Pair => Pair.Entry.Row)) Outside[Pair.Index] = Pair.Entry with { Row = Row++ };",
+            "        }",
+            "        Scene = this.CaptureSceneState(Outside, this.SnapshotReferenceOf);",
+        ]);
         Lines.Add("    }");
         return Lines;
     }
@@ -212,57 +240,64 @@ internal static class GameSystemSnapshotEmitter {
     }
 
     private static List<string>BuildRestore(GameSystemRegistry Registry)=>[
+        "    /// <summary>保存した状態へ戻す。全部を調べてから変えるので、断ったときは何も変わらない。区画に属さない Entity と場面は、保存した物に置き換える。区画の Entity は、先に読み込まれている区画の物だけを戻す。</summary>",
         "    public global::CSharpGameEngine.Entities.EcsSnapshotRestoreResult RestoreSnapshot(global::System.ReadOnlySpan<byte> Artifact) {",
         "        if (this.Commands.Count != 0 || this.Commands.IsSystemExecuting) return global::CSharpGameEngine.Entities.EcsSnapshotRestoreResult.Reject(global::CSharpGameEngine.Entities.EcsSnapshotErrorCode.WorldBusy, \"Snapshot restore requires a completed structural barrier.\");",
         "        if (!TryReadSnapshotArtifact(Artifact, out var Document, out var Error, out var ValuesRounded)) return global::CSharpGameEngine.Entities.EcsSnapshotRestoreResult.Reject(Error.Code, Error.Message);",
-        "        var Result = this.ApplySnapshotDocument(Document!);",
+        "        var Result = this.ApplySnapshotDocument(Document!, new());",
         "        return Result with { ValuesRounded = Result.Succeeded && ValuesRounded };",
         "    }",
         "    public global::CSharpGameEngine.Entities.EcsSnapshotRestoreResult ApplyPendingSnapshot(global::CSharpGameEngine.Entities.EcsSnapshotPending Pending) {",
         "        global::System.ArgumentNullException.ThrowIfNull(Pending);",
         "        if (!global::System.String.Equals(Pending.Document.SchemaFingerprint, SnapshotSchemaFingerprint, global::System.StringComparison.Ordinal)) return global::CSharpGameEngine.Entities.EcsSnapshotRestoreResult.Reject(global::CSharpGameEngine.Entities.EcsSnapshotErrorCode.SchemaMismatch, \"Pending snapshot belongs to another generated schema.\");",
         "        if (this.Commands.Count != 0 || this.Commands.IsSystemExecuting) return global::CSharpGameEngine.Entities.EcsSnapshotRestoreResult.Reject(global::CSharpGameEngine.Entities.EcsSnapshotErrorCode.WorldBusy, \"Pending snapshot restore requires a completed structural barrier.\");",
-        "        return this.ApplySnapshotDocument(Pending.Document);",
+        "        return this.ApplySnapshotDocument(Pending.Document, Pending.Handles);",
         "    }",
-        "    private global::CSharpGameEngine.Entities.EcsSnapshotRestoreResult ApplySnapshotDocument(global::CSharpGameEngine.Entities.EcsSnapshotDocument Document) {",
+        "    private global::CSharpGameEngine.Entities.EcsSnapshotRestoreResult ApplySnapshotDocument(global::CSharpGameEngine.Entities.EcsSnapshotDocument Document, EcsSnapshotHandles Handles) {",
         "        var LoadedCells = new global::System.Collections.Generic.HashSet<global::CSharpGameEngine.Contracts.WorldCellId>();",
         "        foreach (var Cell in Document.CapturedCells) { if (this.HasOwnedCell(Cell)) LoadedCells.Add(Cell); }",
         "        var Saved = Document.Entities.Where(Entity => LoadedCells.Contains(Entity.Cell)).ToDictionary(static Entity => Entity.Persistent);",
+        "        var References = new EcsSnapshotWorldReferences(this, "+(Registry.Archetypes.IsEmpty?"static _ => EcsSnapshotReference.None":"this.SnapshotReferenceOf")+", Handles);",
         "        foreach (var Entry in Saved.Values) {",
         "            if (!this.TryResolve(Entry.Persistent, out var Entity)) return global::CSharpGameEngine.Entities.EcsSnapshotRestoreResult.Reject(global::CSharpGameEngine.Entities.EcsSnapshotErrorCode.EntityMissing, $\"Loaded cell {Entry.Cell} is missing persistent entity {Entry.Persistent}; reload its base cell before applying the delta.\");",
         "            if (this.GetOwningCell(Entity) != Entry.Cell) return global::CSharpGameEngine.Entities.EcsSnapshotRestoreResult.Reject(global::CSharpGameEngine.Entities.EcsSnapshotErrorCode.CellMismatch, $\"Persistent entity {Entry.Persistent} belongs to another cell.\");",
-        "            if (!this.ValidateSnapshotEntry(Entity, Entry, out var ValidationError)) return global::CSharpGameEngine.Entities.EcsSnapshotRestoreResult.Reject(ValidationError.Code, ValidationError.Message);",
+        "            if (!this.ValidateSnapshotEntry(this.EntityArchetypeIndices.GetRefUnchecked(Entity.Id).Archetype, Entry, References, false, out var ValidationError)) return global::CSharpGameEngine.Entities.EcsSnapshotRestoreResult.Reject(ValidationError.Code, ValidationError.Message);",
         "        }",
+        ..Registry.Archetypes.IsEmpty?(string[])[]:["        if (!this.ValidateSceneState(Document, LoadedCells, References, out var SceneError)) return global::CSharpGameEngine.Entities.EcsSnapshotRestoreResult.Reject(SceneError.Code, SceneError.Message);"],
         "        var Remove = new global::System.Collections.Generic.List<Entity>();",
         "        for (int Slot = 0; Slot < this.EntityArchetypeIndices.Count; Slot++) {",
         "            ref var Location = ref this.EntityArchetypeIndices.GetRefUnchecked(Slot);",
         "            if (!this.IsAlive(Location.Entity) || !LoadedCells.Contains(Location.Cell) || !Location.Persistent.IsValid) continue;",
         "            if (!Saved.ContainsKey(Location.Persistent)) Remove.Add(Location.Entity);",
         "        }",
-        "        foreach (var Entry in Saved.Values) { this.ApplySnapshotEntry(this.PersistentEntities[Entry.Persistent], Entry); }",
         "        foreach (var Entity in Remove) { this.Destroy(Entity); }",
+        "        var Applied = Saved.Count;",
+        "        var Removed = Remove.Count;",
+        ..Registry.Archetypes.IsEmpty?(string[])[]:["        if (Document.Scene is { } Scene) { Removed += this.RestoreSceneStructure(Scene, Handles); Applied += Scene.Entities.Count; }"],
+        "        // 値は、指す相手が全部そろってから書く。",
+        "        foreach (var Entry in Saved.Values) { this.ApplySnapshotEntry(this.PersistentEntities[Entry.Persistent], Entry, References, false); }",
+        ..Registry.Archetypes.IsEmpty?(string[])[]:["        if (Document.Scene is { } Values) { foreach (var Entry in Values.Entities) this.ApplySnapshotEntry(Handles.Entities[Entry.Handle.Index], Entry.Data, References, true); }"],
         "        var PendingCells = Document.CapturedCells.Where(Cell => !LoadedCells.Contains(Cell)).ToHashSet();",
-        "        global::CSharpGameEngine.Entities.EcsSnapshotPending? Pending = PendingCells.Count == 0 ? null : new(global::CSharpGameEngine.Entities.EcsSnapshotArtifactCodec.Filter(Document, PendingCells));",
-        "        return new global::CSharpGameEngine.Entities.EcsSnapshotRestoreResult(true, Saved.Count, Remove.Count, Pending, global::CSharpGameEngine.Entities.EcsSnapshotError.None);",
+        "        global::CSharpGameEngine.Entities.EcsSnapshotPending? Pending = PendingCells.Count == 0 ? null : new(global::CSharpGameEngine.Entities.EcsSnapshotArtifactCodec.Filter(Document, PendingCells), Handles);",
+        "        return new global::CSharpGameEngine.Entities.EcsSnapshotRestoreResult(true, Applied, Removed, Pending, global::CSharpGameEngine.Entities.EcsSnapshotError.None);",
         "    }",
     ];
 
     private static List<string>BuildValidate(GameSystemRegistry Registry,SnapshotSchemaMap Schemas){
         List<string>Lines=[
-            "    private bool ValidateSnapshotEntry(Entity Entity, global::CSharpGameEngine.Entities.EcsSnapshotEntityData Entry, out global::CSharpGameEngine.Entities.EcsSnapshotError Error) {",
-            "        ref var Location = ref this.EntityArchetypeIndices.GetRefUnchecked(Entity.Id);",
-            "        switch (Location.Archetype) {",
+            "    private bool ValidateSnapshotEntry(Archetype Archetype, global::CSharpGameEngine.Entities.EcsSnapshotEntityData Entry, EcsSnapshotReferences References, bool OutsideCells, out global::CSharpGameEngine.Entities.EcsSnapshotError Error) {",
+            "        switch (Archetype) {",
         ];
         foreach(var Archetype in Registry.Archetypes){
             Lines.Add($"            case Archetype.{Archetype.Name}: {{");
             Lines.Add($"                if (!global::System.String.Equals(Entry.ArchetypeKey, Snapshot{Archetype.Name}.Key, global::System.StringComparison.Ordinal)) {{ Error = new(global::CSharpGameEngine.Entities.EcsSnapshotErrorCode.ArchetypeMismatch, $\"Snapshot archetype does not match persistent entity {{Entry.Persistent}}.\"); return false; }}");
             Lines.Add("                int ComponentIndex = 0;");
             foreach(var Component in SortedComponents(Archetype,Registry,Schemas)){
-                if(Schemas.IsTransient(Component.TypeFullyQualifiedName)){ continue; }
-                Lines.Add($"                if (!SnapshotComponent{Component.Index}.Transient) {{");
+                if(!Schemas.IsSaved(Component.TypeFullyQualifiedName)){ continue; }
+                Lines.Add($"                if ({SavedCondition(Component)}) {{");
                 Lines.Add($"                    if ((uint)ComponentIndex >= (uint)Entry.Components.Count || !global::System.String.Equals(Entry.Components[ComponentIndex].TypeId, SnapshotComponent{Component.Index}.TypeId, global::System.StringComparison.Ordinal)) {{ Error = new(global::CSharpGameEngine.Entities.EcsSnapshotErrorCode.ComponentMismatch, $\"Snapshot component order does not match persistent entity {{Entry.Persistent}}.\"); return false; }}");
                 var Deserialize=Deserializer(Component,Schemas);
-                Lines.Add($"                    if (!{Deserialize}(Entry.Components[ComponentIndex].Payload, out _, out var ComponentError)) {{ Error = new(global::CSharpGameEngine.Entities.EcsSnapshotErrorCode.ComponentMismatch, ComponentError); return false; }}");
+                Lines.Add($"                    if (!{Deserialize}(Entry.Components[ComponentIndex].Payload, out _, out var ComponentError, References)) {{ Error = new(global::CSharpGameEngine.Entities.EcsSnapshotErrorCode.ComponentMismatch, ComponentError); return false; }}");
                 Lines.Add("                    ComponentIndex++;");
                 Lines.Add("                }");
             }
@@ -279,13 +314,13 @@ internal static class GameSystemSnapshotEmitter {
     private static List<string>BuildApply(GameSystemRegistry Registry,SnapshotSchemaMap Schemas){
         if(Registry.Archetypes.IsEmpty){
             return[
-                "    private void ApplySnapshotEntry(Entity Entity, global::CSharpGameEngine.Entities.EcsSnapshotEntityData Entry) {",
+                "    private void ApplySnapshotEntry(Entity Entity, global::CSharpGameEngine.Entities.EcsSnapshotEntityData Entry, EcsSnapshotReferences References, bool OutsideCells) {",
                 """        throw new global::System.InvalidOperationException("A schema without archetypes cannot apply an entity snapshot.");""",
                 "    }",
             ];
         }
         List<string>Lines=[
-            "    private void ApplySnapshotEntry(Entity Entity, global::CSharpGameEngine.Entities.EcsSnapshotEntityData Entry) {",
+            "    private void ApplySnapshotEntry(Entity Entity, global::CSharpGameEngine.Entities.EcsSnapshotEntityData Entry, EcsSnapshotReferences References, bool OutsideCells) {",
             "        ref var Location = ref this.EntityArchetypeIndices.GetRefUnchecked(Entity.Id);",
             "        var Version = this.AdvanceChangeVersion();",
             "        int ComponentIndex = 0;",
@@ -294,11 +329,15 @@ internal static class GameSystemSnapshotEmitter {
         foreach(var Archetype in Registry.Archetypes){
             Lines.Add($"            case Archetype.{Archetype.Name}:");
             foreach(var Component in SortedComponents(Archetype,Registry,Schemas)){
-                if(Schemas.IsTransient(Component.TypeFullyQualifiedName)){ continue; }
-                Lines.Add($"                if (!SnapshotComponent{Component.Index}.Transient) {{");
-                Lines.Add($"                    {Deserializer(Component,Schemas)}(Entry.Components[ComponentIndex].Payload, out var SnapshotValue{Component.Index}, out _);");
-                Lines.Add($"                    this.{Archetype.Name}.Get{Component.FieldName}RefUnchecked(Location.Index) = SnapshotValue{Component.Index};");
-                Lines.Add($"                    this.{Archetype.Name}.Set{Component.FieldName}EnabledUnchecked(Location.Index, Entry.Components[ComponentIndex].Enabled, Version);");
+                if(!Schemas.IsSaved(Component.TypeFullyQualifiedName)){ continue; }
+                Lines.Add($"                if ({SavedCondition(Component)}) {{");
+                Lines.Add($"                    {Deserializer(Component,Schemas)}(Entry.Components[ComponentIndex].Payload, out var SnapshotValue{Component.Index}, out _, References);");
+                Lines.Add($"                    ref var Current{Component.Index} = ref this.{Archetype.Name}.Get{Component.FieldName}RefUnchecked(Location.Index);");
+                Lines.Add("                    // 区画に属さない物は全部を毎回戻すので、同じ値の部品に「変わった」印を付けない。");
+                Lines.Add($"                    if (!OutsideCells || this.{Archetype.Name}.Is{Component.FieldName}EnabledUnchecked(Location.Index) != Entry.Components[ComponentIndex].Enabled || !global::System.MemoryExtensions.SequenceEqual<byte>(SerializeSnapshotComponent{Component.Index}(in Current{Component.Index}), SerializeSnapshotComponent{Component.Index}(in SnapshotValue{Component.Index}))) {{");
+                Lines.Add($"                        Current{Component.Index} = SnapshotValue{Component.Index};");
+                Lines.Add($"                        this.{Archetype.Name}.Set{Component.FieldName}EnabledUnchecked(Location.Index, Entry.Components[ComponentIndex].Enabled, Version);");
+                Lines.Add("                    }");
                 Lines.Add("                    ComponentIndex++;");
                 Lines.Add("                }");
             }
@@ -313,6 +352,109 @@ internal static class GameSystemSnapshotEmitter {
         return Lines;
     }
 
+    /// <summary>区画に属さない Entity と場面を、保存した組に合わせる。値はまだ書かない。</summary>
+    private static List<string>BuildRestoreScene(GameSystemRegistry Registry,SnapshotSchemaMap Schemas){
+        List<string>Lines=[
+            "    private static Archetype FindSnapshotArchetype(string Key) {",
+            ..Registry.Archetypes.Select(static Archetype=>$"        if (Key == Snapshot{Archetype.Name}.Key) return Archetype.{Archetype.Name};"),
+            "        return Archetype.None;",
+            "    }",
+            "    private bool ValidateSceneState(global::CSharpGameEngine.Entities.EcsSnapshotDocument Document, global::System.Collections.Generic.HashSet<global::CSharpGameEngine.Contracts.WorldCellId> LoadedCells, EcsSnapshotReferences References, out global::CSharpGameEngine.Entities.EcsSnapshotError Error) {",
+            "        foreach (var Entry in Document.Scene?.Entities ?? []) {",
+            "            var Archetype = FindSnapshotArchetype(Entry.Data.ArchetypeKey);",
+            "            if (IsSnapshotDerived(Archetype)) { Error = new(global::CSharpGameEngine.Entities.EcsSnapshotErrorCode.ArchetypeMismatch, $\"Snapshot entity {Entry.Handle.Index} belongs to the engine.\"); return false; }",
+            "            if (!this.ValidateSnapshotEntry(Archetype, Entry.Data, References, true, out Error)) return false;",
+            "            // 保存に無い区画の物は消さないので、同じ ID を渡せない。",
+            "            if (Entry.Data.Persistent.IsValid && this.TryResolve(Entry.Data.Persistent, out var Owner) && this.GetOwningCell(Owner) is { IsValid: true } Cell && !LoadedCells.Contains(Cell)) { Error = new(global::CSharpGameEngine.Entities.EcsSnapshotErrorCode.CellMismatch, $\"Persistent entity {Entry.Data.Persistent} belongs to another cell.\"); return false; }",
+            "        }",
+            "        Error = global::CSharpGameEngine.Entities.EcsSnapshotError.None; return true;",
+            "    }",
+            "    /// <returns>消した Entity の数。</returns>",
+            "    private int RestoreSceneStructure(EcsSnapshotSceneState Scene, EcsSnapshotHandles Handles) {",
+            "        var KeptScenes = this.SceneInstances.Matching(Scene.Scenes);",
+            "        var Saved = Scene.Entities.ToDictionary(static Entry => Entry.Handle);",
+            "        var Remove = new global::System.Collections.Generic.List<Entity>();",
+            "        for (int Slot = 0; Slot < this.EntityArchetypeIndices.Count; Slot++) {",
+            "            ref var Location = ref this.EntityArchetypeIndices.GetRefUnchecked(Slot);",
+            "            if (Location.Cell.IsValid || !this.IsAlive(Location.Entity)) continue;",
+            "            var SceneKept = Location.SceneSlot < 0 || KeptScenes.Contains(Location.SceneSlot);",
+            "            if (IsSnapshotDerived(Location.Archetype)) { if (!SceneKept) Remove.Add(Location.Entity); continue; }",
+            "            // 番号も世代も場面も同じ物は、保存した時の物が生き続けている。消さずに、保存しない部品の実行中の状態も残す。",
+            "            if (SceneKept && Saved.TryGetValue(Location.Entity, out var Entry) && Entry.SceneSlot == Location.SceneSlot) Handles.Entities.Add(Slot, Location.Entity);",
+            "            else Remove.Add(Location.Entity);",
+            "        }",
+            "        foreach (var Entity in Remove) this.Destroy(Entity);",
+            "        this.SceneInstances.Restore(Scene, KeptScenes, Handles.Scenes);",
+            "        this.ExtendEntityTable(Scene);",
+            "        foreach (var Entry in Scene.Entities) {",
+            "            if (!Handles.Entities.TryGetValue(Entry.Handle.Index, out var Entity)) Handles.Entities.Add(Entry.Handle.Index, Entity = this.RestoreEntity(Entry.Handle));",
+            "            this.PlaceSnapshotRow(Entity, FindSnapshotArchetype(Entry.Data.ArchetypeKey));",
+            "        }",
+            "        this.RestoreSceneOwnership(Scene, Handles);",
+            "        foreach (var Group in Scene.Entities.GroupBy(static Entry => Entry.Data.ArchetypeKey)) {",
+            "            var Storage = this.StorageOf(FindSnapshotArchetype(Group.Key))!;",
+            "            var Ordered = Group.OrderBy(static Entry => Entry.Row).Select(Entry => Handles.Entities[Entry.Handle.Index]).ToArray();",
+            "            var Rows = new int[Ordered.Length];",
+            "            for (var Index = 0; Index < Rows.Length; Index++) Rows[Index] = this.EntityArchetypeIndices.GetRefUnchecked(Ordered[Index].Index).Index;",
+            "            global::System.Array.Sort(Rows);",
+            "            for (var Index = 0; Index < Rows.Length; Index++) {",
+            "                ref var Location = ref this.EntityArchetypeIndices.GetRefUnchecked(Ordered[Index].Index);",
+            "                if (Location.Index == Rows[Index]) continue;",
+            "                var Other = Storage.GetEntityRefUnchecked(Rows[Index]);",
+            "                Storage.SwapRows(Rows[Index], Location.Index, this.LatestChangeVersion);",
+            "                this.EntityArchetypeIndices.GetRefUnchecked(Other.Index).Index = Location.Index;",
+            "                Location.Index = Rows[Index];",
+            "            }",
+            "        }",
+            "        return Remove.Count;",
+            "    }",
+            "    /// <summary>Entity の番号を保ったまま、部品の組を合わせる。保存しない部品は、前の行にあればその値、無ければ作った時の初めの値にする。</summary>",
+            "    private void PlaceSnapshotRow(Entity Entity, Archetype Destination) {",
+            "        var Previous = this.EntityArchetypeIndices.GetRefUnchecked(Entity.Index).Archetype;",
+            "        if (Previous == Destination) return;",
+            "        var Version = this.AdvanceChangeVersion();",
+            "        int Row;",
+            "        switch (Destination) {",
+        ];
+        foreach(var Archetype in Registry.Archetypes){
+            Lines.Add($"            case Archetype.{Archetype.Name}: {{");
+            Lines.Add($"                Row = this.{Archetype.Name}.Count;");
+            List<string>Values=[];
+            foreach(var Index in Archetype.ComponentIndices){
+                var Component=Registry.ComponentsByIndex[Index];
+                if(!Schemas.IsTransient(Component.TypeFullyQualifiedName)){
+                    Values.Add($"default({Component.TypeFullyQualifiedName})");
+                    continue;
+                }
+                Lines.Add($"                if (!this.TryGetComponent(Entity, out {Component.TypeFullyQualifiedName} Value{Index})) Value{Index} = new {Component.TypeFullyQualifiedName}();");
+                Values.Add($"Value{Index}");
+            }
+            Lines.Add($"                this.{Archetype.Name}.Add(Entity, Version, {string.Join(", ",Values)});");
+            Lines.Add("                break;");
+            Lines.Add("            }");
+        }
+        var Words=Enumerable.Range(0,Registry.MaskWordCount).Select(static Word=>"Enabled"+ComponentMask.WordName(Word)).ToArray();
+        Lines.AddRange([
+            "            default: throw new global::System.InvalidOperationException(\"Validated snapshot entity lost its archetype.\");",
+            "        }",
+            "        if (this.StorageOf(Previous) is { } Source) {",
+            $"            Source.GetEffectiveEnableStateUnchecked(this.EntityArchetypeIndices.GetRefUnchecked(Entity.Index).Index, out var EntityIsEnabled, {string.Join(", ",Words.Select(static Word=>"out var "+Word))});",
+            $"            this.StorageOf(Destination)!.SetEnableStateUnchecked(Row, EntityIsEnabled, {string.Join(", ",Words)});",
+            "            this.Detach(Entity);",
+            "        }",
+            "        ref var Location = ref this.EntityArchetypeIndices.GetRefUnchecked(Entity.Index);",
+            "        Location.Archetype = Destination;",
+            "        Location.Index = Row;",
+            "    }",
+        ]);
+        return Lines;
+    }
+
+    private static string DerivedPattern(GameSystemRegistry Registry,SnapshotSchemaMap Schemas){
+        var Derived=Registry.Archetypes.Where(Archetype=>Archetype.ComponentIndices.Any(Index=>Schemas.IsDerived(Registry.ComponentsByIndex[Index].TypeFullyQualifiedName))).Select(static Archetype=>"Archetype."+Archetype.Name).ToArray();
+        return Derived.Length==0?"false":"Archetype is "+string.Join(" or ",Derived);
+    }
+    private static string SavedCondition(GameSystemComponentInfo Component)=>$"!SnapshotComponent{Component.Index}.Transient || OutsideCells";
     private static string Deserializer(GameSystemComponentInfo Component,SnapshotSchemaMap Schemas)=>$"DeserializeSnapshotComponent{Component.Index}";
     private static IEnumerable<GameSystemComponentInfo>SortedComponents(GameSystemArchetypeInfo Archetype,GameSystemRegistry Registry,SnapshotSchemaMap Schemas)=>
         Archetype.ComponentIndices.Select(Index=>Registry.ComponentsByIndex[Index]).OrderBy(Component=>Schemas.TypeId(Component.TypeFullyQualifiedName),StringComparer.Ordinal);

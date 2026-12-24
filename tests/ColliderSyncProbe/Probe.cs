@@ -34,6 +34,7 @@ internal static class Probe {
         Run("有効、無効",Enabled);
         Run("親",Hierarchy);
         Run("保存からの復元",Restore);
+        Run("区画の外の復元",OutsideCells);
         Run("物理への命令",Commanded);
         Console.WriteLine($"PROBE collider sync ok {Checks}");
         return 0;
@@ -205,6 +206,37 @@ internal static class Probe {
         Session.Miss(3,0);
         Session.Top(0,0,Half);
         Session.Bodies(1);
+    }
+    private static void OutsideCells(Session Session){
+        var Parent=Session.World.Create(At(5,0,0));
+        var Box=Session.World.Create(At(1,0,0),new PrimitiveMesh { Type=PrimitiveType.Box },new StaticMeshCollider(),new Parent { Value=Parent });
+        var Gone=Session.Box(At(20,0,0));
+        Session.Settle();
+        Session.Top(6,0,Half);
+        var Saved=Session.World.CaptureSnapshot(1,EventHash);
+        // 同じ世界を巻き戻す。
+        Session.Set(Parent,At(9,0,0));
+        Session.World.Destroy(Gone);
+        Session.Top(10,0,Half);
+        Session.Miss(20,0);
+        Session.Restore(Saved);
+        Session.Top(6,0,Half);
+        Session.Miss(10,0);
+        Session.Top(20,0,Half);
+        Session.Bodies(2);
+        // 別に起動した世界へ読み直す。
+        using var Other=new Session("別の世界");
+        Other.Box(At(-7,0,0));
+        Other.Settle();
+        Other.Top(-7,0,Half);
+        Other.Restore(Saved);
+        Other.Miss(-7,0);
+        Other.Top(6,0,Half);
+        Other.Top(20,0,Half);
+        Other.Bodies(2);
+        // 読み直した親が、本当に親として働く。
+        Other.Set(Parent,At(30,0,0));
+        Other.Top(31,0,Half);
     }
     private static void Commanded(Session Session){
         // 動かない物の置き方の持ち主は ECS なので、物理への命令では動かない。

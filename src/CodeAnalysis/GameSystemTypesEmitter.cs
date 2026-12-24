@@ -92,6 +92,12 @@ internal static class GameSystemTypesEmitter {
         foreach(var Word in Words){ Lines.Add($"        this.ComponentEnabled{Word}.GetRefUnchecked(To) = this.ComponentEnabled{Word}.GetRefUnchecked(From);"); }
         Lines.Add("        return Moved;");
         Lines.Add("    }");
+        Lines.Add("    /// <summary>2 つの行を入れ替える。位置表の行番号は、呼び出し側が直す。</summary>");
+        Lines.Add("    internal virtual void SwapRows(int First, int Second, ChangeVersion Latest) {");
+        Lines.Add("        this.Entities.SwapUnchecked(First, Second);");
+        Lines.Add("        this.EntityEnabled.SwapUnchecked(First, Second);");
+        foreach(var Word in Words){ Lines.Add($"        this.ComponentEnabled{Word}.SwapUnchecked(First, Second);"); }
+        Lines.Add("    }");
         Lines.Add("    private protected void ClearRow(int Index) {");
         Lines.Add("        this.Entities.ClearAtUnchecked(Index);");
         Lines.Add("        this.EntityEnabled.ClearAtUnchecked(Index);");
@@ -220,6 +226,13 @@ internal static class GameSystemTypesEmitter {
         Lines.Add("        this.ClearLast(Last);");
         Lines.Add("        this.Count = Last;");
         Lines.Add("        return false;");
+        Lines.Add("    }");
+        Lines.Add("    internal override void SwapRows(int First, int Second, ChangeVersion Latest) {");
+        Lines.Add("        base.SwapRows(First, Second, Latest);");
+        foreach((var _,var FieldName)in Components){
+            Lines.Add($"        this.{ToColumnName(FieldName)}.SwapUnchecked(First, Second);");
+            Lines.Add($"        this.{ToVersionColumnName(FieldName)}.SwapUnchecked(First, Second, Latest);");
+        }
         Lines.Add("    }");
         Lines.Add("    internal void Overwrite(int Index, ChangeVersion Version, "+Parameters+") {");
         Lines.Add("        this.AssertIndex(Index);");

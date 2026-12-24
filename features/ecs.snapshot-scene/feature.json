@@ -1,0 +1,144 @@
+{
+  "feature": "ecs.snapshot-scene",
+  "purpose": "普通のシーンの Entity も保存し、別に起動した World へ読み直せる。コンポーネントの中の Entity は、読み直した後も同じ相手を指す",
+  "outOfScope": [
+    "セーブの置き場所と画面",
+    "エンジンの版が変わった保存の移行",
+    "書く速さと大きさ",
+    "System の中の値、イベント、物理の内部の控えの保存"
+  ],
+  "invariants": [
+    "区画の Entity の保存と読み直しの結果を変えない。区画の部分の書き方は、版 2 と 1 バイトも変えない",
+    "全部を調べてから変える。断った時は World が何も変わらない",
+    "相手のいない Entity は無効な値にする。別の物を指すことがあってはならない",
+    "スレッドの数で、保存の中身と、読み直した後の進み方を変えない",
+    "エンジンが元の物から作り直す Entity は保存せず、読み直しても触らない"
+  ],
+  "oracle": [
+    "保存した元の World と、そのまま進めた World",
+    "変更前のエンジン（7c7317c）が書いた版 2 の保存",
+    "1 本のスレッドで進めた結果"
+  ],
+  "needsAuthor": [],
+  "documents": [
+    "Document/スケーラビリティ/入出力/lv2.md",
+    "Document/ゲーム画面のUI/操作と状態/lv2.md",
+    "Document/ゲーム画面のUI/実装と段階/lv2.md"
+  ],
+  "sources": [
+    "src/Entities",
+    "src/CodeAnalysis"
+  ],
+  "frozen": [
+    "tests/ECSのテスト/SceneSnapshotSpec.cs",
+    "tests/生成器のテスト/GameSystemSnapshotEmitterSpec.cs"
+  ],
+  "checks": [
+    {
+      "id": "build-ecs",
+      "stage": 1,
+      "purpose": "ECS の試験のビルドが通る",
+      "run": [
+        "dotnet",
+        "build",
+        "tests/ECSのテスト/ECSのテスト.csproj",
+        "--nologo",
+        "-m:8"
+      ]
+    },
+    {
+      "id": "build-generator",
+      "stage": 1,
+      "purpose": "生成器の試験のビルドが通る",
+      "run": [
+        "dotnet",
+        "build",
+        "tests/生成器のテスト/生成器のテスト.csproj",
+        "--nologo",
+        "-m:8"
+      ]
+    },
+    {
+      "id": "scene",
+      "needs": [
+        "build-ecs"
+      ],
+      "stage": 2,
+      "purpose": "区画に属さない Entity、場面、中の Entity が、空の World、場面を読み込み済みの World、番号のずれた World、同じ World で一致する",
+      "run": [
+        "dotnet",
+        "test",
+        "tests/ECSのテスト/ECSのテスト.csproj",
+        "--no-build",
+        "--nologo",
+        "--filter",
+        "FullyQualifiedName~SceneSnapshotSpec",
+        "--logger",
+        "trx;LogFileName={trx}"
+      ],
+      "minTests": 11,
+      "startsFailing": true
+    },
+    {
+      "id": "scene-json",
+      "needs": [
+        "build-generator"
+      ],
+      "stage": 2,
+      "purpose": "シーン JSON から作った World が、保存と読み直しで一致する",
+      "run": [
+        "dotnet",
+        "test",
+        "tests/生成器のテスト/生成器のテスト.csproj",
+        "--no-build",
+        "--nologo",
+        "--filter",
+        "FullyQualifiedName~GameSystemSnapshotEmitterSpec",
+        "--logger",
+        "trx;LogFileName={trx}"
+      ],
+      "minTests": 1,
+      "startsFailing": true
+    },
+    {
+      "id": "damaged",
+      "needs": [
+        "build-ecs"
+      ],
+      "stage": 3,
+      "purpose": "壊れた保存を、例外を出さず、World を変えずに断る",
+      "run": [
+        "dotnet",
+        "test",
+        "tests/ECSのテスト/ECSのテスト.csproj",
+        "--no-build",
+        "--nologo",
+        "--filter",
+        "FullyQualifiedName~EcsSnapshotArtifactCodecSpec",
+        "--logger",
+        "trx;LogFileName={trx}"
+      ],
+      "minTests": 3
+    },
+    {
+      "id": "cells",
+      "needs": [
+        "build-ecs"
+      ],
+      "stage": 3,
+      "purpose": "区画の保存と読み直し、変わった行の検出が、前と変わらない",
+      "run": [
+        "dotnet",
+        "test",
+        "tests/ECSのテスト/ECSのテスト.csproj",
+        "--no-build",
+        "--nologo",
+        "--filter",
+        "FullyQualifiedName~WorldSnapshotSpec|FullyQualifiedName~ChangeTrackingSpec",
+        "--logger",
+        "trx;LogFileName={trx}"
+      ],
+      "minTests": 24
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "utc": "2026-12-24T13:44:06Z",
+  "sourceFingerprint": "fb8500c24e8efa393a2d528515921f06a4555ead8a05042444a622625ae9f5fd",
+  "freezeFingerprint": "185c8f152473f00348e6cd620266d9cf88e7be2d8b649ebc5098fcc1b2880140",
+  "checks": [
+    "build-ecs",
+    "build-generator",
+    "scene",
+    "scene-json",
+    "damaged",
+    "cells"
+  ],
+  "mutants": [
+    "old-number",
+    "dead-partner",
+    "maybe-ignored",
+    "parent-lost",
+    "row-order",
+    "free-order",
+    "same-generation",
+    "engine-entity-saved",
+    "version-two-refused",
+    "no-row-check",
+    "missing-partner-accepted",
+    "cell-parent-saved",
+    "always-changed"
+  ]
+}
