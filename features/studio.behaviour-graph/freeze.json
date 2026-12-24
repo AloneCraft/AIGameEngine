@@ -1,7 +1,7 @@
 {
-  "mode": "new",
+  "mode": "existing",
   "files": {
-    "features/studio.behaviour-graph/feature.json": "a606ac3570e730a8af4fd941beac97d5d7283a18ba7cd57bb605db0af33dc2e7",
+    "features/studio.behaviour-graph/feature.json": "12ecfe17c049894ac8b7f6a582281eaf8aa2f0d1f5be9385c743f9113b8be1c6",
     "tests/AuthoringTests/BehaviorGraphBuild.cs": "d40eb7411b42c62da99209cfef65ce5ba3d3d989823d8408386dc3719a85fbab",
     "tests/AuthoringTests/BehaviorGraphEditing.cs": "8446bddec84db856a64903fbaae79b18085c619740fe54068d8f27cf60782240",
     "tests/AuthoringTests/BehaviorGraphFiles.cs": "8214b0329f832be912af4b929434dd8eccea96d2aee35ad346def777ad8500b1",
@@ -9,7 +9,7 @@
     "tests/AuthoringTests/BehaviorGraphWatchFile.cs": "0d6251943eea7a4ab1b6ca1cc87b470b5760051b861ea8c0426c755fd21ae367",
     "tests/BehaviorGraphWatchProbe/Graphs.cs": "a06bd93ae7e93e181af6beba0f4649e9cddcf53bb513e20c3140f200a4e0aca9",
     "tests/BehaviorGraphWatchProbe/Probe.cs": "689580ce4cde6993da9de645ba7ae8a1f2568cb89a62b38796e87c2b23bdfc02",
-    "tests/StudioDesktopProbe/BehaviorGraphPaneProbe.cs": "2dd1af850debbcd1d2deff9eeaebfaec79e52f16682910d829bea4a014cf1908"
+    "tests/StudioDesktopProbe/BehaviorGraphPaneProbe.cs": "b9017cd62b36ab27bd590ea6da3cef300d84b4307caecad4a4e22c0087d1a0a5"
   },
   "history": [
     {
@@ -25,6 +25,15 @@
         "tests/AuthoringTests/BehaviorGraphWatchFile.cs",
         "tests/BehaviorGraphWatchProbe/Graphs.cs",
         "tests/BehaviorGraphWatchProbe/Probe.cs",
+        "tests/StudioDesktopProbe/BehaviorGraphPaneProbe.cs"
+      ]
+    },
+    {
+      "utc": "2026-12-24T20:12:37Z",
+      "mode": "existing",
+      "reason": "本物の窓で、名前と値を続けて書き換えると値を失う不具合が見つかったので、画面の検査を 1 件足した。前の 18 件は変えていない",
+      "changedFiles": [
+        "features/studio.behaviour-graph/feature.json",
         "tests/StudioDesktopProbe/BehaviorGraphPaneProbe.cs"
       ]
     }

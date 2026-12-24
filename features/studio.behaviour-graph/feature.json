@@ -183,7 +183,7 @@
       "expect": [
         {
           "measure": "passed",
-          "value": 18
+          "value": 19
         },
         {
           "measure": "failed",

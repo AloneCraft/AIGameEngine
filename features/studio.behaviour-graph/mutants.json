@@ -132,5 +132,15 @@
     "caughtBy": [
       "pane"
     ]
+  },
+  {
+    "id": "name-first",
+    "breaks": "名前と値を続けて書き換えると、先に名前を変えて、値を失う",
+    "file": "Studio.Desktop/BehaviorGraphPane.cs",
+    "find": "for(var (Items,Index)=(this.Fields.ToArray(),this.Fields.Count-1);Index>=0;Index--){Items[Index].Commit();}",
+    "replace": "foreach(var Item in this.Fields.ToArray()){Item.Commit();}",
+    "caughtBy": [
+      "pane"
+    ]
   }
 ]

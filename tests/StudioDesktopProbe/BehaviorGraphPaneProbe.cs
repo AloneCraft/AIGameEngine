@@ -162,6 +162,19 @@ internal sealed class BehaviorGraphPaneProbe(WorkspaceOptions Options,string Out
             Equal(Before,this.Code);
             Equal("巡回",this.Selected);
         });
+        await this.Case("名前と値を続けて書き換えても、両方が残る",async()=>{
+            var Before=this.Code;
+            await this.Click(this.Card("巡回"));
+            await this.Push("足す 待つ");
+            this.Named<TextBox>("秒").Text="0.25f";
+            this.Named<TextBox>("名前").Text="小休止";
+            await this.Click(this.Card("Root"));
+            Require(this.Code.Contains("static BehaviorNode 小休止=>Wait(0.25f);",StringComparison.Ordinal),this.Code);
+            Equal("",this.Named<TextBlock>("グラフの知らせ").Text);
+            await this.Click(this.Card("小休止"));
+            await this.Press(VirtualKey.Delete);
+            Equal(Before,this.Code);
+        });
         await this.Case("元に戻して、やり直す",async()=>{
             var Now=this.Code;
             for(var Count=0;Count<30&&this.Named<Button>("元に戻す（Ctrl+Z）").IsEnabled;Count++){await this.Press(VirtualKey.Z,VirtualKey.Control);}

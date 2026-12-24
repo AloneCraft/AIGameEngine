@@ -147,7 +147,8 @@ internal sealed partial class BehaviorGraphPane:UserControl{
     }
     /// <summary>書いている途中の欄を確定する。</summary>
     internal void Commit(){
-        foreach(var Item in this.Fields.ToArray()){Item.Commit();}
+        // 名前の欄は先頭にある。先に名前を変えると、残りの欄が前の名前のノードを探してしまうので、後ろから確定する。
+        for(var (Items,Index)=(this.Fields.ToArray(),this.Fields.Count-1);Index>=0;Index--){Items[Index].Commit();}
     }
     /// <summary>グラフの操作を 1 つ行う。できなければ、何も変えずに理由を出す。</summary>
     private bool Run(Action<BehaviorGraphEditing> Work){
