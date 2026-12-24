@@ -53,6 +53,27 @@ internal static class WaterProbe{
         return new(){["maxDepthErrorPercent"]=DepthError,["maxFrontErrorPercent"]=FrontError,["directionsMatch"]=DirectionsMatch};
     }
 
+    /// <summary>
+    /// 縁から流れ出る水が、マスを細かくするほど Ritter の理論（幅 1 m あたり 8/27・h√(gh)）へ近づくことを確かめる。
+    /// 奥の壁で跳ね返った波が縁へ戻るのは 9.39 秒なので、9 秒の時点で比べる。
+    /// </summary>
+    internal static JsonObject Edge(){
+        const double Length=16,Seconds=9;
+        var Expected=1-8/27.0*Math.Sqrt(9.80665)*Seconds/Length;
+        double Error(int Columns){
+            var Cell=Length/Columns;
+            var Water=new WaterFlowSolver(new WaterFlowGrid(Columns,3,Fixed(Cell),Fixed(2),Fixed(0),TickRate,OpenRight:true));
+            Set(Water,(_,_)=>(0,1));
+            for(var Tick=0;Tick<Seconds*TickRate;Tick++){ Water.Tick(); }
+            var Left=0.0;
+            for(var Column=0;Column<Columns;Column++){ Left+=Water.Depth[Water.Index(Column,1)].Raw.Value/4294967296.0; }
+            return Math.Abs(Left/Columns/Expected-1)*100;
+        }
+        var Coarse=Error(64);
+        var Fine=Error(256);
+        return new(){ ["coarseErrorPercent"]=Coarse,["fineErrorPercent"]=Fine,["timesCloser"]=Coarse/Fine };
+    }
+
     /// <summary>でこぼこの底と、乾いた島がある静かな水は、いつまでも 1 ビットも変わらない。</summary>
     internal static JsonObject Still(){
         var Water=Create(48,40,0.25,2,0.01);
@@ -89,6 +110,18 @@ internal static class WaterProbe{
             if(World%3==0){Open=0;}
             var Water=new WaterFlowSolver(new WaterFlowGrid(Columns,Rows,Fixed(0.25),Fixed(2),Fixed(Random.NextDouble()*0.05),TickRate,(Open&1)!=0,(Open&2)!=0,(Open&4)!=0,(Open&8)!=0));
             Set(Water,(Column,Row)=>(Random.NextDouble()*Steepness,Random.Next(3)==0?Random.NextDouble()*2.5:0));
+            // 半分の世界は、始めから上限に近い速さで流れている。4 方向へ一度に出ていくマスでは、水が足りなくなる。
+            if(World%2==0){
+                var (SpeedR,SpeedF)=(new Fixed64[Water.SpeedR.Length],new Fixed64[Water.SpeedF.Length]);
+                var Most=2*Math.Sqrt(Gravity*2)*0.95;
+                for(var Back=0;Back<Rows;Back++){
+                    for(var Left=0;Left<Columns;Left++){
+                        if(Left>0){SpeedR[Water.Index(Left,Back)]=Fixed((Random.NextDouble()*2-1)*Most);}
+                        if(Back>0){SpeedF[Water.Index(Left,Back)]=Fixed((Random.NextDouble()*2-1)*Most);}
+                    }
+                }
+                Water.Load([..Water.Depth],SpeedR,SpeedF);
+            }
             var Expected=Total(Water);
             var Column=Random.Next(Columns);
             var Row=Random.Next(Rows);
@@ -162,6 +195,7 @@ internal static class WaterProbe{
         var FirstDifference=0;
         var Saved=0L;
         var Rested=0;
+        var MovedAgain=false;
         for(var Tick=1;Tick<=TickRate*400;Tick++){
             // 落ち着いた後に、静かな池の隅へ水を足して起こす。
             if(Tick==TickRate*380){
@@ -171,10 +205,43 @@ internal static class WaterProbe{
             }
             Skipping.Tick();
             Full.Tick();
+            // 起こした直後に見る。この後の 20 秒で、また止まってよい。
+            if(Tick==TickRate*380){MovedAgain=Skipping.ActiveBlocks>0;}
             Saved+=Full.ActiveBlocks-Skipping.ActiveBlocks;
             if(FirstDifference==0&&!State(Skipping).SequenceEqual(State(Full))){FirstDifference=Tick;}
         }
-        return new(){["firstDifferentTick"]=FirstDifference,["skippedBlocks"]=Saved,["activeBlocksAtRest"]=Rested,["movedAgain"]=Skipping.ActiveBlocks>0};
+        return new(){["firstDifferentTick"]=FirstDifference,["skippedBlocks"]=Saved,["activeBlocksAtRest"]=Rested,["movedAgain"]=MovedAgain};
+    }
+
+    /// <summary>4 マスずつの計算と 1 マスずつの計算が、毎ティック最後の 1 ビットまで同じになるか。幅は 4 で割り切れない数も含む。</summary>
+    internal static JsonObject Lanes(){
+        const int Ticks=240;
+        var Random=new Random(20261225);
+        var Different=0;
+        var Moving=0;
+        foreach(var (Columns,Rows) in ((int,int)[])[(64,48),(37,29),(18,51),(7,5),(3,34)]){
+            for(var Kind=0;Kind<4;Kind++){
+                var Grid=new WaterFlowGrid(Columns,Rows,Fixed(0.25),Fixed(2),Fixed(Kind*0.02),TickRate,Kind==1,Kind==2,Kind==3,Kind==1);
+                var Beds=Enumerable.Range(0,Columns*Rows).Select(_=>Random.NextDouble()*Kind).ToArray();
+                var Depths=Beds.Select(_=>Random.Next(3)==0?0:Random.NextDouble()*2.5).ToArray();
+                var Together=new WaterFlowSolver(Grid);
+                var Single=new WaterFlowSolver(Grid){UsesLanes=false};
+                foreach(var Water in (WaterFlowSolver[])[Together,Single]){Set(Water,(Column,Row)=>(Beds[Row*Columns+Column],Depths[Row*Columns+Column]));}
+                for(var Tick=0;Tick<Ticks;Tick++){
+                    // 途中でも向きと深さの違う流れを作る。
+                    var Amount=Fixed((Random.NextDouble()-0.3)*0.2);
+                    var (Column,Row)=(Random.Next(Columns),Random.Next(Rows));
+                    var Before=State(Single);
+                    Together.Add(Column,Row,Amount);
+                    Single.Add(Column,Row,Amount);
+                    Together.Tick();
+                    Single.Tick();
+                    if(!State(Together).SequenceEqual(State(Single))||Together.Drained!=Single.Drained){Different++;}
+                    if(!State(Single).SequenceEqual(Before)){Moving++;}
+                }
+            }
+        }
+        return new(){["differentTicks"]=Different,["movingTicks"]=Moving,["lanesAvailable"]=System.Runtime.Intrinsics.X86.Avx2.IsSupported};
     }
 
     /// <summary>80×48 マスの、壁で分かれた 2 つの池。左の池だけが揺れ、右の池は静か。</summary>
@@ -202,18 +269,26 @@ internal static class WaterProbe{
             Times[Index]=Stopwatch.GetElapsedTime(Started).TotalMilliseconds;
         }
         Array.Sort(Times);
-        return new(){["millisecondsPerTick"]=Times[Times.Length/2],["steps"]=Water.Steps,["activeBlocks"]=Water.ActiveBlocks};
+        var Middle=Times[Times.Length/2];
+        // 1 マスずつの時間も書き出す。合否には使わない。
+        Water.UsesLanes=false;
+        for(var Index=0;Index<Times.Length;Index++){
+            var Started=Stopwatch.GetTimestamp();
+            Water.Tick();
+            Times[Index]=Stopwatch.GetElapsedTime(Started).TotalMilliseconds;
+        }
+        Array.Sort(Times);
+        return new(){["millisecondsPerTick"]=Middle,["millisecondsOneByOne"]=Times[Times.Length/2],["steps"]=Water.Steps,["activeBlocks"]=Water.ActiveBlocks};
     }
 
-    /// <summary>部品を置いたゲーム（tests/WaterFlowProbe）を窓なしで動かす。192 ビットの構成でも、水が同じになるかを比べる。</summary>
-    internal static JsonObject Game(){
-        var Home=Root();
-        var Runs=Task.WhenAll(
-            Task.Run(()=>Play(Path.Combine(Home,"tests","WaterFlowProbe","bin"))),
-            Task.Run(()=>Play(Path.Combine(Home,".artifacts","water192","bin","WaterFlowProbe")))).Result;
-        var Result=Runs[0];
-        Result["logical192Same"]=JsonNode.DeepEquals(Result["digest"],Runs[1]["digest"]);
-        return Result;
+    /// <summary>部品を置いたゲーム（tests/WaterFlowProbe）を窓なしで動かす。</summary>
+    internal static JsonObject Game()=>Play(Path.Combine(Root(),"tests","WaterFlowProbe","bin"));
+
+    /// <summary>論理座標が 192 ビットの構成でも、同じゲームの水が毎ティック同じになるかを比べる。</summary>
+    internal static JsonObject Precision(){
+        var Usual=Game()["digest"]!;
+        var Wide=Play(Path.Combine(Root(),".artifacts","water192","bin","WaterFlowProbe"))["digest"]!;
+        return new(){["logical192Same"]=JsonNode.DeepEquals(Usual,Wide),["digest"]=Usual.DeepClone(),["digest192"]=Wide.DeepClone()};
     }
     private static JsonObject Play(string Folder){
         var Program=Directory.EnumerateFiles(Folder,"WaterFlowProbe.dll",SearchOption.AllDirectories).OrderByDescending(File.GetLastWriteTimeUtc).First();

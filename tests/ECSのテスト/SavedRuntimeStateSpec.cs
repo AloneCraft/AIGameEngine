@@ -43,6 +43,18 @@ public sealed class SavedRuntimeStateSpec {
     [Fact,Trait("Category","Unit")]public void CodecFollowsTheMark(){
         Assert.False(EcsSnapshotComponentCodec<SavedTankState>.IsTransient);
         Assert.True(EcsSnapshotComponentCodec<DerivedTankState>.IsTransient);
+        // 印を付けた部品は、反射を使う読み書きでも、並びの中身と、無い並びを区別して戻す。
+        var Full=EcsSnapshotComponentCodec<SavedTankState>.Serialize(new(){ Level=[Raw(5),Raw(-6)],Ticks=7 });
+        Assert.True(EcsSnapshotComponentCodec<SavedTankState>.TryDeserialize(Full,out var State,out var Error),Error);
+        Assert.Equal([Raw(5),Raw(-6)],State.Level!);
+        // 並びは、生成した保存と同じく 1 つの文字列で書く。
+        using var Written=System.Text.Json.JsonDocument.Parse(Full);
+        using var Alone=new MemoryStream();
+        using(var Writer=new System.Text.Json.Utf8JsonWriter(Alone)){ EcsSnapshotValueCodec.WriteFixedSeries(Writer,State.Level!); }
+        Assert.Contains(System.Text.Encoding.UTF8.GetString(Alone.ToArray()),Written.RootElement.GetRawText());
+        Assert.Equal(7,State.Ticks);
+        Assert.True(EcsSnapshotComponentCodec<SavedTankState>.TryDeserialize(EcsSnapshotComponentCodec<SavedTankState>.Serialize(default),out State,out Error),Error);
+        Assert.Null(State.Level);
     }
     private static Fixed64 Raw(long Value)=>new(new(Value));
 }

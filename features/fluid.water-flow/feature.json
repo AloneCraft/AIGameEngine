@@ -24,7 +24,9 @@
     "長い波の周期 2L/√(gH)",
     "坂を流れる水の、重さと底のざらつきの釣り合い h³ = Cf・q²/(g・S)",
     "足した量と吸った量を、試験の側で任意の桁の整数で足した値",
-    "地形の筆の式（盛りと縁のぼかし）から計算した深さ"
+    "地形の筆の式（盛りと縁のぼかし）から計算した深さ",
+    "乾いた所へ放した水が縁を通る量（Ritter の解、幅 1 m あたり 8/27・h√(gh)）",
+    "同じ水を 1 マスずつ計算した答え"
   ],
   "needsAuthor": [
     {
@@ -76,6 +78,7 @@
     {
       "id": "build-game",
       "stage": 1,
+      "timeoutSeconds": 1800,
       "purpose": "水を置いたゲームのビルドが通る",
       "run": [
         "dotnet",
@@ -90,6 +93,7 @@
     {
       "id": "build-game-192",
       "stage": 1,
+      "timeoutSeconds": 1800,
       "purpose": "論理座標が 192 ビットの構成でも、同じゲームのビルドが通る",
       "run": [
         "dotnet",
@@ -213,6 +217,33 @@
       "startsFailing": true
     },
     {
+      "id": "edge",
+      "needs": [
+        "build-probe"
+      ],
+      "stage": 2,
+      "purpose": "縁から流れ出る量が、マスを細かくするほど理論へ近づく",
+      "run": [
+        "dotnet",
+        "tests/EngineProbe/bin/Release/net10.0/EngineProbe.dll",
+        "fluid.edge",
+        "{measure}"
+      ],
+      "expect": [
+        {
+          "measure": "fineErrorPercent",
+          "op": "le",
+          "value": 2
+        },
+        {
+          "measure": "timesCloser",
+          "op": "ge",
+          "value": 2.5
+        }
+      ],
+      "startsFailing": true
+    },
+    {
       "id": "saved-state",
       "needs": [
         "build-ecs"
@@ -313,14 +344,45 @@
       "startsFailing": true
     },
     {
+      "id": "lanes",
+      "needs": [
+        "build-probe"
+      ],
+      "stage": 3,
+      "purpose": "4 マスずつの計算が、1 マスずつの計算と毎ティック最後の 1 ビットまで一致する",
+      "run": [
+        "dotnet",
+        "tests/EngineProbe/bin/Release/net10.0/EngineProbe.dll",
+        "fluid.lanes",
+        "{measure}"
+      ],
+      "expect": [
+        {
+          "measure": "differentTicks",
+          "op": "eq",
+          "value": 0
+        },
+        {
+          "measure": "movingTicks",
+          "op": "ge",
+          "value": 4000
+        },
+        {
+          "measure": "lanesAvailable",
+          "op": "eq",
+          "value": true
+        }
+      ],
+      "startsFailing": true
+    },
+    {
       "id": "game",
       "needs": [
         "build-probe",
-        "build-game",
-        "build-game-192"
+        "build-game"
       ],
       "stage": 3,
-      "purpose": "部品を置いたゲームで、地形の底、水源、辺、保存と再開、遠い場所、192 ビット、誤りの知らせ、読み取りが決めたとおりになる",
+      "purpose": "部品を置いたゲームで、地形の底、水源、辺、保存と再開、遠い場所、誤りの知らせ、読み取り、水面の形が決めたとおりになる",
       "run": [
         "dotnet",
         "tests/EngineProbe/bin/Release/net10.0/EngineProbe.dll",
@@ -369,9 +431,9 @@
           "value": 0
         },
         {
-          "measure": "openEdgeLeftPercent",
+          "measure": "openEdgeErrorPercent",
           "op": "le",
-          "value": 10
+          "value": 3
         },
         {
           "measure": "closedEdgeChange",
@@ -404,11 +466,6 @@
           "value": true
         },
         {
-          "measure": "logical192Same",
-          "op": "eq",
-          "value": true
-        },
-        {
           "measure": "faults",
           "op": "eq",
           "value": "InvalidQuaternion,InvalidScale,InvalidShape,InvalidShape,NumericOverflow,None"
@@ -419,7 +476,61 @@
           "value": true
         },
         {
-          "measure": "pictureCorrect",
+          "measure": "pictureWrong",
+          "op": "eq",
+          "value": ""
+        },
+        {
+          "measure": "surfaceWrongCorners",
+          "op": "eq",
+          "value": 0
+        },
+        {
+          "measure": "surfaceFlatCorners",
+          "op": "ge",
+          "value": 1000
+        },
+        {
+          "measure": "surfaceDryCorners",
+          "op": "ge",
+          "value": 10
+        },
+        {
+          "measure": "surfaceContinues",
+          "op": "eq",
+          "value": true
+        },
+        {
+          "measure": "surfaceBetweenWrong",
+          "op": "eq",
+          "value": 0
+        },
+        {
+          "measure": "surfaceMovedCorners",
+          "op": "ge",
+          "value": 50
+        }
+      ],
+      "startsFailing": true
+    },
+    {
+      "id": "game-192",
+      "needs": [
+        "build-probe",
+        "build-game",
+        "build-game-192"
+      ],
+      "stage": 3,
+      "purpose": "論理座標が 192 ビットの構成でも、水が毎ティック最後の 1 ビットまで同じになる",
+      "run": [
+        "dotnet",
+        "tests/EngineProbe/bin/Release/net10.0/EngineProbe.dll",
+        "fluid.precision",
+        "{measure}"
+      ],
+      "expect": [
+        {
+          "measure": "logical192Same",
           "op": "eq",
           "value": true
         }

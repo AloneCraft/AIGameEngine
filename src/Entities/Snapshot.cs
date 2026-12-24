@@ -204,6 +204,7 @@ public static class EcsSnapshotComponentCodec<T>where T:struct {
         Result.Converters.Add(new Hash256JsonConverter());
         Result.Converters.Add(new AssetIdJsonConverter());
         Result.Converters.Add(new SubAssetIdJsonConverter());
+        Result.Converters.Add(new FixedSeriesJsonConverterFactory());
         Result.Converters.Add(new ConstructedValueJsonConverterFactory());
         return Result;
     }
@@ -212,6 +213,7 @@ public static class EcsSnapshotComponentCodec<T>where T:struct {
         Type?Nullable=System.Nullable.GetUnderlyingType(Type);
         if(Nullable is not null){ return "nullable("+Describe(Nullable,Stack)+")"; }
         if(Type.IsEnum){ return "enum("+CanonicalTypeId(Type)+":"+CanonicalTypeId(Enum.GetUnderlyingType(Type))+")"; }
+        if(FixedSeriesJsonConverterFactory.TryGetFormat(Type,out var Format)){ return "series("+CanonicalTypeId(typeof(FixedScalar<>))+"["+CanonicalTypeId(Format)+"][])"; }
         if(!Type.IsValueType){ throw new NotSupportedException($"Snapshot component field type {CanonicalTypeId(Type)} must be a string or value type."); }
         if(!Stack.Add(Type)){ throw new NotSupportedException($"Snapshot component field type {CanonicalTypeId(Type)} is recursive."); }
         var Members=new List<(string Name,Type Type)>();
@@ -462,6 +464,28 @@ internal sealed class ConstructedValueShape {
         }
         return new ConstructedValueShape(Constructors[0],State);
     }
+}
+/// <summary>固定小数点の並びを、生成した保存と同じ 1 つの文字列で読み書きする。</summary>
+[RequiresUnreferencedCode("The reflection-based snapshot codec requires the value type's public metadata.")]
+internal sealed class FixedSeriesJsonConverterFactory:JsonConverterFactory {
+    internal static bool TryGetFormat(Type Type,[NotNullWhen(true)]out Type?Format){
+        Format=null;
+        if(!Type.IsSZArray||Type.GetElementType() is not{ IsGenericType:true }Element||Element.GetGenericTypeDefinition()!=typeof(FixedScalar<>)){ return false; }
+        Format=Element.GetGenericArguments()[0];
+        return true;
+    }
+    public override bool CanConvert(Type TypeToConvert)=>TryGetFormat(TypeToConvert,out _);
+    public override JsonConverter CreateConverter(Type TypeToConvert,JsonSerializerOptions Options){
+        if(!TryGetFormat(TypeToConvert,out var Format)){ throw new NotSupportedException($"Snapshot type {TypeToConvert} is not a fixed-point series."); }
+        return (JsonConverter)Activator.CreateInstance(typeof(FixedSeriesJsonConverter<>).MakeGenericType(Format))!;
+    }
+}
+internal sealed class FixedSeriesJsonConverter<TFormat>:JsonConverter<FixedScalar<TFormat>[]>where TFormat:unmanaged,IFixedCoordinateFormat<TFormat> {
+    public override FixedScalar<TFormat>[]?Read(ref Utf8JsonReader Reader,Type TypeToConvert,JsonSerializerOptions Options){
+        using var Document=JsonDocument.ParseValue(ref Reader);
+        return EcsSnapshotValueCodec.ReadFixedSeries<TFormat>(Document.RootElement);
+    }
+    public override void Write(Utf8JsonWriter Writer,FixedScalar<TFormat>[]Value,JsonSerializerOptions Options)=>EcsSnapshotValueCodec.WriteFixedSeries(Writer,Value);
 }
 [RequiresUnreferencedCode("The reflection-based snapshot codec requires the value type's public metadata.")]
 internal sealed class ConstructedValueJsonConverterFactory:JsonConverterFactory {

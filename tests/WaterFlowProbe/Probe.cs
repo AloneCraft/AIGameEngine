@@ -30,6 +30,7 @@ internal static class Probe {
         Far(Measures);
         Faults(Measures);
         Picture(Measures);
+        Surface(Measures);
         var Text=JsonSerializer.Serialize(Measures);
         File.WriteAllText(Args[0],Text);
         Console.WriteLine(Text);
@@ -79,18 +80,24 @@ internal static class Probe {
         // 0.3 m³/s を 2 秒。1 マスは 1/16 m²。
         Measures["sourceVolumeErrorPercent"]=MathF.Abs(Session.Volume(Water)/0.6f-1f)*100f;
         Measures["sourceOtherFloor"]=Session.Volume(Above);
-        Session.World.TrySetComponent(Tap,new WaterSource { Rate=-3,Radius=2 });
+        // 1 mm より浅い水は動かないので、吸い込み口は範囲の全部のマスに届かせる。
+        Session.World.TrySetComponent(Tap,new WaterSource { Rate=-3,Radius=13 });
         var Before=Session.Volume(Water);
         Session.Step(600);
         Measures["drainLeftPercent"]=Percent(Session.Volume(Water),Before);
         Measures["drainNegative"]=Session.Cells(Water).Count(static Depth=>Depth<0);
         // 開いた辺からは出ていき、壁からは出ない。
-        var Open=Session.Water(new(100,0,0),new(){ StartsWithWater=true,StartLevel=1,RightEdge=WaterFlowEdge.Open });
+        // 深さ h の水を乾いた所へ放すと、縁を通る水は 1 秒に幅 1 m あたり 8/27・h√(gh)（Ritter、1892 年）。
+        // 奥の壁ではね返った波が縁に届くまで（幅 16 m、深さ 1 m なら 9.4 秒）変わらない。式には底のざらつきが無い。
+        const float Seconds=9f;
+        var Open=Session.Water(new(100,0,0),new(){ CellSize=LogicalScalar.FromRatio(1,8),StartsWithWater=true,StartLevel=1,Friction=0,RightEdge=WaterFlowEdge.Open });
         var Closed=Session.Water(new(200,0,0),new(){ StartsWithWater=true,StartLevel=1 });
         Session.Step(1);
         var Full=Session.Total(Closed);
-        Session.Step(600);
-        Measures["openEdgeLeftPercent"]=Percent(Session.Volume(Open),Session.Volume(Closed));
+        Session.Step((int)(Seconds*60f)-1);
+        var Left=Percent(Session.Volume(Open),Session.Volume(Closed));
+        Measures["openEdgeLeftPercent"]=Left;
+        Measures["openEdgeErrorPercent"]=MathF.Abs(Left/(100f*(1f-8f/27f*MathF.Sqrt(9.80665f)*Seconds/16f))-1f)*100f;
         Measures["closedEdgeChange"]=(long)(Session.Total(Closed)-Full);
     }
     /// <summary>元の量が無いときは、減っていないとみなす。</summary>
@@ -134,7 +141,7 @@ internal static class Probe {
             var Ground=Session.Ground(Origin);
             Session.Hill(Ground,new(2,0,1),1f);
             var Water=Session.Water(Origin,new(){ StartsWithWater=true,StartLevel=LogicalScalar.FromRatio(1,3),FrontEdge=WaterFlowEdge.Open });
-            // +F へ 90 度回した範囲。
+            // 180 度回した範囲。
             var Half=LogicalScalar.FromRatio(1,2);
             Session.World.TrySetComponent(Water,new Transform { Position=Origin,Rotation=new LogicalQuaternion(0,1,0,0) });
             Session.Source(Origin+new Logical.Vector3(2,2,1),Half);
@@ -171,10 +178,73 @@ internal static class Probe {
         var Seen=Session.Picture(Water);
         var Volume=0f;
         foreach(var Depth in Seen.Depth){ Volume+=Depth/16f; }
-        // 真ん中から湧くので、流れは中心から外へ向かい、足すと打ち消し合う。
-        var Outward=Seen.SpeedR.Length==16*24&&Seen.SpeedR[12*16+12]>0f&&Seen.SpeedR[12*16+3]<0f&&Seen.SpeedF[18*16+8]>0f&&Seen.SpeedF[5*16+8]<0f;
-        Measures["pictureCorrect"]=Seen is{ Columns:16,Rows:24,CellSize:0.25f }&&Seen.Centre==new Logical.Vector3(5,6,7)&&Seen.PreviousDepth.SequenceEqual(Before)&&!Seen.Depth.SequenceEqual(Before)
-            &&Seen.Tick+1==Session.Tick&&MathF.Abs(Volume-Session.Volume(Water))<1e-4f&&Outward;
+        // 真ん中から湧くので、流れは中心から外へ向かい、どの向きにも同じ速さになる。
+        // 0.35 秒で水が届くのは 1.4 m まで。中心から 1.125 m のマスで見る。
+        var Outward=Seen.SpeedR.Length==16*24&&Seen.SpeedR[12*16+12]>0.1f&&Seen.SpeedR[12*16+3]==-Seen.SpeedR[12*16+12]&&Seen.SpeedF[16*16+8]==Seen.SpeedR[12*16+12]&&Seen.SpeedF[7*16+8]==-Seen.SpeedR[12*16+12];
+        var Right=new SortedDictionary<string,bool>(StringComparer.Ordinal){
+            ["size"]=Seen is{ Columns:16,Rows:24,CellSize:0.25f },
+            ["centre"]=Seen.Centre==new Logical.Vector3(5,6,7),
+            ["previous"]=Seen.PreviousDepth.SequenceEqual(Before)&&!Seen.Depth.SequenceEqual(Before),
+            ["tick"]=Seen.Tick+1==Session.Tick,
+            ["volume"]=MathF.Abs(Volume-Session.Volume(Water))<1e-4f,
+            ["outward"]=Outward,
+        };
+        Measures["pictureWrong"]=string.Join(",",Right.Where(static Item=>!Item.Value).Select(static Item=>Item.Key));
+    }
+    /// <summary>描く水面が、静かな水では平らで、乾いた地面の上に出ず、ティックの間をなめらかにつなぐか。</summary>
+    private static void Surface(SortedDictionary<string,object>Measures){
+        using Session Session=new();
+        var Ground=Session.Ground(default);
+        Session.Hill(Ground,new(3,0,2),1.5f);
+        var Water=Session.Water(new(0,1,0),new(){ StartsWithWater=true,StartLevel=LogicalScalar.FromRatio(-1,4) });
+        Session.Step(1);
+        var Seen=Session.Picture(Water);
+        var Points=Corners(Seen,1f);
+        var (Wrong,Flat,Dry)=(0,0,0);
+        for(var Row=0;Row<=Seen.Rows;Row++){
+            for(var Column=0;Column<=Seen.Columns;Column++){
+                var Point=Points[Row*(Seen.Columns+1)+Column];
+                if(MathF.Abs(Point.X-(Column*0.25f-8f))>1e-4f||MathF.Abs(Point.Z-(Row*0.25f-8f))>1e-4f){ Wrong++; }
+                var Around=Near(Seen,Column,Row).ToArray();
+                if(Around.All(Index=>Session.Picture(Water).Depth[Index]>0.01f)){
+                    Flat++;
+                    if(MathF.Abs(Point.Y+0.25f)>1e-4f){ Wrong++; }
+                }else if(Around.All(Index=>Session.Picture(Water).Depth[Index]==0f)){
+                    Dry++;
+                    if(Point.Y>=Around.Min(Index=>Session.Picture(Water).Bed[Index])){ Wrong++; }
+                }else if(Point.Y>-0.25f+1e-4f){ Wrong++; }
+            }
+        }
+        Measures["surfaceWrongCorners"]=Wrong;
+        Measures["surfaceFlatCorners"]=Flat;
+        Measures["surfaceDryCorners"]=Dry;
+        // 動いている水。前のティックの終わりと、今のティックの始まりは、同じ形になる。
+        Session.Source(new(-4,2,-4),2);
+        Session.Step(40);
+        var Ended=Corners(Seen,1f);
+        Session.Step(1);
+        var Start=Corners(Seen,0f);
+        var Middle=Corners(Seen,0.5f);
+        var End=Corners(Seen,1f);
+        Measures["surfaceContinues"]=Start.SequenceEqual(Ended);
+        var (Between,Moved)=(0,0);
+        for(var Row=0;Row<=Seen.Rows;Row++){
+            for(var Column=0;Column<=Seen.Columns;Column++){
+                if(!Near(Seen,Column,Row).All(Index=>Session.Picture(Water).Depth[Index]>0.01f&&Session.Picture(Water).PreviousDepth[Index]>0.01f)){ continue; }
+                var Index=Row*(Seen.Columns+1)+Column;
+                if(MathF.Abs(Start[Index].Y-End[Index].Y)>1e-4f){ Moved++; }
+                if(MathF.Abs((Start[Index].Y+End[Index].Y)/2f-Middle[Index].Y)>1e-5f){ Between++; }
+            }
+        }
+        Measures["surfaceBetweenWrong"]=Between;
+        Measures["surfaceMovedCorners"]=Moved;
+        static System.Numerics.Vector3[]Corners(WaterFlowPicture Picture,float Alpha){
+            var Points=new System.Numerics.Vector3[(Picture.Columns+1)*(Picture.Rows+1)];
+            WaterFlowSheet.Place(Picture,Alpha,Points);
+            return Points;
+        }
+        static IEnumerable<int>Near(WaterFlowPicture Picture,int Column,int Row)=>
+            from Back in new[]{ Row-1,Row } from Left in new[]{ Column-1,Column } where Back>=0&&Back<Picture.Rows&&Left>=0&&Left<Picture.Columns select Back*Picture.Columns+Left;
     }
     /// <summary>1 つの世界。生成したループで 1 ティックずつ進める。</summary>
     private sealed class Session:IDisposable {
@@ -208,7 +278,8 @@ internal static class Probe {
         internal WaterFlowState Saved(Entity Entity)=>this.World.TryGetComponent(Entity,out WaterFlowState State)?State:throw new InvalidOperationException("水の状態がない");
         internal IEnumerable<long>Cells(Entity Entity)=>(this.Saved(Entity).Depth??[]).Select(static Depth=>Depth.Raw.Value);
         internal Int128 Total(Entity Entity)=>this.Cells(Entity).Aggregate((Int128)0,static(Sum,Depth)=>Sum+Depth);
-        internal float Volume(Entity Entity)=>(float)this.Total(Entity)/4294967296f/16f;
+        /// <summary>水の量（m³）。</summary>
+        internal float Volume(Entity Entity)=>(float)this.Total(Entity)/4294967296f*this.Picture(Entity).CellSize*this.Picture(Entity).CellSize;
         internal string Digest(Entity Entity){
             var Saved=this.Saved(Entity);
             using var Hash=IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
