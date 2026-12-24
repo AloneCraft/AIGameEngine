@@ -1,8 +1,9 @@
 {
   "mode": "existing",
   "files": {
-    "features/studio.cli/feature.json": "6141a317413f2d965396361af780a0bc21e445ee3240e94b61b9fc3740826fd1",
-    "tests/EngineProbe/StudioCliProbe.cs": "39058346cce1d18e880ff273bf3e7196e9d3bc8eb57942e770ea100485c3d0bd"
+    "features/studio.cli/feature.json": "3136f0f9ffc316472e0cdab30a511c0ffddaf4342c34202b3953cf701d937680",
+    "tests/EngineProbe/StudioCliProbe.cs": "39058346cce1d18e880ff273bf3e7196e9d3bc8eb57942e770ea100485c3d0bd",
+    "tests/EngineProbe/StudioUnsavedMapProbe.cs": "5e36ea5b3ffdfc9d0c80c343361afe994f5a858bd48bf7faf6b537b6e08f0a2f"
   },
   "history": [
     {
@@ -36,6 +37,15 @@
       "reason": "Linux でも測れるように、起動する Studio のファイル名を OS で分けた。合格条件は変えていない",
       "changedFiles": [
         "tests/EngineProbe/StudioCliProbe.cs"
+      ]
+    },
+    {
+      "utc": "2026-12-24T15:12:29Z",
+      "mode": "existing",
+      "reason": "保存していない地図が、ゲームの切り替えと Studio の終了で黙って消えないかを測る unsaved-map（12 項目）を足した。今までの検査の合格条件と試験は変えていない。作者の了承済み",
+      "changedFiles": [
+        "features/studio.cli/feature.json",
+        "tests/EngineProbe/StudioUnsavedMapProbe.cs"
       ]
     }
   ]
