@@ -21,6 +21,7 @@
     <ProjectReference Include="..\..\src\Numerics\Numerics.csproj" />
     <Using Include="CSharpGameEngine.Numerics" />
     <Compile Include="..\..\src\Runtime\Windows\ParticleSimulation.cs" Link="Shared\ParticleSimulation.cs" />
+    <Compile Include="..\..\src\Runtime\Physics\GravityQuery.cs" Link="Shared\GravityQuery.cs" />
   </ItemGroup>
   <Import Project="..\..\build\CSharpGameEngine.NumericProfile.Aliases.props" />
 </Project>

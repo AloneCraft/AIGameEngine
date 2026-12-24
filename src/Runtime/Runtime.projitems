@@ -22,6 +22,7 @@
   <!-- 残りは物理・アニメーション・キャラクター・光・Windows の画面と音。CgeRuntimeSimulationOnly が true のプロジェクトには入れない。 -->
   <ItemGroup Condition="'$(CgeRuntimeSimulationOnly)' != 'true'">
     <Compile Include="$(MSBuildThisFileDirectory)Physics\PhysicsComponents.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Physics\GravityQuery.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Physics\PhysicsContracts.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Physics\PhysicsAabb.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Physics\PhysicsShapeAssets.cs" />
