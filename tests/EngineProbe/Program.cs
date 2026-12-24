@@ -12,6 +12,7 @@ internal static class Program{
         ["effects.pictures"]=EffectProbe.Pictures,
         ["effects.cost"]=EffectProbe.Cost,
         ["effects.portable"]=EffectPortableProbe.Pictures,
+        ["effects.sources"]=EffectSourcesProbe.Pictures,
         ["effects.values"]=EffectValuesProbe.Translations,
         ["lighting.phenomena"]=LightingProbe.Phenomena,
         ["lighting.jump"]=LightingProbe.Jump,

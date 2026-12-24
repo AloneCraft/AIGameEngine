@@ -108,6 +108,19 @@ internal abstract class EffectGpu:IEffectCommands,IDisposable {
         return [..Result];
     }
 
+    /// <summary>帯の点か、置く形を、描く順に、書いてあるまま返す。</summary>
+    internal float[][]DrawAll(EffectWork Work,System.Numerics.Vector3 Camera=default){
+        this.Schedule.Draw(this,Work,Camera);
+        var Words=System.Runtime.InteropServices.MemoryMarshal.Cast<uint,float>(this.Read(Drawn)).ToArray();
+        var Calls=this.Read(Args);
+        this.QuadCount=Calls[EffectSizes.QuadArgs+1];
+        this.MeshCall=Calls[(int)EffectKernels.MeshArgs..(int)(EffectKernels.MeshArgs+4u)];
+        return [..Enumerable.Range(0,(int)(Calls[EffectSizes.AllArgs]/6u)).Select(Index=>Words.AsSpan(Index*(int)EffectSizes.SpriteWords,(int)EffectSizes.SpriteWords).ToArray())];
+    }
+    /// <summary>最後に <see cref="DrawAll"/> で描いた、板を 1 枚ずつ描く回数と、形を描く引数。</summary>
+    internal uint QuadCount { get; private set; }
+    internal uint[]MeshCall { get; private set; }=[];
+
     private static readonly ConcurrentDictionary<(string Key,KernelLanguage Language),string>Sources=[];
     private static readonly Lazy<bool>Translated=new(Translate);
     private protected static string SourceOf(EffectKernel Kernel,KernelLanguage Language){

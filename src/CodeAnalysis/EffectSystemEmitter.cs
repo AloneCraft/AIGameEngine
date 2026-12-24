@@ -105,7 +105,10 @@ internal static class EffectSystemEmitter {
         private void Line(string Line)=>this.Text.Append(Line).Append('\n');
         private string Full(string TypeName)=>this.Types[TypeName].ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
         /// <summary>同じ Entity から読む、効果でない部品。</summary>
-        private IEnumerable<KernelStruct>Others=>Particles.Inputs.Where(Input=>Input.TypeName!=FrameName&&Input.TypeName!=Effect.ToDisplayString());
+        private IEnumerable<KernelStruct>Others=>Particles.Inputs.Where(Input=>Input.TypeName!=FrameName&&Input.TypeName!=Effect.ToDisplayString()&&!this.IsSource(Input));
+        /// <summary>場面から集める値。</summary>
+        private KernelStruct[]Sources=>[..Particles.Inputs.Where(this.IsSource)];
+        private bool IsSource(KernelStruct Input)=>KernelContext.IsSource(this.Types[Input.TypeName]);
 
         internal string Write(){
             var Language=LanguageOf(Compilation);
@@ -137,14 +140,16 @@ internal static class EffectSystemEmitter {
             this.Line($"        Updates=[{string.Join(",\n            ",Kernels.Where(static Item=>Item.Pass.Kind is KernelPassKind.Update or KernelPassKind.Continue).Select(Kernel))}],");
             this.Line("        Drawings=[");
             var Key="null";
+            var Drawing=0;
             foreach(var Item in Kernels){
                 if(Item.Pass.Kind==KernelPassKind.Key){ Key=Kernel(Item); }
                 if(Item.Pass.Kind!=KernelPassKind.Draw){ continue; }
-                var Look="Glow";
-                if(Key!="null"){ Look="Smoke"; }
+                var Shown=Particles.Drawings[Drawing++];
+                var Mesh=string.Empty;
+                if(Shown.Mesh is not null){ Mesh="{ Mesh="+SymbolDisplay.FormatLiteral(Shown.Mesh,quote:true)+" }"; }
                 var Vertex=string.Empty;
                 if(Particles.Loop is not null&&Language==KernelLanguage.Glsl){ Vertex=",VertexText:"+SymbolDisplay.FormatLiteral(Program.Write(Item.Pass,KernelLanguage.GlslVertex),quote:true); }
-                this.Line($"            new({Effects}EffectLook.{Look},{Kernel(Item)},{Key}{Vertex}),");
+                this.Line($"            new({Effects}EffectLook.{Shown.Look},{Kernel(Item)},{Key}{Vertex}){Mesh},");
                 Key="null";
             }
             this.Line("        ],");
@@ -170,9 +175,14 @@ internal static class EffectSystemEmitter {
         private string RowParameters=>$"in {this.EffectType} Effect"+string.Concat(this.Others.Select((Input,Index)=>$",in {this.Full(Input.TypeName)} Other{Index}"));
         private string RowArguments=>"in Effect"+string.Concat(this.Others.Select(static (_,Index)=>",in Other"+Index));
         private void WriteRow(){
-            this.Line($"    internal static void Write(ref {Effects}EffectWriter Writer,in {Effects}EffectFrame Frame,{this.RowParameters}){{");
+            this.Line($"    internal static void Write(ref {Effects}EffectWriter Writer,in {Effects}EffectFrame Frame,{this.RowParameters}{string.Concat(this.Sources.Select(static (_,Index)=>",uint[] Source"+Index))}){{");
             var Other=0;
+            var Gathered=0;
             foreach(var Input in Particles.Inputs){
+                if(this.IsSource(Input)){
+                    this.Line($"        Writer.Write(Source{Gathered++});");
+                    continue;
+                }
                 var Source="Effect";
                 if(Input.TypeName==FrameName){
                     Source="Frame";
@@ -224,19 +234,29 @@ internal static class EffectSystemEmitter {
             this.Line("    }");
             this.Line("}");
         }
+        /// <summary>場面から集めた値を渡す引数。</summary>
+        private string SourceArguments(Func<string,string>Read)=>string.Concat(this.Sources.Select(Input=>","+Read(this.Full(Input.TypeName))));
+        private string Reach=>this.Setting("Reach","float","10f");
         private static string Phase(string Name)=>$"[{Entities}SystemPhase({Entities}SystemPhase.{Name})]";
         private static string Before(string Name)=>$"[{Entities}RunsBefore(typeof({Effects}{Name}))]";
         private static string After(string Name)=>$"[{Entities}RunsAfter(typeof({Effects}{Name}))]";
         private static string Whole(string Name)=>$"(int)Effect.{Name}";
 
-        private void WriteTick()=>this.WriteSystem(this.Holder+"Tick",Phase("PostPhysics")+Before("EffectTickCommit"),$"{Entities}Entity Entity,{this.RowParameters}",()=>{
+        private void WriteTick()=>this.WriteSystem(this.Holder+"Tick",Phase("PostPhysics")+After("EffectSceneReady")+Before("EffectTickCommit"),$"{Entities}Entity Entity,{this.RowParameters}",()=>{
             this.Line($"        var Group={this.Group};");
             this.Line($"        if({this.Place}){{ return; }}");
             // 状態を持たない粒は、描くときの値だけで決まる。
-            if(Particles.Loop is not null){ return; }
+            if(Particles.Loop is not null){
+                if(this.Sources.Length==0){ return; }
+                this.Line("        for(var Anchor=0;Anchor<Placed.AnchorCount;Anchor++){");
+                this.Line("            var Frame=Group.FrameOf(Placed,Anchor);");
+                foreach(var Input in this.Sources){ this.Line($"            Effects.Gather<{this.Full(Input.TypeName)}>(Entity,Placed,Anchor,in Frame,{this.Reach});"); }
+                this.Line("        }");
+                return;
+            }
             this.Line("        for(var Anchor=0;Anchor<Placed.AnchorCount;Anchor++){");
             this.Line("            var Writer=Group.Row(Placed,Anchor,out var Frame);");
-            this.Line($"            {this.Holder}.Write(ref Writer,in Frame,{this.RowArguments});");
+            this.Line($"            {this.Holder}.Write(ref Writer,in Frame,{this.RowArguments}{this.SourceArguments(Type=>$"Effects.Gather<{Type}>(Entity,Placed,Anchor,in Frame,{this.Reach})")});");
             this.Line("        }");
             for(var Kind=0;Kind<Particles.Births.Length;Kind++){
                 var Birth=Particles.Births[Kind];
@@ -262,7 +282,7 @@ internal static class EffectSystemEmitter {
             this.Line("        if(Group.Find(Entity) is not { } Placed){ return; }");
             this.Line("        for(var Anchor=0;Anchor<Placed.AnchorCount;Anchor++){");
             this.Line("            var Writer=Group.Show(Placed,Anchor,Effects.CenterOf(Placed),out var Frame);");
-            this.Line($"            {this.Holder}.Write(ref Writer,in Frame,{this.RowArguments});");
+            this.Line($"            {this.Holder}.Write(ref Writer,in Frame,{this.RowArguments}{this.SourceArguments(static Type=>$"Effects.Kept<{Type}>(Placed,Anchor)")});");
             this.Line("        }");
             if(Particles.Loop is { } Loop){ this.Line($"        Group.Loop(Placed,{Whole(Loop.Count)},Effect.{Loop.Life});"); }
         });

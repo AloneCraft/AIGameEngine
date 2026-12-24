@@ -32,6 +32,11 @@ internal sealed unsafe class StageEffects(GraphicsDevice Device,string StageArti
     /// <summary>中身が同じ計算は、効果が違っても 1 つのパイプラインを使う。</summary>
     private readonly Dictionary<string,nint>Pipelines=[];
     private readonly UploadPages[]Uploads=[.. Enumerable.Range(0,(int)FrameCount).Select(_=>new UploadPages(Device))];
+    /// <summary>描く形の頂点。形は変わらないので、1 度だけ写す。</summary>
+    private readonly Dictionary<EffectShape,nint>Shapes=[];
+    /// <summary>粒ごとに置く形 1 組。</summary>
+    internal readonly record struct Mesh(ulong Data,ulong Shape,nint Args,ulong ArgsAt);
+    internal List<Mesh>VisibleMeshes { get; }=[];
     private EffectBatch?Batch;
     private ID3D12RootSignature*RootSignature;
     private ID3D12CommandSignature*DispatchSignature;
@@ -96,6 +101,7 @@ internal sealed unsafe class StageEffects(GraphicsDevice Device,string StageArti
 
     /// <summary>渡された効果を進め、描く一覧を <paramref name="Visible"/> に足す。命令を積んだら true。</summary>
     internal bool Record(ID3D12GraphicsCommandList*CommandList,uint FrameIndex,List<StageGpuEffects.Drawn>Visible){
+        this.VisibleMeshes.Clear();
         foreach(var Storage in this.Storages.Values){ Storage.Used=false; }
         if(this.Batch is { } Batch){
             this.CommandList=CommandList;
@@ -145,6 +151,14 @@ internal sealed unsafe class StageEffects(GraphicsDevice Device,string StageArti
         Middle/=Count;
         for(var Index=0;Index<Program.Drawings.Length;Index++){
             var Data=Storage.Drawn[Index]->GetGPUVirtualAddress();
+            if(Program.Drawings[Index].Look==EffectLook.Mesh){
+                if(Index<Work.Shapes.Length&&Work.Shapes[Index] is { } Shape){ this.VisibleMeshes.Add(new(Data,this.ShapeOf(Shape),(nint)Storage.Args,EffectSizes.MeshArgs(Program,Index)*sizeof(uint))); }
+                continue;
+            }
+            if(Program.Drawings[Index].Look==EffectLook.Ribbon){
+                Visible.Add(new(false,0u,Middle,this.DrawValues(2f,0),Data,(nint)Storage.Args,EffectSizes.AllArgs*sizeof(uint)));
+                continue;
+            }
             if(Program.Drawings[Index].Look==EffectLook.Glow){
                 Visible.Add(new(false,0u,Middle,this.DrawValues(0f,0),Data,(nint)Storage.Args,EffectSizes.AllArgs*sizeof(uint)));
                 continue;
@@ -153,6 +167,20 @@ internal sealed unsafe class StageEffects(GraphicsDevice Device,string StageArti
                 if(IsPlaced(Work,Row)){ Visible.Add(new(false,0u,Work.Centers[Row],this.DrawValues(1f,Program.Capacity+Row+1),Data,(nint)Storage.Args,EffectSizes.RowArgs(Row)*sizeof(uint))); }
             }
         }
+    }
+    private ulong ShapeOf(EffectShape Shape){
+        if(!this.Shapes.TryGetValue(Shape,out var Known)){
+            var Bytes=(ulong)Shape.Points.Length*sizeof(float);
+            var Made=CreateBuffer(Device,D3D12_HEAP_TYPE_UPLOAD,Bytes,D3D12_RESOURCE_FLAG_NONE,D3D12_RESOURCE_STATE_GENERIC_READ);
+            D3D12_RANGE NoRead=new();
+            void*Mapped;
+            D3D12Diagnostics.EnsureSuccess(Made->Map(0,&NoRead,&Mapped),"ID3D12Resource::Map","mapping the shape of an effect");
+            Shape.Points.CopyTo(new Span<float>(Mapped,Shape.Points.Length));
+            Made->Unmap(0,null);
+            Known=(nint)Made;
+            this.Shapes.Add(Shape,Known);
+        }
+        return ((ID3D12Resource*)Known)->GetGPUVirtualAddress();
     }
     private static bool IsPlaced(EffectWork Work,int Row)=>Work.Rows[Row*Work.Program.RowWords]!=0u;
     /// <param name="Header">始まりの番号を書いた行の番号に 1 を足した数。0 なら先頭から描く。</param>
@@ -166,6 +194,9 @@ internal sealed unsafe class StageEffects(GraphicsDevice Device,string StageArti
     /// <summary><see cref="Record"/> の一覧の 1 つを描く。</summary>
     internal void Draw(ID3D12GraphicsCommandList*CommandList,in StageGpuEffects.Drawn Drawn)=>
         CommandList->ExecuteIndirect(this.DrawSignature,1,(ID3D12Resource*)Drawn.Args,Drawn.ArgsAt,null,0);
+
+    /// <summary><see cref="VisibleMeshes"/> の 1 つを描く。</summary>
+    internal void Draw(ID3D12GraphicsCommandList*CommandList,in Mesh Mesh)=>CommandList->ExecuteIndirect(this.DrawSignature,1,(ID3D12Resource*)Mesh.Args,Mesh.ArgsAt,null,0);
 
     public void UseGiven(ReadOnlySpan<uint>Words){
         var Target=this.Upload.Take((ulong)Words.Length*sizeof(uint),out var Address);
@@ -315,6 +346,8 @@ internal sealed unsafe class StageEffects(GraphicsDevice Device,string StageArti
             }
         }
         this.Storages.Clear();
+        foreach(var Shape in this.Shapes.Values){ _=((ID3D12Resource*)Shape)->Release(); }
+        this.Shapes.Clear();
         foreach(var Pages in this.Uploads){ Pages.Release(); }
         foreach(var Pipeline in this.Pipelines.Values){ _=((ID3D12PipelineState*)Pipeline)->Release(); }
         this.Pipelines.Clear();

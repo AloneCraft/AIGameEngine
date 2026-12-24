@@ -73,6 +73,8 @@ public sealed class EffectWork {
     public required float Alpha { get; init; }
     /// <summary>描く順を決めるための、置いた物の場所（描画空間）。奥を隠す粒だけで使う。</summary>
     public required Vector3[]Centers { get; init; }
+    /// <summary>描く段ごとの形。形を置かない段では null。</summary>
+    public EffectShape?[]Shapes { get; init; }=[];
     /// <summary>刻みだけを入れ替えた、同じ仕事。</summary>
-    public EffectWork With(EffectTick[]Ticks)=>new(){ Program=this.Program,Ticks=Ticks,Rows=this.Rows,RowCount=this.RowCount,Alpha=this.Alpha,Centers=this.Centers,BirthsAt=this.BirthsAt,Births=this.Births,Born=this.Born };
+    public EffectWork With(EffectTick[]Ticks)=>new(){ Program=this.Program,Ticks=Ticks,Rows=this.Rows,RowCount=this.RowCount,Alpha=this.Alpha,Centers=this.Centers,BirthsAt=this.BirthsAt,Births=this.Births,Born=this.Born,Shapes=this.Shapes };
 }

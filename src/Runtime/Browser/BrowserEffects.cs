@@ -21,13 +21,16 @@ internal sealed class BrowserEffects:PortableEffects {
     internal const uint RunCode=4;
     /// <summary>数を GPU が決める計算。計算の番号、引数の語の番号、見出し。</summary>
     internal const uint RunIndirectCode=5;
-    /// <summary>描く。効果の番号、描く段の番号、描き方（光が 0、煙が 1）。</summary>
+    /// <summary>描く。効果の番号、描く段の番号、描き方（<see cref="EffectLook"/> の順）、描く数がある語の番号、形の番号（ほかの描き方では 0）。</summary>
     internal const uint ShowCode=6;
     /// <summary>置き場を捨てる。効果の番号。</summary>
     internal const uint CloseCode=7;
+    /// <summary>粒ごとに置く形。形の番号、語の数、頂点ごとの場所と法線。初めて描くときに 1 度だけ書く。</summary>
+    internal const uint ShapeCode=8;
     private readonly ArrayBufferWriter<uint>Words=new();
     private readonly Dictionary<string,uint>Numbers=new(StringComparer.Ordinal);
     private readonly List<string>Texts=[];
+    private readonly Dictionary<EffectShape,uint>Shapes=[];
 
     /// <summary>計算の文字列。<c>effects.js</c> が、初めて見た番号のときだけ読む。</summary>
     internal string TextOf(int Number)=>this.Texts[Number];
@@ -50,9 +53,22 @@ internal sealed class BrowserEffects:PortableEffects {
         Put(Values[24..],View.Sun,View.Exposure);
         Put(Values[28..],View.Ambient,0f);
         this.Words.Advance(HeaderWords);
-        foreach(var Shown in this.Record(Batch)){ this.Write([ShowCode,(uint)Shown.Storage.Id,(uint)Shown.Drawing,(uint)Shown.Look]); }
+        foreach(var Shown in this.Record(Batch)){
+            var Shape=0u;
+            if(Shown.Shape is { } Found){ Shape=this.NumberOf(Found); }
+            this.Write([ShowCode,(uint)Shown.Storage.Id,(uint)Shown.Drawing,(uint)Shown.Look,Shown.ArgsWord,Shape]);
+        }
         if(this.Words.WrittenCount==HeaderWords){ return ReadOnlyMemory<uint>.Empty; }
         return this.Words.WrittenMemory;
+    }
+    private uint NumberOf(EffectShape Shape){
+        if(!this.Shapes.TryGetValue(Shape,out var Number)){
+            Number=(uint)this.Shapes.Count+1u;
+            this.Shapes.Add(Shape,Number);
+            this.Write([ShapeCode,Number,(uint)Shape.Points.Length]);
+            this.Write(MemoryMarshal.Cast<float,uint>(Shape.Points));
+        }
+        return Number;
     }
     private void Write(params ReadOnlySpan<uint>Values)=>this.Words.Write(Values);
     protected override void Open(in EffectSizes Sizes,bool IsNew,bool IsGrown){

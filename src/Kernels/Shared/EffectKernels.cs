@@ -14,17 +14,23 @@ internal static class EffectKernels {
     private const uint Digits=16u;
     /// <summary>1 本のスレッドが 0 にする語の数。</summary>
     public const uint ClearBlock=16u;
-    /// <summary><c>Args</c> の並び。動かす粒の数、描く粒の数、まとめて描く頂点、板 1 枚を 1 回と数えて描く引数、置いた物ごとの頂点。</summary>
+    /// <summary><c>Args</c> の並び。動かす粒の数、描く粒の数、まとめて描く頂点、板 1 枚を 1 回と数えて描く引数、形ごとの引数、置いた物ごとの頂点。</summary>
     public const uint UpdateArgs=0u;
     public const uint DrawArgs=4u;
     public const uint AllArgs=8u;
     public const uint QuadArgs=12u;
-    public const uint RowArgs=16u;
+    public const uint MeshArgs=16u;
+    /// <summary>1 つの効果が描ける形の種類。</summary>
+    public const uint MaximumMeshes=4u;
+    public const uint RowArgs=MeshArgs+MaximumMeshes*4u;
     public const uint RowArgWords=4u;
     /// <summary>描く物 1 つの語の数。置き場の後ろに、置いた物ごとの始まりの番号が同じ大きさの行で続く。</summary>
     public const uint SpriteWords=12u;
     /// <summary>行の中で、始まりの番号を書く語（大きさの場所）。</summary>
     public const uint RowStartWord=3u;
+    /// <summary>帯の点の、帯の向きと、次の点につなぐかの印。</summary>
+    private const uint AlongWord=8u;
+    private const uint JoinWord=11u;
 
     private static uint BlocksOf(uint Count)=>(Count+Block-1u)/Block;
 
@@ -136,6 +142,36 @@ internal static class EffectKernels {
         Args[QuadArgs+1u]=Alive;
         Args[QuadArgs+2u]=0u;
         Args[QuadArgs+3u]=0u;
+    }
+
+    /// <summary>形 1 つの、まとめて描く引数。<c>Count</c> が何番目の形か、<c>Shift</c> がその頂点の数。</summary>
+    public static void MeasureMesh(uint Index,in EffectPlan Plan,EffectWords Data,EffectWords Args){
+        if(Index>=1u){ return; }
+        var At=MeshArgs+Plan.Count*4u;
+        Args[At]=Plan.Shift;
+        Args[At+1u]=Data[Plan.ToAliveAt];
+        Args[At+2u]=0u;
+        Args[At+3u]=0u;
+    }
+    /// <summary>線ごとに並べた点に、帯の向きと、次の点につなぐかの印を付ける。場所は書き換えないので、隣を同時に読んでよい。</summary>
+    public static void JoinRibbons(uint Index,in EffectPlan Plan,EffectWords Data,EffectWords Drawn){
+        var Alive=Data[Plan.ToAliveAt];
+        if(Index>=Alive){ return; }
+        var Line=Data[Plan.KeysAt+Index];
+        var Before=Index;
+        var After=Index;
+        if(Index>0u){
+            if(Data[Plan.KeysAt+Index-1u]==Line){ Before=Index-1u; }
+        }
+        if(Index+1u<Alive){
+            if(Data[Plan.KeysAt+Index+1u]==Line){ After=Index+1u; }
+        }
+        for(var Axis=0u;Axis<3u;Axis++){
+            var Along=BitConverter.UInt32BitsToSingle(Drawn[After*SpriteWords+Axis])-BitConverter.UInt32BitsToSingle(Drawn[Before*SpriteWords+Axis]);
+            Drawn[Index*SpriteWords+AlongWord+Axis]=BitConverter.SingleToUInt32Bits(Along);
+        }
+        // 小さい整数のビットは、float として読むと 0 にされることがあるので、float で書く。
+        Drawn[Index*SpriteWords+JoinWord]=BitConverter.SingleToUInt32Bits((float)(After-Index));
     }
 
     /// <summary>4 ビットの数字 16 種類の数。64 個までなので、8 ビットずつ詰められる。</summary>

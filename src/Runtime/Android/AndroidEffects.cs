@@ -38,6 +38,7 @@ internal sealed class AndroidEffects:PortableEffects {
     /// <summary>中身が同じ計算は、効果が違っても 1 つを使う。</summary>
     private readonly Dictionary<string,int>Kernels=new(StringComparer.Ordinal);
     private readonly Dictionary<string,(int Program,int Parameters)>Makers=new(StringComparer.Ordinal);
+    private readonly Dictionary<EffectShape,int>Shapes=[];
     private readonly HashSet<string>Reported=[];
     private Buffers Place=null!;
     private bool HasCompute;
@@ -45,7 +46,7 @@ internal sealed class AndroidEffects:PortableEffects {
     private int Parameters,Given,GivenTexture,VertexArray;
     private int GatherTexture,GatherFramebuffer,ResultTexture,ResultFramebuffer,Width,Height,Filter;
     private int Combine;
-    private Look Glow,Smoke;
+    private Look Glow,Smoke,Ribbon,Mesh;
     private ByteBuffer?Bytes;
     private int[]Words=[];
 
@@ -59,7 +60,7 @@ internal sealed class AndroidEffects:PortableEffects {
         uniform vec4 towardLight;
         out vec3 eye;
         out vec2 corner;
-        flat out vec4 tint;
+        out vec4 tint;
         flat out vec2 sizeAndAngle;
         void main(){
           int index=gl_VertexID%6;
@@ -82,12 +83,91 @@ internal sealed class AndroidEffects:PortableEffects {
           sizeAndAngle=vec2(size,stretchAndAngle.w);
         }
         """;
+    /// <summary>帯の、この点と次の点の間の板。幅は、帯の向きとカメラの向きの両方に直角に広げる。</summary>
+    private const string RibbonVertex="""
+        #version 300 es
+        layout(location=0) in vec4 hereAndSize;
+        layout(location=1) in vec4 hereColor;
+        layout(location=2) in vec4 hereAlongAndJoin;
+        layout(location=3) in vec4 nextAndSize;
+        layout(location=4) in vec4 nextColor;
+        layout(location=5) in vec4 nextAlong;
+        uniform mat4 view;
+        uniform vec4 lens;
+        uniform vec4 towardLight;
+        out vec3 eye;
+        out vec2 corner;
+        out vec4 tint;
+        flat out vec2 sizeAndAngle;
+        void main(){
+          int index=gl_VertexID%6;
+          corner=vec2(index==1||index==2||index==4?1.:-1.,0.);
+          bool isNext=index==2||index==4||index==5;
+          vec4 centerAndSize=isNext?nextAndSize:hereAndSize;
+          vec3 along=isNext?nextAlong.xyz:hereAlongAndJoin.xyz;
+          vec3 center=(view*vec4(centerAndSize.xyz,1.)).xyz;
+          vec3 toward=towardLight.w>0.?vec3(0.,0.,-1.):-normalize(center);
+          vec3 across=cross((view*vec4(along,0.)).xyz,toward);
+          eye=center+across/max(length(across),1e-20)*corner.x*centerAndSize.w*.5;
+          gl_Position=vec4(eye.xy*lens.xy,0.,eye.z);
+          if(towardLight.w>0.)gl_Position=vec4(eye.xy*lens.xy,0.,eye.z>0.?1.:-1.);
+          if(hereAlongAndJoin.w<=0.)gl_Position=vec4(2.,2.,0.,1.);
+          tint=isNext?nextColor:hereColor;
+          sizeAndAngle=vec2(centerAndSize.w,0.);
+        }
+        """;
+    /// <summary>粒ごとに置く形。不透明なので、集めずに、場面の色と深度へ直接書く。</summary>
+    private const string MeshVertex="""
+        #version 300 es
+        layout(location=0) in vec4 centerAndSize;
+        layout(location=1) in vec4 color;
+        layout(location=2) in vec4 turn;
+        layout(location=3) in vec3 point;
+        layout(location=4) in vec3 normal;
+        uniform mat4 view;
+        uniform vec4 lens;
+        uniform vec4 towardLight;
+        out vec3 eye;
+        out vec3 facing;
+        flat out vec4 tint;
+        vec3 turnBy(vec3 value){return value+2.*cross(turn.xyz,cross(turn.xyz,value)+turn.w*value);}
+        void main(){
+          eye=(view*vec4(centerAndSize.xyz+turnBy(point)*centerAndSize.w,1.)).xyz;
+          facing=(view*vec4(turnBy(normal),0.)).xyz;
+          tint=color;
+          // 深度は画素で書くので、ここでは近い面の手前を切るだけ。
+          gl_Position=vec4(eye.xy*lens.xy,eye.z-2.*lens.z,eye.z);
+          if(towardLight.w>0.)gl_Position=vec4(eye.xy*lens.xy,eye.z>lens.z?0.:-2.,1.);
+        }
+        """;
+    private const string MeshFragment="""
+        #version 300 es
+        precision highp float;
+        in vec3 eye;
+        in vec3 facing;
+        flat in vec4 tint;
+        uniform vec4 lens;
+        uniform vec4 towardLight;
+        uniform vec4 sun;
+        uniform vec4 ambient;
+        out vec4 result;
+        void main(){
+          bool parallel=towardLight.w>0.;
+          float reach=parallel?eye.z:length(eye);
+          vec3 normal=normalize(facing);
+          if(dot(normal,parallel?vec3(0.,0.,1.):eye)>0.)normal=-normal;
+          vec3 light=ambient.rgb+sun.rgb*clamp(dot(normal,towardLight.xyz),0.,1.);
+          vec3 color=clamp(tint.rgb,0.,1.)*light+tint.rgb*(tint.a*sun.w);
+          result=vec4(log2(1.+256.*max(color,vec3(0.)))/16.,1.);
+          gl_FragDepth=log2(1.+reach)/log2(1.+lens.w);
+        }
+        """;
     private const string SpriteFragment="""
         #version 300 es
         precision highp float;
         in vec3 eye;
         in vec2 corner;
-        flat in vec4 tint;
+        in vec4 tint;
         flat in vec2 sizeAndAngle;
         uniform highp sampler2D sceneDepth;
         uniform vec4 lens;
@@ -177,9 +257,11 @@ internal sealed class AndroidEffects:PortableEffects {
         this.Places.Clear();
         this.Kernels.Clear();
         this.Makers.Clear();
+        this.Shapes.Clear();
         this.Width=this.Height=0;
         this.GatherTexture=this.GatherFramebuffer=this.ResultTexture=this.ResultFramebuffer=0;
         this.Combine=0;
+        this.Mesh=default;
         int[]Value=[0,0,0,0];
         GL.GlGetIntegerv(GL3.GlMajorVersion,Value,0);
         GL.GlGetIntegerv(GL3.GlMinorVersion,Value,1);
@@ -201,21 +283,26 @@ internal sealed class AndroidEffects:PortableEffects {
     internal void UseVertexOnly()=>this.HasCompute=false;
 
     protected override bool CanRun(EffectProgram Program){
-        if(this.HasCompute||Program.IsStill){ return true; }
-        this.Report(Program.Name,"needs OpenGL ES 3.1 compute shaders with 6 storage buffer bindings. Write a stage with [EffectLoop] for devices without them.");
+        if(this.HasCompute||Program.IsStill&&!Program.Drawings.Any(static Item=>Item.Look==EffectLook.Ribbon)){ return true; }
+        this.Report(Program.Name,"needs OpenGL ES 3.1 compute shaders with 6 storage buffer bindings. Write a stage with [EffectLoop], and no ribbons, for devices without them.");
         return false;
     }
     private void Report(string Name,string Reason){
         if(this.Reported.Add(Name)){ Console.Error.WriteLine($"The effect '{Name}' is not shown on this device: it {Reason}"); }
     }
 
-    /// <summary>粒を進め、場面の色と合わせる。戻り値は、画面に出す画像。粒がなければ <paramref name="Color"/> のまま。</summary>
+    /// <summary>
+    /// 粒を進め、場面の色と合わせる。戻り値は、画面に出す画像。粒がなければ <paramref name="Color"/> のまま。
+    /// 場面を描いたすぐ後に、場面の描き先をつないだままで呼ぶ。不透明な形は、そこへ直接描く。
+    /// </summary>
     /// <param name="Depth">場面の深度。対数で書いてある。</param>
     /// <param name="Filter">画面へ拡大するときの補い方。</param>
     internal int Draw(EffectBatch?Batch,in EffectView View,int Color,int Depth,int Width,int Height,int Filter){
         if(Batch is null&&this.Places.Count==0||!this.CanGather){ return Color; }
         var Drawings=this.Record(Batch);
-        if(Drawings.Count==0||!this.EnsureTargets(Width,Height,Filter)){ return Color; }
+        if(Drawings.Count==0){ return Color; }
+        this.DrawMeshes(Drawings,in View,Width,Height);
+        if(Drawings.All(static Item=>Item.Look==EffectLook.Mesh)||!this.EnsureTargets(Width,Height,Filter)){ return Color; }
         this.Gather(Drawings,in View,Depth);
         GL.GlBindFramebuffer(GL.GlFramebuffer,this.ResultFramebuffer);
         GL.GlUseProgram(this.Combine);
@@ -225,6 +312,60 @@ internal sealed class AndroidEffects:PortableEffects {
         GL.GlDrawArrays(GL.GlTriangles,0,3);
         GL3.GlBindVertexArray(0);
         return this.ResultTexture;
+    }
+    private void DrawMeshes(IReadOnlyList<Shown>Drawings,in EffectView View,int Width,int Height){
+        if(!Drawings.Any(static Item=>Item.Look==EffectLook.Mesh)){ return; }
+        if(this.Mesh.Program==0){ this.Mesh=LookOf(MeshVertex,MeshFragment); }
+        GL.GlViewport(0,0,Width,Height);
+        GL.GlEnable(GL.GlDepthTest);
+        GL3.GlBindVertexArray(this.VertexArray);
+        this.UseLook(in this.Mesh,in View);
+        foreach(var Shown in Drawings){
+            if(Shown.Look!=EffectLook.Mesh){ continue; }
+            var Place=this.Places[Shown.Storage];
+            BindParticles(Place.Drawn[Shown.Drawing],0,0);
+            GL.GlBindBuffer(GL.GlArrayBuffer,this.ShapeOf(Shown.Shape!));
+            for(var Slot=3;Slot<5;Slot++){
+                GL.GlEnableVertexAttribArray(Slot);
+                GL.GlVertexAttribPointer(Slot,3,GL.GlFloat,false,EffectShape.PointFloats*WordBytes,(Slot-3)*3*WordBytes);
+            }
+            DrawAll(Place,in Shown,Shown.Shape!.Corners);
+        }
+        FreeSlots(5);
+        GL3.GlBindVertexArray(0);
+        GL.GlDisable(GL.GlDepthTest);
+    }
+    private int ShapeOf(EffectShape Shape){
+        if(!this.Shapes.TryGetValue(Shape,out var Id)){
+            Id=MakeBuffer();
+            this.Upload(GL.GlArrayBuffer,Id,MemoryMarshal.Cast<float,uint>(Shape.Points));
+            this.Shapes.Add(Shape,Id);
+        }
+        return Id;
+    }
+    /// <summary>粒 1 つ分の値を、頂点の計算の <paramref name="First"/> 番からの 3 つにつなぐ。</summary>
+    /// <param name="Skip">読み始めを、何粒ずらすか。</param>
+    private static void BindParticles(int Buffer,int First,int Skip){
+        GL.GlBindBuffer(GL.GlArrayBuffer,Buffer);
+        for(var Slot=0;Slot<3;Slot++){
+            GL.GlEnableVertexAttribArray(First+Slot);
+            GL3.GlVertexAttribDivisor(First+Slot,1);
+            GL.GlVertexAttribPointer(First+Slot,4,GL.GlFloat,false,SpriteBytes,Skip*SpriteBytes+Slot*4*WordBytes);
+        }
+    }
+    private static void FreeSlots(int Count){
+        for(var Slot=0;Slot<Count;Slot++){
+            GL3.GlVertexAttribDivisor(Slot,0);
+            GL.GlDisableVertexAttribArray(Slot);
+        }
+    }
+    private static void DrawAll(Buffers Place,in Shown Shown,int Corners){
+        if(Place.Count>=0){
+            GL3.GlDrawArraysInstanced(GL.GlTriangles,0,Corners,Place.Count);
+        }else{
+            GL.GlBindBuffer(GL31.GlDrawIndirectBuffer,Place.Args);
+            GL31.GlDrawArraysIndirect(GL.GlTriangles,Shown.ArgsWord*WordBytes);
+        }
     }
     private void Gather(IReadOnlyList<Shown>Drawings,in EffectView View,int Depth){
         GL.GlBindFramebuffer(GL.GlFramebuffer,this.GatherFramebuffer);
@@ -236,27 +377,16 @@ internal sealed class AndroidEffects:PortableEffects {
         GL.GlBlendFuncSeparate(GL.GlOne,GL.GlOneMinusSrcAlpha,GL.GlZero,GL.GlOneMinusSrcAlpha);
         Bind(GL.GlTexture0,Depth);
         GL3.GlBindVertexArray(this.VertexArray);
-        for(var Slot=0;Slot<3;Slot++){
-            GL.GlEnableVertexAttribArray(Slot);
-            GL3.GlVertexAttribDivisor(Slot,1);
-        }
         foreach(var Shown in Drawings){
-            var Used=this.Glow;
-            if(Shown.Look==EffectLook.Smoke){ Used=this.Smoke; }
+            if(Shown.Look==EffectLook.Mesh){ continue; }
+            var Used=Shown.Look switch{ EffectLook.Smoke=>this.Smoke,EffectLook.Ribbon=>this.Ribbon,_=>this.Glow };
             this.UseLook(in Used,in View);
             var Place=this.Places[Shown.Storage];
-            GL.GlBindBuffer(GL.GlArrayBuffer,Place.Drawn[Shown.Drawing]);
-            for(var Slot=0;Slot<3;Slot++){ GL.GlVertexAttribPointer(Slot,4,GL.GlFloat,false,SpriteBytes,Slot*4*WordBytes); }
-            if(Place.Count>=0){
-                GL3.GlDrawArraysInstanced(GL.GlTriangles,0,6,Place.Count);
-            }else{
-                GL.GlBindBuffer(GL31.GlDrawIndirectBuffer,Place.Args);
-                GL31.GlDrawArraysIndirect(GL.GlTriangles,EffectSizes.QuadArgs*WordBytes);
-            }
-        }
-        for(var Slot=0;Slot<3;Slot++){
-            GL3.GlVertexAttribDivisor(Slot,0);
-            GL.GlDisableVertexAttribArray(Slot);
+            BindParticles(Place.Drawn[Shown.Drawing],0,0);
+            // 帯は、次の点も読む。
+            if(Shown.Look==EffectLook.Ribbon){ BindParticles(Place.Drawn[Shown.Drawing],3,1); }
+            DrawAll(Place,in Shown,6);
+            FreeSlots(6);
         }
         GL.GlDisable(GL.GlBlend);
     }
@@ -369,8 +499,9 @@ internal sealed class AndroidEffects:PortableEffects {
     /// <summary>粒を集める画像と、合わせた画像を用意する。小数の画像に描けない機材では、効果を出さない。</summary>
     private bool EnsureTargets(int Width,int Height,int Filter){
         if(this.Combine==0){
-            this.Glow=LookOf(GlowFragment);
-            this.Smoke=LookOf(SmokeFragment);
+            this.Glow=LookOf(SpriteVertex,GlowFragment);
+            this.Smoke=LookOf(SpriteVertex,SmokeFragment);
+            this.Ribbon=LookOf(RibbonVertex,GlowFragment);
             this.Combine=Link("Combine",(GL.GlVertexShader,CoverVertex),(GL.GlFragmentShader,CombineFragment));
             GL.GlUseProgram(this.Combine);
             GL.GlUniform1i(GL.GlGetUniformLocation(this.Combine,"sceneColor"),0);
@@ -393,8 +524,8 @@ internal sealed class AndroidEffects:PortableEffects {
         if(!this.CanGather){ this.Report("*","needs a floating-point render target (EXT_color_buffer_half_float)."); }
         return this.CanGather;
     }
-    private static Look LookOf(string Fragment){
-        var Program=Link("Sprites",(GL.GlVertexShader,SpriteVertex),(GL.GlFragmentShader,Fragment));
+    private static Look LookOf(string Vertex,string Fragment){
+        var Program=Link("Sprites",(GL.GlVertexShader,Vertex),(GL.GlFragmentShader,Fragment));
         GL.GlUseProgram(Program);
         GL.GlUniform1i(GL.GlGetUniformLocation(Program,"sceneDepth"),0);
         int Find(string Name)=>GL.GlGetUniformLocation(Program,Name);

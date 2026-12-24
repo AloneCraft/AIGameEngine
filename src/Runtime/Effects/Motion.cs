@@ -24,6 +24,24 @@ public static class Motion {
         Velocity+=Across*(Strength*Step/MathF.Max(Across.Length(),0.0001f));
     }
 
+    /// <summary>場面の表面にぶつける。めり込んだ分を押し出し、向かっていく速さを返す。<see cref="Move"/> の後に置く。</summary>
+    /// <param name="Radius">粒の半径（m）。</param>
+    /// <param name="Bounce">はね返る強さ（0～1）。0 なら、表面に沿ってすべる。</param>
+    /// <param name="Friction">表面に沿う速さが、1 回当たるごとに減る割合（0～1）。</param>
+    /// <returns>当たったか。</returns>
+    public static bool Collide(ref Vector3 Position,ref Vector3 Velocity,in SceneSurface Scene,float Radius,float Bounce,float Friction){
+        var Near=Scene.At(Position);
+        var Gap=Near.Distance-Radius;
+        if(Gap>=0f){ return false; }
+        Position-=Near.Normal*Gap;
+        var Relative=Velocity-Near.Velocity;
+        var Toward=Vector3.Dot(Relative,Near.Normal);
+        if(Toward>=0f){ return false; }
+        var Along=Relative-Near.Normal*Toward;
+        Velocity=Near.Velocity+Along*(1f-Friction)-Near.Normal*(Toward*Bounce);
+        return true;
+    }
+
     /// <summary>場所と時刻で決まる、うねる空気の速さ。集まりも散りもしないので、粒が 1 か所に固まらない。</summary>
     /// <param name="Detail">細かさ（1/m）。</param>
     public static Vector3 Turbulence(Vector3 Position,float Detail,float Time){

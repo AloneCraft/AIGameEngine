@@ -27,7 +27,7 @@ public sealed unsafe partial class StageRenderer {
     /// <summary>記述子の置き場で、混ぜる描画の画像（距離、色の写し、書く色）が始まる位置。影の画像の次。</summary>
     private const int BlendDescriptorBase=ShadowAtlasEnvironmentSlot+1;
     private const int BlendDescriptorCount=3;
-    private static readonly string[]SurfaceEntries=["SurfacePSMain","SurfaceNormalPSMain","SurfaceShadowVSMain","SurfaceShadowPSMain","BlendPSMain","VolumetricFogPSMain","ObjectMotionPSMain","SceneCaptureCopyPS","ParticleVSMain","ParticlePSMain","GasVSMain","GasPSMain"];
+    private static readonly string[]SurfaceEntries=["SurfacePSMain","SurfaceNormalPSMain","SurfaceShadowVSMain","SurfaceShadowPSMain","BlendPSMain","VolumetricFogPSMain","ObjectMotionPSMain","SceneCaptureCopyPS","ParticleVSMain","ParticlePSMain","ParticleMeshVSMain","ParticleMeshPSMain","GasVSMain","GasPSMain"];
     private Dictionary<string,byte[]>SurfaceBytecodes=[];
     private StageSurface?[]MaterialSurfaces=[];
     private StageSurfaceData[]MaterialSurfaceData=[];
@@ -222,6 +222,7 @@ public sealed unsafe partial class StageRenderer {
     private bool DrawBlendedSurfaces(Vector3 Eye,ulong Constants,ulong LightList,D3D12_VIEWPORT View,RECT Scissor){
         this.BlendedObjectsLastFrame=0;
         if(this.PresentationMode!=RenderPresentationMode.Lit||this.DirectionalShadows.Compare){ return false; }
+        this.DrawEffectMeshes(Constants,LightList,View,Scissor);
         this.BlendedObjects.Clear();
         var Refracts=false;
         for(var ObjectIndex=0;ObjectIndex<this.ObjectCount;ObjectIndex++){

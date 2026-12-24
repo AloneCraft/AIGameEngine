@@ -33,11 +33,17 @@ public enum EffectLook {
     /// <summary>光を足す（火花、炎、魔法）。重なる順番によらない。</summary>
     Glow,
     /// <summary>光を受けて、後ろを隠す（煙、ほこり、雪）。奥から順に描く。</summary>
-    Smoke
+    Smoke,
+    /// <summary>粒を順につないだ帯。<c>EffectRibbon</c> を返す段は、いつもこれになる。</summary>
+    Ribbon,
+    /// <summary>粒ごとに置く立体。<c>EffectMesh</c> を返す段は、いつもこれになる。</summary>
+    Mesh
 }
 
 /// <summary>描く段の設定。省くと、光を足す。</summary>
 [AttributeUsage(AttributeTargets.Method)]
 public sealed class EffectDrawAttribute:Attribute {
     public EffectLook Look { get; set; }
+    /// <summary><c>EffectMesh</c> を返す段で使う形。<c>Cube</c> か <c>Sphere</c>、またはモデルのアセットの場所。</summary>
+    public string?Mesh { get; set; }
 }

@@ -89,6 +89,14 @@ internal sealed class IntrinsicFragment {
         Items["System.Numerics.Vector3.Cross(System.Numerics.Vector3,System.Numerics.Vector3)"]=new("cross({0},{1})");
         Items["CSharpGameEngine.Effects.OverLife.At(float,float)"]=new("ReadCurve1({0},{1},{2})"){ Prepare=static Writer=>Writer.RequireCurve(KernelType.Float) };
         Items["CSharpGameEngine.Effects.OverLife3.At(float,float)"]=new("ReadCurve3({0},{1},{2})"){ Prepare=static Writer=>Writer.RequireCurve(KernelType.Vector3) };
+        const string Table="CSharpGameEngine.Effects.EffectTable.";
+        const string First="Given[{0}+{1}]";
+        const string Second="Given[{0}+{1}+1u]";
+        const string Third="Given[{0}+{1}+2u]";
+        Items[Table+"IsEmpty()"]=new("bool({0}==0u)");
+        Items[Table+"Word(uint)"]=new(First);
+        Items[Table+"Number(uint)"]=new($"asfloat({First})",$"bitcast<f32>({First})",$"uintBitsToFloat({First})");
+        Items[Table+"Vector(uint)"]=new($"asfloat(uint3({First},{Second},{Third}))",$"bitcast<vec3<f32>>(vec3<u32>({First},{Second},{Third}))",$"uintBitsToFloat(uvec3({First},{Second},{Third}))");
         return Items;
     }
 }

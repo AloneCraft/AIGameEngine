@@ -194,6 +194,8 @@ public static class StagePipelines {
     public static StagePipelineDesc Blend{get;}=Lit with{ PixelEntry="BlendPSMain",Targets=StageRenderTargets.None,Depth=StageDepthTarget.None,DepthTest=false };
     /// <summary>GPU の粒子。頂点は値の置き場から作る。</summary>
     public static StagePipelineDesc Particles{get;}=Blend with{ VertexEntry="ParticleVSMain",PixelEntry="ParticlePSMain",InputLayout=StageInputLayout.None };
+    /// <summary>粒ごとに置く不透明な形。頂点は値の置き場から作り、色、距離、深度を書く。</summary>
+    public static StagePipelineDesc ParticleMeshes{get;}=Lit with{ VertexEntry="ParticleMeshVSMain",PixelEntry="ParticleMeshPSMain",InputLayout=StageInputLayout.None };
     /// <summary>煙と炎の箱。値の置き場と、混ぜ方は粒子と同じ。</summary>
     public static StagePipelineDesc Gas{get;}=Particles with{ VertexEntry="GasVSMain",PixelEntry="GasPSMain" };
     /// <summary>体積の霧の光を、半分の大きさの画像へ描く。</summary>
@@ -205,5 +207,5 @@ public static class StagePipelines {
     /// <summary>作る PSO のすべて。重複は無い。</summary>
     public static IReadOnlyList<StagePipelineDesc>All{get;}=[Lit,Presentation,Wireframe,CameraPreview,CameraPreviewWireframe,Observer,ObserverWireframe,LumenSurface,LumenCard,OverlayTriangles,OverlayLines,Shadow,PostProcess,Screen,VirtualGeometryLit,VirtualGeometryPresentation,VirtualGeometryWireframe,
         VirtualGeometryCameraPreview,VirtualGeometryCameraPreviewWireframe,VirtualGeometryLumenSurface,VirtualGeometryLumenCard,VirtualGeometryShadow,
-        SurfaceLit,SurfaceCameraPreview,SurfaceLumenSurface,SurfaceShadow,Blend,Particles,Gas,VolumetricFog,ObjectMotion,SceneCaptureCopy];
+        SurfaceLit,SurfaceCameraPreview,SurfaceLumenSurface,SurfaceShadow,Blend,Particles,ParticleMeshes,Gas,VolumetricFog,ObjectMotion,SceneCaptureCopy];
 }

@@ -130,6 +130,12 @@ internal abstract partial class KernelWriter {
         if(Result.Type.Find("Position") is { } Position){
             var Place=this.Value(new MemberExpression(new VariableExpression(Result),Position));
             this.Line($"{Place}={Place}+{this.NameOf(KernelType.Vector3)}({string.Join(",",Enumerable.Range(2,3).Select(Word=>this.BitsToFloat($"Given[Owner*{Plan("RowWords")}+{Word}u]")))});");
+            if(Pass.Kind==KernelPassKind.Key&&Stage.Look==KernelLook.Ribbon){
+                // 並べ替えは順を変えないので、同じ線の中は生まれた順のままになる。
+                this.Line($"Data[{Plan("KeysAt")}+Index]=(Owner<<16u)|({this.Value(Part(Result,"Line"))}&65535u);");
+                this.Line($"Data[{Plan("KeysAt")}+Capacity+Index]=Index;");
+                return;
+            }
             if(Pass.Kind==KernelPassKind.Key){
                 var Camera=$"{this.NameOf(KernelType.Vector3)}({string.Join(",",new[]{ "CameraX","CameraY","CameraZ" }.Select(Name=>this.BitsToFloat(Plan(Name))))})";
                 // 遠いほど小さい鍵にする。近くほど細かく分かれるように、距離の対数を使う。
@@ -144,7 +150,7 @@ internal abstract partial class KernelWriter {
         this.Line($"if(Given[Owner*{Plan("RowWords")}]==0u){{ {Result.Name}={this.Zero(Result.Type)}; }}");
         if(Pass.Stages[0].Loop!=null){ this.Line($"if(Gone<=Wait){{ {Result.Name}={this.Zero(Result.Type)}; }}"); }
         var At=0;
-        foreach(var Leaf in Leaves(new VariableExpression(Result))){ this.Line(this.WriteDrawn(Result.Type.Words,At++,this.ToWord(Leaf))); }
+        foreach(var Leaf in Leaves(new VariableExpression(Result))){ this.Line(this.WriteDrawn(KernelParticles.DrawnWords,At++,this.ToWord(Leaf))); }
     }
     /// <summary>状態を持たない粒を、番号と経過時間から作る。順番は整数で数えるので、長く動かしてもずれない。</summary>
     private void MakeStill(KernelProgram Program,KernelPassBody Pass,KernelVariable Element){
@@ -231,7 +237,10 @@ internal abstract partial class KernelWriter {
             Inputs.Add(Type,Input);
             this.Line(this.Declaration(Input.Name,Type,this.Zero(Type)));
             var Word=Program.Inputs[Number].Offset;
-            foreach(var Leaf in Leaves(new VariableExpression(Input))){ this.Line(this.Value(Leaf)+"="+this.FromWord(Leaf.Type,$"Given[Owner*{Plan("RowWords")}+{Word++}u]")+";"); }
+            foreach(var Leaf in Leaves(new VariableExpression(Input))){
+                this.Line(this.Value(Leaf)+"="+this.FromWord(Leaf.Type,$"Given[Owner*{Plan("RowWords")}+{Word++}u]")+";");
+                if(Leaf.Type==KernelType.Table){ this.Line($"if({this.Value(Leaf)}!=0u){{ {this.Value(Leaf)}={this.Value(Leaf)}+{Plan("TablesAt")}-1u; }}"); }
+            }
         }
         KernelVariable?Random=null;
         if(Uses(Stages,StageRole.Random)){

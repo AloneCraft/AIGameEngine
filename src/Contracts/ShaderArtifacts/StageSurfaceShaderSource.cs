@@ -546,14 +546,16 @@ void BlendPSMain(VertexOutput input)
     BlendTarget[pixel] = float4(EncodeSceneColor(float4(max(blended, 0.0), 1.0)).rgb, 1.0);
 }
 
-// 粒子（StageGpuEffects、StageEffects）。Instances の代わりに 2 行の値を束縛する。1 行目の先頭が 1 なら煙、0 なら光。
+// 粒子（StageGpuEffects、StageEffects）。Instances の代わりに 2 行の値を束縛する。1 行目の先頭が 0 なら光、1 なら煙、2 なら光の帯。
 // 2 番目が 0 でなければ、その数から 1 を引いた行の Size に、最初に描く粒の番号が整数のまま入っている。
 struct ParticleSprite
 {
     float3 Center;
     float Size;
     float4 Color;
+    // 帯の点では、帯の向き。
     float3 Stretch;
+    // 帯の点では、次の点につなぐなら 1、線の終わりなら 0。
     float Angle;
 };
 StructuredBuffer<ParticleSprite> ParticleSprites : register(t29);
@@ -562,9 +564,33 @@ struct ParticleVertex
     float4 Position : SV_Position;
     float3 WorldPosition : TEXCOORD0;
     float2 Corner : TEXCOORD1;
-    nointerpolation float4 Color : TEXCOORD2;
+    float4 Color : TEXCOORD2;
     nointerpolation float2 SizeAndAngle : TEXCOORD3;
 };
+// 点 index と次の点の間の板。幅は、帯の向きとカメラの向きの両方に直角に広げる。
+ParticleVertex RibbonVertex(uint index, float2 at)
+{
+    ParticleSprite here = ParticleSprites[index];
+    bool joined = here.Angle > 0.0;
+    if (joined && at.y > 0.0)
+    {
+        here = ParticleSprites[index + 1u];
+    }
+    float3 across = cross(here.Stretch, SurfaceViewDirection(here.Center));
+    across /= max(length(across), 1e-20);
+    ParticleVertex output;
+    output.WorldPosition = here.Center + across * at.x * here.Size * 0.5;
+    output.Position = mul(float4(output.WorldPosition, 1.0), ViewProjection);
+    if (!joined)
+    {
+        output.Position = float4(2.0, 2.0, 0.0, 1.0);
+    }
+    output.Position.z = output.Position.w * 0.5;
+    output.Corner = float2(at.x, 0.0);
+    output.Color = here.Color;
+    output.SizeAndAngle = float2(here.Size, 0.0);
+    return output;
+}
 ParticleVertex ParticleVSMain(uint vertex : SV_VertexID)
 {
     uint header = uint(Instances[0].World[0].y);
@@ -572,6 +598,10 @@ ParticleVertex ParticleVSMain(uint vertex : SV_VertexID)
     ParticleSprite sprite = ParticleSprites[first + vertex / 6u];
     uint corner = vertex % 6u;
     float2 at = float2(corner == 1u || corner == 2u || corner == 4u ? 1.0 : -1.0, corner == 2u || corner == 4u || corner == 5u ? 1.0 : -1.0);
+    if (Instances[0].World[0].x > 1.5)
+    {
+        return RibbonVertex(vertex / 6u, at);
+    }
     float3 right = normalize(InverseViewProjection[0].xyz);
     float3 up = normalize(InverseViewProjection[1].xyz);
     float3 across = right;
@@ -624,7 +654,7 @@ void ParticlePSMain(ParticleVertex input)
     uint2 pixel = uint2(input.Position.xy);
     float sceneDistance = BlendDistance[pixel];
     float reach = distance(input.WorldPosition, CameraPositionWS.xyz);
-    bool smoke = Instances[0].World[0].x > 0.5;
+    bool smoke = Instances[0].World[0].x == 1.0;
     float size = input.SizeAndAngle.x;
     // 面に刺さった所と、目の前に来た粒子は、なめらかに消す。
     float soft = sceneDistance > 0.0 ? saturate((sceneDistance - reach) / max(size * (smoke ? 0.5 : 0.1), 1e-4)) : 1.0;
@@ -663,6 +693,69 @@ void ParticlePSMain(ParticleVertex input)
     float3 lit = ApplySceneFog(input.Color.rgb * light, input.WorldPosition) * SceneExposure();
     float3 background = DecodeSceneColor(BlendTarget[pixel].rgb);
     BlendTarget[pixel] = float4(EncodeSceneColor(float4(lerp(background, lit, amount), 1.0)).rgb, 1.0);
+}
+
+// 粒ごとに置く形（StageEffects）。不透明なので、ほかの物と同じ光の計算をして、色と距離と深度を書く。
+struct ParticleMesh
+{
+    float3 Center;
+    float Size;
+    float3 Color;
+    float Glow;
+    float4 Turn;
+};
+StructuredBuffer<ParticleMesh> ParticleMeshes : register(t29);
+// 頂点ごとに、場所と法線が並ぶ。
+StructuredBuffer<float3> ParticleShape : register(t22);
+struct ParticleMeshVertex
+{
+    noperspective centroid float4 Position : SV_Position;
+    float3 WorldPosition : TEXCOORD0;
+    float3 Normal : TEXCOORD1;
+    float3 DepthPosition : TEXCOORD2;
+    nointerpolation float4 Color : TEXCOORD3;
+    float2 ClipDistance : SV_ClipDistance0;
+};
+float3 TurnBy(float4 turn, float3 value)
+{
+    return value + 2.0 * cross(turn.xyz, cross(turn.xyz, value) + turn.w * value);
+}
+ParticleMeshVertex ParticleMeshVSMain(uint vertex : SV_VertexID, uint instance : SV_InstanceID)
+{
+    ParticleMesh mesh = ParticleMeshes[instance];
+    ParticleMeshVertex output;
+    output.WorldPosition = mesh.Center + TurnBy(mesh.Turn, ParticleShape[vertex * 2u]) * mesh.Size;
+    output.Normal = TurnBy(mesh.Turn, ParticleShape[vertex * 2u + 1u]);
+    output.DepthPosition = output.WorldPosition - CameraPositionWS.xyz;
+    output.Color = float4(mesh.Color, mesh.Glow);
+    float4 clip = mul(float4(output.WorldPosition, 1.0), ViewProjection);
+    output.ClipDistance = float2(clip.z, clip.w - clip.z);
+    // 対数の深度は画素で求める。ここでは、それより必ず小さい 0 にしておく。
+    output.Position = float4(clip.xy, DepthEncoding0.x == 0.0 ? clip.z : 0.0, clip.w);
+    return output;
+}
+StagePixelOutput ParticleMeshPSMain(ParticleMeshVertex input)
+{
+    if (DepthEncoding0.x == 1.0 && IsBeyondRadialFarPlane(input.WorldPosition))
+    {
+        discard;
+    }
+    float3 normal = normalize(input.Normal);
+    normal = dot(normal, SurfaceViewDirection(input.WorldPosition)) < 0.0 ? -normal : normal;
+    SurfaceData surface = (SurfaceData)0;
+    surface.Position = input.WorldPosition;
+    surface.BaseColor = saturate(input.Color.rgb);
+    surface.Roughness = 0.6;
+    surface.Normal = normal;
+    surface.VertexNormal = normal;
+    surface.Emissive = input.Color.rgb * input.Color.a;
+    surface.DielectricF0 = 0.04;
+    surface.Occlusion = 1.0;
+    VertexOutput placed = (VertexOutput)0;
+    placed.Position = input.Position;
+    placed.WorldPosition = input.WorldPosition;
+    placed.DepthPosition = input.DepthPosition;
+    return CompleteStageSurface(placed, float4(EvaluateSurfaceLighting(surface, input.Position), 1.0));
 }
 
 // 煙と炎の箱。Instances の 1 行目は箱の行列と、濃さ・炎の明るさ・煙の色、2 行目は逆行列とマスの数。箱の奥の面だけを描き、視線をたどる。

@@ -18,6 +18,8 @@ public ref struct EffectWriter(Span<uint>Words,EffectTables?Tables=null) {
     /// <summary>曲線は、表を別に置き、その場所だけを書く。</summary>
     public void Write(OverLife Value)=>this.Write(this.Tables!.Place(CurveTable.Of(Value.Keys,Value.High,1)));
     public void Write(OverLife3 Value)=>this.Write(this.Tables!.Place(CurveTable.Of(Value.Keys,Value.High,3)));
+    /// <summary>場面から集めた語も、表を別に置く。</summary>
+    public void Write(uint[]Table)=>this.Write(this.Tables!.Place(Table));
     /// <summary>4 バイトの値だけでできた struct を、そのまま写す。</summary>
     public void Copy<T>(in T Value) where T:unmanaged {
         var Source=MemoryMarshal.Cast<T,uint>(MemoryMarshal.CreateReadOnlySpan(in Value,1));

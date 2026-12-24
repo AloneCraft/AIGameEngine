@@ -13,7 +13,7 @@ struct EffectView {
 @group(0) @binding(3) var gathered:texture_2d<f32>;
 struct Sprite {
     @builtin(position) clip:vec4f,@location(0) eye:vec3f,@location(1) corner:vec2f,
-    @location(2) @interpolate(flat) color:vec4f,@location(3) @interpolate(flat) sizeAndAngle:vec2f,
+    @location(2) color:vec4f,@location(3) @interpolate(flat) sizeAndAngle:vec2f,
 }
 @vertex fn particle(@builtin(vertex_index) index:u32,@location(0) centerAndSize:vec4f,@location(1) color:vec4f,@location(2) stretchAndAngle:vec4f)->Sprite {
     let corner=index%6u;
@@ -33,6 +33,23 @@ struct Sprite {
     if(scene.towardLight.w>0.){clip=vec4f(eye.xy*scene.lens.xy,.5,select(-1.,1.,eye.z>0.));}
     if(color.a<=0.||size<=0.){clip=vec4f(2.,2.,0.,1.);}
     return Sprite(clip,eye,at,color,vec2f(size,stretchAndAngle.w));
+}
+// 帯の、この点と次の点の間の板。幅は、帯の向きとカメラの向きの両方に直角に広げる。
+@vertex fn ribbon(@builtin(vertex_index) index:u32,@location(0) hereAndSize:vec4f,@location(1) hereColor:vec4f,@location(2) hereAlongAndJoin:vec4f,
+    @location(3) nextAndSize:vec4f,@location(4) nextColor:vec4f,@location(5) nextAlong:vec4f)->Sprite {
+    let corner=index%6u;
+    let side=select(-1.,1.,corner==1u||corner==2u||corner==4u);
+    let isNext=corner==2u||corner==4u||corner==5u;
+    let size=select(hereAndSize.w,nextAndSize.w,isNext);
+    let center=(scene.view*vec4f(select(hereAndSize.xyz,nextAndSize.xyz,isNext),1.)).xyz;
+    var toward=vec3f(0.,0.,-1.);
+    if(scene.towardLight.w<=0.){toward=-normalize(center);}
+    let across=cross((scene.view*vec4f(select(hereAlongAndJoin.xyz,nextAlong.xyz,isNext),0.)).xyz,toward);
+    let eye=center+across/max(length(across),1e-20)*side*size*.5;
+    var clip=vec4f(eye.xy*scene.lens.xy,eye.z*.5,eye.z);
+    if(scene.towardLight.w>0.){clip=vec4f(eye.xy*scene.lens.xy,.5,select(-1.,1.,eye.z>0.));}
+    if(hereAlongAndJoin.w<=0.){clip=vec4f(2.,2.,0.,1.);}
+    return Sprite(clip,eye,vec2f(side,0.),select(hereColor,nextColor,isNext),vec2f(size,0.));
 }
 fn visible(input:Sprite,share:f32)->f32 {
     // 面に刺さった所と、目の前に来た粒は、なめらかに消す。
@@ -73,6 +90,25 @@ fn puffNoise(at:vec2f)->f32 {
     let normal=vec3f(input.corner,0.)+toward*sqrt(falloff);
     let wrapped=saturate((dot(normal,scene.towardLight.xyz)+.6)/1.6);
     return vec4f(input.color.rgb*(scene.ambient.rgb+scene.sun.rgb*wrapped)*amount,amount);
+}
+// 粒ごとに置く形。不透明なので、集めずに、場面の色と深度へ直接書く。
+struct Solid {@builtin(position) clip:vec4f,@location(0) eye:vec3f,@location(1) normal:vec3f,@location(2) @interpolate(flat) color:vec4f}
+fn turnBy(turn:vec4f,value:vec3f)->vec3f {return value+2.*cross(turn.xyz,cross(turn.xyz,value)+turn.w*value);}
+@vertex fn mesh(@location(0) centerAndSize:vec4f,@location(1) color:vec4f,@location(2) turn:vec4f,@location(3) point:vec3f,@location(4) normal:vec3f)->Solid {
+    let eye=(scene.view*vec4f(centerAndSize.xyz+turnBy(turn,point)*centerAndSize.w,1.)).xyz;
+    var clip=vec4f(eye.xy*scene.lens.xy,eye.z-scene.lens.z,eye.z);
+    if(scene.towardLight.w>0.){clip=vec4f(eye.xy*scene.lens.xy,select(-1.,.5,eye.z>scene.lens.z),1.);}
+    return Solid(clip,eye,(scene.view*vec4f(turnBy(turn,normal),0.)).xyz,color);
+}
+struct Shaded {@location(0) color:vec4f,@builtin(frag_depth) depth:f32}
+@fragment fn solid(input:Solid)->Shaded {
+    let parallel=scene.towardLight.w>0.;
+    let reach=select(length(input.eye),input.eye.z,parallel);
+    var normal=normalize(input.normal);
+    if(dot(normal,select(input.eye,vec3f(0.,0.,1.),parallel))>0.){normal=-normal;}
+    let light=scene.ambient.rgb+scene.sun.rgb*saturate(dot(normal,scene.towardLight.xyz));
+    let color=saturate(input.color.rgb)*light+input.color.rgb*(input.color.a*scene.sun.w);
+    return Shaded(vec4f(log2(1.+256.*max(color,vec3f(0.))),1.),log2(1.+reach)/log2(1.+scene.lens.w));
 }
 @vertex fn cover(@builtin(vertex_index) i:u32)->@builtin(position) vec4f {
     return vec4f(vec2f(f32((i<<1)&2),f32(i&2))*2.-1.,0.,1.);

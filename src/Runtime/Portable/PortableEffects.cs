@@ -23,7 +23,9 @@ internal abstract class PortableEffects:IEffectCommands {
         internal bool IsUsed;
     }
     /// <summary>描く物 1 つ。</summary>
-    internal readonly record struct Shown(Storage Storage,int Drawing,EffectLook Look,float Distance);
+    /// <param name="ArgsWord">描く数がある、引数の置き場の語の番号。</param>
+    /// <param name="Shape">粒ごとに置く形。ほかの描き方では null。</param>
+    internal readonly record struct Shown(Storage Storage,int Drawing,EffectLook Look,float Distance,uint ArgsWord,EffectShape?Shape);
 
     private readonly Dictionary<EffectProgram,Storage>Storages=[];
     private readonly List<Shown>Drawings=[];
@@ -92,7 +94,17 @@ internal abstract class PortableEffects:IEffectCommands {
         }
         if(Count==0){ return; }
         this.Prepare(Work);
-        for(var Index=0;Index<Program.Drawings.Length;Index++){ this.Drawings.Add(new(Storage,Index,Program.Drawings[Index].Look,Middle.Length()/Count)); }
+        for(var Index=0;Index<Program.Drawings.Length;Index++){
+            var Look=Program.Drawings[Index].Look;
+            var ArgsWord=EffectSizes.QuadArgs;
+            EffectShape?Shape=null;
+            if(Look==EffectLook.Mesh){
+                if(Index>=Work.Shapes.Length||Work.Shapes[Index] is not { } Found){ continue; }
+                Shape=Found;
+                ArgsWord=EffectSizes.MeshArgs(Program,Index);
+            }
+            this.Drawings.Add(new(Storage,Index,Look,Middle.Length()/Count,ArgsWord,Shape));
+        }
     }
     /// <summary>GPU の置き場がなくなったときに、記録だけを捨てる。</summary>
     protected void Forget()=>this.Storages.Clear();

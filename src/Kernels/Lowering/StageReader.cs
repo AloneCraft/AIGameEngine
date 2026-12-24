@@ -30,8 +30,11 @@ internal sealed class KernelStage(string Name,KernelFunction Function,ImmutableA
     internal KernelType?Drawn { get; }=Drawn;
     internal KernelBirth?Birth { get; set; }
     internal KernelLoop?Loop { get; set; }
-    /// <summary>描く段が、奥から順に並べて後ろを隠すか。</summary>
-    internal bool IsSorted { get; set; }
+    internal KernelLook Look { get; set; }
+    /// <summary>描く形の名前。メッシュを描く段だけが持つ。</summary>
+    internal string?Mesh { get; set; }
+    /// <summary>描く前に並べ替えるか。煙は奥から順に、帯は線ごとに生まれた順に並べる。</summary>
+    internal bool IsSorted=>this.Look is KernelLook.Smoke or KernelLook.Ribbon;
     internal HashSet<KernelGrid>ReadGrids { get; }=[];
     internal HashSet<KernelGrid>AddedGrids { get; }=[];
 }
@@ -65,8 +68,8 @@ internal sealed class StageReader(KernelContext Context,INamedTypeSymbol Effect)
         }
         this.Element=this.Context.RequireType(this.ElementSymbol,this.ElementSymbol.Locations[0]);
         if(this.Element==null){ return; }
-        if(this.Element.HasCurve){
-            this.Fail(this.ElementSymbol.Locations[0],this.ElementSymbol.Name,"a particle cannot keep a curve (OverLife); put the curve in the effect and call At in a stage");
+        if(this.Element.HasCurve||this.Element.HasTable){
+            this.Fail(this.ElementSymbol.Locations[0],this.ElementSymbol.Name,"a particle cannot keep a curve (OverLife) or a value read from the scene; take it with 'in' in a stage and call At");
             return;
         }
         this.HasBirth=Methods.Any(IsBirth);
@@ -84,7 +87,7 @@ internal sealed class StageReader(KernelContext Context,INamedTypeSymbol Effect)
         var Most=KernelProgram.MaximumCapacity;
         if(this.Stages.Any(static Stage=>Stage.IsSorted)){ Most=KernelProgram.MaximumSorted; }
         if(Capacity<1||Capacity>Most){
-            this.Fail(this.Effect.Locations[0],this.Effect.Name,$"Capacity must be 1 to {KernelProgram.MaximumCapacity}, and 1 to {KernelProgram.MaximumSorted} when the particles are sorted (EffectLook.Smoke); it is {Capacity}");
+            this.Fail(this.Effect.Locations[0],this.Effect.Name,$"Capacity must be 1 to {KernelProgram.MaximumCapacity}, and 1 to {KernelProgram.MaximumSorted} when the particles are sorted (EffectLook.Smoke or EffectRibbon); it is {Capacity}");
         }
         var Born=Methods.Where(IsBirth).ToArray();
         if(Born.Length>KernelProgram.MaximumBirthStages){ this.Fail(Born[KernelProgram.MaximumBirthStages].Locations[0],Born[KernelProgram.MaximumBirthStages].Name,$"an effect can have up to {KernelProgram.MaximumBirthStages} stages that create particles"); }
@@ -127,7 +130,7 @@ internal sealed class StageReader(KernelContext Context,INamedTypeSymbol Effect)
         KernelType?Drawn=null;
         if(!Method.ReturnsVoid){
             Drawn=this.Context.RequireType(Method.ReturnType,Method.Locations[0]);
-            if(this.IsManaged&&!KernelContext.IsEffectType(Method.ReturnType,"EffectSprite")){ this.Fail(Method.Locations[0],Method.Name,"return an EffectSprite"); }
+            if(this.IsManaged&&ShapeOf(Method.ReturnType)==null){ this.Fail(Method.Locations[0],Method.Name,"return an EffectSprite, an EffectRibbon or an EffectMesh"); }
             if(Elements[0].RefKind==RefKind.Ref){ this.Fail(Method.Locations[0],Method.Name,"a stage that returns what to draw must take the particle with 'in'"); }
         }else if(Elements[0].RefKind==RefKind.In&&Added.Count==0){
             this.Fail(Method.Locations[0],Method.Name,"it changes nothing; take the particle with 'ref', add to a grid, or return what to draw");
@@ -137,10 +140,33 @@ internal sealed class StageReader(KernelContext Context,INamedTypeSymbol Effect)
         if(this.Context.RequireFunction(Method,Method.Locations[0]) is not { } Function){ return; }
         var Stage=new KernelStage(Method.Name,Function,Roles.ToImmutable(),Drawn);
         Stage.Birth=Birth;
-        Stage.IsSorted=Find(Method,"EffectDrawAttribute")?.NamedArguments.FirstOrDefault(static Item=>Item.Key=="Look").Value.Value is not(null or 0);
+        this.ReadLook(Method,Stage);
+        if(this.Context.Problems.Items.Count>Before){ return; }
         Stage.ReadGrids.UnionWith(Read);
         Stage.AddedGrids.UnionWith(Added);
         this.Stages.Add(Stage);
+    }
+
+    /// <summary>描く物の型から決まる描き方。描く物でなければ null。</summary>
+    private static KernelLook?ShapeOf(ITypeSymbol Type){
+        if(KernelContext.IsEffectType(Type,"EffectSprite")){ return KernelLook.Glow; }
+        if(KernelContext.IsEffectType(Type,"EffectRibbon")){ return KernelLook.Ribbon; }
+        if(KernelContext.IsEffectType(Type,"EffectMesh")){ return KernelLook.Mesh; }
+        return null;
+    }
+    private void ReadLook(IMethodSymbol Method,KernelStage Stage){
+        if(Stage.Drawn==null||ShapeOf(Method.ReturnType) is not { } Look){ return; }
+        var Draw=Find(Method,"EffectDrawAttribute");
+        object?Named(string Name)=>Draw?.NamedArguments.FirstOrDefault(Item=>Item.Key==Name).Value.Value;
+        Stage.Look=Look;
+        if(Named("Look") is not(null or 0)){
+            if(Look!=KernelLook.Glow){ this.Fail(Method.Locations[0],Method.Name,"Look can be set only for an EffectSprite"); }
+            Stage.Look=KernelLook.Smoke;
+        }
+        Stage.Mesh=Named("Mesh") as string;
+        if(Look==KernelLook.Mesh==string.IsNullOrEmpty(Stage.Mesh)){ this.Fail(Method.Locations[0],Method.Name,"set Mesh in [EffectDraw] for an EffectMesh, and only for it"); }
+        // 帯の線は、保存した粒を生まれた順につなぐ。
+        if(Look==KernelLook.Ribbon&&this.IsStill){ this.Fail(Method.Locations[0],Method.Name,"an effect with [EffectLoop] keeps no particles, so a ribbon cannot join them"); }
     }
 
     private void ReadLoop(IMethodSymbol Method,int Elements){
@@ -229,7 +255,8 @@ internal sealed class StageReader(KernelContext Context,INamedTypeSymbol Effect)
             this.Fail(Location,Method.Name,$"put '{Parameter.Name}' in a struct and take it with 'in'");
             return;
         }
-        if(Type.HasCurve&&!this.IsManaged){ this.Fail(Location,Method.Name,"curves (OverLife) can be used only in an effect with a stage that creates particles"); }
+        if(KernelContext.IsSource(Parameter.Type)&&!(Type.Members.Length==1&&Type.Members[0].Type==KernelType.Table)){ this.Fail(Location,Method.Name,$"'{Type.SourceName}' is an IEffectSource, so it must keep one EffectTable and nothing else"); }
+        if((Type.HasCurve||Type.HasTable)&&!this.IsManaged){ this.Fail(Location,Method.Name,"curves (OverLife) and values read from the scene can be used only in an effect with a stage that creates particles"); }
         if(!this.Inputs.Contains(Type)){ this.Inputs.Add(Type); }
         Roles.Add((StageRole.Input,Type));
     }

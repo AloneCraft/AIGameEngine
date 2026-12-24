@@ -37,6 +37,18 @@ public sealed class EffectServer {
         return true;
     }
 
+    /// <summary>この刻みの、場面の値。</summary>
+    public EffectScene Scene { get; }=new();
+    /// <summary>段が読む場面の値を集める。</summary>
+    public uint[]Gather<T>(Entity Entity,EffectPlacement Placed,int Anchor,in EffectFrame Frame,float Reach) where T:struct,IEffectSource {
+        var Key=(typeof(T),Placed.Anchors[Anchor].Row);
+        var Found=T.Gather(this.Scene,new(Entity,Frame,Reach),Placed.Gathered.GetValueOrDefault(Key)??[]);
+        Placed.Gathered[Key]=Found;
+        return Found;
+    }
+    /// <summary>最後の刻みで集めた値。描くときに使う。</summary>
+    public uint[]Kept<T>(EffectPlacement Placed,int Anchor) where T:struct,IEffectSource=>Placed.Gathered.GetValueOrDefault((typeof(T),Placed.Anchors[Anchor].Row))??[];
+
     /// <summary>集めた値を 1 刻みにまとめる。</summary>
     internal void CommitTick(){
         foreach(var Group in this.Groups.Values){ Group.CommitTick(); }
@@ -51,11 +63,21 @@ public sealed class EffectServer {
     public EffectWork[]?Submit(float Alpha){
         this.Works.Clear();
         foreach(var Group in this.Groups.Values){
+            this.FindShapes(Group);
             if(Group.Submit(Alpha) is { } Work){ this.Works.Add(Work); }
         }
         if(this.Works.Count==0&&!this.WasSubmitted){ return null; }
         this.WasSubmitted=this.Works.Count>0;
         return [..this.Works];
+    }
+    /// <summary>形を置く段の形を、初めて描く前に読む。読めない形の粒は出ない。</summary>
+    private void FindShapes(EffectGroup Group){
+        if(Group.Shapes.Length>0||!Group.Program.Drawings.Any(static Item=>Item.Mesh is not null)){ return; }
+        Group.Shapes=[..Group.Program.Drawings.Select(this.ShapeOf)];
+    }
+    private EffectShape?ShapeOf(EffectDrawing Drawing){
+        if(Drawing.Mesh is null){ return null; }
+        return EffectShapes.Of(Drawing.Mesh,this.Scene.Surroundings);
     }
     /// <summary>描く側へ渡す形にする。描く側が前の仕事をまだ進めていなければ、その刻みも入れる。効果が 1 つもなければ null。</summary>
     internal EffectBatch?Pack(EffectWork[]Works){

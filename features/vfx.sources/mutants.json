@@ -1,0 +1,112 @@
+[
+  {
+    "id": "no-lists",
+    "breaks": "ますの一覧を 1 つずらし、となりのますの形とぶつける",
+    "file": "src/Runtime/Effects/SceneSurface.cs",
+    "find": "var First=this.Table.Word(SceneShapes.ListsWord+Cell);",
+    "replace": "var First=this.Table.Word(SceneShapes.ListsWord+(Cell+1u)%512u);",
+    "caughtBy": [
+      "scene"
+    ]
+  },
+  {
+    "id": "still-walls",
+    "breaks": "動く物の速さを、粒に伝えない",
+    "file": "src/Runtime/Effects/Motion.cs",
+    "find": "Velocity=Near.Velocity+Along*(1f-Friction)",
+    "replace": "Velocity=Along*(1f-Friction)",
+    "caughtBy": [
+      "scene"
+    ]
+  },
+  {
+    "id": "flat-ground",
+    "breaks": "地面の傾きを、いつも水平とみなす",
+    "file": "src/Runtime/Effects/SceneSurface.cs",
+    "find": "new Vector3(-SlopeX,1f,-SlopeZ)",
+    "replace": "new Vector3(0f,1f,0f)",
+    "caughtBy": [
+      "scene"
+    ]
+  },
+  {
+    "id": "calm-edge",
+    "breaks": "風が、半径の縁で弱くならない",
+    "file": "src/Runtime/Effects/Wind.cs",
+    "find": "Speed*=Rest*Rest*(3f-2f*Rest);",
+    "replace": "if(Rest==0f){ Speed=0f; }",
+    "caughtBy": [
+      "sources"
+    ]
+  },
+  {
+    "id": "by-triangle",
+    "breaks": "広さではなく、三角形の数で面を選ぶ",
+    "file": "src/Runtime/Effects/MeshSurface.cs",
+    "find": "Vector3.Cross(Positions[Indices[At+1]]-Positions[Indices[At]],Positions[Indices[At+2]]-Positions[Indices[At]]).Length()*0.5f;",
+    "replace": "1f;",
+    "caughtBy": [
+      "sources"
+    ]
+  },
+  {
+    "id": "flat-falls",
+    "breaks": "段差のない流れからも、しぶきを出す",
+    "file": "src/Runtime/Effects/EffectWater.cs",
+    "find": "if(!(Drop>Water.CellSize*0.5f)||!(Outward>0f)){ continue; }",
+    "replace": "if(!(Outward>0f)){ continue; }",
+    "caughtBy": [
+      "sources"
+    ]
+  },
+  {
+    "id": "join-all",
+    "breaks": "ほかの物の帯とも、つないでしまう",
+    "file": "src/Kernels/Shared/EffectKernels.cs",
+    "find": "if(Data[Plan.KeysAt+Index+1u]==Line){ After=Index+1u; }",
+    "replace": "After=Index+1u;",
+    "caughtBy": [
+      "shapes"
+    ]
+  },
+  {
+    "id": "web-mesh-no-depth",
+    "breaks": "ブラウザーで、形が、手前の壁を突き抜けて見える",
+    "file": "src/Runtime/Browser/wwwroot/effects.js",
+    "find": "depthCompare:\"less\",depthWriteEnabled:true",
+    "replace": "depthCompare:\"always\",depthWriteEnabled:true",
+    "caughtBy": [
+      "shapes"
+    ]
+  },
+  {
+    "id": "android-dark-mesh",
+    "breaks": "Android で、形に太陽の光が当たらない",
+    "file": "src/Runtime/Android/AndroidEffects.cs",
+    "find": "vec3 light=ambient.rgb+sun.rgb*clamp(dot(normal,towardLight.xyz),0.,1.);",
+    "replace": "vec3 light=ambient.rgb;",
+    "caughtBy": [
+      "shapes"
+    ]
+  },
+  {
+    "id": "empty-scene",
+    "breaks": "物理の当たりを、効果に渡さない",
+    "file": "src/Runtime/Windows/EffectSurroundings.cs",
+    "find": "case ColliderShape.Box:\n",
+    "replace": "case ColliderShape.Box when Collider.IsTrigger:\n",
+    "caughtBy": [
+      "pictures"
+    ]
+  },
+  {
+    "id": "thin-ribbon",
+    "breaks": "Windows で、帯の幅が 4 分の 1 になる",
+    "file": "src/Contracts/ShaderArtifacts/StageSurfaceShaderSource.cs",
+    "find": "across * at.x * here.Size * 0.5;\n    output.Position = mul(float4(output.WorldPosition, 1.0), ViewProjection);\n    if (!joined)",
+    "replace": "across * at.x * here.Size * 0.125;\n    output.Position = mul(float4(output.WorldPosition, 1.0), ViewProjection);\n    if (!joined)",
+    "caughtBy": [
+      "pictures"
+    ]
+  }
+]

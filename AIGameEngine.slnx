@@ -46,6 +46,7 @@
   <Project Path="tests/InstancingProbe/InstancingProbe.csproj"><Build Project="false" /></Project>
   <Project Path="tests/EffectProbe/EffectProbe.csproj"><Build Project="false" /></Project>
   <Project Path="tests/EffectPortableProbe/EffectPortableProbe.csproj"><Build Project="false" /></Project>
+  <Project Path="tests/EffectSourcesProbe/EffectSourcesProbe.csproj"><Build Project="false" /></Project>
   <Project Path="tests/EffectValuesProbe/EffectValuesProbe.csproj"><Build Project="false" /></Project>
   <Project Path="tests/MaterialProgramProbe/MaterialProgramProbe.csproj"><Build Project="false" /></Project>
   <Project Path="tests/ECSの測定/ECSの測定.csproj" />

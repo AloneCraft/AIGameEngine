@@ -1,8 +1,11 @@
 using System.Numerics;
 using CSharpGameEngine.Effects;
 using CSharpGameEngine.Rendering;
+using CSharpGameEngine.Rendering.Pipeline;
 using TerraFX.Interop.DirectX;
+using TerraFX.Interop.Windows;
 using static TerraFX.Interop.DirectX.D3D12_RESOURCE_STATES;
+using static TerraFX.Interop.Windows.Windows;
 namespace CSharpGameEngine.Graphics.D3D12;
 /// <summary>GPU の粒子と煙（<see cref="StageGpuEffects"/>）と、C# で書いた効果（<see cref="StageEffects"/>）を、描画の順番の中へ組み込む。</summary>
 public sealed unsafe partial class StageRenderer {
@@ -44,6 +47,24 @@ public sealed unsafe partial class StageRenderer {
         this.CommandList->ResourceBarrier(1,&Barrier);
         this.VisibleEffects.AddRange(Effects.Visible);
         return Recorded;
+    }
+    /// <summary>粒ごとに置く不透明な形を、空まで描いた絵に足す。この後に混ぜる物は、これとも前後を比べる。</summary>
+    private void DrawEffectMeshes(ulong Constants,ulong LightList,D3D12_VIEWPORT View,RECT Scissor){
+        if(this.Effects is not { VisibleMeshes.Count:>0 }Effects||!this.BlendingSupported){ return; }
+        var Hdr=this.HdrRenderTargetHandle;
+        var Depth=this.DsvHeap->GetCPUDescriptorHandleForHeapStart();
+        this.CommandList->OMSetRenderTargets(2,&Hdr,TRUE,&Depth);
+        this.BindMainPassState(this.ResolvePipelineState(StagePipelines.ParticleMeshes),Constants);
+        if(LightList!=0){ this.CommandList->SetGraphicsRootShaderResourceView(4,LightList); }
+        this.CommandList->RSSetViewports(1,&View);
+        this.CommandList->RSSetScissorRects(1,&Scissor);
+        this.CommandList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY.D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
+        foreach(var Mesh in Effects.VisibleMeshes){
+            this.CommandList->SetGraphicsRootShaderResourceView(MotionTableRootParameter,Mesh.Data);
+            this.CommandList->SetGraphicsRootShaderResourceView(VirtualGeometryVerticesRootParameter,Mesh.Shape);
+            Effects.Draw(this.CommandList,in Mesh);
+        }
+        this.BindSceneTables();
     }
     private void DrawEffect(in StageGpuEffects.Drawn Effect){
         this.CommandList->SetGraphicsRootShaderResourceView(InstanceTableRootParameter,Effect.Values);

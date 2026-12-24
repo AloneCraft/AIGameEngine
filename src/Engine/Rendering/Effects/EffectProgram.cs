@@ -10,13 +10,26 @@ public sealed class EffectKernel(string Name,string Key,string Text="") {
     public string Text { get; }=Text;
 }
 
+/// <summary>粒ごとに置く形。3 頂点ずつの三角形が並ぶ。</summary>
+/// <param name="Points">頂点の場所と法線。囲む箱の中心が原点で、一番長い辺が 1 になるように直してある。</param>
+public sealed class EffectShape(string Name,float[]Points) {
+    /// <summary>頂点 1 つの float の数。</summary>
+    public const int PointFloats=6;
+    public string Name { get; }=Name;
+    public float[]Points { get; }=Points;
+    public int Corners=>this.Points.Length/PointFloats;
+}
+
 /// <summary>描く段 1 つ。</summary>
-/// <param name="SortKey">奥から順に並べるときの、鍵を書く計算。並べないなら null。</param>
+/// <param name="SortKey">奥から順、または帯の線ごとに並べるときの、鍵を書く計算。並べないなら null。</param>
 /// <param name="VertexText">状態を持たない粒の、同じ計算を頂点の計算として書いた文字列。GPU の計算機能がない Android で使う。それ以外では空。</param>
-public sealed record EffectDrawing(EffectLook Look,EffectKernel Draw,EffectKernel?SortKey,string VertexText="");
+public sealed record EffectDrawing(EffectLook Look,EffectKernel Draw,EffectKernel?SortKey,string VertexText="") {
+    /// <summary>描く形の名前。形を置く描き方だけが持つ。</summary>
+    public string?Mesh { get; init; }
+}
 
 /// <summary>どの効果でも同じ計算の組。</summary>
-public sealed record EffectSharedKernels(EffectKernel Begin,EffectKernel ClearCells,EffectKernel CountAlive,EffectKernel ListAlive,EffectKernel GroupSums,EffectKernel SpreadSums,EffectKernel Measure,EffectKernel CountDigits,EffectKernel MoveDigits,EffectKernel FindRows);
+public sealed record EffectSharedKernels(EffectKernel Begin,EffectKernel ClearCells,EffectKernel CountAlive,EffectKernel ListAlive,EffectKernel GroupSums,EffectKernel SpreadSums,EffectKernel Measure,EffectKernel CountDigits,EffectKernel MoveDigits,EffectKernel FindRows,EffectKernel MeasureMesh,EffectKernel JoinRibbons);
 
 /// <summary>翻訳した効果 1 種類。生成器が C# の宣言から作る。</summary>
 public sealed class EffectProgram {

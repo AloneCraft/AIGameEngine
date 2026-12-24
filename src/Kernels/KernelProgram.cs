@@ -83,6 +83,17 @@ public sealed class KernelPass {
     public ImmutableArray<string>CellAdds { get; }
 }
 
+/// <summary>描き方。値は <c>EffectLook</c> と同じ。</summary>
+public enum KernelLook {
+    Glow,Smoke,Ribbon,Mesh
+}
+
+/// <summary>描く段 1 つの、描き方と形の名前。</summary>
+public sealed class KernelDrawing(KernelLook Look,string?Mesh) {
+    public KernelLook Look { get; }=Look;
+    public string?Mesh { get; }=Mesh;
+}
+
 /// <summary>粒が生まれる段 1 つ。</summary>
 public sealed class KernelBirthStage(string Name,string?PerSecond,string?Count,KernelStruct?Event) {
     public string Name { get; }=Name;
@@ -121,9 +132,11 @@ public sealed class KernelParticles {
     public const int BirthWords=4;
     public const int TicksWord=5;
     public const int StepWord=6;
+    /// <summary>描く物 1 つの語の数。どの描き方でも同じ。</summary>
+    public const int DrawnWords=12;
     public const string Owner="(owner)";
     public const string Serial="(serial)";
-    internal KernelParticles(ImmutableArray<KernelBirthStage>Births,ImmutableArray<KernelStruct>Inputs,int RowWords,int AgeWord,int LifeWord,int OwnerWord,ImmutableArray<bool>SortedDraws,KernelLoopStage?Loop){
+    internal KernelParticles(ImmutableArray<KernelBirthStage>Births,ImmutableArray<KernelStruct>Inputs,int RowWords,int AgeWord,int LifeWord,int OwnerWord,ImmutableArray<bool>SortedDraws,ImmutableArray<KernelDrawing>Drawings,KernelLoopStage?Loop){
         this.Births=Births;
         this.Inputs=Inputs;
         this.RowWords=RowWords;
@@ -131,6 +144,7 @@ public sealed class KernelParticles {
         this.LifeWord=LifeWord;
         this.OwnerWord=OwnerWord;
         this.SortedDraws=SortedDraws;
+        this.Drawings=Drawings;
         this.Loop=Loop;
     }
     public ImmutableArray<KernelBirthStage>Births { get; }
@@ -140,8 +154,9 @@ public sealed class KernelParticles {
     public int AgeWord { get; }
     public int LifeWord { get; }
     public int OwnerWord { get; }
-    /// <summary>描く段ごとに、奥から順に並べるか。</summary>
+    /// <summary>描く段ごとに、描く前に並べ替えるか。</summary>
     public ImmutableArray<bool>SortedDraws { get; }
+    public ImmutableArray<KernelDrawing>Drawings { get; }
     /// <summary>状態を持たない粒なら、数と寿命の決め方。その場合、粒の置き場はない。</summary>
     public KernelLoopStage?Loop { get; }
 }
@@ -204,7 +219,8 @@ public sealed class KernelProgram {
             if(Reader.Stages.FirstOrDefault(static Stage=>Stage.Loop!=null)?.Loop is { } Found){ Loop=new(Found.Count,Found.Life); }
             this.Particles=new([..Reader.Stages.Where(static Stage=>Stage.Birth!=null).Select(static Stage=>new KernelBirthStage(Stage.Name,Stage.Birth!.PerSecond,Stage.Birth.Count,KernelStruct.Of(Stage.Birth.Event)))],
                 [..Reader.Inputs.Select(static Type=>KernelStruct.Of(Type)!)],Words,this.PlaceOf("Age"),this.PlaceOf("Life"),this.PlaceOf(KernelParticles.Owner),
-                [..Reader.Stages.Where(static Stage=>Stage.Drawn!=null).Select(static Stage=>Stage.IsSorted)],Loop);
+                [..Reader.Stages.Where(static Stage=>Stage.Drawn!=null).Select(static Stage=>Stage.IsSorted)],
+                [..Reader.Stages.Where(static Stage=>Stage.Drawn!=null).Select(static Stage=>new KernelDrawing(Stage.Look,Stage.Mesh))],Loop);
         }
         this.Cells=[..Context.Grids.Select(static Grid=>new KernelCells(Grid.Cell.SourceName,Grid.Count,Grid.Offset,Grid.Cell.Words))];
         this.CellWords=Context.Grids.Sum(static Grid=>Grid.Count*Grid.Cell.Words);

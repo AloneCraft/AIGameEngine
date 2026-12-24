@@ -1,10 +1,10 @@
-# 計算の作り方（Lv2・段階 4 まで実装済み）
+# 計算の作り方（Lv2・段階 5 まで実装済み）
 
 [視覚効果へ](../lv1.md) ・ [流体と形の計算](../流体と形の計算/lv2.md) ・ [機能票と検査](../../機能開発ハーネス/機能票と検査/lv2.md)
 
 **1 つの C# の宣言から、値の置き場、GPU の計算、CPU の答え合わせ、Studio の画面を作る。**
 
-C# を 3 つの言語に直す所、[Windows で粒を動かして描く所](#段階-2-で作ったもの事実)、[曲線の値と Studio の画面](#段階-3-と-3b-で作ったもの事実)、[ブラウザーと Android で動かす所](#段階-4-で作ったもの事実)を実装した。
+C# を 3 つの言語に直す所、[Windows で粒を動かして描く所](#段階-2-で作ったもの事実)、[曲線の値と Studio の画面](#段階-3-と-3b-で作ったもの事実)、[ブラウザーと Android で動かす所](#段階-4-で作ったもの事実)、[場面を読む値と帯と形](#段階-5-で作ったもの事実)を実装した。
 
 ## 段階 1 で作ったもの（事実）
 
@@ -202,6 +202,55 @@ public static EffectSprite Draw(in Fly Fly)=>…;
 
 Android の実機では、まだ動かしていない。`GameSurface.cs` への組み込みは、この環境でコンパイルできず、確かめていない。
 
+## 段階 5 で作ったもの（事実）
+
+段が `in` で受けるだけで、粒が場面を読む。System を書いたり、つないだりする必要はない。見本は [`tests/EffectSourcesProbe/Effects.cs`](../../../tests/EffectSourcesProbe/Effects.cs) にある。
+
+```csharp
+[Effect(Capacity=1024)]
+public struct Chips(){
+    public float Reach=4f;      // 置いた物から何 m までを読むか
+    …
+    public static void Move(ref Chip Chip,in SceneSurface Scene,in Wind Wind,in EffectFrame Frame){
+        Motion.Fall(ref Chip.Velocity,9.8f,Frame.Step);
+        Motion.Drag(ref Chip.Velocity,Wind.At(Chip.Position),0.6f,Frame.Step);
+        Motion.Move(ref Chip.Position,Chip.Velocity,Frame.Step);
+        Motion.Collide(ref Chip.Position,ref Chip.Velocity,Scene,0.05f,0.4f,0.5f);
+    }
+    [EffectDraw(Mesh="Cube")]
+    public static EffectMesh Draw(in Chip Chip)=>new(Chip.Position,0.1f,new(0.9f,0.25f,0.05f));
+}
+```
+
+### 場面から読む値
+
+| 引数 | 読める物 | 集め方 |
+| --- | --- | --- |
+| `SceneSurface` | いちばん近い表面までの長さ、向き、動く速さ | 物理の当たりと地形。見えるかどうかによらない |
+| `Wind` | その場所の空気の速さ | 場面の `WindSource`。全体、丸い範囲、外向き、つむじの 4 種類 |
+| `MeshSurface` | 物の表面の 1 か所と、外への向き | 効果を付けた物か、その親の形。広い面ほど多く選ぶ |
+| `WaterField` | 水面の高さ、深さ、流れ。水が落ちて打つ所 | 場面へ `EffectScene.Add(EffectWater)` で渡した水 |
+
+- **画面の深度は使わない。** カメラの外でも、物の裏でも、同じようにぶつかる。
+- 集めるのは CPU で、1 刻みに 1 度。前と同じなら GPU へ送り直さない。
+- ぶつかる形は、箱、球、カプセル、三角形。近い 1,024 個までで、置いた物のまわりを 8×8×8 のますに分けて調べる。
+- 1 刻みに、ますの半分（`Reach` の 8 分の 1）より長く動く粒は、薄い形を通り抜けることがある。
+- `IEffectSource` を実装すれば、ゲームやプラグインも読む値を足せる。書くのは、集めるメソッドと読むメソッドだけである。
+
+### 帯と形
+
+| 返す値 | 描く物 |
+| --- | --- |
+| `EffectRibbon` | 同じ物から生まれた粒を、生まれた順につなぐ光の帯。`Line` で何本にも分けられる |
+| `EffectMesh` | 粒ごとに置く形。光を受け、奥を隠す。`[EffectDraw(Mesh=…)]` に `Cube`、`Sphere`、モデルの場所を書く |
+
+### まだできないこと
+
+- 流体の計算の水面は、まだ `EffectWater` へ渡していない。今は、ゲームが水の高さと速さを渡したときだけ、しぶきが出る。
+- 粒ごとに置く形は、影を落とさず、材質の絵柄も持たない。
+- 骨で動く物の表面は、動かす前の形になる。
+- 計算機能のない Android では、帯を出さない。理由を診断に出す。
+
 ## 書き方（採用案）
 
 名前は仮である。効果はシーンに置く部品の 1 つで、中に粒の値と計算を書く。
@@ -228,7 +277,8 @@ public partial struct HitSparks(){
     public static void Fly(ref Spark Spark,in EffectFrame Frame,in Wind Wind,in SceneSurface Scene){
         Motion.Fall(ref Spark.Velocity,9.8f,Frame.Step);
         Motion.Drag(ref Spark.Velocity,Wind.At(Spark.Position),0.6f,Frame.Step);
-        Motion.Slide(ref Spark.Position,ref Spark.Velocity,Scene,0.3f,Frame.Step);
+        Motion.Move(ref Spark.Position,Spark.Velocity,Frame.Step);
+        Motion.Collide(ref Spark.Position,ref Spark.Velocity,Scene,0.02f,0.3f,0.2f);
     }
     // 描く物を返す：板、帯、メッシュ、光、デカール
     public static EffectSprite Draw(in HitSparks Fx,in Spark Spark)=>
@@ -255,6 +305,7 @@ public partial struct HitSparks(){
 ```text
 [落ちる]     重さ 9.8
 [空気の抵抗] 強さ 0.6   風 ←─ 風を読む ←─ 粒の場所
+[進む]
 [ぶつかる]   はね返り 0.3
 ```
 
@@ -424,6 +475,20 @@ HLSL と GLSL は Vulkan で、WGSL は WebGPU（Dawn）で動かした。HLSL �
 
 広さの差は、画面全体の明るさの違いで、淡い縁を数えるかどうかが変わるためである。どの環境も GPU はソフトウェアの代わりなので、速さは測っていない。
 
+### 段階 5 の実装で確かめたこと（測定）
+
+`tests/EffectSourcesProbe` を Windows 版と Web 版で動かし、960×540 の絵で測った。
+
+| 確かめたこと | 結果 |
+| --- | --- |
+| 絵に出ない台の上に落とした破片 | 台の上（1.24 m）で止まる。台がなければ床（0.04 m）まで落ちる |
+| 破片が落ちて止まるまで、カメラを後ろへ向けておく | ずっと見ていた絵と 1 画素も違わない |
+| 秒速 4 m の風 | 球の表面から出た光が、風下へ 0.95 m ずれる |
+| 段のある流れ | 段の下からしぶきが出る。水を渡さなければ 1 画素も出ない |
+| 粒に置いた立方体と、同じ場所の普通の立方体 | 広さは同じ。色の差は平均 0.012（255 段階） |
+| 原点から 1 兆 m 離した場面 | 1 画素も違わない |
+| Web 版の広さ（Web ÷ Windows） | 破片 99 %、立方体 100 %、帯 74 %。帯の差は、淡い縁の数え方による |
+
 ## 検査
 
 | 段階 | 確かめること | 比べる相手 | 合格の例 | わざと壊した実装 |
@@ -440,6 +505,9 @@ HLSL と GLSL は Vulkan で、WGSL は WebGPU（Dawn）で動かした。HLSL �
 | 3 | 取り込んだ曲線 | UE の曲線の式 | 途中の値の差が 0.4 % 以下 | 3 次の曲線を直線で読む |
 | 3b | 画面で直して保存した C# | 直す前のファイル | 直した行だけが変わる | ファイル全体の空白を整える |
 | 4 | 3 つの環境 | CPU の答え | 決めた幅に収まる | 乱数の桁あふれの扱いを変える |
+| 5 | カメラの外での当たり | ずっと見ていた絵 | 1 画素も違わない | 物理の当たりを渡さない |
+| 5 | 滝の所のしぶき | 滝を置いた場所 | 水がなければ 0 画素。あれば滝の下に出る | 段差を見ない |
+| 5 | 粒に置く形の絵 | 同じ場所の普通の物 | 色の差が平均 1 以下（255 段階） | 太陽の光を当てない |
 | 8 | 時刻を戻して進める | 続けて進めた結果 | 同じ GPU の上で完全に一致 | 生まれた数の控えを戻さない |
 
 小数の動きは、はね返りの前後で差が大きく開く。最大の差だけで合否を決めず、99 % の値と、粒の総数を使う。

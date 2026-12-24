@@ -17,6 +17,8 @@ public sealed class EffectPlacement {
     internal readonly List<EffectAnchor>Anchors=[];
     /// <summary>生まれる段ごとの、まだ 1 個に満たない分。1 秒の刻みの数を掛けた値で持つので、割り切れない速さでもずれない。</summary>
     internal float[]Owed=[];
+    /// <summary>場面から最後に集めた語。種類と、GPU の行ごとに持つ。</summary>
+    internal readonly Dictionary<(Type Source,int Row),uint[]>Gathered=[];
     internal uint NextSerial;
     internal ulong FirstTick;
     internal bool IsSeen;
@@ -85,6 +87,8 @@ public sealed class EffectGroup {
     /// <summary>処理が間に合わずに捨てた刻みの数。</summary>
     public long SkippedTicks { get; private set; }
     public int PlacedCount=>this.Placements.Count;
+    /// <summary>描く段ごとの形。形を置かない段では null。</summary>
+    internal EffectShape?[]Shapes { get; set; }=[];
 
     /// <summary>この刻みで置いてある物を伝える。伝えなかった物は、刻みの終わりに、粒と一緒に消える。</summary>
     /// <param name="Seed">0 なら、Entity から決める。</param>
@@ -113,6 +117,7 @@ public sealed class EffectGroup {
         for(var Index=Placed.Anchors.Count-1;Index>0;Index--){
             if(this.Tick-Placed.Anchors[Index].LastUse<AnchorTicks){ break; }
             this.Resting.Enqueue((Placed.Anchors[Index].Row,this.Tick));
+            foreach(var Key in Placed.Gathered.Keys.Where(Key=>Key.Row==Placed.Anchors[Index].Row).ToArray()){ Placed.Gathered.Remove(Key); }
             Placed.Anchors.RemoveAt(Index);
         }
     }
@@ -125,7 +130,8 @@ public sealed class EffectGroup {
         return this.RowCount-1;
     }
 
-    private EffectFrame FrameOf(EffectPlacement Placed,int Anchor){
+    /// <summary>この刻みの、置いた物の値。</summary>
+    public EffectFrame FrameOf(EffectPlacement Placed,int Anchor){
         var Used=Placed.Anchors[Anchor];
         if(!(Placed.Pose.Place-Used.Place).TryToSingle(out var Origin)){ Origin=Vector3.Zero; }
         var Passed=this.Tick-Placed.FirstTick;
@@ -309,7 +315,7 @@ public sealed class EffectGroup {
         }
         var (BirthsAt,Births,Born)=(0,0,0);
         if(this.Program.IsStill){ (BirthsAt,Births,Born)=this.WriteLoops(); }
-        EffectWork Work=new(){ Program=this.Program,Ticks=[..this.Ticks],Rows=this.Shown,RowCount=this.RowCount,Alpha=Alpha,Centers=this.Centers,BirthsAt=BirthsAt,Births=Births,Born=Born };
+        EffectWork Work=new(){ Program=this.Program,Ticks=[..this.Ticks],Rows=this.Shown,RowCount=this.RowCount,Alpha=Alpha,Centers=this.Centers,BirthsAt=BirthsAt,Births=Births,Born=Born,Shapes=this.Shapes };
         this.Ticks.Clear();
         return Work;
     }
