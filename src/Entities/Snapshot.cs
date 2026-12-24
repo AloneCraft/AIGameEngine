@@ -170,7 +170,7 @@ public static class EcsSnapshotSchema {
 [RequiresUnreferencedCode("This reflection-based compatibility codec requires the component's complete public metadata. Use the generated World snapshot APIs in trimmed builds.")]
 public static class EcsSnapshotComponentCodec<T>where T:struct {
     private static readonly JsonSerializerOptions Options=CreateOptions();
-    public static bool IsTransient{get;}=typeof(IRuntimeComponent).IsAssignableFrom(typeof(T))||typeof(T).IsDefined(typeof(EcsSnapshotTransientAttribute),false);
+    public static bool IsTransient{get;}=typeof(IRuntimeComponent).IsAssignableFrom(typeof(T))&&!typeof(T).IsDefined(typeof(EcsSnapshotSavedAttribute),false)||typeof(T).IsDefined(typeof(EcsSnapshotTransientAttribute),false);
     public static EcsSnapshotComponentDescriptor Descriptor{get;}=new(CanonicalTypeId(typeof(T)),IsTransient,IsTransient?"transient":Describe(typeof(T),new HashSet<Type>()));
     public static byte[]Serialize(in T Value){
         if(IsTransient){ throw new InvalidOperationException($"Transient snapshot component {Descriptor.TypeId} has no payload."); }

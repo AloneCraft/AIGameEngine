@@ -30,6 +30,8 @@
     <Compile Include="$(MSBuildThisFileDirectory)Physics\DeterministicPhysicsWorld.Contacts.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Physics\DeterministicPhysicsWorld.Motion.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Physics\TriangleGeometry.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Physics\FixedLanes.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Physics\WaterFlowSolver.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Physics\PhysicsWorldIntegration.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Physics\PhysicsDomainRegistry.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Physics\OrbitalSimulationCheckpoint.cs" />
@@ -145,6 +147,7 @@
     <Compile Include="$(MSBuildThisFileDirectory)Windows\GasVolume.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Windows\Cloth.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Windows\WaterSurface.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Windows\WaterFlow.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Windows\Trail.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Windows\WorldText.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Windows\SceneCapture.cs" />

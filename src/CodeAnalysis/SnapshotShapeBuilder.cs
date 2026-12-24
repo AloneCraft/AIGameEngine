@@ -40,8 +40,9 @@ internal static class SnapshotShapeBuilder {
         return Numerics?.GetTypeByMetadataName("Logical64.Vector3")??Numerics?.GetTypeByMetadataName("Logical128.Vector3")??Numerics?.GetTypeByMetadataName("Logical192.Vector3");
     }
     internal static (string TypeId,bool Transient,string Shape)Build(INamedTypeSymbol Type,INamedTypeSymbol?ProfileVector){
-        var Transient=Type.AllInterfaces.Any(static Interface=>TypeId(Interface)=="CSharpGameEngine.Entities.IRuntimeComponent")
-            ||Type.GetAttributes().Any(static Attribute=>Attribute.AttributeClass is {}AttributeType&&TypeId(AttributeType)=="CSharpGameEngine.Entities.EcsSnapshotTransientAttribute");
+        bool Marked(string Name)=>Type.GetAttributes().Any(Attribute=>Attribute.AttributeClass is {}AttributeType&&TypeId(AttributeType)==Name);
+        var Transient=Type.AllInterfaces.Any(static Interface=>TypeId(Interface)=="CSharpGameEngine.Entities.IRuntimeComponent")&&!Marked("CSharpGameEngine.Entities.EcsSnapshotSavedAttribute")
+            ||Marked("CSharpGameEngine.Entities.EcsSnapshotTransientAttribute");
         return(TypeId(Type,ProfileVector:ProfileVector),Transient,Transient?"transient":Describe(Type,new HashSet<ITypeSymbol>(SymbolEqualityComparer.Default),ProfileVector));
     }
     private static string Describe(ITypeSymbol Type,HashSet<ITypeSymbol>Stack,INamedTypeSymbol?ProfileVector){

@@ -90,6 +90,7 @@ internal sealed partial class RenderRoster {
             ||World.TryGetComponent(Source,out Hair _)
             ||World.TryGetComponent(Source,out Cloth _)
             ||World.TryGetComponent(Source,out WaterSurface _)
+            ||World.TryGetComponent(Source,out WaterFlow _)
             ||World.TryGetComponent(Source,out Trail _)
             ||World.TryGetComponent(Source,out Sprite _)
             ||World.TryGetComponent(Source,out TileMap _)

@@ -1,0 +1,22 @@
+{
+  "mode": "new",
+  "files": {
+    "features/fluid.water-flow/feature.json": "aa14b1db56a9dd249bf048d896e04f93f865a6586e247126bdd148c4d4862996",
+    "tests/ECSのテスト/SavedRuntimeStateSpec.cs": "ae84cdd4432aa2025e6f21000e2ed490b583cbf407f37e6d584460c20633a3c6",
+    "tests/EngineProbe/WaterProbe.cs": "a533eedb9d8758c55b147f98b7ac30252cd9801e45c2ad1ab3482b5c51114c0a",
+    "tests/WaterFlowProbe/Probe.cs": "fd06055aefe67b71893da3d6fedcaabdd1958752bac3ba4d4cce4a867f362558"
+  },
+  "history": [
+    {
+      "utc": "2026-12-24T16:17:33Z",
+      "mode": "new",
+      "reason": "最初の固定",
+      "changedFiles": [
+        "features/fluid.water-flow/feature.json",
+        "tests/ECSのテスト/SavedRuntimeStateSpec.cs",
+        "tests/EngineProbe/WaterProbe.cs",
+        "tests/WaterFlowProbe/Probe.cs"
+      ]
+    }
+  ]
+}
