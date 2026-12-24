@@ -23,12 +23,21 @@
   },
   {
     "id": "place-dependent",
-    "breaks": "高い所だけ、重力がごくわずかに変わる",
+    "breaks": "キャラクターなどの入口で、高い所だけ、重力がごくわずかに変わる",
     "file": "src/Runtime/Physics/GravityQuery.cs",
     "find": "At(in Logical.Vector3 Position)=>Down;",
     "replace": "At(in Logical.Vector3 Position)=>Position.U>10?Down*LogicalScalar.FromRatio(1000001,1000000):Down;",
     "caughtBy": [
-      "answers",
+      "answers"
+    ]
+  },
+  {
+    "id": "place-dependent-body",
+    "breaks": "剛体だけ、高い所で重力がごくわずかに変わる",
+    "file": "src/Runtime/Physics/GravityField.cs",
+    "find": "Result+=this.Outside*Remaining;",
+    "replace": "Result+=this.Outside*Remaining*(Position.U>10?LogicalScalar.FromRatio(1000001,1000000):LogicalScalar.One);",
+    "caughtBy": [
       "hashes"
     ]
   },
