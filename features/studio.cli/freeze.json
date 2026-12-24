@@ -1,8 +1,9 @@
 {
   "mode": "existing",
   "files": {
-    "features/studio.cli/feature.json": "ec91a233c5c859ca1baf04d06517fd890371db11c88d2a9726dff62f5b624ca3",
-    "tests/EngineProbe/StudioCliProbe.cs": "8e61b6305aae459e2fdf01dd2eb5d13718b05a55bf862714b7fd355d9110f9d4"
+    "features/studio.cli/feature.json": "4120cff7de34fe66c0c13e0ef952f922fa95e8954d2dbaa9c1d090c93ef3f665",
+    "tests/EngineProbe/StudioCliProbe.cs": "8e61b6305aae459e2fdf01dd2eb5d13718b05a55bf862714b7fd355d9110f9d4",
+    "tests/EngineProbe/StudioUnsavedMapProbe.cs": "86e1803bb9ea1d75221d6bf3d877e69e9e2d0503ccfde344956464c12280fa76"
   },
   "history": [
     {
@@ -45,6 +46,15 @@
       "changedFiles": [
         "features/studio.cli/feature.json",
         "tests/EngineProbe/StudioCliProbe.cs"
+      ]
+    },
+    {
+      "utc": "2026-12-24T16:34:34Z",
+      "mode": "existing",
+      "reason": "ゲームの切り替えで保存していない地図が黙って消えないことの 5 項目と、変更が無ければ尋ねずに閉じることの 1 項目を、unsaved-map として足した。前からある項目と条件は変えていない。作者の了承済み",
+      "changedFiles": [
+        "features/studio.cli/feature.json",
+        "tests/EngineProbe/StudioUnsavedMapProbe.cs"
       ]
     }
   ]
