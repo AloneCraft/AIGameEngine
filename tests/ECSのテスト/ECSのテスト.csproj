@@ -50,4 +50,8 @@
   <ItemGroup>
     <Compile Include="../../src/Runtime/Character/CharacterMotor.cs;../../src/Runtime/Character/CharacterTilt.cs;../../src/Runtime/Character/CharacterComponents.cs" />
   </ItemGroup>
+  <ItemGroup>
+    <Compile Include="../../src/Runtime/Ui/*.cs" Link="Ui/%(Filename)%(Extension)" />
+    <None Include="../画面UIのテスト/見本/Assets/UI/メニュー.cgeui;../画面UIのテスト/見本/Assets/UI/標準.cgeuitheme" Link="Assets/UI/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
 </Project>

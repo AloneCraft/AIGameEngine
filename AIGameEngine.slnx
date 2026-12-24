@@ -51,6 +51,7 @@
   <Project Path="tests/BehaviorGraphSnapshotProbe/BehaviorGraphSnapshotProbe.csproj"><Build Project="false" /></Project>
   <Project Path="tests/BehaviorGraphWatchProbe/BehaviorGraphWatchProbe.csproj"><Build Project="false" /></Project>
   <Project Path="tests/StateTreeProbe/StateTreeProbe.csproj"><Build Project="false" /></Project>
+  <Project Path="tests/UiMenuProbe/UiMenuProbe.csproj"><Build Project="false" /></Project>
   <Project Path="tests/InstancingProbe/InstancingProbe.csproj"><Build Project="false" /></Project>
   <Project Path="tests/MaterialProgramProbe/MaterialProgramProbe.csproj"><Build Project="false" /></Project>
   <Project Path="tests/ECSの測定/ECSの測定.csproj" />

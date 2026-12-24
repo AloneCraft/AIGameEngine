@@ -134,7 +134,7 @@ internal static class GameSystemLoopEmitter {
         Lines.Add("        var AndroidReport = global::CSharpGameEngine.Runtime.Android.AndroidFrameReport.Enabled;");
         Lines.Add("        var PendingAndroidTicks = 0;");
         Lines.Add("#endif");
-        Lines.Add("        if (State.PlaybackState == global::CSharpGameEngine.Entities.SimulationPlaybackState.Running) {");
+        Lines.Add("        if (State.IsSimulationAdvancing) {");
         Lines.Add("            var Advance = Scheduler.Advance(ElapsedCounter, CounterFrequency);");
         Lines.Add("            Steps = Advance.Steps;");
         Lines.Add("#if CGE_PLATFORM_ANDROID");

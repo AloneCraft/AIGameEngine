@@ -1,0 +1,19 @@
+{
+  "schema": "cge-ui-theme/2",
+  "values": { "紙": "#F9F9F9", "字": "#1A1A1A", "薄い字": "#5A5A5A", "選択": "#CCE4F7", "本文": "Assets/Fonts/NotoSansJP.cgefont" },
+  "icons": { "file": "Assets/UI/標準/文書.png", "save": "Assets/UI/標準/保存.png" },
+  "units": { "money": "{0} 円" },
+  "rules": {
+    "menu@1": { "layout": "row", "submenu": "below", "place": "top-left", "width": "full", "fill": "$紙" },
+    "menu@2": { "layout": "column", "submenu": "beside", "align": "stretch", "padding": 4, "fill": "$紙", "line": { "color": "$薄い字", "width": 1 } },
+    "item": { "height": 40, "padding": [12, 0], "font": "$本文", "size": 22, "color": "$字" },
+    "item@1": { "parts": ["label", "access"] },
+    "item@2": { "parts": ["icon", "label", "access", "value", "shortcut", "arrow"], "label": { "grow": 1 } },
+    "item:open": { "fill": "$選択" },
+    "item:selected": { "fill": "$選択" },
+    "item:disabled": { "color": "$薄い字" },
+    "group": { "line": { "color": "$薄い字", "width": 1 } },
+    "helpLine": { "place": "bottom-left", "font": "$本文", "size": 20, "color": "$字", "fill": "$紙", "padding": 8 },
+    "value#所持金": { "show": false }
+  }
+}
