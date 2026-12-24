@@ -21,6 +21,10 @@
     <ProjectReference Include="..\..\src\Numerics\Numerics.csproj" />
     <Using Include="CSharpGameEngine.Numerics" />
     <Compile Include="..\..\src\Runtime\Windows\ParticleSimulation.cs" Link="Shared\ParticleSimulation.cs" />
+    <!-- Studio の「軽い表示」が、シーンの JSON から作る頂点と色を確かめる。 -->
+    <ProjectReference Include="..\..\src\Import\Import.csproj" />
+    <Compile Include="..\..\Studio.Desktop\ScenePreviewGeometry.cs" Link="Shared\ScenePreviewGeometry.cs" />
+    <Compile Include="..\..\Studio.Desktop\ScenePreviewGeometryReader.cs" Link="Shared\ScenePreviewGeometryReader.cs" />
   </ItemGroup>
   <Import Project="..\..\build\CSharpGameEngine.NumericProfile.Aliases.props" />
 </Project>
