@@ -2051,11 +2051,12 @@ internal sealed class PhysicsNarrowPhase {
             var End=LogicalScalar.One;
             for(var Axis=0;Axis<3;Axis++){
                 if(Axis==Face||PartOf(Direction,Axis).IsZero){ continue; }
-                var Enter=(-PartOf(Half,Axis)-PartOf(P,Axis))/PartOf(Direction,Axis);
-                var Leave=(PartOf(Half,Axis)-PartOf(P,Axis))/PartOf(Direction,Axis);
-                if(Enter>Leave){ (Enter,Leave)=(Leave,Enter); }
-                Start=Max(Start,Enter);
-                End=Min(End,Leave);
+                var Near=-PartOf(Half,Axis)-PartOf(P,Axis);
+                var Far=PartOf(Half,Axis)-PartOf(P,Axis);
+                if(PartOf(Direction,Axis)<LogicalScalar.Zero){ (Near,Far)=(Far,Near); }
+                // 面とほとんど平行な芯では、箱の端を横切る所が表せないほど遠い。芯の長さの中では横切らない。
+                if(LogicalScalar.TryDivide(Near,PartOf(Direction,Axis),out var Enter)){ Start=Max(Start,Enter); }
+                if(LogicalScalar.TryDivide(Far,PartOf(Direction,Axis),out var Leave)){ End=Min(End,Leave); }
             }
             var Up=PartOf(Normal,Face)<LogicalScalar.Zero?-LogicalScalar.One:LogicalScalar.One;
             for(var Side=0;Side<2&&Start<End;Side++){
@@ -2099,8 +2100,8 @@ internal sealed class PhysicsNarrowPhase {
         for(var Axis=0;Axis<3;Axis++){
             if(PartOf(D,Axis).IsZero){ continue; }
             for(var Side=0;Side<2;Side++){
-                var Bend=((Side==0?-PartOf(Half,Axis):PartOf(Half,Axis))-PartOf(P,Axis))/PartOf(D,Axis);
-                if(Bend<=Low||Bend>=High){ continue; }
+                // 表せないほど遠い折れ目は、芯の外にある。
+                if(!LogicalScalar.TryDivide((Side==0?-PartOf(Half,Axis):PartOf(Half,Axis))-PartOf(P,Axis),PartOf(D,Axis),out var Bend)||Bend<=Low||Bend>=High){ continue; }
                 var Value=Slope(Bend);
                 if(Value.IsZero){ return Bend; }
                 if(Value<LogicalScalar.Zero){ Low=Bend;LowSlope=Value; }

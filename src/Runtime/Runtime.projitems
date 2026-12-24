@@ -78,6 +78,7 @@
     <Compile Include="$(MSBuildThisFileDirectory)Character\CharacterEvents.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Character\CharacterMotor.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Character\CharacterSystems.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Character\CharacterTilt.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Character\FootIkSystems.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Character\LocomotionObserver.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Character\PlayerCamera.cs" />

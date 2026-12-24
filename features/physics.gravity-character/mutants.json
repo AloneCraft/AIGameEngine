@@ -1,0 +1,246 @@
+[
+  {
+    "id": "never-turns",
+    "breaks": "重力が変わっても「上」が動かない",
+    "file": "src/Runtime/Character/CharacterMotor.cs",
+    "find": "State.Tilt=CharacterTilt.Multiply(Turn,Before);",
+    "replace": "State.Tilt=Before;",
+    "caughtBy": [
+      "planet",
+      "course",
+      "change"
+    ]
+  },
+  {
+    "id": "ignores-turn-rate",
+    "breaks": "傾く速さの設定を見ず、すぐに傾ける",
+    "file": "src/Runtime/Character/CharacterMotor.cs",
+    "find": "Limit=Settings.UpTurnRateDegrees*DegreesToRadians*DeltaSeconds;",
+    "replace": "Limit=LogicalMath.Pi;",
+    "caughtBy": [
+      "change"
+    ]
+  },
+  {
+    "id": "slow-first-tick",
+    "breaks": "最初のティックも少しずつ傾けるので、横向きの場面で倒れて始まる",
+    "file": "src/Runtime/Character/CharacterMotor.cs",
+    "find": "if(State.Tilt!=default&&Settings.UpTurnRateDegrees",
+    "replace": "if(Settings.UpTurnRateDegrees",
+    "caughtBy": [
+      "course"
+    ]
+  },
+  {
+    "id": "contacts-in-world",
+    "breaks": "接触の向きを、キャラクターの座標へ戻さない",
+    "file": "src/Runtime/Character/CharacterMotor.cs",
+    "find": "Normal=this.ToLocalDirection(Contact.Normal)",
+    "replace": "Normal=Contact.Normal",
+    "caughtBy": [
+      "planet",
+      "course"
+    ]
+  },
+  {
+    "id": "upright-capsule",
+    "breaks": "当たりを調べるカプセルを傾けない",
+    "file": "src/Runtime/Character/CharacterMotor.cs",
+    "find": "this.Rotation,this.Settings.CollidesWith",
+    "replace": "LogicalQuaternion.Identity,this.Settings.CollidesWith",
+    "caughtBy": [
+      "course"
+    ]
+  },
+  {
+    "id": "keeps-remainder",
+    "breaks": "接触の向きに端数を残し、床に着いても落下中のままになる",
+    "file": "src/Runtime/Character/CharacterMotor.cs",
+    "find": "Normal=this.ToLocalDirection(Contact.Normal)",
+    "replace": "Normal=this.ToLocal(Contact.Normal)",
+    "caughtBy": [
+      "course"
+    ]
+  },
+  {
+    "id": "remainder-is-farther",
+    "breaks": "端数の差だけで段へ進み、低い壁へめり込む",
+    "file": "src/Runtime/Character/CharacterMotor.cs",
+    "find": "if(!this.Upright){Allowed=AxisEpsilon;}",
+    "replace": "",
+    "caughtBy": [
+      "course"
+    ]
+  },
+  {
+    "id": "walking-speed-stays",
+    "breaks": "歩く速さの向きを、「上」と一緒に回さない",
+    "file": "src/Runtime/Character/CharacterMotor.cs",
+    "find": "{State.Velocity=CharacterTilt.Rotate(Turn,State.Velocity);}",
+    "replace": "{}",
+    "caughtBy": [
+      "change"
+    ]
+  },
+  {
+    "id": "air-speed-turns",
+    "breaks": "空中の速さまで、「上」と一緒に回す",
+    "file": "src/Runtime/Character/CharacterMotor.cs",
+    "find": "if(State.Mode==CharacterMotionMode.Walking){State.Velocity=CharacterTilt.Rotate",
+    "replace": "if(true){State.Velocity=CharacterTilt.Rotate",
+    "caughtBy": [
+      "change"
+    ]
+  },
+  {
+    "id": "input-in-world",
+    "breaks": "移動入力を、キャラクターの座標へ移さない",
+    "file": "src/Runtime/Character/CharacterMotor.cs",
+    "find": "var Wanted=this.ToLocal(Input.Direction);",
+    "replace": "var Wanted=Input.Direction;",
+    "caughtBy": [
+      "planet",
+      "course"
+    ]
+  },
+  {
+    "id": "no-side-pull",
+    "breaks": "「上」が回っている間の、横への引きを落とす",
+    "file": "src/Runtime/Character/CharacterMotor.cs",
+    "find": "new Logical.Vector3(this.Pull.R,LogicalScalar.Zero,this.Pull.F)*Settings",
+    "replace": "Logical.Vector3.Zero*Settings",
+    "caughtBy": [
+      "change"
+    ]
+  },
+  {
+    "id": "weightless-stands-up",
+    "breaks": "無重力になると、ワールドの上へ戻る",
+    "file": "src/Runtime/Character/CharacterMotor.cs",
+    "find": "if(Strength>=WeakestPull){Target=new(-Down.R,-Down.U,-Down.F);}",
+    "replace": "if(Strength>=WeakestPull){Target=new(-Down.R,-Down.U,-Down.F);}else{Target=Logical.Vector3.UnitU;}",
+    "caughtBy": [
+      "change"
+    ]
+  },
+  {
+    "id": "ignores-response",
+    "breaks": "物ごとの値を見ず、いつも源に引かれる",
+    "file": "src/Runtime/Character/CharacterMotor.cs",
+    "find": "Position,Settings.GravityResponse);",
+    "replace": "Position,GravityResponse.Local);",
+    "caughtBy": [
+      "change"
+    ]
+  },
+  {
+    "id": "world-origin",
+    "breaks": "傾いた座標の原点を、ワールドの原点のままにする",
+    "file": "src/Runtime/Character/CharacterMotor.cs",
+    "find": "this.Origin=Position;",
+    "replace": "this.Origin=Logical.Vector3.Zero;",
+    "caughtBy": [
+      "same"
+    ]
+  },
+  {
+    "id": "hidden-memory",
+    "breaks": "ECS に無い値で傾き方を変える。保存に入らない",
+    "file": "src/Runtime/Character/CharacterMotor.cs",
+    "find": "private static readonly LogicalScalar WeakestPull=LogicalScalar.FromRatio(1,1000);",
+    "replace": "private static int Asked;private static LogicalScalar WeakestPull=>LogicalScalar.FromRatio(Asked++%7==0?100_000:1,1000);",
+    "caughtBy": [
+      "same"
+    ]
+  },
+  {
+    "id": "always-tilted",
+    "breaks": "まっすぐな場面も、傾いた座標の計算を通す",
+    "file": "src/Runtime/Character/CharacterMotor.cs",
+    "find": "this.Upright=Up==Logical.Vector3.UnitU;",
+    "replace": "this.Upright=false;",
+    "caughtBy": [
+      "flat"
+    ]
+  },
+  {
+    "id": "fixed-axis",
+    "breaks": "ちょうど反対へ回る軸を、体の向きに関係なく決める",
+    "file": "src/Runtime/Character/CharacterTilt.cs",
+    "find": "var Around=Axis;",
+    "replace": "var Around=Logical.Vector3.UnitR;",
+    "caughtBy": [
+      "change"
+    ]
+  },
+  {
+    "id": "steer-in-world",
+    "breaks": "目的地への道を、ワールドの水平で決める",
+    "file": "src/Runtime/Character/CharacterSystems.cs",
+    "find": "Input.Steer(Movement,Position,MovementState.Tilt);",
+    "replace": "Input.Steer(Movement,Position);",
+    "caughtBy": [
+      "planet"
+    ]
+  },
+  {
+    "id": "view-stays",
+    "breaks": "視点へ「上」を伝えない",
+    "file": "src/Runtime/Character/CharacterSystems.cs",
+    "find": "View.Tilt=CharacterTilt.Of(MovementState.Tilt);",
+    "replace": "View.Tilt=LogicalQuaternion.Identity;",
+    "caughtBy": [
+      "planet"
+    ]
+  },
+  {
+    "id": "landing-in-world",
+    "breaks": "着地の強さを、ワールドの下向きの速さで測る",
+    "file": "src/Runtime/Character/CharacterSystems.cs",
+    "find": "MovementState.LocalVelocity.U;",
+    "replace": "MovementState.Velocity.U;",
+    "caughtBy": [
+      "planet"
+    ]
+  },
+  {
+    "id": "steps-in-world",
+    "breaks": "足音の歩幅を、ワールドの水平の速さで測る",
+    "file": "src/Runtime/Character/CharacterSystems.cs",
+    "find": "var Along=MovementState.LocalVelocity;",
+    "replace": "var Along=MovementState.Velocity;",
+    "caughtBy": [
+      "planet"
+    ]
+  },
+  {
+    "id": "animation-in-world",
+    "breaks": "アニメーションへ、ワールドの水平の速さを渡す",
+    "file": "src/Runtime/Character/LocomotionObserver.cs",
+    "find": "var Velocity=Motion.LocalVelocity;",
+    "replace": "var Velocity=Motion.Velocity;",
+    "caughtBy": [
+      "planet"
+    ]
+  },
+  {
+    "id": "feet-in-world",
+    "breaks": "足の下の地面の高さを、ワールドの高さで測る",
+    "file": "src/Runtime/Character/FootIkSystems.cs",
+    "find": "Logical.Vector3.Dot(Nearest.Point-World.Logical.Translation,Up)",
+    "replace": "(Nearest.Point.U-World.Logical.Translation.U)",
+    "caughtBy": [
+      "planet"
+    ]
+  },
+  {
+    "id": "near-parallel-overflow",
+    "breaks": "箱の面とほとんど平行なカプセルで、割り算があふれて接触を失う",
+    "file": "src/Runtime/Physics/PhysicsNarrowPhase.cs",
+    "find": "if(LogicalScalar.TryDivide(Near,PartOf(Direction,Axis),out var Enter)){ Start=Max(Start,Enter); }",
+    "replace": "Start=Max(Start,Near/PartOf(Direction,Axis));",
+    "caughtBy": [
+      "course"
+    ]
+  }
+]

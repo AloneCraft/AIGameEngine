@@ -48,6 +48,6 @@
 
   <Import Project="../../build/CSharpGameEngine.NumericProfile.Aliases.props" />
   <ItemGroup>
-    <Compile Include="../../src/Runtime/Character/CharacterMotor.cs;../../src/Runtime/Character/CharacterComponents.cs" />
+    <Compile Include="../../src/Runtime/Character/CharacterMotor.cs;../../src/Runtime/Character/CharacterTilt.cs;../../src/Runtime/Character/CharacterComponents.cs" />
   </ItemGroup>
 </Project>

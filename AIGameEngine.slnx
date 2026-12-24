@@ -39,6 +39,7 @@
   <Project Path="tests/AuthoringTests/AuthoringTests.csproj" />
   <Project Path="tests/ECSのテスト/ECSのテスト.csproj" />
   <Project Path="tests/CameraProbe/CameraProbe.csproj"><Build Project="false" /></Project>
+  <Project Path="tests/CharacterGravityProbe/CharacterGravityProbe.csproj"><Build Project="false" /></Project>
   <Project Path="tests/ColliderSyncProbe/ColliderSyncProbe.csproj"><Build Project="false" /></Project>
   <Project Path="tests/GravityWorldProbe/GravityWorldProbe.csproj"><Build Project="false" /></Project>
   <Project Path="tests/LightingProbe/LightingProbe.csproj"><Build Project="false" /></Project>

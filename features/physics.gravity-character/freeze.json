@@ -1,0 +1,30 @@
+{
+  "mode": "new",
+  "files": {
+    "features/physics.gravity-character/feature.json": "4c966438d5778f93ff3a376981da3bcc485cfabd9b954315ca08ffc41b6e0691",
+    "features/physics.gravity-character/平らな場面の記録.json": "e0c7fdd6d03aa72b213a5571375aba85da3e1fa5d9fefa325dce53546a6f2ec9",
+    "tests/CharacterGravityProbe/Change.cs": "f037b07ad9ca1143b80d9bcf41695428ff1135a2b3ba92099e6f512c9d604bb8",
+    "tests/CharacterGravityProbe/Course.cs": "50c53290fa42ba871d450f0c55572c9e1310cbbd0d9bd16ba041e394a1598465",
+    "tests/CharacterGravityProbe/Flat.cs": "ca69c9e883c67bd514582952b90da43217f4139c4cf10ca9c40e51862ac1fd0f",
+    "tests/CharacterGravityProbe/Planet.cs": "c321a61f6463bacc6f6707257471217dc6295de659df59dd034ff5429fa1aadd",
+    "tests/CharacterGravityProbe/Probe.cs": "aeee227ddd900c9c2a02bdbbe0b0ad7c6b1cd290b3ef0e510e4ad26e1285ec36",
+    "tests/CharacterGravityProbe/Session.cs": "fe52803c820808f7d9ba82f7cf360247580f24236cc669de8ea3cbb456bd4d04"
+  },
+  "history": [
+    {
+      "utc": "2026-12-24T16:38:08Z",
+      "mode": "new",
+      "reason": "最初の固定",
+      "changedFiles": [
+        "features/physics.gravity-character/feature.json",
+        "features/physics.gravity-character/平らな場面の記録.json",
+        "tests/CharacterGravityProbe/Change.cs",
+        "tests/CharacterGravityProbe/Course.cs",
+        "tests/CharacterGravityProbe/Flat.cs",
+        "tests/CharacterGravityProbe/Planet.cs",
+        "tests/CharacterGravityProbe/Probe.cs",
+        "tests/CharacterGravityProbe/Session.cs"
+      ]
+    }
+  ]
+}
