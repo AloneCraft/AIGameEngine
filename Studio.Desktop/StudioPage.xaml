@@ -285,6 +285,7 @@
                 <Button x:Name="LargerButton" Grid.Column="3" ui:Ui.Icon="plus" AutomationProperties.Name="文字を大きくする" ToolTipService.ToolTip="Ctrl+＋" Click="GrowText"/>
             </Grid>
             <CheckBox x:Name="Motion" ui:Ui.Icon="motion" ui:Ui.Label="動き" IsChecked="True"/>
+            <TextBlock x:Name="MotionReason" Margin="1" MaxWidth="300" TextWrapping="Wrap" Foreground="{StaticResource UiSub}" Visibility="Collapsed" Text="Windows の「アニメーション効果」がオフなので、止めています。Windows でオンにすると動きます。"/>
             <CheckBox x:Name="Audio" ui:Ui.Icon="sound" ui:Ui.Label="操作音" IsChecked="True"/>
         </StackPanel>
         <StackPanel x:Name="ToolMenu" Spacing="2" Background="{StaticResource UiVoid}" Padding="2" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="Collapsed">
