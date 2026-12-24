@@ -1,4 +1,5 @@
 using CSharpGameEngine.Numerics;
+using CSharpGameEngine.Runtime.Physics;
 namespace CSharpGameEngine.Vehicles;
 /// <summary>
 /// UE の ChaosVehiclesCore(UE 5.7 のソース: EngineSystem、TransmissionSystem、SteeringSystem/SteeringUtility、SuspensionSystem/SuspensionUtility、WheelSystem、
@@ -6,7 +7,6 @@ namespace CSharpGameEngine.Vehicles;
 /// 同じ値になるように m へ直した)。
 /// </summary>
 public static class VehicleChaos {
-    public static readonly LogicalScalar Gravity=LogicalScalar.ParseInvariant("9.80665");
     /// <summary>UE の RealWorldConsts::AirDensity(kg/m³)。</summary>
     public static readonly LogicalScalar AirDensity=LogicalScalar.ParseInvariant("1.225");
     /// <summary>UE の CmSToMPH の係数を m/s に直したもの(2236.94185 / 1000)。</summary>
@@ -319,7 +319,7 @@ public sealed class VehicleTuning {
             var Mass=VehicleChaos.Max(this.SprungMass[Index],LogicalScalar.Zero);
             var Ratio=VehicleChaos.Clamp(this.Wheels[Index].SuspensionDampingRatio,LogicalScalar.Zero,LogicalScalar.One);
             this.Damping[Index]=Ratio*LogicalScalar.FromInt64(2)*VehicleChaos.Sqrt(this.Wheels[Index].SpringRate*Mass);
-            this.RestingForce[Index]=Mass*VehicleChaos.Gravity;
+            this.RestingForce[Index]=Mass*GravityQuery.RestingStrength;
         }
         List<(int,int)>Axles=[];
         foreach(var Axle in new[]{VehicleAxle.Front,VehicleAxle.Rear}){

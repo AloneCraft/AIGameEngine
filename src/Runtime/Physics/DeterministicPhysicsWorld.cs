@@ -182,7 +182,6 @@ public sealed partial class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld {
     private const int DefaultTickRate=60;
     // 既存の60 Hzキャッシュと軌跡の演算値を維持する。
     private static readonly LogicalScalar DefaultDeltaSeconds=LogicalScalar.FromSingle(1f/DefaultTickRate);
-    private static readonly Logical.Vector3 Gravity=new(0,LogicalScalar.FromSingle(-9.80665f),0);
     private static readonly LogicalScalar SleepLinearSquared=LogicalScalar.FromSingle(0.0001f);
     /// <summary>眠りに入る角速度の 2 乗。UE の既定値（毎秒 0.05 ラジアン）と同じ。</summary>
     private static readonly LogicalScalar SleepAngularSquared=LogicalScalar.FromSingle(0.0025f);
@@ -558,7 +557,7 @@ public sealed partial class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld {
             Converted=Converted with{IsSleeping=false,SleepTicks=0};
         }
         if(RigidBody.MotionType==PhysicsMotionType.Dynamic&&!RigidBody.GravityFactor.IsZero
-            &&(!FrameRotation.R.IsZero||!FrameRotation.F.IsZero)){
+            &&!GravityQuery.KeepsDirection(FrameRotation)){
             Error="A body affected by gravity requires matching up axes in both physics domains.";
             return false;
         }
@@ -723,7 +722,7 @@ public sealed partial class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld {
                 if(this.ActiveFrameDynamics is { } Frame&&Frame!=default){return Maximum;}
                 var Travel=Length(Body.Velocity.Linear*Duration);
                 if(RigidBody.MotionType==PhysicsMotionType.Dynamic){
-                    Travel+=Length((Gravity*RigidBody.GravityFactor)*Duration)*Duration;
+                    Travel+=Length((GravityQuery.At(Body.Position)*RigidBody.GravityFactor)*Duration)*Duration;
                 }
                 if(Body.Velocity.Angular!=default){
                     // A centered sphere has no angular sweep; its offset can still move the surface.
@@ -1367,7 +1366,7 @@ public sealed partial class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld {
 
     /// <summary>重力、座標系の見かけの力、減衰で、剛体 1 つの速度を進める。書き換えるのはこの剛体だけ。</summary>
     private void IntegrateVelocity(Body Body,in RigidBody RigidBody,LogicalScalar DeltaSeconds){
-        Logical.Vector3 Acceleration=Gravity*RigidBody.GravityFactor;
+        Logical.Vector3 Acceleration=GravityQuery.At(Body.Position)*RigidBody.GravityFactor;
         if(this.ActiveFrameDynamics is { } Frame){
             var Spin=Frame.AngularVelocity;
             Acceleration-=Frame.Acceleration.Linear

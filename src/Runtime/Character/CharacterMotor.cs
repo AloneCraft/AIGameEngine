@@ -12,7 +12,6 @@ public sealed class CharacterMotor {
     public const int ResolveIterations=4;
     private const int MaximumSubSteps=16;
     private const int FloorBisections=10;
-    private static readonly LogicalScalar Gravity=LogicalScalar.FromSingle(9.80665f);
     private static readonly LogicalScalar Skin=LogicalScalar.FromSingle(0.001f);
     private static readonly LogicalScalar FloorProbeDistance=LogicalScalar.FromSingle(0.02f);
     private static readonly LogicalScalar SpeedEpsilon=LogicalScalar.FromSingle(0.001f);
@@ -50,7 +49,7 @@ public sealed class CharacterMotor {
             State.Mode=CharacterMotionMode.Falling;
         }
         Input.JumpRequested=false;
-        this.UpdateVelocity(ref State,Direction,InputAmount,DeltaSeconds);
+        this.UpdateVelocity(Position,ref State,Direction,InputAmount,DeltaSeconds);
         State.Velocity=this.ConstrainDirection(State.Velocity);
         this.Move(ref Position,ref State,DeltaSeconds);
         if(Settings.FaceMovement&&!InputAmount.IsZero){
@@ -85,7 +84,7 @@ public sealed class CharacterMotor {
         this.Capsule=new Collider { Shape=ColliderShape.Capsule,Radius=Radius,HalfHeight=SegmentHalf<LogicalScalar.Zero?LogicalScalar.Zero:SegmentHalf };
         LogicalMath.TrySinCos(Settings.MaxSlopeDegrees*DegreesToRadians,out _,out this.WalkableCos);
     }
-    private void UpdateVelocity(ref CharacterMotionState State,Logical.Vector3 Direction,LogicalScalar InputAmount,LogicalScalar DeltaSeconds){
+    private void UpdateVelocity(in Logical.Vector3 Position,ref CharacterMotionState State,Logical.Vector3 Direction,LogicalScalar InputAmount,LogicalScalar DeltaSeconds){
         var Settings=this.Settings;
         var Horizontal=new Logical.Vector3(State.Velocity.R,LogicalScalar.Zero,State.Velocity.F);
         var Vertical=State.Velocity.U;
@@ -100,7 +99,7 @@ public sealed class CharacterMotor {
                 AirControl*=Settings.AirControlBoostMultiplier;
             }
             Horizontal=CalculateVelocity(Horizontal,Direction,Settings.Acceleration*InputAmount*AirControl,LogicalScalar.Zero,LogicalScalar.Zero,Settings.AirBraking,Settings.WalkSpeed,DeltaSeconds);
-            Vertical-=Gravity*Settings.GravityScale*DeltaSeconds;
+            Vertical+=GravityQuery.At(Position).U*Settings.GravityScale*DeltaSeconds;
         }
         State.Velocity=new Logical.Vector3(Horizontal.R,Vertical,Horizontal.F);
     }

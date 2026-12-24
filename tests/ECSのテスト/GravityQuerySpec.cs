@@ -3,11 +3,12 @@ namespace CSharpGameEngine.Entities.Tests;
 /// <summary>重力の入口の答えが、入口を一つにする前に各所へ書かれていた値と、最後の桁まで同じこと。</summary>
 public sealed class GravityQuerySpec{
     /// <summary>単精度の 9.80665 を、十進数で正確に書いた値。</summary>
-    private static readonly LogicalScalar Single=LogicalScalar.ParseInvariant("9.80665035247802734375");
+    private static readonly LogicalScalar Single=LogicalScalar.ParseInvariant("9.8066501617431640625");
 
     [Fact,Trait("Category","Unit")]public void At(){
         //どの場所でも、同じ強さで真下を向く
-        foreach(var Position in new[]{default,new Logical.Vector3(3,-20,7),new Logical.Vector3(LogicalScalar.MaxValue,LogicalScalar.MinValue,0)}){
+        foreach(var Position in new[]{default,new Logical.Vector3(3,-20,7),new Logical.Vector3(0,1000,0),new Logical.Vector3(0,0,-1000),
+            new Logical.Vector3(LogicalScalar.MaxValue,LogicalScalar.MinValue,0),new Logical.Vector3(LogicalScalar.MinValue,LogicalScalar.MaxValue,0)}){
             Assert.Equal(new Logical.Vector3(0,-Single,0),GravityQuery.At(Position));
         }
     }

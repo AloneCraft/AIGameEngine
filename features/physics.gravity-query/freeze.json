@@ -1,9 +1,9 @@
 {
-  "mode": "new",
+  "mode": "existing",
   "files": {
     "features/physics.gravity-query/feature.json": "6a11bcf6cd6a0dcc1e051443f701512cb67c92c7b2c925a51e538c0e27bcf833",
     "features/physics.gravity-query/変える前のハッシュ.json": "5c8e79b7ec3ee1dd10796be33c107312501b8a54c67f76d8f91a26df56e5b296",
-    "tests/ECSのテスト/GravityQuerySpec.cs": "bcbdac1b50e501e2ef180bdbb1ecffad4bc661e840d03083031f4e7466655528",
+    "tests/ECSのテスト/GravityQuerySpec.cs": "297365f692e1bc621a639646a6f1b60fb9144a3bf3b21a7e514a9e5e0fbf1adc",
     "tests/EngineProbe/GravityProbe.cs": "20638a6a0d54749ed324ec65f72522064cbc0ce42eb61bf6ac8f4d9177ded2b5"
   },
   "history": [
@@ -16,6 +16,14 @@
         "features/physics.gravity-query/変える前のハッシュ.json",
         "tests/ECSのテスト/GravityQuerySpec.cs",
         "tests/EngineProbe/GravityProbe.cs"
+      ]
+    },
+    {
+      "utc": "2026-12-24T13:48:12Z",
+      "mode": "existing",
+      "reason": "正解の値の書き間違い（単精度の 9.80665 を十進数で書いた値）を直し、高い場所でも答えが変わらないことを調べる場所を足した。検査は強くなり、緩めた所は無い",
+      "changedFiles": [
+        "tests/ECSのテスト/GravityQuerySpec.cs"
       ]
     }
   ]

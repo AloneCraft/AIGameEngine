@@ -1,4 +1,5 @@
 using CSharpGameEngine.Numerics;
+using CSharpGameEngine.Runtime.Physics;
 namespace CSharpGameEngine.Runtime.Windows;
 /// <summary>
 /// <c>ParticleBurst</c>の放出と移動の計算（ADR-0078/M0105）。ECSに依存しないため、実行時のシステムとStudioのプレビューが同じ計算を使う。
@@ -32,7 +33,7 @@ public static class ParticleSimulation {
     /// <summary>1ティック分、速度で移動してから重力で速度を下向きに変える。</summary>
     public static void Move(ref Logical.Vector3 Position,ref Logical.Vector3 Velocity,LogicalScalar Gravity,LogicalScalar Step){
         Position+=Velocity*Step;
-        Velocity=new Logical.Vector3(Velocity.R,Velocity.U-Gravity*Step,Velocity.F);
+        Velocity+=GravityQuery.Toward(Position,Gravity)*Step;
     }
 
     /// <summary>残り時間から求めた経過割合で、開始時から終了時の大きさへ直線的に変えた値。</summary>

@@ -1,1 +1,127 @@
-[]
+[
+  {
+    "id": "weak-gravity",
+    "breaks": "重力がわずかに弱い",
+    "file": "src/Runtime/Physics/GravityQuery.cs",
+    "find": "LogicalScalar.FromSingle(-9.80665f)",
+    "replace": "LogicalScalar.FromSingle(-9.8066f)",
+    "caughtBy": [
+      "answers",
+      "hashes"
+    ]
+  },
+  {
+    "id": "place-dependent",
+    "breaks": "高い所だけ、重力がごくわずかに変わる",
+    "file": "src/Runtime/Physics/GravityQuery.cs",
+    "find": "At(in Logical.Vector3 Position)=>Down;",
+    "replace": "At(in Logical.Vector3 Position)=>Position.U>10?Down*LogicalScalar.FromRatio(1000001,1000000):Down;",
+    "caughtBy": [
+      "answers",
+      "hashes"
+    ]
+  },
+  {
+    "id": "resting-through-single",
+    "breaks": "乗り物の静止の荷重が、単精度を経た値に変わる",
+    "file": "src/Runtime/Physics/GravityQuery.cs",
+    "find": "LogicalScalar.ParseInvariant(\"9.80665\")",
+    "replace": "LogicalScalar.FromSingle(9.80665f)",
+    "caughtBy": [
+      "answers",
+      "hashes"
+    ]
+  },
+  {
+    "id": "particles-rise",
+    "breaks": "粒子が上へ落ちる",
+    "file": "src/Runtime/Physics/GravityQuery.cs",
+    "find": "LogicalScalar Strength)=>new(0,-Strength,0);",
+    "replace": "LogicalScalar Strength)=>new(0,Strength,0);",
+    "caughtBy": [
+      "answers",
+      "hashes"
+    ]
+  },
+  {
+    "id": "visual-unified",
+    "breaks": "布と髪の値を、物理の値にそろえてしまう",
+    "file": "src/Runtime/Physics/GravityQuery.cs",
+    "find": "new(0f,-9.8f,0f)",
+    "replace": "new(0f,-9.80665f,0f)",
+    "caughtBy": [
+      "answers"
+    ]
+  },
+  {
+    "id": "tilted-transfer",
+    "breaks": "上の向きが違う座標枠へ、重力を受ける物を移してしまう",
+    "file": "src/Runtime/Physics/GravityQuery.cs",
+    "find": "Rotation.R.IsZero&&Rotation.F.IsZero",
+    "replace": "Rotation.R.IsZero",
+    "caughtBy": [
+      "answers",
+      "hashes"
+    ]
+  },
+  {
+    "id": "ignores-factor",
+    "breaks": "物ごとの倍率を掛けない",
+    "file": "src/Runtime/Physics/DeterministicPhysicsWorld.cs",
+    "find": "Acceleration=GravityQuery.At(Body.Position)*RigidBody.GravityFactor;",
+    "replace": "Acceleration=GravityQuery.At(Body.Position);",
+    "caughtBy": [
+      "hashes"
+    ]
+  },
+  {
+    "id": "prediction-without-gravity",
+    "breaks": "細かく刻む判断だけ、重力を忘れる",
+    "file": "src/Runtime/Physics/DeterministicPhysicsWorld.cs",
+    "find": "Length((GravityQuery.At(Body.Position)*RigidBody.GravityFactor)*Duration)*Duration",
+    "replace": "Length((GravityQuery.At(Body.Position)*0)*Duration)*Duration",
+    "caughtBy": [
+      "hashes"
+    ]
+  },
+  {
+    "id": "character-other-value",
+    "breaks": "キャラクターだけ、乗り物用の値を使う",
+    "file": "src/Runtime/Character/CharacterMotor.cs",
+    "find": "GravityQuery.At(Position).U*Settings",
+    "replace": "-GravityQuery.RestingStrength*Settings",
+    "caughtBy": [
+      "hashes"
+    ]
+  },
+  {
+    "id": "worker-dependent",
+    "breaks": "スレッドが 2 本以上のときだけ、重力がごくわずかに変わる",
+    "file": "src/Runtime/Physics/DeterministicPhysicsWorld.cs",
+    "find": "Acceleration=GravityQuery.At(Body.Position)*RigidBody.GravityFactor;",
+    "replace": "Acceleration=GravityQuery.At(Body.Position)*RigidBody.GravityFactor;\n        if(this.MaximumContactWorkers>1){ Acceleration*=LogicalScalar.FromRatio(1000001,1000000); }",
+    "caughtBy": [
+      "hashes"
+    ]
+  },
+  {
+    "id": "direct-read",
+    "breaks": "剛体の側に、重力の値をもう一度書く",
+    "file": "src/Runtime/Physics/DeterministicPhysicsWorld.cs",
+    "find": "Acceleration=GravityQuery.At(Body.Position)*RigidBody.GravityFactor;",
+    "replace": "Acceleration=new Logical.Vector3(0,LogicalScalar.FromSingle(-9.80665f),0)*RigidBody.GravityFactor;",
+    "caughtBy": [
+      "readers"
+    ]
+  },
+  {
+    "id": "private-copy",
+    "breaks": "髪の側に、入口を通さない重力の定数を持つ",
+    "file": "src/Runtime/Windows/Hair.cs",
+    "find": "GravityQuery.Visual.Y*Settings.Gravity",
+    "replace": "-9.8f*Settings.Gravity",
+    "caughtBy": [
+      "readers"
+    ]
+  }
+]

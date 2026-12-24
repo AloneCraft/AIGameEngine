@@ -3,6 +3,7 @@ using CSharpGameEngine.Contracts;
 using CSharpGameEngine.Entities;
 using CSharpGameEngine.Numerics;
 using CSharpGameEngine.Runtime.Animation;
+using CSharpGameEngine.Runtime.Physics;
 namespace CSharpGameEngine.Runtime.Windows;
 /// <summary>
 /// 細い毛の束。頭に見立てた球（半径 <see cref="RootRadius"/>、中心は Entity の場所）から生え、動きと重力と風で揺れる。
@@ -134,7 +135,7 @@ internal sealed class HairSimulation {
             this.Last[Index]=Vector3.Transform(this.Last[Index],Moved);
         }
         this.Owed=MathF.Min(this.Owed+Seconds,Step*8f);
-        var Pull=Vector3.TransformNormal(new Vector3(0f,-9.8f*Settings.Gravity,0f),Down);
+        var Pull=Vector3.TransformNormal(new Vector3(0f,GravityQuery.Visual.Y*Settings.Gravity,0f),Down);
         var Keep=1f-Math.Clamp(Settings.Damping,0f,1f);
         while(this.Owed>=Step){
             this.Owed-=Step;

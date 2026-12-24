@@ -1,0 +1,26 @@
+{
+  "utc": "2026-12-24T13:53:20Z",
+  "sourceFingerprint": "9bf62fd0c1cc2d8566e44e9703784491c56a3f699c3d34e522c3ca35964e5d67",
+  "freezeFingerprint": "7c24cfff709c5a77803cb7e14e8f8e20d0291d40a540340dcb5d5cf8e8ca43e2",
+  "checks": [
+    "build-probe",
+    "build-tests",
+    "readers",
+    "answers",
+    "hashes"
+  ],
+  "mutants": [
+    "weak-gravity",
+    "place-dependent",
+    "resting-through-single",
+    "particles-rise",
+    "visual-unified",
+    "tilted-transfer",
+    "ignores-factor",
+    "prediction-without-gravity",
+    "character-other-value",
+    "worker-dependent",
+    "direct-read",
+    "private-copy"
+  ]
+}
