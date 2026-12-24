@@ -1,4 +1,5 @@
 using System.Buffers.Binary;
+using System.Buffers.Text;
 using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
 using System.Security.Cryptography;
@@ -74,6 +75,36 @@ internal static class EcsSnapshotValueCodec {
     internal static float ReadSingle(JsonElement Element)=>NumericValueCodec.TryReadSingle(ReadNumber(Element),out var Result)?Result:throw new JsonException("Snapshot number is outside the selected range.");
     [ExternalNumericAdapter]
     internal static double ReadDouble(JsonElement Element)=>NumericValueCodec.TryReadDouble(ReadNumber(Element),out var Result)?Result:throw new JsonException("Snapshot number is outside the selected range.");
+    /// <summary>下位の語から並べた値を 1 つの文字列で書く。URL 用の Base64 なので、JSON のエスケープで形が変わらない。</summary>
+    internal static void WriteFixedSeries<TFormat>(Utf8JsonWriter Writer,FixedScalar<TFormat>[]?Values)where TFormat:unmanaged,IFixedCoordinateFormat<TFormat>{
+        if(Values is null){ Writer.WriteNullValue();return; }
+        var Bytes=new byte[checked(Values.Length*TFormat.WordCount*sizeof(ulong))];
+        Span<ulong>Words=stackalloc ulong[TFormat.WordCount];
+        var Rest=Bytes.AsSpan();
+        foreach(var Value in Values){
+            Value.Raw.CopyWords(Words);
+            foreach(var Word in Words){ BinaryPrimitives.WriteUInt64LittleEndian(Rest,Word);Rest=Rest[sizeof(ulong)..]; }
+        }
+        Writer.WriteStringValue(Base64Url.EncodeToUtf8(Bytes));
+    }
+    /// <summary>必ず新しい並びを作る。同じ値になる別の書き方は受け付けない。</summary>
+    internal static FixedScalar<TFormat>[]?ReadFixedSeries<TFormat>(JsonElement Element)where TFormat:unmanaged,IFixedCoordinateFormat<TFormat>{
+        if(Element.ValueKind==JsonValueKind.Null){ return null; }
+        if(Element.ValueKind!=JsonValueKind.String){ throw new JsonException("Snapshot series must be a string."); }
+        var Text=Element.GetString()!;
+        ReadOnlySpan<byte>Rest=Base64Url.DecodeFromChars(Text);
+        // 復号は空白と詰め物を読み飛ばす。余りのビットが 0 でない文字列は、復号が拒む。
+        if(Text.Length!=Base64Url.GetEncodedLength(Rest.Length)){ throw new JsonException("Snapshot series is not canonical."); }
+        Span<ulong>Words=stackalloc ulong[TFormat.WordCount];
+        var Size=Words.Length*sizeof(ulong);
+        if(Rest.Length%Size!=0){ throw new JsonException("Snapshot series ends in the middle of a value."); }
+        var Values=new FixedScalar<TFormat>[Rest.Length/Size];
+        for(var Index=0;Index<Values.Length;Index++){
+            for(var Word=0;Word<Words.Length;Word++){ Words[Word]=BinaryPrimitives.ReadUInt64LittleEndian(Rest);Rest=Rest[sizeof(ulong)..]; }
+            Values[Index]=new(TFormat.FromWords(Words));
+        }
+        return Values;
+    }
     internal static void AssertNumber(JsonElement Element,string Expected){
         if(Element.ValueKind!=JsonValueKind.Number||!string.Equals(Element.GetRawText(),Expected,StringComparison.Ordinal)){ throw new JsonException("Snapshot number is not canonical."); }
     }

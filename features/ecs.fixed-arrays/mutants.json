@@ -1,0 +1,122 @@
+[
+  {
+    "id": "half-up",
+    "breaks": "ちょうど半分を、偶数ではなく大きい方へ丸める",
+    "file": "src/Numerics/FixedCoordinateFormat.cs",
+    "find": "Low+0x7FFFFFFFUL+((Low>>32)&1)",
+    "replace": "Low+0x80000000UL",
+    "caughtBy": [
+      "arithmetic"
+    ]
+  },
+  {
+    "id": "add-wraps",
+    "breaks": "足し算のあふれが、失敗にならず回り込む",
+    "file": "src/Numerics/FixedCoordinateFormat.cs",
+    "find": "if(((Left^Result)&(Right^Result))>=0){return true;}",
+    "replace": "if(((Left^Result)&(Right^Result))>=0||Left>0){return true;}",
+    "caughtBy": [
+      "arithmetic"
+    ]
+  },
+  {
+    "id": "multiply-wraps",
+    "breaks": "掛け算のあふれが、失敗にならず回り込む",
+    "file": "src/Numerics/FixedCoordinateFormat.cs",
+    "find": "if(High==(int)High){",
+    "replace": "if(High==(int)High||High>0){",
+    "caughtBy": [
+      "arithmetic"
+    ]
+  },
+  {
+    "id": "divide-truncates",
+    "breaks": "割り算が、近い方へ丸めずに切り捨てる",
+    "file": "src/Numerics/FixedCoordinateFormat.cs",
+    "find": "if(Remainder>Rest||(Remainder==Rest&&(Quotient&1)!=0)){Quotient++;}",
+    "replace": "if(Rest==0){Quotient++;}",
+    "caughtBy": [
+      "arithmetic"
+    ]
+  },
+  {
+    "id": "lost-bit",
+    "breaks": "並びの最下位のビットが、保存とハッシュに入らない",
+    "file": "src/Entities/Snapshot.cs",
+    "find": "BinaryPrimitives.WriteUInt64LittleEndian(Rest,Word)",
+    "replace": "BinaryPrimitives.WriteUInt64LittleEndian(Rest,Word&~1UL)",
+    "caughtBy": [
+      "series"
+    ]
+  },
+  {
+    "id": "null-is-empty",
+    "breaks": "無い並びが、長さ 0 の並びとして保存される",
+    "file": "src/Entities/Snapshot.cs",
+    "find": "if(Values is null){ Writer.WriteNullValue();return; }",
+    "replace": "if(Values is null){ Writer.WriteStringValue(\"\");return; }",
+    "caughtBy": [
+      "series"
+    ]
+  },
+  {
+    "id": "loose-text",
+    "breaks": "同じ値になる別の書き方の保存を受け付ける",
+    "file": "src/Entities/Snapshot.cs",
+    "find": "if(Text.Length!=Base64Url.GetEncodedLength(Rest.Length))",
+    "replace": "if(Text.Length<Base64Url.GetEncodedLength(Rest.Length))",
+    "caughtBy": [
+      "series"
+    ]
+  },
+  {
+    "id": "cut-value",
+    "breaks": "値の途中で切れた保存を受け付ける",
+    "file": "src/Entities/Snapshot.cs",
+    "find": "if(Rest.Length%Size!=0)",
+    "replace": "if(Rest.Length%Size<0)",
+    "caughtBy": [
+      "series"
+    ]
+  },
+  {
+    "id": "any-rank",
+    "breaks": "多次元の並びを、保存できる並びとして扱う",
+    "file": "src/CodeAnalysis/SnapshotShapeBuilder.cs",
+    "find": "IArrayTypeSymbol {Rank:1,ElementType",
+    "replace": "IArrayTypeSymbol {Rank:>0,ElementType",
+    "caughtBy": [
+      "accepted-types"
+    ]
+  },
+  {
+    "id": "nothing-accepted",
+    "breaks": "固定小数点の並びを、保存できない並びとして扱う",
+    "file": "src/CodeAnalysis/SnapshotShapeBuilder.cs",
+    "find": "\"CSharpGameEngine.Numerics.FixedScalar`1\"",
+    "replace": "\"CSharpGameEngine.Numerics.FixedScalar\"",
+    "caughtBy": [
+      "accepted-types"
+    ]
+  },
+  {
+    "id": "slow-multiply",
+    "breaks": "64 ビットの掛け算が、桁数によらない遅い計算を通る",
+    "file": "src/Numerics/FixedScalar.cs",
+    "find": "        if(typeof(TFormat)==typeof(Q32_32)){\n            var Success=Q32_32.TryMultiply(",
+    "replace": "        if(typeof(TFormat)==typeof(Q32_32)&&TFormat.WordCount==0){\n            var Success=Q32_32.TryMultiply(",
+    "caughtBy": [
+      "speed"
+    ]
+  },
+  {
+    "id": "shape-changed",
+    "breaks": "既にある部品の保存の形の書き方が変わり、前の保存を読めなくなる",
+    "file": "src/CodeAnalysis/SnapshotShapeBuilder.cs",
+    "find": "return Id+\"{\"+string.Join",
+    "replace": "return Id+\"(\"+string.Join",
+    "caughtBy": [
+      "existing-snapshots"
+    ]
+  }
+]

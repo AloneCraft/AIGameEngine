@@ -62,6 +62,9 @@ internal sealed class SnapshotGraphCodecBuilder(INamedTypeSymbol?ProfileVector) 
         }else if(StringValue(Type) is {}Parser){
             Write="Writer.WriteStringValue(Value."+(Parser=="ParseInvariant"?"ToStringInvariant()":"ToString()")+");";
             Read=$"var Value = {Name}.{Parser}(Element.GetString()!);\nglobal::CSharpGameEngine.Entities.EcsSnapshotValueCodec.AssertText(Element, Value.ToString());\n{Write}\nreturn Value;";
+        }else if(SnapshotShapeBuilder.IsFixedSeries(Type)){
+            Write="global::CSharpGameEngine.Entities.EcsSnapshotValueCodec.WriteFixedSeries(Writer, Value);";
+            Read=$"var Value = global::CSharpGameEngine.Entities.EcsSnapshotValueCodec.ReadFixedSeries<{((INamedTypeSymbol)((IArrayTypeSymbol)Type).ElementType).TypeArguments[0].ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)}>(Element);\n{Write}\nreturn Value!;";
         }else if(Type is INamedTypeSymbol {OriginalDefinition.SpecialType:SpecialType.System_Nullable_T}Nullable){
             var Child=this.Visit(Nullable.TypeArguments[0]);
             Write=$"if (Value.HasValue) Write{Child}(Writer, Value.Value); else Writer.WriteNullValue();";
@@ -74,7 +77,7 @@ internal sealed class SnapshotGraphCodecBuilder(INamedTypeSymbol?ProfileVector) 
         }else if(Type is INamedTypeSymbol {IsValueType:true}Structure){
             (Write,Read)=this.Object(Structure);
         }else{ throw new NotSupportedException("Snapshot values must be strings or supported value types."); }
-        var WriteType=Type.SpecialType==SpecialType.System_String?Name+"?":Name;
+        var WriteType=Type.IsReferenceType?Name+"?":Name;
         this.Writes[Index]=$"static void Write{Index}(global::System.Text.Json.Utf8JsonWriter Writer, {WriteType} Value) {{\n{Write}\n}}";
         this.Reads[Index]=$"static {Name} Read{Index}(global::System.Text.Json.JsonElement Element, global::System.Text.Json.Utf8JsonWriter Writer, EcsSnapshotProfileValues? Precision) {{\n{Read}\n}}";
         this.Active.Remove(Type);
