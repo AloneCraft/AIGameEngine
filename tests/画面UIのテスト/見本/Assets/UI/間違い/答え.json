@@ -9,11 +9,11 @@
     {"file": "同じ鍵.cgeui", "line": 6, "kind": "DuplicateKey", "fix": "5 行目"}
   ] },
   { "files": ["知らない言葉.cgeui"], "problems": [
-    {"file": "知らない言葉.cgeui", "line": 3, "kind": "UnknownWord", "fix": "\"cancel\""},
-    {"file": "知らない言葉.cgeui", "line": 5, "kind": "UnknownWord", "fix": "\"item\""},
-    {"file": "知らない言葉.cgeui", "line": 6, "kind": "UnknownWord", "fix": "\"text\""},
-    {"file": "知らない言葉.cgeui", "line": 7, "kind": "UnknownWord", "fix": "\"text\""},
-    {"file": "知らない言葉.cgeui", "line": 8, "kind": "UnknownWord", "fix": "\"action\""},
+    {"file": "知らない言葉.cgeui", "line": 3, "kind": "UnknownWord", "fix": "\"cancel\" と書く"},
+    {"file": "知らない言葉.cgeui", "line": 5, "kind": "UnknownWord", "fix": "\"item\" と書く"},
+    {"file": "知らない言葉.cgeui", "line": 6, "kind": "UnknownWord", "fix": "\"text\" と書く"},
+    {"file": "知らない言葉.cgeui", "line": 7, "kind": "UnknownWord", "fix": "\"text\" と書く"},
+    {"file": "知らない言葉.cgeui", "line": 8, "kind": "UnknownWord", "fix": "\"action\" と書く"},
     {"file": "知らない言葉.cgeui", "line": 9, "kind": "UnknownWord", "fix": "使えるのは"}
   ] },
   { "files": ["見た目を書いた.cgeui"], "problems": [
@@ -99,19 +99,19 @@
     {"file": "同じ鍵.cgeuitheme", "line": 6, "kind": "DuplicateKey", "fix": "4 行目"}
   ] },
   { "files": ["知らない言葉.cgeuitheme"], "problems": [
-    {"file": "知らない言葉.cgeuitheme", "line": 3, "kind": "UnknownWord", "fix": "\"rules\""},
-    {"file": "知らない言葉.cgeuitheme", "line": 5, "kind": "UnknownWord", "fix": "\"item\""},
-    {"file": "知らない言葉.cgeuitheme", "line": 6, "kind": "UnknownWord", "fix": "\"selected\""},
-    {"file": "知らない言葉.cgeuitheme", "line": 8, "kind": "UnknownWord", "fix": "\"color\""},
-    {"file": "知らない言葉.cgeuitheme", "line": 9, "kind": "UnknownWord", "fix": "\"fill\""},
+    {"file": "知らない言葉.cgeuitheme", "line": 3, "kind": "UnknownWord", "fix": "\"rules\" と書く"},
+    {"file": "知らない言葉.cgeuitheme", "line": 5, "kind": "UnknownWord", "fix": "\"item\" と書く"},
+    {"file": "知らない言葉.cgeuitheme", "line": 6, "kind": "UnknownWord", "fix": "\"selected\" と書く"},
+    {"file": "知らない言葉.cgeuitheme", "line": 8, "kind": "UnknownWord", "fix": "\"color\" と書く"},
+    {"file": "知らない言葉.cgeuitheme", "line": 9, "kind": "UnknownWord", "fix": "\"fill\" と書く"},
     {"file": "知らない言葉.cgeuitheme", "line": 10, "kind": "UnknownWord", "fix": "使えるのは"},
-    {"file": "知らない言葉.cgeuitheme", "line": 11, "kind": "UnknownWord", "fix": "\"color\""},
-    {"file": "知らない言葉.cgeuitheme", "line": 12, "kind": "UnknownWord", "fix": "\"shortcut\""},
-    {"file": "知らない言葉.cgeuitheme", "line": 13, "kind": "UnknownWord", "fix": "\"size\""},
-    {"file": "知らない言葉.cgeuitheme", "line": 16, "kind": "UnknownWord", "fix": "\"column\""},
-    {"file": "知らない言葉.cgeuitheme", "line": 17, "kind": "UnknownWord", "fix": "\"top-left\""},
+    {"file": "知らない言葉.cgeuitheme", "line": 11, "kind": "UnknownWord", "fix": "\"color\" と書く"},
+    {"file": "知らない言葉.cgeuitheme", "line": 12, "kind": "UnknownWord", "fix": "\"shortcut\" と書く"},
+    {"file": "知らない言葉.cgeuitheme", "line": 13, "kind": "UnknownWord", "fix": "\"size\" と書く"},
+    {"file": "知らない言葉.cgeuitheme", "line": 16, "kind": "UnknownWord", "fix": "\"column\" と書く"},
+    {"file": "知らない言葉.cgeuitheme", "line": 17, "kind": "UnknownWord", "fix": "\"top-left\" と書く"},
     {"file": "知らない言葉.cgeuitheme", "line": 18, "kind": "UnknownWord", "fix": "beside"},
-    {"file": "知らない言葉.cgeuitheme", "line": 20, "kind": "UnknownWord", "fix": "\"smooth\""}
+    {"file": "知らない言葉.cgeuitheme", "line": 20, "kind": "UnknownWord", "fix": "\"smooth\" と書く"}
   ] },
   { "files": ["鍵の形.cgeuitheme"], "problems": [
     {"file": "鍵の形.cgeuitheme", "line": 4, "kind": "WrongValue", "fix": "item@2"},
@@ -226,7 +226,7 @@
   { "files": ["時間割.cgeuitheme"], "problems": [
     {"file": "時間割.cgeuitheme", "line": 5, "kind": "WrongValue", "fix": "item:selected"},
     {"file": "時間割.cgeuitheme", "line": 5, "kind": "MissingEntry", "fix": "\"tracks\""},
-    {"file": "時間割.cgeuitheme", "line": 6, "kind": "UnknownWord", "fix": "\"opened\""},
+    {"file": "時間割.cgeuitheme", "line": 6, "kind": "UnknownWord", "fix": "\"opened\" と書く"},
     {"file": "時間割.cgeuitheme", "line": 7, "kind": "Misplaced", "fix": "changed"},
     {"file": "時間割.cgeuitheme", "line": 8, "kind": "MissingEntry", "fix": "\"on\""},
     {"file": "時間割.cgeuitheme", "line": 8, "kind": "WrongValue", "fix": ".wav"},
@@ -249,7 +249,7 @@
   { "files": ["手で決めた字.cgeuitheme"], "problems": [
     {"file": "手で決めた字.cgeuitheme", "line": 4, "kind": "MissingEntry", "fix": "\"for\""},
     {"file": "手で決めた字.cgeuitheme", "line": 5, "kind": "WrongValue", "fix": "3 字"},
-    {"file": "手で決めた字.cgeuitheme", "line": 6, "kind": "UnknownWord", "fix": "\"inverted\""},
+    {"file": "手で決めた字.cgeuitheme", "line": 6, "kind": "UnknownWord", "fix": "\"inverted\" と書く"},
     {"file": "手で決めた字.cgeuitheme", "line": 6, "kind": "UnknownWord", "fix": "使えるのは"},
     {"file": "手で決めた字.cgeuitheme", "line": 6, "kind": "WrongValue", "fix": "1 字"}
   ] },
