@@ -55,9 +55,11 @@ public sealed class ContactSearchSpec {
         //分けるかどうかは前の回の時間で決まるので、先に数回進める
         for(var Tick=1UL;Tick<=3;Tick++){ World.Step(Tick); }
         //半径が約 100 万の筒どうしは、範囲は求まるが、接触点の計算で桁あふれする。ほかの物から離して置く
-        var Size=LogicalScalar.FromInt64(1<<20);
+        //192 ビットは整数部が 32 ビット広く、同じ大きさではあふれない。長さの 3 乗があふれるように、大きさと距離を 2^11 倍にする
+        var Scale=LogicalScalar.TotalBits==192?1L<<11:1L;
+        var Size=LogicalScalar.FromInt64((1L<<20)*Scale);
         var Huge=new Collider { Shape=ColliderShape.Capsule,Radius=Size,HalfHeight=Size };
-        var Far=LogicalScalar.FromInt64(1_000_000_000);
+        var Far=LogicalScalar.FromInt64(1_000_000_000*Scale);
         Add(World,4,Huge,null,new(Far,0,0));
         Add(World,85000,Huge,1,new(Far+Size,Size/2,Size/3));
         List<string>Result=[];

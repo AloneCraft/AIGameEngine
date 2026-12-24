@@ -104,7 +104,7 @@ internal sealed class MapPane:UserControl{
     private readonly ComboBox Maps=new(){MinWidth=160},Kind=new(),EventTile=new(),ToMap=new(){MinWidth=120},Facing=new();
     private readonly TextBox NewName=new(){PlaceholderText="新しい地図の名前",MinWidth=140},EventId=new(){Header="識別名"},EventName=new(){Header="名前"},
         EventText=new(){Header="言葉（空の行で窓を分ける）",AcceptsReturn=true,MinHeight=110,TextWrapping=TextWrapping.Wrap},EventTag=new(){Header="印（宿・道具屋・金:150 など）"};
-    private readonly NumberBox NewWidth=new(){Value=24,Minimum=1,Maximum=TileMapDocument.MaximumSize,Header="幅"},NewHeight=new(){Value=20,Minimum=1,Maximum=TileMapDocument.MaximumSize,Header="高さ"},
+    private readonly NumberBox NewWidth=new(){Value=24,Minimum=1,Maximum=TileMapDocument.MaximumSize,MinWidth=48,Header="幅"},NewHeight=new(){Value=20,Minimum=1,Maximum=TileMapDocument.MaximumSize,MinWidth=48,Header="高さ"},
         ToX=new(){Header="行き先の横",Minimum=0,Value=0},ToY=new(){Header="行き先の縦",Minimum=0,Value=0};
     private readonly CheckBox Solid=new(){Content="歩いて入れない"};
     private readonly StackPanel Palette=new(){Spacing=2},EventForm=new(){Spacing=4,Width=260},ToolBar=new(){Orientation=Orientation.Horizontal,Spacing=2};
@@ -141,6 +141,7 @@ internal sealed class MapPane:UserControl{
         Top.Children.Add(Command("保存",()=>this.Save()));
         Top.Children.Add(Command("元に戻す",()=>this.History(false)));
         Top.Children.Add(Command("やり直す",()=>this.History(true)));
+        foreach(var Part in Top.Children.OfType<FrameworkElement>()){Part.VerticalAlignment=VerticalAlignment.Bottom;}
         foreach(var (Which,Label) in Tools){
             var Button=new ToggleButton{Content=Label};
             Button.Click+=(_,_)=>this.Choose(Which);
@@ -224,6 +225,12 @@ internal sealed class MapPane:UserControl{
         this.Editing=null;
         this.Discard=null;
         this.Picture.Source=null;
+        //前のゲームのタイルと出来事の欄を残さない。
+        this.Tiles=null;
+        this.Palette.Children.Clear();
+        this.EventTile.Items.Clear();
+        this.Selected=(-1,-1);
+        this.Choose(Tool.Paint);
     }
 
     private void List(){

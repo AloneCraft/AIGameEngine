@@ -113,6 +113,10 @@ public sealed partial class StudioPage{
                 return Map.Report;
             }
             case ["status"]:return this.ControlStatus();
+            case ["size",var Width,var Height]:{
+                (this.HostWindow??throw new InvalidOperationException("窓がありません。")).AppWindow.Resize(new(int.Parse(Width),int.Parse(Height)));
+                return Width+"x"+Height;
+            }
             case ["shot",var Path]:return await this.Shot(Path);
             case ["stop",..var Rest]:{
                 if(this.MapEditor is {HasUnsaved:true}&&!Rest.Contains("--discard")){throw new InvalidOperationException("地図に保存していない変更があります。保存するか、--discard を付けてください。");}

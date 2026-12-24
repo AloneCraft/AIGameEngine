@@ -1,0 +1,10 @@
+{
+  "schema": "cge-ui-theme/2",
+  "units": { "coin": "{0}" },
+  "rules": {
+    "menu": {}, "group": {},
+    "text": { "size": 40 },
+    "value": { "font": "Fonts/Roboto-Regular.cgefont" },
+    "item": { "font": "Assets/a.cgefont" }
+  }
+}

@@ -44,6 +44,15 @@ internal static class SnapshotShapeBuilder {
             ||Type.GetAttributes().Any(static Attribute=>Attribute.AttributeClass is {}AttributeType&&TypeId(AttributeType)=="CSharpGameEngine.Entities.EcsSnapshotTransientAttribute");
         return(TypeId(Type,ProfileVector:ProfileVector),Transient,Transient?"transient":Describe(Type,new HashSet<ITypeSymbol>(SymbolEqualityComparer.Default),ProfileVector));
     }
+    /// <summary>区画に属さない Entity でだけ値を保存する。</summary>
+    internal static bool SavedOutsideCells(INamedTypeSymbol Type)=>
+        Type.GetAttributes().Any(static Attribute=>Attribute.AttributeClass is {}AttributeType&&TypeId(AttributeType)=="CSharpGameEngine.Entities.EcsSnapshotOutsideCellsAttribute");
+    /// <summary>
+    /// 作者が置く部品と組になっていない実行中の部品。エンジンがほかの物から作り、GPU などの番号を持つ。
+    /// これを持つ Entity は、作り直す元の側が作るので、保存しない。
+    /// </summary>
+    internal static bool Derived(INamedTypeSymbol Type)=>Type.AllInterfaces.Any(static Interface=>TypeId(Interface)=="CSharpGameEngine.Entities.IRuntimeComponent")
+        &&!Type.AllInterfaces.Any(static Interface=>TypeId(Interface,IncludeTypeArguments:false)=="CSharpGameEngine.Entities.IRuntimeComponent`1");
     private static string Describe(ITypeSymbol Type,HashSet<ITypeSymbol>Stack,INamedTypeSymbol?ProfileVector){
         // 既存のコンポーネントが持つ値メンバーの記述を維持する。実体化した型引数はコンポーネント自体のIDに含める。
         var Id=TypeId(Type,IncludeTypeArguments:false,ProfileVector);
@@ -80,7 +89,8 @@ internal static class SnapshotShapeBuilder {
         or SpecialType.System_Char or SpecialType.System_Single or SpecialType.System_Double or SpecialType.System_IntPtr or SpecialType.System_UIntPtr or SpecialType.System_String
         ||Id is "System.Int128" or "System.UInt128" or "CSharpGameEngine.Numerics.LogicalScalar" or "CSharpGameEngine.Core.StableId"
         or "CSharpGameEngine.Contracts.ReferenceFrameId" or "CSharpGameEngine.Contracts.WorldCellId" or "CSharpGameEngine.Contracts.PersistentEntityId"
-        or "CSharpGameEngine.Contracts.Hash256" or "CSharpGameEngine.Contracts.AssetId" or "CSharpGameEngine.Contracts.SubAssetId";
+        or "CSharpGameEngine.Contracts.Hash256" or "CSharpGameEngine.Contracts.AssetId" or "CSharpGameEngine.Contracts.SubAssetId"
+        or "CSharpGameEngine.Entities.Entity" or "CSharpGameEngine.Entities.SceneInstance";
     private static string TypeId(ITypeSymbol Type,bool IncludeTypeArguments=true,INamedTypeSymbol?ProfileVector=null){
         if(SymbolEqualityComparer.Default.Equals(Type,ProfileVector)){ return ProfileVectorMarker.ToString(); }
         if(Type is IArrayTypeSymbol Array){ return TypeId(Array.ElementType,IncludeTypeArguments,ProfileVector)+"["+new string(',',Array.Rank-1)+"]"; }

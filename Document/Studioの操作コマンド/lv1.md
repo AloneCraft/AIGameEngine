@@ -39,6 +39,7 @@ dotnet $s stop --discard
 | `cell x y [x2 y2]` | 地図のマスを今の道具で押す。4 つ指定するとドラッグ |
 | `key 名前 [--ctrl]` | 地図エディタにキーを送る |
 | `status` | 状態の文 |
+| `size 幅 高さ` | 窓の大きさを変える。広い画面で画像を撮るときに使う |
 | `shot ファイル.png` | 画面を画像にする |
 | `stop [--discard]` | 閉じる。地図に保存していない変更があるときは `--discard` が要る |
 
@@ -46,18 +47,101 @@ dotnet $s stop --discard
 
 シート（開始画面、地図エディタなど）が開いている間、`list` と `click` はシートの中だけを対象にします。Studio が複数あるときは `--pid` で指定します。成功は終了コード 0、失敗は 1 で、理由を標準エラーに出します。
 
+## Linux で使う
+
+Windows と同じ命令を使えます。画面の無いクラウドの計算機でも動きます。Ubuntu 24.04 と .NET SDK 10.0.302 で確かめました。
+
+.NET SDK が無いときは、公式の導入スクリプトで入れます。
+
+```bash
+curl -sSL -o dotnet-install.sh https://dot.net/v1/dotnet-install.sh
+```
+
+```bash
+bash dotnet-install.sh --version 10.0.302
+```
+
+```bash
+export PATH="$HOME/.dotnet:$PATH"
+```
+
+仮の画面（Xvfb）と、GPU が無くても動く Vulkan のドライバーを入れます。
+
+```bash
+sudo apt-get update
+```
+
+```bash
+sudo apt-get install -y xvfb mesa-vulkan-drivers libegl1
+```
+
+2 つをビルドして、画面を画像にします。
+
+```bash
+dotnet build Studio.Desktop/Studio.Desktop.csproj
+```
+
+```bash
+dotnet build tools/StudioCli/StudioCli.csproj
+```
+
+```bash
+s=tools/StudioCli/bin/Debug/net10.0/StudioCli.dll
+```
+
+```bash
+dotnet $s start
+```
+
+```bash
+dotnet $s size 1600 960
+```
+
+```bash
+dotnet $s shot shot.png
+```
+
+```bash
+dotnet $s stop
+```
+
+- `DISPLAY` が無いときは、`start` が仮の画面を開きます。Studio を閉じると、約 10 秒後に仮の画面も終わります。`DISPLAY` があるときは、その画面に出します。
+- 受け口は、一時フォルダーの `CoreFxPipe_aigameengine-studio-<PID>` というソケットです。`TMPDIR` を変えるときは、`start` とほかの命令で同じ値にします。
+- Studio の出力は `.artifacts/studio-cli/<PID>.log` に残ります。起動に失敗したときは、`start` が最後の数行を出します。
+- Vulkan のドライバーが無いと、Studio は起動の途中で異常終了します。`start` が足りない物を知らせます。
+
+Linux の Studio でできないことは次のとおりです。
+
+- ゲームのビルドと実行、「ゲームと同じ表示」、「別ウィンドウで開く」、「物理精度を調べる」、「速さを調べる」。3D の画面は「軽い表示」だけです。
+- ビルドしていないゲームで、部品を追加することと、C# にあるすべての値を詳細の欄に出すこと。
+
+「速さを調べる」などの使えない操作を `run` に渡しても、今は失敗にならず、何も起きません。
+
 ## 守ること
 
 - 受け口は `--control` を付けて起動したとき（`start` が付けます）だけ開きます。
-- 接続できるのは、この PC の同じ利用者だけです（名前付きパイプ `aigameengine-studio-<PID>`）。
+- 接続できるのは、この PC の同じ利用者だけです（名前付きパイプ `aigameengine-studio-<PID>`。Linux ではソケット）。
 - 同じ利用者の権限で動くプログラムは、受け口を通して Studio を操作できます。
 
 ## できないこと
 
 - 3D の画面を指す操作、ドラッグによる物の移動。
 - ブラウザー版。
+- 「新しい場面」などで開く小さな窓。`list` と `shot` には出ません。
 - `shot` は画面の部品を描き直した画像です。GPU で直接描く 3D の画面は写らないことがあります。
 
 ## 検査
 
-`features/studio.cli`。測定は `tests/EngineProbe` の `studio.cli` で、小さなゲームを作り、CLI だけで地図を編集してファイルを読み直します。リポジトリの直下で実行します。
+`features/studio.cli`。測定は `tests/EngineProbe` の `studio.cli` で、小さなゲームを作り、CLI だけで地図を編集してファイルを読み直します。リポジトリの直下で実行します。Linux では、検査が `start` を使わずに Studio を起動する場面もあるので、全体を仮の画面の中で動かします。同じ理由で、.NET を導入スクリプトで入れたときは `DOTNET_ROOT` も要ります。
+
+```bash
+export DOTNET_ROOT="$HOME/.dotnet"
+```
+
+```bash
+dotnet build tests/EngineProbe/EngineProbe.csproj
+```
+
+```bash
+xvfb-run -a dotnet tests/EngineProbe/bin/Debug/net10.0/EngineProbe.dll studio.cli studio-cli.json
+```

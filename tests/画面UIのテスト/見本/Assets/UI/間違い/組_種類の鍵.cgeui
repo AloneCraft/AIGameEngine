@@ -1,0 +1,11 @@
+{
+  "schema": "cge-ui/1", "kind": "screen", "name": "画面",
+  "children": [
+    { "kind": "menu", "name": "主", "text": "主", "children": [
+      { "kind": "value", "name": "数", "value": 1 },
+      { "kind": "menu", "name": "下", "text": "下", "children": [] }
+    ] },
+    { "kind": "gauge", "name": "体力", "value": 1, "max": 2 },
+    { "kind": "gauge", "name": "気力", "value": 1, "max": 2 }
+  ]
+}

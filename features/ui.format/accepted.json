@@ -1,0 +1,26 @@
+{
+  "utc": "2026-12-24T13:41:42Z",
+  "sourceFingerprint": "74b4a233256416b710947a17ea3295e5ebcf5baf33db2418c40abb9330059be5",
+  "freezeFingerprint": "8c98aae03f211e8c8335d73416e0c78d92f64eb16e65a116dac6bed4d34ba95a",
+  "checks": [
+    "build-tests",
+    "screen",
+    "cascade",
+    "command"
+  ],
+  "mutants": [
+    "scope-before-state",
+    "far-inside-wins",
+    "inherited-beats-written",
+    "motion-crosses-states",
+    "group-adds-level",
+    "deep-path-accepted",
+    "line-off-by-two",
+    "duplicate-key-missed",
+    "no-near-word",
+    "every-moves-rows",
+    "thick-outline-passes",
+    "replaced-word-ignored",
+    "errors-exit-zero"
+  ]
+}

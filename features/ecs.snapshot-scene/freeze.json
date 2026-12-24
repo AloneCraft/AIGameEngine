@@ -1,0 +1,20 @@
+{
+  "mode": "new",
+  "files": {
+    "features/ecs.snapshot-scene/feature.json": "3b0329ed3aef7ee967016adeb20adcfffc5620efb419531c7cc22aefab4984c8",
+    "tests/ECSのテスト/SceneSnapshotSpec.cs": "5c202beef2d29f592aa29121f64defef79effe4a8c74dc3391b395609635cf97",
+    "tests/生成器のテスト/GameSystemSnapshotEmitterSpec.cs": "ccd273afadd8760b8d5526dcc60812a354d0c1afc59a938ddf9eb64557faab96"
+  },
+  "history": [
+    {
+      "utc": "2026-12-24T13:34:51Z",
+      "mode": "new",
+      "reason": "最初の固定。変更前の 7c7317c に試験だけを足した複製で、実装前は不合格になることを確かめた",
+      "changedFiles": [
+        "features/ecs.snapshot-scene/feature.json",
+        "tests/ECSのテスト/SceneSnapshotSpec.cs",
+        "tests/生成器のテスト/GameSystemSnapshotEmitterSpec.cs"
+      ]
+    }
+  ]
+}

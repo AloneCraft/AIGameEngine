@@ -1,0 +1,8 @@
+{
+  "schema": "cge-ui-theme/2",
+  "rules": {
+    "item": { "size": 20 },
+    "text": { "size": 20 },
+    "item": { "size": 30 }
+  }
+}

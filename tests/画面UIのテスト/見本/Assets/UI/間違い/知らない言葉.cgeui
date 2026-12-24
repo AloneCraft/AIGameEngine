@@ -1,0 +1,11 @@
+{
+  "schema": "cge-ui/1", "kind": "screen", "name": "画面",
+  "cancell": "閉じる",
+  "children": [
+    { "kind": "button", "name": "はい", "text": "はい", "action": "決める" },
+    { "kind": "tex", "name": "文", "text": "あ" },
+    { "kind": "item", "name": "いいえ", "txet": "いいえ", "text": "いいえ",
+      "acton": "やめる",
+      "action": "やめる", "zzzzzz": 1 }
+  ]
+}

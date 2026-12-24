@@ -1,0 +1,10 @@
+{
+  "schema": "cge-ui/1", "kind": "screen", "name": "画面",
+  "children": [
+    { "kind": "menu", "name": "左", "text": "左", "children": [] },
+    { "kind": "group", "name": "組", "children": [
+      { "kind": "menu", "name": "右", "text": "右", "children": [] }
+    ] },
+    { "kind": "screen", "name": "中の画面" }
+  ]
+}

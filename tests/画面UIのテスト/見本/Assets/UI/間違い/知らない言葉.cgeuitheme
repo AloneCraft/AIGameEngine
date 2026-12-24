@@ -1,0 +1,22 @@
+{
+  "schema": "cge-ui-theme/2",
+  "rule": {},
+  "rules": {
+    "itme": { "size": 20 },
+    "item:select": { "size": 20 },
+    "item": {
+      "colour": "#FFFFFF",
+      "background": "#000000",
+      "zzzzzz": 1,
+      "outline": { "colr": "#000000" },
+      "parts": ["label", "shortcat"],
+      "label": { "sise": 3 }
+    },
+    "menu": {
+      "layout": "colum",
+      "place": "topleft",
+      "submenu": "side"
+    },
+    "item:closed": { "motion": { "time": 1, "ease": "smoth" } }
+  }
+}
