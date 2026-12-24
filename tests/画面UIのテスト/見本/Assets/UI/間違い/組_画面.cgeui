@@ -1,0 +1,16 @@
+{
+  "schema": "cge-ui/1", "kind": "screen", "name": "組の画面",
+  "children": [
+    { "kind": "menu", "name": "主", "text": "主", "children": [
+      { "kind": "item", "name": "保存", "text": "保存", "action": "する", "icon": "sav" },
+      { "kind": "group", "name": "残す", "children": [
+        { "kind": "item", "name": "別名", "text": "別名", "action": "する" }
+      ] },
+      { "kind": "menu", "name": "下", "text": "下", "children": [
+        { "kind": "text", "name": "押せる文", "text": "押せる", "action": "する" }
+      ] }
+    ] },
+    { "kind": "value", "name": "所持金", "text": "所持金", "value": 5, "unit": "coin" },
+    { "kind": "text", "name": "会話", "text": "こんにちは", "reveal": 0.02 }
+  ]
+}

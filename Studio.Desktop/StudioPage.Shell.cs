@@ -134,7 +134,7 @@ public sealed partial class StudioPage {
 
     // ---- 重ねて出す画面 ----
 
-    private bool SheetOpen=>new[]{this.StartSheet,this.FindSheet,this.HelpSheet,this.ProfileSheet,this.MapSheet,this.ReviewLayer}.Any(Sheet=>Sheet.Visibility==Visibility.Visible);
+    private bool SheetOpen=>new[]{this.StartSheet,this.FindSheet,this.HelpSheet,this.ProfileSheet,this.MapSheet,this.ReviewLayer,this.MapAskLayer}.Any(Sheet=>Sheet.Visibility==Visibility.Visible);
     private void ShowSheet(Grid Sheet){
         this.CloseMenus();
         this.CloseSheets();
@@ -319,7 +319,7 @@ public sealed partial class StudioPage {
     }
 
     private void ShellKeyDown(object Sender,KeyRoutedEventArgs Args){
-        if(this.ReviewLayer.Visibility==Visibility.Visible){return;}
+        if(this.ReviewLayer.Visibility==Visibility.Visible||this.MapAskLayer.Visibility==Visibility.Visible){return;}
         var Control=KeyHeld(VirtualKey.Control);
         Args.Handled=this.ShellKey(Args.Key,Control,KeyHeld(VirtualKey.Shift))||Args.Handled;
     }

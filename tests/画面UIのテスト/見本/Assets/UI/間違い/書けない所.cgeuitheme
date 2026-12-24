@@ -1,0 +1,23 @@
+{
+  "schema": "cge-ui-theme/2",
+  "rules": {
+    "item": {
+      "show": false,
+      "spacing": 2,
+      "submenu": "below",
+      "inside": {}
+    },
+    "menu": {
+      "show": false,
+      "font": "Assets/Fonts/a.cgefont",
+      "inside": {
+        "menu": {},
+        "item": { "inside": {} }
+      }
+    },
+    "menu:open": { "inside": {} },
+    "text": { "parts": ["label"] },
+    "slider": { "low": 0.2 },
+    "cursor": { "place": "top" }
+  }
+}

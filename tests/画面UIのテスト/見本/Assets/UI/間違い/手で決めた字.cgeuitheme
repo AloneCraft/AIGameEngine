@@ -1,0 +1,8 @@
+{
+  "schema": "cge-ui-theme/2",
+  "words": {
+    "一": { "text": "ONE" },
+    "二": { "for": "二", "text": "TWO", "letters": [{}, {}, {}, { "tilt": 1 }] },
+    "三": { "for": "三", "letters": [{ "look": "invert" }, { "size": 3 }] }
+  }
+}

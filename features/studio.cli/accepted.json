@@ -1,7 +1,7 @@
 {
-  "utc": "2026-12-23T11:28:09Z",
-  "sourceFingerprint": "3c618fda765c4737bae238628d50daa65811d97b00c7b62315262b8030c6dd46",
-  "freezeFingerprint": "ad5969e1d9ef61ed38a0c3ca509cc1df4ee8ee175d9b42f3d3fc8fd445685b60",
+  "utc": "2026-12-24T15:13:30Z",
+  "sourceFingerprint": "3fe7686769e9a311b2e615774516a808baf7281b09a6b5ed57edd315d1fbab92",
+  "freezeFingerprint": "b8dea92a5916fcc65229ced394306d8dc1abd614d31c43c76b9d73a21a73ccd3",
   "checks": [
     "build-studio",
     "build-cli",
@@ -11,6 +11,11 @@
   "mutants": [
     "always-open",
     "cell-ignores-position",
-    "choice-not-applied"
+    "choice-not-applied",
+    "close-button-ignores-map",
+    "exit-ignores-map",
+    "save-choice-skips-save",
+    "discard-choice-saves",
+    "stop-discard-asks"
   ]
 }

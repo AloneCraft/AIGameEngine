@@ -133,16 +133,19 @@ public sealed class SceneInstantiateEmitterSpec {
         Assert.Equal(["Assets/B.wav"],Missing("|.cgefracture"));
     }
 
-    private static CSharpCompilation Prepare(int ExtraFields){
+    private static CSharpCompilation Prepare(int ExtraFields,string?Code=null){
         var Extra=string.Concat(Enumerable.Range(0,ExtraFields).Select(static Index=>string.Create(CultureInfo.InvariantCulture,$"public long Extra{Index};")));
         return CSharpCompilation.Create("SceneSample"+Guid.NewGuid().ToString("N"),
-            [CSharpSyntaxTree.ParseText(Source.Replace("/*Wide*/",Extra,StringComparison.Ordinal),GameSystemParallelAnalyzerSpec.Options),CSharpSyntaxTree.ParseText("global using Logical=Logical128;",GameSystemParallelAnalyzerSpec.Options),..GameSystemParallelAnalyzerSpec.Engine.Value],
+            [CSharpSyntaxTree.ParseText((Code??Source).Replace("/*Wide*/",Extra,StringComparison.Ordinal),GameSystemParallelAnalyzerSpec.Options),CSharpSyntaxTree.ParseText("global using Logical=Logical128;",GameSystemParallelAnalyzerSpec.Options),..GameSystemParallelAnalyzerSpec.Engine.Value],
             GameSystemParallelAnalyzerSpec.References.Value,
             new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary,nullableContextOptions:NullableContextOptions.Enable,allowUnsafe:true,optimizationLevel:OptimizationLevel.Release));
     }
 
-    internal static Assembly Compile(string Json,int ExtraFields,params (string Name,string Json)[] Others){
-        var Compilation=Prepare(ExtraFields);
+    internal static Assembly Compile(string Json,int ExtraFields,params (string Name,string Json)[] Others)=>CompileWith(null,Json,ExtraFields,Others);
+
+    /// <param name="Code">場面と一緒に組み立てるゲームのコード。無ければ、このファイルの物を使う。</param>
+    internal static Assembly CompileWith(string?Code,string Json,int ExtraFields,params (string Name,string Json)[] Others){
+        var Compilation=Prepare(ExtraFields,Code);
         var Project=Path.GetTempPath();
         var Driver=CSharpGeneratorDriver.Create([new GameSystemGenerator().AsSourceGenerator()],
             [new Text(Path.Combine(Project,"Scenes","Level.json"),Json),..Others.Select(Scene=>new Text(Path.Combine(Project,"Scenes",Scene.Name+".json"),Scene.Json))],GameSystemParallelAnalyzerSpec.Options,new ProjectOptions(Project)).RunGenerators(Compilation);
