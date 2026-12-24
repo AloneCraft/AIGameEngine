@@ -47,6 +47,9 @@ jobs:
       - name: 試験（GameCompiler）
         if: ${{ !cancelled() }}
         run: dotnet test tests/GameCompilerのテスト/GameCompilerのテスト.csproj -c Release
+      - name: 試験（画面 UI）
+        if: ${{ !cancelled() }}
+        run: dotnet test tests/画面UIのテスト/画面UIのテスト.csproj -c Release
       - name: SDK のパッケージを作る
         run: dotnet pack packaging/Sdk/Sdk.csproj -c Release
       - name: Studio を発行
@@ -95,14 +98,19 @@ jobs:
       - name: 試験（GameCompiler）
         if: ${{ !cancelled() }}
         run: dotnet test tests/GameCompilerのテスト/GameCompilerのテスト.csproj -c Release
+      - name: 試験（画面 UI）
+        if: ${{ !cancelled() }}
+        run: dotnet test tests/画面UIのテスト/画面UIのテスト.csproj -c Release
       - name: 試験（灯守の旅）
         if: ${{ !cancelled() }}
         run: dotnet test Games/灯守の旅/試験/試験.csproj -c Release
 
   games:
     name: 見本ゲーム（${{ matrix.name }}）
-    runs-on: windows-latest
+    runs-on: ${{ matrix.os || 'windows-latest' }}
     timeout-minutes: 45
+    env:
+      LC_ALL: C.UTF-8
     strategy:
       fail-fast: false
       matrix:
@@ -118,10 +126,9 @@ jobs:
             output: .artifacts/game/wwwroot
           - name: 横スクロール見本-Android
             workload: android
-            # Android の道具（Java）は、英語の Windows では日本語のフォルダーに書き出せない。英字の別名のフォルダーから組み立てる。
-            command: |
-              New-Item -ItemType Junction -Path Games/android-build -Target "$PWD/Games/横スクロール見本"
-              dotnet build Games/android-build/横スクロール見本.csproj -c Debug -p:Platform=Android
+            # Android の道具は、英語の Windows では日本語の名前のファイルを扱えない。文字が UTF-8 の Linux で組み立てる。
+            os: ubuntu-latest
+            command: dotnet build Games/横スクロール見本/横スクロール見本.csproj -c Debug -p:Platform=Android
             output: Games/横スクロール見本/bin/Android/Debug/**/*-Signed.apk
     steps:
       - uses: actions/checkout@v7
