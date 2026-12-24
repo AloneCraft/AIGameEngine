@@ -14,10 +14,11 @@ internal static class EffectKernels {
     private const uint Digits=16u;
     /// <summary>1 本のスレッドが 0 にする語の数。</summary>
     public const uint ClearBlock=16u;
-    /// <summary><c>Args</c> の並び。動かす粒の数、描く粒の数、まとめて描く頂点、置いた物ごとの頂点。</summary>
+    /// <summary><c>Args</c> の並び。動かす粒の数、描く粒の数、まとめて描く頂点、板 1 枚を 1 回と数えて描く引数、置いた物ごとの頂点。</summary>
     public const uint UpdateArgs=0u;
     public const uint DrawArgs=4u;
     public const uint AllArgs=8u;
+    public const uint QuadArgs=12u;
     public const uint RowArgs=16u;
     public const uint RowArgWords=4u;
     /// <summary>描く物 1 つの語の数。置き場の後ろに、置いた物ごとの始まりの番号が同じ大きさの行で続く。</summary>
@@ -121,6 +122,8 @@ internal static class EffectKernels {
     /// <summary>描く数を、間接の呼び出しの引数に直す。</summary>
     public static void Measure(uint Index,in EffectPlan Plan,EffectWords Data,EffectWords Args){
         if(Index>=1u){ return; }
+        // 状態を持たない粒は、一覧の代わりに CPU が数を決める。
+        if(Plan.Still!=0u){ Data[Plan.ToAliveAt]=Plan.Born; }
         var Alive=Data[Plan.ToAliveAt];
         Args[DrawArgs]=BlocksOf(Alive);
         Args[DrawArgs+1u]=1u;
@@ -129,6 +132,10 @@ internal static class EffectKernels {
         Args[AllArgs+1u]=1u;
         Args[AllArgs+2u]=0u;
         Args[AllArgs+3u]=0u;
+        Args[QuadArgs]=6u;
+        Args[QuadArgs+1u]=Alive;
+        Args[QuadArgs+2u]=0u;
+        Args[QuadArgs+3u]=0u;
     }
 
     /// <summary>4 ビットの数字 16 種類の数。64 個までなので、8 ビットずつ詰められる。</summary>

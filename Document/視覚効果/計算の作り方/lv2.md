@@ -1,10 +1,10 @@
-# 計算の作り方（Lv2・段階 3b まで実装済み）
+# 計算の作り方（Lv2・段階 4 まで実装済み）
 
 [視覚効果へ](../lv1.md) ・ [流体と形の計算](../流体と形の計算/lv2.md) ・ [機能票と検査](../../機能開発ハーネス/機能票と検査/lv2.md)
 
 **1 つの C# の宣言から、値の置き場、GPU の計算、CPU の答え合わせ、Studio の画面を作る。**
 
-C# を 3 つの言語に直す所、[Windows で粒を動かして描く所](#段階-2-で作ったもの事実)、[曲線の値と Studio の画面](#段階-3-と-3b-で作ったもの事実)を実装した。ブラウザーと Android で動かす所は、まだない。
+C# を 3 つの言語に直す所、[Windows で粒を動かして描く所](#段階-2-で作ったもの事実)、[曲線の値と Studio の画面](#段階-3-と-3b-で作ったもの事実)、[ブラウザーと Android で動かす所](#段階-4-で作ったもの事実)を実装した。
 
 ## 段階 1 で作ったもの（事実）
 
@@ -168,6 +168,39 @@ Fx.Size.At(Spark.Age/Spark.Life,Spark.Share)                            // Share
 - ブロックに分けられない文と、ノードに分けられない式は、C# の文字のまま見せる。
 - 読む側は `Authoring/EffectBlocks.cs` と `Authoring/EffectNodes.cs`、画面は `Studio.Desktop/StudioPage.Blocks.cs` と `StudioPage.EffectNodes.cs` にある。
 - 線をマウスでつなぎ直す操作と、ブラウザー版の Studio の画面は、まだない。
+
+## 段階 4 で作ったもの（事実）
+
+同じ C# の効果を、Windows、ブラウザー、Android で動かす。ゲームの側は何も書き分けない。
+
+| 環境 | 計算 | 描画 | 作った所 |
+| --- | --- | --- | --- |
+| Windows | HLSL | D3D12 の混ぜる表面 | `src/Windows/Graphics/StageEffects.cs` |
+| ブラウザー | WGSL | WebGPU。`effects.wgsl` | `src/Runtime/Browser/BrowserEffects.cs`、`wwwroot/effects.js` |
+| Android | GLSL ES 3.1 | GL ES 3.0 | `src/Runtime/Android/AndroidEffects.cs` |
+| 計算機能のない Android | 頂点の計算（GLSL ES 3.0） | GL ES 3.0 | 同上 |
+
+- 計算の順番は `EffectSchedule` の 1 か所だけにある。ブラウザーと Android は `PortableEffects` を共有し、命令の出し方だけが違う。
+- 場面の色は対数で書いてあり、直接は足せない。粒は別の画像に集め、最後に 1 度だけ線形へ直して合わせる。粒がない画素は 1 ビットも変えない。
+- ブラウザーと Android では、煙を置いた物で分けず、全部まとめて奥から並べる。ほかに透ける物を描かないからである。
+- **描く側はフレームを飛ばすことがある。** 進めなかった刻みは、次のフレームの仕事が引き継ぐ（`EffectBatch`）。8 刻みを超えた古い分は捨てるが、置いたときに 1 度だけ生まれる粒は、残った先頭の刻みで生まれる。
+
+### 番号と時刻だけで決まる粒
+
+`[EffectLoop]` の段を書くと、粒の値を GPU に残さない。描くたびに、番号と経過時間から作る。刻みの計算がなく、GPU の計算機能がない機材でも出る。
+
+```csharp
+[EffectLoop(Count=nameof(Count),Life=nameof(Life))]
+public static Fly Wander(float Age,uint Serial,in Fireflies Fx,in EffectFrame Frame,ref EffectRandom Random){ … }
+[EffectDraw]
+public static EffectSprite Draw(in Fly Fly)=>…;
+```
+
+- `Count` 個が、寿命を数で割った間隔で順に出始め、寿命が来ると次の番号で始め直す。寿命は 1～4095 刻み。
+- 段は、この段と描く段だけにする。ほかの粒を読めず、出来事からも生まれない。
+- 足りないときは、大切な物の粒を先に出す。
+
+Android の実機では、まだ動かしていない。`GameSurface.cs` への組み込みは、この環境でコンパイルできず、確かめていない。
 
 ## 書き方（採用案）
 
@@ -377,6 +410,19 @@ HLSL と GLSL は Vulkan で、WGSL は WebGPU（Dawn）で動かした。HLSL �
 | 曲線を使う粒の値 | 3 つの言語とも、CPU との差は 0.1 % 以下。動いている間に曲線を変えても同じ |
 | 取り込んだ曲線（直線、一定、3 次）の 201 か所の値 | UE の式との差は、最大の値の 0.4 % 以下 |
 | Studio の画面で直して保存したファイル | 直した行だけが変わった。開き直した図は、保存したときと同じ |
+
+### 段階 4 の実装で確かめたこと（測定）
+
+- 番号と時刻だけで決まる粒は、HLSL、WGSL、GLSL、ブラウザー、Android、計算機能のない Android の 6 つの道で、CPU の答えと合った。
+- `tests/EffectPortableProbe` を Windows 版と Web 版で動かし、960×540 の絵を比べた。
+
+| 効果 | 広さ（Web ÷ Windows） | 真ん中のずれ |
+| --- | --- | --- |
+| 赤い輪（番号と時刻だけ） | 88 % | 0.1 ドット |
+| 緑の粒（値を残す） | 83 % | 2.0 ドット |
+| 青い煙（奥から並べる） | 96 % | 0.8 ドット |
+
+広さの差は、画面全体の明るさの違いで、淡い縁を数えるかどうかが変わるためである。どの環境も GPU はソフトウェアの代わりなので、速さは測っていない。
 
 ## 検査
 

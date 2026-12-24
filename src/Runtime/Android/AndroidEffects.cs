@@ -1,0 +1,473 @@
+using System.Runtime.InteropServices;
+using Android.Opengl;
+using CSharpGameEngine.Effects;
+using Java.Nio;
+using GL=Android.Opengl.GLES20;
+using GL3=Android.Opengl.GLES30;
+using GL31=Android.Opengl.GLES31;
+
+namespace CSharpGameEngine.Runtime.Android;
+
+/// <summary>
+/// C# で書いた効果を OpenGL ES で動かす。計算の順番は <see cref="EffectSchedule"/> が決め、ここは命令を出すだけ。
+/// 計算機能（ES 3.1）がない機材では、状態を持たない粒だけを、頂点の計算で作って描く。
+/// GL のスレッドだけで使う。
+/// </summary>
+internal sealed class AndroidEffects:PortableEffects {
+    /// <summary>計算が使う置き場の番号。0 は見出しで、別の種類の置き場になる。</summary>
+    private const int DataSlot=1,CellsSlot=2,DrawnSlot=3,GivenSlot=4,ArgsSlot=5;
+    /// <summary>計算 1 つが同時に使う置き場の数の上限。</summary>
+    private const int BlocksPerKernel=4;
+    private const int WordBytes=sizeof(uint);
+    private const int SpriteBytes=(int)EffectSizes.SpriteWords*WordBytes;
+    /// <summary>頂点の計算が <c>Given</c> を読む画像の幅。1 点に 4 語を入れる。生成器の <c>GlslVertexWriter</c> と同じ。</summary>
+    private const int GivenWidth=1024;
+    private const int Barriers=GL31.GlShaderStorageBarrierBit|GL31.GlCommandBarrierBit|GL31.GlVertexAttribArrayBarrierBit;
+
+    /// <summary>効果 1 種類の、GPU の置き場。番号は GL の物。</summary>
+    private sealed class Buffers(int Drawings) {
+        internal int Data;
+        internal int Cells;
+        internal int Args;
+        internal readonly int[]Drawn=new int[Drawings];
+        /// <summary>頂点の計算で作った粒の数。計算機能で作ったときは負の数。</summary>
+        internal int Count=-1;
+    }
+    private readonly record struct Look(int Program,int View,int Lens,int TowardLight,int Sun,int Ambient);
+    private readonly Dictionary<Storage,Buffers>Places=[];
+    /// <summary>中身が同じ計算は、効果が違っても 1 つを使う。</summary>
+    private readonly Dictionary<string,int>Kernels=new(StringComparer.Ordinal);
+    private readonly Dictionary<string,(int Program,int Parameters)>Makers=new(StringComparer.Ordinal);
+    private readonly HashSet<string>Reported=[];
+    private Buffers Place=null!;
+    private bool HasCompute;
+    private bool CanGather;
+    private int Parameters,Given,GivenTexture,VertexArray;
+    private int GatherTexture,GatherFramebuffer,ResultTexture,ResultFramebuffer,Width,Height,Filter;
+    private int Combine;
+    private Look Glow,Smoke;
+    private ByteBuffer?Bytes;
+    private int[]Words=[];
+
+    private const string SpriteVertex="""
+        #version 300 es
+        layout(location=0) in vec4 centerAndSize;
+        layout(location=1) in vec4 color;
+        layout(location=2) in vec4 stretchAndAngle;
+        uniform mat4 view;
+        uniform vec4 lens;
+        uniform vec4 towardLight;
+        out vec3 eye;
+        out vec2 corner;
+        flat out vec4 tint;
+        flat out vec2 sizeAndAngle;
+        void main(){
+          int index=gl_VertexID%6;
+          corner=vec2(index==1||index==2||index==4?1.:-1.,index==2||index==4||index==5?1.:-1.);
+          float size=centerAndSize.w;
+          vec2 along=vec2(0.,1.);
+          float reach=size*.5;
+          vec2 streak=(view*vec4(stretchAndAngle.xyz,0.)).xy;
+          float streakLength=length(streak);
+          if(streakLength>1e-5){
+            along=streak/streakLength;
+            reach+=streakLength*.5;
+          }
+          vec2 across=vec2(along.y,-along.x);
+          eye=(view*vec4(centerAndSize.xyz,1.)).xyz+vec3(across*corner.x*size*.5+along*corner.y*reach,0.);
+          gl_Position=vec4(eye.xy*lens.xy,0.,eye.z);
+          if(towardLight.w>0.)gl_Position=vec4(eye.xy*lens.xy,0.,eye.z>0.?1.:-1.);
+          if(color.a<=0.||size<=0.)gl_Position=vec4(2.,2.,0.,1.);
+          tint=color;
+          sizeAndAngle=vec2(size,stretchAndAngle.w);
+        }
+        """;
+    private const string SpriteFragment="""
+        #version 300 es
+        precision highp float;
+        in vec3 eye;
+        in vec2 corner;
+        flat in vec4 tint;
+        flat in vec2 sizeAndAngle;
+        uniform highp sampler2D sceneDepth;
+        uniform vec4 lens;
+        uniform vec4 towardLight;
+        uniform vec4 sun;
+        uniform vec4 ambient;
+        out vec4 result;
+        float visible(float share){
+          // 面に刺さった所と、目の前に来た粒は、なめらかに消す。
+          float encoded=texelFetch(sceneDepth,ivec2(gl_FragCoord.xy),0).r;
+          float reach=towardLight.w>0.?eye.z:length(eye);
+          float size=sizeAndAngle.x;
+          float soft=1.;
+          if(encoded<1.)soft=clamp((exp2(encoded*log2(1.+lens.w))-1.-reach)/max(size*share,1e-4),0.,1.);
+          return soft*clamp(reach/max(size,1e-4)*2.-.3,0.,1.);
+        }
+        """;
+    private const string GlowFragment=SpriteFragment+"""
+
+        void main(){
+          float falloff=1.-dot(corner,corner);
+          float soft=visible(.1);
+          if(falloff<=0.||soft<=0.)discard;
+          result=vec4(tint.rgb*(tint.a*falloff*falloff*soft*sun.w),0.);
+        }
+        """;
+    private const string SmokeFragment=SpriteFragment+"""
+
+        float puffNoise(vec2 at){
+          vec2 cell=floor(at);
+          vec2 f=at-cell;
+          f=f*f*(3.-2.*f);
+          vec2 stride=vec2(127.1,311.7);
+          vec4 corners=fract(sin(vec4(dot(cell,stride),dot(cell+vec2(1.,0.),stride),dot(cell+vec2(0.,1.),stride),dot(cell+1.,stride)))*43758.5453);
+          return mix(mix(corners.x,corners.y,f.x),mix(corners.z,corners.w,f.x),f.y);
+        }
+        void main(){
+          float falloff=1.-dot(corner,corner);
+          float soft=visible(.5);
+          if(falloff<=0.||soft<=0.)discard;
+          float angle=sizeAndAngle.y;
+          float s=sin(angle),c=cos(angle);
+          vec2 turned=vec2(corner.x*c-corner.y*s,corner.x*s+corner.y*c);
+          float wisp=puffNoise(turned*2.2+angle*17.)*.6+puffNoise(turned*5.1+angle*31.)*.4;
+          float amount=clamp(tint.a*soft*smoothstep(0.,.7,falloff*(.55+.9*wisp)),0.,1.);
+          if(amount<=.002)discard;
+          vec3 toward=towardLight.w>0.?vec3(0.,0.,-1.):-normalize(eye);
+          vec3 normal=vec3(corner,0.)+toward*sqrt(falloff);
+          float wrapped=clamp((dot(normal,towardLight.xyz)+.6)/1.6,0.,1.);
+          result=vec4(tint.rgb*(ambient.rgb+sun.rgb*wrapped)*amount,amount);
+        }
+        """;
+    private const string CoverVertex="""
+        #version 300 es
+        void main(){gl_Position=vec4(vec2((gl_VertexID<<1)&2,gl_VertexID&2)*2.-1.,0.,1.);}
+        """;
+    /// <summary>集めた画像の rgb は足す光、a は後ろの色が通る割合。場面の色は対数で書いてあるので、戻してから合わせる。</summary>
+    private const string CombineFragment="""
+        #version 300 es
+        precision highp float;
+        uniform highp sampler2D sceneColor;
+        uniform highp sampler2D gathered;
+        out vec4 result;
+        void main(){
+          ivec2 at=ivec2(gl_FragCoord.xy);
+          vec4 encoded=texelFetch(sceneColor,at,0);
+          vec4 extra=texelFetch(gathered,at,0);
+          result=encoded;
+          // 何も描いていない所は、1 ビットも変えない。
+          if(extra!=vec4(0.,0.,0.,1.)){
+            vec3 color=(exp2(encoded.rgb*16.)-1.)/256.*extra.a+extra.rgb;
+            result.rgb=log2(1.+256.*max(color,vec3(0.)))/16.;
+          }
+        }
+        """;
+    /// <summary>頂点の計算だけを使うときの、何もしない後半。</summary>
+    private const string EmptyFragment="""
+        #version 300 es
+        precision mediump float;
+        out vec4 result;
+        void main(){result=vec4(0.);}
+        """;
+
+    /// <summary>新しい画面で使い始める。前の GL の物は、もうない。</summary>
+    internal void Start(){
+        this.Forget();
+        this.Places.Clear();
+        this.Kernels.Clear();
+        this.Makers.Clear();
+        this.Width=this.Height=0;
+        this.GatherTexture=this.GatherFramebuffer=this.ResultTexture=this.ResultFramebuffer=0;
+        this.Combine=0;
+        int[]Value=[0,0,0,0];
+        GL.GlGetIntegerv(GL3.GlMajorVersion,Value,0);
+        GL.GlGetIntegerv(GL3.GlMinorVersion,Value,1);
+        this.HasCompute=Value[0]>3||Value[0]==3&&Value[1]>=1;
+        if(this.HasCompute){
+            GL.GlGetIntegerv(GL31.GlMaxShaderStorageBufferBindings,Value,2);
+            GL.GlGetIntegerv(GL31.GlMaxComputeShaderStorageBlocks,Value,3);
+            this.HasCompute=Value[2]>ArgsSlot&&Value[3]>=BlocksPerKernel;
+        }
+        this.CanGather=true;
+        this.Parameters=MakeBuffer();
+        this.Given=MakeBuffer();
+        int[]Id=[0];
+        GL3.GlGenVertexArrays(1,Id,0);
+        this.VertexArray=Id[0];
+        this.GivenTexture=MakeTexture(GL.GlNearest);
+    }
+    /// <summary>試験で、計算機能のない機材と同じ道を通す。</summary>
+    internal void UseVertexOnly()=>this.HasCompute=false;
+
+    protected override bool CanRun(EffectProgram Program){
+        if(this.HasCompute||Program.IsStill){ return true; }
+        this.Report(Program.Name,"needs OpenGL ES 3.1 compute shaders with 6 storage buffer bindings. Write a stage with [EffectLoop] for devices without them.");
+        return false;
+    }
+    private void Report(string Name,string Reason){
+        if(this.Reported.Add(Name)){ Console.Error.WriteLine($"The effect '{Name}' is not shown on this device: it {Reason}"); }
+    }
+
+    /// <summary>粒を進め、場面の色と合わせる。戻り値は、画面に出す画像。粒がなければ <paramref name="Color"/> のまま。</summary>
+    /// <param name="Depth">場面の深度。対数で書いてある。</param>
+    /// <param name="Filter">画面へ拡大するときの補い方。</param>
+    internal int Draw(EffectBatch?Batch,in EffectView View,int Color,int Depth,int Width,int Height,int Filter){
+        if(Batch is null&&this.Places.Count==0||!this.CanGather){ return Color; }
+        var Drawings=this.Record(Batch);
+        if(Drawings.Count==0||!this.EnsureTargets(Width,Height,Filter)){ return Color; }
+        this.Gather(Drawings,in View,Depth);
+        GL.GlBindFramebuffer(GL.GlFramebuffer,this.ResultFramebuffer);
+        GL.GlUseProgram(this.Combine);
+        Bind(GL.GlTexture0,Color);
+        Bind(GL.GlTexture1,this.GatherTexture);
+        GL.GlActiveTexture(GL.GlTexture0);
+        GL.GlDrawArrays(GL.GlTriangles,0,3);
+        GL3.GlBindVertexArray(0);
+        return this.ResultTexture;
+    }
+    private void Gather(IReadOnlyList<Shown>Drawings,in EffectView View,int Depth){
+        GL.GlBindFramebuffer(GL.GlFramebuffer,this.GatherFramebuffer);
+        GL.GlViewport(0,0,this.Width,this.Height);
+        GL.GlDisable(GL.GlDepthTest);
+        GL.GlClearColor(0,0,0,1);
+        GL.GlClear(GL.GlColorBufferBit);
+        GL.GlEnable(GL.GlBlend);
+        GL.GlBlendFuncSeparate(GL.GlOne,GL.GlOneMinusSrcAlpha,GL.GlZero,GL.GlOneMinusSrcAlpha);
+        Bind(GL.GlTexture0,Depth);
+        GL3.GlBindVertexArray(this.VertexArray);
+        for(var Slot=0;Slot<3;Slot++){
+            GL.GlEnableVertexAttribArray(Slot);
+            GL3.GlVertexAttribDivisor(Slot,1);
+        }
+        foreach(var Shown in Drawings){
+            var Used=this.Glow;
+            if(Shown.Look==EffectLook.Smoke){ Used=this.Smoke; }
+            this.UseLook(in Used,in View);
+            var Place=this.Places[Shown.Storage];
+            GL.GlBindBuffer(GL.GlArrayBuffer,Place.Drawn[Shown.Drawing]);
+            for(var Slot=0;Slot<3;Slot++){ GL.GlVertexAttribPointer(Slot,4,GL.GlFloat,false,SpriteBytes,Slot*4*WordBytes); }
+            if(Place.Count>=0){
+                GL3.GlDrawArraysInstanced(GL.GlTriangles,0,6,Place.Count);
+            }else{
+                GL.GlBindBuffer(GL31.GlDrawIndirectBuffer,Place.Args);
+                GL31.GlDrawArraysIndirect(GL.GlTriangles,EffectSizes.QuadArgs*WordBytes);
+            }
+        }
+        for(var Slot=0;Slot<3;Slot++){
+            GL3.GlVertexAttribDivisor(Slot,0);
+            GL.GlDisableVertexAttribArray(Slot);
+        }
+        GL.GlDisable(GL.GlBlend);
+    }
+    private void UseLook(in Look Used,in EffectView View){
+        GL.GlUseProgram(Used.Program);
+        var M=View.View;
+        GL.GlUniformMatrix4fv(Used.View,1,false,[M.M11,M.M12,M.M13,M.M14,M.M21,M.M22,M.M23,M.M24,M.M31,M.M32,M.M33,M.M34,M.M41,M.M42,M.M43,M.M44],0);
+        GL.GlUniform4f(Used.Lens,View.Lens.X,View.Lens.Y,View.Lens.Z,View.Lens.W);
+        var Parallel=0f;
+        if(View.IsParallel){ Parallel=1f; }
+        GL.GlUniform4f(Used.TowardLight,View.TowardLight.X,View.TowardLight.Y,View.TowardLight.Z,Parallel);
+        GL.GlUniform4f(Used.Sun,View.Sun.X,View.Sun.Y,View.Sun.Z,View.Exposure);
+        GL.GlUniform4f(Used.Ambient,View.Ambient.X,View.Ambient.Y,View.Ambient.Z,0f);
+    }
+
+    protected override void Open(in EffectSizes Sizes,bool IsNew,bool IsGrown){
+        if(IsNew){
+            this.Places.Add(this.Current,new(this.Current.Program.Drawings.Length));
+        }
+        this.Place=this.Places[this.Current];
+        if(this.HasCompute){
+            if(IsNew){ this.Place.Data=MakeStorage(Sizes.DataWords); }
+            if(IsGrown){
+                ReleaseBuffers(this.Place.Cells,this.Place.Args);
+                this.Place.Cells=MakeStorage(Sizes.CellWords);
+                this.Place.Args=MakeStorage(Sizes.ArgWords);
+            }
+        }
+        if(IsGrown){
+            ReleaseBuffers(this.Place.Drawn);
+            for(var Index=0;Index<this.Place.Drawn.Length;Index++){ this.Place.Drawn[Index]=MakeStorage(Sizes.DrawnWords); }
+        }
+        if(this.HasCompute){
+            GL3.GlBindBufferBase(GL31.GlShaderStorageBuffer,DataSlot,this.Place.Data);
+            GL3.GlBindBufferBase(GL31.GlShaderStorageBuffer,CellsSlot,this.Place.Cells);
+            GL3.GlBindBufferBase(GL31.GlShaderStorageBuffer,ArgsSlot,this.Place.Args);
+            GL3.GlBindBufferBase(GL3.GlUniformBuffer,0,this.Parameters);
+            this.UseDrawn(0);
+        }
+    }
+    protected override void Close(Storage Storage){
+        this.Places.Remove(Storage,out var Old);
+        ReleaseBuffers(Old!.Data,Old.Cells,Old.Args);
+        ReleaseBuffers(Old.Drawn);
+    }
+    public override void UseGiven(ReadOnlySpan<uint>Words){
+        this.Upload(GL31.GlShaderStorageBuffer,this.Given,Words);
+        GL3.GlBindBufferBase(GL31.GlShaderStorageBuffer,GivenSlot,this.Given);
+    }
+    public override void UseDrawn(int Drawing)=>GL3.GlBindBufferBase(GL31.GlShaderStorageBuffer,DrawnSlot,this.Place.Drawn[Drawing]);
+    public override void Run(EffectKernel Kernel,in EffectPlan Plan,uint Groups){
+        this.Use(Kernel,in Plan);
+        GL31.GlDispatchCompute((int)Groups,1,1);
+        GL31.GlMemoryBarrier(Barriers);
+    }
+    public override void RunIndirect(EffectKernel Kernel,in EffectPlan Plan,uint ArgsWord){
+        this.Use(Kernel,in Plan);
+        GL.GlBindBuffer(GL31.GlDispatchIndirectBuffer,this.Place.Args);
+        GL31.GlDispatchComputeIndirect(ArgsWord*WordBytes);
+        GL31.GlMemoryBarrier(Barriers);
+    }
+    private void Use(EffectKernel Kernel,in EffectPlan Plan){
+        if(!this.Kernels.TryGetValue(Kernel.Key,out var Program)){
+            Program=Link(Kernel.Name,(GL31.GlComputeShader,Kernel.Text));
+            this.Kernels.Add(Kernel.Key,Program);
+        }
+        this.Upload(GL3.GlUniformBuffer,this.Parameters,MemoryMarshal.Cast<EffectPlan,uint>(new ReadOnlySpan<EffectPlan>(in Plan)));
+        GL.GlUseProgram(Program);
+    }
+
+    protected override void Prepare(EffectWork Work){
+        if(this.HasCompute){
+            base.Prepare(Work);
+            return;
+        }
+        // 計算機能がないので、頂点の計算で描く物を作る。煙は、奥から並べずに描く。
+        this.Place.Count=Work.Born;
+        if(Work.Born==0){ return; }
+        GL.GlActiveTexture(GL.GlTexture0);
+        GL.GlBindTexture(GL.GlTexture2d,this.GivenTexture);
+        var Height=(Work.Rows.Length+4*GivenWidth-1)/(4*GivenWidth);
+        GL.GlTexImage2D(GL.GlTexture2d,0,GL3.GlRgba32ui,GivenWidth,Height,0,GL3.GlRgbaInteger,GL.GlUnsignedInt,this.Fill(Work.Rows,Height*GivenWidth*4));
+        var Plan=this.Current.Schedule.PlanOf(Work);
+        var Values=MemoryMarshal.Cast<EffectPlan,int>(new ReadOnlySpan<EffectPlan>(in Plan)).ToArray();
+        GL3.GlBindVertexArray(0);
+        GL.GlEnable(GL3.GlRasterizerDiscard);
+        for(var Index=0;Index<this.Place.Drawn.Length;Index++){
+            var Drawing=this.Current.Program.Drawings[Index];
+            var (Program,Parameters)=this.MakerOf(Drawing);
+            GL.GlUseProgram(Program);
+            GL3.GlUniform4uiv(Parameters,Values.Length/4,Values,0);
+            GL3.GlBindBufferBase(GL3.GlTransformFeedbackBuffer,0,this.Place.Drawn[Index]);
+            GL3.GlBeginTransformFeedback(GL.GlPoints);
+            GL.GlDrawArrays(GL.GlPoints,0,Work.Born);
+            GL3.GlEndTransformFeedback();
+        }
+        GL3.GlBindBufferBase(GL3.GlTransformFeedbackBuffer,0,0);
+        GL.GlDisable(GL3.GlRasterizerDiscard);
+    }
+    private (int Program,int Parameters)MakerOf(EffectDrawing Drawing){
+        if(this.Makers.TryGetValue(Drawing.Draw.Key,out var Known)){ return Known; }
+        var Program=Link(Drawing.Draw.Name,true,(GL.GlVertexShader,Drawing.VertexText),(GL.GlFragmentShader,EmptyFragment));
+        Known=(Program,GL.GlGetUniformLocation(Program,"Params"));
+        GL.GlUseProgram(Program);
+        GL.GlUniform1i(GL.GlGetUniformLocation(Program,"GivenWords"),0);
+        this.Makers.Add(Drawing.Draw.Key,Known);
+        return Known;
+    }
+
+    /// <summary>粒を集める画像と、合わせた画像を用意する。小数の画像に描けない機材では、効果を出さない。</summary>
+    private bool EnsureTargets(int Width,int Height,int Filter){
+        if(this.Combine==0){
+            this.Glow=LookOf(GlowFragment);
+            this.Smoke=LookOf(SmokeFragment);
+            this.Combine=Link("Combine",(GL.GlVertexShader,CoverVertex),(GL.GlFragmentShader,CombineFragment));
+            GL.GlUseProgram(this.Combine);
+            GL.GlUniform1i(GL.GlGetUniformLocation(this.Combine,"sceneColor"),0);
+            GL.GlUniform1i(GL.GlGetUniformLocation(this.Combine,"gathered"),1);
+        }
+        if(this.Width==Width&&this.Height==Height&&this.Filter==Filter){ return true; }
+        if(this.GatherTexture!=0){
+            GL.GlDeleteTextures(2,[this.GatherTexture,this.ResultTexture],0);
+            GL.GlDeleteFramebuffers(2,[this.GatherFramebuffer,this.ResultFramebuffer],0);
+        }
+        (this.Width,this.Height,this.Filter)=(Width,Height,Filter);
+        GL.GlActiveTexture(GL.GlTexture0);
+        this.GatherTexture=MakeTexture(GL.GlNearest);
+        GL.GlTexImage2D(GL.GlTexture2d,0,GL3.GlRgba16f,Width,Height,0,GL.GlRgba,GL3.GlHalfFloat,null);
+        this.GatherFramebuffer=MakeFramebuffer(this.GatherTexture);
+        this.CanGather=GL.GlCheckFramebufferStatus(GL.GlFramebuffer)==GL.GlFramebufferComplete;
+        this.ResultTexture=MakeTexture(Filter);
+        GL.GlTexImage2D(GL.GlTexture2d,0,GL.GlRgba,Width,Height,0,GL.GlRgba,GL.GlUnsignedByte,null);
+        this.ResultFramebuffer=MakeFramebuffer(this.ResultTexture);
+        if(!this.CanGather){ this.Report("*","needs a floating-point render target (EXT_color_buffer_half_float)."); }
+        return this.CanGather;
+    }
+    private static Look LookOf(string Fragment){
+        var Program=Link("Sprites",(GL.GlVertexShader,SpriteVertex),(GL.GlFragmentShader,Fragment));
+        GL.GlUseProgram(Program);
+        GL.GlUniform1i(GL.GlGetUniformLocation(Program,"sceneDepth"),0);
+        int Find(string Name)=>GL.GlGetUniformLocation(Program,Name);
+        return new(Program,Find("view"),Find("lens"),Find("towardLight"),Find("sun"),Find("ambient"));
+    }
+    private static void Bind(int Unit,int Texture){
+        GL.GlActiveTexture(Unit);
+        GL.GlBindTexture(GL.GlTexture2d,Texture);
+    }
+    private static int MakeTexture(int Filter){
+        int[]Id=[0];
+        GL.GlGenTextures(1,Id,0);
+        GL.GlBindTexture(GL.GlTexture2d,Id[0]);
+        GL.GlTexParameteri(GL.GlTexture2d,GL.GlTextureMinFilter,Filter);
+        GL.GlTexParameteri(GL.GlTexture2d,GL.GlTextureMagFilter,Filter);
+        GL.GlTexParameteri(GL.GlTexture2d,GL.GlTextureWrapS,GL.GlClampToEdge);
+        GL.GlTexParameteri(GL.GlTexture2d,GL.GlTextureWrapT,GL.GlClampToEdge);
+        return Id[0];
+    }
+    private static int MakeFramebuffer(int Texture){
+        int[]Id=[0];
+        GL.GlGenFramebuffers(1,Id,0);
+        GL.GlBindFramebuffer(GL.GlFramebuffer,Id[0]);
+        GL.GlFramebufferTexture2D(GL.GlFramebuffer,GL.GlColorAttachment0,GL.GlTexture2d,Texture,0);
+        return Id[0];
+    }
+    private static int MakeBuffer(){
+        int[]Id=[0];
+        GL.GlGenBuffers(1,Id,0);
+        return Id[0];
+    }
+    private static int MakeStorage(uint Words){
+        var Id=MakeBuffer();
+        GL.GlBindBuffer(GL.GlArrayBuffer,Id);
+        GL.GlBufferData(GL.GlArrayBuffer,checked((int)(Words*WordBytes)),null,GL3.GlDynamicCopy);
+        return Id;
+    }
+    private static void ReleaseBuffers(params int[]Ids)=>GL.GlDeleteBuffers(Ids.Length,Ids,0);
+    private void Upload(int Target,int Id,ReadOnlySpan<uint>Values){
+        GL.GlBindBuffer(Target,Id);
+        GL.GlBufferData(Target,Values.Length*WordBytes,this.Fill(Values,Values.Length),GL.GlStreamDraw);
+    }
+    /// <summary>GL へ渡すための、Java の側の置き場に写す。</summary>
+    /// <param name="Room">置き場に要る語の数。<paramref name="Values"/> より後ろは、読まれない。</param>
+    private ByteBuffer Fill(ReadOnlySpan<uint>Values,int Room){
+        if(this.Words.Length<Room){
+            this.Words=new int[Room*2];
+            this.Bytes?.Dispose();
+            this.Bytes=ByteBuffer.AllocateDirect(this.Words.Length*WordBytes)!;
+            this.Bytes.Order(ByteOrder.NativeOrder()!);
+        }
+        MemoryMarshal.Cast<uint,int>(Values).CopyTo(this.Words);
+        using var Target=this.Bytes!.AsIntBuffer()!;
+        Target.Put(this.Words,0,Values.Length);
+        return this.Bytes;
+    }
+    private static int Link(string Name,params (int Type,string Source)[]Parts)=>Link(Name,false,Parts);
+    private static int Link(string Name,bool Capture,params (int Type,string Source)[]Parts){
+        var Program=GL.GlCreateProgram();
+        int[]Ok=[0];
+        foreach(var (Type,Source) in Parts){
+            var Shader=GL.GlCreateShader(Type);
+            GL.GlShaderSource(Shader,Source);
+            GL.GlCompileShader(Shader);
+            GL.GlGetShaderiv(Shader,GL.GlCompileStatus,Ok,0);
+            if(Ok[0]==0){ throw new InvalidOperationException($"The effect step '{Name}' does not compile. {GL.GlGetShaderInfoLog(Shader)}"); }
+            GL.GlAttachShader(Program,Shader);
+            GL.GlDeleteShader(Shader);
+        }
+        if(Capture){ GL3.GlTransformFeedbackVaryings(Program,["Made0","Made1","Made2"],GL3.GlInterleavedAttribs); }
+        GL.GlLinkProgram(Program);
+        GL.GlGetProgramiv(Program,GL.GlLinkStatus,Ok,0);
+        if(Ok[0]==0){ throw new InvalidOperationException($"The effect step '{Name}' does not link. {GL.GlGetProgramInfoLog(Program)}"); }
+        return Program;
+    }
+}

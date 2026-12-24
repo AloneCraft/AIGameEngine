@@ -450,9 +450,9 @@ public sealed class RenderServer:IDisposable {
     }
 
     /// <summary>C# で書いた効果の、このフレームの仕事。毎フレーム渡す。渡さないフレームは、進めずに同じ物を描く。</summary>
-    public void SetEffects(ReadOnlySpan<EffectWork>Works){
-        this.Backend.SetEffects(Works);
-        this.PendingFrame.RecordEffects(Works);
+    public void SetEffects(EffectBatch?Batch){
+        this.Backend.SetEffects(Batch);
+        this.PendingFrame.RecordEffects(Batch);
     }
 
     public RenderCameraPreviewDiagnostics[]GetCameraPreviewDiagnostics()=>

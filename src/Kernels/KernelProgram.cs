@@ -4,7 +4,13 @@ using Microsoft.CodeAnalysis;
 namespace CSharpGameEngine.Kernels;
 
 /// <summary>書き出す言語。Windows は HLSL、ブラウザーは WGSL、Android は GLSL ES 3.1 を使う。</summary>
-public enum KernelLanguage { Hlsl,Wgsl,Glsl }
+public enum KernelLanguage {
+    Hlsl,
+    Wgsl,
+    Glsl,
+    /// <summary>GPU の計算機能がない Android（GLSL ES 3.0）。状態を持たない粒の描く計算だけを、頂点の計算として書く。</summary>
+    GlslVertex
+}
 
 /// <summary>答え合わせのために、最適化を止められるようにする。ふだんは既定のまま使う。</summary>
 public sealed class KernelOptions {
@@ -87,6 +93,12 @@ public sealed class KernelBirthStage(string Name,string?PerSecond,string?Count,K
     public KernelStruct?Event { get; }=Event;
 }
 
+/// <summary>状態を持たない粒の、数と寿命（秒）を持つ効果の値の名前。</summary>
+public sealed class KernelLoopStage(string Count,string Life) {
+    public string Count { get; }=Count;
+    public string Life { get; }=Life;
+}
+
 /// <summary>GPU に送る struct。CPU は、この順に語を並べる。</summary>
 public sealed class KernelStruct(string TypeName,int Words,ImmutableArray<string>Members) {
     public string TypeName { get; }=TypeName;
@@ -104,12 +116,14 @@ public sealed class KernelStruct(string TypeName,int Words,ImmutableArray<string
 /// 置いた物ごとの値は <c>Given</c> の行にあり、行の先頭は <see cref="RowHeaderWords"/> 語の見出しである。
 /// </summary>
 public sealed class KernelParticles {
-    /// <summary>行の見出し。語 0 が 1 なら置いてある。語 1 が乱数の種、語 2～4 が描画空間での固定点。</summary>
+    /// <summary>行の見出し。語 0 が 1 なら置いてある。語 1 が乱数の種、語 2～4 が描画空間での固定点。状態を持たない粒では、語 5 が進んだ刻みの数、語 6 が 1 刻みの秒。</summary>
     public const int RowHeaderWords=8;
     public const int BirthWords=4;
+    public const int TicksWord=5;
+    public const int StepWord=6;
     public const string Owner="(owner)";
     public const string Serial="(serial)";
-    internal KernelParticles(ImmutableArray<KernelBirthStage>Births,ImmutableArray<KernelStruct>Inputs,int RowWords,int AgeWord,int LifeWord,int OwnerWord,ImmutableArray<bool>SortedDraws){
+    internal KernelParticles(ImmutableArray<KernelBirthStage>Births,ImmutableArray<KernelStruct>Inputs,int RowWords,int AgeWord,int LifeWord,int OwnerWord,ImmutableArray<bool>SortedDraws,KernelLoopStage?Loop){
         this.Births=Births;
         this.Inputs=Inputs;
         this.RowWords=RowWords;
@@ -117,6 +131,7 @@ public sealed class KernelParticles {
         this.LifeWord=LifeWord;
         this.OwnerWord=OwnerWord;
         this.SortedDraws=SortedDraws;
+        this.Loop=Loop;
     }
     public ImmutableArray<KernelBirthStage>Births { get; }
     /// <summary>行の見出しの後ろに並ぶ、置いた物の値。</summary>
@@ -127,6 +142,8 @@ public sealed class KernelParticles {
     public int OwnerWord { get; }
     /// <summary>描く段ごとに、奥から順に並べるか。</summary>
     public ImmutableArray<bool>SortedDraws { get; }
+    /// <summary>状態を持たない粒なら、数と寿命の決め方。その場合、粒の置き場はない。</summary>
+    public KernelLoopStage?Loop { get; }
 }
 
 /// <summary>
@@ -150,6 +167,8 @@ public sealed class KernelProgram {
         var Analyzer=new ElementAccess.Analyzer();
         var Access=Reader.Stages.ToDictionary(static Stage=>Stage,Stage=>{
             var Place=Stage.Roles.Select(static Item=>Item.Role).ToList().IndexOf(StageRole.Element);
+            // 粒を返す段は、粒を受けない。
+            if(Place<0){ return new(); }
             return Analyzer.Of(Stage.Function,Place);
         });
         var Read=new HashSet<KernelMember>(Access.Values.SelectMany(static Item=>Item.Reads));
@@ -159,6 +178,7 @@ public sealed class KernelProgram {
             Read.Add(this.Element.Find("Life")!);
         }
         var Kept=this.Element.Members.Where(Member=>!Options.RemoveUnused||Read.Contains(Member)).ToArray();
+        if(Reader.IsStill){ Kept=[]; }
         var Fields=ImmutableArray.CreateBuilder<KernelField>();
         foreach(var Member in Kept){
             Fields.Add(new(Member.SourceName,this.Stride,Member.Type.Words));
@@ -168,21 +188,23 @@ public sealed class KernelProgram {
             foreach(var Name in new[]{ KernelParticles.Owner,KernelParticles.Serial }){ Fields.Add(new(Name,this.Stride++,1)); }
         }
         this.Fields=Fields.ToImmutable();
-        this.DroppedFields=[..this.Element.Members.Except(Kept).Select(static Member=>Member.SourceName)];
+        this.DroppedFields=[..this.Element.Members.Where(_=>!Reader.IsStill).Except(Kept).Select(static Member=>Member.SourceName)];
         var Inputs=ImmutableArray.CreateBuilder<KernelInput>();
         var Words=HeaderWords;
-        if(Reader.HasBirth){ Words=KernelParticles.RowHeaderWords; }
+        if(Reader.IsManaged){ Words=KernelParticles.RowHeaderWords; }
         foreach(var Type in Reader.Inputs){
             Inputs.Add(new(Type.SourceName,Words,Type.Words));
             Words+=Type.Words;
         }
         this.Inputs=Inputs.ToImmutable();
         this.ParameterWords=(Words+3)/4*4;
-        if(Reader.HasBirth){
+        if(Reader.IsManaged){
             this.ParameterWords=EffectPlanLayout.Words;
+            KernelLoopStage?Loop=null;
+            if(Reader.Stages.FirstOrDefault(static Stage=>Stage.Loop!=null)?.Loop is { } Found){ Loop=new(Found.Count,Found.Life); }
             this.Particles=new([..Reader.Stages.Where(static Stage=>Stage.Birth!=null).Select(static Stage=>new KernelBirthStage(Stage.Name,Stage.Birth!.PerSecond,Stage.Birth.Count,KernelStruct.Of(Stage.Birth.Event)))],
-                [..Reader.Inputs.Select(static Type=>KernelStruct.Of(Type)!)],Words,this.WordOf("Age"),this.WordOf("Life"),this.WordOf(KernelParticles.Owner),
-                [..Reader.Stages.Where(static Stage=>Stage.Drawn!=null).Select(static Stage=>Stage.IsSorted)]);
+                [..Reader.Inputs.Select(static Type=>KernelStruct.Of(Type)!)],Words,this.PlaceOf("Age"),this.PlaceOf("Life"),this.PlaceOf(KernelParticles.Owner),
+                [..Reader.Stages.Where(static Stage=>Stage.Drawn!=null).Select(static Stage=>Stage.IsSorted)],Loop);
         }
         this.Cells=[..Context.Grids.Select(static Grid=>new KernelCells(Grid.Cell.SourceName,Grid.Count,Grid.Offset,Grid.Cell.Words))];
         this.CellWords=Context.Grids.Sum(static Grid=>Grid.Count*Grid.Cell.Words);
@@ -202,6 +224,8 @@ public sealed class KernelProgram {
         }
         this.Passes=Passes.ToImmutable();
     }
+    /// <summary>粒を保存しない効果では 0。</summary>
+    private int PlaceOf(string Name)=>this.Fields.FirstOrDefault(Field=>Field.Name==Name).Offset;
     internal int WordOf(string Name)=>this.Fields.First(Field=>Field.Name==Name).Offset;
     /// <summary>粒の置き場の上限。描く側の <c>EffectProgram</c> と同じ値。</summary>
     internal const int MaximumCapacity=1<<20;

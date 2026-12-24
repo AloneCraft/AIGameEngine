@@ -2,9 +2,9 @@
   {
     "id": "one-tick",
     "breaks": "1 フレームに 1 刻みしか進めず、遅い描画で粒が遅れる",
-    "file": "src/Runtime/Effects/EffectGroup.cs",
-    "find": "public const int MaximumTicks=8;",
-    "replace": "public const int MaximumTicks=1;",
+    "file": "src/Engine/Rendering/Effects/EffectBatch.cs",
+    "find": "var Lost=Math.Max(Ticks.Count-MaximumTicks,0);",
+    "replace": "var Lost=Math.Max(Ticks.Count-1,0);",
     "caughtBy": [
       "particles"
     ]

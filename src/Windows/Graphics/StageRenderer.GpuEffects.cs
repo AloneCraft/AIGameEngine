@@ -19,13 +19,13 @@ public sealed unsafe partial class StageRenderer {
         this.GpuEffects.Set(Fields,Volumes);
     }
     /// <summary>C# で書いた効果の仕事。次に渡すまで、進めずに同じ物を描き続ける。</summary>
-    internal void SetEffects(ReadOnlySpan<EffectWork>Works){
+    internal void SetEffects(EffectBatch?Batch){
         this.ThrowIfDisposed();
         if(this.Effects is null){
-            if(Works.IsEmpty){ return; }
+            if(Batch is null){ return; }
             this.Effects=new(this.Device!,this.ShaderArtifactPath,FrameCount,Resource=>this.Retire(Resource));
         }
-        this.Effects.Set(Works);
+        this.Effects.Set(Batch);
     }
     private bool RecordGpuEffects(){
         this.VisibleEffects.Clear();

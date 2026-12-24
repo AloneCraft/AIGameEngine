@@ -1,0 +1,157 @@
+// C# で書いた効果を WebGPU で動かす。計算の順番は C# の EffectSchedule が決め、BrowserEffects が数の列にする。ここは、その列を読んで命令を出すだけ。
+const headerWords=40,planWords=32,quadArgs=12,spriteBytes=48;
+const open=1,given=2,drawn=3,run=4,runIndirect=5,show=6,close=7;
+const viewBytes=160;
+
+export async function createEffects(device,api) {
+    const code=await (await fetch("./effects.wgsl")).text();
+    const module=device.createShaderModule({label:"aige-effect-sprites",code});
+    const storages=new Map(),kernels=[],uploads=new Map();
+    const alignment=Math.max(device.limits.minUniformBufferOffsetAlignment,device.limits.minStorageBufferOffsetAlignment);
+    const viewBuffer=device.createBuffer({label:"aige-effect-view",size:viewBytes,usage:GPUBufferUsage.UNIFORM|GPUBufferUsage.COPY_DST});
+    const viewData=new Float32Array(viewBytes/4);
+    let looks,combinePipeline,gathered,combined,groups,sceneViews;
+
+    function sprites(entryPoint) {
+        return device.createRenderPipeline({label:"aige-effect-"+entryPoint,layout:"auto",
+            vertex:{module,entryPoint:"particle",buffers:[{arrayStride:spriteBytes,stepMode:"instance",attributes:[0,1,2].map(index=>
+                ({shaderLocation:index,format:"float32x4",offset:index*16}))}]},
+            fragment:{module,entryPoint,targets:[{format:"rgba16float",blend:{
+                color:{srcFactor:"one",dstFactor:"one-minus-src-alpha"},alpha:{srcFactor:"zero",dstFactor:"one-minus-src-alpha"}}}]},
+            primitive:{topology:"triangle-list"}});
+    }
+    function kernelOf(number) {
+        return kernels[number]??=(()=>{
+            const code=api.EffectText(number);
+            const pipeline=device.createComputePipeline({label:"aige-effect-"+number,layout:"auto",
+                compute:{module:device.createShaderModule({label:"aige-effect-"+number,code}),entryPoint:"main"}});
+            // 置き場は番号で選ぶ。使う物だけが宣言してある。
+            const slots=[...code.matchAll(/@binding\((\d+)\)/g)].map(match=>+match[1]);
+            return {pipeline,slots,layout:pipeline.getBindGroupLayout(0)};
+        })();
+    }
+    function storage(words,label,extra=0) {
+        return device.createBuffer({label,size:words*4,usage:GPUBufferUsage.STORAGE|extra});
+    }
+    // 1 フレームに CPU から渡す値を、1 つの置き場にまとめる。
+    function pack(label,parts,usage) {
+        let size=0;
+        const offsets=parts.map(part=>{const at=size;size+=Math.ceil(part.byteLength/alignment)*alignment;return at;});
+        let buffer=uploads.get(label);
+        if(!buffer||buffer.size<size) {
+            buffer?.destroy();
+            buffer=device.createBuffer({label,size:Math.max(size,alignment)*2,usage:usage|GPUBufferUsage.COPY_DST});
+            uploads.set(label,buffer);
+        }
+        const data=new Uint8Array(size);
+        parts.forEach((part,index)=>data.set(new Uint8Array(part.buffer,part.byteOffset,part.byteLength),offsets[index]));
+        device.queue.writeBuffer(buffer,0,data);
+        return {buffer,offsets};
+    }
+    function release(id) {
+        const old=storages.get(id);
+        storages.delete(id);
+        for(const buffer of [old.data,old.cells,old.args,...old.drawn]) buffer.destroy();
+    }
+    /** 粒を進め、描く物を書く。描く物の一覧を返す。 */
+    function advance(encoder,lensX,lensY) {
+        const bytes=api.Effects(lensX,lensY);
+        if(bytes.byteLength===0) return [];
+        const words=new Uint32Array(bytes.buffer,bytes.byteOffset,bytes.byteLength/4);
+        viewData.set(new Float32Array(words.buffer,words.byteOffset,32));
+        const plans=[],values=[],calls=[],shown=[];
+        let current,given_=0,target=0;
+        for(let at=headerWords;at<words.length;) {
+            switch(words[at++]) {
+                case open: {
+                    const [id,isNew,isGrown,dataWords,cellWords,drawnWords,argWords,drawings]=words.subarray(at,at+8);
+                    at+=8;
+                    if(isNew) storages.set(id,{data:storage(dataWords,"aige-effect-data"),drawn:[]});
+                    current=storages.get(id);
+                    if(isGrown) {
+                        for(const buffer of [current.cells,current.args,...current.drawn]) buffer?.destroy();
+                        current.cells=storage(cellWords,"aige-effect-cells");
+                        current.args=storage(argWords,"aige-effect-args",GPUBufferUsage.INDIRECT);
+                        current.drawn=Array.from({length:drawings},()=>storage(drawnWords,"aige-effect-drawn",GPUBufferUsage.VERTEX));
+                    }
+                    target=0;
+                    break;
+                }
+                case given: {
+                    const count=words[at++];
+                    given_=values.push(words.subarray(at,at+count))-1;
+                    at+=count;
+                    break;
+                }
+                case drawn: target=words[at++]; break;
+                case run: case runIndirect: {
+                    const isIndirect=words[at-1]===runIndirect;
+                    plans.push(words.subarray(at+2,at+2+planWords));
+                    calls.push({kernel:kernelOf(words[at]),count:words[at+1],isIndirect,storage:current,target,value:given_});
+                    at+=2+planWords;
+                    break;
+                }
+                case show: shown.push({storage:storages.get(words[at]),drawing:words[at+1],look:words[at+2]}); at+=3; break;
+                case close: release(words[at++]); break;
+                default: throw new Error("効果の命令が読めません。");
+            }
+        }
+        if(calls.length) {
+            const planUpload=pack("aige-effect-plans",plans,GPUBufferUsage.UNIFORM);
+            const valueUpload=pack("aige-effect-values",values,GPUBufferUsage.STORAGE);
+            const pass=encoder.beginComputePass({label:"aige-effects"});
+            calls.forEach((call,index)=>{
+                const {data,cells,args,drawn}=call.storage;
+                const resources=[
+                    {buffer:planUpload.buffer,offset:planUpload.offsets[index],size:planWords*4},{buffer:data},{buffer:cells},{buffer:drawn[call.target]},
+                    {buffer:valueUpload.buffer,offset:valueUpload.offsets[call.value],size:values[call.value].byteLength},{buffer:args},
+                ];
+                pass.setPipeline(call.kernel.pipeline);
+                pass.setBindGroup(0,device.createBindGroup({layout:call.kernel.layout,
+                    entries:call.kernel.slots.map(binding=>({binding,resource:resources[binding]}))}));
+                if(call.isIndirect) pass.dispatchWorkgroupsIndirect(args,call.count*4);
+                else pass.dispatchWorkgroups(call.count);
+            });
+            pass.end();
+        }
+        return shown;
+    }
+    /** 粒を集めて、場面の色と合わせた画像を返す。 */
+    function draw(encoder,shown,color,depth) {
+        looks??=[sprites("glow"),sprites("smoke")];
+        combinePipeline??=device.createRenderPipeline({label:"aige-effect-combine",layout:"auto",vertex:{module,entryPoint:"cover"},
+            fragment:{module,entryPoint:"combine",targets:[{format:"rgba16float"}]},primitive:{topology:"triangle-list"}});
+        if(sceneViews?.color!==color) {
+            gathered?.destroy();combined?.destroy();
+            const target=label=>device.createTexture({label,size:[color.width,color.height],format:"rgba16float",
+                usage:GPUTextureUsage.RENDER_ATTACHMENT|GPUTextureUsage.TEXTURE_BINDING});
+            gathered=target("aige-effect-gathered");combined=target("aige-effect-combined");
+            sceneViews={color,gathered:gathered.createView(),combined:combined.createView()};
+            const view={binding:0,resource:{buffer:viewBuffer}};
+            groups=looks.map(pipeline=>device.createBindGroup({layout:pipeline.getBindGroupLayout(0),entries:[view,{binding:1,resource:depth.createView()}]}));
+            groups.push(device.createBindGroup({layout:combinePipeline.getBindGroupLayout(0),
+                entries:[{binding:2,resource:color.createView()},{binding:3,resource:sceneViews.gathered}]}));
+        }
+        device.queue.writeBuffer(viewBuffer,0,viewData);
+        const pass=encoder.beginRenderPass({label:"aige-effect-gather",colorAttachments:[{view:sceneViews.gathered,loadOp:"clear",storeOp:"store",clearValue:[0,0,0,1]}]});
+        for(const {storage,drawing,look} of shown) {
+            pass.setPipeline(looks[look]);
+            pass.setBindGroup(0,groups[look]);
+            pass.setVertexBuffer(0,storage.drawn[drawing]);
+            pass.drawIndirect(storage.args,quadArgs*4);
+        }
+        pass.end();
+        const merge=encoder.beginRenderPass({label:"aige-effect-combine",colorAttachments:[{view:sceneViews.combined,loadOp:"clear",storeOp:"store",clearValue:[0,0,0,0]}]});
+        merge.setPipeline(combinePipeline);
+        merge.setBindGroup(0,groups[2]);
+        merge.draw(3);
+        merge.end();
+        return combined;
+    }
+    function destroy() {
+        for(const id of [...storages.keys()]) release(id);
+        for(const buffer of uploads.values()) buffer.destroy();
+        viewBuffer.destroy();gathered?.destroy();combined?.destroy();
+    }
+    return {advance,draw,destroy,get storages(){return storages;}};
+}

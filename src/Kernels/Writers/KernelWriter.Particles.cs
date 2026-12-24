@@ -79,14 +79,7 @@ internal abstract partial class KernelWriter {
         });
         this.Block("else",()=>{
             this.Line(this.Uint("Born","Index-Alive"));
-            this.Line(this.Uint("Record","0u"));
-            this.Line(this.Uint("Last",Plan("Births")));
-            this.Block($"for({this.Declaration("Turn",KernelType.UInt,"0u")}Turn<20u;Turn=Turn+1u)",()=>{
-                this.Line("if(Record+1u>=Last){ break; }");
-                this.Line(this.Uint("Middle","(Record+Last)>>1u"));
-                this.Line($"if(Given[{Plan("BirthsAt")}+Middle*{KernelParticles.BirthWords}u]<=Born){{ Record=Middle; }}else{{ Last=Middle; }}");
-            });
-            this.Line(this.Uint("RecordAt",$"{Plan("BirthsAt")}+Record*{KernelParticles.BirthWords}u"));
+            this.FindRecord("Born");
             this.Line("Owner=Given[RecordAt+1u];");
             this.Line("Serial=Given[RecordAt+2u]+(Born-Given[RecordAt]);");
             this.Line(this.Uint("Kind","Given[RecordAt+3u]&15u"));
@@ -126,10 +119,72 @@ internal abstract partial class KernelWriter {
     }
 
     private void WriteDraw(KernelProgram Program,KernelParticles Particles,KernelPassBody Pass,KernelVariable Element){
-        var Stage=Pass.Stages[0];
+        var Stage=Pass.Stages[Pass.Stages.Count-1];
+        if(Pass.Stages[0].Loop!=null){
+            this.MakeStill(Program,Pass,Element);
+        }else{
+            this.LoadShown(Program,Pass,Element);
+        }
+        this.RunStages(Program,[Stage],Element,"Draw",$"{Plan("Tick")}*256u+192u");
+        var Result=new KernelVariable("Result",Stage.Drawn!);
+        if(Result.Type.Find("Position") is { } Position){
+            var Place=this.Value(new MemberExpression(new VariableExpression(Result),Position));
+            this.Line($"{Place}={Place}+{this.NameOf(KernelType.Vector3)}({string.Join(",",Enumerable.Range(2,3).Select(Word=>this.BitsToFloat($"Given[Owner*{Plan("RowWords")}+{Word}u]")))});");
+            if(Pass.Kind==KernelPassKind.Key){
+                var Camera=$"{this.NameOf(KernelType.Vector3)}({string.Join(",",new[]{ "CameraX","CameraY","CameraZ" }.Select(Name=>this.BitsToFloat(Plan(Name))))})";
+                // 遠いほど小さい鍵にする。近くほど細かく分かれるように、距離の対数を使う。
+                this.Line(this.Declaration("Depth",KernelType.Float,$"clamp(log2({this.Number(KernelType.Float,"1.0")}+length({Place}-{Camera}))*{this.Number(KernelType.Float,"2730.0")},{this.Number(KernelType.Float,"0.0")},{this.Number(KernelType.Float,"65535.0")})"));
+                this.Line(this.Uint("Group","Owner"));
+                this.Line($"if({Plan("Merged")}!=0u){{ Group=0u; }}");
+                this.Line($"Data[{Plan("KeysAt")}+Index]=(Group<<16u)|(65535u-{this.NameOf(KernelType.UInt)}(Depth));");
+                this.Line($"Data[{Plan("KeysAt")}+Capacity+Index]=Index;");
+                return;
+            }
+        }
+        this.Line($"if(Given[Owner*{Plan("RowWords")}]==0u){{ {Result.Name}={this.Zero(Result.Type)}; }}");
+        if(Pass.Stages[0].Loop!=null){ this.Line($"if(Gone<=Wait){{ {Result.Name}={this.Zero(Result.Type)}; }}"); }
+        var At=0;
+        foreach(var Leaf in Leaves(new VariableExpression(Result))){ this.Line(this.WriteDrawn(Result.Type.Words,At++,this.ToWord(Leaf))); }
+    }
+    /// <summary>状態を持たない粒を、番号と経過時間から作る。順番は整数で数えるので、長く動かしてもずれない。</summary>
+    private void MakeStill(KernelProgram Program,KernelPassBody Pass,KernelVariable Element){
+        this.Line($"if(Index>={Plan("Born")}){{ return; }}");
+        this.Line(this.Uint("Item","Index"));
+        if(Pass.Stages[Pass.Stages.Count-1].IsSorted&&Pass.Kind==KernelPassKind.Draw&&this.Language!=KernelLanguage.GlslVertex){ this.Line($"Item=Data[{Plan("KeysAt")}+Capacity+Index];"); }
+        this.FindRecord("Item");
+        this.Line(this.Uint("Owner","Given[RecordAt+1u]"));
+        this.Line(this.Uint("Count","Given[RecordAt+2u]"));
+        this.Line(this.Uint("Life","Given[RecordAt+3u]"));
+        this.Line(this.Uint("Part","Item-Given[RecordAt]"));
+        // 粒は、寿命を数で割った間隔で、順に出始める。
+        this.Line(this.Uint("Wait","Part*Life/Count"));
+        this.Line(this.Uint("Gone",$"Given[Owner*{Plan("RowWords")}+{KernelParticles.TicksWord}u]"));
+        this.Line(this.Uint("Serial","Part"));
+        this.Line(this.Declaration("Age",KernelType.Float,this.Number(KernelType.Float,"0.0")));
+        this.Line(this.Declaration(Element.Name,Element.Type,this.Zero(Element.Type)));
+        this.Block("if(Gone>Wait)",()=>{
+            this.Line(this.Uint("Past","Gone-Wait-1u"));
+            this.Line("Serial=Past/Life*Count+Part;");
+            this.Line($"Age=({this.NameOf(KernelType.Float)}(Past%Life)+{this.BitsToFloat(Plan("Alpha"))})*{this.BitsToFloat($"Given[Owner*{Plan("RowWords")}+{KernelParticles.StepWord}u]")};");
+            this.RunStages(Program,[Pass.Stages[0]],Element,"Loop","0u");
+        });
+    }
+    /// <summary>生まれる記録のうち、<paramref name="Place"/> 番目を含む物の場所を探す。</summary>
+    private void FindRecord(string Place){
+        this.Line(this.Uint("Record","0u"));
+        this.Line(this.Uint("Last",Plan("Births")));
+        this.Block($"for({this.Declaration("Turn",KernelType.UInt,"0u")}Turn<20u;Turn=Turn+1u)",()=>{
+            this.Line("if(Record+1u>=Last){ break; }");
+            this.Line(this.Uint("Middle","(Record+Last)>>1u"));
+            this.Line($"if(Given[{Plan("BirthsAt")}+Middle*{KernelParticles.BirthWords}u]<={Place}){{ Record=Middle; }}else{{ Last=Middle; }}");
+        });
+        this.Line(this.Uint("RecordAt",$"{Plan("BirthsAt")}+Record*{KernelParticles.BirthWords}u"));
+    }
+    /// <summary>描く粒を読み、前の刻みとの間を補う。</summary>
+    private void LoadShown(KernelProgram Program,KernelPassBody Pass,KernelVariable Element){
         this.Line($"if(Index>=Data[{Plan("ToAliveAt")}]){{ return; }}");
         this.Line(this.Uint("Item","Index"));
-        if(Stage.IsSorted&&Pass.Kind==KernelPassKind.Draw){ this.Line($"Item=Data[{Plan("KeysAt")}+Capacity+Index];"); }
+        if(Pass.Stages[Pass.Stages.Count-1].IsSorted&&Pass.Kind==KernelPassKind.Draw){ this.Line($"Item=Data[{Plan("KeysAt")}+Capacity+Index];"); }
         this.Line(this.Uint("Row",$"Data[{Plan("ToListAt")}+Item]"));
         this.Line(this.Uint("Owner","0u"));
         this.Line(this.Uint("Serial","0u"));
@@ -148,23 +203,6 @@ internal abstract partial class KernelWriter {
                 }
             });
         }
-        this.RunStages(Program,[Stage],Element,"Draw",$"{Plan("Tick")}*256u+192u");
-        var Result=new KernelVariable("Result",Stage.Drawn!);
-        if(Result.Type.Find("Position") is { } Position){
-            var Place=this.Value(new MemberExpression(new VariableExpression(Result),Position));
-            this.Line($"{Place}={Place}+{this.NameOf(KernelType.Vector3)}({string.Join(",",Enumerable.Range(2,3).Select(Word=>this.BitsToFloat($"Given[Owner*{Plan("RowWords")}+{Word}u]")))});");
-            if(Pass.Kind==KernelPassKind.Key){
-                var Camera=$"{this.NameOf(KernelType.Vector3)}({string.Join(",",new[]{ "CameraX","CameraY","CameraZ" }.Select(Name=>this.BitsToFloat(Plan(Name))))})";
-                // 遠いほど小さい鍵にする。近くほど細かく分かれるように、距離の対数を使う。
-                this.Line(this.Declaration("Depth",KernelType.Float,$"clamp(log2({this.Number(KernelType.Float,"1.0")}+length({Place}-{Camera}))*{this.Number(KernelType.Float,"2730.0")},{this.Number(KernelType.Float,"0.0")},{this.Number(KernelType.Float,"65535.0")})"));
-                this.Line($"Data[{Plan("KeysAt")}+Index]=(Owner<<16u)|(65535u-{this.NameOf(KernelType.UInt)}(Depth));");
-                this.Line($"Data[{Plan("KeysAt")}+Capacity+Index]=Index;");
-                return;
-            }
-        }
-        this.Line($"if(Given[Owner*{Plan("RowWords")}]==0u){{ {Result.Name}={this.Zero(Result.Type)}; }}");
-        var At=0;
-        foreach(var Leaf in Leaves(new VariableExpression(Result))){ this.Line($"Drawn[Index*{Result.Type.Words}u+{At++}u]={this.ToWord(Leaf)};"); }
     }
     private static bool HasFloat(KernelType Type)=>Type.Kind==KernelKind.Float||Type.Members.Any(static Member=>HasFloat(Member.Type));
 
@@ -206,11 +244,13 @@ internal abstract partial class KernelWriter {
         }
         foreach(var Stage in Stages){
             var Arguments=Stage.Roles.Select(Item=>(KernelExpression)new VariableExpression(Item.Role switch{
-                StageRole.Element=>Element,StageRole.Index=>new("Serial",KernelType.UInt),StageRole.Event=>Event!,StageRole.Random=>Random!,_=>Inputs[Item.Type]
+                StageRole.Element=>Element,StageRole.Index=>new("Serial",KernelType.UInt),StageRole.Age=>new("Age",KernelType.Float),StageRole.Event=>Event!,StageRole.Random=>Random!,_=>Inputs[Item.Type]
             })).ToArray();
             KernelVariable?Result=null;
             if(Stage.Drawn!=null){ Result=new("Result",Stage.Drawn); }
+            if(Stage.Loop!=null){ Result=new("Made",Element.Type); }
             this.Call(new(Stage.Function,Arguments,Result));
+            if(Stage.Loop!=null){ this.Line(this.Value(new VariableExpression(Element))+"=Made;"); }
         }
     }
 

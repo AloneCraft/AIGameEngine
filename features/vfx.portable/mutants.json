@@ -1,0 +1,73 @@
+[
+  {
+    "id": "lose-bursts",
+    "breaks": "捨てた刻みで 1 度だけ生まれるはずの粒も、一緒に捨てる",
+    "file": "src/Engine/Rendering/Effects/EffectBatch.cs",
+    "find": "if(Bursts.Length>0){",
+    "replace": "if(Bursts.Length>int.MaxValue-1){",
+    "caughtBy": [
+      "batches"
+    ]
+  },
+  {
+    "id": "no-handover",
+    "breaks": "描く側がフレームを飛ばすと、その刻みを失う",
+    "file": "src/Engine/Rendering/Effects/EffectBatch.cs",
+    "find": "if(Before is null||",
+    "replace": "if(Before is null||Works.Length>0||",
+    "caughtBy": [
+      "batches"
+    ]
+  },
+  {
+    "id": "no-wait",
+    "breaks": "状態を持たない粒が、全部同時に出始める",
+    "file": "src/Kernels/Writers/KernelWriter.Particles.cs",
+    "find": "\"Part*Life/Count\"",
+    "replace": "\"Part*0u\"",
+    "caughtBy": [
+      "loops"
+    ]
+  },
+  {
+    "id": "one-round",
+    "breaks": "2 周目の粒が、1 周目と同じ番号になる",
+    "file": "src/Kernels/Writers/KernelWriter.Particles.cs",
+    "find": "\"Serial=Past/Life*Count+Part;\"",
+    "replace": "\"Serial=Part;\"",
+    "caughtBy": [
+      "loops"
+    ]
+  },
+  {
+    "id": "web-ignore-depth",
+    "breaks": "ブラウザーで、景色の深度を見ずに壁の手前へ描く",
+    "file": "src/Runtime/Browser/wwwroot/effects.wgsl",
+    "find": "if(encoded<1.){soft=",
+    "replace": "if(encoded<0.){soft=",
+    "caughtBy": [
+      "portable",
+      "pictures"
+    ]
+  },
+  {
+    "id": "android-ignore-depth",
+    "breaks": "Android で、景色の深度を見ずに壁の手前へ描く",
+    "file": "src/Runtime/Android/AndroidEffects.cs",
+    "find": "if(encoded<1.)soft=",
+    "replace": "if(encoded<0.)soft=",
+    "caughtBy": [
+      "portable"
+    ]
+  },
+  {
+    "id": "late-show",
+    "breaks": "効果を渡す処理を、画面に出した後に動くままにする",
+    "file": "src/Runtime/Windows/EffectShow.cs",
+    "find": "[RunsBefore(typeof(Present))]\n",
+    "replace": "",
+    "caughtBy": [
+      "pictures"
+    ]
+  }
+]

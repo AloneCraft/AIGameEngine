@@ -32,7 +32,7 @@ internal readonly record struct EffectAnchor(int Row,Logical.Vector3 Place,ulong
 /// </summary>
 public sealed class EffectGroup {
     /// <summary>1 フレームに進める刻みの上限。ゲームの固定ティックの上限と同じ。超えた分は捨てて <see cref="SkippedTicks"/> に数える。</summary>
-    public const int MaximumTicks=8;
+    public const int MaximumTicks=EffectBatch.MaximumTicks;
     /// <summary>置いた物が固定点からこれより離れたら、新しい固定点を使う。離れるほど小数の刻みが粗くなる。</summary>
     private const float AnchorReach=1000f;
     /// <summary>前の固定点を残す刻みの数（1 分）。</summary>
@@ -41,15 +41,20 @@ public sealed class EffectGroup {
     private const ulong RowRest=EffectSchedule.LongestGap;
     private const int RowHeaderWords=8;
     private const int BirthWords=4;
+    /// <summary>状態を持たない粒の、行の見出し。進んだ刻みの数と、1 刻みの秒。</summary>
+    private const int TicksWord=5;
+    private const int StepWord=6;
+    private const int LongestLoop=4095;
     /// <summary>置いた物の番号は、並べ替えの鍵の 16 ビットに入れる。</summary>
     private const int MaximumRows=ushort.MaxValue;
 
-    private readonly record struct Birth(EffectPlacement Owner,int Row,int Kind,int Count,uint Serial,int EventAt);
+    private readonly record struct Birth(EffectPlacement Owner,int Row,int Kind,int Count,uint Serial,int EventAt,bool IsBurst);
     private readonly Dictionary<Entity,EffectPlacement>Placements=[];
     private readonly Queue<(int Row,ulong Tick)>Resting=[];
     private readonly List<Birth>Births=[];
     private readonly List<uint>EventWords=[];
     private readonly List<EffectTick>Ticks=[];
+    private readonly List<(EffectPlacement Owner,int Count,int Life)>Loops=[];
     private readonly List<Entity>Gone=[];
     private readonly int BirthKinds;
     private readonly int TickRate;
@@ -149,11 +154,11 @@ public sealed class EffectGroup {
         if(!float.IsFinite(Owed)){ Owed=0f; }
         var Whole=MathF.Floor(Owed/this.TickRate);
         Placed.Owed[Kind]=MathF.Max(Owed-Whole*this.TickRate,0f);
-        this.Add(Placed,Kind,(int)MathF.Min(Whole,this.Program.Capacity),0);
+        this.Add(Placed,Kind,(int)MathF.Min(Whole,this.Program.Capacity),0,false);
     }
     /// <summary>置いた刻みにだけ、まとめて生む。</summary>
     public void Burst(EffectPlacement Placed,int Kind,int Count){
-        if(Placed.FirstTick==this.Tick){ this.Add(Placed,Kind,Count,0); }
+        if(Placed.FirstTick==this.Tick){ this.Add(Placed,Kind,Count,0,true); }
     }
     /// <summary>出来事を、次に値を集めるまでためる。</summary>
     public void Hear<T>(int Kind,in T Event) where T:struct {
@@ -173,19 +178,25 @@ public sealed class EffectGroup {
         var At=this.EventWords.Count;
         CollectionsMarshal.SetCount(this.EventWords,At+Words);
         Frame=this.FrameOf(Placed,0);
-        this.Add(Placed,Kind,Count,At);
+        this.Add(Placed,Kind,Count,At,false);
         return new(CollectionsMarshal.AsSpan(this.EventWords)[At..],this.Tables);
     }
-    private void Add(EffectPlacement Placed,int Kind,int Count,int EventAt){
+    private void Add(EffectPlacement Placed,int Kind,int Count,int EventAt,bool IsBurst){
         Count=Math.Clamp(Count,0,this.Program.Capacity);
         if(Count==0){ return; }
-        this.Births.Add(new(Placed,Placed.Anchors[0].Row,Kind,Count,Placed.NextSerial,EventAt));
+        this.Births.Add(new(Placed,Placed.Anchors[0].Row,Kind,Count,Placed.NextSerial,EventAt,IsBurst));
         Placed.NextSerial=unchecked(Placed.NextSerial+(uint)Count);
     }
 
     /// <summary>集めた値を 1 刻みにまとめる。</summary>
     public void CommitTick(){
         this.RemoveGone();
+        if(this.Program.IsStill){
+            // 粒は番号と時刻から作るので、刻みの計算はない。
+            this.Tick++;
+            foreach(var Placed in this.Placements.Values){ Placed.IsSeen=false; }
+            return;
+        }
         // 足りないときは、大切な物の粒から生まれる。
         var Ordered=this.Births.Where(static Item=>Item.Owner.IsSeen).OrderByDescending(static Item=>Item.Owner.Importance).ToArray();
         var RowWords=this.RowCount*this.Program.RowWords;
@@ -206,11 +217,9 @@ public sealed class EffectGroup {
             Record[3]=(uint)Item.Kind|(uint)(EventsAt+Item.EventAt)<<4;
             Born=Math.Min(Born+Item.Count,this.Program.Capacity);
         }
-        this.Ticks.Add(new(){ Number=this.Tick,Step=1f/this.TickRate,Rows=this.RowCount,BirthsAt=BirthsAt,Births=Ordered.Length,Born=Born,TablesAt=TablesAt,Given=Given });
-        if(this.Ticks.Count>MaximumTicks){
-            this.Ticks.RemoveAt(0);
-            this.SkippedTicks++;
-        }
+        this.Ticks.Add(new(){ Number=this.Tick,Step=1f/this.TickRate,Rows=this.RowCount,BirthsAt=BirthsAt,Births=Ordered.Length,Born=Born,TablesAt=TablesAt,Given=Given,
+            Bursts=[..Ordered.Where(static Item=>Item.IsBurst).Select(static Item=>new EffectBurst(Item.Row,Item.Owner.Seed,Item.Serial,Item.Kind,Item.Count))] });
+        this.SkippedTicks+=EffectBatch.Fit(this.Program,this.Ticks);
         this.Tick++;
         this.Births.Clear();
         this.EventWords.Clear();
@@ -249,6 +258,38 @@ public sealed class EffectGroup {
         this.Centers[Placed.Anchors[Anchor].Row]=Center;
         return this.Open(this.Shown,this.ShownTables,Placed,Anchor,Center,out Frame);
     }
+    /// <summary>状態を持たない粒を出す。<see cref="Show"/> の後に呼ぶ。</summary>
+    /// <param name="Life">粒 1 つの寿命（秒）。</param>
+    public void Loop(EffectPlacement Placed,int Count,float Life){
+        Count=Math.Clamp(Count,0,this.Program.Capacity);
+        if(Count==0||!this.IsShowing){ return; }
+        var Ticks=1;
+        if(float.IsFinite(Life)){ Ticks=(int)Math.Clamp(MathF.Round(Life*this.TickRate),1f,LongestLoop); }
+        var Row=this.Shown.AsSpan(Placed.Anchors[0].Row*this.Program.RowWords,RowHeaderWords);
+        Row[TicksWord]=unchecked((uint)(this.Tick-Placed.FirstTick));
+        Row[StepWord]=BitConverter.SingleToUInt32Bits(1f/this.TickRate);
+        this.Loops.Add((Placed,Count,Ticks));
+    }
+    /// <summary>置いた物ごとの記録を、行と曲線の表の後ろに足す。足りないときは、大切な物の粒を先に出す。</summary>
+    private (int At,int Count,int Total)WriteLoops(){
+        var At=this.Shown.Length;
+        var Total=0;
+        var Records=0;
+        Array.Resize(ref this.Shown,At+this.Loops.Count*BirthWords);
+        foreach(var (Owner,Asked,Life) in this.Loops.OrderByDescending(static Item=>Item.Owner.Importance).ThenBy(static Item=>Item.Owner.Anchors[0].Row)){
+            var Count=Math.Min(Asked,this.Program.Capacity-Total);
+            if(Count==0){ break; }
+            var Record=this.Shown.AsSpan(At+Records*BirthWords,BirthWords);
+            Record[0]=(uint)Total;
+            Record[1]=(uint)Owner.Anchors[0].Row;
+            Record[2]=(uint)Count;
+            Record[3]=(uint)Life;
+            Total+=Count;
+            Records++;
+        }
+        this.Loops.Clear();
+        return (At,Records,Total);
+    }
     /// <summary>描画の側へ渡す仕事。渡す物がなければ null。</summary>
     public EffectWork?Submit(float Alpha){
         // 全部なくなった後も、1 度だけ渡して、残った粒を消す。
@@ -266,7 +307,9 @@ public sealed class EffectGroup {
             this.ShownTables.CopyTo(this.Shown,TablesAt);
             this.ShownTables.Clear();
         }
-        EffectWork Work=new(){ Program=this.Program,Ticks=[..this.Ticks],Rows=this.Shown,RowCount=this.RowCount,Alpha=Alpha,Centers=this.Centers };
+        var (BirthsAt,Births,Born)=(0,0,0);
+        if(this.Program.IsStill){ (BirthsAt,Births,Born)=this.WriteLoops(); }
+        EffectWork Work=new(){ Program=this.Program,Ticks=[..this.Ticks],Rows=this.Shown,RowCount=this.RowCount,Alpha=Alpha,Centers=this.Centers,BirthsAt=BirthsAt,Births=Births,Born=Born };
         this.Ticks.Clear();
         return Work;
     }

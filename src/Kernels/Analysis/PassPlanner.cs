@@ -3,8 +3,17 @@ namespace CSharpGameEngine.Kernels;
 /// <summary>どの段を 1 回の計算にまとめるかを決める。</summary>
 internal static class PassPlanner {
     internal static IEnumerable<(KernelPassKind Kind,List<KernelStage>Stages)>Plan(StageReader Reader,bool Merge){
-        if(!Reader.HasBirth){
+        if(!Reader.IsManaged){
             foreach(var Stages in Plan(Reader.Stages,Merge)){ yield return (KernelPassKind.Plain,Stages); }
+            yield break;
+        }
+        if(Reader.IsStill){
+            // 粒は保存しないので、描くたびに作る。
+            var Loops=Reader.Stages.Where(static Stage=>Stage.Loop!=null).ToArray();
+            foreach(var Stage in Reader.Stages.Where(static Stage=>Stage.Drawn!=null)){
+                if(Stage.IsSorted){ yield return (KernelPassKind.Key,[..Loops,Stage]); }
+                yield return (KernelPassKind.Draw,[..Loops,Stage]);
+            }
             yield break;
         }
         // 生まれる段は、最初の計算の中で、生まれる粒だけに使う。描く段は、刻みとは別に、画面ごとに使う。

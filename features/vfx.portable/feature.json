@@ -1,0 +1,274 @@
+{
+  "feature": "vfx.portable",
+  "purpose": "C# で書いた同じ効果を、ブラウザーと Android でも動かす。番号と時刻だけから作れる粒は、GPU の計算機能がない機材でも描く",
+  "outOfScope": [
+    "Android の実機での動作と速さ。クラウドには実機もビルド環境もないので、GL ES の命令は PC の GL ES で確かめる",
+    "画面全体の明るさを、Windows とほかの環境で同じにすること",
+    "ブラウザーと Android での帯、メッシュ、距離場（段階 5）",
+    "計算機能のない機材で、状態を持つ粒を動かすこと"
+  ],
+  "invariants": [
+    "計算の順番と粒の番組は、環境ごとに書き直さず、1 つの C# を共有する",
+    "GPU の結果を ECS へ戻さない",
+    "場面の深度と色の対数の符号化は、環境ごとの境で直す",
+    "状態を持たない粒は、番号と時刻だけで決まり、途中から見ても同じ",
+    "描く側がフレームを飛ばしても、進めていない刻みと、1 度だけ生まれる粒を失わない"
+  ],
+  "oracle": [
+    "同じ C# を CPU で動かした答え",
+    "Windows の絵で、粒の出ている広さと真ん中",
+    "壁の後ろの粒は見えない"
+  ],
+  "needsAuthor": [],
+  "documents": [
+    "Document/視覚効果/lv1.md",
+    "Document/視覚効果/計算の作り方/lv2.md"
+  ],
+  "sources": [
+    "src/Kernels",
+    "src/Engine/Core/Effects",
+    "src/Engine/Rendering/Effects",
+    "src/Runtime/Effects",
+    "src/Runtime/Portable",
+    "src/Runtime/Browser",
+    "src/Runtime/Android/AndroidEffects.cs",
+    "src/Runtime/Android/GameSurface.cs",
+    "src/Runtime/Windows/EffectShow.cs",
+    "src/Windows/Graphics/StageEffects.cs",
+    "src/CodeAnalysis/EffectSystemEmitter.cs"
+  ],
+  "frozen": [
+    "tests/粒のテスト/EffectLoopSpec.cs",
+    "tests/粒のテスト/EffectBatchSpec.cs",
+    "tests/粒のテスト/PortableEffectsSpec.cs",
+    "tests/粒のテスト/見本/Fireflies.cs",
+    "tests/粒のテスト/道具/AndroidGl.cs",
+    "tests/粒のテスト/道具/AndroidScreen.cs",
+    "tests/粒のテスト/道具/BrowserFiles.cs",
+    "tests/粒のテスト/道具/BrowserScreen.cs",
+    "tests/粒のテスト/道具/CpuLoops.cs",
+    "tests/粒のテスト/道具/PortableRun.cs",
+    "tests/粒のテスト/道具/effects.html",
+    "tests/EffectPortableProbe/Effects.cs",
+    "tests/EffectPortableProbe/Scenes",
+    "tests/EngineProbe/EffectPortableProbe.cs",
+    "tests/EngineProbe/WebGameRun.cs"
+  ],
+  "checks": [
+    {
+      "id": "build-tests",
+      "stage": 1,
+      "purpose": "変換器、生成器、試験のビルドが通る",
+      "run": [
+        "dotnet",
+        "build",
+        "tests/粒のテスト/粒のテスト.csproj",
+        "--nologo",
+        "-m:4",
+        "-nodeReuse:false"
+      ],
+      "timeoutSeconds": 900
+    },
+    {
+      "id": "build-probe",
+      "stage": 1,
+      "purpose": "検査役のビルドが通る",
+      "run": [
+        "dotnet",
+        "build",
+        "tests/EngineProbe/EngineProbe.csproj",
+        "--nologo",
+        "-m:4",
+        "-nodeReuse:false"
+      ],
+      "timeoutSeconds": 900
+    },
+    {
+      "id": "build-web",
+      "stage": 1,
+      "purpose": "Web 版を書き出せる",
+      "run": [
+        "dotnet",
+        "publish",
+        "tests/EffectPortableProbe/EffectPortableProbe.csproj",
+        "-p:Platform=Browser",
+        "-c",
+        "Debug",
+        "-o",
+        "tests/EffectPortableProbe/bin/web",
+        "--nologo",
+        "-m:4",
+        "-nodeReuse:false"
+      ],
+      "timeoutSeconds": 900
+    },
+    {
+      "id": "build-game",
+      "stage": 1,
+      "purpose": "Windows 版のビルドが通る",
+      "run": [
+        "dotnet",
+        "build",
+        "tests/EffectPortableProbe/EffectPortableProbe.csproj",
+        "--nologo",
+        "-m:4",
+        "-nodeReuse:false"
+      ],
+      "timeoutSeconds": 900,
+      "needs": [
+        "build-web"
+      ]
+    },
+    {
+      "id": "batches",
+      "stage": 2,
+      "purpose": "描く側がフレームを飛ばしても、刻みと 1 度だけ生まれる粒を失わない",
+      "needs": [
+        "build-tests"
+      ],
+      "run": [
+        "dotnet",
+        "test",
+        "tests/粒のテスト/粒のテスト.csproj",
+        "--no-build",
+        "--nologo",
+        "--filter",
+        "FullyQualifiedName~EffectBatchSpec",
+        "--logger",
+        "trx;LogFileName={trx}"
+      ],
+      "timeoutSeconds": 300,
+      "minTests": 2,
+      "requires": [
+        "vulkaninfo"
+      ]
+    },
+    {
+      "id": "loops",
+      "stage": 3,
+      "purpose": "状態を持たない粒が、6 つの道（HLSL、WGSL、GLSL、ブラウザー、Android、計算機能のない Android）で CPU の答えと合う",
+      "needs": [
+        "build-tests"
+      ],
+      "run": [
+        "dotnet",
+        "test",
+        "tests/粒のテスト/粒のテスト.csproj",
+        "--no-build",
+        "--nologo",
+        "--filter",
+        "FullyQualifiedName~EffectLoopSpec",
+        "--logger",
+        "trx;LogFileName={trx}"
+      ],
+      "timeoutSeconds": 300,
+      "minTests": 13,
+      "requires": [
+        "vulkaninfo"
+      ]
+    },
+    {
+      "id": "portable",
+      "stage": 3,
+      "purpose": "ブラウザーと Android の実行役が、同じ粒を出し、壁に隠し、煙を奥から混ぜる",
+      "needs": [
+        "build-tests"
+      ],
+      "run": [
+        "dotnet",
+        "test",
+        "tests/粒のテスト/粒のテスト.csproj",
+        "--no-build",
+        "--nologo",
+        "--filter",
+        "FullyQualifiedName~PortableEffectsSpec",
+        "--logger",
+        "trx;LogFileName={trx}"
+      ],
+      "timeoutSeconds": 300,
+      "minTests": 6,
+      "requires": [
+        "vulkaninfo"
+      ]
+    },
+    {
+      "id": "pictures",
+      "stage": 4,
+      "purpose": "同じゲームの Web 版と Windows 版で、3 つの効果が同じ所に同じ広さで出る",
+      "needs": [
+        "build-probe",
+        "build-game",
+        "build-web"
+      ],
+      "run": [
+        "dotnet",
+        "tests/EngineProbe/bin/Debug/net10.0/EngineProbe.dll",
+        "effects.portable",
+        "{measure}"
+      ],
+      "timeoutSeconds": 400,
+      "expect": [
+        {
+          "measure": "beaconWindowsPixels",
+          "op": "ge",
+          "value": 2000
+        },
+        {
+          "measure": "beaconWebPercentOfWindows",
+          "op": "ge",
+          "value": 70
+        },
+        {
+          "measure": "beaconWebPercentOfWindows",
+          "op": "le",
+          "value": 130
+        },
+        {
+          "measure": "beaconCenterApartPixels",
+          "op": "le",
+          "value": 6
+        },
+        {
+          "measure": "embersWindowsPixels",
+          "op": "ge",
+          "value": 10000
+        },
+        {
+          "measure": "embersWebPercentOfWindows",
+          "op": "ge",
+          "value": 70
+        },
+        {
+          "measure": "embersWebPercentOfWindows",
+          "op": "le",
+          "value": 130
+        },
+        {
+          "measure": "embersCenterApartPixels",
+          "op": "le",
+          "value": 6
+        },
+        {
+          "measure": "veilWindowsPixels",
+          "op": "ge",
+          "value": 10000
+        },
+        {
+          "measure": "veilWebPercentOfWindows",
+          "op": "ge",
+          "value": 70
+        },
+        {
+          "measure": "veilWebPercentOfWindows",
+          "op": "le",
+          "value": 130
+        },
+        {
+          "measure": "veilCenterApartPixels",
+          "op": "le",
+          "value": 6
+        }
+      ]
+    }
+  ]
+}

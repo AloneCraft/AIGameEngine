@@ -132,6 +132,7 @@ internal static class EffectSystemEmitter {
             this.Line($"internal static class {this.Holder} {{");
             this.Line($"    internal static readonly {Effects}EffectProgram Program=new(){{");
             this.Line($"        Name={SymbolDisplay.FormatLiteral(Effect.ToDisplayString(),quote:true)},Capacity={Program.Capacity},Stride={Program.Stride},AgeWord={Particles.AgeWord},LifeWord={Particles.LifeWord},OwnerWord={Particles.OwnerWord},RowWords={Particles.RowWords},CellWords={Program.CellWords},");
+            if(Particles.Loop is not null){ this.Line("        IsStill=true,"); }
             this.Line("        Shared=global::CSharpGameEngine.Generated.EffectSharedSet.Kernels,");
             this.Line($"        Updates=[{string.Join(",\n            ",Kernels.Where(static Item=>Item.Pass.Kind is KernelPassKind.Update or KernelPassKind.Continue).Select(Kernel))}],");
             this.Line("        Drawings=[");
@@ -141,7 +142,9 @@ internal static class EffectSystemEmitter {
                 if(Item.Pass.Kind!=KernelPassKind.Draw){ continue; }
                 var Look="Glow";
                 if(Key!="null"){ Look="Smoke"; }
-                this.Line($"            new({Effects}EffectLook.{Look},{Kernel(Item)},{Key}),");
+                var Vertex=string.Empty;
+                if(Particles.Loop is not null&&Language==KernelLanguage.Glsl){ Vertex=",VertexText:"+SymbolDisplay.FormatLiteral(Program.Write(Item.Pass,KernelLanguage.GlslVertex),quote:true); }
+                this.Line($"            new({Effects}EffectLook.{Look},{Kernel(Item)},{Key}{Vertex}),");
                 Key="null";
             }
             this.Line("        ],");
@@ -229,6 +232,8 @@ internal static class EffectSystemEmitter {
         private void WriteTick()=>this.WriteSystem(this.Holder+"Tick",Phase("PostPhysics")+Before("EffectTickCommit"),$"{Entities}Entity Entity,{this.RowParameters}",()=>{
             this.Line($"        var Group={this.Group};");
             this.Line($"        if({this.Place}){{ return; }}");
+            // 状態を持たない粒は、描くときの値だけで決まる。
+            if(Particles.Loop is not null){ return; }
             this.Line("        for(var Anchor=0;Anchor<Placed.AnchorCount;Anchor++){");
             this.Line("            var Writer=Group.Row(Placed,Anchor,out var Frame);");
             this.Line($"            {this.Holder}.Write(ref Writer,in Frame,{this.RowArguments});");
@@ -259,6 +264,7 @@ internal static class EffectSystemEmitter {
             this.Line("            var Writer=Group.Show(Placed,Anchor,Effects.CenterOf(Placed),out var Frame);");
             this.Line($"            {this.Holder}.Write(ref Writer,in Frame,{this.RowArguments});");
             this.Line("        }");
+            if(Particles.Loop is { } Loop){ this.Line($"        Group.Loop(Placed,{Whole(Loop.Count)},Effect.{Loop.Life});"); }
         });
     }
 }

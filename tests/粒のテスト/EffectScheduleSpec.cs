@@ -98,13 +98,15 @@ public sealed class EffectScheduleSpec {
         //原点から 4000 億 km 離れても、粒も描く板も、原点に置いたときと 1 ビットも違わない
         static (Particle[]Particles,Sprite[]Sprites,Particle[]Dust)Run(Logical.Vector3 Center){
             var Stage=new Stage{ Camera=Center+new Logical.Vector3(3f,1f,-5f) };
-            Stage.Add(At(Center+new Logical.Vector3(0.25f,0.5f,0.125f)),new Fountain{ Seed=9u });
+            var Moving=Stage.Add(At(Center+new Logical.Vector3(0.25f,0.5f,0.125f)),new Fountain{ Seed=9u });
             Stage.Add(At(Center),new Puff(),new Breeze());
             Stage.Add(new Striker{ Every=9ul,Place=Center+new Logical.Vector3(0.375f,0f,0.0625f),Normal=Vector3.UnitY,Power=1f });
             using var Fountain=EffectGpu.Start(FountainEffect.Program,KernelLanguage.Hlsl);
             using var Puff=EffectGpu.Start(PuffEffect.Program,KernelLanguage.Hlsl);
             Sprite[]Sprites=[];
             for(var Frame=0;Frame<20;Frame++){
+                //固定点から少しずつ離れても、差は固定小数点のまま取る
+                Stage.Move(Moving,Center+new Logical.Vector3(0.25f+Frame*0.03125f,0.5f,0.125f));
                 var Works=Stage.Frame();
                 Fountain.Advance(Only(Works,"Fountain"));
                 Puff.Advance(Only(Works,"Puff"));

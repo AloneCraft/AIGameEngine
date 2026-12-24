@@ -48,6 +48,8 @@ public struct EffectPlan {
     public uint Shift;
     /// <summary><c>Given</c> の中の、曲線の表の先頭。</summary>
     public uint TablesAt;
-    public uint Reserved0;
-    public uint Reserved1;
+    /// <summary>1 なら、置いた物で分けずに、全部の粒を奥から並べる。ほかに透ける物を描かない環境で使う。</summary>
+    public uint Merged;
+    /// <summary>1 なら、状態を持たない粒。描く数は <c>Born</c>、置いた物ごとの始まりは <c>Given</c> の記録にある。</summary>
+    public uint Still;
 }

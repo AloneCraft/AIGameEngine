@@ -32,7 +32,7 @@ internal sealed unsafe class StageEffects(GraphicsDevice Device,string StageArti
     /// <summary>中身が同じ計算は、効果が違っても 1 つのパイプラインを使う。</summary>
     private readonly Dictionary<string,nint>Pipelines=[];
     private readonly UploadPages[]Uploads=[.. Enumerable.Range(0,(int)FrameCount).Select(_=>new UploadPages(Device))];
-    private EffectWork[]Works=[];
+    private EffectBatch?Batch;
     private ID3D12RootSignature*RootSignature;
     private ID3D12CommandSignature*DispatchSignature;
     private ID3D12CommandSignature*DrawSignature;
@@ -52,8 +52,6 @@ internal sealed unsafe class StageEffects(GraphicsDevice Device,string StageArti
         internal ID3D12Resource*Args;
         /// <summary>置いた物をいくつまで入れられるか。</summary>
         internal int Rows;
-        /// <summary>もう進めた仕事。同じフレームを描き直しても、2 度は進めない。</summary>
-        internal EffectWork?Done;
         internal bool Used;
     }
 
@@ -94,24 +92,25 @@ internal sealed unsafe class StageEffects(GraphicsDevice Device,string StageArti
         }
     }
 
-    internal void Set(ReadOnlySpan<EffectWork>Works)=>this.Works=Works.ToArray();
+    internal void Set(EffectBatch?Batch)=>this.Batch=Batch;
 
     /// <summary>渡された効果を進め、描く一覧を <paramref name="Visible"/> に足す。命令を積んだら true。</summary>
     internal bool Record(ID3D12GraphicsCommandList*CommandList,uint FrameIndex,List<StageGpuEffects.Drawn>Visible){
         foreach(var Storage in this.Storages.Values){ Storage.Used=false; }
-        if(this.Works.Length>0){
+        if(this.Batch is { } Batch){
             this.CommandList=CommandList;
             this.Upload=this.Uploads[FrameIndex];
             this.Upload.Reset();
             this.LastPlanAddress=0;
             this.EnsureSignatures();
             CommandList->SetComputeRootSignature(this.RootSignature);
-            foreach(var Work in this.Works){ this.Record(Work,Visible); }
+            var Advances=Batch.Take();
+            foreach(var Work in Batch.Works){ this.Record(Work,Advances,Visible); }
         }
         this.ReleaseUnused();
-        return this.Works.Length>0;
+        return this.Batch is not null;
     }
-    private void Record(EffectWork Work,List<StageGpuEffects.Drawn>Visible){
+    private void Record(EffectWork Work,bool Advances,List<StageGpuEffects.Drawn>Visible){
         var Program=Work.Program;
         if(!this.Storages.TryGetValue(Program,out var Storage)){
             Storage=new(Program){ Data=this.CreateStorage(new EffectSizes(Program,0).DataWords,D3D12_RESOURCE_STATE_UNORDERED_ACCESS) };
@@ -125,11 +124,10 @@ internal sealed unsafe class StageEffects(GraphicsDevice Device,string StageArti
         this.CommandList->SetComputeRootUnorderedAccessView(ArgsParameter,Storage.Args->GetGPUVirtualAddress());
         this.UseDrawn(0);
         this.TurnDrawn(Storage,ReadState,D3D12_RESOURCE_STATE_UNORDERED_ACCESS);
-        if(!ReferenceEquals(Storage.Done,Work)){
+        if(Advances){
             foreach(var Tick in Work.Ticks){ Storage.Schedule.Advance(this,Tick); }
-            Storage.Done=Work;
         }
-        Storage.Schedule.Draw(this,Work.Rows,Work.RowCount,Work.Alpha,Vector3.Zero);
+        Storage.Schedule.Draw(this,Work,Vector3.Zero);
         this.TurnDrawn(Storage,D3D12_RESOURCE_STATE_UNORDERED_ACCESS,ReadState);
         if(Storage.Schedule.HasStarted){ this.List(Work,Storage,Visible); }
     }

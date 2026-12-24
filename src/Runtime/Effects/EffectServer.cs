@@ -15,6 +15,7 @@ public sealed class EffectServer {
     private readonly List<EffectWork>Works=[];
     private Logical.Vector3 Camera;
     private bool WasSubmitted;
+    private EffectBatch?Last;
     /// <summary>新しい順でない、使っている組の一覧。診断に使う。</summary>
     public IReadOnlyCollection<EffectGroup>All=>this.Groups.Values;
 
@@ -55,6 +56,15 @@ public sealed class EffectServer {
         if(this.Works.Count==0&&!this.WasSubmitted){ return null; }
         this.WasSubmitted=this.Works.Count>0;
         return [..this.Works];
+    }
+    /// <summary>描く側へ渡す形にする。描く側が前の仕事をまだ進めていなければ、その刻みも入れる。効果が 1 つもなければ null。</summary>
+    internal EffectBatch?Pack(EffectWork[]Works){
+        if(Works.Length==0){
+            this.Last=null;
+        }else{
+            this.Last=new(Works,this.Last);
+        }
+        return this.Last;
     }
 }
 

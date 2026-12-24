@@ -1,7 +1,7 @@
 namespace CSharpGameEngine.Kernels;
 
 /// <summary>Android 用（GLSL ES 3.1）。</summary>
-internal sealed class GlslWriter:KernelWriter {
+internal class GlslWriter:KernelWriter {
     protected override KernelLanguage Language=>KernelLanguage.Glsl;
     protected override string Prologue=>$"#version 310 es\nprecision highp float;\nprecision highp int;\nlayout(local_size_x={KernelProgram.GroupSize}) in;\n";
     protected override string StructEnd=>"};";

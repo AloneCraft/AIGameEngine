@@ -16,6 +16,7 @@ internal abstract partial class KernelWriter {
     internal static KernelWriter Create(KernelLanguage Language)=>Language switch{
         KernelLanguage.Hlsl=>new HlslWriter(),
         KernelLanguage.Wgsl=>new WgslWriter(),
+        KernelLanguage.GlslVertex=>new GlslVertexWriter(),
         _=>new GlslWriter()
     };
 
@@ -38,6 +39,10 @@ internal abstract partial class KernelWriter {
     protected abstract string BitsToFloat(string Word);
     protected abstract string FloatToBits(string Value);
     protected virtual string Prologue=>string.Empty;
+    /// <summary>描く物の 1 語を書く文。</summary>
+    protected virtual string WriteDrawn(int Words,int At,string Value)=>$"Drawn[Index*{Words}u+{At}u]={Value};";
+    /// <summary>できあがった文字列の、最後の直し。</summary>
+    protected virtual string Complete(string Source)=>Source;
     protected virtual string ReadCell(string Place,bool AddsCells)=>Place;
     protected virtual string Variable(KernelVariable Variable)=>Variable.Name;
     protected virtual string VectorEqual(string Left,string Right)=>$"all({Left}=={Right})";
@@ -82,7 +87,7 @@ internal abstract partial class KernelWriter {
         this.WriteBuffers(ParameterRows,Buffers,AddsCells);
         if(this.UsesCellBase){ this.Line(this.ThreadValue("CellBase")); }
         foreach(var Helper in this.Helpers){ this.Text.Append(Helper); }
-        return this.Text.Append(Body).ToString();
+        return this.Complete(this.Text.Append(Body).ToString());
     }
 
     protected void Line(string Content)=>this.Text.Append(' ',this.Depth*4).Append(Content).Append('\n');

@@ -78,7 +78,7 @@ public interface IStageRenderBackend:IDisposable {
     /// <summary>GPU の粒子と煙の箱の一覧。次に渡すまで、描き続ける。</summary>
     void SetGpuEffects(ReadOnlySpan<StageParticleField>Fields,ReadOnlySpan<StageGasVolume>Volumes);
     /// <summary>C# で書いた効果の仕事。次に渡すまで、進めずに同じ物を描き続ける。</summary>
-    void SetEffects(ReadOnlySpan<EffectWork>Works);
+    void SetEffects(EffectBatch?Batch);
     RenderCameraPreviewDiagnostics[]GetCameraPreviewDiagnostics();
     void Resize(int Width,int Height);
     /// <summary>計画を決める、この描画面の今の状態。</summary>

@@ -16,6 +16,7 @@
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
     <PackageReference Include="xunit" Version="2.9.3" />
     <PackageReference Include="xunit.runner.visualstudio" Version="3.1.4" />
+    <PackageReference Include="Silk.NET.OpenGLES.ANGLE.Native" Version="2025.9.12" />
     <PackageReference Include="Silk.NET.Vulkan" Version="2.23.0" />
     <PackageReference Include="Vortice.Dxc" Version="3.9.0" />
     <PackageReference Include="Vortice.ShaderCompiler" Version="1.10.0" />
@@ -32,6 +33,9 @@
     <!-- 見本と部品は、ここでコンパイルして CPU で動かし、同じ文字列を翻訳して GPU で動かす。 -->
     <Compile Include="..\..\tools\UnrealImport\Effects\UnrealGlow.cs" Link="見本\UnrealGlow.cs" />
     <EmbeddedResource Include="見本\*.cs;..\..\tools\UnrealImport\Effects\UnrealGlow.cs;..\..\src\Runtime\Effects\Effect*.cs;..\..\src\Runtime\Effects\Motion.cs" LogicalName="%(Filename)%(Extension)" />
+    <!-- 持ち運び版の実行役は、製品のファイルをそのまま動かす。ブラウザーは本物を、Android は同じ形の呼び口を使う。 -->
+    <Compile Include="..\..\src\Runtime\Portable\PortableEffects.cs;..\..\src\Runtime\Browser\BrowserEffects.cs;..\..\src\Runtime\Android\AndroidEffects.cs" Link="Effects\%(Filename)%(Extension)" />
+    <EmbeddedResource Include="道具\effects.html;..\..\src\Runtime\Browser\wwwroot\effects.js;..\..\src\Runtime\Browser\wwwroot\effects.wgsl" LogicalName="%(Filename)%(Extension)" />
     <ProjectReference Include="..\..\src\Contracts\Contracts.csproj" />
     <ProjectReference Include="..\..\src\Engine\Engine.csproj" />
     <ProjectReference Include="..\..\src\Execution\Execution.csproj" />

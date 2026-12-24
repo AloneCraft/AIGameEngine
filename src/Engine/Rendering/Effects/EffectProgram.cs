@@ -12,7 +12,8 @@ public sealed class EffectKernel(string Name,string Key,string Text="") {
 
 /// <summary>描く段 1 つ。</summary>
 /// <param name="SortKey">奥から順に並べるときの、鍵を書く計算。並べないなら null。</param>
-public sealed record EffectDrawing(EffectLook Look,EffectKernel Draw,EffectKernel?SortKey);
+/// <param name="VertexText">状態を持たない粒の、同じ計算を頂点の計算として書いた文字列。GPU の計算機能がない Android で使う。それ以外では空。</param>
+public sealed record EffectDrawing(EffectLook Look,EffectKernel Draw,EffectKernel?SortKey,string VertexText="");
 
 /// <summary>どの効果でも同じ計算の組。</summary>
 public sealed record EffectSharedKernels(EffectKernel Begin,EffectKernel ClearCells,EffectKernel CountAlive,EffectKernel ListAlive,EffectKernel GroupSums,EffectKernel SpreadSums,EffectKernel Measure,EffectKernel CountDigits,EffectKernel MoveDigits,EffectKernel FindRows);
@@ -31,6 +32,8 @@ public sealed class EffectProgram {
     public required int RowWords { get; init; }
     /// <summary>置いた物 1 つの格子の語の数。</summary>
     public required int CellWords { get; init; }
+    /// <summary>状態を持たない粒か。番号と時刻から、描くたびに作る。</summary>
+    public bool IsStill { get; init; }
     /// <summary>1 刻みの計算。先頭が、置き場の移し替えと誕生を受け持つ。</summary>
     public required EffectKernel[]Updates { get; init; }
     public required EffectDrawing[]Drawings { get; init; }

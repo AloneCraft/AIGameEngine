@@ -22,6 +22,8 @@ public readonly struct EffectSizes(EffectProgram Program,int Rows) {
     public const uint SpriteWords=EffectKernels.SpriteWords;
     /// <summary>まとめて描くときの、間接の引数の場所。</summary>
     public const uint AllArgs=EffectKernels.AllArgs;
+    /// <summary>板 1 枚を 1 回と数えて、まとめて描くときの、間接の引数の場所。</summary>
+    public const uint QuadArgs=EffectKernels.QuadArgs;
     /// <summary>置いた物 1 つだけを描くときの、間接の引数の場所。</summary>
     public static uint RowArgs(int Row)=>EffectKernels.RowArgs+(uint)Row*EffectKernels.RowArgWords;
     private static uint BlocksOf(uint Count)=>(Count+Block-1u)/Block;
@@ -52,7 +54,8 @@ public readonly struct EffectSizes(EffectProgram Program,int Rows) {
 /// <summary>
 /// 効果 1 種類の、計算の順番。環境によらない。GPU の置き場を持つ物 1 つにつき 1 つ作り、置き場を捨てたら一緒に捨てる。
 /// </summary>
-public sealed class EffectSchedule(EffectProgram Program) {
+/// <param name="IsMerged">奥を隠す粒を、置いた物で分けずに、全部まとめて奥から並べるか。ほかに透ける物を描かない環境で使う。</param>
+public sealed class EffectSchedule(EffectProgram Program,bool IsMerged=false) {
     private const uint Block=EffectKernels.Block;
     private readonly EffectSizes Sizes=new(Program,0);
     /// <summary>最後に書いた置き場。</summary>
@@ -62,7 +65,7 @@ public sealed class EffectSchedule(EffectProgram Program) {
     public const uint LongestGap=16u;
     private float LastStep;
     /// <summary>1 刻みでも進めたか。進めるまでは、描く物がない。</summary>
-    public bool HasStarted { get; private set; }
+    public bool HasStarted { get; private set; }=Program.IsStill;
 
     /// <summary>最後の刻みの、置き場の場所。診断と検査に使う。</summary>
     internal EffectPlan Latest=>this.PlanOf(this.Bank^1u,this.Bank,0);
@@ -116,12 +119,31 @@ public sealed class EffectSchedule(EffectProgram Program) {
     }
 
     /// <summary>描く物を書く。刻みが進まなかったフレームでも呼ぶ。</summary>
-    public void Draw(IEffectCommands Commands,ReadOnlySpan<uint>Rows,int RowCount,float Alpha,Vector3 Camera){
-        if(!this.HasStarted){ return; }
-        var Shared=Program.Shared;
+    public void Draw(IEffectCommands Commands,ReadOnlySpan<uint>Rows,int RowCount,float Alpha,Vector3 Camera)=>
+        this.Draw(Commands,Rows,this.PlanOf(RowCount,Alpha),Camera);
+    /// <summary>1 フレーム分の仕事の、描く物を書く。状態を持たない粒は、これで描く。</summary>
+    public void Draw(IEffectCommands Commands,EffectWork Work,Vector3 Camera)=>this.Draw(Commands,Work.Rows,this.PlanOf(Work),Camera);
+    private EffectPlan PlanOf(int RowCount,float Alpha){
         var Plan=this.PlanOf(this.Bank^1u,this.Bank,RowCount);
         Plan.Alpha=Alpha;
         Plan.TablesAt=Plan.Rows*Plan.RowWords;
+        return Plan;
+    }
+    /// <summary>描く計算に渡す見出し。計算機能のない環境では、これだけで、状態を持たない粒を描ける。</summary>
+    public EffectPlan PlanOf(EffectWork Work){
+        var Plan=this.PlanOf(Work.RowCount,Work.Alpha);
+        if(Program.IsStill){
+            Plan.Still=1u;
+            Plan.Born=(uint)Work.Born;
+            Plan.Births=(uint)Work.Births;
+            Plan.BirthsAt=(uint)Work.BirthsAt;
+        }
+        return Plan;
+    }
+    private void Draw(IEffectCommands Commands,ReadOnlySpan<uint>Rows,EffectPlan Plan,Vector3 Camera){
+        if(!this.HasStarted){ return; }
+        var Shared=Program.Shared;
+        if(IsMerged){ Plan.Merged=1u; }
         (Plan.CameraX,Plan.CameraY,Plan.CameraZ)=(Camera.X,Camera.Y,Camera.Z);
         Commands.UseGiven(Rows);
         Commands.Run(Shared.Measure,Plan,1u);
@@ -132,7 +154,7 @@ public sealed class EffectSchedule(EffectProgram Program) {
                 Plan.KeysAt=this.Sizes.KeysAt;
                 Commands.RunIndirect(SortKey,Plan,EffectKernels.DrawArgs);
                 this.Sort(Commands,ref Plan);
-                Commands.Run(Shared.FindRows,Plan,GroupsOf(Plan.Rows));
+                if(!IsMerged){ Commands.Run(Shared.FindRows,Plan,GroupsOf(Plan.Rows)); }
             }
             Commands.RunIndirect(Drawing.Draw,Plan,EffectKernels.DrawArgs);
         }
@@ -141,7 +163,8 @@ public sealed class EffectSchedule(EffectProgram Program) {
     private void Sort(IEffectCommands Commands,ref EffectPlan Plan){
         var Shared=Program.Shared;
         Plan.SortedAt=Plan.KeysAt+2u*this.Sizes.Capacity;
-        var Bits=16+32-BitOperations.LeadingZeroCount(Math.Max(Plan.Rows,1u)-1u);
+        var Bits=16;
+        if(!IsMerged){ Bits+=32-BitOperations.LeadingZeroCount(Math.Max(Plan.Rows,1u)-1u); }
         var Blocks=GroupsOf(this.Sizes.Capacity);
         // 0 でない数は、足す列が並べ替えの数であることを伝える。
         Plan.Count=1u;

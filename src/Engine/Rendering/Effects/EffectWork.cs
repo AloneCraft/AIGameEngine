@@ -2,6 +2,13 @@ using System.Numerics;
 
 namespace CSharpGameEngine.Effects;
 
+/// <summary>置いた物 1 つから、置いたときに 1 度だけ生まれる粒。</summary>
+/// <param name="Row">置いた物の行。</param>
+/// <param name="Seed">置いた物の種。行が別の物に使い回されたことを、見分けるために使う。</param>
+/// <param name="Serial">最初の粒の通し番号。</param>
+/// <param name="Kind">生まれる段の番号。</param>
+public readonly record struct EffectBurst(int Row,uint Seed,uint Serial,int Kind,int Count);
+
 /// <summary>1 刻み分の、GPU に渡す値。<see cref="Given"/> には、置いた物の行、生まれる記録、出来事の値、曲線の表が続く。</summary>
 public sealed class EffectTick {
     /// <summary>1 から増える番号。間が空いたことを、GPU の側が見つけるために使う。</summary>
@@ -15,6 +22,39 @@ public sealed class EffectTick {
     /// <summary>曲線の表の先頭。</summary>
     public int TablesAt { get; init; }
     public required uint[]Given { get; init; }
+    /// <summary>生まれる記録のうち、置いたときに 1 度だけの物。</summary>
+    public EffectBurst[]Bursts { get; init; }=[];
+    /// <summary>生まれる記録 1 つの語の数。始まりの番号、行、通し番号、段の番号と出来事の値の場所。</summary>
+    private const int BirthWords=4;
+    private const int EventShift=4;
+
+    /// <summary>飛ばされた刻みの <paramref name="Late"/> を、この刻みで先に生む。もうない物の分は捨てる。</summary>
+    internal EffectTick With(EffectProgram Program,EffectBurst[]Late){
+        var Kept=Late.Where(Item=>Item.Row<this.Rows&&this.Given[Item.Row*Program.RowWords]!=0u&&this.Given[Item.Row*Program.RowWords+1]==Item.Seed).ToArray();
+        if(Kept.Length==0){ return this; }
+        var Moved=Kept.Length*BirthWords;
+        var Given=new uint[this.Given.Length+Moved];
+        this.Given.AsSpan(0,this.BirthsAt).CopyTo(Given);
+        this.Given.AsSpan(this.BirthsAt).CopyTo(Given.AsSpan(this.BirthsAt+Moved));
+        var Born=0;
+        for(var Index=0;Index<Kept.Length;Index++){
+            var Record=Given.AsSpan(this.BirthsAt+Index*BirthWords,BirthWords);
+            Record[0]=(uint)Born;
+            Record[1]=(uint)Kept[Index].Row;
+            Record[2]=Kept[Index].Serial;
+            Record[3]=(uint)Kept[Index].Kind|(uint)(this.BirthsAt+Moved)<<EventShift;
+            Born=Math.Min(Born+Kept[Index].Count,Program.Capacity);
+        }
+        for(var Index=Kept.Length;Index<Kept.Length+this.Births;Index++){
+            var Record=Given.AsSpan(this.BirthsAt+Index*BirthWords,BirthWords);
+            Record[0]=(uint)Math.Min(Record[0]+Born,Program.Capacity);
+            Record[3]+=(uint)Moved<<EventShift;
+        }
+        return new(){
+            Number=this.Number,Step=this.Step,Rows=this.Rows,BirthsAt=this.BirthsAt,Births=this.Births+Kept.Length,Born=Math.Min(this.Born+Born,Program.Capacity),
+            TablesAt=this.TablesAt+Moved,Given=Given,Bursts=[..Kept,..this.Bursts]
+        };
+    }
 }
 
 /// <summary>効果 1 種類の、1 フレーム分の仕事。</summary>
@@ -22,11 +62,17 @@ public sealed class EffectWork {
     public required EffectProgram Program { get; init; }
     /// <summary>前の <see cref="EffectWork"/> より後の刻み。古い順。</summary>
     public required EffectTick[]Ticks { get; init; }
-    /// <summary>描くときの、置いた物の行。すぐ後ろに、曲線の表が続く。</summary>
+    /// <summary>描くときの、置いた物の行。すぐ後ろに、曲線の表が続く。状態を持たない粒では、その後ろに、置いた物ごとの記録（始まりの番号、行、数、寿命の刻み）が続く。</summary>
     public required uint[]Rows { get; init; }
     public required int RowCount { get; init; }
+    /// <summary>状態を持たない粒の、記録の先頭と数、描く粒の合計。</summary>
+    public int BirthsAt { get; init; }
+    public int Births { get; init; }
+    public int Born { get; init; }
     /// <summary>最後の 2 刻みの間のどこを描くか（0～1）。</summary>
     public required float Alpha { get; init; }
     /// <summary>描く順を決めるための、置いた物の場所（描画空間）。奥を隠す粒だけで使う。</summary>
     public required Vector3[]Centers { get; init; }
+    /// <summary>刻みだけを入れ替えた、同じ仕事。</summary>
+    public EffectWork With(EffectTick[]Ticks)=>new(){ Program=this.Program,Ticks=Ticks,Rows=this.Rows,RowCount=this.RowCount,Alpha=this.Alpha,Centers=this.Centers,BirthsAt=this.BirthsAt,Births=this.Births,Born=this.Born };
 }

@@ -16,6 +16,18 @@ public sealed class EffectBirthAttribute:Attribute {
     public string?Count { get; set; }
 }
 
+/// <summary>
+/// 状態を持たない粒。番号と経過時間から粒を 1 つ返す段に付ける。決まった数の粒が、生まれては消えるのをくり返す。
+/// 値を保存しないので、好きな時刻の絵をその場で出せる。GPU の計算機能がない機材でも動く。粒は、置いた物に付いて動く。
+/// </summary>
+[AttributeUsage(AttributeTargets.Method)]
+public sealed class EffectLoopAttribute:Attribute {
+    /// <summary>同時に出ている粒の数を持つ、効果の値の名前。</summary>
+    public string?Count { get; set; }
+    /// <summary>粒 1 つの寿命（秒）を持つ、効果の値の名前。1 刻みから 4,095 刻みに丸める。</summary>
+    public string?Life { get; set; }
+}
+
 /// <summary>描き方。</summary>
 public enum EffectLook {
     /// <summary>光を足す（火花、炎、魔法）。重なる順番によらない。</summary>

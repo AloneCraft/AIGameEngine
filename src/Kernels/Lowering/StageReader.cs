@@ -4,7 +4,7 @@ using Microsoft.CodeAnalysis;
 namespace CSharpGameEngine.Kernels;
 
 /// <summary>段の引数 1 つの役割。</summary>
-internal enum StageRole { Element,Index,Input,Event,Random }
+internal enum StageRole { Element,Index,Input,Event,Random,Age }
 
 /// <summary>粒が生まれる段の、数の決め方。どれも、効果の値の名前か null。</summary>
 internal sealed class KernelBirth(string?PerSecond,string?Count,KernelType?Event) {
@@ -15,6 +15,12 @@ internal sealed class KernelBirth(string?PerSecond,string?Count,KernelType?Event
     internal KernelType?Event { get; }=Event;
 }
 
+/// <summary>状態を持たない粒の、数と寿命（秒）を持つ効果の値の名前。</summary>
+internal sealed class KernelLoop(string Count,string Life) {
+    internal string Count { get; }=Count;
+    internal string Life { get; }=Life;
+}
+
 /// <summary>段 1 つ。</summary>
 internal sealed class KernelStage(string Name,KernelFunction Function,ImmutableArray<(StageRole Role,KernelType Type)>Roles,KernelType?Drawn) {
     internal string Name { get; }=Name;
@@ -23,6 +29,7 @@ internal sealed class KernelStage(string Name,KernelFunction Function,ImmutableA
     internal ImmutableArray<(StageRole Role,KernelType Type)>Roles { get; }=Roles;
     internal KernelType?Drawn { get; }=Drawn;
     internal KernelBirth?Birth { get; set; }
+    internal KernelLoop?Loop { get; set; }
     /// <summary>描く段が、奥から順に並べて後ろを隠すか。</summary>
     internal bool IsSorted { get; set; }
     internal HashSet<KernelGrid>ReadGrids { get; }=[];
@@ -41,6 +48,10 @@ internal sealed class StageReader(KernelContext Context,INamedTypeSymbol Effect)
     internal List<KernelType>Inputs { get; }=[];
     /// <summary>粒が生まれる段があるか。あれば、粒の寿命と置き場をエンジンが受け持つ。</summary>
     internal bool HasBirth { get; private set; }
+    /// <summary>番号と経過時間から粒を返す段があるか。あれば、粒の値を保存しない。</summary>
+    internal bool IsStill { get; private set; }
+    /// <summary>粒の数と、置いた物ごとの値を、エンジンが受け持つか。</summary>
+    internal bool IsManaged=>this.HasBirth||this.IsStill;
 
     internal void Read(){
         var Methods=this.Effect.GetMembers().OfType<IMethodSymbol>().Where(static Method=>Method is { MethodKind:MethodKind.Ordinary,DeclaredAccessibility:Accessibility.Public,IsImplicitlyDeclared:false }).ToArray();
@@ -59,8 +70,10 @@ internal sealed class StageReader(KernelContext Context,INamedTypeSymbol Effect)
             return;
         }
         this.HasBirth=Methods.Any(IsBirth);
+        this.IsStill=Methods.Any(IsLoop);
         foreach(var Method in Methods){ this.ReadStage(Method); }
-        if(this.HasBirth){ this.CheckLimits(Methods); }
+        if(this.IsManaged){ this.CheckLimits(Methods); }
+        if(this.IsStill){ this.CheckStill(Methods); }
         if(!this.HasBirth||this.Element.Find("Age")?.Type==KernelType.Float&&this.Element.Find("Life")?.Type==KernelType.Float){ return; }
         var Born=Methods.First(IsBirth);
         this.Fail(Born.Locations[0],Born.Name,$"particles that are born need 'public float Age' and 'public float Life' in '{this.ElementSymbol.Name}'; a particle lives while Age is less than Life");
@@ -76,7 +89,17 @@ internal sealed class StageReader(KernelContext Context,INamedTypeSymbol Effect)
         var Born=Methods.Where(IsBirth).ToArray();
         if(Born.Length>KernelProgram.MaximumBirthStages){ this.Fail(Born[KernelProgram.MaximumBirthStages].Locations[0],Born[KernelProgram.MaximumBirthStages].Name,$"an effect can have up to {KernelProgram.MaximumBirthStages} stages that create particles"); }
     }
+    /// <summary>状態を持たない粒は、粒を返す段 1 つと、描く段だけで作る。</summary>
+    private void CheckStill(IMethodSymbol[]Methods){
+        var Loops=Methods.Where(IsLoop).ToArray();
+        if(Loops.Length>1){ this.Fail(Loops[1].Locations[0],Loops[1].Name,"an effect can have one [EffectLoop] stage"); }
+        foreach(var Method in Methods.Where(static Method=>Method.IsStatic&&!IsLoop(Method)&&(Method.ReturnsVoid||IsBirth(Method)))){
+            this.Fail(Method.Locations[0],Method.Name,"an effect with [EffectLoop] keeps no particles; only stages that return an EffectSprite can follow");
+        }
+        if(this.Stages.FirstOrDefault(static Stage=>Stage.ReadGrids.Count+Stage.AddedGrids.Count>0) is { } Gridded){ this.Fail(this.Effect.Locations[0],Gridded.Name,"an effect with [EffectLoop] has no grids"); }
+    }
     private static AttributeData?Find(IMethodSymbol Method,string Name)=>Method.GetAttributes().FirstOrDefault(Item=>KernelContext.IsEffectType(Item.AttributeClass,Name));
+    private static bool IsLoop(IMethodSymbol Method)=>Method.IsStatic&&Find(Method,"EffectLoopAttribute")!=null;
     private static bool IsBirth(IMethodSymbol Method)=>Method.IsStatic&&(Find(Method,"EffectBirthAttribute")!=null||Method.Parameters.Any(static Parameter=>KernelContext.IsEvent(Parameter.Type)));
 
     private void Fail(Location Location,string Name,string Reason)=>this.Context.Problems.Report(KernelDiagnostics.StageShape,Location,Name,Reason);
@@ -86,6 +109,10 @@ internal sealed class StageReader(KernelContext Context,INamedTypeSymbol Effect)
         var Elements=Method.Parameters.Where(this.IsElement).ToArray();
         if(!Method.IsStatic){
             if(Elements.Length>0){ this.Fail(Method.Locations[0],Method.Name,"make it static"); }
+            return;
+        }
+        if(IsLoop(Method)){
+            this.ReadLoop(Method,Elements.Length);
             return;
         }
         if(Elements.Length!=1||Elements[0].RefKind is not(RefKind.Ref or RefKind.In)){
@@ -100,7 +127,7 @@ internal sealed class StageReader(KernelContext Context,INamedTypeSymbol Effect)
         KernelType?Drawn=null;
         if(!Method.ReturnsVoid){
             Drawn=this.Context.RequireType(Method.ReturnType,Method.Locations[0]);
-            if(this.HasBirth&&!KernelContext.IsEffectType(Method.ReturnType,"EffectSprite")){ this.Fail(Method.Locations[0],Method.Name,"return an EffectSprite"); }
+            if(this.IsManaged&&!KernelContext.IsEffectType(Method.ReturnType,"EffectSprite")){ this.Fail(Method.Locations[0],Method.Name,"return an EffectSprite"); }
             if(Elements[0].RefKind==RefKind.Ref){ this.Fail(Method.Locations[0],Method.Name,"a stage that returns what to draw must take the particle with 'in'"); }
         }else if(Elements[0].RefKind==RefKind.In&&Added.Count==0){
             this.Fail(Method.Locations[0],Method.Name,"it changes nothing; take the particle with 'ref', add to a grid, or return what to draw");
@@ -116,6 +143,35 @@ internal sealed class StageReader(KernelContext Context,INamedTypeSymbol Effect)
         this.Stages.Add(Stage);
     }
 
+    private void ReadLoop(IMethodSymbol Method,int Elements){
+        var Before=this.Context.Problems.Items.Count;
+        var Roles=ImmutableArray.CreateBuilder<(StageRole,KernelType)>();
+        var Grids=new HashSet<KernelGrid>();
+        foreach(var Parameter in Method.Parameters){
+            if(Parameter is { RefKind:RefKind.None,Type.SpecialType:SpecialType.System_Single }){
+                Roles.Add((StageRole.Age,KernelType.Float));
+            }else{
+                this.ReadParameter(Method,Parameter,Roles,Grids,Grids);
+            }
+        }
+        if(Elements>0||Grids.Count>0||!SymbolEqualityComparer.Default.Equals(Method.ReturnType,this.ElementSymbol)||Roles.Any(static Item=>Item.Item1==StageRole.Event)||Roles.Count(static Item=>Item.Item1==StageRole.Age)!=1){
+            this.Fail(Method.Locations[0],Method.Name,$"return a '{this.ElementSymbol!.Name}', and take 'float Age' (seconds since the particle started), 'uint Index', values with 'in' and 'ref EffectRandom'");
+        }
+        var Attribute=Find(Method,"EffectLoopAttribute")!;
+        string Named(string Name){
+            var Value=Attribute.NamedArguments.FirstOrDefault(Item=>Item.Key==Name).Value.Value as string;
+            if(Value==null||!this.IsNumber(Value)){ this.Fail(Method.Locations[0],Method.Name,$"set {Name} in [EffectLoop] to the name of a float or int of '{this.Effect.Name}'"); }
+            return Value??string.Empty;
+        }
+        var Loop=new KernelLoop(Named("Count"),Named("Life"));
+        if(this.Context.Problems.Items.Count>Before){ return; }
+        if(this.Context.RequireFunction(Method,Method.Locations[0]) is not { } Function){ return; }
+        this.Stages.Add(new(Method.Name,Function,Roles.ToImmutable(),null){ Loop=Loop });
+    }
+    /// <summary>効果の値のうち、数として読める物か。</summary>
+    private bool IsNumber(string Name)=>this.Effect.GetMembers(Name).Select(static Member=>Member switch{ IFieldSymbol Field=>Field.Type,IPropertySymbol Property=>Property.Type,_=>null })
+        .FirstOrDefault()?.SpecialType is SpecialType.System_Single or SpecialType.System_Int32;
+
     private KernelBirth?ReadBirth(IMethodSymbol Method,IParameterSymbol Element,IReadOnlyList<(StageRole Role,KernelType Type)>Roles,bool UsesGrids){
         if(!IsBirth(Method)){ return null; }
         if(Element.RefKind!=RefKind.Ref||UsesGrids){
@@ -130,9 +186,7 @@ internal sealed class StageReader(KernelContext Context,INamedTypeSymbol Effect)
             this.Fail(Method.Locations[0],Method.Name,"set PerSecond or Count in [EffectBirth]; a stage that takes an event can set only Count");
         }
         foreach(var Name in new[]{ PerSecond,Count }){
-            if(Name==null){ continue; }
-            var Type=this.Effect.GetMembers(Name).Select(static Member=>Member switch{ IFieldSymbol Field=>Field.Type,IPropertySymbol Property=>Property.Type,_=>null }).FirstOrDefault();
-            if(Type?.SpecialType is not(SpecialType.System_Single or SpecialType.System_Int32)){ this.Fail(Method.Locations[0],Method.Name,$"'{Name}' must be a float or int of '{this.Effect.Name}'"); }
+            if(Name!=null&&!this.IsNumber(Name)){ this.Fail(Method.Locations[0],Method.Name,$"'{Name}' must be a float or int of '{this.Effect.Name}'"); }
         }
         return new(PerSecond,Count,Event);
     }
@@ -161,7 +215,7 @@ internal sealed class StageReader(KernelContext Context,INamedTypeSymbol Effect)
             if(this.Context.RequireType(Parameter.Type,Location) is { } Event){ Roles.Add((StageRole.Event,Event)); }
             return;
         }
-        if(this.HasBirth&&Parameter.RefKind==RefKind.Ref&&KernelContext.IsEffectType(Parameter.Type,"EffectRandom")){
+        if(this.IsManaged&&Parameter.RefKind==RefKind.Ref&&KernelContext.IsEffectType(Parameter.Type,"EffectRandom")){
             if(Roles.Any(static Item=>Item.Item1==StageRole.Random)){ this.Fail(Location,Method.Name,"only one EffectRandom can be used"); }
             if(this.Context.RequireType(Parameter.Type,Location) is { } Random){ Roles.Add((StageRole.Random,Random)); }
             return;
@@ -175,7 +229,7 @@ internal sealed class StageReader(KernelContext Context,INamedTypeSymbol Effect)
             this.Fail(Location,Method.Name,$"put '{Parameter.Name}' in a struct and take it with 'in'");
             return;
         }
-        if(Type.HasCurve&&!this.HasBirth){ this.Fail(Location,Method.Name,"curves (OverLife) can be used only in an effect with a stage that creates particles"); }
+        if(Type.HasCurve&&!this.IsManaged){ this.Fail(Location,Method.Name,"curves (OverLife) can be used only in an effect with a stage that creates particles"); }
         if(!this.Inputs.Contains(Type)){ this.Inputs.Add(Type); }
         Roles.Add((StageRole.Input,Type));
     }
