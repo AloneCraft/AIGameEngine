@@ -23,6 +23,70 @@ public sealed partial class StudioPage{
             this.Status.Text="地図を開けませんでした。"+Error.Message;
         }
     }
+
+    // ---- 保存していない地図があるときの、ゲームの切り替えと、窓を閉じる操作 ----
+
+    /// <summary>選び終わるまで待たせている操作。<c>Go</c> は、できたときに真を返す。</summary>
+    private sealed record MapAsk(string Cancelled,Func<bool> Go);
+    private MapAsk? WaitingAsk;
+
+    private bool AskBeforeSwitch(string Name)=>this.AskUnsavedMap($"「{Name}」へ切り替える","切り替える",new("ゲームを切り替えませんでした。",()=>this.SwitchGame(Name)));
+    /// <summary>窓を閉じてよいときは真。地図に保存していない変更があれば、閉じずに、どうするかを選ばせる。</summary>
+    internal bool ConfirmClose()=>!this.AskUnsavedMap("Studio を閉じる","閉じる",new("Studio を閉じませんでした。",this.CloseNow))&&this.TrySaveOnClose();
+    /// <summary>確認を済ませた後に閉じる。地図の保存していない変更は捨てる。</summary>
+    private bool CloseNow(){
+        if(!this.TrySaveOnClose()){return false;}
+        //閉じる途中で「閉じる前」の知らせがもう一度来ても、同じことを尋ねない。
+        this.MapEditor?.Close();
+        this.CloseHost();
+        return true;
+    }
+    private bool AskUnsavedMap(string Before,string Verb,MapAsk Ask){
+        if(this.MapEditor is not {HasUnsaved:true} Map){return false;}
+        this.WaitingAsk=Ask;
+        this.MapAskText.Text=$"「{this.Game}」の地図 {Map.OpenPath} に、保存していない変更があります。{Before}前に、どうするかを選んでください。";
+        Ui.SetLabel(this.MapAskDiscard,"破棄して"+Verb);
+        Ui.SetLabel(this.MapAskSave,"保存して"+Verb);
+        this.CloseMenus();
+        this.MapAskLayer.Visibility=Visibility.Visible;
+        this.MapAskCancel.Focus(FocusState.Programmatic);
+        return true;
+    }
+    private void SaveMapAndGo(object Sender,RoutedEventArgs Args){
+        if(this.WaitingAsk is not {} Ask||this.MapEditor is not {} Map){return;}
+        if(!Map.Save()){
+            //保存できない理由を見せたまま、破棄するか、やめるかを選べるようにする。
+            this.MapAskText.Text=Map.Report;
+            return;
+        }
+        this.CloseMapAsk();
+        Ask.Go();
+        this.FocusAfterMapAsk();
+    }
+    private void DiscardMapAndGo(object Sender,RoutedEventArgs Args){
+        if(this.WaitingAsk is not {} Ask){return;}
+        this.CloseMapAsk();
+        //できなかったときは元のゲームに残るので、変更も残す。
+        if(Ask.Go()){this.MapEditor?.Close();}
+        this.FocusAfterMapAsk();
+    }
+    private void CancelMapAsk(object Sender,RoutedEventArgs Args)=>this.CancelMapAsk();
+    private void CancelMapAsk(){
+        if(this.WaitingAsk is not {} Ask){return;}
+        this.CloseMapAsk();
+        this.Status.Text=Ask.Cancelled+"地図の変更は残っています。";
+        this.FocusAfterMapAsk();
+    }
+    private void MapAskKeyDown(object Sender,KeyRoutedEventArgs Args){
+        if(Args.Key==VirtualKey.Escape){Args.Handled=true;this.CancelMapAsk();}
+    }
+    private void CloseMapAsk(){
+        this.WaitingAsk=null;
+        this.MapAskLayer.Visibility=Visibility.Collapsed;
+    }
+    private void FocusAfterMapAsk(){
+        if(this.SheetOpen){this.FocusStart();}else{this.FocusNodes();}
+    }
 }
 
 /// <summary>
@@ -74,7 +138,7 @@ internal sealed class MapPane:UserControl{
         Top.Children.Add(this.NewWidth);
         Top.Children.Add(this.NewHeight);
         Top.Children.Add(Command("新しく作る",this.Create));
-        Top.Children.Add(Command("保存",this.Save));
+        Top.Children.Add(Command("保存",()=>this.Save()));
         Top.Children.Add(Command("元に戻す",()=>this.History(false)));
         Top.Children.Add(Command("やり直す",()=>this.History(true)));
         foreach(var Part in Top.Children.OfType<FrameworkElement>()){Part.VerticalAlignment=VerticalAlignment.Bottom;}
@@ -146,20 +210,27 @@ internal sealed class MapPane:UserControl{
 
     internal void Open(string GameRoot){
         if(GameRoot!=this.Root){
+            this.Close();
             this.Root=GameRoot;
-            this.MapPath=null;
-            this.Editing=null;
-            this.Picture.Source=null;
-            //前のゲームのタイルと出来事の欄を残さない。
-            this.Tiles=null;
-            this.Palette.Children.Clear();
-            this.EventTile.Items.Clear();
-            this.Selected=(-1,-1);
-            this.Choose(Tool.Paint);
         }
         this.List();
         if(this.Editing is null&&this.Maps.Items.Count>0){this.Maps.SelectedIndex=0;}
         else if(this.Editing is null){this.Message.Text="地図がまだありません。名前と大きさを決めて「新しく作る」を押してください。";}
+    }
+
+    /// <summary>開いている地図を、保存せずに閉じる。次に開くときは、ファイルから読み直す。</summary>
+    internal void Close(){
+        this.Root="";
+        this.MapPath=null;
+        this.Editing=null;
+        this.Discard=null;
+        this.Picture.Source=null;
+        //前のゲームのタイルと出来事の欄を残さない。
+        this.Tiles=null;
+        this.Palette.Children.Clear();
+        this.EventTile.Items.Clear();
+        this.Selected=(-1,-1);
+        this.Choose(Tool.Paint);
     }
 
     private void List(){
@@ -360,14 +431,15 @@ internal sealed class MapPane:UserControl{
         }
     }
 
-    private void Save(){
-        if(this.Editing is not {} Edit||this.MapPath is null){return;}
+    /// <summary>保存できたときは真。できなかった理由は <see cref="Report"/> に出す。</summary>
+    internal bool Save(){
+        if(this.Editing is not {} Edit||this.MapPath is null){return false;}
         try{
             var Target=Path.Combine(this.Root,this.MapPath);
             // 開いた後で外から書き換わっていたら、上書きしない。
             if(File.Exists(Target)&&!File.ReadAllBytes(Target).AsSpan().SequenceEqual(this.Saved)){
                 this.Message.Text="このファイルは開いた後に外で変わりました。上書きしませんでした。別の地図を選んでから開き直してください。";
-                return;
+                return false;
             }
             var Bytes=Edit.Map.ToBytes();
             File.WriteAllBytes(Target+".tmp",Bytes);
@@ -375,8 +447,10 @@ internal sealed class MapPane:UserControl{
             this.Saved=Bytes;
             Edit.MarkSaved();
             this.Message.Text="保存しました。ゲームには、次のビルドから反映します。";
+            return true;
         }catch(Exception Error)when(Error is IOException or UnauthorizedAccessException){
             this.Message.Text="保存できません。"+Error.Message;
+            return false;
         }
     }
 
@@ -457,6 +531,7 @@ internal sealed class MapPane:UserControl{
     }
 
     internal string Report=>this.Message.Text;
+    internal string? OpenPath=>this.MapPath;
     internal bool HasUnsaved=>this.Editing is {Changed:true};
 
     private void DrawTile(SKCanvas Surface,char Symbol,int X,int Y,int Size){
