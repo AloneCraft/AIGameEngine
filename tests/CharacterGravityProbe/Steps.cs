@@ -5,31 +5,54 @@ using CSharpGameEngine.Runtime.Character;
 using CSharpGameEngine.Runtime.Physics;
 using CSharpGameEngine.Runtime.Windows;
 namespace CharacterGravityProbe;
-/// <summary>箱で作った段を、三角形で作った同じ形の段と同じ高さまで登れるかを、平らな重力で確かめる。</summary>
+/// <summary>箱で作った段を、三角形で作った同じ形の段と同じように、設定の高さ（45 cm）まで登れるかを、平らな重力で確かめる。</summary>
 internal static class Steps {
     private static readonly LogicalScalar Standing=LogicalScalar.FromRatio(9,10);
+    private static readonly LogicalScalar Centimetre=LogicalScalar.FromRatio(1,100);
+
     [ExternalNumericAdapter]
-    internal static JsonObject Explore(){
+    internal static JsonObject Measure(){
         var Result=new JsonObject();
+        var Missed=new JsonArray();
+        var TooHigh=new JsonArray();
+        var Slipped=0;
+        var Tried=0;
         foreach(var Box in new[]{true,false}){
             var Name=Box?"箱":"三角形";
-            foreach(var Speed in new[]{1,2,4,6,9}){
-                foreach(var Way in new[]{0,30,60}){
-                    var Heights=new List<int>();
-                    for(var Height=2;Height<=60;Height++){if(Climbs(Box,Height,Speed,Way,0)){Heights.Add(Height);}}
-                    var Missing=Enumerable.Range(2,Math.Max(0,Heights.LastOrDefault()-1)).Except(Heights).ToArray();
-                    Result[$"{Name} 速さ{Speed} 斜め{Way}度"]="最高 "+Heights.LastOrDefault()+" 途中で登れない "+string.Join(",",Missing);
+            foreach(var Speed in new[]{1,4,9}){
+                foreach(var Way in new[]{0,60}){
+                    // 離れた所から走ってくるときと、段に触れた所から歩き出すとき
+                    foreach(var Touching in new[]{false,true}){
+                        foreach(var Height in new[]{10,20,36,40,45,46,60}){
+                            Tried++;
+                            var Climbed=Climbs(Box,Height,Speed,Way,Touching,int.MaxValue);
+                            var Case=$"{Name} {Height} cm 速さ {Speed} 斜め {Way} 度 触れた所から {Touching}";
+                            if(Height<=45&&!Climbed){Missed.Add(Case);}
+                            if(Height>45&&Climbed){TooHigh.Add(Case);}
+                        }
+                    }
                 }
             }
-            Result[Name+" 縁からはみ出して立てる長さcm"]=Perch(Box);
-            Result[Name+" 跳び乗れる高さcm"]=Leap(Box);
-            foreach(var Speed in new[]{1,3,6}){Result[$"{Name} 速さ{Speed} 歩いて降りるとき、縁から何cm先まで地面にいるか"]=Leave(Box,Speed);}
+            for(var Stop=1;Stop<=30;Stop++){
+                if(!Climbs(Box,45,4,0,true,Stop)){Slipped=Math.Max(Slipped,Stop);}
+            }
         }
+        Result["triedSteps"]=Tried;
+        Result["missedSteps"]=Missed;
+        Result["tooHighSteps"]=TooHigh;
+        Result["lastSlippedStopTick"]=Slipped;
+        Result["boxPerchCentimetres"]=Perch(true);
+        Result["trianglePerchCentimetres"]=Perch(false);
+        Result["walkOffCentimetres"]=Math.Max(WalkOff(true),WalkOff(false));
+        Result["leapsOnto140"]=Leaps(140);
+        Result["leapsOnto146"]=Leaps(146)+Leaps(150);
+        Result["stairsUp"]=Stairs(true);
+        Result["stairsDownFallingTicks"]=Stairs(false);
         return Result;
     }
 
-    /// <summary>R=3 に段がある床。段の上は R=40 まで続く。</summary>
-    private static void Ground(Session Session,bool Box,LogicalScalar Top,int Lean=0){
+    /// <summary>R=3 から先が <paramref name="Top"/> だけ高い床。</summary>
+    private static void Ground(Session Session,bool Box,LogicalScalar Top){
         if(Box){
             Session.Solid(new(0,-1,0),LogicalQuaternion.Identity,new Collider{HalfExtents=new(50,1,50)});
             Session.Solid(new(23,Top-5,0),LogicalQuaternion.Identity,new Collider{HalfExtents=new(20,5,40)});
@@ -41,65 +64,95 @@ internal static class Steps {
         }
     }
 
-    private static bool Climbs(bool Box,int Centimetres,int Speed,int Degrees,int Unused){
+    /// <summary>段へ歩き、<paramref name="Stop"/> ティックで入力をやめる。最後に段の上にいるかを返す。</summary>
+    private static bool Climbs(bool Box,int Centimetres,int Speed,int Degrees,bool Touching,int Stop){
         using Session Session=new();
-        var Top=LogicalScalar.FromRatio(Centimetres,100);
+        var Top=Centimetre*Centimetres;
         Ground(Session,Box,Top);
-        var Hero=Session.Hero(new(1,1,0),LogicalQuaternion.Identity,new CharacterMotion{WalkSpeed=Speed},new ViewAngles());
         LogicalMath.TrySinCos(LogicalMath.Pi*Degrees/180,out var Sin,out var Cos);
-        for(var Tick=0;Tick<60+600/Speed;Tick++){
-            Session.Set(Hero,Session.Intent(Hero) with{Direction=new(Cos,0,Sin)});
+        var Start=Touching?new Logical.Vector3(3-Centimetre*36,Standing+Centimetre,0):new Logical.Vector3(2,Standing+Centimetre,0);
+        var Hero=Session.Hero(Start,LogicalQuaternion.Identity,new CharacterMotion{WalkSpeed=Speed},new ViewAngles());
+        // 落ち着くまで待ってから歩く
+        for(var Tick=0;Tick<10;Tick++){Session.Step();}
+        for(var Tick=0;Tick<60+240/Speed;Tick++){
+            Session.Set(Hero,Session.Intent(Hero) with{Direction=Tick<Stop?new(Cos,0,Sin):default});
             Session.Step();
         }
-        return Session.Moving(Hero).OnGround&&Session.Place(Hero).Position.U-Standing>Top-LogicalScalar.FromRatio(1,100)&&Session.Place(Hero).Position.R>3;
+        var Place=Session.Place(Hero).Position;
+        // 端に立つと、足は段の上の面より少し低い
+        return Session.Moving(Hero).OnGround&&Place.U-Standing>Top-Centimetre*25;
     }
 
-    [ExternalNumericAdapter]
-    private static double Perch(bool Box){
+    /// <summary>高さ 2 m の台の端で、体の中心を何 cm 外へ出しても立っていられるか。</summary>
+    private static int Perch(bool Box){
         var Best=0;
-        for(var Out=0;Out<=40;Out++){
+        for(var Out=5;Out<=40;Out+=5){
             using Session Session=new();
             Ground(Session,Box,2);
-            var Hero=Session.Hero(new(3-LogicalScalar.FromRatio(Out,100),2+Standing+LogicalScalar.FromRatio(1,100),0),LogicalQuaternion.Identity,new CharacterMotion(),new ViewAngles());
+            var Hero=Session.Hero(new(3-Centimetre*Out,2+Standing+Centimetre,0),LogicalQuaternion.Identity,new CharacterMotion(),new ViewAngles());
             for(var Tick=0;Tick<120;Tick++){Session.Step();}
             if(Session.Place(Hero).Position.U>2){Best=Out;}
         }
         return Best;
     }
 
+    /// <summary>高さ 2 m の台の端から、毎秒 1 m で歩いて降りる。床から離れる前に、体の中心が端から出た長さ（cm）を返す。</summary>
     [ExternalNumericAdapter]
-    private static string Leave(bool Box,int Speed){
+    private static double WalkOff(bool Box){
         using Session Session=new();
         Ground(Session,Box,2);
-        var Hero=Session.Hero(new(5,2+Standing,0),LogicalQuaternion.Identity,new CharacterMotion{WalkSpeed=Speed},new ViewAngles());
-        var Out=0.0;var Low=9.0;
-        for(var Tick=0;Tick<900;Tick++){
+        var Hero=Session.Hero(new(LogicalScalar.FromRatio(7,2),2+Standing+Centimetre,0),LogicalQuaternion.Identity,new CharacterMotion{WalkSpeed=1},new ViewAngles());
+        for(var Tick=0;Tick<10;Tick++){Session.Step();}
+        var Out=0.0;
+        for(var Tick=0;Tick<120&&Session.Moving(Hero).OnGround;Tick++){
+            Out=(3-Planet.Number(Session.Place(Hero).Position.R))*100;
             Session.Set(Hero,Session.Intent(Hero) with{Direction=new(-1,0,0)});
             Session.Step();
-            if(!Session.Moving(Hero).OnGround){break;}
-            Out=3-Planet.Number(Session.Place(Hero).Position.R);Low=Planet.Number(Session.Place(Hero).Position.U)-2.9;
         }
-        return $"{Out*100:F1}（足の高さ {Low*100:F1}）";
+        return Out;
     }
 
-    private static string Leap(bool Box){
-        var Best=0;var All=0;
-        for(var Height=60;Height<=160;Height+=2){
-            var Count=0;
-            for(var Jump=20;Jump<34;Jump++){
+    /// <summary>決まった高さの箱と三角形へ、7 通りの間合いで走って跳ぶ。乗れた数を返す。</summary>
+    private static int Leaps(int Centimetres){
+        var Count=0;
+        foreach(var Box in new[]{true,false}){
+            for(var Jump=20;Jump<34;Jump+=2){
                 using Session Session=new();
-                var Top=LogicalScalar.FromRatio(Height,100);
+                var Top=Centimetre*Centimetres;
                 Ground(Session,Box,Top);
                 var Hero=Session.Hero(new(0,1,0),LogicalQuaternion.Identity,new CharacterMotion(),new ViewAngles());
-                for(var Tick=0;Tick<120;Tick++){
+                for(var Tick=0;Tick<110;Tick++){
                     Session.Set(Hero,Session.Intent(Hero) with{Direction=new(1,0,0),JumpRequested=Tick==Jump});
                     Session.Step();
                 }
-                if(Session.Moving(Hero).OnGround&&Session.Place(Hero).Position.U>Top+LogicalScalar.FromRatio(1,2)){Count++;}
+                if(Session.Moving(Hero).OnGround&&Session.Place(Hero).Position.U>Top+Centimetre*50){Count++;}
             }
-            if(Count>0){Best=Height;}
-            if(Count==14&&All==Height-2||Height==60&&Count==14){All=Height;}
         }
-        return $"どれかの間合いで {Best}、すべての間合いで {All}";
+        return Count;
+    }
+
+    /// <summary>27 度回した箱の階段（1 段 40 cm、奥行き 50 cm、8 段）。上りは、いちばん上に着いた段数を、下りは、床から離れたティックの数を返す。</summary>
+    private static int Stairs(bool Up){
+        using Session Session=new();
+        Session.Require(LogicalQuaternion.TryCreateAxisAngle(Logical.Vector3.UnitU,LogicalMath.Pi*27/180,out var Turn));
+        Session.Solid(new(0,-1,0),Turn,new Collider{HalfExtents=new(50,1,50)});
+        for(var Index=0;Index<8;Index++){
+            var Half=Centimetre*20*(Index+1);
+            var Length=Centimetre*25*(8-Index)+3;
+            Session.Solid(Planet.Turn(Turn,new(Centimetre*50*Index+Length,Half,0)),Turn,new Collider{HalfExtents=new(Length,Half,4)});
+        }
+        var Start=Up?new Logical.Vector3(-2,Standing+Centimetre,0):new Logical.Vector3(6,Centimetre*320+Standing+Centimetre,0);
+        var Hero=Session.Hero(Planet.Turn(Turn,Start),Turn,new CharacterMotion{WalkSpeed=3},new ViewAngles());
+        for(var Tick=0;Tick<10;Tick++){Session.Step();}
+        var Falling=0;
+        for(var Tick=0;Tick<200;Tick++){
+            Session.Set(Hero,Session.Intent(Hero) with{Direction=Planet.Turn(Turn,new(Up?1:-1,0,0))});
+            Session.Step();
+            if(!Session.Moving(Hero).OnGround){Falling++;}
+        }
+        if(!Up){return Falling;}
+        var Reached=0;
+        while(Reached<8&&Session.Place(Hero).Position.U-Standing>Centimetre*(40*Reached+30)){Reached++;}
+        return Reached;
     }
 }

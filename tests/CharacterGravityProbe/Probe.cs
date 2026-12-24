@@ -10,7 +10,7 @@ internal static class Probe {
         ["planet"]=Planet.Walk,
         ["course"]=Course.Compare,
         ["landing"]=Landing.Measure,
-        ["steps"]=Steps.Explore,
+        ["steps"]=Steps.Measure,
         ["change"]=Change.Turning,
         ["same"]=Change.Same
     };

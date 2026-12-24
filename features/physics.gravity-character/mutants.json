@@ -263,5 +263,77 @@
     "caughtBy": [
       "course"
     ]
+  },
+  {
+    "id": "box-corner-is-slope",
+    "breaks": "床を探すときも、箱の角を斜めの面とみなす",
+    "file": "src/Runtime/Character/CharacterMotor.cs",
+    "find": "if(ForFloor){Up=this.ToWorld(Logical.Vector3.UnitU);}",
+    "replace": "if(ForFloor){Up=Logical.Vector3.Zero;}",
+    "caughtBy": [
+      "steps",
+      "course",
+      "flat"
+    ]
+  },
+  {
+    "id": "corner-lands-in-air",
+    "breaks": "空中でも箱の角を上の面とみなし、跳び乗れる高さが伸びる",
+    "file": "src/Runtime/Character/CharacterMotor.cs",
+    "find": "if(ForFloor){Up=",
+    "replace": "if(true){Up=",
+    "caughtBy": [
+      "steps"
+    ]
+  },
+  {
+    "id": "box-up-in-world",
+    "breaks": "箱の面の向きを、ワールドの上で選ぶ",
+    "file": "src/Runtime/Character/CharacterMotor.cs",
+    "find": "if(ForFloor){Up=this.ToWorld(Logical.Vector3.UnitU);}",
+    "replace": "if(ForFloor){Up=Logical.Vector3.UnitU;}",
+    "caughtBy": [
+      "course"
+    ]
+  },
+  {
+    "id": "skips-step-edge",
+    "breaks": "床探しが飛び越えた段の端を探さず、ゆっくり歩くと登れない",
+    "file": "src/Runtime/Character/CharacterMotor.cs",
+    "find": "        if(this.Contacts.Count==0||Heading.R.IsZero&&Heading.F.IsZero){return false;}",
+    "replace": "        if(this.Contacts.Count>=0||Heading.R.IsZero&&Heading.F.IsZero){return false;}",
+    "caughtBy": [
+      "steps"
+    ]
+  },
+  {
+    "id": "edge-from-any-side",
+    "breaks": "段から離れる向きに歩くときも端を探し、縁から落ちるのが遅くなる",
+    "file": "src/Runtime/Character/CharacterMotor.cs",
+    "find": "            if(Contact.Normal.U<=SpeedEpsilon&&Contact.Normal.U>=-SpeedEpsilon&&Contact.Normal.R*Heading.R+Contact.Normal.F*Heading.F>LogicalScalar.Zero){return true;}",
+    "replace": "            if(Contact.Normal.U<=SpeedEpsilon&&Contact.Normal.U>=-SpeedEpsilon){return true;}",
+    "caughtBy": [
+      "steps"
+    ]
+  },
+  {
+    "id": "climbs-any-height",
+    "breaks": "段の高さを見ずに登る",
+    "file": "src/Runtime/Character/CharacterMotor.cs",
+    "find": "FloorPoint-Feet>this.Settings.StepHeight+Skin",
+    "replace": "FloorPoint-Feet>this.Settings.StepHeight*9",
+    "caughtBy": [
+      "steps"
+    ]
+  },
+  {
+    "id": "untouched-face",
+    "breaks": "触れていない箱の面まで選び、急な坂も登れる床とみなす",
+    "file": "src/Runtime/Physics/PhysicsNarrowPhase.cs",
+    "find": "if(Abs(Side)<=TouchedFaceEpsilon){ continue; }",
+    "replace": "",
+    "caughtBy": [
+      "course"
+    ]
   }
 ]
