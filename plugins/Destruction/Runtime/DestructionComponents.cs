@@ -1,6 +1,7 @@
 using System.Numerics;
 using CSharpGameEngine.Entities;
 using CSharpGameEngine.Numerics;
+using CSharpGameEngine.Runtime.Physics;
 namespace CSharpGameEngine.Destruction;
 /// <summary>破壊時にも位置を保つ <see cref="Destructible"/> の破片（UE のアンカーフィールド）。</summary>
 public enum DestructibleAnchor:byte {
@@ -82,6 +83,7 @@ public struct Destructible() {
     internal readonly Vector3 InteriorColor=>new(this.InteriorColorR,this.InteriorColorG,this.InteriorColorB);
 }
 /// <summary><see cref="Destructible"/> の実行時状態。同じオブジェクトに付属し、ゲームとテストから参照できる値だけを保持する。</summary>
+[EcsSnapshotOutsideCells]
 public struct DestructibleState:IRuntimeComponent<Destructible> {
     /// <summary>読み込みを試みた（試行は一度だけ）。</summary>
     public bool Attempted;
@@ -135,6 +137,46 @@ public struct DestructionReplayState:IRuntimeComponent<DestructionReplay> {
     internal DestructionReplayMode Previous;
     internal DestructionRecording?Recording;
 }
+/// <summary>
+/// 読み込んだ <see cref="Destructible"/> 1 つの、割れ方の記録。エンジンが 1 つの Entity に作り、<see cref="Root"/> が消えると消す。
+/// 保存に入り、読み直した後は、<see cref="Destruction"/> がここから割れ方を作り直す。ゲームが見る値は <see cref="DestructibleState"/> にある。
+/// </summary>
+public struct DestructibleFracture {
+    public Entity Root;
+    public ulong RootStableId;
+    /// <summary>読み込んだ時の設定、大きさ、当たり、剛体。後で書き換えられても、割れ方は変わらない。</summary>
+    public Destructible Settings;
+    public Logical.Vector3 Scale;
+    public Collider Collider;
+    /// <summary>落下・回転する物。<see cref="Body"/> の重力と減衰を、破片が引き継ぐ。</summary>
+    public bool Dynamic;
+    public RigidBody Body;
+    /// <summary>内部ひずみが 1 ティックに残る割合。</summary>
+    public LogicalScalar StrainRetention;
+    /// <summary>ひずみか、寿命のある破片が残る間に進めたティックの数。ゲームのティックの番号は、読み直す世界ごとに違う。</summary>
+    public long Clock;
+    /// <summary><see cref="InternalStrain"/> を書いた時の <see cref="Clock"/>。</summary>
+    public long StrainClock;
+    /// <summary>割れ方。書き方は <c>FractureMemory</c> にある。</summary>
+    public string BrokenBonds;
+    public string InternalStrain;
+    public string Pieces;
+    public int NextPiece;
+    /// <summary>分離した破片。「番号:分離した時の <see cref="Clock"/>」を番号の順に <c>;</c> でつなぐ。</summary>
+    public string Loose;
+    /// <summary><see cref="Root"/> に書いた状態。区画の物では、読み直す先に値が無い。</summary>
+    public DestructibleState State;
+}
+/// <summary>触れ続けているキャラクターと、壊れる物（またはその破片）。衝撃と数えるのは、触れ始めたティックだけ。</summary>
+public struct DestructionTouch {
+    public Entity Character;
+    public Entity Body;
+}
+/// <summary><see cref="ForceField"/> が押したボディ。同じ物は 1 回だけ押す。</summary>
+public struct ForceFieldPush {
+    public Entity Field;
+    public Entity Body;
+}
 /// <summary>壊れた <see cref="Destructible"/> の破片から作られたボディ。破壊可能オブジェクトの Entity と、<c>FractureState</c> 内の破片番号を持つ。</summary>
 public struct DestructiblePiece {
     public Entity Root;
@@ -174,6 +216,7 @@ public struct StrainField() {
     public bool Repeat=false;
 }
 /// <summary><see cref="StrainField"/> が作用済みかどうか。</summary>
+[EcsSnapshotOutsideCells]
 public struct StrainFieldState:IRuntimeComponent<StrainField> {
     public bool Fired;
 }
@@ -186,7 +229,9 @@ public struct ForceField() {
     public LogicalScalar Radius=LogicalScalar.FromInt64(3);
     public LogicalScalar Speed=LogicalScalar.FromInt64(6);
 }
-/// <summary><see cref="ForceField"/> とともに付加する。押したボディは <see cref="Destruction"/> サービスが記録する。</summary>
+/// <summary><see cref="ForceField"/> とともに付加する。どのボディを押したかは <see cref="ForceFieldPush"/> が持つ。</summary>
+[EcsSnapshotOutsideCells]
 public struct ForceFieldState:IRuntimeComponent<ForceField> {
+    /// <summary>これまでに押したボディの数。</summary>
     public int Pushed;
 }

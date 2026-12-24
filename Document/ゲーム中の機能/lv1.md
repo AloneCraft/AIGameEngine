@@ -98,6 +98,12 @@
 
 [機能票 `physics.ragdoll-follow`](../../features/physics.ragdoll-follow/feature.json) が、[検査用のゲーム](../../tests/RagdollProbe/Probe.cs)で確かめます。
 
+## 壊れる物の割れ方を読むとき
+
+- 割れたか、破片がいくつ残るかは、`DestructibleState` を読みます。
+- `DestructibleFracture`、`DestructionTouch`、`ForceFieldPush` は、エンジンが別の Entity に作る記録です。ゲームからは書き換えません。
+- 割れた後に保存しても、読み直すと続きから割れます。[使う時の注意](../スケーラビリティ/入出力/lv2.md#エンジンが遊んでいる間に作る物)があります。
+
 ## 明かりの選び方
 
 - 画面の 16 画素の区画ごとに、使える明かりの数には上限があります。

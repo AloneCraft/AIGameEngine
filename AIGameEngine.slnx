@@ -40,6 +40,7 @@
   <Project Path="tests/ECSのテスト/ECSのテスト.csproj" />
   <Project Path="tests/CameraProbe/CameraProbe.csproj"><Build Project="false" /></Project>
   <Project Path="tests/ColliderSyncProbe/ColliderSyncProbe.csproj"><Build Project="false" /></Project>
+  <Project Path="tests/DestructionProbe/DestructionProbe.csproj"><Build Project="false" /></Project>
   <Project Path="tests/LightingProbe/LightingProbe.csproj"><Build Project="false" /></Project>
   <Project Path="tests/PixelLookProbe/PixelLookProbe.csproj"><Build Project="false" /></Project>
   <Project Path="tests/RagdollProbe/RagdollProbe.csproj"><Build Project="false" /></Project>
