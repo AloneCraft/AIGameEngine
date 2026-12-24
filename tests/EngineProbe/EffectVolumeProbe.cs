@@ -56,7 +56,7 @@ internal static class EffectVolumeProbe{
         };
     });
 
-    private static double Round(double Value)=>Math.Round(Value,3);
+    internal static double Round(double Value)=>Math.Round(Value,3);
     /// <summary>1 画素の、色の差の平均。</summary>
     private static double Apart(PngImage A,PngImage B){
         var Sum=0L;
@@ -66,15 +66,15 @@ internal static class EffectVolumeProbe{
         return Sum/(3.0*A.Width*A.Height);
     }
     private static int Difference((int R,int G,int B) One,(int R,int G,int B) Two)=>Math.Abs(One.R-Two.R)+Math.Abs(One.G-Two.G)+Math.Abs(One.B-Two.B);
-    private static int Changed(PngImage A,PngImage B)=>Weigh(A,(X,Y)=>Convert.ToInt32(A.At(X,Y)!=B.At(X,Y))).Count;
+    internal static int Changed(PngImage A,PngImage B)=>Weigh(A,(X,Y)=>Convert.ToInt32(A.At(X,Y)!=B.At(X,Y))).Count;
     /// <summary>煙のない絵との差の重心。</summary>
     private static (int Count,double X,double Y) Middle(PngImage Image,PngImage None)=>Weigh(Image,(X,Y)=>Difference(Image.At(X,Y),None.At(X,Y)));
-    // Web 版は全体の明るさが違うので、色の割合で炎を見分ける。
+    // Web 版は全体が暗いので、明るさではなく、色の割合で炎を見分ける。下限は、暗すぎて割合が決まらない画素を除くためのもの。
     private static (int Count,double X,double Y) Flame(PngImage Image)=>Weigh(Image,(X,Y)=>{
         var (R,G,B)=Image.At(X,Y);
-        return Convert.ToInt32(R>60&&R>1.5*B&&R>1.1*G);
+        return Convert.ToInt32(R>15&&R>1.5*B&&R>1.1*G);
     });
-    private static (int Count,double X,double Y) Weigh(PngImage Image,Func<int,int,int> WeightOf){
+    internal static (int Count,double X,double Y) Weigh(PngImage Image,Func<int,int,int> WeightOf){
         var Count=0;
         var (Sum,X,Y)=(0L,0L,0L);
         for(var Row=0;Row<Image.Height;Row++){
@@ -89,8 +89,8 @@ internal static class EffectVolumeProbe{
         }
         return (Count,X/Math.Max(Sum,1.0),Y/Math.Max(Sum,1.0));
     }
-    private static JsonObject InFolder(Func<string,JsonObject> Work){
-        var Folder=Directory.CreateTempSubdirectory("effect-volume-").FullName;
+    internal static JsonObject InFolder(Func<string,JsonObject> Work){
+        var Folder=Directory.CreateTempSubdirectory("effect-").FullName;
         try{
             return Work(Folder);
         }finally{

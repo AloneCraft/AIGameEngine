@@ -202,7 +202,68 @@
         "{measure}"
       ],
       "timeoutSeconds": 600,
-      "expect": []
+      "expect": [
+        {
+          "measure": "smokePixels",
+          "op": "ge",
+          "value": 10000
+        },
+        {
+          "measure": "apartPercentOfWeakFire",
+          "op": "le",
+          "value": 100
+        },
+        {
+          "measure": "strengthPercentOfOld",
+          "op": "ge",
+          "value": 90
+        },
+        {
+          "measure": "strengthPercentOfOld",
+          "op": "le",
+          "value": 110
+        },
+        {
+          "measure": "farChangedPixels",
+          "op": "eq",
+          "value": 0
+        },
+        {
+          "measure": "windShiftPixels",
+          "op": "ge",
+          "value": 15
+        },
+        {
+          "measure": "shelfRisePixels",
+          "op": "ge",
+          "value": 25
+        },
+        {
+          "measure": "emberChangedPixels",
+          "op": "ge",
+          "value": 5000
+        },
+        {
+          "measure": "flameWindowsPixels",
+          "op": "ge",
+          "value": 1500
+        },
+        {
+          "measure": "flameWebPercentOfWindows",
+          "op": "ge",
+          "value": 25
+        },
+        {
+          "measure": "flameWebPercentOfWindows",
+          "op": "le",
+          "value": 120
+        },
+        {
+          "measure": "flameCenterApartPixels",
+          "op": "le",
+          "value": 20
+        }
+      ]
     },
     {
       "id": "cost",
