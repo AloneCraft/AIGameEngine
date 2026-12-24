@@ -85,8 +85,8 @@
     "id": "double-fire",
     "breaks": "炎の明るさの単位を間違える",
     "file": "src/Windows/Graphics/StageEffects.cs",
-    "find": "Values[17]=Fog.Fire;",
-    "replace": "Values[17]=Fog.Fire*2f;",
+    "find": "Values[17]=Fog.Strength;",
+    "replace": "Values[17]=Fog.Strength*2f;",
     "caughtBy": [
       "pictures"
     ]

@@ -1,0 +1,247 @@
+{
+  "feature": "vfx.splash",
+  "purpose": "粒どうしが押し合う水を、視覚効果の段で書けるようにする。器にためる、注ぐ、はねる水を、水面として描く",
+  "outOfScope": [
+    "ゲームの状態を変える水。流れる水は流体の計算が持つ",
+    "水が物を押す力",
+    "流れる水（EffectWater）の面から、しぶきとして粒を出すつなぎ目。流体の計算が main に入った後に作る",
+    "持ち運び版で、水の奥の絵を曲げること"
+  ],
+  "invariants": [
+    "GPU の結果を ECS へ戻さない",
+    "粒から格子へ足す値は整数にし、足す順番で答えを変えない",
+    "一定の刻みで進め、描画の間隔で答えを変えない",
+    "箱の場所は固定小数点のまま差を取り、GPU へは固定点からの差だけを送る",
+    "深度と色の対数の符号化は、環境ごとの境で直す",
+    "同じ C# を Windows、ブラウザー、Android で使う"
+  ],
+  "oracle": [
+    "粒の数 × 粒 1 つの重さ",
+    "同じ C# を CPU で動かした答え",
+    "水の体積 ÷ 器の底の広さ",
+    "濁りが一定の水を通る光の式と、フレネルの反射の式"
+  ],
+  "needsAuthor": [],
+  "documents": [
+    "Document/視覚効果/lv1.md",
+    "Document/視覚効果/流体と形の計算/lv2.md",
+    "Document/視覚効果/計算の作り方/lv2.md"
+  ],
+  "sources": [
+    "src/Kernels",
+    "src/Engine/Core/Effects",
+    "src/Engine/Rendering/Effects",
+    "src/Runtime/Effects",
+    "src/Runtime/Portable",
+    "src/Runtime/Browser",
+    "src/Runtime/Android/AndroidEffects.cs",
+    "src/Runtime/Windows/EffectSurroundings.cs",
+    "src/Windows/Graphics/StageEffects.cs",
+    "src/CodeAnalysis/EffectSystemEmitter.cs",
+    "src/Windows/Graphics/StageRenderer.GpuEffects.cs",
+    "src/Contracts/ShaderArtifacts",
+    "plugins/Liquid"
+  ],
+  "frozen": [
+    "tests/粒のテスト/LiquidSpec.cs",
+    "tests/粒のテスト/見本/Tub.cs",
+    "tests/粒のテスト/道具/Liquids.cs",
+    "tests/EffectSplashProbe/Probe.cs",
+    "tests/EffectSplashProbe/Scenes",
+    "tests/EngineProbe/EffectSplashProbe.cs"
+  ],
+  "checks": [
+    {
+      "id": "build-tests",
+      "stage": 1,
+      "purpose": "変換器、生成器、試験のビルドが通る",
+      "run": [
+        "dotnet",
+        "build",
+        "tests/粒のテスト/粒のテスト.csproj",
+        "--nologo",
+        "-m:4",
+        "-nodeReuse:false"
+      ],
+      "timeoutSeconds": 900
+    },
+    {
+      "id": "build-probe",
+      "stage": 1,
+      "purpose": "検査役のビルドが通る",
+      "run": [
+        "dotnet",
+        "build",
+        "tests/EngineProbe/EngineProbe.csproj",
+        "--nologo",
+        "-m:4",
+        "-nodeReuse:false"
+      ],
+      "timeoutSeconds": 900
+    },
+    {
+      "id": "build-web",
+      "stage": 1,
+      "purpose": "Web 版を書き出せる",
+      "run": [
+        "dotnet",
+        "publish",
+        "tests/EffectSplashProbe/EffectSplashProbe.csproj",
+        "-p:Platform=Browser",
+        "-c",
+        "Debug",
+        "-o",
+        "tests/EffectSplashProbe/bin/web",
+        "--nologo",
+        "-m:4",
+        "-nodeReuse:false"
+      ],
+      "timeoutSeconds": 900
+    },
+    {
+      "id": "build-game",
+      "stage": 1,
+      "purpose": "Windows 版のビルドが通る",
+      "run": [
+        "dotnet",
+        "build",
+        "tests/EffectSplashProbe/EffectSplashProbe.csproj",
+        "--nologo",
+        "-m:4",
+        "-nodeReuse:false"
+      ],
+      "timeoutSeconds": 900
+    },
+    {
+      "id": "weights",
+      "stage": 2,
+      "purpose": "粒が面へ足した重さの合計が、粒の重さの合計と完全に合う。格子と粒が、3 つの言語で CPU と同じ値になる",
+      "needs": [
+        "build-tests"
+      ],
+      "run": [
+        "dotnet",
+        "test",
+        "tests/粒のテスト/粒のテスト.csproj",
+        "--no-build",
+        "--nologo",
+        "--filter",
+        "FullyQualifiedName~LiquidSpec.Give|FullyQualifiedName~LiquidSpec.Advance",
+        "--logger",
+        "trx;LogFileName={trx}"
+      ],
+      "timeoutSeconds": 400,
+      "minTests": 6,
+      "requires": [
+        "vulkaninfo"
+      ]
+    },
+    {
+      "id": "level",
+      "stage": 2,
+      "purpose": "器に入れた水と注いだ水が、体積の式どおりの高さで静まる。器の置き方によらず、壁にも底にも漏れない",
+      "needs": [
+        "build-tests"
+      ],
+      "run": [
+        "dotnet",
+        "test",
+        "tests/粒のテスト/粒のテスト.csproj",
+        "--no-build",
+        "--nologo",
+        "--filter",
+        "FullyQualifiedName~LiquidSpec.Settle|FullyQualifiedName~LiquidSpec.Pour",
+        "--logger",
+        "trx;LogFileName={trx}"
+      ],
+      "timeoutSeconds": 400,
+      "minTests": 4,
+      "requires": [
+        "vulkaninfo"
+      ]
+    },
+    {
+      "id": "portable",
+      "stage": 3,
+      "purpose": "ブラウザーと Android の水の絵が、光の減り方と反射の式に合い、壁に隠れる",
+      "needs": [
+        "build-tests"
+      ],
+      "run": [
+        "dotnet",
+        "test",
+        "tests/粒のテスト/粒のテスト.csproj",
+        "--no-build",
+        "--nologo",
+        "--filter",
+        "FullyQualifiedName~LiquidSpec.Draw",
+        "--logger",
+        "trx;LogFileName={trx}"
+      ],
+      "timeoutSeconds": 400,
+      "minTests": 2,
+      "requires": [
+        "vulkaninfo"
+      ]
+    },
+    {
+      "id": "pictures",
+      "stage": 4,
+      "purpose": "注いだ水が Windows で見える。遠い原点でも変わらず、Web 版とも合う",
+      "needs": [
+        "build-probe",
+        "build-game",
+        "build-web"
+      ],
+      "run": [
+        "dotnet",
+        "tests/EngineProbe/bin/Debug/net10.0/EngineProbe.dll",
+        "effects.splash",
+        "{measure}"
+      ],
+      "timeoutSeconds": 600,
+      "expect": [
+        {
+          "measure": "emptyPixels",
+          "op": "eq",
+          "value": 0
+        },
+        {
+          "measure": "waterPixels",
+          "op": "ge",
+          "value": 20000
+        },
+        {
+          "measure": "waterPixels",
+          "op": "le",
+          "value": 36000
+        },
+        {
+          "measure": "pourPixels",
+          "op": "ge",
+          "value": 1000
+        },
+        {
+          "measure": "farChangedPixels",
+          "op": "eq",
+          "value": 0
+        },
+        {
+          "measure": "webPercentOfWindows",
+          "op": "ge",
+          "value": 90
+        },
+        {
+          "measure": "webPercentOfWindows",
+          "op": "le",
+          "value": 110
+        },
+        {
+          "measure": "webApartPercent",
+          "op": "le",
+          "value": 8
+        }
+      ]
+    }
+  ]
+}

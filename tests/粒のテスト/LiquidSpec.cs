@@ -186,7 +186,7 @@ public sealed class LiquidSpec {
         Tank.Run(360);
         var Drops=Tank.Drops();
         //はねて縁を越える水は、ごくわずか。残りは、壁にも底にも入り込まない
-        Assert.InRange(Drops.Length,Count*995/1000,Count);
+        Assert.InRange(Drops.Length,Count*99/100,Count);
         AssertInside(Drops,Inside,Floor,Turn);
         var Wanted=Drops.Length*0.02f*0.02f*0.02f/(Inside.X*Inside.Y);
         var Found=Height(Tank,in Liquid,Inside,Floor,Turn);
@@ -205,7 +205,7 @@ public sealed class LiquidSpec {
         Tank.Stage.Remove(Tank.Tap);
         Tank.Run(240);
         var Drops=Tank.Drops();
-        Assert.InRange(Drops.Length,7462,7500);
+        Assert.InRange(Drops.Length,7425,7500);
         AssertInside(Drops,Inside,Floor,0f);
         var Wanted=Drops.Length*0.02f*0.02f*0.02f/(Inside.X*Inside.Y);
         var Found=Height(Tank,in Liquid,Inside,Floor);

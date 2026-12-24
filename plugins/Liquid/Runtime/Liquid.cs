@@ -39,7 +39,6 @@ public struct Liquid() {
     /// <summary>詰まりすぎた所を、1 刻みにどれだけ広げるか。</summary>
     private const float Spring=0.2f;
     private const float Hurry=1.8f;
-    private const float Loosen=0.3f;
     private const float Water=1f;
     private const float Closed=-1f;
     public struct Drop {
@@ -311,34 +310,11 @@ public struct Liquid() {
         Drop.Velocity=Vector3.Clamp(Speed,new Vector3(-30f),new Vector3(30f));
         var Start=Drop.Position;
         Motion.Move(ref Drop.Position,Drop.Velocity,Frame.Step);
-        Drop.Position+=Apart(Around,Here,Start);
         var Free=Drop.Position;
         Motion.Collide(ref Drop.Position,ref Drop.Velocity,Scene,Liquid.DropSize*0.25f,0f,0f);
         // 床と壁の継ぎ目では、壁から押し出した先が床の中になることがある。そのときは動かさない。
         if(Vector3.DistanceSquared(Free,Drop.Position)>0f&&Scene.At(Drop.Position).Distance<0f){ Drop.Position=Start; }
         if(!Around.Contains(Drop.Position)){ Drop.Life=0f; }
-    }
-
-    /// <summary>詰まりすぎた目から、すいた目への向きと長さ。器の角のように水が止まる所では、速さだけだと、入った粒が出られずにたまる。</summary>
-    private static Vector3 Apart(in EffectVolume<Pool>Around,in EffectCell Here,Vector3 Position){
-        var Off=(Position-Here.Place)/Here.Meters;
-        var Low=new Vector3(MathF.Floor(Off.X),MathF.Floor(Off.Y),MathF.Floor(Off.Z));
-        Off-=Low;
-        var Steep=Vector3.Zero;
-        for(var Corner=0;Corner<8;Corner++){
-            var I=Corner&1;
-            var J=Corner>>1&1;
-            var K=Corner>>2;
-            var R=Here.R+(int)Low.X+I;
-            var U=Here.U+(int)Low.Y+J;
-            var F=Here.F+(int)Low.Z+K;
-            var Extra=Math.Clamp(Around[R,U,F].Fill/MathF.Max(Around[R,U,F].Room,0.1f)-1f,0f,1f);
-            var X=Share(Off.X,I);
-            var Y=Share(Off.Y,J);
-            var Z=Share(Off.Z,K);
-            Steep+=new Vector3((I*2-1)*Y*Z,(J*2-1)*X*Z,(K*2-1)*X*Y)*Extra;
-        }
-        return Steep*Here.Meters*-Loosen;
     }
 
     /// <summary>描く水の量。粒の数の細かいむらをならす。物の中は周りの水で埋めて、器との間にすき間を見せない。</summary>
