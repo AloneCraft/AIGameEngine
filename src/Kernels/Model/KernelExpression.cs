@@ -92,3 +92,10 @@ internal sealed class CellExpression(KernelGrid Grid,KernelExpression At):Kernel
     internal KernelExpression At { get; }=At;
     internal override IEnumerable<KernelExpression>Children=>[this.At];
 }
+
+/// <summary>語の置き場の 1 語。読んだ値は、すぐ変数へ移してから使う。</summary>
+internal sealed class WordExpression(string Buffer,KernelExpression At):KernelExpression(KernelType.UInt) {
+    internal string Buffer { get; }=Buffer;
+    internal KernelExpression At { get; }=At;
+    internal override IEnumerable<KernelExpression>Children=>[this.At];
+}

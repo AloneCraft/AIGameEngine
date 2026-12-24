@@ -13,6 +13,8 @@ internal sealed partial class MethodLowering {
             this.AddToGrid(Call);
             return null;
         }
+        // GPU の場所は、初めから置いた物の固定点からの差である。
+        if(Call.TargetMethod is { Name:"Local",Parameters.Length:1 }&&KernelContext.IsEffectType(Call.TargetMethod.ContainingType,"EffectFrame")){ return this.Value(Call.Arguments[0].Value); }
         if(IntrinsicFragment.Find(SignatureOf(Call.TargetMethod)) is { } Fragment){ return this.Intrinsic(Call,Fragment); }
         return this.Call(Call,Call.TargetMethod,Call.Instance,Call.Arguments);
     }
@@ -43,6 +45,7 @@ internal sealed partial class MethodLowering {
     private KernelExpression Property(IPropertyReferenceOperation Reference){
         var Property=Reference.Property;
         if(KernelContext.IsGrid(Property.ContainingType)){ return this.ReadGrid(Reference); }
+        if(KernelContext.IsWords(Property.ContainingType)){ return this.Keep(this.Place(Reference)??this.Broken(Reference.Type)); }
         if(IsStored(Property)){ return this.Place(Reference)??this.Broken(Reference.Type); }
         if(Property is { IsStatic:true }&&this.Context.TypeOf(Property.ContainingType) is { Kind:KernelKind.Vector } Vector&&NamedVector(Vector,Property.Name) is { } Known){ return Known; }
         if(Property is { IsStatic:true,DeclaringSyntaxReferences.IsEmpty:false }&&Property.ContainingType.GetMembers().Any(Item=>Item is IFieldSymbol Field&&SymbolEqualityComparer.Default.Equals(Field.AssociatedSymbol,Property))){
@@ -111,11 +114,15 @@ internal sealed partial class MethodLowering {
             this.AddReceiver(Values,Target,Instance);
         }
         // 格子は引数の列に入れないので、その分だけ番号を詰める。
-        int Position(IParameterSymbol Parameter)=>First+Target.Parameters.Take(Parameter.Ordinal).Count(static Item=>!KernelContext.IsGrid(Item.Type));
+        int Position(IParameterSymbol Parameter)=>First+Target.Parameters.Take(Parameter.Ordinal).Count(static Item=>!KernelContext.IsGrid(Item.Type)&&!KernelContext.IsWords(Item.Type));
         foreach(var Argument in Arguments){
             var Parameter=Argument.Parameter!;
             if(KernelContext.IsGrid(Parameter.Type)){
                 this.PassGrid(Argument,Parameter);
+                continue;
+            }
+            if(KernelContext.IsWords(Parameter.Type)){
+                if(Argument.Value is not IParameterReferenceOperation Buffer||Buffer.Parameter.Name!=Parameter.Name){ this.Unsupported(Argument.Value); }
                 continue;
             }
             Order.Add(Position(Parameter));

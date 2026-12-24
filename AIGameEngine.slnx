@@ -55,6 +55,7 @@
   <Project Path="tests/生成器のテスト/生成器のテスト.csproj" />
   <Project Path="tests/画面UIのテスト/画面UIのテスト.csproj" />
   <Project Path="tests/計算の変換のテスト/計算の変換のテスト.csproj" />
+  <Project Path="tests/粒のテスト/粒のテスト.csproj" />
   <Project Path="tools/Bridge.Hosting/Bridge.Hosting.csproj" />
   <Project Path="tools/Cge/Cge.csproj" />
   <Project Path="tools/Cook.Cli/Cook.Cli.csproj" />

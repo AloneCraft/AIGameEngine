@@ -31,11 +31,14 @@ internal sealed class HlslWriter:KernelWriter {
     protected override string FloatToBits(string Value)=>$"asuint({Value})";
     protected override string AddWord(string Target,string Value)=>$"InterlockedAdd({Target},{Value})";
 
-    protected override void WriteBuffers(int ParameterRows,bool UsesCells,bool AddsCells,bool Draws){
+    protected override string ThreadValue(string Name)=>$"static uint {Name};";
+    protected override void WriteBuffers(int ParameterRows,ISet<string>Buffers,bool AddsCells){
         this.Line($"cbuffer Parameters:register(b0){{ uint4 Params[{ParameterRows}]; }};");
-        this.Line("RWStructuredBuffer<uint> Data:register(u1);");
-        if(UsesCells){ this.Line("RWStructuredBuffer<uint> Cells:register(u2);"); }
-        if(Draws){ this.Line("RWStructuredBuffer<uint> Drawn:register(u3);"); }
+        if(Buffers.Contains("Data")){ this.Line("RWStructuredBuffer<uint> Data:register(u1);"); }
+        if(Buffers.Contains("Cells")){ this.Line("RWStructuredBuffer<uint> Cells:register(u2);"); }
+        if(Buffers.Contains("Drawn")){ this.Line("RWStructuredBuffer<uint> Drawn:register(u3);"); }
+        if(Buffers.Contains("Given")){ this.Line("StructuredBuffer<uint> Given:register(t4);"); }
+        if(Buffers.Contains("Args")){ this.Line("RWStructuredBuffer<uint> Args:register(u5);"); }
     }
     protected override void OpenMain(){
         this.Line($"[numthreads({KernelProgram.GroupSize},1,1)]");

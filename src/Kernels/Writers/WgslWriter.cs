@@ -71,13 +71,16 @@ internal sealed class WgslWriter:KernelWriter {
         foreach(var Item in Back){ this.Line(Item); }
     }
 
-    protected override void WriteBuffers(int ParameterRows,bool UsesCells,bool AddsCells,bool Draws){
+    protected override string ThreadValue(string Name)=>$"var<private> {Name}:u32;";
+    protected override void WriteBuffers(int ParameterRows,ISet<string>Buffers,bool AddsCells){
         this.Line($"@group(0) @binding(0) var<uniform> Params:array<vec4<u32>,{ParameterRows}>;");
-        this.Line("@group(0) @binding(1) var<storage,read_write> Data:array<u32>;");
+        if(Buffers.Contains("Data")){ this.Line("@group(0) @binding(1) var<storage,read_write> Data:array<u32>;"); }
         var Word="u32";
         if(AddsCells){ Word="atomic<u32>"; }
-        if(UsesCells){ this.Line($"@group(0) @binding(2) var<storage,read_write> Cells:array<{Word}>;"); }
-        if(Draws){ this.Line("@group(0) @binding(3) var<storage,read_write> Drawn:array<u32>;"); }
+        if(Buffers.Contains("Cells")){ this.Line($"@group(0) @binding(2) var<storage,read_write> Cells:array<{Word}>;"); }
+        if(Buffers.Contains("Drawn")){ this.Line("@group(0) @binding(3) var<storage,read_write> Drawn:array<u32>;"); }
+        if(Buffers.Contains("Given")){ this.Line("@group(0) @binding(4) var<storage,read> Given:array<u32>;"); }
+        if(Buffers.Contains("Args")){ this.Line("@group(0) @binding(5) var<storage,read_write> Args:array<u32>;"); }
     }
     protected override void OpenMain(){
         this.Line($"@compute @workgroup_size({KernelProgram.GroupSize})");

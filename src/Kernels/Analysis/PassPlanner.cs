@@ -2,11 +2,26 @@ namespace CSharpGameEngine.Kernels;
 
 /// <summary>どの段を 1 回の計算にまとめるかを決める。</summary>
 internal static class PassPlanner {
+    internal static IEnumerable<(KernelPassKind Kind,List<KernelStage>Stages)>Plan(StageReader Reader,bool Merge){
+        if(!Reader.HasBirth){
+            foreach(var Stages in Plan(Reader.Stages,Merge)){ yield return (KernelPassKind.Plain,Stages); }
+            yield break;
+        }
+        // 生まれる段は、最初の計算の中で、生まれる粒だけに使う。描く段は、刻みとは別に、画面ごとに使う。
+        var Updates=Plan([..Reader.Stages.Where(static Stage=>Stage.Birth==null&&Stage.Drawn==null)],Merge);
+        yield return (KernelPassKind.Update,[..Reader.Stages.Where(static Stage=>Stage.Birth!=null),..Updates.FirstOrDefault()??[]]);
+        foreach(var Stages in Updates.Skip(1)){ yield return (KernelPassKind.Continue,Stages); }
+        foreach(var Stage in Reader.Stages.Where(static Stage=>Stage.Drawn!=null)){
+            if(Stage.IsSorted){ yield return (KernelPassKind.Key,[Stage]); }
+            yield return (KernelPassKind.Draw,[Stage]);
+        }
+    }
+
     /// <summary>
     /// 書いた順に、続けられるだけ続ける。格子を足す段と読む段の間では必ず切る。
     /// まとめると、ほかの粒が足し終わる前に読むか、読み終わる前に足してしまうためである。
     /// </summary>
-    internal static List<List<KernelStage>>Plan(IReadOnlyList<KernelStage>Stages,bool Merge){
+    private static List<List<KernelStage>>Plan(IReadOnlyList<KernelStage>Stages,bool Merge){
         var Passes=new List<List<KernelStage>>();
         foreach(var Stage in Stages){
             var Last=Passes.LastOrDefault();

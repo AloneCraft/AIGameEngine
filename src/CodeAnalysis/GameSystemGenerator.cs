@@ -151,6 +151,20 @@ public sealed class GameSystemGenerator:IIncrementalGenerator {
                                        .Collect();
         Context.RegisterSourceOutput(InputActionOutputs,static(Spc,Outputs)=>InputActionsEmitter.Emit(Spc,Outputs));
 
+        // 視覚効果。GPU の計算と一緒に、値を渡す System も作り、手書きの System の一覧に加える。
+        var Effects=Context.SyntaxProvider.ForAttributeWithMetadataName(
+                                                                        EffectSystemEmitter.AttributeMetadataName,
+                                                                        static(Node,_)=>Node is StructDeclarationSyntax,
+                                                                        static(Ctx,Ct)=>EffectSystemEmitter.Transform(Ctx,Ct))
+                           .Where(static Output=>Output is not null)
+                           .Select(static(Output,_)=>Output!);
+        Context.RegisterSourceOutput(Effects,static(Spc,Output)=>EffectSystemEmitter.Emit(Spc,Output));
+        var HasEffects=Effects.Collect().Select(static(Outputs,_)=>Outputs.Any(static Output=>Output.Source.Length>0));
+        Context.RegisterSourceOutput(HasEffects.Combine(Context.CompilationProvider).Select(static(Pair,Ct)=>{
+            if(Pair.Left){ return EffectSystemEmitter.WriteShared(Pair.Right,Ct); }
+            return string.Empty;
+        }),static(Spc,Source)=>EffectSystemEmitter.EmitShared(Spc,Source));
+
         Context.RegisterSourceOutput(Systems,static(Spc,Result)=>GameSystemDiagnostics.ReportAll(Spc,Result));
 
         // Compilationそのものをキャッシュキーに含めると、キーストロークのたびに重い生成段が丸ごと
@@ -160,6 +174,8 @@ public sealed class GameSystemGenerator:IIncrementalGenerator {
 
         IncrementalValueProvider<((ImmutableArray<GameSystemResult>Systems,ImmutableArray<SceneEmitModel>SceneDeclarations,ImmutableArray<SceneRuntimeComponentPair>RuntimeComponentPairs)Sources,GenerationGate Gate)>Combined=
             Systems.Collect()
+                .Combine(Effects.Collect())
+                .Select(static(Data,_)=>Data.Left.AddRange(Data.Right.SelectMany(static Output=>Output.Systems)))
                 .Combine(AllSceneDeclarations)
                 .Combine(RuntimeComponentPairs.Collect())
                 .Select(static(Data,_)=>(Data.Left.Left,Data.Left.Right,Data.Right))

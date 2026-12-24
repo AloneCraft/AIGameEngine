@@ -21,6 +21,8 @@ internal sealed partial class MethodLowering(KernelContext Context,IMethodSymbol
     /// <summary>変数と引数。値が null の物は、宣言した所でエラーを出してある。</summary>
     private readonly Dictionary<ISymbol,KernelVariable?>Variables=new(SymbolEqualityComparer.Default);
     private readonly Dictionary<ISymbol,GridAccess>Grids=new(SymbolEqualityComparer.Default);
+    /// <summary>語の置き場の引数。引数の名前が、どの置き場かを決める。</summary>
+    private readonly HashSet<ISymbol>Words=new(SymbolEqualityComparer.Default);
     private KernelVariable?Self;
     private List<KernelStatement>Output=Function.Body;
 
@@ -60,6 +62,11 @@ internal sealed partial class MethodLowering(KernelContext Context,IMethodSymbol
         var Location=Parameter.Locations[0];
         if(KernelContext.IsGrid(Parameter.Type)){
             this.Grids[Parameter]=new(this.Context.RequireGrid(Parameter.Type,Location),Parameter.RefKind==RefKind.Ref);
+            return;
+        }
+        if(KernelContext.IsWords(Parameter.Type)){
+            this.Words.Add(Parameter);
+            this.Function.Buffers.Add(Parameter.Name);
             return;
         }
         var Type=this.Context.RequireType(Parameter.Type,Location);

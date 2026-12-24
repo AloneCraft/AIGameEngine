@@ -64,12 +64,19 @@ internal sealed class KernelContext(Compilation Compilation,CancellationToken To
     }
 
     private KernelType?CreateStruct(INamedTypeSymbol Symbol){
+        // 効果、出来事、EffectFrame は CPU のための値も持つ。GPU に送れない値は、使ったときだけエラーにする。
+        var IsPartial=IsEvent(Symbol)||IsEffectType(Symbol,"EffectFrame")||Symbol.GetAttributes().Any(static Item=>IsEffectType(Item.AttributeClass,"EffectAttribute"));
         if(Symbol.TypeKind!=TypeKind.Struct||Symbol.IsGenericType||Symbol.IsRefLikeType||Symbol.DeclaringSyntaxReferences.IsEmpty){ return null; }
         // 重なった置き方では、書いた値を別の型で読める。GPU の値は重ねられない。
         if(Symbol.GetAttributes().Any(static Item=>Item.AttributeClass?.ToDisplayString()=="System.Runtime.InteropServices.StructLayoutAttribute"&&Item.ConstructorArguments.FirstOrDefault().Value is (int)LayoutKind.Explicit)){ return null; }
         var Members=ImmutableArray.CreateBuilder<KernelMember>();
         foreach(var Field in Symbol.GetMembers().OfType<IFieldSymbol>().Where(static Field=>!Field.IsStatic)){
             var Type=this.TypeOf(Field.Type);
+            if(Type==null&&IsPartial){
+                // 世界の場所は、固定点からの差にして送る。固定点そのものは送らない。
+                if(!IsPlace(Field.Type)||IsEffectType(Symbol,"EffectFrame")){ continue; }
+                Type=KernelType.Vector3;
+            }
             if(Type==null||Field.RefKind!=RefKind.None||Field.IsFixedSizeBuffer){ return null; }
             var Name=Field.Name;
             if(Field.AssociatedSymbol is { } Owner){ Name=Owner.Name; }
@@ -83,6 +90,10 @@ internal sealed class KernelContext(Compilation Compilation,CancellationToken To
     }
 
     internal static bool IsEffectType(ITypeSymbol?Symbol,string Name)=>Symbol is INamedTypeSymbol Named&&Named.Name==Name&&Named.ContainingNamespace?.ToDisplayString()==EffectsNamespace;
+    internal static bool IsWords(ITypeSymbol?Symbol)=>IsEffectType(Symbol,"EffectWords");
+    internal static bool IsEvent(ITypeSymbol Symbol)=>Symbol.AllInterfaces.Any(static Item=>Item.ToDisplayString()=="CSharpGameEngine.Entities.IEvent");
+    /// <summary>世界の場所（<c>Logical.Vector3</c>）か。名前空間は、ゲームが選んだ精度ごとに違う。</summary>
+    internal static bool IsPlace(ITypeSymbol?Symbol)=>Symbol is INamedTypeSymbol { Name:"Vector3",ContainingNamespace.Name:"Logical64" or "Logical128" or "Logical192" or "LogicalFloat" or "LogicalDouble" };
     internal static bool IsGrid(ITypeSymbol?Symbol)=>IsEffectType(Symbol,"EffectGrid");
 
     /// <summary>使えない目なら、エラーを出して null を返す。</summary>

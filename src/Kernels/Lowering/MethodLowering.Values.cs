@@ -125,6 +125,8 @@ internal sealed partial class MethodLowering {
                 return null;
             case IFieldReferenceOperation Field:
                 return this.Member(Field.Instance!,Field.Field.Name);
+            case IPropertyReferenceOperation { Instance:IParameterReferenceOperation Buffer } Word when this.Words.Contains(Buffer.Parameter):
+                return new WordExpression(Buffer.Parameter.Name,this.Keep(this.Value(Word.Arguments[0].Value)));
             case IPropertyReferenceOperation { Instance:{ } Instance } Property when IsStored(Property.Property):
                 return this.Member(Instance,Property.Property.Name);
             case IDeclarationExpressionOperation { Expression:ILocalReferenceOperation New }:{
@@ -153,7 +155,10 @@ internal sealed partial class MethodLowering {
         }else{
             Target=this.Value(Instance);
         }
-        if(Target?.Type.Find(Name) is { } Member){ return new MemberExpression(Target,Member); }
+        if(Target==null){ return null; }
+        if(Target.Type.Find(Name) is { } Member){ return new MemberExpression(Target,Member); }
+        // GPU に送れない型の値。効果と出来事では、使わない限り持っていてよい。
+        this.Problems.Report(KernelDiagnostics.UnsupportedType,Instance.Syntax.Parent!.GetLocation(),Instance.Type+"."+Name);
         return null;
     }
     private static bool IsPlace(IOperation Operation)=>!Operation.ConstantValue.HasValue&&Operation switch{
@@ -333,6 +338,7 @@ internal sealed partial class MethodLowering {
     private KernelExpression Store(KernelExpression?Place,KernelExpression Value,IOperation Operation){
         if(Place==null){ return this.Broken(Operation.Type); }
         MarkAssigned(Place);
+        this.Function.WritesWords|=Place is WordExpression;
         if(Operation.Parent is not IExpressionStatementOperation){ Value=this.Keep(Value); }
         this.Output.Add(new AssignStatement(Place,Value));
         return Value;
@@ -351,6 +357,7 @@ internal sealed partial class MethodLowering {
             if(Made==null){ return this.Broken(Compound.Type); }
             return this.Store(Place,Made,Compound);
         }
+        if(Place is WordExpression){ return this.Unsupported(Compound); }
         // x+=F(ref x) の左は、呼び出しが書き換える前の x を使う。
         var Both=new Operands(this);
         Both.Add(()=>Place);
@@ -367,7 +374,7 @@ internal sealed partial class MethodLowering {
         var Place=this.Place(Change.Target);
         if(Place==null){ return this.Broken(Change.Type); }
         object One=Place.Type.Kind switch{ KernelKind.Int=>(object)1,KernelKind.UInt=>1u,_=>1f };
-        if(!IsNumber(Place.Type)){ return this.Unsupported(Change); }
+        if(!IsNumber(Place.Type)||Place is WordExpression){ return this.Unsupported(Change); }
         var Operator=KernelOperator.Add;
         if(Change.Kind==OperationKind.Decrement){ Operator=KernelOperator.Subtract; }
         KernelExpression Before=Place;

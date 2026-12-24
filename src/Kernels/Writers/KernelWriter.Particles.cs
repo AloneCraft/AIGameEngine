@@ -1,0 +1,203 @@
+namespace CSharpGameEngine.Kernels;
+
+/// <summary>粒が生まれる効果の、入口の部分。寿命、置き場の移し替え、生まれる粒、前後の刻みの間の補いを受け持つ。</summary>
+internal abstract partial class KernelWriter {
+    private static string Plan(string Name){
+        var Word=EffectPlanLayout.WordOf(Name);
+        return $"Params[{Word/4}].{"xyzw"[Word%4]}";
+    }
+    private string Uint(string Name,string Value)=>this.Declaration(Name,KernelType.UInt,Value);
+    private static bool Uses(IEnumerable<KernelStage>Stages,StageRole Role)=>Stages.Any(Stage=>Stage.Roles.Any(Item=>Item.Role==Role));
+
+    private void WriteParticleMain(KernelProgram Program,KernelParticles Particles,KernelPassBody Pass){
+        this.OpenMain();
+        this.Depth++;
+        this.Line(this.Uint("Capacity",Plan("Capacity")));
+        var Element=new KernelVariable("Element",Program.Element);
+        switch(Pass.Kind){
+            case KernelPassKind.Update:
+                this.WriteUpdate(Program,Particles,Pass,Element);
+                break;
+            case KernelPassKind.Continue:
+                this.WriteContinue(Program,Particles,Pass,Element);
+                break;
+            default:
+                this.WriteDraw(Program,Particles,Pass,Element);
+                break;
+        }
+        this.Depth--;
+        this.Line("}");
+    }
+
+    private void WriteUpdate(KernelProgram Program,KernelParticles Particles,KernelPassBody Pass,KernelVariable Element){
+        var Births=Pass.Stages.Where(static Stage=>Stage.Birth!=null).ToArray();
+        var Updates=Pass.Stages.Skip(Births.Length).ToArray();
+        this.Line($"if(Index>=Data[{Plan("TotalAt")}]){{ return; }}");
+        this.Line(this.Declaration(Element.Name,Element.Type,this.Zero(Element.Type)));
+        this.Line(this.Uint("Owner","0u"));
+        this.Line(this.Uint("Serial","0u"));
+        this.Line(this.Uint("Alive",$"Data[{Plan("FromAliveAt")}]"));
+        this.Block("if(Index<Alive)",()=>{
+            this.Line(this.Uint("From",$"Data[{Plan("FromListAt")}+Index]"));
+            this.Load(Program,Element,Pass.Loads,"FromAt","From");
+            this.LoadOwner(Program,"FromAt","From");
+            this.Line(this.Value(Part(Element,"Age"))+"="+this.Value(Part(Element,"Age"))+"+"+this.BitsToFloat(Plan("Step"))+";");
+            // 置いた物がなくなったら、その粒も消える。
+            this.Line($"if(Given[Owner*{Plan("RowWords")}]==0u){{ {this.Value(Part(Element,"Life"))}={this.Zero(KernelType.Float)}; }}");
+            this.Block($"if({this.Value(Part(Element,"Age"))}<{this.Value(Part(Element,"Life"))})",()=>this.RunStages(Program,Updates,Element,"Update",$"{Plan("Tick")}*256u"));
+        });
+        this.Block("else",()=>{
+            this.Line(this.Uint("Born","Index-Alive"));
+            this.Line(this.Uint("Record","0u"));
+            this.Line(this.Uint("Last",Plan("Births")));
+            this.Block($"for({this.Declaration("Turn",KernelType.UInt,"0u")}Turn<20u;Turn=Turn+1u)",()=>{
+                this.Line("if(Record+1u>=Last){ break; }");
+                this.Line(this.Uint("Middle","(Record+Last)>>1u"));
+                this.Line($"if(Given[{Plan("BirthsAt")}+Middle*{KernelParticles.BirthWords}u]<=Born){{ Record=Middle; }}else{{ Last=Middle; }}");
+            });
+            this.Line(this.Uint("RecordAt",$"{Plan("BirthsAt")}+Record*{KernelParticles.BirthWords}u"));
+            this.Line("Owner=Given[RecordAt+1u];");
+            this.Line("Serial=Given[RecordAt+2u]+(Born-Given[RecordAt]);");
+            this.Line(this.Uint("Kind","Given[RecordAt+3u]&15u"));
+            this.Line(this.Uint("EventAt","Given[RecordAt+3u]>>4u"));
+            for(var Number=0;Number<Births.Length;Number++){
+                var Birth=Births[Number];
+                var Mark=Number;
+                this.Block($"if(Kind=={Number}u)",()=>{
+                    KernelVariable?Event=null;
+                    if(Birth.Birth!.Event is { } Type){
+                        Event=new("Event"+Mark,Type);
+                        this.Line(this.Declaration(Event.Name,Type,this.Zero(Type)));
+                        var Word=0;
+                        foreach(var Leaf in Leaves(new VariableExpression(Event))){ this.Line(this.Value(Leaf)+"="+this.FromWord(Leaf.Type,$"Given[EventAt+{Word++}u]")+";"); }
+                    }
+                    this.RunStages(Program,[Birth],Element,"Born"+Mark,"0u",Event);
+                });
+            }
+        });
+        this.Store(Program,Element,Pass.Stores);
+        this.Line($"Data[{Plan("ToAt")}+{Program.WordOf(KernelParticles.Owner)}u*Capacity+Index]=Owner;");
+        this.Line($"Data[{Plan("ToAt")}+{Program.WordOf(KernelParticles.Serial)}u*Capacity+Index]=Serial;");
+    }
+
+    private void WriteContinue(KernelProgram Program,KernelParticles Particles,KernelPassBody Pass,KernelVariable Element){
+        // 生まれたばかりの粒は、次の刻みから動く。
+        this.Line($"if(Index>=Data[{Plan("FromAliveAt")}]){{ return; }}");
+        this.Line(this.Uint("Owner","0u"));
+        this.Line(this.Uint("Serial","0u"));
+        this.Line(this.Declaration(Element.Name,Element.Type,this.Zero(Element.Type)));
+        var Known=Pass.Loads.Union([Program.Element.Find("Age")!,Program.Element.Find("Life")!]);
+        this.Load(Program,Element,Known,"ToAt","Index");
+        this.Line($"if(!({this.Value(Part(Element,"Age"))}<{this.Value(Part(Element,"Life"))})){{ return; }}");
+        this.LoadOwner(Program,"ToAt","Index");
+        this.RunStages(Program,Pass.Stages,Element,"Update",$"{Plan("Tick")}*256u+128u");
+        this.Store(Program,Element,Pass.Stores);
+    }
+
+    private void WriteDraw(KernelProgram Program,KernelParticles Particles,KernelPassBody Pass,KernelVariable Element){
+        var Stage=Pass.Stages[0];
+        this.Line($"if(Index>=Data[{Plan("ToAliveAt")}]){{ return; }}");
+        this.Line(this.Uint("Item","Index"));
+        if(Stage.IsSorted&&Pass.Kind==KernelPassKind.Draw){ this.Line($"Item=Data[{Plan("KeysAt")}+Capacity+Index];"); }
+        this.Line(this.Uint("Row",$"Data[{Plan("ToListAt")}+Item]"));
+        this.Line(this.Uint("Owner","0u"));
+        this.Line(this.Uint("Serial","0u"));
+        this.Line(this.Declaration(Element.Name,Element.Type,this.Zero(Element.Type)));
+        this.Load(Program,Element,Pass.Loads,"ToAt","Row");
+        this.LoadOwner(Program,"ToAt","Row");
+        // 今の刻みで生まれた粒には、前の刻みの値がない。
+        var Moving=Pass.Loads.Where(static Member=>HasFloat(Member.Type)).ToArray();
+        if(Moving.Length>0){
+            this.Block($"if(Row<Data[{Plan("FromAliveAt")}])",()=>{
+                this.Line(this.Uint("From",$"Data[{Plan("FromListAt")}+Row]"));
+                foreach(var (Place,Word) in this.Places(Program,Element,Moving)){
+                    if(Place.Type.Kind!=KernelKind.Float){ continue; }
+                    var (Now,Rate)=(this.Value(Place),this.BitsToFloat(Plan("Alpha")));
+                    this.Line($"{Now}={this.BitsToFloat($"Data[{Plan("FromAt")}+{Word}u*Capacity+From]")}*({this.Number(KernelType.Float,"1.0")}-{Rate})+{Now}*{Rate};");
+                }
+            });
+        }
+        this.RunStages(Program,[Stage],Element,"Draw",$"{Plan("Tick")}*256u+192u");
+        var Result=new KernelVariable("Result",Stage.Drawn!);
+        if(Result.Type.Find("Position") is { } Position){
+            var Place=this.Value(new MemberExpression(new VariableExpression(Result),Position));
+            this.Line($"{Place}={Place}+{this.NameOf(KernelType.Vector3)}({string.Join(",",Enumerable.Range(2,3).Select(Word=>this.BitsToFloat($"Given[Owner*{Plan("RowWords")}+{Word}u]")))});");
+            if(Pass.Kind==KernelPassKind.Key){
+                var Camera=$"{this.NameOf(KernelType.Vector3)}({string.Join(",",new[]{ "CameraX","CameraY","CameraZ" }.Select(Name=>this.BitsToFloat(Plan(Name))))})";
+                // 遠いほど小さい鍵にする。近くほど細かく分かれるように、距離の対数を使う。
+                this.Line(this.Declaration("Depth",KernelType.Float,$"clamp(log2({this.Number(KernelType.Float,"1.0")}+length({Place}-{Camera}))*{this.Number(KernelType.Float,"2730.0")},{this.Number(KernelType.Float,"0.0")},{this.Number(KernelType.Float,"65535.0")})"));
+                this.Line($"Data[{Plan("KeysAt")}+Index]=(Owner<<16u)|(65535u-{this.NameOf(KernelType.UInt)}(Depth));");
+                this.Line($"Data[{Plan("KeysAt")}+Capacity+Index]=Index;");
+                return;
+            }
+        }
+        this.Line($"if(Given[Owner*{Plan("RowWords")}]==0u){{ {Result.Name}={this.Zero(Result.Type)}; }}");
+        var At=0;
+        foreach(var Leaf in Leaves(new VariableExpression(Result))){ this.Line($"Drawn[Index*{Result.Type.Words}u+{At++}u]={this.ToWord(Leaf)};"); }
+    }
+    private static bool HasFloat(KernelType Type)=>Type.Kind==KernelKind.Float||Type.Members.Any(static Member=>HasFloat(Member.Type));
+
+    private static MemberExpression Part(KernelVariable Element,string Name)=>new(new VariableExpression(Element),Element.Type.Find(Name)!);
+    private void Load(KernelProgram Program,KernelVariable Element,IEnumerable<KernelMember>Members,string Bank,string Row){
+        foreach(var (Place,Word) in this.Places(Program,Element,Members)){ this.Line(this.Value(Place)+"="+this.FromWord(Place.Type,$"Data[{Plan(Bank)}+{Word}u*Capacity+{Row}]")+";"); }
+    }
+    private void LoadOwner(KernelProgram Program,string Bank,string Row){
+        this.Line($"Owner=Data[{Plan(Bank)}+{Program.WordOf(KernelParticles.Owner)}u*Capacity+{Row}];");
+        this.Line($"Serial=Data[{Plan(Bank)}+{Program.WordOf(KernelParticles.Serial)}u*Capacity+{Row}];");
+    }
+    private void Store(KernelProgram Program,KernelVariable Element,IEnumerable<KernelMember>Members){
+        foreach(var (Place,Word) in this.Places(Program,Element,Members)){ this.Line($"Data[{Plan("ToAt")}+{Word}u*Capacity+Index]="+this.ToWord(Place)+";"); }
+    }
+
+    /// <summary>段を順に呼ぶ。置いた物の値は、使う段があるときだけ読む。</summary>
+    /// <param name="Scope">変数の名前を分ける印。</param>
+    /// <param name="Turn">乱数の始まりの番号。粒と刻みが同じなら、いつも同じ乱数になる。</param>
+    private void RunStages(KernelProgram Program,IReadOnlyList<KernelStage>Stages,KernelVariable Element,string Scope,string Turn,KernelVariable?Event=null){
+        if(this.UsesCellBase){ this.Line($"CellBase=Owner*{Program.CellWords}u;"); }
+        var Inputs=new Dictionary<KernelType,KernelVariable>();
+        for(var Number=0;Number<Program.InputTypes.Length;Number++){
+            var Type=Program.InputTypes[Number];
+            if(!Stages.Any(Stage=>Stage.Roles.Any(Item=>Item.Role==StageRole.Input&&Item.Type==Type))){ continue; }
+            var Input=new KernelVariable(Scope+"Input"+Number,Type);
+            Inputs.Add(Type,Input);
+            this.Line(this.Declaration(Input.Name,Type,this.Zero(Type)));
+            var Word=Program.Inputs[Number].Offset;
+            foreach(var Leaf in Leaves(new VariableExpression(Input))){ this.Line(this.Value(Leaf)+"="+this.FromWord(Leaf.Type,$"Given[Owner*{Plan("RowWords")}+{Word++}u]")+";"); }
+        }
+        KernelVariable?Random=null;
+        if(Uses(Stages,StageRole.Random)){
+            var Type=Stages.SelectMany(static Stage=>Stage.Roles).First(static Item=>Item.Role==StageRole.Random).Type;
+            Random=new(Scope+"Random",Type);
+            this.Line(this.Declaration(Random.Name,Type,this.Zero(Type)));
+            foreach(var (Name,Value) in new[]{ ("Seed",$"Given[Owner*{Plan("RowWords")}+1u]"),("Serial","Serial"),("Turn",Turn) }){
+                this.Line(this.Value(new MemberExpression(new VariableExpression(Random),Type.Find(Name)!))+"="+Value+";");
+            }
+        }
+        foreach(var Stage in Stages){
+            var Arguments=Stage.Roles.Select(Item=>(KernelExpression)new VariableExpression(Item.Role switch{
+                StageRole.Element=>Element,StageRole.Index=>new("Serial",KernelType.UInt),StageRole.Event=>Event!,StageRole.Random=>Random!,_=>Inputs[Item.Type]
+            })).ToArray();
+            KernelVariable?Result=null;
+            if(Stage.Drawn!=null){ Result=new("Result",Stage.Drawn); }
+            this.Call(new(Stage.Function,Arguments,Result));
+        }
+    }
+
+    /// <summary>エンジンの共通の計算 1 つ。</summary>
+    internal string WriteShared(KernelFunction Function,IReadOnlyList<KernelType>StructTypes){
+        this.WriteFunction(Function,[]);
+        this.OpenMain();
+        this.Depth++;
+        var Input=new KernelVariable("Plan",Function.Parameters[1].Type);
+        this.Line(this.Declaration(Input.Name,Input.Type,this.Zero(Input.Type)));
+        var Word=0;
+        foreach(var Leaf in Leaves(new VariableExpression(Input))){
+            this.Line(this.Value(Leaf)+"="+this.FromWord(Leaf.Type,$"Params[{Word/4}].{"xyzw"[Word%4]}")+";");
+            Word++;
+        }
+        this.Call(new(Function,[new VariableExpression(new("Index",KernelType.UInt)),new VariableExpression(Input)],null));
+        this.Depth--;
+        this.Line("}");
+        return this.Finish(StructTypes,EffectPlanLayout.Words/4,new HashSet<string>(Function.AllBuffers),false);
+    }
+}

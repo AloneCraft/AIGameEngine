@@ -1,0 +1,151 @@
+using System.Numerics;
+
+namespace CSharpGameEngine.Effects;
+
+/// <summary>環境ごとの実行役が持つ操作。計算 1 つごとに、前の書き込みが終わるのを待つ。</summary>
+public interface IEffectCommands {
+    /// <summary>この後の計算が <c>Given</c> として読む語。</summary>
+    void UseGiven(ReadOnlySpan<uint>Words);
+    /// <summary>この後の計算が <c>Drawn</c> として書く置き場の番号。</summary>
+    void UseDrawn(int Drawing);
+    void Run(EffectKernel Kernel,in EffectPlan Plan,uint Groups);
+    /// <summary>組の数を、<c>Args</c> の語から読む。</summary>
+    void RunIndirect(EffectKernel Kernel,in EffectPlan Plan,uint ArgsWord);
+}
+
+/// <summary>置き場ごとの語の数。置いた物の数が増えたときに作り直すのは、<c>Cells</c>、<c>Drawn</c>、<c>Args</c> だけでよい。</summary>
+public readonly struct EffectSizes(EffectProgram Program,int Rows) {
+    private const uint Block=EffectKernels.Block;
+    /// <summary>数の見出し。生きている数が 2 つ、この刻みの数、生まれなかった数。</summary>
+    private const uint StateWords=8u;
+    /// <summary>描く物 1 つの語の数。</summary>
+    public const uint SpriteWords=EffectKernels.SpriteWords;
+    /// <summary>まとめて描くときの、間接の引数の場所。</summary>
+    public const uint AllArgs=EffectKernels.AllArgs;
+    /// <summary>置いた物 1 つだけを描くときの、間接の引数の場所。</summary>
+    public static uint RowArgs(int Row)=>EffectKernels.RowArgs+(uint)Row*EffectKernels.RowArgWords;
+    private static uint BlocksOf(uint Count)=>(Count+Block-1u)/Block;
+    public uint Capacity=>(uint)Program.Capacity;
+    public uint ListsAt=>2u*(uint)Program.Stride*this.Capacity;
+    public uint StateAt=>this.ListsAt+2u*this.Capacity;
+    public uint SumsAt=>this.StateAt+StateWords;
+    public bool IsSorted=>Array.Exists(Program.Drawings,static Drawing=>Drawing.SortKey is not null);
+    public uint KeysAt {
+        get {
+            var Counts=BlocksOf(this.Capacity);
+            if(this.IsSorted){ Counts*=16u; }
+            return this.SumsAt+Counts+BlocksOf(Counts);
+        }
+    }
+    public uint DataWords {
+        get {
+            if(this.IsSorted){ return this.KeysAt+4u*this.Capacity; }
+            return this.KeysAt;
+        }
+    }
+    /// <summary>使わない置き場も、空にはできない。</summary>
+    public uint CellWords=>Math.Max((uint)Program.CellWords*(uint)Rows,4u);
+    public uint DrawnWords=>(this.Capacity+(uint)Rows)*EffectKernels.SpriteWords;
+    public uint ArgWords=>EffectKernels.RowArgs+(uint)Rows*EffectKernels.RowArgWords;
+}
+
+/// <summary>
+/// 効果 1 種類の、計算の順番。環境によらない。GPU の置き場を持つ物 1 つにつき 1 つ作り、置き場を捨てたら一緒に捨てる。
+/// </summary>
+public sealed class EffectSchedule(EffectProgram Program) {
+    private const uint Block=EffectKernels.Block;
+    private readonly EffectSizes Sizes=new(Program,0);
+    /// <summary>最後に書いた置き場。</summary>
+    private uint Bank;
+    private uint LastTick;
+    private float LastStep;
+    /// <summary>1 刻みでも進めたか。進めるまでは、描く物がない。</summary>
+    public bool HasStarted { get; private set; }
+
+    /// <summary>最後の刻みの、置き場の場所。診断と検査に使う。</summary>
+    internal EffectPlan Latest=>this.PlanOf(this.Bank^1u,this.Bank,0);
+
+    private static uint GroupsOf(uint Threads)=>(Threads+Block-1u)/Block;
+    private EffectPlan PlanOf(uint From,uint To,int Rows){
+        var Bank=(uint)Program.Stride*this.Sizes.Capacity;
+        return new(){
+            Capacity=this.Sizes.Capacity,FromAt=From*Bank,ToAt=To*Bank,
+            FromListAt=this.Sizes.ListsAt+From*this.Sizes.Capacity,ToListAt=this.Sizes.ListsAt+To*this.Sizes.Capacity,
+            FromAliveAt=this.Sizes.StateAt+From,ToAliveAt=this.Sizes.StateAt+To,TotalAt=this.Sizes.StateAt+2u,DroppedAt=this.Sizes.StateAt+3u,
+            SumsAt=this.Sizes.SumsAt,AgeWord=(uint)Program.AgeWord,LifeWord=(uint)Program.LifeWord,OwnerWord=(uint)Program.OwnerWord,
+            RowWords=(uint)Program.RowWords,Rows=(uint)Rows,Tick=this.LastTick,Step=this.LastStep,
+        };
+    }
+
+    /// <summary>1 刻み進める。</summary>
+    public void Advance(IEffectCommands Commands,EffectTick Tick){
+        var Shared=Program.Shared;
+        this.LastTick=unchecked((uint)Tick.Number);
+        this.LastStep=Tick.Step;
+        var Plan=this.PlanOf(this.Bank,this.Bank^1u,Tick.Rows);
+        this.Bank^=1u;
+        Plan.Born=(uint)Tick.Born;
+        Plan.Births=(uint)Tick.Births;
+        Plan.BirthsAt=(uint)Tick.BirthsAt;
+        if(!this.HasStarted){ Plan.Fresh=1u; }
+        this.HasStarted=true;
+        Commands.UseGiven(Tick.Given);
+        Commands.Run(Shared.Begin,Plan,1u);
+        var Cells=(uint)Program.CellWords*(uint)Tick.Rows;
+        if(Cells>0u){
+            var Clear=Plan;
+            Clear.Count=Cells;
+            Commands.Run(Shared.ClearCells,Clear,GroupsOf((Cells+EffectKernels.ClearBlock-1u)/EffectKernels.ClearBlock));
+        }
+        foreach(var Update in Program.Updates){ Commands.RunIndirect(Update,Plan,EffectKernels.UpdateArgs); }
+        var Blocks=GroupsOf(this.Sizes.Capacity);
+        Commands.Run(Shared.CountAlive,Plan,GroupsOf(Blocks));
+        this.SumUp(Commands,Plan,Blocks);
+        Commands.Run(Shared.ListAlive,Plan,GroupsOf(Blocks));
+    }
+    /// <summary>数の列を、自分より前の合計に置き換える。</summary>
+    private void SumUp(IEffectCommands Commands,in EffectPlan Plan,uint Length){
+        var Groups=GroupsOf(GroupsOf(Length));
+        Commands.Run(Program.Shared.GroupSums,Plan,Groups);
+        Commands.Run(Program.Shared.SpreadSums,Plan,Groups);
+    }
+
+    /// <summary>描く物を書く。刻みが進まなかったフレームでも呼ぶ。</summary>
+    public void Draw(IEffectCommands Commands,ReadOnlySpan<uint>Rows,int RowCount,float Alpha,Vector3 Camera){
+        if(!this.HasStarted){ return; }
+        var Shared=Program.Shared;
+        var Plan=this.PlanOf(this.Bank^1u,this.Bank,RowCount);
+        Plan.Alpha=Alpha;
+        (Plan.CameraX,Plan.CameraY,Plan.CameraZ)=(Camera.X,Camera.Y,Camera.Z);
+        Commands.UseGiven(Rows);
+        Commands.Run(Shared.Measure,Plan,1u);
+        for(var Index=0;Index<Program.Drawings.Length;Index++){
+            var Drawing=Program.Drawings[Index];
+            Commands.UseDrawn(Index);
+            if(Drawing.SortKey is { } SortKey){
+                Plan.KeysAt=this.Sizes.KeysAt;
+                Commands.RunIndirect(SortKey,Plan,EffectKernels.DrawArgs);
+                this.Sort(Commands,ref Plan);
+                Commands.Run(Shared.FindRows,Plan,GroupsOf(Plan.Rows));
+            }
+            Commands.RunIndirect(Drawing.Draw,Plan,EffectKernels.DrawArgs);
+        }
+    }
+    /// <summary>距離の 16 ビットと、置いた物の番号に要るビットだけを、4 ビットずつ下から並べる。終わると、並んだ列が <c>KeysAt</c> になる。</summary>
+    private void Sort(IEffectCommands Commands,ref EffectPlan Plan){
+        var Shared=Program.Shared;
+        Plan.SortedAt=Plan.KeysAt+2u*this.Sizes.Capacity;
+        var Bits=16+32-BitOperations.LeadingZeroCount(Math.Max(Plan.Rows,1u)-1u);
+        var Blocks=GroupsOf(this.Sizes.Capacity);
+        // 0 でない数は、足す列が並べ替えの数であることを伝える。
+        Plan.Count=1u;
+        for(var Shift=0;Shift<Bits;Shift+=4){
+            Plan.Shift=(uint)Shift;
+            Commands.Run(Shared.CountDigits,Plan,GroupsOf(Blocks));
+            this.SumUp(Commands,Plan,Blocks*16u);
+            Commands.Run(Shared.MoveDigits,Plan,GroupsOf(Blocks));
+            (Plan.KeysAt,Plan.SortedAt)=(Plan.SortedAt,Plan.KeysAt);
+        }
+        Plan.Count=0u;
+    }
+}

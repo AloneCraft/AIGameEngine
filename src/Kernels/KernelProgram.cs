@@ -38,9 +38,24 @@ public readonly struct KernelCells(string TypeName,int Count,int Offset,int Word
     public int Words { get; }=Words;
 }
 
+/// <summary>計算 1 回の種類。粒が生まれる効果では、寿命と置き場をエンジンが受け持つので、種類ごとに読み書きの形が違う。</summary>
+public enum KernelPassKind {
+    /// <summary>決まった数の粒を、その場で計算する。</summary>
+    Plain,
+    /// <summary>刻みの最初。生き残った粒を詰めた一覧から読み、もう一方の置き場へ書く。粒もここで生まれる。</summary>
+    Update,
+    /// <summary>刻みの続き。同じ場所を書き換える。</summary>
+    Continue,
+    /// <summary>奥から順に並べるための鍵を書く。</summary>
+    Key,
+    /// <summary>描く物を書く。</summary>
+    Draw
+}
+
 /// <summary>GPU の計算 1 回。中の段は、1 つの粒について書いた順に続けて動く。</summary>
 public sealed class KernelPass {
-    internal KernelPass(ImmutableArray<string>Stages,string?DrawnTypeName,int DrawnWords,ImmutableArray<string>Loads,ImmutableArray<string>Stores,ImmutableArray<string>CellReads,ImmutableArray<string>CellAdds){
+    internal KernelPass(KernelPassKind Kind,ImmutableArray<string>Stages,string?DrawnTypeName,int DrawnWords,ImmutableArray<string>Loads,ImmutableArray<string>Stores,ImmutableArray<string>CellReads,ImmutableArray<string>CellAdds){
+        this.Kind=Kind;
         this.Stages=Stages;
         this.DrawnTypeName=DrawnTypeName;
         this.DrawnWords=DrawnWords;
@@ -49,6 +64,7 @@ public sealed class KernelPass {
         this.CellReads=CellReads;
         this.CellAdds=CellAdds;
     }
+    public KernelPassKind Kind { get; }
     public ImmutableArray<string>Stages { get; }
     /// <summary>描く物を返す段なら、その型。粒の番号 I の W 番目の語は <c>Drawn[I*DrawnWords+W]</c> にある。</summary>
     public string?DrawnTypeName { get; }
@@ -61,9 +77,62 @@ public sealed class KernelPass {
     public ImmutableArray<string>CellAdds { get; }
 }
 
+/// <summary>粒が生まれる段 1 つ。</summary>
+public sealed class KernelBirthStage(string Name,string?PerSecond,string?Count,KernelStruct?Event) {
+    public string Name { get; }=Name;
+    /// <summary>1 秒に生まれる数を持つ、効果の値の名前。</summary>
+    public string?PerSecond { get; }=PerSecond;
+    /// <summary>置いたとき、または出来事 1 件につき生まれる数を持つ、効果の値の名前。</summary>
+    public string?Count { get; }=Count;
+    public KernelStruct?Event { get; }=Event;
+}
+
+/// <summary>GPU に送る struct。CPU は、この順に語を並べる。</summary>
+public sealed class KernelStruct(string TypeName,int Words,ImmutableArray<string>Members) {
+    public string TypeName { get; }=TypeName;
+    public int Words { get; }=Words;
+    /// <summary>送る値の名前。ここにない値は GPU に送らない。</summary>
+    public ImmutableArray<string>Members { get; }=Members;
+    internal static KernelStruct?Of(KernelType?Type){
+        if(Type==null){ return null; }
+        return new(Type.SourceName,Type.Words,[..Type.Members.Select(static Member=>Member.SourceName)]);
+    }
+}
+
+/// <summary>
+/// 粒が生まれる効果の、置き場の形。粒の最後の 2 語は、置いた物の番号と、置いた物ごとの通し番号である。
+/// 置いた物ごとの値は <c>Given</c> の行にあり、行の先頭は <see cref="RowHeaderWords"/> 語の見出しである。
+/// </summary>
+public sealed class KernelParticles {
+    /// <summary>行の見出し。語 0 が 1 なら置いてある。語 1 が乱数の種、語 2～4 が描画空間での固定点。</summary>
+    public const int RowHeaderWords=8;
+    public const int BirthWords=4;
+    public const string Owner="(owner)";
+    public const string Serial="(serial)";
+    internal KernelParticles(ImmutableArray<KernelBirthStage>Births,ImmutableArray<KernelStruct>Inputs,int RowWords,int AgeWord,int LifeWord,int OwnerWord,ImmutableArray<bool>SortedDraws){
+        this.Births=Births;
+        this.Inputs=Inputs;
+        this.RowWords=RowWords;
+        this.AgeWord=AgeWord;
+        this.LifeWord=LifeWord;
+        this.OwnerWord=OwnerWord;
+        this.SortedDraws=SortedDraws;
+    }
+    public ImmutableArray<KernelBirthStage>Births { get; }
+    /// <summary>行の見出しの後ろに並ぶ、置いた物の値。</summary>
+    public ImmutableArray<KernelStruct>Inputs { get; }
+    public int RowWords { get; }
+    public int AgeWord { get; }
+    public int LifeWord { get; }
+    public int OwnerWord { get; }
+    /// <summary>描く段ごとに、奥から順に並べるか。</summary>
+    public ImmutableArray<bool>SortedDraws { get; }
+}
+
 /// <summary>
 /// 翻訳した視覚効果 1 つ。どの言語でも置き場の番号は同じで、0 が <c>Params</c>（定数。<c>uint4</c> の列）、
-/// 1 が <c>Data</c>（粒）、2 が <c>Cells</c>（格子）、3 が <c>Drawn</c>（描く物）である。
+/// 1 が <c>Data</c>（粒）、2 が <c>Cells</c>（格子）、3 が <c>Drawn</c>（描く物）である。粒が生まれる効果では、
+/// 4 の <c>Given</c>（CPU が書く値）と 5 の <c>Args</c>（間接の呼び出しの引数）も使う。
 /// </summary>
 public sealed class KernelProgram {
     /// <summary>1 組で計算する粒の数。</summary>
@@ -84,31 +153,48 @@ public sealed class KernelProgram {
             return Analyzer.Of(Stage.Function,Place);
         });
         var Read=new HashSet<KernelMember>(Access.Values.SelectMany(static Item=>Item.Reads));
+        if(Reader.HasBirth){
+            Read=[..Reader.Stages.Where(static Stage=>Stage.Birth==null).SelectMany(Stage=>Access[Stage].Reads)];
+            Read.Add(this.Element.Find("Age")!);
+            Read.Add(this.Element.Find("Life")!);
+        }
         var Kept=this.Element.Members.Where(Member=>!Options.RemoveUnused||Read.Contains(Member)).ToArray();
         var Fields=ImmutableArray.CreateBuilder<KernelField>();
         foreach(var Member in Kept){
             Fields.Add(new(Member.SourceName,this.Stride,Member.Type.Words));
             this.Stride+=Member.Type.Words;
         }
+        if(Reader.HasBirth){
+            foreach(var Name in new[]{ KernelParticles.Owner,KernelParticles.Serial }){ Fields.Add(new(Name,this.Stride++,1)); }
+        }
         this.Fields=Fields.ToImmutable();
         this.DroppedFields=[..this.Element.Members.Except(Kept).Select(static Member=>Member.SourceName)];
         var Inputs=ImmutableArray.CreateBuilder<KernelInput>();
         var Words=HeaderWords;
+        if(Reader.HasBirth){ Words=KernelParticles.RowHeaderWords; }
         foreach(var Type in Reader.Inputs){
             Inputs.Add(new(Type.SourceName,Words,Type.Words));
             Words+=Type.Words;
         }
         this.Inputs=Inputs.ToImmutable();
         this.ParameterWords=(Words+3)/4*4;
+        if(Reader.HasBirth){
+            this.ParameterWords=EffectPlanLayout.Words;
+            this.Particles=new([..Reader.Stages.Where(static Stage=>Stage.Birth!=null).Select(static Stage=>new KernelBirthStage(Stage.Name,Stage.Birth!.PerSecond,Stage.Birth.Count,KernelStruct.Of(Stage.Birth.Event)))],
+                [..Reader.Inputs.Select(static Type=>KernelStruct.Of(Type)!)],Words,this.WordOf("Age"),this.WordOf("Life"),this.WordOf(KernelParticles.Owner),
+                [..Reader.Stages.Where(static Stage=>Stage.Drawn!=null).Select(static Stage=>Stage.IsSorted)]);
+        }
         this.Cells=[..Context.Grids.Select(static Grid=>new KernelCells(Grid.Cell.SourceName,Grid.Count,Grid.Offset,Grid.Cell.Words))];
         this.CellWords=Context.Grids.Sum(static Grid=>Grid.Count*Grid.Cell.Words);
         var Passes=ImmutableArray.CreateBuilder<KernelPass>();
-        foreach(var Stages in PassPlanner.Plan(Reader.Stages,Options.MergeStages)){
+        foreach(var (Kind,Stages) in PassPlanner.Plan(Reader,Options.MergeStages)){
             var Written=new HashSet<KernelMember>(Stages.SelectMany(Stage=>Access[Stage].Writes));
             var Touched=new HashSet<KernelMember>(Stages.SelectMany(Stage=>Access[Stage].Reads).Concat(Written));
-            var Body=new KernelPassBody(Stages,[..Kept.Where(Touched.Contains)],[..Kept.Where(Written.Contains)]);
-            var Drawn=Stages[0].Drawn;
-            var Pass=new KernelPass([..Stages.Select(static Stage=>Stage.Name)],Drawn?.SourceName,Drawn?.Words??0,
+            // 置き場を移すので、触らない値も写す。
+            if(Kind==KernelPassKind.Update){ Written=Touched=[..Kept]; }
+            var Body=new KernelPassBody(Kind,Stages,[..Kept.Where(Touched.Contains)],[..Kept.Where(Written.Contains)]);
+            var Drawn=Stages.LastOrDefault()?.Drawn;
+            var Pass=new KernelPass(Kind,[..Stages.Select(static Stage=>Stage.Name)],Drawn?.SourceName,Drawn?.Words??0,
                 [..Body.Loads.Select(static Member=>Member.SourceName)],[..Body.Stores.Select(static Member=>Member.SourceName)],
                 [..Body.ReadGrids.Select(static Grid=>Grid.Cell.SourceName)],[..Body.AddedGrids.Select(static Grid=>Grid.Cell.SourceName)]);
             Passes.Add(Pass);
@@ -116,6 +202,7 @@ public sealed class KernelProgram {
         }
         this.Passes=Passes.ToImmutable();
     }
+    internal int WordOf(string Name)=>this.Fields.First(Field=>Field.Name==Name).Offset;
     private static int CapacityOf(INamedTypeSymbol Effect){
         const int Default=1024;
         var Attribute=Effect.GetAttributes().FirstOrDefault(static Item=>KernelContext.IsEffectType(Item.AttributeClass,"EffectAttribute"));
@@ -137,6 +224,8 @@ public sealed class KernelProgram {
     public ImmutableArray<KernelInput>Inputs { get; }
     /// <summary>見出しも含めた <c>Params</c> の語の数。4 の倍数。</summary>
     public int ParameterWords { get; }
+    /// <summary>粒が生まれる段がなければ null。</summary>
+    public KernelParticles?Particles { get; }
     public ImmutableArray<KernelCells>Cells { get; }
     public int CellWords { get; }
     /// <summary>動かす順。計算と計算の間では、前の書き込みが終わるのを待つ。</summary>
@@ -147,7 +236,8 @@ public sealed class KernelProgram {
 }
 
 /// <summary>計算 1 回の中身。</summary>
-internal sealed class KernelPassBody(IReadOnlyList<KernelStage>Stages,ImmutableArray<KernelMember>Loads,ImmutableArray<KernelMember>Stores) {
+internal sealed class KernelPassBody(KernelPassKind Kind,IReadOnlyList<KernelStage>Stages,ImmutableArray<KernelMember>Loads,ImmutableArray<KernelMember>Stores) {
+    internal KernelPassKind Kind { get; }=Kind;
     internal IReadOnlyList<KernelStage>Stages { get; }=Stages;
     internal ImmutableArray<KernelMember>Loads { get; }=Loads;
     internal ImmutableArray<KernelMember>Stores { get; }=Stores;

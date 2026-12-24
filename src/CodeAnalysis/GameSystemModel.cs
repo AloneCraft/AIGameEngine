@@ -192,6 +192,9 @@ internal readonly struct GameSystemResult(
     /// <summary>フェーズと「後に動く」対象だけを変えた写し(イベントの配線用)。</summary>
     internal GameSystemResult With(int Phase,ImmutableArray<string>RunsAfter)=>new(this.Namespace,this.ClassName,this.Methods,this.Diagnostics,this.ExecuteInEditor,this.RealtimeInEditor,Phase,this.IsWorldSystem,this.IsScheduled,RunsAfter,this.RunsBeforeSystemFullyQualifiedNames,this.DeclarationLocation,this.FilePath,this.DeclarationPosition,this.StartupOrder,this.PhaseIsExplicit);
 
+    /// <summary>診断を出す位置を変えた写し(生成したSystem用)。</summary>
+    internal GameSystemResult At(Location Place)=>new(this.Namespace,this.ClassName,this.Methods,[.. this.Diagnostics.Select(Item=>Diagnostic.Create(Item.Id,Item.Descriptor.Category,Item.GetMessage(),Item.Severity,Item.DefaultSeverity,true,Item.WarningLevel,location:Place))],this.ExecuteInEditor,this.RealtimeInEditor,this.Phase,this.IsWorldSystem,this.IsScheduled,this.RunsAfterSystemFullyQualifiedNames,this.RunsBeforeSystemFullyQualifiedNames,Place,Place.SourceTree?.FilePath??string.Empty,Place.SourceSpan.Start,this.StartupOrder,this.PhaseIsExplicit);
+
     /// <summary>診断を足した写し。診断があるSystemは出力から丸ごと外れる。</summary>
     internal GameSystemResult WithDiagnostics(ImmutableArray<Diagnostic>Added)=>new(this.Namespace,this.ClassName,this.Methods,this.Diagnostics.AddRange(Added),this.ExecuteInEditor,this.RealtimeInEditor,this.Phase,this.IsWorldSystem,this.IsScheduled,this.RunsAfterSystemFullyQualifiedNames,this.RunsBeforeSystemFullyQualifiedNames,this.DeclarationLocation,this.FilePath,this.DeclarationPosition,this.StartupOrder,this.PhaseIsExplicit);
 

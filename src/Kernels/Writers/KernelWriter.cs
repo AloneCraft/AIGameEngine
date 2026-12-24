@@ -6,10 +6,12 @@ namespace CSharpGameEngine.Kernels;
 /// <summary>
 /// 計算 1 回を文字列にする。3 つの言語で同じ所はここに置き、違う所だけを派生クラスが決める。
 /// </summary>
-internal abstract class KernelWriter {
+internal abstract partial class KernelWriter {
     private readonly StringBuilder Text=new();
     private readonly SortedSet<string>Helpers=new(StringComparer.Ordinal);
     private int Depth;
+    /// <summary>格子を、置いた物ごとに分けるか。</summary>
+    private bool UsesCellBase;
 
     internal static KernelWriter Create(KernelLanguage Language)=>Language switch{
         KernelLanguage.Hlsl=>new HlslWriter(),
@@ -27,7 +29,10 @@ internal abstract class KernelWriter {
     protected abstract string Zero(KernelType Type);
     protected abstract string Number(KernelType Type,string Digits);
     /// <summary>置き場の宣言。</summary>
-    protected abstract void WriteBuffers(int ParameterRows,bool UsesCells,bool AddsCells,bool Draws);
+    /// <param name="Buffers"><c>Params</c> のほかに使う置き場の名前。</param>
+    protected abstract void WriteBuffers(int ParameterRows,ISet<string>Buffers,bool AddsCells);
+    /// <summary>どの関数からも見える、1 本のスレッドの値。</summary>
+    protected abstract string ThreadValue(string Name);
     protected abstract void OpenMain();
     protected abstract string AddWord(string Target,string Value);
     protected abstract string BitsToFloat(string Word);
@@ -44,22 +49,38 @@ internal abstract class KernelWriter {
 
     internal string Write(KernelProgram Program,KernelPassBody Pass){
         var AddsCells=!Pass.AddedGrids.IsEmpty;
+        this.UsesCellBase=Pass.Kind!=KernelPassKind.Plain&&(AddsCells||!Pass.ReadGrids.IsEmpty);
         foreach(var Grid in Pass.ReadGrids){ this.WriteReadCell(Grid,AddsCells); }
         foreach(var Grid in Pass.AddedGrids){ this.WriteAddCell(Grid); }
         var Done=new HashSet<KernelFunction>();
         foreach(var Stage in Pass.Stages){ this.WriteFunction(Stage.Function,Done); }
-        this.WriteMain(Program,Pass);
+        var Buffers=new HashSet<string>{ "Data" };
+        if(AddsCells||!Pass.ReadGrids.IsEmpty){ Buffers.Add("Cells"); }
+        if(Pass.Kind==KernelPassKind.Plain){
+            if(Pass.Stages[0].Drawn!=null){ Buffers.Add("Drawn"); }
+            this.WriteMain(Program,Pass);
+        }else{
+            Buffers.Add("Given");
+            if(Pass.Kind==KernelPassKind.Draw){ Buffers.Add("Drawn"); }
+            this.WriteParticleMain(Program,Program.Particles!,Pass);
+        }
+        return this.Finish(Program.StructTypes,Program.ParameterWords/4,Buffers,AddsCells);
+    }
+    private string Finish(IEnumerable<KernelType>StructTypes,int ParameterRows,ISet<string>Buffers,bool AddsCells){
         var Body=this.Text.ToString();
+        // WebGPU は、宣言しても使わない置き場を自動の並びから外す。使う物だけを宣言すれば、宣言とつなぐ物がいつも一致する。
+        Buffers.IntersectWith([..Buffers.Where(Name=>Body.Contains(Name+"["))]);
         this.Text.Clear();
         this.Text.Append(this.Prologue);
-        foreach(var Type in Program.StructTypes){
+        foreach(var Type in StructTypes){
             this.Line($"struct {Type.Name}{{");
             this.Depth++;
             foreach(var Member in Type.Members){ this.Line(this.Member(Member)); }
             this.Depth--;
             this.Line(this.StructEnd);
         }
-        this.WriteBuffers(Program.ParameterWords/4,AddsCells||!Pass.ReadGrids.IsEmpty,AddsCells,Pass.Stages[0].Drawn!=null);
+        this.WriteBuffers(ParameterRows,Buffers,AddsCells);
+        if(this.UsesCellBase){ this.Line(this.ThreadValue("CellBase")); }
         foreach(var Helper in this.Helpers){ this.Text.Append(Helper); }
         return this.Text.Append(Body).ToString();
     }
@@ -165,7 +186,13 @@ internal abstract class KernelWriter {
                 foreach(var Leaf in Leaves(new VariableExpression(Value))){ this.Line(this.AddWord(this.CellWord(Grid,Word++),this.ToWord(Leaf))+";"); }
             }));
     }
-    private string CellWord(KernelGrid Grid,int Word)=>$"Cells[{Grid.Offset+Word}u+{this.NameOf(KernelType.UInt)}(At)*{Grid.Cell.Words}u]";
+    private string CellWord(KernelGrid Grid,int Word)=>$"Cells[{this.CellStart}{Grid.Offset+Word}u+{this.NameOf(KernelType.UInt)}(At)*{Grid.Cell.Words}u]";
+    private string CellStart {
+        get {
+            if(this.UsesCellBase){ return "CellBase+"; }
+            return string.Empty;
+        }
+    }
     private string Whole(int Value)=>this.Number(KernelType.Int,Value.ToString(CultureInfo.InvariantCulture));
 
     private void Statements(IReadOnlyList<KernelStatement>Items){
@@ -240,6 +267,7 @@ internal abstract class KernelWriter {
             case ConstructExpression Construct:return this.NameOf(Construct.Type)+"("+string.Join(",",Construct.Parts.Select(this.Value))+")";
             case IntrinsicExpression Intrinsic:return Intrinsic.Fragment.Write(this.Language,[..Intrinsic.Arguments.Select(this.Value)]);
             case CallExpression Call:return Call.Function.Name+"("+string.Join(",",Call.Arguments.Select(this.Value))+")";
+            case WordExpression Word:return $"{Word.Buffer}[{this.Value(Word.At)}]";
             case CellExpression Cell:return $"ReadCell{Cell.Grid.Number}({this.Value(Cell.At)})";
             default:throw new InvalidOperationException("No text for "+Item.GetType().Name);
         }

@@ -47,11 +47,14 @@ internal sealed class GlslWriter:KernelWriter {
     protected override string FloatToBits(string Value)=>$"floatBitsToUint({Value})";
     protected override string AddWord(string Target,string Value)=>$"atomicAdd({Target},{Value})";
 
-    protected override void WriteBuffers(int ParameterRows,bool UsesCells,bool AddsCells,bool Draws){
+    protected override string ThreadValue(string Name)=>$"uint {Name};";
+    protected override void WriteBuffers(int ParameterRows,ISet<string>Buffers,bool AddsCells){
         this.Line($"layout(std140,binding=0) uniform Parameters{{ uvec4 Params[{ParameterRows}]; }};");
-        this.Line("layout(std430,binding=1) buffer DataWords{ uint Data[]; };");
-        if(UsesCells){ this.Line("layout(std430,binding=2) buffer CellWords{ uint Cells[]; };"); }
-        if(Draws){ this.Line("layout(std430,binding=3) buffer DrawnWords{ uint Drawn[]; };"); }
+        if(Buffers.Contains("Data")){ this.Line("layout(std430,binding=1) buffer DataWords{ uint Data[]; };"); }
+        if(Buffers.Contains("Cells")){ this.Line("layout(std430,binding=2) buffer CellWords{ uint Cells[]; };"); }
+        if(Buffers.Contains("Drawn")){ this.Line("layout(std430,binding=3) buffer DrawnWords{ uint Drawn[]; };"); }
+        if(Buffers.Contains("Given")){ this.Line("layout(std430,binding=4) readonly buffer GivenWords{ uint Given[]; };"); }
+        if(Buffers.Contains("Args")){ this.Line("layout(std430,binding=5) buffer ArgsWords{ uint Args[]; };"); }
     }
     protected override void OpenMain(){
         this.Line("void main(){");
