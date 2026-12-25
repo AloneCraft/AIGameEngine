@@ -38,6 +38,10 @@ internal sealed class GameTools(GameWorkspace Workspace) {
         if(!fix){return new{Result};}
         return new{Result,Plan};
     }
+    [McpServerTool(Name="start_refactor"),Description("Record the game's current behavior before a refactoring that must not change it: compiler warnings, the results of the game's own dotnet test projects, and playtest reports and screenshots. Call it before editing. request = {} or {build:'auto',scenarios:[...]}; build is auto (Windows on a Windows host, otherwise none), none, Windows, Android or Browser, and each scenario has the play_game_scenario form and is played twice to find values that change on every run. ready=false lists problems, such as tests that already fail, and records nothing. unverified lists what will not be compared.")]
+    public Task<RefactorStart> StartRefactor(string name,JsonElement request,CancellationToken token)=>GameDevelopment.StartRefactor(Workspace,name,request,token);
+    [McpServerTool(Name="check_refactor"),Description("Run the same build, tests and playtests as start_refactor and list every difference. same=true only means that what was compared is the same: also report unverified and unstable. Editing, adding or removing test files after start_refactor is itself a difference. Do not change tests to make this pass, and do not call start_refactor again to hide a difference.")]
+    public Task<RefactorResult> CheckRefactor(string name,CancellationToken token)=>GameDevelopment.CheckRefactor(Workspace,name,token);
     [McpServerTool(Name="play_game_scenario"),Description("Build and play on the Windows GPU (D3D12). Add adapter:'warp' to the scenario only for software rendering. scenario = {frames:8,input:'MouseLeft@1-2',cursorX:0.65,cursorY:0.55,expect:[{path:'focusHorizontalDistance',op:'ge',value:0.1}]}. Compare dotted report paths with eq/ge/le. Check passed and sourcesUnchanged.")]
     public Task<ScenarioResult> PlayGameScenario(string name,JsonElement scenario,CancellationToken token)=>
         GameDevelopment.Play(Workspace,name,scenario,token);

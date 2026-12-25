@@ -1,5 +1,6 @@
 """専用 CLI の外部契約を隔離したゲームで検証する。事前に Debug ビルドする。"""
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 import json
 from pathlib import Path
 import subprocess
@@ -103,6 +104,53 @@ def editing(games):
     print("GAME_HARNESS_EDIT_OK")
 
 
+def refactoring(games):
+    """本物の dotnet で、動きを変えない整理と、動きを変えた整理を見分ける。"""
+    game = games / "Lamp"
+    (game / "試験").mkdir(parents=True)
+    write(game / "game.json", {"template": "Own"})
+    target = "<TargetFramework>net10.0</TargetFramework>"
+    (game / "Lamp.csproj").write_text(
+        f'<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup>{target}<Platforms>AnyCPU;Browser</Platforms></PropertyGroup>'
+        '<ItemGroup><Compile Remove="試験/**" /></ItemGroup></Project>', encoding="utf-8")
+    (game / "試験/試験.csproj").write_text(
+        f'<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup>{target}</PropertyGroup><ItemGroup>'
+        '<PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />'
+        '<PackageReference Include="xunit" Version="2.9.3" />'
+        '<PackageReference Include="xunit.runner.visualstudio" Version="3.1.4" />'
+        '<Compile Include="../Rules.cs" /></ItemGroup></Project>', encoding="utf-8")
+    (game / "試験/Rules.cs").write_text(
+        "public class T{\n    [Xunit.Theory,Xunit.InlineData(1,2),Xunit.InlineData(2,4)]"
+        "public void Oil(int a,int b)=>Xunit.Assert.Equal(b,Rules.Oil(a));\n}\n", encoding="utf-8")
+    rules = game / "Rules.cs"
+    warned = "public class Rules{\n    public static int Oil(int a){\n        int x;\n        return %s;\n    }\n}\n"
+    request = write(games / "refactor.json", {"build": "Browser"})
+
+    run(games, "refactor-check", "Lamp", code=2)
+    rules.write_text(warned % "a*3", encoding="utf-8")
+    assert "Oil" in run(games, "refactor-start", "Lamp", request, code=1)["problems"][0]
+    rules.write_text(warned % "a*2", encoding="utf-8")
+    before = {path.name: path.read_bytes() for path in game.glob("*.*") if path.is_file()}
+    # 1 回目は不合格の確認で、2 回目は変更のないビルドで、同じ警告が記録に入る。
+    for _ in range(2):
+        started = run(games, "refactor-start", "Lamp", request)
+    assert started["tests"] == 2 and len(started["unverified"]) == 1
+    rules.write_text(warned % "a+a", encoding="utf-8")
+    same = run(games, "refactor-check", "Lamp")
+    assert same["same"] and same["changedSources"] == ["Rules.cs"]
+    rules.write_text(warned.replace("int x;", "int x;int y;") % "a+2", encoding="utf-8")
+    # 続けて比べても、変更のないビルドで警告を見落とさない。
+    for _ in range(2):
+        moved = run(games, "refactor-check", "Lamp", code=1)
+        assert [item["stage"] for item in moved["differences"]] == ["build", "tests"], moved
+        assert (moved["differences"][1]["before"], moved["differences"][1]["after"]) == ("Passed", "Failed")
+    rules.write_text("broken", encoding="utf-8")
+    assert [item["stage"] for item in run(games, "refactor-check", "Lamp", code=1)["differences"]] == ["build"]
+    assert {path.name: path.read_bytes() for path in game.glob("*.*") if path.is_file() and path != rules} == {
+        name: data for name, data in before.items() if name != rules.name}
+    print("GAME_HARNESS_REFACTOR_OK")
+
+
 def play(games, assets):
     options = ["--assets", assets] if assets else []
     run(games, "new", "Walk", "TopDown", *options)
@@ -135,4 +183,7 @@ if __name__ == "__main__":
         play(Path(tempfile.mkdtemp(prefix="game-harness-", dir=evidence)), args.assets)
     else:
         with tempfile.TemporaryDirectory(prefix="game-harness-") as path:
-            editing(Path(path))
+            with ThreadPoolExecutor() as pool:
+                parts = [pool.submit(editing, Path(path) / "editing"), pool.submit(refactoring, Path(path) / "refactoring")]
+                for part in parts:
+                    part.result()

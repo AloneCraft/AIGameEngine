@@ -244,6 +244,7 @@ codex mcp add aigameengine -- dotnet (Resolve-Path .\Mcp\bin\Debug\net10.0\Mcp.d
 | C#、シーン JSON、企画書（`企画` フォルダーの Markdown）を編集する | `read_document`、`save_document` |
 | 企画書の上位や実装との食い違いを調べる | `trace_game` |
 | C# が標準ルールに合うかを調べ、直す案を作る | `lint_game` |
+| 整理の前後で動きが同じかを比べる | `start_refactor`、`check_refactor` |
 | .NET SDK でコンパイルする | `build_game` |
 | 指定フレーム数だけゲームを非表示で実行し、描画画像と実行レポートを取得する | `playtest_game` |
 

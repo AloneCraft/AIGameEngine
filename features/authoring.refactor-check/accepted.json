@@ -1,0 +1,26 @@
+{
+  "utc": "2026-12-25T07:24:54Z",
+  "sourceFingerprint": "32ef2a1b6ec21049a5677ef8f3dcdc634298cd1c8e23bd72537ba67b288765dc",
+  "freezeFingerprint": "fb1ff6c42ade0f6605a7be31d48e8df38ec3ff051a28cbdc69570e4b5700dd82",
+  "checks": [
+    "build-tests",
+    "compare"
+  ],
+  "mutants": [
+    "failing-start",
+    "stale-record",
+    "test-files",
+    "added-tests",
+    "missing-test",
+    "test-failure",
+    "engine-warnings",
+    "new-warnings",
+    "continue-after-build",
+    "unstable-hidden",
+    "one-replay",
+    "image",
+    "missing-value",
+    "changed-while-running",
+    "omitted-hidden"
+  ]
+}

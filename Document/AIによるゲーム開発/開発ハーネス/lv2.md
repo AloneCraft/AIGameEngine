@@ -134,6 +134,41 @@ dotnet $h apply Walk .artifacts/walk-lint.json
 - `this` は、ゲームのソースにあるメンバーだけを見つける。エンジンの型から継いだメンバーと、`#if` で無効になっている部分は調べない。
 - 改行の位置と字下げの幅は調べない。
 
+## 整理の前後で動きが同じかを比べる
+
+動きを変えない整理（リファクタリング）では、コードを変える前に `refactor-start` で今の結果を記録し、変えた後に `refactor-check` で比べる。
+
+```powershell
+dotnet $h refactor-start Walk .artifacts/walk-refactor.json
+```
+
+```powershell
+dotnet $h refactor-check Walk
+```
+
+条件のファイルの例は次のとおり。省くと、試験と、Windows ではビルドだけを比べる。
+
+```json
+{"build":"auto","scenarios":[{"frames":8,"input":"MouseLeft@1-2","expect":[{"path":"frames","value":8}]}]}
+```
+
+| 比べるもの | 違いとするもの |
+| --- | --- |
+| ビルド（`build`） | ビルドが通らない。ゲームの C# の警告が、種類ごとの数で増えた |
+| 試験（`tests`） | ゲームのフォルダーにある `dotnet test` の試験で、結果が変わった、消えた、増えた |
+| 試験の側（`test-files`） | 試験のフォルダーのファイルを、整理の間に変えた、足した、消した |
+| 試遊（`playtest`） | `scenarios` の試遊で、レポートの値か最後の画像が変わった |
+
+- `build` の `auto` は、Windows では `Windows` を作り、ほかでは作らない。`none`、`Windows`、`Android`、`Browser` も選べる。
+- 整理の前から不合格の試験があるとき、合格した試験がないとき、比べるものが一つもないときは、`ready` が `false` になり、記録を残さない。
+- 試遊は前後とも 2 回ずつ動かす。整理の前の 2 回で違った項目（時間など）は比べず、`unstable` に示す。
+- 比べていないものは `unverified` に示す。`dotnet test` で動かない検査プログラムもここに入る。
+- `changedSources` は、整理で変わった C# とシーン。`Assets` の素材の変更は調べない。
+- 違いがあれば終了コードは 1、なければ 0。記録がないとき、比べる間にソースが変わったときは 2。
+- 記録は `<ゲーム>/.cge/refactor/before.json` に一つだけ残り、次の `refactor-start` で置き換わる。
+
+`same: true` は、**比べた範囲で同じ**という意味である。試験も試遊も通らないコードの変化は見つからない。2026-12-25 に `灯守の旅` の複製で、レベル上げに要る経験値の計算を壊しても、レベル上げを通る試験がないので `same: true` になった。整理する場所を通る試験か試遊がなければ、`refactor-start` の前に足す。
+
 ## 試遊を判定する
 
 [TopDown の入力例](../../../tools/GameHarness/examples/topdown.json) は画面上の相対位置 (0.65, 0.55) を左クリックする。8 フレームでカメラの親が水平に 0.1 m 以上動くことを検査する。TopDown では親がプレイヤー。移動開始が分かっても、目的地への到達や指定した歩行速度の正確さは別途測定する。

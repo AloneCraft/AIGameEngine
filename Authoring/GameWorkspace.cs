@@ -192,6 +192,10 @@ public sealed partial class GameWorkspace {
     internal Task<BuildResult> BuildRelease(string Name,CancellationToken Token)=>
         this.InvokeSdk(Name,Token,"Windows",Release:true);
 
+    /// <summary>変更がなくてもゲームの C# をコンパイルし直す。警告は、コンパイルしたときにしか出ない。</summary>
+    internal Task<BuildResult> Recompile(string Name,CancellationToken Token,string Target)=>
+        this.InvokeSdk(Name,Token,Target,Recompile:true);
+
     public Task<BuildResult> DeployAndroid(string Name,CancellationToken Token=default)=>
         this.DeployAndroid(Name,Token,Aot:false);
 
@@ -251,7 +255,7 @@ public sealed partial class GameWorkspace {
         return new(0,Output);
     }
 
-    private async Task<BuildResult> InvokeSdk(string Name,CancellationToken Token,string Target,bool LaunchAndroid=false,string? PublishDirectory=null,bool Aot=false,bool Release=false,bool Live=false){
+    private async Task<BuildResult> InvokeSdk(string Name,CancellationToken Token,string Target,bool LaunchAndroid=false,string? PublishDirectory=null,bool Aot=false,bool Release=false,bool Live=false,bool Recompile=false){
         if(Target is not ("Windows" or "Android" or "Browser")){throw new ArgumentException("Windows、Android、Browser からビルド対象を選んでください。",nameof(Target));}
         if(Aot&&Target=="Windows"){throw new ArgumentException("AOT 構成は Android とブラウザーで利用できます。",nameof(Target));}
         if(Target=="Windows"&&!OperatingSystem.IsWindows()){throw new PlatformNotSupportedException("Windows 版のゲームと D3D12 ランタイムのビルドには Windows が必要です。");}
@@ -260,6 +264,7 @@ public sealed partial class GameWorkspace {
         if(!this.AssetsAvailable(Dir)){throw new IOException("テンプレートの素材を登録してください。");}
         var Cache=Directory.CreateDirectory(Path.Combine(Dir,".cge"));
         using var Lease=OpenBuildLock(Path.Combine(Cache.FullName,"build.lock"));
+        if(Recompile){RemoveCompiled(Name,Dir,Target);}
         var Info=new ProcessStartInfo("dotnet"){WorkingDirectory=Dir,UseShellExecute=false,RedirectStandardOutput=true,RedirectStandardError=true,StandardOutputEncoding=Encoding.UTF8,StandardErrorEncoding=Encoding.UTF8,CreateNoWindow=true};
         Info.Environment["DOTNET_CLI_FORCE_UTF8_ENCODING"]="1";
         // コンパイラーだけは常駐させる。2 回目からのコンパイルが 4 分の 1 ほどの時間になる。解析器の dll は写しを読むので、つかまない。
@@ -322,6 +327,19 @@ public sealed partial class GameWorkspace {
                 using var Found=JsonDocument.Parse(Answers[0]!);
                 return (Found.RootElement.Clone(),await File.ReadAllTextAsync(Expanded,Token));
             }finally{File.Delete(Expanded);}
+        }
+    }
+    /// <summary>途中の dll だけを消して、次のビルドにコンパイルをやり直させる。ほかの対象のものは残す。</summary>
+    private static void RemoveCompiled(string Name,string Dir,string Target){
+        var Intermediate=new DirectoryInfo(Path.Combine(Dir,"obj"));
+        if(!Intermediate.Exists){return;}
+        foreach(var Folder in Intermediate.EnumerateDirectories()){
+            var Owner="Windows";
+            if(Folder.Name is "Browser" or "Android"){Owner=Folder.Name;}
+            if(Owner!=Target){continue;}
+            foreach(var Item in Folder.EnumerateFiles(Name+".dll",SearchOption.AllDirectories)){
+                BuildFreshness.Patiently(()=>{Item.Delete();return true;});
+            }
         }
     }
     /// <summary>出力を何から作ったか分からない。途中のファイルと出力を消して、次のビルドに全部を作らせる。</summary>

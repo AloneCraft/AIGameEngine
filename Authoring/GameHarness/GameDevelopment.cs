@@ -32,6 +32,14 @@ public static class GameDevelopment{
     /// <summary>C# が標準ルールに合わない場所と、機械的に直せるものを直した変更案を返す。ファイルは変えない。</summary>
     public static (LintResult Result,LintPlan Plan) Lint(GameWorkspace Workspace,string Game)=>標準ルール.実行(Workspace,Game);
 
+    /// <summary>整理の前に、ビルドの警告、ゲームの試験、試遊の結果を記録する。request は {build,scenarios}。</summary>
+    public static Task<RefactorStart> StartRefactor(GameWorkspace Workspace,string Game,JsonElement Request,CancellationToken Token)=>
+        整理の確認.始める(Workspace,Game,Request.Deserialize<整理条件>(Json)??throw new InvalidDataException("整理の条件が必要です。"),動かし方.本物(Workspace,Game,Token));
+
+    /// <summary>整理の後の結果を、<see cref="StartRefactor"/> の記録と比べる。</summary>
+    public static Task<RefactorResult> CheckRefactor(GameWorkspace Workspace,string Game,CancellationToken Token)=>
+        整理の確認.比べる(Workspace,Game,動かし方.本物(Workspace,Game,Token));
+
     public static Task<ScenarioResult> Play(GameWorkspace Workspace,string Game,JsonElement Scenario,CancellationToken Token)=>
         試遊.実行(Workspace,Game,Scenario.Deserialize<試遊条件>(Json)??throw new InvalidDataException("試遊条件が必要です。"),Token);
 }
