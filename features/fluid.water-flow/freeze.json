@@ -1,16 +1,27 @@
 {
-  "mode": "new",
+  "mode": "existing",
   "files": {
-    "features/fluid.water-flow/feature.json": "aa14b1db56a9dd249bf048d896e04f93f865a6586e247126bdd148c4d4862996",
-    "tests/ECSのテスト/SavedRuntimeStateSpec.cs": "ae84cdd4432aa2025e6f21000e2ed490b583cbf407f37e6d584460c20633a3c6",
-    "tests/EngineProbe/WaterProbe.cs": "a533eedb9d8758c55b147f98b7ac30252cd9801e45c2ad1ab3482b5c51114c0a",
-    "tests/WaterFlowProbe/Probe.cs": "fd06055aefe67b71893da3d6fedcaabdd1958752bac3ba4d4cce4a867f362558"
+    "features/fluid.water-flow/feature.json": "29538955716ded7d987b494d9ce7526498e468e9bb61c42edae5ffba19f28c4f",
+    "tests/ECSのテスト/SavedRuntimeStateSpec.cs": "25c429317cc6796e57acc8bd38e5ccb07ba87f2a0b643d843d7f4f84432a095a",
+    "tests/EngineProbe/WaterProbe.cs": "b935366589c704e4a9d02ddf51226d01e49503562fe3e221de91959485857383",
+    "tests/WaterFlowProbe/Probe.cs": "06c5cfbc0dd4edf92563e175331a171fb232628fed1c206ec6e43b2ce6a9de0a"
   },
   "history": [
     {
       "utc": "2026-12-24T16:17:33Z",
       "mode": "new",
       "reason": "最初の固定",
+      "changedFiles": [
+        "features/fluid.water-flow/feature.json",
+        "tests/ECSのテスト/SavedRuntimeStateSpec.cs",
+        "tests/EngineProbe/WaterProbe.cs",
+        "tests/WaterFlowProbe/Probe.cs"
+      ]
+    },
+    {
+      "utc": "2026-12-25T02:50:12Z",
+      "mode": "existing",
+      "reason": "movedAgain は起こした直後に見る。吸い込み口を全部のマスに届かせる。縁から出る量は推測の 10 % をやめ、Ritter の理論（幅 1 m、1 秒あたり 8/27・h・√(gh)）と比べる。流れの向きは水が届く場所で見る。4 マスずつの一致、縁の収束、水面の形、192 ビットの検査を足した。始めから速く流れている世界と、並びを 1 つの文字列で書くことの検査を足した（壊した実装を見逃したため）",
       "changedFiles": [
         "features/fluid.water-flow/feature.json",
         "tests/ECSのテスト/SavedRuntimeStateSpec.cs",
