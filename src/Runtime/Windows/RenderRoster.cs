@@ -1,5 +1,6 @@
 using CSharpGameEngine.Rendering.Server;
 using CSharpGameEngine.Rendering;
+using CSharpGameEngine.Rendering.Pipeline;
 using System.Numerics;
 using CSharpGameEngine.Entities;
 using CSharpGameEngine.Runtime.Physics;
@@ -180,9 +181,9 @@ internal sealed partial class RenderRoster {
         return Index;
     }
     /// <summary><see cref="SetGeneratedMesh"/> で作った形の、頂点だけを替える。索引と頂点の数は変えない。</summary>
-    internal bool SetGeneratedVertices(Entity Source,ReadOnlySpan<StageDynamicVertex>Vertices,RenderServer Renderer){
+    internal bool SetGeneratedVertices(Entity Source,ReadOnlySpan<StageDynamicVertex>Vertices,RenderServer Renderer,ReadOnlySpan<StageVertexExtra>Extras=default){
         if(!this.GeneratedOwners.TryGetValue(Source,out var MeshIndex)){ return false; }
-        Renderer.SetMeshVertices(MeshIndex,Vertices);
+        Renderer.SetMeshVertices(MeshIndex,Vertices,Extras);
         return true;
     }
     /// <summary>

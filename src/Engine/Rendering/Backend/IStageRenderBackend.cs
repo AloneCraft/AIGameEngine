@@ -61,8 +61,8 @@ public interface IStageRenderBackend:IDisposable {
     void SetMaterialTime(float Seconds,float DeltaSeconds);
     void SetObjectTransform(int ObjectIndex,Matrix4x4 World);
     void SetSkinPalette(int MeshIndex,ReadOnlySpan<Matrix4x4>Palette);
-    /// <summary>メッシュの頂点。変更するまで値を保持する。</summary>
-    void SetMeshVertices(int MeshIndex,ReadOnlySpan<StageDynamicVertex>Vertices);
+    /// <summary>メッシュの頂点。変更するまで値を保持する。<paramref name="Extras"/> は材質の計算だけが読む追加の値で、空なら、作ったときの値のままにする。</summary>
+    void SetMeshVertices(int MeshIndex,ReadOnlySpan<StageDynamicVertex>Vertices,ReadOnlySpan<Pipeline.StageVertexExtra>Extras=default);
     /// <summary>まとめて描くメッシュの置き方。変更するまで値を保持する。</summary>
     void SetMeshInstances(int MeshIndex,ReadOnlySpan<StageMeshInstance>Instances);
     void SetPresentationMode(RenderPresentationMode Mode);

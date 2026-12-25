@@ -77,6 +77,14 @@ public sealed class WaterFlowPicture {
     internal float[]PreviousValues=[];
     internal float[]SpeedRValues=[];
     internal float[]SpeedFValues=[];
+    /// <summary>せき止める物を真上から見た輪郭。出っ張った形ごとに 1 つ。X は列、Y は行で、上から見て +R から +F へ回る順に並ぶ。</summary>
+    internal Vector2[][]Outlines=[];
+    /// <summary><see cref="Outlines"/> を作り直した回数。</summary>
+    internal int OutlinesVersion;
+    /// <summary>水か底が、最後に変わったティック。</summary>
+    internal ulong ChangedTick;
+    /// <summary>このティックに、水か底が変わった。</summary>
+    internal bool Changing=>this.Tick==this.ChangedTick;
     /// <summary>底の高さ（m）。</summary>
     public ReadOnlySpan<float>Bed=>this.BedValues;
     /// <summary>底から水面までの高さ（m）。物が押しのけた水の分も入る。乾いていれば 0。</summary>
@@ -140,35 +148,44 @@ internal readonly struct WaterFlowReader {
         var SpeedR=Between(this.Solver.SpeedR[Here],this.Solver.SpeedR[Here+1],InColumn);
         var SpeedF=Between(this.Solver.SpeedF[Here],this.Solver.SpeedF[Here+this.Solver.Stride],InRow);
         if(SpeedR.Raw.Value!=0||SpeedF.Raw.Value!=0){ (FlowR,FlowF)=(SpeedR*this.AxisR.R+SpeedF*this.AxisF.R,SpeedR*this.AxisR.F+SpeedF*this.AxisF.F); }
-        // 水面は、まわりの 4 マスの中心の間を補う。自分のマスとの差だけを足すので、静かな水面は補っても変わらない。
-        var (SideR,WeightR)=Beside(InColumn);
-        var (SideF,WeightF)=Beside(InRow);
-        var Weight=Unit;
+        // 水面は、描く面（WaterFlowSheet）と同じ三角形でできている。三角形の頂点は、マスの中心と、となり合う 2 つの角。
+        // 自分のマスとの差だけを足すので、静かな水面は補っても変わらない。
+        var (AwayR,AwayF)=(InColumn-OneHalf,InRow-OneHalf);
+        var (SideR,SideF)=(SignOf(AwayR),SignOf(AwayF));
         var Rise=default(Fixed64);
-        this.Blend((int)Column+SideR,(int)Row,WeightR*(Unit-WeightF),Base,Top,ref Rise,ref Weight);
-        this.Blend((int)Column,(int)Row+SideF,(Unit-WeightR)*WeightF,Base,Top,ref Rise,ref Weight);
-        this.Blend((int)Column+SideR,(int)Row+SideF,WeightR*WeightF,Base,Top,ref Rise,ref Weight);
-        if(Rise.Raw.Value!=0){ Level=Max(Of(Top)+Rise/Weight,Bed); }
-        else{ Level=Of(Top); }
+        if(Abs(AwayR)>=Abs(AwayF)){
+            // 中心から、-R か +R の辺までの三角形。
+            var Reach=Abs(AwayR);
+            Rise=this.CornerRise((int)Column,(int)Row,SideR,1,Base,Top)*(Reach+AwayF)+this.CornerRise((int)Column,(int)Row,SideR,-1,Base,Top)*(Reach-AwayF);
+        }else{
+            var Reach=Abs(AwayF);
+            Rise=this.CornerRise((int)Column,(int)Row,1,SideF,Base,Top)*(Reach+AwayR)+this.CornerRise((int)Column,(int)Row,-1,SideF,Base,Top)*(Reach-AwayR);
+        }
+        Level=Max(Of(Top)+Rise,Bed);
         return true;
     }
-    /// <summary>隣のマスの水面との差を足す。乾いたマスと、段差で分かれた水面とは混ぜず、その重みを除く。</summary>
-    private void Blend(int Column,int Row,Fixed64 Share,long Base,long Top,ref Fixed64 Rise,ref Fixed64 Weight){
-        if((uint)Column<(uint)this.Solver.Grid.Columns&&(uint)Row<(uint)this.Solver.Grid.Rows){
-            var NearBase=this.Solver.Bed(Column,Row).Raw.Value;
-            var Near=this.Solver.Index(Column,Row);
-            var NearDepth=this.Solver.Height(Near).Raw.Value;
-            if(this.Solver.Depth[Near].Raw.Value>WaterFlows.Shallow&&Math.Max(NearBase,Base)<Math.Min(NearBase+NearDepth,Top)){
-                Rise+=Of(NearBase+NearDepth-Top)*Share;
-                return;
-            }
-        }
-        Weight-=Share;
+    /// <summary>マスの角の水面が、マスの中心の水面よりどれだけ高いか。角は、まわりの 4 マスのうち、つながっている水面の平均。</summary>
+    private Fixed64 CornerRise(int Column,int Row,int SideR,int SideF,long Base,long Top){
+        var (Sum,Count)=(0L,1);
+        this.Join(Column+SideR,Row,Base,Top,ref Sum,ref Count);
+        this.Join(Column,Row+SideF,Base,Top,ref Sum,ref Count);
+        this.Join(Column+SideR,Row+SideF,Base,Top,ref Sum,ref Count);
+        return Of(Sum/Count);
     }
-    /// <summary>隣のマスの向きと、隣の重み（マスの真ん中で 0、境目で半分）。</summary>
-    private static (int Side,Fixed64 Weight)Beside(Fixed64 Within){
-        if(Within<OneHalf){ return (-1,OneHalf-Within); }
-        return (1,Within-OneHalf);
+    /// <summary>まわりのマスの水面との差を足す。乾いたマスと、段差で分かれた水面とは混ぜない。</summary>
+    private void Join(int Column,int Row,long Base,long Top,ref long Sum,ref int Count){
+        if((uint)Column>=(uint)this.Solver.Grid.Columns||(uint)Row>=(uint)this.Solver.Grid.Rows){ return; }
+        var Near=this.Solver.Index(Column,Row);
+        if(this.Solver.Depth[Near].Raw.Value<=WaterFlows.Shallow){ return; }
+        var NearBase=this.Solver.Bed(Column,Row).Raw.Value;
+        var NearTop=NearBase+this.Solver.Height(Near).Raw.Value;
+        if(Math.Max(NearBase,Base)>=Math.Min(NearTop,Top)){ return; }
+        Sum+=NearTop-Top;
+        Count++;
+    }
+    private static int SignOf(Fixed64 Value){
+        if(Value.Raw.Value<0){ return -1; }
+        return 1;
     }
     private static Fixed64 Between(Fixed64 First,Fixed64 Second,Fixed64 Share)=>First+(Second-First)*Share;
 }
@@ -495,6 +512,7 @@ public sealed class WaterFlows {
         (Flow.Picture.PreviousValues,Flow.Picture.DepthValues)=(Flow.Picture.DepthValues,Flow.Picture.PreviousValues);
         Copy(Flow,Tick);
         Flow.Changed|=Solver.ActiveBlocks>0;
+        if(Flow.Changed){ Flow.Picture.ChangedTick=Tick; }
         Waters.Add(Flow);
         if(Solver.Overflowed){ this.Report(Entity,PhysicsFaultType.NumericOverflow,Domain); }
     }
@@ -510,6 +528,10 @@ public sealed class WaterFlows {
             Picture.PreviousValues=new float[Count];
             Picture.SpeedRValues=new float[Count];
             Picture.SpeedFValues=new float[Count];
+        }
+        if(Picture.OutlinesVersion!=Flow.Blocks.Version){
+            Picture.OutlinesVersion=Flow.Blocks.Version;
+            Picture.Outlines=[..Flow.Blocks.Corners.Select(static Corners=>WaterOutline.Around([..Corners.Select(static Corner=>new Vector2(Single(Corner.R.Raw.Value),Single(Corner.F.Raw.Value)))]))];
         }
         Picture.Columns=Grid.Columns;
         Picture.Rows=Grid.Rows;
@@ -573,74 +595,5 @@ internal struct WaterSourceCollect:ISystem {
 internal struct WaterFlowStep:ISystem {
     public void Update(Entity Entity,in WaterFlow Water,ref WaterFlowState Saved,WaterFlows Flows,Waters Waters,IPhysicsHost Host,ref State State){
         if(State.ExecutionMode==EngineExecutionMode.Runtime){ Flows.Step(Entity,ref Saved,Host.Physics.Active,Waters,State.FixedTick); }
-    }
-}
-/// <summary>水面の形。点はマスの角に置く。乾いた所の点は地面の下へ沈め、水際は地面との交わりで決まる。</summary>
-internal sealed class WaterFlowSheet {
-    /// <summary>これより浅い水（m）は描かない。</summary>
-    private const float Thin=0.0015f;
-    /// <summary>乾いた所の点を、地面からこれだけ下げる（m）。</summary>
-    private const float Sink=0.05f;
-    private readonly Vector3[]Points;
-    internal readonly int Columns;
-    internal readonly int Rows;
-    internal readonly DynamicSheet Sheet;
-    internal WaterFlowSheet(WaterFlowPicture Picture,float Alpha){
-        this.Columns=Picture.Columns;
-        this.Rows=Picture.Rows;
-        this.Points=new Vector3[(this.Columns+1)*(this.Rows+1)];
-        Place(Picture,Alpha,this.Points);
-        this.Sheet=new(this.Columns+1,this.Rows+1,this.Points);
-    }
-    internal void Update(WaterFlowPicture Picture,float Alpha){
-        Place(Picture,Alpha,this.Points);
-        this.Sheet.Write(this.Points);
-    }
-    /// <param name="Alpha">前のティック（0）と今のティック（1）の間のどこを描くか。</param>
-    internal static void Place(WaterFlowPicture Picture,float Alpha,Span<Vector3>Points){
-        for(var Row=0;Row<=Picture.Rows;Row++){
-            for(var Column=0;Column<=Picture.Columns;Column++){
-                var Surface=0f;
-                var Wet=0;
-                var Lowest=float.MaxValue;
-                for(var Back=Math.Max(Row-1,0);Back<=Math.Min(Row,Picture.Rows-1);Back++){
-                    for(var Left=Math.Max(Column-1,0);Left<=Math.Min(Column,Picture.Columns-1);Left++){
-                        var Index=Back*Picture.Columns+Left;
-                        var Bed=Picture.BedValues[Index];
-                        var Depth=Picture.PreviousValues[Index]+(Picture.DepthValues[Index]-Picture.PreviousValues[Index])*Alpha;
-                        Lowest=MathF.Min(Lowest,Bed);
-                        if(Depth<=Thin){ continue; }
-                        Surface+=Bed+Depth;
-                        Wet++;
-                    }
-                }
-                var Height=Lowest-Sink;
-                if(Wet>0){ Height=Surface/Wet; }
-                Points[Row*(Picture.Columns+1)+Column]=new((Column-Picture.Columns*0.5f)*Picture.CellSize,Height,(Row-Picture.Rows*0.5f)*Picture.CellSize);
-            }
-        }
-    }
-}
-/// <summary>描いている水面。</summary>
-[EngineService]
-public sealed class WaterFlowSheets {
-    internal readonly Dictionary<Entity,WaterFlowSheet>Sheets=[];
-}
-[SystemPhase(SystemPhase.Presentation)]
-[RunsBefore(typeof(TransformSync))]
-internal struct WaterFlowView:ISystem {
-    public void Update(Entity Entity,in Transform Transform,in WaterFlow Water,WaterFlows Flows,WaterFlowSheets Views,EngineHost Host,ref State State){
-        if(Host.Roster is not{ } Roster||Host.Renderer is not{ } Renderer){ return; }
-        if(!Flows.TryRead(Entity,out var Picture)){
-            Views.Sheets.Remove(Entity);
-            return;
-        }
-        if(!Views.Sheets.TryGetValue(Entity,out var View)||View.Columns!=Picture.Columns||View.Rows!=Picture.Rows){
-            View=new(Picture,State.InterpolationAlpha);
-            if(!Roster.SetGeneratedMesh(Entity,in Transform,View.Sheet.Mesh,Host,ref State)){ return; }
-            Views.Sheets[Entity]=View;
-        }
-        View.Update(Picture,State.InterpolationAlpha);
-        Roster.SetGeneratedVertices(Entity,View.Sheet.Vertices,Renderer);
     }
 }

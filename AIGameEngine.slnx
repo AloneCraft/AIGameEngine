@@ -41,6 +41,7 @@
   <Project Path="tests/CameraProbe/CameraProbe.csproj"><Build Project="false" /></Project>
   <Project Path="tests/ColliderSyncProbe/ColliderSyncProbe.csproj"><Build Project="false" /></Project>
   <Project Path="tests/WaterBodyProbe/WaterBodyProbe.csproj"><Build Project="false" /></Project>
+  <Project Path="tests/WaterLookProbe/WaterLookProbe.csproj"><Build Project="false" /></Project>
   <Project Path="tests/WaterFlowProbe/WaterFlowProbe.csproj"><Build Project="false" /></Project>
   <Project Path="tests/LightingProbe/LightingProbe.csproj"><Build Project="false" /></Project>
   <Project Path="tests/PixelLookProbe/PixelLookProbe.csproj"><Build Project="false" /></Project>
@@ -63,6 +64,7 @@
   <Folder Name="/Games/">
     <Project Path="Games/横スクロール見本/横スクロール見本.csproj"><Build Project="false" /></Project>
     <Project Path="Games/横スクロール見本/検査/検査.csproj"><Build Project="false" /></Project>
+    <Project Path="Games/水門の荷運び/水門の荷運び.csproj"><Build Project="false" /></Project>
     <Project Path="Games/灯守の旅/灯守の旅.csproj"><Build Project="false" /></Project>
     <Project Path="Games/灯守の旅/試験/試験.csproj"><Build Project="false" /></Project>
   </Folder>

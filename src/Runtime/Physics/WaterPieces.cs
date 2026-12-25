@@ -20,8 +20,12 @@ internal sealed class WaterShapes {
     private readonly SortedDictionary<ulong,Solid>Solids=[];
     private readonly List<ulong>Gone=[];
     private bool Stale;
+    private LogicalAffineTransform Place;
+    private WaterFlowGrid Grid;
     /// <summary>物ごとの、切り分けた形。いつも同じ順に並ぶ。</summary>
     internal IEnumerable<WaterPiece[]>All=>this.Solids.Values.Select(static Solid=>Solid.Pieces);
+    /// <summary>出っ張った形ごとの角。R は列、F は行を表す。三角形の面だけの形は入らない。描くときだけに使う。</summary>
+    internal IEnumerable<Fixed64Vector[]>Corners=>this.Solids.Values.SelectMany(Solid=>WaterPieces.CornersOf(in Solid.Shape,in this.Place,in this.Grid));
     internal ReadOnlySpan<WaterPiece>Of(ulong StableId){
         if(this.Solids.TryGetValue(StableId,out var Solid)){ return Solid.Pieces; }
         return [];
@@ -33,6 +37,7 @@ internal sealed class WaterShapes {
     }
     /// <summary>物を 1 つ読む。前のティックから動いていなければ、何もしない。上下に動いただけなら、切り口は同じなので、高さだけをずらす。</summary>
     internal void Add(in PlacedShape Shape,in LogicalAffineTransform Place,in WaterFlowGrid Grid){
+        (this.Place,this.Grid)=(Place,Grid);
         if(!this.Solids.TryGetValue(Shape.StableId,out var Solid)){ this.Solids.Add(Shape.StableId,Solid=new()); }
         else if(Solid.Shape==Shape){
             Solid.Seen=true;
@@ -80,20 +85,10 @@ internal static class WaterPieces {
         }
     }
     internal static WaterPiece[]Cut(in PlacedShape Body,in LogicalAffineTransform Place,in WaterFlowGrid Grid){
-        var Axes=Fixed64Axes.Narrow(Body.Rotation);
-        var Open=Body.Asset is{ Kind:PhysicsShapeAssetKind.StaticTriangleMesh };
-        var Centre=(Fixed64Vector.Narrow(Body.Position-Place.Translation) with{ U=default })+Axes.Rotate(Fixed64Vector.Narrow(Body.Center));
-        var (AcrossR,AcrossF,AlongR,AlongF)=(Fixed64Math.Narrow(Place.RAxis.R),Fixed64Math.Narrow(Place.RAxis.F),Fixed64Math.Narrow(Place.FAxis.R),Fixed64Math.Narrow(Place.FAxis.F));
-        var (HalfColumns,HalfRows)=(Of((long)Grid.Columns<<31),Of((long)Grid.Rows<<31));
+        var Open=IsOpen(in Body);
         var Surfaces=new List<(Fixed64Vector[]Points,int[]Faces)>();
         var (Left,Right,Back,Front)=(Grid.Columns,-1,Grid.Rows,-1);
-        foreach(var (Corners,Faces) in WaterFloat.SurfacesOf(in Body)){
-            // R は列、F は行、U は高さ（m）になるように、範囲の格子の上へ移す。
-            var Points=new Fixed64Vector[Corners.Length];
-            for(var Index=0;Index<Points.Length;Index++){
-                var Corner=Axes.Rotate(Corners[Index])+Centre;
-                Points[Index]=new((Corner.R*AcrossR+Corner.F*AcrossF)/Grid.CellSize+HalfColumns,Corner.U,(Corner.R*AlongR+Corner.F*AlongF)/Grid.CellSize+HalfRows);
-            }
+        foreach(var (Points,Faces) in Placed(Body,Place,Grid)){
             var (FirstColumn,LastColumn)=Reach(Points,false);
             var (FirstRow,LastRow)=Reach(Points,true);
             (Left,Right)=(Math.Min(Left,Math.Max(FirstColumn,0)),Math.Max(Right,Math.Min(LastColumn,Grid.Columns-1)));
@@ -120,6 +115,26 @@ internal static class WaterPieces {
         WaterPiece[]Pieces=[..Result];
         Raise(Pieces,LevelOf(in Body,in Place));
         return Pieces;
+    }
+    internal static IEnumerable<Fixed64Vector[]>CornersOf(in PlacedShape Body,in LogicalAffineTransform Place,in WaterFlowGrid Grid){
+        if(IsOpen(in Body)){ return []; }
+        return Placed(Body,Place,Grid).Select(static Surface=>Surface.Points);
+    }
+    private static bool IsOpen(in PlacedShape Body)=>Body.Asset is{ Kind:PhysicsShapeAssetKind.StaticTriangleMesh };
+    /// <summary>形の面を、R は列、F は行、U は形の中心からの高さ（m）になるように、範囲の格子の上へ移す。</summary>
+    private static IEnumerable<(Fixed64Vector[]Points,int[]Faces)>Placed(PlacedShape Body,LogicalAffineTransform Place,WaterFlowGrid Grid){
+        var Axes=Fixed64Axes.Narrow(Body.Rotation);
+        var Centre=(Fixed64Vector.Narrow(Body.Position-Place.Translation) with{ U=default })+Axes.Rotate(Fixed64Vector.Narrow(Body.Center));
+        var (AcrossR,AcrossF,AlongR,AlongF)=(Fixed64Math.Narrow(Place.RAxis.R),Fixed64Math.Narrow(Place.RAxis.F),Fixed64Math.Narrow(Place.FAxis.R),Fixed64Math.Narrow(Place.FAxis.F));
+        var (HalfColumns,HalfRows)=(Of((long)Grid.Columns<<31),Of((long)Grid.Rows<<31));
+        foreach(var (Corners,Faces) in WaterFloat.SurfacesOf(in Body)){
+            var Points=new Fixed64Vector[Corners.Length];
+            for(var Index=0;Index<Points.Length;Index++){
+                var Corner=Axes.Rotate(Corners[Index])+Centre;
+                Points[Index]=new((Corner.R*AcrossR+Corner.F*AcrossF)/Grid.CellSize+HalfColumns,Corner.U,(Corner.R*AlongR+Corner.F*AlongF)/Grid.CellSize+HalfRows);
+            }
+            yield return (Points,Faces);
+        }
     }
     /// <summary>物が届くマスだけの表。上が下より低いマスには、まだ何も無い。</summary>
     private readonly struct Sheet {

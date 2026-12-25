@@ -149,6 +149,10 @@ public sealed unsafe partial class StageRenderer {
     private StageDrawFlags BindVertexExtras(int ObjectIndex,uint RootParameter){
         if(this.ProgramOf(ObjectIndex)==0){ return StageDrawFlags.None; }
         var MeshIndex=this.ObjectMeshIndices[ObjectIndex];
+        if(this.DynamicMeshes!.ExtrasOf(MeshIndex) is not 0 and var Moving){
+            this.CommandList->SetGraphicsRootShaderResourceView(RootParameter,Moving);
+            return StageDrawFlags.VertexExtras;
+        }
         if(MeshIndex>=this.VertexExtraBuffers.Count||this.VertexExtraBuffers[MeshIndex]==0){ return StageDrawFlags.None; }
         this.CommandList->SetGraphicsRootShaderResourceView(RootParameter,((ID3D12Resource*)this.VertexExtraBuffers[MeshIndex])->GetGPUVirtualAddress());
         return StageDrawFlags.VertexExtras;

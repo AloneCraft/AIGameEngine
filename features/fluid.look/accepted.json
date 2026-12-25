@@ -1,0 +1,34 @@
+{
+  "utc": "2026-12-25T17:52:01Z",
+  "sourceFingerprint": "40882537f77acd5f0e8d99fd7a133bb3de192520df0383fe4ee107f24ea5a3a1",
+  "freezeFingerprint": "e1eabb7c0511c13bb0745374fb4a09996383a61074e9207122dd52251b24fb4f",
+  "checks": [
+    "build-probe",
+    "build-game",
+    "build-look",
+    "shape",
+    "float-game",
+    "panel",
+    "image",
+    "water-speed"
+  ],
+  "mutants": [
+    "flat-between",
+    "steps-between-ticks",
+    "shore-floats",
+    "walls-uncut",
+    "falls-straight",
+    "falls-torn",
+    "falls-when-still",
+    "foam-stays",
+    "foam-still",
+    "always-redraws",
+    "old-points-stay",
+    "spray-per-cell",
+    "log-blend",
+    "no-depth",
+    "foam-unseen",
+    "sleeps-in-air",
+    "needless-steps"
+  ]
+}

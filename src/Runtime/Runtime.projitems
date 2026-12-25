@@ -154,6 +154,8 @@
     <Compile Include="$(MSBuildThisFileDirectory)Windows\Cloth.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Windows\WaterSurface.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Windows\WaterFlow.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Windows\WaterFlowSheet.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Windows\WaterFlowSpray.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Windows\Waters.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Windows\Trail.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Windows\WorldText.cs" />

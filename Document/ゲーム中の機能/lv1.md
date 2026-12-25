@@ -53,7 +53,7 @@
 | 光を受ける煙 | `GpuParticles（Look=Smoke）` |
 | 渦に集まる 20 万個 | `GpuParticles（Attraction、Vortex）` |
 | 波が立つ水面と、浮く物 | `WaterSurface、SoftCollider` |
-| 低い所へ流れ、たまり、あふれ、門や板でせき止められ、物を浮かせて流し、物が動くと波が立つ水（[流体](../物理演算/流体/lv2.md)。展示はまだ無い） | `WaterFlow、WaterSource、Waters` |
+| 低い所へ流れ、たまり、あふれ、門や板でせき止められ、物を浮かせて流し、物が動くと波が立つ水。水際、さざ波、泡、滝、しぶきも出る（[流体](../物理演算/流体/lv2.md)。使った面は [水門の荷運び](../../Games/水門の荷運び/Scenes/Lvl_水門の荷運び.json)） | `WaterFlow、WaterSource、Waters` |
 | 壊れる様子の記録と再生 | `DestructionReplay` |
 | 規則で植える | `Scatter` |
 | 近づくと読み込む区画 | `StreamedScene、SceneStreaming` |

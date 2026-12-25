@@ -6,6 +6,7 @@ internal static class Program {
         ["float"]=FloatGame.Run,
         ["gates"]=GateGame.Run,
         ["waves"]=WaveGame.Run,
+        ["look"]=LookGame.Run,
         ["surface"]=SurfaceRecord.Run,
     };
     private static int Main(string[]Args){

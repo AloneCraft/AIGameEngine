@@ -3331,18 +3331,19 @@ private void LoadShaderArtifact(string ShaderArtifactPath){
 
     /// <summary>次フレーム以降、スキニングメッシュのスキンパレット（ジョイントごとに逆バインド×ジョイントモデル、行ベクトル規約）を設定する。</summary>
     /// <summary>次のフレームからの頂点。数は、作ったときの頂点の数と同じにする。距離場は元の形のままなので外す。</summary>
-    public void SetMeshVertices(int MeshIndex,ReadOnlySpan<StageDynamicVertex>Vertices){
+    public void SetMeshVertices(int MeshIndex,ReadOnlySpan<StageDynamicVertex>Vertices,ReadOnlySpan<StageVertexExtra>Extras=default){
         this.ThrowIfDisposed();
         ArgumentOutOfRangeException.ThrowIfNegative(MeshIndex);
         ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(MeshIndex,this.MeshCount);
         if((uint)Vertices.Length*(uint)sizeof(Vertex)!=this.VertexBufferViews[MeshIndex].SizeInBytes){
             throw new ArgumentException($"Mesh {MeshIndex} has {this.VertexBufferViews[MeshIndex].SizeInBytes/(uint)sizeof(Vertex)} vertices, but {Vertices.Length} were given.",nameof(Vertices));
         }
+        if(Extras.Length>0&&Extras.Length!=Vertices.Length){ throw new ArgumentException($"{Vertices.Length} vertices need the same number of extra values, but {Extras.Length} were given.",nameof(Extras)); }
         if(this.MeshHasVirtualGeometry(MeshIndex)||this.Instancing!.IsInstanced(MeshIndex)){
             throw new InvalidOperationException("The vertices of virtual geometry and instanced meshes cannot be set.");
         }
         if(!this.DynamicMeshes!.IsDynamic(MeshIndex)){ this.GlobalDistanceField!.SetMesh(MeshIndex,null); }
-        var (Minimum,Maximum)=this.DynamicMeshes.Set(MeshIndex,Vertices);
+        var (Minimum,Maximum)=this.DynamicMeshes.Set(MeshIndex,Vertices,Extras);
         this.MeshBoundsMinimums[MeshIndex]=Minimum;
         this.MeshBoundsMaximums[MeshIndex]=Maximum;
         this.MeshBoundsCentres[MeshIndex]=(Minimum+Maximum)*0.5f;

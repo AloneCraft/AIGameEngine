@@ -19,6 +19,10 @@ internal sealed class WaterBlocks {
     /// <summary>地形だけの底と、物を重ねた底。</summary>
     private Fixed64[]Bare=[];
     private Fixed64[]Beds=[];
+    /// <summary>底と門を作り直した回数。</summary>
+    internal int Version { get;private set; }
+    /// <summary>せき止める物の、出っ張った形ごとの角。描くときに使う。</summary>
+    internal IEnumerable<Fixed64Vector[]>Corners=>this.Shapes.Corners;
     /// <summary>範囲の置き方か地形が変わった。続けて全部のマスに <see cref="SetGround"/> を呼ぶ。物も読み直す。</summary>
     internal void Reset(int Columns,int Rows){
         this.Columns=Columns;
@@ -48,6 +52,7 @@ internal sealed class WaterBlocks {
                 }
             }
         }while(Raised);
+        this.Version++;
         this.Gates.Clear();
         foreach(var Pieces in this.Shapes.All){
             foreach(ref readonly var Piece in Pieces.AsSpan()){
