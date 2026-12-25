@@ -38,6 +38,7 @@
 ## AIGameEngine でのゲーム制作
 
 - このエンジンで個別のゲームを企画・編集・試遊する依頼では、先に読んだ[専用スキル](.agents/skills/aige-game-dev/SKILL.md)に従い、[ゲーム開発ハーネス](Document/AIによるゲーム開発/開発ハーネス/lv2.md) を使う。エンジン本体の保守には適用しない。
+- 三面図などの絵から 3D キャラクター（形、UV、テクスチャ、骨）を作る依頼では、[キャラクター制作のスキル](.agents/skills/aige-character-model/SKILL.md) を読む。
 - エンジン本体に機能を加える依頼では、[機能開発のスキル](.agents/skills/aige-engine-dev/SKILL.md) を読み、[機能開発ハーネス](Document/機能開発ハーネス/lv1.md) を使う。
 
 ## グローバルスキルの参照元

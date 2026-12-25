@@ -27,7 +27,7 @@ public sealed unsafe partial class StageRenderer {
     /// <summary>記述子の置き場で、混ぜる描画の画像（距離、色の写し、書く色）が始まる位置。影の画像の次。</summary>
     private const int BlendDescriptorBase=ShadowAtlasEnvironmentSlot+1;
     private const int BlendDescriptorCount=3;
-    private static readonly string[]SurfaceEntries=["SurfacePSMain","SurfaceNormalPSMain","SurfaceShadowVSMain","SurfaceShadowPSMain","BlendPSMain","VolumetricFogPSMain","ObjectMotionPSMain","SceneCaptureCopyPS","ParticleVSMain","ParticlePSMain","ParticleMeshVSMain","ParticleMeshPSMain","GasVSMain","GasPSMain","LiquidPSMain"];
+    private static readonly string[]SurfaceEntries=["SurfacePSMain","OutlineVSMain","OutlinePSMain","SurfaceNormalPSMain","SurfaceShadowVSMain","SurfaceShadowPSMain","BlendPSMain","VolumetricFogPSMain","ObjectMotionPSMain","SceneCaptureCopyPS","ParticleVSMain","ParticlePSMain","ParticleMeshVSMain","ParticleMeshPSMain","GasVSMain","GasPSMain","LiquidPSMain"];
     private Dictionary<string,byte[]>SurfaceBytecodes=[];
     private StageSurface?[]MaterialSurfaces=[];
     private StageSurfaceData[]MaterialSurfaceData=[];
@@ -170,6 +170,17 @@ public sealed unsafe partial class StageRenderer {
                 this.CommandList->SetPipelineState(Wanted);
             }
             this.DrawPlainMesh(ObjectIndex);
+        }
+        if(this.PresentationMode==RenderPresentationMode.Lit&&StagePipelines.Outline(Desc) is{ }OutlineDesc){
+            var OutlinePipeline=this.ResolvePipelineState(OutlineDesc);
+            foreach(var ObjectIndex in this.SpecialSurfaceObjects){
+                if(OutlinePipeline==null||this.SurfaceOf(ObjectIndex) is not{ DrawsOutline:true }){ continue; }
+                if(Bound!=OutlinePipeline){
+                    Bound=OutlinePipeline;
+                    this.CommandList->SetPipelineState(OutlinePipeline);
+                }
+                this.DrawPlainMesh(ObjectIndex);
+            }
         }
         this.SpecialSurfaceObjects.Clear();
         if(Bound!=Base){ this.CommandList->SetPipelineState(Base); }
