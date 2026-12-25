@@ -7,7 +7,7 @@ namespace CSharpGameEngine.Effects;
 public static class Motion {
     /// <summary>速さの分だけ進める。</summary>
     public static void Move(ref Vector3 Position,Vector3 Velocity,float Step)=>Position+=Velocity*Step;
-    /// <summary>重力の向きへ引く。負なら浮き上がる。</summary>
+    /// <summary>下へ引く。負なら浮き上がる。</summary>
     /// <param name="Gravity">加速度（m/s²）。</param>
     public static void Fall(ref Vector3 Velocity,float Gravity,float Step)=>Velocity+=GravityQuery.VisualToward(Gravity)*Step;
     /// <summary>空気の抵抗。周りの空気の速さへ近づける。</summary>
