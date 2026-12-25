@@ -13,9 +13,13 @@ internal sealed class CompilerServer:IDisposable {
     /// <summary>保存していない編集を最後に渡したファイル。渡されなくなったら、ファイルから読み直す。</summary>
     private HashSet<string> Overridden=new(StringComparer.OrdinalIgnoreCase);
     private GameCompileResult? Last;
+    /// <summary>最後に作った版を検査した結果。まだなら default。</summary>
+    private System.Collections.Immutable.ImmutableArray<GameDiagnostic> Found;
+    /// <summary>最後に作った版の、部品の型の一覧を書いたか。保存していない編集から作った版は、捨てられるかもしれないので書かない。</summary>
+    internal bool TypesWritten{get;set;}
 
-    /// <summary>作った結果と、今回新しく作ったか。入力が前と同じなら、前の結果を返す。</summary>
-    internal (GameCompileResult Result,bool Fresh) Compile(CompileRequest Request,CancellationToken Token){
+    /// <summary>入力が前と同じなら、前の結果を返す。</summary>
+    internal GameCompileResult Compile(CompileRequest Request,CancellationToken Token){
         this.Open(Request);
         var Compiler=this.Compiler!;
         var Unsaved=new Dictionary<string,string>(StringComparer.OrdinalIgnoreCase);
@@ -28,12 +32,15 @@ internal sealed class CompilerServer:IDisposable {
             if(this.Next(Path,Unsaved) is { } Read){Changed|=Compiler.SetAdditional(Path,Read);}
         }
         this.Overridden=[..Unsaved.Keys];
-        if(!Changed&&this.Last is { } Same){return (Same,false);}
-        this.Last=null;
-        this.Last=Compiler.Compile(Token);
-        return (this.Last,true);
+        if(!Changed&&this.Last is { } Same){return Same;}
+        (this.Last,this.Found,this.TypesWritten)=(null,default,false);
+        return this.Last=Compiler.Compile(Token);
     }
-    internal Task<System.Collections.Immutable.ImmutableArray<GameDiagnostic>> Check(CancellationToken Token)=>this.Compiler!.Analyze(Token);
+    /// <summary>最後に作った版を検査する。済んでいれば、その結果を返す。途中でやめたら、次に頼まれたときに最初から行う。</summary>
+    internal async Task<System.Collections.Immutable.ImmutableArray<GameDiagnostic>> Check(CancellationToken Token){
+        if(this.Found.IsDefault){this.Found=await this.Compiler!.Analyze(Token);}
+        return this.Found;
+    }
 
     /// <summary>中身が変わったかもしれないファイルの、読み方。変わっていなければ null。</summary>
     private Func<SourceText>? Next(string Path,Dictionary<string,string> Unsaved){
@@ -46,6 +53,8 @@ internal sealed class CompilerServer:IDisposable {
         this.Stamps[Path]=Now;
         return ()=>CompilerCommandLine.ReadText(Path);
     }
+    /// <summary>最後に読んだ C# が、今のファイルと同じか。</summary>
+    internal bool SourcesUnchanged()=>this.Line!.Sources.All(Path=>this.Stamps.TryGetValue(Path,out var Read)&&Read==StampOf(Path));
     private static Stamp StampOf(string Path){
         var Info=new FileInfo(Path);
         return Info.Exists?new(Info.LastWriteTimeUtc,Info.Length):default;
@@ -71,7 +80,7 @@ internal sealed class CompilerServer:IDisposable {
             Next.KeepAnalyzersOf(this.Line);
             this.Line=Next;
         }
-        this.Last=null;
+        (this.Last,this.Found,this.TypesWritten)=(null,default,false);
         var Known=this.Stamps;
         this.Stamps=new(StringComparer.OrdinalIgnoreCase);
         foreach(var Path in Files){this.Stamps[Path]=Keep&&Known.TryGetValue(Path,out var Old)?Old:StampOf(Path);}
@@ -79,7 +88,7 @@ internal sealed class CompilerServer:IDisposable {
     }
     public void Dispose(){
         this.Line?.Dispose();
-        (this.Line,this.Compiler,this.Last)=(null,null,null);
+        (this.Line,this.Compiler,this.Last,this.Found,this.TypesWritten)=(null,null,null,default,false);
         this.Stamps.Clear();
         this.Overridden.Clear();
     }

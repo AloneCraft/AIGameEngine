@@ -16,6 +16,8 @@ public sealed partial class BrowserFilesPane {
     private JsonObject? NodeComponents;
     private JsonObject? CurrentMembers;
     private readonly Dictionary<string,ImportedScene> PreviewModels=new(StringComparer.Ordinal);
+    /// <summary>プロジェクトにある場面の、パスと中身。編集中の場面が、ほかの場面を置いているときだけ読む。</summary>
+    private readonly Dictionary<string,string> PreviewScenes=new(StringComparer.Ordinal);
     private string? LastPreviewPath;
     private string? PreviewedScenePath;
     private string? PendingSelection;
@@ -55,7 +57,13 @@ public sealed partial class BrowserFilesPane {
         var Segments=Draft.Path.Split('/');
         var Scenes=Array.FindLastIndex(Segments,Name=>Name.Equals("Scenes",StringComparison.OrdinalIgnoreCase));
         var Prefix=Scenes>0?string.Join('/',Segments.Take(Scenes))+"/":"";
-        var Paths=ScenePreviewGeometry.MeshAssets(Draft.Text);
+        this.PreviewScenes.Clear();
+        if(SceneComposition.UsesScenes(Draft.Text)){
+            foreach(var Path in (await BrowserProjectStorage.List()).Where(Path=>Path.StartsWith(Prefix+"Scenes/",StringComparison.OrdinalIgnoreCase)&&Path.EndsWith(".json",StringComparison.OrdinalIgnoreCase))){
+                this.PreviewScenes.Add(Path,(await BrowserProjectStorage.Read(Path)).Text);
+            }
+        }
+        var Paths=ScenePreviewGeometry.MeshAssets(SceneComposition.Expand(Draft.Text,this.PreviewScenes));
         foreach(var Path in Paths){
             if(this.PreviewModels.ContainsKey(Path)||!Path.EndsWith(".glb",StringComparison.OrdinalIgnoreCase)){continue;}
             var Relative=Path.Replace('\\','/');
@@ -69,7 +77,7 @@ public sealed partial class BrowserFilesPane {
     }
 
     private void DisplayPreview(Document Draft,string? Id,bool OpenViewport){
-        var Geometry=ScenePreviewGeometry.Read(Draft.Text,Path=>this.PreviewModels.GetValueOrDefault(Path),CancellationToken.None);
+        var Geometry=ScenePreviewGeometry.Read(SceneComposition.Expand(Draft.Text,this.PreviewScenes),Path=>this.PreviewModels.GetValueOrDefault(Path),CancellationToken.None);
         this.PreviewReady?.Invoke(Draft,Geometry,Array.IndexOf(Geometry.Nodes,Id),OpenViewport);
         this.PreviewedScenePath=Draft.Path;
         if(OpenViewport){this.Status.Text=$"プレビュー · 未読み込みモデル {Geometry.MissingAssets}";}

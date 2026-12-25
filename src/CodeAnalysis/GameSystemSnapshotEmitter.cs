@@ -52,7 +52,9 @@ internal static class GameSystemSnapshotEmitter {
         for(var Start=0;Start<Registry.Archetypes.Length;Start+=DescriptorsPerType){
             Lines.Add($"    private static class SnapshotArchetypes{Start/DescriptorsPerType} {{");
             foreach(var Archetype in Registry.Archetypes.Skip(Start).Take(DescriptorsPerType)){ Lines.Add($"        internal static readonly global::CSharpGameEngine.Entities.EcsSnapshotArchetypeDescriptor {Archetype.Name} = CreateSnapshot{Archetype.Name}();"); }
-            Lines.Add($"        internal static readonly global::CSharpGameEngine.Entities.EcsSnapshotArchetypeDescriptor[] All = [{string.Join(", ",Registry.Archetypes.Skip(Start).Take(DescriptorsPerType).Select(static Archetype=>Archetype.Name))}];");
+            GameSystemArchetypeInfo[]Block=[.. Registry.Archetypes.Skip(Start).Take(DescriptorsPerType)];
+            Lines.Add($"        internal static readonly global::CSharpGameEngine.Entities.EcsSnapshotArchetypeDescriptor[] All = [{string.Join(", ",Block.Where(static Archetype=>!Archetype.IsFromGraph).Select(static Archetype=>Archetype.Name))}];");
+            if(Block.Any(static Archetype=>Archetype.IsFromGraph)){ Lines.Add($"        internal static readonly global::CSharpGameEngine.Entities.EcsSnapshotArchetypeDescriptor[] FromGraphs = [{string.Join(", ",Block.Where(static Archetype=>Archetype.IsFromGraph).Select(static Archetype=>Archetype.Name))}];"); }
             Lines.Add("    }");
         }
         var Blocks=0;
@@ -62,13 +64,17 @@ internal static class GameSystemSnapshotEmitter {
             Blocks++;
             Lines.Add($"    private static global::CSharpGameEngine.Entities.EcsSnapshotArchetypeDescriptor CreateSnapshot{Archetype.Name}() => global::CSharpGameEngine.Entities.EcsSnapshotArchetypeDescriptor.Create({Descriptors});");
         }
+        // Behavior Graph のノードを変えても前の保存を読めるように、グラフの引数だけから生まれた構成は、形の要約値に入れない。
         string Archetypes=string.Join(", ",Enumerable.Range(0,(Registry.Archetypes.Length+DescriptorsPerType-1)/DescriptorsPerType).Select(static Block=>$".. SnapshotArchetypes{Block}.All"));
+        string FromGraphs=string.Join(", ",Enumerable.Range(0,(Registry.Archetypes.Length+DescriptorsPerType-1)/DescriptorsPerType)
+            .Where(Block=>Registry.Archetypes.Skip(Block*DescriptorsPerType).Take(DescriptorsPerType).Any(static Archetype=>Archetype.IsFromGraph)).Select(static Block=>$".. SnapshotArchetypes{Block}.FromGraphs"));
+        if(FromGraphs.Length>0){ FromGraphs=$", [{FromGraphs}]"; }
         Lines.Add($"    public static string SnapshotSchemaFingerprint {{ get; }} = global::CSharpGameEngine.Entities.EcsSnapshotSchema.ComputeFingerprint([{Archetypes}]);");
         var HasProfiles=Registry.ComponentsByIndex.Any(Component=>Schemas.ProfileExpression(Component.TypeFullyQualifiedName) is not null);
         if(HasProfiles){
             var Widths=new[]{64,128,192}.Where(Bits=>$"Logical{Bits}.Vector3"!=Schemas.ProfileVectorName);
             Lines.Add("    private static readonly global::System.Lazy<EcsSnapshotProfileSchema?[]> SnapshotProfiles = new(() => ["+string.Join(", ",Widths.Select(static Bits=>$"BuildSnapshotProfile({Bits}, \"Logical{Bits}.Vector3\")"))+"]);");
-            Lines.Add($"    private static EcsSnapshotProfileSchema? BuildSnapshotProfile(int Bits, string VectorName) => EcsSnapshotProfileSchema.Create(Bits, [{Archetypes}], CreateSnapshotProfileSources(Bits, VectorName));");
+            Lines.Add($"    private static EcsSnapshotProfileSchema? BuildSnapshotProfile(int Bits, string VectorName) => EcsSnapshotProfileSchema.Create(Bits, [{Archetypes}], CreateSnapshotProfileSources(Bits, VectorName){FromGraphs});");
             const string Sources="global::System.Collections.Generic.Dictionary<global::CSharpGameEngine.Entities.EcsSnapshotComponentDescriptor, global::CSharpGameEngine.Entities.EcsSnapshotComponentDescriptor>";
             GameSystemComponentInfo[]Profiled=[.. Registry.ComponentsByIndex.Where(Component=>Schemas.ProfileExpression(Component.TypeFullyQualifiedName) is not null)];
             Lines.Add($"    private static {Sources} CreateSnapshotProfileSources(int Bits, string VectorName) {{");

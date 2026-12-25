@@ -127,8 +127,8 @@
     "id": "always-changed",
     "breaks": "値が同じ部品にも、変わった印を付ける",
     "file": "src/CodeAnalysis/GameSystemSnapshotEmitter.cs",
-    "find": "if (!OutsideCells || this.",
-    "replace": "if (OutsideCells || this.",
+    "find": "if (OutsideCells && CurrentEnabled ==",
+    "replace": "if (!OutsideCells && CurrentEnabled ==",
     "caughtBy": [
       "scene",
       "cells"

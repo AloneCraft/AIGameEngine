@@ -23,10 +23,24 @@
   <Target Name="_CgeFindDestructionScenes" Condition="'$(DesignTimeBuild)' != 'true'">
     <PropertyGroup>
       <CgeDestructionCookDirectory>$([MSBuild]::NormalizePath('$(MSBuildProjectDirectory)','$(IntermediateOutputPath)','cge-destruction'))</CgeDestructionCookDirectory>
+      <!-- The stamp gets the time before the scenes are read, so a scene saved while the bake runs is newer than the stamp and is baked next time. -->
+      <_CgeDestructionCookStarted>$([System.DateTime]::Now.ToString('yyyy-MM-ddTHH:mm:ss.fffffff'))</_CgeDestructionCookStarted>
     </PropertyGroup>
+    <!-- Studio compares contents, not times: it sets this environment variable when a scene got other contents with an older time. -->
+    <Delete Condition="'$(CgeForceSceneCook)' == 'true'" Files="$(CgeDestructionCookDirectory).stamp" />
     <ItemGroup>
       <_CgeDestructionSceneFile Include="Scenes\**\*.json" />
-      <CgeDestructionScene Include="@(_CgeDestructionSceneFile)" Condition="$([System.IO.File]::ReadAllText('%(FullPath)').Contains('CSharpGameEngine.Destruction.Destructible'))" />
+      <CgeDestructionScene Include="@(_CgeDestructionSceneFile)" Condition="'%(FullPath)' != '' and $([System.IO.File]::ReadAllText('%(FullPath)').Contains('CSharpGameEngine.Destruction.Destructible'))" />
+      <_CgeDestructionPluginSceneFile Include="Plugins\*\Scenes\**\*.json" />
+      <_CgeDestructionPluginScene Include="@(_CgeDestructionPluginSceneFile)" Condition="'%(FullPath)' != '' and $([System.IO.File]::ReadAllText('%(FullPath)').Contains('CSharpGameEngine.Destruction.Destructible'))" />
+    </ItemGroup>
+    <!-- A scene that places another scene can hold the component without naming it. The Cook module expands it and writes nothing when there is none. -->
+    <PropertyGroup>
+      <_CgeDestructionUsed Condition="'@(CgeDestructionScene)@(_CgeDestructionPluginScene)' != ''">true</_CgeDestructionUsed>
+    </PropertyGroup>
+    <ItemGroup Condition="'$(_CgeDestructionUsed)' == 'true'">
+      <_CgeDestructionPlacingScene Include="@(_CgeDestructionSceneFile)" Condition="'%(FullPath)' != '' and $([System.IO.File]::ReadAllText('%(FullPath)').Contains('&quot;scene&quot;'))" />
+      <CgeDestructionScene Include="@(_CgeDestructionPlacingScene)" Exclude="@(CgeDestructionScene)" />
     </ItemGroup>
   </Target>
 
@@ -61,7 +75,7 @@
     <RemoveDir Condition="'@(CgeDestructionScene)' != ''" Directories="$(CgeDestructionCookDirectory)" />
     <MakeDir Condition="'@(CgeDestructionScene)' != ''" Directories="$(CgeDestructionCookDirectory)" />
     <Exec Condition="'@(CgeDestructionScene)' != ''" Command="dotnet &quot;$(CgeCookCli)&quot; cook &quot;$(CgeDestructionCookModule)&quot; &quot;%(CgeDestructionScene.FullPath)&quot; &quot;$(CgeDestructionCookDirectory)&quot; --project &quot;$(MSBuildProjectDirectory)&quot;" />
-    <Touch Files="$(CgeDestructionCookDirectory).stamp" AlwaysCreate="true" />
+    <Touch Files="$(CgeDestructionCookDirectory).stamp" AlwaysCreate="true" Time="$(_CgeDestructionCookStarted)" />
   </Target>
 
   <Target Name="CgeCookDestruction" BeforeTargets="AssignTargetPaths" DependsOnTargets="_CgeRunDestructionCook" Condition="'$(DesignTimeBuild)' != 'true'">

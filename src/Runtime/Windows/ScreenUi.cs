@@ -123,6 +123,8 @@ public sealed class ScreenUi {
     private const float MaximumScale=8f;
     private float Zoom=1f;
     private Vector2 Origin;
+    /// <summary>最後に描いた時の倍率と、座標の 0 が来る場所。遊ぶ人が見ている絵の座標に直す時に使う。</summary>
+    internal (float Scale,Vector2 Origin)LastPlacement=>(this.Zoom,this.Origin);
     /// <summary>ドット絵の画面の大きさ。null なら、短辺が <see cref="ReferenceShortestSide"/> の座標。毎フレーム <see cref="PixelScreen"/> が書く。</summary>
     internal (int Width,int Height)?Canvas { get;set; }
     /// <summary><see cref="Canvas"/> の下に敷き、外側を覆う色。</summary>
@@ -163,6 +165,14 @@ public sealed class ScreenUi {
 
     /// <summary><paramref name="Size"/> の大きさで出したときの幅と高さ（<see cref="ScreenText"/> と同じ座標）。フォントが読めなければ 0。</summary>
     public Vector2 MeasureText(string Font,string Text,float Size)=>this.LoadFont(Font) is{ }Loaded?ScreenTextLayout.Measure(Loaded,Text,Size):Vector2.Zero;
+    /// <summary>画像の画素の大きさ。読めなければ 0。</summary>
+    internal Vector2 MeasureImage(string Path)=>this.LoadImage(Path) is{ }Loaded?new(Loaded.Width,Loaded.Height):Vector2.Zero;
+    /// <summary>座標の 1 が何ピクセルになるかと、座標の 0 が来る場所。</summary>
+    internal static (float Scale,Vector2 Origin)Placement(int SurfaceWidth,int SurfaceHeight,float ReferenceShortestSide,(int Width,int Height)?Canvas){
+        if(Canvas is not{ }Dots){ return (ScaleOf(SurfaceWidth,SurfaceHeight,ReferenceShortestSide),Vector2.Zero); }
+        var Scale=PixelScale(SurfaceWidth,SurfaceHeight,Dots.Width,Dots.Height);
+        return (Scale,new(MathF.Floor((SurfaceWidth-(int)MathF.Round(Dots.Width*Scale))*0.5f),MathF.Floor((SurfaceHeight-(int)MathF.Round(Dots.Height*Scale))*0.5f)));
+    }
 
     public void Add(in ScreenText Text){
         if(!Text.Visible||string.IsNullOrEmpty(Text.Text)){ return; }
@@ -188,15 +198,12 @@ public sealed class ScreenUi {
                 Batches=default;
                 return false;
             }
-            float Scale=ScaleOf(SurfaceWidth,SurfaceHeight,this.ReferenceShortestSide);
+            (var Scale,this.Origin)=Placement(SurfaceWidth,SurfaceHeight,this.ReferenceShortestSide,this.Canvas);
             var AreaWidth=SurfaceWidth;
             var AreaHeight=SurfaceHeight;
-            this.Origin=Vector2.Zero;
             if(this.Canvas is{ }Dots){
-                Scale=PixelScale(SurfaceWidth,SurfaceHeight,Dots.Width,Dots.Height);
                 AreaWidth=(int)MathF.Round(Dots.Width*Scale);
                 AreaHeight=(int)MathF.Round(Dots.Height*Scale);
-                this.Origin=new(MathF.Floor((SurfaceWidth-AreaWidth)*0.5f),MathF.Floor((SurfaceHeight-AreaHeight)*0.5f));
             }
             this.Zoom=Scale;
             this.Elements.Sort(static(Left,Right)=>Left.Layer!=Right.Layer?Left.Layer.CompareTo(Right.Layer):Left.Order.CompareTo(Right.Order));

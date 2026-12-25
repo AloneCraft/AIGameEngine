@@ -1,0 +1,165 @@
+[
+  {
+    "id": "sequence-goes-on",
+    "breaks": "順番の途中で失敗しても、残りを行う",
+    "file": "src/CodeAnalysis/Behaviour/BehaviorNodeFragments.cs",
+    "find": "if (Result != {Success}) break;",
+    "replace": "if (Result == {Running}) break;",
+    "caughtBy": [
+      "flow"
+    ]
+  },
+  {
+    "id": "first-success-ignored",
+    "breaks": "同時に行う時の、終わる数の選び方を無視する",
+    "file": "src/CodeAnalysis/Behaviour/BehaviorNodeFragments.cs",
+    "find": "{(AnySuccess?1:this.Children.Count)}",
+    "replace": "{(AnySuccess?this.Children.Count:this.Children.Count)}",
+    "caughtBy": [
+      "flow"
+    ]
+  },
+  {
+    "id": "wait-too-long",
+    "breaks": "待つ時間が 1 ティック延びる",
+    "file": "src/CodeAnalysis/Behaviour/BehaviorNodeFragments.cs",
+    "find": "if (this.Tick >= Node.Until) Result = {Success};",
+    "replace": "if (this.Tick > Node.Until) Result = {Success};",
+    "caughtBy": [
+      "wrap",
+      "wrap-wide"
+    ]
+  },
+  {
+    "id": "tenth-rounds-up",
+    "breaks": "0.1 秒が 7 ティックになる",
+    "file": "src/Runtime/Behaviour/BehaviorGraph.cs",
+    "find": "-(1<<Bits-10)",
+    "replace": "",
+    "caughtBy": [
+      "wrap"
+    ]
+  },
+  {
+    "id": "failed-branch-retried",
+    "breaks": "失敗した枝を、条件が合っている間、毎ティック試し直す",
+    "file": "src/CodeAnalysis/Behaviour/BehaviorNodeFragments.cs",
+    "find": "return Now && !Before;",
+    "replace": "return Now;",
+    "caughtBy": [
+      "react"
+    ]
+  },
+  {
+    "id": "condition-only-at-start",
+    "breaks": "条件が崩れても、やめない",
+    "file": "src/CodeAnalysis/Behaviour/BehaviorGraphAnalyzer.cs",
+    "find": "Made.AbortsSelf=Abort is 1 or 3;",
+    "replace": "Made.AbortsSelf=false;",
+    "caughtBy": [
+      "react"
+    ]
+  },
+  {
+    "id": "inside-keeps-going",
+    "breaks": "やめる時に、中のノードをやめない",
+    "file": "src/CodeAnalysis/Behaviour/BehaviorNodeFragments.cs",
+    "find": "=>this.Children.Select(static Child=>$\"this.Stop{Child.Index}();\");",
+    "replace": "=>[];",
+    "caughtBy": [
+      "react"
+    ]
+  },
+  {
+    "id": "stop-not-told",
+    "breaks": "やめさせられた行動を知らせない",
+    "file": "src/CodeAnalysis/Behaviour/BehaviorNodeFragments.cs",
+    "find": "if (Node.Until != this.Tick) this.Stopped",
+    "replace": "if (Node.Until < -5) this.Stopped",
+    "caughtBy": [
+      "react"
+    ]
+  },
+  {
+    "id": "values-not-passed",
+    "breaks": "始める時に、行動へ値を渡さない",
+    "file": "src/CodeAnalysis/Behaviour/BehaviorNodeFragments.cs",
+    "find": "if(Value is not null){ yield return",
+    "replace": "if(Value is \"never\"){ yield return",
+    "caughtBy": [
+      "values",
+      "values-wide"
+    ]
+  },
+  {
+    "id": "old-result-kept",
+    "breaks": "前に行った時の結果で、すぐ終わる",
+    "file": "src/Runtime/Behaviour/BehaviorGraph.cs",
+    "find": "        Action.Result=BehaviorResult.Running;\n",
+    "replace": "",
+    "caughtBy": [
+      "values"
+    ]
+  },
+  {
+    "id": "gone-still-exists",
+    "breaks": "消えた相手を、いると答える",
+    "file": "src/CodeAnalysis/Behaviour/BehaviorExpressionWriter.cs",
+    "find": "return \"this.State.World.IsAlive(\"+this.Write(Call.ArgumentList.Arguments[0].Expression)+\")\";",
+    "replace": "return \"(\"+this.Write(Call.ArgumentList.Arguments[0].Expression)+\" != default)\";",
+    "caughtBy": [
+      "values"
+    ]
+  },
+  {
+    "id": "shared-data-read",
+    "breaks": "書き換わる共有の値を、式で読める",
+    "file": "src/CodeAnalysis/Behaviour/BehaviorExpressionWriter.cs",
+    "find": "if(!Fixed){ throw",
+    "replace": "if(!Fixed&&Symbol is not IFieldSymbol){ throw",
+    "caughtBy": [
+      "refuse"
+    ]
+  },
+  {
+    "id": "missing-components-silent",
+    "breaks": "部品が足りない物を知らせない",
+    "file": "src/CodeAnalysis/Behaviour/BehaviorGraphWiring.cs",
+    "find": "if(Missing.Length>0&&Reported.Add",
+    "replace": "if(Missing.Length<0&&Reported.Add",
+    "caughtBy": [
+      "refuse"
+    ]
+  },
+  {
+    "id": "graphs-write-together",
+    "breaks": "同じ物の 2 つのグラフを、同時に動かす",
+    "file": "src/CodeAnalysis/GameSystemBatchPlanner.cs",
+    "find": "if(First.IsAction&&Second.IsAction)",
+    "replace": "if(First.IsAction&&Second.IsAction&&Left.System<0)",
+    "caughtBy": [
+      "refuse"
+    ]
+  },
+  {
+    "id": "new-actions-run",
+    "breaks": "グラフを付けた物の行動が、始める前から動く",
+    "file": "src/CodeAnalysis/Behaviour/BehaviorGraphWiring.cs",
+    "find": "if(Registry.BehaviorActions.Count==0){ return []; }",
+    "replace": "if(Registry.BehaviorActions.Count>=0){ return []; }",
+    "caughtBy": [
+      "game"
+    ]
+  },
+  {
+    "id": "memory-every-tick",
+    "breaks": "毎ティック、進み具合の入れ物を作り直す",
+    "file": "src/Runtime/Behaviour/BehaviorGraph.cs",
+    "find": "}else if(this.Owner!=Entity){",
+    "replace": "}else{",
+    "caughtBy": [
+      "game",
+      "game-wide"
+    ]
+  }
+]

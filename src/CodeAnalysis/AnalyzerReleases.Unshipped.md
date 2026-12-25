@@ -87,3 +87,15 @@ PLUGIN003 | CSharpGameEngine.Plugins | Error | PluginManifestAnalyzer
 PLUGIN004 | CSharpGameEngine.Plugins | Error | PluginManifestAnalyzer
 PLUGIN005 | CSharpGameEngine.Plugins | Error | PluginManifestAnalyzer
 PLUGIN006 | CSharpGameEngine.Plugins | Error | PluginManifestAnalyzer
+BEHAVIOR001 | CSharpGameEngine.Behaviour | Error | BehaviorGraphDiagnostics
+BEHAVIOR002 | CSharpGameEngine.Behaviour | Error | BehaviorGraphDiagnostics
+BEHAVIOR003 | CSharpGameEngine.Behaviour | Error | BehaviorGraphDiagnostics
+BEHAVIOR004 | CSharpGameEngine.Behaviour | Error | BehaviorGraphDiagnostics
+BEHAVIOR005 | CSharpGameEngine.Behaviour | Error | BehaviorGraphDiagnostics
+BEHAVIOR006 | CSharpGameEngine.Behaviour | Error | BehaviorGraphDiagnostics
+BEHAVIOR007 | CSharpGameEngine.Behaviour | Error | BehaviorGraphDiagnostics
+BEHAVIOR008 | CSharpGameEngine.Behaviour | Error | BehaviorGraphDiagnostics
+BEHAVIOR009 | CSharpGameEngine.Behaviour | Warning | BehaviorGraphDiagnostics
+BEHAVIOR010 | CSharpGameEngine.Behaviour | Error | BehaviorGraphDiagnostics
+BEHAVIOR011 | CSharpGameEngine.Behaviour | Error | BehaviorGraphDiagnostics
+BEHAVIOR012 | CSharpGameEngine.Behaviour | Error | BehaviorGraphDiagnostics

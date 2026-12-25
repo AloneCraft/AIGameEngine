@@ -72,6 +72,10 @@ public sealed class UiLook {
         if(UiJsonNode.Parse(Utf8,File,Problems) is not { }Json||!UiShape.IsSchema(Json,Schema,Problems)){ return null; }
         return new(File,UiLookSheet.Read(Json,ReadBase,Problems));
     }
+    /// <summary>印の絵のファイル。<c>icons</c> に無ければ空。</summary>
+    public string Icon(string Name)=>this.Sheet.Icons.GetValueOrDefault(Name,"");
+    /// <summary>単位の出し方。<c>{0}</c> に値が入る。<c>units</c> に無ければ、値だけを出す。</summary>
+    public string Unit(string Name)=>this.Sheet.Units.GetValueOrDefault(Name,"{0}");
     /// <summary>相手に当たる値を全部重ねる。後の物ほど強い：状態、<c>inside</c>、入れ物の指し方、指し方の順に比べる。</summary>
     public UiResolvedLook Resolve(UiLookTarget Target,UiStates Active){
         var Best=new Dictionary<(UiStates Motion,string Path),(Strength Strength,UiLookValue Value)>();

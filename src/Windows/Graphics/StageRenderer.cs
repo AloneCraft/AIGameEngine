@@ -3044,7 +3044,11 @@ private void LoadShaderArtifact(string ShaderArtifactPath){
         this.CreateSceneDistanceBuffer(Width,Height);
         this.CreateForwardPlusTileBuffer(Width,Height);
         this.WriteBlendDescriptors();
+        // 新しい画像が、解放した画像と同じアドレスになることがある。アドレスで見分ける側に、ビューを必ず書き直させる。
         this.Atmosphere?.InvalidateSceneDescriptors();
+        this.ShadowRequests?.InvalidateSceneDescriptors();
+        this.HiZ?.InvalidateSceneDescriptors();
+        this.AmbientOcclusion?.InvalidateSceneDescriptors();
         if(this.Lumen is not null){
             // GPUはアイドル状態。次のLumenフレームが新サイズのターゲットを作るまで、Stageのt16／t17ビューをnullに戻す。
             this.Lumen.ReleaseScreen();

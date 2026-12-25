@@ -43,6 +43,8 @@
                     <StackPanel x:Name="ModeTabs" Grid.Column="1" Orientation="Horizontal" Spacing="2">
                         <ToggleButton x:Name="ViewportTab" ui:Ui.Icon="cube" ui:Ui.Label="シーン" Click="ShowViewport" IsChecked="True"/>
                         <ToggleButton x:Name="SourceTab" ui:Ui.Icon="code" ui:Ui.Label="コード" Click="ShowSource"/>
+                        <!-- 行動のグラフを書いた C# を開いている間だけ出す。 -->
+                        <ToggleButton x:Name="GraphTab" ui:Ui.Icon="flow" ui:Ui.Label="グラフ" ToolTipService.ToolTip="行動のグラフを編集する" Click="ShowGraph" Visibility="Collapsed"/>
                     </StackPanel>
                     <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="2" HorizontalAlignment="Right">
                         <Button x:Name="FindButton" ui:Ui.Icon="search" ui:Ui.Label="探す" ui:Ui.Note="F1" ToolTipService.ToolTip="操作・ファイル・シーンの物を探す" Click="OpenFind"/>
@@ -139,6 +141,7 @@
                         <Button x:Name="ViewMoreButton" ui:Ui.Icon="more" AutomationProperties.Name="表示の操作" ToolTipService.ToolTip="表示の操作" Click="OpenViewMenu"/>
                     </StackPanel>
                 </Grid>
+                <Grid x:Name="GraphDock" Visibility="Collapsed"/>
                 <Grid x:Name="SourceDock" Visibility="Collapsed" RowSpacing="2" Background="{StaticResource UiVoid}">
                     <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
                     <Grid Background="{StaticResource UiPanel}" Padding="1" ColumnSpacing="2">
@@ -157,6 +160,7 @@
                             <Button ui:Ui.Icon="ok" ui:Ui.Label="検査" Click="InspectCode"/>
                             <Button ui:Ui.Icon="bulb" ui:Ui.Label="修正" Click="QuickFix"/>
                             <ToggleButton x:Name="DependencyToggle" ui:Ui.Icon="refs" ui:Ui.Label="依存関係" Checked="ToggleDependencies" Unchecked="ToggleDependencies"/>
+                            <Button ui:Ui.Icon="flow" ui:Ui.Label="グラフを足す" ToolTipService.ToolTip="行動のグラフ（Behavior Graph）を、このファイルに足す" Click="AddGraph"/>
                         </StackPanel>
                     </ScrollViewer>
                     <Grid Grid.Row="2">

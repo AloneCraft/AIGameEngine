@@ -1,0 +1,18 @@
+{
+  "mode": "new",
+  "files": {
+    "features/physics.ragdoll-follow/feature.json": "ff37be093b05d8693b7da5315356838ed23ac6dfb1abae0d835f168260ec319e",
+    "tests/RagdollProbe/Probe.cs": "3479e6c621657b5af56a00381079d443cba0c70f67ff0a111a0fb30606d47530"
+  },
+  "history": [
+    {
+      "utc": "2026-12-24T14:42:28Z",
+      "mode": "new",
+      "reason": "最初の固定",
+      "changedFiles": [
+        "features/physics.ragdoll-follow/feature.json",
+        "tests/RagdollProbe/Probe.cs"
+      ]
+    }
+  ]
+}

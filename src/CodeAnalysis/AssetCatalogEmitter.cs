@@ -22,7 +22,7 @@ internal static partial class AssetCatalogEmitter {
     internal static readonly DiagnosticDescriptor MissingAsset=new(
         id:"SCENE208",
         title:"A scene refers to an asset file that does not exist",
-        messageFormat:"The asset '{0}' is not a file of the project (Assets must hold a .wav, .glb, .gltf, .fbx, .png, .jpg, .hdr, .dds, .json, .cgeplaces or .cgesurface with this path)",
+        messageFormat:"The asset '{0}' is not a file of the project (Assets must hold a .wav, .glb, .gltf, .fbx, .png, .jpg, .hdr, .dds, .json, .cgeui, .cgeuitheme, .cgeplaces or .cgesurface with this path)",
         category:"CSharpGameEngine.Entities.CodeGen",
         defaultSeverity:DiagnosticSeverity.Error,
         isEnabledByDefault:true);
@@ -82,8 +82,8 @@ internal static partial class AssetCatalogEmitter {
             ".glb" or ".gltf" or ".fbx"=>"ModelAsset",
             ".png" or ".jpg" or ".jpeg" or ".hdr" or ".dds"=>"TextureAsset",
             ".cgefont"=>"FontAsset",
-            // 地図、タイル定義、画面の見た目は、中身が JSON。
-            ".json" or ".cgemap" or ".cgetileset" or ".cgeuitheme"=>"JsonAsset",
+            // 地図、タイル定義、画面、画面の見た目は、中身が JSON。
+            ".json" or ".cgemap" or ".cgetileset" or ".cgeui" or ".cgeuitheme"=>"JsonAsset",
             // たくさん置く形の、置き方の並び。
             ".cgeplaces"=>"PlacementsAsset",
             // 表面を求める計算。

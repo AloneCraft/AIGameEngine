@@ -28,6 +28,8 @@ internal static class Program{
         ["physics.gravity-record"]=GravityProbe.Record,
         ["physics.free-fall"]=PhysicsProbe.FreeFall,
         ["physics.worker-count"]=PhysicsProbe.WorkerCount,
+        ["ui.menu"]=UiMenuProbe.Windows,
+        ["ui.menu-cost"]=UiMenuProbe.Cost,
         ["studio.cli"]=StudioCliProbe.Run,
         ["studio.cli-unsaved"]=StudioUnsavedMapProbe.Run
     };

@@ -64,6 +64,7 @@ public struct JointSocket() {
 }
 
 /// <summary>関節の実行中の状態。つなぐ位置とためた力を持つので、保存した場面は同じ動きで続く。</summary>
+[EcsSnapshotOutsideCells]
 public struct JointState:IRuntimeComponent<Joint> {
     public bool Bound;
     /// <summary>力で外れたか、つないだ剛体が消えたか。</summary>

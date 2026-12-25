@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 3,
+  "namespace": "RestoreProbe.Scenes",
+  "className": "Room",
+  "root": {
+    "id": "3f0c1f52-6a0e-4b86-9a55-2f1f7d0f4c11",
+    "name": "Room",
+    "components": [
+      { "type": "CSharpGameEngine.Entities.Transform", "members": {} },
+      { "type": "CSharpGameEngine.Runtime.Windows.PrimitiveMesh", "members": { "Type": "Box" } },
+      { "type": "CSharpGameEngine.Runtime.Physics.StaticMeshCollider", "members": {} }
+    ],
+    "children": []
+  }
+}

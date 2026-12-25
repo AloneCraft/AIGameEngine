@@ -134,7 +134,7 @@ internal static class GameSystemLoopEmitter {
         Lines.Add("        var AndroidReport = global::CSharpGameEngine.Runtime.Android.AndroidFrameReport.Enabled;");
         Lines.Add("        var PendingAndroidTicks = 0;");
         Lines.Add("#endif");
-        Lines.Add("        if (State.PlaybackState == global::CSharpGameEngine.Entities.SimulationPlaybackState.Running) {");
+        Lines.Add("        if (State.IsSimulationAdvancing) {");
         Lines.Add("            var Advance = Scheduler.Advance(ElapsedCounter, CounterFrequency);");
         Lines.Add("            Steps = Advance.Steps;");
         Lines.Add("#if CGE_PLATFORM_ANDROID");
@@ -527,12 +527,19 @@ internal static class GameSystemLoopEmitter {
         }
         var MethodMask=ComponentMask.Build(Method.Components.Select(Component=>ComponentIndexByType[Component.TypeFullyQualifiedName]),Registry.MaskWordCount);
         Lines.Add("        for (var Index = End - 1; Index >= Start; Index--) {");
-        Lines.Add($"            if (!Rows.IsEntityEnabledUnchecked(Index) || !Rows.AreComponentsEnabledUnchecked(Index, {ComponentMask.Literals(MethodMask)})) continue;");
-        Lines.AddRange(BuildRelationResolution(Method,"Rows","World","            ",FieldNameByComponentFqn));
-        foreach(GameSystemComponentParameterModel Component in Method.Components.Where(static Component=>!Component.IsReadOnly)){
-            Lines.Add($"            Rows.Mark{FieldNameByComponentFqn[Component.TypeFullyQualifiedName]}ChangedUnchecked(Index, Version);");
+        if(Method.IsBehaviorGraph){
+            var ReadMask=ComponentMask.Build(Method.Components.Where(static Component=>!Component.IsAction).Select(Component=>ComponentIndexByType[Component.TypeFullyQualifiedName]),Registry.MaskWordCount);
+            Lines.AddRange(BehaviorGraphEmitter.Row(Loop.System.TypeReference,Method,ComponentMask.Literals(ReadMask),FieldNameByComponentFqn,
+                [.. Method.EventWrites.Select(Event=>Plan.Events[Event.EventTypeFullyQualifiedName])],
+                [.. BehaviorGraphWiring.Orphans(Registry,Loop.Archetype).Select(Index=>Registry.ComponentsByIndex[Index].FieldName)]));
+        }else{
+            Lines.Add($"            if (!Rows.IsEntityEnabledUnchecked(Index) || !Rows.AreComponentsEnabledUnchecked(Index, {ComponentMask.Literals(MethodMask)})) continue;");
+            Lines.AddRange(BuildRelationResolution(Method,"Rows","World","            ",FieldNameByComponentFqn));
+            foreach(GameSystemComponentParameterModel Component in Method.Components.Where(static Component=>!Component.IsReadOnly)){
+                Lines.Add($"            Rows.Mark{FieldNameByComponentFqn[Component.TypeFullyQualifiedName]}ChangedUnchecked(Index, Version);");
+            }
+            Lines.Add($"            {(Method.ReturnsBool?"_ = ":string.Empty)}this.System.Update({BuildRowLoopArguments(Method,FieldNameByComponentFqn,Plan)});");
         }
-        Lines.Add($"            {(Method.ReturnsBool?"_ = ":string.Empty)}this.System.Update({BuildRowLoopArguments(Method,FieldNameByComponentFqn,Plan)});");
         Lines.Add("        }");
         foreach(GameSystemEventParameterModel Event in Method.EventWrites){ Lines.Add($"        this.{Plan.Events[Event.EventTypeFullyQualifiedName]}!.Close(Worker, Job);"); }
         Lines.Add("    }");

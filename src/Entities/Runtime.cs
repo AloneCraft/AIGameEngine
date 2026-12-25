@@ -134,6 +134,11 @@ public partial struct State(World World){
     public bool Enabled { get; set;}
     public SimulationTiming Timing { get;internal set; }=SimulationTiming.Default;
     public SimulationPlaybackState PlaybackState { get;private set; }=SimulationPlaybackState.Running;
+    /// <summary>開いている画面が、ゲームを止めているか。<c>UiScreen</c> から毎フレーム求め直すので、保存しない。</summary>
+    /// <remarks><see cref="PlaybackState"/> とは混ぜない。画面を閉じた時に、ゲームや Studio が止めた分まで動き出すのを防ぐため。</remarks>
+    internal bool IsHeldByScreen { get;set; }
+    /// <summary>時計に合わせてティックを進めるか。</summary>
+    internal readonly bool IsSimulationAdvancing=>this.PlaybackState==SimulationPlaybackState.Running&&!this.IsHeldByScreen;
     public float InterpolationAlpha { get;internal set; }
     private int PendingSimulationSteps;
     private long LastFrameTimestamp;

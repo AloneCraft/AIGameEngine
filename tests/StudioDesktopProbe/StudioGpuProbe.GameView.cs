@@ -26,8 +26,8 @@ internal sealed partial class StudioGpuProbe {
         }
     }
     /// <summary>失敗したときに出す、版を合わせる処理の状態。</summary>
-    private string Inside=>string.Join(' ',new[]{"Matching","MatchAgain","ViewSwapping","ViewStale","ViewHidden","ViewBroken","ViewBuildFailed","LiveBuilding"}
-        .Where(Name=>(bool)typeof(StudioPage).GetField(Name,Hidden)!.GetValue(this.Page)!).Append("絵 "+this.Pictures));
+    private string Inside=>string.Join(' ',new[]{"Matching","MatchAgain","ViewSwapping","ViewStale","ViewHidden","BuildFailed","ViewFailed","LiveBuilding"}
+        .Where(this.Is).Append("絵 "+this.Pictures));
     /// <summary>間接光が落ち着き、描画が休むまで待つ。</summary>
     private async Task Rest(){
         await Task.Delay(250);
@@ -97,7 +97,11 @@ internal sealed partial class StudioGpuProbe {
         await this.CheckMovingMarks("game");
         await this.CheckEffects();
         await this.CheckGameDrag();
+        await this.CheckTurnedDrag();
+        await this.CheckStaleDrag();
+        await this.CheckSwapDrag();
         await this.CheckSpeed();
+        await this.CheckResizing();
         this.Press("LightViewButton");
         await Task.Delay(300);
         Require(!this.Pictured&&this.Running==null&&this.Notice.Length==0,"軽い表示に戻りません。");
@@ -177,6 +181,104 @@ internal sealed partial class StudioGpuProbe {
         await this.Rest();
     }
 
+    /// <summary>ドラッグの試験だけを行う。</summary>
+    private async Task CheckDragOnly(){
+        await this.OpenGameView();
+        // 1 つが不合格でも、残りの条件を確かめる。
+        var Failures=new List<string>();
+        foreach(var Part in new[]{this.CheckGameDrag,this.CheckTurnedDrag,this.CheckStaleDrag,this.CheckSwapDrag}){
+            try{await Part();}
+            catch(InvalidDataException Error){
+                Failures.Add(Error.Message);
+                await this.ReleaseAxis();
+                await this.Until(()=>!this.Stale&&this.Pictured,60,"試験の後、ゲームの絵に戻りません。");
+            }
+        }
+        Require(Failures.Count==0,string.Join(Environment.NewLine,Failures));
+    }
+    private async Task HoldAxis(float Right,float Down,int Axis=0){
+        // 前の試験が、回転や拡縮を選んだままにしていることがある。
+        this.Press("MoveTool");
+        await Task.Delay(50);
+        var Start=this.Grab(Axis);
+        await this.MoveMouse(Start);
+        this.Mouse(Windows.UI.Input.Preview.Injection.InjectedInputMouseOptions.LeftDown);
+        await this.MoveMouse(new(Start.X+Right*.4,Start.Y+Down*.4));
+        await this.MoveMouse(new(Start.X+Right,Start.Y+Down));
+    }
+    private async Task ReleaseAxis(){
+        this.Mouse(Windows.UI.Input.Preview.Injection.InjectedInputMouseOptions.LeftUp);
+        await this.MoveMouse(new(8,this.Preview.ActualHeight*.5));
+    }
+    /// <summary>180° 回した物は、向きの値に指数表記の端数が出る。それでも、離す前に動くこと。</summary>
+    private async Task CheckTurnedDrag(){
+        // 奥の壁を持ち上げる。広いので、動いたかどうかがはっきり分かる。
+        await this.Select("SM_Cube5");
+        using var Before=await this.Settled("turned-0");
+        await this.HoldAxis(0,-60,Axis:1);
+        using var During=await this.Settled("turned-1-during");
+        await this.ReleaseAxis();
+        using var After=await this.Settled("turned-2-after");
+        var (Moved,Kept)=(Difference(Before,After),Difference(During,After));
+        Console.WriteLine($"180° 回した物のドラッグ 動いた割合 {Moved:0.0000}、離した前後の差 {Kept:0.0000}");
+        Require(Moved>.02&&Kept<Moved*.3,"180° 回した物が、離すまで動きません。");
+    }
+    /// <summary>物を足した直後で、ゲームの描画とまだ合わない間も、離す前に動くこと。合えばゲームの絵に戻ること。</summary>
+    private async Task CheckStaleDrag(){
+        var Text=this.Find<TextBox>("Code").Text;
+        var Scene=JsonNode.Parse(Text)!;
+        var Copy=Scene["root"]!["children"]!.AsArray().Single(Node=>(string?)Node!["name"]=="SM_Cylinder")!.DeepClone();
+        Copy["id"]=Guid.NewGuid().ToString();
+        Copy["name"]="SM_CylinderCopy";
+        Scene["root"]!["children"]!.AsArray().Add(Copy);
+        this.ShowText(Scene,IdOf(Scene,"SM_Cylinder"));
+        await this.Until(()=>this.Stale,5,"構成が変わったことに気づきません。");
+        await this.HoldAxis(70,10);
+        await Task.Delay(100);
+        var (Stale,Pictured)=(this.Stale,this.Pictured);
+        using(await this.Capture("stale-drag")){}
+        Console.WriteLine($"構成を合わせている間のドラッグ 合わせている途中 {Stale}、前のゲームの絵のまま {Pictured}");
+        Require(Stale,"ドラッグの前に構成が合ったので、確かめられません。");
+        Require(!Pictured,"構成を合わせている間、ドラッグしても前の絵のままで、物が動きません。");
+        await this.Until(()=>!this.Stale&&this.Pictured,60,"ドラッグの間に構成が合っても、ゲームの絵に戻りません。");
+        using var During=await this.Settled("stale-1-during");
+        await this.ReleaseAxis();
+        await this.Until(()=>!this.Stale&&this.Pictured,60,"離した後、ゲームの絵に戻りません。");
+        using var After=await this.Settled("stale-2-after");
+        Console.WriteLine($"構成が合った後、離した前後の差 {Difference(During,After):0.0000}");
+        this.ShowText(JsonNode.Parse(Text)!,IdOf(JsonNode.Parse(Text)!,"SM_Cylinder"));
+        await this.Until(()=>!this.Stale&&this.Pictured&&this.Notice.Length==0,60,"構成を元に戻しても、ゲームの絵に戻りません。");
+    }
+
+    /// <summary>C# を保存して、描画のプロセスが新しい版を読み込んでいる間も、ドラッグに絵が付いてくること。</summary>
+    private async Task CheckSwapDrag(){
+        await this.Select("SM_Cylinder");
+        await this.Rest();
+        var Old=this.Source;
+        try{
+            File.WriteAllText(this.Broken,"namespace Walk;\npublic struct StudioProbePart{public int Amount=5;public StudioProbePart(){}}\n");
+            await this.Until(()=>this.Source!=Old,60,"C# を保存しても、新しい版になりません。");
+            var Start=this.Grab(0);
+            await this.HoldAxis(20,0);
+            var Moved=this.Preview.GetType().GetField("Moved",Hidden)!;
+            var (Clock,Since,Longest,Light,Seen)=(Stopwatch.StartNew(),TimeSpan.Zero,TimeSpan.Zero,false,this.Shown);
+            for(var Step=0;Clock.Elapsed.TotalSeconds<5;Step++){
+                await this.MoveMouse(new(Start.X+20+Step%2*30,Start.Y));
+                Light|=!this.Pictured;
+                var Now=this.Shown;
+                // 軽い表示は、いつもその場で動く。ゲームの絵は、新しい絵が届いたときだけ動く。
+                if(!this.Pictured||!ReferenceEquals(Now,Seen)){(Seen,Since)=(Now,Clock.Elapsed);}
+                if(Clock.Elapsed-Since>Longest){Longest=Clock.Elapsed-Since;}
+            }
+            Console.WriteLine($"版を替えている間のドラッグ 絵が止まった最長 {Longest.TotalMilliseconds:0} ms、軽い表示に{(Light?"なった":"ならない")}");
+            Require(Moved.GetValue(this.Preview)!=null,"ドラッグが続いていません。");
+            Require(Longest.TotalMilliseconds<600,$"版を替えている間、ドラッグしても {Longest.TotalMilliseconds:0} ms の間、物が動きません。");
+            await this.ReleaseAxis();
+            await this.Until(()=>this.Pictured&&this.Notice.Length==0,60,"離した後、ゲームの絵に戻りません。");
+        }finally{File.Delete(this.Broken);}
+        await this.Until(()=>this.Source==Old||(!this.Stale&&this.Pictured),60,"C# を元に戻しても、ゲームの絵に戻りません。");
+    }
+
     /// <summary>ドラッグ中の物と太陽が、ゲームの絵でも動き、離した後と一致すること。やめると戻ること。</summary>
     private async Task CheckGameDrag(){
         await this.Select("SM_Cylinder");
@@ -231,6 +333,22 @@ internal sealed partial class StudioGpuProbe {
         Window.Resize(Before);
         await this.Rest();
     }
+    /// <summary>
+    /// 窓の大きさを何度変えても、新しい絵が届き続けること。描画先を作り直すと、新しい画像が解放した画像と同じアドレスになることがある。
+    /// そのとき古い画像を指したまま描くと、GPU が止まる。
+    /// </summary>
+    private async Task CheckResizing(){
+        var Window=this.Window!.AppWindow;
+        var Before=Window.Size;
+        for(var Round=0;Round<12;Round++){
+            Window.Resize(Round%2==0?new Windows.Graphics.SizeInt32{Width=3400,Height=1400}:Before);
+            await this.Rest();
+            var Old=this.Pictures;
+            this.Ask<object?>("Orbit",Round%2==0?.02f:-.02f,0f);
+            await this.Until(()=>this.Pictures>Old,10,$"大きさを {Round+1} 回変えた後、新しい絵が届きません。");
+            await this.Rest();
+        }
+    }
     /// <summary>視点を動かしている間に、新しい絵が届く間隔と、画面の 1 コマの長さ。止まっている間は描かないこと。</summary>
     private async Task CheckSpeedNow(){
         var (Arrivals,Frames)=(new List<double>(),new List<double>());
@@ -276,7 +394,8 @@ internal sealed partial class StudioGpuProbe {
     }
     private int? ViewProcess=>typeof(StudioPage).GetField("RunningView",Hidden)!.GetValue(this.Page) is { } View
         ?(int?)View.GetType().GetField("Client",Hidden)!.GetValue(View)?.GetType().GetProperty("ProcessId",Hidden)!.GetValue(View.GetType().GetField("Client",Hidden)!.GetValue(View)):null;
-    private bool Stale=>(bool)typeof(StudioPage).GetField("ViewStale",Hidden)!.GetValue(this.Page)!;
+    private bool Is(string Name)=>(bool)typeof(StudioPage).GetField(Name,Hidden)!.GetValue(this.Page)!;
+    private bool Stale=>this.Is("ViewStale");
     private object? Source=>typeof(StudioPage).GetField("ViewSource",Hidden)!.GetValue(this.Page);
 
     /// <summary>
@@ -314,6 +433,21 @@ internal sealed partial class StudioGpuProbe {
             await this.Until(()=>this.Stale,5,"構成を戻したことに気づきません。");
             await this.Until(()=>!this.Stale&&this.Pictured&&this.Notice.Length==0,40,"構成を元に戻しても、ゲームの絵に戻りません。");
             Console.WriteLine($"物を消してから、ゲームの絵が合うまで {Clock.Elapsed.TotalSeconds:0.0} 秒");
+            // 部品だけを外す。物の数は変わらないので、描画のプロセスは気づけない。
+            var Fewer=JsonNode.Parse(Text)!;
+            var Parts=Fewer["root"]!["children"]!.AsArray().Single(Node=>(string?)Node!["name"]=="SM_Cylinder")!["components"]!.AsArray();
+            Parts.Remove(Parts.Single(Part=>((string)Part!["type"]!).EndsWith(".StaticMesh",StringComparison.Ordinal)));
+            using var Selected=await this.Settled("structure-part-before");
+            var Whole=this.Source;
+            Clock.Restart();
+            this.ShowText(Fewer,IdOf(Fewer,"SM_Cylinder"));
+            await this.Until(()=>this.Source!=Whole&&!this.Is("ViewSwapping")&&this.Notice.Length==0,40,"部品を外しても、新しい版になりません。");
+            Console.WriteLine($"部品を外してから、ゲームの絵が合うまで {Clock.Elapsed.TotalSeconds:0.0} 秒");
+            using(var Removed=await this.Settled("structure-part-removed")){Require(Difference(Selected,Removed)>.001,"外した部品が、ゲームの絵に残ります。");}
+            this.ShowText(JsonNode.Parse(Text)!,IdOf(JsonNode.Parse(Text)!,"SM_Cylinder"));
+            await this.Calm("外した部品を戻しても、合いません。");
+            using(var Returned=await this.Settled("structure-part-returned")){Require(Difference(Selected,Returned)<.001,$"外した部品を戻しても、元の絵になりません。 {Difference(Selected,Returned):0.0000}");}
+            Require(this.ViewProcess==Process,"部品を外しただけで、描画のプロセスを作り直しました。");
             // Studio の外で保存した誤り。
             Clock.Restart();
             File.WriteAllText(this.Broken,"this is not C#");
@@ -326,7 +460,7 @@ internal sealed partial class StudioGpuProbe {
             var Old=this.Source;
             Clock.Restart();
             File.WriteAllText(this.Broken,"namespace Walk;\npublic struct StudioProbePart{public int Amount=7;public StudioProbePart(){}}\n");
-            await this.Until(()=>this.Source!=Old&&this.Notice.Length==0&&this.Pictured,40,"C# の誤りを直しても、新しい版になりません。");
+            await this.Until(()=>this.Source!=Old&&!this.Is("ViewSwapping")&&this.Notice.Length==0&&this.Pictured,40,"C# の誤りを直しても、新しい版になりません。");
             Console.WriteLine($"C# を直して保存してから、新しい版になるまで {Clock.Elapsed.TotalSeconds:0.0} 秒");
             Require(this.ViewProcess==Process,"C# を直しただけで、描画のプロセスを作り直しました。");
             await this.CheckBusyEdits(Text,Process);
@@ -338,8 +472,7 @@ internal sealed partial class StudioGpuProbe {
     private async Task Calm(string Message){
         // 保存に気づくまでの間は、まだ前の版で落ち着いている。
         await Task.Delay(500);
-        await this.Until(()=>!(bool)typeof(StudioPage).GetField("Matching",Hidden)!.GetValue(this.Page)!&&!(bool)typeof(StudioPage).GetField("ViewSwapping",Hidden)!.GetValue(this.Page)!
-            &&!this.Stale&&this.Pictured&&this.Notice.Length==0,60,Message);
+        await this.Until(()=>!this.Is("Matching")&&!this.Is("ViewSwapping")&&!this.Stale&&this.Pictured&&this.Notice.Length==0,60,Message);
     }
     /// <summary>待たずに続けて編集しても、最後の状態に合い、プロセスも古い版も増えないこと。</summary>
     private async Task CheckBusyEdits(string Text,int? Process){
@@ -371,6 +504,19 @@ internal sealed partial class StudioGpuProbe {
             await this.Calm("ファイルの名前を変えた後、合いません。");
         }finally{File.Delete(First);File.Delete(Second);}
         await this.Calm("ファイルを消した後、合いません。");
+        // 最初に描くときに失敗する版。前の版を描き続け、同じ中身を保存し直しても、知らせを消さない。
+        const string Fails="namespace Walk;\nusing CSharpGameEngine.Entities;\n[SystemPhase(SystemPhase.Presentation)]\ninternal struct StudioProbeFails:ISystem{public void Update(ref Transform Place)=>throw new System.InvalidOperationException(\"probe-first-draw\");}\n";
+        File.WriteAllText(this.Broken,Fails);
+        await this.Until(()=>this.Notice.Contains("新しい版を始められない",StringComparison.Ordinal),60,"最初の描画で失敗したことを知らせません。");
+        Require(this.Pictured&&this.ViewProcess==Process,"最初の描画で失敗したら、前の版の絵が消えました。");
+        File.WriteAllText(this.Broken,Fails+"\n");
+        await Task.Delay(300);
+        File.WriteAllText(this.Broken,Fails);
+        await Task.Delay(6000);
+        Require(this.Notice.Contains("新しい版を始められない",StringComparison.Ordinal)&&this.Pictured,"同じ中身を保存し直すと、前の版を最新のように見せます。 "+this.Notice);
+        File.WriteAllText(this.Broken,"namespace Walk;\npublic struct StudioProbePart{public int Amount=98;public StudioProbePart(){}}\n");
+        await this.Calm("最初の描画の失敗を直しても、合いません。");
+        Require(this.ViewProcess==Process,"最初の描画に失敗しただけで、描画のプロセスを作り直しました。");
         // コンパイラーが落ちても、次の編集で起動し直す。
         var Live=typeof(StudioPage).GetField("Live",Hidden)!.GetValue(this.Page)!;
         var Game=(LiveGame)Live.GetType().GetField("Item1")!.GetValue(Live)!;
@@ -380,12 +526,110 @@ internal sealed partial class StudioGpuProbe {
         await this.Until(()=>this.Source!=Before,60,"コンパイラーが落ちた後、新しい版を作れません。");
         await this.Calm("コンパイラーが落ちた後、合いません。");
         Require(this.ViewProcess==Process,"続けて編集しただけで、描画のプロセスを作り直しました。");
-        Console.WriteLine($"続けた編集の後に残っている古い版 {typeof(StudioPage).Assembly.GetType("AIGameEngine.Studio.GameView")!.GetProperty("Unreleased",Hidden)!.GetValue(this.Running)}");
+        // 失敗した版も含めて、すべて片付くこと。片付けは少し後に裏で行う。
+        var Releasing=Stopwatch.StartNew();
+        await this.Until(()=>typeof(StudioPage).Assembly.GetType("AIGameEngine.Studio.GameView")!.GetProperty("Unreleased",Hidden)!.GetValue(this.Running) is 0,20,"続けて編集すると、古い版がメモリに残ります。");
+        Console.WriteLine($"続けた編集の後、古い版がすべて片付くまで {Releasing.Elapsed.TotalSeconds:0.0} 秒");
         // 描画のプロセスが落ちたら、理由を出す。C# を保存すれば、元に戻る。
         using(var Child=System.Diagnostics.Process.GetProcessById(Process!.Value)){Child.Kill();}
         await this.Until(()=>this.Notice.Contains("軽い表示",StringComparison.Ordinal),20,"描画のプロセスが落ちたことを知らせません。");
         File.WriteAllText(this.Broken,"namespace Walk;\npublic struct StudioProbePart{public int Amount=8;public StudioProbePart(){}}\n");
         await this.Calm("描画のプロセスが落ちた後、保存しても戻りません。");
+        // 描く処理が終わらない版。直して保存すれば、返事を待つ時間の上限を待たずに戻る。
+        File.WriteAllText(this.Broken,"namespace Walk;\nusing CSharpGameEngine.Entities;\n[SystemPhase(SystemPhase.Presentation)]\ninternal struct StudioProbeEndless:ISystem{public void Update(ref Transform Place){while(true){}}}\n");
+        await this.Until(()=>this.Notice.Contains("新しい版を読み込んでいます",StringComparison.Ordinal),40,"差し替えに時間がかかっていることを知らせません。");
+        await Task.Delay(1000);
+        Require(this.Pictured,"差し替えを待つ間に、前の絵が消えました。");
+        var Stuck=Stopwatch.StartNew();
+        File.WriteAllText(this.Broken,"namespace Walk;\npublic struct StudioProbePart{public int Amount=9;public StudioProbePart(){}}\n");
+        await this.Calm("終わらない処理を直して保存しても、戻りません。");
+        Console.WriteLine($"終わらない処理を直してから、新しい版になるまで {Stuck.Elapsed.TotalSeconds:0.0} 秒");
+        // 始まって少したってから終わらなくなる版。差し替えは済んでいるので、返事を待っている版はない。
+        static string Draws(string Body)=>"namespace Walk;\nusing CSharpGameEngine.Entities;\n[SystemPhase(SystemPhase.Presentation)]\ninternal struct StudioProbeDraws:ISystem{private static int Count;public void Update(ref Transform Place){"+Body+"}}\n";
+        File.WriteAllText(this.Broken,Draws("if(++Count>2000){while(true){}}"));
+        await this.Until(()=>this.Is("ViewSwapping"),40,"新しい版を頼みません。");
+        var Same=0;
+        await this.Until(()=>{
+            var Now=this.Pictures;
+            (Same,this.LastPictures)=(!this.Is("ViewSwapping")&&Now==this.LastPictures?Same+1:0,Now);
+            return Same>40;
+        },40,"途中で終わらなくなる版が、止まりません。");
+        Stuck.Restart();
+        File.WriteAllText(this.Broken,"namespace Walk;\npublic struct StudioProbePart{public int Amount=10;public StudioProbePart(){}}\n");
+        await this.Calm("途中で終わらなくなった版を直して保存しても、戻りません。");
+        Console.WriteLine($"途中で終わらなくなった版を直してから、新しい版になるまで {Stuck.Elapsed.TotalSeconds:0.0} 秒");
+        // 正しい版に差し替えている間に、誤りを保存する。差し替えが済んでも、誤りの知らせを消さない。
+        File.WriteAllText(this.Broken,Draws("if(Count++==0){System.Threading.Thread.Sleep(6000);}"));
+        await this.Until(()=>this.Is("ViewSwapping"),40,"新しい版を頼みません。");
+        File.WriteAllText(this.Broken,"this is not C#");
+        await this.Until(()=>this.Notice.Contains("ビルドに失敗",StringComparison.Ordinal),40,"差し替えの間の C# の誤りを知らせません。");
+        Require(this.Is("ViewSwapping"),"誤りを知らせる前に、差し替えが終わりました。");
+        await this.Until(()=>!this.Is("ViewSwapping"),40,"差し替えが終わりません。");
+        await Task.Delay(1500);
+        Require(this.Notice.Contains("ビルドに失敗",StringComparison.Ordinal),"前の版への差し替えが済むと、C# の誤りの知らせが消えます。 "+this.Notice);
+        // 普通のビルドが要る「実行」に失敗しても、3D 画面の理由が残る。
+        var Asset=Path.Combine(Directory.CreateDirectory(Path.Combine(this.Folder,"Assets")).FullName,"試し.txt");
+        try{
+            File.WriteAllText(Asset,"1");
+            new ButtonAutomationPeer(this.Find<Button>("RunGameButton")).Invoke();
+            await this.Until(()=>this.Is("LiveBuilding"),20,"普通のビルドを始めません。");
+            Require(this.Notice.Contains("裏でビルド",StringComparison.Ordinal),"普通のビルドをしていることを知らせません。 "+this.Notice);
+            await this.Until(()=>!this.Is("LiveBuilding"),90,"普通のビルドが終わりません。");
+            await Task.Delay(500);
+            Require(this.Notice.Contains("ビルドに失敗",StringComparison.Ordinal),"「実行」に失敗すると、3D 画面の理由が消えます。 "+this.Notice);
+        }finally{Directory.Delete(Path.GetDirectoryName(Asset)!,true);}
+        File.WriteAllText(this.Broken,"namespace Walk;\npublic struct StudioProbePart{public int Amount=11;public StudioProbePart(){}}\n");
+        await this.Until(()=>this.Is("LiveBuilding"),20,"普通のビルドに失敗した後、作り直しません。");
+        await this.Calm("普通のビルドに失敗した後、直して保存しても戻りません。");
+        Require(!this.Is("CatalogStale"),"誤りを直しても、詳細の欄に失敗の知らせが出ます。");
+        await this.CheckTyping();
+    }
+    private int LastPictures;
+    /// <summary>数値を打っている間に型の一覧が新しくなっても、打った文字を失わず、終えてから欄を作り直すこと。</summary>
+    private async Task CheckTyping(){
+        var Area=this.Find<FrameworkElement>("ComponentView");
+        var Kind=typeof(StudioPage).Assembly.GetType("AIGameEngine.Studio.NumberCell")!;
+        IEnumerable<DependencyObject> Under(DependencyObject At)=>Enumerable.Range(0,Microsoft.UI.Xaml.Media.VisualTreeHelper.GetChildrenCount(At)).Select(Index=>Microsoft.UI.Xaml.Media.VisualTreeHelper.GetChild(At,Index)).SelectMany(Child=>Under(Child).Prepend(Child));
+        // 欄を作り直した直後は、まだ画面に組み上がっていない。
+        await this.Until(()=>Under(Area).Any(Kind.IsInstanceOfType),5,"選んだ物の数値の欄がありません。");
+        var Cell=Under(Area).First(Kind.IsInstanceOfType);
+        var Box=(TextBox)Kind.BaseType!.GetProperty("Box",Hidden)!.GetValue(Cell)!;
+        Kind.BaseType!.GetMethod("Begin",Hidden)!.Invoke(Cell,null);
+        await Task.Delay(100);
+        var Before=this.Find<TextBox>("Code").Text;
+        Box.Text="1+";
+        typeof(StudioPage).GetMethod("RefreshTypes",Hidden)!.Invoke(this.Page,null);
+        await Task.Delay(1200);
+        Require(Under(Area).Contains(Cell)&&Box.Text=="1+"&&!Box.IsReadOnly,"打っている間に型の一覧が新しくなると、打った文字が消えます。");
+        Kind.BaseType!.GetMethod("Finish",Hidden)!.Invoke(Cell,[false]);
+        await this.Until(()=>!Under(Area).Contains(Cell)&&!this.Is("DetailWaiting"),5,"打ち終わっても、欄を作り直しません。");
+        Require(this.Find<TextBox>("Code").Text==Before,"取り消した入力で、シーンの値が変わりました。");
+        // 名前を打っている間も同じ。
+        typeof(StudioPage).GetMethod("RenameNode",Hidden)!.Invoke(this.Page,[false]);
+        var Rename=typeof(StudioPage).GetField("EndRename",Hidden)!;
+        typeof(StudioPage).GetMethod("RefreshTypes",Hidden)!.Invoke(this.Page,null);
+        await Task.Delay(1000);
+        Require(Rename.GetValue(this.Page)!=null,"名前を打っている間に型の一覧が新しくなると、打った名前が消えます。");
+        ((Action<bool>)Rename.GetValue(this.Page)!)(false);
+        await this.Until(()=>!this.Is("DetailWaiting"),5,"名前を打ち終わっても、欄を作り直しません。");
+        // 値を変えた直後に欄を作り直しても、3D 画面にはその値を渡す。
+        await this.Until(()=>Under(Area).Any(Kind.IsInstanceOfType),5,"作り直した後、数値の欄がありません。");
+        var Fresh=Under(Area).First(Kind.IsInstanceOfType);
+        Kind.BaseType!.GetMethod("Begin",Hidden)!.Invoke(Fresh,null);
+        ((TextBox)Kind.BaseType!.GetProperty("Box",Hidden)!.GetValue(Fresh)!).Text="1.25";
+        await Task.Delay(100);
+        Kind.BaseType!.GetMethod("Finish",Hidden)!.Invoke(Fresh,[true]);
+        typeof(StudioPage).GetMethod("RefreshDetail",Hidden)!.Invoke(this.Page,null);
+        await this.Until(()=>!this.Is("DetailWaiting"),5,"値を変えた後、欄を作り直しません。");
+        await Task.Delay(500);
+        var Written=this.Find<TextBox>("Code").Text;
+        Require(Written!=Before,"変えた値が、シーンに入りません。");
+        var Given=typeof(StudioPage).GetField("ViewportDocument",Hidden)!.GetValue(this.Page)!;
+        Require((string?)Given.GetType().GetProperty("Text")!.GetValue(Given)==Written,"値を変えた直後に欄を作り直すと、3D 画面に古い値が残ります。");
+        // この後の「実行」を、変更のないシーンで測る。
+        this.Find<TextBox>("Code").Text=Before;
+        typeof(StudioPage).GetMethod("RefreshDetail",Hidden)!.Invoke(this.Page,null);
+        await this.Calm("値を戻しても、3D 画面が落ち着きません。");
     }
     /// <summary>「実行」がビルドなしで始まり、押している間も編集できること。</summary>
     private async Task CheckRun(){
@@ -408,6 +652,23 @@ internal sealed partial class StudioGpuProbe {
                 Console.WriteLine($"「実行」から 2 コマ目の絵を保存するまで {Clock.Elapsed.TotalSeconds:0.0} 秒（先に用意{(Prepared?"した":"していない")}）");
                 await Task.Delay(1500);
             }
+            // 経路の地図があるゲームで壁を動かしたら、動かす前に地図を焼き直す。
+            var Map=Directory.EnumerateFiles(Path.Combine(this.Folder,"bin","Debug"),"*.cgenav",SearchOption.AllDirectories).Single();
+            var (OldMap,OldText)=(File.ReadAllBytes(Map),this.Find<TextBox>("Code").Text);
+            var Scene=JsonNode.Parse(OldText)!;
+            var Wall=Scene["root"]!["children"]!.AsArray().Single(Node=>(string?)Node!["name"]=="SM_Cylinder")!;
+            Wall["components"]!.AsArray().Single(Part=>((string)Part!["type"]!).EndsWith(".Transform",StringComparison.Ordinal))!["members"]!["Position"]!["U"]=1.5;
+            this.ShowText(Scene,(string)Wall["id"]!);
+            foreach(var Name in new[]{"壁を動かした後","続けてもう一度"}){
+                await Task.Delay(3000);
+                File.Delete(Picture);
+                typeof(StudioPage).GetMethod("DropPrepared",Hidden)!.Invoke(this.Page,null);
+                var Clock=Stopwatch.StartNew();
+                new ButtonAutomationPeer(this.Find<Button>("RunGameButton")).Invoke();
+                await this.Until(()=>File.Exists(Picture)&&new FileInfo(Picture).Length>0,90,"実行しても、絵が出ません。 "+this.Find<TextBlock>("Status").Text);
+                Console.WriteLine($"{Name}の「実行」から 2 コマ目まで {Clock.Elapsed.TotalSeconds:0.0} 秒");
+            }
+            Require(!File.ReadAllBytes(Map).AsSpan().SequenceEqual(OldMap),"壁を動かしても、経路の地図が前のままです。");
         }finally{
             Environment.SetEnvironmentVariable("CGE_AUTOMATION_FRAMES",null);
             Environment.SetEnvironmentVariable("CGE_AUTOMATION_CAPTURE",null);

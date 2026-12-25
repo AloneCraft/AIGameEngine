@@ -1,0 +1,26 @@
+{
+  "utc": "2026-12-24T16:55:10Z",
+  "sourceFingerprint": "dc95b3ca0954308272147bede09a85c27c7f59fe821e3a5cde38dd73148d4e10",
+  "freezeFingerprint": "5a0c5a54558a1583860854ddcfcc238fa11c01fb27f7efbc9c844aa04bc5a60a",
+  "checks": [
+    "build-probe",
+    "build-wide",
+    "kept",
+    "resume",
+    "changed",
+    "precision"
+  ],
+  "mutants": [
+    "not-saved",
+    "state-forgotten",
+    "values-forgotten",
+    "first-set-lost",
+    "name-not-escaped",
+    "other-file-resumed",
+    "group-resumed",
+    "lost-silently",
+    "rounded-early",
+    "entered-stays",
+    "set-allocates"
+  ]
+}

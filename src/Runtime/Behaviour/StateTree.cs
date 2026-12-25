@@ -1,3 +1,5 @@
+using System.Text;
+using System.Text.Json.Serialization;
 using CSharpGameEngine.Entities;
 using CSharpGameEngine.Numerics;
 namespace CSharpGameEngine.Runtime.Behaviour;
@@ -18,11 +20,23 @@ public struct StateTree() {
     public string Asset="";
     public bool Running=true;
 }
+/// <summary>保存に入れる、状態木の続き。書き方を決めてあるので、同じ続きからは同じ文字列になる。並びは <c>;</c> で区切り、中の <c>;</c> と <c>\</c> の前には <c>\</c> を置く。</summary>
+public struct StateTreeMemory {
+    /// <summary>読み込んだファイル。まだ読んでいなければ <see langword="null"/>。</summary>
+    public string?Asset;
+    /// <summary>根から今の状態までの名前。</summary>
+    public string?State;
+    /// <summary>渡された値。名前と値を、名前の順に並べる。</summary>
+    public string?Values;
+}
+[EcsSnapshotOutsideCells]
 public struct StateTreeRuntime:IRuntimeComponent<StateTree> {
     internal StateTreeAsset?Tree;
     internal string?Loaded;
     internal Dictionary<string,LogicalScalar>?Values;
     internal int State;
+    /// <summary>読み直してから、まだファイルと合わせていない続き。</summary>
+    private StateTreeMemory Saved;
     /// <summary>今の状態に入ってからの時間（秒）。</summary>
     public LogicalScalar Seconds;
     /// <summary>このティックで状態が変わったか。</summary>
@@ -31,18 +45,72 @@ public struct StateTreeRuntime:IRuntimeComponent<StateTree> {
     public bool Done;
     public string?Error;
     /// <summary>いちばん下の状態の名前。まだ無ければ空。</summary>
-    public readonly string Current=>this.Tree?.NameOf(this.State)??string.Empty;
+    [JsonIgnore]public readonly string Current=>this.Tree?.NameOf(this.State)??(StateTreeText.Split(this.Saved.State) is [..,var Name]?Name:string.Empty);
+    /// <summary>保存と読み直しに使う続き。ゲームからは使わない。木のファイルは、次のティックに読む。</summary>
+    public StateTreeMemory Memory {
+        readonly get=>new(){
+            Asset=this.Saved.Asset??this.Loaded,
+            State=this.Saved.State??StateTreeText.Join(this.Tree?.PathOf(this.State)??[]),
+            Values=this.Saved.Values??StateTreeText.Join((this.Values??[]).OrderBy(static Pair=>Pair.Key,StringComparer.Ordinal).SelectMany(static Pair=>(string[])[Pair.Key,Pair.Value.ToStringInvariant()])),
+        };
+        set{
+            this.Saved=value;
+            this.Tree=null;
+            this.Loaded=null;
+            this.Values=null;
+        }
+    }
     /// <summary>今の状態か、その親のどれかが <paramref name="Name"/> か。</summary>
-    public readonly bool IsIn(string Name)=>this.Tree?.IsIn(this.State,Name)??false;
+    public readonly bool IsIn(string Name)=>this.Tree?.IsIn(this.State,Name)??StateTreeText.Split(this.Saved.State).Contains(Name);
     /// <summary>条件が読む値を渡す。</summary>
-    public void Set(string Key,LogicalScalar Value)=>(this.Values??=[])[Key]=Value;
+    public void Set(string Key,LogicalScalar Value)=>this.TakeValues()[Key]=Value;
     public void Set(string Key,bool Value)=>this.Set(Key,Value?LogicalScalar.One:LogicalScalar.Zero);
+    /// <summary>条件が読む値。読み直した値は、ここで初めて数にする。</summary>
+    internal Dictionary<string,LogicalScalar>TakeValues(){
+        if(this.Saved.Values is { }Text){
+            this.Saved.Values=null;
+            this.Values=[];
+            var Parts=StateTreeText.Split(Text);
+            for(var Index=0;Index+1<Parts.Count;Index+=2){
+                if(LogicalScalar.TryParseInvariant(Parts[Index+1],out var Value)){ this.Values[Parts[Index]]=Value; }
+            }
+        }
+        return this.Values??=[];
+    }
+    /// <summary>ファイルを読む前に、同じファイルの続きを取り出す。続きが無ければ <see langword="null"/>。</summary>
+    internal string?TakeState(string Asset){
+        string?State=null;
+        if(string.Equals(this.Saved.Asset,Asset,StringComparison.Ordinal)&&StateTreeText.Split(this.Saved.State) is [..,var Name]){ State=Name; }
+        this.Saved.Asset=null;
+        this.Saved.State=null;
+        return State;
+    }
+}
+file static class StateTreeText {
+    internal static string Join(IEnumerable<string>Parts)=>string.Join(';',Parts.Select(static Part=>Part.Replace("\\","\\\\",StringComparison.Ordinal).Replace(";","\\;",StringComparison.Ordinal)));
+    internal static List<string>Split(string?Text){
+        List<string>Parts=[];
+        if(string.IsNullOrEmpty(Text)){ return Parts; }
+        var Part=new StringBuilder();
+        for(var Index=0;Index<Text.Length;Index++){
+            if(Text[Index]==';'){
+                Parts.Add(Part.ToString());
+                Part.Clear();
+                continue;
+            }
+            if(Text[Index]=='\\'&&Index+1<Text.Length){ Index++; }
+            Part.Append(Text[Index]);
+        }
+        Parts.Add(Part.ToString());
+        return Parts;
+    }
 }
 [SystemPhase(SystemPhase.FixedSimulation)]
 internal struct StateTreeStep:ISystem {
     public void Update(in StateTree Tree,ref StateTreeRuntime Runtime,in State State){
         Runtime.Entered=false;
         if(!string.Equals(Runtime.Loaded,Tree.Asset,StringComparison.Ordinal)){
+            var Kept=Runtime.TakeState(Tree.Asset);
             Runtime.Loaded=Tree.Asset;
             Runtime.Tree=null;
             Runtime.Error=null;
@@ -52,9 +120,18 @@ internal struct StateTreeStep:ISystem {
                 Runtime.Error=Failure.Message;
                 Console.Error.WriteLine($"CGE-STATETREE {Tree.Asset}: {Failure.Message}");
             }
+            if(Kept is not null&&Runtime.Tree is { }Read){
+                Runtime.State=Read.LeafOf(Kept);
+                if(Runtime.State==StateTreeAsset.None){
+                    // 保存した後にファイルが変わり、続きの状態が無い。始めから選び直す。
+                    Runtime.Seconds=LogicalScalar.Zero;
+                    Runtime.Done=false;
+                    Console.Error.WriteLine($"CGE-STATETREE {Tree.Asset}: The saved state '{Kept}' is no longer a state to stay in. The tree starts again.");
+                }
+            }
         }
         if(!Tree.Running||Runtime.Tree is not { } Asset){ return; }
-        var Values=Runtime.Values??=[];
+        var Values=Runtime.TakeValues();
         Runtime.Seconds+=LogicalScalar.One/LogicalScalar.FromInt64(State.FixedTickRate);
         int Found;bool Changed;
         if(Runtime.State==StateTreeAsset.None){ Found=Asset.Start(Values);Changed=Found!=StateTreeAsset.None; }

@@ -70,21 +70,6 @@ public struct UiElementState:IRuntimeComponent<UiElement> {
     public bool Clicked;
     public bool Changed;
 }
-/// <summary>
-/// 部品に渡す入力。ゲームの System が、自分の入力の割り当てから毎フレーム書く。どの Entity に付けてもよい。付いた物が無ければ、部品は見えるだけになる。
-/// </summary>
-[SceneComponentOrder(SceneComponentCategory.Gameplay,30)]
-public struct UiInput() {
-    /// <summary>カーソルで指す。視点をマウスで動かしている間は false にする。</summary>
-    public bool UsePointer=true;
-    /// <summary>カーソルのボタンが押されているか。</summary>
-    public bool Held;
-    /// <summary>選ぶ物を動かす向き（右と下が正、-1～1）。押し続けると、間をあけて繰り返す。</summary>
-    public float MoveX;
-    public float MoveY;
-    /// <summary>選んだ物を決めるボタンが押されているか。</summary>
-    public bool Submit;
-}
 /// <summary>箱と部品を集め、並べ、入力を当て、<see cref="ScreenUi"/> へ渡す。</summary>
 [EngineService]
 public sealed class UiTree {

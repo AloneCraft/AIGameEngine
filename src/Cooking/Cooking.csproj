@@ -7,6 +7,10 @@
     <TargetFramework>net10.0</TargetFramework>
   </PropertyGroup>
   <ItemGroup>
+    <!-- CookScenes expands placed scenes with the same code as the game build. -->
+    <Compile Include="../SceneModel/Json/SceneJson.cs;../SceneModel/Json/SceneJsonReader.cs;../SceneModel/Json/SceneJsonWriter.cs;../SceneModel/Json/SceneJsonComposer.cs" LinkBase="SceneModel" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="../Contracts/Contracts.csproj" />
     <ProjectReference Include="../Engine/Engine.csproj" />
   </ItemGroup>

@@ -60,6 +60,25 @@ public sealed class GameSystemGenerator:IIncrementalGenerator {
                   .Where(static Result=>Result.HasValue)
                   .Select(static(Result,_)=>Result!.Value);
 
+        // Behavior Graph：C# の宣言を読み、グラフの名前で動く System を 1 つ作る。
+        var Graphs=Context.SyntaxProvider.CreateSyntaxProvider(
+                                                              static(Node,_)=>BehaviorGraphAnalyzer.IsCandidate(Node),
+                                                              static(Ctx,Ct)=>BehaviorGraphAnalyzer.TryAnalyze(Ctx,Ct))
+                          .Where(static Result=>Result.HasValue)
+                          .Select(static(Result,_)=>Result!.Value);
+        Context.RegisterSourceOutput(Graphs,static(Spc,Graph)=>{
+            foreach(var Notice in Graph.Notices){ Spc.ReportDiagnostic(Notice); }
+            if(Graph.Source is { }Text){ Spc.AddSource("BehaviorGraph."+Graph.System.ClassFullyQualifiedName+".g.cs",Text); }
+        });
+
+        // グラフを付けた物では、始めるまで行動の部品を無効にしておく。どの部品が行動かを集める。
+        var BehaviorActions=Context.SyntaxProvider.CreateSyntaxProvider(
+                                                                       static(Node,_)=>SceneRuntimeComponentCollector.IsCandidate(Node),
+                                                                       static(Ctx,Ct)=>BehaviorGraphAnalyzer.TryGetAction(Ctx,Ct))
+                                   .Where(static Name=>Name is not null)
+                                   .Select(static(Name,_)=>Name!)
+                                   .Collect();
+
         // ADR-0070：シーンは Scenes\**\*.json の AdditionalFiles (SceneFiles)。C# のシーンクラスはビルドしない (SCENE206)。
         // それらの診断は SceneJsonDslAnalyzer が担当する。ここでは出力するかどうかだけを判断する。
         // シンボルに依存しない SceneEmitModels だけを後段へ渡す (SceneModelBridge を参照)。
@@ -159,15 +178,16 @@ public sealed class GameSystemGenerator:IIncrementalGenerator {
                                                    static(Compilation,Ct)=>GenerationGate.FromCompilation(Compilation,Ct));
 
         IncrementalValueProvider<((ImmutableArray<GameSystemResult>Systems,ImmutableArray<SceneEmitModel>SceneDeclarations,ImmutableArray<SceneRuntimeComponentPair>RuntimeComponentPairs)Sources,GenerationGate Gate)>Combined=
-            Systems.Collect()
+            Systems.Collect().Combine(Graphs.Select(static(Graph,_)=>Graph.System).Collect()).Select(static(Pair,_)=>Pair.Left.AddRange(Pair.Right))
                 .Combine(AllSceneDeclarations)
-                .Combine(RuntimeComponentPairs.Collect())
+                .Combine(RuntimeComponentPairs.Collect().Combine(Graphs.Select(static(Graph,_)=>Graph.Runtime).Collect()).Select(static(Pair,_)=>Pair.Left.AddRange(Pair.Right)))
                 .Select(static(Data,_)=>(Data.Left.Left,Data.Left.Right,Data.Right))
                 .Combine(Gate);
 
         var WithSnapshotSchemas=Combined.Combine(Context.CompilationProvider).Select(static(Pair,_)=>
             (Pair.Left.Sources,Pair.Left.Gate,Schemas:SnapshotSchemaMap.Build(Pair.Right,Pair.Left.Sources.Systems,Pair.Left.Sources.SceneDeclarations,Pair.Left.Sources.RuntimeComponentPairs),
-             GameTransformFamily:GetGameTransformFamily(Pair.Right)));
+             GameTransformFamily:GetGameTransformFamily(Pair.Right))).Combine(BehaviorActions)
+            .Select(static(Pair,_)=>(Pair.Left.Sources,Pair.Left.Gate,Pair.Left.Schemas,Pair.Left.GameTransformFamily,BehaviorActions:Pair.Right));
         Context.RegisterSourceOutput(WithSnapshotSchemas,static(Spc,Source)=>{
             if(!Source.Gate.HasRuntimeMarker){
                 return;
@@ -206,6 +226,8 @@ public sealed class GameSystemGenerator:IIncrementalGenerator {
                 Spc.ReportDiagnostic(WiringDiagnostic);
             }
 
+            AllSystemResults=BehaviorGraphWiring.OrderActions(AllSystemResults);
+
             foreach(var OrderDiagnostic in GameSystemExecutionOrder.Validate(AllSystemResults)){
                 Spc.ReportDiagnostic(OrderDiagnostic);
             }
@@ -224,6 +246,10 @@ public sealed class GameSystemGenerator:IIncrementalGenerator {
                 AdditionalComponentSets.AddRange(SceneComponentSetCollector.Collect(SceneDeclaration,RuntimeComponents));
             }
 
+            foreach(var GraphDiagnostic in BehaviorGraphWiring.Check(AllSystemResults,AdditionalComponentSets)){
+                Spc.ReportDiagnostic(GraphDiagnostic);
+            }
+
             // ブラウザーホストはユーザー定義の Main があるゲームでも Bootstrap を生成して起動する。
             var EntryPointPlan=
                 GameSystemEntryPointEmitter.ShouldEmitPlan(Source.Gate,AllSystemResults);
@@ -236,7 +262,7 @@ public sealed class GameSystemGenerator:IIncrementalGenerator {
                 AdditionalComponentSets.Add([GameSystemEntryPointEmitter.BootstrapComponentFullyQualifiedName]);
             }
 
-            var Registry=GameSystemIndexAssigner.Assign(AllSystemResults,AdditionalComponentSets,Source.GameTransformFamily);
+            var Registry=GameSystemIndexAssigner.Assign(AllSystemResults,AdditionalComponentSets,Source.GameTransformFamily,ImmutableHashSet.CreateRange(StringComparer.Ordinal,Source.BehaviorActions));
 
             foreach(var Diagnostic in Registry.Diagnostics){
                 Spc.ReportDiagnostic(Diagnostic);

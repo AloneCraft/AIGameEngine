@@ -125,10 +125,17 @@ public sealed class IncrementalGameCompiler {
 
     /// <summary>
     /// 最後に作った版を、普通のビルドと同じ警告と解析器で調べる。時間がかかるので、動かし始めた後に裏で行う。
-    /// 終わると、その版のための記憶を手放す。
+    /// 終わると、その版のための記憶を手放す。途中でやめたら、もう一度頼める。
     /// </summary>
     public async Task<ImmutableArray<GameDiagnostic>> Analyze(CancellationToken Token=default){
         if(Interlocked.Exchange(ref this.Complete,null) is not { } Quick){return [];}
+        try{return await this.Analyze(Quick,Token).ConfigureAwait(false);}
+        catch(OperationCanceledException){
+            Interlocked.CompareExchange(ref this.Complete,Quick,null);
+            throw;
+        }
+    }
+    private async Task<ImmutableArray<GameDiagnostic>> Analyze(CSharpCompilation Quick,CancellationToken Token){
         // 構文木の中身は共有されるので、読み方だけを普通のビルドのものへ戻しても、記憶はほとんど増えない。
         var Full=Quick.RemoveAllSyntaxTrees().AddSyntaxTrees(Quick.SyntaxTrees.Select(Tree=>Tree.WithRootAndOptions(Tree.GetRoot(Token),this.Settings.Parse)));
         if(this.Settings.Analyzers.IsEmpty){return Report(Full.GetDiagnostics(Token));}

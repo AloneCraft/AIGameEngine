@@ -1,0 +1,142 @@
+[
+  {
+    "id": "rewind-ignored",
+    "breaks": "同じ世界で戻した時に、控えを作り直さない",
+    "file": "plugins/Destruction/Runtime/Destruction.cs",
+    "find": "&&Instance.Revision==State.World.GetSnapshotRevision(Record)",
+    "replace": "",
+    "caughtBy": [
+      "broken"
+    ]
+  },
+  {
+    "id": "not-forgotten",
+    "breaks": "読み込む前へ戻しても、控えを忘れない",
+    "file": "plugins/Destruction/Runtime/Destruction.cs",
+    "find": "if(!this.Held.Contains(Instance.Root)){ this.Ended.Add(Id); }",
+    "replace": "if(!this.Held.Contains(Instance.Root)&&this.Pending.ContainsKey(Instance.Root)){ this.Ended.Add(Id); }",
+    "caughtBy": [
+      "broken"
+    ]
+  },
+  {
+    "id": "shapes-missing",
+    "breaks": "割れてからできた形を、読み直した世界の物理に渡さない",
+    "file": "plugins/Destruction/Runtime/Destruction.cs",
+    "find": "            Host.Physics.Active.MutableWorld.Shapes.Add(Fracture.ShapeOf(Live));\n",
+    "replace": "",
+    "caughtBy": [
+      "broken"
+    ]
+  },
+  {
+    "id": "age-forgotten",
+    "breaks": "破片が分離してからの時間を、読み直すと数え直す",
+    "file": "plugins/Destruction/Runtime/Destruction.cs",
+    "find": "            Instance.Loose.Add((Piece,Tick));",
+    "replace": "            Instance.Loose.Add((Piece,Record.Clock));",
+    "caughtBy": [
+      "broken"
+    ]
+  },
+  {
+    "id": "scale-forgotten",
+    "breaks": "読み直した物の大きさを、元の大きさに戻してしまう",
+    "file": "plugins/Destruction/Runtime/Destruction.cs",
+    "find": "this.Scaled(Path,Asset,in Record.Scale)",
+    "replace": "this.Scaled(Path,Asset,Logical.Vector3.One)",
+    "caughtBy": [
+      "broken"
+    ]
+  },
+  {
+    "id": "numbers-reused",
+    "breaks": "次に分離する破片の番号を忘れる",
+    "file": "src/Runtime/Physics/FractureSolver.cs",
+    "find": "        this.NextPiece=Memory.NextPiece;\n",
+    "replace": "        this.NextPiece=this.LivePieces.Count+1;\n",
+    "caughtBy": [
+      "broken"
+    ]
+  },
+  {
+    "id": "strain-not-aged",
+    "breaks": "保存した後に薄れた分を数えない",
+    "file": "plugins/Destruction/Runtime/Destruction.cs",
+    "find": "        Fracture.Age(Record.Clock-Record.StrainClock);\n",
+    "replace": "",
+    "caughtBy": [
+      "strain"
+    ]
+  },
+  {
+    "id": "strain-forgotten",
+    "breaks": "溜まったひずみを保存しない",
+    "file": "src/Runtime/Physics/FractureSolver.cs",
+    "find": "if(!this.Internal[Bond].IsZero){ Strains.Add(",
+    "replace": "if(this.Internal[Bond]<LogicalScalar.Zero){ Strains.Add(",
+    "caughtBy": [
+      "strain"
+    ]
+  },
+  {
+    "id": "crack-forgotten",
+    "breaks": "離れなかった結合が切れたことを、記録に書かない",
+    "file": "src/Runtime/Physics/FractureSolver.cs",
+    "find": "            this.BrokenBondCount++;\n            this.Changes++;\n",
+    "replace": "            this.BrokenBondCount++;\n",
+    "caughtBy": [
+      "strain"
+    ]
+  },
+  {
+    "id": "weight-as-impact",
+    "breaks": "読み直した直後の接触を、ぶつかったと数える",
+    "file": "plugins/Destruction/Runtime/Destruction.cs",
+    "find": "Impact&&!Owner.Instance.Restored",
+    "replace": "Impact",
+    "caughtBy": [
+      "strain"
+    ]
+  },
+  {
+    "id": "touch-forgotten",
+    "breaks": "触れ続けている人を覚えない",
+    "file": "plugins/Destruction/Runtime/Destruction.cs",
+    "find": "        this.Touching.Add((Touch.Character,Touch.Body));\n",
+    "replace": "",
+    "caughtBy": [
+      "strain"
+    ]
+  },
+  {
+    "id": "field-fires-again",
+    "breaks": "ひずみの場が作用したことを保存しない",
+    "file": "plugins/Destruction/Runtime/DestructionComponents.cs",
+    "find": "[EcsSnapshotOutsideCells]\npublic struct StrainFieldState:",
+    "replace": "public struct StrainFieldState:",
+    "caughtBy": [
+      "fields"
+    ]
+  },
+  {
+    "id": "push-again",
+    "breaks": "押した相手を覚えない",
+    "file": "plugins/Destruction/Runtime/Destruction.cs",
+    "find": "        Done.Add(Push.Body);\n",
+    "replace": "",
+    "caughtBy": [
+      "fields"
+    ]
+  },
+  {
+    "id": "tries-forever",
+    "breaks": "戻せない物を、毎ティック試し続ける",
+    "file": "plugins/Destruction/Runtime/Destruction.cs",
+    "find": "            if(Runtime.Problem is not null){ continue; }\n",
+    "replace": "",
+    "caughtBy": [
+      "broken"
+    ]
+  }
+]

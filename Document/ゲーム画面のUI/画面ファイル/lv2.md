@@ -176,17 +176,17 @@ C# の側に、動きや見え方の処理は出てこない。
 
 ## 画面を開く
 
-画面 1 つを Entity 1 つに置く。部品ごとの Entity は作らない。
+画面 1 つを Entity 1 つに置く。部品ごとの Entity は作らない（[実装済み](../../../src/Runtime/Ui/UiScreen.cs)）。
 
 ```csharp
 /// <summary>ゲーム画面の UI を 1 枚出す。</summary>
-[SceneComponentOrder(SceneComponentCategory.Rendering,29)]
+[SceneComponentOrder(SceneComponentCategory.Rendering,26)]
 public struct UiScreen(){
     /// <summary>画面ファイル。例：<c>Assets/UI/メニュー.cgeui</c></summary>
     public string Screen="";
-    /// <summary>見た目ファイル。空なら標準の見た目。</summary>
+    /// <summary>見た目ファイル。</summary>
     public string Look="";
-    public bool Open=false;
+    public bool Open;
     /// <summary>重ねる順。大きいほど手前。</summary>
     public int Layer=100;
     // 選んでいる場所などは「操作と状態」に書く
@@ -195,6 +195,7 @@ public struct UiScreen(){
 
 - ゲームは `Open` を切り替えるだけでよい。出る動きと消える動きは、見た目が受け持つ。
 - `Look` を替えても、開いている階層と選択は残る。
+- ファイルを保存すると、開いている画面に約 0.5 秒で映る。書き間違いがあれば前の画面を残し、場所と直し方を `UiScreens.Diagnostics` と標準エラーに出す。初めから読めない画面は、何も出さず、ゲームも止めない。
 
 ## 会話、体力の表示も同じ形で書く
 
