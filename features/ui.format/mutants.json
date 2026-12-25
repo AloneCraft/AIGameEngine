@@ -52,7 +52,7 @@
   {
     "id": "deep-path-accepted",
     "breaks": "{型.項目.項目} という、読めない値を通す",
-    "file": "src/Engine/Core/Ui/UiScreenDocument.cs",
+    "file": "src/Engine/Core/Ui/UiTemplate.cs",
     "find": "Path.Length>2||",
     "replace": "Path.Length>3||",
     "caughtBy": [
@@ -82,7 +82,7 @@
   {
     "id": "no-near-word",
     "breaks": "近い言葉を教えない",
-    "file": "src/Engine/Core/Ui/UiKinds.cs",
+    "file": "src/Engine/Core/Ui/UiWords.cs",
     "find": "if(Far<=Math.Max(Word.Length,Candidate.Length)/3&&",
     "replace": "if(Far<0&&",
     "caughtBy": [

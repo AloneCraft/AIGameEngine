@@ -15,7 +15,9 @@ public sealed class UiMenuScroll {
 }
 /// <summary>並べた部品 1 つ。</summary>
 public sealed class UiBox {
-    public UiPart?Part { get;internal init; }
+    /// <summary>元の部品。エンジンが作る部品なら <see langword="null"/>。</summary>
+    public UiNode?Node { get;internal init; }
+    public UiPart?Part=>this.Node?.Part;
     /// <summary>入れ子のメニューを開く行は、<see cref="UiKind.Item"/> になる。</summary>
     public UiKind Kind { get;internal init; }
     /// <summary>項目の中の部品なら、<c>label</c> などの名前。部品そのものなら空。</summary>
@@ -54,8 +56,10 @@ public sealed class UiMenuLayout {
     }
     private void Index(UiBox Owner){
         foreach(var Child in Owner.Children){
-            if(Child.Part is not { }Part||Child.Inner.Length>0){ continue; }
-            this.Rows[Part.Name]=Child;
+            if(Child.Node is not { }Node||Child.Inner.Length>0){ continue; }
+            this.Rows[Node.Key]=Child;
+            // 繰り返しの部品を名前だけで聞かれたら、最初の行を答える。
+            this.Rows.TryAdd(Node.Name,Child);
             if(Child.Kind==UiKind.Group){ this.Index(Child); }
         }
     }
@@ -70,12 +74,14 @@ public sealed class UiMenuLayout {
     public static UiMenuLayout Create(UiMenu Menu,UiMenuState At,Vector2 Screen,IUiMeasure Measure,UiMenuScroll?Scroll=null){
         ArgumentNullException.ThrowIfNull(Menu);
         ArgumentNullException.ThrowIfNull(Measure);
+        if(!Menu.IsVisible){ return new(Screen,[],[]); }
         var Flow=new UiFlowLayout(Menu,Screen,Measure);
         var Kept=Scroll??new();
         var Opened=Menu.Opened(At);
         var Layers=new List<UiBox>();
         // 部品だけの画面は送らない。menu の無い、押せる物のある画面は、画面そのものが 1 つのメニューになる。
-        if(!ReferenceEquals(Opened[0],Menu.Document.Root)){ Layers.Add(Outermost(Flow,Flow.Build(Menu.Document.Root))); }
+        if(Opened[0].Kind==UiKind.Menu){ Layers.Add(Outermost(Flow,Flow.Build(Menu.Root))); }
+        if(Opened[0].IsGone){ return new(Screen,Layers,[]); }
         for(var Depth=0;Depth<Opened.Count;Depth++){
             var Surface=Flow.Build(Opened[Depth]);
             var Style=Surface.Style;
@@ -84,8 +90,8 @@ public sealed class UiMenuLayout {
             var Submenu="";
             var Room=Flow.RoomAt(Style.Place??"top-left",Offset);
             if(Depth>0){
-                Row=Find(Layers[^1],Opened[Depth].Name);
-                Submenu=Menu.StyleOf(Opened[Depth-1]).Submenu;
+                Row=Find(Layers[^1],Opened[Depth].Key);
+                Submenu=Menu.StyleOf(Opened[Depth-1].Part).Submenu;
                 if(Style.Place is null){
                     // 内側へ戻すので、画面の全部を使える。帯の下に出る一覧だけは、帯を隠さない長さにする。下が狭ければ、上へ戻す。
                     Room=Screen;
@@ -99,8 +105,8 @@ public sealed class UiMenuLayout {
                 // 外側のメニューは、開いている行がいつも見えていないと、下位の出る場所が決まらない。
                 var Name=Opened[Depth].Name;
                 var Wanted=-1;
-                if(Depth+1<Opened.Count){ Wanted=Surface.IndexOf(Opened[Depth+1].Name); }
-                else if(Kept.FollowsSelection){ Wanted=Surface.IndexOf(At.Selected); }
+                if(Depth+1<Opened.Count){ Wanted=Surface.IndexOf(Opened[Depth+1].Key); }
+                else if(Kept.FollowsSelection){ Wanted=Surface.IndexOf(Menu.Chosen(At)?.Key??""); }
                 Kept.First[Name]=Flow.Fit(Surface,Kept.First.GetValueOrDefault(Name),Wanted,UiFlowLayout.Along(Room,Style.IsRow));
             }
             if(Depth==0){
@@ -123,27 +129,27 @@ public sealed class UiMenuLayout {
         var Size=Flow.SizeOf(Surface);
         return Flow.Arrange(Surface,Flow.Anchor(Surface.Style.Place??"top-left",Size)+Surface.Style.Offset(0),Size);
     }
-    private static UiBox?Find(UiBox Owner,string Name){
+    private static UiBox?Find(UiBox Owner,string Key){
         foreach(var Child in Owner.Children){
             if(Child.Inner.Length>0){ continue; }
-            if(Child.Part?.Name==Name){ return Child; }
-            if(Child.Kind==UiKind.Group&&Find(Child,Name) is { }Found){ return Found; }
+            if(Child.Node?.Key==Key){ return Child; }
+            if(Child.Kind==UiKind.Group&&Find(Child,Key) is { }Found){ return Found; }
         }
         return null;
     }
-    private static List<UiBox>Made(UiMenu Menu,UiMenuState At,UiFlowLayout Flow,UiBox Deepest,IReadOnlyList<UiPart>Opened){
+    private static List<UiBox>Made(UiMenu Menu,UiMenuState At,UiFlowLayout Flow,UiBox Deepest,IReadOnlyList<UiNode>Opened){
         var Result=new List<UiBox>();
         void Write(UiKind Kind,string Text){
             if(Menu.MadeStyleOf(Kind) is not { }Style||(Text.Length==0&&Style.Height is null&&!Style.IsFullHeight)){ return; }
             Result.Add(Flow.Made(Kind,Style,Text));
         }
-        Write(UiKind.Title,Menu.TextOf(Opened[^1],"text"));
+        Write(UiKind.Title,Opened[^1].TextOf("text"));
         var Chosen=Menu.Chosen(At);
         var Help="";
-        if(Chosen is not null){ Help=Menu.TextOf(Chosen,"help"); }
+        if(Chosen is not null){ Help=Chosen.TextOf("help"); }
         Write(UiKind.HelpLine,Help);
-        if(Menu.HasPressable&&Menu.MadeStyleOf(UiKind.Back) is { }Back){ Result.Add(Flow.Mark(UiKind.Back,Back)); }
-        if(Chosen is not null&&Find(Deepest,Chosen.Name) is { }Row&&Menu.MadeStyleOf(UiKind.Cursor) is { }Cursor){
+        if(Menu.TakesInput&&Menu.MadeStyleOf(UiKind.Back) is { }Back){ Result.Add(Flow.Mark(UiKind.Back,Back)); }
+        if(Chosen is not null&&Find(Deepest,Chosen.Key) is { }Row&&Menu.MadeStyleOf(UiKind.Cursor) is { }Cursor){
             var Box=Flow.Mark(UiKind.Cursor,Cursor);
             Box.Place=new Vector2(Row.Place.X,Row.Place.Y+(Row.Size.Y-Box.Size.Y)*0.5f)+Cursor.Offset(0);
             Result.Add(Box);
@@ -151,7 +157,7 @@ public sealed class UiMenuLayout {
         return Result;
     }
 
-    /// <summary>名前の部品。入れ子のメニューなら、親の中の 1 行。見えていなければ <see langword="null"/>。</summary>
+    /// <summary>名前か <see cref="UiNode.Key"/> の部品。入れ子のメニューなら、親の中の 1 行。繰り返しの部品を名前だけで聞くと、見えている最初の行。見えていなければ <see langword="null"/>。</summary>
     public UiBox?Row(string Name)=>this.Rows.GetValueOrDefault(Name);
     /// <summary>開いているメニューの中身。</summary>
     public UiBox?Surface(string Menu)=>this.Layers.FirstOrDefault(Layer=>Layer.Part!.Name==Menu);

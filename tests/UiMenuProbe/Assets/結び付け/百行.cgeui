@@ -1,0 +1,10 @@
+{
+  "schema": "cge-ui/1",
+  "kind": "screen", "name": "百行",
+  "children": [
+    { "kind": "menu", "name": "外", "children": [
+      { "kind": "item", "name": "行", "repeat": "道具", "sort": "{行.並び}", "text": "{行.名前}", "help": "使うと元気が出る", "value": "{行.個数}",
+        "action": { "event": "道具を使う", "道具": "{行}" } }
+    ] }
+  ]
+}

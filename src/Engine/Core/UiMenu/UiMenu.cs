@@ -2,152 +2,319 @@ using System.Text.Json;
 namespace CSharpGameEngine.Ui;
 /// <summary>矢印の向き。</summary>
 public enum UiArrow:byte { Left,Right,Up,Down }
-/// <summary>開いている階層と、選んでいる部品。画面の操作の状態は、これだけで決まる。</summary>
+/// <summary>開いている階層、選んでいる部品、1 字ずつ出す文の進み。画面の操作の状態は、これだけで決まる。</summary>
 /// <param name="Path">開いている下位メニューの名前。外側から <c>/</c> でつなぐ。一番外側のメニューはいつも開いているので、書かない。</param>
 /// <param name="Selected">選んでいる部品の名前。空なら、選んでいる物が無い。</param>
-public readonly record struct UiMenuState(string Path,string Selected);
+/// <param name="Row">選んでいるのが繰り返しの行なら、その元。</param>
+/// <param name="RevealSeconds">1 字ずつ出す文が替わってからの秒数。</param>
+/// <param name="RevealText">秒数がどの文の物か。1 字ずつ出す文が無ければ 0。</param>
+public readonly record struct UiMenuState(string Path,string Selected,UiRow?Row=null,float RevealSeconds=0f,ulong RevealText=0UL);
 /// <summary>押したか、値を変えた知らせ。</summary>
 /// <param name="Part">押した部品。<c>cancel</c> の知らせなら、画面そのもの。</param>
 /// <param name="Value"><c>slider</c> の新しい値。<c>toggle</c> は、入なら 1、切なら 0。ほかの種類では 0。</param>
-public readonly record struct UiMenuSignal(UiPart Part,float Value);
+/// <param name="Event">ゲームへ送る知らせ。</param>
+public readonly record struct UiMenuSignal(UiPart Part,float Value,UiEvent?Event=null);
 /// <summary>
-/// 画面 1 つの、意味の操作。場所も、キーも、時間も知らない。同じ画面なら、見た目を替えても結果は同じになる。見た目を見るのは、矢印の意味を決める時だけ。
+/// 画面 1 つの、意味の操作。場所も、キーも知らない。同じ画面と同じ値なら、見た目を替えても結果は同じになる。見た目を見るのは、矢印の意味を決める時だけ。
 /// </summary>
 public sealed class UiMenu {
-    /// <summary>ECS の値が読めない所に出す字。</summary>
-    private const string Unreadable="—";
-    private readonly Dictionary<UiPart,IReadOnlyList<UiPart>>Items=[];
-    private readonly Dictionary<(UiPart?Part,UiKind Kind,UiStates States),UiStyle>Styles=[];
+    private readonly Dictionary<(UiPart?Part,UiKind Kind,UiStates States),UiStyle>Styles;
+    private readonly Dictionary<string,IReadOnlyList<UiTemplatePart>>Templates;
     private readonly UiPart Outermost;
+    private readonly UiPart?Revealed;
+    private IUiValues?Values;
+    /// <summary>画面そのもの。</summary>
+    internal UiNode Root { get;private set; }
+    /// <summary>読めなかった所。今の値の分と、1 つ前の値の分。入力を調べる時と描く時で、読む所が違う。</summary>
+    private HashSet<UiUnread>Now=[],Before=[];
     public UiMenu(UiScreenDocument Document,UiLook Look){
         ArgumentNullException.ThrowIfNull(Document);
         ArgumentNullException.ThrowIfNull(Look);
         this.Document=Document;
         this.Look=Look;
+        this.Styles=[];
+        this.Templates=new(StringComparer.Ordinal);
         this.Outermost=Document.Parts.FirstOrDefault(static Part=>Part.IsOuterMenu)??Document.Root;
+        this.Revealed=Document.Parts.FirstOrDefault(static Part=>Part.Values.ContainsKey("reveal"));
         this.HasPressable=Document.Parts.Any(static Part=>Part.IsPressable);
+        this.RepeatedTypes=Document.Parts.Where(static Part=>Part.Values.ContainsKey("repeat")).Select(static Part=>Part.Values["repeat"].Text).ToHashSet(StringComparer.Ordinal);
+        this.Types=TypesIn(Document);
+        this.Root=new(this,Document.Root);
+    }
+    private UiMenu(UiMenu Shared){
+        this.Document=Shared.Document;
+        this.Look=Shared.Look;
+        this.Styles=Shared.Styles;
+        this.Templates=Shared.Templates;
+        this.Outermost=Shared.Outermost;
+        this.Revealed=Shared.Revealed;
+        this.HasPressable=Shared.HasPressable;
+        this.RepeatedTypes=Shared.RepeatedTypes;
+        this.Types=Shared.Types;
+        this.Root=new(this,this.Document.Root);
     }
     public UiScreenDocument Document { get; }
     public UiLook Look { get; }
-    /// <summary>押せる物があるか。無い画面は、操作を受けない。</summary>
+    /// <summary>押せる種類が、画面ファイルに書いてあるか。</summary>
     public bool HasPressable { get; }
-    /// <summary>開いている間、ゲームを止める画面か。</summary>
-    public bool IsPausing=>this.Document.Root.Values.TryGetValue("pause",out var Pause)&&Pause.Kind==JsonValueKind.True;
-
-    /// <summary>今の画面に合う状態へ直す。無い名前から後ろの階層は閉じ、選んでいる物が無ければ最初の項目を選ぶ。</summary>
-    public UiMenuState Settle(UiMenuState At){
-        if(!this.HasPressable){ return new("",""); }
-        var Opened=this.Opened(At);
-        var Items=this.ItemsOf(Opened[^1]);
-        var Selected=(Items.FirstOrDefault(Item=>Item.Name==At.Selected)??Items.FirstOrDefault())?.Name??"";
-        return new(PathOf(Opened,Opened.Count),Selected);
+    /// <summary>画面そのものが、今あるか。無ければ何も出さず、操作も受けず、ゲームも止めない。</summary>
+    public bool IsVisible=>this.Root.IsVisible;
+    /// <summary>今、操作を受けるか。押せる物が今 1 つも無い画面は受けないが、一番外側のメニューがあれば、項目が無くても「戻る」を受ける。</summary>
+    public bool TakesInput{
+        get{
+            if(!this.IsVisible){ return false; }
+            var First=this.Opened(default)[0];
+            return !First.IsGone&&(First.Kind==UiKind.Menu||First.Items.Count>0);
+        }
     }
-    /// <summary>開いているメニュー。外側から順に並べる。<c>menu</c> の無い画面では、画面そのもの。</summary>
-    public IReadOnlyList<UiPart>Opened(UiMenuState At){
-        var Result=new List<UiPart>{ this.Outermost };
+    /// <summary>この画面が読む、ECS の型の名前。無ければ、値が変わっても画面は変わらない。</summary>
+    public IReadOnlySet<string>Types { get; }
+    /// <summary>そのうち、行として並べる型。</summary>
+    public IReadOnlySet<string>RepeatedTypes { get; }
+    /// <summary>開いている間、ゲームを止める画面か。</summary>
+    public bool IsPausing=>this.IsVisible&&this.Document.Root.Values.TryGetValue("pause",out var Pause)&&Pause.Kind==JsonValueKind.True;
+    /// <summary>読めなかった値。見えていない部品の分は入らない。</summary>
+    public IReadOnlyCollection<UiUnread>Unread{
+        get{
+            if(this.Now.Count+this.Before.Count==0){ return []; }
+            return [.. this.Now.Union(this.Before)];
+        }
+    }
+
+    // ---- 値 ----
+
+    /// <summary>同じ画面を、別の Entity の値で見るための写し。見た目の計算は一緒に使う。</summary>
+    public UiMenu Fork(){
+        if(this.Types.Count==0){ return this; }
+        return new(this);
+    }
+    /// <summary>値を読み直す。前に受け取った <see cref="UiNode"/> は、古い値のまま残る。</summary>
+    public void Refresh(IUiValues Values){
+        ArgumentNullException.ThrowIfNull(Values);
+        if(this.Types.Count==0){ return; }
+        this.Values=Values;
+        this.Root=new(this,this.Document.Root);
+        (this.Now,this.Before)=(this.Before,this.Now);
+        this.Now.Clear();
+    }
+    private static HashSet<string>TypesIn(UiScreenDocument Document){
+        var Result=new HashSet<string>(StringComparer.Ordinal);
+        void Look(UiJsonNode Json){
+            if(Json.Kind==JsonValueKind.String&&Json.Text.Contains('{')&&!Json.Text.StartsWith('@')){
+                foreach(var Run in UiTemplate.Parse(Json.Text,out _)??[]){
+                    if(Run.IsBinding&&Run.Type!=UiTemplatePart.Row){ Result.Add(Run.Type); }
+                }
+            }
+            foreach(var Member in Json.Members){ Look(Member.Value); }
+        }
+        foreach(var (Name,Json) in Document.Parts.SelectMany(static Part=>Part.Values)){
+            if(Name=="repeat"){ Result.Add(Json.Text); }
+            else { Look(Json); }
+        }
+        return Result;
+    }
+    internal IReadOnlyList<UiTemplatePart>Template(string Text){
+        if(!this.Templates.TryGetValue(Text,out var Found)){ this.Templates.Add(Text,Found=UiTemplate.Parse(Text,out _)??[]); }
+        return Found;
+    }
+    internal UiValue Read(UiPart Part,string Entry,string Type,string Member,UiRow?Row){
+        if(this.Values is null){ return UiValue.Unbuilt; }
+        var Result=this.Values.Read(Type,Member,Row);
+        // まだ始まっていない会話のように、無いのが普通の場面がある。
+        if(!Result.IsRead&&!(Entry=="visible"&&Result.Kind==UiValueKind.None)){ this.Now.Add(new(Part,Type,Member,Result.Kind)); }
+        return Result;
+    }
+    private static readonly Comparer<UiValue>Order=Comparer<UiValue>.Create(static (Left,Right)=>UiValue.Compare(in Left,in Right));
+    /// <summary>繰り返しの行の元を、並べる順に返す。</summary>
+    internal IReadOnlyList<UiRow>RowsOf(UiPart Part,string Type){
+        if(this.Values is null){ return []; }
+        if(this.Values.RowsOf(Type) is not { }Rows){
+            this.Now.Add(new(Part,Type,"",UiValueKind.Unbuilt));
+            return [];
+        }
+        if(!Part.Values.TryGetValue("sort",out var Sort)||this.Template(Sort.Text) is not [{ Member.Length:>0 }Run]){ return Rows; }
+        // 元の並びは番号の順なので、同じ値なら番号の順になる。
+        return [.. Rows.Select(Row=>(Row,Value:this.Read(Part,"sort",Type,Run.Member,Row))).OrderBy(static Item=>Item.Value,Order).Select(static Item=>Item.Row)];
+    }
+
+    // ---- 状態 ----
+
+    /// <summary>今の画面に合う状態へ直す。無い名前から後ろの階層は閉じ、選んでいる物が無ければ同じ位置の項目を選ぶ。文が替わっていれば、秒数を 0 に戻す。</summary>
+    /// <param name="Position">選んでいた物が、上から何番目だったか。</param>
+    public UiMenuState Settle(UiMenuState At,int Position=0){
+        var Result=new UiMenuState("","",null,At.RevealSeconds,At.RevealText);
+        var Opened=this.Opened(At);
+        if(this.HasPressable){
+            var Items=Opened[^1].Items;
+            var Chosen=Find(Items,At);
+            var Path=PathOf(Opened,Opened.Count);
+            if(Chosen is null&&Items.Count>0){
+                // 開いていたメニューごと消えたか、何も選んでいなければ、最初の項目にする。
+                if(Path!=(At.Path??"")||string.IsNullOrEmpty(At.Selected)){ Position=0; }
+                Chosen=Items[Math.Clamp(Position,0,Items.Count-1)];
+            }
+            Result=On(Result with { Path=Path },Chosen);
+        }
+        if(this.RevealIn(Opened) is not { }Text){ return Result with { RevealSeconds=0f,RevealText=0UL }; }
+        var Mark=UiReveal.Mark(Text.TextOf("text"));
+        if(Mark!=At.RevealText){ return Result with { RevealSeconds=0f,RevealText=Mark }; }
+        return Result;
+    }
+    /// <summary>選んでいる物が、上から何番目か。無ければ 0。</summary>
+    public int PositionOf(UiMenuState At)=>Math.Max(0,IndexOf(this.Opened(At)[^1].Items,At));
+    private static UiMenuState On(UiMenuState At,UiNode?Item)=>At with { Selected=Item?.Name??"",Row=Item?.Row };
+    /// <summary>名前と行の両方が合う物。行を書いていなければ、その名前の最初の行。</summary>
+    private static bool IsAt(UiNode Item,UiMenuState At)=>Item.Name==At.Selected&&(Item.Row==At.Row||Item.Row is null||At.Row is null);
+    private static UiNode?Find(IReadOnlyList<UiNode>Items,UiMenuState At){
+        var Index=IndexOf(Items,At);
+        if(Index<0){ return null; }
+        return Items[Index];
+    }
+    private static int IndexOf(IReadOnlyList<UiNode>Items,UiMenuState At){
+        for(var Index=0;Index<Items.Count;Index++){
+            if(IsAt(Items[Index],At)){ return Index; }
+        }
+        return -1;
+    }
+    /// <summary>開いているメニュー。外側から順に並べる。<c>menu</c> の無い画面では、画面そのもの。一番外側のメニューが今無ければ、空のメニュー 1 つ。</summary>
+    public IReadOnlyList<UiNode>Opened(UiMenuState At){
+        var First=this.Root;
+        if(!ReferenceEquals(this.Outermost,this.Document.Root)){ First=Within(this.Root,this.Outermost)??new(this,this.Outermost){ IsGone=true }; }
+        var Result=new List<UiNode>{ First };
         if(string.IsNullOrEmpty(At.Path)){ return Result; }
         foreach(var Name in At.Path.Split('/')){
-            if(this.ItemsOf(Result[^1]).FirstOrDefault(Item=>Item.Kind==UiKind.Menu&&Item.Name==Name) is not { }Next){ break; }
+            if(Result[^1].Items.FirstOrDefault(Item=>Item.Kind==UiKind.Menu&&Item.Name==Name) is not { }Next){ break; }
             Result.Add(Next);
         }
         return Result;
     }
-    private static string PathOf(IReadOnlyList<UiPart>Opened,int Depth)=>string.Join('/',Opened.Take(Depth).Skip(1).Select(static Menu=>Menu.Name));
-    /// <summary>メニューの中の、選べる物。まとまりの中の物も、同じ並びに入る。</summary>
-    public IReadOnlyList<UiPart>ItemsOf(UiPart Menu){
-        ArgumentNullException.ThrowIfNull(Menu);
-        if(this.Items.TryGetValue(Menu,out var Found)){ return Found; }
-        var Result=new List<UiPart>();
-        void Collect(UiPart Owner){
-            foreach(var Child in Owner.Children){
-                if(!IsPresent(Child)){ continue; }
-                if(Child.IsPressable){ Result.Add(Child); }
-                else if(Child.Kind==UiKind.Group){ Collect(Child); }
-            }
+    /// <summary>同じ面の上にある部品。中のメニューの中身は、別の面なので見ない。</summary>
+    private static UiNode?Within(UiNode Owner,UiPart Part){
+        foreach(var Child in Owner.Children){
+            if(Child.Part==Part){ return Child; }
+            if(Child.Kind==UiKind.Group&&Within(Child,Part) is { }Found){ return Found; }
         }
-        Collect(Menu);
-        this.Items.Add(Menu,Result);
-        return Result;
+        return null;
     }
-    public UiPart?Chosen(UiMenuState At)=>this.ItemsOf(this.Opened(At)[^1]).FirstOrDefault(Item=>Item.Name==At.Selected);
+    private static string PathOf(IReadOnlyList<UiNode>Opened,int Depth)=>string.Join('/',Opened.Take(Depth).Skip(1).Select(static Menu=>Menu.Name));
+    /// <summary>メニューの中の、選べる物。まとまりの中の物も、同じ並びに入る。</summary>
+    public IReadOnlyList<UiNode>ItemsOf(UiNode Menu){
+        ArgumentNullException.ThrowIfNull(Menu);
+        return Menu.Items;
+    }
+    public UiNode?Chosen(UiMenuState At)=>Find(this.Opened(At)[^1].Items,At);
+
+    // ---- 1 字ずつ出す文 ----
+
+    /// <summary>1 字ずつ出す文のうち、今見えている物。</summary>
+    private UiNode?RevealIn(IReadOnlyList<UiNode>Opened){
+        if(this.Revealed is not { }Part){ return null; }
+        if(Within(this.Root,Part) is { }Found){ return Found; }
+        foreach(var Menu in Opened){
+            if(Within(Menu,Part) is { }Inside){ return Inside; }
+        }
+        return null;
+    }
+    /// <summary>全部出るまでの秒数。1 字ずつ出す文が無ければ 0。</summary>
+    private float RevealLength(UiMenuState At){
+        if(this.Revealed is not { }Part||this.RevealIn(this.Opened(At)) is not { }Text){ return 0f; }
+        return UiReveal.Count(Text.TextOf("text"))*Part.Values["reveal"].Number;
+    }
+    /// <summary>文を、過ぎた秒数だけ先へ進める。出そろったら止まる。</summary>
+    public UiMenuState Advance(UiMenuState At,float Seconds){
+        var Length=this.RevealLength(At);
+        if(At.RevealSeconds>=Length){ return At; }
+        return At with { RevealSeconds=Math.Min(At.RevealSeconds+Seconds,Length) };
+    }
+    /// <summary>まだ出そろっていなければ、残りを全部出す。出そろっていれば、何も変えずに false。</summary>
+    internal bool ShowAll(ref UiMenuState At){
+        var Length=this.RevealLength(At);
+        if(At.RevealSeconds>=Length){ return false; }
+        At=At with { RevealSeconds=Length };
+        return true;
+    }
+    /// <summary>1 字ずつ出す文の、今出ている字数。1 字ずつ出す部品でなければ、全部。</summary>
+    internal int LettersOf(UiPart Part,UiMenuState At){
+        if(Part!=this.Revealed||At.RevealSeconds>=this.RevealLength(At)){ return int.MaxValue; }
+        return UiReveal.LettersAt(At.RevealSeconds,Part.Values["reveal"].Number);
+    }
+
+    // ---- 操作 ----
 
     /// <summary>今のメニューの中で、次か前へ動く。端では反対の端へ回る。</summary>
     /// <param name="IsHeld">押し続けの繰り返し。端で止める。</param>
     public bool Move(ref UiMenuState At,int Step,bool IsHeld=false){
-        var Items=this.ItemsOf(this.Opened(At)[^1]);
+        var Items=this.Opened(At)[^1].Items;
         if(Items.Count==0){ return false; }
-        var Now=IndexOf(Items,At.Selected);
+        var Now=IndexOf(Items,At);
         var Next=Now+Step;
         if(Now<0){ Next=0; }
         else if(IsHeld){ Next=Math.Clamp(Next,0,Items.Count-1); }
         else { Next=(Next%Items.Count+Items.Count)%Items.Count; }
         if(Next==Now){ return false; }
-        At=At with { Selected=Items[Next].Name };
+        At=On(At,Items[Next]);
         return true;
-    }
-    private static int IndexOf(IReadOnlyList<UiPart>Items,string Name){
-        for(var Index=0;Index<Items.Count;Index++){
-            if(Items[Index].Name==Name){ return Index; }
-        }
-        return -1;
     }
     /// <summary>選んでいる行の下位メニューを開き、最初の項目を選ぶ。</summary>
     public bool Open(ref UiMenuState At){
-        if(this.Chosen(At) is not { Kind:UiKind.Menu }Row||!IsEnabled(Row)){ return false; }
+        if(this.Chosen(At) is not { Kind:UiKind.Menu }Row||!Row.IsEnabled){ return false; }
         var Opened=this.Opened(At);
-        At=new(PathOf([.. Opened,Row],Opened.Count+1),this.ItemsOf(Row).FirstOrDefault()?.Name??"");
+        At=On(At with { Path=PathOf([.. Opened,Row],Opened.Count+1) },Row.Items.FirstOrDefault());
         return true;
     }
     /// <summary>一番奥のメニューを閉じ、開いていた行を選ぶ。一番外側なら <c>cancel</c> の知らせを出す。</summary>
     public bool Back(ref UiMenuState At,ICollection<UiMenuSignal>Signals){
         var Opened=this.Opened(At);
         if(Opened.Count>1){
-            At=new(PathOf(Opened,Opened.Count-1),Opened[^1].Name);
+            At=On(At with { Path=PathOf(Opened,Opened.Count-1) },Opened[^1]);
             return true;
         }
         if(!this.Document.Root.Values.ContainsKey("cancel")){ return false; }
-        Signals.Add(new(this.Document.Root,0f));
+        Signal(this.Root,0f,Signals);
         return true;
     }
-    /// <summary>下位メニューがあれば開く。無ければ <c>action</c> の知らせを出す。<c>slider</c> では何もしない。</summary>
+    private static void Signal(UiNode Node,float Value,ICollection<UiMenuSignal>Signals)=>Signals.Add(new(Node.Part,Value,Node.Event(Value)));
+    /// <summary>下位メニューがあれば開く。無ければ <c>action</c> の知らせを出す。<c>slider</c> では何もしない。1 字ずつ出す文が出そろう前なら、残りを全部出すだけにする。</summary>
     public bool Decide(ref UiMenuState At,ICollection<UiMenuSignal>Signals){
-        if(this.Chosen(At) is not { }Part||!IsEnabled(Part)){ return false; }
-        switch(Part.Kind){
+        if(this.ShowAll(ref At)){ return true; }
+        if(this.Chosen(At) is not { }Item||!Item.IsEnabled){ return false; }
+        switch(Item.Kind){
             case UiKind.Menu:return this.Open(ref At);
             case UiKind.Slider:return false;
             case UiKind.Toggle:{
-                if(IsOn(Part) is not { }On){ return false; }
+                if(Item.IsOn is not { }On){ return false; }
                 var Next=1f;
                 if(On){ Next=0f; }
-                Signals.Add(new(Part,Next));
+                Signal(Item,Next,Signals);
                 return true;
             }
             default:
-                Signals.Add(new(Part,0f));
+                Signal(Item,0f,Signals);
                 return true;
         }
     }
     /// <summary>選んでいる <c>slider</c> の値を、<c>step</c> の何倍か変える。範囲の端で止まり、変わらなければ知らせない。</summary>
     public bool Change(UiMenuState At,int Step,ICollection<UiMenuSignal>Signals){
-        if(this.Chosen(At) is not { Kind:UiKind.Slider }Part||!IsEnabled(Part)||RangeOf(Part) is not { }Range){ return false; }
-        return Send(Part,Range,Math.Clamp(Range.Value+Range.Step*Step,Range.Least,Range.Most),Signals);
+        if(this.Chosen(At) is not { Kind:UiKind.Slider }Item||!Item.IsEnabled||Item.Range is not { }Range){ return false; }
+        return Send(Item,Range,Math.Clamp(Range.Value+Range.Step*Step,Range.Least,Range.Most),Signals);
     }
     /// <summary>選んでいる <c>slider</c> を、決めた値にする。値は、下限から <c>step</c> ずつの所か、上限にそろえる。</summary>
     public bool Place(UiMenuState At,float Value,ICollection<UiMenuSignal>Signals){
-        if(this.Chosen(At) is not { Kind:UiKind.Slider }Part||!IsEnabled(Part)||RangeOf(Part) is not { }Range||!float.IsFinite(Value)){ return false; }
-        return Send(Part,Range,Range.Settle(Value),Signals);
+        if(this.Chosen(At) is not { Kind:UiKind.Slider }Item||!Item.IsEnabled||Item.Range is not { }Range||!float.IsFinite(Value)){ return false; }
+        return Send(Item,Range,Range.Settle(Value),Signals);
     }
-    private static bool Send(UiPart Part,UiRange Range,float Value,ICollection<UiMenuSignal>Signals){
+    private static bool Send(UiNode Item,UiRange Range,float Value,ICollection<UiMenuSignal>Signals){
         if(Value==Range.Value){ return false; }
-        Signals.Add(new(Part,Value));
+        Signal(Item,Value,Signals);
         return true;
     }
-    /// <summary>開いている階層のどれかにある部品を、名前で選ぶ。見えているかは調べない。無ければ、何も変えずに false。</summary>
+    /// <summary>開いている階層のどれかにある部品を選ぶ。見えているかは調べない。無ければ、何も変えずに false。</summary>
+    /// <param name="Name">部品の名前か、<see cref="UiNode.Key"/>。繰り返しの部品を名前だけで指すと、最初の行になる。</param>
     public bool Point(ref UiMenuState At,string Name){
         var Opened=this.Opened(At);
         for(var Depth=Opened.Count;Depth>0;Depth--){
-            if(IndexOf(this.ItemsOf(Opened[Depth-1]),Name)<0){ continue; }
-            At=new(PathOf(Opened,Depth),Name);
+            if(Opened[Depth-1].Items.FirstOrDefault(Item=>Item.Key==Name||Item.Name==Name) is not { }Found){ continue; }
+            At=On(At with { Path=PathOf(Opened,Depth) },Found);
             return true;
         }
         return false;
@@ -155,9 +322,10 @@ public sealed class UiMenu {
     /// <summary>今のメニューの中の、<c>access</c> が同じ字の項目を、指して決定する。</summary>
     public bool Access(ref UiMenuState At,char Key,ICollection<UiMenuSignal>Signals){
         var Wanted=char.ToUpperInvariant(Key);
-        var Found=this.ItemsOf(this.Opened(At)[^1]).FirstOrDefault(Item=>Item.Values.TryGetValue("access",out var Written)&&Written.Text.Length==1&&char.ToUpperInvariant(Written.Text[0])==Wanted);
+        var Found=this.Opened(At)[^1].Items.FirstOrDefault(Item=>Item.Part.Values.TryGetValue("access",out var Written)&&Written.Text.Length==1&&char.ToUpperInvariant(Written.Text[0])==Wanted);
         if(Found is null){ return false; }
-        At=At with { Selected=Found.Name };
+        if(this.ShowAll(ref At)){ return true; }
+        At=On(At,Found);
         this.Decide(ref At,Signals);
         return true;
     }
@@ -181,7 +349,7 @@ public sealed class UiMenu {
         if(!IsSideways){ return false; }
         for(var Depth=Opened.Count-1;Depth>0;Depth--){
             if(!this.IsRow(Opened[Depth-1])){ continue; }
-            var Beside=new UiMenuState(PathOf(Opened,Depth),Opened[Depth].Name);
+            var Beside=On(At with { Path=PathOf(Opened,Depth) },Opened[Depth]);
             if(!this.Move(ref Beside,Forward,IsHeld)){ return false; }
             this.Open(ref Beside);
             At=Beside;
@@ -189,40 +357,10 @@ public sealed class UiMenu {
         }
         return false;
     }
-    private bool IsRow(UiPart Menu)=>this.StyleOf(Menu).IsRow;
+    private bool IsRow(UiNode Menu)=>this.StyleOf(Menu.Part).IsRow;
 
-    /// <summary>今あるか。まだ ECS の値は読めないので、<c>visible</c> の結び付けは「無い」、<c>repeat</c> は 0 行とする（ui.binding で読む）。</summary>
-    internal static bool IsPresent(UiPart Part)=>!Part.Values.ContainsKey("repeat")&&IsTrue(Part,"visible");
-    internal static bool IsEnabled(UiPart Part)=>IsTrue(Part,"enabled");
-    private static bool IsTrue(UiPart Part,string Name)=>!Part.Values.TryGetValue(Name,out var Written)||Written.Kind==JsonValueKind.True;
-    /// <summary>入り切りの今の値。読めなければ <see langword="null"/>。</summary>
-    internal static bool?IsOn(UiPart Part){
-        if(!Part.Values.TryGetValue("value",out var Written)||Written.Kind is not (JsonValueKind.True or JsonValueKind.False)){ return null; }
-        return Written.Kind==JsonValueKind.True;
-    }
-    /// <summary><c>slider</c> と <c>gauge</c> の、今の値と範囲。読めなければ <see langword="null"/>。</summary>
-    internal static UiRange?RangeOf(UiPart Part){
-        float Read(string Name,float Missing){
-            if(!Part.Values.TryGetValue(Name,out var Written)){ return Missing; }
-            return Written.Number;
-        }
-        var Range=new UiRange(Read("value",float.NaN),Read("min",0f),Read("max",float.NaN),Read("step",1f));
-        if(!float.IsFinite(Range.Value+Range.Least+Range.Most+Range.Step)||Range.Most<=Range.Least){ return null; }
-        return Range;
-    }
-    /// <summary>画面に出す字。<paramref name="Name"/> は <c>text</c>、<c>help</c>、<c>value</c>。</summary>
-    internal string TextOf(UiPart Part,string Name){
-        if(!Part.Values.TryGetValue(Name,out var Written)){ return ""; }
-        var Text=Written.Text;
-        if(Written.Kind==JsonValueKind.String&&Text.Contains('{')&&!Text.StartsWith('@')){
-            Text=string.Concat((UiTemplate.Parse(Text,out _)??[]).Select(static Run=>{
-                if(Run.IsBinding){ return Unreadable; }
-                return Run.Literal;
-            }));
-        }
-        if(Name=="value"&&Part.Values.TryGetValue("unit",out var Unit)){ Text=this.Look.Unit(Unit.Text).Replace("{0}",Text,StringComparison.Ordinal); }
-        return Text;
-    }
+    // ---- 見た目 ----
+
     /// <summary>部品の見た目。メニューなら、開いた中身。</summary>
     internal UiStyle StyleOf(UiPart Part,UiStates States=UiStates.None){
         if(this.Styles.TryGetValue((Part,Part.Kind,States),out var Found)){ return Found; }

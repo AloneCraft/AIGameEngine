@@ -1,0 +1,61 @@
+<Project>
+  <!--
+    画面ファイル（*.cgeui）と見た目ファイル（*.cgeuitheme）の中身を、ゲームのビルドで調べる。Cge ui build が、間違いを「道(行,列): error 番号: 文」の形で書き、
+    ここがそのままビルドの誤りにする。型とイベントの名前は、同じビルドのソース生成器（SYSGEN048～052）が調べる。
+    画面ファイルの無いゲームでは、何も動かない。調べるファイルと道具が前と同じで、前に間違いも警告も無ければ、調べ直さない。
+  -->
+  <PropertyGroup Condition="'$(CgeGameProject)' == 'true'">
+    <CgeUiChecker Condition="'$(CgeEngineMode)' == 'Package' and '$(CgeUiChecker)' == ''">$(CgeEngineRoot)tools\Cge\Cge.dll</CgeUiChecker>
+    <CgeToolBuildProperties Condition="'$(CgeToolBuildProperties)' == ''">Configuration=$(Configuration);Platform=AnyCPU</CgeToolBuildProperties>
+    <CgeToolRemoveProperties Condition="'$(CgeToolRemoveProperties)' == ''">CgeGameProject;CgeDepthMapping;RuntimeIdentifier;SelfContained;PublishDir;TargetFramework;TargetFrameworks;OutputPath;BaseOutputPath;IntermediateOutputPath;BaseIntermediateOutputPath;CgeNumericMode;CgeFixedBits;CgeFractionalBits;CgeNumericProfileId</CgeToolRemoveProperties>
+  </PropertyGroup>
+  <Target Name="_CgeFindUiFiles" Condition="'$(CgeGameProject)' == 'true' and '$(DesignTimeBuild)' != 'true'">
+    <!-- 使う素材は構成と環境で違うので、一覧も分ける。同時にビルドしても、同じファイルを取り合わない。 -->
+    <PropertyGroup>
+      <_CgeUiFolder>$([MSBuild]::NormalizeDirectory('$(MSBuildProjectDirectory)','$(IntermediateOutputPath)','cge-ui'))</_CgeUiFolder>
+      <_CgeUiList>$(_CgeUiFolder)files.txt</_CgeUiList>
+      <_CgeUiStamp>$(_CgeUiFolder)checked.stamp</_CgeUiStamp>
+    </PropertyGroup>
+    <ItemGroup>
+      <_CgeUiScreen Include="@(AdditionalFiles)" Condition="'%(Extension)' == '.cgeui'" />
+    </ItemGroup>
+    <ItemGroup Condition="'@(_CgeUiScreen)' != ''">
+      <_CgeUiAll Include="@(None);@(Content);@(AdditionalFiles)" />
+      <_CgeUiFile Include="@(_CgeUiAll)" Condition="'%(Extension)' == '.cgeui' or '%(Extension)' == '.cgeuitheme' or '%(Extension)' == '.cgefont' or '%(Extension)' == '.png' or '%(Extension)' == '.jpg' or '%(Extension)' == '.jpeg' or '%(Extension)' == '.wav' or '%(Extension)' == '.json'">
+        <Served>%(Identity)</Served>
+      </_CgeUiFile>
+      <_CgeUiFile Condition="'%(_CgeUiFile.Link)' != ''">
+        <Served>%(_CgeUiFile.Link)</Served>
+      </_CgeUiFile>
+    </ItemGroup>
+    <!-- 版の行は Cge が読み飛ばす。エンジンを替えると一覧が変わるので、必ず調べ直す。取り出した DLL の時刻は、入れた時ではなく作った時の物になる。 -->
+    <WriteLinesToFile Condition="'@(_CgeUiScreen)' != ''" File="$(_CgeUiList)" Lines="engine $(CgeEngineVersion) $(CgeEngineRoot);@(_CgeUiFile->'%(Served)|%(FullPath)'->Distinct())" Overwrite="true" WriteOnlyWhenDifferent="true" />
+  </Target>
+  <Target Name="_CgeBuildUiTools" DependsOnTargets="_CgeFindUiFiles" Condition="'$(CgeGameProject)' == 'true' and '$(DesignTimeBuild)' != 'true'">
+    <!-- ゲームだけを組み立てる時は、この道具の参照がまだ戻っていないことがある。 -->
+    <MSBuild Condition="'$(CgeEngineMode)' == 'Source' and '@(_CgeUiScreen)' != ''" Projects="$(CgeEngineRoot)tools\Cge\Cge.csproj" Targets="Restore" BuildInParallel="false"
+      Properties="$(CgeToolBuildProperties);MSBuildRestoreSessionId=$([System.Guid]::NewGuid())" RemoveProperties="$(CgeToolRemoveProperties)" />
+    <MSBuild Condition="'$(CgeEngineMode)' == 'Source' and '@(_CgeUiScreen)' != ''" Projects="$(CgeEngineRoot)tools\Cge\Cge.csproj" Targets="Build" BuildInParallel="false"
+      Properties="$(CgeToolBuildProperties)" RemoveProperties="$(CgeToolRemoveProperties)">
+      <Output TaskParameter="TargetOutputs" ItemName="_CgeUiToolAssembly" />
+    </MSBuild>
+    <PropertyGroup Condition="'@(_CgeUiToolAssembly)' != ''">
+      <CgeUiChecker>@(_CgeUiToolAssembly->WithMetadataValue('Filename','Cge')->'%(FullPath)')</CgeUiChecker>
+    </PropertyGroup>
+    <!-- 調べ方の本体は Engine.dll にある。Cge.dll の時刻だけでは、決まりが変わったことに気付けない。 -->
+    <ItemGroup Condition="'@(_CgeUiScreen)' != ''">
+      <_CgeUiInput Include="@(_CgeUiFile->'%(FullPath)');$(_CgeUiList);$(CgeUiChecker);$([System.IO.Path]::GetDirectoryName('$(CgeUiChecker)'))\Engine.dll" />
+    </ItemGroup>
+  </Target>
+  <!-- 画面ファイルが無ければ Inputs が空になるので、この段は飛ぶ。 -->
+  <Target Name="CgeCheckUi" BeforeTargets="CoreCompile" DependsOnTargets="_CgeFindUiFiles;_CgeBuildUiTools"
+    Condition="'$(CgeGameProject)' == 'true' and '$(DesignTimeBuild)' != 'true'"
+    Inputs="@(_CgeUiInput)" Outputs="$(_CgeUiStamp)">
+    <!-- 印のファイルは、間違いも警告も無い時にだけ Cge が作る。直すまで、毎回同じ文が出る。 -->
+    <Exec Command="dotnet &quot;$(CgeUiChecker)&quot; ui build &quot;$(_CgeUiList)&quot; &quot;$(_CgeUiStamp)&quot;" StandardOutputImportance="low" StdOutEncoding="utf-8" StdErrEncoding="utf-8" IgnoreExitCode="true">
+      <Output TaskParameter="ExitCode" PropertyName="_CgeUiExitCode" />
+    </Exec>
+    <!-- 書き間違いは、上で誤りの行になって止まる。ここに来るのは、道具そのものが動かなかった時である。 -->
+    <Error Condition="'$(_CgeUiExitCode)' != '0'" Text="画面ファイルの検査を終えられませんでした。" />
+  </Target>
+</Project>

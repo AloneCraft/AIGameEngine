@@ -97,4 +97,5 @@
   </Target>
   <Import Project="$(MSBuildThisFileDirectory)CSharpGameEngine.ModelContent.targets" />
   <Import Project="$(MSBuildThisFileDirectory)CSharpGameEngine.TileContent.targets" />
+  <Import Project="$(MSBuildThisFileDirectory)CSharpGameEngine.UiContent.targets" />
 </Project>

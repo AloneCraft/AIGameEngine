@@ -12,6 +12,8 @@ public static class UiMenuPainter {
     /// <summary>まだ描けない値の名前。ui.shapes、ui.motion、ui.scene で描けるようにする。</summary>
     private static readonly HashSet<string>Later=new(StringComparer.Ordinal) { "tilt","scale","points","outline","spacing","letters","decor","motion","loss" };
 
+    /// <param name="Hovered">乗っている部品の <see cref="UiNode.Key"/>。</param>
+    /// <param name="Pressed">押している部品の <see cref="UiNode.Key"/>。</param>
     public static void Paint(UiMenu Menu,UiMenuState At,UiMenuLayout Layout,string Hovered,string Pressed,IUiMeasure Measure,ICollection<UiDraw>Result){
         ArgumentNullException.ThrowIfNull(Menu);
         ArgumentNullException.ThrowIfNull(Layout);
@@ -41,14 +43,17 @@ public static class UiMenuPainter {
         return [.. Found];
     }
 
-    private readonly struct Brush(UiMenu Menu,UiMenuState At,string Hovered,string Pressed,IUiMeasure Measure,ICollection<UiDraw>Result) {
+    private struct Brush(UiMenu Menu,UiMenuState At,string Hovered,string Pressed,IUiMeasure Measure,ICollection<UiDraw>Result) {
         /// <summary>入れ物から受け継ぐ、ずれと濃さ。</summary>
         private readonly record struct Above(Vector2 Shift,float Opacity) {
             internal Above With(UiStyle Style)=>new(this.Shift+Style.Shift,this.Opacity*Style.Opacity);
         }
 
+        /// <summary>選んでいる部品の <see cref="UiNode.Key"/>。</summary>
+        private string Chosen="";
         internal void Paint(UiMenuLayout Layout){
-            var Opened=Menu.Opened(At).Select(static Part=>Part.Name).ToHashSet(StringComparer.Ordinal);
+            var Opened=Menu.Opened(At).Select(static Node=>Node.Key).ToHashSet(StringComparer.Ordinal);
+            this.Chosen=Menu.Chosen(At)?.Key??"";
             foreach(var Layer in Layout.Layers){
                 var IsDeepest=ReferenceEquals(Layer,Layout.Layers[^1]);
                 var States=UiStates.None;
@@ -66,19 +71,20 @@ public static class UiMenuPainter {
 
         /// <summary>行の今の状態。</summary>
         private UiStates StatesOf(UiBox Row,HashSet<string>Opened,bool IsDeepest){
-            var Part=Row.Part!;
+            var Node=Row.Node!;
+            var Part=Node.Part;
             if(Row.Kind==UiKind.Gauge){
-                if(UiMenu.RangeOf(Part) is { }Range&&Range.Share<=Menu.StyleOf(Part).Low){ return UiStates.Low; }
+                if(Node.Range is { }Range&&Range.Share<=Menu.StyleOf(Part).Low){ return UiStates.Low; }
                 return UiStates.None;
             }
             if(!Part.IsPressable){ return UiStates.None; }
             var Result=UiStates.None;
-            if(Row.Kind==UiKind.Toggle&&UiMenu.IsOn(Part)==true){ Result|=UiStates.On; }
-            if(Part.Kind==UiKind.Menu&&Opened.Contains(Part.Name)){ Result|=UiStates.Open; }
-            if(Part.Name==Hovered){ Result|=UiStates.Hover; }
-            if(IsDeepest&&Part.Name==At.Selected){ Result|=UiStates.Selected; }
-            if(Part.Name==Pressed){ Result|=UiStates.Pressed; }
-            if(!UiMenu.IsEnabled(Part)){ Result|=UiStates.Disabled; }
+            if(Row.Kind==UiKind.Toggle&&Node.IsOn==true){ Result|=UiStates.On; }
+            if(Part.Kind==UiKind.Menu&&Opened.Contains(Node.Key)){ Result|=UiStates.Open; }
+            if(Node.Key==Hovered){ Result|=UiStates.Hover; }
+            if(IsDeepest&&Node.Key==this.Chosen){ Result|=UiStates.Selected; }
+            if(Node.Key==Pressed){ Result|=UiStates.Pressed; }
+            if(!Node.IsEnabled){ Result|=UiStates.Disabled; }
             return Result;
         }
 
@@ -173,7 +179,7 @@ public static class UiMenuPainter {
                     case UiKind.Group:this.Contents(Box,Own,Opened,IsDeepest);break;
                     case UiKind.Text:this.Text(Box,Menu.StyleOf(Box.Part!),Style,Own);break;
                     case UiKind.Image:{
-                        var Source=UiFlowLayout.ImageOf(Box.Part!);
+                        var Source=Box.Node!.Image;
                         if(Source.Length>0){ this.Image(Box.Place+Style.Padding,Box.Size-Style.Padding*2f,Source,Own); }
                         break;
                     }
@@ -196,7 +202,7 @@ public static class UiMenuPainter {
                 switch(Box.Inner){
                     case UiLookTable.Icon:this.Image(Box.Place+Part.Padding,Box.Size-Part.Padding*2f,Menu.Look.Icon(Row.Part!.Values["icon"].Text),Own);break;
                     case UiLookTable.Arrow:this.Mark(Box,Part,Style.TextColor,Own,UiLookTable.Arrow,ArrowOf(Menu.StyleOf(OwnerOf(Row.Part!)).Submenu));break;
-                    case UiLookTable.Value when Row.Kind==UiKind.Toggle&&Box.Text.Length==0:this.Check(Box,Part,UiMenu.IsOn(Row.Part!)==true,Own);break;
+                    case UiLookTable.Value when Row.Kind==UiKind.Toggle&&Box.Text.Length==0:this.Check(Box,Part,Row.Node!.IsOn==true,Own);break;
                     default:this.Text(Box,Usual[Box.Inner],Part,Own);break;
                 }
             }
@@ -208,14 +214,16 @@ public static class UiMenuPainter {
         }
         /// <summary>今の量の所まで塗る帯。</summary>
         private void Bar(UiBox Box,UiStyle Style,Above Own){
-            if(UiMenu.RangeOf(Box.Part!) is not { }Range){ return; }
+            if(Box.Node!.Range is not { }Range){ return; }
             var Size=new Vector2(Box.Size.X*Range.Share,Box.Size.Y);
             if(Style.Fill is { }Color){ this.Fill(Box.Place,Size,Color,Own); }
             if(Size.X>0f){ this.Frame(Box.Place,Size,Style,Own); }
         }
         /// <param name="Usual">場所を決めた、状態の無い見た目。</param>
         private void Text(UiBox Box,UiStyle Usual,UiStyle Style,Above Own){
-            if(Box.Text.Length==0){ return; }
+            var Text=Box.Text;
+            if(Box.Node is { }Node&&Box.Inner.Length==0){ Text=UiReveal.Cut(Text,Menu.LettersOf(Node.Part,At)); }
+            if(Text.Length==0){ return; }
             var Place=Box.Place+Style.Padding;
             var Size=Box.Size-Style.Padding*2f;
             // 状態で字の大きさが変わっても、押せる場所は動かさない。縦の中央だけをそろえる。
@@ -224,7 +232,7 @@ public static class UiMenuPainter {
                 Place.Y+=(Size.Y-Changed.Y)*0.5f;
                 Size=Changed;
             }
-            this.Add(new(UiDrawKind.Text,Place+Own.Shift,Size,Faded(Style.TextColor,Own),Style.Font,Box.Text,Style.Size));
+            this.Add(new(UiDrawKind.Text,Place+Own.Shift,Size,Faded(Style.TextColor,Own),Style.Font,Text,Style.Size));
         }
         /// <summary>入り切りの印。</summary>
         private void Check(UiBox Box,UiStyle Style,bool IsOn,Above Own){
