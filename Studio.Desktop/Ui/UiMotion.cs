@@ -12,15 +12,28 @@ namespace AIGameEngine.Studio;
 internal static partial class UiMotion {
     /// <summary>選んだ道具を示す動きの 1 周。移動と回転は R・U・F の順に 3 分の 1 ずつ、拡縮は広がって集まる。</summary>
     internal const double CueSeconds=2.4;
-    private const double Interval=1.0/30;
+    private const double Interval=1.0/30,SystemSeconds=1;
     private static readonly Stopwatch Clock=Stopwatch.StartNew();
-    private static readonly bool AllowedBySystem=ReadSystem();
     private static readonly List<(double From,double Length,Action<double> Step)> Playing=[];
     private static DispatcherQueueTimer? Timer;
-    private static bool Chosen=true;
+    private static bool Chosen=true,AllowedBySystem=ReadSystem();
+    private static double SystemReadAt;
 
     /// <summary>利用者の設定。Windows の「アニメーション効果」がオフなら、オンにしても動かさない。</summary>
-    internal static bool Enabled{get=>Chosen&&AllowedBySystem;set=>Chosen=value;}
+    internal static bool Enabled{
+        get=>Chosen&&AllowedBySystem;
+        set{
+            if(Chosen==value){return;}
+            Chosen=value;
+            Changed?.Invoke();
+        }
+    }
+    /// <summary>利用者はオンにしているのに、Windows の設定で止まっている。</summary>
+    internal static bool StoppedBySystem=>Chosen&&!AllowedBySystem;
+    /// <summary>Windows の設定の読み方。試験では、OS の設定を変えずに置き換える。</summary>
+    internal static Func<bool> SystemAllows{private get;set;}=ReadSystem;
+    /// <summary>利用者か Windows の設定が変わった。止まった画面も 1 回は描き直すために使う。</summary>
+    internal static event Action? Changed;
     internal static double Now=>Clock.Elapsed.TotalSeconds;
     internal static event Action<double>? Tick;
 
@@ -36,6 +49,7 @@ internal static partial class UiMotion {
     internal static void Stop()=>Timer?.Stop();
 
     private static void Advance(){
+        FollowSystem();
         for(var Index=Playing.Count-1;Index>=0;Index--){
             var (From,Length,Step)=Playing[Index];
             var Part=Math.Min(1,(Now-From)/Length);
@@ -44,6 +58,16 @@ internal static partial class UiMotion {
             Step(Ease(Part));
         }
         Tick?.Invoke(Now);
+    }
+
+    /// <summary>起動した後に Windows の設定が変わっても従う。1 秒に 1 回だけ読む。</summary>
+    private static void FollowSystem(){
+        if(Now-SystemReadAt<SystemSeconds){return;}
+        SystemReadAt=Now;
+        var Allowed=SystemAllows();
+        if(Allowed==AllowedBySystem){return;}
+        AllowedBySystem=Allowed;
+        Changed?.Invoke();
     }
 
     /// <summary>始まりが速く、終わりがゆっくりの動き。</summary>
