@@ -120,13 +120,23 @@ public readonly record struct FixedScalar<TFormat>(TFormat Raw):
         throw new OverflowException();
     }
 
-    /// <summary><typeparamref name="TFormat"/> が <see cref="Q32_32"/> の時だけ呼ぶ。</summary>
-    private static long Narrow(FixedScalar<TFormat> Value){
-        var Raw=Value.Raw;
-        return Unsafe.As<TFormat,long>(ref Raw);
-    }
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static FixedScalar<TFormat> operator -(FixedScalar<TFormat> Value)=>Zero-Value;
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static bool operator <(FixedScalar<TFormat> Left,FixedScalar<TFormat> Right)=>Compare(Left,Right)<0;
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static bool operator >(FixedScalar<TFormat> Left,FixedScalar<TFormat> Right)=>Compare(Left,Right)>0;
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static bool operator <=(FixedScalar<TFormat> Left,FixedScalar<TFormat> Right)=>Compare(Left,Right)<=0;
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static bool operator >=(FixedScalar<TFormat> Left,FixedScalar<TFormat> Right)=>Compare(Left,Right)>=0;
 
-    private static FixedScalar<TFormat> Widen(long Value)=>new(Unsafe.As<long,TFormat>(ref Value));
+    /// <summary><typeparamref name="TFormat"/> が <see cref="Q32_32"/> の時だけ呼ぶ。</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static long Narrow(FixedScalar<TFormat> Value)=>Unsafe.BitCast<TFormat,long>(Value.Raw);
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static FixedScalar<TFormat> Widen(long Value)=>new(Unsafe.BitCast<long,TFormat>(Value));
 
     private static bool TryBinary(FixedScalar<TFormat> Left,FixedScalar<TFormat> Right,Operation Op,out FixedScalar<TFormat> Result){
         Result=default;

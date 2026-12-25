@@ -32,6 +32,7 @@
     <Compile Include="$(MSBuildThisFileDirectory)Physics\TriangleGeometry.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Physics\FixedLanes.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Physics\WaterFlowSolver.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Physics\Fixed64Math.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Physics\WaterFloat.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Physics\DeterministicPhysicsWorld.Water.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Physics\PhysicsWorldIntegration.cs" />

@@ -1,8 +1,11 @@
+using System.Runtime.InteropServices;
 using CSharpGameEngine.Authoring;
 using CSharpGameEngine.Contracts;
 using CSharpGameEngine.Entities;
 using CSharpGameEngine.Numerics;
 using CSharpGameEngine.Runtime.Physics;
+using static CSharpGameEngine.Runtime.Physics.Fixed64Math;
+using Fixed64=CSharpGameEngine.Numerics.FixedScalar<CSharpGameEngine.Numerics.Q32_32>;
 namespace CSharpGameEngine.Runtime.Windows;
 /// <summary>ある場所の水。</summary>
 /// <param name="Water">水を持つ Entity（<see cref="WaterFlow"/> か <see cref="WaterSurface"/>）。</param>
@@ -17,16 +20,11 @@ public readonly record struct WaterSample(Entity Water,LogicalScalar Level,Logic
 /// 値は、直前の物理のティックで決まった水を表す。
 /// </summary>
 [EngineService]
-public sealed class Waters:IWaterColumns {
+public sealed class Waters {
     /// <summary>平らな水面 1 つ。</summary>
     private sealed record Surface(Entity Entity,ulong StableId,Logical.Vector3 Centre,Logical.Vector3 AxisR,Logical.Vector3 AxisF,LogicalScalar HalfWidth,LogicalScalar HalfLength,
         LogicalScalar Depth,LogicalScalar Density,LogicalScalar Drag) {
         internal LogicalScalar Bottom=>this.Centre.U-this.Depth;
-        internal bool Covers(LogicalScalar R,LogicalScalar F){
-            var (AwayR,AwayF)=(R-this.Centre.R,F-this.Centre.F);
-            return Within(AwayR*this.AxisR.R+AwayF*this.AxisR.F,this.HalfWidth)&&Within(AwayR*this.AxisF.R+AwayF*this.AxisF.F,this.HalfLength);
-        }
-        private static bool Within(LogicalScalar Value,LogicalScalar Limit)=>Value<=Limit&&-Value<=Limit;
         internal PhysicsAabb Bounds { get {
             // 向きの長さは 1 とは限らない（拡大した水面）。端の点は、向きを長さの 2 乗で割って戻す。
             var Across=this.AxisR*(this.HalfWidth/this.AxisR.LengthSquared);
@@ -46,6 +44,8 @@ public sealed class Waters:IWaterColumns {
     private readonly Dictionary<Entity,Floating>Afloat=[];
     private readonly SortedDictionary<ulong,(Entity Entity,LogicalScalar CellSize,bool Changed)>Touching=[];
     private readonly List<PhysicsOverlapHit>Hits=[];
+    private readonly Neighbourhood Near;
+    public Waters()=>this.Near=new(this);
     private readonly List<Entity>Gone=[];
     private bool SurfacesChanged;
     /// <summary>
@@ -56,39 +56,82 @@ public sealed class Waters:IWaterColumns {
         Water=default;
         var Found=false;
         LogicalScalar Floor=default;
-        foreach(var Flow in this.Flows){
-            if(!Flow.TryRead(Place.R,Place.F,out var Level,out var Bed,out var Speed)||Bed-Flow.CellSize>Place.U||Found&&Bed<=Floor){ continue; }
-            (Found,Floor)=(true,Bed);
+        this.Near.Move(Place);
+        foreach(var (Flow,View,_) in this.Near.Flows){
+            if(!View.TryRead(default,default,out var Level,out var Bed,out var FlowR,out var FlowF)){ continue; }
+            var Bottom=Flow.Place.M42+Widen(Bed);
+            if(Bottom-Flow.CellSize>Place.U||Found&&Bottom<=Floor){ continue; }
+            (Found,Floor)=(true,Bottom);
             Water=default;
-            if(Level>Bed){ Water=new(Flow.Entity,Level,Level-Bed,Speed,Flow.Density,Flow.Drag); }
+            if(Level>Bed){ Water=new(Flow.Entity,Flow.Place.M42+Widen(Level),Widen(Level-Bed),new(Widen(FlowR),LogicalScalar.Zero,Widen(FlowF)),Flow.Density,Flow.Drag); }
         }
-        foreach(var Surface in this.Surfaces){
-            if(!Surface.Covers(Place.R,Place.F)||Surface.Bottom>Place.U||Found&&Surface.Bottom<=Floor||this.Replaces(Place.R,Place.F,Surface)){ continue; }
+        foreach(var Pond in this.Near.Surfaces){
+            var Surface=Pond.Surface;
+            if(Surface.Bottom>Place.U||Found&&Surface.Bottom<=Floor||!Pond.Covers(default,default)||this.Near.Replaces(default,default,in Pond)){ continue; }
             (Found,Floor)=(true,Surface.Bottom);
             Water=new(Surface.Entity,Surface.Centre.U,Surface.Depth,Logical.Vector3.Zero,Surface.Density,Surface.Drag);
         }
         return Water.Depth>LogicalScalar.Zero;
     }
-    bool IWaterColumns.TryRead(LogicalScalar R,LogicalScalar F,LogicalScalar Bottom,LogicalScalar Top,out WaterColumn Water){
-        Water=default;
-        var Found=false;
-        foreach(var Flow in this.Flows){
-            if(!Flow.TryRead(R,F,out var Level,out var Bed,out var Speed)||Level<=Bed||Level<=Bottom||Bed>=Top||Found&&Level<=Water.Level){ continue; }
-            (Found,Water)=(true,new(Level,Bed,Speed,Flow.Density,Flow.Drag));
+    /// <summary>1 つの場所のまわりの水。場所を移すと、その場所から見た値で答える。</summary>
+    private sealed class Neighbourhood(Waters Waters):IWaterColumns {
+        /// <summary>範囲と、範囲の中心が、今の場所よりどれだけ高いか。</summary>
+        internal readonly List<(WaterFlows.Flow Flow,WaterFlowReader View,Fixed64 Rise)>Flows=[];
+        internal readonly List<Pond>Surfaces=[];
+        internal void Move(Logical.Vector3 Place){
+            this.Flows.Clear();
+            this.Surfaces.Clear();
+            foreach(var Flow in Waters.Flows){
+                if(WaterFlowReader.TryCreate(Flow,Place,out var View)&&TryNarrow(Flow.Place.M42-Place.U,out var Rise)){ this.Flows.Add((Flow,View,Rise)); }
+            }
+            foreach(var Surface in Waters.Surfaces){
+                if(Pond.TryCreate(Surface,Place,out var Here)){ this.Surfaces.Add(Here); }
+            }
         }
-        if(Found){ return true; }
-        foreach(var Surface in this.Surfaces){
-            if(Surface.Centre.U<=Bottom||Surface.Bottom>=Top||Found&&Surface.Centre.U<=Water.Level||!Surface.Covers(R,F)||this.Replaces(R,F,Surface)){ continue; }
-            (Found,Water)=(true,new(Surface.Centre.U,Surface.Bottom,Logical.Vector3.Zero,Surface.Density,Surface.Drag));
+        public bool TryRead(Fixed64 R,Fixed64 F,Fixed64 Bottom,Fixed64 Top,out WaterColumn Water){
+            Water=default;
+            var Found=false;
+            foreach(ref readonly var Near in CollectionsMarshal.AsSpan(this.Flows)){
+                if(!Near.View.TryRead(R,F,out var Level,out var Bed,out var FlowR,out var FlowF)||Bed+Near.Rise>=Top){ continue; }
+                // 物より低い水面も答える。水面をまたぐ面の、どこまでが水の中かは、両側の水面から決まる。
+                if(Level>Bed){ Level+=Near.Rise; }
+                else{ Level=Min(Bed+Near.Rise,Bottom); }
+                if(Found&&Level<=Water.Level){ continue; }
+                (Found,Water)=(true,new(Level,FlowR,FlowF,Near.Flow.LocalDensity,Near.Flow.LocalDrag));
+            }
+            if(Found&&Water.Level>Bottom){ return true; }
+            foreach(ref readonly var Pond in CollectionsMarshal.AsSpan(this.Surfaces)){
+                if(Pond.Bottom>=Top||Found&&Pond.Level<=Water.Level||!Pond.Covers(R,F)||this.Replaces(R,F,in Pond)){ continue; }
+                (Found,Water)=(true,new(Pond.Level,default,default,Pond.Density,Pond.Drag));
+            }
+            return Found;
         }
-        return Found;
+        /// <summary>流れる水が、平らな水面と同じ高さにあるか。底が乾いていても、そこは流れる水の受け持ちになる。</summary>
+        internal bool Replaces(Fixed64 R,Fixed64 F,in Pond Pond){
+            foreach(ref readonly var Near in CollectionsMarshal.AsSpan(this.Flows)){
+                if(Near.View.TryRead(R,F,out var Level,out var Bed,out _,out _)&&Bed+Near.Rise<=Pond.Level&&Level+Near.Rise>=Pond.Bottom){ return true; }
+            }
+            return false;
+        }
     }
-    /// <summary>流れる水が、平らな水面と同じ高さにあるか。底が乾いていても、そこは流れる水の受け持ちになる。</summary>
-    private bool Replaces(LogicalScalar R,LogicalScalar F,Surface Surface){
-        foreach(var Flow in this.Flows){
-            if(Flow.TryRead(R,F,out var Level,out var Bed,out _)&&Bed<=Surface.Centre.U&&Level>=Surface.Bottom){ return true; }
+    /// <summary>ある場所から見た、平らな水面。</summary>
+    private readonly record struct Pond(Surface Surface,Fixed64 Level,Fixed64 Bottom,Fixed64 AwayR,Fixed64 AwayF,Fixed64 HalfWidth,Fixed64 HalfLength,
+        (Fixed64 R,Fixed64 F)AxisR,(Fixed64 R,Fixed64 F)AxisF,Fixed64 Density,Fixed64 Drag) {
+        internal static bool TryCreate(Surface Surface,Logical.Vector3 Place,out Pond Pond){
+            Pond=default;
+            var Away=Place-Surface.Centre;
+            // 場所を、水面の向きに沿って測る。水面の外へ 4 km より離れていれば、触れない。
+            var (Across,Along)=(Away.R*Surface.AxisR.R+Away.F*Surface.AxisR.F,Away.R*Surface.AxisF.R+Away.F*Surface.AxisF.F);
+            var Far=LogicalScalar.FromInt64(4096);
+            if(Size(Across)>Surface.HalfWidth+Far||Size(Along)>Surface.HalfLength+Far||!TryNarrow(Across,out var AwayR)||!TryNarrow(Along,out var AwayF)
+                ||!TryNarrow(-Away.U,out var Level)||!TryNarrow(-Away.U-Surface.Depth,out var Bottom)||!TryNarrow(Surface.HalfWidth,out var HalfWidth)||!TryNarrow(Surface.HalfLength,out var HalfLength)
+                ||!TryNarrow(Surface.AxisR.R,out var RR)||!TryNarrow(Surface.AxisR.F,out var RF)||!TryNarrow(Surface.AxisF.R,out var FR)||!TryNarrow(Surface.AxisF.F,out var FF)
+                ||!TryNarrow(Surface.Density,out var Density)||!TryNarrow(Surface.Drag,out var Drag)){ return false; }
+            Pond=new(Surface,Level,Bottom,AwayR,AwayF,HalfWidth,HalfLength,(RR,RF),(FR,FF),Density,Drag);
+            return true;
         }
-        return false;
+        internal bool Covers(Fixed64 R,Fixed64 F)=>
+            Abs(this.AwayR+R*this.AxisR.R+F*this.AxisR.F)<=this.HalfWidth&&Abs(this.AwayF+R*this.AxisF.R+F*this.AxisF.F)<=this.HalfLength;
     }
     internal void Begin(){
         this.Flows.Clear();
@@ -131,7 +174,10 @@ public sealed class Waters:IWaterColumns {
                 continue;
             }
             WaterPush Push;
-            try{ Push=WaterFloat.Measure(in Body,this,CellSize,DeterministicPhysicsWorld.GravityStrength,DeltaSeconds); }catch(OverflowException){ continue; }
+            try{
+                this.Near.Move(Body.Position);
+                Push=WaterFloat.Measure(in Body,this.Near,Narrow(CellSize),DeterministicPhysicsWorld.GravityStrength,DeltaSeconds);
+            }catch(OverflowException){ continue; }
             if(Push.Under.IsZero){ continue; }
             if(Body.IsSleeping){
                 if(Known&&!Differs(in Push,in Floating!.Push,in Body)){

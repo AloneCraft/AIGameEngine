@@ -53,7 +53,7 @@
 | 光を受ける煙 | `GpuParticles（Look=Smoke）` |
 | 渦に集まる 20 万個 | `GpuParticles（Attraction、Vortex）` |
 | 波が立つ水面と、浮く物 | `WaterSurface、SoftCollider` |
-| 低い所へ流れ、たまり、あふれる水（[流体](../物理演算/流体/lv2.md)。展示はまだ無い） | `WaterFlow、WaterSource` |
+| 低い所へ流れ、たまり、あふれ、物を浮かせて流す水（[流体](../物理演算/流体/lv2.md)。展示はまだ無い） | `WaterFlow、WaterSource、Waters` |
 | 壊れる様子の記録と再生 | `DestructionReplay` |
 | 規則で植える | `Scatter` |
 | 近づくと読み込む区画 | `StreamedScene、SceneStreaming` |

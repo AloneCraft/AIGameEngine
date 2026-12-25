@@ -85,8 +85,11 @@ internal static class FloatGame {
             if(Flow){ Session.Water(At(new(0,-3,0)),new(){ Width=8,Length=8,MaximumDepth=3,StartsWithWater=true,StartLevel=3,Density=Density }); }
             if(Surface){ Session.Surface(At(default),new(){ Width=8,Length=8,Density=Density }); }
             var Body=Session.Body(new Transform { Position=new(LogicalScalar.FromRatio(3,10),Half,LogicalScalar.FromRatio(-7,10)),Scale=new(Scale,Scale,Scale) },Shape,Mass);
-            Session.Step(60*15);
-            var Error=MathF.Abs(-WaterBodyProbe.Session.Number(Session.Read(Body).Position.U+Bottom*Scale)/Expected-1)*100;
+            // 落ちた箱が立てた波が、静まるまで待つ。
+            Session.Step(60*60);
+            // 箱が押しのけた分だけ水面が上がるので、離れた所の、そのときの水面から測る。
+            if(!ProbeWaters.Current!.TrySample(new(3,1,3),out var Here)){ return Worst=float.PositiveInfinity; }
+            var Error=MathF.Abs(WaterBodyProbe.Session.Number(Here.Level-Session.Read(Body).Position.U-Bottom*Scale)/Expected-1)*100;
             Worst=MathF.Max(Worst,Error);
             return Error;
         }
@@ -139,6 +142,8 @@ internal static class FloatGame {
         Session.Water(At(default),new(){ StartsWithWater=true,StartLevel=1,Width=8,Length=8 });
         var Tap=Session.Source(new(3,1,3),new(){ Rate=0 });
         var Body=Session.Body(At(new(0,1,0)),Crate,120);
+        // 物理への登録は、次のティックで済む。
+        Session.Step(1);
         var Asleep=0;
         while(Asleep<60*40&&!Session.Read(Body).IsSleeping){
             Session.Step(1);
@@ -155,8 +160,12 @@ internal static class FloatGame {
         Session.Step(60*4);
         // 64 m² に 16 m³ 足すと、水面は 0.25 m 上がる。
         Session.World.TrySetComponent(Tap,new WaterSource { Rate=0 });
-        Session.Step(60*30);
-        Measures["raisedErrorMetres"]=MathF.Abs(WaterBodyProbe.Session.Number(Session.Read(Body).Position.U-Before)-0.25f);
+        // 足した水は、器の中を長く行き来する。行き来 1 回は 2L/√(gH) で約 4.6 秒なので、10 回分の平均を取る。
+        const int Waves=2742;
+        var Height=0.0f;
+        Session.Step(60*10);
+        Session.Step(Waves,()=>Height+=WaterBodyProbe.Session.Number(Session.Read(Body).Position.U-Before)/Waves);
+        Measures["raisedErrorMetres"]=MathF.Abs(Height-0.25f);
         Session.World.TrySetComponent(Tap,new WaterSource { Rate=-8,Radius=12 });
         Session.Step(60*12);
         // 底には当たりが無いので、水が引くと落ちていく。
@@ -220,7 +229,8 @@ internal static class FloatGame {
             var Body=Stream(Session,default,out var Water);
             using PhysicsCacheStreamWriter Writer=new(Stored,Identity,Ticks);
             Session.Step(Ticks,()=>{
-                Session.Host.Physics.Active.WriteCacheFrame(Writer,Session.Tick);
+                // 記録の番号は、進める前のティックの番号にする。
+                Session.Host.Physics.Active.WriteCacheFrame(Writer,Session.Tick-1);
                 Expected.Add(Session.WaterDigest(Water)+Session.BodyText(Body));
             });
             Writer.Complete();

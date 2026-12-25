@@ -3,18 +3,18 @@
     "id": "density-forgotten",
     "breaks": "浮く力に水の重さを掛け忘れる",
     "file": "src/Runtime/Physics/WaterFloat.cs",
-    "find": "var Lift=Under*Here.Density*WaterMass*this.Gravity;",
-    "replace": "var Lift=Under*WaterMass*this.Gravity;",
+    "find": "var Displaced=Sum.Weight/Sum.Total*Heavy;",
+    "replace": "var Displaced=Sum.Under/Sum.Total*Heavy;",
     "caughtBy": [
       "depth"
     ]
   },
   {
-    "id": "box-only-volume",
-    "breaks": "複合の形の、1 つ目の部品だけを数える",
+    "id": "last-part-only",
+    "breaks": "複合の形の、最後の部品だけを数える",
     "file": "src/Runtime/Physics/WaterFloat.cs",
-    "find": "foreach(var Hull in HullsOf(Asset)){ Volume+=Hull.Volume; }",
-    "replace": "Volume=HullsOf(Asset)[0].Volume;",
+    "find": "Volume+=Six/LogicalScalar.FromInt64(6);",
+    "replace": "Volume=Six/LogicalScalar.FromInt64(6);",
     "caughtBy": [
       "depth"
     ]
@@ -23,8 +23,8 @@
     "id": "still-water-drag",
     "breaks": "流れる水を、静止した水とみなして抵抗を掛ける",
     "file": "src/Runtime/Physics/WaterFloat.cs",
-    "find": "var Pull=(Here.Flow-Speed)*",
-    "replace": "var Pull=(-Speed)*",
+    "find": "var (FlowR,FlowF)=(Sum.FlowR/Sum.Under,Sum.FlowF/Sum.Under);",
+    "replace": "var (FlowR,FlowF)=(default(Fixed64),default(Fixed64));",
     "caughtBy": [
       "drift"
     ]
@@ -33,8 +33,8 @@
     "id": "push-at-centre",
     "breaks": "浮く力を重心だけに掛ける",
     "file": "src/Runtime/Physics/WaterFloat.cs",
-    "find": "Sum.Torque+new Logical.Vector3(-Sum.LiftF*Soft,LogicalScalar.Zero,Sum.LiftR*Soft)",
-    "replace": "Sum.Torque",
+    "find": "var Raise=Heavy*Gravity*Soft;",
+    "replace": "var Raise=default(Fixed64);",
     "caughtBy": [
       "upright"
     ]
@@ -43,8 +43,8 @@
     "id": "springs-out",
     "breaks": "軽い物を持ち上げる力を、まわりの水の重さで弱めない",
     "file": "src/Runtime/Physics/WaterFloat.cs",
-    "find": "Lift=Weight+(Lift-Weight)*Soft;",
-    "replace": "Lift=Weight+(Lift-Weight);",
+    "find": "var Soft=Unit/(Unit+Displaced*OneHalf+Front*Fall*DeltaSeconds);",
+    "replace": "var Soft=Unit;",
     "caughtBy": [
       "light"
     ]
@@ -53,8 +53,8 @@
     "id": "surface-under-flow",
     "breaks": "流れる水と重なる平らな水面も答える",
     "file": "src/Runtime/Windows/Waters.cs",
-    "find": "&&Bed<=Surface.Centre.U&&Level>=Surface.Bottom){ return true; }",
-    "replace": "&&Bed<=Surface.Centre.U&&Level>=Surface.Bottom){ return false; }",
+    "find": "&&Level+Near.Rise>=Pond.Bottom){ return true; }",
+    "replace": "&&Level+Near.Rise>=Pond.Bottom){ return false; }",
     "caughtBy": [
       "game"
     ]
@@ -73,18 +73,18 @@
     "id": "flow-not-turned",
     "breaks": "回した範囲の流れを、世界の向きへ直さない",
     "file": "src/Runtime/Windows/WaterFlow.cs",
-    "find": "Speed=new(SpeedR*this.Place.M11+SpeedF*this.Place.M31,LogicalScalar.Zero,SpeedR*this.Place.M13+SpeedF*this.Place.M33);",
-    "replace": "Speed=new(SpeedR,LogicalScalar.Zero,SpeedF);",
+    "find": "(FlowR,FlowF)=(SpeedR*this.AxisR.R+SpeedF*this.AxisF.R,SpeedR*this.AxisR.F+SpeedF*this.AxisF.F);",
+    "replace": "(FlowR,FlowF)=(SpeedR,SpeedF);",
     "caughtBy": [
       "game"
     ]
   },
   {
-    "id": "too-many-columns",
-    "breaks": "形を細かく区切りすぎる",
+    "id": "always-splits",
+    "breaks": "平らな水面でも、形をいつも細かく分ける",
     "file": "src/Runtime/Physics/WaterFloat.cs",
-    "find": "private const int FewestColumns=6;\n    private const int MostColumns=16;",
-    "replace": "private const int FewestColumns=40;\n    private const int MostColumns=40;",
+    "find": "if(Splits==0||!Long(in A,in B)&&!Long(in B,in C)&&!Long(in C,in A)){",
+    "replace": "if(Splits==0||Splits>9&&!Long(in A,in B)){",
     "caughtBy": [
       "float-speed"
     ]

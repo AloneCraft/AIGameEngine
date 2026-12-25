@@ -1,0 +1,22 @@
+{
+  "mode": "existing",
+  "files": {
+    "features/fluid.buoyancy/feature.json": "3f4e5214ee734d7420974ef97f552d394731b4f2a5b6e0bdacf121143aec0157",
+    "tests/EngineProbe/FloatProbe.cs": "6acec2836dbbe537288bac35c206d7660354f7508820bf255a5ac2b87e817d69",
+    "tests/EngineProbe/GameProcess.cs": "eaf90d54212c8df162da360cd909a55e8e3261f62737469704c1a46f5227e814",
+    "tests/WaterBodyProbe/FloatGame.cs": "cbc4358ea04db42071eb0983c4788142ff047500a06ffea7615f782180b65404"
+  },
+  "history": [
+    {
+      "utc": "2026-12-25T09:27:39Z",
+      "mode": "existing",
+      "reason": "沈む深さは、決め打ちの高さではなく、箱から離れた所のそのときの水面から 60 秒後に測る（合格値は同じ。箱が押しのけた分だけ水面が上がっても正しく測れる）。水の読み取りと 1 ティックの秒を、答える前に 1 回だけ数へ直す（文字列の読み直しが時間に混ざっていた）。速さの測定は 60 回から 600 回にし、一番速い回を採る（合格値 2 ms は同じ）。置いた物は次のティックで登録されるので、1 ティック進めてから読む。記録の番号は、進める前のティックの番号にする。水かさを増した後の高さは、足した水が器の中を行き来する（1 回 4.6 秒）ので、10 回分を平均する（合格値 1 cm は同じ）。壊した実装で 0 で割らないようにする。壊した実装を今の計算に合わせる。水だけの速さの検査に、1 ティックを分ける回数の条件（1 以下、式から求めた値）を足す（速い PC では、回数を 2 倍にした壊した実装が 2 ms に収まり、時間だけでは見つからなかった）。測定用プログラムは最初から最適化して動かす（途中の版を測り、同じ計算が 0.5 ms にも 5.8 ms にもなった）",
+      "changedFiles": [
+        "features/fluid.buoyancy/feature.json",
+        "tests/EngineProbe/FloatProbe.cs",
+        "tests/EngineProbe/GameProcess.cs",
+        "tests/WaterBodyProbe/FloatGame.cs"
+      ]
+    }
+  ]
+}

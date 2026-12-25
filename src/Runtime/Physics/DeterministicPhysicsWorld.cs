@@ -49,6 +49,8 @@ public sealed partial class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld {
         internal int SolverSlot;
         /// <summary>眠る組を決める間だけ使う印。</summary>
         internal bool CanSleep;
+        /// <summary>このティックに水から力を受けた印。</summary>
+        internal bool InWater;
     }
 
     internal struct CachedPoint {
@@ -186,6 +188,11 @@ public sealed partial class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld {
     private static readonly LogicalScalar SleepLinearSquared=LogicalScalar.FromSingle(0.0001f);
     /// <summary>眠りに入る角速度の 2 乗。UE の既定値（毎秒 0.05 ラジアン）と同じ。</summary>
     private static readonly LogicalScalar SleepAngularSquared=LogicalScalar.FromSingle(0.0025f);
+    /// <summary>
+    /// 水に触れている物が眠りに入る速さの 2 乗。浮いた物は、ゆっくり上下しながら釣り合う深さへ近づくので、ふつうの 10 分の 1 の速さになるまで待つ。
+    /// </summary>
+    private static readonly LogicalScalar FloatingLinearSquared=SleepLinearSquared/LogicalScalar.FromInt64(100);
+    private static readonly LogicalScalar FloatingAngularSquared=SleepAngularSquared/LogicalScalar.FromInt64(100);
     private static readonly LogicalScalar RestitutionVelocityThreshold=LogicalScalar.FromSingle(0.5f);
     private static readonly LogicalScalar PositionCorrection=LogicalScalar.FromSingle(0.8f);
     private static readonly LogicalScalar ContactSlop=LogicalScalar.FromSingle(0.0001f);
@@ -1431,6 +1438,7 @@ public sealed partial class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld {
                         Wake(Body,Tick,this.MutableEvents);
                         break;
                     case PhysicsCommandType.Water when Body is { IsSleeping:false,RigidBody:{ MotionType:PhysicsMotionType.Dynamic } RigidBody }:
+                        Body.InWater=true;
                         Body.Velocity.Linear+=Command.Vector/RigidBody.Mass*DeltaSeconds;
                         ApplyTorque(Body,Command.Point,DeltaSeconds);
                         break;
@@ -2776,8 +2784,10 @@ public sealed partial class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld {
 
     private static void CountRest(Body Body){
         if(Body.IsSleeping){ return; }
-        var Rested=Body.RigidBody is { AllowSleep:true }
-            &&Body.Velocity.Linear.LengthSquared<=SleepLinearSquared&&Body.Velocity.Angular.LengthSquared<=SleepAngularSquared;
+        var (Linear,Angular)=(SleepLinearSquared,SleepAngularSquared);
+        if(Body.InWater){ (Linear,Angular)=(FloatingLinearSquared,FloatingAngularSquared); }
+        Body.InWater=false;
+        var Rested=Body.RigidBody is { AllowSleep:true }&&Body.Velocity.Linear.LengthSquared<=Linear&&Body.Velocity.Angular.LengthSquared<=Angular;
         if(!Rested){ Body.SleepTicks=0; }
         else if(Body.SleepTicks<RestTicksToSleep){ Body.SleepTicks++; }
     }

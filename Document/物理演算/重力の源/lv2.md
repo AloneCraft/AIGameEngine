@@ -23,7 +23,7 @@
 | --- | --- |
 | 剛体 | 下向き 9.80665 m/s² の固定値（[`DeterministicPhysicsWorld.cs`](../../../src/Runtime/Physics/DeterministicPhysicsWorld.cs)）。物ごとの倍率 `GravityFactor` だけ変えられる |
 | キャラクター | 同じ値を別に持つ（[`CharacterMotor.cs`](../../../src/Runtime/Character/CharacterMotor.cs)）。「上」は座標の +U と決まっている |
-| 浮力 | 同じ値を別に持つ（[`WaterSurface.cs`](../../../src/Runtime/Windows/WaterSurface.cs)） |
+| 浮力 | 剛体の重力と同じ定数を読む（[`DeterministicPhysicsWorld.Water.cs`](../../../src/Runtime/Physics/DeterministicPhysicsWorld.Water.cs)） |
 | 布と髪 | 見た目用に 9.8 を別に持つ |
 | 粒子 | 部品ごとに強さを指定する。向きは下だけ |
 | 天体 | 天体どうしの引力は、軌道の仕組み（[`OrbitalGravity.cs`](../../../src/Runtime/Physics/OrbitalGravity.cs)）が計算する。普通の剛体は引かれない |

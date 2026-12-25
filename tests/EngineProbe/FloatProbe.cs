@@ -3,6 +3,7 @@ using System.Text.Json.Nodes;
 using CSharpGameEngine.Entities;
 using CSharpGameEngine.Numerics;
 using CSharpGameEngine.Runtime.Physics;
+using Fixed64=CSharpGameEngine.Numerics.FixedScalar<CSharpGameEngine.Numerics.Q32_32>;
 
 namespace AIGameEngine.EngineProbe;
 
@@ -11,16 +12,21 @@ internal static class FloatProbe{
     private const int TickRate=60;
     private const double Gravity=9.80665;
 
-    /// <summary>試験の側で決める水。</summary>
+    /// <summary>試験の側で決める水。答える前に値を直しておき、水を読む時間が、力を求める時間に混ざらないようにする。</summary>
     private sealed class Pool:IWaterColumns{
-        internal double Slope;
-        internal Logical.Vector3 Flow;
-        internal double Density=1;
-        internal double Drag=2;
-        public bool TryRead(LogicalScalar R,LogicalScalar F,LogicalScalar Bottom,LogicalScalar Top,out WaterColumn Water){
-            var Surface=R*Number(this.Slope);
-            Water=new(Surface,-100,this.Flow,Number(this.Density),Number(this.Drag));
-            return Surface>Bottom;
+        private LogicalScalar Lean;
+        private Fixed64 Rise;
+        private Fixed64 Here;
+        private WaterColumn Still=new(default,default,default,Near(Number(1)),Near(Number(2)));
+        internal double Slope{set=>(this.Lean,this.Rise)=(Number(value),Near(Number(value)));}
+        internal Logical.Vector3 Flow{set=>this.Still=this.Still with{FlowR=Near(value.R),FlowF=Near(value.F)};}
+        internal double Density{set=>this.Still=this.Still with{Density=Near(Number(value))};}
+        internal double Drag{set=>this.Still=this.Still with{Drag=Near(Number(value))};}
+        /// <summary>剛体の重心。水は、ここから見た場所で答える。</summary>
+        internal Logical.Vector3 Centre{set=>this.Here=Near(value.R*this.Lean-value.U);}
+        public bool TryRead(Fixed64 R,Fixed64 F,Fixed64 Bottom,Fixed64 Top,out WaterColumn Water){
+            Water=this.Still with{Level=this.Here+R*this.Rise};
+            return true;
         }
     }
 
@@ -28,7 +34,9 @@ internal static class FloatProbe{
     private sealed class Scene{
         internal readonly DeterministicPhysicsWorld World=new();
         internal readonly Pool Water=new();
-        internal double CellSize;
+        private static readonly LogicalScalar Second=LogicalScalar.FromRatio(1,TickRate);
+        private Fixed64 Cell;
+        internal double CellSize{set=>this.Cell=Near(Number(value));}
         private readonly Entity Body=new(1,1);
         private ulong Tick;
         internal Scene(Collider Collider,double Mass,double Height,LogicalQuaternion? Turn=null,PhysicsShapeAsset? Asset=null){
@@ -47,7 +55,8 @@ internal static class FloatProbe{
         }
         internal WaterPush Measure(){
             this.World.TryGetFloating(this.Body,out var Floating);
-            return WaterFloat.Measure(in Floating,this.Water,Number(this.CellSize),DeterministicPhysicsWorld.GravityStrength,LogicalScalar.FromRatio(1,TickRate));
+            this.Water.Centre=Floating.Position;
+            return WaterFloat.Measure(in Floating,this.Water,this.Cell,DeterministicPhysicsWorld.GravityStrength,Second);
         }
         internal void Step(int Ticks,Action? Each=null){
             for(var Index=0;Index<Ticks;Index++){
@@ -162,7 +171,7 @@ internal static class FloatProbe{
         var Left=new Scene(Box(1,0.3,2),2400,0,Turn(Logical.Vector3.UnitF,0.3)).Measure();
         var Right=new Scene(Box(1,0.3,2),2400,0,Turn(Logical.Vector3.UnitF,-0.3)).Measure();
         return new(){["finalTiltDegrees"]=Tilt(Ship),["swingsShrink"]=Swings[0]>Swings[1]&&Swings[1]>Swings[2]&&Swings[2]>Swings[3],["firstSwingDegrees"]=Swings[0],["lastSwingDegrees"]=Swings[3],
-            ["slopeErrorPercent"]=Math.Abs(Value(Side.U)/Value(Side.R)/0.05-1)*100,["mirrorError"]=Math.Abs(Value(Left.Torque.F)+Value(Right.Torque.F))/Math.Abs(Value(Left.Torque.F))};
+            ["slopeErrorPercent"]=Math.Abs(Value(Side.U)/Value(Side.R)/0.05-1)*100,["mirrorError"]=Math.Abs(Value(Left.Torque.F)+Value(Right.Torque.F))/Math.Max(Math.Abs(Value(Left.Torque.F)),1e-6)};
     }
 
     /// <summary>薄く軽い板を深く沈めて放しても、跳ね続けず、水面で落ち着いて眠る。眠った後に水面が変わると起きるかは、部品の試験で見る。</summary>
@@ -193,7 +202,7 @@ internal static class FloatProbe{
         var Scene=new Scene(Box(0.6,0.3,0.6),400,0,Turn(new(Number(0.6),0,Number(0.8)),0.2)){CellSize=0.25};
         double Best=double.MaxValue;
         // 初めの回は、実行しながらの最適化がまだ済んでいない。一番速い回が、計算そのものの時間に近い。
-        for(var Round=0;Round<60;Round++){
+        for(var Round=0;Round<600;Round++){
             var Started=Stopwatch.GetTimestamp();
             for(var Index=0;Index<Bodies;Index++){Scene.Measure();}
             Best=Math.Min(Best,Stopwatch.GetElapsedTime(Started).TotalMilliseconds);
@@ -214,6 +223,10 @@ internal static class FloatProbe{
         from R in (double[])[-0.3,0.3] from U in (double[])[-0.2,0.2] from F in (double[])[-0.5,0.5] select At(Middle+R,U,F)]);
     private static Logical.Vector3 At(double R,double U,double F)=>new(Number(R),Number(U),Number(F));
     private static LogicalScalar Number(double Value)=>LogicalScalar.ParseInvariant(Value.ToString("F12",System.Globalization.CultureInfo.InvariantCulture));
+    private static Fixed64 Near(LogicalScalar Value){
+        Value.TryToScaledInt64(32,out var Bits);
+        return new(new(Bits));
+    }
     private static double Value(LogicalScalar Number){
         Number.TryToSingle(out var Result);
         return Result;
