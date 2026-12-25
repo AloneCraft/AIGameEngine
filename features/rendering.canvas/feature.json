@@ -1,41 +1,196 @@
 {
   "feature": "rendering.canvas",
   "purpose": "材質の計算で、名前の付いた画像へ描き足し、その画像をほかの材質から読めるようにする",
-  "outOfScope": ["画像を CPU へ読み戻すこと", "文字や線を画像へ描くこと"],
+  "outOfScope": [
+    "画像を CPU へ読み戻すこと",
+    "文字や線を画像へ描くこと"
+  ],
   "invariants": [
     "頼んだ順に、1 件を 1 度だけ描く",
     "値は、表示用の変換を通さずにそのまま入る。signed と書いた材質は 0 より小さい値も残る",
     "材質は、自分が描いている画像を読まない",
-    "//@canvas の無い材質の翻訳は増えない"
+    "//@canvas の無い材質の翻訳は増えない",
+    "//@canvas の無い材質は、これまでどおりに写る"
   ],
-  "oracle": ["描いた回数と 1 回の差から手で計算した画像の値"],
+  "oracle": [
+    "描いた回数と 1 回の差から手で計算した画像の値",
+    "画像へ描かない材質は、同じ値を部品に書いた絵"
+  ],
   "needsAuthor": [],
-  "documents": ["Document/ゲーム中の機能/lv1.md"],
+  "documents": [
+    "Document/ゲーム中の機能/lv1.md"
+  ],
   "sources": [
     "src/Engine/Rendering/RenderCanvasDraw.cs",
     "src/Windows/Graphics/StageRenderer.Canvases.cs",
-    "src/Runtime/Windows/SurfaceCanvases.cs"
+    "src/Runtime/Windows/SurfaceCanvases.cs",
+    "src/Contracts/ShaderArtifacts/MaterialProgramDocument.cs",
+    "src/Contracts/ShaderArtifacts/MaterialProgramShaderSource.cs"
   ],
   "frozen": [
-    "tests/material_program_smoke.py",
+    "tests/EngineProbe/MaterialProgramProbe.cs",
     "tests/MaterialProgramProbe/Probe.cs",
+    "tests/MaterialProgramProbe/Scenes/Lvl_MaterialProgramProbe.json",
     "tests/MaterialProgramProbe/Assets/CanvasStep.cgesurface",
+    "tests/MaterialProgramProbe/Assets/CanvasStep.json",
     "tests/MaterialProgramProbe/Assets/CanvasDot.cgesurface",
+    "tests/MaterialProgramProbe/Assets/CanvasDot.json",
     "tests/MaterialProgramProbe/Assets/CanvasShow.cgesurface"
   ],
   "checks": [
     {
       "id": "build-probe",
       "stage": 1,
+      "purpose": "検査役のビルドが通る",
+      "run": [
+        "dotnet",
+        "build",
+        "tests/EngineProbe/EngineProbe.csproj",
+        "--nologo",
+        "-m:4",
+        "-nodeReuse:false"
+      ],
+      "timeoutSeconds": 900
+    },
+    {
+      "id": "build-game",
+      "stage": 1,
       "purpose": "試しのゲームのビルドが通る",
-      "run": ["dotnet", "build", "tests/MaterialProgramProbe", "-c", "Release", "--nologo", "-m:1"]
+      "run": [
+        "dotnet",
+        "build",
+        "tests/MaterialProgramProbe/MaterialProgramProbe.csproj",
+        "--nologo",
+        "-m:4",
+        "-nodeReuse:false"
+      ],
+      "timeoutSeconds": 900
+    },
+    {
+      "id": "entries",
+      "needs": [
+        "build-probe",
+        "build-game"
+      ],
+      "stage": 2,
+      "purpose": "画像へ描く入口は、//@canvas を書いた材質の成果物にだけ入る",
+      "run": [
+        "dotnet",
+        "tests/EngineProbe/bin/Debug/net10.0/EngineProbe.dll",
+        "rendering.canvas-entries",
+        "{measure}"
+      ],
+      "timeoutSeconds": 60,
+      "expect": [
+        {
+          "measure": "canvasPrograms",
+          "value": 2
+        },
+        {
+          "measure": "otherPrograms",
+          "value": 9
+        },
+        {
+          "measure": "wrongEntryPrograms",
+          "value": 0
+        }
+      ]
     },
     {
       "id": "picture",
-      "needs": ["build-probe"],
-      "stage": 2,
-      "purpose": "30 回より多く描いた画像の値が、手で計算した値と合う",
-      "run": ["python", "tests/material_program_smoke.py"]
+      "needs": [
+        "build-probe",
+        "build-game"
+      ],
+      "stage": 3,
+      "purpose": "30 回より多く描いた画像の値が、手で計算した値と合う。塗らずに足し続けた画像も合う。自分が描く画像を読む材質は、断ったことを知らせて絵を変えない",
+      "run": [
+        "dotnet",
+        "tests/EngineProbe/bin/Debug/net10.0/EngineProbe.dll",
+        "rendering.canvas",
+        "{measure}"
+      ],
+      "timeoutSeconds": 400,
+      "expect": [
+        {
+          "measure": "matchedPixels",
+          "op": "ge",
+          "value": 3001
+        },
+        {
+          "measure": "wrongPixels",
+          "value": 0
+        },
+        {
+          "measure": "selfReadMatchedPixels",
+          "op": "ge",
+          "value": 3001
+        },
+        {
+          "measure": "selfReadWrongPixels",
+          "value": 0
+        },
+        {
+          "measure": "selfReadReports",
+          "value": 2
+        },
+        {
+          "measure": "otherReports",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "id": "programs",
+      "needs": [
+        "build-probe",
+        "build-game"
+      ],
+      "stage": 3,
+      "purpose": "画像へ描かない材質が、これまでどおりに写る",
+      "run": [
+        "dotnet",
+        "tests/EngineProbe/bin/Debug/net10.0/EngineProbe.dll",
+        "rendering.canvas-programs",
+        "{measure}"
+      ],
+      "timeoutSeconds": 600,
+      "expect": [
+        {
+          "measure": "differentFromPartsPixels",
+          "op": "le",
+          "value": 199
+        },
+        {
+          "measure": "holesPixels",
+          "op": "ge",
+          "value": 1001
+        },
+        {
+          "measure": "wavePixels",
+          "op": "ge",
+          "value": 1001
+        },
+        {
+          "measure": "additivePixels",
+          "op": "ge",
+          "value": 1001
+        },
+        {
+          "measure": "refractionPixels",
+          "op": "ge",
+          "value": 1001
+        },
+        {
+          "measure": "waveMovedPixels",
+          "op": "ge",
+          "value": 301
+        },
+        {
+          "measure": "reports",
+          "value": 0
+        }
+      ]
     }
   ]
 }
