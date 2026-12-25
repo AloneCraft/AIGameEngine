@@ -16,8 +16,26 @@ public sealed class 仲間 {
     public int 防具=-1;
     public int 最大HP=>表.能力(this.職,this.レベル).HP;
     public int 最大MP=>表.能力(this.職,this.レベル).MP;
-    public int 攻撃=>表.能力(this.職,this.レベル).力+(this.武器<0?0:表.装備一覧[this.武器].攻撃);
-    public int 守り=>表.能力(this.職,this.レベル).守り+(this.防具<0?0:表.装備一覧[this.防具].守り);
+    public int 攻撃{
+        get{
+            var 素=表.能力(this.職,this.レベル).力;
+            if(this.武器<0){
+                return 素;
+            }else{
+                return 素+表.装備一覧[this.武器].攻撃;
+            }
+        }
+    }
+    public int 守り{
+        get{
+            var 素=表.能力(this.職,this.レベル).守り;
+            if(this.防具<0){
+                return 素;
+            }else{
+                return 素+表.装備一覧[this.防具].守り;
+            }
+        }
+    }
     public int 速さ=>表.能力(this.職,this.レベル).速さ;
     public bool 生きている=>this.HP>0;
 }
@@ -77,7 +95,8 @@ public sealed partial class 進行 {
         }
     }
     public 曲 今の曲=>this.今 switch{
-        場面.戦い=>this.相手.Count>0&&this.相手[0].型.主?曲.主:曲.戦い,
+        場面.戦い when this.相手.Count>0&&this.相手[0].型.主=>曲.主,
+        場面.戦い=>曲.戦い,
         場面.終わり=>曲.終わり,
         場面.題=>曲.村,
         _=>this.どこ switch{ 場所.村=>曲.村,場所.野=>曲.野,_=>曲.洞 },
@@ -196,7 +215,12 @@ public sealed partial class 進行 {
             this.移る(先,出口.ToX,出口.ToY,(int)出口.ToFacing);
         }else if(this.どこ!=場所.村){
             this.歩数++;
-            var 割合=this.どこ==場所.野?16:13;
+            int 割合;
+            if(this.どこ==場所.野){
+                割合=16;
+            }else{
+                割合=13;
+            }
             if(this.歩数>4&&this.くじ.Next(割合)==0){
                 this.歩数=0;
                 this.出会う();
@@ -215,7 +239,13 @@ public sealed partial class 進行 {
         return true;
     }
     private string 箱の名(TileMapEvent 箱)=>$"{this.どこ}:{箱.Id}";
-    public (int X,int Y)前(int 歩=1)=>(this.X+(this.向き==2?-歩:this.向き==3?歩:0),this.Y+(this.向き==1?-歩:this.向き==0?歩:0));
+    public (int X,int Y)前(int 歩=1)=>this.向き switch{
+        0=>(this.X,this.Y+歩),
+        1=>(this.X,this.Y-歩),
+        2=>(this.X-歩,this.Y),
+        3=>(this.X+歩,this.Y),
+        _=>(this.X,this.Y),
+    };
     private void 調べる(){
         var (横,縦)=this.前();
         // 台の向こうの人には、台越しに話す。
@@ -273,11 +303,17 @@ public sealed partial class 進行 {
     }
     private void 強さ(){
         this.開く("つよさ",this.一行.Select(人=>new 項目(人.名前,()=>{
-            var 武器=人.武器<0?"なし":表.装備一覧[人.武器].名前;
-            var 防具=人.防具<0?"なし":表.装備一覧[人.防具].名前;
+            var (武器,防具)=(装備の名(人.武器),装備の名(人.防具));
             this.閉じる();
             this.言う($"{人.名前}　{人.職}　Lv{人.レベル}\nこうげき {人.攻撃}　まもり {人.守り}\nはやさ {人.速さ}",$"ぶき　{武器}\nよろい　{防具}\nつぎの Lvまで {Math.Max(0,表.必要経験(人.レベル+1)-人.経験)}");
         },true,$"Lv{人.レベル}")));
+    }
+    private static string 装備の名(int 番){
+        if(番<0){
+            return "なし";
+        }else{
+            return 表.装備一覧[番].名前;
+        }
     }
     private void 道具を選ぶ(){
         this.開く("どうぐ",Enumerable.Range(0,表.道具一覧.Length).Where(番=>this.持ち物[番]>0).Select(番=>{
@@ -297,7 +333,14 @@ public sealed partial class 進行 {
     private void 呪文の使い手(){
         this.開く("だれが",this.一行.Select(人=>new 項目(人.名前,()=>{
             this.開く("じゅもん",this.覚えた技(人).Select(技=>new 項目(技.名前,()=>this.相手を選ぶ(技.対象,先=>{
-                var 対象=技.対象==効き先.味方全体?this.一行.Where(一=>this.効く(一,技.効果)).ToArray():this.効く(先,技.効果)?[先]:[];
+                仲間[]対象;
+                if(技.対象==効き先.味方全体){
+                    対象=[..this.一行.Where(一=>this.効く(一,技.効果))];
+                }else if(this.効く(先,技.効果)){
+                    対象=[先];
+                }else{
+                    対象=[];
+                }
                 this.閉じる();
                 if(対象.Length==0){
                     this.言う("いま つかっても\nいみが なさそうだ。");
@@ -378,19 +421,45 @@ public sealed partial class 進行 {
         this.開く($"{this.お金}ゴル",Enumerable.Range(0,表.装備一覧.Length).Select(番=>{
             var 品=表.装備一覧[番];
             return new 項目(品.名前,()=>this.開く("だれが",this.一行.Select(人=>{
-                var 今の=品.武器?人.武器:人.防具;
-                var 差=品.武器?品.攻撃-(今の<0?0:表.装備一覧[今の].攻撃):品.守り-(今の<0?0:表.装備一覧[今の].守り);
+                int 今の;
+                if(品.武器){
+                    今の=人.武器;
+                }else{
+                    今の=人.防具;
+                }
+                var 差=効き目(品,品.武器);
+                // 古い装備は、半分の値段で引き取る。
+                var 引き取り=0;
+                if(今の>=0){
+                    差-=効き目(表.装備一覧[今の],品.武器);
+                    引き取り=表.装備一覧[今の].値段/2;
+                }
                 var 可=品.使える.Contains(人.職)&&今の!=番;
+                string 見せる差;
+                if(!可){
+                    見せる差="×";
+                }else if(差>=0){
+                    見せる差=$"+{差}";
+                }else{
+                    見せる差=$"{差}";
+                }
                 return new 項目(人.名前,()=>{
-                    // 古い装備は、半分の値段で引き取る。
-                    this.お金+=(今の<0?0:表.装備一覧[今の].値段/2)-品.値段;
+                    this.お金+=引き取り-品.値段;
                     if(品.武器){ 人.武器=番; }else{ 人.防具=番; }
                     this.閉じる();
                     this.言う($"{人.名前}は {品.名前}を\n身につけた。");
                     this.する(this.武具の棚);
-                },可&&this.お金+(今の<0?0:表.装備一覧[今の].値段/2)>=品.値段,可?差>=0?$"+{差}":$"{差}":"×");
+                },可&&this.お金+引き取り>=品.値段,見せる差);
             })),true,$"{品.値段}ゴル");
         }));
+    }
+    /// <summary>武器なら攻撃、防具なら守り。</summary>
+    private static int 効き目(装備 物,bool 武器){
+        if(武器){
+            return 物.攻撃;
+        }else{
+            return 物.守り;
+        }
     }
     public byte[]書き出す(){
         using var 流れ=new MemoryStream();
@@ -463,7 +532,11 @@ public sealed partial class 進行 {
     }
     public void 保存した(bool 成功){
         this.続きがある|=成功;
-        this.言う(成功?"旅の きろくを\nかきとめた。":"きろくに しっぱいした。");
+        if(成功){
+            this.言う("旅の きろくを\nかきとめた。");
+        }else{
+            this.言う("きろくに しっぱいした。");
+        }
         this.進める();
     }
     public void 読込に失敗した(){

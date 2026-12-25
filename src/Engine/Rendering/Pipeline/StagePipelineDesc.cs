@@ -198,9 +198,22 @@ public static class StagePipelines {
             ShaderArtifacts.MaterialProgramBlend.Premultiplied=>StageBlend.PremultipliedOver,
             _=>StageBlend.AlphaOver,
         },Program);
+    /// <summary>
+    /// 輪郭線を描く変種。形を膨らませる頂点シェーダーに替え、裏の面だけを描く。描き込む先は元の設定のまま。
+    /// 線を描かない描画（影、深度の下書き、カードの撮影、観察ビューなど）では null。
+    /// </summary>
+    public static StagePipelineDesc?Outline(in StagePipelineDesc Desc)=>(Desc.VertexEntry,Desc.PixelEntry,Desc.Fill) switch{
+        ("VSMain","PSMain" or "PreviewPSMain" or "PreviewCleanPSMain",StageFillMode.Solid)=>Desc with{ VertexEntry="OutlineVSMain",PixelEntry="OutlinePSMain" },
+        _=>null,
+    };
+    private static StagePipelineDesc OutlineOf(in StagePipelineDesc Desc)=>Outline(Desc)??throw new InvalidOperationException("The pipeline has no outline variant.");
     private static StagePipelineDesc SurfaceOf(in StagePipelineDesc Desc)=>Surface(Desc)??throw new InvalidOperationException("The pipeline has no surface variant.");
     /// <summary>照明済みの描画の、特別な表面の変種。</summary>
     public static StagePipelineDesc SurfaceLit{get;}=SurfaceOf(Lit);
+    /// <summary>照明済みの描画の、輪郭線。</summary>
+    public static StagePipelineDesc OutlineLit{get;}=OutlineOf(Lit);
+    /// <summary>カメラプレビューの、輪郭線。</summary>
+    public static StagePipelineDesc OutlineCameraPreview{get;}=OutlineOf(CameraPreview);
     /// <summary>カメラプレビューの、特別な表面の変種。</summary>
     public static StagePipelineDesc SurfaceCameraPreview{get;}=SurfaceOf(CameraPreview);
     /// <summary>Lumen の画面の下書きの、特別な表面の変種。</summary>
@@ -228,5 +241,5 @@ public static class StagePipelines {
     /// <summary>作る PSO のすべて。重複は無い。</summary>
     public static IReadOnlyList<StagePipelineDesc>All{get;}=[Lit,Presentation,Wireframe,CameraPreview,CameraPreviewWireframe,Observer,ObserverWireframe,LumenSurface,LumenCard,OverlayTriangles,OverlayLines,Shadow,PostProcess,Screen,VirtualGeometryLit,VirtualGeometryPresentation,VirtualGeometryWireframe,
         VirtualGeometryCameraPreview,VirtualGeometryCameraPreviewWireframe,VirtualGeometryLumenSurface,VirtualGeometryLumenCard,VirtualGeometryShadow,
-        SurfaceLit,SurfaceCameraPreview,SurfaceLumenSurface,SurfaceShadow,Blend,Particles,ParticleMeshes,Gas,Liquid,VolumetricFog,ObjectMotion,SceneCaptureCopy,ScreenPanel];
+        SurfaceLit,OutlineLit,OutlineCameraPreview,SurfaceCameraPreview,SurfaceLumenSurface,SurfaceShadow,Blend,Particles,ParticleMeshes,Gas,Liquid,VolumetricFog,ObjectMotion,SceneCaptureCopy,ScreenPanel];
 }

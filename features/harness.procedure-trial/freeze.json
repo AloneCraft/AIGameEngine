@@ -1,0 +1,26 @@
+{
+  "mode": "existing",
+  "files": {
+    "features/harness.procedure-trial/feature.json": "1dccfbc27d1c341ba1471cad06771948ca81945138b8b1affeb7f3433f35356e",
+    "tests/EngineHarnessTests/TrialHarness.cs": "23816811c826ce6b97689eb01b82c4ebc5120d07772fde13b44535473eceb82b"
+  },
+  "history": [
+    {
+      "utc": "2026-12-25T09:20:26Z",
+      "mode": "new",
+      "reason": "最初の固定",
+      "changedFiles": [
+        "features/harness.procedure-trial/feature.json",
+        "tests/EngineHarnessTests/TrialHarness.cs"
+      ]
+    },
+    {
+      "utc": "2026-12-25T09:52:27Z",
+      "mode": "existing",
+      "reason": "壊した実装の試験で見逃しが見つかったため、採点できない場合、二重の採点、ほかの AI の偏り、手順の文の重なりを確かめる場合を足した",
+      "changedFiles": [
+        "tests/EngineHarnessTests/TrialHarness.cs"
+      ]
+    }
+  ]
+}

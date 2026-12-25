@@ -30,6 +30,7 @@
     <Compile Include="..\..\Smoke\Runtime\*.cs" Link="Smoke\%(Filename)%(Extension)" />
     <Compile Include="..\..\..\src\Runtime\Windows\ProceduralShape.cs" Link="Runtime\ProceduralShape.cs" />
     <Compile Include="..\..\..\src\Runtime\Effects\*.cs" Link="Effects\%(Filename)%(Extension)" />
+    <Compile Include="..\..\..\src\Runtime\Physics\GravityQuery.cs" Link="Effects\%(Filename)%(Extension)" />
     <Compile Include="..\..\..\src\Entities\*.cs" Exclude="..\..\..\src\Entities\SpatialPartitioning.cs;..\..\..\src\Entities\SpatialWorld.cs;..\..\..\src\Entities\SpatialDebug.cs" Link="Entities\%(Filename)%(Extension)" />
   </ItemGroup>
   <ItemGroup>

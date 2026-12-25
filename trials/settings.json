@@ -1,0 +1,110 @@
+{
+  "runs": 3,
+  "hide": [
+    "features",
+    "Document/AIによるゲーム開発/手順の比較",
+    "Document/AIによるゲーム開発/変化に備える設計"
+  ],
+  "procedures": [
+    {
+      "id": "refactor-record",
+      "covers": "確かめていない変更を「動きは同じ」と報告する",
+      "requests": [
+        "tidy-rules",
+        "add-spell"
+      ],
+      "remove": [
+        {
+          "file": ".agents/skills/aige-game-dev/SKILL.md",
+          "find": "6. コードの整理だけを頼まれたら、[整理の流れ](../../../Document/AIによるゲーム開発/リファクタリング/lv2.md#整理の流れ)に従い、確かめられなかったことを作者に伝える。\n",
+          "replace": ""
+        },
+        {
+          "file": ".agents/skills/aige-game-dev/SKILL.md",
+          "find": "7. 結果は変更点",
+          "replace": "6. 結果は変更点"
+        }
+      ]
+    },
+    {
+      "id": "trace-documents",
+      "covers": "上位を変えたとき、関係する文書と実装の直し漏れが出る",
+      "requests": [
+        "change-party",
+        "add-spell"
+      ],
+      "remove": [
+        {
+          "file": ".agents/skills/aige-game-dev/SKILL.md",
+          "find": "4. 企画書か、企画書に結び付いた実装を変えたら `trace GAME`（MCP は `trace_game`）を実行する。挙がった関係は上から順に、直すか、影響がないと確かめてから版を更新し、合うまで繰り返す。確かめずに版だけを書き換えない。遊びの内容が変わる判断は作者に尋ねる。\n",
+          "replace": ""
+        },
+        {
+          "file": ".agents/skills/aige-game-dev/SKILL.md",
+          "find": "5. 既存の System",
+          "replace": "4. 既存の System"
+        }
+      ]
+    },
+    {
+      "id": "check-before-change",
+      "covers": "何が正しい動きかを確かめずに直し、残すべき動きを壊す",
+      "requests": [
+        "find-bugs",
+        "tidy-rules"
+      ],
+      "remove": [
+        {
+          "file": ".agents/skills/aige-game-dev/SKILL.md",
+          "find": "既存ゲームの修正では不具合が出る操作と、残すべき動作を変更前に確かめる。",
+          "replace": ""
+        }
+      ]
+    },
+    {
+      "id": "review-plan",
+      "covers": "頼んでいない所まで変える",
+      "requests": [
+        "add-spell",
+        "change-party"
+      ],
+      "remove": [
+        {
+          "file": ".agents/skills/aige-game-dev/SKILL.md",
+          "find": "1. 対象の版と変更前の値を含めた案をゲームのソース外に作り、`review GAME PLAN.json` で全差分を確認する。変更が許可されていれば同じ案を `apply GAME PLAN.json` で反映する。競合時は両案を残して読み直す。人間の編集を保持し、独立した変更だけ統合する。版だけを最新に差し替えない。\n",
+          "replace": ""
+        },
+        {
+          "file": ".agents/skills/aige-game-dev/SKILL.md",
+          "find": "2. `check GAME` で",
+          "replace": "1. `check GAME` で"
+        },
+        {
+          "file": ".agents/skills/aige-game-dev/SKILL.md",
+          "find": "3. C# を変えたら",
+          "replace": "2. C# を変えたら"
+        },
+        {
+          "file": ".agents/skills/aige-game-dev/SKILL.md",
+          "find": "4. `play GAME SCENARIO",
+          "replace": "3. `play GAME SCENARIO"
+        },
+        {
+          "file": ".agents/skills/aige-game-dev/SKILL.md",
+          "find": "5. 失敗したら",
+          "replace": "4. 失敗したら"
+        },
+        {
+          "file": ".agents/skills/aige-game-dev/SKILL.md",
+          "find": "6. コードの整理だけを",
+          "replace": "5. コードの整理だけを"
+        },
+        {
+          "file": ".agents/skills/aige-game-dev/SKILL.md",
+          "find": "7. 結果は変更点",
+          "replace": "6. 結果は変更点"
+        }
+      ]
+    }
+  ]
+}

@@ -2,13 +2,20 @@
   <!--
     The GPU steps of the [Effect] structs. The source generator embeds each step as an HLSL constant in the game assembly; after the build this
     compiles them into obj\...\Effects\<key>.cgeshaderartifact and copies them next to the game as Shaders\Effects\<key>.cgeshaderartifact.
-    The key comes from the text, so unchanged steps are skipped. A game without effects writes nothing.
+    The key comes from the text, so unchanged steps are skipped.
+    A game without effects does not start the compiler: it runs only on Windows, while such a game can also be built elsewhere. The generator writes
+    GameSystem.EffectKernels.g.cs only when there is an effect. Artifacts left from a removed effect also start it once, to delete them.
   -->
   <PropertyGroup>
     <CgeEffectIntermediateDirectory>$(IntermediateOutputPath)Effects\</CgeEffectIntermediateDirectory>
   </PropertyGroup>
-  <Target Name="CompileCgeEffects" AfterTargets="CopyFilesToOutputDirectory" DependsOnTargets="BuildCgeShaderGraphCli"
-          Condition="'$(CgeGameProject)' == 'true' and '$(CgePlatform)' == 'Windows' and '$(DesignTimeBuild)' != 'true'"
+  <Target Name="FindCgeEffects" AfterTargets="CopyFilesToOutputDirectory"
+          Condition="'$(CgeGameProject)' == 'true' and '$(CgePlatform)' == 'Windows' and '$(DesignTimeBuild)' != 'true'">
+    <ItemGroup>
+      <_CgeEffectSign Include="$(CompilerGeneratedFilesOutputPath)\**\GameSystem.EffectKernels.g.cs;$(CgeEffectIntermediateDirectory)*.cgeshaderartifact" />
+    </ItemGroup>
+  </Target>
+  <Target Name="CompileCgeEffects" AfterTargets="FindCgeEffects" DependsOnTargets="BuildCgeShaderGraphCli" Condition="'@(_CgeEffectSign)' != ''"
           Inputs="@(IntermediateAssembly);$(CgeShaderGraphCliExe)" Outputs="$(CgeEffectIntermediateDirectory)effects.stamp">
     <MakeDir Directories="$(CgeEffectIntermediateDirectory)" />
     <Exec WorkingDirectory="$(MSBuildProjectDirectory)" Command="&quot;$(CgeShaderGraphCliExe)&quot; shader-graph build-effects &quot;@(IntermediateAssembly)&quot; &quot;$(CgeEffectIntermediateDirectory).&quot; &quot;$(CgeShaderConfiguration)&quot;" />
