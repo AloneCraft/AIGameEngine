@@ -1,0 +1,32 @@
+{
+  "mode": "existing",
+  "files": {
+    "features/rendering.canvas/feature.json": "cd42ddd3343fab743743a6a686c9b774c3f63c55256e5ff09135e10ac3dc4576",
+    "tests/EngineProbe/MaterialProgramProbe.cs": "8f75eba8aed38a8c1b88e355226f0d608c0ec3b9f548af90a03607e518972b6c",
+    "tests/MaterialProgramProbe/Assets/CanvasDot.cgesurface": "8176bcbd422013ff405af2e89d59611b6538e998584506f50159c7e50ee16fa5",
+    "tests/MaterialProgramProbe/Assets/CanvasDot.json": "3c1ef0b794371470c7b8d7d134470478b38ed161506f1e12354348cc591a2d37",
+    "tests/MaterialProgramProbe/Assets/CanvasShow.cgesurface": "e39a2163dfd67b1037904128c7d5679a7b608dfc3b3723db49a82dc2f6e743bd",
+    "tests/MaterialProgramProbe/Assets/CanvasStep.cgesurface": "fa2cad372ddb3a54f6e2b4369679ef7e6e10b682ded48b9b6537185819c66179",
+    "tests/MaterialProgramProbe/Assets/CanvasStep.json": "7a925d149b8d4bbb494b93570c42ccddc9deb64582b95161b7e7adec7d0bb922",
+    "tests/MaterialProgramProbe/Probe.cs": "fe11b387f4b09a5998e2c26f9e9c34f5c11cdd7918efee914709d4f9400ea258",
+    "tests/MaterialProgramProbe/Scenes/Lvl_MaterialProgramProbe.json": "2a7f2d0c31accd2b3a201de042447175b2b82c9fbbef2f3e56c3ccf3d80559df"
+  },
+  "history": [
+    {
+      "utc": "2026-12-25T14:57:25Z",
+      "mode": "existing",
+      "reason": "最初の固定",
+      "changedFiles": [
+        "features/rendering.canvas/feature.json",
+        "tests/EngineProbe/MaterialProgramProbe.cs",
+        "tests/MaterialProgramProbe/Assets/CanvasDot.cgesurface",
+        "tests/MaterialProgramProbe/Assets/CanvasDot.json",
+        "tests/MaterialProgramProbe/Assets/CanvasShow.cgesurface",
+        "tests/MaterialProgramProbe/Assets/CanvasStep.cgesurface",
+        "tests/MaterialProgramProbe/Assets/CanvasStep.json",
+        "tests/MaterialProgramProbe/Probe.cs",
+        "tests/MaterialProgramProbe/Scenes/Lvl_MaterialProgramProbe.json"
+      ]
+    }
+  ]
+}

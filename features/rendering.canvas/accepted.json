@@ -1,0 +1,23 @@
+{
+  "utc": "2026-12-25T15:18:36Z",
+  "sourceFingerprint": "5329266266bec29d61831ff522124161c2f9ac2f2e455a60473686cfa63fe2b7",
+  "freezeFingerprint": "be342cf7c4e88fa46c70d190f6f3925f8f056687452362e467b4631a4609bfdd",
+  "checks": [
+    "build-probe",
+    "build-game",
+    "entries",
+    "picture",
+    "programs"
+  ],
+  "mutants": [
+    "never-cleared-queue",
+    "wrong-area",
+    "lost-values",
+    "reversed-order",
+    "ignored-clear",
+    "silent-self-read",
+    "cut-negative",
+    "canvas-everywhere",
+    "still-wave"
+  ]
+}
