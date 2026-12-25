@@ -18,7 +18,12 @@ public readonly record struct UiMenuSignal(UiPart Part,float Value,UiEvent?Event
 /// 画面 1 つの、意味の操作。場所も、キーも知らない。同じ画面と同じ値なら、見た目を替えても結果は同じになる。見た目を見るのは、矢印の意味を決める時だけ。
 /// </summary>
 public sealed class UiMenu {
-    private readonly Dictionary<(UiPart?Part,UiKind Kind,UiStates States),UiStyle>Styles;
+    /// <summary>乱数を使わない見た目では、行を <see langword="null"/> にして使い回す。</summary>
+    private readonly Dictionary<(UiPart?Part,UiKind Kind,UiRow?Row),UiStyle>Styles;
+    private readonly Dictionary<(UiPart?Part,UiKind Kind),(IReadOnlyDictionary<string,UiLookValue>Usual,bool HasChance,UiLayers Layers,IReadOnlyList<UiClip>Clips)>Looks;
+    private readonly Dictionary<UiLookSheet.Word,UiLayer[]>Hands;
+    /// <summary>行ごとに覚える数の上限。行が入れ替わり続けても増え続けないように、超えたら最初から覚え直す。</summary>
+    private const int MostStyles=4096;
     private readonly Dictionary<string,IReadOnlyList<UiTemplatePart>>Templates;
     private readonly UiPart Outermost;
     private readonly UiPart?Revealed;
@@ -32,7 +37,10 @@ public sealed class UiMenu {
         ArgumentNullException.ThrowIfNull(Look);
         this.Document=Document;
         this.Look=Look;
+        this.Scene=new(Look.Written);
         this.Styles=[];
+        this.Looks=[];
+        this.Hands=[];
         this.Templates=new(StringComparer.Ordinal);
         this.Outermost=Document.Parts.FirstOrDefault(static Part=>Part.IsOuterMenu)??Document.Root;
         this.Revealed=Document.Parts.FirstOrDefault(static Part=>Part.Values.ContainsKey("reveal"));
@@ -44,7 +52,10 @@ public sealed class UiMenu {
     private UiMenu(UiMenu Shared){
         this.Document=Shared.Document;
         this.Look=Shared.Look;
+        this.Scene=Shared.Scene;
         this.Styles=Shared.Styles;
+        this.Looks=Shared.Looks;
+        this.Hands=Shared.Hands;
         this.Templates=Shared.Templates;
         this.Outermost=Shared.Outermost;
         this.Revealed=Shared.Revealed;
@@ -321,13 +332,16 @@ public sealed class UiMenu {
     }
     /// <summary>今のメニューの中の、<c>access</c> が同じ字の項目を、指して決定する。</summary>
     public bool Access(ref UiMenuState At,char Key,ICollection<UiMenuSignal>Signals){
-        var Wanted=char.ToUpperInvariant(Key);
-        var Found=this.Opened(At)[^1].Items.FirstOrDefault(Item=>Item.Part.Values.TryGetValue("access",out var Written)&&Written.Text.Length==1&&char.ToUpperInvariant(Written.Text[0])==Wanted);
-        if(Found is null){ return false; }
+        if(this.ByAccess(At,Key) is not { }Found){ return false; }
         if(this.ShowAll(ref At)){ return true; }
         At=On(At,Found);
         this.Decide(ref At,Signals);
         return true;
+    }
+    /// <summary>今のメニューの中の、<c>access</c> が同じ字の項目。</summary>
+    internal UiNode?ByAccess(UiMenuState At,char Key){
+        var Wanted=char.ToUpperInvariant(Key);
+        return this.Opened(At)[^1].Items.FirstOrDefault(Item=>Item.Part.Values.TryGetValue("access",out var Written)&&Written.Text.Length==1&&char.ToUpperInvariant(Written.Text[0])==Wanted);
     }
     /// <summary>矢印を、並ぶ向きと下位メニューの出る向きから、意味の操作へ読み替える。設計書「矢印キーの読み替え」の表を、上から順に見る。</summary>
     public bool Arrow(ref UiMenuState At,UiArrow Arrow,ICollection<UiMenuSignal>Signals,bool IsHeld=false){
@@ -361,28 +375,68 @@ public sealed class UiMenu {
 
     // ---- 見た目 ----
 
-    /// <summary>部品の見た目。メニューなら、開いた中身。</summary>
-    internal UiStyle StyleOf(UiPart Part,UiStates States=UiStates.None){
-        if(this.Styles.TryGetValue((Part,Part.Kind,States),out var Found)){ return Found; }
-        return this.Keep((Part,Part.Kind,States),UiLookTarget.Of(Part));
-    }
-    /// <summary>選べる並びの 1 行としての見た目。入れ子のメニューは、開く行になる。</summary>
-    internal UiStyle RowStyleOf(UiPart Part,UiStates States=UiStates.None){
-        if(Part.Kind!=UiKind.Menu){ return this.StyleOf(Part,States); }
-        if(this.Styles.TryGetValue((Part,UiKind.Item,States),out var Found)){ return Found; }
-        return this.Keep((Part,UiKind.Item,States),UiLookTarget.Row(Part));
-    }
-    /// <summary>エンジンが作る部品の見た目。見た目ファイルに書いていないか、隠してあれば <see langword="null"/>。</summary>
-    internal UiStyle?MadeStyleOf(UiKind Kind,UiStates States=UiStates.None){
-        if(!this.Look.Rules.Any(Rule=>Rule.Selector.Kind==Kind)){ return null; }
-        if(!this.Styles.TryGetValue((null,Kind,States),out var Found)){ Found=this.Keep((null,Kind,States),UiLookTarget.Made(Kind)); }
-        if(!Found.IsShown){ return null; }
+    /// <summary>部品に付かない、画面全体の飾り。</summary>
+    internal UiScene Scene { get; }
+    /// <summary>画面全体の飾りの乱数。</summary>
+    internal UiDice SceneDiceOf(UiClock Clock)=>new UiDice(this.Look.Written.Seed,this.Document.Root.Name,Clock).Of(UiKind.Screen,"scene",null);
+    /// <summary>部品を並べる時の値。メニューなら、開いた中身。</summary>
+    internal UiStyle StyleOf(UiPart Part,UiRow?Row=null)=>this.Keep(Part,Part.Kind,Row);
+    /// <summary>選べる並びの 1 行としての値。入れ子のメニューは、開く行になる。</summary>
+    internal UiStyle RowStyleOf(UiPart Part,UiRow?Row=null)=>this.Keep(Part,RowKindOf(Part),Row);
+    /// <summary>エンジンが作る部品の値。見た目ファイルに書いていないか、隠してあれば <see langword="null"/>。</summary>
+    internal UiStyle?MadeStyleOf(UiKind Kind){
+        if(!this.Look.HasRule(Kind)||this.Keep(null,Kind,null) is not { IsShown:true }Found){ return null; }
         return Found;
     }
-    private UiStyle Keep((UiPart?Part,UiKind Kind,UiStates States)Key,UiLookTarget Target){
-        var Result=new UiStyle(this.Look.Resolve(Target,Key.States),Key.Kind);
-        this.Styles.Add(Key,Result);
-        return Result;
+    /// <summary>部品を描く時の、状態ごとの値。</summary>
+    internal UiLayers LayersOf(UiPart Part)=>this.LooksOf(Part,Part.Kind).Layers;
+    internal UiLayers RowLayersOf(UiPart Part)=>this.LooksOf(Part,RowKindOf(Part)).Layers;
+    internal UiLayers MadeLayersOf(UiKind Kind)=>this.LooksOf(null,Kind).Layers;
+    /// <summary>部品で流す時間割。</summary>
+    /// <param name="Kind">入れ子のメニューでは、親の中の行と、開いた中身で違う種類になる。</param>
+    internal IReadOnlyList<UiClip>ClipsOf(UiPart?Part,UiKind Kind)=>this.LooksOf(Part,Kind).Clips;
+    /// <summary>部品 1 つの乱数。</summary>
+    internal UiDice DiceOf(UiPart?Part,UiKind Kind,UiRow?Row,UiClock Clock=default)=>new UiDice(this.Look.Written.Seed,this.Document.Root.Name,Clock).Of(Kind,Part?.Name??"",Row);
+    internal static UiKind RowKindOf(UiPart Part){
+        if(Part.Kind==UiKind.Menu){ return UiKind.Item; }
+        return Part.Kind;
+    }
+    private (IReadOnlyDictionary<string,UiLookValue>Usual,bool HasChance,UiLayers Layers,IReadOnlyList<UiClip>Clips)LooksOf(UiPart?Part,UiKind Kind){
+        if(this.Looks.TryGetValue((Part,Kind),out var Found)){ return Found; }
+        var Target=UiLookTarget.Made(Kind);
+        if(Part is { Kind:UiKind.Menu }&&Kind==UiKind.Item){ Target=UiLookTarget.Row(Part); }
+        else if(Part is not null){ Target=UiLookTarget.Of(Part); }
+        var Usual=this.Look.Resolve(Target,UiStates.None).Values;
+        Found=(Usual,UiStyle.HasChance(Usual),this.Look.LayersOf(Target),this.Look.ClipsOf(Target));
+        this.Looks.Add((Part,Kind),Found);
+        return Found;
+    }
+    private UiStyle Keep(UiPart?Part,UiKind Kind,UiRow?Row){
+        var (Usual,HasChance,_,_)=this.LooksOf(Part,Kind);
+        if(!HasChance){ Row=null; }
+        if(this.Styles.TryGetValue((Part,Kind,Row),out var Found)){ return Found; }
+        if(this.Styles.Count>=MostStyles){ this.Styles.Clear(); }
+        Found=new(Usual,Kind,this.DiceOf(Part,Kind,Row));
+        this.Styles.Add((Part,Kind,Row),Found);
+        return Found;
+    }
+
+    // ---- 手で決めた字 ----
+
+    /// <summary>部品の字に当たる、手で決めた字。対象の字が違えば <see langword="null"/>。</summary>
+    internal UiLookSheet.Word?WordOf(UiPart Part,string Text){
+        if(this.Look.Written.Words.TryGetValue(Part.Name,out var Found)&&Found.For?.Text==Text){ return Found; }
+        return null;
+    }
+    /// <summary>手で決めた字の、1 字ずつの値。</summary>
+    internal UiLayer[]LettersOf(UiLookSheet.Word Word){
+        if(this.Hands.TryGetValue(Word,out var Found)){ return Found; }
+        return this.Hands[Word]=[.. Word.Letters.Select(static Letter=>new UiLayer(Letter.Values,""))];
+    }
+    /// <summary>部品の、<c>label</c> か直接の字。手で決めた表記があれば、それに替える。</summary>
+    internal string LabelOf(UiNode Node){
+        var Text=Node.TextOf("text");
+        return this.WordOf(Node.Part,Text)?.Shown?.Text??Text;
     }
 }
 /// <summary>値と範囲。</summary>

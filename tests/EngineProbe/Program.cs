@@ -45,6 +45,13 @@ internal static class Program{
         ["ui.binding"]=UiBindingProbe.Windows,
         ["ui.binding-cost"]=UiBindingProbe.Cost,
         ["ui.binding-build"]=UiBindingProbe.Build,
+        ["ui.shapes"]=UiShapesProbe.Windows,
+        ["ui.shapes-cost"]=UiShapesProbe.Cost,
+        ["ui.motion"]=UiMotionProbe.Windows,
+        ["ui.motion-cost"]=UiMotionProbe.Cost,
+        ["ui.scene"]=UiSceneProbe.Windows,
+        ["ui.scene-hold"]=UiSceneProbe.Hold,
+        ["ui.scene-cost"]=UiSceneProbe.Cost,
         ["studio.cli"]=StudioCliProbe.Run,
         ["studio.cli-unsaved"]=StudioUnsavedMapProbe.Run,
         ["studio.cli-busy"]=StudioBusyProbe.Run

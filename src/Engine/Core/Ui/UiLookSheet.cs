@@ -8,10 +8,12 @@ internal sealed class UiLookSheet {
     /// <summary>手で決めた字。</summary>
     /// <param name="For">書いてあれば、対象の字。</param>
     /// <param name="Shown">書いてあれば、対象の字の代わりに出す字。</param>
-    internal sealed record Word(SourceLocation Location,UiJsonNode?For,UiJsonNode?Shown);
-    internal sealed record Clip(SourceLocation Location,UiSelector On);
+    /// <param name="Letters">先頭から 1 字ずつの値。<c>rules</c> の <c>letters</c> と同じ道で持つ。</param>
+    internal sealed record Word(SourceLocation Location,UiJsonNode?For,UiJsonNode?Shown,IReadOnlyList<UiLookValues>Letters);
     private static readonly string[]TopWords=["schema","base","seed","values","icons","units","rules","scene","views","backdrop","words","clips"];
 
+    /// <summary>乱数の種。書いていなければ 0。</summary>
+    internal int Seed { get;private set; }
     internal readonly Dictionary<(UiSelector?Container,UiSelector Selector),Rule>Rules=[];
     internal readonly UiLookValues Scene=new();
     internal readonly UiLookValues Backdrop=new();
@@ -24,7 +26,7 @@ internal sealed class UiLookSheet {
     /// <summary>単位の名前と出し方。書き方が違えば空。</summary>
     internal readonly Dictionary<string,string>Units=new(StringComparer.Ordinal);
     internal readonly Dictionary<string,Word>Words=new(StringComparer.Ordinal);
-    internal readonly List<Clip>Clips=[];
+    internal readonly List<UiClip>Clips=[];
     /// <summary>使っている素材のファイルの道と、書いてある場所。</summary>
     internal IReadOnlyCollection<UiJsonNode>Files=>this.Reader.Files;
     /// <summary>読めない鍵があった。「種類の鍵が無い」とは言い切れない。</summary>
@@ -44,6 +46,7 @@ internal sealed class UiLookSheet {
         Sources.Add(Json);
         var Result=new UiLookSheet(ReadNames(Sources,Problems),Problems);
         foreach(var Source in Sources){
+            if(Source.Find("seed") is { }Seed&&int.TryParse(Seed.Text,NumberStyles.AllowLeadingSign,CultureInfo.InvariantCulture,out var Number)){ Result.Seed=Number; }
             if(Source.Find("rules") is { }Rules){ Result.ReadRules(Rules); }
             if(Source.Find("scene") is { }Scene){ Result.ReadScene(Scene); }
             if(Source.Find("backdrop") is { }Backdrop){
@@ -206,7 +209,7 @@ internal sealed class UiLookSheet {
     }
 
     private void ReadWord(UiJsonMember Word){
-        this.Words[Word.Name]=new(Word.Location,null,null);
+        this.Words[Word.Name]=new(Word.Location,null,null,[]);
         if(!UiShape.IsObject(Word.Value,this.Problems)){ return; }
         foreach(var Member in Word.Value.Members){
             if(Member.Name is not ("for" or "text" or "letters")){ this.Reader.UnknownWord(Member.Location,Member.Name,"words の知らない項目",["for","text","letters"]); }
@@ -216,16 +219,22 @@ internal sealed class UiLookSheet {
         if(For is null){
             this.Problems.Error(UiProblemKind.MissingEntry,Word.Location,$"「{Word.Name}」の、対象の字が無い。","\"for\": \"画面に出る字\" を書く。字が変わった時に、古い指定を当てないため。");
         }
-        if(For is { Kind:JsonValueKind.String }){ this.Words[Word.Name]=new(Word.Location,For,Word.Value.Find("text")); }
+        var Own=new List<UiLookValues>();
+        if(For is { Kind:JsonValueKind.String }){ this.Words[Word.Name]=new(Word.Location,For,Word.Value.Find("text"),Own); }
         if(Word.Value.Find("letters") is not { }Letters){ return; }
         if(Letters.Kind!=JsonValueKind.Array){
             UiShape.Wrong(Letters,"letters は、先頭から 1 字ずつの並び","[ { \"tilt\": -6 }, { \"look\": \"inverted\" } ] のように書く。",this.Problems);
             return;
         }
         foreach(var Letter in Letters.Items.Where(Item=>UiShape.IsObject(Item,this.Problems))){
+            var Values=new UiLookValues();
+            Own.Add(Values);
             foreach(var Member in Letter.Members){
-                if(UiLookTable.Find(UiLookTable.WordLetter,Member.Name) is { }Entry){ this.Reader.Value(Member.Value,Entry); }
-                else { this.Reader.UnknownWord(Member.Location,Member.Name,"1 字の指定の知らない項目",UiLookTable.WordLetter.Select(static Item=>Item.Name)); }
+                if(UiLookTable.Find(UiLookTable.WordLetter,Member.Name) is not { }Entry){
+                    this.Reader.UnknownWord(Member.Location,Member.Name,"1 字の指定の知らない項目",UiLookTable.WordLetter.Select(static Item=>Item.Name));
+                }else if(this.Reader.Value(Member.Value,Entry) is { }Value){
+                    Values.Values["letters."+Member.Name]=new(Value,Member.Location);
+                }
             }
         }
         if((Word.Value.Find("text")??For) is { Kind:JsonValueKind.String }Shown){
@@ -241,11 +250,10 @@ internal sealed class UiLookSheet {
         }
         void Missing(string Name,string Fix)=>this.Problems.Error(UiProblemKind.MissingEntry,Clip.Location,$"時間割「{Clip.Name}」に \"{Name}\" が無い。",Fix);
         var Kind=UiKind.Unknown;
+        (UiSelector Selector,UiTriggers Trigger)?Start=null;
         if(Clip.Value.Find("on") is { }On){
-            if(this.ReadTrigger(On) is { }Selector){
-                Kind=Selector.Kind;
-                this.Clips.Add(new(On.Location,Selector));
-            }
+            Start=this.ReadTrigger(On);
+            Kind=Start?.Selector.Kind??UiKind.Unknown;
         }else{
             Missing("on","\"on\": \"item:selected\" のように、きっかけを書く。");
         }
@@ -254,18 +262,26 @@ internal sealed class UiLookSheet {
         else if(UiShape.IsNumber(Written)&&Written.Number>0f){ Length=Written.Number; }
         else { UiShape.Wrong(Written,"時間割の長さが違う","0 より大きい秒数を書く。",this.Problems); }
         var Sound=Clip.Value.Find("sound");
-        if(Sound is not null&&UiShape.IsPath(Sound,[".wav"],false,this.Problems)){ this.Reader.Files.Add(Sound); }
+        var SoundFile="";
+        if(Sound is not null&&UiShape.IsPath(Sound,[".wav"],false,this.Problems)){
+            this.Reader.Files.Add(Sound);
+            SoundFile=Sound.Text;
+        }
+        var Moves=new List<UiTrack>();
         var Tracks=Clip.Value.Find("tracks");
         if(Tracks is not null&&Tracks.Kind!=JsonValueKind.Array){
             UiShape.Wrong(Tracks,"tracks は、動かす値の並び","[ { \"property\": \"scale\", \"keys\": [[0, 2], [0.1, 1]] } ] のように書く。",this.Problems);
         }else if(Sound is null&&(Tracks is null||Tracks.Items.Count==0)){
             Missing("tracks","\"tracks\" か \"sound\" のどちらかを書く。");
         }else if(Tracks is not null){
-            foreach(var Track in Tracks.Items.Where(Item=>UiShape.IsObject(Item,this.Problems))){ this.ReadTrack(Track,Kind,Length); }
+            foreach(var Track in Tracks.Items.Where(Item=>UiShape.IsObject(Item,this.Problems))){
+                if(this.ReadTrack(Track,Kind,Length,Clip.Name+"."+Moves.Count) is { }Move){ Moves.Add(Move); }
+            }
         }
+        if(Start is { }Found&&float.IsFinite(Length)){ this.Clips.Add(new(Clip.Name,Clip.Value.Find("on")!.Location,Found.Selector,Found.Trigger,Length,SoundFile,Moves)); }
     }
     /// <summary><c>rules</c> と同じ選び方に、状態の代わりにきっかけの名前を付けた物。</summary>
-    private UiSelector?ReadTrigger(UiJsonNode On){
+    private (UiSelector Selector,UiTriggers Trigger)?ReadTrigger(UiJsonNode On){
         const string Example="\"item:selected\" のように、選び方の後に : ときっかけの名前を付ける。";
         var Colon=On.Text.IndexOf(':');
         if(On.Kind!=JsonValueKind.String||Colon<0){
@@ -275,7 +291,7 @@ internal sealed class UiLookSheet {
         if(!this.Reader.Selector(On.Text[..Colon],On.Location,out var Selector)){ return null; }
         var Trigger=On.Text[(Colon+1)..];
         var Usable=UiLookTable.TriggersOf(Selector.Kind);
-        if(Usable.Contains(Trigger)){ return Selector; }
+        if(Usable.Contains(Trigger)){ return (Selector,Enum.Parse<UiTriggers>(Trigger,true)); }
         if(UiLookTable.TriggersOf(UiKind.Item).Contains(Trigger)){
             this.Problems.Error(UiProblemKind.Misplaced,On.Location,$"{UiNames.Of(Selector.Kind)} では、{Trigger} のきっかけは起きない。",$"{UiNames.Of(Selector.Kind)} で起きるのは {string.Join("、",Usable)}。");
         }else{
@@ -284,30 +300,33 @@ internal sealed class UiLookSheet {
         return null;
     }
 
-    private void ReadTrack(UiJsonNode Track,UiKind Kind,float Length){
+    /// <param name="Name">乱数に混ぜる名前。</param>
+    private UiTrack?ReadTrack(UiJsonNode Track,UiKind Kind,float Length,string Name){
         foreach(var Member in Track.Members.Where(static Member=>Member.Name is not ("target" or "property" or "keys" or "ease"))){
             this.Reader.UnknownWord(Member.Location,Member.Name,"tracks の知らない項目",["target","property","keys","ease"]);
         }
-        if(Track.Find("ease") is { }Ease){ this.Reader.Value(Ease,new("ease",UiLookShape.Word,UiLookRules.Fixed,Words:UiLookTable.Eases)); }
+        var Curve="linear";
+        if(Track.Find("ease") is { }Ease){ Curve=this.Reader.Value(Ease,new("ease",UiLookShape.Word,UiLookRules.Fixed,Words:UiLookTable.Eases))?.Text??Curve; }
         var Members=UiLookTable.Kinds.GetValueOrDefault(Kind);
         if(Track.Find("target") is { }Target&&Members is not null){ Members=this.MembersOf(Target,Kind,Members); }
         if(Track.Find("property") is not { }Property){
             this.Problems.Error(UiProblemKind.MissingEntry,Track.Location,"動かす値の名前が無い。",$"\"property\" を書く。使えるのは {string.Join("、",UiLookTable.TrackValues)}。");
-            return;
+            return null;
         }
         if(!UiLookTable.TrackValues.Contains(Property.Text)){
             this.Reader.UnknownWord(Property.Location,Property.Text,"時間割で動かせない値",UiLookTable.TrackValues);
-            return;
+            return null;
         }
         if(Members is not null&&UiLookTable.Find(Members,Property.Text) is null){
             this.Problems.Error(UiProblemKind.Misplaced,Property.Location,$"この相手に \"{Property.Text}\" は無い。",$"動かせるのは {string.Join("、",UiLookTable.TrackValues.Where(Name=>UiLookTable.Find(Members,Name) is not null))}。");
-            return;
+            return null;
         }
         if(Track.Find("keys") is not { }Keys){
             this.Problems.Error(UiProblemKind.MissingEntry,Track.Location,"時刻と値の組が無い。","\"keys\": [[0, 値], [0.1, 値]] を書く。");
-            return;
+            return null;
         }
-        this.ReadKeys(Keys,Property.Text,Length);
+        if(this.ReadKeys(Keys,Property.Text,Length) is not { }Read){ return null; }
+        return new(Track.Find("target")?.Text??"",Property.Text,Curve,Read,Name+"."+Property.Text);
     }
     /// <summary>相手に書ける項目。相手が見つからなければ <see langword="null"/>。</summary>
     private UiLookEntry[]?MembersOf(UiJsonNode Target,UiKind Kind,UiLookEntry[]Members){
@@ -319,7 +338,8 @@ internal sealed class UiLookSheet {
         this.Problems.Error(UiProblemKind.UnknownName,Target.Location,$"{UiNames.Of(Kind)} の中に、相手 {UiShape.Shorten(Target)} が無い。",UiWords.Fix(Target.Text,[.. Parts,.. Decors])+"部品そのものを動かすなら target を消す。");
         return null;
     }
-    private void ReadKeys(UiJsonNode Keys,string Property,float Length){
+    /// <returns>時刻と値の組。書き間違いがあれば <see langword="null"/>。</returns>
+    private List<(float Time,UiJsonNode?Value)>?ReadKeys(UiJsonNode Keys,string Property,float Length){
         var (Entry,End,EndText)=Property switch {
             "shift"=>(new UiLookEntry("shift",UiLookShape.Pair),"[0,0]","[0, 0]"),
             "tilt"=>(new("tilt",UiLookShape.Number),"0","0"),
@@ -330,10 +350,11 @@ internal sealed class UiLookSheet {
         };
         if(Keys.Kind!=JsonValueKind.Array||Keys.Items.Count==0){
             UiShape.Wrong(Keys,"keys は、時刻と値の組の並び","[[0, 値], [0.1, 値]] のように書く。",this.Problems);
-            return;
+            return null;
         }
         var Before=-1f;
         var Right=true;
+        var Result=new List<(float Time,UiJsonNode?Value)>();
         foreach(var Key in Keys.Items){
             if(Key.Kind!=JsonValueKind.Array||Key.Items.Count!=2||!UiShape.IsNumber(Key.Items[0])||Key.Items[0].Number<0f){
                 UiShape.Wrong(Key,"時刻と値の組の形が違う","[時刻, 値] と書く。時刻は 0 以上の秒数。",this.Problems);
@@ -350,14 +371,21 @@ internal sealed class UiLookSheet {
             }
             Before=Time;
             // null は「時間割が無い時の値」。寄せる値にだけ書ける。
-            if(!(Key.Items[1].Kind==JsonValueKind.Null&&End=="null")&&this.Reader.Value(Key.Items[1],Entry) is null){ Right=false; }
+            UiJsonNode?Value=null;
+            if(!(Key.Items[1].Kind==JsonValueKind.Null&&End=="null")){
+                Value=this.Reader.Value(Key.Items[1],Entry);
+                Right&=Value is not null;
+            }
+            Result.Add((Time,Value));
         }
-        if(!Right){ return; }
+        if(!Right){ return null; }
         var Last=Keys.Items[^1].Items[1];
         var IsBack=Last.ToJson()==End||(End!="null"&&Last.Number==End[0]-'0')||(Entry.Shape==UiLookShape.Pair&&Last.Items.Count==2&&Last.Items.All(static Item=>Item.Number==0f));
         if(!IsBack){
             this.Problems.Error(UiProblemKind.ClipEnd,Last.Location,$"\"{Property}\" の最後の値 {UiShape.Shorten(Last)} では、終わった時に値が飛ぶ。",$"最後の値を {EndText} にする。");
+            return null;
         }
+        return Result;
     }
 
     /// <summary>

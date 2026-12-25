@@ -1,0 +1,35 @@
+{
+  "schema": "cge-ui-theme/2",
+  "seed": 5,
+  "values": { "黒": "#0A0A0A", "白": "#F5F5F5", "赤": "#E60012", "水色": "#27D3E8", "灰": "#808080", "本文": "Assets/Fonts/NotoSansJP.cgefont", "太": "Assets/形/飾り太.cgefont", "斜め": "Assets/形/飾り斜め.cgefont" },
+  "icons": { "file": "Assets/UI/標準/文書.png", "save": "Assets/UI/標準/保存.png" },
+  "units": { "money": "{0} 円" },
+  "rules": {
+    "menu": { "submenu": "replace", "place": "left", "gap": 4 },
+    "menu:open": { "opacity": 0 },
+    "item": {
+      "height": 92, "x": [320, 358, 306, 372, 340], "tilt": { "random": [-4, 3] }, "parts": ["label"],
+      "font": "$太", "size": 72, "color": "$白", "outline": { "color": "$黒", "width": 8 },
+      "label": {
+        "letters": {
+          "font": { "pick": ["$太", "$斜め", "$本文"] },
+          "tilt": { "random": [-9, 9] }, "scale": { "random": [0.85, 1.2] }, "look": { "pick": ["plain", "plain", "inverted"] }
+        }
+      }
+    },
+    "item:selected": {
+      "color": "$水色",
+      "decor": {
+        "水色の三角": { "order": 0, "fill": "$水色", "points": [[-0.12, 0.5], [1.05, -0.1], [0.9, 1.0]], "jitter": { "random": [-0.03, 0.03], "every": 0.08 } },
+        "赤の三角": { "order": 1, "fill": "$赤", "points": [[1.12, 0.4], [0.1, 0.0], [0.2, 1.1]], "jitter": { "random": [-0.03, 0.03], "every": 0.11 } }
+      }
+    },
+    "item:disabled": { "color": "$灰" },
+    "group": { "gap": 4 },
+    "helpLine": { "place": "bottom-right", "font": "$本文", "size": 30, "color": "$白", "fill": "$黒", "padding": 10 },
+    "value#所持金": { "place": "top-right", "gap": 12, "font": "$本文", "size": 44, "color": "$白", "outline": { "color": "$黒", "width": 5 }, "label": { "size": 24, "outline": { "width": 3 } } }
+  },
+  "words": {
+    "設定": { "for": "設定", "text": "CONFIG", "letters": [{ "scale": 1.3, "tilt": -6 }, { "look": "inverted" }] }
+  }
+}

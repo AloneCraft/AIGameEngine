@@ -69,13 +69,22 @@ public sealed class UiNode {
         }
     }
 
-    internal bool IsEnabled=>this.IsTrue("enabled");
+    internal bool IsEnabled=>this.EnabledKept??=this.IsTrue("enabled");
+    // 値は 1 回だけ読む。閉じる動きの間は、元の Entity がもう無くても、最後に見えていた値で描く。
+    private bool?EnabledKept;
+    private (bool?Value,bool IsRead)OnKept;
+    private (UiRange?Value,bool IsRead)RangeKept;
+    private string?ImageKept;
+    private readonly Dictionary<string,string>TextsKept=new(StringComparer.Ordinal);
     private bool IsTrue(string Name)=>!this.Part.Values.TryGetValue(Name,out var Written)||this.FlagIn(Name,Written)==true;
     /// <summary>入り切りの今の値。読めなければ <see langword="null"/>。</summary>
     internal bool?IsOn{
         get{
-            if(!this.Part.Values.TryGetValue("value",out var Written)){ return null; }
-            return this.FlagIn("value",Written);
+            if(this.OnKept.IsRead){ return this.OnKept.Value; }
+            bool?Result=null;
+            if(this.Part.Values.TryGetValue("value",out var Written)){ Result=this.FlagIn("value",Written); }
+            this.OnKept=(Result,true);
+            return Result;
         }
     }
     private bool?FlagIn(string Name,UiJsonNode Written)=>Written.Kind switch {
@@ -87,26 +96,33 @@ public sealed class UiNode {
     /// <summary><c>slider</c> と <c>gauge</c> の、今の値と範囲。読めなければ <see langword="null"/>。</summary>
     internal UiRange?Range{
         get{
-            float Read(string Name,float Missing){
-                if(!this.Part.Values.TryGetValue(Name,out var Written)){ return Missing; }
-                if(Written.Kind==JsonValueKind.String){ return this.ReadOne(Name,Written.Text).Number; }
-                return Written.Number;
-            }
-            var Range=new UiRange(Read("value",float.NaN),Read("min",0f),Read("max",float.NaN),Read("step",1f));
-            if(!float.IsFinite(Range.Value+Range.Least+Range.Most+Range.Step)||Range.Most<=Range.Least){ return null; }
-            return Range;
+            if(!this.RangeKept.IsRead){ this.RangeKept=(this.ReadRange(),true); }
+            return this.RangeKept.Value;
         }
     }
-    /// <summary>絵のファイル。無いか、読めなければ空。</summary>
-    internal string Image{
-        get{
-            if(!this.Part.Values.TryGetValue("source",out var Source)){ return ""; }
-            if(!Source.Text.Contains('{')){ return Source.Text; }
-            return this.ReadOne("source",Source.Text).Letters??"";
+    private UiRange?ReadRange(){
+        float Read(string Name,float Missing){
+            if(!this.Part.Values.TryGetValue(Name,out var Written)){ return Missing; }
+            if(Written.Kind==JsonValueKind.String){ return this.ReadOne(Name,Written.Text).Number; }
+            return Written.Number;
         }
+        var Range=new UiRange(Read("value",float.NaN),Read("min",0f),Read("max",float.NaN),Read("step",1f));
+        if(!float.IsFinite(Range.Value+Range.Least+Range.Most+Range.Step)||Range.Most<=Range.Least){ return null; }
+        return Range;
+    }
+    /// <summary>絵のファイル。無いか、読めなければ空。</summary>
+    internal string Image=>this.ImageKept??=this.ReadImage();
+    private string ReadImage(){
+        if(!this.Part.Values.TryGetValue("source",out var Source)){ return ""; }
+        if(!Source.Text.Contains('{')){ return Source.Text; }
+        return this.ReadOne("source",Source.Text).Letters??"";
     }
     /// <summary>画面に出す字。<paramref name="Name"/> は <c>text</c>、<c>help</c>、<c>value</c>。</summary>
     internal string TextOf(string Name){
+        if(this.TextsKept.TryGetValue(Name,out var Found)){ return Found; }
+        return this.TextsKept[Name]=this.ReadText(Name);
+    }
+    private string ReadText(string Name){
         if(!this.Part.Values.TryGetValue(Name,out var Written)){ return ""; }
         var Text=Written.Text;
         if(Written.Kind==JsonValueKind.String&&Text.Contains('{')&&!Text.StartsWith('@')){

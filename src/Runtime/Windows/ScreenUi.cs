@@ -2,6 +2,7 @@ using System.Numerics;
 using System.Runtime.InteropServices;
 using CSharpGameEngine.Entities;
 using CSharpGameEngine.Rendering;
+using CSharpGameEngine.Ui;
 #if !CGE_PLATFORM_ANDROID && !CGE_PLATFORM_BROWSER
 using CSharpGameEngine.Graphics.D3D12;
 #endif
@@ -130,12 +131,17 @@ public sealed class ScreenUi {
     /// <summary><see cref="Canvas"/> の下に敷き、外側を覆う色。</summary>
     internal Vector4 Backdrop { get;set; }
 
-    private enum ElementKind:byte { Text,Image }
+    private enum ElementKind:byte { Text,Image,Mesh,Behind }
     private readonly record struct Element(ElementKind Kind,int Layer,int Order,int Index);
 
     private readonly List<Element>Elements=[];
     private readonly List<ScreenText>Texts=[];
     private readonly List<ScreenImage>Images=[];
+    private readonly List<UiMeshPart>Meshes=[];
+    private readonly List<UiBackdrop>Stains=[];
+    private UiMesh?MeshStorage;
+    /// <summary>画面ファイルの部品を三角形にする物。</summary>
+    internal UiMesh Mesh=>this.MeshStorage??=new(this.LoadFont,this.LoadImage,this.ReportOnce);
     private readonly List<RenderScreenVertex>VertexBuffer=[];
     private readonly List<RenderScreenBatch>BatchBuffer=[];
     private readonly Dictionary<string,FontAtlas?>Fonts;
@@ -193,6 +199,37 @@ public sealed class ScreenUi {
         this.Images.Add(Image);
     }
 
+    /// <summary><see cref="Mesh"/> で作った画面 1 枚を、ほかの要素と同じ層の順に並べる。</summary>
+    internal void Add(UiMeshPart Part,int Layer){
+        if(Part.VertexCount==0){ return; }
+        this.Elements.Add(new Element(ElementKind.Mesh,Layer,this.Elements.Count,this.Meshes.Count));
+        this.Meshes.Add(Part);
+    }
+    /// <summary>この層より奥にある絵を、全部染める。3D の画面だけでなく、奥の層の UI も入る。</summary>
+    internal void Add(in UiBackdrop Backdrop,int Layer){
+        this.Elements.Add(new Element(ElementKind.Behind,Layer,this.Elements.Count,this.Stains.Count));
+        this.Stains.Add(Backdrop);
+    }
+    private void AppendStain(in UiBackdrop Stain,Vector2 Size){
+        if(this.VertexBuffer.Count+6>RenderScreenLayer.MaximumVertices||this.BatchBuffer.Count>=RenderScreenLayer.MaximumBatches){ return; }
+        var First=this.VertexBuffer.Count;
+        this.AppendRectangle(Vector2.Zero,Size,Stain.Tint with { W=Math.Clamp(Stain.Opacity,0f,1f) });
+        this.BatchBuffer.Add(new RenderScreenBatch(RenderMaterialDefaults.White,RenderScreenShading.Behind,First,this.VertexBuffer.Count-First,Stain.Saturation));
+    }
+    /// <summary>もう三角形になっている画面を、そのまま足す。上限を超えるなら足さない。</summary>
+    private void AppendMesh(UiMeshPart Part){
+        if(this.VertexBuffer.Count+Part.VertexCount>RenderScreenLayer.MaximumVertices||this.BatchBuffer.Count+Part.BatchCount>RenderScreenLayer.MaximumBatches){
+            this.ReportOnce("画面ファイルの部品と、ほかの字と絵を合わせると、描画の上限を超える。画面ファイルの部品を出さない。");
+            return;
+        }
+        var Shift=this.VertexBuffer.Count-Part.FirstVertex;
+        for(var Index=0;Index<Part.VertexCount;Index++){ this.VertexBuffer.Add(this.Mesh.Vertices[Part.FirstVertex+Index]); }
+        for(var Index=0;Index<Part.BatchCount;Index++){
+            var Batch=this.Mesh.Batches[Part.FirstBatch+Index];
+            this.BatchBuffer.Add(Batch with { FirstVertex=Batch.FirstVertex+Shift });
+        }
+    }
+
     /// <summary>指定サイズの描画面に対し、前回の呼び出し以降に収集した要素をレイヤーにまとめ、要素を消去する。描画対象がなければ false を返す。戻り値の範囲は次の呼び出しまで有効。</summary>
     public bool Build(int SurfaceWidth,int SurfaceHeight,out ReadOnlySpan<RenderScreenVertex>Vertices,out ReadOnlySpan<RenderScreenBatch>Batches){
         this.VertexBuffer.Clear();
@@ -221,6 +258,13 @@ public sealed class ScreenUi {
             }
             foreach(Element Element in this.Elements){
                 int Before=this.VertexBuffer.Count;
+                if(Element.Kind is ElementKind.Mesh or ElementKind.Behind){
+                    if(BatchTexture is not null){ this.BatchBuffer.Add(new RenderScreenBatch(BatchTexture,BatchShading,BatchFirst,Before-BatchFirst,this.Zoom,this.Origin)); }
+                    BatchTexture=null;
+                    if(Element.Kind==ElementKind.Mesh){ this.AppendMesh(this.Meshes[Element.Index]); }
+                    else { this.AppendStain(this.Stains[Element.Index],new(SurfaceWidth,SurfaceHeight)); }
+                    continue;
+                }
                 RenderTextureResource?Texture;
                 RenderScreenShading Shading;
                 if(Element.Kind==ElementKind.Text){
@@ -279,6 +323,8 @@ public sealed class ScreenUi {
             this.Elements.Clear();
             this.Texts.Clear();
             this.Images.Clear();
+            this.Meshes.Clear();
+            this.Stains.Clear();
             this.Canvas=null;
         }
     }

@@ -170,7 +170,9 @@ public sealed unsafe partial class StageRenderer {
         for(int Index=0;Index<BatchCount;Index++){
             RenderScreenBatch Batch=this.ScreenBatches[Index];
             if(Batch.VertexCount==0){ continue; }
-            this.Device!.Device->CreateShaderResourceView(this.ScreenBatchResources[Index],&SrvDesc,new D3D12_CPU_DESCRIPTOR_HANDLE(CpuStart,FirstDescriptor+Index,this.SrvDescriptorSize));
+            ID3D12Resource*Texture=this.ScreenBatchResources[Index];
+            if(Batch.Shading==RenderScreenShading.Behind){ Texture=this.CopyOutput(); }
+            this.Device!.Device->CreateShaderResourceView(Texture,&SrvDesc,new D3D12_CPU_DESCRIPTOR_HANDLE(CpuStart,FirstDescriptor+Index,this.SrvDescriptorSize));
             this.CommandList->SetGraphicsRootDescriptorTable(0,new D3D12_GPU_DESCRIPTOR_HANDLE(GpuStart,FirstDescriptor+Index,this.SrvDescriptorSize));
             Constants[0]=(float)Batch.Shading;
             Constants[1]=Batch.PixelScale;
@@ -184,6 +186,7 @@ public sealed unsafe partial class StageRenderer {
 
     private void ReleaseScreenResources(){
         this.ReleaseScreenPanelResources();
+        this.ReleaseSceneHold();
         foreach(nint Pointer in this.ScreenTextures.Values){ _=((ID3D12Resource*)Pointer)->Release(); }
         this.ScreenTextures.Clear();
         Array.Clear(this.ScreenBatchResources);

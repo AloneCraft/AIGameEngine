@@ -1,19 +1,25 @@
 using System.Numerics;
 using System.Text.Json;
 namespace CSharpGameEngine.Ui;
-/// <summary>重ね終わった見た目の値を、並べる時と描く時に使う形へ直した物。項目の中の部品（<c>label</c> など）も、1 つずつこの形で持つ。</summary>
+/// <summary>
+/// 並べる計算に使う値。状態の無い鍵だけから作るので、選んでも、押しても変わらない。描く時だけに使う値は <see cref="UiLayer"/> が持つ。
+/// 項目の中の部品（<c>label</c> など）も、1 つずつこの形で持つ。
+/// </summary>
 internal sealed class UiStyle {
     /// <summary>字の大きさの既定値。エンジンに付いてくる字体で読みやすい大きさ。</summary>
     private const float UsualSize=26f;
     private const string UsualFont="Fonts/Roboto-Regular.cgefont";
-    private readonly UiResolvedLook Look;
+    private readonly IReadOnlyDictionary<string,UiLookValue>Look;
     private readonly string Prefix;
+    private readonly UiDice Dice;
     private readonly Dictionary<string,UiStyle>Parts=new(StringComparer.Ordinal);
 
+    /// <param name="Dice">この部品の、この行の乱数。</param>
     /// <param name="Owner">中の部品なら、入っている項目の見た目。印や帯の大きさは、書かなければ項目の字に合わせる。</param>
-    internal UiStyle(UiResolvedLook Look,UiKind Kind,string Prefix="",UiStyle?Owner=null){
+    internal UiStyle(IReadOnlyDictionary<string,UiLookValue>Look,UiKind Kind,UiDice Dice,string Prefix="",UiStyle?Owner=null){
         this.Look=Look;
         this.Prefix=Prefix;
+        this.Dice=Dice;
         this.Place=this.Word("place");
         this.Submenu=this.Word("submenu")??"beside";
         this.IsRow=this.Word("layout")=="row";
@@ -23,23 +29,18 @@ internal sealed class UiStyle {
         this.Rows=(int)(this.Number("rows")??float.MaxValue);
         this.Low=this.Number("low")??-1f;
         this.Padding=this.Pair("padding");
-        this.Shift=this.Pair("shift");
         this.Width=this.Number("width");
         this.Height=this.Number("height");
         this.IsFullWidth=this.Word("width")=="full";
         this.IsFullHeight=this.Word("height")=="full";
-        this.X=this.PerRow("x");
-        this.Y=this.PerRow("y");
+        this.X=this.Read("x");
+        this.Y=this.Read("y");
+        this.Tilt=this.Read("tilt");
+        this.Scale=this.Read("scale");
         this.IsShown=this.Json("show") is not { Kind:JsonValueKind.False };
-        this.Fill=this.Color("fill");
-        this.LineColor=this.Color("line.color")??Vector4.One;
-        this.LineWidth=this.Number("line.width")??0f;
-        this.Face=this.Word("face.source")??"";
-        this.Slice=this.Number("face.slice")??0f;
-        this.Opacity=this.Number("opacity")??1f;
         this.Font=this.Word("font")??UsualFont;
         this.Size=this.Number("size")??Owner?.Size??UsualSize;
-        this.TextColor=this.Color("color")??Vector4.One;
+        this.Spacing=this.Number("spacing")??0f;
         this.Columns=[];
         if(Prefix.Length>0){ return; }
         var Known=UiLookTable.PartsOf(Kind);
@@ -48,8 +49,11 @@ internal sealed class UiStyle {
         }else{
             this.Columns=[.. UiLookTable.DefaultParts.Intersect(Known).Select(static Name=>new[]{Name})];
         }
-        foreach(var Name in Known){ this.Parts.Add(Name,new(Look,Kind,Name+".",this)); }
+        foreach(var Name in Known){ this.Parts.Add(Name,new(Look,Kind,Dice,Name+".",this)); }
     }
+    /// <summary>行ごとに違う値になるか。乱数を使っていなければ、全部の行で同じ物を使い回せる。</summary>
+    internal static bool HasChance(IReadOnlyDictionary<string,UiLookValue>Look)=>Look.Values.Any(static Value=>IsChance(Value.Json)||Value.Json.Items.Any(IsChance));
+    private static bool IsChance(UiJsonNode Json)=>Json.Kind==JsonValueKind.Object;
     /// <summary>項目の中の部品。</summary>
     internal UiStyle this[string Part]=>this.Parts[Part];
     internal string?Place { get; }
@@ -61,74 +65,38 @@ internal sealed class UiStyle {
     internal int Rows { get; }
     internal float Low { get; }
     internal Vector2 Padding { get; }
-    internal Vector2 Shift { get; }
     internal float?Width { get; }
     internal float?Height { get; }
     internal bool IsFullWidth { get; }
     internal bool IsFullHeight { get; }
-    private readonly float[]X;
-    private readonly float[]Y;
+    private readonly UiNumber?X,Y,Tilt,Scale;
     /// <summary>並べた後のずれ。</summary>
-    internal Vector2 Offset(int Row)=>new(this.X[Row%this.X.Length],this.Y[Row%this.Y.Length]);
+    internal Vector2 Offset(int Row)=>new(this.X?.At(in this.Dice,Row)??0f,this.Y?.At(in this.Dice,Row)??0f);
+    /// <summary>傾き。時計回りの度。</summary>
+    internal float TiltAt(int Row)=>this.Tilt?.At(in this.Dice,Row)??0f;
+    internal float ScaleAt(int Row)=>this.Scale?.At(in this.Dice,Row)??1f;
     internal bool IsShown { get; }
-    internal Vector4?Fill { get; }
-    internal Vector4 LineColor { get; }
-    internal float LineWidth { get; }
-    internal string Face { get; }
-    internal float Slice { get; }
-    internal float Opacity { get; }
     internal string Font { get; }
     internal float Size { get; }
-    internal Vector4 TextColor { get; }
+    /// <summary>字の間に足す長さ。</summary>
+    internal float Spacing { get; }
     /// <summary>項目の中の部品の並び。中の並びは、縦に重ねる。</summary>
     internal string[][]Columns { get; }
 
-    /// <summary>その中の部品を出すか。</summary>
-    internal bool Shows(string Part){
-        if(!this.Parts[Part].IsShown){ return false; }
-        foreach(var Column in this.Columns){
-            if(Column.Contains(Part)){ return true; }
-        }
-        return false;
-    }
-
     private UiJsonNode?Json(string Name){
-        if(this.Look[this.Prefix+Name] is { IsValid:true }Value){ return Value.Json; }
+        if(this.Look.GetValueOrDefault(this.Prefix+Name) is { IsValid:true }Value){ return Value.Json; }
         return null;
     }
-    /// <summary>乱数はまだ引かない（ui.shapes）。範囲なら中央、候補なら先頭を使う。</summary>
-    private static UiJsonNode Settled(UiJsonNode Json){
-        if(Json.Kind==JsonValueKind.Object&&(Json.Find("pick")??Json.Find("cycle")) is { Items.Count:>0 }Choices){ return Choices.Items[0]; }
-        return Json;
-    }
-    private static float?NumberOf(UiJsonNode Json){
-        if(Json.Find("random") is { Items.Count:2 }Range){ return (Range.Items[0].Number+Range.Items[1].Number)*0.5f; }
-        var Value=Settled(Json).Number;
-        if(!float.IsFinite(Value)){ return null; }
-        return Value;
-    }
-    private float?Number(string Name){
-        if(this.Json(Name) is not { }Json){ return null; }
-        return NumberOf(Json);
-    }
+    private UiNumber?Read(string Name)=>UiNumber.Read(this.Json(Name),this.Prefix+Name);
+    private float?Number(string Name)=>this.Read(Name)?.At(in this.Dice);
     private string?Word(string Name){
-        if(this.Json(Name) is not { }Json||Settled(Json) is not { Kind:JsonValueKind.String }Word){ return null; }
-        return Word.Text;
+        if(this.Json(Name) is not { Kind:JsonValueKind.String or JsonValueKind.Object }Json){ return null; }
+        if(Json.Kind==JsonValueKind.Object&&Json.Find("pick") is null){ return null; }
+        return UiPick<string>.Read(Json,this.Prefix+Name,static Item=>Item.Text)!.At(in this.Dice);
     }
     private Vector2 Pair(string Name){
         if(this.Json(Name) is not { }Json){ return default; }
-        var Pair=Settled(Json);
-        if(Pair.Items.Count==2){ return new(NumberOf(Pair.Items[0])??0f,NumberOf(Pair.Items[1])??0f); }
-        return new(NumberOf(Pair)??0f);
-    }
-    private float[]PerRow(string Name){
-        if(this.Json(Name) is not { }Json){ return [0f]; }
-        if(Json is { Kind:JsonValueKind.Array,Items.Count:>0 }){ return [.. Json.Items.Select(static Item=>NumberOf(Item)??0f)]; }
-        return [NumberOf(Json)??0f];
-    }
-    private Vector4?Color(string Name){
-        if(this.Word(Name) is not { }Text){ return null; }
-        var Color=UiColor.Parse(Text);
-        return new Vector4(Color.R,Color.G,Color.B,Color.A)/255f;
+        if(Json.Kind!=JsonValueKind.Array){ return new(this.Number(Name)??0f); }
+        return new(UiNumber.Read(Json.Items[0],this.Prefix+Name+".0")!.At(in this.Dice),UiNumber.Read(Json.Items[1],this.Prefix+Name+".1")!.At(in this.Dice));
     }
 }

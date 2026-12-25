@@ -104,6 +104,18 @@ public sealed class RenderServer:IDisposable {
         }
     }
     private LumenVisualization LumenVisualizationValue;
+    /// <summary>
+    /// true の間は、3D の絵を 1 枚取っておいて敷き、描き直さない。ゲームを止める UI が開いている間に使う。
+    /// 画面の大きさが変わった時と、デバイスを作り直した時は取り直す。
+    /// </summary>
+    public bool HoldsScene{
+        get=>this.HoldsSceneValue;
+        set{
+            this.HoldsSceneValue=value;
+            this.Backend.HoldsScene=value;
+        }
+    }
+    private bool HoldsSceneValue;
     /// <summary>設定すると、毎コマの画素を読み戻して渡す（別プロセスの編集画面用）。デバイス回復後も保持する。</summary>
     public FramePixelReader?FrameReader{
         get=>this.FrameReaderValue;
@@ -562,6 +574,7 @@ public sealed class RenderServer:IDisposable {
                 Replacement.Scalability=Scalability;
             }
             Replacement.LumenVisualization=this.LumenVisualizationValue;
+            Replacement.HoldsScene=this.HoldsSceneValue;
             Replacement.FrameReader=this.FrameReaderValue;
             foreach(var (MeshIndex,Values) in this.MeshVertices){ Replacement.SetMeshVertices(MeshIndex,Values); }
             foreach(var (MeshIndex,(Values,Count)) in this.MeshInstances){
