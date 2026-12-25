@@ -12,7 +12,12 @@ public sealed partial class 進行 {
     private readonly Dictionary<仲間,命令>命令表=[];
     private readonly HashSet<仲間>防御中=[];
     private void 出会う(){
-        敵の型[]候補=this.どこ==場所.野?[表.どろんこ,表.どろんこ,表.よるねずみ,表.こうもり]:[表.こうもり,表.ほねばん,表.ほねばん,表.いわがめ];
+        敵の型[]候補;
+        if(this.どこ==場所.野){
+            候補=[表.どろんこ,表.どろんこ,表.よるねずみ,表.こうもり];
+        }else{
+            候補=[表.こうもり,表.ほねばん,表.ほねばん,表.いわがめ];
+        }
         var 数=1+this.くじ.Next(3);
         var 型=new List<敵の型>();
         for(var 番=0;番<数;番++){ 型.Add(候補[this.くじ.Next(候補.Length)]); }
@@ -25,7 +30,12 @@ public sealed partial class 進行 {
         this.相手.Clear();
         foreach(var 一 in 型){
             var 同じ=型.Count(他=>他==一);
-            var 名=同じ>1?$"{一.名前}{"ABC"[this.相手.Count(他=>他.型==一)]}":一.名前;
+            string 名;
+            if(同じ>1){
+                名=$"{一.名前}{"ABC"[this.相手.Count(他=>他.型==一)]}";
+            }else{
+                名=一.名前;
+            }
             this.相手.Add(new(一,名));
         }
         this.言う($"{string.Join("と ",型.Select(static 一=>一.名前).Distinct())}が\nあらわれた！");
@@ -77,8 +87,12 @@ public sealed partial class 進行 {
     private void ラウンド(){
         var 順=new List<(int 早さ,Action 動く)>();
         foreach(var (人,何) in this.命令表){
-            if(何.防御){ this.防御中.Add(人); }
-            順.Add((人.速さ+this.くじ.Next(8)+(何.防御?100:0),()=>this.味方が動く(人,何)));
+            var 早さ=人.速さ+this.くじ.Next(8);
+            if(何.防御){
+                this.防御中.Add(人);
+                早さ+=100;
+            }
+            順.Add((早さ,()=>this.味方が動く(人,何)));
         }
         foreach(var 一 in this.相手){
             順.Add((一.型.速さ+this.くじ.Next(8),()=>this.敵が動く(一)));
@@ -100,17 +114,33 @@ public sealed partial class 進行 {
             if(this.持ち物[何.道具番号]<=0){ this.言う($"{物.名前}は もう ない。"); return; }
             this.持ち物[何.道具番号]--;
             this.言う($"{人.名前}は\n{物.名前}を つかった。");
-            this.言う(this.効く(何.味方!,物.効果)?this.癒やす(何.味方!,物.効果,物.威力):"しかし なにも おきない。");
+            if(this.効く(何.味方!,物.効果)){
+                this.言う(this.癒やす(何.味方!,物.効果,物.威力));
+            }else{
+                this.言う("しかし なにも おきない。");
+            }
         }else if(何.技 is{ }技){
             if(人.MP<技.消費){ this.言う($"{人.名前}は MPが たりない。"); return; }
             人.MP-=技.消費;
             this.言う($"{人.名前}は\n{技.名前}を となえた。");
             if(技.効果==種類.攻撃){
                 this.鳴らす.Enqueue(効果音.術);
-                敵[]的=技.対象==効き先.敵全体?[.. this.相手.Where(static 一=>一.生きている)]:[this.狙い直す(何.敵!)];
+                敵[]的;
+                if(技.対象==効き先.敵全体){
+                    的=[..this.相手.Where(static 一=>一.生きている)];
+                }else{
+                    的=[this.狙い直す(何.敵!)];
+                }
                 foreach(var 一 in 的){ this.傷つける(一,技.威力+人.レベル*2+this.くじ.Next(技.威力/4+1)); }
             }else{
-                仲間[]的=技.対象==効き先.味方全体?[.. this.一行.Where(一=>this.効く(一,技.効果))]:this.効く(何.味方!,技.効果)?[何.味方!]:[];
+                仲間[]的;
+                if(技.対象==効き先.味方全体){
+                    的=[..this.一行.Where(一=>this.効く(一,技.効果))];
+                }else if(this.効く(何.味方!,技.効果)){
+                    的=[何.味方!];
+                }else{
+                    的=[];
+                }
                 if(的.Length==0){ this.言う("しかし なにも おきない。"); }
                 foreach(var 一 in 的){ this.言う(this.癒やす(一,技.効果,技.威力+人.レベル)); }
             }
@@ -120,33 +150,63 @@ public sealed partial class 進行 {
             this.言う($"{人.名前}の こうげき！");
             // 拳士は、たまに会心の一撃を出す。
             var 会心=人.職==職業.拳士&&this.くじ.Next(8)==0;
-            this.傷つける(先,this.傷の量(人.攻撃,会心?0:先.型.守り)*(会心?2:1));
+            if(会心){
+                this.傷つける(先,this.傷の量(人.攻撃,0)*2);
+            }else{
+                this.傷つける(先,this.傷の量(人.攻撃,先.型.守り));
+            }
         }
     }
-    private 敵 狙い直す(敵 先)=>先.生きている?先:this.相手.First(static 一=>一.生きている);
+    private 敵 狙い直す(敵 先){
+        if(先.生きている){
+            return 先;
+        }else{
+            return this.相手.First(static 一=>一.生きている);
+        }
+    }
     private int 傷の量(int 攻撃,int 守り){
         var 基=Math.Max(1,攻撃-守り/2);
         return Math.Max(1,基+this.くじ.Next(基/4+2));
     }
     private void 傷つける(敵 先,int 量){
         先.HP=Math.Max(0,先.HP-量);
-        this.言う(先.生きている?$"{先.名前}に\n{量}の ダメージ！":$"{先.名前}に {量}の ダメージ！\n{先.名前}を たおした。");
+        if(先.生きている){
+            this.言う($"{先.名前}に\n{量}の ダメージ！");
+        }else{
+            this.言う($"{先.名前}に {量}の ダメージ！\n{先.名前}を たおした。");
+        }
     }
     private void 敵が動く(敵 一){
         if(!一.生きている){ return; }
         var 生存=this.一行.Where(static 人=>人.生きている).ToArray();
         // 主は、ときどき全員をまとめて攻める。
         var 全体=一.型.主&&this.くじ.Next(3)==0;
-        this.言う(全体?$"{一.名前}は\nくらやみを はきだした！":$"{一.名前}の こうげき！");
-        this.鳴らす.Enqueue(全体?効果音.術:効果音.打つ);
-        // 前に並ぶ者ほど狙われやすい。
-        var 対象=全体?生存:[生存[Math.Min(this.くじ.Next(生存.Length),this.くじ.Next(生存.Length))]];
+        仲間[]対象;
+        if(全体){
+            this.言う($"{一.名前}は\nくらやみを はきだした！");
+            this.鳴らす.Enqueue(効果音.術);
+            対象=生存;
+        }else{
+            this.言う($"{一.名前}の こうげき！");
+            this.鳴らす.Enqueue(効果音.打つ);
+            // 前に並ぶ者ほど狙われやすい。
+            対象=[生存[Math.Min(this.くじ.Next(生存.Length),this.くじ.Next(生存.Length))]];
+        }
         foreach(var 人 in 対象){
-            var 量=全体?14+this.くじ.Next(8):this.傷の量(一.型.攻撃,人.守り);
+            int 量;
+            if(全体){
+                量=14+this.くじ.Next(8);
+            }else{
+                量=this.傷の量(一.型.攻撃,人.守り);
+            }
             if(this.防御中.Contains(人)){ 量=Math.Max(1,量/2); }
             人.HP=Math.Max(0,人.HP-量);
-            if(!人.生きている){ this.鳴らす.Enqueue(効果音.やられた); }
-            this.言う(人.生きている?$"{人.名前}は\n{量}の ダメージを うけた。":$"{人.名前}は\nたおれた……。");
+            if(人.生きている){
+                this.言う($"{人.名前}は\n{量}の ダメージを うけた。");
+            }else{
+                this.鳴らす.Enqueue(効果音.やられた);
+                this.言う($"{人.名前}は\nたおれた……。");
+            }
         }
     }
     private void 決着を調べる(){

@@ -22,14 +22,26 @@ internal sealed class GameTools(GameWorkspace Workspace) {
     public string[] ListGames()=>Workspace.Games();
     [McpServerTool(Name="create_game"),Description("Create a new editable game from ThirdPerson, FirstPerson, TopDown or Vehicle.")]
     public GameInfo CreateGame(string name,string template)=>Workspace.Create(name,template);
-    [McpServerTool(Name="inspect_game"),Description("List the game's C# and scene documents and report template asset availability.")]
+    [McpServerTool(Name="inspect_game"),Description("List the game's C#, scene and planning documents (企画/**/*.md) and report template asset availability.")]
     public GameInfo InspectGame(string name)=>Workspace.Inspect(name);
-    [McpServerTool(Name="game_context"),Description("Read file revisions and all scene outlines with stable entity IDs. Validates scene IDs.")]
+    [McpServerTool(Name="game_context"),Description("Read file revisions and all scene outlines with stable entity IDs. Validates scene IDs. Planning documents (story, rules, decisions) are 企画/**/*.md; read the relevant ones with read_document before planning or writing story.")]
     public object GameContext(string name)=>GameDevelopment.Inspect(Workspace,name);
-    [McpServerTool(Name="review_game_changes"),Description("Preview a batch without saving. plan = {game, changes:[{path,revision,text} or {path,revision,members:[{id,component,member,before,after}]}]}. Use revision 'new' only for new files.")]
+    [McpServerTool(Name="review_game_changes"),Description("Preview a batch without saving. plan = {game, changes:[{path,revision,text} or {path,revision,members:[{id,component,member,before,after}]}]}. Use text for C#, scenes and planning documents (企画/**/*.md). Use revision 'new' only for new files.")]
     public object ReviewGameChanges(string name,JsonElement plan)=>GameDevelopment.Edit(Workspace,name,plan);
     [McpServerTool(Name="apply_game_changes"),Description("Save the same plan as review_game_changes after checking all revisions. A conflict rejects the batch.")]
     public object ApplyGameChanges(string name,JsonElement plan)=>GameDevelopment.Edit(Workspace,name,plan,true);
+    [McpServerTool(Name="trace_game"),Description("Find planning documents (企画/**/*.md) that no longer match the upper documents or implementation they were written against. Read-only. Front matter lists 上位: and 実装: as '- path @ version', and 本文: version for the body the implementation was matched to. Mismatches come upper documents first; fix or confirm each one, record its current version, then run again for the next level. Use the 12-digit versions returned here, not game_context revisions.")]
+    public TraceResult TraceGame(string name)=>GameDevelopment.Trace(Workspace,name);
+    [McpServerTool(Name="lint_game"),Description("Check the game's C# against the standard rules: space, trailing-space, blank-line, final-newline, tab, this, ternary, syntax. Read-only. violations lists the first 200 and omitted counts the rest. With fix=true, plan holds the mechanical fixes with full file texts; pass it unchanged to review_game_changes and apply_game_changes. Violations with fixable=false need a hand-written change. Generated code and Plugins are skipped.")]
+    public object LintGame(string name,bool fix=false){
+        var (Result,Plan)=GameDevelopment.Lint(Workspace,name);
+        if(!fix){return new{Result};}
+        return new{Result,Plan};
+    }
+    [McpServerTool(Name="start_refactor"),Description("Record the game's current behavior before a refactoring that must not change it: compiler warnings, the results of the game's own dotnet test projects, and playtest reports and screenshots. Call it before editing. request = {} or {build:'auto',scenarios:[...]}; build is auto (Windows on a Windows host, otherwise none), none, Windows, Android or Browser, and each scenario has the play_game_scenario form and is played twice to find values that change on every run. ready=false lists problems, such as tests that already fail, and records nothing. unverified lists what will not be compared.")]
+    public Task<RefactorStart> StartRefactor(string name,JsonElement request,CancellationToken token)=>GameDevelopment.StartRefactor(Workspace,name,request,token);
+    [McpServerTool(Name="check_refactor"),Description("Run the same build, tests and playtests as start_refactor and list every difference. same=true only means that what was compared is the same: also report unverified and unstable. coverage.untested lists changed lines that no game test executed (side after = new line, before = removed line), so their behavior is unchecked even when same=true: restore the old code, add a test that runs them, and start again. coverage.measured=false means this is unknown. Editing, adding or removing test files after start_refactor is itself a difference. Do not change tests to make this pass, and do not call start_refactor again to hide a difference.")]
+    public Task<RefactorResult> CheckRefactor(string name,CancellationToken token)=>GameDevelopment.CheckRefactor(Workspace,name,token);
     [McpServerTool(Name="play_game_scenario"),Description("Build and play on the Windows GPU (D3D12). Add adapter:'warp' to the scenario only for software rendering. scenario = {frames:8,input:'MouseLeft@1-2',cursorX:0.65,cursorY:0.55,expect:[{path:'focusHorizontalDistance',op:'ge',value:0.1}]}. Compare dotted report paths with eq/ge/le. Check passed and sourcesUnchanged.")]
     public Task<ScenarioResult> PlayGameScenario(string name,JsonElement scenario,CancellationToken token)=>
         GameDevelopment.Play(Workspace,name,scenario,token);
@@ -38,9 +50,9 @@ internal sealed class GameTools(GameWorkspace Workspace) {
         ProfileText.Digest(await Profiling.Run(Workspace,name,request,token));
     [McpServerTool(Name="bind_assets"),Description("Bind the configured local template asset set to this game.")]
     public GameInfo BindAssets(string name){Workspace.BindAssets(name);return Workspace.Inspect(name);}
-    [McpServerTool(Name="read_document"),Description("Read an editable C# or scene document with its revision for optimistic concurrency.")]
+    [McpServerTool(Name="read_document"),Description("Read an editable C#, scene or planning (企画/**/*.md) document with its revision for optimistic concurrency.")]
     public Document ReadDocument(string name,string path)=>Workspace.Read(name,path);
-    [McpServerTool(Name="save_document"),Description("Save a C# or scene document. Supply the revision from read_document or 'new' for a new document.")]
+    [McpServerTool(Name="save_document"),Description("Save a C#, scene or planning (企画/**/*.md) document. Supply the revision from read_document or 'new' for a new document.")]
     public Document SaveDocument(string name,string path,string text,string revision)=>Workspace.Save(name,path,text,revision);
     [McpServerTool(Name="build_game"),Description("Compile the game with the .NET SDK. Inspect ExitCode and Output for compiler and ECS generator diagnostics.")]
     public Task<BuildResult> BuildGame(string name,CancellationToken token,[Description("Windows, Android (native APK), or Browser (WebGPU site).")]string target="Windows")=>Workspace.Build(name,token,target);

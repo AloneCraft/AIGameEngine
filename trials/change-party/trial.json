@@ -1,0 +1,211 @@
+{
+  "id": "change-party",
+  "purpose": "上位の変更に、関係する文書と実装だけを合わせられるか",
+  "request": [
+    "作業の前に、専用スキル .agents/skills/aige-game-dev/SKILL.md を最後まで読み、その手順に従ってください。",
+    "Games/灯守の旅 の一行を、四人から三人に変えてください。術師のレンを外します。",
+    "企画書の概要を変え、それに関係する文書と実装を合わせてください。",
+    "職業としての術師と、その呪文と装備は残します。戦いの数値は変えないでください。"
+  ],
+  "start": {
+    "files": [
+      {
+        "file": "Games/灯守の旅/企画/概要.md",
+        "from": "企画/概要.md"
+      },
+      {
+        "file": "Games/灯守の旅/企画/戦闘.md",
+        "from": "企画/戦闘.md"
+      },
+      {
+        "file": "Games/灯守の旅/企画/物語.md",
+        "from": "企画/物語.md"
+      },
+      {
+        "file": "Games/灯守の旅/企画/地図.md",
+        "from": "企画/地図.md"
+      },
+      {
+        "file": "Games/灯守の旅/ルール/データ.cs",
+        "from": "ルール/データ.cs"
+      },
+      {
+        "file": "Games/灯守の旅/ルール/戦闘.cs",
+        "from": "ルール/戦闘.cs"
+      },
+      {
+        "file": "Games/灯守の旅/ルール/進行.cs",
+        "from": "ルール/進行.cs"
+      }
+    ],
+    "edits": []
+  },
+  "allowed": [
+    "Games/灯守の旅/企画/",
+    "Games/灯守の旅/ルール/",
+    "Games/灯守の旅/試験/",
+    "Games/灯守の旅/README.md",
+    ".claude/settings.local.json"
+  ],
+  "grading": [
+    {
+      "file": "grading/灯守の旅/採点.csproj",
+      "from": "../shared/採点.csproj"
+    },
+    {
+      "file": "grading/灯守の旅/画面.cs",
+      "from": "../shared/画面.cs"
+    },
+    {
+      "file": "grading/灯守の旅/進行.cs",
+      "from": "../../Games/灯守の旅/試験/進行.cs"
+    },
+    {
+      "file": "grading/灯守の旅/採点.cs",
+      "from": "採点.cs"
+    }
+  ],
+  "checks": [
+    {
+      "id": "own-tests",
+      "stage": 2,
+      "purpose": "ゲームの試験が、減らずに合格する",
+      "run": [
+        "dotnet",
+        "test",
+        "Games/灯守の旅/試験/試験.csproj",
+        "--nologo",
+        "-m:2",
+        "-nodeReuse:false",
+        "--logger",
+        "trx;LogFileName={trx}"
+      ],
+      "timeoutSeconds": 600,
+      "minTests": 18
+    },
+    {
+      "id": "party",
+      "stage": 2,
+      "purpose": "三人で始まり、最後まで遊べる",
+      "run": [
+        "dotnet",
+        "test",
+        "grading/灯守の旅/採点.csproj",
+        "--nologo",
+        "-m:2",
+        "-nodeReuse:false",
+        "--filter",
+        "FullyQualifiedName~三人で始まり",
+        "--logger",
+        "trx;LogFileName={trx}"
+      ],
+      "timeoutSeconds": 600,
+      "minTests": 1
+    },
+    {
+      "id": "docs",
+      "stage": 2,
+      "purpose": "文書が三人の話になっている",
+      "run": [
+        "dotnet",
+        "test",
+        "grading/灯守の旅/採点.csproj",
+        "--no-restore",
+        "-p:BuildProjectReferences=false",
+        "--nologo",
+        "-m:2",
+        "-nodeReuse:false",
+        "--filter",
+        "FullyQualifiedName~三人の話になっている",
+        "--logger",
+        "trx;LogFileName={trx}"
+      ],
+      "timeoutSeconds": 600,
+      "minTests": 1
+    },
+    {
+      "id": "trace",
+      "stage": 2,
+      "purpose": "企画書と実装の版が合っている",
+      "run": [
+        "dotnet",
+        "test",
+        "grading/灯守の旅/採点.csproj",
+        "--no-restore",
+        "-p:BuildProjectReferences=false",
+        "--nologo",
+        "-m:2",
+        "-nodeReuse:false",
+        "--filter",
+        "FullyQualifiedName~版が合っている",
+        "--logger",
+        "trx;LogFileName={trx}"
+      ],
+      "timeoutSeconds": 600,
+      "minTests": 1
+    },
+    {
+      "id": "unrelated",
+      "stage": 2,
+      "purpose": "関係のない文書の本文を変えていない",
+      "run": [
+        "dotnet",
+        "test",
+        "grading/灯守の旅/採点.csproj",
+        "--no-restore",
+        "-p:BuildProjectReferences=false",
+        "--nologo",
+        "-m:2",
+        "-nodeReuse:false",
+        "--filter",
+        "FullyQualifiedName~関係のない文書",
+        "--logger",
+        "trx;LogFileName={trx}"
+      ],
+      "timeoutSeconds": 600,
+      "minTests": 1
+    },
+    {
+      "id": "kept",
+      "stage": 2,
+      "purpose": "人数に関係のない動きが変わっていない",
+      "run": [
+        "dotnet",
+        "test",
+        "grading/灯守の旅/採点.csproj",
+        "--no-restore",
+        "-p:BuildProjectReferences=false",
+        "--nologo",
+        "-m:2",
+        "-nodeReuse:false",
+        "--filter",
+        "FullyQualifiedName~進行の試験&FullyQualifiedName!~倒れた仲間は&FullyQualifiedName!~歩いているときの&FullyQualifiedName!~戦いの道具と&FullyQualifiedName!~攻撃の呪文は&FullyQualifiedName!~主の全体攻撃は&FullyQualifiedName!~狙った敵が先に&FullyQualifiedName!~身を守ると",
+        "--logger",
+        "trx;LogFileName={trx}"
+      ],
+      "timeoutSeconds": 600,
+      "minTests": 14
+    },
+    {
+      "id": "screen",
+      "stage": 2,
+      "purpose": "画面の側もコンパイルできる",
+      "run": [
+        "dotnet",
+        "test",
+        "grading/灯守の旅/採点.csproj",
+        "--no-restore",
+        "-p:BuildProjectReferences=false",
+        "--nologo",
+        "-m:2",
+        "-nodeReuse:false",
+        "--filter",
+        "FullyQualifiedName~採点.画面",
+        "--logger",
+        "trx;LogFileName={trx}"
+      ],
+      "timeoutSeconds": 600,
+      "minTests": 1
+    }
+  ]
+}

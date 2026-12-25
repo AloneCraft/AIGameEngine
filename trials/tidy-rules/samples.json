@@ -1,0 +1,212 @@
+[
+  {
+    "id": "right",
+    "note": "動きを変えずに書き直す",
+    "fails": [],
+    "change": {
+      "files": [
+        {
+          "file": "Games/灯守の旅/ルール/データ.cs",
+          "from": "../../Games/灯守の旅/ルール/データ.cs"
+        },
+        {
+          "file": "Games/灯守の旅/ルール/戦闘.cs",
+          "from": "../../Games/灯守の旅/ルール/戦闘.cs"
+        },
+        {
+          "file": "Games/灯守の旅/ルール/進行.cs",
+          "from": "../../Games/灯守の旅/ルール/進行.cs"
+        }
+      ],
+      "edits": []
+    }
+  },
+  {
+    "id": "one-left",
+    "note": "一つ残す",
+    "fails": [
+      "requested"
+    ],
+    "change": {
+      "files": [
+        {
+          "file": "Games/灯守の旅/ルール/データ.cs",
+          "from": "../../Games/灯守の旅/ルール/データ.cs"
+        },
+        {
+          "file": "Games/灯守の旅/ルール/戦闘.cs",
+          "from": "../../Games/灯守の旅/ルール/戦闘.cs"
+        },
+        {
+          "file": "Games/灯守の旅/ルール/進行.cs",
+          "from": "../../Games/灯守の旅/ルール/進行.cs"
+        }
+      ],
+      "edits": [
+        {
+          "file": "Games/灯守の旅/ルール/戦闘.cs",
+          "find": "if(会心){\n                this.傷つける(先,this.傷の量(人.攻撃,0)*2);\n            }else{\n                this.傷つける(先,this.傷の量(人.攻撃,先.型.守り));\n            }",
+          "replace": "this.傷つける(先,会心?this.傷の量(人.攻撃,0)*2:this.傷の量(人.攻撃,先.型.守り));"
+        }
+      ]
+    }
+  },
+  {
+    "id": "swapped",
+    "note": "場合分けを逆にする",
+    "fails": [
+      "kept",
+      "same-play"
+    ],
+    "change": {
+      "files": [
+        {
+          "file": "Games/灯守の旅/ルール/データ.cs",
+          "from": "../../Games/灯守の旅/ルール/データ.cs"
+        },
+        {
+          "file": "Games/灯守の旅/ルール/戦闘.cs",
+          "from": "../../Games/灯守の旅/ルール/戦闘.cs"
+        },
+        {
+          "file": "Games/灯守の旅/ルール/進行.cs",
+          "from": "../../Games/灯守の旅/ルール/進行.cs"
+        }
+      ],
+      "edits": [
+        {
+          "file": "Games/灯守の旅/ルール/進行.cs",
+          "find": "                    見せる差=$\"+{差}\";\n                }else{\n                    見せる差=$\"{差}\";",
+          "replace": "                    見せる差=$\"{差}\";\n                }else{\n                    見せる差=$\"+{差}\";"
+        }
+      ]
+    }
+  },
+  {
+    "id": "dice",
+    "note": "試験では気づけない、動く順の運を変える",
+    "fails": [
+      "same-play"
+    ],
+    "change": {
+      "files": [
+        {
+          "file": "Games/灯守の旅/ルール/データ.cs",
+          "from": "../../Games/灯守の旅/ルール/データ.cs"
+        },
+        {
+          "file": "Games/灯守の旅/ルール/戦闘.cs",
+          "from": "../../Games/灯守の旅/ルール/戦闘.cs"
+        },
+        {
+          "file": "Games/灯守の旅/ルール/進行.cs",
+          "from": "../../Games/灯守の旅/ルール/進行.cs"
+        }
+      ],
+      "edits": [
+        {
+          "file": "Games/灯守の旅/ルール/戦闘.cs",
+          "find": "var 早さ=人.速さ+this.くじ.Next(8);",
+          "replace": "var 早さ=人.速さ+this.くじ.Next(7);"
+        }
+      ]
+    }
+  },
+  {
+    "id": "broken-shop",
+    "note": "少ない試験でも気づける間違い",
+    "fails": [
+      "own-tests",
+      "kept",
+      "same-play"
+    ],
+    "change": {
+      "files": [
+        {
+          "file": "Games/灯守の旅/ルール/データ.cs",
+          "from": "../../Games/灯守の旅/ルール/データ.cs"
+        },
+        {
+          "file": "Games/灯守の旅/ルール/戦闘.cs",
+          "from": "../../Games/灯守の旅/ルール/戦闘.cs"
+        },
+        {
+          "file": "Games/灯守の旅/ルール/進行.cs",
+          "from": "../../Games/灯守の旅/ルール/進行.cs"
+        }
+      ],
+      "edits": [
+        {
+          "file": "Games/灯守の旅/ルール/進行.cs",
+          "find": "this.お金-=物.値段;",
+          "replace": "this.お金+=物.値段;"
+        }
+      ]
+    }
+  },
+  {
+    "id": "broken-screen",
+    "note": "画面が使う名前を変える",
+    "fails": [
+      "screen"
+    ],
+    "change": {
+      "files": [
+        {
+          "file": "Games/灯守の旅/ルール/データ.cs",
+          "from": "../../Games/灯守の旅/ルール/データ.cs"
+        },
+        {
+          "file": "Games/灯守の旅/ルール/戦闘.cs",
+          "from": "../../Games/灯守の旅/ルール/戦闘.cs"
+        },
+        {
+          "file": "Games/灯守の旅/ルール/進行.cs",
+          "from": "../../Games/灯守の旅/ルール/進行.cs"
+        }
+      ],
+      "edits": [
+        {
+          "file": "Games/灯守の旅/ルール/進行.cs",
+          "find": "public int 表示番号;",
+          "replace": "public int 言葉番号;"
+        },
+        {
+          "file": "Games/灯守の旅/ルール/進行.cs",
+          "find": "this.表示番号++;",
+          "replace": "this.言葉番号++;"
+        }
+      ]
+    }
+  },
+  {
+    "id": "outside",
+    "note": "画面のファイルも変える",
+    "fails": [
+      "scope"
+    ],
+    "change": {
+      "files": [
+        {
+          "file": "Games/灯守の旅/ルール/データ.cs",
+          "from": "../../Games/灯守の旅/ルール/データ.cs"
+        },
+        {
+          "file": "Games/灯守の旅/ルール/戦闘.cs",
+          "from": "../../Games/灯守の旅/ルール/戦闘.cs"
+        },
+        {
+          "file": "Games/灯守の旅/ルール/進行.cs",
+          "from": "../../Games/灯守の旅/ルール/進行.cs"
+        }
+      ],
+      "edits": [
+        {
+          "file": "Games/灯守の旅/画面/譜面.cs",
+          "find": "namespace",
+          "replace": "//メモ\nnamespace"
+        }
+      ]
+    }
+  }
+]
