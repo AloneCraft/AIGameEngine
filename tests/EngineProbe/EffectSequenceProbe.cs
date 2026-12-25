@@ -9,9 +9,10 @@ internal static class EffectSequenceProbe{
     private const int Width=960,Height=540;
     /// <summary>いちばん長い流し方が終わり、絵が落ち着くまで。</summary>
     private const int Frames=170,Ticks=1;
+    // 戻る先を 45 刻みにするのは、どの効果も、置き場の始めでなく、途中で取った写しから進め直すようにするため。
 
     internal static JsonObject Pictures()=>InFolder(static Folder=>{
-        var Names=new[]{"","+30","+60","+90 =30","+90 =30 +60"};
+        var Names=new[]{"","+45","+60","+90 =45","+90 =45 +60"};
         var Pictures=Names.AsParallel().WithDegreeOfParallelism(Math.Clamp(Environment.ProcessorCount/2,1,4))
             .Select(Name=>(Name,Picture:GameRun.Start(Folder,Game,Frames,Ticks,("EFFECT_SEQUENCE",Name)).Picture())).ToDictionary(static Item=>Item.Name,static Item=>Item.Picture);
         var Web=WebGameRun.Take(Path.Combine(GameRun.Root(),"tests",Game,"bin","web","wwwroot"),Width,Height);
@@ -19,9 +20,9 @@ internal static class EffectSequenceProbe{
         var (Left,Right)=(Sparks(Straight),Sparks(Web));
         return new(){
             ["effectPixels"]=Changed(Straight,Pictures[""]),
-            ["movedPixels"]=Changed(Straight,Pictures["+30"]),
-            ["backChangedPixels"]=Changed(Pictures["+90 =30"],Pictures["+30"]),
-            ["againChangedPixels"]=Changed(Pictures["+90 =30 +60"],Straight),
+            ["movedPixels"]=Changed(Straight,Pictures["+45"]),
+            ["backChangedPixels"]=Changed(Pictures["+90 =45"],Pictures["+45"]),
+            ["againChangedPixels"]=Changed(Pictures["+90 =45 +60"],Straight),
             ["sparkPixels"]=Left.Count,
             ["webPercentOfWindows"]=Round(100.0*Right.Count/Math.Max(Left.Count,1)),
             ["webCenterApartPixels"]=Round(Math.Sqrt(Math.Pow(Left.X-Right.X,2)+Math.Pow(Left.Y-Right.Y,2)))

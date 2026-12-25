@@ -38,7 +38,7 @@ public struct Sparks() {
 /// どれも、最後の時刻で止まる。書かなかったときは、1 度先まで流し、戻して、途中まで流し直す。
 /// </summary>
 internal static class ProbeMode {
-    internal static readonly string[]Steps=(Environment.GetEnvironmentVariable("EFFECT_SEQUENCE")??"+90 =30 +60").Split(' ',StringSplitOptions.RemoveEmptyEntries);
+    internal static readonly string[]Steps=(Environment.GetEnvironmentVariable("EFFECT_SEQUENCE")??"+90 =45 +60").Split(' ',StringSplitOptions.RemoveEmptyEntries);
     internal static LogicalScalar TimeOf(string Step)=>LogicalScalar.FromInt64(int.Parse(Step.AsSpan(1),System.Globalization.CultureInfo.InvariantCulture))/LogicalScalar.FromInt64(60);
 }
 [SystemPhase(SystemPhase.FixedSimulation)]
