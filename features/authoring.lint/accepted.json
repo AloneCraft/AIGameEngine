@@ -1,0 +1,21 @@
+{
+  "utc": "2026-12-25T03:34:59Z",
+  "sourceFingerprint": "460b0bdc373f6a01e9b4f82febd6021437de9cd66f1d4558f455c257589e2a64",
+  "freezeFingerprint": "7c0d3eaae60fea83e63068e95a963c9598debfb79c83cc57c8f47fa6b06dd6dd",
+  "checks": [
+    "build-tests",
+    "lint"
+  ],
+  "mutants": [
+    "string-lines",
+    "interpolation",
+    "array-type",
+    "single-blank",
+    "newline-kind",
+    "initializer-names",
+    "static-members",
+    "inherited",
+    "generated",
+    "omitted-hidden"
+  ]
+}

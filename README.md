@@ -243,6 +243,7 @@ codex mcp add aigameengine -- dotnet (Resolve-Path .\Mcp\bin\Debug\net10.0\Mcp.d
 | シーンを必要なノードだけ読み、コンポーネントの値を変える | `scene_outline`、`inspect_node`、`set_component_member` |
 | C#、シーン JSON、企画書（`企画` フォルダーの Markdown）を編集する | `read_document`、`save_document` |
 | 企画書の上位や実装との食い違いを調べる | `trace_game` |
+| C# が標準ルールに合うかを調べ、直す案を作る | `lint_game` |
 | .NET SDK でコンパイルする | `build_game` |
 | 指定フレーム数だけゲームを非表示で実行し、描画画像と実行レポートを取得する | `playtest_game` |
 

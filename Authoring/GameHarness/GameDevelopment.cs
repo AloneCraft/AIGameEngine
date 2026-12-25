@@ -29,6 +29,9 @@ public static class GameDevelopment{
     /// <summary>企画書の上位と実装の版を比べ、合わせ直しが要る関係を上の文書から順に返す。ファイルは変えない。</summary>
     public static TraceResult Trace(GameWorkspace Workspace,string Game)=>追跡.実行(Workspace,Game);
 
+    /// <summary>C# が標準ルールに合わない場所と、機械的に直せるものを直した変更案を返す。ファイルは変えない。</summary>
+    public static (LintResult Result,LintPlan Plan) Lint(GameWorkspace Workspace,string Game)=>標準ルール.実行(Workspace,Game);
+
     public static Task<ScenarioResult> Play(GameWorkspace Workspace,string Game,JsonElement Scenario,CancellationToken Token)=>
         試遊.実行(Workspace,Game,Scenario.Deserialize<試遊条件>(Json)??throw new InvalidDataException("試遊条件が必要です。"),Token);
 }
