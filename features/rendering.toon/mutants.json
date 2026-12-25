@@ -1,0 +1,154 @@
+[
+  {
+    "id": "undeclared-name",
+    "breaks": "シェーダーの名前を書き間違える",
+    "file": "src/Contracts/ShaderArtifacts/StageSurfaceShaderSource.cs",
+    "find": "float upright = length(",
+    "replace": "float uprightLength = length(",
+    "caughtBy": [
+      "translate"
+    ]
+  },
+  {
+    "id": "toon-for-all",
+    "breaks": "トゥーンを使わない表面まで段で塗る",
+    "file": "src/Contracts/ShaderArtifacts/StageSurfaceShaderSource.cs",
+    "find": "if ((extra.Flags & SurfaceToon) != 0u)",
+    "replace": "if ((extra.Flags & SurfaceToon) == 0u)",
+    "caughtBy": [
+      "unused",
+      "shading"
+    ]
+  },
+  {
+    "id": "no-edge",
+    "breaks": "影の境目の位置を無視する",
+    "file": "src/Contracts/ShaderArtifacts/StageSurfaceShaderSource.cs",
+    "find": "ToonStep(facing, extra.ToonShadow.w, extra.ToonBlur) * ToonStep(near",
+    "replace": "ToonStep(facing, 0.0, extra.ToonBlur) * ToonStep(near",
+    "caughtBy": [
+      "shading"
+    ]
+  },
+  {
+    "id": "shadow-outside-steps",
+    "breaks": "落ちる影を段に入れず、遠い影と同じ暗さにする",
+    "file": "src/Contracts/ShaderArtifacts/StageSurfaceShaderSource.cs",
+    "find": "                near = probe == 0 ? lit : near;\n                reached = max(reached, lit);",
+    "replace": "                near = probe == 0 ? lit : near;\n                reached = near;",
+    "caughtBy": [
+      "shading"
+    ]
+  },
+  {
+    "id": "glowing-roof",
+    "breaks": "遠くの屋根の下でも、影の色で光る",
+    "file": "src/Contracts/ShaderArtifacts/StageSurfaceShaderSource.cs",
+    "find": "float3 arriving = light.ColorTimesIntensity.xyz / PI * ToonStep(reached, 0.5, extra.ToonBlur);",
+    "replace": "float3 arriving = light.ColorTimesIntensity.xyz / PI;",
+    "caughtBy": [
+      "shading"
+    ]
+  },
+  {
+    "id": "shadow-through-body",
+    "breaks": "光の側の 1 か所だけを見て、離れた棒の影を体の裏まで写す",
+    "file": "src/Contracts/ShaderArtifacts/StageSurfaceShaderSource.cs",
+    "find": "index == 1 ? float3(0.0, 0.0, 0.0) : (index <= 3 ? side : across) * ((index & 1) != 0 ? 0.5 : -0.5)",
+    "replace": "index >= 1 ? float3(0.0, 0.0, 0.0) : (index <= 3 ? side : across) * ((index & 1) != 0 ? 0.5 : -0.5)",
+    "caughtBy": [
+      "shading"
+    ]
+  },
+  {
+    "id": "outline-without-width",
+    "breaks": "画面での太さの上限を付けない",
+    "file": "src/Contracts/ShaderArtifacts/StageSurfaceShaderSource.cs",
+    "find": "min(extra.OutlineWidth, extra.OutlineMaximumPixels * pixelMeters)",
+    "replace": "extra.OutlineWidth",
+    "caughtBy": [
+      "outline"
+    ]
+  },
+  {
+    "id": "outline-fixed-pixels",
+    "breaks": "線を、離れても細くしない",
+    "file": "src/Contracts/ShaderArtifacts/StageSurfaceShaderSource.cs",
+    "find": "min(extra.OutlineWidth, extra.OutlineMaximumPixels * pixelMeters)",
+    "replace": "min(extra.OutlineWidth, 4.0 * pixelMeters)",
+    "caughtBy": [
+      "outline",
+      "game"
+    ]
+  },
+  {
+    "id": "outline-on-front",
+    "breaks": "線の面を、表の側にも描く",
+    "file": "src/Contracts/ShaderArtifacts/StageSurfaceShaderSource.cs",
+    "find": "if (frontFace || (extra.Blend == SurfaceBlendMasked",
+    "replace": "if ((extra.Blend == SurfaceBlendMasked",
+    "caughtBy": [
+      "outline"
+    ]
+  },
+  {
+    "id": "outline-over-cut",
+    "breaks": "抜いた所にも線を引く",
+    "file": "src/Contracts/ShaderArtifacts/StageSurfaceShaderSource.cs",
+    "find": "if (frontFace || (extra.Blend == SurfaceBlendMasked && alpha < extra.MaskThreshold))\n    {\n        discard;\n    }\n    if (DepthEncoding0.x",
+    "replace": "if (frontFace)\n    {\n        discard;\n    }\n    if (DepthEncoding0.x",
+    "caughtBy": [
+      "outline"
+    ]
+  },
+  {
+    "id": "exposure-twice",
+    "breaks": "露出を 2 回掛ける",
+    "file": "src/Contracts/ShaderArtifacts/StageSurfaceShaderSource.cs",
+    "find": "return ApplySceneFog(ToonLighting(surface, extra, pixelPosition), surface.Position) * exposure;",
+    "replace": "return ApplySceneFog(ToonLighting(surface, extra, pixelPosition), surface.Position) * exposure * exposure;",
+    "caughtBy": [
+      "encoding"
+    ]
+  },
+  {
+    "id": "no-fog-on-line",
+    "breaks": "線に霧を掛けない",
+    "file": "src/Contracts/ShaderArtifacts/StageSurfaceShaderSource.cs",
+    "find": "ApplySceneFog(color, input.WorldPosition) * SceneExposure()",
+    "replace": "color * SceneExposure()",
+    "caughtBy": [
+      "encoding"
+    ]
+  },
+  {
+    "id": "linear-line-color",
+    "breaks": "線の色を対数で符号化しない",
+    "file": "src/Contracts/ShaderArtifacts/StageSurfaceShaderSource.cs",
+    "find": "return CompleteStageSurface(input, float4(ApplySceneFog(color, input.WorldPosition) * SceneExposure(), 1.0));",
+    "replace": "StagePixelOutput raw = CompleteStageSurface(input, float4(0.0, 0.0, 0.0, 1.0));\n    raw.Color = float4(ApplySceneFog(color, input.WorldPosition) * SceneExposure(), 1.0);\n    return raw;",
+    "caughtBy": [
+      "encoding"
+    ]
+  },
+  {
+    "id": "no-outline-in-game",
+    "breaks": "ゲームの描画で線を描かない",
+    "file": "src/Windows/Graphics/StageRenderer.Surfaces.cs",
+    "find": "if(OutlinePipeline==null||this.SurfaceOf(ObjectIndex) is not{ DrawsOutline:true }){ continue; }",
+    "replace": "if(OutlinePipeline!=null||this.SurfaceOf(ObjectIndex) is not{ DrawsOutline:true }){ continue; }",
+    "caughtBy": [
+      "game"
+    ]
+  },
+  {
+    "id": "program-without-toon",
+    "breaks": "計算の材質にトゥーンを渡さない",
+    "file": "src/Runtime/Windows/SurfaceMaterial.cs",
+    "find": "Program=Inputs,\n                Toon=ToonOf(in Value),",
+    "replace": "Program=Inputs,\n                ",
+    "caughtBy": [
+      "game"
+    ]
+  }
+]

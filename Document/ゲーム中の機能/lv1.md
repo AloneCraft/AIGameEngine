@@ -30,6 +30,7 @@
 | 彫り込み（視差） | `SurfaceMaterial（HeightMap、HeightDepth）` |
 | 光が中へ回り込む表面 | `SurfaceMaterial（Scattering）` |
 | 透明な膜（クリアコート） | `SurfaceMaterial（ClearCoat）` |
+| [アニメ調の段の影と輪郭線](../視覚効果/トゥーン/lv2.md)（Windows） | `SurfaceMaterial（Toon…、Outline…）` |
 | 重ねる層 | `SurfaceMaterial（Layer…）` |
 | ピントの合う距離（被写界深度） | `PostProcessVolume（FocusDistanceMeters、ApertureFStop）` |
 | 動きのぶれ | `PostProcessVolume（MotionBlurAmount）` |
