@@ -5,7 +5,7 @@ namespace AIGameEngine.Authoring.Tests;
 public sealed class BuildFreshness{
     private const string Game="Sample";
 
-    [Fact,Trait("Category","Unit")]public async Task Check(){
+    [Fact,Trait("Category","Unit")]public void Check(){
         var Root=Directory.CreateDirectory(Path.Combine(Path.GetTempPath(),"aige-fresh-"+Guid.NewGuid().ToString("N"))).FullName;
         try{
             string Put(string Name,string Text){
@@ -166,12 +166,16 @@ public sealed class BuildFreshness{
                 Assert.Equal(BuildNeed.Full,Now());
                 File.WriteAllText(Record,Good);
                 Assert.Equal(BuildNeed.None,Now());
-                //ほかの道具が一瞬だけ開いていても、待って読む
+                //ほかの道具が一瞬だけ開いていても、待って読む。放す側は専用のスレッドにする。
+                //スレッドプールに任せると、ほかの試験で埋まっているときに、読む側があきらめるまで放せないことがある
                 var Held=new FileStream(Record,FileMode.Open,FileAccess.Read,FileShare.None);
-                var Checking=Task.Run(Now);
-                await Task.Delay(100);
-                Held.Dispose();
-                Assert.Equal(BuildNeed.None,await Checking);
+                var Releasing=new Thread(()=>{
+                    Thread.Sleep(100);
+                    Held.Dispose();
+                });
+                Releasing.Start();
+                Assert.Equal(BuildNeed.None,Now());
+                Releasing.Join();
             }
             {
                 //自動で読み込まれる、上のフォルダーの設定と、エンジンの版を決める設定に気づく
