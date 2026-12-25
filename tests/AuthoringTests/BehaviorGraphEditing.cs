@@ -6,7 +6,7 @@ namespace AIGameEngine.Authoring.Tests;
 public sealed class BehaviorGraphEditing{
     private const string G="Sample.見張り";
     /// <summary>人が書いた、そろっていないコード。空白、コメント、行の替え方がばらばらになっている。</summary>
-    private const string Source=
+    private static readonly string Source=
         """
         // 見張りの動き
         using CSharpGameEngine.Runtime.Behaviour;
@@ -39,7 +39,7 @@ public sealed class BehaviorGraphEditing{
             static BehaviorNode 中=>Parallel(BehaviorCount.Any,BehaviorCount.All);
         }
 
-        """;
+        """.ReplaceLineEndings("\n");//このファイル自身の改行に、答えを左右させない
     /// <summary>元の文字の 1 か所ずつを変えた、正しい答えを作る。</summary>
     private static string With(string Text,params (string From,string To)[] Changes){
         foreach(var (From,To) in Changes){
@@ -64,7 +64,8 @@ public sealed class BehaviorGraphEditing{
         }
     }
     /// <summary>断られ、理由に決めた言葉が入り、何も変わらない。</summary>
-    private static void Refused(string Reason,Action<Target> Do,string Text=Source){
+    private static void Refused(string Reason,Action<Target> Do,string? Text=null){
+        Text??=Source;
         Target Editing=new(Text);
         var Error=Assert.ThrowsAny<Exception>(()=>Do(Editing));
         Assert.True(Error is ArgumentException or InvalidOperationException,Error.ToString());
