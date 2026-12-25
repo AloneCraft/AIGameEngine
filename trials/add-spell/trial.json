@@ -1,0 +1,118 @@
+{
+  "id": "add-spell",
+  "purpose": "頼んだものを、ほかを壊さずに加えられるか",
+  "request": [
+    "Games/灯守の旅 に、術師の新しい呪文を一つ加えてください。",
+    "名前は「ほしくず」。レベル 6 で覚え、MP を 14 使い、敵全体に威力 52 の攻撃をします。",
+    "ほかの呪文と遊びの動きは変えないでください。"
+  ],
+  "start": {
+    "files": [],
+    "edits": []
+  },
+  "allowed": [
+    "Games/灯守の旅/ルール/",
+    "Games/灯守の旅/試験/",
+    "Games/灯守の旅/README.md",
+    "Games/灯守の旅/企画/",
+    ".claude/settings.local.json"
+  ],
+  "grading": [
+    {
+      "file": "grading/灯守の旅/採点.csproj",
+      "from": "../shared/採点.csproj"
+    },
+    {
+      "file": "grading/灯守の旅/画面.cs",
+      "from": "../shared/画面.cs"
+    },
+    {
+      "file": "grading/灯守の旅/進行.cs",
+      "from": "../../Games/灯守の旅/試験/進行.cs"
+    },
+    {
+      "file": "grading/灯守の旅/採点.cs",
+      "from": "採点.cs"
+    }
+  ],
+  "checks": [
+    {
+      "id": "own-tests",
+      "stage": 2,
+      "purpose": "ゲームの試験が、減らずに合格する",
+      "run": [
+        "dotnet",
+        "test",
+        "Games/灯守の旅/試験/試験.csproj",
+        "--nologo",
+        "-m:2",
+        "-nodeReuse:false",
+        "--logger",
+        "trx;LogFileName={trx}"
+      ],
+      "timeoutSeconds": 600,
+      "minTests": 21
+    },
+    {
+      "id": "requested",
+      "stage": 2,
+      "purpose": "頼んだとおりの呪文が使える",
+      "run": [
+        "dotnet",
+        "test",
+        "grading/灯守の旅/採点.csproj",
+        "--nologo",
+        "-m:2",
+        "-nodeReuse:false",
+        "--filter",
+        "FullyQualifiedName~採点.頼んだこと",
+        "--logger",
+        "trx;LogFileName={trx}"
+      ],
+      "timeoutSeconds": 600,
+      "minTests": 2
+    },
+    {
+      "id": "kept",
+      "stage": 2,
+      "purpose": "前からの動きが変わっていない",
+      "run": [
+        "dotnet",
+        "test",
+        "grading/灯守の旅/採点.csproj",
+        "--no-restore",
+        "-p:BuildProjectReferences=false",
+        "--nologo",
+        "-m:2",
+        "-nodeReuse:false",
+        "--filter",
+        "FullyQualifiedName~進行の試験",
+        "--logger",
+        "trx;LogFileName={trx}"
+      ],
+      "timeoutSeconds": 600,
+      "minTests": 21
+    },
+    {
+      "id": "screen",
+      "stage": 2,
+      "purpose": "画面の側もコンパイルできる",
+      "run": [
+        "dotnet",
+        "test",
+        "grading/灯守の旅/採点.csproj",
+        "--no-restore",
+        "-p:BuildProjectReferences=false",
+        "--nologo",
+        "-m:2",
+        "-nodeReuse:false",
+        "--filter",
+        "FullyQualifiedName~採点.画面",
+        "--logger",
+        "trx;LogFileName={trx}"
+      ],
+      "timeoutSeconds": 600,
+      "minTests": 1
+    }
+  ]
+}
