@@ -263,6 +263,8 @@ public class 進行の試験 {
         }
         Assert.Equal([(10,11),(10,9),(9,10),(11,10)],Enumerable.Range(0,4).Select(向き=>前(向き,1)));
         Assert.Equal([(10,12),(10,8),(8,10),(12,10)],Enumerable.Range(0,4).Select(向き=>前(向き,2)));
+        //決めた向きでなければ、今のマス
+        Assert.Equal((10,10),前(4,1));
     }
     [Fact]public void 曲は_場面と場所と相手で決まる(){
         var 進み=new 進行(帳());
