@@ -1,7 +1,8 @@
 {
   "mode": "existing",
   "files": {
-    "features/studio.cli/feature.json": "4120cff7de34fe66c0c13e0ef952f922fa95e8954d2dbaa9c1d090c93ef3f665",
+    "features/studio.cli/feature.json": "955603ec1c2c86171abe2b9a2d900f3ec0d38cb0c410d67b2a85060ff55ac0ab",
+    "tests/EngineProbe/StudioBusyProbe.cs": "e94e525bbf05710fa6d4cb56949984ad595b8236e22b33442bfd2f74c18095f4",
     "tests/EngineProbe/StudioCliProbe.cs": "8e61b6305aae459e2fdf01dd2eb5d13718b05a55bf862714b7fd355d9110f9d4",
     "tests/EngineProbe/StudioUnsavedMapProbe.cs": "86e1803bb9ea1d75221d6bf3d877e69e9e2d0503ccfde344956464c12280fa76"
   },
@@ -55,6 +56,15 @@
       "changedFiles": [
         "features/studio.cli/feature.json",
         "tests/EngineProbe/StudioUnsavedMapProbe.cs"
+      ]
+    },
+    {
+      "utc": "2026-12-25T08:06:33Z",
+      "mode": "existing",
+      "reason": "AI の作業中に「終了」で閉じること、AI のプロセスと作業コピーを残さないこと、保存していない地図を尋ねること、使えない操作を断ることの 6 項目を、busy として足した。前からある項目と条件は変えていない。作者の依頼による",
+      "changedFiles": [
+        "features/studio.cli/feature.json",
+        "tests/EngineProbe/StudioBusyProbe.cs"
       ]
     }
   ]

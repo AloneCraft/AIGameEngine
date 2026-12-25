@@ -118,5 +118,45 @@
     "caughtBy": [
       "unsaved-map"
     ]
+  },
+  {
+    "id": "busy-locks-exit",
+    "breaks": "作業中に画面全体を無効にして、閉じる操作と確認も使えなくする",
+    "file": "Studio.Desktop/StudioPage.xaml.cs",
+    "find": "            this.WorkspaceGrid.IsHitTestVisible=false;\n            this.WorkArea.IsEnabled=false;",
+    "replace": "            this.WorkspaceGrid.IsHitTestVisible=false;\n            this.IsEnabled=false;",
+    "caughtBy": [
+      "busy"
+    ]
+  },
+  {
+    "id": "busy-exit-refused",
+    "breaks": "作業中は「終了」を断る",
+    "file": "Studio.Desktop/StudioPage.Shell.cs",
+    "find": "if(Item==this.ExitButton){Target=this.CloseWindowButton;}",
+    "replace": "",
+    "caughtBy": [
+      "busy"
+    ]
+  },
+  {
+    "id": "disabled-run-succeeds",
+    "breaks": "使えない操作を飛ばして、成功と返す",
+    "file": "Studio.Desktop/StudioPage.Control.cs",
+    "find": "                Entry.RequireUsable();\n",
+    "replace": "                if(Entry.Target is {IsEnabled:false}){return this.ControlStatus();}\n",
+    "caughtBy": [
+      "busy"
+    ]
+  },
+  {
+    "id": "close-leaves-ai",
+    "breaks": "閉じるときに AI を止めず、プロセスを残す",
+    "file": "Studio.Desktop/StudioPage.xaml.cs",
+    "find": "        this.Lifetime.Cancel();\n",
+    "replace": "",
+    "caughtBy": [
+      "busy"
+    ]
   }
 ]
