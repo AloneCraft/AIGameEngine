@@ -1,0 +1,7 @@
+{
+    "profiles": {
+        "BehaviorGraphWatchProbe (Windows)": {
+            "commandName": "Project"
+        }
+    }
+}

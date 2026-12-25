@@ -30,9 +30,19 @@ internal static class Program{
         ["rendering.pixel-look-scroll"]=PixelLookProbe.Scroll,
         ["rendering.pixel-look-web"]=PixelLookProbe.Web,
         ["sample.side-scroller-web"]=SideScrollerProbe.Web,
+        ["physics.gravity-cost"]=GravityProbe.Cost,
+        ["physics.gravity-hashes"]=GravityProbe.Compare,
+        ["physics.gravity-readers"]=GravityProbe.Readers,
+        ["physics.gravity-source-motion"]=GravitySourceProbe.Motion,
+        ["physics.gravity-source-rules"]=GravitySourceProbe.Rules,
+        ["physics.gravity-source-workers"]=GravitySourceProbe.Workers,
+        ["physics.gravity-record"]=GravityProbe.Record,
         ["physics.free-fall"]=PhysicsProbe.FreeFall,
         ["physics.worker-count"]=PhysicsProbe.WorkerCount,
-        ["studio.cli"]=StudioCliProbe.Run
+        ["ui.menu"]=UiMenuProbe.Windows,
+        ["ui.menu-cost"]=UiMenuProbe.Cost,
+        ["studio.cli"]=StudioCliProbe.Run,
+        ["studio.cli-unsaved"]=StudioUnsavedMapProbe.Run
     };
 
     private static int Main(string[] Args){

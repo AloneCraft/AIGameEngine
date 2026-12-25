@@ -3,7 +3,7 @@ using CSharpGameEngine.Runtime.Animation;
 namespace CSharpGameEngine.Runtime.Character;
 /// <summary>
 /// ABP_Unarmedのイベントグラフ（BlueprintUpdateAnimation、ADR-0078/M0107）。アニメーショングラフへ、各フレームのキャラクター情報を渡す。
-/// Ground speedは水平速度の大きさ、Directionは<c>CalculateDirection(Velocity, ActorRotation)</c>（ボディの前方から速度方向への符号付き角度。
+/// どの値も、キャラクターの今の「上」から見て決める。Ground speedは地面に沿う速さ、Directionは<c>CalculateDirection(Velocity, ActorRotation)</c>（ボディの前方から速度方向への符号付き角度。
 /// 「Right」クリップ側を正とする）。キャラクターが移動方向を向く場合（<c>bOrientRotationToMovement</c>）、後ろ向きクリップを旋回中に再生しないよう±45°に制限する。
 /// ShouldMoveは「接地速度が0.01 cm/sを超え、加速度がある」こと（押されている状態。<see cref="MoveIntent.Direction"/>がゼロでない）。
 /// IsFallingは移動モードを表す。
@@ -37,7 +37,7 @@ public static class LocomotionObserver {
     }
     /// <summary>ボディの移動、意図、回転から、<paramref name="Animator"/>へこのフレームの入力を書き込む。</summary>
     public static void Observe(ref Locomotion Animator,in CharacterMotionState Motion,in MoveIntent Intent,in CharacterMotion Settings,in Transform Body){
-        var Velocity=Motion.Velocity;
+        var Velocity=Motion.LocalVelocity;
         if(!Velocity.R.TryToSingle(out var R)||!Velocity.U.TryToSingle(out var U)||!Velocity.F.TryToSingle(out var F)){
             return;
         }
@@ -45,12 +45,13 @@ public static class LocomotionObserver {
         Animator.Speed=Speed;
         Animator.VerticalSpeed=U;
         Animator.Falling=Motion.Mode==CharacterMotionMode.Falling;
-        var Facing=CharacterMotor.FacingOf(Body.Rotation);
+        var Facing=CharacterMotor.FacingOf(CharacterTilt.ToLocal(Motion.Tilt,Body.Rotation));
         if(Facing.R.TryToSingle(out var FacingR)&&Facing.F.TryToSingle(out var FacingF)){
             var Direction=CalculateDirection(R,F,FacingR,FacingF);
             Animator.Direction=Settings.FaceMovement?Math.Clamp(Direction,-OrientedDirectionLimit,OrientedDirectionLimit):Direction;
         }
-        var Pushed=!Intent.Direction.R.IsZero||!Intent.Direction.F.IsZero;
+        var Wanted=CharacterTilt.ToLocal(Motion.Tilt,Intent.Direction);
+        var Pushed=!Wanted.R.IsZero||!Wanted.F.IsZero;
         Animator.ShouldMove=Speed>MovingSpeed&&Pushed;
     }
 }

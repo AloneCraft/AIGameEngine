@@ -23,10 +23,24 @@
   <Target Name="_CgeFindNavigationScenes" Condition="'$(DesignTimeBuild)' != 'true'">
     <PropertyGroup>
       <CgeNavigationCookDirectory>$([MSBuild]::NormalizePath('$(MSBuildProjectDirectory)','$(IntermediateOutputPath)','cge-navigation'))</CgeNavigationCookDirectory>
+      <!-- The stamp gets the time before the scenes are read, so a scene saved while the bake runs is newer than the stamp and is baked next time. -->
+      <_CgeNavigationCookStarted>$([System.DateTime]::Now.ToString('yyyy-MM-ddTHH:mm:ss.fffffff'))</_CgeNavigationCookStarted>
     </PropertyGroup>
+    <!-- Studio compares contents, not times: it sets this environment variable when a scene got other contents with an older time. -->
+    <Delete Condition="'$(CgeForceSceneCook)' == 'true'" Files="$(CgeNavigationCookDirectory).stamp" />
     <ItemGroup>
       <_CgeNavigationSceneFile Include="Scenes\**\*.json" />
-      <CgeNavigationScene Include="@(_CgeNavigationSceneFile)" Condition="$([System.IO.File]::ReadAllText('%(FullPath)').Contains('CSharpGameEngine.Navigation.NavMeshBounds'))" />
+      <CgeNavigationScene Include="@(_CgeNavigationSceneFile)" Condition="'%(FullPath)' != '' and $([System.IO.File]::ReadAllText('%(FullPath)').Contains('CSharpGameEngine.Navigation.NavMeshBounds'))" />
+      <_CgeNavigationPluginSceneFile Include="Plugins\*\Scenes\**\*.json" />
+      <_CgeNavigationPluginScene Include="@(_CgeNavigationPluginSceneFile)" Condition="'%(FullPath)' != '' and $([System.IO.File]::ReadAllText('%(FullPath)').Contains('CSharpGameEngine.Navigation.NavMeshBounds'))" />
+    </ItemGroup>
+    <!-- A scene that places another scene can hold the component without naming it. The Cook module expands it and writes nothing when there is none. -->
+    <PropertyGroup>
+      <_CgeNavigationUsed Condition="'@(CgeNavigationScene)@(_CgeNavigationPluginScene)' != ''">true</_CgeNavigationUsed>
+    </PropertyGroup>
+    <ItemGroup Condition="'$(_CgeNavigationUsed)' == 'true'">
+      <_CgeNavigationPlacingScene Include="@(_CgeNavigationSceneFile)" Condition="'%(FullPath)' != '' and $([System.IO.File]::ReadAllText('%(FullPath)').Contains('&quot;scene&quot;'))" />
+      <CgeNavigationScene Include="@(_CgeNavigationPlacingScene)" Exclude="@(CgeNavigationScene)" />
     </ItemGroup>
   </Target>
 
@@ -61,7 +75,7 @@
     <RemoveDir Condition="'@(CgeNavigationScene)' != ''" Directories="$(CgeNavigationCookDirectory)" />
     <MakeDir Condition="'@(CgeNavigationScene)' != ''" Directories="$(CgeNavigationCookDirectory)" />
     <Exec Condition="'@(CgeNavigationScene)' != ''" Command="dotnet &quot;$(CgeCookCli)&quot; cook &quot;$(CgeNavigationCookModule)&quot; &quot;%(CgeNavigationScene.FullPath)&quot; &quot;$(CgeNavigationCookDirectory)&quot; --project &quot;$(MSBuildProjectDirectory)&quot; --content-root &quot;$(CgeModelCookDirectory)&quot;" />
-    <Touch Files="$(CgeNavigationCookDirectory).stamp" AlwaysCreate="true" />
+    <Touch Files="$(CgeNavigationCookDirectory).stamp" AlwaysCreate="true" Time="$(_CgeNavigationCookStarted)" />
   </Target>
 
   <Target Name="CgeCookNavigation" BeforeTargets="AssignTargetPaths" DependsOnTargets="_CgeRunNavigationCook" Condition="'$(DesignTimeBuild)' != 'true'">

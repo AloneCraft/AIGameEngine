@@ -5,6 +5,7 @@ using CSharpGameEngine.Numerics;
 using CSharpGameEngine.Rendering;
 using CSharpGameEngine.Rendering.Server;
 using CSharpGameEngine.Runtime.Animation;
+using CSharpGameEngine.Runtime.Physics;
 namespace CSharpGameEngine.Runtime.Windows;
 /// <summary>
 /// GPU で動かす、たくさんの粒子（最大 <see cref="StageParticleField.MaximumCapacity"/> 個）。光る粒と、光を受ける煙を出せる。
@@ -198,7 +199,7 @@ internal struct GpuParticlesUpdate:ISystem {
             ForwardAndSpeedJitter=With(Axis(View.M31,View.M32,View.M33),Particles.SpeedJitter),
             OriginAndSpread=With(Origin,Particles.Spread),
             AreaAndLifetime=With(Particles.Area,MathF.Max(Particles.Lifetime,1e-3f)),
-            LifeJitterGravityDragInherit=new(Math.Clamp(Particles.LifetimeJitter,0f,0.99f),Particles.Gravity,MathF.Max(Particles.Drag,0f),Particles.Inherit),
+            LifeJitterGravityDragInherit=new(Math.Clamp(Particles.LifetimeJitter,0f,0.99f),-GravityQuery.VisualToward(Particles.Gravity).Y,MathF.Max(Particles.Drag,0f),Particles.Inherit),
             WindAndTurbulence=With(Particles.Wind,Particles.Turbulence),
             TurbulenceVortexAttract=new(Particles.TurbulenceDetail,Particles.TurbulenceSpeed,Particles.Vortex,Particles.Attraction),
             AttractAndSlide=With(Vector3.Transform(Particles.Attractor,View)-AnchorPlace,Math.Clamp(Particles.Slide,0f,1f)),

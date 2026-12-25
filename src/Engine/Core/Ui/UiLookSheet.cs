@@ -19,7 +19,8 @@ internal sealed class UiLookSheet {
     internal readonly Dictionary<string,SourceLocation>ViewMenus=new(StringComparer.Ordinal);
     /// <summary>メニューと飾りの名前ごとの、<c>scene</c> の差。</summary>
     internal readonly Dictionary<(string Menu,string Decor),UiLookValues>Views=[];
-    internal readonly HashSet<string>Icons=new(StringComparer.Ordinal);
+    /// <summary>印の名前と絵のファイル。道が違えば空。</summary>
+    internal readonly Dictionary<string,string>Icons=new(StringComparer.Ordinal);
     /// <summary>単位の名前と出し方。書き方が違えば空。</summary>
     internal readonly Dictionary<string,string>Units=new(StringComparer.Ordinal);
     internal readonly Dictionary<string,Word>Words=new(StringComparer.Ordinal);
@@ -56,8 +57,10 @@ internal sealed class UiLookSheet {
             if(Source.Find("views") is { }Views){ Result.ReadViews(Views); }
         }
         foreach(var Icon in Together(Sources,"icons",Problems)){
-            Result.Icons.Add(Icon.Name);
-            if(UiShape.IsPath(Icon.Value,UiShape.Images,false,Problems)){ Result.Reader.Files.Add(Icon.Value); }
+            Result.Icons[Icon.Name]="";
+            if(!UiShape.IsPath(Icon.Value,UiShape.Images,false,Problems)){ continue; }
+            Result.Icons[Icon.Name]=Icon.Value.Text;
+            Result.Reader.Files.Add(Icon.Value);
         }
         foreach(var Unit in Together(Sources,"units",Problems)){ Result.ReadUnit(Unit); }
         foreach(var Word in Together(Sources,"words",Problems)){ Result.ReadWord(Word); }

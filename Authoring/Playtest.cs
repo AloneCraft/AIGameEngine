@@ -47,6 +47,7 @@ public static class Playtest {
         using var Child=Process.Start(Info)!;
         var Errors=Child.StandardError.ReadToEndAsync();var Output=Child.StandardOutput.ReadToEndAsync();
         using var Limit=CancellationTokenSource.CreateLinkedTokenSource(Token);Limit.CancelAfter(TimeSpan.FromMinutes(5));
+        using var Stopping=Child.KillWith(Limit.Token);
         try{await Child.WaitForExitAsync(Limit.Token);}finally{if(!Child.HasExited){Child.Kill(true);await Child.WaitForExitAsync();}}
         if(Child.ExitCode!=0||!File.Exists(Image)||!File.Exists(Report)){throw new IOException($"ゲームの実行結果を取得できません。{Child.ExitCode}\n{await Errors}\n{await Output}");}
         using var Parsed=JsonDocument.Parse(await File.ReadAllTextAsync(Report,Token));

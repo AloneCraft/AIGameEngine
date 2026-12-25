@@ -68,7 +68,7 @@ internal sealed partial class RenderRoster {
     /// 発光メッシュが周囲も照らすかどうか（ライトパッチ）。<see cref="MeshEmissive"/>を持つメッシュ（ADR-0078/M0109。ブレーキライトのようにゲーム実行中に
     /// 発光の強さを変更するもの）は表面だけが光る。その発光はフレームごとに変化し、大きなメッシュの一部に過ぎないためである。
     /// </summary>
-    internal static bool LightsTheScene(Entity Source,CSharpGameEngine.Entities.World World)=>!World.TryGetComponent(Source,out MeshEmissive _);
+    internal static bool LightsTheScene(Entity Source,in CSharpGameEngine.Entities.World World)=>!World.TryGetComponent(Source,out MeshEmissive _);
     /// <summary>
     /// メッシュの形からライトパッチを作れるかどうか。スキンのあるメッシュ（キャラクター）は作らず、表面だけが光る。
     /// パッチはバインド姿勢の頂点から作るので、骨で動く体の形とずれ、そのうえ動くたびに全三角形から作り直すことになるためである

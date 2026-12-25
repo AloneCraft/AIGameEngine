@@ -107,12 +107,36 @@ internal sealed class RagdollBones {
             this.JointInBody[Index]=TwoBoneIk.RotationOf(Model[Item.Joint])*Matrix4x4.CreateTranslation(Model[Item.Joint].Translation)*Inverse;
         }
     }
+    internal bool AnyAlive(in Entities.World World){
+        foreach(var Body in this.Bodies){
+            if(World.IsAlive(Body)){ return true; }
+        }
+        return false;
+    }
     private static float VolumeOf(in Bone Item)=>Item.Radius*Item.Radius*(Item.HalfHeight*2f+Item.Radius*1.333f);
     /// <summary>関節の行列から、剛体の置き方（モデルの座標）を求める。</summary>
     internal Matrix4x4 BodyPlace(int Index,ReadOnlySpan<Matrix4x4>Model){
         var Joint=Model[this.Items[Index].Joint];
         Matrix4x4.Invert(this.JointInBody[Index],out var BodyInJoint);
         return BodyInJoint*TwoBoneIk.RotationOf(Joint)*Matrix4x4.CreateTranslation(Joint.Translation);
+    }
+}
+/// <summary>保存から読み直した剛体を、持ち主の骨に戻す。持ち主の骨の一覧は保存されず、読み直した後は空か、消えた剛体を指している。</summary>
+[SystemPhase(SystemPhase.FixedSimulation)]
+[RunsBefore(typeof(RagdollBuild))]
+internal struct RagdollAdopt:ISystem {
+    public void Update(Entity Entity,in RagdollBody Tag,ref State State){
+        if(!State.World.TryGetComponent(Tag.Owner,out RagdollRuntime Runtime)||!State.World.TryGetComponent(Tag.Owner,out Ragdoll Settings)||!Settings.Active){ return; }
+        if(Runtime.Bones is not { } Bones){
+            if(!State.World.TryGetComponent(Tag.Owner,out SkeletalMeshRuntime Mesh)||Mesh.Skeleton is not { } Skeleton||Mesh.Error is not null){ return; }
+            // 使えない設定は、この後の RagdollBuild が報告する。
+            try{ Bones=new(Skeleton,Settings.Root,Settings.Thickness); }
+            catch(InvalidDataException){ return; }
+            Runtime.Bones=Bones;
+            Runtime.Simulating=true;
+            State.World.TrySetComponent(Tag.Owner,in Runtime);
+        }
+        if((uint)Tag.Bone<(uint)Bones.Bodies.Length&&!State.World.IsAlive(Bones.Bodies[Tag.Bone])){ Bones.Bodies[Tag.Bone]=Entity; }
     }
 }
 [SystemPhase(SystemPhase.FixedSimulation)]
@@ -128,6 +152,8 @@ internal struct RagdollBuild:ISystem {
             Runtime.Fade?.Start(Settings.BlendSeconds);
             return;
         }
+        // 剛体を作る前の保存へ巻き戻すと、剛体だけが全部消える。
+        if(Runtime.Simulating&&Runtime.Bones is { } Lost&&!Lost.AnyAlive(State.World)){ Runtime.Simulating=false; }
         if(Runtime.Simulating||Mesh.Skeleton is not { } Skeleton||Mesh.Model is not { } Model||Mesh.Error is not null
             ||RuntimeWorldTransform.TryResolveWorld(Entity,State.World,out FixedAffineTransform World,out _)!=FixedTransformResolveStatus.Success){ return; }
         RagdollBones Bones;
@@ -184,23 +210,24 @@ internal struct RagdollBuild:ISystem {
 [SystemPhase(SystemPhase.PhysicsSimulation)]
 [RunsBefore(typeof(PhysicsSyncBegin))]
 internal struct RagdollDrive:ISystem {
+    /// <summary>物理の命令の送り元の番号。命令は番号の小さい順に効く。速度を置き換えるので、いちばん先に効かせて、同じティックにゲームが加える力や力積を消さない。</summary>
+    private const ulong CommandSource=0;
     public void Update(Entity Entity,ref JointState Memory,in RagdollBody Tag){
         if(Memory.Second==default){ Memory.Second=Entity; }
     }
-    public void Update(Entity Entity,ref Transform Transform,ref PhysicsRotation Rotation,ref PhysicsVelocity Velocity,in RigidBody Body,in RagdollBody Tag,ref State State){
+    public void Update(Entity Entity,in Transform Transform,in PhysicsRotation Rotation,in PhysicsVelocity Velocity,in RigidBody Body,in RagdollBody Tag,IPhysicsHost Host,ref State State){
         if(!State.World.TryGetComponent(Tag.Owner,out RagdollRuntime Runtime)||!State.World.TryGetComponent(Tag.Owner,out Ragdoll Settings)||Runtime.Bones is not { } Bones
             ||(uint)Tag.Bone>=(uint)Bones.Bodies.Length||Bones.Bodies[Tag.Bone]!=Entity){
-            State.World.DestroyDeferred(Entity,ref State);
+            if(!Waits(Tag.Owner,in State.World)){ State.World.DestroyDeferred(Entity,ref State); }
             return;
         }
         var Kinematic=Body.MotionType==PhysicsMotionType.Kinematic;
         if(!Kinematic&&!(Settings.Strength>LogicalScalar.Zero)||Runtime.Animated is not { } Animated
             ||!State.World.TryGetComponent(Tag.Owner,out Transform Owner)||RuntimeWorldTransform.TryResolveWorld(Tag.Owner,State.World,out FixedAffineTransform World,out _)!=FixedTransformResolveStatus.Success
-            ||!RagdollBuild.TryPlace(in World,Bones.BodyPlace(Tag.Bone,Animated),in Owner,out var Goal)){ return; }
+            ||!RagdollBuild.TryPlace(in World,Bones.BodyPlace(Tag.Bone,Animated),in Owner,out var Goal)||!Host.Physics.TryGetSimulatedDomain(Transform.Frame,out var Domain)){ return; }
+        // 動いている剛体の置き方と速度は物理が正本を持ち、ECS に書いても取り込まれない。命令で渡す。
         if(Kinematic){
-            Transform.Position=Goal.Position;
-            Transform.Rotation=Goal.Rotation;
-            Rotation.Value=Goal.Rotation;
+            Domain.Commands.SetKinematicTarget(State.FixedTick,CommandSource,(uint)Entity.Index,Entity,Goal.Position,Goal.Rotation);
             return;
         }
         // 1 ティックで届く速さに、強さの割合だけ近づける。
@@ -208,12 +235,17 @@ internal struct RagdollDrive:ISystem {
         var Weight=Settings.Strength;
         if(Weight>LogicalScalar.One){ Weight=LogicalScalar.One; }
         var Reach=Rate*LogicalScalar.FromSingle(0.35f);
-        Velocity.Linear+=((Goal.Position-Transform.Position)*Reach-Velocity.Linear)*Weight;
+        var Linear=Velocity.Linear+((Goal.Position-Transform.Position)*Reach-Velocity.Linear)*Weight;
         if(!LogicalQuaternion.TryMultiply(Goal.Rotation,Rotation.Value.Conjugate(),out var Turn)){ return; }
         var Sign=LogicalScalar.FromInt64(2);
         if(Turn.W<LogicalScalar.Zero){ Sign=-Sign; }
-        Velocity.Angular+=(new Logical.Vector3(Turn.R,Turn.U,Turn.F)*(Sign*Reach)-Velocity.Angular)*Weight;
+        var Angular=Velocity.Angular+(new Logical.Vector3(Turn.R,Turn.U,Turn.F)*(Sign*Reach)-Velocity.Angular)*Weight;
+        Domain.Commands.SetVelocity(State.FixedTick,CommandSource,(uint)Entity.Index,Entity,Linear,Angular);
     }
+    /// <summary>読み直した直後で、持ち主の骨格がまだ届いていない。届けば <see cref="RagdollAdopt"/> が引き取る。</summary>
+    private static bool Waits(Entity Owner,in Entities.World World)=>
+        World.TryGetComponent(Owner,out Ragdoll Settings)&&Settings.Active&&World.TryGetComponent(Owner,out RagdollRuntime Runtime)&&Runtime.Bones is null
+        &&World.TryGetComponent(Owner,out SkeletalMeshRuntime Mesh)&&Mesh.Skeleton is null&&Mesh.Error is null;
 }
 /// <summary>剛体の置き方を姿勢に写す。止めた後は、最後の姿勢から動きへ戻す。</summary>
 [SystemPhase(SystemPhase.Presentation)]

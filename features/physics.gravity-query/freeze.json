@@ -1,0 +1,60 @@
+{
+  "mode": "existing",
+  "files": {
+    "features/physics.gravity-query/feature.json": "3751025d6020db975577fa50782ec411fade3756ac2f5c31db9729c19495e4da",
+    "features/physics.gravity-query/基準のハッシュ.json": "c3e8637408b6917b8030997c7cf025fe02834874195a9f2a61a8570ae2c64a35",
+    "tests/ECSのテスト/GravityQuerySpec.cs": "3480916d0126e02abaa951ce9c91939d27210bb5b8cf3e45af3a88d82bb9821d",
+    "tests/EngineProbe/GravityProbe.cs": "9f6dee977b6737b93661c651036d99f85285a73706c3736c7e5e1f247edb5f27"
+  },
+  "history": [
+    {
+      "utc": "2026-12-24T13:11:19Z",
+      "mode": "new",
+      "reason": "最初の固定",
+      "changedFiles": [
+        "features/physics.gravity-query/feature.json",
+        "features/physics.gravity-query/変える前のハッシュ.json",
+        "tests/ECSのテスト/GravityQuerySpec.cs",
+        "tests/EngineProbe/GravityProbe.cs"
+      ]
+    },
+    {
+      "utc": "2026-12-24T13:48:12Z",
+      "mode": "existing",
+      "reason": "正解の値の書き間違い（単精度の 9.80665 を十進数で書いた値）を直し、高い場所でも答えが変わらないことを調べる場所を足した。検査は強くなり、緩めた所は無い",
+      "changedFiles": [
+        "tests/ECSのテスト/GravityQuerySpec.cs"
+      ]
+    },
+    {
+      "utc": "2026-12-24T14:30:06Z",
+      "mode": "existing",
+      "reason": "作者の決定（2026-12-24「揃えて」）で、3 通りあった重力の値を標準重力加速度 9.80665 にそろえた。動きが変わるので、記録は、入口を作る前の版にそろえた値だけを書いた版で取り直した。検査役のコメントにあった、車輪の荷重の既定値の書き間違いも直した",
+      "changedFiles": [
+        "features/physics.gravity-query/feature.json",
+        "features/physics.gravity-query/基準のハッシュ.json",
+        "features/physics.gravity-query/変える前のハッシュ.json",
+        "tests/ECSのテスト/GravityQuerySpec.cs",
+        "tests/EngineProbe/GravityProbe.cs"
+      ]
+    },
+    {
+      "utc": "2026-12-24T19:19:48Z",
+      "mode": "existing",
+      "reason": "作者の決定(2026-12-24「着地の不具合を直す」)で、着地の判定を直した。キャラクターのいる横スクロール見本だけ動きが変わるので、変える前の版に着地の直しだけを入れた版で記録を取り直した。ほかの6場面の記録は変わっていない",
+      "changedFiles": [
+        "features/physics.gravity-query/feature.json",
+        "features/physics.gravity-query/基準のハッシュ.json"
+      ]
+    },
+    {
+      "utc": "2026-12-24T21:24:16Z",
+      "mode": "existing",
+      "reason": "作者の決定(2026-12-24「箱の段も直す」「三角形と同じ30 cm」)で、箱の段の登り方を直した。基準の記録は、変える前の版に着地と箱の段の直しだけを入れた版で取り直した。",
+      "changedFiles": [
+        "features/physics.gravity-query/feature.json",
+        "features/physics.gravity-query/基準のハッシュ.json"
+      ]
+    }
+  ]
+}

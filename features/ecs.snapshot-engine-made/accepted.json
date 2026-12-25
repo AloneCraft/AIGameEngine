@@ -1,0 +1,25 @@
+{
+  "utc": "2026-12-24T20:31:07Z",
+  "sourceFingerprint": "a53571bdfa622fe0b0b68c346b8caa41323f0c518ee9033feba4322946d135d9",
+  "freezeFingerprint": "daa0e86a4a5441409a74bffb9cdf03dddc9680788057ea7d0e5f1f555a2e6e6d",
+  "checks": [
+    "build-probe",
+    "streamed",
+    "joint",
+    "progress",
+    "ragdoll",
+    "orbit"
+  ],
+  "mutants": [
+    "scene-forgotten",
+    "wrong-scene",
+    "joint-forgotten",
+    "burst-again",
+    "emitter-restarts",
+    "walk-restarts",
+    "bones-not-adopted",
+    "bones-not-waited",
+    "bones-never-rebuilt",
+    "orbit-cells-only"
+  ]
+}

@@ -1,5 +1,7 @@
 using System.Buffers.Binary;
 using System.Collections.Immutable;
+using System.Runtime.InteropServices;
+using System.Security.Cryptography;
 using System.Text;
 using CSharpGameEngine.Contracts;
 
@@ -34,10 +36,17 @@ public sealed class ContentArtifact {
         ContentArtifactKind Kind,
         ArtifactProvenance Provenance,
         IEnumerable<AssetArtifactReference>?Dependencies,
-        byte[]Payload){
+        byte[]Payload):this(Kind,Provenance,Dependencies,ImmutableArray.Create(Payload??throw new ArgumentNullException(nameof(Payload))),Hash256.Compute(Payload)){
+    }
+    /// <param name="ContentHash">呼び出し元が <paramref name="Payload"/> から計算したもの。</param>
+    internal ContentArtifact(
+        ContentArtifactKind Kind,
+        ArtifactProvenance Provenance,
+        IEnumerable<AssetArtifactReference>?Dependencies,
+        ImmutableArray<byte>Payload,
+        Hash256 ContentHash){
         if(!ContentArtifactCodec.IsKnownKind(Kind)){ throw new ArgumentOutOfRangeException(nameof(Kind)); }
         ContentArtifactCodec.ValidateProvenance(Provenance);
-        if(Payload is null){ throw new ArgumentNullException(nameof(Payload)); }
         var DependencyBuilder=ImmutableArray.CreateBuilder<AssetArtifactReference>();
         if(Dependencies is not null){ DependencyBuilder.AddRange(Dependencies); }
         DependencyBuilder.Sort(static(Left,Right)=>Left.Key.CompareTo(Right.Key));
@@ -53,8 +62,8 @@ public sealed class ContentArtifact {
         this.Kind=Kind;
         this.Provenance=Provenance;
         this.Dependencies=DependencyBuilder.ToImmutable();
-        this.Payload=ImmutableArray.Create(Payload);
-        this.ContentHash=Hash256.Compute(Payload);
+        this.Payload=Payload;
+        this.ContentHash=ContentHash;
     }
 
     public ContentArtifactKind Kind{get;}
@@ -145,9 +154,12 @@ public static class ContentArtifactCodec {
             return false;
         }
         Hash256 DeclaredChecksum=Hash256.FromBytes(Bytes.Slice(ChecksumOffset,32).ToArray());
-        byte[]ChecksumInput=Bytes.ToArray();
-        Array.Clear(ChecksumInput,ChecksumOffset,32);
-        if(Hash256.Compute(ChecksumInput)!=DeclaredChecksum){
+        // 検査値は、その場所を 0 として計算する。
+        using var Checksum=IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+        Checksum.AppendData(Bytes[..ChecksumOffset]);
+        Checksum.AppendData(stackalloc byte[32]);
+        Checksum.AppendData(Bytes[(ChecksumOffset+32)..]);
+        if(Hash256.FromBytes(Checksum.GetHashAndReset())!=DeclaredChecksum){
             Error=CreateError(ContentArtifactErrorCode.InvalidChecksum,"checksum","Artifact checksum does not match its bytes.");
             return false;
         }
@@ -173,7 +185,7 @@ public static class ContentArtifactCodec {
             Offset+=DependencySize;
         }
         try {
-            Artifact=new ContentArtifact(Kind,Provenance,Dependencies,Payload);
+            Artifact=new ContentArtifact(Kind,Provenance,Dependencies,ImmutableCollectionsMarshal.AsImmutableArray(Payload),DeclaredContentHash);
             return true;
         }catch(ArgumentException Exception){
             Error=CreateError(ContentArtifactErrorCode.InvalidProvenance,"artifact",Exception.Message);

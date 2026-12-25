@@ -21,7 +21,7 @@ internal static partial class RuntimeWorldTransform {
     }
     /// <summary>Entity の固定小数点による完全なワールド変換を解決し、完全な固定小数点カメラワールド原点を差し引いた後、相対アフィン行列を一度だけ float に変換する。</summary>
     public static FixedTransformStatus TryGetCameraRelativeMatrix(
-        Entity Entity,EcsWorld EcsWorld,EngineHost Host,
+        Entity Entity,in EcsWorld EcsWorld,EngineHost Host,
         out Matrix4x4 Matrix,
         out FixedTransformResolveStatus ResolveStatus){
         ArgumentNullException.ThrowIfNull(Host);

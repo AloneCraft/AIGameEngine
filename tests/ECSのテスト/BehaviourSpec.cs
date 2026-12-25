@@ -49,6 +49,13 @@ public sealed class BehaviourSpec {
             Assert.Equal("見回る",Step(ref State,9,false,out _));
         }
         {
+            // 根からの名前と、名前から末端の状態を引ける。子を持つ状態は、留まれる状態ではない。
+            Assert.Equal(["平時","座る"],Tree.PathOf(Tree.LeafOf("座る")));
+            Assert.Empty(Tree.PathOf(StateTreeAsset.None));
+            Assert.Equal(StateTreeAsset.None,Tree.LeafOf("平時"));
+            Assert.Equal(StateTreeAsset.None,Tree.LeafOf("無い"));
+        }
+        {
             // 間違ったファイルは、読むときに断る。
             foreach(var Wrong in new[]{"{","{\"states\":[]}","{\"states\":[{\"name\":\"a\"},{\"name\":\"a\"}]}","{\"states\":[{\"name\":\"a\",\"to\":[{\"state\":\"b\"}]}]}"}){
                 Assert.Throws<InvalidDataException>(()=>StateTreeAsset.Parse(Wrong));

@@ -43,6 +43,14 @@ public sealed class StateTreeAsset {
         }
         return false;
     }
+    /// <summary>根から <paramref name="State"/> までの名前。</summary>
+    internal List<string>PathOf(int State){
+        List<string>Names=[];
+        for(var Index=State;(uint)Index<(uint)this.Nodes.Count;Index=this.Nodes[Index].Parent){ Names.Insert(0,this.Nodes[Index].Name); }
+        return Names;
+    }
+    /// <summary>名前が <paramref name="Name"/> の末端の状態。無いか、子を持っていれば <see cref="None"/>。</summary>
+    internal int LeafOf(string Name)=>this.Nodes.FindIndex(Node=>Node.Children.Count==0&&string.Equals(Node.Name,Name,StringComparison.Ordinal));
     public static StateTreeAsset Parse(string Json){
         var Result=new StateTreeAsset();
         try{

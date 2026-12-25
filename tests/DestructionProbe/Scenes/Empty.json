@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 3,
+  "namespace": "DestructionProbe.Scenes",
+  "className": "Empty",
+  "root": {
+    "id": "7a1f3f0e-0c55-4b0a-8d0b-5a3a6c1b9e21",
+    "name": "Empty",
+    "components": [
+      { "type": "CSharpGameEngine.Entities.Transform", "members": {} }
+    ],
+    "children": []
+  }
+}

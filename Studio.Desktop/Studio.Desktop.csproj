@@ -44,13 +44,16 @@
     <!-- パーティクルのプレビューは実行側と同じ固定小数点の計算を使う。 -->
     <ProjectReference Include="../src/Numerics/Numerics.csproj" />
     <Compile Include="../src/Runtime/Windows/ParticleSimulation.cs" Link="Shared/ParticleSimulation.cs" />
+    <Compile Include="../src/Runtime/Physics/GravityQuery.cs" Link="Shared/GravityQuery.cs" />
     <Content Include="Sounds/*.wav" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
   <ItemGroup Condition="$(TargetFramework.EndsWith('-browserwasm'))">
-    <Compile Remove="App.xaml.cs;ProfilePane.cs;StudioPage*.cs;GameView.cs;StudioAudio.cs;CSharpSession.cs;CodeColoring.cs;CodeDependencies.cs;BrowserGamePreview.cs;BrowserLivePages.cs;BrowserStudioAi.cs" />
+    <Compile Remove="App.xaml.cs;BehaviorGraphPane.cs;ProfilePane.cs;StudioPage*.cs;GameView.cs;StudioAudio.cs;CSharpSession.cs;CodeColoring.cs;CodeDependencies.cs;BrowserGamePreview.cs;BrowserLivePages.cs;BrowserStudioAi.cs" />
     <!-- 詳細の欄の部品。ブラウザー版の画面を新しい配置にするときに含める。 -->
     <Compile Remove="Ui/EditCell.cs;Ui/NumberCell.cs;Ui/ValueRow.cs" />
-    <Compile Include="../Authoring/Document.cs;../Authoring/SceneEditing.cs;../Authoring/ChangeDescription.cs;../Authoring/GeometryBoxRule.cs;../Authoring/NumberInput.cs;../Authoring/RotationValue.cs" />
+    <Compile Include="../Authoring/Document.cs;../Authoring/SceneEditing.cs;../Authoring/ChangeDescription.cs;../Authoring/GeometryBoxRule.cs;../Authoring/NumberInput.cs;../Authoring/RotationValue.cs;../Authoring/SceneComposition.cs" />
+    <!-- 置いた場面を、ビルドと同じ規則で展開する。 -->
+    <Compile Include="../src/SceneModel/Json/SceneJson.cs;../src/SceneModel/Json/SceneJsonReader.cs;../src/SceneModel/Json/SceneJsonWriter.cs;../src/SceneModel/Json/SceneJsonComposer.cs" LinkBase="SceneModel" />
     <Compile Include="../Editor/SceneGizmo.cs" Link="SceneGizmo.cs" />
     <Content Include="wwwroot/studio-storage.js;wwwroot/studio-archive.js" UnoDeploy="Root" />
     <ProjectReference Include="../src/Import/Import.csproj" />

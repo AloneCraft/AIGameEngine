@@ -1,0 +1,33 @@
+<Project>
+  <!-- tests/ の下でも、ゲームとして ECS のコードを生成する。 -->
+  <PropertyGroup>
+    <CgeTestProject>false</CgeTestProject>
+  </PropertyGroup>
+  <Import Project="Sdk.props" Sdk="Microsoft.NET.Sdk" />
+  <!-- Behavior Graph で動く物を保存し、読み直した後も続きから動くことを確かめる。窓も描画も使わない。合えば終了コード 0。 -->
+  <PropertyGroup>
+    <CgeIncludeDefaultStageShaders>false</CgeIncludeDefaultStageShaders>
+    <CgeIncludeDefaultFonts>false</CgeIncludeDefaultFonts>
+    <CgeGenerateMeshDistanceFields>false</CgeGenerateMeshDistanceFields>
+    <!-- モデルを使わないので変換の道具を動かさない。-p:EnableWindowsTargeting=true を渡すと、Linux でも組み立てて動かせる。 -->
+    <CgeCompileModels>false</CgeCompileModels>
+  </PropertyGroup>
+  <Import Project="..\..\build\CSharpGameEngine.Game.props" />
+  <PropertyGroup>
+    <RootNamespace>BehaviorGraphSnapshotProbe</RootNamespace>
+    <AssemblyName>BehaviorGraphSnapshotProbe</AssemblyName>
+    <StartupObject>BehaviorGraphSnapshotProbe.Probe</StartupObject>
+  </PropertyGroup>
+  <!-- -p:GraphChanged=true で、グラフを書き換えた後のゲームになる。前の版で保存した物を、こちらで読む。 -->
+  <PropertyGroup Condition="'$(GraphChanged)' == 'true'">
+    <DefineConstants>$(DefineConstants);GRAPH_CHANGED</DefineConstants>
+    <IntermediateOutputPath>obj\$(Configuration)\changed\</IntermediateOutputPath>
+    <OutputPath>bin\$(Configuration)\changed\</OutputPath>
+    <CompilerGeneratedFilesOutputPath>$(IntermediateOutputPath)Generated</CompilerGeneratedFilesOutputPath>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Remove="Edited.After.cs" Condition="'$(GraphChanged)' != 'true'" />
+    <Compile Remove="Edited.Before.cs" Condition="'$(GraphChanged)' == 'true'" />
+  </ItemGroup>
+  <Import Project="Sdk.targets" Sdk="Microsoft.NET.Sdk" />
+</Project>

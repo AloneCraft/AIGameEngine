@@ -7,7 +7,10 @@ using CSharpGameEngine.Contracts;
 namespace AIGameEngine.Studio;
 
 /// <summary>どの版のゲームの、どのシーンを描くか。</summary>
-internal sealed record GameViewSource(GameVersion Version,string SceneName);
+internal sealed record GameViewSource(GameVersion Version,string SceneName) {
+    /// <summary>この版を作ったときの、シーンの物の構成。分からなければ null。画面のスレッドだけが使う。</summary>
+    internal string? Shape{get;set;}
+}
 /// <summary>描いてほしい内容。前と同じなら、しばらくして描くのを休む。</summary>
 internal sealed record GameViewWant(string Scene,int Width,int Height,RenderPreviewEffects Effects,RenderPreviewTransformOverride? Dragged,ViewportMoment Moment);
 
@@ -26,13 +29,20 @@ internal sealed class GameView:IDisposable {
     private const double MostPixels=1920*1080;
 
     private readonly string Host;
-    private GameViewSource Source;
+    /// <summary>今描いている版。替えられなかったときは、前の版のまま。</summary>
+    internal GameViewSource Source{get;private set;}
     private GameViewSource? Next;
+    private volatile GameViewSource? Swapping;
+    /// <summary>差し替えの返事を待っている版。待っていなければ null。</summary>
+    internal GameViewSource? Trying=>this.Swapping;
+    private volatile int Progress;
+    /// <summary>読み込み、差し替え、描画を 1 つ終えるか始めるたびに変わる。変わらなければ、終わらない処理がある。</summary>
+    internal int Steps=>this.Progress;
     private readonly AutoResetEvent Wake=new(false);
     private readonly object Gate=new();
     private readonly Action Drawn;
     private readonly Action<bool> StaleChanged;
-    private readonly Action<Exception?> Swapped;
+    private readonly Action<GameViewSource,Exception?> Swapped;
     private readonly Action<Exception> Failed;
     private volatile GameViewWant Want;
     private volatile bool Stopping;
@@ -45,7 +55,7 @@ internal sealed class GameView:IDisposable {
     /// <summary>描画のプロセスに残っている、使い終わった古い版の数。</summary>
     internal int Unreleased{get;private set;}
 
-    internal GameView(string Host,GameViewSource Source,GameViewWant First,Action Drawn,Action<bool> StaleChanged,Action<Exception?> Swapped,Action<Exception> Failed){
+    internal GameView(string Host,GameViewSource Source,GameViewWant First,Action Drawn,Action<bool> StaleChanged,Action<GameViewSource,Exception?> Swapped,Action<Exception> Failed){
         (this.Host,this.Source,this.Want)=(Host,Source,First);
         (this.Drawn,this.StaleChanged,this.Swapped,this.Failed)=(Drawn,StaleChanged,Swapped,Failed);
         new Thread(this.Run){IsBackground=true,Name="ゲームと同じ表示"}.Start();
@@ -58,12 +68,18 @@ internal sealed class GameView:IDisposable {
     }
     /// <summary>
     /// プロセスを残したまま、新しい版に替える。最初の絵ができるまで、前の絵が残る。
-    /// 終わったら <c>Swapped</c> で知らせる。替えられなかったときは、理由を付けて、前の版を描き続ける。
+    /// 終わったら、頼んだ版を付けて <c>Swapped</c> で知らせる。替えられなかったときは、理由を付けて、前の版を描き続ける。
     /// </summary>
     internal void Swap(GameViewSource Source){
         Volatile.Write(ref this.Next,Source);
         this.Wake.Set();
     }
+    /// <summary>変化がなくても、もう一度描く。捨てた絵の代わりが要るときに呼ぶ。</summary>
+    internal void Redraw(){
+        this.Again=true;
+        this.Wake.Set();
+    }
+    private volatile bool Again;
     /// <summary>まだ渡していない新しい絵。次に呼ぶまで、中身は変わらない。</summary>
     internal ViewportPicture? Take(){
         lock(this.Gate){
@@ -111,11 +127,14 @@ internal sealed class GameView:IDisposable {
         // 今の版の絵が、もう届いたか。届くまでは休まない。
         var Arrived=false;
         while(!this.Stopping){
+            this.Progress++;
             if(Interlocked.Exchange(ref this.Next,null) is { } Newer){
+                this.Progress++;
                 var (OldSent,OldSize,Before)=(Sent,Size,Stale);
                 Sent=this.Want;
                 AskedSize=Size=Fit(Sent);
                 Exception? Problem=null;
+                this.Swapping=Newer;
                 var SwapAt=Clock.Elapsed;
                 try{
                     WithCode(Newer,Name,(Shader,Runtime)=>Stale=Client.Swap(Size.Width,Size.Height,Shader,new RenderPreviewScene{Camera=CameraOf(Sent,Size)},Runtime,Sent.Scene).BuildRequired);
@@ -123,6 +142,7 @@ internal sealed class GameView:IDisposable {
                     // 前の版に頼んだ絵は、もう届かない。
                     Asked=[null,null,null];
                     Arrived=false;
+                    lock(this.Gate){this.HasReady=false;}
                 }catch(RenderPreviewHostException Error)when(!Error.SessionTerminated){
                     // 前の版は、前に頼んだままの状態で続いている。
                     (Problem,Sent,Size)=(Error,OldSent,OldSize);
@@ -130,8 +150,10 @@ internal sealed class GameView:IDisposable {
                 // 替わった後もまだ合わないときも、もう一度知らせる。
                 if(Stale||Before){this.StaleChanged(Stale);}
                 Trace.WriteLine($"差し替えを受け付けた {(Clock.Elapsed-SwapAt).TotalMilliseconds:0} ms");
-                this.Swapped(Problem);
+                this.Swapping=null;
+                this.Swapped(Newer,Problem);
             }
+            if(this.Again){(this.Again,Arrived)=(false,false);}
             var Next=this.Want;
             if(Next!=Sent){
                 ChangedAt=Clock.Elapsed;
@@ -177,7 +199,7 @@ internal sealed class GameView:IDisposable {
             if(Shown!=Sent){continue;}
             // 変化がなければ、間を空けて描く。
             // 描いている間に受けた合図が残っていて、すぐに戻ることがあるので、頼みが替わったかを毎回確かめる。
-            while(this.Want==Sent&&Volatile.Read(ref this.Next)==null&&!this.Stopping){
+            while(this.Want==Sent&&Volatile.Read(ref this.Next)==null&&!this.Again&&!this.Stopping){
                 var Rest=Pace-(Clock.Elapsed-Began);
                 if(Rest<=TimeSpan.Zero){break;}
                 this.Wake.WaitOne(Rest);

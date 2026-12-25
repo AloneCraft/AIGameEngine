@@ -1,0 +1,37 @@
+{
+  "mode": "new",
+  "files": {
+    "features/behaviour.graph/feature.json": "de3f3ceb5116e980277923e2ca66618a25f8d40d8475a0aa994193866bab921e",
+    "tests/BehaviorGraphProbe/Actions.cs": "75b251a9bd441e0a601d09b622b5341ac2c2938af3c39f310d03d4d7d9d246aa",
+    "tests/BehaviorGraphProbe/Graphs.cs": "71ffd9cd62ba3174a5aac7dbbd372d4fbb50649310ad05d4c902e0c9563a9cf9",
+    "tests/BehaviorGraphProbe/Probe.cs": "c5c028abb11ebfb1316b4aee5a7a559559d3186b0bcae15f8c35f02ab016e2e3",
+    "tests/BehaviorGraphProbe/Scenes/Post.json": "ffe1a0249b718c6cbe88a79b81bc0f7f189f0754f649e2bb568ef9bc1f153210",
+    "tests/BehaviorGraphProbe/Stands.cs": "146202506b798dbbcc3b04b57e9a965fab2875017f0ade11fc17c7982f0c4310",
+    "tests/生成器のテスト/BehaviorGraphAnalyzerSpec.cs": "56685628774166e6330d848980b46aec6de586a966be59123e17657297d99d5b"
+  },
+  "history": [
+    {
+      "utc": "2026-12-24T17:33:22Z",
+      "mode": "new",
+      "reason": "最初の固定",
+      "changedFiles": [
+        "features/behaviour.graph/feature.json",
+        "tests/BehaviorGraphProbe/Actions.cs",
+        "tests/BehaviorGraphProbe/Graphs.cs",
+        "tests/BehaviorGraphProbe/Probe.cs",
+        "tests/BehaviorGraphProbe/Scenes/Post.json",
+        "tests/BehaviorGraphProbe/Stands.cs",
+        "tests/生成器のテスト/BehaviorGraphAnalyzerSpec.cs"
+      ]
+    },
+    {
+      "utc": "2026-12-24T17:42:10Z",
+      "mode": "new",
+      "reason": "見本 2 つに残っていた、つないでいないノードを消した。並び順の試験で、共通に置いた無関係のグラフの名前を除き、同時に動く組の期待値を既存の決まり（構成ごとに待つ）に合わせた。書き方と動きの決まりは変えていない",
+      "changedFiles": [
+        "tests/BehaviorGraphProbe/Graphs.cs",
+        "tests/生成器のテスト/BehaviorGraphAnalyzerSpec.cs"
+      ]
+    }
+  ]
+}

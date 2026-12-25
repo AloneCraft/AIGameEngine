@@ -13,6 +13,7 @@ public sealed partial class StudioPage:Page{
     private WorkspaceOptions Options;
     private GameWorkspace Workspace;
     private readonly CancellationTokenSource Lifetime=new();
+    private GameChangeReview? LastReview;
     private string? Game;
     private Document? Current;
     private string DisplayedText="";
@@ -30,6 +31,7 @@ public sealed partial class StudioPage:Page{
         this.InitializeViewport();
         this.InitializeCodeView();
         this.InitializeLive();
+        this.InitializeGraph();
         this.TemplatesBox.ItemsSource=this.Workspace.Templates;
         this.TemplatesBox.SelectedIndex=0;
         this.ShowDemos();
@@ -67,8 +69,13 @@ public sealed partial class StudioPage:Page{
 
     public void Stop(){
         this.Lifetime.Cancel();
+        // この後は SendPrompt の続きが動かないことがあるので、AI の作業コピーをここで消す。
+        try{this.LastReview?.Dispose();}
+        catch(Exception Error)when(Error is IOException or UnauthorizedAccessException){Trace.WriteLine(Error.Message);}
         this.StopGameView();
         this.CloseLive();
+        this.StopGraphWatch(this.GraphWatched);
+        this.GraphPane.Detach();
         UiScale.Changed-=this.ApplyTextScale;
         this.SourceWatcher?.Dispose();
         this.CloseLanguage();
@@ -78,7 +85,7 @@ public sealed partial class StudioPage:Page{
         try{this.SavePending();return true;}
         catch(Exception Error){this.ShowError(Error);return false;}
     }
-    internal bool HasChanges=>this.Current!=null&&(this.DisplayedText!=this.Code.Text||this.InspectorDirty);
+    internal bool HasChanges=>this.Current!=null&&(this.DisplayedText!=this.Code.Text||this.InspectorDirty||this.GraphPlacesChanged);
     private void Feedback(string Cue,FrameworkElement Target){
         if(!this.IsLoaded){return;}
         if(UiMotion.Enabled){
@@ -122,7 +129,7 @@ public sealed partial class StudioPage:Page{
             if(await Dialog.ShowAsync()!=ContentDialogResult.Primary){return;}
             this.SavePending();
             var PathName=Path.GetFullPath(Input.Text.Trim().Trim('"'));
-            this.IsEnabled=false;
+            this.WorkArea.IsEnabled=false;
             this.Status.Text="ZIP を取り込んでいます…";
             var Token=this.Lifetime.Token;
             var Progress=new Progress<int>(Percent=>this.Status.Text=$"ZIP を取り込んでいます · {Percent}%");
@@ -136,7 +143,7 @@ public sealed partial class StudioPage:Page{
             this.Status.Text=Imported.Name+" を取り込みました。";
             this.Feedback("saved",this.StatusPanel);
         }catch(Exception Error){this.ShowError(Error);}
-        finally{this.IsEnabled=true;}
+        finally{this.WorkArea.IsEnabled=true;}
     }
 
     private bool CanOpenGame(string Name){
@@ -179,6 +186,8 @@ public sealed partial class StudioPage:Page{
         try{
             this.SavePending();
             var Info=this.Workspace.Inspect(Name);
+            // 前のゲームのビルドと「実行」を止める。次のゲームを待たせない。
+            this.RunStop?.Cancel();
             this.CloseLive();
             this.Game=Name;
             this.OpenScenePath=null;
@@ -199,6 +208,7 @@ public sealed partial class StudioPage:Page{
             this.ShowGameName();
             this.MarkOpenGame();
             this.Status.Text=Name+" · "+Info.Template;
+            this.TidyLater(this.Workspace,Name);
             return true;
         }catch(Exception Error){
             this.MarkOpenGame();
@@ -233,6 +243,7 @@ public sealed partial class StudioPage:Page{
         this.ColorCode();
         this.RefreshDependencies();
         this.DisplayedText=this.Code.Text;
+        this.OpenGraph(Doc);
         this.Code.IsReadOnly=Doc==null;
         this.FileTitle.Text=Doc?.Path??"C# · シーン JSON";
         this.FileIcon.Kind=UiNameRow.FileIcon(Doc?.Path??"");
@@ -253,20 +264,22 @@ public sealed partial class StudioPage:Page{
         this.BuildNodeRows(Doc);
     }
     private void SavePending(){
+        this.GraphPane.Commit();
         if(this.HasChanges){this.Save();}
     }
     private void Save(){
         if(this.Current==null||this.Game==null){throw new InvalidOperationException("保存するファイルを開いてください。");}
         this.FlushInspector();
-        var Original=this.Current.Text;
-        var Break=Original.IndexOfAny(['\r','\n']);
-        var Eol=Break<0?"\n":Original.AsSpan(Break).StartsWith("\r\n")?"\r\n":Original[Break].ToString();
-        var Saved=this.Workspace.Save(this.Game,this.Current.Path,this.HasChanges?this.Code.Text.ReplaceLineEndings(Eol):Original,this.Current.Revision);
+        this.GraphPane.Commit();
+        var Text=this.TextToSave(this.Current);
+        // グラフの場所だけを変えた時は、C# のファイルに触らない。作り直しも起こさない。
+        var Saved=Text==this.Current.Text&&this.GraphPlacesChanged?this.Current:this.Workspace.Save(this.Game,this.Current.Path,Text,this.Current.Revision);
         var Inspected=this.ActiveNodeId;
         var Focused=this.FocusedElement();
         var InNodes=Contains(this.Nodes,Focused);
         var InDetail=Contains(this.ComponentView,Focused);
         this.Display(Saved);
+        this.SaveGraphPlaces();
         if(Inspected!=null){this.SelectNode(Inspected);}
         // 作り直した一覧と詳細で、保存する前の場所から操作を続けられるようにする。
         if(InNodes){this.FocusNodes();}
@@ -298,6 +311,7 @@ public sealed partial class StudioPage:Page{
             this.Options=Next;
             this.Workspace=NextWorkspace;
             if(this.ViewportDocument is { } Scene){this.RefreshSceneViewport(Scene,Reload:true);}
+            this.RefreshGameView();
             this.Status.Text="素材を接続しました";
             this.Feedback("saved",this.StatusPanel);
         }catch(Exception Error){this.ShowError(Error);}
@@ -320,12 +334,12 @@ public sealed partial class StudioPage:Page{
             this.SavePending();
             this.Feedback("click",(FrameworkElement)Sender);
             this.WorkspaceGrid.IsHitTestVisible=false;
-            this.IsEnabled=false;
+            this.WorkArea.IsEnabled=false;
             this.Working=true;
             await Work(this.Game);
         }catch(Exception Error){this.ShowError(Error);}
         finally{
-            this.IsEnabled=true;
+            this.WorkArea.IsEnabled=true;
             this.WorkspaceGrid.IsHitTestVisible=true;
             // 失敗の印は、次の操作まで残す。
             if(this.StatusIcon.Kind=="error"){this.IsWorking=false;}else{this.Working=false;}
@@ -344,6 +358,7 @@ public sealed partial class StudioPage:Page{
         await this.Run(Sender,async Name=>{
             this.Status.Text="AI が作業中…";
             using var Review=new GameChangeReview(this.Options,this.Workspace,Name);
+            this.LastReview=Review;
             var Context=new List<string>();
             if(this.Current is { } Doc){Context.Add("開いているファイル "+Doc.Path);}
             if(this.OpenScenePath is { } Scene){Context.Add("シーン "+Scene);}
@@ -355,12 +370,12 @@ public sealed partial class StudioPage:Page{
             var Changes=Review.Changes();
             if(Changes.Length==0){this.Status.Text="AI の応答を受信しました";return;}
             this.Reviewing=true;
-            this.IsEnabled=true;
+            this.WorkArea.IsEnabled=true;
             try{
                 var Selected=await this.ReviewChanges(Changes);
                 if(Selected.Length==0){this.Status.Text="AI の変更を適用せずに終了しました";return;}
                 Review.Apply(Selected);
-            }finally{this.Reviewing=false;this.IsEnabled=false;}
+            }finally{this.Reviewing=false;this.WorkArea.IsEnabled=false;}
             var Previous=this.Current?.Path;
             this.Switching=true;
             try{

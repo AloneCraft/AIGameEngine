@@ -48,7 +48,12 @@ internal readonly struct GameSystemParameterSlot(GameSystemParameterRole Role,in
     internal readonly int Index=Index;
 }
 
-internal readonly struct GameSystemComponentParameterModel(string ParameterName,string TypeFullyQualifiedName,bool IsReadOnly) {
+/// <param name="ParameterName">引数の名前。</param>
+/// <param name="TypeFullyQualifiedName">部品の型。</param>
+/// <param name="IsReadOnly">読むだけか。</param>
+/// <param name="IsAction">Behavior Graph の行動か。グラフが有効と無効を決めるので、無効の行でも受け取る。</param>
+internal readonly struct GameSystemComponentParameterModel(string ParameterName,string TypeFullyQualifiedName,bool IsReadOnly,bool IsAction=false) {
+    internal readonly bool IsAction=IsAction;
     internal readonly string ParameterName=ParameterName;
     internal readonly string TypeFullyQualifiedName=TypeFullyQualifiedName;
     internal readonly bool IsReadOnly=IsReadOnly;
@@ -114,7 +119,10 @@ internal readonly struct GameSystemMethodModel(
         ImmutableArray<GameSystemEventParameterModel>EventWrites=default,
         bool IsParallel=false,
         Diagnostic?SerialNotice=null,
-        ImmutableArray<string>Lookups=default) {
+        ImmutableArray<string>Lookups=default,
+        bool IsBehaviorGraph=false) {
+    /// <summary>Behavior Graph から作ったメソッドか。行の回し方だけが、ほかの System と違う。</summary>
+    internal readonly bool IsBehaviorGraph=IsBehaviorGraph;
     internal readonly GameSystemMethodRole Role=Role;
     internal readonly bool HasLeadingEntityParameter=HasLeadingEntityParameter;
     internal readonly ImmutableArray<GameSystemComponentParameterModel>Components=Components;
@@ -186,6 +194,9 @@ internal readonly struct GameSystemResult(
     /// </summary>
     internal readonly int?StartupOrder=StartupOrder;
 
+    /// <summary>メソッドが 1 つも無いか。間違いがあって動かせない Behavior Graph は、こうなる。</summary>
+    internal bool IsBrokenGraph=>this.Methods.Length==0;
+
     /// <summary>[SystemPhase]を書いたか。書いていなければ、イベントの受け手の既定フェーズは送り手から決まる(ADR-0077)。</summary>
     internal readonly bool PhaseIsExplicit=PhaseIsExplicit;
 
@@ -194,6 +205,8 @@ internal readonly struct GameSystemResult(
 
     /// <summary>診断を出す位置を変えた写し(生成したSystem用)。</summary>
     internal GameSystemResult At(Location Place)=>new(this.Namespace,this.ClassName,this.Methods,[.. this.Diagnostics.Select(Item=>Diagnostic.Create(Item.Id,Item.Descriptor.Category,Item.GetMessage(),Item.Severity,Item.DefaultSeverity,true,Item.WarningLevel,location:Place))],this.ExecuteInEditor,this.RealtimeInEditor,this.Phase,this.IsWorldSystem,this.IsScheduled,this.RunsAfterSystemFullyQualifiedNames,this.RunsBeforeSystemFullyQualifiedNames,Place,Place.SourceTree?.FilePath??string.Empty,Place.SourceSpan.Start,this.StartupOrder,this.PhaseIsExplicit);
+    /// <summary>メソッドだけを変えた写し。</summary>
+    internal GameSystemResult WithMethods(ImmutableArray<GameSystemMethodModel>Methods)=>new(this.Namespace,this.ClassName,Methods,this.Diagnostics,this.ExecuteInEditor,this.RealtimeInEditor,this.Phase,this.IsWorldSystem,this.IsScheduled,this.RunsAfterSystemFullyQualifiedNames,this.RunsBeforeSystemFullyQualifiedNames,this.DeclarationLocation,this.FilePath,this.DeclarationPosition,this.StartupOrder,this.PhaseIsExplicit);
 
     /// <summary>診断を足した写し。診断があるSystemは出力から丸ごと外れる。</summary>
     internal GameSystemResult WithDiagnostics(ImmutableArray<Diagnostic>Added)=>new(this.Namespace,this.ClassName,this.Methods,this.Diagnostics.AddRange(Added),this.ExecuteInEditor,this.RealtimeInEditor,this.Phase,this.IsWorldSystem,this.IsScheduled,this.RunsAfterSystemFullyQualifiedNames,this.RunsBeforeSystemFullyQualifiedNames,this.DeclarationLocation,this.FilePath,this.DeclarationPosition,this.StartupOrder,this.PhaseIsExplicit);
@@ -220,7 +233,9 @@ internal readonly struct GameSystemComponentInfo(int Index,string TypeFullyQuali
 /// <c>World.Create</c>/<c>MoveArchetype</c>のパラメータ順もこれに従うため、呼び出し側は自分が
 /// 宣言したとおりの順序で引数を渡せる(内部インデックスの並びを知る必要がない)。
 /// </summary>
-internal readonly struct GameSystemArchetypeInfo(string Name,ImmutableArray<int>ComponentIndices,ImmutableArray<ulong>Mask) {
+internal readonly struct GameSystemArchetypeInfo(string Name,ImmutableArray<int>ComponentIndices,ImmutableArray<ulong>Mask,bool IsFromGraph=false) {
+    /// <summary>Behavior Graph の引数だけから生まれた構成か。ノードを変えると変わるので、保存の形には数えない。</summary>
+    internal readonly bool IsFromGraph=IsFromGraph;
     internal readonly string Name=Name;
     internal readonly ImmutableArray<int>ComponentIndices=ComponentIndices;
     /// <summary>このArchetypeが持つComponentのビット。語数はレジストリの全Archetypeで同じ(<see cref="ComponentMask"/>)。</summary>
@@ -243,7 +258,10 @@ internal readonly struct GameSystemRegistry(
         ImmutableArray<GameSystemComponentInfo>ComponentsByIndex,
         ImmutableArray<GameSystemArchetypeInfo>Archetypes,
         ImmutableArray<GameSystemResult>ValidSystems,
-        ImmutableArray<Diagnostic>Diagnostics) {
+        ImmutableArray<Diagnostic>Diagnostics,
+        ImmutableHashSet<string>BehaviorActions) {
+    /// <summary><c>IBehaviorAction</c> の部品の型。</summary>
+    internal readonly ImmutableHashSet<string>BehaviorActions=BehaviorActions;
     internal readonly ImmutableArray<GameSystemComponentInfo>ComponentsByIndex=ComponentsByIndex;
     internal readonly ImmutableArray<GameSystemArchetypeInfo>Archetypes=Archetypes;
     internal readonly ImmutableArray<GameSystemResult>ValidSystems=ValidSystems;

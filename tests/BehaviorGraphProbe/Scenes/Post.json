@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 3,
+  "namespace": "BehaviorGraphProbe.Scenes",
+  "className": "Post",
+  "root": {
+    "id": "7d1c2b64-0f1e-4c0a-9a57-61f3a5be2c01",
+    "name": "Post",
+    "components": [
+      { "type": "CSharpGameEngine.Entities.Transform", "members": {} },
+      { "type": "BehaviorGraphProbe.見張り", "members": {} },
+      { "type": "BehaviorGraphProbe.視界", "members": {} },
+      { "type": "BehaviorGraphProbe.歩く", "members": {} },
+      { "type": "BehaviorGraphProbe.追う", "members": {} }
+    ],
+    "children": []
+  }
+}

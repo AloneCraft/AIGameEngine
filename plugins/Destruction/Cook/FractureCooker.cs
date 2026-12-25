@@ -14,7 +14,7 @@ internal sealed record DestructibleSource(string Name,string Node,PhysicsShapeAs
 }
 /// <summary>
 /// シーン内のすべての <c>CSharpGameEngine.Destruction.Destructible</c> を事前破砕する（ADR-0078/M0113、UE の Fracture モード）
-/// 。出力先は <c>Assets/Destruction/&lt;FractureAsset&gt;.cgefracture</c>。元形状はノードの座標枠における <c>Center</c> と
+/// 。場面の中に置いた場面は、ビルドと同じ規則で展開してから読む。出力先は <c>Assets/Destruction/&lt;FractureAsset&gt;.cgefracture</c>。元形状はノードの座標枠における <c>Center</c> と
 /// <c>HalfExtents</c> で定義される <c>Collider</c> のボックス、または <c>SourceMesh</c> で指定された閉じた凸形状の <c>.glb</c>。分割には
 /// エンジンのシード付きボロノイ調理処理（<see cref="PrefractureCooker"/>）を使い、同じシーンからは同じバイト列を生成する。失敗と警告は
 /// <c>file: error DSTnnn: message</c> の各行で出力し、ビルドの Exec が診断情報に変換する。
@@ -24,13 +24,20 @@ public sealed class FractureCooker:IAssetCooker {
     public IReadOnlyList<string> InputExtensions=>[".json"];
     public CookResult Cook(CookRequest Request){
         var SceneName=Path.GetFileName(Request.InputPath);
-        if(!DestructibleScene.TryRead(Request.InputPath,Request.ProjectDirectory,out var Sources,out var Error)){ return CookResult.Failure(Error); }
+        var Scenes=new CookScenes(Request.ProjectDirectory);
+        List<string>Messages=[];
+        if(!DestructibleScene.TryRead(Scenes,Request.InputPath,Request.ProjectDirectory,Messages,out var Sources,out var Error)){ return CookResult.Failure(Error); }
         if(Sources.Count==0){
+            // 場面を置く場面は、中に壊れる物があるかを展開するまで分からない。無ければ、作る物が無いだけである。
+            if(CookScenes.UsesScenes(File.ReadAllText(Request.InputPath))){ return new CookResult(true,[],Messages); }
             return CookResult.Failure($"{SceneName}: error DST009: The scene has no {DestructionDefaults.DestructibleType}, so there is nothing to fracture.");
         }
         List<string>Outputs=[];
-        List<string>Messages=[];
         foreach(var Group in Sources.GroupBy(static Source=>Source.Name,StringComparer.Ordinal).OrderBy(static Group=>Group.Key,StringComparer.Ordinal)){
+            if(Scenes.WriterInstead(Request.InputPath,DestructionDefaults.DestructibleType,"FractureAsset",string.Empty,Group.Key) is { }Writer){
+                Messages.Add($"{SceneName}: Fracture '{Group.Key}': cut by {Path.GetFileName(Writer)}, which places this scene.");
+                continue;
+            }
             var First=Group.First();
             foreach(var Other in Group.Skip(1)){
                 if(Other.Settings!=First.Settings||Other.Fingerprint!=First.Fingerprint){
@@ -54,13 +61,15 @@ public sealed class FractureCooker:IAssetCooker {
 internal static class DestructibleScene {
     private const string TransformType="CSharpGameEngine.Entities.Transform";
     private const string ColliderType="CSharpGameEngine.Runtime.Physics.Collider";
-    internal static bool TryRead(string ScenePath,string ProjectDirectory,out List<DestructibleSource>Sources,out string Error){
+    internal static bool TryRead(CookScenes Scenes,string ScenePath,string ProjectDirectory,List<string>Messages,out List<DestructibleSource>Sources,out string Error){
         Sources=[];
         Error=string.Empty;
         var SceneName=Path.GetFileName(ScenePath);
         JsonDocument Document;
         try {
-            Document=JsonDocument.Parse(File.ReadAllText(ScenePath),new JsonDocumentOptions { AllowTrailingCommas=true,CommentHandling=JsonCommentHandling.Skip });
+            List<string>Problems=[];
+            Document=Scenes.Read(ScenePath,Problems);
+            foreach(var Problem in Problems){ Messages.Add($"{SceneName}: warning DST012: A placed scene is not fractured: {Problem}"); }
         }
         catch(Exception Exception)when(Exception is JsonException or IOException or UnauthorizedAccessException){
             Error=$"{SceneName}: error DST011: The scene could not be read: {Exception.Message}";

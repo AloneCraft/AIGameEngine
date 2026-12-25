@@ -1,0 +1,321 @@
+{
+  "feature": "ui.menu",
+  "purpose": "画面ファイルと見た目ファイルを 1 組渡すと、階層メニューが Windows の画面に出て、キー、ゲームパッド、マウス、指で選んで戻れる。ゲームは UiScreen の Open を切り替えるだけでよい",
+  "outOfScope": [
+    "ファイルの読み込みと、重ねる順の計算（ui.format で作った物を使う）",
+    "普通のシーンの Entity の保存（ecs.snapshot-scene で作った物を使う）。選んでいた繰り返しの行の相手が消えていた時に、同じ位置を選び直すこと（行を並べる ui.binding で扱う）",
+    "ECS の値の結び付け、繰り返しの行、イベントの配線、reveal（ui.binding で扱う）。ここでは、設計書の「読めなかった所」の値で出す。使えるかは false、繰り返しは 0 行、値は「—」になる。押した知らせは、部品の名前の並びとして検査だけが読む",
+    "傾き、多角形、縁取り、字の間、字ごとの指定、飾り、乱数（ui.shapes で扱う）。見た目ファイルに書いてあれば、まだ描けないと診断に 1 回だけ出し、残りを描く",
+    "動き、時間割、効果音（ui.motion で扱う）。ここでは、すぐに切り替わる",
+    "止めた 3D の画面を後ろに敷くこと（ui.scene で扱う）",
+    "Android とブラウザーの描画と、指のために押せる場所を約 7 mm まで広げること（ui.portable で扱う）",
+    "画面の字を言語ごとの表から引くこと（@ で始まる名前）。言葉の表がエンジンに無い"
+  ],
+  "invariants": [
+    "並べ方と操作は、環境と ECS を知らない普通の C# にする。Windows だけの物は、描く処理だけにする",
+    "ファイルの読み込みと重ねる順は、ui.format の UiScreenDocument と UiLook をそのまま使う。同じ計算をもう 1 つ作らない",
+    "選択は、開いている一番奥のメニューの中だけで動く",
+    "見た目を替えても、同じ意味の操作で、同じ項目に届く",
+    "開いている階層と選択は UiScreen だけに持つ。並べた結果と送った行数は、いつでも作り直せる控えにする",
+    "押せる場所には、状態の無い値だけを使う。選んでも、押しても、場所は動かない",
+    "画面が止めた分と、ゲームや Studio が止めた分を混ぜない。画面を閉じても、ゲームが止めていれば止まったままにする。画面の分は保存しない",
+    "Studio の 1 コマ送りは、画面がゲームを止めている間も 1 ティックだけ進める",
+    "画面ファイルを使わないゲームの、止める、再開、1 コマ送り、ScreenText と ScreenImage の表示を変えない",
+    "ゲームの Transform と物理に float を持ち込まない。UI の画面座標は、今の ScreenText と同じ単位にする",
+    "書き間違いのある画面と見た目は、黙って一部だけ出さない。場所と直し方を診断に残す"
+  ],
+  "oracle": [
+    "並べた位置は、段階 1 の見本（tests/画面UIのテスト/見本 の メニュー.cgeui と 標準.cgeuitheme）の値から、手で計算した位置",
+    "矢印の意味は、設計書の「矢印キーの読み替え」の表と、その下の場所ごとの表",
+    "届く項目は、画面ファイルを直接たどって作った一覧",
+    "読み直した後の選択は、保存せずに操作を続けた時の選択"
+  ],
+  "needsAuthor": [
+    {
+      "question": "title（開いているメニューの名前）は、画面に 1 つだけにするか、開いているメニューごとに出すか。案は 1 つだけ。2 段以上を同時に見せる見た目では、一番奥のメニューの名前だけが出る。メニューごとに出すなら、見た目ファイルの鍵に段と名前を許す変更が、段階 1 にも要る",
+      "answer": "画面に 1 つだけ。2 段以上を同時に見せる見た目では、一番奥のメニューの名前だけを出す（2026-12-24 の作者の決定。コミット d6be27c）"
+    }
+  ],
+  "documents": [
+    "Document/ゲーム画面のUI/lv1.md",
+    "Document/ゲーム画面のUI/操作と状態/lv2.md",
+    "Document/ゲーム画面のUI/見た目ファイル/lv2.md",
+    "Document/ゲーム画面のUI/実装と段階/lv2.md"
+  ],
+  "sources": [
+    "src/Engine/Core/UiMenu",
+    "src/Runtime/Ui",
+    "src/Runtime/Windows/UiScreenView.cs",
+    "src/Entities/Runtime.cs",
+    "src/CodeAnalysis/GameSystemLoopEmitter.cs"
+  ],
+  "frozen": [
+    "tests/画面UIのテスト/UiMenuNavigationSpec.cs",
+    "tests/画面UIのテスト/UiMenuLayoutSpec.cs",
+    "tests/画面UIのテスト/UiMenuSamples.cs",
+    "tests/ECSのテスト/UiScreenRig.cs",
+    "tests/ECSのテスト/UiScreenPauseSpec.cs",
+    "tests/ECSのテスト/UiScreenSnapshotSpec.cs",
+    "tests/ECSのテスト/UiScreenSpec.cs",
+    "tests/画面UIのテスト/見本/Assets/UI/メニュー.cgeui",
+    "tests/画面UIのテスト/見本/Assets/UI/標準.cgeuitheme",
+    "tests/EngineProbe/UiMenuProbe.cs",
+    "tests/UiMenuProbe/Probe.cs",
+    "tests/UiMenuProbe/Assets/UI",
+    "tests/UiMenuProbe/Scenes"
+  ],
+  "checks": [
+    {
+      "id": "build-ui-tests",
+      "stage": 1,
+      "purpose": "並べ方と操作の試験のビルドが通る",
+      "run": [
+        "dotnet",
+        "build",
+        "tests/画面UIのテスト/画面UIのテスト.csproj",
+        "--nologo",
+        "-m:1"
+      ]
+    },
+    {
+      "id": "build-tests",
+      "stage": 1,
+      "purpose": "ECS の試験のビルドが通る",
+      "run": [
+        "dotnet",
+        "build",
+        "tests/ECSのテスト/ECSのテスト.csproj",
+        "--nologo",
+        "-m:1"
+      ]
+    },
+    {
+      "id": "build-probe",
+      "stage": 1,
+      "purpose": "検査役のビルドが通る",
+      "run": [
+        "dotnet",
+        "build",
+        "tests/EngineProbe/EngineProbe.csproj",
+        "--nologo",
+        "-m:1"
+      ]
+    },
+    {
+      "id": "build-game",
+      "stage": 1,
+      "purpose": "絵を撮るための小さなゲームのビルドが通る",
+      "run": [
+        "dotnet",
+        "build",
+        "tests/UiMenuProbe/UiMenuProbe.csproj",
+        "--nologo",
+        "-m:1"
+      ]
+    },
+    {
+      "id": "navigation",
+      "stage": 2,
+      "purpose": "矢印、決定、戻るだけで全部の項目に届き、一番外側へ戻れる。縦、横に並ぶ下位、slider、使えない項目、空の一覧、menu の無い画面、見えていない外側の項目を名前で指す時を含む。slider はマウスで値を置く時、access は今のメニューの中だけで効くことも確かめる",
+      "needs": [
+        "build-ui-tests"
+      ],
+      "run": [
+        "dotnet",
+        "test",
+        "tests/画面UIのテスト/画面UIのテスト.csproj",
+        "--no-build",
+        "--nologo",
+        "--filter",
+        "FullyQualifiedName~UiMenuNavigationSpec",
+        "--logger",
+        "trx;LogFileName={trx}"
+      ],
+      "minTests": 10,
+      "startsFailing": true
+    },
+    {
+      "id": "layout",
+      "stage": 2,
+      "purpose": "見本 1 の位置が手計算と一致する。16:9、21:9、縦長、狭い画面、字を 1.5 倍にした時に、はみ出し、重なり、届かない項目が無い",
+      "needs": [
+        "build-ui-tests"
+      ],
+      "run": [
+        "dotnet",
+        "test",
+        "tests/画面UIのテスト/画面UIのテスト.csproj",
+        "--no-build",
+        "--nologo",
+        "--filter",
+        "FullyQualifiedName~UiMenuLayoutSpec",
+        "--logger",
+        "trx;LogFileName={trx}"
+      ],
+      "minTests": 6,
+      "startsFailing": true
+    },
+    {
+      "id": "pause",
+      "stage": 2,
+      "purpose": "画面の分とゲームの分を分けて止める。閉じる順番を替えても、両方が無い時だけ動く。1 コマ送りは 1 ティックだけ進む",
+      "needs": [
+        "build-tests"
+      ],
+      "run": [
+        "dotnet",
+        "test",
+        "tests/ECSのテスト/ECSのテスト.csproj",
+        "--no-build",
+        "--nologo",
+        "--filter",
+        "FullyQualifiedName~UiScreenPauseSpec",
+        "--logger",
+        "trx;LogFileName={trx}"
+      ],
+      "minTests": 5,
+      "startsFailing": true
+    },
+    {
+      "id": "screens",
+      "stage": 2,
+      "purpose": "閉じて開き直すと最初から始まる。操作は、押せる物がある一番手前の 1 枚だけが受け、開く、閉じるのに使った押下を次の画面へ渡さない。保存した画面ファイルはすぐ映り、書き間違いの間は前の画面を残す",
+      "needs": [
+        "build-tests"
+      ],
+      "run": [
+        "dotnet",
+        "test",
+        "tests/ECSのテスト/ECSのテスト.csproj",
+        "--no-build",
+        "--nologo",
+        "--filter",
+        "FullyQualifiedName~UiScreenSpec",
+        "--logger",
+        "trx;LogFileName={trx}"
+      ],
+      "minTests": 4,
+      "startsFailing": true
+    },
+    {
+      "id": "existing-pause",
+      "stage": 3,
+      "purpose": "今ある、止める、再開、1 コマ送りの動きを変えない",
+      "needs": [
+        "build-tests"
+      ],
+      "run": [
+        "dotnet",
+        "test",
+        "tests/ECSのテスト/ECSのテスト.csproj",
+        "--no-build",
+        "--nologo",
+        "--filter",
+        "FullyQualifiedName~GenericEngineSpec",
+        "--logger",
+        "trx;LogFileName={trx}"
+      ],
+      "minTests": 1
+    },
+    {
+      "id": "snapshot",
+      "stage": 5,
+      "purpose": "普通のシーンに置いた画面で、下位メニューを開いた所で保存する。別に起動し、起動時の場面ができた後に読み直す。階層と選択が一致し、次の決定で同じ部品が選ばれる。控えを捨てても結果が同じになる",
+      "needs": [
+        "build-tests"
+      ],
+      "run": [
+        "dotnet",
+        "test",
+        "tests/ECSのテスト/ECSのテスト.csproj",
+        "--no-build",
+        "--nologo",
+        "--filter",
+        "FullyQualifiedName~UiScreenSnapshotSpec",
+        "--logger",
+        "trx;LogFileName={trx}"
+      ],
+      "minTests": 3,
+      "startsFailing": true
+    },
+    {
+      "id": "image",
+      "stage": 3,
+      "purpose": "段階 1 の見本を 1920×1080 の画面に出し、帯と一覧が手計算の位置に来る。日本語の字が欠けない。閉じると、画面が開く前に戻る",
+      "needs": [
+        "build-probe",
+        "build-game"
+      ],
+      "run": [
+        "dotnet",
+        "tests/EngineProbe/bin/Debug/net10.0/EngineProbe.dll",
+        "ui.menu",
+        "{measure}"
+      ],
+      "timeoutSeconds": 240,
+      "startsFailing": true,
+      "expect": [
+        {
+          "measure": "barWidthPixels",
+          "value": 1920
+        },
+        {
+          "measure": "barHeightPixels",
+          "value": 40
+        },
+        {
+          "measure": "submenuTopPixels",
+          "value": 40
+        },
+        {
+          "measure": "submenuLeftPixels",
+          "value": 0
+        },
+        {
+          "measure": "rowPitchPixels",
+          "value": 40
+        },
+        {
+          "measure": "missingGlyphs",
+          "value": 0
+        },
+        {
+          "measure": "selectionReached",
+          "value": 1
+        },
+        {
+          "measure": "changedPixelsAfterClose",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "id": "cost",
+      "stage": 7,
+      "purpose": "100 行の一覧を毎フレーム作り直す時の、CPU の時間を測る。上限は仮の値で、最初の測定の後に決め直す",
+      "needs": [
+        "build-probe",
+        "build-game"
+      ],
+      "run": [
+        "dotnet",
+        "tests/EngineProbe/bin/Debug/net10.0/EngineProbe.dll",
+        "ui.menu-cost",
+        "{measure}"
+      ],
+      "timeoutSeconds": 240,
+      "startsFailing": true,
+      "expect": [
+        {
+          "measure": "visibleRows",
+          "value": 100
+        },
+        {
+          "measure": "buildAndLayoutMilliseconds",
+          "op": "le",
+          "value": 1.0
+        }
+      ]
+    }
+  ]
+}

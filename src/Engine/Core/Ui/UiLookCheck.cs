@@ -127,8 +127,8 @@ public static class UiLookCheck {
                 }
             }
             var Shown=States.SelectMany(State=>this.ShownParts(Target,Look.Resolve(Target,State))).ToHashSet(StringComparer.Ordinal);
-            if(Shown.Contains(UiLookTable.Icon)&&Part.Values.TryGetValue("icon",out var Icon)&&!this.Sheet.Icons.Contains(Icon.Text)){
-                Problems.Error(UiProblemKind.MissingIcon,Icon.Location,$"印 \"{Icon.Text}\" の絵が、{Look.File} の icons に無い。",UiWords.Fix(Icon.Text,this.Sheet.Icons)+$"新しい印なら、icons に \"{Icon.Text}\": \"Assets/….png\" を足す。");
+            if(Shown.Contains(UiLookTable.Icon)&&Part.Values.TryGetValue("icon",out var Icon)&&!this.Sheet.Icons.ContainsKey(Icon.Text)){
+                Problems.Error(UiProblemKind.MissingIcon,Icon.Location,$"印 \"{Icon.Text}\" の絵が、{Look.File} の icons に無い。",UiWords.Fix(Icon.Text,this.Sheet.Icons.Keys)+$"新しい印なら、icons に \"{Icon.Text}\": \"Assets/….png\" を足す。");
             }
             if(Shown.Contains(UiLookTable.Value)&&Part.Values.TryGetValue("unit",out var Unit)&&!this.Sheet.Units.ContainsKey(Unit.Text)){
                 Problems.Error(UiProblemKind.MissingUnit,Unit.Location,$"単位 \"{Unit.Text}\" の書き方が、{Look.File} の units に無い。",UiWords.Fix(Unit.Text,this.Sheet.Units.Keys)+$"新しい単位なら、units に \"{Unit.Text}\": \"{{0}} …\" を足す。");

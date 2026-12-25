@@ -1,0 +1,155 @@
+{
+  "feature": "physics.gravity-query",
+  "purpose": "「この場所の重力」を答える入口を一つにする。重力の源を後から足しても、使う側を直さなくて済むようにする。値も一つにそろえ、値のほかは動きを変えない",
+  "outOfScope": [
+    "重力の源と切り替え（physics.gravity-source）",
+    "シェーダーの中で決めている、GPU の粒子の落ちる向き",
+    "速さの合否。変える前の版と交互に測る必要があるため、この機能票の検査には入れず、測った値を 速さ.md に残す"
+  ],
+  "invariants": [
+    "そろえた値のほかに、既存の場面の動きを変えるものを入れない",
+    "スレッドの数で結果を変えない",
+    "重力の値は標準重力加速度 9.80665 m/s² の一つだけにし、値と向きを入口の外に書かない",
+    "物理の計算に単精度の値を戻さない"
+  ],
+  "oracle": [
+    "入口を作る前の版（コミット 7c7317c のエンジン）に、そろえた値と、着地の判定の直しと、箱の段の直しだけを書き、1 本のスレッドで動かした、全部の刻みのハッシュ",
+    "整数の比 980665÷100000 で作った標準重力加速度"
+  ],
+  "needsAuthor": [],
+  "documents": [
+    "Document/物理演算/重力の源/lv2.md"
+  ],
+  "sources": [
+    "src/Runtime/Physics",
+    "src/Runtime/Character/CharacterMotor.cs",
+    "src/Runtime/Windows/Cloth.cs",
+    "src/Runtime/Windows/Hair.cs",
+    "src/Runtime/Windows/WaterSurface.cs",
+    "src/Runtime/Windows/ParticleSimulation.cs",
+    "src/Runtime/Windows/GpuParticles.cs",
+    "plugins/Vehicles/Runtime",
+    "src/Numerics"
+  ],
+  "frozen": [
+    "tests/EngineProbe/GravityProbe.cs",
+    "tests/ECSのテスト/GravityQuerySpec.cs",
+    "features/physics.gravity-query/基準のハッシュ.json"
+  ],
+  "checks": [
+    {
+      "id": "build-probe",
+      "stage": 1,
+      "purpose": "検査役のビルドが通る",
+      "run": [
+        "dotnet",
+        "build",
+        "tests/EngineProbe/EngineProbe.csproj",
+        "--nologo",
+        "-m:8"
+      ]
+    },
+    {
+      "id": "build-tests",
+      "stage": 1,
+      "purpose": "ECS の試験のビルドが通る",
+      "run": [
+        "dotnet",
+        "build",
+        "tests/ECSのテスト/ECSのテスト.csproj",
+        "--nologo",
+        "-m:8"
+      ]
+    },
+    {
+      "id": "readers",
+      "needs": [
+        "build-probe"
+      ],
+      "stage": 2,
+      "purpose": "重力を直接読む行が、入口の外に残っていない",
+      "startsFailing": true,
+      "run": [
+        "dotnet",
+        "tests/EngineProbe/bin/Debug/net10.0/EngineProbe.dll",
+        "physics.gravity-readers",
+        "{measure}"
+      ],
+      "timeoutSeconds": 60,
+      "expect": [
+        {
+          "measure": "files",
+          "op": "ge",
+          "value": 500
+        },
+        {
+          "measure": "directReads",
+          "value": 0
+        },
+        {
+          "measure": "entranceUsers",
+          "op": "ge",
+          "value": 8
+        }
+      ]
+    },
+    {
+      "id": "answers",
+      "needs": [
+        "build-tests"
+      ],
+      "stage": 2,
+      "purpose": "入口の答えが、どの使う側でも標準重力加速度と最後の桁まで同じ",
+      "startsFailing": true,
+      "run": [
+        "dotnet",
+        "test",
+        "tests/ECSのテスト/ECSのテスト.csproj",
+        "--no-build",
+        "--nologo",
+        "--filter",
+        "FullyQualifiedName~GravityQuerySpec",
+        "--logger",
+        "trx;LogFileName={trx}"
+      ],
+      "minTests": 6
+    },
+    {
+      "id": "hashes",
+      "needs": [
+        "build-probe"
+      ],
+      "stage": 5,
+      "purpose": "既存の場面の全部の刻みのハッシュが、1 本と 8 本のスレッドの両方で、値と着地の判定と箱の段だけを変えた版と一致する",
+      "run": [
+        "dotnet",
+        "tests/EngineProbe/bin/Debug/net10.0/EngineProbe.dll",
+        "physics.gravity-hashes",
+        "{measure}"
+      ],
+      "timeoutSeconds": 180,
+      "expect": [
+        {
+          "measure": "scenes",
+          "value": 7
+        },
+        {
+          "measure": "comparedScenes",
+          "value": 7
+        },
+        {
+          "measure": "ticks",
+          "value": 1752
+        },
+        {
+          "measure": "differentWithOneWorker",
+          "value": []
+        },
+        {
+          "measure": "differentWithManyWorkers",
+          "value": []
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,112 @@
+[
+  {
+    "id": "not-saved",
+    "breaks": "続きを保存しない",
+    "file": "src/Runtime/Behaviour/StateTree.cs",
+    "find": "[EcsSnapshotOutsideCells]\npublic struct StateTreeRuntime",
+    "replace": "public struct StateTreeRuntime",
+    "caughtBy": [
+      "resume"
+    ]
+  },
+  {
+    "id": "state-forgotten",
+    "breaks": "読み直した状態を使わず、始めから選ぶ",
+    "file": "src/Runtime/Behaviour/StateTree.cs",
+    "find": "                Runtime.State=Read.LeafOf(Kept);\n                if(Runtime.State==StateTreeAsset.None){",
+    "replace": "                if(Read.LeafOf(Kept)==StateTreeAsset.None){",
+    "caughtBy": [
+      "resume"
+    ]
+  },
+  {
+    "id": "values-forgotten",
+    "breaks": "読み直した値を使わない",
+    "file": "src/Runtime/Behaviour/StateTree.cs",
+    "find": "if(LogicalScalar.TryParseInvariant(Parts[Index+1],out var Value)){ this.Values[Parts[Index]]=Value; }",
+    "replace": "",
+    "caughtBy": [
+      "resume"
+    ]
+  },
+  {
+    "id": "first-set-lost",
+    "breaks": "読み直した直後に渡した値を忘れる",
+    "file": "src/Runtime/Behaviour/StateTree.cs",
+    "find": "=>this.TakeValues()[Key]=Value;",
+    "replace": "=>(this.Values??=[])[Key]=Value;",
+    "caughtBy": [
+      "resume"
+    ]
+  },
+  {
+    "id": "name-not-escaped",
+    "breaks": "名前の中の区切りの記号を、そのまま書く",
+    "file": "src/Runtime/Behaviour/StateTree.cs",
+    "find": ".Replace(\";\",\"\\\\;\",StringComparison.Ordinal)",
+    "replace": "",
+    "caughtBy": [
+      "resume"
+    ]
+  },
+  {
+    "id": "other-file-resumed",
+    "breaks": "別のファイルに替えたのに、前の状態を続ける",
+    "file": "src/Runtime/Behaviour/StateTree.cs",
+    "find": "string.Equals(this.Saved.Asset,Asset,StringComparison.Ordinal)&&",
+    "replace": "",
+    "caughtBy": [
+      "resume"
+    ]
+  },
+  {
+    "id": "group-resumed",
+    "breaks": "子ができた状態に留まる",
+    "file": "src/Runtime/Behaviour/StateTreeAsset.cs",
+    "find": "Node.Children.Count==0&&string.Equals(Node.Name",
+    "replace": "string.Equals(Node.Name",
+    "caughtBy": [
+      "changed"
+    ]
+  },
+  {
+    "id": "lost-silently",
+    "breaks": "状態が無くなったことを知らせない",
+    "file": "src/Runtime/Behaviour/StateTree.cs",
+    "find": "                    Console.Error.WriteLine($\"CGE-STATETREE {Tree.Asset}: The saved state '{Kept}' is no longer a state to stay in. The tree starts again.\");\n",
+    "replace": "",
+    "caughtBy": [
+      "changed"
+    ]
+  },
+  {
+    "id": "rounded-early",
+    "breaks": "読み直してすぐに、値を今の精度へ丸める",
+    "file": "src/Runtime/Behaviour/StateTree.cs",
+    "find": "            this.Values=null;\n        }\n",
+    "replace": "            this.Values=null;\n            this.TakeValues();\n        }\n",
+    "caughtBy": [
+      "precision"
+    ]
+  },
+  {
+    "id": "entered-stays",
+    "breaks": "状態に入った知らせを、次のティックで消さない",
+    "file": "src/Runtime/Behaviour/StateTree.cs",
+    "find": "        Runtime.Entered=false;",
+    "replace": "",
+    "caughtBy": [
+      "kept"
+    ]
+  },
+  {
+    "id": "set-allocates",
+    "breaks": "値を渡すたびに、入れ物を作り直す",
+    "file": "src/Runtime/Behaviour/StateTree.cs",
+    "find": "=>this.TakeValues()[Key]=Value;",
+    "replace": "=>(this.Values=new(this.TakeValues()))[Key]=Value;",
+    "caughtBy": [
+      "kept"
+    ]
+  }
+]

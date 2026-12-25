@@ -1164,6 +1164,8 @@ internal sealed unsafe class StageLumen:IDisposable {
         ReleaseResource(ref this.Reflection);
         ReleaseResource(ref this.ReflectionHistory);
         this.ScreenKey=null;
+        // 色の画像も作り直される。新しい画像が同じアドレスになることがあるので、確認用の表示のビューを必ず書き直させる。
+        this.DescribedSceneColor=0;
         this.InvalidateHistory();
     }
     private void ReleaseTierResources(){

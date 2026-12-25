@@ -2051,11 +2051,12 @@ internal sealed class PhysicsNarrowPhase {
             var End=LogicalScalar.One;
             for(var Axis=0;Axis<3;Axis++){
                 if(Axis==Face||PartOf(Direction,Axis).IsZero){ continue; }
-                var Enter=(-PartOf(Half,Axis)-PartOf(P,Axis))/PartOf(Direction,Axis);
-                var Leave=(PartOf(Half,Axis)-PartOf(P,Axis))/PartOf(Direction,Axis);
-                if(Enter>Leave){ (Enter,Leave)=(Leave,Enter); }
-                Start=Max(Start,Enter);
-                End=Min(End,Leave);
+                var Near=-PartOf(Half,Axis)-PartOf(P,Axis);
+                var Far=PartOf(Half,Axis)-PartOf(P,Axis);
+                if(PartOf(Direction,Axis)<LogicalScalar.Zero){ (Near,Far)=(Far,Near); }
+                // 面とほとんど平行な芯では、箱の端を横切る所が表せないほど遠い。芯の長さの中では横切らない。
+                if(LogicalScalar.TryDivide(Near,PartOf(Direction,Axis),out var Enter)){ Start=Max(Start,Enter); }
+                if(LogicalScalar.TryDivide(Far,PartOf(Direction,Axis),out var Leave)){ End=Min(End,Leave); }
             }
             var Up=PartOf(Normal,Face)<LogicalScalar.Zero?-LogicalScalar.One:LogicalScalar.One;
             for(var Side=0;Side<2&&Start<End;Side++){
@@ -2099,8 +2100,8 @@ internal sealed class PhysicsNarrowPhase {
         for(var Axis=0;Axis<3;Axis++){
             if(PartOf(D,Axis).IsZero){ continue; }
             for(var Side=0;Side<2;Side++){
-                var Bend=((Side==0?-PartOf(Half,Axis):PartOf(Half,Axis))-PartOf(P,Axis))/PartOf(D,Axis);
-                if(Bend<=Low||Bend>=High){ continue; }
+                // 表せないほど遠い折れ目は、芯の外にある。
+                if(!LogicalScalar.TryDivide((Side==0?-PartOf(Half,Axis):PartOf(Half,Axis))-PartOf(P,Axis),PartOf(D,Axis),out var Bend)||Bend<=Low||Bend>=High){ continue; }
                 var Value=Slope(Bend);
                 if(Value.IsZero){ return Bend; }
                 if(Value<LogicalScalar.Zero){ Low=Bend;LowSlope=Value; }
@@ -2113,6 +2114,30 @@ internal sealed class PhysicsNarrowPhase {
             var Point=P+D*Time;
             return (Point.R-Clamp(Point.R,-Half.R,Half.R))*D.R+(Point.U-Clamp(Point.U,-Half.U,Half.U))*D.U+(Point.F-Clamp(Point.F,-Half.F,Half.F))*D.F;
         }
+    }
+
+    /// <summary>回した箱の軸と接触の向きの内積が、これより小さければ、回すときの端数とみなす。</summary>
+    private static readonly LogicalScalar TouchedFaceEpsilon=LogicalScalar.FromRatio(1,1_000_000);
+
+    /// <summary>
+    /// 箱に外から触れているとき、触れている面のうち、いちばん <paramref name="Up"/> を向いた面の外向きの法線。<paramref name="Outward"/> は箱から外への接触の向きで、触れている面の法線の間にある。
+    /// どの面よりも <paramref name="Outward"/> が <paramref name="Up"/> を向いているとき、箱ではないとき、横か下から触れているときは <paramref name="Outward"/> を返す。
+    /// </summary>
+    internal static Logical.Vector3 UpwardFace(in PhysicsCollisionShape Box,Logical.Vector3 Outward,Logical.Vector3 Up){
+        var Highest=Logical.Vector3.Dot(Outward,Up);
+        if(Highest<=LogicalScalar.Zero||Outward==Up||Box.Collider.Shape!=ColliderShape.Box){ return Outward; }
+        Span<Logical.Vector3>Axes=stackalloc Logical.Vector3[3];
+        if(!TryAxes(Box.Rotation,Axes)){ return Outward; }
+        var Result=Outward;
+        foreach(var Axis in Axes){
+            var Side=Logical.Vector3.Dot(Axis,Outward);
+            if(Abs(Side)<=TouchedFaceEpsilon){ continue; }
+            var Face=Axis;
+            if(Side<LogicalScalar.Zero){ Face=-Axis; }
+            var Height=Logical.Vector3.Dot(Face,Up);
+            if(Height>Highest){ Highest=Height;Result=Face; }
+        }
+        return Result;
     }
 
     private static LogicalScalar PartOf(Logical.Vector3 Value,int Axis)=>Axis switch { 0=>Value.R,1=>Value.U,_=>Value.F };

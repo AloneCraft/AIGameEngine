@@ -1,0 +1,121 @@
+{
+  "feature": "physics.ragdoll-follow",
+  "purpose": "ラグドールが、Strength の強さで動きの姿勢を追いかけ、Root の骨は動きのとおりに動く",
+  "outOfScope": [
+    "骨の太さと質量の配分",
+    "骨ごとに違う強さ",
+    "関節の曲がる範囲",
+    "保存と読み直し（ecs.snapshot-engine-made）"
+  ],
+  "invariants": [
+    "動いている剛体の置き方と速度は物理が正本を持つ。System は命令で渡す",
+    "Strength が 0 で Root が空の体の動きを変えない"
+  ],
+  "oracle": [
+    "止まった姿勢の動きでは、作った時の骨の置き方を、持ち主の Transform で動かした場所と向き"
+  ],
+  "needsAuthor": [],
+  "documents": [
+    "Document/ゲーム中の機能/lv1.md"
+  ],
+  "sources": [
+    "src/Runtime/Animation/Ragdoll.cs",
+    "src/Runtime/Physics"
+  ],
+  "frozen": [
+    "tests/RagdollProbe/Probe.cs"
+  ],
+  "checks": [
+    {
+      "id": "build-probe",
+      "stage": 1,
+      "purpose": "検査用のゲームのビルドが通る",
+      "run": [
+        "dotnet",
+        "build",
+        "tests/RagdollProbe/RagdollProbe.csproj",
+        "--nologo",
+        "-p:EnableWindowsTargeting=true",
+        "-m:8"
+      ]
+    },
+    {
+      "id": "follow",
+      "needs": [
+        "build-probe"
+      ],
+      "stage": 3,
+      "purpose": "力が抜けた体は落ち、強いほど姿勢の近くに留まり、持ち主が動くと付いて行く",
+      "run": [
+        "dotnet",
+        "tests/RagdollProbe/bin/Debug/net10.0-windows10.0.19041.0/win-x64/RagdollProbe.dll",
+        "follow",
+        "{measure}"
+      ],
+      "timeoutSeconds": 120,
+      "startsFailing": true,
+      "expect": [
+        {
+          "measure": "passed",
+          "value": 4
+        },
+        {
+          "measure": "failed",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "id": "push",
+      "needs": [
+        "build-probe"
+      ],
+      "stage": 3,
+      "purpose": "押すと動き、押す力が無くなると元の姿勢へ戻る",
+      "run": [
+        "dotnet",
+        "tests/RagdollProbe/bin/Debug/net10.0-windows10.0.19041.0/win-x64/RagdollProbe.dll",
+        "push",
+        "{measure}"
+      ],
+      "timeoutSeconds": 120,
+      "startsFailing": true,
+      "expect": [
+        {
+          "measure": "passed",
+          "value": 2
+        },
+        {
+          "measure": "failed",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "id": "root",
+      "needs": [
+        "build-probe"
+      ],
+      "stage": 3,
+      "purpose": "根元の骨は動きのとおりに動き、残りはそこからぶら下がる",
+      "run": [
+        "dotnet",
+        "tests/RagdollProbe/bin/Debug/net10.0-windows10.0.19041.0/win-x64/RagdollProbe.dll",
+        "root",
+        "{measure}"
+      ],
+      "timeoutSeconds": 120,
+      "startsFailing": true,
+      "expect": [
+        {
+          "measure": "passed",
+          "value": 2
+        },
+        {
+          "measure": "failed",
+          "value": 0
+        }
+      ]
+    }
+  ]
+}

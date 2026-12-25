@@ -10,7 +10,6 @@ public sealed record UiJsonMember(string Name,SourceLocation Location,UiJsonNode
 /// 行と列を覚えている JSON の値。<c>JsonDocument</c> は場所を持たず、同じ鍵の 2 回目も黙って受け入れるので使わない。
 /// </summary>
 public sealed class UiJsonNode {
-    private static readonly JsonSerializerOptions Plain=new() { Encoder=JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
     internal UiJsonNode(JsonValueKind Kind,SourceLocation Location,string Text="",IReadOnlyList<UiJsonMember>?Members=null,IReadOnlyList<UiJsonNode>?Items=null){
         this.Kind=Kind;
         this.Location=Location;
@@ -39,14 +38,16 @@ public sealed class UiJsonNode {
     }
     /// <summary>空白の無い JSON。</summary>
     public string ToJson()=>this.Kind switch {
-        JsonValueKind.Object=>"{"+string.Join(",",this.Members.Select(static Member=>JsonSerializer.Serialize(Member.Name,Plain)+":"+Member.Value.ToJson()))+"}",
+        JsonValueKind.Object=>"{"+string.Join(",",this.Members.Select(static Member=>Quoted(Member.Name)+":"+Member.Value.ToJson()))+"}",
         JsonValueKind.Array=>"["+string.Join(",",this.Items.Select(static Item=>Item.ToJson()))+"]",
-        JsonValueKind.String=>JsonSerializer.Serialize(this.Text,Plain),
+        JsonValueKind.String=>Quoted(this.Text),
         JsonValueKind.Number=>this.Text,
         JsonValueKind.True=>"true",
         JsonValueKind.False=>"false",
         _=>"null",
     };
+    /// <remarks><c>JsonSerializer</c> は使わない。ブラウザー版の、使わない部分を削る処理が誤りにするため。</remarks>
+    private static string Quoted(string Text)=>"\""+JsonEncodedText.Encode(Text,JavaScriptEncoder.UnsafeRelaxedJsonEscaping)+"\"";
     public override string ToString()=>this.ToJson();
     /// <summary>読めなければ <see langword="null"/> を返し、理由を <paramref name="Problems"/> に残す。</summary>
     public static UiJsonNode?Parse(ReadOnlyMemory<byte>Utf8,string File,UiProblems Problems){

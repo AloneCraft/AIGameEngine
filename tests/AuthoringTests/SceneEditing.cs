@@ -37,6 +37,23 @@ public sealed class SceneEditing{
         }
     }
 
+    [Fact,Trait("Category","Unit")]public void SetTransform(){
+        using var Value=System.Text.Json.JsonDocument.Parse("""{"R":3,"U":0,"F":0}""");
+        {
+            //置いた場面に置き方が書いていなければ、足す
+            var Scene=new Document("Scenes/Lvl.json","""{"root":{"id":"root","children":[{"id":"chair","scene":"家.椅子"}]}}""","r1");
+            var Text=Target.SetTransform(Scene,"chair","Position",Value.RootElement);
+            var Component=Target.Inspect(Scene with{Text=Text},"chair")["components"]!.AsArray().Single()!;
+            Assert.Equal("CSharpGameEngine.Entities.Transform",(string?)Component["type"]);
+            Assert.Equal(3,(int?)Component["members"]!["Position"]!["R"]);
+        }
+        {
+            //場面を置いた物でなければ、置き方のない物は動かせない
+            var Scene=new Document("Scenes/Lvl.json","""{"root":{"id":"root","components":[]}}""","r1");
+            Assert.Throws<InvalidOperationException>(()=>Target.SetTransform(Scene,"root","Position",Value.RootElement));
+        }
+    }
+
     [Fact,Trait("Category","Unit")]public void EditMembers(){
         var Scene=new Document("Scenes/Lvl.json",
             """{"root":{"id":"root","children":[{"id":"hero","components":[{"type":"CSharpGameEngine.Runtime.Animation.Locomotion","members":{"Walk":"walk.glb"}}]}]}}""","r1");

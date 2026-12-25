@@ -18,9 +18,11 @@ public struct ViewAngles() {
     public float MinPitchDegrees=-89f;
     [Angle(AngleUnit.Degrees)]
     public float MaxPitchDegrees=89f;
+    /// <summary>この視点の「上」。ワールドの+Uを、キャラクターの今の「上」へ移す回転で、移動の処理が毎tick書く。キャラクターでなければ、まっすぐのまま。</summary>
+    public LogicalQuaternion Tilt=LogicalQuaternion.Identity;
     /// <summary>この視点へ、今フレームの視点入力(turns)を足す。Xは右へ、Yは上へ。上下の制限は<see cref="MinPitchDegrees"/>と<see cref="MaxPitchDegrees"/>(ADR-0077)。</summary>
     public void Turn(Look Look)=>PlayerControl.AddLook(ref this,Look.X*360f,Look.Y*360f);
-    /// <summary>移動入力(Xは右、Yは前)を、この視点の向きを基準にしたワールドの水平な方向にする。長さは1に丸められる(ADR-0077)。</summary>
+    /// <summary>移動入力(Xは右、Yは前)を、この視点の向きを基準にした、今の「上」に直角なワールドの方向にする。長さは1に丸められる(ADR-0077)。</summary>
     public readonly Logical.Vector3 Planar(Stick Move)=>PlayerControl.MoveDirection(this,Move.X,Move.Y);
 }
 /// <summary>

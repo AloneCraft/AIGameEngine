@@ -24,7 +24,10 @@ const server = createServer(async (req, res) => {
 });
 await new Promise(r => server.listen(0, "127.0.0.1", r));
 const origin="http://127.0.0.1:"+server.address().port;
-const child = spawn(browserExe, ["--headless=new","--no-first-run","--disable-extensions","--disable-background-networking",
+// Linux の画面の無い環境では、画面の合成にも SwiftShader の Vulkan を使わないと、WebGPU の機器がすぐ失われる。root で動かすときはサンドボックスを使えない。
+const linuxArguments = process.platform !== "linux" ? [] : ["--enable-features=Vulkan","--use-vulkan=swiftshader","--use-angle=swiftshader",
+    ...(process.getuid() === 0 ? ["--no-sandbox"] : [])];
+const child = spawn(browserExe, [...linuxArguments,"--headless=new","--no-first-run","--disable-extensions","--disable-background-networking",
     "--disable-sync","--remote-debugging-port=0","--enable-unsafe-webgpu","--enable-unsafe-swiftshader",
     "--use-webgpu-adapter=swiftshader","--use-gpu-in-tests","--user-data-dir="+profile,"about:blank"], {stdio:"ignore",windowsHide:true});
 let ws;

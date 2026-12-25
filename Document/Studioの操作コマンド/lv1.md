@@ -33,7 +33,7 @@ dotnet $s stop --discard
 | `start [--games フォルダー]` | 受け口を開いて Studio を起動し、`pid=番号` を返す |
 | `list [--all]` | 触れる部品を「番号、種類、名前、値」で返す。`--all` は画面の文も返す |
 | `commands` | 「探す」画面に出る操作の一覧 |
-| `run 操作名` | その操作を実行する |
+| `run 操作名` | その操作を実行する。今は使えない操作なら失敗する |
 | `click 名前` | ボタンや切り替えを押し、一覧の行を選ぶ。同じ名前が複数あるときは `#番号` |
 | `set 名前 値` | 入力欄、数、選択肢、切り替えに値を入れる |
 | `cell x y [x2 y2]` | 地図のマスを今の道具で押す。4 つ指定するとドラッグ |
@@ -44,6 +44,8 @@ dotnet $s stop --discard
 | `stop [--discard]` | 閉じる。地図に保存していない変更があるときは `--discard` が要る |
 
 地図に保存していない変更があるままゲームを切り替えようとすると、Studio は切り替えずに「保存して切り替える」「破棄して切り替える」「やめる」を出します。窓を閉じようとしたとき（`run 終了` も同じ）は、「保存して閉じる」「破棄して閉じる」「やめる」になります。`click` でどれかを選ぶまで、`run` は失敗します。保存できないときは理由を返し、選ぶ画面を出したままにします。`stop --discard` は尋ねずに閉じます。
+
+AI への依頼や測定など、画面を操作できない作業の間も、`run 終了` と `stop` で閉じられます。作業は途中で止まります。
 
 シート（開始画面、地図エディタなど）が開いている間、`list` と `click` はシートの中だけを対象にします。Studio が複数あるときは `--pid` で指定します。成功は終了コード 0、失敗は 1 で、理由を標準エラーに出します。
 
@@ -115,7 +117,7 @@ Linux の Studio でできないことは次のとおりです。
 - ゲームのビルドと実行、「ゲームと同じ表示」、「別ウィンドウで開く」、「物理精度を調べる」、「速さを調べる」。3D の画面は「軽い表示」だけです。
 - ビルドしていないゲームで、部品を追加することと、C# にあるすべての値を詳細の欄に出すこと。
 
-「速さを調べる」などの使えない操作を `run` に渡しても、今は失敗にならず、何も起きません。
+使えない操作を `run` に渡すと、理由を返して失敗します。
 
 ## 守ること
 
@@ -132,7 +134,7 @@ Linux の Studio でできないことは次のとおりです。
 
 ## 検査
 
-`features/studio.cli`。測定は `tests/EngineProbe` の `studio.cli` で、小さなゲームを作り、CLI だけで地図を編集してファイルを読み直します。保存していない地図があるときに × と「終了」で尋ねることと、`stop --discard` で尋ねずに閉じることも測ります。リポジトリの直下で実行します。Linux では、検査が `start` を使わずに Studio を起動する場面もあるので、全体を仮の画面の中で動かします。同じ理由で、.NET を導入スクリプトで入れたときは `DOTNET_ROOT` も要ります。
+`features/studio.cli`。測定は `tests/EngineProbe` の `studio.cli` で、小さなゲームを作り、CLI だけで地図を編集してファイルを読み直します。保存していない地図があるときに × と「終了」で尋ねることと、`stop --discard` で尋ねずに閉じることも測ります。`studio.cli-unsaved` は、地図に保存していない変更があるままゲームを切り替えるときに、変更が黙って消えないかを測ります。どちらもリポジトリの直下で実行します。Linux では、検査が `start` を使わずに Studio を起動する場面もあるので、全体を仮の画面の中で動かします。同じ理由で、.NET を導入スクリプトで入れたときは `DOTNET_ROOT` も要ります。
 
 ```bash
 export DOTNET_ROOT="$HOME/.dotnet"
@@ -144,4 +146,8 @@ dotnet build tests/EngineProbe/EngineProbe.csproj
 
 ```bash
 xvfb-run -a dotnet tests/EngineProbe/bin/Debug/net10.0/EngineProbe.dll studio.cli studio-cli.json
+```
+
+```bash
+xvfb-run -a dotnet tests/EngineProbe/bin/Debug/net10.0/EngineProbe.dll studio.cli-unsaved studio-unsaved.json
 ```

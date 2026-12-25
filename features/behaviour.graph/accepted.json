@@ -1,0 +1,37 @@
+{
+  "utc": "2026-12-24T19:50:35Z",
+  "sourceFingerprint": "b26b81694ffeb22df1395dd5d3337fbd8c2f189e2e490abf0115b68a4ba06d3c",
+  "freezeFingerprint": "d14309fbf2c352bd8135ac4c496849cc51f6936718fefa983acddf527fb665a0",
+  "checks": [
+    "build-probe",
+    "build-wide",
+    "build-generator",
+    "flow",
+    "wrap",
+    "react",
+    "values",
+    "refuse",
+    "game",
+    "wrap-wide",
+    "values-wide",
+    "game-wide"
+  ],
+  "mutants": [
+    "sequence-goes-on",
+    "first-success-ignored",
+    "wait-too-long",
+    "tenth-rounds-up",
+    "failed-branch-retried",
+    "condition-only-at-start",
+    "inside-keeps-going",
+    "stop-not-told",
+    "values-not-passed",
+    "old-result-kept",
+    "gone-still-exists",
+    "shared-data-read",
+    "missing-components-silent",
+    "graphs-write-together",
+    "new-actions-run",
+    "memory-every-tick"
+  ]
+}

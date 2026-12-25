@@ -103,7 +103,7 @@
     <AdditionalFiles Include="Scenes\**\*.json" />
     <!-- ADR-0077: the file list of Assets (not the contents) becomes the typed catalog Assets.* and lets the generator check
          the paths that scenes name. -->
-    <AdditionalFiles Include="Assets\**\*.wav;Assets\**\*.glb;Assets\**\*.gltf;Assets\**\*.fbx;Assets\**\*.png;Assets\**\*.jpg;Assets\**\*.jpeg;Assets\**\*.hdr;Assets\**\*.dds;Assets\**\*.cgefont;Assets\**\*.json;Assets\**\*.cgemap;Assets\**\*.cgetileset;Assets\**\*.cgeuitheme;Assets\**\*.cgeplaces;Assets\**\*.cgesurface" Exclude="Assets\Editor\**" />
+    <AdditionalFiles Include="Assets\**\*.wav;Assets\**\*.glb;Assets\**\*.gltf;Assets\**\*.fbx;Assets\**\*.png;Assets\**\*.jpg;Assets\**\*.jpeg;Assets\**\*.hdr;Assets\**\*.dds;Assets\**\*.cgefont;Assets\**\*.json;Assets\**\*.cgemap;Assets\**\*.cgetileset;Assets\**\*.cgeui;Assets\**\*.cgeuitheme;Assets\**\*.cgeplaces;Assets\**\*.cgesurface" Exclude="Assets\Editor\**" />
     <!-- ADR-0079: a data asset's contents are read too; the generator compiles each into its [DataAsset] type's value. -->
     <AdditionalFiles Include="Assets\**\*.meta" Exclude="Assets\Editor\**" />
     <AdditionalFiles Include="Assets\**\*.cgeasset" />

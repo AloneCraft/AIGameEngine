@@ -1,6 +1,6 @@
 {
-  "utc": "2026-12-25T05:43:04Z",
-  "sourceFingerprint": "f32359ba18dd857c4114d765e9b66da2bed69151bdaaa43404af49a8fd3631f4",
+  "utc": "2026-12-24T19:22:46Z",
+  "sourceFingerprint": "9802ad5f92b447364e55a6954edd2ccf6cd0eb13590279276c49d11844cc82d3",
   "freezeFingerprint": "185c8f152473f00348e6cd620266d9cf88e7be2d8b649ebc5098fcc1b2880140",
   "checks": [
     "build-ecs",
