@@ -10,15 +10,18 @@ internal static class UiCommand {
           渡した見た目を、渡した画面の全部に当てて調べる。どの画面にも無い名前だけを誤りにするので、同じ見た目を使う画面は一緒に渡す。
           --project を付けると、Assets/ の絵、音、字体のファイルがあるかと、使う字が字体にあるかも調べる。
           結果は JSON。誤りが無ければ 0、あれば 1、引数の誤りは 2 で終わる。
+        Cge ui build <一覧のファイル> <印のファイル>
+          ゲームのビルドが使う。場面の UiScreen に書いた組で調べ、ビルドの誤りの形で書き出す。
         """;
     private static readonly JsonWriterOptions Format=new() { Indented=true,Encoder=JavaScriptEncoder.UnsafeRelaxedJsonEscaping,NewLine="\n" };
 
     /// <returns>誤りが無ければ 0、あれば 1、引数の誤りは 2。</returns>
     internal static int Run(string[]Arguments,TextWriter Output,TextWriter Error){
+        if(Arguments is ["build",var List,var Stamp]&&File.Exists(List)){ return UiBuildCheck.Run(List,Stamp,Output); }
         string?Project=null;
         var Files=new List<string>();
         var Wrong="";
-        if(Arguments.Length==0||Arguments[0]!="check"){ Wrong="使えるコマンドは check だけ。"; }
+        if(Arguments.Length==0||Arguments[0]!="check"){ Wrong="check か、build、一覧のファイル、印のファイルの順に書く。"; }
         for(var Index=1;Index<Arguments.Length&&Wrong.Length==0;Index++){
             if(Arguments[Index]=="--project"){
                 Index++;
@@ -62,9 +65,9 @@ internal static class UiCommand {
         if(Screens.Count>0){
             foreach(var Location in Old){ Problems.Error(UiProblemKind.WrongSchema,Location,$"前の形式 {UiTheme.Schema} は、画面ファイルに当てられない。",$"{UiLook.Schema} で書き直す。{UiTheme.Schema} は UiKit だけが読む。"); }
         }
-        var NotChecked=new List<string> { "型、項目、イベントの名前が C# にあるか（段階 3 でソース生成器が調べる）","言葉の表（@ で始まる字）と、ゲーム中に決まる字" };
+        var NotChecked=new List<string> { "型、項目、イベントの名前が C# にあるか（ゲームのビルドが調べる）","言葉の表（@ で始まる字）と、ゲーム中に決まる字" };
         IUiAssets?Assets=null;
-        if(Project is not null){ Assets=new FolderAssets(Project); }
+        if(Project is not null){ Assets=new UiFolderAssets(Path=>System.IO.Path.Combine(Project,Path)); }
         else { NotChecked.Add("絵、音、字体のファイルがあるかと、使う字が字体にあるか（--project を付けると調べる）"); }
         // 読めない画面があると、その画面にある名前まで「無い」と言ってしまう。
         var Paired=Screens;
@@ -76,7 +79,7 @@ internal static class UiCommand {
         return 0;
     }
 
-    private static ReadOnlyMemory<byte>?ReadFile(string File){
+    internal static ReadOnlyMemory<byte>?ReadFile(string File){
         try { return System.IO.File.ReadAllBytes(File); }
         catch(Exception Failure) when(Failure is IOException or UnauthorizedAccessException){ return null; }
     }
@@ -117,25 +120,5 @@ internal static class UiCommand {
             Json.WriteEndObject();
         }
         Output.WriteLine(System.Text.Encoding.UTF8.GetString(Buffer.ToArray()));
-    }
-
-    /// <summary>ゲームのフォルダーの素材。</summary>
-    private sealed class FolderAssets(string Project):IUiAssets {
-        private readonly Dictionary<string,UiFontFacts?>Fonts=new(StringComparer.Ordinal);
-        public bool Exists(string Path)=>File.Exists(System.IO.Path.Combine(Project,Path));
-        public UiFontFacts?Font(string Path){
-            if(this.Fonts.TryGetValue(Path,out var Known)){ return Known; }
-            UiFontFacts?Facts=null;
-            if(ReadFile(System.IO.Path.Combine(Project,Path)) is { }Bytes){
-                try {
-                    var Atlas=FontAtlas.Parse(Bytes.Span);
-                    Facts=new(Atlas.SpreadEm,Letter=>Atlas.TryGetGlyph(Letter,out _));
-                } catch(Exception Failure) when(Failure is ArgumentException or FormatException){
-                    // null を返すと、検査が「読めない字体」として知らせる。
-                }
-            }
-            this.Fonts.Add(Path,Facts);
-            return Facts;
-        }
     }
 }

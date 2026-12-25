@@ -47,8 +47,8 @@ internal struct UiScreenDraw:IWorldSystem {
         var Measure=Screens.Measure??=new UiScreenMeasure(Ui);
         var Draws=new List<UiDraw>();
         foreach(var (Entity,Screen,View) in Opened){
-            if(View.Source.Menu is not{ }Menu){ continue; }
-            var At=Menu.Settle(UiScreens.StateOf(in Screen));
+            if(View.Refresh() is not{ }Menu){ continue; }
+            var At=Menu.Settle(UiScreens.StateOf(in Screen),Screen.SelectedIndex);
             var (Hovered,Pressed)=Screens.TouchedIn(Entity);
             Draws.Clear();
             UiMenuPainter.Paint(Menu,At,View.Arrange(Menu,At,Size,Measure),Hovered,Pressed,Measure,Draws);

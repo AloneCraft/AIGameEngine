@@ -32,6 +32,8 @@
   -->
   <ItemGroup>
     <Compile Include="..\Contracts\ImageImportSettings.cs" Link="Contracts\ImageImportSettings.cs" />
+    <!-- 画面ファイルの {型.項目} の読み方と、近い言葉の探し方。cge ui check と同じ物を使う。 -->
+    <Compile Include="..\Engine\Core\Ui\UiTemplate.cs;..\Engine\Core\Ui\UiWords.cs" Link="Ui\%(Filename)%(Extension)" />
     <Compile Include="..\SceneModel\**\*.cs"
              Exclude="..\SceneModel\obj\**\*.cs;..\SceneModel\bin\**\*.cs"
              Link="SceneModel\%(RecursiveDir)%(Filename)%(Extension)" />

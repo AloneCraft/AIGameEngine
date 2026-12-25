@@ -1,6 +1,6 @@
 {
-  "utc": "2026-12-24T18:57:16Z",
-  "sourceFingerprint": "0954fd8048a7fe1c6351c90192977051cb6bf46194d93a6dd871b011f6108c65",
+  "utc": "2026-12-25T03:26:36Z",
+  "sourceFingerprint": "ae04c9824308545a46ddd707def2d1dd7743c69c2073500143342f21f01f75d0",
   "freezeFingerprint": "9df3b3cb434376bff23da2cd4eb9992ce7299280cc37c0ec229a3cab9c700c20",
   "checks": [
     "build-ui-tests",
@@ -29,6 +29,6 @@
     "typo-clears-screen",
     "selection-not-saved",
     "red-and-blue-swapped",
-    "styles-resolved-every-time"
+    "styles-resolved-every-frame"
   ]
 }

@@ -1,5 +1,6 @@
 using System.Text.RegularExpressions;
 using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
 
 namespace CSharpGameEngine.CodeAnalysis.Tests;
 
@@ -53,6 +54,20 @@ public sealed class GameSystemBatchPlannerSpec {
             //重ならないとき、読むだけのときも出さない
             Assert.Empty(Notices("P|ref A A|A.Value++","Q|ref B B|B.Value++"));
             Assert.Empty(Notices("P|ref B B,in A A|B.Value=A.Value","Q|ref Inner I,in A A|I.Value=A.Value"));
+        }
+        {
+            //生成した System はゲームから名指しできないので、代わりに書ける名前を案内する
+            const string Source="""
+                using CSharpGameEngine.Entities;
+                namespace Sample { public struct A { public int Value; } [SystemPhase(SystemPhase.Presentation)] public struct P:ISystem { public void Update(ref A A)=>A.Value++; } }
+                namespace CSharpGameEngine.Runtime.Windows { [SystemPhase(SystemPhase.Presentation)] public struct UiValuesForDraw:ISystem { public void Update(in Sample.A A){} } }
+                """;
+            var Compilation=CSharpCompilation.Create("Sample",[CSharpSyntaxTree.ParseText(Source,GameSystemParallelAnalyzerSpec.Options),..GameSystemParallelAnalyzerSpec.Engine.Value],GameSystemParallelAnalyzerSpec.References.Value,
+                new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary,nullableContextOptions:NullableContextOptions.Enable));
+            var Driver=CSharpGeneratorDriver.Create([new GameSystemGenerator().AsSourceGenerator()],parseOptions:GameSystemParallelAnalyzerSpec.Options).RunGenerators(Compilation);
+            var Notice=Assert.Single(Driver.GetRunResult().Diagnostics,static Diagnostic=>Diagnostic.Id=="SYSGEN047");
+            Assert.StartsWith("'Sample.P' ",Notice.GetMessage());
+            Assert.Contains("RunsBefore(typeof(CSharpGameEngine.Runtime.Windows.UiScreenGather))",Notice.GetMessage());
         }
     }
 

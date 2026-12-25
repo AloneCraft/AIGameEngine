@@ -1,0 +1,8 @@
+{
+  "schema": "cge-ui/1",
+  "kind": "screen", "name": "二択の画面",
+  "children": [
+    { "kind": "item", "name": "はい", "text": "はい", "visible": "{店の会話.話す}", "action": { "event": "店の看板を変える", "財布": "{店の財布.自分}", "値": true } },
+    { "kind": "item", "name": "いいえ", "text": "いいえ", "action": { "event": "店の看板を変える", "財布": "{店の財布.自分}", "値": false } }
+  ]
+}

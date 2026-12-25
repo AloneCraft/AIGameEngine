@@ -53,5 +53,8 @@
   <ItemGroup>
     <Compile Include="../../src/Runtime/Ui/*.cs" Link="Ui/%(Filename)%(Extension)" />
     <None Include="../画面UIのテスト/見本/Assets/UI/メニュー.cgeui;../画面UIのテスト/見本/Assets/UI/標準.cgeuitheme" Link="Assets/UI/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <!-- 値と知らせを C# と結び付ける画面。生成器にも渡す。 -->
+    <AdditionalFiles Include="画面/*.cgeui" />
+    <None Include="画面/*.cgeui;画面/店.cgeuitheme" Link="Assets/UI/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

@@ -121,11 +121,11 @@
     ]
   },
   {
-    "id": "styles-resolved-every-time",
-    "breaks": "部品の見た目を、使うたびに計算し直す",
+    "id": "styles-resolved-every-frame",
+    "breaks": "部品の見た目を覚えておかず、フレームのたびに計算し直す",
     "file": "src/Engine/Core/UiMenu/UiMenu.cs",
-    "find": "if(this.Styles.TryGetValue((Part,Part.Kind,States),out var Found)){ return Found; }",
-    "replace": "this.Styles.Remove((Part,Part.Kind,States));",
+    "find": "        var Result=new UiMenuState(\"\",\"\",null,At.RevealSeconds,At.RevealText);\n",
+    "replace": "        this.Styles.Clear();\n        var Result=new UiMenuState(\"\",\"\",null,At.RevealSeconds,At.RevealText);\n",
     "caughtBy": [
       "cost"
     ]
