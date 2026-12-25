@@ -252,6 +252,20 @@ public sealed class EffectScheduleSpec {
         }
     }
 
+    [Fact]public void Groups(){
+        //置き場の大きさによらず、生きている粒の数だけ計算を呼ぶ
+        var Stage=new Stage();
+        Stage.Add(At(Logical.Vector3.Zero),new Fountain{ Seed=77u });
+        using var Gpu=EffectGpu.Start(FountainEffect.Program,KernelLanguage.Hlsl);
+        var Before=0;
+        for(var Tick=1;Tick<=40;Tick++){
+            var Work=Only(Stage.Frame(),"Fountain");
+            Gpu.Advance(Work);
+            Assert.Equal((uint)(Before+Work.Ticks[0].Born+(int)EffectKernels.Block-1)/EffectKernels.Block,Gpu.UpdateGroups());
+            Before=Gpu.Particles().Length;
+        }
+        Assert.InRange(Gpu.UpdateGroups(),2u,(uint)FountainEffect.Program.Capacity/EffectKernels.Block-1u);
+    }
     [Fact]public void Remove(){
         //消した物の粒だけが消え、同じ種類の後から置いた物に引き継がれない
         var Stage=new Stage();

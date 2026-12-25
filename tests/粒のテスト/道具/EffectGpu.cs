@@ -92,6 +92,8 @@ internal abstract class EffectGpu:IEffectCommands,IDisposable {
         Array.Sort(Result,static (Left,Right)=>(Left.Owner,Left.Serial).CompareTo((Right.Owner,Right.Serial)));
         return Result;
     }
+    /// <summary>最後の刻みに、粒を動かす計算を呼んだ組の数。</summary>
+    internal uint UpdateGroups()=>this.Read(Args)[EffectKernels.UpdateArgs];
     /// <summary>空きがなくて生まれなかった数。</summary>
     internal uint Dropped()=>this.Read(Data)[this.Schedule.Latest.DroppedAt];
     /// <summary>描く物を、描く順に返す。置いた物ごとに分けて描く効果では、置いた物の番号の順になる。</summary>

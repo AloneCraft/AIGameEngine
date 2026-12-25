@@ -92,10 +92,20 @@
   },
   {
     "id": "whole-capacity",
-    "breaks": "生きている数によらず、置き場の 48 倍の計算を呼ぶ",
+    "breaks": "生きている数によらず、置き場の全部の計算を呼ぶ",
     "file": "src/Kernels/Shared/EffectKernels.cs",
     "find": "Args[UpdateArgs]=BlocksOf(Total);",
-    "replace": "Args[UpdateArgs]=BlocksOf(Plan.Capacity)*48u;",
+    "replace": "Args[UpdateArgs]=BlocksOf(Plan.Capacity);",
+    "caughtBy": [
+      "particles"
+    ]
+  },
+  {
+    "id": "draw-again",
+    "breaks": "まとめて描く粒を、4 回ずつ描く",
+    "file": "src/Kernels/Shared/EffectKernels.cs",
+    "find": "        Args[AllArgs+1u]=1u;",
+    "replace": "        Args[AllArgs+1u]=4u;",
     "caughtBy": [
       "cost"
     ]
