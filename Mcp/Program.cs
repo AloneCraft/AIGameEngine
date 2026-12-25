@@ -22,11 +22,11 @@ internal sealed class GameTools(GameWorkspace Workspace) {
     public string[] ListGames()=>Workspace.Games();
     [McpServerTool(Name="create_game"),Description("Create a new editable game from ThirdPerson, FirstPerson, TopDown or Vehicle.")]
     public GameInfo CreateGame(string name,string template)=>Workspace.Create(name,template);
-    [McpServerTool(Name="inspect_game"),Description("List the game's C# and scene documents and report template asset availability.")]
+    [McpServerTool(Name="inspect_game"),Description("List the game's C#, scene and planning documents (企画/**/*.md) and report template asset availability.")]
     public GameInfo InspectGame(string name)=>Workspace.Inspect(name);
-    [McpServerTool(Name="game_context"),Description("Read file revisions and all scene outlines with stable entity IDs. Validates scene IDs.")]
+    [McpServerTool(Name="game_context"),Description("Read file revisions and all scene outlines with stable entity IDs. Validates scene IDs. Planning documents (story, rules, decisions) are 企画/**/*.md; read the relevant ones with read_document before planning or writing story.")]
     public object GameContext(string name)=>GameDevelopment.Inspect(Workspace,name);
-    [McpServerTool(Name="review_game_changes"),Description("Preview a batch without saving. plan = {game, changes:[{path,revision,text} or {path,revision,members:[{id,component,member,before,after}]}]}. Use revision 'new' only for new files.")]
+    [McpServerTool(Name="review_game_changes"),Description("Preview a batch without saving. plan = {game, changes:[{path,revision,text} or {path,revision,members:[{id,component,member,before,after}]}]}. Use text for C#, scenes and planning documents (企画/**/*.md). Use revision 'new' only for new files.")]
     public object ReviewGameChanges(string name,JsonElement plan)=>GameDevelopment.Edit(Workspace,name,plan);
     [McpServerTool(Name="apply_game_changes"),Description("Save the same plan as review_game_changes after checking all revisions. A conflict rejects the batch.")]
     public object ApplyGameChanges(string name,JsonElement plan)=>GameDevelopment.Edit(Workspace,name,plan,true);
@@ -38,9 +38,9 @@ internal sealed class GameTools(GameWorkspace Workspace) {
         ProfileText.Digest(await Profiling.Run(Workspace,name,request,token));
     [McpServerTool(Name="bind_assets"),Description("Bind the configured local template asset set to this game.")]
     public GameInfo BindAssets(string name){Workspace.BindAssets(name);return Workspace.Inspect(name);}
-    [McpServerTool(Name="read_document"),Description("Read an editable C# or scene document with its revision for optimistic concurrency.")]
+    [McpServerTool(Name="read_document"),Description("Read an editable C#, scene or planning (企画/**/*.md) document with its revision for optimistic concurrency.")]
     public Document ReadDocument(string name,string path)=>Workspace.Read(name,path);
-    [McpServerTool(Name="save_document"),Description("Save a C# or scene document. Supply the revision from read_document or 'new' for a new document.")]
+    [McpServerTool(Name="save_document"),Description("Save a C#, scene or planning (企画/**/*.md) document. Supply the revision from read_document or 'new' for a new document.")]
     public Document SaveDocument(string name,string path,string text,string revision)=>Workspace.Save(name,path,text,revision);
     [McpServerTool(Name="build_game"),Description("Compile the game with the .NET SDK. Inspect ExitCode and Output for compiler and ECS generator diagnostics.")]
     public Task<BuildResult> BuildGame(string name,CancellationToken token,[Description("Windows, Android (native APK), or Browser (WebGPU site).")]string target="Windows")=>Workspace.Build(name,token,target);

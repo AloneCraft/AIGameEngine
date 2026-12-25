@@ -416,13 +416,16 @@ public sealed partial class GameWorkspace {
     }
     private static bool PathIsOrdinary(string Value)=>(File.GetAttributes(Value)&FileAttributes.ReparsePoint)==0;
     private static bool IsDocument(string Relative)=>Relative.EndsWith(".cs",StringComparison.OrdinalIgnoreCase)
-        ||(Relative.StartsWith("Scenes/",StringComparison.OrdinalIgnoreCase)&&Relative.EndsWith(".json",StringComparison.OrdinalIgnoreCase));
+        ||(Relative.StartsWith("Scenes/",StringComparison.OrdinalIgnoreCase)&&Relative.EndsWith(".json",StringComparison.OrdinalIgnoreCase))
+        ||IsPlanning(Relative);
+    /// <summary>企画書。ゲームの「企画」フォルダーの Markdown で、ビルドにも動きにも使わない。</summary>
+    internal static bool IsPlanning(string Relative)=>Relative.StartsWith("企画/",StringComparison.Ordinal)&&Relative.EndsWith(".md",StringComparison.OrdinalIgnoreCase);
     private string DocumentPath(string Name,string Relative){
         Relative=Relative.Replace('\\','/');
         var Parts=Relative.Split('/');
         if(!IsDocument(Relative)||Parts.Any(p=>p.Length==0||p.StartsWith('.')||p.TrimEnd(' ','.')!=p||p.IndexOfAny(Path.GetInvalidFileNameChars())>=0)
             ||new[]{"bin","obj","Assets","Generated"}.Contains(Parts[0],StringComparer.OrdinalIgnoreCase)){
-            throw new ArgumentException("ゲーム内の C# または Scenes 以下の JSON を指定してください。");
+            throw new ArgumentException("ゲーム内の C#、Scenes 以下の JSON、企画 以下の Markdown のどれかを指定してください。");
         }
         var Current=this.Open(Name);
         foreach(var Part in Parts){

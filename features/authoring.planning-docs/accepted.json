@@ -1,0 +1,16 @@
+{
+  "utc": "2026-12-25T03:06:55Z",
+  "sourceFingerprint": "b6cc87e7732d343bd891b6ed13a7b86a894d7a73cf7565674d37b9f4d462ded3",
+  "freezeFingerprint": "4bd38785c7ed0053aaaf2fd2233a00b56e357b480e4871d46b005fa1bc3c765e",
+  "checks": [
+    "build-tests",
+    "planning"
+  ],
+  "mutants": [
+    "any-markdown",
+    "any-planning-file",
+    "plan-counts-as-source",
+    "all-sources-ignored",
+    "stale-plan-wins"
+  ]
+}

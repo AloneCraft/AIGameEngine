@@ -80,6 +80,7 @@ dotnet $h play Walk tools/GameHarness/examples/topdown.json
 
 - 1 ファイルの変更は 1 件にまとめる。`members` は既存シーンの複数ノードを扱える。複合値を変えるときは残す成分も含めて値を渡す。
 - C# とシーン全文には `members` の代わりに `text` を使う。`read Walk Gameplay/ClickToMove.cs` で現在の全文と版を取得できる。新規ファイルには `revision` に `"new"` を指定する。
+- 企画書はゲームの `企画` フォルダーに Markdown で置く。下の階層も使える。`context` に版が出て、`read` で読み、`text` で変える。例：`企画/物語/長老.md`。ほかの場所の Markdown（`README.md` など）は扱わない。
 - `review` は保存しない。`apply` では版と変更前の値を照合し、書き込み時にもう一度対象ファイルの版を確認する。競合時は変更案を残して現在の版を読み直す。人間の作業を保持して統合し、差分を再確認する。自動ブランチと履歴全体の保存は[別の仕様](../../変更履歴と復元/lv1.md)で扱う。
 - `check` は対象文書の読み込みと各シーン内の Entity ID の欠落・重複を検査する。コンパイルや値の意味の検証はビルドとゲーム固有の試験で行う。
 
@@ -96,7 +97,7 @@ dotnet $h play Walk tools/GameHarness/examples/topdown.json
 | `expect` | 1 件以上の `{path, op, value}`。既定の `eq` は JSON の一致、数値の `ge` と `le` は以上・以下。欠落パスは不合格 |
 | `path` | 例は `physicsPrecision.storageSelection` や `renderObjectCounts.0`。追加指標 `focusHorizontalDistance` は先頭と末尾の `focusPositions` の水平変位。親を観測できない場合は測定不能 |
 
-試遊の前後で C# とシーンの版を照合する。前後で異なる場合は `sourcesUnchanged` と `passed` がともに false になる。素材や SDK の同一性までは照合しない。完走時は `<ゲーム>/.cge/playtests/<実行ID>/` に `frame.png`、`report.json`、入力・版・判定をまとめた `result.json` が残る。
+試遊の前後で C# とシーンの版を照合する。企画書はゲームに入らないので照合しない。前後で異なる場合は `sourcesUnchanged` と `passed` がともに false になる。素材や SDK の同一性までは照合しない。完走時は `<ゲーム>/.cge/playtests/<実行ID>/` に `frame.png`、`report.json`、入力・版・判定をまとめた `result.json` が残る。
 
 CLI は成功時に `ok: true` と終了コード 0 を返す。ビルドコマンドの失敗・試遊の判定不一致は 1、入力不備・競合・試遊前のビルド失敗や実行エラーは 2、中断は 130。MCP の試遊は応答の `passed` と各検査結果を読む。
 

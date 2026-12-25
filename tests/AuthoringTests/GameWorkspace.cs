@@ -54,7 +54,7 @@ public sealed class GameWorkspace{
                 //エンジンのソースを直接使うデモではできない操作
                 Assert.Throws<InvalidOperationException>(()=>Workspace.UpgradeGameSdk("Crowd"));
                 Assert.Throws<InvalidOperationException>(()=>Workspace.BindAssets("Crowd"));
-                Assert.Throws<InvalidOperationException>(()=>new GameChangeReview(new(Root,Path.Combine(Root,"Games"),null),Workspace,"Crowd"));
+                Assert.Throws<InvalidOperationException>(()=>new Authoring.GameChangeReview(new(Root,Path.Combine(Root,"Games"),null),Workspace,"Crowd"));
                 Assert.Throws<IOException>(()=>Workspace.Create("Crowd","TopDown"));
             }
             {
