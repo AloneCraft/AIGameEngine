@@ -16,7 +16,7 @@
       "remove": [
         {
           "file": ".agents/skills/aige-game-dev/SKILL.md",
-          "find": "6. コードの整理だけを頼まれたら、変える前に `refactor-start GAME [REQUEST.json]`（MCP は `start_refactor`）で記録し、変えた後に `refactor-check GAME`（`check_refactor`）で比べる。整理する場所を通る試験か試遊がなければ、記録の前に足し、場所をわざと壊すと落ちることを確かめる。違いが出たら整理の側を直す。試験を書き換えたり、記録を取り直したりして違いを消さない。`same` が `true` でも `coverage.untested` に行があれば、その行の動きは確かめていない。整理の前のコードに戻し、その行を通る試験を足して記録からやり直す。`coverage.measured` が `false` なら、通っていない行があるか分からない。やり直さなかった行、`unverified`、`unstable` は作者に伝える。\n",
+          "find": "6. コードの整理だけを頼まれたら、[整理の流れ](../../../Document/AIによるゲーム開発/リファクタリング/lv2.md#整理の流れ)に従い、確かめられなかったことを作者に伝える。\n",
           "replace": ""
         },
         {
