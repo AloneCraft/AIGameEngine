@@ -166,6 +166,11 @@ internal sealed unsafe partial class CubeViewport {
         this.Invalidate();
     }
 
+    /// <summary>止まるときも 1 回は描き、動きのない見た目に替える。</summary>
+    private void ShowMotionChange(){
+        this.RestartCue();
+        this.Invalidate();
+    }
     private void StepMotion(double Now){
         // 選んだ物があり、見えている間だけ描き直す。
         if(this.Moving&&this.SelectedNode>=0&&this.XamlRoot is { IsHostVisible:true }){this.Invalidate();}

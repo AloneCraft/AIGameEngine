@@ -371,10 +371,13 @@ internal sealed unsafe partial class CubeViewport:WebGpuCanvasElement{
         this.Loaded+=(_,_)=>{
             UiMotion.Tick-=this.StepMotion;
             UiMotion.Tick+=this.StepMotion;
+            UiMotion.Changed-=this.ShowMotionChange;
+            UiMotion.Changed+=this.ShowMotionChange;
             UiMotion.Start();
         };
         this.Unloaded+=(_,_)=>{
             UiMotion.Tick-=this.StepMotion;
+            UiMotion.Changed-=this.ShowMotionChange;
             this.ClearInput();
         };
     }
