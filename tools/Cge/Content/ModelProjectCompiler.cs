@@ -8,6 +8,8 @@ using CSharpGameEngine.Cooking;
 namespace CSharpGameEngine.ContentCompiler;
 public sealed class ModelProjectCompiler(string ProjectDirectory,string CookToolPath,IEnumerable<(string ModulePath,bool ProjectModule)>Modules,string ContentDirectory,string?ResourcesModule=null,string?TemplateRoot=null) {
     private static readonly StableId ImplicitAssetNamespace=StableId.Parse("b00b52c8-1e3e-56ed-8f47-c4569aa8ad73");
+    /// <summary>ほかのビルドを待つ間に、取り消しを確かめる間隔。</summary>
+    private const int GatePollMilliseconds=100;
     private readonly string ProjectDirectory=Path.GetFullPath(ProjectDirectory);
     private readonly string CookToolPath=Path.GetFullPath(CookToolPath);
     private readonly (string ModulePath,bool ProjectModule)[]Modules=[..Modules];
@@ -22,8 +24,12 @@ public sealed class ModelProjectCompiler(string ProjectDirectory,string CookTool
             using var Gate=new Mutex(false,"CSharpGameEngine.Models."+Identity);
             var Acquired=false;
             try {
-                try { Acquired=WaitHandle.WaitAny([Gate,CancellationToken.WaitHandle])==0; }
-                catch(AbandonedMutexException){ Acquired=true; }
+                // Windows 以外では、名前付きの Mutex を取り消しの合図と一緒には待てない。区切って待ち、合間に取り消しを確かめる。
+                while(!Acquired){
+                    CancellationToken.ThrowIfCancellationRequested();
+                    try { Acquired=Gate.WaitOne(GatePollMilliseconds); }
+                    catch(AbandonedMutexException){ Acquired=true; }
+                }
                 CancellationToken.ThrowIfCancellationRequested();
                 return this.CompileExclusiveAsync(SourcePaths,GlobalOptions,Verify,CancellationToken).GetAwaiter().GetResult();
             } finally {
