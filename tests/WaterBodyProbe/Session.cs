@@ -46,6 +46,14 @@ internal sealed class Session:IDisposable {
             Each?.Invoke();
         }
     }
+    /// <summary>ゲームが動かす剛体。Transform を書き換えると動く。</summary>
+    internal Entity Mover(Transform Place,Collider Collider)=>this.Keep(this.World.Create(Place,Collider,new RigidBody { MotionType=PhysicsMotionType.Kinematic },new PhysicsVelocity()));
+    /// <summary>どこかで水が動いているか。</summary>
+    internal bool Moving(Entity Water){
+        var Cells=this.Cells(Water);
+        return Cells.SpeedR!.Concat(Cells.SpeedF!).Any(static Speed=>Speed.Raw.Value!=0);
+    }
+    internal bool TryRead(Entity Entity,out PhysicsBodyState State)=>this.Host.Physics.Active.World.TryGetBodyState(Entity,out State);
     internal PhysicsBodyState Read(Entity Entity){
         if(!this.Host.Physics.Active.World.TryGetBodyState(Entity,out var State)){ throw new InvalidOperationException("剛体がない"); }
         return State;

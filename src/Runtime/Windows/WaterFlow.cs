@@ -79,7 +79,7 @@ public sealed class WaterFlowPicture {
     internal float[]SpeedFValues=[];
     /// <summary>底の高さ（m）。</summary>
     public ReadOnlySpan<float>Bed=>this.BedValues;
-    /// <summary>水の深さ（m）。乾いていれば 0。</summary>
+    /// <summary>底から水面までの高さ（m）。物が押しのけた水の分も入る。乾いていれば 0。</summary>
     public ReadOnlySpan<float>Depth=>this.DepthValues;
     /// <summary>1 つ前のティックの深さ（m）。間を補って描くために使う。</summary>
     public ReadOnlySpan<float>PreviousDepth=>this.PreviousValues;
@@ -132,9 +132,9 @@ internal readonly struct WaterFlowReader {
         if((ulong)Column>=(ulong)Grid.Columns||(ulong)Row>=(ulong)Grid.Rows){ return false; }
         var Here=this.Solver.Index((int)Column,(int)Row);
         var Base=this.Solver.Bed((int)Column,(int)Row).Raw.Value;
-        var Top=Base+this.Solver.Depth[Here].Raw.Value;
         Bed=Level=Of(Base);
-        if(Top-Base<=WaterFlows.Shallow){ return true; }
+        if(this.Solver.Depth[Here].Raw.Value<=WaterFlows.Shallow){ return true; }
+        var Top=Base+this.Solver.Height(Here).Raw.Value;
         // 流れは、マスの両側の境目の速さの間を補う。
         var (InColumn,InRow)=(Of((uint)Across),Of((uint)Along));
         var SpeedR=Between(this.Solver.SpeedR[Here],this.Solver.SpeedR[Here+1],InColumn);
@@ -156,8 +156,9 @@ internal readonly struct WaterFlowReader {
     private void Blend(int Column,int Row,Fixed64 Share,long Base,long Top,ref Fixed64 Rise,ref Fixed64 Weight){
         if((uint)Column<(uint)this.Solver.Grid.Columns&&(uint)Row<(uint)this.Solver.Grid.Rows){
             var NearBase=this.Solver.Bed(Column,Row).Raw.Value;
-            var NearDepth=this.Solver.Depth[this.Solver.Index(Column,Row)].Raw.Value;
-            if(NearDepth>WaterFlows.Shallow&&Math.Max(NearBase,Base)<Math.Min(NearBase+NearDepth,Top)){
+            var Near=this.Solver.Index(Column,Row);
+            var NearDepth=this.Solver.Height(Near).Raw.Value;
+            if(this.Solver.Depth[Near].Raw.Value>WaterFlows.Shallow&&Math.Max(NearBase,Base)<Math.Min(NearBase+NearDepth,Top)){
                 Rise+=Of(NearBase+NearDepth-Top)*Share;
                 return;
             }
@@ -184,6 +185,7 @@ public sealed class WaterFlows {
         internal bool Seen;
         internal readonly WaterFlowPicture Picture=new();
         internal readonly WaterBlocks Blocks=new();
+        internal readonly WaterLoads Loads=new();
         /// <summary>この水が浮かせる層。</summary>
         internal PhysicsLayerMask Affects;
         internal LogicalScalar Density { get;private set; }
@@ -318,6 +320,8 @@ public sealed class WaterFlows {
         Store(Solver,ref State);
         // せき止める物は、浮かせない。
         PhysicsLayerMask Affects=new(Water.Affects.Value&~Water.Blocks.Value);
+        this.ReadLoads(Flow,Affects,Domain);
+        Flow.Changed|=Flow.Loads.Apply(Solver,Renewed);
         Flow.Changed|=Flow.SetForces(Water.Density,Water.Drag)||Renewed||Flow.Affects!=Affects;
         Flow.Affects=Affects;
         Flow.StableId=StableId;
@@ -366,6 +370,7 @@ public sealed class WaterFlows {
         var Half=LogicalScalar.FromRatio(1,2);
         var Highest=LogicalScalar.FromInt64(1<<20);
         Flow.Blocks.Reset(Solver.Grid.Columns,Solver.Grid.Rows);
+        Flow.Loads.Clear();
         for(var Row=0;Row<Solver.Grid.Rows;Row++){
             var Along=(LogicalScalar.FromInt64(Row)+Half-LogicalScalar.FromRatio(Solver.Grid.Rows,2))*Cell;
             for(var Column=0;Column<Solver.Grid.Columns;Column++){
@@ -388,6 +393,15 @@ public sealed class WaterFlows {
             // 地形の当たりは、動く物の近くにだけ作られる。底は、地形の高さから読んである。
             if(Domain.IsManagedTerrain(Hit.Entity)||!Domain.MutableWorld.TryGetBlocking(Hit.Entity,out var Body)){ continue; }
             Flow.Blocks.Add(in Body,Flow.Place.Logical,Flow.Solver.Grid);
+        }
+    }
+    /// <summary>範囲の上と下にある、水を押しのける物を集める。</summary>
+    private void ReadLoads(Flow Flow,PhysicsLayerMask Layers,PhysicsDomainRuntime Domain){
+        if(Layers==PhysicsLayerMask.None){ return; }
+        this.Hits.Clear();
+        Domain.World.Overlap(Flow.Bounds(-Tallest,Tallest),Layers,this.Hits);
+        foreach(var Hit in this.Hits){
+            if(Domain.MutableWorld.TryGetWading(Hit.Entity,out var Body)){ Flow.Loads.Add(in Body,Flow.Place.Logical,Flow.Solver.Grid); }
         }
     }
     private readonly List<PhysicsOverlapHit>Hits=[];
@@ -509,8 +523,8 @@ public sealed class WaterFlows {
             var To=Row*Grid.Columns;
             for(var Column=0;Column<Grid.Columns;Column++){
                 var Bed=Solver.Bed(Column,Row).Raw.Value;
-                var Deep=Depth[From+Column].Raw.Value;
-                if(Deep>Shallow){ (Lowest,Highest)=(Math.Min(Lowest,Bed),Math.Max(Highest,Bed+Deep)); }
+                var Deep=Solver.Height(From+Column).Raw.Value;
+                if(Depth[From+Column].Raw.Value>Shallow){ (Lowest,Highest)=(Math.Min(Lowest,Bed),Math.Max(Highest,Bed+Deep)); }
                 Picture.BedValues[To+Column]=Single(Bed);
                 Picture.DepthValues[To+Column]=Single(Deep);
                 Picture.SpeedRValues[To+Column]=Single((SpeedR[From+Column].Raw.Value+SpeedR[From+Column+1].Raw.Value)/2);

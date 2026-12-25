@@ -44,6 +44,12 @@ internal sealed class WaterFlowSolver {
     private readonly long Drag;
     private readonly long Limit;
     private readonly List<Barrier>Barriers=[];
+    /// <summary>水を押しのける物。同じマスの物が続けて並ぶ。</summary>
+    private readonly List<WaterLoad>Loads=[];
+    /// <summary>物に押しのけられた水が、水面を持ち上げている高さ。</summary>
+    private readonly long[]Raised;
+    /// <summary>物を渡し直す前の <see cref="Raised"/>。</summary>
+    private readonly SortedDictionary<int,long>RaisedBefore=[];
     internal WaterFlowSolver(in WaterFlowGrid Grid){
         this.Grid=Grid;
         this.Stride=Grid.Columns+2;
@@ -57,6 +63,7 @@ internal sealed class WaterFlowSolver {
         this.FlowR=new long[Count];
         this.FlowF=new long[Count];
         this.Keep=new long[Count];
+        this.Raised=new long[Count];
         Array.Fill(this.Keep,One);
         this.BlockColumns=(Grid.Columns+BlockSize-1)>>BlockShift;
         this.BlockRows=(Grid.Rows+BlockSize-1)>>BlockShift;
@@ -164,6 +171,110 @@ internal sealed class WaterFlowSolver {
             }
         }
         return this.Beside.Count>0;
+    }
+    /// <summary>マスの、底から水面までの高さ。物が押しのけた水の分も入る。</summary>
+    internal Fixed64 Height(int Index)=>new(new(this.Depth[Index].Raw.Value+this.Raised[Index]));
+    /// <summary>水を押しのける物を渡す。前に渡した物は忘れる。水面が変わる所だけを、計算し直す。</summary>
+    internal void SetLoads(ReadOnlySpan<WaterLoad>Loads){
+        this.RaisedBefore.Clear();
+        foreach(ref readonly var Load in CollectionsMarshal.AsSpan(this.Loads)){
+            ref var Raised=ref this.Raised[this.Index(Load.Column,Load.Row)];
+            this.RaisedBefore.TryAdd(this.Index(Load.Column,Load.Row),Raised);
+            Raised=0;
+        }
+        this.Loads.Clear();
+        this.Loads.AddRange(Loads);
+        this.Loads.Sort(static(Left,Right)=>(Left.Row,Left.Column).CompareTo((Right.Row,Right.Column)));
+        this.Thin();
+        this.Raise();
+        foreach(ref readonly var Load in CollectionsMarshal.AsSpan(this.Loads)){ this.RaisedBefore.TryAdd(this.Index(Load.Column,Load.Row),0); }
+        foreach(var (Cell,Before) in this.RaisedBefore){
+            if(this.Raised[Cell]!=Before){ this.Wake(Cell%this.Stride-1,Cell/this.Stride-1); }
+        }
+    }
+    /// <summary>触れ合う物が同じマスの同じ高さを占めるとき、割合の合計がマスの面積を超えないように、同じ比で小さくする。</summary>
+    private void Thin(){
+        this.Shares.Clear();
+        for(var From=0;From<this.Loads.Count;){
+            var To=From+1;
+            while(To<this.Loads.Count&&this.Loads[To].Column==this.Loads[From].Column&&this.Loads[To].Row==this.Loads[From].Row){ To++; }
+            for(var Index=From;Index<To;Index++){
+                var (Here,Sum)=(this.Loads[Index],0L);
+                for(var Other=From;Other<To;Other++){
+                    var There=this.Loads[Other];
+                    if(There.Bottom<Here.Top&&Here.Bottom<There.Top){ Sum+=There.Share.Raw.Value; }
+                }
+                this.Shares.Add(Sum);
+            }
+            From=To;
+        }
+        for(var Index=0;Index<this.Loads.Count;Index++){
+            if(this.Shares[Index]>One){ this.Loads[Index]=this.Loads[Index] with{ Share=new(new((long)((Int128)this.Loads[Index].Share.Raw.Value*One/this.Shares[Index]))) }; }
+        }
+    }
+    private readonly List<long>Shares=[];
+    /// <summary>物の、今の水面より下にある厚み。マスの面積で割った値。</summary>
+    internal Fixed64 Under(in WaterLoad Load){
+        var Cell=this.Index(Load.Column,Load.Row);
+        return new(new(this.Under(in Load,Cell,this.Beds[Cell]+this.Depth[Cell].Raw.Value+this.Raised[Cell])));
+    }
+    /// <summary>床に埋まっている分は、水を押しのけない。</summary>
+    private long Under(in WaterLoad Load,int Cell,long Level){
+        var (Bottom,Top)=(Math.Max(Load.Bottom.Raw.Value,this.Beds[Cell]),Load.Top.Raw.Value);
+        return Multiply(Math.Clamp(Level-Bottom,0,Math.Max(Top-Bottom,0)),Load.Share.Raw.Value);
+    }
+    /// <summary>
+    /// 物が押しのけた水の分だけ、水面を高くする。水面が上がると物はもっと沈むので、決まった回数だけ求め直す。
+    /// 水面の一部だけを覆う物では正しい高さに近づき、マスを全部覆う浮いた物では、押しのけた高さの 3/4 で止まる。
+    /// </summary>
+    private void Raise(){
+        for(var From=0;From<this.Loads.Count;){
+            var (Column,Row)=(this.Loads[From].Column,this.Loads[From].Row);
+            var Cell=this.Index(Column,Row);
+            var To=From+1;
+            while(To<this.Loads.Count&&this.Loads[To].Column==Column&&this.Loads[To].Row==Row){ To++; }
+            var Deep=this.Depth[Cell].Raw.Value;
+            var Higher=0L;
+            for(var Again=0;Again<Tries&&Deep>0;Again++){
+                var Sum=0L;
+                for(var Index=From;Index<To;Index++){ Sum+=this.Under(this.Loads[Index],Cell,this.Beds[Cell]+Deep+Higher); }
+                Higher=Math.Min(Sum,(1L<<DepthBits)-Deep);
+            }
+            this.Raised[Cell]=Higher;
+            From=To;
+        }
+    }
+    /// <summary>水面を持ち上げる高さを求め直す回数。増やすほど波が速くなり、1 回に分ける時間を短くしないと計算が荒れる。</summary>
+    private const int Tries=3;
+    /// <summary>持ち上げた高さを、深さへ足す（引く）。</summary>
+    private void Lift(int Sign){
+        var Last=-1;
+        foreach(ref readonly var Load in CollectionsMarshal.AsSpan(this.Loads)){
+            var Cell=this.Index(Load.Column,Load.Row);
+            if(Cell==Last){ continue; }
+            Last=Cell;
+            this.Depth[Cell]=new(new(this.Depth[Cell].Raw.Value+Sign*this.Raised[Cell]));
+        }
+    }
+    /// <summary>マスの水を、物が引きずる。勢いは、マスの両側の境目へ半分ずつ配る。</summary>
+    /// <param name="PushR">水の速さ × 深さが変わる量。</param>
+    /// <param name="BodyR">物の速さ。境目の水は、これに近づくだけで、追い越さない。</param>
+    internal void Drive(int Column,int Row,Fixed64 PushR,Fixed64 PushF,Fixed64 BodyR,Fixed64 BodyF){
+        var Cell=this.Index(Column,Row);
+        if(Column>0||this.Grid.OpenLeft){ this.Drive(this.SpeedR,Cell,1,PushR.Raw.Value,BodyR.Raw.Value); }
+        if(Column<this.Grid.Columns-1||this.Grid.OpenRight){ this.Drive(this.SpeedR,Cell+1,1,PushR.Raw.Value,BodyR.Raw.Value); }
+        if(Row>0||this.Grid.OpenBack){ this.Drive(this.SpeedF,Cell,this.Stride,PushF.Raw.Value,BodyF.Raw.Value); }
+        if(Row<this.Grid.Rows-1||this.Grid.OpenFront){ this.Drive(this.SpeedF,Cell+this.Stride,this.Stride,PushF.Raw.Value,BodyF.Raw.Value); }
+        this.Wake(Column,Row);
+    }
+    private void Drive(Fixed64[]Speeds,int Face,int Side,long Push,long Body){
+        // 境目の水の厚みは、両側の平均。勢いも半分なので、厚みの合計で割る。
+        var Thick=this.Depth[Face-Side].Raw.Value+this.Depth[Face].Raw.Value;
+        if(Thick<=Dry*2){ return; }
+        var Speed=Speeds[Face].Raw.Value;
+        var Most=(Body-Speed)/2;
+        var Change=(long)Int128.Clamp((Int128)Push*One/Thick,Math.Min(Most,0),Math.Max(Most,0));
+        Speeds[Face]=new(new(Math.Clamp(Speed+Change,-this.Limit,this.Limit)));
     }
     internal bool Accepts(Fixed64 Depth)=>Depth.Raw.Value>=0&&Depth.Raw.Value>>DepthBits==0;
     internal bool AcceptsSpeed(Fixed64 Speed)=>Speed.Raw.Value<=this.Limit&&Speed.Raw.Value>=-this.Limit;
@@ -298,8 +409,12 @@ internal sealed class WaterFlowSolver {
             this.Overflowed=true;
             return;
         }
+        // 水面の高さの差だけに、物が押しのけた分を足す。水そのものは増えも減りもしない。
+        this.Raise();
+        this.Lift(1);
         foreach(var Block in Blocks){ this.Moving[Block]|=this.Push(this.Area(Block)); }
         this.PassGates(true);
+        this.Lift(-1);
         (this.SpeedR,this.NextR)=(this.NextR,this.SpeedR);
         (this.SpeedF,this.NextF)=(this.NextF,this.SpeedF);
     }

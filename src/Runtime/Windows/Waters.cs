@@ -159,8 +159,9 @@ public sealed class Waters {
     /// <summary>水に触れている剛体へ、水が押す力を渡す。</summary>
     internal void Push(PhysicsDomainRuntime Domain,ulong Tick,int TickRate){
         this.SurfacesChanged=!this.Surfaces.SequenceEqual(this.SurfacesBefore);
-        // 記録から再生している間は、剛体は記録のとおりに動く。水だけを計算し直す。
-        if(Domain.CacheState is PhysicsCachePlaybackState.Playing or PhysicsCachePlaybackState.Faulted){ return; }
+        if(Domain.CacheState==PhysicsCachePlaybackState.Faulted){ return; }
+        // 記録から再生している間は、剛体は記録のとおりに動く。剛体が水を押す力だけを、同じように計算し直す。
+        var Recorded=Domain.CacheState==PhysicsCachePlaybackState.Playing;
         this.Touching.Clear();
         foreach(var Flow in this.Flows){
             if(Flow.TryBounds(out var Bounds)){ this.Collect(Domain,in Bounds,Flow.Affects,Flow.CellSize,Flow.Changed); }
@@ -186,12 +187,13 @@ public sealed class Waters {
                     Floating.Tick=Tick;
                     continue;
                 }
-                Domain.Commands.Impulse(Tick,Source,Sequence++,Entity,Logical.Vector3.Zero);
+                if(!Recorded){ Domain.Commands.Impulse(Tick,Source,Sequence++,Entity,Logical.Vector3.Zero); }
             }
             if(!Known){ this.Afloat.Add(Entity,Floating=new()); }
             Floating!.Push=Push;
             Floating.Tick=Tick;
-            Domain.Commands.Water(Tick,Source,Sequence++,Entity,Push.Force,Push.Torque);
+            if(!Recorded){ Domain.Commands.Water(Tick,Source,Sequence++,Entity,Push.Force,Push.Torque); }
+            this.Drive(in Body,in Push,DeltaSeconds);
         }
         // 水が引いた。浮いたまま眠っている物は、起きて落ちる。
         this.Gone.Clear();
@@ -201,7 +203,22 @@ public sealed class Waters {
         this.Gone.Sort(static(Left,Right)=>Left.Id.CompareTo(Right.Id));
         foreach(var Entity in this.Gone){
             this.Afloat.Remove(Entity);
-            if(Domain.MutableWorld.TryGetFloating(Entity,out var Body)&&Body.IsSleeping){ Domain.Commands.Impulse(Tick,Source,Sequence++,Entity,Logical.Vector3.Zero); }
+            if(!Recorded&&Domain.MutableWorld.TryGetFloating(Entity,out var Body)&&Body.IsSleeping){ Domain.Commands.Impulse(Tick,Source,Sequence++,Entity,Logical.Vector3.Zero); }
+        }
+    }
+    /// <summary>剛体が水から受けた抵抗を、水へ返す。上下の力は、押しのけた水の高さで返してある。</summary>
+    private void Drive(in FloatingBody Body,in WaterPush Push,LogicalScalar DeltaSeconds){
+        if(Push.Force.R.IsZero&&Push.Force.F.IsZero||!TryNarrow(Body.Velocity.Linear.R,out var SpeedR)||!TryNarrow(Body.Velocity.Linear.F,out var SpeedF)){ return; }
+        var Under=default(Fixed64);
+        foreach(var (Flow,_,_) in this.Near.Flows){ Under+=Flow.Loads.Under(Body.StableId,Flow.Solver); }
+        if(Under<=Of(WaterFlows.Shallow>>10)){ return; }
+        foreach(var (Flow,_,_) in this.Near.Flows){
+            if(Flow.Density<=LogicalScalar.Zero){ continue; }
+            var Share=-DeltaSeconds/(Flow.Density*LogicalScalar.FromInt64(1000)*Widen(Under));
+            if(!TryNarrow(Push.Force.R*Share,out var PushR)||!TryNarrow(Push.Force.F*Share,out var PushF)){ continue; }
+            // 世界の向きを、範囲の向きへ直す。
+            var (RR,RF,FR,FF)=(Narrow(Flow.Place.M11),Narrow(Flow.Place.M13),Narrow(Flow.Place.M31),Narrow(Flow.Place.M33));
+            Flow.Loads.Drive(Body.StableId,Flow.Solver,PushR*RR+PushF*RF,PushR*FR+PushF*FF,SpeedR*RR+SpeedF*RF,SpeedR*FR+SpeedF*FF);
         }
     }
     /// <summary>水が出す命令の送り主。</summary>

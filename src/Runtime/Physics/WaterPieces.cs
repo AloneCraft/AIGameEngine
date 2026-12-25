@@ -102,8 +102,12 @@ internal static class WaterPieces {
         }
         if(Left>Right||Back>Front){ return []; }
         var Cells=new Sheet(Left,Back,Right-Left+1,Front-Back+1);
+        Span<Fixed64Vector>Room=stackalloc Fixed64Vector[Most*5];
         foreach(var (Points,Faces) in Surfaces){
-            for(var Face=0;Face<Faces.Length;Face+=3){ Cut([Points[Faces[Face]],Points[Faces[Face+1]],Points[Faces[Face+2]]],in Cells); }
+            for(var Face=0;Face<Faces.Length;Face+=3){
+                (Room[0],Room[1],Room[2])=(Points[Faces[Face]],Points[Faces[Face+1]],Points[Faces[Face+2]]);
+                Cut(Room,in Cells);
+            }
         }
         var Result=new List<WaterPiece>();
         for(var Index=0;Index<Cells.Found.Length;Index++){
@@ -131,21 +135,35 @@ internal static class WaterPieces {
         }
     }
     /// <summary>三角形を、行と列で切り分ける。切った所の一番低い点と高い点が、そのマスで占める高さになる。面の下の体積を、面の向きの符号を付けて足すと、形の体積になる。</summary>
-    private static void Cut(ReadOnlySpan<Fixed64Vector>Triangle,in Sheet Cells){
-        Span<Fixed64Vector>Band=stackalloc Fixed64Vector[Most];
-        Span<Fixed64Vector>Rest=stackalloc Fixed64Vector[Most];
-        Span<Fixed64Vector>Cell=stackalloc Fixed64Vector[Most];
-        Span<Fixed64Vector>Side=stackalloc Fixed64Vector[Most];
-        Triangle.CopyTo(Rest);
-        var Left=Triangle.Length;
-        if(!Enter(Rest,ref Left,Band,true,Cells.Back,Cells.Rows,out var Row,out var LastRow)){ return; }
+    /// <param name="Room">作業場所。始めの 3 つに、三角形の角を入れて渡す。</param>
+    private static void Cut(Span<Fixed64Vector>Room,in Sheet Cells){
+        var Rest=new Piece(Room[..(Most*2)]) { Count=3 };
+        var Band=new Piece(Room.Slice(Most*2,Most*2));
+        var Cell=Room.Slice(Most*4,Most);
+        if(!Enter(ref Rest,Cell,true,Cells.Back,Cells.Rows,out var Row,out var LastRow)){ return; }
         for(;Row<=LastRow;Row++){
-            var Count=Take(Rest,ref Left,Band,true,Row,Row==LastRow);
-            if(Count==0||!Enter(Band,ref Count,Side,false,Cells.Left,Cells.Columns,out var Column,out var LastColumn)){ continue; }
+            Band.Count=Take(ref Rest,Band.Points,true,Row,Row==LastRow);
+            if(Band.Count==0||!Enter(ref Band,Cell,false,Cells.Left,Cells.Columns,out var Column,out var LastColumn)){ continue; }
             for(;Column<=LastColumn;Column++){
-                var Kept=Take(Band,ref Count,Cell,false,Column,Column==LastColumn);
+                var Kept=Take(ref Band,Cell,false,Column,Column==LastColumn);
                 if(Kept>0){ Add(Cell[..Kept],ref Cells.Found[(Row-Cells.Back)*Cells.Columns+Column-Cells.Left]); }
             }
+        }
+    }
+    /// <summary>切っている途中の面。残りを書く場所を別に持ち、切るたびに入れ替える。</summary>
+    private ref struct Piece(Span<Fixed64Vector>Room) {
+        internal Span<Fixed64Vector>Points=Room[..Most];
+        internal Span<Fixed64Vector>Spare=Room[Most..];
+        internal int Count;
+        /// <summary>線 <paramref name="Edge"/> より上（下）だけを残し、反対側を <paramref name="Result"/> へ書く。</summary>
+        internal int Split(bool Rows,Fixed64 Edge,scoped Span<Fixed64Vector>Result,bool KeepAbove){
+            int Taken;
+            if(KeepAbove){ WaterPieces.Split(this.Points[..this.Count],Rows,Edge,Result,out Taken,this.Spare,out this.Count); }
+            else{ WaterPieces.Split(this.Points[..this.Count],Rows,Edge,this.Spare,out this.Count,Result,out Taken); }
+            var Written=this.Spare;
+            this.Spare=this.Points;
+            this.Points=Written;
+            return Taken;
         }
     }
     /// <summary>三角形を 4 本の線で切ると、点は多くて 7 つになる。</summary>
@@ -158,27 +176,26 @@ internal static class WaterPieces {
         }
     }
     /// <summary>面が重なる行（列）の始めと終わりを求め、範囲の外へ出た部分を切り落とす。重ならなければ false。</summary>
-    private static bool Enter(Span<Fixed64Vector>Points,ref int Count,Span<Fixed64Vector>Spare,bool Rows,int Start,int Size,out int First,out int Last){
-        (First,Last)=Reach(Points[..Count],Rows);
+    private static bool Enter(ref Piece Face,scoped Span<Fixed64Vector>Waste,bool Rows,int Start,int Size,out int First,out int Last){
+        (First,Last)=Reach(Face.Points[..Face.Count],Rows);
         if(Last<Start||First>=Start+Size){ return false; }
         if(First<Start){
-            Split(Points[..Count],Rows,Whole(Start),Spare,out _,Points,out Count);
+            Face.Split(Rows,Whole(Start),Waste,true);
             First=Start;
         }
         if(Last>=Start+Size){
             Last=Start+Size-1;
-            Split(Points[..Count],Rows,Whole(Start+Size),Points,out Count,Spare,out _);
+            Face.Split(Rows,Whole(Start+Size),Waste,false);
         }
-        return Count>0;
+        return Face.Count>0;
     }
-    /// <summary>行（列）1 つ分を <paramref name="Result"/> へ取り出し、残りを <paramref name="Points"/> に残す。</summary>
-    private static int Take(Span<Fixed64Vector>Points,ref int Count,Span<Fixed64Vector>Result,bool Rows,int Here,bool Last){
+    /// <summary>行（列）1 つ分を <paramref name="Result"/> へ取り出し、残りを <paramref name="Face"/> に残す。</summary>
+    private static int Take(ref Piece Face,scoped Span<Fixed64Vector>Result,bool Rows,int Here,bool Last){
         if(Last){
-            Points[..Count].CopyTo(Result);
-            return Count;
+            Face.Points[..Face.Count].CopyTo(Result);
+            return Face.Count;
         }
-        Split(Points[..Count],Rows,Whole(Here+1),Result,out var Taken,Points,out Count);
-        return Taken;
+        return Face.Split(Rows,Whole(Here+1),Result,true);
     }
     /// <summary>点の並びが重なる行（列）の、始めと終わり。</summary>
     private static (int First,int Last)Reach(ReadOnlySpan<Fixed64Vector>Points,bool Rows){
@@ -198,27 +215,25 @@ internal static class WaterPieces {
         if(Rows){ return Point.F; }
         return Point.R;
     }
-    /// <summary>面を、線 <paramref name="Edge"/> で 2 つに分ける。書き込む先は、元の点の並びと同じでもよい。</summary>
+    /// <summary>面を、線 <paramref name="Edge"/> で 2 つに分ける。書き込む先は、元の点の並びと重ならないこと。</summary>
     private static void Split(ReadOnlySpan<Fixed64Vector>Points,bool Rows,Fixed64 Edge,Span<Fixed64Vector>Below,out int BelowCount,Span<Fixed64Vector>Above,out int AboveCount){
-        Span<Fixed64Vector>Low=stackalloc Fixed64Vector[Most];
-        Span<Fixed64Vector>High=stackalloc Fixed64Vector[Most];
         BelowCount=AboveCount=0;
         if(Points.Length==0){ return; }
         var Near=(Along(in Points[0],Rows)-Edge).Raw.Value;
         for(var Index=0;Index<Points.Length;Index++){
             ref readonly var Here=ref Points[Index];
-            ref readonly var Next=ref Points[(Index+1)%Points.Length];
+            var After=Index+1;
+            if(After==Points.Length){ After=0; }
+            ref readonly var Next=ref Points[After];
             var Far=(Along(in Next,Rows)-Edge).Raw.Value;
-            if(Near<=0){ Low[BelowCount++]=Here; }
-            if(Near>=0){ High[AboveCount++]=Here; }
+            if(Near<=0){ Below[BelowCount++]=Here; }
+            if(Near>=0){ Above[AboveCount++]=Here; }
             if(Near>0&&Far<0||Near<0&&Far>0){
                 var Middle=Here+(Next-Here)*(Of(Near)/Of(Near-Far));
-                Low[BelowCount++]=Middle;
-                High[AboveCount++]=Middle;
+                Below[BelowCount++]=Middle;
+                Above[AboveCount++]=Middle;
             }
             Near=Far;
         }
-        Low[..BelowCount].CopyTo(Below);
-        High[..AboveCount].CopyTo(Above);
     }
 }

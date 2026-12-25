@@ -18,4 +18,7 @@ public sealed partial class DeterministicPhysicsWorld {
         Result=new(StableId,Collider.Shape,Collider.Center,Collider.HalfExtents,Collider.Radius,Collider.HalfHeight,Body.Asset,Body.Position,Body.Rotation);
         return true;
     }
+    /// <summary>水を押しのけて動く物の、今の形と置き方。剛体のうち、力で動く物と、ゲームが動かす物が当たる。</summary>
+    internal bool TryGetWading(Entity Entity,out PlacedShape Result)=>
+        this.TryGetBlocking(Entity,out Result)&&this.Bodies[Result.StableId].RigidBody is not null&&Result.Asset is not{ Kind:PhysicsShapeAssetKind.StaticTriangleMesh };
 }
