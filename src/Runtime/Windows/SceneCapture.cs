@@ -32,7 +32,7 @@ internal struct SceneCaptureSync:ISystem {
         if(!float.IsFinite(Capture.NearZ)||Capture.NearZ<=0f||!float.IsFinite(Capture.FarZ)||Capture.FarZ<=Capture.NearZ||!(Capture.FovYRadians>0f&&Capture.FovYRadians<MathF.PI)
             ||LightTransform.TryGetRectanglePose(Entity,State.World,Host,out var Eye,out var Forward,out var Up,out _)!=FixedTransformStatus.Success){ return; }
         var Camera=RenderCamera.CreateFirstPerson(Eye);
-        if(!RenderCamera.IsIdentityWorldOrientation(Forward,Up)&&!Camera.TrySetWorldOrientation(Forward,Up)){ return; }
+        if(!Camera.TrySetWorldOrientation(Forward,Up)){ return; }
         Host.AddSceneCapture(new RenderSceneCapture(Target,RenderViewSource.Perspective(Camera.GetView(),Eye,new RadialViewParameters(Capture.FovYRadians,Capture.NearZ,Capture.FarZ)).Resolve(Target.Width,Target.Height)));
     }
 }

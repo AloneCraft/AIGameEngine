@@ -1,13 +1,14 @@
 {
-  "utc": "2026-12-24T21:23:22Z",
-  "sourceFingerprint": "1ddd8e35f5eae4d253455c4aad3b4ae2ff02611a9f82cc52d217f3f9f8c3b5c0",
-  "freezeFingerprint": "68a3b818401cbef80fbff7ec89d19256e71996343f6110f429cbc6ea2f3b2307",
+  "utc": "2026-12-25T08:21:17Z",
+  "sourceFingerprint": "c5766924d46226af3c33013ce31ab556f1e4ee3da1b24cd169b87a98bbba5129",
+  "freezeFingerprint": "a0d6db6ff8c79781de58730aedf57149e8d2a1a59d5145fe1fee2539db23b7ea",
   "checks": [
     "build-studio",
     "build-cli",
     "build-probe",
     "behavior",
-    "unsaved-map"
+    "unsaved-map",
+    "busy"
   ],
   "mutants": [
     "always-open",
@@ -21,6 +22,10 @@
     "switch-not-asked",
     "save-failure-ignored",
     "discard-keeps-map",
-    "asks-without-changes"
+    "asks-without-changes",
+    "busy-locks-exit",
+    "busy-exit-refused",
+    "disabled-run-succeeds",
+    "close-leaves-ai"
   ]
 }

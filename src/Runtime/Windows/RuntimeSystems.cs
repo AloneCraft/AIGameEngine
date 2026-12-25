@@ -42,17 +42,15 @@ internal static class LightTransform {
 internal static class CameraTransform {
     public static FixedTransformStatus TryApplyWorldOrientation(
         in FixedAffineTransform CameraWorld,
-        ref RenderCamera Camera,
-        out bool UsesTransformOrientation){
+        ref RenderCamera Camera){
         FixedTransformStatus Status=CameraWorld.TryGetCameraBasis(
             out Vector3 Forward,out Vector3 Up);
         if(Status!=FixedTransformStatus.Success){
-            UsesTransformOrientation=false;
             return Status;
         }
 
-        UsesTransformOrientation=!RenderCamera.IsIdentityWorldOrientation(Forward,Up);
-        if(!UsesTransformOrientation||Camera.TrySetWorldOrientation(Forward,Up)){
+        // カメラは前のフレームの向きを持っている。回転が 0 のときも必ず書く。
+        if(Camera.TrySetWorldOrientation(Forward,Up)){
             return FixedTransformStatus.Success;
         }
 
@@ -256,7 +254,7 @@ internal struct LevelLoad:ISystem {
             if(CameraResolveStatus==FixedTransformResolveStatus.Success){
                 RenderCamera ActiveRenderCamera=Host.RenderCamera;
                 FixedTransformStatus CameraStatus=CameraTransform.TryApplyWorldOrientation(
-                    CameraWorld,ref ActiveRenderCamera,out _);
+                    CameraWorld,ref ActiveRenderCamera);
                 LevelRuntime.LastCameraTransformStatus=CameraStatus;
                 // 値を変更すると（Scene Designer またはゲームによる変更）、シーンカメラのコンポーネントが置き換わるため、
                 // 投影を毎フレーム再取得する。ライトと同様に、使用不能な値なら最後に有効だった値を維持する。
@@ -321,7 +319,7 @@ internal struct LevelLoad:ISystem {
         }
 
         FixedTransformStatus InitialCameraStatus=CameraTransform.TryApplyWorldOrientation(
-            InitialCameraWorld,ref Camera,out _);
+            InitialCameraWorld,ref Camera);
         LevelRuntime.LastCameraTransformStatus=InitialCameraStatus;
         if(InitialCameraStatus!=FixedTransformStatus.Success){
             throw new InvalidOperationException(
@@ -529,7 +527,7 @@ internal static class RadialObserverView {
             return false;
         }
         var View=RenderCamera.CreateFirstPerson(Vector3.Zero);
-        if(!RenderCamera.IsIdentityWorldOrientation(Forward,Up)&&!View.TrySetWorldOrientation(Forward,Up)){
+        if(!View.TrySetWorldOrientation(Forward,Up)){
             return false;
         }
         var ViewProjection=View.GetView()*Matrix4x4.CreatePerspectiveFieldOfView(Observer.FovYRadians,Width/(float)Height,Observer.NearZ,Far);

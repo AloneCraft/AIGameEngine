@@ -168,13 +168,6 @@ public struct RenderCamera {
         this.Up=NormalizedUp;
         return true;
     }
-    /// <summary>解決済み Transform の基底が、見た目上、従来の単位姿勢と同じか判定する。ローカル +Z 方向のロールだけを単位カメラと誤認しないよう、両軸を検査する。</summary>
-    public static bool IsIdentityWorldOrientation(Vector3 Forward,Vector3 Up){
-        const float CosineTolerance=1e-5f;
-        return TryNormalizeOrientation(Forward,Up,out Vector3 NormalizedForward,out Vector3 NormalizedUp)
-            &&Vector3.Dot(NormalizedForward,Vector3.UnitZ)>=1f-CosineTolerance
-            &&Vector3.Dot(NormalizedUp,Vector3.UnitY)>=1f-CosineTolerance;
-    }
     /// <summary>
     /// Transform のローカル +Z / +Y のワールド基底を正規化し、+Z 方向を維持する。上方向ベクトルを前方ベクトルへの射影で補正し、親の不均一スケールによる GPU ビュー行列の歪みを防ぐ。
     /// 潰れた基底や有限でない基底は拒否する。
