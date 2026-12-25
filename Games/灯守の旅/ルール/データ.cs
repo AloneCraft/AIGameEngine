@@ -12,7 +12,13 @@ public static class 表 {
     public static readonly 職業[]並び=[職業.剣士,職業.拳士,職業.癒し手,職業.術師];
     public const int 最大レベル=20;
     /// <summary>そのレベルになるのに必要な、合計の経験。</summary>
-    public static int 必要経験(int レベル)=>レベル<=1?0:10*(レベル-1)*レベル;
+    public static int 必要経験(int レベル){
+        if(レベル<=1){
+            return 0;
+        }else{
+            return 10*(レベル-1)*レベル;
+        }
+    }
     public static (int HP,int MP,int 力,int 守り,int 速さ)能力(職業 職,int レベル){
         var 段=レベル-1;
         return 職 switch{
