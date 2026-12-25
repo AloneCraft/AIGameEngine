@@ -20,7 +20,7 @@ internal static class Course {
     [ExternalNumericAdapter]
     internal static JsonObject Compare(){
         var Result=new JsonObject();
-        var Flat=new[]{Slope(44),Slope(46),Step(44),Step(47),Climb(70),Climb(60),Climb(80),Triangles()};
+        var Flat=new[]{Slope(44),Slope(46),Step(44),Step(47),Climb(70),Climb(60),Climb(80),Triangles(),BoxStep(44),BoxStep(47)};
         Result["flatChoices"]=Choices(Flat);
         var Wrong=new JsonArray();
         var Largest=0.0;
@@ -28,7 +28,7 @@ internal static class Course {
         var Compared=0;
         foreach(var (Name,Axis,Angle) in Turns){
             Session.Require(LogicalQuaternion.TryCreateAxisAngle(Axis,LogicalMath.Pi*Angle/180,out var Turn));
-            var Turned=new[]{Slope(44,Turn),Slope(46,Turn),Step(44,Turn),Step(47,Turn),Climb(70,Turn),Climb(60,Turn),Climb(80,Turn),Triangles(Turn)};
+            var Turned=new[]{Slope(44,Turn),Slope(46,Turn),Step(44,Turn),Step(47,Turn),Climb(70,Turn),Climb(60,Turn),Climb(80,Turn),Triangles(Turn),BoxStep(44,Turn),BoxStep(47,Turn)};
             if(!JsonNode.DeepEquals(Choices(Flat),Choices(Turned))){Wrong.Add(Name);}
             for(var Index=0;Index<Flat.Length;Index++){
                 for(var Tick=0;Tick<Flat[Index].Path.Count;Tick++){
@@ -58,7 +58,7 @@ internal static class Course {
         return [(new(0,-1,0),LogicalQuaternion.Identity,new(50,1,50)),(new Logical.Vector3(3,0,0)+Along,Lean,new(6,Half,4))];
     },static _=>new(1,0,0),2);
 
-    /// <summary>決まった高さ（cm）の段を登れるか。登れる段は 45 cm まで。箱の角は斜めの面とみなされるので、段は三角形で作る。</summary>
+    /// <summary>決まった高さ（cm）の段を登れるか。登れる段は 45 cm まで。段は三角形で作る。</summary>
     private static Trip Step(int Centimetres,LogicalQuaternion? Turn=null)=>Run(Turn,Session=>{
         var Top=LogicalScalar.FromRatio(Centimetres,100);
         Session.Physics.Shapes.Add(PhysicsShapeAsset.CreateStaticTriangleMesh("step",
@@ -67,6 +67,12 @@ internal static class Course {
         Session.Solid(default,Turn??LogicalQuaternion.Identity,new Collider{Shape=ColliderShape.StaticTriangleMesh,Asset="step"});
         return [];
     },static _=>new(1,0,0),LogicalScalar.FromRatio(2,5));
+
+    /// <summary>箱で作った、決まった高さ（cm）の段を登れるか。</summary>
+    private static Trip BoxStep(int Centimetres,LogicalQuaternion? Turn=null)=>Run(Turn,Session=>[
+        (new(-8,-1,0),LogicalQuaternion.Identity,new(20,1,20)),
+        (new(23,LogicalScalar.FromRatio(Centimetres,100)-1,0),LogicalQuaternion.Identity,new(20,1,20))
+    ],static _=>new(1,0,0),LogicalScalar.FromRatio(2,5));
 
     /// <summary>箱の床と坂と階段の上を、向きを変え、跳びながら歩く。</summary>
     private static Trip Climb(int JumpTick,LogicalQuaternion? Turn=null)=>Run(Turn,Session=>{

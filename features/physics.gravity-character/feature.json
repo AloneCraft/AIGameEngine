@@ -1,6 +1,6 @@
 {
   "feature": "physics.gravity-character",
-  "purpose": "キャラクターとカメラの「上」を、その場所の重力の反対に合わせる。丸い小さな惑星のどこに立っても、足を地面に付けて歩き、跳べる。重力の向きが急に変わったら、体もカメラも少しずつ傾ける",
+  "purpose": "キャラクターとカメラの「上」を、その場所の重力の反対に合わせる。丸い小さな惑星のどこに立っても、足を地面に付けて歩き、跳べる。重力の向きが急に変わったら、体もカメラも少しずつ傾ける。箱で作った段も、設定の高さまで登れる",
   "outOfScope": [
     "浮力、布、髪、粒子（段階 4）",
     "引く相手を選ぶ設定（段階 5）",
@@ -9,22 +9,27 @@
     "速さの合否"
   ],
   "invariants": [
-    "重力の源が無い場面の動きを、着地の判定のほかは最後の桁まで変えない",
+    "重力の源が無い場面の動きを、着地の判定と、箱の段の登り方のほかは最後の桁まで変えない",
     "場面を重力ごと回しても、登れる坂と段が変わらない",
     "スレッドの数、原点からの遠さ、保存と再開で結果を変えない",
     "世界の座標と速度は固定小数点で計算する"
   ],
   "oracle": [
-    "キャラクターを変える前の版に、着地の判定の直しだけを入れた版で記録した、平らな場面の全部のティック",
+    "キャラクターを変える前の版に、着地の判定の直しと、箱の段の直しだけを入れた版で記録した、平らな場面の全部のティック",
     "球の半径とカプセルの高さから決まる、体の中心の距離",
     "距離の 2 乗に反比例する重力で、跳んで戻るまでの時間の式（エネルギーの保存から積分した式）",
     "回す前の同じ場面",
-    "角度 ÷ 1 秒に回る角度"
+    "角度 ÷ 1 秒に回る角度",
+    "三角形で作った同じ形の段と、設定した登れる高さ（45 cm）"
   ],
   "needsAuthor": [
     {
       "question": "重力の向きが急に変わったとき、体とカメラをどう傾けるか",
       "answer": "体もカメラも少しずつ傾ける（2026-12-24）"
+    },
+    {
+      "question": "箱の縁から、体の中心がどれだけ外へ出ても立っていられるようにするか",
+      "answer": "三角形の床と同じ 30 cm（2026-12-24）"
     }
   ],
   "documents": [
@@ -42,6 +47,7 @@
     "tests/CharacterGravityProbe/Planet.cs",
     "tests/CharacterGravityProbe/Course.cs",
     "tests/CharacterGravityProbe/Landing.cs",
+    "tests/CharacterGravityProbe/Steps.cs",
     "tests/CharacterGravityProbe/Change.cs",
     "features/physics.gravity-character/平らな場面の記録.json"
   ],
@@ -68,7 +74,7 @@
         "build-probe"
       ],
       "stage": 3,
-      "purpose": "源の無い場面の動き、カメラ、アニメーションへ渡す値、足の下の高さが、変える前の版に着地の直しだけを入れた版と、全部のティックで同じ",
+      "purpose": "源の無い場面の動き、カメラ、アニメーションへ渡す値、足の下の高さが、変える前の版に着地の直しと箱の段の直しだけを入れた版と、全部のティックで同じ",
       "run": [
         "dotnet",
         "tests/CharacterGravityProbe/bin/Debug/net10.0-windows10.0.19041.0/win-x64/CharacterGravityProbe.dll",
@@ -243,7 +249,9 @@
             true,
             true,
             true,
-            true
+            true,
+            true,
+            false
           ]
         },
         {
@@ -261,7 +269,7 @@
         },
         {
           "measure": "turnedComparedTicks",
-          "value": 11520
+          "value": 14400
         }
       ]
     },
@@ -306,6 +314,75 @@
         {
           "measure": "risesFromInside",
           "value": true
+        }
+      ]
+    },
+    {
+      "id": "steps",
+      "needs": [
+        "build-probe"
+      ],
+      "stage": 3,
+      "purpose": "箱と三角形のどちらで作った段も、歩く速さと向き、助走の有無によらず 45 cm まで登れ、46 cm は登れず、登れない壁へめり込まない。縁に立てる長さは両方とも同じで、跳び乗れる高さは伸びない",
+      "startsFailing": true,
+      "run": [
+        "dotnet",
+        "tests/CharacterGravityProbe/bin/Debug/net10.0-windows10.0.19041.0/win-x64/CharacterGravityProbe.dll",
+        "steps",
+        "{measure}"
+      ],
+      "timeoutSeconds": 120,
+      "expect": [
+        {
+          "measure": "triedSteps",
+          "value": 168
+        },
+        {
+          "measure": "missedSteps",
+          "value": []
+        },
+        {
+          "measure": "tooHighSteps",
+          "value": []
+        },
+        {
+          "measure": "lastSlippedStopTick",
+          "op": "le",
+          "value": 3
+        },
+        {
+          "measure": "boxPerchCentimetres",
+          "value": 30
+        },
+        {
+          "measure": "trianglePerchCentimetres",
+          "value": 30
+        },
+        {
+          "measure": "walkOffCentimetres",
+          "op": "le",
+          "value": 32
+        },
+        {
+          "measure": "wallSunkMetres",
+          "op": "le",
+          "value": 0.001
+        },
+        {
+          "measure": "leapsOnto140",
+          "value": 14
+        },
+        {
+          "measure": "leapsOnto146",
+          "value": 0
+        },
+        {
+          "measure": "stairsUp",
+          "value": 8
+        },
+        {
+          "measure": "stairsDownFallingTicks",
+          "value": 0
         }
       ]
     },
