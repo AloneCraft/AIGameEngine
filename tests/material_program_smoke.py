@@ -2,6 +2,7 @@
 
 事前に tests/MaterialProgramProbe を同じ構成でビルドする。計算で描いた絵は、同じ値を部品（SurfaceMaterial）に書いた絵と同じになるはず。
 計算でしか作れない物（抜き、揺れる形、足し合わせ、屈折）は、描いた場所の絵が変わることと、揺れる形が時間で変わることを確かめる。
+画像へ描いた絵は、描いた回数と画像の値がちょうど合うときだけ緑になる箱で確かめる。
 """
 import argparse
 import json
@@ -33,13 +34,21 @@ def changed(left, right, limit, area=None):
     return sum(any(abs(a[i + c] - b[i + c]) > limit for c in range(3)) for y in range(y0, y1) for i in range((y * width + x0) * 3, (y * width + x1) * 3, 3))
 
 
+def green(picture, area):
+    """範囲の中の、緑の画素と赤の画素の数。"""
+    width, _, pixels = picture
+    x0, y0, x1, y1 = area
+    colors = [pixels[i:i + 3] for y in range(y0, y1) for i in range((y * width + x0) * 3, (y * width + x1) * 3, 3)]
+    return sum(g > 150 and r < 90 and b < 90 for r, g, b in colors), sum(r > 150 and g < 90 and b < 90 for r, g, b in colors)
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--configuration", default="Release")
     program = next((ROOT / "tests/MaterialProgramProbe/bin" / parser.parse_args().configuration).rglob("MaterialProgramProbe.exe"))
     with tempfile.TemporaryDirectory() as folder:
         folder = Path(folder)
-        plain, same, first, later = (run(program, folder, *case) for case in (("plain", 90), ("program", 90), ("all", 90), ("all", 97)))
+        plain, same, first, later, canvas = (run(program, folder, *case) for case in (("plain", 90), ("program", 90), ("all", 90), ("all", 97), ("canvas", 90)))
     # 半透明の箱は比べない。部品の半透明は浅い角度ほど濃くするが、計算は書いた濃さをそのまま使う。
     glass = (365, 230, 475, 360)
     different = changed(plain, same, 6) - changed(plain, same, 6, glass)
@@ -47,6 +56,8 @@ def main():
     for name, area in {"抜き": (220, 170, 330, 240), "揺れる形": (375, 180, 465, 235), "足し合わせ": (515, 170, 610, 265), "屈折": (655, 175, 745, 235)}.items():
         assert changed(same, first, 2, area) > 1000, f"{name}が描かれていない"
     assert changed(first, later, 10, (375, 180, 465, 235)) > 300, "時間がたっても形が揺れていない"
+    good, bad = green(canvas, (370, 0, 590, 230))
+    assert good > 3000 and bad == 0, f"画像へ描いた値が合わない（合った画素 {good}、違う画素 {bad}）"
     print(f"MATERIAL PROGRAM SMOKE PASS (部品の値との違い {different} 画素)")
 
 

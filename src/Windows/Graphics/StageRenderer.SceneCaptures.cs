@@ -26,6 +26,8 @@ public sealed unsafe partial class StageRenderer {
         this.SceneCaptures.AddRange(Captures);
     }
     private void RecordSceneCaptures(){
+        this.RecordScreenPanels();
+        this.RecordCanvases();
         if(this.SceneCaptures.Count==0||this.PresentationMode!=RenderPresentationMode.Lit||this.DirectionalShadows.Compare){ return; }
         var Count=Math.Min(this.SceneCaptures.Count,RenderSceneCapture.MaximumPerFrame);
         for(var Index=0;Index<Count;Index++){

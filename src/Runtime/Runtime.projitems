@@ -158,6 +158,8 @@
     <Compile Include="$(MSBuildThisFileDirectory)Windows\Trail.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Windows\WorldText.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Windows\SceneCapture.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Windows\ScreenPanels.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Windows\SurfaceCanvases.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Windows\SurfaceMaterial.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Windows\MeshMaterials.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Windows\PlacedMeshes.cs" />

@@ -153,10 +153,7 @@ internal sealed partial class RenderRoster {
         if(!this.OwnSurfaces.TryGetValue(Source,out var Parts)){ this.OwnSurfaces.Add(Source,Parts=[]); }
         var Found=Parts.TryGetValue(Part,out var Known);
         if(Found&&Known.Shown==Slot&&Known.CaptureVersion==Textures.CaptureVersion){ return Known.Index; }
-        var Split=Slot.IndexOf(MeshMaterials.Override);
-        if(Textures.Surface(Slot[..Split]) is not{ }Surface){ return -1; }
-        // 後に書いた値が優先されるので、素材の値の後ろに足す。
-        Surface.ProgramValues=Surface.ProgramValues+";"+Slot[(Split+1)..];
+        if(Textures.Slot(Slot) is not{ }Surface){ return -1; }
         var Index=Known.Index;
         var Material=Textures.ToStage(in Surface);
         if(!Found&&!this.FreeSurfaces.TryPop(out Index)){ Index=Renderer.AddMaterial(Material); } else { Renderer.SetMaterial(Index,Material); }
@@ -172,7 +169,7 @@ internal sealed partial class RenderRoster {
                 Index=Renderer.AddMaterial(Textures.ToStage(in Surface));
             } else {
                 Index=Known.Index;
-                if(SurfaceTextures.UsesCapture(in Surface)){ Renderer.SetMaterial(Index,Textures.ToStage(in Surface)); }
+                if(Textures.UsesCapture(in Surface)){ Renderer.SetMaterial(Index,Textures.ToStage(in Surface)); }
             }
         }
         this.SharedSurfaces[Path]=(Index,Textures.CaptureVersion);

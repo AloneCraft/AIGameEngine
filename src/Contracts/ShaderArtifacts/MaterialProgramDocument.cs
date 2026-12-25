@@ -49,6 +49,7 @@ public sealed class MaterialProgramTexture(string Id,string Name,string Path,boo
 /// //@offset                  頂点を動かす（MaterialOffset を書く）
 /// //@normal                  面の向きを変える（MaterialNormal を書く）
 /// //@readsscene              奥の絵を、ずらして読む
+/// //@canvas                  光る色を、画像へも描ける（//@canvas signed と書くと、0 より小さい値も残す）
 /// //@value Speed "速さ" = 1   受け取る数。後の " " の中は、外から値を渡すときの名前（省くと識別子と同じ）
 /// //@texture Base "絵" = Assets/Textures/A.png srgb
 /// void MaterialSurface(MaterialInputs m,inout MaterialOutputs o){ o.BaseColor=Base.Sample(LinearSampler,m.Uv0*Speed.x).rgb; }
@@ -58,6 +59,8 @@ public sealed class MaterialProgramTexture(string Id,string Name,string Path,boo
 public sealed class MaterialProgramDocument {
     /// <summary>GPU へ渡す行（float4）のうち、全部の材質で共通の物の数。</summary>
     public const int SharedRows=4;
+    /// <summary>画像へ描くときに、材質の行の手前に置く行の数。左上と 1 画素の大きさ、横と縦の伸び、貼り位置の範囲。</summary>
+    public const int CanvasRows=3;
     /// <summary>翻訳した成果物のファイル名は、計算のファイル名の後ろにこれを付けた物。</summary>
     public const string ArtifactSuffix=".cgeshaderartifact";
     private static readonly Regex Directive=new("^\\s*//@(\\w+)[ \\t]*(.*?)\\s*$",RegexOptions.Compiled|RegexOptions.Multiline);
@@ -73,6 +76,10 @@ public sealed class MaterialProgramDocument {
     public bool HasOffset { get;private set; }
     public bool HasNormal { get;private set; }
     public bool ReadsScene { get;private set; }
+    /// <summary>画像へ描く入口を持つか。</summary>
+    public bool DrawsToCanvas { get;private set; }
+    /// <summary>画像へ描くとき、0 より小さい光る色を残すか。</summary>
+    public bool SignedCanvas { get;private set; }
     public IReadOnlyList<MaterialProgramValue>Values=>this.ValueList;
     public IReadOnlyList<MaterialProgramTexture>Textures=>this.TextureList;
     /// <summary>この材質 1 つ分の行の数。数は 1 つが 1 行、画像の番号は 4 つで 1 行。</summary>
@@ -89,6 +96,10 @@ public sealed class MaterialProgramDocument {
                 case "offset":Document.HasOffset=true;break;
                 case "normal":Document.HasNormal=true;break;
                 case "readsscene":Document.ReadsScene=true;break;
+                case "canvas":
+                    if(Rest is not("" or "signed")){ throw new InvalidDataException($"'//@canvas' takes nothing or 'signed', but got '{Rest}'."); }
+                    (Document.DrawsToCanvas,Document.SignedCanvas)=(true,Rest.Length>0);
+                    break;
                 case "value":{
                     var (Id,Name,Value)=ReadParameter(Rest,Ids);
                     Document.ValueList.Add(new(Id,Name,ReadNumbers(Value)));
@@ -137,6 +148,7 @@ public sealed class MaterialProgramDocument {
         if(this.HasOffset){ Source.Append("#define PROGRAM_OFFSET 1\n"); }
         if(this.HasNormal){ Source.Append("#define PROGRAM_NORMAL 1\n"); }
         if(this.ReadsScene){ Source.Append("#define PROGRAM_READS_SCENE 1\n"); }
+        if(this.SignedCanvas){ Source.Append("#define PROGRAM_SIGNED_CANVAS 1\n"); }
         Source.Append(MaterialProgramShaderSource.Inputs);
         for(var Index=0;Index<this.ValueList.Count;Index++){
             Source.Append("#define ").Append(this.ValueList[Index].Id).Append(" (ProgramRows[ProgramRowBase+").Append(Index).Append("u])\n");
@@ -153,6 +165,10 @@ public sealed class MaterialProgramDocument {
     /// <summary>この計算に要る入口。重ね方で決まる。</summary>
     public IReadOnlyList<ShaderArtifactEntryContract>Entries(){
         List<ShaderArtifactEntryContract>Needed=[new("ProgramVSMain","vs_6_0",ShaderArtifactEntryStage.Vertex)];
+        if(this.DrawsToCanvas){
+            Needed.Add(new("ProgramCanvasVSMain","vs_6_0",ShaderArtifactEntryStage.Vertex));
+            Needed.Add(new("ProgramCanvasPSMain","ps_6_0",ShaderArtifactEntryStage.Pixel));
+        }
         if(this.Blend>MaterialProgramBlend.Masked){
             Needed.Add(new("ProgramBlendPSMain","ps_6_0",ShaderArtifactEntryStage.Pixel));
             return Needed;

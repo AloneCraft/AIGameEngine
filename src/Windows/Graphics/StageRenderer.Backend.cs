@@ -9,5 +9,7 @@ public sealed unsafe partial class StageRenderer:IStageRenderBackend {
     void IStageRenderBackend.SetCameraPreviews(ReadOnlySpan<RenderCameraPreview>Previews)=>this.SetCameraPreviews(Previews);
     void IStageRenderBackend.SetGpuEffects(ReadOnlySpan<StageParticleField>Fields,ReadOnlySpan<StageGasVolume>Volumes)=>this.SetGpuEffects(Fields,Volumes);
     void IStageRenderBackend.SetSceneCaptures(ReadOnlySpan<RenderSceneCapture>Captures)=>this.SetSceneCaptures(Captures);
+    void IStageRenderBackend.SetScreenPanels(ReadOnlySpan<RenderScreenPanel>Panels)=>this.SetScreenPanels(Panels);
+    void IStageRenderBackend.DrawCanvases(ReadOnlySpan<RenderCanvasDraw>Draws)=>this.DrawCanvases(Draws);
     RenderCameraPreviewDiagnostics[]IStageRenderBackend.GetCameraPreviewDiagnostics()=>this.GetCameraPreviewDiagnostics();
 }

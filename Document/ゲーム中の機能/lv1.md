@@ -25,6 +25,8 @@
 | 流れる模様 | `SurfaceMaterial（Offset）` |
 | 貼り絵（デカール） | `SurfaceMaterial（Blend=Decal）` |
 | 画面に映るカメラ（描画先テクスチャ） | `SceneCapture、SurfaceMaterial（capture:名前）` |
+| 材質で画像へ描き足す（波、汚れ、模様） | `EngineHost.Canvases.Draw（名前、幅、高さ、材質）`、材質の計算の `//@canvas`、`SurfaceMaterial（capture:名前）` |
+| 世界の中に置く画面（看板や操作盤） | `EngineHost.Panels.Open（名前、幅、高さ）、SurfaceMaterial（capture:名前）` |
 | 彫り込み（視差） | `SurfaceMaterial（HeightMap、HeightDepth）` |
 | 光が中へ回り込む表面 | `SurfaceMaterial（Scattering）` |
 | 透明な膜（クリアコート） | `SurfaceMaterial（ClearCoat）` |
@@ -65,7 +67,7 @@
 | 通信で動きを写す | `NetworkSession、Replicated` |
 | 文字で並べる面 | `TileMap、TileMapCollider` |
 | 場所の響き | `ReverbZone` |
-| 計算で作る形（箱、曲がった板、帯） | `ProceduralMesh`、`ProceduralShape` |
+| 計算で作る形（箱、曲がった板、帯。頂点の色も付けられる） | `ProceduralMesh`、`ProceduralShape` |
 
 ## コードから部品の組を作るとき
 
