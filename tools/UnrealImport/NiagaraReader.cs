@@ -223,21 +223,38 @@ internal sealed class Reader{
             return At(Line,T,None);
         })];
     }
-    internal static (double Time,double Value)[] Keys(string? Text){
+    /// <summary>曲線の点 1 つ。<c>Mode</c> は、次の点までの結び方。<c>Arrive</c> と <c>Leave</c> は、点の前と後ろの傾き。</summary>
+    internal readonly record struct CurveKey(double Time,double Value,string Mode="RCIM_Linear",double Arrive=0,double Leave=0);
+    internal static CurveKey[] Keys(string? Text){
         if(Text is null||Text.Length<3){ return []; }
         return [.. UnrealText.Split(Text[1..^1]).Select(static Item=>{
             var Key=UnrealText.Struct(Item);
-            return (UnrealText.Number(Key.GetValueOrDefault("Time"),0),UnrealText.Number(Key.GetValueOrDefault("Value"),0));
+            double Of(string Name)=>UnrealText.Number(Key.GetValueOrDefault(Name),0);
+            return new CurveKey(Of("Time"),Of("Value"),Key.GetValueOrDefault("InterpMode","RCIM_Linear"),Of("ArriveTangent"),Of("LeaveTangent"));
         })];
     }
-    internal static double At((double Time,double Value)[] Line,double T,double None){
+    internal static double At(CurveKey[] Line,double T,double None){
         if(Line.Length==0){ return None; }
         if(T<=Line[0].Time){ return Line[0].Value; }
         for(var Index=1;Index<Line.Length;Index++){
             var (Before,After)=(Line[Index-1],Line[Index]);
-            if(T<=After.Time){ return Before.Value+(After.Value-Before.Value)*(T-Before.Time)/Math.Max(After.Time-Before.Time,1e-9); }
+            if(T<After.Time||T==After.Time&&Index==Line.Length-1){ return Between(Before,After,T); }
         }
         return Line[^1].Value;
+    }
+    /// <summary>UE の <c>FRichCurve</c> と同じ結び方。重み付きの傾きは、重みを使わずに読む。</summary>
+    private static double Between(CurveKey Before,CurveKey After,double T){
+        var Wide=After.Time-Before.Time;
+        if(Wide<=0){ return After.Value; }
+        if(Before.Mode=="RCIM_Constant"){
+            if(T<After.Time){ return Before.Value; }
+            return After.Value;
+        }
+        var Part=(T-Before.Time)/Wide;
+        if(Before.Mode!="RCIM_Cubic"){ return Before.Value+(After.Value-Before.Value)*Part; }
+        var (First,Second)=(Before.Value+Before.Leave*Wide/3,After.Value-After.Arrive*Wide/3);
+        var Left=1-Part;
+        return Left*Left*Left*Before.Value+3*Left*Left*Part*First+3*Left*Part*Part*Second+Part*Part*Part*After.Value;
     }
     /// <summary>図には出てくるが、見た目への影響が無いか、エンジンがいつもしている部品。</summary>
     private static readonly HashSet<string> Quiet=new(StringComparer.Ordinal){

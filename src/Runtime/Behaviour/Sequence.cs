@@ -14,7 +14,7 @@ namespace CSharpGameEngine.Runtime.Behaviour;
 ///   {"property":"camera","keys":[{"t":0,"text":"引き"},{"t":4,"text":"寄り"}]},
 ///   {"property":"event","keys":[{"t":3,"text":"着いた"}]}]}
 /// </code>
-/// <c>property</c> は position（親から見た m）、rotation（R・U・F の軸の回転数）、scale、color、emissive、light（明るさ。lm）、fov（回転数）、morph、visible、clip、camera、event。
+/// <c>property</c> は position（親から見た m）、rotation（R・U・F の軸の回転数）、scale、color、emissive、light（明るさ。lm）、fov（回転数）、morph、visible、clip、camera、event、effect（視覚効果の時刻。秒。<see cref="Effects.EffectClock"/> に書く）。
 /// <c>ease</c> は、その点へ向かう間の進み方：linear（既定）、smooth（なめらかに発進して止まる）、in、out、step（着くまで変わらない）。
 /// </summary>
 [SceneComponentOrder(SceneComponentCategory.Gameplay,41)]
@@ -144,6 +144,9 @@ internal struct SequenceApply:ISystem {
     }
     public void Update(ref MorphWeight Morph,in SequenceTarget Target,SequenceStage Stage,in State State){
         if(TryNumber(Stage,in State,in Target,SequenceProperty.Morph,out var Value)){ Morph.Weight=Value; }
+    }
+    public void Update(ref Effects.EffectClock Clock,in SequenceTarget Target,SequenceStage Stage,in State State){
+        if(Stage.TryGet(State.FixedTick,Target.Name,SequenceProperty.Effect,out var Value)){ Clock.Time=Value.Number.R; }
     }
     private static bool TryNumber(SequenceStage Stage,in State State,in SequenceTarget Target,SequenceProperty Property,out float Value){
         Value=0f;

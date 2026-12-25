@@ -1,5 +1,6 @@
 using CSharpGameEngine.Rendering.Pipeline;
 using System.Numerics;
+using CSharpGameEngine.Effects;
 namespace CSharpGameEngine.Rendering.Backend;
 /// <summary>Stage の描画のポート（ADR-0087 §1-3）。L4 が作ったフレーム計画（<see cref="StagePipelinePlan"/>）を実行する。</summary>
 public interface IStageRenderBackend:IDisposable {
@@ -80,6 +81,8 @@ public interface IStageRenderBackend:IDisposable {
     void DrawCanvases(ReadOnlySpan<RenderCanvasDraw>Draws);
     /// <summary>GPU の粒子と煙の箱の一覧。次に渡すまで、描き続ける。</summary>
     void SetGpuEffects(ReadOnlySpan<StageParticleField>Fields,ReadOnlySpan<StageGasVolume>Volumes);
+    /// <summary>C# で書いた効果の仕事。次に渡すまで、進めずに同じ物を描き続ける。</summary>
+    void SetEffects(EffectBatch?Batch);
     RenderCameraPreviewDiagnostics[]GetCameraPreviewDiagnostics();
     void Resize(int Width,int Height);
     /// <summary>計画を決める、この描画面の今の状態。</summary>

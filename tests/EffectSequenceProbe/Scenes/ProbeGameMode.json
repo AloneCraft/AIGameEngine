@@ -1,0 +1,28 @@
+{
+  "$schema": "../.cge/scene.schema.json",
+  "schemaVersion": 3,
+  "namespace": "EffectSequenceProbe.Scenes",
+  "className": "ProbeGameMode",
+  "startupOrder": 0,
+  "root": {
+    "id": "4b90c6e2-1d57-4a38-9f03-c2a56e720100",
+    "name": "GameMode",
+    "components": [
+      {
+        "type": "CSharpGameEngine.Runtime.Windows.AppHost",
+        "members": {
+          "Title": "Effect Sequence Probe",
+          "Width": 960,
+          "Height": 540
+        }
+      },
+      {
+        "type": "CSharpGameEngine.Runtime.Windows.Level",
+        "members": {
+          "ShaderArtifactPath": "Shaders/Stage.cgeshaderartifact"
+        }
+      }
+    ],
+    "children": []
+  }
+}

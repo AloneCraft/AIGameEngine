@@ -1,0 +1,40 @@
+{
+  "mode": "existing",
+  "files": {
+    "features/vfx.sources/feature.json": "65d911040c3997c4b324982525dce5fc04e9bf2a14d02dfd38f2ad4ce5d67fc6",
+    "tests/EffectSourcesProbe/Effects.cs": "f6ca3af836ae4ab1d4985e2e454e5d6e2927e73fdc38bc704130a616073145ed",
+    "tests/EffectSourcesProbe/Probe.cs": "f806577da18df4099ff8a68d058644d374e97855914faccaefcf13483d021a1d",
+    "tests/EffectSourcesProbe/Scenes/Lvl_EffectSourcesProbe.json": "84bc718293225069debb2054a0e8af6a24b060776a991a697744bea0e7b3ef3b",
+    "tests/EffectSourcesProbe/Scenes/ProbeGameMode.json": "322d1ef2755fa5936b5643a377d78ba0c18c4528906bda26f410fe1a2cf4ca2a",
+    "tests/EngineProbe/EffectSourcesProbe.cs": "e23c2caace2ec69003ae7be48911589b62dfcde07879c38313cf904d6c662dd6",
+    "tests/粒のテスト/EffectShapesSpec.cs": "fe1719f5d2f3d9db8e8a1533e7e76e038ecc4309324d44ac6a8d76af328f1dcc",
+    "tests/粒のテスト/MeshSurfaceSpec.cs": "95788666faf7a88f08a7c8a2817f8c723b34d914c4e048ac44e66ed16cb4a786",
+    "tests/粒のテスト/SceneSurfaceSpec.cs": "c57058a98a761032635f7822e15167e2ffc4b0e194e95185fa044e458dc4409a",
+    "tests/粒のテスト/WaterFieldSpec.cs": "4a5c3fe3e02b120d62776384d3f3ef0b76cdfc08ec54863a06c5eac767602228",
+    "tests/粒のテスト/WindSpec.cs": "b9836c0f4a76126f3e76efa09eb1de7dab05fd07ac5675718560bb30604dd54b",
+    "tests/粒のテスト/見本/Scenery.cs": "6600c0e6c1a43ca945a69ececcfa4945f392d1d4e14f78c661b12fbf143f61ac",
+    "tests/粒のテスト/道具/Around.cs": "8836fdac89222e5d0ac1345498dd0d82ccef909f23f071add310a82b35fcf5aa"
+  },
+  "history": [
+    {
+      "utc": "2026-12-25T00:56:35Z",
+      "mode": "existing",
+      "reason": "最初の固定",
+      "changedFiles": [
+        "features/vfx.sources/feature.json",
+        "tests/EffectSourcesProbe/Effects.cs",
+        "tests/EffectSourcesProbe/Probe.cs",
+        "tests/EffectSourcesProbe/Scenes/Lvl_EffectSourcesProbe.json",
+        "tests/EffectSourcesProbe/Scenes/ProbeGameMode.json",
+        "tests/EngineProbe/EffectSourcesProbe.cs",
+        "tests/粒のテスト/EffectShapesSpec.cs",
+        "tests/粒のテスト/MeshSurfaceSpec.cs",
+        "tests/粒のテスト/SceneSurfaceSpec.cs",
+        "tests/粒のテスト/WaterFieldSpec.cs",
+        "tests/粒のテスト/WindSpec.cs",
+        "tests/粒のテスト/見本/Scenery.cs",
+        "tests/粒のテスト/道具/Around.cs"
+      ]
+    }
+  ]
+}

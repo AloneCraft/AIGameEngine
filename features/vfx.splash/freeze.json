@@ -1,0 +1,30 @@
+{
+  "mode": "existing",
+  "files": {
+    "features/vfx.splash/feature.json": "d634b4e412f5a305d6ffa9d316021942d866857fed5535579e4010654bdbf86a",
+    "tests/EffectSplashProbe/Probe.cs": "5bcbee6b1827e808834e6bac1ba050fb508219c6701bf996014c7fce23d25809",
+    "tests/EffectSplashProbe/Scenes/Lvl_EffectSplashProbe.json": "7204311890e2135232bc9c63e2d86fd7b0f12ff8bb437e27b2cba22aeab10f79",
+    "tests/EffectSplashProbe/Scenes/ProbeGameMode.json": "f6749e7733bc2c9a7d0fd2343d36f8a1aa89b4010f8f0da7143883d70eb9e8b0",
+    "tests/EngineProbe/EffectSplashProbe.cs": "0584aa11fb6f9aad19c76d996fe811219d0b20ea4c805749c3b390bf0ec26964",
+    "tests/粒のテスト/LiquidSpec.cs": "c2acfb316c280f2da7c2c412d68a438c53616c024c5d92cfc342a4c8c5b4d326",
+    "tests/粒のテスト/見本/Tub.cs": "227f8b235a878eaabce7a9348702674bb3503615de622c2e2777de0579148ba7",
+    "tests/粒のテスト/道具/Liquids.cs": "a58d46ff2d9dadab5262a9f5a39015f0e634fefcc8817226ded6eb240558680d"
+  },
+  "history": [
+    {
+      "utc": "2026-12-25T03:16:20Z",
+      "mode": "existing",
+      "reason": "最初の固定",
+      "changedFiles": [
+        "features/vfx.splash/feature.json",
+        "tests/EffectSplashProbe/Probe.cs",
+        "tests/EffectSplashProbe/Scenes/Lvl_EffectSplashProbe.json",
+        "tests/EffectSplashProbe/Scenes/ProbeGameMode.json",
+        "tests/EngineProbe/EffectSplashProbe.cs",
+        "tests/粒のテスト/LiquidSpec.cs",
+        "tests/粒のテスト/見本/Tub.cs",
+        "tests/粒のテスト/道具/Liquids.cs"
+      ]
+    }
+  ]
+}

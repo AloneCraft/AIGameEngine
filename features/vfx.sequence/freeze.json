@@ -1,0 +1,32 @@
+{
+  "mode": "existing",
+  "files": {
+    "features/vfx.sequence/feature.json": "2758483ae2895b43ac61fe20936fa1d8eecfd3bb768b667dd72a45b207fa5cfd",
+    "tests/EffectSequenceProbe/Assets/Timeline.json": "c799852576ae4f9c0a9cad098fe547243fd327f0e47f1f2a5bdca68692419275",
+    "tests/EffectSequenceProbe/Probe.cs": "6fe00d337d10c303d6abb9f1f767648700b8551414d0dece32fa2a285f61a89b",
+    "tests/EffectSequenceProbe/Scenes/Lvl_EffectSequenceProbe.json": "80d8fe7471cd96a6f7b27fada57791673d4099fdb02a6c6f8e8c7b1483d1dc5d",
+    "tests/EffectSequenceProbe/Scenes/ProbeGameMode.json": "409eb5673171a9c4d6f9d425d2a8b5b32de0c3bfe593bedbd0e3b46ab8c9ffca",
+    "tests/EngineProbe/EffectSequenceProbe.cs": "54e2a2a86f676a9ec5803f0d8c2885a4dccf023db6c362fcb8134b0c8eb07c3d",
+    "tests/粒のテスト/EffectClockSpec.cs": "f6d1e9dd58bfc261936201af9e3ebe273caf0ff64f5bcb86278e7cf108d03219",
+    "tests/粒のテスト/道具/AndroidGl.Copies.cs": "a5b33fd6da531e4e6b53d08e32e785c4a6a913398876c8e581c5b0aead2886e7",
+    "tests/粒のテスト/道具/Clocks.cs": "c0bdb2315322606d5e5150c75eedf2515d9422f40c01160daf83efd86c252f14"
+  },
+  "history": [
+    {
+      "utc": "2026-12-25T02:44:16Z",
+      "mode": "existing",
+      "reason": "最初の固定",
+      "changedFiles": [
+        "features/vfx.sequence/feature.json",
+        "tests/EffectSequenceProbe/Assets/Timeline.json",
+        "tests/EffectSequenceProbe/Probe.cs",
+        "tests/EffectSequenceProbe/Scenes/Lvl_EffectSequenceProbe.json",
+        "tests/EffectSequenceProbe/Scenes/ProbeGameMode.json",
+        "tests/EngineProbe/EffectSequenceProbe.cs",
+        "tests/粒のテスト/EffectClockSpec.cs",
+        "tests/粒のテスト/道具/AndroidGl.Copies.cs",
+        "tests/粒のテスト/道具/Clocks.cs"
+      ]
+    }
+  ]
+}

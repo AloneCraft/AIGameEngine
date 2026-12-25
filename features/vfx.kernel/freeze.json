@@ -1,0 +1,60 @@
+{
+  "mode": "existing",
+  "files": {
+    "features/vfx.kernel/feature.json": "de322b850d68dcfcd7e8dcb3e0789663cfa0da974d3cdde43c898df3005db54e",
+    "tests/計算の変換のテスト/KernelAnswerSpec.cs": "607aa21c0324ed5a56fad94c33d6cee8a83634662d26153c12dea2ac8c4505ca",
+    "tests/計算の変換のテスト/KernelMergeSpec.cs": "e7790999f1476c542f69a115df24e5c1a07034fb19926e8830a697ae24ecfb32",
+    "tests/計算の変換のテスト/KernelProgramSpec.cs": "ecfb875e3278274165d5b1b19dad8f75d89843fc8bc54911ca92809fae68cd7f",
+    "tests/計算の変換のテスト/KernelRandomSpec.cs": "447a12c983b0c398a4e3dd47b3cabfcfd1e038340047232cb2cb596cd13c8fc2",
+    "tests/計算の変換のテスト/KernelTranslatorSpec.cs": "c7f837370347f50f23246344f2ae5cb8cbe48b0df8f8a3e1d456777192c9b11c",
+    "tests/計算の変換のテスト/見本/Names.cs": "a37eb7b47e08c92848cc07c800f4af0d6ae6a7825c8f5eeaa341c2eedc3b18d7",
+    "tests/計算の変換のテスト/見本/Sparks.cs": "a1aa88779558b8d0aecc529f370c54aa7e1c8ba5f3edba396e067a7e768ac5fd",
+    "tests/計算の変換のテスト/見本/Statements.cs": "95726dd8af834cc9760f95b62af4235125887b1ff51b2afa8107f15b084c4ce6",
+    "tests/計算の変換のテスト/道具/Comparison.cs": "bbeff74ec1926a493fe82285b3a13072146b6fef5868b3d16f416991c0d6f96e",
+    "tests/計算の変換のテスト/道具/CpuEffect.cs": "f119cb24cf3dc0b2e2de7d11233544298078db11370e5cd7e03996307313f181",
+    "tests/計算の変換のテスト/道具/DawnGpu.cs": "e269b7c2d15d5cbea0ffcd5caaa32ee048bb7ded1ad2388b6227da8f2d2ab5f1",
+    "tests/計算の変換のテスト/道具/EffectSource.cs": "bb6ad454bc6515a2b0bae4bee2894d35c50fd9e29d28f9185acf32b9d07452c0",
+    "tests/計算の変換のテスト/道具/Gpu.cs": "ae713b7cd479c1073fe1bd3a758f6f1e72f89c4411d7e917dc299fa7ced3fd67",
+    "tests/計算の変換のテスト/道具/ShaderTools.cs": "643954b5acb466047ed59d1f223e6933d24d0bd76f3f6199220fc722ce61cbbf",
+    "tests/計算の変換のテスト/道具/VulkanGpu.cs": "bb09d57c2a067693aec5d4ceaeb8de1ce2c69b98947f5ab1278d67106a8b2de4"
+  },
+  "history": [
+    {
+      "utc": "2026-12-24T16:21:56Z",
+      "mode": "new",
+      "reason": "最初の固定",
+      "changedFiles": [
+        "features/vfx.kernel/feature.json",
+        "tests/計算の変換のテスト/KernelAnswerSpec.cs",
+        "tests/計算の変換のテスト/KernelMergeSpec.cs",
+        "tests/計算の変換のテスト/KernelProgramSpec.cs",
+        "tests/計算の変換のテスト/KernelRandomSpec.cs",
+        "tests/計算の変換のテスト/KernelTranslatorSpec.cs",
+        "tests/計算の変換のテスト/見本/Names.cs",
+        "tests/計算の変換のテスト/見本/Sparks.cs",
+        "tests/計算の変換のテスト/見本/Statements.cs",
+        "tests/計算の変換のテスト/道具/Comparison.cs",
+        "tests/計算の変換のテスト/道具/CpuEffect.cs",
+        "tests/計算の変換のテスト/道具/DawnGpu.cs",
+        "tests/計算の変換のテスト/道具/EffectSource.cs",
+        "tests/計算の変換のテスト/道具/Gpu.cs",
+        "tests/計算の変換のテスト/道具/ShaderTools.cs",
+        "tests/計算の変換のテスト/道具/VulkanGpu.cs"
+      ]
+    },
+    {
+      "utc": "2026-12-24T16:46:40Z",
+      "mode": "existing",
+      "reason": "試験側の誤りを直した。ImmutableArray は参照で比べられていたので中身で比べる。格子の合計は 32 ビットで回るので 32 ビットで比べる。加えて、名前 gl、プロパティの写し、あふれる定数、ベクトルのビット演算、一部だけ書く値、ずらす幅、隣り合う格子の試験を足した",
+      "changedFiles": [
+        "features/vfx.kernel/feature.json",
+        "tests/計算の変換のテスト/KernelAnswerSpec.cs",
+        "tests/計算の変換のテスト/KernelMergeSpec.cs",
+        "tests/計算の変換のテスト/KernelProgramSpec.cs",
+        "tests/計算の変換のテスト/KernelTranslatorSpec.cs",
+        "tests/計算の変換のテスト/見本/Names.cs",
+        "tests/計算の変換のテスト/見本/Statements.cs"
+      ]
+    }
+  ]
+}

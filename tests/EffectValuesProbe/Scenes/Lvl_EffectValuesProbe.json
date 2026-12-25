@@ -1,0 +1,169 @@
+{
+  "$schema": "../.cge/scene.schema.json",
+  "schemaVersion": 3,
+  "namespace": "EffectValuesProbe.Scenes",
+  "className": "Lvl_EffectValuesProbe",
+  "startupOrder": 1,
+  "root": {
+    "id": "5b0c9c0e-8a54-4c0c-8d43-8f3f0f7f1a00",
+    "name": "Level",
+    "components": [
+      {
+        "type": "CSharpGameEngine.Runtime.Lighting.PostProcessVolume",
+        "members": {
+          "ExposureMethod": "Manual",
+          "MinEv100": 10,
+          "MaxEv100": 10,
+          "ExposureCompensation": 0,
+          "ToneMapper": "Legacy",
+          "BloomIntensity": 0
+        }
+      },
+      {
+        "type": "CSharpGameEngine.Runtime.Lighting.SkyLight",
+        "members": {
+          "Intensity": 1
+        }
+      }
+    ],
+    "children": [
+      {
+        "id": "5b0c9c0e-8a54-4c0c-8d43-8f3f0f7f1a01",
+        "name": "Floor",
+        "components": [
+          {
+            "type": "CSharpGameEngine.Entities.Transform",
+            "members": {
+              "Position": {
+                "R": 0,
+                "U": -0.5,
+                "F": 10
+              },
+              "Scale": {
+                "R": 40,
+                "U": 1,
+                "F": 60
+              }
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Windows.PrimitiveMesh",
+            "members": {
+              "Type": "Box"
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Windows.PrimitiveMaterial",
+            "members": {
+              "ColorR": 0.4,
+              "ColorG": 0.4,
+              "ColorB": 0.4,
+              "Roughness": 1
+            }
+          }
+        ],
+        "children": []
+      },
+      {
+        "id": "5b0c9c0e-8a54-4c0c-8d43-8f3f0f7f1a04",
+        "name": "Sun",
+        "components": [
+          {
+            "type": "CSharpGameEngine.Entities.Transform",
+            "members": {
+              "Position": {
+                "R": 0,
+                "U": 0,
+                "F": 0
+              },
+              "Rotation": {
+                "EulerRuf": {
+                  "R": 0.13,
+                  "U": 0.12,
+                  "F": 0
+                }
+              }
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Lighting.DirectionalLight",
+            "members": {
+              "Color": {
+                "R": 1,
+                "G": 1,
+                "B": 1
+              },
+              "Illuminance": {
+                "Lux": 2000
+              }
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Lighting.LightShadow",
+            "members": {
+              "Priority": 100,
+              "Bias": {
+                "Meters": 0.005
+              }
+            }
+          }
+        ],
+        "children": []
+      },
+      {
+        "id": "5b0c9c0e-8a54-4c0c-8d43-8f3f0f7f1a05",
+        "name": "Camera",
+        "components": [
+          {
+            "type": "CSharpGameEngine.Entities.Transform",
+            "members": {
+              "Position": {
+                "R": 0,
+                "U": 1.8,
+                "F": -7
+              }
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Windows.Camera",
+            "members": {
+              "Active": true,
+              "FarZ": 20000
+            }
+          }
+        ],
+        "children": []
+      },
+      {
+        "id": "5b0c9c0e-8a54-4c0c-8d43-8f3f0f7f1a06",
+        "name": "Ember",
+        "components": [
+          {
+            "type": "CSharpGameEngine.Entities.Transform",
+            "members": {
+              "Position": {
+                "R": 0,
+                "U": 0.1,
+                "F": 0
+              }
+            }
+          },
+          {
+            "type": "EffectValuesProbe.Ember",
+            "members": {
+              "Rate": 900,
+              "Size": {
+                "Keys": "0 0.02, 0.3 0.12, 1 0",
+                "High": "0 0.04, 0.3 0.2, 1 0"
+              },
+              "Color": {
+                "Keys": "0 4000 2400 800, 1 4000 300 60"
+              }
+            }
+          }
+        ],
+        "children": []
+      }
+    ]
+  }
+}

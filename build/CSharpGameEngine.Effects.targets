@@ -1,0 +1,37 @@
+<Project>
+  <!--
+    The GPU steps of the [Effect] structs. The source generator embeds each step as an HLSL constant in the game assembly; after the build this
+    compiles them into obj\...\Effects\<key>.cgeshaderartifact and copies them next to the game as Shaders\Effects\<key>.cgeshaderartifact.
+    The key comes from the text, so unchanged steps are skipped. A game without effects writes nothing.
+  -->
+  <PropertyGroup>
+    <CgeEffectIntermediateDirectory>$(IntermediateOutputPath)Effects\</CgeEffectIntermediateDirectory>
+  </PropertyGroup>
+  <Target Name="CompileCgeEffects" AfterTargets="CopyFilesToOutputDirectory" DependsOnTargets="BuildCgeShaderGraphCli"
+          Condition="'$(CgeGameProject)' == 'true' and '$(CgePlatform)' == 'Windows' and '$(DesignTimeBuild)' != 'true'"
+          Inputs="@(IntermediateAssembly);$(CgeShaderGraphCliExe)" Outputs="$(CgeEffectIntermediateDirectory)effects.stamp">
+    <MakeDir Directories="$(CgeEffectIntermediateDirectory)" />
+    <Exec WorkingDirectory="$(MSBuildProjectDirectory)" Command="&quot;$(CgeShaderGraphCliExe)&quot; shader-graph build-effects &quot;@(IntermediateAssembly)&quot; &quot;$(CgeEffectIntermediateDirectory).&quot; &quot;$(CgeShaderConfiguration)&quot;" />
+    <Touch Files="$(CgeEffectIntermediateDirectory)effects.stamp" AlwaysCreate="true" />
+  </Target>
+  <Target Name="CopyCgeEffects" AfterTargets="CompileCgeEffects" DependsOnTargets="CompileCgeEffects"
+          Condition="'$(CgeGameProject)' == 'true' and '$(CgePlatform)' == 'Windows' and '$(DesignTimeBuild)' != 'true'">
+    <ItemGroup>
+      <_CgeEffectArtifact Include="$(CgeEffectIntermediateDirectory)*.cgeshaderartifact" />
+      <_CgeOldEffectArtifact Include="$(OutDir)Shaders\Effects\*.cgeshaderartifact" />
+      <_CgeOldEffectArtifact Remove="@(_CgeEffectArtifact->'$(OutDir)Shaders\Effects\%(Filename)%(Extension)')" />
+    </ItemGroup>
+    <Delete Files="@(_CgeOldEffectArtifact)" />
+    <Copy SourceFiles="@(_CgeEffectArtifact)" DestinationFolder="$(OutDir)Shaders\Effects\" SkipUnchangedFiles="true" />
+  </Target>
+  <Target Name="CollectCgeEffectsForPublish" AfterTargets="ComputeFilesToPublish"
+          Condition="'$(CgeGameProject)' == 'true' and '$(CgePlatform)' == 'Windows'">
+    <ItemGroup>
+      <_CgePublishedEffect Include="$(CgeEffectIntermediateDirectory)*.cgeshaderartifact" />
+      <ResolvedFileToPublish Include="@(_CgePublishedEffect)">
+        <RelativePath>Shaders/Effects/%(Filename)%(Extension)</RelativePath>
+        <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+      </ResolvedFileToPublish>
+    </ItemGroup>
+  </Target>
+</Project>

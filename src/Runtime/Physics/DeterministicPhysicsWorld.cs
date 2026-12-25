@@ -1143,6 +1143,16 @@ public sealed partial class DeterministicPhysicsWorld:IReadOnlyPhysicsWorld {
         return true;
     }
 
+    /// <summary>当たりの形と、今の置き方。壊れた計算で止めたボディでは false。</summary>
+    internal bool TryGetSurface(ulong StableId,out Collider Collider,out PhysicsShapeAsset?Asset,out PhysicsBodyState State){
+        if(!this.Bodies.TryGetValue(StableId,out var Body)||Body.Faulted){
+            (Collider,Asset,State)=(default,null,default);
+            return false;
+        }
+        (Collider,Asset,State)=(Body.Collider,Body.Asset,CaptureBodyState(Body));
+        return true;
+    }
+
     internal bool TryGetReactionReceiver(Entity Entity,out PhysicsBodyState State){
         State=default;
         if(!this.StableIdByEntity.TryGetValue(Entity,out ulong Id)||!this.Bodies.TryGetValue(Id,out var Body)
