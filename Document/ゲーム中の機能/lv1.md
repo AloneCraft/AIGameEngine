@@ -40,7 +40,7 @@
 | 目で追い、手を伸ばす（制御リグ） | `RigGoal、JointAttachment` |
 | 動きを選んで歩く（モーションマッチング） | `MotionMatching` |
 | 決めた時刻に動かす演出（シーケンサー） | `Sequence、SequenceTarget` |
-| [力が抜ける体（ラグドールと物理アニメ）](#ラグドールの強さ) | `Ragdoll` |
+| [力が抜ける体（ラグドールと物理アニメ）](#ラグドールの強さ) | `Ragdoll（Active、Root、RootMoves、Joints、Weight、Strength）` |
 | 揺れる髪 | `Hair` |
 | 状態で行動を選ぶ（状態木） | `StateTree` |
 | [線でつないだノードで行動を選ぶ（Behavior Graph）](行動のグラフ/lv1.md) | `IBehaviorGraph、IBehaviorAction` |

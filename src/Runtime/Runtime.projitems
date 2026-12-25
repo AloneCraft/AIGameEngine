@@ -70,6 +70,7 @@
     <Compile Include="$(MSBuildThisFileDirectory)Behaviour\Sequence.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Behaviour\SequenceAsset.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Animation\Ragdoll.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Animation\RagdollBones.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Animation\MotionMatching.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Animation\SkeletonRetarget.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Animation\LocomotionStateMachine.cs" />
