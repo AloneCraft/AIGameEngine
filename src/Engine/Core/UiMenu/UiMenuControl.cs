@@ -40,16 +40,16 @@ public sealed class UiMenuControl {
     private float Waiting;
     private Press Now;
     private Vector2 PressedAt;
-    /// <summary>値を置いている <c>slider</c> の名前。</summary>
+    /// <summary>値を置いている <c>slider</c> の <see cref="UiNode.Key"/>。</summary>
     private string Bar="";
     /// <summary>押した時に、一番上に見えていた行。</summary>
     private int FirstRow;
     /// <summary>1 行に満たない、車輪の残り。</summary>
     private float Wheel;
     public UiMenuScroll Scroll { get; }=new();
-    /// <summary>カーソルの下の部品の名前。</summary>
+    /// <summary>カーソルの下の部品の <see cref="UiNode.Key"/>。</summary>
     public string Hovered { get;private set; }="";
-    /// <summary>押している部品の名前。</summary>
+    /// <summary>押している部品の <see cref="UiNode.Key"/>。</summary>
     public string Pressed { get;private set; }="";
     /// <summary>画面が開いたか、操作を受ける画面が替わった時に呼ぶ。もう押されているボタンは、離すまで数えない。</summary>
     public void Restart(in UiMenuInput Now){
@@ -63,11 +63,12 @@ public sealed class UiMenuControl {
         this.Scroll.First.Clear();
         this.Scroll.FollowsSelection=true;
     }
+    /// <param name="Position">選んでいた物が、上から何番目だったか。その物が消えていれば、同じ位置の物を選ぶ。</param>
     /// <param name="Shown">遊ぶ人が見ていた、前のフレームの場所。まだ無ければ <see langword="null"/>。</param>
-    public UiMenuState Step(UiMenu Menu,UiMenuState At,in UiMenuInput Input,float Seconds,UiMenuLayout?Shown,ICollection<UiMenuSignal>Signals){
+    public UiMenuState Step(UiMenu Menu,UiMenuState At,in UiMenuInput Input,float Seconds,UiMenuLayout?Shown,ICollection<UiMenuSignal>Signals,int Position=0){
         ArgumentNullException.ThrowIfNull(Menu);
         ArgumentNullException.ThrowIfNull(Signals);
-        At=Menu.Settle(At);
+        At=Menu.Settle(At,Position);
         var Path=At.Path;
         if(Shown is not null){ this.StepPointer(Menu,ref At,in Input,Shown,Signals); }
         this.StepWheel(Menu,At,Input.Scroll);
@@ -109,7 +110,7 @@ public sealed class UiMenuControl {
     }
     private int FirstOf(UiMenu Menu,UiMenuState At)=>this.Scroll.First.GetValueOrDefault(Menu.Opened(At)[^1].Name);
     /// <summary>行き過ぎた分は、並べる時に直る。</summary>
-    private void SendTo(UiPart Menu,int First){
+    private void SendTo(UiNode Menu,int First){
         this.Scroll.First[Menu.Name]=Math.Max(0,First);
         this.Scroll.FollowsSelection=false;
     }
@@ -149,13 +150,13 @@ public sealed class UiMenuControl {
             if(this.Now==Press.Item&&Name==this.Pressed){ Release(Menu,ref At,Hit,Signals); }
             this.Now=Press.None;
             this.Pressed="";
-        }else if(HasMoved&&Hit.Box?.Part is { }Part&&Menu.ItemsOf(Menu.Opened(At)[^1]).Contains(Part)){
+        }else if(HasMoved&&Hit.Box?.Part is { }Part&&Menu.ItemsOf(Menu.Opened(At)[^1]).Any(Item=>Item.Part==Part)){
             Menu.Point(ref At,Name);
         }
     }
     private static string NameOf(UiBox?Box){
         if(Box is null){ return ""; }
-        return Box.Part?.Name??BackName;
+        return Box.Node?.Key??BackName;
     }
     /// <summary>押した物の上で離した。</summary>
     private static void Release(UiMenu Menu,ref UiMenuState At,UiMenuHit Hit,ICollection<UiMenuSignal>Signals){
@@ -164,20 +165,22 @@ public sealed class UiMenuControl {
             while(!Hit.IsOnSurface&&At.Path.Length>0){ Menu.Back(ref At,Signals); }
             return;
         }
-        if(Hit.Box.Part is not { }Part){
+        if(Hit.Box.Node is not { }Node){
             Menu.Back(ref At,Signals);
             return;
         }
-        if(Menu.Point(ref At,Part.Name)){ Menu.Decide(ref At,Signals); }
+        // 字が出そろう前なら、残りを出すだけにする。選んでいる物も、開いている階層も変えない。
+        if(Menu.ShowAll(ref At)){ return; }
+        if(Menu.Point(ref At,Node.Key)){ Menu.Decide(ref At,Signals); }
     }
     private void PlaceValue(UiMenu Menu,UiMenuState At,Vector2 Point,UiMenuLayout Shown,ICollection<UiMenuSignal>Signals){
-        if(Shown.Row(this.Bar) is not { Part:{ }Part }Row||At.Selected!=this.Bar||UiMenu.RangeOf(Part) is not { }Range){ return; }
+        if(Shown.Row(this.Bar) is not { }Row||Menu.Chosen(At) is not { Range:{ }Range }Chosen||Chosen.Key!=this.Bar){ return; }
         Menu.Place(At,Range.At(Row.BarShareAt(Point.X)),Signals);
     }
     private void DragRows(UiMenu Menu,UiMenuState At,Vector2 Point,UiMenuLayout Shown){
         var Deepest=Menu.Opened(At)[^1];
-        if(Shown.Surface(Deepest.Name) is not { }Surface||Menu.ItemsOf(Deepest).Select(Part=>Shown.Row(Part.Name)).FirstOrDefault(static Box=>Box is not null) is not { }Row){ return; }
-        var Length=UiFlowLayout.Along(Row.Size,Surface.IsRow)+Menu.StyleOf(Deepest).Gap;
+        if(Shown.Surface(Deepest.Name) is not { }Surface||Menu.ItemsOf(Deepest).Select(Item=>Shown.Row(Item.Key)).FirstOrDefault(static Box=>Box is not null) is not { }Row){ return; }
+        var Length=UiFlowLayout.Along(Row.Size,Surface.IsRow)+Menu.StyleOf(Deepest.Part).Gap;
         if(Length<=0f){ return; }
         this.SendTo(Deepest,this.FirstRow+(int)(UiFlowLayout.Along(this.PressedAt-Point,Surface.IsRow)/Length));
     }

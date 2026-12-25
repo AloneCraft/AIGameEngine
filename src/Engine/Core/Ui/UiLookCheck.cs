@@ -11,10 +11,11 @@ public static class UiLookCheck {
     private const float DefaultSize=26f;
     /// <param name="Screens">この見た目を当てる画面。どの画面にも無い名前だけを誤りにするので、使う画面を全部渡す。</param>
     /// <param name="Assets">素材の検査をしない時は <see langword="null"/>。</param>
-    public static void Check(UiLook Look,IReadOnlyList<UiScreenDocument>Screens,IUiAssets?Assets,UiProblems Problems){
+    /// <param name="Others">この見た目を当てるか分からない画面。名前を探す時だけ見る。</param>
+    public static void Check(UiLook Look,IReadOnlyList<UiScreenDocument>Screens,IUiAssets?Assets,UiProblems Problems,IReadOnlyList<UiScreenDocument>?Others=null){
         if(Assets is not null){ CheckFiles(Look,Assets,Problems); }
         if(Screens.Count==0){ return; }
-        CheckNames(Look,[.. Screens.SelectMany(static Screen=>Screen.Parts)],Problems);
+        CheckNames(Look,[.. Screens.Concat(Others??[]).SelectMany(static Screen=>Screen.Parts)],Problems);
         foreach(var Screen in Screens){ new Pair(Look,Screen,Assets,Problems).Check(); }
     }
 

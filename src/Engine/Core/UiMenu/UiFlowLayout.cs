@@ -2,8 +2,8 @@ using System.Numerics;
 using System.Text;
 namespace CSharpGameEngine.Ui;
 /// <summary>並べる前の部品 1 つ。</summary>
-internal sealed class UiFlowNode(UiPart Part,UiKind Kind,UiStyle Style) {
-    internal UiPart Part { get; }=Part;
+internal sealed class UiFlowNode(UiNode Source,UiKind Kind,UiStyle Style) {
+    internal UiNode Source { get; }=Source;
     internal UiKind Kind { get; }=Kind;
     internal UiStyle Style { get; }=Style;
     /// <summary>中を並べる向きと、寄せ方。</summary>
@@ -39,13 +39,13 @@ internal sealed class UiFlowNode(UiPart Part,UiKind Kind,UiStyle Style) {
             if(this.Children[From].Count>0){ yield return this.Children[From]; }
         }
     }
-    /// <summary>その名前の部品が、何行目か。無ければ -1。</summary>
-    internal int IndexOf(string Name){
+    /// <summary>その <see cref="UiNode.Key"/> の部品が、何行目か。無ければ -1。</summary>
+    internal int IndexOf(string Key){
         foreach(var Child in this.Children){
             if(Child.IsContainer){
-                var Found=Child.IndexOf(Name);
+                var Found=Child.IndexOf(Key);
                 if(Found>=0){ return Found; }
-            }else if(Child.Part.Name==Name){ return Child.Row; }
+            }else if(Child.Source.Key==Key){ return Child.Row; }
         }
         return -1;
     }
@@ -83,8 +83,8 @@ internal sealed class UiFlowLayout(UiMenu Menu,Vector2 Screen,IUiMeasure Measure
     // ---- 組み立て ----
 
     /// <summary>入れ物と、その中の並びを作る。中のメニューは開く 1 行になる。</summary>
-    internal UiFlowNode Build(UiPart Surface){
-        var Style=Menu.StyleOf(Surface);
+    internal UiFlowNode Build(UiNode Surface){
+        var Style=Menu.StyleOf(Surface.Part);
         var Result=new UiFlowNode(Surface,Surface.Kind,Style){ IsRow=Style.IsRow,Align=Style.Align??"start" };
         this.Fill(Result);
         return Result;
@@ -92,9 +92,10 @@ internal sealed class UiFlowLayout(UiMenu Menu,Vector2 Screen,IUiMeasure Measure
     private void Fill(UiFlowNode Owner){
         var Rows=Owner.Row;
         var Cross=0f;
-        foreach(var Part in Owner.Part.Children){
+        foreach(var Source in Owner.Source.Children){
+            var Part=Source.Part;
             // 一番外側のメニューは、画面とは別に並べる。
-            if(!UiMenu.IsPresent(Part)||Part.IsOuterMenu){ continue; }
+            if(Part.IsOuterMenu){ continue; }
             var Style=Menu.RowStyleOf(Part);
             if(!Style.IsShown){ continue; }
             var IsPlaced=Style.Place is not null;
@@ -105,13 +106,13 @@ internal sealed class UiFlowLayout(UiMenu Menu,Vector2 Screen,IUiMeasure Measure
                 // 押せる物を持つまとまりは、矢印と見た目を合わせるため、いつもメニューと同じ向きに並べる。
                 var IsRow=Style.IsRow;
                 if(Part.All.Any(static Inner=>Inner.IsPressable)){ IsRow=Owner.IsRow; }
-                Node=new(Part,UiKind.Group,Style){ IsRow=IsRow,Align=Style.Align??Owner.Align,Row=Row };
+                Node=new(Source,UiKind.Group,Style){ IsRow=IsRow,Align=Style.Align??Owner.Align,Row=Row };
                 this.Fill(Node);
                 if(Node.Count==0&&Node.Placed.Count==0){ continue; }
             }else{
                 var Kind=Part.Kind;
                 if(Kind==UiKind.Menu){ Kind=UiKind.Item; }
-                Node=new(Part,Kind,Style){ Row=Row };
+                Node=new(Source,Kind,Style){ Row=Row };
                 Node.Size=this.LeafSize(Node);
             }
             if(IsPlaced){
@@ -149,13 +150,14 @@ internal sealed class UiFlowLayout(UiMenu Menu,Vector2 Screen,IUiMeasure Measure
     private Vector2 LeafSize(UiFlowNode Node){
         var Style=Node.Style;
         if(Node.Kind==UiKind.Text){
-            var Size=this.TextSize(Style,Menu.TextOf(Node.Part,"text"),out var Shown);
+            var Size=this.TextSize(Style,Node.Source.TextOf("text"),out var Shown);
             Node.Text=Shown;
             return Size;
         }
         var Inner=Vector2.Zero;
         if(Node.Kind==UiKind.Image){
-            Inner=Measure.Image(ImageOf(Node.Part));
+            // 絵が無いのは普通の状態なので、空の名前で探しに行かない。
+            if(Node.Source.Image is { Length:>0 }Path){ Inner=Measure.Image(Path); }
         }else{
             foreach(var Names in Style.Columns){
                 var Column=new List<UiInnerPart>(Names.Length);
@@ -170,18 +172,14 @@ internal sealed class UiFlowLayout(UiMenu Menu,Vector2 Screen,IUiMeasure Measure
         }
         return Written(Style,Inner+Style.Padding*2f);
     }
-    /// <summary>絵のファイル。ECS の値で決まる物は、まだ読めない（ui.binding で読む）。</summary>
-    internal static string ImageOf(UiPart Part){
-        if(!Part.Values.TryGetValue("source",out var Source)||Source.Text.Contains('{')){ return ""; }
-        return Source.Text;
-    }
 
     // ---- 項目の中 ----
 
     /// <summary>項目の中の部品 1 つ。中身が無ければ <see langword="null"/>。</summary>
     private UiInnerPart?InnerOf(UiFlowNode Node,string Name){
         var Style=Node.Style[Name];
-        var Part=Node.Part;
+        var Source=Node.Source;
+        var Part=Source.Part;
         if(!Style.IsShown){ return null; }
         var Square=new Vector2(Style.Size);
         switch(Name){
@@ -193,15 +191,15 @@ internal sealed class UiFlowLayout(UiMenu Menu,Vector2 Screen,IUiMeasure Measure
                 return new(Name,Style,"",Written(Style,Square+Style.Padding*2f));
             case UiLookTable.Bar:
                 return new(Name,Style,"",Written(Style,new(ShortestBar,Style.Size*BarShare)));
-            case UiLookTable.Value when Part.Kind==UiKind.Toggle&&UiMenu.IsOn(Part) is not null:
+            case UiLookTable.Value when Part.Kind==UiKind.Toggle&&Source.IsOn is not null:
                 return new(Name,Style,"",Written(Style,Square+Style.Padding*2f));
         }
         var Text=Name switch {
-            UiLookTable.Label=>Menu.TextOf(Part,"text"),
-            UiLookTable.Help=>Menu.TextOf(Part,"help"),
-            UiLookTable.Value=>Menu.TextOf(Part,"value"),
+            UiLookTable.Label=>Source.TextOf("text"),
+            UiLookTable.Help=>Source.TextOf("help"),
+            UiLookTable.Value=>Source.TextOf("value"),
             UiLookTable.Access when Part.Values.TryGetValue("access",out var Key)=>$"({Key.Text})",
-            // いつでも効くキーの字は、入力の割り当てから作る（ui.binding）。
+            // いつでも効くキーの字は、まだ出せない。どのキーがどの知らせを出すかが、C# の宣言から分からないため。
             _=>"",
         };
         if(Text.Length==0){ return null; }
@@ -326,7 +324,7 @@ internal sealed class UiFlowLayout(UiMenu Menu,Vector2 Screen,IUiMeasure Measure
         if(Node.IsContainer){ this.ArrangeRows(Node,Place,Size,First,Last,Children); }
         else { ArrangeInner(Node,Place,Size,Children); }
         return new(){
-            Part=Node.Part,Kind=Node.Kind,Place=Place,Size=Size,Text=Node.Text,Children=Children,IsRow=Node.IsRow,
+            Node=Node.Source,Kind=Node.Kind,Place=Place,Size=Size,Text=Node.Text,Children=Children,IsRow=Node.IsRow,
             HasBefore=Node.IsContainer&&Node.Kind!=UiKind.Group&&First>0,
             HasAfter=Node.IsContainer&&Node.Kind!=UiKind.Group&&Last<Node.Count-1,
         };
@@ -387,7 +385,7 @@ internal sealed class UiFlowLayout(UiMenu Menu,Vector2 Screen,IUiMeasure Measure
                 var Own=Part.Size;
                 if(Part.Grow>0f){ Own.X=Width; }
                 if(Style.Align=="stretch"&&Column.Count==1){ Own.Y=Math.Max(Own.Y,Room.Y); }
-                Result.Add(new(){ Part=Node.Part,Kind=Node.Kind,Inner=Part.Name,Place=Place+Style.Padding+new Vector2(X,Y)+Part.Style.Offset(Node.Row),Size=Own,Text=Part.Text });
+                Result.Add(new(){ Node=Node.Source,Kind=Node.Kind,Inner=Part.Name,Place=Place+Style.Padding+new Vector2(X,Y)+Part.Style.Offset(Node.Row),Size=Own,Text=Part.Text });
                 Y+=Own.Y;
             }
             X+=Width+Style.Gap;

@@ -41,6 +41,9 @@ internal static class Program{
         ["physics.worker-count"]=PhysicsProbe.WorkerCount,
         ["ui.menu"]=UiMenuProbe.Windows,
         ["ui.menu-cost"]=UiMenuProbe.Cost,
+        ["ui.binding"]=UiBindingProbe.Windows,
+        ["ui.binding-cost"]=UiBindingProbe.Cost,
+        ["ui.binding-build"]=UiBindingProbe.Build,
         ["studio.cli"]=StudioCliProbe.Run,
         ["studio.cli-unsaved"]=StudioUnsavedMapProbe.Run
     };

@@ -1,0 +1,8 @@
+{
+  "schema": "cge-ui/1",
+  "kind": "screen", "name": "会話の画面",
+  "children": [
+    { "kind": "text", "name": "話", "text": "{店の会話.文}", "visible": "{店の会話.話す}",
+      "action": { "event": "店の看板を変える", "財布": "{店の財布.自分}", "値": true } }
+  ]
+}
