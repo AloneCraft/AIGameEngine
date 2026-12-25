@@ -168,6 +168,13 @@ public sealed partial class GameWorkspace {
         using var Reader=new StreamReader(new MemoryStream(Bytes),Encoding.UTF8,true);
         return new(Relative,Reader.ReadToEnd(),Convert.ToHexString(SHA256.HashData(Bytes)));
     }
+    /// <summary>画面の文字の改行を、元のファイルと同じ形にそろえる。</summary>
+    public static string WithBreaksOf(string Original,string Text){
+        var Break=Original.IndexOfAny(['\r','\n']);
+        if(Break<0){return Text.ReplaceLineEndings("\n");}
+        if(Original.AsSpan(Break).StartsWith("\r\n")){return Text.ReplaceLineEndings("\r\n");}
+        return Text.ReplaceLineEndings(Original[Break].ToString());
+    }
     public Document Save(string Name,string Relative,string Text,string Revision){
         var PathName=this.DocumentPath(Name,Relative);
         var Folder=Directory.CreateDirectory(Path.GetDirectoryName(PathName)!).FullName;
@@ -208,7 +215,7 @@ public sealed partial class GameWorkspace {
     /// 編集中にブラウザーで動かすための土台。ゲームの dll だけを後から差し替えるので、使われていない API も削らずに残す。
     /// 手元で配るだけなので圧縮はしない。名前に中身の印を付けると、作るたびに古いファイルが残るので付けない。
     /// </summary>
-    internal static readonly string[] BrowserLiveSettings=["-p:Platform=Browser","-p:PublishTrimmed=false","-p:WasmEnableWebcil=false","-p:CompressionEnabled=false","-p:WasmFingerprintAssets=false"];
+    internal static readonly string[] BrowserLiveSettings=["-p:Platform=Browser","-p:Configuration=Release","-p:PublishTrimmed=false","-p:WasmEnableWebcil=false","-p:CompressionEnabled=false","-p:WasmFingerprintAssets=false"];
     private string BrowserLiveDirectory(string Name)=>Path.Combine(this.GameDirectory(Name),".cge","browser-live");
     /// <summary>土台の、ブラウザーへ配るフォルダー。</summary>
     public string BrowserLiveRoot(string Name)=>Path.Combine(this.BrowserLiveDirectory(Name),"wwwroot");

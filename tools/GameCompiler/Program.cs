@@ -22,8 +22,9 @@ while(await CompilerWire.Read<CompileRequest>(From) is { } Request){
     Stop.Dispose();
     Stop=new();
     var Clock=Stopwatch.StartNew();
-    // 人が待つ間だけ普通の優先度にし、裏の検査では編集とゲームの表示を優先する。
-    Self.PriorityClass=ProcessPriorityClass.Normal;
+    // 人が待つ間だけ普通の優先度にし、先回りと裏の検査では編集とゲームの表示を優先する。
+    if(Request.Ahead){Self.PriorityClass=ProcessPriorityClass.BelowNormal;}
+    else{Self.PriorityClass=ProcessPriorityClass.Normal;}
     try{
         var Result=Server.Compile(Request,CancellationToken.None);
         Reply(new(Request.Id,CompileStage.Built,Result.Succeeded,Wire(Result.Diagnostics),"",(int)Clock.ElapsedMilliseconds,Result.Assembly.Length,Result.Symbols.Length),Result.Assembly,Result.Symbols);

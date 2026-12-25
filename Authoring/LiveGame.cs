@@ -77,6 +77,7 @@ public sealed class LiveGame:IDisposable {
         // 途中のビルドは「作りかけ」の印を残すので、ここで終わったものとは見なさない。
         if(await Task.Run(()=>this.Unchanged(Unsaved,ToRun),Token) is { } Same){return Same;}
         var AskedAt=DateTime.UtcNow;
+        lock(this.Gate){this.Compiler?.Hurry();}
         await this.Turn.WaitAsync(Token);
         try{
             var Edited=this.Edits(Unsaved);
@@ -160,7 +161,7 @@ public sealed class LiveGame:IDisposable {
             if(this.Built() is { } Path&&await Task.Run(()=>this.Freshness().Check(Path),Token)!=BuildNeed.Full){
                 this.Compilations++;
                 var Clock=System.Diagnostics.Stopwatch.StartNew();
-                await this.Start().Compile(Unsaved,Token);
+                await this.Start().Compile(Unsaved,Token,Ahead:true);
                 System.Diagnostics.Trace.WriteLine($"先回りで作った {Clock.ElapsedMilliseconds} ms");
             }
         }finally{

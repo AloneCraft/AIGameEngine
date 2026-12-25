@@ -78,11 +78,7 @@ public sealed partial class StudioPage{
         }
         if(this.GraphTab.IsChecked==true){this.SyncGraph();}
     }
-    private string CodeWithLineEnds(Document Doc){
-        var Break=Doc.Text.IndexOfAny(['\r','\n']);
-        var Eol=Break<0?"\n":Doc.Text.AsSpan(Break).StartsWith("\r\n")?"\r\n":Doc.Text[Break].ToString();
-        return this.Code.Text.ReplaceLineEndings(Eol);
-    }
+    private string CodeWithLineEnds(Document Doc)=>GameWorkspace.WithBreaksOf(Doc.Text,this.Code.Text);
     /// <summary>コードのタブで書いた文字を、グラフへ移す。</summary>
     private void SyncGraph(){
         if(this.Current is not { } Doc||this.GraphPane.Editing is not { } Editing||SameLines(this.Code.Text,Editing.Text)){return;}

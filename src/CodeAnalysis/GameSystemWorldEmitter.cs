@@ -10,6 +10,8 @@ internal static class GameSystemWorldEmitter {
     private const int ArchetypesPerBlock=64;
     /// <summary>構成ごとの呼び出しを 1 つのメソッドに並べる数。</summary>
     internal const int ArchetypesPerMethod=64;
+    /// <summary>構造の変更を 1 つの行に適用する処理を置く型の名前。</summary>
+    private const string Rows="StructuralRows";
 
     internal static void Emit(SourceProductionContext Context,GameSystemRegistry Registry){
         List<string>Lines=[
@@ -89,10 +91,7 @@ internal static class GameSystemWorldEmitter {
 
         Lines.AddRange(BuildPlaybackMoveArchetypes(Registry));
 
-        foreach(GameSystemArchetypeInfo Archetype in Registry.Archetypes){
-            Lines.AddRange(BuildApplyMoveArchetype(Archetype,Registry));
-            Lines.AddRange(BuildApplyCreateArchetype(Archetype,Registry));
-        }
+        Lines.AddRange(WorldPart.Build(Rows,Registry,Archetype=>[..BuildApplyMoveArchetype(Archetype,Registry),..BuildApplyCreateArchetype(Archetype,Registry)]));
 
         Lines.Add("}");
         Context.AddSource(HintName,SourceText.From(string.Join("\n",Lines),Encoding.UTF8));
@@ -307,15 +306,15 @@ internal static class GameSystemWorldEmitter {
     /// <summary>
     /// フレーム末尾の唯一のプレイバックバリア。Create、Move、Destroy、Scene、Cell commandを
     /// 一つのstreamに記録されたglobal enqueue orderで適用する。Destroy後のMoveは
-    /// <c>ApplyMove*</c>の世代付きliveness検証で安全に棄却される。
+    /// <c>StructuralRows</c> の <c>Move*</c>の世代付きliveness検証で安全に棄却される。
     /// </summary>
     private static List<string>BuildPlaybackMoveArchetypes(GameSystemRegistry Registry){
         List<string>Lines=["    public void PlaybackStructuralChanges(ref State State) {","        this.Measurement?.Begin(State.Phase, SimulationMeasurement.StructuralChanges);","        this.Measurement?.AddRows(this.Commands.Count);","        for (int Index = 0; Index < this.Commands.Count; Index++) {","            ref var StructuralCommand = ref this.Commands.GetRefUnchecked(Index);","            if (StructuralCommand.Kind != EntityCommandKind.Move && StructuralCommand.Kind != EntityCommandKind.Create) {","                this.PlaybackNonMoveStructuralCommand(in StructuralCommand);","                continue;","            }","            ref var Command = ref this.MoveCommands.GetRefUnchecked(StructuralCommand.MoveIndex);","            switch (Command.Destination) {"];
 
-        foreach(GameSystemArchetypeInfo Archetype in Registry.Archetypes){
+        foreach(var (Archetype,Index) in Registry.Archetypes.Select(static (Archetype,Index)=>(Archetype,Index))){
             Lines.Add($"                case Archetype.{Archetype.Name}:");
-            Lines.Add($"                    if (StructuralCommand.Kind == EntityCommandKind.Create) this.ApplyCreate{Archetype.Name}(in this.{Archetype.MoveCommandsFieldName}.GetRefUnchecked(Command.PayloadIndex));");
-            Lines.Add($"                    else this.ApplyMove{Archetype.Name}(in this.{Archetype.MoveCommandsFieldName}.GetRefUnchecked(Command.PayloadIndex));");
+            Lines.Add($"                    if (StructuralCommand.Kind == EntityCommandKind.Create) {WorldPart.Of(Rows,Index)}.Create{Archetype.Name}(ref this, in this.{Archetype.MoveCommandsFieldName}.GetRefUnchecked(Command.PayloadIndex));");
+            Lines.Add($"                    else {WorldPart.Of(Rows,Index)}.Move{Archetype.Name}(ref this, in this.{Archetype.MoveCommandsFieldName}.GetRefUnchecked(Command.PayloadIndex));");
             Lines.Add("                    break;");
         }
 
@@ -336,26 +335,26 @@ internal static class GameSystemWorldEmitter {
         List<(string TypeFullyQualifiedName,string FieldName)>Components=GameSystemTypesEmitter.BuildComponentFields(Archetype,Registry);
         var Parameters=string.Join(", ",Components.Select(C=> $"Command.{C.FieldName}"));
         return[
-            $"    private void ApplyMove{Archetype.Name}(in {Archetype.MoveCommandTypeName} Command) {{",
+            $"    internal static void Move{Archetype.Name}(ref World World, in {Archetype.MoveCommandTypeName} Command) {{",
             // 既に破棄されたEntityへ移動を適用すると墓石行が生き返ってしまう。
-            "        if (!this.IsAlive(Command.Entity)) {",
+            "        if (!World.IsAlive(Command.Entity)) {",
             "            return;",
             "        }",
-            "        ref var Location = ref this.EntityArchetypeIndices.GetRefUnchecked(Command.Entity.Id);",
+            "        ref var Location = ref World.EntityArchetypeIndices.GetRefUnchecked(Command.Entity.Id);",
             $"        if (Location.Archetype == Archetype.{Archetype.Name}) {{",
-            $"            this.{Archetype.Name}.Overwrite(Location.Index, this.AdvanceChangeVersion(), {Parameters});",
+            $"            World.{Archetype.Name}.Overwrite(Location.Index, World.AdvanceChangeVersion(), {Parameters});",
             "            return;",
             "        }",
-            $"        this.StorageOf(Location.Archetype)!.GetEffectiveEnableStateUnchecked(Location.Index, out var EntityIsEnabled, {string.Join(", ",Enumerable.Range(0,Registry.MaskWordCount).Select(static Word=>"out var Enabled"+ComponentMask.WordName(Word)))});",
-            $"        int DestinationIndex = this.{Archetype.Name}.Count;",
-            $"        this.{Archetype.Name}.Add(Command.Entity, this.AdvanceChangeVersion(), {Parameters});",
+            $"        World.StorageOf(Location.Archetype)!.GetEffectiveEnableStateUnchecked(Location.Index, out var EntityIsEnabled, {string.Join(", ",Enumerable.Range(0,Registry.MaskWordCount).Select(static Word=>"out var Enabled"+ComponentMask.WordName(Word)))});",
+            $"        int DestinationIndex = World.{Archetype.Name}.Count;",
+            $"        World.{Archetype.Name}.Add(Command.Entity, World.AdvanceChangeVersion(), {Parameters});",
             // 新しく付いたグラフの行動は、始めるまで動かさない。前から持っていた部品は、そのままにする。
             .. BehaviorGraphWiring.StartsDisabled(Registry,Archetype).Select(static Component=>
-                $"        if (!this.StorageOf(Location.Archetype)!.Has({Component})) Enabled{ComponentMask.WordName(ComponentMask.WordOf(Component))} &= ~(1UL << {ComponentMask.BitOf(Component)});"),
-            $"        this.{Archetype.Name}.SetEnableStateUnchecked(DestinationIndex, EntityIsEnabled, {string.Join(", ",Enumerable.Range(0,Registry.MaskWordCount).Select(Word=>$"Enabled{ComponentMask.WordName(Word)}"))});",
-            "        this.Detach(Command.Entity);",
+                $"        if (!World.StorageOf(Location.Archetype)!.Has({Component})) Enabled{ComponentMask.WordName(ComponentMask.WordOf(Component))} &= ~(1UL << {ComponentMask.BitOf(Component)});"),
+            $"        World.{Archetype.Name}.SetEnableStateUnchecked(DestinationIndex, EntityIsEnabled, {string.Join(", ",Enumerable.Range(0,Registry.MaskWordCount).Select(Word=>$"Enabled{ComponentMask.WordName(Word)}"))});",
+            "        World.Detach(Command.Entity);",
             // タプルごと代入するとSceneSlotが消えてArchetype移動でScene所有権を失う。必ずフィールド単位で更新する。
-            "        ref var Updated = ref this.EntityArchetypeIndices.GetRefUnchecked(Command.Entity.Id);",
+            "        ref var Updated = ref World.EntityArchetypeIndices.GetRefUnchecked(Command.Entity.Id);",
             $"        Updated.Archetype = Archetype.{Archetype.Name};",
             "        Updated.Index = DestinationIndex;",
             "    }",
@@ -366,11 +365,11 @@ internal static class GameSystemWorldEmitter {
         List<(string TypeFullyQualifiedName,string FieldName)>Components=GameSystemTypesEmitter.BuildComponentFields(Archetype,Registry);
         var Parameters=string.Join(", ",Components.Select(C=>$"Command.{C.FieldName}"));
         return[
-            $"    private void ApplyCreate{Archetype.Name}(in {Archetype.MoveCommandTypeName} Command) {{",
-            "        if (!this.IsReserved(Command.Entity)) { return; }",
-            $"        int DestinationIndex = this.{Archetype.Name}.Count;",
-            $"        this.{Archetype.Name}.Add(Command.Entity, this.AdvanceChangeVersion(), {Parameters});",
-            $"        if (!this.ActivateReservedEntity(Command.Entity, Archetype.{Archetype.Name}, DestinationIndex)) {{",
+            $"    internal static void Create{Archetype.Name}(ref World World, in {Archetype.MoveCommandTypeName} Command) {{",
+            "        if (!World.IsReserved(Command.Entity)) { return; }",
+            $"        int DestinationIndex = World.{Archetype.Name}.Count;",
+            $"        World.{Archetype.Name}.Add(Command.Entity, World.AdvanceChangeVersion(), {Parameters});",
+            $"        if (!World.ActivateReservedEntity(Command.Entity, Archetype.{Archetype.Name}, DestinationIndex)) {{",
             "            throw new global::System.InvalidOperationException();",
             "        }",
             "    }",

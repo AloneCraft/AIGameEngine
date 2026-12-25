@@ -7,14 +7,14 @@ internal sealed partial class StudioGpuProbe {
     private async Task CheckBrowserRun(){
         this.Press("LightViewButton");
         typeof(StudioPage).GetField("TargetTag",Hidden)!.SetValue(this.Page,"Browser");
-        await using var Edge=await HeadlessEdge.Start(Path.Combine(Output,"edge"));
+        await using var Edge=await HeadlessEdge.Start();
         var Opened=new List<string>();
         typeof(StudioPage).GetField("OpenPage",Hidden)!.SetValue(this.Page,new Action<string>(Url=>{
             Opened.Add(Url);
             _=Edge.Open(Url);
         }));
         var Ids=new HashSet<string>();
-        async Task<TimeSpan> Run(string Name,string Mark){
+        async Task<TimeSpan> Run(string Name,string Mark,bool Rested=false){
             if(Mark.Length>0){
                 File.WriteAllText(this.Broken,$$"""
                     namespace Walk;
@@ -22,6 +22,14 @@ internal sealed partial class StudioGpuProbe {
                         [System.Runtime.CompilerServices.ModuleInitializer]internal static void Tell()=>System.Console.{{Mark}};
                     }
                     """);
+            }
+            if(Rested){
+                var Live=typeof(StudioPage).GetField("BrowserLive",Hidden)!.GetValue(this.Page)!;
+                int Made()=>(int)Live.GetType().GetProperty("Compilations",Hidden)!.GetValue(Live)!;
+                var Before=Made();
+                await this.Until(()=>Made()>Before,60,"外で保存しても、ブラウザー用の版を裏で作りません。");
+                // 裏のコンパイルが終わるまで。
+                await Task.Delay(8000);
             }
             var Clock=Stopwatch.StartNew();
             new ButtonAutomationPeer(this.Find<Button>("RunGameButton")).Invoke();
@@ -48,6 +56,8 @@ internal sealed partial class StudioGpuProbe {
                 await Run("C# を変更 "+Index,$"WriteLine(\"probe-code-{Index}\")");
                 Require(Edge.Lines.Contains("probe-code-"+Index),"変更した C# が、ページで動いていません。");
             }
+            for(var Index=1;Index<=3;Index++){await Run("外で保存し、裏で済ませてから "+Index,$"WriteLine(\"probe-rested-{Index}\")",Rested:true);}
+            Require(Edge.Lines.Contains("probe-rested-3"),"裏で作った版が、ページで動いていません。");
             Require(Opened.Count==1,$"「実行」のたびに、ページが増えます。 {Opened.Count}");
             // 動いているゲームの注意は、ログに載るだけ。
             await Run("注意を書く","Error.WriteLine(\"probe-notice\")");

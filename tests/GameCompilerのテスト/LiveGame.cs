@@ -24,6 +24,8 @@ public sealed class LiveGame:IDisposable {
 
     [Fact,Trait("Category","Integration")]public async Task Latest(){
         this.Put("AIGameEngine.slnx","");
+        //MSBuild は上へたどって最初に見つけた設定を使う。一時フォルダーがリポジトリの中にあっても、その設定を使わせない
+        foreach(var Name in new[]{"Directory.Build.props","Directory.Build.targets","Directory.Packages.props"}){this.Put(Name,"<Project />");}
         this.Put($"Games/{Game}/game.json","""{"template":"Own"}""");
         this.Put($"Games/{Game}/{Game}.csproj","""
             <Project Sdk="Microsoft.NET.Sdk">

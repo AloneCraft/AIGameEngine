@@ -8,9 +8,11 @@ namespace AIGameEngine.Authoring.Tests;
 public sealed class ProjectSources {
     [Fact,Trait("Category","Unit")]public void NeedAsking(){
         using var Root=new Folder();
+        //一時フォルダーがリポジトリの中にあっても、その設定を数えない
+        bool Outside(string PathName)=>!PathName.StartsWith(Root.At(""),StringComparison.Ordinal);
         bool Asks(string Project){
             Root.Put("ゲーム/A.csproj",$"<Project>{Project}</Project>");
-            return new Target(Root.At("ゲーム"),_=>false).NeedAsking();
+            return new Target(Root.At("ゲーム"),Outside).NeedAsking();
         }
         {
             //取り込みがなければ尋ねない
@@ -27,7 +29,7 @@ public sealed class ProjectSources {
             Assert.False(Asks(""));
             Root.Put("Directory.Build.targets","""<Project><ItemGroup><Content Include="a.txt" /></ItemGroup></Project>""");
             Assert.True(Asks(""));
-            Assert.False(new Target(Root.At("ゲーム"),PathName=>PathName==Root.At("Directory.Build.targets")).NeedAsking());
+            Assert.False(new Target(Root.At("ゲーム"),PathName=>Outside(PathName)||PathName==Root.At("Directory.Build.targets")).NeedAsking());
         }
     }
     [Fact,Trait("Category","Unit")]public async Task Find(){
