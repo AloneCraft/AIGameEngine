@@ -12,7 +12,7 @@ namespace CSharpGameEngine.CodeAnalysis;
 /// ADR-0077 stage 7: <c>Assets/</c> の下のファイルから、型付きのアセット参照 <c>Assets.Sounds.Jump</c> を生成する。
 /// ファイルの一覧(AdditionalFiles)だけを使い、中身は読まない。<c>.wav</c> は <c>SoundAsset</c>、<c>.glb</c>/<c>.gltf</c>/<c>.fbx</c> は
 /// <c>ModelAsset</c>、<c>.png</c>/<c>.jpg</c> は <c>TextureAsset</c>、<c>.cgefont</c> は <c>FontAsset</c>、<c>.json</c> は <c>JsonAsset</c>。シーン JSON が <c>"Assets/…"</c> で書いたパスに対応するファイルが
-/// 無ければ SCENE208(エラー)にする。プラグインが組み立ての途中で作るファイル（<c>CgeCookedAssetExtensions</c> の拡張子）は、ここからは見えないので調べない。
+/// 無ければ SCENE208(エラー)にする。モデルの後ろに付けた「:動きの名前」は外して調べる。プラグインが組み立ての途中で作るファイル（<c>CgeCookedAssetExtensions</c> の拡張子）は、ここからは見えないので調べない。
 /// </summary>
 internal static partial class AssetCatalogEmitter {
     internal const string HintName="GameSystem.Assets.g.cs";
@@ -158,12 +158,23 @@ internal static partial class AssetCatalogEmitter {
         foreach(var (Path,Text) in Scenes.OrderBy(static S=>S.Path,StringComparer.Ordinal)){
             var Source=Text.ToString();
             foreach(Match Found in AssetPathPattern.Matches(Source)){
-                var Asset=Found.Groups[1].Value;
+                var Asset=FileOf(Found.Groups[1].Value);
                 if(Known.Contains(Asset)||Cooked.Contains(System.IO.Path.GetExtension(Asset),StringComparer.OrdinalIgnoreCase)){ continue; }
-                var Span=new TextSpan(Found.Groups[1].Index,Found.Groups[1].Length);
+                var Span=new TextSpan(Found.Groups[1].Index,Asset.Length);
                 Context.ReportDiagnostic(Diagnostic.Create(MissingAsset,Location.Create(Path,Span,Text.Lines.GetLinePositionSpan(Span)),Asset));
             }
         }
+    }
+
+    /// <summary>
+    /// 場面に書いた値が指すファイル。モデルの後ろの「:動きの名前」を外す。分け方は、実行時の <c>SkeletalAssetCache.Clip</c> と同じにする。
+    /// </summary>
+    private static string FileOf(string Value){
+        var Separator=Value.LastIndexOf(':');
+        if(Separator<=Value.LastIndexOf('/')){ return Value; }
+        var File=Value.Substring(0,Separator);
+        if(KindOf(File)!="ModelAsset"){ return Value; }
+        return File;
     }
 
     private static void Write(Folder Node,int Depth,List<string>Lines,Dictionary<string,DataAssetModel>DataByPath,Dictionary<string,CSharpGameEngine.CodeAnalysis.ImageContract.ImageImportSettings>Images){
