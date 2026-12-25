@@ -23,6 +23,21 @@ public class 進行の試験 {
         Assert.NotEqual(場面.戦い,進み.今);
         if(進み.今==場面.歩き){ 送る(進み); }
     }
+    /// <summary>戦いの相手を、最初の一撃で倒れて何もできない「まと」に替えて勝つ。出てきた言葉を順に返す。</summary>
+    private static List<string> 勝つ(進行 進み,int 経験){
+        進み.移る(場所.洞,11,15,1);
+        for(var 番=0;番<5000&&進み.今!=場面.戦い;番++){進み.着いた(11,14);}
+        Assert.Equal(場面.戦い,進み.今);
+        進み.相手.Clear();
+        進み.相手.Add(new(new("まと",1,0,0,-100,経験,0,0),"まと"));
+        var 言葉=new List<string>();
+        for(var 番=0;番<200&&進み.今==場面.戦い;番++){
+            if(進み.表示中 is{}一つ){言葉.Add(一つ);}
+            進み.押す(鍵.決定);
+        }
+        Assert.True(進み.歩ける);
+        return 言葉;
+    }
     private static void 強くする(進行 進み){
         foreach(var 人 in 進み.一行){
             人.レベル=表.最大レベル;
@@ -142,5 +157,49 @@ public class 進行の試験 {
         Assert.Equal(中身,別.書き出す());
         Assert.False(別.読み込む([1,2,3]));
         Assert.Equal(中身,別.書き出す());
+    }
+    /// <summary>表の数を調整したら、ここの数もいっしょに直す。</summary>
+    [Fact]public void 必要経験は_決めた表のとおり(){
+        Assert.Equal([0,20,60,120,200],Enumerable.Range(1,5).Select(表.必要経験));
+        Assert.Equal(3800,表.必要経験(表.最大レベル));
+    }
+    [Fact]public void 経験が足りたときに_レベルが上がる(){
+        var 進み=始めた();
+        var (剣士,癒し手)=(進み.一行[0],進み.一行[2]);
+        (剣士.HP,癒し手.MP)=(5,3);
+        var (前HP,前MP)=(剣士.最大HP,癒し手.最大MP);
+        {
+            //1 足りなければ上がらない
+            var 言葉=勝つ(進み,表.必要経験(2)-1);
+            Assert.All(進み.一行,人=>Assert.Equal((1,表.必要経験(2)-1),(人.レベル,人.経験)));
+            Assert.Equal((5,3),(剣士.HP,癒し手.MP));
+            Assert.DoesNotContain(言葉,一つ=>一つ.Contains("なった"));
+        }
+        {
+            //ちょうど足りると 1 だけ上がる。受けた傷と使った MP は残り、増えた分だけ足される
+            var 言葉=勝つ(進み,1);
+            Assert.All(進み.一行,人=>Assert.Equal((2,表.必要経験(2)),(人.レベル,人.経験)));
+            Assert.True(剣士.最大HP>前HP&&癒し手.最大MP>前MP);
+            Assert.Equal((5+剣士.最大HP-前HP,3+癒し手.最大MP-前MP),(剣士.HP,癒し手.MP));
+            Assert.Equal(進み.一行.Select(人=>$"{人.名前}は\nレベル 2に なった！"),言葉.Where(一つ=>一つ.Contains("レベル")));
+        }
+    }
+    [Fact]public void 一度に何段も上がり_途中の呪文も覚える(){
+        var 進み=始めた();
+        var 言葉=勝つ(進み,表.必要経験(4));
+        Assert.All(進み.一行,人=>Assert.Equal((4,人.最大HP,人.最大MP),(人.レベル,人.HP,人.MP)));
+        Assert.Equal(進み.一行.SelectMany(人=>表.呪文[人.職].Where(技=>技.習得レベル is >1 and <=4).Select(技=>$"{人.名前}は\n{技.名前}を おぼえた！").Append($"{人.名前}は\nレベル 4に なった！")),
+            言葉.Where(一つ=>一つ.Contains("おぼえた")||一つ.Contains("レベル")));
+        Assert.Contains(言葉,一つ=>一つ.Contains("おぼえた"));
+    }
+    [Fact]public void 倒れた仲間は経験を受け取らず_最大レベルより上がらない(){
+        var 進み=始めた();
+        var (倒れた,極めた)=(進み.一行[1],進み.一行[3]);
+        倒れた.HP=0;
+        (極めた.レベル,極めた.経験)=(表.最大レベル,表.必要経験(表.最大レベル));
+        勝つ(進み,表.必要経験(表.最大レベル+1));
+        Assert.Equal((1,0,0),(倒れた.レベル,倒れた.経験,倒れた.HP));
+        Assert.Equal(表.最大レベル,極めた.レベル);
+        Assert.Equal(表.最大レベル,進み.一行[0].レベル);
     }
 }

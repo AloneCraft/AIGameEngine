@@ -37,3 +37,5 @@ Visual Studio では `灯守の旅.slnx` を、VS Code ではこのフォルダ�
 ```powershell
 dotnet test 試験/試験.csproj
 ```
+
+必要な経験の数は、試験でも決めた値として確かめている。`ルール/データ.cs` の `必要経験` を調整したら、`試験/進行.cs` の数もいっしょに直す。
