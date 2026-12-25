@@ -223,7 +223,9 @@ public sealed partial class GameWorkspace {
     /// <summary>
     /// シーンから作るデータだけを作り直し、ゲームの隣へ置く。C# や素材の工程を通らないので、普通のビルドより短い。
     /// </summary>
-    internal async Task<BuildResult> Bake(string Name,int[] Bakes,string Scenes,CancellationToken Token){
+    internal Task<BuildResult> Bake(string Name,int[] Bakes,string Scenes,CancellationToken Token)=>
+        Task.Run(()=>this.RunBake(Name,Bakes,Scenes,Token),CancellationToken.None);
+    private async Task<BuildResult> RunBake(string Name,int[] Bakes,string Scenes,CancellationToken Token){
         var Dir=this.Open(Name);
         using var Lease=OpenBuildLock(Path.Combine(Directory.CreateDirectory(Path.Combine(Dir,".cge")).FullName,"build.lock"));
         var Info=new ProcessStartInfo("dotnet"){WorkingDirectory=Dir,UseShellExecute=false,RedirectStandardOutput=true,RedirectStandardError=true,StandardOutputEncoding=Encoding.UTF8,StandardErrorEncoding=Encoding.UTF8,CreateNoWindow=true};
@@ -231,8 +233,8 @@ public sealed partial class GameWorkspace {
         Info.Environment[ForceCook]="true";
         var Steps=Bakes.Select(Index=>BuildFreshness.Bakes[Index]).ToArray();
         foreach(var Arg in new[]{"msbuild",Name+".csproj","-nodeReuse:false","-nologo","-v:q","-t:"+string.Join(';',Steps.Select(Step=>Step.Target)),"-getItem:"+string.Join(',',Steps.Select(Step=>Step.Output))}){Info.ArgumentList.Add(Arg);}
-        using var Child=Process.Start(Info)??throw new IOException("dotnet を起動できません。");
-        using var Stopping=Child.KillWith(Token);
+        using var Child=ChildProcess.Start(Info,Token,out var Stopping);
+        using var Registered=Stopping;
         var (Out,Error)=(Child.StandardOutput.ReadToEndAsync(CancellationToken.None),Child.StandardError.ReadToEndAsync(CancellationToken.None));
         try{await Child.WaitForExitAsync(Token);}catch(OperationCanceledException){if(!Child.HasExited){Child.Kill(true);}await Child.WaitForExitAsync(CancellationToken.None);throw;}
         var Output=await Out+await Error;
@@ -251,7 +253,12 @@ public sealed partial class GameWorkspace {
         return new(0,Output);
     }
 
-    private async Task<BuildResult> InvokeSdk(string Name,CancellationToken Token,string Target,bool LaunchAndroid=false,string? PublishDirectory=null,bool Aot=false,bool Release=false,bool Live=false){
+    /// <summary>
+    /// ビルドの前後には、ゲームとエンジンの多くのファイルを読み書きする。ディスクが混んでいると数分かかるので、呼んだ画面のスレッドでは行わない。
+    /// </summary>
+    private Task<BuildResult> InvokeSdk(string Name,CancellationToken Token,string Target,bool LaunchAndroid=false,string? PublishDirectory=null,bool Aot=false,bool Release=false,bool Live=false)=>
+        Task.Run(()=>this.RunSdk(Name,Token,Target,LaunchAndroid,PublishDirectory,Aot,Release,Live),CancellationToken.None);
+    private async Task<BuildResult> RunSdk(string Name,CancellationToken Token,string Target,bool LaunchAndroid,string? PublishDirectory,bool Aot,bool Release,bool Live){
         if(Target is not ("Windows" or "Android" or "Browser")){throw new ArgumentException("Windows、Android、Browser からビルド対象を選んでください。",nameof(Target));}
         if(Aot&&Target=="Windows"){throw new ArgumentException("AOT 構成は Android とブラウザーで利用できます。",nameof(Target));}
         if(Target=="Windows"&&!OperatingSystem.IsWindows()){throw new PlatformNotSupportedException("Windows 版のゲームと D3D12 ランタイムのビルドには Windows が必要です。");}
@@ -289,8 +296,8 @@ public sealed partial class GameWorkspace {
         var Before=Freshness?.Begin(Built());
         if(Before is {Unknown:true}){await this.RemoveOutputs(Name,Dir,Live,Token);}
         if(Before is {Recook:true}){Info.Environment[ForceCook]="true";}
-        using var Child=Process.Start(Info)??throw new IOException("dotnet を起動できません。");
-        using var Stopping=Child.KillWith(Token);
+        using var Child=ChildProcess.Start(Info,Token,out var Stopping);
+        using var Registered=Stopping;
         var Out=Child.StandardOutput.ReadToEndAsync();
         var Error=Child.StandardError.ReadToEndAsync();
         try{await Child.WaitForExitAsync(Token);}catch(OperationCanceledException){if(!Child.HasExited){Child.Kill(true);}await Child.WaitForExitAsync();throw;}
@@ -349,8 +356,8 @@ public sealed partial class GameWorkspace {
         var Info=new ProcessStartInfo("dotnet"){WorkingDirectory=Path.GetDirectoryName(Project)!,UseShellExecute=false,RedirectStandardOutput=true,RedirectStandardError=true,StandardOutputEncoding=Encoding.UTF8,StandardErrorEncoding=Encoding.UTF8,CreateNoWindow=true};
         Info.Environment["DOTNET_CLI_FORCE_UTF8_ENCODING"]="1";
         foreach(var Arg in new[]{"msbuild",Path.GetFileName(Project),"-nodeReuse:false","-nologo"}.Concat(Questions)){Info.ArgumentList.Add(Arg);}
-        using var Child=Process.Start(Info)??throw new IOException("dotnet を起動できません。");
-        using var Stopping=Child.KillWith(Token);
+        using var Child=ChildProcess.Start(Info,Token,out var Stopping);
+        using var Registered=Stopping;
         var (Out,Error)=(Child.StandardOutput.ReadToEndAsync(CancellationToken.None),Child.StandardError.ReadToEndAsync(CancellationToken.None));
         try{await Child.WaitForExitAsync(Token);}catch(OperationCanceledException){if(!Child.HasExited){Child.Kill(true);}await Child.WaitForExitAsync(CancellationToken.None);throw;}
         await Error;
