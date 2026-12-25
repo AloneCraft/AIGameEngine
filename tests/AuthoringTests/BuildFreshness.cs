@@ -169,7 +169,8 @@ public sealed class BuildFreshness{
                 //ほかの道具が一瞬だけ開いていても、待って読む
                 var Held=new FileStream(Record,FileMode.Open,FileAccess.Read,FileShare.None);
                 var Checking=Task.Run(Now);
-                await Task.Delay(100);
+                //await で待つと、ほかの試験で混んだときに再開が遅れ、待つ上限の 0.5 秒を超えて開いたままになる
+                Thread.Sleep(100);
                 Held.Dispose();
                 Assert.Equal(BuildNeed.None,await Checking);
             }
