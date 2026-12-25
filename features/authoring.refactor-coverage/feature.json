@@ -1,0 +1,68 @@
+{
+  "feature": "authoring.refactor-coverage",
+  "purpose": "refactor-check が、整理で変えた行のうち、ゲームの試験が一度も通っていない行を示す",
+  "outOfScope": [
+    "試遊が通った行の記録",
+    "1 行の中の一部だけを通ったことの判定",
+    "通った行の結果を試験が確かめているかの判定",
+    "足りない試験を作ること"
+  ],
+  "invariants": [
+    "通っていない行があっても、比べた結果の same は変えない",
+    "記録できなかったときは、通っていない行がないように見せない",
+    "空白、空行、コメントだけの変更を示さない",
+    "ゲームのプロジェクトに新しい参照を足さない"
+  ],
+  "oracle": [
+    "手で決めた前後のコードと通った行から、手で並べた行の一覧を比べる",
+    "小さなゲームで本物の dotnet test を動かし、試験が呼ばない規則の変更だけを示すかを調べる（tests/game_harness_smoke.py）"
+  ],
+  "needsAuthor": [],
+  "documents": [
+    "Document/AIによるゲーム開発/リファクタリング/lv2.md",
+    "Document/AIによるゲーム開発/開発ハーネス/lv2.md"
+  ],
+  "sources": [
+    "Authoring/GameHarness/RefactorCoverage.cs",
+    "Authoring/GameHarness/RefactorCheck.cs"
+  ],
+  "frozen": [
+    "tests/AuthoringTests/整理の範囲.cs"
+  ],
+  "checks": [
+    {
+      "id": "build-tests",
+      "stage": 1,
+      "purpose": "試験のビルドが通る",
+      "run": [
+        "dotnet",
+        "build",
+        "tests/AuthoringTests/AuthoringTests.csproj",
+        "--nologo",
+        "-m:2"
+      ]
+    },
+    {
+      "id": "lines",
+      "needs": [
+        "build-tests"
+      ],
+      "stage": 2,
+      "purpose": "変えた行のうち試験が通っていないものだけを、整理の後の行と消した行に分けて示し、記録できない場合を区別する",
+      "run": [
+        "dotnet",
+        "test",
+        "tests/AuthoringTests/AuthoringTests.csproj",
+        "--no-build",
+        "--nologo",
+        "--filter",
+        "FullyQualifiedName~Tests.整理の範囲",
+        "--logger",
+        "trx;LogFileName={trx}"
+      ],
+      "timeoutSeconds": 120,
+      "startsFailing": true,
+      "minTests": 3
+    }
+  ]
+}

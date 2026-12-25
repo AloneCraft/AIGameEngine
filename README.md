@@ -241,7 +241,10 @@ codex mcp add aigameengine -- dotnet (Resolve-Path .\Mcp\bin\Debug\net10.0\Mcp.d
 | 入力シナリオを再生し、期待値と実測値を比較する | `play_game_scenario` |
 | 時間のかかる処理と、1 本でしか動かない理由を測る | `profile_game` |
 | シーンを必要なノードだけ読み、コンポーネントの値を変える | `scene_outline`、`inspect_node`、`set_component_member` |
-| C# またはシーン JSON を編集する | `read_document`、`save_document` |
+| C#、シーン JSON、企画書（`企画` フォルダーの Markdown）を編集する | `read_document`、`save_document` |
+| 企画書の上位や実装との食い違いを調べる | `trace_game` |
+| C# が標準ルールに合うかを調べ、直す案を作る | `lint_game` |
+| 整理の前後で動きが同じかを比べる | `start_refactor`、`check_refactor` |
 | .NET SDK でコンパイルする | `build_game` |
 | 指定フレーム数だけゲームを非表示で実行し、描画画像と実行レポートを取得する | `playtest_game` |
 

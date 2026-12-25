@@ -1,0 +1,152 @@
+[
+  {
+    "id": "failing-start",
+    "breaks": "前から落ちている試験があっても始める",
+    "file": "Authoring/GameHarness/RefactorCheck.cs",
+    "find": "}else if(Failed.Length>0){",
+    "replace": "}else if(Failed.Length>1000){",
+    "caughtBy": [
+      "compare"
+    ]
+  },
+  {
+    "id": "stale-record",
+    "breaks": "始められなかったときに、前の整理の記録を残す",
+    "file": "Authoring/GameHarness/RefactorCheck.cs",
+    "find": "        File.Delete(保存先(Root));\n",
+    "replace": "",
+    "caughtBy": [
+      "compare"
+    ]
+  },
+  {
+    "id": "test-files",
+    "breaks": "試験の側の変更を知らせない",
+    "file": "Authoring/GameHarness/RefactorCheck.cs",
+    "find": "foreach(var Name in 変わった(Before.Files,Files)){",
+    "replace": "foreach(var Name in 変わった(Files,Files)){",
+    "caughtBy": [
+      "compare"
+    ]
+  },
+  {
+    "id": "added-tests",
+    "breaks": "整理の間に足した試験のファイルを見ない",
+    "file": "Authoring/GameHarness/RefactorCheck.cs",
+    "find": "[..A.Keys.Union(B.Keys).Where(",
+    "replace": "[..A.Keys.Where(",
+    "caughtBy": [
+      "compare"
+    ]
+  },
+  {
+    "id": "missing-test",
+    "breaks": "消えた試験を見つけない",
+    "file": "Authoring/GameHarness/RefactorCheck.cs",
+    "find": "foreach(var Name in Old.Keys.Union(New.Keys)){",
+    "replace": "foreach(var Name in New.Keys){",
+    "caughtBy": [
+      "compare"
+    ]
+  },
+  {
+    "id": "test-failure",
+    "breaks": "試験が動かなかったことを知らせない",
+    "file": "Authoring/GameHarness/RefactorCheck.cs",
+    "find": "            Found.Add(new(\"tests\",Project,null,null,\"試験を動かせません。\"+Result.Failure));\n",
+    "replace": "",
+    "caughtBy": [
+      "compare"
+    ]
+  },
+  {
+    "id": "engine-warnings",
+    "breaks": "ゲームの外の警告まで数える",
+    "file": "Authoring/GameHarness/RefactorCheck.cs",
+    "find": "&&ゲームの中(Root,Item.File)",
+    "replace": "",
+    "caughtBy": [
+      "compare"
+    ]
+  },
+  {
+    "id": "new-warnings",
+    "breaks": "増えた警告を見逃す",
+    "file": "Authoring/GameHarness/RefactorCheck.cs",
+    "find": "if(Count>Old){",
+    "replace": "if(Count>Old+1){",
+    "caughtBy": [
+      "compare"
+    ]
+  },
+  {
+    "id": "continue-after-build",
+    "breaks": "ビルドが通らないまま、古い試験と試遊を動かす",
+    "file": "Authoring/GameHarness/RefactorCheck.cs",
+    "find": "            return false;\n        }\n        foreach(var (Code",
+    "replace": "            return true;\n        }\n        foreach(var (Code",
+    "caughtBy": [
+      "compare"
+    ]
+  },
+  {
+    "id": "unstable-hidden",
+    "breaks": "毎回変わるので比べなかった項目を知らせない",
+    "file": "Authoring/GameHarness/RefactorCheck.cs",
+    "find": "Play.Unstable.Select(Item=>試遊名(At)",
+    "replace": "Play.Unstable.Where(Item=>Item==\"\").Select(Item=>試遊名(At)",
+    "caughtBy": [
+      "compare"
+    ]
+  },
+  {
+    "id": "one-replay",
+    "breaks": "整理の後に毎回変わるようになった項目を見つけない",
+    "file": "Authoring/GameHarness/RefactorCheck.cs",
+    "find": "for(var Time=0;Time<2;Time++){",
+    "replace": "for(var Time=0;Time<1;Time++){",
+    "caughtBy": [
+      "compare"
+    ]
+  },
+  {
+    "id": "image",
+    "breaks": "画像の違いを見つけない",
+    "file": "Authoring/GameHarness/RefactorCheck.cs",
+    "find": "if(Before.Image!=After.Image&&",
+    "replace": "if(Before.Image.Length>1000&&",
+    "caughtBy": [
+      "compare"
+    ]
+  },
+  {
+    "id": "missing-value",
+    "breaks": "記録から消えた項目を見つけない",
+    "file": "Authoring/GameHarness/RefactorCheck.cs",
+    "find": "A.Select(Item=>Item.Key).Union(B.Select(Item=>Item.Key))",
+    "replace": "B.Select(Item=>Item.Key)",
+    "caughtBy": [
+      "compare"
+    ]
+  },
+  {
+    "id": "changed-while-running",
+    "breaks": "比べる間にソースが変わった結果を使う",
+    "file": "Authoring/GameHarness/RefactorCheck.cs",
+    "find": "            throw new IOException(\"比べる間にソースが変わりました。編集を止めて、もう一度比べてください。\");\n",
+    "replace": "",
+    "caughtBy": [
+      "compare"
+    ]
+  },
+  {
+    "id": "omitted-hidden",
+    "breaks": "省いた違いの数を知らせない",
+    "file": "Authoring/GameHarness/RefactorCheck.cs",
+    "find": "Found.Count-Shown.Length,",
+    "replace": "0,",
+    "caughtBy": [
+      "compare"
+    ]
+  }
+]

@@ -62,8 +62,7 @@ internal sealed class Repository{
             }else if(Directory.Exists(Full)){
                 foreach(var Entry in Directory.EnumerateFiles(Full,"*",SearchOption.AllDirectories)){
                     var Relative=this.Relative(Entry);
-                    //.authoring.lock は、ゲームを開いた道具が置く目印で、中身ではない
-                    if(!Relative.Split('/').Any(Part=>Generated.Contains(Part,StringComparer.OrdinalIgnoreCase))&&!Path.GetFileName(Relative).Equals(".authoring.lock",StringComparison.OrdinalIgnoreCase)){Files.Add(Relative);}
+                    if(IsContent(Relative)){Files.Add(Relative);}
                 }
             }else{
                 throw new HarnessException("ファイルもフォルダーもありません: "+Item);
@@ -72,13 +71,32 @@ internal sealed class Repository{
         return Files.ToArray();
     }
 
+    //.authoring.lock は、ゲームを開いた道具が置く目印で、中身ではない
+    private static bool IsContent(string Relative)=>!Relative.Split('/').Any(Part=>Generated.Contains(Part,StringComparer.OrdinalIgnoreCase))
+        &&!Path.GetFileName(Relative).Equals(".authoring.lock",StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>指定がファイルならそれだけ、フォルダーならその中も含むか。</summary>
+    internal static bool Covers(string Item,string Relative)=>Relative==Item||Relative.StartsWith(Item.TrimEnd('/')+"/",StringComparison.Ordinal);
+
+    /// <summary>生成物を除く、すべてのファイルの指紋。リンクの先は見ない。</summary>
+    internal SortedDictionary<string,string> Everything(){
+        var Result=new SortedDictionary<string,string>(StringComparer.Ordinal);
+        foreach(var Entry in Directory.EnumerateFiles(this.Root,"*",new EnumerationOptions{RecurseSubdirectories=true,AttributesToSkip=FileAttributes.ReparsePoint})){
+            var Relative=this.Relative(Entry);
+            if(IsContent(Relative)){Result.Add(Relative,FileHash(Entry));}
+        }
+        return Result;
+    }
+
     internal SortedDictionary<string,string> Fingerprints(IEnumerable<string> Paths){
         var Result=new SortedDictionary<string,string>(StringComparer.Ordinal);
         foreach(var Item in this.Expand(Paths)){Result.Add(Item,FileHash(this.Resolve(Item)));}
         return Result;
     }
 
-    internal string Fingerprint(IEnumerable<string> Paths)=>Hash(Encoding.UTF8.GetBytes(string.Join('\n',this.Fingerprints(Paths).Select(Item=>Item.Key+" "+Item.Value))));
+    internal string Fingerprint(IEnumerable<string> Paths)=>Combine(this.Fingerprints(Paths));
+    internal static string Combine(IEnumerable<KeyValuePair<string,string>> Files)=>TextHash(string.Join('\n',Files.Select(Item=>Item.Key+" "+Item.Value)));
+    internal static string TextHash(string Text)=>Hash(Encoding.UTF8.GetBytes(Text));
 
     /// <summary>Git の設定で改行が変わっても同じ指紋になるように、CRLF を LF として数える。</summary>
     internal static string FileHash(string FullPath)=>Hash(NormalizeLines(File.ReadAllBytes(FullPath)));

@@ -1,0 +1,26 @@
+{
+  "mode": "existing",
+  "files": {
+    "features/authoring.refactor-coverage/feature.json": "f5fa5f5ad7a6f1268030b4c15391ebaf12d92f80f85c5f5d38d84197632b2240",
+    "tests/AuthoringTests/整理の範囲.cs": "c45123e257e9505a89f5262561392a78782bdf6895d2fbb38e00f945ddab42f2"
+  },
+  "history": [
+    {
+      "utc": "2026-12-25T07:37:50Z",
+      "mode": "new",
+      "reason": "最初の固定",
+      "changedFiles": [
+        "features/authoring.refactor-coverage/feature.json",
+        "tests/AuthoringTests/整理の範囲.cs"
+      ]
+    },
+    {
+      "utc": "2026-12-25T07:41:57Z",
+      "mode": "existing",
+      "reason": "整理の前に通っていなかった行を消した行として示す決まりと、比べる の期待値が食い違っていたので、決まりに合わせた",
+      "changedFiles": [
+        "tests/AuthoringTests/整理の範囲.cs"
+      ]
+    }
+  ]
+}

@@ -24,7 +24,9 @@ internal static class Program{
             if(Words is [] or ["help"]){
                 return Write(new{
                     Commands=new[]{"list","new FEATURE","context FEATURE","freeze FEATURE [--existing] [--reason TEXT]",
-                        "check FEATURE [--stage 1～8]","mutate FEATURE","accept FEATURE"},
+                        "check FEATURE [--stage 1～8]","mutate FEATURE","accept FEATURE",
+                        "trial list","trial verify REQUEST","trial start REQUEST PROCEDURE --ai LABEL [--work PATH]","trial finish ID",
+                        "trial note ID [--fixes N] [--defects N] [--minutes N] [--cost N] [--text TEXT]","trial report PROCEDURE"},
                     Options="[--engine PATH]",
                     Guide="Document/機能開発ハーネス/機能票と検査/lv2.md"
                 });
@@ -59,6 +61,10 @@ internal static class Program{
                     var Run=await Harness.Accept(Name,Token);
                     return Write(Run,Run.Passed);
                 }
+                case ["trial",..]:{
+                    var (Result,Ok)=await Trial(new(Root),Words[1..],Options,Token);
+                    return Write(Result,Ok);
+                }
                 default:
                     throw new HarnessException("コマンドと引数は help で確認できます。");
             }
@@ -68,6 +74,16 @@ internal static class Program{
             return 2;
         }
     }
+
+    private static async Task<(object Result,bool Ok)> Trial(TrialHarness Harness,string[] Words,Dictionary<string,string> Options,CancellationToken Token)=>Words switch{
+        ["list"]=>(Harness.List(),true),
+        ["verify",var Request]=>await Harness.Verify(Request,Token),
+        ["start",var Request,var Procedure]=>(await Harness.Start(Request,Procedure,Options.GetValueOrDefault("--ai"),Options.GetValueOrDefault("--work"),Token),true),
+        ["finish",var Id]=>(await Harness.Finish(Id,Token),true),
+        ["note",var Id]=>(Harness.Note(Id,Options),true),
+        ["report",var Procedure]=>(Harness.Report(Procedure),true),
+        _=>throw new HarnessException("コマンドと引数は help で確認できます。")
+    };
 
     private static (string[] Words,Dictionary<string,string> Options) Parse(string[] Args){
         var Words=new List<string>();
@@ -79,7 +95,7 @@ internal static class Program{
                 continue;
             }
             var Value="";
-            if(Item is "--engine" or "--stage" or "--reason"){
+            if(Item is "--engine" or "--stage" or "--reason" or "--ai" or "--work" or "--fixes" or "--defects" or "--minutes" or "--cost" or "--text"){
                 if(++Index==Args.Length||string.IsNullOrWhiteSpace(Args[Index])){throw new HarnessException(Item+" の値がありません。");}
                 Value=Args[Index];
             }else if(Item!="--existing"){
@@ -87,9 +103,11 @@ internal static class Program{
             }
             if(!Options.TryAdd(Item,Value)){throw new HarnessException(Item+" が重複しています。");}
         }
-        var Allowed=Words.FirstOrDefault() switch{
-            "freeze"=>new[]{"--engine","--existing","--reason"},
-            "check"=>["--engine","--stage"],
+        var Allowed=Words switch{
+            ["freeze",..]=>new[]{"--engine","--existing","--reason"},
+            ["check",..]=>["--engine","--stage"],
+            ["trial","start",..]=>["--engine","--ai","--work"],
+            ["trial","note",..]=>["--engine","--fixes","--defects","--minutes","--cost","--text"],
             _=>["--engine"]
         };
         var Extra=Options.Keys.Except(Allowed).ToArray();

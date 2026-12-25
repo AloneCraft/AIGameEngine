@@ -1,7 +1,7 @@
 namespace AIGameEngine.EngineHarness;
 
 /// <summary>
-/// 壊した実装を試すための複製。作業ツリーには、人や別の AI の変更があるので触れない。
+/// 壊した実装や、手順を外した依頼を試すための複製。作業ツリーには、人や別の AI の変更があるので触れない。
 /// 2 回目からは変わったファイルだけを写し、ビルドの中間結果を使い回す。
 /// </summary>
 internal sealed class WorkspaceCopy{
@@ -9,12 +9,17 @@ internal sealed class WorkspaceCopy{
     private readonly Repository Source;
     private readonly string ManifestPath;
     private readonly Dictionary<string,Entry> Manifest;
+    private readonly string[] Hide;
     internal string Root{get;}
 
-    internal WorkspaceCopy(Repository Source,string Name){
+    internal WorkspaceCopy(Repository Source,string Name):this(Source,Source.CopyDirectory(Name),[]){}
+
+    /// <param name="Hide">複製に入れないファイルとフォルダー。</param>
+    internal WorkspaceCopy(Repository Source,string Folder,string[] Hide){
         this.Source=Source;
-        this.Root=Path.Combine(Source.CopyDirectory(Name),"repo");
-        this.ManifestPath=Path.Combine(Source.CopyDirectory(Name),"copied.json");
+        this.Hide=Hide;
+        this.Root=Path.Combine(Folder,"repo");
+        this.ManifestPath=Path.Combine(Folder,"copied.json");
         this.Manifest=[];
         if(File.Exists(this.ManifestPath)){this.Manifest=FeatureFiles.Read<Dictionary<string,Entry>>(this.ManifestPath);}
     }
@@ -23,7 +28,7 @@ internal sealed class WorkspaceCopy{
         var Listed=await ProcessRunner.Run(["git","-c","core.quotepath=false","ls-files","-co","--exclude-standard","-z"],this.Source.Root,TimeSpan.FromMinutes(2),Token);
         if(Listed.ExitCode!=0||Listed.TimedOut){throw new HarnessException("Git からファイルの一覧を得られません。"+Listed.Output);}
         var Current=Listed.Output.Split(['\0','\n'],StringSplitOptions.RemoveEmptyEntries).Distinct()
-            .Where(Item=>File.Exists(Path.Combine(this.Source.Root,Item))).ToHashSet();
+            .Where(Item=>File.Exists(Path.Combine(this.Source.Root,Item))&&!this.Hide.Any(Hidden=>Repository.Covers(Hidden,Item))).ToHashSet();
         foreach(var Removed in this.Manifest.Keys.Where(Item=>!Current.Contains(Item)).ToArray()){
             File.Delete(Path.Combine(this.Root,Removed));
             this.Manifest.Remove(Removed);
@@ -46,16 +51,10 @@ internal sealed class WorkspaceCopy{
         var Target=Path.Combine(this.Root,Relative);
         if(!this.Manifest.TryGetValue(Relative,out var Known)||!File.Exists(Target)){throw new HarnessException(Mutant.Id+" の対象ファイルがありません: "+Relative);}
         var Text=File.ReadAllText(Target);
-        var NewLine="\n";
-        if(Text.Contains("\r\n",StringComparison.Ordinal)){NewLine="\r\n";}
-        var Find=Mutant.Find.ReplaceLineEndings(NewLine);
-        var First=Text.IndexOf(Find,StringComparison.Ordinal);
-        if(First<0||Text.IndexOf(Find,First+1,StringComparison.Ordinal)>=0){
-            throw new HarnessException(Mutant.Id+" の find は "+Relative+" の中でちょうど 1 か所に一致する必要があります。");
-        }
+        var Broken=ReplaceOnce(Text,Mutant.Find,Mutant.Replace,Mutant.Id,Relative);
         this.Manifest.Remove(Relative);
         this.Save();
-        File.WriteAllText(Target,Text[..First]+Mutant.Replace.ReplaceLineEndings(NewLine)+Text[(First+Find.Length)..]);
+        File.WriteAllText(Target,Broken);
         try{
             return await Work();
         }finally{
@@ -63,6 +62,18 @@ internal sealed class WorkspaceCopy{
             this.Manifest[Relative]=Known;
             this.Save();
         }
+    }
+
+    /// <summary>改行の形を対象に合わせ、ちょうど 1 か所に一致したときだけ置き換える。</summary>
+    internal static string ReplaceOnce(string Text,string Find,string Replace,string Label,string Relative){
+        var NewLine="\n";
+        if(Text.Contains("\r\n",StringComparison.Ordinal)){NewLine="\r\n";}
+        Find=Find.ReplaceLineEndings(NewLine);
+        var First=Text.IndexOf(Find,StringComparison.Ordinal);
+        if(First<0||Text.IndexOf(Find,First+1,StringComparison.Ordinal)>=0){
+            throw new HarnessException(Label+" の find は "+Relative+" の中でちょうど 1 か所に一致する必要があります。");
+        }
+        return Text[..First]+Replace.ReplaceLineEndings(NewLine)+Text[(First+Find.Length)..];
     }
 
     private void Copy(string Item){
