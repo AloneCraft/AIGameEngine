@@ -13,12 +13,13 @@ public sealed record RefactorStart(bool Ready,string[] Problems,int Tests,int Sc
 /// <summary>整理の前後の違い。Stage は build、tests、test-files、playtest。</summary>
 public sealed record RefactorDifference(string Stage,string Target,string? Before,string? After,string Message);
 /// <summary><see cref="Same"/> は、比べたものがすべて同じだったこと。比べていないものは <see cref="Unverified"/>、毎回変わるので比べない項目は <see cref="Unstable"/> に入る。</summary>
-public sealed record RefactorResult(bool Same,RefactorDifference[] Differences,int Omitted,string[] ChangedSources,int Tests,int Scenarios,string[] Unverified,string[] Unstable);
+public sealed record RefactorResult(bool Same,RefactorDifference[] Differences,int Omitted,string[] ChangedSources,int Tests,int Scenarios,string[] Unverified,string[] Unstable,RefactorCoverage Coverage);
 
 /// <param name="Build">auto は、Windows の上なら Windows 版を作り、ほかでは作らない。none は作らない。</param>
 internal sealed record 整理条件(string Build="auto",試遊条件[]? Scenarios=null);
 /// <param name="Cases">試験の名前と結果。同じ名前が続くことがある。</param>
-internal sealed record 試験結果(string[] Cases,string? Failure);
+/// <param name="Lines">ゲームのファイルごとの、試験が通った行。記録できなければ null。</param>
+internal sealed record 試験結果(string[] Cases,string? Failure,Dictionary<string,通った行>? Lines=null);
 /// <param name="Report">試遊の記録。動かせなかったときは error に理由だけを入れる。</param>
 /// <param name="Image">画像の版。動かせなかったときは空。</param>
 internal sealed record 試遊結果(bool Passed,JsonNode Report,string Image);
@@ -85,7 +86,7 @@ internal static class ゲームの試験{
             var Info=new ProcessStartInfo("dotnet"){WorkingDirectory=Path.GetDirectoryName(PathName)!,UseShellExecute=false,CreateNoWindow=true,
                 RedirectStandardOutput=true,RedirectStandardError=true,StandardOutputEncoding=Encoding.UTF8,StandardErrorEncoding=Encoding.UTF8};
             Info.Environment["DOTNET_CLI_FORCE_UTF8_ENCODING"]="1";
-            foreach(var Arg in new[]{"test",PathName,"--nologo","-nodeReuse:false","--logger","trx;LogFilePrefix=result","--results-directory",Results}){Info.ArgumentList.Add(Arg);}
+            foreach(var Arg in new[]{"test",PathName,"--nologo","-nodeReuse:false","--logger","trx;LogFilePrefix=result","--results-directory",Results,"--collect","Code Coverage;Format=cobertura"}){Info.ArgumentList.Add(Arg);}
             using var Child=Process.Start(Info)??throw new IOException("dotnet を起動できません。");
             using var Ending=CancellationTokenSource.CreateLinkedTokenSource(Token);
             Ending.CancelAfter(Limit);
@@ -99,10 +100,12 @@ internal static class ゲームの試験{
                 Token.ThrowIfCancellationRequested();
                 return new([],$"{Limit.TotalMinutes} 分たっても終わりませんでした。");
             }
+            //この道具は Microsoft.NET.Test.Sdk に付いてくる。使えない環境では試験だけが動き、記録は残らない
+            var Lines=整理の範囲.読む(Root,Directory.GetFiles(Results,"*.cobertura.xml",SearchOption.AllDirectories));
             var Cases=Directory.GetFiles(Results,"*.trx").Order(StringComparer.Ordinal).SelectMany(読む).ToArray();
             //落ちた試験があるための終了コードは、試験ごとの結果で示す
             if(Child.ExitCode!=0&&!Cases.Any(Case=>Case.EndsWith("\tFailed",StringComparison.Ordinal))){return new(Cases,要点(await Out+await Error));}
-            return new(Cases,null);
+            return new(Cases,null,Lines);
         }finally{Directory.Delete(Results,true);}
     }
 
@@ -118,14 +121,16 @@ internal static class ゲームの試験{
 }
 
 internal static class 整理の確認{
-    private const int 示す数=100,文字数=300;
+    private const int 示す数=100,文字数=300,示す行=50;
     private const string 画像="image";
     private static readonly JsonSerializerOptions 書き方=new(GameDevelopment.Json){Encoder=JavaScriptEncoder.UnsafeRelaxedJsonEscaping};
 
     /// <param name="Files">試験の側のファイルの版。</param>
     /// <param name="Tests">試験のプロジェクトごとの、名前と結果。</param>
+    /// <param name="Code">試験の側を除いた C# の本文。</param>
+    /// <param name="Lines">試験が通った行。記録できなければ null。</param>
     private sealed record 記録(string Build,試遊条件[] Scenarios,Dictionary<string,string> Sources,Dictionary<string,string> Files,
-        Dictionary<string,int> Warnings,Dictionary<string,string[]> Tests,試遊の記録[] Plays);
+        Dictionary<string,int> Warnings,Dictionary<string,string[]> Tests,試遊の記録[] Plays,Dictionary<string,string> Code,Dictionary<string,通った行>? Lines);
     /// <param name="Unstable">同じ入力で 2 回動かして違ったので、比べない項目。</param>
     private sealed record 試遊の記録(JsonNode Report,string Image,string[] Unstable);
     /// <summary>試遊の記録の、一つの違い。値がない側は null。</summary>
@@ -159,10 +164,12 @@ internal static class 整理の確認{
             Warnings=警告(Built,Root);
         }
         var Tests=new Dictionary<string,string[]>();
+        var Covered=new List<Dictionary<string,通った行>?>();
         var Problems=new List<string>();
         foreach(var Project in Projects){
             var Result=await Tools.Test(Project);
             Tests[Project]=Result.Cases;
+            Covered.Add(Result.Lines);
             var Failed=Result.Cases.Where(Case=>Case.EndsWith("\tFailed",StringComparison.Ordinal)).Select(名前).ToArray();
             if(Result.Failure!=null){
                 Problems.Add($"{Project} を動かせません。{Result.Failure}");
@@ -173,6 +180,7 @@ internal static class 整理の確認{
             }
         }
         if(Problems.Count>0){return Stop([..Problems]);}
+        var Code=本文(Workspace,Game,Sources,Files);
         var Plays=new List<試遊の記録>();
         for(var At=0;At<Scenarios.Length;At++){
             var First=await Tools.Play(Scenarios[At]);
@@ -185,7 +193,7 @@ internal static class 整理の確認{
         if(!同じ版(Sources,試遊.版一覧(Workspace,Game))||!同じ版(Files,ゲームの試験.版一覧(Root,Projects))){
             return Stop("記録を取る間にソースが変わりました。編集を止めて、もう一度始めてください。");
         }
-        var Text=JsonSerializer.Serialize(new 記録(Target,Scenarios,Sources,Files,Warnings,Tests,[..Plays]),書き方);
+        var Text=JsonSerializer.Serialize(new 記録(Target,Scenarios,Sources,Files,Warnings,Tests,[..Plays],Code,通った範囲(Covered)),書き方);
         await File.WriteAllTextAsync(保存先(Root),Text);
         return new(true,[],Tests.Values.Sum(Cases=>Cases.Length),Plays.Count,Unverified);
     }
@@ -193,19 +201,30 @@ internal static class 整理の確認{
     internal static async Task<RefactorResult> 比べる(GameWorkspace Workspace,string Game,動かし方 Tools){
         var Root=Workspace.GameDirectory(Game);
         if(!File.Exists(保存先(Root))){throw new InvalidOperationException("整理の前の記録がありません。コードを変える前に refactor-start で記録してください。");}
-        var Before=JsonSerializer.Deserialize<記録>(await File.ReadAllTextAsync(保存先(Root)),書き方)!;
+        記録 Before;
+        try{
+            Before=JsonSerializer.Deserialize<記録>(await File.ReadAllTextAsync(保存先(Root)),書き方)!;
+        }catch(JsonException Error){
+            throw new InvalidOperationException("整理の前の記録を読めません。整理の前のコードに戻し、refactor-start で記録を取り直してください。",Error);
+        }
         var (Projects,Others)=ゲームの試験.探す(Root,Game);
         //整理の間に足した試験のプロジェクトも、試験の側の変更として示す
         var All=Before.Tests.Keys.Union(Projects).ToArray();
         var Sources=試遊.版一覧(Workspace,Game);
         var Files=ゲームの試験.版一覧(Root,All);
+        var Code=本文(Workspace,Game,Sources,Files);
+        var Covered=new List<Dictionary<string,通った行>?>();
         var Found=new List<RefactorDifference>();
         foreach(var Name in 変わった(Before.Files,Files)){
             Found.Add(new("test-files",Name,Before.Files.GetValueOrDefault(Name),Files.GetValueOrDefault(Name),
                 "整理の間に試験の側が変わったので、同じ試験で比べたことになりません。試験を足すなら、整理の前に足して記録を取り直してください。"));
         }
         if(await ビルドを比べる(Before,Root,Tools,Found)){
-            foreach(var (Project,Cases) in Before.Tests){試験を比べる(Project,Cases,await Tools.Test(Project),Found);}
+            foreach(var (Project,Cases) in Before.Tests){
+                var Result=await Tools.Test(Project);
+                Covered.Add(Result.Lines);
+                試験を比べる(Project,Cases,Result,Found);
+            }
             for(var At=0;At<Before.Plays.Length;At++){await 試遊を比べる(試遊名(At),Before.Scenarios[At],Before.Plays[At],Tools,Found);}
         }
         if(!同じ版(Sources,試遊.版一覧(Workspace,Game))||!同じ版(Files,ゲームの試験.版一覧(Root,All))){
@@ -214,8 +233,24 @@ internal static class 整理の確認{
         var Shown=Found.Take(示す数).ToArray();
         var Unstable=Before.Plays.SelectMany((Play,At)=>Play.Unstable.Select(Item=>試遊名(At)+": "+まとめた名前(Item))).Distinct().ToArray();
         return new(Found.Count==0,Shown,Found.Count-Shown.Length,変わった(Before.Sources,Sources),Before.Tests.Values.Sum(Cases=>Cases.Length),Before.Plays.Length,
-            比べないもの(Before.Build,[..Before.Tests.Keys],Others,Before.Scenarios),Unstable);
+            比べないもの(Before.Build,[..Before.Tests.Keys],Others,Before.Scenarios),Unstable,範囲(Before,Code,通った範囲(Covered)));
     }
+
+    /// <summary>すべての試験で記録できたときだけ、通った行を合わせる。一つでも欠けると、通っていないとは言えない。</summary>
+    private static Dictionary<string,通った行>? 通った範囲(List<Dictionary<string,通った行>?> Tests){
+        if(Tests.Count==0||Tests.Contains(null)){return null;}
+        return 整理の範囲.合わせる(Tests.OfType<Dictionary<string,通った行>>());
+    }
+
+    private static RefactorCoverage 範囲(記録 Before,Dictionary<string,string> Code,Dictionary<string,通った行>? Lines){
+        if(Before.Lines==null||Lines==null){return new(false,[],0);}
+        var Found=整理の範囲.調べる(Before.Code,Code,Before.Lines,Lines);
+        var Shown=Found.Take(示す行).ToArray();
+        return new(true,Shown,Found.Length-Shown.Length);
+    }
+
+    private static Dictionary<string,string> 本文(GameWorkspace Workspace,string Game,Dictionary<string,string> Sources,Dictionary<string,string> Files)=>
+        Sources.Keys.Where(Name=>Name.EndsWith(".cs",StringComparison.OrdinalIgnoreCase)&&!Files.ContainsKey(Name)).ToDictionary(Name=>Name,Name=>Workspace.Read(Game,Name).Text);
 
     private static async Task<bool> ビルドを比べる(記録 Before,string Root,動かし方 Tools,List<RefactorDifference> Found){
         if(Before.Build=="none"){return true;}

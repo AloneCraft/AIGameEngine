@@ -17,7 +17,7 @@ public sealed record LintPlan([property:JsonPropertyName("game")]string Game,[pr
 internal static class 標準ルール{
     private const int 示す数=200;
     /// <summary>dotnet run --file で動かす道具（#:project など）も読む。</summary>
-    private static readonly CSharpParseOptions 読み方=new CSharpParseOptions(LanguageVersion.Preview).WithFeatures([new("FileBasedProgram","true")]);
+    internal static readonly CSharpParseOptions 読み方=new CSharpParseOptions(LanguageVersion.Preview).WithFeatures([new("FileBasedProgram","true")]);
     /// <summary>自分のメンバーか、ほかの型の名前かを見分けるためだけの参照。ゲームのビルドには使わない。</summary>
     private static readonly Lazy<MetadataReference[]> 標準の型=new(()=>[..(AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES") as string??"")
         .Split(Path.PathSeparator,StringSplitOptions.RemoveEmptyEntries).Where(File.Exists).Select(PathName=>MetadataReference.CreateFromFile(PathName))]);

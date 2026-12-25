@@ -123,7 +123,8 @@ def refactoring(games):
         "public class T{\n    [Xunit.Theory,Xunit.InlineData(1,2),Xunit.InlineData(2,4)]"
         "public void Oil(int a,int b)=>Xunit.Assert.Equal(b,Rules.Oil(a));\n}\n", encoding="utf-8")
     rules = game / "Rules.cs"
-    warned = "public class Rules{\n    public static int Oil(int a){\n        int x;\n        return %s;\n    }\n}\n"
+    warned = ("public class Rules{\n    public static int Oil(int a){\n        int x;\n        return %s;\n    }\n"
+              "    public static int Wick(int a)=>a*3;\n}\n")
     request = write(games / "refactor.json", {"build": "Browser"})
 
     run(games, "refactor-check", "Lamp", code=2)
@@ -138,6 +139,12 @@ def refactoring(games):
     rules.write_text(warned % "a+a", encoding="utf-8")
     same = run(games, "refactor-check", "Lamp")
     assert same["same"] and same["changedSources"] == ["Rules.cs"]
+    assert same["coverage"] == {"measured": True, "untested": [], "omitted": 0}, same
+    # 試験が呼ばない規則は、結果が同じでも、通っていない行として知らせる。
+    rules.write_text((warned % "a+a").replace("a*3", "a*4"), encoding="utf-8")
+    blind = run(games, "refactor-check", "Lamp")
+    assert blind["same"] and [(item["path"], item["line"], item["side"]) for item in blind["coverage"]["untested"]] == [
+        ("Rules.cs", 6, "after")], blind
     rules.write_text(warned.replace("int x;", "int x;int y;") % "a+2", encoding="utf-8")
     # 続けて比べても、変更のないビルドで警告を見落とさない。
     for _ in range(2):
