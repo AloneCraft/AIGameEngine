@@ -24,12 +24,13 @@ public sealed class RenderTextureResource {
         this.Height=Height;
         this.PixelsStorage=Pixels;
     }
-    private RenderTextureResource(int Width,int Height,RenderTextureColorSpace ColorSpace){
+    private RenderTextureResource(int Width,int Height,RenderTextureColorSpace ColorSpace,bool IsHalf=false){
         this.ContentHash=Hash256.Compute(Guid.NewGuid().ToByteArray());
         this.Width=Width;
         this.Height=Height;
-        this.PixelsStorage=new byte[checked(Width*Height*4)];
+        this.PixelsStorage=new byte[checked(Width*Height*(IsHalf?8:4))];
         this.PreparedColorSpace=ColorSpace;
+        this.IsHalf=IsHalf;
         this.IsDynamic=true;
     }
     /// <summary>
@@ -65,6 +66,12 @@ public sealed class RenderTextureResource {
         ArgumentOutOfRangeException.ThrowIfLessThan(Height,1);
         return new RenderTextureResource(Width,Height,RenderTextureColorSpace.Srgb){ IsRenderTarget=true };
     }
+    /// <summary>材質の計算で描き込む画像（<see cref="RenderCanvasDraw"/>）。1 成分が 16 ビット小数で、値はそのまま読む。描かれるまでは 0。</summary>
+    public static RenderTextureResource CreateCanvas(int Width,int Height){
+        ArgumentOutOfRangeException.ThrowIfLessThan(Width,1);
+        ArgumentOutOfRangeException.ThrowIfLessThan(Height,1);
+        return new RenderTextureResource(Width,Height,RenderTextureColorSpace.Linear,IsHalf:true){ IsRenderTarget=true };
+    }
     /// <summary>描画器が描き込む画像か（<see cref="CreateRenderTarget"/>）。</summary>
     public bool IsRenderTarget { get;private init; }
     private readonly RenderTextureMipChain?ImportedMipChain;
@@ -75,7 +82,7 @@ public sealed class RenderTextureResource {
     public RenderTextureColorSpace?PreparedColorSpace { get; }
     /// <summary>書き換えられる画像の、(X, Y) から幅 × 高さの RGBA8 を書く。</summary>
     internal void WriteRegion(int X,int Y,int RegionWidth,int RegionHeight,ReadOnlySpan<byte>Rgba8){
-        if(!this.IsDynamic){ throw new InvalidOperationException("Only a dynamic texture can be written."); }
+        if(!this.IsDynamic||this.IsHalf){ throw new InvalidOperationException("Only a dynamic texture can be written."); }
         if(X<0||Y<0||RegionWidth<1||RegionHeight<1||X+RegionWidth>this.Width||Y+RegionHeight>this.Height){ throw new ArgumentOutOfRangeException(nameof(X),"The region must lie inside the texture."); }
         if(Rgba8.Length!=checked(RegionWidth*RegionHeight*4)){ throw new ArgumentException("The RGBA8 byte length does not match the region.",nameof(Rgba8)); }
         for(var Row=0;Row<RegionHeight;Row++){

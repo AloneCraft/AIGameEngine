@@ -252,7 +252,7 @@ internal sealed class Widgets(Source Source){
             Colors.Add(string.Join(' ',Times(Shade,Own).Select(static Item=>Math.Round(Item,5).ToString(System.Globalization.CultureInfo.InvariantCulture))));
         }
         Card["様子の色"]=string.Join(',',Colors);
-        if(Images.Exists(static Item=>Item.Length>0)){ Card["絵"]=string.Join(',',Images); }
+        if(Images.Exists(static Item=>Item.Length>0)){ Card["絵"]=string.Join('|',Images); }
     }
     /// <summary>画面に出す画像。画面用の材質は、絵 1 枚と色の掛け算なら、透け方も入れた 1 枚の画像に焼く。</summary>
     private (string Asset,double[] Tint) Picture(string? Reference){
@@ -276,6 +276,10 @@ internal sealed class Widgets(Source Source){
         UnrealObject? Node(string? Value){
             var Name=Last(UnrealText.Struct(Value).GetValueOrDefault("Expression"));
             return Array.Find(Every,Item=>Item.Name==Name);
+        }
+        static double? Fixed(UnrealObject Item){
+            if(Item.Class is "/Script/Engine.MaterialExpressionConstant" or "/Script/Engine.MaterialExpressionScalarParameter"){ return UnrealText.Number(Item.Get("R")??Item.Get("DefaultValue"),0); }
+            return null;
         }
         double[] Tint=[1,1,1,1];
         UnrealObject? Picture=null;
@@ -305,6 +309,20 @@ internal sealed class Widgets(Source Source){
         Visit(Node(Input("EmissiveColor")));
         var Mask=UnrealText.Struct(Input("Opacity")??Input("OpacityMask"));
         var Cover=Node(Input("Opacity")??Input("OpacityMask"));
+        // 透け方に決まった数を掛けている物は、その数を色の A に移す。
+        while(Cover?.Class=="/Script/Engine.MaterialExpressionMultiply"){
+            var (Left,Right)=(Node(Cover.Get("A")),Node(Cover.Get("B")));
+            var (Side,Other,Rest,Factor)=("A","ConstB",Left,Right);
+            if(Left is null||Fixed(Left) is not null){ (Side,Other,Rest,Factor)=("B","ConstA",Right,Left); }
+            var Times_=UnrealText.Number(Cover.Get(Other),1);
+            if(Factor is not null){
+                if(Fixed(Factor) is not { } Known){ return null; }
+                Times_=Known;
+            }
+            Tint=Times(Tint,[1,1,1,Times_]);
+            Mask=UnrealText.Struct(Cover.Get(Side));
+            Cover=Rest;
+        }
         if(Cover is not null&&(Picture??=Cover)!=Cover){ Simple=false; }
         if(!Simple||Picture is null){ return null; }
         var Image=Source.Package(UnrealText.Reference(Picture.Get("Texture"))??"");
@@ -315,6 +333,7 @@ internal sealed class Widgets(Source Source){
         if(Input("BlendMode")=="BLEND_Additive"){ return null; }
         var Asset=Source.Asset(Package,".画面.png");
         WriteCovered(Source.File(Image,".png"),Source.AssetFile(Asset),Channel);
+        Source.Write(Source.AssetFile(Source.Asset(Package,AssetTable.PictureFile)),new JsonArray([.. Tint.Select(static Item=>(JsonNode)Item)]));
         return (Asset,Tint);
     }
     /// <summary>8 ビットの RGBA の PNG を読み、A を別の成分で置き換えて書く。</summary>

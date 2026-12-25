@@ -11,13 +11,17 @@ namespace BehaviorGraphWatchProbe;
 /// </summary>
 internal static class Probe {
     private const string ChildArgument="--child";
+    /// <summary>親は UTF-8 で読む。Console.Write は PC の文字コードで書くので、日本語が化ける。</summary>
+    private static void Tell(Stream To,string Text){
+        using(To){To.Write(System.Text.Encoding.UTF8.GetBytes(Text));}
+    }
     private static int Main(string[]Arguments){
         if(Arguments is [ChildArgument]){
             try{
-                Console.Write(Watched());
+                Tell(Console.OpenStandardOutput(),Watched());
                 return 0;
             }catch(Exception Failure){
-                Console.Error.WriteLine(Failure.Message);
+                Tell(Console.OpenStandardError(),Failure.Message);
                 return 1;
             }
         }

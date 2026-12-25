@@ -74,6 +74,94 @@ public sealed class GameWorkspace{
             }
         }finally{Directory.Delete(Root,true);}
     }
+    /// <summary>画面のスレッドの代わり。ここへ戻ってきた仕事を数える。</summary>
+    private sealed class Screen:SynchronizationContext{
+        private int Count;
+        public int Returns=>Volatile.Read(ref this.Count);
+        public override void Post(SendOrPostCallback Work,object? State){
+            Interlocked.Increment(ref this.Count);
+            base.Post(_=>{
+                SetSynchronizationContext(this);
+                Work(State);
+            },null);
+        }
+        /// <summary>画面のスレッドから呼んだときと同じように始める。</summary>
+        public Task<T> Start<T>(Func<Task<T>> Work){
+            var Before=Current;
+            SetSynchronizationContext(this);
+            try{return Work();}
+            finally{SetSynchronizationContext(Before);}
+        }
+    }
+    /// <summary>すぐに終わるビルドを持つゲームを作る。</summary>
+    private static Target Buildable(string Root,string Dll){
+        var Dir=Directory.CreateDirectory(Path.Combine(Root,"Games","Sample")).FullName;
+        File.WriteAllText(Path.Combine(Root,"AIGameEngine.slnx"),"");
+        File.WriteAllText(Path.Combine(Dir,"game.json"),"""{"template":"Own"}""");
+        File.WriteAllText(Path.Combine(Dir,"Sample.csproj"),$"""
+            <Project DefaultTargets="Build">
+              <Target Name="Restore" />
+              <Target Name="Build"><WriteLinesToFile File="{Dll}" Lines="built" Overwrite="true" /></Target>
+              <Target Name="CgeCookNavigation" />
+            </Project>
+            """);
+        return new(Root,Path.Combine(Root,"Games"),null);
+    }
+    [Fact,Trait("Category","Unit")]public async Task Build(){
+        if(!OperatingSystem.IsWindows()){return;}
+        var Root=Directory.CreateDirectory(Path.Combine(Path.GetTempPath(),"aige-build-"+Guid.NewGuid().ToString("N"))).FullName;
+        var Dll=Path.Combine(Root,"Games","Sample","bin","Debug","net10.0-windows10.0.19041","win-x64","Sample.dll");
+        try{
+            var Workspace=Buildable(Root,Dll);
+            var Screen=new Screen();
+            Task<BuildResult> Building;
+            {
+                //前のビルドの記録をすぐに読めなくても、呼んだ画面のスレッドを待たせない
+                var Record=Path.Combine(Directory.CreateDirectory(Path.Combine(Root,"Games","Sample",".cge")).FullName,"build-state.json");
+                using(new FileStream(Record,FileMode.Create,FileAccess.ReadWrite,FileShare.None)){
+                    Building=Screen.Start(()=>Workspace.Build("Sample"));
+                    Assert.False(Building.IsCompleted);
+                }
+            }
+            {
+                //終わるまで、画面のスレッドへ仕事を戻さない。終わった後の照合も済んでいる
+                var Result=await Building;
+                Assert.True(Result.ExitCode==0,Result.Output);
+                Assert.Equal(0,Screen.Returns);
+                Assert.Equal(BuildNeed.None,new global::AIGameEngine.Authoring.BuildFreshness(Workspace,"Sample").Check(Dll));
+            }
+            {
+                //始められない理由は、今までどおり呼んだ側へ届く
+                await Assert.ThrowsAsync<ArgumentException>(()=>Workspace.Build("Sample",default,"Mac"));
+                using(new FileStream(Path.Combine(Root,"Games","Sample",".cge","build.lock"),FileMode.OpenOrCreate,FileAccess.ReadWrite,FileShare.None)){
+                    Assert.Contains("ビルド中",(await Assert.ThrowsAsync<IOException>(()=>Workspace.Build("Sample"))).Message);
+                }
+                await Assert.ThrowsAnyAsync<OperationCanceledException>(()=>Workspace.Build("Sample",new CancellationToken(true)));
+            }
+        }finally{
+            Directory.Delete(Root,true);
+        }
+    }
+    [Fact,Trait("Category","Unit")]public async Task Bake(){
+        if(!OperatingSystem.IsWindows()){return;}
+        var Root=Directory.CreateDirectory(Path.Combine(Path.GetTempPath(),"aige-bake-"+Guid.NewGuid().ToString("N"))).FullName;
+        var Dll=Path.Combine(Root,"Games","Sample","bin","Debug","net10.0-windows10.0.19041","win-x64","Sample.dll");
+        try{
+            var Workspace=Buildable(Root,Dll);
+            Directory.CreateDirectory(Path.GetDirectoryName(Dll)!);
+            File.WriteAllText(Dll,"built");
+            {
+                //作ったデータを写す間も、画面のスレッドへ仕事を戻さない
+                var Screen=new Screen();
+                var Result=await Screen.Start(()=>Workspace.Bake("Sample",[0],"",default));
+                Assert.True(Result.ExitCode==0,Result.Output);
+                Assert.Equal(0,Screen.Returns);
+            }
+        }finally{
+            Directory.Delete(Root,true);
+        }
+    }
+
     [Fact,Trait("Category","Unit")]public void AnimationClipChoices(){
         var Games=Directory.CreateDirectory(Path.Combine(Path.GetTempPath(),"aige-clips-"+Guid.NewGuid().ToString("N"))).FullName;
         try{

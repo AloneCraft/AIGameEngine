@@ -1,0 +1,31 @@
+{
+  "feature": "animation.ragdoll-bones",
+  "purpose": "体の全部か一部だけの力を抜き、どの関節に剛体を付けるかを名指しできるようにする",
+  "outOfScope": ["剛体の形を素材から読むこと", "関節ごとに曲がる範囲を変えること"],
+  "invariants": [
+    "名指しが無ければ、足元の基準点には剛体を付けない",
+    "始めの関節も動かすときは、その親を動きに付いた留め具にする",
+    "途中の関節を飛ばしても、残った近い親へつなぐ"
+  ],
+  "oracle": ["手で作った 6 本の骨格で、付くはずの関節を並べた一覧"],
+  "needsAuthor": [],
+  "documents": ["Document/ゲーム中の機能/lv1.md"],
+  "sources": ["src/Runtime/Animation/RagdollBones.cs"],
+  "frozen": ["tests/ECSのテスト/RagdollBonesSpec.cs"],
+  "checks": [
+    {
+      "id": "build-tests",
+      "stage": 1,
+      "purpose": "ECS の試験のビルドが通る",
+      "run": ["dotnet", "build", "tests/ECSのテスト/ECSのテスト.csproj", "--nologo", "-m:1"]
+    },
+    {
+      "id": "bones",
+      "needs": ["build-tests"],
+      "stage": 2,
+      "purpose": "選んだ関節、つなぐ親、留め具、剛体の置き方が一覧と一致する",
+      "run": ["dotnet", "test", "tests/ECSのテスト/ECSのテスト.csproj", "--no-build", "--nologo", "--filter", "FullyQualifiedName~RagdollBonesSpec", "--logger", "trx;LogFileName={trx}"],
+      "minTests": 3
+    }
+  ]
+}

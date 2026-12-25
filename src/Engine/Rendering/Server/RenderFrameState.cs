@@ -62,6 +62,9 @@ internal sealed class RenderFrameState {
     private bool HasCameraPreviews;
     private readonly List<RenderSceneCapture>SceneCaptures=[];
     private bool HasSceneCaptures;
+    private readonly List<RenderScreenPanel>ScreenPanels=[];
+    private bool HasScreenPanels;
+    private readonly List<RenderCanvasDraw>Canvases=[];
     private StageParticleField[]?ParticleFields;
     private StageGasVolume[]GasVolumes=[];
     private (bool IsGiven,EffectBatch?Batch)Effects;
@@ -103,6 +106,8 @@ internal sealed class RenderFrameState {
         &&!this.HasScreenLayer
         &&!this.HasCameraPreviews
         &&!this.HasSceneCaptures
+        &&!this.HasScreenPanels
+        &&this.Canvases.Count==0
         &&this.ParticleFields is null
         &&this.LightOrder.Count==0
         &&this.TouchedObjectIndices.Count==0&&this.TouchedSelectionIndices.Count==0&&this.TouchedVisibilityIndices.Count==0&&this.TouchedEmissiveIndices.Count==0
@@ -282,6 +287,14 @@ internal sealed class RenderFrameState {
         this.HasSceneCaptures=true;
     }
 
+    public void RecordScreenPanels(ReadOnlySpan<RenderScreenPanel>Panels){
+        this.ScreenPanels.Clear();
+        this.ScreenPanels.AddRange(Panels);
+        this.HasScreenPanels=true;
+    }
+
+    public void RecordCanvases(ReadOnlySpan<RenderCanvasDraw>Draws)=>this.Canvases.AddRange(Draws);
+
     public void RecordGpuEffects(ReadOnlySpan<StageParticleField>Fields,ReadOnlySpan<StageGasVolume>Volumes){
         this.ParticleFields=Fields.ToArray();
         this.GasVolumes=Volumes.ToArray();
@@ -399,6 +412,8 @@ internal sealed class RenderFrameState {
                 this.CameraPreviews.AsSpan(0,this.CameraPreviewCount));
         }
         if(this.HasSceneCaptures){ Renderer.SetSceneCaptures(System.Runtime.InteropServices.CollectionsMarshal.AsSpan(this.SceneCaptures)); }
+        if(this.HasScreenPanels){ Renderer.SetScreenPanels(System.Runtime.InteropServices.CollectionsMarshal.AsSpan(this.ScreenPanels)); }
+        if(this.Canvases.Count>0){ Renderer.DrawCanvases(System.Runtime.InteropServices.CollectionsMarshal.AsSpan(this.Canvases)); }
         if(this.ParticleFields is{ }Fields){ Renderer.SetGpuEffects(Fields,this.GasVolumes); }
         if(this.Effects.IsGiven){ Renderer.SetEffects(this.Effects.Batch); }
     }
@@ -423,6 +438,9 @@ internal sealed class RenderFrameState {
         this.HasCameraPreviews=false;
         this.HasSceneCaptures=false;
         this.SceneCaptures.Clear();
+        this.HasScreenPanels=false;
+        this.Canvases.Clear();
+        this.ScreenPanels.Clear();
         this.ParticleFields=null;
         this.GasVolumes=[];
         this.OverlayTriangleCount=0;

@@ -138,8 +138,8 @@ public sealed class ScreenUi {
     private readonly List<ScreenImage>Images=[];
     private readonly List<RenderScreenVertex>VertexBuffer=[];
     private readonly List<RenderScreenBatch>BatchBuffer=[];
-    private readonly Dictionary<string,FontAtlas?>Fonts=new(StringComparer.Ordinal);
-    private readonly Dictionary<string,RenderTextureResource?>ImageTextures=new(StringComparer.Ordinal);
+    private readonly Dictionary<string,FontAtlas?>Fonts;
+    private readonly Dictionary<string,RenderTextureResource?>ImageTextures;
     private readonly List<string>DiagnosticList=[];
     private readonly HashSet<string>Reported=new(StringComparer.Ordinal);
     private readonly Func<string,byte[]?>ReadFile;
@@ -152,7 +152,12 @@ public sealed class ScreenUi {
     public ScreenUi(Func<string,byte[]?>ReadFile){
         ArgumentNullException.ThrowIfNull(ReadFile);
         this.ReadFile=ReadFile;
+        this.Fonts=new(StringComparer.Ordinal);
+        this.ImageTextures=new(StringComparer.Ordinal);
     }
+    private ScreenUi(ScreenUi Shared){ (this.ReadFile,this.Fonts,this.ImageTextures)=(Shared.ReadFile,Shared.Fonts,Shared.ImageTextures); }
+    /// <summary>読み込んだ字体と画像を分け合う、別の描画面を作る。</summary>
+    internal ScreenUi CreateSharing()=>new(this);
 
     /// <summary>サイズとオフセットの基準となる画面の短辺の長さ。実際の描画面はこの値に合わせて拡大縮小する。</summary>
     public float ReferenceShortestSide { get;set; }=1080f;

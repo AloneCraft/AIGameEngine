@@ -116,7 +116,24 @@ internal sealed partial class Emitter{
             case "K2Node_CreateWidget":
             case "K2Node_GenericCreateObject":this.Create(Node);break;
             case "K2Node_AddComponent":this.AddPart(Node);break;
+            // 値を作るだけの節。使う節が、中身を読む。
+            case "K2Node_InstancedStruct" when Node.Pins.TrueForAll(static Item=>!Item.Output||Item.Links.Count==0||Item.Type.IsExec):break;
+            case "K2Node_WriteDataChannel":{
+                this.Prepare(Node.DataIn);
+                var Row=Node.DataIn.Where(static Item=>Item.Name is not("self" or "WorldContextObject" or "Channel" or "SearchParams" or "bVisibleToBlueprint" or "bVisibleToNiagaraCPU" or "bVisibleToNiagaraGPU"))
+                    .Select(Item=>"["+Names.Quote(Item.Name)+"]="+this.Value(Item));
+                this.Line("this.世.行を書く("+Names.Quote(Source.Package(UnrealText.Reference(Node.Values.Get("DataChannel"))??""))+",new(){ "+string.Join(",",Row)+" });");
+                break;
+            }
+            case "K2Node_EvaluateChooser2":
+            case "K2Node_EvaluateProxy2":this.Pick(Node);break;
+            case "K2Node_AIMoveTo":
+            case "K2Node_LatentGameplayTaskCall":this.Walk(Node);return;
             case "K2Node_Timeline":this.Play(Node,Entry);return;
+            // 外の機器から姿勢を受け取る口（LiveLink）は無い。UE で機器をつないでいないときと同じ道へ進む。
+            case "K2Node_EvaluateLiveLinkFrameWithSpecificRole":
+                if(Node.Out("InvalidFrame") is { } Missing){ this.Chain(Missing); }
+                return;
             case "K2Node_FunctionResult":this.Result(Node);return;
             case "K2Node_GetDataTableRow":{
                 this.Prepare(Node.DataIn);
@@ -186,15 +203,15 @@ internal sealed partial class Emitter{
         var Target=Node.In("self");
         var Parent=UnrealText.Reference(Reference.GetValueOrDefault("MemberParent"))??"";
         if(!Linked(Target)){
-            if(this.Code.FindVariable(Raw) is not null){
-                this.Line("this."+Name+"="+Text+";");
+            if(this.Code.FindVariable(Raw) is { } Own){
+                this.Line("this."+Own.Variable.Name+"="+Text+";");
                 return;
             }
             this.SetNative(Parent,Name,"this.self",Text);
             return;
         }
-        if(this.OwnerOf(Parent) is { } Owner&&Owner.FindVariable(Raw) is not null){
-            this.Line("if("+Owner.Name+"の動き.の(this.世,"+this.Value(Target)+") is { } 相手"+Node.Number+"){ 相手"+Node.Number+"."+Name+"="+Text+"; }");
+        if(this.OwnerOf(Parent) is { } Owner&&Owner.FindVariable(Raw) is { } Known){
+            this.Line("if("+Owner.Name+"の動き.の(this.世,"+this.Value(Target)+") is { } 相手"+Node.Number+"){ 相手"+Node.Number+"."+Known.Variable.Name+"="+Text+"; }");
             return;
         }
         this.SetNative(Parent,Name,this.Value(Target),Text);
@@ -441,9 +458,63 @@ internal sealed partial class Emitter{
         this.Line("var "+Name+"=this.世.作る("+this.Value(Node.In("Class"))+",this.self);");
         this.Fill(Node,Name);
     }
+    /// <summary>選び表か、代わりの表から、素材を 1 つ選ぶ節。物は入る線、書き込む構造体は出る線。</summary>
+    private void Pick(GraphNode Node){
+        this.Prepare(Node.DataIn);
+        var Name="選び"+Node.Number;
+        var Table=UnrealText.Reference(Node.Values.Get("Chooser"))??UnrealText.Reference(Node.Values.Get("Proxy"))??"";
+        var Outputs=Node.DataOut.Where(static Item=>Item.Name!="Result").ToList();
+        var Inputs=Node.DataIn.Where(static Item=>Item.Name!="ProxyTable").ToList();
+        // 並びは表が決める。代わりの表には並びが無いので、物、構造体の順にする。
+        var Order=this.Choosers.Contexts(Source.Package(Table));
+        if(Order.Count==0){ Order=[.. Inputs.Concat(Outputs).Select(static Item=>Item.Name)]; }
+        var Rows=Order.Select(Item=>{
+            if(Inputs.Find(Pin=>Pin.Name==Item) is not { } Pin){ return "null"; }
+            // つないでいない物は、この図の持ち主。
+            if(Pin.Links.Count==0){ return "this.self"; }
+            return this.Value(Pin);
+        });
+        this.Line("var "+Name+"=new 選ぶ場(this.世,["+string.Join(",",Rows)+"]);");
+        var Result="this.世.選ぶ("+Name+","+Names.Quote(Source.Package(Table))+")";
+        if(Node.Kind=="K2Node_EvaluateProxy2"){ Result="this.世.代わりを選ぶ("+Name+","+this.Value(Node.In("ProxyTable"))+","+Names.Quote(Source.Package(Table))+")"; }
+        if(Node.Out("Result") is { } Chosen&&Used(Chosen)){ this.Assign(Chosen,Result); } else { this.Line(Result+";"); }
+        foreach(var Pin in Outputs.Where(Used)){
+            var Index=Order.IndexOf(Pin.Name);
+            var Members=Names.Members(Pin.Type).Where(Item=>Names.Type(Item.Type)!=Names.Unknown).Select(Item=>{
+                var Member=Names.Identifier(Item.Name);
+                return Member+"="+Name+".値<"+Names.Type(Item.Type)+">("+Index+","+Names.Quote(Member.TrimStart('@'))+","+Names.Literal(Item.Type,Item.Default)+")";
+            });
+            this.Assign(Pin,"new "+Names.Type(Pin.Type)+"{"+string.Join(",",Members)+"}");
+        }
+    }
+    /// <summary>歩かせて、着いたか着けなかったかで、続きが分かれる節。</summary>
+    private void Walk(GraphNode Node){
+        this.Prepare(Node.DataIn);
+        if(Node.Kind=="K2Node_LatentGameplayTaskCall"&&Node.Text("ProxyFactoryFunctionName")!="AIMoveTo"){
+            this.Lack("節："+Node.Kind+" "+Node.Text("ProxyFactoryFunctionName"));
+            this.Line("this.世.未対応("+Names.Quote(Node.Text("ProxyFactoryFunctionName"))+");");
+            this.Chain(Node.Out("then"));
+            return;
+        }
+        var (Good,Bad)=("続き_"+Node.Number,"続き_"+Node.Number+"失敗");
+        var (Arrived,Failed)=(Node.Out("OnSuccess")??Node.Out("OnMoveFinished"),Node.Out("OnFail")??Node.Out("OnRequestFailed"));
+        foreach(var Pin in Node.DataOut.Where(Emitter.Used)){ this.Lack("関数の値：AIMoveTo."+Pin.Name); }
+        this.Line("this.世.歩いて待つ(this.self,"+Names.Quote(this.Code.Name+"."+Good)+","+Names.Quote(this.Code.Name+"."+Bad)+","+this.Value(Node.In("Pawn")??Node.In("Controller"))+","+this.Value(Node.In("Destination")??Node.In("GoalLocation"))
+            +","+this.Value(Node.In("TargetActor")??Node.In("GoalActor"))+","+this.Value(Node.In("AcceptanceRadius"))+");");
+        if(Linked(Arrived)){ this.Later(Arrived!,Good); }
+        // UE の AITask は、着けなかったときも「歩き終わった」を呼ぶ。
+        if(Node.Kind=="K2Node_LatentGameplayTaskCall"&&!Linked(Failed)){ Failed=Arrived; }
+        if(Linked(Failed)){ this.Later(Failed!,Bad); }
+        this.Chain(Node.Out("then"));
+    }
     private void AddPart(GraphNode Node){
         this.Prepare(Node.DataIn);
         var Name="生"+Node.Number;
+        if(Node.Out("ReturnValue")?.Type.Object.Contains("StateTree",StringComparison.Ordinal)==true){
+            this.Line("var "+Name+"=this.世.状態木を足す(this.self);");
+            this.Assign(Node.Out("ReturnValue")!,Name);
+            return;
+        }
         // 力の場の節は、置く物ではなく計算だけ。場所も形も持たない。
         if(Node.Out("ReturnValue")?.Type.Object.StartsWith("/Script/FieldSystemEngine.",StringComparison.Ordinal)==true){
             this.Line("var "+Name+"=this.世.場を作る();");

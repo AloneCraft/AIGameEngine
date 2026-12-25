@@ -3,7 +3,7 @@ using AIGameEngine.Authoring;
 
 /// <summary>「実行」してから、ゲームが最初の数コマを描いて終わるまでの時間。ふつうに起動したときと、先に用意したプロセスを使ったときを比べる。</summary>
 internal static class RunProbe {
-    internal static async Task Run(GameWorkspace Workspace,string Game,string Tool,string Host,string Code,int Times){
+    internal static async Task Run(GameWorkspace Workspace,string Game,string Tool,string Host,string Code,string Scene,int Times){
         var Folder=Workspace.GameDirectory(Game);
         var Report=Path.Combine(Path.GetTempPath(),"aige-run-"+Guid.NewGuid().ToString("N"));
         void Automate(ProcessStartInfo Info){
@@ -15,7 +15,7 @@ internal static class RunProbe {
         using var Live=new LiveGame(Tool,Workspace,Game);
         var None=new Dictionary<string,string>();
         await Live.Prepare(None,default);
-        var Text=File.ReadAllText(Path.Combine(Folder,Code));
+        var (CodeText,SceneText)=(File.ReadAllText(Path.Combine(Folder,Code)),File.ReadAllText(Path.Combine(Folder,Scene)));
         for(var Index=1;Index<=Times;Index++){
             var Clock=Stopwatch.StartNew();
             var Version=await Live.Latest(None,default);
@@ -25,16 +25,30 @@ internal static class RunProbe {
             Clock.Restart();
             using(var Plain=Process.Start(Info)!){await Plain.WaitForExitAsync();}
             var Cold=Clock.Elapsed.TotalMilliseconds;
-            var Prepared=PreparedGame.Start(Host,Version.AssemblyPath,Automate);
-            await Task.Delay(9000);
-            using(var Waiting=Process.GetProcessById(Prepared.ProcessId)){Console.WriteLine($"待つプロセス {Waiting.PrivateMemorySize64/1048576} MB");}
-            Clock.Restart();
-            var Edited=await Live.Latest(new Dictionary<string,string>{[Code]=Text+$"\ninternal static class RunProbe{Index}{{}}\n"},default);
-            var Compiled=Clock.Elapsed.TotalMilliseconds;
-            File.Delete(Report+".json");
-            using var Child=await Prepared.Run(Edited);
-            await Child.WaitForExitAsync();
-            Console.WriteLine($"{Index} 回目 変更なしの確認 {Same,4:0} ms、ふつうの起動 {Cold,5:0} ms、C# 1 行のコンパイル {Compiled,5:0} ms、用意した起動 {Clock.Elapsed.TotalMilliseconds-Compiled,5:0} ms（終了 {Child.ExitCode}、報告 {File.Exists(Report+".json")}）");
+            Console.WriteLine($"{Index} 回目 変更なしの確認 {Same,4:0} ms、ふつうの起動 {Cold,5:0} ms");
+            // 直してすぐ押したときと、入力が止まってから裏のコンパイルが済んだ後に押したとき。
+            foreach(var (InScene,Rested) in new[]{(false,false),(false,true),(true,false),(true,true)}){
+                var Prepared=PreparedGame.Start(Host,Version.AssemblyPath,Automate);
+                var Changed=new Dictionary<string,string>();
+                var Kind="C# 1 行";
+                if(InScene){
+                    Kind="シーン";
+                    Changed[Scene]=SceneText.Replace("\"name\": \"",$"\"name\": \"測定{Index}{Rested}",StringComparison.Ordinal);
+                }else{
+                    Changed[Code]=CodeText+$"\ninternal static class RunProbe{Index}{Rested}{{}}\n";
+                }
+                // 画面の文字は、改行が保存した後と違う。
+                if(Rested){await Live.Prepare(Changed.ToDictionary(Item=>Item.Key,Item=>Item.Value.ReplaceLineEndings("\r")),default);}
+                await Task.Delay(9000);
+                using(var Waiting=Process.GetProcessById(Prepared.ProcessId)){Console.WriteLine($"  待つプロセス {Waiting.PrivateMemorySize64/1048576} MB");}
+                Clock.Restart();
+                var Edited=await Live.Latest(Changed,default);
+                var Compiled=Clock.Elapsed.TotalMilliseconds;
+                File.Delete(Report+".json");
+                using var Child=await Prepared.Run(Edited);
+                await Child.WaitForExitAsync();
+                Console.WriteLine($"  {Kind}（裏で済ませた {Rested}） コンパイルを待つ {Compiled,5:0} ms、用意した起動 {Clock.Elapsed.TotalMilliseconds-Compiled,5:0} ms（終了 {Child.ExitCode}、報告 {File.Exists(Report+".json")}）");
+            }
         }
         foreach(var Extra in Directory.EnumerateFiles(Path.GetTempPath(),Path.GetFileName(Report)+"*")){File.Delete(Extra);}
     }

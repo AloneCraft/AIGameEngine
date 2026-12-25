@@ -25,6 +25,8 @@
 | 流れる模様 | `SurfaceMaterial（Offset）` |
 | 貼り絵（デカール） | `SurfaceMaterial（Blend=Decal）` |
 | 画面に映るカメラ（描画先テクスチャ） | `SceneCapture、SurfaceMaterial（capture:名前）` |
+| 材質で画像へ描き足す（波、汚れ、模様） | `EngineHost.Canvases.Draw（名前、幅、高さ、材質）`、材質の計算の `//@canvas`、`SurfaceMaterial（capture:名前）` |
+| 世界の中に置く画面（看板や操作盤） | `EngineHost.Panels.Open（名前、幅、高さ）、SurfaceMaterial（capture:名前）` |
 | 彫り込み（視差） | `SurfaceMaterial（HeightMap、HeightDepth）` |
 | 光が中へ回り込む表面 | `SurfaceMaterial（Scattering）` |
 | 透明な膜（クリアコート） | `SurfaceMaterial（ClearCoat）` |
@@ -40,7 +42,7 @@
 | 目で追い、手を伸ばす（制御リグ） | `RigGoal、JointAttachment` |
 | 動きを選んで歩く（モーションマッチング） | `MotionMatching` |
 | 決めた時刻に動かす演出（シーケンサー） | `Sequence、SequenceTarget` |
-| [力が抜ける体（ラグドールと物理アニメ）](#ラグドールの強さ) | `Ragdoll` |
+| [力が抜ける体（ラグドールと物理アニメ）](#ラグドールの強さ) | `Ragdoll（Active、Root、RootMoves、Joints、Weight、Strength）` |
 | 揺れる髪 | `Hair` |
 | 状態で行動を選ぶ（状態木） | `StateTree` |
 | [線でつないだノードで行動を選ぶ（Behavior Graph）](行動のグラフ/lv1.md) | `IBehaviorGraph、IBehaviorAction` |
@@ -65,7 +67,7 @@
 | 通信で動きを写す | `NetworkSession、Replicated` |
 | 文字で並べる面 | `TileMap、TileMapCollider` |
 | 場所の響き | `ReverbZone` |
-| 計算で作る形（箱、曲がった板、帯） | `ProceduralMesh`、`ProceduralShape` |
+| 計算で作る形（箱、曲がった板、帯。頂点の色も付けられる） | `ProceduralMesh`、`ProceduralShape` |
 | 流れる煙と水（プラグイン `Smoke`、`Liquid`） | `Smoke`、`SmokeSource`、`Liquid`、`LiquidSource` |
 | ビルドのときに C# から焼く形、動き、絵（[書き方](../視覚効果/流体と形の計算/lv2.md#形と動きを焼く事実)。プラグイン `Recipes`） | `ShapeMotion`、`StaticMesh`、`Sprite` |
 

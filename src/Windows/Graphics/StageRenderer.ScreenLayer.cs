@@ -25,7 +25,7 @@ namespace CSharpGameEngine.Graphics.D3D12;
 /// </summary>
 public sealed unsafe partial class StageRenderer {
     /// <summary>同時に常駐可能な画面テクスチャの最大種類数（フォントごとにアトラス1つ、画像ごとに1つ）。</summary>
-    public const int MaxResidentScreenTextures=64;
+    public const int MaxResidentScreenTextures=512;
     private const int ScreenVertexStride=32;
     private const int ScreenRootConstantCount=4;
 
@@ -82,9 +82,16 @@ public sealed unsafe partial class StageRenderer {
         float ScaleX=2f/this.OutputWidth;
         float ScaleY=2f/this.OutputHeight;
         byte*Destination=this.ScreenVertexMapped+((nuint)this.FrameIndex*(nuint)RenderScreenLayer.MaximumVertices*ScreenVertexStride);
+        PackScreenVertices(Vertices,(ScreenVertexGpu*)Destination,ScaleX,ScaleY);
+        Batches.CopyTo(this.ScreenBatches);
+        this.ScreenBatchCount=Batches.Length;
+        this.ScreenVertexCount=Vertices.Length;
+    }
+
+    private static void PackScreenVertices(ReadOnlySpan<RenderScreenVertex>Vertices,ScreenVertexGpu*Destination,float ScaleX,float ScaleY){
         for(int Index=0;Index<Vertices.Length;Index++){
             ref readonly RenderScreenVertex Vertex=ref Vertices[Index];
-            ScreenVertexGpu*Packed=(ScreenVertexGpu*)(Destination+((nuint)Index*ScreenVertexStride));
+            ScreenVertexGpu*Packed=Destination+Index;
             Packed->X=(Vertex.Position.X*ScaleX)-1f;
             Packed->Y=1f-(Vertex.Position.Y*ScaleY);
             Packed->U=Vertex.Uv.X;
@@ -94,9 +101,6 @@ public sealed unsafe partial class StageRenderer {
             Packed->B=Vertex.Color.Z;
             Packed->A=Vertex.Color.W;
         }
-        Batches.CopyTo(this.ScreenBatches);
-        this.ScreenBatchCount=Batches.Length;
-        this.ScreenVertexCount=Vertices.Length;
     }
 
     private void CreateScreenRootSignature(){
@@ -179,6 +183,7 @@ public sealed unsafe partial class StageRenderer {
     }
 
     private void ReleaseScreenResources(){
+        this.ReleaseScreenPanelResources();
         foreach(nint Pointer in this.ScreenTextures.Values){ _=((ID3D12Resource*)Pointer)->Release(); }
         this.ScreenTextures.Clear();
         Array.Clear(this.ScreenBatchResources);

@@ -421,7 +421,7 @@ float4 VolumetricFogPSMain(PostProcessVertexOutput input) : SV_Target
     }
     // 高さの霧の式が掛けた分より濃くしたときだけ、後ろの絵を余分に暗くする。
     float kept = exp(-optical * saturate(1.0 - 1.0 / max(scale, 1e-3)));
-    return float4(EncodeSceneColor(float4(sum * SceneExposure(), 1.0)).rgb, kept);
+    return float4(EncodeSceneColor(float4(sum * VolumetricFogParams.xyz * SceneExposure(), 1.0)).rgb, kept);
 }
 
 // 動いた物の、1 フレームで画面の上を動いた量（画素）。DrawPresentationMode に、行列の番号が入る。

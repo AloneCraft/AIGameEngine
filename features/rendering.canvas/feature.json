@@ -1,0 +1,41 @@
+{
+  "feature": "rendering.canvas",
+  "purpose": "材質の計算で、名前の付いた画像へ描き足し、その画像をほかの材質から読めるようにする",
+  "outOfScope": ["画像を CPU へ読み戻すこと", "文字や線を画像へ描くこと"],
+  "invariants": [
+    "頼んだ順に、1 件を 1 度だけ描く",
+    "値は、表示用の変換を通さずにそのまま入る。signed と書いた材質は 0 より小さい値も残る",
+    "材質は、自分が描いている画像を読まない",
+    "//@canvas の無い材質の翻訳は増えない"
+  ],
+  "oracle": ["描いた回数と 1 回の差から手で計算した画像の値"],
+  "needsAuthor": [],
+  "documents": ["Document/ゲーム中の機能/lv1.md"],
+  "sources": [
+    "src/Engine/Rendering/RenderCanvasDraw.cs",
+    "src/Windows/Graphics/StageRenderer.Canvases.cs",
+    "src/Runtime/Windows/SurfaceCanvases.cs"
+  ],
+  "frozen": [
+    "tests/material_program_smoke.py",
+    "tests/MaterialProgramProbe/Probe.cs",
+    "tests/MaterialProgramProbe/Assets/CanvasStep.cgesurface",
+    "tests/MaterialProgramProbe/Assets/CanvasDot.cgesurface",
+    "tests/MaterialProgramProbe/Assets/CanvasShow.cgesurface"
+  ],
+  "checks": [
+    {
+      "id": "build-probe",
+      "stage": 1,
+      "purpose": "試しのゲームのビルドが通る",
+      "run": ["dotnet", "build", "tests/MaterialProgramProbe", "-c", "Release", "--nologo", "-m:1"]
+    },
+    {
+      "id": "picture",
+      "needs": ["build-probe"],
+      "stage": 2,
+      "purpose": "30 回より多く描いた画像の値が、手で計算した値と合う",
+      "run": ["python", "tests/material_program_smoke.py"]
+    }
+  ]
+}

@@ -8,7 +8,7 @@ namespace AIGameEngine.Studio;
 /// 書いている間に裏で作っておき、保存や「実行」のときに待たせないようにする。
 /// </summary>
 public sealed partial class StudioPage {
-    /// <summary>書くのが止まってから、裏で作り始めるまでの時間。</summary>
+    /// <summary>コードかシーンを変えるのが止まってから、裏で作り始めるまでの時間。</summary>
     private static readonly TimeSpan TypingPause=TimeSpan.FromMilliseconds(800);
     /// <summary>「実行」用のプロセスを、使わないまま残しておく時間。</summary>
     private static readonly TimeSpan PreparedLife=TimeSpan.FromMinutes(5);
@@ -39,7 +39,7 @@ public sealed partial class StudioPage {
     private void InitializeLive(){
         if(!OperatingSystem.IsWindows()){return;}
         this.Code.TextChanged+=(_,_)=>{
-            if(this.HasChanges&&this.Current?.Path.EndsWith(".cs",StringComparison.OrdinalIgnoreCase)==true){this.PrepareEdit();}
+            if(this.HasChanges&&this.Current is { } Doc&&IsBuilt(Doc)){this.PrepareEdit();}
         };
     }
     private static string GameCompiler=>Path.Combine(AppContext.BaseDirectory,"game-compiler","AIGameEngine.GameCompiler.dll");
@@ -95,12 +95,17 @@ public sealed partial class StudioPage {
             if(this.Live?.Live==For&&HasRoom){await For.Prepare(new Dictionary<string,string>(),this.Lifetime.Token);}
         });
     }
+    /// <summary>中身がゲームの dll に入るファイル。</summary>
+    private static bool IsBuilt(Document Doc)=>Doc.Path.EndsWith(".cs",StringComparison.OrdinalIgnoreCase)||IsScenePath(Doc.Path);
+    /// <summary>次の「実行」を待たせないように、保存していない編集も入れて作っておく。</summary>
     private async void PrepareEdit(){
         var Edit=++this.CodeEdits;
         await this.Quietly(async()=>{
             await Task.Delay(TypingPause,this.Lifetime.Token);
-            if(Edit!=this.CodeEdits||this.Game is not { } Name||this.Current is not { } Doc||!this.HasChanges){return;}
-            var Edited=new Dictionary<string,string>{[Doc.Path]=this.Code.Text};
+            if(Edit!=this.CodeEdits||this.Game is not { } Name||!HasRoom){return;}
+            var Edited=new Dictionary<string,string>();
+            if(this.HasChanges&&this.Current is { } Doc&&IsBuilt(Doc)){Edited[Doc.Path]=this.Code.Text;}
+            // 3D 画面もデスクトップ用の版を使うので、ブラウザーで動かすときも両方を作る。
             await this.LiveFor(Name).Prepare(Edited,this.Lifetime.Token);
             if(Edit==this.CodeEdits&&this.SelectedTarget==("Browser",false)&&this.BrowserLive is { } Browser){await Browser.Prepare(Edited,this.Lifetime.Token);}
         });
@@ -144,6 +149,7 @@ public sealed partial class StudioPage {
     }
     private void CodeSaved(){
         this.RefreshGameView();
+        this.PrepareEdit();
     }
     private void RefreshTypes(){
         this.ReadCatalog();

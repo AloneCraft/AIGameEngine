@@ -93,11 +93,19 @@ internal sealed class Source(string From,string Game,string Root){
             }
             return Known;
         }
+        if(this.CanvasSize(Package) is not null){ return "capture:"+Package; }
         if(Package.Length>0){ this.Miss("画像の書き出しが無い："+Package); }
         var Other="/Engine/EngineResources/WhiteSquareTexture";
         if(Sampler.Contains("Normal",StringComparison.Ordinal)){ Other="/Engine/EngineMaterials/DefaultNormal"; }
         if(Package==Other){ return ""; }
         return this.TextureAsset(Other,"");
+    }
+    /// <summary>描いて中身を作る画像（TextureRenderTarget2D）の大きさ。そうでない素材なら null。</summary>
+    internal (int Width,int Height)? CanvasSize(string Package){
+        var Path_=this.File(Package,".t3d");
+        if(Package.Length==0||!System.IO.File.Exists(Path_)||Code.Conversion.ClassOf(Path_)!="/Script/Engine.TextureRenderTarget2D"){ return null; }
+        var Item=UnrealText.Parse(UnrealText.ReadFile(Path_)).Children[0];
+        return ((int)UnrealText.Number(Item.Get("SizeX"),256),(int)UnrealText.Number(Item.Get("SizeY"),256));
     }
     internal static void Copy(string From,string To){
         Directory.CreateDirectory(Path.GetDirectoryName(To)!);

@@ -525,6 +525,48 @@
           }
         ],
         "children": []
+      },
+      {
+        "id": "5c1d0a7e-6f0e-4a0b-8d0a-000000000015",
+        "name": "Canvas",
+        "components": [
+          {
+            "type": "CSharpGameEngine.Entities.Transform",
+            "members": {
+              "Position": {
+                "R": 0,
+                "U": 4.4,
+                "F": 0
+              },
+              "Scale": {
+                "R": 2.4,
+                "U": 2.4,
+                "F": 1
+              }
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Windows.PrimitiveMesh",
+            "members": {
+              "Type": "Box"
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Windows.SurfaceMaterial",
+            "members": {
+              "Program": "Assets/CanvasShow.cgesurface"
+            }
+          },
+          {
+            "type": "CSharpGameEngine.Runtime.Windows.MeshVisibility",
+            "members": {}
+          },
+          {
+            "type": "MaterialProgramProbe.OnCanvas",
+            "members": {}
+          }
+        ],
+        "children": []
       }
     ]
   }

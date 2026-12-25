@@ -1,5 +1,6 @@
 using System.Numerics;
 using CSharpGameEngine.Rendering;
+using CSharpGameEngine.Rendering.Pipeline;
 namespace CSharpGameEngine.Runtime.Windows;
 /// <summary>
 /// 計算で作る形。点と三角形を足して作り、<see cref="ProceduralMesh"/> に入れて描く。長さの単位は m で、UV も m のまま入れると、大きさを変えても模様の細かさが変わらない。
@@ -11,6 +12,8 @@ public sealed class ProceduralShape {
     private readonly List<Vector4>Tangents=[];
     private readonly List<Vector2>Uvs=[];
     private readonly List<uint>Indices=[];
+    /// <summary>頂点の色と 2～4 枚目の貼り位置。1 つも渡されなければ空。</summary>
+    private readonly List<StageVertexExtra>Extras=[];
     private Task<MeshDistanceField?>?Field;
     public int PointCount=>this.Places.Count;
     public int TriangleCount=>this.Indices.Count/3;
@@ -22,6 +25,23 @@ public sealed class ProceduralShape {
         this.Tangents.Add(new Vector4(Tangent,1f));
         this.Uvs.Add(Uv);
         return this.Places.Count-1;
+    }
+    /// <summary>
+    /// 頂点の色と、2～4 枚目の貼り位置も持つ点を足す。<paramref name="Tangent"/> の W は、従法線の符号。色と貼り位置は、材質の計算（<see cref="SurfaceMaterial.Program"/>）だけが読む。
+    /// 色を渡さない <see cref="Point(Vector3,Vector3,Vector3,Vector2)"/> と混ぜると、そちらの点は白になる。
+    /// </summary>
+    public int Point(Vector3 Place,Vector3 Normal,Vector4 Tangent,Vector2 Uv,in StageVertexExtra Extra){
+        this.FillExtras();
+        var Index=this.Point(Place,Normal,new Vector3(Tangent.X,Tangent.Y,Tangent.Z),Uv);
+        this.Tangents[Index]=Tangent;
+        this.Extras.Add(Extra);
+        return Index;
+    }
+    private void FillExtras(){
+        while(this.Extras.Count<this.Places.Count){
+            var Uv=this.Uvs[this.Extras.Count];
+            this.Extras.Add(new StageVertexExtra { Color=Vector4.One,Uv1=Uv,Uv2=Uv,Uv3=Uv });
+        }
     }
     /// <summary>三角形を足す。点の並び順は、<paramref name="Outside"/>（表の向き）に合わせて直す。つぶれた三角形は足さない。</summary>
     public void Triangle(int A,int B,int C,Vector3 Outside){
@@ -151,6 +171,11 @@ public sealed class ProceduralShape {
             this.PrepareLightBlocking();
             Blocking=this.Field?.GetAwaiter().GetResult();
         }
-        return new StageMeshCreateInfo { Positions=[.. this.Places],Normals=[.. this.Normals],Tangents=[.. this.Tangents],Uvs=[.. this.Uvs],Indices=[.. this.Indices],DistanceField=Blocking };
+        StageVertexExtra[]?Extras=null;
+        if(this.Extras.Count>0){
+            this.FillExtras();
+            Extras=[.. this.Extras];
+        }
+        return new StageMeshCreateInfo { Positions=[.. this.Places],Normals=[.. this.Normals],Tangents=[.. this.Tangents],Uvs=[.. this.Uvs],Indices=[.. this.Indices],DistanceField=Blocking,Extras=Extras };
     }
 }

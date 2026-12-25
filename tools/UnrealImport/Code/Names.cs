@@ -54,10 +54,19 @@ internal sealed partial class Names(Library Library){
             case "mcdelegate":return "List<通知先>";
             case "struct":
                 if(this.Structs.TryGetValue(Source.Package(Type.Object),out var Own)){ return Own.Name; }
+                if(OnlyName(Type)){ return "string"; }
                 if(Library.Structs.ContainsKey(Type.ObjectName)){ return Type.ObjectName; }
                 return Unknown;
             default:return Unknown;
         }
+    }
+    /// <summary>中身が名前 1 つだけの構造体。文字として扱う。</summary>
+    private static bool OnlyName(GraphType Type)=>Type.Category.Equals("struct",StringComparison.OrdinalIgnoreCase)&&Type.ObjectName is "Key" or "LiveLinkSubjectName";
+    /// <summary>名前 1 つだけの構造体の値。「名前」か「(KeyName="名前")」と書かれる。</summary>
+    private static string Inside(string Text){
+        if(Text.StartsWith('(')){ Text=UnrealText.Unquote(UnrealText.Struct(Text).Values.FirstOrDefault("")); }
+        if(Text=="None"){ return ""; }
+        return Text;
     }
     internal static string Quote(string Text)=>SymbolDisplay.FormatLiteral(Text,true);
     /// <summary>実数の値。2 進の小数で書き切れない値（0.1 など）は、分数で書く。</summary>
@@ -98,6 +107,7 @@ internal sealed partial class Names(Library Library){
             case "string":
                 if(Type.Object.Length>0&&Type.Category.ToLowerInvariant() is "byte" or "enum"){ return Quote(Enum(Text)); }
                 if(Type.Category=="name"&&Text is "None"){ return "\"\""; }
+                if(OnlyName(Type)){ return Quote(Inside(Text)); }
                 return Quote(Graph.LocalizedText(Text));
             case "物":
                 if(Object.Length==0){ Object=UnrealText.Reference(Text)??""; }
@@ -164,6 +174,7 @@ internal sealed partial class Names(Library Library){
     }
     internal static GraphType Back(string Type){
         if(Type.StartsWith("List<",StringComparison.Ordinal)){ return Back(Type[5..^1]) with { Container="Array" }; }
+        if(Type.StartsWith("Dictionary<string,",StringComparison.Ordinal)){ return new("string",Container:"Map",Value:Back(Type[18..^1])); }
         return Type switch{
             "bool"=>new("bool"),"int"=>new("int"),"long"=>new("int64"),Real=>new("real"),"string"=>new("string"),"物"=>new("object"),"通知先"=>new("delegate"),
             _=>new("struct","/Script/."+Type),
@@ -187,6 +198,7 @@ internal sealed partial class Names(Library Library){
             case "string":
                 if(Type.Object.Length>0&&Type.Category.ToLowerInvariant() is "byte" or "enum"){ return Enum(Text); }
                 if(Type.Category=="name"&&Text is "None"){ return ""; }
+                if(OnlyName(Type)){ return Inside(Text); }
                 return Graph.LocalizedText(Text);
             case "物":
                 if(UnrealText.Reference(Text) is not { } Path){ return null; }

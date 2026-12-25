@@ -63,18 +63,18 @@ public sealed class LiveCompiler:IDisposable {
     }
 
     /// <param name="Unsaved">保存していない編集。ゲームのフォルダーからの相対の名前と、今の文字。</param>
-    public async Task<LiveCompilation> Compile(IReadOnlyDictionary<string,string> Unsaved,CancellationToken Token){
+    public async Task<LiveCompilation> Compile(IReadOnlyDictionary<string,string> Unsaved,CancellationToken Token,bool Ahead=false){
         using var Either=CancellationTokenSource.CreateLinkedTokenSource(Token,this.Lifetime.Token);
         await this.Turn.WaitAsync(Either.Token);
         try{
-            var Edited=new Dictionary<string,string>(Unsaved);
+            var Edited=Unsaved.ToDictionary(Item=>Item.Key,Item=>this.AsSaved(Item.Key,Item.Value));
             var Lines=await this.Capture(Either.Token);
             var Stamp=await Task.Run(()=>this.CodeStamp(Edited),Either.Token);
             for(var Again=false;;Again=true){
                 await this.Sending.WaitAsync(Either.Token);
                 Either.Token.ThrowIfCancellationRequested();
                 // ここで読めないファイルがあれば、頼む前に失敗させる。
-                var Request=await Task.Run(()=>new CompileRequest(0,Lines,this.Game,this.TypesFailed==Stamp?"":this.References(),this.ResourcesFrom(),Edited),Either.Token);
+                var Request=await Task.Run(()=>new CompileRequest(0,Lines,this.Game,this.TypesFailed==Stamp?"":this.References(),this.ResourcesFrom(),Edited,Ahead),Either.Token);
                 var Now=this.Begin(Stamp);
                 // 相手が作っている間は読まないので、書き込みが止まることがある。呼び出し側の画面のスレッドでは書かない。
                 this.Sending=Task.Run(()=>this.Send(Now,Request with {Id=Now.Id}),CancellationToken.None);
@@ -87,6 +87,12 @@ public sealed class LiveCompiler:IDisposable {
                 }
             }
         }finally{this.Turn.Release();}
+    }
+    /// <summary>保存したときと同じ改行にする。違うと、先に作った版が、保存した後に別の中身と見なされる。</summary>
+    private string AsSaved(string Relative,string Text){
+        var PathName=Path.Combine(this.Game,Relative);
+        if(!File.Exists(PathName)){return Text;}
+        return GameWorkspace.WithBreaksOf(File.ReadAllText(PathName),Text);
     }
     private string CodeStamp(Dictionary<string,string> Edited)=>string.Join('\n',BuildFreshness.Files(new(this.Game)).Where(File=>File.Extension.Equals(".cs",StringComparison.OrdinalIgnoreCase))
         .Select(File=>File.FullName+'|'+File.LastWriteTimeUtc.Ticks+'|'+File.Length).Order(StringComparer.Ordinal)
@@ -175,6 +181,13 @@ public sealed class LiveCompiler:IDisposable {
         }
     }
     internal const string TypesFailure="部品の既定値を読めませんでした。部品のコンストラクターか初期値に、終わらない処理があります。詳細の欄は、前の一覧のままです。";
+    /// <summary>先回りの仕事を、人が待ち始めた。低くした優先度を戻す。</summary>
+    internal void Hurry(){
+        lock(this.Gate){
+            try{if(this.Child is {HasExited:false} Now){Now.PriorityClass=ProcessPriorityClass.Normal;}}
+            catch(Exception Error)when(Error is InvalidOperationException or System.ComponentModel.Win32Exception){Trace.WriteLine(Error.Message);}
+        }
+    }
     /// <summary><see cref="Gate"/> の中で呼ぶ。</summary>
     private void Stop(){
         if(this.Child is not { } Old){return;}
@@ -273,6 +286,7 @@ public sealed class LiveCompiler:IDisposable {
         }
         static bool Setting(string File)=>Path.GetExtension(File).ToLowerInvariant() is ".csproj" or ".props" or ".targets" or ".projitems"||Path.GetFileName(File)==".editorconfig";
         Text.AppendLine(this.Tool);
+        if(this.Platform==LivePlatform.Browser){Text.AppendLine(string.Join(' ',GameWorkspace.BrowserLiveSettings));}
         foreach(var Version in SdkVersions()){Text.AppendLine(Version);}
         Names(this.Game,File=>Path.GetExtension(File).Equals(".cs",StringComparison.OrdinalIgnoreCase));
         foreach(var Folder in new[]{"Scenes","Assets","Plugins"}){Names(Path.Combine(this.Game,Folder),_=>true);}

@@ -167,6 +167,10 @@ public sealed unsafe partial class StageRenderer {
                     PsoDesc.NumRenderTargets=1;
                     PsoDesc.RTVFormats[0]=StageScreenEffects.TargetFormat;
                     break;
+                case StageRenderTargets.Canvas:
+                    PsoDesc.NumRenderTargets=1;
+                    PsoDesc.RTVFormats[0]=CanvasFormat;
+                    break;
                 case StageRenderTargets.BackBuffer:
                     PsoDesc.NumRenderTargets=1;
                     PsoDesc.RTVFormats[0]=BackBufferFormat;
@@ -185,7 +189,7 @@ public sealed unsafe partial class StageRenderer {
                 PsoDesc.DepthStencilState.StencilEnable=FALSE;
             }
             if(Desc.Blend!=StageBlend.Opaque){
-                var KeepFrameAlpha=Desc.Blend==StageBlend.AlphaOverKeepingFrameAlpha;
+                var KeepFrameAlpha=Desc.Blend is StageBlend.AlphaOverKeepingFrameAlpha or StageBlend.Add or StageBlend.Multiply;
                 PsoDesc.BlendState.RenderTarget[0]=new D3D12_RENDER_TARGET_BLEND_DESC{
                     BlendEnable=TRUE,
                     LogicOpEnable=FALSE,
@@ -198,6 +202,12 @@ public sealed unsafe partial class StageRenderer {
                     LogicOp=D3D12_LOGIC_OP.D3D12_LOGIC_OP_NOOP,
                     RenderTargetWriteMask=(byte)D3D12_COLOR_WRITE_ENABLE.D3D12_COLOR_WRITE_ENABLE_ALL,
                 };
+                ref var Mixing=ref PsoDesc.BlendState.RenderTarget[0];
+                switch(Desc.Blend){
+                    case StageBlend.Add:(Mixing.SrcBlend,Mixing.DestBlend)=(D3D12_BLEND.D3D12_BLEND_ONE,D3D12_BLEND.D3D12_BLEND_ONE);break;
+                    case StageBlend.Multiply:(Mixing.SrcBlend,Mixing.DestBlend)=(D3D12_BLEND.D3D12_BLEND_ZERO,D3D12_BLEND.D3D12_BLEND_SRC_COLOR);break;
+                    case StageBlend.PremultipliedOver:Mixing.SrcBlend=D3D12_BLEND.D3D12_BLEND_ONE;break;
+                }
             }
             ID3D12PipelineState*Pipeline;
             HRESULT Result=this.Device!.Device->CreateGraphicsPipelineState(&PsoDesc,__uuidof<ID3D12PipelineState>(),(void**)&Pipeline);

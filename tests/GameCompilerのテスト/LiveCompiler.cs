@@ -53,6 +53,13 @@ public sealed class LiveCompiler:IDisposable {
             Assert.Equal(33,Value(await Compiler.Compile(this.None,default)));
         }
         {
+            //画面の文字の改行が違っても、保存したときと同じ版になる
+            var Lines="public static class Holder{public static int Value=>@\"一\r\n二\".Length;}";
+            File.WriteAllText(Path.Combine(this.Folder,"値.cs"),Lines);
+            foreach(var Break in new[]{"\r","\n"}){Assert.Equal(4,Value(await Compiler.Compile(new Dictionary<string,string>{["値.cs"]=Lines.ReplaceLineEndings(Break)+" "},default)));}
+            File.WriteAllText(Path.Combine(this.Folder,"値.cs"),Source(33));
+        }
+        {
             //ファイルの追加と削除に気づく
             File.WriteAllText(Path.Combine(this.Folder,"二つ目.cs"),"public static class Second{public const int Value=7;}");
             Assert.Equal(7,Value(await Compiler.Compile(new Dictionary<string,string>{["値.cs"]="public static class Holder{public static int Value=>Second.Value;}"},default)));
