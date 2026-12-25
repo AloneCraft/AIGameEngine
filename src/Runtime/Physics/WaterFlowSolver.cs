@@ -43,6 +43,7 @@ internal sealed class WaterFlowSolver {
     private readonly long Calm;
     private readonly long Drag;
     private readonly long Limit;
+    private readonly List<Barrier>Barriers=[];
     internal WaterFlowSolver(in WaterFlowGrid Grid){
         this.Grid=Grid;
         this.Stride=Grid.Columns+2;
@@ -106,6 +107,64 @@ internal sealed class WaterFlowSolver {
         if(Row==this.Grid.Rows-1){ this.Beds[this.Index(Column,Row+1)]=Bed; }
         this.Wake(Column,Row);
     }
+    /// <summary>
+    /// 全部のマスの底を変える。せり上がった底に押しのけられた水は、水面の高さを変えずに、一番近い、せり上がっていないマスへ移る。
+    /// 移る先が無ければ、底の上に乗ったままになる。どちらでも、水の総量は変わらない。
+    /// </summary>
+    internal void SetBeds(ReadOnlySpan<Fixed64>Levels){
+        this.Lifted.Clear();
+        for(var Row=0;Row<this.Grid.Rows;Row++){
+            var Line=Levels.Slice(Row*this.Grid.Columns,this.Grid.Columns);
+            for(var Column=0;Column<Line.Length;Column++){
+                var Cell=this.Index(Column,Row);
+                var Before=this.Beds[Cell];
+                if(Line[Column].Raw.Value==Before){ continue; }
+                this.SetBed(Column,Row,Line[Column]);
+                var Water=this.Depth[Cell].Raw.Value;
+                if(Line[Column].Raw.Value>Before&&Water>0){ this.Lifted.Add(Cell,Before+Water); }
+            }
+        }
+        foreach(var (Cell,Level) in this.Lifted){
+            var Excess=Math.Min(this.Beds[Cell]+this.Depth[Cell].Raw.Value-Math.Max(Level,this.Beds[Cell]),this.Depth[Cell].Raw.Value);
+            if(!this.FindBeside(Cell,Level)){ continue; }
+            this.Depth[Cell]=new(new(this.Depth[Cell].Raw.Value-Excess));
+            // 割り切れない分は、始めのマスへ 1 ビットずつ配る。
+            var (Each,Rest)=Math.DivRem(Excess,this.Beside.Count);
+            for(var Index=0;Index<this.Beside.Count;Index++){
+                var Amount=Each;
+                if(Index<Rest){ Amount++; }
+                var To=this.Beside[Index];
+                this.Depth[To]=new(new(this.Depth[To].Raw.Value+Amount));
+                this.Overflowed|=!this.Accepts(this.Depth[To]);
+                this.Wake(To%this.Stride-1,To/this.Stride-1);
+            }
+        }
+    }
+    /// <summary>せり上がったマスと、その場所の前の水面。</summary>
+    private readonly SortedDictionary<int,long>Lifted=[];
+    private readonly List<int>Beside=[];
+    private readonly List<int>Edge=[];
+    private readonly HashSet<int>Reached=[];
+    /// <summary>せり上がったマスだけを通って、水面より底が低い、一番近いマスを全部探す。</summary>
+    private bool FindBeside(int Cell,long Level){
+        this.Beside.Clear();
+        this.Edge.Clear();
+        this.Reached.Clear();
+        this.Edge.Add(Cell);
+        this.Reached.Add(Cell);
+        for(var From=0;From<this.Edge.Count&&this.Beside.Count==0;){
+            for(var To=this.Edge.Count;From<To;From++){
+                var Here=this.Edge[From];
+                foreach(var Next in (ReadOnlySpan<int>)[Here-this.Stride,Here-1,Here+1,Here+this.Stride]){
+                    var (Column,Row)=(Next%this.Stride-1,Next/this.Stride-1);
+                    if((uint)Column>=(uint)this.Grid.Columns||(uint)Row>=(uint)this.Grid.Rows||!this.Reached.Add(Next)){ continue; }
+                    if(this.Lifted.ContainsKey(Next)){ this.Edge.Add(Next); }
+                    else if(this.Beds[Next]<Level){ this.Beside.Add(Next); }
+                }
+            }
+        }
+        return this.Beside.Count>0;
+    }
     internal bool Accepts(Fixed64 Depth)=>Depth.Raw.Value>=0&&Depth.Raw.Value>>DepthBits==0;
     internal bool AcceptsSpeed(Fixed64 Speed)=>Speed.Raw.Value<=this.Limit&&Speed.Raw.Value>=-this.Limit;
     /// <summary>保存した水から続ける。並びは写し、渡された物は後で変わってもよい。</summary>
@@ -137,6 +196,88 @@ internal sealed class WaterFlowSolver {
     internal void Tick(){
         for(var Step=0;Step<this.Steps&&!this.Overflowed;Step++){ this.Advance(); }
     }
+    /// <summary>
+    /// 床から浮いた物を渡す。物の下と上にすき間があれば、その厚みの分だけ水が通る。前に渡した物は忘れる。
+    /// </summary>
+    internal void SetGates(ReadOnlySpan<WaterGate>Gates){
+        this.Found.Clear();
+        this.Order.Clear();
+        foreach(ref readonly var Gate in Gates){
+            var Here=this.Index(Gate.Column,Gate.Row);
+            var (Bottom,Top)=(Gate.Bottom.Raw.Value,Gate.Top.Raw.Value);
+            if(Gate.Column>0||this.Grid.OpenLeft){ this.Block(new(false,Here,Bottom,Top)); }
+            if(Gate.Column<this.Grid.Columns-1||this.Grid.OpenRight){ this.Block(new(false,Here+1,Bottom,Top)); }
+            if(Gate.Row>0||this.Grid.OpenBack){ this.Block(new(true,Here,Bottom,Top)); }
+            if(Gate.Row<this.Grid.Rows-1||this.Grid.OpenFront){ this.Block(new(true,Here+this.Stride,Bottom,Top)); }
+            this.Wake(Gate.Column,Gate.Row);
+        }
+        // 境目の番号の順に並べ、同じ境目の中では、下から順に並べる。渡された順番では、結果は変わらない。
+        this.Order.Sort();
+        this.Barriers.Clear();
+        var First=0;
+        foreach(var Key in this.Order){
+            var Next=this.Found[(int)(Key&uint.MaxValue)];
+            if(First==this.Barriers.Count||this.Barriers[First].Face!=Next.Face||this.Barriers[First].AlongF!=Next.AlongF){
+                First=this.Barriers.Count;
+                this.Barriers.Add(Next);
+                continue;
+            }
+            // 同じ境目で重なる物は、つないで 1 つにする。
+            var At=First;
+            while(At<this.Barriers.Count&&this.Barriers[At].Top<Next.Bottom){ At++; }
+            var Until=At;
+            for(;Until<this.Barriers.Count&&this.Barriers[Until].Bottom<=Next.Top;Until++){
+                Next=Next with{ Bottom=Math.Min(Next.Bottom,this.Barriers[Until].Bottom),Top=Math.Max(Next.Top,this.Barriers[Until].Top) };
+            }
+            this.Barriers.RemoveRange(At,Until-At);
+            this.Barriers.Insert(At,Next);
+        }
+    }
+    private readonly List<Barrier>Found=[];
+    /// <summary>上の 32 ビットが境目の番号、下の 32 ビットが <see cref="Found"/> の番号。</summary>
+    private readonly List<long>Order=[];
+    private void Block(Barrier Next){
+        var Face=(long)Next.Face;
+        if(Next.AlongF){ Face+=this.Beds.Length; }
+        this.Order.Add(Face<<32|(uint)this.Found.Count);
+        this.Found.Add(Next);
+    }
+    /// <summary>境目をふさぐ物。<see cref="Bottom"/> から <see cref="Top"/> までの高さを、水は通れない。</summary>
+    private readonly record struct Barrier(bool AlongF,int Face,long Bottom,long Top);
+    /// <summary>
+    /// 物に当たった水は、速さの上限を、水の持つ勢いから決める。すき間の先の水面は、流れ出た水の厚みより低くならない。
+    /// 流れてくる側の水面との差と、流れてくる速さから、v² = u² + 2g × 差 になる。狭い所を押し通る力を、深さ全体の水で割り引かないためにある。
+    /// </summary>
+    private Fixed64 ThroughGap(Fixed64 Speed,Fixed64[]Before,int Face,int Side,long Near,long Far,long Jet){
+        var Raw=Speed.Raw.Value;
+        if(Raw==0){ return Speed; }
+        var (Above,Below,Coming)=(Near,Far,Math.Max(Before[Face-Side].Raw.Value,0));
+        if(Raw<0){ (Above,Below,Coming)=(Far,Near,Math.Max(-Before[Face+Side].Raw.Value,0)); }
+        var Fall=Math.Max(Above-Math.Max(Below,Jet),0);
+        var Fastest=SquareRoot((UInt128)(ulong)(Multiply(Gravity*2,Fall)+Multiply(Coming,Coming))<<32);
+        return new(new(Math.Clamp(Raw,-Fastest,Fastest)));
+    }
+    /// <summary>物がある境目の流量を、すき間の厚みから求め直す。<paramref name="Stops"/> なら、流量ではなく次の速さを抑える。</summary>
+    private void PassGates(bool Stops){
+        for(var From=0;From<this.Barriers.Count;){
+            var First=this.Barriers[From];
+            var (Speed,Flow,Next,Side)=(this.SpeedR,this.FlowR,this.NextR,1);
+            if(First.AlongF){ (Speed,Flow,Next,Side)=(this.SpeedF,this.FlowF,this.NextF,this.Stride); }
+            var (Near,Far)=(this.Beds[First.Face-Side]+this.Depth[First.Face-Side].Raw.Value,this.Beds[First.Face]+this.Depth[First.Face].Raw.Value);
+            var Here=Speed[First.Face].Raw.Value;
+            var Level=Far;
+            if(Stops){ Level=Math.Max(Near,Far); }
+            else if(Here>0){ Level=Near; }
+            var Sill=Math.Max(this.Beds[First.Face-Side],this.Beds[First.Face]);
+            var Whole=Math.Max(Level-Sill,0);
+            var Open=Whole;
+            for(;From<this.Barriers.Count&&this.Barriers[From] is var Barrier&&Barrier.AlongF==First.AlongF&&Barrier.Face==First.Face;From++){
+                Open-=Math.Max(Math.Min(Level,Barrier.Top)-Math.Max(Sill,Barrier.Bottom),0);
+            }
+            if(!Stops){ Flow[First.Face]=Multiply(Multiply(Here,this.Ratio),Open); }
+            else if(Open<Whole){ Next[First.Face]=this.ThroughGap(Next[First.Face],Speed,First.Face,Side,Near,Far,Sill+Open); }
+        }
+    }
     private void Wake(int Column,int Row)=>this.Moving[(Row>>BlockShift)*this.BlockColumns+(Column>>BlockShift)]=true;
     /// <summary>1 回分進める。読む値は、どのマスから計算しても同じになる。</summary>
     private void Advance(){
@@ -144,6 +285,7 @@ internal sealed class WaterFlowSolver {
         this.ActiveBlocks=Blocks.Length;
         if(Blocks.Length==0){ return; }
         foreach(var Block in Blocks){ this.Flow(this.Area(Block)); }
+        this.PassGates(false);
         var Short=false;
         foreach(var Block in Blocks){ Short|=this.Share(this.Area(Block)); }
         if(Short){
@@ -157,6 +299,7 @@ internal sealed class WaterFlowSolver {
             return;
         }
         foreach(var Block in Blocks){ this.Moving[Block]|=this.Push(this.Area(Block)); }
+        this.PassGates(true);
         (this.SpeedR,this.NextR)=(this.NextR,this.SpeedR);
         (this.SpeedF,this.NextF)=(this.NextF,this.SpeedF);
     }

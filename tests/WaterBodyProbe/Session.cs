@@ -10,6 +10,7 @@ internal struct ProbeEntities:ISystem {
     public void Spawn(ref Transform Transform,ref WaterFlow Flow,ref WaterFlowState State){}
     public void Spawn(ref Transform Transform,ref WaterSource Source){}
     public void Spawn(ref Transform Transform,ref WaterSurface Surface,ref WaterSurfaceRuntime Runtime){}
+    public void Spawn(ref Transform Transform,ref Collider Collider){}
     public void Spawn(ref Transform Transform,ref Collider Collider,ref RigidBody Body,ref PhysicsVelocity Velocity){}
 }
 /// <summary>1 つの世界。生成したループで 1 ティックずつ進める。</summary>
@@ -34,6 +35,8 @@ internal sealed class Session:IDisposable {
     internal Entity Source(Logical.Vector3 Place,WaterSource Source)=>this.Keep(this.World.Create(new Transform { Position=Place },Source));
     internal Entity Surface(Transform Place,WaterSurface Surface)=>this.Keep(this.World.Create(Place,Surface,new WaterSurfaceRuntime()));
     internal Entity Body(Transform Place,Collider Collider,LogicalScalar Mass)=>this.Keep(this.World.Create(Place,Collider,new RigidBody { Mass=Mass },new PhysicsVelocity()));
+    /// <summary>自分では動かない板。Transform を書き換えると動く。</summary>
+    internal Entity Board(Transform Place,Collider Collider)=>this.Keep(this.World.Create(Place,Collider));
     internal void Step(int Ticks,Action?Each=null){
         for(var Index=0;Index<Ticks;Index++){
             GeneratedGameLoop.RunBakeTick(ref this.State,ref this.Systems,this.Host);

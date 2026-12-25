@@ -4,6 +4,7 @@ namespace WaterBodyProbe;
 internal static class Program {
     private static readonly Dictionary<string,Action<SortedDictionary<string,object>>>Probes=new(StringComparer.Ordinal){
         ["float"]=FloatGame.Run,
+        ["gates"]=GateGame.Run,
         ["surface"]=SurfaceRecord.Run,
     };
     private static int Main(string[]Args){

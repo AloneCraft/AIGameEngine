@@ -56,7 +56,7 @@ public sealed class Waters {
         Water=default;
         var Found=false;
         LogicalScalar Floor=default;
-        this.Near.Move(Place);
+        this.Near.Move(Place,PhysicsLayerMask.None);
         foreach(var (Flow,View,_) in this.Near.Flows){
             if(!View.TryRead(default,default,out var Level,out var Bed,out var FlowR,out var FlowF)){ continue; }
             var Bottom=Flow.Place.M42+Widen(Bed);
@@ -78,10 +78,12 @@ public sealed class Waters {
         /// <summary>範囲と、範囲の中心が、今の場所よりどれだけ高いか。</summary>
         internal readonly List<(WaterFlows.Flow Flow,WaterFlowReader View,Fixed64 Rise)>Flows=[];
         internal readonly List<Pond>Surfaces=[];
-        internal void Move(Logical.Vector3 Place){
+        /// <param name="Layer">浮かせる物の層。この層を浮かせない範囲は、無いとみなす。空なら、全部の範囲を読む。</param>
+        internal void Move(Logical.Vector3 Place,PhysicsLayerMask Layer){
             this.Flows.Clear();
             this.Surfaces.Clear();
             foreach(var Flow in Waters.Flows){
+                if(Layer!=PhysicsLayerMask.None&&(Flow.Affects.Value&Layer.Value)==0){ continue; }
                 if(WaterFlowReader.TryCreate(Flow,Place,out var View)&&TryNarrow(Flow.Place.M42-Place.U,out var Rise)){ this.Flows.Add((Flow,View,Rise)); }
             }
             foreach(var Surface in Waters.Surfaces){
@@ -161,9 +163,9 @@ public sealed class Waters {
         if(Domain.CacheState is PhysicsCachePlaybackState.Playing or PhysicsCachePlaybackState.Faulted){ return; }
         this.Touching.Clear();
         foreach(var Flow in this.Flows){
-            if(Flow.TryBounds(out var Bounds)){ this.Collect(Domain,in Bounds,Flow.CellSize,Flow.Changed); }
+            if(Flow.TryBounds(out var Bounds)){ this.Collect(Domain,in Bounds,Flow.Affects,Flow.CellSize,Flow.Changed); }
         }
-        foreach(var Surface in this.Surfaces){ this.Collect(Domain,Surface.Bounds,LogicalScalar.Zero,this.SurfacesChanged); }
+        foreach(var Surface in this.Surfaces){ this.Collect(Domain,Surface.Bounds,PhysicsLayerMask.All,LogicalScalar.Zero,this.SurfacesChanged); }
         var DeltaSeconds=LogicalScalar.One/LogicalScalar.FromInt64(TickRate);
         var Sequence=0u;
         foreach(var (Entity,CellSize,Changed) in this.Touching.Values){
@@ -175,7 +177,7 @@ public sealed class Waters {
             }
             WaterPush Push;
             try{
-                this.Near.Move(Body.Position);
+                this.Near.Move(Body.Position,PhysicsLayerMask.FromLayer(Body.Collider.Layer.Value));
                 Push=WaterFloat.Measure(in Body,this.Near,Narrow(CellSize),DeterministicPhysicsWorld.GravityStrength,DeltaSeconds);
             }catch(OverflowException){ continue; }
             if(Push.Under.IsZero){ continue; }
@@ -204,9 +206,9 @@ public sealed class Waters {
     }
     /// <summary>水が出す命令の送り主。</summary>
     private const ulong Source=1UL<<61;
-    private void Collect(PhysicsDomainRuntime Domain,in PhysicsAabb Bounds,LogicalScalar CellSize,bool Changed){
+    private void Collect(PhysicsDomainRuntime Domain,in PhysicsAabb Bounds,PhysicsLayerMask Layers,LogicalScalar CellSize,bool Changed){
         this.Hits.Clear();
-        Domain.World.Overlap(Bounds,PhysicsLayerMask.All,this.Hits);
+        Domain.World.Overlap(Bounds,Layers,this.Hits);
         foreach(var Hit in this.Hits){
             if(this.Touching.TryGetValue(Hit.StableId,out var Known)){
                 // 細かいほうの水に合わせて区切る。

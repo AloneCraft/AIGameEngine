@@ -34,6 +34,10 @@ public struct WaterFlow() {
     public LogicalScalar Density=LogicalScalar.One;
     /// <summary>物が水から受ける抵抗（1 秒あたり）。大きいほど、物が早く流れの速さに近づく。</summary>
     public LogicalScalar Drag=LogicalScalar.FromInt64(2);
+    /// <summary>この層の物を、底や壁として扱う。床に着いた物の上には水が乗り、床から浮いた物の下には水が通る。選んだ物は、この水には浮かない。</summary>
+    public PhysicsLayerMask Blocks;
+    /// <summary>この層の物を、浮かせて流す。</summary>
+    public PhysicsLayerMask Affects=PhysicsLayerMask.All;
     /// <summary>-R、+R、-F、+F の辺。</summary>
     public WaterFlowEdge LeftEdge=WaterFlowEdge.Wall;
     public WaterFlowEdge RightEdge=WaterFlowEdge.Wall;
@@ -179,6 +183,9 @@ public sealed class WaterFlows {
         internal int GroundVersion;
         internal bool Seen;
         internal readonly WaterFlowPicture Picture=new();
+        internal readonly WaterBlocks Blocks=new();
+        /// <summary>この水が浮かせる層。</summary>
+        internal PhysicsLayerMask Affects;
         internal LogicalScalar Density { get;private set; }
         internal LogicalScalar Drag { get;private set; }
         internal Fixed64 LocalDensity { get;private set; }
@@ -202,13 +209,17 @@ public sealed class WaterFlows {
         internal bool TryBounds(out PhysicsAabb Bounds){
             Bounds=default;
             if(this.Highest<this.Lowest){ return false; }
+            Bounds=this.Bounds(Widen(this.Lowest),Widen(this.Highest));
+            return true;
+        }
+        /// <summary>範囲を囲む箱。高さは、範囲の中心から見た値で渡す。</summary>
+        internal PhysicsAabb Bounds(LogicalScalar Lowest,LogicalScalar Highest){
             var Half=LogicalScalar.FromRatio(1,2);
             var Across=this.CellSize*LogicalScalar.FromInt64(this.Solver.Grid.Columns)*Half;
             var Along=this.CellSize*LogicalScalar.FromInt64(this.Solver.Grid.Rows)*Half;
             var ReachR=Size(this.Place.M11)*Across+Size(this.Place.M31)*Along;
             var ReachF=Size(this.Place.M13)*Across+Size(this.Place.M33)*Along;
-            Bounds=new(new(this.Place.M41-ReachR,this.Place.M42+Widen(this.Lowest),this.Place.M43-ReachF),new(this.Place.M41+ReachR,this.Place.M42+Widen(this.Highest),this.Place.M43+ReachF));
-            return true;
+            return new(new(this.Place.M41-ReachR,this.Place.M42+Lowest,this.Place.M43-ReachF),new(this.Place.M41+ReachR,this.Place.M42+Highest,this.Place.M43+ReachF));
             static LogicalScalar Size(LogicalScalar Value){
                 if(Value<LogicalScalar.Zero){ return -Value; }
                 return Value;
@@ -258,7 +269,7 @@ public sealed class WaterFlows {
     }
     internal void Place(Entity Entity,in WaterFlow Water,ref WaterFlowState State,in FixedAffineTransform Place,TerrainGround Ground,PhysicsDomainRuntime Domain,ulong StableId){
         PhysicsFaultType?Failure;
-        try{ Failure=this.TryPlace(Entity,in Water,ref State,in Place,Ground,StableId); }catch(OverflowException){ Failure=PhysicsFaultType.NumericOverflow; }
+        try{ Failure=this.TryPlace(Entity,in Water,ref State,in Place,Ground,Domain,StableId); }catch(OverflowException){ Failure=PhysicsFaultType.NumericOverflow; }
         if(Failure is{ } Found){
             this.Flows.Remove(Entity);
             this.Report(Entity,Found,Domain);
@@ -270,7 +281,7 @@ public sealed class WaterFlows {
         this.Reported.Add(Entity);
         Domain.ReportSyncFailure(Entity,Failure);
     }
-    private PhysicsFaultType?TryPlace(Entity Entity,in WaterFlow Water,ref WaterFlowState State,in FixedAffineTransform Place,TerrainGround Ground,ulong StableId){
+    private PhysicsFaultType?TryPlace(Entity Entity,in WaterFlow Water,ref WaterFlowState State,in FixedAffineTransform Place,TerrainGround Ground,PhysicsDomainRuntime Domain,ulong StableId){
         if(Check(in Water,in Place) is{ } Wrong){ return Wrong; }
         var Known=this.Flows.TryGetValue(Entity,out var Flow);
         Flow??=new(){ Entity=Entity };
@@ -288,10 +299,15 @@ public sealed class WaterFlows {
             Flow.Changed=true;
             if(!ReadBeds(Flow,Ground)){ return PhysicsFaultType.NumericOverflow; }
         }
+        this.ReadBlocks(Flow,Water.Blocks,Domain);
+        Flow.Changed|=Flow.Blocks.Apply(Solver,Renewed);
         var Length=Solver.Depth.Length;
         if(State.Depth?.Length!=Length||State.SpeedR?.Length!=Length||State.SpeedF?.Length!=Length){
             // 始めて置いたか、マスの数が変わった。
-            if(!Renewed){ Solver=Flow.Solver=new(in Grid); ReadBeds(Flow,Ground); }
+            if(!Renewed){
+                Solver=Flow.Solver=new(in Grid);
+                Flow.Blocks.Apply(Solver,true);
+            }
             if(Water.StartsWithWater&&!Fill(Solver,Water.StartLevel)){ return PhysicsFaultType.NumericOverflow; }
         }else if(!ReferenceEquals(State.Depth,Solver.Depth)||!ReferenceEquals(State.SpeedR,Solver.SpeedR)||!ReferenceEquals(State.SpeedF,Solver.SpeedF)){
             // 復元したか、ゲームが書き換えた。
@@ -300,7 +316,10 @@ public sealed class WaterFlows {
             Renewed=true;
         }
         Store(Solver,ref State);
-        Flow.Changed|=Flow.SetForces(Water.Density,Water.Drag)||Renewed;
+        // せき止める物は、浮かせない。
+        PhysicsLayerMask Affects=new(Water.Affects.Value&~Water.Blocks.Value);
+        Flow.Changed|=Flow.SetForces(Water.Density,Water.Drag)||Renewed||Flow.Affects!=Affects;
+        Flow.Affects=Affects;
         Flow.StableId=StableId;
         Flow.Seen=true;
         this.Flows[Entity]=Flow;
@@ -346,6 +365,7 @@ public sealed class WaterFlows {
         var Cell=Cells(Solver);
         var Half=LogicalScalar.FromRatio(1,2);
         var Highest=LogicalScalar.FromInt64(1<<20);
+        Flow.Blocks.Reset(Solver.Grid.Columns,Solver.Grid.Rows);
         for(var Row=0;Row<Solver.Grid.Rows;Row++){
             var Along=(LogicalScalar.FromInt64(Row)+Half-LogicalScalar.FromRatio(Solver.Grid.Rows,2))*Cell;
             for(var Column=0;Column<Solver.Grid.Columns;Column++){
@@ -354,11 +374,25 @@ public sealed class WaterFlows {
                 var Level=LogicalScalar.Zero;
                 if(Ground.TryFind(Point,out var Height,out _)){ Level=Height-Place.M42; }
                 if(Level>Highest||Level<-Highest||!TryNarrow(Level,out var Bed)){ return false; }
-                Solver.SetBed(Column,Row,Bed);
+                Flow.Blocks.SetGround(Column,Row,Bed);
             }
         }
         return true;
     }
+    /// <summary>範囲の上と下にある、せき止める物を集める。</summary>
+    private void ReadBlocks(Flow Flow,PhysicsLayerMask Layers,PhysicsDomainRuntime Domain){
+        if(Layers==PhysicsLayerMask.None){ return; }
+        this.Hits.Clear();
+        Domain.World.Overlap(Flow.Bounds(-Tallest,Tallest),Layers,this.Hits);
+        foreach(var Hit in this.Hits){
+            // 地形の当たりは、動く物の近くにだけ作られる。底は、地形の高さから読んである。
+            if(Domain.IsManagedTerrain(Hit.Entity)||!Domain.MutableWorld.TryGetBlocking(Hit.Entity,out var Body)){ continue; }
+            Flow.Blocks.Add(in Body,Flow.Place.Logical,Flow.Solver.Grid);
+        }
+    }
+    private readonly List<PhysicsOverlapHit>Hits=[];
+    /// <summary>範囲の中心から、これより高い所と低い所の物は、水に触れない（m）。</summary>
+    private static readonly LogicalScalar Tallest=LogicalScalar.FromInt64(4096);
     private static bool Fill(WaterFlowSolver Solver,LogicalScalar StartLevel){
         if(!TryNarrow(StartLevel,out var Level)){ return false; }
         for(var Row=0;Row<Solver.Grid.Rows;Row++){
@@ -501,6 +535,8 @@ internal struct WaterFlowBegin:IWorldSystem {
 /// <summary>置き方、地形の底、保存した水を、計算へ渡す。</summary>
 [SystemPhase(SystemPhase.PhysicsSimulation)]
 [RunsAfter(typeof(WaterFlowBegin))]
+[RunsAfter(typeof(PhysicsBodySync))]
+[RunsAfter(typeof(StaticMeshColliderSync))]
 [RunsBefore(typeof(PhysicsStep))]
 internal struct WaterFlowPlace:ISystem {
     public void Update(Entity Entity,in Transform Transform,in WaterFlow Water,ref WaterFlowState Saved,WaterFlows Flows,TerrainGround Ground,IPhysicsHost Host,ref State State){

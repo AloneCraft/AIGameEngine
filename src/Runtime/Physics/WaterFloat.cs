@@ -344,6 +344,28 @@ internal static class WaterFloat {
         Torque+=new Fixed64Vector(-(Shift(Sum.WeightF/Sum.Total,-Sum.Zoom)*Raise),default,Shift(Sum.WeightR/Sum.Total,-Sum.Zoom)*Raise);
         return new(Force.Widen()*Body.Mass,Torque.Widen()*Body.Mass,Widen(Share));
     }
+    /// <summary>当たりの形を、物の軸で見た三角形の並びで表す。球とカプセルは多面体にする。</summary>
+    internal static IEnumerable<(Fixed64Vector[]Corners,int[]Faces)>SurfacesOf(in PlacedShape Body){
+        switch(Body.Shape){
+            case ColliderShape.Box:return [Scaled(Cube,Fixed64Vector.Narrow(Body.HalfExtents),default)];
+            case ColliderShape.Sphere:return [Scaled(Globe,Even(Body.Radius),default)];
+            case ColliderShape.Capsule:return [Scaled(Globe,Even(Body.Radius),Narrow(Body.HalfHeight))];
+        }
+        if(Body.Asset is not{ } Asset){ return []; }
+        if(Asset.Kind==PhysicsShapeAssetKind.StaticTriangleMesh){ return [([.. Asset.Vertices.Select(Fixed64Vector.Narrow)],[.. Asset.Indices])]; }
+        return SolidOf(Asset).Parts.Select(static Part=>(Part.Corners,Part.Faces));
+    }
+    private static Fixed64Vector Even(LogicalScalar Radius)=>new(Narrow(Radius),Narrow(Radius),Narrow(Radius));
+    private static (Fixed64Vector[],int[])Scaled(Surface Surface,Fixed64Vector Size,Fixed64 Half){
+        var Corners=new Fixed64Vector[Surface.Corners.Length];
+        for(var Index=0;Index<Corners.Length;Index++){
+            var Corner=Surface.Corners[Index];
+            var Lift=Half;
+            if(Index*2<Corners.Length){ Lift=-Half; }
+            Corners[Index]=new(Corner.R*Size.R,Corner.U*Size.U+Lift,Corner.F*Size.F);
+        }
+        return (Corners,Surface.Faces);
+    }
     /// <summary>素材の形を、三角形で囲まれた形に直す。素材は変わらないので、1 度だけ作る。</summary>
     private static Solid SolidOf(PhysicsShapeAsset Asset)=>Solids.GetValue(Asset,static Asset=>{
         List<Surface>Parts=[];
