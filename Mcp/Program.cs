@@ -30,6 +30,8 @@ internal sealed class GameTools(GameWorkspace Workspace) {
     public object ReviewGameChanges(string name,JsonElement plan)=>GameDevelopment.Edit(Workspace,name,plan);
     [McpServerTool(Name="apply_game_changes"),Description("Save the same plan as review_game_changes after checking all revisions. A conflict rejects the batch.")]
     public object ApplyGameChanges(string name,JsonElement plan)=>GameDevelopment.Edit(Workspace,name,plan,true);
+    [McpServerTool(Name="trace_game"),Description("Find planning documents (企画/**/*.md) that no longer match the upper documents or implementation they were written against. Read-only. Front matter lists 上位: and 実装: as '- path @ version', and 本文: version for the body the implementation was matched to. Mismatches come upper documents first; fix or confirm each one, record its current version, then run again for the next level. Use the 12-digit versions returned here, not game_context revisions.")]
+    public TraceResult TraceGame(string name)=>GameDevelopment.Trace(Workspace,name);
     [McpServerTool(Name="play_game_scenario"),Description("Build and play on the Windows GPU (D3D12). Add adapter:'warp' to the scenario only for software rendering. scenario = {frames:8,input:'MouseLeft@1-2',cursorX:0.65,cursorY:0.55,expect:[{path:'focusHorizontalDistance',op:'ge',value:0.1}]}. Compare dotted report paths with eq/ge/le. Check passed and sourcesUnchanged.")]
     public Task<ScenarioResult> PlayGameScenario(string name,JsonElement scenario,CancellationToken token)=>
         GameDevelopment.Play(Workspace,name,scenario,token);

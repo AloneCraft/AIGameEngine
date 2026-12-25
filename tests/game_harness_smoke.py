@@ -83,6 +83,13 @@ def editing(games):
         "Locked": False, "Title": "入口"}
     run(games, "apply", "Demo", request, code=2)
     run(games, "check", "Demo")
+    (game / "企画").mkdir()
+    (game / "企画/概要.md").write_text("# 概要\n", encoding="utf-8")
+    talk = game / "企画/会話.md"
+    talk.write_text("---\n上位:\n  - 企画/概要.md\n---\n", encoding="utf-8")
+    current = run(games, "trace", "Demo", code=1)["mismatches"][0]["current"]
+    talk.write_text(f"---\n上位:\n  - 企画/概要.md @ {current}\n---\n", encoding="utf-8")
+    assert run(games, "trace", "Demo")["consistent"]
     bad_scenario = {"frames": 2, "input": "MouseLeft@1-3", "expect": [{"path": "frames", "value": 2}]}
     run(games, "play", "Demo", write(request, bad_scenario), code=2)
     assert not (game / ".cge/playtests").exists()

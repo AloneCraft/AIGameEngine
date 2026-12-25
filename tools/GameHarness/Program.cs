@@ -36,7 +36,7 @@ internal static class Program{
             if(Words is [] or ["help"]){
                 return 出力("help",new{
                     Commands=new[]{"list","stage-assets TEMPLATE","new GAME TEMPLATE","context GAME","read GAME PATH","node GAME SCENE ID",
-                        "review GAME PLAN.json","apply GAME PLAN.json","check GAME","build GAME Windows|Android|Browser","play GAME SCENARIO.json","profile GAME [REQUEST.json]"},
+                        "review GAME PLAN.json","apply GAME PLAN.json","check GAME","trace GAME","build GAME Windows|Android|Browser","play GAME SCENARIO.json","profile GAME [REQUEST.json]"},
                     Options="[--engine PATH] [--games PATH] [--assets PATH]",
                     Guide="Document/AIによるゲーム開発/開発ハーネス/lv2.md"
                 });
@@ -52,6 +52,9 @@ internal static class Program{
                     return 出力(Command,Workspace.Create(Name,Template));
                 case ["context" or "check",var Game]:
                     return 出力(Command,GameDevelopment.Inspect(Workspace,Game,Command=="context"));
+                case ["trace",var Game]:
+                    var Trace=GameDevelopment.Trace(Workspace,Game);
+                    return 出力(Command,Trace,Trace.Consistent);
                 case ["read",var Game,var Path]:
                     return 出力(Command,Workspace.Read(Game,Path));
                 case ["node",var Game,var Path,var Id]:
